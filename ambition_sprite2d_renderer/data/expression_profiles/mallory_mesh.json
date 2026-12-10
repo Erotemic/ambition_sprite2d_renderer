@@ -1,0 +1,7 @@
+{
+  "neutral": {"lid": 0.18, "brow_outer": 0.23, "smile": 0.24, "skew": 0.45},
+  "smug": {"lid": 0.50, "brow_outer": 0.45, "smile": 0.53, "skew": 0.70},
+  "happy": {"lid": 0.10, "squint": 0.48, "smile": 1.0, "open": 0.54, "teeth": 0.9},
+  "look_down": {"lid": 0.40, "smile": 0.15, "skew": 0.45},
+  "surprised": {"lid": -0.60, "brow_raise": 1.0, "open": 0.55, "round": 0.38}
+}

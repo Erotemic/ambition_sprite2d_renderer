@@ -837,6 +837,12 @@ def _outer_finish(ctx, pt, shell, top, bottom, edge=None):
     fig, o = ctx.fig, ctx.fig.spec.outfit
     if o.outer_finish == 'plain' or o.outer not in ('apron', 'coat', 'vest'):
         return
+    if o.outer_finish == 'piped':
+        if edge is not None:
+            for sign in (-1., 1.):
+                ys = [lerp(max(fig.y_nb+.018*fig.T, top), bottom-.008*fig.T, i/32) for i in range(33)]
+                surface_polyline(ctx, pt, shell, [(sign*edge(y,.35*fig.k),y) for y in ys], o.accent_color, FINE*1.8)
+        return
     contrast = light(o.outer_color,.37) if o.outer_finish == "utility" else o.accent_color if o.outer_finish in ('embroidered','ceremonial_arch','ceremonial_delta','woven_delta','mantled_delta') else light(o.outer_color,.29)
     seam = shade(o.outer_color,.32)
     if o.outer == 'apron':
@@ -1137,6 +1143,62 @@ def _hanging_woven_finish(ctx, pt, lo, top, hem, margin):
             pt.flat([[ctx.p(lo.point(a,y,.04*fig.k)) for a,y in points]],gold)
 
 
+def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, color: str) -> List[Part]:
+    """Waist-hung open coat, with two fronts and a continuous back.
+
+    A solid projection of both fronts together bridges the opening. Keep
+    the two fronts separate and put the far-facing pieces behind the legs.
+    All trim rides the same authored panel and its waist attachment.
+    """
+    from .drape import PANEL_BONES, hanging_loft
+
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    lo = hanging_loft(fig, loft)
+    top = fig.y_belt
+    pivot_ring = lo.section(top)
+    pivot = ctx.p((pivot_ring.cl, top, pivot_ring.cz))
+    edge = opening_edge(fig, lo, 16., 0.)
+    def open_edge(y):
+        return edge(y) + 25.*smoothstep(top, hem, y)
+    result = []
+    for name, center, front, side in (("right", -65., True, -1.),
+                                     ("left", 65., True, 1.),
+                                     ("back", 180., False, 0.)):
+        bone = PANEL_BONES[0 if front else 1]
+        def margin(a, y):
+            angle = wrap180(a)
+            if front:
+                return min(side*angle-open_edge(y), 116.-side*angle)*.2
+            return (abs(angle)-96.)*.2
+        near = ctx.view.facing(center) >= 0.
+        pt = ctx.new()
+        # Solid per piece, never the union of the two open fronts.
+        polys = loft_region(ctx.view, lo, top, hem, margin, solid=True)
+        pt.region(polys, color if near else shade(color,.24))
+        if near:
+            shaded_region(ctx, pt, lo, top, hem, color, margin,
+                          ink=False, lit=True, shade_frac=.12)
+        if o.outer_finish == "piped":
+            # The visible hem stripe is a narrow band of cloth, not a
+            # straight screen-space segment spanning the opening.
+            pt.flat(loft_region(ctx.view,lo,hem-.017*fig.T,hem-.003*fig.T,
+                                margin,solid=True),o.accent_color)
+            if front:
+                ys = [lerp(top+.004*fig.T,hem-.009*fig.T,i/40) for i in range(41)]
+                # The cut edge may face away: it still bounds the visible
+                # lining of a freely hanging cloth piece.
+                pt.line([ctx.p(lo.point(side*(open_edge(y)+.65),y)) for y in ys],
+                        o.accent_color,FINE*1.6,smooth=False)
+        z = 32.6 if near else 1.4
+        # Rear panel wins the slight overlap in rear views, front panels
+        # win in front views. Within a view the ordering is deterministic.
+        if near and not front and ctx.view.c < 0.: z += .1
+        result.append(Part(bone+'__outer_'+name,bone,z,pt.els,
+                           'Open hanging coat '+name,feature=feature,
+                           attachment=('pelvis',pivot),depth_layer='fixed'))
+    return result
+
+
 def hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, color: str) -> List[Part]:
     """Two full-length cloth shells hung at the same waist attachment.
 
@@ -1239,6 +1301,8 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         half, lapel = {"vest": (6.0, 30.0), "jacket": (9.0, 22.0), "coat": (10.0, 24.0), "cardigan": (11.0, 16.0)}[o.outer]
         if workwear:
             half, lapel = 14.0, 32.0
+        if o.outer_drape == "open_hanging":
+            half, lapel = 16.0, 28.0
         if not o.outer_open and o.outer != "vest":
             half, lapel = 0.0, 18.0 if o.outer != "cardigan" else 12.0
         edge = opening_edge(fig, shell, half, lapel)
@@ -1283,7 +1347,10 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         from .drape import hanging_enabled
 
         if hanging_enabled(o):
-            out += hanging_outer_parts(ctx, feature, lo, hem, col)
+            if o.outer_drape == "open_hanging":
+                out += open_hanging_outer_parts(ctx, feature, lo, hem, col)
+            else:
+                out += hanging_outer_parts(ctx, feature, lo, hem, col)
             return out
         out += lobe_parts(ctx, "outer", feature, lo, fig.y_belt, hem, col, lower_margin, z=(32.0, 32.5), extra=extra,
                           solid=o.outer != "apron", piece_extra=finish if o.outer_finish != "plain" else None)

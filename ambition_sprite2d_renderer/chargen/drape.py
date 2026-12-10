@@ -26,9 +26,11 @@ SKIRT_VIS = tuple(f'bottom_drape_shape_{i}_vis' for i in range(len(SKIRT_SHAPES)
 
 
 def hanging_enabled(outfit) -> bool:
-    return (outfit.outer_drape == "hanging" and outfit.outer in ("coat", "robe")
-            and outfit.outer_length != "hip" and not outfit.outer_open
-            and outfit.outer_vent == 0.)
+    long = outfit.outer_length != "hip" and outfit.outer_vent == 0.
+    if outfit.outer_drape == "open_hanging":
+        return long and outfit.outer == "coat" and outfit.outer_open
+    return (long and outfit.outer_drape == "hanging"
+            and outfit.outer in ("coat", "robe") and not outfit.outer_open)
 
 
 def panel_margin(front: bool):

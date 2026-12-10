@@ -179,6 +179,16 @@ FAMILIES: Dict[str, Family] = {
     ),
 }
 
+# A tailored sibling of crew: keep its violet ink and face vocabulary, but
+# leave room for elegant limbs and fitted clothing rather than heavy fists.
+FAMILIES["crew_tailored"] = replace(
+    FAMILIES["crew"], key="crew_tailored",
+    description="Crew ink with a shorter neck, tapered limbs and lighter hands and boots.",
+    body=replace(FAMILIES["crew"].body, neck_base=.19, shoulder_drop=.43,
+                 shoulders=.91, arm_r=(1.02,1.06,1.12), limb_form=.80,
+                 hand=1.04, foot=(.98,1.05,1.02), leg_r=(.80,1.02,.95,1.04)),
+)
+
 # The void (Fia's embraced form, `targets/characters/fia.py`): black and white,
 # never colour. The cast's body and face, so a cast character and its void
 # form share one rig and one set of poses; inked in white on black, its shade

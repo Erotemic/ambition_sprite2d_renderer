@@ -300,3 +300,31 @@ sample framing have focused regression checks. Held items, transform pins,
 combat, runtime foot contact, continuous cloth deformation, and canonical
 publication still require integration and review. Production Eve and Mallory
 are unchanged.
+
+## Mallory on the native rig
+
+`mallory_chargen.py` supplies the sculpted head as native face parts, with
+`mallory_mesh.json` controlling the standard expression vocabulary. Both sisters
+share `rig_art.py` for the mesh-to-vector head bridge and rig writing. Mallory
+uses the opt-in `crew_tailored` proportions, a mid-calf open hanging coat, and
+piped trim. `poised_motion.py` changes idle, talk and think keys while keeping
+the normal travel and combat library. The three coat pieces share the existing
+two waist-suspended cloth bones; the two front silhouettes are not joined
+across the opening. The far-facing cloth is painted behind the legs. This is
+an approximation, not continuous cloth deformation or collision detection.
+
+Generate and review the ordinary preview clips:
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.mallory_chargen \
+    /tmp/mallory-rig --projection readable \
+    --clips idle talk walk run crouch jump interact think
+python -m ambition_sprite2d_renderer.chargen.motion_review \
+    /tmp/mallory-rig /tmp/mallory-review --clips idle talk walk run --scale 3
+```
+
+The `--no-mirror` flag is useful for quicker geometry studies. The default
+build also emits the mirrored head artwork. The experimental entry point is
+not a production target or published sprite. It does not yet attach a dossier,
+implement item/contact IK for projected limbs, or guarantee collision-free
+coat motion. Existing generated families and legacy garment cuts are retained.

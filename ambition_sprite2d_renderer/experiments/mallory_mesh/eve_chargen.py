@@ -9,16 +9,14 @@ from __future__ import annotations
 import argparse
 from functools import lru_cache
 from pathlib import Path
-import math
 import numpy as np
 from PIL import Image, ImageDraw
 
-from ...chargen import extras, face, mantle, rig
+from ...chargen import extras, face, mantle
 from ...chargen.spec import CharacterSpec, Body, Face, Hair, Outfit, Palette
-from ...chargen.drawkit import Part
 from ...chargen.geometry import VIEWS
 from . import eve
-from .rig_art import HeadFrame
+from .rig_art import HeadFrame, facial_layers, append_head_parts, write_sculpted_character
 
 
 # 150 cm versus the taller sister's planned 174 cm. The shared chargen
@@ -111,47 +109,11 @@ def head_frame(yaw,pitch):
 
 @lru_cache(maxsize=12)
 def head_layers(yaw,pitch,profile):
-    frame=head_frame(yaw,pitch)
-    expressions=face.expression_palette(profile)
-    neutral=expressions['neutral']
-    base=frame.base.copy();base.alpha_composite(frame.layer(*facial_art(neutral,'fixed')))
-    result=[('head',50.,base,None,None)]
-    if abs(yaw)>100 and abs(yaw)<260:
-        return result
-    eye_union=np.zeros((frame.size,frame.size),bool)
-    for name,e in expressions.items():
-        for region,make_name,z in [('eyes',face.eyes_part,54.2),('brows',face.brows_part,54.3)]:
-            layer=frame.layer(*facial_art(e,region));part=make_name(name)
-            if region=='eyes':eye_union |= np.asarray(layer.getchannel('A'))>0
-            result.append((part,z,layer,part+'_vis',int(name=='neutral')))
-    for name in face.TALKING:
-        for vis in face.VISEMES:
-            part=face.mouth_part(name,vis)
-            layer=frame.layer(*facial_art(face.with_viseme(expressions[name],vis),'mouth'))
-            result.append((part,54.6,layer,part+'_vis',int((name,vis)==('neutral','rest'))))
-    # A blink replaces just the visible eye area with the head's existing
-    # skin plane, then paints the closed lids. It never masks brows or hair.
-    cover=np.asarray(base).copy();cover[:,:,3]=eye_union.astype(np.uint8)*255
-    layer=Image.fromarray(cover);layer.alpha_composite(frame.layer(*facial_art(neutral,'eyes',blink=True)))
-    result.append(('face_blink',55.9,layer,'face_blink_vis',0))
-    return result
+    return facial_layers(head_frame(yaw,pitch),yaw,face.expression_palette(profile),facial_art)
 
 
 def head_parts(ctx,parts,joints):
-    view=ctx.view
-    yaw=-view.yaw if view.mirrored else view.yaw
-    frame=head_frame(yaw,view.pitch)
-    # Bare sculpt height, not hood extent. Place the chin at the neck
-    # pivot plus the original chargen chin offset. This retains neck overlap.
-    ys=frame.mesh.vertices[:,1]; model_height=ys.max()-ys.min()
-    scale_cm=ctx.fig.hh/model_height
-    anchor_y=ys.max()+(ctx.fig.joints['neck'][1]-ctx.fig.chin)/scale_cm
-    for name,z,img,channel,default in head_layers(yaw,view.pitch,ctx.fig.spec.face.expression_profile):
-        if img.getbbox() is None:continue
-        art=frame.svg(img,ctx,anchor_y=anchor_y,scale_cm=scale_cm,mirror=view.mirrored)
-        if art.xml:
-            parts.append(Part(name,'head',z,[art],name.replace('_',' '),channel,default))
-    return parts
+    return append_head_parts(ctx,parts,head_frame,head_layers)
 
 
 def garment_parts(ctx,zmap):
@@ -163,31 +125,9 @@ def using_art():
 
 
 def write(out_dir,*,rigs=True,clips=('idle','walk','talk','interact','think'),projection='readable',views=VIEWS,include_mirror=True):
-    spec=character_spec();out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
-    from functools import partial
-    from ...chargen import limb_projection
-    if projection not in limb_projection.MODES:raise ValueError(projection)
-    views=tuple(views)
-    demand={v.key:tuple(clips) for v in views} if rigs else None
-    callback=None if projection=='legacy' else partial(limb_projection.compile_clips,mode=projection)
-    with using_art():
-        files=rig.write_character(spec,out_dir,rigs=rigs,include_mirror=False,clips_by_view=demand,clips=callback)
-        # The beauty mark and swept curls are handed. Do not use one_sided
-        # spec heuristics for independently supplied head art.
-        if not include_mirror:
-            if rigs and callback:limb_projection.prepare_art(files.svg_path,files.rigs,mode=projection)
-            return files
-        views=rig.mirrored_views(views)
-        drawn=rig.draw_views(spec,views)
-        svg=out_dir/'eve_mesh_chargen.mirrored.svg'
-        svg.write_text(rig.character_svg(spec,views,drawn=drawn),encoding='utf8')
-        if rigs:
-            files.mirrored_rigs.update(rig.build_rigs(spec,svg,out_dir,views,
-                                                       clips_of=files.rigs,drawn=drawn))
-    if rigs and callback:
-        limb_projection.prepare_art(files.svg_path,files.rigs,mode=projection)
-        limb_projection.prepare_art(svg,files.mirrored_rigs,mode=projection)
-    return files
+    return write_sculpted_character(character_spec(),using_art,out_dir,rigs=rigs,
+                                    clips=clips,projection=projection,views=views,
+                                    include_mirror=include_mirror)
 
 
 def main(argv=None):

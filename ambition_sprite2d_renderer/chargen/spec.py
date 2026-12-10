@@ -62,7 +62,7 @@ NECKLINES = ("crew", "v", "collar", "scoop")
 #: A ``kimono`` is ankle long, wrapped left over right, with wide hanging
 #: sleeves; ``outer_length`` does not apply to it.
 OUTERS = ("none", "vest", "jacket", "coat", "robe", "apron", "cardigan", "field_jacket", "kimono")
-OUTER_LENGTHS = ("hip", "knee", "ankle")
+OUTER_LENGTHS = ("hip", "knee", "ankle", "midcalf")
 BOTTOMS = ("trousers", "shorts", "skirt", "long_skirt")
 #: ``geta``: tabi socks on raised wooden sandals (two teeth, a thong strap),
 #: ``outfit.geta_height`` tall. Geta raise the whole figure.
@@ -679,8 +679,8 @@ CHOICES: Dict[str, Sequence[str]] = {
     "outfit.sleeve_joint_ink": ("standard", "soft"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
-    "outfit.outer_drape": ("legged", "hanging"),
-    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta", "tailored", "woven_delta", "mantled_delta"),
+    "outfit.outer_drape": ("legged", "hanging", "open_hanging"),
+    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta", "tailored", "woven_delta", "mantled_delta", "piped"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,
     "face.nose": NOSES,
@@ -783,11 +783,11 @@ def validate(spec: CharacterSpec) -> List[str]:
         errors.append(f"hair.ornaments={n!r} is not a whole number in [0, 6]")
     if spec.outfit.bottom_drape == "hanging" and spec.outfit.bottom not in ("skirt", "long_skirt"):
         errors.append("outfit.bottom_drape: hanging requires a skirt")
-    if spec.outfit.outer_drape == "hanging":
+    if spec.outfit.outer_drape in ("hanging", "open_hanging"):
         from .drape import hanging_enabled
 
         if not hanging_enabled(spec.outfit):
-            errors.append("outfit.outer_drape: hanging requires a closed knee/ankle coat or robe without vents")
+            errors.append("outfit.outer_drape: hanging requires a closed knee/ankle coat or robe without vents; open_hanging requires an open long coat without vents")
     # Geta raise the whole figure, so the rig's bones differ from a figure in
     # shoes: geta and other footwear cannot be swapped in one rig.
     shoes = {spec.outfit.shoes} | {i.partition(":")[2] for i in spec.outfit.wardrobe if i.startswith("footwear:")}

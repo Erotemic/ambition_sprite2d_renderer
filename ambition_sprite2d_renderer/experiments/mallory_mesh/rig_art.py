@@ -17,7 +17,7 @@ from .surface_ink import Surface, paint_marks
 
 class HeadFrame:
     def __init__(self, meshes, palette, ink, *, yaw, pitch=6., size=420,
-                 skin=0, hair_materials=(), outline=.032):
+                 skin=0, hair_materials=(), outline=.032, paint=None):
         self.size=size
         self.pitch=pitch
         self.skin=skin
@@ -39,6 +39,8 @@ class HeadFrame:
         broad=np.column_stack((x/.35,(y-.48)/.72,(z+.045)/.36))
         broad/=np.maximum(np.linalg.norm(broad,axis=1,keepdims=True),1e-10)
         colors[is_skin]=palette[skin,np.digitize((broad@light)[is_skin],[-.08,.43])]
+        if paint is not None:
+            paint(colors, world, n, mat, light, dot)
         rgba=np.zeros((size,size,4),np.uint8)
         rgba[self.mask,:3]=colors;rgba[self.mask,3]=255
         self.skinmask=np.zeros((size,size),bool)
@@ -85,3 +87,94 @@ class HeadFrame:
                    f'scale({-k if mirror else k:.8f} {k:.8f}) '
                    f'translate({-ox:.6f} {-oy-anchor_y*self.scale:.6f})')
         return fragment(image,transform)
+
+
+def facial_layers(frame, yaw, expressions, facial_art):
+    """Use the native expression and viseme parts for any sculpted head."""
+    from ...chargen import face
+    neutral = expressions['neutral']
+    base = frame.base.copy()
+    base.alpha_composite(frame.layer(*facial_art(neutral, 'fixed')))
+    result = [('head', 50., base, None, None)]
+    if abs(yaw) > 100 and abs(yaw) < 260:
+        return result
+    eye_union = np.zeros((frame.size, frame.size), bool)
+    for name, e in expressions.items():
+        for region, make_name, z in [('eyes', face.eyes_part, 54.2),
+                                      ('brows', face.brows_part, 54.3)]:
+            layer = frame.layer(*facial_art(e, region))
+            part = make_name(name)
+            if region == 'eyes':
+                eye_union |= np.asarray(layer.getchannel('A')) > 0
+            result.append((part, z, layer, part+'_vis', int(name == 'neutral')))
+    for name in face.TALKING:
+        for vis in face.VISEMES:
+            part = face.mouth_part(name, vis)
+            layer = frame.layer(*facial_art(face.with_viseme(expressions[name], vis), 'mouth'))
+            result.append((part, 54.6, layer, part+'_vis', int((name,vis) == ('neutral','rest'))))
+    cover = np.asarray(base).copy()
+    cover[:,:,3] = eye_union.astype(np.uint8)*255
+    blink = Image.fromarray(cover)
+    blink.alpha_composite(frame.layer(*facial_art(neutral, 'eyes', blink=True)))
+    result.append(('face_blink', 55.9, blink, 'face_blink_vis', 0))
+    return result
+
+
+def append_head_parts(ctx, parts, get_frame, get_layers):
+    """Keep the sculpt's physical scale and neck alignment in every view."""
+    from ...chargen.drawkit import Part
+    view = ctx.view
+    yaw = -view.yaw if view.mirrored else view.yaw
+    frame = get_frame(yaw, view.pitch)
+    ys = frame.mesh.vertices[:,1]
+    scale_cm = ctx.fig.hh / (ys.max()-ys.min())
+    anchor_y = ys.max()+(ctx.fig.joints['neck'][1]-ctx.fig.chin)/scale_cm
+    for name,z,img,channel,default in get_layers(yaw,view.pitch,ctx.fig.spec.face.expression_profile):
+        if img.getbbox() is None:
+            continue
+        art = frame.svg(img,ctx,anchor_y=anchor_y,scale_cm=scale_cm,mirror=view.mirrored)
+        if art.xml:
+            parts.append(Part(name,'head',z,[art],name.replace('_',' '),channel,default))
+    return parts
+
+
+def write_sculpted_character(spec, using_art, out_dir, *, rigs, clips,
+                             projection, views, include_mirror, library_factory=None):
+    """Native clip compilation and true mirrored artwork for a custom sculpt.
+
+    A custom head's asymmetry is not discoverable from the generated hair
+    or outfit spec. Build the opposite-facing art explicitly, retaining
+    the existing native clip and bone binding contracts.
+    """
+    from functools import partial
+    from pathlib import Path
+    from ...chargen import limb_projection, rig
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if projection not in limb_projection.MODES:
+        raise ValueError(projection)
+    views = tuple(views)
+    demand = {v.key:tuple(clips) for v in views} if rigs else None
+    callback = None if projection == 'legacy' else partial(limb_projection.compile_clips,mode=projection)
+    if library_factory is not None:
+        from ...chargen.body import build
+        from ...chargen.motion import library_clips
+        library = library_factory(build(spec))
+        callback = (partial(library_clips,library=library) if projection == 'legacy' else
+                    partial(limb_projection.compile_clips,mode=projection,library=library))
+    with using_art():
+        files = rig.write_character(spec,out_dir,rigs=rigs,include_mirror=False,
+                                    clips_by_view=demand,clips=callback)
+        if include_mirror:
+            opposite = rig.mirrored_views(views)
+            drawn = rig.draw_views(spec,opposite)
+            svg = out_dir/(rig.slug(spec.name)+'.mirrored.svg')
+            svg.write_text(rig.character_svg(spec,opposite,drawn=drawn),encoding='utf8')
+            if rigs:
+                files.mirrored_rigs.update(rig.build_rigs(spec,svg,out_dir,opposite,
+                                                          clips_of=files.rigs,drawn=drawn))
+    if rigs and projection != "legacy":
+        limb_projection.prepare_art(files.svg_path,files.rigs,mode=projection)
+        if include_mirror:
+            limb_projection.prepare_art(svg,files.mirrored_rigs,mode=projection)
+    return files
