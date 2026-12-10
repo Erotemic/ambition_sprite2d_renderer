@@ -66,3 +66,80 @@ the actual authored glasses paths, and frame coverage in six full-body
 views. This is not a proof of absence of mesh intersections or a visual
 quality metric. The posed hands and long coat still need character acting,
 more elegant tailoring and production rigging before publication.
+
+## Eve: second character study
+
+`eve.py` is a preview-only second consumer of the experimental mesh
+geometry and depth rasterizer. It adds an independent, rounder head sculpt,
+a fitted open hood with a turned rim, brown curled locks, blue eyes and six
+expressions. `surface_ink.py` isolates the surface projection and constant
+output-width stroke painting for this study. The geometry primitives and
+simple static prop constructors are reused from the earlier Mallory study;
+Mallory's existing rendering code is unchanged. A family-level extraction
+can follow once the two character designs are settled.
+
+The existing Eve remains in `targets/characters/crypto_crew.py`, with her
+original animated listening gestures and metadata. This experiment does not
+replace that target. The purple dress, layered mantle, fuller silhouette,
+satchel and held book are provisional static artwork, not new actor or
+inventory semantics. The book is optional and its decoration uses the
+existing GA seal rather than the reference illustration's star. The seal's
+presence is an art-study choice, not a new story fact. The hood is an open
+cloth surface, while the face and curls are connected closed mesh pieces.
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve /tmp/eve-head --mode head --size 600
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve /tmp/eve-full --mode full --size 650
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve /tmp/eve-surprised --mode bust --angles 45 --mood surprised --size 500
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve /tmp/eve-empty --mode full --no-book --angles 45
+python -m pytest -q tests/test_experimental_eve_mesh.py
+```
+
+Body construction and pose are deliberately preliminary. The mantle, sleeves,
+hand grip, face and hood still need artistic iteration. No runtime rigging,
+wardrobe, inventory binding, animation or canonical publication is implemented.
+
+## Shared proportions and Mallory arm study
+
+`body.py` supplies a common orthographic preview scale and ground alignment,
+fixed-length two-bone arm solving, continuous sleeve paths, and independently
+sculpted palms, fingers and thumbs. The geometry is authored in character-local
+units. Full-mode previews of both sisters at the same pixel size are directly
+comparable; do not normalize their visible heights independently. Eve's revised
+body is about 86% of Mallory's total visible mesh height (including hair/hood).
+Her head design and blue eyes remain unchanged. The hood retains crown clearance
+and tapers toward the lower rear drape.
+
+Mallory's full-body scene supports four poses (`neutral`, `dossier`, `gesture`,
+`explain`). All four use the same upper-arm and forearm lengths. Sleeves taper
+through the solved elbow, cuffs follow the wrist, and finger boundary ink is
+computed from visible surfaces rather than a view-specific stamp. The dossier
+is present only in its named pose. Bust and head modes retain their existing
+preview framing; `--pose` is for full mode.
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh /tmp/mallory --mode full --pose dossier --size 800
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh /tmp/mallory-gesture --mode full --pose gesture --size 800
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve /tmp/eve --mode full --size 800
+python -m pytest -q tests/test_experimental_mesh_geometry.py tests/test_experimental_eve_mesh.py tests/test_experimental_sisters_body.py
+```
+
+The added tests check fixed bone lengths, clamped reach, thumb chirality,
+shared floor/scale, pose frame coverage, and rear hood coverage. This is still
+an offline static art study: production animation, collision, grip attachment,
+wardrobe semantics, and canonical publication are not implemented.
+
+## Hero-direction polish
+
+The follow-up art pass refines Mallory's wrist targets, gesture directions,
+sleeve tapers and cuffs, and Eve's torso, sleeves and off-hand geometry. The
+rear hood clearance from the previous pass is retained. The `sheets` module
+renders a comparison at the common orthographic scale without normalizing
+individual character heights. It removes only horizontal transparent margins.
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.sheets /tmp/sisters.png --sheet hero
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.sheets /tmp/turnaround.png --sheet turnaround
+```
+
+This remains a preview-only experiment, not a production actor replacement.

@@ -4,9 +4,10 @@ Surface-attached graphic strokes have output-space width, not UV-space width.
 from __future__ import annotations
 import math
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from . import head as sculpt
 from . import geometry as geo
+from .body import solve_arm, sleeve_path, hand_meshes, full_projection
 from .geometry import Mesh, triangles, subdivide
 from ...targets._authority_insignia import CONTOURS
 INK = (34, 22, 48)
@@ -30,6 +31,8 @@ PAL = np.array([
     [[23,19,36],[37,30,49],[59,47,65]],        # glove / boot
     [[100,25,41],[153,38,50],[193,54,62]],     # sculptural locks
     [[48,34,57],[76,53,76],[105,70,90]],      # coat lining
+    [[20,26,51],[31,43,80],[55,71,119]],      # separate sleeve material
+    *([[[23,19,36],[37,30,49],[59,47,65]]]*5), # visible finger boundaries
 ], dtype=np.uint8)
 
 
@@ -182,7 +185,7 @@ def shoulder_boards(meshes):
     The source geometry differs between the hanging-arm and posed studies.
     Projecting onto the assembled garment avoids intersecting either sleeve.
     """
-    tri = np.concatenate([m.vertices[triangles(m)] for m, mat in meshes if mat == 6])
+    tri = np.concatenate([m.vertices[triangles(m)] for m, mat in meshes if mat in (6, 13)])
     a = tri[:, 0]
     u, v = tri[:, 1] - a, tri[:, 2] - a
     det = u[:, 0]*v[:, 2] - u[:, 2]*v[:, 0]
@@ -220,9 +223,7 @@ def coat_scene(*, sleeves=True):
     m.append((ring([(0, 0.735, 0.025, 0.105, 0.1), (0, 0.88, 0.012, 0.109, 0.1), (0, 1.06, 0.018, 0.115, 0.1), (0, 1.17, 0.03, 0.143, 0.13)]), 0))
     m.append((ring([(0, 1.05, -0.025, 0.145, 0.13), (0, 1.12, -0.024, 0.32, 0.17), (0, 1.2, -0.018, 0.43, 0.19), (0, 1.42, 0.018, 0.35, 0.218), (0, 1.64, 0.025, 0.263, 0.168), (0, 1.91, 0.02, 0.29, 0.17), (0, 2.06, 0.02, 0.3, 0.175)]), 6))
     if sleeves:
-        for s in (-1, 1):
-            m.append((ring([(s * 0.345, 1.15, -0.022, 0.06, 0.085), (s * 0.4, 1.23, -0.022, 0.113, 0.128), (s * 0.428, 1.42, -0.006, 0.098, 0.111), (s * 0.412, 1.67, 0.01, 0.081, 0.09), (s * 0.367, 1.92, 0.035, 0.074, 0.084), (s * 0.357, 2.06, 0.052, 0.065, 0.076)]), 6))
-    if sleeves:
+        add_arms(m, 'neutral')
         shoulder_boards(m)
     for s in (-1, 1):
         collar = [(s * 0.078, 1.115, 0.172), (s * 0.116, 0.963, 0.106), (s * 0.247, 0.997, 0.02), (s * 0.274, 1.185, 0.13), (s * 0.219, 1.293, 0.208), (s * 0.14, 1.213, 0.212)]
@@ -279,17 +280,73 @@ def cuff(meshes, forearm, wrist):
     a, b = (np.asarray(forearm), np.asarray(wrist))
     direction = b - a
     direction /= np.linalg.norm(direction)
-    back = b - 0.085 * direction
-    end = b - 0.006 * direction
-    limb([back, end], [(0.081, 0.088), (0.074, 0.081)], 7, meshes)
-    for p, rx, rz in [(back, 0.083, 0.091), (end, 0.076, 0.084)]:
+    back = b - 0.079 * direction
+    end = b - 0.005 * direction
+    limb([back, end], [(0.060, 0.069), (0.056, 0.063)], 7, meshes)
+    for p, rx, rz in [(back, 0.063, 0.072), (end, 0.059, 0.066)]:
         limb([p - 0.006 * direction, p + 0.006 * direction], [(rx, rz), (rx, rz)], 3, meshes)
     outward = np.array([0.0, 0.0, 1.0])
     outward -= direction * (direction @ outward)
+    if np.linalg.norm(outward) < 1e-8:
+        outward = np.array([1., 0., 0.]) - direction * direction[0]
     outward /= np.linalg.norm(outward)
-    meshes.append((geo.ellipsoid((back + end) * 0.5 + 0.086 * outward, (0.015, 0.015, 0.012)), 3))
+    meshes.append((geo.ellipsoid((back + end) * 0.5 + 0.071 * outward, (0.015, 0.015, 0.012)), 3))
 
-def uniform_full():
+UPPER_ARM = .515
+FOREARM = .475
+ARM_POSES = ('neutral', 'dossier', 'gesture', 'explain')
+
+
+def arm_pose(side, pose):
+    """Author wrist and hand intent; derive elbow from fixed bone lengths."""
+    if side not in (-1, 1) or pose not in ARM_POSES:
+        raise ValueError((side, pose))
+    shoulder=(side*.355,1.195,-.020)
+    wrist=(side*.404,2.135,.038)
+    pole=(side*.78,.16,-.18)
+    direction=(side*-.11,1.,.15)
+    normal=(0.,-.14,.99)
+    curl, spread=.18,.05
+    if side==1 and pose=='dossier':
+        wrist=(.387,1.632,.438)
+        pole=(.82,.92,-.40)
+        direction=(-.86,-.04,.18)
+        normal=(0.,-.26,.97)
+        curl, spread=.25,.05
+    elif side==1 and pose=='gesture':
+        wrist=(.786,1.420,.372)
+        pole=(.02,.98,-.24)
+        direction=(.84,-.22,.34)
+        normal=(0.,-.28,.96)
+        curl, spread=.07,.23
+    elif side==1 and pose=='explain':
+        wrist=(.812,1.422,.366)
+        pole=(.05,1.,-.24)
+        direction=(.82,-.18,.36)
+        normal=(0.,-.24,.97)
+        curl, spread=.10,.22
+    elif side==-1 and pose=='explain':
+        wrist=(-.606,1.608,.408)
+        pole=(-.40,.94,-.26)
+        direction=(-.78,-.24,.34)
+        normal=(0.,-.24,.97)
+        curl, spread=.12,.21
+    return solve_arm(shoulder,wrist,pole,UPPER_ARM,FOREARM), direction, normal, curl, spread
+
+
+def add_arms(meshes, pose):
+    for side in (-1,1):
+        arm, direction, normal, curl, spread = arm_pose(side,pose)
+        path=sleeve_path(arm)
+        radii=[(.100,.114),(.098,.109),(.086,.096),(.076,.086),(.075,.084),
+               (.074,.082),(.065,.074),(.054,.061),(.048,.055)]
+        limb(path,radii,13,meshes,n=16)
+        cuff(meshes,arm.elbow,arm.wrist)
+        meshes.extend(hand_meshes(arm.wrist,direction,normal,side,10,curl=curl,spread=spread,
+                                   finger_materials=tuple(range(14,19))))
+
+
+def uniform_full(pose='dossier'):
     m = coat_scene(sleeves=False)
     rows = [(1.62,.280,.184,.025,.12),(1.91,.324,.211,.005,.24),
             (2.32,.365,.227,-.035,.43),(2.72,.410,.254,-.079,.60),
@@ -354,13 +411,10 @@ def uniform_full():
                         (dx+s*.035,3.035,.025,.105,.107)]),7))
         # Small brass closure on the outside of the shaft.
         m.append((geo.ellipsoid((dx+s*.122,3.10,.041),(.012,.025,.026)),4))
-    limb([(-0.35, 1.17, -0.02), (-0.426, 1.29, 0.005), (-0.49, 1.54, 0.054), (-0.44, 1.67, 0.142), (-0.279, 1.7, 0.23)], [(0.102, 0.12), (0.104, 0.116), (0.085, 0.097), (0.077, 0.085), (0.068, 0.074)], 6, m)
-    cuff(m, (-0.44, 1.67, 0.142), (-0.279, 1.7, 0.23))
-    limb([(-0.279, 1.7, 0.23), (-0.232, 1.71, 0.25), (-0.185, 1.68, 0.254)], [(0.067, 0.072), (0.055, 0.06), (0.049, 0.055)], 10, m)
-    limb([(0.35, 1.17, -0.02), (0.418, 1.29, 0.005), (0.436, 1.54, 0.06), (0.39, 1.62, 0.15), (0.244, 1.45, 0.3)], [(0.102, 0.12), (0.102, 0.11), (0.081, 0.091), (0.074, 0.079), (0.064, 0.068)], 6, m)
-    cuff(m, (0.39, 1.62, 0.15), (0.244, 1.45, 0.3))
-    limb([(0.244, 1.45, 0.3), (0.207, 1.42, 0.32), (0.179, 1.39, 0.336)], [(0.06, 0.063), (0.053, 0.055), (0.039, 0.048)], 10, m)
+    add_arms(m,pose)
     shoulder_boards(m)
+    if pose != 'dossier':
+        return m
     q = np.array([(0.09, 1.28, 0.331), (0.35, 1.32, 0.368), (0.3, 1.66, 0.43), (0.04, 1.62, 0.392)])
     vv = np.concatenate([q, q + np.array([0, 0, 0.035])])
     m.append((Mesh(vv, ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0))), 7))
@@ -473,8 +527,7 @@ def eyes(mood='sly', size=1100):
     return (np.asarray(im), marks)
 
 def render(meshes, yaw, *, size=550, bust=False, full=False, mood='sly', ss=2, stable_ink=True):
-    scale = 0.285 if full else 0.53 if bust else 0.91
-    shift = 0.018 if full else 0.038 if bust else 0.085
+    scale, shift = full_projection(meshes) if full else ((.53,.038) if bust else (.91,.085))
     scaled = []
     for m, mat in meshes:
         v = m.vertices * scale
@@ -532,6 +585,25 @@ def render(meshes, yaw, *, size=550, bust=False, full=False, mood='sly', ss=2, s
     rgba = np.zeros((S, S, 4), np.uint8)
     rgba[mask, :3] = colors
     rgba[mask, 3] = 255
+    sleeve_mask = np.zeros((S,S), np.uint8)
+    sleeve_mask[mask] = (mat == 13).astype(np.uint8)*255
+    edge = np.asarray(Image.fromarray(sleeve_mask).filter(
+        ImageFilter.MaxFilter(2*max(1,round(.011*sc))+1))) > 0
+    target = np.zeros((S,S), bool)
+    target[mask] = np.isin(mat, (6,7,9,12))
+    rgba[edge & target,:3] = INK
+    # The fingers have the same glove palette, but their visible boundaries
+    # keep adjacent digits legible. No heavy stroke across the palm roots.
+    digit_ids = np.full((S,S),-1,np.int8)
+    digit_ids[mask] = mat
+    for digit in range(14,19):
+        visible = digit_ids == digit
+        if not visible.any():
+            continue
+        edge = np.asarray(Image.fromarray(visible.astype(np.uint8)*255).filter(
+            ImageFilter.MaxFilter(2*max(1,round(.006*sc))+1))) > 0
+        adjacent = (digit_ids >= 14) & (digit_ids != digit)
+        rgba[edge & adjacent,:3] = INK
     body = Image.fromarray(rgba)
     if stable_ink:
         surf = Surface(meshes[0][0])

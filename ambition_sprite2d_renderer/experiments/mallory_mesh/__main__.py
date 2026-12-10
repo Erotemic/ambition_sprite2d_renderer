@@ -1,7 +1,7 @@
 """Render Mallory's experimental mesh art, without publishing game assets."""
 import argparse
 from pathlib import Path
-from .mallory import head_scene, coat_scene, uniform_full, render
+from .mallory import head_scene, coat_scene, uniform_full, render, ARM_POSES
 
 
 def main():
@@ -12,12 +12,13 @@ def main():
     parser.add_argument("--size", type=int, default=800)
     parser.add_argument("--supersample", type=int, default=2)
     parser.add_argument("--mood", choices=("sly","surprise","delight"), default="sly")
+    parser.add_argument("--pose", choices=ARM_POSES, default="dossier")
     args = parser.parse_args()
     if args.size < 32 or args.supersample < 1:
         parser.error("size must be at least 32 and supersample at least 1")
     meshes = head_scene(glasses=args.mode != "bare")
     if args.mode == "full":
-        meshes += uniform_full()
+        meshes += uniform_full(pose=args.pose)
     elif args.mode == "bust":
         meshes += coat_scene()
     args.output.mkdir(parents=True, exist_ok=True)
