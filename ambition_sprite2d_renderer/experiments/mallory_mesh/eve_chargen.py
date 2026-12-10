@@ -25,14 +25,14 @@ from .rig_art import HeadFrame
 # centimetre scale takes the place of the experimental body's unit scale.
 def character_spec():
     return CharacterSpec(name='Eve Mesh Chargen',base='average_female',family='crew',
-        body=Body(height_cm=150,head=.185,shoulders=1.03,chest=1.12,waist=1.16,
-                  hips=1.20,belly=.23,bust=.60,bust_profile='natural',legs=.93,
+        body=Body(height_cm=150,head=.185,shoulders=1.03,chest=1.15,waist=1.23,
+                  hips=1.24,belly=.25,bust=.72,bust_profile='natural',legs=.93,
                   arms=.94,neck=.80,limbs=1.02,open_hand_roll="natural"),
         face=Face(jaw='round',eye_shape='round'),hair=Hair(style='curly'),
         palette=Palette(skin='#f6c7ab',hair='#512a2b',eyes='#3087c7'),
         outfit=Outfit(top='shirt',top_color='#773c84',top_fit='fitted',neckline='crew',
                       bottom='long_skirt',bottom_color='#773c84',bottom_drape='hanging',
-                      bottom_flare=.48,bottom_hem_band=.065,shoes='boots',
+                      bottom_flare=.54,bottom_hem_band=.065,shoes='boots',
                       shoe_color='#4b2c31',accessories=['belt'],accent_color='#c082b8'))
 
 

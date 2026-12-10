@@ -387,6 +387,8 @@ def build_rigs(spec: CharacterSpec, svg_path: Path, rig_dir: Path, views: Sequen
             doc["chargen"]["publish_views"] = twin["chargen"]["publish_views"]
         else:
             doc["clips"] = clips(fig, dv.view, doc) if demand is None else clips(fig, dv.view, doc, names=demand[dv.view.key])
+            from .drape import hold_skirt_tracks
+            hold_skirt_tracks(doc["clips"])
             if clips_by_view is not None:
                 missing_clips = set(clips_by_view[dv.view.key]) - doc["clips"].keys()
                 if missing_clips:

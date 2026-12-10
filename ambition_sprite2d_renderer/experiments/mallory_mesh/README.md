@@ -156,8 +156,10 @@ with standard chargen expression channels. Mirrored art is emitted explicitly
 for asymmetric hair and the beauty mark. No PNG head flipbook is embedded.
 
 `chargen/mantle.py` provides a reusable short capelet builder: the central
-cloth and clasp attach to the torso, while outer flaps attach to the upper
-arms and inherit their depth groups. The standalone Eve preview uses the
+cloth and clasp attach to the torso, while outer flaps use auxiliary
+shoulder-pivoted bones parented to the upper arms and inherit their depth
+groups. The cloth follows 40 percent of the upper-arm turn, limited to 24
+degrees relative to the torso. The standalone Eve preview uses the
 same gathered surface formula, with appropriate model-space dimensions.
 Use the custom gear callback to add a mantle to other characters; there
 is not yet a new serialized Outfit slot or a studio selector.
@@ -173,24 +175,36 @@ the custom art callbacks). The default clips are a small review selection
 of existing chargen motions. The book and satchel remain only in the
 standalone preview; the native rig does not bake in inventory props.
 Eve's 150 cm spec is provisional relative to a proposed 174 cm Mallory.
-Raised-arm cloth deformation and extreme-stride cloth overlap need more art
-work. The production character targets, publishing and game integration
+Further cloth deformation and tailoring still need art work. The production character targets, publishing and game integration
 are unchanged. Review renders may use CairoSVG; use native resvg for
 canonical publication.
 
 
 ## Native Eve: hanging skirt and open-hand roll
 
-Eve now opts into `outfit.bottom_drape: hanging`, `bottom_flare: 0.48`
-and `bottom_hem_band: 0.065` (the band uses the accent color). The existing
-hanging-coat solver also drives the skirt's independent front/back panels.
-Both panels attach at the waist; neither is cut into knee-following pieces.
-The lower width and depth release into a flared hem. Longitudinal folds and
-trim travel with the cloth, and the solved legs drive swing and gathering.
-The old legged construction stays the default. The coat and skirt have
-separate bone pairs, so neither replaces the other's motion channels.
-Extreme running poses can still reveal the two overlapping panel edges;
-this is an articulated approximation rather than continuous cloth simulation.
+Eve opts into `outfit.bottom_drape: hanging`, `bottom_flare: 0.54`
+and `bottom_hem_band: 0.065` (the band uses the accent color). A closed
+skirt is now one waist-pivoted silhouette, rather than two coat tails.
+Nine closed loft variants share the same waistband and range from resting
+cloth to extra forward/rear fullness. The standard IK pose solver samples
+the projected thigh and calf envelope in skirt-local coordinates and selects
+the least-full variant that provides coverage, or the least-overflow variant
+when all candidates fall short. The very bottom of the tilted hem is excluded
+from that test so naturally emerging boots do not cause spurious changes.
+Each variant is a complete drawing, including folds and the hem band. The
+clip compiler converts their visibility to atomic hold keys at the native
+frame clock. The whole skirt still swings and gathers using the existing
+rotation and vertical squash channels. Coats retain their two-panel bones
+and motion; the legacy legged skirt remains the default.
+
+The garment is an articulated approximation, not a continuous cloth solver.
+Shape selection is discrete and can still change noticeably across some
+strides. A wider authored bank or an interpolating garment deformation
+mechanism may improve that later; extreme poses are not guaranteed to fit.
+The mantle's shoulder flaps are counter-rotated after limb IK, so their
+attachment follows the shoulder while their angular motion is bounded. The
+clasp and central cloth remain torso-bound. Existing arms, wrists, grip
+points and held-item mechanics are unchanged.
 
 `body.open_hand_roll: natural` chooses the broad hand face closest to the
 unrolled wrist's anatomical thumb direction, preserving chirality and the

@@ -11,8 +11,8 @@ from dataclasses import dataclass
 import math
 
 from .drawkit import Part, SIDES
-from .geometry import lerp
-from .svgout import INK, shade, light
+from .geometry import lerp, wrap180, smoothstep
+from .svgout import shade, light, style as ink_style
 
 
 @dataclass(frozen=True)
@@ -24,7 +24,7 @@ class Mantle:
     # The outer shoulder clearance is expressed in sleeve radii. The
     # garment's drop is expressed relative to shoulder-to-elbow reach.
     clearance: float = 1.32
-    drop: float = .34
+    drop: float = .38
     folds: int = 2
 
     def __post_init__(self):
@@ -42,12 +42,12 @@ def drape_point(a, t, *, neck_y, hem_y, collar_x, collar_z,
     c, s = math.cos(a), math.sin(a)
     # Gather the front at the clasp. At the outer shoulder allow the hem
     # to fall naturally below the sleeve crown.
-    w = math.sin(t*math.pi/2) ** .90
+    w = math.sin(t*math.pi/2) ** .84
     gather = max(0., c)**9
     rx = lerp(collar_x, shoulder_x, w)
     rz = lerp(collar_z, shoulder_z, w)
     y = lerp(neck_y, hem_y + back_drop*(1-c)/2, t)
-    y -= (hem_y-neck_y)*.18*gather*t
+    y += (hem_y-neck_y)*.09*gather*t
     return (rx*s, y, z0+rz*c)
 
 
@@ -68,22 +68,42 @@ def fit(ctx, style):
                 back_drop=.10*f.T,z0=0.)
 
 
-def parts(ctx, zmap, style=Mantle()):
-    """Torso drape plus articulated shoulder flaps and clasp.
+FLAP_BONES = tuple(f'{depth}_mantle' for depth, _, _ in SIDES)
+MAX_FLAP_SWING = 24.
 
-    The view determines which half of the same shell is visible. The upper
-    arm flaps use the same body-space surface; they are not enlarged arms or
-    a complete second cloak. No forearm or grip attachment is changed.
+
+def mantle_channels(world, rest):
+    """Let cloth lift with a sleeve, but do not spin its collar with the arm.
+
+    The auxiliary pivot is exactly the shoulder. Its parent remains the
+    upper-arm bone, so it inherits the existing depth group and all shoulder
+    translations. Counter-rotate only the cloth relative to that arm, using
+    final solved world transforms, not the requested hand target.
     """
+    out = {}
+    for depth, _, _ in SIDES:
+        bone, arm = f'{depth}_mantle', f'{depth}_arm_u'
+        if bone not in world or bone not in rest:
+            continue
+        angle = wrap180((world[arm].angle-world['torso'].angle)
+                        -(rest[arm].angle-rest['torso'].angle))
+        follow = max(-MAX_FLAP_SWING,min(MAX_FLAP_SWING,.40*angle))
+        out[bone] = follow-angle
+    return out
+
+
+def parts(ctx, zmap, style=Mantle()):
+    """Gathered capelet with shoulder-pivoted, softly following side flaps."""
     p = fit(ctx,style)
     v = ctx.view
-    # An open capelet seen on the half turned toward the camera. Subdivide
-    # by physical left/right so a near shoulder can ride its own upper arm.
-    angles = [math.radians(i) for i in range(-180,181,5)]
+    # Include the exact silhouette endpoints. An arc centered on the
+    # camera avoids the duplicated seam at +/-180 in a rear view.
+    angles = [math.radians(-v.yaw-90+180*i/72) for i in range(73)]
     def q(a,t): return ctx.p(drape_point(a,t,**p))
-    def region(pt, aa, lo, hi, color, ink=True):
+    def bound(value,a): return value(a) if callable(value) else value
+    def region(pt,aa,lo,hi,color,ink=False):
         if len(aa)<2:return
-        poly=[q(a,lo) for a in aa]+[q(a,hi) for a in reversed(aa)]
+        poly=[q(a,bound(lo,a)) for a in aa]+[q(a,bound(hi,a)) for a in reversed(aa)]
         if ink: pt.region([poly],color)
         else: pt.flat([poly],color)
     def runs(pred):
@@ -94,51 +114,59 @@ def parts(ctx, zmap, style=Mantle()):
                 if len(run)>1:yield run
                 run=[]
         if len(run)>1:yield run
-    def visible(a):return v.facing(math.degrees(a))>=-.001
-    def paint(pt, aa, lo=0., hi=1., *, flap=False):
-        # The flap overlaps the fixed cloth at its root. Ink only the
-        # exposed hem there; outlining the entire patch creates a heavy
-        # artificial vertical seam at the shoulder.
+    def body_hem(a):
+        # The outer flap overlaps the stationary shoulder. The root remains
+        # under it, but the fixed body doesn't draw a second full-length hem
+        # behind the moving fabric at the shoulder.
+        return 1.-.12*smoothstep(.48,.90,abs(math.sin(a)))
+    def fold_t(a,level):
+        # The front gathers toward the clasp; back folds fall naturally
+        # around the nape. Two distinct broad folds, not horizontal stripes.
+        gather=max(0.,math.cos(a))**5
+        return lerp(level,.72+(level-.5)*.28,gather)
+    def paint(pt, aa, lo, hi, *, flap=False):
         region(pt,aa,lo,hi,style.color,not flap)
-        # Wide crescent folds, tapering together at the clasp. The bands
-        # are on the cloth, not line segments floating outside its hem.
+        # Subtle side shading underneath the curved fold crests.
+        shade_arc=[a for a in aa if math.sin(a+math.radians(v.yaw))<-.48]
+        if shade_arc:
+            region(pt,shade_arc,lo,hi,shade(style.color,.13))
         for i in range(style.folds):
-            t = (i+1)/(style.folds+1)
-            a0=max(lo,t-.037); a1=min(hi,t+.045)
-            if a1>a0:
-                region(pt,aa,a0,a1,shade(style.color,.30),False)
-                region(pt,aa,a0,min(a1,a0+.017),light(style.color,.20),False)
-        region(pt,aa,max(lo,hi-.08),hi,style.lining,False)
-        region(pt,aa,max(lo,hi-.08),max(lo,hi-.046),style.trim,False)
+            level=(i+1)/(style.folds+1)
+            def edge(a,d):
+                return min(bound(hi,a),max(bound(lo,a),fold_t(a,level)+d))
+            region(pt,aa,lambda a:edge(a,-.044),lambda a:edge(a,.040),shade(style.color,.24))
+            region(pt,aa,lambda a:edge(a,-.075),lambda a:edge(a,-.044),light(style.color,.15))
+        # A narrow turned lining and highlighted binding, not a second
+        # broad black outline. Only the exposed free edge receives ink.
+        def hem(a,d):return max(bound(lo,a),bound(hi,a)-d)
+        region(pt,aa,lambda a:hem(a,.069),hi,style.lining)
+        region(pt,aa,lambda a:hem(a,.069),lambda a:hem(a,.043),style.trim)
         if flap:
-            pt.line([q(a,hi) for a in aa],INK,width=1.05,smooth=False)
+            pt.line([q(a,bound(hi,a)) for a in aa],ink_style().ink,
+                    width=ink_style().outline*1.35,smooth=False)
     out=[]
-    # Paint the visible shell continuously on torso so no gap opens if a
-    # shoulder flap is lifted with its arm. Keep its z below movable arms.
     pt=ctx.new()
-    for aa in runs(visible):paint(pt,aa)
+    paint(pt,angles,0.,body_hem)
     out.append(Part('mantle_body','torso',34.0,pt.els,'Gathered shoulder mantle',
                     feature='mantle:short',depth_layer='fixed'))
-    # A modest outer fold over each visible sleeve. Its collar end overlaps
-    # the fixed shell, and its hem stops well before the elbow.
     for depth,side,sign in SIDES:
         pt=ctx.new()
-        for aa in runs(lambda a:visible(a) and sign*math.sin(a)>=.57):
-            # Shorter overlap at the top so the flap doesn't carry the neck.
-            paint(pt,aa,.37,1.,flap=True)
+        for aa in runs(lambda a:sign*math.sin(a)>=.53):
+            # Broad overlapping root, with the sides trimmed toward the
+            # collar. The inner edge is deliberately not outlined.
+            paint(pt,aa,.40,1.,flap=True)
         if pt.els:
-            bone=f'{depth}_arm_u'
-            out.append(Part(f'{depth}_mantle_flap',bone,zmap[bone]+.8,pt.els,
-                            f'{side.title()} shoulder flap',feature='mantle:short'))
-    # Clasp on the front drape, not a screen-facing circular sticker.
+            arm=f'{depth}_arm_u';bone=f'{depth}_mantle'
+            out.append(Part(f'{depth}_mantle_flap',bone,zmap[arm]+.8,pt.els,
+                            f'{side.title()} shoulder flap',feature='mantle:short',
+                            attachment=(arm,ctx.p(ctx.fig.joints[f'{side}_shoulder']))))
     if v.c>.14:
-        a=0.; center=drape_point(a,.73,**p)
-        x,y,z=center
-        r=2.2*ctx.fig.k
+        x,y,z=drape_point(0.,.73,**p)
+        r=2.35*ctx.fig.k
         pt=ctx.new()
         poly=[ctx.p((x+r*math.cos(t),y+r*math.sin(t),z+.5*ctx.fig.k))
-              for t in [i*math.tau/24 for i in range(24)]]
+              for t in [i*math.tau/32 for i in range(32)]]
         pt.region([poly],style.clasp,outline=.5)
-        pt.dot(ctx.p((x-.42*r,y-.46*r,z+.5*ctx.fig.k)),.34*r,'#ffe2a3')
+        pt.dot(ctx.p((x-.40*r,y-.43*r,z+.5*ctx.fig.k)),.32*r,'#ffe2a3')
         out.append(Part('mantle_clasp','torso',35.0,pt.els,'Mantle clasp',feature='mantle:short'))
     return out

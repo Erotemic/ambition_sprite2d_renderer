@@ -59,7 +59,8 @@ def test_custom_art_binds_to_native_head_and_upper_arms(tmp_path):
     assert parts['mantle_body'].bone == 'torso'
     for depth in ('near','far'):
         flap = parts[f'{depth}_mantle_flap']
-        assert flap.bone == f'{depth}_arm_u'
+        assert flap.bone == f'{depth}_mantle'
+        assert flap.attachment[0] == f'{depth}_arm_u'
         assert flap.feature == 'mantle:short'
     svg = tmp_path / 'eve.svg'
     svg.write_text(rig.character_svg(spec,[view],drawn=(fig,drawn)))
@@ -108,7 +109,7 @@ def test_hanging_skirt_opt_in_and_legacy_serialization():
 
 def test_hanging_skirt_channels_and_independent_coat(tmp_path):
     from ambition_sprite2d_renderer.chargen import spec as S
-    from ambition_sprite2d_renderer.chargen.drape import PANEL_BONES, SKIRT_PANEL_BONES, cloth_channels
+    from ambition_sprite2d_renderer.chargen.drape import PANEL_BONES, SKIRT_BONE, SKIRT_VIS, cloth_channels, skirt_channels, skirt_shape_channels
     from ambition_sprite2d_renderer.chargen.motion import _solve_frames, build_library
     from ambition_sprite2d_renderer.chargen.pose3d import ViewSolver
 
@@ -122,23 +123,71 @@ def test_hanging_skirt_channels_and_independent_coat(tmp_path):
     dv = drawn[0]
     raw = rig.view_document(s, fig, dv, tmp_path/'dress.svg', tmp_path)
     names = {p.name: p for p in dv.parts}
-    for b in SKIRT_PANEL_BONES:
-        p = names[b+'__legwear']
-        assert p.bone == b and p.depth_layer == 'fixed'
-        assert p.attachment[0] == 'pelvis'
-    assert names[SKIRT_PANEL_BONES[0]+'__legwear'].attachment == names[SKIRT_PANEL_BONES[1]+'__legwear'].attachment
+    p = names[SKIRT_BONE+'__legwear']
+    assert p.bone == SKIRT_BONE and p.depth_layer == 'fixed'
+    assert p.attachment[0] == 'pelvis'
     assert not any('_skirt__legwear' in n or '_skirt_lower__legwear' in n or n.endswith('__legwear_drape') for n in names)
-    assert set(PANEL_BONES+SKIRT_PANEL_BONES) <= {b['name'] for b in raw['bones']}
+    assert {*PANEL_BONES, SKIRT_BONE} <= {b['name'] for b in raw['bones']}
+    variants = [part for part in dv.parts if part.bone == SKIRT_BONE]
+    assert len(variants) == len(SKIRT_VIS)
+    assert {part.opacity for part in variants} == set(SKIRT_VIS)
+    assert sum(part.opacity_default for part in variants) == 1
+    assert all(part.attachment == p.attachment for part in variants)
     solver = ViewSolver(fig, view, raw, rig.PX_PER_CM)
     assert solver.depth_sorter.has_shell
-    for clip in ('walk', 'crouch'):
+    neutral = skirt_channels(solver.rest_world, solver.rest_world, px_per_cm=rig.PX_PER_CM)
+    assert neutral == {SKIRT_BONE: 0., f'bone.{SKIRT_BONE}.scale_y': 1.}
+    for clip in ('walk', 'run', 'crouch'):
         frames = _solve_frames(build_library(fig)[clip], solver)
         for f in frames:
             world, _ = solver._probe.solve('rest', 0., sampled_channels=f)
-            for pair in (PANEL_BONES, SKIRT_PANEL_BONES):
-                expected = cloth_channels(world, solver.rest_world, view, px_per_cm=rig.PX_PER_CM, panel_bones=pair)
-                assert {k:f[k] for k in expected} == pytest.approx(expected)
+            expected = cloth_channels(world, solver.rest_world, view, px_per_cm=rig.PX_PER_CM)
+            expected.update(skirt_channels(world, solver.rest_world, px_per_cm=rig.PX_PER_CM))
+            assert {k:f[k] for k in expected} == pytest.approx(expected)
+            assert abs(f[SKIRT_BONE]) <= 12.
+            assert .58 <= f[f'bone.{SKIRT_BONE}.scale_y'] <= 1.
+            assert sum(f[k] for k in SKIRT_VIS) == 1.
+            assert all(f[k] in (0., 1.) for k in SKIRT_VIS)
+            choice = skirt_shape_channels(world, solver.rest_world, fig, solver.skirt_profiles, f, px_per_cm=rig.PX_PER_CM)
+            assert {k:f[k] for k in SKIRT_VIS} == choice
         if clip == 'walk':
-            assert any(abs(f[SKIRT_PANEL_BONES[0]]-f[SKIRT_PANEL_BONES[1]]) > 1. for f in frames)
-        else:
-            assert any(f[f'bone.{SKIRT_PANEL_BONES[0]}.scale_y'] < .99 for f in frames)
+            assert any(abs(f[PANEL_BONES[0]]-f[PANEL_BONES[1]]) > 1. for f in frames)
+        elif clip == 'crouch':
+            assert any(f[f'bone.{SKIRT_BONE}.scale_y'] < .99 for f in frames)
+
+
+@pytest.mark.parametrize('key', ['front', 'front_3q', 'side', 'back_3q', 'back'])
+def test_mantle_follows_shoulder_without_full_arm_spin(tmp_path, key):
+    from ambition_sprite2d_renderer.chargen.motion import _solve_frames, build_library
+    from ambition_sprite2d_renderer.chargen.pose3d import ViewSolver
+    from ambition_sprite2d_renderer.chargen.geometry import wrap180
+    from ambition_sprite2d_renderer.chargen import extras
+    s = eve.character_spec()
+    view = next(v for v in VIEWS if v.key == key)
+    with extras.using(eve.garment_parts):
+        fig, drawn = rig.draw_views(s, [view])
+    dv = drawn[0]
+    doc = rig.view_document(s, fig, dv, tmp_path/'eve.svg', tmp_path)
+    solver = ViewSolver(fig, view, doc, rig.PX_PER_CM)
+    animated = [b for b in mantle.FLAP_BONES if b in solver.rest_world]
+    assert animated
+    changed = False
+    for clip in ('walk', 'talk', 'interact', 'think', 'run'):
+        for f in _solve_frames(build_library(fig)[clip], solver):
+            world, _ = solver._probe.solve('rest', 0., sampled_channels=f)
+            for b in animated:
+                arm = b.removesuffix('_mantle')+'_arm_u'
+                assert world[b].origin == pytest.approx(world[arm].origin, abs=1e-6)
+                delta = wrap180((world[b].angle-world['torso'].angle)
+                               -(solver.rest_world[b].angle-solver.rest_world['torso'].angle))
+                assert abs(delta) <= mantle.MAX_FLAP_SWING+1e-6
+                changed |= abs(f[b]) > 1.
+    assert changed
+
+
+def test_skirt_shape_swap_tracks_use_exact_frame_clock():
+    from ambition_sprite2d_renderer.chargen.drape import SKIRT_VIS, hold_skirt_tracks
+    clip = {'loop': True, 'frames': 3, 'channels': {SKIRT_VIS[0]:
+                {'keys': [[0., 1., 'linear'], [.333333, 0., 'linear'], [.666667, 1., 'linear']]}}}
+    hold_skirt_tracks({'walk': clip})
+    assert clip['channels'][SKIRT_VIS[0]]['keys'] == [[0.,1.,'hold'],[1/3,0.,'hold'],[2/3,1.,'hold']]

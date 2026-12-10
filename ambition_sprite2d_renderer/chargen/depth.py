@@ -194,9 +194,9 @@ class DepthSorter:
         for layer in set(self.layers.values())-{''}:
             zs = [z for g,z in self.base.items() if self.layers[g] == layer]
             self.bounds[layer] = (min(zs), max(zs)+.01)
-        from .drape import PANEL_PAIRS
+        from .drape import CLOTH_BONES
 
-        self.has_shell = bool(shell_bases or any(p["bone"] in pair for p in fixed for pair in PANEL_PAIRS))
+        self.has_shell = bool(shell_bases or any(p["bone"] in CLOTH_BONES for p in fixed))
         self.reset()
 
     def reset(self) -> None:

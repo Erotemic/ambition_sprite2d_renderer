@@ -1591,46 +1591,52 @@ def _trouser_fold(ctx: Ctx, pt: Paint, profile: LimbProfile, color: str,
 
 def hanging_skirt_parts(ctx: Ctx, feature: str, loft: Loft, hem: float,
                         color: str, zmap: Dict[str, float]) -> List[Part]:
-    """A continuous flared dress, suspended from the waist, not the knees.
+    """One outlined, waist-suspended shell with surface-painted cloth folds.
 
-    Two overlapping front/back shells use the same pose-driven cloth solver
-    as hanging coats. The accent band and folds belong to that same surface.
+    Unlike a coat with two tails, a closed skirt has no opening along its
+    flank. Paint the complete visible loft as one part so its hem and ink
+    remain continuous even in a running stride.
     """
-    from .drape import SKIRT_PANEL_BONES, hanging_loft, panel_margin
+    from .drape import SKIRT_BONE, SKIRT_VIS, skirt_shapes
 
     fig, o = ctx.fig, ctx.fig.spec.outfit
     top = fig.y_belt
-    lo = hanging_loft(fig, loft)
-    ring = lo.section(top)
+    ring = loft.section(top)
     pivot = ctx.p((ring.cl, top, ring.cz))
-    result = []
-    for front, bone in zip((True, False), SKIRT_PANEL_BONES):
-        margin = panel_margin(front)
+    out=[]
+    for i,lo in enumerate(skirt_shapes(fig,loft)):
         pt = ctx.new()
-        pt.region(loft_region(ctx.view, lo, top, hem, margin, solid=True), color)
-        shaded_region(ctx, pt, lo, top, hem, color, margin, ink=False,
-                      lit=True, shade_frac=.14)
+        pt.region(loft_region(ctx.view, lo, top, hem, solid=True), color)
+        shaded_region(ctx, pt, lo, top, hem, color, ink=False, lit=True, shade_frac=.16)
         band = o.bottom_hem_band * (hem-top)
-        fold_start = top+.18*(hem-top)
-        fold_end = hem-max(band+1.3*fig.k, .07*(hem-top))
+        fold_start = top+.10*(hem-top)
+        fold_end = hem-max(band+1.3*fig.k, .065*(hem-top))
         if fold_end > fold_start:
-            for centre in ((-51., 0., 51.) if front else (-129., 180., 129.)):
+            # Broad tapered pleats travel from the waist to the hem. The light
+            # edge is deliberately narrower than the shadow plane. The same
+            # folds are projected for every view, including the back.
+            for centre in (-144., -72., 0., 72., 144.):
                 def fold(a, y):
                     f = smoothstep(fold_start, fold_end, y)
-                    return min(margin(a,y), y-fold_start, fold_end-y,
-                               (2.0+3.2*f-abs(wrap180(a-centre)))*.20)
-                pt.flat(loft_region(ctx.view, lo, fold_start, fold_end, fold), shade(color,.14))
-        if band > 0.:
-            # Leave a narrow base-colored hem below the accent, and paint
-            # the band on the same closed surface so it moves with the cloth.
+                    c = centre + 4.*math.sin(math.radians(centre))*f
+                    return min(y-fold_start, fold_end-y,
+                               (2.0+6.0*f-abs(wrap180(a-c)))*.20)
+                def crest(a, y):
+                    f = smoothstep(fold_start, fold_end, y)
+                    c = centre + 4.*math.sin(math.radians(centre))*f + 7.*f+2.
+                    return min(y-fold_start, fold_end-y,
+                               (1.2+2.1*f-abs(wrap180(a-c)))*.20)
+                pt.flat(loft_region(ctx.view, lo, fold_start, fold_end, fold), shade(color,.19))
+                pt.flat(loft_region(ctx.view, lo, fold_start, fold_end, crest), light(color,.095))
+        if band > 0:
             end = hem-.025*(hem-top)
             start = max(top,end-band)
-            pt.flat(loft_region(ctx.view,lo,start,end,margin,solid=True),o.accent_color)
-        nearer = (ctx.view.c >= 0.) == front
-        z = zmap["pelvis"] + (.22 if nearer else .16)
-        result.append(Part(bone+'__legwear', bone, z, pt.els, 'Hanging skirt panel',
-                           feature=feature, attachment=('pelvis',pivot), depth_layer='fixed'))
-    return result
+            pt.flat(loft_region(ctx.view,lo,start,end,solid=True),o.accent_color)
+        name = SKIRT_BONE+'__legwear' + (f'_{i}' if i else '')
+        out.append(Part(name, SKIRT_BONE, zmap['pelvis']+.22, pt.els,
+                        'Continuous hanging skirt', SKIRT_VIS[i], int(i==0),
+                        feature=feature, attachment=('pelvis',pivot), depth_layer='fixed'))
+    return out
 
 
 def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:

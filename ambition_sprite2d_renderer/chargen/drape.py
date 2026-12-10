@@ -9,14 +9,20 @@ runtime renderer, or additional limb IK is required.
 from __future__ import annotations
 
 import math
+from bisect import bisect_right
 from dataclasses import replace
 
-from .geometry import wrap180, smoothstep
+from .geometry import wrap180, smoothstep, loft_region
 from .garment import GarmentLoft
 
 PANEL_BONES = ("outer_drape_front", "outer_drape_back")
-SKIRT_PANEL_BONES = ("bottom_drape_front", "bottom_drape_back")
-PANEL_PAIRS = (PANEL_BONES, SKIRT_PANEL_BONES)
+SKIRT_BONE = "bottom_drape"
+CLOTH_BONES = (*PANEL_BONES, SKIRT_BONE)
+# The shape bank is small and uses native part visibility. A variant is
+# (forward fullness, rear fullness), in units of a moderate stride. Both
+# sides retain the same waist; each row is an entire opaque skirt drawing.
+SKIRT_SHAPES = ((0, 0), (1, 0), (0, 1), (1, 1), (2, 0), (0, 2), (2, 1), (1, 2), (2, 2))
+SKIRT_VIS = tuple(f'bottom_drape_shape_{i}_vis' for i in range(len(SKIRT_SHAPES)))
 
 
 def hanging_enabled(outfit) -> bool:
@@ -35,7 +41,7 @@ def panel_margin(front: bool):
     return lambda a, y: (147. - abs(wrap180(a-centre))) * .20
 
 
-def hanging_loft(fig, loft):
+def hanging_loft(fig, loft, *, skirt=False):
     """Let a continuous skirt release toward the hem in both dimensions.
 
     Extend the existing fitted skirt profile rather than construct a second
@@ -44,9 +50,9 @@ def hanging_loft(fig, loft):
     def section(y):
         r = loft.section(y)
         t = smoothstep(fig.y_belt, loft.bottom, y)
-        return replace(r, rx=r.rx + 2.2*fig.k*t,
-                       rzf=r.rzf + 7.0*fig.k*t,
-                       rzb=r.rzb + 7.0*fig.k*t)
+        return replace(r, rx=r.rx + (3.4 if skirt else 2.2)*fig.k*t,
+                       rzf=r.rzf + (10.0 if skirt else 7.0)*fig.k*t,
+                       rzb=r.rzb + (9.0 if skirt else 7.0)*fig.k*t)
     return GarmentLoft([r.y for r in loft.keys], section)
 
 
@@ -57,17 +63,8 @@ def _local(point, origin, rotation):
     return c*x-s*y, s*x+c*y
 
 
-def cloth_channels(world, rest, view, *, px_per_cm: float, panel_bones=PANEL_BONES) -> dict[str, float]:
-    """Return secondary-motion channels using the final 2D IK solution.
-
-    The same named panel bones are used for either view/handedness. Front
-    and rear respond to the forwardmost and rearwardmost legs respectively;
-    axial views use their common lateral movement. No state or frame-order
-    dependence. Scales are local to the cloth raster, not the skeleton.
-    """
-    if not all(b in world and b in rest for b in panel_bones):
-        return {}
-    pivot = panel_bones[0]
+def _leg_samples(world, rest, pivot):
+    """Sample the posed legs in the pelvis frame, relative to the waist."""
     spin = world['pelvis'].angle-rest['pelvis'].angle
     samples = []
     for side in ('near', 'far'):
@@ -79,6 +76,14 @@ def cloth_channels(world, rest, view, *, px_per_cm: float, panel_bones=PANEL_BON
         x, y = _local(point(world), world[pivot].origin, spin)
         x0, y0 = _local(point(rest), rest[pivot].origin, 0.)
         samples.append((x-x0, y/max(y0, 1e-6), y0))
+    return samples
+
+
+def cloth_channels(world, rest, view, *, px_per_cm: float, panel_bones=PANEL_BONES) -> dict[str, float]:
+    """Drive the independent panels of a hanging coat from final leg IK."""
+    if not all(b in world and b in rest for b in panel_bones):
+        return {}
+    samples = _leg_samples(world, rest, panel_bones[0])
     a, b = samples
     average = (a[0]+b[0])*.5
     # Only the sagittal projection distinguishes the front and rear panels.
@@ -98,3 +103,161 @@ def cloth_channels(world, rest, view, *, px_per_cm: float, panel_bones=PANEL_BON
         out[bone] = max(-29., min(29., swing))
         out[f'bone.{bone}.scale_y'] = compression
     return out
+
+
+def skirt_channels(world, rest, *, px_per_cm: float) -> dict[str, float]:
+    """A closed dress is one continuous shell, not two coat tails.
+
+    Keep the common waist pivot, take the mean lateral displacement of the
+    two legs, and gather the hem on compression or a large stride. A small
+    swing gives weight to the fabric without exposing the underlying knees
+    through a split between independently rotated panels. No new runtime
+    deformation channel: use the existing bone rotation and vertical squash.
+    """
+    if SKIRT_BONE not in world or SKIRT_BONE not in rest:
+        return {}
+    a, b = _leg_samples(world, rest, SKIRT_BONE)
+    length = max(12.*px_per_cm, (a[2]+b[2])*.5)
+    average = (a[0]+b[0])*.5
+    spread = abs(a[0]-b[0])/length
+    swing = -.72*math.degrees(math.atan2(average, length))
+    # Long strides release fabric at the hem instead of rotating the front
+    # and rear edges away from each other. Ordinary walking stays full-length.
+    gather = min(.12, .18*max(0., spread-.32))
+    compression = min(1., max(.58, max(a[1],b[1])+.045-gather))
+    return {SKIRT_BONE: max(-12.,min(12.,swing)),
+            f'bone.{SKIRT_BONE}.scale_y': compression}
+
+
+def skirt_shapes(fig, loft):
+    """Waist-matched closed lofts with fabric released by a forward/rear knee.
+
+    The extra material is concentrated around the thigh/knee interval, not
+    the waistband. Every view projects the same 3D variants. No leg-bound
+    panels, per-view painting, or new deformation primitive in the runtime.
+    """
+    base = hanging_loft(fig, loft, skirt=True)
+    for front, rear in SKIRT_SHAPES:
+        if front == rear == 0:
+            yield base
+            continue
+        def section(y, f=front, b=rear):
+            r = base.section(y)
+            t = (y-base.top)/(base.bottom-base.top)
+            gain = smoothstep(0., .36, t)*(1.-.38*smoothstep(.60, 1., t))
+            return replace(r, rx=r.rx+3.5*max(f,b)*fig.k*gain,
+                           rzf=r.rzf+12.*f*fig.k*gain,
+                           rzb=r.rzb+12.*b*fig.k*gain)
+        yield GarmentLoft([r.y for r in base.keys], section)
+
+
+def _outline_rows(view, loft, pivot):
+    """Horizontal extents of the actual projected closed silhouette.
+
+    Precompute a small table once per view. The subsequent pose solver only
+    interpolates these bounds in the skirt's local centimetre coordinates.
+    """
+    polys = loft_region(view, loft, loft.top, loft.bottom, solid=True)
+    polys = [[(x-pivot[0], y-pivot[1]) for x,y in poly] for poly in polys]
+    bottom = max(y for poly in polys for _,y in poly)
+    start = min(y for poly in polys for _,y in poly)
+    n = max(2, math.ceil((bottom-start)/.5))
+    ys, left, right = [], [], []
+    for i in range(n+1):
+        y = start + (bottom-start)*i/n
+        crossings = []
+        for poly in polys:
+            for (x0,y0),(x1,y1) in zip(poly,poly[1:]+poly[:1]):
+                if min(y0,y1)-1e-8 <= y <= max(y0,y1)+1e-8:
+                    if abs(y1-y0)<1e-8:
+                        crossings.extend((x0,x1))
+                    else:
+                        crossings.append(x0+(x1-x0)*(y-y0)/(y1-y0))
+        if crossings:
+            ys.append(y);left.append(min(crossings));right.append(max(crossings))
+    return ys,left,right
+
+
+def skirt_fit(fig, view):
+    """Prepare the same skirt variants used by the garment painter."""
+    from .drawkit import outfit_plan
+    from .wear import skirt_loft
+    o=fig.spec.outfit
+    hem=outfit_plan(fig)['bottom_hem']
+    flare=(1.12 if o.bottom=='skirt' else 1.28)+.55*o.bottom_flare
+    loft=skirt_loft(fig,fig.y_belt,hem,.5,flare)
+    r=loft.section(loft.top)
+    pivot=view.project((r.cl,loft.top,r.cz))
+    return tuple(_outline_rows(view,s,pivot) for s in skirt_shapes(fig,loft))
+
+
+def _row_bounds(profile, y):
+    ys,left,right=profile
+    if y<ys[0] or y>ys[-1]:
+        return None
+    i=min(len(ys)-2,max(0,bisect_right(ys,y)-1))
+    t=(y-ys[i])/(ys[i+1]-ys[i])
+    return (left[i]+(left[i+1]-left[i])*t,
+            right[i]+(right[i+1]-right[i])*t)
+
+
+def skirt_shape_channels(world, rest, fig, profiles, channels, *, px_per_cm):
+    """Choose the smallest complete cloth shape that encloses the posed legs.
+
+    Sample thigh and upper-calf envelopes in the *final skirt-local frame*.
+    Shoes and lower legs below the hem are allowed to show. If no authored
+    shape covers an extreme pose, choose the least-overflow shape rather
+    than silently stretch a leg or the waistband.
+    """
+    origin=world[SKIRT_BONE].origin
+    angle=world['pelvis'].angle-rest['pelvis'].angle+channels[SKIRT_BONE]
+    sy=channels[f'bone.{SKIRT_BONE}.scale_y']
+    samples=[]
+    for side in ('near','far'):
+        points=[world[f'{side}_{b}'].origin for b in ('leg_u','leg_l','leg_foot')]
+        for seg,ts in ((0,(.18,.36,.54,.72,.90,1.)),(1,(.14,.28,.42,.56,.70,.84))):
+            for t in ts:
+                a,b=points[seg:seg+2]
+                x,y=_local((a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t),origin,angle)
+                r=(fig.leg_r[seg]+(fig.leg_r[seg+1]-fig.leg_r[seg])*t)+.65*fig.k
+                samples.append((x/px_per_cm,y/(sy*px_per_cm),r))
+    # The hem is a tilted 3D ring; its projected lower fringe is not a
+    # full-width cross section. Feet and the lowest calf interval emerge
+    # below it naturally, so only demand coverage through the body of cloth.
+    base_y = profiles[0][0]
+    hem_limit = base_y[-1] - max(3.5*fig.k, .11*(base_y[-1]-base_y[0]))
+    def error(profile):
+        overflow=0.
+        for x,y,r in samples:
+            # Keep the waist fitted; the hip/seat layer covers the root.
+            if y<.12*fig.T or y>hem_limit:continue
+            bounds=_row_bounds(profile,y)
+            if bounds is not None:
+                a,b=bounds
+                overflow=max(overflow,a-(x-r),(x+r)-b)
+        return overflow
+    errors=[error(p) for p in profiles]
+    # Permit a sub-outline-width tolerance. Prefer the least released
+    # shape, with deterministic ordering among equally suitable variants.
+    index=next((i for i,e in enumerate(errors) if e<=.45*fig.k),None)
+    if index is None:
+        index=min(range(len(errors)),key=errors.__getitem__)
+    return {name:float(i==index) for i,name in enumerate(SKIRT_VIS)}
+
+
+def hold_skirt_tracks(clips):
+    """Native complete-part alternatives must switch atomically, not fade.
+
+    Called after the standard motion compiler. Use its actual frame clock,
+    including any resampling, rather than the rounded interpolation times.
+    """
+    for clip in clips.values():
+        n=clip['frames']
+        denominator=n if clip['loop'] else max(1,n-1)
+        for name in SKIRT_VIS:
+            track=clip['channels'].get(name,{})
+            if 'keys' in track:
+                keys=track['keys']
+                if len(keys)!=n:
+                    raise ValueError('skirt swap does not match clip frame clock')
+                track['keys']=[[i/denominator,value,'hold'] for i,(_,value,_) in enumerate(keys)]

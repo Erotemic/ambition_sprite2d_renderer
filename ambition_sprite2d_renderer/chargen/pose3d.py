@@ -287,6 +287,8 @@ class ViewSolver:
         self._probe = RigDocument(probe)
         world, _ = self._probe.solve("rest", 0.0)
         self.rest_world = world
+        from .drape import SKIRT_BONE, skirt_fit
+        self.skirt_profiles = skirt_fit(fig, view) if SKIRT_BONE in bones else ()
         j = fig.joints
         hip_c = view.project(((j["right_hip"][0] + j["left_hip"][0]) / 2, j["right_hip"][1], (j["right_hip"][2] + j["left_hip"][2]) / 2))
         # Screen cm -> frame px about the rest hip centre (the rig's own map).
@@ -601,16 +603,27 @@ class ViewSolver:
         return out
 
     def finish_cloth(self, channels: Dict[str, float]) -> None:
-        """Resolve cloth after the final leg bend has been chosen."""
-        from .drape import PANEL_PAIRS, cloth_channels
+        """Resolve cloth after final limb IK, without altering any limb."""
+        from .drape import (PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
+                            skirt_shape_channels)
+        from .mantle import FLAP_BONES, mantle_channels
 
-        pairs = [pair for pair in PANEL_PAIRS if all(b in self.bone_len for b in pair)]
-        if not pairs:
+        coat = all(b in self.bone_len for b in PANEL_BONES)
+        skirt = SKIRT_BONE in self.bone_len
+        mantle = any(b in self.bone_len for b in FLAP_BONES)
+        if not (coat or skirt or mantle):
             return
         world, _ = self._probe.solve("rest", 0., sampled_channels=channels)
-        for pair in pairs:
+        if coat:
             channels.update(cloth_channels(world, self.rest_world, self.view,
-                                           px_per_cm=self.px, panel_bones=pair))
+                                           px_per_cm=self.px))
+        if skirt:
+            channels.update(skirt_channels(world, self.rest_world, px_per_cm=self.px))
+            if self.skirt_profiles:
+                channels.update(skirt_shape_channels(world,self.rest_world,self.fig,
+                    self.skirt_profiles,channels,px_per_cm=self.px))
+        if mantle:
+            channels.update(mantle_channels(world, self.rest_world))
 
 
 def _wrap(a: float) -> float:
