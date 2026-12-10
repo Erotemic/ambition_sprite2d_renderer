@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from ...chargen import extras, face, mantle
+from ...chargen import extras, face, hood as hood_art, mantle
 from ...chargen.spec import CharacterSpec, Body, Face, Hair, Outfit, Palette
 from ...chargen.geometry import VIEWS
 from . import eve
@@ -21,14 +21,14 @@ from .rig_art import HeadFrame, facial_layers, append_head_parts, write_sculpted
 
 # 150 cm versus the taller sister's planned 174 cm. The shared chargen
 # centimetre scale takes the place of the experimental body's unit scale.
-def character_spec():
+def character_spec(hood='up'):
     return CharacterSpec(name='Eve Mesh Chargen',base='average_female',family='crew',
         body=Body(height_cm=150,head=.185,shoulders=1.03,chest=1.15,waist=1.23,
                   hips=1.24,belly=.25,bust=.72,bust_profile='natural',legs=.93,
-                  arms=.94,neck=.80,limbs=1.02,open_hand_roll="natural"),
-        face=Face(jaw='round',eye_shape='round'),hair=Hair(style='curly'),
+                  arms=.94,neck=.94,limbs=1.02,open_hand_roll="natural"),
+        face=Face(jaw='round',eye_shape='round',construction='smooth'),hair=Hair(style='curly'),
         palette=Palette(skin='#f6c7ab',hair='#512a2b',eyes='#3087c7'),
-        outfit=Outfit(top='shirt',top_color='#773c84',top_fit='fitted',neckline='crew',
+        outfit=Outfit(hood=hood,top='shirt',top_color='#773c84',top_fit='fitted',neckline='scoop',
                       bottom='long_skirt',bottom_color='#773c84',bottom_drape='hanging',
                       bottom_flare=.54,bottom_hem_band=.065,sleeve_joint_ink='soft',shoes='boots',
                       shoe_color='#4b2c31',accessories=['belt'],accent_color='#c082b8'))
@@ -102,30 +102,53 @@ def facial_art(expression, region, *, size=720, blink=False):
 
 
 @lru_cache(maxsize=12)
-def head_frame(yaw,pitch):
-    return HeadFrame(eve.head_scene(),eve.PAL,eve.INK,yaw=yaw,pitch=pitch,
-                     skin=eve.SKIN,hair_materials=(eve.HAIR,eve.LOCK))
+def head_frame(yaw,pitch,hood='up'):
+    return HeadFrame(eve.head_scene(hood),eve.PAL,eve.INK,yaw=yaw,pitch=pitch,
+                     skin=eve.SKIN,hair_materials=(eve.HAIR,eve.LOCK,eve.REAR_HAIR,eve.REAR_LOCK),
+                     scale_fraction=.61 if hood!='up' else .77,
+                     origin_fraction=(.5,.07 if hood!='up' else .055))
 
 
 @lru_cache(maxsize=12)
-def head_layers(yaw,pitch,profile):
-    return facial_layers(head_frame(yaw,pitch),yaw,face.expression_palette(profile),facial_art)
+def head_layers(yaw,pitch,profile,hood='up'):
+    frame=head_frame(yaw,pitch,hood)
+    layers=facial_layers(frame,yaw,face.expression_palette(profile),facial_art)
+    name,z,base,channel,default=layers[0]
+    if hood=='up':
+        body,raised=frame.split_materials(base,(eve.HOOD,eve.HOOD_DARK,eve.HOOD_LIGHT,eve.CREAM))
+        layers[:1]=[(name,z,body,channel,default),('hood_raised',z+.1,raised,None,None)]
+    else:
+        body,rear=frame.split_materials(base,(eve.REAR_HAIR,eve.REAR_LOCK))
+        rear_z=51. if np.cos(np.deg2rad(yaw)) < -.15 else 8.
+        layers[:1]=[(name,z,body,channel,default),('rear_locks',rear_z,rear,None,None)]
+
+    return layers
 
 
 def head_parts(ctx,parts,joints):
-    return append_head_parts(ctx,parts,head_frame,head_layers)
+    from functools import partial
+    state=ctx.fig.spec.outfit.hood
+    parts=append_head_parts(ctx,parts,partial(head_frame,hood=state),
+                            partial(head_layers,hood=state))
+    for part in parts:
+        if part.name in ('hood_raised','rear_locks'):
+            part.depth_layer='fixed'
+    return parts
 
 
 def garment_parts(ctx,zmap):
-    return mantle.parts(ctx,zmap,mantle.Mantle())
+    style=mantle.Mantle(neck_opening=.075)
+    hood_style=hood_art.Hood(color='#773c84',lining=style.lining,trim=style.trim)
+    return (mantle.parts(ctx,zmap,style)+hood_art.folded_parts(ctx,zmap,hood_style)
+            +hood_art.raised_nape_parts(ctx,zmap,hood_style))
 
 
 def using_art():
     return extras.using(garment_parts,head=head_parts)
 
 
-def write(out_dir,*,rigs=True,clips=('idle','walk','talk','interact','think'),projection='readable',views=VIEWS,include_mirror=True):
-    return write_sculpted_character(character_spec(),using_art,out_dir,rigs=rigs,
+def write(out_dir,*,rigs=True,clips=('idle','walk','talk','interact','think'),projection='readable',views=VIEWS,include_mirror=True,hood='up'):
+    return write_sculpted_character(character_spec(hood),using_art,out_dir,rigs=rigs,
                                     clips=clips,projection=projection,views=views,
                                     include_mirror=include_mirror)
 
@@ -134,10 +157,20 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output',type=Path);parser.add_argument('--svg-only',action='store_true')
     parser.add_argument('--clips',nargs='+',default=['idle','walk','talk','interact','think'])
+    parser.add_argument('--hood',choices=('up','down'),default='up',help='raised or lowered cloth hood')
+    parser.add_argument('--transition',action='store_true',help='build native hood_lower and hood_raise demonstration clips')
     parser.add_argument('--projection',choices=('legacy','direct','readable'),default='readable')
     parser.add_argument('--views',nargs='+',choices=[v.key for v in VIEWS],default=[v.key for v in VIEWS])
     parser.add_argument('--no-mirror',action='store_true')
-    args=parser.parse_args(argv);files=write(args.output,rigs=not args.svg_only,clips=args.clips,projection=args.projection,views=[v for v in VIEWS if v.key in args.views],include_mirror=not args.no_mirror)
+    args=parser.parse_args(argv)
+    views=[v for v in VIEWS if v.key in args.views]
+    if args.transition:
+        if args.svg_only or args.projection=='legacy':
+            parser.error('--transition requires a projected rig')
+        from .hood_motion import write_transition
+        files=write_transition(args.output,projection=args.projection,views=views,include_mirror=not args.no_mirror)
+    else:
+        files=write(args.output,rigs=not args.svg_only,clips=args.clips,projection=args.projection,views=views,include_mirror=not args.no_mirror,hood=args.hood)
     print(files.svg_path)
     for paths in (files.rigs,files.mirrored_rigs):
         for path in paths.values():print(path)

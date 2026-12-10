@@ -64,4 +64,9 @@ def test_eve_hood_covers_rear_cranium():
     # quarter a sliver of cheek or chin may be visible near the aperture.
     for yaw in (135,180,225):
         _,_,positions,materials,*_=eve.geo.raster(eve.head_scene(),yaw,size=256,ss=1)
-        assert not np.any((materials==eve.SKIN)&(positions[:,1]<.72))
+        # The revised open lower edge permits the anterior cheek at a
+        # rear-quarter angle. The posterior scalp must remain covered.
+        scalp = (positions[:,1]<.72)&(positions[:,2]<=0.)
+        assert not np.any((materials==eve.SKIN)&scalp)
+        rear = (positions[:,1]<.72)&(positions[:,2]<-.15)
+        assert not np.any(np.isin(materials,(eve.HAIR,eve.LOCK))&rear)

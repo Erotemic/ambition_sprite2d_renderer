@@ -17,7 +17,8 @@ from .surface_ink import Surface, paint_marks
 
 class HeadFrame:
     def __init__(self, meshes, palette, ink, *, yaw, pitch=6., size=420,
-                 skin=0, hair_materials=(), outline=.032, paint=None):
+                 skin=0, hair_materials=(), outline=.032, paint=None,
+                 scale_fraction=.77, origin_fraction=(.5,.055)):
         self.size=size
         self.pitch=pitch
         self.skin=skin
@@ -25,10 +26,11 @@ class HeadFrame:
         self.mesh=meshes[0][0]
         self.surface=Surface(self.mesh)
         self.mask,n,world,mat,self.right,self.cam,self.scale=geo.raster(
-            meshes,yaw,size=size,ss=1,pitch=pitch)
+            meshes,yaw,size=size,ss=1,pitch=pitch,scale_fraction=scale_fraction,
+            origin_fraction=origin_fraction)
         self.world=world
         self.mat=mat
-        self.origin=(size*.5,size*.055)
+        self.origin=tuple(size*f for f in origin_fraction)
         light=self.right*.45-np.array([0,.45,0])+self.cam*.78
         light/=np.linalg.norm(light)
         dot=n@light
@@ -73,6 +75,37 @@ class HeadFrame:
                     right=self.right,cam=self.cam,scale=self.scale,
                     origin=self.origin,pitch=self.pitch)
         return body
+
+    def split_materials(self, image, materials):
+        """Partition visible inked artwork into a material group and the rest.
+
+        Both parts share the same depth-resolved silhouette and anchor. The
+        outline belongs to the adjacent visible material; no second outline
+        is drawn along the interior join. This is for parts on the same bone.
+        """
+        from PIL import ImageFilter
+        group=np.zeros((self.size,self.size),bool)
+        group[self.mask]=np.isin(self.mat,materials)
+        # Assign the exterior ink to the closest adjacent material group.
+        # All actual surface pixels retain their depth-buffer classification.
+        alpha=np.asarray(image.getchannel('A'))>0
+        remaining=alpha & ~self.mask
+        selected=group.copy()
+        other=self.mask & ~group
+        gd=Image.fromarray(group.astype(np.uint8)*255)
+        od=Image.fromarray(other.astype(np.uint8)*255)
+        while remaining.any():
+            gd=gd.filter(ImageFilter.MaxFilter(3));od=od.filter(ImageFilter.MaxFilter(3))
+            near_group=np.asarray(gd)>0;near_other=np.asarray(od)>0
+            selected |= remaining & near_group & ~near_other
+            reached=remaining & (near_group|near_other)
+            if not reached.any():
+                break
+            remaining &= ~reached
+        rgba=np.asarray(image)
+        a=rgba.copy();b=rgba.copy()
+        a[selected]=0;b[~selected]=0
+        return Image.fromarray(a),Image.fromarray(b)
 
     def svg(self, image, ctx, *, anchor_y, scale_cm, mirror=False, opaque_head=False):
         """Bind model units to a single shared centimetre scale at the neck.
@@ -135,7 +168,7 @@ def append_head_parts(ctx, parts, get_frame, get_layers):
     for name,z,img,channel,default in get_layers(yaw,view.pitch,ctx.fig.spec.face.expression_profile):
         if img.getbbox() is None:
             continue
-        art = frame.svg(img,ctx,anchor_y=anchor_y,scale_cm=scale_cm,mirror=view.mirrored,opaque_head=name=='head')
+        art = frame.svg(img,ctx,anchor_y=anchor_y,scale_cm=scale_cm,mirror=view.mirrored,opaque_head=name in ('head','hood_raised','rear_locks'))
         if art.xml:
             parts.append(Part(name,'head',z,[art],name.replace('_',' '),channel,default))
     return parts

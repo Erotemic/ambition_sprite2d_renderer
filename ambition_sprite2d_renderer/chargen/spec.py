@@ -373,6 +373,8 @@ class Outfit:
     shoes: str = "shoes"
     shoe_color: str = LEATHER[0]
     hat: str = "none"
+    #: Hood state for opt-in authored hood garments. None keeps existing art.
+    hood: str = "none"
     hat_color: str = CLOTH[2]
     accessories: List[str] = field(default_factory=list)
     accent_color: str = CLOTH[10]
@@ -541,6 +543,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("body", "open_hand_roll"): "palm_forward",
     ("body", "neck_profile"): "anatomical",
     ("body", "trapezius"): 1.0,
+    ("outfit", "hood"): "none",
     ("outfit", "outer_cut"): "classic",
     ("outfit", "outer_finish"): "plain",
     ("hair", "beard_width"): 1.0,
@@ -675,6 +678,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
 CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
     "body.open_hand_roll": ("palm_forward", "natural"),
+    "outfit.hood": ("none", "up", "down"),
     "outfit.bottom_drape": ("legged", "hanging"),
     "outfit.sleeve_joint_ink": ("standard", "soft"),
     "body.neck_profile": ("classic", "anatomical"),

@@ -375,3 +375,64 @@ collision. The formal open coat retains more length and its front/rear
 swing is partially coupled. Legacy hanging coats and closed skirts keep
 prior motion behavior. These remain opt-in preview characters; no production
 actor or canonical asset publication changes in this pass.
+
+
+### Eve's hood wardrobe states
+
+`outfit.hood` is an optional authored garment state (`none`, `up`, `down`).
+`none` is omitted from ordinary generated records. The Eve target supplies
+its corresponding artwork; this is not yet a generic Studio hat option or
+a gameplay wardrobe state machine. For continuity with the existing Eve entry
+point, the default is `up`.
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen \
+    /tmp/eve-up --hood up --clips idle talk walk run crouch jump
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen \
+    /tmp/eve-down --hood down --clips idle talk walk run crouch jump
+python -m ambition_sprite2d_renderer.chargen.motion_review \
+    /tmp/eve-down /tmp/eve-down-review --clips idle talk walk run --scale 3
+```
+
+The same connected skull, authored facial channels and rig are used for both
+states. The raised hood's aperture clears the native neck below the jaw.
+The rear hood covers the nape and joins the shoulder garment with a separate
+posterior drape. The head and hood art are partitioned after the shared depth
+resolve; this preserves occlusion and the shared outer ink. A folded hood
+rests on the torso in the lowered state. The exposed hair has a fitted crown, parted curls and six longer swept rear
+locks. Rear hair is partitioned after depth resolution, so it stays behind
+the anterior neck and mantle rather than painting over the face or chest.
+The native smooth-neck profile and lowered anterior mantle opening expose
+the throat without changing the posterior collar fit. Curved cloth bands
+follow the folded hood surface, and the rear connector has a flared lower
+edge rather than an isolated head-shaped ring.
+`chargen/hood.py` fits the posterior cloth parts to the resolved neck/torso,
+so a later hooded target can reuse them with its own raised head sculpt.
+
+Generate the two states into different directories. The material masks are
+state-specific, including the face layers, so merely hiding the raised hood
+part in an up-state rig is not a correct hood-down swap. The dedicated action rig now demonstrates lowering and raising the hood:
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen \
+    /tmp/eve-hood-action --transition --projection readable
+python -m ambition_sprite2d_renderer.chargen.motion_review \
+    /tmp/eve-hood-action /tmp/eve-hood-review \
+    --clips hood_lower hood_raise --frames 16 --scale 3
+```
+
+The action rig has two native non-looping clips. A shared hood transform moves
+all rim and shell materials through nine depth-resolved shapes; the wrist
+targets follow the same rim in body space. One-hot visibility tracks select
+a complete head/hood stage at each compiled frame; no fractional crossfade
+of silhouettes is required. Body, sleeve, mantle and hand motion retain
+native bones. During the rearward contact segment geometric arm depth is
+selected explicitly rather than forcing the ordinary anterior-arm policy.
+The action keeps the face neutral; the ordinary up/down rigs still provide
+all facial channels. This is a separate action-authoring rig, not a complete
+persistent wardrobe state machine. The two normal states and the action
+rig use the same skull, body spec and skeleton. Hand contact remains an
+authored approximation, and the final fold is a discrete garment swap.
+Continuous cloth simulation, runtime state persistence, Studio controls and
+canonical publication are not implemented. Existing characters are unaffected unless their target
+opts into these garment parts. Production Eve remains unchanged.

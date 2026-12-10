@@ -25,7 +25,7 @@ from ..authoring.rigdoc import RigDocument
 MODES = ('legacy', 'direct', 'readable')
 # These are preview authoring clips, not an implicit policy for combat.
 PREVIEW_CLIPS = frozenset(('idle', 'walk', 'run', 'talk', 'interact', 'think',
-                          'crouch', 'jump'))
+                          'crouch', 'jump', 'hood_lower', 'hood_raise'))
 
 
 def _add(a,b): return (a[0]+b[0],a[1]+b[1])
@@ -253,7 +253,9 @@ class ProjectedSolver(ViewSolver):
             self._encode(out,world,leg,K,A,pitch=pitch)
             samples[up]=df.leg(h,k,body=False);samples[lo]=df.leg(k,a,body=False)
             samples[f'{depth}_leg_foot']=df.leg(a,add3(a,toe),body=False)
-        out.update(self.projected_depth.resolve(samples))
+        out.update(self.projected_depth.resolve(samples, geometric_arms=
+                                              pose.extra.get('geometric_arm_depth',0.)>=.5))
+        out.pop('geometric_arm_depth',None)
         if not defer_cloth:self.finish_projected_cloth(out)
         return out
 

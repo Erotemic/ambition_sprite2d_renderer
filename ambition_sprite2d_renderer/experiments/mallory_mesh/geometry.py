@@ -105,9 +105,10 @@ def ellipsoid(c, r, n=28, lat=14):
         rings.append(np.array([(c[0] + r[0] * math.sin(t) * math.sin(a), c[1] - r[1] * math.cos(t), c[2] + r[2] * math.sin(t) * math.cos(a)) for a in np.arange(n) * 2 * math.pi / n]))
     return ring_mesh(rings)
 
-def raster(meshes, yaw, size=500, ss=2, *, pitch=0.0):
+def raster(meshes, yaw, size=500, ss=2, *, pitch=0.0,
+           scale_fraction=.77, origin_fraction=(.5,.055)):
     S = size * ss
-    sc = S * 0.77
+    sc = S * scale_fraction
     a = math.radians(yaw)
     right = np.array([math.cos(a), 0, math.sin(a)])
     cam = np.array([-math.sin(a), 0, math.cos(a)])
@@ -119,7 +120,7 @@ def raster(meshes, yaw, size=500, ss=2, *, pitch=0.0):
     for mesh, mat in meshes:
         v = mesh.vertices
         n = vertex_normals(mesh)
-        pr = np.column_stack((v @ right * sc + S * 0.5, (v[:, 1]+(v @ cam)*math.sin(math.radians(pitch))) * sc + S * 0.055, v @ cam))
+        pr = np.column_stack((v @ right * sc + S * origin_fraction[0], (v[:, 1]+(v @ cam)*math.sin(math.radians(pitch))) * sc + S * origin_fraction[1], v @ cam))
         for tri in triangles(mesh):
             p = pr[tri]
             x0 = max(0, int(np.floor(p[:, 0].min())))

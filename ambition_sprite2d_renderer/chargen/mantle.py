@@ -26,14 +26,16 @@ class Mantle:
     clearance: float = 1.32
     drop: float = .38
     folds: int = 2
+    # Additional anterior opening, as a fraction of trunk height.
+    neck_opening: float = 0.0
 
     def __post_init__(self):
-        if self.clearance < 1.0 or not 0.15 <= self.drop <= .55 or not 0 <= self.folds <= 4:
+        if self.clearance < 1.0 or not 0.15 <= self.drop <= .55 or not 0 <= self.folds <= 4 or not 0 <= self.neck_opening <= .12:
             raise ValueError('invalid short mantle fit')
 
 
 def drape_point(a, t, *, neck_y, hem_y, collar_x, collar_z,
-                shoulder_x, shoulder_z, back_drop, z0=0.0):
+                shoulder_x, shoulder_z, back_drop, z0=0.0, front_opening=0.0):
     """One gathered surface in body coordinates, angle in radians.
 
     A slightly longer nape and rounded shoulder hem form the cape, with
@@ -48,6 +50,7 @@ def drape_point(a, t, *, neck_y, hem_y, collar_x, collar_z,
     rz = lerp(collar_z, shoulder_z, w)
     y = lerp(neck_y, hem_y + back_drop*(1-c)/2, t)
     y += (hem_y-neck_y)*.09*gather*t
+    y += front_opening*max(0.,c)**2.6*(1.-t)**1.5
     return (rx*s, y, z0+rz*c)
 
 
@@ -65,7 +68,7 @@ def fit(ctx, style):
                 collar_z=max(neck.rzf,neck.rzb)+1.4*f.k,
                 shoulder_x=abs(shoulder[0])+sleeve_r,
                 shoulder_z=max(chest.rzf,chest.rzb)+2.8*f.k,
-                back_drop=.10*f.T,z0=0.)
+                back_drop=.10*f.T,z0=0.,front_opening=style.neck_opening*f.T)
 
 
 FLAP_BONES = tuple(f'{depth}_mantle' for depth, _, _ in SIDES)
@@ -94,6 +97,9 @@ def mantle_channels(world, rest):
             1e-8,math.dist(rest[arm].origin,rest[elbow].origin))
         lift=math.sin(math.radians(angle))
         follow=MAX_FLAP_SWING*math.tanh(1.35*lift)*smoothstep(.10,.58,ratio)
+        # At very high arm elevations the fabric stays draped rather
+        # than extending as a rigid spike from the shoulder.
+        follow *= 1.-.62*smoothstep(65.,125.,abs(angle))
         out[bone] = follow-angle
     return out
 

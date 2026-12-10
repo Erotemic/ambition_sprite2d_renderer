@@ -43,10 +43,14 @@ PAL = np.array([
     [[59,32,82],[105,52,122],[151,80,153]],      # folded mantle
     [[30,21,34],[48,30,42],[74,44,49]],          # boot sole
 ],dtype=np.uint8)
+# Rear curls are separate material groups so native rigs can keep their
+# lower ends behind the anterior neck and mantle.
+REAR_HAIR, REAR_LOCK = len(PAL), len(PAL)+1
+PAL = np.concatenate([PAL, PAL[[HAIR,LOCK]]],axis=0)
 MOODS = ('attentive','eager','concerned','determined','surprised','reassured')
 
 
-def make_head():
+def head_cage():
     """A broader, softer cheek and short jaw; nose in the same surface.
 
     Start from the existing closed cage topology, but alter the row widths,
@@ -78,7 +82,11 @@ def make_head():
         # finished coordinate system, rather than using a Mallory y warp.
         yy = .07 + .98*(y-.085) if y <= .455 else .4326 + .74*(y-.455)
         rows.append((yy,tuple(half)))
-    return geo.subdivide(geo.subdivide(geo.control_mesh(rows)))
+    return rows
+
+
+def make_head():
+    return geo.subdivide(geo.subdivide(geo.control_mesh(head_cage())))
 
 
 def _mirror_ring(half):
@@ -118,6 +126,14 @@ def hood_meshes():
     tip[:,0] *= .49
     tip[:,1] = .46 + (tip[:,1]-.46)*.59
     tip[:,2] -= .065
+    # Draw the lower opening back toward the nape. The original ring
+    # extended well below the chin and covered the separate neck bone.
+    # Apply the same deformation to every ring before constructing its
+    # turned facing, so shell and lining cannot separate at the new edge.
+    for r in (aperture, lip, mid, back, tip):
+        t = np.clip((r[:,1]-.64)/.33, 0., 1.)
+        r[:,1] -= .197*t**1.25
+        r[:,2] -= .072*t*np.clip((r[:,2]+.27)/.36,0.,1.)
     # Inward turn of the cloth edge prevents a paper-thin opening.
     turned = aperture.copy(); turned[:,2] -= .065
     shell = geo.ring_mesh([aperture,lip,mid,back,tip],closed=False)
@@ -180,18 +196,163 @@ def curls():
     return out
 
 
-def head_scene():
-    # Reduce the back/side volume of the hood without changing face scale.
-    # Preserve the aperture's forward region and its attached lining.
-    hood=[]
+def hair_crown():
+    """A complete fitted hairstyle, not just the curls visible in the hood.
+
+    The crown follows the same skull cage in both wardrobe states. Long
+    side and rear hair are swept to a rounded nape, leaving the face and
+    anterior neck clear. The existing asymmetric bangs sit over this mass.
+    """
+    rows = head_cage()
+    ys = np.asarray([y for y,_ in rows])
+    pts = np.asarray([list(h)+[(-x,z) for x,z in reversed(h[1:-1])] for _,h in rows])
+    n=pts.shape[1]
+    angles=np.arange(n)*math.tau/n
+    # At the forehead the cap ends under the parted bangs; at the back it
+    # descends to the nape. The asymmetric part is shared by both facings.
+    edges=np.asarray([.232,.245,.282,.344,.454,.587,.692,.758,.783,
+                      .765,.706,.595,.468,.351,.295,.252])
+    rings=[]
+    for t in (0.,.12,.29,.49,.69,.86,1.):
+        ring=[]
+        for k,a in enumerate(angles):
+            y=.045+t*(edges[k]-.045)
+            # Sample the cage at the height of the hair, with a broad
+            # overhanging volume over the crown and taper at the edge.
+            x,z=(np.interp(max(ys[0],y+.014),ys,pts[:,k,i]) for i in (0,1))
+            off=.028+.029*math.sin(math.pi*t)**.7
+            if t==0.:
+                x*=.52;z*=.52
+            else:
+                x+=off*math.sin(a);z+=off*math.cos(a)
+            ring.append((x,y,z))
+        rings.append(np.asarray(ring))
+    inner=rings[-1].copy();inner[:,0]*=.90;inner[:,2]*=.90;inner[:,1]-=.006
+    return geo.subdivide(geo.ring_mesh(rings+[inner]))
+
+
+def nape_locks(*, tucked=False):
+    """Sculptural waves at the nape, tucked under the raised hood."""
+    out=[]
+    for s in (-1,1):
+        path=[(s*.245,.375,-.160),(s*.288,.482,-.187),
+              (s*.265,.604,-.220),(s*.216,.702,-.254),
+              (s*.235,.756,-.260),(s*.175,.802,-.254)]
+        radii=[(.048,.036),(.068,.061),(.065,.052),(.055,.042),(.048,.037),(.010,.012)]
+        if tucked:
+            path=[(x*(1.-.10*tucked),y-.046*tucked*max(0.,(y-.45)/.36),z*(1.-.07*tucked)) for x,y,z in path]
+        out.append((swept_lock(path,radii),HAIR))
+    # A broad swept back lock breaks the helmet-like crown into two
+    # overlapping waves. Its warm highlight is a material, not a line.
+    for path,radii in (
+        ([(-.11,.126,-.235),(-.195,.205,-.307),(-.21,.326,-.359),
+          (-.139,.455,-.354),(-.076,.561,-.317),(-.106,.678,-.270),(-.174,.751,-.219)],
+         [(.016,.018),(.065,.028),(.092,.031),(.081,.034),(.075,.036),(.060,.035),(.015,.017)]),
+        ([(.04,.132,-.252),(.12,.205,-.315),(.17,.324,-.356),
+          (.124,.453,-.354),(.091,.557,-.322),(.137,.682,-.263),(.11,.774,-.195)],
+         [(.014,.016),(.062,.026),(.082,.028),(.078,.034),(.066,.032),(.052,.030),(.012,.015)])):
+        if tucked:
+            path=[(x*(1.-.06*tucked),y-.035*tucked*max(0.,(y-.45)/.36),z*(1.-.09*tucked)) for x,y,z in path]
+        out.append((swept_lock(path,radii),LOCK))
+    return out
+
+
+def raised_hood_scene():
+    # Preserve face scale and clearance at the sides and back.
+    out=[]
     for mesh,mat in hood_meshes():
         v=mesh.vertices.copy()
         back=np.clip((.14-v[:,2])/.55,0,1)
-        v[:,0]*=1-.045*back
-        # Retain crown clearance; taper only the lower rear drape.
-        v[:,2]+= .055*back**2*np.clip((v[:,1]-.48)/.36,0,1)
-        hood.append((geo.Mesh(v,mesh.faces),mat))
-    return [(make_head(),SKIN)]+hood+curls()
+        v[:,0]*=1-.018*back
+        v[:,2]-=.064*back**2
+        v[:,2]+= .028*back**2*np.clip((v[:,1]-.48)/.36,0,1)
+        out.append((geo.Mesh(v,mesh.faces),mat))
+    return out
+
+
+def long_locks(unfold=1.):
+    """Long posterior waves; the same locks are gathered under a raised hood.
+
+    Length and silhouette are authored in skull coordinates, and each curl
+    is an actual swept volume. When the hood is lowered the tucked locks
+    relax toward the shoulders, rather than replacing the entire hairstyle.
+    """
+    out=[]
+    for side in (-1,1):
+        for i in range(3):
+            # Stagger roots and tips so the back reads as overlapping curls,
+            # not a uniform row of tubes. Keep all roots inside the crown.
+            x=.105+.080*i
+            z=-.285+.035*i
+            ys=np.array([.42,.55,.68,.80,.93,1.04,1.14,1.25,1.29])
+            if i==0: ys+=np.linspace(0,.08,len(ys))
+            if i==2: ys-=np.linspace(0,.13,len(ys))
+            wave=np.array([0.,.025,.065,.026,-.039,-.017,.044,.063,.005])
+            path=np.column_stack([side*(x+wave*(1.+.10*i)),ys,
+                    z-np.array([0.,.020,.062,.027,-.020,.022,.078,.035,-.009])])
+            # Coiled hair under the hood stays at the nape, behind the face.
+            tucked=path.copy()
+            tucked[:,0]*=.86
+            tucked[:,1]=.42+(tucked[:,1]-.42)*.40
+            tucked[:,2]*=.92
+            path=tucked+(path-tucked)*unfold
+            radii=[(.040,.035),(.076,.061),(.081,.059),(.067,.055),
+                   (.067,.051),(.057,.043),(.047,.038),(.034,.029),(.006,.009)]
+            radii=[(w*(.78+.22*unfold),d*(.80+.20*unfold)) for w,d in radii]
+            out.append((swept_lock(path,radii),REAR_LOCK if i%2==0 else REAR_HAIR))
+    return out
+
+
+HOOD_STAGES=9
+
+
+def deform_hood(vertices, progress):
+    """One cloth transform shared by the rim grips and all material meshes."""
+    t=float(progress)
+    if not 0. <= t <= 1.:
+        raise ValueError('hood progress must be in [0, 1]')
+    v=np.asarray(vertices,dtype=float).copy()
+    y=v[:,1]-.73; z=v[:,2]+.22
+    angle=math.radians(110*t)
+    c,s=math.cos(angle),math.sin(angle)
+    gather=max(0.,(t-.23)/.77)
+    v[:,0]*=1.-.22*gather
+    v[:,1]=.73+(c*y-s*z)*(1.-.72*gather)+.20*gather
+    v[:,2]=-.22+(s*y+c*z)*(1.-.65*gather)-.04*t
+    return v
+
+
+def hood_rim_grip(progress, side):
+    """Anatomical side of the actual sewn front opening, near the temple."""
+    if side not in ('left','right'):
+        raise ValueError(side)
+    rim=raised_hood_scene()[0][0].vertices
+    point=(rim[3]+rim[4])*.5
+    point[0]*=-1. if side=='right' else 1.
+    return deform_hood(point[None,:],progress)[0]
+
+
+def transition_scene(progress):
+    """Depth-resolved intermediate hood shapes, up=0 and down=1."""
+    if not 0. <= progress <= 1.:
+        raise ValueError('hood progress must be in [0, 1]')
+    t=float(progress)
+    if t==0.: return head_scene('up')
+    if t==1.: return head_scene('down')
+    u=max(0.,min(1.,(t-.23)/.77))
+    head=[(make_head(),SKIN),(hair_crown(),HAIR)]+nape_locks(tucked=1.-u*u*(3.-2.*u))+curls()+long_locks(u*u*(3-2*u))
+    for mesh,mat in raised_hood_scene():
+        head.append((geo.Mesh(deform_hood(mesh.vertices,t),mesh.faces),mat))
+    return head
+
+
+def head_scene(hood='up'):
+    if hood not in ('up','down','none'):
+        raise ValueError(f'unknown hood state {hood!r}')
+    head=[(make_head(),SKIN),(hair_crown(),HAIR)]+nape_locks(tucked=hood=='up')+curls()
+    if hood=='up':
+        return head+raised_hood_scene()
+    return head+long_locks()
 
 
 def face(mood='attentive',size=1100):

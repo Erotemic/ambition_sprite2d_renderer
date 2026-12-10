@@ -224,7 +224,7 @@ class DepthSorter:
             return True
         return None
 
-    def resolve(self, samples: Mapping[str, DepthSample]) -> dict[str,float]:
+    def resolve(self, samples: Mapping[str, DepthSample], *, geometric_arms=False) -> dict[str,float]:
         lanes: dict[str,dict[str,float]] = {}
         for group in self.order:
             bone = group.partition(":")[0]
@@ -241,7 +241,7 @@ class DepthSorter:
                 # shell deliberately encloses the legs.
                 raised = (not self.has_shell and not bone.endswith("_leg_u")
                           and sample.below_hip < -2*self.epsilon)
-                readable_front = self.readable_arm_front(bone)
+                readable_front = None if geometric_arms else self.readable_arm_front(bone)
                 if readable_front is not None:
                     self.front[group] = readable_front
                 elif arm or raised:
