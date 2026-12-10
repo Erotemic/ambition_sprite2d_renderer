@@ -602,12 +602,15 @@ class ViewSolver:
 
     def finish_cloth(self, channels: Dict[str, float]) -> None:
         """Resolve cloth after the final leg bend has been chosen."""
-        from .drape import PANEL_BONES, cloth_channels
+        from .drape import PANEL_PAIRS, cloth_channels
 
-        if PANEL_BONES[0] not in self.bone_len:
+        pairs = [pair for pair in PANEL_PAIRS if all(b in self.bone_len for b in pair)]
+        if not pairs:
             return
         world, _ = self._probe.solve("rest", 0., sampled_channels=channels)
-        channels.update(cloth_channels(world, self.rest_world, self.view, px_per_cm=self.px))
+        for pair in pairs:
+            channels.update(cloth_channels(world, self.rest_world, self.view,
+                                           px_per_cm=self.px, panel_bones=pair))
 
 
 def _wrap(a: float) -> float:

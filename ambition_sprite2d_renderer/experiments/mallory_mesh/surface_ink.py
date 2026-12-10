@@ -7,6 +7,7 @@ keeps a brow, eyelid, or smile from thinning as its surface turns away.
 """
 from __future__ import annotations
 
+import math
 import numpy as np
 from PIL import Image, ImageDraw
 from .geometry import triangles
@@ -44,7 +45,7 @@ class Surface:
         return np.asarray(samples)
 
 
-def paint_marks(body, surface, marks, *, depth, skinmask, right, cam, scale, origin):
+def paint_marks(body, surface, marks, *, depth, skinmask, right, cam, scale, origin, pitch=0.0):
     """Composite depth-tested paths, each (points, RGB, width in head units).
 
     `depth` and `skinmask` are in the *same* frame coordinates as `body`.
@@ -55,7 +56,7 @@ def paint_marks(body, surface, marks, *, depth, skinmask, right, cam, scale, ori
     W, H = body.size
     for path, color, width in marks:
         p = surface.path(path)
-        px, py, z = p @ right * scale + ox, p[:, 1] * scale + oy, p @ cam
+        px, py, z = p @ right * scale + ox, (p[:, 1]+(p @ cam)*math.sin(math.radians(pitch))) * scale + oy, p @ cam
         xi = np.clip(np.rint(px).astype(int), 0, W - 1)
         yi = np.clip(np.rint(py).astype(int), 0, H - 1)
         visible = ((p[:, 2] > -1) & (px >= 0) & (px < W) &

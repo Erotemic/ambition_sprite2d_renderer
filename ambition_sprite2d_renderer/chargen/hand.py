@@ -269,6 +269,28 @@ def orient_grasp_frame(view, frame, grip: Vec3, angle: float):
     return origin,u,vr,wr,L
 
 
+def orient_open_frame(view, frame, side: str, *, natural: bool = False):
+    """Orient the open hand without reflecting its chirality or moving its wrist.
+
+    A broad palm silhouette can be seen from either face. For natural social
+    gestures select the hemisphere nearest the unrolled anatomical thumb axis,
+    instead of forcing the palm toward the camera (which can put the thumb
+    below the extended fingers). Grasp/item frames are a separate contract.
+    """
+    W, u, rest_v, w, L = frame
+    cam = (-view.s, 0.0, view.c)
+    off = sub3(cam, scale3(u, _dot(cam, u)))
+    if math.sqrt(_dot(off, off)) <= .2:
+        return frame
+    w = norm3(off)
+    v = _cross(w, u)
+    if side == "left":
+        v = scale3(v, -1.)
+    if natural and _dot(v, rest_v) < -1e-8:
+        v, w = scale3(v, -1.), scale3(w, -1.)
+    return W, u, v, w, L
+
+
 def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str = REST_SHAPE, *, turn_to: Optional[float]) -> List[El]:
     """The hand of ``side`` in ``shape``, as paint elements.
 
@@ -285,20 +307,8 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     if turn_to is not None:
         W,u,v,w,L = orient_grasp_frame(ctx.view, frame, grip, turn_to)
     elif shape != "relaxed":
-        # The palm to the camera: the camera's direction off the hand's
-        # length. Seen down its length (a hand pointing at us) the palm
-        # keeps its own normal.
-        cam = (-ctx.view.s, 0.0, ctx.view.c)
-        off = sub3(cam, scale3(u, _dot(cam, u)))
-        if math.sqrt(_dot(off, off)) > 0.2:
-            w = norm3(off)
-            # The thumb on the hand's own side: a right hand seen palm on has
-            # its thumb toward the figure's right (-l). (The figure's space,
-            # l left, y down, z forward, is left handed: this cross product
-            # is the mirror of the physical one.)
-            v = _cross(w, u)
-            if side == "left":
-                v = scale3(v, -1.0)
+        W, u, v, w, L = orient_open_frame(
+            ctx.view, frame, side, natural=fig.spec.body.open_hand_roll == "natural")
     # The model's hand frame: u along the fingers, V across with the index
     # on its negative side for a right hand (positive for a left), N out of
     # the palm. The thumb and index lie along +v (toward the grip axis).

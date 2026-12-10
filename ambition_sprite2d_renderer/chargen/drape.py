@@ -15,6 +15,8 @@ from .geometry import wrap180, smoothstep
 from .garment import GarmentLoft
 
 PANEL_BONES = ("outer_drape_front", "outer_drape_back")
+SKIRT_PANEL_BONES = ("bottom_drape_front", "bottom_drape_back")
+PANEL_PAIRS = (PANEL_BONES, SKIRT_PANEL_BONES)
 
 
 def hanging_enabled(outfit) -> bool:
@@ -55,7 +57,7 @@ def _local(point, origin, rotation):
     return c*x-s*y, s*x+c*y
 
 
-def cloth_channels(world, rest, view, *, px_per_cm: float) -> dict[str, float]:
+def cloth_channels(world, rest, view, *, px_per_cm: float, panel_bones=PANEL_BONES) -> dict[str, float]:
     """Return secondary-motion channels using the final 2D IK solution.
 
     The same named panel bones are used for either view/handedness. Front
@@ -63,9 +65,9 @@ def cloth_channels(world, rest, view, *, px_per_cm: float) -> dict[str, float]:
     axial views use their common lateral movement. No state or frame-order
     dependence. Scales are local to the cloth raster, not the skeleton.
     """
-    if not all(b in world and b in rest for b in PANEL_BONES):
+    if not all(b in world and b in rest for b in panel_bones):
         return {}
-    pivot = PANEL_BONES[0]
+    pivot = panel_bones[0]
     spin = world['pelvis'].angle-rest['pelvis'].angle
     samples = []
     for side in ('near', 'far'):
@@ -90,7 +92,7 @@ def cloth_channels(world, rest, view, *, px_per_cm: float) -> dict[str, float]:
     # gather up the cloth. Keep a little fullness rather than hugging legs.
     compression = min(1., max(.58, max(a[1], b[1]) + .045))
     out = {}
-    for bone, extreme in zip(PANEL_BONES, (lead, trail)):
+    for bone, extreme in zip(panel_bones, (lead, trail)):
         displacement = (1.-s)*average + s*extreme
         swing = -.88*math.degrees(math.atan2(displacement, length))
         out[bone] = max(-29., min(29., swing))

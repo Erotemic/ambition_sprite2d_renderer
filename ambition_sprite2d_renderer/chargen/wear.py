@@ -1589,6 +1589,50 @@ def _trouser_fold(ctx: Ctx, pt: Paint, profile: LimbProfile, color: str,
     pt.flat([path],shade(color,.11+.07*fullness),smooth=True)
 
 
+def hanging_skirt_parts(ctx: Ctx, feature: str, loft: Loft, hem: float,
+                        color: str, zmap: Dict[str, float]) -> List[Part]:
+    """A continuous flared dress, suspended from the waist, not the knees.
+
+    Two overlapping front/back shells use the same pose-driven cloth solver
+    as hanging coats. The accent band and folds belong to that same surface.
+    """
+    from .drape import SKIRT_PANEL_BONES, hanging_loft, panel_margin
+
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    top = fig.y_belt
+    lo = hanging_loft(fig, loft)
+    ring = lo.section(top)
+    pivot = ctx.p((ring.cl, top, ring.cz))
+    result = []
+    for front, bone in zip((True, False), SKIRT_PANEL_BONES):
+        margin = panel_margin(front)
+        pt = ctx.new()
+        pt.region(loft_region(ctx.view, lo, top, hem, margin, solid=True), color)
+        shaded_region(ctx, pt, lo, top, hem, color, margin, ink=False,
+                      lit=True, shade_frac=.14)
+        band = o.bottom_hem_band * (hem-top)
+        fold_start = top+.18*(hem-top)
+        fold_end = hem-max(band+1.3*fig.k, .07*(hem-top))
+        if fold_end > fold_start:
+            for centre in ((-51., 0., 51.) if front else (-129., 180., 129.)):
+                def fold(a, y):
+                    f = smoothstep(fold_start, fold_end, y)
+                    return min(margin(a,y), y-fold_start, fold_end-y,
+                               (2.0+3.2*f-abs(wrap180(a-centre)))*.20)
+                pt.flat(loft_region(ctx.view, lo, fold_start, fold_end, fold), shade(color,.14))
+        if band > 0.:
+            # Leave a narrow base-colored hem below the accent, and paint
+            # the band on the same closed surface so it moves with the cloth.
+            end = hem-.025*(hem-top)
+            start = max(top,end-band)
+            pt.flat(loft_region(ctx.view,lo,start,end,margin,solid=True),o.accent_color)
+        nearer = (ctx.view.c >= 0.) == front
+        z = zmap["pelvis"] + (.22 if nearer else .16)
+        result.append(Part(bone+'__legwear', bone, z, pt.els, 'Hanging skirt panel',
+                           feature=feature, attachment=('pelvis',pivot), depth_layer='fixed'))
+    return result
+
+
 def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     fig, o, plan = ctx.fig, ctx.fig.spec.outfit, ctx.plan
     feature = f"legwear:{o.bottom}"
@@ -1687,10 +1731,13 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             if part:
                 out.append(part)
     if skirted:
-        flare = 1.12 if o.bottom == "skirt" else 1.28
+        flare = (1.12 if o.bottom == "skirt" else 1.28) + .55*o.bottom_flare
         sk = skirt_loft(fig, fig.y_belt, plan["bottom_hem"], 0.5, flare)
-        out += lobe_parts(ctx, "legwear", feature, sk, fig.y_belt, plan["bottom_hem"], col, z=(12.9, 16.0))
-        out += drape_parts(ctx, "legwear", feature, zmap)
+        if o.bottom_drape == "hanging":
+            out += hanging_skirt_parts(ctx, feature, sk, plan["bottom_hem"], col, zmap)
+        else:
+            out += lobe_parts(ctx, "legwear", feature, sk, fig.y_belt, plan["bottom_hem"], col, z=(12.9, 16.0))
+            out += drape_parts(ctx, "legwear", feature, zmap)
     return out
 
 

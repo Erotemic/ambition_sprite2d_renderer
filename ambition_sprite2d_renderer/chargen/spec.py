@@ -179,6 +179,8 @@ class Body:
     limbs: float = 1.0
     #: Contour definition of human arms and calves, separate from limb size.
     limb_definition: float = 1.0
+    #: Open-hand artwork: retain the natural wrist roll rather than always showing the palm.
+    open_hand_roll: str = "palm_forward"
     #: 0 young adult .. 1 old: grey hair, a receding line, lines on the face.
     age: float = 0.3
 
@@ -361,6 +363,11 @@ class Outfit:
     outer_open: bool = True
     bottom: str = "trousers"
     bottom_color: str = CLOTH[7]
+    #: Waist-suspended cloth instead of leg-bound skirt halves.
+    bottom_drape: str = "legged"
+    bottom_flare: float = 0.0
+    #: Accent band width as a fraction of the skirt length.
+    bottom_hem_band: float = 0.0
     shoes: str = "shoes"
     shoe_color: str = LEATHER[0]
     hat: str = "none"
@@ -529,6 +536,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("body", "bust_width"): 1.0,
     ("body", "bust_lift"): 0.0,
     ("body", "limb_definition"): 1.0,
+    ("body", "open_hand_roll"): "palm_forward",
     ("body", "neck_profile"): "anatomical",
     ("body", "trapezius"): 1.0,
     ("outfit", "outer_cut"): "classic",
@@ -556,6 +564,9 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("outfit", "outer_flare"): 0.0,
     ("outfit", "outer_vent"): 0.0,
     ("outfit", "outer_drape"): "legged",
+    ("outfit", "bottom_drape"): "legged",
+    ("outfit", "bottom_flare"): 0.0,
+    ("outfit", "bottom_hem_band"): 0.0,
     ("outfit", "top_fit"): "auto",
     ("outfit", "top_bagginess"): 0.0,
 }
@@ -652,12 +663,16 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "head.disc": (0.0, 1.5),
     "outfit.geta_height": (3.0, 16.0),
     "outfit.outer_flare": (0.0, 1.0),
+    "outfit.bottom_flare": (0.0, 1.0),
+    "outfit.bottom_hem_band": (0.0, 0.15),
     "outfit.outer_vent": (0.0, 1.0),
     "outfit.top_bagginess": (0.0, 1.0),
 }
 
 CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
+    "body.open_hand_roll": ("palm_forward", "natural"),
+    "outfit.bottom_drape": ("legged", "hanging"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
     "outfit.outer_drape": ("legged", "hanging"),
@@ -762,6 +777,8 @@ def validate(spec: CharacterSpec) -> List[str]:
     n = spec.hair.ornaments
     if not isinstance(n, int) or isinstance(n, bool) or not 0 <= n <= 6:
         errors.append(f"hair.ornaments={n!r} is not a whole number in [0, 6]")
+    if spec.outfit.bottom_drape == "hanging" and spec.outfit.bottom not in ("skirt", "long_skirt"):
+        errors.append("outfit.bottom_drape: hanging requires a skirt")
     if spec.outfit.outer_drape == "hanging":
         from .drape import hanging_enabled
 

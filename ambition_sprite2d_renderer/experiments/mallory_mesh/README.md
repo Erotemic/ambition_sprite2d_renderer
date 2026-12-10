@@ -143,3 +143,61 @@ python -m ambition_sprite2d_renderer.experiments.mallory_mesh.sheets /tmp/turnar
 ```
 
 This remains a preview-only experiment, not a production actor replacement.
+
+## Eve: native chargen bridge
+
+`eve_chargen.py` is the first opt-in native chargen version of the mesh
+character. A normal CharacterSpec resolves the body, sleeve, hands, feet,
+skirt and skeleton. The existing extras custom-head hook supplies Eve's
+sculpted head, hood and curls. `rig_art.py` resolves depth per authored view
+and converts the flat colors into vector paths with `chargen/flat_art.py`.
+The head, eyes, brows, mouth/visemes and blink are separate head-bone parts
+with standard chargen expression channels. Mirrored art is emitted explicitly
+for asymmetric hair and the beauty mark. No PNG head flipbook is embedded.
+
+`chargen/mantle.py` provides a reusable short capelet builder: the central
+cloth and clasp attach to the torso, while outer flaps attach to the upper
+arms and inherit their depth groups. The standalone Eve preview uses the
+same gathered surface formula, with appropriate model-space dimensions.
+Use the custom gear callback to add a mantle to other characters; there
+is not yet a new serialized Outfit slot or a studio selector.
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen /tmp/eve-rig --clips idle walk talk interact think
+python -m pytest -q tests/test_chargen_mesh_eve.py
+```
+
+This generates a standard spec, SVG, and directional rig JSON documents.
+Regenerate with this entry point (loading the spec alone does not activate
+the custom art callbacks). The default clips are a small review selection
+of existing chargen motions. The book and satchel remain only in the
+standalone preview; the native rig does not bake in inventory props.
+Eve's 150 cm spec is provisional relative to a proposed 174 cm Mallory.
+Raised-arm cloth deformation and extreme-stride cloth overlap need more art
+work. The production character targets, publishing and game integration
+are unchanged. Review renders may use CairoSVG; use native resvg for
+canonical publication.
+
+
+## Native Eve: hanging skirt and open-hand roll
+
+Eve now opts into `outfit.bottom_drape: hanging`, `bottom_flare: 0.48`
+and `bottom_hem_band: 0.065` (the band uses the accent color). The existing
+hanging-coat solver also drives the skirt's independent front/back panels.
+Both panels attach at the waist; neither is cut into knee-following pieces.
+The lower width and depth release into a flared hem. Longitudinal folds and
+trim travel with the cloth, and the solved legs drive swing and gathering.
+The old legged construction stays the default. The coat and skirt have
+separate bone pairs, so neither replaces the other's motion channels.
+Extreme running poses can still reveal the two overlapping panel edges;
+this is an articulated approximation rather than continuous cloth simulation.
+
+`body.open_hand_roll: natural` chooses the broad hand face closest to the
+unrolled wrist's anatomical thumb direction, preserving chirality and the
+wrist pivot. The default remains `palm_forward`. This is an art-orientation
+choice for open hands, not a change to grasp sockets, weapon alignment or IK.
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen /tmp/eve-rig --clips idle walk talk interact think run crouch jump
+python -m pytest -q tests/test_chargen_mesh_eve.py tests/test_chargen_hanging_coat.py tests/test_chargen_hand_alignment.py
+```

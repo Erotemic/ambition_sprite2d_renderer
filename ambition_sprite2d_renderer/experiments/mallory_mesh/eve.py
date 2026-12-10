@@ -274,27 +274,17 @@ def face(mood='attentive',size=1100):
 def _cape():
     """A shoulder mantle with a joined neck, sweeping folds, and clasp."""
     out=[]
-    n=25
-    # Opening angles leave a little split beneath the clasp. The hem lies
-    # above the bust in front and drapes farther down in back.
+    from ...chargen.mantle import drape_point
+    n=37
+    # A genuine outer cape: shoulder extent includes the upper sleeve and
+    # its cloth ease, not just the naked torso's radius.
+    fit=dict(neck_y=.855,hem_y=1.305,collar_x=.17,collar_z=.16,
+             shoulder_x=.576,shoulder_z=.368,back_drop=.075,z0=-.008)
     for s in (-1,1):
         rows=[]
-        for t in (0.,.22,.48,.76,1.):
-            ringpts=[]
-            for a in np.linspace(.045,math.pi,n):
-                th=s*a
-                radius=.17+.330*t
-                rz=.15+.153*t
-                y=.855+.330*t+.11*t*(1-math.cos(th))/2
-                y+=.025*math.sin(3*th+.4)*math.sin(math.pi*t)
-                # Fold the cape down gently around the shoulders, not across
-                # the face. Near front the fabric gathers into the clasp.
-                x=radius*math.sin(th);z=-.008+rz*math.cos(th)
-                if a<.43:
-                    z+=.048*t*(1-a/.43)
-                    y-=.04*t*(1-a/.43)
-                ringpts.append((x,y,z))
-            rows.append(np.array(ringpts))
+        for t in (0.,.20,.40,.60,.80,1.):
+            rows.append(np.array([drape_point(s*a,t,**fit)
+                                  for a in np.linspace(.025,math.pi,n)]))
         v=np.concatenate(rows)
         shell=geo.Mesh(v,tuple((j*n+k,j*n+k+1,(j+1)*n+k+1,(j+1)*n+k)
                                for j in range(len(rows)-1) for k in range(n-1)))
@@ -319,7 +309,8 @@ def _cape():
                 q=q.copy();q[0]*=1.022;q[2]*=1.025;q[1]-=.010
                 p.append(q)
             trim(p,HOOD_DARK,out,.013)
-    out.append((geo.ellipsoid((0.,1.107,.337),(.063,.063,.025),n=20,lat=10),GOLD))
+    center=np.array(drape_point(0.,.73,**fit)); center[2]+=.022
+    out.append((geo.ellipsoid(center,(.063,.063,.025),n=20,lat=10),GOLD))
     return out
 
 
@@ -469,7 +460,7 @@ def render(meshes,yaw,*,mode='head',mood='attentive',size=550,ss=2):
     rgba[edge & target,:3]=INK
     sleeves=np.zeros((S,S),np.uint8);sleeves[mask]=(mat==SLEEVE).astype(np.uint8)*255
     sleeve_edge=np.asarray(Image.fromarray(sleeves).filter(ImageFilter.MaxFilter(2*max(1,round(.016*sc))+1)))>0
-    target=np.zeros((S,S),bool);target[mask]=np.isin(mat,(DRESS,DRESS_DARK,LEATHER,MANTLE))
+    target=np.zeros((S,S),bool);target[mask]=np.isin(mat,(DRESS,DRESS_DARK,LEATHER))
     rgba[sleeve_edge & target,:3]=INK
     body=Image.fromarray(rgba)
     depth=np.full((S,S),-np.inf);depth[mask]=world@cam
