@@ -253,3 +253,50 @@ python -m pytest -q tests/test_chargen_limb_projection.py
 The body rig's actual elbow and knee origins are the projection authority, not
 its unshortened nominal bone tips. Review grip orientation, rapid near-axis
 turns and shoulder-flap seams before promoting this into the production rig.
+
+## Projected motion and shoulder-cloth polish
+
+The readable projection now uses a smooth bounded joint release. A near-zero
+axis uses the preceding visible direction; the displayed axis returns to
+exact projection as the segment becomes longer. The authored joint offsets
+continue to place the elbow, wrist, knee, and ankle at the selected points.
+Loop compilation warms the pose and depth state on one preceding cycle.
+There is no new runtime channel. Direct mode still preserves the direct
+joint positions. These measures reduce the ambiguity of a nearly end-on
+limb; they do not guarantee smooth motion for every possible input pose.
+
+The projected empty-hand parts now bind to the wrist bone instead of the
+item-grip bone. The companion SVG aligns their artwork to the hand axis.
+Hand length can shorten with the projected forearm; width remains fixed.
+The grip offset uses the same longitudinal factor. Wrist bend uses the
+actual projected forearm direction rather than the readability offset.
+Static hand-shape artwork still supplies palm roll; this is not dynamic
+3D hand articulation or item contact IK. The legacy grasp path is intact.
+
+`outfit.sleeve_joint_ink: soft` selects lighter elbow-cap ink and a shorter
+crease for cloth sleeves. The default `standard` retains the original paint.
+The mantle has tapered fold bands, less ink in the overlap, and a bounded
+flap response that fades as an upper arm foreshortens. The collar and clasp
+remain attached to the torso. The flaps still use their native auxiliary
+bones and depth groups. This is an improvement to the authored joins, not
+a general runtime silhouette-union operation.
+
+Use the synchronized native rig reviewer to inspect all phases of the
+motion. It uses one common crop and scale for each clip, preserves the
+floor and root offsets, and can show the solved skeleton and exposed leg
+pixels. It produces GIFs, four-phase contact sheets, and a JSON report.
+The default sample count is the largest native frame count among the
+selected views. Use `--frames` for an explicitly resampled overview.
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen /tmp/eve-rig --projection readable --clips idle talk walk run crouch jump interact think
+python -m ambition_sprite2d_renderer.chargen.motion_review /tmp/eve-rig /tmp/eve-review --views front front_3q side back --clips talk walk run crouch jump --coverage --scale 3
+python -m ambition_sprite2d_renderer.chargen.motion_review /tmp/eve-rig /tmp/eve-skeleton --clips run --skeleton --coverage
+python -m pytest -q tests/test_chargen_limb_projection.py tests/test_chargen_mesh_eve.py tests/test_chargen_hanging_coat.py tests/test_chargen_hand_alignment.py tests/test_chargen_motion_review.py
+```
+
+Reachable static ankle targets, hand attachment offsets, raster axes, and
+sample framing have focused regression checks. Held items, transform pins,
+combat, runtime foot contact, continuous cloth deformation, and canonical
+publication still require integration and review. Production Eve and Mallory
+are unchanged.

@@ -368,6 +368,8 @@ class Outfit:
     bottom_flare: float = 0.0
     #: Accent band width as a fraction of the skirt length.
     bottom_hem_band: float = 0.0
+    #: Reduce ink inside joined cloth sleeves.
+    sleeve_joint_ink: str = "standard"
     shoes: str = "shoes"
     shoe_color: str = LEATHER[0]
     hat: str = "none"
@@ -567,6 +569,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("outfit", "bottom_drape"): "legged",
     ("outfit", "bottom_flare"): 0.0,
     ("outfit", "bottom_hem_band"): 0.0,
+    ("outfit", "sleeve_joint_ink"): "standard",
     ("outfit", "top_fit"): "auto",
     ("outfit", "top_bagginess"): 0.0,
 }
@@ -673,6 +676,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
     "body.open_hand_roll": ("palm_forward", "natural"),
     "outfit.bottom_drape": ("legged", "hanging"),
+    "outfit.sleeve_joint_ink": ("standard", "soft"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
     "outfit.outer_drape": ("legged", "hanging"),

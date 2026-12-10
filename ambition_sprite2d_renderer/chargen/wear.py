@@ -559,8 +559,10 @@ def _sleeve(ctx: Ctx, side: str, piece: str, reach: float, add: float, color: st
         if profile and tt < 1.0 and wide:
             profile = profile.shell(0.,.30*wide/tt)
     tube3(ctx, pt, aa, bb, r0, rr1, color, round_b=joint, joint_b=joint,
-          shoulder_backing=shoulder_backing, crease=.45 if cloth else .55,
-          shoulder=piece == "upper", profile=profile, span=(0.,tt))
+          shoulder_backing=shoulder_backing,
+          crease=(.22 if fig.spec.outfit.sleeve_joint_ink == 'soft' else .45) if cloth else .55,
+          shoulder=piece == "upper", profile=profile, span=(0.,tt),
+          soft_joint=bool(cloth and fig.spec.outfit.sleeve_joint_ink == 'soft'))
     if cloth and profile:
         # A fold belongs near a bend or a gathering point. Avoid the old
         # identical triangular marks on the biceps of every short sleeve.

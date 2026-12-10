@@ -87,7 +87,13 @@ def mantle_channels(world, rest):
             continue
         angle = wrap180((world[arm].angle-world['torso'].angle)
                         -(rest[arm].angle-rest['torso'].angle))
-        follow = max(-MAX_FLAP_SWING,min(MAX_FLAP_SWING,.40*angle))
+        # A short projection does not give a reliable cloth direction.
+        # Use the actual elbow displacement and a smooth bounded response.
+        elbow=f'{depth}_arm_l'
+        ratio=math.dist(world[arm].origin,world[elbow].origin)/max(
+            1e-8,math.dist(rest[arm].origin,rest[elbow].origin))
+        lift=math.sin(math.radians(angle))
+        follow=MAX_FLAP_SWING*math.tanh(1.35*lift)*smoothstep(.10,.58,ratio)
         out[bone] = follow-angle
     return out
 
@@ -125,7 +131,20 @@ def parts(ctx, zmap, style=Mantle()):
         gather=max(0.,math.cos(a))**5
         return lerp(level,.72+(level-.5)*.28,gather)
     def paint(pt, aa, lo, hi, *, flap=False):
-        region(pt,aa,lo,hi,style.color,not flap)
+        # Paint the free outline, then the fill. Do not outline the root
+        # of a moving flap or the hidden join under it.
+        if not flap:
+            pt.line([q(a,bound(lo,a)) for a in aa],ink_style().ink,
+                    width=ink_style().outline*1.7,smooth=False,fixed=True)
+            for a in (aa[0],aa[-1]):
+                pt.line([q(a,bound(lo,a)+(bound(hi,a)-bound(lo,a))*t/16)
+                         for t in range(17)],ink_style().ink,
+                        width=ink_style().outline*1.7,smooth=False,fixed=True)
+            # The body hem stays behind the overlap. Use a light seam at
+            # the lateral join; retain strong ink on the exposed front/back.
+            pt.line([q(a,bound(hi,a)) for a in aa],style.lining,
+                    width=ink_style().outline*1.15,smooth=False,fixed=True)
+        region(pt,aa,lo,hi,style.color)
         # Subtle side shading underneath the curved fold crests.
         shade_arc=[a for a in aa if math.sin(a+math.radians(v.yaw))<-.48]
         if shade_arc:
@@ -134,16 +153,27 @@ def parts(ctx, zmap, style=Mantle()):
             level=(i+1)/(style.folds+1)
             def edge(a,d):
                 return min(bound(hi,a),max(bound(lo,a),fold_t(a,level)+d))
-            region(pt,aa,lambda a:edge(a,-.044),lambda a:edge(a,.040),shade(style.color,.24))
-            region(pt,aa,lambda a:edge(a,-.075),lambda a:edge(a,-.044),light(style.color,.15))
+            # Taper the folds at the flap root and the exposed side ends.
+            def width(a):
+                return (.45+.55*abs(math.sin(a))) * (smoothstep(.53,.82,abs(math.sin(a))) if flap else 1.)
+            region(pt,aa,lambda a:edge(a,-.048*width(a)),lambda a:edge(a,.043*width(a)),shade(style.color,.20))
+            region(pt,aa,lambda a:edge(a,-.080*width(a)),lambda a:edge(a,-.048*width(a)),light(style.color,.19))
         # A narrow turned lining and highlighted binding, not a second
         # broad black outline. Only the exposed free edge receives ink.
         def hem(a,d):return max(bound(lo,a),bound(hi,a)-d)
-        region(pt,aa,lambda a:hem(a,.069),hi,style.lining)
-        region(pt,aa,lambda a:hem(a,.069),lambda a:hem(a,.043),style.trim)
+        # The stationary cloth continues under the moving flap. Its binding
+        # tapers out in that overlap, so lifting a shoulder does not reveal
+        # a second dark belt across the same fabric.
+        def edge_weight(a):
+            return 1. if flap else 1.-smoothstep(.46,.90,abs(math.sin(a)))
+        region(pt,aa,lambda a:hem(a,.069*edge_weight(a)),hi,style.lining)
+        region(pt,aa,lambda a:hem(a,.069*edge_weight(a)),
+               lambda a:hem(a,.043*edge_weight(a)),style.trim)
         if flap:
-            pt.line([q(a,bound(hi,a)) for a in aa],ink_style().ink,
-                    width=ink_style().outline*1.35,smooth=False)
+            # The family outline is already in cm. Do not multiply it by
+            # the interior-line factor again (the crew uses 2.5).
+            pt.line([q(a,bound(hi,a)) for a in aa],style.lining,
+                    width=ink_style().outline*.92,smooth=False,fixed=True)
     out=[]
     pt=ctx.new()
     paint(pt,angles,0.,body_hem)
@@ -154,7 +184,7 @@ def parts(ctx, zmap, style=Mantle()):
         for aa in runs(lambda a:sign*math.sin(a)>=.53):
             # Broad overlapping root, with the sides trimmed toward the
             # collar. The inner edge is deliberately not outlined.
-            paint(pt,aa,.40,1.,flap=True)
+            paint(pt,aa,lambda a:.64-.24*smoothstep(.53,.96,abs(math.sin(a))),1.,flap=True)
         if pt.els:
             arm=f'{depth}_arm_u';bone=f'{depth}_mantle'
             out.append(Part(f'{depth}_mantle_flap',bone,zmap[arm]+.8,pt.els,

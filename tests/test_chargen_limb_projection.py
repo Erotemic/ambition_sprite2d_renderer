@@ -93,3 +93,59 @@ def test_projected_clip_and_raster_axis_contract(native):
                     assert math.dist(a.origin,b.origin)<2*a.length
     with pytest.raises(ValueError,match='unsupported projected preview'):
         lp.compile_clips(fig,view,data,['attack'],mode='readable')
+
+
+def test_end_on_readability_has_small_continuous_correction():
+    prev = 90.
+    lengths = (20., 19.)
+    # A very short axis passing through zero must not spin the raster.
+    for x in (.30,.10,0.,-.10,-.30):
+        angle = lp.stable_axis_angle((x,0.),prev,lengths[0])
+        assert abs(lp._wrap(angle-prev)) < 1e-8
+        prev = angle
+    assert lp.stable_axis_angle((10.,0.),90.,20.) == pytest.approx(0.)
+    assert lp.stable_axis_angle((-.1,0.),90.,20.,readable=False) == pytest.approx(180.)
+    # Do not correct a visible limb. As it approaches the threshold the
+    # release tends to zero, rather than stepping to a different candidate.
+    a,b=(0.,0.),(0.,20.)
+    assert lp.readable_joint(a,(0.,2.),b,lengths)==(0.,2.)
+    near=lp.readable_joint(a,(0.,1.699),b,lengths)
+    assert math.dist(near,(0.,1.699)) < .001
+    assert 0. < math.dist(a,lp.readable_joint(a,a,b,lengths)) <= .08*19.
+
+
+def test_hand_pivot_and_grip_follow_same_axial_scale(native):
+    fig,view,doc,path,svg=native
+    import copy
+    raw=copy.deepcopy(doc)
+    raw['clips']=lp.compile_clips(fig,view,raw,['talk'],mode='readable')
+    before=RigDocument(raw);rest,_=before.solve('rest',0.)
+    old={p['name']:p for p in raw['parts']}
+    out=path/'wrist.rig.json';out.write_text(json.dumps(raw))
+    lp.prepare_art(svg,{view.key:out},mode='readable')
+    after=RigDocument.load(out)
+    for side in ('near','far'):
+        name=side+'_hand_open';hand=side+'_arm_hand';grip=side+'_grip'
+        part=next(p for p in after.parts if p['name']==name)
+        assert part['bone']==hand and part['rest_angle']==90.
+        d=tuple((p-q)*float(raw['svg_source']['scale']) for p,q in zip(part['pivot'],old[name]['pivot']))
+        assert d==pytest.approx(tuple(a-b for a,b in zip(rest[hand].origin,rest[grip].origin)))
+        gx,gy=after.build_skeleton().bones[grip].offset
+        for t in (0.,.25,.43,.72,.99):
+            world,channels=after.solve('talk',t)
+            sy=channels[f'bone.{hand}.scale_y']
+            assert lp.MIN_HAND_SCALE<=sy<=1.20
+            actual=lp._rot2(lp._sub(world[grip].origin,world[hand].origin),-world[hand].angle)
+            assert actual==pytest.approx((gx*sy,gy),abs=1e-6)
+
+
+def test_reachable_planted_ankles_stay_at_authored_target(native):
+    fig,view,doc,*_=native
+    solver=lp.ProjectedSolver(fig,view,doc,rig.PX_PER_CM,mode='readable')
+    # Lower the pelvis without changing the world-space ankle targets.
+    channels=solver.solve(Pose(root=(0.,8.,0.)))
+    world,_=solver.fk.solve('rest',0.,sampled_channels=channels)
+    for depth,side in lp.SIDES:
+        x,y=solver.to_frame(view.project(fig.joints[f'{side}_ankle']))
+        expected=(solver.frame['center_x']+x,solver.frame['ground_y']+y)
+        assert world[f'{depth}_leg_foot'].origin==pytest.approx(expected,abs=1e-5)

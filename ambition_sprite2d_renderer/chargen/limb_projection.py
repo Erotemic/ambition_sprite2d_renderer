@@ -14,7 +14,7 @@ import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-from .geometry import add3, sub3, scale3, norm3
+from .geometry import add3, sub3, scale3, norm3, smoothstep
 from .depth import BodyDepthFrame, DepthSorter
 from .pose3d import ViewSolver, Foot, SIDES, _rot2, _angle, _wrap
 from .drape import (PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
@@ -57,28 +57,62 @@ def solve3(a, b, l1, l2, pole, previous=None):
     return add3(add3(a, scale3(axis, along)), scale3(norm3(p), height)), end
 
 
-def readable_joint(root, middle, end, lengths, *, hint=(0.,1.)):
-    """Only correct nearly end-on segments, never restore full screen reach.
+def _unit2(v, fallback=(0., 1.)):
+    length = math.hypot(*v)
+    return _mul(v, 1./length) if length > 1e-9 else fallback
 
-    The requested endpoint stays put. The displacement of the middle is at
-    most 8% of the shorter rest segment. Direct mode makes no correction.
+
+def readable_joint(root, middle, end, lengths, *, hint=(0., 1.), lower_hint=(0., -1.)):
+    """Release only the end-on joint. The endpoint does not move.
+
+    Use a smooth weight, not a search over discrete correction directions.
+    Near zero, use the preceding visible direction. Farther from zero, use
+    the projected segment. The sum of the two corrections cannot exceed
+    eight percent of the shorter segment.
     """
-    budget=.08*min(lengths)
-    def score(q):
-        return min(math.dist(root,q)/lengths[0], math.dist(q,end)/lengths[1], .085)
-    current=score(middle)
-    if current>=.085:return middle
-    options=[middle]
-    # Try the original segment, its perpendicular, and a fallback. Prefer
-    # the smallest correction that meets the modest visibility target.
-    v=_sub(middle,root)
-    if math.hypot(*v)<1e-7:v=hint
-    angle=_angle(v)
-    for frac in (.25,.5,.75,1.):
-        for turn in (0.,90.,-90.,180.,45.,-45.,135.,-135.):
-            offset=_rot2((budget*frac,0.),angle+turn)
-            options.append(_add(middle,offset))
-    return max(options,key=lambda q:(round(score(q),8),-math.dist(q,middle)))
+    budget = .08 * min(lengths)
+    corrections = []
+    for point, length, fallback in ((root, lengths[0], hint),
+                                    (end, lengths[1], lower_hint)):
+        v = _sub(middle, point)
+        ratio = math.hypot(*v) / length
+        weight = 1. - smoothstep(0., .085, ratio)
+        if weight <= 0.:
+            continue
+        # The direction is not defined at the centre. Use the last reliable
+        # direction there and blend toward the measured direction outside it.
+        f = smoothstep(.015, .06, ratio)
+        d = _unit2(v, fallback)
+        bias = _add(_mul(_unit2(fallback), 1.-f), _mul(d, f))
+        corrections.append((bias, weight))
+    total = max(1., sum(w for _, w in corrections))
+    delta = (0., 0.)
+    for direction, weight in corrections:
+        delta = _add(delta, _mul(direction, budget*weight/total))
+    return _add(middle, delta)
+
+
+def stable_axis_angle(vector, previous, rest_length, *, readable=True):
+    """Keep the visible art stable when the projected axis is too short.
+
+    Only the art axis can differ from the measured direction. Joint offsets
+    still use the measured points. Full-length segments keep exact angles.
+    """
+    length = math.hypot(*vector)
+    if length <= 1e-9:
+        return previous
+    turn = _wrap(_angle(vector)-previous)
+    if readable:
+        turn *= smoothstep(.025, .13, length/max(rest_length, 1e-9))
+    return previous + turn
+
+
+MIN_HAND_SCALE = .36
+
+
+def hand_scale(projected_length, rest_projected_length):
+    """Preserve palm width; shorten its length for a forward reach."""
+    return max(MIN_HAND_SCALE, min(1.20, projected_length/max(rest_projected_length, 1e-9)))
 
 
 class ProjectedSolver(ViewSolver):
@@ -106,34 +140,49 @@ class ProjectedSolver(ViewSolver):
     def _project_delta(self,a,b):
         return _mul(_sub(self.view.project(b),self.view.project(a)),self.px)
 
-    def _angle_continuous(self,key,vector,fallback):
-        prev=self._projected_previous.get(key,fallback)
-        angle=prev if math.hypot(*vector)<1e-6 else _angle(vector)
-        angle=prev+_wrap(angle-prev)
-        self._projected_previous[key]=angle
+    def _angle_continuous(self, key, vector, fallback, length):
+        prev = self._projected_previous.get(key, fallback)
+        angle = stable_axis_angle(vector, prev, length, readable=self.mode == 'readable')
+        self._projected_previous[key] = angle
         return angle
 
-    def _encode(self,out,body_world,chain,middle,end,*,pitch=None,wrist=0.):
+    def _encode(self,out,body_world,chain,middle,end,*,pitch=None,wrist=0.,palm=None):
         up,lo=chain['upper'],chain['lower']
         tip=chain.get('end',chain.get('foot'))
         root=body_world[up].origin
         lengths=(self.bone_len[up],self.bone_len[lo])
         direct=middle
         if self.mode=='readable':
-            middle=readable_joint(root,middle,end,lengths)
-        # Per-bone art is authored along local image Y in prepare_art().
-        a=self._angle_continuous((up,'angle'),_sub(middle,root),self.fk_rest[up].angle)
-        b=self._angle_continuous((lo,'angle'),_sub(end,middle),self.fk_rest[lo].angle)
+            u = self._projected_previous.get((up,'angle'),self.fk_rest[up].angle)
+            l = self._projected_previous.get((lo,'angle'),self.fk_rest[lo].angle)
+            middle=readable_joint(root,middle,end,lengths,
+                                  hint=_rot2((1.,0.),u),lower_hint=_rot2((-1.,0.),l))
+        a=self._angle_continuous((up,'angle'),_sub(middle,root),self.fk_rest[up].angle,lengths[0])
+        b=self._angle_continuous((lo,'angle'),_sub(end,middle),self.fk_rest[lo].angle,lengths[1])
         parent=self.sk.bones[up].parent
         out[up]=a-body_world[parent].angle-self.sk.bones[up].rest_angle
         out[lo]=b-a-self.sk.bones[lo].rest_angle
         for child,delta,angle in ((lo,_sub(middle,root),a),(tip,_sub(end,middle),b)):
             off=_sub(_rot2(delta,-angle),self.sk.bones[child].offset)
             out[f'bone.{child}.x'],out[f'bone.{child}.y']=off
-        # A tiny positive raster scale at the exact end-on singularity is
-        # only an art floor. It does not change the projected joint positions.
         out[f'bone.{up}.scale_y']=max(.015,math.dist(root,middle)/lengths[0])
         out[f'bone.{lo}.scale_y']=max(.015,math.dist(middle,end)/lengths[1])
+        if palm is not None:
+            # The empty hand follows the real 3D forearm, not the artificial
+            # middle-point readability correction. Keep the authored wrist
+            # bend and rest hand-to-forearm angle. Grip offsets use the same
+            # local longitudinal scale as the wrist-pivoted hand raster.
+            actual, rest_length = palm
+            rest_offset=self.fk_rest[tip].angle-self.fk_rest[lo].angle
+            direction=self._angle_continuous((tip,'axis'),actual,self.fk_rest[lo].angle,rest_length)
+            pitch=direction+rest_offset+wrist
+            sy=hand_scale(math.hypot(*actual),rest_length)
+            out[f'bone.{tip}.scale_y']=sy
+            grip=tip.removesuffix('_arm_hand')+'_grip'
+            if grip in self.sk.bones:
+                gx,gy=self.sk.bones[grip].offset
+                out[f'bone.{grip}.x']=gx*(sy-1.)
+                out[f'bone.{grip}.y']=0.
         relative = wrist if pitch is None else pitch-b-self.sk.bones[tip].rest_angle
         prev = self._projected_previous.get((tip,'relative'),0.)
         out[tip] = prev + _wrap(relative-prev)
@@ -168,7 +217,8 @@ class ProjectedSolver(ViewSolver):
                 sw=world[up].origin
                 E=_add(sw,self._project_delta(df.trunk_point(s),df.trunk_point(e)))
                 W=_add(sw,self._project_delta(df.trunk_point(s),df.trunk_point(w)))
-                self._encode(out,world,chain,E,W,wrist=hand.wrist)
+                self._encode(out,world,chain,E,W,wrist=hand.wrist,
+                             palm=(_sub(W,E), self.bone_len[lo]))
                 from .draw import grip_point
                 g=add3(w,scale3(norm3(sub3(w,e)),math.dist(j[f'{side}_wrist'],grip_point(self.fig,side))))
                 samples[up]=df.arm(s,e);samples[lo]=df.arm(e,w);samples[f'{depth}_grip']=df.arm(w,g)
@@ -197,7 +247,9 @@ class ProjectedSolver(ViewSolver):
             toe=(toe_rest[0],toe_rest[1]*math.cos(r)-toe_rest[2]*math.sin(r),toe_rest[1]*math.sin(r)+toe_rest[2]*math.cos(r))
             if foot.body:toe=sub3(df.pelvis_point(add3(h0,toe)),h)
             toe2=self._project_delta((0.,0.,0.),toe)
-            pitch=_angle(toe2) if math.hypot(*toe2)>.2 else float(leg['rest_pitch'])
+            pitch=self._angle_continuous((leg['foot'],'pitch'),toe2,
+                                         float(leg['rest_pitch']),
+                                         math.hypot(*self._project_delta((0.,0.,0.),toe_rest)))
             self._encode(out,world,leg,K,A,pitch=pitch)
             samples[up]=df.leg(h,k,body=False);samples[lo]=df.leg(k,a,body=False)
             samples[f'{depth}_leg_foot']=df.leg(a,add3(a,toe),body=False)
@@ -239,6 +291,11 @@ def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None):
             solver.reset()
             den = n if clip.loop else max(1,n-1)
             times = [i/den for i in range(n)]
+            if clip.loop:
+                # Seed depth hysteresis and near-axis directions from a full
+                # preceding cycle, not the unrelated rest-pose paint order.
+                for t in times:
+                    solver.solve(pose_at(clip,t,solver.rest),defer_cloth=True)
             return times, [solver.solve(pose_at(clip,t,solver.rest)) for t in times]
         times, frames = sample(n)
         def largest_step(fs):
@@ -258,7 +315,7 @@ def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None):
                 times,frames = finer_times,finer_frames
         tracks={}
         for key in sorted(set().union(*frames)):
-            default=_default_of(key) if key.endswith('_vis') else 0.
+            default=1. if key.endswith(('.scale_y','.scale_x')) else (_default_of(key) if key.endswith('_vis') else 0.)
             vals=[float(f.get(key,default)) for f in frames]
             if key in angle_keys:
                 for i in range(1,len(vals)):
@@ -296,8 +353,25 @@ def prepare_art(svg_path,rig_paths,*,mode):
         path=Path(path);doc=json.loads(path.read_text());view=doc['chargen']['view']
         # Source origin is the SVG cell offset, not the rig frame origin.
         cell=nodes['view-'+view];ox,oy=map(float,cell.get('data-rig-pixel-origin','0 0').split())
+        # Resolve the same rest skeleton used to author the parts. The hand
+        # binding's old pivot is a grip point in SVG reference pixels; the
+        # wrist is the correct origin for axial compression.
+        probe=RigDocument(doc)
+        rest,_=probe.solve('rest',0.)
+        ref_scale=float(doc['svg_source']['scale'])
         for part in doc['parts']:
-            if part['bone'].endswith(('_arm_u','_arm_l','_leg_u','_leg_l')):
+            bone=part['bone']
+            is_hand=bone.endswith('_grip') and part['name'] in (
+                bone.removesuffix('_grip')+'_hand',
+                bone.removesuffix('_grip')+'_hand_open',
+                bone.removesuffix('_grip')+'_hand_relaxed')
+            if is_hand:
+                wrist=bone.removesuffix('_grip')+'_arm_hand'
+                delta=_mul(_sub(rest[wrist].origin,rest[bone].origin),1./ref_scale)
+                part['pivot']=list(_add(part['pivot'],delta))
+                part['rest_angle']=rest[wrist].angle
+                part['bone']=wrist
+            if is_hand or bone.endswith(('_arm_u','_arm_l','_leg_u','_leg_l')):
                 node=nodes[view+'-'+part['name']];x,y=part['pivot'];angle=90.-float(part['rest_angle'])
                 old=node.get('transform','')
                 node.set('transform',f'rotate({angle:.9f} {x+ox:.9f} {y+oy:.9f}) '+old)

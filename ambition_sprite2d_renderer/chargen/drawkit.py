@@ -182,14 +182,14 @@ def tube3(ctx: Ctx, pt: Paint, a: Vec3, b: Vec3, r0: float, r1: float, color: st
           round_a: bool = True, round_b: bool = True, joint_b: bool = False,
           shoulder_backing: Optional[Paint] = None, crease: float = 1.0,
           shoulder: bool = False, profile: Optional[LimbProfile] = None,
-          span: Tuple[float, float] = (0., 1.)) -> None:
+          span: Tuple[float, float] = (0., 1.), soft_joint: bool = False) -> None:
     """A limb tube between 3D points. ``joint_b``: the B end is a joint the
     next limb (drawn UNDER this one) continues from: its cap gets a thin
     crease instead of a full outline, so an elbow or a knee reads as one
     limb bending, not two tubes stacked."""
     if profile is not None:
         _profiled_limb(ctx, pt, profile, span, color, band=band, round_a=round_a,
-                      round_b=round_b, joint_b=joint_b, shoulder_backing=shoulder_backing, crease=crease)
+                      round_b=round_b, joint_b=joint_b, shoulder_backing=shoulder_backing, crease=crease, soft_joint=soft_joint)
         return
     A, B = ctx.p(a), ctx.p(b)
     st = style()
@@ -254,9 +254,10 @@ def tube3(ctx: Ctx, pt: Paint, a: Vec3, b: Vec3, r0: float, r1: float, color: st
 
 def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,float], color: str, *,
                   band: bool, round_a: bool, round_b: bool, joint_b: bool,
-                  shoulder_backing: Optional[Paint], crease: float) -> None:
+                  shoulder_backing: Optional[Paint], crease: float, soft_joint: bool = False) -> None:
     outline=profile.outline(ctx.view,*span,round_a=round_a,round_b=round_b)
     st=style()
+    soft_elbow = soft_joint and profile.kind == "forearm" and round_a and span[0] == 0.
     if profile.kind in ("forearm", "calf") and round_a and span[0] == 0.:
         # Full circular joint backing. Both adjoining profiles meet this
         # radius, so the outside of the hinge stays inked as either bone
@@ -264,7 +265,7 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
         x,y=profile.center(ctx.view,0.)
         r=profile.projected_radius(ctx.view,0.)
         hub=[(x+r*math.cos(math.tau*i/24),y+r*math.sin(math.tau*i/24)) for i in range(24)]
-        pt.region([hub],color)
+        pt.region([hub],color,outline=FINE*.72 if soft_elbow else None)
     # The entire proximal contour is still attached to the arm, but its
     # silhouette ink sits behind the trunk. The torso covers the buried
     # edges at rest; they reappear automatically when the arm swings out.
@@ -275,7 +276,7 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
         split = max(i for i,t in enumerate(outline.fractions) if t <= profile.axilla_end + 1e-8)
     if shoulder_backing is not None and round_a:
         shoulder_backing.line(outline.start_cap,INK,2*st.outline,smooth=False,fixed=True)
-    else:
+    elif not soft_elbow:
         pt.line(outline.start_cap,INK,2*st.outline,smooth=False,fixed=True)
     for rail, opposite in ((outline.negative,outline.positive), (outline.positive,outline.negative)):
         if blend:
