@@ -13,15 +13,21 @@ def social_library(fig):
     clips=build_library(fig)
     r,l='right','left'
     def rest(side):
-        return k.hand(side,.025 if side==r else -.025,.985,.045,
-                      pole=(.06,.15,-1.))
+        return k.hand(side,.14 if side==r else .10,.957,.072,
+                      pole=(.18,.12,-.92))
+    def hip():
+        return k.hand(l,.24,.65,.045,pole=(.70,.22,-.32),wrist=-4.)
     def pose(*,rh=None,lh=None,open_r=False,open_l=False,**kwargs):
-        return k.pose(rh=rh or rest(r),lh=lh or rest(l),
+        # Shift the weight slightly, without raising the planted feet. The
+        # same pose is authored in body coordinates for all directions.
+        kwargs.setdefault('rf',k.foot(r,.035,0.,.020))
+        kwargs.setdefault('lf',k.foot(l,-.035,0.,.015))
+        return k.pose(rh=rh or rest(r),lh=lh or hip(),
                       relaxed_right=1.,relaxed_left=1.,
                       open_right=float(open_r),open_left=float(open_l),**kwargs)
-    idle=pose(head=(-1.,.8),side=-.8)
-    keys=_cycle([idle,pose(head=(-1.5,1.8),side=-1.1),
-                 pose(head=(-.8,.5),side=-.8,blink=1.),idle])
+    idle=pose(head=(-1.4,2.0),side=-2.4,lean=-1.2)
+    keys=_cycle([idle,pose(head=(-1.9,2.7),side=-2.9,lean=-1.2),
+                 pose(head=(-.9,1.4),side=-2.4,lean=-1.2,blink=1.),idle])
     for name in ('idle','idle_side','idle_back'):
         if name in clips:clips[name]=replace(clips[name],keys=keys)
     for name,clip in list(clips.items()):
@@ -31,10 +37,10 @@ def social_library(fig):
         # a view-dependent cheat; the other arm remains calmly at rest.
         poses=[]
         for g,vis in zip((0.,.38,.82,1.,.64,.20),('rest','a','e','o','m','a')):
-            target=k.hand(r,.07+.42*g,.97-.55*g,.05+.23*g,
-                          pole=(.17,.9,-.60),wrist=-12*g)
+            target=k.hand(r,.14+.38*g,.957-.53*g,.072+.25*g,
+                          pole=(.23,.82,-.52),wrist=-5*g)
             poses.append(pose(rh=target,head=(-1.-2.6*g,1.+2.3*g),
-                              side=-.8,face=emotion,vis=vis,open_r=g>.28))
+                              side=-2.4,lean=-1.2,face=emotion,vis=vis,open_r=g>.28))
         clips[name]=replace(clip,keys=_cycle(poses))
     if 'think' in clips:
         thought=pose(rh=k.hand(r,.40,.03,.02,pole=(.30,.85,-.35),wrist=-7),

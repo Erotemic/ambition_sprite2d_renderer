@@ -129,7 +129,7 @@ def shaded_open_loft(ctx: Ctx, pt: Paint, loft: Loft, y0: float, y1: float,
 
 
 def anterior_form_shading(ctx: Ctx, pt: Paint, surface: Loft, color: str,
-                          y0: float, y1: float, margin: Optional[Margin] = None) -> bool:
+                          y0: float, y1: float, margin: Optional[Margin] = None, *, ink: bool = True) -> bool:
     """Cel-light a clothed chest without tracing two anatomical volumes.
 
     A shallow curved tone on the lower chest follows the shared garment
@@ -143,7 +143,7 @@ def anterior_form_shading(ctx: Ctx, pt: Paint, surface: Loft, color: str,
     polys = loft_region(ctx.view, surface, y0, y1, margin)
     if not polys:
         return True
-    pt.region(polys,color)
+    pt.region(polys,color,ink=ink)
     st = style()
     if fig.torso.forward_bumps:
         volume = fig.torso.forward_bumps[0]
@@ -265,7 +265,13 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
         x,y=profile.center(ctx.view,0.)
         r=profile.projected_radius(ctx.view,0.)
         hub=[(x+r*math.cos(math.tau*i/24),y+r*math.sin(math.tau*i/24)) for i in range(24)]
-        pt.region([hub],color,outline=FINE*.72 if soft_elbow else None)
+        # On a sewn sleeve the elbow is continuous cloth, not a
+        # separately outlined disk. Keep its fill as a joint bridge and
+        # retain the rails and the proximal sleeve silhouette.
+        if soft_elbow:
+            pt.flat([hub],color)
+        else:
+            pt.region([hub],color)
     # The entire proximal contour is still attached to the arm, but its
     # silhouette ink sits behind the trunk. The torso covers the buried
     # edges at rest; they reappear automatically when the arm swings out.
@@ -337,7 +343,7 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
         elif sheen(ctx,color):
             pt.flat([outline.band(.08,right=True,root_fade=fade,tip_fade=tip)],mix(color,"#fffaf0",.18))
     if blend:
-        _axillary_fold(ctx, pt, outline, profile, split, color)
+        _axillary_fold(ctx, pt, outline, profile, split, color, soft=soft_joint)
     elif shoulder_backing is not None and round_a:
         pt.line(outline.start_cap[2:-2],shade(color,.27),FINE*.85,smooth=False)
     if joint_b and crease>0.:
@@ -395,7 +401,7 @@ def _tapered_rail_ink(pt: Paint, rail: Sequence[Point], opposite: Sequence[Point
 
 
 def _axillary_fold(ctx: Ctx, pt: Paint, outline: LimbOutline, profile: LimbProfile,
-                  split: int, color: str) -> None:
+                  split: int, color: str, *, soft: bool = False) -> None:
     """A tapered interior fold, distinct from the backed silhouette ink.
 
     Choose the rail toward the projected trunk in this view. The cloth
@@ -428,8 +434,8 @@ def _axillary_fold(ctx: Ctx, pt: Paint, outline: LimbOutline, profile: LimbProfi
         c1 = lerp2(start,rail[min(1,split)],.85)
         c2 = lerp2(rail[max(1,split//2)],end,.30)
         seam = bezier(start,c1,c2,end,n=16)
-        tint = shade(color, .25 if profile.cloth in ("tailored","canvas") else .18)
-        pt.line(seam,tint,FINE*(.94 if profile.cloth in ("tailored","canvas") else .72),smooth=False)
+        tint = shade(color, .14 if soft else .25 if profile.cloth in ("tailored","canvas") else .18)
+        pt.line(seam,tint,FINE*(.42 if soft else .94 if profile.cloth in ("tailored","canvas") else .72),smooth=False)
         return
     # Taper a small cel-shadow into the axilla rather than drawing a dark
     # U around the whole limb. Never put shading outside the arm fill.

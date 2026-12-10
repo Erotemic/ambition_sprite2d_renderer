@@ -74,7 +74,7 @@ class HeadFrame:
                     origin=self.origin,pitch=self.pitch)
         return body
 
-    def svg(self, image, ctx, *, anchor_y, scale_cm, mirror=False):
+    def svg(self, image, ctx, *, anchor_y, scale_cm, mirror=False, opaque_head=False):
         """Bind model units to a single shared centimetre scale at the neck.
 
         The mesh's origin is aligned with the actual projected neck pivot;
@@ -86,7 +86,10 @@ class HeadFrame:
         transform=(f'translate({ax:.6f} {ay:.6f}) '
                    f'scale({-k if mirror else k:.8f} {k:.8f}) '
                    f'translate({-ox:.6f} {-oy-anchor_y*self.scale:.6f})')
-        return fragment(image,transform)
+        # Only the opaque head gets a continuous ink foundation. Facial
+        # alternatives must keep their transparent cutouts for visibility.
+        return fragment(image,transform,seam=.95 if opaque_head else .30,
+                        backing=('#%02x%02x%02x' % tuple(self.ink)) if opaque_head else None)
 
 
 def facial_layers(frame, yaw, expressions, facial_art):
@@ -132,7 +135,7 @@ def append_head_parts(ctx, parts, get_frame, get_layers):
     for name,z,img,channel,default in get_layers(yaw,view.pitch,ctx.fig.spec.face.expression_profile):
         if img.getbbox() is None:
             continue
-        art = frame.svg(img,ctx,anchor_y=anchor_y,scale_cm=scale_cm,mirror=view.mirrored)
+        art = frame.svg(img,ctx,anchor_y=anchor_y,scale_cm=scale_cm,mirror=view.mirrored,opaque_head=name=='head')
         if art.xml:
             parts.append(Part(name,'head',z,[art],name.replace('_',' '),channel,default))
     return parts

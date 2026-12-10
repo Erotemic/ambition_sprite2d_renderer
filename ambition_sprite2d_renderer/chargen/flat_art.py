@@ -60,7 +60,7 @@ def path_data(mask, tolerance=.45):
     return ''.join(paths)
 
 
-def fragment(image, transform='', *, tolerance=.45, seam=.30):
+def fragment(image, transform='', *, tolerance=.45, seam=.30, backing=None):
     """Opaque color layers, including holes, as a single rig fragment.
 
     `image` must have binary alpha and a deliberately small flat palette.
@@ -74,6 +74,13 @@ def fragment(image, transform='', *, tolerance=.45, seam=.30):
     opaque = alpha == 255
     colors = np.unique(arr[opaque,:3], axis=0)
     paths = []
+    if backing is not None:
+        # A single traced silhouette beneath opaque color islands avoids
+        # pale background cracks when the independent SVG paths antialias.
+        # Expression overlays deliberately do not request this backing.
+        d = path_data(opaque, tolerance)
+        if d:
+            paths.append(f'<path d="{d}" fill="{backing}" fill-rule="evenodd"/>')
     for color in colors:
         d = path_data(opaque & np.all(arr[:,:,:3] == color, axis=2), tolerance)
         if not d:

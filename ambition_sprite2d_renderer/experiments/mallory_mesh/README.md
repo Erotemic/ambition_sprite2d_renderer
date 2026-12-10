@@ -328,3 +328,50 @@ build also emits the mirrored head artwork. The experimental entry point is
 not a production target or published sprite. It does not yet attach a dossier,
 implement item/contact IK for projected limbs, or guarantee collision-free
 coat motion. Existing generated families and legacy garment cuts are retained.
+
+### Formal tailoring and social posture
+
+Mallory selects `outfit.outer_finish: formal_piped`: contrasting notched
+facings on the fitted coat surface, a wider gold hem, restrained vertical
+seams, and a waist join with no transverse silhouette stroke. The open
+hanging coat matches the upper shell through the attachment overlap and
+releases below it. Its separate animated panels retain their outer cut and
+hem ink. This is an authored join, not a runtime silhouette union or a
+collision solver. The older `piped` finish is unchanged. A standing neck
+collar, layered ivory cravat, canonical GA seal, brass fasteners and sleeve
+braid are authored in `uniform_parts` on the native rig.
+
+The `crew_tailored` family uses narrower and shorter footwear and a more
+tapered hand silhouette. The poised social profile uses an asymmetric
+planted stance and resting hand near the hip, without changing locomotion,
+combat, or contact clips. `sleeve_joint_ink: soft` also reduces the interior
+shoulder seam. Opaque sculpted-head art is backed by one traced silhouette
+to prevent pale rasterization seams between adjacent color regions; separate
+face layers remain transparent. Neither the dossier nor item attachment IK
+is implemented in this pass.
+
+### Readable arm layering and independent rear hair
+
+The readable projected-limb mode gives both arms a foreground trunk lane in
+front views, and a behind-trunk lane in rear views. This follows the same
+anatomical anterior-side convention from opposite camera directions without
+moving the solved joints. The camera-side arm stays in the foreground in
+oblique/profile views; the other arm uses measured depth. Foreground arms
+still use head depth for head crossings. This is a deliberate stylized
+silhouette policy for ordinary gestures and locomotion, not exact 3D
+occlusion of arms deliberately reaching behind the body;
+`direct` and `legacy` retain their geometric/previous depth choices. Mantle
+flaps continue to follow their associated sleeve group. The natural empty
+hand treatment now uses softer finger curl and spread; grasp and item fits
+are unchanged. Soft sleeve joints use a cloth-filled elbow hub instead of
+an additional outlined disc.
+
+Mallory's ponytail and tie have an auxiliary bone parented to the sculpted
+head. Their independent art uses the same model-space scale and neck origin.
+In front and side views the rear lock is behind the neck and torso; in rear
+views it lies over the nape. Small bounded pose-driven secondary rotation
+keeps its tie anchored; this is not a simulated spring or dynamic strand
+collision. The formal open coat retains more length and its front/rear
+swing is partially coupled. Legacy hanging coats and closed skirts keep
+prior motion behavior. These remain opt-in preview characters; no production
+actor or canonical asset publication changes in this pass.

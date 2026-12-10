@@ -42,7 +42,7 @@ from .drawkit import (
 from .family import family_of
 from .limbs import LimbProfile, arm_profile, calf_profile, thigh_profile
 from .garment import GarmentLoft, TopProfile, fitted_top, outer_shell, top_profile, top_shell
-from .geometry import Loft, Point as Point2, RingKey, Vec3, add3, column_bands, hull, lerp, lerp2, loft_region, scale3, smoothstep, sub3, wrap180
+from .geometry import Loft, Point as Point2, RingKey, Vec3, add3, column_bands, hull, lerp, lerp2, loft_region, ring_runs, scale3, smoothstep, sub3, wrap180
 from .svgout import FINE, INK, Paint, light, shade, style
 
 #: How far above its segment each slot paints.
@@ -837,7 +837,7 @@ def _outer_finish(ctx, pt, shell, top, bottom, edge=None):
     fig, o = ctx.fig, ctx.fig.spec.outfit
     if o.outer_finish == 'plain' or o.outer not in ('apron', 'coat', 'vest'):
         return
-    if o.outer_finish == 'piped':
+    if o.outer_finish in ('piped', 'formal_piped'):
         if edge is not None:
             for sign in (-1., 1.):
                 ys = [lerp(max(fig.y_nb+.018*fig.T, top), bottom-.008*fig.T, i/32) for i in range(33)]
@@ -1143,6 +1143,68 @@ def _hanging_woven_finish(ctx, pt, lo, top, hem, margin):
             pt.flat([[ctx.p(lo.point(a,y,.04*fig.k)) for a,y in points]],gold)
 
 
+def _open_join_ink(ctx, pt, loft, y0, y1, margin, *, omit, solid=False):
+    """Ink the boundary of a garment panel except its sewn attachment ring.
+
+    The closed fill still reaches the join.  Adjacent articulated parts can
+    overlap here without painting a transverse silhouette stroke at the waist.
+    Only edges belonging to the sampled end ring are omitted; the two cut
+    edges, hem and outer contour keep the normal silhouette weight.
+    """
+    y = y0 if omit == 'top' else y1
+    def key(p):
+        return (round(p[0], 5), round(p[1], 5))
+    end = {key(p) for r in ring_runs(ctx.view, loft, y, margin, solid=solid) for p in r.pts}
+    polys = loft_region(ctx.view, loft, y0, y1, margin, solid=solid)
+    for poly in polys:
+        closed = poly+[poly[0]]
+        # Rotate the edge traversal to start at an omitted edge so the
+        # remaining continuous outline doesn't acquire spurious round joins.
+        cut = [i for i,(a,b) in enumerate(zip(closed,closed[1:])) if key(a) in end and key(b) in end]
+        if not cut:
+            pt.line(closed, INK, 2*style().outline, smooth=False, fixed=True, cap='butt')
+            continue
+        start = (cut[0]+1)%len(poly)
+        run = [poly[start]]
+        for j in range(len(poly)):
+            i = (start+j)%len(poly); b = poly[(i+1)%len(poly)]
+            if i in cut:
+                pt.line(run, INK, 2*style().outline, smooth=False, fixed=True, cap='butt')
+                run = [b]
+            else:
+                run.append(b)
+        pt.line(run, INK, 2*style().outline, smooth=False, fixed=True, cap='butt')
+    return polys
+
+
+def _formal_facings(ctx, pt, shell, edge, color, bottom):
+    """Deep contrasting notched lapels, gold edge and subtle princess seams.
+
+    Widths are measured in centimetres across the actual outer shell. This
+    is a finish, independent of the actor and of the coat's motion system.
+    """
+    fig=ctx.fig; T=fig.T; k=fig.k; gold=fig.spec.outfit.accent_color
+    top=fig.y_nb+.25*k
+    tip=min(bottom-.04*T,fig.y_under+.10*T)
+    knots=((0.,1.05),(.19,4.25),(.33,3.55),(.40,1.95),(.48,5.0),(.66,3.5),(1.,.12))
+    def width(y):
+        t=max(0.,min(1.,(y-top)/(tip-top)))
+        for (a,x),(b,z) in zip(knots,knots[1:]):
+            if t<=b:return lerp(x,z,(t-a)/(b-a))*k
+        return .12*k
+    def facing(a,y):
+        a=abs(wrap180(a))
+        return min(a-edge(y),edge(y,width(y))-a)*.2
+    pt.flat(loft_region(ctx.view,shell,top,tip,facing,step=.22*k),shade(color,.26))
+    ys=sorted({lerp(top,tip,i/36) for i in range(37)}|{lerp(top,tip,u) for u,_ in knots})
+    for sign in (-1.,1.):
+        surface_polyline(ctx,pt,shell,[(sign*edge(y,max(.08*k,width(y)-.28*k)),y) for y in ys],gold,FINE*1.10)
+        # The straight placket begins where the lapel ends. A second gold
+        # stripe inside the lapel would obscure the notch at sprite scale.
+        surface_polyline(ctx,pt,shell,[(sign*edge(y,.28*k),y) for y in (lerp(tip,bottom-.01*T,i/24) for i in range(25))],gold,FINE*1.10)
+        surface_polyline(ctx,pt,shell,[(sign*a,y) for a,y in ((64.,fig.y_chest),(56.,fig.y_under),(51.,fig.y_waist),(58.,bottom-.03*T))],shade(color,.30),FINE*.52)
+
+
 def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, color: str) -> List[Part]:
     """Waist-hung open coat, with two fronts and a continuous back.
 
@@ -1155,6 +1217,17 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
     fig, o = ctx.fig, ctx.fig.spec.outfit
     lo = hanging_loft(fig, loft)
     top = fig.y_belt
+    formal = o.outer_finish == 'formal_piped'
+    if formal:
+        # Match the torso shell through the overlap, then release to the
+        # hanging cut. The parent torso remains the owner of the waist.
+        hanging = lo
+        upper = outer_shell(ctx)
+        def section(y):
+            a,b=upper.section(y),hanging.section(y)
+            t=smoothstep(top+.055*fig.T,top+.22*fig.T,y)
+            return RingKey(y,*(lerp(getattr(a,n),getattr(b,n),t) for n in ('rx','rzf','rzb','cl','cz','sq')))
+        lo=GarmentLoft([r.y for r in hanging.keys],section)
     pivot_ring = lo.section(top)
     pivot = ctx.p((pivot_ring.cl, top, pivot_ring.cz))
     edge = opening_edge(fig, lo, 16., 0.)
@@ -1174,15 +1247,23 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
         pt = ctx.new()
         # Solid per piece, never the union of the two open fronts.
         polys = loft_region(ctx.view, lo, top, hem, margin, solid=True)
-        pt.region(polys, color if near else shade(color,.24))
+        if formal:
+            polys=_open_join_ink(ctx,pt,lo,top,hem,margin,omit='top',solid=True)
+        pt.region(polys, color if near else shade(color,.24),ink=not formal)
         if near:
             shaded_region(ctx, pt, lo, top, hem, color, margin,
                           ink=False, lit=True, shade_frac=.12)
-        if o.outer_finish == "piped":
+        if o.outer_finish in ("piped", "formal_piped"):
             # The visible hem stripe is a narrow band of cloth, not a
             # straight screen-space segment spanning the opening.
-            pt.flat(loft_region(ctx.view,lo,hem-.017*fig.T,hem-.003*fig.T,
+            pt.flat(loft_region(ctx.view,lo,hem-(.027 if formal else .017)*fig.T,hem-.004*fig.T,
                                 margin,solid=True),o.accent_color)
+            if formal:
+                # Quiet long panels give the coat a tailored rather than
+                # tubular read. Clip to the actual visible panel.
+                for a in ((side*73.,) if front else (-150.,150.)):
+                    points=[(a,lerp(top+.12*fig.T,hem-.045*fig.T,i/30)) for i in range(31)]
+                    surface_polyline(ctx,pt,lo,points,shade(color,.25),FINE*.55)
             if front:
                 ys = [lerp(top+.004*fig.T,hem-.009*fig.T,i/40) for i in range(41)]
                 # The cut edge may face away: it still bounds the visible
@@ -1268,6 +1349,9 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     open_lower = False
     edge = None
     workwear = o.outer == "coat" and o.outer_cut == "workwear"
+    formal = o.outer == 'coat' and o.outer_open and o.outer_finish == 'formal_piped'
+    from .drape import hanging_enabled
+    joined = formal and hanging_enabled(o) and hem>torso_bottom+.02*T
     if o.outer == "apron":
         bib = fig.y_chest - 0.04 * T
 
@@ -1306,9 +1390,13 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         if not o.outer_open and o.outer != "vest":
             half, lapel = 0.0, 18.0 if o.outer != "cardigan" else 12.0
         edge = opening_edge(fig, shell, half, lapel)
-        if not anterior_form_shading(ctx, pt, shell, col, top, torso_bottom, opening(edge)):
-            shaded_region(ctx, pt, shell, top, torso_bottom, col, opening(edge), lit=True)
-        if workwear:
+        if joined:
+            _open_join_ink(ctx,pt,shell,top,torso_bottom,opening(edge),omit='bottom')
+        if not anterior_form_shading(ctx, pt, shell, col, top, torso_bottom, opening(edge),ink=not joined):
+            shaded_region(ctx, pt, shell, top, torso_bottom, col, opening(edge), lit=True,ink=not joined)
+        if formal:
+            _formal_facings(ctx,pt,shell,edge,col,torso_bottom)
+        elif workwear:
             _workcoat_details(ctx, pt, shell, edge, col, torso_bottom)
         elif o.outer in ("jacket", "coat") and lapel:
             _lapels(ctx, pt, shell, edge, col)
@@ -1318,7 +1406,8 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             _buttons(ctx, pt, shell, [-(half + 2.5)], fig.y_chest + 0.05 * T, torso_bottom - 0.04 * T, 4, light(col, 0.4))
         open_lower = (o.outer_open or o.outer == "vest") and o.outer != "robe"
         # The lower panels use the same opening width as the torso.
-    _outer_finish(ctx,pt,shell,top,torso_bottom,edge)
+    if not formal:
+        _outer_finish(ctx,pt,shell,top,torso_bottom,edge)
     out.append(Part("torso__outer", "torso", 33.0, pt.els, "Outer", feature=feature))
     if o.outer in ("jacket", "coat", "robe", "cardigan", "field_jacket"):
         add, wide = outer_sleeve_fit(ctx)

@@ -83,11 +83,11 @@ def hair():
                 return math.exp(-(math.atan2(math.sin(theta-a), math.cos(theta-a))/w)**2)
             peak, sweep, rear = lobe(.38,.47), lobe(-.46,.82), lobe(np.pi,1.13)
             if j == 0:
-                v[i,0] *= .93+.15*sweep
-                v[i,1] += .012-.125*peak-.060*sweep-.050*rear
+                v[i,0] *= .88+.15*sweep
+                v[i,1] += .025-.107*peak-.060*sweep-.045*rear
                 v[i,2] = .98*v[i,2]+.047*peak+.020*sweep
             elif j == 1:
-                v[i,1] -= .018+.115*peak+.045*sweep+.048*rear
+                v[i,1] -= .014+.096*peak+.045*sweep+.045*rear
                 v[i,2] += .044*peak+.027*sweep
                 v[i,0] *= 1.015+.035*sweep
             elif j == 2:
@@ -101,11 +101,11 @@ def hair():
 
 def hair_tail():
     # S-shaped mass with a swept, tapered end rather than a straight leaf.
-    rows = [(-.035,.48,-.278,.105,.090),(-.052,.59,-.345,.130,.115),
-            (-.087,.69,-.400,.132,.105),(-.128,.81,-.444,.119,.099),
-            (-.125,.91,-.477,.108,.083),(-.077,1.015,-.499,.098,.073),
-            (-.030,1.105,-.494,.074,.051),(.016,1.16,-.456,.041,.035),
-            (.027,1.18,-.410,.010,.011)]
+    rows = [(-.024,.48,-.278,.094,.083),(-.052,.59,-.345,.122,.105),
+            (-.090,.70,-.414,.142,.112),(-.141,.82,-.463,.136,.103),
+            (-.145,.94,-.490,.122,.089),(-.102,1.045,-.502,.101,.071),
+            (-.032,1.125,-.481,.078,.053),(.025,1.159,-.421,.041,.033),
+            (.035,1.137,-.388,.009,.010)]
     return geo.tube(rows, n=16)
 
 
@@ -145,17 +145,30 @@ GLASSES_RIM = ((.055,.431),(.083,.401),(.224,.401),(.260,.420),
                (.242,.501),(.079,.505),(.055,.431))
 
 
-def head_scene(glasses=True):
+TAIL_ROOT = (-.052,float(sculpt.yfinal(.59)),-.345)
+
+
+def ponytail_scene():
+    """Separate tail and tie with their shared physical attachment point."""
+    mesh = hair_tail()
+    v = mesh.vertices.copy()
+    v[:,1] = sculpt.yfinal(v[:,1])
+    return [(Mesh(v,mesh.faces),1),
+            (geo.ellipsoid(TAIL_ROOT,(.134,.039,.115)),3)]
+
+
+def head_scene(glasses=True, *, include_tail=True):
     meshes = []
     head = sculpt.make_head()
     v = head.vertices.copy()
     v[:, 2] = np.where((v[:, 1] > 0.46) & (v[:, 1] < 0.7) & (v[:, 2] > 0.31), 0.31 + (v[:, 2] - 0.31) * 0.80, v[:, 2])
     head = Mesh(v, head.faces)
-    for m, mat in [(head, 0), (hair(), 1), (hair_tail(), 1), (swept_forelock(), 11), (temple_lock(-1), 11), (temple_lock(1), 11)]:
+    for m, mat in [(head, 0), (hair(), 1), (swept_forelock(), 11), (temple_lock(-1), 11), (temple_lock(1), 11)]:
         v = m.vertices.copy()
         v[:, 1] = sculpt.yfinal(v[:, 1])
         meshes.append((Mesh(v, m.faces), mat))
-    meshes.append((geo.ellipsoid((-0.052, 0.59, -0.345), (0.144, 0.045, 0.125)), 3))
+    if include_tail:
+        meshes.extend(ponytail_scene())
     for s in (-1, 1):
         meshes.append((geo.ellipsoid((s * 0.3, 0.49, 0.008), (0.045, 0.074, 0.06)), 0))
         meshes.append((geo.ellipsoid((s * 0.331, 0.522, 0.045), (0.022, 0.048, 0.048)), 4))

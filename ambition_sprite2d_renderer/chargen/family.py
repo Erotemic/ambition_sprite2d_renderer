@@ -186,7 +186,7 @@ FAMILIES["crew_tailored"] = replace(
     description="Crew ink with a shorter neck, tapered limbs and lighter hands and boots.",
     body=replace(FAMILIES["crew"].body, neck_base=.19, shoulder_drop=.43,
                  shoulders=.91, arm_r=(1.02,1.06,1.12), limb_form=.80,
-                 hand=1.04, foot=(.98,1.05,1.02), leg_r=(.80,1.02,.95,1.04)),
+                 hand=.98, hand_length=1.04, foot=(.86,.92,.90), leg_r=(.80,.98,.92,.98)),
 )
 
 # The void (Fia's embraced form, `targets/characters/fia.py`): black and white,

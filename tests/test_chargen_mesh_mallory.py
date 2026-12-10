@@ -61,3 +61,64 @@ def test_native_parts_and_open_front_layering(tmp_path):
             assert by[name+'_ga_braid']['bone']==name
             assert by[name+'_ga_braid']['depth_group']==name
     assert not any(p['name'].endswith('_skirt__outer') for p in raw['parts'])
+
+
+def test_open_join_omits_attachment_edge_but_retains_hem():
+    from ambition_sprite2d_renderer.chargen.geometry import Loft, RingKey
+    from ambition_sprite2d_renderer.chargen.wear import _open_join_ink
+    from types import SimpleNamespace
+    # Record paths in cm before SVG serialization. A plain rectangular
+    # screen projection makes the omitted edge unambiguous.
+    view=replace(VIEWS[0],pitch=0.)
+    ctx=SimpleNamespace(view=view)
+    shell=Loft([RingKey(0.,3.,2.,2.),RingKey(10.,4.,2.,2.)])
+    for omit,edge,other in [('top',0.,10.),('bottom',10.,0.)]:
+        class Recorder:
+            def __init__(self):self.paths=[]
+            def line(self,pts,*args,**kwargs):
+                if len(pts)>1:self.paths.append(pts)
+        p=Recorder()
+        polys=_open_join_ink(ctx,p,shell,0.,10.,None,omit=omit,solid=True)
+        assert polys and p.paths
+        segments=[(a,b) for path in p.paths for a,b in zip(path,path[1:])]
+        assert not any(a[1]==b[1]==edge for a,b in segments)
+        assert any(a[1]==b[1]==other for a,b in segments)
+        assert any(a[1]!=b[1] for a,b in segments)
+
+
+def test_formal_style_and_opaque_head_foundation():
+    from PIL import Image
+    from ambition_sprite2d_renderer.chargen import flat_art
+    s=m.character_spec()
+    assert s.outfit.outer_finish=='formal_piped'
+    assert spec.validate(s)==[]
+    im=Image.new('RGBA',(4,4)); im.paste((30,40,50,255),(1,1,3,3))
+    ordinary=flat_art.fragment(im).xml
+    backed=flat_art.fragment(im,backing='#221630').xml
+    assert backed.count('<path ')==ordinary.count('<path ')+1
+    assert backed.index('fill="#221630"')<backed.index('fill="#1e2832"')
+    assert 'fill="#221630"' not in ordinary
+
+
+@pytest.mark.parametrize('key,front', [('front',True),('front_3q',True),('side',True),('back',False)])
+def test_ponytail_has_independent_head_attachment_and_view_depth(tmp_path,key,front):
+    from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
+    from ambition_sprite2d_renderer.chargen.limb_projection import ProjectedSolver
+    from ambition_sprite2d_renderer.chargen.motion import pose_at
+    from ambition_sprite2d_renderer.authoring.rigdoc import ordered_parts
+    s=m.character_spec(); view=VIEW_BY_KEY[key]
+    with m.using_art():fig,views=rig.draw_views(s,[view])
+    raw=rig.view_document(s,fig,views[0],tmp_path/'mallory.svg',tmp_path)
+    bones={b['name']:b for b in raw['bones']}
+    parts={p['name']:p for p in raw['parts']}
+    assert bones['ponytail']['parent']=='head'
+    assert parts['ponytail']['bone']=='ponytail'
+    assert 'depth_group' not in parts['ponytail']
+    assert (parts['ponytail']['z']<parts['torso']['z']) if front else (parts['ponytail']['z']>parts['head']['z'])
+    solver=ProjectedSolver(fig,view,raw,rig.PX_PER_CM,mode='readable')
+    clip=social_library(fig)['run']
+    for phase in (0.,.25,.5,.75):
+        channels=solver.solve(pose_at(clip,phase,solver.rest))
+        assert abs(channels['ponytail'])<=11.
+        order=[p['name'] for p in ordered_parts(raw['parts'],channels)]
+        assert (order.index('ponytail')<order.index('ga_formal_torso')) if front else (order.index('ponytail')>order.index('head'))

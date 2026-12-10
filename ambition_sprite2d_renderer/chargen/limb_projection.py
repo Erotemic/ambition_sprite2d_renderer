@@ -128,7 +128,7 @@ class ProjectedSolver(ViewSolver):
         self.fk=RigDocument(fk)
         self.sk=self.fk.build_skeleton()
         self.fk_rest,_=self.fk.solve('rest',0.)
-        self.projected_depth=DepthSorter(doc,view,fig.k)
+        self.projected_depth=DepthSorter(doc,view,fig.k,readable_arms=mode == "readable")
         self.reset()
 
     def reset(self):
@@ -260,12 +260,17 @@ class ProjectedSolver(ViewSolver):
     def finish_projected_cloth(self,channels):
         world,_=self.fk.solve('rest',0.,sampled_channels=channels)
         if all(b in world for b in PANEL_BONES):
-            channels.update(cloth_channels(world,self.fk_rest,self.view,px_per_cm=self.px))
+            channels.update(cloth_channels(world,self.fk_rest,self.view,px_per_cm=self.px,
+                                           open_front=self.fig.spec.outfit.outer_drape == "open_hanging"))
         if SKIRT_BONE in world:
             channels.update(skirt_channels(world,self.fk_rest,px_per_cm=self.px))
             if self.skirt_profiles:
                 channels.update(skirt_shape_channels(world,self.fk_rest,self.fig,self.skirt_profiles,channels,px_per_cm=self.px))
         channels.update(mantle_channels(world,self.fk_rest))
+        if 'ponytail' in world:
+            from .drape import trailing_hair_angle
+            channels['ponytail'] = trailing_hair_angle(world, self.fk_rest, self.view,
+                                                       px_per_cm=self.px)
 
 
 def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None):

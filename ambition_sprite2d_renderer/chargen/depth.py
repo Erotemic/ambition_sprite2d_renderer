@@ -163,8 +163,9 @@ class DepthSorter:
     layers are not silently promoted with the bone that happens to move them.
     """
 
-    def __init__(self, doc: dict, view: View, scale: float):
+    def __init__(self, doc: dict, view: View, scale: float, *, readable_arms: bool = False):
         self.view = view
+        self.readable_arms = readable_arms
         self.epsilon = max(.6, 1.5*scale)
         self.groups: dict[str, list[dict]] = {}
         for p in doc["parts"]:
@@ -204,6 +205,25 @@ class DepthSorter:
         self.front = {g: self.base[g] > self.body_z for g in self.groups}
         self.ahead_head = {g: self.base[g] > self.head_z for g in self.groups}
 
+    def readable_arm_front(self, bone: str) -> bool | None:
+        """Opt-in trunk lane for readable arms; None means measured depth.
+
+        An anatomical anterior arm paints over the trunk from the front
+        and under it from the back. The camera-side arm stays visible in
+        oblique/profile views; the opposite arm uses its measured depth.
+        Head crossings still use head depth when the arm is in front of
+        the trunk. Explicit garment layers are not affected. This axial
+        convention is for ordinary social and locomotion clips, not a
+        physically exact policy for reaching behind the back.
+        """
+        if not self.readable_arms or not ("_arm_" in bone or bone.endswith("_grip")):
+            return None
+        if abs(self.view.s) < .15:
+            return self.view.c > 0.
+        if bone.startswith("near_" if self.view.s > 0 else "far_"):
+            return True
+        return None
+
     def resolve(self, samples: Mapping[str, DepthSample]) -> dict[str,float]:
         lanes: dict[str,dict[str,float]] = {}
         for group in self.order:
@@ -221,7 +241,10 @@ class DepthSorter:
                 # shell deliberately encloses the legs.
                 raised = (not self.has_shell and not bone.endswith("_leg_u")
                           and sample.below_hip < -2*self.epsilon)
-                if arm or raised:
+                readable_front = self.readable_arm_front(bone)
+                if readable_front is not None:
+                    self.front[group] = readable_front
+                elif arm or raised:
                     margin = self.epsilon if arm else 4*self.epsilon
                     if sample.relative > margin:
                         self.front[group] = True

@@ -149,3 +149,47 @@ def test_reachable_planted_ankles_stay_at_authored_target(native):
         x,y=solver.to_frame(view.project(fig.joints[f'{side}_ankle']))
         expected=(solver.frame['center_x']+x,solver.frame['ground_y']+y)
         assert world[f'{depth}_leg_foot'].origin==pytest.approx(expected,abs=1e-5)
+
+
+def test_readable_arm_depth_preserves_trunk_and_far_side_order():
+    from ambition_sprite2d_renderer.authoring.rigdoc import ordered_parts
+    from ambition_sprite2d_renderer.chargen.depth import DepthSample, DepthSorter, channel
+    from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
+    # Isolate the painter policy from the IK math, then exercise the actual
+    # part compositor (including paint attached to a moving limb group).
+    arms = ['near_arm_u', 'near_arm_l', 'near_grip',
+            'far_arm_u', 'far_arm_l', 'far_grip']
+    names = arms + ['near_leg_u']
+    doc = {'parts': [dict(name=n, bone=n, z=10+i, depth_group=n)
+                     for i,n in enumerate(names)] + [
+                        dict(name='near_sleeve', bone='near_arm_u', z=10.5,
+                             depth_group='near_arm_u'),
+                        dict(name='near_mantle', bone='near_mantle', z=10.8,
+                             depth_group='near_arm_u'),
+                        dict(name='pelvis', bone='pelvis', z=20),
+                        dict(name='torso', bone='torso', z=30),
+                        dict(name='coat', bone='torso', z=34),
+                        dict(name='head', bone='head', z=50)]}
+    samples = {n:DepthSample(-12.,-12.,0.,-20.) for n in names}
+    for key in ('front','back','front_3q','side','back_3q'):
+        view=VIEW_BY_KEY[key]
+        exact=DepthSorter(doc,view,1.).resolve(samples)
+        readable=DepthSorter(doc,view,1.,readable_arms=True).resolve(samples)
+        assert all(exact[channel(n)]<20 for n in names)
+        for n in names:
+            front = n in arms and (key=='front' or
+                    (key!='back' and n.startswith('near_')))
+            assert (34 < readable[channel(n)] < 50) if front else readable[channel(n)] < 20
+        order = [p['name'] for p in ordered_parts(doc['parts'], readable)]
+        for n in ('near_arm_u','near_sleeve','near_mantle'):
+            assert (order.index(n)>order.index('coat')) == (key!='back')
+        # A hand reaching the viewer can pass the head in geometric mode.
+        # Readable rear views intentionally keep the whole arm behind the
+        # trunk instead; neither a strong depth sample nor history can
+        # accidentally promote it. Other views retain the measured test.
+        reach=dict(samples,far_grip=DepthSample(30.,30.,0.,20.))
+        sorter=DepthSorter(doc,view,1.,readable_arms=True)
+        sorter.resolve(samples)
+        value=sorter.resolve(reach)[channel('far_grip')]
+        assert value < 20 if key=='back' else value > 50
+        assert DepthSorter(doc,view,1.).resolve(reach)[channel('far_grip')]>50

@@ -18,8 +18,8 @@ from ...chargen.spec import CharacterSpec, Body, Face, Hair, Outfit, Palette
 from ...chargen.drawkit import Part, SIDES, surface_polyline
 from ...chargen.draw import draw_hand
 from ...chargen.garment import outer_shell, fitted_top
-from ...chargen.geometry import VIEWS, loft_region
-from ...chargen.wear import outer_sleeve_profile, _buttons
+from ...chargen.geometry import VIEWS, Loft, RingKey, loft_region, wrap180
+from ...chargen.wear import outer_sleeve_profile
 from ...chargen.svgout import FINE, shade
 from ...targets._authority_insignia import CONTOURS
 from . import mallory, head
@@ -40,7 +40,7 @@ def character_spec():
         hair=Hair(style='ponytail'),palette=Palette(skin='#eed0ba',hair='#a42c32',eyes='#579d9b'),
         outfit=Outfit(top='shirt',top_color='#59384b',top_fit='fitted',neckline='crew',
                       outer='coat',outer_length='midcalf',outer_color=NAVY,outer_open=True,
-                      outer_flare=.19,outer_drape='open_hanging',outer_finish='piped',
+                      outer_flare=.32,outer_drape='open_hanging',outer_finish='formal_piped',
                       sleeve_joint_ink='soft',bottom='trousers',bottom_color='#3b3044',
                       shoes='boots',shoe_color='#292137',gloves='full',glove_color=DARK,
                       accent_color=GOLD))
@@ -125,7 +125,7 @@ def paint_head(colors,world,n,mat,light,dot):
 
 @lru_cache(maxsize=12)
 def head_frame(yaw,pitch):
-    return HeadFrame(mallory.head_scene(),mallory.PAL,mallory.INK,yaw=yaw,pitch=pitch,
+    return HeadFrame(mallory.head_scene(include_tail=False),mallory.PAL,mallory.INK,yaw=yaw,pitch=pitch,
                      hair_materials=(1,11),outline=.033,paint=paint_head)
 
 
@@ -134,8 +134,46 @@ def head_layers(yaw,pitch,profile):
     return facial_layers(head_frame(yaw,pitch),yaw,face.expression_palette(profile),facial_art)
 
 
+@lru_cache(maxsize=12)
+def tail_art(yaw,pitch):
+    # Same camera, palette and model-space scale as the opaque head, but
+    # genuinely separate paint. The tail can now pass BEHIND the neck.
+    frame = head_frame(yaw,pitch)
+    mask,n,world,mat,right,cam,scale = mallory.geo.raster(
+        mallory.ponytail_scene(),yaw,size=frame.size,ss=1,pitch=pitch)
+    light=right*.45-np.array([0,.45,0])+cam*.78
+    light/=np.linalg.norm(light)
+    dot=n@light
+    colors=mallory.PAL[mat,np.digitize(dot,[-.09,.43])].copy()
+    # A broad curled lock highlight, not a succession of thin stripes.
+    hair=mat==1
+    colors[hair & (dot>.52)]=[195,55,60]
+    rgba=np.zeros((frame.size,frame.size,4),np.uint8)
+    rgba[mask,:3]=colors;rgba[mask,3]=255
+    return mallory.geo.joined_outline(Image.fromarray(rgba),max(1,round(.032*scale)),mallory.INK)
+
+
 def head_parts(ctx,parts,joints):
-    return append_head_parts(ctx,parts,head_frame,head_layers)
+    parts=append_head_parts(ctx,parts,head_frame,head_layers)
+    view=ctx.view
+    yaw=-view.yaw if view.mirrored else view.yaw
+    frame=head_frame(yaw,view.pitch)
+    ys=frame.mesh.vertices[:,1]
+    scale_cm=ctx.fig.hh/(ys.max()-ys.min())
+    anchor_y=ys.max()+(ctx.fig.joints['neck'][1]-ctx.fig.chin)/scale_cm
+    art=frame.svg(tail_art(yaw,view.pitch),ctx,anchor_y=anchor_y,
+                  scale_cm=scale_cm,mirror=view.mirrored,opaque_head=True)
+    root=np.asarray(mallory.TAIL_ROOT)
+    x=float(root@frame.right)*(-1 if view.mirrored else 1)
+    y=float(root[1]+(root@frame.cam)*math.sin(math.radians(view.pitch)))-anchor_y
+    neck=ctx.p(ctx.fig.joints['neck'])
+    pivot=(neck[0]+x*scale_cm,neck[1]+y*scale_cm)
+    # Front and side: behind the entire neck, collar and trunk. Rear:
+    # the hair is in front of the nape/crown but behind the facial layers.
+    z=51. if view.c < -.15 else 8.
+    parts.append(Part('ponytail','ponytail',z,[art],'Rear hair and tie',
+                      attachment=('head',pivot),depth_layer='fixed'))
+    return parts
 
 
 def uniform_parts(ctx,zmap):
@@ -148,19 +186,41 @@ def uniform_parts(ctx,zmap):
     fig=ctx.fig;T=fig.T;k=fig.k
     shell=outer_shell(ctx).shell(.18*k)
     pt=ctx.new()
+    # A standing collar is a real open neck shell, not a rectangle drawn
+    # above the shoulder. Its rear and sides wrap the native neck.
+    collar_top=fig.y_nb-.095*T
+    collar_base=fig.y_nb+.034*T
+    rings=[]
+    for i,y in enumerate((collar_top,fig.y_nb-.043*T,fig.y_nb,collar_base)):
+        r=fig.neck.section(y) if y<fig.y_nb else shell.section(y)
+        ease=(1.15,1.35,.25,.10)[i]*k
+        rings.append(RingKey(y,r.rx+ease,r.rzf+ease,r.rzb+ease,r.cl,r.cz,r.sq))
+    collar=Loft(rings)
+    def collar_gap(a,y):
+        u=(y-collar_top)/(collar_base-collar_top)
+        return (abs(wrap180(a))-(37.+10.*u))*.2
+    pt.region(loft_region(ctx.view,collar,collar_top,collar_base,collar_gap),shade(NAVY,.24),outline=FINE*.8)
+    for side in (-1.,1.):
+        surface_polyline(ctx,pt,collar,[(side*(37.+10.*i/18),collar_top+(collar_base-collar_top)*i/18) for i in range(19)],GOLD,FINE*1.10)
+        surface_polyline(ctx,pt,collar,[(side*a,collar_top+.13*k) for a in range(39,181,4)],GOLD,FINE*.9)
     # White cravat in the actual opening, with folded tails tucked beneath
     # the medallion. The centre lies in front of the shirt, not the lapels.
     if ctx.view.facing(0)>.08:
         _, shirt=fitted_top(ctx)
         shirt=shirt.shell(.35*k)
-        y0=fig.y_nb+.12*k; y1=fig.y_chest+.07*T
+        y0=fig.y_nb+.12*k; y1=fig.y_chest+.115*T
         for side in (-1.,1.):
             def fold(a,y):
-                width=5.+9.*(y-y0)/(y1-y0)
-                return min(width-abs(a),side*a+.4,y-y0,y1-y)
+                u=(y-y0)/(y1-y0)
+                width=11.+10.*math.sin(math.pi*u)-4.*u
+                tail=y1-(.04*T if side<0 else 0.)-.07*T*abs(a)/20.
+                return min((width-abs(a))*.28,(side*a+.5)*.28,y-y0,tail-y)
             pt.flat(loft_region(ctx.view,shirt,y0,y1,fold),IVORY if side>0 else shade(IVORY,.19))
-        c=shirt.point(0,fig.y_sh+.085*T, .50*k)
-        r=.052*T
+        # A small central crease distinguishes folded ivory cloth from the
+        # light shirt underneath without putting an extra outline round it.
+        surface_polyline(ctx,pt,shirt,[(a,y) for a,y in ((-2.,fig.y_sh+.06*T),(-4.,fig.y_chest),(-2.,y1-.04*T))],shade(IVORY,.25),FINE*.50)
+        c=shirt.point(0,fig.y_sh+.075*T, .50*k)
+        r=.057*T
         def disk(radius,z):
             return [ctx.p((c[0]+radius*math.cos(t),c[1]+radius*math.sin(t),c[2]+z))
                     for t in (i*math.tau/40 for i in range(40))]
@@ -168,12 +228,20 @@ def uniform_parts(ctx,zmap):
         pt.flat([disk(r*.75,.04*k)],DARK)
         for poly in CONTOURS:
             pt.flat([[ctx.p((c[0]+x*r*.65,c[1]+y*r*.65,c[2]+.08*k)) for x,y in poly]],GOLD)
-        _buttons(ctx,pt,shirt,[0.],y1+.045*T,fig.y_belt-.045*T,3,GOLD)
+        for i in range(3):
+            y=y1+.035*T+(fig.y_belt-.045*T-y1-.035*T)*i/2
+            if ctx.view.facing(0)>.22:
+                q=ctx.p(shirt.point(0.,y,.27*k))
+                pt.dot(q,.024*T,shade(GOLD,.28))
+                pt.dot((q[0]-.23*k,q[1]-.24*k),.014*T,GOLD)
     # Rear waist tab: clipped to the same fitted coat surface.
     y0=fig.y_belt-.060*T;y1=fig.y_belt+.006*T
     if ctx.view.facing(180)>.08:
         pt.flat(loft_region(ctx.view,shell,y0,y1,lambda a,y:min(39.-abs((a-180+180)%360-180),y-y0,y1-y)),shade(NAVY,.26))
         surface_polyline(ctx,pt,shell,[(a,y1-.008*T) for a in range(142,219,4)],GOLD,FINE*.95)
+        for a in (151.,209.):
+            if ctx.view.facing(a)>.15:
+                pt.dot(ctx.p(shell.point(a,(y0+y1)/2,.14*k)),.023*T,GOLD)
     parts=[Part('ga_formal_torso','torso',33.5,pt.els,'GA formal collar, clasp and tailoring')]
     # The ordinary hand alternates are available independently of the
     # inventor motion profile. No item or electrical effect is added.
@@ -188,8 +256,8 @@ def uniform_parts(ctx,zmap):
             # Shallow sleeve bands follow the actual coat shell. Distinct
             # darker shoulder boards retain a small edge of gold braid.
             trim=profile.shell(.12*k,.12*k)
-            for a,b,col in (((.045,.15,GOLD),(.065,.125,NAVY)) if upper else
-                            ((.79,.83,GOLD),(.91,.95,GOLD))):
+            for a,b,col in (((.035,.19,shade(NAVY,.18)),(.045,.070,GOLD),(.145,.170,GOLD)) if upper else
+                            ((.78,.97,shade(NAVY,.22)),(.79,.83,GOLD),(.91,.95,GOLD))):
                 outline=trim.outline(ctx.view,a,b,round_a=False,round_b=False)
                 p.flat([outline.polygon],col)
             bone=f'{depth}_arm_{"u" if upper else "l"}'

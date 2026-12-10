@@ -81,7 +81,7 @@ def _leg_samples(world, rest, pivot):
     return samples
 
 
-def cloth_channels(world, rest, view, *, px_per_cm: float, panel_bones=PANEL_BONES) -> dict[str, float]:
+def cloth_channels(world, rest, view, *, px_per_cm: float, panel_bones=PANEL_BONES, open_front=False) -> dict[str, float]:
     """Drive the independent panels of a hanging coat from final leg IK."""
     if not all(b in world and b in rest for b in panel_bones):
         return {}
@@ -105,6 +105,24 @@ def cloth_channels(world, rest, view, *, px_per_cm: float, panel_bones=PANEL_BON
         out[bone] = max(-29., min(29., swing))
         out[f'bone.{bone}.scale_y'] = compression
     return out
+
+
+def trailing_hair_angle(world, rest, view, *, px_per_cm):
+    """Small pose-driven secondary motion about an authored hair root.
+
+    Keep the rear lock on the head, compensate some head tilt, and trail
+    the mean leg displacement. This is a bounded procedural response, not
+    inertial cloth simulation. Axial views get only modest lateral sway.
+    """
+    if 'ponytail' not in world or 'ponytail' not in rest:
+        return 0.
+    head = wrap180((world['head'].angle-world['torso'].angle)
+                   -(rest['head'].angle-rest['torso'].angle))
+    samples = _leg_samples(world, rest, 'pelvis')
+    delta = sum(p[0] for p in samples)*.5
+    length = max(12.*px_per_cm, sum(p[2] for p in samples)*.5)
+    trail = .48*math.degrees(math.atan2(delta,length))
+    return max(-11.,min(11.,-.45*head+trail))
 
 
 def skirt_channels(world, rest, *, px_per_cm: float) -> dict[str, float]:

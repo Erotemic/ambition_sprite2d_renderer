@@ -304,6 +304,14 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     fig = ctx.fig
     W, u, v, w, L = frame
     pose = SHAPES[shape]
+    # The natural hand policy is an authored empty-hand treatment. Keep
+    # grasp/fist mechanics and all held-item fits unchanged. A relaxed
+    # tailored glove has slightly curved fingers, not a claw.
+    if turn_to is None and fig.spec.body.open_hand_roll == "natural":
+        if shape == "relaxed":
+            pose = HandPose((.12,.16,.20,.25),.16,spread=.02,thumb_cross=.08)
+        elif shape == "open":
+            pose = HandPose((.03,.06,.10,.18),.18,spread=.18,thumb_cross=.08)
     if turn_to is not None:
         W,u,v,w,L = orient_grasp_frame(ctx.view, frame, grip, turn_to)
     elif shape != "relaxed":
