@@ -79,10 +79,10 @@ def stage_channel(stage):
     return f'hood_stage_{stage}_vis'
 
 
-def head_parts(ctx,parts,joints):
+def head_parts(ctx,parts,joints,*,stages=range(STAGES)):
     v=ctx.view
     yaw=-v.yaw if v.mirrored else v.yaw
-    for i in range(STAGES):
+    for i in stages:
         frame,body,rear,cloth=stage_art(yaw,v.pitch,i)
         ys=frame.mesh.vertices[:,1]
         scale=ctx.fig.hh/(ys.max()-ys.min())
@@ -117,13 +117,19 @@ def using_art():
     return extras.using(garment_parts,head=head_parts)
 
 
-def stage_tracks(clip):
+def stage_samples(clip):
     """Quantize once on the compiled clock; never crossfade two silhouettes."""
-    channels=clip['channels']
-    progress=channels.pop('hood_progress')
+    progress=clip['channels']['hood_progress']
     n=clip['frames']
     times=[i/max(1,n-1) for i in range(n)]
     stages=[max(0,min(STAGES-1,int(math.floor(sample_channel_spec(progress,t,False)*(STAGES-1)+.5)))) for t in times]
+    return times, stages
+
+
+def stage_tracks(clip):
+    times, stages = stage_samples(clip)
+    channels=clip['channels']
+    channels.pop('hood_progress')
     def track(predicate):
         keys=[]; previous=None
         for t,i in zip(times,stages):

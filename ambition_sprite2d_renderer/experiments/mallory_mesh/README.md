@@ -436,3 +436,68 @@ authored approximation, and the final fold is a discrete garment swap.
 Continuous cloth simulation, runtime state persistence, Studio controls and
 canonical publication are not implemented. Existing characters are unaffected unless their target
 opts into these garment parts. Production Eve remains unchanged.
+
+### One-rig hood wardrobe and state-qualified motion
+
+The earlier static `--hood` and demonstration `--transition` builds remain
+available for isolated art review. `--wardrobe` now generates both states
+and both actions in **one native rig per directional view**, including its
+true opposite-facing artwork. There is no duplicate skeleton, torso,
+skirt, mantle, sleeve, or hand art per wardrobe state. The two head art
+banks preserve the appropriate depth-resolved facial masks, so blinking,
+expressions and speech remain ordinary native channels in either state.
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen \
+    /tmp/eve-wardrobe --wardrobe --hood up \
+    --clips idle talk walk run crouch jump interact think
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.hood_wardrobe_review \
+    /tmp/eve-wardrobe /tmp/eve-wardrobe-review --scale 3
+```
+
+Ordinary clips are solved once; wardrobe variants retain the original
+body, limb, depth, and cloth tracks and differ only in head/hood visibility.
+The same endpoint drawings are used during ordinary clips and at the start
+and end of the hood actions. Intermediate stages use the existing sculpted
+transition art (neutral face). All visibility changes are held one-hot
+swaps. The two actions share a fixed 64-frame / 25 ms clock in every view;
+the build rejects a directional clock or stage mismatch. Action endpoints
+use the model-space pose at ordinary idle phase zero.
+
+The authoring row graph is written to `wardrobe_rows.json` and each rig's
+`chargen.wardrobe_motion`. `chargen/wardrobe_motion.py` provides reusable
+visibility banking, row qualification, and a reference preview selector.
+The first state has the unqualified row names (`idle`, `talk`, `walk`, ...).
+The lowered state has `idle__hood_down`, `talk__hood_down`, etc. The
+`--hood down` option changes only the initial selection/default visibility,
+never the meaning of those row names. Both actions are nonlooping; only
+completion of `hood_lower` commits `down`, and completion of `hood_raise`
+commits `up`. Ordinary motion changes and changes of direction do not
+change the selected state. The preview policy cancels an interrupted
+transition back to its source state; it does not reverse mid-pull or queue
+a second request.
+
+For a non-canonical runtime-format part-table export:
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.hood_wardrobe_publish \
+    /tmp/eve-wardrobe /tmp/eve-wardrobe-parts
+```
+
+This uses `RiggedCharacter`'s ordinary facing-row mapping and the existing
+part flipbook recorder to export one shared part atlas/table. State-qualified
+locomotion retains the original smooth-pose tween mode, and hood transitions
+step between native frames. `--rows idle idle__hood_down --no-mirror` is a
+small export smoke test. The export manifest records whether the row set is
+complete. It is not the canonical sheet/actor publication pipeline.
+
+**Runtime boundary:** the `wardrobe_rows.json` graph describes authored
+row choices; it is not yet a Rust runtime schema. The current renderer
+consumes compiled part-frame rows, not live Python opacity channels. The
+Rust actor/action controller must own a persistent per-actor hood state,
+select state-qualified rows before ordinary facing resolution, start the
+appropriate one-shot action, and commit its target on action completion.
+It must preserve the state across movement, conversations, and facing
+changes, and define interruption/rollback behavior. Do not register this
+experimental output as production Eve until that controller and normal
+publication contracts are integrated against the actual current engine.

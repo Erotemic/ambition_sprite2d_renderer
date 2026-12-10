@@ -126,8 +126,11 @@ def head_layers(yaw,pitch,profile,hood='up'):
 
 
 def head_parts(ctx,parts,joints):
+    return head_parts_for_state(ctx,parts,ctx.fig.spec.outfit.hood)
+
+
+def head_parts_for_state(ctx,parts,state):
     from functools import partial
-    state=ctx.fig.spec.outfit.hood
     parts=append_head_parts(ctx,parts,partial(head_frame,hood=state),
                             partial(head_layers,hood=state))
     for part in parts:
@@ -158,13 +161,20 @@ def main(argv=None):
     parser.add_argument('output',type=Path);parser.add_argument('--svg-only',action='store_true')
     parser.add_argument('--clips',nargs='+',default=['idle','walk','talk','interact','think'])
     parser.add_argument('--hood',choices=('up','down'),default='up',help='raised or lowered cloth hood')
-    parser.add_argument('--transition',action='store_true',help='build native hood_lower and hood_raise demonstration clips')
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--transition',action='store_true',help='build native hood_lower and hood_raise demonstration clips')
+    mode.add_argument('--wardrobe',action='store_true',help='build both hood states and actions on one shared rig')
     parser.add_argument('--projection',choices=('legacy','direct','readable'),default='readable')
     parser.add_argument('--views',nargs='+',choices=[v.key for v in VIEWS],default=[v.key for v in VIEWS])
     parser.add_argument('--no-mirror',action='store_true')
     args=parser.parse_args(argv)
     views=[v for v in VIEWS if v.key in args.views]
-    if args.transition:
+    if args.wardrobe:
+        if args.svg_only or args.projection=='legacy':
+            parser.error('--wardrobe requires a projected rig')
+        from .hood_wardrobe import write_wardrobe
+        files=write_wardrobe(args.output,hood=args.hood,clips=args.clips,projection=args.projection,views=views,include_mirror=not args.no_mirror)
+    elif args.transition:
         if args.svg_only or args.projection=='legacy':
             parser.error('--transition requires a projected rig')
         from .hood_motion import write_transition
