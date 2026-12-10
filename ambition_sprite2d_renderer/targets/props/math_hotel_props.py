@@ -10,10 +10,13 @@ Drawn in each room's coordinates (`_district_props`) on the numbers of
 - `math_hotel_lobby_room`: the lobby (1280 x 576, floor y 512): the front
   desk (its top y 464) with the bell and the register, the key rack behind
   it whose rows of hooks run off to a point and never end, a chandelier, the
-  lift with its dial, the ballroom door, and the passage to the rooms.
-- `math_hotel_corridor_room`: the corridor (1600 x 448, floor y 384), which
-  goes on: patterned paper, a runner, a door every 240 with a brass plate,
-  sconces, a room-service trolley, a do-not-disturb card.
+  lift with its dial, the ballroom door, the cold arch of the haunted
+  spectral wing, and the passage to floor 0's rooms.
+- `math_hotel_corridor_room`: a floor's corridor (1600 x 448, floor y 384):
+  patterned paper, a runner, a brass number plate over each of the six doors
+  (the doors are drawn by their zones), sconces. Its west end is open to the
+  lobby on floor 0 and is the lift's landing on every other floor; its east
+  end is a wall.
 
 Animations: ``idle``, 1 frame each. No drop shadows.
 """
@@ -135,6 +138,25 @@ def ballroom_entry(c, floor):
     lobby_plaque(c, 324, floor - 156, 104, "BALLROOM")
 
 
+# The spectral wing's arch in the lobby (its zone x 144..200).
+SPECTRAL_X0, SPECTRAL_X1 = 136, 208
+HAUNT = (150, 170, 255)
+
+
+def spectral_arch(c, floor):
+    """Draw the cold stone arch of the haunted wing: no door in it, a dark
+    stair going down, a faint glow, and its plaque."""
+    x0, x1 = SPECTRAL_X0, SPECTRAL_X1
+    c.put(c.mask(lambda p: p.arch(x0 - 6, floor - 134, x1 + 6, floor)), (92, 96, 112))
+    c.tone(c.mask(lambda p: p.arch(x0 - 6, floor - 134, x1 + 6, floor)) * (c.noise("spectral_arch", 4, 8, 2) - 0.5), 0.25)
+    c.put(c.mask(lambda p: p.arch(x0, floor - 128, x1, floor)), (22, 18, 34))
+    for i in range(5):
+        y = floor - 10 - i * 14
+        c.put(c.mask(box(x0 + 10 + i * 6, y, x1 - 4, y + 3)), (46, 42, 62))
+    c.light(c.mask(lambda p: p.ellipse((x0 + x1) / 2, floor - 70, 26, 48), blur=14), HAUNT, 0.35)
+    lobby_plaque(c, (x0 + x1) / 2, floor - 160, 108, "SPECTRAL WING")
+
+
 def rooms_passage(c, floor, edge):
     """Draw the open passage at the east edge of the lobby."""
     c.put(c.mask(box(1092, floor - 116, edge, floor)), BRASS)
@@ -171,6 +193,7 @@ def lobby_room(c, k):
     c.put(c.mask(lambda p: p.arch(32, g - 120, 96, g)), BRASS)
     c.put(c.mask(lambda p: p.arch(38, g - 114, 90, g)), WOOD_DARK)
     lobby_plaque(c, 64, g - 146, 84, "STREET")
+    spectral_arch(c, g)
     ballroom_entry(c, g)
     # The key rack behind the desk, and the desk.
     key_rack(c, 460, 150, 840, 330)
@@ -218,14 +241,11 @@ def corridor_room(c, k):
     panels(c, x0, g - 90, x1, g, WOOD, 20, "corr_wainscot")
     c.put(c.mask(box(x0, CORR_CEILING, x1, CORR_CEILING + 14)), WOOD_DARK)
     c.put(c.mask(box(x0, g - 4, x1, g)), CLARET)
-    # The spectral entrance and the brass frames for the room numbers.
-    for i, dx in enumerate(CORR_DOORS):
-        if i == 1:
-            c.put(c.mask(box(dx - 30, g - 132, dx + 30, g)), WOOD_DARK)
+    # The brass frames for the room numbers (the doors are drawn by their
+    # zones, so a floor without a room shows no door).
+    for dx in CORR_DOORS:
         c.put(c.mask(box(dx - 32, g - 188, dx + 32, g - 148)), BRASS)
         c.put(c.mask(box(dx - 29, g - 185, dx + 29, g - 151)), WOOD_DARK)
-    c.put(c.mask(box(x1 - 148, g - 144, x1 - 20, g - 104)), BRASS)
-    c.put(c.mask(box(x1 - 145, g - 141, x1 - 23, g - 107)), WOOD_DARK)
     # Sconces between the room numbers.
     for sx in [d + 120 for d in CORR_DOORS[:-1]]:
         c.put(c.mask(lambda p: (p.rect(sx - 1, CORR_CEILING + 90, sx + 1, CORR_CEILING + 110), p.poly([(sx - 7, CORR_CEILING + 90), (sx + 7, CORR_CEILING + 90), (sx + 4, CORR_CEILING + 78), (sx - 4, CORR_CEILING + 78)]))), BRASS)
