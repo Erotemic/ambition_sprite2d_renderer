@@ -162,20 +162,31 @@ def using_art():
     return extras.using(garment_parts,head=head_parts)
 
 
-def write(out_dir,*,rigs=True,clips=('idle','walk','talk','interact','think')):
+def write(out_dir,*,rigs=True,clips=('idle','walk','talk','interact','think'),projection='readable',views=VIEWS,include_mirror=True):
     spec=character_spec();out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
-    demand={v.key:tuple(clips) for v in VIEWS} if rigs else None
+    from functools import partial
+    from ...chargen import limb_projection
+    if projection not in limb_projection.MODES:raise ValueError(projection)
+    views=tuple(views)
+    demand={v.key:tuple(clips) for v in views} if rigs else None
+    callback=None if projection=='legacy' else partial(limb_projection.compile_clips,mode=projection)
     with using_art():
-        files=rig.write_character(spec,out_dir,rigs=rigs,include_mirror=False,clips_by_view=demand)
+        files=rig.write_character(spec,out_dir,rigs=rigs,include_mirror=False,clips_by_view=demand,clips=callback)
         # The beauty mark and swept curls are handed. Do not use one_sided
         # spec heuristics for independently supplied head art.
-        views=rig.mirrored_views(VIEWS)
+        if not include_mirror:
+            if rigs and callback:limb_projection.prepare_art(files.svg_path,files.rigs,mode=projection)
+            return files
+        views=rig.mirrored_views(views)
         drawn=rig.draw_views(spec,views)
         svg=out_dir/'eve_mesh_chargen.mirrored.svg'
         svg.write_text(rig.character_svg(spec,views,drawn=drawn),encoding='utf8')
         if rigs:
             files.mirrored_rigs.update(rig.build_rigs(spec,svg,out_dir,views,
                                                        clips_of=files.rigs,drawn=drawn))
+    if rigs and callback:
+        limb_projection.prepare_art(files.svg_path,files.rigs,mode=projection)
+        limb_projection.prepare_art(svg,files.mirrored_rigs,mode=projection)
     return files
 
 
@@ -183,7 +194,10 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output',type=Path);parser.add_argument('--svg-only',action='store_true')
     parser.add_argument('--clips',nargs='+',default=['idle','walk','talk','interact','think'])
-    args=parser.parse_args(argv);files=write(args.output,rigs=not args.svg_only,clips=args.clips)
+    parser.add_argument('--projection',choices=('legacy','direct','readable'),default='readable')
+    parser.add_argument('--views',nargs='+',choices=[v.key for v in VIEWS],default=[v.key for v in VIEWS])
+    parser.add_argument('--no-mirror',action='store_true')
+    args=parser.parse_args(argv);files=write(args.output,rigs=not args.svg_only,clips=args.clips,projection=args.projection,views=[v for v in VIEWS if v.key in args.views],include_mirror=not args.no_mirror)
     print(files.svg_path)
     for paths in (files.rigs,files.mirrored_rigs):
         for path in paths.values():print(path)

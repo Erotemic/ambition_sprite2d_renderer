@@ -215,3 +215,41 @@ choice for open hands, not a change to grasp sockets, weapon alignment or IK.
 python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen /tmp/eve-rig --clips idle walk talk interact think run crouch jump
 python -m pytest -q tests/test_chargen_mesh_eve.py tests/test_chargen_hanging_coat.py tests/test_chargen_hand_alignment.py
 ```
+
+## Projected limb authoring experiment
+
+The Eve chargen entry point defaults to `--projection readable`. This is an
+opt-in authoring path for the experiment, not a change to standard chargen
+characters or the production actor. The other comparison modes are `legacy`
+(existing IK) and `direct` (uncorrected projected 3D joints). All three use the
+native motion library. `readable` limits near-axis middle-joint corrections to
+8% of the shorter rest segment; it keeps the requested projected endpoint.
+
+The projected solver writes native FK rotations, local attachment offsets, and
+axial sprite squash. The original editable SVG remains intact; a companion
+`.projected.svg` aligns the limb part art to its local image Y axis so squash
+shortens the limb without narrowing it. Projected output does not retain the
+legacy IK chains that would override those authored joints. This is suitable
+for the listed ordinary preview clips, not yet for runtime contact IK, item
+IK, transform pins, stage turns, or production publication. The body/torso
+projection itself is still the existing chargen approximation.
+
+The adaptive dress and mantle are solved from the final projected FK world
+positions. `projection_review` additionally measures actual painted leg alpha
+outside the selected skirt alpha within the central 80% of garment-local
+height (one base-pixel outline tolerance). It writes the solved joint overlay
+and highlights exposed pixels; this is sampled review evidence rather than a
+continuous cloth collision guarantee.
+
+From the sprite renderer submodule:
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen /tmp/eve-project --projection readable --clips idle talk walk run crouch jump interact think
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen /tmp/eve-legacy --projection legacy --views front back --no-mirror --clips talk walk run crouch jump
+python -m ambition_sprite2d_renderer.chargen.projection_review /tmp/eve-project/eve_mesh_chargen_back.rig.json /tmp/eve-review --clips run crouch jump --times .38 .5 .48
+python -m pytest -q tests/test_chargen_limb_projection.py
+```
+
+The body rig's actual elbow and knee origins are the projection authority, not
+its unshortened nominal bone tips. Review grip orientation, rapid near-axis
+turns and shoulder-flap seams before promoting this into the production rig.
