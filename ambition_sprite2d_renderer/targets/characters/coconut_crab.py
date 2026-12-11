@@ -23,13 +23,14 @@ from ...core.curves import bezier, catmull_rom_path
 from ...core.measure import body_metrics_for_box
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
-from ._hermit_crab_lineage import chitin_section
+from ._hermit_crab_lineage import chitin_section, pinch_rows, pinch_sample
 
 TARGET_NAME = 'coconut_crab'
 FRAME_SIZE = (352, 256)
 CX, GROUND = 176., 221.
 BODY_BOX = (119, 123, 225, 222)
-BASE_ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 90)]
+PINCH_START = 9
+BASE_ROWS = pinch_rows(K.ENEMY_ROWS, 70, PINCH_START, 9) + [('turnaround', 5, 90)]
 MIRROR_OF = {row+'~mirrored': row for row, _, _ in BASE_ROWS}
 ROWS = BASE_ROWS + [(row+'~mirrored', n, ms) for row, n, ms in BASE_ROWS]
 TURN_YAWS = (-90, -45, 0, 45, 90)
@@ -99,10 +100,11 @@ def pose(row, i, n):
         return Pose(bob=-4*k, raise_claw=.85*k, opening=.12+.65*k,
                     small_open=.12+.4*k, spread=k, feel=k, alarm=True)
     if row == 'windup':
-        return Pose(bob=-3., lean=-7., shift=-5., raise_claw=1., reach=-.65,
-                    opening=.85+.10*math.sin(q), small_open=.46, spread=.5, feel=.6)
+        rise = smooth(min(1., (i + 1) / 5))
+        return Pose(bob=-3.*rise, lean=-7.*rise, shift=-5.*rise, raise_claw=rise, reach=-.65*rise,
+                    opening=.12+(.73+.10*math.sin(q))*rise, small_open=.12+.34*rise, spread=.5*rise, feel=.6)
     if row == 'attack_side':
-        # The old strike closes the claw on authored frame 2.
+        # The claw closes on frame 2 of the reach.
         reach=(-.65,.35,1.,.92,.42,0.)[i] if n==6 else math.sin(math.pi*t)
         opening=(.95,.8,0.,0.,.07,.12)[i] if n==6 else (.85 if t<.33 else .05)
         k=max(0.,reach)
@@ -373,7 +375,8 @@ def view_frame(p,yaw):
 def _render_frame(row,i,n):
     left=row in MIRROR_OF; base=MIRROR_OF.get(row,row)
     yaw=TURN_YAWS[n-1-i if left else i] if base=='turnaround' else -90 if left else 90
-    return view_frame(pose(base,i,n),yaw)
+    sample = pinch_sample(i, PINCH_START) if base == 'attack_side' else (base, i, n)
+    return view_frame(pose(*sample),yaw)
 
 
 def render(out_dir: str | Path, **opts):

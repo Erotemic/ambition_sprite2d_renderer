@@ -6,23 +6,23 @@ from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook, rec
 from ambition_sprite2d_renderer.authoring.rig import yaw_camera
 from ambition_sprite2d_renderer.core.measure import visible_bbox
 from ambition_sprite2d_renderer.targets.characters import coconut_crab as c, hermit_crab as h
-from ambition_sprite2d_renderer.targets.characters import _art_cast_kit as K
-from ambition_sprite2d_renderer.targets.characters._hermit_crab_lineage import chitin_section
+from ambition_sprite2d_renderer.targets.characters._hermit_crab_lineage import chitin_section, pinch_sample
 
 
 def test_lineage_and_contract():
     assert c.chitin_section is h.chitin_section is chitin_section
-    assert c.BASE_ROWS[:-1] == K.ENEMY_ROWS
     assert c.BIG_SIDE == -1
-    assert c.pose('attack_side',1,6).opening > .5
-    assert c.pose('attack_side',2,6).opening == 0.
-    assert c.arm_chain(c.pose('attack_side',2,6),c.BIG_SIDE)[-1][2] > c.arm_chain(c.pose('windup',0,4),c.BIG_SIDE)[-1][2]+25
+    first_active = c.PINCH_START
+    ready, close = (c.pose(*pinch_sample(frame, first_active)) for frame in (first_active - 1, first_active))
+    assert ready.opening > .5 and not ready.snap
+    assert close.opening == 0. and close.snap
+    assert c.arm_chain(close,c.BIG_SIDE)[-1][2] > c.arm_chain(ready,c.BIG_SIDE)[-1][2]+12
 
 
 @pytest.mark.parametrize('row,count',[(r,n) for r,n,_ in c.BASE_ROWS])
 def test_spatial_geometry(row,count):
     for i in range(count):
-        p=c.pose(row,i,count)
+        p=c.pose(*(pinch_sample(i,c.PINCH_START) if row=='attack_side' else (row,i,count)))
         for side in (-1,1):
             arm=c.arm_chain(p,side)
             assert [math.dist(a,b) for a,b in zip(arm,arm[1:])] == pytest.approx(c.ARM_LENGTHS)

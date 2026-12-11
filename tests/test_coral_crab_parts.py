@@ -7,24 +7,23 @@ from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook, rec
 from ambition_sprite2d_renderer.authoring.rig import yaw_camera
 from ambition_sprite2d_renderer.core.measure import visible_bbox
 from ambition_sprite2d_renderer.targets.characters import coral_crab as c
-from ambition_sprite2d_renderer.targets.characters import _art_cast_kit as K
-from ambition_sprite2d_renderer.targets.characters._hermit_crab_lineage import chitin_section
+from ambition_sprite2d_renderer.targets.characters._hermit_crab_lineage import chitin_section, pinch_sample
 
 
 def test_shared_chitin_and_action_contract():
     assert c.chitin_section is chitin_section
-    assert c.BASE_ROWS[:-1] == K.ENEMY_ROWS
     assert c.BIG_SIDE == -1
-    assert c.pose('attack_side',1,6).opening > .5
-    assert c.pose('attack_side',2,6).opening == 0.
-    assert [c.pose('attack_side',i,6).snap for i in range(6)] == [False,False,True,True,False,False]
-    assert c.arm_chain(c.pose('attack_side',2,6),c.BIG_SIDE)[-1][2] > c.arm_chain(c.pose('windup',0,4),c.BIG_SIDE)[-1][2]+25
+    first_active = c.PINCH_START
+    samples = [c.pose(*pinch_sample(frame, first_active)) for frame in range(first_active - 1, first_active + 3)]
+    assert samples[0].opening > .5 and samples[1].opening == 0.
+    assert [pose.snap for pose in samples] == [False, True, True, False]
+    assert c.arm_chain(samples[1],c.BIG_SIDE)[-1][2] > c.arm_chain(samples[0],c.BIG_SIDE)[-1][2]+12
 
 
 @pytest.mark.parametrize('row,n',[(row,n) for row,n,_ in c.BASE_ROWS])
 def test_fixed_spatial_bones_and_reach(row,n):
     for i in range(n):
-        p=c.pose(row,i,n)
+        p=c.pose(*(pinch_sample(i,c.PINCH_START) if row=='attack_side' else (row,i,n)))
         for direction in (-1,1):
             for side in (-1,1):
                 arm=c.arm_chain(p,side,direction)

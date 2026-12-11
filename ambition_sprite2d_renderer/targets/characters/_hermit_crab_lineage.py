@@ -6,6 +6,23 @@ Radius, distal taper and colors select different exoskeleton forms.
 from ...authoring.common_draw import draw_curve as curve
 
 
+def pinch_rows(rows, frame_ms, startup, recovery):
+    return [
+        ('attack_side', startup + 2 + recovery, frame_ms) if row[0] == 'attack_side' else row
+        for row in rows
+        if row[0] != 'windup'
+    ]
+
+
+def pinch_sample(frame, startup):
+    """Close the claw on the first active frame and hold it for two frames."""
+    if frame < startup - 1:
+        return 'windup', frame, startup - 1
+    if frame < startup + 4:
+        return 'attack_side', frame - startup + 2, 6
+    return 'idle', 0, 6
+
+
 def chitin_section(c, length, radius, color, highlight, shade, joint, ink,
                    *, taper=.63):
     r = radius

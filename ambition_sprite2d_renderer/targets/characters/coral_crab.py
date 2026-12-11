@@ -22,13 +22,14 @@ from ...authoring.surface_gait import sample_step
 from ...core.curves import bezier, catmull_rom_path
 from ...core.measure import body_metrics_for_box
 from . import _art_cast_kit as K
-from ._hermit_crab_lineage import chitin_section
+from ._hermit_crab_lineage import chitin_section, pinch_rows, pinch_sample
 
 TARGET_NAME = 'coral_crab'
 FRAME_SIZE = (288, 210)
 CX, GROUND = 144., 182.
 BODY_BOX = (103, 119, 185, 183)
-BASE_ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 90)]
+PINCH_START = 7
+BASE_ROWS = pinch_rows(K.ENEMY_ROWS, 50, PINCH_START, 8) + [('turnaround', 5, 90)]
 MIRROR_OF = {row+'~mirrored': row for row, _, _ in BASE_ROWS}
 ROWS = BASE_ROWS + [(row+'~mirrored', n, ms) for row, n, ms in BASE_ROWS]
 TURN_YAWS = (-90, -45, 0, 45, 90)
@@ -103,10 +104,11 @@ def pose(row, i, n):
         return Pose(bob=-3*k,raise_claw=k,small_up=k,opening=.15+.65*k,
                     small_open=.15+.55*k,feel=1.6*k,eyes='wide',alarm=True)
     elif row == 'windup':
-        return Pose(bob=-3.,shift=-6.,lean=-5.,raise_claw=.95,small_up=.8,
-                    opening=.84+.10*math.sin(2*q),small_open=.64,reach=-.4,eyes='narrow')
+        rise = smooth(min(1., (i + 1) / 3))
+        return Pose(bob=-3.*rise,shift=-6.*rise,lean=-5.*rise,raise_claw=.95*rise,small_up=.8*rise,
+                    opening=.15+(.69+.10*math.sin(2*q))*rise,small_open=.15+.49*rise,reach=-.4*rise,eyes='narrow')
     elif row == 'attack_side':
-        # Original frame-2 snap and frame-2/3 strike effect.
+        # The claw stays closed through the two strike frames.
         u=min(1.,t/.5); back=max(0.,(t-.5)/.5)
         return Pose(bob=-2.+2*u,shift=-8.+13*math.sin(math.pi*.5*u)-5*back,
                     lean=4*u*(1-back),gait=t*2,stride=.8,raise_claw=1.-.90*u,
@@ -157,7 +159,7 @@ def arm_chain(p,side,direction=1):
     up=p.raise_claw if large else p.small_up
     reach=p.reach if large else 0.
     root=body_point(p,side*24,2.,21.,direction)
-    wrist=body_point(p,side*(45.-12*reach),0.-32*up+12*p.flip,
+    wrist=body_point(p,side*(45.-36*reach),0.-32*up+12*p.flip,
                      39.+21*reach-7*p.flip,direction)
     return root,*two_bone_ik_spatial(root,wrist,*ARM_LENGTHS,(side*.85,.7,-.7),
                                     fold_margin=.35,extension_margin=.35)
@@ -249,7 +251,7 @@ def arm(c,p,side,proj,far,direction):
     # Aim the pincer away from the animal, not along the elbow's fold.
     lift=p.raise_claw if large else p.small_up
     reach=max(0.,p.reach) if large else 0.
-    aim=proj(body_point(p,side*(91.-55*reach-25*lift),-3.-65*lift,
+    aim=proj(body_point(p,side*(91.-79*reach-25*lift),-3.-65*lift,
                         55.+58*reach+7*lift,direction))
     ang=direction_degrees(d,aim)-90
     chirality=1 if side==BIG_SIDE else -1
@@ -408,7 +410,8 @@ def view_frame(p,yaw,direction=1):
 def _render_frame(row,i,n):
     left=row in MIRROR_OF; base=MIRROR_OF.get(row,row)
     yaw=TURN_YAWS[n-1-i if left else i] if base=='turnaround' else (-PLAY_YAW if left else PLAY_YAW)
-    return view_frame(pose(base,i,n),yaw,-1 if left else 1)
+    sample = pinch_sample(i, PINCH_START) if base == 'attack_side' else (base, i, n)
+    return view_frame(pose(*sample),yaw,-1 if left else 1)
 
 
 def render(out_dir: str | Path, **opts):
