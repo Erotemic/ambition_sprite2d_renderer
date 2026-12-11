@@ -101,7 +101,7 @@ def head_parts(ctx,parts,joints,*,stages=range(STAGES)):
 
 
 def garment_parts(ctx,zmap):
-    style=mantle.Mantle(neck_opening=.075)
+    style=eve_chargen.mantle_style()
     cloth=hood.Hood(color='#773c84',lining=style.lining,trim=style.trim)
     parts=mantle.parts(ctx,zmap,style)
     for part in hood.raised_nape_parts(ctx,zmap,cloth,state='up'):

@@ -82,14 +82,17 @@ class Mantle:
     folds: int = 2
     # Additional anterior opening, as a fraction of trunk height.
     neck_opening: float = 0.0
+    # Continuous visible outer cloth with articulated underlaps.
+    cut: str = "classic"
 
     def __post_init__(self):
-        if self.clearance < 1.0 or not 0.15 <= self.drop <= .55 or not 0 <= self.folds <= 4 or not 0 <= self.neck_opening <= .12:
+        if self.clearance < 1.0 or not 0.15 <= self.drop <= .55 or not 0 <= self.folds <= 4 or not 0 <= self.neck_opening <= .12 or self.cut not in ("classic", "gathered"):
             raise ValueError('invalid short mantle fit')
 
 
 def drape_point(a, t, *, neck_y, hem_y, collar_x, collar_z,
-                shoulder_x, shoulder_z, back_drop, z0=0.0, front_opening=0.0):
+                shoulder_x, shoulder_z, back_drop, z0=0.0, front_opening=0.0,
+                rounded=False):
     """One gathered surface in body coordinates, angle in radians.
 
     A slightly longer nape and rounded shoulder hem form the cape, with
@@ -98,13 +101,20 @@ def drape_point(a, t, *, neck_y, hem_y, collar_x, collar_z,
     c, s = math.cos(a), math.sin(a)
     # Gather the front at the clasp. At the outer shoulder allow the hem
     # to fall naturally below the sleeve crown.
-    w = math.sin(t*math.pi/2) ** .84
+    w = math.sin(t*math.pi/2) ** (.58 if rounded else .84)
     gather = max(0., c)**9
     rx = lerp(collar_x, shoulder_x, w)
     rz = lerp(collar_z, shoulder_z, w)
-    y = lerp(neck_y, hem_y + back_drop*(1-c)/2, t)
-    y += (hem_y-neck_y)*.09*gather*t
-    y += front_opening*max(0.,c)**2.6*(1.-t)**1.5
+    if rounded:
+        # Move outward before dropping to round over the sleeve crown.
+        v = t**1.35
+        hem = hem_y + back_drop*(1-c)/2 - .15*(hem_y-neck_y)*max(0.,c)**4
+        y = lerp(neck_y, hem, v)
+        y += front_opening*max(0.,c)**2.6*(1.-v)**1.5
+    else:
+        y = lerp(neck_y, hem_y + back_drop*(1-c)/2, t)
+        y += (hem_y-neck_y)*.09*gather*t
+        y += front_opening*max(0.,c)**2.6*(1.-t)**1.5
     return (rx*s, y, z0+rz*c)
 
 
@@ -122,7 +132,8 @@ def fit(ctx, style):
                 collar_z=max(neck.rzf,neck.rzb)+1.4*f.k,
                 shoulder_x=abs(shoulder[0])+sleeve_r,
                 shoulder_z=max(chest.rzf,chest.rzb)+2.8*f.k,
-                back_drop=.10*f.T,z0=0.,front_opening=style.neck_opening*f.T)
+                back_drop=.10*f.T,z0=0.,front_opening=style.neck_opening*f.T,
+                rounded=style.cut == "gathered")
 
 
 FLAP_BONES = tuple(f'{depth}_mantle' for depth, _, _ in SIDES)
@@ -160,6 +171,8 @@ def mantle_channels(world, rest):
 
 def parts(ctx, zmap, style=Mantle()):
     """Gathered capelet with shoulder-pivoted, softly following side flaps."""
+    if style.cut == "gathered":
+        return gathered_parts(ctx,zmap,style)
     p = fit(ctx,style)
     v = ctx.view
     # Include the exact silhouette endpoints. An arc centered on the
@@ -259,4 +272,87 @@ def parts(ctx, zmap, style=Mantle()):
         pt.region([poly],style.clasp,outline=.5)
         pt.dot(ctx.p((x-.40*r,y-.43*r,z+.5*ctx.fig.k)),.32*r,'#ffe2a3')
         out.append(Part('mantle_clasp','torso',35.0,pt.els,'Mantle clasp',feature=FEATURE))
+    return out
+
+
+def gathered_fold(a, level):
+    """Ordered fold crests gathered toward the clasp on the front."""
+    c = math.cos(a)
+    return lerp(level + .065*max(0.,-c)**2, .79 + .085*(level-.5), max(0.,c)**3.2)
+
+
+def gathered_parts(ctx, zmap, style):
+    """One visible cape surface and two moving, unbound cloth underlaps.
+
+    The body owns the neckline and entire decorative hem. The underlaps
+    supply coverage during motion without adding a competing binding.
+    """
+    p = fit(ctx,style)
+    v = ctx.view
+    angles = [math.radians(-v.yaw-90+180*i/96) for i in range(97)]
+    def q(a,t):
+        return ctx.p(drape_point(a,t,**p))
+    def polygon(aa,lo,hi):
+        # Include the rounded longitudinal edges, not a straight chord
+        # between the collar and hem rings. All shading uses this same cut.
+        def rail(a,start,end):
+            return [q(a,lerp(start,end,i/20)) for i in range(1,20)]
+        return ([q(a,lo(a)) for a in aa]
+                +rail(aa[-1],lo(aa[-1]),hi(aa[-1]))
+                +[q(a,hi(a)) for a in reversed(aa)]
+                +rail(aa[0],hi(aa[0]),lo(aa[0])))
+    def band(pt,aa,lo,hi,col):
+        if len(aa)>1:
+            pt.flat([polygon(aa,lo,hi)],col)
+    def runs(pred):
+        run=[]
+        for a in angles:
+            if pred(a):run.append(a)
+            elif run:
+                if len(run)>1:yield run
+                run=[]
+        if len(run)>1:yield run
+    zero=lambda a:0.
+    one=lambda a:1.
+    pt=ctx.new()
+    pt.region([polygon(angles,zero,one)],style.color)
+    for aa in runs(lambda a:math.sin(a+math.radians(v.yaw))<-.42):
+        band(pt,aa,zero,lambda a:.82+.18*abs(math.sin(a+math.radians(v.yaw))),shade(style.color,.105))
+    for i in range(style.folds):
+        level=(i+1)/(style.folds+1)
+        def crest(a):return gathered_fold(a,level)
+        def width(a):
+            c=max(0.,math.cos(a))
+            return (.22+.78*(1.-c**3))*(.85+.15*abs(math.sin(a)))
+        def edge(a,d):return min(.93,max(.025,crest(a)+d*width(a)))
+        band(pt,angles,lambda a:edge(a,-.018),lambda a:edge(a,.105),shade(style.color,.23))
+        band(pt,angles,lambda a:edge(a,-.092),lambda a:edge(a,-.018),light(style.color,.17))
+    band(pt,angles,lambda a:.91,one,style.lining)
+    band(pt,angles,lambda a:.923,lambda a:.957,style.trim)
+    for aa in runs(lambda a:math.sin(a+math.radians(v.yaw))<-.48):
+        band(pt,aa,lambda a:.923,lambda a:.957,shade(style.trim,.15))
+    out=[Part(BODY_PART,'torso',34.,pt.els,'Gathered shoulder mantle',
+              feature=FEATURE,depth_layer='fixed')]
+    for depth,side,sign in SIDES:
+        flap=ctx.new()
+        for aa in runs(lambda a:sign*math.sin(a)>=.48):
+            lo=lambda a:.54-.28*smoothstep(.48,.96,abs(math.sin(a)))
+            hi=lambda a:.965
+            flap.line([q(a,hi(a)) for a in aa],ink_style().ink,
+                      width=ink_style().outline*1.5,smooth=False,fixed=True)
+            band(flap,aa,lo,hi,shade(style.color,.08))
+        if flap.els:
+            arm=f'{depth}_arm_u'
+            out.append(Part(f'{depth}_mantle_flap',f'{depth}_mantle',zmap[arm]+.8,
+                       flap.els,f'{side.title()} shoulder underlap',feature=FEATURE,
+                       attachment=(arm,ctx.p(ctx.fig.joints[f'{side}_shoulder']))))
+    if v.c>.14:
+        x,y,z=drape_point(0.,.83,**p)
+        r=2.35*ctx.fig.k
+        pt=ctx.new()
+        poly=[ctx.p((x+r*math.cos(t),y+r*math.sin(t),z+.5*ctx.fig.k))
+              for t in [i*math.tau/32 for i in range(32)]]
+        pt.region([poly],style.clasp,outline=.5)
+        pt.dot(ctx.p((x-.40*r,y-.43*r,z+.5*ctx.fig.k)),.32*r,'#ffe2a3')
+        out.append(Part('mantle_clasp','torso',35.,pt.els,'Mantle clasp',feature=FEATURE))
     return out

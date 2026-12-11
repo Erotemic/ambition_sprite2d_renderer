@@ -30,7 +30,7 @@ def character_spec(hood='up'):
         palette=Palette(skin='#f6c7ab',hair='#512a2b',eyes='#3087c7'),
         outfit=Outfit(hood=hood,top='shirt',top_color='#773c84',top_fit='fitted',neckline='scoop',
                       bottom='long_skirt',bottom_color='#773c84',bottom_drape='hanging',
-                      bottom_flare=.50,bottom_cut="soft_flared",bottom_hem_band=.060,sleeve_joint_ink='soft',shoes='boots',
+                      bottom_flare=.50,bottom_cut="soft_flared",bottom_hem_band=.060,sleeve_joint_ink='continuous',shoes='boots',
                       shoe_color='#4b2c31',accessories=['belt'],accent_color='#c082b8'))
 
 
@@ -139,8 +139,13 @@ def head_parts_for_state(ctx,parts,state):
     return parts
 
 
+def mantle_style():
+    """One garment design shared by static, action and wardrobe rigs."""
+    return mantle.Mantle(neck_opening=.075, clearance=1.37, cut="gathered")
+
+
 def garment_parts(ctx,zmap):
-    style=mantle.Mantle(neck_opening=.075)
+    style=mantle_style()
     hood_style=hood_art.Hood(color='#773c84',lining=style.lining,trim=style.trim)
     return (mantle.parts(ctx,zmap,style)+hood_art.folded_parts(ctx,zmap,hood_style)
             +hood_art.raised_nape_parts(ctx,zmap,hood_style))

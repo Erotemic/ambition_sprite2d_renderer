@@ -44,7 +44,7 @@ def head_parts(ctx,parts,joints):
 
 
 def garment_parts(ctx,zmap):
-    style=mantle.Mantle(neck_opening=.075)
+    style=eve_chargen.mantle_style()
     cloth=hood.Hood(color='#773c84',lining=style.lining,trim=style.trim)
     parts=mantle.parts(ctx,zmap,style)
     for state,fn in (('up',hood.raised_nape_parts),('down',hood.folded_parts)):

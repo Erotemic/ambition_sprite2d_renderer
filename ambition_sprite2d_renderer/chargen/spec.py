@@ -370,7 +370,8 @@ class Outfit:
     bottom_cut: str = "classic"
     #: Accent band width as a fraction of the skirt length.
     bottom_hem_band: float = 0.0
-    #: Reduce ink inside joined cloth sleeves.
+    #: Reduce ink inside joined cloth sleeves; continuous also softens the
+    #: underlying skin elbow so it cannot print a ring through the cloth.
     sleeve_joint_ink: str = "standard"
     shoes: str = "shoes"
     shoe_color: str = LEATHER[0]
@@ -684,7 +685,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "outfit.hood": ("none", "up", "down"),
     "outfit.bottom_drape": ("legged", "hanging"),
     "outfit.bottom_cut": ("classic", "soft_flared"),
-    "outfit.sleeve_joint_ink": ("standard", "soft"),
+    "outfit.sleeve_joint_ink": ("standard", "soft", "continuous"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
     "outfit.outer_drape": ("legged", "hanging", "open_hanging"),

@@ -182,14 +182,16 @@ def tube3(ctx: Ctx, pt: Paint, a: Vec3, b: Vec3, r0: float, r1: float, color: st
           round_a: bool = True, round_b: bool = True, joint_b: bool = False,
           shoulder_backing: Optional[Paint] = None, crease: float = 1.0,
           shoulder: bool = False, profile: Optional[LimbProfile] = None,
-          span: Tuple[float, float] = (0., 1.), soft_joint: bool = False) -> None:
+          span: Tuple[float, float] = (0., 1.), soft_joint: bool = False,
+          joint_backing: Optional[Paint] = None) -> None:
     """A limb tube between 3D points. ``joint_b``: the B end is a joint the
     next limb (drawn UNDER this one) continues from: its cap gets a thin
     crease instead of a full outline, so an elbow or a knee reads as one
     limb bending, not two tubes stacked."""
     if profile is not None:
         _profiled_limb(ctx, pt, profile, span, color, band=band, round_a=round_a,
-                      round_b=round_b, joint_b=joint_b, shoulder_backing=shoulder_backing, crease=crease, soft_joint=soft_joint)
+                      round_b=round_b, joint_b=joint_b, shoulder_backing=shoulder_backing, crease=crease, soft_joint=soft_joint,
+                      joint_backing=joint_backing)
         return
     A, B = ctx.p(a), ctx.p(b)
     st = style()
@@ -254,10 +256,15 @@ def tube3(ctx: Ctx, pt: Paint, a: Vec3, b: Vec3, r0: float, r1: float, color: st
 
 def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,float], color: str, *,
                   band: bool, round_a: bool, round_b: bool, joint_b: bool,
-                  shoulder_backing: Optional[Paint], crease: float, soft_joint: bool = False) -> None:
+                  shoulder_backing: Optional[Paint], crease: float, soft_joint: bool = False,
+                  joint_backing: Optional[Paint] = None) -> None:
     outline=profile.outline(ctx.view,*span,round_a=round_a,round_b=round_b)
     st=style()
-    soft_elbow = soft_joint and profile.kind == "forearm" and round_a and span[0] == 0.
+    # The underlying skin cap can print a dark ring through the upper
+    # sleeve when the forearm enters a foreground depth lane. Soften both
+    # anatomical and cloth caps in the opt-in continuous treatment.
+    continuous = ctx.fig.spec.outfit.sleeve_joint_ink == "continuous"
+    soft_elbow = (soft_joint or continuous) and profile.kind == "forearm" and round_a and span[0] == 0.
     if profile.kind in ("forearm", "calf") and round_a and span[0] == 0.:
         # Full circular joint backing. Both adjoining profiles meet this
         # radius, so the outside of the hinge stays inked as either bone
@@ -269,6 +276,10 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
         # separately outlined disk. Keep its fill as a joint bridge and
         # retain the rails and the proximal sleeve silhouette.
         if soft_elbow:
+            # Restore the external joint silhouette behind BOTH adjoining
+            # sleeve fills. This must not paint a ring on the upper sleeve.
+            if joint_backing is not None:
+                joint_backing.region([hub],st.ink)
             pt.flat([hub],color)
         else:
             pt.region([hub],color)
@@ -294,7 +305,7 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
         else:
             # The knee's circular backing provides the round silhouette;
             # a round-ended rail would add a small spur beyond the hinge.
-            cap = "butt" if profile.kind in ("thigh", "calf") else "round"
+            cap = "butt" if profile.kind in ("thigh", "calf") or (continuous and soft_elbow) else "round"
             pt.line(rail,INK,2*st.outline,smooth=False,fixed=True,cap=cap)
     if not joint_b:
         pt.line(outline.end_cap,INK,2*st.outline,smooth=False,fixed=True)
@@ -342,8 +353,13 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
             pt.flat([outline.band(st.rim,right=True,root_fade=fade,tip_fade=tip)],mix(color,"#fffaf0",st.rim_mix))
         elif sheen(ctx,color):
             pt.flat([outline.band(.08,right=True,root_fade=fade,tip_fade=tip)],mix(color,"#fffaf0",.18))
+    if continuous and soft_elbow and profile.cloth:
+        # At a foreground crossing, retain a gentle cloth edge even if
+        # the structural silhouette backing is occluded by the trunk.
+        pt.line(outline.start_cap[2:-2],shade(color,.14),st.outline*.26,
+                smooth=False,fixed=True,cap="butt")
     if blend:
-        _axillary_fold(ctx, pt, outline, profile, split, color, soft=soft_joint)
+        _axillary_fold(ctx, pt, outline, profile, split, color, soft=soft_joint or continuous)
     elif shoulder_backing is not None and round_a:
         pt.line(outline.start_cap[2:-2],shade(color,.27),FINE*.85,smooth=False)
     if joint_b and crease>0.:

@@ -557,3 +557,39 @@ a short mantle do not use the additional lane.
 Review idle and active gestures from both axial and oblique views. The
 remaining shoulder-flap joins and extreme raised-arm poses may still need
 more detailed cloth deformation; this is not per-pixel cloth collision.
+
+### Gathered shoulder cloth and continuous sleeve ink
+
+Eve uses the opt-in `Mantle(cut="gathered", clearance=1.37,
+neck_opening=.075)` and `outfit.sleeve_joint_ink="continuous"`.
+The main capelet has rounded longitudinal edges, a raised front hem,
+fold planes that narrow into the clasp, and one continuous decorative
+binding. Moving shoulder underlaps remain attached to the existing
+mantle bones but carry no second binding. The existing garment depth
+constraint remains intact. The rounded profile is sampled along the
+side edges as well as the horizontal arcs; drawing straight chords
+would hide the designed shoulder curvature.
+
+The continuous elbow style omits the proximal circular ink on the
+forearm's anatomical underdrawing as well as its sewn sleeve. It keeps
+joint fills and the outside rails, with butt-ended strokes at the join.
+This prevents the bare arm's ring from printing through the upper sleeve
+when the forearm paints ahead of it. A feature-bound silhouette backing
+for the cloth elbow lies behind both sleeve fills, preserving the outer
+outline where the joint extends past the trunk. A restrained cloth-tone
+edge distinguishes foreground crossings. It is still independent articulated
+part artwork, not a general union-of-silhouettes renderer. Extreme arm
+bends can expose a soft edge or an underlap; the standard and soft ink
+modes and the classic mantle cut remain available for existing art.
+
+Review both hood states and the hood actions on the same wardrobe rig:
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen \
+    /tmp/eve-gathered --wardrobe --hood down \
+    --clips idle talk walk run crouch jump
+python -m ambition_sprite2d_renderer.chargen.motion_review \
+    /tmp/eve-gathered /tmp/eve-gathered-review \
+    --clips idle talk walk run crouch jump hood_lower hood_raise --scale 3
+python -m pytest -q tests/test_chargen_gathered_mantle.py tests/test_chargen_mantle_depth.py
+```

@@ -523,7 +523,8 @@ def _finish_sleeve(ctx: Ctx, pt: Paint, profile: LimbProfile, tt: float,
 
 
 def _sleeve(ctx: Ctx, side: str, piece: str, reach: float, add: float, color: str, *, rolled: bool = False, cuff: bool = False,
-            wide: float = 0.0, shoulder_backing: Optional[Paint] = None, cloth: str = "", utility: bool = False) -> Paint:
+            wide: float = 0.0, shoulder_backing: Optional[Paint] = None, cloth: str = "", utility: bool = False,
+            joint_backing: Optional[Paint] = None) -> Paint:
     """Sleeve with common elbow radius and garment-specific construction."""
     fig = ctx.fig
     j = fig.joints
@@ -560,9 +561,10 @@ def _sleeve(ctx: Ctx, side: str, piece: str, reach: float, add: float, color: st
             profile = profile.shell(0.,.30*wide/tt)
     tube3(ctx, pt, aa, bb, r0, rr1, color, round_b=joint, joint_b=joint,
           shoulder_backing=shoulder_backing,
-          crease=(.22 if fig.spec.outfit.sleeve_joint_ink == 'soft' else .45) if cloth else .55,
+          crease=({'continuous': .10, 'soft': .22}.get(fig.spec.outfit.sleeve_joint_ink,.45)) if cloth else .55,
           shoulder=piece == "upper", profile=profile, span=(0.,tt),
-          soft_joint=bool(cloth and fig.spec.outfit.sleeve_joint_ink == 'soft'))
+          soft_joint=bool(cloth and fig.spec.outfit.sleeve_joint_ink in ('soft','continuous')),
+          joint_backing=joint_backing)
     if cloth and profile:
         # A fold belongs near a bend or a gathering point. Avoid the old
         # identical triangular marks on the biceps of every short sleeve.
@@ -635,7 +637,10 @@ def sleeve_parts(ctx: Ctx, slot: str, feature: str, reach: float, add: float, co
             # get a separate silhouette backing to blend into the trunk.
             split = piece == "upper" and zmap[f"{depth}_{seg}"] > zmap["torso"]
             backing = ctx.new() if split else None
+            joint = (ctx.new() if piece == "lower" and cloth and
+                     ctx.fig.spec.outfit.sleeve_joint_ink == "continuous" else None)
             pt = _sleeve(ctx, side, piece, end, add, color, shoulder_backing=backing,
+                         joint_backing=joint,
                          cloth=cloth, utility=(slot == "outer" and ctx.fig.spec.outfit.outer == "coat"
                                                and ctx.fig.spec.outfit.outer_cut == "workwear"
                                                and ctx.fig.spec.outfit.outer_finish == "utility"), **kw)
@@ -645,6 +650,13 @@ def sleeve_parts(ctx: Ctx, slot: str, feature: str, reach: float, add: float, co
             if p and backing and backing.els:
                 out.append(Part(name+"_backing", p.bone, zmap["torso"]-.5+LAYER[slot], backing.els,
                                 p.label+" - silhouette", feature=feature, backing_for=name))
+            if p and joint and joint.els:
+                # This is an outside-silhouette underpaint, not another
+                # arm-depth group. It must stay below the upper and lower
+                # sleeves even if they choose different animated lanes.
+                out.append(Part(name+"_joint_backing",p.bone,
+                                min(zmap.values())-1.+LAYER[slot],joint.els,
+                                p.label+" - joint silhouette",feature=feature,backing_for=name))
     return out
 
 
