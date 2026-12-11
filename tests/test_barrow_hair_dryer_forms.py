@@ -36,8 +36,9 @@ def test_heat_stream_follows_muzzle_and_facing(monkeypatch,yaw):
     t=tracks(b.view_frame(b.FIRE,.5,yaw));origin,angle=t['shell']
     muzzle=b.add(origin,b.rot(b.projection(yaw)(*b.NOZZLE),angle))
     sign=1 if yaw<90 else -1
-    at,_=t['heat_plume']
+    at,direction=t['heat_plume']
     assert at==pytest.approx(muzzle,abs=2/3)
+    assert direction==pytest.approx(angle)
     ops=b.view_frame(b.FIRE,.5,yaw)
     plume = next(op for op in ops if op.name == 'heat_plume')
     im, pivot = plume.image, plume.pivot

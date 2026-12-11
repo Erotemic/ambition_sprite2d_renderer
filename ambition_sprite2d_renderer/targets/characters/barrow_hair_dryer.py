@@ -56,7 +56,7 @@ class Pose:
 
 IDLE=Pose()
 READY=Pose(tilt=-9,bob=-1,spirit=1.12,heat=1,cord=.4)
-FIRE=Pose(tilt=0,bob=-1,spirit=1.12,heat=1,blast=1,cord=.8)
+FIRE=Pose(tilt=12,bob=-1,spirit=1.12,heat=1,blast=1,cord=.8)
 SPENT=Pose(tilt=7,spirit=.75,heat=.35,cord=.4)
 DEAD=Pose(tilt=75,spirit=0,dead=1)
 
@@ -196,8 +196,7 @@ def ghost_art(c,look):
     c.line([(-3,2),(0,0),(3,2)],GHOST_D,1.2)
 
 
-# The visible cone ends at the authored hitbox's far edge (90 px forward
-# from the body center). The nozzle is about 34 px forward in the side view.
+# The stream length is measured from the nozzle in sprite coordinates.
 HEAT_REACH = 56
 
 
@@ -255,7 +254,7 @@ def heat_stream(c,p,t,yaw,body):
     sign=1 if math.cos(math.radians(yaw))>=0 else -1
     muzzle=body(projection(yaw)(*NOZZLE))
     k=round(t*23)%8
-    with c.part('heat_plume',key=('heat_plume',sign,k),at=muzzle):
+    with c.part('heat_plume',key=('heat_plume',sign,k),at=muzzle,degrees=p.tilt*sign):
         if not c.cached:heat_plume_art(c,sign,k)
 
 
