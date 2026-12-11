@@ -19,15 +19,17 @@ def test_lineage_and_contract():
     assert U.limb_segment is _rat_parts.limb_segment
     assert U.articulated is _quadruped_contours.articulated
     for mod in (cave_bear, asian_black_bear):
-        assert mod.ROWS[:-1] == K.ENEMY_ROWS
+        authored = {'attack_side', 'windup'} if mod is cave_bear else set()
+        assert [row for row in mod.ROWS[:-1] if row[0] not in authored] == [
+            row for row in K.ENEMY_ROWS if row[0] not in authored
+        ]
         assert mod.ACTOR_METADATA['body'] == mod.BASE_METADATA['body']
         assert mod.ACTOR_METADATA['tags'] == mod.BASE_METADATA['tags']
-        assert [mod.ART.pose('attack_side',i,6).impact for i in range(6)] == [False]*3+[True]+[False]*2
 
 
 @pytest.mark.parametrize('art',BEARS,ids=lambda a:a.TARGET_NAME)
 def test_geometry(art):
-    for row,n,_ in U.ROWS:
+    for row,n,_ in art.ROWS:
         for i in range(n):
             p=art.pose(row,i,n)
             for spec in art.leg_specs('side'):
@@ -80,16 +82,16 @@ def test_species_art_features_are_visible():
 
 def test_distinct_attacks():
     a,b=BEARS
-    pa=a.pose('windup',0,4);pb=b.pose('windup',0,4)
+    pa=a.pose('attack_side',5,U.MAUL_FRAMES);pb=b.pose('windup',0,4)
     assert pa.near_reach<0 and pa.far_reach<0
     assert pb.near_reach<-180 and pb.far_reach>0
-    assert a.pose('attack_side',3,6).near_reach is None
+    assert a.pose('attack_side',U.MAUL_CONTACT.stop-1,U.MAUL_FRAMES).near_reach is None
     assert b.pose('attack_side',3,6).near_reach>0
 
 
 @pytest.mark.parametrize('art',BEARS,ids=lambda a:a.TARGET_NAME)
 def test_frame_bounds(art):
-    for row,n,_ in U.ROWS:
+    for row,n,_ in art.ROWS:
         for i in range(n):
             image=art.render_frame(row,i,n)
             box=visible_bbox(image)
@@ -126,9 +128,9 @@ def test_publication(art,tmp_path):
     book=PartFlipbook.from_published(tmp_path/(art.TARGET_NAME+'_parts.ron'))
     assert book.realize=='parts'
     assert not book.baked_clips
-    assert set(book.clips)=={row for row,_,_ in U.ROWS}
+    assert set(book.clips)=={row for row,_,_ in art.ROWS}
     assert book.track_parents['jaw']=='head'
-    for row in U.TWEENS:
+    for row in art.TWEENS:
         frames=book.clips[row][1];n=len(frames)
         for i in range(n if row in K.LOOPS else n-1):
             if row=='death' and i==n-2:

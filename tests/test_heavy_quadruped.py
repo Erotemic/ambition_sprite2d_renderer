@@ -54,7 +54,7 @@ def test_part_publication(art,tmp_path):
     old_durations={r:n*ms for r,n,ms in K.ENEMY_ROWS}
     for row,n,ms in art.ROWS:
         base=art.MIRROR_OF.get(row,row)
-        if base in old_durations and (art is not hippo.ART or base != 'attack_side'):
+        if base in old_durations and base != 'attack_side':
             assert n*ms==old_durations[base]
         assert fb.clips[row][0]==pytest.approx(ms/1000.)
         for i in range(n):

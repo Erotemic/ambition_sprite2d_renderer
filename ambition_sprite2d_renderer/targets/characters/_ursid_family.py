@@ -30,6 +30,9 @@ GROUND = 295.
 CENTER = 184.
 ROWS = K.ENEMY_ROWS + [('turnaround', 5, 85)]
 TWEENS = [row for row, _, _ in ROWS if row != 'turnaround']
+MAUL_FRAMES = 26
+MAUL_FRAME_MS = 80
+MAUL_CONTACT = range(11, 13)
 PHASES = {'near_hind': 0., 'near_fore': .75, 'far_hind': .5, 'far_fore': .25}
 
 
@@ -117,6 +120,10 @@ class UrsidArt:
             raise ValueError(species.attack)
         self.s=species
         self.TARGET_NAME=species.name
+        if species.attack == 'slam':
+            self.ROWS = [(row, MAUL_FRAMES, MAUL_FRAME_MS) if row == 'attack_side' else (row, n, ms)
+                         for row, n, ms in ROWS if row != 'windup']
+            self.TWEENS = [row for row in TWEENS if row not in ('windup', 'attack_side')]
         self.ACTOR_METADATA={**metadata,'animation_bindings':{
             **metadata['animation_bindings'],
             'locomotion.turnaround':{'animation':'turnaround','events':[]}}}
@@ -128,6 +135,25 @@ class UrsidArt:
     @property
     def rest(self):
         return (CENTER-self.s.span*.5,GROUND-self.s.height)
+
+    def maul_pose(self, i, n):
+        x, y = self.rest
+        landing = MAUL_CONTACT.start
+        if i < landing - 3:
+            rise = math.sin(math.pi / 2 * min(1., (i + 1)/5))
+            return Pose((x+5*rise,y+7*rise),pitch=-68*rise,nod=42*rise,rear=rise*.94,
+                        jaw=25*rise,near_reach=-46,far_reach=-30,eye='narrow')
+        if i < MAUL_CONTACT.stop:
+            step = i - landing + 3
+            rear = (.90, .70, .49, .24, .02)[step]
+            return Pose((x+(6,9,12,15,17)[step],y+(8,7,6,6,7)[step]),
+                        pitch=-70*rear+(3 if step == 4 else 0),nod=44*rear,
+                        rear=rear,jaw=(27,25,21,15,13)[step],eye='narrow',
+                        near_reach=(-39,-11,18,32,None)[step],far_reach=(-27,0,26,37,None)[step],
+                        impact=i==landing+1)
+        weight=1-(i-MAUL_CONTACT.stop)/(n-MAUL_CONTACT.stop-1)
+        return Pose((x+14*weight,y+7*weight),pitch=3*weight,nod=8*weight,
+                    jaw=12*weight,eye='narrow')
 
     def pose(self,row,i,n):
         s=self.s; x,y=self.rest
@@ -148,21 +174,15 @@ class UrsidArt:
         if row=='windup':
             r=.94+.035*math.sin(a)
             return Pose((x+5,y+7),pitch=-70*r,nod=44*r,rear=r,jaw=24+5*math.sin(2*a),
-                        eye='narrow',near_reach=-195 if s.attack=='swipe' else -46,
-                        far_reach=36 if s.attack=='swipe' else -30)
+                        eye='narrow',near_reach=-195,far_reach=36)
         if row=='attack_side':
             if s.attack=='slam':
-                rear=(.95,.78,.40,.03,0.,0.)[i]
-                near=(-46,-18,28,None,None,None)[i]
-                far=(-30,-8,37,None,None,None)[i]
-                dx=(5,7,12,16,10,4)[i]
-                dy=(7,6,3,3,1,0)[i]
-            else:
-                rear=(.94,.89,.68,.35,.03,0.)[i]
-                near=(-195,-55,-3,46,None,None)[i]
-                far=(36,38,48,None,None,None)[i]
-                dx=(5,8,15,17,10,4)[i]
-                dy=(7,7,5,3,1,0)[i]
+                return self.maul_pose(i,n)
+            rear=(.94,.89,.68,.35,.03,0.)[i]
+            near=(-195,-55,-3,46,None,None)[i]
+            far=(36,38,48,None,None,None)[i]
+            dx=(5,8,15,17,10,4)[i]
+            dy=(7,7,5,3,1,0)[i]
             pitch=-70*rear+(4 if i==3 else 0)
             return Pose((x+dx,y+dy),pitch=pitch,nod=44*rear+8*(i==3),rear=rear,
                         jaw=(28,32,27,16,5,0)[i],eye='narrow',near_reach=near,
@@ -243,6 +263,20 @@ class UrsidArt:
         if view=='front':bend=-1 if x<0 else 1
         knee,ankle,foot=articulated(root,target,lengths,distal,bend,angle)
         return root,knee,ankle,foot,angle,target
+
+    def maul_hitbox(self):
+        frames = [{'poly': []} for _ in range(MAUL_FRAMES)]
+        near_fore = next(spec for spec in self.leg_specs('side') if spec[4] and spec[5])
+        w = 14.4*self.s.leg
+        for i in MAUL_CONTACT:
+            pose = self.maul_pose(i, MAUL_FRAMES)
+            _, _, _, foot, angle, _ = self.leg_geometry(pose, near_fore)
+            points = [(0, -10), (.91*w, -5), (1.10*w+self.s.claw*.74, 2),
+                      (.93*w, 7), (-.66*w, 7)]
+            frames[i]['poly'] = [add(foot, rot(point, angle)) for point in points]
+        xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+        return {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                          (max(xs), max(ys)), (min(xs), max(ys))]}
 
     def paw(self,c,name,at,angle,fore,near,view):
         s=self.s; p=s.coat; w=(14.4 if fore else 13.0)*s.leg
@@ -630,12 +664,13 @@ class UrsidArt:
     def render(self,out_dir,**opts):
         out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
         transform={}
-        out=build_sheet(target=self.TARGET_NAME,rows=ROWS,render_fn=self.render_frame,
+        out=build_sheet(target=self.TARGET_NAME,rows=self.ROWS,render_fn=self.render_frame,
             out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=self.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(self.BODY_BOX,w,h),
-            animation_key_map={name:name for name,_,_ in ROWS},pose_bodies='authored',parts=True,
-            frame_transform_out=transform,tween_rows=TWEENS)
-        parts=publish_rig_flipbook(self.TARGET_NAME,ROWS,self.render_frame,out,transform,
-            out_dir,tween_rows=TWEENS,require_parts=True)
+            animation_key_map={name:name for name,_,_ in self.ROWS},pose_bodies='authored',parts=True,
+            attack_hitboxes={'attack_side': self.maul_hitbox()} if self.s.attack=='slam' else None,
+            frame_transform_out=transform,tween_rows=self.TWEENS)
+        parts=publish_rig_flipbook(self.TARGET_NAME,self.ROWS,self.render_frame,out,transform,
+            out_dir,tween_rows=self.TWEENS,require_parts=True)
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical',
             'canonical_transparent') if out.get(k)]+list(parts.values())

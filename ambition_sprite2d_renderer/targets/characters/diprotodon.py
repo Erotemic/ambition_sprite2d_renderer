@@ -7,7 +7,7 @@ from ...authoring.rig import add, rotate_point, frame_phase
 from . import _history_americas_kit as A
 from . import _art_cast_kit as K
 from ._heavy_quadruped import (HeavyArt, Anatomy, Coat, Pose, Gait, shape, line,
-                               blend, projection, FRAME_SIZE, GROUND, ROWS)
+                               blend, projection, FRAME_SIZE, GROUND, SIDE_YAW)
 
 TARGET_NAME = 'diprotodon'
 BASE_METADATA = A.enemy_metadata(
@@ -23,9 +23,23 @@ MUZZLE_D='#a58161'
 NOSE='#5d4a43'
 NOSE_L='#8e7568'
 CLAW='#d9c8a8'
+SHOVE_FRAMES = 23
+SHOVE_FRAME_MS = 80
+SHOVE_CONTACT = range(10, 13)
+
+BASE_ROWS = [(row, SHOVE_FRAMES, SHOVE_FRAME_MS) if row == 'attack_side' else (row, n, ms)
+             for row, n, ms in HeavyArt.BASE_ROWS if row != 'windup']
+MIRROR_OF = {f'{row}~mirrored': row for row, _, _ in BASE_ROWS}
+ROWS = BASE_ROWS + [(f'{row}~mirrored', n, ms) for row, n, ms in BASE_ROWS]
+TWEENS = [row for row, _, _ in ROWS if MIRROR_OF.get(row, row) not in ('turnaround', 'attack_side')]
 
 
 class DiprotodonArt(HeavyArt):
+    BASE_ROWS = BASE_ROWS
+    MIRROR_OF = MIRROR_OF
+    ROWS = ROWS
+    TWEENS = TWEENS
+
     def pose(self,row,i,n):
         t=frame_phase(i,n,row in K.LOOPS); a=math.tau*t
         if row=='idle':
@@ -35,11 +49,20 @@ class DiprotodonArt(HeavyArt):
         if row=='notice':
             k=math.sin(math.pi*min(1.,t*1.25))
             return Pose(nod=7-19*k,tilt=-2*k,eye='wide',snort=k,alarm=i in (1,2))
-        if row=='windup':
-            return Pose(dx=-5,bob=3,tilt=-3+1.1*math.sin(a),nod=23+2*math.sin(a),eye='narrow',snort=.45+.25*math.sin(a))
         if row=='attack_side':
-            return Pose(dx=(-5,-1,3,7,4,0)[i],bob=(3,-1,1,0,3,0)[i],tilt=(-3,3,4,-3,2,0)[i],
-                        nod=(25,24,19,-15,5,7)[i],phase=t*1.35,charge=True,eye='narrow',impact=i==3)
+            if i < SHOVE_CONTACT.start-2:
+                weight = math.sin(math.pi/2*min(1.,(i+1)/5))
+                return Pose(dx=-5*weight,bob=3*weight,tilt=-3*weight,nod=7+19*weight,
+                            eye='narrow',snort=.8*math.sin(math.pi*(i+1)/9))
+            if i < SHOVE_CONTACT.stop:
+                step = i-SHOVE_CONTACT.start+2
+                return Pose(dx=(-2,1,5,7,6)[step],bob=(2,4,7,9,9)[step],
+                            tilt=(-1,2,4,4,2)[step],nod=(24,32,41,40,35)[step],
+                            charge=True,phase=.18*step,eye='narrow',impact=i==SHOVE_CONTACT.start)
+            weight = 1-(i-SHOVE_CONTACT.stop)/(n-SHOVE_CONTACT.stop-1)
+            rebound = math.sin(math.pi*weight)
+            return Pose(dx=5*weight,bob=8*weight,tilt=2*weight,nod=7+24*weight-24*rebound,
+                        eye='narrow',snort=.72*rebound)
         if row=='hit':
             k=math.sin(math.pi*(i+1)/(n+1))
             return Pose(dx=-5*k,bob=2*k,tilt=-3*k,nod=-16*k,eye='shut',snort=.7*k)
@@ -96,9 +119,26 @@ class DiprotodonArt(HeavyArt):
                 x,y=B([(6+j*1.5,-1+j*1.45)], [((j-1.5)*w*.46,4)])[0]
                 c.oval((x,y),2.0,1.2,CLAW,co.ink,.55,angle=18 if yaw<45 else 80)
 
+    def head_frame(self,p,yaw):
+        return self.body_point(p,yaw,(38,0,-17)), p.nod+p.tilt
+
+    def shove_hitbox(self):
+        frames = [{'poly': []} for _ in range(SHOVE_FRAMES)]
+        for i in SHOVE_CONTACT:
+            p = self.pose('attack_side', i, SHOVE_FRAMES)
+            at, angle = self.head_frame(p, SIDE_YAW)
+            frames[i]['poly'] = [add(at, rotate_point(point, angle)) for point in
+                                 ((31,-13),(43,-11),(48,-3),(48,9),(37,14),(31,9))]
+        xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+        return {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                          (max(xs), max(ys)), (min(xs), max(ys))]}
+
+    def render(self, out_dir, **opts):
+        return super().render(out_dir, attack_hitboxes={'attack_side': self.shove_hitbox()}, **opts)
+
     def draw_head(self,c,p,yaw):
         co=self.a.coat; P=projection(yaw)
-        at=self.body_point(p,yaw,(38,0,-17)); angle=p.nod+p.tilt
+        at,angle=self.head_frame(p,yaw)
         B=lambda s,f:blend(s,f,yaw)
         def loc(v):return add(at,rotate_point(v,angle))
         def ear(side):

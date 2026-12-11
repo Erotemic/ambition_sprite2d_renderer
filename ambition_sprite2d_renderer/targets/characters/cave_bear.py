@@ -1,5 +1,5 @@
 """Cave Bear: articulated History Dimension ursid."""
-from ._ursid_family import UrsidArt, CAVE, FRAME_SIZE, ROWS, GROUND, TWEENS
+from ._ursid_family import UrsidArt, CAVE, FRAME_SIZE, GROUND
 
 TARGET_NAME = 'cave_bear'
 BASE_METADATA = {'actor': {'character_id': 'cave_bear', 'display_name': 'Cave Bear'},
@@ -19,6 +19,7 @@ BASE_METADATA = {'actor': {'character_id': 'cave_bear', 'display_name': 'Cave Be
                         'combat.hurt': {'animation': 'hit', 'events': []},
                         'combat.death': {'animation': 'death', 'events': []}}}
 ART = UrsidArt(CAVE, BASE_METADATA)
+ROWS, TWEENS = ART.ROWS, ART.TWEENS
 ACTOR_METADATA = ART.ACTOR_METADATA
 BODY_BOX = ART.BODY_BOX
 render_frame = ART.render_frame
