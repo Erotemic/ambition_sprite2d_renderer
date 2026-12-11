@@ -1,13 +1,16 @@
 """Coal Bear. The baron and living hoard share a biped rig and pose clips."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import lru_cache
 import math
 import random
 from pathlib import Path
 
+from PIL import Image, ImageChops, ImageDraw
+
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.rig import add, sub, rotate_point as rot, frame_phase as phase, smooth_track as track
+from ...authoring.rig import add, sub, lerp, rotate_point as rot, frame_phase as phase, smooth_track as track
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
@@ -22,7 +25,7 @@ BODY_BOX = (124, 66, 324, 332)
 ROWS = [('idle', 10, 140), ('walk', 12, 110), ('run', 12, 78),
         ('turnaround', 5, 90), ('talk', 8, 115), ('notice', 6, 90),
         ('windup', 6, 50), ('attack_side', 10, 40), ('hit', 6, 85),
-        ('death', 12, 90), ('death_idle', 1, 200)]
+        ('death', 12, 90), ('death_idle', 1, 200), ('transform', 25, 60)]
 LOOPS = {'idle', 'walk', 'run', 'talk', 'death_idle'}
 TWEENS = [row for row, _, _ in ROWS if row != 'turnaround']
 WALK = Gait(38, .73, 8)
@@ -86,6 +89,78 @@ def actor_metadata(s):
 
 
 ACTOR_METADATA = actor_metadata(BARON)
+
+
+@dataclass(frozen=True)
+class Change:
+    coal: float
+    brace: float
+    heave: float
+    flick: float
+
+    @classmethod
+    def at(cls, t, forming):
+        if forming:
+            return cls(track(t, ((0, 0), (.15, 0), (.44, .38), (.70, .86), (.90, 1))),
+                       track(t, ((0, 0), (.24, 1), (.51, .73), (.68, 0))),
+                       track(t, ((0, 0), (.48, 0), (.69, 1), (.78, .36), (1, 0))),
+                       track(t, ((0, 0), (.40, 0), (.68, -16), (.80, 9), (1, 0))))
+        return cls(track(t, ((0, 1), (.12, 1), (.38, .58), (.63, .16), (.85, 0))),
+                   track(t, ((0, 0), (.18, .68), (.38, .38), (.58, 0))),
+                   track(t, ((0, 0), (.21, 0), (.43, .75), (.66, .12), (1, 0))),
+                   track(t, ((0, 0), (.29, 0), (.49, 14), (.65, -11), (.82, 5), (1, 0))))
+
+
+@lru_cache(maxsize=192)
+def material_slice(fur_key, coal_key, stage, seam_scale, rising):
+    """Align the two rasters at the joint and reveal coal along a fracture."""
+    fur = ImpScene._cache[fur_key]
+    coal = ImpScene._cache[coal_key]
+    pivot = tuple(max(a, b) for a, b in zip(fur[1], coal[1]))
+    size = tuple(round(max(a + p - x, b + p - y))
+                 for a, b, p, x, y in zip(fur[0].size, coal[0].size, pivot, fur[1], coal[1]))
+    canvases = []
+    for image, anchor in (fur, coal):
+        canvas = Image.new("RGBA", size)
+        canvas.paste(image, tuple(round(p - a) for p, a in zip(pivot, anchor)))
+        canvases.append(canvas)
+    fur_image, coal_image = canvases
+    width, height = size
+    edge = lerp(-.24, 1.24, stage / 8)
+    points = [(round(width * x), round(height * (edge + skew)))
+              for x, skew in ((0, .19), (.22, .11), (.44, .18), (.54, -.01),
+                              (.69, .05), (.76, -.12), (1, -.22))]
+    if rising:
+        points = [(x, height - y) for x, y in points]
+    mask = Image.new("L", size)
+    ImageDraw.Draw(mask).polygon([(0, height if rising else 0), *points,
+                                  (width, height if rising else 0)], fill=255)
+    result = Image.composite(coal_image, fur_image, mask)
+    both = ImageChops.multiply(fur_image.getchannel("A"), coal_image.getchannel("A"))
+    seam = Image.new("L", size)
+    ImageDraw.Draw(seam).line(points[1:-1], fill=175 if rising else 224, width=seam_scale + 1)
+    glow = Image.new("RGBA", size, "#dd7842")
+    glow.putalpha(ImageChops.multiply(both, seam))
+    result.alpha_composite(glow)
+    return result, pivot
+
+
+def paint_material(c, amount, paint, *, rising=False):
+    """Keep one draw track per joint as its local paint changes."""
+    def draw(form):
+        c.module.TARGET_NAME = (form.target, form)
+        paint(form)
+
+    stage = round(8 * amount)
+    if stage in (0, 8):
+        draw(BARON if stage == 0 else ELEMENTAL)
+        return
+    draw(BARON)
+    fur = c.ops.pop()
+    draw(ELEMENTAL)
+    coal = c.ops.pop()
+    image, pivot = material_slice(fur.raster_key, coal.raster_key, stage, c.s, rising)
+    c.ops.append(replace(fur, image=image, pivot=pivot, raster_key=None))
 
 
 def rock(poly, line, x, y, rx, ry, variant=0, hot=False, far=False):
@@ -774,7 +849,7 @@ def paw(c,s,name,p,view,angle,far,foot=False):
 
 
 
-def pose_scene(s,view,anim,t):
+def pose_scene(s,view,anim,t,change=None):
     cy=math.tau*t
     gait=WALK if anim=='walk' else RUN if anim=='run' else None
     load=strike=notice=hurt=dead=0.
@@ -786,11 +861,22 @@ def pose_scene(s,view,anim,t):
     if anim=='hit':hurt=math.sin(math.pi*t)
     if anim=='death':dead=track(t,[(0,0),(.28,.20),(.82,1),(1,1)])
     if anim=='death_idle':dead=1.
-    f=s.scale
+    f=s.scale if change is None else lerp(BARON.scale, ELEMENTAL.scale, change.coal)
     pitch=(3+6*(anim=='run')-13*load+17*strike-6*notice-14*hurt+77*dead) if view=='side' else 0.
     bob=(2.0*math.cos(2*cy) if gait else 1.25*math.sin(cy)) if not (load or strike or dead) else 0.
     hip=(-4*load+8*strike,-61*f+bob+5*load+4*strike+3*hurt+37*dead)
+    if change is not None:
+        pitch += 13 * change.brace - 8 * change.heave
+        hip = add(hip, (-4 * change.brace, 15 * change.brace - 1.4 * change.heave))
     c=ImpScene((s.target,s),FRAME_SIZE,ORIGIN)
+
+    def paint(lo, hi, draw, *, rising=False):
+        if change is None:
+            draw(s)
+        else:
+            amount = min(1., max(0., (change.coal - lo) / (hi - lo)))
+            paint_material(c, amount, draw, rising=rising)
+
     # Both forms share the same joint contract; the content catalog sets their world-space heights.
     def T(x,y):return add(hip,rot((x,y),pitch))
     front=view=='front'; side=view=='side'
@@ -818,9 +904,14 @@ def pose_scene(s,view,anim,t):
         hx,depth,dy,goal,length=leg_goal(near)
         root=T(hx,2)
         mid,tip=two_bone_ik_points(root,goal,length,length,1 if not front else (-1 if near else 1),extension_margin=.1)
-        limb_segment(c,s,name+'_lower',mid,tip,20,17,not near and not front,'leg',False)
-        limb_segment(c,s,name+'_upper',root,mid,29,20,not near and not front,'leg',True)
-        paw(c,s,name+'_foot',tip,view,-5*dead-3*(dy>5),not near and not front,True)
+        far = not near and not front
+        delay = 0. if near else .05
+        paint(.51 + delay, .82 + delay,
+              lambda form: limb_segment(c,form,name+'_lower',mid,tip,20,17,far,'leg',False))
+        paint(.39 + delay, .70 + delay,
+              lambda form: limb_segment(c,form,name+'_upper',root,mid,29,20,far,'leg',True))
+        paint(.69 + delay, .92 + delay,
+              lambda form: paw(c,form,name+'_foot',tip,view,-5*dead-3*(dy>5),far,True))
     def arm(near):
         name=('near' if near else 'far')+'_arm'
         sx=(-66 if near else 66) if front else (-61 if near else 57) if not side else (-37 if near else 35)
@@ -833,30 +924,56 @@ def pose_scene(s,view,anim,t):
             if gait:gx+=(17 if near else -17)*math.sin(cy)
             if anim=='talk' and near:gx+=20+5*math.sin(cy);gy-=24
             if dead:gx+=24*dead;gy+=16*dead
+            if change is not None:
+                gx += (26 if near else 20) * change.brace
+                gx += (38 if near else -27) * change.heave
+                gy -= (51 if near else 32) * change.brace + 18 * change.heave
         root=T(sx+(36*strike if side and near else 0),-120+8*strike);goal=T(gx,gy-4-18*strike)
         mid,tip=two_bone_ik_points(root,goal,55*f,55*f,-1 if near or side else 1,extension_margin=.12)
         far=not near and not front
-        if s.elemental:
-            limb_segment(c,s,name+'_lower',mid,tip,33,25,far,'arm',False)
-            limb_segment(c,s,name+'_upper',root,mid,40,33,far,'arm',True)
-        else:
-            baron_arm(c,s,name+'_lower',mid,tip,29,21,far,False,view)
-            baron_arm(c,s,name+'_upper',root,mid,35,29,far,True,view)
+        def lower(form):
+            if form.elemental:
+                limb_segment(c,form,name+'_lower',mid,tip,33,25,far,'arm',False)
+            else:
+                baron_arm(c,form,name+'_lower',mid,tip,29,21,far,False,view)
+
+        def upper(form):
+            if form.elemental:
+                limb_segment(c,form,name+'_upper',root,mid,40,33,far,'arm',True)
+            else:
+                baron_arm(c,form,name+'_upper',root,mid,35,29,far,True,view)
+
+        delay = 0. if near else .13
+        paint(.26 + delay, .58 + delay, lower)
+        paint(.09 + delay, .42 + delay, upper)
         dx,dy=sub(tip,mid)
-        paw(c,s,name+'_hand',tip,view,math.degrees(math.atan2(-dx,dy)),far)
+        paint(.40 + delay, .72 + delay,
+              lambda form: paw(c,form,name+'_hand',tip,view,math.degrees(math.atan2(-dx,dy)),far))
     leg(False);leg(True)
     if not front:arm(False)
-    torso(c,s,hip,view,pitch)
+    paint(.05, .77, lambda form: torso(c,form,hip,view,pitch))
     nx,ny=neckwear_anchor(s,view)
     sx,sy=torso_scale(s)
-    tp=T(nx*sx,ny*sy)
+    tx,ty=nx*sx,ny*sy
+    if change is not None:
+        bx,by = neckwear_anchor(BARON,view)
+        ex,ey = neckwear_anchor(ELEMENTAL,view)
+        tx = lerp(bx * torso_scale(BARON)[0], ex * torso_scale(ELEMENTAL)[0], change.coal)
+        ty = lerp(by * torso_scale(BARON)[1], ey * torso_scale(ELEMENTAL)[1], change.coal)
+    tp=T(tx,ty)
     sway=(-6*strike+3*load+1.6*math.sin(cy)) if gait or anim=='idle' or strike or load else 0.
-    tie(c,s,tp,view,pitch,sway)
+    if change is not None:
+        sway += change.flick
+    paint(.62, .89, lambda form: tie(c,form,tp,view,pitch,sway))
     if front:arm(False)
     arm(True)
     expression='closed' if hurt>.65 or dead>.65 or (anim=='idle' and .78<t<.9) else 'angry' if load>.4 or strike>.3 else 'talk' if anim=='talk' and math.sin(cy*2)>0 else 'neutral'
     hp=T(28 if side else 0 if front else 14,-155 if front else -151)
-    head(c,s,hp,view,pitch-8*notice-8*hurt+5*strike,expression)
+    head_angle = pitch-8*notice-8*hurt+5*strike
+    if change is not None:
+        head_angle += 6 * change.brace - 11 * change.heave
+        expression = 'closed' if change.brace > .73 else 'angry' if change.heave > .56 else 'neutral'
+    paint(.23, .67, lambda form: head(c,form,hp,view,head_angle,expression), rising=True)
     return c,dead
 
 
@@ -865,7 +982,40 @@ def _render(s,view,anim,t):
     return finish(c,ORIGIN[1]+1,dead)
 
 
+def shed_coal(c, t, forming):
+    """Cast small flakes from the shoulder and chest."""
+    rng = random.Random(401)
+    for index in range(9):
+        left = index % 2 == 0
+        direction = -1 if left else 1
+        x = rng.uniform(-73, -45) if left else rng.uniform(38, 71)
+        y = rng.uniform(-220, -129)
+        born = rng.uniform(.44, .60) if forming else rng.uniform(.24, .52)
+        travel = rng.uniform(40, 86)
+        lift = rng.uniform(24, 66)
+        phase = (t - born) / (.28 if forming else .42)
+        if not 0. < phase < 1.:
+            continue
+        size = (3 if forming else 5) - int(3 * phase)
+        x += direction * (8 + travel * phase)
+        y += -lift * phase + 104 * phase**2
+        with c.part(f'shed_{index}', (x,y), key=(size,forming), degrees=direction * 195 * phase):
+            _,poly,line,_ = local(c,(x,y))
+            rock(poly,line,0,0,size,size*.65,index+91,forming)
+            if forming and phase < .55:
+                line([(-size*.6,0),(-size*.15,-size*.55),(size*.4,-size*.29)], EMBER_L, .95)
+
+
+def render_change(s, t):
+    change = Change.at(t, s.elemental)
+    c,_ = pose_scene(s,'side','transform',0.,change)
+    shed_coal(c,t,s.elemental)
+    return c.finish()
+
+
 def render_frame(s,row,i,n):
+    if row=='transform':
+        return render_change(s, phase(i,n,False))
     if row=='turnaround':
         # The two shoulders have the same coal deposits and clothing geometry.
         # Reflect the right-facing art only where there is no one-sided feature.
