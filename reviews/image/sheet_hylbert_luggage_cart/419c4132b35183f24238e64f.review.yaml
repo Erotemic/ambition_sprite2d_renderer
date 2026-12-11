@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:hylbert_luggage_cart
+  products:
+  - path: sprites/full/hylbert_luggage_cart_actor.ron
+    sha256: 8cfe3f87ae30cf35a7f4293c4d8b0ef1ddd7d7022963ecc154d8fab219cd01aa
+  - path: sprites/full/hylbert_luggage_cart_spritesheet.png
+    sha256: 3cf18b65b5d1f8e404609be7be6eb124252b3aef868ac6cd3763f92121b8cf98
+  - path: sprites/full/hylbert_luggage_cart_spritesheet.ron
+    sha256: 29586d80afbeeee0a282e5f83d40b1653c29c31cd6f73aeb148e8a3061305624
+  - path: sprites/full/hylbert_luggage_cart_spritesheet.yaml
+    sha256: ed6d7f2daca32da09584c0177a5988a08b35ce6a30b7f46d044c004f173aa6bd
+  - path: sprites/half/hylbert_luggage_cart_spritesheet.png
+    sha256: cd679d0338c210188b7c9bde3622ed8a0d8ff2df49499ac5d13637ed96553af4
+  - path: sprites/half/hylbert_luggage_cart_spritesheet.ron
+    sha256: c631285ee318f03387a38125c8c8ea331c28fdec897fc4a1d11a2e83c911b20e
+  - path: sprites/potato/hylbert_luggage_cart_spritesheet.png
+    sha256: ac4f2906393db561ff7c977e4c070a6ddbd0dba4ac930495dc8c706d49501d65
+  - path: sprites/potato/hylbert_luggage_cart_spritesheet.ron
+    sha256: f3c1b0b5e0095b1fca3e41d23069ffd1e2dfe7e9d10c3efd08ef5ad755014c22
+  - path: sprites/quarter/hylbert_luggage_cart_spritesheet.png
+    sha256: 0dcbb4e06e4b9049af4e562b0fb90d124a884f9883bfbf8561a97a44d642cec8
+  - path: sprites/quarter/hylbert_luggage_cart_spritesheet.ron
+    sha256: 7d32fd7cc968d19fabfc2c4850791bc057e5042c82223af3f544599f1a260959
+  kind: image
+  id: sheet:hylbert_luggage_cart
+  title: Hylbert Luggage Cart
+  version_id: 419c4132b35183f24238e64f93518e0000b666158885716d812a2ab9fd75abbb
+  family: prop
+  category: props
+  generator: target:hylbert_luggage_cart
+  part: ''
+current:
+  score: 4.0
+  label: Major polish
+  notes: I feel like this wants to be pushable or have breakable luggage parts on it. The cart isn't terrible.
+  issues: []
+  created_at: '2026-12-11T15:57:49Z'
+  updated_at: '2026-12-11T15:57:49Z'
+  reviewed_at: '2026-12-11T15:57:49Z'
+history: []

@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_lift_cabin
+  products:
+  - path: sprites/full/math_hotel_lift_cabin_actor.ron
+    sha256: ee566a65969840121f2fa8da3df0979b2599ea585c9d9ac8321eaf02b073ebb4
+  - path: sprites/full/math_hotel_lift_cabin_spritesheet.png
+    sha256: 6b8901bab5beb2222eea7e15aed38a8c30f6c81a73c72ecdf3a9d027831a5eb2
+  - path: sprites/full/math_hotel_lift_cabin_spritesheet.ron
+    sha256: 51a6f2e570413f5f0de46bf1630ee9652b782031b1fb5a116e93cc2e36d9475b
+  - path: sprites/full/math_hotel_lift_cabin_spritesheet.yaml
+    sha256: 761e99c87fbecc84c053091310126ce40bfd4d3fb915a5d479e01bf19dc45b9a
+  - path: sprites/half/math_hotel_lift_cabin_spritesheet.png
+    sha256: 71c2f1d4468ac7f83c0475a24b3746eeeec8bb5b5c2fc841755e26d034e3db95
+  - path: sprites/half/math_hotel_lift_cabin_spritesheet.ron
+    sha256: 9f233ed6bfc4bf37e831335af0e744ad6a5ba67055e0b4a16bd7c13eb730c11e
+  - path: sprites/potato/math_hotel_lift_cabin_spritesheet.png
+    sha256: b43e6659556729c5327803b3ef6df157c7b2fca74a91e22dc2fc7f313ac8ab40
+  - path: sprites/potato/math_hotel_lift_cabin_spritesheet.ron
+    sha256: 8c365aacb436ee78d90854b2ce2d2141556b39a196a9b0106c4706ac8d4a0056
+  - path: sprites/quarter/math_hotel_lift_cabin_spritesheet.png
+    sha256: e843199aa06ef0198505af12d7018642dc87ec720f645faa83910a45020663a5
+  - path: sprites/quarter/math_hotel_lift_cabin_spritesheet.ron
+    sha256: f4b82628da0c0d936706d7b0156782c665965ed1ed97af2f3b8540a15200f2e2
+  kind: image
+  id: sheet:math_hotel_lift_cabin
+  title: Math Hotel Lift Cabin
+  version_id: 2ae40692cd0be2a6ec544a76bacd25e2a1e7e5dc3abca2c8667b82d5b986a713
+  family: prop
+  category: props
+  generator: target:math_hotel_lift_cabin
+  part: ''
+current:
+  score: 4.0
+  label: Major polish
+  notes: Lift control needs to be its own prop. Window makes no sense in an elevator.
+  issues: []
+  created_at: '2026-12-11T15:56:09Z'
+  updated_at: '2026-12-11T15:56:09Z'
+  reviewed_at: '2026-12-11T15:56:09Z'
+history: []

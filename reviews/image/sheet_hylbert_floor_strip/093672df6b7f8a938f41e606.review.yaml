@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:hylbert_floor_strip
+  products:
+  - path: sprites/full/hylbert_floor_strip_actor.ron
+    sha256: 66e4a04e630818efa6dd7f489e430c871da2b78dbcf2a5952a68a4b93f51f566
+  - path: sprites/full/hylbert_floor_strip_spritesheet.png
+    sha256: f915116ee3998f04dbf001ea93358d3ce387203456140f96f42bef84108d0a27
+  - path: sprites/full/hylbert_floor_strip_spritesheet.ron
+    sha256: 6910c43d60a2e62d89154c83a7e15e24b6324afbfef4eb524bebbe9f78af0e6a
+  - path: sprites/full/hylbert_floor_strip_spritesheet.yaml
+    sha256: 2f693d55b678b27effab3207fd3a13f9007e34bf4703ad5bd9588bd1571315c1
+  - path: sprites/half/hylbert_floor_strip_spritesheet.png
+    sha256: 66e5313a0af07622dfcddf56dee4f4301aa71f9f2912507900596bb400d0c0e4
+  - path: sprites/half/hylbert_floor_strip_spritesheet.ron
+    sha256: 8dd7e67704e0d9e163e56805f87a4a44137278f0d0f88a50451e90e76edebae5
+  - path: sprites/potato/hylbert_floor_strip_spritesheet.png
+    sha256: 204a017ea5b0d97520e1bcae643ceba253cfe84ef62ea0a98a5134cc7428a52f
+  - path: sprites/potato/hylbert_floor_strip_spritesheet.ron
+    sha256: 697e5729d5d2465632c090cd78d6d925a26a28b954424a0a150434ecca6a2a13
+  - path: sprites/quarter/hylbert_floor_strip_spritesheet.png
+    sha256: 2fdde0253ac3a65894d5ba984219ac028659523d61bcb10ca3e5bb038058f767
+  - path: sprites/quarter/hylbert_floor_strip_spritesheet.ron
+    sha256: 697e5729d5d2465632c090cd78d6d925a26a28b954424a0a150434ecca6a2a13
+  kind: image
+  id: sheet:hylbert_floor_strip
+  title: Hylbert Floor Strip
+  version_id: 093672df6b7f8a938f41e6069b745e2342e6e562c7b86dd551230bea3c70633c
+  family: prop
+  category: props
+  generator: target:hylbert_floor_strip
+  part: ''
+current:
+  score: 4.5
+  label: Major polish
+  notes: Not awful but kind of low quality. I think we just want the floor pattern and compose layers on top of
+    it? I could be wrong here.
+  issues: []
+  created_at: '2026-12-11T15:58:24Z'
+  updated_at: '2026-12-11T15:58:24Z'
+  reviewed_at: '2026-12-11T15:58:24Z'
+history: []

@@ -1,8 +1,8 @@
 """The five Power Creeps share one articulated body plan.
 
-The smallest animal snaps. The middle forms strike with a foreclaw.
-The winged upper forms raise both forelimbs and strike the floor. Each has a separate attack
-clock in the game content pack. Art does not apply damage or move the body.
+Combat poses use a 24-sample clock with explicit startup, strike and recovery
+beats. The game content pack owns damage and movement; the paired RON
+windows use the same frame boundaries. Wings and jaw are articulated.
 """
 from __future__ import annotations
 
@@ -30,10 +30,115 @@ ELECTRIC = '#13b9ed'
 CORE = '#d8fbff'
 EYE = '#f6d24f'
 ROWS = [('idle', 8, 110), ('walk', 8, 95), ('run', 8, 70),
-        ('notice', 4, 100), ('windup', 6, 90), ('attack_side', 12, 90),
-        ('attack_dash', 12, 85), ('hit', 4, 90), ('death', 8, 110),
+        ('notice', 8, 80), ('attack_side', 24, 65),
+        ('attack_dash', 24, 65), ('hit', 4, 90), ('death', 8, 110),
         ('turnaround', 5, 85)]
-TWEENS = [name for name, _, _ in ROWS if name != 'turnaround']
+# Do not publish a generic `windup` row: the telegraph system would pin it
+# over every melee startup, hiding the selected move's distinctive tell.
+# The ranged brain has its own dedicated warning row on form V.
+RANGED_ROWS = [('brain_windup', 12, 85), ('shoot', 8, 65)]
+
+# (seconds per authored sample, active frame ranges), zero-based, end exclusive.
+# Runtime phase selects floor(phase * 24). The matching game content windows
+# are checked against this table by the combat authoring verification script.
+STRIKES = {1: (.04, ((9, 13),)), 2: (.05, ((9, 13),)),
+           3: (.07, ((8, 11), (14, 17))), 4: (.08, ((10, 14),)),
+           5: (.10, ((10, 13), (15, 18)))}
+RUSHES = {2: (.05, ((8, 14),)), 3: (.06, ((9, 15),)),
+          4: (.07, ((9, 15),)), 5: (.08, ((9, 15),))}
+
+
+def ease(x):
+    x = max(0., min(1., x))
+    return x*x*(3.-2.*x)
+
+
+def track(frame, keys):
+    """Piecewise eased pose controls; explicit holds, not one generic bump."""
+    if frame <= keys[0][0]: return keys[0][1]
+    for (a, x), (b, y) in zip(keys, keys[1:]):
+        if frame <= b:
+            return x+(y-x)*ease((frame-a)/(b-a))
+    return keys[-1][1]
+
+
+@dataclass(frozen=True)
+class CombatPose:
+    crouch: float = 0.
+    rear: float = 0.
+    lean: float = 0.
+    reach: float = 0.
+    lift: float = 0.
+    gape: float = 0.
+    wings: float = 0.
+    charged: bool = False
+    impact: int = 0
+    far_reach: float = 0.
+    far_lift: float = 0.
+
+
+def combat_pose(level, anim, frame):
+    """The selected move's own silhouette through its complete clock."""
+    def k(*keys): return track(frame, keys)
+    if anim == 'brain_windup':
+        # Brain pins this row on the global clock, not time since admission.
+        # Keep the tell unmistakable at EVERY sample; breathe around it.
+        u = .86+.14*math.sin(math.tau*frame/12.)
+        return CombatPose(crouch=.17*u, rear=.08*u, gape=.76*u,
+                          wings=.25*u, charged=True)
+    if anim == 'shoot':
+        u = k((0,1.),(2,1.),(7,0.))
+        return CombatPose(lean=.16*u, gape=.96*u, wings=.22*u, charged=u>.15)
+    if anim == 'attack_dash' and level >= 2:
+        a,b = RUSHES[level][1][0]
+        # Lower the head and fold the wings before the actual body rush.
+        c = k((0,0.),(a-3,.25),(a-1,.31),(a+1,.12),(b,.10),(23,0.))
+        thrust = k((0,0.),(a-1,-.10),(a,.85),(a+2,1.),(b-1,.85),(b+3,0.),(23,0.))
+        return CombatPose(crouch=c, lean=.30*thrust, reach=.52*thrust,
+                          lift=.09*max(0.,thrust), gape=.42*max(0.,thrust),
+                          wings=k((0,0.),(a-1,-.48),(a,.55),(a+2,.68),(b,-.16),(23,0.)),
+                          charged=level>=3 and a-4<=frame<b, impact=int(a<=frame<b))
+    if anim not in ('attack_side','attack_dash'): return CombatPose()
+    if level == 1:
+        # A small nervous pull-back, unmistakable open jaws, then a snap.
+        return CombatPose(crouch=k((0,0.),(7,.24),(9,.04),(15,.12),(23,0.)),
+            lean=k((0,0.),(7,-.24),(9,.43),(12,.37),(18,0.)),
+            gape=k((0,0.),(7,1.),(8,1.),(9,.22),(10,.03),(16,0.)),
+            impact=int(9<=frame<13))
+    if level == 2:
+        return CombatPose(crouch=k((0,0.),(6,.12),(9,.05),(13,.08),(23,0.)),
+            lean=k((0,0.),(7,-.10),(9,.22),(12,.25),(20,0.)),
+            reach=k((0,0.),(7,-.24),(8,-.20),(9,.92),(12,.86),(20,0.)),
+            lift=k((0,0.),(7,.55),(8,.58),(9,.17),(12,.08),(17,0.)),
+            impact=int(9<=frame<13))
+    if level == 3:
+        # Two independent swipes, alternating anatomical forelimbs.
+        reach=k((0,0.),(6,-.30),(7,-.25),(8,1.08),(10,.95),(13,0.))
+        lift=k((0,0.),(6,.62),(7,.66),(8,.18),(10,.12),(13,0.))
+        far_reach=k((0,0.),(10,0.),(13,-.32),(14,1.12),(16,.98),(21,0.))
+        far_lift=k((0,0.),(10,0.),(13,.66),(14,.20),(16,.10),(21,0.))
+        return CombatPose(crouch=.08*max(0.,reach,far_reach),
+            lean=.18*(reach+far_reach), reach=reach, lift=lift,
+            far_reach=far_reach, far_lift=far_lift, charged=4<=frame<17,
+            impact=1 if 8<=frame<11 else 2 if 14<=frame<17 else 0)
+    # The heavy forms plant their hind feet, rear, hold, and actually bring
+    # the forepaws DOWN at the active boundary (not up during the hit).
+    if level == 4:
+        return CombatPose(rear=k((0,0.),(7,.30),(9,.36),(10,0.),(13,0.),(23,0.)),
+            crouch=k((0,0.),(9,0.),(10,.21),(13,.15),(23,0.)),
+            reach=k((0,0.),(9,-.23),(10,.43),(13,.42),(23,0.)),
+            lift=k((0,0.),(7,.65),(9,.72),(10,0.),(23,0.)),
+            wings=k((0,0.),(9,.40),(10,-.20),(14,-.30),(23,0.)),
+            charged=4<=frame<14, impact=int(10<=frame<14))
+    # V: contact first, then a SECOND, visibly charged ground discharge.
+    return CombatPose(rear=k((0,0.),(8,.34),(9,.40),(10,0.),(23,0.)),
+        crouch=k((0,0.),(9,0.),(10,.24),(12,.20),(14,.13),(15,.27),(18,.15),(23,0.)),
+        reach=k((0,0.),(9,-.26),(10,.48),(13,.45),(18,.37),(23,0.)),
+        lift=k((0,0.),(8,.72),(9,.78),(10,0.),(23,0.)),
+        gape=k((0,0.),(9,.4),(10,.15),(14,.55),(15,.92),(18,.35),(23,0.)),
+        wings=k((0,0.),(9,.48),(10,-.15),(14,.34),(15,.60),(18,.25),(23,0.)),
+        charged=4<=frame<18, impact=1 if 10<=frame<13 else 2 if 15<=frame<18 else 0)
+
 
 
 @dataclass(frozen=True)
@@ -187,6 +292,14 @@ class PowerCreep:
         self.CX = (self.FRAME_SIZE[0]-1)*.5
         self.GROUND = self.FRAME_SIZE[1] - (18, 23, 31, 44, 55)[f.level-1]
         self.TARGET_NAME = f'power_creep_{f.level}'
+        self.rows = ROWS + (RANGED_ROWS if f.level==5 else [])
+        # The infant has no dash attack; do not publish an unused duplicate.
+        if f.level==1: self.rows = [row for row in self.rows if row[0]!='attack_dash']
+        # Standalone playback uses the same sample clock as the move contract.
+        self.rows = [(name, n, round(1000*STRIKES[f.level][0]) if name == 'attack_side'
+                      else round(1000*RUSHES[f.level][0]) if name == 'attack_dash' else ms)
+                     for name, n, ms in self.rows]
+        self.tweens = [name for name, _, _ in self.rows if name != 'turnaround']
         # The core is the torso and load-bearing limbs. Exclude tail, horns,
         # crest, electric effects and extended jaws/claws from the body box.
         self.BODY_BOX = (round(self.CX-f.half), round(self.GROUND-f.shoulder-f.depth),
@@ -204,8 +317,10 @@ class PowerCreep:
                 ('default','idle'), ('locomotion.walk','walk'), ('locomotion.run','run'),
                 ('locomotion.turnaround','turnaround'), ('combat.hurt','hit'),
                 ('combat.death','death'), ('attack.bite','attack_side'),
-                ('attack.lunge','attack_dash'))},
+                ('attack.lunge','attack_dash')) if row in {name for name, _, _ in self.rows}},
         }
+        if f.level==5:
+            self.ACTOR_METADATA['animation_bindings']['action.ranged.primary'] = {'animation':'shoot','events':[]}
 
     def tail(self, c, at, angle, view):
         f = self.f
@@ -395,16 +510,25 @@ class PowerCreep:
         # The quarter view has an independent broad face, not a profile with a second eye pasted on.
         face=front or quarter
         offset=h*.16 if quarter else 0.
-        with c.part('jaw',at=(at[0],at[1]+h*.24),degrees=(0 if front else gape*24),parent='skull',key=('jaw',view)):
+        # The jaw opens around its rear hinge; the oral cavity is visible
+        # between the moving mandible and the fixed upper teeth.
+        gape=max(0.,min(1.,gape))
+        drop=gape*h*.42
+        with c.part('mouth',at=at,parent='skull',key=('mouth',view,round(gape,4))):
+            if gape>.02:
+                if face:
+                    smooth(c,[(-h*.72+offset,h*.14),(offset,h*.20),(h*.75+offset,h*.14),
+                              (h*.56+offset,h*.40+drop),(offset,h*.45+drop),(-h*.52+offset,h*.38+drop)],INK,None)
+                else:
+                    smooth(c,[(-h*.55,h*.12),(h*.99,h*.12),(h*.85,h*.32+drop),
+                              (h*.30,h*.40+drop),(-h*.40,h*.30)],INK,None)
+        with c.part('jaw',at=(at[0]-gape*h*.08*(not face),at[1]+h*.24+drop),degrees=(0 if face else gape*12),parent='skull',key=('jaw',view)):
             if face:
                 smooth(c,[(-h*.86+offset,-h*.12),(-h*.70+offset,h*.38),(offset,h*.62),(h*.70+offset,h*.36),(h*.92+offset,-h*.12),(offset,-h*.18)],BELLY)
                 c.spline_line([(-h*.76+offset,-h*.06),(-h*.31+offset,h*.13),(offset,h*.18),(h*.47+offset,h*.12),(h*.81+offset,-h*.10)],INK,1.6,steps=8)
             else:
                 smooth(c,[(-h*.66,-h*.19),(h*.29,-h*.13),(h*1.11,-h*.22),(h*.96,h*.31),(h*.42,h*.57),(-h*.45,h*.40)],BELLY)
                 c.spline_line([(-h*.42,-h*.02),(-h*.08,h*.13),(h*.44,h*.20),(h*.97,-h*.06)],INK,1.6,steps=8)
-            for x in ((-.56,.59) if face else (.15,.69)):
-                xx=h*x+offset
-                c.poly([(xx-h*.10,-h*.06),(xx+h*.13,-h*.06),(xx+h*.02,h*.15)], '#fff1d9', INK,.55)
         # Ear fins tuck behind the cheeks; the head covers their roots.
         for j in (-1,1):
             ex=(j*h*.82+offset*.5 if face else -h*.67+j*h*.13)
@@ -491,15 +615,16 @@ class PowerCreep:
         f=self.f; c=PartScene(self,subpixel=True)
         t=i/max(1,n-1); a=math.tau*i/max(1,n)
         walk=anim in ('walk','run'); strike=anim in ('attack_side','attack_dash'); dash=anim=='attack_dash'
-        charge=(anim=='windup' or strike and .33<=t<=.72) and f.level>=3
-        peak=bump(t,.16,.53,.84) if strike else 0.
-        impact=(.46<=t<=.72) and strike
-        prep=bump(t,0,.26,.46) if strike else (.75 if anim=='windup' else 0.)
+        pose=combat_pose(f.level,anim,(i/n*24 if strike else i))
+        charge=pose.charged
+        impact=pose.impact
         dead=min(1,t*1.6) if anim=='death' else 0.
         hurt=math.sin(math.pi*t) if anim=='hit' else 0.
-        root=(self.CX-9*hurt+peak*(11 if f.level==1 or dash else 4),
-              self.GROUND-f.shoulder + (1.1*math.sin(a) if anim=='idle' else 0.) - (2.2*abs(math.sin(2*a)) if walk else 0.)
-              + 5*prep - .40*f.shoulder*prep*(f.level>=4 and not dash) + dead*(f.shoulder-f.depth-3)*.85)
+        notice=math.sin(math.pi*t) if anim=='notice' else 0.
+        root=(self.CX-f.head*.22*hurt+pose.lean*f.half*.30,
+              self.GROUND-f.shoulder + (1.1*math.sin(a) if anim=='idle' else 0.)
+              - (2.2*abs(math.sin(2*a)) if walk else 0.)
+              + f.shoulder*(pose.crouch-pose.rear+.08*hurt)+dead*(f.shoulder-f.depth-3)*.85)
         H=f.half*(.67 if view=='front' else .79 if view=='quarter' else 1.)
         front=view=='front'; q=view=='quarter'
         basis=VIEWS[view]
@@ -541,13 +666,14 @@ class PowerCreep:
                 if walk:
                     fx,lift,_=sample_step(i/n+(.5 if near else 0)+(.5 if fore else 0),fx,
                         f.half*(.30 if anim=='walk' else .43),f.shoulder*(.17 if anim=='walk' else .29),stance=.61)
-                if (strike or anim=='windup') and fore and (near or f.level>=4):
-                    if f.level==1: fx+=peak*5
-                    elif f.level>=4 and not dash:
-                        fx+=peak*f.fore*.72-prep*f.fore*.48
-                        lift+=prep*f.shoulder*.72 if t<.46 or anim=='windup' else 0
-                    else:
-                        fx+=peak*(f.half*.43+f.fore*.34); lift+=peak*f.shoulder*.40
+                if strike and fore and f.level>1:
+                    bilateral=dash or f.level>=4
+                    reach=pose.reach if near or bilateral else pose.far_reach
+                    raised=pose.lift if near or bilateral else pose.far_lift
+                    fx+=reach*(f.half*.42+f.fore*.30)
+                    lift+=raised*f.shoulder
+                if anim=='notice' and fore:
+                    lift+=notice*f.shoulder*.04
                 if dead: fx+=(-13 if not fore else 13)*dead
                 top=root_point(sx,sz,sh)
                 foot=ground_point(fx,fz,lift)
@@ -576,14 +702,14 @@ class PowerCreep:
             self.limb(c,name,top,elbow,ankle,foot,fore,view,charge)
         # Wings spread on windup and settle on recovery. They are visual
         # appendages, not extra collision bodies or a claim of flight AI.
-        spread=max(.10,min(1.,.66+.32*prep+.18*peak-.56*dead+.06*math.sin(a)))
-        flap=(.075*math.sin(a) if walk else .035*math.sin(a))+.13*prep-.12*peak-.15*dead
+        spread=max(.10,min(1.,.66+pose.wings*.56-.56*dead+.06*math.sin(a)))
+        flap=(.075*math.sin(a) if walk else .035*math.sin(a))+pose.wings*.28-.15*dead
         self.wing(c,root,view,-1,spread,flap)
         for spec in behind:paint(spec)
         self.torso(c,root,view)
         self.wing(c,root,view,1,spread,flap)
-        hx=root[0]+(0 if front else H*.65 if q else H*.90)+(0 if front else peak*(8 if f.level==1 or dash else 3))
-        hy=root[1]-f.depth*.48+f.fore*.35*(f.level-1)/3-5*prep-3*(anim=='notice')+dead*4-(f.depth*.72 if f.level==5 else 0.)
+        hx=root[0]+(0 if front else H*.65 if q else H*.90)+(0 if front else pose.lean*f.head*.9)
+        hy=root[1]-f.depth*.48+f.fore*.35*(f.level-1)/3-pose.rear*f.head*.25-notice*f.head*.20+pose.crouch*f.head*.14+dead*f.head*.33-(f.depth*.72*(1-.70*dead) if f.level==5 else 0.)
         if f.level==5:
             # The mature dragon lifts its head on a distinct neck, instead
             # of scaling the infant's face on top of a pair of paws.
@@ -601,12 +727,12 @@ class PowerCreep:
                 for u in (.08,.34,.59):
                     c.spline_line([(dx-h*.32,h*u),(dx,h*(u+.13)),(dx+h*.32,h*u)],'#bba18c',1.7,steps=8)
         for spec in ahead:paint(spec)
-        self.head(c,(hx,hy),view,peak if f.level==1 or dash else .23*peak,
+        self.head(c,(hx,hy),view,max(pose.gape,.35*hurt,.22*dead),
                   anim in ('hit','death') or anim=='idle' and i==6, anim=='notice')
         # Head may occlude upper shoulder, but a lifted paw in front of the
         # muzzle must occlude the face. Move only distal forearm/paw tracks,
         # and only when their anatomical pose puts them in that foreground.
-        if strike or anim=='windup':
+        if strike:
             names={spec[1] for spec in ahead if spec[6] and spec[5][1] < hy+f.head*1.10}
             lifted=[op for op in c.ops if any(op.name in (name+'_lower',name+'_paw',name+'_charge') for name in names)]
             if lifted:
@@ -619,16 +745,53 @@ class PowerCreep:
                     # Broken electric halo along the spines, not a featureless
                     # circular aura. Jitter within the pose loop.
                     arc(c,[(-H*.92,-f.spine*.25),(-H*1.12,-f.spine*.65),(-H*.98,-f.spine*.83),(-H*.81,-f.spine*1.22-z),(-H*.57,-f.spine*1.05),(-H*.40,-f.spine*1.13),(-H*.31,-f.spine*.98),(H*.03,-f.spine*1.30),(H*.20,-f.spine*1.09),(H*.41,-f.spine*.91),(H*.66,-f.spine*.98-z)],1.5)
-        if impact and f.level>=3 and view=='side':
+        if impact and f.level>=2 and view=='side':
+            # One body-local FX part per strike. Ground electricity has a
+            # low profile that can actually be jumped; dash sparks follow
+            # the claws, not a giant invisible wall ahead of the creature.
             x=self.CX+H*.7
-            with c.part('strike_arc',at=(x,self.GROUND-4),key=('strike_arc',dash,f.level)):
-                reach={3:60,4:120,5:195}[f.level]
+            if f.level>=4 and not dash:
+                anchor=(x,self.GROUND-4)
+            else:
+                name='far_fore' if f.level==3 and impact==2 and not dash else 'near_fore'
+                anchor=next(spec[5] for spec in specs if spec[1]==name)
+            with c.part('strike_arc',at=anchor,key=('strike_arc',anim,f.level,impact,i)):
+                reach={2:20,3:48,4:98,5:148}[f.level]
                 if f.level>=4 and not dash:
-                    arc(c,[(-reach*.85,-2),(-reach*.58,-16),(-reach*.27,-3),(0,-23),(reach*.35,-4),(reach*.60,-29),(reach,-1)],3.0)
-                    for u in (-.62,-.18,.36,.77):
-                        arc(c,[(reach*u,-4),(reach*(u+.065),-19),(reach*(u+.02),-30),(reach*(u+.12),-43)],1.15)
+                    extent=reach*(1.32 if impact==2 else .68 if f.level==5 else 1.)
+                    # Spread on the floor, with little branching fingers.
+                    arc(c,[(-extent*.48,-2),(-extent*.26,-8),(-extent*.12,-2),(0,-11),
+                           (extent*.30,-2),(extent*.62,-13),(extent,-1)],2.1 if impact==1 else 3.6)
+                    for u in (-.24,.16,.52,.85):
+                        arc(c,[(extent*u,-3),(extent*(u+.035),-12),
+                               (extent*(u+.015),-19),(extent*(u+.065),-25)],1.1)
+                elif f.level==2:
+                    # A short curved swipe, not an electricity attack yet.
+                    curved(c,(reach*.02,-f.fore*.66),[
+                        ((reach*.82,-f.fore*1.45),(reach*1.15,-f.fore*.35),(reach*.92,-f.fore*.10)),
+                        ((reach*.78,-f.fore*.62),(reach*.41,-f.fore*.88),(reach*.02,-f.fore*.66))],
+                        '#e7d9f5',None)
                 else:
-                    arc(c,[(0,-f.shoulder*.40),(reach*.37,-f.shoulder*.65),(reach*.59,-f.shoulder*.38),(reach*.85,-f.shoulder*.52),(reach,-7)],2.1)
+                    # Draw the discharge around the striking paw instead of
+                    # a separate stripe at a fixed floor height.
+                    arc(c,[(reach*.08,-f.fore*.55),(reach*.35,-f.fore*.83),
+                           (reach*.57,-f.fore*.38),(reach*.78,-f.fore*.59),(reach,-f.fore*.05)],1.5)
+        if f.level==5 and anim in ('brain_windup','shoot'):
+            # No painted projectile: the engine spawns the actual bolt.
+            # The charge core stays at the mouth and fades on the shoot row.
+            u=.85+.15*math.sin(a) if anim=='brain_windup' else max(0.,1.-i/6.)
+            if u>.03:
+                x=hx+(f.head*.96 if not front else 0.)
+                y=hy+f.head*.30
+                with c.part('mouth_charge',at=(x,y),parent='skull',key=('mouth_charge',anim,view,i)):
+                    r=f.head*(.07+.17*u)
+                    c.oval((0,0),r,r,ELECTRIC,'#087fb5',1.1)
+                    c.oval((0,0),r*.58,r*.58,CORE,None)
+                    for j in range(4):
+                        a0=math.tau*j/4+i*.25
+                        arc(c,[(r*.75*math.cos(a0),r*.75*math.sin(a0)),
+                               (r*1.35*math.cos(a0+.2),r*1.35*math.sin(a0+.2)),
+                               (r*1.65*math.cos(a0),r*1.65*math.sin(a0))],.8)
         return c
 
     def render_frame(self,anim,i,n):
@@ -641,13 +804,13 @@ class PowerCreep:
     def render(self,out_dir,**opts):
         out_dir=Path(out_dir); out_dir.mkdir(parents=True,exist_ok=True)
         transform={}
-        out=build_sheet(target=self.TARGET_NAME,rows=ROWS,render_fn=self.render_frame,
+        out=build_sheet(target=self.TARGET_NAME,rows=self.rows,render_fn=self.render_frame,
             out_dir=out_dir,frame_size=self.FRAME_SIZE,auto_crop=False,actor_metadata=self.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(self.BODY_BOX,w,h),
-            animation_key_map={name:name for name,_,_ in ROWS},pose_bodies='authored',
-            parts=True,frame_transform_out=transform,tween_rows=TWEENS)
-        parts=publish_rig_flipbook(self.TARGET_NAME,ROWS,self.render_frame,out,transform,
-            out_dir,tween_rows=TWEENS,require_parts=True)
+            animation_key_map={name:name for name,_,_ in self.rows},pose_bodies='authored',
+            parts=True,frame_transform_out=transform,tween_rows=self.tweens)
+        parts=publish_rig_flipbook(self.TARGET_NAME,self.rows,self.render_frame,out,transform,
+            out_dir,tween_rows=self.tweens,require_parts=True)
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
 
 

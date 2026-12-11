@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_washstand
+  products:
+  - path: sprites/full/math_hotel_washstand_actor.ron
+    sha256: 7a586f7b49f6759ae58d7b7423e325cacc6f8116bdc8ade237e7dc8f71fb4ee1
+  - path: sprites/full/math_hotel_washstand_spritesheet.png
+    sha256: 8ffd0eec78e54c7be23e3d09db91461df4cedc4e65439e7d57be10e427e88247
+  - path: sprites/full/math_hotel_washstand_spritesheet.ron
+    sha256: 4d7ef2daad6e1c8fe4e5f95ad6abc927aff7a9ecab697cfbe084b23e7959c2a1
+  - path: sprites/full/math_hotel_washstand_spritesheet.yaml
+    sha256: 895a4741412986c40f6414b34999e8ccac49ccb2528d4228f72baaf0e3adc994
+  - path: sprites/half/math_hotel_washstand_spritesheet.png
+    sha256: 18556763e7c6b2b0ac41d31d404f42dd12c13ff494a7a32ecdc3ef322299f8bd
+  - path: sprites/half/math_hotel_washstand_spritesheet.ron
+    sha256: 56fcba1ca810c47c4fe25ad870428b6c3a2cc0a6ae087e16f487e3247fa1814a
+  - path: sprites/potato/math_hotel_washstand_spritesheet.png
+    sha256: dd4d4287112fab1de150e497a238f3394048e1ba39cfc590bf4b9081f6894e44
+  - path: sprites/potato/math_hotel_washstand_spritesheet.ron
+    sha256: 996b40f9ecefe827f19f406208b6ea6a9e6dedd48b8d7a04be25f62bc90db1a8
+  - path: sprites/quarter/math_hotel_washstand_spritesheet.png
+    sha256: 826d1ad0526789184b9111d8623f128bf3ce21652ef84158b003f060a069f8eb
+  - path: sprites/quarter/math_hotel_washstand_spritesheet.ron
+    sha256: b2cbf4259637e54cb30b993432b8a1bdf125375a807e2ee24254b490d337e89c
+  kind: image
+  id: sheet:math_hotel_washstand
+  title: Math Hotel Washstand
+  version_id: f6fa7af7650a318a191cbc7f679a720fe53425c6b90fd7b4dd0217b9dab99abf
+  family: prop
+  category: props
+  generator: target:math_hotel_washstand
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: too simple.
+  issues: []
+  created_at: '2026-12-11T16:03:28Z'
+  updated_at: '2026-12-11T16:03:28Z'
+  reviewed_at: '2026-12-11T16:03:28Z'
+history: []

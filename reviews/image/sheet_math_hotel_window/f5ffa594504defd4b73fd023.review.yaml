@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_window
+  products:
+  - path: sprites/full/math_hotel_window_actor.ron
+    sha256: 569c513a591ba16015729b81247e2e016048325d834b36c6fce388cfb91bbd55
+  - path: sprites/full/math_hotel_window_spritesheet.png
+    sha256: 9d17c0e2da7a3085ca883a34fcd4e4766e631ce01a1ff738ee51350a42597911
+  - path: sprites/full/math_hotel_window_spritesheet.ron
+    sha256: 4810c539fb407984ffc6fccc29c8f36117a4502dd97360d703e99ac23df5d6e3
+  - path: sprites/full/math_hotel_window_spritesheet.yaml
+    sha256: 163ca259b9b889f598aa7c86faef72fa2bfe668c34d7820312ada47a79347bb4
+  - path: sprites/half/math_hotel_window_spritesheet.png
+    sha256: 155cac26742eb56403a97806d158c716a0b0f78dd7a08085e53ef25f08030c85
+  - path: sprites/half/math_hotel_window_spritesheet.ron
+    sha256: 393c5c2879a9bba8f16a20dca05e4229f7a1cf3e8254210cd8c13059e260cde5
+  - path: sprites/potato/math_hotel_window_spritesheet.png
+    sha256: 326784a74af6f0d0c5e832b3160f396a15247b526c42e7c0611f4828c8e4161b
+  - path: sprites/potato/math_hotel_window_spritesheet.ron
+    sha256: 2de4d4a8aac0e92fdc6fe5d593f407742d65413e26cc42a27a30454deb03c5bb
+  - path: sprites/quarter/math_hotel_window_spritesheet.png
+    sha256: 42b0bf1d142c6c92542056740dd297a46737fc9fe11e4c52684e27ca8bfe0f81
+  - path: sprites/quarter/math_hotel_window_spritesheet.ron
+    sha256: 880294665cb1dcb5468c76da8d207c9f2f58d2dc8af4217a0e9e30e8be73ab38
+  kind: image
+  id: sheet:math_hotel_window
+  title: Math Hotel Window
+  version_id: f5ffa594504defd4b73fd023e262f0d86b1da4f0f1e8025b9e30587ef4e421c7
+  family: prop
+  category: props
+  generator: target:math_hotel_window
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: Window is ok... the scenery behind it should probably be part of a layered background.
+  issues: []
+  created_at: '2026-12-11T15:55:17Z'
+  updated_at: '2026-12-11T15:55:17Z'
+  reviewed_at: '2026-12-11T15:55:17Z'
+history: []

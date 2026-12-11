@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_stove
+  products:
+  - path: sprites/full/math_hotel_stove_actor.ron
+    sha256: e577f4870fca2aca560b665907de40ecc4d1daf8ba8fdbaa3cc01cefc35a017b
+  - path: sprites/full/math_hotel_stove_spritesheet.png
+    sha256: db253f3aa08a7c8b4a9e8fc08a367e422111fa4cc20e3e0fff8d6b689c1faa27
+  - path: sprites/full/math_hotel_stove_spritesheet.ron
+    sha256: 9ea5d2059b6a338eb199a41924832a83065e612fd21083dbc21609e0f3967991
+  - path: sprites/full/math_hotel_stove_spritesheet.yaml
+    sha256: 784a9a541e4841be021c203e652a1a9f1021250c8153fad0a978d301eda3d12f
+  - path: sprites/half/math_hotel_stove_spritesheet.png
+    sha256: 77f6619a3f27be23ae4649903570b714ef327b7e628c83557b1b44130bccbb8a
+  - path: sprites/half/math_hotel_stove_spritesheet.ron
+    sha256: e40c5be05a62e0e31833e34469e217eeb0a8779aee5c1ae8cf33a2bbcb5622af
+  - path: sprites/potato/math_hotel_stove_spritesheet.png
+    sha256: 95c2627cf5f02535b5086f6a0f7077c66b3b0f12322a00fc57e1ef5e9597aa97
+  - path: sprites/potato/math_hotel_stove_spritesheet.ron
+    sha256: 842cfa481c5bdee8fe75b59fc8bb496aca07fae360fda8033e01cb3a2e4f20eb
+  - path: sprites/quarter/math_hotel_stove_spritesheet.png
+    sha256: 644b20d1b0fb1db5bddfd986bd7b62da72ac1e95cd597af202659e6228e54d17
+  - path: sprites/quarter/math_hotel_stove_spritesheet.ron
+    sha256: 85f676f42c5431e22aaad8663354ad7b05104de585f6eb48357172069801eec3
+  kind: image
+  id: sheet:math_hotel_stove
+  title: Math Hotel Stove
+  version_id: f9d9a5e77d843ede74804e3086aceda96ba1448122da5e2d69e30655810b5e68
+  family: prop
+  category: props
+  generator: target:math_hotel_stove
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: I can't even tell what this is. Low quality.
+  issues: []
+  created_at: '2026-12-11T15:59:38Z'
+  updated_at: '2026-12-11T15:59:38Z'
+  reviewed_at: '2026-12-11T15:59:38Z'
+history: []

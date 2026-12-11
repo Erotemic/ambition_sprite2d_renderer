@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_housekeeping_cart
+  products:
+  - path: sprites/full/math_hotel_housekeeping_cart_actor.ron
+    sha256: 8bf1c22014fa5b155db79deb8f03d089ec725aed44159b8478b4d798ea132f17
+  - path: sprites/full/math_hotel_housekeeping_cart_spritesheet.png
+    sha256: bd5b860484abf42eeb5fc59f5be7387920124c8ba492cdaa21f88d188b49987e
+  - path: sprites/full/math_hotel_housekeeping_cart_spritesheet.ron
+    sha256: 7390562b853274158e592d3bdcee92b91ba416cd0a9827a355310080edb493af
+  - path: sprites/full/math_hotel_housekeeping_cart_spritesheet.yaml
+    sha256: 1cfce9d8a9b6af87f678392b42a6be35c96b3e4efc939495256faa602c6f54f4
+  - path: sprites/half/math_hotel_housekeeping_cart_spritesheet.png
+    sha256: ec6f1f0eefebbf22010e2c4a105f2339fa1d9b380bde6b1819de5eddd985a767
+  - path: sprites/half/math_hotel_housekeeping_cart_spritesheet.ron
+    sha256: c2e77b9b8e6c476087aa142452efc23b89366eef40d96b11fd0a972e89ec5f3d
+  - path: sprites/potato/math_hotel_housekeeping_cart_spritesheet.png
+    sha256: eee4569b578e6459adb43f53133d6baf132df5ef4a3f8ad1372e87a155eca485
+  - path: sprites/potato/math_hotel_housekeeping_cart_spritesheet.ron
+    sha256: 7b9f34d142cc59f2fe86bdcf3772ffd64721e9fb117291ece23029d0ecaac448
+  - path: sprites/quarter/math_hotel_housekeeping_cart_spritesheet.png
+    sha256: d6a1510d537cbc444f669ef1fc15b6b8841657486f0775980657ed193868bae0
+  - path: sprites/quarter/math_hotel_housekeeping_cart_spritesheet.ron
+    sha256: 88f1ddebce8cefca3348beb465be0597b61e61dd024bd410d0a2abd13f0a0c3b
+  kind: image
+  id: sheet:math_hotel_housekeeping_cart
+  title: Math Hotel Housekeeping Cart
+  version_id: e84d461e1b59adcd52994e283bc7d2efc1c4315527fb706ff0c0855276d6568f
+  family: prop
+  category: props
+  generator: target:math_hotel_housekeeping_cart
+  part: ''
+current:
+  score: 1.0
+  label: Replace
+  notes: there is hardly any detail here. Needs to be redone.
+  issues: []
+  created_at: '2026-12-11T15:49:43Z'
+  updated_at: '2026-12-11T15:49:43Z'
+  reviewed_at: '2026-12-11T15:49:43Z'
+history: []

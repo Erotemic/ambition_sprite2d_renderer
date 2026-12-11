@@ -1,0 +1,53 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_lobby_room
+  products:
+  - path: sprites/full/math_hotel_lobby_room_actor.ron
+    sha256: 52db4b4747e2703a29b5ff23478f6cafe99b45dafdac3671cbd267b58c52e7c2
+  - path: sprites/full/math_hotel_lobby_room_spritesheet.png
+    sha256: 7b77de9ec8689761bb50879457ccd6a5b33f967cbd0a395ef3b2d546bc1e03e1
+  - path: sprites/full/math_hotel_lobby_room_spritesheet.ron
+    sha256: fbdc4108405d71fb1587858be1f88c4dbdf2dfcfc730a82d1df32437535cbb32
+  - path: sprites/full/math_hotel_lobby_room_spritesheet.yaml
+    sha256: 137619690d80ee1bd013e61cabd5419fafa1af30fedd7915c1da71a0fce7a629
+  - path: sprites/half/math_hotel_lobby_room_spritesheet.png
+    sha256: 41804a302b4c26a90cd536f9181917e50d3d2618b482d5b4fc7952d7538a280a
+  - path: sprites/half/math_hotel_lobby_room_spritesheet.ron
+    sha256: 6c8c19b3930c1bc5a50bea977701640a3446e6c43bc513890658e4168bc00ae5
+  - path: sprites/potato/math_hotel_lobby_room_spritesheet.png
+    sha256: 82163084858b6b103559fa16ab825b6d158b1076df313529cf41571ac056e670
+  - path: sprites/potato/math_hotel_lobby_room_spritesheet.ron
+    sha256: 7fa5e1b312a6624ebc84be281586c6e3fa5d6013c531bdc4ce1df038af1abe1c
+  - path: sprites/quarter/math_hotel_lobby_room_spritesheet.png
+    sha256: 06059853cf016e7f8d63b9f4b3d7d53421e047e5bff495e5db629abf53bc34dc
+  - path: sprites/quarter/math_hotel_lobby_room_spritesheet.ron
+    sha256: 4ac95bfeb11244c2f42d081142eb7ffe4796452e75d45d7c9b7a56ae8682798d
+  kind: image
+  id: sheet:math_hotel_lobby_room
+  title: Math Hotel Lobby Room
+  version_id: 5b10de8f26f266addb81cc287c728a8c6b87c2b0e12c9b734123fed8b357f764
+  family: prop
+  category: props
+  generator: target:math_hotel_lobby_room
+  part: ''
+current:
+  score: 4.0
+  label: Major polish
+  notes: Having the hall door outlined like that (and poorly without any sense of depth) and baked into the room
+    is not good. We want to be layering things like this. We also probably don't often want to bake text into a
+    background like this. Maybe it makes sense to bake it into per-door art, but the doors look slapped on here.
+    Overall background has gotten better, but having the big board above a window doesn't make much sense. I think
+    we done down the windows. They don't need to be that big. Chandeliers should be independently authored (and
+    authored better, because this is flat trash) so we can add a sense of depth. Columns should likely also be independently
+    authored and placed. Similar with the desk and the bell. The overall principle is when the scene gets so complex
+    that we are adding in slapdash silhouettes to fill the room, we should be independently authoring each piece
+    as a quality piece that stands on its own and composing them together. This will let us create a greater variety
+    of scenes with the same pieces.
+  issues: []
+  created_at: '2026-12-11T15:54:16Z'
+  updated_at: '2026-12-11T15:54:16Z'
+  reviewed_at: '2026-12-11T15:54:16Z'
+history: []
