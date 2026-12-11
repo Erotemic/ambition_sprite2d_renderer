@@ -388,6 +388,7 @@ LAYER_SOURCES = {
     "frontier_badland_ridges": ("far_backplate", western_cards.frontier_badland_ridges),
     "frontier_sagebrush_flats": ("near_background", western_cards.frontier_sagebrush_flats),
     "frontier_canyon_shelves": ("near_background", western_cards.frontier_canyon_shelves),
+    "frontier_capital_skyline": ("far_backplate", western_cards.frontier_capital_skyline),
     "frontier_rail_corridor": ("near_background", western_cards.frontier_rail_corridor),
     "frontier_siding_houses": ("near_background", western_cards.frontier_siding_houses),
     "frontier_mine_yards": ("near_background", western_cards.frontier_mine_yards),

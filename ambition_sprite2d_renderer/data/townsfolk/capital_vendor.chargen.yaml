@@ -1,0 +1,31 @@
+schema: ambition-chargen-v1
+name: Rima Cole
+base: heavy_female
+seed: 1861
+body:
+  height_cm: 160
+  age: 0.43
+head:
+  species: pigeon
+  muzzle: 1.2
+palette:
+  skin: '#ac9fa9'
+  hair: '#5e5146'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: scoop
+  top_color: '#ad593f'
+  outer: apron
+  outer_length: knee
+  outer_color: '#e9c277'
+  bottom: long_skirt
+  bottom_color: '#4b6777'
+  shoes: shoes
+  hat: headscarf
+  hat_color: '#b55f51'
+  accessories:
+  - necklace
+game:
+  character_id: npc_capital_vendor
+  description: Rima bakes bread for the passengers and the night shift.

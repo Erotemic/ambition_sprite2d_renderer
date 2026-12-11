@@ -1,0 +1,30 @@
+schema: ambition-chargen-v1
+name: Nell Valera
+base: slim_female
+seed: 1860
+body:
+  height_cm: 171
+  age: 0.58
+hair:
+  style: bun
+palette:
+  skin: '#8c563c'
+  hair: '#362d29'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#d9caaa'
+  outer: vest
+  outer_length: hip
+  outer_color: '#65546b'
+  bottom: trousers
+  bottom_color: '#453c51'
+  shoes: boots
+  hat: peaked_cap
+  hat_color: '#65546b'
+  accessories:
+  - glasses
+game:
+  character_id: npc_capital_dispatcher
+  description: Nell dispatches passenger trains and keeps time at the Western capital's terminus.

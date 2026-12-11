@@ -305,3 +305,45 @@ def frontier_scrub_edge(art):
         _scrub(b,rng,x,y,h,(80,87,64),grass=True)
         _stone(b,rng,x+.028,y,.044,.025,(104,79,60))
     return _finish(art,b)
+
+
+def frontier_capital_skyline(art):
+    """Draw the stacked roofs, chimneys, and rail viaduct behind the streets."""
+    from ._scenery_canvas import SceneryCanvas
+
+    c = SceneryCanvas(art)
+    rng = art.rand("western capital skyline")
+    for layer, (base, light, dark, foot, scale_y) in enumerate((
+        ((155, 123, 116), (192, 154, 133), (135, 109, 109), .67, .112),
+        ((128, 102, 103), (173, 126, 110), (104, 89, 97), .84, .15),
+    )):
+        for i in range(22):
+            x = i * .05 - .025 + rng.uniform(-.012, .014)
+            w = rng.uniform(.030, .071)
+            roof = foot - rng.uniform(.5, 1.45) * scale_y
+            step = rng.uniform(.009, .024)
+            c.rect(x, roof, x + w, foot, base)
+            c.rect(x + .74 * w, roof, x + w, foot, dark)
+            c.poly([(x - .004, roof), (x + step / 2, roof - step),
+                    (x + w - step / 2, roof - step), (x + w + .004, roof)], light)
+            for r, y in enumerate(np.arange(roof + .018, foot - .012, .028)):
+                for j in range(1, 4):
+                    xx = x + j * w / 5
+                    col = (206, 160, 113) if (i + 2 * j + 3 * r) % 7 == 0 else dark
+                    c.rect(xx, y, xx + w / 10, y + .008, col)
+                c.line([(x, y + .016), (x + w, y + .016)], dark, .001)
+            if (i + layer) % 4 == 0:
+                height = step * (2 if i % 3 else 4)
+                c.rect(x + w * .62, roof - height - step, x + w * .75, roof - step, dark)
+                c.rect(x + w * .60, roof - height - step, x + w * .78, roof - height - step + .008, light)
+    c.rect(0., .85, 1., 1., (116, 88, 91))
+    for i in range(13):
+        x = i * .082
+        c.poly([(x, .99), (x + .010, .805), (x + .024, .805),
+                (x + .036, .99)], (110, 99, 102))
+        c.line([(x + .019, .827), (x + .082, .918)], (124, 101, 101), .004)
+    c.rect(0., .790, 1., .823, (144, 114, 107))
+    c.rect(0., .791, 1., .797, (169, 135, 116))
+    layer = c.layer()
+    art.grain(layer, "western capital roofs", .42)
+    return layer
