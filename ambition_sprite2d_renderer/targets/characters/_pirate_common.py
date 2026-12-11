@@ -1777,10 +1777,23 @@ TELEGRAPH_STRIKES = {
 }
 TELEGRAPH_ROWS = [("notice", 3, 110), ("windup", 3, 90)]
 PISTOL_SHOT = ("shoot", 6, 40)
+GUN_SWORD_SHOT = ("shoot", 6, 63)
+GUN_SWORD_RECOIL = (0.0, 0.0, 0.0, 1.0, 0.65, 0.18)
 
 
 def telegraph_pose(kind: str, anim: str, frame_idx: int, nframes: int) -> dict:
     """Use the crew member's warning and firing poses."""
+    if anim == "shoot" and TELEGRAPH_STRIKES[kind] == "gun_sword":
+        pose = telegraph_pose(kind, "windup", 1, 3)
+        recoil = GUN_SWORD_RECOIL[frame_idx]
+        pose.update(
+            body_tilt=pose["body_tilt"] - 8.0 * recoil,
+            sword_upper=pose["sword_upper"] - 12.0 * recoil,
+            sword_fore=pose["sword_fore"] + 11.0 * recoil,
+            off_upper=pose["off_upper"] - 8.0 * recoil,
+            head_tilt=pose["head_tilt"] - 6.0 * recoil,
+        )
+        return planted(pose)
     if anim == "shoot" and TELEGRAPH_STRIKES[kind] == "pistol":
         pose = telegraph_pose(kind, "windup", 2, 3)
         recoil = (0.0, 0.0, 0.0, 1.0, 0.55, 0.0)[frame_idx]
@@ -1853,6 +1866,8 @@ def _register_telegraph_rows() -> None:
         ROWS[kind] = list(ANIMATIONS) + TELEGRAPH_ROWS
         if strike == "pistol":
             ROWS[kind].append(PISTOL_SHOT)
+        elif strike == "gun_sword":
+            ROWS[kind].append(GUN_SWORD_SHOT)
         POSES[kind] = partial(telegraph_pose, kind)
 
 

@@ -70,6 +70,9 @@ ACTOR_METADATA = {
         "locomotion.walk": {"animation": "walk", "events": []},
         "interaction.talk": {"animation": "talk", "events": []},
         "interaction.use": {"animation": "interact", "events": []},
+        "action.ranged.primary": {"animation": "shoot", "events": [
+            {"t": 0.18 / 0.38, "event": "projectile_release", "source": "pirate_raider.gun_sword"},
+        ]},
         "action.melee.primary": {
             "animation": "slash",
             "events": [
