@@ -67,7 +67,7 @@ class Pose:
 IDLE = Pose()
 READY = Pose(tilt=-12,bob=-.6,hose=.65,curl=-.3,spirit=1.15,bag=1.08,cord=-.4)
 SUCK = Pose(tilt=-7,hose=1,curl=.12,spirit=1.25,bag=1.13,cord=.5,suction=1)
-SNAP = Pose(tilt=13,hose=1,curl=.65,spirit=1.2,bag=.95,cord=1,strike=1)
+SNAP = Pose(tilt=9,hose=1,curl=.65,spirit=1.2,bag=.95,cord=1,strike=1)
 SPENT = Pose(tilt=5,hose=.55,curl=.3,spirit=.48,bag=.92,cord=.45)
 DEAD = Pose(tilt=85,hose=.1,spirit=0,bag=.84,dead=1)
 
@@ -295,7 +295,7 @@ def hose_points(p,P,upper,yaw):
     del yaw
     root=upper(P(*HOSE_OUTLET))
     parked=upper(P(*PARKED_NOZZLE))
-    target=upper(P(47,9,-30+11*p.strike))
+    target=upper(P(47+11*p.strike,9,-30+2*p.strike))
     tip=mix(parked,target,p.hose)
     out=upper(P(-10,31,-20))
     bend=mix(upper(P(-47,27,-28)),upper(P(-35,27,-46)),p.hose)
@@ -358,21 +358,29 @@ def cord(c,P,base,p,yaw,center_x):
     draw_power_cord(c,P,base,p,yaw,center_x,socket=CORD_SOCKET,ground=GROUND)
 
 
-def airflow(c,p,t,tip,forward):
-    if p.suction<.18:return
-    # Move visible flecks toward the nozzle; these are authored air, not a
-    # shadow or a hitbox. The actual force comes from the moveset windbox.
+def airflow(c,p,t,tip,direction,forward):
     side=1 if forward>=0 else -1
-    for i in range(6):
-        u=(i/6-t*4)%1
-        dx=side*(13+42*u)
-        y=(i%3-1)*(4+12*u)+math.sin(u*math.pi)*3
-        at=add(tip,(dx,y))
-        with c.part(f'air_{i}',key=('air',i%3,side),at=at):
+    mouth=add(tip,mul(direction,10))
+    if p.suction>.18:
+        # Move the air toward the nozzle. Spread it across the intake lane.
+        for i in range(9):
+            u=(i/9-t*3.7)%1
+            dx=side*(3+64*u*p.suction)
+            y=(i%3-1)*(4+17*u)+2*math.sin(u*math.pi)
+            at=add(mouth,(dx,y))
+            with c.part(f'air_{i}',key=('air',i%3,side),at=at):
+                if not c.cached:
+                    curve=[(0,0),(side*4,-2),(side*10,-2),(side*15,0)]
+                    c.line(curve,GHOST_D,3.)
+                    c.line(curve[:3],GHOST,1.65)
+                    c.line(curve[:2],GHOST_L,1.25)
+    if p.strike>.75:
+        # Draw the lip of the hose as it snaps down and out.
+        with c.part('nozzle_sweep',key=('nozzle_sweep',side),at=mouth):
             if not c.cached:
-                c.line([(0,0),(side*4,-1),(side*9,-.5)],GHOST_D,1.2)
-                c.line([(side*1,-.6),(side*5,-1.2)],GHOST_L,.9)
-                if i%3==0:c.disk((side*11,-1),1.3,CLOTH_D,None)
+                arc=[(-side*3,-10),(side*4,-6),(side*7,0),(side*4,6),(-side*3,10)]
+                c.line(arc,GHOST_D,4.5)
+                c.line(arc,GHOST_L,2.15)
 
 
 def view_frame(p,t,yaw,*,mirrored=False,rolling=0,prop_form=False):
@@ -404,18 +412,18 @@ def view_frame(p,t,yaw,*,mirrored=False,rolling=0,prop_form=False):
         if not c.cached:bag_art(c,yaw,prop_form=prop_form)
     # Hose and its connector must remain the physical z-positive side.
     if f<-.01:
-        tip,_=hose(c,p,P,upper,yaw,angle)
+        tip,direction=hose(c,p,P,upper,yaw,angle)
         nozzle_clip(c,P,upper,yaw,angle)
     with c.part('motor',key=('motor',yaw,prop_form),at=upper_origin,degrees=angle):
         if not c.cached:motor_art(c,yaw,prop_form=prop_form)
     if not prop_form:
         spirit(c,p,P,upper,yaw,angle)
     if f>=-.01:
-        tip,_=hose(c,p,P,upper,yaw,angle)
+        tip,direction=hose(c,p,P,upper,yaw,angle)
         nozzle_clip(c,P,upper,yaw,angle)
     wheel(c,wheels[-1][1],wheels[-1][2],yaw,roll,False)
     if not prop_form:
-        airflow(c,p,t,tip,f)
+        airflow(c,p,t,tip,direction,f)
     return c.finish(ground_lock=prop_form or p.dead==1)
 
 
