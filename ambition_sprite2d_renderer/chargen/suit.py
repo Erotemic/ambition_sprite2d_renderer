@@ -4,6 +4,8 @@ A separate waistcoat follows the shirt and remains behind the jacket. Its
 V opening and necktie live on the underlying surface, not in screen space.
 The jacket uses the ordinary shared notched lapel and sleeve construction.
 """
+import math
+
 from .drawkit import Part, surface_polyline, visible
 from .garment import fitted_top
 from .geometry import loft_region, wrap180, smoothstep
@@ -16,6 +18,8 @@ def jacket_opening(fig, shell):
 
     Insets are still physical distances on the jacket surface.
     """
+    if fig.spec.outfit.suit_style == "open_collar":
+        return opening_edge(fig, shell, 38., 24.)
     if fig.spec.outfit.suit_style == "period":
         return opening_edge(fig, shell, 32., 22.)
     def width_scale(y):
@@ -29,13 +33,15 @@ def inner_parts(ctx, feature, outer, *, cravat=False):
     fig, o = ctx.fig, ctx.fig.spec.outfit
     T, k = fig.T, fig.k
     period = not cravat and o.suit_style == "period"
+    open_collar = not cravat and o.suit_style == "open_collar"
     shirt = fitted_top(ctx)[1]
     # Half the ordinary outer shell's clearance; no extra skeleton or
     # jacket-sized underlayer. The material has its own V neckline.
     vest = shirt.shell(.23*k)
     col = o.trim_color or shade(o.outer_color, .12)
     top = fig.y_nb+.035*T
-    point = fig.y_nb+.13*T if cravat else fig.y_chest+(.025 if period else .13)*T
+    point = (fig.y_nb+.13*T if cravat else
+             fig.y_chest+(-.065 if open_collar else .025 if period else .13)*T)
     hem = min(fig.y_crotch-.035*T, fig.y_belt+.085*T)
     def neck_y(a):
         return top+(point-top)*max(0.,1.-abs(wrap180(a))/38.)
@@ -46,7 +52,10 @@ def inner_parts(ctx, feature, outer, *, cravat=False):
     p = ctx.new()
     p.region(loft_region(ctx.view,vest,top,hem,waistcoat,step=.20*k),col,outline=FINE*.74)
     p.flat(loft_region(ctx.view,vest,top,hem,lambda a,y:min(waistcoat(a,y),(-a-6.)*.20),step=.22*k),shade(col,.12))
-    _buttons(ctx,p,vest,[0.],point+.07*T,hem-.045*T,3,shade(col,.29))
+    if not cravat and o.waistcoat_motif == "celestial":
+        celestial_motif(ctx,p,vest,waistcoat,point,hem)
+    else:
+        _buttons(ctx,p,vest,[0.],point+.07*T,hem-.045*T,3,shade(col,.29))
     if period:
         # Sewn to the curved waistcoat surface, not the screen or jacket.
         chain=[(-23.+46.*i/24.,fig.y_belt-.08*T+.055*T*4*(i/24.)*(1.-i/24.))
@@ -79,7 +88,7 @@ def inner_parts(ctx, feature, outer, *, cravat=False):
         for mask in (bow,centre):
             tie.region(loft_region(ctx.view,tie_shell,mid-.045*T,mid+.045*T,mask,step=.10*k),
                        o.accent_color,outline=FINE*.7)
-    else:
+    elif not open_collar:
         for start,end,mask in ((y0,knot_bottom,knot),(knot_bottom,tie_end,blade)):
             tie.region(loft_region(ctx.view,tie_shell,start,end,mask,step=.12*k),o.accent_color,outline=FINE*.7)
     out=[]
@@ -91,6 +100,45 @@ def inner_parts(ctx, feature, outer, *, cravat=False):
         out.append(Part('torso__suit_waistcoat','torso',32.,p.els,'Waistcoat',feature=feature))
     return out
 
+
+
+def celestial_motif(ctx, p, shell, coverage, top, hem):
+    """Small sewn celestial emblems, in the waistcoat's own surface coordinates.
+
+    Project the perimeter rather than a screen-space circle. The moon is on
+    the wearer's right, including in a mirrored facing. Clip at the visible
+    arc and neckline by retaining only motifs completely within that arc;
+    the overlying jacket occludes any remaining covered portions.
+    """
+    span = hem - top
+    if span <= 0.:
+        return
+    sign = ctx.view.lateral
+    def paint(a, v, radius, colour, points):
+        y = top+v*span
+        r = radius*span
+        da = math.degrees(r/max(shell.section(y).rx, .1))
+        coords = [(sign*(a+da*u),y+r*w) for u,w in points]
+        if not all(coverage(b,z)>=0. and visible(ctx,b,.025) for b,z in coords):
+            return
+        p.flat([[ctx.view.project(shell.point(b,z,.04*ctx.fig.k)) for b,z in coords]],colour)
+    circle = [(math.cos(i*math.tau/32),math.sin(i*math.tau/32)) for i in range(32)]
+    # A real crescent perimeter: outer and inner arcs meet at two cusps.
+    offset = .58
+    inner = .90
+    x = (1.+offset**2-inner**2)/(2.*offset)
+    a = math.acos(x)
+    b = math.atan2(math.sin(a),x-offset)
+    moon = [(math.cos(a+(math.tau-2*a)*i/24), math.sin(a+(math.tau-2*a)*i/24))
+            for i in range(25)]
+    moon += [(offset+inner*math.cos(-b-(math.tau-2*b)*i/24),
+              inner*math.sin(-b-(math.tau-2*b)*i/24)) for i in range(1,24)]
+    paint(0.,.26,.086,'#fcd66e',circle)
+    paint(-13.,.57,.082,'#ecf0fa',moon)
+    star = [(math.sin(i*math.pi/5)*(1. if i%2==0 else .42),
+             -math.cos(i*math.pi/5)*(1. if i%2==0 else .42)) for i in range(10)]
+    for a,v in ((-19.,.17),(17.,.40),(-23.,.39),(15.,.70),(-15.,.83),(20.,.90),(3.,.08)):
+        paint(a,v,.034,'#fcd66e',star)
 
 def jacket_details(ctx, p, shell, edge, hem):
     """Quiet welt pockets and edge stitching on the outer jacket surface."""

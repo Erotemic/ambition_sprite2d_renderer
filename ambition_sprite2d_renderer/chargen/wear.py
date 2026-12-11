@@ -78,7 +78,10 @@ def neckline_height(fig: Figure, kind: str, alpha: float) -> float:
         elif kind == 'scoop':
             depth = .105*T * c**1.65
         elif kind == 'collar':
-            depth = .058*T * max(0., 1.-al/39.) + .014*T*c*c
+            o = fig.spec.outfit
+            open_collar = (o.top == 'shirt' and o.outer == 'jacket' and o.outer_open
+                           and o.outer_finish == 'three_piece' and o.suit_style == 'open_collar')
+            depth = (.125 if open_collar else .058)*T * max(0., 1.-al/39.) + .014*T*c*c
         else:
             depth = .060*T * c**1.8
         return base + depth
@@ -754,10 +757,11 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         if not lower:
             pt.flat(loft_region(ctx.view, shirt, hem - 2.2, hem), rib)
     if o.neckline == "collar":
+        collar_color = o.shirt_collar_color or o.top_color
         if fig.anatomical_neck:
-            _folded_collar(ctx, pt, shirt, o.top_color)
+            _folded_collar(ctx, pt, shirt, collar_color)
         else:
-            _collar(ctx, pt, shirt, o.top_color)
+            _collar(ctx, pt, shirt, collar_color)
         if o.top in ("shirt", "blouse"):
             if fig.anatomical_neck and not (o.outer == "coat" and o.outer_cut == "workwear"):
                 start = neckline_height(fig,'collar',0.)+.35*fig.k
@@ -765,7 +769,10 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
                     for run in surface_line(ctx,shirt,[(angle,lerp(start,hem-.3*fig.k,i/30))
                                             for i in range(31)],out=.08*fig.k,thresh=.18):
                         pt.line(run,col,FINE*.58,fixed=True)
-            _buttons(ctx, pt, shirt, [0.0], fig.y_nb + 0.12 * T, hem - 0.06 * T, 4, light(o.top_color, 0.35))
+            button_top = fig.y_nb + .12*T
+            if o.outer == 'jacket' and o.outer_open and o.outer_finish == 'three_piece' and o.suit_style == 'open_collar':
+                button_top = max(button_top,neckline_height(fig,'collar',0.)+.025*T)
+            _buttons(ctx, pt, shirt, [0.0], button_top, hem - 0.06 * T, 4, light(o.top_color, 0.35))
     out = [Part("torso__top", "torso", zmap["torso"] + LAYER["top"], pt.els, "Top", feature=feature)]
     reach = {"short": 0.3 if o.top != "tshirt" else 0.28, "long": 1.0, "rolled": 0.62}[o.sleeves]
     if o.top == "sweater":

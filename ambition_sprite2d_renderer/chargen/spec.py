@@ -364,6 +364,8 @@ class Outfit:
     sleeves: str = "long"
     neckline: str = "collar"
     top_color: str = CLOTH[6]
+    #: Contrasting folded shirt collar showing above a collared sweater.
+    shirt_collar_color: str = ""
     tucked: bool = True
     outer: str = "none"
     outer_length: str = "hip"
@@ -430,8 +432,10 @@ class Outfit:
     #: Tunic skirt extension below the crotch as a fraction of trunk length.
     tunic_extension: float = 0.32
     top_bagginess: float = 0.0
-    #: Period three-piece suit: open jacket, bow tie and watch chain.
+    #: Three-piece suit cut and neckwear: lounge, period or open collar.
     suit_style: str = "lounge"
+    #: Optional surface-projected motif on a three-piece waistcoat.
+    waistcoat_motif: str = "none"
 
 
 @dataclass
@@ -565,6 +569,8 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("outfit", "outer_cut"): "classic",
     ("outfit", "outer_finish"): "plain",
     ("outfit", "suit_style"): "lounge",
+    ("outfit", "waistcoat_motif"): "none",
+    ("outfit", "shirt_collar_color"): "",
     ("outfit", "eyewear_color"): "",
     ("outfit", "eyewear_weight"): 1.0,
     ("hair", "beard_width"): 1.0,
@@ -725,7 +731,8 @@ CHOICES: Dict[str, Sequence[str]] = {
     "outfit.neckline": NECKLINES,
     "outfit.outer": OUTERS,
     "outfit.outer_length": OUTER_LENGTHS,
-    "outfit.suit_style": ("lounge", "period"),
+    "outfit.suit_style": ("lounge", "period", "open_collar"),
+    "outfit.waistcoat_motif": ("none", "celestial"),
     "outfit.bottom": BOTTOMS,
     "outfit.shoes": SHOES,
     "outfit.hat": HATS,
@@ -746,7 +753,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "outfit.gloves": GLOVES,
 }
 #: Colours that may be "" (derived from another colour).
-OPTIONAL_COLORS = ("head.crown_color", "hair.ornament_color", "hair.streak_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color", "outfit.eyewear_color")
+OPTIONAL_COLORS = ("head.crown_color", "hair.ornament_color", "hair.streak_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color", "outfit.eyewear_color", "outfit.shirt_collar_color")
 COLORS = ("palette.skin", "palette.hair", "palette.eyes", "outfit.top_color", "outfit.outer_color", "outfit.bottom_color",
           "outfit.shoe_color", "outfit.hat_color", "outfit.accent_color")
 
@@ -814,6 +821,8 @@ def validate(spec: CharacterSpec) -> List[str]:
     n = spec.hair.ornaments
     if not isinstance(n, int) or isinstance(n, bool) or not 0 <= n <= 6:
         errors.append(f"hair.ornaments={n!r} is not a whole number in [0, 6]")
+    if spec.outfit.shirt_collar_color and (spec.outfit.top != "sweater" or spec.outfit.neckline != "collar"):
+        errors.append("outfit.shirt_collar_color: requires a collared sweater")
     if spec.outfit.bottom_drape == "hanging" and spec.outfit.bottom not in ("skirt", "long_skirt"):
         errors.append("outfit.bottom_drape: hanging requires a skirt")
     if spec.outfit.bottom_cut == "soft_flared" and spec.outfit.bottom_drape != "hanging":

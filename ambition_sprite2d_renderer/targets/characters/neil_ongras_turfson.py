@@ -182,19 +182,19 @@ NEAR_EYE = (1.0, -0.6)
 FAR_EYE = (7.0, -0.8)
 
 
-def _hair_shape(d) -> None:
+def _hair_shape(d, K=K) -> None:
     # Short, and round over all of the top of his head.
     K.oval(d, K.at(-0.6, -5.6), 10.0, 8.8, WHITE)
 
 
-def _hair(d) -> None:
+def _hair(d, K=K) -> None:
     K.poly(d, [K.at(20.0, -8.6), K.at(9.4, -8.6), K.at(7.0, -7.6), K.at(3.0, -8.2), K.at(-0.4, -7.2), K.at(-2.8, -5.4), K.at(-3.6, -2.4),
                K.at(-6.4, -2.0), K.at(-7.2, 3.6), K.at(-5.6, 5.0), K.at(-5.0, 7.0), K.at(-20.0, 7.0), K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
     for x, y in ((-5.0, -9.6), (-1.0, -12.0), (4.0, -12.0), (-7.4, -5.0), (7.4, -10.4), (1.6, -9.6), (-8.0, -0.4)):
         K.oval(d, K.at(x, y), 0.8, 0.6, HAIR_LIGHT)
 
 
-def _face(d) -> None:
+def _face(d, K=K) -> None:
     # His moustache: thick, over all of his lip. No beard.
     K.poly(d, [K.at(2.2, 5.6), K.at(5.2, 4.6), K.at(8.6, 5.2), K.at(9.6, 7.0), K.at(6.0, 6.8), K.at(2.0, 7.4)], HAIR)
     # The round of his cheek.
@@ -351,7 +351,7 @@ def _front_torso():
     return K.solid(("front_blazer",), shape, BLAZER, detail, outline=1.3, rim=0.3, shade=0.4, shade_colour=BLAZER_DARK)
 
 
-def _front_head():
+def _front_head(K=K):
     def shape(d) -> None:
         K.oval(d, K.at(0.0, -1.6), 9.0, 9.4, WHITE)
         K.oval(d, K.at(0.0, 3.6), 7.6, 7.8, WHITE)
@@ -375,7 +375,7 @@ def _front_head():
     return K.solid(("front_head",), shape, SKIN, detail, outline=1.3, rim=0.3, shade=0.35, shade_colour=SKIN_DEEP)
 
 
-def _front_eyes(mode: str):
+def _front_eyes(mode: str, K=K):
     def paint(d) -> None:
         for sx in (-1.0, 1.0):
             c = K.at(3.6 * sx, -0.8)
@@ -393,7 +393,7 @@ def _front_eyes(mode: str):
     return K.piece(("front_eyes", mode), paint)
 
 
-def _front_brows(mood: int):
+def _front_brows(mood: int, K=K):
     def paint(d) -> None:
         up = -1.1 if mood > 0 else 0.0
         inner = 0.9 if mood < 0 else 0.0
@@ -403,7 +403,7 @@ def _front_brows(mood: int):
     return K.piece(("front_brows", mood), paint)
 
 
-def _front_mouth(mode: str):
+def _front_mouth(mode: str, K=K):
     c = K.at(0.0, 9.2)
 
     def paint(d) -> None:
