@@ -246,13 +246,36 @@ def _binary_track(keys):
     return {'const':out[0][1]} if len(out)==1 else {'keys':out}
 
 
-def bind_armor_switches(doc, clips, *, lock=.56, armored=False):
+@dataclass(frozen=True)
+class ArmorSwitch:
+    """One atomic wardrobe change on the authored, normalized clip clock."""
+    phase: float
+    from_armored: bool
+
+    def __post_init__(self):
+        if not math.isfinite(self.phase) or not 0. < self.phase < 1.:
+            raise ValueError('wardrobe switch phase must be strictly inside the clip')
+        if not isinstance(self.from_armored, bool):
+            raise TypeError('wardrobe switch source must be a boolean')
+
+    def reversed(self):
+        return ArmorSwitch(round(1. - self.phase, 12), not self.from_armored)
+
+    def track(self):
+        return {'keys': [[0., float(self.from_armored), 'hold'],
+                         [self.phase, float(not self.from_armored), 'hold']]}
+
+
+def bind_armor_switches(doc, clips, *, transitions, armored=False):
     """Compile a wardrobe switch into ordinary, mutually exclusive channels.
 
     Run *after* the pose compiler, which must still see the original hand
     shape channels. Their gated copies switch on the same clock as clothing,
     even when different views oversample the physical motion differently.
     """
+    for name in clips.keys() & transitions.keys():
+        if clips[name]['loop']:
+            raise ValueError(f'wardrobe transition {name} cannot loop')
     hand_defaults={}
     for p in doc['parts']:
         name=p['name']
@@ -274,7 +297,7 @@ def bind_armor_switches(doc, clips, *, lock=.56, armored=False):
             p['opacity_default']=hand_defaults[channel[6:]]*float(armored)
     for name,clip in clips.items():
         channels=clip['channels']; loop=clip['loop']
-        mode={'keys':[[0.,0.,'hold'],[lock,1.,'hold']]} if name=='transform' else {'const':float(armored)}
+        mode=transitions[name].track() if name in transitions else {'const':float(armored)}
         times={0.,*(k[0] for k in mode.get('keys',()))}
         channels['armor_vis']=mode
         channels['plain_armor_vis']=_binary_track((t,1.-sample_channel_spec(mode,t,loop)) for t in sorted(times))

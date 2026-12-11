@@ -11,13 +11,18 @@ from ...chargen.motion import Clip, Kit, build_library, _cycle
 from ...chargen.ability_parts import ability_part, visible, pointing_hand_parts, glyph
 from ...targets.characters import jeff_hinter as old
 from ...chargen.spec import Body, CharacterSpec, Face, Hair, Outfit, Palette, check
-from .cartoon_head import head_parts
+from .cartoon_head import head_parts, armor_head_parts
+from .combat import COMBAT_CLIPS, build_combat
 
 REVIEW_CLIPS = ('idle', 'walk', 'talk', 'think', 'interact', 'run', 'crouch', 'jump')
 
 SPECIAL_CLIPS = ('hint','visualize_2d','shout_14','shout_3','taunt',
-                 'manifold_shrinkwrap','block','transform')
+                 'manifold_shrinkwrap','block','transform','detransform')
 LOCK = .56  # legacy transformation lock phase
+TRANSITIONS = {'transform': surface_armor.ArmorSwitch(LOCK, False)}
+TRANSITIONS['detransform'] = TRANSITIONS['transform'].reversed()
+RELEASE = TRANSITIONS['detransform'].phase
+_IDLE_ANCHORS = ('plain_idle_anchor','armored_idle_anchor')
 REVIEW_CLIPS += SPECIAL_CLIPS
 
 def character_spec():
@@ -103,17 +108,24 @@ def motion_library(fig, *, armored=False):
     clips['transform']=Clip('transform',24,62,False,[(0.,rest),(.09,held),
         (.14,stages[0]),(.23,stages[1]),(.32,stages[2]),(.41,stages[3]),(.50,stages[4]),
         (.55,stages[4]),(.57,flash),(.64,flash),(.74,held),(.88,stood),(1.,stood)],'front_3q','social')
+    forward=clips['transform']
+    clips['detransform']=replace(forward,name='detransform',
+        keys=[(round(1.-t,12),p) for t,p in reversed(forward.keys)])
     clips['manifold_shrinkwrap']=Clip('manifold_shrinkwrap',20,66,False,[(0.,rest),(.09,held),
         (.14,stages[0]),(.23,stages[1]),(.32,stages[2]),(.41,stages[3]),(.50,stages[4]),
         (.82,stages[4]),(.92,held),(1.,rest)],'front_3q','social')
-    brace=k.guard(relaxed_right=0.,relaxed_left=0.,geometric_arm_depth=1.)
+    # Both forms need the other's exact idle reference, even if the public
+    # clip selection does not include that form or the idle clip itself.
+    armor_idle=[(0.,stood),(.4,stood),(.50,replace(stood,face={**stood.face,'face_blink_vis':1.})),(.58,stood),(1.,stood)]
+    clips['plain_idle_anchor']=replace(clips['idle'],name='plain_idle_anchor')
+    clips['armored_idle_anchor']=replace(clips['idle'],name='armored_idle_anchor',keys=armor_idle)
     if armored:
-        # The post-transform pose is exactly the first steady armored pose.
-        armor_idle=[(0.,stood),(.4,stood),(.50,replace(stood,face={**stood.face,'face_blink_vis':1.})),(.58,stood),(1.,stood)]
         for name in ('idle','idle_side','idle_back'):
             clips[name]=replace(clips[name],keys=armor_idle)
-    clips['block']=(Clip('block',10,82,False,[(0.,stood),(.2,brace),(.85,brace),(1.,stood)],'front_3q','combat')
-                    if armored else replace(clips['manifold_shrinkwrap'],name='block'))
+    if armored:
+        clips.update(build_combat(k,stood))
+    else:
+        clips['block']=replace(clips['manifold_shrinkwrap'],name='block')
     return clips
 
 
@@ -135,17 +147,41 @@ def ability_art(ctx,zmap):
     px,py=ctx.p(shell.point(alpha,f.y_chest+.015*f.T,.4)); wx,wy=ctx.p(f.joints['waist'])
     size=f.hh/25.4
     parts.append(ability_part(ctx,'armor_flash',flash,anchor='torso',offset=((px-wx)/size,(py-wy)/size),size=.78,z=90.))
+    # Plate impact, anchored to the physical right gauntlet; used only by
+    # the armored block and shield-hit clips, not by plain shrinkwrap.
+    for name,radius in (('block_spark_big',6.),('block_spark_small',3.5)):
+        def spark(k,radius=radius):
+            def paint(d):
+                k.poly(d,[(0.,-radius),(radius*.26,-radius*.26),(radius,0.),
+                    (radius*.26,radius*.26),(0.,radius),(-radius*.26,radius*.26),
+                    (-radius,0.),(-radius*.26,-radius*.26)],old.NET,old.NET_DARK,.65)
+                k.oval(d,(0.,0.),radius*.27,radius*.27,(240,255,255,255))
+            return k.piece(('block_impact',radius),paint)
+        parts.append(ability_part(ctx,name,spark,anchor='near_grip',size=1.,z=88.))
     return parts
 
 
-def write(out_dir, *, views=VIEWS, clips=REVIEW_CLIPS, armored=False):
+def write(out_dir, *, views=VIEWS, clips=None, armored=False):
+    if clips is None:
+        clips=REVIEW_CLIPS+(COMBAT_CLIPS if armored else ())
+    clips=tuple(clips)
+    if not armored and set(clips).intersection(COMBAT_CLIPS):
+        raise ValueError('armored combat clips require armored=True')
     spec = character_spec()
     if armored:spec=replace(spec,name='Jeff Hinter Armored Chargen')
     library = motion_library(build(spec),armored=armored)
+    seams=[('transform',0.,'plain_idle_anchor',0.),('transform',1.,'armored_idle_anchor',0.),
+           ('detransform',0.,'armored_idle_anchor',0.),('detransform',1.,'plain_idle_anchor',0.)]
+    if armored:
+        seams.extend((name,1.,'idle',0.) for name in (*COMBAT_CLIPS,'block')
+                     if name not in ('shield_hold','shield_hit') and not name.startswith('smash_charge_'))
+        seams.extend(('smash_'+d,0.,'smash_charge_'+d,0.) for d in ('forward','up','down'))
+        seams.extend(('shield_hit',t,'shield_hold',0.) for t in (0.,1.))
     def callback(fig,view,doc,names):
-        compiled=limb_projection.compile_clips(fig,view,doc,names,mode='readable',library=library,authored_clips=SPECIAL_CLIPS)
-        return surface_armor.bind_armor_switches(doc,compiled,lock=LOCK,armored=armored)
-    with extras.using(head=head_parts,post_head=(ability_art,pointing_hand_parts,surface_armor.armor_parts,surface_armor.manifold_parts)):
+        compiled=limb_projection.compile_clips(fig,view,doc,names,mode='readable',library=library,
+            authored_clips=SPECIAL_CLIPS+COMBAT_CLIPS+_IDLE_ANCHORS,seams=seams)
+        return surface_armor.bind_armor_switches(doc,compiled,transitions=TRANSITIONS,armored=armored)
+    with extras.using(head=head_parts,post_head=(ability_art,pointing_hand_parts,surface_armor.armor_parts,surface_armor.manifold_parts,armor_head_parts)):
         files = rig.write_character(spec, Path(out_dir), clips=callback, library=library,
                                     clips_by_view={v.key:tuple(clips) for v in views})
     surface_armor.sync_editor_defaults(files.svg_path,files.rigs)
@@ -156,9 +192,11 @@ def write(out_dir, *, views=VIEWS, clips=REVIEW_CLIPS, armored=False):
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('output',type=Path)
     p.add_argument('--views',nargs='+',choices=[v.key for v in VIEWS],default=[v.key for v in VIEWS])
-    p.add_argument('--clips',nargs='+',choices=REVIEW_CLIPS,default=list(REVIEW_CLIPS))
+    p.add_argument('--clips',nargs='+',choices=REVIEW_CLIPS+COMBAT_CLIPS)
     p.add_argument('--armored',action='store_true',help='generate the steady armored form on the same rig')
     args=p.parse_args(argv)
+    if not args.armored and args.clips and set(args.clips).intersection(COMBAT_CLIPS):
+        p.error('armored combat clips require --armored')
     files=write(args.output,views=[v for v in VIEWS if v.key in args.views],clips=args.clips,armored=args.armored)
     for path in (files.spec_path,files.svg_path,*files.rigs.values()):print(path)
     return 0

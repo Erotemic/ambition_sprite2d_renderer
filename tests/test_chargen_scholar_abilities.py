@@ -40,7 +40,9 @@ def test_native_ability_art_is_bound_and_hidden_in_idle(scholar):
             for side in ('near','far'):
                 hand=[p for p in doc.parts if p['name'].removeprefix('armor__') in (f'{side}_hand',f'{side}_hand_open',f'{side}_hand_relaxed',f'{side}_hand_point')]
                 assert sum(part_channel_opacity(p,params) for p in hand)==pytest.approx(1.)
-    assert seen=={p['name'] for p in parts}
+    # The two plate-impact parts are reserved for Hinter's armored form.
+    armor_only={'block_spark_big','block_spark_small'} if name=='hinter' else set()
+    assert seen=={p['name'] for p in parts}-armor_only
     # The pose compiler must never silently discard weapon orientation or
     # fixed-stage turn contracts simply because an author opts into a name.
     assert not doc.data['ik_chains'] and not doc.data['ik_legs']

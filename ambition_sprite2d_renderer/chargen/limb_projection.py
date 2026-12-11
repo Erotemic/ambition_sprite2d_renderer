@@ -20,7 +20,7 @@ from .pose3d import ViewSolver, Foot, SIDES, _rot2, _angle, _wrap, solve_reachab
 from .drape import (sewn_open_coat, PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
                     skirt_shape_channels)
 from .mantle import mantle_channels
-from ..authoring.rigdoc import RigDocument
+from ..authoring.rigdoc import RigDocument, sample_channel_spec
 
 MODES = ('legacy', 'direct', 'readable')
 # These are preview authoring clips, not an implicit policy for combat.
@@ -253,17 +253,75 @@ class ProjectedSolver(ViewSolver):
                                                        px_per_cm=self.px)
 
 
-def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None,authored_clips=()):
+def _anchor_pose_endpoint(clip, phase, reference, reference_phase, bones):
+    """Resolve a declared pose seam against the reference clip's FK sample.
+
+    Readability and depth history are clip-local. Identical 3D poses can
+    therefore produce different 2D articulation at a handoff. The caller
+    explicitly declares the seam; copy only spatial channels at that endpoint,
+    preserving the authored motion, timing, face, hand shapes and effects.
+    """
+    channels, source = clip['channels'], reference['channels']
+    for key in sorted(channels.keys() | source.keys()):
+        if key not in bones and not key.startswith(('bone.', 'depth_group.')):
+            continue
+        default=1. if key.endswith(('.scale_x','.scale_y')) else 0.
+        track=channels.get(key,{'const':default})
+        value=sample_channel_spec(source.get(key,{'const':default}),reference_phase,reference['loop'])
+        previous=sample_channel_spec(track,phase,False)
+        if key in bones:
+            value=previous+_wrap(value-previous)
+        if abs(value-previous)<1e-10:
+            continue
+        interp='hold' if key.startswith('depth_group.') else 'linear'
+        if 'const' in track:
+            # A constant spatial channel becomes local to the endpoint, not
+            # a ramp across the entire animation.
+            n=clip['frames'];den=max(1,n-1)
+            times=sorted({0.,1.,1./den if phase==0. else 1.-1./den})
+            keys=[[t,float(track['const']),interp] for t in times]
+        else:
+            keys=[list(k) for k in track['keys']]
+        i=0 if phase==0. else -1
+        if keys[i][0]!=phase:
+            raise ValueError('pose seam requires a sampled endpoint')
+        keys[i][1]=value
+        channels[key]={'keys':keys}
+
+
+def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None,authored_clips=(),seams=()):
     """Compile ordinary poses and explicitly opted-in authored empty-hand clips.
 
     A target may name its own clips, but must not opt out of the item IK or
     stage-turn restrictions. Never silently compile arbitrary combat clips.
+    Optional seams are (clip, endpoint, reference, reference_endpoint) tuples
+    linking identical authored poses. A reference is compiled on demand but
+    is not implicitly included in the published clip set.
     """
     from .motion import build_library,pose_at,_default_of,with_rest_hands
     from .rig import PX_PER_CM
     library=build_library(fig) if library is None else library
     allowed=PREVIEW_CLIPS | frozenset(authored_clips)
     names=[name for name in library if name in allowed] if names is None else list(names)
+    requested=tuple(names)
+    active_seams=[s for s in seams if s[0] in requested]
+    seen=set()
+    for name,phase,reference,reference_phase in active_seams:
+        if phase not in (0.,1.) or reference_phase not in (0.,1.) or (name,phase) in seen:
+            raise ValueError('invalid or duplicate pose seam endpoint')
+        if name==reference or reference not in library or name not in library:
+            raise ValueError('pose seam requires a distinct known reference clip')
+        if library[name].loop:
+            raise ValueError('pose seam target must be a non-looping clip')
+        a,b=library[name],library[reference]
+        ref_phase=0. if b.loop and reference_phase==1. else reference_phase
+        ka,kb=a.keys[0 if phase==0. else -1],b.keys[0 if ref_phase==0. else -1]
+        if ka[0]!=phase or kb[0]!=ref_phase or ka[1]!=kb[1]:
+            raise ValueError('pose seam endpoints must have the same authored pose')
+        seen.add((name,phase))
+        if reference not in names:names.append(reference)
+    if any(reference in {s[0] for s in active_seams} for _,_,reference,_ in active_seams):
+        raise ValueError('pose seam references must be independent of seam targets')
     if not set(names)<=allowed:raise ValueError('unsupported projected preview clip: '+str(set(names)-allowed))
     if not set(names)<=library.keys():raise ValueError('unknown authored clip: '+str(set(names)-library.keys()))
     solver=ProjectedSolver(fig,view,doc,PX_PER_CM,mode=mode)
@@ -332,7 +390,10 @@ def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None,authore
         tracks.update(visibility_tracks(clip))
         result[name]={'loop':clip.loop,'frames':n,'duration_ms':ms,'channels':tracks}
         if clip.contacts:result[name]['contact_cues']=[cue.to_dict() for cue in clip.contacts]
-    return result
+    bones={b['name'] for b in doc['bones']}
+    for name,phase,reference,reference_phase in active_seams:
+        _anchor_pose_endpoint(result[name],phase,result[reference],reference_phase,bones)
+    return {name:result[name] for name in requested}
 
 
 def prepare_art(svg_path,rig_paths,*,mode):

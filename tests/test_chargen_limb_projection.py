@@ -193,3 +193,37 @@ def test_readable_arm_depth_preserves_trunk_and_far_side_order():
         value=sorter.resolve(reach)[channel('far_grip')]
         assert value < 20 if key=='back' else value > 50
         assert DepthSorter(doc,view,1.).resolve(reach)[channel('far_grip')]>50
+
+
+def test_pose_seam_changes_only_the_endpoint_and_spatial_channels():
+    from ambition_sprite2d_renderer.authoring.rigdoc import sample_channel_spec
+    clip={'frames':5,'loop':False,'channels':{
+        'arm':{'keys':[[0.,350.,'linear'],[.5,365.,'linear'],[1.,370.,'linear']]},
+        'bone.arm.scale_y':{'const':.9},'ability_spark_vis':{'const':1.}}}
+    reference={'frames':3,'loop':True,'channels':{
+        'arm':{'const':12.},'bone.arm.scale_y':{'const':.95},'ability_spark_vis':{'const':0.}}}
+    lp._anchor_pose_endpoint(clip,1.,reference,0.,{'arm'})
+    c=clip['channels']
+    assert sample_channel_spec(c['arm'],1.,False)==pytest.approx(372.)
+    assert sample_channel_spec(c['arm'],.5,False)==365.
+    assert sample_channel_spec(c['bone.arm.scale_y'],.75,False)==.9
+    assert sample_channel_spec(c['bone.arm.scale_y'],1.,False)==.95
+    assert c['ability_spark_vis']=={'const':1.}
+
+
+def test_pose_seams_require_identical_poses_and_publish_only_requested_clips(native):
+    from dataclasses import replace
+    from ambition_sprite2d_renderer.chargen.motion import build_library
+    fig,view,doc,*_=native
+    library=build_library(fig)
+    idle=library['idle'];pose=idle.keys[0][1]
+    library['seam_study']=replace(idle,name='seam_study',loop=False,frames=3,
+                                  keys=[(0.,pose),(1.,pose)])
+    opts=dict(library=library,authored_clips=('seam_study',))
+    result=lp.compile_clips(fig,view,doc,['seam_study'],**opts,
+                            seams=[('seam_study',1.,'idle',0.)])
+    assert set(result)=={'seam_study'}
+    library['seam_study']=replace(library['seam_study'],keys=[(0.,pose),(1.,replace(pose,lean=17.))])
+    with pytest.raises(ValueError,match='same authored pose'):
+        lp.compile_clips(fig,view,doc,['seam_study'],**opts,
+                         seams=[('seam_study',1.,'idle',0.)])

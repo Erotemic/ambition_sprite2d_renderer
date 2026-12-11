@@ -38,14 +38,19 @@ def rear_head(kit, view):
                      outline=1.3,rim=.3,shade=.35,shade_colour=old.SKIN_DEEP)
 
 
+def _head_transform(ctx,neck):
+    view=ctx.view.key
+    scale=ctx.fig.hh/25.4*ctx.cv.unit
+    x,y=ctx.cv.xy(neck)
+    flip=-1 if ctx.view.mirrored and view in ('front','back') else 1
+    anchor=-.3 if view in ('front_3q','side') else 0.
+    return f'translate({x:.6f} {y:.6f}) scale({scale*flip:.8f} {scale:.8f}) translate({anchor} -11.5)'
+
+
 def head_parts(ctx, parts, joints):
     view=ctx.view.key
     kit=VectorKit(f'hinter-{view}-legacy')
-    scale=ctx.fig.hh/25.4*ctx.cv.unit
-    x,y=ctx.cv.xy(joints['neck'])
-    flip=-1 if ctx.view.mirrored and view in ('front','back') else 1
-    anchor=-.3 if view in ('front_3q','side') else 0.
-    tf=f'translate({x:.6f} {y:.6f}) scale({scale*flip:.8f} {scale:.8f}) translate({anchor} -11.5)'
+    tf=_head_transform(ctx,joints['neck'])
     out=[p for p in parts if p.bone!='head' or p.name=='neck_upper']
     def add(name,z,xml,channel=None,default=None):
         if xml:
@@ -83,3 +88,35 @@ def head_parts(ctx, parts, joints):
             kit.oval(d,kit.at(*c),2.45,2.35,old.SKIN)
     add('face_blink',55.9,kit.piece(('blink_cover',),cover)+eyes('closed'),'face_blink_vis',0)
     return out
+
+
+
+def armor_head_parts(ctx,zmap):
+    """The legacy single-ear HUD, gated by the same wardrobe as the plates.
+
+    Its unit follows the near ear in the three-quarter and profile views;
+    from the rear only the ear unit is visible, never an eye pane through hair.
+    The placement is in the original head painters' coordinates.
+    """
+    view=ctx.view.key
+    kit=VectorKit(f'hinter-{view}-armor-hud')
+    # (ear center, eye center); the back views cannot see the display pane.
+    ear,eye={
+        'front':((-9.,.8),(-3.4,-.8)),
+        'front_3q':((-5.2,1.),(1.8,-.4)),
+        'side':((-1.6,1.),(6.2,-.4)),
+        'back_3q':((8.5,2.1),None),
+        'back':((8.5,2.1),None),
+    }[view]
+    def paint(d):
+        x,y=ear
+        kit.rrect(d,x-1.8,y-2.4,x+1.8,y+2.4,1.,(112,130,166,255),(16,20,34,255),.6)
+        kit.oval(d,(x,y),.85,.85,old.NET,old.NET_DARK,.35)
+        if eye is not None:
+            ex,ey=eye
+            kit.line(d,[(x+1.5,y-.6),(ex-2.7,ey-.4)],old.NET_DARK,.85)
+            kit.line(d,[(x+1.5,y-.6),(ex-2.7,ey-.4)],old.NET,.42)
+            kit.rrect(d,ex-2.65,ey-1.95,ex+2.65,ey+1.95,.6,(130,236,222,70),old.NET,.44)
+    tf=_head_transform(ctx,ctx.p(ctx.fig.joints['neck']))
+    return [Part('armor__hud','head',57.,[SvgFragment(kit.piece(('hinter_hud',view),paint),tf)],
+                 'Armor - temple HUD','armor_vis',0)]

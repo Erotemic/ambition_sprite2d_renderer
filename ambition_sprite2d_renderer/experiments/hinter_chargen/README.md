@@ -57,3 +57,34 @@ about the authored ground anchor, so one-sided effects no longer shift the
 character off-center in review cells.
 Production remains on the original implementation until native publication
 and gameplay parity are reviewed.
+
+## Reversible wardrobe and armored combat
+
+`detransform` uses the reversed authored pose/effect sequence: it begins in
+armor, releases the wardrobe at phase 0.44 (the complement of the forward
+lock), expands the manifold, and returns to the plain idle pose. The same
+explicit wardrobe gates also switch the original single-ear HUD; the rear
+views show the ear unit rather than an eye pane through the hair.
+
+`--armored` additionally enables the following new fixed-facing clips:
+`shield_hold`, `shield_hit`, `jab`, `jab_2`, `attack_side`, `attack_up`,
+`attack_down`, `smash_forward`, `smash_up`, `smash_down`, the three matching
+`smash_charge_*` holds, and `hurt`. Armored `block` now includes the legacy
+plate impact motif. The offense is newly authored, not a legacy attack
+migration. These clips describe visual poses, not gameplay damage,
+invulnerability, hitboxes, locomotion or combat timing policy.
+
+The opt-in projected compiler `seams` contract ties identical authored
+poses to a reference clip endpoint. It resolves history-dependent FK and
+depth differences at the handoff without changing the authored timeline or
+copying effects. Reference clips can be sampled without publishing them.
+Hinter uses this for both form transitions, charge-to-release, guard hit
+recovery and the armored return to idle. Stage turns and item IK remain
+explicitly unsupported by this compiler.
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.hinter_chargen /tmp/hinter-armored --armored
+python -m ambition_sprite2d_renderer.chargen.motion_review /tmp/hinter-armored /tmp/hinter-combat-review \
+  --views front front_3q side back_3q back \
+  --clips detransform block shield_hit jab attack_side attack_up attack_down smash_forward smash_up smash_down hurt
+```
