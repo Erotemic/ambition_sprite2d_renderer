@@ -866,7 +866,9 @@ class SideGoblinGenerator(CharacterGenerator):
             dt = 1.0 / max(1, frames - 1)
             active: List[int] = []
             points: List[Point] = []
-            frame_shapes = [{} for _ in range(frames)] if name in {"air_forward", "dash_attack", "scrap_flail"} else None
+            frame_shapes = [{} for _ in range(frames)] if name in {
+                "tilt_forward", "attack_up", "air_forward", "dash_attack", "scrap_flail",
+            } else None
             weapon = (name not in self.KICKS | self.BITES | self.PUNCHES and name != "shoulder_check" and
                       LOOK.weapon_contact_outline(LOOK.LOOKS[spec.look], spec.held_item.lower()) is not None)
             r = (1.15 * LOOK.LOOKS[spec.look]["k"] if weapon else 3.) * S

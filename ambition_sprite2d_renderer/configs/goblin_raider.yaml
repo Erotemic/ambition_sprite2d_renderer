@@ -79,6 +79,7 @@ animations:
 - jab_2
 - jab_3
 - dash_attack
+- tilt_forward
 - attack_up
 - attack_down
 - smash_charge
@@ -245,12 +246,12 @@ animation_bindings:
       event: hitbox_active_end
       source: explicit.profile.combat_humanoid
   action.melee.forward:
-    animation: slash
+    animation: tilt_forward
     events:
-    - t: 0.286
+    - t: 0.142857
       event: hitbox_active_start
       source: explicit.profile.combat_humanoid
-    - t: 0.429
+    - t: 0.428571
       event: hitbox_active_end
       source: explicit.profile.combat_humanoid
   action.melee.up:
@@ -265,10 +266,10 @@ animation_bindings:
   action.melee.down:
     animation: attack_down
     events:
-    - t: 0.286
+    - t: 0.142857
       event: hitbox_active_start
       source: explicit.profile.combat_humanoid
-    - t: 0.429
+    - t: 0.428571
       event: hitbox_active_end
       source: explicit.profile.combat_humanoid
   action.melee.dash:

@@ -129,6 +129,7 @@ GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     ("jab_2", 6, 50),
     ("jab_3", 10, 50),
     ("dash_attack", 8, 58),
+    ("tilt_forward", 7, 55),
     ("attack_up", 8, 55),
     ("attack_down", 7, 50),
     # Smashes (one shared charge).
