@@ -139,15 +139,15 @@ ACTOR_METADATA = {
         "locomotion.walk": {"animation": "walk", "events": []},
         "locomotion.run": {"animation": "run", "events": []},
         "action.melee.primary": {
-            "animation": "slash",
+            "animation": "cleaver",
             "events": [
                 {
-                    "t": 0.34,
+                    "t": 0.36,
                     "event": "hitbox_active_start",
                     "source": "explicit.profile.combat_humanoid",
                 },
                 {
-                    "t": 0.58,
+                    "t": 0.48,
                     "event": "hitbox_active_end",
                     "source": "explicit.profile.combat_humanoid",
                 },
@@ -720,6 +720,62 @@ for _name, _frames, _fn in FIGHT:
 X.rows = [("idle", 8, 120), ("walk", 8, 95), ("run", 8, 75), ("jump", 6, 95), ("fall", 6, 95), ("slash", 8, 68), ("hit", 5, 90), ("death", 8, 110),
           ("blink_out", 6, 62), ("blink_in", 6, 62), ("dash", 6, 58)]
 
+CLEAVER_CONTACT = (6, 7)
+DRAW_CONTACT = (5, 6)
+ROOM_STRIKES = (("cleaver", 19, 60, CLEAVER_CONTACT), ("draw_cut", 19, 50, DRAW_CONTACT))
+
+
+@X.row
+def cleaver(i: int, n: int):
+    ready = X.full(P())
+    overhead = hold((8.0, -13.0), -82.0, hip=(-3.0, 6.0), lean=-5.0,
+                    nf=(-13.0, 0.0, 0.0), ff=(12.0, 0.0, 0.0), eyes="wide")
+    cut = hold((21.0, 16.0), 10.0, hip=(3.0, 8.0), lean=17.0,
+               nf=(-14.0, 0.0, 12.0), ff=(17.0, 0.0, 0.0), hem=(6.0, 1.0))
+    bury = hold((20.0, 20.0), 32.0, hip=(5.0, 9.0), lean=20.0,
+                nf=(-14.0, 0.0, 12.0), ff=(17.0, 0.0, 0.0), hem=(6.0, 1.0))
+    return X.keys(i, [(0, ready), (2, WOUND), (4, WOUND), (5, overhead),
+                      (6, cut), (7, bury), (13, bury), (n-1, ready)])
+
+
+@X.row
+def draw_cut(i: int, n: int):
+    ready = X.full(P())
+    chamber = hold((4.0, 27.0), 149.0, hip=(-1.0, 8.0), lean=14.0,
+                   nf=(-12.0, 0.0, 8.0), ff=(12.0, 0.0, 0.0), hem=(5.0, 1.0))
+    turn = hold((11.0, 26.0), 32.0, hip=(2.0, 10.0), lean=18.0,
+                nf=(-13.0, 0.0, 8.0), ff=(14.0, 0.0, 0.0), hem=(6.0, 1.0))
+    cut = hold((22.0, 24.0), 16.0, hip=(6.0, 10.0), lean=21.0,
+               nf=(-16.0, 0.0, 12.0), ff=(18.0, 0.0, 0.0), hem=(7.0, 1.0))
+    rise = hold((24.0, 16.0), 1.0, hip=(6.0, 8.0), lean=18.0,
+                nf=(-16.0, 0.0, 10.0), ff=(18.0, 0.0, 0.0), hem=(7.0, 2.0))
+    return X.keys(i, [(0, run(0, 8)), (2, chamber), (3, chamber), (4, turn),
+                      (5, cut), (6, rise), (8, F_UP_FRONT), (11, F_UP_FRONT), (n-1, ready)])
+
+
+X.rows += [(row, frames, frame_ms) for row, frames, frame_ms, _ in ROOM_STRIKES]
+
+
+def _blade_hitbox(row, count, active):
+    """Map the blade from the sword grip to each contact frame."""
+    frames = [{"poly": []} for _ in range(count)]
+    sx, sy = (out / source for out, source in zip(K.out, K.frame))
+    blade = [(GUARD_AT+2.0, -3.0), (GUARD_AT+.9*BLADE, -5.3),
+             (GUARD_AT+BLADE+1.0, -3.2), (GUARD_AT+.87*BLADE, .9), (GUARD_AT+2.0, 3.2)]
+    for i in active:
+        ctx = X.frame_context(row, i, count)
+        angle = float(ctx.pose["blade"])
+        hand_x, hand_y = ctx.hand
+        frames[i]["poly"] = [((hand_x + x)*sx, (hand_y + y)*sy)
+                             for x, y in (R.turned(point, angle) for point in blade)]
+    xs, ys = zip(*(point for frame in frames for point in frame["poly"]))
+    return {"frames": frames, "poly": [(min(xs), min(ys)), (max(xs), min(ys)),
+                                      (max(xs), max(ys)), (min(xs), max(ys))]}
+
+
+X.attack_hitboxes = {row: _blade_hitbox(row, count, active)
+                     for row, count, _, active in ROOM_STRIKES}
+
 # ---- What the sword does ----------------------------------------------------------
 
 
@@ -728,14 +784,15 @@ def _trail(ctx):
     one, thin and clear where it started, wide and bright at the blade. It
     is light and not a thing: it has no outline. Nothing is in front of the
     blade, and a blade that does not move leaves nothing."""
-    before = X.full(X.poses["slash"](ctx.i - 1, ctx.n))
-    now = ctx.pose
-    a0, a1 = float(before["blade"]), float(now["blade"])
-    if a1 - a0 < 20.0 or not 0.35 <= ctx.u <= 0.62:
+    before = X.frame_context(ctx.anim, ctx.i - 1, ctx.n)
+    a0, a1 = float(before.pose["blade"]), float(ctx.pose["blade"])
+    delta = a1 - a0
+    trail_angle = 12.0 if ctx.anim == "draw_cut" else 20.0
+    if abs(delta) < trail_angle:
         return None
-    a0 = max(a0, a1 - 80.0)
-    dx = (float(before["na"][0]) - float(now["na"][0])) * U * 0.6
-    dy = (float(before["na"][1]) - float(now["na"][1])) * U * 0.6
+    a0 = a1 - math.copysign(min(abs(delta), 80.0), delta)
+    dx = (before.hand[0] - ctx.hand[0]) * 0.6
+    dy = (before.hand[1] - ctx.hand[1]) * 0.6
     reach = GUARD_AT + BLADE
     steps = 10
     outer, inner = [], []
@@ -761,7 +818,9 @@ def _trail(ctx):
 
 def _effects(ctx) -> List[Stamp]:
     out: List[Stamp] = []
-    if ctx.anim == "slash" and ctx.i > 0:
+    if ((ctx.anim == "slash" and ctx.i > 0 and 0.35 <= ctx.u <= 0.62)
+            or (ctx.anim == "cleaver" and ctx.i in CLEAVER_CONTACT)
+            or (ctx.anim == "draw_cut" and ctx.i in DRAW_CONTACT)):
         trail = _trail(ctx)
         if trail is not None:
             out.append((trail, pin(ctx.hand), "cut", 0.0))
@@ -911,16 +970,8 @@ def notice(i: int, n: int):
              nf=(-9.0, 0.0, 0.0), ff=(9.0, 0.0, 0.0), blade=-14.0 + 2.0 * s, eyes="wide", brows=-1.0, hem=(1.0, 1.0))
 
 
-@X.row
-def windup(i: int, n: int):
-    # The great cut held back: down on bent knees, the sword high over his far
-    # shoulder in both hands, its point behind him, his mask on you.
-    s = (0.0, 1.0, -1.0)[i % 3]
-    return hold((-4.0, -9.0 + 0.4 * s), -152.0 + 2.0 * s, hip=(-5.0, 7.0), lean=-12.0, head=(0.0, 0.0, -4.0 + s), nab=-1.0, fab=-1.0,
-                nf=(-13.0, 0.0, 0.0), ff=(11.0, 0.0, 0.0), eyes="wide", hem=(5.0, 2.0))
-
-
-X.rows = list(X.rows) + [("notice", 3, 110), ("windup", 3, 90)]
+# Each attack clip includes its own startup pose.
+X.rows = list(X.rows) + [("notice", 3, 110)]
 
 
 # ---- His reactions (docs/planning/demos/smash-expressive-fighter-poses.md) -----
