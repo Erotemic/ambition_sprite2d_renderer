@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import List, Sequence, Tuple
+from typing import List, Tuple
 
 from ...authoring.surface_gait import Gait
 
@@ -97,7 +97,7 @@ def _render_frame(anim: str, i: int, n: int):
         lids, tail = 0.75, 0.8
         dx = -2.0
     elif anim == "attack_side":
-        # The spit: the head goes forward fast, and the glob flies.
+        # The head drives forward as the muzzle releases the shot.
         u = t
         thrust = math.sin(math.pi * min(1.0, u * 1.6)) if u < 0.62 else max(0.0, 1.0 - (u - 0.62) / 0.38) * 0.4
         neck_lean = -22.0 + 44.0 * thrust
@@ -219,19 +219,13 @@ def _render_frame(anim: str, i: int, n: int):
     f.poly(_wool_edge(*Hd((-1.0, -6.0))[0], 5.0, 3.0, 4, 1.0), WOOL)
     ear(True)
 
-    if spit:
-        # The glob flies straight out of the mouth, with a spray of drops.
+    if anim == "attack_side" and i == 2:
+        # Small drops mark the release at the lips.
         mx, my = Hd((19.0, 5.0))[0]
-        if 0.15 < spit < 0.9:
-            d = 6.0 + 40.0 * (spit - 0.15) / 0.75
-            gx = min(116.0, mx + d)
-            f.ellipse(gx, my + 1.0, 5.4, 4.2, SPIT, body=False)
-            f.ellipse(gx + 1.4, my - 0.4, 2.0, 1.5, SPIT_LIGHT, body=False)
-            for k in range(4):
-                f.ellipse(max(mx + 2.0, gx - 6.0 - k * 4.0), my + 1.0 + (k - 1.5) * 1.6, 1.4 - 0.2 * k, 1.2 - 0.2 * k, K.alpha(SPIT, 0.85), body=False)
-        if spit > 0.1:
-            # The face of a llama that has just spat: the lower lip hangs.
-            f.ink(Hd((12.0, 8.0), (16.0, 9.6)), 1.1, NOSE)
+        for x, y, r in ((2.0, 1.5, 1.0), (5.0, -2.0, 1.1), (6.0, 2.5, 0.8)):
+            f.dot(mx + x, my + y, r, SPIT_LIGHT)
+    if spit > 0.1:
+        f.ink(Hd((12.0, 8.0), (16.0, 9.6)), 1.1, NOSE)
     if alarm:
         A.alarm_mark(f, min(118.0, top[0] + 22.0), 17.0)
     return A.finish(f, fade=fade, width=1.4)

@@ -74,7 +74,7 @@ def _render_frame(anim: str, i: int, n: int):
     rng = random.Random(f"taotie:{anim}:{i}")
     f = K.Frame(FRAME_SIZE)
     cx, cy, sx, sy, lean = 62.0, 68.0, 1.0, 1.0, 0.0
-    look, eyes, glow, curl, jet, kick, flakes, alarm, fade = 1.0, "open", 0.0, 0.0, 0.0, 0.0, 0.0, False, 1.0
+    look, eyes, glow, curl, jet, flakes, alarm, fade = 1.0, "open", 0.0, 0.0, 0.0, 0.0, False, 1.0
     crack, fall, wings = 0.0, 0.0, math.sin(cyc)
     if anim == "idle":
         cy += 2.5 * math.sin(cyc)
@@ -96,7 +96,7 @@ def _render_frame(anim: str, i: int, n: int):
         wings = 1.0
     elif anim == "attack_side":
         spit = math.sin(math.pi * min(1.0, t * 1.4))
-        jet, kick, glow = spit, spit, 1.0 - t
+        jet, glow = spit, 1.0 - t
         lean, eyes = -10.0 * spit, "narrow"
         cx -= 6.0 * spit
         wings = -1.0
@@ -213,17 +213,12 @@ def _render_frame(anim: str, i: int, n: int):
             # The tusks at the corners of the mouth, curled up.
             limb([(side * 15.0, 12.0), (side * 19.0, 20.0), (side * 22.0, 18.0)], 3.0, FANG)
 
-    if jet > 0.05:
-        # A gob of molten bronze, out of the mouth to the front.
+    if anim == "attack_side" and i == 2:
+        # The lip flashes at release. Hot drops stay at the mouth.
         x0, y0 = P(14.0, 18.0)
-        reach = 10.0 + 34.0 * jet
-        bx = min(112.0, x0 + reach)
-        f.glow_line([(x0, y0), (bx, y0 + 4.0 * jet)], 4.0 * jet, K.alpha(MOLTEN, 0.6))
-        f.ellipse(bx, y0 + 4.0 * jet, 8.0 * jet + 1.0, 6.0 * jet + 1.0, MOLTEN)
-        f.ellipse(bx - 1.6, y0 + 3.0 * jet, 2.6 * jet + 0.6, 1.8 * jet + 0.4, MOLTEN_LIGHT, body=False)
-        for k in range(4):
-            u = (k + 1) / 5.0
-            f.dot(x0 + reach * u * 0.8, y0 + 3.0 * u + rng.uniform(-3.0, 3.0), 1.4, MOLTEN)
+        f.glow(x0, y0, 8.0, K.alpha(MOLTEN, 0.4))
+        for x, y, r in ((1.0, 2.0, 1.7), (4.0, -0.5, 1.1), (5.0, 3.5, 0.8)):
+            f.dot(x0 + x, y0 + y, r, MOLTEN_LIGHT)
     if flakes > 0.05:
         # Verdigris flakes off it.
         for k in range(8):
