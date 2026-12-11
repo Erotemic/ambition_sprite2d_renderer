@@ -1273,49 +1273,109 @@ def waist_contact_surface(ctx, y):
     return shell, max(shell.top,min(shell.bottom,ctx.plan['top_hem']-.2*fig.k,y))
 
 
-def standing_collar(ctx, pt, shell, edge, color, trim, *, rise=.095):
-    """A shaped stand sewn into an open coat's facing.
+def standing_collar_surface(fig, shell, edge, *, rise=.135):
+    """A stiff open stand, with a free raised rim and a sewn lower edge.
 
-    The upper rings follow the neck with wearing ease, the lower rings
-    follow the actual outer shell. The front tips are cut lower than the
-    nape, and the gold piping runs around the cut edge, not the attachment
-    ring. Paint on the torso above the rotating neck sleeve, but below the
-    head: the stand is outside the neck and never rotates with the head.
+    The upper lip is wider than the throat: this is cloth standing away
+    from the neck, not a second skin tube. Keep the attachment ring on the
+    coat exactly, so the collar follows the torso in every facing.
     """
-    fig = ctx.fig
     T, k = fig.T, fig.k
     top = max(fig.neck.top, fig.y_nb-rise*T)
-    base = fig.y_nb+.052*T
-    split = fig.y_nb
-    # Evaluate the coat attachment exactly; interpolate the neck-to-coat
-    # transition instead of placing a straight rectangular band on skin.
-    heights = sorted({top, lerp(top, split, .45), split, base})
-    def section(y):
-        r = fig.neck.section(y) if y < split else shell.section(y)
-        ease = (1.05*k*(1.-smoothstep(top,base,y)) if y < split else 0.)
-        return replace(r,y=y,rx=r.rx+ease,rzf=r.rzf+ease,rzb=r.rzb+ease)
-    collar = Loft([section(y) for y in heights], shape_preserving=True)
-    base_angle = edge(base,.12*k)
-    top_angle = min(76.,max(48.,base_angle+12.))
+    base = fig.y_nb+.048*T
+    neck = fig.neck.section(top)
+    # Slight outward roll at the free edge; more fitted near the root.
+    high = smoothstep(.052,.135,rise)
+    lip = replace(neck, y=top, rx=neck.rx+lerp(1.05,2.75,high)*k,
+                  rzf=neck.rzf+lerp(.95,2.0,high)*k,
+                  rzb=neck.rzb+lerp(.95,1.55,high)*k,sq=lerp(2.,2.65,high))
+    mid_y = lerp(top,fig.y_nb,.65)
+    r = fig.neck.section(mid_y)
+    mid = replace(r,y=mid_y,rx=r.rx+1.15*k,rzf=r.rzf+1.05*k,rzb=r.rzb+1.05*k)
+    root = shell.section(base)
+    shoulder = shell.section(fig.y_nb)
+    collar = Loft([lip,mid,shoulder,root],shape_preserving=True)
+    base_angle = edge(base)
+    top_angle = min(82.,max(49.,base_angle+17.))
     def gap(y):
-        return lerp(top_angle,base_angle,smoothstep(top,base,y))
+        return lerp(top_angle,base_angle,(y-top)/(base-top))
     def rim(a):
-        # Low, rounded front tips, full height around the sides and nape.
-        return top+.034*T*(1.-smoothstep(top_angle,102.,abs(wrap180(a))))
+        # Pointed raised front corners; lower nape so the collar does not
+        # swallow the hair. Use the same profile for all directions.
+        aa=abs(wrap180(a))
+        return top+.022*T*smoothstep(80.,180.,aa)
     def margin(a,y):
         return min((abs(wrap180(a))-gap(y))*.2,y-rim(a))
+    return collar,margin,rim,gap
+
+
+def standing_collar(ctx, pt, shell, edge, color, trim, *, rise=.135, lining=None):
+    """Render an open collar's outer wall and optional interior separately.
+
+    The inside wall belongs behind the neck; the outside wall belongs in
+    front of the rotating neck sleeve. No head-bone artwork is required.
+    """
+    fig=ctx.fig; k=fig.k
+    collar,margin,rim,gap=standing_collar_surface(fig,shell,edge,rise=rise)
+    top,base=collar.top,collar.bottom
+    if lining is not None:
+        # Opposite visible arc, projected back into the original camera.
+        # Reversing pitch as well as yaw preserves projected height.
+        other=replace(ctx.view,yaw=ctx.view.yaw+180.,pitch=-ctx.view.pitch)
+        inside=collar.shell(-.20*k)
+        polys=loft_region(other,inside,top,base,margin,step=.20*k)
+        lining.region([[(-x,y) for x,y in poly] for poly in polys],
+                      shade(color,.38),outline=FINE*.90)
     polys = _open_join_ink(ctx,pt,collar,top,base,margin,omit='bottom')
-    pt.flat(polys,shade(color,.16))
+    pt.flat(polys,light(color,.06))
     pt.flat(loft_region(ctx.view,collar,top,base,
-                        lambda a,y:min(margin(a,y), (abs(wrap180(a))-90.)*.16)),
-            shade(color,.28))
-    # Trim follows the cut boundary, including the lowered tips. Sample
-    # points only where that boundary belongs to cloth, not across the gap.
+                        lambda a,y:min(margin(a,y), (abs(wrap180(a))-95.)*.16),step=.22*k),
+            shade(color,.19))
+    # A small dark inside lip and a crisp stitched rim show the thickness
+    # of the folded cloth. Do not trace the attachment ring as a necklace.
+    pt.flat(loft_region(ctx.view,collar,top,base,
+        lambda a,y:min(margin(a,y),rim(a)+.52*k-y),step=.16*k),shade(color,.27))
     for sign in (-1.,1.):
-        angles = [top_angle+(180.-top_angle)*i/40 for i in range(41)]
-        surface_polyline(ctx,pt,collar,[(sign*a,rim(a)+.12*k) for a in angles],trim,FINE*1.20)
-        ys = [lerp(rim(top_angle)+.12*k,base,i/24) for i in range(25)]
-        surface_polyline(ctx,pt,collar,[(sign*gap(y),y) for y in ys],trim,FINE*1.20)
+        angles=[gap(top)+(180.-gap(top))*i/48 for i in range(49)]
+        surface_polyline(ctx,pt,collar,[(sign*a,rim(a)+.12*k) for a in angles],trim,FINE*1.15)
+        ys=[lerp(top+.14*k,base,i/32) for i in range(33)]
+        surface_polyline(ctx,pt,collar,[(sign*gap(y),y) for y in ys],trim,FINE*1.15)
+
+
+def standing_collar_parts(ctx, shell, edge, color, trim, *, feature, rise=.135,
+                          name='torso__outer_collar'):
+    """Keep the collar attached to the garment, on either side of the neck."""
+    front, back=ctx.new(),ctx.new()
+    standing_collar(ctx,front,shell,edge,color,trim,rise=rise,lining=back)
+    return [Part(name+'_lining','torso',25.8,back.els,'Collar interior',
+                 feature=feature,depth_layer='fixed'),
+            Part(name,'torso',35.0,front.els,'Raised coat collar',
+                 feature=feature,depth_layer='fixed')]
+
+
+
+def lapel_fold_surface(fig, shell, edge, width, top, bottom):
+    """Lift the folded facing away from the original cloth surface.
+
+    The roll is thickest beside the opening, tapers to the outer edge and
+    disappears with the point of the lapel. Retain the original fitted
+    profile and any existing anatomical relief instead of resampling it.
+    """
+    k=fig.k
+    def relief(a,y):
+        if not top <= y <= bottom:
+            return 0.
+        w=width(y)
+        if w <= 0.:
+            return 0.
+        lo,hi=edge(y),edge(y,w)
+        if hi-lo < 1e-6:
+            return 0.
+        u=(abs(wrap180(a))-lo)/(hi-lo)
+        return (.72*k*smoothstep(0.,1.6*k,w)*smoothstep(-.30,.10,u)
+                *(1.-smoothstep(.18,1.,u)))
+    return GarmentLoft([r.y for r in shell.keys],shell.section,
+                       [*shell.bumps,relief],shell.forward_bumps)
 
 
 def _formal_facings(ctx, pt, shell, edge, color, bottom):
@@ -1336,10 +1396,11 @@ def _formal_facings(ctx, pt, shell, edge, color, bottom):
     def facing(a,y):
         a=abs(wrap180(a))
         return min(a-edge(y),edge(y,width(y))-a)*.2
-    pt.flat(loft_region(ctx.view,shell,top,tip,facing,step=.22*k),shade(color,.26))
+    folded=lapel_fold_surface(fig,shell,edge,width,top,tip)
+    pt.flat(loft_region(ctx.view,folded,top,tip,facing,step=.18*k),shade(color,.26))
     ys=sorted({lerp(top,tip,i/36) for i in range(37)}|{lerp(top,tip,u) for u,_ in knots})
     for sign in (-1.,1.):
-        surface_polyline(ctx,pt,shell,[(sign*edge(y,max(.08*k,width(y)-.28*k)),y) for y in ys],gold,FINE*1.10)
+        surface_polyline(ctx,pt,folded,[(sign*edge(y,max(.08*k,width(y)-.28*k)),y) for y in ys],gold,FINE*1.10)
         # The straight placket begins where the lapel ends. A second gold
         # stripe inside the lapel would obscure the notch at sprite scale.
         surface_polyline(ctx,pt,shell,[(sign*edge(y,.28*k),y) for y in (lerp(tip,bottom,i/24) for i in range(25))],gold,FINE*1.10)
@@ -1609,13 +1670,16 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float], *, frock_sweep=0.) -> List[Par
             out += inner_parts(ctx, feature, shell)
             _lapels(ctx, pt, shell, edge, col)
             jacket_details(ctx, pt, shell, edge, torso_bottom)
+            if fig.anatomical_neck:
+                out += standing_collar_parts(ctx,shell,edge,col,shade(col,.30),
+                                             feature=feature,rise=.052)
         elif frock:
             from .suit import inner_parts, frock_details, frock_back_tab
             out += inner_parts(ctx, feature, shell, cravat=True)
             _lapels(ctx, pt, shell, edge, col)
             frock_details(ctx, pt, shell, edge, torso_bottom)
             frock_back_tab(ctx,pt,shell)
-            standing_collar(ctx, pt, shell, edge, col, shade(col,.25), rise=.085)
+            out += standing_collar_parts(ctx,shell,edge,col,light(col,.28),feature=feature)
         elif formal:
             _formal_facings(ctx,pt,shell,edge,col,torso_bottom)
         elif workwear:
@@ -1681,9 +1745,9 @@ def _lapels(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str) -> None:
         broad = fig.spec.outfit.outer == "coat"
         bottom = fig.y_chest + (.17 if broad else .10)*fig.T
         span = bottom-top
-        knots = ((0., .85),(.23, 3.35),(.34, 3.0),(.40, 1.65),
-                 (.48, 4.35),(.64, 3.65),(1., 0.))
-        scale = fig.k*(1.18 if broad else 1.)
+        knots = ((0., 1.45),(.20, 4.15),(.32, 3.85),(.38, 1.55),
+                 (.43, 5.35),(.62, 4.05),(1., 0.))
+        scale = fig.k*(1.12 if broad else 1.)
         def inset(y):
             u = max(0.,min(1.,(y-top)/span))
             for (a,x),(b,z) in zip(knots,knots[1:]):
@@ -1700,20 +1764,33 @@ def _lapels(ctx: Ctx, pt: Paint, shell: Loft, edge, color: str) -> None:
         al = abs(wrap180(a))
         return min(al-edge(y),edge(y,inset(y))-al)*.2
 
-    pt.flat(loft_region(ctx.view,shell,top,bottom,facing,step=.25*fig.k),
-            light(color,.105) if fig.anatomical_neck else shade(color,.09))
+    folded=(lapel_fold_surface(fig,shell,edge,inset,top,bottom)
+            if fig.anatomical_neck else shell)
+    pt.flat(loft_region(ctx.view,folded,top,bottom,facing,step=.18*fig.k),
+            light(color,.17) if fig.anatomical_neck else shade(color,.09))
+    if fig.anatomical_neck:
+        # A darker roll next to the opening and a broad lit folded face.
+        def roll(a,y):
+            return min(facing(a,y),(edge(y,inset(y)*.24)-abs(wrap180(a)))*.2)
+        pt.flat(loft_region(ctx.view,folded,top,bottom,roll,step=.18*fig.k),shade(color,.12))
     for sign in (-1.,1.):
         ys = [lerp(top,bottom,i/28.) for i in range(29)]
         if fig.anatomical_neck:
             ys = sorted(set(ys+[top+u*(bottom-top) for u,_ in knots]))
-        for run in surface_line(ctx,shell,[(sign*edge(y,inset(y)),y) for y in ys],out=.06*fig.k,thresh=.12):
-            pt.line(run,shade(color,.32),FINE*.87,smooth=False)
+        for run in surface_line(ctx,folded,[(sign*edge(y,inset(y)),y) for y in ys],out=.06*fig.k,thresh=.12):
+            pt.line(run,shade(color,.47) if fig.anatomical_neck else shade(color,.32),
+                    FINE*1.18 if fig.anatomical_neck else FINE*.87,smooth=False)
         if fig.anatomical_neck:
             # A short gorge seam separates the collar from the lapel.
-            y = lerp(top,bottom,.40)
+            y = lerp(top,bottom,.38)
             pts = [(sign*edge(y,inset(y)*i/8.),y) for i in range(9)]
-            for run in surface_line(ctx,shell,pts,out=.08*fig.k,thresh=.14):
-                pt.line(run,shade(color,.26),FINE*.72,smooth=False)
+            for run in surface_line(ctx,folded,pts,out=.08*fig.k,thresh=.14):
+                pt.line(run,shade(color,.45),FINE*.95,smooth=False)
+            # Highlight just inside the free lapel edge, stopping short of
+            # its taper. A selective edge, not another full black border.
+            ys=[lerp(top,bottom,i/32.) for i in range(14,30)]
+            surface_polyline(ctx,pt,folded,[(sign*edge(y,inset(y)*.84),y) for y in ys],
+                             light(color,.27),FINE*.66)
 
 
 

@@ -18,7 +18,7 @@ from ...chargen.spec import CharacterSpec, Body, Face, Hair, Outfit, Palette
 from ...chargen.drawkit import Part, SIDES, surface_polyline
 from ...chargen.garment import outer_shell, fitted_top
 from ...chargen.geometry import VIEWS, loft_region
-from ...chargen.wear import opening_edge, outer_sleeve_profile, standing_collar
+from ...chargen.wear import opening_edge, outer_sleeve_profile, standing_collar_parts
 from ...chargen.svgout import FINE, shade
 from ...targets._authority_insignia import CONTOURS
 from . import mallory, head
@@ -184,8 +184,8 @@ def uniform_parts(ctx,zmap):
     fig=ctx.fig;T=fig.T;k=fig.k
     shell=outer_shell(ctx).shell(.18*k)
     pt=ctx.new()
-    collar=ctx.new()
-    standing_collar(ctx,collar,shell,opening_edge(fig,shell,16.,28.),NAVY,GOLD)
+    collars=standing_collar_parts(ctx,shell,opening_edge(fig,shell,16.,28.),NAVY,GOLD,
+                                  feature='outer:coat',rise=.105,name='ga_standing_collar')
     # The Authority seal is pinned directly to the burgundy waistcoat.
     # There is no cravat or pale fabric backing under the badge.
     if ctx.view.facing(0)>.08:
@@ -215,8 +215,7 @@ def uniform_parts(ctx,zmap):
         for a in (151.,209.):
             if ctx.view.facing(a)>.15:
                 pt.dot(ctx.p(shell.point(a,(y0+y1)/2,.14*k)),.023*T,GOLD)
-    parts=[Part('ga_formal_torso','torso',33.5,pt.els,'GA seal and tailoring'),
-           Part('ga_standing_collar','torso',35.0,collar.els,'GA standing collar',depth_layer='fixed')]
+    parts=[Part('ga_formal_torso','torso',33.5,pt.els,'GA seal and tailoring'),*collars]
     # Relaxed hands are now emitted by the shared CharGen hand builder.
     for depth,side,_ in SIDES:
         for upper in (True,False):

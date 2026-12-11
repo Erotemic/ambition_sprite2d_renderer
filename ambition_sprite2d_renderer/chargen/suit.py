@@ -168,7 +168,9 @@ def jacket_details(ctx, p, shell, edge, hem):
 def frock_opening(fig, shell, *, sweep=0.):
     """High collar, close chest and a released waist on a period coat."""
     def width_scale(y):
-        return .64+.48*smoothstep(fig.y_under, fig.y_belt, y)
+        # Open the throat and chest enough for the folded shirt points
+        # and lapels. Keep the belt and hanging-panel cut unchanged.
+        return .64+.34*(1.-smoothstep(fig.y_sh,fig.y_under,y))+.48*smoothstep(fig.y_under, fig.y_belt, y)
     edge = opening_edge(fig, shell, 25., 17., width_scale=width_scale)
     if not sweep:
         return edge
