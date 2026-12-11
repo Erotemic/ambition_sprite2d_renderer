@@ -51,7 +51,7 @@ ACTOR_METADATA = {
         "interactions": {"talk": False, "trade": None, "carry": None, "open_doors": []},
     },
     "brain": {"default_preset": "melee_brute_striker"},
-    "actions": {"default_preset": "striker_swipe"},
+    "actions": {"default_preset": "evil_zombie_bite"},
     "visual": {"default_pose": "idle", "portrait": {"animation": "idle", "frame": 0}},
     "tags": TRAITS,
     "sockets": {},
@@ -62,10 +62,10 @@ ACTOR_METADATA = {
         "traversal.jump": {"animation": "jump", "events": []},
         "traversal.fall": {"animation": "fall", "events": []},
         "action.melee.primary": {
-            "animation": "slash",
+            "animation": "attack_side",
             "events": [
-                {"t": 0.5, "event": "hitbox_active_start", "source": "explicit.profile.combat_humanoid"},
-                {"t": 0.7, "event": "hitbox_active_end", "source": "explicit.profile.combat_humanoid"},
+                {"t": 0.4, "event": "hitbox_active_start", "source": TARGET_NAME},
+                {"t": 0.6, "event": "hitbox_active_end", "source": TARGET_NAME},
             ],
         },
         "combat.hurt": {"animation": "hit", "events": []},
@@ -463,7 +463,7 @@ def slash(i: int, n: int):
 
 
 #: Lunged forward, his arms round you, his teeth at you.
-GRAB = P(hip=(8.0, 6.0), lean=30.0, head=(3.0, 1.0, -4.0), na=(24.0, 2.0), fa=(22.0, 6.0), nh="open", fh="open", nf=(-12.0, 0.0, 20.0),
+GRAB = P(hip=(8.0, 6.0), lean=30.0, head=(3.0, 1.0, -4.0), na=(24.0, 10.0), fa=(22.0, 15.0), nh="open", fh="open", nf=(-12.0, 0.0, 20.0),
          ff=(12.0, 0.0, 0.0), mouth="big", hem=(4.0, 0.0))
 
 
@@ -473,10 +473,13 @@ LUNGE_BACK = P(hip=(-3.0, 3.0), lean=2.0, head=(0.6, 0.6, -8.0), na=(14.0, 0.0),
 
 @X.row
 def attack_side(i: int, n: int):
-    # He leans back, lunges with both arms, and bites.
-    back = LUNGE_BACK
+    # He lunges, bites once, then lowers his arms.
     bite = dict(GRAB, head=(3.6, 1.6, 6.0), mouth="grit")
-    return X.keys(shot(i, n), [(0.0, X.full(P())), (0.25, back), (0.45, GRAB, "out"), (0.6, bite), (0.72, GRAB), (0.84, bite), (1.0, X.full(P()))])
+    spent = dict(GRAB, lean=34.0, head=(1.8, 0.0, 21.0), na=(11.0, 27.0), fa=(7.0, 24.0), nh="soft", fh="soft", mouth="open")
+    return X.keys(shot(i, n), [
+        (0.0, X.full(P())), (0.32, LUNGE_BACK), (0.43, GRAB, "out"),
+        (0.54, bite), (0.68, spent, "out"), (0.80, spent), (1.0, X.full(P())),
+    ])
 
 
 STRUCK = P(hip=(-4.0, 3.0), lean=-12.0, head=(-1.6, 0.0, -24.0), na=(12.0, -6.0), fa=(10.0, 16.0), nh="open", fh="soft", nf=(-8.0, 0.0, 0.0),
@@ -563,7 +566,7 @@ def _effects(ctx) -> List[Stamp]:
         old = max(-100.0, now - 70.0)
         reach = math.dist(ctx.shoulder, ctx.hand) + 6.0
         out.append((R.swoosh(K, round(reach), int(round(old)), int(round(now)), 3.0, IMPACT, IMPACT_DARK), ctx.shoulder, "swipe_trail", 0.0))
-    elif anim == "attack_side" and 0.56 <= u <= 0.88 and ctx.pose["mouth"] == "grit":
+    elif anim == "attack_side" and 0.48 <= u <= 0.62 and ctx.pose["mouth"] == "grit":
         tip: Point = (ctx.head[0] + 11.0, ctx.head[1] + 6.0)
         out.append((R.burst(K, 7.0, IMPACT, IMPACT_DARK, 8), tip, "bite", 0.0))
     elif anim == "death" and 0.6 <= u <= 0.9:
