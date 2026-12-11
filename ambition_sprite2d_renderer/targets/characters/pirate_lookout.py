@@ -112,10 +112,10 @@ ACTOR_METADATA = {
             ],
         },
         "action.ranged.primary": {
-            "animation": "slash",
+            "animation": "shoot",
             "events": [
                 {
-                    "t": 0.5,
+                    "t": 2 / 6,
                     "event": "projectile_release",
                     "source": "explicit.profile.ranged_humanoid",
                 }

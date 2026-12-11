@@ -1059,6 +1059,11 @@ def paint_character(
         pistol = back_hand.attach("pistol", degrees=back_forearm.degrees - back_hand.degrees)
         with pistol.scope(draw):
             _pistol(draw, pal)
+        if pose.get("pistol_flash"):
+            flash = pistol.attach("pistol_flash", offset=(56.0, -7.0))
+            with flash.scope(draw):
+                poly(draw, [(0, 0), (13, -6), (30, -2), (20, 2), (9, 5)], (255, 176, 58, 255))
+                poly(draw, [(0, 0), (12, -3), (21, 0), (10, 2)], (255, 244, 190, 255))
     with back_hand.scope(draw):
         if pointing:
             _pointing_hand(draw, 9.0, pal)
@@ -1756,9 +1761,8 @@ def render_pirate_portraits(target: str, out_dir, *, kind: str | None = None,
 
 # ── notice and windup: the telegraph rows ────────────────────────────────────
 #
-# The game pins ``notice`` while a pirate stands and looks at a foe it has just
-# seen, and ``windup`` over its strike's (or its shot's) startup. Both loop on
-# the game's clock, so every frame is the whole pose with a small shiver.
+# The notice row shows the first sight of a foe. The windup row holds a
+# prepared cut or a locked shot. The pistol stays in the hand until recovery.
 
 #: The fighters of the crew that have the two rows, and how each strikes:
 #: ``cutlass`` (drawn back over the shoulder), ``gun_sword`` (the game's
@@ -1772,10 +1776,22 @@ TELEGRAPH_STRIKES = {
     "pirate_navigator": "pistol",
 }
 TELEGRAPH_ROWS = [("notice", 3, 110), ("windup", 3, 90)]
+PISTOL_SHOT = ("shoot", 6, 40)
 
 
 def telegraph_pose(kind: str, anim: str, frame_idx: int, nframes: int) -> dict:
-    """``notice`` and ``windup`` of ``kind``; every other row as the family's."""
+    """Use the crew member's warning and firing poses."""
+    if anim == "shoot" and TELEGRAPH_STRIKES[kind] == "pistol":
+        pose = telegraph_pose(kind, "windup", 2, 3)
+        recoil = (0.0, 0.0, 0.0, 1.0, 0.55, 0.0)[frame_idx]
+        pose.update(
+            pistol_flash=frame_idx == 2,
+            off_upper=pose["off_upper"] - 12.0 * recoil + (18.0 if frame_idx == 5 else 0.0),
+            off_fore=pose["off_fore"] - 16.0 * recoil + (24.0 if frame_idx == 5 else 0.0),
+            body_tilt=pose["body_tilt"] - 4.0 * recoil,
+            hat_tilt=pose["hat_tilt"] - 6.0 * recoil,
+        )
+        return planted(pose)
     if anim not in ("notice", "windup"):
         return animation_pose(anim, frame_idx, nframes)
     s = (0.0, 1.0, -1.0)[frame_idx % 3]
@@ -1833,8 +1849,10 @@ def telegraph_pose(kind: str, anim: str, frame_idx: int, nframes: int) -> dict:
 def _register_telegraph_rows() -> None:
     from functools import partial
 
-    for kind in TELEGRAPH_STRIKES:
+    for kind, strike in TELEGRAPH_STRIKES.items():
         ROWS[kind] = list(ANIMATIONS) + TELEGRAPH_ROWS
+        if strike == "pistol":
+            ROWS[kind].append(PISTOL_SHOT)
         POSES[kind] = partial(telegraph_pose, kind)
 
 
