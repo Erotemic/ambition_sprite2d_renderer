@@ -65,7 +65,7 @@ def test_needle_thrust_tracks_its_thread(monkeypatch,yaw):
 
 
 def test_attack_windows_and_prop_registration():
-    assert all(b.pose('attack_side',i,22).thrust==1 for i in range(8,12))
-    assert all(b.pose('attack_side',i,22).thrust==0 for i in [*range(8),*range(12,22)])
+    assert all(b.pose('attack_side',i,22).thrust==1 for i in range(8,11))
+    assert all(b.pose('attack_side',i,22).thrust==0 for i in [*range(8),*range(11,22)])
     for name in ('household_sewing_machine','household_sewing_machine_left'):
         assert TARGETS[name]['actor_metadata']['body']['body_kind']=='Scenery'

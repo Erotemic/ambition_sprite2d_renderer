@@ -83,9 +83,9 @@ def pose(row,i,n):
     if row=='notice':return keyed(t,[(0,IDLE),(.5,Pose(tilt=-6,spirit=1.15,lift=4)),(1,IDLE)])
     if row=='windup':return replace(READY,tilt=-5+.65*s,lift=6+.7*s)
     if row=='attack_side':
-        # Eight startup, four active, ten recovery frames at 65 ms.
+        # Eight startup, three active, eleven recovery frames at 65 ms.
         return keyed(i/n,[(0,IDLE),(4/n,READY),(7/n,READY),(8/n,JAB),
-                          (11/n,JAB),(12/n,SPENT),(19/n,IDLE),(1,IDLE)])
+                          (10/n,JAB),(11/n,SPENT),(19/n,IDLE),(1,IDLE)])
     if row=='hit':return keyed(t,[(0,IDLE),(.27,Pose(tilt=-13,spirit=.6,lift=5,cord=-.5)),(1,IDLE)])
     if row=='death':return keyed(t,[(0,IDLE),(.25,Pose(tilt=-8,spirit=1.1,lift=4)),(.85,DEAD),(1,DEAD)])
     if row=='death_idle':return DEAD
@@ -206,7 +206,7 @@ def needle_art(c,charged):
     # projectile or long stream. Its physical steel center remains visible.
     if charged:
         c.poly([(-3.4,-2),(3.4,-2),(2.7,NEEDLE_LENGTH-4),(0,NEEDLE_LENGTH+1),
-                (-2.7,NEEDLE_LENGTH-4)],(163,224,175,116),GHOST_D,.65)
+                (-2.7,NEEDLE_LENGTH-4)],(174,239,190,168),GHOST_D,.65)
     w=2.0 if charged else 1.4
     c.poly([(-w,0),(w,0),(w*.75,NEEDLE_LENGTH-4),(0,NEEDLE_LENGTH),
             (-w*.75,NEEDLE_LENGTH-4)],METAL_L,METAL_D,.65)
@@ -230,8 +230,8 @@ def needle_pose(p,yaw,body):
     """The same needle is seated in the clamp or extended on its thread."""
     side=1 if yaw<90 else -1;P=projection(yaw)
     seated=add(P(*CLAMP_SOCKET),(0,-p.lift))
-    # Move out of the throat as it swivels, then thrust straight forward.
-    target=(seated[0]+side*35*p.thrust,seated[1]-3*p.thrust)
+    # Guide the needle from the clamp to the height of the sewing plate.
+    target=(seated[0]+side*35*p.thrust,seated[1]+30*p.thrust)
     degrees=p.tilt*side-90*side*p.thrust
     scale=1+.25*p.thrust
     at=body(target)
