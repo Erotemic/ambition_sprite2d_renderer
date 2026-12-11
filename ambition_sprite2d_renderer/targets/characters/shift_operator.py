@@ -20,8 +20,8 @@ to front:
   the key), motes, an aura.
 
 Rows: ``idle`` 8 (she drifts, the plaques sway), ``walk`` 8 (she glides,
-leaning), ``attack_side`` 10 (the key raised and turned (0-3), the shove and
-its wave (4-6), a slow recovery, open (7-9)), ``hurt`` 3, ``death`` 8 (the
+leaning), ``attack_side`` 12 (the key raised and turned (0-5), the shove and
+its wave (6-8), a slow recovery, open (9-11)), ``hurt`` 3, ``death`` 8 (the
 plaques scatter up, she unravels into "+1" motes).
 
 Facing right; she floats, her trail's last plaque near the canvas foot. No
@@ -49,11 +49,12 @@ Point = Tuple[float, float]
 TARGET_NAME = "shift_operator"
 FRAME_SIZE = (236, 236)
 SUPER = 4
+WAVE_START, WAVE_END = 6, 9
 _glow = partial(paint_blurred_overlay, scale=SUPER, premultiplied=False)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 110),
-    ("attack_side", 10, 70),
+    ("attack_side", 12, 70),
     ("hurt", 3, 90),
     ("death", 8, 110),
 ]
@@ -128,10 +129,11 @@ def draw_plaque_trail(layer: Image.Image, pose: Pose, phase: float) -> None:
     c = pose.centre
     blending_draw(layer).line([_s((c[0] - 4, c[1] + 48)), _s((c[0] - 4, c[1] + 58))], fill=_a(TEAL, 0.6 * pose.fade), width=int(0.6 * SUPER))
     count = 6
+    spacing = min(17.0, (FRAME_SIZE[1] - c[1] - 69.0) / (count - 1))
     for k in range(count):
         t = k / (count - 1)
         x = c[0] - 4 + 9 * math.sin(phase + k * 0.9) * t + pose.sway * t * 8
-        y = c[1] + 62 + k * 17.0 - pose.scatter * (20 + 14 * k)
+        y = c[1] + 62 + k * spacing - pose.scatter * (20 + 14 * k)
         x += pose.scatter * (20 * math.sin(k * 2.1))
         w, h = 18.0 * (1 - 0.4 * t), 11.0 * (1 - 0.4 * t)
         alpha = (1.0 - 0.75 * t) * pose.fade * (1.0 - pose.scatter * 0.6)
@@ -227,13 +229,18 @@ def _shoulder(pose: Pose, near: bool) -> Point:
     return (c[0] + 18 * math.sin(lean) + (8 if near else -8), c[1] - 18)
 
 
+def _arm_points(pose: Pose, near: bool) -> Tuple[Point, Point, Point]:
+    shoulder = _shoulder(pose, near)
+    upper, lower = pose.near_arm if near else pose.far_arm
+    elbow = _along(shoulder, upper, 14.0)
+    return shoulder, elbow, _along(elbow, upper + lower, 14.0)
+
+
 def draw_arm(layer: Image.Image, pose: Pose, near: bool) -> Point:
     """An ARM: a wisp of translucent sleeve tapering to a pale ghostly hand.
     Returns the hand."""
-    sh = _shoulder(pose, near)
+    sh, elbow, hand = _arm_points(pose, near)
     angles = pose.near_arm if near else pose.far_arm
-    elbow = _along(sh, angles[0], 14.0)
-    hand = _along(elbow, angles[0] + angles[1], 14.0)
     d = blending_draw(layer)
     for colour, w in ((_a(OUTLINE, pose.fade), 6.4), ((214, 232, 244, int(220 * pose.fade)), 4.6)):
         d.line([_s(sh), _s(elbow), _s(hand)], fill=colour, width=int(w * SUPER), joint="curve")
@@ -278,15 +285,20 @@ def draw_head(layer: Image.Image, pose: Pose) -> None:
         d.ellipse((*_s((g[0] - 0.8, g[1] - 0.6)), *_s((g[0] + 0.8, g[1] + 0.6))), fill=_a(TEAL_CORE, pose.fade))
 
 
+def _key_axis(pose: Pose, hand: Point) -> Tuple[Point, Point, Point]:
+    turn = math.radians(10 + pose.key_turn)
+    direction = (math.cos(turn), math.sin(turn))
+    bow = (hand[0] - direction[0] * 6, hand[1] - direction[1] * 6)
+    tip = (hand[0] + direction[0] * 30, hand[1] + direction[1] * 30)
+    return bow, tip, direction
+
+
 def draw_key(layer: Image.Image, pose: Pose, hand: Point) -> Point:
     """The KEY: a great brass skeleton key in her hand, held forward: its bow
     a ring round an infinity, its bit a staircase of steps (each room one
     higher). ``key_turn`` turns it (the shift). Returns its tip."""
-    turn = math.radians(10 + pose.key_turn)
-    fwd = (math.cos(turn), math.sin(turn))
+    bow, tip, fwd = _key_axis(pose, hand)
     perp = (-fwd[1], fwd[0])
-    bow = (hand[0] - fwd[0] * 6, hand[1] - fwd[1] * 6)
-    tip = (hand[0] + fwd[0] * 30, hand[1] + fwd[1] * 30)
     d = blending_draw(layer)
     for colour, w in ((_a(OUTLINE, pose.fade), 3.6), (_a(BRASS, pose.fade), 2.2)):
         d.line([_s(bow), _s(tip)], fill=colour, width=int(w * SUPER))
@@ -315,19 +327,23 @@ def draw_key(layer: Image.Image, pose: Pose, hand: Point) -> Point:
     return tip
 
 
+def _wave_paths(tip: Point, phase: float):
+    for index in range(4):
+        travel = 4 + index * 10 + phase * 10
+        x, y = tip[0] + travel, tip[1] + 8 + travel * 0.74
+        height = 10 - index * 0.8
+        yield [(x - 4, y - height), (x + 3, y), (x - 4, y + height)]
+
+
 def draw_shift_wave(layer: Image.Image, tip: Point, u: float) -> None:
     """The SHIFT WAVE: a rank of chevrons (>>>) pushing out ahead of the key,
     each a room further on, glowing teal."""
     if u < 0:
         return
-    fade = 1.0 - max(0.0, (u - 0.6) / 0.4)
-    for k in range(4):
-        x = tip[0] + 5 + k * 9 + u * 12
-        h = 9.0 - k * 1.2
-        pts = [(x - 4, tip[1] - h), (x + 3, tip[1]), (x - 4, tip[1] + h)]
-        a = fade * (1.0 - k * 0.18)
+    for k, pts in enumerate(_wave_paths(tip, u)):
+        a = (1.0 - u * 0.22) * (1.0 - k * 0.15)
         _glow(layer, lambda g, pts=pts, a=a: g.line([_s(p) for p in pts], fill=_a(TEAL, a), width=int(4 * SUPER), joint="curve"), 1.6)
-        blending_draw(layer).line([_s(p) for p in pts], fill=_a(TEAL_CORE, a), width=int(1.4 * SUPER), joint="curve")
+        blending_draw(layer).line([_s(p) for p in pts], fill=_a(TEAL_CORE, a), width=2 * SUPER, joint="curve")
 
 
 # --- assembly ---------------------------------------------------------------------
@@ -371,16 +387,21 @@ def _pose_for(animation: str, i: int, n: int) -> Tuple[Pose, float]:
     if animation == "walk":
         return replace(base, lean=16.0, sway=-0.8, centre=(96.0 + 2 * w, 74.0), near_arm=(55.0, 40.0)), t * math.tau * 1.5
     if animation == "attack_side":
-        if i <= 3:  # the key raised and turned back: the tell
-            k = i / 3.0
-            return replace(base, lean=6.0 - 12 * k, near_arm=(40.0 + 70 * k, 50.0 - 30 * k), key_turn=-60.0 * k, glow=0.7 + 0.3 * k, squint=0.3 * k), t * math.tau
-        if i <= 6:  # the shove: the key turns over, the wave goes out
-            k = (i - 4) / 2.0
-            return replace(base, lean=-6.0 + 26 * k, centre=(96.0 + 8 * k, 74.0), near_arm=(110.0 - 30 * k, 20.0 - 20 * k), key_turn=-60.0 + 70 * k,
-                           wave=0.2 + 0.8 * k, glow=1.0, squint=0.4, sway=-1.0), t * math.tau
-        k = (i - 7) / 2.0  # open after: leaning out, the key low
-        return replace(base, lean=20.0 - 14 * k, centre=(104.0 - 8 * k, 74.0), near_arm=(70.0 - 30 * k, 10.0 + 40 * k), key_turn=30.0 * (1 - k),
-                       glow=0.4 + 0.3 * k, wave=1.0 if i == 7 else -1.0), t * math.tau
+        if i < WAVE_START:
+            k = i / (WAVE_START - 1)
+            dip = max(0.0, 3.0 * k - 2.0)
+            return replace(base, centre=(96.0, 74.0 + 9.0 * dip), lean=6.0 - 12 * k,
+                           near_arm=(40.0 + 70 * k, 50.0 - 30 * k), key_turn=-60.0 * k,
+                           glow=0.7 + 0.3 * k, squint=0.3 * k), t * math.tau
+        if i < WAVE_END:
+            k = (i - WAVE_START) / (WAVE_END - WAVE_START - 1)
+            return replace(base, lean=12.0 + 8 * k, centre=(100.0 + 4 * k, 89.0 + 5 * k),
+                           near_arm=(60.0 - 8 * k, -20.0 - 8 * k), key_turn=43.0 + 9 * k,
+                           wave=k, glow=1.0, squint=0.4, sway=-1.0), t * math.tau
+        k = (i - WAVE_END) / (n - WAVE_END - 1)
+        return replace(base, lean=20.0 - 14 * k, centre=(104.0 - 8 * k, 94.0 - 20.0 * k),
+                       near_arm=(52.0 - 12 * k, -28.0 + 78 * k), key_turn=52.0 * (1 - k),
+                       glow=0.4 + 0.3 * k), t * math.tau
     if animation == "hurt":
         k = 1.0 - u
         return replace(base, lean=-14.0 * k + 6, centre=(92.0 - 3 * k, 74.0), squint=0.9, glow=1.0, far_arm=(-60.0 * k - 20, 40.0)), t * math.tau
@@ -409,6 +430,28 @@ ACTOR_METADATA = {
 }
 
 
+def _wave_hitbox():
+    """Sample the lane between the first and last chevrons."""
+    frame_count = next(count for row, count, _ in ROWS if row == "attack_side")
+    frames = []
+    for frame in range(frame_count):
+        pose, _ = _pose_for("attack_side", frame, frame_count)
+        polygon = []
+        if pose.wave >= 0.0:
+            _, _, hand = _arm_points(pose, near=True)
+            _, tip, _ = _key_axis(pose, hand)
+            paths = tuple(_wave_paths(tip, pose.wave))
+            first, last = paths[0], paths[-1]
+            polygon = [
+                (first[0][0] - 3, first[0][1] - 4), (last[1][0] + 3, last[0][1] - 4),
+                (last[1][0] + 3, last[2][1] + 4), (first[2][0] - 3, first[2][1] + 4),
+            ]
+        frames.append({"poly": polygon})
+    xs, ys = zip(*(point for frame in frames for point in frame["poly"]))
+    return {"frames": frames, "poly": [(min(xs), min(ys)), (max(xs), min(ys)),
+                                       (max(xs), max(ys)), (min(xs), max(ys))]}
+
+
 def render(out_dir: str | Path, **opts) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -421,6 +464,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         auto_crop=False,
         actor_metadata=ACTOR_METADATA,
         animation_key_map={name: name for name, _frames, _duration in ROWS},
+        attack_hitboxes={"attack_side": _wave_hitbox()},
     )
     return [outputs[k] for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")]
 
