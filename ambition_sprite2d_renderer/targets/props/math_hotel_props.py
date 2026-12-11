@@ -19,6 +19,8 @@ Drawn in each room's coordinates (`_district_props`) on the numbers of
   a mahogany board in a brass frame under a GUESTS plaque.
 - `math_hotel_corridor_floor`: a corridor's floor in section (1600 x 160 under
   y 480): a patterned runner on oak boards over a mahogany skirt.
+- `math_hotel_floor_tile`: a room's floor in section (320 x 64), one tile
+  that repeats with no seam (lobby, lift, guest rooms).
 - `math_hotel_corridor_room`: a floor's corridor (1600 x 640, floor y 480):
   damask over wainscot under a lowered ceiling, a brass number plate over each
   of the six doors (the doors are drawn by their zones), sconces, and at the
@@ -342,6 +344,34 @@ def corridor_floor(c, k):
     c.put(c.mask(box(x0, b - 12, x1, b)), (40, 22, 18))
 
 
+# A room's floor, in section (lobby, lift, guest rooms): one tile, 320 wide,
+# that repeats with no seam (each pattern's period divides 320). Every such
+# room is a whole number of tiles wide.
+TILE_W, TILE_H = 320, 64
+
+
+def floor_tile(c, k):
+    """A room's floor, in section: the oak boards' edge, a claret runner with
+    gold lozenges, and a mahogany skirt of panels with brass studs."""
+    g, b = 0, TILE_H
+    k.ground = g
+    c.put(c.mask(box(0, g, TILE_W, b)), WOOD_DARK)
+    # Boards: a lighter edge, joints every 80.
+    c.put(c.mask(box(0, g, TILE_W, g + 6)), WOOD_LIGHT)
+    c.put(c.mask(lambda p: [p.rect(x, g, x + 1, g + 6) for x in range(0, TILE_W, 80)]), WOOD_DARK, 0.6)
+    c.put(c.mask(box(0, g + 6, TILE_W, g + 18)), CLARET)
+    lozenge = ((np.abs(((c.x % 32) - 16)) / 16 + np.abs(((c.y - g - 12) / 5))) < 0.7).astype(np.float32)
+    c.put(c.mask(box(0, g + 8, TILE_W, g + 16)) * lozenge, GOLD, 0.8)
+    c.put(c.mask(box(0, g + 18, TILE_W, g + 21)), GOLD)
+    # The skirt: a panel every 80, studs every 40, a dark foot.
+    for x in range(0, TILE_W, 80):
+        c.put(c.mask(box(x + 6, g + 30, x + 74, b - 10)), (88, 46, 34))
+        c.put(c.mask(box(x + 6, g + 30, x + 74, g + 32)), (130, 70, 50), 0.7)
+        c.put(c.mask(box(x + 6, b - 12, x + 74, b - 10)), (40, 22, 18), 0.7)
+    c.put(c.mask(lambda p: [p.ellipse(x, g + 25, 2.2, 2.2) for x in range(20, TILE_W, 40)]), BRASS)
+    c.put(c.mask(box(0, b - 6, TILE_W, b)), (40, 22, 18))
+
+
 # The guest directory on the lobby's west wall (lobby coordinates).
 DIRECTORY = (180, 150, 440, 330)
 
@@ -636,6 +666,7 @@ PIECES: Dict[str, Piece] = {
     "math_hotel_lobby_room": Piece((16, LOBBY_CEILING, LOBBY_W - 16, LOBBY_FLOOR), lobby_room),
     "math_hotel_corridor_room": Piece((0, CORR_CEILING, CORR_W, CORR_FLOOR), corridor_room),
     "math_hotel_corridor_floor": Piece((0, CORR_FLOOR, CORR_W, CORR_H), corridor_floor),
+    "math_hotel_floor_tile": Piece((0, 0, TILE_W, TILE_H), floor_tile),
     "math_hotel_lift_shaft": Piece((16, 0, SHAFT_W - 16, SHAFT_H), lift_shaft),
     "math_hotel_lift_cabin": Piece((16, CABIN_CEILING, CABIN_W - 16, CABIN_FLOOR), lift_cabin),
 }
