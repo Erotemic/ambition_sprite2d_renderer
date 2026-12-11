@@ -55,18 +55,18 @@ def motion_library(fig):
         return k.pose(rh=rh or behind(r),lh=behind(l),head=head,vis=vis,
                       blink=blink,face=face,relaxed_right=1.,relaxed_left=1.,
                       geometric_arm_depth=1.,**kwargs)
-    # A small push at the rim of the glasses, rather than a large wave.
-    # Compute a shoulder-relative reach from the actual neutral spectacle.
-    from ...chargen.pose3d import Hand
-    from ...chargen.geometry import sub3
-    rim=cartoon_head.eyewear_contact(fig)
-    hand_length=fig.hh*.22
-    target=(rim[0]-.11*fig.hh,rim[1]+hand_length*.90,rim[2]-.015*fig.hh)
-    adjust=Hand(sub3(target,fig.joints['right_shoulder']),(-.28,.92,-.22),-7.)
+    # The previous contact approximation intersected the authored face and
+    # produced severe foreshortening/twists in the projected arm. Do not
+    # attempt a spectacle reach until the rig can author a collision-free
+    # fingertip contact. Keep the approved clasp and animate the head/face.
     rest=pose()
-    idle=[(0.,rest),(.25,rest),(.40,pose(rh=adjust,face='look_down')),(.60,pose(rh=adjust,blink=1.)),(.75,rest),(1.,rest)]
+    idle=[(0.,rest),(.24,rest),(.34,pose(head=(-1.8,0.),face='look_up')),
+          (.46,pose(head=(-1.8,0.),face='look_up')),
+          (.51,pose(head=(0.,0.),blink=1.)),(.57,pose()),
+          (.72,pose(head=(1.6,0.),face='look_down')),
+          (.84,rest),(1.,rest)]
     for name in ('idle','idle_side','idle_back'):
-        clips[name]=replace(clips[name],frames=16,ms=75,keys=idle)
+        clips[name]=replace(clips[name],frames=32,ms=38,keys=idle)
     for name in ('walk','walk_away','walk_toward'):
         clips[name]=replace(clips[name],keys=[(t,replace(p,hands={r:behind(r),l:behind(l)},extra={**p.extra,'relaxed_right':1.,'relaxed_left':1.,'geometric_arm_depth':1.})) for t,p in clips[name].keys])
     for name in list(clips):
@@ -79,12 +79,19 @@ def motion_library(fig):
             if g:
                 # Keep his speaking gesture compact: forearm forward, elbow
                 # tucked, palm lightly turned rather than a broad sweep.
-                target=k.hand(r,.10+.28*g,.70-.20*g,.08+.04*g,pole=(.30,.60,-.74),wrist=-4.)
+                # At the strongest gesture, preserve a small downward and
+                # outward component of the distal arm. A perfectly axial
+                # forearm was disappearing behind its sleeve from the back.
+                peak=max(0.,(g-.74)/.26)
+                target=k.hand(r,.10+.28*g,.70-.20*g+.075*peak,
+                              .08+.04*g+.065*peak,pole=(.30,.60,-.74),wrist=-4.)
             else:
                 target=behind(r)
             poses.append(pose(rh=target,face=accent if name=='talk' else emotion,vis=v,head=(2.8*g,0.)))
         clips[name]=replace(clips[name],frames=16,ms=52,keys=_cycle(poses))
-    clips['think']=replace(clips['think'],keys=_cycle([pose(rh=adjust),pose(rh=adjust,blink=1.),pose(rh=adjust)]))
+    clips['think']=replace(clips['think'],keys=_cycle([pose(head=(2.5,0.),face='look_down'),
+        pose(head=(2.5,0.),face='look_down',blink=1.),pose(head=(-2.,0.),face='look_up'),
+        pose(head=(2.5,0.),face='look_down')]))
     return clips
 
 

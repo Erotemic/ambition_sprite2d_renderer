@@ -142,3 +142,46 @@ def test_forward_head_reuses_legacy_painter_and_neutral_marks():
     assert parts[face.eyes_part('neutral')].els[0].xml==eyes('open')
     assert parts[face.brows_part('neutral')].els[0].xml==brows(0)
     assert parts[face.mouth_part('neutral','rest')].els[0].xml==mouth('flat')
+
+
+@pytest.mark.parametrize('name', ['idle','idle_side','idle_back','think'])
+def test_quiet_clips_keep_clasp_clear_of_head_throughout_interpolation(name):
+    """Guard against the previously intersecting hand-to-face reach.
+
+    Check the entire interpolated cycle, including the original 11/32,
+    13/32 and 17/32 review frames, not only the authored keys.
+    """
+    from ambition_sprite2d_renderer.chargen.motion import pose_at
+    from ambition_sprite2d_renderer.chargen.pose3d import RestFrame, solve_reachable3
+    from ambition_sprite2d_renderer.chargen.geometry import norm3, sub3, scale3
+    f=build(character_spec()); rest=RestFrame(f); lib=motion_library(f)
+    clip=lib[name]; quiet=lib['idle'].keys[0][1].hands
+    for i in range(128):
+        p=pose_at(clip,i/128,rest)
+        for side,hand in p.hands.items():
+            assert hand.at == pytest.approx(quiet[side].at)
+            assert norm3(hand.pole) == pytest.approx(norm3(quiet[side].pole))
+            assert hand.wrist == pytest.approx(quiet[side].wrist)
+            shoulder=f.joints[side+'_shoulder']
+            elbow,wrist=solve_reachable3(shoulder,add3(shoulder,hand.at),
+                    rest.ua[side],rest.fa[side],hand.pole)
+            length=math.dist(f.joints[side+'_wrist'],f.joints[side+'_handtip'])
+            tip=add3(wrist,scale3(norm3(sub3(wrist,elbow)),length))
+            assert min(elbow[1],wrist[1],tip[1])>shoulder[1]
+            assert math.dist(elbow,shoulder)==pytest.approx(rest.ua[side])
+            assert math.dist(wrist,elbow)==pytest.approx(rest.fa[side])
+    assert any(p.face!=clip.keys[0][1].face for _,p in clip.keys)
+
+
+def test_peak_talk_rear_view_has_distal_arm_drop():
+    """At the flagged talk 6/16 pose the wrist no longer turns inward/up."""
+    from ambition_sprite2d_renderer.chargen.motion import pose_at
+    from ambition_sprite2d_renderer.chargen.pose3d import RestFrame, solve_reachable3
+    f=build(character_spec()); rest=RestFrame(f)
+    clip=motion_library(f)['talk']; shoulder=f.joints['right_shoulder']
+    pose=pose_at(clip,5/16,rest); hand=pose.hands['right']
+    e,w=solve_reachable3(shoulder,add3(shoulder,hand.at),
+                         rest.ua['right'],rest.fa['right'],hand.pole)
+    a,b=VIEWS[-1].project(e),VIEWS[-1].project(w)
+    assert b[1]-a[1]>.05*f.hh
+    assert abs(b[0]-a[0])<.05*f.hh

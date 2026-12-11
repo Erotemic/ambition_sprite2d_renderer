@@ -86,3 +86,31 @@ forearms closer to the spine and lower behind the jacket, while talk uses a
 smaller chest-level gesture with a tucked elbow instead of a broad sweep.
 This remains solved through the shared native 3D arm projection rather than
 per-view hand redraws.
+
+## Revision 6: controlled glasses-adjustment trajectory
+
+The direct shoulder-relative interpolation in R5 could send the moving
+wrist across the opposite side of the body. R6 authors a lateral release,
+raised forearm, and lower/outer spectacle-rim reach in the same 3D body
+frame. The return reverses those waypoints. The stationary left hand,
+neutral clasp, walk, suit and original head artwork remain unchanged.
+The resting palm's effective length is included when placing the wrist;
+this is still approximate whole-hand contact, not posed fingertip IK.
+Idle uses 32 authored samples at 38 ms (1216 ms total). The strongest
+speech pose has a small extra distal drop/outward offset, to make the
+rear-view elbow-to-hand transition less abrupt. Normal rear occlusion is
+retained. Regression checks sample two complete idle cycles, including
+interpolated targets and elbow-pole history, plus the flagged rear talk
+phase. No shared renderer or runtime format changes are required.
+
+
+## Revision 7: quiet idle and think
+
+The R6 reach still intersected the face in the rendered idle cycle and
+caused extreme projected forearm/elbow poses (particularly review frames
+11/32, 13/32 and 17/32). The native idle, idle_side, idle_back and think
+clips now keep the approved posterior hand clasp for the entire cycle.
+Small head motions, eyebrow/gaze changes and blinking supply the acting.
+The legacy production spectacles gesture remains unchanged. Reintroduce
+contact only with explicit fingertip placement, head/hand clearance and
+visual review across every view. Talk and locomotion authoring are unchanged.
