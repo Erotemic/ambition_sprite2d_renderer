@@ -37,7 +37,12 @@ and elbow poles. The walk uses the shared locomotion and foot placement.
 The first ability pass adds `pocket_watch` (one-shot watch inspection)
 and `theorem` (quill held at the native grip, accumulating five roots and a
 permutation path). The watch drawing is a vector adaptation of the legacy
-shape. The hair-touch idle, weapon-oriented duel, and death sequence remain
-pending; the original production rows stay intact. The opt-in study is not
+shape. The prop pass adds `hair_rake`, `duel` (a visual pistol aligned to the
+native grip, with a grip-local muzzle flash) and `death` (shared collapse
+with falling page stages). It also publishes the remaining legacy row
+names, using shared fixed-facing combat and reaction poses where a bespoke
+legacy migration is not needed. The gun attachment is visual FK, not
+weapon IK, projectile spawning or gameplay timing. The original production
+rows stay intact. The opt-in study is not
 published as the production actor. Use the experiment entry point rather
 than the plain spec loader to obtain the authored face and attachments.

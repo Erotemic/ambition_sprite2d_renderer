@@ -16,8 +16,9 @@ from .ground_moves import GROUND_CLIPS, GROUND_SEAMS, ground_art, ground_clips
 
 REVIEW_CLIPS=('idle','walk','talk','think','interact','run','crouch','jump')
 
-SPECIAL_CLIPS = ('point_sky','cosmic_lecture',*GROUND_CLIPS)
-REVIEW_CLIPS += SPECIAL_CLIPS
+SPECIAL_CLIPS = ('point_sky','cosmic_lecture',*GROUND_CLIPS,'celebrate','taunt','interact')
+SHARED_CLIPS=('fall','land','land_hard','block','hit','death','attack_side','fight_idle','fight_walk','front','front_talk')
+REVIEW_CLIPS += tuple(c for c in SPECIAL_CLIPS if c not in REVIEW_CLIPS)+SHARED_CLIPS
 
 def character_spec():
     return check(CharacterSpec(name='Neil onGras Turfson Chargen',base='heavy_male',family='crew_tailored',
@@ -73,6 +74,25 @@ def motion_library(fig):
         lecture.append(visible(p,**{f'cosmos_{j}':i==j for j in range(4)}))
     clips['cosmic_lecture']=Clip('cosmic_lecture',20,66,True,_cycle(lecture),'front_3q','social')
     clips.update(ground_clips(k,rest))
+    cheer=pose(rh=k.hand(r,.16,-.68,.65,pole=(.88,.12,-.40)),
+        lh=k.hand(l,.18,-.70,.66,pole=(.88,.12,-.40)),head=(-10.,0.),
+        face='happy',vis='a',lean=-5.,opened=(1.,1.))
+    prep=k.crouch(.055,face='happy',geometric_arm_depth=1.)
+    lifted=replace(cheer,root=(0.,-.045*k.H,0.),feet={r:k.bfoot(r,.05,.95),l:k.bfoot(l,-.05,.95)})
+    clips['celebrate']=Clip('celebrate',16,44,False,[(0.,rest),(.18,prep),
+        (.40,visible(lifted,celebration_stars=1)),(.62,visible(cheer,celebration_stars=1)),
+        (.80,cheer),(1.,rest)],'front_3q','social')
+    boast=pose(rh=k.hand(r,.36,.25,.43,pole=(.65,.35,-.66)),head=(-5.,0.),
+        face='smug',vis='a',lean=-3.,opened=(1.,0.))
+    clips['taunt']=Clip('taunt',16,47,False,[(0.,rest),(.23,boast),
+        (.40,visible(boast,taunt_star=1)),(.80,visible(boast,taunt_star=1)),(1.,rest)],'front_3q','social')
+    greet=pose(rh=k.hand(r,.69,.25,.23,pole=(.50,.65,-.56)),head=(1.,0.),
+        face='happy',vis='e',opened=(1.,0.))
+    clips['interact']=Clip('interact',16,45,False,[(0.,rest),(.25,greet),
+        (.48,visible(greet,interact_star=1)),(.70,greet),(1.,rest)],'front_3q','social')
+    clips['attack_side']=replace(clips['attack_side'],turn=())
+    for name,source in (('land','land_hard'),('front','idle'),('front_talk','talk')):
+        clips[name]=replace(clips[source],name=name,view='front' if name.startswith('front') else clips[source].view)
     return clips
 
 
@@ -87,12 +107,15 @@ def ability_art(ctx,zmap):
     for i,(x,y) in enumerate(((-23.,-36.),(3.,-39.),(23.,-36.),(3.,-33.))):
         parts.append(ability_part(ctx,f'cosmos_{i}',lambda k:old._planet(4.,K=k)+star(k),
                                   offset=(x,y)))
+    parts.extend([ability_part(ctx,'celebration_stars',star,offset=(-25.,-38.),size=1.25),
+                  ability_part(ctx,'taunt_star',star,offset=(25.,-26.),size=.7),
+                  ability_part(ctx,'interact_star',star,anchor='near_grip',offset=(8.,-5.),size=.7)])
     return parts
 
 
 def write(out_dir,*,views=VIEWS,clips=REVIEW_CLIPS):
     spec=character_spec(); library=motion_library(build(spec))
-    callback=partial(limb_projection.compile_clips,mode='readable',library=library,authored_clips=SPECIAL_CLIPS,seams=GROUND_SEAMS)
+    callback=partial(limb_projection.compile_clips,mode='readable',library=library,authored_clips=SPECIAL_CLIPS+SHARED_CLIPS,seams=GROUND_SEAMS)
     with extras.using(head=head_parts,post_head=(ability_art,ground_art,pointing_hand_parts)):
         files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,
                                   clips_by_view={v.key:tuple(clips) for v in views})

@@ -26,7 +26,7 @@ from ..authoring.facing_rows import FacingRows
 from ..authoring.svg_parts import _svg_to_png_bytes
 from ..core.draw import blending_draw, font
 from .geometry import VIEW_BY_KEY, VIEWS, View
-from .combat_turn import view_at
+from .combat_turn import view_at, facing_at
 from .rig import UNIT, one_sided, slug, view_svg, write_character
 from .spec import CharacterSpec
 
@@ -306,6 +306,11 @@ def row_demand(rows: Sequence[str], library: Mapping[str, Clip], view_keys: Sequ
         if clip is None:
             raise ValueError(f"{name!r} is neither a motion-library clip nor a composed row")
         wanted = {clip.view} | (set(TURN_VIEWS) if clip.turn else set())
+        if clip.facing_cycle:
+            cycle_views={key for key,_ in clip.facing_cycle}
+            if not cycle_views <= demand.keys():
+                raise ValueError(f'{name}: missing facing-cycle views {sorted(cycle_views-demand.keys())}')
+            wanted.update(cycle_views)
         for key in wanted:
             if key in demand:
                 demand[key].add(name)
@@ -397,6 +402,14 @@ class RiggedCharacter:
         default = self.views[animation]
         base = docs[default]
         t = base.frame_time(animation, frame_idx, frame_count)
+        facing=facing_at(base.clips[animation],t)
+        if facing is not None:
+            key,left=facing
+            chosen=other if left else docs
+            if key not in chosen or animation not in chosen[key].clips:
+                raise ValueError(f'{animation}: missing facing-cycle rig {key}')
+            im=chosen[key].render_frame(animation,frame_idx,frame_count)
+            return rigdoc.mirrored_canvas(im) if left else im
         key = view_at(base.clips[animation], t, default, [k for k, doc in docs.items() if animation in doc.clips])
         return docs[key].render_frame(animation, frame_idx, frame_count)
 

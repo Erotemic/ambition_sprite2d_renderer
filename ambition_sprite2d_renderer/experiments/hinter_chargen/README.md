@@ -88,3 +88,9 @@ python -m ambition_sprite2d_renderer.chargen.motion_review /tmp/hinter-armored /
   --views front front_3q side back_3q back \
   --clips detransform block shield_hit jab attack_side attack_up attack_down smash_forward smash_up smash_down hurt
 ```
+
+The subsequent scholar prop pass includes the remaining plain-form legacy
+row names: `hit`, `death`, `attack_side`, `fight_idle`, `fight_walk`,
+`front` and `front_talk`. These use the ordinary fixed-facing library;
+armored `attack_side` retains its authored combat choreography. The front
+rows publish the corresponding front view. No production bindings change.

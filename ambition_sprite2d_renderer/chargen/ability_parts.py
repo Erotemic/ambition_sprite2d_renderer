@@ -4,6 +4,7 @@ Coordinates are in the legacy painter's local design units, scaled by the
 character's head size. No runtime effects, hitboxes or item IK are implied.
 """
 from dataclasses import replace
+import math
 from .drawkit import Part
 from .draw import grip_point
 from .legacy_vector import VectorKit
@@ -96,3 +97,68 @@ def visibility_tracks(clip):
                 value=next_value
         tracks[name]={'const':value} if len(keys)==1 else {'keys':keys}
     return tracks
+
+
+def grip_part(ctx, zmap, name, paint, *, side='right', offset=(0., 0.),
+              angle=0., size=1., behind=True, effect=False):
+    """A rigid visual prop with its design +x along the resting palm.
+
+    The authored grip is the origin, not the wrist or the artwork bounds.
+    All artwork, including a prop-local effect, follows the same solved FK
+    grip. The angle and offset are local design units. The ordinary limb
+    depth group keeps the prop behind or in front of its own hand. This is
+    not runtime item IK; no independent weapon or finger constraints are
+    introduced. The prop itself is rigid (not axially squashed like fingers).
+    """
+    from .draw import _hand_frame
+    from .geometry import add3
+    if side not in ('right','left'):
+        raise ValueError('physical grip side must be right or left')
+    if not all(math.isfinite(v) for v in (*offset,angle,size)) or size<=0.:
+        raise ValueError('invalid grip artwork transform')
+    depth='near' if side=='right' else 'far'
+    w,axis,*_=_hand_frame(ctx.fig,side)
+    a,b=ctx.p(w),ctx.p(add3(w,axis))
+    theta=math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))
+    x,y=ctx.cv.xy(ctx.p(grip_point(ctx.fig,side)))
+    scale=ctx.fig.hh/25.4*ctx.cv.unit
+    k=VectorKit(f'grip-{ctx.view.key}-{name}')
+    tf=(f'translate({x:.6f} {y:.6f}) rotate({theta+angle:.8f}) '
+        f'scale({scale:.8f}) translate({offset[0]} {offset[1]}) scale({size:.8f})')
+    z=zmap[f'{depth}_arm_hand']+(-.1 if behind else .1)
+    return Part(name,f'{depth}_grip',z,[SvgFragment(paint(k),tf)],
+                name.replace('_',' '),'ability_'+name+'_vis',0,
+                depth_layer='fixed' if effect else None)
+
+
+def transfer_visibility(compiled, *, held, worn):
+    """Drive a default-visible worn part from its complementary held track.
+
+    Both locations switch on the authored clock. Missing held tracks mean
+    the original worn part stays visible; no extra runtime channel semantics.
+    """
+    for clip in compiled.values():
+        channels=clip['channels']
+        track=channels.get(held)
+        if track is None:
+            continue
+        if 'const' in track:
+            inverse={'const':1.-track['const']}
+        else:
+            inverse={'keys':[[t,1.-v,e] for t,v,e in track['keys']]}
+        if worn in channels and channels[worn]!=inverse:
+            raise ValueError(f'conflicting transfer channel {worn}')
+        channels[worn]=inverse
+    return compiled
+
+
+def vector_burst(k, radius, fill, dark, rays=8):
+    """Outlined radial strokes; unlike the raster chalk solid, no mask needed."""
+    def paint(d):
+        for i in range(rays):
+            a=math.tau*(i+.5)/rays
+            dx,dy=math.cos(a)*radius,math.sin(a)*radius
+            points=[(.52*dx,.52*dy),(dx,dy)]
+            k.stroke(d,points,dark,1.8)
+            k.stroke(d,points,fill,.85)
+    return k.piece(('vector_burst',radius,rays),paint)

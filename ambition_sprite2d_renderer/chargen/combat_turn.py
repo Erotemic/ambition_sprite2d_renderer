@@ -75,3 +75,32 @@ def with_combat_turns(clips, *, staff=False):
     if "smash_charge" in clips:
         clips["smash_charge"] = replace(clips["smash_charge"], turn=clips["smash_charge_forward"].turn)
     return clips
+
+
+# A centered social pivot uses every authored view, including the mirrored
+# left-facing drawings. It is NOT a fixed-stage combat turn with moving IK.
+FULL_FACING_CYCLE = (('side',False),('back_3q',False),('back',False),
+    ('back_3q',True),('side',True),('front_3q',True),('front',False),
+    ('front_3q',False),('side',False))
+
+
+def publish_facing_cycle(clip):
+    from .geometry import VIEW_BY_KEY
+    cycle=clip.facing_cycle
+    if (len(cycle)<2 or cycle[0]!=cycle[-1] or cycle[0]!=(clip.view,False)
+            or any(key not in VIEW_BY_KEY or not isinstance(left,bool) for key,left in cycle)):
+        raise ValueError('facing cycle must close on its published view')
+    if clip.turn or clip.contacts or any(
+            abs(p.root[0])+abs(p.root[2])>1.e-7 or p.world_hands or
+            any(h.item is not None or h.two_hand for h in p.hands.values())
+            for _,p in clip.keys):
+        raise ValueError('facing cycle requires in-place, non-contact, empty-hand motion')
+    return [list(entry) for entry in cycle]
+
+
+def facing_at(clip, t):
+    cycle=clip.get('publish_facing_cycle')
+    if not cycle:
+        return None
+    i=min(len(cycle)-1,max(0,int(t*(len(cycle)-1)+.5)))
+    return tuple(cycle[i])

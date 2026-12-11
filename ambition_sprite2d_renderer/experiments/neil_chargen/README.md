@@ -42,5 +42,7 @@ FK compiler resolves the target at each sample, preserving segment lengths;
 positions for deep reaches. The helpers are authoring approximations, not a
 runtime ground IK or collision controller. Unreachable contacts are clamped.
 Other characters and ordinary clips retain the previous pose policy unless
-they opt in. Celebration and other combat/special reactions are pending.
+they opt in. The prop pass adds a star-accented `celebrate`, `taunt` and `interact`,
+and the remaining legacy row names via shared fixed-facing combat,
+locomotion and reaction poses.
 The production target remains intact.

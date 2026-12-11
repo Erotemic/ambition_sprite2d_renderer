@@ -34,7 +34,18 @@ The default native clips include the eight basic clips plus
 `polymath_chain` (a reach and progressive door demonstration). The door art
 is shared with the original painter. These effects are attached above the
 head; the original moving, hand-origin door effects and combat timing are
-not yet reproduced. Hat-doff, desk bell, epsilon dash, prime stride, full
-turn, infinity attacks and the remaining legacy combat rows are pending.
+not yet reproduced. The prop pass adds hat-doffing `celebrate` and `hat_replace`, with a
+complementary held/worn visibility pair, an independent bare-head front
+layer and explicit endpoint seams. `taunt` rings a stage-positioned bell
+using a world-space hand target. `prime_stride` advances floor-positioned
+numbered door stages; mathematical attacks use the native empty-hand
+strike poses with new effects. `epsilon_dash` adapts the common dash.
+`full_turn` publishes an in-place pivot through all eight discrete facings
+using the existing right-facing views and mirrored left-facing views. The
+ordinary motion-review tool shows individual view poses; use the composed
+sheet publisher to see the actual turn. This is discrete view composition,
+not continuous three-dimensional stage-turn or item IK support. Remaining
+legacy row names use shared native locomotion and reactions; these are
+visual equivalents, not frame-by-frame legacy replicas.
 The production target remains unchanged. Use the experiment entry point to
 install the authored head painter and effects.

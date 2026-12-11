@@ -401,7 +401,7 @@ def _door(number: str, open_: bool = False, *, K=K):
     return K.solid(("door", number, open_), shape, DOOR, detail, outline=1.0, rim=0.3, shade=0.4, shade_colour=DOOR_DARK)
 
 
-def _bell():
+def _bell(*, K=K):
     def shape(d) -> None:
         K.poly(d, [K.at(-5.0, 0.0), K.at(-3.6, -4.6), K.at(0.0, -6.0), K.at(3.6, -4.6), K.at(5.0, 0.0)], WHITE)
         K.oval(d, K.at(0.0, -6.6), 1.2, 1.2, WHITE)
@@ -410,7 +410,7 @@ def _bell():
     return K.solid(("bell",), shape, BRASS, None, outline=1.0, rim=0.4, shade=0.4, shade_colour=CHAIN_DARK)
 
 
-def _hat_in_hand():
+def _hat_in_hand(*, K=K):
     def shape(d) -> None:
         K.poly(d, [K.at(-4.0, -3.0), K.at(-3.0, -9.0), K.at(6.0, -9.0), K.at(7.0, -3.0)], WHITE)
         K.poly(d, [K.at(-9.0, -3.4), K.at(12.0, -3.4), K.at(12.0, -1.6), K.at(-9.0, -1.6)], WHITE)

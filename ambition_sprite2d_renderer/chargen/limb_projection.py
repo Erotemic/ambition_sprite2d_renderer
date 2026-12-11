@@ -457,6 +457,9 @@ def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None,authore
         tracks.update(visibility_tracks(clip))
         result[name]={'loop':clip.loop,'frames':n,'duration_ms':ms,'channels':tracks}
         if clip.contacts:result[name]['contact_cues']=[cue.to_dict() for cue in clip.contacts]
+        if clip.facing_cycle:
+            from .combat_turn import publish_facing_cycle
+            result[name]['publish_facing_cycle']=publish_facing_cycle(clip)
     bones={b['name'] for b in doc['bones']}
     for name,phase,reference,reference_phase in active_seams:
         _anchor_pose_endpoint(result[name],phase,result[reference],reference_phase,bones)

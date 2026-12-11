@@ -51,6 +51,9 @@ class Clip:
     turn: Turn = ()
     #: Contact intent in move phase, independent of cosmetic effect strength.
     contacts: Tuple[ContactCue, ...] = ()
+    #: Optional in-place drawing cycle, distinct from fixed-stage combat turns.
+    #: A mirrored entry uses the opposite figure's art when available.
+    facing_cycle: Tuple[Tuple[str, bool], ...] = ()
 
 
 # ---- the vocabulary of poses -----------------------------------------------------------------
@@ -1627,6 +1630,9 @@ def solve_clip(clip: Clip, solver: ViewSolver) -> dict:
                 track["keys"] = [[t, key[1], "hold"]
                                  for t, key in zip(_frame_times(clip), track["keys"])]
     result = {"loop": clip.loop, "frames": clip.frames, "duration_ms": clip.ms, "channels": channels}
+    if clip.facing_cycle:
+        from .combat_turn import publish_facing_cycle
+        result['publish_facing_cycle']=publish_facing_cycle(clip)
     if clip.turn:
         result["publish_turn"] = [list(key) for key in clip.turn]
     if clip.contacts:

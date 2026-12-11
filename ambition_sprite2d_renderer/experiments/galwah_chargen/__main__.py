@@ -10,15 +10,17 @@ from ...chargen import extras, limb_projection, rig
 from ...chargen.body import build
 from ...chargen.geometry import VIEWS
 from ...chargen.motion import Clip, Kit, build_library, _cycle
-from ...chargen.ability_parts import ability_part, visible
+from ...chargen.ability_parts import ability_part, visible, grip_part, ground_part, vector_burst
 from ...targets.characters import galwah as old
 from ...chargen.spec import Body, CharacterSpec, Face, Hair, Outfit, Palette, check
 from .cartoon_head import head_parts
 
 REVIEW_CLIPS = ('idle', 'walk', 'talk', 'think', 'interact', 'run', 'crouch', 'jump')
 
-SPECIAL_CLIPS = ('pocket_watch', 'theorem')
-REVIEW_CLIPS += SPECIAL_CLIPS
+SPECIAL_CLIPS = ('pocket_watch', 'theorem', 'duel', 'death', 'hair_rake')
+ALIASES = ('rest','front','front_talk')
+SHARED_CLIPS = ('attack_side','fight_idle','fight_walk','hit')
+REVIEW_CLIPS += SPECIAL_CLIPS + ALIASES + SHARED_CLIPS
 
 def character_spec():
     return check(CharacterSpec(name='Galwah Chargen', base='slim_male', family='crew_tailored',
@@ -80,6 +82,39 @@ def motion_library(fig):
     clips['theorem']=Clip('theorem',18,62,False,[(0.,rest),(.16,write_at(.57,.18,.28,1)),
         (.29,write_at(.70,.04,.32,2)),(.42,write_at(.63,.32,.38,3)),(.55,write_at(.76,.14,.24,4)),
         (.69,write_at(.58,.24,.40,5)),(.82,write_at(.65,.12,.30,6)),(1.,rest)],'front_3q','social')
+    # His original duel is reluctant, not an athletic combat flourish.
+    # The muzzle follows the visual prop's local coordinate system.
+    def armed(fwd,down,out,*,lean=-4.,head=(2.,0.),face='sad',flash=False):
+        p=k.braced(front=.10,rear=-.12,weight=.35,drop=.018,lean=lean,head=head,
+            rh=k.hand(r,fwd,down,out,pole=(.45,.75,-.34)),lh=k.hand(l,-.13,.86,.12),
+            face=face,relaxed_right=0.,relaxed_left=1.,geometric_arm_depth=1.)
+        return visible(p,pistol=1,muzzle_flash=flash)
+    draw=armed(.25,.66,.15)
+    aim=armed(.91,.03,.12)
+    kick=armed(.78,-.13,.14,lean=-9.,head=(7.,0.),face='pained',flash=True)
+    lower=armed(.55,.55,.17,face='sad')
+    clips['duel']=Clip('duel',16,43,False,[(0.,rest),(.20,rest),(.30,draw),(.41,aim),
+        (.54,aim),(.58,kick),(.68,replace(kick,extra={**kick.extra,'ability_muzzle_flash_vis':0.})),
+        (.84,lower),(1.,lower)],'side','attack')
+    # The papers leave his hands and fall around him as he collapses.
+    death=clips['death']
+    from ...chargen.motion import pose_at
+    stages=[]
+    for t in sorted(set([t for t,_ in death.keys]+[.20,.50,.80])):
+        p=pose_at(death,t,k.rest)
+        phase=1 if t<.42 else 2 if t<.76 else 3
+        stages.append((t,visible(p,**{f'papers_{phase}':1}) if 0.<t<1. else p))
+    clips['death']=replace(death,frames=16,ms=58,keys=stages)
+    # A brief agitated temple gesture, distinct from the watch inspection.
+    hair=pose(rh=k.hand(r,.02,-.62,.20,pole=(.88,.08,-.46),wrist=-8.),
+              head=(6.,-5.),face='pained')
+    hair=replace(hair,extra={**hair.extra,'open_right':1.,'relaxed_right':0.})
+    clips['hair_rake']=Clip('hair_rake',16,65,False,[(0.,rest),(.32,hair),(.58,hair),
+        (.79,replace(hair,head=(3.,-3.))),(1.,rest)],'front_3q','social')
+    # Fixed-facing shared strike, not the stage-turn animation.
+    clips['attack_side']=replace(clips['attack_side'],turn=())
+    for name,source in (('rest','idle'),('front','idle'),('front_talk','talk')):
+        clips[name]=replace(clips[source],name=name,view='front' if name.startswith('front') else clips[source].view)
     return clips
 
 
@@ -93,7 +128,22 @@ def ability_art(ctx,zmap):
             k.line(d,[(0.,-1.9),(0.,0.),(1.4,.6)],old.INK,.5)
         return k.solid(('watch',),shape,old.GOLD,detail,outline=1.,rim=.3,shade=.4,shade_colour=old.GOLD_DARK)
     parts=[ability_part(ctx,'watch',watch,anchor='near_grip',offset=(3.,-2.)),
-           ability_part(ctx,'quill',lambda k:old._quill(K=k),anchor='near_grip')]
+           ability_part(ctx,'quill',lambda k:old._quill(K=k),anchor='near_grip'),
+           grip_part(ctx,zmap,'pistol',lambda k:old._pistol(K=k)),
+           grip_part(ctx,zmap,'muzzle_flash',lambda k:vector_burst(k,6.,old.GOLD,old.GOLD_DARK),
+                     offset=(16.,-2.),behind=False)]
+    f=ctx.fig
+    for stage in (1,2,3):
+        # Three independent page positions in stage space, not glued to the
+        # falling actor's hips. The stage alternatives retain the same anchor.
+        def pages(k,stage=stage):
+            out=[]
+            for i in range(3):
+                x=(i-1)*13.-stage*3.; y=-(4-stage)*12.-i*3.
+                out.append(f'<g transform="translate({x} {y}) rotate({35*i+55*stage})">'+
+                           old._page(i,K=k)+'</g>')
+            return ''.join(out)
+        parts.append(ground_part(ctx,f'papers_{stage}',pages,at=(0.,-.20*f.H,.10*f.H),z=75.))
     for i in range(1,7):
         parts.append(ability_part(ctx,f'roots_{i}',lambda k,i=i:old._roots(min(i,5),0 if i<6 else 36,i==6,K=k),
                                  anchor='head',offset=(30.,-26.),size=1.05))
@@ -103,7 +153,7 @@ def ability_art(ctx,zmap):
 def write(out_dir, *, views=VIEWS, clips=REVIEW_CLIPS):
     spec=character_spec()
     library=motion_library(build(spec))
-    callback=partial(limb_projection.compile_clips,mode='readable',library=library,authored_clips=SPECIAL_CLIPS)
+    callback=partial(limb_projection.compile_clips,mode='readable',library=library,authored_clips=SPECIAL_CLIPS+ALIASES+SHARED_CLIPS)
     with extras.using(head=head_parts,post_head=(ability_art,)):
         files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,
                                   clips_by_view={v.key:tuple(clips) for v in views})

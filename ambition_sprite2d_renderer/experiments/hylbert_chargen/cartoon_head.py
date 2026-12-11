@@ -9,10 +9,20 @@ from ...targets.characters import davy_hylbert as old
 from ...targets.characters import _person_rig as R
 
 
-def front_painters(k):
+def front_painters(k, *, bare=False):
+    def bare_shape(d):
+        k.poly(d,[(-6.6,4.),(6.6,4.),(5.4,12.),(0.,16.),(-5.4,12.)],old.WHITE)
+        for sign in (-1.,1.):
+            k.oval(d,(sign*7.1,-.7),1.65,4.6,old.WHITE)
+    def bare_hair(d):
+        for sign in (-1.,1.):
+            k.poly(d,[(sign*5.4,-8.6),(sign*9.4,-7.),(sign*9.4,3.),
+                      (sign*6.6,3.),(sign*6.2,-4.)],old.BEARD)
+            k.line(d,[(sign*7.3,-5.),(sign*7.3,.6)],old.BEARD_DARK,.55)
+
     head=R.make_front_head(k,('hylbert',),old.SKIN,old.SKIN_DEEP,wide=7.8,jaw=6.4,
-        chin=3.8,ears=old.SKIN,shape=partial(old._front_hat_shape,K=k),
-        hair=partial(old._front_hat,K=k),face=partial(old._front_beard,K=k,animated=True))
+        chin=3.8,ears=old.SKIN,shape=bare_shape if bare else partial(old._front_hat_shape,K=k),
+        hair=bare_hair if bare else partial(old._front_hat,K=k),face=partial(old._front_beard,K=k,animated=True))
     eyes=R.make_front_eyes(k,('hylbert',),white=None,ink=old.INK,spread=3.4,y=-.6,size=.9)
     brows=R.make_front_brows(k,('hylbert',),old.BEARD_DARK,spread=3.4,y=-4.4)
     mouth=R.make_front_mouth(k,('hylbert',),y=8.9,colour=(150,90,90,255),wide=.75)
@@ -104,7 +114,7 @@ def head_parts(ctx,parts,joints):
     def add(name,z,xml,channel=None,default=None):
         if xml:out.append(Part(name,'head',z,[SvgFragment(xml,tf)],name.replace('_',' '),channel,default))
     if view.startswith('back'):
-        add('head',50,rear_head(k,view)); add('summer_hat',56,rear_hat(k,view))
+        add('head',50,rear_head(k,view)); add('summer_hat',56,rear_hat(k,view),'hat_worn_vis',1)
         return out
     if view=='front':
         head,eyes,brows,mouth=front_painters(k); centers=((-3.4,-.6),(3.4,-.6)); glasses=None
@@ -113,7 +123,12 @@ def head_parts(ctx,parts,joints):
         glasses=lambda:old._glasses(k)
     else:
         head,eyes,brows,mouth,glasses=profile_painters(k); centers=((5.6,-.4),)
-    add('head',50,head())
+    if view=='front':
+        add('head',50,head(),'hat_worn_vis',1)
+        bare_head=front_painters(k,bare=True)[0]
+        add('bare_head',50,bare_head(),'ability_hat_held_vis',0)
+    else:
+        add('head',50,head())
     expressions=face.expression_palette(ctx.fig.spec.face.expression_profile)
     for name,e in expressions.items():
         mode=('closed' if e.lid>.75 or e.squint>.65 else 'wide' if e.lid<-.32 else
@@ -136,5 +151,5 @@ def head_parts(ctx,parts,joints):
             k.oval(d,k.at(cx,cy),1.55,1.65,old.LENS)
     add('face_blink',55.,k.piece(('blink_cover',),cover)+eyes('closed'),'face_blink_vis',0)
     if glasses is not None:add('wire_glasses',55.4,glasses())
-    if view!='front':add('summer_hat',56.,old._hat(k))
+    if view!='front':add('summer_hat',56.,old._hat(k),'hat_worn_vis',1)
     return out

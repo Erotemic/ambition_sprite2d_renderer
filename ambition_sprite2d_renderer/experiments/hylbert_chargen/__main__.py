@@ -8,15 +8,16 @@ from ...chargen import extras, limb_projection, rig
 from ...chargen.body import build
 from ...chargen.geometry import VIEWS
 from ...chargen.motion import Clip, Kit, build_library, _cycle
-from ...chargen.ability_parts import ability_part, visible, pointing_hand_parts
+from ...chargen.ability_parts import ability_part, visible, pointing_hand_parts, transfer_visibility
 from ...targets.characters import davy_hylbert as old
 from ...chargen.spec import Body, CharacterSpec, Face, Hair, Outfit, Palette, check
 from .cartoon_head import head_parts
+from .prop_moves import PROP_CLIPS, SHARED_CLIPS, PROP_ANCHORS, PROP_SEAMS, prop_art, prop_clips
 
 REVIEW_CLIPS=('idle','walk','talk','think','interact','run','crouch','jump')
 
-SPECIAL_CLIPS = ('compressed_sense','polymath_chain')
-REVIEW_CLIPS += SPECIAL_CLIPS
+SPECIAL_CLIPS = ('compressed_sense','polymath_chain',*PROP_CLIPS)
+REVIEW_CLIPS += SPECIAL_CLIPS + SHARED_CLIPS
 
 def character_spec():
     return check(CharacterSpec(name='Davy Hylbert Chargen',base='slim_male',family='crew_tailored',
@@ -76,7 +77,7 @@ def motion_library(fig):
     cast=replace(cast,extra={**cast.extra,'open_left':1.})
     clips['polymath_chain']=Clip('polymath_chain',16,78,False,[(0.,rest),(.20,doors(count,1)),
         (.40,doors(cast,2)),(.56,doors(cast,3)),(.75,doors(cast,4)),(1.,rest)],'front_3q','social')
-    return clips
+    return prop_clips(k,clips,rest)
 
 
 def ability_art(ctx,zmap):
@@ -87,8 +88,11 @@ def ability_art(ctx,zmap):
 
 def write(out_dir,*,views=VIEWS,clips=REVIEW_CLIPS):
     spec=character_spec(); library=motion_library(build(spec))
-    callback=partial(limb_projection.compile_clips,mode='readable',library=library,authored_clips=SPECIAL_CLIPS)
-    with extras.using(head=head_parts,post_head=(ability_art,pointing_hand_parts)):
+    def callback(fig,view,doc,names):
+        result=limb_projection.compile_clips(fig,view,doc,names,mode='readable',library=library,
+            authored_clips=SPECIAL_CLIPS+SHARED_CLIPS+PROP_ANCHORS,seams=PROP_SEAMS)
+        return transfer_visibility(result,held='ability_hat_held_vis',worn='hat_worn_vis')
+    with extras.using(head=head_parts,post_head=(ability_art,pointing_hand_parts,prop_art)):
         files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,
                                   clips_by_view={v.key:tuple(clips) for v in views})
     limb_projection.prepare_art(files.svg_path,files.rigs,mode='readable')

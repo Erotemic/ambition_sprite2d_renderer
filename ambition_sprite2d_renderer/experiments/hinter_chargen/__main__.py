@@ -23,7 +23,8 @@ TRANSITIONS = {'transform': surface_armor.ArmorSwitch(LOCK, False)}
 TRANSITIONS['detransform'] = TRANSITIONS['transform'].reversed()
 RELEASE = TRANSITIONS['detransform'].phase
 _IDLE_ANCHORS = ('plain_idle_anchor','armored_idle_anchor')
-REVIEW_CLIPS += SPECIAL_CLIPS
+LEGACY_SHARED=('hit','death','attack_side','fight_idle','fight_walk','front','front_talk')
+REVIEW_CLIPS += SPECIAL_CLIPS + LEGACY_SHARED
 
 def character_spec():
     return check(CharacterSpec(name='Jeff Hinter Chargen', base='slim_male', family='crew_tailored',
@@ -122,6 +123,9 @@ def motion_library(fig, *, armored=False):
     if armored:
         for name in ('idle','idle_side','idle_back'):
             clips[name]=replace(clips[name],keys=armor_idle)
+    clips['attack_side']=replace(clips['attack_side'],turn=())
+    for name,source in (('front','idle'),('front_talk','talk')):
+        clips[name]=replace(clips[source],name=name,view='front')
     if armored:
         clips.update(build_combat(k,stood))
     else:
@@ -163,9 +167,9 @@ def ability_art(ctx,zmap):
 
 def write(out_dir, *, views=VIEWS, clips=None, armored=False):
     if clips is None:
-        clips=REVIEW_CLIPS+(COMBAT_CLIPS if armored else ())
+        clips=tuple(dict.fromkeys(REVIEW_CLIPS+(COMBAT_CLIPS if armored else ())))
     clips=tuple(clips)
-    if not armored and set(clips).intersection(COMBAT_CLIPS):
+    if not armored and set(clips).intersection(set(COMBAT_CLIPS)-{'attack_side'}):
         raise ValueError('armored combat clips require armored=True')
     spec = character_spec()
     if armored:spec=replace(spec,name='Jeff Hinter Armored Chargen')
@@ -179,7 +183,7 @@ def write(out_dir, *, views=VIEWS, clips=None, armored=False):
         seams.extend(('shield_hit',t,'shield_hold',0.) for t in (0.,1.))
     def callback(fig,view,doc,names):
         compiled=limb_projection.compile_clips(fig,view,doc,names,mode='readable',library=library,
-            authored_clips=SPECIAL_CLIPS+COMBAT_CLIPS+_IDLE_ANCHORS,seams=seams)
+            authored_clips=SPECIAL_CLIPS+COMBAT_CLIPS+_IDLE_ANCHORS+LEGACY_SHARED,seams=seams)
         return surface_armor.bind_armor_switches(doc,compiled,transitions=TRANSITIONS,armored=armored)
     with extras.using(head=head_parts,post_head=(ability_art,pointing_hand_parts,surface_armor.armor_parts,surface_armor.manifold_parts,armor_head_parts)):
         files = rig.write_character(spec, Path(out_dir), clips=callback, library=library,
@@ -192,10 +196,10 @@ def write(out_dir, *, views=VIEWS, clips=None, armored=False):
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('output',type=Path)
     p.add_argument('--views',nargs='+',choices=[v.key for v in VIEWS],default=[v.key for v in VIEWS])
-    p.add_argument('--clips',nargs='+',choices=REVIEW_CLIPS+COMBAT_CLIPS)
+    p.add_argument('--clips',nargs='+',choices=tuple(dict.fromkeys(REVIEW_CLIPS+COMBAT_CLIPS)))
     p.add_argument('--armored',action='store_true',help='generate the steady armored form on the same rig')
     args=p.parse_args(argv)
-    if not args.armored and args.clips and set(args.clips).intersection(COMBAT_CLIPS):
+    if not args.armored and args.clips and set(args.clips).intersection(set(COMBAT_CLIPS)-{'attack_side'}):
         p.error('armored combat clips require --armored')
     files=write(args.output,views=[v for v in VIEWS if v.key in args.views],clips=args.clips,armored=args.armored)
     for path in (files.spec_path,files.svg_path,*files.rigs.values()):print(path)

@@ -372,7 +372,7 @@ def _quill(*, K=K):
                    shade_colour=PAPER_DARK)
 
 
-def _pistol():
+def _pistol(*, K=K):
     """A pistol of 1832, along +x from his hand."""
 
     def shape(d) -> None:
@@ -385,7 +385,7 @@ def _pistol():
     return K.solid(("pistol",), shape, (112, 72, 50, 255), detail, outline=1.0, rim=0.3, shade=0.4, shade_colour=(64, 40, 34, 255))
 
 
-def _page(turn: int):
+def _page(turn: int, *, K=K):
     def shape(d) -> None:
         K.rrect(d, K.home[0] - 4.0, K.home[1] - 5.0, K.home[0] + 4.0, K.home[1] + 5.0, 0.4, WHITE)
 
