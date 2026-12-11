@@ -6,7 +6,7 @@ windows use the same frame boundaries. Wings and jaw are articulated.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 
@@ -14,6 +14,7 @@ from ...authoring.part_scene import PartScene, reflect
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import sample_step
+from ...authoring.rig import rotate_point
 from ...core.measure import body_metrics_for_box
 from ...core.curves import bezier_segments
 from ._rat_parts import limb_segment
@@ -28,6 +29,11 @@ CREST_LIGHT = '#cf6996'
 HORN = '#d8d0c9'
 ELECTRIC = '#13b9ed'
 CORE = '#d8fbff'
+CRYSTAL_DARK = '#185c97'
+CRYSTAL_MID = '#35a9d7'
+CRYSTAL_LIGHT = '#93e6f5'
+SCALE_DARK = '#675378'
+KERATIN_SHADE = '#aa9699'
 EYE = '#f6d24f'
 ROWS = [('idle', 8, 110), ('walk', 8, 95), ('run', 8, 70),
         ('notice', 8, 80), ('attack_side', 24, 65),
@@ -233,6 +239,23 @@ def arc(c, points, width=2.):
     c.line(points, CORE, width)
 
 
+def vein(c, points, width=1., *, branch=True):
+    """A branching electric fissure on the skin or membrane."""
+    c.line(points, '#226d9a', width*3.0)
+    c.line(points, ELECTRIC, width*1.8)
+    c.line(points, CORE, width*.75)
+    for j in range(1,len(points)-1,2) if branch else ():
+        a,b=points[j-1],points[j+1]
+        x,y=points[j]
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        # Scale the branch by the two neighboring segments, so it remains
+        # local to the underlying material even on the small variants.
+        e=(x+.22*dx-.19*dy,y+.22*dy+.19*dx)
+        t=(e[0]+.12*dx-.14*dy,e[1]+.12*dy+.14*dx)
+        c.line([(x,y),e,t],ELECTRIC,width*.95)
+        c.line([(x,y),e],CORE,width*.55)
+
+
 def curved(c, start, segments, fill, edge=INK, width=1.4):
     c.poly(bezier_segments(start, segments, samples=12), fill, edge, width)
 
@@ -285,7 +308,7 @@ def paw(c, view, pr, fore, level):
     angles=[math.tau*i/40 for i in range(40)]
     samples=[]
     for a in angles:
-        for h,scale in ((.03,.92),(.21,1.02),(.44,.78),(.60,.37)):
+        for h,scale in ((.03,.86),(.18,1.02),(.39,.83),(.60,.40)):
             samples.append(P(.03+.94*scale*math.cos(a),.83*scale*math.sin(a),h))
     def hull(points):
         points=sorted(set(points))
@@ -313,24 +336,36 @@ def paw(c, view, pr, fore, level):
         samples=[]
         for a in angles:
             for h,scale in ((.035,.84),(.18,1.),(.36,.74),(.43,.40)):
-                samples.append(P(.59+.51*scale*math.cos(a),z+.30*scale*math.sin(a),h))
+                samples.append(P(.59+.51*scale*math.cos(a),z+.285*scale*math.sin(a),h))
         c.poly(hull(samples),SKIN,INK,max(.7,pr*.024))
+        if level>=3:
+            smooth(c,[P(.23,z-.16,.29),P(.38,z-.17,.38),P(.55,z-.08,.43),
+                      P(.65,z+.09,.35),P(.39,z+.12,.31)],LIGHT,None)
         # The outline is a curved patch on the digit's dorsal/distal surface.
         # Its two basal edges narrow to a tip in the forward direction.
         if view=='side':
             curved(c,P(.67,z,.36),[(P(.83,z,.44),P(1.07,z,.32),P(end+.16,z,.045)),
                    (P(1.00,z,.06),P(.82,z,.08),P(.72,z,.13)),
                    (P(.66,z,.19),P(.64,z,.29),P(.67,z,.36))],HORN,INK,max(.6,pr*.023))
+            if level>=3:
+                curved(c,P(.73,z,.16),[(P(.82,z,.17),P(1.06,z,.11),P(end+.16,z,.045)),
+                    (P(1.00,z,.065),P(.84,z,.08),P(.72,z,.13)),
+                    (P(.70,z,.14),P(.72,z,.15),P(.73,z,.16))],KERATIN_SHADE,None)
             c.line([P(.76,z,.36),P(.96,z,.28)],'#f5e9dc',max(.6,pr*.035))
         else:
             curved(c,P(.65,z-.22,.29),[(P(.61,z-.16,.45),P(.67,z+.16,.45),P(.74,z+.23,.31)),
                    (P(.99,z+.18,.26),P(1.10,z+.07,.09),P(end+.16,z,.045)),
                    (P(1.04,z-.13,.075),P(.81,z-.21,.14),P(.65,z-.22,.29))],HORN,INK,max(.6,pr*.023))
+            if level>=3:
+                curved(c,P(.72,z+.20,.26),[(P(.91,z+.15,.24),P(1.08,z+.06,.10),P(end+.16,z,.045)),
+                    (P(1.04,z-.02,.07),P(.85,z+.02,.14),P(.72,z+.20,.26))],KERATIN_SHADE,None)
             c.spline_line([P(.70,z-.12,.35),P(.81,z-.10,.31),P(.98,z-.055,.20)],'#f5e9dc',max(.6,pr*.035),steps=8)
     if fore and level>=2:
         points=[P(-.32,-.46,.44),P(-.12,-.28,.56),P(-.22,-.07,.57),P(.15,.17,.52),P(.04,.36,.43)]
-        c.line(points,ELECTRIC,max(.8,pr*.043))
-        if level>=3:c.line(points,CORE,max(.6,pr*.017))
+        if level>=3:
+            vein(c,points,max(.55,pr*.020))
+        else:
+            c.line(points,ELECTRIC,max(.8,pr*.043))
 
 
 def bump(t, a, b, d):
@@ -381,9 +416,12 @@ class PowerCreep:
         f = self.f
         L = f.tail * (.40 if view == 'front' else .73 if view == 'quarter' else 1.)
         with c.part('tail', at=at, degrees=angle, parent='torso', key=('tail',view)):
-            k = (.43,.74,1.,1.27,1.85)[f.level-1]
-            smooth(c, [(6*k,-8*k),(-L*.22,-3*k),(-L*.53,9*k),(-L*.81,10*k),(-L,2*k),
-                       (-L*.82,15*k),(-L*.52,17*k),(-L*.22,9*k),(7*k,10*k)], SHADE)
+            k = (.43,.74,1.,1.75,2.65)[f.level-1]
+            smooth(c, [(6*k,-8*k),(-L*.22,-3*k),(-L*.53,6*k),(-L*.81,8*k),(-L,2*k),
+                       (-L*.82,12*k),(-L*.52,15*k),(-L*.22,10*k),(7*k,10*k)], SKIN)
+            if f.level>=3:
+                smooth(c,[(5*k,2*k),(-L*.22,3*k),(-L*.53,10*k),(-L*.83,9*k),
+                          (-L*.55,13*k),(-L*.20,8*k),(5*k,8*k)],SHADE,None)
             # Keep the baby's tail tip proportionally tiny.
             k = (.49,.72,.90,1.12,1.63)[f.level-1]
             curved(c, (-L+4*k,8*k), [((-L-3*k,5*k),(-L-6*k,-1*k),(-L-3*k,-10*k)),
@@ -428,6 +466,12 @@ class PowerCreep:
                     curved(c, (-h*.85,-h*.86), [((-h*.22,-h*.87),(h*.26,-h*.64),(h*.48,-h*.29)),
                            ((h*.15,-h*.42),(-h*.23,-h*.52),(-h*.43,-h*.40)),
                            ((-h*.53,-h*.60),(-h*.68,-h*.75),(-h*.85,-h*.86))], CREST_LIGHT,None)
+                    if f.level>=3:
+                        curved(c,(-h*.40,4),[((-h*.12,-h*.12),(h*.13,-h*.17),(h*.48,-h*.10)),
+                            ((h*.64,-h*.05),(h*.60,3),(h*.48,6)),
+                            ((h*.12,8),(-h*.18,7),(-h*.40,4))], '#713656',None)
+                        c.spline_line([(-h*.85,-h*.85),(-h*.30,-h*.72),(h*.18,-h*.47),(h*.40,-h*.15)],
+                                      '#e38bae',max(.65,h*.018),steps=9)
 
     def wing(self, c, root, view, sign, spread, flap):
         """Project the paired bat wings from the same articulated 3D landmarks.
@@ -451,15 +495,15 @@ class PowerCreep:
         # follow the same folding motion, rather than sliding on the torso.
         sweep = .62+.38*spread
         def P(x,z,h):
-            return v.project(span*x*(.87-.12*spread),
+            return v.project(span*x*(.87-.41*spread),
                              sign*span*z*sweep,
                              span*(h*(.67+.33*spread)+flap*z))
         mount=P(0,0,0)
         elbow=P(-.31,.35,.44)
         wrist=P(-.12,.71,1.06)
-        outer=P(-.46,1.55,.80)
-        mid=P(-1.02,1.14,.33)
-        inner=P(-.69,.64,-.02)
+        outer=P(-1.16,1.55,.65)
+        mid=P(-1.08,1.12,.10)
+        inner=P(-.69,.60,-.12)
         base=P(-.18,.17,-.13)
         # A local pivot in the middle of the span keeps large wing rasters
         # inside PartScene's existing local paint canvas.
@@ -478,34 +522,54 @@ class PowerCreep:
         with c.part(name, at=(root[0]+ox+px,root[1]+oy+py),parent='torso',key=('wing',size)):
             curved(c,m,[ (mix(m,e,.38),mix(m,e,.82),e),
                 (Q(-.40,.42,.70),Q(-.34,.61,1.04),w),
-                (Q(-.18,1.04,1.13),Q(-.34,1.41,.98),o),
-                (Q(-.42,1.30,.71),Q(-.64,1.04,.55),d),
-                (Q(-.71,.88,.46),Q(-.51,.68,.34),k),
-                (Q(-.50,.46,.13),Q(-.28,.23,.04),b),
-                (Q(-.05,.10,-.10),Q(.02,.02,-.06),m)], '#49558d', INK, max(1.,span*.014))
-            # Cyan-violet membrane highlights follow the shared fingers.
-            curved(c,w,[(Q(-.24,.91,.96),Q(-.39,1.21,.84),Q(-.43,1.40,.80)),
-                (Q(-.49,1.12,.67),Q(-.65,.86,.45),Q(-.89,1.05,.35)),
-                (Q(-.48,.73,.51),Q(-.41,.67,.76),w)], '#6b89bf', None)
-            curved(c,e,[(Q(-.40,.48,.46),Q(-.58,.55,.12),Q(-.62,.62,.03)),
-                (Q(-.35,.43,.22),Q(-.23,.34,.18),Q(-.16,.18,-.08)),
-                (Q(-.13,.26,.12),Q(-.24,.31,.30),e)], '#7971a9', None)
+                (Q(-.27,1.03,1.12),Q(-.80,1.40,.92),o),
+                (mix(o,w,.49),mix(d,w,.43),d),
+                (mix(d,w,.43),mix(k,w,.43),k),
+                (mix(k,w,.28),mix(b,w,.22),b),
+                (Q(-.05,.10,-.10),Q(.02,.02,-.06),m)], '#414777', INK, max(1.,span*.014))
+            # Highlight each membrane panel within its own projected
+            # edges. No view-specific far-side pigment and no highlights
+            # crossing a concave trailing edge in an edge-on view.
+            for u,tip,next_tip in ((0,o,d),(1,d,k),(2,k,b)):
+                a0=mix(w,tip,.77)
+                a1=mix(w,next_tip,.64)
+                c0=mix(a0,a1,.46)
+                curved(c,w,[(mix(w,a0,.35),mix(w,a0,.75),a0),
+                    (mix(a0,w,.30),mix(c0,w,.22),a1),
+                    (mix(a1,w,.62),mix(w,a1,.22),w)],
+                    '#657bb0' if u==0 else '#6c669c' if u==1 else '#7971a9',None)
             # Three spars share the wrist. The supporting arm is magenta
             # chitin, not a separate dark-colored far-side wing.
             width=max(1.2,span*.043)
             for end in (o,d,k):
-                c.spline_line([w,mix(w,end,.46),end],INK,width*.60,steps=8)
-                c.spline_line([w,mix(w,end,.43),end],CREST_LIGHT,width*.28,steps=8)
+                joint=mix(w,end,.42)
+                # A subtle bowed tendon, tapering toward the claw tip.
+                joint=(joint[0],joint[1]-span*.025)
+                c.spline_line([w,joint,end],INK,width*.57,steps=8)
+                c.spline_line([w,joint,end],CREST,width*.33,steps=8)
+                c.spline_line([w,mix(w,joint,.86)],CREST_LIGHT,width*.22,steps=8)
+            if f.level>=4:
+                # Short horn at the wing wrist; it is a physical joint, not
+                # a circular dot pasted onto the membrane.
+                curved(c,w,[(Q(-.22,.69,1.08),Q(-.35,.69,1.13),Q(-.48,.65,1.11)),
+                    (Q(-.31,.73,1.04),Q(-.19,.77,1.01),Q(-.11,.75,.99)),
+                    (Q(-.10,.73,1.02),Q(-.12,.71,1.05),w)],HORN,INK,max(.8,span*.009))
             c.spline_line([m,e,w],INK,width*1.55,steps=12)
             c.spline_line([m,e,w],CREST,width*1.15,steps=12)
             c.spline_line([m,e,w],CREST_LIGHT,width*.35,steps=12)
-            c.oval(w,width*.58,width*.49,CREST,INK,max(.7,width*.13))
+            c.oval(w,width*.46,width*.38,CREST,None)
             # Jagged light veins belong to the membrane (same joints).
             if f.level>=4:
-                path=[mix(w,o,.29),Q(-.27,.94,.86),Q(-.38,.92,.71),Q(-.46,1.08,.76),mix(w,d,.83)]
-                arc(c,path,max(.65,span*.007))
+                # Interpolate between the shared spars, so a charge line
+                # remains on the membrane in every yaw and folded pose.
+                path=[mix(w,o,.24),mix(mix(w,o,.42),mix(w,d,.42),.28),
+                      mix(mix(w,o,.46),mix(w,d,.46),.61),
+                      mix(mix(w,o,.64),mix(w,d,.64),.39),mix(w,d,.75)]
+                vein(c,path,max(.65,span*.006),branch=False)
                 if f.level==5:
-                    arc(c,[mix(w,k,.22),Q(-.32,.58,.65),Q(-.41,.55,.45),Q(-.38,.53,.38),mix(w,k,.80)],1.1)
+                    vein(c,[mix(w,k,.20),mix(mix(w,k,.38),mix(w,d,.38),.35),
+                        mix(mix(w,k,.56),mix(w,d,.56),.55),mix(w,k,.70)],1.0,branch=False)
+
 
     def limb(self,c,name,top,elbow,ankle,foot,fore,view,charged):
         f=self.f
@@ -514,16 +578,31 @@ class PowerCreep:
         # Same proportions, pigments and markings on both sides. Depth is
         # expressed by projection and occlusion, not a far-side paint color.
         parent=name+'_shoulder' if fore else 'torso'
-        limb_segment(c,name+'_upper',top,elbow,r*.74,r*.65,SKIN,LIGHT,INK,parent=parent)
+        limb_segment(c,name+'_upper',top,elbow,r*(.74 if fore else 1.06),r*(.65 if fore else .78),SKIN,LIGHT,INK,parent=parent)
+        if not fore and f.level>=3:
+            # A broad haunch follows the thigh, not a disconnected circle.
+            # Same anatomical shading on both flanks.
+            ang=math.degrees(math.atan2(-(elbow[0]-top[0]),elbow[1]-top[1]))
+            with c.part(name+'_haunch',at=top,degrees=ang,parent='torso',key=('haunch',view)):
+                smooth(c,[(-r*.79,r*.72),(-r*1.20,r*.04),(-r*.91,-r*.65),
+                          (-r*.10,-r*.92),(r*.89,-r*.49),(r*1.07,r*.30),
+                          (r*.64,r*.95),(r*.08,r*1.16)],SKIN,INK,max(.8,r*.042))
+                smooth(c,[(-r*.83,-r*.05),(-r*.66,-r*.48),(-r*.14,-r*.68),
+                          (r*.45,-r*.43),(r*.24,-r*.13),(-r*.33,r*.10)],LIGHT,None)
+                smooth(c,[(-r*.73,r*.34),(-r*.18,r*.72),(r*.48,r*.70),
+                          (r*.22,r*.93),(-r*.27,r*.89)],SHADE,None)
         if fore:
-            with c.part(name+'_shoulder',at=top,parent='torso',key=('shoulder',view)):
+            with c.part(name+'_shoulder',at=top,parent='torso',key=('shoulder',view,name.startswith('far_') if view=='front' and f.level==5 else False)):
                 smooth(c,[(-r*.84,r*.30),(-r*.94,-r*.30),(-r*.57,-r*.86),(r*.22,-r*.99),
-                          (r*.82,-r*.54),(r*.94,r*.12),(r*.52,r*.68),(-r*.38,r*.62)],SKIN,INK,max(.9,r*.037))
+                          (r*.82,-r*.54),(r*.94,r*.12),(r*.48,r*.78),(-r*.38,r*.67)],SKIN,INK,max(.9,r*.037))
                 smooth(c,[(-r*.72,-r*.25),(-r*.40,-r*.73),(r*.18,-r*.80),(r*.52,-r*.47),
                           (r*.26,-r*.20),(-r*.22,-r*.08)],LIGHT,None)
                 if f.level>=3:
-                    smooth(c,[(-r*.72,-r*.02),(-r*.38,r*.23),(r*.19,r*.32),(r*.64,r*.12),
-                              (r*.41,r*.46),(-r*.22,r*.48),(-r*.53,r*.31)],SHADE,None)
+                    curved(c,(-r*.72,-r*.02),[((-r*.59,r*.14),(-r*.36,r*.31),(-r*.09,r*.32)),
+                        ((r*.19,r*.39),(r*.50,r*.20),(r*.64,r*.12)),
+                        ((r*.46,r*.43),(r*.21,r*.53),(-r*.08,r*.46)),
+                        ((-r*.42,r*.39),(-r*.64,r*.21),(-r*.72,-r*.02))],SCALE_DARK,None)
+                    c.spline_line([(-r*.52,r*.02),(-r*.29,r*.13),(-r*.11,r*.14)],LIGHT,max(.6,r*.025),steps=9)
                 if f.level>=2:
                     for x,y,sz in ((-.32,-.53,.12),(-.06,-.64,.10),(.19,-.45,.14)):
                         c.oval((x*r,y*r),sz*r,sz*r*.62,'#786186',None,angle=-20)
@@ -533,24 +612,46 @@ class PowerCreep:
                         ((r*.49,-r*.86),(r*.67,-r*.61),(r*.81,-r*.44)),
                         ((r*.43,-r*.58),(r*.14,-r*.47),(-r*.12,-r*.21)),
                         ((-r*.37,-r*.36),(-r*.64,-r*.35),(-r*.82,-r*.35))],HORN,INK,max(.9,r*.027))
+                    curved(c,(-r*.80,-r*.35),[((-r*.51,-r*.36),(-r*.28,-r*.30),(-r*.12,-r*.21)),
+                        ((r*.13,-r*.43),(r*.45,-r*.60),(r*.81,-r*.44)),
+                        ((r*.49,-r*.53),(r*.10,-r*.58),(-r*.15,-r*.40)),
+                        ((-r*.43,-r*.42),(-r*.65,-r*.40),(-r*.80,-r*.35))],KERATIN_SHADE,None)
                     c.spline_line([(-r*.70,-r*.47),(-r*.34,-r*.82),(r*.17,-r*.87),(r*.54,-r*.65)],'#f8eadb',max(.8,r*.035),steps=10)
+                    if f.level==5:
+                        # Front-view spikes face outward on the two
+                        # corresponding shoulders. The same posterior
+                        # direction is visible in profile and quarter.
+                        side=-1 if view=='front' and name.startswith('far_') else 1
+                        def P(x,y): return (side*r*x,r*y)
+                        curved(c,P(-.69,-.61),[(P(-.72,-.83),P(-.78,-.99),P(-.96,-1.13)),
+                            (P(-.62,-1.10),P(-.28,-.91),P(-.18,-.76)),
+                            (P(-.36,-.76),P(-.57,-.65),P(-.69,-.61))],HORN,INK,max(.8,r*.023))
+                        c.spline_line([P(-.85,-1.05),P(-.55,-.95),P(-.32,-.80)],'#f8eadb',max(.6,r*.023),steps=8)
+
                 if f.level>=3:
-                    arc(c,[(-r*.68,-r*.24),(-r*.37,-r*.50),(-r*.15,-r*.24),(r*.10,-r*.35)],.85 if f.level==3 else 1.3)
+                    vein(c,[(-r*.68,-r*.24),(-r*.50,-r*.39),(-r*.35,-r*.33),(-r*.22,-r*.17),(r*.01,-r*.21)],.75 if f.level==3 else 1.1)
         # Shoulder/elbow/wrist are distinct projected anatomical landmarks.
         # Overlap joint interiors, taper at the wrist and keep the limb's
         # visible silhouette continuous. Paint the forearm and paw last.
         lower = min(.86, .78+.06*(f.level-3)) if fore and f.level>=3 else .69
         def armor(c,left,right,L):
-            # Short scutes stay on the interior of the forearm, even when
-            # the elbow folds during a lifted attack.
-            for u in (.30,.62):
+            # Locally evaluated, tapered carpal scales. The broad highlights
+            # describe the forearm's volume, and don't rely on a far-side tint.
+            for u in (.31,.62):
                 y=L*u
                 k=min(r*.10,L*.09)
-                c.spline_line([(-r*.48,y-k),(-r*.18,y+k),(r*.19,y),(r*.50,y-k)],SHADE,max(.7,r*.035),steps=8)
-                c.spline_line([(-r*.42,y-2*k),(-r*.15,y),(r*.14,y-k)],LIGHT,max(.6,r*.025),steps=8)
+                if f.level>=4:
+                    curved(c,(-r*.43,y-k),[((-r*.20,y-k*2.1),(r*.10,y-k*1.3),(r*.40,y-k)),
+                        ((r*.30,y+k*.25),(r*.12,y+k*.85),(0,y+k*1.20)),
+                        ((-r*.17,y+k),(-r*.35,y+k*.12),(-r*.43,y-k))],SCALE_DARK,None)
+                    c.spline_line([(-r*.34,y-k*.95),(-r*.07,y-k*1.43),(r*.21,y-k*.75)],LIGHT,max(.6,r*.026),steps=8)
+                else:
+                    c.spline_line([(-r*.48,y-k),(-r*.18,y+k),(r*.19,y),(r*.50,y-k)],SHADE,max(.7,r*.035),steps=8)
+                    c.spline_line([(-r*.42,y-2*k),(-r*.15,y),(r*.14,y-k)],LIGHT,max(.6,r*.025),steps=8)
             if f.level>=4:
-                arc(c,[(-r*.40,L*.18),(-r*.07,L*.34),(-r*.19,L*.46),(r*.30,L*.59),(r*.09,L*.71),(r*.46,L*.85)],1.1)
-        limb_segment(c,name+'_lower',elbow,ankle,r*.65,r*lower,SKIN,LIGHT,INK,parent=name+'_upper',
+                vein(c,[(-r*.34,L*.16),(-r*.12,L*.27),(-r*.19,L*.43),
+                        (r*.12,L*.50),(r*.05,L*.66),(r*.36,L*.81)],1.1)
+        limb_segment(c,name+'_lower',elbow,ankle,r*(.65 if fore else .78),r*lower,SKIN,LIGHT,INK,parent=name+'_upper',
                      markings=armor if fore and f.level>=3 else None,
                      mark_key=('scutes',f.level) if fore and f.level>=3 else None)
         with c.part(name+'_paw',at=foot,parent=name+'_lower',key=('paw',fore,view)):
@@ -580,9 +681,15 @@ class PowerCreep:
         with c.part('jaw',at=(at[0]-gape*h*.08*(not face),at[1]+h*.24+drop),degrees=(0 if face else gape*12),parent='skull',key=('jaw',view)):
             if face:
                 smooth(c,[(-h*.86+offset,-h*.12),(-h*.70+offset,h*.38),(offset,h*.62),(h*.70+offset,h*.36),(h*.92+offset,-h*.12),(offset,-h*.18)],BELLY)
+                if f.level>=3:
+                    smooth(c,[(-h*.66+offset,h*.28),(-h*.28+offset,h*.46),(h*.25+offset,h*.48),
+                              (h*.65+offset,h*.28),(h*.48+offset,h*.44),(offset,h*.56),(-h*.44+offset,h*.45)],'#c6a787',None)
                 c.spline_line([(-h*.76+offset,-h*.06),(-h*.31+offset,h*.13),(offset,h*.18),(h*.47+offset,h*.12),(h*.81+offset,-h*.10)],INK,1.6,steps=8)
             else:
                 smooth(c,[(-h*.66,-h*.19),(h*.29,-h*.13),(h*1.11,-h*.22),(h*.96,h*.31),(h*.42,h*.57),(-h*.45,h*.40)],BELLY)
+                if f.level>=3:
+                    smooth(c,[(-h*.49,h*.24),(-h*.05,h*.39),(h*.47,h*.43),(h*.90,h*.22),
+                              (h*.65,h*.43),(h*.27,h*.52),(-h*.35,h*.38)],'#c6a787',None)
                 c.spline_line([(-h*.42,-h*.02),(-h*.08,h*.13),(h*.44,h*.20),(h*.97,-h*.06)],INK,1.6,steps=8)
         # Ear fins tuck behind the cheeks; the head covers their roots.
         for j in (-1,1):
@@ -600,19 +707,50 @@ class PowerCreep:
                           (h*.87,-h*.59),(h*1.02,-h*.10),(h*.70+offset,h*.28),(offset,h*.34),(-h*.66,h*.28)],SKIN)
                 smooth(c,[(-h*.70,-h*.55),(-h*.30,-h*.78),(h*.26,-h*.77),(h*.67,-h*.53),
                           (h*.34,-h*.39),(0,-h*.48),(-h*.38,-h*.38)],LIGHT,None)
-                smooth(c,[(-h*.69+offset,h*.08),(-h*.21+offset,-h*.01),(h*.25+offset,-h*.01),(h*.73+offset,h*.08),(offset,h*.29)],SHADE,None)
+                smooth(c,[(-h*.69+offset,h*.08),(-h*.21+offset,-h*.01),(h*.25+offset,-h*.01),(h*.73+offset,h*.08),(offset,h*.29)],SCALE_DARK,None)
+                if f.level>=3:
+                    smooth(c,[(-h*.33+offset,-h*.24),(offset,-h*.44),(h*.27+offset,-h*.21),
+                              (h*.29+offset,-h*.02),(offset,h*.03),(-h*.30+offset,-h*.04)],LIGHT,None)
+                    c.spline_line([(-h*.35+offset,-h*.09),(offset,-h*.16),(h*.34+offset,-h*.08)],SKIN,max(.7,h*.025),steps=9)
                 for x in (-.18,.18): c.oval((offset+x*h,h*.075),h*.048,h*.030,INK,None,angle=18 if x>0 else -18)
             else:
                 smooth(c,[(-h*.89,-h*.10),(-h*.76,-h*.70),(-h*.21,-h*.90),(h*.40,-h*.72),(h*.69,-h*.38),
                           (h*1.10,-h*.10),(h*1.04,h*.11),(h*.46,h*.29),(-h*.51,h*.23)],SKIN)
                 smooth(c,[(-h*.60,-h*.52),(-h*.21,-h*.75),(h*.26,-h*.59),(h*.47,-h*.36),(h*.03,-h*.38)],LIGHT,None)
-                smooth(c,[(h*.20,-h*.04),(h*.63,-h*.14),(h*1.02,-h*.04),(h*.76,h*.17),(h*.35,h*.19)],SHADE,None)
+                smooth(c,[(h*.20,-h*.04),(h*.63,-h*.14),(h*1.02,-h*.04),(h*.76,h*.17),(h*.35,h*.19)],SCALE_DARK,None)
+                if f.level>=3:
+                    smooth(c,[(h*.42,-h*.35),(h*.64,-h*.30),(h*.93,-h*.14),(h*.77,-h*.06),(h*.52,-h*.12)],LIGHT,None)
+                    c.spline_line([(-h*.60,-h*.10),(-h*.39,h*.08),(-h*.08,h*.14)],SHADE,max(.7,h*.030),steps=9)
                 c.oval((h*.89,-h*.015),h*.068,h*.042,INK,None,angle=-17)
+            if f.level==5:
+                # Low bony cheek ridges connect the eye sockets to the fins.
+                # A small central crest frames the horns without adding a
+                # third giant piece to the silhouette.
+                if face:
+                    for sign in (-1,1):
+                        curved(c,(sign*h*.70,-h*.49),[
+                            ((sign*h*.94,-h*.45),(sign*h*1.01,-h*.19),(sign*h*.83,-h*.03)),
+                            ((sign*h*.70,-h*.13),(sign*h*.63,-h*.32),(sign*h*.70,-h*.49))],LIGHT,None)
+                    smooth(c,[(-h*.19,-h*.76),(0,-h*.98),(h*.19,-h*.76),
+                              (h*.13,-h*.55),(0,-h*.48),(-h*.13,-h*.55)],CREST,INK,max(.7,h*.023))
+                else:
+                    curved(c,(-h*.75,-h*.48),[((-h*.82,-h*.17),(-h*.68,.02*h),(-h*.43,.05*h)),
+                        ((-h*.37,-h*.09),(-h*.54,-h*.31),(-h*.75,-h*.48))],LIGHT,None)
+                    smooth(c,[(-h*.10,-h*.78),(h*.17,-h*.98),(h*.32,-h*.74),(h*.20,-h*.58)],CREST,INK,max(.7,h*.023))
             # Fangs hang over the cream lower jaw, and remain attached to the skull.
             for x in ((-.58,.60) if face else (.19,.72)):
                 xx=h*x+offset
                 yy=h*(.24 if face else .16)
-                c.poly([(xx-h*.095,yy),(xx+h*.095,yy),(xx+h*.028,yy+h*.17)], '#fff3d9', INK,.65)
+                curved(c,(xx-h*.095,yy),[((xx-h*.04,yy-h*.025),(xx+h*.055,yy-h*.02),(xx+h*.095,yy)),
+                    ((xx+h*.075,yy+h*.065),(xx+h*.046,yy+h*.13),(xx+h*.028,yy+h*(.22 if f.level>=3 else .17))),
+                    ((xx-h*.03,yy+h*.12),(xx-h*.07,yy+h*.045),(xx-h*.095,yy))], '#fff3d9', INK,.65)
+            if f.level>=3:
+                # Smaller cheek scales, deliberately not a different flank material.
+                for j in ((-1,1) if face else (-1,)):
+                    for u in range(3):
+                        x=(j*(.67+.065*u) if face else -.62+.12*u)*h
+                        y=(.03+.09*u)*h
+                        c.oval((x,y),h*.055,h*.036,LIGHT,None,angle=j*25)
         if f.level==5:
             for j in (-1,1):
                 sign=j if face else -1
@@ -633,21 +771,47 @@ class PowerCreep:
                 pts=[P(-.15,.13),P(-.04,-.37),P(.20,-.30),P(-.01,-.72),P(.80,-1.06),
                      P(.40,-.62),P(.64,-.54),P(.25,-.06),P(.13,.13)]
                 if f.level>=4:
-                    curved(c,P(-.15,.13),[(P(-.18,-.06),P(-.12,-.27),P(-.08,-.39)),
-                        (P(.03,-.36),P(.12,-.32),P(.18,-.30)),
-                        (P(.08,-.45),P(-.08,-.60),P(-.01,-.72)),
-                        (P(.23,-.83),P(.59,-.96),P(.80,-1.06)),
-                        (P(.64,-.86),P(.46,-.72),P(.36,-.61)),
-                        (P(.49,-.61),P(.54,-.56),P(.60,-.54)),
-                        (P(.41,-.34),P(.28,-.09),P(.13,.13)),
-                        (P(.05,.14),P(-.05,.14),P(-.15,.13))],ELECTRIC,'#087fb5',1.4)
-                    c.poly([P(-.08,.07),P(-.01,-.30),P(.23,-.22),P(.07,-.68),P(.67,-.96),
-                            P(.27,-.56),P(.47,-.49),P(.07,.07)],CORE,None)
+                    # A swept crystalline horn with a continuous root and a
+                    # fork, rather than a flat lightning-bolt pictogram.
+                    # All facets use the same local material on each side.
+                    w=max(.8,H*.016)
+                    curved(c,P(-.20,.13),[
+                        (P(-.23,-.08),P(-.22,-.27),P(-.12,-.43)),
+                        (P(-.01,-.63),P(.36,-.83),P(.79,-1.06)),
+                        (P(.53,-.80),P(.31,-.61),P(.25,-.43)),
+                        (P(.39,-.48),P(.61,-.53),P(.72,-.72)),
+                        (P(.65,-.43),P(.46,-.24),P(.28,-.18)),
+                        (P(.25,-.06),P(.20,.08),P(.13,.13)),
+                        (P(.02,.17),P(-.09,.16),P(-.20,.13))],CRYSTAL_DARK,'#21456a',w)
+                    curved(c,P(-.13,.07),[
+                        (P(-.13,-.29),P(.02,-.55),P(.23,-.70)),
+                        (P(.44,-.86),P(.63,-.98),P(.79,-1.06)),
+                        (P(.50,-.76),P(.24,-.44),P(.12,-.21)),
+                        (P(.08,-.03),P(.08,.04),P(.07,.09)),
+                        (P(-.01,.12),P(-.08,.12),P(-.13,.07))],CRYSTAL_MID,None)
+                    c.poly([P(-.06,.05),P(.03,-.34),P(.23,-.63),P(.79,-1.06),
+                            P(.32,-.55),P(.14,-.19),P(.07,.09)],CRYSTAL_LIGHT,None)
+                    c.poly([P(.19,-.26),P(.37,-.45),P(.72,-.72),P(.49,-.34),P(.28,-.18)],CRYSTAL_MID,None)
+                    c.spline_line([P(-.03,-.06),P(.08,-.41),P(.31,-.69),P(.65,-.95)],CORE,max(.8,H*.025),steps=12)
+                    c.spline_line([P(.25,-.25),P(.43,-.42),P(.62,-.58)],ELECTRIC,max(.65,H*.016),steps=8)
+                    # The dark annular base merges into the forehead.
+                    curved(c,P(-.20,.09),[(P(-.08,.13),P(.02,.13),P(.14,.10)),
+                        (P(.17,.14),P(.15,.19),P(.10,.20)),
+                        (P(-.01,.24),P(-.13,.21),P(-.20,.16)),
+                        (P(-.22,.14),P(-.22,.10),P(-.20,.09))],SCALE_DARK,None)
                 else:
                     c.poly(pts,'#159fdb','#087fb5',1.0 if f.level<3 else 1.5)
                     c.poly([P(-.07,.04),P(.03,-.27),P(.27,-.22),P(.09,-.68),P(.65,-.95),
                             P(.32,-.56),P(.50,-.49),P(.16,-.01)],CORE,None)
-        eyes=[(-.43,1),(.43,-1)] if front else ([(-.43,1),(.48,-1)] if quarter else [(.22,1)])
+        if view=='side':
+            # The second horn grows from the opposite side of the cranium.
+            # It cannot cover the visible brow or the near horn's root.
+            back=[op for op in c.ops if op.name in ('horn_-1','crown_spur_-1')]
+            if back:
+                c.ops=[op for op in c.ops if not any(op is x for x in back)]
+                idx=next(i for i,op in enumerate(c.ops) if op.name=='skull')
+                c.ops[idx:idx]=back
+        eyes=[(-.43,1),(.43,-1)] if front else ([(-.45,1),(.51,-1)] if quarter else [(.22,1)])
         for j,(x,slant) in enumerate(eyes):
             with c.part(f'eye_{j}',at=(at[0]+h*x,at[1]-h*.28),parent='skull',key=('eye',view,j,blink,alarm)):
                 if blink:
@@ -655,15 +819,22 @@ class PowerCreep:
                 else:
                     # The baby is wide-eyed and anxious; its successors get
                     # steadily more confident and predatory.
-                    w=h*(.85 if quarter and j==0 else 1.)
+                    w=h*(.87 if quarter and j==1 else 1.)
                     if f.level==1:
                         c.oval((0,h*.065),w*.32,h*.24,EYE,INK,1.)
                         c.oval((w*.06,h*.08),h*.085,h*.13,INK,None)
                         c.oval((w*.03,h*.015),h*.032,h*.045,'#fff7e5',None)
                         continue
+                    if f.level>=3:
+                        smooth(c,[(-w*.42,-h*.19*slant),(-w*.27,-h*.26),(w*.10,-h*.20),
+                                  (w*.40,h*.07*slant),(w*.32,h*.16*slant),(w*.05,-h*.05),
+                                  (-w*.35,-h*.08*slant)],SCALE_DARK,None)
+                        c.spline_line([(-w*.33,-h*.20*slant),(-w*.10,-h*.20),(w*.15,-h*.10)],LIGHT,max(.65,h*.023),steps=8)
                     smooth(c,[(-w*.32,-h*.12*slant),(-w*.05,-h*.06),(w*.32,h*.10*slant),
-                              (w*.22,h*.25),(-w*.06,h*.27),(-w*.27,h*.14)],EYE,INK,1.15)
-                    c.oval((w*.065,h*.10),h*.050,h*.105,INK,None)
+                              (w*.22,h*(.30 if alarm else .25)),(-w*.06,h*(.32 if alarm else .27)),(-w*.27,h*.14)],EYE,INK,1.15)
+                    c.oval((w*.065,h*.10),h*.064,h*.115,INK,None)
+                    if f.level>=3:
+                        c.oval((w*.038,h*.040),h*.025,h*.030,'#fff4c4',None)
                     c.spline_line([(-w*.34,-h*.17*slant),(-w*.04,-h*.08),(w*.34,h*.06*slant)],INK,1.5+.55*f.level,steps=8)
 
     def scene(self,anim,i,n,view='side'):
@@ -681,13 +852,29 @@ class PowerCreep:
         dead=min(1,t*1.6) if anim=='death' else 0.
         hurt=math.sin(math.pi*t) if anim=='hit' else 0.
         notice=math.sin(math.pi*t) if anim=='notice' else 0.
+        # Rear on the planted haunches rather than stretching both hind
+        # legs with a rigid upward translation of the entire torso.
+        rear=max(0.,pose.rear) if f.level>=4 else 0.
         root=(self.CX-f.head*.22*hurt+pose.lean*f.half*.30,
               self.GROUND-f.shoulder + (1.1*math.sin(a) if anim=='idle' else 0.)
               - (2.2*abs(math.sin(2*a)) if walk else 0.)
-              + f.shoulder*(pose.crouch-pose.rear+.08*hurt)+dead*(f.shoulder-f.depth-3)*.85)
+              + f.shoulder*(pose.crouch-pose.rear+.48*rear+.08*hurt)+dead*(f.shoulder-f.depth-3)*.85)
         H=f.half*(.67 if view=='front' else .79 if view=='quarter' else 1.)
         front=view=='front'; q=view=='quarter'
         basis=VIEWS[view]
+        tilt=-math.degrees(math.atan2(f.shoulder*rear*.48,max(1.,H*.70)))*(0. if front else .72 if q else 1.)
+        def tilted(point):
+            if not tilt: return point
+            x,y=rotate_point((point[0]-root[0],point[1]-root[1]),tilt)
+            return (root[0]+x,root[1]+y)
+        def tilt_ops(start):
+            if not tilt: return
+            # Move each existing local raster with the same rigid torso
+            # transform; preserve parent identity and its local pivot.
+            for j in range(start,len(c.ops)):
+                op=c.ops[j]
+                x,y=tilted((op.at[0]/c.s,op.at[1]/c.s))
+                c.ops[j]=replace(op,at=(round(x*c.s),round(y*c.s)),degrees=op.degrees+tilt)
         # Build the four legs from paired anatomical landmarks. Front view
         # has two symmetrical shoulders, not one "far" arm. In profile and
         # quarter, the depth of the *same* limb determines its draw order.
@@ -705,14 +892,14 @@ class PowerCreep:
             return (self.CX+px,self.GROUND+py-basis.pitch*floor_depth)
         def root_point(x,z,h):
             px,py=basis.project(x,z,h)
-            return (root[0]+px,root[1]+py)
+            return tilted((root[0]+px,root[1]+py))
         for sign in (-1,1):
             for fore in (False,True):
                 r=f.fore if fore else f.hind
                 pr=paw_size(f,fore)
                 sx=f.half*(.48 if fore else -.70)
                 sz=sign*stance_width(fore)
-                sh=r*.15 if fore else -f.depth*.22
+                sh=r*.15 if fore else (-f.depth*.12 if f.level>=3 else -f.depth*.22)
                 # The shoulders belong inside the torso. Feet are somewhat
                 # wider and more forward; elbows fold back under the body.
                 fx=f.half*(.63 if fore else -.73)+(r*.24 if fore else -r*.10)
@@ -738,6 +925,8 @@ class PowerCreep:
                 if anim=='notice' and fore:
                     lift+=notice*f.shoulder*.04
                 if dead: fx+=(-13 if not fore else 13)*dead
+                if front:
+                    sh+=rear*f.shoulder*(.25 if fore else -.48)
                 top=root_point(sx,sz,sh)
                 foot=ground_point(fx,fz,lift)
                 # The wrist enters the paw above its metacarpal, not at its
@@ -751,7 +940,8 @@ class PowerCreep:
                 elbow=((top[0]+ankle[0])*.5+bx,(top[1]+ankle[1])*.5+bdy)
                 name=('near_' if near else 'far_')+('fore' if fore else 'hind')
                 specs.append((basis.depth(sx,sz),name,top,elbow,ankle,foot,fore,near))
-        self.tail(c,(root[0]+(H*.20 if front else -H*.82),root[1]+f.depth*.20),-(5-.6*f.level)*math.sin(a)-dead*10,view)
+        self.tail(c,tilted((root[0]+(H*.20 if front else -H*.82),root[1]+f.depth*.20)),
+                  tilt-(5-.6*f.level)*math.sin(a)-dead*10,view)
         # Depth buckets are stable across gait samples. In front, both hind
         # legs recede behind the torso, both forelegs are in front. In other
         # views the far flank recedes behind it. Distal forelimbs that lift
@@ -767,12 +957,22 @@ class PowerCreep:
         # appendages, not extra collision bodies or a claim of flight AI.
         spread=max(.10,min(1.,.66+pose.wings*.56-.56*dead+.06*math.sin(a)))
         flap=(.075*math.sin(a) if walk else .035*math.sin(a))+pose.wings*.12+pose.wing_beat-.15*dead
+        start=len(c.ops)
         self.wing(c,root,view,-1,spread,flap)
+        tilt_ops(start)
+        if front:
+            self.wing(c,root,view,1,spread,flap)
         for spec in behind:paint(spec)
+        start=len(c.ops)
         self.torso(c,root,view)
-        self.wing(c,root,view,1,spread,flap)
+        if not front:
+            self.wing(c,root,view,1,spread,flap)
+        tilt_ops(start)
         hx=root[0]+(0 if front else H*.65 if q else H*.90)+(0 if front else pose.lean*f.head*.9)
         hy=root[1]-pose.head_up*f.head-f.depth*.48+f.fore*.35*(f.level-1)/3-pose.rear*f.head*.25-notice*f.head*.20+pose.crouch*f.head*.14+dead*f.head*.33-(f.depth*.72*(1-.70*dead) if f.level==5 else 0.)
+        hx,hy=tilted((hx,hy))
+        if front:
+            hy-=rear*f.shoulder*.25
         if f.level==5:
             # The mature dragon lifts its head on a distinct neck, instead
             # of scaling the infant's face on top of a pair of paws.
@@ -789,6 +989,8 @@ class PowerCreep:
                           (dx+h*.37,h*.16),(dx+h*.27,-h*.35)],BELLY,None)
                 for u in (.08,.34,.59):
                     c.spline_line([(dx-h*.32,h*u),(dx,h*(u+.13)),(dx+h*.32,h*u)],'#bba18c',1.7,steps=8)
+                    c.spline_line([(dx-h*.25,h*(u-.035)),(dx,h*(u+.055)),(dx+h*.24,h*(u-.035))],
+                                  '#f8e6c4',1.3,steps=8)
         for spec in ahead:paint(spec)
         self.head(c,(hx,hy),view,max(pose.gape,.35*hurt,.22*dead),
                   anim in ('hit','death') or anim=='idle' and i==6, anim=='notice')
@@ -801,13 +1003,19 @@ class PowerCreep:
             if lifted:
                 c.ops=[op for op in c.ops if not any(op is x for x in lifted)]+lifted
         if f.level>=3 and (charge or f.level>=4 and anim=='idle'):
+            start=len(c.ops)
             with c.part('crest_charge',at=(root[0],root[1]-f.depth),parent='torso',key=('crest_charge',i%3,view)):
                 z=(i%3-1)*5
-                arc(c,[(-H*.8,0),(-H*.55,-f.spine-z),(-H*.10,-f.spine*.6),(H*.17,-f.spine-5),(H*.49,-f.spine*.45)],1.6)
+                vein(c,[(-H*.8,0),(-H*.64,-f.spine*.47),(-H*.69,-f.spine*.69),(-H*.55,-f.spine-z),
+                        (-H*.35,-f.spine*.76),(-H*.10,-f.spine*.6),(H*.17,-f.spine-5),(H*.49,-f.spine*.45)],1.3)
                 if f.level>=4:
                     # Broken electric halo along the spines, not a featureless
                     # circular aura. Jitter within the pose loop.
-                    arc(c,[(-H*.92,-f.spine*.25),(-H*1.12,-f.spine*.65),(-H*.98,-f.spine*.83),(-H*.81,-f.spine*1.22-z),(-H*.57,-f.spine*1.05),(-H*.40,-f.spine*1.13),(-H*.31,-f.spine*.98),(H*.03,-f.spine*1.30),(H*.20,-f.spine*1.09),(H*.41,-f.spine*.91),(H*.66,-f.spine*.98-z)],1.5)
+                    vein(c,[(-H*.92,-f.spine*.25),(-H*1.12,-f.spine*.65),(-H*.98,-f.spine*.83),
+                            (-H*.81,-f.spine*1.22-z),(-H*.57,-f.spine*1.05),(-H*.40,-f.spine*1.13),
+                            (-H*.31,-f.spine*.98),(H*.03,-f.spine*1.30),(H*.20,-f.spine*1.09),
+                            (H*.41,-f.spine*.91),(H*.66,-f.spine*.98-z)],1.2)
+            tilt_ops(start)
         if impact and f.level>=2 and view=='side':
             # One body-local FX part per strike. Ground electricity has a
             # low profile that can actually be jumped; dash sparks follow
