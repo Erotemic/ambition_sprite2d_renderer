@@ -40,9 +40,9 @@ ACTOR_METADATA = {
         'locomotion.walk': {'animation': 'walk', 'events': []},
         'locomotion.run': {'animation': 'run', 'events': []},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': WINDUP_S / (WINDUP_S + ACTIVE_S + RECOVER_S),
+            {'t': .52 / (WINDUP_S + ACTIVE_S + RECOVER_S),
              'event': 'hitbox_active_start', 'source': 'barrow_shambler.swipe'},
-            {'t': (WINDUP_S + ACTIVE_S) / (WINDUP_S + ACTIVE_S + RECOVER_S),
+            {'t': .62 / (WINDUP_S + ACTIVE_S + RECOVER_S),
              'event': 'hitbox_active_end', 'source': 'barrow_shambler.swipe'},
         ]},
         'combat.hurt': {'animation': 'hit', 'events': []},
@@ -108,12 +108,12 @@ def pose(anim, i, n):
         b=(WINDUP_S+ACTIVE_S)/(WINDUP_S+ACTIVE_S+RECOVER_S)
         peak=a+.038
         def k(keys): return track(t,keys)
-        return Pose(lean=k([(0,-8),(a,-8),(peak,30),(b,30),(.75,23),(1,14)]),
-                    bob=k([(0,-3),(a,-3),(peak,3),(b,3),(1,0)]),
-                    hand_x=k([(0,0),(a,0),(peak,83),(b,80),(.76,60),(1,47)]),
-                    hand_y=k([(0,-126),(a,-126),(peak,-93),(b,-84),(1,-90)]),
-                    elbow_x=k([(0,-33),(a,-33),(peak,39),(b,38),(1,8)]),
-                    elbow_y=k([(0,-103),(a,-103),(peak,-97),(b,-89),(1,-80)]),
+        return Pose(lean=k([(0,-8),(a,-8),(peak,30),(b,30),(.70,33),(1,14)]),
+                    bob=k([(0,-3),(a,-3),(peak,3),(b,3),(.70,7),(1,0)]),
+                    hand_x=k([(0,0),(a,0),(peak,83),(b,80),(.73,36),(1,47)]),
+                    hand_y=k([(0,-126),(a,-126),(peak,-93),(b,-84),(.73,-67),(1,-90)]),
+                    elbow_x=k([(0,-33),(a,-33),(peak,39),(b,38),(.73,12),(1,8)]),
+                    elbow_y=k([(0,-103),(a,-103),(peak,-97),(b,-89),(.73,-75),(1,-80)]),
                     far_x=k([(0,33),(a,33),(peak,52),(b,48),(1,24)]),
                     far_y=k([(0,-101),(a,-101),(peak,-85),(b,-79),(1,-70)]),
                     jaw=k([(0,4),(a,4),(peak,6),(b,6),(1,1)]),

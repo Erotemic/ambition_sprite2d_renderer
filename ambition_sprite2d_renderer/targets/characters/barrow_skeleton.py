@@ -26,7 +26,7 @@ FRAME_SIZE = (240, 180)
 GROUND = 154.0
 ROWS = [
     ('idle', 8, 150), ('walk', 12, 105), ('run', 12, 85),
-    ('notice', 6, 95), ('windup', 8, 48), ('attack_side', 14, 49),
+    ('notice', 6, 95), ('windup', 8, 50), ('attack_side', 22, 50),
     ('hit', 6, 90), ('death', 12, 95), ('death_idle', 6, 220),
 ]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
@@ -44,8 +44,8 @@ ACTOR_METADATA = {
         'locomotion.walk': {'animation': 'walk', 'events': []},
         'locomotion.run': {'animation': 'run', 'events': []},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': 0.0, 'event': 'hitbox_active_start', 'source': 'barrow_skeleton.slash'},
-            {'t': 0.16 / (14 * 0.049), 'event': 'hitbox_active_end', 'source': 'barrow_skeleton.slash'},
+            {'t': 0.40 / 1.10, 'event': 'hitbox_active_start', 'source': 'barrow_skeleton.slash'},
+            {'t': 0.55 / 1.10, 'event': 'hitbox_active_end', 'source': 'barrow_skeleton.slash'},
         ]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
@@ -86,7 +86,7 @@ READY = replace(IDLE, hip=(CX-3,GROUND-49), lean=-7, head=-14, jaw=2.,
                 near_hand=(CX-9,GROUND-94),far_hand=(CX+11,GROUND-71),sword=-134,
                 near_foot=(CX+13,GROUND-4),far_foot=(CX-15,GROUND-4))
 STRIKE = replace(IDLE,hip=(CX+7,GROUND-49),lean=19,head=10,jaw=3.,
-                 near_hand=(CX+42,GROUND-78),far_hand=(CX-12,GROUND-64),sword=-4,
+                 near_hand=(CX+42,GROUND-55),far_hand=(CX-12,GROUND-64),sword=6,
                  near_foot=(CX+21,GROUND-4),far_foot=(CX-15,GROUND-4))
 SPENT = replace(STRIKE,lean=24,head=15,near_hand=(CX+29,GROUND-51),sword=57)
 
@@ -135,8 +135,12 @@ def pose(anim,i,n):
     if anim=='windup':
         return _keys(t,[(0,IDLE),(.72,READY),(1,READY)])
     if anim=='attack_side':
-        # The windup row ends at READY. The first 0.16 s is the slash.
-        return _keys(t,[(0,READY),(.15,STRIKE),(.23,STRIKE),(.42,SPENT),(.66,SPENT),(1,IDLE)])
+        seconds = 1.10 * i / n
+        return _keys(seconds, [
+            (0.0, IDLE), (0.30, READY), (0.35, READY),
+            (0.40, STRIKE), (0.50, STRIKE), (0.64, SPENT),
+            (0.83, SPENT), (1.05, IDLE),
+        ])
     if anim=='hit':
         hit=replace(IDLE,hip=(CX-5,GROUND-51),lean=-18,head=-21,jaw=4.,near_hand=(CX-2,GROUND-77),sword=-26,far_hand=(CX-27,GROUND-69))
         return _keys(t,[(0,IDLE),(.28,hit),(.55,hit),(1,IDLE)])

@@ -24,11 +24,11 @@ TARGET_NAME = 'barrow_skeleton_archer'
 DISPLAY_NAME = 'Barrow Skeleton Archer'
 FRAME_SIZE = skeleton.FRAME_SIZE
 CX, GROUND = skeleton.CX, skeleton.GROUND
-# The ranged volley has a 0.60 s warning and a 0.18 s firing pose.
+# Keep the loaded arrow visible until the 60 ms release frame.
 ROWS = [
     ('idle', 8, 150), ('walk', 12, 105), ('run', 12, 85),
-    ('notice', 6, 95), ('aim', 10, 60), ('windup', 10, 60),
-    ('shoot', 6, 30), ('attack_side', 11, 30), ('hit', 6, 90),
+    ('notice', 6, 95), ('aim', 10, 60), ('brain_windup', 10, 60),
+    ('shoot', 10, 30), ('attack_side', 14, 50), ('hit', 6, 90),
     ('death', 12, 95), ('death_idle', 6, 220),
 ]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
@@ -46,10 +46,10 @@ ACTOR_METADATA = {
         'locomotion.walk': {'animation': 'walk', 'events': []},
         'locomotion.run': {'animation': 'run', 'events': []},
         'action.ranged.primary': {'animation': 'shoot', 'events': [
-            {'t': 0., 'event': 'projectile_release', 'source': 'barrow_skeleton_archer.arrow'}]},
+            {'t': 0.06 / 0.30, 'event': 'projectile_release', 'source': 'barrow_skeleton_archer.arrow'}]},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': .25/.33, 'event': 'hitbox_active_start', 'source': 'barrow_skeleton_archer.bow_swat'},
-            {'t': 1., 'event': 'hitbox_active_end', 'source': 'barrow_skeleton_archer.bow_swat'}]},
+            {'t': 0.30 / 0.70, 'event': 'hitbox_active_start', 'source': 'barrow_skeleton_archer.bow_swat'},
+            {'t': 0.40 / 0.70, 'event': 'hitbox_active_end', 'source': 'barrow_skeleton_archer.bow_swat'}]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -74,22 +74,22 @@ class ArcherPose:
 
 REST = ArcherPose(replace(skeleton.IDLE, near_hand=(CX+19, GROUND-68),
                           far_hand=(CX-14, GROUND-66)))
-AIM_START = ArcherPose(replace(REST.body, hip=(CX-2, GROUND-52), lean=1.,
-                              head=-4., near_hand=(CX+38, GROUND-100),
-                              far_hand=(CX+15, GROUND-105), jaw=1.4,
-                              near_foot=(CX+15,GROUND-4), far_foot=(CX-15,GROUND-4)),
-                       angle=0., nocked=True, contact=True)
+AIM_START = ArcherPose(replace(REST.body, hip=(CX-2, GROUND-44), lean=1.,
+                              head=-4., near_hand=(CX+38, GROUND-67),
+                              far_hand=(CX+15, GROUND-74), jaw=1.4,
+                              near_foot=(CX+19,GROUND-4), far_foot=(CX-18,GROUND-4)),
+                       angle=18., nocked=True, contact=True)
 AIM_FULL = replace(AIM_START, draw=1., body=replace(AIM_START.body, lean=-4., head=-3.,
-                           near_hand=(CX+44, GROUND-98)))
+                           near_hand=(CX+43, GROUND-65)))
 RELEASE = replace(AIM_FULL, draw=0., nocked=False, contact=False,
-                  body=replace(AIM_FULL.body, far_hand=(CX-6,GROUND-105), jaw=2.))
-FOLLOW = replace(RELEASE, angle=5., body=replace(RELEASE.body,
-                 near_hand=(CX+34,GROUND-93), far_hand=(CX-10,GROUND-99), head=0.))
+                  body=replace(AIM_FULL.body, far_hand=(CX-6,GROUND-79), jaw=2.))
+FOLLOW = replace(RELEASE, angle=23., body=replace(RELEASE.body,
+                 near_hand=(CX+34,GROUND-63), far_hand=(CX-10,GROUND-75), head=0.))
 SWAT_READY = ArcherPose(replace(REST.body, hip=(CX-3,GROUND-50), lean=-10.,
                         near_hand=(CX-4,GROUND-100), far_hand=(CX+15,GROUND-72), head=-12.), angle=-123.)
 SWAT = ArcherPose(replace(REST.body, hip=(CX+6,GROUND-49), lean=18.,
-                  near_hand=(CX+41,GROUND-76), far_hand=(CX-13,GROUND-67),
-                  near_foot=(CX+21,GROUND-4), far_foot=(CX-15,GROUND-4), head=7., jaw=3.), angle=74.)
+                  near_hand=(CX+41,GROUND-57), far_hand=(CX-13,GROUND-67),
+                  near_foot=(CX+21,GROUND-4), far_foot=(CX-15,GROUND-4), head=7., jaw=3.), angle=108.)
 
 
 def _blend(a, b, t):
@@ -115,13 +115,19 @@ def pose(anim, i, n):
                        far_hand=p.far_hand), angle=-38+5*s)
     if anim == 'notice':
         return _keys(t, [(0.,REST),(.7,replace(REST,angle=-20.,body=replace(REST.body,head=-12.,jaw=2.))),(1.,REST)])
-    if anim in ('aim','windup'):
+    if anim in ('aim', 'brain_windup'):
         return _keys(t, [(0.,REST),(.30,AIM_START),(.76,AIM_FULL),(1.,AIM_FULL)])
     if anim == 'shoot':
-        # The projectile already exists at the beginning of this row.
-        return _keys(t, [(0.,RELEASE),(.35,FOLLOW),(1.,replace(REST,angle=-25.))])
+        if i < 2:
+            return AIM_FULL
+        return _keys(0.30 * i / n, [
+            (0.06, RELEASE), (0.15, FOLLOW), (0.27, replace(REST, angle=-25.)),
+        ])
     if anim == 'attack_side':
-        return _keys(t, [(0.,REST),(.65,SWAT_READY),(.72,SWAT_READY),(.82,SWAT),(1.,SWAT)])
+        return _keys(0.70 * i / n, [
+            (0.0, REST), (0.20, SWAT_READY), (0.25, SWAT_READY),
+            (0.30, SWAT), (0.35, SWAT), (0.65, REST),
+        ])
     if anim == 'hit':
         p=skeleton.pose(anim,i,n)
         return replace(REST,body=p,angle=-38+20*math.sin(math.pi*t))
