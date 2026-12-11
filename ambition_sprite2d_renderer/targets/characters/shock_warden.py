@@ -1,7 +1,7 @@
 """SVG-rigged Shock Warden.
 
-The authored SVG owns the parts and joint locations. The rig document owns
-poses. This is a sprite target, not a registered Castle Godwin encounter.
+The authored SVG supplies the parts and joint locations. The rig document
+supplies the poses.
 """
 from __future__ import annotations
 
@@ -25,8 +25,7 @@ def _doc() -> RigDocument:
 ACTOR_METADATA = _doc().data["actor_metadata"]
 
 
-#: Rows the game asks for by its own names, drawn from the rig's rows. An enemy's melee swing plays `attack_side`, and a raised guard `block`.
-ROW_ALIASES = {"attack_side": "baton_attack", "block": "guard"}
+ROW_ALIASES = {"block": "guard"}
 
 
 def _rows():
