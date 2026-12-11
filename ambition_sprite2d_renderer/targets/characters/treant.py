@@ -32,6 +32,7 @@ BODY_BOX = (291, 236, 413, 492)
 WINDUP, ACTIVE, RECOVERY = .84, .24, .92
 TOTAL = WINDUP + ACTIVE + RECOVERY
 A, B = WINDUP / TOTAL, (WINDUP + ACTIVE) / TOTAL
+SWEEP_CONTACT = .92
 # Uproot: fixed grounded lane, in body-local engine pixels. The content move
 # uses these same coordinates; its active window starts AFTER the spikes rise.
 UPROOT_MS = 40
@@ -42,7 +43,7 @@ UPROOT_RISE = .88
 UPROOT_ACTIVE = 1.0
 UPROOT_END = 1.24
 UPROOT_RETRACT = 1.60
-UPROOT_X = 108.
+UPROOT_X = 98.
 UPROOT_HALF_W = 19.
 UPROOT_HEIGHT = 50.
 # The registered standing height is 108. The artist's body box is 256 high.
@@ -52,7 +53,7 @@ UPROOT_ART_X = UPROOT_X / WORLD_PER_ART
 UPROOT_ART_GROUND = BODY_BOX[3] - 1 - ORIGIN[1]
 
 ROWS = [('idle', 12, 100), ('walk', 16, 85), ('run', 16, 65),
-        ('turnaround', 5, 64), ('notice', 8, 65), ('windup', 14, 60),
+        ('turnaround', 5, 64), ('notice', 8, 65),
         ('attack_side', 50, 40), ('hit', 8, 65), ('death', 20, 65),
         ('death_idle', 1, 200), ('uproot', UPROOT_COUNT, UPROOT_MS)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
@@ -70,7 +71,7 @@ ACTOR_METADATA = {
         'locomotion.run': {'animation': 'run', 'events': []},
         'locomotion.turnaround': {'animation': 'turnaround', 'events': []},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': A, 'event': 'hitbox_active_start', 'source': 'treant.branch_sweep'},
+            {'t': SWEEP_CONTACT / TOTAL, 'event': 'hitbox_active_start', 'source': 'treant.branch_sweep'},
             {'t': B, 'event': 'hitbox_active_end', 'source': 'treant.branch_sweep'}]},
         'action.special': {'animation': 'uproot', 'events': []},
         'combat.hurt': {'animation': 'hit', 'events': []},
@@ -473,8 +474,8 @@ def pose(anim,i,n):
     if anim in ('walk','run'):return Pose(cycle=t,gait=1. if anim=='walk' else 1.5)
     if anim=='notice':return Pose(notice=track(t,[(0,0),(.32,.3),(.68,1),(1,.75)]))
     if anim=='uproot':return uproot_pose(i * UPROOT_TOTAL / n)
-    if anim=='windup':return anticipation(t)
     if anim=='attack_side':
+        t=i/n
         if t<=A:return anticipation(t/A)
         if t<=B:
             k=(t-A)/(B-A)
@@ -497,7 +498,7 @@ def branch_targets(view,s,q,T):
         sockets=[(22,-84),(-36,-57)]
         rest=[(108,-57),(-168,-20)]
         cock=[(72,-92),(-180,-98)]
-        strike=[(104,-41),(202,-9)]
+        strike=[(104,-41),(202,104)]
     elif view=='quarter':
         sockets=[(35,-86),(-39,-58)]
         rest=[(111,-59),(-168,-22)]
@@ -550,14 +551,15 @@ def draw_uproot_zone(c,s,q):
     stage=max(1,min(4,round(q.uproot_tell*4)))
     dirt='#8b6847'; dirt_lit='#b38a5f'; dirt_dark='#554331'
     with c.part('uproot_fissure',key=stage,at=ground):
-        h=stage*1.5
+        h=stage*2.5
         c.poly([(-49,1),(-40,-4),(-29,-2-h),(-20,-5),(-11,-3-h),(-3,-2),
                 (9,-5-h),(20,-4),(30,-2-h),(40,-3),(48,1),(30,4),(10,3),(-14,5),(-34,3)],dirt,dirt_dark,1.8)
         c.line([(-45,0),(-29,-1),(-20,2),(-8,-3),(2,0),(15,-3),(28,1),(42,0)],dirt_dark,2.1)
         c.line([(-29,-1),(-33,-6),(-40,-8)],dirt_dark,1.45)
         c.line([(15,-3),(20,-8),(30,-10)],dirt_dark,1.45)
-        c.line([(-39,-4),(-29,-2-h),(-21,-4)],dirt_lit,1.5)
-        c.line([(4,-4),(9,-5-h),(19,-4)],dirt_lit,1.4)
+        rim = '#efd09a' if stage >= 2 else dirt_lit
+        c.line([(-45,-2),(-29,-2-h),(-21,-4),(-11,-3-h)],rim,3.0)
+        c.line([(4,-4),(9,-5-h),(20,-4),(30,-2-h),(44,-2)],rim,3.0)
     # Each spike has its own authored curvature, bark grooves and growth delay.
     # At full height the three roots occupy the rectangle's actual width.
     grow=q.uproot_spikes
