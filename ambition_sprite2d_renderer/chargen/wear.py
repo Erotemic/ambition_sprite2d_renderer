@@ -1213,15 +1213,14 @@ def waist_contact_surface(ctx, y):
     height span. Wraps and aprons do not have a full flank shell and are
     deliberately unsupported by this helper.
     """
-    from .drape import formal_coat_release, hanging_enabled, hanging_loft
+    from .drape import formal_coat_release, hanging_enabled, hanging_loft, sewn_open_coat
     fig, o = ctx.fig, ctx.fig.spec.outfit
     if o.outer in ('kimono','apron'):
         raise ValueError('waist contact does not yet support wraps or aprons')
     hem = ctx.plan['outer_hem']
     if o.outer in ('coat','jacket','cardigan','robe','vest','field_jacket') and y <= hem:
         shell = outer_shell(ctx)
-        formal = o.outer == 'coat' and o.outer_open and o.outer_finish == 'formal_piped'
-        if y >= fig.y_belt and formal and hanging_enabled(o):
+        if y >= fig.y_belt and sewn_open_coat(o):
             shell = formal_coat_release(ctx)
         else:
             torso_bottom = (min(hem,fig.y_belt+.06*fig.T)
@@ -1316,20 +1315,25 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
     the two fronts separate and put the far-facing pieces behind the legs.
     All trim rides the same authored panel and its waist attachment.
     """
-    from .drape import PANEL_BONES, hanging_loft
+    from .drape import PANEL_BONES, hanging_loft, sewn_open_coat
 
     fig, o = ctx.fig, ctx.fig.spec.outfit
     lo = hanging_loft(fig, loft)
     top = fig.y_belt
     formal = o.outer_finish == 'formal_piped'
-    if formal:
+    tailored = sewn_open_coat(o)
+    if tailored:
         from .drape import tailored_hanging_loft
         lo = resolved if resolved is not None else tailored_hanging_loft(fig,loft,outer_shell(ctx))
     pivot_ring = lo.section(top)
     pivot = ctx.p((pivot_ring.cl, top, pivot_ring.cz))
-    edge = opening_edge(fig, lo, 16., 0.)
+    if o.outer_finish == "frock_coat":
+        from .suit import frock_opening
+        edge = frock_opening(fig, lo)
+    else:
+        edge = opening_edge(fig, lo, 16., 0.)
     def open_edge(y):
-        return edge(y) + 25.*smoothstep(top+.06*fig.T if formal else top, hem, y)
+        return edge(y) + 25.*smoothstep(top+.06*fig.T if tailored else top, hem, y)
     result = []
     for name, center, front, side in (("right", -65., True, -1.),
                                      ("left", 65., True, 1.),
@@ -1344,11 +1348,11 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
         pt = ctx.new()
         # Solid per piece, never the union of the two open fronts.
         polys = loft_region(ctx.view, lo, top, hem, margin, solid=True)
-        if formal:
+        if tailored:
             polys=_open_join_ink(ctx,pt,lo,top,hem,margin,omit='top',solid=True)
-        pt.region(polys, color if near else shade(color,.24),ink=not formal)
+        pt.region(polys, color if near else shade(color,.24),ink=not tailored)
         if near:
-            if formal:
+            if tailored:
                 st=style()
                 pt.flat(column_bands(ctx.view,lo,top,hem,margin,side="left",
                                      frac=.12*st.shade_band,cap=2.5*st.shade_band,
@@ -1389,7 +1393,7 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
         result.append(Part(bone+'__outer_'+name,bone,z,pt.els,
                            'Open hanging coat '+name,feature=feature,
                            attachment=('pelvis',pivot),depth_layer='fixed'))
-        if formal and front and not near:
+        if tailored and front and not near:
             # The far tail's lining belongs behind the legs, but the
             # camera-facing arc of its sewn front is still OUTSIDE the
             # pelvis and trousers. Paint just that arc in front. Sorting
@@ -1399,13 +1403,15 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
             visible_polys = loft_region(ctx.view,lo,top,hem,margin)
             if visible_polys:
                 facing.flat(visible_polys,shade(color,.12))
+                ys=[lerp(top,hem-.009*fig.T,i/40) for i in range(41)]
                 angles=[(side*open_edge(y),y) for y in ys]
                 for run in surface_line(ctx,lo,angles,out=.0,thresh=.04):
                     facing.line(run,INK,style().outline*1.15,smooth=False,fixed=True)
-                piping=[(side*(edge(y,.28*fig.k)+25.*smoothstep(top+.06*fig.T,hem,y)),y) for y in ys]
-                surface_polyline(ctx,facing,lo,piping,o.accent_color,FINE*1.10)
-                facing.flat(loft_region(ctx.view,lo,hem-.027*fig.T,hem-.004*fig.T,
-                                         margin),o.accent_color)
+                if formal:
+                    piping=[(side*(edge(y,.28*fig.k)+25.*smoothstep(top+.06*fig.T,hem,y)),y) for y in ys]
+                    surface_polyline(ctx,facing,lo,piping,o.accent_color,FINE*1.10)
+                    facing.flat(loft_region(ctx.view,lo,hem-.027*fig.T,hem-.004*fig.T,
+                                             margin),o.accent_color)
                 result.append(Part(bone+'__outer_'+name+'_facing',bone,32.55,facing.els,
                                    'Visible far coat facing',feature=feature,
                                    attachment=('pelvis',pivot),depth_layer='fixed'))
@@ -1482,11 +1488,12 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     edge = None
     workwear = o.outer == "coat" and o.outer_cut == "workwear"
     formal = o.outer == 'coat' and o.outer_open and o.outer_finish == 'formal_piped'
-    from .drape import hanging_enabled
+    from .drape import hanging_enabled, sewn_open_coat
     suit = o.outer == "jacket" and o.outer_finish == "three_piece" and o.outer_open and o.top == "shirt" and o.neckline == "collar"
+    frock = o.outer == "coat" and o.outer_finish == "frock_coat" and o.outer_open and o.top == "shirt" and o.neckline == "collar"
     if suit and o.outer_length == "hip":
         torso_bottom = hem
-    joined = formal and hanging_enabled(o) and hem>torso_bottom+.02*T
+    joined = sewn_open_coat(o) and hem>torso_bottom+.02*T
     resolved = None
     if joined:
         from .drape import formal_coat_release
@@ -1529,6 +1536,8 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         half, lapel = {"vest": (6.0, 30.0), "jacket": (9.0, 22.0), "coat": (10.0, 24.0), "cardigan": (11.0, 16.0)}[o.outer]
         if suit:
             half, lapel = 21.0, 33.0
+        if frock:
+            half, lapel = 17.0, 17.0
         if workwear:
             half, lapel = 14.0, 32.0
         if o.outer_drape == "open_hanging":
@@ -1539,6 +1548,9 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         if suit:
             from .suit import jacket_opening
             edge = jacket_opening(fig, shell)
+        if frock:
+            from .suit import frock_opening
+            edge = frock_opening(fig, shell)
         if joined:
             _open_join_ink(ctx,pt,shell,top,torso_bottom,opening(edge),omit='bottom')
         if not anterior_form_shading(ctx, pt, shell, col, top, torso_bottom, opening(edge),ink=not joined):
@@ -1548,6 +1560,12 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             out += inner_parts(ctx, feature, shell)
             _lapels(ctx, pt, shell, edge, col)
             jacket_details(ctx, pt, shell, edge, torso_bottom)
+        elif frock:
+            from .suit import inner_parts, frock_details
+            out += inner_parts(ctx, feature, shell, cravat=True)
+            _lapels(ctx, pt, shell, edge, col)
+            frock_details(ctx, pt, shell, edge, torso_bottom)
+            standing_collar(ctx, pt, shell, edge, col, shade(col,.25), rise=.065)
         elif formal:
             _formal_facings(ctx,pt,shell,edge,col,torso_bottom)
         elif workwear:
@@ -1560,7 +1578,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             _buttons(ctx, pt, shell, [-(half + 2.5)], fig.y_chest + 0.05 * T, torso_bottom - 0.04 * T, 4, light(col, 0.4))
         open_lower = (o.outer_open or o.outer == "vest") and o.outer != "robe"
         # The lower panels use the same opening width as the torso.
-    if not formal:
+    if not formal and not frock:
         _outer_finish(ctx,pt,shell,top,torso_bottom,edge)
     out.append(Part("torso__outer", "torso", 33.0, pt.els, "Outer", feature=feature))
     if o.outer in ("jacket", "coat", "robe", "cardigan", "field_jacket"):

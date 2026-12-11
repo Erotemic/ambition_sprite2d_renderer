@@ -1,0 +1,41 @@
+# Galwah on the native CharGen rig
+
+This opt-in study uses the native CharGen body, limbs, clothing, face
+channels, and projected 3D motion. It does not change the production
+Galwah target, actor metadata, or published animation bindings.
+
+The existing Galwah painter supplies the front and three-quarter face
+art to the shared vector backend. The profile and rear head cels use the
+same palette, skull proportions, and tousled hair. Each head binds to the
+native head and neck. The face uses the native expression and viseme
+channels. No part contains an embedded raster image.
+
+The reusable `outfit.outer_finish: frock_coat` adds a high collar,
+short cravat, high waistcoat, fitted opening, and two rows of brass buttons
+to an open collared coat. `outer_drape: open_hanging` uses the shared
+waist-hung panel rig. The panels use the tailored coat release and move
+with the sewn waist seam, not with individual leg bones. The ordinary
+three-piece jacket and gold-piped formal coat retain their finishes.
+
+Generate the spec, editable vector art and five native view rigs:
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.galwah_chargen /tmp/galwah
+```
+
+Review their motion with the common projected rig viewer:
+
+```sh
+python -m ambition_sprite2d_renderer.chargen.motion_review \
+  /tmp/galwah /tmp/galwah-review \
+  --views front front_3q side back_3q back --clips idle walk talk
+```
+
+The default entry point writes idle, walk, talk, think, interact, run,
+crouch and jump. The authored social poses use shared 3D wrist targets
+and elbow poles. The walk uses the shared locomotion and foot placement.
+The native study has not yet ported the original watch, hair-touch,
+quill/theorem, pistol/duel, or death presentation. These clips remain
+available in the legacy production sprite. Full gameplay and combat
+parity and production publication are separate work. Use the experiment
+entry point rather than the plain spec loader to obtain the authored face.

@@ -174,32 +174,42 @@ X.torso = R.make_torso(K, ("galwah",), COAT, COAT_DARK, back=(8.6, 9.0, 7.4, 10.
                        shoulders=((-4.6, -30.4), (6.2, -30.2)), shoulder_r=(5.0, 4.6), shade_from=8.0, detail=_front)
 
 
-def _hair_shape(d) -> None:
+def _hair_shape(d, kit=K) -> None:
     # A great deal of it, and none of it lies down.
-    K.oval(d, K.at(-1.0, -5.6), 9.8, 8.6, WHITE)
-    K.poly(d, [K.at(-9.0, -8.0), K.at(-11.6, -12.6), K.at(-6.6, -12.0), K.at(-5.0, -16.0), K.at(-1.6, -13.0), K.at(2.0, -16.6), K.at(4.6, -13.0),
-               K.at(8.6, -14.6), K.at(9.6, -9.0)], WHITE)
-    K.poly(d, [K.at(-8.6, -2.0), K.at(-11.4, 2.0), K.at(-8.0, 3.4), K.at(-9.0, 7.0), K.at(-5.0, 6.0)], WHITE)
+    kit.oval(d, kit.at(-1.0, -5.6), 9.8, 8.6, WHITE)
+    kit.poly(d, [kit.at(-9.0, -8.0), kit.at(-11.6, -12.6), kit.at(-6.6, -12.0), kit.at(-5.0, -16.0), kit.at(-1.6, -13.0), kit.at(2.0, -16.6), kit.at(4.6, -13.0),
+               kit.at(8.6, -14.6), kit.at(9.6, -9.0)], WHITE)
+    kit.poly(d, [kit.at(-8.6, -2.0), kit.at(-11.4, 2.0), kit.at(-8.0, 3.4), kit.at(-9.0, 7.0), kit.at(-5.0, 6.0)], WHITE)
 
 
-def _hair(d) -> None:
-    K.poly(d, [K.at(20.0, -7.6), K.at(9.0, -7.6), K.at(7.0, -5.0), K.at(4.6, -8.0), K.at(2.4, -5.4), K.at(0.0, -7.0), K.at(-2.4, -3.6), K.at(-3.4, -1.0),
-               K.at(-6.2, -1.2), K.at(-6.8, 3.6), K.at(-5.2, 4.8), K.at(-4.8, 6.6), K.at(-20.0, 6.6), K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
+def _hair(d, kit=K) -> None:
+    kit.poly(d, [kit.at(20.0, -7.6), kit.at(9.0, -7.6), kit.at(7.0, -5.0), kit.at(4.6, -8.0), kit.at(2.4, -5.4), kit.at(0.0, -7.0), kit.at(-2.4, -3.6), kit.at(-3.4, -1.0),
+               kit.at(-6.2, -1.2), kit.at(-6.8, 3.6), kit.at(-5.2, 4.8), kit.at(-4.8, 6.6), kit.at(-20.0, 6.6), kit.at(-20.0, -26.0), kit.at(20.0, -26.0)], HAIR)
     for strand in ([(6.0, -10.0), (2.0, -13.0), (-3.0, -11.0)], [(-2.0, -8.0), (-6.0, -8.6), (-9.0, -5.0)], [(-6.6, -1.0), (-9.0, 2.4)], [(4.0, -6.6), (5.0, -9.0)]):
-        K.line(d, [K.at(x, y) for x, y in strand], HAIR_LIGHT, 0.6)
+        kit.line(d, [kit.at(x, y) for x, y in strand], HAIR_LIGHT, 0.6)
 
 
-def _face(d) -> None:
+def _face(d, kit=K) -> None:
     # He did not sleep.
     for x in (1.6, 7.0):
-        K.line(d, [K.at(x - 1.4, 2.2), K.at(x + 1.6, 2.6)], mix(SKIN, ALGEBRA_DARK, 0.3), 0.6)
+        kit.line(d, [kit.at(x - 1.4, 2.2), kit.at(x + 1.6, 2.6)], mix(SKIN, ALGEBRA_DARK, 0.3), 0.6)
 
 
-_head = R.make_head(K, ("galwah",), SKIN, SKIN_SHADE, SKIN_DEEP, skull=(0.0, -2.4, 7.6, 8.8), jaw=(2.4, 3.8, 5.0, 7.0),
-                    nose=((7.2, -0.2), (9.4, 3.0), (8.8, 4.2), (7.2, 4.4)), ear=(-4.8, 1.0, 1.9, 2.8), shape=_hair_shape, under=_hair, over=_face)
-_eyes = R.make_eyes(K, (1.6, -0.4), (7.0, -0.6), ink=INK, iris=(60, 44, 40, 255), size=1.0)
-_brows = R.make_brows(K, [(-1.0, -4.0), (1.6, -4.2), (4.4, -3.2)], [(5.6, -3.4), (7.2, -4.2), (8.6, -4.0)], HAIR, 1.3)
-_mouth = R.make_mouth(K, (5.4, 7.6), (118, 54, 58, 255), wide=0.8)
+def head_painters(kit=K):
+    """Original three-quarter artwork on a compatible painting backend."""
+    head = R.make_head(kit, ("galwah",), SKIN, SKIN_SHADE, SKIN_DEEP,
+                       skull=(0.0, -2.4, 7.6, 8.8), jaw=(2.4, 3.8, 5.0, 7.0),
+                       nose=((7.2, -0.2), (9.4, 3.0), (8.8, 4.2), (7.2, 4.4)),
+                       ear=(-4.8, 1.0, 1.9, 2.8), shape=lambda d: _hair_shape(d, kit),
+                       under=lambda d: _hair(d, kit), over=lambda d: _face(d, kit))
+    eyes = R.make_eyes(kit, (1.6, -0.4), (7.0, -0.6), ink=INK, iris=(60, 44, 40, 255), size=1.0)
+    brows = R.make_brows(kit, [(-1.0, -4.0), (1.6, -4.2), (4.4, -3.2)],
+                         [(5.6, -3.4), (7.2, -4.2), (8.6, -4.0)], HAIR, 1.3)
+    mouth = R.make_mouth(kit, (5.4, 7.6), (118, 54, 58, 255), wide=0.8)
+    return head, eyes, brows, mouth
+
+
+_head, _eyes, _brows, _mouth = head_painters()
 
 X.head_layers = lambda pose: [(_head(), "head"), (_eyes(str(pose["eyes"])), "eyes"), (_brows(R.brow_mood(pose)), "brows"),
                               (_mouth(str(pose["mouth"])), "mouth")]
@@ -280,31 +290,40 @@ def _front_coat(d) -> None:
             K.oval(d, K.at(7.4 * sx, y), 0.8, 0.8, GOLD, GOLD_DARK, 0.3)
 
 
-def _front_hair_shape(d) -> None:
+def _front_hair_shape(d, kit=K) -> None:
     # Thick, dark, and it does not lie down.
-    K.oval(d, K.at(0.0, -6.2), 10.0, 7.8, WHITE)
+    kit.oval(d, kit.at(0.0, -6.2), 10.0, 7.8, WHITE)
     for x, y in ((-6.0, -13.0), (-1.0, -14.6), (4.6, -13.4), (8.6, -9.0), (-9.0, -8.0)):
-        K.oval(d, K.at(x, y), 2.4, 2.2, WHITE)
+        kit.oval(d, kit.at(x, y), 2.4, 2.2, WHITE)
 
 
-def _front_hair(d) -> None:
-    K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, 0.0), K.at(7.6, 0.0), K.at(7.2, -5.0), K.at(4.0, -7.6), K.at(1.0, -6.0), K.at(-2.6, -7.8),
-               K.at(-6.4, -6.0), K.at(-7.6, 0.0), K.at(-20.0, 0.0)], HAIR)
+def _front_hair(d, kit=K) -> None:
+    kit.poly(d, [kit.at(-20.0, -26.0), kit.at(20.0, -26.0), kit.at(20.0, 0.0), kit.at(7.6, 0.0), kit.at(7.2, -5.0), kit.at(4.0, -7.6), kit.at(1.0, -6.0), kit.at(-2.6, -7.8),
+               kit.at(-6.4, -6.0), kit.at(-7.6, 0.0), kit.at(-20.0, 0.0)], HAIR)
     for strand in ([(-5.0, -12.0), (-1.0, -13.6), (3.6, -12.4)], [(-3.0, -9.6), (1.0, -10.0), (5.6, -8.6)], [(-8.6, -5.0), (-8.2, -1.0)], [(8.6, -5.0), (8.2, -1.0)]):
-        K.line(d, [K.at(x, y) for x, y in strand], HAIR_LIGHT, 0.6)
+        kit.line(d, [kit.at(x, y) for x, y in strand], HAIR_LIGHT, 0.6)
 
 
-def _front_nose(d) -> None:
-    K.line(d, [K.at(-0.3, 0.4), K.at(-1.2, 3.6), K.at(0.0, 4.4), K.at(1.2, 3.6)], SKIN_DEEP, 0.6)
+def _front_nose(d, kit=K) -> None:
+    kit.line(d, [kit.at(-0.3, 0.4), kit.at(-1.2, 3.6), kit.at(0.0, 4.4), kit.at(1.2, 3.6)], SKIN_DEEP, 0.6)
 
 
 X.front_torso = R.make_front_torso(K, ("galwah",), COAT, COAT_DARK, [(TOP, 4.0), (TOP + 3.6, 8.6), (-24.0, 9.2), (-8.0, 8.6), (20.0, 10.6)],
                                    shoulder=(7.0, -30.8, 4.2, 4.6), detail=_front_coat)
-X.front_head_layers = R.front_face(R.make_front_head(K, ("galwah",), SKIN, SKIN_DEEP, wide=7.8, jaw=6.0, chin=4.0, ears=SKIN, shape=_front_hair_shape, hair=_front_hair,
-                                                    face=_front_nose),
-                                   R.make_front_eyes(K, ("galwah",), ink=INK, iris=(60, 44, 40, 255), spread=3.4, y=-0.6, size=0.9),
-                                   R.make_front_brows(K, ("galwah",), HAIR, spread=3.4, y=-4.0, width=1.3),
-                                   R.make_front_mouth(K, ("galwah",), y=8.2, colour=(118, 54, 58, 255), wide=0.6))
+def front_painters(kit=K):
+    """Original frontal artwork on a compatible painting backend."""
+    head = R.make_front_head(kit, ("galwah",), SKIN, SKIN_DEEP, wide=7.8,
+                            jaw=6.0, chin=4.0, ears=SKIN,
+                            shape=lambda d: _front_hair_shape(d, kit),
+                            hair=lambda d: _front_hair(d, kit),
+                            face=lambda d: _front_nose(d, kit))
+    eyes = R.make_front_eyes(kit, ("galwah",), ink=INK, iris=(60, 44, 40, 255), spread=3.4, y=-0.6, size=0.9)
+    brows = R.make_front_brows(kit, ("galwah",), HAIR, spread=3.4, y=-4.0, width=1.3)
+    mouth = R.make_front_mouth(kit, ("galwah",), y=8.2, colour=(118, 54, 58, 255), wide=0.6)
+    return head, eyes, brows, mouth
+
+
+X.front_head_layers = R.front_face(*front_painters())
 X.front_shoe = R.make_front_shoe(K, SHOE, SHOE_DARK, BUILD.ankle_up)
 X.front_span = (7.8, 4.4)
 R.add_front_rows(X, hands="sides")

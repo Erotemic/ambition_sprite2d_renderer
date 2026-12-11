@@ -631,7 +631,7 @@ class ViewSolver:
     def finish_cloth(self, channels: Dict[str, float]) -> None:
         """Resolve cloth after final limb IK, without altering any limb."""
         from .drape import (PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
-                            skirt_shape_channels)
+                            skirt_shape_channels, sewn_open_coat)
         from .mantle import FLAP_BONES, mantle_channels
 
         coat = all(b in self.bone_len for b in PANEL_BONES)
@@ -643,8 +643,7 @@ class ViewSolver:
         if coat:
             channels.update(cloth_channels(world, self.rest_world, self.view,
                                            px_per_cm=self.px,
-                                           joined_waist=(self.fig.spec.outfit.outer_drape == "open_hanging"
-                                                         and self.fig.spec.outfit.outer_finish == "formal_piped")))
+                                           joined_waist=sewn_open_coat(self.fig.spec.outfit)))
         if skirt:
             channels.update(skirt_channels(world, self.rest_world, px_per_cm=self.px, soft=self.fig.spec.outfit.bottom_cut == "soft_flared"))
             if self.skirt_profiles:

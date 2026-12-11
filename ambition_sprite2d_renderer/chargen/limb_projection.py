@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 from .geometry import add3, sub3, scale3, norm3, smoothstep
 from .depth import BodyDepthFrame, DepthSorter
 from .pose3d import ViewSolver, Foot, SIDES, _rot2, _angle, _wrap, solve_reachable3 as solve3
-from .drape import (PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
+from .drape import (sewn_open_coat, PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
                     skirt_shape_channels)
 from .mantle import mantle_channels
 from ..authoring.rigdoc import RigDocument
@@ -241,8 +241,7 @@ class ProjectedSolver(ViewSolver):
         if all(b in world for b in PANEL_BONES):
             channels.update(cloth_channels(world,self.fk_rest,self.view,px_per_cm=self.px,
                                            open_front=self.fig.spec.outfit.outer_drape == "open_hanging",
-                                           joined_waist=(self.fig.spec.outfit.outer_drape == "open_hanging"
-                                                         and self.fig.spec.outfit.outer_finish == "formal_piped")))
+                                           joined_waist=sewn_open_coat(self.fig.spec.outfit)))
         if SKIRT_BONE in world:
             channels.update(skirt_channels(world,self.fk_rest,px_per_cm=self.px, soft=self.fig.spec.outfit.bottom_cut == "soft_flared"))
             if self.skirt_profiles:
