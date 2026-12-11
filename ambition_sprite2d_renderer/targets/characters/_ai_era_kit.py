@@ -468,7 +468,9 @@ class Kit:
             auto_crop=False,
             tween_rows=tween_rows,
             actor_metadata=actor_metadata,
+            animation_key_map={row: row for row in attack_hitboxes} if attack_hitboxes else None,
             attack_hitboxes=attack_hitboxes,
+            pose_bodies="authored",
             body_metrics_fn=self.body_metrics(tuple(v * self.out[0] / self.frame[0] for v in body_box)),  # type: ignore[arg-type]
         )
         parts = publish_rig_flipbook(target, rows, frame_fn, outputs, frame_transform, out_dir, tween_rows=tween_rows)

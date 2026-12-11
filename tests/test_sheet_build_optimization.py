@@ -152,6 +152,32 @@ def test_sheet_publishes_sampled_hit_shapes_with_their_clock(tmp_path):
     assert 'frames: [(), (poly:' in ron
 
 
+def test_part_kit_publishes_weapon_contact_with_a_fixed_body(tmp_path):
+    import yaml
+    from ambition_sprite2d_renderer.authoring import rigdoc
+    from ambition_sprite2d_renderer.targets.characters._ai_era_kit import Kit
+
+    body = Image.new("RGBA", (6, 10), "white")
+
+    def draw(row, frame, count):
+        canvas = Image.new("RGBA", (32, 32))
+        rigdoc.blit_rotated(canvas, body, (0, 0), (10, 13), 0, part_name="body")
+        return canvas
+
+    blade = [(16, 15), (25, 15), (23, 17)]
+    Kit((32, 32)).render(
+        "sampled_part_kit", [("cut", 2, 50)], draw, tmp_path, {},
+        (10, 13, 16, 23),
+        attack_hitboxes={"cut": {"poly": blade, "frames": [{"poly": []}, {"poly": blade}]}},
+    )
+
+    manifest = yaml.safe_load((tmp_path / "sampled_part_kit_spritesheet.yaml").read_text())
+    attack = manifest["body_metrics"]["animations"]["cut"]
+    assert not attack["hitbox"]["frames"][0]["poly"]
+    assert len(attack["hitbox"]["frames"][1]["poly"]) == 3
+    assert "hurtbox" not in attack
+
+
 def test_part_first_bounds_match_pixel_capture_path(tmp_path, monkeypatch):
     import hashlib
     import yaml
