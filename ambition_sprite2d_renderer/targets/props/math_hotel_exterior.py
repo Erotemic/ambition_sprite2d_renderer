@@ -21,17 +21,16 @@ TEAL = (59, 108, 108)
 GREEN = (88, 146, 130)
 INK = (45, 48, 64)
 
-TOWER_W, TOWER_H = 560, 486
+TOWER_W = 610
 HALF_WIDTH, HALF_DEPTH = 232, 112
 GALLERY_DEPTH = 36
 PITCH, BAND = 79, 50
-TILT = .12
-BASE = 470
-TURNS = 6
-STAIR_START, STAIR_END = .895, .976
-TURN_PHASE = (0., .28, .325, .425, .50, .75, .793, .875, .895, .959, 1.)
-TURN_X = (-159, 180, 232, 232, 180, -159, -232, -232, -217, -187, -159)
-TURN_Z = (112, 112, 76, -76, -112, -112, -76, 43, 61, 96, 112)
+SIDE_VIEW, TILT = .36, .12
+BASE = 61
+STAIR_START, STAIR_END = .807, .923
+TURN_PHASE = (0., .28, .325, .425, .50, .725, .785, .95, 1.)
+TURN_X = (-164, 164, 232, 232, 164, -164, -232, -232, -164)
+TURN_Z = (112, 112, 76, -76, -112, -112, -76, 76, 112)
 BLUFF_W, BLUFF_H = 712, 186
 STAIR_W, STAIR_H = 528, 762
 PAVILION_W, PAVILION_H = 260, 200
@@ -67,16 +66,22 @@ def height(turn):
     return PITCH * (floor + min(1., max(0., flight)))
 
 
-def point(turn, up=0., inset=0.):
-    """Project a point on the gallery wall or roof."""
+def plan(turn, inset=0.):
     phase = turn % 1
     x = np.interp(phase, TURN_PHASE, TURN_X) * (1 - inset / HALF_WIDTH)
-    z = depth(turn) * (HALF_DEPTH - inset)
-    return (TOWER_W / 2 + x, BASE - height(turn) - up + TILT * z)
+    z = np.interp(phase, TURN_PHASE, TURN_Z) * (1 - inset / HALF_DEPTH)
+    return x, z
+
+
+def point(turn, up=0., inset=0.):
+    """Keep the front level and show the west side."""
+    x, z = plan(turn, inset)
+    return (TOWER_W / 2 + x + SIDE_VIEW * z, BASE - height(turn) - up + TILT * z)
 
 
 def depth(turn):
-    return np.interp(turn % 1, TURN_PHASE, TURN_Z) / HALF_DEPTH
+    x, z = plan(turn)
+    return z - SIDE_VIEW * x
 
 
 def shade(turn):
@@ -86,9 +91,9 @@ def shade(turn):
         return .96
     if phase < .50:
         return .64
-    if phase < STAIR_START:
-        return .70
-    return .83
+    if phase < .95:
+        return .76
+    return .88
 
 
 def wall(a, b, top, bottom, inset=0.):
@@ -120,11 +125,6 @@ def front_gallery(c, a, b):
     c.poly(wall(a, b, -2, -10), scale(INK, .85), None)
     c.poly(wall(a, b, BAND + 5, BAND + 1), scale(CREAM, light), None)
     c.poly(wall(a, b, 6, 3), scale(BRASS, light), None)
-    phase = (a + b) / 2 % 1
-    if STAIR_START < phase < STAIR_END:
-        c.poly(wall(a, b, BAND - 10, 9), scale(INK, .88), None)
-        c.poly(wall(a, b, BAND - 13, 12), mix(TEAL, INK, .35), None)
-        c.poly(wall(a, b, BAND - 13, BAND - 16), scale(CREAM, .63), None)
 
 
 def hall_windows(c, turn):
@@ -144,47 +144,56 @@ def hall_windows(c, turn):
 
 
 def stair_glazing(c, turn):
-    """Divide the west stair window into three panes."""
-    for part in (1 / 3, 2 / 3):
-        mullion = turn + STAIR_START + part * (STAIR_END - STAIR_START)
-        c.line([point(mullion, BAND - 12), point(mullion, 12)], scale(STONE, .74), 1.7)
+    """Set upright windows along the stair and the adjoining landing."""
+    for part in (.16, .5, .84):
+        center = turn + STAIR_START + part * (STAIR_END - STAIR_START)
+        x, y = point(center, 24)
+        rectangle(c, x - 4.2, y - 11, x + 4.2, y + 11, scale(INK, .87))
+        rectangle(c, x - 2.7, y - 9, x + 2.7, y + 8.5, (118, 132, 111))
+    for phase in (.969, .985):
+        x, y = point(turn + phase, 24)
+        arch(c, x, y - 13, y + 10, 5.2, scale(INK, .9))
+        arch(c, x, y - 11, y + 8, 3.2, (153, 118, 77))
 
 
-def core(c):
+def core(c, turns):
     """Draw the stone core between the galleries."""
     x = TOWER_W / 2
-    rectangle(c, x - 155, 0, x + 155, TOWER_H, scale(STONE, .61))
-    rectangle(c, x - 155, 0, x - 132, TOWER_H, scale(STONE, .47))
-    rectangle(c, x + 132, 0, x + 155, TOWER_H, scale(STONE, .52))
-    for floor in range(TURNS + 2):
+    rectangle(c, x - 148, 0, x + 173, PITCH, scale(STONE, .59))
+    rectangle(c, x - 148, 0, x - 104, PITCH, scale(STONE, .42))
+    rectangle(c, x + 152, 0, x + 173, PITCH, scale(STONE, .51))
+    west, _ = point(.785)
+    rectangle(c, west + 4, 0, west + 24, PITCH, scale(TEAL, .55))
+    rectangle(c, west + 4, 0, west + 8, PITCH, scale(STONE, .56))
+    rectangle(c, west + 20, 0, west + 24, PITCH, scale(INK, .86))
+    for floor in turns:
         y = BASE - PITCH * (floor - .55)
         for offset in (-112, -56, 0, 56, 112):
             arch(c, x + offset, y - 47, y, 9, scale(INK, .85))
             arch(c, x + offset, y - 44, y - 2, 6, (148, 116, 78))
 
 
-def helix(c, _kit):
-    horizon = [a - (b - a) * z0 / (z1 - z0)
-               for (a, b), (z0, z1) in zip(zip(TURN_PHASE, TURN_PHASE[1:]), zip(TURN_Z, TURN_Z[1:]))
-               if z0 * z1 < 0]
-    phases = sorted({*TURN_PHASE, *horizon, STAIR_END})
-    spans = [(f + a, f + b)
-             for f in range(-1, TURNS + 1) for a, b in zip(phases, phases[1:])]
-    back = [s for s in spans if depth(sum(s) / 2) < 0]
-    front = [s for s in spans if depth(sum(s) / 2) >= 0]
+def helix(c, _kit, *, fade=False):
+    """Draw one pitch with the overlaps from its adjacent turns."""
+    phases = sorted({*TURN_PHASE, STAIR_START, STAIR_END})
+    turns = range(-2, 3)
+    spans = [(f + a, f + b) for f in turns for a, b in zip(phases, phases[1:])]
+    back = [(a, b) for a, b in spans if point(b)[0] < point(a)[0]]
+    front = [(a, b) for a, b in spans if point(b)[0] >= point(a)[0]]
 
     def draw(art):
         for a, b in sorted(back, key=lambda s: depth(sum(s) / 2)):
             back_gallery(art, a, b)
-        core(art)
-        # Far to near, so each turn passes in front where it comes round.
+        core(art, turns)
+        # Draw near walls over the walls farther from the viewer.
         for a, b in sorted(front, key=lambda s: depth(sum(s) / 2)):
             front_gallery(art, a, b)
-        for turn in range(-1, TURNS + 1):
+        for turn in turns:
             hall_windows(art, turn)
             stair_glazing(art, turn)
-    paint(c, (TOWER_W, TOWER_H), draw)
-    c.alpha *= np.clip((c.y - 4) / 90, 0, 1)
+    paint(c, (TOWER_W, PITCH), draw)
+    if fade:
+        c.alpha *= np.clip(c.y / (PITCH - 1), 0, 1)
 
 
 def bluff(c, _kit):
@@ -286,7 +295,8 @@ def walkway(c, _kit, *, course, rail, steps=()):
 
 
 PIECES = {
-    "math_hotel_helix": Piece((0, 0, TOWER_W, TOWER_H), helix),
+    "math_hotel_helix": Piece((0, 0, TOWER_W, PITCH), helix),
+    "math_hotel_helix_fade": Piece((0, 0, TOWER_W, PITCH), partial(helix, fade=True)),
     "math_hotel_bluff": Piece((0, 0, BLUFF_W, BLUFF_H), bluff),
     "math_gate_bluff_stair": Piece((0, 0, STAIR_W, STAIR_H), stair),
     "math_tessellation_pavilion": Piece((0, 0, PAVILION_W, PAVILION_H), pavilion),
