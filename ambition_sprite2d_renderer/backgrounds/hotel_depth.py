@@ -31,12 +31,12 @@ def square_spire(art):
     pixels = np.array(stack, dtype=np.float32)
     rgb = pixels[:, :, :3]
     value = (rgb @ np.array([.22, .68, .10])) / 255
-    masonry = np.array([63, 70, 92]) + value[:, :, None] * [136, 108, 106]
-    rose = np.array([72, 66, 91]) + value[:, :, None] * [159, 122, 123]
-    warm = np.array([69, 60, 77]) + value[:, :, None] * [173, 145, 113]
+    masonry = np.array([52, 72, 89]) + value[:, :, None] * [132, 132, 117]
+    copper = np.array([43, 70, 79]) + value[:, :, None] * [111, 123, 113]
+    warm = np.array([73, 72, 70]) + value[:, :, None] * [159, 136, 99]
     wall = (rgb[:, :, 1] > rgb[:, :, 0] + 9)[:, :, None]
     lit = (rgb[:, :, 0] > rgb[:, :, 1] + 12)[:, :, None]
-    pixels[:, :, :3] = np.where(wall, rose, np.where(lit, warm, masonry))
+    pixels[:, :, :3] = np.where(wall, copper, np.where(lit, warm, masonry))
     layer = Image.fromarray(pixels.clip(0, 255).astype(np.uint8))
     rendered = np.array(layer.resize((art.n, art.n), Image.Resampling.LANCZOS), dtype=np.float32)
     rendered[:, :, 3] /= 255
