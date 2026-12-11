@@ -9,8 +9,7 @@ very sure of himself.
 How he fights (notice, space, telegraph, attack):
 
 * ``notice``: he starts, and then slaps the club into his palm.
-* ``windup``: the club goes up high over his head and back, and he leans
-  back under it. It is a long tell.
+* He raises the club over his head and leans back.
 * ``attack_side``: he brings it down in front of him onto the floor, hard,
   and it stays there while he gets his breath (the long recovery).
 
@@ -54,8 +53,8 @@ ACTOR_METADATA = {
         "action.melee.primary": {
             "animation": "attack_side",
             "events": [
-                {"t": 0.12, "event": "hitbox_active_start", "source": "explicit.profile.combat_humanoid"},
-                {"t": 0.3, "event": "hitbox_active_end", "source": "explicit.profile.combat_humanoid"},
+                {"t": 0.476, "event": "hitbox_active_start", "source": TARGET_NAME},
+                {"t": 0.601, "event": "hitbox_active_end", "source": TARGET_NAME},
             ],
         },
         "combat.hurt": {"animation": "hit", "events": []},
@@ -153,17 +152,11 @@ RAISED = X.P(hip=(-3.0, 3.0), lean=-12.0, head=(-0.4, 0.0, -6.0), na=(-3.0, -27.
              fh="fist", nf=(-9.0, 0.0, 0.0), ff=(10.0, 0.0, 0.0), mouth="grit", brows=-1.0, hem=(1.0, 2.0))
 
 
-@X.row
-def windup(i: int, n: int):
-    _, s, _c = loop(i, n)
-    return dict(RAISED, na=(-3.0, -27.0 + 0.6 * s), wa=-158.0 - 3.0 * s)
-
-
 #: The club down on the floor in front of him, all his weight behind it.
-DOWN = X.P(hip=(5.0, 11.0), lean=30.0, head=(1.0, 1.0, 10.0), na=(20.0, 15.0), nh="fist", wa=34.0, fa=(16.0, 12.0), fh="fist", nf=(-12.0, 0.0, 10.0),
+DOWN = X.P(hip=(5.0, 11.0), lean=30.0, head=(1.0, 1.0, 10.0), na=(21.0, 20.0), nh="fist", wa=48.0, fa=(16.0, 12.0), fh="fist", nf=(-12.0, 0.0, 10.0),
            ff=(13.0, 0.0, 0.0), mouth="big", brows=-1.0, hem=(4.0, 1.0))
 #: Bent over it, getting his breath.
-WINDED = dict(DOWN, hip=(3.0, 9.0), lean=24.0, head=(1.0, 1.0, 16.0), na=(18.0, 17.0), wa=40.0, mouth="open", eyes="wince", brows=1.0)
+WINDED = dict(DOWN, hip=(4.0, 10.0), lean=27.0, head=(1.0, 1.0, 16.0), na=(19.0, 20.0), wa=51.0, mouth="open", eyes="wince", brows=1.0)
 
 
 @X.row
@@ -171,8 +164,8 @@ def attack_side(i: int, n: int):
     # Down hard from the raised tell, onto the floor; he stays bent over it.
     over = X.blend(RAISED, DOWN, 0.5)
     over = dict(over, wa=-60.0, arm="over")
-    return X.keys(shot(i, n), [(0.0, RAISED), (0.08, over, "in"), (0.16, DOWN, "out"), (0.4, DOWN), (0.55, WINDED), (0.85, WINDED),
-                               (1.0, X.full(X.rest))])
+    return X.keys(shot(i, n), [(0.0, X.full(X.rest)), (0.25, RAISED), (0.39, RAISED), (0.46, over, "in"), (0.54, DOWN, "out"),
+                               (0.60, DOWN), (0.69, WINDED), (0.87, WINDED), (1.0, X.full(X.rest))])
 
 
 @X.row
@@ -194,7 +187,7 @@ def taunt(i: int, n: int):
                                (1.0, X.full(X.rest))])
 
 
-X.rows = [("idle", 8, 160), ("walk", 8, 115), ("run", 8, 85), ("notice", 10, 85), ("windup", 4, 110), ("attack_side", 12, 80), ("hit", 5, 90),
+X.rows = [("idle", 8, 160), ("walk", 8, 115), ("run", 8, 85), ("notice", 10, 85), ("attack_side", 17, 95), ("hit", 5, 90),
           ("death", 8, 115), ("taunt", 10, 100)]
 
 # ---- What his club does ------------------------------------------------------
@@ -208,10 +201,10 @@ def _head(ctx):
 def _effects(ctx) -> List[Stamp]:
     out: List[Stamp] = []
     anim, u = ctx.anim, ctx.u
-    if anim == "attack_side" and 0.14 <= u <= 0.4:
+    if anim == "attack_side" and 0.53 <= u <= 0.64:
         at = _head(ctx)
-        late = u > 0.26
-        out.append((R.burst(K, 8.0 if late else 12.0, E.IMPACT, E.IMPACT_DARK, 8), (at[0] + 2.0, at[1] - 2.0), "smash", 0.0))
+        late = u > 0.58
+        out.append((R.burst(K, 4.5 if late else 7.0, E.IMPACT, E.IMPACT_DARK, 8), (at[0] + 2.0, at[1] - 2.0), "smash", 0.0))
         out.append((R.dust(K, 3.4 if late else 4.6, E.DUST, E.DUST_DARK), (at[0] + 10.0, ctx.ground - 3.0), "dust_ahead", 0.0))
         out.append((R.dust(K, 3.0 if late else 4.0, E.DUST, E.DUST_DARK), (at[0] - 9.0, ctx.ground - 3.0), "dust_behind", 0.0))
     elif anim in ("notice", "taunt") and ctx.pose["wa"] > -25.0 and ctx.pose["fh"] == "open" and float(ctx.pose["na"][1]) > 17.0:
