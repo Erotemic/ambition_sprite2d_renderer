@@ -120,7 +120,8 @@ def wolf() -> Dict[str, List[str]]:
         path("M206 246 C188 236 170 224 160 208 C176 214 196 222 214 236 Z", FUR_LIGHT),
     ]
     parts["tail-tip"] = recolour(hound["tail-tip"]) + [
-        path("M150 230 C128 222 108 196 98 150 C92 128 102 118 112 136 C124 160 140 190 158 210 Z", FUR_DARK, INK, 6),
+        path("M150 230 C128 222 108 196 98 150 C92 128 102 118 112 136 C124 160 140 190 158 210 Z", FUR_DARK),
+        line("M150 230 C128 222 108 196 98 150 C92 128 102 118 112 136 C124 160 140 190 158 210", INK, 5),
         line("M108 150 C118 176 132 198 148 214", FUR, 5),
         # The tip of its tail is a plume of fire.
         *flame((104.0, 156.0), 130.0, 54.0, 60.0),
@@ -147,14 +148,17 @@ def wolf() -> Dict[str, List[str]]:
 
     # The neck: the hound's hackles and throat, a heavy ruff over them, and
     # the snapped collar hanging under it with the regime's tag.
-    neck = recolour(hound["neck"][:4])
+    neck = recolour(hound["neck"][:6])
     ruff = (
         "M372 222 C380 200 398 186 420 180 C432 166 448 160 466 162 C482 150 500 152 512 166 C522 178 524 196 518 214 "
         "C530 232 532 256 520 276 C524 296 514 316 494 326 C480 340 458 344 440 334 C424 340 404 334 396 318 "
         "C384 300 386 280 396 266 C380 258 368 240 372 222 Z"
     )
     neck += [
-        path(ruff, FUR, INK, 7),
+        path(ruff, FUR),
+        # Keep the outer ruff silhouette, not a closed dark shoulder ring.
+        line("M372 222 C380 200 398 186 420 180 C432 166 448 160 466 162 C482 150 500 152 512 166 C522 178 524 196 518 214 C530 232 532 256 520 276 C524 296 514 316 494 326 C480 340 458 344 440 334 C424 340 404 334 396 318", INK, 6),
+        line("M396 318 C384 300 386 280 396 266 C380 258 368 240 372 222", FUR_DARK, 4),
         # The tufts of the ruff.
         line("M398 268 C408 276 420 280 432 280 M404 300 C416 308 430 312 444 310 M428 326 C442 330 458 330 472 324", FUR_DARK, 4),
         line("M420 196 C432 186 448 182 462 184 M470 172 C484 168 498 170 508 178", FUR_LIGHT, 4),
@@ -205,7 +209,8 @@ def svg() -> str:
         '     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\n'
         '     width="640mm" height="512mm" viewBox="0 0 640 512"\n'
         f'     data-character-design="{slug}-v1">\n'
-        f'  <g id="{slug}" inkscape:groupmode="layer" inkscape:label="{VIEW}">\n'
+        + H.limb_gradient_defs({key: RECOLOUR.get(value, value) for key, value in H.P.items()})
+        + f'  <g id="{slug}" inkscape:groupmode="layer" inkscape:label="{VIEW}">\n'
         f"{groups}\n"
         "  </g>\n"
         "</svg>\n"

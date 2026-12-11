@@ -93,9 +93,67 @@ def tooth(tip: Tuple[float, float], root: Tuple[float, float], half: float) -> s
     return path(f"M{rx - half:g} {ry:g} L{rx + half:g} {ry:g} L{tx:g} {ty:g} Z", TOOTH, TOOTH_LINE, 2.2)
 
 
+# Open the contours at the joints, as on the companion dog's finished art.
+# Keep the fill extending under its neighbours: the joints still rotate,
+# but do not carry a dark closed ring around each independently moving part.
+_LIMB_CONTOURS = {
+    "far-hind-upper": ("M235 319 C232 342 230 358 242 370", "M279 321 C282 340 279 359 273 366"),
+    "far-hind-lower": ("M240 370 L240 435 L237 446", "M280 371 L269 448"),
+    "far-hind-paw": ("M244 444 C235 454 231 480 247 482 C267 484 291 486 299 480 C305 472 301 461 291 458 L275 453",),
+    "far-fore-upper": ("M363 318 L356 361 C352 373 353 385 365 391", "M406 311 L396 374"),
+    "far-fore-lower": ("M358 393 L363 452", "M397 391 L395 459"),
+    "far-fore-paw": ("M368 447 L356 456 C349 468 351 480 364 482 C382 485 413 487 420 481 C427 472 421 461 411 459 L399 457",),
+    "near-hind-upper": ("M240 318 C235 329 233 340 233 349 C232 365 240 376 249 380", "M299 319 C301 325 302 331 303 337 C306 352 300 366 290 375"),
+    "near-hind-lower": ("M257 386 L245 443", "M299 384 C296 407 279 421 276 453"),
+    "near-hind-paw": ("M250 446 L238 456 C231 469 236 481 254 483 C276 486 312 488 319 482 C327 474 322 462 309 459 L291 457",),
+    "near-fore-upper": ("M401 322 L395 360 C390 375 388 389 399 398", "M448 318 L434 384"),
+    "near-fore-lower": ("M398 398 L401 453", "M439 397 L436 456"),
+    "near-fore-paw": ("M407 447 L395 456 C387 468 391 481 405 483 C425 486 461 488 469 483 C478 476 475 465 462 461 L446 458",),
+}
+
+
+def limb_gradient_defs(p: Dict[str, str]) -> str:
+    """Object-bounding-box gradients follow the independently rotated parts.
+
+    A dark saddle gives way to rust (or spirit pink) through the knee rather
+    than ending at a hard circular cap. The far legs keep their darker values.
+    """
+    gradients = []
+    for side, upper, lower in (("near", "coat", "leg"), ("far", "far_upper", "far_lower")):
+        gradients.append(
+            f'<linearGradient id="{side}-leg-join" x1="0" y1="0" x2="0" y2="1">'
+            f'<stop offset="0" stop-color="{p[upper]}"/>'
+            f'<stop offset="0.47" stop-color="{p[upper]}"/>'
+            f'<stop offset="0.88" stop-color="{p[lower]}"/>'
+            f'<stop offset="1" stop-color="{p[lower]}"/>'
+            '</linearGradient>'
+        )
+    return '  <defs>\n    ' + '\n    '.join(gradients) + '\n  </defs>\n'
+
+
+def soften_limb_contours(parts: Dict[str, List[str]], p: Dict[str, str]) -> None:
+    """Remove closed attachment strokes while retaining the outer contours.
+
+    Use coat value, not an outline around the thigh cap, to distinguish dark
+    saddle from rust points. Foot details and far-side shading remain intact.
+    This runs before paw scaling and the shared leg-coordinate transform.
+    """
+    for group, contours in _LIMB_CONTOURS.items():
+        first, *details = parts[group]
+        # These are the closed fill paths returned by house_dogs_art.legs.
+        first = first.split(' stroke="', 1)[0] + '/>'
+        if group.endswith("-upper"):
+            side = group.split("-", 1)[0]
+            fill = p["coat" if side == "near" else "far_upper"]
+            first = first.replace(f'fill="{fill}"', f'fill="url(#{side}-leg-join)"')
+        width = 5.0 if group.endswith('-paw') else 5.5
+        parts[group] = [first, *(line(d, p["outline"], width) for d in contours), *details]
+
+
 def hound() -> Dict[str, List[str]]:
     p, o = P, P["outline"]
     parts = legs(p)
+    soften_limb_contours(parts, p)
     # Lean, hard legs: a line of muscle on each near leg.
     parts["near-hind-upper"] += [
         path("M246 300 C266 296 286 306 296 326 C280 322 262 320 240 326 C240 314 242 306 246 300 Z", p["coat_dark"]),
@@ -111,19 +169,23 @@ def hound() -> Dict[str, List[str]]:
 
     # A thick brush of a tail: black over it, rust under it.
     parts["tail-base"] = [
-        path("M214 284 C196 288 182 280 170 278 C156 276 146 262 138 252 C128 238 124 222 128 208 C134 196 150 198 156 210 C166 230 186 240 216 240 Z", p["coat"], o, 8),
+        path("M214 284 C196 288 182 280 170 278 C156 276 146 262 138 252 C128 238 124 222 128 208 C134 196 150 198 156 210 C166 230 186 240 216 240 Z", p["coat"]),
+        line("M214 284 C196 288 182 280 170 278 C156 276 146 262 138 252 C128 238 124 222 128 208 C134 196 150 198 156 210 M164 226 C177 236 192 240 216 240", o, 6),
         line("M204 276 C184 276 164 266 148 250 C140 240 134 230 132 220", p["tan_dark"], 8),
         line("M196 246 C178 240 162 226 154 212", p["coat_light"], 5),
     ]
     parts["tail-tip"] = [
-        path("M134 224 C120 206 108 182 102 144 C118 158 142 176 156 200 C161 211 159 223 152 228 C146 232 138 230 134 224 Z", p["coat"], o, 8),
+        path("M134 224 C120 206 108 182 102 144 C118 158 142 176 156 200 C161 211 159 223 152 228 C146 232 138 230 134 224 Z", p["coat"]),
+        line("M134 224 C120 206 108 182 102 144 C118 158 142 176 156 200 C159 207 160 213 157 218", o, 6),
         line("M110 160 C116 182 126 202 138 216", p["tan_dark"], 6),
         line("M120 162 C134 174 146 188 152 204", p["coat_light"], 4),
     ]
 
     # Deep in the chest, tucked up at the waist. Rust under, a black saddle over.
     parts["body"] = [
-        path("M198 254 C212 228 246 214 290 214 C326 213 350 212 384 206 C424 198 458 212 476 244 C490 274 486 322 464 342 C442 358 408 348 384 328 C348 300 302 300 262 304 C222 308 188 296 198 254 Z", p["tan"], o, 9),
+        path("M198 254 C212 228 246 214 290 214 C326 213 350 212 384 206 C424 198 458 212 476 244 C490 274 486 322 464 342 C442 358 408 348 384 328 C348 300 302 300 262 304 C222 308 188 296 198 254 Z", p["tan"]),
+        line("M198 254 C212 228 246 214 290 214 C326 213 350 212 384 206 C424 198 458 212 476 244", o, 8),
+        line("M476 244 C490 274 486 322 464 342 C442 358 408 348 384 328 C348 300 302 300 262 304 C230 307 202 301 197 281", o, 8),
         path("M200 256 C214 230 248 216 290 216 C326 215 350 214 384 208 C412 203 436 208 452 222 C454 254 438 278 406 286 C368 292 332 280 298 284 C264 288 230 296 208 292 C196 282 196 268 200 256 Z", p["coat"]),
         line("M206 266 C214 240 240 224 276 220 M300 218 C330 218 356 216 386 212", p["coat_light"], 6),
         # The ribs and the tuck of the belly.
@@ -143,8 +205,10 @@ def hound() -> Dict[str, List[str]]:
         nx, ny = -dy * 0.36, dx * 0.36
         spikes.append(path(f"M{x - nx:g} {y - ny:g} L{x + dx:g} {y + dy:g} L{x + nx:g} {y + ny:g} Z", "#c9ced6", "#3e4249", 2.5))
     parts["neck"] = [
-        path(hackles, p["coat"], o, 7),
-        path("M429 226 C454 204 483 207 503 227 L497 289 C479 314 457 331 439 329 C453 296 449 255 429 226 Z", p["coat"], o, 8),
+        path(hackles, p["coat"]),
+        line(hackles.split(" C", 1)[0], o, 6),
+        path("M414 224 C445 204 483 207 503 227 L497 289 C479 314 457 331 439 329 C453 296 449 255 414 224 Z", p["coat"]),
+        line("M479 210 C489 213 497 220 503 227 L497 289 C479 314 457 331 439 329", o, 6),
         path("M459 232 C473 231 488 238 497 253 L491 290 C480 311 461 326 448 322 C466 294 469 256 459 232 Z", p["tan"]),
         line("M466 244 C474 262 474 284 466 304", p["tan_light"], 4),
         path(collar, "#151416", o, 5),
@@ -166,13 +230,16 @@ def hound() -> Dict[str, List[str]]:
     parts["head"] = [
         path(shift(ear_edge, 34, 6), "#151112", o, 8),
         path(shift(ear_inner, 34, 6), "#3d2723"),
-        path(skull, p["coat"], o, 9),
+        path(skull, p["coat"]),
+        line("M452 196 C466 166 502 154 534 160 C560 166 578 188 578 214 C578 242 562 262 538 270 C518 276 500 275 484 268", o, 7),
+        line("M484 268 C471 263 464 255 460 250 C450 236 446 212 452 196", p["coat_dark"], 4),
         line("M470 190 C486 172 512 164 540 168", p["coat_light"], 6),
         path("M478 238 C494 226 524 228 542 244 C538 262 518 272 496 268 C484 262 474 250 478 238 Z", p["tan"]),
         path("M486 196 C491 188 503 187 510 191 C511 196 506 199 499 199 C492 200 488 199 486 196 Z", p["tan_light"]),
         # The gum shows under the lip that the snarl pulls up.
         path(gum, GUM, o, 3),
-        path(muzzle, p["coat_dark"], o, 8),
+        path(muzzle, p["coat_dark"]),
+        line("M536 204 C560 196 592 200 614 208 C626 213 632 224 628 232 C622 238 614 238 606 238 C598 238 590 244 580 250 L548 254", o, 6),
         # The snarl: folds of skin on the top of the muzzle.
         line("M574 205 L568 219 M586 205 L580 221 M598 208 L592 222", p["coat_light"], 3.5),
         line("M552 252 C568 252 584 248 598 238 L620 236", "#4a1a24", 3),
@@ -265,7 +332,8 @@ def svg() -> str:
         '     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\n'
         '     width="640mm" height="512mm" viewBox="0 0 640 512"\n'
         f'     data-character-design="{slug}-v1">\n'
-        f'  <g id="{slug}" inkscape:groupmode="layer" inkscape:label="{VIEW}">\n'
+        + limb_gradient_defs(P)
+        + f'  <g id="{slug}" inkscape:groupmode="layer" inkscape:label="{VIEW}">\n'
         f"{groups}\n"
         "  </g>\n"
         "</svg>\n"
