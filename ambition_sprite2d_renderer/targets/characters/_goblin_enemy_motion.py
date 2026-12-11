@@ -13,6 +13,10 @@ from . import _goblin_reactions as R
 SWORD = (9, 3, 9)
 MAUL = (15, 3, 18)
 SPEAR = (10, 3, 10)
+SECONDARY_CLOCKS = {
+    "spear_butt": (32, 20, 11, 16),
+    "shoulder_check": (45, 20, 13, 20),
+}
 
 
 def attack_frames(heavy, spear=False):
@@ -59,6 +63,54 @@ def attack_pose(heavy, spear=False):
         for _, pose in poses:
             pose["grip"] = 1.0
     return M.keyed(poses)
+
+
+def spear_butt_pose():
+    """Turn the shaft over the hands. Drive its capped end forward."""
+    frames, _, first, end = SECONDARY_CLOCKS["spear_butt"]
+    ready = idle(0.0, False, True)
+    raise_shaft = M.S(by=8, tilt=7, spine=-10, twist=-.55, hips=-.4, grip=1,
+                      nu=114, nl=-12, wa=-54, fu=108, fl=55,
+                      nleg=M.g(12), fleg=M.g(-14), head=-8, squint=.36)
+    chamber = M.S(by=9, tilt=6, spine=-10, twist=-.66, hips=-.4, grip=1,
+                  nu=129, nl=-20, wa=-149, fu=128, fl=33,
+                  nleg=M.g(13), fleg=M.g(-13), head=-6, squint=.52)
+    strike = M.S(by=7, tilt=25, spine=11, twist=.64, hips=.36, grip=1,
+                 nu=58, nl=-8, wa=-177, fu=131, fl=40,
+                 nleg=M.g(24), fleg=M.g(-14, 5), head=9, mouth=.58, ease="in")
+    release = {**strike, "wa": -176, "head": 8, "mouth": .38}
+    recover = M.S(by=7, tilt=13, spine=2, twist=.24, hips=.08, grip=1,
+                  nu=68, nl=-6, wa=-141, fu=120, fl=50,
+                  nleg=M.g(19), fleg=M.g(-12), head=4)
+    return M.keyed([(i / (frames - 1), pose) for i, pose in (
+        (0, ready), (6, raise_shaft), (first - 1, chamber), (first, strike),
+        (end - 1, release), (21, recover), (frames - 1, ready),
+    )])
+
+
+def shoulder_check_pose():
+    """Lower the shoulder and carry the maul behind it."""
+    frames, _, first, end = SECONDARY_CLOCKS["shoulder_check"]
+    ready = idle(0.0, True)
+    load = M.S(by=12, tilt=18, spine=-3, twist=-.5, hips=-.28, grip=1,
+               nu=117, nl=72, wa=157, fu=101, fl=85,
+               nleg=M.g(19), fleg=M.g(-14), head=9, squint=.4)
+    chamber = M.S(by=15, tilt=22, spine=2, twist=-.62, hips=-.38, grip=1,
+                  nu=135, nl=55, wa=154, fu=106, fl=78,
+                  nleg=M.g(20), fleg=M.g(-14), head=8, squint=.6)
+    strike = M.S(by=10, tilt=41, spine=17, twist=.65, hips=.5, grip=1,
+                 nu=124, nl=61, wa=150, fu=110, fl=75,
+                 nleg=M.g(27), fleg=M.g(-14, 12), head=18, hx=-5,
+                 mouth=.75, ease="in")
+    release = {**strike, "nleg": M.g(3), "fleg": M.g(-14, 14),
+               "head": 13, "mouth": .45}
+    recover = M.S(by=14, tilt=24, spine=8, twist=.3, hips=.1, grip=1,
+                  nu=108, nl=50, wa=116, fu=104, fl=81,
+                  nleg=M.g(9), fleg=M.g(-11), head=8)
+    return M.keyed([(i / (frames - 1), pose) for i, pose in (
+        (0, ready), (8, load), (first - 1, chamber), (first, strike),
+        (end - 1, release), (25, recover), (frames - 1, ready),
+    )])
 
 
 def gait(t, heavy, kind, spear=False):

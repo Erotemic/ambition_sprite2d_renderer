@@ -118,14 +118,18 @@ animations:
 - item_heavy_pickup
 - item_heavy_carry
 - item_throw
+- item_draw
 - item_drop
 - item_swing
 - taunt
 - entrance
 - victory_hold
 - loss
+- scrap_flail
 - headlong_charge
+- scramble_leap
 - dirt_kick
+- dive_stomp
 - running_cut
 - retreating_slash
 - aerial_thrust
@@ -385,6 +389,33 @@ animation_bindings:
       event: hitbox_active_start
       source: explicit.profile.goblin_fighter
     - t: 0.36363636363636365
+      event: hitbox_active_end
+      source: explicit.profile.goblin_fighter
+  action.special.scrap_flail:
+    animation: scrap_flail
+    events:
+    - t: 0.1818181818181818
+      event: hitbox_active_start
+      source: explicit.profile.goblin_fighter
+    - t: 0.36363636363636365
+      event: hitbox_active_end
+      source: explicit.profile.goblin_fighter
+  action.special.scramble_leap:
+    animation: scramble_leap
+    events:
+    - t: 0.17391304347826086
+      event: hitbox_active_start
+      source: explicit.profile.goblin_fighter
+    - t: 0.43478260869565216
+      event: hitbox_active_end
+      source: explicit.profile.goblin_fighter
+  action.special.air_down:
+    animation: dive_stomp
+    events:
+    - t: 0.2
+      event: hitbox_active_start
+      source: explicit.profile.goblin_fighter
+    - t: 0.45
       event: hitbox_active_end
       source: explicit.profile.goblin_fighter
   action.special.final:

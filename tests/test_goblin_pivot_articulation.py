@@ -36,17 +36,19 @@ def test_spine_rotates_about_pelvis_and_heel_keeps_toe_contact():
     assert a['near_leg'][2] == pytest.approx(b['near_leg'][2])
 
 
-@pytest.mark.parametrize(("weapon", "config"), [
-    ("hammer", "review/goblin_brute_hammer.yaml"),
-    ("spear", "goblin_forest_spear.yaml"),
+@pytest.mark.parametrize(("weapon", "config", "clip"), [
+    ("hammer", "review/goblin_brute_hammer.yaml", "attack_side"),
+    ("hammer", "review/goblin_brute_hammer.yaml", "shoulder_check"),
+    ("spear", "goblin_forest_spear.yaml", "attack_side"),
+    ("spear", "goblin_forest_spear.yaml", "spear_butt"),
 ])
-def test_full_weapon_grip_keeps_bone_lengths_and_handle_contact(weapon, config):
+def test_full_weapon_grip_keeps_bone_lengths_and_handle_contact(weapon, config, clip):
     gen = GoblinEnemyGenerator(heavy=weapon == "hammer", spear=weapon == "spear")
     spec = gen.sample_spec(CharacterJob.load(CONFIG / config))
-    n = gen.animations()['attack_side']['frames']
+    n = gen.animations()[clip]['frames']
     checked = 0
     for i in range(n):
-        p = gen.pose_for_animation('attack_side',i,n)
+        p = gen.pose_for_animation(clip, i, n)
         if p.grip < .999:
             continue
         lay = gen._layout(spec,p,1.)

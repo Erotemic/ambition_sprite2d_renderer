@@ -11,6 +11,7 @@ animations:
 - run
 - slash
 - attack_side
+- spear_butt
 - notice
 - turnaround
 - walk_stop
