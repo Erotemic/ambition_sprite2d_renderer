@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from functools import partial
 
 import numpy as np
 
@@ -28,6 +29,10 @@ STAIR_START, STAIR_END = .294, .426
 BLUFF_W, BLUFF_H = 712, 186
 STAIR_W, STAIR_H = 528, 762
 PAVILION_W, PAVILION_H = 260, 200
+
+COMMONS_WALK = ((0, 196), (178, 32), (782, 32), (930, 196))
+GARDEN_WALK = ((0, 185), (104, 129), (294, 129), (372, 80), (596, 80),
+               (684, 32), (978, 32), (1066, 80), (1412, 80), (1528, 185))
 
 
 def rectangle(c, x0, y0, x1, y1, fill):
@@ -254,10 +259,34 @@ def pavilion(c, _kit):
     paint(c, (PAVILION_W, PAVILION_H), draw)
 
 
+def walkway(c, _kit, *, course, rail, steps=()):
+    """Draw the deck at the same height as its collision chain."""
+    def draw(art):
+        for (x0, y0), (x1, y1) in zip(course, course[1:]):
+            art.poly([(x0, y0), (x1, y1), (x1, y1 + 16), (x0, y0 + 16)], scale(STONE, .77), None)
+            for x in range(x0 + 12, x1, 24):
+                y = y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+                art.line([(x, y + 5), (x - 5, y + 15)], scale(STONE, .59), 1.4)
+                if y > course[-1][1] - 12:
+                    continue
+                art.line([(x, y), (x, y - rail)], scale(TEAL, .89), 2.4)
+                art.disk((x, y - rail), 2, BRASS, None)
+        art.line(course, CREAM, 3.5)
+        art.line([(x, y - rail) for x, y in course], scale(TEAL, .75), 3)
+        for x, y, width in steps:
+            rectangle(art, x, y, x + width, y + 9, scale(STONE, .70))
+            art.line([(x, y), (x + width, y)], CREAM, 3)
+    paint(c, (course[-1][0], course[-1][1] + 18), draw)
+
+
 PIECES = {
     "math_hotel_helix": Piece((0, 0, TOWER_W, TOWER_H), helix),
     "math_hotel_bluff": Piece((0, 0, BLUFF_W, BLUFF_H), bluff),
     "math_gate_bluff_stair": Piece((0, 0, STAIR_W, STAIR_H), stair),
     "math_tessellation_pavilion": Piece((0, 0, PAVILION_W, PAVILION_H), pavilion),
+    "math_commons_walkway": Piece((0, 0, 930, 214), partial(
+        walkway, course=COMMONS_WALK, rail=29, steps=((122, 113, 75), (778, 113, 80)),
+    )),
+    "math_garden_walkway": Piece((0, 0, 1528, 203), partial(walkway, course=GARDEN_WALK, rail=22)),
 }
 TARGETS = targets(PIECES, PAL)
