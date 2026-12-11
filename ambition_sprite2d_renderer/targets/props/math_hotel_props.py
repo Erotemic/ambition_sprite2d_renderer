@@ -49,20 +49,19 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
+from ._hotel_surfaces import AMBER, infinity_path, molding, sconce, wash
 from ._town_kit import box, mix, scale
 from .castle_godwin import lettering
-from .eureka_props import Batch, edge_line, panels, pendant
-from .math_town_terraces import PAL, WALK
+from .eureka_props import Batch, edge_line, panels
+from .math_town_terraces import PAL
 
 BRASS = PAL["brass"]
 WOOD = (110, 62, 44)
 WOOD_DARK = (70, 38, 28)
 WOOD_LIGHT = (170, 110, 70)
 CLARET = (128, 30, 44)
-GREEN = (44, 92, 70)
 PAPER = (232, 214, 170)
 GOLD = (232, 190, 90)
-NEON = (255, 120, 170)
 CREAM = (236, 226, 200)
 
 # The entrance, in the street's coordinates.
@@ -83,7 +82,7 @@ STAIR_STEPS = 6
 
 
 def infinity(c, cx, cy, rx, colour, width=1.4, glow=0.0):
-    pts = [(cx + rx * math.cos(t), cy + rx * 0.32 * math.sin(2 * t)) for t in np.linspace(0, math.tau, 80)]
+    pts = infinity_path(cx, cy, rx, rx * .32)
     if glow:
         c.light(c.mask(lambda p: p.line(pts, width * 5), blur=4), colour, glow)
     c.put(c.mask(lambda p: p.line(pts, width)), colour)
@@ -92,49 +91,75 @@ def infinity(c, cx, cy, rx, colour, width=1.4, glow=0.0):
 def hotel_entrance(c, k):
     """The hotel's front in its bay of the passage."""
     x0, x1, top, g = BAY_X0, BAY_X1, VAULT, STREET
-    # A cream front set into the bay's back wall.
-    front = c.mask(box(x0 + 6, top + 18, x1 - 6, g))
-    c.put(front, CREAM)
-    c.tone(front * (c.noise("hotel_front", 8, 4, 2) - 0.5), 0.1)
-    c.put(c.mask(lambda p: [p.rect(x, top + 18, x + 0.8, g) for x in np.arange(x0 + 14, x1 - 6, 12)]), scale(CREAM, 0.9), 0.6)
-    # Lit windows either side.
+    stone = (192, 158, 120)
+    wash(c, (x0 + 5, top + 15, x1 - 5, g), stone)
+    c.put(c.mask(lambda p: [p.line([(x0 + 5, y), (x1 - 5, y)], .7)
+                            for y in range(top + 26, g, 11)]), scale(stone, .74))
+    molding(c, x0 + 3, x1 - 3, top + 12, 6, stone)
+    molding(c, x0 + 5, x1 - 5, g - 9, 9, scale(stone, .82))
     for wx in (x0 + 22, x1 - 22):
-        k.window(wx, g - 66, 16, 26, "arch", lit=0.85, frame=GOLD, tag=("hotel_win", wx))
+        k.window(wx, g - 66, 16, 26, "arch", lit=0.85, frame=BRASS, tag=("hotel_win", wx))
     dx0, dx1 = DOOR_X - 2, DOOR_X + 50
-    c.put(c.mask(lambda p: p.arch(dx0 - 4, g - 82, dx1 + 4, g)), BRASS)
-    c.put(c.mask(lambda p: p.arch(dx0, g - 78, dx1, g)), (60, 40, 30))
-    c.put(c.mask(box(dx0 - 6, g - 3, dx1 + 6, g)), (60, 50, 44))
-    # The canopy: claret and cream stripes, scalloped.
-    k.awning(dx0 - 18, dx1 + 18, g - 92, 12, (CLARET, CREAM), tag="hotel_canopy")
-    # The infinity over the canopy, lit.
-    infinity(c, DOOR_X + 24, top + 30, 16, NEON, 1.6, glow=0.6)
+    c.put(c.mask(lambda p: p.arch(dx0 - 5, g - 67, dx1 + 5, g)), WOOD_DARK)
+    c.put(c.mask(lambda p: p.arch(dx0 - 2, g - 63, dx1 + 2, g)), BRASS)
+    c.put(c.mask(lambda p: p.arch(dx0 + 1, g - 60, dx1 - 1, g - 2)), (79, 112, 104))
+    for x in (dx0 + 11, (dx0 + dx1) / 2, dx1 - 11):
+        c.put(c.mask(box(x - 1, g - 44, x + 1, g - 2)), BRASS)
+    c.put(c.mask(lambda p: p.poly([(dx0 + 3, g - 24), (dx1 - 4, g - 46),
+                                  (dx1 - 4, g - 39), (dx0 + 3, g - 17)])), (166, 182, 138), .44)
+    molding(c, dx0 - 5, dx1 + 5, g - 4, 4, BRASS)
+    k.awning(dx0 - 14, dx1 + 14, g - 66, 12, (CLARET, CREAM), tag="hotel_canopy")
+    cx = (dx0 + dx1) / 2
+    c.put(c.mask(lambda p: p.ellipse(cx, top + 23, 19, 10)), WOOD_DARK)
+    infinity(c, cx, top + 23, 13, GOLD, 1.6, glow=.32)
+    lettering(c, "HYLBERT", cx, top + 34, 6, WOOD_DARK)
 def hotel_planter(c, _k):
-    c.put(c.mask(lambda p: p.poly([(5, 34), (19, 34), (17, 50), (7, 50)])), WOOD)
-    c.put(c.mask(lambda p: (p.rect(11, 16, 13, 34), p.ellipse(12, 10, 9))), (60, 110, 60))
+    c.put(c.mask(lambda p: p.poly([(3, 34), (21, 34), (18, 50), (6, 50)])), (165, 85, 56))
+    molding(c, 3, 21, 34, 4, (191, 103, 65))
+    c.put(c.mask(lambda p: (p.rect(11, 17, 13, 34), p.ellipse(12, 12, 9, 12))), (33, 68, 51))
+    c.put(c.mask(lambda p: (p.ellipse(8, 8, 4, 6), p.ellipse(14, 14, 4, 7),
+                            p.ellipse(10, 20, 4, 4))), (79, 118, 65))
 
 
 def hotel_palm(c, _k):
     x, g = 74, 108
-    c.put(c.mask(lambda p: p.poly([(x - 14, g - 30), (x + 14, g - 30), (x + 10, g), (x - 10, g)])), CLARET)
+    c.put(c.mask(lambda p: p.poly([(x - 17, g - 29), (x + 17, g - 29), (x + 12, g), (x - 12, g)])), CLARET)
+    molding(c, x - 19, x + 19, g - 31, 6, (153, 66, 52))
+    c.put(c.mask(lambda p: p.line([(x - 4, g - 30), (x - 1, 60), (x + 3, 43)], 4)), WOOD_LIGHT)
     rng = c.rand("hotel_palm")
-    for _ in range(9):
-        angle = rng.uniform(-2.8, -0.3)
-        length = rng.uniform(40, 70)
-        path = [(x + length * t * math.cos(angle), g - 30 + length * t * math.sin(angle) + 14 * t * t)
-                for t in np.linspace(0, 1, 10)]
-        c.put(c.mask(lambda p: p.line(path, 3.2)), (60, 120, 60))
+    for side in (-1, 1):
+        for tilt in range(4):
+            reach = 61 - tilt * 9 + rng.uniform(-4, 4)
+            rise = 21 + tilt * 9
+            path = [(x + 3 + side * reach * t, 43 - rise * t + (18 - tilt * 4) * t*t)
+                    for t in np.linspace(0, 1, 13)]
+            c.put(c.mask(lambda p: p.line(path, 1.7)), (108, 124, 67))
+            for i, (px, py) in enumerate(path[2:-1]):
+                size = 11 - i * .8
+                c.put(c.mask(lambda p: p.poly([(px - side*3, py), (px + side*(size*.7), py - size),
+                                               (px + side*3, py + .8),
+                                               (px + side*size, py + size*1.28)])),
+                      (48 + tilt * 6, 99 + tilt * 7, 63))
 
 
 
 def key_rack(c, x0, y0, x1, y1):
     """Rows of hooks with keys, the rows closing up toward a point so they
     never end."""
-    c.put(c.mask(box(x0, y0, x1, y1)), WOOD_DARK)
-    vx, vy = x1 - 6, (y0 + y1) / 2
+    c.put(c.mask(box(x0 - 7, y0 - 7, x1 + 7, y1 + 7)), (43, 31, 28))
+    c.put(c.mask(box(x0 - 5, y0 - 5, x1 + 5, y1 + 5)), BRASS)
+    interior = c.mask(box(x0, y0, x1, y1))
+    c.paint(interior, c.ramp([(y0, (42, 29, 31)), ((y0 + y1) / 2, (76, 46, 36)),
+                              (y1, (48, 30, 30))]))
+    # Leave the part of the board below the divider clear for the register text.
+    divider = y0 + 96
+    molding(c, x0, x1, divider, 3, WOOD_LIGHT)
+    vx, vy = x1 - 9, (y0 + divider) / 2
     b = Batch(c)
     rows = 5
     for r in range(rows):
-        y = y0 + 14 + r * (y1 - y0 - 24) / (rows - 1)
+        y = y0 + 12 + r * (divider - y0 - 26) / (rows - 1)
+        b.add((150, 99, 59), .38, lambda p, y=y: p.line([(x0 + 6, y + 12), (vx, vy)], 1.4))
         for i in range(90):
             t = 1 - 0.93 ** i
             x = x0 + 10 + (vx - x0 - 10) * t
@@ -146,7 +171,8 @@ def key_rack(c, x0, y0, x1, y1):
             if (i * 7 + r * 3) % 5:
                 b.add(GOLD, 1.0, lambda p, x=x, yy=yy, s=s: p.rect(x - 0.8 * s, yy + 4 * s, x + 0.8 * s, yy + 12 * s))
     b.draw()
-    c.put(c.mask(lambda p: p.ellipse(vx, vy, 3)), GOLD)
+    c.light(c.mask(lambda p: p.ellipse(vx, vy, 13, 11), blur=9), AMBER, .45)
+    c.put(c.mask(lambda p: p.ellipse(vx, vy, 2.4)), GOLD)
 
 
 def lobby_plaque(c, cx, y, width, text):
@@ -204,17 +230,65 @@ def rooms_passage(c, floor, edge):
     c.put(c.mask(lambda p: p.poly([(1246, floor - 142), (1252, floor - 137), (1246, floor - 132)])), GOLD)
 
 
+def lobby_fanlight(c, x, y, w, bottom):
+    """Draw leaded glass above the stair and the street doors."""
+    half = w / 2
+    arch = c.mask(lambda p: p.arch(x - half, y, x + half, bottom))
+    c.put(c.mask(lambda p: p.arch(x - half - 8, y - 8, x + half + 8, bottom + 5)), WOOD_DARK)
+    c.put(c.mask(lambda p: p.arch(x - half - 4, y - 4, x + half + 4, bottom + 2)), BRASS)
+    c.paint(arch, c.ramp([(y, (51, 92, 104)), (y + half * .9, (95, 132, 135)),
+                          (bottom - 12, (181, 162, 108)), (bottom, (94, 113, 101))]))
+    spring = y + half
+    b = Batch(c)
+    for angle in np.linspace(math.pi, math.tau, 9):
+        end = (x + half * math.cos(angle), spring + half * math.sin(angle))
+        b.add(WOOD_DARK, 1, lambda p, end=end: p.line([(x, spring), end], 1.7))
+    for step in (-.66, -.33, 0, .33, .66):
+        b.add(WOOD_DARK, 1, box(x + step*half - .8, spring, x + step*half + .8, bottom))
+    b.draw()
+    molding(c, x - half, x + half, spring - 2, 4, BRASS)
+    molding(c, x - half - 10, x + half + 10, bottom - 1, 6, WOOD_LIGHT)
+
+
+def lobby_chandelier(c, x, y):
+    """Hang glass shades from a brass ring below the cornice."""
+    c.light(c.mask(lambda p: p.ellipse(x, y + 54, 162, 65), blur=47), AMBER, .24)
+    c.put(c.mask(lambda p: (p.ellipse(x, y - 49, 12, 3),
+                            p.line([(x, y - 49), (x, y - 6)], 2.4))), BRASS)
+    c.put(c.mask(lambda p: p.ellipse(x, y + 5, 62, 14)), WOOD_DARK)
+    c.put(c.mask(lambda p: p.ellipse(x, y + 3, 60, 11)), BRASS)
+    shades = [(-49, 5), (-27, 12), (0, 15), (27, 12), (49, 5)]
+    b = Batch(c)
+    for dx, dy in shades:
+        b.add(WOOD_DARK, 1, lambda p, dx=dx, dy=dy: p.line([(x, y - 8), (x + dx, y + dy)], 2.1))
+        b.add((251, 225, 167), 1, lambda p, dx=dx, dy=dy: p.ellipse(x + dx, y + dy + 5, 7, 9))
+        b.add(GOLD, 1, box(x + dx - 4, y + dy - 5, x + dx + 4, y + dy))
+    b.draw()
+    c.light(c.mask(lambda p: [p.ellipse(x + dx, y + dy + 5, 11, 11)
+                              for dx, dy in shades], blur=7), AMBER, .47)
+
+
 def lobby_room(c, k):
     """The lobby."""
     x0, x1, g = 16, LOBBY_W - 16, LOBBY_FLOOR
     k.ground = g
-    wall = c.mask(box(x0, LOBBY_CEILING, x1, g))
-    c.put(wall, GREEN)
-    stripes = ((c.x // 18) % 2).astype(np.float32)
-    c.tone(wall * stripes, 0.08)
-    panels(c, x0, g - 120, x1, g, WOOD, 10, "lobby_wainscot")
-    c.put(c.mask(box(x0, LOBBY_CEILING, x1, LOBBY_CEILING + 18)), WOOD_DARK)
-    c.put(c.mask(box(x0, LOBBY_CEILING + 18, x1, LOBBY_CEILING + 22)), GOLD)
+    top = LOBBY_CEILING
+    wash(c, (x0, top, x1, g), (49, 94, 87), cloth=(48, 58, (136, 150, 111)))
+    panels(c, x0, g - 112, x1, g, (95, 56, 43), 12, "lobby_wainscot")
+    molding(c, x0, x1, g - 116, 7, WOOD_LIGHT)
+    molding(c, x0, x1, g - 9, 9, WOOD_DARK)
+    for x in (446, 860, 1081):
+        wash(c, (x - 9, top, x + 9, g), (139, 107, 75))
+        c.put(c.mask(box(x - 6, top + 18, x - 3, g - 25)), (209, 163, 103), .54)
+        c.put(c.mask(box(x + 3, top + 18, x + 6, g - 25)), WOOD_DARK, .61)
+        molding(c, x - 15, x + 15, g - 25, 25, WOOD)
+        molding(c, x - 14, x + 14, top + 14, 12, BRASS)
+    molding(c, x0, x1, top, 14, WOOD)
+    molding(c, x0, x1, top + 14, 6, BRASS)
+    lobby_fanlight(c, 106, 109, 103, 294)
+    lobby_fanlight(c, 1175, 109, 111, 294)
+    for x in (465, 836, 1044):
+        sconce(c, x, g - 195)
     # The door back to the street (its zone x 40..88).
     c.put(c.mask(lambda p: p.arch(32, g - 120, 96, g)), BRASS)
     c.put(c.mask(lambda p: p.arch(38, g - 114, 90, g)), WOOD_DARK)
@@ -223,11 +297,14 @@ def lobby_room(c, k):
     ballroom_entry(c, g)
     # The key rack behind the desk, and the desk.
     key_rack(c, 460, 150, 840, 330)
-    infinity(c, 650, 128, 22, GOLD, 2.0)
+    c.put(c.mask(lambda p: p.ellipse(650, 124, 40, 16)), WOOD_DARK)
+    c.put(c.mask(lambda p: p.ellipse(650, 123, 36, 12)), (36, 65, 64))
+    infinity(c, 650, 123, 24, GOLD, 2.0)
     lobby_plaque(c, 584, 68, 120, "NO VACANCY")
     lobby_plaque(c, 716, 68, 120, "VACANCY")
-    panels(c, DESK_X0, DESK_TOP, DESK_X1, g, WOOD_LIGHT, 4, "desk")
-    edge_line(c, DESK_X0 - 8, DESK_X1 + 8, DESK_TOP, (210, 160, 110), 6)
+    panels(c, DESK_X0, DESK_TOP, DESK_X1, g, (114, 61, 42), 4, "desk")
+    molding(c, DESK_X0 - 8, DESK_X1 + 8, DESK_TOP, 7, (179, 122, 75))
+    molding(c, DESK_X0, DESK_X1, g - 7, 7, WOOD_DARK)
     bx = DESK_X0 + 40
     c.put(c.mask(lambda p: (p.rect(bx - 7, DESK_TOP - 2, bx + 7, DESK_TOP), p.ellipse(bx, DESK_TOP - 3, 5.5, 5), p.rect(bx - 0.6, DESK_TOP - 11, bx + 0.6, DESK_TOP - 7))), BRASS)
     rx = DESK_X1 - 60
@@ -239,12 +316,8 @@ def lobby_room(c, k):
     # the lift's plaque.
     lobby_plaque(c, 980, g - 232, 70, "LIFT")
     rooms_passage(c, g, x1)
-    # A chandelier, palms, an armchair and a rug.
-    cx, cy = 300, LOBBY_CEILING + 70
-    c.put(c.mask(box(cx - 0.8, LOBBY_CEILING + 22, cx + 0.8, cy)), BRASS)
-    c.put(c.mask(lambda p: (p.ellipse(cx, cy + 8, 40, 8), [p.line([(cx + dx, cy + 8), (cx + dx, cy - 6)], 1.2) for dx in (-34, -17, 0, 17, 34)])), BRASS)
-    c.light(c.mask(lambda p: [p.ellipse(cx + dx, cy - 9, 3.5) for dx in (-34, -17, 0, 17, 34)], blur=2), (255, 230, 170), 0.9)
-    c.light(c.mask(lambda p: p.ellipse(cx, cy + 60, 260, 150), blur=60), (255, 220, 160), 0.15)
+    lobby_chandelier(c, 308, top + 68)
+    lobby_chandelier(c, 980, top + 68)
     c.put(c.mask(lambda p: p.ellipse(640, g - 1, 220, 4)), CLARET, 0.8)
 
 
@@ -256,38 +329,35 @@ def corridor_room(c, k):
     x0, x1, g = 0, CORR_W, CORR_FLOOR
     top = g - STAIR_RISE
     k.ground = g
-    # The wall: under the soffit over the corridor, to the ceiling over the
-    # stairwell.
-    wall = c.mask(lambda p: (p.rect(x0, CORR_SOFFIT, STAIR_X0, g), p.rect(STAIR_X0, CORR_CEILING, x1, g)))
-    c.put(wall, (150, 60, 66))
-    lz = ((np.abs(((c.x % 36) - 18)) / 18 + np.abs(((c.y % 48) - 24)) / 24) < 0.5).astype(np.float32)
-    c.put(wall * lz, (170, 80, 84), 0.7)
-    # The soffit's face, and the cornices.
-    c.put(c.mask(box(x0, CORR_CEILING, STAIR_X0, CORR_SOFFIT)), CREAM)
-    c.tone(c.mask(box(x0, CORR_CEILING, STAIR_X0, CORR_SOFFIT)) * ((c.x // 64) % 2).astype(np.float32), 0.05)
-    c.put(c.mask(box(x0, CORR_SOFFIT, STAIR_X0, CORR_SOFFIT + 14)), WOOD_DARK)
-    c.put(c.mask(box(x0, CORR_SOFFIT + 14, STAIR_X0, CORR_SOFFIT + 17)), GOLD)
-    c.put(c.mask(box(STAIR_X0, CORR_CEILING, x1, CORR_CEILING + 14)), WOOD_DARK)
-    c.put(c.mask(box(STAIR_X0, CORR_CEILING + 14, x1, CORR_CEILING + 17)), GOLD)
-    c.put(c.mask(box(STAIR_X0 - 6, CORR_CEILING, STAIR_X0, CORR_SOFFIT + 17)), WOOD_DARK)
+    cloth = (58, 60, (175, 121, 117))
+    wash(c, (x0, CORR_SOFFIT, STAIR_X0, g), (109, 52, 61), cloth=cloth)
+    wash(c, (STAIR_X0, CORR_CEILING, x1, g), (103, 48, 59), cloth=cloth)
+    panels(c, x0, CORR_CEILING, STAIR_X0, CORR_SOFFIT, (78, 49, 44), 8, "corr_soffit")
+    molding(c, x0, STAIR_X0, CORR_SOFFIT, 13, WOOD)
+    molding(c, x0, STAIR_X0, CORR_SOFFIT + 13, 4, BRASS)
+    molding(c, STAIR_X0, x1, CORR_CEILING, 13, WOOD)
+    molding(c, STAIR_X0, x1, CORR_CEILING + 13, 4, BRASS)
+    c.put(c.mask(box(STAIR_X0 - 8, CORR_CEILING, STAIR_X0, CORR_SOFFIT + 17)), WOOD_DARK)
     # The wainscot along the corridor, and along the stair, its top
     # following the stair's line.
-    panels(c, x0, g - 90, STAIR_X0, g, WOOD, 16, "corr_wainscot")
+    panels(c, x0, g - 90, STAIR_X0, g, (85, 50, 43), 16, "corr_wainscot")
+    molding(c, x0, STAIR_X0, g - 93, 7, WOOD_LIGHT)
     rail = lambda x: g - (x - STAIR_X0) / STAIR_RUN * STAIR_RISE  # noqa: E731
     c.put(c.mask(lambda p: p.poly([(STAIR_X0, g - 90), (STAIR_X1, top - 90), (x1, top - 90), (x1, g), (STAIR_X0, g)])), WOOD)
     c.put(c.mask(lambda p: p.line([(STAIR_X0, g - 90), (STAIR_X1, top - 90), (x1, top - 90)], 3.0)), WOOD_DARK)
     c.put(c.mask(box(x0, g - 4, STAIR_X0, g)), CLARET)
-    # The stair: treads and carpeted risers, with the dark stringer under
-    # them to the floor; the landing's face.
+    # The top of the runner follows the walkable slope. Draw the step faces
+    # and stringer below this line.
     run = STAIR_RUN / STAIR_STEPS
-    rise = STAIR_RISE / STAIR_STEPS
     c.put(c.mask(lambda p: p.poly([(STAIR_X0, g), (STAIR_X1, top), (STAIR_X1, g)])), WOOD_DARK)
-    for i in range(STAIR_STEPS):
-        sx0, sx1 = STAIR_X0 + i * run, STAIR_X0 + (i + 1) * run
-        sy = g - (i + 1) * rise
-        c.put(c.mask(box(sx0, sy, sx1, sy + rise)), CLARET)
-        c.put(c.mask(box(sx0 + 8, sy, sx1, sy + rise)), (150, 40, 56))
-        c.put(c.mask(box(sx0, sy, sx1 + 2, sy + 3)), WOOD_LIGHT)
+    for i in range(1, STAIR_STEPS):
+        sx = STAIR_X0 + i * run
+        sy = rail(sx)
+        molding(c, sx, sx + run, sy, min(i * 2.5, 9), (108, 63, 47))
+        c.put(c.mask(box(sx, sy + 3, sx + 2, g)), (53, 32, 32))
+    c.put(c.mask(lambda p: p.poly([(STAIR_X0, g), (STAIR_X1, top),
+                                  (STAIR_X1, top + 7), (STAIR_X0, g + 7)])), (151, 53, 65))
+    c.put(c.mask(lambda p: p.line([(STAIR_X0, g), (STAIR_X1, top)], 1.4)), (218, 155, 104))
     panels(c, STAIR_X1, top, x1, g, WOOD_DARK, 2, "stair_landing")
     edge_line(c, STAIR_X1, x1, top, WOOD_LIGHT, 4)
     # The brass handrail on its balusters, up the stair and along the landing.
@@ -313,15 +383,12 @@ def corridor_room(c, k):
     for dx in CORR_DOORS:
         c.put(c.mask(box(dx - 32, g - 188, dx + 32, g - 148)), BRASS)
         c.put(c.mask(box(dx - 29, g - 185, dx + 29, g - 151)), WOOD_DARK)
-    # Sconces between the room numbers.
+    # Keep the lamps clear of the room numbers.
     for sx in [d + 87 for d in CORR_DOORS[:-1]]:
-        c.put(c.mask(lambda p: (p.rect(sx - 1, CORR_SOFFIT + 70, sx + 1, CORR_SOFFIT + 90), p.poly([(sx - 7, CORR_SOFFIT + 70), (sx + 7, CORR_SOFFIT + 70), (sx + 4, CORR_SOFFIT + 58), (sx - 4, CORR_SOFFIT + 58)]))), BRASS)
-        c.light(c.mask(lambda p: p.ellipse(sx, CORR_SOFFIT + 64, 30, 34), blur=10), (255, 220, 160), 0.45)
-    # A lamp over the stair.
+        sconce(c, sx, CORR_SOFFIT + 118)
     lx = STAIR_X0 + STAIR_RUN // 2
-    c.put(c.mask(box(lx - 0.8, CORR_CEILING + 17, lx + 0.8, CORR_CEILING + 60)), BRASS)
-    c.put(c.mask(lambda p: p.ellipse(lx, CORR_CEILING + 66, 14, 8)), GOLD)
-    c.light(c.mask(lambda p: p.ellipse(lx, CORR_CEILING + 120, 140, 110), blur=40), (255, 220, 160), 0.2)
+    lobby_fanlight(c, lx, CORR_CEILING + 48, 115, CORR_CEILING + 164)
+    sconce(c, lx + 91, CORR_CEILING + 116)
 
 
 def corridor_floor(c, k):
@@ -333,11 +400,7 @@ def corridor_floor(c, k):
     c.put(c.mask(box(x0, g, x1, b)), WOOD_DARK)
     c.tone(c.mask(box(x0, g, x1, b)) * (c.noise(("corr_floor", "grain"), 8, 40, 2) - 0.5), 0.18)
     # The boards' edge and the runner on them.
-    c.put(c.mask(box(x0, g, x1, g + 6)), WOOD_LIGHT)
-    c.put(c.mask(box(x0, g + 6, x1, g + 18)), CLARET)
-    lozenge = ((np.abs(((c.x % 24) - 12)) / 12 + np.abs(((c.y - g - 12) / 5))) < 0.7).astype(np.float32)
-    c.put(c.mask(box(x0, g + 8, x1, g + 16)) * lozenge, GOLD, 0.8)
-    c.put(c.mask(box(x0, g + 18, x1, g + 21)), GOLD)
+    runner(c, x1, g)
     # The skirt: panels, studs, and a shadow under the runner.
     panels(c, x0, g + 30, x1, b - 12, (88, 46, 34), 20, "corr_skirt")
     c.put(c.mask(lambda p: [p.ellipse(x, g + 25, 2.2, 2.2) for x in range(16, CORR_W, 48)]), BRASS)
@@ -350,19 +413,25 @@ def corridor_floor(c, k):
 TILE_W, TILE_H = 320, 64
 
 
+def runner(c, w, y):
+    """Draw the oak edge and the repeating woven border below it."""
+    molding(c, 0, w, y, 6, WOOD_LIGHT)
+    molding(c, 0, w, y + 6, 12, (105, 37, 50))
+    dx = abs((c.x % 32) - 16) / 12
+    dy = abs(c.y - y - 12) / 3.2
+    border = np.clip((.24 - abs(dx + dy - .82)) * 5, 0, 1)
+    c.put(border, (184, 125, 76), .77)
+    molding(c, 0, w, y + 18, 3, (139, 89, 56))
+
+
 def floor_tile(c, k):
     """A room's floor, in section: the oak boards' edge, a claret runner with
     gold lozenges, and a mahogany skirt of panels with brass studs."""
     g, b = 0, TILE_H
     k.ground = g
     c.put(c.mask(box(0, g, TILE_W, b)), WOOD_DARK)
-    # Boards: a lighter edge, joints every 80.
-    c.put(c.mask(box(0, g, TILE_W, g + 6)), WOOD_LIGHT)
+    runner(c, TILE_W, g)
     c.put(c.mask(lambda p: [p.rect(x, g, x + 1, g + 6) for x in range(0, TILE_W, 80)]), WOOD_DARK, 0.6)
-    c.put(c.mask(box(0, g + 6, TILE_W, g + 18)), CLARET)
-    lozenge = ((np.abs(((c.x % 32) - 16)) / 16 + np.abs(((c.y - g - 12) / 5))) < 0.7).astype(np.float32)
-    c.put(c.mask(box(0, g + 8, TILE_W, g + 16)) * lozenge, GOLD, 0.8)
-    c.put(c.mask(box(0, g + 18, TILE_W, g + 21)), GOLD)
     # The skirt: a panel every 80, studs every 40, a dark foot.
     for x in range(0, TILE_W, 80):
         c.put(c.mask(box(x + 6, g + 30, x + 74, b - 10)), (88, 46, 34))
@@ -391,10 +460,26 @@ def guest_directory(c, _k):
 
 
 def hotel_chair(c, _k):
+    """Draw a claret velvet chair with turned wood legs."""
     g = LOBBY_FLOOR
     ax = 430
-    c.put(c.mask(lambda p: (p.rect(ax - 30, g - 38, ax + 30, g - 18), p.rect(ax - 34, g - 70, ax - 22, g - 18), p.rect(ax + 22, g - 70, ax + 34, g - 18), p.rect(ax - 28, g - 80, ax + 28, g - 36))), CLARET)
-    c.put(c.mask(lambda p: [p.rect(x - 2, g - 18, x + 2, g) for x in (ax - 26, ax + 26)]), WOOD_DARK)
+    for side in (-1, 1):
+        x = ax + side * 25
+        c.put(c.mask(lambda p: p.poly([(x - 4, g - 20), (x + 4, g - 20),
+                                       (x + side*4 + 2, g), (x + side*4 - 2, g)])), WOOD_DARK)
+    back = c.mask(lambda p: p.arch(ax - 28, g - 81, ax + 28, g - 22))
+    c.paint(back, c.ramp([(g - 81, (137, 55, 64)), (g - 58, (154, 63, 70)),
+                         (g - 22, (84, 36, 44))]))
+    for y, offset in ((g - 62, 0), (g - 51, 6), (g - 40, 0)):
+        c.put(c.mask(lambda p: [p.ellipse(x, y, 1.35) for x in range(ax - 13 + offset, ax + 14, 12)]),
+              (91, 42, 48))
+    c.put(c.mask(lambda p: p.ellipse(ax, g - 35, 32, 9)), (160, 67, 73))
+    molding(c, ax - 25, ax + 25, g - 29, 12, (115, 43, 53))
+    for side in (-1, 1):
+        x = ax + side * 27
+        c.put(c.mask(box(x - 7, g - 48, x + 7, g - 17)), (107, 43, 56))
+        c.put(c.mask(lambda p: p.ellipse(x, g - 48, 8, 6)), (169, 74, 83))
+        c.put(c.mask(lambda p: p.ellipse(x, g - 48, 3, 2)), (192, 94, 94))
 
 
 def hotel_trolley(c, _k):
@@ -622,38 +707,45 @@ def lift_cabin(c, k):
     panel's brass plate beside the doors."""
     x0, x1, g = 16, CABIN_W - 16, CABIN_FLOOR
     k.ground = g
-    wall = c.mask(box(x0, CABIN_CEILING, x1, g))
-    c.put(wall, MAHOGANY)
-    c.tone(wall * (c.noise("cabin_grain", 30, 4, 3) - 0.5), 0.12)
+    top = CABIN_CEILING
+    wall = wash(c, (x0, top, x1, g), (99, 55, 43))
+    c.tone(wall * (c.noise("cabin_grain", 33, 4, 3) - 0.5), 0.18)
     # Panels: raised squares above the rail, tall below it.
     for px0 in range(40, x1 - 40, 96):
-        for (py0, py1) in ((CABIN_CEILING + 40, g - 170), (g - 150, g - 20)):
+        for (py0, py1) in ((top + 40, g - 170), (g - 150, g - 20)):
             c.put(c.mask(box(px0, py0, px0 + 80, py1)), MAHOGANY_DARK)
-            c.put(c.mask(box(px0 + 3, py0 + 3, px0 + 77, py1 - 3)), MAHOGANY)
-            c.put(c.mask(box(px0 + 3, py0 + 3, px0 + 77, py0 + 5)), (130, 64, 46), 0.7)
+            wash(c, (px0 + 3, py0 + 3, px0 + 77, py1 - 3), (123, 68, 48))
+            c.put(c.mask(box(px0 + 3, py0 + 3, px0 + 77, py0 + 5)), (180, 113, 67), .66)
     # The rail.
-    c.put(c.mask(box(x0, g - 164, x1, g - 156)), BRASS)
-    c.put(c.mask(box(x0, g - 164, x1, g - 162)), BRASS_LIGHT)
-    # A mirror at the back, between the panels.
-    c.put(c.mask(box(380, CABIN_CEILING + 46, 520, g - 176)), BRASS)
-    mirror = c.mask(box(384, CABIN_CEILING + 50, 516, g - 180))
-    c.put(mirror, (150, 160, 170))
-    c.put(c.mask(lambda p: p.poly([(400, CABIN_CEILING + 50), (430, CABIN_CEILING + 50), (390, g - 180), (384, g - 180)])) * mirror, (220, 230, 236), 0.6)
-    # The ceiling: a brass band and a lamp.
-    c.put(c.mask(box(x0, CABIN_CEILING, x1, CABIN_CEILING + 16)), BRASS_DARK)
-    c.put(c.mask(box(x0, CABIN_CEILING + 14, x1, CABIN_CEILING + 16)), BRASS_LIGHT)
-    c.put(c.mask(lambda p: p.ellipse(CABIN_W / 2, CABIN_CEILING + 22, 70, 8)), (255, 236, 190))
-    c.light(c.mask(lambda p: p.ellipse(CABIN_W / 2, CABIN_CEILING + 60, 240, 130), blur=50), (255, 220, 160), 0.35)
+    molding(c, x0, x1, g - 164, 8, BRASS)
+    # Smoked glass above the handrail.
+    c.put(c.mask(lambda p: p.arch(398, top + 33, 542, g - 172)), MAHOGANY_DARK)
+    c.put(c.mask(lambda p: p.arch(402, top + 37, 538, g - 176)), BRASS)
+    mirror = c.mask(lambda p: p.arch(406, top + 41, 534, g - 180))
+    c.paint(mirror, c.ramp([(top + 43, (63, 82, 86)), (top + 98, (134, 153, 145)),
+                            (g - 182, (73, 89, 90))]))
+    sheen = c.mask(lambda p: p.poly([(442, top + 45), (501, top + 45),
+                                     (426, g - 182), (395, g - 182)]))
+    c.put(sheen * mirror, (199, 204, 171), .29)
+    molding(c, x0, x1, top, 15, BRASS_DARK)
+    for x in (184, 457):
+        c.put(c.mask(lambda p: p.ellipse(x, top + 19, 58, 9)), MAHOGANY_DARK)
+        c.put(c.mask(lambda p: p.ellipse(x, top + 20, 52, 6)), (250, 225, 171))
+        c.light(c.mask(lambda p: p.ellipse(x, top + 67, 93, 76), blur=32), AMBER, .34)
     # The floor: a brass threshold and a carpet.
     c.put(c.mask(box(x0, g - 4, x1, g)), CLARET)
     # The panel's plate (the switch is the button on it).
     c.put(c.mask(box(CABIN_W / 2 - 34, g - 120, CABIN_W / 2 + 34, g - 10)), BRASS_DARK)
     c.put(c.mask(box(CABIN_W / 2 - 31, g - 117, CABIN_W / 2 + 31, g - 13)), BRASS)
-    for row in range(5):
+    molding(c, CABIN_W / 2 - 31, CABIN_W / 2 + 31, g - 117, 5, BRASS)
+    c.put(c.mask(box(CABIN_W / 2 - 21, g - 106, CABIN_W / 2 + 21, g - 89)), (32, 40, 39))
+    infinity(c, CABIN_W / 2, g - 98, 10, (223, 194, 126), 1.1)
+    for row in range(4):
         for col in range(3):
-            bx, by = CABIN_W / 2 - 16 + col * 16, g - 106 + row * 14
-            c.put(c.mask(lambda p, bx=bx, by=by: p.ellipse(bx, by, 4, 4)), (236, 226, 200))
-            c.put(c.mask(lambda p, bx=bx, by=by: p.ellipse(bx, by, 2.2, 2.2)), BRASS_DARK, 0.5)
+            bx, by = CABIN_W / 2 - 16 + col * 16, g - 78 + row * 14
+            c.put(c.mask(lambda p: p.ellipse(bx, by, 4.7, 4.7)), BRASS_DARK)
+            c.put(c.mask(lambda p: p.ellipse(bx, by - .7, 3.4, 3.4)),
+                  (251, 224, 160) if (row, col) == (1, 1) else (203, 165, 109))
 
 
 PIECES: Dict[str, Piece] = {
