@@ -133,7 +133,7 @@ def test_cast_geometry_does_not_masquerade_as_a_guard():
     assert not g.has_cast_graph(pose("idle", 0))
     assert not g.has_cast_graph(pose("walk", 3))
     assert all(not g.has_cast_graph(pose("exposed", i)) for i in range(16))
-    assert g.has_cast_graph(pose("edge_volley", 4))
+    assert not g.has_cast_graph(pose("edge_volley", 4))
     assert g.has_cast_graph(pose("null_space", 8))
     assert all(pose("null_space", i).exposed == 0 for i in range(12))
 

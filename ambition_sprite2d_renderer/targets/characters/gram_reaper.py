@@ -860,15 +860,8 @@ def _spectral_dissolve(img: Image.Image, pose: Pose) -> Image.Image:
 
 
 def has_cast_graph(pose: Pose) -> bool:
-    """Small, violet casting geometry, never the actual defensive basis.
-
-    The live basis consists of separate hittable entities and runtime links.
-    A collapsed body may not show a second, apparently intact constellation.
-    """
-    return pose.exposed == 0 and (
-        pose.formation in ("projection", "volley", "sweep")
-        or pose.null_split > 0 or pose.dissolve > 0 or pose.charge > 0
-    )
+    """Draw the fragments during dissolution or the two groups during Null Space."""
+    return pose.exposed == 0 and (pose.dissolve > 0 or pose.null_split > 0)
 
 
 def draw_reaper(pose: Pose) -> Image.Image:
