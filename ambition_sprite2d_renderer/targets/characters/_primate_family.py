@@ -28,6 +28,7 @@ GROUND = 216.
 CENTER = (FRAME_SIZE[0]-1)/2
 ROWS = K.ENEMY_ROWS + [('turnaround', 5, 90)]
 TWEENS = [row for row, _, _ in ROWS if row != 'turnaround']
+LEAP_CONTACT = (2, 3)
 INK = '#40342d'
 
 @dataclass(frozen=True)
@@ -237,8 +238,8 @@ class PrimateArt:
                             mouth=.6*sweep,grab=1. if u<.3 else 0.,tail=.15,
                             throw_angle=-136+158*(1-(1-sweep)**2),hold=u<.3,
                             fruit_flight=(u-.3)/.55 if .3<=u<=.85 else None)
-            dx,dy,pitch,nod,grab=[(-8,8,7,-9,0),(0,-13,-17,5,0),(8,-32,-9,0,0),
-                                  (14,-15,10,-10,.9),(15,6,8,-9,.7),(8,0,-4,0,.1)][i]
+            dx,dy,pitch,nod,grab=[(-8,8,7,-9,0),(0,-5,-17,5,0),(8,-18,-9,0,.45),
+                                  (14,-6,10,-10,.9),(15,6,8,-9,.7),(8,0,-4,0,.1)][i]
             return Pose((x+dx,y+dy),pitch,nod,mouth=[.55,.75,.75,.4,.2,.05][i],eye='narrow',
                         grab=grab,tail=.5,attack_frame=i)
         if row=='hit':
@@ -281,7 +282,7 @@ class PrimateArt:
             i=pose.attack_frame
             # Separate reach and push-off targets for all four limbs.
             if fore:
-                dx,dy=[(18,47),(38,10),(50,-1),(45,17),(25,43),(12,45)][i]
+                dx,dy=[(18,47),(38,10),(50,17),(45,28),(25,43),(12,45)][i]
                 if i in (1,2,3):
                     fx,fy=add(root,(dx-(0 if near else 8),dy+(0 if near else 8)))
                     pitch=-6 if i==2 else 22
@@ -635,6 +636,19 @@ class PrimateArt:
             image=rigdoc.faded_canvas(image,max(0.,pose.opacity))
         return image
 
+    def palm_hitbox(self):
+        """Sample the near palm as it reaches and folds down."""
+        count = next(count for row, count, _ in ROWS if row == 'attack_side')
+        frames = [{'poly': []} for _ in range(count)]
+        for i in LEAP_CONTACT:
+            pose = self.pose('attack_side', i, count)
+            _, _, tip, pitch, _, _ = self.limb_geometry(pose, True, True)
+            palm = [(-3.5, -3.3), (3.0, -4.3), (6.2, -1.7), (5.4, 2.7), (-3.5, 3.3)]
+            frames[i]['poly'] = [add(tip, rot((x*self.p.digits, y*self.p.digits), pitch)) for x,y in palm]
+        xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+        return {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                          (max(xs), max(ys)), (min(xs), max(ys))]}
+
     def render(self,out_dir,**opts):
         m=self.module
         out_dir=Path(out_dir); out_dir.mkdir(parents=True,exist_ok=True)
@@ -643,6 +657,7 @@ class PrimateArt:
             out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=m.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(m.BODY_BOX,w,h),
             animation_key_map={name:name for name,_,_ in ROWS},pose_bodies='authored',
+            attack_hitboxes={'attack_side': self.palm_hitbox()} if self.p.attack == 'leap' else None,
             parts=True,frame_transform_out=transform,tween_rows=TWEENS)
         parts=publish_rig_flipbook(m.TARGET_NAME,ROWS,self.render_frame,out,transform,
                                   out_dir,tween_rows=TWEENS,require_parts=True)

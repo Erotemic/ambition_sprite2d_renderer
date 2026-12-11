@@ -9,8 +9,8 @@ fours, and it is quick and bold.
 At rest it sits hunched in its thick fur and looks round. It walks on all
 fours with alternating support. When it sees you it sits up, raises its
 brows and opens its mouth (a macaque's threat). Its windup is a crouch: low, the rump up, the teeth
-bared. Its strike is a leap: it springs at you with its hands out to grab,
-and lands. A hit makes it shut its eyes and duck; at its death it slumps
+bared. It drives low and reaches with its hands, then gathers its feet.
+A hit makes it shut its eyes and duck. At its death it slumps
 forward and fades.
 
 The frame is 128 by 112 px: the body box is 40 by 40 world units, and the
@@ -50,12 +50,20 @@ GROUND = 104.0
 #: on the ground, so that it fills its body box.
 SIZE = 1.3
 PIVOT = (52.0, GROUND)
+LOW_REACH = [
+    (-5, 0, 12, .9, -8, 0),
+    (-1, 5, -11, 0, 4, 0),
+    (3, 5, -1, .14, -5, .68),
+    (6, 3, 12, .34, -12, .5),
+    (8, 0, 8, .55, -11, .33),
+    (4, 0, 1, .10, 0, .1),
+]
+CONTACT_FRAME = 2
 
 ACTOR_METADATA = K.enemy_metadata(
-    TARGET_NAME, "Japanese Macaque", "Quadruped", "Standard", "Light", "Walk", ["monkey", "macaque", "leap", "grab"],
+    TARGET_NAME, "Japanese Macaque", "Quadruped", "Standard", "Light", "Walk", ["monkey", "macaque", "reach", "grab"],
     "The Japanese macaque (the snow monkey) of the History dimension's Jomon room: thick grey-brown fur, a bare red face "
-    "and a red rump, and a short tail. It walks on all fours, crouches low with its teeth bared, and leaps at you with "
-    "its hands out to grab.",
+    "and a red rump, and a short tail. It walks on all fours, crouches with its teeth bare, and reaches low.",
 )
 ACTOR_METADATA["tags"] = ["enemy", "history", "jomon"]
 ACTOR_METADATA["animation_bindings"]["locomotion.turnaround"] = {"animation": "turnaround", "events": []}
@@ -67,6 +75,41 @@ Point = Tuple[float, float]
 BACK = 24.0
 ARM = 14.5
 LEG = 14.0
+
+
+def _shoulder(dx, up, crouch, air, tilt, slump, extended):
+    hip = (46.0 + dx + 4.0 * up, 81.0 + 10.0 * up + 4.0 * crouch - air + 9.0 * slump)
+    theta = math.radians(-6.0 - 76.0 * up + tilt + 13.0 * slump)
+    back = BACK + (2.0 if extended else 0.0) - 2.0 * crouch
+    return hip, (hip[0] + back * math.cos(theta), hip[1] + back * math.sin(theta) - 4.5*crouch - 5.5*slump)
+
+
+def _reach_target(i, near):
+    x, y = [(74,100), (80,84), (99,79), (91,88), (89,100), (80,102)][i]
+    if not near:
+        x += [-7,-9,-10,-4,-12,-7][i]
+        y += [-2,6,6,8,-3,-2][i]
+    return x, y
+
+
+def _arm_chain(shoulder, target, near, crouch):
+    root = (shoulder[0] + (1.0 if near else -2.0), shoulder[1] + 3.0)
+    elbow, hand = S.joint(root, target, ARM, ARM, 1.0)
+    if crouch and elbow[1] > GROUND - 5.5:
+        elbow, hand = S.joint(root, target, ARM, ARM, -1.0)
+    return root, elbow, hand
+
+
+def _reach_hitbox():
+    dx, air, tilt, crouch, _, _ = LOW_REACH[CONTACT_FRAME]
+    _, shoulder = _shoulder(dx, 0.0, crouch, air, tilt, 0.0, True)
+    _, elbow, hand = _arm_chain(shoulder, _reach_target(CONTACT_FRAME, True), True, False)
+    x, y = hand
+    angle = math.degrees(math.atan2(y - elbow[1], x - elbow[0]))
+    points = [(x-4, y-3), (x+4, y-4), (x+6, y), (x+3, y+4), (x-4, y+3)]
+    frame = K.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
+    poly = [frame.at(px, py) for px, py in K.turn(points, x, y, angle)]
+    return {"poly": poly, "frames": [{"poly": poly if i == CONTACT_FRAME else []} for i in range(len(LOW_REACH))]}
 
 
 @lru_cache(maxsize=1)
@@ -145,16 +188,7 @@ def _render_frame(anim: str, i: int, n: int):
         head_turn = -8.0 + 2.0*math.sin(cyc)
         mouth, brow, eyes = .5, .8, "narrow"
     elif anim == "attack_side":
-        # Load, release, reach, gather, land, recover. The airborne
-        # contact tracks below lead and lag the torso independently.
-        dx, air, tilt, crouch, head_turn, grab = [
-            (-5, 0, 12, .9, -8, 0),
-            (-1, 7, -22, .0, 4, 0),
-            (-2, 19, -9, .0, 0, 0),
-            (6, 10, 16, .0, -12, .85),
-            (9, 0, 10, .65, -11, .5),
-            (5, 0, 1, .10, 0, .1),
-        ][i]
+        dx, air, tilt, crouch, head_turn, grab = LOW_REACH[i]
         mouth, eyes = [.5,.75,.7,.35,.15,.05][i], "narrow"
     elif anim == "hit":
         dx, up, crouch, tilt, head_turn = [(-3,.1,.2,-10,-17),(-8,.22,.35,-7,-24),(-2,.05,.15,3,-3)][i]
@@ -165,10 +199,7 @@ def _render_frame(anim: str, i: int, n: int):
         fade = 1.0 - max(0.0, t - 0.75) / 0.25
 
     # The body: the hips, and the shoulders on the angle of the back.
-    hip = (46.0 + dx + 4.0 * up, 81.0 + 10.0 * up + 4.0 * crouch - air + 9.0 * slump)
-    theta = math.radians(-6.0 - 76.0 * up + tilt + 13.0 * slump)
-    back = BACK + (2.0 if anim == "attack_side" and i in (1, 2) else 0.0) - 2.0 * crouch
-    sh = (hip[0] + back * math.cos(theta), hip[1] + back * math.sin(theta) - 4.5*crouch - 5.5*slump)
+    hip, sh = _shoulder(dx, up, crouch, air, tilt, slump, anim == "attack_side" and i in (1, 2))
     theta = math.atan2(sh[1] - hip[1], sh[0] - hip[0])
     ax, ay = math.cos(theta), math.sin(theta)
 
@@ -186,7 +217,7 @@ def _render_frame(anim: str, i: int, n: int):
         elif anim == "attack_side":
             # The rear foot pushes off last, trails, then folds forward
             # under the hips before the second landing contact.
-            fx, fy = [(43,102),(28,97),(26,75),(48,82),(58,102),(54,102)][i]
+            fx, fy = [(43,102),(34,99),(35,92),(49,97),(57,102),(53,102)][i]
             if not near:
                 fx += [-5,5,8,8,-6,-6][i]
                 fy -= [2,9,8,3,5,2][i]
@@ -215,7 +246,6 @@ def _render_frame(anim: str, i: int, n: int):
 
     def arm(near: bool) -> None:
         colour = (166, 153, 138, 255) if near else FUR_SHADE
-        root = (sh[0] + (1.0 if near else -2.0), sh[1] + 3.0)
         hx, hy = 74.0 + (0 if near else -6), GROUND - (2.4 if near else 4.0)
         if up > .5:
             # In the seated stance the arms relax forward of the knees.
@@ -227,10 +257,7 @@ def _render_frame(anim: str, i: int, n: int):
             sx, walk_lift = FORE_WALK.foot_offset(walk_phase, .70 if near else .20)
             hx, hy = hx+sx, hy-walk_lift
         elif anim == "attack_side":
-            hx, hy = [(74,100),(82,79),(100,62),(99,82),(93,100),(80,102)][i]
-            if not near:
-                hx += [-7,-9,-10,-4,-12,-7][i]
-                hy += [-2,6,6,8,-3,-2][i]
+            hx, hy = _reach_target(i, near)
         elif crouch:
             hx = 74.0 - (7.0 if not near else 0.0)
             hy -= 2.0
@@ -239,10 +266,7 @@ def _render_frame(anim: str, i: int, n: int):
             hy -= 2.0*slump
         # The elbows fold back in support, but in a deep crouch the
         # upper arm rotates outward rather than penetrating the ground.
-        elbow, hand = S.joint(root, (hx, hy), ARM, ARM, 1.0)
-        if crouch > .5 or slump > .25:
-            if elbow[1] > GROUND - 5.5:
-                elbow, hand = S.joint(root, (hx, hy), ARM, ARM, -1.0)
+        root, elbow, hand = _arm_chain(sh, (hx, hy), near, crouch > .5 or slump > .25)
         E.taper(f,[root,elbow,hand],9.0,3.5,colour)
         f.ellipse(root[0],root[1],4.8,5.1,colour)
         if near:
@@ -302,7 +326,8 @@ def _render_frame(anim: str, i: int, n: int):
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir,
+                           attack_hitboxes={"attack_side": _reach_hitbox()}, **opts)
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}

@@ -220,7 +220,7 @@ class ScaledFrame(Frame):
         super().glow_line(points, width * self.scale, fill)
 
 
-def render_target(target: str, rows, render_frame, frame_size, actor_metadata, out_dir, **opts) -> List[Path]:
+def render_target(target: str, rows, render_frame, frame_size, actor_metadata, out_dir, *, attack_hitboxes=None, **opts) -> List[Path]:
     """Publish one target's sheet with the shared builder."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -233,6 +233,7 @@ def render_target(target: str, rows, render_frame, frame_size, actor_metadata, o
         auto_crop=False,
         actor_metadata=actor_metadata,
         animation_key_map={name: name for name, _frames, _duration in rows},
+        attack_hitboxes=attack_hitboxes,
     )
     return [outputs[key] for key in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")]
 
