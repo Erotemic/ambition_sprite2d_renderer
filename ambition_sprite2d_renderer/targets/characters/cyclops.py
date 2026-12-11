@@ -345,7 +345,11 @@ def scene(row,i,n,view='side',*,opposite=False):
     elif row=='sit_idle':crouch=1.12;pitch=1.
     elif row=='crouch':crouch=.7;pitch=17.
     elif row=='windup':
-        wind=smooth_track(t,[(0,0),(1,1)]);pitch=2.-16*wind;expression='angry';opening=8*wind
+        # Hold the club overhead when the windup repeats.
+        wind=.91+.025*math.sin(w)
+        pitch=2.-12*wind
+        expression='angry'
+        opening=8*wind
     elif row=='attack_side':
         wind=smooth_track(t,[(0,1),(.27,0),(1,0)])
         strike=smooth_track(t,[(0,0),(.27,1),(.52,.9),(.85,.14),(1,0)])
