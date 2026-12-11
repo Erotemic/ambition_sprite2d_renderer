@@ -54,6 +54,7 @@ from ...authoring.rig import add, rotate_point, lerp_point as _mix, smoothstep
 from ...authoring.sheet_build import build_sheet
 from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay, resize_transparent_sprite
 from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _a
+from ambition_sprite2d_renderer.core.slash_envelope import convex_hull
 
 RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
@@ -686,7 +687,7 @@ def draw_scythe(layer: Image.Image, pose: Pose) -> None:
     d=blending_draw(layer)
     d.polygon([_s(add(butt,(fwd[0]*x-up[0]*y,fwd[1]*x-up[1]*y))) for x,y in ((-4,-1),(4,-1),(5,4),(0,12),(-5,4))],fill=_a(METAL,alpha),outline=_a(OUTLINE,alpha))
     # Long, swept blade, with its tip hooked back toward the shaft.
-    outer=_curve([q(-6,-4),q(12,-13),q(35,-10),q(56,1),q(72,21),q(79,44),q(72,65)],steps=8)
+    outer=_blade_outer(pose)
     inner=_blade_edge(pose)
     blade=outer+inner[1:]
     _glow(layer,lambda g:g.line([_s(v) for v in inner],fill=_a(GLOW,.85*alpha),width=int(6*SUPER),joint="curve"),2.8)
@@ -709,12 +710,21 @@ def draw_scythe(layer: Image.Image, pose: Pose) -> None:
     d.polygon([_s(q(x,y)) for x,y in ((0,-5),(5,0),(0,5),(-5,0))],fill=_a(NODE,alpha))
 
 
-def _blade_edge(pose: Pose) -> List[Point]:
+def _blade_point(pose: Pose, x: float, y: float) -> Point:
     top=_scythe_top(pose)
     a=math.radians(pose.scythe)
     up=(math.sin(a),-math.cos(a)); fwd=(math.cos(a),math.sin(a))
-    def q(x,y):return add(top,(.93*(fwd[0]*x-up[0]*y),.93*(fwd[1]*x-up[1]*y)))
-    return _curve([q(72,65),q(66,44),q(51,26),q(33,17),q(14,15),q(0,13),q(-6,-4)],steps=8)
+    return add(top,(.93*(fwd[0]*x-up[0]*y),.93*(fwd[1]*x-up[1]*y)))
+
+
+def _blade_outer(pose: Pose) -> List[Point]:
+    return _curve([_blade_point(pose, x, y) for x, y in
+                   ((-6,-4),(12,-13),(35,-10),(56,1),(72,21),(79,44),(72,65))], steps=8)
+
+
+def _blade_edge(pose: Pose) -> List[Point]:
+    return _curve([_blade_point(pose, x, y) for x, y in
+                   ((72,65),(66,44),(51,26),(33,17),(14,15),(0,13),(-6,-4))], steps=8)
 
 
 def draw_graph_cut_slash(layer: Image.Image, pose: Pose) -> None:
@@ -850,15 +860,8 @@ def _spectral_dissolve(img: Image.Image, pose: Pose) -> Image.Image:
 
 
 def has_cast_graph(pose: Pose) -> bool:
-    """Small, violet casting geometry, never the actual defensive basis.
-
-    The live basis consists of separate hittable entities and runtime links.
-    A collapsed body may not show a second, apparently intact constellation.
-    """
-    return pose.exposed == 0 and (
-        pose.formation in ("projection", "volley", "sweep")
-        or pose.null_split > 0 or pose.dissolve > 0 or pose.charge > 0
-    )
+    """Draw the fragments during dissolution or the two groups during Null Space."""
+    return pose.exposed == 0 and (pose.dissolve > 0 or pose.null_split > 0)
 
 
 def draw_reaper(pose: Pose) -> Image.Image:
@@ -929,12 +932,12 @@ def _base_pose(animation: str, i: int, n: int) -> Pose:
         if i <= 9:  # commit: the sweep through, edges severed
             k = (i - 5) / 4.0
             # It throws its whole body into the sweep, hood down.
-            return replace(base, lean=-10.0 + 40.0 * k, hood_tilt=-10.0 + 22.0 * k, scythe=-70.0 + 200.0 * k, near_arm=(145.0 - 95.0 * k, 20.0 + 20.0 * k),
+            return replace(base, lean=-10.0 + 40.0 * k, hood_tilt=-10.0 + 22.0 * k, scythe=-70.0 + 210.0 * k, near_arm=(145.0 - 122.0 * k, 20.0 + 6.0 * k),
                            far_arm=(-60.0 + 40.0 * k, 60.0), centre=(176.0 + 10.0 * k, 200.0), cloak_back=1.0, eye_glow=1.0,
                            cut_slash=0.2 + 0.8 * k, graph_cut=k, expression="fury")
         k = (i - 10) / 5.0  # recovery: the blade low, open
         # Overextended, sagging, the light low: the window to punish it.
-        return replace(base, lean=30.0 - 22.0 * k, hood_tilt=14.0 - 14.0 * k, scythe=130.0 - 120.0 * k, near_arm=(50.0 - 10.0 * k, 40.0 + 20.0 * k),
+        return replace(base, lean=30.0 - 22.0 * k, hood_tilt=14.0 - 14.0 * k, scythe=140.0 - 130.0 * k, near_arm=(23.0 + 17.0 * k, 26.0 + 34.0 * k),
                        centre=(186.0 - 10.0 * k, 206.0 - 6.0 * k), eye_glow=0.35 + 0.35 * k, graph_cut=1.0 - k,
                        cut_slash=1.0 if i == 10 else -1.0, expression="calm", graph_spread=0.92 + 0.08 * k)
     if animation == "ortho_slash":
@@ -1108,6 +1111,19 @@ ACTOR_METADATA = {
 }
 
 
+def _attack_hitboxes():
+    frames = []
+    for i in range(16):
+        p = _pose_for("attack_side", i, 16)
+        if not p.blade_history:
+            frames.append({})
+            continue
+        leading_paint = [*_blade_outer(p)[::4], *_blade_edge(p)[::4]]
+        leading_trail = _blade_edge(p.blade_history[-1])[::8]
+        frames.append({"poly": convex_hull(leading_paint + leading_trail)})
+    return {"attack_side": {"frames": frames}}
+
+
 def render(out_dir: str | Path, **opts) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1120,6 +1136,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         auto_crop=False,
         actor_metadata=ACTOR_METADATA,
         animation_key_map={name: name for name, _frames, _duration in ROWS},
+        attack_hitboxes=_attack_hitboxes(),
     )
     return [outputs[k] for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")]
 

@@ -120,10 +120,10 @@ def hull_points(
     a needle-sharp vertex adds reach that the art never draws.
     """
     top = [(min(t, tip), half_at(t) * scale) for t in HULL_STATIONS]
-    return _convex_hull(top + [(t, -h) for t, h in top])
+    return convex_hull(top + [(t, -h) for t, h in top])
 
 
-def _convex_hull(points):
+def convex_hull(points):
     """Monotone chain, counter-clockwise.
 
     The runtime lowers a convex volume through `ConvexPolygon::from_convex_hull`,
