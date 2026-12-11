@@ -60,8 +60,8 @@ ACTOR_METADATA = {
         "action.melee.primary": {
             "animation": "slash",
             "events": [
-                {"t": 0.36, "event": "hitbox_active_start", "source": "explicit.profile.combat_humanoid"},
-                {"t": 0.6, "event": "hitbox_active_end", "source": "explicit.profile.combat_humanoid"},
+                {"t": 0.375, "event": "hitbox_active_start", "source": TARGET_NAME},
+                {"t": 0.75, "event": "hitbox_active_end", "source": TARGET_NAME},
             ],
         },
         "combat.hurt": {"animation": "hit", "events": []},
@@ -503,7 +503,8 @@ def attack_side(i: int, n: int):
              ff=(9.0, 0.0, 0.0), mouth="open")
     bite = dict(POUNCE, off=(16.0, -6.0), mouth="flat", head=(4.0, 1.0, -30.0))
     landed = dict(READY, off=(16.0, 0.0), hip=(0.0, 12.0), lean=40.0)
-    return X.keys(shot(i, n), [(0.0, READY), (0.2, coil), (0.4, POUNCE), (0.55, bite), (0.75, landed), (1.0, dict(READY, off=(6.0, 0.0)))])
+    return X.keys(shot(i, n), [(0.0, READY), (0.13, REARED), (0.25, coil), (0.4, POUNCE),
+                               (0.55, bite), (0.75, landed), (1.0, dict(READY, off=(6.0, 0.0)))])
 
 
 STRUCK = P(hip=(-4.0, 6.0), lean=4.0, head=(-2.0, -1.0, -6.0), na=(6.0, 18.0), fa=(12.0, 14.0), nh="open", fh="open", nf=(-8.0, 0.0, 0.0),
@@ -557,15 +558,7 @@ REARED = P(hip=(-5.0, 12.0), lean=12.0, head=(1.0, -1.0, -26.0), na=(26.0, 4.0),
            ff=(9.0, 0.0, 0.0), mouth="big", hem=(2.0, 2.0))
 
 
-@X.row
-def windup(i: int, n: int):
-    # The pounce held back. The game loops it, so every frame is the whole
-    # pose with a shiver.
-    s = (0.0, 1.0, -1.0)[i % 3]
-    return dict(REARED, lean=12.0 + 1.0 * s, na=(26.0 + s, 4.0 - s), fa=(24.0 - s, 10.0 + s))
-
-
-X.rows = [("idle", 8, 120), ("walk", 8, 95), ("run", 8, 70), ("jump", 6, 90), ("fall", 6, 90), ("notice", 3, 110), ("windup", 3, 90),
+X.rows = [("idle", 8, 120), ("walk", 8, 95), ("run", 8, 70), ("jump", 6, 90), ("fall", 6, 90), ("notice", 3, 110),
           ("slash", 8, 75), ("attack_side", 10, 70), ("hit", 5, 90), ("death", 8, 110), ("taunt", 10, 90)]
 
 # ---- What he does ------------------------------------------------------------
