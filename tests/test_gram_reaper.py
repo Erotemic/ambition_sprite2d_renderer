@@ -136,3 +136,46 @@ def test_cast_geometry_does_not_masquerade_as_a_guard():
     assert g.has_cast_graph(pose("edge_volley", 4))
     assert g.has_cast_graph(pose("null_space", 8))
     assert all(pose("null_space", i).exposed == 0 for i in range(12))
+
+
+def test_exposed_core_is_large_and_gold_only_during_guard_break():
+    from PIL import Image
+
+    guarded = pose("idle", 0)
+    normal = g._core_vertices(guarded)
+    for i in range(16):
+        p = pose("exposed", i)
+        vertices = g._core_vertices(p)
+        # The expanded silhouette is part of the tell, independent of hue.
+        height = g.math.dist(vertices[0], vertices[3])
+        baseline = g.math.dist(normal[0], normal[3])
+        image = Image.new("RGBA", tuple(n*g.SUPER for n in g.FRAME_SIZE))
+        g.draw_core(image, p)
+        x, y = map(round, g._s(g._body_space(p, 0, 38)))
+        r, green, b, alpha = image.getpixel((x,y))
+        assert alpha == 255
+        if i < 13:
+            assert height > 1.5*baseline
+            assert r > 220 and green > 170 and r-b > 65
+        else:
+            assert height < 1.1*baseline
+            assert b >= r
+
+
+def test_exposed_core_has_weapon_and_grip_clearance():
+    from PIL import Image, ImageDraw, ImageChops
+
+    # Include every recovery frame, not just the representative preview pose.
+    # The test checks the actual weapon/hand raster, including blade, ferrule,
+    # shaft and glow, instead of just the shaft's centre line.
+    for i in range(16):
+        p = pose("exposed", i)
+        weapon = Image.new("RGBA", tuple(n*g.SUPER for n in g.FRAME_SIZE))
+        g.draw_scythe(weapon, p)
+        g.draw_arm(weapon, p, near=True)
+        mask = Image.new("L", weapon.size)
+        d = ImageDraw.Draw(mask)
+        vertices = [g._s(v) for v in g._core_vertices(p)]
+        d.polygon(vertices, fill=255)
+        d.line(vertices+[vertices[0]], fill=255, width=12*g.SUPER, joint="curve")
+        assert ImageChops.multiply(mask, weapon.getchannel("A")).getbbox() is None, i

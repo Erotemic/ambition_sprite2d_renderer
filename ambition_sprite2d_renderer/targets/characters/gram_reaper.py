@@ -90,6 +90,11 @@ BONE: RGBA = (222, 216, 236, 255)
 METAL: RGBA = (120, 108, 150, 255)
 METAL_DARK: RGBA = (66, 56, 92, 255)
 WHITE_HOT: RGBA = (255, 246, 255, 255)
+VOID_CRYSTAL_EDGE: RGBA = (201, 219, 236, 255)
+VOID_CRYSTAL_LIGHT: RGBA = (167, 163, 222, 255)
+VOID_CRYSTAL_MID: RGBA = (99, 83, 156, 255)
+VOID_CRYSTAL_DARK: RGBA = (27, 18, 53, 255)
+VOID_AURA: RGBA = (115, 106, 162, 255)
 
 #: The constellation: its nodes (offsets from the body, frame pixels) and
 #: its edges.
@@ -283,7 +288,7 @@ def draw_constellation(layer: Image.Image, pose: Pose, edges_only: bool) -> None
     """Luminous points, broken links, and moving pulses on the actual graph."""
     pts=_graph_points(pose)
     intensity=(1-.48*pose.exposed)*pose.fade
-    tint=(159,201,255,255) if pose.formation=="projection" else (183,137,255,255)
+    tint=(186, 202, 232, 255) if pose.formation=="projection" else (154, 134, 214, 255)
     def cut_for(k,i,j):
         return max(pose.graph_cut if k%3==1 else 0.,pose.exposed*(.85 if k%3 else .35),pose.null_split if i==0 or j==0 else 0.)
     if edges_only:
@@ -314,10 +319,12 @@ def draw_constellation(layer: Image.Image, pose: Pose, edges_only: bool) -> None
         major=k==0 or k in (2,4,8,10)
         if major:
             diamond=[add(p,(0,-r)),add(p,(r,0)),add(p,(0,r)),add(p,(-r,0))]
-            d.polygon([_s(v) for v in diamond],fill=_a((85,60,154,255),intensity),outline=_a(NODE,intensity))
-            d.ellipse((*_s(add(p,(-r*.43,-r*.43))),*_s(add(p,(r*.43,r*.43)))),fill=_a(NODE,intensity))
+            d.polygon([_s(v) for v in diamond],fill=_a(VOID_CRYSTAL_MID,intensity),outline=_a(VOID_CRYSTAL_EDGE,intensity))
+            facet=[add(p,(0,-r*.70)), add(p,(r*.58,0)), add(p,(0,r*.20)), add(p,(-r*.38,0))]
+            d.polygon([_s(v) for v in facet], fill=_a(VOID_CRYSTAL_LIGHT, .96*intensity))
+            d.ellipse((*_s(add(p,(-r*.18,-r*.18))),*_s(add(p,(r*.18,r*.18)))),fill=_a(WHITE_HOT,.75*intensity))
         else:
-            d.ellipse((*_s(add(p,(-r,-r))),*_s(add(p,(r,r)))),fill=_a(NODE,intensity))
+            d.ellipse((*_s(add(p,(-r,-r))),*_s(add(p,(r,r)))),fill=_a(VOID_CRYSTAL_LIGHT,.85*intensity), outline=_a(VOID_CRYSTAL_EDGE,.85*intensity))
         if major and pose.charge>.55:
             rr=r+3+2*pose.charge
             _contour(layer,[add(p,(0,-rr)),add(p,(rr,0)),add(p,(0,rr)),add(p,(-rr,0)),add(p,(0,-rr))],_a(tint,.5*intensity*pose.charge),1.)
@@ -427,30 +434,55 @@ def draw_robe(layer: Image.Image, pose: Pose) -> None:
     # The Reaper has no legs, so let the lower bones disappear into the shroud.
     for side in (-1,1):
         bone_path(_curve([(side*2,65),(side*8,66),(side*12,70),(side*8,75)],steps=4),2.1,True)
-    # A compact Gram seal near the clavicles, leaving the ribcage readable.
-    core=q(0,12)
-    radius=8.6+5.2*e
-    outer=[add(core,(radius*math.sin(k*math.tau/8),-radius*math.cos(k*math.tau/8))) for k in range(8)]
-    _panel(robe,outer,(120,96,171,255),(26,16,53,255),add(core,(-7,-8)),add(core,(7,8)),edge=TRIM,width=1.3)
-    inner_seal=[_mix(core,v,.74) for v in outer]
-    d.polygon([_s(v) for v in inner_seal],fill=(14,8,33,255))
-    light=tuple(round(a+(b-a)*e) for a,b in zip((148,157,208,255),(255,229,159,255)))
-    if e > 0:
-        # The warm light spills through the ribs and interrupts the purple
-        # silhouette; the whole torso, not this little seal, is damageable.
-        _glow(robe,lambda g:g.ellipse((*_s(add(core,(-13,-13))),*_s(add(core,(13,13)))),
-              fill=_a((255,186,66,255),.42*e)),7.0)
-    _glow(robe,lambda g:g.polygon([_s(v) for v in inner_seal],fill=_a(light,.15+.72*e)),2.8+2*e)
-    for side in (-1,1):
-        _contour(robe,[add(core,(side*3,-4)),add(core,(side*5,-4)),add(core,(side*5,4)),add(core,(side*3,4))],light,1.1)
-    for i in range(3):
-        for j in range(3):
-            x,y=add(core,((i-1)*2.7,(j-1)*2.7)); r=.9 if i==j else .55
-            d.ellipse((*_s((x-r,y-r)),*_s((x+r,y+r))),fill=light if i==j else _a(light,.65))
+    draw_core(robe, pose)
     # Fade the tatters into the apparition, not a baked floor shadow.
     _fade_below(robe,sh[1]+107,sh[1]+151+9*pose.stretch,0.0)
     if pose.fade<1: robe.putalpha(robe.getchannel("A").point(lambda a:int(a*pose.fade)))
     layer.alpha_composite(robe)
+
+
+def _core_vertices(pose: Pose) -> List[Point]:
+    """The same chest anchor and shape drive the crystal and clearance tests."""
+    e = pose.exposed
+    # Keep it modest while guarded; on collapse it fills the rib-cage opening.
+    # Use the torso frame so it leans with the skeleton, not the screen.
+    w, h = 7.0 + 6.5*e, 10.0 + 7.5*e
+    return [_body_space(pose, x, y+38) for x,y in
+            ((0,-h),(w*.83,-h*.40),(w,h*.20),(0,h),(-w,h*.20),(-w*.83,-h*.40))]
+
+
+def draw_core(layer: Image.Image, pose: Pose) -> None:
+    """A violet crystal with an unmistakable gold-only vulnerability state."""
+    e = pose.exposed
+    core = _body_space(pose, 0, 38)
+    crystal = _core_vertices(pose)
+    top, ur, lr, bottom, ll, ul = crystal
+    if e > 0:
+        # Broad warm halo; never bleach the surrounding cloak or the scythe.
+        # Keep the centre fully luminous even when the conductor holds a frame.
+        pulse = .5 + .5*math.sin(pose.cloak_phase*2)
+        _glow(layer, lambda g: g.ellipse((*_s(add(core,(-22,-24))), *_s(add(core,(22,24)))),
+              fill=(255,174,39,round(78+25*pulse))), 7.5)
+        rim, light, mid, dark = (255,236,155,255), (255,219,83,255), (234,151,28,255), (122,64,13,255)
+        highlight=(255,255,222,255)
+    else:
+        _glow(layer, lambda g: g.ellipse((*_s(add(core,(-12,-14))), *_s(add(core,(12,14)))),
+              fill=_a(VOID_AURA,.16)), 5.5)
+        rim, light, mid, dark = VOID_CRYSTAL_EDGE, VOID_CRYSTAL_LIGHT, VOID_CRYSTAL_MID, VOID_CRYSTAL_DARK
+        highlight=(214,215,242,255)
+    # Dark outer silhouette separates the facets from the bones behind it.
+    _contour(layer, crystal+[top], (30,16,30,255), 3.5 if e else 2.4)
+    d=blending_draw(layer)
+    for points,color in (([top,ur,core,ul],light),([ur,lr,bottom,core],mid),
+                         ([ul,core,bottom,ll],dark),([top,core,ul],highlight)):
+        d.polygon([_s(v) for v in points],fill=color)
+    _contour(layer, crystal+[top], rim, 1.65 if e else 1.0)
+    if e:
+        # Bright inner face and a crisp fracture of white light.  The gold
+        # shape, not a tiny sparkle or a colour-only change, is the weak cue.
+        inner=[_mix(core,top,.60),_mix(core,ur,.44),_mix(core,bottom,.40),_mix(core,ul,.44)]
+        d.polygon([_s(v) for v in inner], fill=(255,247,180,255))
+        _contour(layer,[top,_mix(core,top,.12),_mix(core,ll,.55)],highlight,1.7)
 
 
 def draw_shoulder_flaps(layer: Image.Image, pose: Pose) -> None:
@@ -538,15 +570,17 @@ def draw_face(layer: Image.Image, pose: Pose, h: Point, tilt: float) -> None:
         ]
         # Big enough to read as a glare at gameplay scale.
         eye = [(e[0] + (p[0] - e[0]) * EYE_SCALE, e[1] + (p[1] - e[1]) * EYE_SCALE) for p in eye]
-        _glow(layer, lambda g, eye=eye: g.polygon([_s(p) for p in eye], fill=_a(GLOW, glow * flicker)), 1.6 + 2.6 * pose.eye_glow)
+        _glow(layer, lambda g, eye=eye: g.polygon([_s(p) for p in eye], fill=_a(GLOW, glow * flicker)), 1.6 + 2.4 * pose.eye_glow)
         d = blending_draw(layer)
         d.polygon([_s(p) for p in eye], fill=_a(EYE, pose.fade * flicker))
-        d.polygon([_s(p) for p in eye[1:4]] + [_s(add(e, rotate_point((0, 0.2), tilt)))], fill=_a(WHITE_HOT, 0.8 * pose.fade * flicker))
+        # A thin upper highlight reads more cleanly than a second filled polygon and avoids line artifacts.
+        d.line([_s(_mix(eye[1], eye[0], .12)), _s(eye[1]), _s(eye[2]), _s(_mix(eye[2], eye[3], .18))],
+               fill=_a(WHITE_HOT, 0.72 * pose.fade * flicker), width=max(1, int(0.65 * SUPER)))
         if pupils:
-            d.line([_s(add(e, rotate_point((0.2 * outer, -1.6), tilt))), _s(add(e, rotate_point((0.2 * outer, 1.4), tilt)))], fill=_a(VOID, pose.fade), width=int(0.8 * SUPER))
+            d.line([_s(add(e, rotate_point((0.15 * outer, -1.35), tilt))), _s(add(e, rotate_point((0.15 * outer, 1.15), tilt)))], fill=_a(VOID, pose.fade), width=max(1, int(0.75 * SUPER)))
         # A flare streaking off the outer corner.
-        _glow(layer, lambda g, o=eye[2]: g.line([_s(o), _s(add(o, rotate_point((outer * 6 * pose.eye_glow, -1.5 * pose.eye_glow), tilt)))],
-                                               fill=_a(EYE, 0.8 * glow * flicker), width=int(0.9 * SUPER)), 0.5)
+        _glow(layer, lambda g, o=eye[2]: g.line([_s(o), _s(add(o, rotate_point((outer * 5.2 * pose.eye_glow, -1.2 * pose.eye_glow), tilt)))],
+                                               fill=_a(EYE, 0.72 * glow * flicker), width=max(1, int(0.85 * SUPER))), 0.5)
     # The brow: the hood's dark carved down in a V over both eyes.
     if anger > 0:
         brow = [add(h, rotate_point((x + shift, y), tilt)) for x, y in ((-4, -6.5), (14, -6.5), (14, -4.4 - 0.6 * anger), (5, -1.6 + 0.4 * anger), (-4, -4.4 - 0.6 * anger))]
@@ -969,7 +1003,7 @@ def _base_pose(animation: str, i: int, n: int) -> Pose:
         k = min(1.0, max(0.0, (i-12)/3))
         e = 1.0-k
         slump = (20 + 2*math.sin(i*.6))*e
-        return replace(base, lean=8+slump, hood_tilt=14*e, scythe=10+108*e,
+        return replace(base, lean=8+slump, hood_tilt=14*e, scythe=10+55*e,
                        near_arm=(40+18*e,60-25*e), far_arm=(-10-22*e,30-6*e),
                        centre=(176.0,200.0+5*e), exposed=1.0 if i<=12 else 0.0, graph_cut=.85 if i<=12 else 0.0,
                        graph_spread=1-.08*e, eye_glow=.7-.37*e,
@@ -1022,7 +1056,7 @@ def _choreography(animation: str, i: int, n: int) -> Pose:
         return replace(p,stretch=.85*p.null_split-.6*p.exposed,flare=.65*p.null_split,cloak_back=-.3*p.null_split,graph_rot=0)
     if animation=="exposed":
         slump=max(0,1-max(0,(i-12)/3))
-        return replace(p,stretch=-.9*slump,flare=.2*slump,hood_tilt=18*slump,cloak_back=.32*slump,centre=(176-4*slump,200+4*slump),near_arm=_mix(Pose().near_arm,(24.,30.),slump))
+        return replace(p,stretch=-.9*slump,flare=.2*slump,hood_tilt=18*slump,cloak_back=.32*slump,centre=(176-4*slump,200+4*slump),near_arm=_mix(Pose().near_arm,(30.,35.),slump))
     if animation=="vanish":
         # Frames 3 and 4 are completely disembodied, allowing a relocation at their seam.
         k=smoothstep(min(1.,min(i,n-1-i)/3))
