@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:trap_launcher_bamboo_idle_down
+  products:
+  - path: sprites/full/trap_launcher_bamboo_idle_down_actor.ron
+    sha256: d60e83f9cef495887c183582f2ef341b6ec134368c1c23a748664e9f4d9e3c7d
+  - path: sprites/full/trap_launcher_bamboo_idle_down_spritesheet.png
+    sha256: 1da7e12c955bf4388e9862df570b8efe4223795016dd020ddb1fe7742a0a10ce
+  - path: sprites/full/trap_launcher_bamboo_idle_down_spritesheet.ron
+    sha256: 6a1d523d2ab1c872e9c05cfaeb94139ffb784118b6be6ce8381b005737b4b418
+  - path: sprites/full/trap_launcher_bamboo_idle_down_spritesheet.yaml
+    sha256: 0e165ffe97ecd5302945b55823c99302da393e646f95d67d183e9e7b3cffa142
+  - path: sprites/half/trap_launcher_bamboo_idle_down_spritesheet.png
+    sha256: b6b4a5a775040b0e040b81b9471a68241d10a0cacfc7599bcd956b21a17b8ef1
+  - path: sprites/half/trap_launcher_bamboo_idle_down_spritesheet.ron
+    sha256: 5f6eda30899ad7df0615558c0b977ae82460d529c1adb3521f3beeb72e12d9e8
+  - path: sprites/potato/trap_launcher_bamboo_idle_down_spritesheet.png
+    sha256: 5a1e2f47675ab466cdf2b582bb0c1e5f681bf1dcd55b1d72ba349b4bebdc3cbc
+  - path: sprites/potato/trap_launcher_bamboo_idle_down_spritesheet.ron
+    sha256: c7f1f03220249aff318beaf1955992e61eef3cd19e57dc04c41c6841db5722e7
+  - path: sprites/quarter/trap_launcher_bamboo_idle_down_spritesheet.png
+    sha256: 65a4d4b74b13a1eacd86f5de505d1a586a5e5c7996fbd79e2b2c1043dbfc22fb
+  - path: sprites/quarter/trap_launcher_bamboo_idle_down_spritesheet.ron
+    sha256: a107237ba225ca6300ed2f0fea525e8a14d9ed30b9326b4e40d4021282a2de92
+  kind: image
+  id: sheet:trap_launcher_bamboo_idle_down
+  title: Trap Launcher Bamboo Idle Down
+  version_id: f2d5b2d578221b8e33e9ae20dd1ce1d9d1020980f6f1aa3b2e0f8dd442ef97cb
+  family: prop
+  category: props
+  generator: target:trap_launcher_bamboo_idle_down
+  part: ''
+current:
+  score: 6.0
+  label: Acceptable
+  notes: Decent detail.
+  issues: []
+  created_at: '2026-12-11T17:20:52Z'
+  updated_at: '2026-12-11T17:20:52Z'
+  reviewed_at: '2026-12-11T17:20:52Z'
+history: []

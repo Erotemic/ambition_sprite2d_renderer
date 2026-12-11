@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:port_tavern_meal
+  products:
+  - path: sprites/full/port_tavern_meal_actor.ron
+    sha256: d7c48861ada4ad269c21897ef365e549441f3c06d4c74d898e1b2c4ac901001f
+  - path: sprites/full/port_tavern_meal_spritesheet.png
+    sha256: 4995b97ec69f8f5ea9baaf8aee26facd968b3c14163d49db81abbc50bda7ea4d
+  - path: sprites/full/port_tavern_meal_spritesheet.ron
+    sha256: 8c90474006ddf3288131ab414927341b8e38c7e5a98a477e6e556946e0800168
+  - path: sprites/full/port_tavern_meal_spritesheet.yaml
+    sha256: 824a77e6015929c22d1e4a8919faed4decc99245aba0b8ccbe9950d73618e237
+  - path: sprites/half/port_tavern_meal_spritesheet.png
+    sha256: e69c932b208916d809d1e7d92d7935a38a7a8fe47f51467c6100030c9eda0ac2
+  - path: sprites/half/port_tavern_meal_spritesheet.ron
+    sha256: 7ae98622ad5bb221d6bea8fa9848100b4ba31716ba669f1b4dd0efa6971a5a8c
+  - path: sprites/potato/port_tavern_meal_spritesheet.png
+    sha256: 71a5bfa3f6c96e0cb3fc279b7cf3576847f1e275e751eb25ba7fe79be1cbe3fd
+  - path: sprites/potato/port_tavern_meal_spritesheet.ron
+    sha256: 59a316eb9db4f807718943a0ea6beb7875ecfde195308de6fdf78c84ddafa0b9
+  - path: sprites/quarter/port_tavern_meal_spritesheet.png
+    sha256: bb622eeff151f1fd1c93d48fe736bb37905639d283f025bf9f7baa44ddddbffc
+  - path: sprites/quarter/port_tavern_meal_spritesheet.ron
+    sha256: 59a316eb9db4f807718943a0ea6beb7875ecfde195308de6fdf78c84ddafa0b9
+  kind: image
+  id: sheet:port_tavern_meal
+  title: Port Tavern Meal
+  version_id: 7298195d375670194f0a71be4925007908084b06ee00c39f385667d973e4f05c
+  family: prop
+  category: props
+  generator: target:port_tavern_meal
+  part: ''
+current:
+  score: 1.0
+  label: Replace
+  notes: we can do better than this.
+  issues: []
+  created_at: '2026-12-11T17:12:54Z'
+  updated_at: '2026-12-11T17:12:54Z'
+  reviewed_at: '2026-12-11T17:12:54Z'
+history: []

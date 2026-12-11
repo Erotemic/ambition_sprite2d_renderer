@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:sanic_powerup_speed
+  products:
+  - path: sprites/full/sanic_powerup_speed_actor.ron
+    sha256: 332c290cb572c949bcfdb7b159db8b1a4d450fe31abdb4c333543e56c437f012
+  - path: sprites/full/sanic_powerup_speed_spritesheet.png
+    sha256: 5f456f6806f211cd52d6b86b0dff95a3b0fd21906f832c6340ddf7a49f82c4b9
+  - path: sprites/full/sanic_powerup_speed_spritesheet.ron
+    sha256: d65091455dfa67a854f46419d8a9478266d40c294823b6a57e82afffbfec6994
+  - path: sprites/full/sanic_powerup_speed_spritesheet.yaml
+    sha256: 5fe0486e111020cb71dae750a5c372d894328ae8d77cf4a94177635d041e12b6
+  - path: sprites/half/sanic_powerup_speed_spritesheet.png
+    sha256: 323f8fe5153307b488f01dd5c5f0e689addd68d90bd3a4817584d7df96433e4e
+  - path: sprites/half/sanic_powerup_speed_spritesheet.ron
+    sha256: 306594ef3443b71b5ac959c79c65ece36e39be0b909219b825876bd4cfe50afd
+  - path: sprites/potato/sanic_powerup_speed_spritesheet.png
+    sha256: 5e3a153e3102f21c0cc222f3df44dfcada2c8ad26e32dde7e5ee7ac61e753d42
+  - path: sprites/potato/sanic_powerup_speed_spritesheet.ron
+    sha256: 36f5d36080c9c4b91e48b45e1941ad1ba8e08b512e5e1bcf03c1a6c9ff0efa2c
+  - path: sprites/quarter/sanic_powerup_speed_spritesheet.png
+    sha256: e77aca85224297fa53bb20079117890483964c31191a86fd448e4576c6322684
+  - path: sprites/quarter/sanic_powerup_speed_spritesheet.ron
+    sha256: a6b09145e6fbe87e25bf54fd23a2c2a270bb9c8d8cc6a434d8497d8ff81ce03a
+  kind: image
+  id: sheet:sanic_powerup_speed
+  title: Speed Shoes Box
+  version_id: 1f0475004f932e9bdd6fd0036728a3215230549da51dd114cff296a13425a506
+  family: prop
+  category: props
+  generator: target:sanic_powerup_speed
+  part: ''
+current:
+  score: 8.0
+  label: Strong
+  notes: Good detail. Exactly works for what it is
+  issues: []
+  created_at: '2026-12-11T17:23:39Z'
+  updated_at: '2026-12-11T17:23:39Z'
+  reviewed_at: '2026-12-11T17:23:39Z'
+history: []

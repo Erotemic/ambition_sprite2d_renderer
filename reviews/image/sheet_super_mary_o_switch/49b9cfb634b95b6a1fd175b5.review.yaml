@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:super_mary_o_switch
+  products:
+  - path: sprites/full/super_mary_o_switch_actor.ron
+    sha256: b28f83c8e1c255a217e07d08479ffe3c321cc44d2d155377350cc10d23b8f421
+  - path: sprites/full/super_mary_o_switch_spritesheet.png
+    sha256: 1a299a78d505d2921a58c9ab999a5a513d5a41b67292ad1e3021d2413235bb0a
+  - path: sprites/full/super_mary_o_switch_spritesheet.ron
+    sha256: 26c58dc1529fa0f416df49b5fbb0e8707eaf378c333babc2b178946160824514
+  - path: sprites/full/super_mary_o_switch_spritesheet.yaml
+    sha256: 7f273c18fdbc021b29ac99bc12e837fd98a022bd1ff4f4f57351e5d6109c9826
+  - path: sprites/half/super_mary_o_switch_spritesheet.png
+    sha256: ef134abe25f8a32bfcec3beac0e426f2592627e22be19476d0285bab5c332eb6
+  - path: sprites/half/super_mary_o_switch_spritesheet.ron
+    sha256: bec26ac371e2a2190d9275ed0681785102a54ce10645016c82941cd868b12802
+  - path: sprites/potato/super_mary_o_switch_spritesheet.png
+    sha256: e785c5c10b469d3e1c21b8aadb7f68cab1cc94e6f5d60fc8f6391a3544d080de
+  - path: sprites/potato/super_mary_o_switch_spritesheet.ron
+    sha256: 550e3739bd672103b8f23f8b58a0d7a66c2c55a0ec7de7fa693f8e734258a861
+  - path: sprites/quarter/super_mary_o_switch_spritesheet.png
+    sha256: df42ed8ed8f8c35bd898fb78bf31d256f26dd631f499ae8255214c1a11baa35d
+  - path: sprites/quarter/super_mary_o_switch_spritesheet.ron
+    sha256: 2436db943398a70efa58afc05b9454184430d318daea412f34b7d431c260e3c3
+  kind: image
+  id: sheet:super_mary_o_switch
+  title: Mary-O Castle Switch
+  version_id: 49b9cfb634b95b6a1fd175b54442e70cf658e15c311ab817d354a141d44a041b
+  family: prop
+  category: props
+  generator: target:super_mary_o_switch
+  part: ''
+current:
+  score: 6.8
+  label: Acceptable
+  notes: Very solid, very readable. This is an example of a good prop.
+  issues: []
+  created_at: '2026-12-11T17:15:59Z'
+  updated_at: '2026-12-11T17:15:59Z'
+  reviewed_at: '2026-12-11T17:15:59Z'
+history: []

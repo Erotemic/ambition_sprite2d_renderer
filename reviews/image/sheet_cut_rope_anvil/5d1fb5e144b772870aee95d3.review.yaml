@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:cut_rope_anvil
+  products:
+  - path: sprites/full/cut_rope_anvil_actor.ron
+    sha256: a93372b3e1b11a7b7ed5dcd2bb7fd936ff0be362cdbc1cb35ac26a1717994c43
+  - path: sprites/full/cut_rope_anvil_spritesheet.png
+    sha256: a8abaedff69ff5b353595a0d6bed84c605d136eb26a663c0c517963e02c09137
+  - path: sprites/full/cut_rope_anvil_spritesheet.ron
+    sha256: 9a7b0b13790b07e36b76a337f309af41cb52d55e8f161c912acf34f248ab980c
+  - path: sprites/full/cut_rope_anvil_spritesheet.yaml
+    sha256: 8cf81cedcf972913d8cc24e49cb2d897e3ae8a4748c2cd1ced180787b7fac12d
+  - path: sprites/half/cut_rope_anvil_spritesheet.png
+    sha256: 1482bade02e053b8d2e1c1424b838e8f024c83ef25f08a3d557781f142a37364
+  - path: sprites/half/cut_rope_anvil_spritesheet.ron
+    sha256: ae7a8fb19fe12d06b495a72ede6e9716ccdef4633f86ee842e88ea0194d866e3
+  - path: sprites/potato/cut_rope_anvil_spritesheet.png
+    sha256: 55282ef52fd7938b144c82b4cb9883ab69efd02551fdbf3ef55c5298bd10115c
+  - path: sprites/potato/cut_rope_anvil_spritesheet.ron
+    sha256: aa35706cc16b0bf183da20d68813ed310c9d2e425dd7e61a21ff4726544b0122
+  - path: sprites/quarter/cut_rope_anvil_spritesheet.png
+    sha256: 7a603768bcb231d49400c1326912297a2cee7d40c31599d1913c7bfe5563c34a
+  - path: sprites/quarter/cut_rope_anvil_spritesheet.ron
+    sha256: 2663411a153f4aba321fb4fec280008b392b15e716f6c88e3dfcf5cf430680a8
+  kind: image
+  id: sheet:cut_rope_anvil
+  title: Cut-Rope Anvil
+  version_id: 5d1fb5e144b772870aee95d38199ab9ec3b6a850af2b76f82f373582511f2f25
+  family: prop
+  category: props
+  generator: target:cut_rope_anvil
+  part: ''
+current:
+  score: 7.2
+  label: Strong
+  notes: Readable, detailed, appropriate for the game.
+  issues: []
+  created_at: '2026-12-11T17:19:16Z'
+  updated_at: '2026-12-11T17:19:16Z'
+  reviewed_at: '2026-12-11T17:19:16Z'
+history: []

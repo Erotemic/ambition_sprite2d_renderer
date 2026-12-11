@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:art_grand_piano
+  products:
+  - path: sprites/full/art_grand_piano_actor.ron
+    sha256: 59b69f89b661cf4b1fbcf8e6e26d641bc15a9c08857b7a7dfc4d8f9552d84278
+  - path: sprites/full/art_grand_piano_spritesheet.png
+    sha256: 8bda5306e58c65b2ee699922642d770c9255942a8e40ef58a9d2101d39ddba77
+  - path: sprites/full/art_grand_piano_spritesheet.ron
+    sha256: 41d29f9836c63e8f326813428fbb3721a76384d739a2caa48986ecf69a95f41e
+  - path: sprites/full/art_grand_piano_spritesheet.yaml
+    sha256: a0fac5240cbf91e6e736cab224136baadd8391486b98706afb5abd7cd276dd11
+  - path: sprites/half/art_grand_piano_spritesheet.png
+    sha256: 26b414b7b91662fb2242c9e544010ee4d0a1fb063bd3cf5e2d463a69a396ef18
+  - path: sprites/half/art_grand_piano_spritesheet.ron
+    sha256: 74b9f556fc0edd1f726970b9342897719228c59db397b9745340635ad8dd7f44
+  - path: sprites/potato/art_grand_piano_spritesheet.png
+    sha256: 2ebcdf942b56f67d36c1ab5a6a4a50c008521d65dfeef31836c9b6cb275ac254
+  - path: sprites/potato/art_grand_piano_spritesheet.ron
+    sha256: 5e0abb52372f2666cdefaee1f1018d935c70c5c96419502d01c423bf92016b60
+  - path: sprites/quarter/art_grand_piano_spritesheet.png
+    sha256: 37b0cc863cc261758e462fdec7db69c565beb02bfd772a8a7d80d37b4ac75d6d
+  - path: sprites/quarter/art_grand_piano_spritesheet.ron
+    sha256: f2d177be4ddba9e72a7f2dbefe6a6a5dc1d9dd73337236cca890cc09246318de
+  kind: image
+  id: sheet:art_grand_piano
+  title: Grand Piano
+  version_id: 3b7518f0c5a8e908ef43b89be2ef25891cb3324ac1cedd97a8f032ae87491ead
+  family: prop
+  category: props
+  generator: target:art_grand_piano
+  part: ''
+current:
+  score: 7.0
+  label: Strong
+  notes: Good level of detail. May need to adjust so the legs sit on the same horizontal line in game, but works
+    well.
+  issues: []
+  created_at: '2026-12-11T17:23:00Z'
+  updated_at: '2026-12-11T17:23:00Z'
+  reviewed_at: '2026-12-11T17:23:00Z'
+history: []

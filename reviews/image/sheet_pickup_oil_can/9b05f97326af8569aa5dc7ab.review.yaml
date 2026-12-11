@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:pickup_oil_can
+  products:
+  - path: sprites/full/pickup_oil_can_actor.ron
+    sha256: 8decbb99807cf5fcfa21f80329a836daf9b6228742f586991d58db7c48c61b63
+  - path: sprites/full/pickup_oil_can_spritesheet.png
+    sha256: 126101cda5a0aa14bce6fc7d9ce4a59bcc8e1dce3ea598967d165eb87f9d2c5e
+  - path: sprites/full/pickup_oil_can_spritesheet.ron
+    sha256: 99bc41db36961252ccf0e259fbb2483131f11abdd2025f2f1cbcc82affd7ebe4
+  - path: sprites/full/pickup_oil_can_spritesheet.yaml
+    sha256: 39388dfe6c5cdc5cb20fd7236e751fd9ef542b19ba62e464b1c16588bf0e4f82
+  - path: sprites/half/pickup_oil_can_spritesheet.png
+    sha256: f432e70e2642357e47caa349b3d283baeac911770c2afe7260cce646864897bf
+  - path: sprites/half/pickup_oil_can_spritesheet.ron
+    sha256: f7051fea98ae9325509d8fdf1232abdaa61a05862abefe22d55e53aaa8f7aada
+  - path: sprites/potato/pickup_oil_can_spritesheet.png
+    sha256: 0710b435f6710857203f5c37884d4de44e561dd9f0bc7178d2b6c49da1c51d91
+  - path: sprites/potato/pickup_oil_can_spritesheet.ron
+    sha256: a8d61f59d5aee49c0c1d4ecc5b4388cc09cc9afcc4416845af30643f7943698c
+  - path: sprites/quarter/pickup_oil_can_spritesheet.png
+    sha256: 150b411cb5c13688df36f051d55028882eb785a22b8827fd7aa2d53bd77c6cff
+  - path: sprites/quarter/pickup_oil_can_spritesheet.ron
+    sha256: 6fdf11b199eecaa6a80d815295ed54a4dc3d6182a2fdb0d3a363df3e2b50a40e
+  kind: image
+  id: sheet:pickup_oil_can
+  title: Pickup Oil Can
+  version_id: 9b05f97326af8569aa5dc7ab4afc9d12ee3c1b9d9de41acf465c6444083675f9
+  family: prop
+  category: props
+  generator: target:pickup_oil_can
+  part: ''
+current:
+  score: 6.9
+  label: Acceptable
+  notes: Very appropriate level of detail. Might want it to be green rather than red. Red reads like gasoline.
+  issues: []
+  created_at: '2026-12-11T17:17:42Z'
+  updated_at: '2026-12-11T17:17:42Z'
+  reviewed_at: '2026-12-11T17:17:42Z'
+history: []

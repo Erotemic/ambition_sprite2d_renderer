@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:hill_guild_ceiling_chair_left
+  products:
+  - path: sprites/full/hill_guild_ceiling_chair_left_actor.ron
+    sha256: 4aab84d848f4eb4e9d204edd42e06ee6ad00fea5caa21d3354afd2db9812e6ea
+  - path: sprites/full/hill_guild_ceiling_chair_left_spritesheet.png
+    sha256: 56cad5d06c3f9e160b1a2059a3396773fc0d37261a04f83c21fed8b4b34ec68a
+  - path: sprites/full/hill_guild_ceiling_chair_left_spritesheet.ron
+    sha256: 5ea575911f068c98d7bed46ad7d41f24f407c64c09123ea4aa48181f37452196
+  - path: sprites/full/hill_guild_ceiling_chair_left_spritesheet.yaml
+    sha256: c29324cf323602eb15ae392d4f3248dcbbeead451a04a1214a488387d2f51980
+  - path: sprites/half/hill_guild_ceiling_chair_left_spritesheet.png
+    sha256: db358d9c74b76393f217705701caa9f0716468e4e9b971c7b14f8e77fdf36393
+  - path: sprites/half/hill_guild_ceiling_chair_left_spritesheet.ron
+    sha256: 8cb78979d655cbe2c31d466516b33ccfb51cb755368050804cb35afe5ca5bb3b
+  - path: sprites/potato/hill_guild_ceiling_chair_left_spritesheet.png
+    sha256: 868a4fe728a991e32c115ff152aedba50d1b53f2f278f3e9cdd6189cfeadd557
+  - path: sprites/potato/hill_guild_ceiling_chair_left_spritesheet.ron
+    sha256: ca364840132dfc0cae032b253d06b2c3cb37fdfbe93671826038ceba0554a017
+  - path: sprites/quarter/hill_guild_ceiling_chair_left_spritesheet.png
+    sha256: 4e8c34116297fdb7ce42b231bfc9e46fa6b898f1dd7a0ed2f7490e9d5bd7d917
+  - path: sprites/quarter/hill_guild_ceiling_chair_left_spritesheet.ron
+    sha256: 7a309a429d2b3adadf90f0724b01c8fbd058e15045a7a05ac5e7210ee1d661a4
+  kind: image
+  id: sheet:hill_guild_ceiling_chair_left
+  title: Hill Guild Ceiling Chair Left
+  version_id: 620ad82b408580369f4db7849d19b7d73b46444b71b750fa6414b5ebcfa18f66
+  family: prop
+  category: props
+  generator: target:hill_guild_ceiling_chair_left
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: There should be no reason we can't just use a regular chair and flip it upside down when placing it. IDK
+    why we need independent art for this.
+  issues: []
+  created_at: '2026-12-11T17:13:47Z'
+  updated_at: '2026-12-11T17:13:47Z'
+  reviewed_at: '2026-12-11T17:13:47Z'
+history: []

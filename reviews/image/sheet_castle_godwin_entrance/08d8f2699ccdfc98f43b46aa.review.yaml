@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:castle_godwin_entrance
+  products:
+  - path: sprites/full/castle_godwin_entrance_actor.ron
+    sha256: 33dad8b61a6e0c6d0d4993075ca3d20065ac1540cca0eba0f9b5a77094470c4c
+  - path: sprites/full/castle_godwin_entrance_spritesheet.png
+    sha256: 60c5a9d12a048b455b7122daf127d4fd088fbf17f2a899fcbdf5a28757fe938d
+  - path: sprites/full/castle_godwin_entrance_spritesheet.ron
+    sha256: ca01ea505c4042075b3eb7de348e3e4281b72251088ead76e4b70cbcccaa4297
+  - path: sprites/full/castle_godwin_entrance_spritesheet.yaml
+    sha256: e2676cb1c17c442d10670b8990bf9fe4a96c389c475e0c39b9d8987dcce04e3b
+  - path: sprites/half/castle_godwin_entrance_spritesheet.png
+    sha256: b3b63e0ac10ab6bcf79df89d3449cad6473692073e30892054d1668666641939
+  - path: sprites/half/castle_godwin_entrance_spritesheet.ron
+    sha256: 78fa1900462df37e2e4aca849cd6ec5b25e404c93d4e65d12f88787e4fd1e663
+  - path: sprites/potato/castle_godwin_entrance_spritesheet.png
+    sha256: 4baab2c533dae1ed562573ca933c324cd09f24863fc9da2d6a53d972b67741b2
+  - path: sprites/potato/castle_godwin_entrance_spritesheet.ron
+    sha256: 79639578b007617e20e1a8560aa16624cebd8045d15642dc22b6ab753ea08f58
+  - path: sprites/quarter/castle_godwin_entrance_spritesheet.png
+    sha256: 0d2c82ebd2c6a3d7efb2ff5b6f6b4b24412c601e293a2f3b736c7944b55bdba1
+  - path: sprites/quarter/castle_godwin_entrance_spritesheet.ron
+    sha256: 3521e39fa3239ff8afe4c0b94a3a0361b0f30a2a8bd9303a4207a0beb6d511ba
+  kind: image
+  id: sheet:castle_godwin_entrance
+  title: Castle Godwin Entrance
+  version_id: 08d8f2699ccdfc98f43b46aa50bd170ecf323df0c7dad8ecc1fdd819fe956d50
+  family: prop
+  category: props
+  generator: target:castle_godwin_entrance
+  part: ''
+current:
+  score: 6.0
+  label: Acceptable
+  notes: Crude but solid. Gives the super mario world castle vibe I want.
+  issues: []
+  created_at: '2026-12-11T17:25:24Z'
+  updated_at: '2026-12-11T17:25:24Z'
+  reviewed_at: '2026-12-11T17:25:24Z'
+history: []

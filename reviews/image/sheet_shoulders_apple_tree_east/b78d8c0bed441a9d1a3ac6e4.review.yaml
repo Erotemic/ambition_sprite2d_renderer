@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:shoulders_apple_tree_east
+  products:
+  - path: sprites/full/shoulders_apple_tree_east_actor.ron
+    sha256: 7f1e851e8721daa4ba5bea056fac2f67557ab111eaa2ac6b36ff4993733d0ac8
+  - path: sprites/full/shoulders_apple_tree_east_spritesheet.png
+    sha256: 1d17bda514cb9c37664e4982132b0a55f2d85bd046c06171c01ab851b3427837
+  - path: sprites/full/shoulders_apple_tree_east_spritesheet.ron
+    sha256: 936a25100b5f6def7aa97cec64e82b7888a49bfa638e7486187b0efa4a08f6d6
+  - path: sprites/full/shoulders_apple_tree_east_spritesheet.yaml
+    sha256: fc5268c11ec59c47057fec33f96956aa1e0707ff7841077d9bbe1c0f847c3a78
+  - path: sprites/half/shoulders_apple_tree_east_spritesheet.png
+    sha256: 71f3aaa5f7452729d8149d376af48584e20be0b349514c12bf386c43a48ec280
+  - path: sprites/half/shoulders_apple_tree_east_spritesheet.ron
+    sha256: 010b759bde00696c245662bd19bde6603054324dfb243d8d3a32a31f3f47460a
+  - path: sprites/potato/shoulders_apple_tree_east_spritesheet.png
+    sha256: 303c276d79204a806f315a4c263297221c3a11c46fc4bced08fe86c874a17786
+  - path: sprites/potato/shoulders_apple_tree_east_spritesheet.ron
+    sha256: 460fb5ae573fe1e0787269b35e962e5948d3d7d5ae163450aaf6b9838ccbabc2
+  - path: sprites/quarter/shoulders_apple_tree_east_spritesheet.png
+    sha256: f8753ba62d3d8295189710b462ed2a2665002d2e6e623776f0d0f60a82b144fb
+  - path: sprites/quarter/shoulders_apple_tree_east_spritesheet.ron
+    sha256: 0e98439a4a4ce512209ab65387107c643bcc1a2fa4b78c980ca0b940595f6a0a
+  kind: image
+  id: sheet:shoulders_apple_tree_east
+  title: Shoulders Apple Tree East
+  version_id: b78d8c0bed441a9d1a3ac6e47b6cf6f02119c1afb6e6f927edadbdaa864c4a22
+  family: prop
+  category: props
+  generator: target:shoulders_apple_tree_east
+  part: ''
+current:
+  score: 7.0
+  label: Strong
+  notes: Probably doesn't want the apples baked into it, but overall good.
+  issues: []
+  created_at: '2026-12-11T17:29:01Z'
+  updated_at: '2026-12-11T17:29:01Z'
+  reviewed_at: '2026-12-11T17:29:01Z'
+history: []

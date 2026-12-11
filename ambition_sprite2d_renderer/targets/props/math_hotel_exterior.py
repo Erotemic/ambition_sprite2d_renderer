@@ -22,10 +22,19 @@ GREEN = (88, 146, 130)
 INK = (45, 48, 64)
 CLARET = (128, 54, 64)
 
-TOWER_W, TOWER_H = 448, 456
-HELIX_HALF_WIDTH, HELIX_HALF_DEPTH = 176, 132
-HELIX_PITCH, HELIX_TURNS = 61, 7
-STAIR_START, STAIR_END = .294, .426
+TOWER_W, TOWER_H = 448, 486
+# The gallery runs round a stadium: a straight front, a round east bend, a
+# straight back and a round west bend. The front (one floor) and the back are
+# level; each bend climbs half a pitch (the stairs in the game).
+RUN, BEND = 120, 56          # half front run; bend radius
+DEPTH = 30                   # gallery depth, outer wall to core
+PITCH, BAND = 108, 50        # turn height; gallery wall height
+TILT = .32                   # view from above: near points lower
+BASE = 470                   # screen y of turn 0's floor
+TURNS = 4
+_ARCS = (2 * RUN, math.pi * BEND, 2 * RUN, math.pi * BEND)
+_STOPS = np.cumsum((0., *_ARCS)) / sum(_ARCS)
+LEVEL = _STOPS[1]            # the level part of a turn
 BLUFF_W, BLUFF_H = 712, 186
 STAIR_W, STAIR_H = 528, 762
 PAVILION_W, PAVILION_H = 260, 200
@@ -54,131 +63,130 @@ def paint(c, size, draw):
     c.alpha[:] = pixels[:, :, 3] / 255
 
 
-def rise(turn):
-    """Keep the floor level until it reaches the east stairs."""
+def stadium(phase, inset=0.):
+    """Return (x, z, normal) on the gallery's outer wall, `inset` inward."""
+    radius = BEND - inset
+    if phase < _STOPS[1]:
+        f = phase / _STOPS[1]
+        return -RUN + 2 * RUN * f, radius, (0., 1.)
+    if phase < _STOPS[2]:
+        a = math.pi * (phase - _STOPS[1]) / (_STOPS[2] - _STOPS[1])
+        return RUN + radius * math.sin(a), radius * math.cos(a), (math.sin(a), math.cos(a))
+    if phase < _STOPS[3]:
+        f = (phase - _STOPS[2]) / (_STOPS[3] - _STOPS[2])
+        return RUN - 2 * RUN * f, -radius, (0., -1.)
+    a = math.pi * (phase - _STOPS[3]) / (1 - _STOPS[3])
+    return -RUN - radius * math.sin(a), -radius * math.cos(a), (-math.sin(a), -math.cos(a))
+
+
+def height(turn):
+    """Level along the front and the back; each bend climbs half a pitch."""
     floor = math.floor(turn)
-    flight = (turn - floor - STAIR_START) / (STAIR_END - STAIR_START)
-    return HELIX_PITCH * (floor + min(1., max(0., flight)))
+    phase = turn - floor
+    climb = (np.interp(phase, _STOPS[1:3], (0., .5))
+             + np.interp(phase, (_STOPS[3], 1.), (0., .5)))
+    return PITCH * (floor + climb)
 
 
-def gallery_point(turn, inset=0, elevation=0):
-    """Place a point on one repeated turn of the gallery."""
-    half = HELIX_HALF_WIDTH - inset
-    depth = HELIX_HALF_DEPTH - inset
-    stops = (0., .225, .250, .475, .500, .725, .750, .975, 1.)
-    xs = (-half + 14, half - 84, half - 68, half, half - 14,
-          -half + 14, -half, -half, -half + 14)
-    zs = (depth, depth, depth - 15, -depth + 24, -depth,
-          -depth, -depth + 15, depth - 15, depth)
-    phase = turn % 1
-    x, z = np.interp(phase, stops, xs), np.interp(phase, stops, zs)
-    return x, rise(turn) + elevation, z
+def point(turn, up=0., inset=0.):
+    x, z, _ = stadium(turn % 1, inset)
+    return TOWER_W / 2 + x, BASE - height(turn) - up + TILT * z
 
 
-def helix_point(turn, inset=0, elevation=0):
-    """Project the gallery from the front."""
-    x, height, z = gallery_point(turn, inset, elevation)
-    return TOWER_W / 2 + x, 420 - height + .085 * z
+def wall(a, b, top, bottom, inset=0.):
+    return [point(a, top, inset), point(b, top, inset),
+            point(b, bottom, inset), point(a, bottom, inset)]
 
 
-def gallery_face(start, end, high, low):
-    return [helix_point(start, 0, high), helix_point(end, 0, high),
-            helix_point(end, 0, low), helix_point(start, 0, low)]
+def shade(turn):
+    """Light from the upper west; walls facing away stay dark."""
+    _, _, (nx, nz) = stadium(turn % 1)
+    return .50 + .50 * max(0., -.55 * nx + .84 * nz)
 
 
-def gallery_segment(c, turn, end):
-    phase = (turn + end) / 2 % 1
-    light = .98 if phase < .25 else .82 if phase < .50 else .63
-    c.poly(gallery_face(turn, end, 45, -11), scale(STONE, light), None)
-    c.poly(gallery_face(turn, end, 39, 5), scale(TEAL, light), None)
-    c.poly(gallery_face(turn, end, 5, -6), scale(TEAL, light * .78), None)
-    c.poly(gallery_face(turn, end, -6, -11), scale(INK, .8), None)
-    c.poly([helix_point(turn, 0, 45), helix_point(end, 0, 45),
-            helix_point(end, 41, 45), helix_point(turn, 41, 45)], scale(GREEN, light), None)
-    c.poly(gallery_face(turn, end, 46, 42), scale(CREAM, light), None)
-    c.poly(gallery_face(turn, end, 8, 6), scale(BRASS, light), None)
+def gallery(c, a, b, *, front):
+    light = shade((a + b) / 2)
+    if not front:
+        # Seen from inside: the far wall and its windows, in shadow.
+        c.poly(wall(a, b, BAND, -8, DEPTH), scale(STONE, .42), None)
+        c.poly(wall(a, b, BAND - 10, 12, DEPTH), scale(TEAL, .36), None)
+        return
+    c.poly(wall(a, b, BAND + 4, -10), scale(STONE, light), None)
+    c.poly(wall(a, b, BAND - 6, 4), scale(TEAL, light), None)
+    c.poly(wall(a, b, -2, -10), scale(INK, .85), None)
+    c.poly([point(a, BAND + 4), point(b, BAND + 4),
+            point(b, BAND + 4, DEPTH), point(a, BAND + 4, DEPTH)], scale(GREEN, light), None)
+    c.poly(wall(a, b, BAND + 5, BAND + 1), scale(CREAM, light), None)
+    c.poly(wall(a, b, 6, 3), scale(BRASS, light), None)
 
 
-def gallery_windows(c, floor):
-    """Light the six bays and the windows on the stair flight."""
+def windows(c, floor):
+    """Six lit bays along the level front; a rail climbs the east bend."""
+    run = LEVEL / 6
     for i in range(6):
-        start = floor + .008 + i * .0355
-        end = start + .0295
-        c.poly(gallery_face(start, end, 37, 10), scale(INK, .90), None)
-        c.poly(gallery_face(start + .002, end - .002, 34, 13), (128, 116, 89), None)
-        c.poly(gallery_face(start + .004, end - .005, 32, 17), (179 + (i % 3) * 11, 139, 87), None)
-        c.poly(gallery_face(start + .004, end - .005, 32, 29), CREAM, None)
-        mid = (start + end) / 2
-        c.line([helix_point(mid, 0, 33), helix_point(mid, 0, 14)], scale(COPPER, .7), 1.6)
-    for start, end in ((.257, .312), (.319, .379), (.386, .445), (.452, .470)):
-        c.poly(gallery_face(floor + start, floor + end, 37, 10), (40, 61, 68), None)
-        c.poly(gallery_face(floor + start + .003, floor + end - .003, 34, 14), (104, 122, 109), None)
-        c.line([helix_point(floor + start + .003, 0, 33),
-                helix_point(floor + end - .003, 0, 33)], scale(CREAM, .8), 1.8)
-    for i in range(9):
-        a = floor + STAIR_START + i * (STAIR_END - STAIR_START) / 9
-        b = a + (STAIR_END - STAIR_START) / 9
-        riser = rise(b) - rise(a)
-        tread = [helix_point(a, 0, 25), helix_point(b, 0, 25 - riser),
-                 helix_point(b, 0, 25)]
-        c.line(tread, CLARET, 3.5)
-        c.line(tread, BRASS, 1.1)
+        a = floor + i * run + run * .14
+        b = floor + (i + 1) * run - run * .14
+        c.poly(wall(a, b, BAND - 10, 12), scale(INK, .9), None)
+        c.poly(wall(a + .002, b - .002, BAND - 13, 15), (179 + (i % 3) * 11, 139, 87), None)
+        c.poly(wall(a + .002, b - .002, BAND - 13, BAND - 22), CREAM, None)
+        mid = (a + b) / 2
+        c.line([point(mid, BAND - 13), point(mid, 15)], scale(COPPER, .7), 1.6)
+    # Tall stair windows round the east bend, stepping up with the treads.
+    for i in range(3):
+        a = floor + _STOPS[1] + (i + .25) * (_STOPS[2] - _STOPS[1]) / 6
+        b = a + (_STOPS[2] - _STOPS[1]) / 10
+        c.poly([point(a, BAND - 8), point(b, BAND - 8), point(b, 10), point(a, 10)],
+               scale((150, 120, 80), shade(a)), None)
+    for a, b in ((LEVEL - .02, (_STOPS[1] + _STOPS[2]) / 2),
+                 ((_STOPS[3] + 1) / 2, 1.)):
+        rail = [point(floor + t, 26) for t in np.linspace(a, b, 24)]
+        c.line(rail, CLARET, 3.4)
+        c.line(rail, BRASS, 1.2)
 
 
-def gallery_number(c, floor):
-    """Mark the number of complete turns beside the stair."""
-    x, y = helix_point(floor + .240, 0, 24)
-    rectangle(c, x - 8, y - 10, x + 8, y + 10, scale(COPPER, .83))
-    rectangle(c, x - 6.5, y - 8.5, x + 6.5, y + 8.5, INK)
-    points = [(-3, -5), (3, -5), (3, 0), (3, 5), (-3, 5), (-3, 0)]
-    strokes = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (5, 2)]
-    digits = ("abcdef", "bc", "abged", "abgcd", "fbgc", "afgcd", "afgecd")
-    for stroke in digits[floor]:
-        a, b = strokes[ord(stroke) - ord("a")]
-        c.line([(x + points[a][0], y + points[a][1]),
-                (x + points[b][0], y + points[b][1])], CREAM, 1.3)
-
-
-def gallery_turn(c, floor, *, front):
-    start = floor if front else floor + .5
-    step = 1 / 120
-    for i in range(60):
-        gallery_segment(c, start + i * step, start + (i + 1) * step)
-    if front:
-        gallery_windows(c, floor)
-        gallery_number(c, floor)
-
-
-def lightwell(c):
-    """Draw the stone piers and the windows between them."""
-    x = TOWER_W / 2
-    shape = 67
-    for tier in range(HELIX_TURNS + 1):
-        y = 435 - HELIX_PITCH * tier
-        c.poly([(x - shape, y), (x - shape, y - 67),
-                (x + shape, y - 67), (x + shape, y)], INK, None)
-        c.poly([(x - shape + 3, y - 2), (x - shape + 3, y - 67),
-                (x + shape - 8, y - 67), (x + shape - 8, y - 2)], scale(STONE, .69), None)
-        for i in (-1, 0, 1):
-            wx = x + i * shape * .49
-            arch(c, wx, y - 52, y - 12, shape * .18, scale(TEAL, .58))
-            arch(c, wx - 1, y - 48, y - 16, shape * .13, (207, 157, 94))
-            c.line([(wx, y - 44), (wx, y - 16)], scale(COPPER, .56), 1.8)
-        c.line([(x - shape, y - 5), (x + shape, y - 5)], CREAM, 3)
-        c.line([(x - shape + 3, y - 9), (x - shape + 3, y - 64)], STONE, 3.5)
+def core(c):
+    """The stone core seen between the turns, with its own windows."""
+    x0, x1 = TOWER_W / 2 - RUN - BEND + DEPTH, TOWER_W / 2 + RUN + BEND - DEPTH
+    top, bottom = 0, BASE + 4
+    c.poly([(x0, top), (x1, top), (x1, bottom), (x0, bottom)], scale(STONE, .58), None)
+    for x in np.linspace(x0, x1, 9):
+        c.line([(x, top), (x, bottom)], scale(STONE, .48), 3)
+    for i in range(TURNS + 1):
+        y = BASE - PITCH * (i + .5) - 12
+        for j in range(8):
+            x = x0 + (j + .5) * (x1 - x0) / 8
+            arch(c, x, y - 18, y + 14, 7, scale(INK, .8))
+            arch(c, x, y - 15, y + 12, 5, (200, 150, 92))
+    # Round the core's edges so it reads as a drum, not a slab.
+    for k, f in enumerate(np.linspace(0, 1, 10)):
+        d = 1 - .45 * f
+        w = 3 + 2 * k
+        c.poly([(x0, top), (x0 + w, top), (x0 + w, bottom), (x0, bottom)], scale(STONE, .58 * d), None)
+        c.poly([(x1 - w, top), (x1, top), (x1, bottom), (x1 - w, bottom)], scale(STONE, .50 * d), None)
 
 
 def helix(c, _kit):
+    steps = 240
+
+    def segments(front):
+        for floor in range(-1, TURNS):
+            for i in range(steps):
+                a, b = floor + i / steps, floor + (i + 1) / steps
+                _, z, _ = stadium(((a + b) / 2) % 1)
+                if (z >= 0) == front:
+                    yield floor, a, b
+
     def draw(art):
-        for floor in range(HELIX_TURNS):
-            gallery_turn(art, floor, front=False)
-        lightwell(art)
-        for floor in range(HELIX_TURNS):
-            gallery_turn(art, floor, front=True)
-        rectangle(art, 192, 412, 255, 455, scale(TEAL, .75))
-        art.line([(194, 420), (252, 420)], BRASS, 3)
+        for _, a, b in segments(front=False):
+            gallery(art, a, b, front=False)
+        core(art)
+        # Higher turns first, so each bend passes in front of the turn above.
+        for floor, a, b in sorted(segments(front=True), key=lambda s: -s[1]):
+            gallery(art, a, b, front=True)
+        for floor in range(-1, TURNS):
+            windows(art, floor)
     paint(c, (TOWER_W, TOWER_H), draw)
-    c.alpha *= np.clip((c.y - 6) / 30, 0, 1)
+    c.alpha *= np.clip((c.y - 4) / 90, 0, 1)
 
 
 def bluff(c, _kit):

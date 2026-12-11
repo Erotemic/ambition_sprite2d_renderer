@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:airflow_science_left_device
+  products:
+  - path: sprites/full/airflow_science_left_device_actor.ron
+    sha256: d5877c002a2c2ac35245867f99f1cfe7d5f4a3d536f71933efa89550995ad523
+  - path: sprites/full/airflow_science_left_device_spritesheet.png
+    sha256: 1ce34e417e6546d5f1dfee31694cbfe1e2ffa48e7506e453fde60417d84f5fe9
+  - path: sprites/full/airflow_science_left_device_spritesheet.ron
+    sha256: 7c181c5083429817f42999044e812a717efeac5f2b491e94809c41d72841e19c
+  - path: sprites/full/airflow_science_left_device_spritesheet.yaml
+    sha256: 1ba7747b620177d6aa29c9fdd9c1ca8eee9184a8a917762c8a97009227fa9aad
+  - path: sprites/half/airflow_science_left_device_spritesheet.png
+    sha256: dbae7d9e24539a4affbe2d4453d341689fceb6c02c9686310ba617e087cc4614
+  - path: sprites/half/airflow_science_left_device_spritesheet.ron
+    sha256: d318689b44cc4f5ca3f39b0feb8901c3df3566ea74aeedc071eb29ff098cb02f
+  - path: sprites/potato/airflow_science_left_device_spritesheet.png
+    sha256: b271055361df953343bd3eaca1bf189cacd15d88bde3e46514199d6aeaad24be
+  - path: sprites/potato/airflow_science_left_device_spritesheet.ron
+    sha256: 93a7d38eb8869ba46f7ac52c82fc3399200d9a435d0966d087958a172f04c7ec
+  - path: sprites/quarter/airflow_science_left_device_spritesheet.png
+    sha256: 40ed223646b2523153617c72c3852285523f35dbf3eaba954e23df0d3d145d12
+  - path: sprites/quarter/airflow_science_left_device_spritesheet.ron
+    sha256: d448d1b1ec7ff233498a1b7342cb7ec70e457568c749dfb58a2e9b87bb429496
+  kind: image
+  id: sheet:airflow_science_left_device
+  title: Laboratory axial turbine device (left)
+  version_id: 3bdca2d3e757eb8aba259d4b3383906180da4bee247375bb6d58162dd3534c7f
+  family: prop
+  category: props
+  generator: target:airflow_science_left_device
+  part: ''
+current:
+  score: 6.7
+  label: Acceptable
+  notes: Neat machinery, readable animation.
+  issues: []
+  created_at: '2026-12-11T17:27:34Z'
+  updated_at: '2026-12-11T17:27:34Z'
+  reviewed_at: '2026-12-11T17:27:34Z'
+history: []

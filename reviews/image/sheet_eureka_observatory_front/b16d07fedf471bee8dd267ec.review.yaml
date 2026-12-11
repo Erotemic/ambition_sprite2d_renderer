@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:eureka_observatory_front
+  products:
+  - path: sprites/full/eureka_observatory_front_actor.ron
+    sha256: 32678aab8e2d830146fc350064c1dca6f821cb57728266d78e764501d7f524b7
+  - path: sprites/full/eureka_observatory_front_spritesheet.png
+    sha256: aa61f1646a4e3faaba7870bbbe26557d18bed4906c4fab19532237d9cc00d1f0
+  - path: sprites/full/eureka_observatory_front_spritesheet.ron
+    sha256: 57084c2c6e9e42f0e7483a2b80703aaded91424f2ab2bd23bea014765b3d1638
+  - path: sprites/full/eureka_observatory_front_spritesheet.yaml
+    sha256: 2f34902104cdf2b3f8ad8237433cc8c2fa62bb928c30d10436bd6974999325e9
+  - path: sprites/half/eureka_observatory_front_spritesheet.png
+    sha256: b6d1c462e4151ab614c65bd8f6b6046c3c3e28c912c50930bcdc75840146f5a3
+  - path: sprites/half/eureka_observatory_front_spritesheet.ron
+    sha256: 5d2dfad070d2bfa23de6a614af9c5637d8ce1ad8b7a821e2e877e75fc448fb1a
+  - path: sprites/potato/eureka_observatory_front_spritesheet.png
+    sha256: dafa94eadd3124ef65f67b275f55936cea04b48c251a4d882edd853f75db9837
+  - path: sprites/potato/eureka_observatory_front_spritesheet.ron
+    sha256: 9d3ca73227990431902fb8d41ea7fc2ab6810dda9d3a825485f7efb7ac6d417b
+  - path: sprites/quarter/eureka_observatory_front_spritesheet.png
+    sha256: 539d8b851bf2ba5841852fae7a641929b7ba790a322fc7964ef633d2a0f35c62
+  - path: sprites/quarter/eureka_observatory_front_spritesheet.ron
+    sha256: 174597ed62af05769067fcfc334bfd5fb4bcf4788d382ce86bf03d4f9506566a
+  kind: image
+  id: sheet:eureka_observatory_front
+  title: Eureka Observatory Front
+  version_id: b16d07fedf471bee8dd267ec71d5e702902a031698c0bedda5887037b153ef82
+  family: prop
+  category: props
+  generator: target:eureka_observatory_front
+  part: ''
+current:
+  score: 6.0
+  label: Acceptable
+  notes: Good detail, A few issues that need fixing, but reads well enough
+  issues: []
+  created_at: '2026-12-11T17:26:46Z'
+  updated_at: '2026-12-11T17:26:46Z'
+  reviewed_at: '2026-12-11T17:26:46Z'
+history: []

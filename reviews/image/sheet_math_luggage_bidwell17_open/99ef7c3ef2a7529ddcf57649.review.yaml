@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_luggage_bidwell17_open
+  products:
+  - path: sprites/full/math_luggage_bidwell17_open_actor.ron
+    sha256: 7090cb00c5776b42076c82e13407ec16c90ef0637e37c8aca5d7b064a0423d79
+  - path: sprites/full/math_luggage_bidwell17_open_spritesheet.png
+    sha256: 28e1324d392e8056d3e59cdde84d7a34d77bb85f67bd5b6019c8f25693b19f7c
+  - path: sprites/full/math_luggage_bidwell17_open_spritesheet.ron
+    sha256: dcf7041180caa3a9dd5158a6c76f0a0062f1f99d10d05b69bd25d52f3d027046
+  - path: sprites/full/math_luggage_bidwell17_open_spritesheet.yaml
+    sha256: 884ffa913f0a062270c016e9ef3aeaa124b7c63f627a61af74e50c07fc4b3757
+  - path: sprites/half/math_luggage_bidwell17_open_spritesheet.png
+    sha256: 506055b2ba3c43a92d290e8587aacc36559eb93d1d9f58e23e40dd08c2dbe55d
+  - path: sprites/half/math_luggage_bidwell17_open_spritesheet.ron
+    sha256: f3594cbc552dd9b4cc71e428a4cb1705d4373fbc68fb6a071d877e80e0f64b57
+  - path: sprites/potato/math_luggage_bidwell17_open_spritesheet.png
+    sha256: 9695c854dfbd203a92d99f027f44c469391b00f80bc0301aa39ffae0bdcc2cff
+  - path: sprites/potato/math_luggage_bidwell17_open_spritesheet.ron
+    sha256: 492b6c6613e4cb6c0b797b17a91ae23585aa27a16543177ccffe797e96f72f72
+  - path: sprites/quarter/math_luggage_bidwell17_open_spritesheet.png
+    sha256: 4ef270f13d073fbbf26702a66fba2c73edf5a6175a4b7ae892b4244c93bf87df
+  - path: sprites/quarter/math_luggage_bidwell17_open_spritesheet.ron
+    sha256: 7ce66ae19cfebad173f99cf25ac73ba48fccd5333af420962f29f8c5521bffcc
+  kind: image
+  id: sheet:math_luggage_bidwell17_open
+  title: Math Luggage Bidwell17 Open
+  version_id: 99ef7c3ef2a7529ddcf57649ce4d1c48a26362f7a7e3993eb0089cc97de4ffe5
+  family: prop
+  category: props
+  generator: target:math_luggage_bidwell17_open
+  part: ''
+current:
+  score: 6.5
+  label: Acceptable
+  notes: Probably could get the packing to be tighter and more correct and have the paper side feel less flat, but
+    overall fine and readable for what it needs to be
+  issues: []
+  created_at: '2026-12-11T17:22:09Z'
+  updated_at: '2026-12-11T17:22:09Z'
+  reviewed_at: '2026-12-11T17:22:09Z'
+history: []

@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:hill_woods_hollow_oak
+  products:
+  - path: sprites/full/hill_woods_hollow_oak_actor.ron
+    sha256: 53d60868e14327377a2b0cddd446216166884cc3b712740c85c00383a63978c4
+  - path: sprites/full/hill_woods_hollow_oak_spritesheet.png
+    sha256: 2db0f33610469386df09d98a2d6e8fdc83b36ce8774b9d135f1b609a6a247d2b
+  - path: sprites/full/hill_woods_hollow_oak_spritesheet.ron
+    sha256: 39420e0284635060f1f3532a00ac8ee1b3fe1efe92699570bfef1327c9a17d16
+  - path: sprites/full/hill_woods_hollow_oak_spritesheet.yaml
+    sha256: 1b1406021a0feb3a20b8255a3c085e82249285f5a3950baa066a1268938647a7
+  - path: sprites/half/hill_woods_hollow_oak_spritesheet.png
+    sha256: 43cd19775a75ccb8f6e7506409ee939f3d98a01a7280180f373b0fed4ce48837
+  - path: sprites/half/hill_woods_hollow_oak_spritesheet.ron
+    sha256: a8217b9fa29f4522025487d919c367eff8c6d66cc1e02f509a791063d61058a9
+  - path: sprites/potato/hill_woods_hollow_oak_spritesheet.png
+    sha256: bb5b78a1d8b5ea003d21eae0f88637d9d8a8ec997f19c6f8a43af0da66f08b23
+  - path: sprites/potato/hill_woods_hollow_oak_spritesheet.ron
+    sha256: 8fe74f8502c7c0b3e19399267a36bea05b0a0460c69f761d801098dd227f3d32
+  - path: sprites/quarter/hill_woods_hollow_oak_spritesheet.png
+    sha256: b4e82d20812f12f3b1caef2e204a19dede68d917d69be1152397d7e6eed073ae
+  - path: sprites/quarter/hill_woods_hollow_oak_spritesheet.ron
+    sha256: 85d052c679d1a9bf3f5c330a7de34851a37569fbe044820bf422b8b10f550cb4
+  kind: image
+  id: sheet:hill_woods_hollow_oak
+  title: Hill Woods Hollow Oak
+  version_id: ab5d20587f78a4bb26c7e0b5db0c84eb40a2546ddbac1104304f7fcfc7ae5f13
+  family: prop
+  category: props
+  generator: target:hill_woods_hollow_oak
+  part: ''
+current:
+  score: 7.0
+  label: Strong
+  notes: Good prop
+  issues: []
+  created_at: '2026-12-11T17:28:23Z'
+  updated_at: '2026-12-11T17:28:23Z'
+  reviewed_at: '2026-12-11T17:28:23Z'
+history: []

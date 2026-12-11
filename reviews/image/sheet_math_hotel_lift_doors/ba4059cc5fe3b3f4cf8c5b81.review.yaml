@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_lift_doors
+  products:
+  - path: sprites/full/math_hotel_lift_doors_actor.ron
+    sha256: 6b47b8e8fab84f833159b87c7ddc6d78b75554a4cbd604221e67e0cdea5d8bfc
+  - path: sprites/full/math_hotel_lift_doors_spritesheet.png
+    sha256: 7b6409af77eb93df5a11e6858e191caa133114c7be5a03d8b7e0d97820e7b43b
+  - path: sprites/full/math_hotel_lift_doors_spritesheet.ron
+    sha256: a0a64a70384d795ae3d5fae61e21ee2ca8bb5c1bf59eabc5d03e26e31698cefd
+  - path: sprites/full/math_hotel_lift_doors_spritesheet.yaml
+    sha256: ca57ab1bf57aa719cb003a0e5b032437c932eb3550f420dad76fdd6816c509fd
+  - path: sprites/half/math_hotel_lift_doors_spritesheet.png
+    sha256: a04e4a367f572fe7abc85008e7ec40d45ac83b4e0a5cffd3ad8f61c222e7a1b7
+  - path: sprites/half/math_hotel_lift_doors_spritesheet.ron
+    sha256: 8149926843ce4fec37f17bc20406e483ef17a18a0fe05363ff483d40c5bfb7ff
+  - path: sprites/potato/math_hotel_lift_doors_spritesheet.png
+    sha256: b41db7fb9005eae8d8df1488ba7330ff67839ba53e0945dd8418dbfeaa0e1a1a
+  - path: sprites/potato/math_hotel_lift_doors_spritesheet.ron
+    sha256: 1de93f08169134871bb309c33a82277f1915dd660479186b667c6c845c1a1064
+  - path: sprites/quarter/math_hotel_lift_doors_spritesheet.png
+    sha256: daa2cddff0a0ae36797f4213c2bf008ab2da61d1780d316984d18a82abb555a0
+  - path: sprites/quarter/math_hotel_lift_doors_spritesheet.ron
+    sha256: 6a9fc9f29034a6770d6cbea1f2539fc0d88fbd64577949e617a56dfee405e98c
+  kind: image
+  id: sheet:math_hotel_lift_doors
+  title: Math Hotel Lift Doors
+  version_id: ba4059cc5fe3b3f4cf8c5b814b99ea6d034daa724778e9a15713015388cc726f
+  family: prop
+  category: props
+  generator: target:math_hotel_lift_doors
+  part: ''
+current:
+  score: 7.0
+  label: Strong
+  notes: Reads well.
+  issues: []
+  created_at: '2026-12-11T17:30:05Z'
+  updated_at: '2026-12-11T17:30:05Z'
+  reviewed_at: '2026-12-11T17:30:05Z'
+history: []
