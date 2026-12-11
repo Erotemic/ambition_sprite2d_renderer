@@ -149,8 +149,18 @@ def tailored_hanging_loft(fig, fitted, upper):
     def section(y):
         a,b=upper.section(y),release.section(y)
         t=smoothstep(top,top+.035*fig.T,y)
-        return replace(b, **{n:lerp(getattr(a,n),getattr(b,n),t)
-                             for n in ('rx','rzf','rzb','cl','cz','sq')})
+        values={n:lerp(getattr(a,n),getattr(b,n),t)
+                for n in ('rx','rzf','rzb','cl','cz','sq')}
+        # Give the lower coat an earlier, quieter break away from the waist.
+        # This preserves the sewn torso seam but avoids the body-hugging
+        # belly pinch before the tails flare. Keep the bias modest so the
+        # coat still reads tailored rather than bell-shaped.
+        settle=smoothstep(top+.02*fig.T, top+.18*fig.T, y)
+        ease=.085*fig.k*settle
+        values['rx'] += .55*ease
+        values['rzf'] += 1.00*ease
+        values['rzb'] += .65*ease
+        return replace(b, **values)
     return GarmentLoft(heights,section)
 
 
