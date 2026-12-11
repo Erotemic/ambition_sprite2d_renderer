@@ -201,7 +201,7 @@ def attack_side() -> dict:
     air, land, and pull back as a guard dog does at the end of its chain."""
     rows = [
         dict(root_x=-5, root_y=3, body=-4, head=4, jaw=8, ear=8, tail_base=-36, **legs_pose(-8, 16, -12, 22)),
-        dict(root_x=-9, root_y=6, body=-7, head=2, jaw=12, ear=8, tail_base=-38, **legs_pose(-14, 30, -24, 40)),
+        dict(root_x=-9, root_y=6, body=-7, head=2, jaw=16, ear=-42, tail_base=-38, **legs_pose(-14, 30, -24, 40)),
         dict(root_x=0, root_y=-6, body=-14, head=-4, jaw=30, ear=-6, tail_base=-30, **legs_pose(-52, 48, 42, 8)),
         dict(root_x=12, root_y=-15, body=-4, head=2, jaw=44, ear=-12, tail_base=-40, **legs_pose(-72, 14, 58, 6)),
         dict(root_x=20, root_y=-11, body=8, head=14, jaw=0, ear=-10, tail_base=-44, **{"bone.head.x": 4.0}, **legs_pose(-58, 4, 46, 18)),
@@ -273,24 +273,12 @@ def notice() -> dict:
     return pose_clip(rows, 110, loop=False)
 
 
-def windup() -> dict:
-    """The lunge held back: down in a low crouch on bent legs, the head low
-    and level, the teeth bared wide, the ears flat. A shiver runs through it."""
-    rows = []
-    for shiver in (0.0, 1.0, -1.0):
-        rows.append(dict(
-            root_x=-8 + 0.6 * shiver, body=5, head=14 + 0.6 * shiver, ear=-62, jaw=22 + 2 * shiver,
-            tail_base=-40, tail_tip=-34 + 2 * shiver, **legs_pose(-18, 38, -26, 44),
-        ))
-    return pose_clip(rows, 90, loop=False)
-
-
 #: The frames in which a paw is on the ground, by row (None: each frame).
 #: In the air (the top of a jump, a fall, the flight of the lunge) the
 #: game moves the body and the row only poses it.
 GROUNDED = {
     "idle": None, "walk": None, "run": None, "slash": None, "hit": None, "death": None, "taunt": None,
-    "jump": (0, 1), "attack_side": (0, 1, 2, 5, 6, 7, 8, 9), "fall": (), "notice": None, "windup": None,
+    "jump": (0, 1), "attack_side": (0, 1, 2, 5, 6, 7, 8, 9), "fall": (), "notice": None,
 }
 
 
@@ -317,7 +305,7 @@ def put_paws_on_the_ground(doc: dict) -> None:
 CLIPS = {
     "idle": idle, "walk": walk, "run": run, "jump": jump, "fall": fall,
     "slash": slash, "attack_side": attack_side, "hit": hit, "death": death, "taunt": taunt,
-    "notice": notice, "windup": windup,
+    "notice": notice,
 }
 
 
@@ -333,7 +321,7 @@ def build() -> dict:
     known = {part["name"]: part for part in companion["parts"]}
     parts = []
     for group, _label, name, bone, z in LAYERS:
-        if name in known:
+        if name in known and bone != "jaw":
             part = copy.deepcopy(known[name])
         else:
             pivot = list(JAW_HINGE) if bone == "jaw" else list(HEAD_PIVOT)
@@ -341,11 +329,17 @@ def build() -> dict:
         part.update(z=z, bone=bone, include=[group])
         parts.append(part)
     doc["parts"] = parts
-    doc["bones"].append({
+    jaw = {
         "name": "jaw", "parent": "head",
         "offset": [round((JAW_HINGE[0] - HEAD_PIVOT[0]) * unit, 4), round((JAW_HINGE[1] - HEAD_PIVOT[1]) * unit, 4)],
         "length": 0, "rest_angle": 0,
-    })
+    }
+    for index, bone in enumerate(doc["bones"]):
+        if bone["name"] == "jaw":
+            doc["bones"][index] = jaw
+            break
+    else:
+        doc["bones"].append(jaw)
     fit_legs(doc, LEG_SCALE)
     doc["clips"] = {name: make() for name, make in CLIPS.items()}
     put_paws_on_the_ground(doc)
