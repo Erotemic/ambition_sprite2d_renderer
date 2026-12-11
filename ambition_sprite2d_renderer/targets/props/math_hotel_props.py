@@ -12,6 +12,8 @@ Drawn in each room's coordinates (`_district_props`) on the numbers of
   it whose rows of hooks run off to a point and never end, a chandelier, the
   lift's plaque (its doors are `math_hotel_lift_doors`), the ballroom door, the cold arch of the haunted
   spectral wing, and the passage to floor 0's rooms.
+- `math_hotel_directory`: the lobby's guest directory (x 180..440, y 150..330):
+  a mahogany board in a brass frame under a GUESTS plaque.
 - `math_hotel_corridor_floor`: a corridor's floor in section (1600 x 160 under
   y 480): a patterned runner on oak boards over a mahogany skirt.
 - `math_hotel_corridor_room`: a floor's corridor (1600 x 640, floor y 480):
@@ -337,6 +339,24 @@ def corridor_floor(c, k):
     c.put(c.mask(box(x0, b - 12, x1, b)), (40, 22, 18))
 
 
+# The guest directory on the lobby's west wall (lobby coordinates).
+DIRECTORY = (180, 150, 440, 330)
+
+
+def guest_directory(c, _k):
+    """The lobby's guest directory: a mahogany board in a brass frame under a
+    plaque, its rows of brass slots for the names (the room writes them)."""
+    x0, y0, x1, y1 = DIRECTORY
+    c.put(c.mask(box(x0, y0, x1, y1)), BRASS)
+    c.put(c.mask(box(x0 + 5, y0 + 5, x1 - 5, y1 - 5)), WOOD_DARK)
+    c.tone(c.mask(box(x0 + 5, y0 + 5, x1 - 5, y1 - 5)) * (c.noise(("directory", "grain"), 6, 30, 2) - 0.5), 0.2)
+    for row in range(5):
+        ry = y0 + 52 + row * 28
+        c.put(c.mask(box(x0 + 16, ry + 20, x1 - 16, ry + 21.4)), BRASS, 0.7)
+    lobby_plaque(c, (x0 + x1) / 2, y0 + 14, 170, "GUESTS")
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 3, 3) for x in (x0 + 10, x1 - 10) for y in (y0 + 10, y1 - 10)]), GOLD)
+
+
 def hotel_chair(c, _k):
     g = LOBBY_FLOOR
     ax = 430
@@ -536,6 +556,7 @@ PIECES: Dict[str, Piece] = {
     "math_hotel_planter": Piece((0, 0, 24, 50), hotel_planter),
     "math_hotel_palm": Piece((0, 0, 148, 108), hotel_palm),
     "math_hotel_chair": Piece((394, LOBBY_FLOOR - 82, 466, LOBBY_FLOOR), hotel_chair),
+    "math_hotel_directory": Piece(DIRECTORY, guest_directory),
     "math_hotel_trolley": Piece((CORR_DOORS[2] + 42, CORR_FLOOR - 49, CORR_DOORS[2] + 98, CORR_FLOOR + 1), hotel_trolley),
     "math_hotel_entrance": Piece((BAY_X0, VAULT, BAY_X1, STREET), hotel_entrance),
     "math_hotel_lobby_room": Piece((16, LOBBY_CEILING, LOBBY_W - 16, LOBBY_FLOOR), lobby_room),
