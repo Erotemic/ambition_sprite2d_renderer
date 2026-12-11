@@ -387,7 +387,8 @@ def hammer_head(kind):
     return [(n-3.5,-6.5),(n+4.5,-6.5),(n+5,-6),(n+5,6),(n+4.5,6.5),(n-3.5,6.5),(n-4,6),(n-4,-6)]
 
 
-SPEAR_HEAD = [(22,-1.8),(25,-2.6),(29.5,0,True),(25,2.6),(22,1.8)]
+SPEAR_HEAD = [(21.5, -1.7), (24.5, -3.1), (29.5, 0, True),
+              (24.5, 3.1), (21.5, 1.7)]
 
 
 def weapon_contact_outline(look, item):
@@ -800,10 +801,14 @@ class Painter:
                 for c, r in (((9, 0.6), 0.9), ((17, -0.6), 0.7), ((22, 0.4), 0.6)):
                     p.ellipse(c, (r * 1.3, r), pal["rust"])
         elif item == "spear":
-            p.shape([(-8, -1.0), (23, -1.0), (23, 1.0), (-8, 1.0)], pal["wood"], ink, OW * 0.8, shade=pal["wood_sh"], d=(0, 0.8), corner_n=1)
-            p.line([(19.5, -1.0), (21.5, 1.0)], pal["leather"], 0.6)
-            p.line([(20.5, -1.0), (22.5, 1.0)], pal["leather"], 0.6)
+            haft = [(-27, -0.9), (23, -1.25), (23, 1.25), (-27, 0.9)]
+            p.shape(haft, pal["wood"], ink, OW * 0.8, shade=pal["wood_sh"], d=(0, 0.8), corner_n=1)
+            p.line([(-25, -0.55), (19, -0.6)], pal["wood_lt"], 0.75)
+            for x in (-17, -15.5, -2.5, -1, 18.5, 20):
+                p.line([(x, -1.1), (x + 1.25, 1.1)], pal["leather"], 0.85)
+            p.line([(-26, -1.0), (-26, 1.0)], pal["metal_sh"], 1.4)
             p.shape(SPEAR_HEAD, pal["metal"], ink, OW * 0.8, shade=pal["metal_sh"], d=(0, 1.0), corner_n=3)
+            p.line([(22, 0), (24.5, -0.45), (28.5, 0)], pal["metal_lt"], 0.7)
         elif item == "staff":
             p.shape([(-10, -1.1), (22, -1.3), (24, -2.4, True), (25, 1.4), (-10, 1.1)], pal["wood"], ink, OW * 0.8, shade=pal["wood_sh"], d=(0, 0.8), corner_n=2)
             p.ellipse((27.0, 0.0), (3.0, 3.0), pal["eye"], ink, OW * 0.8)

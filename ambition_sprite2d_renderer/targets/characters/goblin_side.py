@@ -496,8 +496,9 @@ class SideGoblinGenerator(CharacterGenerator):
                                                bend_sign=-1. if p.turn_pose and front and side=="near" else 1.)
             out[f"{side}_leg"] = (hip, knee, ankle, planted)
             out[f"{side}_heel"] = heel if leg[0] == "g" else 0.
-        if spec.held_item.lower() == "hammer" and p.wpn > .5 and p.grip > 0.:
-            self._hammer_grip(spec, p, out)
+        hand_spacing = self.WEAPON_HAND_SPACING.get(spec.held_item.lower())
+        if hand_spacing is not None and p.wpn > .5 and p.grip > 0.:
+            self._two_hand_grip(spec, p, out, hand_spacing)
         out["other_side"] = other_side
         if other_side:
             # Keep the solved points in the facing frame. Change the camera
@@ -559,7 +560,7 @@ class SideGoblinGenerator(CharacterGenerator):
             return point  # No common grip for this geometry.
         return min(candidates,key=lambda q:math.dist(q,point))
 
-    def _hammer_grip(self, spec, p, lay):
+    def _two_hand_grip(self, spec, p, lay, hand_spacing):
         """Use the same two-bone IK as the feet to grip one rigid handle."""
         Sk=lay["Sk"]
         upper,lower=spec.arm_upper*Sk,spec.arm_lower*Sk
@@ -567,8 +568,7 @@ class SideGoblinGenerator(CharacterGenerator):
         primary=lay['weapon_side']
         support=lay['support_side']
         near,far=lay[primary+'_arm'],lay[support+'_arm']
-        # The support hand sits 7.5 units behind the weapon hand on the haft.
-        offset=vec(-7.5*Sk,p.wa)
+        offset=vec(-hand_spacing*Sk,p.wa)
         c2=(far[0][0]-offset[0],far[0][1]-offset[1])
         target=self._project_grip(near[2],(near[0],c2),radius,abs(upper-lower)+.01*Sk)
         weight=clamp(p.grip,0.,1.)
@@ -612,6 +612,7 @@ class SideGoblinGenerator(CharacterGenerator):
     #: How far each held item reaches from the fist (the figure's 128-frame
     #: units); ``_goblin_look`` draws each to it.
     WEAPON_REACH = {"spear": 29.0, "staff": 29.0, "sword": 25.0, "hammer": 26.0, "bow": 23.0, "dagger": 19.0}
+    WEAPON_HAND_SPACING = {"hammer": 7.5, "spear": 14.0}
 
     def _weapon_reach(self, spec: GoblinSpec) -> float:
         """How far the held item reaches from the fist, in canvas units."""
@@ -995,7 +996,7 @@ class SideGoblinGenerator(CharacterGenerator):
             items.append((foot, at, tilt, f"{anatomical_side}_foot"))
             group(items)
 
-        supporting = spec.held_item.lower() == "hammer" and p.wpn > .5 and p.grip > .01
+        supporting = spec.held_item.lower() in self.WEAPON_HAND_SPACING and p.wpn > .5 and p.grip > .01
         other_side = lay["other_side"]
         cross = (p.fz >= .5 and (not other_side or support_side == "far")) or supporting
 

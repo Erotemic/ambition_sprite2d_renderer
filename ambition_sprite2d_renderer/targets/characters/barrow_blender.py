@@ -235,8 +235,8 @@ def feet(c,p,yaw,t,origin,body,prop_form):
 
 def vortex(c,p,t,body):
     if p.whirl<.05:return
-    # Rings of vapor whip around the entire machine; no baked ground shadow.
-    for j,(y,rx) in enumerate(((-79,29),(-64,39),(-49,49),(-34,47))):
+    # The vapor spreads across the low, wide lane of the whirl.
+    for j,(y,rx) in enumerate(((-55,36),(-43,49),(-30,54),(-19,47))):
         at=body((0,y)); a=math.tau*t*4+j*1.1
         with c.part(f'vapor_{j}',at=at):
             for half in (0,math.pi):

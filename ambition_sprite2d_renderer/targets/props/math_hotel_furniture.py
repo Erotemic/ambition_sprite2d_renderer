@@ -34,7 +34,9 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
+from ._hotel_surfaces import molding, wash
 from ._town_kit import box, mix, scale
+from .eureka_props import Batch
 from .math_town_terraces import PAL
 
 BRASS = PAL["brass"]
@@ -429,19 +431,40 @@ def painting_proof(c, _k):
     frame_of(c, w, h, inner)
 
 
+def opposite_wing(c, bounds, color, columns, rows):
+    """Paint an elevation of the wing across the courtyard."""
+    x0, y0, x1, y1 = bounds
+    bay = (x1 - x0) / columns
+    storey = (y1 - y0 - 8) / rows
+    wash(c, bounds, color)
+    molding(c, x0 - 1, x1 + 1, y0 + 1, 4, scale(color, 1.25))
+    batch = Batch(c)
+    for row in range(rows):
+        y = y0 + 7 + row * storey
+        batch.add(scale(color, 1.18), 1, box(x0, y + storey * .77, x1, y + storey * .84))
+        for col in range(columns):
+            x = x0 + (col + .5) * bay
+            half = bay * .24
+            h = storey * .72
+            batch.add(scale(color, .57), 1, lambda p, x=x, y=y: p.arch(x - half, y, x + half, y + h))
+            if (row * 7 + col * 3 + columns) % 11 < 5:
+                glass = (212, 159, 103) if (row + col) % 3 else (230, 188, 124)
+                batch.add(glass, 1, box(x - half * .68, y + half, x + half * .68, y + h - 1))
+                batch.add(scale(color, .81), 1, box(x - .5, y + half, x + .5, y + h - 1))
+    batch.draw()
+
+
 def window(c, _k):
     """A tall window onto the court at night: across it, more of the
     hotel's own wings, window after lit window; claret curtains."""
     w, h = 112, 156
-    rect(c, 6, 6, w - 6, h - 14, NIGHT)
-    # The wing across the court: a facade with rows of windows, some lit.
-    rect(c, 6, 40, w - 6, h - 14, (70, 60, 74))
-    rng = np.random.default_rng(23)
-    for row, y in enumerate(range(48, int(h - 20), 16)):
-        for x in range(12, w - 12, 12):
-            lit = rng.random() < 0.55
-            rect(c, x, y, x + 6, y + 9, (250, 214, 140) if lit else (40, 40, 60))
+    glass = c.mask(box(6, 6, w - 6, h - 14))
+    c.paint(glass, c.ramp([(6, NIGHT), (40, (77, 75, 112)), (h - 14, (114, 101, 124))]))
+    opposite_wing(c, (7, 40, 56, h - 14), (69, 65, 87), 4, 6)
+    opposite_wing(c, (56, 59, w - 7, h - 14), (95, 75, 91), 4, 4)
     c.put(c.mask(lambda p: [p.ellipse(x, y, 0.7, 0.7) for x, y in ((20, 14), (52, 24), (88, 12), (70, 30))]), (240, 240, 255))
+    sheen = c.mask(lambda p: p.poly([(6, 51), (w - 6, 9), (w - 6, 30), (6, 72)]))
+    c.put(sheen * glass, (167, 184, 204), .12)
     # Sash bars and frame.
     rect(c, w / 2 - 1.5, 6, w / 2 + 1.5, h - 14, CREAM)
     rect(c, 6, h / 2 - 8, w - 6, h / 2 - 5, CREAM)
@@ -467,44 +490,28 @@ def window(c, _k):
 
 WALL_W, WALL_H = 320, 352
 WALLPAPERS = {
-    "claret": ((150, 58, 64), (176, 86, 84), (232, 190, 120)),
-    "green": ((58, 98, 80), (78, 122, 100), (214, 190, 120)),
-    "blue": ((64, 82, 122), (86, 106, 146), (220, 200, 150)),
+    "claret": ((119, 62, 71), (178, 130, 122)),
+    "green": ((58, 99, 89), (141, 162, 123)),
+    "blue": ((61, 78, 114), (145, 155, 171)),
 }
 
 
 def wall(c, paper):
-    """A guest room's wall, ceiling to floor: a cornice, a frieze, damask
-    paper in stripes, the picture rail, a dado rail and dark wainscot
-    panels. Every pattern repeats in 160 (no seam where tiles meet)."""
-    base, light, gilt = WALLPAPERS[paper]
+    """Draw a wallpaper tile with moulding and a walnut dado."""
+    base, thread = WALLPAPERS[paper]
     w, h = WALL_W, WALL_H
-    dado = h - 92
-    rect(c, 0, 0, w, h, base)
-    # Damask: a stripe every 40, a lozenge-and-dot motif between.
-    stripe = (((c.x % 40) < 3) | (((c.x % 40) > 36))).astype(np.float32)
-    c.put(c.mask(box(0, 34, w, dado)) * stripe, light, 0.55)
-    mx = ((c.x % 40) - 20) / 10
-    my = ((c.y - 34) % 48 - 24) / 18
-    motif = ((np.abs(mx) + np.abs(my)) < 0.75) & ((np.abs(mx) + np.abs(my)) > 0.5)
-    c.put(c.mask(box(0, 34, w, dado)) * motif.astype(np.float32), light, 0.6)
-    dots = ((((c.x % 40) - 20) ** 2 + ((c.y - 34) % 48 - 24) ** 2) < 4).astype(np.float32)
-    c.put(c.mask(box(0, 34, w, dado)) * dots, gilt, 0.6)
-    # Cornice and frieze.
-    rect(c, 0, 0, w, 12, CREAM)
-    rect(c, 0, 12, w, 14, gilt)
-    rect(c, 0, 14, w, 30, scale(base, 0.8))
-    c.put(c.mask(lambda p: [p.ellipse(x, 22, 3, 3) for x in range(10, w, 20)]), gilt, 0.7)
-    rect(c, 0, 30, w, 34, WOOD_DARK)
-    rect(c, 0, 30, w, 31, gilt, 0.8)
-    # Dado rail and wainscot.
-    rect(c, 0, dado, w, dado + 6, WOOD_DARK)
-    rect(c, 0, dado, w, dado + 1.5, BRASS, 0.8)
-    rect(c, 0, dado + 6, w, h, WOOD)
+    dado = h - 83
+    wash(c, (0, 0, w, dado), base, cloth=(40, 52, thread))
+    molding(c, 0, w, 0, 12, (156, 120, 94))
+    molding(c, 0, w, 12, 4, BRASS_DARK)
+    molding(c, 0, w, 48, 4, mix(base, thread, .48))
+    wash(c, (0, dado, w, h), (91, 54, 45))
+    molding(c, 0, w, dado, 7, WOOD_LIGHT)
     for x in range(0, w, 80):
-        rect(c, x + 8, dado + 16, x + 72, h - 12, WOOD_DARK, 0.5)
-        rect(c, x + 8, dado + 16, x + 72, dado + 18, WOOD_LIGHT, 0.5)
-    rect(c, 0, h - 8, w, h, WOOD_DARK)
+        rect(c, x + 9, dado + 16, x + 71, h - 11, (63, 38, 35))
+        wash(c, (x + 12, dado + 19, x + 68, h - 14), (106, 65, 51))
+        rect(c, x + 12, h - 14, x + 68, h - 12, WOOD_LIGHT, .55)
+    molding(c, 0, w, h - 8, 8, WOOD_DARK)
 
 
 # --- Girdle's kitchen -----------------------------------------------------
@@ -662,45 +669,47 @@ def courtyard_wall(c, _k):
     terracotta coping, a vine on it. The tile repeats in 320 with no seam."""
     w, h = COURT_W, COURT_H
     sky = c.mask(box(0, 0, w, h))
-    top, mid, low = np.array((60, 70, 130)), np.array((150, 116, 156)), np.array((238, 168, 118))
-    c.put(sky, tuple(int(v) for v in top))
-    for band in range(26):
-        y0, y1 = band * 10, band * 10 + 10
-        tb = min(1.0, (y0 + 5) / 260.0)
-        col = (top + (mid - top) * tb * 2) if tb < 0.5 else (mid + (low - mid) * (tb - 0.5) * 2)
-        rect(c, 0, y0, w, y1, tuple(int(v) for v in col))
-    # The hotel's wings beyond: two facades, rows of windows to the top.
-    for (x0, x1, shade) in ((0, 150, (96, 72, 82)), (160, 320, (110, 82, 90))):
-        rect(c, x0, 0, x1, 300, shade)
-        for y in range(8, 290, 22):
-            for x in range(int(x0) + 10, int(x1) - 10, 20):
-                lit = ((x // 20) * 7 + (y // 22) * 3) % 5 < 2
-                rect(c, x, y, x + 9, y + 13, (250, 210, 140) if lit else scale(shade, 0.7))
-        rect(c, x0, 0, x0 + 3, 300, scale(shade, 0.8))
-    # The garden wall.
+    c.paint(sky, c.ramp([(0, (48, 54, 91)), (126, (106, 91, 129)),
+                         (239, (201, 131, 136)), (300, (228, 158, 120))]))
+    haze = c.mask(lambda p: (p.line([(19, 122), (96, 122)], 1.2),
+                             p.line([(89, 155), (201, 155)], 1.7),
+                             p.line([(217, 115), (300, 115)], 1.0)), blur=2.5)
+    c.put(haze, (238, 161, 151), .6)
+    for bounds, color, columns, rows in (
+        ((0, 239, w, 304), (74, 66, 92), 12, 3),
+        ((15, 181, 139, 304), (82, 76, 110), 7, 6),
+        ((113, 124, 207, 304), (91, 81, 113), 5, 8),
+        ((190, 169, 309, 304), (97, 81, 103), 7, 7),
+        ((30, 211, 164, 304), (121, 88, 97), 5, 4),
+        ((221, 197, 287, 304), (110, 83, 102), 3, 5),
+    ):
+        opposite_wing(c, bounds, color, columns, rows)
     wall_top = 300
-    rect(c, 0, wall_top, w, h, STUCCO)
-    c.tone(c.mask(box(0, wall_top, w, h)) * (c.noise(("court_wall", "stucco"), 8, 8, 2) - 0.5), 0.06)
-    rect(c, 0, wall_top - 10, w, wall_top + 2, TERRACOTTA)
-    rect(c, 0, wall_top - 12, w, wall_top - 9, scale(TERRACOTTA, 1.15))
-    rect(c, 0, wall_top + 2, w, wall_top + 5, scale(TERRACOTTA, 0.7), 0.7)
-    for x in range(0, w, 160):
-        cx = x + 80
-        c.put(c.mask(lambda p, cx=cx: p.arch(cx - 34, wall_top + 40, cx + 34, h - 30)), scale(STUCCO, 0.8))
-        c.put(c.mask(lambda p, cx=cx: p.arch(cx - 28, wall_top + 46, cx + 28, h - 30)), (204, 186, 156))
-        rect(c, cx - 38, h - 30, cx + 38, h - 24, scale(STUCCO, 0.85))
-    # A lantern on each pier between niches (also at the tile's east edge,
-    # so the halves meet where tiles do).
-    for lx in range(0, w + 1, 160):
-        rect(c, lx - 1, wall_top + 30, lx + 1, wall_top + 44, IRON)
-        c.put(c.mask(lambda p, lx=lx: p.poly([(lx - 7, wall_top + 44), (lx + 7, wall_top + 44), (lx + 5, wall_top + 62), (lx - 5, wall_top + 62)])), (250, 220, 150))
-        rect(c, lx - 8, wall_top + 42, lx + 8, wall_top + 45, IRON)
-        c.light(c.mask(lambda p, lx=lx: p.ellipse(lx, wall_top + 54, 28, 24), blur=10), LAMP, 0.35)
-    # A vine along the coping.
-    vine = [(x, wall_top + 6 + 6 * math.sin(x * math.tau / 160)) for x in np.linspace(0, w, 80)]
-    c.put(c.mask(lambda p: p.line(vine, 1.6)), LEAF_DARK)
-    c.put(c.mask(lambda p: [p.ellipse(x, y + 3, 4, 3) for (x, y) in vine[::3]]), LEAF)
-    rect(c, 0, h - 10, w, h, scale(STUCCO, 0.75))
+    wash(c, (0, wall_top, w, h), (179, 146, 119))
+    molding(c, 0, w, wall_top - 10, 11, TERRACOTTA)
+    molding(c, 0, w, wall_top + 4, 7, scale(STUCCO, .83))
+    for cx in (80, 240):
+        niche = c.mask(lambda p: p.arch(cx - 43, wall_top + 32, cx + 43, h - 28))
+        c.put(niche, (134, 105, 93))
+        inside = c.mask(lambda p: p.arch(cx - 35, wall_top + 39, cx + 35, h - 28))
+        c.paint(inside, c.ramp([(wall_top + 39, (88, 80, 85)), (h - 28, (148, 117, 103))]))
+        for x in range(cx - 28, cx + 29, 14):
+            c.put(c.mask(box(x, wall_top + 40, x + 1.5, h - 28)) * inside, (67, 69, 72), .67)
+        for y in range(wall_top + 66, h - 28, 22):
+            c.put(c.mask(box(cx - 35, y, cx + 35, y + 1.2)) * inside, (103, 99, 93))
+        molding(c, cx - 46, cx + 46, h - 28, 6, (153, 119, 94))
+    for lx in (0, 160, w):
+        c.light(c.mask(lambda p: p.ellipse(lx, wall_top + 78, 38, 46), blur=12), LAMP, .32)
+        rect(c, lx - 1, wall_top + 29, lx + 1, wall_top + 44, IRON)
+        c.put(c.mask(lambda p: p.poly([(lx - 7, wall_top + 44), (lx + 7, wall_top + 44),
+                                      (lx + 5, wall_top + 62), (lx - 5, wall_top + 62)])), LAMP)
+        molding(c, lx - 8, lx + 8, wall_top + 42, 4, IRON)
+        molding(c, lx - 6, lx + 6, wall_top + 60, 3, IRON)
+    vine = [(x, wall_top + 18 + 8 * math.sin(x * math.tau / 160)) for x in range(-16, w + 17, 4)]
+    c.put(c.mask(lambda p: p.line(vine, 2)), LEAF_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, y + (4 if x % 16 else -4), 5, 3)
+                            for x, y in vine if x % 8 == 0]), LEAF)
+    molding(c, 0, w, h - 9, 9, (119, 93, 77))
 
 
 def courtyard_ground(c, k):

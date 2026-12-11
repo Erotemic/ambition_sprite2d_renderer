@@ -20,7 +20,7 @@ from ._appliance_art import projection, depth
 
 BASE_ROWS = [
     ("idle", 8, 140), ("walk", 12, 100), ("run", 12, 84),
-    ("turnaround", 5, 44), ("notice", 6, 100), ("windup", 6, 110), ("attack_side", 13, 66),
+    ("turnaround", 5, 44), ("notice", 6, 100), ("windup", 6, 110), ("attack_side", 22, 65),
     ("hit", 5, 90), ("death", 10, 100), ("death_idle", 4, 200),
 ]
 # True opposite-facing artwork, not a reflection of the occupied slot.
@@ -96,8 +96,10 @@ def pose(anim, frame, frames):
     if anim == 'windup':
         return replace(READY, bob=4+.5*s, spirit=1.4+.04*s, curl=-.625)
     if anim == 'attack_side':
-        # The game moves the actor during the rush. Tilt the case, not its origin.
-        return _keys(t, [(0,READY),(.08,RUSH),(.19,RUSH),(.39,SPENT),(.70,SPENT),(1,IDLE)])
+        # Eight frames of windup, three frames of rush, eleven frames of recovery.
+        return _keys(frame/frames, [(0,IDLE),(4/frames,READY),(7/frames,READY),
+                   (8/frames,RUSH),(10/frames,RUSH),(11/frames,SPENT),
+                   (16/frames,SPENT),(21/frames,IDLE)])
     if anim == 'hit':
         hit = replace(IDLE, pitch=-12, bob=-2, spirit=.66, curl=-.6, cord=-1)
         return _keys(t, [(0,IDLE),(.25,hit),(.55,hit),(1,IDLE)])
@@ -420,6 +422,15 @@ def _view_frame(p, t, yaw, *, mirrored=False, prop_form=False):
             _lever_art(_local(c),yaw)
     if not prop_form:
         draw_spirit(c,case,p,root=P(*OCCUPIED_SLOT),yaw=yaw)
+        if p.lean>.75:
+            # Light the lower edge of the chassis during the ram.
+            with c.part('hot_bumper',key=('hot_bumper',yaw),at=center,degrees=case.angle):
+                if not c.cached:
+                    edge=[P(20,16*side,13),P(28,16*side,11),P(28,12*side,15),
+                          P(28,-12*side,15),P(28,-16*side,11)]
+                    c.line(edge,'#9d502c',5.0)
+                    c.line(edge,'#eb9c4a',2.8)
+                    c.line(edge[1:4],'#fce4a1',1.35)
     return c.finish(ground_lock=prop_form or p.dead==1)
 
 
@@ -443,7 +454,7 @@ def _render_frame(anim,i,n):
 
 # The runtime uses the same parent-relative interpolation as the preview.
 # Deforming cable/ghost textures can step independently of these transforms.
-TRACK_PARENTS={'lever':'case','spirit_body':'case','spirit_face':'case','cord':'case'}
+TRACK_PARENTS={'lever':'case','spirit_body':'case','spirit_face':'case','cord':'case','hot_bumper':'case'}
 for label in ('far_rear','far_fore','near_rear','near_fore'):
     TRACK_PARENTS.update({label+'_upper':'case',label+'_lower':label+'_upper',
                           label+'_joint':label+'_upper',label+'_foot':label+'_lower'})

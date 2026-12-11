@@ -50,9 +50,7 @@ RGBA = Tuple[int, int, int, int]
 SUPER = 4
 
 OUTLINE: RGBA = (22, 14, 30, 255)
-PLUM: RGBA = (74, 36, 78, 255)
 PLUM_DARK: RGBA = (46, 22, 52, 255)
-PLUM_LIGHT: RGBA = (112, 62, 116, 255)
 WOOD: RGBA = (70, 40, 34, 255)
 WOOD_LIGHT: RGBA = (108, 66, 52, 255)
 BRASS: RGBA = (204, 156, 72, 255)
@@ -97,8 +95,9 @@ class _Canvas:
         self.img.alpha_composite(layer.filter(ImageFilter.GaussianBlur(blur * SUPER)))
         self.d = blending_draw(self.img)
 
-    def done(self) -> Image.Image:
-        return self.img.resize(self.size, Image.Resampling.LANCZOS)
+    def done(self, scale: int = 1) -> Image.Image:
+        w, h = self.size
+        return self.img.resize((w * scale, h * scale), Image.Resampling.LANCZOS)
 
 
 # --- the haunt: what makes any prop spooky ----------------------------------------
@@ -228,43 +227,45 @@ def _ghost_flame(c: _Canvas, x: float, y: float, h: float, t: float) -> None:
 def spectral_gap(t: float) -> Image.Image:
     """The SPECTRAL GAP: a hole in the floor, its two eigenvalue bands with
     the dark gap between them, and the level GIMBAL that steadies the room."""
-    W, H = 256, 144
+    W, H = 256, 224
     c = _Canvas((W, H))
-    floor = 64.0  # the floor line the hole is cut in
-    # The floor's lip on either side, cracked marble.
-    c.rect(0, floor, 40, H, MARBLE_B)
-    c.rect(W - 40, floor, W, H, MARBLE_B)
-    for x0 in (0, W - 40):
-        for k in range(0, 40, 10):
-            c.rect(x0 + k, floor, x0 + k + 10, floor + 6, MARBLE_A if (k // 10) % 2 == 0 else MARBLE_B, w=0.8)
-    _shade_and_grime(c, seed=3)
-    # The hole: a void with a ragged rim, stars of the far side deep in it.
-    rim = [(40, floor)] + [(40 + k * 11.0, floor + 3.0 * math.sin(k * 1.7)) for k in range(1, 16)] + [(W - 40, floor), (W - 40, H), (40, H)]
-    c.poly(rim, VOID)
+    floor = H / 3
+    # The opening starts at the contact surface on each bank.
+    c.rect(0, floor, W, H, VOID, outline=None)
+    for edge, inside in ((0, 24), (W, W - 24)):
+        c.poly([(edge, floor), (inside, floor + 42),
+                (inside, H), (edge, H)], (39, 28, 51, 255), outline=None)
+        c.line([(edge, floor), (inside, floor + 42), (inside, H)], (84, 60, 83, 255), 1.5)
+        for course in range(1, 7):
+            y = floor + course * 20
+            x = edge + (inside - edge) * min(1.0, (y - floor) / 42)
+            c.line([(edge, y), (x, y + 4)], PLUM_DARK, 1.8)
+    _shade_and_grime(c, top=.64, bottom=.74, seed=3)
     rng = np.random.default_rng(7)
-    for _ in range(30):
-        x, y = 46 + rng.random() * (W - 92), floor + 30 + rng.random() * (H - floor - 30)
-        c.ellipse(x - 0.6, y - 0.6, x + 0.6, y + 0.6, fill=_a(TEAL_CORE, 0.3 + 0.5 * rng.random()), outline=None)
-    # Light wells up the rim and out through cracks in the floor.
-    c.glow(lambda d: d.line([(px * SUPER, py * SUPER) for px, py in rim[:17]], fill=_a(TEAL, 0.9), width=int(4 * SUPER)), 2.5)
-    for pts in (((40, floor + 2), (30, floor + 10), (22, floor + 8), (12, floor + 22)),
-                ((W - 40, floor + 2), (W - 28, floor + 12), (W - 20, floor + 9), (W - 6, floor + 26)),
-                ((40, floor + 30), (28, floor + 44), (34, floor + 60))):
-        _glow_crack(c, pts, 0.7 + 0.3 * math.sin(t * math.tau))
-    # Ghost hands reaching up out of the gap, swaying.
-    for k, (hx, hh) in enumerate(((80, 46), (124, 38), (176, 52))):
-        _ghost_hand(c, hx, H - 4, hh, 8.0 * math.sin(t * math.tau + k * 2.0), 0.55 + 0.25 * math.sin(t * math.tau + k))
-    # The eigenvalue bands: lambda-1 near the lip, lambda-2 deep, both
-    # breathing; between them, the dark gap (the stabilizing distance).
-    breathe = 0.5 + 0.5 * math.sin(t * math.tau)
-    for y, strength in ((floor + 22.0, 1.0), (floor + 64.0, 0.75)):
-        c.glow(lambda d, y=y, s=strength: d.rectangle(c.p(46, y - 3, W - 46, y + 3), fill=_a(TEAL, (0.6 + 0.3 * breathe) * s)), 3.0)
-        c.line([(46, y), (W - 46, y)], _a(TEAL_CORE, 0.9 * strength), w=1.0)
-    # The gap between them: spectral ticks measuring it.
+    for _ in range(35):
+        x = rng.uniform(28, W - 28)
+        y = rng.uniform(floor + 14, H - 4)
+        radius = rng.uniform(.35, .85)
+        c.ellipse(x - radius, y - radius, x + radius, y + radius,
+                  fill=_a(TEAL_CORE, rng.uniform(.14, .49)), outline=None)
+    for k, (hx, hh) in enumerate(((65, 34), (147, 37), (195, 47))):
+        _ghost_hand(c, hx, H - 4, hh, 8 * math.sin(t * math.tau + k * 2),
+                    .32 + .17 * math.sin(t * math.tau + k))
+    # The upper and lower bands mark the distance between the eigenvalues.
+    breathe = .5 + .5 * math.sin(t * math.tau)
+    for y, width, strength in ((floor + 25, 89, .82), (floor + 96, 74, .60)):
+        band = [(W / 2 + x, y + 3 * math.cos(x / width * math.pi))
+                for x in np.linspace(-width, width, 32)]
+        c.glow(lambda d: d.line([c.p(x, y) for x, y in band], fill=_a(TEAL, strength),
+                                width=int((4 + breathe * 2) * SUPER)), 4)
+        c.line(band, _a(TEAL_CORE, strength), 1.0)
+        for side in (-1, 1):
+            x = W / 2 + side * (width - 6)
+            c.ellipse(x - 2, y - 5, x + 2, y - 1, fill=_a(TEAL, strength), outline=None)
     gx = W / 2
-    c.line([(gx, floor + 26), (gx, floor + 60)], _a(TEAL_CORE, 0.8), w=0.8)
-    for y in (floor + 26, floor + 60):
-        c.line([(gx - 5, y), (gx + 5, y)], _a(TEAL_CORE, 0.8), w=0.8)
+    c.line([(gx, floor + 31), (gx, floor + 94)], _a(TEAL_CORE, .52), .8)
+    for y in (floor + 31, floor + 94):
+        c.line([(gx - 6, y), (gx + 6, y)], _a(TEAL_CORE, .72), .9)
     # The gimbal: ghostly rings hanging level over the hole, their light
     # running round them (the rings never tilt: that is the point).
     cx, cy = gx, floor - 30.0
@@ -292,44 +293,40 @@ def spectral_gap(t: float) -> Image.Image:
 
 
 def wallpaper_panel(t: float) -> Image.Image:
-    """A WALL SECTION: plum damask of ellipses and their axes, a wainscot of
-    dark wood below, a strip of paper peeling.
+    """Draw one section of worn fabric and walnut paneling.
 
-    It tiles side by side: the damask and the wainscot repeat each quarter of
-    the width, the rail runs off both edges, and the grime and the fog wrap
-    round, so a wall of panels shows no seam. A room lays panels a whole or a
-    quarter panel apart (the haunted wing's generator), so nothing drawn
-    crosses a quarter line: the damask, the wainscot's panels, the scratches,
-    the peel and the stain each stand between two."""
-    W, H = 192, 256
-    c = _Canvas((W, H))
-    c.rect(0, 0, W, H, PLUM, outline=None)
-    for row in range(6):
-        for col in range(W // 48):
-            x = col * 48 + (36 if row % 2 else 12)
-            y = 16 + row * 30
-            c.ellipse(x - 9, y - 6, x + 9, y + 6, outline=PLUM_LIGHT, w=0.8)
-            c.line([(x - 9, y), (x + 9, y)], PLUM_LIGHT, w=0.5)
-            c.line([(x, y - 6), (x, y + 6)], PLUM_DARK, w=0.5)
-    # The wainscot and its rail.
-    c.rect(0, 188, W, H, WOOD, outline=None)
-    c.rect(-4, 184, W + 4, 190, WOOD_LIGHT)
-    for x in range(6, W, 48):
-        c.rect(x, 198, x + 36, H - 10, WOOD, outline=WOOD_LIGHT, w=0.8)
-    # The peeling strip: a curl of paper off the seam, its back pale.
-    c.poly([(120, 40), (136, 44), (140, 92), (128, 86)], (196, 176, 190, 255))
-    c.poly([(120, 40), (128, 86), (122, 96)], PLUM_DARK)
-    _shade_and_grime(c, top=0.45, bottom=0.6, seed=5, wrap_x=True)
-    # Claw scratches torn down the paper, teal in them.
-    for k in range(4):
-        _glow_crack(c, [(56 + k * 7, 70 + k * 3), (62 + k * 7, 110 + k * 2), (60 + k * 7, 150)], 0.6)
-    # A water stain shaped like a face, watching.
-    c.ellipse(150, 120, 186, 166, fill=(52, 30, 58, 150), outline=None)
-    _eyes_in_dark(c, 168, 136, t, 2.2)
-    # Ectoplasm running down from the cornice; fog at the skirting.
-    _drips(c, (14, 70, 104, 168), 0, t, 18.0)
-    _fog(c, H - 4, t, 0.8, wrap_x=True)
-    return c.done()
+    Each quarter must repeat. Wall placements can overlap by part of a tile.
+    """
+    del t
+    w, h = 48, 256
+    c = _Canvas((w, h))
+    c.rect(0, 0, w, h, (60, 41, 70, 255), outline=None)
+    c.rect(6, 12, 42, 181, (67, 45, 75, 255), outline=None)
+    for x in (6, 42):
+        c.line([(x, 12), (x, 181)], (103, 73, 106, 255), .7)
+    for y in range(26, 174, 33):
+        for offset in (-4, 4):
+            cy = y + offset
+            c.ellipse(18, cy - 5, 30, cy + 5, outline=(113, 79, 113, 255), w=.8)
+        c.ellipse(23, y - 1, 25, y + 1, fill=(154, 119, 130, 255), outline=None)
+    c.rect(0, 0, w, 8, PLUM_DARK, outline=None)
+    c.line([(0, 9), (w, 9)], (135, 98, 111, 255), 1.2)
+    c.rect(0, 182, w, h, (60, 36, 41, 255), outline=None)
+    c.rect(0, 182, w, 188, WOOD_LIGHT, outline=None)
+    c.line([(0, 184), (w, 184)], (151, 110, 86, 255), 1.2)
+    c.rect(6, 195, 42, 245, PLUM_DARK, outline=None)
+    c.rect(8, 198, 40, 242, (76, 47, 47, 255), outline=None)
+    c.line([(8, 242), (40, 242)], WOOD_LIGHT, 1.2)
+    c.rect(0, 248, w, h, OUTLINE, outline=None)
+    # A narrow flap of fabric with exposed backing.
+    c.poly([(8, 21), (15, 33), (12, 56), (9, 39)], (114, 88, 107, 255))
+    c.line([(11, 54), (15, 83), (14, 99)], (46, 33, 54, 255), .9)
+    _shade_and_grime(c, top=.62, bottom=.74, seed=5, wrap_x=True)
+    tile = c.done(scale=2)
+    panel = Image.new("RGBA", (tile.width * 4, tile.height))
+    for x in range(0, panel.width, tile.width):
+        panel.paste(tile, (x, 0))
+    return panel
 
 
 def room_door(t: float) -> Image.Image:
@@ -585,8 +582,8 @@ def floor_strip(t: float) -> Image.Image:
 
 #: Each prop: (its drawing, its canvas, its idle frames and frame time).
 PROPS: Dict[str, Tuple[Callable[[float], Image.Image], Tuple[int, int], int, int]] = {
-    "hylbert_spectral_gap": (spectral_gap, (256, 144), 8, 120),
-    "hylbert_wallpaper_panel": (wallpaper_panel, (192, 256), 6, 160),
+    "hylbert_spectral_gap": (spectral_gap, (256, 224), 8, 120),
+    "hylbert_wallpaper_panel": (wallpaper_panel, (384, 512), 1, 1000),
     "hylbert_room_door": (room_door, (96, 168), 4, 140),
     "hylbert_lift_gate": (lift_gate, (96, 168), 4, 160),
     "hylbert_treasury_seal": (treasury_seal, (96, 168), 8, 120),

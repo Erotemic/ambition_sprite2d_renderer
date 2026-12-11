@@ -20,10 +20,10 @@ TARGET_NAME = "barrow_wight"
 DISPLAY_NAME = "Barrow Wight"
 FRAME_SIZE = (320, 288)
 CX, GROUND = 133.0, 252.0
-WINDUP_S, ACTIVE_S, RECOVER_S = 0.64, 0.16, 0.8
+WINDUP_S, ACTIVE_S, RECOVER_S = 0.70, 0.15, 0.75
 ROWS = [
     ("idle", 12, 120), ("walk", 12, 105), ("run", 12, 85),
-    ("notice", 8, 90), ("windup", 8, 80), ("attack_side", 32, 50),
+    ("notice", 8, 90), ("windup", 14, 50), ("attack_side", 32, 50),
     ("hit", 5, 85), ("death", 14, 90),
 ]
 LOOPS = {"idle", "walk", "run", "windup"}
@@ -104,22 +104,22 @@ def pose(anim, i, n):
     if anim == 'notice':
         return Pose(lean=4-12*math.sin(math.pi*t), hand_y=-65-10*math.sin(math.pi*t),
                     weapon_angle=36-12*math.sin(math.pi*t), cloth=5*math.sin(math.pi*t))
-    if anim == 'windup':
-        # Match the held startup pose in the attack row.
-        return Pose(lean=-9, bob=-2, hand_x=10, hand_y=-151+1.3*math.sin(p),
-                    weapon_angle=-125+2*math.sin(p), cloth=-6)
-    if anim == 'attack_side':
-        a = WINDUP_S / (WINDUP_S + ACTIVE_S + RECOVER_S)
-        b = (WINDUP_S + ACTIVE_S) / (WINDUP_S + ACTIVE_S + RECOVER_S)
-        impact = a+.045
-        def k(keys): return track(t, keys)
+    if anim in ('windup', 'attack_side'):
+        duration = WINDUP_S + ACTIVE_S + RECOVER_S
+        impact = WINDUP_S / duration
+        recovery = (WINDUP_S + ACTIVE_S) / duration
+        raised = .16 / duration
+        release = impact - .09
+        # The windup row ends at the first pose of the live strike.
+        clock = i/n * (impact if anim == 'windup' else 1.)
+        def k(keys): return track(clock, keys)
         return Pose(
-            lean=k([(0,-9),(a,-9),(impact,24),(b,24),(.76,17),(1,4)]),
-            bob=k([(0,-2),(a,-2),(impact,7),(b,7),(.76,5),(1,0)]),
-            hand_x=k([(0,10),(a,10),(impact,48),(b,48),(.76,42),(1,36)]),
-            hand_y=k([(0,-151),(a,-151),(impact,-56),(b,-56),(.76,-58),(1,-65)]),
-            weapon_angle=k([(0,-125),(a,-125),(impact,32),(b,32),(.76,31),(1,36)]),
-            cloth=k([(0,-6),(a,-6),(impact,12),(.75,8),(1,0)]),
+            lean=k([(0,4),(raised,-9),(release,-9),(impact,24),(recovery,24),(.76,17),(1,4)]),
+            bob=k([(0,0),(raised,-2),(release,-2),(impact,7),(recovery,7),(.76,5),(1,0)]),
+            hand_x=k([(0,36),(raised,10),(release,10),(impact,48),(recovery,48),(.76,42),(1,36)]),
+            hand_y=k([(0,-65),(raised,-151),(release,-151),(impact,-56),(recovery,-56),(.76,-58),(1,-65)]),
+            weapon_angle=k([(0,36),(raised,-125),(release,-125),(impact,32),(recovery,32),(.76,31),(1,36)]),
+            cloth=k([(0,0),(raised,-6),(release,-6),(impact,12),(.75,8),(1,0)]),
         )
     if anim == 'hit':
         r=math.sin(math.pi*t)
@@ -239,7 +239,7 @@ def _render_frame(anim, i, n):
     for k in range(3): d.line([W(-4+k*3,-4),W(-4+k*3,2)],BONE_D,1)
 
     # A small attached impact burst marks the instant the stone lands.
-    if anim=='attack_side' and .445 <= i/max(1,n-1) <= .52:
+    if anim=='attack_side' and 14 <= i < 17:
         at=W(83,8)
         for v in ((17,-16),(25,-4),(19,4)):
             d.line([add(at,(v[0]*.3,v[1]*.3)),add(at,v)],STONE_L,2)

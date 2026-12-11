@@ -45,6 +45,7 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
+from ._hotel_surfaces import wash
 from ._town_kit import Pen, box, mix, scale
 from PIL import Image, ImageDraw
 from .eureka_props import Batch, edge_line, panels
@@ -368,10 +369,23 @@ def stage(c, k):
     """The ballroom as one game-show stage: a back wall with three alcoves."""
     del k
     g = STAGE_FLOOR
-    wall = c.mask(box(16, CEILING, STAGE_W - 16, g))
-    c.paint(wall, c.ramp([(CEILING, (32, 27, 42)), (360, (62, 43, 53)), (g, (48, 31, 40))]))
+    wash(c, (16, CEILING, STAGE_W - 16, g), (57, 38, 49), cloth=(52, 64, (102, 72, 81)))
 
     def draw(p):
+        # Fan-shaped plaster reliefs above the three stage doors.
+        for cx in ALCOVES:
+            y = 264
+            p.ellipse(cx, y, 108, 72, (47, 31, 43))
+            p.ellipse(cx, y + 1, 103, 65, (64, 42, 50))
+            for angle in np.linspace(math.pi * 1.06, math.pi * 1.94, 11):
+                tip = (cx + 94 * math.cos(angle), y + 56 * math.sin(angle))
+                p.line([(cx, y), tip], 1.4, (126, 86, 66))
+            p.ellipse(cx, y, 14, 8, (155, 102, 68))
+        for x in (ALCOVES[0] - 170, ALCOVES[0] + 170, ALCOVES[1] + 170):
+            p.rect(x - 11, 150, x + 11, g - 10, (85, 49, 49))
+            p.rect(x - 6, 166, x - 3, g - 21, (133, 84, 58))
+            p.rect(x + 5, 166, x + 8, g - 21, (53, 31, 41))
+            _metal_strip(p, x - 14, 150, x + 14, 162)
         # The side curtains, drawn back and tied: narrow, so the stage is
         # the doors.
         left = [(CEILING, 16, 210), (100, 16, 180), (180, 16, 140), (270, 16, 104),
