@@ -25,7 +25,7 @@ TARGET_NAME = "exploding_mite_v2"
 
 ACTOR_METADATA = _mite_v2.actor_metadata(
     TARGET_NAME, character_id="npc_exploding_mite", display_name="Exploding Mite", mass_class="Light", trait="volatile",
-    live=(0.30, 0.52), head=(244.0, 240.0), chest=(196.0, 262.0), jaws=(266.0, 312.0),
+    live=(4 / 9, 6 / 9), head=(244.0, 240.0), chest=(196.0, 262.0), jaws=(266.0, 312.0),
     notes=["The SVG owns the part shapes; each leg segment, mandible and the fuse turn about their own joints.",
            "Each leg is a thigh and a shin solved to a foot target, so the feet stay planted while the body moves.",
            "The shell is drawn at three stages of the wind-up and the wick at three lengths; the spark is drawn twice to flicker.",

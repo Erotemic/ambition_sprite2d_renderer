@@ -25,7 +25,7 @@ TARGET_NAME = "dividing_mite_v2"
 
 ACTOR_METADATA = _mite_v2.actor_metadata(
     TARGET_NAME, character_id="npc_dividing_mite", display_name="Dividing Mite", mass_class="Medium", trait="replicator",
-    live=(0.32, 0.56), head=(292.0, 248.0), chest=(200.0, 268.0), jaws=(306.0, 306.0),
+    live=(5 / 10, 7 / 10), head=(292.0, 248.0), chest=(200.0, 268.0), jaws=(306.0, 306.0),
     notes=["The SVG owns the part shapes; each lobe, leg segment, feeler and mandible turns about its own joint.",
            "Each leg is a thigh and a shin solved to a foot target, so the feet stay planted while the body moves.",
            "death: the cleavage ring goes hot, then the two lobes pull apart to where the game stands the two halves."],
