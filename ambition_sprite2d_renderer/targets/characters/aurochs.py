@@ -27,7 +27,9 @@ from ...authoring.rig import add, rotate_point
 
 TARGET_NAME = "aurochs"
 FRAME_SIZE = (192, 160)
-ROWS = K.ENEMY_ROWS
+ROWS = [row for row in K.ENEMY_ROWS if row[0] not in ("windup", "attack_side")]
+ROWS.append(("attack_side", 20, 100))
+DRIVE_FRAMES = (0, 1, 2, 3, 4, 4, 4, 4, 5, 5, 5, 5)
 GROUND = 154.0
 
 ACTOR_METADATA = H.enemy_metadata(
@@ -35,6 +37,13 @@ ACTOR_METADATA = H.enemy_metadata(
     "The wild ox of the History dimension's Fertile Crescent, before anyone tamed it: a huge black bull with long "
     "ivory horns. It lowers its horns and paws the ground, then charges and tosses its horns up.",
 )
+ACTOR_METADATA["animation_bindings"]["action.melee.primary"] = {
+    "animation": "attack_side",
+    "events": [
+        {"t": 9 / 20, "event": "hitbox_active_start", "source": "aurochs.horns"},
+        {"t": 11 / 20, "event": "hitbox_active_end", "source": "aurochs.horns"},
+    ],
+}
 
 COAT = (58, 40, 34, 255)
 COAT_LIGHT = (100, 70, 54, 255)
@@ -51,6 +60,11 @@ STEAM = (240, 236, 230, 255)
 
 
 def _render_frame(anim: str, i: int, n: int):
+    if anim == "attack_side":
+        if i < 8:
+            anim, i, n = "windup", i % 4, 4
+        else:
+            anim, i, n = "drive", DRIVE_FRAMES[i - 8], 6
     t=K.phase(i,n,anim in K.LOOPS);c=math.tau*t
     f=K.Frame(FRAME_SIZE)
     hip=(58.,100.); sh=(117.,94.)
@@ -85,7 +99,7 @@ def _render_frame(anim: str, i: int, n: int):
         pitch=[27,31,33,27][i];head_shift=(-2,4);tail=18;eye='narrow';snort=.45+.25*math.sin(c)
         feet=[(65,149),(119,149),(43,149),[(137,149),(142,136),(116,138),(108,149)][i]]
         angles[3]=[0,-26,-44,0][i]
-    elif anim=='attack_side':
+    elif anim=='drive':
         # A drive from the rear hooves, shoulder surge with head low, then
         # toss against a planted foreleg and visibly compress on recovery.
         hip=[(54,102),(58,95),(66,93),(68,96),(64,105),(58,100)][i]

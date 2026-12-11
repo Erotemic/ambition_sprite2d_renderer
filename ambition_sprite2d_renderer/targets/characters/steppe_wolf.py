@@ -25,7 +25,9 @@ from ...authoring.rig import add, rotate_point
 
 TARGET_NAME = "steppe_wolf"
 FRAME_SIZE = (128, 96)
-ROWS = K.ENEMY_ROWS
+ROWS = [row for row in K.ENEMY_ROWS if row[0] not in ("windup", "attack_side")]
+ROWS.append(("attack_side", 14, 60))
+LUNGE_FRAMES = (1, 2, 3, 3, 4, 4, 5, 5)
 GROUND = 92.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -33,6 +35,13 @@ ACTOR_METADATA = K.enemy_metadata(
     "The blue-grey wolf of the Mongol founding story, on the Steppe of the History dimension. It lopes fast, crouches "
     "with its hackles up, and lunges with its jaws open.",
 )
+ACTOR_METADATA["animation_bindings"]["action.melee.primary"] = {
+    "animation": "attack_side",
+    "events": [
+        {"t": 6 / 14, "event": "hitbox_active_start", "source": "steppe_wolf.jaws"},
+        {"t": 8 / 14, "event": "hitbox_active_end", "source": "steppe_wolf.jaws"},
+    ],
+}
 
 FUR = (128, 144, 172, 255)
 FUR_SHADE = (88, 100, 132, 255)
@@ -43,6 +52,11 @@ NOSE = (34, 30, 38, 255)
 
 
 def _render_frame(anim: str, i: int, n: int):
+    if anim == "attack_side":
+        if i < 6:
+            anim, i, n = "windup", min(i, 3), 4
+        else:
+            anim, i, n = "lunge", LUNGE_FRAMES[i - 6], 6
     t = K.phase(i, n, anim in K.LOOPS)
     c = math.tau*t
     f = K.Frame(FRAME_SIZE)
@@ -82,7 +96,7 @@ def _render_frame(anim: str, i: int, n: int):
         sh=[(69,59),(67,60),(66,61),(68,60)][i]
         feet=[(43,89),(76,89),(22,89),(89,89)]
         arch=-5;head_shift=(3,2);pitch=9;jaw=.46+.10*math.sin(c);ear=29;tail=-7;hackle=1;eye='narrow'
-    elif anim=='attack_side':
+    elif anim=='lunge':
         # Loaded hocks, toe-off, flying extension, front-paw catch,
         # compressed landing, and neutral stance. Rear feet are behind
         # the pelvis at takeoff, not both hanging under the chest.
