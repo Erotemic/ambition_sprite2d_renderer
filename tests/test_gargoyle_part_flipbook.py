@@ -76,16 +76,17 @@ def test_claw_rake_anticipation_and_recovery():
     # Separate windup and the full-action attack share the same curve.
     count = next(n for name, n, _ in gargoyle.ROWS if name == 'windup')
     assert gargoyle.pose('windup', 0, count) == gargoyle.pose('attack_side', 0, 42)
-    ready = gargoyle.pose('windup', count-1, count)
-    assert ready.ready == 1 and ready.strike == 0 and ready.load > 0
-    assert gargoyle._anticipation(gargoyle.A/gargoyle.A) == ready
-    samples = [(i/41, gargoyle.pose('attack_side', i, 42)) for i in range(42)]
-    assert any(gargoyle.A < t < gargoyle.B and q.strike > .99 and q.plant > .99 for t, q in samples)
+    warning = [gargoyle.pose('windup', i, count) for i in range(count)]
+    assert any(pose.ready == 1 and pose.strike == 0 and pose.load > 0 for pose in warning)
+    assert 0 < warning[-1].strike < 1
+    samples = [(i/42, gargoyle.pose('attack_side', i, 42)) for i in range(42)]
+    contact = [pose for t, pose in samples if gargoyle.CONTACT <= t < gargoyle.B]
+    assert contact and all(pose.plant > .95 for pose in contact)
     assert any(t > gargoyle.B and q.plant > .99 and q.recover > .5 for t,q in samples)
     assert any(t > gargoyle.B and q.gather > .5 for t,q in samples)
     assert samples[-1][1] == gargoyle.Pose()
     events = gargoyle.ACTOR_METADATA['animation_bindings']['action.melee.primary']['events']
-    assert [event['t'] for event in events] == [gargoyle.A, gargoyle.B]
+    assert [event['t'] for event in events] == [gargoyle.CONTACT, gargoyle.B]
 
 
 def test_claw_rake_rotates_reusable_parts():

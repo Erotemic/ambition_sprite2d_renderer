@@ -26,8 +26,9 @@ BODY_BOX = (102, 108, 318, 261)
 WINDUP, ACTIVE, RECOVERY = .66, .18, .84
 TOTAL = WINDUP + ACTIVE + RECOVERY
 A, B = WINDUP / TOTAL, (WINDUP + ACTIVE) / TOTAL
+CONTACT = .72 / TOTAL
 ROWS = [('idle', 12, 90), ('walk', 16, 75), ('run', 16, 55),
-        ('turnaround', 5, 51), ('notice', 8, 65), ('windup', 12, 55),
+        ('turnaround', 5, 51), ('notice', 8, 65), ('windup', 12, 60),
         ('attack_side', 42, 40), ('hit', 9, 60), ('death', 21, 60),
         ('death_idle', 1, 200)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
@@ -45,7 +46,7 @@ ACTOR_METADATA = {
         'locomotion.run': {'animation': 'run', 'events': []},
         'locomotion.turnaround': {'animation': 'turnaround', 'events': []},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': A, 'event': 'hitbox_active_start', 'source': 'gargoyle.rake'},
+            {'t': CONTACT, 'event': 'hitbox_active_start', 'source': 'gargoyle.rake'},
             {'t': B, 'event': 'hitbox_active_end', 'source': 'gargoyle.rake'}]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
@@ -167,13 +168,11 @@ def pose(anim,i,n):
     if anim=='idle': return Pose(p)
     if anim in ('walk','run'):return Pose(p, .70 if anim=='walk' else 1.0)
     if anim=='notice':return Pose(notice=track(t,[(0,0),(.18,0),(.52,1),(1,.75)]))
-    if anim=='windup':return _anticipation(t)
-    if anim=='attack_side':
-        # The Slam uses a single full-action clock. The separate windup row
-        # samples exactly the same anticipation, not another preparation.
+    if anim in ('windup', 'attack_side'):
+        if anim == 'windup':
+            t *= CONTACT
         if t<=A:return _anticipation(t/A)
-        # Commit at hitbox activation, contact early in the active interval,
-        # then leave the paw planted until the body catches up to it.
+        # Keep the paw on the ground as the body moves forward.
         k=(t-A)/(B-A)
         if k<=1:
             ready=track(k,[(0,1),(.48,0),(1,0)])
