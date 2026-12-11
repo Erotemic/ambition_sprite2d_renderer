@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_painting_harbour
+  products:
+  - path: sprites/full/math_hotel_painting_harbour_actor.ron
+    sha256: 0d4fd6d1fba0d566bcbfe4ec484be9207200660bc22d69da00b0559639079d92
+  - path: sprites/full/math_hotel_painting_harbour_spritesheet.png
+    sha256: e3b9639afbf1c63a74596a51ba2aec86aa62336142881cbd78e9d80fef812096
+  - path: sprites/full/math_hotel_painting_harbour_spritesheet.ron
+    sha256: 73f7aca7027900b8711227f474c69b67e9d5e5126a32f61d2f915d56aa2ec9ee
+  - path: sprites/full/math_hotel_painting_harbour_spritesheet.yaml
+    sha256: cfec9fde4570ef0f3e5b31d7db72dfd3e138ef8945765c464776b56248ef74cc
+  - path: sprites/half/math_hotel_painting_harbour_spritesheet.png
+    sha256: 2205fd3f02a753d11c20c782054514a5159b03236d3c808e29294b759a77c20f
+  - path: sprites/half/math_hotel_painting_harbour_spritesheet.ron
+    sha256: 9e2762391599c80fc52854ed11c59b270b0e8296f8ff214e43dff55eb5f00efd
+  - path: sprites/potato/math_hotel_painting_harbour_spritesheet.png
+    sha256: 3f83c485cf72ad663aad0ca79ea3eaff0802e318c8e5ffba79f7f70d720822d9
+  - path: sprites/potato/math_hotel_painting_harbour_spritesheet.ron
+    sha256: 57b8052ee9329d1eceffcd99d11d49f34d17cb8017fcfc468ce29ac7c569dd36
+  - path: sprites/quarter/math_hotel_painting_harbour_spritesheet.png
+    sha256: 26d295fff8e70d1199dbe0aa6a92a06af04e232b3740b9675dd21b1194c20879
+  - path: sprites/quarter/math_hotel_painting_harbour_spritesheet.ron
+    sha256: d7f76f68f2d1098722f0d709f65dd4e3f645819a4b9d1cfbd8bde8230ee2a216
+  kind: image
+  id: sheet:math_hotel_painting_harbour
+  title: Math Hotel Painting Harbour
+  version_id: 37251c138b103649ef5b803181864fcbee853a98c84192260a3a7a5f880b2024
+  family: prop
+  category: props
+  generator: target:math_hotel_painting_harbour
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: low quality, but I don't hate it. I think we need some sort of common ornate frame, with a super simple
+    picture in it would be funny. The frame code can be reusable for other props.
+  issues: []
+  created_at: '2026-12-11T15:59:18Z'
+  updated_at: '2026-12-11T15:59:18Z'
+  reviewed_at: '2026-12-11T15:59:18Z'
+history: []

@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_desk_chair
+  products:
+  - path: sprites/full/math_hotel_desk_chair_actor.ron
+    sha256: 6d89ba5cafdfc7e3777f714a1bfad22a0c223b5c56ecc6f9ee0362388278e20a
+  - path: sprites/full/math_hotel_desk_chair_spritesheet.png
+    sha256: 749d130ee477d246268cc7c057d5d6c3bc09fa70755e3256e99af9ef0e2543af
+  - path: sprites/full/math_hotel_desk_chair_spritesheet.ron
+    sha256: bfe49d1bdbf9063da0305583225fd2a82f8aa7fbd6d557bd33df8fc9924195c4
+  - path: sprites/full/math_hotel_desk_chair_spritesheet.yaml
+    sha256: 66eba2c7cc09696caa813b66180f6414d0d3e4bc290e909b7a5ea14dbb01937c
+  - path: sprites/half/math_hotel_desk_chair_spritesheet.png
+    sha256: 1d94333c54925b909f925f56c5ac77123ab6aa948b1d2df8f8d215bdae267081
+  - path: sprites/half/math_hotel_desk_chair_spritesheet.ron
+    sha256: f919dbbef0112f9245982d8ca4d8308adabd325ec7dd45b715bfec4404d913e4
+  - path: sprites/potato/math_hotel_desk_chair_spritesheet.png
+    sha256: 4f6111430cf9a97de94ec33b4d9c6e1402d315ad6a96126d9313a4296245511a
+  - path: sprites/potato/math_hotel_desk_chair_spritesheet.ron
+    sha256: 96411c9794956b2690cc0fee985b5185d7dbc9baf29ce7ebf57b37d7b7d18ed9
+  - path: sprites/quarter/math_hotel_desk_chair_spritesheet.png
+    sha256: b3ed3f53508a32bd5aa7678d46246a972f1ccdc944ae0aafd8edab01a16124c2
+  - path: sprites/quarter/math_hotel_desk_chair_spritesheet.ron
+    sha256: 79de430466cb9ad9bf49510a41e45981f63e0f49148f9f2e6b3cceeda46d5a10
+  kind: image
+  id: sheet:math_hotel_desk_chair
+  title: Math Hotel Desk Chair
+  version_id: b1e775ba066a52c85e62414331faff24882acc3bb6d2581646906ef6af809d98
+  family: prop
+  category: props
+  generator: target:math_hotel_desk_chair
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: too simple, and the legs are very high.
+  issues: []
+  created_at: '2026-12-11T16:04:21Z'
+  updated_at: '2026-12-11T16:04:21Z'
+  reviewed_at: '2026-12-11T16:04:21Z'
+history: []

@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_painting_hylbert
+  products:
+  - path: sprites/full/math_hotel_painting_hylbert_actor.ron
+    sha256: 8d99b4fe196950b5ecabb82f2c514ceb9b1ba64443f555114c5b28de6ac66146
+  - path: sprites/full/math_hotel_painting_hylbert_spritesheet.png
+    sha256: edcca3d0d2529dd87b3f0bd1c2c6ba0cf5fcfd60b98b99c7acc142937e05a35e
+  - path: sprites/full/math_hotel_painting_hylbert_spritesheet.ron
+    sha256: 8883b74d3c9e4457fc26630288f4f835f88dcc57d12c9357541f031d5d5969af
+  - path: sprites/full/math_hotel_painting_hylbert_spritesheet.yaml
+    sha256: 4bbc9b96e18230d757fbf9b6ecec26f0bca00495e9875619ce76f7614ae59ffd
+  - path: sprites/half/math_hotel_painting_hylbert_spritesheet.png
+    sha256: 61436defce52e388a12b12d8dae472444520685e9ab87f77327755bd769be6ad
+  - path: sprites/half/math_hotel_painting_hylbert_spritesheet.ron
+    sha256: 3e22591dfa382a1c3d59b76383115a54d1473322643d26286f90e7ebdb8470ae
+  - path: sprites/potato/math_hotel_painting_hylbert_spritesheet.png
+    sha256: f3a581a7b879622f2af59a5072a59f4be33f6ed02bd550eef09d20795b023fb2
+  - path: sprites/potato/math_hotel_painting_hylbert_spritesheet.ron
+    sha256: 8bf2859afdd03d97134f2437550d6a4f0466d5c22d0da179a72a5edf109749f1
+  - path: sprites/quarter/math_hotel_painting_hylbert_spritesheet.png
+    sha256: 09420e577bbab5525bf81677e80d10b0bb39aee82a249396146848f675d89e5a
+  - path: sprites/quarter/math_hotel_painting_hylbert_spritesheet.ron
+    sha256: 31a3877e800787ae908550638f44bfb436ecbdcda59a82b318abf528c846b5fc
+  kind: image
+  id: sheet:math_hotel_painting_hylbert
+  title: Math Hotel Painting Hylbert
+  version_id: dbf880a14a0982493c08337f5e5f1c627a5d671e34d1588a7f661e0a671c37b7
+  family: prop
+  category: props
+  generator: target:math_hotel_painting_hylbert
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: low detail
+  issues: []
+  created_at: '2026-12-11T15:55:35Z'
+  updated_at: '2026-12-11T15:55:35Z'
+  reviewed_at: '2026-12-11T15:55:35Z'
+history: []

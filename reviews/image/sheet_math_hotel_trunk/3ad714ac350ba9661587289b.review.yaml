@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_trunk
+  products:
+  - path: sprites/full/math_hotel_trunk_actor.ron
+    sha256: 2f37bcbdaafa4a1a735c92119eeba1025eb1826d50df0d0909c4615d23218eea
+  - path: sprites/full/math_hotel_trunk_spritesheet.png
+    sha256: 0b337bd714ba320afd5d993c43db865a112b7b0d152f220db516d363cffc3fe3
+  - path: sprites/full/math_hotel_trunk_spritesheet.ron
+    sha256: 2f55041aa19cd600024073f0d7da5dd71825ccaadbd1d1793f80359140ab75af
+  - path: sprites/full/math_hotel_trunk_spritesheet.yaml
+    sha256: 3e266801de33db22dee4eafeca606fb9449f5fefb0faaf6fde50561d99abf0bc
+  - path: sprites/half/math_hotel_trunk_spritesheet.png
+    sha256: 28e71dc9f1db0f5b7818779e4d664753be113d521ae2f03fb96110a4a54e4ad9
+  - path: sprites/half/math_hotel_trunk_spritesheet.ron
+    sha256: 8b058be9fe80d492eb5aba236b0870af32b0a19a31f6ff62c8dffe33d9aab7f6
+  - path: sprites/potato/math_hotel_trunk_spritesheet.png
+    sha256: d74b992dd11367203e875795922579555b80b2354d4ee7bd40558e35a94dff9e
+  - path: sprites/potato/math_hotel_trunk_spritesheet.ron
+    sha256: 3fbee612362916c789bc0f2f6b913fc2189f930663ab7abcf8fd664b2426c8f6
+  - path: sprites/quarter/math_hotel_trunk_spritesheet.png
+    sha256: 91750d0a1c76bee8f9c653b5ebd1abf3044e71e04fdbdf516bcb01739f7cd071
+  - path: sprites/quarter/math_hotel_trunk_spritesheet.ron
+    sha256: d9f8b4ca22980af0a33c05ac5733eb9ae1effb72ff23af5fb3ac2913268030c2
+  kind: image
+  id: sheet:math_hotel_trunk
+  title: Math Hotel Trunk
+  version_id: 3ad714ac350ba9661587289b3558da9a2c88694ec99ea675d59e0948a7642d07
+  family: prop
+  category: props
+  generator: target:math_hotel_trunk
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: too simple.
+  issues: []
+  created_at: '2026-12-11T16:03:36Z'
+  updated_at: '2026-12-11T16:03:36Z'
+  reviewed_at: '2026-12-11T16:03:36Z'
+history: []

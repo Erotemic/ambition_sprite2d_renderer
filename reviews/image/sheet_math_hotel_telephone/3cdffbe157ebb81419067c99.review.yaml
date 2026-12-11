@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_telephone
+  products:
+  - path: sprites/full/math_hotel_telephone_actor.ron
+    sha256: 2babd479f12fd50a79744a274098a7caaea7daa75474dc9ced0e41d73b0b56e3
+  - path: sprites/full/math_hotel_telephone_spritesheet.png
+    sha256: 3592007b0d6eed59135f7b4f9df047ad7f6aa4a7fc8d9aca83850b392ee0c32a
+  - path: sprites/full/math_hotel_telephone_spritesheet.ron
+    sha256: 3f9665738c0097096304ed52321306e6a65233b0f0bc9a64370f75f0ab7f9aea
+  - path: sprites/full/math_hotel_telephone_spritesheet.yaml
+    sha256: 2760971547bf62bdf0a74346e225c4b9a2f3434273efc4e119ed1ba251144fbe
+  - path: sprites/half/math_hotel_telephone_spritesheet.png
+    sha256: b396ecf58490c8c4484376a4ce751f9dcdbc05c10929b86bbcd112ad3814c476
+  - path: sprites/half/math_hotel_telephone_spritesheet.ron
+    sha256: 99279a67f3978932c6532009a493d17d7296b4eeb1ac9da24a095d00d1784b35
+  - path: sprites/potato/math_hotel_telephone_spritesheet.png
+    sha256: ac603ad6b0e735c71abc067cc48b1c3d3c291870188c67228ffff22df7956816
+  - path: sprites/potato/math_hotel_telephone_spritesheet.ron
+    sha256: b5c9f9ee1df0dc55e14dcf3a943bddc99491a3bc123923dd2c06f7af3f426a34
+  - path: sprites/quarter/math_hotel_telephone_spritesheet.png
+    sha256: 51453c6dc37a49b372a6aacd45bd9a09847a05249c37f3318e6985f3ff678a45
+  - path: sprites/quarter/math_hotel_telephone_spritesheet.ron
+    sha256: 236babba262e7ca27c86897d5a6a502a839d26405a8107b1f7631de8945fce39
+  kind: image
+  id: sheet:math_hotel_telephone
+  title: Math Hotel Telephone
+  version_id: 3cdffbe157ebb81419067c99996750711d46e5aa6780c0996a6ae319e9305108
+  family: prop
+  category: props
+  generator: target:math_hotel_telephone
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: too simple.
+  issues: []
+  created_at: '2026-12-11T16:03:50Z'
+  updated_at: '2026-12-11T16:03:50Z'
+  reviewed_at: '2026-12-11T16:03:50Z'
+history: []

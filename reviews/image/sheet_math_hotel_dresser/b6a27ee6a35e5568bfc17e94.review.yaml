@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_dresser
+  products:
+  - path: sprites/full/math_hotel_dresser_actor.ron
+    sha256: f2f9be9632c242c40f18849694e3360964084af6226d971173c9c046308bca87
+  - path: sprites/full/math_hotel_dresser_spritesheet.png
+    sha256: 14a8e7e3dc533ce6f4b296c2b483952cf6cfa96f3783388cce7a553a08fea41d
+  - path: sprites/full/math_hotel_dresser_spritesheet.ron
+    sha256: 56aba98d00b748049accc38c7e877e71599e48571869707f0854e5d0182c8fe3
+  - path: sprites/full/math_hotel_dresser_spritesheet.yaml
+    sha256: ec815045aeb353e1d370bf31c05f6495dd1aa891e6d92d43273ee34f05157aa1
+  - path: sprites/half/math_hotel_dresser_spritesheet.png
+    sha256: 5f5f0effa3396ef414b4be1d9ad0707ab02bd495ed0f60ab4d2ac113c77373ae
+  - path: sprites/half/math_hotel_dresser_spritesheet.ron
+    sha256: e5b1d624c835280aef512bd7a2b836ef5a7ebfd03dc6bdc8b3a32b8ec384df44
+  - path: sprites/potato/math_hotel_dresser_spritesheet.png
+    sha256: bc3ba89e10ee3c094924fe60a1175cc8007bf50c8379d84c17d83d6f4d733f61
+  - path: sprites/potato/math_hotel_dresser_spritesheet.ron
+    sha256: 639b09208cd5082f1e8d072fb972e47dc50a517df41afe16edcc70f7b6aad999
+  - path: sprites/quarter/math_hotel_dresser_spritesheet.png
+    sha256: 8662cc2c44be2502d1b7438549be00f5c0bf1baf16d952fb139f4752835be861
+  - path: sprites/quarter/math_hotel_dresser_spritesheet.ron
+    sha256: 3f53a7af970213805263e8987df92049bc63a0e685899183f42d12bda77e31e6
+  kind: image
+  id: sheet:math_hotel_dresser
+  title: Math Hotel Dresser
+  version_id: b6a27ee6a35e5568bfc17e94cfd5c9c8b4933928b8eaa6fdbc61f9e384122219
+  family: prop
+  category: props
+  generator: target:math_hotel_dresser
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: low quality, needs more detail. Watch out for the jar about to tip off.
+  issues: []
+  created_at: '2026-12-11T15:56:47Z'
+  updated_at: '2026-12-11T15:56:47Z'
+  reviewed_at: '2026-12-11T15:56:47Z'
+history: []

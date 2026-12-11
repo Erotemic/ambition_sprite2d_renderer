@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:math_hotel_armchair
+  products:
+  - path: sprites/full/math_hotel_armchair_actor.ron
+    sha256: d9c625768c8d659b769d9a13e622c0d3460dac36c02f92b81e2a717c549362dc
+  - path: sprites/full/math_hotel_armchair_spritesheet.png
+    sha256: 66daa09b61ab013fbe027f93108bd2eabe48c651e7650ad17b03227135cbc744
+  - path: sprites/full/math_hotel_armchair_spritesheet.ron
+    sha256: 5e8a2ef155b5d4b4a91f89db74592a63cae0098c50799236ae29aa6229c409af
+  - path: sprites/full/math_hotel_armchair_spritesheet.yaml
+    sha256: 6b52a2d9ff81c4e72040d60ec864dfdedfda8544f437953c83ebad6a80b1bf8c
+  - path: sprites/half/math_hotel_armchair_spritesheet.png
+    sha256: 5f7b00810d9b410330e0f40b4c2f4c9d2ae44c8b1658d6c80334fa4db9d05f84
+  - path: sprites/half/math_hotel_armchair_spritesheet.ron
+    sha256: 5271c7fdee3a1bc958863cb7491d99de6b386b06d50a9f25ccdc1bf1c7b38ed6
+  - path: sprites/potato/math_hotel_armchair_spritesheet.png
+    sha256: 5865905c9f93ed31756f4fd16e04d80c91abe774d3694784845864fadd0d4249
+  - path: sprites/potato/math_hotel_armchair_spritesheet.ron
+    sha256: 88ac91db4997ff27a8f06927e873f88e682801320455b97a60fab4592bb6ed60
+  - path: sprites/quarter/math_hotel_armchair_spritesheet.png
+    sha256: 6b4449f7a7abff5382184c7f87af16be460ffe6ec8f722288e4e1ebdf965cb1f
+  - path: sprites/quarter/math_hotel_armchair_spritesheet.ron
+    sha256: 38383b0305e8d08f30bac2d1b72c4f54fe49b7c681fdca3cac028d36d9bf8005
+  kind: image
+  id: sheet:math_hotel_armchair
+  title: Math Hotel Armchair
+  version_id: bb00c761c6c9ca16cf2b5a9627e650ad6e1659dc6fd9be2656dd9c4f731fbcad
+  family: prop
+  category: props
+  generator: target:math_hotel_armchair
+  part: ''
+current:
+  score: 2.0
+  label: Replace
+  notes: Low quality,
+  issues: []
+  created_at: '2026-12-11T15:57:02Z'
+  updated_at: '2026-12-11T15:57:02Z'
+  reviewed_at: '2026-12-11T15:57:02Z'
+history: []
