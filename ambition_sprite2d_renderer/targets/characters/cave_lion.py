@@ -26,7 +26,7 @@ from ._wild_cat_scene import at, segment, INK
 
 TARGET_NAME = "cave_lion"
 FRAME_SIZE = (192, 128)
-ROWS = K.ENEMY_ROWS
+ROWS = V.pounce_rows(80, 9)
 GROUND = 120.0
 
 ACTOR_METADATA = H.enemy_metadata(
@@ -150,7 +150,7 @@ def _tune(p,anim,i,n):
 
 
 def _render_frame(anim,i,n):
-    return V.render(FRAME_SIZE,GROUND,REST,_body,_head,_leg,_tail,anim,i,n,_tune)
+    return V.render(FRAME_SIZE,GROUND,REST,_body,_head,_leg,_tail,*V.pounce_sample(anim,i,n),tune=_tune)
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:

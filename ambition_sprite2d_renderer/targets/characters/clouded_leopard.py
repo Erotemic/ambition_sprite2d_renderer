@@ -32,7 +32,7 @@ from ._wild_cat_scene import at, segment, INK
 
 TARGET_NAME = "clouded_leopard"
 FRAME_SIZE = (224, 128)
-ROWS = K.ENEMY_ROWS
+ROWS = V.pounce_rows(55, 8)
 GROUND = 121.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -168,10 +168,11 @@ def _tail(c,p):
 def _tune(p,anim,i,n):
     if anim=='walk':p.head=1.;p.tail_up=.07
     if anim=='windup':p.head=2.;p.tilt=0.
+    if anim=='attack_side':p.air*=1.2
 
 
 def _render_frame(anim,i,n):
-    return V.render(FRAME_SIZE,GROUND,REST,_body,_head,_leg,_tail,anim,i,n,_tune)
+    return V.render(FRAME_SIZE,GROUND,REST,_body,_head,_leg,_tail,*V.pounce_sample(anim,i,n),tune=_tune)
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:

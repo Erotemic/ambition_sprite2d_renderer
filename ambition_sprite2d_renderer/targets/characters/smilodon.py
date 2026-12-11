@@ -26,7 +26,7 @@ from ._wild_cat_scene import at, segment, INK
 
 TARGET_NAME = "smilodon"
 FRAME_SIZE = (192, 128)
-ROWS = K.ENEMY_ROWS
+ROWS = V.pounce_rows(85, 10)
 GROUND = 122.0
 ACTOR_METADATA = A.enemy_metadata(
     TARGET_NAME, "Smilodon", "beringia", "Quadruped", "Large", "Heavy", "Walk", ["cat", "sabre", "pounce"],
@@ -143,11 +143,16 @@ def _tail(c,p):
 
 def _tune(p,anim,i,n):
     if anim=='notice':p.jaw=min(1.,p.jaw*2.4)
-    if anim=='attack_side':p.jaw=max(p.jaw,.65*p.reach)
+    if anim=='attack_side':
+        p.air *= .55
+        p.reach *= .72
+        if i in (2,3):
+            p.head += 17.0
+            p.jaw = .35 if i == 2 else .08
 
 
 def _render_frame(anim,i,n):
-    return V.render(FRAME_SIZE,GROUND,REST,_body,_head,_leg,_tail,anim,i,n,_tune)
+    return V.render(FRAME_SIZE,GROUND,REST,_body,_head,_leg,_tail,*V.pounce_sample(anim,i,n),tune=_tune)
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
