@@ -16,7 +16,7 @@ from pathlib import Path
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene, reflect
-from ...authoring.rig import add, frame_phase, lerp_point, rotate_point as rot
+from ...authoring.rig import add, frame_phase, lerp_point, rotate_point as rot, smooth_track
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
 from ...core.curves import bezier, catmull_rom_path
@@ -33,6 +33,9 @@ TWEENS = [row for row, _, _ in ROWS if row != 'turnaround']
 MAUL_FRAMES = 26
 MAUL_FRAME_MS = 80
 MAUL_CONTACT = range(11, 13)
+SWIPE_FRAMES = 18
+SWIPE_FRAME_MS = 80
+SWIPE_CONTACT = range(8, 10)
 PHASES = {'near_hind': 0., 'near_fore': .75, 'far_hind': .5, 'far_fore': .25}
 
 
@@ -120,10 +123,10 @@ class UrsidArt:
             raise ValueError(species.attack)
         self.s=species
         self.TARGET_NAME=species.name
-        if species.attack == 'slam':
-            self.ROWS = [(row, MAUL_FRAMES, MAUL_FRAME_MS) if row == 'attack_side' else (row, n, ms)
-                         for row, n, ms in ROWS if row != 'windup']
-            self.TWEENS = [row for row in TWEENS if row not in ('windup', 'attack_side')]
+        frames, ms = (MAUL_FRAMES, MAUL_FRAME_MS) if species.attack == 'slam' else (SWIPE_FRAMES, SWIPE_FRAME_MS)
+        self.ROWS = [(row, frames, ms) if row == 'attack_side' else (row, n, ms)
+                     for row, n, ms in ROWS if row != 'windup']
+        self.TWEENS = [row for row in TWEENS if row not in ('windup', 'attack_side')]
         self.ACTOR_METADATA={**metadata,'animation_bindings':{
             **metadata['animation_bindings'],
             'locomotion.turnaround':{'animation':'turnaround','events':[]}}}
@@ -155,6 +158,18 @@ class UrsidArt:
         return Pose((x+14*weight,y+7*weight),pitch=3*weight,nod=8*weight,
                     jaw=12*weight,eye='narrow')
 
+    def swipe_pose(self, i, n):
+        x, y = self.rest
+        rear = smooth_track(i, [(0, 0.08), (3, .93), (5, .93), (7, .57), (8, .44),
+                               (9, .30), (11, .23), (14, .08), (n-1, 0.)])
+        reach = smooth_track(i, [(0, 42), (2, -140), (5, -195), (6, -106), (7, -25),
+                                (8, 26), (9, 34), (11, 57), (13, 67)])
+        lead = smooth_track(i, [(0, 0), (4, 5), (8, 15), (9, 17), (13, 8), (n-1, 0)])
+        pitch = -61 * rear
+        return Pose((x + lead, y + 7*rear), pitch=pitch, nod=48*rear, rear=rear,
+                    jaw=27*rear, eye='narrow', near_reach=reach if 1 <= i <= 13 else None,
+                    far_reach=42 if 1 <= i < 9 else None, impact=i in SWIPE_CONTACT)
+
     def pose(self,row,i,n):
         s=self.s; x,y=self.rest
         t=frame_phase(i,n,row in K.LOOPS); a=math.tau*t
@@ -171,22 +186,10 @@ class UrsidArt:
                             eye='wide',alarm=i in (1,2))
             k=math.sin(math.pi*min(1.,t*1.3))
             return Pose((x,y+2*k),pitch=-2*k,nod=-16*k,jaw=21*k,eye='wide',alarm=i in (1,2))
-        if row=='windup':
-            r=.94+.035*math.sin(a)
-            return Pose((x+5,y+7),pitch=-70*r,nod=44*r,rear=r,jaw=24+5*math.sin(2*a),
-                        eye='narrow',near_reach=-195,far_reach=36)
         if row=='attack_side':
             if s.attack=='slam':
                 return self.maul_pose(i,n)
-            rear=(.94,.89,.68,.35,.03,0.)[i]
-            near=(-195,-55,-3,46,None,None)[i]
-            far=(36,38,48,None,None,None)[i]
-            dx=(5,8,15,17,10,4)[i]
-            dy=(7,7,5,3,1,0)[i]
-            pitch=-70*rear+(4 if i==3 else 0)
-            return Pose((x+dx,y+dy),pitch=pitch,nod=44*rear+8*(i==3),rear=rear,
-                        jaw=(28,32,27,16,5,0)[i],eye='narrow',near_reach=near,
-                        far_reach=far,impact=i==3)
+            return self.swipe_pose(i, n)
         if row=='hit':
             k=math.sin(math.pi*(i+1)/(n+1))
             return Pose((x-6*k,y+2*k),pitch=-3*k,nod=-13*k,jaw=13*k,eye='shut')
@@ -264,12 +267,13 @@ class UrsidArt:
         knee,ankle,foot=articulated(root,target,lengths,distal,bend,angle)
         return root,knee,ankle,foot,angle,target
 
-    def maul_hitbox(self):
-        frames = [{'poly': []} for _ in range(MAUL_FRAMES)]
+    def paw_hitbox(self):
+        count, active = (MAUL_FRAMES, MAUL_CONTACT) if self.s.attack == 'slam' else (SWIPE_FRAMES, SWIPE_CONTACT)
+        frames = [{'poly': []} for _ in range(count)]
         near_fore = next(spec for spec in self.leg_specs('side') if spec[4] and spec[5])
         w = 14.4*self.s.leg
-        for i in MAUL_CONTACT:
-            pose = self.maul_pose(i, MAUL_FRAMES)
+        for i in active:
+            pose = self.pose('attack_side', i, count)
             _, _, _, foot, angle, _ = self.leg_geometry(pose, near_fore)
             points = [(0, -10), (.91*w, -5), (1.10*w+self.s.claw*.74, 2),
                       (.93*w, 7), (-.66*w, 7)]
@@ -646,9 +650,10 @@ class UrsidArt:
                     for j in range(3):
                         c.line([(-8+j*8,0),(-15+j*12,-8-j*2)],'#d8c6aa',1.7)
             else:
-                with c.part('swipe_cue',at=(p.root[0]+self.s.span+33,GROUND-48),key='swipe'):
+                _, _, _, paw, angle, _ = self.leg_geometry(p, specs[3], view)
+                with c.part('swipe_cue',at=paw,degrees=angle,key='swipe'):
                     for j in range(3):
-                        line(c,[(3+j*7,-29),(13+j*6,-11),(8+j*7,9)],'#e6dbc6',1.8)
+                        line(c,[(5+j*3,-17),(16+j*3,-12),(22+j*3,-4)],'#e6dbc6',1.6)
         return c,p
 
     def render_frame(self,row,i,n):
@@ -668,7 +673,7 @@ class UrsidArt:
             out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=self.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(self.BODY_BOX,w,h),
             animation_key_map={name:name for name,_,_ in self.ROWS},pose_bodies='authored',parts=True,
-            attack_hitboxes={'attack_side': self.maul_hitbox()} if self.s.attack=='slam' else None,
+            attack_hitboxes={'attack_side': self.paw_hitbox()},
             frame_transform_out=transform,tween_rows=self.TWEENS)
         parts=publish_rig_flipbook(self.TARGET_NAME,self.ROWS,self.render_frame,out,transform,
             out_dir,tween_rows=self.TWEENS,require_parts=True)

@@ -82,11 +82,11 @@ def test_species_art_features_are_visible():
 
 def test_distinct_attacks():
     a,b=BEARS
-    pa=a.pose('attack_side',5,U.MAUL_FRAMES);pb=b.pose('windup',0,4)
+    pa=a.pose('attack_side',5,U.MAUL_FRAMES);pb=b.pose('attack_side',5,U.SWIPE_FRAMES)
     assert pa.near_reach<0 and pa.far_reach<0
     assert pb.near_reach<-180 and pb.far_reach>0
     assert a.pose('attack_side',U.MAUL_CONTACT.stop-1,U.MAUL_FRAMES).near_reach is None
-    assert b.pose('attack_side',3,6).near_reach>0
+    assert b.pose('attack_side',U.SWIPE_CONTACT.start,U.SWIPE_FRAMES).near_reach>0
 
 
 @pytest.mark.parametrize('art',BEARS,ids=lambda a:a.TARGET_NAME)
@@ -117,7 +117,7 @@ def test_additional_profile_without_species_dispatch():
             for leg in art.leg_specs('side'):
                 *_,foot,_,target=art.leg_geometry(p,leg)
                 assert foot==pytest.approx(target,abs=.15)
-    for row,i,n in [('idle',0,6),('turnaround',2,5),('turnaround',3,5),('windup',0,4)]:
+    for row,i,n in [('idle',0,6),('turnaround',2,5),('turnaround',3,5),('attack_side',0,U.MAUL_FRAMES)]:
         im=art.render_frame(row,i,n);box=visible_bbox(im)
         assert box and min(box[0],box[1],im.width-box[2],im.height-box[3])>=3
 
