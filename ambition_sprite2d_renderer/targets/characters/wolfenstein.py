@@ -529,14 +529,32 @@ X.shoe = _boot
 NEAR_EYE = (5.0, -4.6)
 FAR_EYE = (12.6, -5.8)
 #: Where the lower jaw turns.
-HINGE = (5.0, 5.4)
-UPPER_LIP = [(7.0, 5.6), (12.0, 5.8), (17.0, 5.6), (21.4, 5.2)]
+HINGE = (5.0, 5.4)  # original hinge position; the connected lips share it
+# Both lips start at the actual mouth corner, not at an independent chin.
+UPPER_LIP = [HINGE, (7.0, 5.5), (12.0, 5.4), (17.0, 5.0), (21.4, 5.2)]
+
+# First edge is the lower gum. The rear of the mandible overlaps the cheek
+# at the hinge; its front carries the lower lip immediately under the teeth.
+JAW_OUTLINE = [HINGE, (21.3, 8.1), (21.0, 9.3), (20.0, 10.5),
+               (17.4, 11.4), (13.0, 12.0), (8.0, 11.8),
+               (4.0, 10.6), (0.0, 8.6)]
+JAW_CHIN = [(0.8, 8.1), (4.4, 9.9), (8.4, 11.1), (13.0, 11.5),
+            (17.3, 10.8), (19.7, 9.7), (20.2, 8.2), (16.8, 9.3),
+            (12.7, 9.8), (8.0, 9.4), (4.0, 8.4)]
+
+
+def _jaw_transform(pts: List[Point], open_: float) -> List[Point]:
+    """All mandible-local details follow the same rigid hinge transform."""
+    return [(HINGE[0] + p[0], HINGE[1] + p[1]) for p in (turned((x - HINGE[0], y - HINGE[1]), open_) for x, y in pts)]
+
+
+def _mix_point(a: Point, b: Point, t: float) -> Point:
+    return (lerp(a[0], b[0], t), lerp(a[1], b[1], t))
 
 
 def _jaw_points(open_: float) -> List[Point]:
     """The lower jaw, open ``open_`` degrees about ``HINGE``."""
-    pts = [(4.0, 5.6), (20.6, 6.4), (21.0, 8.2), (18.4, 11.6), (9.0, 12.8), (3.0, 10.6)]
-    return [(HINGE[0] + p[0], HINGE[1] + p[1]) for p in (turned((x - HINGE[0], y - HINGE[1]), open_) for x, y in pts)]
+    return _jaw_transform(JAW_OUTLINE, open_)
 
 
 
@@ -563,41 +581,67 @@ FAR_EAR_ROOT = (-3.0, -10.0)
 #: The bolts in his neck are big: they are where his charge goes in and
 #: comes out (Jon: lightning "that plays with the nodes in the neck").
 BOLT_SIZE = 2.1
+BOLT_NECK_FRACTION = 0.43
+# In this near-profile view the transverse neck axis projects only a small
+# distance across the screen. The near electrode points toward the viewer;
+# the opposite electrode is behind the neck, not sticking out of the throat.
+BOLT_CAPS = (-2.2, 2.2)
+BOLT_SOCKET = 0.55
 
 
-def _bolts(charge: int = 0):
-    """The bolts through his neck, from a point on the line of his neck: +x
-    is across his neck to its front, +y down it. The near bolt is a big nut
-    on the side of his neck with its rod out behind; the far one comes out of
-    the front of it. ``charge`` (0 to 2): how hot their ends glow."""
+def _bolt_mount(ctx) -> Tuple[Point, float]:
+    throat = turned(BUILD.throat, ctx.turn)
+    top = (ctx.head[0] + throat[0], ctx.head[1] + throat[1])
+    at = (lerp(ctx.neck[0], top[0], BOLT_NECK_FRACTION),
+          lerp(ctx.neck[1], top[1], BOLT_NECK_FRACTION))
+    degrees = math.degrees(math.atan2(top[1] - ctx.neck[1], top[0] - ctx.neck[0])) + 90.0
+    return at, degrees
+
+
+def _bolt_terminal(ctx, near: bool) -> Point:
+    at, degrees = _bolt_mount(ctx)
+    dx, dy = turned((BOLT_CAPS[0 if near else 1] * BOLT_SIZE, 0.0), degrees)
+    return at[0] + dx, at[1] + dy
+
+
+def _bolt(near: bool, charge: int = 0):
+    """Project a short cylinder along the *lateral* axis of the neck.
+
+    The visible end is a hexagonal face, with a small length of cylindrical
+    wall between it and its washer. The far electrode uses the same geometry
+    but is painted behind the neck, so a side view naturally occludes it.
+    """
     S = BOLT_SIZE
-
-    def at(x: float, y: float) -> Point:
-        return K.at(x * S, y * S)
-
+    sign = -1.0 if near else 1.0
+    cap = BOLT_CAPS[0 if near else 1]
+    root = sign * BOLT_SOCKET
+    def at(x, y):
+        return K.at(x*S, y*S)
     hot = [BOLT, (190, 220, 255, 255), ARC_CORE][max(0, min(2, charge))]
 
-    def paint(d) -> None:
-        K.rrect(d, at(-8.4, 0.0)[0], at(0.0, -1.2)[1], at(-1.0, 0.0)[0], at(0.0, 1.2)[1], 0.4 * S, BOLT_DARK, OUTLINE, 0.6)
-        K.rrect(d, at(-9.6, 0.0)[0], at(0.0, -1.9)[1], at(-7.6, 0.0)[0], at(0.0, 1.9)[1], 0.3 * S, hot, OUTLINE, 0.6)
-        hexagon = [at(-1.4 + 2.8 * math.cos(math.tau * k / 6.0 + 0.5), 2.8 * math.sin(math.tau * k / 6.0 + 0.5)) for k in range(6)]
-        K.poly(d, hexagon, BOLT, OUTLINE, 0.6)
-        K.oval(d, at(-1.4, 0.0), 1.0 * S, 1.0 * S, BOLT_DARK)
-        K.rrect(d, at(5.0, 0.0)[0], at(0.0, -1.2)[1], at(10.4, 0.0)[0], at(0.0, 1.2)[1], 0.4 * S, BOLT, OUTLINE, 0.6)
-        K.rrect(d, at(10.0, 0.0)[0], at(0.0, -2.0)[1], at(11.8, 0.0)[0], at(0.0, 2.0)[1], 0.3 * S, hot, OUTLINE, 0.6)
+    def paint(d):
+        K.oval(d, at(root, 0), 2.12*S, 2.7*S, BOLT_DARK, OUTLINE, .65)
+        K.oval(d, at(root, 0), 1.65*S, 2.12*S, BOLT, OUTLINE, .45)
+        # Foreshortened shaft, not a long crossbar across the neck.
+        K.poly(d, [at(root, -1.58), at(cap, -1.58), at(cap, 1.58), at(root, 1.58)], BOLT_DARK, OUTLINE, .55)
+        K.line(d, [at(root, -1.3), at(cap, -1.3)], BOLT, .65)
+        face = [at(cap + 1.87*math.cos(math.tau*k/6+.5), 2.38*math.sin(math.tau*k/6+.5)) for k in range(6)]
+        K.poly(d, face, hot if near else mix(hot, BOLT_DARK, .32), OUTLINE, .65)
+        K.oval(d, at(cap, 0), .72*S, .93*S, BOLT_DARK, OUTLINE, .35)
+        K.stroke(d, [face[3], face[4]], mix(hot, WHITE, .35), .45)
 
-    return K.piece(("bolts", S, charge), paint)
-
-
-def _neck_bolts(ctx) -> List[Stamp]:
-    """The bolts, on the part of his neck that shows."""
-    top = turned(BUILD.throat, ctx.turn)
-    top = (ctx.head[0] + top[0], ctx.head[1] + top[1])
-    at = (lerp(ctx.neck[0], top[0], 0.55), lerp(ctx.neck[1], top[1], 0.55))
-    charge = int(ctx.pose["charge"])  # type: ignore[arg-type]
-    return [(_bolts(charge), at, "bolts", math.degrees(math.atan2(top[1] - ctx.neck[1], top[0] - ctx.neck[0])) + 90.0)]
+    return K.piece(("side_bolt", near, charge), paint)
 
 
+def _neck_bolts(ctx, near: bool = True) -> List[Stamp]:
+    at, degrees = _bolt_mount(ctx)
+    charge = int(ctx.pose["charge"])
+    return [(_bolt(near, charge), at, "near_bolt" if near else "far_bolt", degrees)]
+
+
+# The far bolt is physically occluded by the existing neck and torso. Its
+# projected terminal remains available to the electrical effects.
+X.layers["back"].append(lambda ctx: _neck_bolts(ctx, False))
 X.layers["over_torso"].append(_neck_bolts)
 
 
@@ -707,60 +751,58 @@ class WolfHead:
         self.c = c
 
     def jaw(self, open_: float, loll: bool = False):
-        """His mouth, open ``open_`` degrees: its inside, his tongue, his lower
-        jaw and its teeth. It is under his head. ``loll``: he is dead or out, and
-        his tongue hangs out over his teeth."""
+        """The oral surface: a single dark cavity between two connected lips.
+
+        The skull part supplies the continuous outer silhouette. This separate
+        detail track supplies the mouth, gums, teeth and rotating mandible fur;
+        it has no second outline running across the cheek.
+        """
         k, c = self.k, self.c
         jaw = _jaw_points(open_)
-        # The tongue out of the side of his mouth, hanging down over the jaw.
+        cavity = UPPER_LIP + [jaw[1], jaw[0]]
         tongue = [(10.0, 9.0), (15.0, 9.4), (17.4, 12.0), (17.0, 16.6), (15.0, 18.4), (13.0, 17.0), (12.6, 13.0), (9.0, 11.0)]
 
         def at(p: Point) -> Point:
             return k.at(*p)
 
-        def lower_teeth() -> List[List[Point]]:
-            out = []
-            top = [jaw[0], jaw[1]]
-            for t, tall in ((0.32, 2.0), (0.46, 1.8), (0.6, 2.0), (0.76, 3.4), (0.9, 2.2)):
-                x, y = lerp(top[0][0], top[1][0], t), lerp(top[0][1], top[1][1], t)
-                up = turned((0.0, -tall), open_)
-                side = turned((1.0, 0.0), open_)
-                out.append([(x - side[0], y - side[1]), (x + up[0], y + up[1]), (x + side[0], y + side[1])])
-            return out
-
-        teeth = lower_teeth()
-
-        def shape(d) -> None:
-            k.poly(d, [at(p) for p in [HINGE] + UPPER_LIP[1:] + [jaw[1], jaw[0]]], WHITE)
-            k.poly(d, [at(p) for p in jaw], WHITE)
-            for tooth in teeth:
-                k.poly(d, [at(p) for p in tooth], WHITE)
-            if loll:
-                k.poly(d, [at(p) for p in tongue], WHITE)
-
-        def detail(d) -> None:
-            k.poly(d, [at(p) for p in [HINGE] + UPPER_LIP[1:] + [jaw[1], jaw[0]]], c.MOUTH)
+        def paint(d) -> None:
+            # Match the pale muzzle fur, shaded along the outer edge. The
+            # mandible starts at the corner of the opening and rotates as one.
+            k.poly(d, [at(p) for p in jaw], mix(c.FUR, c.FUR_LIGHT, .58))
+            k.poly(d, [at(p) for p in _jaw_transform(JAW_CHIN, open_)], mix(c.FUR, c.FUR_LIGHT, .30))
+            k.poly(d, [at(p) for p in cavity], c.MOUTH)
             if open_ > 10.0:
-                mid = ((UPPER_LIP[2][0] + jaw[1][0]) / 2.0 - 4.0, (UPPER_LIP[2][1] + jaw[1][1]) / 2.0 + 1.0)
-                k.oval(d, at(mid), 5.0, 1.8 + open_ * 0.05, c.TONGUE)
-            k.poly(d, [at(p) for p in jaw[2:]] + [at(jaw[0]), at(jaw[1])], c.FUR)
-            k.line(d, [at(jaw[0]), at(jaw[1])], c.GUM, 0.9)
-            k.poly(d, [at(jaw[5]), at(jaw[4]), at(jaw[3]), at((jaw[3][0] - 3.0, jaw[3][1] - 1.0)), at((jaw[5][0] + 2.0, jaw[5][1] - 1.0))], c.FUR_LIGHT)
-            for tooth in teeth:
-                k.poly(d, [at(p) for p in tooth], c.TOOTH)
+                # The tongue sits *inside* the dark oral cavity, between the lips.
+                mid = _mix_point(UPPER_LIP[2], _mix_point(jaw[0], jaw[1], .65), .7)
+                k.oval(d, at(mid), 3.0, min(1.9, open_*.05), c.TONGUE)
+            k.stroke(d, [at(p) for p in UPPER_LIP], mix(c.MOUTH, c.GUM, .42), .74)
+            k.line(d, [at(jaw[0]), at(jaw[1])], mix(c.MOUTH, c.GUM, .30), .64)
+            # Upper teeth remain attached to the upper muzzle. The lower
+            # teeth grow directly out of the rotating lower gum line.
+            for x, tall in ((8.4, 2.0), (10.6, 2.2), (12.8, 2.0), (15.0, 2.2), (17.6, 4.4), (20.0, 2.6)):
+                # In the tight bite the lower lip occludes the long fang tip.
+                t = (x-HINGE[0])/(21.3-HINGE[0])
+                gap = max(0.7, _mix_point(jaw[0], jaw[1], t)[1]-5.4)
+                tall = min(tall, gap+.25)
+                k.poly(d, [at((x-1.0, 5.4)), at((x, 5.4+tall)), at((x+1.0, 5.4))], c.TOOTH)
+            for t, tall in ((.32, 2.0), (.46, 1.8), (.6, 2.0), (.76, 3.4), (.9, 2.2)):
+                x,y = _mix_point(jaw[0], jaw[1], t)
+                tall = min(tall, max(.55, (y-5.5)*.68))
+                up = turned((0.0, -tall), open_)
+                side = turned((.8, 0.0), open_)
+                k.poly(d, [at((x-side[0],y-side[1])), at((x+up[0],y+up[1])), at((x+side[0],y+side[1]))], c.TOOTH)
             if loll:
-                k.poly(d, [at(p) for p in tongue], c.TONGUE)
-                k.line(d, [at((14.4, 11.0)), at((14.8, 16.0))], c.TONGUE_LINE, 0.6)
+                k.poly(d, [at(p) for p in tongue], c.TONGUE, c.OUTLINE, .6)
+                k.line(d, [at((14.4, 11.0)), at((14.8, 16.0))], c.TONGUE_LINE, .6)
 
-        return k.solid((c.name, "jaw", round(open_, 1), loll), shape, c.FUR, detail, outline=1.3, rim=0.2, shade=0.3, shade_colour=c.FUR_DEEP)
+        return k.piece((c.name, "oral_surface", round(open_, 1), loll), paint)
 
-    def skull(self):
+    def skull(self, open_: float = 5.0):
         """His head: the skull, the ruff, the ears laid back, the muzzle with its
         upper teeth bared, the nose."""
         k, c = self.k, self.c
-        upper_teeth = []
-        for x, tall in ((8.4, 2.0), (10.6, 2.2), (12.8, 2.0), (15.0, 2.2), (17.6, 4.4), (20.0, 2.6)):
-            upper_teeth.append([(x - 1.0, 5.4), (x, 5.6 + tall), (x + 1.0, 5.4)])
+        jaw = _jaw_points(open_)
+        cavity = UPPER_LIP + [jaw[1], jaw[0]]
         ruff = [(-9.0, -10.0), (-16.0, -9.0), (-13.4, -5.6), (-19.0, -2.4), (-14.6, 0.6), (-19.4, 4.6), (-13.6, 6.4), (-16.0, 11.4), (-9.4, 10.6),
                 (-9.0, 15.6), (-4.0, 12.6), (-0.6, 16.4), (2.6, 12.8), (6.0, 14.6), (6.4, 9.0), (2.0, 4.0)]
         muzzle = [(3.0, -9.0), (10.0, -9.6), (17.0, -6.6), (22.6, -4.4), (25.4, -2.0), (25.2, 1.4), (22.6, 3.4), (21.4, 5.4), (7.0, 5.6), (3.0, 4.0)]
@@ -773,8 +815,10 @@ class WolfHead:
             k.oval(d, k.at(4.4, 2.0), 9.0, 7.6, WHITE)
             k.poly(d, [at(p) for p in ruff], WHITE)
             k.poly(d, [at(p) for p in muzzle], WHITE)
-            for tooth in upper_teeth:
-                k.poly(d, [at(p) for p in tooth], WHITE)
+            # One outline for the skull, oral opening and attached mandible.
+            # No overlapping outlines cutting the lower jaw away from the mouth.
+            k.poly(d, [at(p) for p in cavity], WHITE)
+            k.poly(d, [at(p) for p in jaw], WHITE)
 
         def detail(d) -> None:
             # The pale muzzle, cheeks and throat.
@@ -784,21 +828,21 @@ class WolfHead:
             k.oval(d, at(NEAR_EYE), 5.6, 5.0, c.FUR_DARK)
             k.oval(d, at(FAR_EYE), 4.4, 4.2, c.FUR_DARK)
             k.line(d, [at((9.0, -9.0)), at((16.6, -6.4)), at((22.0, -4.0))], c.FUR_LIGHT, 0.8)
-            # The snarl: the skin of his muzzle is pulled up in folds.
-            for x in (12.0, 14.6, 17.0):
-                k.line(d, [at((x - 1.0, -7.2)), at((x + 0.4, -5.2)), at((x - 0.4, -3.4))], c.FUR_DEEP, 0.6)
+            # Two short, curved compression folds follow the slope of the
+            # snout. The repeated sharp zigzags previously read as scratches.
+            for crease in (((14.0, -5.8), (14.7, -5.0), (14.9, -4.1), (14.6, -3.4)),
+                           ((17.0, -4.7), (17.5, -3.9), (17.5, -3.1))):
+                k.stroke(d, [at(p) for p in crease], mix(c.FUR_DARK, c.FUR_DEEP, 0.28), 0.45)
             # Fur on his skull and ruff.
             for a, b in (((-8.0, -6.0), (-12.0, -2.0)), ((-10.0, 2.0), (-14.0, 5.0)), ((-6.0, 6.0), (-10.0, 10.0)), ((-2.0, -11.0), (-6.0, -8.0)),
                          ((-1.0, 10.0), (-3.0, 14.0))):
                 k.line(d, [at(a), at(b)], c.FUR_DARK, 0.7)
-            # His gums, his upper teeth, his nose.
-            k.line(d, [at(p) for p in UPPER_LIP], c.GUM, 1.0)
-            for tooth in upper_teeth:
-                k.poly(d, [at(p) for p in tooth], c.TOOTH)
+            # The oral surface is painted by the separate jaw detail track.
+            # Keep the nose and the upper muzzle unchanged.
             k.oval(d, k.at(23.6, -1.4), 2.8, 2.4, c.NOSE)
             k.oval(d, k.at(22.8, -2.4), 0.9, 0.6, c.NOSE_LIGHT)
 
-        return k.solid((c.name, "skull",), shape, c.FUR, detail, outline=1.3, rim=0.3, shade=0.35, shade_colour=c.FUR_DEEP)
+        return k.solid((c.name, "skull", round(open_, 1)), shape, c.FUR, detail, outline=1.3, rim=0.3, shade=0.35, shade_colour=c.FUR_DEEP)
 
     def ear(self, near: bool, degrees: float):
         """An ear turned ``degrees`` about its root: up (perked) is positive, flat
@@ -993,7 +1037,9 @@ class WolfHead:
         ears = float(pose["ears"])  # type: ignore[arg-type]
         look = pose["look"]
         # The far ear lags its pair a little: two ears are not one.
-        return [(self.ear(False, ears * 0.85), "far_ear"), (self.jaw(_open(str(pose["mouth"])), str(pose["mouth"]) == "loll"), "jaw"), (self.skull(), "skull"), (self.brain_jar(), "brain_jar"),
+        opening = _open(str(pose["mouth"]))
+        loll = str(pose["mouth"]) == "loll"
+        return [(self.ear(False, ears * 0.85), "far_ear"), (self.skull(opening), "skull"), (self.jaw(opening, loll), "jaw"), (self.brain_jar(), "brain_jar"),
                 (self.ear(True, ears), "near_ear"),
                 (self.eyes(str(pose["eyes"]), look), "eyes"),  # type: ignore[arg-type]
                 (self.brows(R.brow_mood(pose)), "brows"), (self.seam(), "seam")]
@@ -1953,7 +1999,7 @@ def _vein_stamps(ctx) -> List[Stamp]:
     level = float(ctx.pose["veins"])
     if level <= 0.0:
         return []
-    bolt = _bolt_point(ctx)
+    bolt = _bolt_mount(ctx)[0]
     lines = []
     # Up his neck and down into his chest from where the needle went in.
     t = min(1.0, level / 0.3)
@@ -2642,9 +2688,7 @@ def _ghost_lick(length: float, i: int):
 
 
 def _bolt_point(ctx) -> Point:
-    top = turned(BUILD.throat, ctx.turn)
-    top = (ctx.head[0] + top[0], ctx.head[1] + top[1])
-    return (lerp(ctx.neck[0], top[0], 0.55), lerp(ctx.neck[1], top[1], 0.55))
+    return _bolt_terminal(ctx, True)
 
 
 def _effects(ctx) -> List[Stamp]:
@@ -2680,8 +2724,8 @@ def _effects(ctx) -> List[Stamp]:
     elif anim == "idle" and str(ctx.pose["eyes"]) == "pin":
         # The tic is the charge in him: a spark across his neck.
         out.append((R.burst(K, 6.0, ARC_CORE, ARC_GLOW, 6), bolt, "tic_spark", 0.0))
-        out.append((_arc("tic", (bolt[0] - 9.0, bolt[1] + 2.0), (bolt[0] + 11.0, bolt[1] - 1.0), i, kinks=3, width=1.4),
-                    R.pin((bolt[0] - 9.0, bolt[1] + 2.0)), "tic_arc", 0.0))
+        a, b = _bolt_terminal(ctx, True), _bolt_terminal(ctx, False)
+        out.append((_arc("tic", a, b, i, kinks=3, width=1.4), R.pin(a), "tic_arc", 0.0))
     elif anim == "lash_tell" and i >= 2:
         # The charge climbs from the bolt in his hand, across his chest, out
         # along the arm that points.
