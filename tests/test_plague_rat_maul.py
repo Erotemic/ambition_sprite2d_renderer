@@ -11,8 +11,8 @@ def _tracks(monkeypatch, anim, index):
     original = rat.PartScene.finish
 
     def finish(self, *args, **kwargs):
-        tracks.update({name: (at[0]/self.s, at[1]/self.s, angle)
-                       for name, _, _, at, angle, _ in self.ops})
+        tracks.update({op.name: (op.at[0]/self.s, op.at[1]/self.s, op.degrees)
+                       for op in self.ops})
         return original(self, *args, **kwargs)
 
     with monkeypatch.context() as patch:
@@ -23,11 +23,11 @@ def _tracks(monkeypatch, anim, index):
 
 def test_brace_thrust_and_jaw_closure(monkeypatch):
     idle = _tracks(monkeypatch, 'idle', 0)
-    load = _tracks(monkeypatch, 'windup', 4)
-    ready = _tracks(monkeypatch, 'windup', 7)
-    strike = _tracks(monkeypatch, 'attack_side', 0)
-    contact = _tracks(monkeypatch, 'attack_side', 3)
-    end = _tracks(monkeypatch, 'attack_side', 15)
+    load = _tracks(monkeypatch, 'windup', 6)
+    ready = _tracks(monkeypatch, 'windup', 10)
+    strike = _tracks(monkeypatch, 'attack_side', 11)
+    contact = _tracks(monkeypatch, 'attack_side', 14)
+    end = _tracks(monkeypatch, 'attack_side', 26)
     assert load['torso'][0] < idle['torso'][0] - 10
     assert load['torso'][1] > idle['torso'][1] + 5
     assert ready['near_fore_paw'][0] > idle['near_fore_paw'][0]
@@ -59,18 +59,18 @@ def test_grounded_attack_and_staggered_steps(monkeypatch):
 
 def test_attack_timing_and_reusable_parts():
     rows = [r for r in rat.ROWS if r[0] in ('windup', 'attack_side')]
-    assert rows == [('windup', 8, 70), ('attack_side', 16, 50)]
+    assert rows == [('windup', 11, 50), ('attack_side', 27, 50)]
     assert 'windup' not in rat.LOOPS
     events = rat.ACTOR_METADATA['animation_bindings']['action.melee.primary']['events']
-    assert events[0]['t'] == 0.
-    assert events[1]['t'] == pytest.approx(.16/.80)
+    assert events[0]['t'] == pytest.approx(.55/1.35)
+    assert events[1]['t'] == pytest.approx(.75/1.35)
     x0, _, x1, y1 = rat.BODY_BOX
     book = build_rig_flipbook(rat.TARGET_NAME, rows, rat._render_frame, None,
                               ((x0+x1-1)/2, y1-1), rat.FRAME_SIZE, (), paint=False)
     book.pack()
-    assert book.frame_count() == 24
+    assert book.frame_count() == 38
     assert not book.baked_clips
-    assert book.packed_texels() < 24*rat.FRAME_SIZE[0]*rat.FRAME_SIZE[1]
+    assert book.packed_texels() < 38*rat.FRAME_SIZE[0]*rat.FRAME_SIZE[1]
     _, attack = book.clips['attack_side']
     jaws = [d for frame in attack for d in frame if d.track == 'jaw']
     assert len({d.rotation for d in jaws}) > 3

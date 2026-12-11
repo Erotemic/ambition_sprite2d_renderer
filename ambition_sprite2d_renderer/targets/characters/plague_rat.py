@@ -25,8 +25,11 @@ FRAME_SIZE = (416, 232)
 SIDE_PAD = 0
 GROUND = 193.0
 BODY_BOX = (113, 61, 298, 194)
+BITE_PREP_FRAMES = 11
+BITE_FOLLOW_FRAMES = 16
 ROWS = [('idle', 16, 90), ('walk', 16, 85), ('run', 16, 55),
-        ('turnaround', 5, 54), ('notice', 10, 55), ('windup', 8, 70), ('attack_side', 16, 50),
+        ('turnaround', 5, 54), ('notice', 10, 55), ('windup', BITE_PREP_FRAMES, 50),
+        ('attack_side', BITE_PREP_FRAMES + BITE_FOLLOW_FRAMES, 50),
         ('hit', 8, 65), ('death', 20, 60), ('death_idle', 6, 150)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 WALK_GAIT = Gait(stride=26, stance=.74, lift=5, swing='cosine')
@@ -37,7 +40,7 @@ ACTOR_METADATA = {
     'body': {'body_plan': 'Quadruped', 'body_kind': 'Standard',
              'mass_class': 'Heavy', 'locomotion_hint': 'Walk', 'traits': TRAITS},
     'capabilities': {'traversal': {'walk': True}},
-    'actions': {'default_preset': 'plague_rat_bite'},
+    'actions': {'default_preset': 'peaceful'},
     'visual': {'default_pose': 'idle', 'portrait': {'animation': 'idle', 'frame': 0}},
     'animation_bindings': {
         'default': {'animation': 'idle', 'events': []},
@@ -45,8 +48,8 @@ ACTOR_METADATA = {
         'locomotion.run': {'animation': 'run', 'events': []},
         'locomotion.turnaround': {'animation': 'turnaround', 'events': []},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': 0.0, 'event': 'hitbox_active_start', 'source': 'plague_rat.bite'},
-            {'t': .16/.80, 'event': 'hitbox_active_end', 'source': 'plague_rat.bite'}]},
+            {'t': 0.55/1.35, 'event': 'hitbox_active_start', 'source': 'plague_rat.bite'},
+            {'t': 0.75/1.35, 'event': 'hitbox_active_end', 'source': 'plague_rat.bite'}]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -610,6 +613,10 @@ def _render_frame(anim,i,n):
             return _front_frame()
         im=_quarter_frame() if i in (1,3) else _render_side_frame('idle',0,16)
         return _reflect(im) if i<2 else im
+    if anim == 'attack_side':
+        if i < BITE_PREP_FRAMES:
+            return _render_side_frame('windup', i, BITE_PREP_FRAMES)
+        return _render_side_frame(anim, i - BITE_PREP_FRAMES, BITE_FOLLOW_FRAMES)
     return _render_side_frame(anim,i,n)
 
 
