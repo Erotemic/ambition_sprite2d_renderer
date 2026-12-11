@@ -216,6 +216,30 @@ ELBOW_FOLD = 150.0
 CAMERA_CHEAT = 0.55
 
 
+def solve_reachable3(a, b, l1, l2, pole, previous=None):
+    """Clamp the *endpoint* as well as solving the middle. Both lengths hold."""
+    delta = sub3(b, a)
+    distance = math.dist(a, b)
+    axis = norm3(delta) if distance > 1e-9 else (0., 1., 0.)
+    # The joint and endpoint use the same clamped distance. In particular,
+    # a completely folded or unreachable target must not produce a phantom
+    # lower-segment length. Pick an orthogonal pole even at the axial limit.
+    eps = min(l1, l2) * 1e-6
+    reach = max(abs(l1-l2)+eps, min(l1+l2-eps, distance))
+    end = add3(a, scale3(axis, reach))
+    def perpendicular(v):
+        return sub3(v, scale3(axis, sum(x*y for x,y in zip(v,axis))))
+    p = perpendicular(norm3(pole))
+    if previous is not None:
+        p = add3(p, scale3(perpendicular(previous), max(0., 1.-math.hypot(*p))*2.))
+    if math.hypot(*p) < 1e-8:
+        ref = tuple(float(i == min(range(3), key=lambda k: abs(axis[k]))) for i in range(3))
+        p = perpendicular(ref)
+    along = (l1*l1-l2*l2+reach*reach)/(2*reach)
+    height = math.sqrt(max(0., l1*l1-along*along))
+    return add3(add3(a, scale3(axis, along)), scale3(norm3(p), height)), end
+
+
 def _ik3(root: Vec3, target: Vec3, l1: float, l2: float, pole: Vec3, prev: Optional[Vec3] = None) -> Vec3:
     """The middle joint of a two-bone limb from ``root`` to ``target``,
     bending toward ``pole``.
@@ -618,7 +642,9 @@ class ViewSolver:
         world, _ = self._probe.solve("rest", 0., sampled_channels=channels)
         if coat:
             channels.update(cloth_channels(world, self.rest_world, self.view,
-                                           px_per_cm=self.px))
+                                           px_per_cm=self.px,
+                                           joined_waist=(self.fig.spec.outfit.outer_drape == "open_hanging"
+                                                         and self.fig.spec.outfit.outer_finish == "formal_piped")))
         if skirt:
             channels.update(skirt_channels(world, self.rest_world, px_per_cm=self.px, soft=self.fig.spec.outfit.bottom_cut == "soft_flared"))
             if self.skirt_profiles:

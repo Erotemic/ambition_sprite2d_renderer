@@ -92,6 +92,59 @@ class Kit:
             it = (sgn * item_out, -math.sin(r), math.cos(r))
         return Hand(at, p, wrist, it, two_hand)
 
+    def hand_on_waist(self, side: str, *, height: float = .065,
+                      azimuth: float = 74., pole: Vec = (.88,.25,-.15),
+                      wrist: float = -4., clearance: Optional[float] = None) -> Hand:
+        """Place a relaxed palm against the clothed flank in body space.
+
+        ``height`` is relative to the belt in torso lengths; ``azimuth`` is
+        measured from the front toward the actor's side. Clearance is the
+        palm-centre offset from the cloth in cm (default ~half the hand's
+        thickness). Resolve the same fitted shell as the painter, then
+        compensate for the palm's offset from the wrist along the solved
+        forearm. This is an authored rest-contact approximation, not
+        runtime IK against moving cloth or individually posed fingers.
+        Unreachable targets return the best reachable wrist found by the
+        bounded refinement rather than stretching the limb.
+        """
+        from .drawkit import make_ctx
+        from .geometry import VIEWS, add3, sub3, norm3, scale3
+        from .svgout import Canvas
+        from .wear import waist_contact_surface
+        from .pose3d import solve_reachable3
+
+        if side not in ('left','right') or not 60. <= azimuth <= 110. or not -.12 <= height <= .12:
+            raise ValueError('waist contact requires a side, flank azimuth and height near the belt')
+        fig = self.fig
+        if not hasattr(self,'_contact_ctx'):
+            self._contact_ctx = make_ctx(fig,VIEWS[0],Canvas(1.,(0.,0.)))
+        shell, y = waist_contact_surface(self._contact_ctx,fig.y_belt+height*fig.T)
+        sign = -1. if side == 'right' else 1.
+        root = fig.joints[f'{side}_shoulder']
+        length = math.dist(fig.joints[f'{side}_wrist'],fig.joints[f'{side}_handtip'])
+        clearance = .11*length if clearance is None else clearance
+        if clearance < 0. or not math.isfinite(clearance):
+            raise ValueError('waist contact clearance must be finite and nonnegative')
+        contact = shell.point(sign*azimuth,y,clearance)
+        bend = (sign*pole[0],pole[1],pole[2])
+        palm_offset = .42*length
+        target = contact
+        # Solve the wrist whose palm centre lies on the requested contact.
+        # Reuse the existing 3D chain solve; the point is view-independent.
+        best = (math.inf,root)
+        for _ in range(24):
+            elbow, end = solve_reachable3(root,target,self.rest.ua[side],self.rest.fa[side],bend)
+            palm = add3(end,scale3(norm3(sub3(end,elbow)),palm_offset))
+            error = sub3(contact,palm)
+            residual = math.hypot(*error)
+            if residual < best[0]:
+                best = (residual,end)
+            if residual <= .025*fig.k:
+                break
+            target = add3(end,error)
+        # The best reachable iterate also handles a target at the reach limit.
+        return Hand(sub3(best[1],root),bend,wrist)
+
     def foot(self, side: str, fwd: float = 0.0, lift: float = 0.0, out: float = 0.0, toe: float = 0.0, *, pole: Vec = (0.0, 0.0, 1.0), roll: float = 0.0) -> Foot:
         sgn = -1.0 if side == "right" else 1.0
         return Foot((sgn * out * self.L, -lift * self.L, fwd * self.L), toe, (sgn * pole[0], pole[1], pole[2]), roll=roll)

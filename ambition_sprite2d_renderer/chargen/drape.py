@@ -148,6 +148,18 @@ def tailored_hanging_loft(fig, fitted, upper):
     return GarmentLoft(heights,section)
 
 
+def formal_coat_release(ctx):
+    """Resolve the same waist-hung shell for painting and pose authoring."""
+    from .garment import outer_shell
+    from .wear import outer_lower_loft
+
+    if 'formal_coat_release' not in ctx.extra:
+        upper = outer_shell(ctx)
+        fitted = outer_lower_loft(ctx,base=upper)
+        ctx.extra['formal_coat_release'] = tailored_hanging_loft(ctx.fig,fitted,upper)
+    return ctx.extra['formal_coat_release']
+
+
 def _local(point, origin, rotation):
     x, y = point[0]-origin[0], point[1]-origin[1]
     r = math.radians(-rotation)
@@ -155,9 +167,10 @@ def _local(point, origin, rotation):
     return c*x-s*y, s*x+c*y
 
 
-def _leg_samples(world, rest, pivot):
+def _leg_samples(world, rest, pivot, *, origin=None):
     """Sample the posed legs in the pelvis frame, relative to the waist."""
     spin = world['pelvis'].angle-rest['pelvis'].angle
+    origin = world[pivot].origin if origin is None else origin
     samples = []
     for side in ('near', 'far'):
         # Sample most of the hanging cloth's span, not the foot/toe angle.
@@ -165,17 +178,39 @@ def _leg_samples(world, rest, pivot):
             a = pose[f'{side}_leg_l'].origin
             b = pose[f'{side}_leg_foot'].origin
             return (a[0]*.30+b[0]*.70, a[1]*.30+b[1]*.70)
-        x, y = _local(point(world), world[pivot].origin, spin)
+        x, y = _local(point(world), origin, spin)
         x0, y0 = _local(point(rest), rest[pivot].origin, 0.)
         samples.append((x-x0, y/max(y0, 1e-6), y0))
     return samples
 
 
-def cloth_channels(world, rest, view, *, px_per_cm: float, panel_bones=PANEL_BONES, open_front=False) -> dict[str, float]:
+def sewn_waist_channels(world, rest, panel_bones=PANEL_BONES):
+    """Place each pelvis-parented panel at the torso's moved waist seam.
+
+    Its rest attachment is shared by the torso overlap and lower coat.
+    The torso can lean about a higher pivot than this seam, so simply
+    keeping the panel's pelvis-relative translation fixed would pull the
+    sewn edges apart. Use ordinary existing parent-local offset channels;
+    panels still swing independently and remain attached to the pelvis.
+    """
+    targets, out = {}, {}
+    for bone in panel_bones:
+        rest_origin = rest[bone].origin
+        target = world['torso'].to_world(_local(rest_origin,rest['torso'].origin,rest['torso'].angle))
+        unshifted = world['pelvis'].to_world(_local(rest_origin,rest['pelvis'].origin,rest['pelvis'].angle))
+        dx,dy = _local(target,unshifted,world['pelvis'].angle)
+        out[f'bone.{bone}.x'],out[f'bone.{bone}.y'] = dx,dy
+        targets[bone] = target
+    return targets,out
+
+
+def cloth_channels(world, rest, view, *, px_per_cm: float, panel_bones=PANEL_BONES,
+                   open_front=False, joined_waist=False) -> dict[str, float]:
     """Drive the independent panels of a hanging coat from final leg IK."""
     if not all(b in world and b in rest for b in panel_bones):
         return {}
-    samples = _leg_samples(world, rest, panel_bones[0])
+    targets,out = sewn_waist_channels(world,rest,panel_bones) if joined_waist else ({},{})
+    samples = _leg_samples(world, rest, panel_bones[0],origin=targets.get(panel_bones[0]))
     a, b = samples
     average = (a[0]+b[0])*.5
     # Only the sagittal projection distinguishes the front and rear panels.
@@ -188,7 +223,6 @@ def cloth_channels(world, rest, view, *, px_per_cm: float, panel_bones=PANEL_BON
     # One planted leg keeps the full length; with both knees compressed,
     # gather up the cloth. Keep a little fullness rather than hugging legs.
     compression = min(1., max(.58, max(a[1], b[1]) + .045))
-    out = {}
     for bone, extreme in zip(panel_bones, (lead, trail)):
         displacement = (1.-s)*average + s*extreme
         swing = -.88*math.degrees(math.atan2(displacement, length))

@@ -15,16 +15,14 @@ def social_library(fig):
     def rest(side):
         return k.hand(side,.105,.957,.095,
                       pole=(.18,.12,-.92))
-    def hip():
-        # Wrist beside the upper hip, rather than in front of the fly.
-        # The palm can settle against the outside of the coat.
-        return k.hand(l,.075,.53,.095,pole=(.88,.25,-.15),wrist=-4.)
+    # Contact derives from the clothed flank, not a manually tuned offset.
+    hip = k.hand_on_waist(l)
     def pose(*,rh=None,lh=None,open_r=False,open_l=False,**kwargs):
         # Shift the weight slightly, without raising the planted feet. The
         # same pose is authored in body coordinates for all directions.
         kwargs.setdefault('rf',k.foot(r,.035,0.,.020))
         kwargs.setdefault('lf',k.foot(l,-.035,0.,.015))
-        return k.pose(rh=rh or rest(r),lh=lh or hip(),
+        return k.pose(rh=rh or rest(r),lh=lh or hip,
                       relaxed_right=1.,relaxed_left=1.,
                       open_right=float(open_r),open_left=float(open_l),**kwargs)
     idle=pose(head=(-1.4,2.0),side=-2.4,lean=-1.2)

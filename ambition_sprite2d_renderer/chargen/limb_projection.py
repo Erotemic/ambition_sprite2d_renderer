@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 
 from .geometry import add3, sub3, scale3, norm3, smoothstep
 from .depth import BodyDepthFrame, DepthSorter
-from .pose3d import ViewSolver, Foot, SIDES, _rot2, _angle, _wrap
+from .pose3d import ViewSolver, Foot, SIDES, _rot2, _angle, _wrap, solve_reachable3 as solve3
 from .drape import (PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
                     skirt_shape_channels)
 from .mantle import mantle_channels
@@ -32,29 +32,6 @@ def _add(a,b): return (a[0]+b[0],a[1]+b[1])
 def _sub(a,b): return (a[0]-b[0],a[1]-b[1])
 def _mul(a,k): return (a[0]*k,a[1]*k)
 
-
-def solve3(a, b, l1, l2, pole, previous=None):
-    """Clamp the *endpoint* as well as solving the middle. Both lengths hold."""
-    delta = sub3(b, a)
-    distance = math.dist(a, b)
-    axis = norm3(delta) if distance > 1e-9 else (0., 1., 0.)
-    # The joint and endpoint use the same clamped distance. In particular,
-    # a completely folded or unreachable target must not produce a phantom
-    # lower-segment length. Pick an orthogonal pole even at the axial limit.
-    eps = min(l1, l2) * 1e-6
-    reach = max(abs(l1-l2)+eps, min(l1+l2-eps, distance))
-    end = add3(a, scale3(axis, reach))
-    def perpendicular(v):
-        return sub3(v, scale3(axis, sum(x*y for x,y in zip(v,axis))))
-    p = perpendicular(norm3(pole))
-    if previous is not None:
-        p = add3(p, scale3(perpendicular(previous), max(0., 1.-math.hypot(*p))*2.))
-    if math.hypot(*p) < 1e-8:
-        ref = tuple(float(i == min(range(3), key=lambda k: abs(axis[k]))) for i in range(3))
-        p = perpendicular(ref)
-    along = (l1*l1-l2*l2+reach*reach)/(2*reach)
-    height = math.sqrt(max(0., l1*l1-along*along))
-    return add3(add3(a, scale3(axis, along)), scale3(norm3(p), height)), end
 
 
 def _unit2(v, fallback=(0., 1.)):
@@ -263,7 +240,9 @@ class ProjectedSolver(ViewSolver):
         world,_=self.fk.solve('rest',0.,sampled_channels=channels)
         if all(b in world for b in PANEL_BONES):
             channels.update(cloth_channels(world,self.fk_rest,self.view,px_per_cm=self.px,
-                                           open_front=self.fig.spec.outfit.outer_drape == "open_hanging"))
+                                           open_front=self.fig.spec.outfit.outer_drape == "open_hanging",
+                                           joined_waist=(self.fig.spec.outfit.outer_drape == "open_hanging"
+                                                         and self.fig.spec.outfit.outer_finish == "formal_piped")))
         if SKIRT_BONE in world:
             channels.update(skirt_channels(world,self.fk_rest,px_per_cm=self.px, soft=self.fig.spec.outfit.bottom_cut == "soft_flared"))
             if self.skirt_profiles:

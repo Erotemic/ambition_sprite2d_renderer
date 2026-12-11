@@ -184,3 +184,21 @@ def test_oblique_formal_coat_keeps_visible_far_facing_in_front_of_trousers():
     assert facing.bone==lining.bone and facing.attachment==lining.attachment
     assert facing.feature==lining.feature and facing.depth_layer=='fixed'
     assert any(el.stroke==f.spec.outfit.accent_color for el in facing.els)
+
+
+@pytest.mark.parametrize('view',VIEWS,ids=lambda v:v.key)
+def test_standing_collar_outside_rotating_neck_and_no_cravat(view):
+    from ambition_sprite2d_renderer.chargen.drawkit import make_ctx
+    from ambition_sprite2d_renderer.chargen.svgout import Canvas
+    from ambition_sprite2d_renderer.chargen.draw import NECK_UPPER_Z
+    f=body.build(m.character_spec())
+    ctx=make_ctx(f,view,Canvas(1.,(0.,0.)))
+    # Torso details are independent of the head mesh; braid needs arm depths.
+    zmap={f'{side}_arm_{seg}':30. for side in ('near','far') for seg in ('u','l')}
+    parts={p.name:p for p in m.uniform_parts(ctx,zmap)}
+    collar=parts['ga_standing_collar']; badge=parts['ga_formal_torso']
+    assert collar.bone=='torso' and collar.z>NECK_UPPER_Z
+    assert collar.els and any(el.stroke==m.GOLD for el in collar.els)
+    assert all(el.fill!='#f4e6cf' for el in badge.els)
+    if view.key in ('front','front_3q'):
+        assert any(el.fill==m.GOLD for el in badge.els)

@@ -1189,6 +1189,92 @@ def _open_join_ink(ctx, pt, loft, y0, y1, margin, *, omit, solid=False):
     return polys
 
 
+def outer_lower_loft(ctx, *, base=None):
+    """The lower outer garment's fitted rest surface, before articulation."""
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    flare = {"robe": 1.3, "coat": 1.2, "apron": 1.0, "cardigan": 1.1,
+             "jacket": 1.05, "vest": 1.0}.get(o.outer, 1.1)
+    if o.outer != "apron":
+        flare += .55*o.outer_flare
+    return skirt_loft(fig,fig.y_belt,ctx.plan['outer_hem'],.55*fig.k,flare,
+                      base=outer_shell(ctx) if base is None else base)
+
+
+def waist_contact_surface(ctx, y):
+    """Rest garment surface at the flank, shared with the coat painter.
+
+    Intended for a hand-on-waist pose, not collision with moving cloth,
+    pockets, belts, bags, or other accessories. Clamp to the garment's
+    height span. Wraps and aprons do not have a full flank shell and are
+    deliberately unsupported by this helper.
+    """
+    from .drape import formal_coat_release, hanging_enabled, hanging_loft
+    fig, o = ctx.fig, ctx.fig.spec.outfit
+    if o.outer in ('kimono','apron'):
+        raise ValueError('waist contact does not yet support wraps or aprons')
+    hem = ctx.plan['outer_hem']
+    if o.outer in ('coat','jacket','cardigan','robe','vest','field_jacket') and y <= hem:
+        shell = outer_shell(ctx)
+        formal = o.outer == 'coat' and o.outer_open and o.outer_finish == 'formal_piped'
+        if y >= fig.y_belt and formal and hanging_enabled(o):
+            shell = formal_coat_release(ctx)
+        else:
+            torso_bottom = (min(hem,fig.y_belt+.06*fig.T)
+                            if hem>fig.y_crotch-.05*fig.T else min(hem,fig.y_crotch))
+            if y > torso_bottom and hem > torso_bottom+.02*fig.T:
+                shell = outer_lower_loft(ctx,base=shell)
+                if hanging_enabled(o):
+                    shell = hanging_loft(fig,shell)
+        return shell, max(shell.top,min(shell.bottom,y))
+    _, shell = fitted_top(ctx)
+    return shell, max(shell.top,min(shell.bottom,ctx.plan['top_hem']-.2*fig.k,y))
+
+
+def standing_collar(ctx, pt, shell, edge, color, trim, *, rise=.095):
+    """A shaped stand sewn into an open coat's facing.
+
+    The upper rings follow the neck with wearing ease, the lower rings
+    follow the actual outer shell. The front tips are cut lower than the
+    nape, and the gold piping runs around the cut edge, not the attachment
+    ring. Paint on the torso above the rotating neck sleeve, but below the
+    head: the stand is outside the neck and never rotates with the head.
+    """
+    fig = ctx.fig
+    T, k = fig.T, fig.k
+    top = max(fig.neck.top, fig.y_nb-rise*T)
+    base = fig.y_nb+.052*T
+    split = fig.y_nb
+    # Evaluate the coat attachment exactly; interpolate the neck-to-coat
+    # transition instead of placing a straight rectangular band on skin.
+    heights = sorted({top, lerp(top, split, .45), split, base})
+    def section(y):
+        r = fig.neck.section(y) if y < split else shell.section(y)
+        ease = (1.05*k*(1.-smoothstep(top,base,y)) if y < split else 0.)
+        return replace(r,y=y,rx=r.rx+ease,rzf=r.rzf+ease,rzb=r.rzb+ease)
+    collar = Loft([section(y) for y in heights], shape_preserving=True)
+    base_angle = edge(base,.12*k)
+    top_angle = min(76.,max(48.,base_angle+12.))
+    def gap(y):
+        return lerp(top_angle,base_angle,smoothstep(top,base,y))
+    def rim(a):
+        # Low, rounded front tips, full height around the sides and nape.
+        return top+.034*T*(1.-smoothstep(top_angle,102.,abs(wrap180(a))))
+    def margin(a,y):
+        return min((abs(wrap180(a))-gap(y))*.2,y-rim(a))
+    polys = _open_join_ink(ctx,pt,collar,top,base,margin,omit='bottom')
+    pt.flat(polys,shade(color,.16))
+    pt.flat(loft_region(ctx.view,collar,top,base,
+                        lambda a,y:min(margin(a,y), (abs(wrap180(a))-90.)*.16)),
+            shade(color,.28))
+    # Trim follows the cut boundary, including the lowered tips. Sample
+    # points only where that boundary belongs to cloth, not across the gap.
+    for sign in (-1.,1.):
+        angles = [top_angle+(180.-top_angle)*i/40 for i in range(41)]
+        surface_polyline(ctx,pt,collar,[(sign*a,rim(a)+.12*k) for a in angles],trim,FINE*1.20)
+        ys = [lerp(rim(top_angle)+.12*k,base,i/24) for i in range(25)]
+        surface_polyline(ctx,pt,collar,[(sign*gap(y),y) for y in ys],trim,FINE*1.20)
+
+
 def _formal_facings(ctx, pt, shell, edge, color, bottom):
     """Deep contrasting notched lapels, gold edge and subtle princess seams.
 
@@ -1395,11 +1481,9 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     joined = formal and hanging_enabled(o) and hem>torso_bottom+.02*T
     resolved = None
     if joined:
-        from .drape import tailored_hanging_loft
-        fitted = skirt_loft(fig, fig.y_belt, hem, .55*fig.k,
-                            1.2+.55*o.outer_flare, base=shell)
+        from .drape import formal_coat_release
         upper = shell
-        resolved = tailored_hanging_loft(fig, fitted, upper)
+        resolved = formal_coat_release(ctx)
         # Use the exact same surface for the overlapping torso and panels.
         shell = GarmentLoft(sorted({r.y for r in upper.keys} | {fig.y_belt, torso_bottom}),
                             lambda y: upper.section(y) if y < fig.y_belt else resolved.section(y),
@@ -1466,10 +1550,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         out += sleeve_parts(ctx, "outer", feature, 0.97 if o.outer == "robe" else 1.0, add, col, zmap,
                             cuff=o.outer in ("coat", "jacket", "field_jacket"), wide=wide)
     if hem > torso_bottom + 0.02 * T:
-        flare = {"robe": 1.3, "coat": 1.2, "apron": 1.0, "cardigan": 1.1, "jacket": 1.05, "vest": 1.0}.get(o.outer, 1.1)
-        if o.outer != "apron":
-            flare += 0.55 * o.outer_flare
-        lo = skirt_loft(fig, fig.y_belt, hem, .55*fig.k, flare, base=shell)
+        lo = outer_lower_loft(ctx,base=shell)
         if open_lower:
             lower_margin = opening(opening_edge(fig, lo, half, 0.0))
         if o.outer == "coat" and o.outer_vent > 0.0:
