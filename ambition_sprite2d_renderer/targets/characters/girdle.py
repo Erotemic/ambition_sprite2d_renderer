@@ -246,55 +246,61 @@ FAR_EYE = (7.0, -0.4)
 NEAR_LENS, FAR_LENS = 3.0, 2.25
 
 
-def _head():
+def _head(kit=K):
     """His head, from its middle: narrow, a high forehead, dark hair combed
     straight back and flat, a thin jaw."""
 
     def shape(d) -> None:
-        K.oval(d, K.at(0.0, -2.6), 7.8, 9.0, WHITE)
-        K.oval(d, K.at(2.4, 4.0), 5.4, 7.4, WHITE)
-        K.oval(d, K.at(-1.6, -5.0), 8.0, 7.6, WHITE)
+        kit.oval(d, kit.at(0.0, -2.6), 7.8, 9.0, WHITE)
+        kit.oval(d, kit.at(2.4, 4.0), 5.4, 7.4, WHITE)
+        kit.oval(d, kit.at(-1.6, -5.0), 8.0, 7.6, WHITE)
         # His nose: thin and straight.
-        K.poly(d, [K.at(7.2, -0.8), K.at(9.6, 2.9), K.at(9.7, 3.8), K.at(8.6, 4.5), K.at(7.0, 4.6)], WHITE)
+        kit.poly(d, [kit.at(7.2, -0.8), kit.at(9.6, 2.9), kit.at(9.7, 3.8), kit.at(8.6, 4.5), kit.at(7.0, 4.6)], WHITE)
 
     def detail(d) -> None:
         # A quiet cheek plane, not a hollow or a pronounced cheekbone.
-        K.poly(d, [K.at(-2.6,2.5),K.at(-.7,4.6),K.at(1.6,8.5),K.at(4.0,11.4),
-                   K.at(-1.5,11.8),K.at(-4.0,6.0)], mix(SKIN,SKIN_SHADE,.48))
-        K.line(d,[K.at(-.5,6.2),K.at(1.1,6.7)],mix(SKIN,SKIN_SHADE,.6),.5)
+        kit.poly(d, [kit.at(-2.6,2.5),kit.at(-.7,4.6),kit.at(1.6,8.5),kit.at(4.0,11.4),
+                   kit.at(-1.5,11.8),kit.at(-4.0,6.0)], mix(SKIN,SKIN_SHADE,.48))
+        kit.line(d,[kit.at(-.5,6.2),kit.at(1.1,6.7)],mix(SKIN,SKIN_SHADE,.6),.5)
         # His hair: back from a high line that comes to a point over his
         # nose, flat to his head, short at his neck.
-        K.poly(d, [K.at(20.0, -10.2), K.at(7.6, -10.2), K.at(5.4, -8.6), K.at(3.4, -9.8), K.at(0.4, -8.4), K.at(-2.4, -6.6), K.at(-3.4, -3.4),
-                   K.at(-3.6, -1.6), K.at(-6.0, -1.8), K.at(-6.6, 3.0), K.at(-5.0, 4.4), K.at(-4.6, 6.4), K.at(-20.0, 6.4), K.at(-20.0, -26.0),
-                   K.at(20.0, -26.0)], HAIR)
+        kit.poly(d, [kit.at(20.0, -10.2), kit.at(7.6, -10.2), kit.at(5.4, -8.6), kit.at(3.4, -9.8), kit.at(0.4, -8.4), kit.at(-2.4, -6.6), kit.at(-3.4, -3.4),
+                   kit.at(-3.6, -1.6), kit.at(-6.0, -1.8), kit.at(-6.6, 3.0), kit.at(-5.0, 4.4), kit.at(-4.6, 6.4), kit.at(-20.0, 6.4), kit.at(-20.0, -26.0),
+                   kit.at(20.0, -26.0)], HAIR)
         for strand in ([(5.0, -10.6), (0.6, -11.6), (-4.4, -9.8)], [(1.4, -9.2), (-2.6, -9.4), (-6.2, -6.6)], [(-3.6, -5.4), (-6.6, -3.8)]):
-            K.line(d, [K.at(x, y) for x, y in strand], HAIR_LIGHT, 0.6)
+            kit.line(d, [kit.at(x, y) for x, y in strand], HAIR_LIGHT, 0.6)
         # His ear, over his hair.
-        K.oval(d, K.at(-4.8, 1.0), 2.1, 3.2, SKIN, OUTLINE, 0.6)
-        K.line(d, [K.at(-5.2, -0.4), K.at(-4.2, 1.0), K.at(-5.0, 2.4)], SKIN_DEEP, 0.45)
+        kit.oval(d, kit.at(-4.8, 1.0), 2.1, 3.2, SKIN, OUTLINE, 0.6)
+        kit.line(d, [kit.at(-5.2, -0.4), kit.at(-4.2, 1.0), kit.at(-5.0, 2.4)], SKIN_DEEP, 0.45)
         for (cx, cy), r in ((NEAR_EYE, NEAR_LENS), (FAR_EYE, FAR_LENS)):
-            K.oval(d, K.at(cx, cy), r if r == NEAR_LENS else r * 0.86, r, LENS)
-        K.line(d, [K.at(8.9, 4.6), K.at(7.2, 4.8), K.at(6.6, 4.2)], SKIN_DEEP, 0.55)
-        K.line(d, [K.at(-0.8, 8.2), K.at(1.4, 10.8), K.at(4.0, 11.4)], mix(SKIN, SKIN_DEEP, 0.55), 0.6)
+            kit.oval(d, kit.at(cx, cy), r if r == NEAR_LENS else r * 0.86, r, LENS)
+        kit.line(d, [kit.at(8.9, 4.6), kit.at(7.2, 4.8), kit.at(6.6, 4.2)], SKIN_DEEP, 0.55)
+        kit.line(d, [kit.at(-0.8, 8.2), kit.at(1.4, 10.8), kit.at(4.0, 11.4)], mix(SKIN, SKIN_DEEP, 0.55), 0.6)
 
-    return K.solid(("head",), shape, SKIN, detail, outline=1.3, rim=0.3, shade=0.35, shade_colour=SKIN_DEEP)
+    return kit.solid(("head",), shape, SKIN, detail, outline=1.3, rim=0.3, shade=0.35, shade_colour=SKIN_DEEP)
 
 
-def _glasses():
+def _glasses(kit=K):
     """Round, black and heavy."""
 
     def paint(d) -> None:
-        K.oval(d, K.at(*NEAR_EYE), NEAR_LENS, NEAR_LENS, None, FRAME, 0.78)  # type: ignore[arg-type]
-        K.oval(d, K.at(*FAR_EYE), FAR_LENS * 0.86, FAR_LENS, None, FRAME, 0.78)  # type: ignore[arg-type]
-        K.line(d, [K.at(NEAR_EYE[0] + NEAR_LENS, -0.8), K.at(FAR_EYE[0] - FAR_LENS * 0.86, -0.9)], FRAME, 0.72)
-        K.line(d, [K.at(NEAR_EYE[0] - NEAR_LENS, -0.8), K.at(-4.6, -0.4)], FRAME, 0.72)
+        kit.oval(d, kit.at(*NEAR_EYE), NEAR_LENS, NEAR_LENS, None, FRAME, 0.78)  # type: ignore[arg-type]
+        kit.oval(d, kit.at(*FAR_EYE), FAR_LENS * 0.86, FAR_LENS, None, FRAME, 0.78)  # type: ignore[arg-type]
+        kit.line(d, [kit.at(NEAR_EYE[0] + NEAR_LENS, -0.8), kit.at(FAR_EYE[0] - FAR_LENS * 0.86, -0.9)], FRAME, 0.72)
+        kit.line(d, [kit.at(NEAR_EYE[0] - NEAR_LENS, -0.8), kit.at(-4.6, -0.4)], FRAME, 0.72)
 
-    return K.piece(("glasses",), paint)
+    return kit.piece(("glasses",), paint)
 
 
-_eyes = R.make_eyes(K, (NEAR_EYE[0] + 0.3, NEAR_EYE[1] + 0.2), (FAR_EYE[0] + 0.2, FAR_EYE[1] + 0.2), ink=INK, white=None, lid=SKIN_DEEP, size=0.80)
-_brows = R.make_brows(K, [(-1.4, -4.4), (1.4, -5.0), (4.2, -4.4)], [(5.8, -4.6), (7.2, -5.0), (8.6, -4.4)], HAIR, 1.0)
-_mouth = R.make_mouth(K, (5.2, 8.0), (112, 54, 58, 255), wide=0.8)
+def face_painters(kit=K):
+    """Legacy three-quarter facial marks on a compatible painter."""
+    eyes = R.make_eyes(kit, (NEAR_EYE[0] + 0.3, NEAR_EYE[1] + 0.2), (FAR_EYE[0] + 0.2, FAR_EYE[1] + 0.2), ink=INK, white=None, lid=SKIN_DEEP, size=0.80)
+    brows = R.make_brows(kit, [(-1.4, -4.4), (1.4, -5.0), (4.2, -4.4)], [(5.8, -4.6), (7.2, -5.0), (8.6, -4.4)], HAIR, 1.0)
+    mouth = R.make_mouth(kit, (5.2, 8.0), (112, 54, 58, 255), wide=0.8)
+    return eyes, brows, mouth
+
+
+_eyes, _brows, _mouth = face_painters()
 
 G.torso = _torso
 G.collar = None
@@ -555,35 +561,49 @@ def _front_suit(d) -> None:
     K.poly(d,[K.at(-8.0,-24.7),K.at(-7.4,-26.0),K.at(-6.2,-24.5)],SHIRT)
 
 
-def _front_hair_shape(d) -> None:
-    K.oval(d, K.at(0.0, -6.0), 9.2, 7.0, WHITE)
+def _front_hair_shape(d, kit=K) -> None:
+    kit.oval(d, kit.at(0.0, -6.0), 9.2, 7.0, WHITE)
 
 
-def _front_hair(d) -> None:
+def _front_hair(d, kit=K) -> None:
     # Flat to his head, parted at one side, off a high forehead.
-    K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, -2.0), K.at(7.8, -2.0), K.at(7.2, -6.6), K.at(4.0, -9.0), K.at(-2.0, -9.6), K.at(-5.6, -8.0),
-               K.at(-7.6, -5.0), K.at(-7.8, -2.0), K.at(-20.0, -2.0)], HAIR)
-    K.line(d, [K.at(-4.0, -12.6), K.at(-3.0, -9.4)], SKIN_SHADE, 0.5)
+    kit.poly(d, [kit.at(-20.0, -26.0), kit.at(20.0, -26.0), kit.at(20.0, -2.0), kit.at(7.8, -2.0), kit.at(7.2, -6.6), kit.at(4.0, -9.0), kit.at(-2.0, -9.6), kit.at(-5.6, -8.0),
+               kit.at(-7.6, -5.0), kit.at(-7.8, -2.0), kit.at(-20.0, -2.0)], HAIR)
+    kit.line(d, [kit.at(-4.0, -12.6), kit.at(-3.0, -9.4)], SKIN_SHADE, 0.5)
     for strand in ([(-2.0, -12.0), (2.0, -12.4), (6.0, -10.0)], [(-7.0, -8.0), (-6.4, -4.0)]):
-        K.line(d, [K.at(x, y) for x, y in strand], HAIR_LIGHT, 0.6)
+        kit.line(d, [kit.at(x, y) for x, y in strand], HAIR_LIGHT, 0.6)
 
 
-def _front_glasses(d) -> None:
+def _front_glasses(d, kit=K, *, frames=True, lenses=True, nose=True) -> None:
     # Round, black and heavy; and a thin nose under them.
     for sx in (-1.0, 1.0):
-        K.oval(d, K.at(3.4 * sx, -0.6), 2.9, 2.9, LENS, FRAME, .78)
-        K.line(d, [K.at(6.4 * sx, -0.8), K.at(8.4 * sx, -1.4)], FRAME, 0.72)
-    K.line(d, [K.at(-0.5, -0.8), K.at(0.5, -0.8)], FRAME, 0.72)
-    K.line(d, [K.at(-0.3, 0.6), K.at(-1.2, 4.0), K.at(0.0, 4.8), K.at(1.2, 4.0)], SKIN_DEEP, 0.6)
+        kit.oval(d, kit.at(3.4 * sx, -0.6), 2.9, 2.9, LENS if lenses else None, FRAME if frames else None, .78)
+        if frames:
+            kit.line(d, [kit.at(6.4 * sx, -0.8), kit.at(8.4 * sx, -1.4)], FRAME, 0.72)
+    if frames:
+        kit.line(d, [kit.at(-0.5, -0.8), kit.at(0.5, -0.8)], FRAME, 0.72)
+    if nose:
+        kit.line(d, [kit.at(-0.3, 0.6), kit.at(-1.2, 4.0), kit.at(0.0, 4.8), kit.at(1.2, 4.0)], SKIN_DEEP, 0.6)
+
+
+def front_frames(kit=K):
+    """The same spectacle rims, for a separate vector/rig layer."""
+    return kit.piece(("front_glasses_frames",), lambda d: _front_glasses(d, kit, lenses=False, nose=False))
 
 
 G.front_torso = R.make_front_torso(K, ("girdle",), SUIT, SUIT_DARK, [(FRONT_TOP, 4.2), (FRONT_TOP + 3.6, 9.2), (-24.0, 9.8), (-13.0, 8.5), (-6.0, 9.0), (9.0, 10.2)],
                                    shoulder=(7.4, -31.4, 4.0, 4.4), detail=_front_suit)
-G.front_head_layers = R.front_face(R.make_front_head(K, ("girdle",), SKIN, SKIN_DEEP, wide=7.8, jaw=6.0, chin=4.4, ears=SKIN, shape=_front_hair_shape,
-                                                    hair=_front_hair, face=_front_glasses),
-                                   R.make_front_eyes(K, ("girdle",), white=None, ink=INK, spread=3.4, y=-0.6, size=0.8),
-                                   R.make_front_brows(K, ("girdle",), HAIR, spread=3.4, y=-4.6, width=1.0), R.make_front_mouth(K, ("girdle",), y=8.8, colour=(112, 54, 58, 255),
-                                                                                                                         wide=0.7))
+def front_painters(kit=K, *, split_frames=False):
+    """Original front artwork, with a replaceable drawing backend."""
+    return (R.make_front_head(kit, ("girdle",), SKIN, SKIN_DEEP, wide=7.8, jaw=6.0, chin=4.4, ears=SKIN,
+                                         shape=lambda d: _front_hair_shape(d, kit), hair=lambda d: _front_hair(d, kit),
+                                         face=lambda d: _front_glasses(d, kit, frames=not split_frames)),
+                        R.make_front_eyes(kit, ("girdle",), white=None, ink=INK, spread=3.4, y=-0.6, size=0.8),
+                        R.make_front_brows(kit, ("girdle",), HAIR, spread=3.4, y=-4.6, width=1.0),
+                        R.make_front_mouth(kit, ("girdle",), y=8.8, colour=(112, 54, 58, 255), wide=0.7))
+
+
+G.front_head_layers = R.front_face(*front_painters())
 G.front_shoe = R.make_front_shoe(K, SHOE, SHOE_DARK, BUILD.ankle_up)
 G.front_span = (8.2, 4.6)
 R.add_front_rows(G, hands="sides")

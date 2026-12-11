@@ -113,6 +113,8 @@ def hairline(fig: Figure, cut: str, alpha: float) -> float:
         f -= smoothstep(58.,76.,aa)*(.045+.035*math.cos(math.radians(aa*8+22.)))
     if fig.spec.body.age > .6 and cut not in ('bob','long','pixie','bangs'):
         f -= .08 * (fig.spec.body.age-.6)/.4 * max(0.,1.-aa/70.)
+    if cut in SCULPTED:
+        f -= fig.spec.hair.hairline_recession * (1.-smoothstep(20., 66., aa))
     # Do not turn the fringe into an opaque patch over very high eyes.
     # The temple and sideburns are outside the orbital region.
     if aa < 60:

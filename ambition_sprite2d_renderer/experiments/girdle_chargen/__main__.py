@@ -1,0 +1,115 @@
+"""Native CharGen study of the logician Girdle (not a production cutover)."""
+from __future__ import annotations
+
+import argparse
+from dataclasses import replace
+from functools import partial
+from pathlib import Path
+
+from ...chargen import extras, limb_projection, rig
+from . import cartoon_head
+from ...chargen.body import build
+from ...chargen.geometry import VIEWS
+from ...chargen.motion import Kit, build_library, _cycle
+from ...chargen.spec import Body, CharacterSpec, Face, Hair, Outfit, Palette, check
+
+
+REVIEW_CLIPS = ('idle','walk','talk','think','interact','run','crouch','jump')
+
+
+def character_spec():
+    # The face fields resolve the native skull/neck scaffold; the authored
+    # cartoon head is drawn by the target hook, not the generic face painter.
+    return check(CharacterSpec(name='Girdle Chargen',base='slim_male',family='crew_tailored',
+        body=Body(height_cm=174,head=.175,shoulders=.94,chest=.91,waist=.86,
+                  hips=.90,legs=1.08,arms=1.02,neck=.91,limbs=.91,age=.70,
+                  open_hand_roll='natural',rest_hand_style='graceful'),
+        face=Face(eye_shape='round',eye_size=.82,eye_spacing=1.04,brow='arched',brow_weight=1.22,
+                  nose='straight',nose_size=1.0,mouth_width=.80,lips=.50,jaw='long',
+                  jaw_width=.94,chin=.95,head_width=.91,facial_length=1.035,
+                  forehead_slope=-.48,cheekbones=.18,jaw_roundness=.74,relief=.70,
+                  ears=1.18,ear_angle=.60,
+                  construction='smooth',expression_profile='girdle_chargen'),
+        hair=Hair(style='slicked_back',volume=.22,hairline_recession=.097),
+        palette=Palette(skin='#eacbb3',hair='#342a2c',eyes='#493d40'),
+        outfit=Outfit(top='shirt',top_color='#faf8ed',top_fit='fitted',neckline='collar',
+                      outer='jacket',outer_color='#ece2c8',outer_open=True,
+                      outer_finish='three_piece',trim_color='#cbbd9c',
+                      bottom='trousers',bottom_color='#e7dcc0',shoes='shoes',
+                      shoe_color='#704832',accessories=['round_glasses'],
+                      eyewear_color='#211b25',eyewear_weight=2.14,
+                      accent_color='#3e3448',sleeve_joint_ink='continuous')))
+
+
+def motion_library(fig):
+    """Restrained academic acting; locomotion retains shared foot placement."""
+    k=Kit(fig)
+    clips=build_library(fig)
+    def behind(side):
+        # Wrist offsets in the shoulder's body frame, posterior to the
+        # torso and toward the center. Keep the forearms close and low so
+        # the clasp reads as composed rather than splayed.
+        return k.hand(side,-.24,.79,-.08,pole=(.28,.08,-.96),wrist=1.5)
+    r,l='right','left'
+    def pose(*,rh=None,vis='rest',blink=0.,head=(0.,0.),face='neutral',**kwargs):
+        return k.pose(rh=rh or behind(r),lh=behind(l),head=head,vis=vis,
+                      blink=blink,face=face,relaxed_right=1.,relaxed_left=1.,
+                      geometric_arm_depth=1.,**kwargs)
+    # A small push at the rim of the glasses, rather than a large wave.
+    # Compute a shoulder-relative reach from the actual neutral spectacle.
+    from ...chargen.pose3d import Hand
+    from ...chargen.geometry import sub3
+    rim=cartoon_head.eyewear_contact(fig)
+    hand_length=fig.hh*.22
+    target=(rim[0]-.11*fig.hh,rim[1]+hand_length*.90,rim[2]-.015*fig.hh)
+    adjust=Hand(sub3(target,fig.joints['right_shoulder']),(-.28,.92,-.22),-7.)
+    rest=pose()
+    idle=[(0.,rest),(.25,rest),(.40,pose(rh=adjust,face='look_down')),(.60,pose(rh=adjust,blink=1.)),(.75,rest),(1.,rest)]
+    for name in ('idle','idle_side','idle_back'):
+        clips[name]=replace(clips[name],frames=16,ms=75,keys=idle)
+    for name in ('walk','walk_away','walk_toward'):
+        clips[name]=replace(clips[name],keys=[(t,replace(p,hands={r:behind(r),l:behind(l)},extra={**p.extra,'relaxed_right':1.,'relaxed_left':1.,'geometric_arm_depth':1.})) for t,p in clips[name].keys])
+    for name in list(clips):
+        if name!='talk' and not name.startswith('talk_'):
+            continue
+        emotion='neutral' if name=='talk' else name.removeprefix('talk_')
+        poses=[]
+        for g,v,accent in zip((0.,.42,1.,.74,.25,0.),('rest','e','a','o','m','rest'),
+                              ('neutral','neutral','look_up','determined','neutral','neutral')):
+            if g:
+                # Keep his speaking gesture compact: forearm forward, elbow
+                # tucked, palm lightly turned rather than a broad sweep.
+                target=k.hand(r,.10+.28*g,.70-.20*g,.08+.04*g,pole=(.30,.60,-.74),wrist=-4.)
+            else:
+                target=behind(r)
+            poses.append(pose(rh=target,face=accent if name=='talk' else emotion,vis=v,head=(2.8*g,0.)))
+        clips[name]=replace(clips[name],frames=16,ms=52,keys=_cycle(poses))
+    clips['think']=replace(clips['think'],keys=_cycle([pose(rh=adjust),pose(rh=adjust,blink=1.),pose(rh=adjust)]))
+    return clips
+
+
+def write(out_dir,*,views=VIEWS,clips=REVIEW_CLIPS):
+    spec=character_spec()
+    library=motion_library(build(spec))
+    callback=partial(limb_projection.compile_clips,mode='readable',library=library)
+    with extras.using(head=cartoon_head.head_parts):
+        files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,
+                                  clips_by_view={v.key:tuple(clips) for v in views})
+    limb_projection.prepare_art(files.svg_path,files.rigs,mode='readable')
+    return files
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('output',type=Path)
+    p.add_argument('--views',nargs='+',choices=[v.key for v in VIEWS],default=[v.key for v in VIEWS])
+    p.add_argument('--clips',nargs='+',choices=REVIEW_CLIPS,default=list(REVIEW_CLIPS))
+    args=p.parse_args(argv)
+    files=write(args.output,views=[v for v in VIEWS if v.key in args.views],clips=args.clips)
+    for path in (files.spec_path,files.svg_path,*files.rigs.values()):
+        print(path)
+    return 0
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

@@ -125,13 +125,15 @@ def _neckband(ctx: Ctx, pt: Paint, shell: Loft, kind: str, color: str,
                 pt.line(run,light(color,.13),FINE*.58,fixed=True)
 
 
-def opening_edge(fig: Figure, shell: Loft, half: float, lapel: float):
+def opening_edge(fig: Figure, shell: Loft, half: float, lapel: float, *, width_scale=None):
     """The edge of an open garment in surface angles.
 
     Size the opening in centimetres on the body, not in angles on each ring.
     The old constant angle made the placket bulge at the chest and narrow at
     the waist. Use a straight lower placket and a tapered opening at the neck.
     ``half`` and ``lapel`` select the width from the reference body sections.
+    An optional height-dependent width scale shapes closures before adding
+    the physical inset (e.g. the stance of a buttoned lounge jacket).
     """
     waist = fig.torso.section(fig.y_belt)
     neck = fig.torso.section(fig.y_nb)
@@ -142,7 +144,10 @@ def opening_edge(fig: Figure, shell: Loft, half: float, lapel: float):
 
     @lru_cache(maxsize=512)
     def angle(y: float, inset: float = 0.0) -> float:
-        width = lerp(upper, lower, smoothstep(fig.y_nb, end, y)) + inset
+        width = lerp(upper, lower, smoothstep(fig.y_nb, end, y))
+        if width_scale is not None:
+            width *= width_scale(y)
+        width += inset
         if width <= 0.0:
             return 0.0
         # Find the lateral coordinate on this shell, including body bumps.
@@ -1478,6 +1483,9 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     workwear = o.outer == "coat" and o.outer_cut == "workwear"
     formal = o.outer == 'coat' and o.outer_open and o.outer_finish == 'formal_piped'
     from .drape import hanging_enabled
+    suit = o.outer == "jacket" and o.outer_finish == "three_piece" and o.outer_open and o.top == "shirt" and o.neckline == "collar"
+    if suit and o.outer_length == "hip":
+        torso_bottom = hem
     joined = formal and hanging_enabled(o) and hem>torso_bottom+.02*T
     resolved = None
     if joined:
@@ -1519,6 +1527,8 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         _field_jacket(ctx, pt, shell, torso_bottom)
     else:
         half, lapel = {"vest": (6.0, 30.0), "jacket": (9.0, 22.0), "coat": (10.0, 24.0), "cardigan": (11.0, 16.0)}[o.outer]
+        if suit:
+            half, lapel = 21.0, 33.0
         if workwear:
             half, lapel = 14.0, 32.0
         if o.outer_drape == "open_hanging":
@@ -1526,11 +1536,19 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         if not o.outer_open and o.outer != "vest":
             half, lapel = 0.0, 18.0 if o.outer != "cardigan" else 12.0
         edge = opening_edge(fig, shell, half, lapel)
+        if suit:
+            from .suit import jacket_opening
+            edge = jacket_opening(fig, shell)
         if joined:
             _open_join_ink(ctx,pt,shell,top,torso_bottom,opening(edge),omit='bottom')
         if not anterior_form_shading(ctx, pt, shell, col, top, torso_bottom, opening(edge),ink=not joined):
             shaded_region(ctx, pt, shell, top, torso_bottom, col, opening(edge), lit=True,ink=not joined)
-        if formal:
+        if suit:
+            from .suit import inner_parts, jacket_details
+            out += inner_parts(ctx, feature, shell)
+            _lapels(ctx, pt, shell, edge, col)
+            jacket_details(ctx, pt, shell, edge, torso_bottom)
+        elif formal:
             _formal_facings(ctx,pt,shell,edge,col,torso_bottom)
         elif workwear:
             _workcoat_details(ctx, pt, shell, edge, col, torso_bottom)

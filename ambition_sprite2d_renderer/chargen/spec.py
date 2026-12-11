@@ -243,6 +243,9 @@ class Hair:
     facial: str = "none"
     #: Hair volume: 0 flat .. 1 full.
     volume: float = 0.5
+    #: Raise the front hairline on sculpted human cuts, in head-height fractions.
+    #: Does not alter the temple or nape, or recolor the hair.
+    hairline_recession: float = 0.0
     #: How long ``long`` / ``braid`` / ``ponytail`` / ``twin_braids`` hang: 0 shoulder .. 1 mid-back.
     length: float = 0.5
     #: Hair ornaments (kanzashi) in a ``nihongami``: how many (0 .. 6), and
@@ -386,6 +389,9 @@ class Outfit:
     hat_color: str = CLOTH[2]
     accessories: List[str] = field(default_factory=list)
     accent_color: str = CLOTH[10]
+    #: Optional spectacle frame material and thickness multiplier.
+    eyewear_color: str = ""
+    eyewear_weight: float = 1.0
     #: Alternates drawn into the rig but hidden: ``"slot:kind"`` items
     #: (``"hat:bowler"``, ``"outer:coat"``) a clip or a game can swap in.
     wardrobe: List[str] = field(default_factory=list)
@@ -556,6 +562,8 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("outfit", "hood"): "none",
     ("outfit", "outer_cut"): "classic",
     ("outfit", "outer_finish"): "plain",
+    ("outfit", "eyewear_color"): "",
+    ("outfit", "eyewear_weight"): 1.0,
     ("hair", "beard_width"): 1.0,
     ("face", "makeup"): "none",
     ("face", "expression_profile"): "",
@@ -565,6 +573,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("hair", "ornaments"): 0,
     ("hair", "ornament_color"): "",
     ("hair", "streak_color"): "",
+    ("hair", "hairline_recession"): 0.0,
     ("hair", "crown_volume"): 0.0,
     ("hair", "bun_puff"): 0.0,
     ("outfit", "trim_color"): "",
@@ -645,6 +654,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "face.orbit_depth": (0.5, 1.5),
     "face.chin_projection": (-1.0, 1.0),
     "hair.volume": (0.0, 1.0),
+    "hair.hairline_recession": (0.0, 0.14),
     "hair.crown_volume": (0.0, 1.0),
     "hair.bun_puff": (0.0, 1.0),
     "hair.length": (0.0, 1.0),
@@ -685,6 +695,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "outfit.bottom_hem_band": (0.0, 0.15),
     "outfit.outer_vent": (0.0, 1.0),
     "outfit.top_bagginess": (0.0, 1.0),
+    "outfit.eyewear_weight": (0.6, 2.4),
 }
 
 CHOICES: Dict[str, Sequence[str]] = {
@@ -698,7 +709,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
     "outfit.outer_drape": ("legged", "hanging", "open_hanging"),
-    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta", "tailored", "woven_delta", "mantled_delta", "piped", "formal_piped"),
+    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta", "tailored", "woven_delta", "mantled_delta", "piped", "formal_piped", "three_piece"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,
     "face.nose": NOSES,
@@ -731,7 +742,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "outfit.gloves": GLOVES,
 }
 #: Colours that may be "" (derived from another colour).
-OPTIONAL_COLORS = ("head.crown_color", "hair.ornament_color", "hair.streak_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color")
+OPTIONAL_COLORS = ("head.crown_color", "hair.ornament_color", "hair.streak_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color", "outfit.eyewear_color")
 COLORS = ("palette.skin", "palette.hair", "palette.eyes", "outfit.top_color", "outfit.outer_color", "outfit.bottom_color",
           "outfit.shoe_color", "outfit.hat_color", "outfit.accent_color")
 

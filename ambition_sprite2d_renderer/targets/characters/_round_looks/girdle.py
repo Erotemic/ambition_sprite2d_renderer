@@ -38,40 +38,46 @@ _FLAT = ((0.0, -5.0, -1.6), (8.2, 7.8, 8.6))
 # the ear at the middle of his head, one round black lens and its arm.
 
 
-def _side_hair_shape(d) -> None:
-    K.oval(d, K.at(-2.6, -5.0), 8.8, 7.6, WHITE)
+def _side_hair_shape(d, kit=K) -> None:
+    kit.oval(d, kit.at(-2.6, -5.0), 8.8, 7.6, WHITE)
 
 
-def _side_hair(d) -> None:
-    K.poly(d, [K.at(4.0, 4.4), K.at(5.2, 4.8), K.at(4.6, 9.2), K.at(2.0, 8.0)], mix(SKIN, SKIN_SHADE, 0.45))
-    K.poly(d, [K.at(20.0, -10.2), K.at(8.4, -10.2), K.at(6.2, -9.4), K.at(3.6, -8.4), K.at(1.6, -6.0), K.at(1.0, -3.0), K.at(1.2, 0.6), K.at(-1.0, 0.4),
-               K.at(-3.8, 3.4), K.at(-4.4, 6.4), K.at(-20.0, 6.4), K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
+def _side_hair(d, kit=K) -> None:
+    kit.poly(d, [kit.at(4.0, 4.4), kit.at(5.2, 4.8), kit.at(4.6, 9.2), kit.at(2.0, 8.0)], mix(SKIN, SKIN_SHADE, 0.45))
+    kit.poly(d, [kit.at(20.0, -10.2), kit.at(8.4, -10.2), kit.at(6.2, -9.4), kit.at(3.6, -8.4), kit.at(1.6, -6.0), kit.at(1.0, -3.0), kit.at(1.2, 0.6), kit.at(-1.0, 0.4),
+               kit.at(-3.8, 3.4), kit.at(-4.4, 6.4), kit.at(-20.0, 6.4), kit.at(-20.0, -26.0), kit.at(20.0, -26.0)], HAIR)
     for strand in ([(6.0, -10.6), (1.0, -11.8), (-5.0, -10.0)], [(2.0, -9.2), (-3.0, -9.6), (-7.0, -6.6)], [(-4.6, -5.4), (-7.6, -3.8)]):
-        K.line(d, [K.at(x, y) for x, y in strand], HAIR_LIGHT, 0.6)
+        kit.line(d, [kit.at(x, y) for x, y in strand], HAIR_LIGHT, 0.6)
 
 
-def _side_face(d) -> None:
-    K.line(d, [K.at(9.4, 5.0), K.at(7.8, 5.0), K.at(7.2, 4.2)], SKIN_DEEP, 0.7)
-    K.line(d, [K.at(0.6, 8.2), K.at(2.8, 10.8), K.at(5.4, 11.4)], mix(SKIN, SKIN_DEEP, 0.55), 0.6)
+def _side_face(d, kit=K) -> None:
+    kit.line(d, [kit.at(9.4, 5.0), kit.at(7.8, 5.0), kit.at(7.2, 4.2)], SKIN_DEEP, 0.7)
+    kit.line(d, [kit.at(0.6, 8.2), kit.at(2.8, 10.8), kit.at(5.4, 11.4)], mix(SKIN, SKIN_DEEP, 0.55), 0.6)
 
 
-def _side_glasses():
+def _side_glasses(kit=K):
     """One round lens seen from the side, black and heavy, and its arm back
     to his ear."""
 
     def paint(d) -> None:
-        K.oval(d, K.at(7.6, -0.4), 1.3, 2.9, LENS, FRAME, .78)
-        K.line(d, [K.at(6.4, -0.8), K.at(0.4, -0.6)], FRAME, .72)
+        kit.oval(d, kit.at(7.6, -0.4), 1.3, 2.9, LENS, FRAME, .78)
+        kit.line(d, [kit.at(6.4, -0.8), kit.at(0.4, -0.6)], FRAME, .72)
 
-    return K.piece(("girdle_side_glasses",), paint)
+    return kit.piece(("girdle_side_glasses",), paint)
 
 
-_side_head = R.make_head(K, ("girdle_side",), SKIN, SKIN_SHADE, SKIN_DEEP, skull=(0.0, -2.6, 8.8, 9.0), jaw=(3.2, 4.0, 6.0, 7.4),
-                         nose=((8.0, -0.8), (10.6, 3.4), (10.0, 4.6), (7.8, 4.8)), ear=(-1.6, 1.0, 2.1, 3.2), shape=_side_hair_shape, under=_side_hair,
-                         over=_side_face, far_shade=False)
-_side_eyes = R.make_eyes(K, (6.4, 0.0), None, ink=INK, white=None, lid=SKIN_DEEP, size=0.80)
-_side_brows = R.make_brows(K, [(4.2, -4.4), (6.4, -5.0), (8.6, -4.4)], None, HAIR, 1.0)
-_side_mouth = R.make_mouth(K, (7.8, 8.0), (112, 54, 58, 255), wide=0.55)
+def side_painters(kit=K):
+    """Legacy side artwork and facial marks on a compatible painter."""
+    head = R.make_head(kit, ("girdle_side",), SKIN, SKIN_SHADE, SKIN_DEEP, skull=(0.0, -2.6, 8.8, 9.0), jaw=(3.2, 4.0, 6.0, 7.4),
+                             nose=((8.0, -0.8), (10.6, 3.4), (10.0, 4.6), (7.8, 4.8)), ear=(-1.6, 1.0, 2.1, 3.2), shape=lambda d: _side_hair_shape(d, kit), under=lambda d: _side_hair(d, kit),
+                             over=lambda d: _side_face(d, kit), far_shade=False)
+    eyes = R.make_eyes(kit, (6.4, 0.0), None, ink=INK, white=None, lid=SKIN_DEEP, size=0.80)
+    brows = R.make_brows(kit, [(4.2, -4.4), (6.4, -5.0), (8.6, -4.4)], None, HAIR, 1.0)
+    mouth = R.make_mouth(kit, (7.8, 8.0), (112, 54, 58, 255), wide=0.55)
+    return head, eyes, brows, mouth
+
+
+_side_head, _side_eyes, _side_brows, _side_mouth = side_painters()
 
 
 def _side_layers(pose):

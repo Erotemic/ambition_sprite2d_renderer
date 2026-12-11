@@ -432,7 +432,8 @@ def paint_spectacles(ctx: Ctx, eyes, eye_point, kind: str = 'glasses') -> list[P
         'aviators': ('#8c7449',.015,'#53655d',.74),
         'sunglasses': ('#211f22',.026,'#2c353e',.97),
     }[kind]
-    width=weight*hh
+    col = fig.spec.outfit.eyewear_color or col
+    width=weight*hh*fig.spec.outfit.eyewear_weight
     def p(q):return ctx.p(q)
     # Temples on the near side remain visible in rear three-quarter view.
     for frame in frames:
