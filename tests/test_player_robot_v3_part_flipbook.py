@@ -60,6 +60,11 @@ def test_directional_aerials_publish_distinct_contact_poses():
     assert not down[1]["poly"]
     xs, ys = zip(*down[2]["poly"])
     assert max(ys) - min(ys) > max(xs) - min(xs)
+    up = art["air_up"]["frames"]
+    assert not up[1]["poly"]
+    assert up[2]["poly"] != up[3]["poly"]
+    xs, ys = zip(*up[2]["poly"])
+    assert max(ys) - min(ys) > max(xs) - min(xs)
 
 #: One row per mechanism: rigid parts (idle), a tweened loop and its mirror
 #: (walk), a frame fade (death), a body in its portal pieces (blink_out), blurred

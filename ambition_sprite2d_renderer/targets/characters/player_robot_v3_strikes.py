@@ -609,21 +609,21 @@ def air_back(body: RigBody) -> List[Key]:
 
 
 def air_up(body: RigBody) -> List[Key]:
-    """Up air: an arc over the head. 0.36 s, A 0.07-0.16."""
-    a0, a1 = 0.07 / 0.36, 0.16 / 0.36
+    """Draw the blade straight up and finish the cut over the back shoulder."""
+    first, follow = 0.09 / 0.36, 0.135 / 0.36
     return _air([
         replace(rest(body, 0.0), feet={}),
-        Key(at=a0 * 0.85, near=(40.0, 20.0, 10.0), far=(120.0, 120.0), torso=8.0, head=4.0,
+        Key(at=first * 0.65, near=(38.0, 17.0, 10.0), far=(120.0, 120.0), torso=8.0, head=4.0,
             squash=0.95, feet={"near": (-3.0, 9.0, 20.0), "far": (3.0, 11.0, 15.0)}, squint=0.3,
             ease="in"),
-        Key(at=a0 + 0.45 * (a1 - a0), near=(-85.0, -95.0, -90.0), far=(140.0, 150.0), torso=-6.0,
-            head=-26.0, drop=-2.0, squash=1.07, shoulder=2.0,
+        Key(at=first, near=(-54.0, -73.0, -83.0), far=(140.0, 150.0), torso=-4.0,
+            head=-18.0, drop=-2.0, squash=1.07, shoulder=3.0,
             feet={"near": (-2.0, 3.0, 35.0), "far": (2.0, 4.0, 35.0)}, turn="open", squint=0.35,
             ease="out"),
-        Key(at=a1, near=(-150.0, -165.0, -165.0), far=(120.0, 130.0), torso=-10.0, head=-30.0,
+        Key(at=follow, near=(-88.0, -101.0, -123.0), far=(120.0, 130.0), torso=-10.0, head=-24.0,
             drop=-2.0, squash=1.02, feet={"near": (-2.0, 3.0, 35.0), "far": (2.0, 4.0, 35.0)},
             turn="open", squint=0.25),
-        Key(at=a1 + 0.2, near=(-170.0, 160.0, 140.0), far=(90.0, 95.0), torso=-4.0, head=-10.0,
+        Key(at=0.61, near=(-151.0, -156.0, -158.0), far=(90.0, 95.0), torso=-4.0, head=-10.0,
             blade=0.0),
         replace(rest(body, 1.0), feet={}),
     ])

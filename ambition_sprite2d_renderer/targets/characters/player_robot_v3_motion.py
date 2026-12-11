@@ -133,7 +133,7 @@ ROBOT_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("air_forward", 14, 28),
     ("air_back", 14, 29),
     ("air_down", 8, 60),
-    ("air_up", 7, 51),
+    ("air_up", 8, 45),
     ("air_land", 6, 62),
     # Robot-specific / Ambition abilities used as Smash specials.
     # 0.18 s: the game shows the row for that long after each shot.

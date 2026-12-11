@@ -986,9 +986,6 @@ def _player_attack_hitboxes(size: Tuple[int, int]) -> Dict[str, dict]:
         "attack_up": shaped(
             _slash_poly(cx, body_cy, 0.0, -1.0, SWING.scaled(reach=0.88, half=0.92))
         ),
-        "air_up": shaped(
-            _slash_poly(cx, body_cy, 0.0, -1.0, SWING.scaled(reach=0.84, half=0.88))
-        ),
         # This thrust is narrow and centered on the attacker-to-volume axis so
         # runtime quad fitting preserves its reach without tilting the art.
         "attack_down": shaped(_poke_poly(
@@ -1054,7 +1051,7 @@ def sword_hitboxes(doc: RigDocument) -> Dict[str, dict]:
     blade = next(part for part in doc.parts if part["name"] == "blade")
     hitboxes = {}
     for row, frames, _ in ROBOT_ROWS:
-        if row not in ("air_forward", "air_back", "air_down"):
+        if row not in ("air_forward", "air_back", "air_down", "air_up"):
             continue
         axes = []
         for i in range(frames):
@@ -1064,6 +1061,9 @@ def sword_hitboxes(doc: RigDocument) -> Dict[str, dict]:
             axes.append((hand.origin, (hand.origin[0] + dx, hand.origin[1] + dy)))
         if row == "air_down":
             poke = {"extend": 1.80, "width": 32.0, "inner": 0.0}
+            active = [2, 3]
+        elif row == "air_up":
+            poke = {"extend": 1.35, "width": 24.0, "inner": 0.0}
             active = [2, 3]
         else:
             poke = {"extend": 1.35, "width": 36.0, "inner": 0.0}
