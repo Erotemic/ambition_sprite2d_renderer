@@ -12,6 +12,9 @@ Drawn in each room's coordinates (`_district_props`) on the numbers of
   it whose rows of hooks run off to a point and never end, a chandelier, the
   lift's plaque (its doors are `math_hotel_lift_doors`), the ballroom door, the cold arch of the haunted
   spectral wing, and the passage to floor 0's rooms.
+- `math_hotel_call_button`: a landing's call button (24 x 40), rows ``idle``
+  (unlit) and ``lit`` (2 frames, a slow pulse): the game lights it while the
+  landing has a call.
 - `math_hotel_directory`: the lobby's guest directory (x 180..440, y 150..330):
   a mahogany board in a brass frame under a GUESTS plaque.
 - `math_hotel_corridor_floor`: a corridor's floor in section (1600 x 160 under
@@ -69,7 +72,7 @@ DESK_X0, DESK_X1, DESK_TOP = 520, 760, 464
 # The corridor (`make_specs.py` `corridor_shell`): a camera's height and a
 # stair's rise tall; the stair climbs at its east end to the next floor.
 CORR_W, CORR_H, CORR_FLOOR, CORR_CEILING = 1600, 640, 480, 32
-CORR_DOORS = tuple(220 + 190 * k for k in range(6))
+CORR_DOORS = tuple(300 + 174 * k for k in range(6))
 STAIR_RISE, STAIR_RUN, STAIR_TOP = 96, 256, 112
 STAIR_X0 = CORR_W - STAIR_TOP - STAIR_RUN
 STAIR_X1 = STAIR_X0 + STAIR_RUN
@@ -309,7 +312,7 @@ def corridor_room(c, k):
         c.put(c.mask(box(dx - 32, g - 188, dx + 32, g - 148)), BRASS)
         c.put(c.mask(box(dx - 29, g - 185, dx + 29, g - 151)), WOOD_DARK)
     # Sconces between the room numbers.
-    for sx in [d + 95 for d in CORR_DOORS[:-1]]:
+    for sx in [d + 87 for d in CORR_DOORS[:-1]]:
         c.put(c.mask(lambda p: (p.rect(sx - 1, CORR_SOFFIT + 70, sx + 1, CORR_SOFFIT + 90), p.poly([(sx - 7, CORR_SOFFIT + 70), (sx + 7, CORR_SOFFIT + 70), (sx + 4, CORR_SOFFIT + 58), (sx - 4, CORR_SOFFIT + 58)]))), BRASS)
         c.light(c.mask(lambda p: p.ellipse(sx, CORR_SOFFIT + 64, 30, 34), blur=10), (255, 220, 160), 0.45)
     # A lamp over the stair.
@@ -509,6 +512,77 @@ def lift_doors_target() -> dict:
     return {name: {"render": render, "actor_metadata": actor}}
 
 
+def rowed_target(name: str, w: float, h: float, rows) -> dict:
+    """A registry entry of a prop drawn in more than one row: ``rows`` is a
+    list of (row, frame ms, [draw(c) per frame]). The game chooses the row
+    (a `PropClip`)."""
+    from ...authoring.sheet_build import build_sheet
+    from ._district_props import _actor
+    from ._town_kit import Canvas
+
+    px = 2.0
+    size = (int(w * px), int(h * px))
+
+    def picture(draw):
+        c = Canvas(name, w, h, origin=(0.0, 0.0), ppu=px)
+        draw(c)
+        return c.image()
+
+    def render(out_dir, **opts):
+        del opts
+        from pathlib import Path as _Path
+        out_dir = _Path(out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        frames = {row: [picture(draw) for draw in draws] for row, _ms, draws in rows}
+
+        def render_frame(anim, frame_idx, nframes):
+            del nframes
+            return frames[anim][frame_idx]
+
+        def frame_meta(anim, frame_idx, nframes):
+            del anim, frame_idx, nframes
+            return {"anchors": {"foot": {"x": size[0] / 2, "y": float(size[1])}}, "forward": {"x": 0.0, "y": -1.0}, "angle_deg": 0.0}
+
+        outputs = build_sheet(
+            target=name,
+            rows=[(row, len(draws), ms) for row, ms, draws in rows],
+            render_fn=render_frame,
+            out_dir=out_dir,
+            frame_size=size,
+            frame_meta_fn=frame_meta,
+            auto_crop=False,
+            actor_metadata=_actor(name, Piece((0, 0, w, h), lambda c, k: None)),
+        )
+        return [outputs[key] for key in ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")]
+
+    actor = _actor(name, Piece((0, 0, w, h), lambda c, k: None))
+    return {name: {"render": render, "actor_metadata": actor}}
+
+
+# A landing's call button (24 x 40): a brass plate with one round button.
+CALL_W, CALL_H = 24, 40
+
+
+def call_button(c, glow: float):
+    """The call button, unlit (0) or lit (to 1): amber with a halo."""
+    c.put(c.mask(lambda p: p.rect(2, 2, CALL_W - 2, CALL_H - 2)), BRASS)
+    c.put(c.mask(lambda p: p.rect(4, 4, CALL_W - 4, CALL_H - 4)), mix(BRASS, WOOD_DARK, 0.35))
+    cx, cy = CALL_W / 2, CALL_H / 2
+    c.put(c.mask(lambda p: p.ellipse(cx, cy, 6.5, 6.5)), BRASS)
+    lit = mix(CREAM, (255, 176, 60), glow)
+    c.put(c.mask(lambda p: p.ellipse(cx, cy, 5, 5)), lit)
+    c.put(c.mask(lambda p: p.poly([(cx - 2.6, cy + 1.6), (cx + 2.6, cy + 1.6), (cx, cy - 2.4)])), mix(WOOD_DARK, (120, 60, 10), glow))
+    if glow > 0:
+        c.light(c.mask(lambda p: p.ellipse(cx, cy, 11, 11), blur=4), (255, 190, 90), 0.55 * glow)
+
+
+def call_button_target() -> dict:
+    return rowed_target("math_hotel_call_button", CALL_W, CALL_H, [
+        ("idle", 400, [lambda c: call_button(c, 0.0)]),
+        ("lit", 350, [lambda c: call_button(c, 1.0), lambda c: call_button(c, 0.7)]),
+    ])
+
+
 # The cabin (640 x 448).
 CABIN_W, CABIN_H, CABIN_FLOOR, CABIN_CEILING = 640, 448, 384, 32
 
@@ -566,6 +640,6 @@ PIECES: Dict[str, Piece] = {
     "math_hotel_lift_cabin": Piece((16, CABIN_CEILING, CABIN_W - 16, CABIN_FLOOR), lift_cabin),
 }
 
-TARGETS = {**targets(PIECES, PAL), **lift_doors_target()}
+TARGETS = {**targets(PIECES, PAL), **lift_doors_target(), **call_button_target()}
 
 __all__ = ["PIECES", "TARGETS"]
