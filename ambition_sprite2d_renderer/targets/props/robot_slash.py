@@ -429,12 +429,9 @@ def _draw_crescent_frame(t: float, rises) -> Image.Image:
 
 
 def _draw_poke_frame_raw(t: float) -> Image.Image:
-    """The straight thrust: a lance of light from the hand to a point, bright
-    along its middle and brightest toward the point. It goes from the hand's
-    end: the last light is the point.
+    """Draw a solid thrust with thin lines that taper into the point.
 
-    The frame is the thrust's volume (a box: the row has no hit polygon), so
-    the lance is as long as the frame and nearly as tall at the hand.
+    The light fades from the hand toward the point.
     """
     import numpy as np
 
@@ -450,25 +447,27 @@ def _draw_poke_frame_raw(t: float) -> Image.Image:
         k = np.clip((value - edge0) / (edge1 - edge0), 0.0, 1.0)
         return k * k * (3.0 - 2.0 * k)
 
-    # A point at the far end, and a soft start at the hand.
-    half = FRAME_SIZE[1] * 0.46 * (1.0 - along**1.7) ** 0.85 * ramp(0.0, 0.1, along)
+    half = FRAME_SIZE[1] * 0.40 * (1.0 - along**1.55) ** 0.93 * ramp(0.0, 0.11, along)
     half = np.maximum(half, 1e-3)
     across = dy / half
-    body = np.clip(1.0 - across, 0.0, 1.0) ** 1.1
-    core = np.exp(-((across / 0.34) ** 2)) * (across < 1.0)
-    toward_point = 0.4 + 0.6 * along**1.1
-    # The hand's end goes first.
-    start = _lerp(-0.2, 0.8, _smoothstep(0.1, 0.95, t))
-    left = ramp(start - 0.14, start + 0.14, along)
-    value = np.clip(np.maximum(body * 0.6, core) * toward_point * left, 0.0, 1.0)
-    value = value * _frame_feather(size)
+    start = _lerp(-0.16, 0.80, _smoothstep(0.1, 0.95, t))
+    tail = ramp(start - 0.08, start + 0.13, along)
+    solid = (1.0 - ramp(0.11, 0.17, across)) * (0.68 + 0.32 * along)
+    fibres = np.zeros_like(along)
+    for offset, light, late, width in FIBRES:
+        line = np.exp(-(((dy - half * offset * 0.48) / width) ** 2))
+        span = ramp(start + late, start + late + 0.18, along)
+        fibres = np.maximum(fibres, line * light * span * 0.67)
+    fibres *= 1.0 - ramp(0.87, 0.995, along)
+    wash = 0.28 * np.clip(1.0 - across, 0.0, 1.0) ** 1.3
+    ends = ramp(0.0, 0.06, along) * (1.0 - ramp(0.97, 1.0, along))
+    value = np.maximum(solid, np.maximum(fibres, wash)) * tail * ends * _frame_feather(size)
 
-    stops = ((0.00, DEEP), (0.35, EDGE), (0.72, BODY), (0.90, HOT), (1.00, CORE))
-    keys = np.array([k for k, _ in stops])
+    keys = np.array([k for k, _ in COMET_STOPS])
     rgba = np.zeros(size[::-1] + (4,), dtype=np.float64)
     for channel in range(3):
-        rgba[..., channel] = np.interp(value, keys, [color[channel] for _, color in stops])
-    rgba[..., 3] = np.clip(value * 1.25, 0.0, 1.0) * 255.0 * amp
+        rgba[..., channel] = np.interp(value, keys, [color[channel] for _, color in COMET_STOPS])
+    rgba[..., 3] = np.clip(value * 1.15, 0.0, 1.0) * 255.0 * amp
     canvas = Image.fromarray(np.clip(rgba, 0.0, 255.0).astype(np.uint8), "RGBA")
     return canvas.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
 
