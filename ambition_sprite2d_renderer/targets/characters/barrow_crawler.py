@@ -21,9 +21,10 @@ TARGET_NAME = 'barrow_crawler'
 DISPLAY_NAME = 'Barrow Crawler'
 FRAME_SIZE = (280, 164)
 CX, GROUND = 128., 138.
+WINDUP_S, ACTIVE_S, RECOVER_S = .715, .195, 1.04
 ROWS = [
     ('idle', 8, 150), ('walk', 12, 110), ('run', 12, 90),
-    ('notice', 8, 90), ('windup', 8, 100), ('attack_side', 18, 69),
+    ('notice', 8, 90), ('windup', 11, 65), ('attack_side', 30, 65),
     ('hit', 6, 85), ('death', 12, 100), ('death_idle', 6, 200),
 ]
 LOOPS = {'idle', 'walk', 'run', 'windup', 'death_idle'}
@@ -41,8 +42,8 @@ ACTOR_METADATA = {
         'locomotion.walk': {'animation': 'walk', 'events': []},
         'locomotion.run': {'animation': 'run', 'events': []},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': 0.0, 'event': 'hitbox_active_start', 'source': 'barrow_crawler.lunge'},
-            {'t': 0.14 / 1.24, 'event': 'hitbox_active_end', 'source': 'barrow_crawler.lunge'},
+            {'t': WINDUP_S / (WINDUP_S + ACTIVE_S + RECOVER_S), 'event': 'hitbox_active_start', 'source': 'barrow_crawler.lunge'},
+            {'t': (WINDUP_S + ACTIVE_S) / (WINDUP_S + ACTIVE_S + RECOVER_S), 'event': 'hitbox_active_end', 'source': 'barrow_crawler.lunge'},
         ]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
@@ -78,8 +79,8 @@ class Pose:
 LOW = Pose()
 REARED = Pose(pitch=-42, shift=-5, near_x=-29, near_y=-100, far_x=16, far_y=-5,
               jaw=5, rag=-3, head_tilt=-8, near_angle=-118)
-LUNGED = Pose(pitch=-11, shift=10, near_x=79, near_y=-7, far_x=65, far_y=-5,
-              jaw=6, rag=3, head_tilt=9)
+LUNGED = Pose(pitch=-11, shift=10, near_x=79, near_y=-25, far_x=65, far_y=-5,
+              jaw=6, rag=3, head_tilt=9, near_angle=-12)
 SPENT = Pose(pitch=3, shift=7, near_x=65, near_y=-5, far_x=52, far_y=-5,
              jaw=3, head_tilt=56, eyes=0.25)
 DEAD = replace(SPENT, shift=0, head_tilt=67, eyes=0, jaw=4)
@@ -115,11 +116,15 @@ def pose(anim, i, n):
     if anim == 'notice':
         up = replace(REARED, near_x=36, near_y=-5, near_angle=0, pitch=-36)
         return _keys(t, [(0,LOW),(.45,up),(1,up)])
-    if anim == 'windup':
-        return replace(REARED, near_x=-29+1.8*s, near_y=-100+1.5*c, jaw=5+.6*s)
-    if anim == 'attack_side':
-        # The engine pins windup separately. This row is strike + recovery.
-        return _keys(t, [(0,REARED),(.055,LUNGED),(.115,LUNGED),(.24,SPENT),(.73,SPENT),(1,LOW)])
+    if anim in ('windup', 'attack_side'):
+        duration = WINDUP_S + ACTIVE_S + RECOVER_S
+        strike = WINDUP_S / duration
+        recovery = (WINDUP_S + ACTIVE_S) / duration
+        clock = i/n * (strike if anim == 'windup' else 1.)
+        # Raise the hand, reach forward, and lower the chest in recovery.
+        return _keys(clock, [(0,LOW),(.4*strike,REARED),(.86*strike,REARED),
+                             (strike,LUNGED),(recovery-.02,LUNGED),
+                             (recovery+.08,SPENT),(.82,SPENT),(1,LOW)])
     if anim == 'hit':
         hit = replace(LOW, pitch=-32, shift=-6, near_x=33, near_y=-23,
                       near_angle=-28, head_tilt=-24, jaw=5, eyes=.55)
