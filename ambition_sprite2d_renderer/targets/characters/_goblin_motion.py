@@ -188,8 +188,11 @@ GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     ("victory_hold", 8, 118),
     ("loss", 8, 112),
     # Selected specials previously used fallback artwork.
+    ("scrap_flail", 22, 25),
     ("headlong_charge", 30, 20),
+    ("scramble_leap", 23, 20),
     ("dirt_kick", 11, 50),
+    ("dive_stomp", 20, 20),
 ) + tuple((name, n, ms) for name, (n, ms, _, _) in MOVEMENT_ATTACKS.items()) + DEFENSE_ROWS + tuple(
     (name, n, ms) for name, (n, ms, _, _) in COUNTER_ATTACKS.items()
 ) + (
@@ -256,9 +259,9 @@ FIGHTER_MOTION_COVERAGE: Final[dict[str, str]] = {
     "air_up": "air_up",
     "air_down": "air_down",
     "air_land": "air_land",
-    "special_neutral": "rock_toss",
+    "special_neutral": "scrap_flail",
     "special_side": "headlong_charge",
-    "special_up": "spring_pounce",
+    "special_up": "scramble_leap",
     "special_down": "dirt_kick",
     "final_smash": "goblin_frenzy",
     "grab": "grab",
@@ -331,7 +334,6 @@ FIGHTER_MOTION_COVERAGE: Final[dict[str, str]] = {
     "item_heavy_pickup": "item_heavy_pickup",
     "item_heavy_carry": "item_heavy_carry",
     "item_throw": "item_throw",
-    "item_draw": "item_draw",
     "item_drop": "item_drop",
     "item_swing": "item_swing",
 }
@@ -340,9 +342,9 @@ APPLICABLE_MOTION_SCOPES: Final[tuple[str, ...]] = ("fighter_core", "generic_ite
 
 #: Standard categories whose row carries the goblin's own name for the move.
 EFFECT_ALIASES: Final[dict[str, str]] = {
-    "special_neutral": "rock_toss",
+    "special_neutral": "scrap_flail",
     "special_side": "headlong_charge",
-    "special_up": "spring_pounce",
+    "special_up": "scramble_leap",
     "special_down": "dirt_kick",
     "final_smash": "goblin_frenzy",
 }

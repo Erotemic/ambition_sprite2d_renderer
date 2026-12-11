@@ -1096,6 +1096,68 @@ _move("air_down", [
     (0.86, {"spine": 3, "twist": .4, "hips": .2, "y": 4.0, "fx__spark": 0.6, "fx__speed": 1.0}),
     (1.0, {**AIR, "fx__speed": 0.0, "fx__spark": 0.0}),
 ], base=AIR)
+
+# Hold the blade back. The lead foot strikes as the body accelerates down.
+_move("dive_stomp", [
+    (0.0, AIR),
+    (3 / 19, S(by=3, tilt=16, spine=8, twist=-.35, head=20, hy=-2,
+               nu=-32, nl=-92, wa=-120, fu=145, fl=63,
+               nleg=a(-24, 145), fleg=a(-5, 154), squint=.55, ease="out")),
+    (4 / 19, S(by=-2, tilt=18, spine=7, twist=.48, head=21,
+               nu=176, nl=192, wa=198, fu=138, fl=180,
+               nleg=a(61, 94), fleg=a(120, 35), mouth=.6, fx__speed=.85, ease="in")),
+    (8 / 19, S(by=1, tilt=14, spine=4, twist=.44, head=18,
+               nu=168, nl=182, wa=186, fu=137, fl=164,
+               nleg=a(68, 94), fleg=a(114, 46), mouth=.7, fx__speed=.6)),
+    (13 / 19, S(by=8, tilt=18, spine=9, twist=.15, head=11,
+                nu=52, nl=-7, wa=-52, fu=98, fl=133,
+                nleg=a(37, 145), fleg=a(58, 137))),
+    (1.0, AIR),
+], base=AIR)
+
+_move("scramble_leap", [
+    (0.0, AIR),
+    (3 / 22, S(by=9, tilt=11, spine=6, twist=-.5, hips=-.24, head=7,
+               nu=107, nl=144, wa=162, fu=135, fl=53,
+               nleg=a(-13, 137), fleg=a(49, 153), squint=.45, ease="out")),
+    (4 / 22, S(by=-2, tilt=-10, spine=-9, twist=.48, hips=.22, head=-24,
+               nu=-66, nl=-82, wa=-88, fu=138, fl=158,
+               nleg=a(73, 133), fleg=a(108, 151), mouth=.8, fx__speed=.76, ease="in")),
+    (9 / 22, S(by=1, tilt=-13, spine=-7, twist=.46, hips=.22, head=-21,
+               nu=-81, nl=-96, wa=-96, fu=139, fl=154,
+               nleg=a(93, 131), fleg=a(110, 149), mouth=.65, fx__speed=.47)),
+    (15 / 22, S(by=4, tilt=5, spine=7, twist=.15, head=2,
+                nu=83, nl=30, wa=-17, fu=100, fl=44,
+                nleg=a(45, 117), fleg=a(76, 134), squint=.28)),
+    (1.0, fall_special(0.0)),
+], base=AIR)
+
+_move("scrap_flail", [
+    (0.0, S()),
+    (2 / 21, S(by=9, bx=3, tilt=-8, spine=-9, twist=-.65, hips=-.4,
+               nu=152, nl=220, wa=170, fu=111, fl=57,
+               nleg=g(14), fleg=g(-12), head=-4, squint=.5, ease="out")),
+    (3 / 21, S(by=10, bx=4, tilt=-9, spine=-11, twist=-.89, hips=-.45,
+               nu=156, nl=225, wa=185, fu=100, fl=49,
+               nleg=g(14), fleg=g(-12), head=-5, squint=.55)),
+    (4 / 21, S(by=8, bx=4, tilt=-7, spine=-8, twist=-.7, hips=-.25,
+               nu=169, nl=228, wa=178, fu=100, fl=49,
+               nleg=g(14), fleg=g(-13), head=-1, mouth=.65, fx__trail=.65)),
+    (6 / 21, S(by=7, tilt=2, spine=6, twist=.2, hips=.12,
+               nu=245, nl=275, wa=291, fu=145, fl=115, fz=.8,
+               nleg=g(16), fleg=g(-13), head=4, mouth=.85, fx__trail=1)),
+    (7 / 21, S(by=10, tilt=19, spine=13, twist=.78, hips=.55,
+               nu=356, nl=359, wa=369, fu=145, fl=119,
+               nleg=g(20), fleg=g(-13), head=7, mouth=.6, fx__trail=1)),
+    (9 / 21, S(by=12, tilt=22, spine=11, twist=.6, hips=.36,
+               nu=404, nl=384, wa=395, fu=151, fl=111,
+               nleg=g(19), fleg=g(-12), head=7, mouth=.38, fx__trail=.2)),
+    (15 / 21, S(by=10, tilt=12, spine=5, twist=.2, hips=.1,
+                nu=418, nl=374, wa=332, fu=126, fl=91,
+                nleg=g(17), fleg=g(-11), head=4, squint=.28)),
+    (1.0, S()),
+])
+
 # The selected fighter charge is a tackle, not a sword lunge. The move's
 # simulation owns its fast travel, so the key poses do not add root motion.
 _move("headlong_charge", [

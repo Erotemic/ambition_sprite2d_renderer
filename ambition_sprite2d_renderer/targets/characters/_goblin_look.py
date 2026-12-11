@@ -389,6 +389,9 @@ def hammer_head(kind):
 
 SPEAR_HEAD = [(21.5, -1.7), (24.5, -3.1), (29.5, 0, True),
               (24.5, 3.1), (21.5, 1.7)]
+SPEAR_BUTT = [(-27, -0.9), (-24, -1), (-24, 1), (-27, 0.9)]
+SHOULDER_PAD = [(-7, -2), (-1, -6.5), (6, -4.5), (8.5, 1.5, True),
+                (4, 3.5), (-2.5, 3), (-6.5, 1)]
 
 
 def weapon_contact_outline(look, item):
@@ -720,11 +723,12 @@ class Painter:
         pal, ink = self.pal, self.pal["ink"]
 
         def paint(p: Part):
-            pa = [(-7, -2), (-1, -6.5), (6, -4.5), (8.5, 1.5, True), (4, 3.5), (-2.5, 3), (-6.5, 1)]
-            p.shape(pa, pal["iron"], ink, OW, shade=pal["iron_sh"], light=pal["iron_lt"], d=(1.2, 1.4))
+            p.shape(SHOULDER_PAD, pal["iron"], ink, OW, shade=pal["iron_sh"],
+                    light=pal["iron_lt"], d=(1.2, 1.4))
             p.inner([(-6,-1),(-1,-5.6),(3,-4.7),(2,-1),(0,1),(-5,1)],
-                    blend(pal['iron'],pal['iron_lt'],.55),clip=pa)
-            p.inner([(-6,1),(-1,1.7),(4,.8),(7.7,1.4),(4,3),(-2,2.7)],pal['iron_sh'],clip=pa)
+                    blend(pal['iron'],pal['iron_lt'],.55),clip=SHOULDER_PAD)
+            p.inner([(-6,1),(-1,1.7),(4,.8),(7.7,1.4),(4,3),(-2,2.7)],
+                    pal['iron_sh'],clip=SHOULDER_PAD)
             p.line([(-5, -1), (0, -4.5), (6.5, -2.8)], pal["iron_sh"], 0.7)
             for c in ((-3.0, 0.0), (2.5, -1.8), (6.3, 0.8)):
                 p.ellipse(c, (0.7, 0.7), pal["iron_lt"])
@@ -801,7 +805,7 @@ class Painter:
                 for c, r in (((9, 0.6), 0.9), ((17, -0.6), 0.7), ((22, 0.4), 0.6)):
                     p.ellipse(c, (r * 1.3, r), pal["rust"])
         elif item == "spear":
-            haft = [(-27, -0.9), (23, -1.25), (23, 1.25), (-27, 0.9)]
+            haft = [SPEAR_BUTT[0], (23, -1.25), (23, 1.25), SPEAR_BUTT[-1]]
             p.shape(haft, pal["wood"], ink, OW * 0.8, shade=pal["wood_sh"], d=(0, 0.8), corner_n=1)
             p.line([(-25, -0.55), (19, -0.6)], pal["wood_lt"], 0.75)
             for x in (-17, -15.5, -2.5, -1, 18.5, 20):

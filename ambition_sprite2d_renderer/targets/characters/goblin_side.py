@@ -400,11 +400,12 @@ class SideGoblinGenerator(CharacterGenerator):
     HIPS = {"far": (-5.0, 9.0), "near": (7.0, 9.0)}
     BASE_X, GROUND = 60.0, 101.0
     #: Kicks hit with the near foot, the bite with the snout.
-    KICKS = frozenset({"attack_down", "air_back", "air_down", "dirt_kick"})
+    KICKS = frozenset({"attack_down", "air_back", "air_down", "dirt_kick", "dive_stomp"})
     BITES = frozenset({"pummel", "dash_attack"})
     PUNCHES = frozenset({"jab_2"})
     #: Rows whose speed lines stream vertically.
-    VERTICAL = frozenset({"air_down", "spring_pounce", "meteor"})
+    DESCENDING = frozenset({"air_down", "dive_stomp", "meteor"})
+    VERTICAL = DESCENDING | {"scramble_leap", "spring_pounce"}
 
     def _figure(self, spec: GoblinSpec, S: float) -> Tuple[float, Point]:
         """The figure's scale and where its feet's centre (``BASE_X`` on the
@@ -619,8 +620,7 @@ class SideGoblinGenerator(CharacterGenerator):
         return self.WEAPON_REACH.get(spec.held_item.lower(), 19.0) * LOOK.LOOKS[spec.look]["k"]
 
     def _strike_points(self, spec: GoblinSpec, animation: str, p: GoblinPose, S: float, *, layout=None) -> List[Point]:
-        """What hits on this frame: the weapon from fist to tip, or the boot
-        of a kick, or the snout of a bite."""
+        """Return the contact landmarks for this pose in canvas space."""
         lay = self._layout(spec, p, S) if layout is None else layout
         Sk = lay["Sk"]
         if animation in self.KICKS:
@@ -636,8 +636,13 @@ class SideGoblinGenerator(CharacterGenerator):
         if animation in self.PUNCHES:
             _shoulder, elbow, fist = lay[lay["support_side"] + "_arm"]
             return [elbow, fist]
+        if animation == "shoulder_check":
+            shoulder = lay[lay["weapon_side"] + "_arm"][0]
+            return [add(shoulder, _rot((x * Sk, y * Sk), lay["torso_angle"]))
+                    for x, y, *_ in LOOK.SHOULDER_PAD]
         hand = lay[lay['weapon_side']+'_arm'][2]
-        outline = LOOK.weapon_contact_outline(LOOK.LOOKS[spec.look], spec.held_item.lower())
+        outline = (LOOK.SPEAR_BUTT if animation == "spear_butt" else
+                   LOOK.weapon_contact_outline(LOOK.LOOKS[spec.look], spec.held_item.lower()))
         if outline is not None:
             return [add(hand, _rot((x*Sk,y*Sk),p.wa)) for x,y in outline]
         reach = self._weapon_reach(spec) * S
@@ -812,7 +817,7 @@ class SideGoblinGenerator(CharacterGenerator):
     # --- hit volumes ----------------------------------------------------------------------
 
     def _strike_rows(self):
-        return GOBLIN_ROWS
+        return tuple(row for row in GOBLIN_ROWS if row[0] in MOVES.MOVES)
 
     def _strike_frame_active(self, name, i, p):
         if name in DEFENSE.PASSIVE:
@@ -842,14 +847,29 @@ class SideGoblinGenerator(CharacterGenerator):
             return {}
         S = size[0] / (128.0 * LOOK.LOOKS[spec.look]["canvas"])
         out: Dict[str, Dict[str, object]] = {}
+
+        def footprint(points):
+            poly = _hull(points)
+            if len(poly) < 3:
+                return {}
+            xs, ys = [q[0] for q in poly], [q[1] for q in poly]
+            x0, y0 = int(math.floor(min(xs))), int(math.floor(min(ys)))
+            x1, y1 = int(math.ceil(max(xs))), int(math.ceil(max(ys)))
+            return {"bbox": (x0, y0, x1 - x0, y1 - y0),
+                    "poly": [(round(x, 2), round(y, 2)) for x, y in poly]}
+
         for name, frames, _ms in self._strike_rows():
             # The tackle uses an explicit body volume in its move contract.
             # Do not replace its grab volume with a blade polygon.
-            if name in ('headlong_charge', 'air_land') or name in MOVES.GOBLIN_LOOPS or (name not in MOVES.MOVES and name != "attack_side"):
+            if name in ('headlong_charge', 'air_land') or name in MOVES.GOBLIN_LOOPS:
                 continue
             dt = 1.0 / max(1, frames - 1)
             active: List[int] = []
             points: List[Point] = []
+            frame_shapes = [{} for _ in range(frames)] if name == "scrap_flail" else None
+            weapon = (name not in self.KICKS | self.BITES | self.PUNCHES and name != "shoulder_check" and
+                      LOOK.weapon_contact_outline(LOOK.LOOKS[spec.look], spec.held_item.lower()) is not None)
+            r = (1.15 * LOOK.LOOKS[spec.look]["k"] if weapon else 3.) * S
             for i in range(frames):
                 t = MOVES.clip_time(name, i, frames)
                 p = self.pose_at(name, t)
@@ -857,25 +877,24 @@ class SideGoblinGenerator(CharacterGenerator):
                     continue
                 span = 1.0 if active and active[-1] == i - 1 else 0.0
                 active.append(i)
+                frame_points: List[Point] = []
                 for k in range(4):
                     q = self.pose_at(name, max(0.0, t - dt * span * k / 3.0))
                     # Each point a small square: a thrust that moves straight
                     # along its own line still has a volume.
-                    weapon = (name not in self.KICKS | self.BITES | self.PUNCHES and
-                              LOOK.weapon_contact_outline(LOOK.LOOKS[spec.look], spec.held_item.lower()) is not None)
-                    r = (1.15 * LOOK.LOOKS[spec.look]["k"] if weapon else 3.) * S
                     for x, y in self._strike_points(spec, name, q, S):
-                        points += [(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)]
-            if not active:
-                continue
-            poly = _hull(points)
-            if len(poly) < 3:
-                continue
-            xs, ys = [q[0] for q in poly], [q[1] for q in poly]
-            x0, y0 = int(math.floor(min(xs))), int(math.floor(min(ys)))
-            x1, y1 = int(math.ceil(max(xs))), int(math.ceil(max(ys)))
-            out[name] = {"active_frames": active, "bbox": (x0, y0, x1 - x0, y1 - y0),
-                         "poly": [(round(x, 2), round(y, 2)) for x, y in poly]}
+                        frame_points += [(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)]
+                if frame_shapes is None:
+                    points.extend(frame_points)
+                else:
+                    shape = footprint(frame_points)
+                    if shape:
+                        shape["bbox"] = dict(zip(("x", "y", "w", "h"), shape["bbox"]))
+                    frame_shapes[i] = shape
+            if active:
+                shape = footprint(points) if frame_shapes is None else {"frames": frame_shapes}
+                if shape:
+                    out[name] = {"active_frames": active, **shape}
         return out
 
     # --- the frame --------------------------------------------------------------------------
@@ -925,9 +944,9 @@ class SideGoblinGenerator(CharacterGenerator):
                 )
                 if vertical:
                     # Streaming off whichever way the goblin is not going.
-                    up = -1.0 if animation == "air_down" else 1.0
-                    at = (body[0] + (-12 + i * 8) * S, body[1] - up * (46 - i * 2) * S)
-                    rigdoc.blit_rotated(img, line[0], line[1], at, 90.0 * up, min(1.0, speed), part_name=f"speed_line{i}")
+                    down = 1.0 if animation in self.DESCENDING else -1.0
+                    at = (body[0] + (-12 + i * 8) * S, body[1] - down * (46 - i * 2) * S)
+                    rigdoc.blit_rotated(img, line[0], line[1], at, 90.0 * down, min(1.0, speed), part_name=f"speed_line{i}")
                 else:
                     rigdoc.blit_rotated(img, line[0], line[1], (body[0] - (46 - i * 2) * S, y), 0.0, min(1.0, speed),
                                         part_name=f"speed_line{i}")
@@ -1223,6 +1242,11 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
         self.spear = spear
         self.name = self.target = "goblin_spear_enemy" if spear else "goblin_heavy_enemy" if heavy else "goblin_enemy"
         self._attack = enemy.attack_pose(heavy, spear)
+        self._secondary_attacks = {}
+        if spear:
+            self._secondary_attacks["spear_butt"] = enemy.spear_butt_pose()
+        if heavy:
+            self._secondary_attacks["shoulder_check"] = enemy.shoulder_check_pose()
         self._locomotion = enemy.transitions(heavy, spear)
         self._reactions = enemy.reactions(heavy, spear)
         self._defense = {name: DEFENSE.clip(MOVES, name, heavy=heavy, spear=spear)
@@ -1238,6 +1262,9 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
                            "run": {"frames": 8, "duration_ms": 65 if heavy else 32},
                            "notice": {"frames": 6, "duration_ms": 60},
                            "attack_side": {"frames": sum(enemy.attack_frames(heavy, spear)), "duration_ms": 40}}
+        for name in self._secondary_attacks:
+            frames, ms, _, _ = enemy.SECONDARY_CLOCKS[name]
+            self.ANIMATIONS[name] = {"frames": frames, "duration_ms": ms}
 
     def pose_at(self, animation, t):
         from . import _goblin_enemy_motion as enemy
@@ -1245,6 +1272,8 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
             return GoblinPose.from_moves(MOVES.turnaround(t, self._idle_reference()))
         if animation == "attack_side":
             return GoblinPose.from_moves(self._attack(t))
+        if animation in self._secondary_attacks:
+            return GoblinPose.from_moves(self._secondary_attacks[animation](t))
         if animation in self._movement_attacks:
             return GoblinPose.from_moves(self._movement_attacks[animation](t))
         if animation in ("walk", "run", "dash"):
@@ -1268,12 +1297,17 @@ class GoblinEnemyGenerator(SideGoblinGenerator):
         return enemy.idle(0., self.heavy, self.spear)
 
     def _strike_rows(self):
-        rows = tuple(row for row in GOBLIN_ROWS if row[0] in self.ANIMATIONS)
-        return (*rows, ("attack_side", self.ANIMATIONS["attack_side"]["frames"], 40))
+        rows = tuple(row for row in super()._strike_rows() if row[0] in self.ANIMATIONS)
+        attacks = ("attack_side", *self._secondary_attacks)
+        return (*rows, *((name, self.ANIMATIONS[name]["frames"],
+                         self.ANIMATIONS[name]["duration_ms"]) for name in attacks))
 
     def _strike_frame_active(self, name, i, p):
         from . import _goblin_enemy_motion as enemy
         if name == "attack_side":
             startup, active, _ = enemy.attack_frames(self.heavy, self.spear)
             return startup <= i < startup+active
+        if name in self._secondary_attacks:
+            _, _, first, end = enemy.SECONDARY_CLOCKS[name]
+            return first <= i < end
         return super()._strike_frame_active(name, i, p)

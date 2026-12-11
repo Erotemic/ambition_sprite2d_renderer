@@ -11,6 +11,7 @@ animations:
 - run
 - slash
 - attack_side
+- shoulder_check
 - notice
 - talk
 - interact

@@ -10,7 +10,7 @@ from ..registry.character_generators import get_generator
 from ..profiling import profile
 from .actor_contract import write_actor_contract_for_adapter
 from .facing_rows import symmetric_horizontal_crop
-from .sheet_build import _FrameBounds, hurtbox_with_union, publish_character_notes
+from .sheet_build import _FrameBounds, _shift_xy_payload, hurtbox_with_union, publish_character_notes
 from ..registry import CharacterJob
 from ..registry.pack_groups import policy_for
 from ..core.measure import measure_body_metrics, visible_bbox
@@ -439,6 +439,12 @@ def build_spritesheet(
                 active = hitbox.get("active_frames")
                 if isinstance(active, (list, tuple)) and active:
                     hitbox_out["active_frames"] = [int(i) for i in active]
+                frames = hitbox.get("frames")
+                if isinstance(frames, list) and frames and anim_name in animations:
+                    hitbox_out["frames"] = _shift_xy_payload(frames, -crop_min_x, -crop_min_y)
+                    anim_metrics[anim_name]["frame_duration_secs"] = (
+                        animations[anim_name]["duration_ms"] / 1000.0
+                    )
             if hitbox_out:
                 anim_metrics[anim_name]["hitbox"] = hitbox_out
         # Drop animations with no data (rest, hit, death may end up empty

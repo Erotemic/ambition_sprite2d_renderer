@@ -17,6 +17,7 @@ from ambition_sprite2d_renderer.authoring.fighter_motion_catalog import (
     applicable_categories,
     validate_motion_coverage,
 )
+from ambition_sprite2d_renderer.authoring.sheet import build_spritesheet
 from ambition_sprite2d_renderer.registry import CharacterJob
 from ambition_sprite2d_renderer.registry.character_generators import get_generator
 from ambition_sprite2d_renderer.targets.characters import _goblin_moves as moves
@@ -71,7 +72,7 @@ def test_goblin_strikes_publish_measured_hit_volumes():
     generator.sample_spec(CharacterJob.load(CONFIG))
     boxes = generator.attack_hitboxes((256, 256))
     for row in ("slash", "jab", "jab_3", "smash_forward", "smash_up", "smash_down", "air_forward", "air_back",
-                "shiv_lunge", "throw_up", "throw_down", "goblin_frenzy"):
+                "shiv_lunge", "throw_up", "throw_down", "goblin_frenzy", "scramble_leap", "dive_stomp"):
         box = boxes[row]
         assert box["active_frames"], row
         assert len(box["poly"]) >= 3, row
@@ -81,3 +82,22 @@ def test_goblin_strikes_publish_measured_hit_volumes():
     # a back air behind it.
     assert boxes["slash"]["bbox"][0] + boxes["slash"]["bbox"][2] > 60 * 2
     assert boxes["air_back"]["bbox"][0] < 60 * 2
+
+    flail = boxes["scrap_flail"]
+    frames = flail["frames"]
+    first, *_, last = flail["active_frames"]
+    assert [index for index, shape in enumerate(frames) if shape] == flail["active_frames"]
+    assert max(x for x, _ in frames[first]["poly"]) < 60 * 2
+    assert max(x for x, _ in frames[last]["poly"]) > 60 * 2
+
+
+def test_goblin_flail_sheet_keeps_the_active_frame_geometry():
+    job = CharacterJob.load(CONFIG)
+    job.animations = ["idle", "scrap_flail"]
+    _, manifest = build_spritesheet(job)
+    strike = manifest["body_metrics"]["animations"]["scrap_flail"]
+    frames = strike["hitbox"]["frames"]
+    row = next(row for row in manifest["rows"] if row["animation"] == "scrap_flail")
+    assert len(frames) == row["frame_count"]
+    assert strike["frame_duration_secs"] == row["duration_secs"]
+    assert [i for i, frame in enumerate(frames) if frame] == [4, 5, 6, 7]
