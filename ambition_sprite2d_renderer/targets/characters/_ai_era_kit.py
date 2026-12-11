@@ -452,7 +452,8 @@ class Kit:
         return metrics
 
     def render(self, target: str, rows: List[Tuple[str, int, int]], frame_fn: Callable[[str, int, int], Image.Image], out_dir: Union[str, Path],
-               actor_metadata: dict, body_box: Tuple[float, float, float, float], *, tween_rows: TweenRows | None = None) -> List[Path]:
+               actor_metadata: dict, body_box: Tuple[float, float, float, float], *, tween_rows: TweenRows | None = None,
+               attack_hitboxes: dict | None = None) -> List[Path]:
         """Publish the sheet and its part flipbook."""
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -467,6 +468,7 @@ class Kit:
             auto_crop=False,
             tween_rows=tween_rows,
             actor_metadata=actor_metadata,
+            attack_hitboxes=attack_hitboxes,
             body_metrics_fn=self.body_metrics(tuple(v * self.out[0] / self.frame[0] for v in body_box)),  # type: ignore[arg-type]
         )
         parts = publish_rig_flipbook(target, rows, frame_fn, outputs, frame_transform, out_dir, tween_rows=tween_rows)

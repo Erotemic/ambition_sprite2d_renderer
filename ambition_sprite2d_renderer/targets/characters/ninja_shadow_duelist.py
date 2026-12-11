@@ -50,7 +50,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Dict, List, Tuple
 
-from ._ai_era_kit import OUTLINE, WHITE, RGBA, pin
+from ._ai_era_kit import OUTLINE, WHITE, RGBA, pin, turned
 from . import _person_rig as R
 from ._person_rig import Build, Person, Stamp, loop, shot
 from ._round_looks import RoundLooks, round_preview
@@ -60,6 +60,10 @@ from ambition_sprite2d_renderer.authoring.rig import lerp as lerp_
 TARGET_NAME = "ninja_shadow_duelist"
 TARGET_BASENAME = TARGET_NAME
 DISPLAY_NAME = "Shadow Duelist"
+GUARD_CUT_FRAMES, GUARD_CUT_FRAME_MS = 18, 55
+RUNNING_THRUST_FRAMES, RUNNING_THRUST_FRAME_MS = 17, 50
+GUARD_CUT_CONTACT = range(6, 8)
+RUNNING_THRUST_CONTACT = range(5, 7)
 
 ACTOR_METADATA = {
     "actor": {"character_id": "npc_ninja_shadow_duelist", "display_name": "Shadow Duelist"},
@@ -138,15 +142,15 @@ ACTOR_METADATA = {
         "locomotion.walk": {"animation": "walk", "events": []},
         "locomotion.run": {"animation": "run", "events": []},
         "action.melee.primary": {
-            "animation": "slash",
+            "animation": "guard_cut",
             "events": [
                 {
-                    "t": 0.34,
+                    "t": GUARD_CUT_CONTACT.start / GUARD_CUT_FRAMES,
                     "event": "hitbox_active_start",
                     "source": "explicit.profile.combat_humanoid",
                 },
                 {
-                    "t": 0.58,
+                    "t": GUARD_CUT_CONTACT.stop / GUARD_CUT_FRAMES,
                     "event": "hitbox_active_end",
                     "source": "explicit.profile.combat_humanoid",
                 },
@@ -463,10 +467,6 @@ def _make(look: Look) -> SimpleNamespace:
 
     X.layers["front"].append(_held)
 
-    def _tip(ctx):
-        a = math.radians(float(ctx.pose["blade"]))
-        return (ctx.hand[0] + (GUARD_AT + BLADE) * math.cos(a), ctx.hand[1] + (GUARD_AT + BLADE) * math.sin(a))
-
     def two(na, blade: float):
         """Where his far hand is (``fa``) when it is on the end of the grip: the
         near hand is at ``na`` and the sword is at the turn ``blade``."""
@@ -585,10 +585,6 @@ def _make(look: Look) -> SimpleNamespace:
         ready = X.full(P())
         return X.keys(shot(i, n), [(0.0, LOW), (0.35, LOW), (1.0, ready)])
 
-    # The game holds ``notice`` while he first looks at his foe and ``windup``
-    # over his cut's startup (the telegraph). Both loop on its clock, so every
-    # frame is the whole pose with a shiver.
-
     @X.row
     def notice(i: int, n: int):
         # He has seen you: his head snaps up and round to you, his eyes wide,
@@ -598,16 +594,52 @@ def _make(look: Look) -> SimpleNamespace:
                      nf=(-9.0, 0.0, 0.0), ff=(10.0, 0.0, 0.0))
 
     @X.row
-    def windup(i: int, n: int):
-        # The cut made ready: down in a deep crouch, the sword reversed low in
-        # his near hand with its blade back along his arm, his far hand flat
-        # out at you, his head up and on you.
-        s = (0.0, 1.0, -1.0)[i % 3]
-        return P(hip=(-2.0, 12.0 + 0.4 * s), lean=24.0, head=(1.0, 0.5, -20.0 + s), na=(6.0, 16.0), nh="fist", fa=(21.0, 5.0 + 0.5 * s), fh="flat",
-                 nf=(-13.0, 0.0, 0.0), ff=(13.0, 0.0, 0.0), blade=176.0 + 1.5 * s, eyes="wide", brows=-1.0, hem=(4.0, 2.0))
+    def guard_cut(i: int, n: int):
+        ready = X.full(P())
+        high = guard((11.0, -3.0), -72.0, hip=(-1.0, 4.0), lean=4.0,
+                     nf=(-12.0, 0.0, 0.0), ff=(10.0, 0.0, 0.0), eyes="wide")
+        cut = guard((21.0, 16.0), 14.0, hip=(3.0, 5.0), lean=14.0,
+                    nf=(-13.0, 0.0, 8.0), ff=(14.0, 0.0, 0.0), hem=(4.0, 1.0))
+        return X.keys(i, [(0, ready), (3, WOUND), (4, WOUND), (5, high),
+                          (6, cut), (7, DONE), (12, DONE), (n-1, ready)])
+
+    @X.row
+    def running_thrust(i: int, n: int):
+        point_low = guard((4.0, 16.0), -10.0, hip=(-2.0, 8.0), lean=10.0,
+                          nf=(-11.0, 0.0, 0.0), ff=(10.0, 2.0, 0.0), eyes="narrow")
+        thrust = guard((23.0, 24.0), 7.0, hip=(7.0, 7.0), lean=21.0,
+                       nf=(-14.0, 0.0, 12.0), ff=(16.0, 0.0, 0.0), hem=(6.0, 1.0))
+        retract = guard((12.0, 19.0), 24.0, hip=(4.0, 9.0), lean=18.0,
+                        nf=(-11.0, 0.0, 12.0), ff=(15.0, 0.0, 0.0), hem=(5.0, 1.0))
+        return X.keys(i, [(0, run(0, 8)), (3, point_low), (4, point_low),
+                          (5, thrust), (6, thrust), (8, retract), (11, retract), (n-1, P())])
 
     X.rows = [("idle", 8, 120), ("walk", 8, 95), ("run", 8, 75), ("jump", 6, 95), ("fall", 6, 95), ("slash", 8, 68), ("hit", 5, 90), ("death", 8, 110),
-              ("blink_out", 6, 62), ("blink_in", 6, 62), ("dash", 6, 58), ("notice", 3, 110), ("windup", 3, 90)]
+              ("blink_out", 6, 62), ("blink_in", 6, 62), ("dash", 6, 58), ("notice", 3, 110),
+              ("guard_cut", GUARD_CUT_FRAMES, GUARD_CUT_FRAME_MS),
+              ("running_thrust", RUNNING_THRUST_FRAMES, RUNNING_THRUST_FRAME_MS)]
+
+    def _blade_hitbox(row, count, active):
+        frames = [{'poly': []} for _ in range(count)]
+        sx, sy = (out / source for out, source in zip(K.out, K.frame))
+        bend = 0.0 if straight else 2.4
+        blade = [(GUARD_AT+3, -2.7), (GUARD_AT+.88*BLADE, -2.7-bend*.77),
+                 (GUARD_AT+BLADE+1, -.5-bend), (GUARD_AT+.85*BLADE, 2.8-bend*.72),
+                 (GUARD_AT+3, 2.8)]
+        for i in active:
+            ctx = X.frame_context(row, i, count)
+            turn = float(ctx.pose["blade"])
+            hand_x, hand_y = ctx.hand
+            frames[i]['poly'] = [((hand_x+x)*sx, (hand_y+y)*sy)
+                                 for x,y in (turned(point, turn) for point in blade)]
+        xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+        return {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                          (max(xs), max(ys)), (min(xs), max(ys))]}
+
+    X.attack_hitboxes = {
+        "guard_cut": _blade_hitbox("guard_cut", GUARD_CUT_FRAMES, GUARD_CUT_CONTACT),
+        "running_thrust": _blade_hitbox("running_thrust", RUNNING_THRUST_FRAMES, RUNNING_THRUST_CONTACT),
+    }
 
     # ---- What the sword does ----------------------------------------------------------
 
@@ -616,7 +648,7 @@ def _make(look: Look) -> SimpleNamespace:
         one, thin and clear where it started, wide and bright at the blade. It
         is light and not a thing: it has no outline. Nothing is in front of the
         blade, and a blade that does not move leaves nothing."""
-        before = X.full(X.poses["slash"](ctx.i - 1, ctx.n))
+        before = X.full(X.poses[ctx.anim](ctx.i - 1, ctx.n))
         now = ctx.pose
         a0, a1 = float(before["blade"]), float(now["blade"])
         if a1 - a0 < 20.0:
@@ -649,11 +681,11 @@ def _make(look: Look) -> SimpleNamespace:
 
     def _effects(ctx) -> List[Stamp]:
         out: List[Stamp] = []
-        if ctx.anim == "slash" and ctx.i > 0:
+        if (ctx.anim == "slash" and ctx.i > 0) or (ctx.anim == "guard_cut" and ctx.i in GUARD_CUT_CONTACT):
             trail = _trail(ctx)
             if trail is not None:
                 out.append((trail, pin(ctx.hand), "cut", 0.0))
-        if ctx.anim == "dash" and ctx.i % 2 == 0:
+        if (ctx.anim == "dash" and ctx.i % 2 == 0) or (ctx.anim == "running_thrust" and ctx.i == 5):
             out.append((R.dust(K, 2.6, DUST, DUST_DARK), (ctx.foot[0] - 10.0, ctx.ground - 3.0), "dust", 0.0))
         return out
 
