@@ -1,6 +1,6 @@
 """Power Creep's authored combat sample clock and visual cues."""
 from ambition_sprite2d_renderer.targets.characters.power_creep import (
-    ARTS, STRIKES, RUSHES, combat_pose,
+    ARTS, STRIKES, RUSHES, combat_pose, storm_path,
 )
 
 
@@ -74,3 +74,15 @@ def test_breath_charge_and_recoil():
     release = combat_pose(5, 'shoot', 0)
     assert release.lean > .5 and release.mouth_energy == 1.
     assert combat_pose(5, 'shoot', 7) == combat_pose(5, 'idle', 0)
+
+
+def test_lightning_refinement_preserves_anatomical_anchors():
+    anchors = [(0., 0.), (36., 7.), (36., 7.), (71., -10.)]
+    first = storm_path(anchors, phase=0.25)
+    assert first == storm_path(anchors, phase=0.25)
+    assert first != storm_path(anchors, phase=1.25)
+    assert first[0] == anchors[0] and first[-1] == anchors[-1]
+    assert anchors[1] in first
+    assert len(first) > len(anchors)
+    assert storm_path([]) == []
+    assert storm_path([(1., 2.), (1., 2.)]) == [(1., 2.)]
