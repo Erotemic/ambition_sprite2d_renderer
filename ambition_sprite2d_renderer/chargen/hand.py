@@ -5,9 +5,10 @@ joint angles (``HandSpec``, ``HandPose``). Here that model is placed in the
 figure's 3D hand frame (``draw._hand_frame``), projected through the view,
 and painted as SVG regions in the house style:
 
-* ONE outline round the whole hand (every piece's ink, then every fill);
-* a finger that crosses the palm (a fist seen from its palm side) gets a
-  thin seam, not ink, so the fist reads as fingers over a palm;
+* rounded 3D palm rings and swept ellipsoidal finger pads, projected in
+  the actual hand frame, including near-axial and mirrored views;
+* a strong union silhouette and selective overlap contours per digit;
+  no ink rings at individual joints;
 * a swept wrist bridge shares the forearm's projected section and replaces
   the proximal heel of the palm; the common section has no transverse ink.
   A glove has a short, separately inked cuff.
@@ -28,10 +29,10 @@ import math
 from typing import List, Optional, Sequence
 from dataclasses import dataclass, replace
 
-from ..handgen.model import HandGeometry, HandPose, SPECS, knuckle_edge, palm_face
+from ..handgen.model import HandGeometry, HandPose, SPECS
 from ..handgen.poses import POSES
 from .drawkit import Ctx
-from .geometry import Point, Vec3, add3, capsule, hull, lerp, norm3, scale3, smoothstep, sub3
+from .geometry import Point, Vec3, add3, clip_convex, hull, lerp, norm3, scale3, smoothstep, sub3
 from .limbs import arm_profile
 from .svgout import FINE, El, mix, shade, style
 
@@ -40,8 +41,8 @@ from .svgout import FINE, El, mix, shade, style
 SHAPES = {
     "grasp": POSES["grasp"],
     "point": POSES["point"],
-    "fist": POSES["fist"],
-    "open": HandPose((0.08, 0.05, 0.1, 0.15), 0.1, spread=0.35),
+    "fist": replace(POSES["fist"], spread=-.38),
+    "open": HandPose((.04, .08, .12, .19), .19, spread=.54, thumb_cross=.03),
     "relaxed": POSES["relaxed"],
 }
 REST_SHAPE = "grasp"
@@ -65,6 +66,24 @@ def _sub2(a: Point,b: Point) -> Point:
 
 def _dot2(a: Point,b: Point) -> float:
     return a[0]*b[0]+a[1]*b[1]
+
+
+def _clip_plane(poly: Sequence[Point], origin: Point, normal: Point, offset: float) -> list[Point]:
+    """Keep the portion of a painted pad on the lit side of its tangent."""
+    if not poly:
+        return []
+    out = []
+    a = poly[-1]
+    da = _dot2(_sub2(a, origin), normal) - offset
+    for b in poly:
+        db = _dot2(_sub2(b, origin), normal) - offset
+        if (da >= 0.) != (db >= 0.):
+            t = da / (da-db)
+            out.append((lerp(a[0],b[0],t),lerp(a[1],b[1],t)))
+        if db >= 0.:
+            out.append(b)
+        a, da = b, db
+    return out
 
 
 def _unit2(p: Point) -> Point:
@@ -236,6 +255,38 @@ def fit_grasp_palm(ctx: Ctx, side: str, palm: Sequence[Point], grip: Point) -> t
     return fit, fit.path(path), center, radius+extra_width
 
 
+def fit_empty_palm(ctx: Ctx, side: str, palm: Sequence[Point], knuckles: Point):
+    """Fit an empty hand's heel to its forearm, without rotating the digits.
+
+    The projected metacarpal arch can push the heel to one side even when
+    the underlying hand frame is correctly centered. The same transverse
+    mapping as the held grip fades out at the knuckles; neither the hand
+    axis nor the distal finger positions move.
+    """
+    profile = arm_profile(ctx.fig, side, False)
+    assert profile is not None
+    wrist = profile.center(ctx.view, 1.)
+    axis = _unit2(_sub2(wrist, profile.center(ctx.view, 0.)))
+    rw = profile.projected_radius(ctx.view, 1.)
+    stations = [_dot2(_sub2(p, wrist), axis) for p in palm]
+    lo, hi = min(stations), max(stations)
+    span = hi - lo
+    # The heel is inside the hull and distal to the actual wrist. The
+    # proximal deformation must not extend into the fingers.
+    grip_station = max(lo + .65*span, _dot2(_sub2(knuckles, wrist), axis))
+    station = max(lo + .08*span, min(.82*rw, grip_station - .18*rw))
+    station = min(station, hi - .10*span, grip_station - .08*span)
+    if not 0. < station < grip_station:
+        raise ValueError("empty palm must extend forward of its wrist")
+    center = (wrist[0] + station*axis[0], wrist[1] + station*axis[1])
+    path, heel, radius = _open_palm(palm, center, axis)
+    normal = (-axis[1], axis[0])
+    offset = _dot2(_sub2(heel, center), normal)
+    extra_width = max(0., .90*rw - radius)
+    fit = GripWristFit(wrist, axis, station, grip_station, offset, radius, extra_width)
+    return fit, fit.path(path), center, radius+extra_width
+
+
 def orient_grasp_frame(view, frame, grip: Vec3, angle: float):
     """Roll an orthonormal wrist frame to meet the projected item angle.
 
@@ -270,7 +321,7 @@ def orient_grasp_frame(view, frame, grip: Vec3, angle: float):
     return origin,u,vr,wr,L
 
 
-def orient_open_frame(view, frame, side: str, *, natural: bool = False):
+def orient_open_frame(view, frame, side: str, *, natural: bool = False, show_volume: bool = False):
     """Orient the open hand without reflecting its chirality or moving its wrist.
 
     A broad palm silhouette can be seen from either face. For natural social
@@ -278,7 +329,7 @@ def orient_open_frame(view, frame, side: str, *, natural: bool = False):
     instead of forcing the palm toward the camera (which can put the thumb
     below the extended fingers). Grasp/item frames are a separate contract.
     """
-    W, u, rest_v, w, L = frame
+    W, u, rest_v, _, L = frame
     cam = (-view.s, 0.0, view.c)
     off = sub3(cam, scale3(u, _dot(cam, u)))
     if math.sqrt(_dot(off, off)) <= .2:
@@ -289,12 +340,19 @@ def orient_open_frame(view, frame, side: str, *, natural: bool = False):
         v = scale3(v, -1.)
     if natural and _dot(v, rest_v) < -1e-8:
         v, w = scale3(v, -1.), scale3(w, -1.)
+    if natural and show_volume:
+        # Retain part of the anatomical roll instead of making every
+        # open hand a camera-facing billboard. At most 23 degrees away
+        # from the readable pose; the wrist, handedness and axis stay put.
+        angle=.25*math.atan2(_dot(w,rest_v),_dot(v,rest_v))
+        c,s=math.cos(angle),math.sin(angle)
+        v,w=add3(scale3(v,c),scale3(w,s)),add3(scale3(w,c),scale3(v,-s))
     return W, u, v, w, L
 
 
 def graceful_rest_pose():
     """Resting fingers: index extended, successive fingers softly curled."""
-    return HandPose((.16,.22,.28,.34),.53,spread=-.24,thumb_cross=.30)
+    return HandPose((.18,.24,.31,.39),.54,spread=-.04,thumb_cross=.27)
 
 
 def graceful_rest_frame(frame):
@@ -303,7 +361,7 @@ def graceful_rest_frame(frame):
     the thumb turns inward and the wrist axis and handedness are unchanged.
     """
     W,u,v,w,L = frame
-    angle = math.radians(30.)
+    angle = math.radians(27.)
     c, s = math.cos(angle), math.sin(angle)
     return W,u,add3(scale3(v,c),scale3(w,s)),add3(scale3(w,c),scale3(v,-s)),L
 
@@ -317,6 +375,141 @@ def graceful_rest_spec(spec):
     return replace(spec, palm_depth=spec.palm_depth*1.18,
                    fingers=tuple(replace(f,width=f.width*1.14) for f in spec.fingers),
                    thumb_width=spec.thumb_width*1.09)
+
+
+def padded_hand_spec(spec, *, empty: bool, graceful: bool = False):
+    """CharGen's softer adult hand, using HandGen's actual digit skeleton.
+
+    For empty hands a little more of the fixed hand length belongs to the
+    palm and a little less to the fingers. Held grips keep their existing
+    skeletal proportions. In both cases broad finger pads and a thicker
+    palm replace the narrow, nearly cylindrical digit silhouette.
+    """
+    palm = spec.palm_length * (1.25 if empty else 1.)
+    mid = sum(spec.finger("middle").bones)
+    length_scale = (mid + spec.palm_length - palm) / mid
+    pad = 1.22 if graceful else 1.32
+    return replace(spec, palm_length=palm,
+                   palm_half_width=spec.palm_half_width*1.12,
+                   palm_depth=spec.palm_depth*1.95,
+                   palm_arch=spec.palm_arch*1.32,
+                   fingers=tuple(replace(f, width=f.width*pad,
+                                         bones=tuple(b*length_scale for b in f.bones))
+                                 for f in spec.fingers),
+                   thumb_width=spec.thumb_width*1.32,
+                   # Keep the grasp's finger placement around its socket.
+                   fan=spec.fan*(.88 if empty else 1.))
+
+
+
+def palm_rings(spec, *, closed=False):
+    """A rounded metacarpal volume in hand space, not two flat face plates.
+
+    The proximal rings taper toward the wrist. The distal ring reaches the
+    finger roots and rounds over them; depth is largest across the fleshy
+    centre. Each ring is shared by every camera and mirrored geometrically.
+    """
+    L, h, d = spec.palm_length, spec.palm_half_width, spec.palm_depth*.5
+    span = max(h, max(abs(f.across)+f.width*.47 for f in spec.fingers))
+    handed = -1. if spec.handedness == 'left' else 1.
+    for t, width, thick, back in ((-.085,.20,.30,0.),(0.,.56,.63,0.),
+            (.20,.77,.88,.08),(.48,.92,1.,.13),(.76,1.,.98,.16),
+            (.96,1.,.82,.15),(1.065,.84,.55,.08),(1.12,.52,.25,0.)):
+        ring=[]
+        for i in range(24):
+            a = i*math.tau/24
+            # A gently squared cross section gives a broad lit plane and
+            # rounded thenar/hypothenar sides, without flat edges.
+            c, q = math.cos(a), math.sin(a)
+            v = math.copysign(abs(c)**.78,c)*span*width*handed
+            n = math.copysign(abs(q)**.83,q)*d*thick - back*spec.palm_arch
+            # Closed fingers form the distal crown themselves. End the
+            # metacarpal mass at the knuckle rather than burying them.
+            u = (min(t,.87)+max(0.,t-.87)*.53 if closed else t)*L
+            ring.append((u,v,n))
+        yield ring
+
+
+def palm_volume(spec, *, closed=False):
+    """The rounded palm surface, in the same hand-space coordinates."""
+    return [p for ring in palm_rings(spec,closed=closed) for p in ring]
+
+
+def palm_light_points(rings, project, light_dir, camera_dir, *, threshold):
+    """Project the lit part of the actual curved palm surface.
+
+    The light and camera are in hand-local coordinates. Interpolate the
+    threshold between adjacent surface samples rather than quantizing
+    the cel boundary to the mesh's angular sampling. The drawing uses
+    one broad connected lit plane over a shadow base, not tiny polygons.
+    """
+    centers=[(ring[0][0],sum(q[1] for q in ring)/len(ring),
+              sum(q[2] for q in ring)/len(ring)) for ring in rings]
+    def score(i,j):
+        ring=rings[i]; count=len(ring); p=ring[j]
+        tu=sub3(rings[min(i+1,len(rings)-1)][j],rings[max(i-1,0)][j])
+        tv=sub3(ring[(j+1)%count],ring[(j-1)%count])
+        normal=norm3(_cross(tu,tv))
+        if _dot(normal,sub3(p,centers[i])) < 0.:
+            normal=scale3(normal,-1.)
+        return min(_dot(normal,light_dir)-threshold,_dot(normal,camera_dir))
+    scores=[[score(i,j) for j in range(len(ring))] for i,ring in enumerate(rings)]
+    points=[]
+    for i,ring in enumerate(rings):
+        for j,p in enumerate(ring):
+            a=scores[i][j]
+            if a>=0.:
+                points.append(project(p))
+            for ii,jj in ((i,(j+1)%len(ring)),(i+1,j)):
+                if ii==len(rings):
+                    continue
+                b=scores[ii][jj]
+                if (a>=0.) != (b>=0.):
+                    t=a/(a-b)
+                    q=rings[ii][jj]
+                    points.append(project(tuple(lerp(x,y,t) for x,y in zip(p,q))))
+    return points
+
+
+def ellipsoid_outline(center, axes, radii, project, *, samples=24):
+    """Support points of a projected 3D ellipsoid, including axial views.
+
+    Project the three scaled axes, then evaluate the ellipse's support in
+    each screen direction. No special-case screen circle or fixed-width
+    capsule when the bone points toward the camera.
+    """
+    c = project(center)
+    vectors = [_sub2(project(add3(center,scale3(a,r))),c)
+               for a,r in zip(axes,radii)]
+    out = []
+    for i in range(samples):
+        t = i*math.tau/samples
+        direction = (math.cos(t),math.sin(t))
+        weights = [_dot2(v,direction) for v in vectors]
+        support = math.sqrt(sum(w*w for w in weights))
+        if support > 1e-9:
+            out.append(tuple(c[j]+sum(v[j]*w for v,w in zip(vectors,weights))/support
+                             for j in range(2)))
+    return out
+
+
+def rounded_phalanx(digit, i, project):
+    """A tapered, thick finger pad swept between two rounded joint volumes."""
+    a,b = tuple(digit.joints[i]),tuple(digit.joints[i+1])
+    axis = norm3(sub3(b,a))
+    pad = norm3(tuple(digit.pads[i]))
+    across = norm3(_cross(axis,pad))
+    r0 = digit.widths[i]*.5
+    r1 = (digit.widths[i+1] if i+1 < len(digit.widths) else digit.widths[-1]*.92)*.5
+    # Broad soft pads have comparable depth to width. The end cap is
+    # elongated along the bone, so a near-axial finger becomes a short
+    # oval rather than a narrow line or an arbitrary projected circle.
+    axes = (axis,across,pad)
+    points=[]
+    for center,r in ((a,r0),(b,r1)):
+        center = add3(center,scale3(pad,r*.13))
+        points.extend(ellipsoid_outline(center,axes,(r*.83,r,r*1.25),project))
+    return hull(points)
 
 
 def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str = REST_SHAPE, *, turn_to: Optional[float]) -> List[El]:
@@ -333,13 +526,13 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     W, u, v, w, L = frame
     pose = SHAPES[shape]
     # The natural hand policy is an authored empty-hand treatment. Keep
-    # grasp/fist mechanics and all held-item fits unchanged. A relaxed
-    # tailored glove has slightly curved fingers, not a claw.
+    # held-item fits unchanged. A relaxed tailored glove has softly
+    # curled fingers, while an open gesture has distinct digits.
     if turn_to is None and fig.spec.body.open_hand_roll == "natural":
         if shape == "relaxed":
-            pose = HandPose((.12,.16,.20,.25),.16,spread=.02,thumb_cross=.08)
+            pose = HandPose((.20,.26,.32,.40),.32,spread=-.10,thumb_cross=.18)
         elif shape == "open":
-            pose = HandPose((.03,.06,.10,.18),.18,spread=.18,thumb_cross=.08)
+            pose = HandPose((.04,.08,.12,.20),.19,spread=.52,thumb_cross=.04)
     graceful = (turn_to is None and shape == "relaxed"
                 and fig.spec.body.rest_hand_style == "graceful")
     if graceful:
@@ -350,7 +543,8 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
         W,u,v,w,L = graceful_rest_frame(frame)
     elif shape != "relaxed":
         W, u, v, w, L = orient_open_frame(
-            ctx.view, frame, side, natural=fig.spec.body.open_hand_roll == "natural")
+            ctx.view, frame, side, natural=fig.spec.body.open_hand_roll == "natural",
+            show_volume=shape == "open")
     # The model's hand frame: u along the fingers, V across with the index
     # on its negative side for a right hand (positive for a left), N out of
     # the palm. The thumb and index lie along +v (toward the grip axis).
@@ -365,6 +559,15 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     spec = spec.scaled(1.0, width * k * (0.82 + 0.18*fig.spec.body.limbs))
     if graceful:
         spec = graceful_rest_spec(spec)
+    spec = padded_hand_spec(spec, empty=turn_to is None, graceful=graceful)
+    if shape == 'fist':
+        # A fighting fist is a packed bundle of pads around the palm, not
+        # a narrow empty grip. Broaden its mass without changing lengths,
+        # roll or the published socket. The actual held grasp is unchanged.
+        spec = replace(spec, palm_half_width=spec.palm_half_width*1.12,
+                       palm_depth=spec.palm_depth*1.25,
+                       fingers=tuple(replace(f,width=f.width*1.13) for f in spec.fingers),
+                       thumb_width=spec.thumb_width*1.08)
     mid = spec.finger("middle")
     s = L / (spec.palm_length + sum(mid.bones))
     st = style()
@@ -393,16 +596,35 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     geometry = HandGeometry(spec, pose)
     ds = geometry.digits
     behind, front = geometry.layers(palm_front, depth)
+    if shape in ('open','relaxed','fist','grasp'):
+        # On a shallow bend, keep a complete digit on one paint layer.
+        # Splitting at the palm's median plane produces an artificial ring
+        # even where the continuous finger extends past the palm outline.
+        # The thumb is the exception when opposition really overlaps it.
+        shallow = sorted(behind+front)
+        behind, front = [], []
+        for n in ds:
+            items=[item for item in shallow if item[1]==n]
+            if n=='thumb':
+                group=front if (palm_front if shape in ('fist','grasp') else
+                                depth(ds[n].joints[-1]) > depth((spec.palm_length*.5,0.,0.))) else behind
+                group.extend(items)
+            elif shape in ('open','relaxed'):
+                (front if palm_front else behind).extend(items)
+            else:
+                # For tightly folded fingers retain the actual depth split.
+                for item in items:
+                    _,_,i=item
+                    mid=(ds[n].joints[i]+ds[n].joints[i+1])*.5
+                    (front if geometry.in_front_of_palm(mid,palm_front) else behind).append(item)
 
     def phalanx(name: str, i: int) -> List[Point]:
-        dg = ds[name]
-        n = len(dg.widths)
-        r0 = dg.widths[i] / 2 * s
-        r1 = (dg.widths[i + 1] if i + 1 < n else dg.widths[-1] * 0.88) / 2 * s
-        return capsule(Pl(dg.joints[i]), Pl(dg.joints[i + 1]), r0, r1, 6)
+        poly = rounded_phalanx(ds[name], i, raw_project)
+        return fit.path(poly, closed=True) if fit is not None else poly
 
-    near, far = palm_face(spec, palm_front), palm_face(spec, not palm_front)
-    palm = hull(Pl(p) for p in near + far)
+    closed_hand = shape in ('fist','grasp')
+    rings = list(palm_rings(spec,closed=closed_hand))
+    palm = hull(raw_project(p) for ring in rings for p in ring)
 
     o = fig.spec.outfit
     gloved = o.gloves != "none"
@@ -415,10 +637,10 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
         palm_axis = fit.axis
         web = fit.path([raw_project(p) for p in geometry.thumb_web()])
     else:
-        cut = Pl((spec.palm_length * .24, 0., 0.))
-        palm_axis = _unit2(_sub2(Pl((spec.palm_length, 0., 0.)), cut))
-        palm, heel, palm_radius = _open_palm(palm, cut, palm_axis)
-        web = [Pl(p) for p in geometry.thumb_web()]
+        fit, palm, heel, palm_radius = fit_empty_palm(
+            ctx, side, palm, raw_project((spec.palm_length, 0., 0.)))
+        palm_axis = fit.axis
+        web = fit.path([raw_project(p) for p in geometry.thumb_web()])
     bridge = wrist_bridge(ctx, side, heel, palm_axis, palm_radius, gloved=gloved)
     stub = bridge.polygon
 
@@ -435,27 +657,59 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     cv = ctx.cv
     # A hand needs less ink than the much larger arm silhouette, otherwise
     # a tiny pinky acquires the same border as an entire upper arm.
-    ink_w = cv.w(2 * ol * .76)
-    seam_w = cv.w(FINE * .62 * st.fine)
+    ink_w = cv.w(2 * ol * .80)
+    seam_w = cv.w(FINE * .74 * st.fine)
     segments = {(n,i):phalanx(n,i) for _d,n,i in behind+front}
     paths = {key:cv.poly_d(poly) for key,poly in segments.items()}
+    # Four padded knuckles at the roots of the folded digits. Their caps
+    # have real depth, so a profile shows the near knuckle, not a row of
+    # four identical screen-space circles.
+    knuckles=[]
+    if closed_hand:
+        for f in spec.fingers:
+            dg=ds[f.name]; r=dg.widths[0]*.5
+            a=tuple(dg.joints[0]); c=add3(a,(r*.14,0.,-r*.42))
+            poly=ellipsoid_outline(c,((1.,0.,0.),(0.,1.,0.),(0.,0.,1.)),
+                                   (r*1.30,r*1.02,r*1.13),raw_project)
+            knuckles.append((depth(c),fit.path(poly,closed=True) if fit is not None else poly,c,r))
     palm_d, web_d = cv.poly_d(palm), cv.poly_d(web)
     els: List[El] = []
     # First, the union silhouette. No black segment boundary inside a hand.
-    buried_thumb = shape in ("grasp", "fist") and abs(ctx.view.s) < .5
     for key,d in paths.items():
         if key == ("thumb",0):
-            # The metacarpal grows out of the heel. Do not put a black
-            # capsule cap across the wrist at its buried proximal end.
-            poly=segments[key]
+            # The thenar mound grows into the palm. No outline across its
+            # proximal end; the distal thumb is separately occluded below.
             els.append(El(d,fill=st.ink))
-            if not buried_thumb:
-                els.append(El(cv.poly_d([poly[-1],*poly[:8]],closed=False),stroke=st.ink,width=ink_w,cap="butt"))
         else:
             els.append(El(d,fill=st.ink,stroke=st.ink,width=ink_w))
+    def groups_for(order):
+        groups={}
+        for dep,n,i in order:
+            groups.setdefault(n,[]).append((dep,i))
+        return sorted(groups.items(),key=lambda item:sum(d for d,_ in item[1])/len(item[1]))
+
+    def digit_surface(n,items):
+        folded=shape in ('grasp','fist','point') and n!='thumb' and pose.curl(n)>.7
+        continuous=(len({color(n,i) for _,i in items})==1 and
+                    (shape in ('open','relaxed') or n=='thumb' or
+                     (shape=='point' and n=='index') or (folded and shape!='grasp')))
+        polys=([hull(q for _,i in items for q in segments[n,i])]
+               if continuous else [segments[n,i] for _,i in items])
+        return folded,continuous,polys
+
+    # Use the same continuous surfaces for the outer ink as for the
+    # colored pads, including material splits on fingerless gloves.
+    for order in (behind,front):
+        for n,items in groups_for(order):
+            _,continuous,polys=digit_surface(n,items)
+            if continuous and n!='thumb':
+                els.append(El(cv.poly_d(polys[0]),fill=st.ink,stroke=st.ink,width=ink_w))
+            elif continuous and n=='thumb':
+                # A thumb's proximal heel has no transverse outline.
+                els.append(El(cv.poly_d(polys[0]),fill=st.ink))
+    for _,poly,_,_ in knuckles:
+        els.append(El(cv.poly_d(poly),fill=st.ink,stroke=st.ink,width=ink_w))
     els.append(El(web_d,fill=st.ink))
-    if not buried_thumb:
-        els.append(El(cv.poly_d(web,closed=False),stroke=st.ink,width=ink_w,cap="butt"))
     # Only the distal boundary of the palm has ink. The proximal boundary
     # is not a line at all; it is the common section of the wrist bridge.
     els.append(El(cv.poly_d(palm,closed=False),stroke=st.ink,width=ink_w))
@@ -474,30 +728,58 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     inside = [(lerp(x,X,.19*st.shade_band*(1-.65*i/(len(edge)-1))),
                lerp(y,Y,.19*st.shade_band*(1-.65*i/(len(edge)-1))))
               for i,((x,y),(X,Y)) in enumerate(zip(edge,other))]
-    els.append(El(cv.poly_d(edge+inside[::-1]),fill=shade(pc)))
+    els.append(El(cv.poly_d(edge+inside[::-1]),fill=shade(pc,.17)))
 
     def paint_digits(order, *, overlap: bool):
-        # Each digit is a single visible surface. Group its phalanges and
-        # paint the boundary once, then the fills over it. Do not outline
-        # each cylinder and patch its joints with circles (robot fingers).
-        groups = {}
-        for dep,n,i in order:
-            groups.setdefault(n,[]).append((dep,i))
-        for n,items in sorted(groups.items(),key=lambda item:sum(d for d,_ in item[1])/len(item[1])):
-            if overlap:
-                for _dep,i in items:
-                    c = color(n,i)
-                    if not (n == "thumb" and i == 0 and buried_thumb):
-                        els.append(El(paths[n,i],fill=shade(c,.28),stroke=shade(c,.28),width=seam_w*1.7))
-            for _dep,i in items:
-                c = color(n,i)
-                els.append(El(paths[n,i],fill=c,stroke=c,width=cv.w(.08)))
-            # A color transition on a fingerless glove is real material,
-            # not a joint ring. The two materials follow the same geometry.
+        # Each visible digit is a flesh volume; ink its overlap silhouette
+        # once, then repaint its pads. Never ring individual joints.
+        closed = shape in ('grasp','fist','point')
+        for n,items in groups_for(order):
+            dg=ds[n]
+            folded,continuous,polys=digit_surface(n,items)
+            contour=mix(color(n,0),st.ink,.86 if folded or n=='thumb' else .78)
+            if overlap or shape in ('open','relaxed'):
+                # Keep the thumb base continuous with the thenar mound.
+                # The actual distal thumb boundary may cross the fingers.
+                for poly in polys:
+                    if n == 'thumb' and len(items)==1 and items[0][1]==0:
+                        continue
+                    if not folded and any(i==0 for _,i in items):
+                        a,b = Pl(dg.joints[0]),Pl(dg.joints[1])
+                        poly = _clip_plane(poly,a,_unit2(_sub2(b,a)),math.dist(a,b)*(.46 if n=='thumb' else .13))
+                    if len(poly)>=3:
+                        els.append(El(cv.poly_d(poly),fill=contour,stroke=contour,
+                                      width=seam_w*(1.65 if closed else 1.34)))
+            def paint_pad(poly, c, a, b):
+                direction = _unit2(_sub2(b,a))
+                normal = (-direction[1],direction[0])
+                if normal[0]-.35*normal[1] < 0.:
+                    normal = (-normal[0],-normal[1])
+                if math.dist(a,b) < max(.01,dg.widths[0]*s*.45):
+                    normal=(.94,-.34)
+                center = (lerp(a[0],b[0],.5),lerp(a[1],b[1],.5))
+                radius = max(abs(_dot2(_sub2(q,center),normal)) for q in poly)
+                shadow = shade(c,.24 if closed else .22)
+                els.append(El(cv.poly_d(poly),fill=shadow,stroke=shadow,width=cv.w(.06)))
+                lit = _clip_plane(poly,center,normal,-.30*radius)
+                if len(lit)>=3:
+                    els.append(El(cv.poly_d(lit),fill=c,stroke=c,width=cv.w(.04)))
+            if continuous:
+                indices=sorted(i for _,i in items)
+                a,b=Pl(dg.joints[indices[0]]),Pl(dg.joints[indices[-1]+1])
+                # Closed fingers return toward their own roots; the visible
+                # pad's longest axis is the first bend rather than that tiny
+                # root-to-tip vector.
+                if folded:
+                    b=Pl(dg.joints[indices[0]+1])
+                paint_pad(polys[0],color(n,indices[0]),a,b)
+            else:
+                for _,i in sorted(items):
+                    paint_pad(segments[n,i],color(n,i),Pl(dg.joints[i]),Pl(dg.joints[i+1]))
+            # Fingerless cuffs are real material boundaries, not knuckle rings.
             if overlap and gloved and o.gloves == "fingerless":
-                for _dep,i in items:
-                    if i > 0 and color(n,i) != color(n,i-1):
-                        dg=ds[n]
+                for _,i in items:
+                    if i>0 and color(n,i)!=color(n,i-1):
                         a,b=Pl(dg.joints[i]),Pl(dg.joints[i+1])
                         d=_unit2(_sub2(b,a)); r=dg.widths[i]*s*.38
                         q=(-d[1]*r,d[0]*r)
@@ -505,30 +787,55 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
                                       stroke=shade(glove,.35),width=seam_w))
 
     paint_digits(behind,overlap=False)
-    els.append(El(palm_d,fill=pc,stroke=pc,width=cv.w(.08)))
+    if knuckles:
+        # In a palm view the folded digits cover the back of the knuckle
+        # crown. In a dorsal view this is the visible padded rim.
+        for _,poly,_,_ in sorted(knuckles,key=lambda q:q[0]):
+            els.append(El(cv.poly_d(poly),fill=shade(pc,.16),stroke=shade(pc,.16),width=cv.w(.05)))
     els.append(El(web_d,fill=pc,stroke=pc,width=cv.w(.08)))
-    # A projected convex palm: a modest edge shade within the real hull.
-    # The former capsule shade could lie outside a foreshortened palm.
-    cx=sum(q[0] for q in palm)/len(palm);cy=sum(q[1] for q in palm)/len(palm)
-    # Follow the two open sides, not the discarded heel edge. A dark
-    # line across the cut would recreate the wrist seam as shading.
-    tip=max(range(len(palm)),key=lambda i:_dot2(_sub2(palm[i],heel),palm_axis))
-    sides=[palm[:tip+1],palm[tip:][::-1]]
-    sides.sort(key=lambda q:sum(x for x,y in q)/len(q))
-    def palm_band(edge,amount,ink):
-        if len(edge)<2:
-            return
-        inset=[]
-        for i,(x,y) in enumerate(edge):
-            f=amount*min(1.,i*1.3)
-            inset.append((lerp(x,cx,f),lerp(y,cy,f*.5)))
-        els.append(El(cv.poly_d(edge+inset[::-1]),fill=ink))
-    palm_band(sides[0],.23,shade(pc,.15))
-    if st.rim > 0:
-        palm_band(sides[1],.14,mix(pc,"#ffffff" if st.key=="void" else "#fffaf0",st.rim_mix))
-    if not palm_front and shape != "open":
-        edge = [Pl(p) for p in knuckle_edge(spec, False)]
-        els.append(El(cv.smooth_d(edge,closed=False),stroke=shade(pc,.27),width=seam_w))
+    els.append(El(palm_d,fill=pc,stroke=pc,width=cv.w(.08)))
+    # Broad cel planes derived from the normal field of the rounded
+    # palm. This makes the edge-on/palm-on faces behave like the same
+    # solid and avoids triangles from separate planar palm faces.
+    camera=norm3((-ctx.view.s,-ctx.view.sp,ctx.view.c))
+    light=norm3(add3(scale3(camera,.77),(.57*ctx.view.c,-.45,.57*ctx.view.s)))
+    def local_dir(q):
+        return (_dot(q,u),_dot(q,V),_dot(q,w))
+    # At the sewn wrist the lit area reaches the same heel section as
+    # the bridge. The shaded side meets its existing forearm cel band.
+    left,right=sorted((palm[0],palm[-1]),key=lambda q:q[0])
+    heel_lit=(lerp(left[0],right[0],.20),lerp(left[1],right[1],.20))
+    palm_hull=hull(palm)
+    points=palm_light_points(rings,Pl,local_dir(light),local_dir(camera),threshold=.18)
+    lit=clip_convex(hull([*points,heel_lit,right]),palm_hull)
+    if len(lit)>=3:
+        els.append(El(palm_d,fill=shade(pc,.24)))
+        els.append(El(cv.poly_d(lit),fill=pc,stroke=pc,width=cv.w(.055)))
+    if st.rim>0.:
+        points=palm_light_points(rings,Pl,local_dir(light),local_dir(camera),threshold=.88)
+        rim=clip_convex(hull(points),palm_hull)
+        if len(rim)>=3:
+            els.append(El(cv.poly_d(rim),fill=mix(pc,'#fffaf0',st.rim_mix*.72)))
+    # In a dorsal view the knuckles form a short, padded rim beyond the
+    # palm. Show their overlap only at the distal end, with soft highlights
+    # on the actual projected cap. Do not ink separate balls or palm-wide
+    # tendon lines. The palm-side view uses the opposed thumb and folds.
+    dorsal = (depth((0.,0.,0.))-depth((0.,0.,1.)))/s
+    if knuckles and dorsal > .25:
+        contour=mix(pc,st.ink,.73)
+        for _,poly,c,r in sorted(knuckles,key=lambda q:q[0]):
+            root=Pl(add3(c,(-r*.54,0.,0.)))
+            distal=Pl(add3(c,(r,0.,0.)))
+            axis=_unit2(_sub2(distal,root))
+            # Limit the overlap to the distal part of each actual cap.
+            # Its proximal edge blends into the broader palm without ink.
+            band=_clip_plane(poly,root,axis,math.dist(root,distal)*.42)
+            if len(band)>=3:
+                els.append(El(cv.poly_d(band),fill=contour,stroke=contour,width=seam_w*.91))
+            els.append(El(cv.poly_d(poly),fill=shade(pc,.17),stroke=shade(pc,.17),width=cv.w(.04)))
+            lit=_clip_plane(poly,distal,(-axis[0],-axis[1]),math.dist(root,distal)*.16)
+            if len(lit)>=3:
+                els.append(El(cv.poly_d(lit),fill=pc,stroke=pc,width=cv.w(.04)))
     paint_digits(front,overlap=True)
     if gloved:
         # A short seam along the actual cuff edge, with no phantom wrist ring.
