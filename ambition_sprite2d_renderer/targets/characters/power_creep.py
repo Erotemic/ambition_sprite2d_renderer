@@ -1,7 +1,7 @@
-"""The four Power Creeps share one articulated body plan.
+"""The five Power Creeps share one articulated body plan.
 
-The smallest animal snaps. The next two strike with a foreclaw. The last
-raises both forelimbs and strikes the floor. Each has a separate attack
+The smallest animal snaps. The middle forms strike with a foreclaw.
+The winged upper forms raise both forelimbs and strike the floor. Each has a separate attack
 clock in the game content pack. Art does not apply damage or move the body.
 """
 from __future__ import annotations
@@ -49,6 +49,7 @@ class Form:
     tail: float
     horn: float
     height: float
+    wing: float = 0.
 
 
 FORMS = (
@@ -56,8 +57,9 @@ FORMS = (
     # siege engine, not a uniformly enlarged version of the first.
     Form(1, 18, 15, 12, 12, 4.5, 3.8, 6, 18, 7, 24),
     Form(2, 31, 31, 19, 19, 10, 6, 15, 32, 19, 48),
-    Form(3, 48, 56, 30, 29, 22, 11, 30, 46, 39, 85),
-    Form(4, 77, 94, 49, 42, 43, 18, 55, 62, 76, 150),
+    Form(3, 48, 56, 30, 29, 22, 11, 30, 46, 39, 85, 24),
+    Form(4, 77, 94, 49, 42, 43, 18, 55, 62, 76, 150, 106),
+    Form(5, 108, 134, 65, 57, 58, 27, 77, 107, 102, 240, 203),
 )
 
 
@@ -181,23 +183,23 @@ class PowerCreep:
         self.f = f
         # The common unit is an art pixel, not a normalized cell. Smaller
         # creatures do not pay for the huge creature's animation canvas.
-        self.FRAME_SIZE = ((160, 120), (240, 180), (352, 256), (560, 384))[f.level-1]
+        self.FRAME_SIZE = ((160, 120), (240, 180), (352, 256), (640, 480), (880, 640))[f.level-1]
         self.CX = (self.FRAME_SIZE[0]-1)*.5
-        self.GROUND = self.FRAME_SIZE[1] - (18, 23, 31, 42)[f.level-1]
+        self.GROUND = self.FRAME_SIZE[1] - (18, 23, 31, 44, 55)[f.level-1]
         self.TARGET_NAME = f'power_creep_{f.level}'
         # The core is the torso and load-bearing limbs. Exclude tail, horns,
         # crest, electric effects and extended jaws/claws from the body box.
         self.BODY_BOX = (round(self.CX-f.half), round(self.GROUND-f.shoulder-f.depth),
                          round(self.CX+f.half+1), round(self.GROUND+1))
         self.ACTOR_METADATA = {
-            'actor': {'character_id': self.TARGET_NAME, 'display_name': f'Power Creep {"I" * f.level if f.level < 4 else "IV"}'},
+            'actor': {'character_id': self.TARGET_NAME, 'display_name': f'Power Creep {("I", "II", "III", "IV", "V")[f.level-1]}'},
             'body': {'body_plan': 'Quadruped', 'body_kind': 'Standard',
-                     'mass_class': ('Light','Medium','Heavy','Heavy')[f.level-1],
+                     'mass_class': ('Light','Medium','Heavy','Heavy','Heavy')[f.level-1],
                      'traits': ['enemy', 'beast', 'quadruped', 'no_hands', 'power_creep'],
                      'locomotion_hint': 'Walk'},
             'visual': {'default_pose': 'idle', 'portrait': {'animation': 'idle', 'frame': 0}},
             'tags': ['enemy', 'beast', 'power_creep'],
-            'authoring_description': 'A purple reptilian animal with a cream jaw, magenta dorsal plates and electric horns. It progresses from a timid tiny crawler to a towering armored bruiser with massive forelimbs.',
+            'authoring_description': 'A purple reptilian animal with a cream jaw, magenta dorsal plates and electric horns. It progresses from a timid tiny crawler to a towering armored storm dragon with massive forelimbs and articulated wings.',
             'animation_bindings': {key: {'animation': row, 'events': []} for key, row in (
                 ('default','idle'), ('locomotion.walk','walk'), ('locomotion.run','run'),
                 ('locomotion.turnaround','turnaround'), ('combat.hurt','hit'),
@@ -209,11 +211,11 @@ class PowerCreep:
         f = self.f
         L = f.tail * (.40 if view == 'front' else .73 if view == 'quarter' else 1.)
         with c.part('tail', at=at, degrees=angle, parent='torso', key=('tail',view)):
-            k = (.43,.74,1.,1.27)[f.level-1]
+            k = (.43,.74,1.,1.27,1.85)[f.level-1]
             smooth(c, [(6*k,-8*k),(-L*.22,-3*k),(-L*.53,9*k),(-L*.81,10*k),(-L,2*k),
                        (-L*.82,15*k),(-L*.52,17*k),(-L*.22,9*k),(7*k,10*k)], SHADE)
             # Keep the baby's tail tip proportionally tiny.
-            k = (.49,.72,.90,1.12)[f.level-1]
+            k = (.49,.72,.90,1.12,1.63)[f.level-1]
             curved(c, (-L+4*k,8*k), [((-L-3*k,5*k),(-L-6*k,-1*k),(-L-3*k,-10*k)),
                     ((-L-13*k,-6*k),(-L-18*k,2*k),(-L-20*k,12*k)),
                     ((-L-15*k,10*k),(-L-11*k,14*k),(-L-10*k,18*k)),
@@ -224,7 +226,7 @@ class PowerCreep:
         f = self.f
         H = f.half * (.67 if view == 'front' else .79 if view == 'quarter' else 1.)
         D = f.depth
-        bulk = (f.level-1)/3
+        bulk = min(1.15, (f.level-1)/3)
         with c.part('torso', at=at, key=('torso',view)):
             smooth(c,[(-H,D*.12),(-H*.78,-D*(.53-.14*bulk)),(-H*.20,-D*.89),(H*.52,-D*(1.07+.13*bulk)),
                       (H+3,-D*.25),(H*.76,D*.74),(H*.10,D*.98),(-H*.70,D*.60)],SKIN)
@@ -236,7 +238,7 @@ class PowerCreep:
                 c.spline_line([(H*k,D*.35),(H*(k+.07),D*.53),(H*(k+.12),D*.68)], '#bba18c', 1.15, steps=8)
             smooth(c,[(-H*.76,D*.34),(-H*.20,D*.59),(H*.40,D*.58),(H*.26,D*.77),(-H*.48,D*.68)], '#d4b995',None)
         # Swept, overlapping dorsal fins: curved leading edges, sharp tips.
-        count = (4,5,6,7)[f.level-1]
+        count = (4,5,6,7,9)[f.level-1]
         for j in range(count):
             u=j/(count-1)
             x = -H*.84+u*H*1.50
@@ -256,6 +258,84 @@ class PowerCreep:
                     curved(c, (-h*.85,-h*.86), [((-h*.22,-h*.87),(h*.26,-h*.64),(h*.48,-h*.29)),
                            ((h*.15,-h*.42),(-h*.23,-h*.52),(-h*.43,-h*.40)),
                            ((-h*.53,-h*.60),(-h*.68,-h*.75),(-h*.85,-h*.86))], CREST_LIGHT,None)
+
+    def wing(self, c, root, view, sign, spread, flap):
+        """Project the paired bat wings from the same articulated 3D landmarks.
+
+        The humerus, wrist and three finger tips are all expressed in the
+        torso frame. Membrane and spars share these joints, including during
+        folding. Both sides use the same palette; paint order handles depth.
+        """
+        f = self.f
+        if not f.wing:
+            return
+        v = VIEWS[view]
+        span = f.wing
+        # Dorsolateral mount: behind and above the foreleg socket.
+        rx, rz, rh = -f.half*.14, sign*f.depth*.62, f.depth*.76
+        ox, oy = v.project(rx, rz, rh)
+        # A small side-view stagger exposes the far wing without a tint.
+        if view == 'side':
+            ox += -sign*span*.08
+        # Wrist bends outward on opening. All trailing finger endpoints
+        # follow the same folding motion, rather than sliding on the torso.
+        sweep = .62+.38*spread
+        def P(x,z,h):
+            return v.project(span*x*(.87-.12*spread),
+                             sign*span*z*sweep,
+                             span*(h*(.67+.33*spread)+flap*z))
+        mount=P(0,0,0)
+        elbow=P(-.31,.35,.44)
+        wrist=P(-.12,.71,1.06)
+        outer=P(-.46,1.55,.80)
+        mid=P(-1.02,1.14,.33)
+        inner=P(-.69,.64,-.02)
+        base=P(-.18,.17,-.13)
+        # A local pivot in the middle of the span keeps large wing rasters
+        # inside PartScene's existing local paint canvas.
+        points=[mount,elbow,wrist,outer,mid,inner,base]
+        px=(min(x for x,y in points)+max(x for x,y in points))*.5
+        py=(min(y for x,y in points)+max(y for x,y in points))*.5
+        def Q(x,z,h):
+            a,b=P(x,z,h); return a-px,b-py
+        def mix(a,b,t):return (a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t)
+        def off(p):return p[0]-px,p[1]-py
+        m,e,w,o,d,k,b=map(off,points)
+        # The wing has a curved leading edge and three scalloped trailing
+        # membranes. Finger tips are not independent floating triangles.
+        name=('near_' if sign==1 else 'far_')+'wing'
+        size=(f.level,view,sign,round(spread,4),round(flap,4))
+        with c.part(name, at=(root[0]+ox+px,root[1]+oy+py),parent='torso',key=('wing',size)):
+            curved(c,m,[ (mix(m,e,.38),mix(m,e,.82),e),
+                (Q(-.40,.42,.70),Q(-.34,.61,1.04),w),
+                (Q(-.18,1.04,1.13),Q(-.34,1.41,.98),o),
+                (Q(-.42,1.30,.71),Q(-.64,1.04,.55),d),
+                (Q(-.71,.88,.46),Q(-.51,.68,.34),k),
+                (Q(-.50,.46,.13),Q(-.28,.23,.04),b),
+                (Q(-.05,.10,-.10),Q(.02,.02,-.06),m)], '#49558d', INK, max(1.,span*.014))
+            # Cyan-violet membrane highlights follow the shared fingers.
+            curved(c,w,[(Q(-.24,.91,.96),Q(-.39,1.21,.84),Q(-.43,1.40,.80)),
+                (Q(-.49,1.12,.67),Q(-.65,.86,.45),Q(-.89,1.05,.35)),
+                (Q(-.48,.73,.51),Q(-.41,.67,.76),w)], '#6b89bf', None)
+            curved(c,e,[(Q(-.40,.48,.46),Q(-.58,.55,.12),Q(-.62,.62,.03)),
+                (Q(-.35,.43,.22),Q(-.23,.34,.18),Q(-.16,.18,-.08)),
+                (Q(-.13,.26,.12),Q(-.24,.31,.30),e)], '#7971a9', None)
+            # Three spars share the wrist. The supporting arm is magenta
+            # chitin, not a separate dark-colored far-side wing.
+            width=max(1.2,span*.043)
+            for end in (o,d,k):
+                c.spline_line([w,mix(w,end,.46),end],INK,width*.60,steps=8)
+                c.spline_line([w,mix(w,end,.43),end],CREST_LIGHT,width*.28,steps=8)
+            c.spline_line([m,e,w],INK,width*1.55,steps=12)
+            c.spline_line([m,e,w],CREST,width*1.15,steps=12)
+            c.spline_line([m,e,w],CREST_LIGHT,width*.35,steps=12)
+            c.oval(w,width*.58,width*.49,CREST,INK,max(.7,width*.13))
+            # Jagged light veins belong to the membrane (same joints).
+            if f.level>=4:
+                path=[mix(w,o,.29),Q(-.27,.94,.86),Q(-.38,.92,.71),Q(-.46,1.08,.76),mix(w,d,.83)]
+                arc(c,path,max(.65,span*.007))
+                if f.level==5:
+                    arc(c,[mix(w,k,.22),Q(-.32,.58,.65),Q(-.41,.55,.45),Q(-.38,.53,.38),mix(w,k,.80)],1.1)
 
     def limb(self,c,name,top,elbow,ankle,foot,fore,view,charged):
         f=self.f
@@ -277,12 +357,19 @@ class PowerCreep:
                 if f.level>=2:
                     for x,y,sz in ((-.32,-.53,.12),(-.06,-.64,.10),(.19,-.45,.14)):
                         c.oval((x*r,y*r),sz*r,sz*r*.62,'#786186',None,angle=-20)
+                if f.level>=4:
+                    # Swept ivory shoulder carapace, rooted on the joint.
+                    curved(c,(-r*.82,-r*.35), [((-r*.72,-r*.90),(-r*.20,-r*1.13),(r*.25,-r*.98)),
+                        ((r*.49,-r*.86),(r*.67,-r*.61),(r*.81,-r*.44)),
+                        ((r*.43,-r*.58),(r*.14,-r*.47),(-r*.12,-r*.21)),
+                        ((-r*.37,-r*.36),(-r*.64,-r*.35),(-r*.82,-r*.35))],HORN,INK,max(.9,r*.027))
+                    c.spline_line([(-r*.70,-r*.47),(-r*.34,-r*.82),(r*.17,-r*.87),(r*.54,-r*.65)],'#f8eadb',max(.8,r*.035),steps=10)
                 if f.level>=3:
                     arc(c,[(-r*.68,-r*.24),(-r*.37,-r*.50),(-r*.15,-r*.24),(r*.10,-r*.35)],.85 if f.level==3 else 1.3)
         # Shoulder/elbow/wrist are distinct projected anatomical landmarks.
         # Overlap joint interiors, taper at the wrist and keep the limb's
         # visible silhouette continuous. Paint the forearm and paw last.
-        lower = (.78+.06*(f.level-3)) if fore and f.level>=3 else .69
+        lower = min(.86, .78+.06*(f.level-3)) if fore and f.level>=3 else .69
         def armor(c,left,right,L):
             # Short scutes stay on the interior of the forearm, even when
             # the elbow folds during a lifted attack.
@@ -291,7 +378,7 @@ class PowerCreep:
                 k=min(r*.10,L*.09)
                 c.spline_line([(-r*.48,y-k),(-r*.18,y+k),(r*.19,y),(r*.50,y-k)],SHADE,max(.7,r*.035),steps=8)
                 c.spline_line([(-r*.42,y-2*k),(-r*.15,y),(r*.14,y-k)],LIGHT,max(.6,r*.025),steps=8)
-            if f.level==4:
+            if f.level>=4:
                 arc(c,[(-r*.40,L*.18),(-r*.07,L*.34),(-r*.19,L*.46),(r*.30,L*.59),(r*.09,L*.71),(r*.46,L*.85)],1.1)
         limb_segment(c,name+'_lower',elbow,ankle,r*.65,r*lower,SKIN,LIGHT,INK,parent=name+'_upper',
                      markings=armor if fore and f.level>=3 else None,
@@ -347,6 +434,15 @@ class PowerCreep:
                 xx=h*x+offset
                 yy=h*(.24 if face else .16)
                 c.poly([(xx-h*.095,yy),(xx+h*.095,yy),(xx+h*.028,yy+h*.17)], '#fff3d9', INK,.65)
+        if f.level==5:
+            for j in (-1,1):
+                sign=j if face else -1
+                x=j*h*.70 if face else -h*.69+j*h*.13
+                with c.part(f'crown_spur_{j}',at=(at[0]+x,at[1]-h*.64),parent='skull',key=('crown_spur',view,j)):
+                    curved(c,(0,0),[((sign*h*.17,-h*.25),(sign*h*.56,-h*.61),(sign*h*.96,-h*.93)),
+                        ((sign*h*.72,-h*.48),(sign*h*.57,-h*.14),(sign*h*.35,h*.13)),
+                        ((sign*h*.22,h*.20),(sign*h*.03,h*.09),(0,0))],CREST,INK,1.4)
+                    arc(c,[(sign*h*.16,-h*.04),(sign*h*.39,-h*.35),(sign*h*.34,-h*.48),(sign*h*.82,-h*.84)],1.3)
         # Solid, broad lightning silhouettes with a blue edge and luminous inner face.
         for j in (-1,1):
             hx=(j*h*.43+offset*.3 if face else -h*.29+j*h*.39)
@@ -357,9 +453,21 @@ class PowerCreep:
                 def P(x,y): return sign*x*H,y*H
                 pts=[P(-.15,.13),P(-.04,-.37),P(.20,-.30),P(-.01,-.72),P(.80,-1.06),
                      P(.40,-.62),P(.64,-.54),P(.25,-.06),P(.13,.13)]
-                c.poly(pts,'#159fdb','#087fb5',1.0 if f.level<3 else 1.5)
-                c.poly([P(-.07,.04),P(.03,-.27),P(.27,-.22),P(.09,-.68),P(.65,-.95),
-                        P(.32,-.56),P(.50,-.49),P(.16,-.01)],CORE,None)
+                if f.level>=4:
+                    curved(c,P(-.15,.13),[(P(-.18,-.06),P(-.12,-.27),P(-.08,-.39)),
+                        (P(.03,-.36),P(.12,-.32),P(.18,-.30)),
+                        (P(.08,-.45),P(-.08,-.60),P(-.01,-.72)),
+                        (P(.23,-.83),P(.59,-.96),P(.80,-1.06)),
+                        (P(.64,-.86),P(.46,-.72),P(.36,-.61)),
+                        (P(.49,-.61),P(.54,-.56),P(.60,-.54)),
+                        (P(.41,-.34),P(.28,-.09),P(.13,.13)),
+                        (P(.05,.14),P(-.05,.14),P(-.15,.13))],ELECTRIC,'#087fb5',1.4)
+                    c.poly([P(-.08,.07),P(-.01,-.30),P(.23,-.22),P(.07,-.68),P(.67,-.96),
+                            P(.27,-.56),P(.47,-.49),P(.07,.07)],CORE,None)
+                else:
+                    c.poly(pts,'#159fdb','#087fb5',1.0 if f.level<3 else 1.5)
+                    c.poly([P(-.07,.04),P(.03,-.27),P(.27,-.22),P(.09,-.68),P(.65,-.95),
+                            P(.32,-.56),P(.50,-.49),P(.16,-.01)],CORE,None)
         eyes=[(-.43,1),(.43,-1)] if front else ([(-.43,1),(.48,-1)] if quarter else [(.22,1)])
         for j,(x,slant) in enumerate(eyes):
             with c.part(f'eye_{j}',at=(at[0]+h*x,at[1]-h*.28),parent='skull',key=('eye',view,j,blink,alarm)):
@@ -391,7 +499,7 @@ class PowerCreep:
         hurt=math.sin(math.pi*t) if anim=='hit' else 0.
         root=(self.CX-9*hurt+peak*(11 if f.level==1 or dash else 4),
               self.GROUND-f.shoulder + (1.1*math.sin(a) if anim=='idle' else 0.) - (2.2*abs(math.sin(2*a)) if walk else 0.)
-              + 5*prep - .40*f.shoulder*prep*(f.level==4 and not dash) + dead*(f.shoulder-f.depth-3)*.85)
+              + 5*prep - .40*f.shoulder*prep*(f.level>=4 and not dash) + dead*(f.shoulder-f.depth-3)*.85)
         H=f.half*(.67 if view=='front' else .79 if view=='quarter' else 1.)
         front=view=='front'; q=view=='quarter'
         basis=VIEWS[view]
@@ -433,9 +541,9 @@ class PowerCreep:
                 if walk:
                     fx,lift,_=sample_step(i/n+(.5 if near else 0)+(.5 if fore else 0),fx,
                         f.half*(.30 if anim=='walk' else .43),f.shoulder*(.17 if anim=='walk' else .29),stance=.61)
-                if (strike or anim=='windup') and fore and (near or f.level==4):
+                if (strike or anim=='windup') and fore and (near or f.level>=4):
                     if f.level==1: fx+=peak*5
-                    elif f.level==4 and not dash:
+                    elif f.level>=4 and not dash:
                         fx+=peak*f.fore*.72-prep*f.fore*.48
                         lift+=prep*f.shoulder*.72 if t<.46 or anim=='windup' else 0
                     else:
@@ -466,10 +574,32 @@ class PowerCreep:
         def paint(spec):
             _,name,top,elbow,ankle,foot,fore,near=spec
             self.limb(c,name,top,elbow,ankle,foot,fore,view,charge)
+        # Wings spread on windup and settle on recovery. They are visual
+        # appendages, not extra collision bodies or a claim of flight AI.
+        spread=max(.10,min(1.,.66+.32*prep+.18*peak-.56*dead+.06*math.sin(a)))
+        flap=(.075*math.sin(a) if walk else .035*math.sin(a))+.13*prep-.12*peak-.15*dead
+        self.wing(c,root,view,-1,spread,flap)
         for spec in behind:paint(spec)
         self.torso(c,root,view)
+        self.wing(c,root,view,1,spread,flap)
         hx=root[0]+(0 if front else H*.65 if q else H*.90)+(0 if front else peak*(8 if f.level==1 or dash else 3))
-        hy=root[1]-f.depth*.48+f.fore*.35*(f.level-1)/3-5*prep-3*(anim=='notice')+dead*4
+        hy=root[1]-f.depth*.48+f.fore*.35*(f.level-1)/3-5*prep-3*(anim=='notice')+dead*4-(f.depth*.72 if f.level==5 else 0.)
+        if f.level==5:
+            # The mature dragon lifts its head on a distinct neck, instead
+            # of scaling the infant's face on top of a pair of paws.
+            nx=hx-(0 if front else f.head*.40)
+            ny=hy+f.head*.54
+            with c.part('neck',at=(nx,ny),parent='torso',key=('neck',view)):
+                h=f.head
+                smooth(c,[(-h*.61,-h*.48),(-h*.69,h*.13),(-h*.64,h*.71),
+                          (-h*.27,h*.98),(h*.33,h*.89),(h*.64,h*.35),
+                          (h*.60,-h*.39),(h*.12,-h*.62)],SKIN,INK,2.0)
+                dx=0 if front else h*.25
+                smooth(c,[(dx-h*.30,-h*.33),(dx-h*.43,h*.16),
+                          (dx-h*.40,h*.68),(dx,h*.87),(dx+h*.36,h*.67),
+                          (dx+h*.37,h*.16),(dx+h*.27,-h*.35)],BELLY,None)
+                for u in (.08,.34,.59):
+                    c.spline_line([(dx-h*.32,h*u),(dx,h*(u+.13)),(dx+h*.32,h*u)],'#bba18c',1.7,steps=8)
         for spec in ahead:paint(spec)
         self.head(c,(hx,hy),view,peak if f.level==1 or dash else .23*peak,
                   anim in ('hit','death') or anim=='idle' and i==6, anim=='notice')
@@ -481,19 +611,19 @@ class PowerCreep:
             lifted=[op for op in c.ops if any(op.name in (name+'_lower',name+'_paw',name+'_charge') for name in names)]
             if lifted:
                 c.ops=[op for op in c.ops if not any(op is x for x in lifted)]+lifted
-        if f.level>=3 and (charge or f.level==4 and anim=='idle'):
+        if f.level>=3 and (charge or f.level>=4 and anim=='idle'):
             with c.part('crest_charge',at=(root[0],root[1]-f.depth),parent='torso',key=('crest_charge',i%3,view)):
                 z=(i%3-1)*5
                 arc(c,[(-H*.8,0),(-H*.55,-f.spine-z),(-H*.10,-f.spine*.6),(H*.17,-f.spine-5),(H*.49,-f.spine*.45)],1.6)
-                if f.level==4:
+                if f.level>=4:
                     # Broken electric halo along the spines, not a featureless
                     # circular aura. Jitter within the pose loop.
                     arc(c,[(-H*.92,-f.spine*.25),(-H*1.12,-f.spine*.65),(-H*.98,-f.spine*.83),(-H*.81,-f.spine*1.22-z),(-H*.57,-f.spine*1.05),(-H*.40,-f.spine*1.13),(-H*.31,-f.spine*.98),(H*.03,-f.spine*1.30),(H*.20,-f.spine*1.09),(H*.41,-f.spine*.91),(H*.66,-f.spine*.98-z)],1.5)
         if impact and f.level>=3 and view=='side':
             x=self.CX+H*.7
             with c.part('strike_arc',at=(x,self.GROUND-4),key=('strike_arc',dash,f.level)):
-                reach=60 if f.level==3 else 120
-                if f.level==4 and not dash:
+                reach={3:60,4:120,5:195}[f.level]
+                if f.level>=4 and not dash:
                     arc(c,[(-reach*.85,-2),(-reach*.58,-16),(-reach*.27,-3),(0,-23),(reach*.35,-4),(reach*.60,-29),(reach,-1)],3.0)
                     for u in (-.62,-.18,.36,.77):
                         arc(c,[(reach*u,-4),(reach*(u+.065),-19),(reach*(u+.02),-30),(reach*(u+.12),-43)],1.15)
