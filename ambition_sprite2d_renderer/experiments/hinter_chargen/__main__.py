@@ -2,11 +2,11 @@
 from __future__ import annotations
 import argparse
 from dataclasses import replace
-from functools import partial
 from pathlib import Path
-from ...chargen import extras, limb_projection, rig
+from ...chargen import extras, limb_projection, rig, surface_armor
 from ...chargen.body import build
 from ...chargen.geometry import VIEWS
+from ...chargen.garment import fitted_top
 from ...chargen.motion import Clip, Kit, build_library, _cycle
 from ...chargen.ability_parts import ability_part, visible, pointing_hand_parts, glyph
 from ...targets.characters import jeff_hinter as old
@@ -15,7 +15,9 @@ from .cartoon_head import head_parts
 
 REVIEW_CLIPS = ('idle', 'walk', 'talk', 'think', 'interact', 'run', 'crouch', 'jump')
 
-SPECIAL_CLIPS = ('hint','visualize_2d','shout_14','shout_3','taunt')
+SPECIAL_CLIPS = ('hint','visualize_2d','shout_14','shout_3','taunt',
+                 'manifold_shrinkwrap','block','transform')
+LOCK = .56  # legacy transformation lock phase
 REVIEW_CLIPS += SPECIAL_CLIPS
 
 def character_spec():
@@ -33,7 +35,7 @@ def character_spec():
                       shoe_color='#46342e', sleeve_joint_ink='continuous')))
 
 
-def motion_library(fig):
+def motion_library(fig, *, armored=False):
     k = Kit(fig); clips = build_library(fig); r, l = 'right', 'left'
     # Relaxed, upright: unlike the hotel proprietor, both hands hang free.
     def rest_hand(side):
@@ -86,6 +88,32 @@ def motion_library(fig):
     clips['shout_3']=Clip('shout_3',16,58,False,[(0.,rest),(.2,wind),(.35,visible(shout,three=1)),
         (.6,visible(shout,three=1)),(.8,visible(flat,two=1)),(1.,visible(flat,two=1))],'front_3q','social')
     clips['taunt']=replace(clips['shout_14'],name='taunt')
+    # Legacy choreography: arms spread while the surface fits, then a
+    # resolute stance as the whole suit locks into its hard form.
+    held=k.pose(rh=k.hand(r,.12,.60,.69,pole=(.35,.3,-.89)),
+                lh=k.hand(l,.12,.60,.69,pole=(.35,.3,-.89)),
+                head=(-6.,0.),face='determined',blink=1.,open_right=1.,open_left=1.,
+                relaxed_right=0.,relaxed_left=0.,geometric_arm_depth=1.,
+                rf=k.foot(r,0.,0.,.055),lf=k.foot(l,0.,0.,.055))
+    stood=k.pose(rh=k.hand(r,.04,.91,.19),lh=k.hand(l,.04,.91,.19),
+                 head=(-3.,0.),face='happy',vis='m',relaxed_right=0.,relaxed_left=0.,
+                 geometric_arm_depth=1.,rf=k.foot(r,0.,0.,.055),lf=k.foot(l,0.,0.,.055))
+    stages=[visible(held,**{f'manifold_{i}':1}) for i in range(len(surface_armor.CLEARANCES))]
+    flash=visible(held,armor_flash=1,manifold_lock=1)
+    clips['transform']=Clip('transform',24,62,False,[(0.,rest),(.09,held),
+        (.14,stages[0]),(.23,stages[1]),(.32,stages[2]),(.41,stages[3]),(.50,stages[4]),
+        (.55,stages[4]),(.57,flash),(.64,flash),(.74,held),(.88,stood),(1.,stood)],'front_3q','social')
+    clips['manifold_shrinkwrap']=Clip('manifold_shrinkwrap',20,66,False,[(0.,rest),(.09,held),
+        (.14,stages[0]),(.23,stages[1]),(.32,stages[2]),(.41,stages[3]),(.50,stages[4]),
+        (.82,stages[4]),(.92,held),(1.,rest)],'front_3q','social')
+    brace=k.guard(relaxed_right=0.,relaxed_left=0.,geometric_arm_depth=1.)
+    if armored:
+        # The post-transform pose is exactly the first steady armored pose.
+        armor_idle=[(0.,stood),(.4,stood),(.50,replace(stood,face={**stood.face,'face_blink_vis':1.})),(.58,stood),(1.,stood)]
+        for name in ('idle','idle_side','idle_back'):
+            clips[name]=replace(clips[name],keys=armor_idle)
+    clips['block']=(Clip('block',10,82,False,[(0.,stood),(.2,brace),(.85,brace),(1.,stood)],'front_3q','combat')
+                    if armored else replace(clips['manifold_shrinkwrap'],name='block'))
     return clips
 
 
@@ -96,15 +124,31 @@ def ability_art(ctx,zmap):
     for i,count in enumerate((2,5,8,len(old.POINTS))):
         parts.append(ability_part(ctx,f'scatter_{i}',lambda k,count=count,i=i:old._scatter(count,i==3,K=k),
                                   offset=(32.,-18.),size=1.1))
+    def flash(k):
+        def paint(d):
+            k.poly(d,[(0.,-15.),(2.5,-3.),(13.,0.),(2.5,3.),(0.,15.),(-2.5,3.),(-13.,0.),(-2.5,-3.)],old.NET,old.NET_DARK,1.)
+            k.oval(d,(0.,0.),3.5,3.5,(240,255,255,255))
+        return k.piece(('armor_lock',),paint)
+    # Anchor the flash to the actual pectoral height, not the neck.
+    f=ctx.fig; alpha=-ctx.view.yaw
+    shell=fitted_top(ctx)[1]
+    px,py=ctx.p(shell.point(alpha,f.y_chest+.015*f.T,.4)); wx,wy=ctx.p(f.joints['waist'])
+    size=f.hh/25.4
+    parts.append(ability_part(ctx,'armor_flash',flash,anchor='torso',offset=((px-wx)/size,(py-wy)/size),size=.78,z=90.))
     return parts
 
 
-def write(out_dir, *, views=VIEWS, clips=REVIEW_CLIPS):
-    spec = character_spec(); library = motion_library(build(spec))
-    callback = partial(limb_projection.compile_clips, mode='readable', library=library, authored_clips=SPECIAL_CLIPS)
-    with extras.using(head=head_parts,post_head=(ability_art,pointing_hand_parts)):
+def write(out_dir, *, views=VIEWS, clips=REVIEW_CLIPS, armored=False):
+    spec = character_spec()
+    if armored:spec=replace(spec,name='Jeff Hinter Armored Chargen')
+    library = motion_library(build(spec),armored=armored)
+    def callback(fig,view,doc,names):
+        compiled=limb_projection.compile_clips(fig,view,doc,names,mode='readable',library=library,authored_clips=SPECIAL_CLIPS)
+        return surface_armor.bind_armor_switches(doc,compiled,lock=LOCK,armored=armored)
+    with extras.using(head=head_parts,post_head=(ability_art,pointing_hand_parts,surface_armor.armor_parts,surface_armor.manifold_parts)):
         files = rig.write_character(spec, Path(out_dir), clips=callback, library=library,
                                     clips_by_view={v.key:tuple(clips) for v in views})
+    surface_armor.sync_editor_defaults(files.svg_path,files.rigs)
     limb_projection.prepare_art(files.svg_path, files.rigs, mode='readable')
     return files
 
@@ -113,8 +157,9 @@ def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('output',type=Path)
     p.add_argument('--views',nargs='+',choices=[v.key for v in VIEWS],default=[v.key for v in VIEWS])
     p.add_argument('--clips',nargs='+',choices=REVIEW_CLIPS,default=list(REVIEW_CLIPS))
+    p.add_argument('--armored',action='store_true',help='generate the steady armored form on the same rig')
     args=p.parse_args(argv)
-    files=write(args.output,views=[v for v in VIEWS if v.key in args.views],clips=args.clips)
+    files=write(args.output,views=[v for v in VIEWS if v.key in args.views],clips=args.clips,armored=args.armored)
     for path in (files.spec_path,files.svg_path,*files.rigs.values()):print(path)
     return 0
 

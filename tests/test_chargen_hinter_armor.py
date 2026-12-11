@@ -1,0 +1,60 @@
+"""Wardrobe transitions use the actual articulated body and authored clock."""
+import xml.etree.ElementTree as ET
+
+import pytest
+
+from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument, part_channel_opacity
+from ambition_sprite2d_renderer.experiments.hinter_chargen import __main__ as hinter
+
+
+@pytest.fixture(scope='module')
+def forms(tmp_path_factory):
+    clips = ('idle', 'transform', 'manifold_shrinkwrap', 'block', 'hint')
+    return tuple(hinter.write(tmp_path_factory.mktemp('armor' if armored else 'plain'),
+                              clips=clips, armored=armored)
+                 for armored in (False, True))
+
+
+@pytest.mark.parametrize('view', [v.key for v in hinter.VIEWS])
+def test_armor_lock_and_handoff(forms, view):
+    plain, armor = (RigDocument.load(form.rigs[view]) for form in forms)
+    for doc, steady in ((plain, 0.), (armor, 1.)):
+        for clip in ('transform', 'idle', 'manifold_shrinkwrap', 'block', 'hint'):
+            for t in (0., .14, .23, .32, .41, .50, .55999, .56, .57, .74, 1.):
+                _, params = doc.solve(clip, t)
+                expected = float(t >= hinter.LOCK) if clip == 'transform' else steady
+                assert params['armor_vis'] == expected
+                assert params['plain_armor_vis'] == 1. - expected
+                for side in ('near', 'far'):
+                    hands = [p for p in doc.parts if p['name'].removeprefix('armor__') in
+                             (f'{side}_hand', f'{side}_hand_open', f'{side}_hand_relaxed', f'{side}_hand_point')]
+                    assert len(hands) == 8
+                    assert sum(part_channel_opacity(p, params) for p in hands) == 1.
+                    assert all(p['bone'] == f'{side}_arm_hand' for p in hands)
+                    assert sum(part_channel_opacity(p, params) for p in hands
+                               if p['name'].startswith('armor__')) == expected
+                assert sum(params.get(f'ability_manifold_{i}_vis', 0.) for i in
+                           (*range(5), 'lock')) <= 1.
+        for p in doc.parts:
+            if p['name'].startswith('manifold_') and '__' in p['name']:
+                assert p['bone'].endswith('_arm_hand')
+    end, _ = plain.solve('transform', 1.)
+    start, _ = armor.solve('idle', 0.)
+    assert end.keys() == start.keys()
+    for key in end:
+        assert end[key].origin == pytest.approx(start[key].origin, abs=1e-5)
+        assert (end[key].angle - start[key].angle + 180) % 360 - 180 == pytest.approx(0., abs=1e-5)
+
+
+def test_editor_wardrobe_defaults_match_rigs(forms):
+    for form in forms:
+        nodes = {n.get('id'): n for n in ET.parse(form.svg_path).iter() if n.get('id')}
+        for view, path in form.rigs.items():
+            for p in RigDocument.load(path).parts:
+                channel = p.get('opacity_channel') or ''
+                if not channel.startswith(('plain_', 'armor_')):
+                    continue
+                node = nodes[view + '-' + p['name']]
+                assert node.get('data-rig-opacity') == channel
+                assert float(node.get('data-rig-opacity-default')) == p['opacity_default']
+                assert (node.get('style') == 'display:none') == (p['opacity_default'] == 0.)

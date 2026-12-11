@@ -52,13 +52,13 @@ def skirt_coverage(doc, clip, t, *, scale=3):
     return leak, float(leak.sum())/(scale*scale)
 
 
-def skeleton_overlay(image, doc, clip, t, *, scale):
+def skeleton_overlay(image, doc, clip, t, *, scale, offset=(0,0)):
     """Overlay only the solved arm and leg chains; no guessed joints."""
     out=image.copy().convert('RGBA');d=ImageDraw.Draw(out)
     world,_=doc.solve(clip,t)
     for side,color in (('near','#28aebc'),('far','#f6b84c')):
         for names in (('arm_u','arm_l','arm_hand'),('leg_u','leg_l','leg_foot')):
-            pts=[tuple(v*scale for v in world[side+'_'+n].origin) for n in names]
+            pts=[tuple(v*scale+o for v,o in zip(world[side+'_'+n].origin,offset)) for n in names]
             d.line(pts,fill=color,width=max(1,scale))
             r=max(2,scale)
             for x,y in pts:d.ellipse((x-r,y-r,x+r,y+r),fill=color,outline='#242034',width=1)

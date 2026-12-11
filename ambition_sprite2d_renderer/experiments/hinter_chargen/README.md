@@ -33,8 +33,27 @@ The ability pass adds `hint`, `visualize_2d`, `shout_14`, `shout_3` and
 `taunt`. The hint uses the native pointing hand. The visualization reveals
 points before switching to grouped colors; the two shouts preserve their
 distinct outcomes, including the 3 becoming a 2. The numbers and scatter
-plot are opt-in rig parts. `manifold_shrinkwrap` (also `block`) and the
-`jeff_hinter_armored` form remain pending. A fitted surface should follow
-actual animated geometry, rather than using a static outline as a shield.
+plot are opt-in rig parts. `manifold_shrinkwrap` (also unarmored `block`) contracts five mesh fits
+around the animated torso, pelvis, limbs, hands and shoes. The `transform`
+clip locks a complete slate armor wardrobe at phase 0.56, with a bright
+mesh and chest flash, then settles into the armored idle stance. Both
+wardrobes share the figure, head and articulation, including hand variants.
+The finite mesh stages are built on the body's profiles, not a continuously
+solved arbitrary silhouette.
+
+Generate the persistent armored form and review the handoff:
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.hinter_chargen /tmp/hinter-armored --armored
+python -m ambition_sprite2d_renderer.chargen.motion_review \
+  /tmp/hinter /tmp/hinter-transform-review --clips transform manifold_shrinkwrap
+python -m ambition_sprite2d_renderer.chargen.motion_review \
+  /tmp/hinter-armored /tmp/hinter-armored-review --clips idle walk talk block
+```
+
+Armored `block` uses a guarded pose rather than another mesh fit. The
+shared motion-review tool uses overscan and a horizontally symmetric crop
+about the authored ground anchor, so one-sided effects no longer shift the
+character off-center in review cells.
 Production remains on the original implementation until native publication
 and gameplay parity are reviewed.

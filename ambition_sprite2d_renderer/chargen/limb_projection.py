@@ -359,7 +359,9 @@ def prepare_art(svg_path,rig_paths,*,mode):
         ref_scale=float(doc['svg_source']['scale'])
         for part in doc['parts']:
             bone=part['bone']
-            is_hand=bone.endswith('_grip') and part['name'] in (
+            # Optional wardrobe and fitted-mesh variants share the same
+            # hand art alignment; the final name is the base hand shape.
+            is_hand=bone.endswith('_grip') and part['name'].rsplit('__',1)[-1] in (
                 bone.removesuffix('_grip')+'_hand',
                 bone.removesuffix('_grip')+'_hand_open',
                 bone.removesuffix('_grip')+'_hand_relaxed',

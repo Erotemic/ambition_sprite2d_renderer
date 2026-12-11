@@ -38,7 +38,7 @@ def test_native_ability_art_is_bound_and_hidden_in_idle(scholar):
             for prefix in ('roots_','scatter_','cosmos_'):
                 assert sum(p['name'].startswith(prefix) for p in active)<=1
             for side in ('near','far'):
-                hand=[p for p in doc.parts if p['name'] in (f'{side}_hand',f'{side}_hand_open',f'{side}_hand_relaxed',f'{side}_hand_point')]
+                hand=[p for p in doc.parts if p['name'].removeprefix('armor__') in (f'{side}_hand',f'{side}_hand_open',f'{side}_hand_relaxed',f'{side}_hand_point')]
                 assert sum(part_channel_opacity(p,params) for p in hand)==pytest.approx(1.)
     assert seen=={p['name'] for p in parts}
     # The pose compiler must never silently discard weapon orientation or

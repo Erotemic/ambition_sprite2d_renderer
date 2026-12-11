@@ -27,13 +27,13 @@ def phase_times(count, loop):
     return [i / (count if loop else count-1) for i in range(count)]
 
 
-def render_visible(doc, clip, phase, *, scale, solved=None):
+def render_visible(doc, clip, phase, *, scale, solved=None, padding=None):
     """Do not rasterize the invisible face/wardrobe alternatives."""
     solved = doc.solve(clip, phase) if solved is None else solved
     _, params = solved
     with only_parts(doc, lambda p: part_visible(p, doc.features) and
                     part_channel_opacity(p, params) > .01):
-        return doc.render_at(clip, phase, scale=scale, supersample=1, solved=solved)
+        return doc.render_at(clip, phase, scale=scale, supersample=1, solved=solved, padding=padding)
 
 
 def _font(size, bold=False):
@@ -56,29 +56,39 @@ def review_clip(docs, clip, *, scale=2, count=None, skeleton=False, coverage=Fal
         row=[]
         for view,doc in docs.items():
             solved=doc.solve(clip,t)
-            img=render_visible(doc,clip,t,scale=scale,solved=solved)
+            # Overscan before compositing: a hand or effect outside the
+            # logical frame must not disappear before we measure its bounds.
+            pad_base=max(int(doc.frame['width']),int(doc.frame['height']))//2
+            pad_px=pad_base*scale
+            img=render_visible(doc,clip,t,scale=scale,solved=solved,padding=pad_base)
             if skeleton:
-                img=skeleton_overlay(img,doc,clip,t,scale=scale)
+                img=skeleton_overlay(img,doc,clip,t,scale=scale,offset=(pad_px,pad_px))
             if coverage and SKIRT_BONE in solved[0]:
                 leak,area=skirt_coverage(doc,clip,t,scale=scale)
                 if skeleton:
-                    arr=np.array(img);arr[leak]=(255,35,138,255);img=Image.fromarray(arr)
+                    arr=np.array(img);arr[np.pad(leak,pad_px)]=(255,35,138,255);img=Image.fromarray(arr)
                 report.append({'view':view,'phase':t,'exposed_area_base_px2':area})
-            anchor=(round(float(doc.frame.get('center_x',doc.frame['width']/2))*scale),
-                    round(float(doc.frame.get('ground_y',doc.frame['height']))*scale))
+            anchor=(pad_px+round(float(doc.frame.get('center_x',doc.frame['width']/2))*scale),
+                    pad_px+round(float(doc.frame.get('ground_y',doc.frame['height']))*scale))
             box=img.getchannel('A').getbbox()
             if box:
+                if box[0]==0 or box[1]==0 or box[2]==img.width or box[3]==img.height:
+                    raise ValueError(f'{clip} {view}: review reached overscan boundary')
                 bounds.append((box[0]-anchor[0],box[1]-anchor[1],box[2]-anchor[0],box[3]-anchor[1]))
             row.append((img,anchor))
         rendered.append(row)
     if not bounds:raise ValueError(f'{clip}: no visible art')
     margin=max(6,3*scale)
-    x0=min(0,min(b[0] for b in bounds))-margin
+    # Give both sides the SAME radius around the simulation anchor. An
+    # asymmetric spell, weapon or gesture may enlarge a cell, but must not
+    # shift the actor away from the center or change its scale.
+    radius=max(max(-b[0],b[2]) for b in bounds)+margin
+    x0,x1=-radius,radius
     y0=min(0,min(b[1] for b in bounds))-margin
-    x1=max(0,max(b[2] for b in bounds))+margin
     y1=max(0,max(b[3] for b in bounds))+margin
     w,h=x1-x0,y1-y0
     pad=12;title=48
+    # Expose the root position in review metadata for reproducible framing.
     font=_font(13,True);heading=_font(16,True)
     frames=[]
     for i,(t,row) in enumerate(zip(times,rendered)):
@@ -96,6 +106,7 @@ def review_clip(docs, clip, *, scale=2, count=None, skeleton=False, coverage=Fal
     delay=max(20,round(duration/n/10)*10)
     return frames, {'clip':clip,'loop':loop,'samples':times,'sample_delay_ms':delay,
                     'view_durations_ms':{v:int(d.clips[clip]['frames'])*int(d.clips[clip]['duration_ms']) for v,d in docs.items()},
+                    'anchor_in_cell_px':[-x0,-y0], 'cell_size_px':[w,h],
                     'coverage':report}
 
 
