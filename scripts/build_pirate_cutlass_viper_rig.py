@@ -136,15 +136,15 @@ CLIPS = {
     # A rising cut: the cutlass drawn back low behind her hip, then swept
     # forward and up through the target on a lunge, the point finishing high.
     "slash": {
-        "loop": False, "frames": 7, "duration_ms": 78,
+        "loop": False, "frames": 7, "duration_ms": 120,
         "channels": {
             "root_x": expr(f"-3*{ramp(0.0, 0.3)} + 13*{ramp(0.3, 0.55)} - 10*{ramp(0.75, 1.0)}"),
             "root_y": expr(f"3*{ramp(0.0, 0.3)} + 2*{ramp(0.3, 0.55)} - 5*{ramp(0.75, 1.0)}"),
             "torso": expr(f"-4*{ramp(0.0, 0.3)} + 14*{ramp(0.3, 0.55)} - 10*{ramp(0.75, 1.0)}"),
             "head": expr(f"4*{ramp(0.0, 0.3)} - 10*{ramp(0.3, 0.55)} + 6*{ramp(0.75, 1.0)}"),
-            "near_arm_u": expr(f"50*{ramp(0.0, 0.3)} - 110*{ramp(0.3, 0.55)} + 60*{ramp(0.75, 1.0)}"),
-            "near_arm_l": expr(f"10*{ramp(0.0, 0.3)} - 20*{ramp(0.3, 0.55)} + 10*{ramp(0.75, 1.0)}"),
-            "near_hand": expr(f"100*{ramp(0.0, 0.3)} - 67*{ramp(0.3, 0.55)} - 33*{ramp(0.75, 1.0)}"),
+            "near_arm_u": expr(f"50*{ramp(0.0, 0.3)} - 75*{ramp(0.3, 0.5)} - 35*{ramp(0.5, 0.67)} + 60*{ramp(0.72, 1.0)}"),
+            "near_arm_l": expr(f"10*{ramp(0.0, 0.3)} - 15*{ramp(0.3, 0.5)} - 5*{ramp(0.5, 0.67)} + 10*{ramp(0.72, 1.0)}"),
+            "near_hand": expr(f"100*{ramp(0.0, 0.3)} - 14*{ramp(0.3, 0.5)} - 53*{ramp(0.5, 0.67)} - 33*{ramp(0.72, 1.0)}"),
             "far_arm_u": expr(f"10*{ramp(0.3, 0.55)} - 10*{ramp(0.75, 1.0)}"),
             "coat": expr(f"6*{ramp(0.0, 0.3)} - 18*{ramp(0.3, 0.55)} + 12*{ramp(0.75, 1.0)}"),
             **legs(f"-6*{ramp(0.0, 0.3)} - 18*{ramp(0.3, 0.55)} + 24*{ramp(0.75, 1.0)}", f"18*{ramp(0.3, 0.55)} - 18*{ramp(0.75, 1.0)}",

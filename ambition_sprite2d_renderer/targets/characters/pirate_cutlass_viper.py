@@ -71,7 +71,7 @@ ACTOR_METADATA = {
         },
     },
     "brain": {"default_preset": "melee_brute_striker"},
-    "actions": {"default_preset": "striker_swipe"},
+    "actions": {"default_preset": "peaceful"},
     "visual": {"default_pose": "idle"},
     "tags": ["story", "humanoid", "enemy", "combatant", "pirate", "cutlass", "duelist"],
     "sockets": {
@@ -117,12 +117,12 @@ ACTOR_METADATA = {
             "animation": "slash",
             "events": [
                 {
-                    "t": 0.34,
+                    "t": 3/7,
                     "event": "hitbox_active_start",
                     "source": "explicit.profile.combat_humanoid",
                 },
                 {
-                    "t": 0.58,
+                    "t": 5/7,
                     "event": "hitbox_active_end",
                     "source": "explicit.profile.combat_humanoid",
                 },
