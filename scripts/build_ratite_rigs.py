@@ -75,6 +75,10 @@ ROWS = [
     ("windup", 3, 90, False),
 ]
 
+CHARGE_START_FRAME = 12
+CHARGE_END_FRAME = 21
+CHARGE_ROW = ("charge", 36, 50, False)
+
 K = track
 
 
@@ -116,6 +120,8 @@ class Bird:
 
     @property
     def rows(self) -> List[Tuple[str, int, int, bool]]:
+        if self.attack == "butt":
+            return ROWS + [CHARGE_ROW]
         return ROWS + ([("shoot", 7, 70, False)] if self.shoots else [])
 
 
@@ -587,6 +593,34 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         p.update(eyes("angry"))
         return p
 
+    def charge(i: int, n: int, t: float) -> Pose:
+        if i < CHARGE_START_FRAME:
+            return windup(i, n, t)
+        if i < CHARGE_END_FRAME:
+            step = (i - CHARGE_START_FRAME) * 0.25
+            p = gait(step, 1.75 * b.run_stride, b.lift)
+            p["root_y"] = 0.05 * r.leg - 0.06 * r.leg * abs(math.sin(math.tau * step))
+            p["body"] = 16.0
+            p["neck"] = 24.0
+            p["head"] = 12.0
+            p["jaw"] = 10.0
+            p["tail"] = 7.0 + 3.0 * math.sin(math.tau * step)
+            p["fx.dust"] = 0.5 + 0.3 * abs(math.cos(math.tau * step))
+            wings(p, 0.3)
+            p.update(eyes("angry"))
+            return p
+        rest = (i - CHARGE_END_FRAME) / max(1, n - CHARGE_END_FRAME - 1)
+        lean = 1.0 - rest
+        p = standing()
+        p["root_y"] = 0.14 * r.leg * lean
+        p["body"] = 16.0 * lean
+        p["neck"] = 24.0 * lean
+        p["head"] = 12.0 * lean
+        p["jaw"] = K([12, 5, 9, 0], rest)
+        p["tail"] = 7.0 * lean
+        p["fx.dust"] = K([0.9, 0.3, 0, 0], rest)
+        return p
+
     taunts = {"sand": taunt_sand, "dance": taunt_dance, "stamp": taunt_stamp, "probe": taunt_probe,
               "clatter": taunt_clatter}
     attacks = {"kick": kick, "stab": stab, "lunge": lunge, "bite": bite, "butt": butt}
@@ -602,6 +636,7 @@ def clips(b: Bird) -> Dict[str, Callable[[int, int, float], Pose]]:
         "death": death_small if b.attack == "stab" else death_tall,
         "notice": notice,
         "windup": windup,
+        **({"charge": charge} if b.attack == "butt" else {}),
         **({"shoot": shoot} if b.shoots else {}),
     }
 

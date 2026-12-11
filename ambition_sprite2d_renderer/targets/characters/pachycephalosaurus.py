@@ -60,13 +60,19 @@ ACTOR_METADATA = _ratite.actor_metadata(
         "an SVG and posed by a rig. It walks on two legs with its head low, and it rams."
     ),
     gameplay=(
-        "Use as the charger: it runs at its target and hits hard with its skull, and running into "
-        "it hurts. An enemy of the primeval trail."
+        "It plants, lowers its skull, and charges. It rests after the charge."
     ),
     barks=["Applying patch.", "Head first. Always head first.", "THUD."],
     body_plan="BeastBiped",
     kind=("dinosaur",),
 )
+ACTOR_METADATA["animation_bindings"]["action.melee.primary"] = {
+    "animation": "charge",
+    "events": [
+        {"t": 12 / 36, "event": "hitbox_active_start", "source": TARGET_NAME},
+        {"t": 21 / 36, "event": "hitbox_active_end", "source": TARGET_NAME},
+    ],
+}
 
 #: The sheet's rows are the rig's clips, in its order (the game reads them by name).
 ROWS: List[Tuple[str, int, int]] = BIRD.rows()

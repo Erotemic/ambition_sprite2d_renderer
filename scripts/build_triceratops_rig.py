@@ -69,9 +69,9 @@ def walk(i: int, n: int, t: float) -> Pose:
     return p
 
 
-def run(i: int, n: int, t: float) -> Pose:
-    """The charge: a gallop with the head down and the horns level."""
-    p = Q.gait(t, rest_x=REST_X, stride=32.0, lift=22.0, bob=6.0, sway=2.6, phases=Q.GALLOP_PHASES)
+def gallop(t: float, stride: float) -> Pose:
+    """Gallop with the head low and the horns level."""
+    p = Q.gait(t, rest_x=REST_X, stride=stride, lift=22.0, bob=6.0, sway=2.6, phases=Q.GALLOP_PHASES)
     w = math.tau * t
     p["root_x"] = 8.0
     p["neck"] += 8.0
@@ -81,6 +81,10 @@ def run(i: int, n: int, t: float) -> Pose:
     p["fx.dust"] = 0.4 + 0.6 * abs(math.cos(w))
     p.update(eyes("angry"))
     return p
+
+
+def run(i: int, n: int, t: float) -> Pose:
+    return gallop(t, 32.0)
 
 
 def jump(i: int, n: int, t: float) -> Pose:
@@ -203,8 +207,8 @@ def windup(i: int, n: int, t: float) -> Pose:
         "root_x": -14.0 * sink + shake,
         "root_y": -2.0 * sink,
         "pelvis": 4.0 * sink,
-        "neck": 12.0,
-        "head": 16.0,
+        "neck": 18.0,
+        "head": 36.0,
         "jaw": 6.0,
         "tail": 14.0 + shake,
         "fx.dust": track([0, 0.9, 0.2], t),
@@ -212,6 +216,34 @@ def windup(i: int, n: int, t: float) -> Pose:
     p.update(feet(t, near_hind_x=[-6, -6, -6], far_hind_x=[-6, -6, -6], far_fore_x=[-4, -4, -4],
                   near_fore_x=[14, -14, 8], near_fore_lift=[18, 0, 14], near_fore_pitch=[22, 0, 18]))
     p.update(eyes("angry"))
+    return p
+
+
+CHARGE_START_FRAME = 15
+CHARGE_END_FRAME = 25
+CHARGE_ROW = ("charge", 44, 50, False)
+
+
+def charge(i: int, n: int, t: float) -> Pose:
+    if i < CHARGE_START_FRAME:
+        return windup(i, n, t)
+    if i < CHARGE_END_FRAME:
+        pose = gallop((i - CHARGE_START_FRAME) * 0.25, 56.0)
+        pose["neck"] += 8.0
+        pose["head"] += 23.0
+        return pose
+    rest = (i - CHARGE_END_FRAME) / max(1, n - CHARGE_END_FRAME - 1)
+    lean = 1.0 - rest
+    p = {
+        "root_x": 8.0 * lean,
+        "root_y": 4.0 * lean,
+        "neck": 16.0 * lean,
+        "head": 37.0 * lean,
+        "jaw": track([10, 4, 7, 2], rest),
+        "tail": -8.0 * lean,
+        "fx.dust": track([0.9, 0.3, 0, 0], rest),
+    }
+    p.update(eyes("open"))
     return p
 
 
@@ -227,6 +259,7 @@ CLIPS: Dict[str, Callable[[int, int, float], Pose]] = {
     "death": death,
     "notice": notice,
     "windup": windup,
+    "charge": charge,
 }
 
 DEFAULTS: Pose = {**{f"{leg}_x": x for leg, x in REST_X.items()}, "eye.open": 1.0, "jaw": 2.0}
@@ -262,6 +295,7 @@ SPEC = Q.CreatureSpec(
         # ``windup`` over a melee move's startup before the attack row.
         ("notice", 3, 120, False),
         ("windup", 3, 90, False),
+        CHARGE_ROW,
     ],
     clips=CLIPS,
     defaults=DEFAULTS,
