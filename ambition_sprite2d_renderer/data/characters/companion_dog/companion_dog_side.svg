@@ -101,11 +101,12 @@
       <path d="M421 228 C447 204 480 203 500 222 C513 239 508 272 496 292 C480 315 459 336 438 334 C449 309 445 281 435 259 Z" fill="#bf7b46"/>
       <path d="M472 225 C490 229 504 246 505 265 C501 287 488 304 472 320 L460 330 Q450 335 445 330 C460 299 469 261 472 225 Z" fill="#f2dfb7"/>
       <path d="M480 206 Q507 215 509 249 C508 282 486 310 472 320 Q455 334 443 334" fill="none" stroke="#44312c" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M436 242 Q459 255 505 257 L503 269 Q464 267 436 254 Z" fill="#38787a" stroke="#2b4c4b" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M439 245 Q468 263 502 261" fill="none" stroke="#73aaa4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M478 255 L491 257 L490 269 L477 267 Z" fill="#b6a27e" stroke="#51473b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M480 258 L487 260 L486 265" fill="none" stroke="#f2dec0" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
-      <ellipse cx="481" cy="274" rx="5.5" ry="6.3" fill="#d9ac53" stroke="#72583c" stroke-width="2.1"/>
+      <path d="M440 210 C438 236 454 261 478 274 Q492 281 508 274 L504 288 Q489 295 473 287 C443 273 429 248 427 219 Q433 213 440 210 Z" fill="#38787a" stroke="#2b4c4b" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M433 218 C434 242 450 267 476 280 Q491 287 505 281" fill="none" stroke="#73aaa4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M460 265 L473 272 L468 284 L455 277 Z" fill="#b6a27e" stroke="#51473b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M461 269 L469 274 L467 280" fill="none" stroke="#f2dec0" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M488 290 Q490 294 488 298" fill="none" stroke="#72583c" stroke-width="2.1" stroke-linecap="round"/>
+      <ellipse cx="488" cy="302" rx="5.5" ry="6.3" fill="#d9ac53" stroke="#72583c" stroke-width="2.1"/>
     </g>
     <g id="head" inkscape:groupmode="layer" inkscape:label="Head and Muzzle" data-rig-part="head" data-rig-bone="head" data-rig-z="40">
       <path d="M453 194 C464 174 490 158 520 160 C548 160 567 175 575 195 Q580 207 580 215 C593 219 611 222 619 235 Q627 247 615 259 C606 267 584 270 562 267 C551 274 535 280 516 279 C488 279 466 264 454 244 C445 229 445 208 453 194 Z" fill="#bf7b46" stroke="#44312c" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>

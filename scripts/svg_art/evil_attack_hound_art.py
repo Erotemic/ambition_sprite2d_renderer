@@ -199,9 +199,11 @@ def hound() -> Dict[str, List[str]]:
         "M370 214 L376 200 L384 210 L392 196 L400 208 L408 192 L416 206 L425 188 L433 204 L442 184 L450 200 "
         "L460 180 L467 198 L478 180 L484 198 L496 184 L500 206 L504 228 C470 216 420 214 370 214 Z"
     )
-    collar = "M446 268 C462 278 482 278 499 266 L497 288 C482 300 462 300 448 292 Z"
+    # Visible near half of an oblique neck ring: from the dorsal neck to
+    # the underside of the throat. The far half is hidden by the fur.
+    collar = "M430 199 C429 233 449 264 475 277 Q487 283 500 273 L496 289 Q483 296 467 290 C439 277 417 243 418 201 Q423 195 430 199 Z"
     spikes = []
-    for (x, y, dx, dy) in ((454, 294, -3, 11), (466, 298, -1, 12), (478, 298, 1, 12), (490, 294, 3, 11), (500, 280, 12, 2)):
+    for (x, y, dx, dy) in ((429, 253, -10, 5), (443, 275, -8, 9), (461, 288, -4, 11), (479, 294, 0, 11), (494, 290, 5, 10)):
         nx, ny = -dy * 0.36, dx * 0.36
         spikes.append(path(f"M{x - nx:g} {y - ny:g} L{x + dx:g} {y + dy:g} L{x + nx:g} {y + ny:g} Z", "#c9ced6", "#3e4249", 2.5))
     parts["neck"] = [
@@ -212,10 +214,10 @@ def hound() -> Dict[str, List[str]]:
         path("M459 232 C473 231 488 238 497 253 L491 290 C480 311 461 326 448 322 C466 294 469 256 459 232 Z", p["tan"]),
         line("M466 244 C474 262 474 284 466 304", p["tan_light"], 4),
         path(collar, "#151416", o, 5),
-        line("M447 280 C463 290 482 290 498 277", _hex(_evil_faction.RED), 6),
+        line("M424 201 C423 236 446 275 472 284 Q487 290 498 281", _hex(_evil_faction.RED), 5),
         *spikes,
-        line("M472 298 L472 306", "#9aa0a8", 3),
-        *regime_tag((472.0, 320.0), 16.0),
+        line("M487 293 L487 305", "#9aa0a8", 3),
+        *regime_tag((487.0, 318.0), 16.0),
     ]
 
     # The pointed ear, tall and turned forward. The far ear is darker and behind.

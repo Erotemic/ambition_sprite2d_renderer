@@ -113,17 +113,17 @@
       <path d="M479 210 C489 213 497 220 503 227 L497 289 C479 314 457 331 439 329" fill="none" stroke="#120d0f" stroke-width="6" stroke-linecap="round"/>
       <path d="M459 232 C473 231 488 238 497 253 L491 290 C480 311 461 326 448 322 C466 294 469 256 459 232 Z" fill="#7c4325"/>
       <path d="M466 244 C474 262 474 284 466 304" fill="none" stroke="#9c5a31" stroke-width="4" stroke-linecap="round"/>
-      <path d="M446 268 C462 278 482 278 499 266 L497 288 C482 300 462 300 448 292 Z" fill="#151416" stroke="#120d0f" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M447 280 C463 290 482 290 498 277" fill="none" stroke="#b82428" stroke-width="6" stroke-linecap="round"/>
-      <path d="M457.96 295.08 L451 305 L450.04 292.92 Z" fill="#c9ced6" stroke="#3e4249" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M470.32 298.36 L465 310 L461.68 297.64 Z" fill="#c9ced6" stroke="#3e4249" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M482.32 297.64 L479 310 L473.68 298.36 Z" fill="#c9ced6" stroke="#3e4249" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M493.96 292.92 L493 305 L486.04 295.08 Z" fill="#c9ced6" stroke="#3e4249" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M500.72 275.68 L512 282 L499.28 284.32 Z" fill="#c9ced6" stroke="#3e4249" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M472 298 L472 306" fill="none" stroke="#9aa0a8" stroke-width="3" stroke-linecap="round"/>
-      <circle cx="472" cy="320" r="16" fill="#b82428" stroke="#120d0f" stroke-width="4"/>
-      <circle cx="472" cy="320" r="11.52" fill="#f6f4ee"/>
-      <polygon points="478.52,316.30 479.56,314.09 473.65,316.26 473.65,314.61 472.00,313.04 470.35,314.61 470.35,316.92 468.14,318.04 467.09,320.26 470.35,318.85 470.35,319.33 466.81,320.87 465.77,323.09 470.35,321.29 470.35,321.77 465.48,323.70 464.44,325.91 470.35,323.74 470.35,325.39 472.00,326.96 473.65,325.39 473.65,323.08 475.86,321.96 476.91,319.74 473.65,321.15 473.65,320.67 477.19,319.13 478.23,316.91 473.65,318.71 473.65,318.23" fill="#161418"/>
+      <path d="M430 199 C429 233 449 264 475 277 Q487 283 500 273 L496 289 Q483 296 467 290 C439 277 417 243 418 201 Q423 195 430 199 Z" fill="#151416" stroke="#120d0f" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M424 201 C423 236 446 275 472 284 Q487 290 498 281" fill="none" stroke="#b82428" stroke-width="5" stroke-linecap="round"/>
+      <path d="M430.8 256.6 L419 258 L427.2 249.4 Z" fill="#c9ced6" stroke="#3e4249" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M446.24 277.88 L435 284 L439.76 272.12 Z" fill="#c9ced6" stroke="#3e4249" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M464.96 289.44 L457 299 L457.04 286.56 Z" fill="#c9ced6" stroke="#3e4249" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M482.96 294 L479 305 L475.04 294 Z" fill="#c9ced6" stroke="#3e4249" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M497.6 288.2 L499 300 L490.4 291.8 Z" fill="#c9ced6" stroke="#3e4249" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M487 293 L487 305" fill="none" stroke="#9aa0a8" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="487" cy="318" r="16" fill="#b82428" stroke="#120d0f" stroke-width="4"/>
+      <circle cx="487" cy="318" r="11.52" fill="#f6f4ee"/>
+      <polygon points="493.52,314.30 494.56,312.09 488.65,314.26 488.65,312.61 487.00,311.04 485.35,312.61 485.35,314.92 483.14,316.04 482.09,318.26 485.35,316.85 485.35,317.33 481.81,318.87 480.77,321.09 485.35,319.29 485.35,319.77 480.48,321.70 479.44,323.91 485.35,321.74 485.35,323.39 487.00,324.96 488.65,323.39 488.65,321.08 490.86,319.96 491.91,317.74 488.65,319.15 488.65,318.67 492.19,317.13 493.23,314.91 488.65,316.71 488.65,316.23" fill="#161418"/>
     </g>
     <g id="jaw" inkscape:groupmode="layer" inkscape:label="Lower Jaw" data-rig-part="jaw" data-rig-bone="jaw" data-rig-z="39">
       <path d="M528 250 C552 262 584 264 612 258 C620 257 624 263 620 270 C604 282 570 286 546 282 C530 278 522 264 528 250 Z" fill="#251f22" stroke="#120d0f" stroke-width="7" stroke-linejoin="round"/>

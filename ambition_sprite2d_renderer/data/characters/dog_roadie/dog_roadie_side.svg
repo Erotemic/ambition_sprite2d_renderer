@@ -393,11 +393,11 @@
       <path d="M456.40 223.33 q1.79 0.35 3.57 1.35" fill="none" stroke="#697178" stroke-width="1.9711155279859172" stroke-linejoin="round" stroke-linecap="round"/>
       <path d="M438.72 227.63 q2.06 -1.38 4.12 -0.38" fill="none" stroke="#9ca2a0" stroke-width="2.260747578270301" stroke-linejoin="round" stroke-linecap="round"/>
       <path d="M462.07 236.09 q1.86 -1.93 3.71 -0.93" fill="none" stroke="#343a3f" stroke-width="3.4196792381637624" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M430 246 C449 260 473 272 506 276 Q503 284 499 290 C471 286 447 276 436 261 Z" fill="#81583c" stroke="#393331" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M435 252 C454 268 477 279 502 282" fill="none" stroke="#b4865b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M466 270 L473 273 L469 282 L462 279 Z" fill="#634731" stroke="#403a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M480 273.7 L490 276 L487.5 285 L477.5 282.7 Z" fill="#81583c" stroke="#a9a39b" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M483 279 L490 280.5" fill="none" stroke="#c6c1b5" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M440 210 C440 237 455 262 479 275 Q492 282 508 275 L504 289 Q489 295 473 287 C444 274 429 249 426 220 Q433 214 440 210 Z" fill="#81583c" stroke="#393331" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M433 219 C434 242 450 268 477 281 Q493 287 505 282" fill="none" stroke="#b4865b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M451 259 L458 265 L453 274 L446 268 Z" fill="#634731" stroke="#403a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M470 271 L481 276 L476 287 L465 282 Z" fill="#81583c" stroke="#a9a39b" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M470 278 L479 282" fill="none" stroke="#c6c1b5" stroke-width="1.6" stroke-linecap="round"/>
     </g>
     <g id="lower-jaw" inkscape:groupmode="layer" inkscape:label="Jaw" data-rig-part="jaw" data-rig-bone="jaw" data-rig-z="39">
       <path d="M519 241 C535 238 548 248 561 253 C578 260 605 261 620 251 C619 263 607 269 591 273 C571 278 550 275 534 266 Q520 258 519 241 Z" fill="#dbc8a8" stroke="#393331" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>

@@ -165,13 +165,15 @@ def wolf() -> Dict[str, List[str]]:
         *flame((420.0, 192.0), 96.0, 40.0, 50.0, 0.8),
         *flame((462.0, 172.0), 104.0, 42.0, 52.0, 0.85),
         *flame((500.0, 166.0), 70.0, 30.0, 36.0, 0.75),
-        # The snapped collar: a strip of black leather under the ruff, torn
-        # at the front, the tag still on it.
-        path("M452 312 C464 320 478 322 490 318 L488 330 C476 336 462 334 450 326 Z", "#151416", INK, 4),
-        path("M490 318 L500 312 L496 324 L488 330 Z", "#151416", INK, 3),
-        line("M454 320 C466 326 478 327 488 324", FIRE_OUT, 4),
-        line("M468 330 L468 340", "#9aa0a8", 3),
-        *H.regime_tag((468.0, 354.0), 13.0),
+        # The snapped collar follows the ruff's neck cross-section. Its
+        # near half ends in a jagged tear at the throat; the far remnant
+        # is shorter and the exposed fur separates the two ends.
+        path("M438 170 C436 205 450 244 476 267 Q491 280 507 282 L501 287 L506 292 L496 300 C470 291 450 270 436 243 C425 223 423 197 425 179 Z", "#151416", INK, 4),
+        line("M431 179 C429 210 445 250 475 275 Q487 286 498 288", FIRE_OUT, 4),
+        path("M513 283 L520 276 L519 293 L511 302 L513 295 L508 291 Z", "#151416", INK, 3),
+        line("M515 287 L515 294", FIRE_OUT, 3),
+        line("M492 298 L492 311", "#9aa0a8", 3),
+        *H.regime_tag((492.0, 324.0), 13.0),
     ]
     parts["neck"] = neck
 
