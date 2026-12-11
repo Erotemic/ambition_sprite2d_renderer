@@ -8,7 +8,8 @@ two at rest, so the props and the actors cannot drift apart.
   short tail that stands up. `idle` chews (the jaw and the beard), flicks an
   ear, blinks and flicks its tail; `walk` steps in diagonal pairs, the head
   nodding; `hit` throws the head up, ears back and eyes wide; `death`
-  buckles the knees, lies down, closes its eyes and fades.
+  buckles the knees, lies down, closes its eyes and fades. The Bellback
+  uses the same goat with a hoof stamp and a charge.
 The car now lives in `math_show_car.py`, which also owns the shared parked
 prop geometry.
 
@@ -128,12 +129,22 @@ def _ik(hip: Point, foot: Point, a: float, b: float, bend: float) -> Point:
 GOAT = "math_show_goat"
 GOAT_W, GOAT_H = 100.0, 86.0
 GOAT_G = GOAT_H - 2.0
-GOAT_ROWS: List[Tuple[str, int, int]] = [("idle", 10, 140), ("walk", 8, 110), ("hit", 3, 90), ("death", 6, 140)]
+GOAT_ROWS: List[Tuple[str, int, int]] = [
+    ("idle", 10, 140), ("walk", 8, 110), ("notice", 8, 80),
+    ("attack_side", 22, 80), ("hit", 3, 90), ("death", 6, 140),
+]
 GOAT_METADATA = _metadata(
     GOAT, "Goat", "quadruped", ["animal", "goat", "game_show"],
     "The goat behind a door of Hylbert's game show, the closet prop drawn to move: a white nanny goat that chews, "
     "unimpressed, flicks an ear and her tail, ambles about the closet, starts when struck and lies down.",
 )
+GOAT_METADATA["animation_bindings"]["action.melee.primary"] = {
+    "animation": "attack_side",
+    "events": [
+        {"t": 8 / 22, "event": "hitbox_active_start", "source": "bellback.forehead"},
+        {"t": 11 / 22, "event": "hitbox_active_end", "source": "bellback.forehead"},
+    ],
+}
 COAT = (238, 232, 218)
 MUZZLE = (226, 206, 196)
 EAR_IN = (226, 176, 166)
@@ -158,13 +169,14 @@ POLL = (74.0, -62.0)
 
 
 def draw_goat(c, *, legs, sink: float, bob: float, dip: float, chew: float, tail: float, start: float, blink: float = 0.0,
-              ear: float = 0.0, g: float = GOAT_G) -> None:
+              ear: float = 0.0, g: float = GOAT_G, ram: float = 0.0) -> None:
     """The goat (facing east), posed. `legs`: each leg's (swing, lift),
     hind far, hind near, fore far, fore near; `sink` folds the legs and
     lowers the body; `dip` lowers the head; `chew` works the jaw and the
     beard (-1 to 1); `tail` turns the tail up (degrees); `start` throws the
     head up, the ears back and the eyes wide; `blink` closes the eyes;
-    `ear` flicks the near ear up (0 to 1); `g` is the ground line."""
+    `ear` flicks the near ear up (0 to 1); `g` is the ground line.
+    The charge moves the forehead in front of the forelegs."""
     by = sink * 20.0 - bob
     far_tone = 0.8
 
@@ -193,8 +205,11 @@ def draw_goat(c, *, legs, sink: float, bob: float, dip: float, chew: float, tail
         c.put(c.mask(lambda p: p.line([(foot[0] + 0.4, foot[1] - 2.0), (foot[0] + 0.6, foot[1])], 0.4)), INK)
 
     # The head's pose: the whole head turns about the poll.
-    turn = 22.0 * dip - 28.0 * start
-    poll = (POLL[0] - 1.5 * start + 1.0 * dip, g + POLL[1] + by + 6.0 * dip - 3.0 * start)
+    turn = 22.0 * dip - 28.0 * start + 68.0 * ram
+    poll = (
+        POLL[0] - 1.5 * start + dip + 7.0 * ram,
+        g + POLL[1] + by + 6.0 * dip - 3.0 * start + 22.0 * ram,
+    )
 
     def hp(q: Point) -> Point:
         r = _rot(q, turn)
@@ -317,6 +332,31 @@ def _goat_pose(anim: str, i: int, n: int) -> dict:
     if anim == "hit":
         k = [0.7, 1.0, 0.45][min(i, 2)]
         return dict(legs=[(-2.0 * k, 0.0)] * 4, sink=0.04 * k, bob=0.0, dip=0.0, chew=-0.6 * k, tail=45.0 * k, start=k)
+    if anim == "notice":
+        lift = 6.0 * math.sin(math.pi * min(1.0, max(0.0, (i - 1) / 4)))
+        return dict(legs=[(0.0, 0.0)] * 3 + [(7.0, lift)], sink=0.08, bob=0.0,
+                    dip=0.16, chew=0.0, tail=19.0, start=0.42 * (1.0 - t), ear=0.68)
+    if anim == "attack_side":
+        if i < 8:
+            brace = smoothstep(i / 7)
+            return dict(legs=[(-2.0 * brace, 0.0), (-6.0 * brace, 0.0),
+                              (4.0 * brace, 0.0), (8.0 * brace, 0.0)],
+                        sink=0.12 * brace, bob=0.0, dip=0.20, chew=0.0,
+                        tail=20.0 * brace, start=0.0, ear=0.9, ram=0.83 * brace)
+        if i < 11:
+            strides = [
+                [(-8.0, 0.0), (-4.0, 0.0), (4.0, 3.0), (11.0, 6.0)],
+                [(-4.0, 4.0), (4.0, 5.0), (0.0, 0.0), (4.0, 0.0)],
+                [(1.0, 3.0), (7.0, 3.0), (-4.0, 0.0), (-1.0, 0.0)],
+            ]
+            return dict(legs=strides[i - 8], sink=(0.03, 0.0, 0.06)[i - 8],
+                        bob=0.0, dip=0.22, chew=0.0, tail=22.0,
+                        start=0.0, ear=0.8, ram=1.0)
+        release = smoothstep((i - 11) / 9)
+        return dict(legs=[(x * (1.0 - release), 0.0) for x in (5.0, 8.0, -5.0, -2.0)],
+                    sink=0.14 * (1.0 - release), bob=0.0, dip=0.23,
+                    chew=0.0, tail=13.0 * (1.0 - release), start=0.0,
+                    blink=0.32 * (1.0 - release), ear=0.3, ram=0.82 * (1.0 - release))
     # Death: the knees buckle, she lies down, the head sinks, eyes close.
     s = smoothstep(t * 1.3)
     return dict(legs=still, sink=s, bob=0.0, dip=0.2 + 0.9 * smoothstep(t * 1.6 - 0.3), chew=0.0, tail=-10.0 * s, start=0.0,

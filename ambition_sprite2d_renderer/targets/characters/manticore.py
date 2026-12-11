@@ -22,10 +22,9 @@ ORIGIN = (219.5, 204.)
 GROUND = 76.
 # Wings and tail do not increase the collision body.
 BODY_BOX = (101, 98, 339, 283)
-WINDUP, FIRING, RECOVERY = .72, .18, 1.10
 ROWS = [('idle', 12, 90), ('walk', 16, 75), ('run', 16, 55),
         ('turnaround', 5, 52), ('notice', 8, 65), ('aim', 12, 60),
-        ('windup', 12, 60), ('shoot', 9, 20), ('hit', 8, 55),
+        ('brain_windup', 12, 60), ('shoot', 9, 30), ('attack_side', 19, 60), ('hit', 8, 55),
         ('death', 18, 65), ('death_idle', 1, 200)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 TRAITS = ['enemy', 'fantasy', 'monster', 'manticore', 'quadruped', 'winged']
@@ -43,7 +42,10 @@ ACTOR_METADATA = {
         'locomotion.run': {'animation': 'run', 'events': []},
         'locomotion.turnaround': {'animation': 'turnaround', 'events': []},
         'action.ranged.primary': {'animation': 'shoot', 'events': [
-            {'t': 0., 'event': 'projectile_release', 'source': 'manticore.spine'}]},
+            {'t': 1 / 9, 'event': 'projectile_release', 'source': 'manticore.spine'}]},
+        'action.melee.primary': {'animation': 'attack_side', 'events': [
+            {'t': 7 / 19, 'event': 'hitbox_active_start', 'source': 'manticore.paw'},
+            {'t': 10 / 19, 'event': 'hitbox_active_end', 'source': 'manticore.paw'}]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -52,7 +54,7 @@ ACTOR_METADATA = {
                               'face, leather wings and an armored scorpion tail.'),
     'gameplay_description': ('The manticore stalks its target and braces all four paws. '
                              'It straightens its tail above its head, fires a spine, '
-                             'then curls the tail back. The wings do not provide flight.'),
+                             'then curls the tail back. At close range it strikes with one forepaw.'),
 }
 
 MANE = '#793f32'
@@ -81,6 +83,8 @@ class Pose:
     load: float = 0.
     aim: float = 0.
     recoil: float = 0.
+    claw_reach: float = 0.
+    claw_lift: float = 0.
     notice: float = 0.
     hurt: float = 0.
     dead: float = 0.
@@ -99,14 +103,21 @@ def _pose(anim, i, n):
     if anim == 'notice':
         a = track(t, [(0,0),(.35,1),(1,.65)])
         return Pose(notice=a,bob=-3*a,aim=.20*a)
-    if anim in ('aim', 'windup'):
+    if anim in ('aim', 'brain_windup'):
         load = track(t, [(0,0),(.35,1),(.7,.88),(1,.72)])
         aim = track(t, [(0,0),(.24,.18),(.76,1),(1,1)])
         return Pose(bob=8*load,load=load,aim=aim)
     if anim == 'shoot':
-        a = track(t, [(0,1),(.20,.96),(.6,.42),(1,0)])
-        r = track(t, [(0,0),(.25,1),(.55,.45),(1,0)])
+        a = track(t, [(0,1),(.25,1),(.6,.42),(1,0)])
+        r = track(t, [(0,0),(.25,0),(.43,1),(.68,.38),(1,0)])
         return Pose(bob=5.76*a+3*r,load=.72*a,aim=a,recoil=r)
+    if anim == 'attack_side':
+        reach = track(t, [(0, 0), (5 / 18, 12), (6 / 18, 17), (7 / 18, 38),
+                          (8 / 18, 40), (9 / 18, 35), (11 / 18, 7), (1, 0)])
+        lift = track(t, [(0, 0), (5 / 18, 47), (6 / 18, 40), (7 / 18, 22),
+                         (8 / 18, 15), (9 / 18, 15), (11 / 18, 0), (1, 0)])
+        load = track(t, [(0, 0), (6 / 18, .38), (8 / 18, .08), (1, 0)])
+        return Pose(load=load, bob=7 * load, claw_reach=reach, claw_lift=lift)
     if anim == 'hit':
         h = track(t, [(0,.25),(.25,1),(.7,.22),(1,0)])
         return Pose(bob=4*h,hurt=h,recoil=.4*h)
@@ -506,7 +517,7 @@ def head(c, at, *, view='side', angle=0., snarl=0., dead=0.):
 
 def side_landmarks(q, *, opposite=False):
     # Four independent support points. The paws do not follow body bob.
-    # The forepaws spread under the firing load; rear paws brace the recoil.
+    # The rear paws brace the recoil. The near forepaw can leave the floor to strike.
     ret={}
     for near in (False,True):
         for fore in (False,True):
@@ -519,6 +530,9 @@ def side_landmarks(q, *, opposite=False):
                 fx += dx
                 fy -= lift
             fx+=(15 if fore else -10)*q.load+(4 if fore else -13)*q.recoil
+            if near and fore:
+                fx += q.claw_reach
+                fy -= q.claw_lift
             hip=(x-2,(-4 if fore else -8)+q.bob)
             knee=(x+(-10 if fore else 22)+.24*(fx-x),24+q.bob*.6)
             ankle=(fx-7,fy-11)
@@ -560,13 +574,14 @@ def _render_side(anim,i,n,*,opposite=False):
     wing(c,'far_wing' if opposite else 'near_wing',(-5,-30+q.bob),flare=flare,
          angle=-9+5*math.sin(q.cycle)-9*q.aim+12*q.recoil-18*q.dead,dead=q.dead)
     if not q.dead:
-        tail(c,pts,angle,indices=range(4,10),loaded=q.aim>.8 and q.recoil<.4)
+        loaded = q.aim > .8 and (anim != 'shoot' or i == 0)
+        tail(c,pts,angle,indices=range(4,10),loaded=loaded)
     neck=(55-10*q.load+5*q.notice-11*q.hurt+7*q.recoil,-35+q.bob-5*q.notice+5*q.load)
     neck=mix(neck,(69,19),q.dead)
     head_at=add(neck,mix((19,-18+5*q.load),(24,6),q.dead))
     head_angle=-7*q.notice+12*q.load-12*q.hurt-13*q.recoil+30*q.dead
     mane(c,neck,angle=head_angle*.55)
-    head(c,head_at,angle=head_angle,snarl=max(q.aim*.9,q.hurt,q.notice*.5),dead=q.dead)
+    head(c,head_at,angle=head_angle,snarl=max(q.aim*.9,q.hurt,q.notice*.5,q.claw_lift/39),dead=q.dead)
     return c.finish()
 
 

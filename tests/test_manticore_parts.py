@@ -10,8 +10,12 @@ from ambition_sprite2d_renderer.targets.characters._imp_parts import reflect
 def test_brace_and_release():
     idle = m._pose('idle',0,12)
     aim = m._pose('aim',11,12)
-    release = m._pose('shoot',0,9)
-    end = m._pose('shoot',8,9)
+    shot_row = next(row for row in m.ROWS if row[0] == 'shoot')
+    frame_count = shot_row[1]
+    shot = m.ACTOR_METADATA['animation_bindings']['action.ranged.primary']
+    release_frame = round(shot['events'][0]['t'] * frame_count)
+    release = m._pose('shoot', release_frame, frame_count)
+    end = m._pose('shoot', frame_count - 1, frame_count)
     assert aim == release
     assert end == idle
     a,b=m.tail_joints(idle),m.tail_joints(aim)
@@ -26,8 +30,6 @@ def test_brace_and_release():
     muzzle=(m.ORIGIN[0]+b[-1][0]+32,m.ORIGIN[1]+b[-1][1])
     assert (muzzle[0]-(x0+x1-1)/2)/(y1-y0) == pytest.approx(.56,abs=.02)
     assert (muzzle[1]-(y0+y1-1)/2)/(y1-y0) == pytest.approx(-.52,abs=.02)
-    assert m.FIRING==pytest.approx(.18)
-    assert m.ROWS[[r[0] for r in m.ROWS].index('shoot')][1:] == (9,20)
 
 
 def test_yaw_views():
