@@ -25,8 +25,10 @@ TOWER_W = 610
 HALF_WIDTH, HALF_DEPTH = 232, 112
 GALLERY_DEPTH = 36
 PITCH, BAND = 79, 50
+JOIN_OVERLAP = 2
+TURN_H = PITCH + JOIN_OVERLAP
 SIDE_VIEW, TILT = .36, .12
-BASE = 61
+BASE = 61 + JOIN_OVERLAP
 STAIR_START, STAIR_END = .807, .923
 TURN_PHASE = (0., .28, .325, .425, .50, .725, .785, .95, 1.)
 TURN_X = (-164, 164, 232, 232, 164, -164, -232, -232, -164)
@@ -159,13 +161,13 @@ def stair_glazing(c, turn):
 def core(c, turns):
     """Draw the stone core between the galleries."""
     x = TOWER_W / 2
-    rectangle(c, x - 148, 0, x + 173, PITCH, scale(STONE, .59))
-    rectangle(c, x - 148, 0, x - 104, PITCH, scale(STONE, .42))
-    rectangle(c, x + 152, 0, x + 173, PITCH, scale(STONE, .51))
+    rectangle(c, x - 148, 0, x + 173, TURN_H, scale(STONE, .59))
+    rectangle(c, x - 148, 0, x - 104, TURN_H, scale(STONE, .42))
+    rectangle(c, x + 152, 0, x + 173, TURN_H, scale(STONE, .51))
     west, _ = point(.785)
-    rectangle(c, west + 4, 0, west + 24, PITCH, scale(TEAL, .55))
-    rectangle(c, west + 4, 0, west + 8, PITCH, scale(STONE, .56))
-    rectangle(c, west + 20, 0, west + 24, PITCH, scale(INK, .86))
+    rectangle(c, west + 4, 0, west + 24, TURN_H, scale(TEAL, .55))
+    rectangle(c, west + 4, 0, west + 8, TURN_H, scale(STONE, .56))
+    rectangle(c, west + 20, 0, west + 24, TURN_H, scale(INK, .86))
     for floor in turns:
         y = BASE - PITCH * (floor - .55)
         for offset in (-112, -56, 0, 56, 112):
@@ -191,7 +193,7 @@ def helix(c, _kit, *, fade=False):
         for turn in turns:
             hall_windows(art, turn)
             stair_glazing(art, turn)
-    paint(c, (TOWER_W, PITCH), draw)
+    paint(c, (TOWER_W, TURN_H), draw)
     if fade:
         c.alpha *= np.clip(c.y / (PITCH - 1), 0, 1)
 
@@ -295,8 +297,8 @@ def walkway(c, _kit, *, course, rail, steps=()):
 
 
 PIECES = {
-    "math_hotel_helix": Piece((0, 0, TOWER_W, PITCH), helix),
-    "math_hotel_helix_fade": Piece((0, 0, TOWER_W, PITCH), partial(helix, fade=True)),
+    "math_hotel_helix": Piece((0, 0, TOWER_W, TURN_H), helix),
+    "math_hotel_helix_fade": Piece((0, 0, TOWER_W, TURN_H), partial(helix, fade=True)),
     "math_hotel_bluff": Piece((0, 0, BLUFF_W, BLUFF_H), bluff),
     "math_gate_bluff_stair": Piece((0, 0, STAIR_W, STAIR_H), stair),
     "math_tessellation_pavilion": Piece((0, 0, PAVILION_W, PAVILION_H), pavilion),
