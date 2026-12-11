@@ -75,20 +75,62 @@ class CombatPose:
     impact: int = 0
     far_reach: float = 0.
     far_lift: float = 0.
+    # Upper-tier controls: feet tuck during a REAL native launch, not a
+    # baked translation of the body's world position. Signed head movement
+    # is relative to the shoulder, and brace widens the load-bearing stance.
+    hind_tuck: float = 0.
+    hind_reach: float = 0.
+    head_up: float = 0.
+    brace: float = 0.
+    wing_beat: float = 0.
+    mouth_energy: float = 0.
 
 
 def combat_pose(level, anim, frame):
     """The selected move's own silhouette through its complete clock."""
     def k(*keys): return track(frame, keys)
     if anim == 'brain_windup':
-        # Brain pins this row on the global clock, not time since admission.
-        # Keep the tell unmistakable at EVERY sample; breathe around it.
-        u = .86+.14*math.sin(math.tau*frame/12.)
-        return CombatPose(crouch=.17*u, rear=.08*u, gape=.76*u,
-                          wings=.25*u, charged=True)
+        # The native warning row runs on a global clock, so every sample
+        # must remain a readable charge (never briefly return to idle).
+        u = .5+.5*math.sin(math.tau*frame/12.)
+        return CombatPose(crouch=.12+.05*u, lean=-.22, rear=.08,
+                          head_up=.29+.07*u, gape=.78+.16*u,
+                          wings=.48, wing_beat=.04*u, brace=.22,
+                          charged=True, mouth_energy=.68+.32*u)
     if anim == 'shoot':
-        u = k((0,1.),(2,1.),(7,0.))
-        return CombatPose(lean=.16*u, gape=.96*u, wings=.22*u, charged=u>.15)
+        # A sharp forward exhale then a recoil and visibly deflated jaw.
+        # The projectile is native; the expanding ring is muzzle-local FX.
+        return CombatPose(crouch=k((0,.11),(1,.23),(3,.17),(7,0.)),
+            lean=k((0,.52),(1,.60),(3,-.12),(7,0.)),
+            head_up=k((0,-.13),(1,-.20),(3,.14),(7,0.)),
+            gape=k((0,1.),(1,1.),(3,.62),(5,.18),(7,0.)),
+            brace=k((0,.36),(3,.26),(7,0.)),
+            wings=k((0,.68),(2,-.28),(7,0.)),
+            wing_beat=k((0,-.24),(2,.12),(7,0.)),
+            charged=frame<4, mouth_energy=k((0,1.),(1,.73),(3,.18),(5,0.),(7,0.)))
+    if anim == 'attack_dash' and level >= 4:
+        a,b = RUSHES[level][1][0]
+        # Compression, wing flare, launch, airborne tuck, then a wide
+        # landing/brake. These beats are matched by timed native impulses.
+        # The rig remains body-relative during the jump.
+        big = level == 5
+        return CombatPose(
+            crouch=k((0,0.),(a-4,.27),(a-1,.38),(a,0.),(a+2,-.07),
+                     (b-2,.02),(b,.25),(b+3,.17),(23,0.)),
+            lean=k((0,0.),(a-2,-.23),(a-1,-.24),(a,.66),(a+2,.75),
+                   (b-2,.56),(b,.12),(b+3,-.08),(23,0.)),
+            reach=k((0,0.),(a-1,-.34),(a,.92),(a+2,1.12 if big else .98),
+                    (b-2,.72),(b,.40),(b+3,.10),(23,0.)),
+            lift=k((0,0.),(a-1,0.),(a,.27),(a+2,.33),(b-2,.19),(b,0.),(23,0.)),
+            hind_tuck=k((0,0.),(a-1,0.),(a,.15),(a+2,.43),(b-2,.32),(b,0.),(23,0.)),
+            hind_reach=k((0,0.),(a-1,.14),(a,-.22),(a+2,.22),(b-2,.32),(b,0.),(23,0.)),
+            gape=k((0,0.),(a-1,.25),(a,.72),(b-1,.46),(b+3,0.),(23,0.)),
+            head_up=k((0,0.),(a-1,-.28),(a,.07),(a+2,-.18),(b,-.13),(23,0.)),
+            brace=k((0,0.),(a-1,.18),(a+1,-.17),(b-2,-.14),(b,.38),(b+3,.22),(23,0.)),
+            wings=k((0,0.),(a-4,-.80),(a-1,1.),(a,.72),(a+2,.92),(b-1,.30),
+                    (b,-.32),(b+3,-.20),(23,0.)),
+            wing_beat=k((0,0.),(a-1,.22),(a,-.33),(a+2,-.20),(b-2,.20),(b,-.08),(23,0.)),
+            charged=a-4<=frame<b, impact=int(a<=frame<b))
     if anim == 'attack_dash' and level >= 2:
         a,b = RUSHES[level][1][0]
         # Lower the head and fold the wings before the actual body rush.
@@ -124,19 +166,32 @@ def combat_pose(level, anim, frame):
     # The heavy forms plant their hind feet, rear, hold, and actually bring
     # the forepaws DOWN at the active boundary (not up during the hit).
     if level == 4:
-        return CombatPose(rear=k((0,0.),(7,.30),(9,.36),(10,0.),(13,0.),(23,0.)),
-            crouch=k((0,0.),(9,0.),(10,.21),(13,.15),(23,0.)),
-            reach=k((0,0.),(9,-.23),(10,.43),(13,.42),(23,0.)),
-            lift=k((0,0.),(7,.65),(9,.72),(10,0.),(23,0.)),
-            wings=k((0,0.),(9,.40),(10,-.20),(14,-.30),(23,0.)),
+        return CombatPose(
+            rear=k((0,0.),(4,-.08),(7,.39),(9,.48),(10,0.),(23,0.)),
+            crouch=k((0,0.),(4,.17),(7,0.),(9,0.),(10,.30),(13,.26),(17,.19),(23,0.)),
+            lean=k((0,0.),(4,-.11),(9,-.14),(10,.26),(13,.24),(23,0.)),
+            reach=k((0,0.),(6,.03),(9,.25),(10,.60),(13,.56),(19,.12),(23,0.)),
+            lift=k((0,0.),(7,.85),(9,.98),(10,0.),(23,0.)),
+            gape=k((0,0.),(9,.84),(10,.46),(14,.10),(23,0.)),
+            head_up=k((0,0.),(9,.34),(10,-.17),(14,-.11),(23,0.)),
+            brace=k((0,0.),(9,.13),(10,.32),(14,.32),(23,0.)),
+            wings=k((0,0.),(4,-.48),(9,1.),(10,.28),(14,-.48),(23,0.)),
+            wing_beat=k((0,0.),(9,.16),(10,-.27),(14,-.08),(23,0.)),
             charged=4<=frame<14, impact=int(10<=frame<14))
-    # V: contact first, then a SECOND, visibly charged ground discharge.
-    return CombatPose(rear=k((0,0.),(8,.34),(9,.40),(10,0.),(23,0.)),
-        crouch=k((0,0.),(9,0.),(10,.24),(12,.20),(14,.13),(15,.27),(18,.15),(23,0.)),
-        reach=k((0,0.),(9,-.26),(10,.48),(13,.45),(18,.37),(23,0.)),
-        lift=k((0,0.),(8,.72),(9,.78),(10,0.),(23,0.)),
-        gape=k((0,0.),(9,.4),(10,.15),(14,.55),(15,.92),(18,.35),(23,0.)),
-        wings=k((0,0.),(9,.48),(10,-.15),(14,.34),(15,.60),(18,.25),(23,0.)),
+    # V: a tremendous physical slam, then a second, visibly distinct
+    # discharge. The second beat is electrical, not another hidden punch.
+    return CombatPose(
+        rear=k((0,0.),(4,-.08),(8,.42),(9,.48),(10,0.),(23,0.)),
+        crouch=k((0,0.),(4,.17),(8,0.),(9,0.),(10,.28),(12,.24),(14,.05),
+                 (15,.34),(18,.27),(20,.22),(23,0.)),
+        lean=k((0,0.),(9,-.13),(10,.26),(12,.24),(14,-.15),(15,.28),(18,.18),(23,0.)),
+        reach=k((0,0.),(9,.24),(10,.68),(12,.60),(14,.40),(15,.56),(18,.50),(23,0.)),
+        lift=k((0,0.),(8,.84),(9,.94),(10,0.),(23,0.)),
+        gape=k((0,0.),(9,.86),(10,.20),(12,.12),(14,.98),(15,.82),(18,.25),(23,0.)),
+        head_up=k((0,0.),(9,.27),(10,-.16),(12,-.15),(14,.40),(15,-.25),(18,-.15),(23,0.)),
+        brace=k((0,0.),(9,.13),(10,.32),(14,.34),(15,.45),(18,.45),(23,0.)),
+        wings=k((0,0.),(4,-.50),(9,1.),(10,.10),(12,-.24),(14,.98),(15,.75),(18,-.35),(23,0.)),
+        wing_beat=k((0,0.),(9,.14),(10,-.29),(12,-.13),(14,.18),(15,-.23),(18,-.10),(23,0.)),
         charged=4<=frame<18, impact=1 if 10<=frame<13 else 2 if 15<=frame<18 else 0)
 
 
@@ -288,7 +343,7 @@ class PowerCreep:
         self.f = f
         # The common unit is an art pixel, not a normalized cell. Smaller
         # creatures do not pay for the huge creature's animation canvas.
-        self.FRAME_SIZE = ((160, 120), (240, 180), (352, 256), (640, 480), (880, 640))[f.level-1]
+        self.FRAME_SIZE = ((160, 120), (240, 180), (352, 256), (640, 480), (880, 720))[f.level-1]
         self.CX = (self.FRAME_SIZE[0]-1)*.5
         self.GROUND = self.FRAME_SIZE[1] - (18, 23, 31, 44, 55)[f.level-1]
         self.TARGET_NAME = f'power_creep_{f.level}'
@@ -613,6 +668,11 @@ class PowerCreep:
 
     def scene(self,anim,i,n,view='side'):
         f=self.f; c=PartScene(self,subpixel=True)
+        if f.level>=4:
+            # The extended wing stroke needs a larger local raster, not a
+            # clipped membrane or an artificial reduction in wingspan.
+            c.local_size=(640, 560)
+            c.center=(320, 280)
         t=i/max(1,n-1); a=math.tau*i/max(1,n)
         walk=anim in ('walk','run'); strike=anim in ('attack_side','attack_dash'); dash=anim=='attack_dash'
         pose=combat_pose(f.level,anim,(i/n*24 if strike else i))
@@ -660,7 +720,7 @@ class PowerCreep:
                 # in profile without a material change. Both front legs
                 # remain symmetrical laterally.
                 if view!='front':fx-=sign*r*.13
-                fz=sz+sign*r*.12
+                fz=sz+sign*r*(.12+pose.brace*.50)
                 lift=0.
                 near=sign==1
                 if walk:
@@ -672,6 +732,9 @@ class PowerCreep:
                     raised=pose.lift if near or bilateral else pose.far_lift
                     fx+=reach*(f.half*.42+f.fore*.30)
                     lift+=raised*f.shoulder
+                if dash and not fore and f.level>=4:
+                    fx+=pose.hind_reach*f.half*.44
+                    lift+=pose.hind_tuck*f.shoulder
                 if anim=='notice' and fore:
                     lift+=notice*f.shoulder*.04
                 if dead: fx+=(-13 if not fore else 13)*dead
@@ -703,13 +766,13 @@ class PowerCreep:
         # Wings spread on windup and settle on recovery. They are visual
         # appendages, not extra collision bodies or a claim of flight AI.
         spread=max(.10,min(1.,.66+pose.wings*.56-.56*dead+.06*math.sin(a)))
-        flap=(.075*math.sin(a) if walk else .035*math.sin(a))+pose.wings*.28-.15*dead
+        flap=(.075*math.sin(a) if walk else .035*math.sin(a))+pose.wings*.12+pose.wing_beat-.15*dead
         self.wing(c,root,view,-1,spread,flap)
         for spec in behind:paint(spec)
         self.torso(c,root,view)
         self.wing(c,root,view,1,spread,flap)
         hx=root[0]+(0 if front else H*.65 if q else H*.90)+(0 if front else pose.lean*f.head*.9)
-        hy=root[1]-f.depth*.48+f.fore*.35*(f.level-1)/3-pose.rear*f.head*.25-notice*f.head*.20+pose.crouch*f.head*.14+dead*f.head*.33-(f.depth*.72*(1-.70*dead) if f.level==5 else 0.)
+        hy=root[1]-pose.head_up*f.head-f.depth*.48+f.fore*.35*(f.level-1)/3-pose.rear*f.head*.25-notice*f.head*.20+pose.crouch*f.head*.14+dead*f.head*.33-(f.depth*.72*(1-.70*dead) if f.level==5 else 0.)
         if f.level==5:
             # The mature dragon lifts its head on a distinct neck, instead
             # of scaling the infant's face on top of a pair of paws.
@@ -759,7 +822,17 @@ class PowerCreep:
                 reach={2:20,3:48,4:98,5:148}[f.level]
                 if f.level>=4 and not dash:
                     extent=reach*(1.32 if impact==2 else .68 if f.level==5 else 1.)
-                    # Spread on the floor, with little branching fingers.
+                    # Bright low sweeping fronts and forked ground arcs.
+                    # These are body-local cues, not separate projectiles.
+                    phase=(i-(15 if impact==2 else 10))/max(1, (3 if f.level==5 else 4)-1)
+                    phase=max(0.,min(1.,phase))
+                    if f.level>=4:
+                        front=extent*(.58+.39*phase)
+                        h=7+9*(1-phase)
+                        curved(c,(-extent*.45,0),[((-extent*.20,-h*.4),(front*.48,-h*.75),(front, -h)),
+                            ((front*.87,-h*.25),(front*.80,1),(front*.65,2)),
+                            ((front*.17,-h*.12),(-extent*.15,2),(-extent*.45,0))],ELECTRIC,None)
+                        c.spline_line([(-extent*.38,0),(front*.14,-h*.34),(front*.66,-h*.51),(front,-h)],CORE,2.0,steps=8)
                     arc(c,[(-extent*.48,-2),(-extent*.26,-8),(-extent*.12,-2),(0,-11),
                            (extent*.30,-2),(extent*.62,-13),(extent,-1)],2.1 if impact==1 else 3.6)
                     for u in (-.24,.16,.52,.85):
@@ -779,19 +852,24 @@ class PowerCreep:
         if f.level==5 and anim in ('brain_windup','shoot'):
             # No painted projectile: the engine spawns the actual bolt.
             # The charge core stays at the mouth and fades on the shoot row.
-            u=.85+.15*math.sin(a) if anim=='brain_windup' else max(0.,1.-i/6.)
+            u=pose.mouth_energy
             if u>.03:
                 x=hx+(f.head*.96 if not front else 0.)
-                y=hy+f.head*.30
+                y=hy+f.head*(.23+.18*pose.gape)
                 with c.part('mouth_charge',at=(x,y),parent='skull',key=('mouth_charge',anim,view,i)):
-                    r=f.head*(.07+.17*u)
+                    r=f.head*(.09+.27*u)
                     c.oval((0,0),r,r,ELECTRIC,'#087fb5',1.1)
                     c.oval((0,0),r*.58,r*.58,CORE,None)
-                    for j in range(4):
-                        a0=math.tau*j/4+i*.25
+                    for j in range(6):
+                        a0=math.tau*j/6+i*.25
                         arc(c,[(r*.75*math.cos(a0),r*.75*math.sin(a0)),
                                (r*1.35*math.cos(a0+.2),r*1.35*math.sin(a0+.2)),
                                (r*1.65*math.cos(a0),r*1.65*math.sin(a0))],.8)
+                    if anim=='shoot' and i<4:
+                        # Local expanding muzzle flash; no painted bolt.
+                        rr=r*(1.25+i*.65)
+                        c.oval((r*.30 if view!='front' else 0,0),rr,rr*.76,None,ELECTRIC,2.5)
+                        c.oval((r*.30 if view!='front' else 0,0),rr*.85,rr*.65,None,CORE,1.25)
         return c
 
     def render_frame(self,anim,i,n):
