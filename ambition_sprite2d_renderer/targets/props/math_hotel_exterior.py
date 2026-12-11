@@ -23,18 +23,14 @@ INK = (45, 48, 64)
 CLARET = (128, 54, 64)
 
 TOWER_W, TOWER_H = 448, 486
-# The gallery runs round a stadium: a straight front, a round east bend, a
-# straight back and a round west bend. The front (one floor) and the back are
-# level; each bend climbs half a pitch (the stairs in the game).
-RUN, BEND = 120, 56          # half front run; bend radius
-DEPTH = 30                   # gallery depth, outer wall to core
-PITCH, BAND = 108, 50        # turn height; gallery wall height
-TILT = .32                   # view from above: near points lower
-BASE = 470                   # screen y of turn 0's floor
+# A true helix: the gallery winds round a round core and climbs at one rate,
+# so a turn about the axis and a rise of one pitch map the tower onto itself.
+RADIUS, DEPTH = 176, 36      # outer wall; gallery depth to the core
+PITCH, BAND = 108, 50        # rise per turn; gallery wall height
+TILT = .36                   # view from above: near points lower
+BASE = 470                   # screen y of the axis at height 0
 TURNS = 4
-_ARCS = (2 * RUN, math.pi * BEND, 2 * RUN, math.pi * BEND)
-_STOPS = np.cumsum((0., *_ARCS)) / sum(_ARCS)
-LEVEL = _STOPS[1]            # the level part of a turn
+BAYS = 20                    # windows per turn
 BLUFF_W, BLUFF_H = 712, 186
 STAIR_W, STAIR_H = 528, 762
 PAVILION_W, PAVILION_H = 260, 200
@@ -63,34 +59,22 @@ def paint(c, size, draw):
     c.alpha[:] = pixels[:, :, 3] / 255
 
 
-def stadium(phase, inset=0.):
-    """Return (x, z, normal) on the gallery's outer wall, `inset` inward."""
-    radius = BEND - inset
-    if phase < _STOPS[1]:
-        f = phase / _STOPS[1]
-        return -RUN + 2 * RUN * f, radius, (0., 1.)
-    if phase < _STOPS[2]:
-        a = math.pi * (phase - _STOPS[1]) / (_STOPS[2] - _STOPS[1])
-        return RUN + radius * math.sin(a), radius * math.cos(a), (math.sin(a), math.cos(a))
-    if phase < _STOPS[3]:
-        f = (phase - _STOPS[2]) / (_STOPS[3] - _STOPS[2])
-        return RUN - 2 * RUN * f, -radius, (0., -1.)
-    a = math.pi * (phase - _STOPS[3]) / (1 - _STOPS[3])
-    return -RUN - radius * math.sin(a), -radius * math.cos(a), (-math.sin(a), -math.cos(a))
-
-
-def height(turn):
-    """Level along the front and the back; each bend climbs half a pitch."""
-    floor = math.floor(turn)
-    phase = turn - floor
-    climb = (np.interp(phase, _STOPS[1:3], (0., .5))
-             + np.interp(phase, (_STOPS[3], 1.), (0., .5)))
-    return PITCH * (floor + climb)
-
-
 def point(turn, up=0., inset=0.):
-    x, z, _ = stadium(turn % 1, inset)
-    return TOWER_W / 2 + x, BASE - height(turn) - up + TILT * z
+    """Screen point on the gallery: `turn` round the axis, `up` above the floor."""
+    angle = math.tau * turn
+    r = RADIUS - inset
+    return (TOWER_W / 2 + r * math.sin(angle),
+            BASE - PITCH * turn - up + TILT * r * math.cos(angle))
+
+
+def depth(turn):
+    return math.cos(math.tau * turn)
+
+
+def shade(turn):
+    """Light from the upper west on a wall facing outward at `turn`."""
+    angle = math.tau * turn
+    return .50 + .50 * max(0., -.55 * math.sin(angle) + .84 * math.cos(angle))
 
 
 def wall(a, b, top, bottom, inset=0.):
@@ -98,93 +82,66 @@ def wall(a, b, top, bottom, inset=0.):
             point(b, bottom, inset), point(a, bottom, inset)]
 
 
-def shade(turn):
-    """Light from the upper west; walls facing away stay dark."""
-    _, _, (nx, nz) = stadium(turn % 1)
-    return .50 + .50 * max(0., -.55 * nx + .84 * nz)
+def back_gallery(c, a, b):
+    """The far side: only its roof shows, beside the core."""
+    roof(c, a, b)
 
 
-def gallery(c, a, b, *, front):
+def roof(c, a, b):
+    """The roof faces up, so one light holds all the way round."""
+    c.poly([point(a, BAND + 4), point(b, BAND + 4),
+            point(b, BAND + 4, DEPTH), point(a, BAND + 4, DEPTH)], scale(GREEN, .80), None)
+
+
+def front_gallery(c, a, b):
     light = shade((a + b) / 2)
-    if not front:
-        # Seen from inside: the far wall and its windows, in shadow.
-        c.poly(wall(a, b, BAND, -8, DEPTH), scale(STONE, .42), None)
-        c.poly(wall(a, b, BAND - 10, 12, DEPTH), scale(TEAL, .36), None)
-        return
+    roof(c, a, b)
     c.poly(wall(a, b, BAND + 4, -10), scale(STONE, light), None)
     c.poly(wall(a, b, BAND - 6, 4), scale(TEAL, light), None)
     c.poly(wall(a, b, -2, -10), scale(INK, .85), None)
-    c.poly([point(a, BAND + 4), point(b, BAND + 4),
-            point(b, BAND + 4, DEPTH), point(a, BAND + 4, DEPTH)], scale(GREEN, light), None)
     c.poly(wall(a, b, BAND + 5, BAND + 1), scale(CREAM, light), None)
     c.poly(wall(a, b, 6, 3), scale(BRASS, light), None)
-
-
-def windows(c, floor):
-    """Six lit bays along the level front; a rail climbs the east bend."""
-    run = LEVEL / 6
-    for i in range(6):
-        a = floor + i * run + run * .14
-        b = floor + (i + 1) * run - run * .14
+    bay = (a + b) / 2 * BAYS
+    if .22 < bay % 1 < .78:
+        glow = mix((179, 139, 87), (110, 84, 60), 1 - light)
         c.poly(wall(a, b, BAND - 10, 12), scale(INK, .9), None)
-        c.poly(wall(a + .002, b - .002, BAND - 13, 15), (179 + (i % 3) * 11, 139, 87), None)
-        c.poly(wall(a + .002, b - .002, BAND - 13, BAND - 22), CREAM, None)
-        mid = (a + b) / 2
-        c.line([point(mid, BAND - 13), point(mid, 15)], scale(COPPER, .7), 1.6)
-    # Tall stair windows round the east bend, stepping up with the treads.
-    for i in range(3):
-        a = floor + _STOPS[1] + (i + .25) * (_STOPS[2] - _STOPS[1]) / 6
-        b = a + (_STOPS[2] - _STOPS[1]) / 10
-        c.poly([point(a, BAND - 8), point(b, BAND - 8), point(b, 10), point(a, 10)],
-               scale((150, 120, 80), shade(a)), None)
-    for a, b in ((LEVEL - .02, (_STOPS[1] + _STOPS[2]) / 2),
-                 ((_STOPS[3] + 1) / 2, 1.)):
-        rail = [point(floor + t, 26) for t in np.linspace(a, b, 24)]
-        c.line(rail, CLARET, 3.4)
-        c.line(rail, BRASS, 1.2)
+        c.poly(wall(a, b, BAND - 13, 15), glow, None)
+        c.poly(wall(a, b, BAND - 13, BAND - 22), mix(CREAM, glow, 1 - light), None)
 
 
 def core(c):
-    """The stone core seen between the turns, with its own windows."""
-    x0, x1 = TOWER_W / 2 - RUN - BEND + DEPTH, TOWER_W / 2 + RUN + BEND - DEPTH
-    top, bottom = 0, BASE + 4
-    c.poly([(x0, top), (x1, top), (x1, bottom), (x0, bottom)], scale(STONE, .58), None)
-    for x in np.linspace(x0, x1, 9):
-        c.line([(x, top), (x, bottom)], scale(STONE, .48), 3)
-    for i in range(TURNS + 1):
-        y = BASE - PITCH * (i + .5) - 12
-        for j in range(8):
-            x = x0 + (j + .5) * (x1 - x0) / 8
-            arch(c, x, y - 18, y + 14, 7, scale(INK, .8))
-            arch(c, x, y - 15, y + 12, 5, (200, 150, 92))
-    # Round the core's edges so it reads as a drum, not a slab.
-    for k, f in enumerate(np.linspace(0, 1, 10)):
-        d = 1 - .45 * f
-        w = 3 + 2 * k
-        c.poly([(x0, top), (x0 + w, top), (x0 + w, bottom), (x0, bottom)], scale(STONE, .58 * d), None)
-        c.poly([(x1 - w, top), (x1, top), (x1, bottom), (x1 - w, bottom)], scale(STONE, .50 * d), None)
+    """The round stone core, lit like a drum, with windows on its own helix."""
+    r = RADIUS - DEPTH
+    strips = 72
+    for i in range(strips):
+        a, b = -.25 + i / (2 * strips), -.25 + (i + 1) / (2 * strips)
+        x0, x1 = TOWER_W / 2 + r * math.sin(math.tau * a), TOWER_W / 2 + r * math.sin(math.tau * b)
+        light = .42 + .30 * shade((a + b) / 2)
+        c.poly([(x0, 0), (x1 + .6, 0), (x1 + .6, BASE + 40), (x0, BASE + 40)], scale(STONE, light), None)
+    for k in range(-BAYS, BAYS * (TURNS + 1)):
+        turn = (k + .5) / BAYS
+        if math.cos(math.tau * turn) < .15:
+            continue
+        x, y = point(turn, -PITCH / 2 + 10, DEPTH)
+        width = 7 * math.cos(math.tau * turn)
+        arch(c, x, y - 34, y, width + 2, scale(INK, .8))
+        arch(c, x, y - 31, y - 2, width, (200, 150, 92))
 
 
 def helix(c, _kit):
     steps = 240
-
-    def segments(front):
-        for floor in range(-1, TURNS):
-            for i in range(steps):
-                a, b = floor + i / steps, floor + (i + 1) / steps
-                _, z, _ = stadium(((a + b) / 2) % 1)
-                if (z >= 0) == front:
-                    yield floor, a, b
+    spans = [(f + i / steps, f + (i + 1) / steps)
+             for f in range(-1, TURNS + 1) for i in range(steps)]
+    back = [s for s in spans if depth(sum(s) / 2) < 0]
+    front = [s for s in spans if depth(sum(s) / 2) >= 0]
 
     def draw(art):
-        for _, a, b in segments(front=False):
-            gallery(art, a, b, front=False)
+        for a, b in sorted(back, key=lambda s: depth(sum(s) / 2)):
+            back_gallery(art, a, b)
         core(art)
-        # Higher turns first, so each bend passes in front of the turn above.
-        for floor, a, b in sorted(segments(front=True), key=lambda s: -s[1]):
-            gallery(art, a, b, front=True)
-        for floor in range(-1, TURNS):
-            windows(art, floor)
+        # Far to near, so each turn passes in front where it comes round.
+        for a, b in sorted(front, key=lambda s: depth(sum(s) / 2)):
+            front_gallery(art, a, b)
     paint(c, (TOWER_W, TOWER_H), draw)
     c.alpha *= np.clip((c.y - 4) / 90, 0, 1)
 
