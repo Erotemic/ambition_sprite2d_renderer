@@ -18,6 +18,12 @@ wood, claret and green, warm light; a grand, old-fashioned hotel.
   `math_hotel_window` (the hotel's own wing across the court, lit).
 - The walls: `math_hotel_wall_{claret,green,blue}`, a guest room's wall
   (320 x 352: ceiling to floor), one tile that repeats with no seam.
+- Girdle's kitchen: `math_hotel_stove`, `math_hotel_dresser`,
+  `math_hotel_kitchen_table`.
+- Girdle's courtyard: `math_hotel_orange_tree_{round,tall}` (each in its
+  terracotta planter), `math_hotel_courtyard_wall` (320 x 496: the sky over
+  the garden wall, the hotel's own wings beyond; it repeats in 320),
+  `math_hotel_courtyard_ground` (320 x 64, terracotta, repeats in 160).
 """
 
 from __future__ import annotations
@@ -501,6 +507,219 @@ def wall(c, paper):
     rect(c, 0, h - 8, w, h, WOOD_DARK)
 
 
+# --- Girdle's kitchen -----------------------------------------------------
+
+
+def stove(c, _k):
+    """A small cast-iron kitchen range: two hobs with a kettle on one, the
+    oven door with its brass handle, a brass rail with a cloth on it."""
+    w, h = 104, 96
+    g = h
+    top = g - 58
+    shaded(c, 4, top, w - 4, g - 6, IRON)
+    rect(c, 10, top + 12, w - 10, g - 14, (36, 34, 38))
+    rect(c, 16, top + 18, w - 16, g - 20, (70, 66, 72), 0.6)
+    rect(c, 24, top + 14, w - 24, top + 16, BRASS)
+    rect(c, 2, top + 6, w - 2, top + 8, BRASS)
+    rect(c, w - 30, top + 8, w - 16, top + 24, CREAM)
+    rect(c, w - 30, top + 20, w - 16, top + 22, CLARET)
+    rect(c, 8, g - 6, 14, g, IRON)
+    rect(c, w - 14, g - 6, w - 8, g, IRON)
+    shaded(c, 0, top - 4, w, top, (70, 68, 74))
+    # The kettle, on the west hob.
+    c.put(c.mask(lambda p: p.ellipse(32, top - 14, 14, 11)), BRASS)
+    c.put(c.mask(lambda p: p.ellipse(28, top - 18, 5, 4)), BRASS_LIGHT, 0.7)
+    c.put(c.mask(lambda p: p.line([(44, top - 14), (54, top - 24)], 2.2)), BRASS_DARK)
+    c.put(c.mask(lambda p: p.arch(24, top - 32, 40, top - 22)), BRASS_DARK)
+    c.put(c.mask(lambda p: p.ellipse(32, top - 25, 7, 3)), (250, 250, 250), 0.0)
+    # The east hob, a pan.
+    rect(c, 64, top - 10, 90, top - 2, (60, 60, 66))
+    rect(c, 88, top - 8, 102, top - 6, (60, 60, 66))
+
+
+def dresser(c, _k):
+    """A kitchen dresser: plates on its rack, jars on its shelf, cupboard
+    doors below."""
+    w, h = 112, 172
+    g = h
+    mid = g - 70
+    shaded(c, 4, 6, w - 4, mid, WOOD)
+    rect(c, 10, 12, w - 10, mid - 4, WOOD_DARK, 0.6)
+    shaded(c, 0, 0, w, 8, WOOD_DARK)
+    for y in (48, 88):
+        rect(c, 10, y, w - 10, y + 3, WOOD_LIGHT)
+    # Plates on the top shelf, jars on the next.
+    for k, x in enumerate(range(18, w - 14, 18)):
+        c.put(c.mask(lambda p, x=x: p.ellipse(x, 34, 8, 13)), (236, 234, 226))
+        c.put(c.mask(lambda p, x=x: p.ellipse(x, 34, 5, 9)), (120, 150, 190) if k % 2 else (200, 120, 110), 0.6)
+    for k, x in enumerate(range(16, w - 14, 16)):
+        col = ((230, 150, 60), (180, 60, 50), (240, 220, 160), (120, 90, 60))[k % 4]
+        rect(c, x, 66, x + 10, 88, (210, 220, 220), 0.7)
+        rect(c, x + 1, 72, x + 9, 87, col)
+        rect(c, x, 64, x + 10, 67, BRASS_DARK)
+    # The cupboard.
+    shaded(c, 0, mid, w, mid + 8, WOOD_DARK)
+    shaded(c, 4, mid + 8, w - 4, g - 4, WOOD)
+    for x0 in (8, w / 2 + 2):
+        rect(c, x0, mid + 14, x0 + w / 2 - 10, g - 10, WOOD_DARK, 0.45)
+    knob(c, w / 2 - 6, mid + 34)
+    knob(c, w / 2 + 6, mid + 34)
+    rect(c, 6, g - 4, 12, g, WOOD_DARK)
+    rect(c, w - 12, g - 4, w - 6, g, WOOD_DARK)
+
+
+def kitchen_table(c, _k):
+    """A small round kitchen table with a cloth, a bowl of oranges and a
+    teapot."""
+    w, h = 96, 72
+    g = h
+    top = g - 44
+    c.put(c.mask(lambda p: p.poly([(6, top), (w - 6, top), (w - 2, top + 16), (2, top + 16)])), LINEN)
+    c.put(c.mask(lambda p: [p.rect(x, top + 12, x + 6, top + 16) for x in range(4, w - 4, 12)]), CLARET, 0.7)
+    rect(c, w / 2 - 3, top + 16, w / 2 + 3, g - 4, WOOD)
+    c.put(c.mask(lambda p: p.ellipse(w / 2, g - 2, 18, 3)), WOOD_DARK)
+    # Bowl of oranges.
+    for (x, y) in ((24, top - 8), (32, top - 9), (28, top - 15)):
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x, y, 5, 5)), ORANGE)
+    c.put(c.mask(lambda p: p.poly([(14, top - 6), (42, top - 6), (36, top), (20, top)])), (90, 120, 160))
+    # Teapot.
+    c.put(c.mask(lambda p: p.ellipse(68, top - 9, 11, 9)), (236, 232, 220))
+    c.put(c.mask(lambda p: p.line([(78, top - 10), (86, top - 16)], 2.2)), (236, 232, 220))
+    c.put(c.mask(lambda p: p.ellipse(68, top - 18, 4, 2)), BRASS)
+
+
+# --- Girdle's courtyard ---------------------------------------------------
+
+ORANGE = (240, 140, 40)
+ORANGE_LIGHT = (255, 190, 90)
+LEAF = (52, 110, 58)
+LEAF_LIGHT = (92, 150, 78)
+LEAF_DARK = (32, 76, 44)
+TERRACOTTA = (184, 92, 58)
+STUCCO = (236, 220, 190)
+
+
+def planter(c, cx, g):
+    """A terracotta planter, its foot on `g`, centred on `cx`."""
+    c.put(c.mask(lambda p: p.poly([(cx - 34, g - 52), (cx + 34, g - 52), (cx + 26, g), (cx - 26, g)])), TERRACOTTA)
+    rect(c, cx - 38, g - 58, cx + 38, g - 48, scale(TERRACOTTA, 1.1))
+    rect(c, cx - 38, g - 48, cx + 38, g - 46, scale(TERRACOTTA, 0.7))
+    c.put(c.mask(lambda p: p.poly([(cx + 10, g - 46), (cx + 26, g - 46), (cx + 20, g), (cx + 12, g)])), scale(TERRACOTTA, 0.85))
+    rect(c, cx - 30, g - 60, cx + 30, g - 56, (90, 64, 44))
+
+
+def canopy(c, blobs, tag, fruit):
+    """Leaves in overlapping blobs, lit from above, oranges and a few white
+    blossoms among them."""
+    for (x, y, rx, ry) in blobs:
+        c.put(c.mask(lambda p, x=x, y=y, rx=rx, ry=ry: p.ellipse(x, y, rx, ry)), LEAF_DARK)
+    for (x, y, rx, ry) in blobs:
+        c.put(c.mask(lambda p, x=x, y=y, rx=rx, ry=ry: p.ellipse(x, y - 3, rx - 4, ry - 4)), LEAF)
+        c.put(c.mask(lambda p, x=x, y=y, rx=rx, ry=ry: p.ellipse(x - rx * 0.25, y - ry * 0.4, rx * 0.5, ry * 0.35)), LEAF_LIGHT, 0.8)
+    m = c.mask(lambda p: [p.ellipse(x, y, rx, ry) for (x, y, rx, ry) in blobs])
+    c.tone(m * (c.noise(tag, 3, 3, 2) - 0.5), 0.3)
+    for (x, y) in fruit:
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x, y, 5.5, 5.5)), ORANGE)
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x - 1.6, y - 1.8, 2, 2)), ORANGE_LIGHT)
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x + 0.5, y - 5.5, 1.2, 1)), LEAF_DARK)
+    rng = np.random.default_rng(len(tag) * 7 + len(fruit))
+    for _ in range(6):
+        x, y, rx, ry = blobs[rng.integers(len(blobs))]
+        bx, by = x + rng.uniform(-rx, rx) * 0.7, y + rng.uniform(-ry, ry) * 0.7
+        c.put(c.mask(lambda p, bx=bx, by=by: p.ellipse(bx, by, 2, 2)), (250, 248, 236))
+
+
+def orange_tree_round(c, _k):
+    w, h = 170, 230
+    g, cx = h, w / 2
+    c.put(c.mask(lambda p: p.poly([(cx - 6, g - 56), (cx + 6, g - 56), (cx + 4, 110), (cx - 4, 110)])), WOOD)
+    c.put(c.mask(lambda p: p.line([(cx, 130), (cx - 26, 96)], 4)), WOOD)
+    c.put(c.mask(lambda p: p.line([(cx, 120), (cx + 28, 92)], 4)), WOOD)
+    canopy(c, [(cx, 80, 62, 52), (cx - 44, 96, 34, 30), (cx + 44, 94, 36, 30), (cx - 16, 46, 38, 30), (cx + 22, 50, 36, 28)],
+           ("orange_tree", "round"),
+           [(cx - 40, 100), (cx - 14, 74), (cx + 18, 96), (cx + 44, 80), (cx + 6, 52), (cx - 30, 56), (cx + 30, 116), (cx - 52, 120), (cx + 56, 104)])
+    planter(c, cx, g)
+
+
+def orange_tree_tall(c, _k):
+    w, h = 140, 270
+    g, cx = h, w / 2
+    c.put(c.mask(lambda p: p.poly([(cx - 6, g - 56), (cx + 6, g - 56), (cx + 3, 120), (cx - 3, 120)])), WOOD)
+    c.put(c.mask(lambda p: p.line([(cx, 150), (cx - 22, 118)], 3.5)), WOOD)
+    canopy(c, [(cx, 110, 48, 44), (cx - 24, 72, 34, 34), (cx + 22, 66, 32, 32), (cx, 34, 30, 28), (cx + 30, 116, 26, 24)],
+           ("orange_tree", "tall"),
+           [(cx - 30, 110), (cx - 10, 84), (cx + 20, 104), (cx + 30, 70), (cx - 4, 40), (cx - 26, 64), (cx + 8, 132), (cx + 38, 120)])
+    planter(c, cx, g)
+
+
+COURT_W, COURT_H = 320, 496
+
+
+def courtyard_wall(c, _k):
+    """Girdle's courtyard, behind the trees: the evening sky; beyond the
+    garden, the hotel's own wings, window over lit window, as high as the
+    eye goes; the garden wall of warm stucco with arched niches and a
+    terracotta coping, a vine on it. The tile repeats in 320 with no seam."""
+    w, h = COURT_W, COURT_H
+    sky = c.mask(box(0, 0, w, h))
+    top, mid, low = np.array((60, 70, 130)), np.array((150, 116, 156)), np.array((238, 168, 118))
+    c.put(sky, tuple(int(v) for v in top))
+    for band in range(26):
+        y0, y1 = band * 10, band * 10 + 10
+        tb = min(1.0, (y0 + 5) / 260.0)
+        col = (top + (mid - top) * tb * 2) if tb < 0.5 else (mid + (low - mid) * (tb - 0.5) * 2)
+        rect(c, 0, y0, w, y1, tuple(int(v) for v in col))
+    # The hotel's wings beyond: two facades, rows of windows to the top.
+    for (x0, x1, shade) in ((0, 150, (96, 72, 82)), (160, 320, (110, 82, 90))):
+        rect(c, x0, 0, x1, 300, shade)
+        for y in range(8, 290, 22):
+            for x in range(int(x0) + 10, int(x1) - 10, 20):
+                lit = ((x // 20) * 7 + (y // 22) * 3) % 5 < 2
+                rect(c, x, y, x + 9, y + 13, (250, 210, 140) if lit else scale(shade, 0.7))
+        rect(c, x0, 0, x0 + 3, 300, scale(shade, 0.8))
+    # The garden wall.
+    wall_top = 300
+    rect(c, 0, wall_top, w, h, STUCCO)
+    c.tone(c.mask(box(0, wall_top, w, h)) * (c.noise(("court_wall", "stucco"), 8, 8, 2) - 0.5), 0.06)
+    rect(c, 0, wall_top - 10, w, wall_top + 2, TERRACOTTA)
+    rect(c, 0, wall_top - 12, w, wall_top - 9, scale(TERRACOTTA, 1.15))
+    rect(c, 0, wall_top + 2, w, wall_top + 5, scale(TERRACOTTA, 0.7), 0.7)
+    for x in range(0, w, 160):
+        cx = x + 80
+        c.put(c.mask(lambda p, cx=cx: p.arch(cx - 34, wall_top + 40, cx + 34, h - 30)), scale(STUCCO, 0.8))
+        c.put(c.mask(lambda p, cx=cx: p.arch(cx - 28, wall_top + 46, cx + 28, h - 30)), (204, 186, 156))
+        rect(c, cx - 38, h - 30, cx + 38, h - 24, scale(STUCCO, 0.85))
+    # A lantern on each pier between niches (also at the tile's east edge,
+    # so the halves meet where tiles do).
+    for lx in range(0, w + 1, 160):
+        rect(c, lx - 1, wall_top + 30, lx + 1, wall_top + 44, IRON)
+        c.put(c.mask(lambda p, lx=lx: p.poly([(lx - 7, wall_top + 44), (lx + 7, wall_top + 44), (lx + 5, wall_top + 62), (lx - 5, wall_top + 62)])), (250, 220, 150))
+        rect(c, lx - 8, wall_top + 42, lx + 8, wall_top + 45, IRON)
+        c.light(c.mask(lambda p, lx=lx: p.ellipse(lx, wall_top + 54, 28, 24), blur=10), LAMP, 0.35)
+    # A vine along the coping.
+    vine = [(x, wall_top + 6 + 6 * math.sin(x * math.tau / 160)) for x in np.linspace(0, w, 80)]
+    c.put(c.mask(lambda p: p.line(vine, 1.6)), LEAF_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, y + 3, 4, 3) for (x, y) in vine[::3]]), LEAF)
+    rect(c, 0, h - 10, w, h, scale(STUCCO, 0.75))
+
+
+def courtyard_ground(c, k):
+    """The courtyard's ground, in section: terracotta tiles on a bed of
+    earth, a band of gravel at the edge."""
+    w, h = TILE_W, TILE_H
+    k.ground = 0
+    rect(c, 0, 0, w, h, (110, 74, 52))
+    rect(c, 0, 0, w, 10, TERRACOTTA)
+    rect(c, 0, 0, w, 2, scale(TERRACOTTA, 1.2))
+    c.put(c.mask(lambda p: [p.rect(x, 0, x + 1.2, 10) for x in range(0, w, 32)]), scale(TERRACOTTA, 0.6))
+    rect(c, 0, 10, w, 13, scale(TERRACOTTA, 0.6))
+    c.tone(c.mask(box(0, 13, w, h)) * (c.noise(("court_ground", "earth"), 10, 6, 2) - 0.5), 0.15)
+    rect(c, 0, h - 6, w, h, (70, 46, 34))
+
+
+TILE_W, TILE_H = 320, 64
+
+
 PIECES: Dict[str, Piece] = {
     "math_hotel_bed_double_claret": bed_piece("claret", True),
     "math_hotel_bed_double_green": bed_piece("green", True),
@@ -523,6 +742,13 @@ PIECES: Dict[str, Piece] = {
     "math_hotel_painting_hylbert": Piece((0, 0, 52, 66), painting_hylbert),
     "math_hotel_painting_proof": Piece((0, 0, 60, 72), painting_proof),
     "math_hotel_window": Piece((-2, 0, 114, 156), window),
+    "math_hotel_stove": Piece((0, -34, 104, 96), stove),
+    "math_hotel_dresser": Piece((0, 0, 112, 172), dresser),
+    "math_hotel_kitchen_table": Piece((0, 0, 96, 72), kitchen_table),
+    "math_hotel_orange_tree_round": Piece((0, 0, 170, 230), orange_tree_round),
+    "math_hotel_orange_tree_tall": Piece((0, 0, 140, 270), orange_tree_tall),
+    "math_hotel_courtyard_wall": Piece((0, 0, COURT_W, COURT_H), courtyard_wall),
+    "math_hotel_courtyard_ground": Piece((0, 0, TILE_W, TILE_H), courtyard_ground),
     **{f"math_hotel_wall_{paper}": Piece((0, 0, WALL_W, WALL_H), lambda c, _k, paper=paper: wall(c, paper))
        for paper in WALLPAPERS},
 }
