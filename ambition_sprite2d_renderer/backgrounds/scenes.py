@@ -436,6 +436,8 @@ LAYER_SOURCES = {
     "depth_exhibit_garden": ("near_background", layering_exhibit.garden_tower),
     "depth_exhibit_tower": (FOREGROUND, layering_exhibit.foreground_tower),
     "hotel_town_dusk": ("sky", hotel_depth.town_at_dusk),
+    "hotel_square_sky": ("sky", hotel_depth.square_sky),
+    "hotel_square_spire": ("far_backplate", hotel_depth.square_spire),
     "hotel_arcade_depth": ("near_background", hotel_depth.hotel_arcades),
     "hotel_corridor_balustrade": (FOREGROUND, hotel_depth.corridor_balustrade),
     "hotel_corridor_colonnade": ("near_background", hotel_depth.corridor_colonnade),

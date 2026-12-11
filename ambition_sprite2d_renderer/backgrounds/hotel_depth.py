@@ -2,8 +2,45 @@
 
 import math
 
+import numpy as np
+from PIL import Image
+
+from . import math_cards
 from ._scenery_canvas import SceneryCanvas
 from .math_cards import _arch
+
+
+def square_sky(art):
+    """Set the ridge behind the hotel and leave the next card for its spire."""
+    return art.over(math_cards.math_clear_sky(art), math_cards.math_polyhedral_ridges(art))
+
+
+def square_spire(art):
+    """Stack the gallery turns and shade them for the far court."""
+    from ..targets.props._district_props import draw
+    from ..targets.props.math_hotel_exterior import PAL, PIECES, PITCH
+
+    name = "math_hotel_helix"
+    tile = draw(name, PIECES[name], PAL)
+    cap = draw(name + "_fade", PIECES[name + "_fade"], PAL)
+    step, count = PITCH * 2, 10
+    stack = Image.new("RGBA", (tile.width, step * (count - 1) + tile.height))
+    for i in range(count - 1, 0, -1):
+        stack.alpha_composite(tile, (0, i * step))
+    stack.alpha_composite(cap)
+    pixels = np.array(stack, dtype=np.float32)
+    rgb = pixels[:, :, :3]
+    value = (rgb @ np.array([.22, .68, .10])) / 255
+    masonry = np.array([63, 70, 92]) + value[:, :, None] * [136, 108, 106]
+    rose = np.array([72, 66, 91]) + value[:, :, None] * [159, 122, 123]
+    warm = np.array([69, 60, 77]) + value[:, :, None] * [173, 145, 113]
+    wall = (rgb[:, :, 1] > rgb[:, :, 0] + 9)[:, :, None]
+    lit = (rgb[:, :, 0] > rgb[:, :, 1] + 12)[:, :, None]
+    pixels[:, :, :3] = np.where(wall, rose, np.where(lit, warm, masonry))
+    layer = Image.fromarray(pixels.clip(0, 255).astype(np.uint8))
+    rendered = np.array(layer.resize((art.n, art.n), Image.Resampling.LANCZOS), dtype=np.float32)
+    rendered[:, :, 3] /= 255
+    return rendered
 
 
 def tower(c, x, y, w, foot, wall, trim, shadow, lit, seed):
