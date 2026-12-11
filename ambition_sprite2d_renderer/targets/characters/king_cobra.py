@@ -30,10 +30,12 @@ CX, GROUND = 320., 276.
 BODY_BOX = (248, 102, 392, 277)
 WINDUP_S, ACTIVE_S, RECOVERY_S = .55, .15, .60
 TOTAL_S = WINDUP_S + ACTIVE_S + RECOVERY_S
-ORIGINAL_ROWS = [('idle',8,120),('walk',12,75),('notice',8,85),('windup',8,85),
-                 ('attack_side',26,50),('hit',6,70),('death',12,90)]
-ROWS = ORIGINAL_ROWS + [('uncoil',12,50),('coil',12,50),('turnaround',5,85)]
-LOOPS = {'idle','walk','windup'}
+STRIKE_FRAMES, STRIKE_FRAME_MS = 26, 50
+FANG_CONTACT = range(12, 14)
+ROWS = [('idle',8,120),('walk',12,75),('notice',8,85),
+        ('attack_side',STRIKE_FRAMES,STRIKE_FRAME_MS),('hit',6,70),('death',12,90),
+        ('uncoil',12,50),('coil',12,50),('turnaround',5,85)]
+LOOPS = {'idle','walk'}
 GROUND_LINKS, NECK_LINKS, LINK = 82, 38, 4.
 N = GROUND_LINKS + NECK_LINKS
 INK = '#303223'
@@ -97,7 +99,6 @@ def mix_pose(a,b,k):
 
 
 def pose(row,t):
-    cyc=math.tau*t
     threat=Pose(rise=1.,hood=1.,eyes='wide')
     if row in ('idle','turnaround'):
         return rest(t if row=='idle' else 0.)
@@ -108,8 +109,6 @@ def pose(row,t):
         return mix_pose(rest(),travel(),k)
     elif row=='notice':
         return mix_pose(travel(),threat,ease(t))
-    elif row=='windup':
-        return replace(threat,draw_back=.87+.08*math.sin(cyc),gape=10+1.5*math.sin(cyc),eyes='narrow')
     elif row=='attack_side':
         seconds=t*TOTAL_S
         ext=ease((seconds-WINDUP_S)/.085)*(1-ease((seconds-WINDUP_S-ACTIVE_S)/.29))
@@ -358,11 +357,15 @@ def paint_body(c, r, p, view):
             c.line([r.uv(0,-1),r.uv(0,1)],INK,1.6)
 
 
+def head_pitch(p,view):
+    return 0. if view=='front' else -4-7*p.draw_back+15*p.strike+8*p.dead
+
+
 def paint_head(c,r,p,view):
     """Cartoon skulls authored in their own view, with a true jaw hinge."""
     anchor=r.points[-1]
     # The head stays mostly horizontal; a small pitch follows the lunge.
-    d=0. if view=='front' else -4-7*p.draw_back+15*p.strike+8*p.dead
+    d=head_pitch(p,view)
     def at(q):return add(anchor,rot(q,d))
     def poly(q,col,edge=INK,w=2.):c.poly([at(x) for x in q],col,edge,w)
     def line(q,col=INK,w=1.5):c.line([at(x) for x in q],col,w)
@@ -476,15 +479,29 @@ def _render_frame(row,i,n):
         view=('side','quarter','front','quarter','side')[i]
         im=render_pose(rest(),view)
         return im.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if i<2 else im
-    else:
-        return render_pose(pose(row,phase(i,n,row in LOOPS)))
+    t = i/n if row=='attack_side' else phase(i,n,row in LOOPS)
+    return render_pose(pose(row,t))
+
+
+def fang_hitbox():
+    frames = [{'poly': []} for _ in range(STRIKE_FRAMES)]
+    for i in FANG_CONTACT:
+        p = pose('attack_side', i/STRIKE_FRAMES)
+        anchor = projected(p, 'side').points[-1]
+        d = head_pitch(p, 'side')
+        frames[i]['poly'] = [add(anchor, rot(point,d)) for point in
+                             ((19,2),(31,0),(36,2),(32,9),(27,14),(20,13))]
+    xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+    return {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                      (max(xs), max(ys)), (min(xs), max(ys))]}
 
 
 def render(out_dir,**opts):
     outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=Path(out_dir),
                         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
                         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
-                        pose_bodies='authored',animation_key_map={name:name for name,_,_ in ROWS})
+                        pose_bodies='authored',animation_key_map={name:name for name,_,_ in ROWS},
+                        attack_hitboxes={'attack_side': fang_hitbox()})
     return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent')]
 
 
