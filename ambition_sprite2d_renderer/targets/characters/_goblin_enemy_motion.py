@@ -54,11 +54,18 @@ def attack_pose(heavy, spear=False):
             key(n-1, **{**ready,"nu":ready["nu"]+360,"nl":ready["nl"]+360,"wa":ready["wa"]+360}),
         ], home)
     keys = M.thrust_keys if spear else M.sword_cut_keys
-    return M.keyed(keys((startup-1)/(n-1),startup/(n-1),(startup+active-1)/(n-1),home=ready))
+    poses = keys((startup-1)/(n-1),startup/(n-1),(startup+active-1)/(n-1),home=ready)
+    if spear:
+        for _, pose in poses:
+            pose["grip"] = 1.0
+    return M.keyed(poses)
 
 
 def gait(t, heavy, kind, spear=False):
-    return M.gait(t,kind,heavy=heavy,spear=spear)
+    pose = M.gait(t,kind,heavy=heavy,spear=spear)
+    if spear:
+        pose["grip"] = 1.0
+    return pose
 
 
 def transitions(heavy, spear):

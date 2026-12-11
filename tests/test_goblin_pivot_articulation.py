@@ -36,9 +36,13 @@ def test_spine_rotates_about_pelvis_and_heel_keeps_toe_contact():
     assert a['near_leg'][2] == pytest.approx(b['near_leg'][2])
 
 
-def test_full_hammer_grip_keeps_bone_lengths_and_handle_contact():
-    gen = GoblinEnemyGenerator(True)
-    spec = gen.sample_spec(CharacterJob.load(CONFIG/'review/goblin_brute_hammer.yaml'))
+@pytest.mark.parametrize(("weapon", "config"), [
+    ("hammer", "review/goblin_brute_hammer.yaml"),
+    ("spear", "goblin_forest_spear.yaml"),
+])
+def test_full_weapon_grip_keeps_bone_lengths_and_handle_contact(weapon, config):
+    gen = GoblinEnemyGenerator(heavy=weapon == "hammer", spear=weapon == "spear")
+    spec = gen.sample_spec(CharacterJob.load(CONFIG / config))
     n = gen.animations()['attack_side']['frames']
     checked = 0
     for i in range(n):
@@ -51,7 +55,8 @@ def test_full_hammer_grip_keeps_bone_lengths_and_handle_contact():
             shoulder,elbow,hand = lay[side+'_arm']
             assert dist(shoulder,elbow) == pytest.approx(spec.arm_upper*scale)
             assert dist(elbow,hand) == pytest.approx(spec.arm_lower*scale)
-        assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2],vec(-7.5*scale,p.wa)))
+        separation = gen.WEAPON_HAND_SPACING[weapon] * scale
+        assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2], vec(-separation, p.wa)))
         checked += 1
     assert checked > 0
 

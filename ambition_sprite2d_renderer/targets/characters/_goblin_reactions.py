@@ -26,6 +26,7 @@ def ready(M, t, *, heavy=False, spear=False):
         return M.S(by=7+.6*s, bx=-2+.6*c, tilt=7+1.2*s, spine=-2+1.2*s,
                    twist=-.22+.12*s, hips=-.25, nu=44+3*s, nl=3+2*c,
                    wa=-9+2*c, fu=124+3*s, fl=62+2*c,
+                   grip=1.,
                    nleg=M.g(13), fleg=M.g(-12), head=-3+1.5*s,
                    hx=.2, squint=.27, blink=.75 <= t%1 < .875)
     # Keep the blade in front of the chest. The free fist stays near the ribs.
@@ -72,7 +73,7 @@ def keys(M, name, *, heavy=False, spear=False):
                      wa=12-8*strength, fu=108, fl=75, fz=0.)
         elif spear:
             q.update(nu=54+16*strength,nl=4-12*strength,wa=-12-9*strength,
-                     fu=122+13*strength,fl=56+18*strength,fz=0.)
+                     fu=122+13*strength,fl=56+18*strength,fz=0.,grip=1.)
         return q
     if name=='hit':
         # Damage has already occurred when the clip starts. The head recoils
