@@ -338,10 +338,10 @@ def corridor_room(c, k):
     x0, x1, g = 0, CORR_W, CORR_FLOOR
     top = g - STAIR_RISE
     k.ground = g
-    cloth = (58, 62, (171, 107, 111))
-    wash(c, (x0, CORR_SOFFIT, STAIR_X0, g), (87, 40, 55), cloth=cloth)
-    wash(c, (STAIR_X0, CORR_CEILING, x1, g), (81, 38, 55), cloth=cloth)
-    panels(c, x0, CORR_CEILING, STAIR_X0, CORR_SOFFIT, (78, 49, 44), 8, "corr_soffit")
+    cloth = (31, 38, (85, 129, 133))
+    wash(c, (x0, CORR_SOFFIT, STAIR_X0, g), (32, 65, 70), cloth=cloth)
+    wash(c, (STAIR_X0, CORR_CEILING, x1, g), (32, 52, 69), cloth=cloth)
+    panels(c, x0, CORR_CEILING, STAIR_X0, CORR_SOFFIT, (58, 38, 37), 8, "corr_soffit")
     molding(c, x0, STAIR_X0, CORR_SOFFIT, 13, WOOD)
     molding(c, x0, STAIR_X0, CORR_SOFFIT + 13, 4, BRASS)
     molding(c, STAIR_X0, x1, CORR_CEILING, 13, WOOD)
@@ -349,8 +349,9 @@ def corridor_room(c, k):
     c.put(c.mask(box(STAIR_X0 - 8, CORR_CEILING, STAIR_X0, CORR_SOFFIT + 17)), WOOD_DARK)
     # The wainscot along the corridor, and along the stair, its top
     # following the stair's line.
-    panels(c, x0, g - 90, STAIR_X0, g, (85, 50, 43), 16, "corr_wainscot")
+    panels(c, x0, g - 90, STAIR_X0, g, (75, 43, 37), 16, "corr_wainscot")
     molding(c, x0, STAIR_X0, g - 93, 7, WOOD_LIGHT)
+    molding(c, x0, STAIR_X0, g - 13, 9, WOOD_DARK)
     rail = lambda x: g - (x - STAIR_X0) / STAIR_RUN * STAIR_RISE  # noqa: E731
     c.put(c.mask(lambda p: p.poly([(STAIR_X0, g - 90), (STAIR_X1, top - 90), (x1, top - 90), (x1, g), (STAIR_X0, g)])), WOOD)
     c.put(c.mask(lambda p: p.line([(STAIR_X0, g - 90), (STAIR_X1, top - 90), (x1, top - 90)], 3.0)), WOOD_DARK)
@@ -387,17 +388,65 @@ def corridor_room(c, k):
     # The way in at the west end: an arch from the floor below.
     c.put(c.mask(lambda p: p.arch(0, g - 120, 44, g)), BRASS)
     c.put(c.mask(lambda p: p.arch(0, g - 114, 38, g)), (60, 26, 34))
+    corridor_landing(c, g)
     # The brass frames for the room numbers (the doors are drawn by their
     # zones, so a floor without a room shows no door).
     for dx in CORR_DOORS:
-        c.put(c.mask(box(dx - 32, g - 188, dx + 32, g - 148)), BRASS)
-        c.put(c.mask(box(dx - 29, g - 185, dx + 29, g - 151)), WOOD_DARK)
+        c.put(c.mask(lambda p: p.arch(dx - 37, g - 143, dx + 37, g)), (38, 28, 30))
+        c.put(c.mask(lambda p: p.arch(dx - 35, g - 141, dx + 32, g)), (157, 103, 59))
+        c.put(c.mask(lambda p: p.arch(dx - 29, g - 134, dx + 29, g)), (52, 34, 31))
+        c.put(c.mask(box(dx + 29, g - 105, dx + 35, g)), (81, 50, 41))
+        c.put(c.mask(box(dx - 31, g - 190, dx + 31, g - 149)), (44, 32, 31))
+        c.put(c.mask(box(dx - 28, g - 187, dx + 28, g - 152)), (139, 96, 62))
+        c.put(c.mask(box(dx - 25, g - 184, dx + 25, g - 155)), (45, 37, 37))
     for x in [d + 87 for d in CORR_DOORS[:-1]]:
-        lobby_fanlight(c, x, CORR_SOFFIT + 40, 103, g - 151)
-        sconce(c, x + 66, CORR_SOFFIT + 135)
+        corridor_window(c, x, CORR_SOFFIT + 44, 107, g - 76)
+        sconce(c, x + 67, g - 225, scale_px=.92)
     lx = STAIR_X0 + STAIR_RUN // 2
-    lobby_fanlight(c, lx, CORR_CEILING + 48, 115, CORR_CEILING + 164)
+    corridor_window(c, lx, CORR_CEILING + 69, 131, top - 106)
     sconce(c, lx + 91, CORR_CEILING + 116)
+
+
+def corridor_landing(c, floor):
+    """Frame the lift landing with a leaded fanlight."""
+    x, top, sill = 164, 193, floor - 88
+    c.light(c.mask(lambda p: p.ellipse(x, top + 90, 101, 116), blur=34), AMBER, .29)
+    c.put(c.mask(lambda p: p.arch(x - 82, top - 9, x + 82, sill + 8)), (31, 33, 39))
+    c.put(c.mask(lambda p: p.arch(x - 77, top - 5, x + 77, sill + 4)), (149, 104, 64))
+    glass = c.mask(lambda p: p.arch(x - 70, top + 2, x + 70, sill))
+    c.paint(glass, c.ramp([(top, (77, 120, 132)), (top + 68, (37, 73, 92)),
+                           (sill, (28, 42, 55))]))
+    spring = top + 72
+    for dx in (-52, -35, -17, 17, 35, 52):
+        c.put(glass * c.mask(box(x + dx - .8, spring, x + dx + .8, sill)), (111, 97, 82), .76)
+    for i in range(1, 8):
+        a = math.pi * i / 8
+        end = (x + 70 * math.cos(a), spring - 70 * math.sin(a))
+        c.put(glass * c.mask(lambda p: p.line([(x, spring), end], 1.25)), (153, 117, 76), .78)
+    c.put(c.mask(lambda p: p.ellipse(x, spring - 3, 34, 17)), (40, 49, 60))
+    c.put(c.mask(lambda p: p.ellipse(x, spring - 3, 32, 15)), (181, 130, 74))
+    c.put(c.mask(lambda p: p.ellipse(x, spring - 3, 29, 13)), (42, 66, 75))
+    infinity(c, x, spring - 3, 21, (232, 184, 113), width=1.8)
+    molding(c, x - 84, x + 84, sill - 4, 9, (171, 113, 68))
+    sconce(c, x + 94, floor - 213, scale_px=.86)
+
+
+def corridor_window(c, x, top, width, sill):
+    """Set the glass behind a deep jamb and stone sill."""
+    left, right = x - width / 2, x + width / 2
+    glass = glazed_opening(c, (left + 6, top + 6, right - 9, sill - 5),
+                           frame=(181, 132, 87), tint=(78, 119, 140))
+    c.put(glass * c.mask(lambda p: p.poly([
+        (right - 22, top + 12), (right, top), (right, sill), (right - 11, sill - 7),
+    ])), (58, 51, 63), .83)
+    c.put(glass * c.mask(box(x - .9, top + 7, x + 1.4, sill - 4)), (77, 61, 51), .85)
+    spring = top + width / 2
+    c.put(glass * c.mask(box(left, spring - 1, right, spring + 1.5)), (109, 82, 58), .89)
+    c.put(glass * c.mask(lambda p: p.poly([
+        (left, sill - 34), (right, spring + 16), (right, spring + 29), (left, sill - 21),
+    ])), (144, 170, 186), .11)
+    molding(c, left - 8, right + 8, sill - 3, 9, (164, 123, 89))
+    c.put(c.mask(box(left - 3, sill + 6, right + 3, sill + 11)), (44, 42, 47), .76)
 
 
 def corridor_floor(c, k):
@@ -411,8 +460,9 @@ def corridor_floor(c, k):
     # The boards' edge and the runner on them.
     runner(c, x1, g)
     # The skirt: panels, studs, and a shadow under the runner.
-    panels(c, x0, g + 30, x1, b - 12, (88, 46, 34), 20, "corr_skirt")
-    c.put(c.mask(lambda p: [p.ellipse(x, g + 25, 2.2, 2.2) for x in range(16, CORR_W, 48)]), BRASS)
+    panels(c, x0, g + 33, x1, b - 14, (62, 37, 36), 16, "corr_skirt")
+    molding(c, x0, x1, g + 21, 8, (101, 64, 48))
+    c.put(c.mask(lambda p: [p.ellipse(x, g + 25, 1.3, 1.3) for x in range(26, CORR_W, 50)]), BRASS)
     c.put(c.mask(box(x0, b - 12, x1, b)), (40, 22, 18))
 
 
