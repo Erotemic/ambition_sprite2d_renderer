@@ -29,10 +29,11 @@ SIDE_FRAME_SIZE = (272, 200)
 FRAME_SIZE = (336, 200)
 SIDE_PAD = 32
 GROUND = 168.0
+BITE_WINDUP_S, BITE_ACTIVE_S, BITE_DURATION_S = .48, .14, 1.08
 # The core and its ground clearance define the body, not the leg span.
 BODY_BOX = (77, 86, 223, 170)
 ROWS = [('idle', 12, 100), ('walk', 16, 65), ('run', 16, 45),
-        ('turnaround', 5, 44), ('notice', 8, 70), ('windup', 8, 60), ('attack_side', 12, 50),
+        ('turnaround', 5, 44), ('notice', 8, 70), ('windup', 8, 60), ('attack_side', 27, 40),
         ('hit', 8, 55), ('death', 18, 65), ('death_idle', 6, 150)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 TRAITS = ['enemy', 'fantasy', 'monster', 'spider', 'arachnid']
@@ -49,8 +50,10 @@ ACTOR_METADATA = {
         'locomotion.run': {'animation': 'run', 'events': []},
         'locomotion.turnaround': {'animation': 'turnaround', 'events': []},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': 0.0, 'event': 'hitbox_active_start', 'source': 'giant_spider.bite'},
-            {'t': .14 / .60, 'event': 'hitbox_active_end', 'source': 'giant_spider.bite'}]},
+            {'t': BITE_WINDUP_S / BITE_DURATION_S,
+             'event': 'hitbox_active_start', 'source': 'giant_spider.bite'},
+            {'t': (BITE_WINDUP_S + BITE_ACTIVE_S) / BITE_DURATION_S,
+             'event': 'hitbox_active_end', 'source': 'giant_spider.bite'}]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -156,6 +159,13 @@ def _leg_chain(scene, name, root, coxa, knee, foot, near, bend=1., *, parent):
 
 def _render_side_frame(anim, i, n):
     t = phase(i, n, anim in LOOPS)
+    if anim == 'attack_side':
+        elapsed = i * BITE_DURATION_S / n
+        if elapsed < BITE_WINDUP_S:
+            anim = 'windup'
+            t = elapsed / BITE_WINDUP_S
+        else:
+            t = (elapsed - BITE_WINDUP_S) / (BITE_DURATION_S - BITE_WINDUP_S)
     cyc = math.tau*t
     gait = 0.0
     bob = 1.1*math.sin(cyc)

@@ -21,8 +21,9 @@ def capture(monkeypatch, module, anim, i, n):
 def test_rat_rears_and_loads_hind_feet(monkeypatch):
     start = capture(monkeypatch, rat, 'windup', 0, 8)
     ready = capture(monkeypatch, rat, 'windup', 7, 8)
-    bite = capture(monkeypatch, rat, 'attack_side', 0, 12)
-    end = capture(monkeypatch, rat, 'attack_side', 11, 12)
+    count = next(n for name, n, _ in rat.ROWS if name == 'attack_side')
+    bite = capture(monkeypatch, rat, 'attack_side', rat.BITE_PREP_FRAMES, count)
+    end = capture(monkeypatch, rat, 'attack_side', count - 1, count)
     assert ready['torso'][2] < start['torso'][2] - 25
     assert ready['near_fore_paw'][1] < start['near_fore_paw'][1] - 20
     assert ready['near_hind_paw'][1] == start['near_hind_paw'][1]
@@ -36,7 +37,8 @@ def test_rat_rears_and_loads_hind_feet(monkeypatch):
 def test_spider_braces_and_reaches(monkeypatch):
     start = capture(monkeypatch, spider, 'windup', 0, 8)
     ready = capture(monkeypatch, spider, 'windup', 7, 8)
-    strike = capture(monkeypatch, spider, 'attack_side', 0, 12)
+    name, count, ms = next(row for row in spider.ROWS if row[0] == 'attack_side')
+    strike = capture(monkeypatch, spider, name, round(spider.BITE_WINDUP_S * 1000 / ms), count)
     assert ready['carapace'][0] < start['carapace'][0] - 10
     assert ready['carapace'][2] < -20
     assert ready['near_0_tarsus'][1] < start['near_0_tarsus'][1] - 30
@@ -49,10 +51,10 @@ def test_attack_timing_and_parts(module,windup,active,recovery):
     rows=[row for row in module.ROWS if row[0] in ('windup','attack_side','jump_squat','jump','fall','land')]
     times={name:n*ms for name,n,ms in rows}
     assert times['windup']==windup
-    assert times['attack_side']==active+recovery
+    assert times['attack_side']==windup+active+recovery
     events=module.ACTOR_METADATA['animation_bindings']['action.melee.primary']['events']
-    assert events[0]['t']==0.
-    assert events[1]['t']==pytest.approx(active/(active+recovery))
+    assert events[0]['t']==pytest.approx(windup/times['attack_side'])
+    assert events[1]['t']==pytest.approx((windup+active)/times['attack_side'])
     x0,_,x1,y1=module.BODY_BOX
     book=build_rig_flipbook(module.TARGET_NAME,rows,module._render_frame,None,
                             ((x0+x1-1)/2,y1-1),module.FRAME_SIZE,(),paint=False)
