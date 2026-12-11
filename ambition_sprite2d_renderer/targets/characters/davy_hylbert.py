@@ -188,18 +188,18 @@ NEAR_EYE = (1.6, -0.4)
 FAR_EYE = (7.0, -0.6)
 
 
-def _shape(d) -> None:
+def _shape(d, K=K) -> None:
     # The beard, to a point; and a little white hair at the back of his head.
     K.poly(d, [K.at(-1.0, 5.0), K.at(9.0, 5.6), K.at(8.6, 10.0), K.at(6.0, 14.6), K.at(4.4, 16.6), K.at(2.0, 13.0), K.at(-0.6, 9.0)], WHITE)
     K.oval(d, K.at(-5.6, 1.0), 3.6, 5.0, WHITE)
 
 
-def _under(d) -> None:
+def _under(d, K=K) -> None:
     K.poly(d, [K.at(-3.4, -8.0), K.at(-3.6, -1.6), K.at(-6.4, -1.6), K.at(-7.0, 3.6), K.at(-5.2, 4.8), K.at(-4.8, 6.6), K.at(-20.0, 6.6), K.at(-20.0, -8.0)], BEARD)
     K.line(d, [K.at(-5.6, -4.0), K.at(-8.0, 0.0), K.at(-7.6, 4.0)], BEARD_DARK, 0.6)
 
 
-def _over(d) -> None:
+def _over(d, K=K, *, animated=False) -> None:
     for (cx, cy), r in ((NEAR_EYE, 2.8), (FAR_EYE, 2.0)):
         K.oval(d, K.at(cx, cy), r, r, LENS)
     # His moustache, wide; and the beard under it.
@@ -208,10 +208,11 @@ def _over(d) -> None:
     K.line(d, [K.at(1.6, 7.4), K.at(6.0, 6.8), K.at(10.0, 7.0)], BEARD_DARK, 0.6)
     for x0, y0, x1, y1 in ((2.4, 9.6, 3.6, 14.0), (5.4, 9.6, 5.0, 14.6)):
         K.line(d, [K.at(x0, y0), K.at(x1, y1)], BEARD_DARK, 0.5)
-    K.line(d, [K.at(3.6, 8.6), K.at(5.6, 9.2), K.at(7.6, 8.6)], (140, 80, 84, 255), 0.7)
+    if not animated:
+        K.line(d, [K.at(3.6, 8.6), K.at(5.6, 9.2), K.at(7.6, 8.6)], (140, 80, 84, 255), 0.7)
 
 
-def _glasses():
+def _glasses(K=K):
     def paint(d) -> None:
         for (cx, cy), r in ((NEAR_EYE, 2.8), (FAR_EYE, 2.0)):
             K.oval(d, K.at(cx, cy), r, r, None, FRAME, 0.6)  # type: ignore[arg-type]
@@ -221,7 +222,7 @@ def _glasses():
     return K.piece(("hylbert_glasses",), paint)
 
 
-def _hat():
+def _hat(K=K):
     """The summer hat: a pale crown with a dent, a dark band, a brim that
     comes down a little in front."""
 
@@ -340,14 +341,14 @@ def _front_suit(d) -> None:
         K.line(d, [K.at(5.6 * sx, -20.0), K.at(5.6 * sx, 9.0)], SUIT_DARK, 0.7)
 
 
-def _front_hat_shape(d) -> None:
+def _front_hat_shape(d, K=K) -> None:
     # The hat, its brim wider than his head; and his beard, to his collar.
     K.rrect(d, K.home[0] - 7.6, K.home[1] - 16.6, K.home[0] + 7.6, K.home[1] - 7.0, 2.6, WHITE)
     K.oval(d, K.at(0.0, -7.4), 12.6, 2.6, WHITE)
     K.poly(d, [K.at(-6.6, 4.0), K.at(6.6, 4.0), K.at(5.4, 12.0), K.at(0.0, 16.0), K.at(-5.4, 12.0)], WHITE)
 
 
-def _front_hat(d) -> None:
+def _front_hat(d, K=K) -> None:
     K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, -6.0), K.at(-20.0, -6.0)], HAT)
     K.poly(d, [K.at(-20.0, -10.4), K.at(20.0, -10.4), K.at(20.0, -8.4), K.at(-20.0, -8.4)], BAND)
     K.line(d, [K.at(-12.0, -6.0), K.at(12.0, -6.0)], HAT_DARK, 0.9)
@@ -355,11 +356,12 @@ def _front_hat(d) -> None:
         K.poly(d, [K.at(6.0 * sx, -5.6), K.at(9.0 * sx, -5.6), K.at(9.0 * sx, 1.0), K.at(7.0 * sx, 1.0)], BEARD)
 
 
-def _front_beard(d) -> None:
+def _front_beard(d, K=K, *, animated=False) -> None:
     K.poly(d, [K.at(-7.0, 3.6), K.at(-3.6, 5.6), K.at(0.0, 5.0), K.at(3.6, 5.6), K.at(7.0, 3.6), K.at(5.6, 12.0), K.at(0.0, 16.0), K.at(-5.6, 12.0)], BEARD)
     for x in (-3.0, 0.0, 3.0):
         K.line(d, [K.at(x, 8.0), K.at(x * 0.8, 13.0)], BEARD_DARK, 0.5)
-    K.line(d, [K.at(-2.4, 8.6), K.at(0.0, 9.2), K.at(2.4, 8.6)], (150, 90, 90, 255), 0.7)
+    if not animated:
+        K.line(d, [K.at(-2.4, 8.6), K.at(0.0, 9.2), K.at(2.4, 8.6)], (150, 90, 90, 255), 0.7)
     for sx in (-1.0, 1.0):
         K.oval(d, K.at(3.4 * sx, -0.6), 2.9, 2.9, LENS, FRAME, 0.8)
         K.line(d, [K.at(6.2 * sx, -0.8), K.at(8.0 * sx, -1.4)], FRAME, 0.7)

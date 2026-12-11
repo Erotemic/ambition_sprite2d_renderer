@@ -430,6 +430,8 @@ class Outfit:
     #: Tunic skirt extension below the crotch as a fraction of trunk length.
     tunic_extension: float = 0.32
     top_bagginess: float = 0.0
+    #: Period three-piece suit: open jacket, bow tie and watch chain.
+    suit_style: str = "lounge"
 
 
 @dataclass
@@ -562,6 +564,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("outfit", "hood"): "none",
     ("outfit", "outer_cut"): "classic",
     ("outfit", "outer_finish"): "plain",
+    ("outfit", "suit_style"): "lounge",
     ("outfit", "eyewear_color"): "",
     ("outfit", "eyewear_weight"): 1.0,
     ("hair", "beard_width"): 1.0,
@@ -722,6 +725,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "outfit.neckline": NECKLINES,
     "outfit.outer": OUTERS,
     "outfit.outer_length": OUTER_LENGTHS,
+    "outfit.suit_style": ("lounge", "period"),
     "outfit.bottom": BOTTOMS,
     "outfit.shoes": SHOES,
     "outfit.hat": HATS,
