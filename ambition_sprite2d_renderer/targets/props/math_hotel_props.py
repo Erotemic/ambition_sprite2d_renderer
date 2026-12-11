@@ -12,11 +12,15 @@ Drawn in each room's coordinates (`_district_props`) on the numbers of
   it whose rows of hooks run off to a point and never end, a chandelier, the
   lift's plaque (its doors are `math_hotel_lift_doors`), the ballroom door, the cold arch of the haunted
   spectral wing, and the passage to floor 0's rooms.
-- `math_hotel_corridor_room`: a floor's corridor (1600 x 448, floor y 384):
-  patterned paper, a runner, a brass number plate over each of the six doors
-  (the doors are drawn by their zones), sconces. Its west end is open to the
-  lobby on floor 0 and is the lift's landing on every other floor; its east
-  end is a wall.
+- `math_hotel_corridor_floor`: a corridor's floor in section (1600 x 160 under
+  y 480): a patterned runner on oak boards over a mahogany skirt.
+- `math_hotel_corridor_room`: a floor's corridor (1600 x 640, floor y 480):
+  damask over wainscot under a lowered ceiling, a brass number plate over each
+  of the six doors (the doors are drawn by their zones), sconces, and at the
+  east end the stairwell: a carpeted stair with a brass rail up 96 to a
+  landing whose arch leads to the floor above. An arch at the west end is the
+  way in from the floor below (from the lobby on floor 0). The hotel is a
+  helix, unrolled: holding right climbs floor after floor.
 
 - `math_hotel_lift_doors`: the lift's doors (120 x 200, the floor at the
   bottom; the doorway 88 x 156 at x 16): a brass surround, two brass leaves
@@ -60,9 +64,15 @@ DOOR_X = 2136
 # The lobby.
 LOBBY_W, LOBBY_H, LOBBY_FLOOR, LOBBY_CEILING = 1280, 576, 512, 32
 DESK_X0, DESK_X1, DESK_TOP = 520, 760, 464
-# The corridor.
-CORR_W, CORR_H, CORR_FLOOR, CORR_CEILING = 1600, 448, 384, 32
-CORR_DOORS = tuple(range(160, CORR_W - 100, 240))
+# The corridor (`make_specs.py` `corridor_shell`): a camera's height and a
+# stair's rise tall; the stair climbs at its east end to the next floor.
+CORR_W, CORR_H, CORR_FLOOR, CORR_CEILING = 1600, 640, 480, 32
+CORR_DOORS = tuple(220 + 190 * k for k in range(6))
+STAIR_RISE, STAIR_RUN, STAIR_TOP = 96, 256, 112
+STAIR_X0 = CORR_W - STAIR_TOP - STAIR_RUN
+STAIR_X1 = STAIR_X0 + STAIR_RUN
+CORR_SOFFIT = CORR_CEILING + STAIR_RISE
+STAIR_STEPS = 6
 
 
 def infinity(c, cx, cy, rx, colour, width=1.4, glow=0.0):
@@ -232,26 +242,101 @@ def lobby_room(c, k):
 
 
 def corridor_room(c, k):
-    """The corridor that goes on."""
+    """A floor's corridor: damask over wainscot under a lowered ceiling, the
+    brass frames of the six room numbers, sconces, and at the east end the
+    stairwell: a carpeted stair with a brass rail up to the landing, where
+    the next floor begins."""
     x0, x1, g = 0, CORR_W, CORR_FLOOR
+    top = g - STAIR_RISE
     k.ground = g
-    wall = c.mask(box(x0, CORR_CEILING, x1, g))
+    # The wall: under the soffit over the corridor, to the ceiling over the
+    # stairwell.
+    wall = c.mask(lambda p: (p.rect(x0, CORR_SOFFIT, STAIR_X0, g), p.rect(STAIR_X0, CORR_CEILING, x1, g)))
     c.put(wall, (150, 60, 66))
-    # Damask: a repeating lozenge.
     lz = ((np.abs(((c.x % 36) - 18)) / 18 + np.abs(((c.y % 48) - 24)) / 24) < 0.5).astype(np.float32)
     c.put(wall * lz, (170, 80, 84), 0.7)
-    panels(c, x0, g - 90, x1, g, WOOD, 20, "corr_wainscot")
-    c.put(c.mask(box(x0, CORR_CEILING, x1, CORR_CEILING + 14)), WOOD_DARK)
-    c.put(c.mask(box(x0, g - 4, x1, g)), CLARET)
+    # The soffit's face, and the cornices.
+    c.put(c.mask(box(x0, CORR_CEILING, STAIR_X0, CORR_SOFFIT)), CREAM)
+    c.tone(c.mask(box(x0, CORR_CEILING, STAIR_X0, CORR_SOFFIT)) * ((c.x // 64) % 2).astype(np.float32), 0.05)
+    c.put(c.mask(box(x0, CORR_SOFFIT, STAIR_X0, CORR_SOFFIT + 14)), WOOD_DARK)
+    c.put(c.mask(box(x0, CORR_SOFFIT + 14, STAIR_X0, CORR_SOFFIT + 17)), GOLD)
+    c.put(c.mask(box(STAIR_X0, CORR_CEILING, x1, CORR_CEILING + 14)), WOOD_DARK)
+    c.put(c.mask(box(STAIR_X0, CORR_CEILING + 14, x1, CORR_CEILING + 17)), GOLD)
+    c.put(c.mask(box(STAIR_X0 - 6, CORR_CEILING, STAIR_X0, CORR_SOFFIT + 17)), WOOD_DARK)
+    # The wainscot along the corridor, and along the stair, its top
+    # following the stair's line.
+    panels(c, x0, g - 90, STAIR_X0, g, WOOD, 16, "corr_wainscot")
+    rail = lambda x: g - (x - STAIR_X0) / STAIR_RUN * STAIR_RISE  # noqa: E731
+    c.put(c.mask(lambda p: p.poly([(STAIR_X0, g - 90), (STAIR_X1, top - 90), (x1, top - 90), (x1, g), (STAIR_X0, g)])), WOOD)
+    c.put(c.mask(lambda p: p.line([(STAIR_X0, g - 90), (STAIR_X1, top - 90), (x1, top - 90)], 3.0)), WOOD_DARK)
+    c.put(c.mask(box(x0, g - 4, STAIR_X0, g)), CLARET)
+    # The stair: treads and carpeted risers, with the dark stringer under
+    # them to the floor; the landing's face.
+    run = STAIR_RUN / STAIR_STEPS
+    rise = STAIR_RISE / STAIR_STEPS
+    c.put(c.mask(lambda p: p.poly([(STAIR_X0, g), (STAIR_X1, top), (STAIR_X1, g)])), WOOD_DARK)
+    for i in range(STAIR_STEPS):
+        sx0, sx1 = STAIR_X0 + i * run, STAIR_X0 + (i + 1) * run
+        sy = g - (i + 1) * rise
+        c.put(c.mask(box(sx0, sy, sx1, sy + rise)), CLARET)
+        c.put(c.mask(box(sx0 + 8, sy, sx1, sy + rise)), (150, 40, 56))
+        c.put(c.mask(box(sx0, sy, sx1 + 2, sy + 3)), WOOD_LIGHT)
+    panels(c, STAIR_X1, top, x1, g, WOOD_DARK, 2, "stair_landing")
+    edge_line(c, STAIR_X1, x1, top, WOOD_LIGHT, 4)
+    # The brass handrail on its balusters, up the stair and along the landing.
+    hand = 64
+    c.put(c.mask(lambda p: p.line([(STAIR_X0 - 20, g - hand), (STAIR_X0, g - hand), (STAIR_X1, top - hand), (x1, top - hand)], 2.4)), BRASS)
+    for i in range(STAIR_STEPS + 1):
+        bx = STAIR_X0 + i * run
+        by = rail(min(bx, STAIR_X1)) if bx <= STAIR_X1 else top
+        c.put(c.mask(box(bx - 1, by - hand, bx + 1, by)), BRASS, 0.9)
+    c.put(c.mask(lambda p: p.ellipse(STAIR_X0 - 20, g - hand, 4, 4)), BRASS)
+    c.put(c.mask(box(STAIR_X0 - 22, g - hand, STAIR_X0 - 18, g)), BRASS)
+    # The way up at the landing's end: an arch into the floor above.
+    ax = x1 - 52
+    c.put(c.mask(lambda p: p.arch(ax - 44, top - 120, x1, top)), BRASS)
+    c.put(c.mask(lambda p: p.arch(ax - 38, top - 114, x1, top)), (60, 26, 34))
+    c.light(c.mask(lambda p: p.ellipse(x1 - 10, top - 50, 40, 60), blur=20), (255, 220, 160), 0.35)
+    lobby_plaque(c, ax - 6, top - 146, 86, "UP")
+    # The way in at the west end: an arch from the floor below.
+    c.put(c.mask(lambda p: p.arch(0, g - 120, 44, g)), BRASS)
+    c.put(c.mask(lambda p: p.arch(0, g - 114, 38, g)), (60, 26, 34))
     # The brass frames for the room numbers (the doors are drawn by their
     # zones, so a floor without a room shows no door).
     for dx in CORR_DOORS:
         c.put(c.mask(box(dx - 32, g - 188, dx + 32, g - 148)), BRASS)
         c.put(c.mask(box(dx - 29, g - 185, dx + 29, g - 151)), WOOD_DARK)
     # Sconces between the room numbers.
-    for sx in [d + 120 for d in CORR_DOORS[:-1]]:
-        c.put(c.mask(lambda p: (p.rect(sx - 1, CORR_CEILING + 90, sx + 1, CORR_CEILING + 110), p.poly([(sx - 7, CORR_CEILING + 90), (sx + 7, CORR_CEILING + 90), (sx + 4, CORR_CEILING + 78), (sx - 4, CORR_CEILING + 78)]))), BRASS)
-        c.light(c.mask(lambda p: p.ellipse(sx, CORR_CEILING + 84, 30, 34), blur=10), (255, 220, 160), 0.45)
+    for sx in [d + 95 for d in CORR_DOORS[:-1]]:
+        c.put(c.mask(lambda p: (p.rect(sx - 1, CORR_SOFFIT + 70, sx + 1, CORR_SOFFIT + 90), p.poly([(sx - 7, CORR_SOFFIT + 70), (sx + 7, CORR_SOFFIT + 70), (sx + 4, CORR_SOFFIT + 58), (sx - 4, CORR_SOFFIT + 58)]))), BRASS)
+        c.light(c.mask(lambda p: p.ellipse(sx, CORR_SOFFIT + 64, 30, 34), blur=10), (255, 220, 160), 0.45)
+    # A lamp over the stair.
+    lx = STAIR_X0 + STAIR_RUN // 2
+    c.put(c.mask(box(lx - 0.8, CORR_CEILING + 17, lx + 0.8, CORR_CEILING + 60)), BRASS)
+    c.put(c.mask(lambda p: p.ellipse(lx, CORR_CEILING + 66, 14, 8)), GOLD)
+    c.light(c.mask(lambda p: p.ellipse(lx, CORR_CEILING + 120, 140, 110), blur=40), (255, 220, 160), 0.2)
+
+
+def corridor_floor(c, k):
+    """A corridor's floor, in section: a patterned runner on oak boards over
+    a deep mahogany skirt with brass studs (the floor is a stair's rise
+    deeper than a room's, so the camera can follow a walker up the stair)."""
+    x0, x1, g, b = 0, CORR_W, CORR_FLOOR, CORR_H
+    k.ground = g
+    c.put(c.mask(box(x0, g, x1, b)), WOOD_DARK)
+    c.tone(c.mask(box(x0, g, x1, b)) * (c.noise(("corr_floor", "grain"), 8, 40, 2) - 0.5), 0.18)
+    # The boards' edge and the runner on them.
+    c.put(c.mask(box(x0, g, x1, g + 6)), WOOD_LIGHT)
+    c.put(c.mask(box(x0, g + 6, x1, g + 18)), CLARET)
+    lozenge = ((np.abs(((c.x % 24) - 12)) / 12 + np.abs(((c.y - g - 12) / 5))) < 0.7).astype(np.float32)
+    c.put(c.mask(box(x0, g + 8, x1, g + 16)) * lozenge, GOLD, 0.8)
+    c.put(c.mask(box(x0, g + 18, x1, g + 21)), GOLD)
+    # The skirt: panels, studs, and a shadow under the runner.
+    panels(c, x0, g + 30, x1, b - 12, (88, 46, 34), 20, "corr_skirt")
+    c.put(c.mask(lambda p: [p.ellipse(x, g + 25, 2.2, 2.2) for x in range(16, CORR_W, 48)]), BRASS)
+    c.put(c.mask(box(x0, b - 12, x1, b)), (40, 22, 18))
+
+
 def hotel_chair(c, _k):
     g = LOBBY_FLOOR
     ax = 430
@@ -455,6 +540,7 @@ PIECES: Dict[str, Piece] = {
     "math_hotel_entrance": Piece((BAY_X0, VAULT, BAY_X1, STREET), hotel_entrance),
     "math_hotel_lobby_room": Piece((16, LOBBY_CEILING, LOBBY_W - 16, LOBBY_FLOOR), lobby_room),
     "math_hotel_corridor_room": Piece((0, CORR_CEILING, CORR_W, CORR_FLOOR), corridor_room),
+    "math_hotel_corridor_floor": Piece((0, CORR_FLOOR, CORR_W, CORR_H), corridor_floor),
     "math_hotel_lift_shaft": Piece((16, 0, SHAFT_W - 16, SHAFT_H), lift_shaft),
     "math_hotel_lift_cabin": Piece((16, CABIN_CEILING, CABIN_W - 16, CABIN_FLOOR), lift_cabin),
 }
