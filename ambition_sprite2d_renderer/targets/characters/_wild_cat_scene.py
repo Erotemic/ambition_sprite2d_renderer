@@ -202,6 +202,25 @@ class Rest:
     phases: tuple[float, float, float, float] = (.5,.75,0.,.25)
 
 
+def pounce_rows(frame_ms, recovery_frames):
+    return [
+        ('attack_side', 11 + recovery_frames, frame_ms) if row[0] == 'attack_side' else row
+        for row in K.ENEMY_ROWS
+        if row[0] != 'windup'
+    ]
+
+
+def pounce_sample(anim, i, n):
+    """Use eight startup frames, three extended frames, and a landing."""
+    if anim != 'attack_side':
+        return anim, i, n
+    if i < 7:
+        return 'windup', i, 8
+    if i < 13:
+        return 'attack_side', i - 7, 6
+    return 'idle', 0, 6
+
+
 def render(size, ground, rest, body, head, leg, tail, anim, i, n, tune=None):
     """Position independent anatomical artwork using the existing enemy clips.
 

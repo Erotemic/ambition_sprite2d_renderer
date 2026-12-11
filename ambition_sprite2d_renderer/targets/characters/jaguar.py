@@ -24,7 +24,7 @@ from ._wild_cat_scene import at, segment, INK
 
 TARGET_NAME = "jaguar"
 FRAME_SIZE = (160, 128)
-ROWS = K.ENEMY_ROWS
+ROWS = V.pounce_rows(60, 9)
 GROUND = 122.0
 ACTOR_METADATA = A.enemy_metadata(
     TARGET_NAME, "Jaguar", "first_maize", "Quadruped", "Large", "Medium", "Walk", ["cat", "jaguar", "pounce"],
@@ -165,7 +165,7 @@ def _tail(c,p):
         c.line(f'M -41 -48 C -51 -46 -55 -37 -58 {-30+t*.4}',LIGHT,.8)
 
 def _render_frame(anim,i,n):
-    return V.render(FRAME_SIZE,GROUND,REST,_body,_head,_leg,_tail,anim,i,n)
+    return V.render(FRAME_SIZE,GROUND,REST,_body,_head,_leg,_tail,*V.pounce_sample(anim,i,n))
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
