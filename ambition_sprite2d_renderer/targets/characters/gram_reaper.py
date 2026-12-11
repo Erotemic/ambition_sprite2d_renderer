@@ -429,12 +429,17 @@ def draw_robe(layer: Image.Image, pose: Pose) -> None:
         bone_path(_curve([(side*2,65),(side*8,66),(side*12,70),(side*8,75)],steps=4),2.1,True)
     # A compact Gram seal near the clavicles, leaving the ribcage readable.
     core=q(0,12)
-    radius=8.6+3.0*e
+    radius=8.6+5.2*e
     outer=[add(core,(radius*math.sin(k*math.tau/8),-radius*math.cos(k*math.tau/8))) for k in range(8)]
     _panel(robe,outer,(120,96,171,255),(26,16,53,255),add(core,(-7,-8)),add(core,(7,8)),edge=TRIM,width=1.3)
     inner_seal=[_mix(core,v,.74) for v in outer]
     d.polygon([_s(v) for v in inner_seal],fill=(14,8,33,255))
-    light=tuple(round(a+(b-a)*e) for a,b in zip((195,211,255,255),(255,219,139,255)))
+    light=tuple(round(a+(b-a)*e) for a,b in zip((148,157,208,255),(255,229,159,255)))
+    if e > 0:
+        # The warm light spills through the ribs and interrupts the purple
+        # silhouette; the whole torso, not this little seal, is damageable.
+        _glow(robe,lambda g:g.ellipse((*_s(add(core,(-13,-13))),*_s(add(core,(13,13)))),
+              fill=_a((255,186,66,255),.42*e)),7.0)
     _glow(robe,lambda g:g.polygon([_s(v) for v in inner_seal],fill=_a(light,.15+.72*e)),2.8+2*e)
     for side in (-1,1):
         _contour(robe,[add(core,(side*3,-4)),add(core,(side*5,-4)),add(core,(side*5,4)),add(core,(side*3,4))],light,1.1)
@@ -810,12 +815,25 @@ def _spectral_dissolve(img: Image.Image, pose: Pose) -> Image.Image:
     return out
 
 
+def has_cast_graph(pose: Pose) -> bool:
+    """Small, violet casting geometry, never the actual defensive basis.
+
+    The live basis consists of separate hittable entities and runtime links.
+    A collapsed body may not show a second, apparently intact constellation.
+    """
+    return pose.exposed == 0 and (
+        pose.formation in ("projection", "volley", "sweep")
+        or pose.null_split > 0 or pose.dissolve > 0 or pose.charge > 0
+    )
+
+
 def draw_reaper(pose: Pose) -> Image.Image:
     img=Image.new("RGBA",(FRAME_SIZE[0]*SUPER,FRAME_SIZE[1]*SUPER))
     c=pose.centre
     graph=replace(pose,fade=max(pose.fade,.85*pose.dissolve))
     _glow(img,lambda g:g.ellipse((*_s(add(c,(-65,-92))),*_s(add(c,(60,82)))),fill=_a(GLOW,.075*(1-.75*pose.exposed)*max(pose.fade,.5*pose.dissolve))),13.)
-    draw_constellation(img,graph,edges_only=True)
+    if has_cast_graph(pose):
+        draw_constellation(img,graph,edges_only=True)
     # Draw the trail behind the actor and weapon. It originates in the real blade path.
     draw_graph_cut_slash(img,pose)
     if pose.fade>.02 or pose.dissolve>0:
@@ -849,7 +867,8 @@ def draw_reaper(pose: Pose) -> Image.Image:
         x+=math.sin(y*.07+phase*math.tau)*7
         r=.65+1.05*rng.random()
         d.ellipse((*_s(add((x,y),(-r,-r))),*_s(add((x,y),(r,r)))),fill=_a(NODE,(.25+.3*v)*max(.3,pose.fade)))
-    draw_constellation(img,graph,edges_only=False)
+    if has_cast_graph(pose):
+        draw_constellation(img,graph,edges_only=False)
     draw_projection(img,pose)
     draw_null_space(img,pose)
     draw_edge_volley(img,pose)
@@ -943,10 +962,10 @@ def _base_pose(animation: str, i: int, n: int) -> Pose:
                            graph_spread=1.08, eye_glow=1.0, expression="fury")
         return replace(base, lean=22, hood_tilt=12, scythe=108, near_arm=(55,32),
                        far_arm=(-20,20), null_split=.7, graph_cut=.65,
-                       eye_glow=.38, exposed=.65, expression="pain")
+                       eye_glow=.56, exposed=0.0, expression="menace")
     if animation == "exposed":
-        # Frames 0-12: the same open-state language after each move.
-        # Frames 13-15: guard visibly reconstitutes during the ascent.
+        # Frames 0-12: only when the actual defensive basis is incomplete.
+        # Frames 13-15: only after all three bodies are confirmed alive.
         k = min(1.0, max(0.0, (i-12)/3))
         e = 1.0-k
         slump = (20 + 2*math.sin(i*.6))*e

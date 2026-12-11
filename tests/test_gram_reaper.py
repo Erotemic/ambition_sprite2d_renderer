@@ -35,7 +35,7 @@ def test_null_space_separates_graph_instead_of_reusing_enrage():
     assert split[7][0] < closed[7][0]
 
 
-def test_exposed_state_tracks_existing_guard_window():
+def test_exposed_state_tracks_observed_basis_guard():
     for i in range(13):
         assert pose("exposed", i).exposed == 1
         assert pose("exposed", i).graph_cut > 0
@@ -127,3 +127,12 @@ def test_grip_and_neutral_endpoint_agree():
         for i in range(n):
             p = pose(row, i)
             assert g.math.dist(g._hand(p, True), g._scythe_top(p)) == pytest.approx(65)
+
+
+def test_cast_geometry_does_not_masquerade_as_a_guard():
+    assert not g.has_cast_graph(pose("idle", 0))
+    assert not g.has_cast_graph(pose("walk", 3))
+    assert all(not g.has_cast_graph(pose("exposed", i)) for i in range(16))
+    assert g.has_cast_graph(pose("edge_volley", 4))
+    assert g.has_cast_graph(pose("null_space", 8))
+    assert all(pose("null_space", i).exposed == 0 for i in range(12))
