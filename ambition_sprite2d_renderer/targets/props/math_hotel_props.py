@@ -112,7 +112,6 @@ def hotel_entrance(c, k):
     cx = (dx0 + dx1) / 2
     c.put(c.mask(lambda p: p.ellipse(cx, top + 23, 19, 10)), WOOD_DARK)
     infinity(c, cx, top + 23, 13, GOLD, 1.6, glow=.32)
-    lettering(c, "HYLBERT", cx, top + 34, 6, WOOD_DARK)
 def hotel_planter(c, _k):
     c.put(c.mask(lambda p: p.poly([(3, 34), (21, 34), (18, 50), (6, 50)])), (165, 85, 56))
     molding(c, 3, 21, 34, 4, (191, 103, 65))
