@@ -57,6 +57,8 @@ def test_native_parts_and_face_channels(drawings):
         parts={p.name:p for p in dv.parts}
         assert parts['head'].bone=='head'
         assert parts['head'].els
+        assert parts['head_hair'].bone=='head'
+        assert parts['head_hair'].z>parts['head'].z
         assert 'neck_upper' in parts
         assert parts['torso__outer'].feature=='outer:coat'
         assert all(any(p.bone==b and p.feature=='outer:coat' for p in dv.parts) for b in PANEL_BONES)
@@ -84,16 +86,13 @@ def test_native_parts_and_face_channels(drawings):
 
 
 @pytest.mark.parametrize('view,painters',[(VIEWS[0],legacy.front_painters),(VIEWS[1],legacy.head_painters)])
-def test_canonical_head_and_original_expression_painters(view,painters):
+def test_refined_head_and_original_expression_painters(view,painters):
     f=build(character_spec()); ctx=make_ctx(f,view,Canvas(1.,(0.,0.)))
     parts={p.name:p for p in head_parts(ctx,[],view_joints(f,view))}
     head,eyes,brows,mouth=painters(VectorKit(f'galwah-{view.key}-legacy'))
-    # The three-quarter cel is canonical. The frontal head alone receives
-    # the angular crown correction; its expression painters stay original.
-    if view.key=='front_3q':
-        assert parts['head'].els[0].xml==head()
-    else:
-        assert parts['head'].els[0].xml!=head()
+    # The concept-art pass intentionally refines both silhouettes; retain
+    # the original eyes, brows and mouth painters byte-for-byte.
+    assert parts['head'].els[0].xml!=head()
     assert parts[face.eyes_part('neutral')].els[0].xml==eyes('open')
     assert parts[face.brows_part('neutral')].els[0].xml==brows(-1)
     assert parts[face.mouth_part('neutral','rest')].els[0].xml==mouth('flat')
@@ -123,3 +122,23 @@ def test_standard_fk_preserves_sewn_panel_channels(drawings,tmp_path):
         for bone in PANEL_BONES:
             for channel in ('x','y','scale_y'):
                 assert math.isfinite(p[f'bone.{bone}.{channel}'])
+
+
+@pytest.mark.parametrize('view', VIEWS, ids=lambda v:v.key)
+def test_bald_head_is_independent_of_hair(view):
+    from ambition_sprite2d_renderer.experiments.galwah_chargen import cartoon_head as h
+    f=build(character_spec()); ctx=make_ctx(f,view,Canvas(1.,(0.,0.)))
+    parts={p.name:p for p in head_parts(ctx,[],view_joints(f,view))}
+    k=VectorKit(f'galwah-{view.key}-legacy')
+    if view.key.startswith('back'):
+        bald=h.rear_head(k,view.key)
+    else:
+        painter={'front':h.front_painters,'front_3q':h.oblique_painters,'side':h.side_painters}[view.key]
+        bald=painter(k)[0]()
+    hair=h.hair_art(k,view.key)
+    # The skull is complete before any hair geometry is evaluated. Both
+    # use ordinary editable vector art, independently bound to the head.
+    assert parts['head'].els[0].xml==bald
+    assert parts['head_hair'].els[0].xml==hair
+    assert parts['head_hair'].els[0].transform==parts['head'].els[0].transform
+    assert '#'+''.join(f'{v:02x}' for v in legacy.HAIR[:3]) not in bald

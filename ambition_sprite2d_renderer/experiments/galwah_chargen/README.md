@@ -46,3 +46,65 @@ weapon IK, projectile spawning or gameplay timing. The original production
 rows stay intact. The opt-in study is not
 published as the production actor. Use the experiment entry point rather
 than the plain spec loader to obtain the authored face and attachments.
+
+## Concept-art field gear
+
+The frock coat has a more visible opening, brass front and sleeve buttons,
+a standing collar, a buttoned back waist tab and a cream shirt cuff reveal.
+`shoe_style: tailored` is an opt-in leather shoe finish, keeping the old
+foot ground plane and using the same projected footwear surface.
+
+`sidearm.py` draws the belt and buckle, leather right-hip holster, and the
+visible pistol grip in body-space coordinates. The exposed grip and held
+pistol switch on complementary visibility tracks. The duel uses a grip
+contact derived from the holster artwork at both the draw and return;
+its authored firing phase remains unchanged, but the clip allows extra
+frames for reholstering. This is visual articulation, not item IK or a
+change to gameplay. The period-inspired pistol artwork has brass scroll
+marks; a literal engraving is not legible at game resolution.
+
+`write()` produces five ordinary rigs and five mirror-source rigs, with
+independent compiled motion for the physical right hand. A sheet publisher
+must use the mirror-source rigs for left-facing rows, rather than flip the
+ordinary artwork. This preserves the holster's handedness. The head art,
+production sprite target, and actor bindings have not been changed.
+
+
+## Concealed holster and swept hair
+
+The holster is now on the belt surface, below the visible outer coat
+parts, not attached to the outer coat. It is never brought forward to fake
+a reveal. Three discrete authored coat cuts use the same sewn waist and
+existing panel FK: closed, partly swept and swept back. `coat_reveal`
+shows an idle coat adjustment; the walk/run and duel choose the cuts on
+the authored clock. This is shape-bank animation, not cloth simulation.
+
+The cream collared shirt is the default; the earlier waistcoat/cravat art
+is retained as an optional inner layer (`galwah_waistcoat_vis`). To review
+Galwah without the outer coat, generate the same rig with coat-only layers
+hidden in every clip:
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.galwah_chargen /tmp/galwah --clips idle walk duel coat_reveal
+python -m ambition_sprite2d_renderer.experiments.galwah_chargen /tmp/galwah-coatless --coatless --clips idle walk duel
+```
+
+The hair uses curved, layered locks in all five authored head views, and
+the native three-quarter/profile noses are softened. The original eye,
+brow and mouth expression recipes remain unchanged. No live wardrobe
+switch, coat-removal animation or production actor bindings are added.
+
+## Independent skull and hair
+
+The five directional heads have rounded bald skulls, with the nose, jaw
+and ears attached to the skin silhouette. `head_hair` is separately
+painted in hair colors and bound to the same head bone, with a closed
+outer-lock and hairline contour. Hiding that layer leaves a complete
+bald head; the original facial-expression channels are unchanged. The
+lock tips are moderated relative to the first swept-hair study.
+
+Solid garment rings now interpolate the coverage boundary between angular
+samples instead of snapping to a sampled point. The swept coat starts its
+lower-front release after the sewn torso overlap; the three coat cuts and
+existing panel bones remain unchanged. This is still a discrete cut bank,
+not continuous cloth deformation.

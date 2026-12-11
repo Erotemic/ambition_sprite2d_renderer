@@ -410,14 +410,14 @@ def _stride_root_up(k: Kit, feet: Dict[str, Foot], clearance: float) -> float:
     tuning a different bob for every character. Row planting still removes
     residual projection/raster offsets; it must not plant flight frames.
     """
-    from .wear import foot_points
+    from .wear import foot_points, shoe_size
 
     fig = k.fig
     bottoms = []
     for side, foot in feet.items():
         ankle = fig.joints[f"{side}_ankle"]
         hip = fig.joints[f"{side}_hip"]
-        sole, _, _ = foot_points(fig, side, 1.14 if fig.spec.outfit.shoe_style == "chunky" else 1.)
+        sole, _, _ = foot_points(fig, side, shoe_size(fig))
         a = math.radians(foot.toe)
         extent = max((q[1]-ankle[1])*math.cos(a) + (q[2]-ankle[2])*math.sin(a) for q in sole)
         bottoms.append(hip[1] + foot.at[1] + extent)

@@ -165,11 +165,20 @@ def jacket_details(ctx, p, shell, edge, hem):
         surface_polyline(ctx,p,shell,[(a0+(a1-a0)*i/12,y-.009*T*i/12) for i in range(13)],shade(o.outer_color,.40),FINE*.72)
 
 
-def frock_opening(fig, shell):
+def frock_opening(fig, shell, *, sweep=0.):
     """High collar, close chest and a released waist on a period coat."""
     def width_scale(y):
         return .64+.48*smoothstep(fig.y_under, fig.y_belt, y)
-    return opening_edge(fig, shell, 17., 17., width_scale=width_scale)
+    edge = opening_edge(fig, shell, 25., 17., width_scale=width_scale)
+    if not sweep:
+        return edge
+    def swept(y, inset=0.):
+        # A swung-open placket rotates away from the waist. Keep the collar
+        # and chest attached, and use the same cut on the sewn lower panels.
+        w = sweep*smoothstep(fig.y_chest+.015*fig.T, fig.y_belt-.09*fig.T, y)
+        a = edge(y, inset)
+        return a + w*max(0., 76.-edge(y))
+    return swept
 
 
 def frock_details(ctx, pt, shell, edge, bottom):
@@ -178,13 +187,29 @@ def frock_details(ctx, pt, shell, edge, bottom):
     T, k = fig.T, fig.k
     for sign in (-1., 1.):
         for i in range(3):
-            y=fig.y_chest+.025*T+i*.085*T
+            y=fig.y_chest+.01*T+i*.095*T
             if y >= bottom-.025*T:
                 continue
-            a=sign*edge(y,2.0*k)
-            if visible(ctx,a,.25):
-                pt.dot(ctx.p(shell.point(a,y,.22*k)),.49*k,INK)
-                pt.dot(ctx.p(shell.point(a,y,.28*k)),.34*k,'#f0ce76')
+            a=sign*edge(y,1.75*k)
+            if visible(ctx,a,.18):
+                pt.dot(ctx.p(shell.point(a,y,.22*k)),.91*k,'#61462e')
+                pt.dot(ctx.p(shell.point(a,y,.30*k)),.72*k,'#e9ad43')
+                x,z=ctx.p(shell.point(a,y,.34*k))
+                pt.dot((x-.18*k,z-.20*k),.25*k,'#ffe3a1')
         ys=[fig.y_nb+.04*T+(bottom-fig.y_nb-.06*T)*i/24 for i in range(25)]
         surface_polyline(ctx,pt,shell,[(sign*edge(y,.5*k),y) for y in ys],
                          shade(fig.spec.outfit.outer_color,.34),FINE*.65)
+
+
+def frock_back_tab(ctx, pt, shell):
+    """Buttoned waist tab follows the rear of the coat, not the trousers."""
+    fig=ctx.fig; k=fig.k; y=fig.y_belt-.065*fig.T
+    def margin(a,h):
+        return min((abs(wrap180(a))-147.)*.20, 1.25*k-abs(h-y))
+    tab=shell.shell(.27*k)
+    pt.region(loft_region(ctx.view,tab,y-1.25*k,y+1.25*k,margin,step=.16*k),
+              shade(fig.spec.outfit.outer_color,.14),outline=FINE*.85)
+    for a in (-159.,159.):
+        if visible(ctx,a,.15):
+            pt.dot(ctx.p(tab.point(a,y,.12*k)),.83*k,'#61462e')
+            pt.dot(ctx.p(tab.point(a,y,.19*k)),.65*k,'#e9ad43')

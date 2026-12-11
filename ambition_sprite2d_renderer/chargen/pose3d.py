@@ -432,11 +432,11 @@ class ViewSolver:
         same shoe geometry as the art. This is a pose-authoring constraint,
         not a second IK solver.
         """
-        from .wear import foot_points
+        from .wear import foot_points, shoe_size
         depth = "near" if side == "right" else "far"
         rest_pitch = float(self.legs[f"{depth}_foot"]["rest_pitch"])
         delta = _wrap(pitch - rest_pitch)
-        sole, _, _ = foot_points(self.fig, side, 1.14 if self.fig.spec.outfit.shoe_style == "chunky" else 1.0)
+        sole, _, _ = foot_points(self.fig, side, shoe_size(self.fig))
         ankle = self.view.project(self.fig.joints[f"{side}_ankle"])
         points = [tuple((a-b)*self.px for a, b in zip(self.view.project(q), ankle)) for q in sole]
         rotated = [_rot2(p, delta) for p in points]

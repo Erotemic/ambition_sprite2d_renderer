@@ -45,3 +45,20 @@ def test_tailored_opening_has_constant_lower_width(base):
         assert margin(a + 1, y) > 0 and margin(a - 1, y) < 0
         widths.append(shell.point(a, y)[0] - shell.section(y).cl)
     assert max(widths) - min(widths) < 0.01
+
+
+@pytest.mark.parametrize('center,half', [(22.,12.),(356.,7.)])
+def test_solid_ring_cut_interpolates_between_angular_samples(center,half):
+    from ambition_sprite2d_renderer.chargen.geometry import View, ring_runs, wrap180
+    view=View('front',0.,'Front',pitch=0.)
+    loft=Loft([RingKey(0.,10.,10.,10.),RingKey(10.,10.,10.,10.)])
+    def boundary(c):
+        return ring_runs(view,loft,5.,lambda a,y:half-abs(wrap180(a-c)),solid=True)[0]
+    a=boundary(center); b=boundary(center+.10)
+    assert 0.005 < b.x0-a.x0 < .035
+    assert 0.005 < b.x1-a.x1 < .035
+    # Both endpoints must lie at the same cut as the ordinary visible arc,
+    # including a cut that crosses the 360/0 angular seam.
+    run=ring_runs(view,loft,5.,lambda a,y:half-abs(wrap180(a-center)))[0]
+    assert a.x0==pytest.approx(run.x0)
+    assert a.x1==pytest.approx(run.x1)

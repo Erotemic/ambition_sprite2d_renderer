@@ -456,7 +456,8 @@ def write_idle_rig(spec: CharacterSpec, out_dir: Path, *, clips=None, grip: str 
 def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, grip: str = "blade",
                     frame_bottom_padding: int = 0, clips=None, rows: Optional[Sequence[str]] = None,
                     clips_by_view: Optional[Mapping[str, Collection[str]]] = None,
-                    library: Optional[Mapping[str, Clip]] = None, include_mirror: bool = True) -> CharacterFiles:
+                    library: Optional[Mapping[str, Clip]] = None, include_mirror: bool = True,
+                    mirror_clips=None) -> CharacterFiles:
     """``<out>/<slug>.chargen.json``, ``<slug>.svg`` and, when ``rigs``, one
     ``<slug>_<view>.rig.json`` per view (item clips posed for ``grip``); for
     a one-sided character, the mirrored figure's SVG and rigs too.
@@ -464,6 +465,8 @@ def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, gr
     ``rows`` limits the rigs to the clips those sheet rows draw (``build_rigs``).
     Pass ``clips_by_view`` on its own to draw and bind only selected views.
     Pass ``library`` if the caller already built the motion library.
+    ``mirror_clips`` explicitly requests mirrored art and independently
+    compiled clips for a handed target (rather than copying the right clips).
     """
     if frame_bottom_padding < 0:
         raise ValueError("frame_bottom_padding cannot be negative")
@@ -480,14 +483,19 @@ def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, gr
     rig_paths = build_rigs(spec, svg_path, out_dir, grip=grip, clips=clips, frame_bottom_padding=frame_bottom_padding,
                            rows=rows, drawn=drawn, clips_by_view=clips_by_view, library=library) if rigs else {}
     mirrored: Dict[str, Path] = {}
-    if include_mirror and one_sided(spec):
+    if include_mirror and (one_sided(spec) or mirror_clips is not None):
         views = mirrored_views(views)
         drawn = draw_views(spec, views, keep_cells=selected)
         mirrored_svg = out_dir / f"{name}.mirrored.svg"
         mirrored_svg.write_text(character_svg(spec, views, drawn=drawn, min_width=width), encoding="utf8")
         if rigs:
-            mirrored = build_rigs(spec, mirrored_svg, out_dir, views, grip=grip, clips_of=rig_paths,
-                                  frame_bottom_padding=frame_bottom_padding, drawn=drawn)
+            if mirror_clips is not None:
+                mirrored = build_rigs(spec, mirrored_svg, out_dir, views, grip=grip, clips=mirror_clips,
+                                      frame_bottom_padding=frame_bottom_padding, drawn=drawn,
+                                      clips_by_view=clips_by_view, library=library, rows=rows)
+            else:
+                mirrored = build_rigs(spec, mirrored_svg, out_dir, views, grip=grip, clips_of=rig_paths,
+                                      frame_bottom_padding=frame_bottom_padding, drawn=drawn)
     return CharacterFiles(spec_path, svg_path, rig_paths, mirrored)
 
 

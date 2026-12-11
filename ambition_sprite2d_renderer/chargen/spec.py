@@ -68,8 +68,9 @@ BOTTOMS = ("trousers", "shorts", "skirt", "long_skirt")
 #: ``outfit.geta_height`` tall. Geta raise the whole figure.
 SHOES = ("shoes", "boots", "geta")
 #: How shoes and boots are built: ``chunky`` is a heavy work boot (a thick
-#: sole, a broad toe, a wide shaft with a turned cuff).
-SHOE_STYLES = ("regular", "chunky")
+#: sole, a broad toe, a wide shaft with a turned cuff). ``tailored`` is a
+#: moderately broad leather shoe with a welt, heel and laced vamp.
+SHOE_STYLES = ("regular", "chunky", "tailored")
 #: How trousers fit: ``baggy`` is wide work trousers gathered at the boot.
 FITS = ("regular", "baggy")
 #: How a top fits (``garment.top_profile``): ``auto`` takes the top's own

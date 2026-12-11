@@ -2,22 +2,24 @@
 from __future__ import annotations
 
 import argparse
+import math
 from dataclasses import replace
-from functools import partial
 from pathlib import Path
 
 from ...chargen import extras, limb_projection, rig
 from ...chargen.body import build
-from ...chargen.geometry import VIEWS
+from ...chargen.geometry import VIEWS, add3, sub3, norm3, scale3
 from ...chargen.motion import Clip, Kit, build_library, _cycle
-from ...chargen.ability_parts import ability_part, visible, grip_part, ground_part, vector_burst
+from ...chargen.ability_parts import ability_part, visible, grip_part, ground_part, vector_burst, transfer_visibility
 from ...targets.characters import galwah as old
 from ...chargen.spec import Body, CharacterSpec, Face, Hair, Outfit, Palette, check
 from .cartoon_head import head_parts
+from .sidearm import field_gear, pistol_art, holster_grip_point
+from .coat import dress, sweep_pose, cut_tracks
 
 REVIEW_CLIPS = ('idle', 'walk', 'talk', 'think', 'interact', 'run', 'crouch', 'jump')
 
-SPECIAL_CLIPS = ('pocket_watch', 'theorem', 'duel', 'death', 'hair_rake')
+SPECIAL_CLIPS = ('pocket_watch', 'theorem', 'duel', 'death', 'hair_rake', 'coat_reveal')
 ALIASES = ('rest','front','front_talk')
 SHARED_CLIPS = ('attack_side','fight_idle','fight_walk','hit')
 REVIEW_CLIPS += SPECIAL_CLIPS + ALIASES + SHARED_CLIPS
@@ -36,10 +38,10 @@ def character_spec():
                       outer_open=True, outer_finish='frock_coat', outer_flare=.15,
                       outer_drape='open_hanging', trim_color='#e2d4b0', accent_color='#221e28',
                       bottom='trousers', bottom_color='#9696a2', shoes='shoes',
-                      shoe_color='#2e2628', sleeve_joint_ink='continuous')))
+                      shoe_color='#403029', shoe_style='tailored', sleeve_joint_ink='continuous')))
 
 
-def motion_library(fig):
+def motion_library(fig, *, mirrored=False):
     """Quick, contained gestures with both wrists below the face."""
     k=Kit(fig)
     clips=build_library(fig)
@@ -84,18 +86,53 @@ def motion_library(fig):
         (.69,write_at(.58,.24,.40,5)),(.82,write_at(.65,.12,.30,6)),(1.,rest)],'front_3q','social')
     # His original duel is reluctant, not an athletic combat flourish.
     # The muzzle follows the visual prop's local coordinate system.
-    def armed(fwd,down,out,*,lean=-4.,head=(2.,0.),face='sad',flash=False):
+    shooting,other=(l,r) if mirrored else (r,l)
+    sign=-1. if shooting==r else 1.
+    def with_axis(p,axis):
+        hands=dict(p.hands)
+        hands[shooting]=replace(hands[shooting],direction=norm3(axis))
+        return replace(p,hands=hands)
+    def armed(fwd,down,out,*,lean=-4.,head=(2.,0.),face='sad',flash=False,drawn=True,axis=(0.,.4,1.)):
+        hands={shooting:k.hand(shooting,fwd,down,out,pole=(.45,.75,-.34)),
+               other:k.hand(other,-.13,.86,.12)}
         p=k.braced(front=.10,rear=-.12,weight=.35,drop=.018,lean=lean,head=head,
-            rh=k.hand(r,fwd,down,out,pole=(.45,.75,-.34)),lh=k.hand(l,-.13,.86,.12),
-            face=face,relaxed_right=0.,relaxed_left=1.,geometric_arm_depth=1.)
-        return visible(p,pistol=1,muzzle_flash=flash)
-    draw=armed(.25,.66,.15)
-    aim=armed(.91,.03,.12)
-    kick=armed(.78,-.13,.14,lean=-9.,head=(7.,0.),face='pained',flash=True)
-    lower=armed(.55,.55,.17,face='sad')
-    clips['duel']=Clip('duel',16,43,False,[(0.,rest),(.20,rest),(.30,draw),(.41,aim),
+            rh=hands[r],lh=hands[l],face=face,
+            geometric_arm_depth=1.,**{'relaxed_'+shooting:0.,'relaxed_'+other:1.})
+        return visible(with_axis(p,axis),pistol=drawn,muzzle_flash=flash)
+    # Contact is derived from the same body-space grip as the leather art.
+    # Use a stationary contact pose for the actual visibility handoff.
+    from ...chargen.draw import grip_point
+    from ...chargen.drawkit import make_ctx
+    from ...chargen.svgout import Canvas
+    from ...chargen.pose3d import solve_reachable3
+    context=make_ctx(fig,replace(VIEWS[0],mirrored=mirrored),Canvas(1.,(0.,0.)))
+    contact=holster_grip_point(context)
+    axis=norm3((sign*.10,.95,.18))
+    wrist_offset=math.dist(fig.joints[shooting+'_wrist'],grip_point(fig,shooting))
+    at=sub3(sub3(contact,scale3(axis,wrist_offset)),fig.joints[shooting+'_shoulder'])
+    reach=armed(.11,.54,.14,drawn=False,axis=axis)
+    reach=replace(reach,hands={**reach.hands,shooting:replace(reach.hands[shooting],at=at)})
+    reach=sweep_pose(reach,2)
+    draw=visible(reach,pistol=1)
+    aim=sweep_pose(armed(.91,.03,.12,axis=(sign*.10,-.035,1.)),1)
+    kick=sweep_pose(armed(.78,-.13,.14,lean=-9.,head=(7.,0.),face='pained',flash=True,axis=(sign*.12,-.40,.91)),1)
+    lower=sweep_pose(armed(.55,.55,.17,face='sad',axis=(sign*.12,.55,.83)),1)
+    h=rest.hands[shooting]; shoulder=fig.joints[shooting+'_shoulder']
+    elbow,wrist=solve_reachable3(shoulder,add3(shoulder,h.at),k.rest.ua[shooting],k.rest.fa[shooting],h.pole)
+    duel_rest=with_axis(rest,sub3(wrist,elbow))
+    clips['duel']=Clip('duel',20,43,False,[(0.,duel_rest),(.08,sweep_pose(duel_rest,1)),(.16,reach),(.24,reach),(.30,draw),(.41,aim),
         (.54,aim),(.58,kick),(.68,replace(kick,extra={**kick.extra,'ability_muzzle_flash_vis':0.})),
-        (.84,lower),(1.,lower)],'side','attack')
+        (.81,lower),(.91,draw),(.95,reach),(.98,sweep_pose(duel_rest,1)),(1.,duel_rest)],'side','attack')
+    # An idle adjustment of the coat, not a second weapon draw.
+    hands={shooting:k.hand(shooting,.12,.58,.40,pole=(.55,.3,-.78)),
+           other:k.hand(other,.03,.81,.17)}
+    reveal=pose(rh=hands[r],lh=hands[l],head=(4.,0.))
+    clips['coat_reveal']=Clip('coat_reveal',24,55,False,[(0.,rest),(.18,sweep_pose(rest,1)),
+        (.36,sweep_pose(reveal,2)),(.64,sweep_pose(reveal,2)),(.82,sweep_pose(rest,1)),(1.,rest)],'front_3q','social')
+    # Brief, smaller openings on alternating locomotion peaks.
+    for name in ('walk','walk_toward','walk_away','run'):
+        clip=clips[name]
+        clips[name]=replace(clip,keys=[(t,sweep_pose(p,1 if .18<t<.40 or .68<t<.90 else 0)) for t,p in clip.keys])
     # The papers leave his hands and fall around him as he collapses.
     death=clips['death']
     from ...chargen.motion import pose_at
@@ -129,9 +166,9 @@ def ability_art(ctx,zmap):
         return k.solid(('watch',),shape,old.GOLD,detail,outline=1.,rim=.3,shade=.4,shade_colour=old.GOLD_DARK)
     parts=[ability_part(ctx,'watch',watch,anchor='near_grip',offset=(3.,-2.)),
            ability_part(ctx,'quill',lambda k:old._quill(K=k),anchor='near_grip'),
-           grip_part(ctx,zmap,'pistol',lambda k:old._pistol(K=k)),
+           grip_part(ctx,zmap,'pistol',pistol_art,side='left' if ctx.view.mirrored else 'right'),
            grip_part(ctx,zmap,'muzzle_flash',lambda k:vector_burst(k,6.,old.GOLD,old.GOLD_DARK),
-                     offset=(16.,-2.),behind=False)]
+                     offset=(16.,-3.),side='left' if ctx.view.mirrored else 'right',behind=False)]
     f=ctx.fig
     for stage in (1,2,3):
         # Three independent page positions in stage space, not glued to the
@@ -150,14 +187,27 @@ def ability_art(ctx,zmap):
     return parts
 
 
-def write(out_dir, *, views=VIEWS, clips=REVIEW_CLIPS):
+def write(out_dir, *, views=VIEWS, clips=REVIEW_CLIPS, coatless=False):
     spec=character_spec()
     library=motion_library(build(spec))
-    callback=partial(limb_projection.compile_clips,mode='readable',library=library,authored_clips=SPECIAL_CLIPS+ALIASES+SHARED_CLIPS)
-    with extras.using(head=head_parts,post_head=(ability_art,)):
+    mirrored_library=motion_library(build(spec),mirrored=True)
+    def callback(fig,view,doc,names):
+        result=limb_projection.compile_clips(fig,view,doc,names,mode='readable',
+            library=mirrored_library if view.mirrored else library,
+            authored_clips=SPECIAL_CLIPS+ALIASES+SHARED_CLIPS)
+        lib=mirrored_library if view.mirrored else library
+        for name,clip in result.items():
+            clip['channels'].update(cut_tracks(lib[name],coatless=coatless))
+        return transfer_visibility(result,held='ability_pistol_vis',worn='holstered_pistol_vis')
+    def dressed_head(ctx,parts,joints):
+        return head_parts(ctx,dress(ctx,parts,coatless=coatless),joints)
+    with extras.using(field_gear,head=dressed_head,post_head=(ability_art,)):
         files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,
-                                  clips_by_view={v.key:tuple(clips) for v in views})
+                                  mirror_clips=callback,clips_by_view={v.key:tuple(clips) for v in views})
     limb_projection.prepare_art(files.svg_path,files.rigs,mode='readable')
+    if files.mirrored_rigs:
+        limb_projection.prepare_art(files.svg_path.with_name(files.svg_path.stem+'.mirrored.svg'),
+                                    files.mirrored_rigs,mode='readable')
     return files
 
 
@@ -166,8 +216,9 @@ def main(argv=None):
     p.add_argument('output',type=Path)
     p.add_argument('--views',nargs='+',choices=[v.key for v in VIEWS],default=[v.key for v in VIEWS])
     p.add_argument('--clips',nargs='+',choices=REVIEW_CLIPS,default=list(REVIEW_CLIPS))
+    p.add_argument('--coatless',action='store_true',help='Publish the shirt and waistcoat costume without the outer coat')
     args=p.parse_args(argv)
-    files=write(args.output,views=[v for v in VIEWS if v.key in args.views],clips=args.clips)
+    files=write(args.output,views=[v for v in VIEWS if v.key in args.views],clips=args.clips,coatless=args.coatless)
     for path in (files.spec_path,files.svg_path,*files.rigs.values()):
         print(path)
     return 0

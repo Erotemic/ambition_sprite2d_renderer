@@ -633,6 +633,35 @@ def _utility_elbow_patch(ctx: Ctx, pt: Paint, profile: LimbProfile) -> None:
         pt.line([at(theta,.90,.33*k),at(theta+.12,.90,.33*k)],"#c0a17b",FINE*.50,smooth=False)
 
 
+def _frock_cuff(ctx, pt, side):
+    """Cream shirt reveal and brass sleeve buttons on the actual sleeve."""
+    profile=outer_sleeve_profile(ctx,side,False)
+    if profile is None:
+        return
+    k=ctx.fig.k
+    length=math.dist(profile.a,profile.b)
+    if length <= 0.:
+        return
+    t0=max(0.,1.-1.75*k/length)
+    band=profile.outline(ctx.view,t0,1.,round_a=False,round_b=False)
+    pt.region([band.polygon],ctx.fig.spec.outfit.top_color,ink=False)
+    pt.line(band.start_cap,shade(ctx.fig.spec.outfit.top_color,.38),FINE*.85,smooth=False)
+    lateral,forward=profile.frame
+    sign=-1. if side=='right' else 1.
+    for distance in (3.5,5.4):
+        t=max(0.,1.-distance*k/length)
+        center=tuple(lerp(a,b,t) for a,b in zip(profile.a,profile.b))
+        r,d=profile.radii(t)
+        # Put the brass on the outer-front sleeve quadrant; occlude the
+        # buttons when that physical surface faces away from the observer.
+        normal=add3(scale3(lateral,sign*.72),scale3(forward,.69))
+        if ctx.view.depth(normal) <= .13:
+            continue
+        q=add3(center,add3(scale3(lateral,sign*.74*(r+.18*k)),scale3(forward,.70*(d+.18*k))))
+        pt.dot(ctx.p(q),.78*k,'#61462e')
+        pt.dot(ctx.p(q),.57*k,'#e9ad43')
+
+
 def sleeve_parts(ctx: Ctx, slot: str, feature: str, reach: float, add: float, color: str, zmap: Dict[str, float], **kw) -> List[Part]:
     out = []
     cloth = _sleeve_fabric(ctx.fig,slot)
@@ -652,6 +681,9 @@ def sleeve_parts(ctx: Ctx, slot: str, feature: str, reach: float, add: float, co
                          cloth=cloth, utility=(slot == "outer" and ctx.fig.spec.outfit.outer == "coat"
                                                and ctx.fig.spec.outfit.outer_cut == "workwear"
                                                and ctx.fig.spec.outfit.outer_finish == "utility"), **kw)
+            if (slot == "outer" and piece == "lower" and
+                    ctx.fig.spec.outfit.outer_finish == "frock_coat"):
+                _frock_cuff(ctx,pt,side)
             p = _part(name, f"{depth}_{seg}", zmap[f"{depth}_{seg}"] + LAYER[slot], pt, f"Sleeve - {depth} {piece}", feature)
             if p:
                 out.append(p)
@@ -1315,7 +1347,7 @@ def _formal_facings(ctx, pt, shell, edge, color, bottom):
 
 
 def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, color: str,
-                             *, resolved=None) -> List[Part]:
+                             *, resolved=None, frock_sweep=0.) -> List[Part]:
     """Waist-hung open coat, with two fronts and a continuous back.
 
     A solid projection of both fronts together bridges the opening. Keep
@@ -1336,13 +1368,15 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
     pivot = ctx.p((pivot_ring.cl, top, pivot_ring.cz))
     if o.outer_finish == "frock_coat":
         from .suit import frock_opening
-        edge = frock_opening(fig, lo)
+        edge = frock_opening(fig, lo, sweep=frock_sweep)
     else:
         edge = opening_edge(fig, lo, 16., 0.)
     def open_edge(y):
         if not tailored:
             return edge(y) + 25.*smoothstep(top, hem, y)
-        start = top + .045*fig.T
+        # A swept upper placket overlaps the lower panel by .06 T.
+        # Keep the same opening through that join before releasing the hem.
+        start = top + (.06 if frock_sweep else .045)*fig.T
         u = max(0., min(1., (y-start)/max(hem-start, 1e-6)))
         # A period coat should leave the waist cleanly, then fall in a
         # straighter diagonal toward the hem. A pure smoothstep makes the
@@ -1482,7 +1516,7 @@ def hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, color: s
     return result
 
 
-def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
+def outer_parts(ctx: Ctx, zmap: Dict[str, float], *, frock_sweep=0.) -> List[Part]:
     fig, o, plan = ctx.fig, ctx.fig.spec.outfit, ctx.plan
     if o.outer == "none":
         return []
@@ -1565,7 +1599,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             edge = jacket_opening(fig, shell)
         if frock:
             from .suit import frock_opening
-            edge = frock_opening(fig, shell)
+            edge = frock_opening(fig, shell, sweep=frock_sweep)
         if joined:
             _open_join_ink(ctx,pt,shell,top,torso_bottom,opening(edge),omit='bottom')
         if not anterior_form_shading(ctx, pt, shell, col, top, torso_bottom, opening(edge),ink=not joined):
@@ -1576,11 +1610,12 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             _lapels(ctx, pt, shell, edge, col)
             jacket_details(ctx, pt, shell, edge, torso_bottom)
         elif frock:
-            from .suit import inner_parts, frock_details
+            from .suit import inner_parts, frock_details, frock_back_tab
             out += inner_parts(ctx, feature, shell, cravat=True)
             _lapels(ctx, pt, shell, edge, col)
             frock_details(ctx, pt, shell, edge, torso_bottom)
-            standing_collar(ctx, pt, shell, edge, col, shade(col,.25), rise=.065)
+            frock_back_tab(ctx,pt,shell)
+            standing_collar(ctx, pt, shell, edge, col, shade(col,.25), rise=.085)
         elif formal:
             _formal_facings(ctx,pt,shell,edge,col,torso_bottom)
         elif workwear:
@@ -1621,7 +1656,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
 
         if hanging_enabled(o):
             if o.outer_drape == "open_hanging":
-                out += open_hanging_outer_parts(ctx, feature, lo, hem, col, resolved=resolved)
+                out += open_hanging_outer_parts(ctx, feature, lo, hem, col, resolved=resolved, frock_sweep=frock_sweep)
             else:
                 out += hanging_outer_parts(ctx, feature, lo, hem, col)
             return out
@@ -2168,6 +2203,11 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
 # ---- footwear --------------------------------------------------------------------------------------
 
 
+def shoe_size(fig: Figure) -> float:
+    """Use the same sole dimensions for shoe paint and planted-foot poses."""
+    return {"chunky": 1.14, "tailored": 1.07}.get(fig.spec.outfit.shoe_style, 1.0)
+
+
 def foot_points(fig: Figure, side: str, k_size: float = 1.0) -> Tuple[List, List, List]:
     A = fig.joints[f"{side}_ankle"]
     k = fig.k * (0.95 if fig.female else 1.0) * k_size
@@ -2195,9 +2235,10 @@ def footwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     j = fig.joints
     rt, rk, rc, ra = fig.leg_r
     chunky = o.shoe_style == "chunky"
+    tailored = o.shoe_style == "tailored"
     for depth, side, _sgn in SIDES:
         pt = ctx.new()
-        sole, top, collar = foot_points(fig, side, 1.14 if chunky else 1.0)
+        sole, top, collar = foot_points(fig, side, shoe_size(fig))
         k = fig.k
         shoe = hull(ctx.p(q) for q in sole + top + collar)
         pt.region([shoe], o.shoe_color, smooth=True)
@@ -2219,6 +2260,20 @@ def footwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             pt.flat([[lerp2(center,q,.70) for q in patch]],light(o.shoe_color,.09),smooth=True)
         sole_band = hull([ctx.p(q) for q in sole] + [ctx.p((q[0], q[1]-(2.6 if chunky else 1.3)*k, q[2])) for q in sole])
         pt.flat([sole_band], shade(o.shoe_color, 0.32 if not chunky else .40), smooth=True)
+        if tailored:
+            # Heel, welt, and a modest laced vamp on the same foot surface.
+            # The sole remains on the original ground plane.
+            heel=hull([ctx.p(q) for q in sole[:4]]+
+                      [ctx.p((q[0],q[1]-2.15*k,q[2])) for q in sole[:4]])
+            pt.flat([heel],shade(o.shoe_color,.38))
+            for i in (2,3,4):
+                left,right=top[2*i:2*i+2]
+                pts=[ctx.p(tuple(lerp(a,b,t) for a,b in zip(left,right))) for t in (.24,.76)]
+                if ctx.view.c > -.18:
+                    pt.line(pts,light(o.shoe_color,.42),FINE*.78,smooth=False)
+            if abs(ctx.view.s)>.12:
+                pt.line([ctx.p((q[0],q[1]-1.4*k,q[2])) for q in sole[edge::2]],
+                        light(o.shoe_color,.26),FINE*.85,smooth=False)
         if chunky:
             # The thick sole's welt.
             pt.line([ctx.p((q[0], q[1]-2.6*k, q[2])) for q in sole[edge::2]], shade(o.shoe_color,.50), FINE*.8)

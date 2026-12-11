@@ -382,7 +382,18 @@ def ring_runs(view: View, loft: Loft, y: float, margin: Optional[Margin] = None,
     its rightmost point (a loose piece of cloth that moves on its own is seen
     whole, not only where it faces the camera)."""
     if solid:
-        pts = [view.project(p) for a, p in loft.ring(y, n) if margin is None or margin(a, y) >= 0.0]
+        ring = loft.ring(y, n)
+        if margin is None:
+            pts = [view.project(p) for _, p in ring]
+        else:
+            # Include the interpolated boundary of the covered arc, just as
+            # the visible-arc branch below does. Otherwise the extremum of
+            # a swept cloth panel jumps by one angular sample at a time.
+            projected = [(view.project(p), margin(a, y)) for a, p in ring]
+            pts = [p for p, m in projected if m >= 0.0]
+            for (p, m), (q, k) in zip(projected, projected[1:] + projected[:1]):
+                if (m >= 0.0) != (k >= 0.0):
+                    pts.append(lerp2(p, q, m / (m-k)))
         if not pts:
             return []
         return [Run([min(pts), max(pts)])]
