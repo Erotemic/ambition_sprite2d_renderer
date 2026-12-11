@@ -66,10 +66,10 @@ ACTOR_METADATA = {
         "interaction.talk": {"animation": "taunt", "events": []},
         "interaction.use": {"animation": "interact", "events": []},
         "action.melee.primary": {
-            "animation": "slash",
+            "animation": "punch",
             "events": [
-                {"t": 0.42, "event": "hitbox_active_start", "source": "explicit.profile.combat_humanoid"},
-                {"t": 0.62, "event": "hitbox_active_end", "source": "explicit.profile.combat_humanoid"},
+                {"t": 0.5, "event": "hitbox_active_start", "source": TARGET_NAME},
+                {"t": 0.75, "event": "hitbox_active_end", "source": TARGET_NAME},
             ],
         },
         "action.defense.block": {"animation": "block", "events": []},
@@ -450,7 +450,7 @@ def slash(i: int, n: int):
 def punch(i: int, n: int):
     # An overhand: back and up, and down onto you.
     wind = dict(GUARD, hip=(-3.0, 2.0), lean=-9.0, head=(0.0, 0.0, -3.0), na=(-12.0, -8.0), nab=-1.0, fa=(10.0, 2.0))
-    over = dict(GUARD, hip=(5.0, 6.0), lean=22.0, head=(1.0, 1.0, 6.0), na=(24.0, 9.0), fa=(-6.0, 14.0), nf=(-10.0, 0.0, 14.0), ff=(12.0, 0.0, 0.0),
+    over = dict(GUARD, hip=(5.0, 6.0), lean=22.0, head=(1.0, 1.0, 6.0), na=(25.0, 17.0), fa=(-6.0, 14.0), nf=(-10.0, 0.0, 14.0), ff=(12.0, 0.0, 0.0),
                 mouth="big", hem=(6.0, 1.0))
     return X.keys(shot(i, n), [(0.0, GUARD), (0.3, wind), (0.5, over), (0.75, over), (1.0, GUARD)])
 
@@ -459,7 +459,7 @@ def punch(i: int, n: int):
 def attack_side(i: int, n: int):
     # A front kick with his boot: knee up, the boot straight out, sole first.
     chamber = dict(GUARD, hip=(-1.0, 0.0), lean=-6.0, leg="over", nf=(9.0, -22.0, -20.0), ff=(-2.0, 0.0, 0.0))
-    kick = dict(GUARD, hip=(-3.0, 0.0), lean=-15.0, head=(0.0, 0.0, -6.0), leg="over", nf=(29.0, -29.0, -78.0), ff=(-4.0, 0.0, 0.0), na=(9.0, 8.0),
+    kick = dict(GUARD, hip=(-1.0, 0.0), lean=-15.0, head=(0.0, 0.0, -6.0), leg="over", nf=(34.0, -26.0, -74.0), ff=(-4.0, 0.0, 0.0), na=(9.0, 8.0),
                 fa=(4.0, 8.0), mouth="big", hem=(0.0, 4.0))
     return X.keys(shot(i, n), [(0.0, GUARD), (0.25, chamber), (0.45, kick), (0.72, kick), (0.86, chamber), (1.0, GUARD)])
 
@@ -508,14 +508,7 @@ def notice(i: int, n: int):
     return X.keys(shot(i, n), [(0.0, P()), (0.2, startled, "snap"), (0.5, startled), (0.8, GUARD), (1.0, GUARD)])
 
 
-@X.row
-def windup(i: int, n: int):
-    # The front kick made ready: his knee up, his weight back.
-    _, s, _c = loop(i, n)
-    return dict(GUARD, hip=(-1.0, 0.0), lean=-6.0 - 1.0 * s, leg="over", nf=(9.0, -22.0 - 0.8 * s, -20.0), ff=(-2.0, 0.0, 0.0))
-
-
-X.rows = [("idle", 8, 150), ("walk", 8, 105), ("notice", 8, 85), ("windup", 4, 90), ("run", 8, 78), ("dash_startup", 4, 50), ("dash", 6, 65), ("jump", 6, 95), ("fall", 6, 95),
+X.rows = [("idle", 8, 150), ("walk", 8, 105), ("notice", 8, 85), ("run", 8, 78), ("dash_startup", 4, 50), ("dash", 6, 65), ("jump", 6, 95), ("fall", 6, 95),
           ("land_hard", 6, 80), ("crouch", 6, 110), ("block", 6, 90), ("hit", 5, 90), ("death", 8, 115), ("interact", 8, 92), ("taunt", 10, 90),
           ("slash", 9, 76), ("punch", 8, 80), ("attack_side", 8, 75), ("attack_up", 8, 75), ("attack_down", 8, 75), ("air_forward", 7, 65),
           ("air_down", 7, 70)]
@@ -535,9 +528,13 @@ def _effects(ctx) -> List[Stamp]:
             out.append((R.burst(K, 7.0, IMPACT, IMPACT_DARK, 7), (ctx.hand[0] + 8.0, ctx.hand[1]), "jab_hit", 0.0))
         elif _between(u, 0.45, 0.7):
             out.append((R.burst(K, 10.0 if u < 0.6 else 7.0, IMPACT, IMPACT_DARK, 8), (ctx.far_hand[0] + 9.0, ctx.far_hand[1]), "cross_hit", 0.0))
-    elif anim == "punch" and _between(u, 0.45, 0.72):
-        out.append((R.burst(K, 11.0 if u < 0.6 else 8.0, IMPACT, IMPACT_DARK, 8), (ctx.hand[0] + 9.0, ctx.hand[1] + 2.0), "overhand_hit", 0.0))
-    elif anim in ("attack_side", "air_forward") and _between(u, 0.4, 0.7):
+    elif anim == "punch" and _between(u, 0.49, 0.61):
+        angle = round(math.degrees(math.atan2(ctx.hand[1] - ctx.shoulder[1], ctx.hand[0] - ctx.shoulder[0])))
+        reach = round(math.dist(ctx.shoulder, ctx.hand))
+        out.append((R.swoosh(K, reach, angle - 43, angle, 2.0, IMPACT, IMPACT_DARK), ctx.shoulder, "overhand_trail", 0.0))
+    elif anim == "attack_side" and _between(u, 0.40, 0.52):
+        out.append((R.dust(K, 3.2, DUST, DUST_DARK), (ctx.far_foot[0] - 4.0, ctx.ground - 2.0), "dust_behind", 0.0))
+    elif anim == "air_forward" and _between(u, 0.4, 0.7):
         out.append((R.burst(K, 10.0, IMPACT, IMPACT_DARK, 8), (ctx.foot[0] + 12.0, ctx.foot[1] - 2.0), "kick_hit", 0.0))
     elif anim == "attack_up" and _between(u, 0.4, 0.7):
         out.append((R.burst(K, 9.0, IMPACT, IMPACT_DARK, 8), (ctx.hand[0] + 5.0, ctx.hand[1] - 8.0), "uppercut_hit", 0.0))
