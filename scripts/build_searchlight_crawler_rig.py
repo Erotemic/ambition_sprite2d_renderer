@@ -287,26 +287,38 @@ def notice_clip() -> dict:
     }
 
 
-def windup_clip() -> dict:
-    """The strike made ready: the hull sinks back on its rear legs and tips
-    its nose up, the lamp flares full on you, the antenna laid back, the
-    vent open. A shiver runs through it (the game loops it)."""
-    return {
-        "loop": False, "frames": 3, "duration_ms": 90,
-        "channels": {
-            "root_x": held(-6.0, -5.2, -6.6),
-            "root_y": held(10.0, 10.6, 9.6),
-            "body": held(-14.0, -13.2, -14.6),
-            "light": held(12.0, 13.0, 11.0),
-            "antenna": held(-20.0, -18.0, -21.0),
-            "beam_visible": expr("0"),
-            "focus_visible": expr("1"),
-            "alert_visible": expr("1"),
-            "beacon_visible": held(1.0, 0.6, 1.0),
-            "exhaust_hatch": expr("-26"),
-            "exhaust_visible": held(0.8, 0.6, 0.9),
-        },
+def strike_clip() -> dict:
+    """Lift two front legs, thrust them forward, and plant them again."""
+    channels = {
+        "root_x": keys([0, 0], [0.29, -8], [0.39, -8], [0.50, 12], [0.59, 12], [0.85, 0]),
+        "root_y": keys([0, 0], [0.29, 9], [0.39, 9], [0.50, 2], [0.62, 4], [0.85, 0]),
+        "body": keys([0, 0], [0.29, -10], [0.39, -10], [0.50, 4], [0.62, 6], [0.85, 0]),
+        "light": keys([0, 3], [0.39, 5], [0.50, -5], [0.62, 7], [0.85, 0]),
+        "antenna": keys([0, 0], [0.32, -20], [0.39, -20], [0.50, 14], [0.84, 0]),
+        "beam_visible": expr("0"),
+        "focus_visible": expr("0"),
+        "alert_visible": keys([0, 0.45], [0.20, 1], [0.39, 1], [0.50, 0.35], [0.67, 0.2]),
+        "beacon_visible": keys([0, 0.15], [0.22, 1], [0.39, 1], [0.55, 0]),
+        "exhaust_hatch": keys([0, 0], [0.30, -23], [0.39, -23], [0.55, 0]),
+        "exhaust_visible": keys([0, 0], [0.30, 0.62], [0.39, 0.62], [0.58, 0]),
     }
+    for name in ("near_front_outer", "far_front_outer"):
+        rest_x, rest_y = NAME_TO_REST[name]
+        pitch = leg_spec(name).tarsus_pitch
+        contact = f"{name}_contact"
+        channels[f"{contact}_x"] = keys(
+            [0, rest_x], [0.27, rest_x - 29], [0.39, rest_x - 29],
+            [0.50, rest_x + 11], [0.60, rest_x + 11], [0.87, rest_x],
+        )
+        channels[f"{contact}_y"] = keys(
+            [0, rest_y], [0.27, rest_y - 23], [0.39, rest_y - 23],
+            [0.50, rest_y - 13], [0.60, rest_y - 13], [0.87, rest_y],
+        )
+        channels[f"{contact}_pitch"] = keys(
+            [0, pitch], [0.27, -32], [0.39, -32], [0.50, 4],
+            [0.60, 4], [0.87, pitch],
+        )
+    return {"loop": False, "frames": 15, "duration_ms": 70, "channels": channels}
 
 
 def articulation_clips() -> dict:
@@ -404,17 +416,7 @@ def clips() -> dict:
                 "alert_visible": expr("0"),
             },
         },
-        "strike": {
-            "loop": False, "frames": 8, "duration_ms": 95,
-            "channels": {
-                "root_y": expr(f"-6*{BEAT}"),
-                "body": expr(f"6*{BEAT}"),
-                "light": expr(f"-30*{BEAT}"),
-                "antenna": expr(f"14*{BEAT}"),
-                "beam_visible": expr("0.95"),
-                "alert_visible": expr(f"0.5+0.5*{BEAT}"),
-            },
-        },
+        "strike": strike_clip(),
         "stun": {
             "loop": True, "frames": 8, "duration_ms": 125,
             "channels": {
@@ -438,10 +440,7 @@ def clips() -> dict:
             },
         },
         "death": death_clip(),
-        # The game holds ``notice`` on first sight of its foe and ``windup``
-        # over its strike's startup (the telegraph).
         "notice": notice_clip(),
-        "windup": windup_clip(),
         "wall_cling": wall_cling_clip(),
         **articulation_clips(),
     }
@@ -479,7 +478,7 @@ ACTOR_METADATA = {
         "state.alert": {"animation": "alert", "events": []},
         "state.scan": {"animation": "scan", "events": []},
         "locomotion.climb": {"animation": "climb", "events": []},
-        "attack.beam": {"animation": "strike", "events": []},
+        "attack.claw": {"animation": "strike", "events": []},
         "reaction.hit": {"animation": "hit", "events": []},
         "reaction.stun": {"animation": "stun", "events": []},
         "life.death": {"animation": "death", "events": []},
