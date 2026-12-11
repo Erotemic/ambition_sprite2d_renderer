@@ -23,7 +23,7 @@ def square_spire(art):
     name = "math_hotel_helix"
     tile = draw(name, PIECES[name], PAL)
     cap = draw(name + "_fade", PIECES[name + "_fade"], PAL)
-    step, count = PITCH * 2, 10
+    step, count = PITCH * 2, 13
     stack = Image.new("RGBA", (tile.width, step * (count - 1) + tile.height))
     for i in range(count - 1, 0, -1):
         stack.alpha_composite(tile, (0, i * step))
