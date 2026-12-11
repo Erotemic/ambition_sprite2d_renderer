@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from . import _history_americas_kit as A
-from ._varanid_family import VaranidArt, MEGALANIA, ROWS, TWEENS
+from ._varanid_family import VaranidArt, MEGALANIA
 
 TARGET_NAME = 'megalania'
 ACTOR_METADATA = A.enemy_metadata(
@@ -12,6 +12,7 @@ ACTOR_METADATA = A.enemy_metadata(
 )
 
 ART = VaranidArt(MEGALANIA, ACTOR_METADATA)
+ROWS, TWEENS = ART.ROWS, ART.TWEENS
 FRAME_SIZE = ART.FRAME_SIZE
 GROUND = ART.GROUND
 pose = ART.pose

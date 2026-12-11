@@ -7,7 +7,7 @@ from ambition_sprite2d_renderer.core.measure import visible_bbox
 
 
 def test_original_action_contract():
-    assert c.ROWS[:7] == [('idle',8,120),('walk',12,75),('notice',8,85),('windup',8,85),
+    assert c.ROWS[:6] == [('idle',8,120),('walk',12,75),('notice',8,85),
                           ('attack_side',26,50),('hit',6,70),('death',12,90)]
     assert (c.WINDUP_S,c.ACTIVE_S,c.RECOVERY_S) == (.55,.15,.60)
     assert c.ACTOR_METADATA['body']['body_plan'] == 'Serpentine'

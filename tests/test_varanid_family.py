@@ -21,13 +21,15 @@ def test_species_and_contract():
     assert w.neck_lengths[0]/w.half_body > m.neck_lengths[0]/m.half_body
     assert m.skull_width > w.skull_width and m.leg_mass > w.leg_mass
     assert m.gait.stance > w.gait.stance
-    assert water_monitor.pose('attack_side',1,6).whip
-    assert not megalania.pose('attack_side',1,6).whip
+    assert water_monitor.pose('attack_side',2,w.attack_frames).tail_raise > .4
+    assert megalania.pose('attack_side',2,m.attack_frames).jaw > .5
     for mod in SPECIES:
-        assert mod.ROWS[:len(K.ENEMY_ROWS)] == list(K.ENEMY_ROWS)
-        assert mod.pose('attack_side',2,6).jaw > .5
-        assert mod.pose('attack_side',3,6).snap
-        assert mod.pose('attack_side',3,6).jaw == 0
+        s=mod.ART.s
+        ordinary=[row for row in K.ENEMY_ROWS if row[0] not in ('attack_side','windup')]
+        assert [row for row in mod.ROWS[:len(ordinary)+1] if row[0]!='attack_side'] == ordinary
+        assert mod.pose('attack_side',s.bite_frame-1,s.attack_frames).jaw > .5
+        assert mod.pose('attack_side',s.bite_frame,s.attack_frames).snap
+        assert mod.pose('attack_side',s.bite_frame,s.attack_frames).jaw == 0
         assert mod.ACTOR_METADATA['body']['body_plan']=='Quadruped'
 
 
@@ -61,9 +63,9 @@ def test_spatial_geometry(mod):
 def test_additional_profile():
     s=replace(F.MEGALANIA,name='varanid_test',half_body=56,skull_length=45,
               skull_width=14,neck_lengths=(22,20),tail_segment=11.4,
-              pattern='ocelli',attack='whip_bite')
+              pattern='ocelli',attack='snap')
     art=F.VaranidArt(s,{'animation_bindings':{}})
-    for row,n,_ in F.ROWS:
+    for row,n,_ in art.ROWS:
         for i in range(n):
             p=art.pose(row,i,n)
             for fore in (False,True):
@@ -101,7 +103,7 @@ def test_publication(mod,tmp_path):
             if tracks:
                 assert tracks.count('torso') == 1
                 assert not {'neck','tail','head','jaw','face'} & set(tracks)
-    for row in F.TWEENS:
+    for row in mod.TWEENS:
         frames=book.clips[row][1]; n=len(frames)
         for i in range(n if row in F.LOOPS else n-1):
             if row=='death' and i==n-2:continue
@@ -120,8 +122,8 @@ def test_continuous_axial_surface(mod):
     import numpy as np
     art=mod.ART
     for row,i,n,view in [('idle',0,6,'side'),('turnaround',3,5,'quarter'),
-                         ('turnaround',2,5,'front'),('windup',1,4,'side'),
-                         ('attack_side',2,6,'side'),('swim',3,12,'side'),
+                         ('turnaround',2,5,'front'),('attack_side',art.s.bite_frame-1,art.s.attack_frames,'side'),
+                         ('attack_side',art.s.bite_frame,art.s.attack_frames,'side'),('swim',3,12,'side'),
                          ('death',3,6,'side')]:
         p=art.pose(row,i,n)
         sections=skin_sections(art,p)

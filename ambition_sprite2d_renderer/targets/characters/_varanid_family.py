@@ -29,7 +29,6 @@ from . import _art_cast_kit as K
 
 ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 85), ('swim', 12, 85)]
 LOOPS = K.LOOPS | {'swim'}
-TWEENS = [row for row, _, _ in ROWS if row != 'turnaround']
 TAIL_N = 14
 INK = '#292c25'
 TONGUE = '#9973a3'
@@ -60,6 +59,9 @@ class Varanid:
     gait: Gait
     swim_amp: float
     attack: str
+    bite_frame: int
+    attack_frame_ms: int
+    attack_frames: int
     pattern: str
     hide: str
     light: str
@@ -74,12 +76,12 @@ class Varanid:
 WATER = Varanid('water_monitor', (448, 208), 47, 15, 16, 36,
                 (19, 18), 10, 40, 10.0, 9.8, 10.4, 11.5, 8.5,
                 (22, 23), (25, 24), 15, 1.0, 34, Gait(25, .67, 6, swing='cosine'),
-                39, 'whip_bite', 'ocelli', '#51544b', '#7e8170', '#373d36', '#3c413b',
+                39, 'snap', 7, 65, 20, 'ocelli', '#51544b', '#7e8170', '#373d36', '#3c413b',
                 '#b4af85', '#d6c477', '#d8a74e', '#51483a')
 MEGALANIA = Varanid('megalania', (544, 248), 61, 24, 25, 46,
                     (23, 21), 16, 52, 16, 15.5, 12.3, 18, 14,
                     (28, 29), (33, 29), 19, 1.46, 43, Gait(29, .75, 5.5, swing='cosine'),
-                    26, 'lunge', 'mottled', '#767660', '#929279', '#4b5142', '#4e5548',
+                    26, 'lunge', 8, 70, 23, 'mottled', '#767660', '#929279', '#4b5142', '#4e5548',
                     '#c3b891', '#bdb58c', '#d4a34e', '#c5b99a')
 
 
@@ -103,7 +105,6 @@ class Pose:
     fade: float = 1.
     alarm: bool = False
     snap: bool = False
-    whip: bool = False
 
 
 def plus(a, b):
@@ -151,11 +152,14 @@ def angle(a,b):
 
 
 class VaranidArt:
-    ROWS, LOOPS, TWEENS = ROWS, LOOPS, TWEENS
+    LOOPS = LOOPS
 
     def __init__(self, species: Varanid, metadata):
         self.s=species
         self.TARGET_NAME=species.name
+        self.ROWS = [(row, species.attack_frames, species.attack_frame_ms) if row == 'attack_side'
+                     else (row, n, ms) for row, n, ms in ROWS if row != 'windup']
+        self.TWEENS = [row for row, _, _ in self.ROWS if row not in ('turnaround', 'attack_side')]
         self.FRAME_SIZE=species.frame
         self.GROUND=species.frame[1]-23.
         # The pivot is over the ribcage, not the centre of the extended tail.
@@ -165,6 +169,29 @@ class VaranidArt:
         half=round(species.half_body)
         self.BODY_BOX=(self.CENTER-half,round(self.GROUND-species.stand_height-species.body_height),
                        self.CENTER+half+1,round(self.GROUND+1))
+
+    def bite_pose(self, p, i, n):
+        s = self.s
+        bite = s.bite_frame
+        quick = s.attack == 'snap'
+        if i < bite - 2:
+            weight = math.sin(math.pi/2 * min(1., (i+1)/(bite-2)))
+            return replace(p, x=(-3 if quick else -7)*weight, pitch=(-3 if quick else -8)*weight,
+                           neck_lift=(35 if quick else 28)*weight,
+                           jaw=(.26 if quick else .8)*weight, eyes='narrow',
+                           tail_raise=(.72 if quick else .18)*weight)
+        if i < bite + 2:
+            step = i - bite + 2
+            return replace(p, x=((0,2,5,4) if quick else (0,7,16,17))[step],
+                           pitch=((-2,0,2,2) if quick else (-5,-2,2,3))[step],
+                           neck_lift=((24,8,1,4) if quick else (20,8,-6,-8))[step],
+                           neck_extend=(.28,.64,1.,.92)[step], jaw=(.49,.88,0.,.02)[step],
+                           tail_raise=(.45,.19,.05,0.)[step] if quick else .13,
+                           tail_sweep=(10,16,14,6)[step], eyes='narrow', snap=i==bite)
+        weight = 1-(i-bite-2)/(n-bite-3)
+        return replace(p, x=(3 if quick else 15)*weight, pitch=weight,
+                       neck_lift=(8 if quick else -6)*weight, neck_extend=.76*weight,
+                       tail_sweep=5*weight, eyes='narrow')
 
     def pose(self, row, i, n):
         s=self.s
@@ -180,26 +207,9 @@ class VaranidArt:
         elif row=='notice':
             k=math.sin(math.pi*min(1.,t*1.35))
             return replace(p,neck_lift=30*k,eyes='wide',alarm=True,
-                           tongue=k if s.attack=='whip_bite' else 0.,jaw=.28*k if s.attack=='lunge' else 0.)
-        elif row=='windup':
-            k=math.sin(a)
-            if s.attack=='whip_bite':
-                return replace(p,x=-4,pitch=-3,neck_lift=37+3*k,tail_raise=.77+.13*k,
-                               eyes='narrow',tail_sweep=12*k)
-            else:
-                return replace(p,x=-7,height=p.height+2,pitch=-8,neck_lift=24+2*k,
-                               jaw=.68+.12*k,tail_raise=.18,eyes='narrow')
+                           tongue=k if s.attack=='snap' else 0.,jaw=.28*k if s.attack=='lunge' else 0.)
         elif row=='attack_side':
-            if s.attack=='whip_bite':
-                return replace(p,x=(-4,0,9,11,5,0)[i],pitch=(-3,0,2,3,1,0)[i],
-                               neck_lift=(26,10,-8,-7,5,10)[i],neck_extend=(0,.2,1,1,.5,.15)[i],
-                               jaw=(0,.22,.85,0,0,0)[i],tail_raise=(1,.02,.0,.0,.0,.0)[i],
-                               tail_sweep=(0,52,28,7,0,0)[i],eyes='narrow',whip=i==1,snap=i==3)
-            else:
-                return replace(p,x=(-7,3,16,20,10,1)[i],pitch=(-8,-4,1,3,1,0)[i],
-                               neck_lift=(22,10,-6,-10,-4,0)[i],neck_extend=(0,.4,1,1,.55,.15)[i],
-                               jaw=(.8,1,1,0,0,0)[i],tail_raise=.13,tail_sweep=9*math.sin(a),
-                               eyes='narrow',snap=i==3)
+            return self.bite_pose(p,i,n)
         elif row=='hit':
             k=math.sin(math.pi*(i+1)/(n+1))
             return replace(p,x=-6*k,neck_lift=26*k,jaw=.35*k,eyes='shut',tail_raise=.3*k)
@@ -326,15 +336,33 @@ class VaranidArt:
                 origin=tuple(round(v*c.s)+o for v,o in zip(c.center,offset))
                 c.local.image.alpha_composite(im,origin)
 
-    def draw_head(self,c,p,view):
-        s=self.s;P=self.camera(view);points,pitch=self.neck_geometry(p)
-        base=points[-1];anchor=P(base)
-        # Axial skull loft. The eyes are on its lateral orbital surfaces,
-        # and the paired nostrils on the tapered muzzle. They do not slide
-        # when turning from side to quarter/front.
+    def head_frame(self,p):
+        points,pitch=self.neck_geometry(p)
+        base=points[-1]
         a=math.radians(pitch)
         def W(x,y,z):
             return plus(base,(z,x*math.sin(a)+y*math.cos(a),x*math.cos(a)-y*math.sin(a)))
+        return base,pitch,W
+
+    def bite_hitbox(self):
+        s = self.s
+        frames = [{'poly': []} for _ in range(s.attack_frames)]
+        P = self.camera('side')
+        for i in (s.bite_frame, s.bite_frame+1):
+            p = self.pose('attack_side', i, s.attack_frames)
+            _, _, W = self.head_frame(p)
+            frames[i]['poly'] = [P(W(u*s.skull_length,v*s.skull_height,-s.skull_width*.43))
+                                 for u,v in ((.52,-.34),(.92,-.37),(1.04,.05),(1.01,.34),(.57,.43))]
+        xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+        return {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                          (max(xs), max(ys)), (min(xs), max(ys))]}
+
+    def draw_head(self,c,p,view):
+        s=self.s;P=self.camera(view);base,pitch,W=self.head_frame(p)
+        anchor=P(base)
+        # Axial skull loft. The eyes are on its lateral orbital surfaces,
+        # and the paired nostrils on the tapered muzzle. They do not slide
+        # when turning from side to quarter/front.
         def Q(x,y,z):return sub(P(W(x,y,z)),anchor)
         L,H,B=s.skull_length,s.skull_height,s.skull_width
         sections=[(-.21,.48,.78),(-.08,.84,1.),(.18,1.,1.),(.40,.86,.84),(.68,.65,.65),(.93,.48,.51),(1.,.31,.38)]
@@ -424,8 +452,7 @@ class VaranidArt:
         # draw operations are assembled into one local raster, not a frame.
         # Cache the complete axial pose but not the absolute horizontal
         # position or whole-frame effects.
-        key=('axial_body',view,replace(p,x=0.,alarm=False,snap=False,
-                                     whip=False,fade=1.,walking=False))
+        key=('axial_body',view,replace(p,x=0.,alarm=False,snap=False,fade=1.,walking=False))
         with c.part('torso',at=anchor,key=key):
             if not c.cached:
                 local=PartScene(self,subpixel=True)
@@ -460,10 +487,6 @@ class VaranidArt:
         if p.snap:
             with c.part('snap',at=tip,key='snap'):
                 for j in (-1,0,1):c.line([(4,j*5),(13,j*10)],'#f3e7c5',1.5)
-        if p.whip:
-            anchor=self.camera(view)(self.tail_geometry(p)[-1])
-            with c.part('whip',at=anchor,key='whip'):
-                for j in range(3):curve(c,[(6+j*6,-27),(1+j*6,-13),(7+j*6,-5)],'#d8cba3',1.4)
         return c,p
 
     def render_frame(self,row,i,n):
@@ -480,12 +503,13 @@ class VaranidArt:
     def render(self,out_dir,**opts):
         out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
         transform={}
-        out=build_sheet(target=self.TARGET_NAME,rows=ROWS,render_fn=self.render_frame,
+        out=build_sheet(target=self.TARGET_NAME,rows=self.ROWS,render_fn=self.render_frame,
                         out_dir=out_dir,frame_size=self.FRAME_SIZE,auto_crop=False,
                         actor_metadata=self.ACTOR_METADATA,
                         body_metrics_fn=lambda w,h:body_metrics_for_box(self.BODY_BOX,w,h),
-                        animation_key_map={r:r for r,_,_ in ROWS},pose_bodies='authored',
-                        parts=True,frame_transform_out=transform,tween_rows=TWEENS)
-        parts=publish_rig_flipbook(self.TARGET_NAME,ROWS,self.render_frame,out,transform,
-                                  out_dir,tween_rows=TWEENS,require_parts=True)
+                        animation_key_map={r:r for r,_,_ in self.ROWS},pose_bodies='authored',
+                        attack_hitboxes={'attack_side': self.bite_hitbox()},
+                        parts=True,frame_transform_out=transform,tween_rows=self.TWEENS)
+        parts=publish_rig_flipbook(self.TARGET_NAME,self.ROWS,self.render_frame,out,transform,
+                                  out_dir,tween_rows=self.TWEENS,require_parts=True)
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
