@@ -996,9 +996,6 @@ def _player_attack_hitboxes(size: Tuple[int, int]) -> Dict[str, dict]:
             math.cos(math.radians(DOWN_POKE_DEG)), math.sin(math.radians(DOWN_POKE_DEG)),
             DOWN_POKE_REACH, DOWN_POKE_HALF,
         )),
-        "air_down": shaped(
-            _slash_poly(cx, body_cy, 0.0, 1.0, SWING.scaled(reach=0.84, half=0.88))
-        ),
         "air_forward": shaped(
             _slash_poly(cx - w * 0.02, body_cy, 1.0, 0.0, SWING.scaled(reach=0.94))
         ),
@@ -1057,7 +1054,7 @@ def sword_hitboxes(doc: RigDocument) -> Dict[str, dict]:
     blade = next(part for part in doc.parts if part["name"] == "blade")
     hitboxes = {}
     for row, frames, _ in ROBOT_ROWS:
-        if row not in ("air_forward", "air_back"):
+        if row not in ("air_forward", "air_back", "air_down"):
             continue
         axes = []
         for i in range(frames):
@@ -1065,10 +1062,16 @@ def sword_hitboxes(doc: RigDocument) -> Dict[str, dict]:
             hand = world[blade["bone"]]
             dx, dy = rotate_point((39.0, 0.0), hand.angle - blade["rest_angle"])
             axes.append((hand.origin, (hand.origin[0] + dx, hand.origin[1] + dy)))
+        if row == "air_down":
+            poke = {"extend": 1.80, "width": 32.0, "inner": 0.0}
+            active = [2, 3]
+        else:
+            poke = {"extend": 1.35, "width": 36.0, "inner": 0.0}
+            active = [4, 5, 6]
         hitboxes[row] = swing_effects.strike_track_hitbox(axes, {
             "effect": "poke",
-            "poke": {"extend": 1.35, "width": 36.0, "inner": 0.0},
-            "hitbox": {"active": [4, 5, 6], "inflate": 10.0},
+            "poke": poke,
+            "hitbox": {"active": active, "inflate": 10.0},
         })
     return hitboxes
 

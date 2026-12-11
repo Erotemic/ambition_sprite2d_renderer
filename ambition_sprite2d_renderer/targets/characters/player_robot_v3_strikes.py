@@ -643,7 +643,8 @@ def air_down(body: RigBody) -> List[Key]:
         Key(at=a0 * 0.85, near=(-110.0, -120.0, -95.0), far=(60.0, 40.0), torso=-6.0, head=-6.0,
             squash=1.03, feet={"near": (-2.0, 3.0, 20.0), "far": (2.0, 4.0, 15.0)}, squint=0.3,
             ease="in"),
-        Key(at=a0 + 0.35 * (a1 - a0), near=(95.0, 88.0, 90.0), far=(160.0, 150.0), torso=16.0,
+        # The point faces down on the first contact frame.
+        Key(at=a0, near=(95.0, 88.0, 90.0), far=(160.0, 150.0), torso=16.0,
             head=10.0, drop=-2.0, squash=0.95, shoulder=3.0, feet=curl, turn="profile",
             squint=0.45, ease="out"),
         Key(at=a1, near=(92.0, 88.0, 90.0), far=(160.0, 150.0), torso=16.0, head=10.0, drop=-2.0,

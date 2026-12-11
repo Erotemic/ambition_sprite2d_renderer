@@ -56,6 +56,10 @@ def test_directional_aerials_publish_distinct_contact_poses():
     assert back[4]["poly"] != back[5]["poly"]
     assert max(x for x, _ in front[4]["poly"]) > robot.BODY_BOX_CENTER_X
     assert max(x for x, _ in back[4]["poly"]) < robot.BODY_BOX_CENTER_X
+    down = art["air_down"]["frames"]
+    assert not down[1]["poly"]
+    xs, ys = zip(*down[2]["poly"])
+    assert max(ys) - min(ys) > max(xs) - min(xs)
 
 #: One row per mechanism: rigid parts (idle), a tweened loop and its mirror
 #: (walk), a frame fade (death), a body in its portal pieces (blink_out), blurred
