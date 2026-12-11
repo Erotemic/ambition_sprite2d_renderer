@@ -256,39 +256,56 @@ def vein(c, points, width=1., *, branch=True):
         c.line([(x,y),e],CORE,width*.55)
 
 
-def current_arc(c,points,width=1.,*,phase=0,branch=True):
-    """Deterministic, tapered electrical filaments between local anchors.
+def storm_path(points, phase=0., roughness=.10):
+    """Refine a lightning channel without moving its authored anchors.
 
-    The endpoints remain attached to their source; a small phase-dependent
-    displacement makes free arcs move without translating a rigid decal.
-    Branches are subordinate to the main channel. No per-flank color tint.
+    Subdivision depends on segment length, so a broad corona does not look
+    like a scaled copy of a tiny skin fissure. Repeated anchors are harmless.
     """
-    path=[]
+    if not points:
+        return []
+    out=[points[0]]
     for j,(a,b) in enumerate(zip(points,points[1:])):
         dx,dy=b[0]-a[0],b[1]-a[1]
         length=math.hypot(dx,dy)
-        if length<1e-6:continue
-        path.append(a)
-        for k,t in enumerate((.31,.66)):
-            d=length*(.095+.045*math.sin(phase*1.7+j*2.2+k))*((-1)**(j+k))
-            path.append((a[0]+t*dx-d*dy/length,a[1]+t*dy+d*dx/length))
-    if not path:return
-    path.append(points[-1])
-    # Continuous electric core plus thinner, rapidly tapering branches.
+        if length<1e-6:
+            continue
+        count=1 if length<3. else max(2,min(5,math.ceil(length/12.)))
+        for k in range(1,count):
+            t=k/count
+            bend=roughness*math.sin(phase+j*2.37+k*4.13)*math.sin(math.pi*t)
+            out.append((a[0]+dx*t-dy*bend,a[1]+dy*t+dx*bend))
+        out.append(b)
+    return out
+
+
+def current_arc(c,points,width=1.,*,phase=0,branch=True):
+    """A continuous electric channel with variable core and tapered forks.
+
+    Retain the projected rig's material anchors, per-part ownership and
+    animation phase. Membrane channels can suppress forks at their edges.
+    """
+    path=storm_path(points,phase)
+    if len(path)<2:
+        return
     c.line(path,'#205f92',max(.65,width*3.0))
     c.line(path,ELECTRIC,max(.6,width*1.8))
-    c.line(path,CORE,max(.5,width*.78))
+    for j,(a,b) in enumerate(zip(path,path[1:])):
+        w=width*(.58+.34*math.sin(j*1.7+phase)**2)
+        c.line([a,b],CORE,max(.45,w))
     if branch:
-        for j in range(2,len(path)-2,4):
-            x,y=path[j];a,b=path[j-1],path[j+1]
+        for j in range(1,len(points)-1,2):
+            a,b=points[j-1],points[j+1]
+            x,y=points[j]
             dx,dy=b[0]-a[0],b[1]-a[1]
-            side=(-1)**(j//2+phase)
-            end=(x+.32*dx-side*.38*dy,y+.32*dy+side*.38*dx)
-            elbow=(x+.15*dx-side*.23*dy,y+.15*dy+side*.23*dx)
-            tip=(end[0]+.12*dx,end[1]+.12*dy)
-            c.line([(x,y),elbow,end],ELECTRIC,max(.55,width*.95))
-            c.line([(x,y),elbow],CORE,max(.45,width*.6))
-            c.line([end,tip],ELECTRIC,max(.35,width*.48))
+            if math.hypot(dx,dy)<1e-6:
+                continue
+            side=1 if math.sin(j*2.7+phase)>=0 else -1
+            elbow=(x+.13*dx-side*.15*dy,y+.13*dy+side*.15*dx)
+            tip=(elbow[0]+.13*dx-side*.12*dy,elbow[1]+.13*dy+side*.12*dx)
+            fork=storm_path([(x,y),elbow,tip],phase+j,.15)
+            c.line(fork,ELECTRIC,max(.5,width*.85))
+            c.line(fork[:-1],CORE,max(.4,width*.42))
 
 
 def curved(c, start, segments, fill, edge=INK, width=1.4):
@@ -1355,8 +1372,12 @@ class PowerCreep:
                 else:
                     # Draw the discharge around the striking paw instead of
                     # a separate stripe at a fixed floor height.
-                    arc(c,[(reach*.08,-f.fore*.55),(reach*.35,-f.fore*.83),
-                           (reach*.57,-f.fore*.38),(reach*.78,-f.fore*.59),(reach,-f.fore*.05)],1.5)
+                    path=[(reach*.08,-f.fore*.55),(reach*.35,-f.fore*.83),
+                          (reach*.57,-f.fore*.38),(reach*.78,-f.fore*.59),(reach,-f.fore*.05)]
+                    if f.level>=4:
+                        current_arc(c,path,1.5,phase=i*.8)
+                    else:
+                        arc(c,path,1.5)
         if f.level==5 and anim in ('brain_windup','shoot'):
             # No painted projectile: the engine spawns the actual bolt.
             # The charge core stays at the mouth and fades on the shoot row.
@@ -1366,13 +1387,18 @@ class PowerCreep:
                 x,y=hx+dx,hy+dy
                 with c.part('mouth_charge',at=(x,y),parent='skull',key=('mouth_charge',anim,view,i)):
                     r=f.head*(.09+.27*u)
-                    c.oval((0,0),r,r,ELECTRIC,'#087fb5',1.1)
-                    c.oval((0,0),r*.58,r*.58,CORE,None)
-                    for j in range(6):
-                        a0=math.tau*j/6+i*.25
-                        current_arc(c,[(r*.75*math.cos(a0),r*.75*math.sin(a0)),
-                               (r*1.35*math.cos(a0+.2),r*1.35*math.sin(a0+.2)),
-                               (r*1.65*math.cos(a0),r*1.65*math.sin(a0))],.8,phase=i+j,branch=False)
+                    # A live corona rather than a perfectly circular token.
+                    # The existing projected muzzle location remains fixed.
+                    pts=[(r*(1.+.17*math.sin(j*2.7+i*.7))*math.cos(math.tau*j/12),
+                          r*(1.+.17*math.sin(j*2.7+i*.7))*math.sin(math.tau*j/12)) for j in range(12)]
+                    smooth(c,pts,ELECTRIC,'#087fb5',1.1)
+                    c.oval((0,0),r*.66,r*.66,CORE,None)
+                    for j in range(7):
+                        a0=math.tau*j/7+i*.40
+                        current_arc(c,[(r*.53*math.cos(a0),r*.53*math.sin(a0)),
+                               (r*1.23*math.cos(a0+.19),r*1.23*math.sin(a0+.19)),
+                               (r*1.85*math.cos(a0-.12),r*1.85*math.sin(a0-.12))],
+                               max(.65,r*.065),phase=i*.8+j,branch=False)
                     if anim=='shoot' and i<4:
                         # Local expanding muzzle flash; no painted bolt.
                         rr=r*(1.25+i*.65)
