@@ -15,9 +15,9 @@ is the prop ``evil_chain_gun``, and the runtime held-item system draws it.
 Here his gauntlets are empty and closed in a grip for a gun held at the
 hip: his near (rear) hand on its grip, his far hand forward under it.
 
-His rows: ``shoot`` (braced, the gun shakes him), ``slash`` (he drives the
-gun forward with both hands, butt first), ``attack_down`` (both fists into
-the floor). There is no drop shadow.
+He braces before a burst. The gun recoils during ``shoot``. He thrusts
+the gun forward with both hands during ``slash``, and strikes the
+floor with both fists during ``attack_down``.
 
 He is a person of ``_person_rig``.
 """
@@ -303,6 +303,13 @@ BRACED = P(hip=(-1.0, 4.0), lean=6.0, head=(0.4, 0.4, 2.0), nf=(-11.0, 0.0, 0.0)
 
 
 @X.row
+def brain_windup(i: int, n: int):
+    _, s, _ = loop(i, n)
+    return dict(BRACED, hip=(-2.0, 8.0 + 0.3 * s), lean=10.0,
+                nf=(-16.0, 0.0, 0.0), ff=(15.0, 0.0, 0.0), **_grip(1.0, -6.0))
+
+
+@X.row
 def shoot(i: int, n: int):
     # Each shot pushes him back and the gun up; he leans into it again.
     kick = 1.0 if i % 2 == 0 else 0.0
@@ -312,10 +319,9 @@ def shoot(i: int, n: int):
 
 @X.row
 def slash(i: int, n: int):
-    # Both hands drive the gun forward, butt first: up across his chest,
-    # then out into you with all his weight.
-    wind = P(hip=(-3.0, 3.0), lean=-6.0, head=(0.0, 0.0, -2.0), na=(3.0, 0.0), fa=(4.0, -4.0), nf=(-9.0, 0.0, 0.0), ff=(9.0, 0.0, 0.0))
-    drive = P(hip=(6.0, 5.0), lean=18.0, head=(1.0, 1.0, 4.0), na=(20.0, 6.0), fa=(24.0, 2.0), nf=(-11.0, 0.0, 14.0), ff=(13.0, 0.0, 0.0), hem=(5.0, 1.0))
+    # He pulls the gun close, then pushes it forward with both hands.
+    wind = P(hip=(-3.0, 3.0), lean=-6.0, head=(0.0, 0.0, -2.0), na=(3.0, 17.0), fa=(12.0, 13.0), nf=(-9.0, 0.0, 0.0), ff=(9.0, 0.0, 0.0))
+    drive = P(hip=(6.0, 16.0), lean=18.0, head=(1.0, 1.0, 4.0), na=(23.0, 22.0), fa=(32.0, 18.0), nf=(-11.0, 0.0, 14.0), ff=(13.0, 0.0, 0.0), hem=(5.0, 1.0))
     return X.keys(shot(i, n), [(0.0, X.full(P())), (0.3, wind), (0.5, drive), (0.75, drive), (1.0, X.full(P()))])
 
 
@@ -354,7 +360,7 @@ def death(i: int, n: int):
     return X.keys(shot(i, n), [(0.0, STRUCK), (0.3, sag), (0.46, toppling), (0.62, SUPINE), (1.0, SUPINE)])
 
 
-X.rows = [("idle", 8, 160), ("walk", 8, 120), ("run", 8, 85), ("jump", 6, 100), ("fall", 6, 100), ("land_hard", 6, 90), ("shoot", 6, 60),
+X.rows = [("idle", 8, 160), ("walk", 8, 120), ("run", 8, 85), ("jump", 6, 100), ("fall", 6, 100), ("land_hard", 6, 90), ("brain_windup", 6, 95), ("shoot", 6, 60),
           ("slash", 8, 85), ("attack_down", 10, 85), ("hit", 5, 95), ("death", 8, 120)]
 
 # ---- What his blows do -------------------------------------------------------
@@ -363,8 +369,8 @@ X.rows = [("idle", 8, 160), ("walk", 8, 120), ("run", 8, 85), ("jump", 6, 100), 
 def _effects(ctx) -> List[Stamp]:
     out: List[Stamp] = []
     anim, u = ctx.anim, ctx.u
-    if anim == "slash" and 0.45 <= u <= 0.72:
-        out.append((R.burst(K, 11.0 if u < 0.6 else 8.0, SPARK, SPARK_DARK, 8), (ctx.far_hand[0] + 12.0, ctx.far_hand[1]), "drive_hit", 0.0))
+    if anim == "slash" and 0.55 <= u <= 0.60:
+        out.append((R.dust(K, 3.2, DUST, DUST_DARK), (ctx.far_foot[0] - 3.0, ctx.ground - 2.0), "brace_dust", 0.0))
     elif anim == "attack_down" and 0.5 <= u <= 0.88:
         late = u > 0.7
         at = ((ctx.hand[0] + ctx.far_hand[0]) / 2.0 + 4.0, ctx.ground - 10.0)
