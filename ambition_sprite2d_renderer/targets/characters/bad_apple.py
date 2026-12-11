@@ -34,7 +34,7 @@ ACTOR_METADATA = {
     "animation_bindings": {
         "default": {"animation": "idle", "events": []},
         "locomotion.walk": {"animation": "walk", "events": []},
-        "action.melee.primary": {"animation": "chomp", "events": []},
+        "action.melee.primary": {"animation": "attack_side", "events": []},
         "damage.hit": {"animation": "hurt", "events": []},
         "lifecycle.death": {"animation": "death", "events": []},
     },

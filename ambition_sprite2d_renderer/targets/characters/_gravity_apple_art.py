@@ -316,15 +316,16 @@ def _fruit_parts(body_path: str, progress: float, animation: str, charge: float,
 
 
 # The rows an enemy reads by (`docs/planning/game/enemy-patterns.md`), drawn
-# from its charge: `notice` (a hop as it first sees you), `windup` (the
-# charge's fullest frame, held with a shiver) and `attack_side` (the charge
-# played through). Each: the source row, its frame count, the source frame of
-# each of ours (None plays it through).
+# Select poses for the warning, the drop, and the recovery from the charge row.
 DERIVED = {
     "notice": ("charge", 7, (0, 1, 2, 2)),
     "windup": ("charge", 7, (4, 4, 4, 4)),
-    "attack_side": ("charge", 7, None),
+    "brain_windup": ("charge", 7, (3, 4, 4, 5, 4, 4)),
+    "attack_side": ("charge", 7, (4, 4, 4, 4, 3, 2, 1, 0, 0, 0, 1, 1, 2, 2)),
 }
+
+# The drop lands during frames 3–5 of the 60 ms attack row.
+DROP_FRAMES = range(3, 6)
 
 
 def _source(animation: str, frame: int, count: int) -> tuple[str, int, int]:
@@ -332,14 +333,13 @@ def _source(animation: str, frame: int, count: int) -> tuple[str, int, int]:
     if animation not in DERIVED:
         return animation, frame, count
     source, source_count, frames = DERIVED[animation]
-    if frames is None:
-        return source, round(frame * (source_count - 1) / max(1, count - 1)), source_count
     return source, frames[frame], source_count
 
 
 def parts(animation: str, frame: int, count: int, *, body_path: str) -> list[Part]:
     if count <= 0 or not (0 <= frame < count):
         raise ValueError("frame must be within the animation")
+    drops = animation == "attack_side" and frame in DROP_FRAMES
     animation, frame, count = _source(animation, frame, count)
     if animation not in {"idle", "float", "charge", "flip", "hurt", "death"}:
         raise ValueError(f"unsupported Gravity Apple animation: {animation}")
@@ -347,6 +347,12 @@ def parts(animation: str, frame: int, count: int, *, body_path: str) -> list[Par
     charge = _pulse(progress) if animation == "charge" else 0.0
     flip = _pulse(progress) if animation == "flip" else 0.0
     all_parts = _orbit_parts(progress, animation, charge) + _fruit_parts(body_path, progress, animation, charge, flip)
+    if drops:
+        all_parts.append(Part(
+            "drop_arc", "gravity", 66, (256, 421),
+            '<path d="M127 408 Q174 474 256 479 Q338 474 385 408" '
+            'fill="none" stroke="#c8ffad" stroke-width="9" stroke-linecap="round"/>',
+        ))
     return sorted(all_parts, key=lambda p: (p.z, p.name))
 
 
@@ -354,6 +360,9 @@ def _pose(animation: str, frame: int, count: int) -> str:
     # The root can translate and deform but never rotates. The game should
     # apply a physically interpolated roll to the whole assembled character.
     x = 0.0
+    settle = 0.0
+    if animation == "attack_side" and frame >= DROP_FRAMES.stop:
+        settle = max(0.0, 1.0 - (frame - DROP_FRAMES.stop) / 4.0)
     if animation == "notice":
         x, hop = 0.0, -14 * math.sin(math.pi * min(1.0, frame / max(1, count - 1) * 1.6))
     elif animation == "windup":
@@ -375,6 +384,9 @@ def _pose(animation: str, frame: int, count: int) -> str:
         sx += .14 * progress
         sy -= .29 * progress
         y += 9 * progress
+    sx += .05 * settle
+    sy -= .08 * settle
+    y += 9 * settle
     return f'translate({_n(256+x)} {_n(254+y+hop)}) scale({_n(sx)} {_n(sy)}) translate(-256 -254)'
 
 

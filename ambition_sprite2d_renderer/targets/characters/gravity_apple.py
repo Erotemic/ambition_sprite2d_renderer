@@ -43,7 +43,7 @@ ACTOR_METADATA = {
         "default": {"animation": "idle", "events": []},
         "locomotion.fly": {"animation": "float", "events": []},
         "locomotion.walk": {"animation": "float", "events": []},
-        "action.melee.primary": {"animation": "charge", "events": []},
+        "action.melee.primary": {"animation": "attack_side", "events": []},
         "action.special.gravity": {"animation": "flip", "events": []},
         "damage.hit": {"animation": "hurt", "events": []},
         "lifecycle.death": {"animation": "death", "events": []},

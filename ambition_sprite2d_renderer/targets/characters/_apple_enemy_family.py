@@ -43,7 +43,8 @@ GRAVITY_ROWS = (
     ("death", 7, 95),
     ("notice", 4, 110),
     ("windup", 4, 90),
-    ("attack_side", 7, 95),
+    ("brain_windup", 6, 75),
+    ("attack_side", 14, 60),
 )
 
 # The rows an enemy reads by (`docs/planning/game/enemy-patterns.md`), drawn
