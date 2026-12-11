@@ -25,9 +25,7 @@ from . import _art_cast_kit as K
 FRAME_SIZE = (480, 200)
 GROUND = 173.
 CENTER = 240.
-ROWS = K.ENEMY_ROWS + [('turnaround', 5, 85), ('swim', 12, 85)]
 LOOPS = K.LOOPS | {'swim'}
-TWEENS = [row for row, _, _ in ROWS if row != 'turnaround']
 TAIL_N = 12
 INK = '#292e24'
 TEETH = '#eee5c9'
@@ -65,20 +63,26 @@ class Species:
     tooth_count: int
     tooth_height: float
     gape: float
+    bite_frame: int
+    attack_frame_ms: int
+    recovery_frames: int
 
 
 SALTWATER = Species('saltwater_crocodile', 67, 24, 30, 69, 12, 20, 12.0, 22,
     128, 8, (24, 24), (26, 24), Gait(28,.69,7,swing='cosine'),
     Gait(35,.58,9,swing='cosine'), 33,
-    '#7e8b5b','#a2aa76','#566142','#48553c','#424e35','#657247','#d4cca1','#ddb052',7,15,5.5,50)
+    '#7e8b5b','#a2aa76','#566142','#48553c','#424e35','#657247','#d4cca1','#ddb052',7,15,5.5,50,
+    bite_frame=9, attack_frame_ms=90, recovery_frames=11)
 CAIMAN = Species('black_caiman', 60, 25, 32, 46, 14, 25, 12.0, 23,
     134, 3, (22,22), (24,23), Gait(21,.76,4.5,swing='cosine'),
     Gait(27,.66,6,swing='cosine'), 28,
-    '#53594f','#7c8372','#363e37','#353d36','#969b7f','#414a40','#c3bfa0','#d3a24b',8,12,4.0,44)
+    '#53594f','#7c8372','#363e37','#353d36','#969b7f','#414a40','#c3bfa0','#d3a24b',8,12,4.0,44,
+    bite_frame=8, attack_frame_ms=70, recovery_frames=10)
 GHARIAL = Species('gharial', 61, 17, 23, 91, 5.5, 7, 12.1, 17,
     148, 1, (15,15), (16,16), Gait(14,.78,2.8,swing='cosine'),
     Gait(19,.72,3.5,swing='cosine'), 40,
-    '#879778','#acba97','#5e7058','#576953','#485d48','#70836a','#d9d5ad','#d9b865',4.5,22,3.0,27)
+    '#879778','#acba97','#5e7058','#576953','#485d48','#70836a','#d9d5ad','#d9b865',4.5,22,3.0,27,
+    bite_frame=8, attack_frame_ms=65, recovery_frames=10)
 
 
 def shape(c, pts, col, edge=None, width=1.5):
@@ -111,11 +115,18 @@ class Pose:
 
 
 class CrocodilianArt:
-    FRAME_SIZE, GROUND, ROWS, LOOPS, TWEENS = FRAME_SIZE, GROUND, ROWS, LOOPS, TWEENS
+    FRAME_SIZE, GROUND, LOOPS = FRAME_SIZE, GROUND, LOOPS
 
     def __init__(self, species, actor_metadata):
         self.s = species
         self.TARGET_NAME = species.name
+        attack_frames = species.bite_frame + 2 + species.recovery_frames
+        self.ROWS = [
+            ('attack_side', attack_frames, species.attack_frame_ms) if row[0] == 'attack_side' else row
+            for row in K.ENEMY_ROWS
+            if row[0] != 'windup'
+        ] + [('turnaround', 5, 85), ('swim', 12, 85)]
+        self.TWEENS = [row for row, _, _ in self.ROWS if row not in ('turnaround', 'attack_side')]
         self.ACTOR_METADATA = actor_metadata
         self.ACTOR_METADATA['animation_bindings']['locomotion.turnaround'] = {
             'animation': 'turnaround', 'events': []}
@@ -126,6 +137,13 @@ class CrocodilianArt:
 
     def pose(self, anim, i, n):
         s = self.s
+        if anim == 'attack_side' and n != 6:
+            approach = s.bite_frame - 3
+            if i < approach:
+                return self.pose('windup', i, approach)
+            if i < approach + 6:
+                return self.pose('attack_side', i - approach, 6)
+            return self.pose('idle', 0, 6)
         t = frame_phase(i,n,anim in LOOPS)
         a = math.tau*t
         p = Pose((CENTER,s.rest_y), tail_phase=a)
@@ -149,7 +167,7 @@ class CrocodilianArt:
                 pitch=-1 if low else -2,head_pitch=-5,gape=(.38 if low else .50 if caiman else .93)+.04*math.sin(2*a),
                 eye='narrow',tail_amp=8,tail_phase=a+.8,tail_drop=.8)
         elif anim == 'attack_side':
-            # Preserve the old six-frame lunge and fourth-frame snap.
+            # Close the jaws after the two steps of the lunge.
             dx=(-7,8,18,20,12,3)[i] if caiman else (-6,4,12,14,8,2)[i]
             if low:
                 dx=(-6,8,14,14,8,2)[i]
@@ -432,6 +450,32 @@ class CrocodilianArt:
         low=total*(.10 if self.s.name=='gharial' else .18)
         return p.pitch+p.head_pitch-(total-low),p.pitch+p.head_pitch+low
 
+    def bite_hitbox(self):
+        """Use the front tooth row for each closed pose."""
+        s = self.s
+        count = next(n for row, n, _ in self.ROWS if row == 'attack_side')
+        frames = []
+        for frame in range(count):
+            polygon = []
+            if s.bite_frame <= frame < s.bite_frame + 2:
+                p = self.pose('attack_side', frame, count)
+                origin = self.head_position(p, 'side')
+                upper, lower = self.jaw_angles(p)
+                muzzle = (s.head + s.snout) * (1 - p.sweep)
+                first = max(s.head + 8, muzzle * .52)
+                top = max(5, s.nose_width * .45)
+                bottom = max(5, s.jaw_depth * .64)
+                polygon = [
+                    add(origin, rot((first, -top), upper)),
+                    add(origin, rot((muzzle + 3, -top), upper)),
+                    add(origin, rot((muzzle + 3, bottom), lower)),
+                    add(origin, rot((first, bottom), lower)),
+                ]
+            frames.append({'poly': polygon})
+        xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+        return {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                           (max(xs), max(ys)), (min(xs), max(ys))]}
+
     def draw_head(self,c,p,view):
         s=self.s
         at=self.head_position(p,view)
@@ -634,13 +678,14 @@ class CrocodilianArt:
     def render(self,out_dir,**opts):
         out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
         transform={}
-        out=build_sheet(target=self.TARGET_NAME,rows=ROWS,render_fn=self.render_frame,
+        out=build_sheet(target=self.TARGET_NAME,rows=self.ROWS,render_fn=self.render_frame,
             out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,
             actor_metadata=self.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(self.BODY_BOX,w,h),
-            animation_key_map={name:name for name,_,_ in ROWS},pose_bodies='authored',
-            parts=True,frame_transform_out=transform,tween_rows=TWEENS)
-        parts=publish_rig_flipbook(self.TARGET_NAME,ROWS,self.render_frame,out,transform,
-            out_dir,tween_rows=TWEENS,require_parts=True)
+            animation_key_map={name:name for name,_,_ in self.ROWS},pose_bodies='authored',
+            attack_hitboxes={'attack_side': self.bite_hitbox()},
+            parts=True,frame_transform_out=transform,tween_rows=self.TWEENS)
+        parts=publish_rig_flipbook(self.TARGET_NAME,self.ROWS,self.render_frame,out,transform,
+            out_dir,tween_rows=self.TWEENS,require_parts=True)
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical',
             'canonical_transparent') if out.get(k)]+list(parts.values())

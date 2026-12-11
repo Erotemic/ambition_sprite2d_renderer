@@ -1,6 +1,6 @@
 """The Saltwater Crocodile of the History dimension: the great crocodile of the coasts and rivers."""
 from . import _art_cast_kit as K
-from ._crocodilian_family import CrocodilianArt, SALTWATER, FRAME_SIZE, GROUND, ROWS, LOOPS, TWEENS
+from ._crocodilian_family import CrocodilianArt, SALTWATER, FRAME_SIZE, GROUND, LOOPS
 
 TARGET_NAME = 'saltwater_crocodile'
 ACTOR_METADATA = K.enemy_metadata(
@@ -12,6 +12,7 @@ ACTOR_METADATA = K.enemy_metadata(
 ACTOR_METADATA["tags"] = ["enemy", "history", "austronesian_islands", "dong_son"]
 
 ART = CrocodilianArt(SALTWATER, ACTOR_METADATA)
+ROWS, TWEENS = ART.ROWS, ART.TWEENS
 BODY_BOX = ART.BODY_BOX
 pose = ART.pose
 render_frame = _render_frame = ART.render_frame

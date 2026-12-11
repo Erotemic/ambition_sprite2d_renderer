@@ -9,7 +9,6 @@ import pytest
 from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook
 from ambition_sprite2d_renderer.authoring.part_hierarchy import blend_draws
 from ambition_sprite2d_renderer.core.measure import visible_bbox
-from ambition_sprite2d_renderer.targets.characters import _art_cast_kit as K
 from ambition_sprite2d_renderer.targets.characters import _crocodilian_family as F
 from ambition_sprite2d_renderer.targets.characters import saltwater_crocodile, black_caiman, gharial
 
@@ -28,12 +27,15 @@ def test_species_profiles():
         tips=[m.ART.swim_tail_geometry(m.pose('swim',i,48))[-1] for i in range(48)]
         assert max(t[2] for t in tips)-min(t[2] for t in tips)>20
         assert max(t[1] for t in tips)-min(t[1] for t in tips)<3
-        assert m.ROWS[:len(K.ENEMY_ROWS)]==K.ENEMY_ROWS
         assert m.ACTOR_METADATA['actor']['character_id']==m.TARGET_NAME
         assert m.ACTOR_METADATA['body']['body_plan']=='Quadruped'
-        assert m.pose('attack_side',3,6).snap
-        assert m.pose('attack_side',3,6).gape==0.
-        assert m.pose('attack_side',2,6).gape>.5
+        count = next(n for row, n, _ in m.ROWS if row == 'attack_side')
+        bite = m.ART.s.bite_frame
+        assert m.pose('attack_side', bite, count).snap
+        assert m.pose('attack_side', bite, count).gape == 0.
+        assert m.pose('attack_side', bite - 1, count).gape > .5
+        samples = m.ART.bite_hitbox()['frames']
+        assert [i for i, sample in enumerate(samples) if sample['poly']] == [bite, bite + 1]
 
 
 @pytest.mark.parametrize('m',SPECIES,ids=lambda m:m.TARGET_NAME)

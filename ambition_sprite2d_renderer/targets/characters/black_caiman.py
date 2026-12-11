@@ -1,6 +1,6 @@
 """The Black Caiman of the History dimension: the great crocodilian of the Amazon."""
 from . import _art_cast_kit as K
-from ._crocodilian_family import CrocodilianArt, CAIMAN, FRAME_SIZE, GROUND, ROWS, LOOPS, TWEENS
+from ._crocodilian_family import CrocodilianArt, CAIMAN, FRAME_SIZE, GROUND, LOOPS
 
 TARGET_NAME = 'black_caiman'
 ACTOR_METADATA = K.enemy_metadata(
@@ -12,6 +12,7 @@ ACTOR_METADATA = K.enemy_metadata(
 ACTOR_METADATA["tags"] = ["enemy", "history", "amazonia"]
 
 ART = CrocodilianArt(CAIMAN, ACTOR_METADATA)
+ROWS, TWEENS = ART.ROWS, ART.TWEENS
 BODY_BOX = ART.BODY_BOX
 pose = ART.pose
 render_frame = _render_frame = ART.render_frame
