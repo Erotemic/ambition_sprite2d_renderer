@@ -69,7 +69,8 @@ def test_attack_window_and_emission(monkeypatch,v,yaw):
         assert ('blast' in t)==active
         if active:
             side=1 if yaw<90 else -1
-            root=b.rot(v.project(yaw)(v.depth+4,0 if v.fridge else -8,-v.height*.55),p.tilt*side)
+            shelf=.37 if v.fridge else .55
+            root=b.rot(v.project(yaw)(v.depth+4,0 if v.fridge else -8,-v.height*shelf),p.tilt*side)
             assert b.sub(t['blast'],t['cabinet'])==pytest.approx(root,abs=2/3)
             assert (p.door>=90)==v.fridge
 
@@ -96,6 +97,10 @@ def test_cold_blast_door_clears_opening_and_frost_is_attached(monkeypatch,yaw):
     assert (free[0]-root[0])*(other[0]-root[0])<0
     t=tracks(b.view_frame(v,p,0,yaw))
     assert t['frost']==t['cabinet']
-    assert 'frost' in tracks(b.view_frame(v,b.pose(v,'windup',0,v.startup),0,yaw))
+    start=b.pose(v,'windup',0,v.startup)
+    charge=b.pose(v,'windup',v.startup-1,v.startup)
+    assert start.door < charge.door
+    assert 'frost' not in tracks(b.view_frame(v,start,0,yaw))
+    assert 'frost' in tracks(b.view_frame(v,charge,1,yaw))
     assert 'frost' not in tracks(b.prop_frame(v,yaw,opened=True))
     assert 'frost' not in tracks(b.view_frame(v,b.idle(v),0,yaw))

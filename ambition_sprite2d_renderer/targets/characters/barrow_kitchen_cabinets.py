@@ -134,7 +134,7 @@ def keyed(t, keys):
 
 
 def pose(v,row,i,n):
-    t=phase(i,n,row in LOOPS); s=math.sin(math.tau*t)
+    t=phase(i,n,row in LOOPS and not (v.fridge and row=='windup')); s=math.sin(math.tau*t)
     rest=idle(v)
     ready=replace(rest,door=148 if v.fridge else 0,charge=1,tilt=-3,spirit=1.05,cord=.3)
     fire=replace(ready,door=OPEN_DOOR if v.fridge else 0,tilt=2,blast=1)
@@ -146,7 +146,12 @@ def pose(v,row,i,n):
         return replace(rest,tilt=(2 if fast else 1)+1.1*s,bob=-1.5*abs(s),
                        stride=1.3 if fast else 1,cord=.25*s)
     if row=='notice':return keyed(t,[(0,rest),(.5,replace(rest,tilt=-2.5 if v.fridge else -5,charge=0 if v.fridge else .35)),(1,rest)])
-    if row=='windup':return replace(ready,tilt=-3+.7*s,charge=.8+.15*s)
+    if row=='windup':
+        if v.fridge:
+            ajar=replace(rest,door=42,charge=.25,tilt=-1)
+            open_door=replace(ready,door=132,charge=.65)
+            return keyed(t,[(0,rest),(.22,ajar),(.65,open_door),(1,ready)])
+        return replace(ready,tilt=-3+.7*s,charge=.8+.15*s)
     if row=='attack_side':
         a,b=v.startup,v.startup+v.active
         p=keyed(i/n,[(0,rest),((a-1)/n,ready),(a/n,fire),((b-1)/n,fire),
@@ -531,8 +536,9 @@ def view_frame(v,p,t,yaw,*,mirrored=False,prop_form=False):
         with c.part('glass',key=('glass',yaw),at=origin,degrees=angle):
             if not c.cached:microwave_glass(c,v,yaw)
     if p.blast and not prop_form:
-        # Starts on the near portion of the opening, not at the body center.
-        root=body(P(v.depth+4,0 if v.fridge else -8,-v.height*.55))
+        # The refrigerator emits cold air from the lower shelf.
+        shelf=.37 if v.fridge else .55
+        root=body(P(v.depth+4,0 if v.fridge else -8,-v.height*shelf))
         index=round(t*40)%v.active
         with c.part('blast',key=('blast',side,index),at=root):
             if not c.cached:blast_art(c,v,side,index)
