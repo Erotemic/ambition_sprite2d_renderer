@@ -29,8 +29,12 @@ The default eight clips are idle, walk, talk, think, interact, run, crouch,
 and jump. Idle and talk use custom 3D wrist targets and elbow poles, with the
 shared native limb/depth solver. Locomotion uses the shared motion library.
 
-The next migration is his legacy `hint`, `visualize_2d`, `shout_14`, `shout_3`,
-`manifold_shrinkwrap` (also `block`), and `taunt` clips. The plotted points,
-dimensional number effects, fitted surface and `jeff_hinter_armored` form
-must also be migrated. These remain available through the unchanged legacy
-production implementation until their native equivalents are ready.
+The ability pass adds `hint`, `visualize_2d`, `shout_14`, `shout_3` and
+`taunt`. The hint uses the native pointing hand. The visualization reveals
+points before switching to grouped colors; the two shouts preserve their
+distinct outcomes, including the 3 becoming a 2. The numbers and scatter
+plot are opt-in rig parts. `manifold_shrinkwrap` (also `block`) and the
+`jeff_hinter_armored` form remain pending. A fitted surface should follow
+actual animated geometry, rather than using a static outline as a shield.
+Production remains on the original implementation until native publication
+and gameplay parity are reviewed.

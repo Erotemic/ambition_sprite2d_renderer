@@ -7,12 +7,16 @@ from pathlib import Path
 from ...chargen import extras, limb_projection, rig
 from ...chargen.body import build
 from ...chargen.geometry import VIEWS
-from ...chargen.motion import Kit, build_library, _cycle
+from ...chargen.motion import Clip, Kit, build_library, _cycle
+from ...chargen.ability_parts import ability_part, visible, pointing_hand_parts
+from ...targets.characters import davy_hylbert as old
 from ...chargen.spec import Body, CharacterSpec, Face, Hair, Outfit, Palette, check
 from .cartoon_head import head_parts
 
 REVIEW_CLIPS=('idle','walk','talk','think','interact','run','crouch','jump')
 
+SPECIAL_CLIPS = ('compressed_sense','polymath_chain')
+REVIEW_CLIPS += SPECIAL_CLIPS
 
 def character_spec():
     return check(CharacterSpec(name='Davy Hylbert Chargen',base='slim_male',family='crew_tailored',
@@ -62,13 +66,29 @@ def motion_library(fig):
         clips[name]=replace(clips[name],frames=16,ms=65,keys=_cycle(keys))
     clips['think']=replace(clips['think'],keys=_cycle([pose(face='look_down',head=(2.,0.)),
         pose(face='look_down',head=(2.,0.),blink=1.),pose(face='look_up',head=(-2.,0.)),rest]))
+    count=pose(lh=k.hand(l,.40,.23,.36,pole=(.50,.62,-.60)),head=(-8.,0.),face='look_up',vis='e')
+    count=replace(count,extra={**count.extra,'open_left':1.,'point_left':1.})
+    def doors(p,n):
+        return visible(p,**{f'door_{i}':i<=n for i in range(1,5)})
+    clips['compressed_sense']=Clip('compressed_sense',16,74,True,_cycle([
+        doors(count,1),doors(replace(count,head=(-5.,0.)),2),doors(count,3),doors(count,4)]),'front_3q','social')
+    cast=pose(lh=k.hand(l,.78,.10,.35,pole=(.5,.5,-.65)),head=(-3.,0.),face='happy',vis='a',lean=6.)
+    cast=replace(cast,extra={**cast.extra,'open_left':1.})
+    clips['polymath_chain']=Clip('polymath_chain',16,78,False,[(0.,rest),(.20,doors(count,1)),
+        (.40,doors(cast,2)),(.56,doors(cast,3)),(.75,doors(cast,4)),(1.,rest)],'front_3q','social')
     return clips
+
+
+def ability_art(ctx,zmap):
+    return [ability_part(ctx,f'door_{i}',lambda k,i=i:old._door(str(i),False,K=k),
+                         anchor='head',offset=((i-2.5)*13.,-34.),size=.88)
+            for i in range(1,5)]
 
 
 def write(out_dir,*,views=VIEWS,clips=REVIEW_CLIPS):
     spec=character_spec(); library=motion_library(build(spec))
-    callback=partial(limb_projection.compile_clips,mode='readable',library=library)
-    with extras.using(head=head_parts):
+    callback=partial(limb_projection.compile_clips,mode='readable',library=library,authored_clips=SPECIAL_CLIPS)
+    with extras.using(head=head_parts,post_head=(ability_art,pointing_hand_parts)):
         files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,
                                   clips_by_view={v.key:tuple(clips) for v in views})
     limb_projection.prepare_art(files.svg_path,files.rigs,mode='readable')

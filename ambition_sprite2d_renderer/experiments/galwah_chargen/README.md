@@ -34,8 +34,10 @@ python -m ambition_sprite2d_renderer.chargen.motion_review \
 The default entry point writes idle, walk, talk, think, interact, run,
 crouch and jump. The authored social poses use shared 3D wrist targets
 and elbow poles. The walk uses the shared locomotion and foot placement.
-The native study has not yet ported the original watch, hair-touch,
-quill/theorem, pistol/duel, or death presentation. These clips remain
-available in the legacy production sprite. Full gameplay and combat
-parity and production publication are separate work. Use the experiment
-entry point rather than the plain spec loader to obtain the authored face.
+The first ability pass adds `pocket_watch` (one-shot watch inspection)
+and `theorem` (quill held at the native grip, accumulating five roots and a
+permutation path). The watch drawing is a vector adaptation of the legacy
+shape. The hair-touch idle, weapon-oriented duel, and death sequence remain
+pending; the original production rows stay intact. The opt-in study is not
+published as the production actor. Use the experiment entry point rather
+than the plain spec loader to obtain the authored face and attachments.

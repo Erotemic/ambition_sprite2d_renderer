@@ -128,6 +128,10 @@ class VectorKit:
     def piece(self,key,paint):
         return ''.join(m.xml for m in self._paint(paint))
 
+    def aligned(self, key, paint):
+        """An untrimmed recipe whose design origin is the attachment point."""
+        return self.piece(key, paint)
+
     def solid(self,key,shape,fill,detail=None,*,outline=1.3,rim=.36,shade=.34,
               shade_colour=None,light=(3.,-4.),dark=(-4.,5.5)):
         if callable(fill) or fill[3]!=255:

@@ -467,7 +467,7 @@ def _star(size: float, fill: RGBA = STAR):
     return K.piece(("star", size, fill), paint)
 
 
-def _planet(radius: float):
+def _planet(radius: float, *, K=K):
     """A planet with a ring."""
 
     def shape(d) -> None:

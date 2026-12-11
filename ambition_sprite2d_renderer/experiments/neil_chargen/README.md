@@ -24,8 +24,11 @@ python -m ambition_sprite2d_renderer.chargen.motion_review \
 
 Idle uses the common waist-contact solver; talk uses two independently timed
 open-hand gestures with the shared 3D arm solver. Walk and other basic actions
-use the ordinary CharGen library. The default entry point emits eight clips
-per view. The legacy production target is unchanged; its pointing, cosmic
-lecture, grass-related actions, combat and special reactions still require
-native migration before production replacement. The experiment entry point
-is needed to install the original face painters.
+use the ordinary CharGen library. The entry point now also emits
+`point_sky` (the native pointing hand and stars) and `cosmic_lecture`
+(a loop of raised-arm gestures and celestial diagrams). The planet painter
+is shared with the original target. The original kneel, touch-grass,
+grass-sweep, celebration and other combat/special reactions are pending.
+Ground-contact gestures should use a shared contact-aware pose rather than
+manual screen-space hand placement. The production target remains intact.
+The experiment entry point installs the authored face painters and effects.

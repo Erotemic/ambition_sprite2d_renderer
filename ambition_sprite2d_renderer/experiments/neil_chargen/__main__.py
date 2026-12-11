@@ -7,12 +7,16 @@ from pathlib import Path
 from ...chargen import extras, limb_projection, rig
 from ...chargen.body import build
 from ...chargen.geometry import VIEWS
-from ...chargen.motion import Kit, build_library, _cycle
+from ...chargen.motion import Clip, Kit, build_library, _cycle
+from ...chargen.ability_parts import ability_part, visible, pointing_hand_parts
+from ...targets.characters import neil_ongras_turfson as old
 from ...chargen.spec import Body, CharacterSpec, Face, Hair, Outfit, Palette, check
 from .cartoon_head import head_parts
 
 REVIEW_CLIPS=('idle','walk','talk','think','interact','run','crouch','jump')
 
+SPECIAL_CLIPS = ('point_sky','cosmic_lecture')
+REVIEW_CLIPS += SPECIAL_CLIPS
 
 def character_spec():
     return check(CharacterSpec(name='Neil onGras Turfson Chargen',base='heavy_male',family='crew_tailored',
@@ -56,13 +60,38 @@ def motion_library(fig):
         clips[name]=replace(clips[name],frames=20,ms=66,keys=_cycle(keys))
     clips['think']=replace(clips['think'],keys=_cycle([pose(face='look_up',head=(-4.,0.)),
         pose(face='look_up',head=(-4.,0.),blink=1.),pose(face='look_down',head=(2.,0.)),rest]))
+    sky=visible(pose(rh=k.hand(r,.50,-.76,.40,pole=(.75,.08,-.42)),head=(-13.,0.),
+                     face='look_up',vis='a',lean=-5.,opened=(1.,0.)),sky_stars=1)
+    sky=replace(sky,extra={**sky.extra,'point_right':1.})
+    clips['point_sky']=Clip('point_sky',14,65,False,[(0.,rest),(.3,sky),(.8,sky),(1.,rest)],'front_3q','social')
+    lecture=[]
+    for i,(g,v) in enumerate(((.65,'e'),(.84,'a'),(.70,'o'),(.88,'m'))):
+        p=pose(rh=k.hand(r,.15,-g,.58,pole=(.75,.12,-.42)),
+               lh=k.hand(l,.15,-.67,.60,pole=(.75,.12,-.42)),head=(-9.,0.),
+               lean=-4.,face='look_up',vis=v,opened=(1.,1.))
+        lecture.append(visible(p,**{f'cosmos_{j}':i==j for j in range(4)}))
+    clips['cosmic_lecture']=Clip('cosmic_lecture',20,66,True,_cycle(lecture),'front_3q','social')
     return clips
+
+
+def ability_art(ctx,zmap):
+    def star(k):
+        def paint(d):
+            for x,y,r in ((0.,0.,3.5),(9.,7.,2.2)):
+                k.poly(d,[(x,y-r),(x+r*.23,y-r*.23),(x+r,y),(x+r*.23,y+r*.23),
+                          (x,y+r),(x-r*.23,y+r*.23),(x-r,y),(x-r*.23,y-r*.23)],old.STAR)
+        return k.piece(('stars',),paint)
+    parts=[ability_part(ctx,'sky_stars',star,anchor='head',offset=(-28.*ctx.view.c+30.*ctx.view.s,-33.),size=1.25)]
+    for i,(x,y) in enumerate(((-23.,-36.),(3.,-39.),(23.,-36.),(3.,-33.))):
+        parts.append(ability_part(ctx,f'cosmos_{i}',lambda k:old._planet(4.,K=k)+star(k),
+                                  offset=(x,y)))
+    return parts
 
 
 def write(out_dir,*,views=VIEWS,clips=REVIEW_CLIPS):
     spec=character_spec(); library=motion_library(build(spec))
-    callback=partial(limb_projection.compile_clips,mode='readable',library=library)
-    with extras.using(head=head_parts):
+    callback=partial(limb_projection.compile_clips,mode='readable',library=library,authored_clips=SPECIAL_CLIPS)
+    with extras.using(head=head_parts,post_head=(ability_art,pointing_hand_parts)):
         files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,
                                   clips_by_view={v.key:tuple(clips) for v in views})
     limb_projection.prepare_art(files.svg_path,files.rigs,mode='readable')

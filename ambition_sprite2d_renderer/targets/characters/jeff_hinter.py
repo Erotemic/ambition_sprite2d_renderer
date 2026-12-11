@@ -388,7 +388,7 @@ POINTS = ((-9.0, -5.0, 0), (-6.0, -8.0, 0), (-10.0, -9.0, 0), (5.0, -9.0, 1), (9
 GROUP = (NET, HOT, ROSE)
 
 
-def _scatter(count: int, sorted_: bool):
+def _scatter(count: int, sorted_: bool, *, K=K):
     """His plane with ``count`` points on it. Before they are sorted they are
     one colour."""
 

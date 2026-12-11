@@ -331,7 +331,7 @@ R.add_front_rows(X, hands="sides")
 # ---- What he shows -----------------------------------------------------------
 
 
-def _roots(count: int, turn: int, arrows: bool):
+def _roots(count: int, turn: int, arrows: bool, *, K=K):
     """The five roots on a circle, ``count`` of them there, and the arrows by
     which they change places."""
 
@@ -364,7 +364,7 @@ def _watch():
     return K.solid(("watch",), shape, GOLD, detail, outline=1.0, rim=0.3, shade=0.4, shade_colour=GOLD_DARK)
 
 
-def _quill():
+def _quill(*, K=K):
     def shape(d) -> None:
         K.poly(d, [K.at(-1.0, 1.0), K.at(2.0, -4.0), K.at(8.0, -13.0), K.at(10.0, -11.0), K.at(4.0, -2.4), K.at(0.4, 2.0)], WHITE)
 

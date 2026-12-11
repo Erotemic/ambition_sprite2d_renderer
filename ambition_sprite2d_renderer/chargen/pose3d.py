@@ -152,7 +152,10 @@ def blend(a: Pose, b: Pose, t: float, rest: "RestFrame", *, item_arc: bool = Fal
             fb = rest.foot_from_hip(side, fb, root=b.root, spin=b.spin)
         feet[side] = Foot(_arc(fa.at, fb.at, t) if fa.body else _lerp3(fa.at, fb.at, t), _lerp(fa.toe, fb.toe, t), norm3(_lerp3(fa.pole, fb.pole, t)), fa.body, _lerp(fa.roll, fb.roll, t))
     face = blend_face_channels(a.face, b.face, t)
-    extra = {k: _lerp(a.extra.get(k, 0.0), b.extra.get(k, 0.0), t) for k in set(a.extra) | set(b.extra)}
+    # Ability drawings are discrete replacements, not fades. Keep the
+    # whole set of authored effect switches on the same key boundary.
+    extra = {k: ((a if t < .5 else b).extra.get(k,0.) if k.startswith('ability_') and k.endswith('_vis')
+                 else _lerp(a.extra.get(k, 0.0), b.extra.get(k, 0.0), t)) for k in set(a.extra) | set(b.extra)}
     return Pose(
         root=_lerp3(a.root, b.root, t), spin=_lerp(a.spin, a.spin + _wrap(b.spin - a.spin), t), lean=_lerp(a.lean, b.lean, t), side=_lerp(a.side, b.side, t),
         head=(_lerp(a.head[0], b.head[0], t), _lerp(a.head[1], b.head[1], t)), hands=hands, feet=feet, face=face, extra=extra,
@@ -607,6 +610,7 @@ class ViewSolver:
             # A hand shape (``open_<side>``, 0 a fist, 1 open) shows the
             # hand's open alternate where the rig has one (``draw.hand_parts``).
             amount = extra.pop(f"open_{side}", None)
+            pointing = extra.pop(f"point_{side}", 0.) >= .5
             hand=pose.hands.get(side)
             unoccupied=hand is None or (hand.item is None and not hand.two_hand)
             relaxed = extra.pop(f"relaxed_{side}", float(self.fig.spec.body.rest_hand_style == "graceful" and unoccupied))
@@ -620,6 +624,14 @@ class ViewSolver:
                     out[f"{depth}_hand_vis"] = 0.0
             elif amount is not None and f"{depth}_hand_open_vis" in self.opacity_channels:
                 out.update(hand_channels(depth, amount >= 0.5))
+            if f"{depth}_hand_point_vis" in self.opacity_channels:
+                pointing = pointing and unoccupied
+                out[f"{depth}_hand_point_vis"] = float(pointing)
+                if pointing:
+                    for shape in ('hand','hand_open','hand_relaxed'):
+                        channel=f'{depth}_{shape}_vis'
+                        if channel in self.opacity_channels:
+                            out[channel]=0.
         if "inventor_spark_vis" in self.opacity_channels:
             extra["inventor_spark_vis"] = (extra.get("inventor_spark_vis", 0.0)
                                            * out.get("near_hand_open_vis", 0.0))

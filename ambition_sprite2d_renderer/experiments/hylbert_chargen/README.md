@@ -29,8 +29,12 @@ python -m ambition_sprite2d_renderer.chargen.motion_review \
 Idle, talk and think use a waist-contact hand and restrained shared IK
 gestures, with native face channels. Walking retains the shared foot
 placement and maintains the waist contact with the other arm swinging.
-The default native clips are idle, walk, talk, think, interact, run,
-crouch and jump. The original hat-doff, bell, numbered-door effects,
-infinity effects, combat and other legacy gameplay clips remain in the
-production target; the native experiment does not replace that target.
-Use the experiment entry point to install the authored head painter.
+The default native clips include the eight basic clips plus
+`compressed_sense` (counting gesture with sequential numbered doors) and
+`polymath_chain` (a reach and progressive door demonstration). The door art
+is shared with the original painter. These effects are attached above the
+head; the original moving, hand-origin door effects and combat timing are
+not yet reproduced. Hat-doff, desk bell, epsilon dash, prime stride, full
+turn, infinity attacks and the remaining legacy combat rows are pending.
+The production target remains unchanged. Use the experiment entry point to
+install the authored head painter and effects.

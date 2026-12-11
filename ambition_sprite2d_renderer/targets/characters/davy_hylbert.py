@@ -382,7 +382,7 @@ R.add_front_rows(X)
 # ---- What he shows -----------------------------------------------------------
 
 
-def _door(number: str, open_: bool = False):
+def _door(number: str, open_: bool = False, *, K=K):
     """A door of his hotel, with its number, from the middle of its foot."""
 
     def shape(d) -> None:

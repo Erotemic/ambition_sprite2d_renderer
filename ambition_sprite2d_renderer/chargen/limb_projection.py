@@ -253,17 +253,25 @@ class ProjectedSolver(ViewSolver):
                                                        px_per_cm=self.px)
 
 
-def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None):
-    """Compile selected ordinary native poses; do not silently strip IK from combat."""
+def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None,authored_clips=()):
+    """Compile ordinary poses and explicitly opted-in authored empty-hand clips.
+
+    A target may name its own clips, but must not opt out of the item IK or
+    stage-turn restrictions. Never silently compile arbitrary combat clips.
+    """
     from .motion import build_library,pose_at,_default_of,with_rest_hands
     from .rig import PX_PER_CM
     library=build_library(fig) if library is None else library
-    names=[name for name in library if name in PREVIEW_CLIPS] if names is None else list(names)
-    if not set(names)<=PREVIEW_CLIPS:raise ValueError('unsupported projected preview clip: '+str(set(names)-PREVIEW_CLIPS))
+    allowed=PREVIEW_CLIPS | frozenset(authored_clips)
+    names=[name for name in library if name in allowed] if names is None else list(names)
+    if not set(names)<=allowed:raise ValueError('unsupported projected preview clip: '+str(set(names)-allowed))
+    if not set(names)<=library.keys():raise ValueError('unknown authored clip: '+str(set(names)-library.keys()))
     solver=ProjectedSolver(fig,view,doc,PX_PER_CM,mode=mode)
     result={}
     for name in names:
         clip=library[name]
+        if any(h.item is not None or h.two_hand for _,p in clip.keys for h in p.hands.values()):
+            raise ValueError('projected FK preview does not yet support item IK')
         if clip.turn or clip.contacts:
             # Contacts in these ordinary locomotion clips are metadata, but
             # stage turns must retain their own projection policy.
@@ -300,8 +308,10 @@ def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None):
                 n *= 2; ms = round(duration/n)
                 times,frames = finer_times,finer_frames
         tracks={}
+        opacity_defaults={p['opacity_channel']: float(p.get('opacity_default', 1.))
+                          for p in doc.get('parts',()) if p.get('opacity_channel') and p.get('opacity_default') is not None}
         for key in sorted(set().union(*frames)):
-            default=1. if key.endswith(('.scale_y','.scale_x')) else (_default_of(key) if key.endswith('_vis') else 0.)
+            default=1. if key.endswith(('.scale_y','.scale_x')) else (opacity_defaults.get(key,_default_of(key)) if key.endswith('_vis') else 0.)
             vals=[float(f.get(key,default)) for f in frames]
             if key in angle_keys:
                 for i in range(1,len(vals)):
@@ -318,6 +328,8 @@ def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None):
                     # interpolating back to the numeric first angle spins
                     # the long way. Close the seam on the nearest branch.
                     tracks[key]['keys'].append([1., vals[-1]+_wrap(vals[0]-vals[-1]),'linear'])
+        from .ability_parts import visibility_tracks
+        tracks.update(visibility_tracks(clip))
         result[name]={'loop':clip.loop,'frames':n,'duration_ms':ms,'channels':tracks}
         if clip.contacts:result[name]['contact_cues']=[cue.to_dict() for cue in clip.contacts]
     return result
@@ -350,7 +362,8 @@ def prepare_art(svg_path,rig_paths,*,mode):
             is_hand=bone.endswith('_grip') and part['name'] in (
                 bone.removesuffix('_grip')+'_hand',
                 bone.removesuffix('_grip')+'_hand_open',
-                bone.removesuffix('_grip')+'_hand_relaxed')
+                bone.removesuffix('_grip')+'_hand_relaxed',
+                bone.removesuffix('_grip')+'_hand_point')
             if is_hand:
                 wrist=bone.removesuffix('_grip')+'_arm_hand'
                 delta=_mul(_sub(rest[wrist].origin,rest[bone].origin),1./ref_scale)

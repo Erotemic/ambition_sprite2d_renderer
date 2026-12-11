@@ -116,7 +116,7 @@ def draw_hand(ctx: Ctx, side: str, shape: str = "") -> List:
     if modeled_hands(fig):
         from .hand import REST_SHAPE, draw_hand_model
 
-        if shape in ("open", "relaxed"):
+        if shape in ("open", "relaxed", "point"):
             return draw_hand_model(ctx, side, _hand_frame(fig, side), fig.joints[f"{side}_wrist"], rel, shape, turn_to=None)
         return draw_hand_model(ctx, side, _hand_frame(fig, side), grip_point(fig, side), rel, shape or REST_SHAPE, turn_to=ITEM_REST_ANGLE)
     pt = ctx.new()
@@ -467,6 +467,7 @@ def _draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
                           skip_parts=frozenset({"head", "hair", "hair_back"}) if authored_head is not None else frozenset())
     if authored_head is not None:
         parts = authored_head(ctx, parts, joints)
+    parts += extras.extra_parts(ctx, zmap, post_head=True)
     for item in fig.spec.outfit.wardrobe:
         slot, _, kind = item.partition(":")
         alt_spec = _with_slot(fig.spec, slot, kind)
