@@ -36,6 +36,7 @@ from ...authoring.rig import add, direction_degrees, rotate_point
 from ...authoring.rig import lerp as _lerp
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ambition_sprite2d_renderer.core.draw import blending_draw
+from ._pirate_common import GUN_SWORD_RECOIL, GUN_SWORD_SHOT
 from ._pirate_heavy_rig import (
     ANKLE,
     CHEST,
@@ -153,9 +154,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("taunt", 6, 110),
     ("hurt", 4, 90),
     ("death", 8, 110),
-    # The game holds ``notice`` while she first looks at her foe and
-    # ``windup`` over her strike's (or her shot's) startup. Both loop on its
-    # clock, so every frame is the whole pose with a shiver.
+    # The notice row shows first sight. The windup row shows a prepared strike.
     ("notice", 3, 110),
     ("windup", 3, 90),
 ]
@@ -584,17 +583,18 @@ def _hold_a_gun(pose: Pose, anim: str, frame_idx: int) -> None:
         pose.r_hand = (56.0, -108.0 + k)
         pose.weapon = -ITEM_REST_ANGLE - 34.0
         return
-    if anim == "windup":
+    if anim in ("windup", "shoot"):
         # The aim: the gun-sword level at you at the end of her straight lead
         # arm, the free fist drawn in at her chest, her feet braced wide and
         # her chin down along the arm.
+        recoil = GUN_SWORD_RECOIL[frame_idx] if anim == "shoot" else 0.0
         pose.pelvis = (2.0, HIP_Y + 2.0)
-        pose.lean = 4.0 + 0.4 * k
+        pose.lean = 4.0 + 0.4 * k - 7.0 * recoil
         pose.twist = 0.5
-        pose.head_tilt = 5.0
-        pose.r_hand = (80.0, -116.0 + 0.6 * k)
-        pose.weapon = 0.0
-        pose.l_hand = (24.0, -104.0)
+        pose.head_tilt = 5.0 - 4.0 * recoil
+        pose.r_hand = (80.0 - 11.0 * recoil, -116.0 + 0.6 * k - 5.0 * recoil)
+        pose.weapon = -8.0 * recoil
+        pose.l_hand = (24.0 - 4.0 * recoil, -104.0)
         pose.l_bend = 1.0
         pose.l_foot, pose.r_foot = (-30.0, 0.0), (32.0, 0.0)
         pose.mouth = 0.24 + 0.03 * k
@@ -1297,11 +1297,12 @@ def render_variant(spec: VariantSpec, out_dir: str | Path, **opts) -> List[Path]
     target_name = f"{BASE_TARGET_NAME}_{spec.slug}"
 
     render_frame = partial(_draw_variant, spec=spec)
+    rows = ROWS + [GUN_SWORD_SHOT] if spec.blade == "none" else ROWS
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
         target=target_name,
-        rows=ROWS,
+        rows=rows,
         render_fn=render_frame,
         out_dir=out_dir,
         frame_size=frame_size,
@@ -1309,7 +1310,7 @@ def render_variant(spec: VariantSpec, out_dir: str | Path, **opts) -> List[Path]
         auto_crop=True,
         body_metrics_fn=_body_metrics(spec),
     )
-    parts = publish_rig_flipbook(target_name, ROWS, render_frame, outputs, frame_transform, out_dir)
+    parts = publish_rig_flipbook(target_name, rows, render_frame, outputs, frame_transform, out_dir)
     return [
         outputs["spritesheet"],
         outputs["yaml"],
@@ -1331,7 +1332,8 @@ def render_canonical(out_dir: str | Path, *, look: str | None = None, **opts) ->
     spec = VARIANTS["broadside_bess" if look is None else look]
     stem = BASE_TARGET_NAME if look is None else f"{BASE_TARGET_NAME}.{look}"
     render_frame = partial(_draw_variant, spec=spec)
-    return write_canonical(stem, ROWS, render_frame, Path(out_dir), crop_margin=SHEET_CROP_MARGIN)
+    rows = ROWS + [GUN_SWORD_SHOT] if spec.blade == "none" else ROWS
+    return write_canonical(stem, rows, render_frame, Path(out_dir), crop_margin=SHEET_CROP_MARGIN)
 
 
 PORTRAIT_FILES = tuple(
