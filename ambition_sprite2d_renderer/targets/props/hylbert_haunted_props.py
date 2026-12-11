@@ -40,7 +40,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from ...authoring.sheet_build import build_sheet
 from ambition_sprite2d_renderer.core.draw import blending_draw
@@ -321,7 +321,18 @@ def wallpaper_panel(t: float) -> Image.Image:
     # A narrow flap of fabric with exposed backing.
     c.poly([(8, 21), (15, 33), (12, 56), (9, 39)], (114, 88, 107, 255))
     c.line([(11, 54), (15, 83), (14, 99)], (46, 33, 54, 255), .9)
+    trim = (97, 75, 108, 255)
+    c.ellipse(9, 49, 39, 80, fill=trim, outline=PLUM_DARK)
+    c.rect(9, 65, 39, 166, trim, outline=PLUM_DARK)
+    c.line([(7, 166), (41, 166)], WOOD_LIGHT, 2.0)
     _shade_and_grime(c, top=.62, bottom=.74, seed=5, wrap_x=True)
+    opening = Image.new("L", c.img.size)
+    pen = ImageDraw.Draw(opening)
+    pen.ellipse(c.p(13, 55, 35, 78), fill=232)
+    pen.rectangle(c.p(13, 67, 35, 163), fill=232)
+    pen.line(c.p(24, 63, 24, 162), fill=0, width=4)
+    pen.line(c.p(13, 105, 35, 105), fill=0, width=4)
+    c.img.putalpha(ImageChops.multiply(c.img.getchannel("A"), ImageChops.invert(opening)))
     tile = c.done(scale=2)
     panel = Image.new("RGBA", (tile.width * 4, tile.height))
     for x in range(0, panel.width, tile.width):

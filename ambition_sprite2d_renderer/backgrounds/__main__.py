@@ -20,6 +20,7 @@ each look of them, at three moments of the climb, as the game poses them.
 from __future__ import annotations
 
 import argparse
+import json
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -104,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
     preview.add_argument("out", type=Path)
     preview.add_argument("themes", nargs="*")
     preview.add_argument("--cameras", default="0", help="camera heights to show, of -1 (top), 0, 1 (bottom)")
+    preview.add_argument("--room-size", help="room width and height in world units, separated by a comma")
+    preview.add_argument("--view-height", type=float, default=320, help="visible height at the play plane")
+    preview.add_argument("--room-themes", type=Path, help="room theme file with authored backdrop recipes")
     parts = sub.add_parser("parts", help="publish the parts of the Mockingbird's space")
     parts.add_argument("--out-dir", type=Path, required=True)
     parts.add_argument("--look", default=sky_parts.PUBLISHED, choices=sorted(sky_parts.LOOKS))
@@ -128,8 +132,8 @@ def main(argv: list[str] | None = None) -> int:
         sheet.save(args.out)
         print(args.out)
         return 0
-    themes = _themes(args.themes)
     if args.command == "draw":
+        themes = _themes(args.themes)
         if args.jobs < 1:
             draw.error("--jobs must be positive")
         args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -151,13 +155,40 @@ def main(argv: list[str] | None = None) -> int:
             del layers, image
         plan(args.out_dir, themes).write()
         return 0
-    rendered = _render_all(themes)
+    recipes = json.loads(args.room_themes.read_text()).get("backdrops", {}) if args.room_themes else {}
+    themes = args.themes or list(scenes.THEMES)
+    rendered = {}
+    for theme in themes:
+        if recipe := recipes.get(theme):
+            sources = recipe.get("layers", {})
+            rendered[theme] = {
+                layer: scenes.render(source, layer)
+                for layer in scenes.LAYERS
+                if (source := sources.get(layer, recipe["base"])) != "none"
+            }
+        else:
+            rendered[theme] = _render_all(_themes([theme]))[theme]
     cameras = [float(part) for part in args.cameras.split(",")]
+    room_size = None
+    if args.room_size:
+        try:
+            room_w, room_h = map(float, args.room_size.split(","))
+        except ValueError:
+            preview.error("--room-size needs width,height")
+        if min(room_w, room_h, args.view_height) <= 0:
+            preview.error("room size and view height must be positive")
+        room_size = (room_w, room_h)
     w, h = 1280, 720
     sheet = Image.new("RGB", (w * len(cameras), h * len(themes)))
     for row, theme in enumerate(themes):
         for column, camera in enumerate(cameras):
-            sheet.paste(scenes.view(rendered[theme], (w, h), (0.0, camera)).convert("RGB"), (column * w, row * h))
+            if room_size:
+                eye = (0., -camera * max(0, room_size[1] - args.view_height) / 2)
+                placement = recipes.get(theme, {}).get("spatial", {})
+                frame = scenes.spatial_view(rendered[theme], (w, h), room_size, args.view_height, eye, placement)
+            else:
+                frame = scenes.view(rendered[theme], (w, h), (0., camera))
+            sheet.paste(frame.convert("RGB"), (column * w, row * h))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(args.out)
     print(args.out)

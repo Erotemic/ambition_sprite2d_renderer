@@ -43,6 +43,27 @@ def molding(c, x0, x1, y, h, color):
     c.put(c.mask(box(x0, y + h * .71, x1, y + h)), scale(color, .58))
 
 
+def glazed_opening(c, bounds, *, frame, tint):
+    """Cut an arch in the wall and put light glass over the opening."""
+    x0, y0, x1, y1 = bounds
+
+    def arch(left, top, right, bottom):
+        half = (right - left) / 2
+        rise = min(half, (bottom - top) * .8)
+        center = (left + right) / 2
+        rim = [(center + half * math.cos(a), top + rise * (1 + math.sin(a)))
+               for a in np.linspace(math.pi, math.tau, 33)]
+        return c.mask(lambda p: p.poly([(left, bottom), *rim, (right, bottom)]))
+
+    c.put(arch(x0 - 8, y0 - 8, x1 + 8, y1 + 6), scale(frame, .45))
+    c.put(arch(x0 - 4, y0 - 4, x1 + 4, y1 + 3), frame)
+    glass = arch(*bounds)
+    c.alpha *= 1 - glass
+    c.paint(glass, c.ramp([(y0, scale(tint, .75)), (y1, tint)]), .24)
+    molding(c, x0 - 10, x1 + 10, y1, 6, frame)
+    return glass
+
+
 def sconce(c, x, y, *, scale_px=1):
     """Light an amber glass shade and the wall behind it."""
     s = scale_px

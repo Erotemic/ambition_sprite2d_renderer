@@ -21,7 +21,7 @@ wood, claret and green, warm light; a grand, old-fashioned hotel.
 - Girdle's kitchen: `math_hotel_stove`, `math_hotel_dresser`,
   `math_hotel_kitchen_table`.
 - Girdle's courtyard: `math_hotel_orange_tree_{round,tall}` (each in its
-  terracotta planter), `math_hotel_courtyard_wall` (320 x 496: the sky over
+  terracotta planter), `math_hotel_courtyard_wall` (320 x 220: the masonry under
   the garden wall, the hotel's own wings beyond; it repeats in 320),
   `math_hotel_courtyard_ground` (320 x 64, terracotta, repeats in 160).
 """
@@ -34,7 +34,7 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
-from ._hotel_surfaces import molding, wash
+from ._hotel_surfaces import glazed_opening, molding, wash
 from ._town_kit import box, mix, scale
 from .eureka_props import Batch
 from .math_town_terraces import PAL
@@ -112,12 +112,18 @@ def bed(c, w, h, quilt, *, double):
     # The quilt, turned down a hand's breadth below the pillows, hanging
     # over the side.
     qx0 = head_x1 + 50
-    c.put(c.mask(lambda p: p.poly([(qx0, mat_y0 - 4), (w - 12, mat_y0 - 4), (w - 10, mat_y1 + 16), (qx0 - 2, mat_y1 + 16)])), quilt)
+    cover = c.mask(lambda p: p.poly([
+        (qx0, mat_y0 - 4), (w - 12, mat_y0 - 4),
+        (w - 10, mat_y1 + 16), (qx0 - 2, mat_y1 + 16),
+    ]))
+    c.paint(cover, c.ramp([(mat_y0 - 4, scale(quilt, 1.16)),
+                           (mat_y1 - 1, quilt), (mat_y1 + 16, scale(quilt, .62))]))
     rect(c, qx0 - 8, mat_y0 - 5, qx0 + 4, mat_y1 + 16, LINEN)
     # Quilting: stitched diamonds.
     m = c.mask(box(qx0 + 4, mat_y0 - 2, w - 12, mat_y1 + 14))
-    d = ((np.abs((c.x - qx0) % 16 - 8) + np.abs((c.y - mat_y0) % 16 - 8)) < 1.0).astype(np.float32)
-    c.put(m * d, mix(quilt, (255, 230, 190), 0.35), 0.7)
+    diamonds = np.abs((c.x - qx0) % 18 - 9) + np.abs((c.y - mat_y0) % 18 - 9)
+    c.put(m * (np.abs(diamonds - 7) < .8), mix(quilt, (255, 230, 190), .35), .66)
+    c.put(m * (diamonds < 1.2), mix(quilt, (255, 230, 190), .62), .8)
     rect(c, qx0 + 4, mat_y1 + 12, w - 12, mat_y1 + 14, scale(quilt, 0.7))
 
 
@@ -505,6 +511,15 @@ def wall(c, paper):
     molding(c, 0, w, 0, 12, (156, 120, 94))
     molding(c, 0, w, 12, 4, BRASS_DARK)
     molding(c, 0, w, 48, 4, mix(base, thread, .48))
+    center = w / 2
+    glass = glazed_opening(c, (center - 52, 65, center + 52, 182),
+                           frame=(134, 93, 70), tint=(101, 121, 137))
+    c.put(c.mask(lambda p: p.line([(center, 68), (center, 182)], 2.1)) * glass, WOOD_DARK)
+    molding(c, center - 51, center + 51, 137, 3.8, (143, 104, 75))
+    c.put(c.mask(lambda p: p.poly([
+        (center - 51, 135), (center + 51, 92),
+        (center + 51, 111), (center - 51, 154),
+    ])) * glass, (134, 175, 181), .21)
     wash(c, (0, dado, w, h), (91, 54, 45))
     molding(c, 0, w, dado, 7, WOOD_LIGHT)
     for x in range(0, w, 80):
@@ -659,40 +674,23 @@ def orange_tree_tall(c, _k):
     planter(c, cx, g)
 
 
-COURT_W, COURT_H = 320, 496
+COURT_W, COURT_H = 320, 220
 
 
 def courtyard_wall(c, _k):
-    """Girdle's courtyard, behind the trees: the evening sky; beyond the
-    garden, the hotel's own wings, window over lit window, as high as the
-    eye goes; the garden wall of warm stucco with arched niches and a
-    terracotta coping, a vine on it. The tile repeats in 320 with no seam."""
+    """Draw the terracotta coping, garden arches and vines below the skyline."""
     w, h = COURT_W, COURT_H
-    sky = c.mask(box(0, 0, w, h))
-    c.paint(sky, c.ramp([(0, (48, 54, 91)), (126, (106, 91, 129)),
-                         (239, (201, 131, 136)), (300, (228, 158, 120))]))
-    haze = c.mask(lambda p: (p.line([(19, 122), (96, 122)], 1.2),
-                             p.line([(89, 155), (201, 155)], 1.7),
-                             p.line([(217, 115), (300, 115)], 1.0)), blur=2.5)
-    c.put(haze, (238, 161, 151), .6)
-    for bounds, color, columns, rows in (
-        ((0, 239, w, 304), (74, 66, 92), 12, 3),
-        ((15, 181, 139, 304), (82, 76, 110), 7, 6),
-        ((113, 124, 207, 304), (91, 81, 113), 5, 8),
-        ((190, 169, 309, 304), (97, 81, 103), 7, 7),
-        ((30, 211, 164, 304), (121, 88, 97), 5, 4),
-        ((221, 197, 287, 304), (110, 83, 102), 3, 5),
-    ):
-        opposite_wing(c, bounds, color, columns, rows)
-    wall_top = 300
-    wash(c, (0, wall_top, w, h), (179, 146, 119))
+    wall_top = 10
+    wash(c, (0, wall_top, w, h), (157, 124, 108))
+    joints = c.mask(lambda p: [p.line([(0, y), (w, y)], .8) for y in range(wall_top + 19, h, 23)])
+    c.put(joints, (108, 84, 78), .46)
     molding(c, 0, w, wall_top - 10, 11, TERRACOTTA)
     molding(c, 0, w, wall_top + 4, 7, scale(STUCCO, .83))
     for cx in (80, 240):
         niche = c.mask(lambda p: p.arch(cx - 43, wall_top + 32, cx + 43, h - 28))
         c.put(niche, (134, 105, 93))
         inside = c.mask(lambda p: p.arch(cx - 35, wall_top + 39, cx + 35, h - 28))
-        c.paint(inside, c.ramp([(wall_top + 39, (88, 80, 85)), (h - 28, (148, 117, 103))]))
+        c.paint(inside, c.ramp([(wall_top + 39, (57, 60, 76)), (h - 28, (115, 91, 87))]))
         for x in range(cx - 28, cx + 29, 14):
             c.put(c.mask(box(x, wall_top + 40, x + 1.5, h - 28)) * inside, (67, 69, 72), .67)
         for y in range(wall_top + 66, h - 28, 22):
