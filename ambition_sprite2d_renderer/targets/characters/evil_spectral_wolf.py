@@ -95,6 +95,7 @@ def _doc() -> RigDocument:
 SOLID = 0.9
 #: How faint it is when it is faded.
 FAINT = 0.3
+STARTUP_ALPHA = 0.48
 #: The frame of ``death`` from which the spirit leaves it.
 LEAVES_FROM = 3
 
@@ -105,9 +106,10 @@ def opacity(animation: str, frame_idx: int, frame_count: int) -> float:
     if animation == "faded":
         return FAINT
     if animation == "fade_out":
-        return SOLID + (FAINT - SOLID) * u
+        # The wolf can take a hit until its paws move into the prowl.
+        return SOLID - 0.18 * u
     if animation == "fade_in":
-        return FAINT + (SOLID - FAINT) * u
+        return STARTUP_ALPHA + (SOLID - STARTUP_ALPHA) * u
     if animation == "death" and frame_idx >= LEAVES_FROM:
         return SOLID * (1.0 - (frame_idx - LEAVES_FROM + 1) / (frame_count - LEAVES_FROM))
     return SOLID

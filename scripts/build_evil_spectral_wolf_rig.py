@@ -97,20 +97,30 @@ def _mix(a: Dict[str, float], b: Dict[str, float], f: float) -> Dict[str, float]
 
 
 def fade_out() -> dict:
-    """From its stance down into the prowl."""
-    stand = {"head": 9.0, "jaw": 6.0, "ear": 5.0}
-    rows = [_mix(stand, _low(0, 8), (k / 5) ** 0.8) for k in range(6)]
+    """Plant the front paws after the bite, then lower into the prowl."""
+    landing = dict(
+        root_x=21, root_y=1, body=4, head=10, jaw=3, ear=-8, tail_base=-36,
+        **legs_pose(-12, 6, 8, -6),
+    )
+    rows = [_mix(landing, _low(0, 8), (k / 5) ** 1.3) for k in range(6)]
     return pose_clip(rows, 70, loop=False)
 
 
 def fade_in() -> dict:
     """Out of the prowl, gathered to spring: the lunge's coil."""
-    coil = dict(root_x=-9, root_y=6, body=-7, head=2, jaw=12, ear=8, tail_base=-38, **legs_pose(-14, 30, -24, 40))
+    coil = dict(root_x=-9, root_y=6, body=-7, head=2, jaw=29, ear=8, tail_base=-38, **legs_pose(-14, 30, -24, 40))
     rows = [_mix(_low(0, 8), coil, (k / 5) ** 1.2) for k in range(6)]
     return pose_clip(rows, 60, loop=False)
 
 
-CLIPS = dict(HOUND.CLIPS, taunt=taunt, faded=faded, fade_out=fade_out, fade_in=fade_in)
+def attack_side() -> dict:
+    """Hold the jaws open until the front paws reach the ground."""
+    clip = HOUND.attack_side()
+    clip["channels"]["jaw"]["keys"][4][1] = 22.0
+    return clip
+
+
+CLIPS = dict(HOUND.CLIPS, taunt=taunt, faded=faded, fade_out=fade_out, fade_in=fade_in, attack_side=attack_side)
 GROUNDED = dict(HOUND.GROUNDED, faded=None, fade_out=None, fade_in=None)
 
 
@@ -125,9 +135,9 @@ def build() -> dict:
     known = {part["name"]: part for part in companion["parts"]}
     parts = []
     for group, _label, name, bone, z in LAYERS:
-        if name in known:
+        if name in known and bone != "jaw":
             part = copy.deepcopy(known[name])
-        elif bone in known:
+        elif bone in known and bone != "jaw":
             # A part of the wolf's own (its ghost fire) turns with its bone's part.
             part = {"name": name, "bone": bone, "kind": "sprite", "pivot": list(known[bone]["pivot"]), "rest_angle": 0}
         else:
@@ -136,11 +146,17 @@ def build() -> dict:
         part.update(z=z, bone=bone, include=[group])
         parts.append(part)
     doc["parts"] = parts
-    doc["bones"].append({
+    jaw = {
         "name": "jaw", "parent": "head",
         "offset": [round((JAW_HINGE[0] - HEAD_PIVOT[0]) * unit, 4), round((JAW_HINGE[1] - HEAD_PIVOT[1]) * unit, 4)],
         "length": 0, "rest_angle": 0,
-    })
+    }
+    for index, bone in enumerate(doc["bones"]):
+        if bone["name"] == "jaw":
+            doc["bones"][index] = jaw
+            break
+    else:
+        doc["bones"].append(jaw)
     fit_legs(doc, LEG_SCALE)
     doc["clips"] = {name: make() for name, make in CLIPS.items()}
     _put_paws_on_the_ground(doc)
