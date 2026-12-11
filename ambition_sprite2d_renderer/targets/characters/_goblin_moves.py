@@ -432,6 +432,13 @@ def item_hold(t: float) -> Pose:
     return S(by=3.0 + 1.0 * math.sin(w), fz=1.0, fu=20.0, fl=-20.0, nu=150.0, nl=-150.0, wa=-140.0)
 
 
+SCAVENGER_BRACE = S(
+    by=5.0, tilt=-8.0, head=-4.0, squint=0.7,
+    fz=1.0, fu=32.0, fl=-8.0, nu=115.0, nl=78.0, wa=-116.0,
+    nleg=g(12.0), fleg=g(-14.0),
+)
+
+
 def item_heavy_carry(t: float) -> Pose:
     w = W * t
     p = S(by=6.0 + 1.5 * (1 - math.cos(2 * w)), tilt=-6.0, head=-6.0, nu=-80.0, nl=-60.0, wa=-90.0, wpn=0.0,
@@ -953,13 +960,18 @@ _move("bury_escape", [
 
 # Attacks.
 _move("jab", [
-    (0.0, {}),
-    (0.2, {"spine": -5, "twist": -.55, "hips": -.2, "nheel": 8, "x": -1.0, "nu": 60.0, "nl": 150.0, "wa": 10.0, "tilt": 4.0, "ease": "out"}),
-    (0.4, {"spine": 7, "twist": .85, "hips": .35, "nheel": 0, "fheel": 23, "x": 0.0, "tilt": 12.0, "head": 8.0, "nu": 6.0, "nl": 2.0, "wa": 0.0, "nleg": g(18.0), "mouth": 0.6,
-           "fx__trail": 1.0, "fx__spark": 1.0, "ease": "in"}),
-    (0.6, {"spine": 3, "twist": .4, "hips": .3, "fheel": 10, "fx__trail": 0.0, "fx__spark": 0.3}),
+    (0.0, {"spine": -5, "twist": -.55, "hips": -.2, "nheel": 8, "x": -1.0,
+           "nu": 60.0, "nl": 150.0, "wa": 10.0, "tilt": 4.0}),
+    (0.2, {"spine": 7, "twist": .85, "hips": .35, "nheel": 0, "fheel": 23,
+           "x": 0.0, "tilt": 12.0, "head": 8.0, "nu": 6.0, "nl": 2.0,
+           "wa": 0.0, "nleg": g(18.0), "mouth": 0.6, "fx__trail": 0.5, "ease": "in"}),
+    (0.4, {"spine": 4, "twist": .48, "hips": .3, "tilt": 10.0, "fheel": 12,
+           "nu": 10.0, "nl": 4.0, "wa": 0.0, "fx__trail": 0.0}),
+    (0.6, {"spine": 2, "twist": .25, "hips": .2, "fheel": 4,
+           "nu": 40.0, "nl": 75.0, "wa": -14.0}),
     (1.0, {**HOME, "x": 1.0}),
 ])
+
 _move("jab_2", [
     (0.0, {"x": 1.0}),
     (0.2, {"spine": -5, "twist": .65, "hips": .25, "fheel": 8, "fz": 1.0, "fu": 78.0, "fl": -38.0, "tilt": 2.0, "nu": 125.0, "nl": 40.0, "wa": -75.0, "ease": "out"}),
@@ -984,16 +996,23 @@ _move("jab_3", [
     (1.0, HOME),
 ])
 _move("dash_attack", [
-    # A tumbling headbutt: dives forward, rolls through, pops up.
-    (0.0, {**run(0.25)}),
-    (0.15, {"x": 2.0, "by": 8.0, "tilt": 40.0, "head": 30.0, "mouth": 1.0, "ease": "out"}),
-    (0.29, {"x": 8.0, "y": -4.0, "spin": 70.0, "tilt": 0.0, "nleg": a(-60.0, -40.0), "fleg": a(-80.0, -50.0),
-            "nu": 160.0, "nl": 170.0, "wa": 175.0, "fu": 150.0, "fl": 170.0, "fx__spark": 1.0, "fx__speed": 1.0,
-            "fx__trail": 0.0, "ease": "in"}),
-    (0.57, {"x": 10.0, "y": 0.0, "spin": 300.0, "fx__spark": 0.0, "fx__speed": 0.5, "ease": "lin"}),
-    (0.71, {**CROUCH, "x": 8.0, "spin": 360.0, "fx__dust": 1.0, "fx__speed": 0.0}),
+    # The forehead leads the strike. The body rolls during recovery.
+    (0.0, run(0.25)),
+    (1 / 7, {"x": 3.0, "y": -2.0, "by": 7.0, "spin": 24.0, "tilt": 24.0, "head": 0.0,
+             "nu": 152.0, "nl": 164.0, "wa": 171.0, "fu": 140.0, "fl": 157.0,
+             "nleg": a(-5.0, 7.0), "fleg": a(-30.0, -6.0),
+             "mouth": 1.0, "fx__speed": 0.62, "ease": "out"}),
+    (2 / 7, {"x": 8.0, "y": -4.0, "spin": 42.0, "tilt": 8.0, "head": -18.0,
+             "nu": 160.0, "nl": 170.0, "wa": 175.0, "fu": 150.0, "fl": 170.0,
+             "nleg": a(-60.0, -40.0), "fleg": a(-80.0, -50.0),
+             "fx__speed": 0.92, "ease": "in"}),
+    (3 / 7, {"x": 9.0, "y": -1.0, "spin": 160.0, "tilt": 0.0, "head": 15.0,
+             "fx__speed": 0.68, "ease": "lin"}),
+    (4 / 7, {"x": 10.0, "y": 0.0, "spin": 300.0, "fx__speed": 0.4, "ease": "lin"}),
+    (5 / 7, {**CROUCH, "x": 8.0, "spin": 360.0, "fx__dust": 1.0, "fx__speed": 0.0}),
     (1.0, {**HOME, "spin": 360.0, "x": 2.0}),
-], extra=lambda t, p: _spin_legs(p))
+], extra=lambda t, pose: _spin_legs(pose))
+
 _move("attack_up", [
     # An upward jab with a hop: the blade straight up over its head.
     (0.0, {}),
@@ -1393,6 +1412,17 @@ _move("ledge_jump", [
 _move("ledge_drop", [(0.0, HANG), (0.5, {**fall(0.0), "y": 6.0, "ease": "out"}), (1.0, {**fall(0.25), "y": 10.0})])
 
 # Items (the item rides the far hand).
+_move("brain_windup", [
+    (0.0, SCAVENGER_BRACE),
+    (0.5, {**SCAVENGER_BRACE, "by": 6.0, "squint": 0.9}),
+    (1.0, SCAVENGER_BRACE),
+])
+_move("shoot", [
+    (0.0, SCAVENGER_BRACE),
+    (0.25, {**SCAVENGER_BRACE, "bx": -5.0, "spine": -9.0, "fl": -24.0, "mouth": 0.6, "ease": "out"}),
+    (0.75, {**SCAVENGER_BRACE, "by": 7.0, "fu": 56.0, "fl": 18.0}),
+    (1.0, {**SCAVENGER_BRACE, "by": 3.0, "tilt": 3.0, "fu": 46.0, "fl": 12.0}),
+])
 _move("item_pickup", [
     (0.0, {}),
     (0.4, {**CROUCH, "by": 16.0, "tilt": 40.0, "head": 24.0, "fu": 80.0, "fl": 85.0, "ease": "out"}),

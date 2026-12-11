@@ -235,7 +235,7 @@ animation_bindings:
   action.melee.jab:
     animation: jab
     events:
-    - t: 0.333
+    - t: 0.1666667
       event: hitbox_active_start
       source: explicit.profile.combat_humanoid
     - t: 0.5
@@ -271,7 +271,7 @@ animation_bindings:
   action.melee.dash:
     animation: dash_attack
     events:
-    - t: 0.25
+    - t: 0.125
       event: hitbox_active_start
       source: explicit.profile.combat_humanoid
     - t: 0.375

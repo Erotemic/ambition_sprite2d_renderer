@@ -200,6 +200,8 @@ GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     ("wall_land", 5, 44),
     ("wall_grab", 1, 220),
     ("wall_climb", 6, 75),
+    ("brain_windup", 4, 100),
+    ("shoot", 5, 50),
 )
 
 #: Rows that loop.
