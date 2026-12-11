@@ -1,0 +1,129 @@
+"""Pose and visual-state contracts for the Gram Reaper's baked cloth clips."""
+from dataclasses import replace
+
+import pytest
+
+from ambition_sprite2d_renderer.targets.characters import gram_reaper as g
+
+
+def pose(row, index):
+    count = {name: count for name, count, _ in g.ROWS}[row]
+    return g._pose_for(row, index, count)
+
+
+def test_legacy_rows_preserved_and_new_rows_appended():
+    assert g.ROWS[:10] == [
+        ("idle", 8, 120), ("walk", 8, 110), ("attack_side", 16, 60),
+        ("ortho_slash", 16, 60), ("vanish", 8, 80), ("enrage", 10, 90),
+        ("turn", 8, 70), ("edge_volley", 12, 70), ("hurt", 3, 90),
+        ("death", 12, 110),
+    ]
+    assert g.ROWS[10:] == [("null_space", 12, 90), ("exposed", 16, 70)]
+
+
+def test_null_space_separates_graph_instead_of_reusing_enrage():
+    assert pose("enrage", 5).null_split == 0
+    assert pose("null_space", 0).null_split == 0
+    assert pose("null_space", 5).null_split == 1
+    assert pose("null_space", 5).null_fire == 0
+    assert pose("null_space", 6).null_fire > 0
+    p = replace(g.Pose(), graph_rot=0)
+    closed = g._graph_points(p)
+    split = g._graph_points(replace(p, null_split=1))
+    assert split[0] == closed[0]
+    assert split[1][0] > closed[1][0]
+    assert split[7][0] < closed[7][0]
+
+
+def test_exposed_state_tracks_existing_guard_window():
+    for i in range(13):
+        assert pose("exposed", i).exposed == 1
+        assert pose("exposed", i).graph_cut > 0
+    for i in range(13, 16):
+        assert pose("exposed", i).exposed == 0
+        assert pose("exposed", i).graph_cut == 0
+    assert pose("exposed", 15).lean == pytest.approx(g.Pose().lean)
+    assert pose("exposed", 15).scythe == pytest.approx(g.Pose().scythe)
+
+
+def test_move_tells_have_distinct_channels():
+    sweep = pose("attack_side", 5)
+    projection = pose("ortho_slash", 5)
+    volley = pose("edge_volley", 4)
+    assert sweep.scythe < 0 and sweep.charge == 1
+    assert projection.projection == 1 and projection.focus == 1
+    assert volley.projection == 0 and volley.focus == 1
+    assert volley.volley < 0 < pose("edge_volley", 5).volley
+
+
+def test_cloth_contour_interpolates_control_points():
+    controls = [(0, 0), (2, 1), (1, 3), (0, 4)]
+    result = g._curve(controls, steps=4)
+    assert result[::4] == controls
+
+
+def test_spectral_relocation_has_disembodied_seam():
+    assert pose("vanish", 0).dissolve == 0
+    assert pose("vanish", 7).dissolve == 0
+    for i in (3, 4):
+        p = pose("vanish", i)
+        assert p.dissolve == 1
+        assert p.fade == 0
+    assert pose("death", 11).dissolve == 1
+
+
+def test_attack_trail_tracks_actual_weapon_and_respects_strike_frames():
+    for i in range(16):
+        p = pose("attack_side", i)
+        assert bool(p.blade_history) == (6 <= i <= 9)
+        if p.blade_history:
+            prev = pose("attack_side", i - 1)
+            assert g._blade_edge(p.blade_history[0]) == pytest.approx(g._blade_edge(prev))
+            assert len(p.blade_history) == 4
+            assert p.blade_history[-1].scythe != p.scythe
+
+
+def test_weapon_cutting_edge_and_graph_stay_within_frame():
+    # The existing sheet is a fixed 352x352 cell; the conductor depends on it.
+    for name, count, _ in g.ROWS:
+        for i in range(count):
+            p = pose(name, i)
+            for x, y in g._blade_edge(p) + g._graph_points(p):
+                assert 3 <= x <= g.FRAME_SIZE[0] - 3, (name, i, x)
+                assert 3 <= y <= g.FRAME_SIZE[1] - 3, (name, i, y)
+
+
+def test_cloth_attachment_stays_in_shoulder_frame():
+    for name, count, _ in g.ROWS:
+        for i in range(count):
+            p = pose(name, i)
+            assert g._body_space(p, 0, 0) == pytest.approx(g._shoulder(p))
+
+
+def test_relaxed_arm_anatomy_and_cast_silhouettes():
+    p = pose("idle", 0)
+    for near in (False, True):
+        shoulder, elbow, wrist, _ = g._arm_joints(p, near)
+        assert g.math.dist(shoulder, elbow) == pytest.approx(25)
+        assert g.math.dist(elbow, wrist) == pytest.approx(25)
+        assert elbow[1] > shoulder[1]
+    assert g._hand(p, False)[0] < g._shoulder(p)[0] - 40
+    assert g._hand(p, True)[0] > g._shoulder(p)[0] + 45
+    for row, peak in (("edge_volley", 4), ("ortho_slash", 5)):
+        p = pose(row, peak)
+        # The casting wrist must be clear of the hood; gesture toward the
+        # constellation instead of reaching across the face.
+        assert g._hand(p, False)[0] < g._shoulder(p)[0] - 50
+
+
+def test_grip_and_neutral_endpoint_agree():
+    p = pose("idle", 0)
+    for row in ("attack_side", "ortho_slash", "edge_volley"):
+        start = pose(row, 0)
+        assert g._hand(start, True) == pytest.approx(g._hand(p, True))
+        assert g._hand(start, False) == pytest.approx(g._hand(p, False))
+    # Exactly the same joint solution drives both the grip and the blade.
+    for row, n, _ in g.ROWS:
+        for i in range(n):
+            p = pose(row, i)
+            assert g.math.dist(g._hand(p, True), g._scythe_top(p)) == pytest.approx(65)
