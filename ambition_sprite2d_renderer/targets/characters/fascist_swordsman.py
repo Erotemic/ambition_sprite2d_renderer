@@ -12,8 +12,7 @@ How he fights (notice, space, telegraph, attack):
 
 * ``notice``: he starts, his brows go up, and he comes on guard, the point
   at you.
-* ``windup``: the thrust made ready: his weight back, his hand drawn back to
-  his hip, the point level at you. Short, but it shows.
+* He draws his hand back to his hip and sets the point level.
 * ``attack_side``: a lunge: his front boot steps out and the point goes
   straight in, far; then he comes back on guard.
 
@@ -57,8 +56,8 @@ ACTOR_METADATA = {
         "action.melee.primary": {
             "animation": "attack_side",
             "events": [
-                {"t": 0.18, "event": "hitbox_active_start", "source": "explicit.profile.combat_humanoid"},
-                {"t": 0.42, "event": "hitbox_active_end", "source": "explicit.profile.combat_humanoid"},
+                {"t": 0.34, "event": "hitbox_active_start", "source": TARGET_NAME},
+                {"t": 0.60, "event": "hitbox_active_end", "source": TARGET_NAME},
             ],
         },
         "combat.hurt": {"animation": "hit", "events": []},
@@ -158,20 +157,15 @@ READY = X.P(hip=(-4.0, 5.0), lean=-5.0, head=(0.0, 0.4, 4.0), na=(0.0, 13.0), nh
             nf=(-11.0, 0.0, 0.0), ff=(10.0, 0.0, 0.0), mouth="grit", brows=-1.0, hem=(2.0, 0.0))
 
 
-@X.row
-def windup(i: int, n: int):
-    _, s, _c = loop(i, n)
-    return dict(READY, na=(0.0 - 0.6 * s, 13.0), wa=-3.0 + 1.0 * s)
-
-
 #: The lunge: his front boot out, his arm and the sabre straight at you.
-LUNGE = X.P(hip=(7.0, 7.0), lean=14.0, head=(1.0, 0.0, 0.0), na=(29.0, 0.0), nh="fist", wa=-1.0, fa=(-18.0, 2.0), fh="open",
+LUNGE = X.P(hip=(7.0, 7.0), lean=14.0, head=(1.0, 0.0, 0.0), na=(29.0, 33.0), nh="fist", wa=-1.0, fa=(-18.0, 2.0), fh="open",
             nf=(-14.0, 0.0, 10.0), ff=(17.0, 0.0, 0.0), mouth="big", brows=-1.0, hem=(4.0, 1.0))
 
 
 @X.row
 def attack_side(i: int, n: int):
-    return X.keys(shot(i, n), [(0.0, READY), (0.14, LUNGE, "snap"), (0.42, LUNGE), (0.75, dict(ON_GUARD, hip=(2.0, 4.0))), (1.0, ON_GUARD)])
+    return X.keys(shot(i, n), [(0.0, ON_GUARD), (0.15, READY), (0.32, READY), (0.43, LUNGE, "snap"), (0.62, LUNGE),
+                               (0.88, dict(ON_GUARD, hip=(2.0, 4.0))), (1.0, ON_GUARD)])
 
 
 @X.row
@@ -195,7 +189,7 @@ def taunt(i: int, n: int):
     return X.keys(shot(i, n), [(0.0, X.full(X.rest)), (0.25, salute, "snap"), (0.6, salute), (0.85, down), (1.0, X.full(X.rest))])
 
 
-X.rows = [("idle", 8, 150), ("walk", 8, 105), ("run", 8, 78), ("notice", 8, 85), ("windup", 4, 80), ("attack_side", 9, 60), ("hit", 5, 90),
+X.rows = [("idle", 8, 150), ("walk", 8, 105), ("run", 8, 78), ("notice", 8, 85), ("attack_side", 15, 52), ("hit", 5, 90),
           ("death", 8, 115), ("taunt", 8, 110)]
 
 # ---- What his blade does -----------------------------------------------------
@@ -204,10 +198,10 @@ X.rows = [("idle", 8, 150), ("walk", 8, 105), ("run", 8, 78), ("notice", 8, 85),
 def _effects(ctx) -> List[Stamp]:
     out: List[Stamp] = []
     anim, u = ctx.anim, ctx.u
-    if anim == "attack_side" and 0.12 <= u <= 0.45:
-        # The point's streak.
+    if anim == "attack_side" and 0.38 <= u <= 0.47:
+        # A small glint follows the point as the blade extends.
         tip = (ctx.hand[0] + BLADE + 4.0, ctx.hand[1])
-        out.append((R.burst(K, 6.0 if u < 0.3 else 4.0, E.IMPACT, E.IMPACT_DARK, 6), tip, "thrust_tip", 0.0))
+        out.append((R.burst(K, 3.5, STEEL_LIGHT, STEEL, 4), tip, "thrust_tip", 0.0))
     elif anim in ("hit", "death"):
         out += [stamp for stamp in E._effects(ctx) if stamp[2] in ("struck", "lost_cap")]
         if anim == "death" and u >= 0.15:
