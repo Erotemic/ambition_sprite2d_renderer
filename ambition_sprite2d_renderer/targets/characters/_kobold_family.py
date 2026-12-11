@@ -483,7 +483,7 @@ class KoboldArt:
             c.line([(41,0),(56,0)],'#777c73',.85)
             for x in range(29,40,3):c.line([(x-1,-3),(x+1,3)],'#dfc89b',1.3)
 
-    def arm(self,c,name,shoulder,target,near,view,hand_d,armed):
+    def arm(self,c,name,shoulder,target,near,view,hand_d,armed,*,supporting=False):
         p=self.p;col,lit=(p.skin,p.light) if near or view=='front' else (p.far,p.far_light)
         elbow,wrist=two_bone_ik_points(shoulder,target,17.,16.,bend=-1. if view!='front' or not near else 1.,extension_margin=.12)
         limb_segment(c,name+'_upper',shoulder,elbow,6.5,5.,col,lit,p.ink,parent='torso')
@@ -495,9 +495,10 @@ class KoboldArt:
                 for x in (-4,3):c.disk((x,3),1.3,'#cdb187',p.ink,.6)
         if armed:
             self.held_tool(c,wrist,hand_d,name+'_hand')
-        with c.part(name+'_hand',at=wrist,degrees=hand_d if armed else direction_degrees(elbow,wrist)-90,
-                    parent=name+'_lower',key=('hand',near,armed,view)):
-            if armed:
+        grips = armed or supporting
+        with c.part(name+'_hand',at=wrist,degrees=hand_d if grips else direction_degrees(elbow,wrist)-90,
+                    parent=name+'_lower',key=('hand',near,grips,view)):
+            if grips:
                 shape(c,[(-5,-5),(4,-6),(7,-2),(6,4),(1,7),(-5,5),(-7,0)],col,p.ink,1.25)
                 for y in (-2,1,4):line(c,[(1,y),(4,y+.6),(5,y)],p.shade,.9)
                 c.poly([(4,-3),(6,-1),(7,-3)],p.horn,p.ink,.55)
@@ -535,7 +536,14 @@ class KoboldArt:
             dead=smooth_track(t,[(0,0),(1,1)]) if row=='death' else 1.
             pitch=-82*dead;nod=15*dead; jaw=4*dead
         f=view=='front';q=view=='quarter'
-        root=(CX+7*max(0.,attack),GROUND-55+bob+11*crouch+30*dead)
+        spear_thrust = self.p.armed and row in ('windup', 'attack_side') and view == 'side'
+        if spear_thrust:
+            attack = (-smooth_track(t, [(0, 0), (.58, 1), (1, 1)]) if row == 'windup'
+                      else smooth_track(t, [(0, -1), (.35, -1), (.48, 1), (.58, 1), (.78, .15), (1, 0)]))
+            pitch = 8 * attack
+            nod = -4 * attack
+        stride = 18 if spear_thrust else 7
+        root=(CX+stride*max(0.,attack),GROUND-55+bob+11*crouch+30*dead)
         def B(xy):return add(root,rot(xy,pitch))
         # The leg targets are world-relative and the stance stroke is rearward.
         hips=[(-8,1), (8,1)] if f else [(4,1),(-5,1)] if q else [(-2,1),(1,1)]
@@ -546,7 +554,13 @@ class KoboldArt:
             x=feet[j];lift=0.;pa=0.
             if moving:x,lift,pa=sample_step(t+(0. if near else .5),x,10.*speed,9.*speed,stance=STANCE,pitch_per_lift=.7)
             if row in ('jump','fall','fly','fly_idle'):x+=10. if near else -8.;lift=(36. if near else 30.) if row in ('fly','fly_idle') else (20. if near else 15.);pa=14. if near else -12.
-            if row=='attack_side':x+=(10. if near else -9.)*max(0.,attack)
+            if spear_thrust:
+                if near:
+                    x += 17 * max(0., attack)
+                    lift = smooth_track(t, [(0, 0), (.36, 0), (.44, 4), (.50, 0), (1, 0)]) if row == 'attack_side' else 0.
+                else:
+                    x -= 4
+            elif row=='attack_side':x+=(10. if near else -9.)*max(0.,attack)
             if dead:x+=dead*(18 if near else 29);pa=-12*dead
             self.leg(c,name,B(hips[j]),(CX+x,GROUND-9+depth-lift),near,view,pa)
         self.tail(c,B((-11,3) if not f else (0,5)),pitch,view,w,dead)
@@ -557,6 +571,22 @@ class KoboldArt:
         def draw_arm(j):
             near=bool(j);physical_near=near != opposite
             name='near_arm' if physical_near else 'far_arm';armed=physical_near and bool(self.p.equipment)
+            if spear_thrust:
+                carry = (1.0 - smooth_track(t, [(0, 0), (.82, 0), (1, 1)]) if row == 'attack_side'
+                         else smooth_track(t, [(0, 0), (.40, 1), (1, 1)]))
+                spear_angle = -59. + carry * (57. + 10. * min(0., attack))
+                load = (7. + 10. * attack, -23.)
+                wrist = B((21. + (load[0] - 21.) * carry, -8. + (load[1] + 8.) * carry))
+                if armed:
+                    self.arm(c, name, B(shoulders[j]), wrist, near, view, spear_angle, True)
+                else:
+                    grip = add(wrist, rot((13., 0.), spear_angle))
+                    rest = B((4., 5.) if near else (18., 0.))
+                    target = tuple(a + (b - a) * carry for a, b in zip(rest, grip))
+                    shoulder = add(shoulders[j], (3. * carry, 0.))
+                    self.arm(c, name, B(shoulder), target, near, view, spear_angle, False,
+                             supporting=carry >= .9)
+                return
             if f: hand=(19 if near else -19,0.)
             elif q: hand=(10 if near else 20,-5.)
             else: hand=(4 if near else 18,5. if near else 0.)
