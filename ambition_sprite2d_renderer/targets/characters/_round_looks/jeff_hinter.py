@@ -30,13 +30,13 @@ _NAPE = ((0.0, 0.2, -2.8), (9.8, 7.8, 7.2))
 # shaggy at his nape.
 
 
-def _side_hair_shape(d) -> None:
+def _side_hair_shape(d, K=K) -> None:
     K.oval(d, K.at(-1.4, -6.6), 10.2, 7.8, WHITE)
     K.poly(d, [K.at(5.0, -13.0), K.at(10.4, -9.6), K.at(10.6, -6.4), K.at(7.0, -6.0)], WHITE)
     K.poly(d, [K.at(-8.8, -6.0), K.at(-11.4, -2.0), K.at(-9.8, 0.6), K.at(-11.0, 4.0), K.at(-8.2, 5.2), K.at(-7.2, 8.2), K.at(-4.0, 6.8)], WHITE)
 
 
-def _side_hair(d) -> None:
+def _side_hair(d, K=K) -> None:
     K.poly(d, [K.at(20.0, -7.2), K.at(10.2, -7.2), K.at(9.0, -5.4), K.at(7.4, -6.8), K.at(5.6, -4.9), K.at(3.8, -6.6), K.at(2.2, -4.4), K.at(1.4, -1.2),
                K.at(-0.4, -1.4), K.at(-2.0, -0.6), K.at(-3.6, 1.6), K.at(-4.6, 4.4), K.at(-4.0, 7.4), K.at(-20.0, 9.0), K.at(-20.0, -26.0), K.at(20.0, -26.0)], HAIR)
     for strand in ([(-3.6, -13.0), (2.4, -11.8), (7.6, -8.0)], [(-7.0, -10.6), (-1.4, -9.6), (3.0, -7.0)], [(-8.8, -6.0), (-6.4, -3.6), (-5.0, 0.4)],
@@ -44,12 +44,17 @@ def _side_hair(d) -> None:
         K.line(d, [K.at(x, y) for x, y in strand], HAIR_SHADE, 0.6)
 
 
-_side_head = R.make_head(K, ("hinter_side",), SKIN, SKIN_SHADE, SKIN_DEEP, skull=(0.0, -2.8, 8.8, 9.4), jaw=(3.4, 4.2, 5.8, 7.8),
-                         nose=((8.0, -1.2), (10.8, 2.8), (10.2, 4.4), (8.0, 4.8)), ear=(-1.6, 1.0, 2.2, 3.3), shape=_side_hair_shape, under=_side_hair,
-                         over=lambda d: K.line(d, [K.at(5.8, 4.6), K.at(4.4, 6.6)], mix(SKIN, SKIN_DEEP, 0.3), 0.45), far_shade=False)
-_side_eyes = R.make_eyes(K, (6.2, -0.4), None, ink=INK, white=None, lid=SKIN_DEEP, size=1.0)
-_side_brows = R.make_brows(K, [(4.0, -3.6), (6.2, -4.2), (8.4, -3.6)], None, HAIR, 1.3)
-_side_mouth = R.make_mouth(K, (8.0, 8.4), (124, 60, 62, 255), wide=0.55)
+def side_painters(K=K):
+    head = R.make_head(K, ("hinter_side",), SKIN, SKIN_SHADE, SKIN_DEEP, skull=(0.0, -2.8, 8.8, 9.4), jaw=(3.4, 4.2, 5.8, 7.8),
+                             nose=((8.0, -1.2), (10.8, 2.8), (10.2, 4.4), (8.0, 4.8)), ear=(-1.6, 1.0, 2.2, 3.3), shape=lambda d: _side_hair_shape(d, K), under=lambda d: _side_hair(d, K),
+                             over=lambda d: K.line(d, [K.at(5.8, 4.6), K.at(4.4, 6.6)], mix(SKIN, SKIN_DEEP, 0.3), 0.45), far_shade=False)
+    eyes = R.make_eyes(K, (6.2, -0.4), None, ink=INK, white=None, lid=SKIN_DEEP, size=1.0)
+    brows = R.make_brows(K, [(4.0, -3.6), (6.2, -4.2), (8.4, -3.6)], None, HAIR, 1.3)
+    mouth = R.make_mouth(K, (8.0, 8.4), (124, 60, 62, 255), wide=0.55)
+    return head, eyes, brows, mouth
+
+
+_side_head, _side_eyes, _side_brows, _side_mouth = side_painters()
 
 ROUND = C.Round(
     DISPLAY_NAME, C.PersonBody(X, heads={"side": lambda pose: [(_side_head(), "head"), (_side_eyes(str(pose["eyes"])), "eyes"),

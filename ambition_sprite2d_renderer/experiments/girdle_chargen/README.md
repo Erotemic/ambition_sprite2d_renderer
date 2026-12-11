@@ -114,3 +114,14 @@ Small head motions, eyebrow/gaze changes and blinking supply the acting.
 The legacy production spectacles gesture remains unchanged. Reintroduce
 contact only with explicit fingertip placement, head/hand clearance and
 visual review across every view. Talk and locomotion authoring are unchanged.
+
+## Constrained-arm authoring study
+
+Select `--clips arm_study` to generate an additional, slow exploratory
+reach from the posterior clasp to a distal landmark below the face. It
+uses the shared `chargen.arm_constraints` path planner with the fitted
+jacket clearance and a conservative proxy for the original vector head.
+No ordinary motion has been changed. The demonstration does not touch the
+spectacles; the previous R6 face-reaching gesture is still rejected.
+See `docs/authoring/constrained_arms.md` for the model, actual-art overlap
+audit, and limitations.

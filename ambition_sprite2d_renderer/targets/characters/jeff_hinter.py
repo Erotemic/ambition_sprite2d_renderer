@@ -197,14 +197,14 @@ NEAR_EYE = (1.6, -0.6)
 FAR_EYE = (7.0, -0.8)
 
 
-def _hair_shape(d) -> None:
+def _hair_shape(d, K=K) -> None:
     # A mop: full on top, forward over his brow, and shaggy at his nape.
     K.oval(d, K.at(-0.8, -6.6), 9.6, 7.8, WHITE)
     K.poly(d, [K.at(4.0, -13.0), K.at(9.4, -9.6), K.at(9.6, -6.4), K.at(6.0, -6.0)], WHITE)
     K.poly(d, [K.at(-8.0, -6.0), K.at(-10.8, -2.0), K.at(-9.0, 0.6), K.at(-10.4, 4.0), K.at(-7.6, 5.0), K.at(-6.6, 8.0), K.at(-3.6, 6.6)], WHITE)
 
 
-def _hair(d) -> None:
+def _hair(d, K=K) -> None:
     # It falls to his brows in locks, and over the top of his ear.
     K.poly(d, [K.at(20.0, -7.2), K.at(9.4, -7.2), K.at(8.2, -5.4), K.at(6.6, -6.8), K.at(4.8, -4.9), K.at(2.8, -6.6), K.at(0.8, -4.6), K.at(-1.0, -5.6),
                K.at(-2.4, -2.6), K.at(-2.2, 0.6), K.at(-3.8, 1.4), K.at(-5.0, 0.2), K.at(-6.4, 3.4), K.at(-5.0, 4.8), K.at(-4.2, 7.2), K.at(-20.0, 9.0),
@@ -214,16 +214,21 @@ def _hair(d) -> None:
         K.line(d, [K.at(x, y) for x, y in strand], HAIR_SHADE, 0.6)
 
 
-def _face(d) -> None:
+def _face(d, K=K) -> None:
     # A long cheek, and no more: he is not old.
     K.line(d, [K.at(4.6, 4.6), K.at(3.2, 6.6)], mix(SKIN, SKIN_DEEP, 0.3), 0.45)
 
 
-_head = R.make_head(K, ("hinter",), SKIN, SKIN_SHADE, SKIN_DEEP, skull=(0.0, -2.8, 7.8, 9.4), jaw=(2.6, 4.2, 5.2, 7.8),
-                    nose=((7.2, -1.2), (10.0, 2.8), (9.4, 4.4), (7.2, 4.8)), ear=(-5.0, 1.0, 2.2, 3.3), shape=_hair_shape, under=_hair, over=_face)
-_eyes = R.make_eyes(K, (NEAR_EYE[0] + 0.2, NEAR_EYE[1] + 0.2), (FAR_EYE[0] + 0.1, FAR_EYE[1] + 0.2), ink=INK, white=None, lid=SKIN_DEEP, size=1.0)
-_brows = R.make_brows(K, [(-0.8, -3.6), (1.8, -4.2), (4.4, -3.6)], [(5.8, -3.8), (7.2, -4.2), (8.6, -3.6)], HAIR, 1.3)
-_mouth = R.make_mouth(K, (5.4, 8.4), (124, 60, 62, 255), wide=0.85)
+def head_painters(K=K):
+    head = R.make_head(K, ("hinter",), SKIN, SKIN_SHADE, SKIN_DEEP, skull=(0.0, -2.8, 7.8, 9.4), jaw=(2.6, 4.2, 5.2, 7.8),
+                        nose=((7.2, -1.2), (10.0, 2.8), (9.4, 4.4), (7.2, 4.8)), ear=(-5.0, 1.0, 2.2, 3.3), shape=lambda d: _hair_shape(d, K), under=lambda d: _hair(d, K), over=lambda d: _face(d, K))
+    eyes = R.make_eyes(K, (NEAR_EYE[0] + 0.2, NEAR_EYE[1] + 0.2), (FAR_EYE[0] + 0.1, FAR_EYE[1] + 0.2), ink=INK, white=None, lid=SKIN_DEEP, size=1.0)
+    brows = R.make_brows(K, [(-0.8, -3.6), (1.8, -4.2), (4.4, -3.6)], [(5.8, -3.8), (7.2, -4.2), (8.6, -3.6)], HAIR, 1.3)
+    mouth = R.make_mouth(K, (5.4, 8.4), (124, 60, 62, 255), wide=0.85)
+    return head, eyes, brows, mouth
+
+
+_head, _eyes, _brows, _mouth = head_painters()
 
 X.head_layers = lambda pose: [(_head(), "head"), (_eyes(str(pose["eyes"])), "eyes"), (_brows(R.brow_mood(pose)), "brows"),
                               (_mouth(str(pose["mouth"])), "mouth")]
@@ -340,13 +345,13 @@ def _front_jumper(d) -> None:
         K.line(d, [K.at(7.0 * sx, -26.0), K.at(7.6 * sx, -6.0)], BLAZER_DARK, 0.5)
 
 
-def _front_hair_shape(d) -> None:
+def _front_hair_shape(d, K=K) -> None:
     K.oval(d, K.at(0.0, -6.2), 10.2, 8.2, WHITE)
     for sx in (-1.0, 1.0):
         K.poly(d, [K.at(8.0 * sx, -6.0), K.at(10.8 * sx, -2.0), K.at(9.4 * sx, 2.6), K.at(7.4 * sx, 3.6)], WHITE)
 
 
-def _front_hair(d) -> None:
+def _front_hair(d, K=K) -> None:
     # The mop: it falls on his forehead in locks, and over the top of each ear.
     K.poly(d, [K.at(-20.0, -26.0), K.at(20.0, -26.0), K.at(20.0, 3.6), K.at(7.6, 3.6), K.at(7.8, -2.0), K.at(6.4, -5.2), K.at(4.6, -6.6), K.at(3.0, -4.9), K.at(1.2, -6.6),
                K.at(-0.8, -4.7), K.at(-2.8, -6.6), K.at(-4.8, -5.0), K.at(-6.4, -5.4), K.at(-7.8, -2.0), K.at(-7.6, 3.6), K.at(-20.0, 3.6)], HAIR)
@@ -354,15 +359,20 @@ def _front_hair(d) -> None:
         K.line(d, [K.at(x, y) for x, y in strand], HAIR_SHADE, 0.6)
 
 
-def _front_nose(d) -> None:
+def _front_nose(d, K=K) -> None:
     K.line(d, [K.at(-0.4, -0.6), K.at(-1.6, 3.8), K.at(0.0, 4.8), K.at(1.6, 3.8)], SKIN_DEEP, 0.7)
     K.line(d, [K.at(-2.6, 11.4), K.at(0.0, 12.0), K.at(2.6, 11.4)], mix(SKIN, SKIN_DEEP, 0.4), 0.5)
 
 
-FRONT_HEAD = R.make_front_head(K, ("hinter",), SKIN, SKIN_DEEP, wide=8.2, jaw=6.4, chin=4.6, ears=SKIN, shape=_front_hair_shape, hair=_front_hair, face=_front_nose)
-FRONT_EYES = R.make_front_eyes(K, ("hinter",), white=None, ink=INK, spread=3.4)
-FRONT_BROWS = R.make_front_brows(K, ("hinter",), HAIR, spread=3.4, y=-3.4)
-FRONT_MOUTH = R.make_front_mouth(K, ("hinter",), y=8.8, colour=(124, 60, 62, 255), wide=0.85)
+def front_painters(K=K):
+    head = R.make_front_head(K, ("hinter",), SKIN, SKIN_DEEP, wide=8.2, jaw=6.4, chin=4.6, ears=SKIN, shape=lambda d: _front_hair_shape(d, K), hair=lambda d: _front_hair(d, K), face=lambda d: _front_nose(d, K))
+    eyes = R.make_front_eyes(K, ("hinter",), white=None, ink=INK, spread=3.4)
+    brows = R.make_front_brows(K, ("hinter",), HAIR, spread=3.4, y=-3.4)
+    mouth = R.make_front_mouth(K, ("hinter",), y=8.8, colour=(124, 60, 62, 255), wide=0.85)
+    return head, eyes, brows, mouth
+
+
+FRONT_HEAD, FRONT_EYES, FRONT_BROWS, FRONT_MOUTH = front_painters()
 X.front_torso = R.make_front_torso(K, ("hinter",), BLAZER, BLAZER_DARK, [(TOP, 4.2), (TOP + 3.6, 9.0), (-24.0, 9.6), (-6.0, 9.2), (5.0, 9.6)],
                                    shoulder=(7.4, -32.8, 4.2, 4.6), detail=_front_jumper)
 X.front_head_layers = R.front_face(FRONT_HEAD, FRONT_EYES, FRONT_BROWS, FRONT_MOUTH)
@@ -378,7 +388,7 @@ POINTS = ((-9.0, -5.0, 0), (-6.0, -8.0, 0), (-10.0, -9.0, 0), (5.0, -9.0, 1), (9
 GROUP = (NET, HOT, ROSE)
 
 
-def _scatter(count: int, sorted_: bool):
+def _scatter(count: int, sorted_: bool, *, K=K):
     """His plane with ``count`` points on it. Before they are sorted they are
     one colour."""
 

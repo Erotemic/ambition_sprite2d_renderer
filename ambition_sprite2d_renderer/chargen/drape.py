@@ -33,6 +33,12 @@ def hanging_enabled(outfit) -> bool:
             and outfit.outer in ("coat", "robe") and not outfit.outer_open)
 
 
+def sewn_open_coat(outfit) -> bool:
+    """Open tailored coats whose panels share the moving waist seam."""
+    return (hanging_enabled(outfit) and outfit.outer_drape == "open_hanging"
+            and outfit.outer_finish in ("formal_piped", "frock_coat"))
+
+
 def panel_margin(front: bool):
     """Wide overlapping panels: no seam down the middle of either axial view.
 

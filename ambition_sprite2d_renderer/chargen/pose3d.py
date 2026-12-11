@@ -64,6 +64,17 @@ class Hand:
     #: A two-handed grip: the other hand closes on the item this far (cm)
     #: along it from this hand.
     two_hand: float = 0.0
+    #: Optional explicit wrist-to-tip axis in the trunk frame. This is an
+    #: authoring input for projected FK (not a runtime finger rig). It is
+    #: mutually exclusive with the old screen-space wrist/item rotations.
+    direction: Optional[Vec3] = None
+
+    def __post_init__(self):
+        if self.direction is not None:
+            if self.item is not None or self.two_hand or self.wrist:
+                raise ValueError('explicit hand direction requires an empty hand and zero wrist angle')
+            if not all(math.isfinite(x) for x in self.direction) or math.hypot(*self.direction) < 1e-8:
+                raise ValueError('invalid explicit hand direction')
 
 
 @dataclass(frozen=True)
@@ -83,6 +94,21 @@ class Foot:
 
 
 @dataclass(frozen=True)
+class WorldHand:
+    """Authoring-only wrist goal in the fixed stage frame (cm, y down).
+
+    Weight blends a normal trunk-relative reach into the stage-relative one.
+    The projected compiler resolves it per sample, without a runtime IK track.
+    """
+    at: Vec3
+    weight: float = 1.0
+
+    def __post_init__(self):
+        if len(self.at)!=3 or not all(math.isfinite(v) for v in self.at) or not 0. <= self.weight <= 1.:
+            raise ValueError('invalid world hand target')
+
+
+@dataclass(frozen=True)
 class Pose:
     """One key pose. Angles in degrees; a positive lean tips the trunk
     forward, a positive side bend tips it to the character's left, a positive
@@ -98,6 +124,7 @@ class Pose:
     #: Face channels (``face.face_channels``) and hand shapes, held as data.
     face: Mapping[str, float] = field(default_factory=dict)
     extra: Mapping[str, float] = field(default_factory=dict)
+    world_hands: Mapping[str, WorldHand] = field(default_factory=dict)
 
 
 def _lerp3(a: Vec3, b: Vec3, t: float) -> Vec3:
@@ -136,8 +163,13 @@ def blend(a: Pose, b: Pose, t: float, rest: "RestFrame", *, item_arc: bool = Fal
         if ha.item is not None or hb.item is not None:
             ia, ib = ha.item or hb.item, hb.item or ha.item
             item = norm3(_arc(ia, ib, t) if item_arc else _lerp3(ia, ib, t))
+        direction = None
+        if ha.direction is not None or hb.direction is not None:
+            if ha.direction is None or hb.direction is None:
+                raise ValueError('explicit hand directions must be authored at both ends of a transition')
+            direction = norm3(_arc(ha.direction, hb.direction, t))
         hands[side] = Hand(_arc(ha.at, hb.at, t), norm3(_lerp3(ha.pole, hb.pole, t)), _lerp(ha.wrist, hb.wrist, t), item,
-                           _lerp(ha.two_hand, hb.two_hand, t))
+                           _lerp(ha.two_hand, hb.two_hand, t), direction)
     feet = {}
     for side in set(a.feet) | set(b.feet):
         # An omitted foot means the REST ankle in world space, not a zero
@@ -152,10 +184,20 @@ def blend(a: Pose, b: Pose, t: float, rest: "RestFrame", *, item_arc: bool = Fal
             fb = rest.foot_from_hip(side, fb, root=b.root, spin=b.spin)
         feet[side] = Foot(_arc(fa.at, fb.at, t) if fa.body else _lerp3(fa.at, fb.at, t), _lerp(fa.toe, fb.toe, t), norm3(_lerp3(fa.pole, fb.pole, t)), fa.body, _lerp(fa.roll, fb.roll, t))
     face = blend_face_channels(a.face, b.face, t)
-    extra = {k: _lerp(a.extra.get(k, 0.0), b.extra.get(k, 0.0), t) for k in set(a.extra) | set(b.extra)}
+    # Ability drawings are discrete replacements, not fades. Keep the
+    # whole set of authored effect switches on the same key boundary.
+    extra = {k: ((a if t < .5 else b).extra.get(k,0.) if k.startswith('ability_') and k.endswith('_vis')
+                 else _lerp(a.extra.get(k, 0.0), b.extra.get(k, 0.0), t)) for k in set(a.extra) | set(b.extra)}
+    world_hands = {}
+    for side in a.world_hands.keys() | b.world_hands.keys():
+        ga, gb = a.world_hands.get(side), b.world_hands.get(side)
+        pa = ga.at if ga else gb.at
+        pb = gb.at if gb else ga.at
+        world_hands[side] = WorldHand(_lerp3(pa, pb, t),
+                                      _lerp(ga.weight if ga else 0., gb.weight if gb else 0., t))
     return Pose(
         root=_lerp3(a.root, b.root, t), spin=_lerp(a.spin, a.spin + _wrap(b.spin - a.spin), t), lean=_lerp(a.lean, b.lean, t), side=_lerp(a.side, b.side, t),
-        head=(_lerp(a.head[0], b.head[0], t), _lerp(a.head[1], b.head[1], t)), hands=hands, feet=feet, face=face, extra=extra,
+        head=(_lerp(a.head[0], b.head[0], t), _lerp(a.head[1], b.head[1], t)), hands=hands, feet=feet, face=face, extra=extra, world_hands=world_hands,
     )
 
 
@@ -297,6 +339,8 @@ def _angle(v: Point) -> float:
 class ViewSolver:
     """Solves poses into one view's rig channels."""
 
+    supports_hand_direction = False
+
     def __init__(self, fig: Figure, view: View, doc: dict, px_per_cm: float) -> None:
         from ..authoring.rigdoc import RigDocument
 
@@ -401,6 +445,8 @@ class ViewSolver:
 
     def solve(self, pose: Pose, *, stage: bool = False, rest_legs: bool = False,
               defer_cloth: bool = False) -> Dict[str, float]:
+        if pose.world_hands or pose.extra.get('projected_trunk',0.):
+            raise ValueError('world hand targets and trunk projection require the projected compiler')
         v = self.view
         stage_view = VIEW_BY_KEY["side"] if stage else v
         body = self.body_channels(pose, stage=stage)
@@ -414,6 +460,8 @@ class ViewSolver:
         for depth, side in SIDES:
             # ---- the hand ----
             hand = pose.hands.get(side) or self.rest.rest_hand(side)
+            if hand.direction is not None and not self.supports_hand_direction:
+                raise ValueError('explicit hand direction requires projected FK authoring')
             pre = f"{depth}_hand"
             chain = self.chains.get(pre)
             if chain is None:
@@ -607,6 +655,7 @@ class ViewSolver:
             # A hand shape (``open_<side>``, 0 a fist, 1 open) shows the
             # hand's open alternate where the rig has one (``draw.hand_parts``).
             amount = extra.pop(f"open_{side}", None)
+            pointing = extra.pop(f"point_{side}", 0.) >= .5
             hand=pose.hands.get(side)
             unoccupied=hand is None or (hand.item is None and not hand.two_hand)
             relaxed = extra.pop(f"relaxed_{side}", float(self.fig.spec.body.rest_hand_style == "graceful" and unoccupied))
@@ -620,6 +669,14 @@ class ViewSolver:
                     out[f"{depth}_hand_vis"] = 0.0
             elif amount is not None and f"{depth}_hand_open_vis" in self.opacity_channels:
                 out.update(hand_channels(depth, amount >= 0.5))
+            if f"{depth}_hand_point_vis" in self.opacity_channels:
+                pointing = pointing and unoccupied
+                out[f"{depth}_hand_point_vis"] = float(pointing)
+                if pointing:
+                    for shape in ('hand','hand_open','hand_relaxed'):
+                        channel=f'{depth}_{shape}_vis'
+                        if channel in self.opacity_channels:
+                            out[channel]=0.
         if "inventor_spark_vis" in self.opacity_channels:
             extra["inventor_spark_vis"] = (extra.get("inventor_spark_vis", 0.0)
                                            * out.get("near_hand_open_vis", 0.0))
@@ -631,7 +688,7 @@ class ViewSolver:
     def finish_cloth(self, channels: Dict[str, float]) -> None:
         """Resolve cloth after final limb IK, without altering any limb."""
         from .drape import (PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
-                            skirt_shape_channels)
+                            skirt_shape_channels, sewn_open_coat)
         from .mantle import FLAP_BONES, mantle_channels
 
         coat = all(b in self.bone_len for b in PANEL_BONES)
@@ -643,8 +700,7 @@ class ViewSolver:
         if coat:
             channels.update(cloth_channels(world, self.rest_world, self.view,
                                            px_per_cm=self.px,
-                                           joined_waist=(self.fig.spec.outfit.outer_drape == "open_hanging"
-                                                         and self.fig.spec.outfit.outer_finish == "formal_piped")))
+                                           joined_waist=sewn_open_coat(self.fig.spec.outfit)))
         if skirt:
             channels.update(skirt_channels(world, self.rest_world, px_per_cm=self.px, soft=self.fig.spec.outfit.bottom_cut == "soft_flared"))
             if self.skirt_profiles:

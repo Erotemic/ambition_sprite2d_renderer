@@ -8,6 +8,7 @@ primitives and flat base colors. No raster tracing or new runtime format.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 
 Point = tuple[float, float]
@@ -71,6 +72,8 @@ class VectorKit:
         self.ink=ink
         self._serial=0
 
+    home = (0., 0.)
+
     @staticmethod
     def at(x,y):
         return x,y
@@ -103,9 +106,17 @@ class VectorKit:
     @staticmethod
     def rrect(d,x0,y0,x1,y1,radius,fill,outline=None,width=1.):
         w=width if outline else 0.
+        r=max(0.,min(radius,(x1-x0)/2.,(y1-y0)/2.))
+        pts=[]
+        for cx,cy,start in ((x1-r,y0+r,-90.),(x1-r,y1-r,0.),
+                            (x0+r,y1-r,90.),(x0+r,y0+r,180.)):
+            for i in range(9):
+                a=math.radians(start+90.*i/8.)
+                pts.append((cx+r*math.cos(a),cy+r*math.sin(a)))
+        shape=_Shape(points=tuple(pts)) if outline is None and fill is not None and fill[3]==255 else None
         d.append(_Mark(f'<rect x="{_n(x0+w/2)}" y="{_n(y0+w/2)}" width="{_n(x1-x0-w)}" '
                        f'height="{_n(y1-y0-w)}" rx="{_n(radius)}" {_color("fill",fill)} '
-                       f'{_color("stroke",outline)} stroke-width="{_n(w)}"/>'))
+                       f'{_color("stroke",outline)} stroke-width="{_n(w)}"/>',shape))
 
     @staticmethod
     def _paint(fn):
@@ -116,6 +127,10 @@ class VectorKit:
 
     def piece(self,key,paint):
         return ''.join(m.xml for m in self._paint(paint))
+
+    def aligned(self, key, paint):
+        """An untrimmed recipe whose design origin is the attachment point."""
+        return self.piece(key, paint)
 
     def solid(self,key,shape,fill,detail=None,*,outline=1.3,rim=.36,shade=.34,
               shade_colour=None,light=(3.,-4.),dark=(-4.,5.5)):

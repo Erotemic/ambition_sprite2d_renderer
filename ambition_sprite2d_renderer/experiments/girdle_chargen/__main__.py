@@ -97,8 +97,13 @@ def motion_library(fig):
 
 def write(out_dir,*,views=VIEWS,clips=REVIEW_CLIPS):
     spec=character_spec()
-    library=motion_library(build(spec))
-    callback=partial(limb_projection.compile_clips,mode='readable',library=library)
+    fig=build(spec)
+    library=motion_library(fig)
+    if 'arm_study' in clips:
+        from .arm_study import study_clip
+        library['arm_study']=study_clip(fig,library['idle'])
+    callback=partial(limb_projection.compile_clips,mode='readable',library=library,
+                     authored_clips=('arm_study',))
     with extras.using(head=cartoon_head.head_parts):
         files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,
                                   clips_by_view={v.key:tuple(clips) for v in views})
@@ -110,7 +115,7 @@ def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('output',type=Path)
     p.add_argument('--views',nargs='+',choices=[v.key for v in VIEWS],default=[v.key for v in VIEWS])
-    p.add_argument('--clips',nargs='+',choices=REVIEW_CLIPS,default=list(REVIEW_CLIPS))
+    p.add_argument('--clips',nargs='+',choices=(*REVIEW_CLIPS,'arm_study'),default=list(REVIEW_CLIPS))
     args=p.parse_args(argv)
     files=write(args.output,views=[v for v in VIEWS if v.key in args.views],clips=args.clips)
     for path in (files.spec_path,files.svg_path,*files.rigs.values()):

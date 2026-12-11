@@ -9,6 +9,7 @@ transform pins or stage turns until those contracts have been integrated.
 from __future__ import annotations
 
 from copy import deepcopy
+from dataclasses import replace
 import json
 import math
 from pathlib import Path
@@ -16,11 +17,12 @@ import xml.etree.ElementTree as ET
 
 from .geometry import add3, sub3, scale3, norm3, smoothstep
 from .depth import BodyDepthFrame, DepthSorter
+from .ground_contact import fit_contact_ray
 from .pose3d import ViewSolver, Foot, SIDES, _rot2, _angle, _wrap, solve_reachable3 as solve3
-from .drape import (PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
+from .drape import (sewn_open_coat, PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
                     skirt_shape_channels)
 from .mantle import mantle_channels
-from ..authoring.rigdoc import RigDocument
+from ..authoring.rigdoc import RigDocument, sample_channel_spec
 
 MODES = ('legacy', 'direct', 'readable')
 # These are preview authoring clips, not an implicit policy for combat.
@@ -94,6 +96,8 @@ def hand_scale(projected_length, rest_projected_length):
 
 class ProjectedSolver(ViewSolver):
     """One view's native pose channels plus a projected FK limb solution."""
+    supports_hand_direction = True
+
     def __init__(self, fig, view, doc, px_per_cm, *, mode='readable'):
         if mode not in ('direct','readable'):raise ValueError(mode)
         super().__init__(fig,view,doc,px_per_cm)
@@ -117,25 +121,25 @@ class ProjectedSolver(ViewSolver):
     def _project_delta(self,a,b):
         return _mul(_sub(self.view.project(b),self.view.project(a)),self.px)
 
-    def _angle_continuous(self, key, vector, fallback, length):
+    def _angle_continuous(self, key, vector, fallback, length, *, exact=False):
         prev = self._projected_previous.get(key, fallback)
-        angle = stable_axis_angle(vector, prev, length, readable=self.mode == 'readable')
+        angle = stable_axis_angle(vector, prev, length, readable=self.mode == 'readable' and not exact)
         self._projected_previous[key] = angle
         return angle
 
-    def _encode(self,out,body_world,chain,middle,end,*,pitch=None,wrist=0.,palm=None):
+    def _encode(self,out,body_world,chain,middle,end,*,pitch=None,wrist=0.,palm=None,explicit_axis=False):
         up,lo=chain['upper'],chain['lower']
         tip=chain.get('end',chain.get('foot'))
         root=body_world[up].origin
         lengths=(self.bone_len[up],self.bone_len[lo])
         direct=middle
-        if self.mode=='readable':
+        if self.mode=='readable' and not explicit_axis:
             u = self._projected_previous.get((up,'angle'),self.fk_rest[up].angle)
             l = self._projected_previous.get((lo,'angle'),self.fk_rest[lo].angle)
             middle=readable_joint(root,middle,end,lengths,
                                   hint=_rot2((1.,0.),u),lower_hint=_rot2((-1.,0.),l))
-        a=self._angle_continuous((up,'angle'),_sub(middle,root),self.fk_rest[up].angle,lengths[0])
-        b=self._angle_continuous((lo,'angle'),_sub(end,middle),self.fk_rest[lo].angle,lengths[1])
+        a=self._angle_continuous((up,'angle'),_sub(middle,root),self.fk_rest[up].angle,lengths[0],exact=explicit_axis)
+        b=self._angle_continuous((lo,'angle'),_sub(end,middle),self.fk_rest[lo].angle,lengths[1],exact=explicit_axis)
         parent=self.sk.bones[up].parent
         out[up]=a-body_world[parent].angle-self.sk.bones[up].rest_angle
         out[lo]=b-a-self.sk.bones[lo].rest_angle
@@ -151,9 +155,18 @@ class ProjectedSolver(ViewSolver):
             # local longitudinal scale as the wrist-pivoted hand raster.
             actual, rest_length = palm
             rest_offset=self.fk_rest[tip].angle-self.fk_rest[lo].angle
-            direction=self._angle_continuous((tip,'axis'),actual,self.fk_rest[lo].angle,rest_length)
-            pitch=direction+rest_offset+wrist
-            sy=hand_scale(math.hypot(*actual),rest_length)
+            if explicit_axis:
+                # A constrained hand is projected from its actual 3D axis,
+                # not the forearm plus a screen-space twist. Do not lengthen
+                # an end-on hand for readability: that would move its tip.
+                direction=self._angle_continuous((tip,'axis'),actual,self.fk_rest[tip].angle,
+                                                 rest_length,exact=True)
+                pitch=direction
+                sy=max(.015,math.hypot(*actual)/rest_length)
+            else:
+                direction=self._angle_continuous((tip,'axis'),actual,self.fk_rest[lo].angle,rest_length)
+                pitch=direction+rest_offset+wrist
+                sy=hand_scale(math.hypot(*actual),rest_length)
             out[f'bone.{tip}.scale_y']=sy
             grip=tip.removesuffix('_arm_hand')+'_grip'
             if grip in self.sk.bones:
@@ -171,33 +184,79 @@ class ProjectedSolver(ViewSolver):
             raise ValueError('projected FK preview does not yet support stage turns or item IK')
         # Keep native body/head/face/hand-shape authoring. Discard the old
         # fixed-length 2D IK targets and depth decisions, not the motions.
-        out=super().solve(pose,stage=False,defer_cloth=True)
+        legacy_pose=pose
+        if pose.world_hands or 'projected_trunk' in pose.extra:
+            legacy_pose=replace(pose,world_hands={},extra={k:v for k,v in pose.extra.items()
+                                                         if k!='projected_trunk'})
+        out=super().solve(legacy_pose,stage=False,defer_cloth=True)
         for key in tuple(out):
             if key.startswith(('near_hand_','far_hand_','near_foot_','far_foot_')) and key.endswith(('_x','_y','_bend','_lift','_pitch','_wrist','_item','_two')):
                 del out[key]
             elif key.startswith('depth_group.'):
                 del out[key]
         body=self.body_channels(pose)
-        world,_=self.fk.solve('rest',0.,sampled_channels=body)
         df=BodyDepthFrame(self.fig,pose,self.view); j=self.fig.joints
+        weight=pose.extra.get('projected_trunk',0.)
+        if not 0. <= weight <= 1.:
+            raise ValueError('projected trunk weight must be between zero and one')
+        if weight:
+            # Deep reaches need the projected spine length, not a rigid
+            # upright torso merely rotated by a fraction of its 3D lean.
+            # This opt-in squash preserves torso width; translate the direct
+            # child joints by the same local affine transform as the art.
+            a=self._project_delta(j['waist'],j['neck'])
+            b=self._project_delta(df.trunk_point(j['waist']),df.trunk_point(j['neck']))
+            ratio=max(.25,min(1.2,math.hypot(*b)/max(1.e-9,math.hypot(*a))))
+            desired=_wrap(_angle(b)-_angle(a)-body['pelvis'])
+            body['torso']+=weight*_wrap(desired-body['torso'])
+            sy=1.+weight*(ratio-1.)
+            body['bone.torso.scale_y']=sy
+            for name,bone in self.sk.bones.items():
+                if bone.parent=='torso':
+                    body[f'bone.{name}.y']=bone.offset[1]*(sy-1.)
+            out.update(body)
+        world,_=self.fk.solve('rest',0.,sampled_channels=body)
         samples={}
         for depth,side in SIDES:
             hand=pose.hands.get(side) or self.rest.rest_hand(side)
             chain=self.chains.get(f'{depth}_hand')
             if chain:
                 up,lo=chain['upper'],chain['lower'];s=j[f'{side}_shoulder']
-                if side not in pose.hands:
+                goal=pose.world_hands.get(side)
+                if goal is not None and goal.weight>0.:
+                    # Correct for the 2D trunk approximation, just as the
+                    # planted ankle does below. Then solve with real lengths.
+                    gx,gy=self.to_frame(self.view.project(goal.at))
+                    want=(float(self.frame['center_x'])+gx,float(self.frame['ground_y'])+gy)
+                    actual=_add(world[up].origin,self._project_delta(df.trunk_point(s),goal.at))
+                    dx,dy=_mul(_sub(want,actual),1/self.px)
+                    corrected=add3(goal.at,(dx*self.view.c,dy,dx*self.view.s))
+                    corrected=fit_contact_ray(self.view,df.trunk_point(s),corrected,
+                                              (self.rest.ua[side]+self.rest.fa[side])*.999)
+                    target=df.trunk_local(corrected)
+                    at=add3(scale3(hand.at,1.-goal.weight),scale3(sub3(target,s),goal.weight))
+                    hand=replace(hand,at=at)
+                if side not in pose.hands and goal is None:
                     e,w=j[f'{side}_elbow'],j[f'{side}_wrist']
                 else:
-                    e,w=solve3(s,add3(s,hand.at),self.rest.ua[side],self.rest.fa[side],hand.pole,self._projected_previous.get((up,'pole')))
+                    e,w=solve3(s,add3(s,hand.at),self.rest.ua[side],self.rest.fa[side],hand.pole,
+                               None if hand.direction is not None else self._projected_previous.get((up,'pole')))
                     self._projected_previous[(up,'pole')]=norm3(sub3(e,s))
                 sw=world[up].origin
                 E=_add(sw,self._project_delta(df.trunk_point(s),df.trunk_point(e)))
                 W=_add(sw,self._project_delta(df.trunk_point(s),df.trunk_point(w)))
-                self._encode(out,world,chain,E,W,wrist=hand.wrist,
-                             palm=(_sub(W,E), self.bone_len[lo]))
+                axis=norm3(hand.direction) if hand.direction is not None else norm3(sub3(w,e))
+                if hand.direction is not None:
+                    length=math.dist(j[f'{side}_wrist'],j[f'{side}_handtip'])
+                    tip=add3(w,scale3(axis,length))
+                    palm=(self._project_delta(df.trunk_point(w),df.trunk_point(tip)),
+                          self.bone_len[chain['end']])
+                else:
+                    palm=(_sub(W,E),self.bone_len[lo])
+                self._encode(out,world,chain,E,W,wrist=hand.wrist,palm=palm,
+                             explicit_axis=hand.direction is not None)
                 from .draw import grip_point
-                g=add3(w,scale3(norm3(sub3(w,e)),math.dist(j[f'{side}_wrist'],grip_point(self.fig,side))))
+                g=add3(w,scale3(axis,math.dist(j[f'{side}_wrist'],grip_point(self.fig,side))))
                 samples[up]=df.arm(s,e);samples[lo]=df.arm(e,w,cape="under_mantle" in self.projected_depth.bounds);samples[f'{depth}_grip']=df.arm(w,g)
             leg=self.legs.get(f'{depth}_foot')
             if not leg:continue
@@ -230,6 +289,14 @@ class ProjectedSolver(ViewSolver):
             self._encode(out,world,leg,K,A,pitch=pitch)
             samples[up]=df.leg(h,k,body=False);samples[lo]=df.leg(k,a,body=False)
             samples[f'{depth}_leg_foot']=df.leg(a,add3(a,toe),body=False)
+        # Stage art uses a conventional auxiliary bone; cancel pelvis motion
+        # and rotation in its local channels so the patch stays planted.
+        if 'stage_ground' in self.sk.bones:
+            name='stage_ground';bone=self.sk.bones[name]
+            parent=world[bone.parent];rest=self.fk_rest[name]
+            offset=_sub(_rot2(_sub(rest.origin,parent.origin),-parent.angle),bone.offset)
+            out[f'bone.{name}.x'],out[f'bone.{name}.y']=offset
+            out[name]=rest.angle-parent.angle-bone.rest_angle
         out.update(self.projected_depth.resolve(samples, geometric_arms=
                                               pose.extra.get('geometric_arm_depth',0.)>=.5))
         out.pop('geometric_arm_depth',None)
@@ -241,8 +308,7 @@ class ProjectedSolver(ViewSolver):
         if all(b in world for b in PANEL_BONES):
             channels.update(cloth_channels(world,self.fk_rest,self.view,px_per_cm=self.px,
                                            open_front=self.fig.spec.outfit.outer_drape == "open_hanging",
-                                           joined_waist=(self.fig.spec.outfit.outer_drape == "open_hanging"
-                                                         and self.fig.spec.outfit.outer_finish == "formal_piped")))
+                                           joined_waist=sewn_open_coat(self.fig.spec.outfit)))
         if SKIRT_BONE in world:
             channels.update(skirt_channels(world,self.fk_rest,px_per_cm=self.px, soft=self.fig.spec.outfit.bottom_cut == "soft_flared"))
             if self.skirt_profiles:
@@ -254,17 +320,83 @@ class ProjectedSolver(ViewSolver):
                                                        px_per_cm=self.px)
 
 
-def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None):
-    """Compile selected ordinary native poses; do not silently strip IK from combat."""
+def _anchor_pose_endpoint(clip, phase, reference, reference_phase, bones):
+    """Resolve a declared pose seam against the reference clip's FK sample.
+
+    Readability and depth history are clip-local. Identical 3D poses can
+    therefore produce different 2D articulation at a handoff. The caller
+    explicitly declares the seam; copy only spatial channels at that endpoint,
+    preserving the authored motion, timing, face, hand shapes and effects.
+    """
+    channels, source = clip['channels'], reference['channels']
+    for key in sorted(channels.keys() | source.keys()):
+        if key not in bones and not key.startswith(('bone.', 'depth_group.')):
+            continue
+        default=1. if key.endswith(('.scale_x','.scale_y')) else 0.
+        track=channels.get(key,{'const':default})
+        value=sample_channel_spec(source.get(key,{'const':default}),reference_phase,reference['loop'])
+        previous=sample_channel_spec(track,phase,False)
+        if key in bones:
+            value=previous+_wrap(value-previous)
+        if abs(value-previous)<1e-10:
+            continue
+        interp='hold' if key.startswith('depth_group.') else 'linear'
+        if 'const' in track:
+            # A constant spatial channel becomes local to the endpoint, not
+            # a ramp across the entire animation.
+            n=clip['frames'];den=max(1,n-1)
+            times=sorted({0.,1.,1./den if phase==0. else 1.-1./den})
+            keys=[[t,float(track['const']),interp] for t in times]
+        else:
+            keys=[list(k) for k in track['keys']]
+        i=0 if phase==0. else -1
+        if keys[i][0]!=phase:
+            raise ValueError('pose seam requires a sampled endpoint')
+        keys[i][1]=value
+        channels[key]={'keys':keys}
+
+
+def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None,authored_clips=(),seams=()):
+    """Compile ordinary poses and explicitly opted-in authored empty-hand clips.
+
+    A target may name its own clips, but must not opt out of the item IK or
+    stage-turn restrictions. Never silently compile arbitrary combat clips.
+    Optional seams are (clip, endpoint, reference, reference_endpoint) tuples
+    linking identical authored poses. A reference is compiled on demand but
+    is not implicitly included in the published clip set.
+    """
     from .motion import build_library,pose_at,_default_of,with_rest_hands
     from .rig import PX_PER_CM
     library=build_library(fig) if library is None else library
-    names=[name for name in library if name in PREVIEW_CLIPS] if names is None else list(names)
-    if not set(names)<=PREVIEW_CLIPS:raise ValueError('unsupported projected preview clip: '+str(set(names)-PREVIEW_CLIPS))
+    allowed=PREVIEW_CLIPS | frozenset(authored_clips)
+    names=[name for name in library if name in allowed] if names is None else list(names)
+    requested=tuple(names)
+    active_seams=[s for s in seams if s[0] in requested]
+    seen=set()
+    for name,phase,reference,reference_phase in active_seams:
+        if phase not in (0.,1.) or reference_phase not in (0.,1.) or (name,phase) in seen:
+            raise ValueError('invalid or duplicate pose seam endpoint')
+        if name==reference or reference not in library or name not in library:
+            raise ValueError('pose seam requires a distinct known reference clip')
+        if library[name].loop:
+            raise ValueError('pose seam target must be a non-looping clip')
+        a,b=library[name],library[reference]
+        ref_phase=0. if b.loop and reference_phase==1. else reference_phase
+        ka,kb=a.keys[0 if phase==0. else -1],b.keys[0 if ref_phase==0. else -1]
+        if ka[0]!=phase or kb[0]!=ref_phase or ka[1]!=kb[1]:
+            raise ValueError('pose seam endpoints must have the same authored pose')
+        seen.add((name,phase))
+        if reference not in names:names.append(reference)
+    if any(reference in {s[0] for s in active_seams} for _,_,reference,_ in active_seams):
+        raise ValueError('pose seam references must be independent of seam targets')
+    if not set(names)<=allowed:raise ValueError('unsupported projected preview clip: '+str(set(names)-allowed))
+    if not set(names)<=library.keys():raise ValueError('unknown authored clip: '+str(set(names)-library.keys()))
     solver=ProjectedSolver(fig,view,doc,PX_PER_CM,mode=mode)
     result={}
     for name in names:
         clip=library[name]
+        if any(h.item is not None or h.two_hand for _,p in clip.keys for h in p.hands.values()):
+            raise ValueError('projected FK preview does not yet support item IK')
         if clip.turn or clip.contacts:
             # Contacts in these ordinary locomotion clips are metadata, but
             # stage turns must retain their own projection policy.
@@ -301,8 +433,10 @@ def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None):
                 n *= 2; ms = round(duration/n)
                 times,frames = finer_times,finer_frames
         tracks={}
+        opacity_defaults={p['opacity_channel']: float(p.get('opacity_default', 1.))
+                          for p in doc.get('parts',()) if p.get('opacity_channel') and p.get('opacity_default') is not None}
         for key in sorted(set().union(*frames)):
-            default=1. if key.endswith(('.scale_y','.scale_x')) else (_default_of(key) if key.endswith('_vis') else 0.)
+            default=1. if key.endswith(('.scale_y','.scale_x')) else (opacity_defaults.get(key,_default_of(key)) if key.endswith('_vis') else 0.)
             vals=[float(f.get(key,default)) for f in frames]
             if key in angle_keys:
                 for i in range(1,len(vals)):
@@ -319,9 +453,17 @@ def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None):
                     # interpolating back to the numeric first angle spins
                     # the long way. Close the seam on the nearest branch.
                     tracks[key]['keys'].append([1., vals[-1]+_wrap(vals[0]-vals[-1]),'linear'])
+        from .ability_parts import visibility_tracks
+        tracks.update(visibility_tracks(clip))
         result[name]={'loop':clip.loop,'frames':n,'duration_ms':ms,'channels':tracks}
         if clip.contacts:result[name]['contact_cues']=[cue.to_dict() for cue in clip.contacts]
-    return result
+        if clip.facing_cycle:
+            from .combat_turn import publish_facing_cycle
+            result[name]['publish_facing_cycle']=publish_facing_cycle(clip)
+    bones={b['name'] for b in doc['bones']}
+    for name,phase,reference,reference_phase in active_seams:
+        _anchor_pose_endpoint(result[name],phase,result[reference],reference_phase,bones)
+    return {name:result[name] for name in requested}
 
 
 def prepare_art(svg_path,rig_paths,*,mode):
@@ -348,10 +490,13 @@ def prepare_art(svg_path,rig_paths,*,mode):
         ref_scale=float(doc['svg_source']['scale'])
         for part in doc['parts']:
             bone=part['bone']
-            is_hand=bone.endswith('_grip') and part['name'] in (
+            # Optional wardrobe and fitted-mesh variants share the same
+            # hand art alignment; the final name is the base hand shape.
+            is_hand=bone.endswith('_grip') and part['name'].rsplit('__',1)[-1] in (
                 bone.removesuffix('_grip')+'_hand',
                 bone.removesuffix('_grip')+'_hand_open',
-                bone.removesuffix('_grip')+'_hand_relaxed')
+                bone.removesuffix('_grip')+'_hand_relaxed',
+                bone.removesuffix('_grip')+'_hand_point')
             if is_hand:
                 wrist=bone.removesuffix('_grip')+'_arm_hand'
                 delta=_mul(_sub(rest[wrist].origin,rest[bone].origin),1./ref_scale)

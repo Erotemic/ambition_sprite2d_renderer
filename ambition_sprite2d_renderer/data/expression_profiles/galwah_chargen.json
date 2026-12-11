@@ -1,0 +1,6 @@
+{
+  "neutral": {"brow_inner": -0.48, "brow_raise": -0.18, "lid": 0.14, "smile": -0.28},
+  "determined": {"brow_inner": -0.9, "brow_raise": -0.4, "lid": 0.21, "smile": -0.48},
+  "look_down": {"lid": 0.39, "brow_inner": -0.45, "gaze": [0.0, -0.55]},
+  "look_up": {"brow_raise": 0.67, "lid": -0.15, "gaze": [0.0, 0.3]}
+}

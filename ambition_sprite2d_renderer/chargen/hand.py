@@ -39,6 +39,7 @@ from .svgout import FINE, El, mix, shade, style
 #: rest shape (a loose fist, ready for an item) is ``grasp``.
 SHAPES = {
     "grasp": POSES["grasp"],
+    "point": POSES["point"],
     "fist": POSES["fist"],
     "open": HandPose((0.08, 0.05, 0.1, 0.15), 0.1, spread=0.35),
     "relaxed": POSES["relaxed"],

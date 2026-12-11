@@ -24,26 +24,30 @@ from .geometry import Point
 ExtraParts = Callable[[Ctx, Dict[str, float]], List[Part]]
 HeadParts = Callable[[Ctx, List[Part], Mapping[str, Point]], List[Part]]
 
-_ART: contextvars.ContextVar[Tuple[Tuple[ExtraParts, ...], Optional[HeadParts]]] = (
-    contextvars.ContextVar("chargen_target_art", default=((), None))
+_ART: contextvars.ContextVar[Tuple[Tuple[ExtraParts, ...], Optional[HeadParts], Tuple[ExtraParts, ...]]] = (
+    contextvars.ContextVar("chargen_target_art", default=((), None, ()))
 )
 
 
 @contextlib.contextmanager
-def using(*fns: ExtraParts, head: Optional[HeadParts] = None) -> Iterator[None]:
-    """Apply the target's art to each view drawn in the block."""
-    gear, current_head = _ART.get()
-    token = _ART.set((gear + fns, head if head is not None else current_head))
+def using(*fns: ExtraParts, head: Optional[HeadParts] = None, post_head: Tuple[ExtraParts, ...] = ()) -> Iterator[None]:
+    """Apply target art in the block.
+
+    ``post_head`` adds attachments after the custom head replacement, so a
+    head-bound effect cannot be mistaken for the generic head it replaces.
+    """
+    gear, current_head, late = _ART.get()
+    token = _ART.set((gear + fns, head if head is not None else current_head, late + tuple(post_head)))
     try:
         yield
     finally:
         _ART.reset(token)
 
 
-def extra_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
+def extra_parts(ctx: Ctx, zmap: Dict[str, float], *, post_head: bool = False) -> List[Part]:
     """The extra parts of one view (none outside a ``using`` block)."""
     out: List[Part] = []
-    for fn in _ART.get()[0]:
+    for fn in _ART.get()[2 if post_head else 0]:
         out += fn(ctx, zmap)
     return out
 
@@ -55,7 +59,7 @@ def head_parts() -> Optional[HeadParts]:
 
 def active() -> bool:
     """Whether a target's gear is drawn (inside a ``using`` block)."""
-    return bool(_ART.get()[0])
+    return bool(_ART.get()[0] or _ART.get()[2])
 
 
 __all__ = ["ExtraParts", "HeadParts", "active", "extra_parts", "head_parts", "using"]
