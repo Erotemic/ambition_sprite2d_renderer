@@ -84,11 +84,16 @@ def test_native_parts_and_face_channels(drawings):
 
 
 @pytest.mark.parametrize('view,painters',[(VIEWS[0],legacy.front_painters),(VIEWS[1],legacy.head_painters)])
-def test_original_head_painter_is_the_source(view,painters):
+def test_canonical_head_and_original_expression_painters(view,painters):
     f=build(character_spec()); ctx=make_ctx(f,view,Canvas(1.,(0.,0.)))
     parts={p.name:p for p in head_parts(ctx,[],view_joints(f,view))}
     head,eyes,brows,mouth=painters(VectorKit(f'galwah-{view.key}-legacy'))
-    assert parts['head'].els[0].xml==head()
+    # The three-quarter cel is canonical. The frontal head alone receives
+    # the angular crown correction; its expression painters stay original.
+    if view.key=='front_3q':
+        assert parts['head'].els[0].xml==head()
+    else:
+        assert parts['head'].els[0].xml!=head()
     assert parts[face.eyes_part('neutral')].els[0].xml==eyes('open')
     assert parts[face.brows_part('neutral')].els[0].xml==brows(-1)
     assert parts[face.mouth_part('neutral','rest')].els[0].xml==mouth('flat')
