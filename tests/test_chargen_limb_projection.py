@@ -227,3 +227,30 @@ def test_pose_seams_require_identical_poses_and_publish_only_requested_clips(nat
     with pytest.raises(ValueError,match='same authored pose'):
         lp.compile_clips(fig,view,doc,['seam_study'],**opts,
                          seams=[('seam_study',1.,'idle',0.)])
+
+
+def test_explicit_hand_direction_projects_nominal_tip_without_readability_cheat(native):
+    from ambition_sprite2d_renderer.chargen.arm_constraints import ArmModel, ArmGoal, solve_arm
+    from ambition_sprite2d_renderer.chargen.geometry import add3
+    from ambition_sprite2d_renderer.chargen.pose3d import ViewSolver
+    from ambition_sprite2d_renderer.chargen.depth import BodyDepthFrame
+    fig,view,doc,*_=native
+    m=ArmModel.from_figure(fig,'right',torso=(),head=())
+    A=m.upper+m.lower
+    goal=ArmGoal(add3(m.shoulder,(-.36*A,.5*A,.45*A)),(-.6,.45,-.2))
+    s=solve_arm(m,goal)
+    pose=Pose(hands={'right':s.hand(m)})
+    solver=lp.ProjectedSolver(fig,view,doc,rig.PX_PER_CM,mode='readable')
+    channels=solver.solve(pose)
+    world,_=solver.fk.solve('rest',0.,sampled_channels=channels)
+    df=BodyDepthFrame(fig,pose,view)
+    hand=world['near_arm_hand']; root=world['near_arm_u'].origin
+    expected_w=lp._add(root,solver._project_delta(df.trunk_point(m.shoulder),df.trunk_point(s.wrist)))
+    expected_e=lp._add(root,solver._project_delta(df.trunk_point(m.shoulder),df.trunk_point(s.elbow)))
+    assert hand.origin==pytest.approx(expected_w,abs=1e-5)
+    assert world['near_arm_l'].origin==pytest.approx(expected_e,abs=1e-5)
+    delta=solver._project_delta(df.trunk_point(s.wrist),df.trunk_point(s.tip(m)))
+    projected=lp._rot2((solver.bone_len['near_arm_hand']*channels['bone.near_arm_hand.scale_y'],0.),hand.angle)
+    assert projected==pytest.approx(delta,abs=1e-5)
+    with pytest.raises(ValueError,match='requires projected FK'):
+        ViewSolver(fig,view,doc,rig.PX_PER_CM).solve(pose)

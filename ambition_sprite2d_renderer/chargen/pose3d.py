@@ -64,6 +64,17 @@ class Hand:
     #: A two-handed grip: the other hand closes on the item this far (cm)
     #: along it from this hand.
     two_hand: float = 0.0
+    #: Optional explicit wrist-to-tip axis in the trunk frame. This is an
+    #: authoring input for projected FK (not a runtime finger rig). It is
+    #: mutually exclusive with the old screen-space wrist/item rotations.
+    direction: Optional[Vec3] = None
+
+    def __post_init__(self):
+        if self.direction is not None:
+            if self.item is not None or self.two_hand or self.wrist:
+                raise ValueError('explicit hand direction requires an empty hand and zero wrist angle')
+            if not all(math.isfinite(x) for x in self.direction) or math.hypot(*self.direction) < 1e-8:
+                raise ValueError('invalid explicit hand direction')
 
 
 @dataclass(frozen=True)
@@ -136,8 +147,13 @@ def blend(a: Pose, b: Pose, t: float, rest: "RestFrame", *, item_arc: bool = Fal
         if ha.item is not None or hb.item is not None:
             ia, ib = ha.item or hb.item, hb.item or ha.item
             item = norm3(_arc(ia, ib, t) if item_arc else _lerp3(ia, ib, t))
+        direction = None
+        if ha.direction is not None or hb.direction is not None:
+            if ha.direction is None or hb.direction is None:
+                raise ValueError('explicit hand directions must be authored at both ends of a transition')
+            direction = norm3(_arc(ha.direction, hb.direction, t))
         hands[side] = Hand(_arc(ha.at, hb.at, t), norm3(_lerp3(ha.pole, hb.pole, t)), _lerp(ha.wrist, hb.wrist, t), item,
-                           _lerp(ha.two_hand, hb.two_hand, t))
+                           _lerp(ha.two_hand, hb.two_hand, t), direction)
     feet = {}
     for side in set(a.feet) | set(b.feet):
         # An omitted foot means the REST ankle in world space, not a zero
@@ -300,6 +316,8 @@ def _angle(v: Point) -> float:
 class ViewSolver:
     """Solves poses into one view's rig channels."""
 
+    supports_hand_direction = False
+
     def __init__(self, fig: Figure, view: View, doc: dict, px_per_cm: float) -> None:
         from ..authoring.rigdoc import RigDocument
 
@@ -417,6 +435,8 @@ class ViewSolver:
         for depth, side in SIDES:
             # ---- the hand ----
             hand = pose.hands.get(side) or self.rest.rest_hand(side)
+            if hand.direction is not None and not self.supports_hand_direction:
+                raise ValueError('explicit hand direction requires projected FK authoring')
             pre = f"{depth}_hand"
             chain = self.chains.get(pre)
             if chain is None:

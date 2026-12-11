@@ -94,6 +94,8 @@ def hand_scale(projected_length, rest_projected_length):
 
 class ProjectedSolver(ViewSolver):
     """One view's native pose channels plus a projected FK limb solution."""
+    supports_hand_direction = True
+
     def __init__(self, fig, view, doc, px_per_cm, *, mode='readable'):
         if mode not in ('direct','readable'):raise ValueError(mode)
         super().__init__(fig,view,doc,px_per_cm)
@@ -117,25 +119,25 @@ class ProjectedSolver(ViewSolver):
     def _project_delta(self,a,b):
         return _mul(_sub(self.view.project(b),self.view.project(a)),self.px)
 
-    def _angle_continuous(self, key, vector, fallback, length):
+    def _angle_continuous(self, key, vector, fallback, length, *, exact=False):
         prev = self._projected_previous.get(key, fallback)
-        angle = stable_axis_angle(vector, prev, length, readable=self.mode == 'readable')
+        angle = stable_axis_angle(vector, prev, length, readable=self.mode == 'readable' and not exact)
         self._projected_previous[key] = angle
         return angle
 
-    def _encode(self,out,body_world,chain,middle,end,*,pitch=None,wrist=0.,palm=None):
+    def _encode(self,out,body_world,chain,middle,end,*,pitch=None,wrist=0.,palm=None,explicit_axis=False):
         up,lo=chain['upper'],chain['lower']
         tip=chain.get('end',chain.get('foot'))
         root=body_world[up].origin
         lengths=(self.bone_len[up],self.bone_len[lo])
         direct=middle
-        if self.mode=='readable':
+        if self.mode=='readable' and not explicit_axis:
             u = self._projected_previous.get((up,'angle'),self.fk_rest[up].angle)
             l = self._projected_previous.get((lo,'angle'),self.fk_rest[lo].angle)
             middle=readable_joint(root,middle,end,lengths,
                                   hint=_rot2((1.,0.),u),lower_hint=_rot2((-1.,0.),l))
-        a=self._angle_continuous((up,'angle'),_sub(middle,root),self.fk_rest[up].angle,lengths[0])
-        b=self._angle_continuous((lo,'angle'),_sub(end,middle),self.fk_rest[lo].angle,lengths[1])
+        a=self._angle_continuous((up,'angle'),_sub(middle,root),self.fk_rest[up].angle,lengths[0],exact=explicit_axis)
+        b=self._angle_continuous((lo,'angle'),_sub(end,middle),self.fk_rest[lo].angle,lengths[1],exact=explicit_axis)
         parent=self.sk.bones[up].parent
         out[up]=a-body_world[parent].angle-self.sk.bones[up].rest_angle
         out[lo]=b-a-self.sk.bones[lo].rest_angle
@@ -151,9 +153,18 @@ class ProjectedSolver(ViewSolver):
             # local longitudinal scale as the wrist-pivoted hand raster.
             actual, rest_length = palm
             rest_offset=self.fk_rest[tip].angle-self.fk_rest[lo].angle
-            direction=self._angle_continuous((tip,'axis'),actual,self.fk_rest[lo].angle,rest_length)
-            pitch=direction+rest_offset+wrist
-            sy=hand_scale(math.hypot(*actual),rest_length)
+            if explicit_axis:
+                # A constrained hand is projected from its actual 3D axis,
+                # not the forearm plus a screen-space twist. Do not lengthen
+                # an end-on hand for readability: that would move its tip.
+                direction=self._angle_continuous((tip,'axis'),actual,self.fk_rest[tip].angle,
+                                                 rest_length,exact=True)
+                pitch=direction
+                sy=max(.015,math.hypot(*actual)/rest_length)
+            else:
+                direction=self._angle_continuous((tip,'axis'),actual,self.fk_rest[lo].angle,rest_length)
+                pitch=direction+rest_offset+wrist
+                sy=hand_scale(math.hypot(*actual),rest_length)
             out[f'bone.{tip}.scale_y']=sy
             grip=tip.removesuffix('_arm_hand')+'_grip'
             if grip in self.sk.bones:
@@ -189,15 +200,24 @@ class ProjectedSolver(ViewSolver):
                 if side not in pose.hands:
                     e,w=j[f'{side}_elbow'],j[f'{side}_wrist']
                 else:
-                    e,w=solve3(s,add3(s,hand.at),self.rest.ua[side],self.rest.fa[side],hand.pole,self._projected_previous.get((up,'pole')))
+                    e,w=solve3(s,add3(s,hand.at),self.rest.ua[side],self.rest.fa[side],hand.pole,
+                               None if hand.direction is not None else self._projected_previous.get((up,'pole')))
                     self._projected_previous[(up,'pole')]=norm3(sub3(e,s))
                 sw=world[up].origin
                 E=_add(sw,self._project_delta(df.trunk_point(s),df.trunk_point(e)))
                 W=_add(sw,self._project_delta(df.trunk_point(s),df.trunk_point(w)))
-                self._encode(out,world,chain,E,W,wrist=hand.wrist,
-                             palm=(_sub(W,E), self.bone_len[lo]))
+                axis=norm3(hand.direction) if hand.direction is not None else norm3(sub3(w,e))
+                if hand.direction is not None:
+                    length=math.dist(j[f'{side}_wrist'],j[f'{side}_handtip'])
+                    tip=add3(w,scale3(axis,length))
+                    palm=(self._project_delta(df.trunk_point(w),df.trunk_point(tip)),
+                          self.bone_len[chain['end']])
+                else:
+                    palm=(_sub(W,E),self.bone_len[lo])
+                self._encode(out,world,chain,E,W,wrist=hand.wrist,palm=palm,
+                             explicit_axis=hand.direction is not None)
                 from .draw import grip_point
-                g=add3(w,scale3(norm3(sub3(w,e)),math.dist(j[f'{side}_wrist'],grip_point(self.fig,side))))
+                g=add3(w,scale3(axis,math.dist(j[f'{side}_wrist'],grip_point(self.fig,side))))
                 samples[up]=df.arm(s,e);samples[lo]=df.arm(e,w,cape="under_mantle" in self.projected_depth.bounds);samples[f'{depth}_grip']=df.arm(w,g)
             leg=self.legs.get(f'{depth}_foot')
             if not leg:continue
