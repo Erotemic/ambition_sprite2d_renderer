@@ -26,7 +26,8 @@ from . import _stage_kit as S
 
 TARGET_NAME = "steam_automaton"
 FRAME_SIZE = (192, 192)
-ROWS = K.ENEMY_ROWS
+ROWS = [row for row in K.ENEMY_ROWS if row[0] not in ("windup", "attack_side")]
+ROWS.append(("attack_side", 24, 80))
 GROUND = 187.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -35,6 +36,13 @@ ACTOR_METADATA = K.enemy_metadata(
     "firebox mouth, a smoking stack and a brass whistle. It is slow; it builds pressure and punches with a piston arm.",
 )
 ACTOR_METADATA["tags"] = ["enemy", "history"]
+ACTOR_METADATA["animation_bindings"]["action.melee.primary"] = {
+    "animation": "attack_side",
+    "events": [
+        {"t": 11 / 24, "event": "hitbox_active_start", "source": "steam_automaton.piston"},
+        {"t": 14 / 24, "event": "hitbox_active_end", "source": "steam_automaton.piston"},
+    ],
+}
 
 BOILER_W = 32.0
 BOILER_H = 66.0
@@ -79,21 +87,27 @@ def _render_frame(anim: str, i: int, n: int):
         whistle, eyes, alarm = math.sin(math.pi * min(1.0, t * 1.3)), 1.2, True
         sink = -2.0 * math.sin(math.pi * t)
         gauge = 0.5 + 0.2 * t
-    elif anim == "windup":
-        gauge = 0.85 + 0.05 * math.sin(cyc * 4.0)
-        pull, leak, fire, eyes = 1.0, 1.0, 1.0, 1.2
-        tilt, sink = -6.0, 3.0
-        shake = 1.0 * math.sin(cyc * 8.0)
-        whistle = 0.5 + 0.3 * math.sin(cyc * 2.0)
     elif anim == "attack_side":
-        u = min(1.0, t * 1.8)
-        punch = math.sin(math.pi * 0.5 * u) if t < 0.8 else max(0.0, 1.0 - (t - 0.8) * 3.0)
-        pull = max(0.0, 1.0 - u * 3.0)
-        tilt = -6.0 + 14.0 * punch
-        cx += 6.0 * punch
-        gauge = 0.85 - 0.5 * punch
-        fire, eyes, leak = 1.0, 1.2, 0.4
-        step_n = 8.0 * punch
+        if i < 11:
+            pressure = i / 10.0
+            gauge = 0.35 + 0.63 * pressure
+            pull, leak, fire, eyes = pressure, pressure, 0.7 + 0.3 * pressure, 0.8 + 0.4 * pressure
+            tilt, sink = -6.0 * pressure, 3.0 * pressure
+            shake = pressure * math.sin(cyc * 8.0)
+            whistle = max(0.0, 3.0 * pressure - 2.2)
+        elif i < 14:
+            punch = (0.88, 1.0, 0.93)[i - 11]
+            tilt = 7.0 * punch
+            cx += 6.0 * punch
+            gauge, fire, eyes, leak = 0.22, 0.95, 1.2, 0.55
+            step_n = 8.0 * punch
+        else:
+            release = 1.0 - (i - 14) / 9.0
+            punch = max(0.0, 3.0 * release - 2.2)
+            tilt, sink = 5.0 * release, 3.0 * release
+            gauge = 0.34 - 0.22 * release
+            whistle, leak = 0.9 * release, release
+            fire, eyes = 0.7 - 0.28 * release, 0.8 - 0.42 * release
     elif anim == "hit":
         tilt = -10.0 * math.sin(math.pi * min(1.0, t * 1.5))
         cx -= 4.0 * math.sin(math.pi * t)
@@ -207,7 +221,7 @@ def _render_frame(anim: str, i: int, n: int):
         if eyes > 0.1:
             pen.ellipse(ex + 0.8, ey + 0.6, 2.0, 2.0, H.GASLIGHT_HOT, body=False)
             pen.glow(ex, ey, 6.0 * eyes, K.alpha(H.GASLIGHT, 0.5 * min(1.0, eyes)))
-        if anim in ("windup", "attack_side"):
+        if anim == "attack_side" and i < 14:
             # A hard brow: a plate bolted over the top of each porthole.
             b = [(ex - 6.6, ey - 3.6 - (2.0 if k == 0 else 0.0)), (ex + 6.6, ey - 3.6 - (0.0 if k == 0 else 2.0)), (ex + 6.6, ey - 7.0), (ex - 6.6, ey - 7.0)]
             pen.poly(b, H.IRON_DARK)
@@ -240,9 +254,9 @@ def _render_frame(anim: str, i: int, n: int):
     # The near arm: a pipe from a brass shoulder, and a piston that punches.
     nsh = pen.at(x1 + 1.0, top + 24.0)
     if punch > 0.0:
-        a = math.radians(-6.0 + tilt)
+        a = math.radians(20.0 + tilt)
         reach = 14.0 + 40.0 * punch
-        el = (nsh[0] + 8.0, nsh[1] + 2.0)
+        el = (nsh[0] + 8.0, nsh[1] + 7.0)
         hand = (el[0] + math.cos(a) * reach, el[1] + math.sin(a) * reach)
         hand = (min(hand[0], 178.0), hand[1])
         flat.limb([nsh, el], 8.0, H.IRON)
