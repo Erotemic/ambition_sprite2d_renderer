@@ -1,0 +1,32 @@
+schema: ambition-chargen-v1
+name: Merritt Voss
+base: heavy_male
+seed: 1862
+body:
+  height_cm: 176
+  age: 0.57
+head:
+  species: dog
+  ears: pointed
+  marking: mask
+palette:
+  skin: '#9d6d45'
+  hair: '#3f322c'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#d9c7a7'
+  outer: field_jacket
+  outer_length: hip
+  outer_color: '#526d60'
+  bottom: trousers
+  bottom_color: '#373d47'
+  shoes: boots
+  hat: helmet
+  hat_color: '#bd862d'
+  accessories:
+  - belt
+game:
+  character_id: npc_capital_salvager
+  description: Merritt sorts and trades the salvage from retired passenger cars.
