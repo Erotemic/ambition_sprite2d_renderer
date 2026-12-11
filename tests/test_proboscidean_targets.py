@@ -10,7 +10,7 @@ from ambition_sprite2d_renderer.core.measure import visible_bbox
 from ambition_sprite2d_renderer.targets.characters import elephant, woolly_mammoth
 from ambition_sprite2d_renderer.targets.characters import _art_cast_kit as K
 from ambition_sprite2d_renderer.targets.characters._proboscidean_family import (
-    LEG_LENGTHS, PHASES, WALK, pose,
+    LEG_LENGTHS, PHASES, WALK,
 )
 
 TARGETS = [woolly_mammoth, elephant]
@@ -18,7 +18,10 @@ TARGETS = [woolly_mammoth, elephant]
 
 @pytest.mark.parametrize('target', TARGETS)
 def test_clip_contract_and_metadata(target):
-    assert target.ROWS[:-1] == K.ENEMY_ROWS
+    authored = {'attack_side', 'windup'} if target is woolly_mammoth else set()
+    assert [row for row in target.ROWS[:-1] if row[0] not in authored] == [
+        row for row in K.ENEMY_ROWS if row[0] not in authored
+    ]
     assert target.ROWS[-1][0] == 'turnaround'
     assert target.ACTOR_METADATA['body']['body_plan'] == 'Quadruped'
     assert target.ACTOR_METADATA['actor']['character_id'] == target.TARGET_NAME
@@ -27,9 +30,10 @@ def test_clip_contract_and_metadata(target):
 @pytest.mark.parametrize('target', TARGETS)
 def test_fixed_length_chains_and_reachable_contacts(target):
     art = target._art
-    for row, _, _ in K.ENEMY_ROWS:
-        for i in range(96):
-            p = art.supported_pose(pose(row, i, 96), 'side')
+    for row, frames, _ in target.ROWS[:-1]:
+        count = 96 if row == 'walk' else frames
+        for i in range(count):
+            p = art.supported_pose(art.pose(row, i, count), 'side')
             for spec in art.leg_specs('side'):
                 hip, knee, foot, goal = art.leg_geometry(p, spec, 'side')
                 assert math.dist(hip, knee) == pytest.approx(LEG_LENGTHS[0])

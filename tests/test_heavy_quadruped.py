@@ -16,7 +16,7 @@ ARTS=[diprotodon.ART,hippo.ART]
 
 @pytest.mark.parametrize('art',ARTS,ids=lambda a:a.TARGET_NAME)
 def test_contact_geometry(art):
-    for row,n,_ in Q.BASE_ROWS:
+    for row,n,_ in art.BASE_ROWS:
         count=128 if row=='walk' else n
         for i in range(count):
             yaw=Q.SIDE_YAW if row!='turnaround' else min(Q.TURN_YAWS[i],180-Q.TURN_YAWS[i])
@@ -50,11 +50,11 @@ def test_part_publication(art,tmp_path):
         assert fb.track_parents[name+'_foot']==name+'_lower'
     if art is hippo.ART:
         assert fb.track_parents['jaw']=='head'
-    assert set(fb.clips)=={row for row,_,_ in Q.ROWS}
+    assert set(fb.clips)=={row for row,_,_ in art.ROWS}
     old_durations={r:n*ms for r,n,ms in K.ENEMY_ROWS}
-    for row,n,ms in Q.ROWS:
-        base=Q.MIRROR_OF.get(row,row)
-        if base in old_durations:
+    for row,n,ms in art.ROWS:
+        base=art.MIRROR_OF.get(row,row)
+        if base in old_durations and (art is not hippo.ART or base != 'attack_side'):
             assert n*ms==old_durations[base]
         assert fb.clips[row][0]==pytest.approx(ms/1000.)
         for i in range(n):

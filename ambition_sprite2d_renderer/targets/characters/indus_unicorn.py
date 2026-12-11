@@ -23,14 +23,19 @@ import random
 from pathlib import Path
 from typing import List, Sequence, Tuple
 
+from ...authoring.sheet_build import build_sheet
 from . import _art_cast_kit as K
 from . import _history_asia_kit as A
 from . import _stage_kit as S
 
 TARGET_NAME = "indus_unicorn"
 FRAME_SIZE = (160, 128)
-ROWS = K.ENEMY_ROWS
 GROUND = 122.0
+CHARGE_FRAMES = 24
+CHARGE_FRAME_MS = 70
+HORN_CONTACT_FRAMES = range(9, 11)
+ROWS = [(row, CHARGE_FRAMES, CHARGE_FRAME_MS) if row == 'attack_side' else (row, n, ms)
+        for row, n, ms in K.ENEMY_ROWS if row != 'windup']
 
 ACTOR_METADATA = A.enemy_metadata(
     TARGET_NAME, "Indus Unicorn", "Quadruped", "Standard", "Medium", "Walk", ["seal", "horn", "charge", "stone"],
@@ -52,6 +57,41 @@ HOOF = (96, 74, 58, 255)
 Point = Tuple[float, float]
 
 UPPER, LOWER = 18.0, 20.0
+HORN_POINTS = [(19.0, -13.0), (25.0, -17.0), (32.0, -19.0), (39.0, -23.0), (43.0, -29.0)]
+
+
+def _charge_pose(i):
+    first = HORN_CONTACT_FRAMES.start
+    if i < first - 2:
+        weight = min(1., (i + 1) / 4)
+        return -4*weight, 2*weight, 22*weight, math.sin(math.pi*i/6), 0.
+    if i < HORN_CONTACT_FRAMES.stop:
+        step = i - first + 2
+        return (-2, 0, 3, 1)[step], (2, 3, 3, 2)[step], (27, 34, 47, 39)[step], 0., .86
+    age = (i - HORN_CONTACT_FRAMES.stop) / (CHARGE_FRAMES - HORN_CONTACT_FRAMES.stop - 1)
+    toss = math.sin(math.pi * min(1., age / .6))
+    return 1-age, 1 - 3*toss, 32*(1-age)**4 - 20*toss + 4, 0., 0.
+
+
+def _body_points(points, dx, dy, tilt):
+    return K.turn([(x + dx - 2, y + dy) for x, y in points], 96 + dx, 66 + dy, tilt)
+
+
+def _head_points(points, neck, pitch):
+    return K.turn([(neck[0] + x, neck[1] + y) for x, y in points], *neck, pitch)
+
+
+def _horn_hitbox():
+    frames = [{'poly': []} for _ in range(CHARGE_FRAMES)]
+    tip = [(HORN_POINTS[j][0] + x, HORN_POINTS[j][1] + y) for j, x, y in
+           ((2, -1, -2), (3, -2, -3), (4, 0, -2), (4, 2, 1), (3, 1, 2), (2, 1, 2))]
+    for i in HORN_CONTACT_FRAMES:
+        dx, tilt, pitch, _, _ = _charge_pose(i)
+        neck = _body_points([(104., 56.)], dx, 0., tilt)[0]
+        frames[i]['poly'] = _head_points(tip, neck, pitch+tilt)
+    xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+    return {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                      (max(xs), max(ys)), (min(xs), max(ys))]}
 
 
 def _sign(f: K.Frame, kind: int, x: float, y: float, s: float, colour) -> None:
@@ -84,7 +124,7 @@ def _render_frame(anim: str, i: int, n: int):
     rng = random.Random(f"indus_unicorn:{anim}:{i}")
 
     dx, dy, tilt, pitch, swish = 0.0, 0.0, 0.0, 0.0, 0.0
-    gait, gait_amp, paw, toss, eyes, fade = 0.0, 0.0, 0.0, 0.0, "open", 1.0
+    gait, gait_amp, paw, eyes, fade = 0.0, 0.0, 0.0, "open", 1.0
     speed, alarm, chips, flat = 0.0, False, 0.0, 0.0
     if anim == "idle":
         swish = math.sin(cyc)
@@ -99,18 +139,9 @@ def _render_frame(anim: str, i: int, n: int):
     elif anim == "notice":
         k = math.sin(math.pi * min(1.0, t * 1.3))
         pitch, eyes, alarm = -14.0 * k, "wide", True
-    elif anim == "windup":
-        pitch, tilt, dx = 20.0, 2.0, -5.0
-        paw = math.sin(cyc * 2.0)
-        eyes = "narrow"
     elif anim == "attack_side":
-        u = min(1.0, t * 1.25)
-        dx = -5.0 + 14.0 * math.sin(math.pi * 0.5 * u) - 6.0 * max(0.0, u - 0.7) / 0.3
-        toss = max(0.0, math.sin(math.pi * (u - 0.4) / 0.6)) if u > 0.4 else 0.0
-        pitch = 20.0 * (1.0 - u) + 4.0 * u - 40.0 * toss
-        tilt = 2.0 - 6.0 * toss
-        gait, gait_amp = cyc * 1.5, 1.3 * (1.0 - toss * 0.5)
-        speed = math.sin(math.pi * min(1.0, u * 1.5))
+        dx, tilt, pitch, paw, speed = _charge_pose(i)
+        gait, gait_amp = math.tau * (i - 7) * .16, speed
         eyes = "narrow"
     elif anim == "hit":
         k = math.sin(math.pi * (i + 1) / (n + 1))
@@ -125,11 +156,8 @@ def _render_frame(anim: str, i: int, n: int):
         _draw_seal(f, flat, t)
         return f.finish(outline=A.SEPIA_INK, width=1.4, fade=fade)
 
-    dx -= 2.0
-    shoulder = (98.0 + dx, 66.0 + dy)
-
     def B(pts: Sequence[Point]) -> List[Point]:
-        return K.turn([(x + dx, y + dy) for x, y in pts], shoulder[0], shoulder[1], tilt)
+        return _body_points(pts, dx, dy, tilt)
 
     sh_w = B([(98.0, 66.0)])[0]
     hp_w = B([(46.0, 64.0)])[0]
@@ -198,7 +226,7 @@ def _render_frame(anim: str, i: int, n: int):
     pr = pitch + tilt
 
     def Hd(pts: Sequence[Point]) -> List[Point]:
-        return K.turn([(neck[0] + x, neck[1] + y) for x, y in pts], neck[0], neck[1], pr)
+        return _head_points(pts, neck, pr)
 
     f.poly(Hd([(-6.0, -6.0), (10.0, -11.0), (18.0, -8.0), (18.0, 8.0), (8.0, 26.0), (-4.0, 24.0)]), STONE)
     for k in range(3):
@@ -224,8 +252,7 @@ def _render_frame(anim: str, i: int, n: int):
             f.ink([(ex - 3.4, ey - 2.4), (ex + 2.6, ey - 1.0)], 1.0, CUT)
 
     # The horn: one long horn from the brow, forward and up, with rings.
-    base = (19.0, -13.0)
-    pts = Hd([base, (base[0] + 6.0, base[1] - 4.0), (base[0] + 13.0, base[1] - 6.0), (base[0] + 20.0, base[1] - 10.0), (base[0] + 24.0, base[1] - 16.0)])
+    pts = Hd(HORN_POINTS)
     widths = (4.4, 3.6, 2.8, 2.0)
     for k in range(4):
         f.limb([pts[k], pts[k + 1]], widths[k], HORN)
@@ -286,7 +313,14 @@ def _draw_seal(f: K.Frame, u: float, t: float) -> None:
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = build_sheet(target=TARGET_NAME, rows=ROWS, render_fn=_render_frame, out_dir=out_dir,
+                      frame_size=opts.get('frame_size', FRAME_SIZE), auto_crop=False,
+                      actor_metadata=ACTOR_METADATA, animation_key_map={row: row for row, _, _ in ROWS},
+                      attack_hitboxes={'attack_side': _horn_hitbox()})
+    return [out[key] for key in ('spritesheet', 'yaml', 'ron', 'actor', 'preview',
+                                 'canonical', 'canonical_transparent')]
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}

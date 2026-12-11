@@ -304,14 +304,15 @@ class HeavyArt:
         p=self.pose(row,i,n)
         return rigdoc.faded_canvas(im,p.fade) if p.fade<1 else im
 
-    def render(self,out_dir,**opts):
+    def render(self,out_dir,*,attack_hitboxes=None,**opts):
         out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
         transforms={}
         out=build_sheet(target=self.TARGET_NAME,rows=self.ROWS,render_fn=self.render_frame,
             out_dir=out_dir,frame_size=self.FRAME_SIZE,auto_crop=False,actor_metadata=self.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(self.BODY_BOX,w,h),pose_bodies='authored',
             animation_key_map={r:r for r,_,_ in self.BASE_ROWS},mirror_of=self.MIRROR_OF,parts=True,
-            frame_transform_out=transforms,track_parents=self.TRACK_PARENTS,tween_rows=self.TWEENS)
+            frame_transform_out=transforms,track_parents=self.TRACK_PARENTS,tween_rows=self.TWEENS,
+            attack_hitboxes=attack_hitboxes)
         parts=publish_rig_flipbook(self.TARGET_NAME,self.ROWS,self.render_frame,out,transforms,out_dir,
             tween_rows=self.TWEENS,track_parents=self.TRACK_PARENTS,require_parts=True)
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical',

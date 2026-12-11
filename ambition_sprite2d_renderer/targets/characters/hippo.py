@@ -7,7 +7,7 @@ from ...authoring.rig import add, rotate_point, frame_phase
 from . import _history_africa_kit as H
 from . import _art_cast_kit as K
 from ._heavy_quadruped import (HeavyArt, Anatomy, Coat, Pose, Gait, shape, line,
-                               blend, projection, FRAME_SIZE, GROUND, ROWS)
+                               blend, projection, FRAME_SIZE, GROUND, SIDE_YAW)
 
 TARGET_NAME='hippo'
 BASE_METADATA=H.enemy_metadata(
@@ -25,9 +25,23 @@ GUM='#c66d7d'
 THROAT='#673342'
 IVORY='#f1dfba'
 IVORY_D='#d0b99b'
+CHOMP_FRAMES = 24
+CHOMP_FRAME_MS = 85
+BITE_FRAME = 10
+
+BASE_ROWS = [(row, CHOMP_FRAMES, CHOMP_FRAME_MS) if row == 'attack_side' else (row, n, ms)
+             for row, n, ms in HeavyArt.BASE_ROWS if row != 'windup']
+MIRROR_OF = {f'{row}~mirrored': row for row, _, _ in BASE_ROWS}
+ROWS = BASE_ROWS + [(f'{row}~mirrored', n, ms) for row, n, ms in BASE_ROWS]
+TWEENS = [row for row, _, _ in ROWS if MIRROR_OF.get(row, row) not in ('turnaround', 'attack_side')]
 
 
 class HippoArt(HeavyArt):
+    BASE_ROWS = BASE_ROWS
+    MIRROR_OF = MIRROR_OF
+    ROWS = ROWS
+    TWEENS = TWEENS
+
     def pose(self,row,i,n):
         t=frame_phase(i,n,row in K.LOOPS); a=math.tau*t
         if row=='idle':
@@ -37,12 +51,20 @@ class HippoArt(HeavyArt):
         if row=='notice':
             k=math.sin(math.pi*min(1.,t*1.15))
             return Pose(nod=-8*k,gape=7+69*k,eye='wide',alarm=i in (1,2))
-        if row=='windup':
-            return Pose(dx=-4,bob=1,tilt=-2,nod=-7,gape=77+3*math.sin(a),paw=(0.,.75,-.5,0.)[i],ear=5*math.sin(a),eye='narrow')
         if row=='attack_side':
-            return Pose(dx=(-4,0,3,6,3,0)[i],bob=(1,-1,2,1,2,0)[i],tilt=(-2,1,3,4,1,0)[i],
-                        nod=(-7,-6,0,6,3,1)[i],gape=(77,66,38,0,3,7)[i],phase=t*1.25,charge=True,
-                        eye='narrow',impact=i==3)
+            if i < BITE_FRAME - 2:
+                load = math.sin(math.pi / 2 * min(1., (i + 1) / 5))
+                return Pose(dx=-5*load, bob=2*load, tilt=-3*load, nod=-9*load,
+                            gape=7+70*load, paw=.4*load, ear=3*load, eye='narrow')
+            if i < BITE_FRAME + 2:
+                step = i - BITE_FRAME + 2
+                return Pose(dx=(-1, 2, 6, 5)[step], bob=(0, -2, 3, 4)[step],
+                            tilt=(-1, 1, 4, 4)[step], nod=(-7, -2, 11, 9)[step],
+                            gape=(72, 46, 0, 2)[step], charge=True, phase=.26*step,
+                            impact=i == BITE_FRAME, eye='narrow')
+            weight = 1 - (i-BITE_FRAME-2)/(n-BITE_FRAME-3)
+            return Pose(dx=4*weight, bob=4*weight, tilt=2*weight, nod=6*weight,
+                        gape=7-3*weight, eye='narrow', snort=math.sin(math.pi*weight)*.68)
         if row=='hit':
             k=math.sin(math.pi*(i+1)/(n+1))
             return Pose(dx=-5*k,bob=2*k,tilt=-3*k,nod=-12*k,gape=12+10*k,eye='shut',snort=k)
@@ -96,12 +118,33 @@ class HippoArt(HeavyArt):
                 x,y=B([(w*.24+j*1.9,3.6-j*.3)], [((j-1.5)*w*.45,4.1)])[0]
                 c.oval((x,y),1.9,1.6,'#bda7ad' if near else '#9b858d',co.ink,.5)
 
+    def jaws(self, p, yaw):
+        at = self.body_point(p, yaw, (30, 0, -12))
+        pitch = p.tilt + p.nod
+        g=p.gape*math.cos(math.radians(yaw))
+        return at, g, pitch-.60*g, pitch+.40*g
+
+    def bite_hitbox(self):
+        frames = [{'poly': []} for _ in range(CHOMP_FRAMES)]
+        for index in (BITE_FRAME, BITE_FRAME + 1):
+            pose = self.pose('attack_side', index, CHOMP_FRAMES)
+            at, _, upper, lower = self.jaws(pose, SIDE_YAW)
+            frames[index]['poly'] = [
+                add(at, rotate_point(point, angle))
+                for point, angle in (((35, -9), upper), ((65, -9), upper),
+                                     ((65, 10), lower), ((35, 9), lower))
+            ]
+        xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+        return {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                          (max(xs), max(ys)), (min(xs), max(ys))]}
+
+    def render(self, out_dir, **opts):
+        return super().render(out_dir, attack_hitboxes={'attack_side': self.bite_hitbox()}, **opts)
+
     def draw_head(self,c,p,yaw):
         co=self.a.coat; P=projection(yaw)
         B=lambda s,f:blend(s,f,yaw)
-        at=self.body_point(p,yaw,(30,0,-12)); pitch=p.tilt+p.nod
-        g=p.gape*math.cos(math.radians(yaw))
-        upper=pitch-.60*g; lower=pitch+.40*g
+        at,g,upper,lower=self.jaws(p,yaw)
         def local(pt,ang):return add(at,rotate_point(pt,ang))
         # A fixed cheek and short thick neck hide the two jaw hinges.
         with c.part('cheek',at=at,degrees=p.tilt,parent='torso',key=('cheek',yaw)):

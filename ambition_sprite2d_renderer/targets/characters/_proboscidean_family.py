@@ -28,6 +28,9 @@ ROOT_X = 143.
 ROOT_Y = 158.
 ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 85)]
 TWEENS = [row for row, _, _ in K.ENEMY_ROWS]
+TUSK_SWEEP_FRAMES = 31
+TUSK_SWEEP_FRAME_MS = 80
+TUSK_CONTACT_FRAMES = range(11, 14)
 WALK = Gait(34., .76, 9., swing='cosine')
 CHARGE = Gait(46., .65, 13., swing='cosine')
 LEG_LENGTHS = (55., 54.)
@@ -155,6 +158,10 @@ class ProboscideanArt:
 
     def __init__(self,species):
         self.p=species;self.TARGET_NAME=species.name
+        if species.woolly:
+            self.ROWS = [(row, TUSK_SWEEP_FRAMES, TUSK_SWEEP_FRAME_MS) if row == 'attack_side' else (row, n, ms)
+                         for row, n, ms in ROWS if row != 'windup']
+            self.TWEENS = [row for row in TWEENS if row not in ('windup', 'attack_side')]
         description=('A woolly mammoth with a high shoulder hump, a sloping back, '
                      'small ears, shaggy hair and long curling tusks.' if species.woolly else
                      'An African-type elephant with broad fan-shaped ears, folded gray skin, '
@@ -164,6 +171,29 @@ class ProboscideanArt:
             'Walk',traits+(['ice_age'] if species.woolly else ['animal']),
             description+' It trumpets, stamps and charges.', 'ice_age' if species.woolly else 'africa')
         self.ACTOR_METADATA['animation_bindings']['locomotion.turnaround']={'animation':'turnaround','events':[]}
+
+    def pose(self, anim, i, n):
+        if not self.p.woolly or anim != 'attack_side':
+            return pose(anim, i, n)
+
+        contact = TUSK_CONTACT_FRAMES.start
+        if i < contact - 3:
+            weight = math.sin(math.pi / 2 * min(1., (i + 1) / 6))
+            stamp = math.sin(math.pi * min(1., i / 8))
+            return Pose(root=(ROOT_X-5*weight, ROOT_Y+3*weight), pitch=4*weight,
+                        head_pitch=16*weight, curl=.82*weight, stamp=stamp,
+                        ear=.55*weight, blink='narrow', dust=.5*stamp)
+        if i < TUSK_CONTACT_FRAMES.stop:
+            step = i - contact + 3
+            return Pose(root=(ROOT_X+(0, 3, 7, 10, 11, 10)[step], ROOT_Y+(3, 4, 7, 9, 8, 5)[step]),
+                        pitch=(6, 9, 12, 14, 12, 9)[step], head_pitch=(20, 28, 35, 43, 40, 30)[step],
+                        gait='charge', phase=.14*step, curl=.95, ear=.72,
+                        blink='narrow', dust=.85)
+        weight = 1 - (i-TUSK_CONTACT_FRAMES.stop)/(n-TUSK_CONTACT_FRAMES.stop-1)
+        rise = math.sin(math.pi*weight)
+        return Pose(root=(ROOT_X+7*weight, ROOT_Y+5*weight), pitch=7*weight-6*rise,
+                    head_pitch=25*weight-14*rise, curl=.82*weight, ear=.72*weight,
+                    blink='narrow', dust=.4*weight)
 
     def torso(self,c,at,pitch,view):
         p=self.p; w=p.woolly
@@ -449,7 +479,7 @@ class ProboscideanArt:
                     line(c,[(x-6*sc,y-ry-1),(x,y-ry-2),(x+5*sc,y-ry)],p.deep,1.4)
                     line(c,[(x-5*sc,y+ry+2),(x,y+ry+3),(x+4*sc,y+ry+1)],p.shade,1.1)
 
-    def tusk(self,c,at,pitch,view,near):
+    def tusk_ribbon(self, view, near):
         p=self.p;w=p.woolly
         if view=='side':
             pts=([(23,21),(33,40),(55,57),(78,53),(93,36),(92,16),(82,4)] if w else
@@ -467,14 +497,32 @@ class ProboscideanArt:
             d=-1 if near else 1
             pts=[(d*x,y) for x,y in ([(19,25),(28,49),(49,65),(65,61),(68,43),(57,22),(43,15)] if w else
                      [(19,25),(28,48),(39,58),(50,50),(55,33)])]
+        start=(8.4 if w else 7.3)*(1. if near or view=='front' else .81)
+        return ribbon(pts, start, .65, .85)
+
+    def tusk(self,c,at,pitch,view,near):
+        p=self.p
         with c.part(('near' if near else 'far')+'_tusk',at=at,degrees=pitch,parent='head',key=('tusk',view,near)):
-            start=(8.4 if w else 7.3)*(1. if near or view=='front' else .81)
-            l,r=ribbon(pts,start,.65,.85)
+            l,r=self.tusk_ribbon(view,near)
             c.poly(l+r[::-1],IVORY if near or view=='front' else IVORY_SHADE,p.ink,1.4)
             c.poly(r+[lerp_point(a,b,.57) for a,b in zip(l,r)][::-1],IVORY_SHADE if near or view=='front' else IVORY_DARK,None)
             c.line([lerp_point(a,b,.23) for a,b in zip(l,r)][2:-2],'#fff1d2' if near else IVORY,1.3)
             for j in (5,12):
                 c.line([lerp_point(l[j],r[j],.12),lerp_point(l[j],r[j],.81)],IVORY_DARK,.85)
+
+    def tusk_hitbox(self):
+        frames = [{'poly': []} for _ in range(TUSK_SWEEP_FRAMES)]
+        left, right = self.tusk_ribbon('side', True)
+        for index in TUSK_CONTACT_FRAMES:
+            p = self.supported_pose(self.pose('attack_side', index, TUSK_SWEEP_FRAMES), 'side')
+            head = self.head_anchor(p, 'side')
+            pitch = p.pitch + p.head_pitch
+            # Cover the front bend that leads the sweep.
+            frames[index]['poly'] = [add(head, rot(point, pitch)) for point in
+                                     (right[18], right[24], left[25], left[23], left[19])]
+        xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+        return {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                          (max(xs), max(ys)), (min(xs), max(ys))]}
 
     def trunk_geometry(self,p,view):
         # Fixed-length centerline; changing the angles cannot stretch the trunk.
@@ -520,7 +568,7 @@ class ProboscideanArt:
         return add(base_at,rot(points[-1],pitch))
 
     def scene(self,anim,i,n,view='side'):
-        p=pose(anim,i,n)
+        p=self.pose(anim,i,n)
         if view!='side':p=Pose(root=(self.turn_center,ROOT_Y))
         p=self.supported_pose(p,view)
         c=PartScene(self,subpixel=True)
@@ -583,12 +631,13 @@ class ProboscideanArt:
     def render(self,out_dir,**opts):
         out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
         transform={}
-        out=build_sheet(target=self.TARGET_NAME,rows=ROWS,render_fn=self.render_frame,
+        out=build_sheet(target=self.TARGET_NAME,rows=self.ROWS,render_fn=self.render_frame,
                         out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,
                         actor_metadata=self.ACTOR_METADATA,
-                        animation_key_map={name:name for name,_,_ in ROWS},
-                        parts=True,frame_transform_out=transform,tween_rows=TWEENS)
-        parts=publish_rig_flipbook(self.TARGET_NAME,ROWS,self.render_frame,out,transform,
-                                  out_dir,tween_rows=TWEENS,require_parts=True)
+                        animation_key_map={name:name for name,_,_ in self.ROWS},
+                        attack_hitboxes={'attack_side': self.tusk_hitbox()} if self.p.woolly else None,
+                        parts=True,frame_transform_out=transform,tween_rows=self.TWEENS)
+        parts=publish_rig_flipbook(self.TARGET_NAME,self.ROWS,self.render_frame,out,transform,
+                                  out_dir,tween_rows=self.TWEENS,require_parts=True)
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical',
                                  'canonical_transparent') if out.get(k)]+list(parts.values())
