@@ -51,3 +51,24 @@ def test_head_preview_has_clear_frame_margin():
     x0, y0, x1, y1 = im.getbbox()
     assert 0 < x0 < x1 < im.width
     assert 0 < y0 < y1 < im.height
+
+
+def test_swept_hair_curve_and_shading_contracts():
+    points=[(0.,0.,0.),(.12,.15,.01),(.01,.32,.05),(.1,.49,0.)]
+    radii=[(.01,.01),(.06,.05),(.05,.04),(.01,.01)]
+    p,r=eve.smooth_lock_sections(points,radii)
+    assert np.allclose(p[::3],points)
+    assert np.allclose(r[::3],radii)
+    assert np.all(r>0)
+    assert np.all(np.isfinite(p))
+    assert np.max(np.linalg.norm(np.diff(p,axis=0),axis=1))<.1
+    mat=np.array([eve.HAIR]*5+[eve.SKIN])
+    dot=np.array([-.8,-.3,.0,.4,.9,.2])
+    colors=eve.PAL[mat,np.digitize(dot,[-.09,.43])].copy()
+    skin=colors[-1].copy()
+    eve.hair_paint(colors,None,None,mat,None,dot)
+    assert len(set(map(tuple,colors[:-1])))==5
+    assert np.array_equal(colors[-1],skin)
+    a,b=eve.long_locks(0.),eve.long_locks(1.)
+    assert len(a)==len(b)==6
+    assert all(x.faces==y.faces for (x,_),(y,_) in zip(a,b))

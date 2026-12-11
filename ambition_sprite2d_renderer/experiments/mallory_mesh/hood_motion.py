@@ -65,7 +65,7 @@ def stage_art(yaw,pitch,stage):
     frame=HeadFrame(eve.transition_scene(stage/(STAGES-1)),eve.PAL,eve.INK,
                     yaw=yaw,pitch=pitch,size=420,skin=eve.SKIN,
                     scale_fraction=.57,origin_fraction=(.5,.16),
-                    hair_materials=(eve.HAIR,eve.LOCK,eve.REAR_HAIR,eve.REAR_LOCK))
+                    paint=eve.hair_paint, hair_materials=(eve.HAIR,eve.LOCK,eve.REAR_HAIR,eve.REAR_LOCK))
     neutral=face.expression_palette('')['neutral']
     base=frame.base.copy()
     for region in ('fixed','eyes','brows','mouth'):

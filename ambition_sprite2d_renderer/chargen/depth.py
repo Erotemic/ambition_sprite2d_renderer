@@ -70,13 +70,59 @@ class BodyDepthFrame:
         ring = self.fig.torso.section(y)
         return self.trunk_point((ring.cl, y, ring.cz))
 
-    def arm(self, a: Vec3, b: Vec3) -> "DepthSample":
+    def _cape_clearance(self, a: Vec3, b: Vec3) -> float | None:
+        """Conservative whole-forearm overlap with the outer mantle.
+
+        Sample a small projected mesh of the gathered drape only for raised
+        forearms. A sleeve goes under cloth only when its overlapping
+        centreline samples are behind it. Positive clearance means closer to the viewer.
+        This is a painter-order test, not per-pixel cloth collision.
+        """
+        from .mantle import Mantle, fit_figure, drape_point
+        if not hasattr(self,'_cape_fit'):
+            self._cape_fit=fit_figure(self.fig,Mantle(cut='gathered',clearance=1.32))
+        fit=self._cape_fit
+        samples=[add3(a,scale3(sub3(b,a),t)) for t in (.12,.28,.45,.62,.80)]
+        samples=[p for p in samples if fit['neck_y']-self.fig.k <= p[1] <= fit['hem_y']+fit['back_drop']+self.fig.k]
+        if not samples:
+            return None
+        if not hasattr(self,'_cape_triangles'):
+            rings=[]
+            for t in (0.,.25,.5,.75,1.):
+                row=[]
+                for j in range(25):
+                    p=self.trunk_point(drape_point(j*math.tau/24,t,**fit))
+                    row.append((*self.view.project(p),self.view.depth(p)))
+                rings.append(row)
+            self._cape_triangles=[tri for r,s in zip(rings,rings[1:])
+                                  for j in range(24) for tri in
+                                  ((r[j],s[j],r[j+1]),(r[j+1],s[j],s[j+1]))]
+        clear=[]
+        for p in samples:
+            p=self.trunk_point(p); x,y=self.view.project(p)
+            depths=[]
+            for A,B,C in self._cape_triangles:
+                if not min(A[0],B[0],C[0])<=x<=max(A[0],B[0],C[0]) or not min(A[1],B[1],C[1])<=y<=max(A[1],B[1],C[1]):
+                    continue
+                ux,uy=B[0]-A[0],B[1]-A[1]; vx,vy=C[0]-A[0],C[1]-A[1]
+                det=ux*vy-uy*vx
+                if abs(det)<1e-8: continue
+                h=((x-A[0])*vy-(y-A[1])*vx)/det
+                k=(ux*(y-A[1])-uy*(x-A[0]))/det
+                if h>=-1e-8 and k>=-1e-8 and h+k<=1.+1e-8:
+                    depths.append(A[2]+h*(B[2]-A[2])+k*(C[2]-A[2]))
+            if depths:
+                clear.append(self.view.depth(p)-max(depths))
+        return max(clear) if clear else None
+
+    def arm(self, a: Vec3, b: Vec3, *, cape=False) -> "DepthSample":
         local = midpoint(a, b)
         point = self.trunk_point(local)
         return DepthSample(self.view.depth(point),
                            self.view.depth(point)-self.view.depth(self.torso_center(local[1])),
                            point[1]-self.pelvis_point(self.hip)[1],
-                           self.view.depth(point)-self.head_depth)
+                           self.view.depth(point)-self.head_depth,
+                           self._cape_clearance(a,b) if cape else None)
 
     def leg(self, a: Vec3, b: Vec3, *, body: bool) -> "DepthSample":
         point = midpoint(a, b)
@@ -95,6 +141,7 @@ class DepthSample:
     # Positive is below the hips (world y down).
     below_hip: float
     head_relative: float = 0.0
+    mantle_clearance: float | None = None
 
 
 def bind_depth_groups(parts, doc: dict) -> None:
@@ -216,6 +263,7 @@ class DepthSorter:
         self.order = sorted(self.groups, key=self.base.__getitem__)
         self.front = {g: self.base[g] > self.body_z for g in self.groups}
         self.ahead_head = {g: self.base[g] > self.head_z for g in self.groups}
+        self.behind_mantle = {g: False for g in self.groups}
 
     def readable_arm_front(self, bone: str) -> bool | None:
         """Opt-in trunk lane for readable arms; None means measured depth.
@@ -271,8 +319,17 @@ class DepthSorter:
                     elif sample.head_relative < -self.epsilon:
                         self.ahead_head[group] = False
                     lane = "middle" if not self.ahead_head[group] and "middle" in self.bounds else "front"
-                    if bone.endswith('_arm_u') and 'under_mantle' in self.bounds:
-                        lane = 'under_mantle'
+                    if 'under_mantle' in self.bounds:
+                        if bone.endswith('_arm_u'):
+                            lane = 'under_mantle'
+                        elif bone.endswith('_arm_l'):
+                            clearance=sample.mantle_clearance
+                            if clearance is None or clearance>self.epsilon:
+                                self.behind_mantle[group]=False
+                            elif clearance < -self.epsilon:
+                                self.behind_mantle[group]=True
+                            if self.behind_mantle[group]:
+                                lane='under_mantle'
             lanes.setdefault(lane, {})[group] = sample.depth
         out: dict[str,float] = {}
         new_order = []

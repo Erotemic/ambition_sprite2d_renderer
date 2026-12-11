@@ -122,3 +122,65 @@ def test_ponytail_has_independent_head_attachment_and_view_depth(tmp_path,key,fr
         assert abs(channels['ponytail'])<=11.
         order=[p['name'] for p in ordered_parts(raw['parts'],channels)]
         assert (order.index('ponytail')<order.index('ga_formal_torso')) if front else (order.index('ponytail')>order.index('head'))
+
+
+@pytest.mark.parametrize('hips,waist,belly',[(.98,.89,0.),(1.24,1.23,.25),(1.5,.85,.05),(1.15,1.45,.75)])
+def test_formal_coat_release_clearance(hips,waist,belly):
+    from ambition_sprite2d_renderer.chargen import wear, garment
+    from ambition_sprite2d_renderer.chargen.drawkit import make_ctx
+    from ambition_sprite2d_renderer.chargen.svgout import Canvas
+    s=m.character_spec()
+    f=body.build(replace(s,body=replace(s.body,hips=hips,waist=waist,belly=belly)))
+    ctx=make_ctx(f,VIEWS[0],Canvas(1,(0,0)))
+    upper=garment.outer_shell(ctx)
+    hem=ctx.plan['outer_hem']
+    fitted=wear.skirt_loft(f,f.y_belt,hem,.55*f.k,1.2+.55*s.outfit.outer_flare,base=upper)
+    coat=drape.tailored_hanging_loft(f,fitted,upper)
+    old=drape.hanging_loft(f,fitted)
+    assert coat.section(coat.top)==upper.section(coat.top)
+    assert coat.bottom==old.bottom
+    for axis in ('rx','rzf','rzb'):
+        assert getattr(coat.section(hem),axis)>=getattr(old.section(hem),axis)-1e-8
+        values=np.array([getattr(coat.section(y),axis) for y in np.linspace(coat.top,hem,201)])
+        assert np.max(np.abs(np.diff(values,n=2)))<.12*f.k
+        for y in np.linspace(coat.top,f.y_crotch,129):
+            assert getattr(coat.section(y),axis)+.04*f.k>=getattr(upper.section(y),axis)
+
+
+def test_hip_pose_targets_flank_not_trouser_opening():
+    from ambition_sprite2d_renderer.chargen.motion import Kit
+    from ambition_sprite2d_renderer.chargen.drawkit import make_ctx
+    from ambition_sprite2d_renderer.chargen.garment import outer_shell
+    from ambition_sprite2d_renderer.chargen.svgout import Canvas
+    f=body.build(m.character_spec());k=Kit(f)
+    ctx=make_ctx(f,VIEWS[0],Canvas(1,(0,0)))
+    for _,pose in social_library(f)['idle'].keys:
+        target=pose.hands['left'].at
+        x,y,z=(a+b for a,b in zip(f.joints['left_shoulder'],target))
+        ring=outer_shell(ctx).section(y)
+        assert abs(y-f.y_belt)<.10*f.T
+        assert x>ring.rx
+        assert abs(z-ring.cz)<.65*ring.rzf
+        assert np.linalg.norm(target)<k.A
+    assert f.spec.outfit.sleeve_joint_ink=='continuous'
+    assert f.spec.body.rest_hand_style=='graceful'
+
+
+def test_oblique_formal_coat_keeps_visible_far_facing_in_front_of_trousers():
+    from ambition_sprite2d_renderer.chargen import wear, garment
+    from ambition_sprite2d_renderer.chargen.drawkit import make_ctx
+    from ambition_sprite2d_renderer.chargen.svgout import Canvas
+    from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY
+    f=body.build(m.character_spec())
+    ctx=make_ctx(f,VIEW_BY_KEY['front_3q'],Canvas(1.,(0.,0.)))
+    hem=ctx.plan['outer_hem']; shell=garment.outer_shell(ctx)
+    loft=wear.skirt_loft(f,f.y_belt,hem,.55*f.k,1.2+.55*f.spec.outfit.outer_flare,base=shell)
+    parts=wear.open_hanging_outer_parts(ctx,'outer:coat',loft,hem,f.spec.outfit.outer_color)
+    far=[p for p in parts if p.name.endswith('_facing')]
+    assert len(far)==1
+    facing=far[0]; by={p.name:p for p in parts}
+    lining=by[facing.name.removesuffix('_facing')]
+    assert lining.z<20.<facing.z<33.
+    assert facing.bone==lining.bone and facing.attachment==lining.attachment
+    assert facing.feature==lining.feature and facing.depth_layer=='fixed'
+    assert any(el.stroke==f.spec.outfit.accent_color for el in facing.els)

@@ -191,3 +191,93 @@ def test_skirt_shape_swap_tracks_use_exact_frame_clock():
                 {'keys': [[0., 1., 'linear'], [.333333, 0., 'linear'], [.666667, 1., 'linear']]}}}
     hold_skirt_tracks({'walk': clip})
     assert clip['channels'][SKIRT_VIS[0]]['keys'] == [[0.,1.,'hold'],[1/3,0.,'hold'],[2/3,1.,'hold']]
+
+
+def test_graceful_rest_hand_is_opt_in():
+    from ambition_sprite2d_renderer.chargen import spec as S
+    from ambition_sprite2d_renderer.chargen.hand import graceful_rest_pose
+    s=eve.character_spec()
+    assert s.body.rest_hand_style=='graceful'
+    assert S.CharacterSpec.from_json(s.to_json())==s
+    assert 'rest_hand_style' not in S.generate('average_female',17).to_dict()['body']
+    p=graceful_rest_pose()
+    assert 0<p.curls[0]<p.curls[1]<p.curls[2]<p.curls[3]<.5
+    assert -.3<p.spread<0
+
+
+def test_graceful_hand_policy_reaches_projected_clips(tmp_path):
+    from ambition_sprite2d_renderer.chargen import extras
+    from ambition_sprite2d_renderer.chargen.limb_projection import compile_clips
+    s=eve.character_spec('down')
+    view=VIEWS[0]
+    with extras.using(eve.garment_parts):
+        f,drawn=rig.draw_views(s,[view])
+    raw=rig.view_document(s,f,drawn[0],tmp_path/'eve.svg',tmp_path)
+    parts={p['name']:p for p in raw['parts']}
+    for side in ('near','far'):
+        assert parts[side+'_hand_relaxed']['opacity_default']==1
+        assert parts[side+'_hand']['opacity_default']==0
+    clips=compile_clips(f,view,raw,['idle','run'])
+    for side in ('near','far'):
+        assert clips['idle']['channels'][side+'_hand_relaxed_vis']=={'const':1.}
+        assert clips['idle']['channels'][side+'_hand_vis']=={'const':0.}
+        assert clips['run']['channels'][side+'_hand_relaxed_vis']=={'const':0.}
+        assert clips['run']['channels'][side+'_hand_vis']=={'const':1.}
+
+
+def test_eve_fuller_rest_hand_has_body_space_roll_and_soft_pads():
+    from ambition_sprite2d_renderer.chargen.body import build
+    from ambition_sprite2d_renderer.chargen.draw import _hand_frame
+    from ambition_sprite2d_renderer.chargen.geometry import cross3
+    from ambition_sprite2d_renderer.chargen.hand import graceful_rest_frame, graceful_rest_spec, graceful_rest_pose
+    from ambition_sprite2d_renderer.handgen.model import SPECS
+
+    original=SPECS['default']
+    full=graceful_rest_spec(original)
+    assert full.palm_length==original.palm_length
+    assert full.palm_depth>1.25*original.palm_depth
+    assert all(b.width>1.25*a.width and b.bones==a.bones
+               for a,b in zip(original.fingers,full.fingers))
+    pose=graceful_rest_pose()
+    assert pose.thumb>.5 and pose.thumb_cross>.2
+    fig=build(eve.character_spec())
+    for side,sign in [('right',1.),('left',-1.)]:
+        old=_hand_frame(fig,side)
+        W,u,v,w,L=graceful_rest_frame(old)
+        assert (W,u,L)==(old[0],old[1],old[4])
+        assert np.dot(u,v)==pytest.approx(0.,abs=1e-9)
+        assert np.dot(u,w)==pytest.approx(0.,abs=1e-9)
+        assert np.dot(v,w)==pytest.approx(0.,abs=1e-9)
+        assert np.linalg.norm(v)==pytest.approx(1.)
+        assert np.dot(cross3(u,v),w)==pytest.approx(sign)
+        # The thumb points toward the torso, not away from it.
+        assert sign*v[0]>.35
+
+
+def test_eve_rest_arm_clearance_changes_posture_not_anatomy():
+    from dataclasses import replace
+    from math import dist
+    from ambition_sprite2d_renderer.chargen.body import build
+    from ambition_sprite2d_renderer.chargen.motion import Kit, build_library
+    from ambition_sprite2d_renderer.chargen.spec import CharacterSpec, generate, validate
+
+    spec=eve.character_spec()
+    previous=replace(spec,body=replace(spec.body,rest_arm_splay=0.))
+    before,after=build(previous),build(spec)
+    assert not validate(spec)
+    assert CharacterSpec.from_json(spec.to_json())==spec
+    assert 'rest_arm_splay' not in generate('average_female',17).to_dict()['body']
+    for side in ('right','left'):
+        for a,b in [('shoulder','elbow'),('elbow','wrist'),('wrist','handtip')]:
+            p,q=f'{side}_{a}',f'{side}_{b}'
+            assert dist(before.joints[p],before.joints[q])==pytest.approx(dist(after.joints[p],after.joints[q]))
+        assert before.joints[f'{side}_shoulder']==after.joints[f'{side}_shoulder']
+        assert abs(Kit(after).relax(side).at[0])-abs(Kit(before).relax(side).at[0])>3.
+    # Explicit travel actions retain the authored hand targets.
+    a,b=build_library(before),build_library(after)
+    for clip in ('run','walk'):
+        for (_,p),(_,q) in zip(a[clip].keys,b[clip].keys,strict=True):
+            for side in ('right','left'):
+                x,y=p.hands[side],q.hands[side]
+                assert x.at==pytest.approx(y.at)
+                assert replace(x,at=y.at)==y

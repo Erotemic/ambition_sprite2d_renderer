@@ -593,3 +593,29 @@ python -m ambition_sprite2d_renderer.chargen.motion_review \
     --clips idle talk walk run crouch jump hood_lower hood_raise --scale 3
 python -m pytest -q tests/test_chargen_gathered_mantle.py tests/test_chargen_mantle_depth.py
 ```
+
+### Eve: curl, hand, and cloth refinement
+
+The lowered and raised hood share interpolated closed hair sweeps with a
+finite five-tone hair palette. Graceful resting fingers are opt-in through
+`body.rest_hand_style`; quiet and social poses use the relaxed alternative,
+while energetic actions and item grips retain the usual artwork. Both native
+clip compilers use the same hand selection policy.
+
+The mantle keeps its original neckline and clasp. The shoulder underlaps
+follow a larger but bounded angular range and release slightly as the arm
+lifts. A conservative projected cape mesh tests overlapping forearm samples;
+whole forearms can pass behind cloth, but hands retain independent depth.
+This is an approximate painter order, not a per-pixel depth buffer or a
+cloth simulation. The soft skirt's angular hem relief follows its existing
+shape bank, and fold paint, trim and coverage tests use the same surface.
+The variants remain discrete, and garment length and waist attachment remain
+bounded by the existing rig.
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen \
+    /tmp/eve-polished --wardrobe --hood down --clips idle talk walk run crouch jump
+python -m ambition_sprite2d_renderer.chargen.motion_review \
+    /tmp/eve-polished /tmp/eve-polished-review \
+    --clips idle talk walk run crouch jump hood_lower hood_raise --scale 3
+```

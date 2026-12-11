@@ -264,7 +264,11 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
     # sleeve when the forearm enters a foreground depth lane. Soften both
     # anatomical and cloth caps in the opt-in continuous treatment.
     continuous = ctx.fig.spec.outfit.sleeve_joint_ink == "continuous"
+    # A sewn trouser knee uses the same backed hinge as a continuous
+    # sleeve, independently of the character's sleeve configuration.
     soft_elbow = (soft_joint or continuous) and profile.kind == "forearm" and round_a and span[0] == 0.
+    soft_knee = soft_joint and profile.kind == "calf" and round_a and span[0] == 0.
+    soft_hinge = soft_elbow or soft_knee
     if profile.kind in ("forearm", "calf") and round_a and span[0] == 0.:
         # Full circular joint backing. Both adjoining profiles meet this
         # radius, so the outside of the hinge stays inked as either bone
@@ -272,12 +276,11 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
         x,y=profile.center(ctx.view,0.)
         r=profile.projected_radius(ctx.view,0.)
         hub=[(x+r*math.cos(math.tau*i/24),y+r*math.sin(math.tau*i/24)) for i in range(24)]
-        # On a sewn sleeve the elbow is continuous cloth, not a
-        # separately outlined disk. Keep its fill as a joint bridge and
-        # retain the rails and the proximal sleeve silhouette.
-        if soft_elbow:
-            # Restore the external joint silhouette behind BOTH adjoining
-            # sleeve fills. This must not paint a ring on the upper sleeve.
+        # A continuous hinge is not a separately outlined disk. Keep
+        # its fill as a joint bridge and retain the rails and silhouette.
+        if soft_hinge:
+            # Restore the external silhouette behind BOTH adjoining fills.
+            # This must not paint a ring over the proximal limb.
             if joint_backing is not None:
                 joint_backing.region([hub],st.ink)
             pt.flat([hub],color)
@@ -293,7 +296,7 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
         split = max(i for i,t in enumerate(outline.fractions) if t <= profile.axilla_end + 1e-8)
     if shoulder_backing is not None and round_a:
         shoulder_backing.line(outline.start_cap,INK,2*st.outline,smooth=False,fixed=True)
-    elif not soft_elbow:
+    elif not soft_hinge:
         pt.line(outline.start_cap,INK,2*st.outline,smooth=False,fixed=True)
     for rail, opposite in ((outline.negative,outline.positive), (outline.positive,outline.negative)):
         if blend:
@@ -350,7 +353,10 @@ def _profiled_limb(ctx: Ctx, pt: Paint, profile: LimbProfile, span: Tuple[float,
         else:
             pt.flat([outline.band(.19*st.shade_band,root_fade=fade,tip_fade=tip)],shade(color))
         if st.rim>0.:
-            pt.flat([outline.band(st.rim,right=True,root_fade=fade,tip_fade=tip)],mix(color,"#fffaf0",st.rim_mix))
+            # A matte trouser leg should not acquire a bright, rigid
+            # specular stripe ending at its articulated knee.
+            rim_scale = .56 if profile.cloth == "trousers" else 1.
+            pt.flat([outline.band(st.rim*rim_scale,right=True,root_fade=fade,tip_fade=tip)],mix(color,"#fffaf0",st.rim_mix*rim_scale))
         elif sheen(ctx,color):
             pt.flat([outline.band(.08,right=True,root_fade=fade,tip_fade=tip)],mix(color,"#fffaf0",.18))
     if continuous and soft_elbow and profile.cloth:

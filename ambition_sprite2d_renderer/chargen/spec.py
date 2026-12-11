@@ -181,6 +181,11 @@ class Body:
     limb_definition: float = 1.0
     #: Open-hand artwork: retain the natural wrist roll rather than always showing the palm.
     open_hand_roll: str = "palm_forward"
+    #: Optional relaxed empty-hand shape; never changes item grasps.
+    rest_hand_style: str = "standard"
+    #: Additional outward angle of each resting arm segment (degrees).
+    #: A posture parameter, not a change to shoulder width or bone lengths.
+    rest_arm_splay: float = 0.0
     #: 0 young adult .. 1 old: grey hair, a receding line, lines on the face.
     age: float = 0.3
 
@@ -544,6 +549,8 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("body", "bust_lift"): 0.0,
     ("body", "limb_definition"): 1.0,
     ("body", "open_hand_roll"): "palm_forward",
+    ("body", "rest_hand_style"): "standard",
+    ("body", "rest_arm_splay"): 0.0,
     ("body", "neck_profile"): "anatomical",
     ("body", "trapezius"): 1.0,
     ("outfit", "hood"): "none",
@@ -616,6 +623,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "body.trapezius": (0.0, 1.5),
     "body.limbs": (0.8, 1.4),
     "body.limb_definition": (0.0, 1.5),
+    "body.rest_arm_splay": (0.0, 12.0),
     "body.age": (0.0, 1.0),
     "face.eye_size": (0.75, 1.2),
     "face.freckles": (0.0, 1.0),
@@ -682,6 +690,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
 CHOICES: Dict[str, Sequence[str]] = {
     "body.bust_profile": ("classic", "natural"),
     "body.open_hand_roll": ("palm_forward", "natural"),
+    "body.rest_hand_style": ("standard", "graceful"),
     "outfit.hood": ("none", "up", "down"),
     "outfit.bottom_drape": ("legged", "hanging"),
     "outfit.bottom_cut": ("classic", "soft_flared"),

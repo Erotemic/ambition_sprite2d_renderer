@@ -188,12 +188,13 @@ def hand_parts(ctx: Ctx, depth: str, side: str, zmap: Dict[str, float]) -> List[
     label = f"Hand - {depth.title()}"
     if not modeled_hands(ctx.fig):
         return [Part(f"{depth}_hand", f"{depth}_grip", z, draw_hand(ctx, side), label)]
-    parts = [Part(f"{depth}_hand", f"{depth}_grip", z, draw_hand(ctx, side), label, f"{depth}_hand_vis", 1),
+    graceful = ctx.fig.spec.body.rest_hand_style == "graceful"
+    parts = [Part(f"{depth}_hand", f"{depth}_grip", z, draw_hand(ctx, side), label, f"{depth}_hand_vis", int(not graceful)),
              Part(f"{depth}_hand_open", f"{depth}_grip", z, draw_hand(ctx, side, "open"), f"{label} (open)", f"{depth}_hand_open_vis", 0)]
-    if ctx.fig.spec.motion_profile == "inventor":
+    if ctx.fig.spec.motion_profile == "inventor" or graceful:
         parts.append(Part(f"{depth}_hand_relaxed", f"{depth}_grip", z, draw_hand(ctx, side, "relaxed"),
-                          f"{label} (relaxed)", f"{depth}_hand_relaxed_vis", 0))
-        if depth == "near":
+                          f"{label} (relaxed)", f"{depth}_hand_relaxed_vis", int(graceful)))
+        if ctx.fig.spec.motion_profile == "inventor" and depth == "near":
             # A small electrical arc at the end of the open palm. Keep it
             # on the same grip bone as the hand, not on a screen-space FX layer.
             pt = ctx.new()
@@ -375,8 +376,20 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
               profile=thigh_profile(fig,side), crease=.35)
         out.append(Part(f"{depth}_leg_u", f"{depth}_leg_u", zmap[f"{depth}_leg_u"], tu.els, f"Thigh - {depth.title()}"))
         tl = ctx.new()
-        tube3(ctx, tl, K, A, rc, ra, ctx.skin, profile=calf_profile(fig, side), crease=0.)
-        out.append(Part(f"{depth}_leg_l", f"{depth}_leg_l", zmap[f"{depth}_leg_l"], tl.els, f"Shin - {depth.title()}"))
+        calf = calf_profile(fig, side)
+        # Skin needs the same silhouette-only hinge as its trouser shell:
+        # its thicker outline can otherwise print an arc through the cloth
+        # when the shin is depth-sorted ahead of the thigh. Keep this
+        # backing even for bare legs and for changeable wardrobes.
+        knee = ctx.new() if calf is not None else None
+        tube3(ctx, tl, K, A, rc, ra, ctx.skin, profile=calf, crease=0.,
+              soft_joint=knee is not None, joint_backing=knee)
+        name = f"{depth}_leg_l"
+        out.append(Part(name, name, zmap[name], tl.els, f"Shin - {depth.title()}"))
+        if knee is not None and knee.els:
+            out.append(Part(name+"_joint_backing",name,
+                            min(zmap["far_leg_l"],zmap["near_leg_l"])-.2,
+                            knee.els,"Knee silhouette",backing_for=name))
         from .wear import foot_points
 
         ft = ctx.new()

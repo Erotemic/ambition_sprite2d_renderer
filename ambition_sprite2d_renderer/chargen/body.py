@@ -300,10 +300,10 @@ def build(spec: CharacterSpec) -> Figure:
         # The rest arm is bent a little in EVERY view: back and then forward
         # (seen from the side), out and then in (seen from the front). A
         # straight arm leaves the IK no elbow to bend.
-        splay = math.radians(P.arm_splay + 9.0 * b.belly + 3.0 * max(0.0, b.hips - 1.0))
+        splay = math.radians(P.arm_splay + 9.0 * b.belly + 3.0 * max(0.0, b.hips - 1.0) + b.rest_arm_splay)
         du = norm3((sgn * math.sin(splay), 1.0, -0.09))
         E = add3(S, scale3(du, ua))
-        df = norm3((sgn * math.sin(math.radians(-4.0 + 4.0 * b.belly)), 1.0, 0.42))
+        df = norm3((sgn * math.sin(math.radians(-4.0 + 4.0 * b.belly + b.rest_arm_splay)), 1.0, 0.42))
         W = add3(E, scale3(df, fa))
         dh = norm3((sgn * -0.04, 1.0, 0.34))
         Hp = (sgn * hip_l, y_hip, 0.3 * k)

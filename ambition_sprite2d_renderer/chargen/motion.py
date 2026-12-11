@@ -1392,6 +1392,15 @@ def _default_of(name: str) -> float:
 MAX_TURN_PER_FRAME = 112.0
 
 
+def with_rest_hands(clip, pose, fig):
+    """Apply the same empty-hand art policy in both motion compilers."""
+    if fig.spec.body.rest_hand_style != "graceful":
+        return pose
+    quiet = clip.category in ("idle", "social") or clip.name in ("walk", "crouch")
+    return replace(pose, extra={"relaxed_right":float(quiet),
+                                "relaxed_left":float(quiet), **pose.extra})
+
+
 def _solve_frames(clip: Clip, solver: ViewSolver) -> List[dict]:
     solver.reset()
     stage = bool(clip.turn) and solver.view.key in ("side", "front_3q", "back_3q")
@@ -1406,6 +1415,7 @@ def _solve_frames(clip: Clip, solver: ViewSolver) -> List[dict]:
     poses = [pose_at(clip, t, solver.rest) for t in _frame_times(clip)]
     if axial_idle:
         poses = [replace(p, root=(0.0, 0.0, 0.0)) for p in poses]
+    poses = [with_rest_hands(clip,p,solver.fig) for p in poses]
     frames = [solver.solve(p, stage=stage, rest_legs=axial_idle, defer_cloth=True) for p in poses]
     # A leg keeps one bend through a clip (its knee does not flip sides as
     # the foot passes under the hip): the side most frames clearly want. An
@@ -1550,8 +1560,9 @@ def solve_clip(clip: Clip, solver: ViewSolver) -> dict:
         else:
             ease = "linear" if name.endswith(("_bend", "_vis")) else "smooth"
             channels[name] = (loop_keys(vals, ease=ease) if clip.loop else shot(vals, ease=ease))
-    if solver.fig.spec.motion_profile == "inventor" and any(
-            "relaxed_right" in pose.extra or "relaxed_left" in pose.extra for _, pose in clip.keys):
+    if (solver.fig.spec.body.rest_hand_style == "graceful" or
+        (solver.fig.spec.motion_profile == "inventor" and any(
+            "relaxed_right" in pose.extra or "relaxed_left" in pose.extra for _, pose in clip.keys))):
         # The social hand drawings replace one another. Keep their exact
         # frame clock, so the hand never cross-fades or swaps a frame late.
         discrete = {f"{side}_{shape}_vis" for side in ("near", "far")

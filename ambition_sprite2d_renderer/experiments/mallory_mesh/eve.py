@@ -25,7 +25,7 @@ SKIN_LINE = (166,104,90)
 SKIN, HAIR, HOOD, HOOD_DARK, HOOD_LIGHT, CREAM, DRESS, DRESS_DARK, DRESS_LIGHT, LEATHER, GOLD, BOOT, PAPER, COVER, LOCK, SLEEVE, MANTLE, SOLE = range(18)
 PAL = np.array([
     [[207,150,132],[246,199,171],[255,224,194]],  # skin
-    [[49,26,36],[81,42,43],[126,67,55]],         # hair
+    [[64,35,39],[98,54,46],[139,82,62]],         # hair
     [[57,36,78],[103,52,118],[145,77,147]],      # hood
     [[40,24,57],[68,38,87],[97,53,112]],         # hood lining / shadow
     [[99,57,119],[166,102,166],[197,131,188]],   # purple trim
@@ -38,7 +38,7 @@ PAL = np.array([
     [[38,24,38],[75,44,49],[113,70,67]],         # shoes
     [[170,135,108],[230,205,166],[255,235,195]], # page edges
     [[59,35,78],[91,49,106],[136,74,143]],       # book
-    [[52,27,37],[93,48,45],[137,76,60]],        # face framing curls
+    [[69,38,40],[104,58,48],[145,87,65]],        # face framing curls
     [[74,38,91],[119,60,132],[153,83,155]],      # sleeves
     [[59,32,82],[105,52,122],[151,80,153]],      # folded mantle
     [[30,21,34],[48,30,42],[74,44,49]],          # boot sole
@@ -47,6 +47,22 @@ PAL = np.array([
 # lower ends behind the anterior neck and mantle.
 REAR_HAIR, REAR_LOCK = len(PAL), len(PAL)+1
 PAL = np.concatenate([PAL, PAL[[HAIR,LOCK]]],axis=0)
+def hair_paint(colors, world, normals, materials, light, dot):
+    """Broad, low-contrast cel planes on the continuous brown hair masses.
+
+    Keep a finite palette for native SVG regions; do not alter the face,
+    hood or other materials. Intermediate tones soften hard normal bands.
+    """
+    for material in (HAIR, LOCK, REAR_HAIR, REAR_LOCK):
+        mask = materials == material
+        if not mask.any():
+            continue
+        dark, mid, bright = PAL[material].astype(float)
+        tones = np.array([dark, .47*dark+.53*mid, mid,
+                          .54*mid+.46*bright, bright]).round().astype(np.uint8)
+        colors[mask] = tones[np.digitize(dot[mask], [-.45, -.10, .28, .69])]
+
+
 MOODS = ('attentive','eager','concerned','determined','surprised','reassured')
 
 
@@ -154,12 +170,38 @@ def hood_meshes():
     return out
 
 
+def smooth_lock_sections(points, radii, steps=3):
+    """Sample rounded C1 curves through the authored curl landmarks.
+
+    A bounded tangent at each knot avoids sharp turns and preserves the
+    tips, while positive radii interpolate without overshooting the authored
+    mass. Identical sampling for every hood stage keeps the swept topology.
+    """
+    p=np.asarray(points,float); r=np.asarray(radii,float)
+    tangents=np.empty_like(p)
+    tangents[0]=p[1]-p[0]; tangents[-1]=p[-1]-p[-2]
+    for i in range(1,len(p)-1):
+        a,b=p[i]-p[i-1],p[i+1]-p[i]
+        tangent=(a+b)*.5
+        limit=min(np.linalg.norm(a),np.linalg.norm(b))
+        tangents[i]=tangent*min(1.,limit/max(1e-12,np.linalg.norm(tangent)))
+    out=[]; widths=[]
+    for i in range(len(p)-1):
+        for j in range(steps):
+            t=j/steps; t2=t*t; t3=t2*t
+            out.append((2*t3-3*t2+1)*p[i]+(t3-2*t2+t)*tangents[i]
+                       +(-2*t3+3*t2)*p[i+1]+(t3-t2)*tangents[i+1])
+            widths.append(r[i]+(r[i+1]-r[i])*t)
+    return np.asarray(out+[p[-1]]), np.asarray(widths+[r[-1]])
+
+
 def swept_lock(points,radii):
     """Closed swept hair mass, flattened into the local face plane."""
-    points=np.asarray(points,float); rings=[]; n=12
+    points, radii = smooth_lock_sections(points, radii)
+    rings=[]; n=12
     for j,(p,(w,d)) in enumerate(zip(points,radii)):
         t=points[min(j+1,len(points)-1)]-points[max(0,j-1)]
-        t/=np.linalg.norm(t)
+        t/=max(1e-12,np.linalg.norm(t))
         u=np.array([-t[1],t[0],0.]); u/=max(1e-12,np.linalg.norm(u))
         v=np.cross(t,u); v/=np.linalg.norm(v)
         rings.append(np.asarray([p+w*u*math.cos(a)+d*v*math.sin(a)
@@ -287,9 +329,16 @@ def long_locks(unfold=1.):
             ys=np.array([.42,.55,.68,.80,.93,1.04,1.14,1.25,1.29])
             if i==0: ys+=np.linspace(0,.08,len(ys))
             if i==2: ys-=np.linspace(0,.13,len(ys))
-            wave=np.array([0.,.025,.065,.026,-.039,-.017,.044,.063,.005])
-            path=np.column_stack([side*(x+wave*(1.+.10*i)),ys,
-                    z-np.array([0.,.020,.062,.027,-.020,.022,.078,.035,-.009])])
+            # Related but non-identical curls: vary phase, depth, amplitude
+            # and terminal hook, rather than duplicating one corrugated lock.
+            u=np.linspace(0.,1.,len(ys))
+            phase=.55*i+.20*(side>0)
+            envelope=np.sin(np.pi*u*.93)**.55
+            wave=(.064+.006*i)*envelope*np.sin(3.1*np.pi*u+phase)
+            wave+=.037*u**4*np.sin(5*np.pi*u+phase)
+            rear=.045*envelope*np.sin(3.6*np.pi*u+phase+.7)
+            ys+=.022*u**2*np.sin(phase+4*u)
+            path=np.column_stack([side*(x+wave),ys,z-rear])
             # Coiled hair under the hood stays at the nape, behind the face.
             tucked=path.copy()
             tucked[:,0]*=.86
@@ -588,6 +637,7 @@ def render(meshes,yaw,*,mode='head',mood='attentive',size=550,ss=2):
     light=right*.45-np.array([0,.45,0])+cam*.78;light/=np.linalg.norm(light)
     dot=n@light
     colors=PAL[mat,np.digitize(dot,[-.09,.43])].copy()
+    hair_paint(colors,world,n,mat,light,dot)
     x,y,z=world.T
     # Broad graphic skin shading. Do not exaggerate cheek normals into
     # isolated protrusions or realistic patches. The nose's geometry is
@@ -613,7 +663,7 @@ def render(meshes,yaw,*,mode='head',mood='attentive',size=550,ss=2):
     rgba=np.zeros((S,S,4),np.uint8);rgba[mask,:3]=colors;rgba[mask,3]=255
     # A selective interior ink contour follows the actual visible curls.
     # Its thickness is much smaller than the joined outer silhouette.
-    hair_mask=np.zeros((S,S),np.uint8);hair_mask[mask]=np.isin(mat,(HAIR,LOCK)).astype(np.uint8)*255
+    hair_mask=np.zeros((S,S),np.uint8);hair_mask[mask]=np.isin(mat,(HAIR,LOCK,REAR_HAIR,REAR_LOCK)).astype(np.uint8)*255
     hair_image=Image.fromarray(hair_mask)
     radius=max(1,round(.012*sc))
     edge=np.asarray(hair_image.filter(ImageFilter.MaxFilter(2*radius+1)))>0

@@ -467,7 +467,7 @@ class ViewSolver:
             palm = add3(wrist, scale3(norm3(sub3(wrist, elbow)),
                         math.dist(j[f"{side}_wrist"], grip_point(self.fig, side))))
             samples[up] = depth_frame.arm(shoulder, elbow)
-            samples[lo] = depth_frame.arm(elbow, wrist)
+            samples[lo] = depth_frame.arm(elbow, wrist, cape="under_mantle" in self.depth_sorter.bounds)
             samples[f"{depth}_grip"] = depth_frame.arm(wrist, palm)
             # The hand: in the direction the shoulder->hand reach is drawn,
             # at the same fraction of the drawn arm's reach as the 3D hand is
@@ -583,11 +583,13 @@ class ViewSolver:
             # A hand shape (``open_<side>``, 0 a fist, 1 open) shows the
             # hand's open alternate where the rig has one (``draw.hand_parts``).
             amount = extra.pop(f"open_{side}", None)
-            relaxed = extra.pop(f"relaxed_{side}", 0.0)
+            hand=pose.hands.get(side)
+            unoccupied=hand is None or (hand.item is None and not hand.two_hand)
+            relaxed = extra.pop(f"relaxed_{side}", float(self.fig.spec.body.rest_hand_style == "graceful" and unoccupied))
             if f"{depth}_hand_relaxed_vis" in self.opacity_channels:
                 # Select exactly one drawing. A held item still uses the grip.
                 opened = amount is not None and amount >= 0.5
-                resting = not opened and relaxed >= 0.5
+                resting = not opened and relaxed >= 0.5 and unoccupied
                 out.update(hand_channels(depth, opened))
                 out[f"{depth}_hand_relaxed_vis"] = float(resting)
                 if resting:
@@ -618,7 +620,7 @@ class ViewSolver:
             channels.update(cloth_channels(world, self.rest_world, self.view,
                                            px_per_cm=self.px))
         if skirt:
-            channels.update(skirt_channels(world, self.rest_world, px_per_cm=self.px))
+            channels.update(skirt_channels(world, self.rest_world, px_per_cm=self.px, soft=self.fig.spec.outfit.bottom_cut == "soft_flared"))
             if self.skirt_profiles:
                 channels.update(skirt_shape_channels(world,self.rest_world,self.fig,
                     self.skirt_profiles,channels,px_per_cm=self.px))

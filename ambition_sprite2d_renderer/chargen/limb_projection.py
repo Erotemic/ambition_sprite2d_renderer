@@ -221,7 +221,7 @@ class ProjectedSolver(ViewSolver):
                              palm=(_sub(W,E), self.bone_len[lo]))
                 from .draw import grip_point
                 g=add3(w,scale3(norm3(sub3(w,e)),math.dist(j[f'{side}_wrist'],grip_point(self.fig,side))))
-                samples[up]=df.arm(s,e);samples[lo]=df.arm(e,w);samples[f'{depth}_grip']=df.arm(w,g)
+                samples[up]=df.arm(s,e);samples[lo]=df.arm(e,w,cape="under_mantle" in self.projected_depth.bounds);samples[f'{depth}_grip']=df.arm(w,g)
             leg=self.legs.get(f'{depth}_foot')
             if not leg:continue
             foot=pose.feet.get(side) or Foot();up,lo=leg['upper'],leg['lower']
@@ -265,7 +265,7 @@ class ProjectedSolver(ViewSolver):
             channels.update(cloth_channels(world,self.fk_rest,self.view,px_per_cm=self.px,
                                            open_front=self.fig.spec.outfit.outer_drape == "open_hanging"))
         if SKIRT_BONE in world:
-            channels.update(skirt_channels(world,self.fk_rest,px_per_cm=self.px))
+            channels.update(skirt_channels(world,self.fk_rest,px_per_cm=self.px, soft=self.fig.spec.outfit.bottom_cut == "soft_flared"))
             if self.skirt_profiles:
                 channels.update(skirt_shape_channels(world,self.fk_rest,self.fig,self.skirt_profiles,channels,px_per_cm=self.px))
         channels.update(mantle_channels(world,self.fk_rest))
@@ -277,7 +277,7 @@ class ProjectedSolver(ViewSolver):
 
 def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None):
     """Compile selected ordinary native poses; do not silently strip IK from combat."""
-    from .motion import build_library,pose_at,_default_of
+    from .motion import build_library,pose_at,_default_of,with_rest_hands
     from .rig import PX_PER_CM
     library=build_library(fig) if library is None else library
     names=[name for name in library if name in PREVIEW_CLIPS] if names is None else list(names)
@@ -298,12 +298,13 @@ def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None):
             solver.reset()
             den = n if clip.loop else max(1,n-1)
             times = [i/den for i in range(n)]
+            poses = [with_rest_hands(clip,pose_at(clip,t,solver.rest),fig) for t in times]
             if clip.loop:
                 # Seed depth hysteresis and near-axis directions from a full
                 # preceding cycle, not the unrelated rest-pose paint order.
-                for t in times:
-                    solver.solve(pose_at(clip,t,solver.rest),defer_cloth=True)
-            return times, [solver.solve(pose_at(clip,t,solver.rest)) for t in times]
+                for pose in poses:
+                    solver.solve(pose,defer_cloth=True)
+            return times, [solver.solve(pose) for pose in poses]
         times, frames = sample(n)
         def largest_step(fs):
             pairs = list(zip(fs,fs[1:]))

@@ -87,3 +87,68 @@ def test_underwear_silhouette_is_behind_the_thighs(bottom):
         if bottom in ('trousers','shorts'):
             for depth in ('near','far'):
                 assert parts[f'{depth}_leg_u__legwear'].bone == f'{depth}_leg_u'
+
+
+@pytest.mark.parametrize('fit',['regular','baggy'])
+@pytest.mark.parametrize('view_key',['front','front_3q','side','back'])
+def test_trouser_knee_ink_belongs_to_backing_not_hinge_fill(fit, view_key):
+    from ambition_sprite2d_renderer.chargen.drawkit import tube3
+    from ambition_sprite2d_renderer.chargen.svgout import style
+    fig=build(generate('slim_female',13,{'outfit':{'bottom':'trousers','fit':fit}}))
+    ctx=make_ctx(fig,VIEW_BY_KEY[view_key],Canvas(1.,(0.,0.)))
+    zmap=zmap_for(ctx.view,ctx.plan['tucked'])
+    parts={p.name:p for p in legwear_parts(ctx,zmap)}
+    for depth,side in (('near','right'),('far','left')):
+        lower=parts[f'{depth}_leg_l__legwear']
+        upper=parts[f'{depth}_leg_u__legwear']
+        back=parts[lower.name+'_joint_backing']
+        assert back.backing_for==lower.name
+        assert back.bone==lower.bone and back.feature==lower.feature==upper.feature
+        assert back.z<min(upper.z,lower.z)
+        assert any(el.stroke==style().ink and el.fill==style().ink for el in back.els)
+        calf=calf_profile(fig,side)
+        profile=replace(calf.shell(.95,1.15),cloth='trousers') if fit=='regular' else replace(calf.shell(2.6,.85),cloth='trousers',trouser_fullness=.5*fig.k,gather_at=.86)
+        cap=profile.outline(ctx.view,round_b=False).start_cap
+        path=ctx.cv.poly_d(cap,closed=False)
+        assert not any(el.d==path and el.stroke==style().ink for el in lower.els)
+        # The unblended control must paint the actual cap with ink.
+        p=ctx.new()
+        tube3(ctx,p,profile.a,profile.b,profile.r0,profile.r1,fig.spec.outfit.bottom_color,
+              profile=profile,round_b=False)
+        assert any(el.d==path and el.stroke==style().ink for el in p.els)
+
+
+@pytest.mark.parametrize('base',['slim_female','average_male','heavy_male'])
+def test_tucked_waistband_is_on_seat_surface(base):
+    from ambition_sprite2d_renderer.chargen.wear import _waistband_bounds,_waist_seams
+    from ambition_sprite2d_renderer.chargen.geometry import loft_region
+    from ambition_sprite2d_renderer.chargen.svgout import shade
+    fig=build(generate(base,13,{'outfit':{'bottom':'trousers','tucked':True,'top':'shirt'}}))
+    ctx=make_ctx(fig,VIEW_BY_KEY['front_3q'],Canvas(1.,(0.,0.)))
+    seat=_trouser_seat(fig)
+    top,bottom=_waistband_bounds(fig)
+    assert top<fig.y_belt<bottom<ctx.plan['top_hem']
+    for y in (top,fig.y_belt,bottom,fig.y_hipw):
+        body,cloth=fig.torso.section(y),seat.section(y)
+        for field in ('rx','rzf','rzb'):
+            assert getattr(cloth,field)>getattr(body,field)
+    paint=ctx.new(); color=fig.spec.outfit.bottom_color
+    _waist_seams(ctx,paint,seat,color,True)
+    band={ctx.cv.poly_d(poly) for poly in loft_region(ctx.view,seat,top,bottom)}
+    assert band
+    assert band<={el.d for el in paint.els if el.fill==shade(color,.065) and el.stroke=='none'}
+
+
+@pytest.mark.parametrize('view_key',['front','front_3q','side','back'])
+def test_skin_knee_does_not_print_an_ink_arc_through_clothing(view_key):
+    from ambition_sprite2d_renderer.chargen.svgout import style
+    fig=build(generate('slim_female',13,{'outfit':{'bottom':'trousers'}}))
+    ctx=make_ctx(fig,VIEW_BY_KEY[view_key],Canvas(1.,(0.,0.)))
+    zmap=zmap_for(ctx.view,ctx.plan['tucked'])
+    parts={p.name:p for p in body_parts(ctx,zmap)}
+    for depth,side in (('near','right'),('far','left')):
+        name=f'{depth}_leg_l'; lower=parts[name];back=parts[name+'_joint_backing']
+        assert back.backing_for==name and back.feature is None
+        assert back.z<min(parts[f'{depth}_leg_u'].z,lower.z)
+        path=ctx.cv.poly_d(calf_profile(fig,side).outline(ctx.view).start_cap,closed=False)
+        assert not any(el.d==path and el.stroke==style().ink for el in lower.els)

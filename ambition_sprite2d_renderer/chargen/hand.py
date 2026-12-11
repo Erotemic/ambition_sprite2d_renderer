@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import math
 from typing import List, Optional, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..handgen.model import HandGeometry, HandPose, SPECS, knuckle_edge, palm_face
 from ..handgen.poses import POSES
@@ -291,6 +291,33 @@ def orient_open_frame(view, frame, side: str, *, natural: bool = False):
     return W, u, v, w, L
 
 
+def graceful_rest_pose():
+    """Resting fingers: index extended, successive fingers softly curled."""
+    return HandPose((.16,.22,.28,.34),.53,spread=-.24,thumb_cross=.30)
+
+
+def graceful_rest_frame(frame):
+    """A modest anatomical wrist roll, showing the knuckles instead of an
+    edge-on palm in front view. One body-space rotation for every camera;
+    the thumb turns inward and the wrist axis and handedness are unchanged.
+    """
+    W,u,v,w,L = frame
+    angle = math.radians(30.)
+    c, s = math.cos(angle), math.sin(angle)
+    return W,u,add3(scale3(v,c),scale3(w,s)),add3(scale3(w,c),scale3(v,-s)),L
+
+
+def graceful_rest_spec(spec):
+    """Keep the wrist length while rounding the palm, finger pads and thumb.
+    Width at the knuckles and digit padding are independent; the latter
+    keeps the small projected fingers from reading as disconnected claws.
+    """
+    spec = spec.scaled(1., 1.12)
+    return replace(spec, palm_depth=spec.palm_depth*1.18,
+                   fingers=tuple(replace(f,width=f.width*1.14) for f in spec.fingers),
+                   thumb_width=spec.thumb_width*1.09)
+
+
 def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str = REST_SHAPE, *, turn_to: Optional[float]) -> List[El]:
     """The hand of ``side`` in ``shape``, as paint elements.
 
@@ -312,8 +339,14 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
             pose = HandPose((.12,.16,.20,.25),.16,spread=.02,thumb_cross=.08)
         elif shape == "open":
             pose = HandPose((.03,.06,.10,.18),.18,spread=.18,thumb_cross=.08)
+    graceful = (turn_to is None and shape == "relaxed"
+                and fig.spec.body.rest_hand_style == "graceful")
+    if graceful:
+        pose = graceful_rest_pose()
     if turn_to is not None:
         W,u,v,w,L = orient_grasp_frame(ctx.view, frame, grip, turn_to)
+    elif graceful:
+        W,u,v,w,L = graceful_rest_frame(frame)
     elif shape != "relaxed":
         W, u, v, w, L = orient_open_frame(
             ctx.view, frame, side, natural=fig.spec.body.open_hand_roll == "natural")
@@ -329,6 +362,8 @@ def draw_hand_model(ctx: Ctx, side: str, frame, grip: Vec3, k: float, shape: str
     # as the family multiplier already supplied by draw.draw_hand.
     width = 1.16 if style().key == "crew" else WIDTH
     spec = spec.scaled(1.0, width * k * (0.82 + 0.18*fig.spec.body.limbs))
+    if graceful:
+        spec = graceful_rest_spec(spec)
     mid = spec.finger("middle")
     s = L / (spec.palm_length + sum(mid.bones))
     st = style()

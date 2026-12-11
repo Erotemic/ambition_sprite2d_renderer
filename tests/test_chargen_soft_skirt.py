@@ -70,3 +70,17 @@ def test_classic_cut_is_unchanged():
     f, fitted, variants=shapes(replace(s,outfit=replace(s.outfit,bottom_cut='classic')))
     original=drape.hanging_loft(f,fitted,skirt=True)
     assert [variants[0].section(y) for y in np.linspace(original.top,original.bottom,101)] == [original.section(y) for y in np.linspace(original.top,original.bottom,101)]
+
+
+def test_curved_hem_releases_without_moving_waist():
+    f,_,variants=shapes(character_spec())
+    base,front,rear=variants[:3]
+    for a in range(-180,181,10):
+        for u in (0.,.01,.4):
+            y=base.top+u*(base.bottom-base.top)
+            assert base.point(a,y)[1]==pytest.approx(y)
+        assert front.point(a,base.top)==pytest.approx(base.point(a,base.top))
+    assert front.point(0,base.bottom)[1]<base.point(0,base.bottom)[1]
+    assert rear.point(180,base.bottom)[1]<base.point(180,base.bottom)[1]
+    assert front.point(180,base.bottom)[1]==pytest.approx(base.point(180,base.bottom)[1])
+    assert max(base.point(a,base.bottom)[1] for a in range(-180,181))-min(base.point(a,base.bottom)[1] for a in range(-180,181))>.5*f.k

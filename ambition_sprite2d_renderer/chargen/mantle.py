@@ -119,7 +119,10 @@ def drape_point(a, t, *, neck_y, hem_y, collar_x, collar_z,
 
 
 def fit(ctx, style):
-    f = ctx.fig
+    return fit_figure(ctx.fig,style)
+
+
+def fit_figure(f, style):
     shoulder = f.joints['right_shoulder']
     elbow = f.joints['right_elbow']
     upper = math.dist(shoulder, elbow)
@@ -137,7 +140,7 @@ def fit(ctx, style):
 
 
 FLAP_BONES = tuple(f'{depth}_mantle' for depth, _, _ in SIDES)
-MAX_FLAP_SWING = 24.
+MAX_FLAP_SWING = 36.
 
 
 def mantle_channels(world, rest):
@@ -161,11 +164,15 @@ def mantle_channels(world, rest):
         ratio=math.dist(world[arm].origin,world[elbow].origin)/max(
             1e-8,math.dist(rest[arm].origin,rest[elbow].origin))
         lift=math.sin(math.radians(angle))
-        follow=MAX_FLAP_SWING*math.tanh(1.35*lift)*smoothstep(.10,.58,ratio)
+        follow=MAX_FLAP_SWING*math.tanh(1.6*lift)*smoothstep(.10,.58,ratio)
         # At very high arm elevations the fabric stays draped rather
         # than extending as a rigid spike from the shoulder.
-        follow *= 1.-.62*smoothstep(65.,125.,abs(angle))
+        follow *= 1.-.52*smoothstep(75.,145.,abs(angle))
         out[bone] = follow-angle
+        # Let the short underlap release a little around a lifted shoulder
+        # instead of merely rotating a rigid strip. The fixed collar and
+        # clasp retain their original transforms.
+        out[f'bone.{bone}.scale_y'] = 1.+.13*smoothstep(10.,65.,abs(angle))*smoothstep(.12,.65,ratio)
     return out
 
 

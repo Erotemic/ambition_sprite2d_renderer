@@ -63,7 +63,7 @@ def test_mantle_depth_matches_native_pose_channels(tmp_path,key):
                     assert order[upper]<order[flap]<order['mantle_body']
                 if key=='front':
                     assert order['torso__top']<order[upper]
-                    assert order['mantle_body']<order[side+'_arm_l__top']
+                    assert order['torso__top']<order[side+'_arm_l__top']
                     assert order['mantle_body']<order[side+'_hand']
                 elif key=='back':
                     assert order[upper]<order['torso']
@@ -84,3 +84,20 @@ def test_mantle_does_not_override_distal_head_crossings():
     assert f[channel('near_arm_l')]>50 and f[channel('near_grip')]>50
     plain=DepthSorter({'parts':[p for p in parts if p['name']!='mantle_body']},view,1.,readable_arms=True)
     assert plain.resolve(samples,geometric_arms=True)[channel('near_arm_u')]>50
+
+
+def test_raised_forearm_only_tucks_when_behind_cloth():
+    parts=[dict(name='torso',bone='torso',z=30),dict(name='head',bone='head',z=50),
+           dict(name='mantle_body',bone='torso',z=34,feature=mantle.FEATURE),
+           *[dict(name=g,bone=g,z=40+i,depth_group=g)
+             for i,g in enumerate(('near_arm_u','near_arm_l','near_grip'))]]
+    solver=DepthSorter({'parts':parts},VIEW_BY_KEY['front'],1.,readable_arms=True)
+    samples={g:DepthSample(20,10,0,-10) for g in ('near_arm_u','near_arm_l','near_grip')}
+    from dataclasses import replace
+    group='near_arm_l'
+    for clearance, covered in ((-5.,True),(-.1,True),(5.,False),(0.,False),(-5.,True),(None,False)):
+        samples[group]=replace(samples[group],mantle_clearance=clearance)
+        result=solver.resolve(samples)
+        assert (result[channel(group)]<34)==covered
+        assert result[channel(group)]>30
+        assert result[channel('near_grip')]>34

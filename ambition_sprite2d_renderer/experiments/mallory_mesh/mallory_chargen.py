@@ -16,7 +16,6 @@ from PIL import Image, ImageDraw
 from ...chargen import extras, face
 from ...chargen.spec import CharacterSpec, Body, Face, Hair, Outfit, Palette
 from ...chargen.drawkit import Part, SIDES, surface_polyline
-from ...chargen.draw import draw_hand
 from ...chargen.garment import outer_shell, fitted_top
 from ...chargen.geometry import VIEWS, Loft, RingKey, loft_region, wrap180
 from ...chargen.wear import outer_sleeve_profile
@@ -35,13 +34,13 @@ def character_spec():
     return CharacterSpec(name='Mallory Mesh Chargen',base='slim_female',family='crew_tailored',
         body=Body(height_cm=174,head=.169,shoulders=.99,chest=1.03,waist=.89,
                   hips=.98,bust=.32,bust_profile='natural',legs=1.10,arms=1.07,
-                  neck=.88,limbs=.91,open_hand_roll='natural'),
+                  neck=.88,limbs=.91,open_hand_roll='natural',rest_hand_style='graceful'),
         face=Face(jaw='pointed',eye_shape='narrow',expression_profile='mallory_mesh'),
         hair=Hair(style='ponytail'),palette=Palette(skin='#eed0ba',hair='#a42c32',eyes='#579d9b'),
         outfit=Outfit(top='shirt',top_color='#59384b',top_fit='fitted',neckline='crew',
                       outer='coat',outer_length='midcalf',outer_color=NAVY,outer_open=True,
                       outer_flare=.32,outer_drape='open_hanging',outer_finish='formal_piped',
-                      sleeve_joint_ink='soft',bottom='trousers',bottom_color='#3b3044',
+                      sleeve_joint_ink='continuous',bottom='trousers',bottom_color='#3b3044',
                       shoes='boots',shoe_color='#292137',gloves='full',glove_color=DARK,
                       accent_color=GOLD))
 
@@ -203,22 +202,26 @@ def uniform_parts(ctx,zmap):
     for side in (-1.,1.):
         surface_polyline(ctx,pt,collar,[(side*(37.+10.*i/18),collar_top+(collar_base-collar_top)*i/18) for i in range(19)],GOLD,FINE*1.10)
         surface_polyline(ctx,pt,collar,[(side*a,collar_top+.13*k) for a in range(39,181,4)],GOLD,FINE*.9)
-    # White cravat in the actual opening, with folded tails tucked beneath
-    # the medallion. The centre lies in front of the shirt, not the lapels.
+    # A compact folded cravat pinned at the throat. The pointed tail is
+    # deliberately short; the waistcoat, not a long white stripe, fills
+    # the rest of the opening. Everything follows the shirt surface.
     if ctx.view.facing(0)>.08:
         _, shirt=fitted_top(ctx)
         shirt=shirt.shell(.35*k)
-        y0=fig.y_nb+.12*k; y1=fig.y_chest+.115*T
-        for side in (-1.,1.):
-            def fold(a,y):
-                u=(y-y0)/(y1-y0)
-                width=11.+10.*math.sin(math.pi*u)-4.*u
-                tail=y1-(.04*T if side<0 else 0.)-.07*T*abs(a)/20.
-                return min((width-abs(a))*.28,(side*a+.5)*.28,y-y0,tail-y)
-            pt.flat(loft_region(ctx.view,shirt,y0,y1,fold),IVORY if side>0 else shade(IVORY,.19))
-        # A small central crease distinguishes folded ivory cloth from the
-        # light shirt underneath without putting an extra outline round it.
-        surface_polyline(ctx,pt,shirt,[(a,y) for a,y in ((-2.,fig.y_sh+.06*T),(-4.,fig.y_chest),(-2.,y1-.04*T))],shade(IVORY,.25),FINE*.50)
+        y0=fig.y_nb+.25*k; y1=fig.y_chest-.015*T
+        def width(y):
+            u=max(0.,min(1.,(y-y0)/(y1-y0)))
+            return 9.+7.*math.sin(math.pi*u)-7.*u
+        def cravat(a,y):
+            return min((width(y)-abs(a))*.28,y-y0,
+                       y1-y-.036*T*abs(a)/max(2.,width(y)))
+        pt.region(loft_region(ctx.view,shirt,y0,y1,cravat,step=.16*k),
+                  IVORY,outline=FINE*.72)
+        pt.flat(loft_region(ctx.view,shirt,y0,y1,
+                            lambda a,y:min(cravat(a,y),(-a+1.5)*.28),step=.16*k),shade(IVORY,.19))
+        # A short fold below the clasp reads as cloth even at game scale.
+        surface_polyline(ctx,pt,shirt,[(-1.5,fig.y_sh+.10*T),(-2.5,fig.y_sh+.16*T),
+                                        (-.5,y1-.018*T)],shade(IVORY,.31),FINE*.55)
         c=shirt.point(0,fig.y_sh+.075*T, .50*k)
         r=.057*T
         def disk(radius,z):
@@ -243,12 +246,8 @@ def uniform_parts(ctx,zmap):
             if ctx.view.facing(a)>.15:
                 pt.dot(ctx.p(shell.point(a,(y0+y1)/2,.14*k)),.023*T,GOLD)
     parts=[Part('ga_formal_torso','torso',33.5,pt.els,'GA formal collar, clasp and tailoring')]
-    # The ordinary hand alternates are available independently of the
-    # inventor motion profile. No item or electrical effect is added.
+    # Relaxed hands are now emitted by the shared CharGen hand builder.
     for depth,side,_ in SIDES:
-        parts.append(Part(f'{depth}_hand_relaxed', f'{depth}_grip',
-                          zmap[f'{depth}_arm_hand'], draw_hand(ctx,side,'relaxed'),
-                          'Relaxed gloved hand', f'{depth}_hand_relaxed_vis',0))
         for upper in (True,False):
             profile=outer_sleeve_profile(ctx,side,upper)
             if profile is None:continue

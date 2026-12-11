@@ -13,10 +13,12 @@ def social_library(fig):
     clips=build_library(fig)
     r,l='right','left'
     def rest(side):
-        return k.hand(side,.14 if side==r else .10,.957,.072,
+        return k.hand(side,.105,.957,.095,
                       pole=(.18,.12,-.92))
     def hip():
-        return k.hand(l,.24,.65,.045,pole=(.70,.22,-.32),wrist=-4.)
+        # Wrist beside the upper hip, rather than in front of the fly.
+        # The palm can settle against the outside of the coat.
+        return k.hand(l,.075,.53,.095,pole=(.88,.25,-.15),wrist=-4.)
     def pose(*,rh=None,lh=None,open_r=False,open_l=False,**kwargs):
         # Shift the weight slightly, without raising the planted feet. The
         # same pose is authored in body coordinates for all directions.
@@ -37,7 +39,7 @@ def social_library(fig):
         # a view-dependent cheat; the other arm remains calmly at rest.
         poses=[]
         for g,vis in zip((0.,.38,.82,1.,.64,.20),('rest','a','e','o','m','a')):
-            target=k.hand(r,.14+.38*g,.957-.53*g,.072+.25*g,
+            target=k.hand(r,.105+.38*g,.957-.53*g,.095+.25*g,
                           pole=(.23,.82,-.52),wrist=-5*g)
             poses.append(pose(rh=target,head=(-1.-2.6*g,1.+2.3*g),
                               side=-2.4,lean=-1.2,face=emotion,vis=vis,open_r=g>.28))

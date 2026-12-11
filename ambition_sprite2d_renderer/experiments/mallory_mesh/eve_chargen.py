@@ -25,7 +25,7 @@ def character_spec(hood='up'):
     return CharacterSpec(name='Eve Mesh Chargen',base='average_female',family='crew',
         body=Body(height_cm=150,head=.185,shoulders=1.03,chest=1.15,waist=1.23,
                   hips=1.24,belly=.25,bust=.72,bust_profile='natural',legs=.93,
-                  arms=.94,neck=.94,limbs=1.02,open_hand_roll="natural"),
+                  arms=.94,neck=.94,limbs=1.02,open_hand_roll="natural",rest_hand_style="graceful",rest_arm_splay=5.5),
         face=Face(jaw='round',eye_shape='round',construction='smooth'),hair=Hair(style='curly'),
         palette=Palette(skin='#f6c7ab',hair='#512a2b',eyes='#3087c7'),
         outfit=Outfit(hood=hood,top='shirt',top_color='#773c84',top_fit='fitted',neckline='scoop',
@@ -104,7 +104,7 @@ def facial_art(expression, region, *, size=720, blink=False):
 @lru_cache(maxsize=12)
 def head_frame(yaw,pitch,hood='up'):
     return HeadFrame(eve.head_scene(hood),eve.PAL,eve.INK,yaw=yaw,pitch=pitch,
-                     skin=eve.SKIN,hair_materials=(eve.HAIR,eve.LOCK,eve.REAR_HAIR,eve.REAR_LOCK),
+                     skin=eve.SKIN,paint=eve.hair_paint, hair_materials=(eve.HAIR,eve.LOCK,eve.REAR_HAIR,eve.REAR_LOCK),
                      scale_fraction=.61 if hood!='up' else .77,
                      origin_fraction=(.5,.07 if hood!='up' else .055))
 

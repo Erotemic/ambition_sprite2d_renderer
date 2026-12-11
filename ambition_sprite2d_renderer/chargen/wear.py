@@ -1213,11 +1213,12 @@ def _formal_facings(ctx, pt, shell, edge, color, bottom):
         surface_polyline(ctx,pt,shell,[(sign*edge(y,max(.08*k,width(y)-.28*k)),y) for y in ys],gold,FINE*1.10)
         # The straight placket begins where the lapel ends. A second gold
         # stripe inside the lapel would obscure the notch at sprite scale.
-        surface_polyline(ctx,pt,shell,[(sign*edge(y,.28*k),y) for y in (lerp(tip,bottom-.01*T,i/24) for i in range(25))],gold,FINE*1.10)
+        surface_polyline(ctx,pt,shell,[(sign*edge(y,.28*k),y) for y in (lerp(tip,bottom,i/24) for i in range(25))],gold,FINE*1.10)
         surface_polyline(ctx,pt,shell,[(sign*a,y) for a,y in ((64.,fig.y_chest),(56.,fig.y_under),(51.,fig.y_waist),(58.,bottom-.03*T))],shade(color,.30),FINE*.52)
 
 
-def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, color: str) -> List[Part]:
+def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, color: str,
+                             *, resolved=None) -> List[Part]:
     """Waist-hung open coat, with two fronts and a continuous back.
 
     A solid projection of both fronts together bridges the opening. Keep
@@ -1231,20 +1232,13 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
     top = fig.y_belt
     formal = o.outer_finish == 'formal_piped'
     if formal:
-        # Match the torso shell through the overlap, then release to the
-        # hanging cut. The parent torso remains the owner of the waist.
-        hanging = lo
-        upper = outer_shell(ctx)
-        def section(y):
-            a,b=upper.section(y),hanging.section(y)
-            t=smoothstep(top+.055*fig.T,top+.22*fig.T,y)
-            return RingKey(y,*(lerp(getattr(a,n),getattr(b,n),t) for n in ('rx','rzf','rzb','cl','cz','sq')))
-        lo=GarmentLoft([r.y for r in hanging.keys],section)
+        from .drape import tailored_hanging_loft
+        lo = resolved if resolved is not None else tailored_hanging_loft(fig,loft,outer_shell(ctx))
     pivot_ring = lo.section(top)
     pivot = ctx.p((pivot_ring.cl, top, pivot_ring.cz))
     edge = opening_edge(fig, lo, 16., 0.)
     def open_edge(y):
-        return edge(y) + 25.*smoothstep(top, hem, y)
+        return edge(y) + 25.*smoothstep(top+.06*fig.T if formal else top, hem, y)
     result = []
     for name, center, front, side in (("right", -65., True, -1.),
                                      ("left", 65., True, 1.),
@@ -1263,8 +1257,18 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
             polys=_open_join_ink(ctx,pt,lo,top,hem,margin,omit='top',solid=True)
         pt.region(polys, color if near else shade(color,.24),ink=not formal)
         if near:
-            shaded_region(ctx, pt, lo, top, hem, color, margin,
-                          ink=False, lit=True, shade_frac=.12)
+            if formal:
+                st=style()
+                pt.flat(column_bands(ctx.view,lo,top,hem,margin,side="left",
+                                     frac=.12*st.shade_band,cap=2.5*st.shade_band,
+                                     width_scale=lambda t:smoothstep(0.,.12,t)),shade(color,.18))
+                pt.flat(column_bands(ctx.view,lo,top,hem,margin,side="right",
+                                     frac=.55*st.rim,cap=1.15*fig.k,
+                                     width_scale=lambda t:smoothstep(.02,.16,t)*(1.-smoothstep(.78,1.,t))),
+                        light(color,.12))
+            else:
+                shaded_region(ctx, pt, lo, top, hem, color, margin,
+                              ink=False, lit=True, shade_frac=.12)
         if o.outer_finish in ("piped", "formal_piped"):
             # The visible hem stripe is a narrow band of cloth, not a
             # straight screen-space segment spanning the opening.
@@ -1277,11 +1281,16 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
                     points=[(a,lerp(top+.12*fig.T,hem-.045*fig.T,i/30)) for i in range(31)]
                     surface_polyline(ctx,pt,lo,points,shade(color,.25),FINE*.55)
             if front:
-                ys = [lerp(top+.004*fig.T,hem-.009*fig.T,i/40) for i in range(41)]
+                ys = [lerp(top if formal else top+.004*fig.T,hem-.009*fig.T,i/40) for i in range(41)]
                 # The cut edge may face away: it still bounds the visible
                 # lining of a freely hanging cloth piece.
-                pt.line([ctx.p(lo.point(side*(open_edge(y)+.65),y)) for y in ys],
-                        o.accent_color,FINE*1.6,smooth=False)
+                if formal:
+                    # Offset the piping in physical cm, just like the upper placket.
+                    angles=[(side*(edge(y,.28*fig.k)+25.*smoothstep(top+.06*fig.T,hem,y)),y) for y in ys]
+                    pt.line([ctx.p(lo.point(a,y,.12*fig.k)) for a,y in angles],o.accent_color,FINE*1.10,smooth=False)
+                else:
+                    pt.line([ctx.p(lo.point(side*(open_edge(y)+.65),y)) for y in ys],
+                            o.accent_color,FINE*1.6,smooth=False)
         z = 32.6 if near else 1.4
         # Rear panel wins the slight overlap in rear views, front panels
         # win in front views. Within a view the ordering is deterministic.
@@ -1289,6 +1298,26 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
         result.append(Part(bone+'__outer_'+name,bone,z,pt.els,
                            'Open hanging coat '+name,feature=feature,
                            attachment=('pelvis',pivot),depth_layer='fixed'))
+        if formal and front and not near:
+            # The far tail's lining belongs behind the legs, but the
+            # camera-facing arc of its sewn front is still OUTSIDE the
+            # pelvis and trousers. Paint just that arc in front. Sorting
+            # the whole tail by its centre azimuth used to cut the far
+            # placket off at the waist in oblique views.
+            facing = ctx.new()
+            visible_polys = loft_region(ctx.view,lo,top,hem,margin)
+            if visible_polys:
+                facing.flat(visible_polys,shade(color,.12))
+                angles=[(side*open_edge(y),y) for y in ys]
+                for run in surface_line(ctx,lo,angles,out=.0,thresh=.04):
+                    facing.line(run,INK,style().outline*1.15,smooth=False,fixed=True)
+                piping=[(side*(edge(y,.28*fig.k)+25.*smoothstep(top+.06*fig.T,hem,y)),y) for y in ys]
+                surface_polyline(ctx,facing,lo,piping,o.accent_color,FINE*1.10)
+                facing.flat(loft_region(ctx.view,lo,hem-.027*fig.T,hem-.004*fig.T,
+                                         margin),o.accent_color)
+                result.append(Part(bone+'__outer_'+name+'_facing',bone,32.55,facing.els,
+                                   'Visible far coat facing',feature=feature,
+                                   attachment=('pelvis',pivot),depth_layer='fixed'))
     return result
 
 
@@ -1364,6 +1393,17 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     formal = o.outer == 'coat' and o.outer_open and o.outer_finish == 'formal_piped'
     from .drape import hanging_enabled
     joined = formal and hanging_enabled(o) and hem>torso_bottom+.02*T
+    resolved = None
+    if joined:
+        from .drape import tailored_hanging_loft
+        fitted = skirt_loft(fig, fig.y_belt, hem, .55*fig.k,
+                            1.2+.55*o.outer_flare, base=shell)
+        upper = shell
+        resolved = tailored_hanging_loft(fig, fitted, upper)
+        # Use the exact same surface for the overlapping torso and panels.
+        shell = GarmentLoft(sorted({r.y for r in upper.keys} | {fig.y_belt, torso_bottom}),
+                            lambda y: upper.section(y) if y < fig.y_belt else resolved.section(y),
+                            upper.bumps,upper.forward_bumps)
     if o.outer == "apron":
         bib = fig.y_chest - 0.04 * T
 
@@ -1449,7 +1489,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
 
         if hanging_enabled(o):
             if o.outer_drape == "open_hanging":
-                out += open_hanging_outer_parts(ctx, feature, lo, hem, col)
+                out += open_hanging_outer_parts(ctx, feature, lo, hem, col, resolved=resolved)
             else:
                 out += hanging_outer_parts(ctx, feature, lo, hem, col)
             return out
@@ -1703,6 +1743,11 @@ def _shoulder_straps(ctx: Ctx, pt: Paint, shell: Loft, col: str, button: str) ->
 # ---- legwear -------------------------------------------------------------------------------------
 
 
+def _waistband_bounds(fig: Figure) -> Tuple[float, float]:
+    """The common tucked join: the seat begins at the band's upper edge."""
+    return fig.y_belt-.033*fig.T, fig.y_belt+.030*fig.T
+
+
 def _trouser_seat(fig: Figure) -> Loft:
     """A fitted waistband and a continuous seat with room for loose legs."""
     body = fig.torso
@@ -1711,7 +1756,11 @@ def _trouser_seat(fig: Figure) -> Loft:
         r = body.section(y)
         # The same waist fit for both cuts. Extra fabric develops gradually
         # below the band toward the hips, matching the wider thigh roots.
-        ease = .85 + fullness*fig.k*smoothstep(fig.y_belt+.04*fig.T,fig.y_hipw,y)
+        # Keep the sewn waistband close to the gathered shirt; develop
+        # the leg ease below it, not as a protruding lip at the join.
+        a,b = _waistband_bounds(fig)
+        ease = (lerp(.50,.85,smoothstep(a,fig.y_hipw,y)) +
+                fullness*smoothstep(b,fig.y_hipw,y))*fig.k
         return replace(r,rx=r.rx+ease,rzf=r.rzf+ease,rzb=r.rzb+ease)
     return GarmentLoft([r.y for r in body.keys],section,body.bumps,body.forward_bumps)
 
@@ -1721,11 +1770,15 @@ def _waist_seams(ctx: Ctx, pt: Paint, shell: Loft, color: str, tucked: bool) -> 
     fig = ctx.fig
     T = fig.T
     if tucked:
-        top, bottom = fig.y_belt-.025*T, fig.y_belt+.030*T
-        band = shell.shell(.12*fig.k)
-        pt.region(loft_region(ctx.view,band,top,bottom),shade(color,.08),outline=FINE*.7)
-        for run in surface_line(ctx,band,[(a,top+.012*T) for a in range(-180,181,5)],out=.035):
-            pt.line(run,light(color,.12),FINE*.55,smooth=False)
+        top, bottom = _waistband_bounds(fig)
+        # Paint the waistband ON the seat surface. The seat backing owns
+        # the exterior silhouette; a second outlined ring looks like a
+        # floating plate in the three-quarter projection.
+        pt.flat(loft_region(ctx.view,shell,top,bottom),shade(color,.065))
+        for y,tone,width in ((top,shade(color,.30),.72),
+                             (bottom,shade(color,.16),.42)):
+            for run in surface_line(ctx,shell,[(a,y) for a in range(-180,181,5)],out=.035,thresh=.05):
+                pt.line(run,tone,FINE*width,smooth=False)
     # Keep the closure a short offset curve; stop well above the crotch.
     if ctx.view.c > .18:
         y = fig.y_belt+.036*T
@@ -1769,6 +1822,7 @@ def paint_soft_skirt_folds(ctx, pt, loft, top, hem, color, *, start_y=None, end_
     follows the cloth shading instead of looking pasted on as a flat stripe.
     """
     span=hem-top
+    front,rear=getattr(loft,'release',(0,0))
     for angle, start, sweep, width in (
         (-154.,.11, 8.,12.),(-90.,.27,-7.,10.),(-39.,.045,11.,14.),
         (25.,.20,-8.,12.),(88.,.07,10.,14.),(145.,.25,-9.,10.)):
@@ -1778,8 +1832,13 @@ def paint_soft_skirt_folds(ctx, pt, loft, top, hem, color, *, start_y=None, end_
         if hi<=lo:continue
         def field(a,y,highlight=False):
             t=max(0.,min(1.,(y-y0)/(hem-y0)))
-            q=smoothstep(0.,.52,t)*(.86+.14*t)
+            fullness=(front if math.cos(math.radians(angle))>=0 else rear)
+            q=smoothstep(0.,.48,t)*(.80+.20*t)*(1.+.10*fullness*t)
+            # Broader lower pleats and an S-curve that fans out as the cloth
+            # releases around a knee; accents use exactly the same field.
             centre=angle+sweep*(.35*t+.65*t*t)
+            centre+=5.*math.sin(math.pi*t)*math.sin(math.radians(angle+40))
+            centre+=4.*fullness*t*t*math.sin(math.radians(angle))
             if highlight:
                 centre+=width*.60*q
                 half=width*.17*q
@@ -1873,6 +1932,8 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         # Both passes ride the same pelvis bone and wardrobe feature.
         shell = _trouser_seat(fig)
         opening_margin = hip_opening(fig)
+        if plan["tucked"]:
+            y0,_ = _waistband_bounds(fig)
         backing = ctx.new()
         backing.region(loft_region(ctx.view, shell, y0, fig.y_crotch, opening_margin), col)
         out.append(Part("pelvis__legwear_backing", "pelvis", min(zmap["far_leg_l"], zmap["near_leg_l"]) - 0.1,
@@ -1896,6 +1957,9 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         Hp, K, A = j[f"{side}_hip"], j[f"{side}_knee"], j[f"{side}_ankle"]
         calf = calf_profile(fig, side)
         thigh = thigh_profile(fig, side)
+        # A matching filled knee hub and separate silhouette backing avoid
+        # a transverse ink ring when either adjacent bone is in front.
+        knee_backing = ctx.new() if o.bottom == "trousers" and calf else None
         if o.bottom == "trousers" and o.fit == "baggy":
             # Wide work trousers: full through the thigh and the knee, the
             # cloth gathered in a round fold where the boot (or the ankle)
@@ -1915,7 +1979,8 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
                 # contained by the boot shaft instead of protruding below it.
                 loose = replace(calf.shell(2.6,.85),cloth="trousers",
                                 trouser_fullness=.50*fig.k,gather_at=gather)
-                tube3(ctx,pl,K,A,rk*1.05+2.6,ra+.85,col,round_b=False,profile=loose)
+                tube3(ctx,pl,K,A,rk*1.05+2.6,ra+.85,col,round_b=False,profile=loose,
+                      soft_joint=True,joint_backing=knee_backing)
                 _trouser_fold(ctx,pl,loose,col,gather-.05,.75)
             else:
                 aa, bb = segment(K,A,0.,gather)
@@ -1930,12 +1995,14 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             lower = replace(calf.shell(.95,1.15),cloth="trousers") if calf else None
             tube3(ctx, pu, Hp, K, rt + 0.5, knee_radius, col, joint_b=True, crease=0.,profile=upper)
             if upper:
-                _trouser_fold(ctx,pu,upper,col,.94,.2)
+                # Do not draw a full-width crease at every resting knee.
+                # Keep a restrained fold set back from the actual hinge.
+                _trouser_fold(ctx,pu,upper,col,.86,.05)
             else:
                 _limb_fold(ctx,pu,Hp,K,rt+.5,knee_radius,col,.23,at=.91)
             pl = ctx.new()
             tube3(ctx, pl, K, A, max(rk*1.05 + .6, rc+.6), ra + .9, col, round_b=False,
-                  profile=lower)
+                  profile=lower,soft_joint=True,joint_backing=knee_backing)
         elif o.bottom == "shorts":
             pu = ctx.new()
             aa, bb = segment(Hp, K, 0.0, 0.72)
@@ -1944,6 +2011,12 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             pl = ctx.new()
         else:
             pu, pl = ctx.new(), ctx.new()
+        if knee_backing is not None and knee_backing.els:
+            name = f"{depth}_leg_l__legwear"
+            out.append(Part(name+"_joint_backing", f"{depth}_leg_l",
+                            min(zmap["far_leg_l"],zmap["near_leg_l"])-.15,
+                            knee_backing.els, "Trouser knee silhouette", feature=feature,
+                            backing_for=name))
         for seg, p in (("leg_u", pu), ("leg_l", pl)):
             part = _part(f"{depth}_{seg}__legwear", f"{depth}_{seg}", zmap[f"{depth}_{seg}"] + LAYER["legwear"], p, f"Legwear - {depth} {seg}",
                          feature)

@@ -71,9 +71,18 @@ def soft_skirt_loft(fig, fitted):
     than introduce a local kink. The same loft feeds paint and pose fitting.
     """
     old = hanging_loft(fig, fitted, skirt=True)
-    top, bottom = old.top, old.bottom
+    return smooth_cloth_release(fig, fitted, old.section(old.top),
+                                old.section(old.bottom), [r.y for r in old.keys])
+
+
+def smooth_cloth_release(fig, fitted, waist, hem, heights, *, skirt=True):
+    """Fit a smooth waist-to-hem release to a sampled clearance envelope.
+
+    Shared by skirts and long tailored coats; the caller supplies the
+    attachment ring, cut hem and the garment/body envelope to clear.
+    """
+    top, bottom = waist.y, hem.y
     length = bottom-top
-    waist, hem = old.section(top), old.section(bottom)
     hip_end = min(bottom, fig.y_crotch)
     samples = [fitted.section(lerp(top, hip_end, i/64)) for i in range(1,65)]
     # A smooth front-loaded release provides hip clearance without a
@@ -111,10 +120,33 @@ def soft_skirt_loft(fig, fitted):
         cx,cz=centre(t)
         # Keep the rounded upper ring shape, then release into a round hem.
         # Never track the abrupt square-to-round transition at the crotch.
-        sq=lerp(max(waist.sq,2.4),2.0,smoothstep(.22,1.,t))
+        sq=lerp(max(waist.sq,2.4) if skirt else waist.sq,
+                2.0 if skirt else hem.sq,smoothstep(.22,1.,t))
         radius={axis:a+d*lerp(t,release(t),q) for axis,(a,d,q) in curves.items()}
         return replace(waist,y=y,cl=cx,cz=cz,sq=sq,**radius)
-    return GarmentLoft([r.y for r in old.keys],section)
+    return GarmentLoft(heights,section)
+
+
+def tailored_hanging_loft(fig, fitted, upper):
+    """A long open coat uses one smooth cut from its fitted waist outward.
+
+    Do not inherit the hip plateau/crotch kink of a leg-following garment.
+    Preserve the upper shell at the waist and blend its derivative through
+    a short attachment zone. The same shell is used by the overlap and
+    the hanging panels, including their opening and piping.
+    """
+    old = hanging_loft(fig, fitted)
+    top, bottom = old.top, old.bottom
+    heights = sorted({r.y for r in old.keys} | {top+.035*fig.T})
+    release = smooth_cloth_release(fig, upper, upper.section(top),
+                                   old.section(bottom), heights, skirt=False)
+    def section(y):
+        a,b=upper.section(y),release.section(y)
+        t=smoothstep(top,top+.035*fig.T,y)
+        return replace(b, **{n:lerp(getattr(a,n),getattr(b,n),t)
+                             for n in ('rx','rzf','rzb','cl','cz','sq')})
+    return GarmentLoft(heights,section)
+
 
 def _local(point, origin, rotation):
     x, y = point[0]-origin[0], point[1]-origin[1]
@@ -183,7 +215,7 @@ def trailing_hair_angle(world, rest, view, *, px_per_cm):
     return max(-11.,min(11.,-.45*head+trail))
 
 
-def skirt_channels(world, rest, *, px_per_cm: float) -> dict[str, float]:
+def skirt_channels(world, rest, *, px_per_cm: float, soft=False) -> dict[str, float]:
     """A closed dress is one continuous shell, not two coat tails.
 
     Keep the common waist pivot, take the mean lateral displacement of the
@@ -202,9 +234,36 @@ def skirt_channels(world, rest, *, px_per_cm: float) -> dict[str, float]:
     # Long strides release fabric at the hem instead of rotating the front
     # and rear edges away from each other. Ordinary walking stays full-length.
     gather = min(.12, .18*max(0., spread-.32))
+    if soft:
+        # During a wide step the lower folds gather and release, rather
+        # than swinging the whole skirt like a single stiff pendulum.
+        swing *= 1.-.24*smoothstep(.30,.95,spread)
+        gather = min(.13, .13*smoothstep(.24,.90,spread))
     compression = min(1., max(.58, max(a[1],b[1])+.045-gather))
     return {SKIRT_BONE: max(-12.,min(12.,swing)),
             f'bone.{SKIRT_BONE}.scale_y': compression}
+
+
+class FlowingSkirtLoft(GarmentLoft):
+    """A waist-matched loft with gentle curved hem and stride release.
+
+    The angular displacement is zero above the lower half. It is applied
+    at every surface sample, including trim, outlines and pose-fit rows.
+    """
+    def __init__(self, heights, section, scale, front, rear):
+        super().__init__(heights,section)
+        self.scale, self.release = scale, (front,rear)
+
+    def _at(self, k, alpha, sa, ca, out):
+        x,y,z=super()._at(k,alpha,sa,ca,out)
+        t=smoothstep(.48,1.,(k.y-self.top)/(self.bottom-self.top))
+        f,b=self.release
+        # The eased, asymmetric release follows whichever knee needs room.
+        # Keep the long gown modestly curved even in the neutral shape.
+        ripple=.50*math.cos(math.radians(4*alpha+18))+.23*math.cos(math.radians(7*alpha-24))
+        # A released side lifts gently; the opposite hem remains weighted.
+        rise=.68*(f*max(0.,ca)**2+b*max(0.,-ca)**2)
+        return x,y+self.scale*t*(ripple-rise),z
 
 
 def skirt_shapes(fig, loft):
@@ -218,7 +277,8 @@ def skirt_shapes(fig, loft):
     base = soft_skirt_loft(fig, loft) if soft else hanging_loft(fig, loft, skirt=True)
     for front, rear in SKIRT_SHAPES:
         if front == rear == 0:
-            yield base
+            yield (FlowingSkirtLoft([r.y for r in base.keys],base.section,fig.k,0,0)
+                   if soft else base)
             continue
         def section(y, f=front, b=rear):
             r = base.section(y)
@@ -232,7 +292,9 @@ def skirt_shapes(fig, loft):
             return replace(r, rx=r.rx+3.5*max(f,b)*fig.k*gain,
                            rzf=r.rzf+12.*f*fig.k*gain,
                            rzb=r.rzb+12.*b*fig.k*gain)
-        yield GarmentLoft([r.y for r in base.keys], section)
+        heights=[r.y for r in base.keys]
+        yield (FlowingSkirtLoft(heights,section,fig.k,front,rear) if soft
+               else GarmentLoft(heights,section))
 
 
 def _outline_rows(view, loft, pivot, *, solid=True):
@@ -324,7 +386,22 @@ def skirt_shape_channels(world, rest, fig, profiles, channels, *, px_per_cm):
     errors=[error(p) for p in profiles]
     # Permit a sub-outline-width tolerance. Prefer the least released
     # shape, with deterministic ordering among equally suitable variants.
-    index=next((i for i,e in enumerate(errors) if e<=.45*fig.k),None)
+    eligible=[i for i,e in enumerate(errors) if e<=.45*fig.k]
+    index=eligible[0] if eligible else None
+    if index is not None and fig.spec.outfit.bottom_cut == "soft_flared":
+        # Coverage still takes precedence. Give the hem a modest release
+        # in energetic poses even when the base silhouette already fits.
+        # A quiet or resting pose retains the fitted neutral variant.
+        a,b=_leg_samples(world,rest,SKIRT_BONE)
+        spread=abs(a[0]-b[0])/max(12.*px_per_cm,(a[2]+b[2])*.5)
+        compression=max(0.,1.-max(a[1],b[1]))
+        activity=max(spread,1.5*compression)
+        desired=1 if activity>.40 else 0
+        if activity>.90: desired=2
+        if desired:
+            # Prefer the smallest additional release. Never trade leg
+            # coverage for motion or introduce a partly visible shape.
+            index=next((i for i in eligible if sum(SKIRT_SHAPES[i])>=desired),index)
     if index is None:
         index=min(range(len(errors)),key=errors.__getitem__)
     return {name:float(i==index) for i,name in enumerate(SKIRT_VIS)}
