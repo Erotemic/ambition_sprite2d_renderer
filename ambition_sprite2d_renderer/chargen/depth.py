@@ -66,6 +66,13 @@ class BodyDepthFrame:
         local = _sidebend(_sagittal(sub3(point, self.waist), self.pose.lean), self.pose.side)
         return self.pelvis_point(add3(self.waist, local))
 
+    def trunk_local(self, point: Vec3) -> Vec3:
+        """Inverse of trunk_point, including pelvis spin and side bend."""
+        rel = sub3(point, add3(self.hip, self.pose.root))
+        pelvis = add3(self.hip, _sagittal(rel, -self.pose.spin))
+        rel = _sidebend(sub3(pelvis, self.waist), -self.pose.side)
+        return add3(self.waist, _sagittal(rel, -self.pose.lean))
+
     def torso_center(self, y: float) -> Vec3:
         ring = self.fig.torso.section(y)
         return self.trunk_point((ring.cl, y, ring.cz))

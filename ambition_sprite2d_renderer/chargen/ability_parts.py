@@ -36,6 +36,20 @@ def ability_part(ctx, name, paint, *, anchor='head', offset=(0., 0.), size=1., z
     return Part(name,anchor,z,[SvgFragment(paint(k),tf)],name.replace('_',' '),'ability_'+name+'_vis',0)
 
 
+def ground_part(ctx, name, paint, *, at, size=1., z=80.):
+    """Editable effect planted in stage space rather than dragged by a hand.
+
+    ``at`` is in the same world cm as a WorldHand goal. The projected compiler
+    cancels pelvis motion on the shared stage_ground auxiliary bone.
+    """
+    point=ctx.p(at)
+    x,y=ctx.cv.xy(point); scale=ctx.fig.hh/25.4*ctx.cv.unit
+    k=VectorKit(f'ability-{ctx.view.key}-{name}')
+    tf=f'translate({x:.6f} {y:.6f}) scale({scale*size:.8f})'
+    return Part(name,'stage_ground',z,[SvgFragment(paint(k),tf)],name.replace('_',' '),
+                'ability_'+name+'_vis',0,attachment=('pelvis',ctx.p((0.,0.,0.))),depth_layer='fixed')
+
+
 def glyph(k, symbols, size, fill, dark, strokes):
     """Shared font-independent stroke vocabulary, also used by legacy effects."""
     wide,gap=size*.6,size*.3

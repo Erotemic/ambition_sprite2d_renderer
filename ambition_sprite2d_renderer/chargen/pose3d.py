@@ -94,6 +94,21 @@ class Foot:
 
 
 @dataclass(frozen=True)
+class WorldHand:
+    """Authoring-only wrist goal in the fixed stage frame (cm, y down).
+
+    Weight blends a normal trunk-relative reach into the stage-relative one.
+    The projected compiler resolves it per sample, without a runtime IK track.
+    """
+    at: Vec3
+    weight: float = 1.0
+
+    def __post_init__(self):
+        if len(self.at)!=3 or not all(math.isfinite(v) for v in self.at) or not 0. <= self.weight <= 1.:
+            raise ValueError('invalid world hand target')
+
+
+@dataclass(frozen=True)
 class Pose:
     """One key pose. Angles in degrees; a positive lean tips the trunk
     forward, a positive side bend tips it to the character's left, a positive
@@ -109,6 +124,7 @@ class Pose:
     #: Face channels (``face.face_channels``) and hand shapes, held as data.
     face: Mapping[str, float] = field(default_factory=dict)
     extra: Mapping[str, float] = field(default_factory=dict)
+    world_hands: Mapping[str, WorldHand] = field(default_factory=dict)
 
 
 def _lerp3(a: Vec3, b: Vec3, t: float) -> Vec3:
@@ -172,9 +188,16 @@ def blend(a: Pose, b: Pose, t: float, rest: "RestFrame", *, item_arc: bool = Fal
     # whole set of authored effect switches on the same key boundary.
     extra = {k: ((a if t < .5 else b).extra.get(k,0.) if k.startswith('ability_') and k.endswith('_vis')
                  else _lerp(a.extra.get(k, 0.0), b.extra.get(k, 0.0), t)) for k in set(a.extra) | set(b.extra)}
+    world_hands = {}
+    for side in a.world_hands.keys() | b.world_hands.keys():
+        ga, gb = a.world_hands.get(side), b.world_hands.get(side)
+        pa = ga.at if ga else gb.at
+        pb = gb.at if gb else ga.at
+        world_hands[side] = WorldHand(_lerp3(pa, pb, t),
+                                      _lerp(ga.weight if ga else 0., gb.weight if gb else 0., t))
     return Pose(
         root=_lerp3(a.root, b.root, t), spin=_lerp(a.spin, a.spin + _wrap(b.spin - a.spin), t), lean=_lerp(a.lean, b.lean, t), side=_lerp(a.side, b.side, t),
-        head=(_lerp(a.head[0], b.head[0], t), _lerp(a.head[1], b.head[1], t)), hands=hands, feet=feet, face=face, extra=extra,
+        head=(_lerp(a.head[0], b.head[0], t), _lerp(a.head[1], b.head[1], t)), hands=hands, feet=feet, face=face, extra=extra, world_hands=world_hands,
     )
 
 
@@ -422,6 +445,8 @@ class ViewSolver:
 
     def solve(self, pose: Pose, *, stage: bool = False, rest_legs: bool = False,
               defer_cloth: bool = False) -> Dict[str, float]:
+        if pose.world_hands or pose.extra.get('projected_trunk',0.):
+            raise ValueError('world hand targets and trunk projection require the projected compiler')
         v = self.view
         stage_view = VIEW_BY_KEY["side"] if stage else v
         body = self.body_channels(pose, stage=stage)

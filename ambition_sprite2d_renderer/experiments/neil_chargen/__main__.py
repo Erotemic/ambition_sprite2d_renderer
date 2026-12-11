@@ -12,10 +12,11 @@ from ...chargen.ability_parts import ability_part, visible, pointing_hand_parts
 from ...targets.characters import neil_ongras_turfson as old
 from ...chargen.spec import Body, CharacterSpec, Face, Hair, Outfit, Palette, check
 from .cartoon_head import head_parts
+from .ground_moves import GROUND_CLIPS, GROUND_SEAMS, ground_art, ground_clips
 
 REVIEW_CLIPS=('idle','walk','talk','think','interact','run','crouch','jump')
 
-SPECIAL_CLIPS = ('point_sky','cosmic_lecture')
+SPECIAL_CLIPS = ('point_sky','cosmic_lecture',*GROUND_CLIPS)
 REVIEW_CLIPS += SPECIAL_CLIPS
 
 def character_spec():
@@ -71,6 +72,7 @@ def motion_library(fig):
                lean=-4.,face='look_up',vis=v,opened=(1.,1.))
         lecture.append(visible(p,**{f'cosmos_{j}':i==j for j in range(4)}))
     clips['cosmic_lecture']=Clip('cosmic_lecture',20,66,True,_cycle(lecture),'front_3q','social')
+    clips.update(ground_clips(k,rest))
     return clips
 
 
@@ -90,8 +92,8 @@ def ability_art(ctx,zmap):
 
 def write(out_dir,*,views=VIEWS,clips=REVIEW_CLIPS):
     spec=character_spec(); library=motion_library(build(spec))
-    callback=partial(limb_projection.compile_clips,mode='readable',library=library,authored_clips=SPECIAL_CLIPS)
-    with extras.using(head=head_parts,post_head=(ability_art,pointing_hand_parts)):
+    callback=partial(limb_projection.compile_clips,mode='readable',library=library,authored_clips=SPECIAL_CLIPS,seams=GROUND_SEAMS)
+    with extras.using(head=head_parts,post_head=(ability_art,ground_art,pointing_hand_parts)):
         files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,
                                   clips_by_view={v.key:tuple(clips) for v in views})
     limb_projection.prepare_art(files.svg_path,files.rigs,mode='readable')

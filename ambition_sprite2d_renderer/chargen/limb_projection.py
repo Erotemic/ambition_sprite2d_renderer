@@ -9,6 +9,7 @@ transform pins or stage turns until those contracts have been integrated.
 from __future__ import annotations
 
 from copy import deepcopy
+from dataclasses import replace
 import json
 import math
 from pathlib import Path
@@ -16,6 +17,7 @@ import xml.etree.ElementTree as ET
 
 from .geometry import add3, sub3, scale3, norm3, smoothstep
 from .depth import BodyDepthFrame, DepthSorter
+from .ground_contact import fit_contact_ray
 from .pose3d import ViewSolver, Foot, SIDES, _rot2, _angle, _wrap, solve_reachable3 as solve3
 from .drape import (sewn_open_coat, PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
                     skirt_shape_channels)
@@ -182,22 +184,59 @@ class ProjectedSolver(ViewSolver):
             raise ValueError('projected FK preview does not yet support stage turns or item IK')
         # Keep native body/head/face/hand-shape authoring. Discard the old
         # fixed-length 2D IK targets and depth decisions, not the motions.
-        out=super().solve(pose,stage=False,defer_cloth=True)
+        legacy_pose=pose
+        if pose.world_hands or 'projected_trunk' in pose.extra:
+            legacy_pose=replace(pose,world_hands={},extra={k:v for k,v in pose.extra.items()
+                                                         if k!='projected_trunk'})
+        out=super().solve(legacy_pose,stage=False,defer_cloth=True)
         for key in tuple(out):
             if key.startswith(('near_hand_','far_hand_','near_foot_','far_foot_')) and key.endswith(('_x','_y','_bend','_lift','_pitch','_wrist','_item','_two')):
                 del out[key]
             elif key.startswith('depth_group.'):
                 del out[key]
         body=self.body_channels(pose)
-        world,_=self.fk.solve('rest',0.,sampled_channels=body)
         df=BodyDepthFrame(self.fig,pose,self.view); j=self.fig.joints
+        weight=pose.extra.get('projected_trunk',0.)
+        if not 0. <= weight <= 1.:
+            raise ValueError('projected trunk weight must be between zero and one')
+        if weight:
+            # Deep reaches need the projected spine length, not a rigid
+            # upright torso merely rotated by a fraction of its 3D lean.
+            # This opt-in squash preserves torso width; translate the direct
+            # child joints by the same local affine transform as the art.
+            a=self._project_delta(j['waist'],j['neck'])
+            b=self._project_delta(df.trunk_point(j['waist']),df.trunk_point(j['neck']))
+            ratio=max(.25,min(1.2,math.hypot(*b)/max(1.e-9,math.hypot(*a))))
+            desired=_wrap(_angle(b)-_angle(a)-body['pelvis'])
+            body['torso']+=weight*_wrap(desired-body['torso'])
+            sy=1.+weight*(ratio-1.)
+            body['bone.torso.scale_y']=sy
+            for name,bone in self.sk.bones.items():
+                if bone.parent=='torso':
+                    body[f'bone.{name}.y']=bone.offset[1]*(sy-1.)
+            out.update(body)
+        world,_=self.fk.solve('rest',0.,sampled_channels=body)
         samples={}
         for depth,side in SIDES:
             hand=pose.hands.get(side) or self.rest.rest_hand(side)
             chain=self.chains.get(f'{depth}_hand')
             if chain:
                 up,lo=chain['upper'],chain['lower'];s=j[f'{side}_shoulder']
-                if side not in pose.hands:
+                goal=pose.world_hands.get(side)
+                if goal is not None and goal.weight>0.:
+                    # Correct for the 2D trunk approximation, just as the
+                    # planted ankle does below. Then solve with real lengths.
+                    gx,gy=self.to_frame(self.view.project(goal.at))
+                    want=(float(self.frame['center_x'])+gx,float(self.frame['ground_y'])+gy)
+                    actual=_add(world[up].origin,self._project_delta(df.trunk_point(s),goal.at))
+                    dx,dy=_mul(_sub(want,actual),1/self.px)
+                    corrected=add3(goal.at,(dx*self.view.c,dy,dx*self.view.s))
+                    corrected=fit_contact_ray(self.view,df.trunk_point(s),corrected,
+                                              (self.rest.ua[side]+self.rest.fa[side])*.999)
+                    target=df.trunk_local(corrected)
+                    at=add3(scale3(hand.at,1.-goal.weight),scale3(sub3(target,s),goal.weight))
+                    hand=replace(hand,at=at)
+                if side not in pose.hands and goal is None:
                     e,w=j[f'{side}_elbow'],j[f'{side}_wrist']
                 else:
                     e,w=solve3(s,add3(s,hand.at),self.rest.ua[side],self.rest.fa[side],hand.pole,
@@ -250,6 +289,14 @@ class ProjectedSolver(ViewSolver):
             self._encode(out,world,leg,K,A,pitch=pitch)
             samples[up]=df.leg(h,k,body=False);samples[lo]=df.leg(k,a,body=False)
             samples[f'{depth}_leg_foot']=df.leg(a,add3(a,toe),body=False)
+        # Stage art uses a conventional auxiliary bone; cancel pelvis motion
+        # and rotation in its local channels so the patch stays planted.
+        if 'stage_ground' in self.sk.bones:
+            name='stage_ground';bone=self.sk.bones[name]
+            parent=world[bone.parent];rest=self.fk_rest[name]
+            offset=_sub(_rot2(_sub(rest.origin,parent.origin),-parent.angle),bone.offset)
+            out[f'bone.{name}.x'],out[f'bone.{name}.y']=offset
+            out[name]=rest.angle-parent.angle-bone.rest_angle
         out.update(self.projected_depth.resolve(samples, geometric_arms=
                                               pose.extra.get('geometric_arm_depth',0.)>=.5))
         out.pop('geometric_arm_depth',None)

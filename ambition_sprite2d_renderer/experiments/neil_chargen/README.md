@@ -26,9 +26,21 @@ Idle uses the common waist-contact solver; talk uses two independently timed
 open-hand gestures with the shared 3D arm solver. Walk and other basic actions
 use the ordinary CharGen library. The entry point now also emits
 `point_sky` (the native pointing hand and stars) and `cosmic_lecture`
-(a loop of raised-arm gestures and celestial diagrams). The planet painter
-is shared with the original target. The original kneel, touch-grass,
-grass-sweep, celebration and other combat/special reactions are pending.
-Ground-contact gestures should use a shared contact-aware pose rather than
-manual screen-space hand placement. The production target remains intact.
-The experiment entry point installs the authored face painters and effects.
+(a loop of raised-arm gestures and celestial diagrams). The planet painter is shared with the original target.
+
+`kneel` lowers onto one knee; `touch_grass` brushes a planted tuft in a loop;
+`grass_sweep` sweeps it aside and returns to the same contact pose. The new
+`kneel_end` reverses the descent back to idle. All three transitions anchor
+their endpoint to the appropriate idle/contact loop. The grass is stage art,
+not a hand prop, and its base stays fixed during pelvis motion. The glint and
+spray are authored vector alternatives, not runtime grass spawning.
+
+Shared authoring helpers in `chargen.ground_contact` derive a kneeling base
+from leg lengths and an optional stage-relative wrist target. The projected
+FK compiler resolves the target at each sample, preserving segment lengths;
+`projected_trunk` opts into torso foreshortening and matching attachment
+positions for deep reaches. The helpers are authoring approximations, not a
+runtime ground IK or collision controller. Unreachable contacts are clamped.
+Other characters and ordinary clips retain the previous pose policy unless
+they opt in. Celebration and other combat/special reactions are pending.
+The production target remains intact.
