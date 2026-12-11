@@ -250,7 +250,7 @@ def draw_spectral_slash(layer: Image.Image, shoulder: Point, u: float) -> None:
     r_out, r_in = 44.0, 30.0
     sweep_end = -70.0 + 170.0 * u
     sweep_start = sweep_end - 110.0
-    fade = 1.0 - max(0.0, (u - 0.7) / 0.3)
+    fade = 1.0 - 0.65 * max(0.0, (u - 0.7) / 0.3)
     pts_out, pts_in = [], []
     for k in range(25):
         a = math.radians(sweep_start + (sweep_end - sweep_start) * k / 24.0)
@@ -458,7 +458,13 @@ ACTOR_METADATA = {
     },
     "visual": {"default_pose": "idle", "portrait": {"animation": "idle", "frame": 0}},
     "tags": ["math", "spectral", "enemy", "hylberts_hotel"],
-    "animation_bindings": {"default": {"animation": "idle", "events": []}},
+    "animation_bindings": {
+        "default": {"animation": "idle", "events": []},
+        "action.melee.primary": {"animation": "attack_side", "events": [
+            {"t": 8 / 16, "event": "hitbox_active_start", "source": "decomposing_specter.claw"},
+            {"t": 11 / 16, "event": "hitbox_active_end", "source": "decomposing_specter.claw"},
+        ]},
+    },
 }
 
 

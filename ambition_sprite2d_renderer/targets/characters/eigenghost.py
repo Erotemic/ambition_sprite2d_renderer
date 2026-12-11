@@ -44,7 +44,9 @@ _glow = partial(paint_blurred_overlay, scale=SUPER, premultiplied=False)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 100),
-    ("attack_side", 8, 70),
+    ("fly", 8, 100),
+    ("brain_windup", 6, 50),
+    ("attack_side", 10, 70),
     ("hurt", 3, 90),
     ("block", 10, 90),
     ("death", 7, 110),
@@ -81,7 +83,13 @@ ACTOR_METADATA = {
     },
     "visual": {"default_pose": "idle", "portrait": {"animation": "idle", "frame": 0}},
     "tags": ["math", "spectral", "enemy"],
-    "animation_bindings": {"default": {"animation": "idle", "events": []}},
+    "animation_bindings": {
+        "default": {"animation": "idle", "events": []},
+        "action.melee.primary": {"animation": "attack_side", "events": [
+            {"t": 4 / 10, "event": "hitbox_active_start", "source": "eigenghost.vector"},
+            {"t": 6 / 10, "event": "hitbox_active_end", "source": "eigenghost.vector"},
+        ]},
+    },
 }
 
 
@@ -268,16 +276,19 @@ def _render_frame(animation: str, frame_index: int, nframes: int) -> Image.Image
     # under the same warp, so they always agree with the shape.
     args = dict(cx=cx, cy=cy + bob, lam1=MAJOR, lam2=MINOR, hem=HEM_DROP, phase=t * math.tau, arm1=UNIT_ARM, arm2=UNIT_ARM,
                 glow=0.7 + 0.3 * breathe, squint=0.0, alpha=1.0, eig_x=1.0 + 0.04 * breathe, eig_y=1.0 - 0.04 * breathe)
-    if animation == "walk":
+    if animation in ("walk", "fly"):
         args.update(cx=cx + 1.5 * math.sin(t * math.tau), phase=t * math.tau * 2.0, eig_x=1.08 + 0.04 * breathe, eig_y=0.95)
+    elif animation == "brain_windup":
+        args.update(eig_x=0.82 + 0.025 * breathe, eig_y=1.14, glow=0.87 + 0.10 * breathe, squint=0.36)
     elif animation == "attack_side":
-        # Wind up (it squeezes across, swells up), then lance: across grows.
-        if u < 0.4:
-            k = u / 0.4
-            args.update(eig_x=1.0 - 0.25 * k, eig_y=1.0 + 0.2 * k, glow=0.7 + 0.3 * k, squint=0.5 * k)
+        if frame_index < 4:
+            k = frame_index / 3.0
+            args.update(eig_x=1.0 - 0.25 * k, eig_y=1.0 + 0.2 * k, glow=0.75 + 0.25 * k, squint=0.5 * k)
+        elif frame_index < 6:
+            args.update(eig_x=(1.88, 2.15)[frame_index - 4], eig_y=0.72, glow=1.0, squint=0.5)
         else:
-            k = math.sin(min(1.0, (u - 0.4) / 0.35) * math.pi * 0.5) * (1.0 - max(0.0, (u - 0.75) / 0.25) * 0.7)
-            args.update(eig_x=1.0 + 1.2 * k, eig_y=1.0 - 0.3 * k, glow=1.0, squint=0.5)
+            k = 1.0 - (frame_index - 6) / 3.0
+            args.update(eig_x=1.0 + 0.56 * k, eig_y=1.0 - 0.22 * k, glow=0.7 - 0.2 * k, squint=0.3 * k)
     elif animation == "hurt":
         jolt = (1.0 - u)
         args.update(eig_x=1.0 + 0.3 * jolt, eig_y=1.0 - 0.3 * jolt, cx=cx - 3.0 * jolt, squint=0.9, glow=0.4)

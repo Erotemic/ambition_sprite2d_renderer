@@ -56,6 +56,8 @@ _glow = partial(paint_blurred_overlay, scale=SUPER, premultiplied=False)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 110),
+    ("fly", 8, 110),
+    ("brain_windup", 6, 50),
     ("attack_side", 14, 60),
     ("split", 10, 70),
     ("hurt", 3, 90),
@@ -366,9 +368,12 @@ def _pose_for(animation: str, i: int, n: int) -> Pose:
                 upper=(-22.0 + 5 * w, -158.0 - 5 * w), lower=(34.0 - 4 * w, 146.0 + 4 * w), core_glow=0.65 + 0.2 * w)
     if animation == "idle":
         return base
-    if animation == "walk":
+    if animation in ("walk", "fly"):
         return replace(base, halo_tilt=-24.0 + 6 * w, centre=(84.0 + 3 * w, 74.0), ribbon_back=0.35,
                        upper=(-30.0, -150.0), lower=(46.0, 132.0), crest=-80.0)
+    if animation == "brain_windup":
+        return replace(base, halo_tilt=-32.0 + 2.0 * w, ribbon_back=0.1, core_glow=0.89 + 0.10 * w,
+                       upper=(-16.0, -164.0), vibration=0.6)
     if animation == "attack_side":
         if i <= 4:  # telegraph: the ring tilts, the shards draw in, the core flares
             k = i / 4.0
@@ -414,7 +419,13 @@ ACTOR_METADATA = {
     },
     "visual": {"default_pose": "idle", "portrait": {"animation": "idle", "frame": 0}},
     "tags": ["math", "spectral", "enemy", "hylberts_hotel"],
-    "animation_bindings": {"default": {"animation": "idle", "events": []}},
+    "animation_bindings": {
+        "default": {"animation": "idle", "events": []},
+        "action.melee.primary": {"animation": "attack_side", "events": [
+            {"t": 5 / 14, "event": "hitbox_active_start", "source": "spectral_perturbation.core"},
+            {"t": 9 / 14, "event": "hitbox_active_end", "source": "spectral_perturbation.core"},
+        ]},
+    },
 }
 
 
