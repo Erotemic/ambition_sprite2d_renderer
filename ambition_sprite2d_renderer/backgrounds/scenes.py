@@ -30,6 +30,7 @@ draws no part of it.
 """
 
 from __future__ import annotations
+import math
 
 from . import history_agriculture_cards
 
@@ -69,6 +70,8 @@ from . import industry_cards
 from . import subterranean_cards
 from . import basement_foundry, hub_city, undertown
 from . import math_cards
+from . import layering_exhibit
+from . import hotel_depth
 
 from . import pvn_cards
 
@@ -429,6 +432,17 @@ LAYER_SOURCES = {
     "foundry_furnace_recesses": ("far_backplate", basement_foundry.furnace_recesses),
     "foundry_steel_framing": ("near_background", basement_foundry.steel_framing),
     "math_clear_sky": ("sky", math_cards.math_clear_sky),
+    "depth_exhibit_city": ("sky", layering_exhibit.distant_tower),
+    "depth_exhibit_garden": ("near_background", layering_exhibit.garden_tower),
+    "depth_exhibit_tower": (FOREGROUND, layering_exhibit.foreground_tower),
+    "hotel_town_dusk": ("sky", hotel_depth.town_at_dusk),
+    "hotel_arcade_depth": ("near_background", hotel_depth.hotel_arcades),
+    "hotel_reception_canopy": (FOREGROUND, hotel_depth.reception_canopy),
+    "hotel_theatre_loges": ("sky", hotel_depth.theatre_loges),
+    "hotel_theatre_canopy": (FOREGROUND, hotel_depth.theatre_canopy),
+    "hotel_spectral_distance": ("sky", hotel_depth.spectral_distance),
+    "hotel_spectral_arcade": ("near_background", hotel_depth.spectral_arcade),
+    "hotel_spectral_canopy": (FOREGROUND, hotel_depth.spectral_canopy),
     "math_polyhedral_ridges": ("far_backplate", math_cards.math_polyhedral_ridges),
     "math_terraced_quarters": ("far_backplate", math_cards.math_terraced_quarters),
     "math_academic_courts": ("near_background", math_cards.math_academic_courts),
@@ -698,6 +712,44 @@ def view(layers: dict[str, Image.Image], size: tuple[int, int] = (1280, 720), ca
         image = layers[key].resize((int(panel), int(panel)), Image.BILINEAR)
         box = (int(centre[0] - w * 0.5), int(centre[1] - h * 0.5))
         out.alpha_composite(image.crop((box[0], box[1], box[0] + w, box[1] + h)))
+    return out
+
+
+def spatial_view(layers, size, room_size, height, camera, placements):
+    """Draw a head-on preview at a fixed height on the play plane."""
+    width = height * size[0] / size[1]
+    pixels_per_unit = size[1] / height
+    tan_half_fov = math.tan(math.radians(11))
+    eye = height / (2 * tan_half_fov)
+    design_eye = 320 / (2 * tan_half_fov)
+    out = Image.new("RGBA", size, (0, 0, 0, 255))
+    for key, (panel_scale, factor, _) in RUNTIME.items():
+        if layers.get(key) is None:
+            continue
+        if key in placements:
+            place = placements[key]
+            x, y = place["center"]
+            panel_w, panel_h = place["extent"]
+            depth = place["depth"]
+        else:
+            x, y = 0, 0
+            depth = -140 if key == FOREGROUND else 150 * (1 / factor - 1)
+            extra = depth / design_eye
+            span = max(568 * panel_scale * (1 + extra),
+                       room_size[0] + 568 * max(extra, 0),
+                       room_size[1] + 320 * max(extra, 0))
+            panel_w, panel_h = span, span
+        if eye + depth <= 1:
+            continue
+        scale = eye / (eye + depth)
+        screen_scale = scale * pixels_per_unit
+        drawn = layers[key].resize(
+            (max(1, round(panel_w * screen_scale)), max(1, round(panel_h * screen_scale))),
+            Image.BILINEAR,
+        ).convert("RGBA")
+        left = round((x - camera[0] - panel_w / 2) * screen_scale + width * pixels_per_unit / 2)
+        top = round((camera[1] - y - panel_h / 2) * screen_scale + size[1] / 2)
+        out.alpha_composite(drawn, (left, top))
     return out
 
 
