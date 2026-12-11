@@ -1340,7 +1340,15 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
     else:
         edge = opening_edge(fig, lo, 16., 0.)
     def open_edge(y):
-        return edge(y) + 25.*smoothstep(top+.06*fig.T if tailored else top, hem, y)
+        if not tailored:
+            return edge(y) + 25.*smoothstep(top, hem, y)
+        start = top + .045*fig.T
+        u = max(0., min(1., (y-start)/max(hem-start, 1e-6)))
+        # A period coat should leave the waist cleanly, then fall in a
+        # straighter diagonal toward the hem. A pure smoothstep makes the
+        # front edge look pinched at the belly and kicked out below.
+        release = 6.*smoothstep(0., .18, u) + 18.*u
+        return edge(y) + release
     result = []
     for name, center, front, side in (("right", -65., True, -1.),
                                      ("left", 65., True, 1.),

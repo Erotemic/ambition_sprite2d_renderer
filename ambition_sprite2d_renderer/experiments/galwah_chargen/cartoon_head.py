@@ -9,6 +9,47 @@ from ...targets.characters import galwah as old
 from ...targets.characters import _person_rig as R
 
 
+# The three-quarter legacy cel is the design authority. Its angular crown
+# has a swept-back left tip, two tall central locks and a shorter right tip.
+# The frontal drawing exposes the same locks across the forehead; the rear
+# reverses their left/right order rather than inventing a rounded hairstyle.
+_CROWN = ((-9.5,-8.),(-11.2,-12.1),(-6.9,-11.6),(-5.2,-16.),
+          (-1.8,-12.8),(1.8,-16.6),(4.7,-12.9),(8.1,-14.7),
+          (10.1,-9.),(8.2,-5.),(-8.8,-5.))
+_SIDE_LOCKS = (
+    ((-8.7,-5.5),(-10.8,-1.5),(-8.6,.3),(-10.,3.8),(-6.6,2.3),(-6.8,-4.)),
+    ((8.3,-6.),(10.6,-3.5),(8.8,-.7),(9.8,2.9),(6.7,1.8),(6.4,-4.)),
+)
+
+
+def angular_crown(d, kit, *, rear=False):
+    """The same angular crown and temple locks, viewed from either end."""
+    sign = -1. if rear else 1.
+    kit.oval(d, kit.at(0.,-5.8),9.5,8.3,old.WHITE)
+    for points in (_CROWN,*_SIDE_LOCKS):
+        kit.poly(d,[kit.at(sign*x,y) for x,y in points],old.WHITE)
+
+
+def front_painters(kit):
+    # Keep the original frontal skull, ears, nose and facial channels.
+    # Only the hair silhouette, hairline and strands change.
+    def hair(d):
+        kit.poly(d,[kit.at(x,y) for x,y in ((-20.,-26.),(20.,-26.),(20.,4.),
+            (7.6,4.),(7.0,-3.4),(5.8,-5.7),(3.6,-7.6),(1.,-5.9),
+            (-2.4,-8.2),(-5.8,-5.7),(-7.1,-3.6),(-7.6,4.),(-20.,4.))],old.HAIR)
+        for line in (((-8.7,-7.),(-5.2,-12.),(-2.,-10.7)),
+                     ((-2.,-10.7),(1.7,-13.8),(5.8,-10.)),
+                     ((3.4,-7.),(5.8,-10.)),((-8.1,-4.),(-9.1,-.9)),
+                     ((8.1,-5.),(8.8,-1.7))):
+            kit.line(d,[kit.at(*q) for q in line],old.HAIR_LIGHT,.6)
+    head=R.make_front_head(kit,('galwah',),old.SKIN,old.SKIN_DEEP,
+        wide=7.8,jaw=6.,chin=4.,ears=old.SKIN,
+        shape=lambda d:angular_crown(d,kit),hair=hair,
+        face=lambda d:old._front_nose(d,kit))
+    _,eyes,brows,mouth=old.front_painters(kit)
+    return head,eyes,brows,mouth
+
+
 def side_painters(kit):
     def hair(d):
         kit.poly(d,[kit.at(x,y) for x,y in ((-20.,-26.),(20.,-26.),(20.,-7.),
@@ -30,12 +71,12 @@ def side_painters(kit):
 
 
 def rear_head(kit, view):
-    """A rounded skull, uncovered nape and the same uneven crown."""
+    """A rounded skull, uncovered nape and the reflected angular crown."""
     oblique=view=='back_3q'
     def shape(d):
         kit.oval(d,kit.at(0.,-2.),7.8,9.3,old.WHITE)
         kit.oval(d,kit.at(0.,3.4),6.,7.4,old.WHITE)
-        old._front_hair_shape(d,kit)
+        angular_crown(d,kit,rear=True)
         for x in (-1.,1.):
             if not oblique or x==1.:
                 kit.oval(d,kit.at(7.7*x,1.),1.9,2.9,old.WHITE)
@@ -70,7 +111,7 @@ def head_parts(ctx, parts, joints):
         add('head',50,rear_head(kit,view))
         return out
     if view=='front':
-        painters=old.front_painters(kit); centers=((-3.4,-.6),(3.4,-.6))
+        painters=front_painters(kit); centers=((-3.4,-.6),(3.4,-.6))
     elif view=='front_3q':
         painters=old.head_painters(kit); centers=((1.6,-.4),(7.,-.6))
     else:

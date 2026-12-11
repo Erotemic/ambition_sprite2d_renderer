@@ -44,6 +44,29 @@ def town_at_dusk(art):
     return layer
 
 
+def city_overlook(art, sky, wall, trim, shadow, windows, moon):
+    c = SceneryCanvas(art)
+    c.oval(.65, .30, .070, .070, (*moon, 58))
+    c.oval(.65, .30, .025, .025, moon)
+    for i, y in enumerate((.42, .53, .48, .39, .46, .51, .38, .51, .43, .50, .44)):
+        tower(c, i*.095, y, .098, .84, wall, trim, shadow, windows, seed=i*11)
+    layer = art.over(art.opaque(art.ramp(sky)), c.layer())
+    art.grain(layer, "hotel city overlook", .55)
+    return layer
+
+
+def corridor_dawn(art):
+    return city_overlook(art, [(0, (77, 88, 127)), (.43, (195, 132, 127)), (.75, (230, 169, 117)),
+                               (1, (64, 63, 90))], (108, 75, 89), (156, 103, 99),
+                         (74, 55, 79), (224, 169, 113), (251, 221, 166))
+
+
+def corridor_moonlight(art):
+    return city_overlook(art, [(0, (13, 28, 53)), (.48, (42, 78, 107)), (.75, (94, 132, 142)),
+                               (1, (30, 47, 82))], (57, 91, 111), (104, 135, 145),
+                         (36, 61, 83), (187, 184, 138), (196, 225, 223))
+
+
 def hotel_arcades(art):
     c = SceneryCanvas(art)
     for i, (x, y, w) in enumerate(((.02, .37, .21), (.24, .45, .17), (.44, .28, .19),
@@ -60,6 +83,82 @@ def hotel_arcades(art):
     layer = c.layer()
     art.grain(layer, "hotel courtyard wings", .5)
     return layer
+
+
+def corridor_gallery_wall(art, stone, lit, shade, opening, *, pitch, planters=False):
+    """Draw the gallery across the courtyard with holes between bays."""
+    c = SceneryCanvas(art)
+    c.rect(0, .38, 1, .65, stone)
+    for x in frange(.015, 1.05, pitch):
+        _arch(c, x, .407, pitch - .017, .647, lit)
+        _arch(c, x + .003, .424, pitch - .031, .648, shade)
+        _arch(c, x + .004, .443, pitch - .043, .648, (0, 0, 0, 0))
+        pier = x - pitch / 2
+        c.rect(pier + .004, .504, pier + .009, .636, lit)
+        c.oval(pier, .544, .0038, .008, opening)
+        if planters:
+            c.oval(x - .007, .621, .012, .027, (53, 107, 89))
+            c.oval(x + .006, .624, .014, .019, (79, 126, 90))
+            c.rect(x - .012, .632, x + .014, .648, (132, 93, 70))
+    c.rail(.379, .023, stone, lit, shade)
+    c.rail(.635, .038, stone, lit, shade)
+    layer = c.layer()
+    art.grain(layer, "hotel court gallery", .45)
+    return layer
+
+
+def corridor_gallery(art):
+    return corridor_gallery_wall(art, (100, 72, 74), (177, 129, 101), (56, 43, 62),
+                                 (247, 197, 126), pitch=.087)
+
+
+def corridor_colonnade(art):
+    return corridor_gallery_wall(art, (86, 106, 113), (153, 173, 167), (47, 66, 83),
+                                 (223, 235, 176), pitch=.069)
+
+
+def corridor_conservatory(art):
+    return corridor_gallery_wall(art, (65, 97, 86), (109, 149, 114), (36, 62, 62),
+                                 (244, 197, 129), pitch=.112, planters=True)
+
+
+def corridor_rail(art, iron, shade, brass, glint, *, circles):
+    """Draw the rail at the cutaway edge of the corridor."""
+    c = SceneryCanvas(art)
+    left, right, top, bottom = .024, .78, .19, .70
+    for x in frange(left + .017, right - .017, .025):
+        c.line([(x, top), (x, bottom)], shade, .0043)
+        c.line([(x - .001, top), (x - .001, bottom)], iron, .0016)
+        if circles:
+            c.oval(x, .43, .008, .077, brass)
+            c.oval(x, .43, .006, .061, (0, 0, 0, 0))
+        else:
+            diamond = [(x, .31), (x + .008, .43), (x, .55), (x - .008, .43), (x, .31)]
+            c.line(diamond, iron, .0035)
+            c.line(diamond[2:], brass, .0016)
+    c.rect(left, .64, right, bottom, shade)
+    c.rect(left, .64, right, .66, brass)
+    c.rect(left, top, right, .243, shade)
+    c.rect(left, top, right, .224, brass)
+    c.rect(left, top, right, .204, glint)
+    for i in range(6):
+        x = left + (right - left) * i / 5
+        c.rect(x - .005, .15, x + .005, .78, iron)
+        c.rect(x - .005, .20, x - .002, .72, brass)
+        c.rect(x - .008, .70, x + .008, .78, shade)
+        c.oval(x, .145, .006, .047, brass)
+        c.oval(x - .0015, .127, .0024, .016, glint)
+    return c.layer()
+
+
+def corridor_balustrade(art):
+    return corridor_rail(art, (58, 48, 44), (24, 24, 31), (147, 99, 56), (215, 163, 96),
+                         circles=False)
+
+
+def corridor_verdigris(art):
+    return corridor_rail(art, (40, 69, 67), (21, 33, 37), (90, 140, 119), (166, 193, 149),
+                         circles=True)
 
 
 def canopy(art, cloth, brass, middle, sides):
