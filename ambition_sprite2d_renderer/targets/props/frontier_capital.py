@@ -103,6 +103,17 @@ def depot(c, _kit):
     letters(c, "WESTERN CAPITAL", 733, 311, 22, CREAM, width=1.6, centre=True)
 
 
+def station_walk(c, _kit):
+    def draw(a):
+        for left, right, y in ((0, 136, 128), (128, 280, 64), (272, 290, 0), (1172, 1568, 0)):
+            lintel(a, left, y, right, PATINA)
+        for x, y in ((24, 138), (145, 74), (1254, 30), (1474, 30)):
+            rectangle(a, x, y, x + 9, 192, IRON)
+            a.line([(x + 2, y), (x + 2, 191)], PATINA, 1.8)
+        truss(a, 1172, 1568, 5, 28, 7)
+    paint(c, (1568, 192), draw)
+
+
 def market(c, _kit):
     def draw(a):
         for i, (x0, x1, top, color) in enumerate((
@@ -173,6 +184,30 @@ def loading_bay(c, _kit):
     paint(c, (210, 150), draw)
 
 
+def lathe(a, x, y):
+    rectangle(a, x, y - 53, x + 111, y - 45, IRON)
+    rectangle(a, x + 3, y - 88, x + 37, y - 50, PATINA)
+    rectangle(a, x + 75, y - 78, x + 104, y - 50, scale(PATINA, .84))
+    rectangle(a, x + 37, y - 72, x + 77, y - 63, TAN)
+    a.disk((x + 19, y - 70), 10, IRON, BRASS, 2)
+    a.disk((x + 19, y - 70), 3.5, CREAM, None)
+    a.line([(x + 58, y - 45), (x + 58, y - 63), (x + 68, y - 63)], BRASS, 3)
+    rectangle(a, x - 6, y - 44, x + 124, y - 36, TAN)
+    for dx in (6, 101):
+        rectangle(a, x + dx, y - 36, x + dx + 12, y, IRON)
+    rectangle(a, x + 12, y - 19, x + 109, y - 13, scale(PATINA, .81))
+
+
+def tool_board(a, x, y):
+    rectangle(a, x, y, x + 104, y + 65, scale(TAN, .72))
+    for row in range(5):
+        for col in range(9):
+            a.disk((x + 9 + 11 * col, y + 9 + 12 * row), 1.1, scale(TAN, .48), None)
+    for dx, length in ((16, 26), (38, 36), (68, 19), (84, 31)):
+        a.line([(x + dx, y + 12), (x + dx, y + 12 + length)], IRON, 3.8)
+        a.line([(x + dx - 5, y + 12), (x + dx + 5, y + 12)], scale(TAN, 1.21), 4)
+
+
 def shop_room(c, _kit):
     def draw(a):
         masonry(a, 0, 0, 1280, 560, (101, 70, 63))
@@ -188,12 +223,15 @@ def shop_room(c, _kit):
         truss(a, 764, 1116, 368, 390, 8)
         for x, y, w in ((468, 496, 144), (604, 432, 168), (762, 368, 352)):
             lintel(a, x, y, x + w, PATINA)
-        for x in (327, 812, 918):
-            rectangle(a, x, 476, x + 118, 493, TAN)
-            for dx in (8, 100):
-                rectangle(a, x + dx, 493, x + dx + 12, 560, IRON)
-            for i, dx in enumerate((16, 41, 71)):
-                a.oval((x + dx, 467), 9, 7 + i * 3, PATINA if i % 2 else BRASS, INK, 1.2)
+            for dx in (26, w - 26):
+                a.line([(x + dx, y + 9), (x + dx, y + 39), (x + dx + 22, y + 9)], IRON, 3)
+        for x in (328, 850):
+            tool_board(a, x + 5, 385)
+            lathe(a, x, 551)
+        for x in (204, 1051):
+            rectangle(a, x, 516, x + 69, 551, IRON)
+            lintel(a, x, 516, x + 69, PATINA)
+            a.line([(x + 10, 537), (x + 59, 537)], BRASS, 2.4)
         frame_door(a, 108, 559)
         frame_door(a, 1172, 559)
         for x in (387, 642, 879):
@@ -258,6 +296,7 @@ def signal(c, _kit):
 
 PIECES = {
     "frontier_capital_depot": Piece((0, 0, 1472, 470), depot),
+    "frontier_capital_station_walk": Piece((0, 0, 1568, 192), station_walk),
     "frontier_capital_market_block": Piece((0, 0, 1184, 460), market),
     "frontier_capital_bread_stall": Piece((0, 0, 178, 152), bread_stall),
     "frontier_capital_shop_front": Piece((0, 0, 640, 320), shop_front),
