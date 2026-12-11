@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:eureka_patent_front
+  products:
+  - path: sprites/full/eureka_patent_front_actor.ron
+    sha256: 7fd734315ce981a72ba43265800749ac5e77f17524f1e51d40a942f48df0cbb4
+  - path: sprites/full/eureka_patent_front_spritesheet.png
+    sha256: 61e2b64fd715e5069b3dba2680ce8cf623f27a524e4749911e69ce6a58d9b00f
+  - path: sprites/full/eureka_patent_front_spritesheet.ron
+    sha256: 5b4bf621a9de3b29c2b104877ab65c60fbcd4be0219adef314750b62376012bf
+  - path: sprites/full/eureka_patent_front_spritesheet.yaml
+    sha256: be13d46e1bb61a0c05072f0033c7a6f80ddd7c99a8062cca9abdf60f7a512544
+  - path: sprites/half/eureka_patent_front_spritesheet.png
+    sha256: 948ccdb35d0009058aaec4d0d858ac7a321239c2892e0c0d96867324d0201103
+  - path: sprites/half/eureka_patent_front_spritesheet.ron
+    sha256: de9e229a4faab37f4690625f8ec4f8e1c53617f37b9f197b0729d3216a8333c2
+  - path: sprites/potato/eureka_patent_front_spritesheet.png
+    sha256: 3a31f96746406910aba63e29fe84462c5012c9d6c00f1c9b56b22dc983d2dede
+  - path: sprites/potato/eureka_patent_front_spritesheet.ron
+    sha256: 7875e11c8ba2f9d30a557b139329133cdab397cfd37c07d9219cbecea7575996
+  - path: sprites/quarter/eureka_patent_front_spritesheet.png
+    sha256: fdc04b3177e5d9cacc51d6d79117db6ec989100ca85c09d0f7516de0a7bd1afc
+  - path: sprites/quarter/eureka_patent_front_spritesheet.ron
+    sha256: 8e40978ab597cf5265dcd8f3ad36fb9a01584aecbd7c5a14529bc34f93db5a26
+  kind: image
+  id: sheet:eureka_patent_front
+  title: Eureka Patent Front
+  version_id: a132523f4022087d834a120bc83f920ab04bbc489259ae86574177cb961253fb
+  family: prop
+  category: props
+  generator: target:eureka_patent_front
+  part: ''
+current:
+  score: 6.9
+  label: Acceptable
+  notes: Good detail
+  issues: []
+  created_at: '2026-12-11T17:25:43Z'
+  updated_at: '2026-12-11T17:25:43Z'
+  reviewed_at: '2026-12-11T17:25:43Z'
+history: []

@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:super_mary_o_cinder_beacon
+  products:
+  - path: sprites/full/super_mary_o_cinder_beacon_actor.ron
+    sha256: df9187dbaf5a3b462726016dbc1ee4440661c9875a36a632fc374fefb5c338d4
+  - path: sprites/full/super_mary_o_cinder_beacon_spritesheet.png
+    sha256: aa062473fc9aa2dcba10af57d60045bc48631e9b7ada6232e5a2fad2afdacd1a
+  - path: sprites/full/super_mary_o_cinder_beacon_spritesheet.ron
+    sha256: 240aece65893f275265690928d85f4ba5a21e37198368b05a96dd39b01278744
+  - path: sprites/full/super_mary_o_cinder_beacon_spritesheet.yaml
+    sha256: 59b712ce03a28d87575ec15f17597937c38299a1f26f01a0a4af52cd2c222722
+  - path: sprites/half/super_mary_o_cinder_beacon_spritesheet.png
+    sha256: 622709bc6dd63ce8f72adfae066d377c65ce5c557b6667abcc84a86e21c1efc8
+  - path: sprites/half/super_mary_o_cinder_beacon_spritesheet.ron
+    sha256: 4cad40b23575ff63b4d07db4b0d78e5db5e10117d389da1638df924b4bf7c325
+  - path: sprites/potato/super_mary_o_cinder_beacon_spritesheet.png
+    sha256: 418ce031dcad6ee22bd13104e912b345e53f426977f5c872426aaaab212d099f
+  - path: sprites/potato/super_mary_o_cinder_beacon_spritesheet.ron
+    sha256: a9b872c1cd81b7556b43466b816bb761417fdd04d43cda4e42849aeb82de1b66
+  - path: sprites/quarter/super_mary_o_cinder_beacon_spritesheet.png
+    sha256: d2feb132ae3f6d60696247cd35bb3a443c36422397fec125034fee32c8c9af13
+  - path: sprites/quarter/super_mary_o_cinder_beacon_spritesheet.ron
+    sha256: 8180579f91e69e6a8dc110d29a4afa5a255ac91becc86ca8d62df11113d9bfde
+  kind: image
+  id: sheet:super_mary_o_cinder_beacon
+  title: Cinder Beacon
+  version_id: 6f2e56974761242d8bc769c5f6d0a8b7d76d4f9a31996e285be8e22223ff59c6
+  family: prop
+  category: props
+  generator: target:super_mary_o_cinder_beacon
+  part: ''
+current:
+  score: 7.0
+  label: Strong
+  notes: good detail
+  issues: []
+  created_at: '2026-12-11T17:18:07Z'
+  updated_at: '2026-12-11T17:18:07Z'
+  reviewed_at: '2026-12-11T17:18:07Z'
+history: []

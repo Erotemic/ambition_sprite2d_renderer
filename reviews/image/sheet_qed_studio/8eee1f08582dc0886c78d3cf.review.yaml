@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:qed_studio
+  products:
+  - path: sprites/full/qed_studio_actor.ron
+    sha256: ac2fbe74ef0f0cc17d2e359e93deacfc5ef8f1eb38404ece79eeead989265602
+  - path: sprites/full/qed_studio_spritesheet.png
+    sha256: b130e7113e243336c848a6d6c4fb57a18ed61e10094f7b74885a71049d50d976
+  - path: sprites/full/qed_studio_spritesheet.ron
+    sha256: 271dc63b2ffd4acea2f3fb09f567f82a7e9a239927fc2c1dd6e29f5b0e63bc29
+  - path: sprites/full/qed_studio_spritesheet.yaml
+    sha256: 8039f4ed23ba0bbc6e6c054ab41e496a4db6e952586c4fd33ed3ee660d9c5150
+  - path: sprites/half/qed_studio_spritesheet.png
+    sha256: 666f4ed8c3b32714c4663139380e4f8a29e4ce2bb8209d655073b3ebdebd9ce8
+  - path: sprites/half/qed_studio_spritesheet.ron
+    sha256: 2abe8a3084af1c0b1df355e28b312d1ffe5f6da87d9c07aac65df24366188171
+  - path: sprites/potato/qed_studio_spritesheet.png
+    sha256: 3f807d24476efa90caef104fd1218022fbcaf50e708949c5430b98d496c3b712
+  - path: sprites/potato/qed_studio_spritesheet.ron
+    sha256: a637744d3debb1d414c8fd588b3fcbf74c05847a7a30c2608e068f8aabcd7068
+  - path: sprites/quarter/qed_studio_spritesheet.png
+    sha256: 35173bc915303e9ce52cb48071231126126fbb9ce456b144a3159f64419520c8
+  - path: sprites/quarter/qed_studio_spritesheet.ron
+    sha256: b749671b92e6e4b79b8532d2c16c85e37da89a69f7950b89f90d1fb243239080
+  kind: image
+  id: sheet:qed_studio
+  title: Qed Studio
+  version_id: 8eee1f08582dc0886c78d3cfee6fd261990a87e70681ead23a31165bf1f6895b
+  family: prop
+  category: props
+  generator: target:qed_studio
+  part: ''
+current:
+  score: 6.5
+  label: Acceptable
+  notes: Detail works well, probably wants to be separate props.
+  issues: []
+  created_at: '2026-12-11T17:26:17Z'
+  updated_at: '2026-12-11T17:26:17Z'
+  reviewed_at: '2026-12-11T17:26:17Z'
+history: []

@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:barrow_skull_cairn
+  products:
+  - path: sprites/full/barrow_skull_cairn_actor.ron
+    sha256: 2eaf9e754d76ab5095c7e29c5e82f9b1c2e409d27bcbf59908cc6c0242ef273e
+  - path: sprites/full/barrow_skull_cairn_spritesheet.png
+    sha256: 79f3bd8895ed36058a7eca90bbe685fdc514b7a54bcc779fb193a793f9731d06
+  - path: sprites/full/barrow_skull_cairn_spritesheet.ron
+    sha256: f783478f0db4ffa48ff6b26d340d6c813d4f7b1c64c37d721d890539842f8939
+  - path: sprites/full/barrow_skull_cairn_spritesheet.yaml
+    sha256: c0a1035952ce4d36bc6ad79063f513e571ae8b1f1b2965e238c41d763287e5e3
+  - path: sprites/half/barrow_skull_cairn_spritesheet.png
+    sha256: 418710c50faf51521292d13be04cf727d814372afa1073b1be20b23509d04a6d
+  - path: sprites/half/barrow_skull_cairn_spritesheet.ron
+    sha256: 99c2a40f5a4153a0c3253638248d949a719a1cdde3071cea249bfa041708ffb7
+  - path: sprites/potato/barrow_skull_cairn_spritesheet.png
+    sha256: 065e085e7a48c606e7f13a7b236172dd2781cc0df293b7e10d22b4b2c29fec56
+  - path: sprites/potato/barrow_skull_cairn_spritesheet.ron
+    sha256: bfbfbb0b74c58de59b25b604b93d013d080b4bc181925dc056abc2d147e2c126
+  - path: sprites/quarter/barrow_skull_cairn_spritesheet.png
+    sha256: f6ddbe75a6a696f996da74214a5d674dd3d815cffeecddc1f824489262794bb9
+  - path: sprites/quarter/barrow_skull_cairn_spritesheet.ron
+    sha256: cce668a992cca0f84856e5c20244aa2ec4cd40e261c6f9a1e419c2869b402354
+  kind: image
+  id: sheet:barrow_skull_cairn
+  title: Barrow Skull Cairn
+  version_id: ded52b9d3a8373923513de257dd165888498b16ef3a766547f215b74ef77ba96
+  family: prop
+  category: props
+  generator: target:barrow_skull_cairn
+  part: ''
+current:
+  score: 7.0
+  label: Strong
+  notes: good design and detail
+  issues: []
+  created_at: '2026-12-11T17:20:43Z'
+  updated_at: '2026-12-11T17:20:43Z'
+  reviewed_at: '2026-12-11T17:20:43Z'
+history: []

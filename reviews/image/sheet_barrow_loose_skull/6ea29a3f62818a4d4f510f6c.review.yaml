@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:barrow_loose_skull
+  products:
+  - path: sprites/full/barrow_loose_skull_actor.ron
+    sha256: 48495796b6e8e9303c22b49bb7b5e31c111b360601f075f84594690a3b87cdd5
+  - path: sprites/full/barrow_loose_skull_spritesheet.png
+    sha256: 7e0920738795cb3221376d3716e34a9a739615b2b4343e8e16510a87036b74a9
+  - path: sprites/full/barrow_loose_skull_spritesheet.ron
+    sha256: 727ab3312c3c3b20727785340b0b5497add6bad2d2987e9136df59a6e9362e2c
+  - path: sprites/full/barrow_loose_skull_spritesheet.yaml
+    sha256: 76ccf57a328f82b920880c9c6d81744a464ed86b4b6b1758633c60f712f02458
+  - path: sprites/half/barrow_loose_skull_spritesheet.png
+    sha256: df1f32d97d2613afd91958f558b472089bfd8cd49bd5844b0e5026d75eb4406e
+  - path: sprites/half/barrow_loose_skull_spritesheet.ron
+    sha256: c655b772f6fdc57f7b7889777c401cfe0c23b3c215239a4a313692ad3660268a
+  - path: sprites/potato/barrow_loose_skull_spritesheet.png
+    sha256: a4f86f1bf8f88362aa8cb1451136f430c702aa95e46f5bb2a44e46f473c327eb
+  - path: sprites/potato/barrow_loose_skull_spritesheet.ron
+    sha256: d549fe204e2dbc3cdd8c19dda1c57a642c548091fde3503f4603638f24f4a2bb
+  - path: sprites/quarter/barrow_loose_skull_spritesheet.png
+    sha256: fa172fbb661904f6fd792b414e29a5d670c19201d31393eb1f22f4191b8833c0
+  - path: sprites/quarter/barrow_loose_skull_spritesheet.ron
+    sha256: b7ac126cd18ae39a2715e7911256e22951a33122c5972a3b15d62cca9606e705
+  kind: image
+  id: sheet:barrow_loose_skull
+  title: Barrow Loose Skull
+  version_id: 6ea29a3f62818a4d4f510f6c95f9361eab0f1420273e60cb36df439ede636fce
+  family: prop
+  category: props
+  generator: target:barrow_loose_skull
+  part: ''
+current:
+  score: 6.0
+  label: Acceptable
+  notes: Very good looking skull. Might raise the score later, this is probably close to the right level of detail
+    for the game.
+  issues: []
+  created_at: '2026-12-11T17:15:05Z'
+  updated_at: '2026-12-11T17:15:05Z'
+  reviewed_at: '2026-12-11T17:15:05Z'
+history: []

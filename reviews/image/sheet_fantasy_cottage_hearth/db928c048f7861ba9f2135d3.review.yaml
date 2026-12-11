@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:fantasy_cottage_hearth
+  products:
+  - path: sprites/full/fantasy_cottage_hearth_actor.ron
+    sha256: 4caf35a48fd7290e8926671ed951c4a8e011a9f2203255ec253202b880d20613
+  - path: sprites/full/fantasy_cottage_hearth_spritesheet.png
+    sha256: d1adc378523a284915e360fdd23ffa7340270129a16da91c3ad274459660bf6a
+  - path: sprites/full/fantasy_cottage_hearth_spritesheet.ron
+    sha256: 3b8f682950342422ba38dfe591b167d7f172cf641c30bd18024676b62d75b54a
+  - path: sprites/full/fantasy_cottage_hearth_spritesheet.yaml
+    sha256: 6d9d6a50b00e84e1287d813f0481a7f4201f5749cf7c0e10435e1dd235d83c78
+  - path: sprites/half/fantasy_cottage_hearth_spritesheet.png
+    sha256: 42ab05bfd050400ed3cb7ac2e61b07612ded43fe5c0737284927d15c1d8f070a
+  - path: sprites/half/fantasy_cottage_hearth_spritesheet.ron
+    sha256: d50be0aff9a72cb99c1d9e63f57808c480ede14450ceac0b547f5cf87526286a
+  - path: sprites/potato/fantasy_cottage_hearth_spritesheet.png
+    sha256: 3974594414ddadd2e763ab9573954d4a3eb61d5ef7ff7d400f1d36b7378b51be
+  - path: sprites/potato/fantasy_cottage_hearth_spritesheet.ron
+    sha256: 4b1d103f27b4c38a7cdf3aa52873e5f216719e3d017499ca055712052d9bd6cf
+  - path: sprites/quarter/fantasy_cottage_hearth_spritesheet.png
+    sha256: 03a58097ece3c9c1800a74f02d392c3d2fb64e581532c42ab4bf60b4ac24f710
+  - path: sprites/quarter/fantasy_cottage_hearth_spritesheet.ron
+    sha256: f40162f6a650be03a3afa6c9896292d36d5f713c4bc8d64f3a091d466ba95b5e
+  kind: image
+  id: sheet:fantasy_cottage_hearth
+  title: Fantasy Cottage Hearth
+  version_id: db928c048f7861ba9f2135d379f8bdc62fb40fcbbff9cfd0f7517573481aa318
+  family: prop
+  category: props
+  generator: target:fantasy_cottage_hearth
+  part: ''
+current:
+  score: 5.5
+  label: Acceptable
+  notes: Needs to be animated, or use the engine fire capability.
+  issues: []
+  created_at: '2026-12-11T17:20:28Z'
+  updated_at: '2026-12-11T17:20:28Z'
+  reviewed_at: '2026-12-11T17:20:28Z'
+history: []

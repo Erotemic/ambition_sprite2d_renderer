@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:pass_falls
+  products:
+  - path: sprites/full/pass_falls_actor.ron
+    sha256: 7d9be01992ffd64b3c36a812335e0a15f8bd75926dded4fce98837cb32500003
+  - path: sprites/full/pass_falls_spritesheet.png
+    sha256: f8f79ff7b0eff566478625195bdbf6caa21e151d01d5b98d90cfc0e43b1eedce
+  - path: sprites/full/pass_falls_spritesheet.ron
+    sha256: 12941f3f696bfdfda99f53e3f9a91ca9d8a479a551886d2cf35975b53073189c
+  - path: sprites/full/pass_falls_spritesheet.yaml
+    sha256: 200554a84fff355a64ad0c1e854bf38ff6072a63f08951d35d81376c1fbd208e
+  - path: sprites/half/pass_falls_spritesheet.png
+    sha256: a8ee9df32c4f26b3ab7811370b9bff93ff4a61145da1c90a93c00a37abafd0f3
+  - path: sprites/half/pass_falls_spritesheet.ron
+    sha256: 8668f3d8c1d5bd1cb4b75da8f1e8e8f34422a8bc6ee909df6a89393f9947c1f0
+  - path: sprites/potato/pass_falls_spritesheet.png
+    sha256: f55c15ce037cd14eb6cae92a3af723b50590ee8378c2bca26d4f12e1ba86ff1f
+  - path: sprites/potato/pass_falls_spritesheet.ron
+    sha256: 935ce4f098940cf31f94cebeb818115247295f362d7d422313f09e3449bfde76
+  - path: sprites/quarter/pass_falls_spritesheet.png
+    sha256: b44a64ccf68dc82c26f6a7536f36255eb22c0ab1b7f1324c64a280140f715d03
+  - path: sprites/quarter/pass_falls_spritesheet.ron
+    sha256: 2875b1811ebfef9dd26163feb537d0f3a639f29a8aa38f63c2de12276090be49
+  kind: image
+  id: sheet:pass_falls
+  title: Pass Falls
+  version_id: 13c82745604270735fdd5c9b4cd444e4b95040e626f219670661b91e5cd7d1b1
+  family: prop
+  category: props
+  generator: target:pass_falls
+  part: ''
+current:
+  score: 7.0
+  label: Strong
+  notes: Water reads well.
+  issues: []
+  created_at: '2026-12-11T17:28:08Z'
+  updated_at: '2026-12-11T17:28:08Z'
+  reviewed_at: '2026-12-11T17:28:08Z'
+history: []

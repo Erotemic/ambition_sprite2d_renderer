@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:super_mary_o_lift
+  products:
+  - path: sprites/full/super_mary_o_lift_actor.ron
+    sha256: f0bff31eb97e868990dd06fb4c2691796d0ef851b013639c364724f171cb211c
+  - path: sprites/full/super_mary_o_lift_spritesheet.png
+    sha256: b0219010dfd6802f5896035ad662d93e22753509fd0211bea94a94a0c27ea25d
+  - path: sprites/full/super_mary_o_lift_spritesheet.ron
+    sha256: 8ca0015547fdcda03a98e1a923a90e960834cb42eb13b58dcda073d1c6d7f9d3
+  - path: sprites/full/super_mary_o_lift_spritesheet.yaml
+    sha256: 83112c754ce61a155a4b33067cae41de9f47fcb5a57fa76547da4eda01e429d9
+  - path: sprites/half/super_mary_o_lift_spritesheet.png
+    sha256: 6707861ed7264bec36c2ffeede0c4e6088b460890b2c93f350d089bb36d2609e
+  - path: sprites/half/super_mary_o_lift_spritesheet.ron
+    sha256: fa299913443fa01d8e2272a7730b6313c67143ffeb72b989637f43763dee8e75
+  - path: sprites/potato/super_mary_o_lift_spritesheet.png
+    sha256: d0e30d13c6a4bcb389c854f744a52ac4e2a2b60ef734a022751a9d89cb006bc5
+  - path: sprites/potato/super_mary_o_lift_spritesheet.ron
+    sha256: ca9e2c6d902aeade435e58dd84d1a8d4c1508c86ccc1cae925bdada1675ac792
+  - path: sprites/quarter/super_mary_o_lift_spritesheet.png
+    sha256: f9c6a4fc0d07b74afe0d352aa5bfcd084a8b11995a149dab62bd0616a4141c9a
+  - path: sprites/quarter/super_mary_o_lift_spritesheet.ron
+    sha256: c2ea25ec32b67d554e02b31a38241a7c467ce200b2eaef0caee67519d27047c9
+  kind: image
+  id: sheet:super_mary_o_lift
+  title: Mary-O Clockwork Lift
+  version_id: f509327c9ef35e9687d7ef799a41cf2c5f15aeec59b54431d55cb782396a3939
+  family: prop
+  category: props
+  generator: target:super_mary_o_lift
+  part: ''
+current:
+  score: 8.0
+  label: Strong
+  notes: Great platform
+  issues: []
+  created_at: '2026-12-11T17:29:40Z'
+  updated_at: '2026-12-11T17:29:40Z'
+  reviewed_at: '2026-12-11T17:29:40Z'
+history: []

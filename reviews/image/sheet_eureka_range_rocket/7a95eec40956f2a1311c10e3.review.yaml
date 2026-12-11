@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:eureka_range_rocket
+  products:
+  - path: sprites/full/eureka_range_rocket_actor.ron
+    sha256: 22d26f3ac1324170f2327ce72728b226cc604ee323278fda08c9e92d93479e95
+  - path: sprites/full/eureka_range_rocket_spritesheet.png
+    sha256: 8de0a9c1ea403ed25197851fd7c67ac8948777869ec7d9fd4873a46b41e019c4
+  - path: sprites/full/eureka_range_rocket_spritesheet.ron
+    sha256: 585c39efaed300ce3b814793d6bc15c1336cca90708cf72f2b62f75d9ff815af
+  - path: sprites/full/eureka_range_rocket_spritesheet.yaml
+    sha256: d563551b3d4a4c6f9fafd1fe75a4454f9693a89f7383a26e17432e8130b4fe3e
+  - path: sprites/half/eureka_range_rocket_spritesheet.png
+    sha256: 1f9788c1410b67d6523acb73bc45d4e1d732cf93cc95c12b9811ace4922f75cf
+  - path: sprites/half/eureka_range_rocket_spritesheet.ron
+    sha256: f6e1c782565a0ff08e5deb655a81d9ad81bb8eddaecdf76dbabfa8598bd3f556
+  - path: sprites/potato/eureka_range_rocket_spritesheet.png
+    sha256: c3e777d080317c6cdd32743f287e3526d1abe1b97c27515e64a991b9c67d39e9
+  - path: sprites/potato/eureka_range_rocket_spritesheet.ron
+    sha256: 50d911d0eff2bc878b39013f16b01d8e86acd1e73ab3728d85da51c34f95db61
+  - path: sprites/quarter/eureka_range_rocket_spritesheet.png
+    sha256: 3262bb02d9aab06b7186f17e188c4d8d007f7d014cf741673824dd794f7df60e
+  - path: sprites/quarter/eureka_range_rocket_spritesheet.ron
+    sha256: 598d270f9a8b838a77fdf13907bad0326c4b8e9846f9d304c0fb227e1864ea44
+  kind: image
+  id: sheet:eureka_range_rocket
+  title: Eureka Range Rocket
+  version_id: 7a95eec40956f2a1311c10e340161a9d4283111fba29d837b027ce4160dc3df3
+  family: prop
+  category: props
+  generator: target:eureka_range_rocket
+  part: ''
+current:
+  score: 7.0
+  label: Strong
+  notes: Works well for what it needs to be.
+  issues: []
+  created_at: '2026-12-11T17:27:06Z'
+  updated_at: '2026-12-11T17:27:06Z'
+  reviewed_at: '2026-12-11T17:27:06Z'
+history: []

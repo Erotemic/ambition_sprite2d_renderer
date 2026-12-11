@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:pickup_spare_battery
+  products:
+  - path: sprites/full/pickup_spare_battery_actor.ron
+    sha256: 084db8b664e1970d86ec362cfdf5879fc8870fd6c9b887c20a65015f875b8361
+  - path: sprites/full/pickup_spare_battery_spritesheet.png
+    sha256: d5ab6122448b5e0b53413bdd6cb64c2d6a5cd1c51c25a3c5d95c8d5857673230
+  - path: sprites/full/pickup_spare_battery_spritesheet.ron
+    sha256: 0229cac6704ee1da762af5318961ad360e70175360466c27d49c4a76b21b803a
+  - path: sprites/full/pickup_spare_battery_spritesheet.yaml
+    sha256: e63fb23ccde14c28cfc27d2cc5876f8f7dcc188b59ab60980a1204b32ab83e7f
+  - path: sprites/half/pickup_spare_battery_spritesheet.png
+    sha256: 21f402af34dc5a0aef3885e95c6e55db2ce78ba51315043a330a009586f3a6ca
+  - path: sprites/half/pickup_spare_battery_spritesheet.ron
+    sha256: b9b5f419985f459099e3fd85aa8242d1befaa6e4213f25fa7b5dbe11e4ecb2a6
+  - path: sprites/potato/pickup_spare_battery_spritesheet.png
+    sha256: 6c46865ad1b5fcbe2dc4d0fb58642661141ccd22234024f7d203e238856d3be6
+  - path: sprites/potato/pickup_spare_battery_spritesheet.ron
+    sha256: fc2288812ea8401b3dd53424070c0c1b9e750be3f4a169ee0a310c32ac8d6be5
+  - path: sprites/quarter/pickup_spare_battery_spritesheet.png
+    sha256: fb97474fe6bfe784a762dac1f6f3745e8c3a73b8e77e377d2e53c6752d1e0ecd
+  - path: sprites/quarter/pickup_spare_battery_spritesheet.ron
+    sha256: a6b08f1a35275dacfc532a7c633adfb676cf85f1085504777017fa76eca06133
+  kind: image
+  id: sheet:pickup_spare_battery
+  title: Pickup Spare Battery
+  version_id: 345ac2894b9d8685bebd36ef6f91f942e1d299bf248d7045bd7ef9df23c13568
+  family: prop
+  category: props
+  generator: target:pickup_spare_battery
+  part: ''
+current:
+  score: 7.0
+  label: Strong
+  notes: Good detail
+  issues: []
+  created_at: '2026-12-11T17:17:55Z'
+  updated_at: '2026-12-11T17:17:55Z'
+  reviewed_at: '2026-12-11T17:17:55Z'
+history: []

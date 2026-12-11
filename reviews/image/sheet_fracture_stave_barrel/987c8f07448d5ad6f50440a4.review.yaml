@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  asset: sheet:fracture_stave_barrel
+  products:
+  - path: sprites/full/fracture_stave_barrel_actor.ron
+    sha256: a9f12e1cc3576f13b410133130a6af342dee35197b991c2be358e648ed47feea
+  - path: sprites/full/fracture_stave_barrel_spritesheet.png
+    sha256: 4d590f88dc759b25f63886ce57fbfede6c5ce4cab0b017bc1333c02e0e413d82
+  - path: sprites/full/fracture_stave_barrel_spritesheet.ron
+    sha256: 3cb1a459a16b075a0f4dcf2d24504d2a2671dcfa03b5dda7eeff51af27e499db
+  - path: sprites/full/fracture_stave_barrel_spritesheet.yaml
+    sha256: a169200722a49ef73f37fa5bfa16e76c80cdaa2b8cd9a31d8bea4280a3ffc0a0
+  - path: sprites/half/fracture_stave_barrel_spritesheet.png
+    sha256: a12f2a87e986e7ee07d7b7d9e1b0a48bc971279716e8fc341c9a02ec5de3a730
+  - path: sprites/half/fracture_stave_barrel_spritesheet.ron
+    sha256: 8cd935d6f847a429506beefed3943f3b49993a9cc0db2623d5458d03c0d93573
+  - path: sprites/potato/fracture_stave_barrel_spritesheet.png
+    sha256: 5cb4bc1d8a866d6bc36e933c2856e85cda57335c7f5f17c2d7844707298e7723
+  - path: sprites/potato/fracture_stave_barrel_spritesheet.ron
+    sha256: 2021c2f7349c85b97d43ac2e208ba16f9cde818ab526dec364e590fb510296f1
+  - path: sprites/quarter/fracture_stave_barrel_spritesheet.png
+    sha256: 17ad966e878736921f3272ba200fedeb793b60a56fea2f44ba4fc51db3752257
+  - path: sprites/quarter/fracture_stave_barrel_spritesheet.ron
+    sha256: 48a0c1502a9e5a6e45720b0508d42d004236832f2796893a0a6afe65afd64a66
+  kind: image
+  id: sheet:fracture_stave_barrel
+  title: Fracture Stave Barrel
+  version_id: 987c8f07448d5ad6f50440a4930a5f2f4e971da04e1491257cdf485b4ca0d2a5
+  family: prop
+  category: props
+  generator: target:fracture_stave_barrel
+  part: ''
+current:
+  score: 3.0
+  label: Major polish
+  notes: This can be improved. It looks sloppy.
+  issues: []
+  created_at: '2026-12-11T17:14:14Z'
+  updated_at: '2026-12-11T17:14:14Z'
+  reviewed_at: '2026-12-11T17:14:14Z'
+history: []
