@@ -316,7 +316,7 @@ animation_bindings:
   action.aerial.forward:
     animation: air_forward
     events:
-    - t: 0.375
+    - t: 0.25
       event: hitbox_active_start
       source: explicit.profile.combat_humanoid
     - t: 0.5
