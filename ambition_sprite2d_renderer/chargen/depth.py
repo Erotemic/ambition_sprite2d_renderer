@@ -192,6 +192,18 @@ class DepthSorter:
                          *(float(p["z"]) for p in fixed if p["bone"] in ("torso", "pelvis"))])+0.12
         if middle_lo < self.head_z-0.12:
             self.bounds["middle"] = (middle_lo, self.head_z-0.12)
+        # A capelet is an outer garment, not merely another torso detail.
+        # Keep the visible upper sleeves underneath its fixed central drape
+        # while leaving distal limbs free to cross over it. Only rigs which
+        # actually author the mantle use this additional lane.
+        from .mantle import BODY_PART, FEATURE, sleeve_lane
+        cover = next((p for p in fixed if p['name'] == BODY_PART and
+                      p.get('feature') == FEATURE), None)
+        if cover is not None:
+            interval = sleeve_lane(float(cover['z']), (float(p['z']) for p in fixed
+                                   if p['bone'] in ('torso', 'pelvis')))
+            if interval is not None:
+                self.bounds['under_mantle'] = interval
         for layer in set(self.layers.values())-{''}:
             zs = [z for g,z in self.base.items() if self.layers[g] == layer]
             self.bounds[layer] = (min(zs), max(zs)+.01)
@@ -259,6 +271,8 @@ class DepthSorter:
                     elif sample.head_relative < -self.epsilon:
                         self.ahead_head[group] = False
                     lane = "middle" if not self.ahead_head[group] and "middle" in self.bounds else "front"
+                    if bone.endswith('_arm_u') and 'under_mantle' in self.bounds:
+                        lane = 'under_mantle'
             lanes.setdefault(lane, {})[group] = sample.depth
         out: dict[str,float] = {}
         new_order = []

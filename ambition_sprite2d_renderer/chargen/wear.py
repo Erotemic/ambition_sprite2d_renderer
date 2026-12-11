@@ -1747,6 +1747,37 @@ def _trouser_fold(ctx: Ctx, pt: Paint, profile: LimbProfile, color: str,
     pt.flat([path],shade(color,.11+.07*fullness),smooth=True)
 
 
+
+def paint_soft_skirt_folds(ctx, pt, loft, top, hem, color, *, start_y=None, end_y=None,
+                           strength=1.):
+    """Gathered fabric planes, drawn on the shared three-dimensional skirt.
+
+    Broad and narrow creases emerge at different heights and follow curved
+    paths toward the hem. Paint the same fields on the trim, so the band
+    follows the cloth shading instead of looking pasted on as a flat stripe.
+    """
+    span=hem-top
+    for angle, start, sweep, width in (
+        (-154.,.11, 8.,12.),(-90.,.27,-7.,10.),(-39.,.045,11.,14.),
+        (25.,.20,-8.,12.),(88.,.07,10.,14.),(145.,.25,-9.,10.)):
+        y0=top+start*span
+        lo=max(y0,start_y if start_y is not None else y0)
+        hi=min(hem,end_y if end_y is not None else hem)
+        if hi<=lo:continue
+        def field(a,y,highlight=False):
+            t=max(0.,min(1.,(y-y0)/(hem-y0)))
+            q=smoothstep(0.,.52,t)*(.86+.14*t)
+            centre=angle+sweep*(.35*t+.65*t*t)
+            if highlight:
+                centre+=width*.60*q
+                half=width*.17*q
+            else:
+                half=width*.60*q
+            return min(y-y0,(half-abs(wrap180(a-centre)))*.20)
+        pt.flat(loft_region(ctx.view,loft,lo,hi,field),shade(color,.19*strength))
+        pt.flat(loft_region(ctx.view,loft,lo,hi,lambda a,y:field(a,y,True)),light(color,.10*strength))
+
+
 def hanging_skirt_parts(ctx: Ctx, feature: str, loft: Loft, hem: float,
                         color: str, zmap: Dict[str, float]) -> List[Part]:
     """One outlined, waist-suspended shell with surface-painted cloth folds.
@@ -1764,12 +1795,18 @@ def hanging_skirt_parts(ctx: Ctx, feature: str, loft: Loft, hem: float,
     out=[]
     for i,lo in enumerate(skirt_shapes(fig,loft)):
         pt = ctx.new()
-        pt.region(loft_region(ctx.view, lo, top, hem, solid=True), color)
+        soft = o.bottom_cut == "soft_flared"
+        # A soft skirt's visible front rim is curved in the projected view.
+        # Paint and fit the same silhouette, not a straight chord across
+        # the hem with shading accidentally spilling beyond its outline.
+        pt.region(loft_region(ctx.view, lo, top, hem, solid=not soft), color)
         shaded_region(ctx, pt, lo, top, hem, color, ink=False, lit=True, shade_frac=.16)
         band = o.bottom_hem_band * (hem-top)
         fold_start = top+.10*(hem-top)
         fold_end = hem-max(band+1.3*fig.k, .065*(hem-top))
-        if fold_end > fold_start:
+        if o.bottom_cut == "soft_flared":
+            paint_soft_skirt_folds(ctx, pt, lo, top, hem, color)
+        elif fold_end > fold_start:
             # Broad tapered pleats travel from the waist to the hem. The light
             # edge is deliberately narrower than the shadow plane. The same
             # folds are projected for every view, including the back.
@@ -1789,7 +1826,13 @@ def hanging_skirt_parts(ctx: Ctx, feature: str, loft: Loft, hem: float,
         if band > 0:
             end = hem-.025*(hem-top)
             start = max(top,end-band)
-            pt.flat(loft_region(ctx.view,lo,start,end,solid=True),o.accent_color)
+            pt.flat(loft_region(ctx.view,lo,start,end,solid=not soft),o.accent_color)
+            if soft:
+                # Turned hem: a curved binding, with folds continuing through
+                # the accent color and a narrow finished edge.
+                pt.flat(loft_region(ctx.view,lo,end-band*.19,end),shade(o.accent_color,.20))
+                paint_soft_skirt_folds(ctx,pt,lo,top,hem,o.accent_color,start_y=start,
+                                       end_y=end-band*.19,strength=.78)
         name = SKIRT_BONE+'__legwear' + (f'_{i}' if i else '')
         out.append(Part(name, SKIRT_BONE, zmap['pelvis']+.22, pt.els,
                         'Continuous hanging skirt', SKIRT_VIS[i], int(i==0),

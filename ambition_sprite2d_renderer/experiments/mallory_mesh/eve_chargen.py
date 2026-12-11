@@ -30,7 +30,7 @@ def character_spec(hood='up'):
         palette=Palette(skin='#f6c7ab',hair='#512a2b',eyes='#3087c7'),
         outfit=Outfit(hood=hood,top='shirt',top_color='#773c84',top_fit='fitted',neckline='scoop',
                       bottom='long_skirt',bottom_color='#773c84',bottom_drape='hanging',
-                      bottom_flare=.54,bottom_hem_band=.065,sleeve_joint_ink='soft',shoes='boots',
+                      bottom_flare=.50,bottom_cut="soft_flared",bottom_hem_band=.060,sleeve_joint_ink='soft',shoes='boots',
                       shoe_color='#4b2c31',accessories=['belt'],accent_color='#c082b8'))
 
 

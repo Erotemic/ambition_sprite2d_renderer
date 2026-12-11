@@ -366,6 +366,8 @@ class Outfit:
     #: Waist-suspended cloth instead of leg-bound skirt halves.
     bottom_drape: str = "legged"
     bottom_flare: float = 0.0
+    #: Continuous, body-clearing cut for waist-suspended skirts.
+    bottom_cut: str = "classic"
     #: Accent band width as a fraction of the skirt length.
     bottom_hem_band: float = 0.0
     #: Reduce ink inside joined cloth sleeves.
@@ -571,6 +573,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("outfit", "outer_drape"): "legged",
     ("outfit", "bottom_drape"): "legged",
     ("outfit", "bottom_flare"): 0.0,
+    ("outfit", "bottom_cut"): "classic",
     ("outfit", "bottom_hem_band"): 0.0,
     ("outfit", "sleeve_joint_ink"): "standard",
     ("outfit", "top_fit"): "auto",
@@ -680,6 +683,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "body.open_hand_roll": ("palm_forward", "natural"),
     "outfit.hood": ("none", "up", "down"),
     "outfit.bottom_drape": ("legged", "hanging"),
+    "outfit.bottom_cut": ("classic", "soft_flared"),
     "outfit.sleeve_joint_ink": ("standard", "soft"),
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
@@ -787,6 +791,8 @@ def validate(spec: CharacterSpec) -> List[str]:
         errors.append(f"hair.ornaments={n!r} is not a whole number in [0, 6]")
     if spec.outfit.bottom_drape == "hanging" and spec.outfit.bottom not in ("skirt", "long_skirt"):
         errors.append("outfit.bottom_drape: hanging requires a skirt")
+    if spec.outfit.bottom_cut == "soft_flared" and spec.outfit.bottom_drape != "hanging":
+        errors.append("outfit.bottom_cut: soft_flared requires a hanging skirt")
     if spec.outfit.outer_drape in ("hanging", "open_hanging"):
         from .drape import hanging_enabled
 

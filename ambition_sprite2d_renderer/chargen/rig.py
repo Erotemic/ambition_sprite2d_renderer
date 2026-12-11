@@ -104,6 +104,9 @@ def draw_figure_views(fig: Figure, views: Sequence[View], *, keep_cells: bool = 
         cell_x = _VIEW_CELLS[view.key] if keep_cells else i * CELL_W
         cv = Canvas(UNIT, (cell_x + CELL_W / 2.0, GROUND))
         parts = draw_view(fig, view, cv)
+        # Garment layering is resolved after the authored rest arm-depth pass.
+        from .mantle import order_rest_parts
+        parts = sorted(order_rest_parts(parts), key=lambda p: p.z)
         joints = view_joints(fig, view)
         for part in parts:
             if part.attachment is None:

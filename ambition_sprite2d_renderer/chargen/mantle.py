@@ -7,12 +7,66 @@ hands gesture and preserves the normal articulated sleeve/hand depth groups.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 
 from .drawkit import Part, SIDES
 from .geometry import lerp, wrap180, smoothstep
 from .svgout import shade, light, style as ink_style
+
+
+# The central cape sits outside the sleeve crown. Its flaps move with the
+# shoulder, but must paint after their own sleeve and before the central
+# cape. This is a garment constraint, not a change to the arm's anatomy.
+FEATURE = 'mantle:short'
+BODY_PART = 'mantle_body'
+
+
+def sleeve_lane(cover_z, body_layers):
+    """The foreground sleeve lane between the trunk and the cape itself."""
+    lo = max((z for z in body_layers if z < cover_z), default=30.) + .12
+    hi = cover_z - .12
+    return (lo, hi) if lo < hi else None
+
+
+def order_rest_parts(parts):
+    """Resolve mantle order *after* the ordinary rest-arm depth pass.
+
+    The arm pass may have raised the sleeve above the flap's original z.
+    Restore their local order, then tuck the foreground upper sleeves and
+    their flaps under the central cloth. Distal limbs are free to overlap
+    it. The animated depth sorter uses the same sleeve lane.
+    """
+    cover = next((p for p in parts if p.name == BODY_PART and p.feature == FEATURE), None)
+    if cover is None:
+        return parts
+    bounds = sleeve_lane(cover.z, (p.z for p in parts if p.bone in ('torso', 'pelvis')))
+    torso_z = next((p.z for p in parts if p.name == 'torso'), 30.)
+    groups = {}
+    for depth, _, _ in SIDES:
+        arm, flap = f'{depth}_arm_u', f'{depth}_mantle_flap'
+        sleeves = [p for p in parts if p.bone == arm and not p.backing_for]
+        if not sleeves:
+            continue
+        group = sorted(sleeves, key=lambda p: p.z)
+        group.extend(p for p in parts if p.name == flap)
+        groups[arm] = group
+    changes = {}
+    foreground = sorted((g for g in groups.values() if g[0].z > torso_z),
+                        key=lambda g: g[0].z)
+    for group in groups.values():
+        # A flap authored before the rest pose-depth pass must never be
+        # painted below its own upper sleeve, including on the far side.
+        if group[-1].name.endswith('_mantle_flap'):
+            changes[group[-1].name] = max(p.z for p in group[:-1]) + .08
+    if bounds:
+        lo, hi = bounds
+        # Fit each entire group into the reserved interval, keeping both
+        # sleeves' relative depth and their internal skin/cloth order.
+        ordered = [p for group in foreground for p in group]
+        for i, part in enumerate(ordered, 1):
+            changes[part.name] = lerp(lo, hi, i / (len(ordered) + 1))
+    return [replace(p, z=changes[p.name]) if p.name in changes else p for p in parts]
 
 
 @dataclass(frozen=True)
@@ -183,8 +237,8 @@ def parts(ctx, zmap, style=Mantle()):
     out=[]
     pt=ctx.new()
     paint(pt,angles,0.,body_hem)
-    out.append(Part('mantle_body','torso',34.0,pt.els,'Gathered shoulder mantle',
-                    feature='mantle:short',depth_layer='fixed'))
+    out.append(Part(BODY_PART,'torso',34.0,pt.els,'Gathered shoulder mantle',
+                    feature=FEATURE,depth_layer='fixed'))
     for depth,side,sign in SIDES:
         pt=ctx.new()
         for aa in runs(lambda a:sign*math.sin(a)>=.53):
@@ -194,7 +248,7 @@ def parts(ctx, zmap, style=Mantle()):
         if pt.els:
             arm=f'{depth}_arm_u';bone=f'{depth}_mantle'
             out.append(Part(f'{depth}_mantle_flap',bone,zmap[arm]+.8,pt.els,
-                            f'{side.title()} shoulder flap',feature='mantle:short',
+                            f'{side.title()} shoulder flap',feature=FEATURE,
                             attachment=(arm,ctx.p(ctx.fig.joints[f'{side}_shoulder']))))
     if v.c>.14:
         x,y,z=drape_point(0.,.73,**p)
@@ -204,5 +258,5 @@ def parts(ctx, zmap, style=Mantle()):
               for t in [i*math.tau/32 for i in range(32)]]
         pt.region([poly],style.clasp,outline=.5)
         pt.dot(ctx.p((x-.40*r,y-.43*r,z+.5*ctx.fig.k)),.32*r,'#ffe2a3')
-        out.append(Part('mantle_clasp','torso',35.0,pt.els,'Mantle clasp',feature='mantle:short'))
+        out.append(Part('mantle_clasp','torso',35.0,pt.els,'Mantle clasp',feature=FEATURE))
     return out

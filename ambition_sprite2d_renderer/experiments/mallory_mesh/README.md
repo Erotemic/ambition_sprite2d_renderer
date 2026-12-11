@@ -501,3 +501,59 @@ It must preserve the state across movement, conversations, and facing
 changes, and define interruption/rollback behavior. Do not register this
 experimental output as production Eve until that controller and normal
 publication contracts are integrated against the actual current engine.
+
+### Eve's continuous flared skirt
+
+Eve opts into `outfit.bottom_cut = "soft_flared"` with
+`bottom_drape = "hanging"`, `bottom_flare = 0.50` and
+`bottom_hem_band = 0.060`. The underlying body spec and waist pivot are
+unchanged. `soft_skirt_loft` in `chargen/drape.py` fits smooth monotone
+radius curves to the waist and hem while sampling the existing fitted
+upper-skirt envelope for hip clearance. This avoids copying a protruding
+hip ring followed by a narrower crotch ring into the cloth silhouette.
+The hem may widen for body shapes that require extra clearance.
+
+The skirt is still a single articulated shell with nine waist-matched
+fullness alternatives. The new cut releases extra cloth earlier around a
+raised knee and retains more material near the moving hem. The visible
+front arc is used by both the part painter and its projected-fit table;
+this gives the hem and its binding consistent curved edges. Tapered fold
+planes extend into the hem band using the same angular fields. These are
+shared 3D garment surfaces, not per-view drawings. The classic cut
+remains the default and retains its previous rendering path.
+
+Generate both hood states on the shared rig and review the revised cut:
+
+```sh
+python -m ambition_sprite2d_renderer.experiments.mallory_mesh.eve_chargen \
+    /tmp/eve-skirt --wardrobe --hood up \
+    --clips idle talk walk run crouch jump interact think
+python -m ambition_sprite2d_renderer.chargen.motion_review \
+    /tmp/eve-skirt /tmp/eve-skirt-review \
+    --clips idle__hood_down walk__hood_down run__hood_down crouch__hood_down \
+    --coverage --scale 3
+python -m pytest -q tests/test_chargen_soft_skirt.py
+```
+
+The fit remains a sampled-envelope approximation, and cloth swaps remain
+discrete. It does not prove clearance over the entire cycle, and fast
+running or jumping can still expose some leg artwork. The ordinary body,
+head, motion library, hood transition endpoints and wardrobe row graph
+are otherwise unchanged.
+
+
+### Mantle sleeve occlusion
+
+A mantle is an outer shoulder garment, not just a detail painted on the
+trunk. Resolve its rest ordering after the ordinary arm-depth pass: keep
+each flap above its own sleeve, and the central drape above both upper
+sleeves. The native depth sorter reserves a foreground sleeve lane below
+the mantle, while the distal arm and hand retain their ordinary depth
+choices. Rear arms remain behind the torso in readable projection. This
+changes paint order only; the limb solver, cloth attachment transforms,
+wardrobe bank visibility and skirt geometry are unchanged. Rigs without
+a short mantle do not use the additional lane.
+
+Review idle and active gestures from both axial and oblique views. The
+remaining shoulder-flap joins and extreme raised-arm poses may still need
+more detailed cloth deformation; this is not per-pixel cloth collision.

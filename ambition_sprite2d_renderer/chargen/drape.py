@@ -12,7 +12,7 @@ import math
 from bisect import bisect_right
 from dataclasses import replace
 
-from .geometry import wrap180, smoothstep, loft_region
+from .geometry import wrap180, smoothstep, loft_region, lerp
 from .garment import GarmentLoft
 
 PANEL_BONES = ("outer_drape_front", "outer_drape_back")
@@ -57,6 +57,64 @@ def hanging_loft(fig, loft, *, skirt=False):
                        rzb=r.rzb + (9.0 if skirt else 7.0)*fig.k*t)
     return GarmentLoft([r.y for r in loft.keys], section)
 
+
+
+def soft_skirt_loft(fig, fitted):
+    """A continuous bias-cut silhouette, supported at the waist and hips.
+
+    The classic cut copies the hip and crotch rings before flaring. That
+    makes even a loose garment change slope sharply at the hips. Fit a
+    single smooth radius curve per axis instead. All axes share one height
+    parameter; the waist, pivot and (when feasible) requested hem stay put.
+    Use the fitted upper skirt as a sampled clearance envelope, not as the
+    shape itself. If a very wide hip needs more cloth, enlarge the hem rather
+    than introduce a local kink. The same loft feeds paint and pose fitting.
+    """
+    old = hanging_loft(fig, fitted, skirt=True)
+    top, bottom = old.top, old.bottom
+    length = bottom-top
+    waist, hem = old.section(top), old.section(bottom)
+    hip_end = min(bottom, fig.y_crotch)
+    samples = [fitted.section(lerp(top, hip_end, i/64)) for i in range(1,65)]
+    # A smooth front-loaded release provides hip clearance without a
+    # horizontal hip plateau. All radii increase monotonically.
+    tau = .14
+    def release(t):
+        return -math.expm1(-t/tau)/(-math.expm1(-1./tau))
+    def centre(t):
+        return lerp(waist.cl,hem.cl,t), lerp(waist.cz,hem.cz,t)
+    def support(r, axis):
+        t=(r.y-top)/length
+        cx,cz=centre(t)
+        if axis=='rx': return r.rx+abs(r.cl-cx)
+        if axis=='rzf': return r.rzf+r.cz-cz
+        return r.rzb-r.cz+cz
+    curves={}
+    for axis in ('rx','rzf','rzb'):
+        a,b=getattr(waist,axis),getattr(hem,axis)
+        # Limit extreme cuts to a smooth but moderately fast upper release.
+        # Increase the whole garment's flare if the original hem is too
+        # narrow to clear the sampled body support with this limit.
+        cap=.72
+        needed=max((support(r,axis)-a)/max(1e-8,lerp((r.y-top)/length,release((r.y-top)/length),cap))
+                   for r in samples)
+        delta=max(b-a,needed,0.01*fig.k)
+        weights=[]
+        for r in samples:
+            t=(r.y-top)/length
+            e=release(t)-t
+            if e>1e-8:weights.append(((support(r,axis)-a)/delta-t)/e)
+        q=min(cap,max(.04,*weights))
+        curves[axis]=(a,delta,q)
+    def section(y):
+        t=(y-top)/length
+        cx,cz=centre(t)
+        # Keep the rounded upper ring shape, then release into a round hem.
+        # Never track the abrupt square-to-round transition at the crotch.
+        sq=lerp(max(waist.sq,2.4),2.0,smoothstep(.22,1.,t))
+        radius={axis:a+d*lerp(t,release(t),q) for axis,(a,d,q) in curves.items()}
+        return replace(waist,y=y,cl=cx,cz=cz,sq=sq,**radius)
+    return GarmentLoft([r.y for r in old.keys],section)
 
 def _local(point, origin, rotation):
     x, y = point[0]-origin[0], point[1]-origin[1]
@@ -156,7 +214,8 @@ def skirt_shapes(fig, loft):
     the waistband. Every view projects the same 3D variants. No leg-bound
     panels, per-view painting, or new deformation primitive in the runtime.
     """
-    base = hanging_loft(fig, loft, skirt=True)
+    soft = fig.spec.outfit.bottom_cut == "soft_flared"
+    base = soft_skirt_loft(fig, loft) if soft else hanging_loft(fig, loft, skirt=True)
     for front, rear in SKIRT_SHAPES:
         if front == rear == 0:
             yield base
@@ -164,20 +223,25 @@ def skirt_shapes(fig, loft):
         def section(y, f=front, b=rear):
             r = base.section(y)
             t = (y-base.top)/(base.bottom-base.top)
-            gain = smoothstep(0., .36, t)*(1.-.38*smoothstep(.60, 1., t))
+            if soft:
+                # Allow a lifted knee to release the upper fabric while
+                # retaining enough fullness at the swinging hem.
+                gain = smoothstep(.015,.31,t)*(1.-.16*smoothstep(.68,1.,t))
+            else:
+                gain = smoothstep(0., .36, t)*(1.-.38*smoothstep(.60, 1., t))
             return replace(r, rx=r.rx+3.5*max(f,b)*fig.k*gain,
                            rzf=r.rzf+12.*f*fig.k*gain,
                            rzb=r.rzb+12.*b*fig.k*gain)
         yield GarmentLoft([r.y for r in base.keys], section)
 
 
-def _outline_rows(view, loft, pivot):
+def _outline_rows(view, loft, pivot, *, solid=True):
     """Horizontal extents of the actual projected closed silhouette.
 
     Precompute a small table once per view. The subsequent pose solver only
     interpolates these bounds in the skirt's local centimetre coordinates.
     """
-    polys = loft_region(view, loft, loft.top, loft.bottom, solid=True)
+    polys = loft_region(view, loft, loft.top, loft.bottom, solid=solid)
     polys = [[(x-pivot[0], y-pivot[1]) for x,y in poly] for poly in polys]
     bottom = max(y for poly in polys for _,y in poly)
     start = min(y for poly in polys for _,y in poly)
@@ -208,7 +272,8 @@ def skirt_fit(fig, view):
     loft=skirt_loft(fig,fig.y_belt,hem,.5,flare)
     r=loft.section(loft.top)
     pivot=view.project((r.cl,loft.top,r.cz))
-    return tuple(_outline_rows(view,s,pivot) for s in skirt_shapes(fig,loft))
+    return tuple(_outline_rows(view,s,pivot,solid=o.bottom_cut != "soft_flared")
+                 for s in skirt_shapes(fig,loft))
 
 
 def _row_bounds(profile, y):
@@ -250,7 +315,7 @@ def skirt_shape_channels(world, rest, fig, profiles, channels, *, px_per_cm):
         overflow=0.
         for x,y,r in samples:
             # Keep the waist fitted; the hip/seat layer covers the root.
-            if y<.12*fig.T or y>hem_limit:continue
+            if y<(.07 if fig.spec.outfit.bottom_cut == "soft_flared" else .12)*fig.T or y>hem_limit:continue
             bounds=_row_bounds(profile,y)
             if bounds is not None:
                 a,b=bounds
