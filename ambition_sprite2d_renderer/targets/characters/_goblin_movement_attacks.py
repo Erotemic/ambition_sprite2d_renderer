@@ -149,9 +149,11 @@ def candidate(M,name,**kwargs):
 
 
 def forward_air(M):
-    """The selected eight-frame overhead aerial, not the thrust candidate."""
-    base=keys(M,'jumping_overhead')
-    # Preserve existing fighter contact frame 3. 4 is follow-through only.
-    start=M.falling(0.)
-    return M.keyed([(0.,start),(2/7,base[2][1]),(3/7,base[3][1]),
-                    (4/7,base[4][1]),(1.,start)])
+    """The eight-frame overhead chop."""
+    base = keys(M, 'jumping_overhead')
+    start = M.falling(0.)
+    raised = base[2][1]
+    high_cut = {**base[3][1], 'tilt': 13, 'spine': 6, 'twist': .65,
+                'nu': -28, 'nl': -16, 'wa': -18, 'head': 3}
+    return M.keyed([(0., start), (1/7, raised), (2/7, high_cut),
+                    (3/7, base[3][1]), (4/7, base[4][1]), (1., start)])

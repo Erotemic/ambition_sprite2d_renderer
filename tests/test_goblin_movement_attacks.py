@@ -72,7 +72,10 @@ def test_movement_attack_geometry(cfg,enemy,heavy,spear):
     if not enemy:
         assert gen.pose_at('running_cut',0.)==gen.pose_at('run',0.)
         assert gen.pose_at('running_cut',1.)==gen.pose_at('run',0.)
-        assert hits['air_forward']['active_frames']==[3]
+        chop = hits['air_forward']
+        assert chop['active_frames'] == [2, 3]
+        high, low = chop['frames'][2:4]
+        assert high['bbox']['y'] + high['bbox']['h'] < low['bbox']['y'] + low['bbox']['h']
 
 
 @pytest.mark.parametrize('cfg,heavy,spear',[
