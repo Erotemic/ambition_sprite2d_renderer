@@ -38,6 +38,7 @@ FIRE_ROWS = [('ignite', 12, 80), ('ignited_idle', 12, 100),
              ('fly_idle', 12, 90), ('fly', 16, 70),
              ('fly_attack', 12, 60), ('extinguish', 12, 80),
              ('ignited_turnaround', 5, 100)]
+KELPIE_ROWS = [('kelpie_stamp', 17, 60), ('kelpie_bite', 20, 60)]
 FIRE_LOOPS = {'ignited_idle', 'ignited_walk', 'ignited_run', 'fly_idle', 'fly'}
 LOOPS = {'idle','walk','run','swim_idle','swim','fall','death_idle'} | FIRE_LOOPS
 COMMON_TWEENS = ['idle','walk','run','swim_idle','swim','fall',
@@ -126,6 +127,8 @@ class EquineArt:
         self.BODY_BOX = (BODY_BOX[0]+self.x_offset, BODY_BOX[1]+self.y_offset, BODY_BOX[2]+self.x_offset, BODY_BOX[3]+self.y_offset)
         # Horses can paddle too, so all three have authored swimming clips.
         self.ROWS = list(COMMON_ROWS) + (list(FIRE_ROWS) if fire_capable else [])
+        if self.aquatic:
+            self.ROWS = [row for row in self.ROWS if row[0] != 'windup'] + KELPIE_ROWS
         self.TWEENS = [name for name in COMMON_TWEENS if name in {row[0] for row in self.ROWS}]
         self.ACTOR_METADATA = self.metadata()
 
@@ -154,6 +157,11 @@ class EquineArt:
             'authoring_description': desc,
             'gameplay_description': 'Equine walking, galloping, paddling, rearing, biting and kicking poses. All three species have ignition, burning locomotion and wingless flight art. The game must permit flight only during ignition and select the matching clips.',
         }
+        if self.aquatic:
+            metadata['gameplay_description'] = (
+                'The Kelpie lifts its front hoof for a short stamp. From a run, '
+                'it lowers its head and snaps its jaws during a lunge.'
+            )
 
         if target == 'horse':
             saddle = (192+(SADDLE[0]-192)*self.posture.barrel_span+self.x_offset,
@@ -482,8 +490,8 @@ class EquineArt:
                     for x,y in ((-21,-20),(-21,-5),(-14,6)):
                         c.line([(-1,-14),(-8,-8),(x,y)],self.p.SEA if near else self.p.MANE_L,1.0)
         # Hooves stay level in stance; turn them during airborne motion.
-        with c.part(name+'_hoof',key=('hoof',view,near,fore),at=ankle,
-                    degrees=(a*.72 if swimming or fold>.2 else 0.),parent=cannon):
+        c.bind(name+'_hoof', ankle, degrees=(a*.72 if swimming or fold>.2 else 0.), parent=cannon)
+        with c.part(name+'_hoof', key=('hoof',view,near,fore)):
             if f:
                 pts=[(-5,-5),(5,-5),(8,6),(6,9),(-6,9),(-8,6)]
             else:
@@ -596,6 +604,7 @@ class EquineArt:
         c=PartScene(self,subpixel=True)
         bob=pitch=lean=head_pitch=neck_pitch=jaw=fold=kick=0.; blink=False
         swim=anim in ('swim','swim_idle'); g={}; rear=0.
+        hoof_lift=hoof_reach=0.
         rest={'far_hind':135.,'near_hind':129.,'far_fore':242.,'near_fore':254.}
         if self.posture.barrel_span != 1.:
             rest={name:192+(x-192)*self.posture.barrel_span for name,x in rest.items()}
@@ -615,6 +624,23 @@ class EquineArt:
         elif anim=='attack_side':
             k=track(t,[(0,1),(.16,.65),(.34,0),(1,0)]);reach=track(t,[(0,0),(.25,1),(.5,.6),(1,0)])
             pitch=8*k-5*reach;neck_pitch=23*k+23*reach;head_pitch=9*k-8*reach;lean=18*reach-6*k;jaw=35*reach
+        elif anim=='kelpie_stamp':
+            hoof_lift=track(t,[(0,0),(.31,1),(.42,.90),(.50,0),(.72,0),(1,0)])
+            hoof_reach=track(t,[(0,0),(.31,-.34),(.50,1),(.64,1),(.81,.20),(1,0)])
+            lean=9*hoof_reach-9*hoof_lift
+            pitch=8*hoof_reach-13*hoof_lift
+            neck_pitch=10*hoof_reach-17*hoof_lift
+            bob=9*max(0,hoof_reach)-8*hoof_lift
+            head_pitch=-6*hoof_reach
+        elif anim=='kelpie_bite':
+            coil=track(t,[(0,0),(.30,1),(.45,.30),(.54,0),(1,0)])
+            reach=track(t,[(0,0),(.35,0),(.54,1),(.64,1),(.80,.39),(1,0)])
+            lean=24*reach-15*coil
+            pitch=15*reach-9*coil
+            bob=14*reach-6*coil
+            neck_pitch=70*reach-13*coil
+            head_pitch=-43*reach+8*coil
+            jaw=track(t,[(0,0),(.35,22),(.46,44),(.54,9),(.62,2),(.76,0),(1,0)])
         elif anim=='rear':
             rear=track(t,[(0,0),(.28,1),(.65,.88),(1,0)]);pitch=-29*rear;bob=-18*rear;neck_pitch=-9*rear;head_pitch=10*rear;jaw=15*rear
         elif anim=='kick':
@@ -684,6 +710,9 @@ class EquineArt:
                 if kick and not fore:gx-=54*kick;gy-=43*kick
                 if anim=='windup' and fore and near:gy-=16*max(0,math.sin(math.pi*t))
                 if anim=='attack_side' and fore:gx+=10*math.sin(math.pi*t)
+                if anim=='kelpie_stamp' and fore and near:
+                    gx+=31*hoof_reach
+                    gy-=53*hoof_lift
                 if anim in ('jump','fall'):gx=top[0]+(24 if fore else -23);gy=top[1]+63
                 if anim in ('death','death_idle'):
                     gx,gy=mix((gx,gy),add(top,((40 if fore else -38),25)),fold)
@@ -709,6 +738,17 @@ class EquineArt:
         if foreground_shoulder:
             L('near_fore')
         self.head(c,h,np+head_pitch+self.posture.head_pitch*posture_weight,view,jaw,blink,4*math.sin(w+.4))
+        if anim == 'kelpie_stamp' and 8 <= i <= 10:
+            spread = 7 + 5 * (i - 8)
+            c.attach('stamp_splash', 'near_fore_hoof', offset=(3, 6))
+            with c.part('stamp_splash', key=('stamp_splash', i)):
+                tint = self.p.HOOF_L if i < 10 else self.p.SEA
+                for side in (-1, 1):
+                    c.spline_line(
+                        [(side * 3, 1), (side * spread * .67, -2), (side * spread, -8)],
+                        tint, 2.8 if i < 10 else 1.5, steps=5,
+                    )
+                    c.disk((side * (spread + 3), -11), 1.6 if i < 10 else 1.0, tint, None)
         self.fire_effects(c,fire_t,fire,view,flying,hovering)
         return c.finish(ground_lock=anim in ('death','death_idle'))
 
