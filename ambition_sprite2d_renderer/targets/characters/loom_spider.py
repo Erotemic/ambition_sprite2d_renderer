@@ -236,7 +236,7 @@ def _render_frame(anim: str, i: int, n: int):
         f.ink(trail, 1.4, K.alpha(K.MAGENTA, 1.0 - silk))
         eyelet = b(-17.0, -11.0)
         guide = b(3.0, -19.0)
-        thread = [eyelet, guide, (64.0, guide[1] - 9.0)]
+        thread = [eyelet, guide, (58.0, guide[1] - 9.0)]
         f.ink(thread, 1.4, K.alpha(K.MAGENTA_LIGHT, silk))
         f.glow_line(thread, 1.2, K.alpha(K.MAGENTA_LIGHT, .55 * silk))
     elif anim != "hit":
