@@ -16,12 +16,13 @@ from ambition_sprite2d_renderer.targets.characters import _art_cast_kit as K
 
 def test_clip_contract_and_formation():
     original = {row: n*ms for row,n,ms in K.ENEMY_ROWS}
+    original['brain_windup'] = original.pop('windup')
     assert {row: n*ms for row,n,ms in m.ROWS} == {
         row: ms*(3 if row in ('idle','walk') else 1)
         for row,ms in original.items()
     }
     idle = m.formation('idle',0.)
-    windup = m.formation('windup',0.)
+    windup = m.formation('brain_windup',0.)
     charge = m.formation('attack_side',.43)
     assert windup.rx < idle.rx
     assert charge.rx > idle.rx and charge.ry < windup.ry

@@ -12,6 +12,8 @@ from ambition_sprite2d_renderer.targets.characters import silk_moth as M
 
 def test_clip_timing_and_turn():
     old = {row: n*ms for row, n, ms in K.ENEMY_ROWS}
+    old['brain_windup'] = old.pop('windup')
+    old['attack_side'] = M.RAM_FRAMES*65
     assert {row: n*ms for row, n, ms in M.BASE_ROWS if row != 'turnaround'} == old
     assert M.TURN_YAWS[0] == 180-M.SIDE_YAW
     assert M.TURN_YAWS[-1] == M.SIDE_YAW

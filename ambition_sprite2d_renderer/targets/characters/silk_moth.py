@@ -21,6 +21,7 @@ from ...authoring.rig import (
 )
 from ...core.curves import catmull_rom_path
 from ...core.measure import body_metrics_for_box
+from ...core.slash_envelope import convex_hull
 from ._appliance_art import projection
 from . import _history_cast_kit as H
 
@@ -30,13 +31,14 @@ CENTER = (64., 60.)
 BODY_BOX = (42, 43, 86, 77)
 SIDE_YAW = 24.
 TURN_YAWS = (156., 139.5, 123., 106.5, 90., 73.5, 57., 40.5, 24.)
-# Keep the original clip durations. Add samples for the wing beat.
+RAM_FRAMES = 9
+RAM_CONTACT = (3, 4)
 BASE_ROWS = [('idle', 12, 70), ('walk', 16, 45), ('notice', 4, 110),
-             ('windup', 8, 45), ('attack_side', 6, 70), ('hit', 6, 45),
+             ('brain_windup', 8, 45), ('attack_side', RAM_FRAMES, 65), ('hit', 6, 45),
              ('death', 12, 55), ('turnaround', len(TURN_YAWS), 55)]
 MIRROR_OF = {name + '~mirrored': name for name, _, _ in BASE_ROWS}
 ROWS = BASE_ROWS + [(name+'~mirrored', n, ms) for name, n, ms in BASE_ROWS]
-LOOPS = {'idle', 'walk', 'windup'}
+LOOPS = {'idle', 'walk', 'brain_windup'}
 TWEENS = [name for name, _, _ in ROWS if MIRROR_OF.get(name, name) != 'turnaround']
 
 INK = '#59463c'
@@ -99,14 +101,14 @@ def pose(row, i, n):
     if row == 'notice':
         u = smoothstep(t/.65)
         return Pose(flap=18+39*u, bob=-3*u, antenna=.8*u, notice=u, tuck=.08)
-    if row == 'windup':
+    if row == 'brain_windup':
         return Pose(phase=q, flap=69+6*math.sin(2*q), sweep=.08, flex=7*math.cos(2*q),
                     bob=-1.4+math.sin(q), pitch=-24, recoil=-3, tuck=.6, antenna=.3)
     if row == 'attack_side':
         e = math.sin(math.pi*t)
-        return Pose(flap=58-77*e, sweep=.12+.88*e, flex=-13*e,
-                    pitch=-13+42*e, bob=4*e, recoil=3*e, tuck=.95*e,
-                    antenna=-.9*e, dust=e)
+        return Pose(flap=63-94*e, sweep=.12+.88*e, flex=-13*e,
+                    pitch=-13+43*e, bob=7*e, recoil=10*e, tuck=.95*e,
+                    antenna=-.9*e, dust=.65*e)
     if row == 'hit':
         e = math.sin(math.pi*t)
         return Pose(flap=18-53*e, flex=19*e, pitch=-22*e, recoil=-6*e,
@@ -260,6 +262,16 @@ def draw_head(c,p,yaw,P):
         c.spline_line([add(mouth,(-1.2,-.4)),add(mouth,(-.15,.5)),add(mouth,(1.1,-.4))],INK,.8,steps=4)
 
 
+def ram_hitbox():
+    frames = [{} for _ in range(RAM_FRAMES)]
+    for i in RAM_CONTACT:
+        project = project_body(pose('attack_side', i, RAM_FRAMES), SIDE_YAW)
+        x, y = project(11.4, 0, -1.2)
+        frames[i] = {'poly': [(x + 7.5*math.cos(a), y + 7.1*math.sin(a))
+                              for a in (math.tau*j/12 for j in range(12))]}
+    return {'frames': frames, 'poly': convex_hull(point for frame in frames for point in frame.get('poly', []))}
+
+
 def draw_antenna(c,p,yaw,side,P,far):
     root=P(11.8,side*3.3,-6.3)
     tip=P(15.5+5*p.antenna,side*(12.8+1.4*p.antenna),-25.-1.1*p.antenna)
@@ -399,7 +411,8 @@ def render(out_dir: str | Path, **opts):
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
-        frame_transform_out=transforms,track_parents=TRACK_PARENTS,tween_rows=TWEENS)
+        attack_hitboxes={'attack_side': ram_hitbox()}, frame_transform_out=transforms,
+        track_parents=TRACK_PARENTS,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,outputs,transforms,out_dir,
         tween_rows=TWEENS,track_parents=TRACK_PARENTS)
     return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())

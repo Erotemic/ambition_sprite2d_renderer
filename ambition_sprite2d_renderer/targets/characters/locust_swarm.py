@@ -16,17 +16,18 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.rig import frame_phase, smooth_track, smoothstep, lerp
 from ...authoring import rigdoc
 from ...authoring.flock import FlockSettings, flock_loop, sample_loop
+from ...core.slash_envelope import convex_hull
 
 TARGET_NAME = 'locust_swarm'
 FRAME_SIZE = (128, 128)
 GROUND = 124.
-# Twice the temporal sampling, without changing the enemy's clip durations.
-# Long locomotion loops let the flock exchange neighbors rather than jitter.
-# Combat and reaction clocks remain exactly as before.
-ROWS = [(name, count * (6 if name in ('idle', 'walk') else 2), duration // 2)
+STREAM_FRAMES = 12
+STREAM_CONTACT = (4, 5, 6, 7)
+ROWS = [('brain_windup' if name == 'windup' else name,
+         count * (6 if name in ('idle', 'walk') else 2), duration // 2)
         for name, count, duration in K.ENEMY_ROWS]
-LOOPS = K.LOOPS
-TWEENS = ['idle', 'walk', 'windup']
+LOOPS = (set(K.LOOPS) - {'windup'}) | {'brain_windup'}
+TWEENS = ['idle', 'walk', 'brain_windup']
 COUNT = 54
 NEAR_COUNT = 10
 FLOCK = FlockSettings()
@@ -89,8 +90,8 @@ def formation(anim, t):
     elif anim == 'notice':
         k = smooth_track(t, [(0.,0.),(.4,1.),(1.,.7)])
         return Formation(rx=48.-8*k, ry=40.-5*k)
-    elif anim == 'windup':
-        return Formation(x=57., y=59.+math.sin(w), rx=36.+1.5*math.sin(w), ry=30.+1.5*math.cos(w))
+    elif anim == 'brain_windup':
+        return Formation(x=52., y=59.+math.sin(w), rx=30.+1.5*math.sin(w), ry=33.+1.5*math.cos(w))
     elif anim == 'attack_side':
         j = smooth_track(t, [(0.,0.),(.43,1.),(.65,.86),(1.,0.)])
         recover = smoothstep((t-.62)/.38)
@@ -119,7 +120,7 @@ class Flight:
 def flight_track(anim):
     # A cached deterministic loop, rather than running a new simulation for
     # each frame or baking any additional image sequence.
-    if anim == 'windup':
+    if anim == 'brain_windup':
         # A shorter, calmer loop for combat anticipation. Wingbeats stay
         # active, but the compressed cloud need not exchange its entire volume.
         return flock_loop(COUNT, .36, settings=replace(FLOCK, speed=24., wander=95., centering=1.1), seed=184)
@@ -162,14 +163,36 @@ def insect_pose(bug, anim, t, f, sample=None):
         y = lerp(y, bug.landing_y, fall**1.5)
         resting = 12.*bug.wobble + (180. if bug.index % 2 else 0.)
         angle += math.remainder(resting-angle,360.)*fall
-    cycles = {'idle': 13, 'walk': 11, 'windup': 2}.get(anim, 4)
+    cycles = {'idle': 13, 'walk': 11, 'brain_windup': 2}.get(anim, 4)
     flap = .5+.5*math.sin(cycles*math.tau*t+bug.wing_phase)
     if fall:
         flap = lerp(flap, .08, fall)
     return Flight((x,y),angle,flap,fall >= .995)
 
 
-def insect(c, bug, pose):
+def is_stream_front(f, flight):
+    x, y = flight.at
+    return x > f.x + f.rx*.16 and abs(y - f.y) < f.ry*.74
+
+
+def stream_hitbox():
+    row = 'attack_side'
+    frames = [{} for _ in range(STREAM_FRAMES)]
+    for i in STREAM_CONTACT:
+        t = frame_phase(i, STREAM_FRAMES, False)
+        f = formation(row, t)
+        sample = flock_sample(row, t, f)
+        points = []
+        for bug in BUGS:
+            flight = insect_pose(bug, row, t, f, sample)
+            if is_stream_front(f, flight):
+                x, y = flight.at
+                points.extend((x + dx, y + dy) for dx, dy in ((-3, -2), (-3, 2), (5, -2), (5, 2)))
+        frames[i] = {'poly': convex_hull(points)}
+    return {'frames': frames, 'poly': convex_hull(point for frame in frames for point in frame.get('poly', []))}
+
+
+def insect(c, bug, pose, leading=False):
     """One dorsal-oblique locust; all geometry is part-local and shared.
 
     A locust has a short pronotum, tapered segmented abdomen, six legs
@@ -180,7 +203,7 @@ def insect(c, bug, pose):
     near = bug.near
     ink = '#4b3022' if near else '#513721'
     yellow = '#d9ad47' if near else '#c4a355'
-    light = '#f7da77' if near else '#e0c381'
+    light = '#ffe79b' if leading else '#f7da77' if near else '#e0c381'
     shade = '#97702f' if near else '#78613e'
     membrane = (255,239,196,235) if near else (240,224,179,206)
     forewing = (190,149,68,235) if near else (148,127,81,208)
@@ -231,13 +254,13 @@ def insect(c, bug, pose):
         c.attach(name+'_wings', name, offset=(.5*z,-.30*z), degrees=-11.+22.*pose.flap)
         with c.part(name+'_wings', key=('wings',near,z), scale_y=.23+.77*pose.flap):
             paint_wings()
-        with c.part(name, key=('insect_body',near,z)):
+        with c.part(name, key=('insect_body',near,z,leading)):
             paint_body()
     else:
         # The background insects use a few reusable wingbeat rasters.
         # Keep the entire swarm under the normal 64-draw budget.
         step = round(pose.flap*4)
-        with c.part(name,key=('distant_insect',z,step)):
+        with c.part(name,key=('distant_insect',z,step,leading)):
             paint_wings(.25+.75*step/4, (.5*z,-.3*z))
             paint_body()
 
@@ -249,7 +272,9 @@ def _render_frame(anim,i,n):
     if f.fade > 0.:
         sample = flock_sample(anim,t,f)
         for bug in BUGS:
-            insect(c,bug,insect_pose(bug,anim,t,f,sample))
+            flight = insect_pose(bug,anim,t,f,sample)
+            leading = anim == 'attack_side' and i in STREAM_CONTACT and is_stream_front(f, flight)
+            insect(c,bug,flight,leading)
     im = c.finish()
     return rigdoc.faded_canvas(im,f.fade) if f.fade < 1. else im
 
@@ -261,6 +286,7 @@ def render(out_dir: str | Path, **opts):
     sheet = build_sheet(TARGET_NAME, ROWS, _render_frame, out_dir,
                         frame_size=FRAME_SIZE, auto_crop=False, actor_metadata=ACTOR_METADATA,
                         animation_key_map={name:name for name,_,_ in ROWS}, parts=True,
+                        attack_hitboxes={'attack_side': stream_hitbox()},
                         frame_transform_out=transform, tween_rows=TWEENS)
     parts = publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,sheet,transform,out_dir,tween_rows=TWEENS,require_parts=True)
     return [sheet[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if sheet.get(k)] + list(parts.values())
