@@ -23,8 +23,8 @@ from typing import List
 from . import _art_cast_kit as K
 
 TARGET_NAME = "living_statue"
-FRAME_SIZE = (192, 192)
-ROWS = K.ENEMY_ROWS
+FRAME_SIZE = (288, 192)
+ROWS = (*K.ENEMY_ROWS, ("marble_fall", 42, 50))
 GROUND = 189.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -59,6 +59,20 @@ def _render_frame(anim: str, i: int, n: int):
         tilt, lift, glow = -12.0 + 40.0 * fall * fall, 12.0 * (1.0 - fall), 1.0
         cx += 8.0 * fall
         dust = max(0.0, (t - 0.45) / 0.55) * 1.2
+    elif anim == "marble_fall":
+        if i < 12:
+            load = min(1.0, i / 7.0)
+            tilt = -14.0 * load
+            glow = 0.5 + 0.5 * load
+        elif i < 19:
+            fall = (i - 12) / 7.0
+            tilt = -14.0 + 98.0 * fall * fall
+            glow = 1.0
+        else:
+            rise = min(1.0, max(0.0, (i - 24) / 17.0))
+            tilt = 84.0 * (1.0 - rise * rise)
+            glow = 0.5 + 0.5 * (1.0 - rise)
+            dust = 0.76 * max(0.0, 1.0 - (i - 19) / 7.0)
     elif anim == "hit":
         tilt, chips, glow = -4.0, 6, 0.2
     elif anim == "death":
@@ -126,7 +140,12 @@ def _render_frame(anim: str, i: int, n: int):
         a = rng.uniform(-2.6, -0.4)
         r = rng.uniform(30.0, 56.0) * (0.4 + t)
         f.poly(K.ellipse_points(cx + 30.0 + math.cos(a) * r, base - 110.0 + math.sin(a) * r, 2.6, 2.0, 5), K.MARBLE)
-    if dust > 0.0:
+    if anim == "marble_fall" and dust > 0.0:
+        for k in range(6):
+            x = cx + 61.0 + 19.0 * k
+            f.ellipse(x, GROUND - 4.0 - 2.0 * (k % 3), 11.0, 3.0,
+                      K.alpha(K.PAPER_SHADE, 0.55 * dust), body=False)
+    elif dust > 0.0:
         for k in range(7):
             side = -1.0 if k % 2 else 1.0
             x = cx + 30.0 + side * (20.0 + 6.0 * k * dust)
