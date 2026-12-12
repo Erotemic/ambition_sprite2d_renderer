@@ -31,13 +31,14 @@ BODY_BOX = (136, 115, 424, 258)
 ROWS = [('idle', 12, 110), ('walk', 12, 90), ('run', 12, 65),
         ('swim_idle', 12, 100), ('swim', 16, 70), ('ignite', 12, 80),
         ('fly_idle', 12, 90), ('fly', 16, 70), ('extinguish', 10, 80),
-        ('windup', 10, 75), ('attack_side', 12, 55), ('shoot', 14, 75),
+        ('brain_windup', 10, 70), ('attack_side', 16, 75), ('shoot', 14, 75),
         ('fire_breath', 14, 75), ('dive', 12, 65), ('jump', 8, 75),
         ('fall', 8, 80), ('notice', 6, 85), ('hit', 6, 80),
         ('death', 12, 100), ('death_idle', 1, 200), ('turnaround', 5, 100),
         ('ignited_turnaround', 5, 100)]
 LOOPS = {'idle','walk','run','swim_idle','swim','fly_idle','fly','fall','death_idle'}
 TWEENS = ['idle','walk','run','swim_idle','swim','fly_idle','fly','fall']
+SPIT_RELEASE = 4
 TRAITS = ['pvn','pirate','beast','aquatic','amphibious','serpent','fire','no_hands']
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Sea Serpent'},
@@ -341,6 +342,14 @@ def breath(c,step,fire):
         curve(c,(0,-2),((10,-5),(26,-8),(34+p*12,0)),((22,4),(10,5),(0,2)),((0,1),(0,-1),(0,-2)),fill=hi,edge=None)
 
 
+def spit_glow(c, level):
+    c.attach('spit_glow', 'head', offset=(46, 12))
+    with c.part('spit_glow',key=('spit_glow',level)):
+        radius = 2+level*2
+        c.disk((0,0),radius,'#e8832b',None)
+        c.oval((1,-1),radius*.61,radius*.51,'#ffefad',None)
+
+
 LAND_Y=(164,185,204,220,226,219,208,204,212,225,225,212,196)
 # Exact length sagittal chain; land wave propagates along the belly, swim
 # amplitude and flight curvature have independent authored envelopes.
@@ -353,11 +362,14 @@ def landmarks(anim,t,view):
     airborne=anim in ('fly','fly_idle','fire_breath','dive')
     dead=track(t,[(0,0),(1,1)]) if anim=='death' else float(anim=='death_idle')
     lunge=track(t,[(0,0),(.25,-.35),(.48,1),(.72,.7),(1,0)]) if anim=='attack_side' else 0
-    wind=track(t,[(0,0),(.85,1),(1,1)]) if anim=='windup' else 0
-    cast=track(t,[(0,0),(.25,.8),(.48,1),(.8,.7),(1,0)]) if anim in ('shoot','fire_breath') else 0
+    wind=track(t,[(0,0),(.85,1),(1,1)]) if anim=='brain_windup' else 0
+    spit=track(t,[(0,0),(.13,0),(.31,1),(.50,.6),(1,0)]) if anim=='shoot' else 0
+    if anim=='shoot':
+        wind=1-track(t,[(0,0),(.12,0),(.30,1),(1,1)])
+    cast=track(t,[(0,0),(.25,.8),(.48,1),(.8,.7),(1,0)]) if anim=='fire_breath' else 0
     dive=track(t,[(0,0),(.2,-.4),(.6,1),(1,.2)]) if anim=='dive' else 0
     gait=WALK if anim=='walk' else RUN if anim=='run' else None
-    headshift=18*lunge-8*wind+8*cast
+    headshift=18*lunge-8*wind+8*cast+12*spit
     if anim=='hit':headshift-=12*math.sin(math.pi*t)
     if anim=='notice':headshift+=4*math.sin(math.pi*t)
     if view=='front':
@@ -379,14 +391,14 @@ def landmarks(anim,t,view):
         x=408+headshift
     else:
         ys=[float(y)+ (3 if gait else 1.5)*math.sin(w-j*.72) for j,y in enumerate(LAND_Y)]
-        ys[0]-=13*wind+8*cast;ys[0]+=9*lunge
+        ys[0]-=13*wind+8*cast;ys[0]+=18*lunge+4*spit
         if dead:ys=[y+(226-y)*dead for y in ys]
         if anim in ('jump','fall'):ys=[y-19+6*math.sin(w-j*.7) for j,y in enumerate(ys)]
         if anim=='ignite':ys[0]-=7*math.sin(math.pi*t)
         x=410+headshift
     pts=fixed_length_x_chain(x,ys,LENGTHS)
-    pitch=(-6 if not aquatic and not airborne else angle(pts[0],pts[1])*.38)+dive*24+dead*12-wind*9
-    jaw=2+35*max(0,lunge)+19*wind+30*cast+9*dive
+    pitch=(-6 if not aquatic and not airborne else angle(pts[0],pts[1])*.38)+dive*24+dead*12-wind*9+12*lunge+9*spit
+    jaw=2+35*max(0,lunge)+17*wind+30*cast+31*spit+9*dive
     return pts,pitch,jaw
 
 
@@ -451,9 +463,13 @@ def pose(anim,i,n,view='side',force_fire=False,*,flame_phase=None):
                 stroke(c,(-11,-3),((-7,-9),(3,-10),(8,-5)),color=LIGHT,width=1.5)
     blink=(anim=='idle' and i==8) or anim in ('hit','death','death_idle')
     head(c,pts[0],pitch,view,jaw,blink,3*math.sin(w))
-    if anim in ('shoot','fire_breath') and .30<t<.78:
+    if anim=='fire_breath' and .30<t<.78:
         c.attach('breath', 'head', offset=(45, 12))
-        breath(c,min(3,int((t-.30)*8)),anim=='fire_breath')
+        breath(c,min(3,int((t-.30)*8)),True)
+    if anim=='brain_windup' and i>=4:
+        spit_glow(c, min(3, i-3))
+    elif anim=='shoot' and i<=SPIT_RELEASE:
+        spit_glow(c, 3 if i<SPIT_RELEASE else 1)
     return c.finish(ground_lock=dead)
 
 
