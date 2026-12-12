@@ -74,6 +74,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("rock", 4, 80),
     ("bolt", 4, 60),
     ("optic_pulse", 4, 60),
+    ("storm_spark", 4, 45),
     ("lich_bolt", 4, 60),
     ("fireball_charged", 6, 50),
     ("fireball_overcharged", 6, 45),
@@ -515,6 +516,21 @@ def _phase(frame_idx: int, nframes: int) -> float:
     return frame_idx / max(1, nframes)
 
 
+def _storm_spark(phase: float) -> Image.Image:
+    img, draw = _canvas()
+    bend = 3.0 * math.sin(math.tau * phase)
+    main = [(20, 33), (42, 20 + bend), (54, 34), (78, 15 - bend), (85, 33), (107, 31)]
+    fork = [(54, 34), (42, 45), (33, 43 + bend), (20, 48)]
+    for points, width, color in (
+        (main, 15, (55, 119, 250, 98)),
+        (fork, 7, (81, 161, 249, 160)),
+        (main, 7, (98, 196, 255, 245)),
+        (main, 3, (234, 254, 255, 255)),
+    ):
+        draw.line(_s(points), fill=color, width=width * SUPERSAMPLE, joint="curve")
+    return img
+
+
 _DRAW: Dict[str, Callable[[int, int], Image.Image]] = {
     "fireball": lambda i, n: _fireball(_phase(i, n)),
     "imp_ember": lambda i, n: _imp_ember(_phase(i, n)),
@@ -527,6 +543,7 @@ _DRAW: Dict[str, Callable[[int, int], Image.Image]] = {
     "rock": lambda i, n: _rock(i),
     "bolt": lambda i, n: _bolt(_phase(i, n)),
     "optic_pulse": lambda i, n: _bolt(_phase(i, n), _OPTIC_PULSE),
+    "storm_spark": lambda i, n: _storm_spark(_phase(i, n)),
     "lich_bolt": lambda i, n: _bolt(_phase(i, n), _LICH_BOLT),
     "fireball_charged": lambda i, n: _fireball_charged(_phase(i, n)),
     "fireball_overcharged": lambda i, n: _fireball_overcharged(_phase(i, n)),

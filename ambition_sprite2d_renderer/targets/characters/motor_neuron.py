@@ -37,7 +37,7 @@ ORIGIN = (164, 213)
 BODY_BOX = (108, 93, 228, GROUND + 1)
 ROWS = [
     ('idle', 10, 90), ('walk', 12, 75), ('dash', 10, 54),
-    ('notice', 6, 75), ('windup', 10, 60), ('attack_side', 12, 50),
+    ('notice', 6, 75), ('windup', 10, 60), ('attack_side', 28, 50),
     ('hit', 6, 50), ('death', 14, 75),
 ]
 ACTOR_METADATA = {
@@ -176,8 +176,9 @@ def pose_for(anim,i,n):
                        charge=.9+.1*math.sin(a),heat=.8+.12*math.cos(a),rotor=a*3,branch=a)
     if anim=='attack_side':
         recovery=replace(REST,x=1,y=3,lean=.22,front_x=25,back_x=-22,charge=.58,heat=.7,branch_sweep=-.25)
-        p=keyframes(t,[(0,COILED),(.17,THRUST),(.42,replace(THRUST,x=9,front_x=37,back_lift=13,strike=.85)),
-                       (.63,recovery),(1,REST)])
+        p=keyframes(t,[(0,REST),(.18,NOTICE),(.32,COILED),(.40,COILED),
+                       (.48,THRUST),(.60,replace(THRUST,x=9,front_x=37,back_lift=13,strike=.85)),
+                       (.69,recovery),(.82,recovery),(1,REST)])
         return replace(p,rotor=t*math.tau*4,branch=a)
     if anim=='hit':
         p=keyframes(t,[(0,REST),(.25,replace(REST,x=-6,y=6,lean=-.24,eye=.1,blink=.9,

@@ -35,7 +35,7 @@ ORIGIN = (220.0, 242.0)
 BODY_BOX = (157, 106, 280, 334)
 ROWS = [
     ('idle', 12, 85), ('walk', 16, 70), ('dash', 10, 65),
-    ('notice', 8, 70), ('windup', 12, 70), ('attack_side', 18, 60),
+    ('notice', 8, 70), ('windup', 12, 70), ('attack_side', 36, 50),
     ('hit', 7, 65), ('death', 16, 80),
 ]
 ACTOR_METADATA = {
@@ -191,8 +191,9 @@ def pose_for(anim,i,n):
     elif anim=='windup':
         p=keys(t,[(0,LOCK),(.55,CROUCH),(1,COCK)])
     elif anim=='attack_side':
-        p=keys(t,[(0,COCK),(.18,HIGH),(.32,SWEEP),(.43,SLAM),(.53,SLAM),
-                  (.69,DRAG),(.80,PULL),(.90,RETURN_HIGH),(1,RETURN)])
+        p=keys(t,[(0,REST),(.15,LOCK),(.32,CROUCH),(.41,COCK),(.46,HIGH),
+                  (.55,SWEEP),(.635,SLAM),(.695,SLAM),(.77,DRAG),
+                  (.85,PULL),(.92,RETURN_HIGH),(1,RETURN)])
     elif anim=='hit':
         recoil=Pose(x=-13,y=5,lean=-.24,grip_x=-63,grip_y=-25,brace_x=39,brace_y=-43,
                     eye=.06,charge=.85,impact=.32,ring_x=111,tension=.8)

@@ -31,12 +31,9 @@ SUPER = 3
 CENTER = (139, 105)
 # Resting cerebral body, excluding the cloud, sparks and hanging nerves.
 BODY_BOX = (73, 55, 205, 145)
-# More temporal samples, but the exact same clip durations as v2. Keep the
-# frame names and fixed body/anchor geometry unchanged. No gameplay events are
-# tied to these authoring keyframes.
 ROWS = [
     ("idle", 12, 70), ("walk", 12, 60), ("notice", 8, 55),
-    ("windup", 8, 45), ("attack_side", 12, 35), ("hit", 6, 45),
+    ("windup", 8, 45), ("attack_side", 20, 50), ("hit", 6, 45),
     ("death", 12, 55),
 ]
 ACTOR_METADATA = {
@@ -103,8 +100,7 @@ class Pose:
     nerve_wave: float = 1
     wind: float = 0
     cloud_lag: float = 0
-    bolt: float = 0
-    bolt_reach: float = 0
+    flash: float = 0
     collapse: float = 0
     fade: float = 1
     phase: float = 0
@@ -130,22 +126,21 @@ def sample_keys(keys, t):
     return keys[-1][1]
 
 
-# Explicit choreography: preload, quick discharge, follow-through, recoil,
-# settle. Reach and brightness are independent: the bolt can burn out without
-# visibly retracting back into the monster's eye.
+# The optic flash marks the release of the runtime projectile.
 ATTACK_KEYS = [
-    (0.00, PRIMED),
-    (.09, replace(PRIMED,x=-9,sx=.91,sy=1.08,charge=1.0,nerve_lift=11)),
-    (.27, replace(REST,x=9,y=-6,sx=1.09,sy=.94,tilt=.10,charge=1.0,
+    (0.00, REST),
+    (.22, PRIMED),
+    (.42, replace(PRIMED,x=-9,sx=.91,sy=1.08,charge=1.0,nerve_lift=11)),
+    (.49, replace(REST,x=6,y=-4,sx=1.06,sy=.94,tilt=.08,charge=1.0,
                   glare=1,nerve_sweep=-15,nerve_lift=13,wind=1,cloud_lag=-9,
-                  bolt=1,bolt_reach=1)),
-    (.45, replace(REST,x=13,y=-3,sx=1.06,sy=.96,tilt=.105,charge=.68,
+                  flash=1)),
+    (.59, replace(REST,x=10,y=-3,sx=1.06,sy=.96,tilt=.105,charge=.68,
                   glare=.9,nerve_sweep=-17,nerve_lift=8,wind=.6,cloud_lag=-11,
-                  bolt=.78,bolt_reach=1)),
-    (.64, replace(REST,x=-3,y=2,sx=.96,sy=1.035,tilt=-.055,charge=.33,
+                  flash=.78)),
+    (.75, replace(REST,x=-3,y=2,sx=.96,sy=1.035,tilt=-.055,charge=.33,
                   glare=.68,nerve_sweep=11,nerve_lift=0,wind=.18,cloud_lag=5,
-                  bolt=.18,bolt_reach=1)),
-    (.83, replace(REST,x=1,y=1,nerve_sweep=2,cloud_lag=-2,charge=.21)),
+                  flash=.18)),
+    (.90, replace(REST,x=1,y=1,nerve_sweep=2,cloud_lag=-2,charge=.21)),
     (1.00, REST),
 ]
 
@@ -512,15 +507,10 @@ def render_frame(anim,i,n):
             x=math.cos(angle)*(75+6*math.sin(j)); y=math.sin(angle)*53
             gp.ellipse((x,y),(2.5,2.5),alpha(ARC,.25*strength))
             fp.ellipse((x,y),(.8,1.4),alpha(ARC_HI,.7*strength))
-    if pose.bolt>0:
-        # A compact, forked lightning stroke, telegraphed by the preceding row.
-        # It does not itself create a projectile or hitbox.
-        b=pose.bolt
-        end=(66+62*pose.bolt_reach,-7+4*math.sin(pose.phase))
-        electric(fp,gp,lightning_points((58,3),end,370,6+4*b,12,pose.phase),b,2.1+1.5*b,True,81)
-        if b>.22:
-            electric(fp,gp,lightning_points((59,6),(end[0]-10,end[1]+19),777,5,8,pose.phase),b*.65,1.4,False)
-        gp.ellipse((58,3),(7*b,7*b),alpha(ARC,.6*b))
+    if pose.flash>0:
+        b=pose.flash
+        gp.ellipse((59,0),(10*b,8*b),alpha(ARC,.65*b))
+        fp.ellipse((60,0),(3.5*b,2.5*b),alpha(ARC_HI,b))
     if anim=='hit':
         stun=max(0,1-i/max(1,n-1)*2.2)
         electric(fp,gp,lightning_points((-48,-10),(38,19),480,4,10,pose.phase),.9*stun,1.8,True,12)
