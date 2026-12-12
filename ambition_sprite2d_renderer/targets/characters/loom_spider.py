@@ -26,7 +26,8 @@ from . import _art_cast_kit as K
 TARGET_NAME = "loom_spider"
 FRAME_SIZE = (128, 128)
 ROWS = [*K.ENEMY_ROWS, ("needle_lunge", 19, 50),
-        ("fall", 8, 55), ("land", 7, 45), ("land_hard", 9, 50)]
+        ("fall", 8, 55), ("land", 7, 45), ("land_hard", 9, 50),
+        ("silk_descent", 32, 50)]
 GROUND = 124.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -67,6 +68,8 @@ def _render_frame(anim: str, i: int, n: int):
     height, tilt, shift, lift_front, stab, snip, gait, eye = 22.0, 0.0, 0.0, 0.0, 0.0, 0.35, None, 0.7
     curl, fade, spin, sparks, recoil, reach = 0.0, 1.0, 0.0, 0, 0.0, 0.0
     tuck = 0.0
+    silk = 0.0
+    needle_drop = 0.0
     if anim == "idle":
         height += 1.2 * math.sin(cyc)
         snip = 0.3 + 0.25 * max(0.0, math.sin(cyc * 2.0))
@@ -88,6 +91,17 @@ def _render_frame(anim: str, i: int, n: int):
         tilt = 8.0 * load
         snip = .35 - .32 * load
         spin = .43 * load
+    elif anim == "silk_descent":
+        seconds = i * .05
+        silk = smooth_track(seconds, [(0, 0), (.15, 0), (.25, 1), (1.03, 1), (1.12, 0)])
+        tuck = smooth_track(seconds, [(0, 0), (.14, .1), (.4, 1), (.68, .78), (.85, .48), (1.08, 0)])
+        needle_drop = smooth_track(seconds, [(0, 0), (.68, 0), (.80, .35), (.93, 1), (1.1, 1), (1.4, 0)])
+        load = smooth_track(seconds, [(0, 0), (1.05, 0), (1.17, 1), (1.42, 0)])
+        height -= 7.0 * load
+        tilt = -15.0 * silk + 28.0 * needle_drop
+        snip = .35 + .55 * silk * (1.0 - needle_drop)
+        eye = .65 + .35 * needle_drop
+        spin = smooth_track(seconds, [(0, 0), (.2, .08), (.49, 2.1), (.8, 2.18), (1.07, .18)])
     elif anim == "notice":
         rise = math.sin(math.pi * t)
         height += 8.0 * rise
@@ -159,6 +173,12 @@ def _render_frame(anim: str, i: int, n: int):
         if tuck:
             tip_x += (base[0] + roots[k] - tip_x) * .25 * tuck
             tip_y -= (11.0 + 2.5 * k + (3.0 if near else 0.0)) * tuck
+        if anim == "silk_descent":
+            tip_x += (root[0] - tip_x) * .42 * silk * (1.0 - needle_drop)
+            tip_y -= (18.0 if k < 2 else 9.0) * silk * (1.0 - needle_drop)
+        if k in (0, 1) and needle_drop:
+            tip_x += (cx + (64.0 if k == 0 else 36.0) - tip_x) * needle_drop
+            tip_y += (GROUND - 2.0 - tip_y) * needle_drop
         if curl > 0.0:
             # The legs curl up under the body.
             tip_x += (base[0] + roots[k] - tip_x) * 0.75 * curl
@@ -183,6 +203,9 @@ def _render_frame(anim: str, i: int, n: int):
         if point[1] > GROUND:
             point = (point[0], GROUND)
         f.limb([tip, point], 1.6, NEEDLE)
+        if anim == "silk_descent" and k < 2 and needle_drop > .25 and seconds < 1.1:
+            alpha = needle_drop * (.68 if near else .35)
+            f.glow_line([tip, point], 1.4, K.alpha(K.CYAN_LIGHT, alpha))
         f.ellipse(knee[0], knee[1], 2.2, 2.2, COPPER if near else COPPER_DARK)
         return tip, point
 
@@ -209,7 +232,14 @@ def _render_frame(anim: str, i: int, n: int):
     if curl > 0.0:
         # The thread comes loose: it falls in loops on the floor.
         trail = [(x, min(GROUND - 2.0, y + 10.0 * curl * math.sin(k * 1.3) ** 2)) for k, (x, y) in enumerate(trail)]
-    if anim != "hit":
+    if anim == "silk_descent":
+        f.ink(trail, 1.4, K.alpha(K.MAGENTA, 1.0 - silk))
+        eyelet = b(-17.0, -11.0)
+        guide = b(3.0, -19.0)
+        thread = [eyelet, guide, (58.0, guide[1] - 9.0)]
+        f.ink(thread, 1.4, K.alpha(K.MAGENTA_LIGHT, silk))
+        f.glow_line(thread, 1.2, K.alpha(K.MAGENTA_LIGHT, .55 * silk))
+    elif anim != "hit":
         f.ink(trail, 1.4, K.MAGENTA)
         f.glow_line(trail, 1.0, K.alpha(K.MAGENTA_LIGHT, 0.35))
     else:
