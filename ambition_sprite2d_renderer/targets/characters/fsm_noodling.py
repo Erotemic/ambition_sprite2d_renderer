@@ -1,12 +1,6 @@
-"""A noodling: the Flying Spaghetti Monster's lesser appendage, sent after you.
+"""The Flying Spaghetti Monster's smaller bell floats and lashes its noodles.
 
-The god's own vocabulary at a fraction of its size — a small bell of noodles,
-ONE meatball on top, two eye stalks, and a few short noodles trailing under it —
-so the minion reads as the god's without being mistaken for it. It swims at you
-in the same beats and bites on contact.
-
-It borrows the god's drawing primitives (`flying_spaghetti_monster_boss`) and
-draws in the god's geometry frame, scaled about its own centre; the sheet
+Reuse the monster's bell, meatball, eye, and noodle parts. The sheet
 builder crops the frame to the small body.
 """
 
@@ -20,27 +14,33 @@ from PIL import Image
 
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.rig import smooth_track
 from ...authoring.sheet_build import build_sheet
+from ...core.slash_envelope import convex_hull
 from . import _solo_shape_rig as SR
 from . import flying_spaghetti_monster_boss as god
 
 TARGET_NAME = "fsm_noodling"
 # The god's work frame; the builder crops to the body.
 FRAME_SIZE = god.FRAME_SIZE
+SNAP_FRAMES = 9
+SNAP_CONTACT = (3, 4)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 6, 120),
-    ("drift", 6, 100),
-    ("attack", 5, 80),
+    ("walk", 6, 100),
+    ("brain_windup", 6, 65),
+    ("attack", SNAP_FRAMES, 65),
     ("hurt", 3, 90),
     ("death", 6, 110),
 ]
-LOOPING = {"idle", "drift"}
+LOOPING = {"idle", "walk", "brain_windup"}
 # Its size relative to the god.
 SCALE = 0.36
 CENTRE = god.BELL_CENTRE
 BELL_RX, BELL_TOP, BELL_SKIRT = 70.0, 44.0, 22.0
 # (rim degrees, length, phase, tip curl)
 NOODLES = [(150, 90, 0.0, -10), (118, 110, 1.3, 9), (90, 118, 2.4, -9), (62, 110, 0.7, 10), (30, 90, 1.9, -9)]
+NOODLE_WIDTH = 10.0 * SCALE * 2.2
 
 ACTOR_METADATA = {
     "actor": {
@@ -69,14 +69,20 @@ def _pose(anim: str, i: int, n: int):
     t = i / float(n) if loop else i / float(max(1, n - 1))
     cyc = math.tau * t
     beat = max(0.0, math.sin(cyc)) ** 2
-    p = dict(bob=0.0, tilt=0.0, squash=0.0, trail=0.0, flare=0.0, limp=0.0, lunge=0.0, eyes="open", aim=20.0, hurt=0.0)
+    p = dict(bob=0.0, tilt=0.0, squash=0.0, trail=0.0, flare=0.0, limp=0.0,
+             lunge=0.0, coil=0.0, lash=0.0, eyes="open", aim=20.0, hurt=0.0)
     if anim == "idle":
         p.update(bob=-8 * beat + 4, squash=0.08 * beat, flare=0.4 * beat, aim=20 + 30 * math.sin(cyc))
-    elif anim == "drift":
+    elif anim == "walk":
         p.update(bob=-6 * beat, tilt=8, trail=32 + 6 * math.cos(cyc), squash=0.06 * beat, aim=0)
+    elif anim == "brain_windup":
+        p.update(bob=-4-3*beat, tilt=-16, squash=.12, trail=26, coil=.9,
+                 eyes="angry", aim=17)
     elif anim == "attack":
-        lunge = math.sin(math.pi * t)
-        p.update(lunge=lunge, tilt=14 * lunge, squash=-0.1 * lunge, trail=30 * lunge, eyes="angry", aim=10)
+        lash = smooth_track(t, [(0,0),(.125,.12),(.375,1),(.50,.86),(.75,.22),(1,0)])
+        coil = smooth_track(t, [(0,.9),(.25,.25),(.375,0),(.625,0),(1,0)])
+        p.update(lunge=lash, lash=lash, coil=coil, tilt=16*lash-16*coil,
+                 squash=.10*coil-.10*lash, trail=25*lash+20*coil, eyes="angry", aim=14)
     elif anim == "hurt":
         h = math.sin(math.pi * min(1.0, (i + 1) / n))
         p.update(hurt=h, squash=0.14 * h, tilt=-10 * h, flare=0.8 * h, eyes="squeeze")
@@ -109,24 +115,22 @@ def _bell_piece(phase: float, sx: float, sy: float, w: float):
     return god._piece(("noodling_bell", phase, sx, sy), CENTRE, half, paint)
 
 
-def _render_frame(anim: str, i: int, n: int) -> Image.Image:
-    """The noodling as a rig: its bell, meatball and eyes are pieces (the
-    god's), its noodles and stalks one raster each a frame (they bend)."""
-    p = _pose(anim, i, n)
-    size = god.CANVAS_SIZE
-    img = Image.new("RGBA", size, (0, 0, 0, 0))
+def _layout(p):
     squash = SR.q(p["squash"], 0.02)
     sx, sy = 1.0 + squash, 1.0 - squash
-    cx, cy = CENTRE[0] + 30 * p["lunge"], CENTRE[1] + p["bob"]
+    cx, cy = CENTRE[0] + 17 * p["lunge"], CENTRE[1] + p["bob"]
 
     def P(x: float, y: float) -> god.Point:
         rx, ry = god._rot(x * sx * SCALE, y * sy * SCALE, p["tilt"])
         return (cx + rx, cy + ry)
 
-    w = 10.0 * SCALE * 2.2  # noodle width, thicker than a straight scale so it reads small
+    paths = []
     for k, (rim, length, phase, curl) in enumerate(NOODLES):
         base = P(math.cos(math.radians(rim)) * BELL_RX * 0.8, math.sin(math.radians(rim)) * BELL_SKIRT * 0.9)
         heading = 90.0 - (90.0 - rim) * (0.8 + 0.8 * p["flare"]) + p["trail"] + p["tilt"]
+        if k >= 3:
+            heading = god._lerp(heading, 137.0-9*(k-3), p["coil"])
+            heading = god._lerp(heading, 13.0+13*(k-3), p["lash"])
         if p["limp"] > 0:
             heading = god._lerp(heading, 90.0 - (90.0 - rim) * 1.6, p["limp"])
         segs = 10
@@ -140,7 +144,33 @@ def _render_frame(anim: str, i: int, n: int) -> Image.Image:
             turn = god._lerp(wv + tip + p["trail"] * 0.05 * s, droop, p["limp"])
             turns.append(turn)
             angle += turn
-        god._noodle(img, None, god._smooth(god._chain(base, heading, seg, turns)), w, god.NOODLE if k % 2 else god.NOODLE_BACK, k % 2 == 1, f"noodle{k}")
+        paths.append(god._smooth(god._chain(base, heading, seg, turns)))
+    return P, (cx, cy), (sx, sy), paths
+
+
+def snap_hitbox():
+    frames = [{} for _ in range(SNAP_FRAMES)]
+    for i in SNAP_CONTACT:
+        _, _, _, paths = _layout(_pose('attack', i, SNAP_FRAMES))
+        points = []
+        for path in paths[-2:]:
+            for point in path[len(path)//2:]:
+                x, y = god._cv(point)
+                r = .65 * NOODLE_WIDTH
+                points.extend(((x+dx)/god.SUPER, (y+dy)/god.SUPER)
+                              for dx, dy in ((-r, -r), (-r, r), (r, -r), (r, r)))
+        frames[i] = {'poly': convex_hull(points)}
+    return {'frames': frames, 'poly': convex_hull(point for frame in frames for point in frame.get('poly', []))}
+
+
+def _render_frame(anim: str, i: int, n: int) -> Image.Image:
+    """Draw the bell, meatball, eyes, and flexible noodle parts."""
+    p = _pose(anim, i, n)
+    img = Image.new("RGBA", god.CANVAS_SIZE, (0, 0, 0, 0))
+    P, (cx, cy), (sx, sy), paths = _layout(p)
+    w = NOODLE_WIDTH
+    for k, path in enumerate(paths):
+        god._noodle(img, None, path, w, god.NOODLE if k % 2 else god.NOODLE_BACK, k % 2 == 1, f"noodle{k}")
     bell = _bell_piece(SR.q(p["time"] * 0.5, god.BELL_PHASE_STEP), sx, sy, w)
     SR.place(img, bell, god._cv((cx, cy)), p["tilt"], "bell")
     eyes = []
@@ -183,6 +213,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         auto_crop=True,
         crop_margin=6,
         actor_metadata=ACTOR_METADATA,
+        attack_hitboxes={'attack': snap_hitbox()},
     )
     parts = publish_rig_flipbook(TARGET_NAME, ROWS, _render_frame, outputs, frame_transform, Path(out_dir))
     return [outputs[k] for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")] + list(parts.values())
