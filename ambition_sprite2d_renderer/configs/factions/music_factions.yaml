@@ -26,12 +26,12 @@ factions:
     characters:
       - id: goblin_cantina_chieftain
         display_name: Fretjaw, Cantina Chieftain
-        target: goblin
+        target: goblin_fretjaw_enemy
         archetype: chieftain_bard
         held_item: hammer
         role: leader
         seed: 42024093
-        animations: [idle, walk, talk, slash, celebrate, hit, death]
+        animations: [idle, walk, run, talk, gavel_rap, celebrate, hit, death]
         # Drawn 1.08x the goblin on a canvas 1.125x its frame
         # (`_goblin_look` LOOKS["fretjaw"]): 144 = 128 * 1.125.
         render: {frame_width: 144, frame_height: 144, single_width: 144, single_height: 144}

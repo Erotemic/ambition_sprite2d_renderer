@@ -18,6 +18,7 @@ SECONDARY_CLOCKS = {
     "shoulder_check": (45, 20, 13, 20),
     "club_sweep": (34, 40, 14, 18),
     "forearm_check": (22, 40, 8, 11),
+    "gavel_rap": (24, 40, 10, 13),
 }
 
 
@@ -158,6 +159,30 @@ def forearm_check_pose():
     return M.keyed([(i / (frames - 1), pose) for i, pose in (
         (0, ready), (first - 1, load), (first, strike),
         (end - 1, finish), (15, recover), (frames - 1, ready),
+    )])
+
+
+def gavel_rap_pose():
+    """Show the free palm. Snap the gavel down with the feet planted."""
+    frames, _, first, end = SECONDARY_CLOCKS["gavel_rap"]
+    ready = idle(0.0, False)
+    warn = M.S(by=4, tilt=3, spine=-5, twist=-.58, hips=-.16,
+               nu=50, nl=-67, wa=-78, fu=22, fl=-36, fz=1,
+               nleg=M.g(14), fleg=M.g(-10), head=-2, squint=.35)
+    load = M.S(by=5, tilt=-8, spine=-9, twist=-.73, hips=-.24,
+               nu=-28, nl=-93, wa=-100, fu=16, fl=-32, fz=1,
+               nleg=M.g(14), fleg=M.g(-10), head=-4, squint=.55)
+    strike = M.S(by=7, tilt=21, spine=9, twist=.18, hips=.25,
+                 nu=28, nl=4, wa=10, fu=105, fl=48,
+                 nleg=M.g(14), fleg=M.g(-10), head=9, mouth=.45,
+                 ease="in")
+    finish = {**strike, "nl": 10, "wa": 23, "head": 12, "mouth": .22}
+    recover = M.S(by=6, tilt=15, spine=2, twist=.13, hips=.16,
+                  nu=55, nl=38, wa=31, fu=109, fl=60,
+                  nleg=M.g(14), fleg=M.g(-10), head=5)
+    return M.keyed([(i / (frames - 1), pose) for i, pose in (
+        (0, ready), (4, warn), (first - 1, load), (first, strike),
+        (end - 1, finish), (17, recover), (frames - 1, ready),
     )])
 
 

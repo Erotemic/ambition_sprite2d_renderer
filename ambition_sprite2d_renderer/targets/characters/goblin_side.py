@@ -876,7 +876,7 @@ class SideGoblinGenerator(CharacterGenerator):
             points: List[Point] = []
             frame_shapes = [{} for _ in range(frames)] if name in {
                 "tilt_forward", "attack_up", "air_forward", "dash_attack", "scrap_flail",
-                "club_sweep", "forearm_check",
+                "club_sweep", "forearm_check", "gavel_rap",
                 *SMASH_CONTACT, *AERIAL_CONTACT,
             } else None
             weapon = (name not in self.KICKS | self.BITES | self.PUNCHES and name != "shoulder_check" and
@@ -1260,21 +1260,23 @@ class SideGoblinGenerator(CharacterGenerator):
 class GoblinEnemyGenerator(SideGoblinGenerator):
     """Use the goblin rig with dedicated ground-combat timing and poses."""
 
-    def __init__(self, heavy=False, spear=False, bruiser=False):
+    def __init__(self, heavy=False, spear=False, variant=None):
         from . import _goblin_enemy_motion as enemy
         self.heavy = heavy
         self.spear = spear
-        if bruiser:
-            self.name = self.target = "goblin_bruiser_enemy"
+        if variant is not None:
+            self.name = self.target = f"goblin_{variant}_enemy"
         else:
             self.name = self.target = "goblin_spear_enemy" if spear else "goblin_heavy_enemy" if heavy else "goblin_enemy"
         self._attack = enemy.attack_pose(heavy, spear)
         self._secondary_attacks = {}
         if spear:
             self._secondary_attacks["spear_butt"] = enemy.spear_butt_pose()
-        if bruiser:
+        if variant == "bruiser":
             self._secondary_attacks["club_sweep"] = enemy.club_sweep_pose()
             self._secondary_attacks["forearm_check"] = enemy.forearm_check_pose()
+        elif variant == "fretjaw":
+            self._secondary_attacks["gavel_rap"] = enemy.gavel_rap_pose()
         elif heavy:
             self._secondary_attacks["shoulder_check"] = enemy.shoulder_check_pose()
         self._locomotion = enemy.transitions(heavy, spear)
