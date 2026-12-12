@@ -1,8 +1,8 @@
 """Green iguana with articulated limbs, a flexible tail and a throat fan.
 
-The original combat clips keep their timing. The tail has a fixed-length
-chain; its tapered contour and markings are painted in local space. The
-body, jaw, eye and limb rasters are independent of the tail samples.
+The tail has a fixed-length chain. Its outline and markings use the
+local coordinates of each segment. The body, jaw, eye and limb rasters
+are independent of the tail samples.
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...core.curves import catmull_rom_path
+from ...core.slash_envelope import convex_hull
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 
@@ -29,8 +30,11 @@ TARGET_NAME = 'green_iguana'
 FRAME_SIZE = (352, 224)
 GROUND = 209.
 ROOT = (219., 147.)
-ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 85)]
-TWEENS = [name for name, _, _ in K.ENEMY_ROWS]
+WHIP_FRAMES = 12
+WHIP_CONTACT = (5, 6, 7)
+ROWS = [('attack_side', WHIP_FRAMES, 75) if row == 'attack_side' else (row, n, ms)
+        for row, n, ms in K.ENEMY_ROWS if row != 'windup'] + [('turnaround', 5, 85)]
+TWEENS = [name for name, _, _ in ROWS if name != 'turnaround']
 WALK = Gait(29., .66, 11., swing='cosine')
 ACTOR_METADATA = A.enemy_metadata(
     TARGET_NAME, 'Green Iguana', 'maya_city', 'Quadruped', 'Standard', 'Medium', 'Walk',
@@ -68,8 +72,8 @@ TAIL_N = 12
 TAIL_REST = (160,166,171,175,179,183,185,186,184,181,177,173)
 TAIL_COCKED = (202,219,236,250,265,279,294,309,322,334,341,346)
 TAIL_OVER = (249,267,286,303,318,331,342,351,359,364,371,380)
-TAIL_FORWARD = (270,300,330,348,355,360,362,366,370,375,382,390)
-TAIL_DOWN = (265,293,319,337,349,358,365,372,379,387,398,410)
+TAIL_FORWARD = (252,296,328,350,357,369,378,387,394,405,415,435)
+TAIL_DOWN = (270,321,350,361,374,382,391,399,405,410,415,421)
 
 
 def shape(c, pts, fill, edge=None, w=1.7):
@@ -78,16 +82,6 @@ def shape(c, pts, fill, edge=None, w=1.7):
 
 def line(c, pts, color, w=1.2):
     c.spline_line(pts, color, w, steps=6)
-
-
-def tail_key(t):
-    keys = [(0.,TAIL_COCKED),(.24,TAIL_OVER),(.40,TAIL_FORWARD),
-            (.60,TAIL_DOWN),(.79,TAIL_OVER),(.9,TAIL_COCKED),(1.,TAIL_REST)]
-    for (ta,a),(tb,b) in zip(keys,keys[1:]):
-        if t <= tb:
-            u=(t-ta)/(tb-ta)
-            return lerp_tuple(a,b,u*u*(3-2*u))
-    return TAIL_REST
 
 
 @dataclass
@@ -128,17 +122,26 @@ def pose(anim,i,n):
         p.pitch=-7*k;p.head_pitch=-9*k;p.dew=.24+.76*k
         p.eyes='wide';p.alarm=True
         p.tail=lerp_tuple(TAIL_REST,TAIL_COCKED,.25*k)
-    elif anim=='windup':
-        p.root=(ROOT[0]-4,ROOT[1]-2)
-        p.pitch=-11;p.head_pitch=-10-4*math.sin(2*a)
-        p.dew=1.;p.eyes='narrow';p.jaw=.25
-        p.tail=tuple(x+2.5*(j/TAIL_N)*math.sin(2*a) for j,x in enumerate(TAIL_COCKED))
     elif anim=='attack_side':
-        k=math.sin(math.pi*min(1.,t/.9))
-        p.root=(ROOT[0]-4-7*k,ROOT[1]+5*k)
-        p.pitch=lerp(-11,0,min(1.,3*t))+8*k
-        p.head_pitch=14*k;p.dew=.45;p.eyes='narrow'
-        p.tail=tail_key(t);p.crack=.3<t<.76
+        i = round(t * (WHIP_FRAMES - 1))
+        if i < WHIP_CONTACT[0]:
+            lift = (0.0, .48, .83, 1.0, 1.0)[i]
+            p.root = (ROOT[0] - 4*lift, ROOT[1] - 3*lift)
+            p.pitch = -11*lift
+            p.head_pitch = -13*lift
+            p.dew = .24 + .76*lift
+            p.jaw = .20*lift
+            p.tail = lerp_tuple(TAIL_REST, TAIL_COCKED, lift)
+        else:
+            settle = (0.0, .8, 1.0, .82, .54, .24, 0.0)[i - WHIP_CONTACT[0]]
+            p.root = (ROOT[0] - 11*settle, ROOT[1] + 6*settle)
+            p.pitch = 5*settle
+            p.head_pitch = 16*settle
+            p.dew = .24 + .23*settle
+            p.tail = (TAIL_OVER, TAIL_FORWARD, TAIL_DOWN, TAIL_FORWARD,
+                      TAIL_OVER, TAIL_COCKED, TAIL_REST)[i - WHIP_CONTACT[0]]
+        p.eyes = 'narrow'
+        p.crack = i in WHIP_CONTACT
     elif anim=='hit':
         k=math.sin(math.pi*(i+1)/(n+1))
         p.root=(ROOT[0]-7*k,ROOT[1]-2*k)
@@ -167,6 +170,16 @@ def tail_geometry(p,view):
     for angle in angles:
         pts.append(add(pts[-1],rot((length,0),angle)))
     return pts
+
+
+def whip_hitbox():
+    frames = [{} for _ in range(WHIP_FRAMES)]
+    for i in WHIP_CONTACT:
+        tip = tail_geometry(pose('attack_side', i, WHIP_FRAMES), 'side')[-5:]
+        points = [(x + dx, y + dy) for x, y in tip
+                  for dx, dy in ((-4, -4), (-4, 4), (4, -4), (4, 4))]
+        frames[i] = {'poly': convex_hull(points)}
+    return {'frames': frames, 'poly': convex_hull(point for frame in frames for point in frame.get('poly', []))}
 
 
 def draw_tail(c,p,view,foreground=False):
@@ -514,6 +527,7 @@ def render(out_dir: str | Path, **opts) -> list[Path]:
                     out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,
                     actor_metadata=ACTOR_METADATA,
                     animation_key_map={name:name for name,_,_ in ROWS},
+                    attack_hitboxes={'attack_side': whip_hitbox()},
                     parts=True,frame_transform_out=transform,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,
                                out_dir,tween_rows=TWEENS,require_parts=True)

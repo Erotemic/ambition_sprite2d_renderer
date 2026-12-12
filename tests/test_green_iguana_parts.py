@@ -12,13 +12,14 @@ from ambition_sprite2d_renderer.targets.characters import _art_cast_kit as K
 
 
 def test_clip_contract():
-    assert m.ROWS[:-1] == K.ENEMY_ROWS
+    assert ('attack_side', m.WHIP_FRAMES, 75) in m.ROWS
+    assert [i for i, frame in enumerate(m.whip_hitbox()['frames']) if frame] == list(m.WHIP_CONTACT)
     assert m.ROWS[-1][0] == 'turnaround'
     assert m.ACTOR_METADATA['actor']['character_id'] == 'green_iguana'
     assert m.ACTOR_METADATA['body']['body_plan'] == 'Quadruped'
 
 
-@pytest.mark.parametrize('row,count,duration', K.ENEMY_ROWS)
+@pytest.mark.parametrize('row,count,duration', m.ROWS[:-1])
 def test_geometry(row,count,duration):
     for i in range(96):
         p=m.pose(row,i,96)
