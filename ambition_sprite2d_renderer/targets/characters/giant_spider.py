@@ -30,17 +30,18 @@ FRAME_SIZE = (336, 200)
 SIDE_PAD = 32
 GROUND = 168.0
 BITE_WINDUP_S, BITE_ACTIVE_S, BITE_DURATION_S = .48, .14, 1.08
+DROP_WINDUP_S, DROP_ACTIVE_END_S, DROP_DURATION_S = .56, 1.68, 1.76
 # The core and its ground clearance define the body, not the leg span.
 BODY_BOX = (77, 86, 223, 170)
 ROWS = [('idle', 12, 100), ('walk', 16, 65), ('run', 16, 45),
         ('turnaround', 5, 44), ('fall', 8, 50), ('land', 8, 40), ('land_hard', 10, 45),
-        ('notice', 8, 70), ('ceiling_tell', 10, 55), ('windup', 8, 60), ('attack_side', 27, 40),
+        ('notice', 8, 70), ('ceiling_drop', 44, 40), ('windup', 8, 60), ('attack_side', 27, 40),
         ('hit', 8, 55), ('death', 18, 65), ('death_idle', 6, 150)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 TRAITS = ['enemy', 'fantasy', 'monster', 'spider', 'arachnid']
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Giant Spider'},
-    'body': {'body_plan': 'Multileg', 'body_kind': 'Standard',
+    'body': {'body_plan': 'Multileg', 'body_kind': 'Crawler',
              'mass_class': 'Medium', 'locomotion_hint': 'Walk', 'traits': TRAITS},
     'capabilities': {'traversal': {'walk': True}},
     'actions': {'default_preset': 'giant_spider_bite'},
@@ -58,6 +59,11 @@ ACTOR_METADATA = {
              'event': 'hitbox_active_start', 'source': 'giant_spider.bite'},
             {'t': (BITE_WINDUP_S + BITE_ACTIVE_S) / BITE_DURATION_S,
              'event': 'hitbox_active_end', 'source': 'giant_spider.bite'}]},
+        'action.special': {'animation': 'ceiling_drop', 'events': [
+            {'t': DROP_WINDUP_S / DROP_DURATION_S,
+             'event': 'hitbox_active_start', 'source': 'giant_spider.drop'},
+            {'t': DROP_ACTIVE_END_S / DROP_DURATION_S,
+             'event': 'hitbox_active_end', 'source': 'giant_spider.drop'}]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -163,6 +169,14 @@ def _leg_chain(scene, name, root, coxa, knee, foot, near, bend=1., *, parent):
 
 def _render_side_frame(anim, i, n):
     t = phase(i, n, anim in LOOPS)
+    if anim == 'ceiling_drop':
+        elapsed = i * DROP_DURATION_S / n
+        if elapsed < DROP_WINDUP_S:
+            anim = 'ceiling_tell'
+            t = elapsed / (DROP_WINDUP_S - DROP_DURATION_S / n)
+        else:
+            anim = 'drop'
+            t = (elapsed - DROP_WINDUP_S) / (DROP_DURATION_S - DROP_WINDUP_S)
     if anim == 'attack_side':
         elapsed = i * BITE_DURATION_S / n
         if elapsed < BITE_WINDUP_S:
@@ -186,6 +200,11 @@ def _render_side_frame(anim, i, n):
         airborne = track(t, [(0,.9),(.25,1),(.52,.75),(1,.23)])
         gape = .22 + .28*airborne
         bob = -2.5*airborne
+    elif anim == 'drop':
+        hanging = track(t, [(0,1),(.11,.54),(.24,0),(1,0)])
+        airborne = track(t, [(0,0),(.19,1),(.49,.78),(.76,.27),(1,.21)])
+        gape = 1.0 - .25*t
+        bob = -7*hanging - 2.5*airborne
     elif anim in ('land', 'land_hard'):
         landing = track(t, [(0,.16),(.23,1),(.57,.44),(1,0)])
         gape = .12 + .24*landing
@@ -264,10 +283,14 @@ def _render_side_frame(anim, i, n):
             fy -= (63 if near else 49)*rear + 13*strike
             fx += 11*hanging
             fy -= (76 if near else 64)*hanging
+            if anim == 'drop':
+                fy += 15*airborne
         elif k == 1:
             fx += 5*rear + 12*extension
             fy -= (21 if near else 15)*rear + 5*strike
             fy -= (34 if near else 28)*hanging
+            if anim == 'drop':
+                fy += 11*airborne
         elif anim not in ('land', 'land_hard'):
             # Rear feet stay on the ground; flex the supporting legs
             # beneath the retreating body rather than sliding them back.
