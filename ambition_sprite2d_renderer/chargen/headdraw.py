@@ -424,10 +424,13 @@ FINCH_CAP = "#40332e"
 FINCH_RED = "#a34742"
 
 
-def _finch_fields(a: float, f: float) -> Tuple[float, float, float]:
+def _finch_fields(ctx: Ctx, a: float, f: float) -> Tuple[float, float, float]:
     a = abs(wrap180(a))
     # A scalloped, swept nape; avoid the old straight hairline.
     cap_edge = .24 + .18 * smoothstep(35., 150., a) + .018 * math.cos(math.radians(a*9))
+    # Retreat mainly at the forehead; the temporal and nape pigment remains.
+    recession = ctx.fig.spec.head.crown_recession
+    cap_edge -= .16 * recession * (1. - smoothstep(12.,100.,a))
     crown = (cap_edge-f) * 4.
     # Scarlet forehead and bib separated by pale auricular feathers.
     forehead = 1. - ((a / 69.)**2 + ((f-.17)/.36)**2)
@@ -441,7 +444,7 @@ def _finch_fields(a: float, f: float) -> Tuple[float, float, float]:
 
 def _finch_coat_at(ctx: Ctx, a: float, f: float) -> str:
     """Pigment of the local plumage, including eyelid cover colors."""
-    c, r, k = _finch_fields(a, f)
+    c, r, k = _finch_fields(ctx, a, f)
     cap = ctx.fig.face.get("cap", 0.0)
     patch = ctx.fig.face.get("face_patch", 0.0)
     skin = ctx.skin
@@ -473,7 +476,7 @@ def _finch_plumage(ctx: Ctx, pt: Paint) -> None:
 
     def paint_region(index, color, level=0.):
         def margin(a, y):
-            return _finch_fields(a, (y-fig.crown)/hh)[index]-level
+            return _finch_fields(ctx, a, (y-fig.crown)/hh)[index]-level
         pt.flat(loft_region(ctx.view, shell, hd.top, hd.bottom, margin), color)
 
     if cap > 0. and not fig.spec.head.crown_color:
@@ -490,7 +493,7 @@ def _finch_plumage(ctx: Ctx, pt: Paint) -> None:
             # Pigment must follow the volume of the upper skull. The usual
             # base-head cel bands would otherwise be painted over by the cap.
             def cap_margin(a,y):
-                return _finch_fields(a,(y-fig.crown)/hh)[0]
+                return _finch_fields(ctx,a,(y-fig.crown)/hh)[0]
             pt.flat(column_bands(ctx.view,shell,hd.top,fig.fy(.44),cap_margin,
                                  side="left",frac=.24,cap=.22*hh),shade(crown_color,.21))
             pt.flat(column_bands(ctx.view,shell,hd.top,fig.fy(.40),cap_margin,
@@ -499,6 +502,9 @@ def _finch_plumage(ctx: Ctx, pt: Paint) -> None:
     paint_region(2, light(skin, .15), .18)
     paint_region(2, light(skin, .21), .58)
 
+    detail = fig.spec.head.feather_detail
+    if detail <= 0.:
+        return
     # Short, tapered coverts following the growth direction. Use the same
     # angular locations at every yaw, with a staggered deterministic pattern.
     for row, f in enumerate((.105,.195,.285,.40,.52,.65,.78,.89)):
@@ -520,13 +526,13 @@ def _finch_plumage(ctx: Ctx, pt: Paint) -> None:
                           (sign*(aa+drift),fig.fy(min(.985,ff+length)))]
                 c = _finch_coat_at(ctx,aa,ff)
                 for run in surface_line(ctx, hd, points, out=.035, thresh=.23):
-                    _tapered_contour(pt, run, shade(c,.11), .017*hh, root=.05, tip=.02)
+                    _tapered_contour(pt, run, shade(c,.11*detail), .017*hh, root=.05, tip=.02)
                 if ctx.view.facing(sign*aa) > .43:
                     # A short adjoining lighter edge suggests an overlapping
                     # feather rather than a random scratch in the plumage.
                     q = [(a+sign*4.5,y-.012*hh) for a,y in points]
                     for run in surface_line(ctx,hd,q,out=.04,thresh=.25):
-                        _tapered_contour(pt,run,light(c,.085),.019*hh,root=.02,tip=.02)
+                        _tapered_contour(pt,run,light(c,.085*detail),.019*hh,root=.02,tip=.02)
 
 
 def _finch_feather(ctx: Ctx, pt: Paint, sections: Sequence[Tuple[Vec3, Vec3, Vec3]],
@@ -631,7 +637,7 @@ def _finch_crown_feathers(ctx: Ctx, pt: Paint, *, foreground: bool) -> None:
                 envelope=math.sin(math.pi*t)**.64*(1.42-.82*t)
                 w=max(.05,width*envelope-inner)
                 return min((w-abs(wrap180(a-center)))*.022,
-                           _finch_fields(a,f)[0], t,1.-t)
+                           _finch_fields(ctx,a,f)[0], t,1.-t)
             top,bottom=fig.fy(f0),fig.fy(f1)
             # A very restrained tonal separation at the edge, consistent
             # with the existing head outline and the cheek feather marks.
@@ -648,7 +654,11 @@ def _finch_crown_feathers(ctx: Ctx, pt: Paint, *, foreground: bool) -> None:
             for j in range(9):
                 t=lerp(.24,.77,j/8)
                 angle=sign*lerp(start,end,t*(2.-t))
-                points.append((angle,fig.fy(lerp(f0,f1,t))))
+                f=lerp(f0,f1,t)
+                if _finch_fields(ctx,angle,f)[0] > 0. or fig.spec.head.crown_recession == 0.:
+                    points.append((angle,fig.fy(f)))
+            if len(points) < 2:
+                continue
             for run in surface_line(ctx,shell,points,out=.03,thresh=.22):
                 _tapered_contour(pt,run,light(base,.19),.021*hh,root=.04,tip=.02)
 
@@ -2579,7 +2589,7 @@ def _eye_runs(ctx: Ctx, g: Dict[str, object], pts: Sequence[Tuple[float, float]]
 # ---- the face's parts --------------------------------------------------------------------------
 
 
-def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
+def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool = False) -> Dict[str, object]:
     s = fig.spec.face
     hh = fig.hh
     lay = fig.face
@@ -2636,10 +2646,12 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression) -> Dict[str, object]:
     top = top_lift * (1.0 - 0.95 * max(0.0, e.lid)) + eh * 0.3 * max(0.0, -e.lid)
     bot = bot * (1.0 - 0.55 * e.squint)
     if fig.species == "finch":
+        aperture = 1. if finch_globe else fig.spec.head.eye_aperture
+        top *= aperture
         # Raised cheeks actually occlude the globe in a smile. The lower
         # lid can curve up through the canthus line, rather than just
         # shrinking a circular pupil. Preserve a positive aperture.
-        bot = eh * max(-.04, .46 - .48*e.squint - .14*max(0.,e.smile))
+        bot = eh * max(-.04, .46 - .48*e.squint - .14*max(0.,e.smile)) * (.55 + .45*aperture)
         top = max(-bot+.12*eh, top*(1.+.18*max(0.,-e.lid)))
         # Angry inner corners and worried outer corners tilt oppositely.
         tilt += .34*eh*e.brow_inner
@@ -2991,7 +3003,7 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
         if shut:
             _tapered_contour(pt,sh["top"],lid_ink,.48,root=.25,tip=.12)
             return
-        rest = _eye_shapes(ctx,_eye_geometry(fig,1. if g["alpha"]>0 else -1.,Expression())) or sh
+        rest = _eye_shapes(ctx,_eye_geometry(fig,1. if g["alpha"]>0 else -1.,Expression(),finch_globe=True)) or sh
         shell = rest["shape"]
         x0,x1 = min(x for x,y in shell),max(x for x,y in shell)
         y0,y1 = min(y for x,y in shell),max(y for x,y in shell)

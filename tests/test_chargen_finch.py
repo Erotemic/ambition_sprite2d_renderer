@@ -128,3 +128,98 @@ def test_finch_eyes_use_the_visible_arc_and_blink_respects_face_layers():
     far = _eye_shapes(ctx,_eye_geometry(fig,1.,palette['neutral']))
     assert near and far
     assert len(far['top']) < len(near['top'])
+
+
+def test_finch_identity_controls_are_opt_in_and_round_trip():
+    values = dict(crown_recession=.82, cheek_taper=.68,
+                  eye_aperture=.68, feather_detail=.55)
+    spec = S.generate('average_male', 7, {'head': {'species': 'finch', **values}})
+    assert S.complete(spec.to_dict()).head == spec.head
+    default = finch()
+    assert (default.head.crown_recession, default.head.cheek_taper,
+            default.head.eye_aperture, default.head.feather_detail) == (0., 0., 1., 1.)
+    other = S.generate('average_male', 7, {'head': {'species': 'dog', **values}})
+    assert all(key not in other.to_dict()['head'] for key in values)
+
+
+@pytest.mark.parametrize('taper', [0., .68, 1.])
+def test_finch_taper_fits_neck_and_preserves_facial_levels(taper):
+    plain = build(finch())
+    spec = finch()
+    spec.head.cheek_taper = taper
+    fig = build(spec)
+    for key in ('eye_f', 'brow_f', 'mouth_f', 'nose_tip_f'):
+        assert fig.face[key] == plain.face[key]
+    assert fig.head.section(fig.fy(.36)).rx == plain.head.section(plain.fy(.36)).rx
+    assert fig.head.section(fig.fy(.84)).rx <= plain.head.section(plain.fy(.84)).rx
+    ring = fig.head.section(fig.neck_top.y)
+    assert 0 < fig.neck_top.rx < ring.rx
+    assert fig.neck_top.cz + fig.neck_top.rzf < ring.cz + ring.rzf
+    assert fig.neck_top.cz - fig.neck_top.rzb > ring.cz - ring.rzb
+
+
+def test_finch_receding_crown_uses_same_field_at_all_angles():
+    from ambition_sprite2d_renderer.chargen.headdraw import _finch_fields
+    spec = finch(cap=1.)
+    spec.head.crown_recession = 1.
+    b = make_ctx(build(spec), VIEWS[0], Canvas(2.5,(160.,580.)))
+    a = make_ctx(build(finch(cap=1.)), VIEWS[0], Canvas(2.5,(160.,580.)))
+    assert _finch_fields(a, 0., .20)[0] > 0.
+    assert _finch_fields(b, 0., .20)[0] < 0.
+    assert _finch_fields(a, 150., .20) == _finch_fields(b, 150., .20)
+    assert _finch_fields(b, -50., .20) == _finch_fields(b, 50., .20)
+
+
+@pytest.mark.parametrize('aperture', [.45, .68, 1.])
+def test_finch_hooded_lids_keep_globe_and_expression_geometry(aperture):
+    from ambition_sprite2d_renderer.chargen.headdraw import _eye_geometry, _eye_shapes, face_parts
+    spec = finch()
+    spec.head.eye_aperture = aperture
+    fig = build(spec)
+    neutral = EMOTIONS['neutral']
+    for sign in (-1., 1.):
+        globe = _eye_geometry(fig, sign, neutral, finch_globe=True)
+        reference = _eye_geometry(build(finch()), sign, neutral)
+        assert globe == reference
+        lids = _eye_geometry(fig, sign, neutral)
+        assert lids['top'][1] >= globe['top'][1]
+        assert lids['bottom'][1] <= globe['bottom'][1]
+        assert lids['inner'] == globe['inner'] and lids['outer'] == globe['outer']
+    for view in VIEWS[:3]:
+        ctx = make_ctx(fig, view, Canvas(2.5,(160.,580.)))
+        for emotion in EMOTIONS.values():
+            for sign in (-1., 1.):
+                shape = _eye_shapes(ctx, _eye_geometry(fig, sign, emotion))
+                if shape is not None:
+                    assert len(shape['top']) == len(shape['bottom']) >= 7
+        assert any(part.name == 'face_eyes__neutral' for part in face_parts(ctx))
+
+
+def test_finch_feather_detail_changes_small_marks_not_head_geometry():
+    from ambition_sprite2d_renderer.chargen.headdraw import _finch_plumage
+    a, b = finch(cap=1.), finch(cap=1.)
+    b.head.feather_detail = 0.
+    figures = [build(a), build(b)]
+    assert figures[0].head.keys == figures[1].head.keys
+    counts = []
+    for fig in figures:
+        ctx = make_ctx(fig, VIEWS[1], Canvas(2.5,(160.,580.)))
+        pt = ctx.new()
+        _finch_plumage(ctx, pt)
+        counts.append(len(pt.els))
+    assert counts[0] > counts[1] > 0
+
+
+def test_ken_sparrow_recipe_and_expression_parts():
+    from ambition_sprite2d_renderer.targets.characters.townsfolk import SPECS, load, publication_rows
+    from ambition_sprite2d_renderer.chargen.rig import draw_views
+    spec, game = load(SPECS / 'math_ken_sparrow.chargen.yaml')
+    assert game['character_id'] == 'npc_math_ken_sparrow'
+    assert spec.head.species == 'finch' and spec.head.eye_aperture < 1.
+    assert {'idle', 'talk', 'walk', 'think', 'wave'} <= set(publication_rows(game))
+    _, views = draw_views(spec, VIEWS)
+    assert len(views) == 5
+    for view in views[:3]:
+        parts = {p.name for p in view.parts}
+        assert {'head', 'face_eyes__neutral', 'face_brows__neutral',
+                'face_mouth__neutral__rest', 'torso__suit_tie'} <= parts

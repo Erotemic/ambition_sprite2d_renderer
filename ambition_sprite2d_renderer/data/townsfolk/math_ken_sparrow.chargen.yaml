@@ -1,0 +1,77 @@
+# Kenneth Arrow parody: a quietly dressed sparrow economist in Math Town.
+# Use CharGen's existing small seed-eating bird anatomy and shared resident rig.
+schema: ambition-chargen-v1
+name: Ken Sparrow
+base: slim_male
+seed: 1921
+body:
+  height_cm: 168
+  head: 0.185
+  shoulders: 0.96
+  chest: 0.98
+  waist: 1.02
+  hips: 0.98
+  belly: 0.12
+  legs: 0.98
+  arms: 1.0
+  neck: 0.85
+  limbs: 0.94
+  age: 0.67
+head:
+  species: finch
+  muzzle: 1.10
+  beak_depth: 0.94
+  cap: 1.0
+  face_patch: 0.0
+  crown_sweep: 0.38
+  crown_recession: 0.82
+  cheek_taper: 0.68
+  eye_aperture: 0.68
+  feather_detail: 0.55
+  crown_color: '#40362f'
+face:
+  eye_shape: round
+  eye_size: 1.10
+  eye_spacing: 0.93
+  brow: soft
+  brow_weight: 1.36
+  mouth: neutral
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#b5a18a'
+  hair: '#40362f'
+  eyes: '#44372c'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#ebe8dd'
+  tucked: true
+  outer: jacket
+  outer_length: hip
+  outer_color: '#40414a'
+  outer_open: true
+  outer_finish: three_piece
+  suit_style: lounge
+  trim_color: '#4b4d57'
+  bottom: trousers
+  bottom_color: '#40414a'
+  shoes: shoes
+  shoe_style: tailored
+  shoe_color: '#302b26'
+  hat: none
+  accessories: []
+  accent_color: '#44363b'
+  wardrobe: []
+game:
+  character_id: npc_math_ken_sparrow
+  description: >-
+    Ken Sparrow is a sparrow economist and mathematician in Math Town, a
+    parody of Kenneth Arrow. His quiet academic appearance features a swept-back dark brown
+    crown, broad brows, hooded eyes, tapered warm-gray cheeks and a
+    charcoal suit with a dark tie.
+  identity_kind: parody
+  rows: townsfolk
+  extra_rows: [think, wave]

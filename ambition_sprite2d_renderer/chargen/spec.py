@@ -338,6 +338,16 @@ class Head:
     #: replaces the usual dark-cap tint, not the coat's base color.
     crown_sweep: float = 0.0
     crown_color: str = ""
+    #: Finch: move the frontal edge of the crown pigment back, retaining
+    #: the nape and temporal plumage. Zero preserves the natural cap.
+    crown_recession: float = 0.0
+    #: Finch: taper the lower auricular cheeks without moving the bill or eyes.
+    cheek_taper: float = 0.0
+    #: Finch: neutral lid opening relative to the full round avian globe.
+    #: Lower values hood the upper lid; the underlying iris stays round.
+    eye_aperture: float = 1.0
+    #: Finch: contrast of small overlapping covert marks (0 = solid planes).
+    feather_detail: float = 1.0
     #: Rabbit: the ears lopped, 0 upright .. 1 hanging down beside the face.
     ear_lop: float = 0.0
     #: Ram: the horns' size, 1 as drawn; 0 for none (a polled head).
@@ -546,7 +556,8 @@ SPECIES_KNOBS: Dict[str, Tuple[str, ...]] = {
     "bird": ("crest", "crest_size"),
     "sea_lion": ("whisker_pads", "whiskers"),
     "alligator": ("snout_width", "scute_rows"),
-    "finch": ("beak_depth", "cap", "face_patch", "crown_sweep", "crown_color"),
+    "finch": ("beak_depth", "cap", "face_patch", "crown_sweep", "crown_color",
+              "crown_recession", "cheek_taper", "eye_aperture", "feather_detail"),
     "rabbit": ("ear_length", "ear_lop"),
     "bear": ("ear_size",),
     "ram": ("horns", "horn_style", "beard"),
@@ -694,6 +705,10 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "head.cap": (0.0, 1.0),
     "head.face_patch": (0.0, 1.0),
     "head.crown_sweep": (0.0, 1.0),
+    "head.crown_recession": (0.0, 1.0),
+    "head.cheek_taper": (0.0, 1.0),
+    "head.eye_aperture": (0.45, 1.0),
+    "head.feather_detail": (0.0, 1.0),
     "head.ear_lop": (0.0, 1.0),
     "head.horns": (0.0, 1.5),
     "head.beard": (0.0, 1.5),

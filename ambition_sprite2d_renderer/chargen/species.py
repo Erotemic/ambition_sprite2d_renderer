@@ -642,6 +642,13 @@ def _finch(fig) -> HeadModel:
         (0.92, 0.34, 0.29, 0.34, -0.035, 2.0),
         (1.00, 0.28, 0.26, 0.29, -0.04, 2.0),
     ]
+    # Narrow the lower cheeks and throat independently of the eye sockets.
+    # The shared neck fitting follows the changed envelope.
+    if h.cheek_taper > 0.:
+        rows = [(f, rx * (1. - .24*h.cheek_taper*smoothstep(.42,.84,f)),
+                 rf * (1. - .10*h.cheek_taper*smoothstep(.55,.91,f)),
+                 rb * (1. - .12*h.cheek_taper*smoothstep(.52,.90,f)), cz, sq)
+                for f,rx,rf,rb,cz,sq in rows]
     # The optional swept crown changes the actual upper skull envelope,
     # not the eye or beak attachment levels. A slight posterior lift makes
     # the crest read as continuous plumage in front, profile and rear view.
@@ -650,8 +657,10 @@ def _finch(fig) -> HeadModel:
         for i,(rise,back,volume) in enumerate(((.055,.080,0.),(.030,.055,.035))):
             f,rx,rf,rb,cz,sq = rows[i]
             rows[i] = (f-rise*k,rx+volume*k,rf,rb+volume*k,cz-back*k,sq)
+    # A hooded lid brings the feather brow down toward the eye, rather
+    # than leaving an isolated floating brow high on the forehead.
     layout = {
-        "eye_f": 0.405, "brow_f": 0.246,
+        "eye_f": 0.405, "brow_f": 0.246 + .14*(1.-h.eye_aperture),
         "eye_alpha": max(34., min(51., 42. * fig.spec.face.eye_spacing)),
         "eye_w": 0.252 * fig.spec.face.eye_size, "iris": 0.95, "nose_tip_f": 0.49, "mouth_f": 0.545,
         "mouth_alpha": 0.0, "nose": "finch", "pupil": "round",
