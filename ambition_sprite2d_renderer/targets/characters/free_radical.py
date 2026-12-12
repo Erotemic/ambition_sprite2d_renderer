@@ -44,12 +44,13 @@ def pose(anim,i,n):
     if anim=='attack_side':
         a=WINDUP_S/(WINDUP_S+ACTIVE_S+RECOVER_S);b=(WINDUP_S+ACTIVE_S)/(WINDUP_S+ACTIVE_S+RECOVER_S)
         k=lambda keys:track(t,keys)
+        spark = track(i, [(18, 0), (19, .6), (21, 1), (23, .65), (24, 0)])
         return Pose(x=k([(0,-7),(a,-7),(a+.065,15),(b,15),(.88,0),(1,0)]),
             y=k([(0,0),(a,0),(a+.08,4),(b,4),(1,0)]),tilt=k([(0,-9),(a,-9),(a+.07,8),(b,7),(.9,-4),(1,0)]),
             bond=k([(0,-145),(a,-145),(a+.07,-171),(b,-171),(.9,-150),(1,-154)]),
             charge=k([(0,.86),(a,.86),(a+.06,1),(b,1),(.85,.2),(1,0)]),
             gape=k([(0,.63),(a,.63),(a+.05,1),(a+.12,.08),(b,.18),(.85,.05),(1,0)]),
-            alarm=k([(0,1),(b,1),(1,0)]),shock=k([(0,0),(a,0),(a+.06,1),(b,.65),(.78,0),(1,0)]),phase=p)
+            alarm=k([(0,1),(b,1),(1,0)]),shock=spark,phase=p)
     if anim=='hit':return Pose(x=-9*math.sin(math.pi*t),y=-5*math.sin(math.pi*t),tilt=-18*math.sin(math.pi*t),bond=-148,charge=.3,alarm=1,blink=1,gape=.35,shock=.6*math.sin(math.pi*t),phase=p)
     if anim=='death':return Pose(x=0,y=track(t,[(0,0),(.8,12),(1,12)]),tilt=track(t,[(0,0),(.8,62),(1,62)]),bond=track(t,[(0,-154),(.8,-115),(1,-115)]),
         charge=track(t,[(0,.4),(.45,1),(.7,0),(1,0)]),gape=.35,alarm=.6,blink=1,fade=track(t,[(0,1),(.65,1),(1,0)]),shock=track(t,[(0,0),(.35,.6),(.75,0),(1,0)]),phase=p)
@@ -138,7 +139,7 @@ def _render_frame(anim,i,n):
         # Readable forward strike accent; generated from the same dot each frame.
         for j in (-1,1):
             a=add(electron,(2,j*4));b=add(electron,(9+10*q.shock,j*(6+8*q.shock)));c1=add(electron,(15+11*q.shock,j*3));e=add(electron,(24+13*q.shock,j*(7+7*q.shock)))
-            d.line([a,b,c1,e],'#674895',4);d.line([a,b,c1,e],'#f4dcff',1.9)
+            d.line([a,b,c1,e],'#674895',5);d.line([a,b,c1,e],'#f4dcff',2.5)
     _electron(d,electron,6.1+1.7*q.charge,q.charge,radical=True)
     out=d.finish()
     if q.fade<1:out.putalpha(out.getchannel('A').point(lambda a:round(a*q.fade)))

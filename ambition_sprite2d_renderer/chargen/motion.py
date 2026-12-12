@@ -1000,6 +1000,34 @@ def build_library(fig: Figure, grip: str = "blade", *,
     jab_follow = k.braced(weight=0.60, drop=0.065, lean=8, head=(-7, 0), front_toe=5, rear_toe=-14, rear_lift=0.02,
                           rh=k.hand(R, 0.54, -0.05, 0.14, pole=(0.3, 0.8, -0.2)), lh=cheek, face="determined")
     strike("jab", jab_wind, jab_hit, jab_follow, frames=6, ms=40, sampled=True)
+    gauntlet_wind = k.braced(
+        weight=0.36, drop=0.08, lean=-12, front_toe=5, rear_toe=-16,
+        rh=k.hand(R, 0.18, -0.73, 0.20), lh=cheek, face="determined",
+    )
+    gauntlet_hit = k.braced(
+        weight=0.68, drop=0.12, lean=21, front_toe=5, rear_toe=-16,
+        rh=k.hand(R, 0.94, 0.19, 0.12), lh=cheek, face="angry",
+    )
+    gauntlet_follow = k.braced(
+        weight=0.62, drop=0.12, lean=17, front_toe=5, rear_toe=-16,
+        rh=k.hand(R, 0.60, 0.51, 0.03), lh=cheek, face="determined",
+    )
+    strike("gauntlet_drop", gauntlet_wind, gauntlet_hit, gauntlet_follow,
+           frames=16, ms=55, sampled=True)
+    drive_wind = k.braced(
+        weight=0.32, drop=0.11, lean=-9, front_toe=5, rear_toe=-18,
+        rh=k.hand(R, 0.24, -0.11, 0.24), lh=k.hand(Lf, 0.31, 0.14, 0.12), face="determined",
+    )
+    drive_hit = k.braced(
+        weight=0.76, drop=0.10, lean=26, front_toe=5, rear_toe=-18, rear_lift=0.045,
+        rh=k.hand(R, 0.70, 0.07, 0.20), lh=k.hand(Lf, 0.38, 0.23, 0.08), face="angry",
+    )
+    drive_follow = k.braced(
+        weight=0.61, drop=0.084, lean=12, front_toe=5, rear_toe=-18,
+        rh=k.hand(R, 0.41, 0.21, 0.13), lh=k.hand(Lf, 0.25, 0.26, 0.12), face="determined",
+    )
+    strike("armored_drive", drive_wind, drive_hit, drive_follow,
+           frames=14, ms=50, sampled=True)
     cross_wind = k.braced(weight=0.34, drop=0.08, lean=-4, side=-6, head=(2, 0), front_toe=2, rear_toe=-12,
                           rh=k.hand(R, 0.37, -0.12, 0.16), lh=k.hand(Lf, 0.10, 0.24, 0.20, pole=(0.4, 0.65, -0.5)))
     jab2_hit = k.braced(weight=0.72, drop=0.075, lean=16, side=6, head=(-11, 0), front_toe=7, rear_toe=-18, rear_lift=0.03,

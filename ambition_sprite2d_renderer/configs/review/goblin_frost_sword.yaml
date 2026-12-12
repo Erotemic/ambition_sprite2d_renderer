@@ -9,6 +9,8 @@ animations:
 - walk
 - run
 - slash
+- running_cut
+- retreating_slash
 - hit
 - death
 render:

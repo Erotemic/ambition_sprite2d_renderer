@@ -112,8 +112,6 @@ def pose(row,i,n):
     if row=='notice':
         k=math.sin(math.pi*t/2)
         return Pose(bob=-3*k,lean=-7*k,neck=-5*k,mood=.65*k,flourish=.4*k)
-    if row=='windup':
-        return Pose(bob=3+.6*math.sin(p),lean=-12,neck=-3,mood=.75,throw=sample_throw(0.),flourish=-.3)
     if row=='attack_side':
         throw = sample_throw(t)
         step = max(0., throw.flick)
@@ -122,13 +120,16 @@ def pose(row,i,n):
                     neck=-3+5*step,mood=.8-.7*t,jaw=2+4*step,
                     attack_step=step,flourish=-.3*(1-t))
         return replace(body, throw=throw)
-    if row=='attack_bite':
+    if row in ('windup','attack_bite'):
+        if row == 'windup':
+            t = phase(min(i, 3), 14, False)
         bite=track(t,[(0,0),(.18,.35),(.34,1.0),(.52,.85),(.76,.2),(1,0)])
-        return Pose(bob=track(t,[(0,3),(.18,4),(.34,-4),(.58,-1),(1,0)]),
-                    lean=track(t,[(0,-13),(.18,-13),(.34,18),(.52,14),(.82,3),(1,2)]),
+        return Pose(bob=track(t,[(0,3),(.18,4),(.34,18),(.58,15),(1,0)]),
+                    lean=track(t,[(0,-13),(.18,-13),(.34,29),(.52,25),(.82,3),(1,2)]),
                     neck=track(t,[(0,-5),(.22,-8),(.34,9),(.52,4),(.82,0),(1,0)]),
                     jaw=track(t,[(0,16),(.18,28),(.34,36),(.52,7),(.76,3),(1,2)]),
                     mood=.8-.55*t,flourish=track(t,[(0,-.22),(.34,-.5),(.76,-.12),(1,0)]),
+                    throw=Throw(card_visible=False),
                     lunge=track(t,[(0,0),(.2,0),(.34,1.0),(.58,.75),(.84,.15),(1,0)]))
     if row=='hit':
         k=math.sin(math.pi*t)
@@ -314,7 +315,7 @@ def _arm(c,q,side,yaw,body,far):
     deck=side==1; root=body(side*24,-49,14 if far else -13)
     if deck: target=body(side*39,-15,20+4*q.flourish)
     else:
-        target=body(side*(44+9*max(0,q.flourish)),-25-14*q.flourish-10*max(0,flick),
+        target=body(side*(44+9*max(0,q.flourish)),-25-14*q.flourish+15*max(0,flick),
                     53+26*flick+8*q.flourish)
     if q.lunge:
         if deck:

@@ -54,6 +54,7 @@ from PIL import Image
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 from ...authoring.sheet_build import build_sheet, write_canonical
+from ..characters.quantum_die import _rotation, draw_cube
 
 TARGET_NAME = "shot_kit"
 #: The middle of the frame is the middle of the HEAD of each shot (the ball of
@@ -72,7 +73,10 @@ ROWS: List[Tuple[str, int, int]] = [
     ("spit", 4, 70),
     ("ink_drop", 4, 70),
     ("rock", 4, 80),
+    ("thrown_die", 8, 46),
     ("bolt", 4, 60),
+    ("optic_pulse", 4, 60),
+    ("storm_spark", 4, 45),
     ("lich_bolt", 4, 60),
     ("fireball_charged", 6, 50),
     ("fireball_overcharged", 6, 45),
@@ -431,6 +435,8 @@ def _rock(frame: int) -> Image.Image:
 
 _BOLT = ((74, 30, 120, 235), (146, 70, 214, 255), (226, 150, 255, 255),
          (255, 240, 255, 255), (236, 170, 255))
+_OPTIC_PULSE = ((104, 24, 43, 235), (226, 42, 78, 255), (255, 130, 150, 255),
+                (255, 239, 235, 255), (255, 151, 163))
 _LICH_BOLT = ((31, 80, 77, 245), (54, 140, 126, 255), (141, 226, 191, 255),
               (222, 255, 220, 255), (141, 226, 191))
 
@@ -512,6 +518,29 @@ def _phase(frame_idx: int, nframes: int) -> float:
     return frame_idx / max(1, nframes)
 
 
+def _storm_spark(phase: float) -> Image.Image:
+    img, draw = _canvas()
+    bend = 3.0 * math.sin(math.tau * phase)
+    main = [(20, 33), (42, 20 + bend), (54, 34), (78, 15 - bend), (85, 33), (107, 31)]
+    fork = [(54, 34), (42, 45), (33, 43 + bend), (20, 48)]
+    for points, width, color in (
+        (main, 15, (55, 119, 250, 98)),
+        (fork, 7, (81, 161, 249, 160)),
+        (main, 7, (98, 196, 255, 245)),
+        (main, 3, (234, 254, 255, 255)),
+    ):
+        draw.line(_s(points), fill=color, width=width * SUPERSAMPLE, joint="curve")
+    return img
+
+
+def _thrown_die(phase: float) -> Image.Image:
+    img, _ = _canvas()
+    spin = math.tau * phase
+    orientation = _rotation(0.6 + spin, -0.46, 0.25 + spin)
+    draw_cube(img, (CX, CY), orientation, 13.0, 1.0, 0.9)
+    return img
+
+
 _DRAW: Dict[str, Callable[[int, int], Image.Image]] = {
     "fireball": lambda i, n: _fireball(_phase(i, n)),
     "imp_ember": lambda i, n: _imp_ember(_phase(i, n)),
@@ -522,7 +551,10 @@ _DRAW: Dict[str, Callable[[int, int], Image.Image]] = {
     "spit": lambda i, n: _spit(_phase(i, n)),
     "ink_drop": lambda i, n: _ink_drop(_phase(i, n)),
     "rock": lambda i, n: _rock(i),
+    "thrown_die": lambda i, n: _thrown_die(_phase(i, n)),
     "bolt": lambda i, n: _bolt(_phase(i, n)),
+    "optic_pulse": lambda i, n: _bolt(_phase(i, n), _OPTIC_PULSE),
+    "storm_spark": lambda i, n: _storm_spark(_phase(i, n)),
     "lich_bolt": lambda i, n: _bolt(_phase(i, n), _LICH_BOLT),
     "fireball_charged": lambda i, n: _fireball_charged(_phase(i, n)),
     "fireball_overcharged": lambda i, n: _fireball_overcharged(_phase(i, n)),

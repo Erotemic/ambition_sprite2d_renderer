@@ -16,6 +16,9 @@ SPEAR = (10, 3, 10)
 SECONDARY_CLOCKS = {
     "spear_butt": (32, 20, 11, 16),
     "shoulder_check": (45, 20, 13, 20),
+    "club_sweep": (34, 40, 14, 18),
+    "forearm_check": (22, 40, 8, 11),
+    "gavel_rap": (24, 40, 10, 13),
 }
 
 
@@ -110,6 +113,76 @@ def shoulder_check_pose():
     return M.keyed([(i / (frames - 1), pose) for i, pose in (
         (0, ready), (8, load), (first - 1, chamber), (first, strike),
         (end - 1, release), (25, recover), (frames - 1, ready),
+    )])
+
+
+def club_sweep_pose():
+    """Pull the club back at hip height. Move it low across the body."""
+    frames, _, first, end = SECONDARY_CLOCKS["club_sweep"]
+    ready = idle(0.0, True)
+    gather = M.S(by=12, tilt=3, spine=-7, twist=-.55, hips=-.35,
+                 nu=122, nl=102, wa=142, fu=57, fl=-58,
+                 nleg=M.g(16), fleg=M.g(-15), head=-5, squint=.35)
+    load = M.S(by=16, tilt=-4, spine=-10, twist=-.78, hips=-.45,
+               nu=139, nl=105, wa=162, fu=45, fl=-77,
+               nleg=M.g(17), fleg=M.g(-15), head=-6, squint=.55)
+    strike = M.S(by=15, tilt=28, spine=16, twist=.65, hips=.54,
+                 nu=46, nl=18, wa=13, fu=102, fl=84,
+                 nleg=M.g(23), fleg=M.g(-16, 6), fheel=23,
+                 head=11, mouth=.65, ease="in")
+    finish = {**strike, "by": 16, "nu": 58, "nl": 24, "wa": 27,
+              "tilt": 29, "head": 13, "mouth": .4}
+    recover = M.S(by=13, tilt=15, spine=6, twist=.3, hips=.23,
+                  nu=73, nl=40, wa=41, fu=115, fl=65,
+                  nleg=M.g(21), fleg=M.g(-13), head=7)
+    return M.keyed([(i / (frames - 1), pose) for i, pose in (
+        (0, ready), (6, gather), (first - 1, load), (first, strike),
+        (end - 1, finish), (23, recover), (frames - 1, ready),
+    )])
+
+
+def forearm_check_pose():
+    """Keep the club back. Drive the bent free arm forward."""
+    frames, _, first, end = SECONDARY_CLOCKS["forearm_check"]
+    ready = idle(0.0, True)
+    load = M.S(by=10, tilt=-4, spine=-7, twist=-.65, hips=-.34,
+               nu=122, nl=85, wa=138, fu=129, fl=-63, fz=1,
+               nleg=M.g(14), fleg=M.g(-15), head=-7, squint=.5)
+    strike = M.S(bx=2, by=12, tilt=27, spine=14, twist=-.38, hips=.49,
+                 nu=131, nl=90, wa=142, fu=12, fl=-23, fz=1,
+                 nleg=M.g(21), fleg=M.g(-15), fheel=21,
+                 hx=-5, head=10, mouth=.7, ease="in")
+    finish = {**strike, "fu": 22, "fl": -16, "tilt": 22, "mouth": .4}
+    recover = M.S(by=11, tilt=12, spine=5, twist=.3,
+                  nu=115, nl=76, wa=126, fu=90, fl=-27, fz=1,
+                  nleg=M.g(17), fleg=M.g(-14), head=5)
+    return M.keyed([(i / (frames - 1), pose) for i, pose in (
+        (0, ready), (first - 1, load), (first, strike),
+        (end - 1, finish), (15, recover), (frames - 1, ready),
+    )])
+
+
+def gavel_rap_pose():
+    """Show the free palm. Snap the gavel down with the feet planted."""
+    frames, _, first, end = SECONDARY_CLOCKS["gavel_rap"]
+    ready = idle(0.0, False)
+    warn = M.S(by=4, tilt=3, spine=-5, twist=-.58, hips=-.16,
+               nu=50, nl=-67, wa=-78, fu=22, fl=-36, fz=1,
+               nleg=M.g(14), fleg=M.g(-10), head=-2, squint=.35)
+    load = M.S(by=5, tilt=-8, spine=-9, twist=-.73, hips=-.24,
+               nu=-28, nl=-93, wa=-100, fu=16, fl=-32, fz=1,
+               nleg=M.g(14), fleg=M.g(-10), head=-4, squint=.55)
+    strike = M.S(by=7, tilt=21, spine=9, twist=.18, hips=.25,
+                 nu=28, nl=4, wa=10, fu=105, fl=48,
+                 nleg=M.g(14), fleg=M.g(-10), head=9, mouth=.45,
+                 ease="in")
+    finish = {**strike, "nl": 10, "wa": 23, "head": 12, "mouth": .22}
+    recover = M.S(by=6, tilt=15, spine=2, twist=.13, hips=.16,
+                  nu=55, nl=38, wa=31, fu=109, fl=60,
+                  nleg=M.g(14), fleg=M.g(-10), head=5)
+    return M.keyed([(i / (frames - 1), pose) for i, pose in (
+        (0, ready), (4, warn), (first - 1, load), (first, strike),
+        (end - 1, finish), (17, recover), (frames - 1, ready),
     )])
 
 

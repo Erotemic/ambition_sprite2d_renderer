@@ -15,7 +15,7 @@ import sys
 from ...authoring import rigdoc
 from ...authoring.part_scene import PartScene
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.rig import direction_degrees, frame_phase, rotate_point, smoothstep, yaw_camera
+from ...authoring.rig import direction_degrees, frame_phase, rotate_point, smooth_track, smoothstep, yaw_camera
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_spatial
 from ...authoring.surface_gait import sample_step
@@ -28,7 +28,10 @@ TARGET_NAME = 'scarab_beetle'
 FRAME_SIZE = (352, 208)
 CX, GROUND = 176., 177.
 BODY_BOX = (120, 102, 227, 178)
-ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 85)]
+ROWS = [
+    (row, 33, 33) if row == 'attack_side' else (row, count, ms)
+    for row, count, ms in K.ENEMY_ROWS
+] + [('turnaround', 5, 85)]
 TWEENS = ['idle', 'walk']
 YAW = 78.
 TURN_YAWS = (-90., -45., 0., 45., 90.)
@@ -99,10 +102,14 @@ def pose(row, i, n):
         return Pose(shift=-9,bob=2,tilt=5+2*k,gait=t,stride=.45,fan=.2,
                     antenna=8,brace=.65+.3*k,reach=-.5,eyes='narrow',dust=k)
     elif row == 'attack_side':
-        u=min(1.,t*1.4); push=math.sin(math.pi*.5*u)
-        return Pose(shift=-12+22*push,ball_shift=11*push,spin=230*push,
-                    tilt=4-6*push,gait=t*2,stride=.8,reach=.7*math.sin(math.pi*u),
-                    fan=.3,antenna=8,eyes='narrow',dust=math.sin(math.pi*u))
+        brace = smooth_track(t, [(0, 0), (.29, 1), (.35, 1), (.42, 0), (1, 0)])
+        push = smooth_track(t, [(0, 0), (.35, 0), (.43, 1), (.53, 1), (.72, 0), (1, 0)])
+        roll = max(0., min(1., (t - .35) / .20))
+        return Pose(shift=-10*brace+8*push, bob=2*brace, tilt=6*brace-3*push,
+                    ball_shift=9*push, spin=235*roll, gait=roll*2,
+                    stride=.8*push, brace=brace, reach=.7*push-.5*brace,
+                    fan=.4, antenna=8*(brace+push), eyes='narrow' if brace+push>.15 else 'open',
+                    dust=.8*push)
     elif row == 'hit':
         k=math.sin(math.pi*t)
         return Pose(shift=-6*k,bob=-3*k,tilt=-10*k,spread=k,fan=.5+.5*k,

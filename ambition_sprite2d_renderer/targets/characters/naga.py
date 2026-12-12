@@ -34,7 +34,7 @@ BODY_BOX = (213, 54, 308, 312)
 ARM_LENGTHS = (39., 36.)
 TURN_YAWS = (-90, -45, 0, 45, 90)
 BASE_ROWS = [('idle',8,120),('walk',12,85),('run',12,65),('talk',8,110),
-             ('notice',6,90),('windup',8,75),('attack_side',14,70),
+             ('notice',6,90),('attack_side',14,70),
              ('attack_claw',12,75),('hit',6,80),('death',10,95),
              ('death_idle',1,200),('turnaround',5,100)]
 MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS}
@@ -56,7 +56,7 @@ ACTOR_METADATA = {
     'visual': {'default_pose':'idle','portrait':{'animation':'idle','frame':0}},
     'tags': ['enemy',*TRAITS],
     'authoring_description': 'Ember-scaled serpent person with a swept membrane crest, ivory horns, cream belly scutes, layered brass armor and articulate claws. Smooth tapering tail and separately rigged upper anatomy.',
-    'gameplay_description': 'Slithers, rears, bites and swipes. Gameplay owns attack selection, damage, actual movement and encounter placement.',
+    'gameplay_description': 'The Naga draws back a claw for a short rake. On the run, it rears, opens its jaws, and bites at the end of a lunge.',
     'animation_bindings': {k:{'animation':a,'events':[]} for k,a in (
         ('default','idle'),('locomotion.walk','walk'),('locomotion.run','run'),
         ('locomotion.turnaround','turnaround'),('interaction.talk','talk'),
@@ -76,6 +76,7 @@ class Pose:
     stride:float=0.
     reach:float=0.
     claw:float=.38
+    rake:float=0.
     thrust:float=0.
     slump:float=0.
     time:float=0.
@@ -91,19 +92,19 @@ def pose(row,i,n):
     if row=='talk':return replace(p,jaw=(0,8,15,3,11,17,4,0)[i%8],claw=.25,reach=.16+.10*math.sin(a))
     if row=='notice':
         k=smooth(t); return replace(p,bob=-9*k,lean=-8*k,head=-7*k,hood=.8*k+.2,claw=.15)
-    if row=='windup':
-        k=smooth(t);return replace(p,bob=-8*k,lean=-17*k,head=-9*k,jaw=24*k,hood=.3+.65*k,reach=-.65*k,claw=.15,thrust=-.45*k)
     if row=='attack_side':
         j=lambda keys:track(t,keys)
-        return replace(p,bob=j([(0,-8),(.22,-12),(.44,7),(.64,8),(1,0)]),
-                       lean=j([(0,-17),(.2,-22),(.44,34),(.60,29),(1,4)]),
-                       head=j([(0,-9),(.24,-12),(.44,-4),(.56,8),(1,-3)]),
-                       jaw=j([(0,24),(.23,37),(.41,48),(.54,3),(.72,4),(1,0)]),
-                       thrust=j([(0,-.45),(.23,-.55),(.44,1),(.62,.85),(1,0)]),
-                       reach=j([(0,-.65),(.24,-.6),(.46,.65),(.72,.25),(1,0)]),hood=.9-.6*t,claw=.18)
+        return replace(p,bob=j([(0,-8),(.30,-13),(.46,18),(.60,20),(1,0)]),
+                       lean=j([(0,-17),(.30,-21),(.46,67),(.57,68),(.69,34),(1,4)]),
+                       head=j([(0,-9),(.30,-12),(.46,7),(.62,11),(1,-3)]),
+                       jaw=j([(0,24),(.30,37),(.40,40),(.46,13),(.54,2),(.72,4),(1,0)]),
+                       thrust=j([(0,-.45),(.30,-.65),(.46,1),(.62,.75),(1,0)]),
+                       reach=j([(0,-.65),(.30,-.65),(.46,-.30),(.72,-.15),(1,0)]),hood=.9-.6*t,claw=.18)
     if row=='attack_claw':
-        r=track(t,[(0,0),(.27,-1),(.43,1),(.62,.85),(1,0)])
-        return replace(p,reach=r,claw=track(t,[(0,.38),(.32,.04),(.48,.05),(.66,.75),(1,.38)]),lean=4+22*r,bob=3*abs(r),thrust=.55*r,hood=.7,jaw=9*max(0,r))
+        r=track(t,[(0,0),(.27,-1),(.45,.88),(.55,1),(.66,.58),(1,0)])
+        return replace(p,reach=r,claw=track(t,[(0,.38),(.27,.04),(.55,.06),(.66,.75),(1,.38)]),
+                       rake=track(t,[(0,0),(.27,-.88),(.45,.78),(.55,1),(.72,.5),(1,0)]),
+                       lean=4+14*r,bob=7*max(0,r),thrust=.45*r,hood=.52,jaw=8*max(0,r))
     if row=='hit':
         k=math.sin(math.pi*t);return replace(p,bob=4*k,lean=-22*k,head=-13*k,jaw=15*k,blink=k,hood=.5,reach=-.4*k,thrust=-.4*k)
     if row in ('death','death_idle'):
@@ -427,7 +428,7 @@ def view_frame(q,yaw):
         elif far:
             gx=40+34*max(0,q.reach)+18*min(0,q.reach); gy=-33-18*max(0,q.reach)
         else:
-            gx=-17+99*max(0,q.reach)+12*min(0,q.reach); gy=-3-46*max(0,q.reach)-20*abs(min(0,q.reach))
+            gx=-17+99*max(0,q.reach)+12*min(0,q.reach); gy=-3-46*max(0,q.reach)-20*abs(min(0,q.reach))+46*q.rake
         gx+=5*q.stride*math.sin(math.tau*q.wave+(math.pi if far else 0))
         if q.slump:gy+=12*q.slump
         goal=body(gx,gy)

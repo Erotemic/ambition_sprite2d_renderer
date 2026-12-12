@@ -16,12 +16,16 @@ import random
 from pathlib import Path
 from typing import List
 
+from ...authoring.rig import smooth_track
 from . import _art_cast_kit as K
 from . import _history_modern_kit as H
 
 TARGET_NAME = "soot_sprite"
 FRAME_SIZE = (96, 96)
-ROWS = K.ENEMY_ROWS
+ROWS = [
+    (row, 27, 33) if row == "attack_side" else (row, count, ms)
+    for row, count, ms in K.ENEMY_ROWS
+]
 
 ACTOR_METADATA = K.enemy_metadata(
     TARGET_NAME, "Soot Sprite", "Blob", "Small", "Light", "Float", ["history", "industrial", "soot", "floating"],
@@ -73,12 +77,13 @@ def _render_frame(anim: str, i: int, n: int):
         eyes, brows, ember = "narrow", 1.0, 0.7 + 0.3 * math.sin(cyc * 2.0)
         cx -= 4.0
     elif anim == "attack_side":
-        u = min(1.0, t * 1.5)
-        rush = math.sin(math.pi * 0.5 * u)
-        cx += -4.0 + 24.0 * rush
-        sx, sy = 1.0 + 0.3 * rush * (1.0 - u * 0.5), 1.0 - 0.18 * rush
-        eyes, brows, ember = "narrow", 1.0, 1.0 - 0.5 * u
-        trail = 1.0
+        charge = smooth_track(t, [(0,0),(.29,1),(.32,1),(.37,0),(1,0)])
+        rush = smooth_track(t, [(0,0),(.32,0),(.38,1),(.50,1),(.62,0),(1,0)])
+        cx += 3.0 * rush - 4.0 * charge
+        sx, sy = 1.0 + .24 * rush + .18 * charge, 1.0 - .15 * rush - .16 * charge
+        eyes, brows = ("narrow", 1.0) if charge + rush > .15 else ("open", 0.0)
+        ember = max(.84 * charge, rush)
+        trail = rush
     elif anim == "hit":
         sx, sy = 1.2, 0.8
         eyes, burst = "x", 1.0 - t * 0.6
@@ -117,7 +122,8 @@ def _render_frame(anim: str, i: int, n: int):
         f.ellipse(cx - r * 0.35 * sx, cy - r * 0.4 * sy, r * 0.45 * sx, r * 0.3 * sy, K.alpha(H.SOOT_LIGHT, 0.8), body=False)
 
     if ember > 0.0:
-        ex, ey = cx + 1.0, cy + r * 0.45 * sy
+        front = 8.0 * trail if anim == "attack_side" else 0.0
+        ex, ey = cx + 1.0 + front, cy + r * 0.45 * sy
         f.ellipse(ex, ey, 4.0 * sx, 2.4 * sy, K.alpha(H.FIRE_DARK, ember), body=False)
         f.ellipse(ex, ey - 0.4, 2.4 * sx, 1.2 * sy, K.alpha(H.GASLIGHT, ember), body=False)
         f.glow(ex, ey, 6.0, K.alpha(H.FIRE, 0.6 * ember))

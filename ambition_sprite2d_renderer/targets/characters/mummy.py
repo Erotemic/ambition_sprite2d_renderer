@@ -127,7 +127,7 @@ def arm_geometry(side,p):
     cyc=math.tau*p.cycle
     rest=(48.+(1 if side==1 else -2)+1.4*p.walk*math.sin(cyc),side*4.,(7 if side==1 else -6)+2*math.sin(cyc+side)*p.walk)
     raised=(6. if side==1 else -12.,side*5.,-46.)
-    grab=(49.,side*4.,10. if side==1 else 6.)
+    grab=(47.,side*4.,34. if side==1 else 30.)
     offset=mix(rest,(37.,side*5.,-7.),p.notice)
     offset=mix(offset,raised,p.load);offset=mix(offset,grab,p.grab)
     offset=mix(offset,(-17. if side==1 else 23.,side*14.,-22.),p.hurt)
@@ -365,9 +365,7 @@ ACTOR_METADATA = H.enemy_metadata(TARGET_NAME,'Mummy','nile','Biped','Standard',
     'A wrapped tomb guardian with a funerary collar, green eyes, a dragging foot and unraveling linen. It raises both arms and brings them down in a grab.')
 ACTOR_METADATA['actions']={'default_preset':'mummy_grab'}
 ACTOR_METADATA['animation_bindings']['locomotion.turnaround']={'animation':'turnaround','events':[]}
-ACTOR_METADATA['animation_bindings']['action.melee.primary']={'animation':'attack_side','events':[
-    {'t':WINDUP_MS/MOVE_MS,'event':'hitbox_active_start','source':'mummy.grab'},
-    {'t':(WINDUP_MS+ACTIVE_MS)/MOVE_MS,'event':'hitbox_active_end','source':'mummy.grab'}]}
+ACTOR_METADATA['animation_bindings']['action.melee.primary']={'animation':'attack_side','events':[]}
 TRACK_PARENTS={'head':'torso','collar':'torso'}
 for side in (-1,1):
     for limb,end in [('arm','hand'),('leg','foot')]:

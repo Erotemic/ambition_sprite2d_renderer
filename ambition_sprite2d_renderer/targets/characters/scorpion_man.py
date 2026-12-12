@@ -31,11 +31,10 @@ CX, GROUND = 160., 207.
 BODY_BOX = (102, 46, 219, 208)
 SIDE_YAW = 12.
 TURN_YAWS = (168., 149., 130., 110., 90., 70., 50., 31., 12.)
-# Match the existing catalog Slam, keeping the stinger in place through active.
+# The stinger reaches the bottom of its path before the strike starts.
 WINDUP_MS, ACTIVE_MS, RECOVERY_MS = 550, 120, 600
-MOVE_MS = WINDUP_MS + ACTIVE_MS + RECOVERY_MS
 BASE_ROWS = [('idle',8,105),('walk',12,60),('turnaround',9,50),
-             ('notice',6,80),('windup',11,50),('attack_side',26,50),
+             ('notice',6,80),('windup',12,50),('attack_side',26,50),
              ('hit',6,60),('death',12,70),('death_idle',4,180)]
 MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS}
 ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
@@ -87,7 +86,7 @@ def pose(row,i,n):
     if row=='walk': return Pose(gait=t,stride=1.)
     if row=='turnaround': return Pose()
     if row=='notice': return Pose(notice=track(t,[(0,0),(.4,1),(1,.8)]))
-    if row=='windup': return attack_pose(i*WINDUP_MS/n)
+    if row=='windup': return attack_pose(i*50)
     if row=='attack_side':
         # The attack clip is a complete move, with the separate windup row
         # available to the generic enemy preview/AI animation bindings.
@@ -397,9 +396,7 @@ ACTOR_METADATA = H.enemy_metadata(TARGET_NAME,'Scorpion Man','crescent','Multile
     'He raises a palm to halt travelers, then cocks his armored tail and stings over his head.')
 ACTOR_METADATA['actions']={'default_preset':'scorpion_man_sting'}
 ACTOR_METADATA['animation_bindings']['locomotion.turnaround']={'animation':'turnaround','events':[]}
-ACTOR_METADATA['animation_bindings']['action.melee.primary']={'animation':'attack_side','events':[
-    {'t':WINDUP_MS/MOVE_MS,'event':'hitbox_active_start','source':'scorpion_man.sting'},
-    {'t':(WINDUP_MS+ACTIVE_MS)/MOVE_MS,'event':'hitbox_active_end','source':'scorpion_man.sting'}]}
+ACTOR_METADATA['animation_bindings']['action.melee.primary']={'animation':'attack_side','events':[]}
 TRACK_PARENTS={'plate_1':'abdomen','plate_2':'abdomen','plate_3':'abdomen','thorax':'abdomen',
                'torso':'thorax','head':'torso','tail_0':'abdomen','stinger':f'tail_{len(TAIL_LENGTHS)-1}'}
 for i in range(1,len(TAIL_LENGTHS)):TRACK_PARENTS[f'tail_{i}']=f'tail_{i-1}'

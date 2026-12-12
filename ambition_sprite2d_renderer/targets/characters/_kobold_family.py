@@ -85,7 +85,8 @@ WINGED = replace(COMMON, name='kobold_winged', display='Winged Kobold', role='wi
                  cloth='#535875', cloth_light='#888daf')
 ROLE_ROWS = {'miner': [('work', 12, 85)], 'merchant': [('trade', 8, 115)],
              'shaman': [('brain_windup', 8, 65), ('cast', 12, 70)], 'inventor': [('work', 12, 85)],
-             'winged': [('fly_idle', 16, 65), ('fly', 16, 55)]}
+             'winged': [('fly_idle', 16, 65), ('fly', 16, 55), ('brain_windup', 10, 50),
+                        ('talon_rake', 16, 50)]}
 ROLE_DESCRIPTIONS = {
     'miner': ' A fitted leather mining cap with a lamp, heavy apron and hand-carried pickaxe.',
     'merchant': ' A layered wool vest, brass clasps, travel pack and ledger.',
@@ -331,7 +332,7 @@ class KoboldArt:
     def wings(self,c,B,pitch,view,row,w,dead,opposite):
         """Two fixed-length wing bones and a separate membrane fan per wrist."""
         p=self.p; f=view=='front'
-        flying=row in ('fly','fly_idle')
+        flying=row in ('fly','fly_idle','brain_windup','windup','talon_rake')
         for near in (False,True):
             name=('near' if near!=opposite else 'far')+'_wing'
             side=1 if f and near else -1
@@ -510,13 +511,16 @@ class KoboldArt:
     def scene(self,row,i,n,view='side',*,opposite=False):
         t=frame_phase(i,n,row in LOOPS);w=math.tau*t
         c=PartScene(self,subpixel=True)
+        talon_pose = self.p.winged and row in ('brain_windup', 'windup', 'talon_rake')
+        talon_extension = 0.
+        brake = 0.
         moving=row in ('walk','run');speed=1. if row=='walk' else 1.55
         bob=1.1*math.sin(w);pitch=1.8*math.sin(w);nod=0.;jaw=0.;attack=0.;dead=0.;crouch=0.
         if moving:bob=-2.0*abs(math.sin(w));pitch=4.*speed;nod=-pitch*.6
         elif row=='talk':jaw=5+11*max(0.,math.sin(w*2));nod=2.4*math.sin(w)
         elif row=='notice':nod=-9*math.sin(math.pi*t);jaw=8*math.sin(math.pi*t)
         elif row=='crouch':crouch=1.;pitch=9.
-        elif row=='windup':attack=-smooth_track(t,[(0,0),(1,1)]);pitch=-8*abs(attack);jaw=8*abs(attack)
+        elif row=='windup' and not talon_pose:attack=-smooth_track(t,[(0,0),(1,1)]);pitch=-8*abs(attack);jaw=8*abs(attack)
         elif row=='attack_side':
             attack=smooth_track(t,[(0,-1),(.20,-.85),(.43,1),(.58,1),(.82,.1),(1,0)])
             pitch=14*attack;nod=-5*attack;jaw=12*max(0.,attack)
@@ -524,6 +528,26 @@ class KoboldArt:
             bob=-10.;pitch=-9. if row=='jump' else 8.;nod=-pitch*.5
         elif row in ('fly','fly_idle'):
             bob=-19.+3.*math.cos(w);pitch=10. if row=='fly' else -4.;nod=-pitch*.6
+        elif talon_pose:
+            if row == 'brain_windup':
+                gather = smooth_track(t, [(0, 0), (.7, 1), (1, 1)])
+                bob = -19. + 6. * gather
+                pitch = -4. - 19. * gather
+                nod = 22. * gather
+                w = math.tau * (.25 + .18 * gather)
+            elif row == 'windup':
+                bob = -16.
+                pitch = 19.
+                nod = -9.
+                w = math.tau * (.59 + .1 * t)
+            else:
+                talon_extension = smooth_track(t, [(0, 0), (.16, .13), (.33, 1), (.47, 1), (.67, 0), (1, 0)])
+                brake = smooth_track(t, [(0, 0), (.47, 0), (.67, 1), (.8, .85), (1, 0)])
+                bob = -17. + 14. * talon_extension
+                pitch = 10. + 18. * talon_extension - 27. * brake
+                nod = -13. * talon_extension + 10. * brake
+                jaw = 13. * talon_extension
+                w = math.tau * smooth_track(t, [(0, .4), (.32, .77), (.48, .8), (.7, 1.25), (1, 1.55)])
         elif row=='work':
             pitch=6.*math.sin(w);nod=3.*math.sin(w)
         elif row=='trade':
@@ -560,6 +584,10 @@ class KoboldArt:
             x=feet[j];lift=0.;pa=0.
             if moving:x,lift,pa=sample_step(t+(0. if near else .5),x,10.*speed,9.*speed,stance=STANCE,pitch_per_lift=.7)
             if row in ('jump','fall','fly','fly_idle'):x+=10. if near else -8.;lift=(36. if near else 30.) if row in ('fly','fly_idle') else (20. if near else 15.);pa=14. if near else -12.
+            if talon_pose:
+                x += (10. if near else -8.) + (23. if near else 22.) * talon_extension
+                lift = (36. if near else 30.) - (35. if near else 25.) * talon_extension
+                pa = (14. if near else -12.) + (8. if near else 31.) * talon_extension
             if spear_thrust:
                 if near:
                     x += 17 * max(0., attack)
@@ -604,7 +632,7 @@ class KoboldArt:
                 swing=math.sin(w+(math.pi if physical_near else 0))*(3.5 if armed else 9.)*speed
                 hand=(hand[0]+swing,hand[1]-.65*abs(swing))
             if row=='talk' and not armed:hand=(hand[0]+7,hand[1]-6*max(0.,math.sin(w)))
-            if row in ('windup','attack_side') and physical_near:
+            if row in ('windup','attack_side') and physical_near and not talon_pose:
                 hand=(18+14*attack,-14-9*max(0.,attack))
             if row in ('work','trade') and physical_near:
                 hand=(20.+5.*math.sin(w), -12.-9.*math.sin(w))
@@ -612,6 +640,8 @@ class KoboldArt:
                 hand=(25.-4.*charge+7.*release, -5.-9.*charge)
             if row in ('fly','fly_idle'):
                 hand=(9. if near else 14., 5.)
+            if talon_pose:
+                hand = (hand[0] - 6. * talon_extension, 5. - 8. * brake)
             if row=='notice':hand=(hand[0]+4,hand[1]-10*math.sin(math.pi*t))
             if dead:hand=(14 if near else 20,2.)
             spear_angle=-59.+3.*math.sin(w) if moving else -59.
@@ -622,7 +652,7 @@ class KoboldArt:
             elif self.p.equipment=='staff':spear_angle=-52.
             elif self.p.equipment=='pickaxe':spear_angle=-39.
             if row=='work':spear_angle=-60.+55.*math.sin(w)
-            elif row in ('brain_windup','cast'):spear_angle=-52.-10.*charge+46.*release
+            elif self.p.role == 'shaman' and row in ('brain_windup','cast'):spear_angle=-52.-10.*charge+46.*release
             if f and self.p.equipment!='ledger':spear_angle=-79.
             if dead:spear_angle=-6.-10*(1-dead)
             self.arm(c,name,B(shoulders[j]),B(hand),near,view,spear_angle,armed)
@@ -635,8 +665,8 @@ class KoboldArt:
             shape(c,[(-8,5),(-8,-6),(-4,-12),(6,-12),(10,-4),(8,5)],self.p.skin,self.p.ink,1.4)
             shape(c,[(1,-7),(7,-7),(9,1),(5,5),(0,4)],self.p.belly,None)
         draw_arm(1)
-        self.head(c,head,pitch+nod,view,jaw,(row=='idle' and i==n-2) or dead>.6,row in ('windup','attack_side'))
-        if (row=='brain_windup' and i>=3) or (row=='cast' and i<=5):
+        self.head(c,head,pitch+nod,view,jaw,(row=='idle' and i==n-2) or dead>.6,talon_pose or row in ('windup','attack_side'))
+        if self.p.role == 'shaman' and ((row=='brain_windup' and i>=3) or (row=='cast' and i<=5)):
             staff=next(part for part in c.ops if part.name=='staff')
             tip=add(tuple(x/c.s for x in staff.at),rot((48,0),staff.degrees))
             level=min(3,i-2) if row=='brain_windup' else 3 if i<5 else 1

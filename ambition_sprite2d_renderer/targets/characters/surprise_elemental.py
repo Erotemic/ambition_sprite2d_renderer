@@ -30,11 +30,12 @@ CX, CY = 141., 132.
 WINDUP, ACTIVE, RECOVER = .38, .19, .76
 TOTAL = WINDUP + ACTIVE + RECOVER
 A, B = WINDUP / TOTAL, (WINDUP + ACTIVE) / TOTAL
+CONTACT_START = .41 / TOTAL
 # The visual reveal outlasts the damage window, without extending recovery.
 REVEAL_HOLD_S = .30
 HOLD_END = B + REVEAL_HOLD_S / TOTAL
 ROWS = [('idle', 20, 65), ('walk', 20, 50), ('run', 20, 40),
-        ('notice', 9, 50), ('windup', 13, 30), ('attack_side', 41, 33),
+        ('notice', 9, 50), ('windup', 13, 34), ('attack_side', 41, 33),
         ('hit', 9, 55), ('death', 21, 55)]
 LOOPS = {'idle', 'walk', 'run'}
 TRAITS = ['enemy', 'art', 'elemental', 'paper', 'surprise', 'floating']
@@ -47,7 +48,7 @@ ACTOR_METADATA['gameplay_description'] = 'Floats in a folded shape, draws its fo
 ACTOR_METADATA['animation_bindings'].update({
     'locomotion.run': {'animation': 'run', 'events': []},
     'action.melee.primary': {'animation': 'attack_side', 'events': [
-        {'t': A, 'event': 'hitbox_active_start', 'source': 'surprise_elemental.pop'},
+        {'t': CONTACT_START, 'event': 'hitbox_active_start', 'source': 'surprise_elemental.pop'},
         {'t': B, 'event': 'hitbox_active_end', 'source': 'surprise_elemental.pop'},
     ]},
 })
@@ -145,8 +146,8 @@ def _opening_fold(f,P,o,closed,opened,light,dark,flutter=0.,coil=0.):
     # Draw in the fold during anticipation, and gently flex its free edge
     # during idle. The base stays attached to the paper body.
     a,tip,b,_=corners
-    tip=add(mix(tip,root,.16*coil),(flutter,flutter*.65))
-    b=add(mix(b,root,.08*coil),(flutter*.42,flutter*.25))
+    tip=add(mix(tip,root,.46*coil),(flutter,flutter*.65))
+    b=add(mix(b,root,.22*coil),(flutter*.42,flutter*.25))
     _fold(f,P,[a,tip,b,root],light,dark)
 
 
@@ -276,9 +277,9 @@ def _render_frame(anim,i,n):
     q=pose(anim,i,n); f=Canvas(FRAME_SIZE)
     o,c,h,d=q.open,q.coil,q.strike,q.death
     flow=math.sin(q.cycle); flow2=math.cos(q.cycle)
-    cx=CX+5*q.move+10*h-7*c-7*q.hurt
-    cy=CY+3.5*flow+5*c-7*h+24*d
-    tilt=7*q.move+3.5*flow-10*c+7*h-15*q.hurt
+    cx=CX+5*q.move+10*h-14*c-7*q.hurt
+    cy=CY+3.5*flow+12*c-7*h+24*d
+    tilt=7*q.move+3.5*flow-18*c+7*h-15*q.hurt
     def P(x,y):
         u,v=rot((x*(1+.09*c),y*(1-.13*c)),tilt)
         return (cx+u,cy+v)
@@ -332,7 +333,8 @@ def _render_frame(anim,i,n):
 
     # Near arm opens outward as the face opens, from the bottom of the mask
     # so it never covers the eyes. A full-width paper strip visibly unfolds.
-    near_closed=[(24,22),(39,25),(43,33),(38,40),(31,45)]
+    near_closed=[(24,22),(39-4*c,25),(43-8*c,33-5*c),
+                 (38-10*c,40-14*c),(31-7*c,45-24*c)]
     # The hand retracts into a lower open-arm pose during the held reveal;
     # full extension is reserved for the strike, not the lingering display.
     if anim == 'attack_side':
@@ -342,7 +344,7 @@ def _render_frame(anim,i,n):
         near_open=[(25,23),(51,34),(65,15),(83,28),(105+12*h,13+6*h)]
     near=[mix(a,b,o) for a,b in zip(near_closed,near_open)]
     _ribbon(f,P,near,[11,10,11,10,8],ROSE,BERRY)
-    _hand(f,P,near[-1],.28+.72*o,-20-9*h)
+    _hand(f,P,near[-1],.28+.72*o,-20-9*h-38*c)
     _face(f,P,q)
 
     # A handful of paper chips with motion tied to the unfolding. These are

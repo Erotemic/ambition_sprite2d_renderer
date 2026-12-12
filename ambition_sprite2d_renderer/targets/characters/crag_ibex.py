@@ -18,10 +18,10 @@ from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'crag_ibex'
 DISPLAY_NAME = 'Crag Ibex'
-FRAME_SIZE = (252, 230)
+FRAME_SIZE = (286, 230)
 GROUND = 215.
 ROWS = [('idle', 10, 150), ('walk', 12, 100), ('run', 12, 70),
-        ('notice', 6, 90), ('windup', 10, 65), ('attack_side', 15, 60),
+        ('notice', 6, 90), ('windup', 10, 65), ('attack_side', 31, 50),
         ('hit', 5, 85), ('death', 12, 100), ('death_idle', 6, 180)]
 LOOPS = {'idle', 'walk', 'run', 'windup', 'death_idle'}
 TRAITS = ['enemy', 'animal', 'quadruped', 'fantasy', 'mountain']
@@ -36,9 +36,7 @@ ACTOR_METADATA = {
         'default': {'animation': 'idle', 'events': []},
         'locomotion.walk': {'animation': 'walk', 'events': []},
         'locomotion.run': {'animation': 'run', 'events': []},
-        'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': 0.0, 'event': 'hitbox_active_start', 'source': 'crag_ibex.charge'},
-            {'t': 0.2 / 0.9, 'event': 'hitbox_active_end', 'source': 'crag_ibex.charge'}]},
+        'action.melee.primary': {'animation': 'attack_side', 'events': []},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -57,7 +55,7 @@ def _render_frame(anim, i, n):
     t = phase(i, n, anim in LOOPS)
     c = Canvas(FRAME_SIZE)
     cyc = math.tau*t
-    head = -4.; bob = 0.; lean = 0.; fold = 0.; eye = 1.; gait = 0.; speed = 0.; paw = 0.
+    head = -4.; bob = 0.; lean = 0.; fold = 0.; eye = 1.; gait = 0.; speed = 0.; paw = 0.; neck_drop = 0.
     if anim == 'idle':
         head = 7*math.sin(cyc)-4
         bob = 1.2*math.sin(cyc)
@@ -69,16 +67,18 @@ def _render_frame(anim, i, n):
         head = -4-18*math.sin(math.pi*t)
         lean = -3*math.sin(math.pi*t)
     elif anim == 'windup':
-        head = 65+2*math.sin(2*cyc)
+        head = 78+2*math.sin(2*cyc)
+        neck_drop = 6
         lean = -6
         paw = math.sin(cyc)**2
         bob = -2
     elif anim == 'attack_side':
-        # The first 0.20 s is the rush; the remaining 0.70 s is recovery.
-        head = track(t, [(0,65),(.18,59),(.33,12),(.55,4),(1,-4)])
-        lean = track(t, [(0,-6),(.17,5),(.28,3),(.6,0),(1,0)])
-        speed = track(t, [(0,1.7),(.19,1.7),(.32,.5),(.48,0),(1,0)])
-        gait = min(t/.33,1)*1.5
+        s = t * 1.50
+        head = track(s, [(0,-4),(.46,78),(.61,78),(.71,104),(.85,103),(.99,52),(1.21,8),(1.50,-4)])
+        neck_drop = track(s, [(0,0),(.46,6),(.61,6),(.71,11),(.85,11),(.99,4),(1.21,0),(1.50,0)])
+        lean = track(s, [(0,0),(.46,-6),(.61,-6),(.74,5),(.87,3),(1.20,0),(1.50,0)])
+        speed = track(s, [(0,0),(.61,0),(.68,1.6),(.86,1.6),(1.03,.5),(1.10,0),(1.50,0)])
+        gait = min(max(0, s - .61) / .39, 1) * 1.5
         bob = 2*speed*math.cos(gait*math.tau*2)
     elif anim == 'hit':
         recoil = math.sin(math.pi*t)
@@ -127,7 +127,7 @@ def _render_frame(anim, i, n):
         line([(x,y),(x-4,y+6),(x+2,y+4)],SHADE,1.2)
     leg(82,False,True,0); leg(151,True,True,.5)
     # Neck with shaggy chest and dark stripe on the shoulder.
-    neck=B((148,91))
+    neck=B((148,91+neck_drop))
     def H(p): return add(neck,rot(p,head))
     def hp(points,col,edge=INK,w=1.7): c.poly([H(p) for p in points],col,edge,w)
     def hl(points,col,w=1.4): c.line([H(p) for p in points],col,w)

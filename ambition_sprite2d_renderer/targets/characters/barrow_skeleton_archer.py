@@ -78,7 +78,7 @@ AIM_START = ArcherPose(replace(REST.body, hip=(CX-2, GROUND-44), lean=1.,
                               head=-4., near_hand=(CX+38, GROUND-67),
                               far_hand=(CX+15, GROUND-74), jaw=1.4,
                               near_foot=(CX+19,GROUND-4), far_foot=(CX-18,GROUND-4)),
-                       angle=18., nocked=True, contact=True)
+                       angle=0., nocked=True, contact=True)
 AIM_FULL = replace(AIM_START, draw=1., body=replace(AIM_START.body, lean=-4., head=-3.,
                            near_hand=(CX+43, GROUND-65)))
 RELEASE = replace(AIM_FULL, draw=0., nocked=False, contact=False,
@@ -165,7 +165,7 @@ def solve(p):
 def _arrow(c,nock,angle,length=47.):
     def q(x,y): return _bow_point(nock,angle,x,y)
     c.line([q(0,0),q(length,0)],INK,2.5)
-    c.line([q(0,0),q(length,0)],WOOD_L,1.25)
+    c.line([q(0,0),q(length,0)],STRING,1.65)
     c.poly([q(length-3,-3.2),q(length+4,0),q(length-3,3.2),q(length-1,0)],IRON,INK,.8)
     for side in (-1,1):
         c.poly([q(1,0),q(1,side*3.4),q(9,side*3.),q(12,0)],FEATHER,INK,.55)

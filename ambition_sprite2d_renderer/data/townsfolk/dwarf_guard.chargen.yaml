@@ -72,6 +72,8 @@ game:
     braided hair. Weapons and shields are equipped separately.
   rows: townsfolk
   extra_rows:
+  - gauntlet_drop
+  - armored_drive
   - item_hold
   - item_pickup
   - item_swing

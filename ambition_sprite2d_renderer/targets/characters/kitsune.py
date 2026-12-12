@@ -28,8 +28,8 @@ FRAME_SIZE = (280, 200)
 GROUND = 174.
 BODY_BOX = (108, 62, 222, 175)
 ROWS = [('idle', 10, 120), ('walk', 12, 90), ('run', 12, 55),
-        ('turnaround', 5, 90), ('notice', 6, 85), ('windup', 10, 65),
-        ('attack_side', 12, 55), ('brain_windup', 9, 65), ('shoot', 14, 70), ('jump', 8, 65),
+        ('turnaround', 5, 90), ('notice', 6, 85),
+        ('attack_side', 16, 55), ('brain_windup', 9, 65), ('shoot', 14, 70), ('jump', 8, 65),
         ('fall', 8, 70), ('hit', 7, 70), ('death', 12, 90),
         ('death_idle', 1, 180)]
 LOOPS = {'idle', 'walk', 'run', 'fall', 'death_idle'}
@@ -279,7 +279,7 @@ def _render_frame(anim,i,n):
 def _pose(anim,i,n,view):
     t=phase(i,n,anim in LOOPS); w=math.tau*t
     c=PartScene(sys.modules[__name__])
-    pitch=bob=lean=reach=tuck=dead=ears=head=cast=release=0.
+    pitch=bob=lean=reach=tuck=dead=ears=head=cast=release=load=0.
     closed=False
     gait_pose={}
     rest={'far_hind':126.,'near_hind':111.,'far_fore':195.,'near_fore':182.}
@@ -293,11 +293,15 @@ def _pose(anim,i,n,view):
         bob=gait_pose['root_y']; pitch=gait_pose['pelvis'];head=gait_pose['head'];ears=-7 if run else -2
     elif anim=='notice':
         head=-13*math.sin(math.pi*t);ears=7*math.sin(math.pi*t)
-    elif anim=='windup':
-        load=track(t,[(0,0),(.6,1),(1,.85)]);bob=9*load; pitch=4*load;lean=-5*load;head=-8*load;ears=-12*load;tuck=.4*load
     elif anim=='attack_side':
-        reach=track(t,[(0,.8),(.2,1),(.42,.6),(.68,.15),(1,0)])
-        bob=track(t,[(0,-8),(.18,-10),(.55,7),(1,0)]);pitch=-10*reach+6*max(0,math.sin(math.pi*t)-reach);lean=9*reach;head=-4*reach;ears=-12*reach
+        load = track(t, [(0, 0), (.32, 1), (.42, 1), (.50, 0), (1, 0)])
+        reach = track(t, [(0, 0), (.39, 0), (.48, 1), (.61, 1), (.82, 0), (1, 0)])
+        land = track(t, [(0, 0), (.63, 0), (.76, 1), (.88, .35), (1, 0)])
+        bob = 12*load - 9*reach + 8*land
+        pitch = 13*load + 14*reach + 9*land
+        lean = -6*load + 13*reach
+        head = -6*load - 8*reach + 6*land
+        ears = -19*load - 12*reach
     elif anim=='brain_windup':
         cast=track(t,[(0,0),(.27,0),(.88,1),(1,1)])
         head=-7*cast; pitch=-3*cast; lean=-3*cast; ears=8*cast
@@ -327,6 +331,7 @@ def _pose(anim,i,n,view):
     def B(p):return add(origin,rot(p,pitch))
     for j,(p,a) in enumerate(zip(tail_roots,tail_angles)):
         sway=5*math.sin(w-j*.85) if anim in LOOPS else -12*reach+9*cast
+        sway += (7.*j-20.)*load
         _tail(c,f'tail_{j}',B(p),a+sway+pitch-38*dead,4*math.sin(w-j*.6)-5*reach,j==0)
     def leg(name):
         front=name.endswith('fore') if view!='front' else name.startswith('near')
@@ -335,6 +340,12 @@ def _pose(anim,i,n,view):
         x=gait_pose.get(name+'_x',rest[name]); y=GROUND-8-(4 if not near else 0)-gait_pose.get(name+'_lift',0)
         x+=(15 if front else -8)*reach+(-6 if front else 10)*tuck+lean*.4
         y-=14*tuck+6*reach
+        if anim == 'attack_side':
+            if front:
+                x += (26. if near else 6.)*reach
+                y -= (15. if near else 10.)*reach
+            else:
+                x -= 13.*reach
         if dead:
             x=mix((x,y),(origin[0]+(33 if front else -35),GROUND-8),dead)[0]
             y=GROUND-8

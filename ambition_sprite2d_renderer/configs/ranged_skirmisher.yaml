@@ -8,7 +8,8 @@ animations:
 - idle
 - walk
 - run
-- slash
+- bow_shot
+- bow_shove
 - hit
 - death
 - dash
@@ -76,15 +77,12 @@ animation_bindings:
   interaction.use:
     animation: interact
     events: []
+  action.ranged:
+    animation: bow_shot
+    events: []
   action.melee.primary:
-    animation: slash
-    events:
-    - t: 0.34
-      event: hitbox_active_start
-      source: explicit.profile.combat_humanoid
-    - t: 0.58
-      event: hitbox_active_end
-      source: explicit.profile.combat_humanoid
+    animation: bow_shove
+    events: []
 sockets:
   head:
     source: explicit.profile.humanoid

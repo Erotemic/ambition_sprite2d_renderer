@@ -693,6 +693,36 @@ def pg_smash_charge(b: Body) -> List[Key]:
     return keys
 
 
+def pp_vector_lunge(b: Body) -> List[Key]:
+    """Draw back the sword, then keep its point forward during the advance."""
+    chamber = Key(at=F(1), near=(120.0, 161.0, 0.0), far=(47.0, 90.0, 69.0),
+                  torso=-12.0, head=-2.0, lunge=-3.0, drop=3.5, ease="gather")
+    thrust = Key(at=F(2), near=(39.0, 32.0, 15.0), far=(150.0, 143.0, 127.0),
+                 torso=18.0, head=4.0, drop=10.0,
+                 feet={"near": (8.0, 0.0, 0.0), "far": (-8.0, 2.0, 12.0)}, ease="out")
+    return [
+        b.rest_key(0.0), chamber, thrust, replace(thrust, at=F(4)),
+        Key(at=F(6), near=(45.0, 38.0, 31.0), far=(130.0, 125.0, 110.0),
+            torso=11.0, drop=4.0, feet={"near": (6.0, 0.0, 0.0)}),
+        b.rest_key(1.0),
+    ]
+
+
+def pg_collar(b: Body) -> List[Key]:
+    """Reach for the target with one hand and brace with the other."""
+    gather = Key(at=F(2), near=(137.0, 139.0, 35.0), far=(58.0, 104.0, 77.0),
+                 torso=-9.0, drop=5.0, ease="gather")
+    reach = Key(at=F(3), near=(6.0, -3.0, 0.0), far=(112.0, 136.0, 120.0),
+                torso=21.0, head=6.0, drop=5.0,
+                feet={"near": (10.0, 0.0, 0.0), "far": (-7.0, 2.0, 15.0)}, ease="out")
+    return [
+        b.rest_key(0.0), gather, reach, replace(reach, at=F(4)),
+        Key(at=F(6), near=(54.0, 67.0, 42.0), far=(94.0, 113.0, 100.0),
+            torso=15.0, drop=7.0, feet={"near": (8.0, 0.0, 0.0), "far": (-4.0, 0.0, 10.0)}),
+        b.rest_key(1.0),
+    ]
+
+
 BRAWLER: Dict[str, Strike] = {
     "jab": pg_jab, "attack_side": pg_tilt_forward, "attack_up": pg_tilt_up, "attack_down": pg_tilt_down,
     "dash_attack": pg_dash_attack, "smash_forward": pg_smash_forward, "smash_up": pg_smash_up,
@@ -1002,6 +1032,17 @@ def apply(fighter: str, rows: Optional[Sequence[str]] = None) -> List[str]:
         effect, style = effects[name]
         write_spec(body, name, spec_for(fighter, name, effect, style, active,
                                        strike_of[name] if strike_of else None, air=name.startswith("air_")))
+        written.append(name)
+    if fighter == "pointed_polygon" and (not rows or "polygon_vector_lunge" in rows):
+        name = "polygon_vector_lunge"
+        body.write_clip(name, pp_vector_lunge(body), ATTACK_FRAMES, 48, template="jab", phase_of=F)
+        spec = spec_for(fighter, name, "poke", SWORD_POKE, [2, 3, 4])
+        spec["note"] = "The blade points forward during the vector lunge contact window."
+        write_spec(body, name, spec)
+        written.append(name)
+    if fighter == "pugnacious_polygon" and (not rows or "polygon_brawler_collar" in rows):
+        name = "polygon_brawler_collar"
+        body.write_clip(name, pg_collar(body), ATTACK_FRAMES, 54, template="grab", phase_of=F)
         written.append(name)
     if not rows or "smash_charge" in rows:
         # ⚠ `F` is the 12-frame attack row's phase, here as it always was: the

@@ -34,8 +34,9 @@ SIDE_YAW = .86
 TURN_YAWS = (-SIDE_YAW, -.48, 0., .48, SIDE_YAW)
 WINDUP_MS, ACTIVE_MS, RECOVER_MS = 560, 640, 480
 SAMPLE_MS = 80
+CONTACT_MS = 720
 BASE_ROWS = [('idle', 8, 125), ('walk', 12, 90), ('turnaround', 5, 85),
-             ('notice', 5, 95), ('windup', WINDUP_MS // SAMPLE_MS, SAMPLE_MS),
+             ('notice', 5, 95), ('windup', CONTACT_MS // SAMPLE_MS, SAMPLE_MS),
              ('attack_side', (WINDUP_MS + ACTIVE_MS + RECOVER_MS) // SAMPLE_MS, SAMPLE_MS),
              ('portal_open', 9, 90), ('portal_idle', 6, 140), ('portal_close', 9, 90),
              ('hit', 6, 80), ('death', 10, 95), ('death_idle', 1, 150)]
@@ -61,6 +62,7 @@ class Pose:
     stride: float = 0.
     opening: float = 0.
     reach: float = 0.
+    arm_raise: float = 0.
     grasp: float = 0.
     blink: bool = False
     collapse: float = 0.
@@ -71,19 +73,21 @@ class Pose:
 def attack_pose(ms):
     if ms < WINDUP_MS:
         u = ms / WINDUP_MS
-        return Pose(lift=-6*smooth(u), lean=-7*smooth(u),
-                    opening=.32*smooth(u), reach=-.35*smooth(u), grasp=.35*smooth(u))
+        load = smooth(u)
+        return Pose(lift=-6*load, lean=-14*load, opening=.45*load,
+                    reach=-.65*load, arm_raise=load, grasp=.45*load)
     if ms < WINDUP_MS + ACTIVE_MS:
         u = (ms - WINDUP_MS) / ACTIVE_MS
-        r = track(u, [(0, -.35), (.23, 1.), (.67, 1.), (1, .65)])
-        return Pose(lift=track(u, [(0, -6), (.23, 1), (1, 3)]),
-                    lean=track(u, [(0, -7), (.23, 13), (1, 10)]),
-                    opening=track(u, [(0, .32), (.22, 1), (1, 1)]), reach=r,
-                    grasp=track(u, [(0, .35), (.32, 0), (.72, 1), (1, .8)]),
+        return Pose(lift=track(u, [(0, -6), (.25, 1), (1, 3)]),
+                    lean=track(u, [(0, -14), (.25, 17), (1, 10)]),
+                    opening=track(u, [(0, .45), (.25, 1), (1, 1)]),
+                    reach=track(u, [(0, -.65), (.25, 1), (.50, 1), (.75, .35), (1, .25)]),
+                    arm_raise=track(u, [(0, 1), (.25, .48), (.50, .48), (1, .15)]),
+                    grasp=track(u, [(0, .45), (.25, 0), (.50, 0), (.75, 1), (1, .8)]),
                     pulse=int(u*5)%3)
     u = min(1., (ms-WINDUP_MS-ACTIVE_MS)/RECOVER_MS)
     k = 1-smooth(u)
-    return Pose(lift=3*k, lean=10*k, opening=k, reach=.65*k, grasp=.8*k)
+    return Pose(lift=3*k, lean=10*k, opening=k, reach=.25*k, arm_raise=.15*k, grasp=.8*k)
 
 
 def pose(row, i, n):
@@ -330,13 +334,14 @@ def arm_geometry(p,yaw,side):
     lift=0 if g<.5 else 20*math.sin(math.pi*(g-.5)*2)*p.stride
     walk= (1-4*g if g<.5 else -1+4*(g-.5))*19*p.stride*a
     forward=side*a>0
-    r=max(0,p.reach)
-    target=(CX+side*(95-6*f)+walk+a*r*(27 if forward else 20),
-            GROUND-28-lift-r*(91 if forward else 42)+(13 if p.reach<0 else 0)*p.reach)
+    reach = p.reach if forward else 0.
+    raise_px = 69. * p.arm_raise if forward else 0.
+    target=(CX+side*(95-6*f)+walk+a*reach*30.,
+            GROUND-28-lift-raise_px)
     L1,L2=(70.,67.) if side*a<0 or f<.01 else (68.,65.)
     elbow,wrist=two_bone_ik_points(shoulder,target,L1,L2,-side)
     # At rest the fingers run along the surface, rather than through it.
-    angle=-side*83 + side*(lift*.7 + r*(16 if forward else 35))
+    angle=-side*83 + side*(lift*.7 + 32.*min(0., reach))
     return shoulder,elbow,wrist,angle,L1,L2
 
 
@@ -351,7 +356,7 @@ def draw_arm(c,p,yaw,side,far):
         arm_segment(c,L1,True,far)
     with c.part(lower,key=('arm',L2,False,far),at=b,degrees=angle(b,w),parent=upper):
         arm_segment(c,L2,False,far)
-    k=round(p.grasp*5)/5
+    k=round(p.grasp*5)/5 if not far else 0.
     with c.part(prefix+'_hand',key=('hand',k,side<0,far),at=w,degrees=h,parent=lower):
         hand(c,k,side<0,far)
 

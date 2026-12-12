@@ -8,7 +8,8 @@ animations:
 - idle
 - walk
 - run
-- slash
+- staff_ward
+- staff_knock
 - blink_out
 - blink_in
 - hit
@@ -39,7 +40,6 @@ body:
   - humanoid
   - enemy
   - combatant
-  - ranged
   - goblin
   - shaman
   - staff
@@ -63,9 +63,9 @@ capabilities:
     open_doors:
     - public
 brain:
-  default_preset: skirmisher_ranger
+  default_preset: melee_brute_striker
 actions:
-  default_preset: boss_bolt
+  default_preset: goblin_shaman
 animation_bindings:
   default:
     animation: idle
@@ -80,20 +80,17 @@ animation_bindings:
     animation: interact
     events: []
   action.melee.primary:
-    animation: slash
+    animation: staff_knock
     events:
-    - t: 0.34
+    - t: 0.4
       event: hitbox_active_start
       source: explicit.profile.combat_humanoid
-    - t: 0.58
+    - t: 0.5333333333
       event: hitbox_active_end
       source: explicit.profile.combat_humanoid
-  action.ranged.primary:
-    animation: slash
-    events:
-    - t: 0.5
-      event: projectile_release
-      source: explicit.profile.ranged_humanoid
+  action.melee.dash:
+    animation: staff_ward
+    events: []
 sockets:
   head:
     source: explicit.profile.humanoid
@@ -150,7 +147,6 @@ tags:
 - humanoid
 - enemy
 - combatant
-- ranged
 - goblin
 - shaman
 - staff

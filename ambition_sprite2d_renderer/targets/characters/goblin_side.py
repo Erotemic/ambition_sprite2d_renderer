@@ -155,6 +155,8 @@ class GoblinPose:
     nheel: float = 0.0
     fheel: float = 0.0
     grip: float = 0.0
+    arrow_nocked: bool = False
+    bow_pull: float = 0.0
     hx: float = 0.0
     hy: float = 0.0
     head: float = 0.0
@@ -402,7 +404,7 @@ class SideGoblinGenerator(CharacterGenerator):
     #: Kicks hit with the near foot, the bite with the snout.
     KICKS = frozenset({"attack_down", "air_back", "air_down", "dirt_kick", "dive_stomp"})
     BITES = frozenset({"pummel", "dash_attack"})
-    PUNCHES = frozenset({"jab_2"})
+    PUNCHES = frozenset({"jab_2", "forearm_check"})
     #: Rows whose speed lines stream vertically.
     DESCENDING = frozenset({"air_down", "dive_stomp", "meteor"})
     VERTICAL = DESCENDING | {"scramble_leap", "spring_pounce"}
@@ -498,6 +500,8 @@ class SideGoblinGenerator(CharacterGenerator):
             out[f"{side}_leg"] = (hip, knee, ankle, planted)
             out[f"{side}_heel"] = heel if leg[0] == "g" else 0.
         hand_spacing = self.WEAPON_HAND_SPACING.get(spec.held_item.lower())
+        if spec.held_item.lower() == "bow" and p.bow_pull > 0.0:
+            hand_spacing = p.bow_pull
         if hand_spacing is not None and p.wpn > .5 and p.grip > 0.:
             self._two_hand_grip(spec, p, out, hand_spacing)
         out["other_side"] = other_side
@@ -872,6 +876,7 @@ class SideGoblinGenerator(CharacterGenerator):
             points: List[Point] = []
             frame_shapes = [{} for _ in range(frames)] if name in {
                 "tilt_forward", "attack_up", "air_forward", "dash_attack", "scrap_flail",
+                "club_sweep", "forearm_check", "gavel_rap",
                 *SMASH_CONTACT, *AERIAL_CONTACT,
             } else None
             weapon = (name not in self.KICKS | self.BITES | self.PUNCHES and name != "shoulder_check" and
@@ -1025,7 +1030,8 @@ class SideGoblinGenerator(CharacterGenerator):
             items.append((foot, at, tilt, f"{anatomical_side}_foot"))
             group(items)
 
-        supporting = spec.held_item.lower() in self.WEAPON_HAND_SPACING and p.wpn > .5 and p.grip > .01
+        item = spec.held_item.lower()
+        supporting = (item in self.WEAPON_HAND_SPACING or item == "bow") and p.wpn > .5 and p.grip > .01
         other_side = lay["other_side"]
         cross = (p.fz >= .5 and (not other_side or support_side == "far")) or supporting
 
@@ -1064,7 +1070,15 @@ class SideGoblinGenerator(CharacterGenerator):
         weapon_behind = weapon_side == 'far' and not front and not cross
         def weapon():
             if p.wpn > .5:
-                group([(painter.weapon(Sk,spec.held_item.lower()),lay[weapon_side+'_arm'][2],p.wa,'weapon')])
+                grip = lay[weapon_side + "_arm"][2]
+                if item == "bow" and p.arrow_nocked:
+                    draw_hand = lay[support_side + "_arm"][2]
+                    nock = _rot(((draw_hand[0] - grip[0]) / Sk,
+                                 (draw_hand[1] - grip[1]) / Sk), -p.wa)
+                    part = painter.bow(Sk, nock, True)
+                else:
+                    part = painter.weapon(Sk, item)
+                group([(part, grip, p.wa, "weapon")])
         def pauldron(side):
             if 'pauldron' in look['gear'] and side == weapon_side:
                 group([(painter.pauldron(Sk),lay[side+'_arm'][0],lay['torso_angle'],'pauldron')])
@@ -1246,16 +1260,24 @@ class SideGoblinGenerator(CharacterGenerator):
 class GoblinEnemyGenerator(SideGoblinGenerator):
     """Use the goblin rig with dedicated ground-combat timing and poses."""
 
-    def __init__(self, heavy=False, spear=False):
+    def __init__(self, heavy=False, spear=False, variant=None):
         from . import _goblin_enemy_motion as enemy
         self.heavy = heavy
         self.spear = spear
-        self.name = self.target = "goblin_spear_enemy" if spear else "goblin_heavy_enemy" if heavy else "goblin_enemy"
+        if variant is not None:
+            self.name = self.target = f"goblin_{variant}_enemy"
+        else:
+            self.name = self.target = "goblin_spear_enemy" if spear else "goblin_heavy_enemy" if heavy else "goblin_enemy"
         self._attack = enemy.attack_pose(heavy, spear)
         self._secondary_attacks = {}
         if spear:
             self._secondary_attacks["spear_butt"] = enemy.spear_butt_pose()
-        if heavy:
+        if variant == "bruiser":
+            self._secondary_attacks["club_sweep"] = enemy.club_sweep_pose()
+            self._secondary_attacks["forearm_check"] = enemy.forearm_check_pose()
+        elif variant == "fretjaw":
+            self._secondary_attacks["gavel_rap"] = enemy.gavel_rap_pose()
+        elif heavy:
             self._secondary_attacks["shoulder_check"] = enemy.shoulder_check_pose()
         self._locomotion = enemy.transitions(heavy, spear)
         self._reactions = enemy.reactions(heavy, spear)

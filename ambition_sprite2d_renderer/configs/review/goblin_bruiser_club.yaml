@@ -1,4 +1,4 @@
-target: goblin
+target: goblin_bruiser_enemy
 name: goblin_bruiser_club
 seed: 78
 archetype: bruiser
@@ -9,6 +9,8 @@ animations:
 - walk
 - run
 - slash
+- club_sweep
+- forearm_check
 - hit
 - death
 - dash
@@ -58,7 +60,7 @@ capabilities:
 brain:
   default_preset: melee_brute_brute
 actions:
-  default_preset: brute_lunge
+  default_preset: goblin_bruiser_club
 visual:
   default_pose: idle
 animation_bindings:
@@ -75,12 +77,12 @@ animation_bindings:
     animation: interact
     events: []
   action.melee.primary:
-    animation: slash
+    animation: forearm_check
     events:
-    - t: 0.34
+    - t: 0.363636
       event: hitbox_active_start
       source: explicit.profile.combat_humanoid
-    - t: 0.58
+    - t: 0.50
       event: hitbox_active_end
       source: explicit.profile.combat_humanoid
 sockets:

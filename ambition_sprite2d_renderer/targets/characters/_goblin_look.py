@@ -783,7 +783,39 @@ class Painter:
     # -- the held item ----------------------------------------------------------------------
     def weapon(self, S, item: str):
         """The held item pointing along +x from the fist (``goblin_side.WEAPON_REACH``)."""
+        if item == "bow":
+            return self.bow(S, (-1.5, 0.0), False)
         return piece(self.key("weapon", item), 36, S, lambda p: self._paint_weapon(p, item))
+
+    def bow(self, S, nock, arrow_nocked: bool):
+        """Draw the string through the draw hand in grip coordinates."""
+        x, y = (round(q * 4.0) / 4.0 for q in nock)
+        return piece(self.key("bow", x, y, arrow_nocked), 42, S,
+                     lambda p: self._paint_bow(p, (x, y), arrow_nocked))
+
+    def _paint_bow(self, p: Part, nock, arrow_nocked: bool) -> None:
+        pal, ink = self.pal, self.pal["ink"]
+        x, y = nock
+        flex = min(4.0, max(0.0, (-x - 1.5) * 0.18))
+        tip = 1.0 - flex
+        string = [(tip, -16.5), nock, (tip, 16.5)]
+        p.line(string, ink, 1.5)
+        p.line(string, pal["metal_lt"], 0.65)
+        for side in (-1, 1):
+            limb = [(-1.6, side), (1.8, 8.0 * side), (tip - 1.0, 16.5 * side),
+                    (tip + 1.1, 16.8 * side, True), (4.5, 9.0 * side), (1.0, side)]
+            p.shape(limb, pal["wood"], ink, OW * 0.7, corner_n=3)
+            p.line([(1.2, 3.0 * side), (3.0, 8.5 * side), (tip, 15.2 * side)],
+                   pal["wood_lt"], 0.75)
+        p.shape([(-2.5, -2.5), (1.7, -2.5), (1.7, 2.5), (-2.5, 2.5)],
+                pal["leather"], ink, OW * 0.6, corner_n=1)
+        if arrow_nocked:
+            end = x + 34.0
+            p.line([(x, y), (end - 3.0, y)], ink, 1.8)
+            p.line([(x, y), (end - 3.0, y)], pal["wood_lt"], 0.65)
+            p.shape([(end - 4.0, y - 1.8), (end, y, True), (end - 4.0, y + 1.8)],
+                    pal["metal_lt"], ink, OW * 0.5, corner_n=1)
+            p.line([(x + 1.2, y - 1.3), (x + 4.0, y)], pal["cloth_lt"], 1.3)
 
     def _paint_weapon(self, p: Part, item: str) -> None:
         pal, ink = self.pal, self.pal["ink"]
@@ -819,14 +851,6 @@ class Painter:
             p.ellipse((26.2, -0.9), (1.0, 1.0), pal["eye_glow"])
             for x in (-4, 6, 16):
                 p.line([(x, -1.2), (x + 1.2, 1.2)], pal["wood_sh"], 0.5)
-        elif item == "bow":
-            # Held at the grip, limbs up and down, an arrow nocked forward.
-            p.line([(-1.5, -15), (-1.5, 15)], pal["metal_lt"], 0.35)
-            p.shape([(0, -1.8), (3.5, -9), (1.5, -15.5, True), (0.2, -15), (2.0, -9), (-1.0, -1.8)], pal["wood"], ink, OW * 0.7, corner_n=3)
-            p.shape([(0, 1.8), (3.5, 9), (1.5, 15.5, True), (0.2, 15), (2.0, 9), (-1.0, 1.8)], pal["wood"], ink, OW * 0.7, corner_n=3)
-            p.line([(-1.5, 0), (20, 0)], pal["wood_sh"], 0.8)
-            p.shape([(19, -1.4), (23, 0, True), (19, 1.4)], pal["metal"], ink, OW * 0.5, corner_n=1)
-            p.shape([(-2.5, -1.8), (1.5, -2.0), (1.5, 2.0), (-2.5, 1.8)], pal["leather"], ink, OW * 0.6, corner_n=1)
         else:  # hammer: a maul, a club or a tavern gavel on a haft
             kind = self.L["hammer"]
             n = {"maul": 21.0, "club": 19.0, "gavel": 19.0}[kind]
