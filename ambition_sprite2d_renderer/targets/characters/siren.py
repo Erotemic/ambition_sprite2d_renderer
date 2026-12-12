@@ -1,9 +1,4 @@
-"""PVN siren: amphibious biped with an independently articulated fish tail.
-
-The same anatomy walks, swims, sings and strikes. All movement is authored
-as local part transforms; song rings are presentation cues, not forces or
-projectiles. The five turnaround landmarks are drawn as distinct views.
-"""
+"""The Siren walks, swims, sings, and strikes with one part rig."""
 from __future__ import annotations
 
 from itertools import chain
@@ -30,8 +25,8 @@ ORIGIN = (182., 171.)
 BODY_BOX = (157, 53, 211, 261)
 ROWS = [('idle', 10, 120), ('walk', 12, 85), ('run', 12, 60),
         ('swim', 16, 75), ('swim_idle', 12, 100), ('turnaround', 5, 90),
-        ('notice', 6, 80), ('talk', 8, 110), ('windup', 10, 70),
-        ('shoot', 16, 80), ('attack_side', 12, 55), ('jump', 8, 70),
+        ('notice', 6, 80), ('talk', 8, 110), ('brain_windup', 8, 65),
+        ('shoot', 11, 70), ('attack_side', 14, 55), ('jump', 8, 70),
         ('fall', 8, 85), ('hit', 7, 75), ('death', 12, 90),
         ('death_idle', 1, 200)]
 LOOPS = {'idle', 'walk', 'run', 'swim', 'swim_idle', 'talk', 'fall', 'death_idle'}
@@ -52,7 +47,7 @@ ACTOR_METADATA = {
         ('action.ranged.primary','shoot'), ('combat.hurt','hit'), ('combat.death','death'))},
     'tags': TRAITS,
     'authoring_description': 'Amphibious sea singer with sea-green skin, gill fins, dark flowing hair, webbed limbs and an articulated fish tail.',
-    'gameplay_description': 'Walks on land and swims with a traveling tail wave. Singing and claw attack poses support friendly or hostile placement; attraction and sonic damage are game-owned behavior.',
+    'gameplay_description': 'The Siren takes a breath before it sings. The echo comes back along its path. When a foe gets close, the Siren draws back its claw for a rake.',
 }
 INK = '#253442'
 SKIN = '#78adad'; SKIN_L = '#b0d3c2'; SKIN_D = '#477e86'; SKIN_F = '#588f99'
@@ -324,15 +319,12 @@ def arm(c,name,shoulder,goal,near,view,bend,spread):
     hand(c,name+'_hand',wrist,a,near,spread,parent=lower)
 
 
-def sound_ring(c,name,at,size):
-    # Three reusable sizes; opacity and spacing are authored, while the
-    # game owns the actual ranged attack and any attraction mechanic.
-    r=(9,15,23)[size]
-    with c.part(name,key=('song',size),at=at):
-        col=('#c3e5de','#8bbebc','#5f979e')[size]
-        for offset in (0,3):
-            pts=[(math.cos(a)*(r+offset)*.55,math.sin(a)*(r+offset)) for a in [(-1.20+2.40*j/20) for j in range(21)]]
-            c.line(pts,col,1.35 if offset==0 else .75)
+def breath(c, name, at, radius):
+    with c.part(name, key=('breath', radius), at=at):
+        curve = [(math.cos(a)*radius*.48, math.sin(a)*radius)
+                 for a in (-1.25, -.95, -.65, -.32, 0, .32, .65, .95, 1.25)]
+        c.line(curve, '#294d5c', 4.0)
+        c.line(curve, '#b8f6db', 2.3)
 
 
 def pose(anim,i,n,view,*,tail_phase=None):
@@ -341,15 +333,15 @@ def pose(anim,i,n,view,*,tail_phase=None):
     c=PartScene(sys.modules[__name__])
     gait=WALK if anim=='walk' else RUN if anim=='run' else None
     swim=anim in ('swim','swim_idle'); moving_swim=anim=='swim'
-    attack=track(t,[(0,0),(.18,.3),(.35,1),(.58,.85),(1,0)]) if anim=='attack_side' else 0.
-    load=track(t,[(0,0),(.75,1),(1,1)]) if anim=='windup' else 0.
-    singing=track(t,[(0,.2),(.16,1),(.76,1),(1,0)]) if anim=='shoot' else 0.
+    attack=track(t,[(0,0),(.30,-1),(.46,.1),(.54,.95),(.62,1),(.74,.58),(1,0)]) if anim=='attack_side' else 0.
+    load=track(t,[(0,0),(.85,1),(1,1)]) if anim=='brain_windup' else 0.
+    singing=track(t,[(0,.10),(.20,1),(.40,.85),(.68,.28),(1,0)]) if anim=='shoot' else 0.
     hurt=math.sin(math.pi*t) if anim=='hit' else 0.
     dead=1. if anim=='death_idle' else track(t,[(0,0),(.45,.45),(.85,1),(1,1)]) if anim=='death' else 0.
     air=anim in ('jump','fall')
-    pitch=(8 if anim=='run' else 0)+13*attack-10*load-7*singing-16*hurt+80*dead
-    bob=(1.5*math.cos(2*w) if gait else .9*math.sin(w))+4*load+5*attack
-    head_pitch=pitch*.35-7*singing-8*load-5*hurt
+    pitch=(8 if anim=='run' else 0)+19*attack-15*load+10*singing-16*hurt+80*dead
+    bob=(1.5*math.cos(2*w) if gait else .9*math.sin(w))-5*load+7*max(0,attack)
+    head_pitch=pitch*.35-7*singing-11*load-5*hurt
     origin=(ORIGIN[0]+5*attack-5*hurt,ORIGIN[1]+bob+36*dead)
     if swim:
         pitch=(76+7*math.sin(w)) if moving_swim else 10+4*math.sin(w)
@@ -422,27 +414,30 @@ def pose(anim,i,n,view,*,tail_phase=None):
             # Open palms in front of the chest, at distinct heights.
             reach(40 if j else 35,23 if j else 11,singing)
         if load:
-            reach(12 if j else 25,31 if j else 30,load)
-        if attack:
-            reach(57 if j else 21,12 if j else 37,attack)
+            reach(21 if j else 34,23 if j else 18,load)
+        if attack < 0:
+            reach(-32 if j else 17,8 if j else 37,-attack)
+        elif attack > 0:
+            reach(58 if j else 21,34 if j else 42,attack)
         gx-=7*hurt;gy+=8*dead
         # bend=-1 puts the elbow behind a downward chain facing +x.
         # Both arms share that sagittal flexion direction, regardless of
         # locomotion, attack, or singing. Front-view elbows point outward;
         # the authored turnaround mirrors the entire anatomical pose.
         bend=1 if view=='front' and j==1 else -1
-        arm(c,('near' if j else 'far')+'_arm',B((sx,sy)),B((gx,gy)),j==1,view,bend, bool(singing>.12 or attack>.15 or swim or load>.4))
+        arm(c,('near' if j else 'far')+'_arm',B((sx,sy)),B((gx,gy)),j==1,view,bend, bool(singing>.12 or abs(attack)>.15 or swim or load>.4))
     draw_leg(0);draw_arm(0);draw_leg(1)
     torso(c,origin,pitch,view)
     draw_arm(1)
-    mouth=2 if singing>.35 else 1 if (anim=='talk' and i%4 in (1,2)) or singing>.12 else 0
+    mouth=2 if singing>.35 else 1 if (anim=='talk' and i%4 in (1,2)) or singing>.12 or load>.3 else 0
     blink=(anim=='idle' and i==7) or hurt>.5 or dead>.6
     head(c,view,mouth,blink)
-    if singing>.3:
-        for j in range(3):
-            p=(t*1.5+j/3)%1
-            if p>.83:continue
-            sound_ring(c,'song_'+str(j),add(hp,(30+58*p,11-5*p)),min(2,int(p*3.6)))
+    if load > .20:
+        lip = add(hp, rot((23, 12), head_pitch))
+        radius = round(15-6*load)
+        breath(c, 'breath_inner', add(lip, (24-17*load, 0)), radius)
+        if load < .85:
+            breath(c, 'breath_outer', add(lip, (35-18*load, 0)), radius+4)
     return c.finish(ground_lock=dead>.02)
 
 
