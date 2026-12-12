@@ -9,7 +9,7 @@ the hip. In the near hand is a short recurve bow.
 It keeps its distance and shoots arrows. Its walk is a gallop, and the rider
 stands in the stirrups and stays level while the horse moves under him. Its
 windup draws the bow to the ear and holds it, the horse stamping; its strike
-lets the arrow go, and the arrow flies out of the frame. A hit knocks the
+lets the arrow go. At close range the horse strikes with a forehoof. A hit knocks the
 rider back; at its death the horse kneels and lies down, and the rider falls
 off backwards.
 """
@@ -20,14 +20,23 @@ import math
 from pathlib import Path
 from typing import List, Tuple
 
+from ...core.slash_envelope import convex_hull
 from . import _art_cast_kit as K
 from . import _history_steppe_kit as H
 from . import _stage_kit as S
 
 TARGET_NAME = "horse_archer"
 FRAME_SIZE = (192, 160)
-ROWS = K.ENEMY_ROWS
+ROWS = [(row, n, ms) for row, n, ms in K.ENEMY_ROWS if row not in {"windup", "attack_side"}]
+ROWS += [("brain_windup", 5, 100), ("shoot", 6, 60), ("attack_side", 8, 90)]
 GROUND = 154.0
+HORSE_PIVOT = (90.0, GROUND - 40.0)
+NEAR_SHOULDER = (118.0, 108.0)
+KICK_PITCH = (0.0, -7.0, -13.0, -9.0, -5.0, -3.0, 0.0, 0.0)
+KICK_STEP = ((0.0, 0.0), (-3.0, -8.0), (-9.0, -18.0), (35.0, -18.0),
+             (30.0, -13.0), (12.0, -4.0), (2.0, 0.0), (0.0, 0.0))
+KICK_CONTACT = (3, 4)
+LOOSE_FRAME = 2
 #: The rider is drawn this much larger than the horse, to read at game size.
 RIDER_SCALE = 1.22
 
@@ -36,6 +45,17 @@ ACTOR_METADATA = K.enemy_metadata(
     "A Mongol horse archer of the Steppe in the History dimension: a rider in a green deel and a fur hat on a small, "
     "sturdy dun horse. It keeps its distance, draws its short recurve bow to the ear and shoots an arrow.",
 )
+ACTOR_METADATA["animation_bindings"]["action.ranged.primary"] = {
+    "animation": "shoot",
+    "events": [{"t": LOOSE_FRAME / 6, "event": "projectile_release", "source": TARGET_NAME}],
+}
+ACTOR_METADATA["animation_bindings"]["action.melee.primary"] = {
+    "animation": "attack_side",
+    "events": [
+        {"t": 3 / 8, "event": "hitbox_active_start", "source": TARGET_NAME},
+        {"t": 5 / 8, "event": "hitbox_active_end", "source": TARGET_NAME},
+    ],
+}
 
 COAT = (204, 158, 98, 255)
 COAT_SHADE = (156, 112, 66, 255)
@@ -81,14 +101,30 @@ def _arrow(pen: S.Pen, tail: Point, angle: float, length: float = 30.0) -> None:
         pen.poly([b, e, (e[0] - ux * 2.0 + nx * 3.0 * side, e[1] - uy * 2.0 + ny * 3.0 * side), (b[0] + nx * 3.4 * side, b[1] + ny * 3.4 * side)], colour)
 
 
+def leg_joints(top: Point, fx: float, fy: float, hind: bool):
+    down = GROUND - top[1]
+    foot = (top[0] + fx + (-2.0 if hind else 2.0), GROUND - 3.0 + fy)
+    return S.joint(top, foot, down * 0.50, down * 0.54, 1.0 if hind else -1.0)
+
+
+def kick_hitbox():
+    frames = [{"poly": []} for _ in KICK_PITCH]
+    for i in KICK_CONTACT:
+        x, y = K.turn([NEAR_SHOULDER], *HORSE_PIVOT, KICK_PITCH[i])[0]
+        _, hoof = leg_joints((x, y + 6.0), *KICK_STEP[i], False)
+        frames[i]["poly"] = [(hoof[0] + dx, hoof[1] + dy)
+                              for dx, dy in ((-8, -5), (6, -6), (10, 0), (7, 6), (-8, 5))]
+    return {"frames": frames, "poly": convex_hull(point for frame in frames for point in frame["poly"])}
+
+
 def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in K.LOOPS)
+    t = K.phase(i, n, anim in {"idle", "walk"})
     cyc = math.tau * t
     f = K.Frame(FRAME_SIZE)
 
     dx, dy, pitch, head_turn, tail_swish = 0.0, 0.0, 0.0, 0.0, 0.3 * math.sin(cyc)
     gallop, stamp, sink, rider_lean, rider_dy = None, 0.0, 0.0, 0.0, 0.0
-    draw, aim, arrow_out, recoil, alarm, eyes = 0.0, -4.0, None, 0.0, False, "open"
+    draw, aim, recoil, alarm, eyes = 0.0, 9.0, 0.0, False, "open"
     hat_off, fall, fade, mouth = None, 0.0, 1.0, "shut"
     if anim == "idle":
         dy = 0.6 * math.sin(cyc)
@@ -110,24 +146,22 @@ def _render_frame(anim: str, i: int, n: int):
         dx = -3.0 * k
         draw = -1.0 + 0.6 * k
         mouth = "open"
-    elif anim == "windup":
-        # The bow is at full draw, and held; the horse stamps a fore hoof.
-        draw, aim = 1.0, -6.0 + 0.8 * math.sin(cyc * 2.0)
-        stamp = max(0.0, math.sin(cyc))
+    elif anim == "brain_windup":
+        draw = (0.05, 0.64, 0.9, 1.0, 1.0)[i]
+        stamp = (0.0, 0.66, 0.34, 0.0, 0.0)[i]
         head_turn = -4.0
         rider_lean = -3.0
         eyes = "narrow"
-    elif anim == "attack_side":
-        # Full draw (0), the release (1), the arrow flies, and the follow-through.
-        if i == 0:
-            draw, aim = 1.0, -6.0
-        else:
-            draw, aim = 0.0, -6.0
-            u = (i - 1) / float(n - 2)
-            arrow_out = 140.0 + 42.0 * u
-            recoil = max(0.0, 1.0 - u * 1.6)
+    elif anim == "shoot":
+        draw = (1.0, 1.0, 0.0, 0.0, -1.0, -1.0)[i]
+        recoil = (0.0, 0.0, 1.0, 0.48, 0.0, 0.0)[i]
         rider_lean = -3.0 + 4.0 * recoil
         eyes = "narrow"
+    elif anim == "attack_side":
+        pitch = KICK_PITCH[i]
+        head_turn = -0.6 * pitch
+        rider_lean = 0.4 * pitch
+        draw, eyes = -1.0, "narrow"
     elif anim == "hit":
         k = math.sin(math.pi * (i + 1) / (n + 1))
         dx, pitch, head_turn, rider_lean = -5.0 * k, -8.0 * k, -16.0 * k, -16.0 * k
@@ -142,19 +176,20 @@ def _render_frame(anim: str, i: int, n: int):
         hat_off = (88.0 - 40.0 * t, 34.0 - 12.0 * math.sin(math.pi * min(1.0, t * 1.2)) + 90.0 * t * t, -200.0 * t)
         fade = 1.0 - max(0.0, t - 0.75) / 0.25
 
-    pivot = (90.0 + dx, GROUND - 40.0)
+    pivot = (HORSE_PIVOT[0] + dx, HORSE_PIVOT[1])
     horse = H.ScaledPen(f, pivot, pitch, (dx, dy + sink * 0.55 + 6.0))
     flat = H.ScaledPen(f)
 
     # -- the horse -----------------------------------------------------------
     hips = {"far": (62.0, 104.0), "near": (68.0, 106.0)}
-    shoulders = {"far": (112.0, 106.0), "near": (118.0, 108.0)}
+    shoulders = {"far": (112.0, 106.0), "near": NEAR_SHOULDER}
 
     def leg(top: Point, phase_offset: float, hind: bool, colour) -> None:
         top_w = horse.at(*top)
-        reach_down = GROUND - top_w[1]
         if gallop is not None:
             fx, fy = _gait(gallop + phase_offset, 26.0, 13.0)
+        elif anim == "attack_side" and top == NEAR_SHOULDER:
+            fx, fy = KICK_STEP[i]
         else:
             fx, fy = 0.0, 0.0
             if not hind and phase_offset > 0.3 and stamp:
@@ -164,14 +199,15 @@ def _render_frame(anim: str, i: int, n: int):
             fold = min(1.0, sink / 26.0)
             fx += (-14.0 if hind else 10.0) * fold
             fy = min(fy, 0.0)
-        foot = (top_w[0] + fx + (-2.0 if hind else 2.0), GROUND - 3.0 + fy)
-        l1, l2 = reach_down * 0.5, reach_down * 0.54
-        knee, foot = S.joint(top_w, foot, l1, l2, 1.0 if hind else -1.0)
+        knee, foot = leg_joints(top_w, fx, fy, hind)
         flat.limb([top_w, knee], 11.0 if hind else 9.5, colour)
         flat.limb([knee, foot], 6.4, colour)
         # The hoof, and a dark fetlock above it.
         flat.ellipse(foot[0] + 0.6, foot[1] - 1.6, 3.4, 2.4, K.shade(colour, 0.85), body=False)
         flat.poly([(foot[0] - 3.2, foot[1] - 1.0), (foot[0] + 4.4, foot[1] - 1.0), (foot[0] + 4.8, foot[1] + 2.6), (foot[0] - 3.4, foot[1] + 2.6)], HOOF)
+        if anim == "attack_side" and top == NEAR_SHOULDER and i in KICK_CONTACT:
+            flat.ink([(foot[0] - 8, foot[1] + 5), (foot[0] + 5, foot[1] + 3),
+                      (foot[0] + 8, foot[1] - 1)], 1.5, (244, 216, 169, 220))
 
     # The tail: strands of dark hair from the croup, swishing.
     root = (50.0, 92.0)
@@ -369,12 +405,8 @@ def _render_frame(anim: str, i: int, n: int):
         if draw > 0.5:
             _arrow(rider, nock, aim, 34.0)
         rider.ellipse(gx, gy, 2.6, 2.6, H.SKIN)
-    if arrow_out is not None:
-        # The arrow in flight, in the frame's own coordinates.
-        ay = rider.at(gx, gy)[1] - 1.0 - (arrow_out - 140.0) * 0.06
-        _arrow(flat, (arrow_out - 30.0, ay), -2.0, 30.0)
-        for k in range(3):
-            f.ink([(arrow_out - 40.0 - k * 7.0, ay + 1.0 + (k - 1) * 2.4), (arrow_out - 46.0 - k * 7.0, ay + 1.0 + (k - 1) * 2.4)], 1.0, K.alpha(K.WHITE, 0.8))
+    if anim == "shoot" and i == LOOSE_FRAME:
+        rider.ink([(gx - 4.0, gy - 2.0), (gx + 7.0, gy + 1.0)], 1.2, (246, 226, 174, 230))
 
     if alarm:
         ax, ay = rider.at(hx + 14.0, hy - 22.0)
@@ -383,7 +415,8 @@ def _render_frame(anim: str, i: int, n: int):
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir,
+                           attack_hitboxes={"attack_side": kick_hitbox()}, **opts)
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}

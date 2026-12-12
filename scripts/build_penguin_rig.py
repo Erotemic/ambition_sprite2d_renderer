@@ -58,7 +58,7 @@ ROWS = [
     ("run", 8, 70, True),
     ("jump", 4, 80, True),
     ("fall", 4, 80, True),
-    ("slash", 7, 70, False),
+    ("slash", 8, 75, False),
     ("taunt", 8, 110, True),
     ("hurt", 4, 92, False),
     ("death", 8, 108, False),
@@ -154,13 +154,14 @@ def slash(i: int, n: int, t: float) -> Pose:
     """A slap: the flipper drawn back, then swung forward and up with the
     body behind it."""
     p = standing()
-    p["root_x"] = K([0, -6, 6, 14, 12, 4, 0], t)
-    p["body"] = K([0, -10, 6, 16, 12, 4, 0], t)
-    p["head"] = K([0, -8, 4, 10, 8, 2, 0], t)
-    p["jaw"] = K([0, 8, 14, 6, 4, 0, 0], t)
-    flippers(p, K([0, 36, -40, -118, -100, -40, 0], t), K([0, 20, -10, -30, -24, -10, 0], t))
-    p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open"]))
-    p["fx.peck"] = K([0, 0, 0, 1, 0.6, 0, 0], t)
+    p["root_x"] = K([0, -6, -8, 23, 24, 16, 5, 0], t)
+    p["body"] = K([0, -10, -16, 16, 18, 15, 5, 0], t)
+    p["head"] = K([0, -8, -10, 6, 10, 8, 2, 0], t)
+    p["jaw"] = K([0, 6, 4, 6, 4, 0, 0, 0], t)
+    flippers(p, K([0, 38, 63, -94, -127, -144, -43, 0], t),
+             K([0, 8, -24, -24, -30, -28, -12, 0], t))
+    p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open", "open"]))
+    p["fx.slap"] = K([0, 0, 0, 1, 0.64, 0, 0, 0], t)
     return p
 
 

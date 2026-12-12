@@ -23,6 +23,7 @@ from ...authoring.rig import (frame_phase, smooth_track, smoothstep,
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
+from ...core.slash_envelope import convex_hull
 from . import _history_americas_kit as A
 
 TARGET_NAME = 'driver_ants'
@@ -33,12 +34,15 @@ BODY_BOX = (60, 52, 197, 77)
 GROUND = 74.5
 REAR, FRONT = 70., 184.
 DEPTH = 10.5
-REACH = 26.
-WINDUP_MS, ACTIVE_MS, RECOVER_MS = 500, 200, 500
+REACH = 19.
+WINDUP_MS, ACTIVE_MS, RECOVER_MS = 500, 200, 450
 DT = 50
+WINDUP_FRAMES = WINDUP_MS // DT
+CONTACT_FRAMES = ACTIVE_MS // DT
+STRIKE_FRAMES = (WINDUP_MS + ACTIVE_MS + RECOVER_MS) // DT
 ROWS = [('idle', 12, 100), ('walk', 24, 40), ('notice', 10, 50),
-        ('windup', WINDUP_MS // DT, DT),
-        ('attack_side', (ACTIVE_MS + RECOVER_MS) // DT, DT),
+        ('windup', WINDUP_FRAMES, DT),
+        ('attack_side', STRIKE_FRAMES, DT),
         ('hit', 8, 50), ('death', 20, 50)]
 LOOPS = {'idle', 'walk'}
 GAIT = Gait(stride=2.7, stance=.58, lift=1.25, swing='smoothstep_sine')
@@ -50,8 +54,8 @@ ACTOR_METADATA = A.enemy_metadata(
 )
 ACTOR_METADATA['actions'] = {'default_preset': 'driver_ants_bite'}
 ACTOR_METADATA['animation_bindings']['action.melee.primary'] = {'animation': 'attack_side', 'events': [
-    {'t': 0., 'event': 'hitbox_active_start', 'source': 'driver_ants.bite'},
-    {'t': ACTIVE_MS / (ACTIVE_MS + RECOVER_MS), 'event': 'hitbox_active_end', 'source': 'driver_ants.bite'},
+    {'t': WINDUP_FRAMES / STRIKE_FRAMES, 'event': 'hitbox_active_start', 'source': 'driver_ants.bite'},
+    {'t': (WINDUP_FRAMES + CONTACT_FRAMES) / STRIKE_FRAMES, 'event': 'hitbox_active_end', 'source': 'driver_ants.bite'},
 ]}
 
 INK = '#3a211c'
@@ -141,22 +145,21 @@ def colony_pose(a, row, i, n):
         stride = .22
         gait += .3*t
     elif row in ('windup','attack_side'):
-        # Windup is a one-shot. The front reaches forward *before* active
-        # starts, so the actual damaging contact occurs at the first active
-        # frame. The following frames hold, snap and reform the files.
-        if row == 'windup':
+        if row == 'windup' or i < WINDUP_FRAMES:
             u = i*DT/WINDUP_MS
-            bunch = smooth_track(u, [(0,0),(.45,1),(.66,1),(1,0)])
-            reach = smooth_track(u, [(0,0),(.64,0),(1,1)])
-            alert = smooth_track(u, [(0,0),(.54,1),(.78,1),(1,.15)])
-            gape = smooth_track(u, [(0,.16),(.60,1),(.85,1),(1,.16)])
+            bunch = smooth_track(u, [(0,0),(.45,1),(1,1)])
+            reach = 0.
+            alert = smooth_track(u, [(0,0),(.54,1),(1,1)])
+            gape = smooth_track(u, [(0,.16),(.60,1),(1,1)])
             elapsed = i*DT/1000.
         else:
-            elapsed = (WINDUP_MS+i*DT)/1000.
-            ms = i*DT
-            recovery = smoothstep(max(0., (ms-ACTIVE_MS)/(RECOVER_MS-DT)))
-            bunch, reach, alert = 0., 1.-recovery, .15*(1.-recovery)
-            gape = smooth_track(ms/(ACTIVE_MS+RECOVER_MS), [(0,.16),(.08,0),(.29,0),(.72,.16),(1,.16)])
+            ms = (i-WINDUP_FRAMES)*DT
+            elapsed = i*DT/1000.
+            u = ms/(ACTIVE_MS+RECOVER_MS-DT)
+            bunch = smooth_track(u, [(0,.60),(.31,0),(1,0)])
+            reach = smooth_track(u, [(0,.32),(.25,1),(.35,1),(1,0)])
+            alert = smooth_track(u, [(0,.70),(.25,.12),(1,0)])
+            gape = smooth_track(u, [(0,.45),(.16,0),(.40,0),(1,.16)])
         # Mid-column closes up on the point during the load; the rear does
         # not teleport. The staggered front soldiers carry the visual bite.
         x += 10.*bunch*math.sin(math.pi*along) - 3.*bunch*along + REACH*reach*along**1.45
@@ -209,14 +212,7 @@ def leg_geometry(soldier, phase, stride, rear, side, index):
     return hip,knee,foot
 
 
-def paint_ant(c, caste, size, yaw, phase, stride, rear, jaw, tone):
-    """Art for a local ant pose in units of worker anatomy.
-
-    Projection and 3D joint solving reuse authoring utilities. The local
-    drawing is deliberately economical at native resolution: distinct head,
-    mesosoma, petiole and gaster, bent antennae and three leg pairs.
-    """
-    soldier = caste=='soldier'
+def ant_projection(size, yaw, rear):
     project, depth = yaw_camera(yaw, 0., depth_to_y=.57)
     tilt = math.radians(30.*rear)
     def pitch(p):
@@ -225,6 +221,29 @@ def paint_ant(c, caste, size, yaw, phase, stride, rear, jaw, tone):
     def q(p, raised=True):
         a,b=project(pitch(p) if raised else p)
         return a*size,b*size
+    return q, depth
+
+
+def mandible_geometry(soldier, side, jaw):
+    hr, hz, length = (3.0, 4.4, 4.7) if soldier else (1.52, 3.55, 1.6)
+    x, y, z = side * hr * .61, -4.48, hz + (1.75 if soldier else 1.18)
+    angle = -side * jaw * (38.0 if soldier else 25.0)
+
+    def point(lateral, down, forward):
+        sideways, ahead = rotate_point((side * lateral, forward), angle)
+        return x + sideways, y + down, z + ahead
+
+    outline = [point(-.60, -.50, 0.), point(.85, -.36, length * .40),
+               point(.75, .04, length * .81), point(-.78, .23, length),
+               point(-.32, .22, length * .56), point(-.52, .48, length * .23)]
+    detail = [point(.18, -.29, .27), point(.50, -.18, length * .49)]
+    return outline, detail
+
+
+def paint_ant(c, caste, size, yaw, phase, stride, rear, jaw, tone, snap):
+    """Paint a local ant pose in units of worker anatomy."""
+    soldier = caste=='soldier'
+    q, depth = ant_projection(size, yaw, rear)
     def color(col):return shade_rgb(col,1.-.23*tone)
     def line(points,col,width,raised=True):
         c.line([q(p,raised) for p in points],color(col),width*size)
@@ -275,19 +294,11 @@ def paint_ant(c, caste, size, yaw, phase, stride, rear, jaw, tone):
     # Mandibles swing in the actual transverse plane, not as two projected
     # scissor-lines. For a side view the visible jaw is the near one.
     for side in (far,near):
-        root=(side*hr*.61,-4.48,hz+(1.75 if soldier else 1.18))
-        length=4.7 if soldier else 1.60
-        # Swing the entire sickle rigidly about its base. Opening the
-        # mandibles changes their heading, not their shape or length.
-        angle = -side * jaw * (38. if soldier else 25.)
-        x,y,z=root
-        def mandible(lateral, down, forward):
-            u,v = rotate_point((side*lateral,forward),angle)
-            return x+u,y+down,z+v
-        shape([mandible(-.60,-.50,0.), mandible(.85,-.36,length*.40),
-               mandible(.75,.04,length*.81), mandible(-.78,.23,length),
-               mandible(-.32,.22,length*.56), mandible(-.52,.48,length*.23)],JAW,INK,.25)
-        line([mandible(.18,-.29,.27),mandible(.50,-.18,length*.49)],LEG_LIGHT,.30)
+        outline, detail = mandible_geometry(soldier, side, jaw)
+        shape(outline,JAW,INK,.25)
+        line(detail,LEG_LIGHT,.30)
+        if snap:
+            line(outline[1:4], '#f7c591', .92)
     if caste=='brood':
         oval((0.,-4.35,6.3),1.38,1.48,2.30,PUPA,'#a7835c',.35)
         line([(0.,-5.3,5.2),(0.,-5.65,6.3),(0.,-5.15,7.1)],'#fff0d3',.42)
@@ -314,6 +325,22 @@ class ColonyScene(PartScene):
         super().__init__(sys.modules[__name__],subpixel=False)
 
 
+def bite_hitbox():
+    frames = [{'poly': []} for _ in range(STRIKE_FRAMES)]
+    for i in range(WINDUP_FRAMES, WINDUP_FRAMES + CONTACT_FRAMES):
+        contact_points = []
+        for ant in ANTS[-3:]:
+            pose = colony_pose(ant, 'attack_side', i, STRIKE_FRAMES)
+            project, _ = ant_projection(ant.size, pose.yaw, round(pose.rear * 4.) / 4.)
+            for side in (-1, 1):
+                outline, _ = mandible_geometry(True, side, round(pose.jaw * 4.) / 4.)
+                for x, y in map(project, outline):
+                    contact_points.extend((pose.x + x + dx, pose.y + y + dy)
+                                          for dx, dy in ((-2,-2),(-2,2),(2,-2),(2,2)))
+        frames[i]['poly'] = convex_hull(contact_points)
+    return {'frames': frames, 'poly': convex_hull(point for frame in frames for point in frame['poly'])}
+
+
 def _render_frame(row,i,n):
     c=ColonyScene()
     poses=[(a,colony_pose(a,row,i,n)) for a in ANTS]
@@ -330,7 +357,8 @@ def _render_frame(row,i,n):
         rear=round(p.rear*4.)/4.
         jaw=round(p.jaw*4.)/4.
         tone=round(a.depth*2.)/2.
-        key=(a.caste,a.size,yaw,gait,stride,rear,jaw,tone)
+        snap = row == 'attack_side' and WINDUP_FRAMES <= i < WINDUP_FRAMES + CONTACT_FRAMES and a in ANTS[-3:]
+        key=(a.caste,a.size,yaw,gait,stride,rear,jaw,tone,snap)
         with c.part(a.name,at=(p.x,p.y),key=key):
             if not c.cached:paint_ant(c,*key)
     frame=c.finish()
@@ -349,6 +377,7 @@ def render(out_dir: str | Path, **opts):
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
         animation_key_map={row:row for row,_,_ in ROWS},parts=True,
+        attack_hitboxes={'attack_side': bite_hitbox()},
         frame_transform_out=transforms,tween_rows=tween_rows,pose_tracks=[a.name for a in ANTS])
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,outputs,transforms,out_dir,tween_rows=tween_rows)
     return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())

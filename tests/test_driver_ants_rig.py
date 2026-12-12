@@ -33,22 +33,25 @@ def test_column_attack_timing():
     assert len(ants.ANTS) == 20
     sizes = {r: (n,dt) for r,n,dt in ants.ROWS}
     assert math.prod(sizes['windup']) == ants.WINDUP_MS
-    assert math.prod(sizes['attack_side']) == ants.ACTIVE_MS + ants.RECOVER_MS
+    assert math.prod(sizes['attack_side']) == ants.WINDUP_MS + ants.ACTIVE_MS + ants.RECOVER_MS
     lead = next(a for a in ants.ANTS if a.name == 'guard_0')
     n, _ = sizes['windup']
     load = ants.colony_pose(lead,'windup',int(n*.7),n)
     assert load.rear > .5 and load.jaw > .8
+    assert load.x <= lead.x
     n, _ = sizes['attack_side']
-    active = ants.colony_pose(lead,'attack_side',0,n)
-    assert active.x == pytest.approx(lead.x+ants.REACH)
+    first = ants.WINDUP_FRAMES
+    end = first + ants.CONTACT_FRAMES
+    active = ants.colony_pose(lead,'attack_side',first,n)
+    assert lead.x < active.x < lead.x + ants.REACH
+    assert ants.colony_pose(lead,'attack_side',end-1,n).x > active.x
     assert active.jaw < load.jaw
-    for k in range(ants.ACTIVE_MS//ants.DT):
-        assert ants.colony_pose(lead,'attack_side',k,n).x == pytest.approx(active.x)
+    assert [i for i, frame in enumerate(ants.bite_hitbox()['frames']) if frame['poly']] == list(range(first, end))
     for a in ants.ANTS:
         assert ants.colony_pose(a,'attack_side',n-1,n).x == pytest.approx(a.x)
     event = ants.ACTOR_METADATA['animation_bindings']['action.melee.primary']['events']
-    assert event[0]['t'] == 0.
-    assert event[1]['t'] == pytest.approx(ants.ACTIVE_MS/(ants.ACTIVE_MS+ants.RECOVER_MS))
+    assert event[0]['t'] == pytest.approx(first/n)
+    assert event[1]['t'] == pytest.approx(end/n)
 
 
 def test_death_escape():

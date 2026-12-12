@@ -60,6 +60,16 @@ BIRD = BirdFx(
 )
 
 
+def peck_hitbox(bird: BirdFx) -> dict:
+    def outline(world):
+        head, jaw = world["head"], world["jaw"]
+        upper = ((58.0, -11.0), (101.0, -6.0), (108.0, 2.0), (70.0, 10.0))
+        lower = ((3.0, 5.0), (27.0, 2.0))
+        return [bird._local(head, *point) for point in upper] + [bird._local(jaw, *point) for point in lower]
+
+    return bird.contact_hitbox("slash", (3, 4), outline)
+
+
 def _px(x: float, y: float) -> Dict[str, float]:
     """A point of the drawing (SVG units) as a sprite-frame point."""
     return {"x": round(x * ART_SCALE, 1), "y": round(y * ART_SCALE, 1)}
@@ -103,9 +113,9 @@ ACTOR_METADATA = {
         "action.melee.primary": {
             "animation": "slash",
             "events": [
-                {"t": 0.17, "event": "telegraph_peak", "source": TARGET_NAME},
-                {"t": 0.42, "event": "hitbox_active_start", "source": TARGET_NAME},
-                {"t": 0.67, "event": "hitbox_active_end", "source": TARGET_NAME},
+                {"t": 0.25, "event": "telegraph_peak", "source": TARGET_NAME},
+                {"t": 0.375, "event": "hitbox_active_start", "source": TARGET_NAME},
+                {"t": 0.625, "event": "hitbox_active_end", "source": TARGET_NAME},
             ],
         },
         "emote.taunt": {"animation": "taunt", "events": []},
@@ -155,7 +165,7 @@ def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Imag
 
 def render(out_dir: Path, **opts) -> List[Path]:
     del opts
-    return BIRD.render(Path(out_dir), ACTOR_METADATA)
+    return BIRD.render(Path(out_dir), ACTOR_METADATA, attack_hitboxes={"slash": peck_hitbox(BIRD)})
 
 
 def render_canonical(out_dir: Path, **opts) -> Path:

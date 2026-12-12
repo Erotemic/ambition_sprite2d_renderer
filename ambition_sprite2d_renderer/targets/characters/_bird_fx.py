@@ -14,13 +14,14 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import List, Mapping, Sequence, Tuple
+from typing import Callable, List, Mapping, Sequence, Tuple
 
 from PIL import Image
 
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rigdoc import RigDocument
 from ...authoring.sheet_build import build_sheet, write_canonical
+from ...core.slash_envelope import convex_hull
 from . import _creature_fx as FX
 from ._svg_fighter_effects import FxCanvas, compose_rig_frame
 
@@ -175,7 +176,19 @@ class BirdFx:
         return compose_rig_frame(self.doc(), animation, frame_idx, frame_count, behind=self._behind, front=self._front,
                                  fx_pieces=True)
 
-    def render(self, out_dir: Path, actor_metadata: dict) -> List[Path]:
+    def contact_hitbox(self, animation: str, active_frames: Sequence[int],
+                       outline: Callable[..., Sequence[Point]]) -> dict:
+        """Transform the strike outline for each active frame."""
+        doc = self.doc()
+        count = next(count for row, count, _ in self.rows() if row == animation)
+        frames = [{"poly": []} for _ in range(count)]
+        for index in active_frames:
+            t, lift = doc.frame_sample(animation, index, count)
+            world, _ = doc.solve(animation, t, channel_overrides=doc.lowered(animation, t, lift))
+            frames[index]["poly"] = convex_hull(outline(world))
+        return {"frames": frames, "poly": convex_hull(point for frame in frames for point in frame["poly"])}
+
+    def render(self, out_dir: Path, actor_metadata: dict, *, attack_hitboxes=None) -> List[Path]:
         rows = self.rows()
         frame_transform: dict = {}
         outputs = build_sheet(parts=True, 
@@ -186,6 +199,7 @@ class BirdFx:
             out_dir=Path(out_dir),
             frame_size=self.frame_size,
             actor_metadata=actor_metadata,
+            attack_hitboxes=attack_hitboxes,
         )
         keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
         parts = publish_rig_flipbook(self.target, rows, self.render_frame, outputs, frame_transform, Path(out_dir))

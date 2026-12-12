@@ -57,7 +57,7 @@ ROWS = [
     ("run", 8, 66, True),
     ("jump", 4, 70, True),
     ("fall", 4, 70, True),
-    ("slash", 7, 70, False),
+    ("slash", 8, 75, False),
     ("taunt", 8, 100, True),
     ("hurt", 4, 92, False),
     ("death", 8, 108, False),
@@ -155,16 +155,16 @@ def slash(i: int, n: int, t: float) -> Pose:
     """A peck: the head drawn back, stabbed forward and down with the whole
     body behind it, and brought back."""
     p = B.perched(NEAR_X, FAR_X)
-    p["root_x"] = K([0, -8, 10, 22, 20, 8, 0], t)
-    p["root_y"] = K([0, -4, 2, 6, 6, 2, 0], t)
-    p["body"] = K([0, -14, 10, 28, 24, 8, 0], t)
-    p["head"] = K([0, -30, 12, 46, 40, 10, 0], t)
-    p["jaw"] = K([0, 12, 20, 4, 8, 2, 0], t)
-    p["tail1"] = K([0, -8, 12, 22, 18, 6, 0], t)
-    p["tail2"] = K([0, -6, 8, 14, 12, 4, 0], t)
-    p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open"]))
-    p["fx.peck"] = K([0, 0, 0, 1, 0.6, 0, 0], t)
-    p["fx.dust"] = K([0, 0, 0, 0.7, 1, 0.4, 0], t)
+    p["root_x"] = K([0, -8, -10, 28, 24, 16, 6, 0], t)
+    p["root_y"] = K([0, -4, -2, 6, 6, 5, 2, 0], t)
+    p["body"] = K([0, -14, -16, 23, 27, 25, 6, 0], t)
+    p["head"] = K([0, -30, -28, 37, 44, 40, 10, 0], t)
+    p["jaw"] = K([0, 12, 14, 0, 2, 8, 2, 0], t)
+    p["tail1"] = K([0, -8, 14, 21, 24, 16, 6, 0], t)
+    p["tail2"] = K([0, -6, 8, 13, 14, 10, 4, 0], t)
+    p.update(B.eye_at(t, ["open", "angry", "angry", "angry", "angry", "open", "open", "open"]))
+    p["fx.peck"] = K([0, 0, 0, 0.8, 0.42, 0, 0, 0], t)
+    p["fx.dust"] = K([0, 0, 0, 0.48, 0.55, 0.24, 0, 0], t)
     return p
 
 

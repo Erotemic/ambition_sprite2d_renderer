@@ -29,6 +29,7 @@ from typing import Dict, List, Tuple
 from PIL import Image
 
 from ._bird_fx import BirdFx
+from .chicken import peck_hitbox
 
 TARGET_NAME = "chicken_hen"
 USES_DROP_SHADOW = False
@@ -106,9 +107,9 @@ ACTOR_METADATA = {
         "action.melee.primary": {
             "animation": "slash",
             "events": [
-                {"t": 0.17, "event": "telegraph_peak", "source": TARGET_NAME},
-                {"t": 0.42, "event": "hitbox_active_start", "source": TARGET_NAME},
-                {"t": 0.67, "event": "hitbox_active_end", "source": TARGET_NAME},
+                {"t": 0.25, "event": "telegraph_peak", "source": TARGET_NAME},
+                {"t": 0.375, "event": "hitbox_active_start", "source": TARGET_NAME},
+                {"t": 0.625, "event": "hitbox_active_end", "source": TARGET_NAME},
             ],
         },
         "emote.taunt": {"animation": "taunt", "events": []},
@@ -158,7 +159,7 @@ def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Imag
 
 def render(out_dir: Path, **opts) -> List[Path]:
     del opts
-    return BIRD.render(Path(out_dir), ACTOR_METADATA)
+    return BIRD.render(Path(out_dir), ACTOR_METADATA, attack_hitboxes={"slash": peck_hitbox(BIRD)})
 
 
 def render_canonical(out_dir: Path, **opts) -> Path:
