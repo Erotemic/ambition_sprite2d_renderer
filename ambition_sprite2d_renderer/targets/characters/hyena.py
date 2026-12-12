@@ -21,11 +21,15 @@ from . import _art_cast_kit as K
 from . import _history_africa_kit as H
 from . import _stage_kit as S
 from . import _quadruped_contours as Q
-from ...authoring.rig import add, rotate_point
+from ...authoring.rig import add, rotate_point, smooth_track
 
 TARGET_NAME = "hyena"
 FRAME_SIZE = (128, 96)
-ROWS = K.ENEMY_ROWS
+BITE_FRAMES = 14
+BITE_CONTACT = (6, 7)
+BITE_KEYS = (0, 4, 5, 6, 7, 9, 13)
+ROWS = [('attack_side', BITE_FRAMES, 70) if row == 'attack_side' else (row, count, ms)
+        for row, count, ms in K.ENEMY_ROWS if row != 'windup']
 GROUND = 91.0
 
 ACTOR_METADATA = H.enemy_metadata(
@@ -45,7 +49,7 @@ EYE = (232, 176, 60, 255)
 TOOTH = (250, 244, 228, 255)
 
 
-def _render_frame(anim: str, i: int, n: int):
+def _render_frame(anim: str, i: int, n: int, *, sample_attack: bool = False):
     t=K.phase(i,n,anim in K.LOOPS); c=math.tau*t
     f=K.Frame(FRAME_SIZE)
     hip=(37.,61.); sh=(75.,48.)
@@ -76,28 +80,27 @@ def _render_frame(anim: str, i: int, n: int):
         pitch=[-4,-2,8,13,4,-4,6,12][i]; head_shift=[(0,-1),(0,-2),(1,1),(1,3),(0,1),(0,-2),(1,1),(1,2)][i];tail=8*math.sin(c-1.2);jaw=.25
     elif anim=='notice':
         pitch=[-4,-14,-19,-8][i];sh=add(sh,(0,-[0,2,4,2][i]));jaw=[.18,.5,.65,.35][i];ear=-7;eye='wide';tail=-15
-    elif anim=='windup':
-        # Rock back onto the rear feet while keeping one forepaw forward;
-        # the skull recoils toward the mane, ready for the neck thrust.
-        hip=[(35,63),(34,64),(34,64),(35,63)][i]
-        sh=[(70,50),(67,53),(66,53),(69,51)][i]
-        feet=[(44,88),(69,88),(30,88),(86,88)]
-        pitch=-10;jaw=.67+.12*math.sin(c);mane=1;ear=22;tail=-12;eye='narrow';head_shift=(-5,-2);arch=-1
     elif anim=='attack_side':
-        # Unlike the wolf, this is a grounded, asymmetric shoulder-first
-        # strike. The rear leg drives, the leading foreleg catches, and the
-        # jaw closes as the neck extends beyond the shoulder.
-        hip=[(35,63),(35,62),(39,58),(45,59),(43,63),(37,61)][i]
-        sh=[(69,51),(77,46),(81,49),(83,56),(77,55),(75,48)][i]
-        feet=[[(44,88),(69,88),(30,88),(86,88)],
-              [(38,88),(86,78),(25,88),(92,79)],
-              [(31,88),(92,76),(28,88),(99,88)],
-              [(40,80),(89,88),(32,87),(99,88)],
-              [(46,88),(75,81),(36,88),(88,88)],
-              [(43,88),(70,88),(31,88),(83,88)]][i]
-        angles=[[0,0,0,0],[0,-20,0,-18],[0,-24,0,0],[17,0,15,0],[0,-14,0,0],[0,0,0,0]][i]
-        arch=[-1,-1,1,3,1,0][i];head_shift=[(-5,-2),(-1,-2),(3,0),(3,3),(0,3),(0,0)][i]
-        pitch=[-10,-13,-4,15,12,0][i];jaw=[.75,.95,1.,.02,.18,.16][i];tail=[-12,-18,-22,-6,10,0][i];mane=.8;ear=24;eye='narrow'
+        def track(values):
+            return smooth_track(i,list(zip(BITE_KEYS,values)))
+        def points(values):
+            return tuple(track(axis) for axis in zip(*values))
+        hip=points([hip,(34,64),(37,62),(42,59),(43,61),(40,63),hip])
+        sh=points([sh,(68,52),(76,48),(80,50),(80,55),(76,54),sh])
+        foot_poses=[feet,[(44,88),(69,88),(30,88),(86,88)],
+                  [(38,88),(83,78),(25,88),(92,79)],[(33,88),(89,78),(28,88),(98,88)],
+                  [(40,81),(89,88),(33,87),(98,88)],[(46,88),(76,83),(36,88),(88,88)],feet]
+        feet=[points(values) for values in zip(*foot_poses)]
+        angles=[track(values) for values in zip(*[(0,0,0,0),(0,0,0,0),(0,-20,0,-18),
+                                                 (0,-22,0,0),(14,0,11,0),(0,-11,0,0),(0,0,0,0)])]
+        arch=track([0,-1,-1,1,3,1,0])
+        head_shift=points([(0,0),(-5,-2),(-1,-2),(2,1),(2,3),(0,2),(0,0)])
+        pitch=track([0,-10,-13,4,13,9,0])
+        jaw=track([.16,.78,1,.43,.03,.12,.16])
+        tail=track([0,-13,-18,-21,-6,8,0])
+        mane=track([0,1,1,.8,.6,.25,0])
+        ear=track([0,20,24,24,19,8,0])
+        eye='narrow' if i<10 else 'open'
     elif anim=='hit':
         k=math.sin(math.pi*(i+1)/(n+1));hip=add(hip,(-4*k,1*k));sh=add(sh,(-6*k,2*k));pitch=-20*k;ear=28;jaw=.48;eye='shut';head_shift=(-3*k,-1*k)
     elif anim=='death':
@@ -106,6 +109,12 @@ def _render_frame(anim: str, i: int, n: int):
     def B(p):
         x,y=p;a=(x-37)/38
         return (x+(hip[0]-37)*(1-a)+(sh[0]-75)*a,y+(hip[1]-61)*(1-a)+(sh[1]-48)*a+arch*math.sin(math.pi*max(0,min(1,a))))
+    head=add(B((84,48)),head_shift)
+    hp=S.Pen(f,(0,0),pitch,head)
+    jp=S.Pen(f,(0,0),pitch+37*jaw,hp.at(7,1))
+    if sample_attack:
+        return [hp.at(11,-7),hp.at(25,-5),hp.at(29,-1),
+                hp.at(28,4),jp.at(19,4),jp.at(9,7),hp.at(9,8)]
     def body(pts,col,solid=True):f.poly([B(p) for p in Q.path(pts)],col,body=solid)
     def leg(j,root,hind,near):
         col=COAT if near else COAT_SHADE
@@ -137,7 +146,6 @@ def _render_frame(anim: str, i: int, n: int):
     for x,y,rx,ry in [(33,60,1.8,1.5),(38,64,1.5,2),(42,58,1.8,1.4),(47,60,2,1.8),(51,55,1.4,1.9),(54,63,1.8,1.4),(60,56,2.2,1.6),(64,50,1.4,1.9),(66,61,1.8,1.6),(69,48,2.3,1.6),(73,56,1.9,2.1),(80,49,1.8,2.1),(80,62,2.0,1.5),(87,58,1.6,2.1),(74,65,1.4,1.2),(36,69,1.4,1.1),(46,68,1.3,1.5)]:
         f.ellipse(*B((x,y)),rx,ry,SPOT,body=False)
     leg(2,B((34,62)),True,True);leg(3,B((80,54)),False,True)
-    head=add(B((84,48)),head_shift);hp=S.Pen(f,(0,0),pitch,head)
     # The neck is a thick, forward-projecting wedge. The head sits lower
     # than the top of the mane, not perched on the withers like the wolf.
     a=B((73,34));b=B((85,69))
@@ -147,7 +155,6 @@ def _render_frame(anim: str, i: int, n: int):
         ep=S.Pen(f,(0,0),pitch+ear,hp.at(offset,-9))
         Q.paint(ep,[(-4,2),(-8,-3),(-7,-11),(-1,-12),(5,-12),(7,-6),(6,-1),(4,3),(-1,4),(-4,2)],col)
         Q.paint(ep,[(-2,1),(-5,-2),(-4,-7),(-1,-8),(2,-8),(3,-4),(2,0),(1,2),(-1,2),(-2,1)],MUZZLE,False)
-    jp=S.Pen(f,(0,0),pitch+37*jaw,hp.at(7,1))
     Q.paint(jp,[(-4,0),(1,-1),(9,-1),(17,-1),(20,0),(21,2),(19,4),(12,7),(4,8),(-2,5),(-5,3),(-5,1),(-4,0)],COAT_SHADE)
     Q.paint(jp,[(8,0),(13,-1),(17,-1),(19,0),(21,1),(20,3),(18,4),(14,5),(11,5),(8,4),(7,3),(7,1),(8,0)],MUZZLE,False)
     if jaw>.36:
@@ -170,7 +177,14 @@ def _render_frame(anim: str, i: int, n: int):
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+    frames=[{'poly':[]} for _ in range(BITE_FRAMES)]
+    for i in BITE_CONTACT:
+        frames[i]['poly']=_render_frame('attack_side',i,BITE_FRAMES,sample_attack=True)
+    xs,ys=zip(*(point for frame in frames for point in frame['poly']))
+    shape={'frames':frames,'poly':[(min(xs),min(ys)),(max(xs),min(ys)),
+                                   (max(xs),max(ys)),(min(xs),max(ys))]}
+    return K.render_target(TARGET_NAME,ROWS,_render_frame,FRAME_SIZE,ACTOR_METADATA,
+                           out_dir,attack_hitboxes={'attack_side':shape},**opts)
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}

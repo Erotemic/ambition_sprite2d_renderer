@@ -1,7 +1,7 @@
 """Giant moa of Aotearoa, with feathered neck and strong running legs.
 
-The original enemy clips use the same names and timings. Local feather,
-neck, skull and leg rasters move with the joints. The moa has no wings.
+Local feather, neck, skull and leg rasters move with the joints.
+The moa has no wings.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import sys
 from ...authoring import rigdoc
 from ...authoring.part_scene import PartScene
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.rig import add, sub, rotate_point, frame_phase
+from ...authoring.rig import add, sub, rotate_point, frame_phase, smooth_track
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
 from ...authoring.skeleton import two_bone_ik_points
@@ -26,8 +26,12 @@ TARGET_NAME = 'moa'
 FRAME_SIZE = (352, 320)
 GROUND = 314.
 PIVOT_X = 152.
-ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 85)]
-TWEENS = ['idle', 'walk', 'notice', 'windup', 'attack_side', 'hit', 'death']
+KICK_FRAMES = 20
+KICK_CONTACT = (9, 10)
+ROWS = [('attack_side', KICK_FRAMES, 80) if row == 'attack_side' else (row, count, ms)
+        for row, count, ms in K.ENEMY_ROWS if row != 'windup']
+ROWS += [('turnaround', 5, 85)]
+TWEENS = ['idle', 'walk', 'notice', 'attack_side', 'hit', 'death']
 WALK = Gait(51., .55, 20., swing='cosine')
 
 ACTOR_METADATA = A.enemy_metadata(
@@ -282,6 +286,7 @@ class Pose:
     opening: float=0.
     walk: float|None=None
     kick: float=0.
+    kick_lift: float=0.
     chamber: float=0.
     sink: float=0.
     opacity: float=1.
@@ -309,18 +314,15 @@ def pose(anim,i,n):
         p.neck_angles=(33-25*k,4-15*k,29-19*k)
         p.head_pitch=5-10*k
         p.eyes='wide';p.opening=.5*k;p.alarm=True
-    elif anim=='windup':
-        p.chamber=.90+.10*math.sin(2*a)
-        p.neck_angles=(62,76,83)
-        p.head_pitch=8;p.pitch=2;p.eyes='narrow'
     elif anim=='attack_side':
-        # Key the leg from chamber through extension and back to its support.
-        p.kick=math.sin(math.pi*t)**1.1
-        p.chamber=max(0.,1-4*t)
+        p.chamber=smooth_track(i,[(0,0),(5,1),(7,1),(9,0),(12,.36),(16,0)])
+        p.kick=smooth_track(i,[(7,0),(9,1),(10,.92),(13,0)])
+        p.kick_lift=smooth_track(i,[(7,38),(9,38),(10,23),(12,12)])
         p.root=(142+8*p.kick,195-3*p.kick)
         p.pitch=2-11*p.kick
-        p.neck_angles=(62-6*p.kick,76-6*p.kick,83-7*p.kick)
-        p.head_pitch=8-5*p.kick;p.eyes='narrow';p.opening=.4*p.kick
+        lean=smooth_track(i,[(0,0),(6,1),(10,1),(17,0)])
+        p.neck_angles=(33+29*lean-6*p.kick,4+72*lean-6*p.kick,29+54*lean-7*p.kick)
+        p.head_pitch=5+3*lean-5*p.kick;p.eyes='narrow';p.opening=.4*p.kick
     elif anim=='hit':
         k=math.sin(math.pi*(i+1)/(n+1))
         p.root=(142-7*k,195)
@@ -357,8 +359,8 @@ def leg_geometry(p,near,view):
     if near and (p.chamber or p.kick):
         # The standing leg stays on the floor while the other leg kicks.
         foot_x+=p.chamber*19+p.kick*62
-        ankle_y-=p.chamber*43+p.kick*46
-        pitch=-22*p.kick-17*p.chamber
+        ankle_y-=p.chamber*43+p.kick*p.kick_lift
+        pitch=-15*p.kick-17*p.chamber
     if p.sink:
         foot_x+=p.sink*(13 if near else -4)
     goal=(foot_x,ankle_y)
@@ -375,6 +377,18 @@ def leg_geometry(p,near,view):
         mid_x=(hip[0]+ankle[0])/2
         hock=(mid_x+.58*(hock[0]-mid_x),hock[1])
     return hip,hock,ankle,pitch
+
+
+def kick_hitbox():
+    toe_pad=[(-7,-5),(7,-5),(25,-3),(30,4),(29,10),(8,11),(-6,7)]
+    frames=[{'poly':[]} for _ in range(KICK_FRAMES)]
+    for i in KICK_CONTACT:
+        p=pose('attack_side',i,KICK_FRAMES)
+        _,_,ankle,pitch=leg_geometry(p,True,'side')
+        frames[i]['poly']=[add(ankle,rotate_point(point,pitch)) for point in toe_pad]
+    xs,ys=zip(*(point for frame in frames for point in frame['poly']))
+    return {'frames':frames,'poly':[(min(xs),min(ys)),(max(xs),min(ys)),
+                                   (max(xs),max(ys)),(min(xs),max(ys))]}
 
 
 def draw_leg(c,p,near,view):
@@ -427,11 +441,11 @@ def draw_scene(anim,i,n,view='side'):
             shape(c,[(-3,-10),(3,-10),(2,2),(-2,2)],'#c94735',INK,1.2)
             c.disk((0,7),2.7,'#c94735',INK,1.)
     t=frame_phase(i,n,anim in K.LOOPS)
-    if anim=='attack_side' and .15<t<.65:
-        _,_,at,_=leg_geometry(p,True,view)
-        with c.part('kick_sweep',at=(at[0]-30,at[1]-13),key='sweep'):
-            for j in range(3):
-                line(c,[(0,j*9),(15,j*9-1),(30,j*9-5)],(249,236,203,160),1.8)
+    if anim=='attack_side' and i in KICK_CONTACT:
+        _,_,at,pitch=leg_geometry(p,True,view)
+        with c.part('kick_sweep',at=at,degrees=pitch,parent='near_foot',key='sweep'):
+            for y in (-7,12):
+                line(c,[(7,y),(19,y-1),(27,y-3)],(249,236,203,168),1.8)
     if anim=='hit':
         # Feather tracks move away from the torso when it is hit.
         for j,(x,y,dx,dy) in enumerate([(-44,-27,-15,-19),(-18,-38,-7,-23),
@@ -489,6 +503,7 @@ def render(out_dir: str | Path, **opts) -> list[Path]:
                     out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,
                     actor_metadata=ACTOR_METADATA,
                     animation_key_map={name:name for name,_,_ in ROWS},
+                    attack_hitboxes={'attack_side':kick_hitbox()},
                     parts=True,frame_transform_out=transform,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,
                                out_dir,tween_rows=TWEENS,require_parts=True)
