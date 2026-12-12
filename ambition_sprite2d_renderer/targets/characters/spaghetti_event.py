@@ -23,6 +23,7 @@ from typing import Dict, List, Sequence, Tuple
 
 from PIL import Image
 
+from ...authoring.rig import smooth_track as track
 from ._ai_era_kit import OUTLINE, WHITE, Kit, Point, RGBA, actor_metadata, bezier, ease, mix
 
 TARGET_NAME = "spaghetti_event"
@@ -30,7 +31,7 @@ FRAME_SIZE = (224, 176)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 6, 130),
     ("walk", 8, 95),
-    ("slash", 6, 80),
+    ("slash", 34, 40),
     ("hurt", 4, 90),
     ("death", 8, 115),
 ]
@@ -69,6 +70,8 @@ ACTOR_METADATA = actor_metadata(
     ),
     gameplay="A melee enemy that walks on its noodles and cracks one of them like a whip.",
 )
+ACTOR_METADATA["actions"]["default_preset"] = "spaghetti_whip"
+ACTOR_METADATA["animation_bindings"]["action.melee.primary"]["events"] = []
 
 
 def _hash(k: int, salt: float) -> float:
@@ -130,19 +133,19 @@ def _pose(anim: str, i: int, n: int) -> Dict[str, object]:
             whip=((32.0, -10.0 + 5.0 * math.sin(ph)), -24.0 + 10.0 * math.sin(ph + 1.0)),
         )
     elif anim == "slash":
-        keys = [
-            # x, rx, ry, whip end, bend, lids, mouth
-            (-3.0, 53.0, 42.0, (4.0, -46.0), -34.0, 0.2, 0.4),
-            (-5.0, 52.0, 43.0, (-22.0, -56.0), -46.0, 0.1, 0.7),
-            (5.0, 57.0, 37.0, (50.0, -34.0), 30.0, 0.0, 1.0),
-            (7.0, 58.0, 36.0, (56.0, 4.0), -8.0, 0.0, 1.0),
-            (4.0, 56.0, 38.0, (48.0, 10.0), -30.0, 0.25, 0.5),
-            (1.0, 54.0, 40.0, (36.0, -10.0), -22.0, 0.4, 0.1),
-        ]
-        x, rx, ry, end, bend, lids, mouth = keys[i % len(keys)]
-        pose.update(x=x, rx=rx, ry=ry, whip=(end, bend), lids=lids, mouth=mouth, look=(2.0, 0.2), fork=-22.0 - x * 1.4,
+        s = 1.32 * i / max(1, n - 1)
+        x = track(s, [(0, 0), (.44, -6), (.60, -6), (.72, 5), (.82, 4), (1.32, 0)])
+        curl = track(s, [(0, 0), (.44, 1), (.60, 1), (.72, -.65), (.82, -.4), (1.32, 0)])
+        wx = track(s, [(0, 30), (.32, 5), (.51, -22), (.60, -22), (.68, 47),
+                       (.72, 58), (.80, 53), (.97, 28), (1.10, 20), (1.32, 30)])
+        wy = track(s, [(0, -16), (.32, -38), (.48, -53), (.60, -53), (.68, -25),
+                       (.72, -3), (.80, 16), (.95, 21), (1.10, 2), (1.32, -16)])
+        bend = track(s, [(0, -18), (.44, -45), (.60, -45), (.67, 25),
+                         (.74, -4), (.89, -25), (1.08, 15), (1.32, -18)])
+        pose.update(x=x, rx=54.0 - 4.0 * curl, ry=40.0 + 4.0 * curl, whip=((wx, wy), bend),
+                    lids=.45 * (1.0 - abs(curl)), mouth=abs(curl), look=(2.0, 0.2), fork=-22.0 - x * 1.4,
                     feet=((x * 0.6, 0.0),) * 4)
-        if i == 3:
+        if .72 <= s <= .76:
             pose["drops"] = ((104.0, 64.0, 2.4), (96.0, 80.0, 1.6), (112.0, 30.0, 1.5))
     elif anim == "hurt":
         squash = (0.74, 0.66, 0.80, 0.94)[i % 4]
