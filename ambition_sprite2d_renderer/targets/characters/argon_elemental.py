@@ -47,10 +47,7 @@ ACTOR_METADATA = {
         'locomotion.run': {'animation': 'run', 'events': []},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
-        'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': A, 'event': 'hitbox_active_start', 'source': 'argon_elemental.displace'},
-            {'t': B, 'event': 'hitbox_active_end', 'source': 'argon_elemental.displace'},
-        ]},
+        'action.melee.primary': {'animation': 'attack_side', 'events': []},
     },
     'tags': TRAITS,
     'authoring_description': 'Argon, a smiling noble gas in violet and gold robes, with an Ar clasp and a flowing luminous discharge. Colorless ordinary argon is represented here by the colors of excited argon. Pure, Safe Argon! is its reassuring refrain.',
@@ -247,6 +244,10 @@ def _arm(c,P,q,side):
          ((15,10),(10,7),(8,7)),((12,13),(9,16),(5,13)),((1,9),(-1,4),(0,-7))],LAV,VIOLET,1.5)
     fill(c,H,(1,-5),[((6,-8),(10,-7),(13,-5)),((18,-1),(12,7),(5,6)),((1,4),(0,-2),(1,-5))],PALE,None)
     stroke(c,H,(8,2),[((12,0),(15,1),(17,3))],MID,1.6)
+    if s>0 and r>.2:
+        radius=23-6*r
+        stroke(c,H,(12-radius,8),[((12-radius,19),(12+radius,20),(12+radius,6)),
+               ((12+radius,-5),(21,-15),(12,-12))],LAV,1.+1.6*r)
     return wrist
 
 
@@ -297,15 +298,10 @@ def _robes(c,P,q):
 
 
 def _engulf_cloud(c,P,q,*,front=False):
-    """Attached discharge only; not a world-space fog or a damage volume.
-
-    Two translucent passes give the expansion depth without hiding the face.
-    The attack envelope drives the plume even during the recovery. All
-    effects fit inside the existing sprite canvas and collision is unchanged.
-    """
-    strength=max(q.strike,.82*q.recover)
+    """Draw two gas layers. Contract and fade both layers during recovery."""
+    strength=q.strike*(1-.86*q.recover)
     if strength<.015:return
-    p=q.p; travel=q.strike+q.recover*.8
+    p=q.p; travel=q.strike+.45*q.recover
     cloud=Canvas(FRAME_SIZE,super_scale=c.s)
     # Curling billows travel outward from the lower robe and open palms.
     # Rear cloud is taller, while the near layer curls below the clasp.
