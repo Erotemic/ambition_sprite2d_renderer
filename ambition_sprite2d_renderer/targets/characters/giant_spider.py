@@ -34,7 +34,7 @@ BITE_WINDUP_S, BITE_ACTIVE_S, BITE_DURATION_S = .48, .14, 1.08
 BODY_BOX = (77, 86, 223, 170)
 ROWS = [('idle', 12, 100), ('walk', 16, 65), ('run', 16, 45),
         ('turnaround', 5, 44), ('fall', 8, 50), ('land', 8, 40), ('land_hard', 10, 45),
-        ('notice', 8, 70), ('windup', 8, 60), ('attack_side', 27, 40),
+        ('notice', 8, 70), ('ceiling_tell', 10, 55), ('windup', 8, 60), ('attack_side', 27, 40),
         ('hit', 8, 55), ('death', 18, 65), ('death_idle', 6, 150)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 TRAITS = ['enemy', 'fantasy', 'monster', 'spider', 'arachnid']
@@ -176,6 +176,7 @@ def _render_side_frame(anim, i, n):
     rear = strike = recoil = curl = 0.0
     load = extension = landing = 0.0
     airborne = 0.0
+    hanging = 0.0
     gape = .12 + .06*math.sin(cyc)
     alarm = 0.0
     if anim in ('walk', 'run'):
@@ -194,6 +195,11 @@ def _render_side_frame(anim, i, n):
         rear = .54*alarm
         gape = .4*alarm
         bob = 0
+    elif anim == 'ceiling_tell':
+        # The rear legs stay on the surface. The front legs reach toward the floor.
+        hanging = track(t, [(0,0),(.28,.17),(.63,.78),(1,1)])
+        gape = .12 + .88*hanging
+        bob = -7*hanging
     elif anim == 'windup':
         # Six supporting legs brace, the front pair folds up and back,
         # and the second pair lifts late. The fangs open as the body rocks.
@@ -221,7 +227,7 @@ def _render_side_frame(anim, i, n):
     c = SpiderScene()
     origin = (SIDE_PAD + 134 - 8*rear - 8*load + 13*strike - 7*recoil,
               123 + bob + 19*curl - 5*rear - 4*load)
-    pitch = -18*rear - 5*load + 8*strike + 4*landing - 9*recoil + 10*curl
+    pitch = -18*rear - 5*load + 8*strike + 4*landing - 9*recoil + 10*curl - 14*hanging
 
     def B(x,y):
         return add(origin, rot((x,y), pitch))
@@ -256,9 +262,12 @@ def _render_side_frame(anim, i, n):
         if k == 0:
             fx += 4*rear - 24*load + 19*extension
             fy -= (63 if near else 49)*rear + 13*strike
+            fx += 11*hanging
+            fy -= (76 if near else 64)*hanging
         elif k == 1:
             fx += 5*rear + 12*extension
             fy -= (21 if near else 15)*rear + 5*strike
+            fy -= (34 if near else 28)*hanging
         elif anim not in ('land', 'land_hard'):
             # Rear feet stay on the ground; flex the supporting legs
             # beneath the retreating body rather than sliding them back.
