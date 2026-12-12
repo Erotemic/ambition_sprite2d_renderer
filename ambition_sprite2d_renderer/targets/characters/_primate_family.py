@@ -190,7 +190,6 @@ class Pose:
     attack_frame: int | None = None
     throw_angle: float | None = None
     hold: bool = False
-    fruit_flight: float | None = None
     alarm: bool = False
     opacity: float = 1.
 
@@ -224,20 +223,24 @@ class PrimateArt:
             sit=p.rest_sit + (0.08 if p.skull=='macaque' else .46)*k
             return Pose((x+20*sit,y+25*sit),-6-69*sit,-(12 if p.skull=='macaque' else 28)*k,
                         sit=sit,mouth=.85*k,brow=k,eye='wide',alarm=i in (1,2),tail=.3*k)
-        if row=='windup':
+        if row in ('windup','brain_windup'):
             if p.attack=='throw':
                 return Pose((x+29,y+15),-76.,-4.,sit=1.,mouth=.35,eye='narrow',
                             tail=.12*math.sin(a),throw_angle=-136+5*math.sin(2*a),hold=True,grab=1.)
             return Pose((x-8,y+8+1.5*math.sin(a)),7.,-9.,mouth=.55,brow=.8,eye='narrow',grab=.2,tail=.6)
+        if row=='shoot' and p.attack=='throw':
+            release=3
+            if i<release:
+                return Pose((x+29+i,y+15),-76.,-4.,sit=1.,mouth=.35,eye='narrow',
+                            tail=.15,throw_angle=(-136.,-108.,-44.)[i],hold=True,grab=1.)
+            elapsed=(i-release)/max(1,n-release-1)
+            follow=smooth_track(elapsed,[(0,0),(.4,1),(1,1)])
+            sit=1.-smooth_track(elapsed,[(0,0),(.35,0),(1,1)])
+            return Pose((x+(32+2*follow)*sit,y+15*sit-p.rest_raise*(1-sit)),
+                        -6-70*sit,(-4-6*follow)*sit,
+                        sit=sit,mouth=.55-.35*follow,grab=0.,tail=.15,
+                        throw_angle=5.+30*follow)
         if row=='attack_side':
-            if p.attack=='throw':
-                u=t
-                sweep=min(1.,u/.45)
-                sit=1-.45*max(0.,(u-.5)/.5)
-                return Pose((x+29+4*sweep,y+15),-6-70*sit,2-6*sweep,sit=sit,
-                            mouth=.6*sweep,grab=1. if u<.3 else 0.,tail=.15,
-                            throw_angle=-136+158*(1-(1-sweep)**2),hold=u<.3,
-                            fruit_flight=(u-.3)/.55 if .3<=u<=.85 else None)
             dx,dy,pitch,nod,grab=[(-8,8,7,-9,0),(0,-5,-17,5,0),(8,-18,-9,0,.45),
                                   (14,-6,10,-10,.9),(15,6,8,-9,.7),(8,0,-4,0,.1)][i]
             return Pose((x+dx,y+dy),pitch,nod,mouth=[.55,.75,.75,.4,.2,.05][i],eye='narrow',
@@ -296,12 +299,15 @@ class PrimateArt:
                 else:
                     fx,fy=pose.hip[0]+dx,GROUND-6+depth
         if pose.throw_angle is not None and fore:
+            weight=min(1.,pose.sit*1.7)
             if near:
-                fx,fy=add(root,rot((sum(length)*.82,0),pose.throw_angle))
-                pitch=pose.throw_angle+20
+                tx,ty=add(root,rot((sum(length)*.82,0),pose.throw_angle))
+                pitch=(pose.throw_angle+20)*weight
             else:
-                fx,fy=add(root,(26,36))
-                pitch=18.
+                tx,ty=add(root,(26,36))
+                pitch=18.*weight
+            fx+=(tx-fx)*weight
+            fy+=(ty-fy)*weight
         if pose.fold:
             fx+=18*pose.fold if fore else -9*pose.fold
             fy=GROUND-6+depth
@@ -611,9 +617,6 @@ class PrimateArt:
         hand=self.draw_limb(c,pose,True,True,view)
         if pose.hold:
             self.fruit(c,'held_fruit',add(hand,rot((8,0),pose.throw_angle+20)),parent='near_arm_digits')
-        if pose.fruit_flight is not None:
-            u=pose.fruit_flight
-            self.fruit(c,'thrown_fruit',(hand[0]+15+40*u,hand[1]-12*math.sin(math.pi*u)))
         if pose.alarm:
             with c.part('notice',at=add(head,(14,-44)),key='notice'):
                 c.poly([(-2.6,-9),(2.6,-9),(1.9,2),(-1.9,2)],'#c64a36',INK,1.)
@@ -653,13 +656,13 @@ class PrimateArt:
         m=self.module
         out_dir=Path(out_dir); out_dir.mkdir(parents=True,exist_ok=True)
         transform={}
-        out=build_sheet(target=m.TARGET_NAME,rows=ROWS,render_fn=self.render_frame,
+        out=build_sheet(target=m.TARGET_NAME,rows=m.ROWS,render_fn=self.render_frame,
             out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=m.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(m.BODY_BOX,w,h),
-            animation_key_map={name:name for name,_,_ in ROWS},pose_bodies='authored',
+            animation_key_map={name:name for name,_,_ in m.ROWS},pose_bodies='authored',
             attack_hitboxes={'attack_side': self.palm_hitbox()} if self.p.attack == 'leap' else None,
-            parts=True,frame_transform_out=transform,tween_rows=TWEENS)
-        parts=publish_rig_flipbook(m.TARGET_NAME,ROWS,self.render_frame,out,transform,
-                                  out_dir,tween_rows=TWEENS,require_parts=True)
+            parts=True,frame_transform_out=transform,tween_rows=m.TWEENS)
+        parts=publish_rig_flipbook(m.TARGET_NAME,m.ROWS,self.render_frame,out,transform,
+                                  out_dir,tween_rows=m.TWEENS,require_parts=True)
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical',
                                  'canonical_transparent') if out.get(k)]+list(parts.values())

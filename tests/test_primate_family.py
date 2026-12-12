@@ -70,10 +70,11 @@ def test_independent_tail_and_attack():
     p = art.pose('attack_side', 2, 6)
     assert p.attack_frame == 2 and p.throw_angle is None
     assert math.isclose(sum(math.dist(a,b) for a,b in zip(art.tail_geometry(p,'side'),art.tail_geometry(p,'side')[1:])),112.)
-    p = howler.ART.pose('windup', 0, 4)
+    p = howler.ART.pose('brain_windup', 0, 4)
     assert p.hold and p.throw_angle is not None
-    p = howler.ART.pose('attack_side', 2, 6)
-    assert not p.hold and p.fruit_flight is not None
+    assert howler.ART.pose('shoot', 2, 8).hold
+    p = howler.ART.pose('shoot', 3, 8)
+    assert not p.hold and p.throw_angle is not None
 
 
 @pytest.mark.parametrize('module', (rhesus, howler))

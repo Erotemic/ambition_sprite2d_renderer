@@ -24,7 +24,9 @@ from . import _history_ancient_kit as H
 
 TARGET_NAME = "asp"
 FRAME_SIZE = (96, 96)
-ROWS = K.ENEMY_ROWS
+ROWS = [('brain_windup', count, 125) if row == 'windup' else (row, count, ms)
+        for row, count, ms in K.ENEMY_ROWS if row != 'attack_side']
+ROWS += [('shoot', 8, 55)]
 GROUND = 88.0
 
 ACTOR_METADATA = H.enemy_metadata(
@@ -59,7 +61,7 @@ def _render_frame(anim: str, i: int, n: int):
     f = K.Frame(FRAME_SIZE)
 
     rear, sway, reach, hood, mouth, eyes, tongue = 1.0, 0.0, 0.0, 1.0, 0.0, "open", 0.0
-    coil_wave, fall, fade, spit, alarm = 0.0, 0.0, 1.0, 0.0, False
+    coil_wave, fall, fade, release_flash, alarm = 0.0, 0.0, 1.0, 0.0, False
     if anim == "idle":
         sway = 3.0 * math.sin(cyc)
         tongue = 1.0 if i in (1, 4) else 0.0
@@ -72,16 +74,21 @@ def _render_frame(anim: str, i: int, n: int):
     elif anim == "notice":
         k = math.sin(math.pi * min(1.0, t * 1.3))
         rear, hood, mouth, alarm = 1.0 + 0.1 * k, 1.0 + 0.3 * k, 0.6 * k, True
-    elif anim == "windup":
-        rear, hood, reach = 1.1, 1.3, -9.0 + 1.0 * math.sin(cyc * 2.0)
-        mouth, eyes = 0.5 + 0.1 * math.sin(cyc * 2.0), "narrow"
-        sway = 0.8 * math.sin(cyc * 3.0)
-    elif anim == "attack_side":
-        # The strike: the head goes forward fast, spits, and comes back.
-        u = min(1.0, t * 1.5)
-        thrust = math.sin(math.pi * u)
-        rear, hood, reach = 1.1 - 0.2 * thrust, 1.3, -9.0 + 20.0 * thrust
-        mouth, eyes, spit = 1.0 - 0.5 * u, "narrow", thrust if t < 0.6 else 0.0
+    elif anim == "brain_windup":
+        lift = (0.0, .56, .90, 1.0)[i]
+        rear, hood, reach = .86 + .29 * lift, .83 + .69 * lift, -13.0 * lift
+        mouth, eyes = .58 * lift, "narrow"
+    elif anim == "shoot":
+        release = 3
+        if i < release:
+            rear, hood, reach = (1.15, 1.10, 1.04)[i], (1.52, 1.44, 1.35)[i], (-13.0, -7.0, 3.0)[i]
+            mouth, eyes = .58, "narrow"
+        else:
+            elapsed = (i - release) / max(1, n - release - 1)
+            thrust = (1.0 - elapsed) ** 2
+            rear, hood, reach = 1.0 - .02 * thrust, 1.0 + .28 * thrust, 8.0 * thrust
+            mouth, eyes = .82 * thrust, "narrow" if elapsed < .5 else "open"
+            release_flash = (1.0, .35)[i - release] if i - release < 2 else 0.0
     elif anim == "hit":
         k = math.sin(math.pi * t)
         rear, hood, reach, eyes, sway = 1.0 - 0.25 * k, 1.0 - 0.6 * k, -8.0 * k, "shut", -2.0 * k
@@ -149,7 +156,7 @@ def _render_frame(anim: str, i: int, n: int):
         f.dot(*K.turn([(hc[0], hc[1] - hh * 0.5)], hc[0], hc[1], 12.0)[0], 1.4, H.LAPIS)
 
     # The head: a broad wedge, snout to the right.
-    head_tilt = -8.0 * fall + (6.0 if anim == "attack_side" and reach > 4.0 else 0.0)
+    head_tilt = -8.0 * fall + (.75 * max(0.0, reach) if anim == "shoot" else 0.0)
     gape = 5.0 * mouth
 
     def hd(points):
@@ -181,14 +188,10 @@ def _render_frame(anim: str, i: int, n: int):
         mx, my = hd([(hx + 11.0, hy + 2.0)])[0]
         for k in (-1.0, 0.0, 1.0):
             f.glow_line([(mx + 2.0, my + k * 3.0), (mx + 7.0, my + k * 4.5)], 1.0, K.alpha(K.WHITE, 0.8 * mouth))
-    if spit > 0.2:
-        # The spit leaves the mouth: drops of venom in a spray.
+    if release_flash > 0.0:
         mx, my = hd([(hx + 10.0, hy + 2.0)])[0]
-        for k in range(4):
-            d = 4.0 + k * 4.0 * spit
-            r = 1.6 - 0.25 * k
-            f.ellipse(min(90.0, mx + d), my + (k - 1.5) * 1.2, r, r, VENOM, body=False)
-        f.glow(min(78.0, mx + 6.0), my, 4.0, K.alpha(VENOM, 0.5 * spit))
+        for direction in (-1.0, 1.0):
+            f.ink([(mx, my), (mx + 3.5, my + direction * 2.0)], 1.0, K.alpha(VENOM, release_flash))
     if alarm:
         H.alarm_mark(f, min(84.0, hx + 16.0), max(16.0, hy - 2.0))
     return f.finish(outline=H.OUTLINE, width=1.3, fade=fade)
