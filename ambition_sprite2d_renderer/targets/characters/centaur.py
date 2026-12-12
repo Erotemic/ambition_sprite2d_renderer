@@ -11,8 +11,9 @@ FRAME_SIZE=(400,320)
 ORIGIN=(200,269)
 BODY_BOX=(111,34,290,270)
 ROWS=[('idle',8,100),('walk',12,80),('run',12,55),('turnaround',5,50),('notice',6,70),
-      ('aim',10,60),('windup',10,60),('shoot',6,30),('attack_side',10,50),
+      ('aim',10,60),('brain_windup',10,60),('shoot',10,45),('attack_side',12,55),
       ('hit',6,65),('death',12,80),('death_idle',1,200)]
+ARROW_RELEASE = 3
 WALK=Gait(34,.69,11); GALLOP=Gait(64,.43,23)
 
 @dataclass(frozen=True)
@@ -216,13 +217,18 @@ def _render(s,anim,i,n,view='side'):
     t=phase(i,n,anim in ('idle','walk','run','death_idle'));p=math.tau*t
     gait=WALK if anim=='walk' else GALLOP if anim=='run' else None
     # A gathered gallop has staggered hind/fore contacts, not a diagonal trot.
-    bob=0.;load=0.;release=0.;swing=0.;dead=0.;hurt=0.;notice=0.
+    bob=0.;load=0.;release=0.;kick=0.;brace=0.;dead=0.;hurt=0.;notice=0.
     if gait: bob=(-2.8*math.cos(p) if anim=='run' else 1.1*math.cos(2*p))
     if anim=='idle':bob=1.0*math.sin(p)
     if anim=='notice':notice=track(t,[(0,0),(.45,1),(1,.8)])
-    if anim in ('aim','windup'):load=track(t,[(0,0),(.70,1),(1,1)])
-    if anim=='shoot':release=track(t,[(0,1),(.4,.55),(1,0)]);load=track(t,[(0,1),(.45,.7),(1,0)])
-    if anim=='attack_side':swing=track(t,[(0,1),(.18,1),(.48,.35),(1,0)])
+    if anim in ('aim','brain_windup'):load=track(t,[(0,0),(.70,1),(1,1)])
+    if anim=='shoot':
+        release=track(t,[(0,0),(.22,0),(.34,1),(.54,.55),(1,0)])
+        load=track(t,[(0,1),(.33,1),(.58,.7),(1,0)])
+    if anim=='attack_side':
+        brace=track(t,[(0,0),(.22,1),(.43,0),(1,0)])
+        kick=track(t,[(0,0),(.25,0),(.39,1),(.55,.9),(.76,.25),(1,0)])
+        bob=-6*brace+2*kick
     if anim=='hit':hurt=math.sin(math.pi*t)
     if anim in ('death','death_idle'):dead=track(t,[(0,0),(.32,.3),(.8,1),(1,1)]) if anim=='death' else 1.
     c=ImpScene((s.target,s),FRAME_SIZE,ORIGIN)
@@ -242,6 +248,8 @@ def _render(s,anim,i,n,view='side'):
         dx,dy=gait.foot_offset(t,offset) if gait else (0,0)
         # Rest hooves use a depth offset, not a different color.
         f=add(f,(dx+(24 if fore else -22)*dead,-9-dy))
+        if near and fore:
+            f=add(f,(40*kick-9*brace,-27*kick-20*brace))
         if dead: f=mix(f,(hip[0]+(34 if fore else -28),-9),dead)
         # Horse knee/hock fold in different directions. Keep lengths fixed.
         lengths=(41.5,41.5) if fore else (44,43)
@@ -254,7 +262,7 @@ def _render(s,anim,i,n,view='side'):
             middle=mix(hip,f,.52)
             middle=(middle[0]+(-3 if fore else 10),middle[1])
         mid,tip=limb(c,name,hip,f,lengths,(11 if fore else 17,7.0,4.8),s.coat,s.coat_light,1 if fore else -1,middle=middle)
-        hoof(c,name+'_hoof',tip,view,angle=-10*dead-10*(dy>7),scale=.94)
+        hoof(c,name+'_hoof',tip,view,angle=-10*dead-10*(dy>7)+(26*brace-17*kick if near and fore else 0),scale=.94)
     if view=='front':
         for spec in (specs[0],specs[2]):leg(spec)
     else:
@@ -264,7 +272,7 @@ def _render(s,anim,i,n,view='side'):
         for spec in (specs[1],specs[3]):leg(spec)
     else:
         for spec in specs[2:]:leg(spec)
-    pitch=(-9*load+7*release+12*swing-12*hurt+59*dead+7*(anim=='run')) if view=='side' else 0.
+    pitch=(-9*load+7*release-10*brace+8*kick-12*hurt+59*dead+7*(anim=='run')) if view=='side' else 0.
     # The shoulders, neck and quiver all follow the upper body pivot.
     def T(x,y):return add(upper,rot((x,y),pitch))
     quiver(c,s,T(-22,-36),view,pitch-17)
@@ -275,8 +283,8 @@ def _render(s,anim,i,n,view='side'):
     if view=='front': far_goal=T(41,-7);near_goal=T(-36,-4)
     elif view=='quarter':far_goal=T(35,-7);near_goal=T(-30,-9)
     else:
-        far_goal=T(31+40*load+18*swing,-12-31*load+4*notice+5*swing)
-        near_goal=T(-27+39*load+22*swing-12*release,-8-39*load+9*release+4*notice)
+        far_goal=T(31+40*load-7*kick,-12-31*load+4*notice+5*kick)
+        near_goal=T(-27+39*load+10*kick-12*release,-8-39*load+9*release+4*notice)
     if dead:far_goal=T(44,12);near_goal=T(-36,7)
     def arm(name,root,goal,bend):
         mid,tip=limb(c,name,root,goal,(28,29),(9,6,4.7),s.skin,s.skin_light,bend)
@@ -298,10 +306,11 @@ def _render(s,anim,i,n,view='side'):
     near,na=arm('near_arm',nearroot,near_goal,-1.)
     # The bow is slung low at rest. At full draw the string's midpoint is
     # positioned at the draw hand in the bow's local horizontal direction.
-    angle= (25*(1-load)-9*swing+70*dead) if view=='side' else (25 if view=='quarter' else 12)
+    angle=(25-12*load-9*kick+70*dead) if view=='side' else (25 if view=='quarter' else 12)
     # Use the actual draw hand's projection when aiming.
-    draw=track(load,[(0,0),(.35,0),(.55,1),(1,1)]) if anim in ('aim','windup') else 0
-    bow(c,far,near,draw,angle,view,anim in ('aim','windup') and load>.55)
+    nocked = anim in ('aim','brain_windup') or (anim=='shoot' and i<ARROW_RELEASE)
+    draw=track(load,[(0,0),(.35,0),(.55,1),(1,1)]) if nocked else 0
+    bow(c,far,near,draw,angle,view,nocked and load>.55)
     hand(c,'far_arm_hand',far,s.skin,s.skin_light,fa)
     hand(c,'near_arm_hand',near,s.skin,s.skin_light,na,grasp=load>.3)
     head(c,s,T(2,-83),view,pitch*.40-5*notice+12*hurt+6*dead,dead>.6 or hurt>.6)

@@ -10,7 +10,7 @@ FRAME_SIZE=(360,342)
 ORIGIN=(180,291)
 BODY_BOX=(117,51,244,292)
 ROWS=[('idle',8,110),('walk',12,90),('run',12,60),('turnaround',5,54),('notice',6,80),
-      ('windup',12,60),('attack_side',18,60),('hit',6,70),('death',12,90),('death_idle',1,200)]
+      ('windup',8,65),('attack_side',18,65),('hit',6,70),('death',12,90),('death_idle',1,200)]
 WALK=Gait(35,.68,9); RUN=Gait(58,.52,16)
 
 @dataclass(frozen=True)
@@ -171,13 +171,16 @@ def _render(s,anim,i,n,view='side'):
     t=phase(i,n,anim in ('idle','walk','run','death_idle'));cy=math.tau*t
     load=rush=notice=dead=hurt=0.;gait=WALK if anim=='walk' else RUN if anim=='run' else None
     if anim=='notice':notice=track(t,[(0,0),(.5,1),(1,.85)])
-    if anim=='windup':load=track(t,[(0,0),(.60,1),(1,1)])
-    if anim=='attack_side':rush=track(t,[(0,1),(.22,1),(.45,.4),(1,0)])
+    if anim=='windup':
+        load=track(t,[(0,0),(.75,1),(1,1)])
+    if anim=='attack_side':
+        load=track(t,[(0,0),(.31,1),(.39,1),(.48,0),(1,0)])
+        rush=track(t,[(0,0),(.35,0),(.47,1),(.67,1),(.83,.28),(1,0)])
     if anim=='hit':hurt=math.sin(math.pi*t)
     if anim in ('death','death_idle'):dead=track(t,[(0,0),(.35,.35),(.86,1),(1,1)]) if anim=='death' else 1.
     bob=(1.6*math.cos(2*cy) if gait else .9*math.sin(cy)) if not (load or rush or dead) else 0.
-    hip=(0,-88+bob+15*load+12*rush+54*dead)
-    pitch=(7+23*load+36*rush+8*(anim=='run')-14*notice-15*hurt+72*dead) if view=='side' else 0.
+    hip=(0,-88+bob+15*load+32*rush+54*dead)
+    pitch=(7+23*load+42*rush+8*(anim=='run')-14*notice-15*hurt+72*dead) if view=='side' else 0.
     c=ImpScene((s.target,s),FRAME_SIZE,ORIGIN)
     def T(x,y):return add(hip,rot((x,y),pitch))
     tail(c,s,T(-23,4),view,-18*load+15*rush+11*math.sin(cy)+38*dead)
@@ -232,7 +235,7 @@ def _render(s,anim,i,n,view='side'):
     torso(c,s,hip,view,pitch)
     leg(True);arm(True)
     hp=T(2,-91)
-    head(c,s,hp,view,(pitch+34*load+23*rush-7*notice+8*hurt-5*dead) if view=='side' else 0.,hurt>.6 or dead>.5)
+    head(c,s,hp,view,(pitch+22*load+34*rush-7*notice+8*hurt-5*dead) if view=='side' else 0.,hurt>.6 or dead>.5)
     return finish(c,ORIGIN[1]+1,dead)
 
 
