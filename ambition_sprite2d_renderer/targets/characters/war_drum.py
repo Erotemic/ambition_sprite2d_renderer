@@ -24,7 +24,7 @@ from . import _art_cast_kit as K
 
 TARGET_NAME = "war_drum"
 FRAME_SIZE = (160, 160)
-ROWS = K.ENEMY_ROWS
+ROWS = (*K.ENEMY_ROWS, ("downbeat", 41, 50))
 GROUND = 156.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -52,6 +52,7 @@ NEAR = {
     "tap": ((6.0, -12.0), (-14.0, -16.0)),
     "up": ((-2.0, -36.0), (-18.0, -60.0)),
     "slam": ((18.0, 14.0), (28.0, 38.0)),
+    "downbeat": ((18.0, 12.0), (28.0, 30.0)),
     "low": ((14.0, 10.0), (26.0, 30.0)),
 }
 #: The far (back) mallet: the same, from its own shoulder.
@@ -117,6 +118,28 @@ def _render_frame(anim: str, i: int, n: int):
         if t > 0.35:
             slam_rings = (t - 0.35) / 0.65
             boom = 1.0 - slam_rings
+    elif anim == "downbeat":
+        rise = min(1.0, i / 6.0)
+        strike = max(0.0, min(1.0, (i - 13.0) / 4.0))
+        finish = max(0.0, min(1.0, (i - 21.0) / 19.0))
+        tilt = (-8.0 * rise + 15.0 * strike) * (1.0 - finish)
+        crouch = (7.0 * rise + 3.0 * strike) * (1.0 - finish)
+        cx += 4.0 * strike * (1.0 - finish)
+        cue = max(0.0, 1.0 - abs(i - 10.0) / 3.0)
+        far = _mix(FAR, "up", "beat", cue)
+        if i > 16:
+            far = _mix(FAR, "up", "rest", max(strike * 0.65, finish))
+        if i < 7:
+            far = _mix(FAR, "rest", "up", rise)
+        boom = max(0.0, 1.0 - (i - 10.0) / 5.0) if i >= 10 else 0.0
+        if i < 13:
+            near = _mix(NEAR, "rest", "up", rise)
+        elif i <= 20:
+            near = _mix(NEAR, "up", "downbeat", strike)
+        else:
+            near = _mix(NEAR, "downbeat", "rest", finish)
+        if 17 <= i <= 24:
+            slam_rings = (i - 16.0) / 9.0
     elif anim == "hit":
         squash, dent, eyes = 0.10 * math.sin(math.pi * t) + 0.04, 1.0, "shut"
         tilt = -8.0
@@ -231,7 +254,12 @@ def _render_frame(anim: str, i: int, n: int):
         bx, by = pt(cx + 4.0, top - 2.0)
         r = 18.0 + 30.0 * (1.0 - boom)
         f.glow_line(K.ellipse_points(bx, by, r * 1.3, r * 0.45, 30) + [K.ellipse_points(bx, by, r * 1.3, r * 0.45, 30)[0]], 1.8, K.alpha(SOUND, 0.85 * boom))
-    if slam_rings > 0.0:
+    if anim == "downbeat" and slam_rings > 0.0:
+        for k in range(5):
+            spread = (k - 2) * (2.0 + 5.0 * slam_rings)
+            f.ellipse(ball[0] + spread, GROUND - 2.5, 3.0 + 2.0 * slam_rings, 2.0,
+                      K.alpha(K.PAPER_SHADE, 0.65 * (1.0 - slam_rings)), body=False)
+    elif slam_rings > 0.0:
         hx = min(ball[0], 134.0)
         for k in range(3):
             u = slam_rings - k * 0.22

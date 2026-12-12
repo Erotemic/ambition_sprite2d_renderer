@@ -22,7 +22,7 @@ from . import _art_cast_kit as K
 
 TARGET_NAME = "discord_note"
 FRAME_SIZE = (96, 96)
-ROWS = K.ENEMY_ROWS
+ROWS = (*K.ENEMY_ROWS, ("discord_clash", 24, 40))
 
 ACTOR_METADATA = K.enemy_metadata(
     TARGET_NAME, "Discord Note", "Amorphous", "Small", "Light", "Float", ["music", "note", "floating"],
@@ -86,6 +86,13 @@ def _render_frame(anim: str, i: int, n: int):
         spread = 6.0 - 10.0 * snap
         bend = -4.0 + 6.0 * snap
         look, eyes, buzz = "front", "angry", 0.0
+    elif anim == "discord_clash":
+        load = min(1.0, i / 6.0) * max(0.0, min(1.0, (12 - i) / 3.0))
+        clap = min(1.0, max(0.0, (i - 9) / 3.0)) * min(1.0, max(0.0, (23 - i) / 8.0))
+        cx += 9.0 * clap - 2.0 * load
+        cy += 6.0 * clap
+        lean, spread, bend = 12.0 * clap - 10.0 * load, 8.0 * load - 5.0 * clap, 4.0 * clap - 5.0 * load
+        look, eyes, buzz = "front", "angry", load
     elif anim == "hit":
         squash = 0.25 * math.sin(math.pi * t) + 0.1
         lean, bend, eyes, buzz = -16.0, 6.0, "x", 0.0
@@ -170,10 +177,11 @@ def _render_frame(anim: str, i: int, n: int):
         ax, ay = cx + 24.0, cy - 30.0
         f.limb(K.turn([(ax, ay - 8.0), (ax, ay)], cx, cy, lean), 2.4, SOUND)
         f.ellipse(*K.turn([(ax, ay + 4.5)], cx, cy, lean)[0], 1.6, 1.6, SOUND)
-    if anim == "attack_side" and t > 0.25:
+    if (anim == "discord_clash" and 12 <= i <= 17) or (anim == "attack_side" and t > 0.25):
         # The clap: a burst of jagged sound in front of the two heads.
-        burst = 1.0 - abs(t - 0.6) / 0.4
-        bx0, by0 = K.turn([(heads[1][0] + 16.0, heads[1][1] - 4.0)], cx, cy, lean)[0]
+        burst = (18 - i) / 6.0 if anim == "discord_clash" else 1.0 - abs(t - 0.6) / 0.4
+        offset = (18.0, 1.0) if anim == "discord_clash" else (16.0, -4.0)
+        bx0, by0 = K.turn([(heads[1][0] + offset[0], heads[1][1] + offset[1])], cx, cy, lean)[0]
         bx0 = min(bx0, 80.0)
         spikes = []
         for k in range(14):

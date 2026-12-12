@@ -23,7 +23,7 @@ from . import _art_cast_kit as K
 
 TARGET_NAME = "feedback_wail"
 FRAME_SIZE = (128, 128)
-ROWS = K.ENEMY_ROWS
+ROWS = (*K.ENEMY_ROWS, ("resonant_wail", 22, 50))
 
 ACTOR_METADATA = K.enemy_metadata(
     TARGET_NAME, "Feedback Wail", "Amorphous", "Small", "Light", "Float", ["music", "ghost", "floating", "glowing"],
@@ -58,10 +58,10 @@ def _render_frame(anim: str, i: int, n: int):
     lean, sx, sy, cone_out, eyes, fade = 0.0, 1.0, 1.0, 0.0, "open", 1.0
     tail_swing, tail_drop, glow, alarm, static = math.sin(cyc), 0.0, 0.35, False, 0.0
     rings: List[float] = []
+    charge = 0.0
     if anim == "idle":
         cy += 3.0 * math.sin(cyc)
         cone_out = 0.15 * math.sin(cyc * 2.0)
-        rings = [((t * 2.0) % 1.0) * 0.45]
     elif anim == "walk":
         cy += 2.0 * math.sin(cyc * 2.0)
         lean, tail_swing = 10.0, 1.6 + 0.6 * math.sin(cyc)
@@ -80,6 +80,17 @@ def _render_frame(anim: str, i: int, n: int):
         cx -= 6.0 * shriek
         sx = 1.0 + 0.08 * shriek
         rings = [t * 1.3 - 0.0, t * 1.3 - 0.25, t * 1.3 - 0.5]
+    elif anim == "resonant_wail":
+        eyes = "narrow"
+        if i < 6:
+            charge = min(1.0, (i + 1) / 6.0)
+            lean, cone_out, sx, sy = -8.0 * charge, -0.9 * charge, 1.0 + .08 * charge, 1.0 + .10 * charge
+            glow = 0.4 + 0.6 * charge
+        else:
+            recoil = max(0.0, 1.0 - (i - 6) / 10.0)
+            lean, cone_out, sx = -16.0 * recoil, 1.15 * recoil, 1.0 + .07 * recoil
+            glow = 0.4 + 0.6 * recoil
+            cx -= 5.0 * recoil
     elif anim == "hit":
         sx, sy = 1.18, 0.84
         lean, eyes, static, glow = -10.0, "x", 1.0, 0.2
@@ -169,6 +180,9 @@ def _render_frame(anim: str, i: int, n: int):
     f.ellipse(wx + 1.4 * cone_out, wy, max(1.6, cap), max(1.6, cap), K.shade(CONE_RING, 1.2), body=False)
     if cone_out > 0.3:
         f.glow(wx + 2.0, wy, r * 0.9, K.alpha(SOUND, 0.45 * cone_out))
+    if charge > 0.0:
+        wave = _arc(wx + 4.0, wy, 14.0 + 8.0 * (1.0 - charge), 0.65)
+        f.glow_line(wave, 1.8, K.alpha(SOUND_LIGHT, 0.22 + 0.55 * charge))
     # The glow of a ghost round the cabinet.
     f.glow(cx + 2.0, cy - 2.0, 24.0 * sx, K.alpha(SOUND, 0.05 + 0.08 * glow))
 
