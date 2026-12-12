@@ -325,6 +325,10 @@ def paint(view, anim, t, opposite=False, *, design=KARASU):
     load=track(t,[(0,0),(.75,1),(1,1)]) if anim=='windup' else 0.
     strike=0.
     stroke=0
+    fan_cast = anim == 'fan_cast'
+    if fan_cast:
+        load = track(t, [(0,0),(.28,1),(.46,1),(.56,0),(1,0)])
+        strike = track(t, [(0,0),(.45,0),(.53,1),(.65,1),(.92,0),(1,0)])
     if anim=='attack_side':
         load=track(t,[(0,0),(.25,1),(.33,1),(.44,0),(1,0)])
         strike=track(t,[(0,0),(.33,0),(.47,1),(.61,.85),(1,0)])
@@ -398,7 +402,9 @@ def paint(view, anim, t, opposite=False, *, design=KARASU):
                 if design.master: gx,gy=31,-15
                 # Start a cut from the terminal windup, sweep past the
                 # target, then recover; the wrist reaches with the blade.
-                if anim=='windup':gx,gy=25-44*load,-13-43*load
+                if fan_cast:
+                    gx, gy = 30 + 24*load + 27*strike, -16 - 27*load + 7*strike
+                elif anim=='windup':gx,gy=25-44*load,-13-43*load
                 elif anim=='attack_side':
                     gx=25-44*load+20*strike
                     gy=-13-43*load+17*strike
@@ -406,12 +412,17 @@ def paint(view, anim, t, opposite=False, *, design=KARASU):
         else:
             gx,gy=(shoulders[j][0]*.52,-5)
             if weapon: gx=17 if view=='quarter' else -31;gy=-14
+        if fan_cast and not weapon:
+            gx += 25*load + 10*strike
+            gy -= 23*load + 12*strike
         gx-=10*hurt;gy+=12*dead
         a=-45.
         if anim=='windup':a=-45-95*load
         elif anim=='attack_side':a=track(t,[(0,-45),(.30,-140),(.40,-28),(.50,27),(.60,46),(1,-45)])
         elif flying:a=-32+12*math.sin(cyc)
-        if design.master and anim not in ('windup','attack_side'): a=-28
+        if design.master and anim not in ('windup','attack_side','fan_cast'): a=-28
+        if fan_cast:
+            a = track(t, [(0,-28),(.28,-72),(.45,-72),(.53,3),(.66,8),(1,-28)])
         if view=='front':a=-112 if design.master else -124
         if dead:a+=65*dead
         arm(c,identity+'_arm',shoulders[j],(gx,gy),j==1,identity,weapon,view,a,weapon,opposite,design,stroke)
@@ -446,18 +457,20 @@ def render_frame(row,i,n,*,design=KARASU):
     return rigdoc.mirrored_canvas(im) if opposite else im
 
 
-def publish_tengu(out_dir,design,actor_metadata,body_box):
+def publish_tengu(out_dir,design,actor_metadata,body_box,base_rows=BASE_ROWS):
     def frame(row,i,n):
         return render_frame(row,i,n,design=design)
+    mirror_of = {row+'~mirrored': row for row,_,_ in base_rows}
+    rows = base_rows + [(row+'~mirrored',n,ms) for row,n,ms in base_rows]
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
     transform={}
-    out=build_sheet(target=design.target,rows=ROWS,render_fn=frame,
+    out=build_sheet(target=design.target,rows=rows,render_fn=frame,
         out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=actor_metadata,
         body_metrics_fn=lambda w,h:body_metrics_for_box(body_box,w,h),
-        animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
+        animation_key_map={r:r for r,_,_ in base_rows},mirror_of=mirror_of,
         pose_bodies='authored',parts=True,frame_transform_out=transform,
         track_parents=TRACK_PARENTS,tween_rows=TWEENS)
-    parts=publish_rig_flipbook(design.target,ROWS,frame,out,transform,out_dir,
+    parts=publish_rig_flipbook(design.target,rows,frame,out,transform,out_dir,
                               track_parents=TRACK_PARENTS,tween_rows=TWEENS)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
 

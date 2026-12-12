@@ -2,7 +2,7 @@
 
 A separate character target, sharing the tengu family rig and motion tracks
 with karasu_tengu. The red face is a face, not a removable crow mask. The
-fan is a rigid hand-attached part; wind effects/attacks are gameplay work.
+fan is attached to the hand in the sweep and cast.
 """
 from __future__ import annotations
 
@@ -14,7 +14,9 @@ from ... import handgen as HG
 TARGET_NAME = 'daitengu'
 FRAME_SIZE = family.FRAME_SIZE
 BODY_BOX = (139, 58, 221, 266)
-ROWS = family.ROWS
+BASE_ROWS = [row for row in family.BASE_ROWS if row[0] != 'windup']
+BASE_ROWS.append(('fan_cast', 18, 55))
+ROWS = BASE_ROWS + [(row+'~mirrored',n,ms) for row,n,ms in BASE_ROWS]
 INK='#29252b'
 RED='#b54d42'; RED_D='#793a38'; RED_L='#e18264'
 HAIR='#38343a'; WHITE='#e8e0cc'; WHITE_D='#b6ac9b'
@@ -201,7 +203,7 @@ ACTOR_METADATA={**family.ACTOR_METADATA,
     'authoring_description':('A red-faced, long-nosed mountain master with white brows and beard, '
                               'indigo vestments, geta, dark wings and a feather fan.'),
     'gameplay_description':('An independent mountain ascetic, potentially a mentor or opponent. '
-                              'Fan sweeps are authored; wind projectiles and mastery mechanics are not yet integrated.'),
+                              'The fan makes a low sweep and sends a gust forward.'),
 }
 
 
@@ -211,4 +213,4 @@ def render_frame(row,i,n):
 
 def render(out_dir,**opts):
     del opts
-    return family.publish_tengu(out_dir,DESIGN,ACTOR_METADATA,BODY_BOX)
+    return family.publish_tengu(out_dir,DESIGN,ACTOR_METADATA,BODY_BOX,BASE_ROWS)
