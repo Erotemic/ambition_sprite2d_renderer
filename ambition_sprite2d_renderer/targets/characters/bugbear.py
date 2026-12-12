@@ -19,6 +19,7 @@ from ...core.curves import bezier, bezier_segments
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
 from ...authoring.sheet_build import build_sheet
+from ...core.slash_envelope import convex_hull
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'bugbear'
@@ -27,9 +28,10 @@ FRAME_SIZE = (352, 280)
 CX, GROUND = 145., 250.
 ARM_LENGTHS = (42., 41.)
 LEG_LENGTHS = (34., 34.)
-WINDUP_S, ACTIVE_S, RECOVER_S = .65, .20, .80
+ATTACK_FRAMES = 33
+CLUB_CONTACT = (14, 15, 16)
 ROWS = [('idle', 8, 140), ('walk', 12, 105), ('run', 12, 85),
-        ('notice', 6, 90), ('windup', 13, 50), ('attack_side', 20, 50),
+        ('notice', 6, 90), ('windup', 14, 50), ('attack_side', ATTACK_FRAMES, 50),
         ('hit', 6, 85), ('death', 14, 85), ('death_idle', 6, 200)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 TRAITS = ['enemy', 'fantasy', 'monster', 'goblinoid', 'heavy', 'woodland']
@@ -45,8 +47,8 @@ ACTOR_METADATA = {
         'locomotion.walk': {'animation': 'walk', 'events': []},
         'locomotion.run': {'animation': 'run', 'events': []},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': 0., 'event': 'hitbox_active_start', 'source': 'bugbear.club'},
-            {'t': ACTIVE_S/(ACTIVE_S+RECOVER_S), 'event': 'hitbox_active_end', 'source': 'bugbear.club'}]},
+            {'t': CLUB_CONTACT[0] / ATTACK_FRAMES, 'event': 'hitbox_active_start', 'source': 'bugbear.club'},
+            {'t': (CLUB_CONTACT[-1] + 1) / ATTACK_FRAMES, 'event': 'hitbox_active_end', 'source': 'bugbear.club'}]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -139,9 +141,10 @@ def pose(anim,i,n):
         return _keys(t,[(0,IDLE),(.62,READY),(1,READY)])
     if anim=='attack_side':
         apex=replace(READY,hip=(CX+1,GROUND-62),lean=4,head=-5,
-                     near_hand=(CX+37,GROUND-146),club=-67,rag=-2)
-        return _keys(t,[(0,READY),(.053,apex),(.105,STRIKE),(.20,STRIKE),
-                        (.37,SPENT),(.62,SPENT),(1,IDLE)])
+                     near_hand=(CX+37,GROUND-146),club=-61,rag=-2)
+        low=replace(SPENT, near_hand=(CX+63,GROUND-60), club=27)
+        return _keys(i,[(0,IDLE),(9,READY),(12,READY),(13,apex),(14,STRIKE),
+                        (15,low),(16,SPENT),(20,SPENT),(32,IDLE)])
     if anim=='hit':
         h=replace(IDLE,hip=(CX-6,GROUND-62),lean=-11,head=-23,jaw=5,
                   near_hand=(CX+24,GROUND-81),far_hand=(CX-33,GROUND-90),club=60,recoil=1,eye=.5)
@@ -245,13 +248,16 @@ def _arm(c,j,far,angle=85,grip=False):
             c.poly([q(10,y-.6),q(16,y+1),q(11,y+2.2)],IVORY,INK,.75)
 
 
+CLUB_OUTLINE = [(-11,-5),(18,-6),(34,-10),(43,-17),(56,-14),(66,-18),(81,-12),
+                (88,-3),(84,10),(72,17),(58,15),(43,12),(29,8),(16,5),(-11,5)]
+
+
 def _club(c,w,angle):
     def q(x,y):return add(w,rot((x,y),angle))
     def P(pts,color,edge=INK,width=1.4):c.poly([q(*v) for v in pts],color,edge,width)
     def L(pts,color,width=1.6):c.line([q(*v) for v in pts],color,width)
     # Rough rootwood cudgel, a compact handle and an enlarged, gnarled head.
-    P([(-11,-5),(18,-6),(34,-10),(43,-17),(56,-14),(66,-18),(81,-12),
-       (88,-3),(84,10),(72,17),(58,15),(43,12),(29,8),(16,5),(-11,5)],WOOD,INK,2.2)
+    P(CLUB_OUTLINE,WOOD,INK,2.2)
     P([(20,1),(36,2),(50,6),(63,8),(79,6),(84,10),(72,17),(58,15),(43,12),(29,8)],WOOD_D,None)
     P([(30,-7),(44,-13),(53,-11),(66,-14),(79,-9),(82,-5),(65,-8),(48,-5)],WOOD_L,None)
     for pts in ([(19,-2),(34,-4),(46,-3),(57,0),(68,-2),(80,-1)],
@@ -423,9 +429,20 @@ def _body_metrics(fw,fh):
     return body_metrics_for_box((CX-37,GROUND-173,CX+62,GROUND+1),fw,fh)
 
 
+def club_hitbox():
+    frames = [{'poly': []} for _ in range(ATTACK_FRAMES)]
+    crown = CLUB_OUTLINE[3:12]
+    for i in CLUB_CONTACT:
+        pose_at_contact = pose('attack_side', i, ATTACK_FRAMES)
+        wrist = solve(pose_at_contact)['near_arm'][-1]
+        frames[i]['poly'] = convex_hull(add(wrist, rot(p, pose_at_contact.club)) for p in crown)
+    return {'frames': frames, 'poly': convex_hull(p for frame in frames for p in frame['poly'])}
+
+
 def render(out_dir: str | Path, **opts):
     out_dir=Path(out_dir); out_dir.mkdir(parents=True,exist_ok=True)
     out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,
                     frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
-                    body_metrics_fn=_body_metrics,animation_key_map={a:a for a,_,_ in ROWS},sits_on_ground=True)
+                    body_metrics_fn=_body_metrics,animation_key_map={a:a for a,_,_ in ROWS},sits_on_ground=True,
+                    attack_hitboxes={'attack_side': club_hitbox()})
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent')]
