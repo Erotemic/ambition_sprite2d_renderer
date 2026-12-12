@@ -6,8 +6,8 @@ A floating die of violet-teal spectral glass, in SUPERPOSITION: faint ghost
 copies of it tumble round it, each showing other faces, as if it were
 several states at once. Its attack is SPOOKY ACTION AT A DISTANCE: an
 ENTANGLED TWIN of it materializes ahead (a ghost die tied to it by a
-shimmering thread), and then the die COLLAPSES into its twin, blinking
-across the gap in a burst of light; it sits dim and decohered after.
+shimmering thread). The twin flashes and the original die dims.
+The original die becomes bright again during recovery.
 
 Drawn as a real cube: its eight corners turned in 3D (yaw, pitch, roll),
 projected, its faces lit by their facing and drawn back to front, the pips
@@ -19,7 +19,7 @@ attack), the COLLAPSE burst, motes and an aura.
 
 Rows: ``idle`` 8 (it tumbles slowly, its ghosts round it), ``walk`` 8 (it
 drifts, tumbling faster), ``attack_side`` 12 (the twin forms ahead and the
-thread draws taut (0-4), the collapse: it is the twin, a burst (5-7), dim
+thread draws taut (0-4), the twin pulses (5-7), dim
 and still after (8-11)), ``hurt`` 3 (its faces scramble), ``death`` 8
 (the wavefunction collapses: it splits into its pips, which wink out).
 
@@ -70,7 +70,7 @@ WHITE: RGBA = (250, 252, 255, 255)
 HALF = 15.0
 CENTRE = (58.0, 74.0)
 #: Where its entangled twin forms, ahead of it.
-TWIN_AHEAD = 96.0
+TWIN_AHEAD = 38.0
 #: The light: from the upper left, toward the viewer.
 LIGHT = np.array([-0.45, -0.6, 0.66])
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
@@ -209,12 +209,13 @@ def draw_entanglement(layer: Image.Image, pose: Pose, phase: float) -> None:
         strand(d, -1)
     if pose.twin > 0:
         rot = _rotation(-pose.yaw, pose.pitch, -pose.roll)  # its twin: the mirror state
-        draw_cube(layer, twin_at, rot, HALF * pose.scale * (0.6 + 0.4 * pose.twin), 0.55 * pose.twin, 1.0, scramble=3)
+        alpha = 1.0 if pose.burst >= 0 else 0.55 * pose.twin
+        draw_cube(layer, twin_at, rot, HALF * pose.scale * (0.6 + 0.4 * pose.twin), alpha, 1.0, scramble=3)
+        draw_collapse(layer, twin_at, pose.burst)
 
 
 def draw_collapse(layer: Image.Image, at: Point, u: float) -> None:
-    """The COLLAPSE: a burst where the die lands in its twin: a flash, a
-    ring, rays of light."""
+    """Draw a flash, a ring, and rays from the twin."""
     if u < 0:
         return
     fade = 1.0 - u
@@ -252,7 +253,6 @@ def draw_die(pose: Pose, phase: float, scramble: int = 0) -> Image.Image:
             blending_draw(img).ellipse((*_s((p[0] - 1.3, p[1] - 1.3)), *_s((p[0] + 1.3, p[1] + 1.3))), fill=_a(PIP, al))
     if pose.alpha > 0.02:
         draw_cube(img, c, _rotation(pose.yaw, pose.pitch, pose.roll), HALF * pose.scale, pose.alpha, pose.glow, scramble)
-    draw_collapse(img, c, pose.burst)
     # Motes.
     rng = np.random.default_rng(4)
     d = blending_draw(img)
@@ -278,10 +278,10 @@ def _pose_for(animation: str, i: int, n: int) -> Tuple[Pose, float, int]:
         if i <= 4:  # the twin forms ahead, the thread draws taut
             k = i / 4.0
             return replace(base, twin=k, thread=k, glow=0.7 + 0.3 * k, ghosts=1.0 - 0.6 * k, scale=1.0 + 0.08 * k), t * math.tau, 0
-        if i <= 7:  # the collapse: it is the twin now
+        if i <= 7:
             k = (i - 5) / 2.0
-            return replace(base, centre=(CENTRE[0] + TWIN_AHEAD * 0.0, CENTRE[1]), twin=0.0, thread=0.0, burst=0.1 + 0.85 * k,
-                           ghosts=0.0, glow=1.0, scale=1.0 + 0.1 * (1 - k)), t * math.tau, 0
+            return replace(base, twin=1.0, thread=0.48, burst=0.1 + 0.85 * k,
+                           alpha=0.48, ghosts=0.0, glow=1.0), t * math.tau, 0
         k = (i - 8) / 3.0  # decohered: dim and still, ghosts slowly back
         return replace(base, yaw=0.6, glow=0.3 + 0.3 * k, ghosts=0.4 * k, scale=0.95), 0.0, 0
     if animation == "hurt":

@@ -60,6 +60,8 @@ ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 110),
     ("attack_side", 12, 65),
+    ("brain_windup", 6, 65),
+    ("shoot", 5, 65),
     ("hurt", 3, 90),
     ("death", 8, 110),
 ]
@@ -320,6 +322,10 @@ def _pose_for(animation: str, i: int, n: int) -> Tuple[Pose, float]:
 
 
 def _render_frame(animation: str, frame_index: int, nframes: int) -> Image.Image:
+    if animation == "brain_windup":
+        animation, nframes = "attack_side", 12
+    elif animation == "shoot":
+        animation, frame_index, nframes = "attack_side", frame_index + 7, 12
     pose, phase = _pose_for(animation, frame_index, nframes)
     return draw_hand(pose, phase).resize(FRAME_SIZE, Image.Resampling.LANCZOS)
 

@@ -54,6 +54,7 @@ from PIL import Image
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 from ...authoring.sheet_build import build_sheet, write_canonical
+from ..characters.quantum_die import _rotation, draw_cube
 
 TARGET_NAME = "shot_kit"
 #: The middle of the frame is the middle of the HEAD of each shot (the ball of
@@ -72,6 +73,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("spit", 4, 70),
     ("ink_drop", 4, 70),
     ("rock", 4, 80),
+    ("thrown_die", 8, 46),
     ("bolt", 4, 60),
     ("optic_pulse", 4, 60),
     ("storm_spark", 4, 45),
@@ -531,6 +533,14 @@ def _storm_spark(phase: float) -> Image.Image:
     return img
 
 
+def _thrown_die(phase: float) -> Image.Image:
+    img, _ = _canvas()
+    spin = math.tau * phase
+    orientation = _rotation(0.6 + spin, -0.46, 0.25 + spin)
+    draw_cube(img, (CX, CY), orientation, 13.0, 1.0, 0.9)
+    return img
+
+
 _DRAW: Dict[str, Callable[[int, int], Image.Image]] = {
     "fireball": lambda i, n: _fireball(_phase(i, n)),
     "imp_ember": lambda i, n: _imp_ember(_phase(i, n)),
@@ -541,6 +551,7 @@ _DRAW: Dict[str, Callable[[int, int], Image.Image]] = {
     "spit": lambda i, n: _spit(_phase(i, n)),
     "ink_drop": lambda i, n: _ink_drop(_phase(i, n)),
     "rock": lambda i, n: _rock(i),
+    "thrown_die": lambda i, n: _thrown_die(_phase(i, n)),
     "bolt": lambda i, n: _bolt(_phase(i, n)),
     "optic_pulse": lambda i, n: _bolt(_phase(i, n), _OPTIC_PULSE),
     "storm_spark": lambda i, n: _storm_spark(_phase(i, n)),
