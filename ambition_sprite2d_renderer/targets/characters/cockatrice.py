@@ -22,7 +22,8 @@ FRAME_SIZE = (300, 238)
 GROUND = 221.
 ROWS = [('idle', 12, 110), ('walk', 12, 100), ('run', 12, 70),
         ('notice', 6, 85), ('windup', 10, 45), ('attack_side', 12, 50),
-        ('hit', 6, 75), ('death', 14, 90), ('death_idle', 6, 180)]
+        ('hit', 6, 75), ('death', 14, 90), ('death_idle', 6, 180),
+        ('beak_snap', 21, 50)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 TRAITS = ['enemy', 'fantasy', 'monster', 'cockatrice', 'beast']
 ACTOR_METADATA = {
@@ -36,9 +37,9 @@ ACTOR_METADATA = {
         'default': {'animation': 'idle', 'events': []},
         'locomotion.walk': {'animation': 'walk', 'events': []},
         'locomotion.run': {'animation': 'run', 'events': []},
-        'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': 0., 'event': 'hitbox_active_start', 'source': 'cockatrice.snap'},
-            {'t': .12 / .60, 'event': 'hitbox_active_end', 'source': 'cockatrice.snap'}]},
+        'action.melee.primary': {'animation': 'beak_snap', 'events': [
+            {'t': .55 / 1.05, 'event': 'hitbox_active_start', 'source': 'cockatrice.snap'},
+            {'t': .65 / 1.05, 'event': 'hitbox_active_end', 'source': 'cockatrice.snap'}]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -78,6 +79,7 @@ def _render_frame(anim, i, n):
     cyc = math.tau*t
     bob = 1.1*math.sin(cyc); stride=0.; spread=.08; draw=0.; snap=0.; gape=0.
     tilt=0.; recoil=0.; collapse=0.; blink=1.; tailwave=math.sin(cyc)
+    head_drop = 0.
     if anim in ('walk','run'):
         stride=1. if anim=='walk' else 1.5
         bob=-2.5*stride*math.cos(2*cyc)
@@ -97,6 +99,15 @@ def _render_frame(anim, i, n):
         spread=track(t,[(0,1),(.18,.95),(.6,.18),(1,.08)])
         tilt=track(t,[(0,8),(.15,13),(.40,7),(1,0)])
         bob=2*math.sin(math.pi*t); tailwave=math.sin(math.pi*t)*-.8
+    elif anim=='beak_snap':
+        draw = track(t, [(0,0),(.25,1),(.43,1),(.52,0),(1,0)])
+        snap = track(t, [(0,0),(.43,0),(.55,1),(.60,.91),(.80,.28),(1,0)])
+        gape = track(t, [(0,0),(.42,.20),(.53,1),(.60,.14),(.68,0),(1,0)])
+        spread = track(t, [(0,.08),(.28,1),(.60,1),(.84,.25),(1,.08)])
+        tilt = track(t, [(0,0),(.42,-6),(.55,13),(.73,8),(1,0)])
+        bob = 2*draw + 4*snap
+        tailwave = -.75*(draw + snap)
+        head_drop = 28*snap
     elif anim=='hit':
         recoil=math.sin(math.pi*t); tilt=-15*recoil; draw=.60*recoil
         spread=.08+.5*recoil; gape=.7*recoil; blink=1-recoil
@@ -179,7 +190,7 @@ def _render_frame(anim, i, n):
     wing(False)
     # The head is carried on a flexible neck that coils, then extends.
     # Curves are attached to the torso and head in the same local frame.
-    base=B((23,-17)); head_local=(38+39*snap-18*draw,-66+29*snap-2*draw)
+    base=B((23,-17)); head_local=(38+39*snap-18*draw,-66+29*snap-2*draw+head_drop)
     head=B(head_local)
     pts=bezier(base,B((36+12*snap,-29)),B((14+38*snap-22*draw,-58)),head,28)
     widths=[14-4*j/28+2*math.sin(math.pi*j/28) for j in range(29)]
