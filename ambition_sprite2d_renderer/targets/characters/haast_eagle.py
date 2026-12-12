@@ -1,7 +1,6 @@
 """Haast's eagle: broad articulated wings, large grasping feet and a stoop.
 
-The original combat rows and timings remain unchanged. Plumage is an
-interpretation. The wing and leg bones have fixed lengths in the side view.
+The wing and leg bones have fixed lengths in the side view.
 The game owns the movement of the actor through the world.
 """
 from __future__ import annotations
@@ -20,14 +19,20 @@ from ...authoring.part_scene import PartScene
 from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, lerp, lerp_tuple, smoothstep
 from ...authoring.sheet_build import build_sheet
 from ...core.curves import catmull_rom_path
+from ...core.slash_envelope import convex_hull
 from . import _art_cast_kit as K
 from . import _history_americas_kit as A
 
 TARGET_NAME = 'haast_eagle'
 FRAME_SIZE = (576, 472)
 ROOT = (290., 235.)
-ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 85), ('glide', 8, 100)]
-LOOPS = set(K.LOOPS) | {'glide'}
+STOOP_FRAMES = 12
+STOOP_CONTACT = (4, 5, 6)
+ROWS = [('attack_side', STOOP_FRAMES, 65) if row == 'attack_side'
+        else ('brain_windup', count, ms) if row == 'windup' else (row, count, ms)
+        for row, count, ms in K.ENEMY_ROWS]
+ROWS += [('turnaround', 5, 85), ('glide', 8, 100)]
+LOOPS = (K.LOOPS - {'windup'}) | {'brain_windup', 'glide'}
 TWEENS = [name for name, _, _ in ROWS if name != 'turnaround']
 ACTOR_METADATA = A.enemy_metadata(
     TARGET_NAME, "Haast's Eagle", 'aotearoa', 'Avian', 'Large', 'Medium', 'Float',
@@ -96,7 +101,7 @@ class Pose:
     eye: str = 'open'
     opacity: float = 1.
     alarm: bool = False
-    swipe: float = 0.
+    swipe: bool = False
 
 
 def pose(anim, i, n):
@@ -122,7 +127,7 @@ def pose(anim, i, n):
         p.root = (ROOT[0]-4*k, ROOT[1]-5*k)
         p.pitch = -6-12*k; p.wing = -48+32*k; p.wrist = -12-19*k
         p.head = -8*k; p.gape = .82*k; p.grip = .5; p.eye = 'wide'; p.alarm = True
-    elif anim == 'windup':
+    elif anim == 'brain_windup':
         p.root = (ROOT[0]-9, ROOT[1]-7+2*math.sin(a))
         p.pitch = 14+3*math.sin(a); p.head = 8.; p.wing = -55+5*math.sin(a)
         p.wrist = -19; p.tail = -88; p.thigh = -32; p.shank = -57
@@ -136,7 +141,7 @@ def pose(anim, i, n):
             (1.,(0,0,-5,-35,-23,-4,-48,109,35,.92,3,0)),
         ])
         p.root = add(ROOT,(dx,dy)); p.eye = 'narrow'
-        p.swipe = math.sin(math.pi*t)**2
+        p.swipe = .32 <= t <= .60
     elif anim == 'hit':
         k = math.sin(math.pi*(i+1)/(n+1))
         p.root = add(ROOT,(-13*k,-3*k)); p.pitch = -19*k
@@ -294,13 +299,42 @@ def leg_geometry(p,near,view='side'):
     return hip,knee,foot,a,b
 
 
-def claw(c,start,angle,length,width):
-    # The thick base tapers into a sharply curved black hook.
-    def T(q):return add(start,rot(q,angle))
-    shape(c,[T(q) for q in [(0,-width*.55),(length*.54,-width*.68),(length*.89,-width*.2),
+def claw_outline(start,angle,length,width):
+    return [add(start,rot(q,angle)) for q in [(0,-width*.55),(length*.54,-width*.68),(length*.89,-width*.2),
             (length*.94,width*.57),(length*.60,width*1.40),(length*.45,width*1.44),
-            (length*.62,width*.52),(length*.28,width*.40),(0,width*.45)]],CLAW,INK,1.0)
+            (length*.62,width*.52),(length*.28,width*.40),(0,width*.45)]]
+
+
+def claw(c,start,angle,length,width):
+    def T(q):return add(start,rot(q,angle))
+    shape(c,claw_outline(start,angle,length,width),CLAW,INK,1.0)
     line(c,[T((length*.12,-width*.3)),T((length*.55,-width*.34)),T((length*.76,width*.02))],CLAW_LIGHT,.9)
+
+
+def side_digits(grip):
+    for j,(angle,length) in enumerate([(-29,25),(4,30),(36,24),(164,22)]):
+        a=angle+(grip*24 if j<3 else -grip*17)
+        base=(4,2) if j<3 else (-3,1)
+        joint=add(base,rot((length*.58,0),a))
+        bend=a+(grip*55 if j<3 else -grip*43)
+        tip=add(joint,rot((length*.42,0),bend))
+        yield base,joint,tip,a,bend+(12 if j<3 else -12),19 if j in (1,3) else 16
+
+
+def talon_hitbox():
+    frames=[{'poly':[]} for _ in range(STOOP_FRAMES)]
+    for i in STOOP_CONTACT:
+        p=pose('attack_side',i,STOOP_FRAMES)
+        points=[]
+        for near in (True,False):
+            _,_,foot,_,_=leg_geometry(p,near)
+            digits=list(side_digits(p.grip))
+            local=[(-6,-5),(5,-6),(6,7),(-6,6)]
+            for _,_,tip,_,angle,length in digits[:3]:
+                local.extend(claw_outline(tip,angle,length,5.2))
+            points.extend(add(foot,rot(v,p.pitch+p.foot)) for v in local)
+        frames[i]['poly']=convex_hull(points)
+    return {'frames':frames,'poly':convex_hull(point for frame in frames for point in frame['poly'])}
 
 
 def foot_art(c,near,view,grip):
@@ -320,18 +354,13 @@ def foot_art(c,near,view,grip):
         c.oval((0,1),9,8,col,INK,1.3)
         c.oval((-2,-1),4,3,light,None)
     else:
-        for j,(angle,length) in enumerate([(-29,25),(4,30),(36,24),(164,22)]):
-            a=angle+(grip*24 if j<3 else -grip*17)
-            base=(4,2) if j<3 else (-3,1)
-            joint=add(base,rot((length*.58,0),a))
-            bend=a+(grip*55 if j<3 else -grip*43)
-            tip=add(joint,rot((length*.42,0),bend))
+        for j,(base,joint,tip,a,angle,length) in enumerate(side_digits(grip)):
             line(c,[base,joint,tip],INK,9.3 if j==1 else 7.8)
             line(c,[base,joint,tip],col,6.9 if j==1 else 5.7)
             for u in (.30,.68):
                 loc=(lerp(base[0],joint[0],u),lerp(base[1],joint[1],u))
                 line(c,[add(loc,rot((0,-2.1),a)),add(loc,rot((0,2.1),a))],FOOT_DARK,1.)
-            claw(c,tip,bend+(12 if j<3 else -12),19 if j in (1,3) else 16,5.2)
+            claw(c,tip,angle,length,5.2)
         shape(c,[(-10,-6),(4,-8),(13,-4),(15,3),(6,8),(-7,7),(-12,1)],col,INK,1.5)
         line(c,[(-5,-3),(1,-4),(5,-2)],light,1.3)
 
@@ -450,7 +479,7 @@ def draw_scene(anim,i,n,view='side'):
         with c.part('notice_mark',at=add(at,(26,-49)),key='notice'):
             c.poly([(-3,-9),(3,-9),(2,2),(-2,2)],'#d14b38',INK,1.1)
             c.disk((0,7),2.5,'#d14b38',INK,1.)
-    if p.swipe>.16:
+    if p.swipe:
         _,_,ft,_,_=leg_geometry(p,True)
         with c.part('talon_sweep',at=add(ft,(27,0)),degrees=p.pitch-7,key='sweep'):
             for j in range(3):line(c,[(-9,-14+j*7),(7,-6+j*7),(19,5+j*7)],(244,222,165,166),2.1)
@@ -494,6 +523,7 @@ def render(out_dir: str | Path, **opts) -> list[Path]:
                     out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,
                     actor_metadata=ACTOR_METADATA,
                     animation_key_map={name:name for name,_,_ in ROWS},
+                    attack_hitboxes={'attack_side':talon_hitbox()},
                     parts=True,frame_transform_out=transform,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,
                                out_dir,tween_rows=TWEENS,require_parts=True)

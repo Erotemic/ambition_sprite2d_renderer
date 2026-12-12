@@ -23,6 +23,13 @@ LOOPS = set(K.LOOPS) | {'glide'}
 TWEENS = [r for r, _, _ in ROWS if r != 'turnaround']
 
 
+def parrot_bill_outline(length,depth):
+    L,D=length,depth
+    return [(-4,-D*.40),(L*.24,-D*.72),(L*.66,-D*.58),(L*.98,-D*.21),
+            (L*1.02,D*.23),(L*.78,D*.61),(L*.57,D*.74),(L*.64,D*.32),
+            (L*.34,D*.14),(-4,D*.08)]
+
+
 @dataclass(frozen=True)
 class BirdSpec:
     kind: str
@@ -458,9 +465,7 @@ class FlightBird:
                 base=[(-w,-d*.42),(0,-d*.66),(w,-d*.42),(w*.69,-d*.19),(-w*.69,-d*.19)]
             else:
                 L,D=length,depth
-                upper=[(-4,-D*.40),(L*.24,-D*.72),(L*.66,-D*.58),(L*.98,-D*.21),
-                       (L*1.02,D*.23),(L*.78,D*.61),(L*.57,D*.74),(L*.64,D*.32),
-                       (L*.34,D*.14),(-4,D*.08)]
+                upper=parrot_bill_outline(L,D)
                 lower=[(-4,-.7),(L*.60,D*.12),(L*.51,D*.36),(L*.10,D*.43),(-4,D*.23)]
                 hook=[(L*.64,-D*.52),(L*.98,-D*.21),(L*1.02,D*.23),(L*.78,D*.61),
                       (L*.57,D*.74),(L*.64,D*.32),(L*.72,-D*.06)]
@@ -557,15 +562,15 @@ class FlightBird:
         c,p=self.scene(row,i,n);im=c.finish()
         return rigdoc.faded_canvas(im,p.opacity) if p.opacity<1 else im
 
-    def render(self,out_dir,**opts):
+    def render(self,out_dir,*,rows=ROWS,tween_rows=TWEENS,attack_hitboxes=None,**opts):
         out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
         target=self.module.TARGET_NAME; metadata=self.module.ACTOR_METADATA
         transform={}
-        out=build_sheet(target=target,rows=ROWS,render_fn=self.frame,out_dir=out_dir,
+        out=build_sheet(target=target,rows=rows,render_fn=self.frame,out_dir=out_dir,
                         frame_size=self.s.frame,auto_crop=False,actor_metadata=metadata,
                         body_metrics_fn=self.body_metrics,
-                        animation_key_map={name:name for name,_,_ in ROWS},parts=True,
-                        frame_transform_out=transform,tween_rows=TWEENS)
-        parts=publish_rig_flipbook(target,ROWS,self.frame,out,transform,out_dir,
-                                   tween_rows=TWEENS,require_parts=True)
+                        animation_key_map={name:name for name,_,_ in rows},parts=True,
+                        attack_hitboxes=attack_hitboxes,frame_transform_out=transform,tween_rows=tween_rows)
+        parts=publish_rig_flipbook(target,rows,self.frame,out,transform,out_dir,
+                                   tween_rows=tween_rows,require_parts=True)
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())

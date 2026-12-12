@@ -12,7 +12,9 @@ from ambition_sprite2d_renderer.targets.characters import _art_cast_kit as K
 
 
 def test_clip_contract():
-    assert e.ROWS[:len(K.ENEMY_ROWS)] == K.ENEMY_ROWS
+    rows = {row for row, _, _ in e.ROWS}
+    assert {row for row, _, _ in K.ENEMY_ROWS if row != 'windup'} <= rows
+    assert 'brain_windup' in rows
     assert e.ACTOR_METADATA['actor']['character_id'] == 'haast_eagle'
     assert e.ACTOR_METADATA['body']['body_plan'] == 'Avian'
     assert e.ACTOR_METADATA['body']['locomotion_hint'] == 'Float'
@@ -73,7 +75,7 @@ def test_published_parts(tmp_path):
 
 
 def test_preparation_reaches_forward_and_lifts_wings():
-    p = e.pose('windup', 1, 4)
+    p = e.pose('brain_windup', 1, 4)
     assert p.grip < .2
     for near in (False, True):
         shoulder, _, tip, *_ = e.wing_geometry(p, near)

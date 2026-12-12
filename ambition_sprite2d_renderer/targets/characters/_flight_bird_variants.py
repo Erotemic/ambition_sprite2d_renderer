@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 import math
 
-from ...authoring.rig import add, rotate_point as rot, frame_phase, smoothstep
+from ...authoring.rig import add, rotate_point as rot, frame_phase, smoothstep, smooth_track
 from ._flight_bird_family import (
     FlightBird, Pose, PARROT as BASE_PARROT, CONDOR as BASE_CONDOR,
     FRIGATE as BASE_FRIGATE, LOOPS, feather, line, shape,
@@ -180,6 +180,8 @@ class ParrotBird(PlanformBird):
     shoulder=(-.30,.39)
 
     def pose(self,row,i,n):
+        if row=='brain_windup':
+            row='windup'
         p=super().pose(row,i,n)
         t,a=phase(row,i,n)
         if row in ('idle','walk'):
@@ -200,9 +202,12 @@ class ParrotBird(PlanformBird):
             p.wing=-28+11*math.sin(a);p.wrist=-51;p.pitch=-4.
             p.foot=.10;p.tail=-25.
         elif row=='attack_side':
-            k=math.sin(math.pi*t)**1.25
+            k=smooth_track(t,[(0,0),(.17,.34),(.375,1),(.50,.86),(.80,0)])
+            p.root=add(self.s.root,(15*k,14*k))
             p.wing=-42-74*k;p.wrist=-23-14*k;p.pitch=8+18*k-12*smoothstep(t)
-            p.gape=.10+.86*k;p.foot=.08;p.tail=-8-12*k
+            p.gape=smooth_track(t,[(0,.28),(.25,.82),(.50,.08),(1,0)])
+            p.foot=.08;p.tail=-8-12*k
+            p.swipe=1. if .375<=t<=.50 else 0.
         return p
 
     @staticmethod
