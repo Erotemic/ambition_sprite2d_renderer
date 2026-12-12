@@ -239,7 +239,7 @@ def _air(c,q):
     stroke(c,P,(-9,-56),[((-1,-66),(17,-64),(22,-59))],pale,1.8)
     stroke(c,P,(-55,-25),[((-43,-20),(-28,-23),(-23,-30))],rim,2.0)
     # Front arm is a curved ribbon that unfurls in the direction of attack.
-    tip=(84+66*hit-19*ready+5*math.sin(q.cycle+.5)*(1-hit),-33-35*ready+16*hit+8*math.sin(q.cycle-1.1)*(1-hit))
+    tip=(84+66*hit-19*ready+5*math.sin(q.cycle+.5)*(1-hit),-33-35*ready+55*hit+8*math.sin(q.cycle-1.1)*(1-hit))
     shape(c,P,(32,-39),[((54,-64),(tip[0]-24,tip[1]-24),tip),
           ((tip[0]+8,tip[1]+14),(tip[0]-12,tip[1]+24),(tip[0]-25,tip[1]+15)),
           ((tip[0]-5,tip[1]+11),(tip[0]-14,tip[1]-1),(tip[0]-26,tip[1]+2)),
@@ -248,7 +248,7 @@ def _air(c,q):
     # Dust curls and wind shear follow the same continuous contour.
     if hit>.05:
         for j in range(2):
-            y=-8+j*13
+            y=6+j*13
             stroke(c,P,(64,y),[((87,y-12),(113+28*hit,y-12),(123+39*hit,y-2))],base,2.7-j*.7)
     # Wind streaks orbit the outside of the funnel. The back half of
     # each orbit is omitted; the visible arc grows and disappears smoothly.
@@ -314,7 +314,7 @@ def _fire(c,q):
     stroke(c,P,(-43,-27),[((-56,-35),(-68,-44),(-68,-53-8*r))],gold,2.8)
     # Long forward fire claw. A sweeping tongue during the tell becomes a
     # single directional jet during the active window.
-    ex=80+60*h-15*r+5*wave*(1-h); ey=-24-42*r+8*h+7*flicker*(1-h)
+    ex=80+48*h-15*r+5*wave*(1-h); ey=-24-42*r+54*h+7*flicker*(1-h)
     shape(c,P,(31,-30),[((52,-47),(ex-19,ey-20),(ex,ey)),
           ((ex+10,ey-9),(ex+13,ey-15),(ex+22,ey-26)),
           ((ex+15,ey-2),(ex+14,ey+8),(ex+4,ey+13)),
@@ -384,7 +384,7 @@ def _water(c,q):
     # Long fin-like arm forms a breaking lateral wave. Paint it before the
     # face so the expression stays readable and the arm reads as a shoulder
     # and fore-fin, not a mask passing in front of the head.
-    ex=71+54*h-12*r+3*f*(1-h); ey=6-38*r+12*h+6*roll*(1-h)
+    ex=71+54*h-12*r+3*f*(1-h); ey=6-38*r+38*h+6*roll*(1-h)
     shape(c,P,(13,9),[((26,-10),(ex-34,ey-24-10*h),(ex-10,ey-19-15*h)),
           ((ex+14,ey-17-14*h),(ex+20,ey-5),(ex+8,ey+8+7*h)),
           ((ex+4,ey-4),(ex-8,ey-5),(ex-12,ey+2)),
@@ -669,7 +669,7 @@ def earth_joints(q):
     # Heavy stone arms raise above the face, then slam down and forward.
     sw=10*math.sin(q.cycle)*q.gait
     far_goal=(CX-53-8*q.ready+46*q.strike+sw,GROUND-83-80*q.ready+5*q.strike)
-    near_goal=(CX+55+40*q.strike-12*q.ready-sw,GROUND-75-87*q.ready+29*q.strike)
+    near_goal=(CX+55+40*q.strike-12*q.ready-sw,GROUND-75-87*q.ready+41*q.strike)
     far_arm=chain(P(-36,-64),far_goal,EARTH_ARM,-1.)
     near_arm=chain(P(31,-61),near_goal,EARTH_ARM,-1.)
     return P,(far_leg,near_leg,far_arm,near_arm)
