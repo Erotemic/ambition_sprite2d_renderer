@@ -49,6 +49,13 @@ SMASH_CONTACT = {
     "smash_down": (3, 7),
 }
 
+AERIAL_CONTACT = {
+    "air_neutral": (1, 5),
+    "air_back": (2, 4),
+    "air_up": (2, 5),
+    "air_down": (3, 5),
+}
+
 # Additional attack candidates. The frame windows are half-open and describe
 # authored contact, not the presence of an effect or a runtime AI policy.
 # Keep these separate from the already selected fighter actions.

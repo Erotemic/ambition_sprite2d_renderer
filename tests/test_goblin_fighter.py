@@ -72,6 +72,7 @@ def test_goblin_strikes_publish_measured_hit_volumes():
     generator.sample_spec(CharacterJob.load(CONFIG))
     boxes = generator.attack_hitboxes((256, 256))
     for row in ("slash", "jab", "jab_3", "smash_forward", "smash_up", "smash_down", "air_forward", "air_back",
+                "air_neutral", "air_up", "air_down",
                 "shiv_lunge", "throw_up", "throw_down", "goblin_frenzy", "scramble_leap", "dive_stomp"):
         box = boxes[row]
         assert box["active_frames"], row
@@ -85,7 +86,10 @@ def test_goblin_strikes_publish_measured_hit_volumes():
     # A forward strike lands ahead of the goblin's body (centre x 60 of 128),
     # a back air behind it.
     assert boxes["slash"]["bbox"][0] + boxes["slash"]["bbox"][2] > 60 * 2
-    assert boxes["air_back"]["bbox"][0] < 60 * 2
+    back = boxes["air_back"]
+    assert back["active_frames"] == [2, 3]
+    for frame in back["active_frames"]:
+        assert max(x for x, _ in back["frames"][frame]["poly"]) < 60 * 2
 
     low = boxes["smash_down"]
     front, *_, rear = low["active_frames"]

@@ -45,7 +45,7 @@ from ...registry import CharacterJob
 from . import _goblin_look as LOOK
 from . import _goblin_moves as MOVES
 from . import _goblin_direction as DIR
-from ._goblin_motion import GOBLIN_ROWS, MOVEMENT_ATTACKS, COUNTER_ATTACKS, SMASH_CONTACT
+from ._goblin_motion import AERIAL_CONTACT, COUNTER_ATTACKS, GOBLIN_ROWS, MOVEMENT_ATTACKS, SMASH_CONTACT
 from . import _goblin_defense as DEFENSE
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
@@ -822,8 +822,9 @@ class SideGoblinGenerator(CharacterGenerator):
     def _strike_frame_active(self, name, i, p):
         if name in DEFENSE.PASSIVE:
             return False
-        if name in SMASH_CONTACT:
-            first, end = SMASH_CONTACT[name]
+        contact = SMASH_CONTACT.get(name) or AERIAL_CONTACT.get(name)
+        if contact is not None:
+            first, end = contact
             return first <= i < end
         if name in COUNTER_ATTACKS:
             _, _, first, end = COUNTER_ATTACKS[name]
@@ -871,7 +872,7 @@ class SideGoblinGenerator(CharacterGenerator):
             points: List[Point] = []
             frame_shapes = [{} for _ in range(frames)] if name in {
                 "tilt_forward", "attack_up", "air_forward", "dash_attack", "scrap_flail",
-                *SMASH_CONTACT,
+                *SMASH_CONTACT, *AERIAL_CONTACT,
             } else None
             weapon = (name not in self.KICKS | self.BITES | self.PUNCHES and name != "shoulder_check" and
                       LOOK.weapon_contact_outline(LOOK.LOOKS[spec.look], spec.held_item.lower()) is not None)
