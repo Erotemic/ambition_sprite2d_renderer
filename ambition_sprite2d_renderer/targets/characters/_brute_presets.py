@@ -42,18 +42,22 @@ BOG_SKIN = Skin('#64805b','#a0b38a','#3d5c41','#4c674a','#819b70','#779466',
 
 ONI = BruteSpec('oni_gatekeeper','Oni Gatekeeper',
     description='A broad red oni with ivory horns, tusks, wild hair, tiger cloth, prayer beads, rope belt and kanabo.',
-    gameplay_description='A heavy club wielder. May be a town resident or a hostile guard. Raises the club, strikes, then recovers.')
+    gameplay_description='A heavy club wielder. May be a town resident or a hostile guard. Raises the club, strikes, then recovers.',
+    club_startup_frames=12, motion=Motion(club_turn=.9), contact_frames=(14,17))
 ONI_BLUE = replace(ONI,name='oni_blue',display='Blue Oni',skin=BLUE,hair=WHITE_HAIR,
     body=Body(width=.94,depth=.95,head_width=.92,arm_bulk=.96,leg_bulk=.96),
     face=Face(left_horn=None,right_horn=None,center_horn=Horn(1.10,.90,-.42,'brow'),
               left_tusk=.74,right_tusk=.74,beard=False),
     sash=OXBLOOD,outfit=Outfit(sash_side=-1,beads=False,stripe_positions=(.15,.40,.68,.88)),
-    equipment='none',gameplay_description='',description='A blue, white-haired oni with a single central horn and no carried weapon.')
+    equipment='none', club_startup_frames=0, low_punch=True, motion=Motion(), contact_frames=(12,14),
+    gameplay_description='Bends the knees and drives a low punch.',
+    description='A blue, white-haired oni with a single central horn and no carried weapon.')
 ONI_GREEN = replace(ONI,name='oni_green',display='Green Oni',skin=GREEN,horn=DARK_HORN,
     body=Body(width=1.17,depth=1.12,torso_height=1.03,arm_bulk=1.16,leg_bulk=1.08,hand_breadth=1.08),
     face=Face(left_horn=Horn(.30,.8,.15,'temple'),right_horn=Horn(1.22,1.,.15,'temple'),left_tusk=.42),
     sash=INDIGO,hide=EARTH,outfit=Outfit(beads=False,earrings=False,stripe_positions=(.12,.35,.60,.85)),
-    description='A broad green oni with asymmetrical temple horns, including a shortened left horn.')
+    description='A broad green oni with asymmetrical temple horns, including a shortened left horn.',
+    club_startup_frames=9, contact_frames=(11,13))
 
 OGRE = BruteSpec('ogre','Ogre','ogre',skin=OCHRE,hair=BROWN_HAIR,cloth=EARTH,hide=LEATHER,sash=MOSS,
     body=Body(width=1.12,depth=1.24,torso_height=1.12,arm_bulk=1.13,leg_length=.96,leg_bulk=1.17,

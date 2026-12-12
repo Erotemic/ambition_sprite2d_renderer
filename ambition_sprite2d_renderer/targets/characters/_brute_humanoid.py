@@ -207,6 +207,7 @@ class Motion:
     strike_angles: tuple[float,float,float] = (-5.,18.,38.)
     strike_lift: float = 0.
     relaxed_curl: float = 0.
+    club_turn: float = 0.
 
     def __post_init__(self):
         if not 0 <= self.relaxed_curl <= .45:
@@ -219,6 +220,8 @@ class Motion:
             raise ValueError('Unsupported arm carriage')
         if len(self.strike_angles)!=3 or any(not -60 <= a <= 45 for a in self.strike_angles) or not 0 <= self.strike_lift <= 24:
             raise ValueError('Unsupported club strike arc')
+        if not 0 <= self.club_turn <= 1:
+            raise ValueError('Unsupported club shoulder turn')
 
 
 @dataclass(frozen=True)
@@ -245,6 +248,8 @@ class BruteSpec:
     mantle: Material = Material('#6c5140','#9c7b59','#46352d')
     motion: Motion = Motion()
     club_startup_frames: int = 0
+    low_punch: bool = False
+    contact_frames: tuple[int, int] | None = None
 
     def __post_init__(self):
         if self.equipment not in ('kanabo','club','stone_club','none'):
@@ -255,6 +260,8 @@ class BruteSpec:
             raise ValueError('Invalid brute target identity or mass class')
         if self.club_startup_frames and (self.equipment=='none' or self.club_startup_frames<2):
             raise ValueError('A club windup needs a weapon and at least two frames')
+        if self.low_punch and self.equipment != 'none':
+            raise ValueError('A low punch needs an empty hand')
 
 
 def scaled_local(c,pivot,sx,sy):
@@ -342,6 +349,9 @@ class BruteArt:
         if spec.equipment=='none':
             # Existing striker_swipe timing, not a new game action preset.
             self.BASE_ROWS=[('windup',7,40) if a=='windup' else ('attack_side',10,40) if a=='attack_side' else (a,n,ms) for a,n,ms in BASE_ROWS]
+        if spec.low_punch:
+            self.BASE_ROWS = [row for row in self.BASE_ROWS if row[0] != 'windup']
+            self.BASE_ROWS.append(('low_punch', 24, 40))
         if spec.club_startup_frames:
             self.BASE_ROWS=[row for row in self.BASE_ROWS if row[0]!='windup']
             count, period=next((n,ms) for a,n,ms in self.BASE_ROWS if a=='attack_side')
@@ -369,6 +379,18 @@ class BruteArt:
             spec.gameplay_description or 'A talkative humanoid. Placement determines allegiance; can fight or inhabit a town.',
             active=.20 if armed else .08,recover=.80 if armed else .32)
         self.ACTOR_METADATA['animation_bindings']['interaction.talk']={'animation':'talk','events':[]}
+        if spec.contact_frames is not None:
+            attack = 'low_punch' if spec.low_punch else 'club_drop'
+            count = next(n for name, n, _ in self.BASE_ROWS if name == attack)
+            start, stop = spec.contact_frames
+            self.ACTOR_METADATA['actions']['default_preset'] = 'peaceful'
+            self.ACTOR_METADATA['animation_bindings']['action.melee.primary'] = {
+                'animation': attack,
+                'events': [
+                    {'t': start / count, 'event': 'hitbox_active_start', 'source': spec.name + '.melee'},
+                    {'t': stop / count, 'event': 'hitbox_active_end', 'source': spec.name + '.melee'},
+                ],
+            }
 
     def torso_width(self,view):
         b=self.spec.body
@@ -1284,6 +1306,12 @@ class BruteArt:
         else:pitch=0.
         bob=(1.7*self.spec.motion.bob*math.cos(2*cyc) if gait else 1.0*math.sin(cyc))+7*load+6*strike+25*dead
         if anim=='attack_side':bob=track(t,[(0,7),(.105,6),(.20,6),(1,0)])
+        if self.spec.low_punch:
+            if anim == 'windup':
+                bob += 16 * load
+            elif anim == 'attack_side':
+                bob += track(t, [(0,16),(.22,31),(.36,31),(.62,22),(1,0)])
+                pitch += track(t, [(0,0),(.22,10),(.36,10),(.62,5),(1,0)])
         c=BruteScene(self,(self.ORIGIN[0],self.ORIGIN[1]+bob),pitch)
         near,far=('left','right') if opposite else ('right','left')
         if view=='front':near,far='right','left'
@@ -1295,6 +1323,9 @@ class BruteArt:
         hips=[(x*width,y*body.torso_height) for x,y in hips]
         shoulder_rise=-8. if body.torso_form=='arched' and view=='front' else -3. if body.torso_form=='arched' and view=='quarter' else 0.
         shoulders=[(x*width,(y+shoulder_rise)*body.torso_height) for x,y in shoulders]
+        if view == 'side' and anim == 'attack_side' and self.spec.motion.club_turn:
+            turn = self.spec.motion.club_turn * track(t, [(0,0),(.105,1),(.42,1),(.75,0),(1,0)])
+            shoulders = [(x * (1 - turn), y) for x, y in shoulders]
         feet=[(x*width*body.stance_width,y*body.leg_length) for x,y in feet]
         ids=(far,near)
         def draw_leg(j):
@@ -1346,6 +1377,9 @@ class BruteArt:
                     elif anim=='attack_side':
                         gx=track(t,[(0,-25),(.105,76),(.20,67),(1,rest_x)])
                         gy=track(t,[(0,-44),(.105,-52),(.20,-38),(1,rest_y)])
+                        if self.spec.low_punch:
+                            gx = track(t, [(0,-25),(.16,58),(.30,77),(.44,70),(1,rest_x)])
+                            gy = track(t, [(0,-44),(.16,-16),(.30,-5),(.44,-4),(1,rest_y)])
             gx*=width
             base_sy=sy/body.torso_height
             arm_reach=sum(self.ARMS)/80.
@@ -1389,8 +1423,8 @@ class BruteArt:
             other=j<2;view='quarter' if j in (1,3) else 'side'
             im=self.paint(view,'idle',0.,other)
             return rigdoc.mirrored_canvas(im) if other else im
-        if anim=='club_drop':
-            startup=self.spec.club_startup_frames
+        if anim in ('club_drop', 'low_punch'):
+            startup = self.spec.club_startup_frames if anim == 'club_drop' else 10
             if i<startup:
                 anim,n='windup',startup
             else:
