@@ -19,13 +19,17 @@ from ...authoring.rig import (
 from ...core.curves import bezier_segments
 from ._replicator_radical_art import floating_actor
 from ...core.measure import body_metrics_for_box
+from ..projectiles.halmos_square import INK_DARK, PAPER, paint_square
 
 TARGET_NAME = 'truth_elemental'
 FRAME_SIZE = (320, 256)
 CENTER = (146., 124.)
+BODY_BOX = (100, 48, 195, 202)
+# The frame position of the muzzle normalized in the character catalog.
+PROOF_MUZZLE = (203., 132.)
 WINDUP, FIRE, RECOVERY = .68, .18, .90
 ROWS = [('idle', 24, 60), ('walk', 24, 50), ('run', 24, 40),
-        ('notice', 10, 60), ('aim', 22, 31), ('windup', 22, 31),
+        ('notice', 10, 60), ('aim', 22, 34), ('windup', 22, 34),
         ('shoot', 6, 30), ('hit', 10, 55), ('death', 24, 55)]
 LOOPS = {'idle', 'walk', 'run'}
 TRAITS = ['elemental', 'truth', 'logic', 'proof']
@@ -46,8 +50,6 @@ ACTOR_METADATA['animation_bindings'].update({
 EDGE = '#15131e'
 INK = '#454158'
 INK_LIGHT = '#676079'
-INK_DARK = '#15131e'
-PAPER = '#eadcc0'
 PAPER_SHADOW = '#a89c87'
 WHITE = '#fff4d9'
 TEAL = '#8ccbbf'
@@ -158,16 +160,6 @@ def _glyph(c,P,q):
     c.line([P(*v) for v in mouth],WHITE,2.6)
 
 
-def _square(c,P,x,y,side, *, accent=0.):
-    # A filled Halmos mark. Its paper keyline makes black visible in the
-    # darker rooms without turning it into a hollow square.
-    r=side/2
-    corners=[(x-r,y-r),(x+r,y-r),(x+r,y+r),(x-r,y+r)]
-    c.poly([P(*v) for v in corners],INK_DARK,PAPER,2.0)
-    if accent>0:
-        c.line([P(x-r-3,y-r),P(x-r-3,y+r)],TEAL,1.6*accent+.6)
-
-
 def _render_frame(anim,i,n):
     q=pose(anim,i,n)
     a,p,d=q.align,q.cycle,q.death
@@ -179,7 +171,7 @@ def _render_frame(anim,i,n):
         if s<=0: return c.finish()
         r=track(d,[(.54,22),(.72,23),(1,12)])
         def S(x,y): return add(CENTER,(x,y))
-        _square(c,S,0,0,r)
+        paint_square(c,S,(0,0),r)
         im=c.finish();im.putalpha(im.getchannel('A').point(lambda v:round(v*s)))
         return im
     shrink=1-track(d,[(0,0),(.20,0),(.54,.85)])
@@ -196,8 +188,8 @@ def _render_frame(anim,i,n):
     sway=math.sin(p)
     # Parentheses actually form () rather than containing a generic orb.
     # The empty interior is deliberate: () is the unit inhabitant itself.
-    left=mix((-44.,20.+4*sway),(43.-5*q.flash,-1.),a)
-    right=mix((46.,22.-4*sway),(75.+5*q.flash,-1.),a)
+    left=mix((-44.,20.+4*sway),(43.-5*q.flash,10.),a)
+    right=mix((46.,22.-4*sway),(75.+5*q.flash,10.),a)
     # Sweep under the stem on the way to the witness, as if a line of
     # notation is being assembled. Keep the far stroke behind the body.
     left=add(left,(0.,39*math.sin(math.pi*a)))
@@ -206,26 +198,29 @@ def _render_frame(anim,i,n):
     _glyph(c,P,q)
     _paren(c,P,right,size,9*(1-a)-4*sway*(1-a),-1,charge=a)
     if a>.05:
-        # Two short proof-rule strokes guide the eye to the witness. They
-        # appear only during the final part of the aim, at the muzzle.
+        # The proof rules show the shot's height as the stem moves.
         strength=track(a,[(0,0),(.48,0),(1,1)])
-        x,y=59.,-1.
+        x,y=PROOF_MUZZLE
         if strength>.02 and q.flash<=.02:
-            w=11*strength
-            c.line([P(x-w,y+19),P(x+w,y+19)],PAPER_SHADOW,1.5)
-            c.line([P(x-w*.7,y-19),P(x+w*.7,y-19)],TEAL,1.4)
-        if q.flash>.02:
-            _square(c,P,x,y,18+7*q.flash,accent=q.flash)
-            for dx,dy in [(-1,-1),(1,-1),(1,1),(-1,1)]:
-                inner=12+3*q.flash;outer=inner+8*q.flash
-                c.line([P(x+dx*inner,y+dy*inner),P(x+dx*outer,y+dy*outer)],PAPER,1.5)
+            reach=90*strength
+            c.line([(x-14,y-9),(x+reach,y-9)],TEAL,2.5)
+            c.line([(x-14,y+9),(x+reach*.72,y+9)],PAPER,2.5)
+        if q.flash > .02:
+            inner = 12 + 3 * q.flash
+            outer = inner + 11 * q.flash
+            for dx, dy in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
+                c.line(
+                    [(x + dx * inner, y + dy * inner), (x + dx * outer, y + dy * outer)],
+                    WHITE,
+                    1.5 + 3 * q.flash,
+                )
     im=c.finish()
     return im
 
 
 def _metrics(fw,fh):
     # Preserve the original gameplay body box, excluding detached glyphs.
-    return body_metrics_for_box((100,48,195,202),fw,fh)
+    return body_metrics_for_box(BODY_BOX,fw,fh)
 
 
 def render(out_dir: str | Path, **opts):
