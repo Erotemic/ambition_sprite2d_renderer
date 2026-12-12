@@ -16,6 +16,7 @@ from ...authoring.rig import (add, sub, mul, rotate_point as rot, frame_phase,
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import sample_step
 from ...core.curves import bezier, catmull_rom_path
+from ...core.slash_envelope import convex_hull
 from ._rat_parts import limb_segment
 from ._dragon_family import DragonArt, WingedDragonPalette, STANCE, LOOPS, chain
 
@@ -35,6 +36,9 @@ TAIL_RADII = (24., 22., 19., 15., 11., 7.5, 4.5, 1.8)
 NECK_LENGTHS = (31., 29., 27.)
 NECK_RADII = (26., 24., 21., 17.)
 BREATH_RELEASE = 3
+CLAW_BITE_FRAME_MS = 65
+CLAW_CONTACT = range(8, 11)
+BITE_CONTACT = range(13, 16)
 
 
 @dataclass(frozen=True)
@@ -79,6 +83,9 @@ class TerrestrialDragonArt(DragonArt):
         super().__init__(spec, flight=spec.winged)
         # Retain the original dragon/drake animation vocabulary and timing.
         base = BASE_ROWS if spec.winged else [row for row in BASE_ROWS if row[0] not in ('brain_windup', 'shoot', 'fire_breath')]
+        if spec.winged:
+            base = [(name, 24, CLAW_BITE_FRAME_MS) if name == 'attack_side' else (name, count, ms)
+                    for name, count, ms in base]
         self.base_rows = base + (FLIGHT_ROWS if spec.winged else [])
         self.mirror_of = {a+'~mirrored': a for a, _, _ in self.base_rows if a != 'turnaround'}
         self.ROWS = self.base_rows + [(a+'~mirrored', n, ms) for a, n, ms in self.base_rows if a != 'turnaround']
@@ -103,7 +110,7 @@ class TerrestrialDragonArt(DragonArt):
         )
         self.ACTOR_METADATA['gameplay_description'] = 'Authored locomotion and attack visuals only; flight, breath, attacks, collision, and AI are game-owned.'
         if spec.winged:
-            self.ACTOR_METADATA['gameplay_description'] = 'The dragon raises its wings, lowers its head and releases a large fireball. It swipes with its claws at close range.'
+            self.ACTOR_METADATA['gameplay_description'] = 'The dragon raises its wings, lowers its head and releases a fireball. At close range it rakes with one forepaw, then bites.'
 
     def torso(self,c,root,pitch,view):
         p=self.p
@@ -351,7 +358,7 @@ class TerrestrialDragonArt(DragonArt):
             u=math.sin(math.pi*t)
             if anim=='notice':head=-17*u;jaw=8*u;spread=.30*u
             elif anim=='windup':head=-30*u;jaw=30*u;pitch=-5*u;spread=.55*u
-            elif anim=='attack_side':attack=u;head=24*u;jaw=36*u;pitch=7*u
+            elif anim=='attack_side' and not p.winged:attack=u;head=24*u;jaw=36*u;pitch=7*u
             elif anim=='brain_windup':
                 brace = smooth_track(t, [(0.,0.),(.26,.64),(.58,1.),(1.,1.)])
                 head = smooth_track(t, [(0.,0.),(.24,-18.),(.62,29.),(1.,29.)])
@@ -375,6 +382,14 @@ class TerrestrialDragonArt(DragonArt):
     def scene(self,anim,i,n,view='side'):
         p=self.p;t=frame_phase(i,n,anim in LOOPS);w=math.tau*t
         bob,pitch,head,jaw,spread,flap,dead,recoil,attack=self.state(anim,t)
+        claw_bite = p.winged and anim == 'attack_side'
+        if claw_bite:
+            seconds = i * CLAW_BITE_FRAME_MS / 1000
+            head = smooth_track(seconds, [(0, 0), (.39, -18), (.61, -10), (.78, 22), (.91, 37), (1.02, 31), (1.39, 0)])
+            jaw = smooth_track(seconds, [(0, 4), (.61, 5), (.79, 35), (.85, 30), (.94, 0), (1.07, 0), (1.42, 4)])
+            pitch = smooth_track(seconds, [(0, 0), (.39, -5), (.60, 6), (.76, 3), (.93, 10), (1.42, 0)])
+            bob = smooth_track(seconds, [(0, 0), (.38, 3), (.61, 5), (.8, 1), (.98, 8), (1.42, 0)])
+            attack = smooth_track(seconds, [(0, 0), (.67, 0), (.85, .85), (.98, 1), (1.35, 0)])
         c=PartScene(self,subpixel=True)
         ground_y=GROUND-12.; root=(CX,GROUND-(80. if p.low else 87.)+bob)
         f=view=='front';q=view=='quarter'; moving=anim in ('walk','run')
@@ -417,6 +432,15 @@ class TerrestrialDragonArt(DragonArt):
                 target=add(sh,(-19 if fore else 8,40 if fore else 34));pa=-22 if fore else 13
             elif dead:
                 target=(CX+x+(30 if fore else -25)*dead,ground_y+depth-2*dead);pa=8*dead
+            elif claw_bite and fore and near:
+                forward = smooth_track(seconds, [(0, 0), (.39, -17), (.52, 13), (.585, 42), (.65, 45), (.76, 23), (.85, 0)])
+                lift = smooth_track(seconds, [(0, 0), (.39, 44), (.52, 30), (.585, 23), (.65, 13), (.76, 6), (.85, 0)])
+                target = add(target, (forward, -lift))
+                pa = smooth_track(seconds, [(0, 0), (.39, -23), (.52, -9), (.65, 17), (.85, 0)])
+            elif p.winged and anim == 'windup' and fore and near:
+                load = smooth_track(t, [(0, 0), (.58, .85), (1, 1)])
+                target = add(target, (-17 * load, -44 * load))
+                pa = -23 * load
             elif anim=='attack_side' and fore and near:
                 target=add(target,(35*attack,-30*attack));pa=12*attack
             self.leg(c,name,sh,target,fore,near,view,pa)
@@ -454,6 +478,24 @@ class TerrestrialDragonArt(DragonArt):
 
     def pose(self,anim,i,n,view='side'):
         return self.scene(anim,i,n,view).finish(ground_lock=anim in ('death','death_idle'))
+
+    def claw_bite_hitbox(self):
+        count = next(count for row, count, _ in self.base_rows if row == 'attack_side')
+        frames = [{'poly': []} for _ in range(count)]
+        claw = {'near_fore_paw': [(-4, -5), (13, -5), (25, 3), (23, 9), (8, 11), (-4, 7)]}
+        bite = {
+            'head': [(27, -16), (59, -16), (72, 1), (60, 13), (28, 14)],
+            'jaw': [(27, -8), (67, -1), (60, 13), (27, 19)],
+        }
+        for active_frames, outlines in ((CLAW_CONTACT, claw), (BITE_CONTACT, bite)):
+            for index in active_frames:
+                scene = self.scene('attack_side', index, count)
+                frames[index]['poly'] = convex_hull(
+                    add(tuple(x / scene.s for x in part.at), rot(point, part.degrees))
+                    for part in scene.ops if part.name in outlines
+                    for point in outlines[part.name]
+                )
+        return {'frames': frames, 'poly': convex_hull(point for frame in frames for point in frame['poly'])}
 
     def render_frame(self, row, index, count):
         # Keep the original ground-lock for the collapse poses; all other
