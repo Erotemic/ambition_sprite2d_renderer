@@ -13,6 +13,7 @@ from ._magic_character_art import metadata, publish
 TARGET_NAME='will_o_the_wisp'
 FRAME_SIZE=(220,192)
 ROWS=[('idle',16,95),('walk',16,75),('notice',8,80),('windup',12,65),('attack_side',36,37),('hit',8,70),('death',18,75)]
+ROWS.append(('flare_dart',29,50))
 ACTOR_METADATA=metadata(TARGET_NAME,"Will-o'-the-Wisp",'Small','Floating','Light','Fly',['flame','spirit'], 'A floating blue-green ghost flame with a warm luminous core and a mischievous face. It drifts in the Starless Hollow, flares amber and darts at travellers. Its glowing tails are procedural curves, not void matter.',True)
 WINDUP,ACTIVE,RECOVER=.55,.23,.65
 
@@ -27,6 +28,13 @@ def _render_frame(anim,i,n):
         hot=track(t,[(0,.87),(a,.87),(a+.04,1),(b,1),(.9,0),(1,0)])
         tilt=track(t,[(0,-14),(a,-14),(a+.055,45),(b,38),(.88,-3),(1,0)])
         stretch=track(t,[(0,-.11),(a,-.11),(a+.055,.32),(b,.28),(1,0)]);gape=hot;drift=12*max(0,stretch)
+    if anim=='flare_dart':
+        bob=0.
+        hot=track(i,[(0,.45),(6,.85),(10,1.),(13,1.),(18,.12),(28,0.)])
+        tilt=track(i,[(0,-9),(6,-18),(9,-18),(11,31),(13,31),(23,0)])
+        stretch=track(i,[(0,0),(6,-.20),(9,-.20),(11,.36),(13,.31),(24,0)])
+        gape=hot
+        drift=12*max(0,stretch)
     if anim=='hit':tilt=-28*math.sin(math.pi*t);stretch=-.13;blink=True;gape=.4;drift=-6*math.sin(math.pi*t)
     if anim=='death':fade=track(t,[(0,1),(.25,1),(.99,0)]);stretch=-.4*t;tilt=-30*t;gape=.3;blink=True
     d=Canvas(FRAME_SIZE);center=(110+drift,105+bob)
