@@ -20,6 +20,7 @@ _GENERATORS = {
     "goblin_enemy": ("goblin_side", "GoblinEnemyGenerator", {}),
     "goblin_spear_enemy": ("goblin_side", "GoblinEnemyGenerator", {"spear": True}),
     "goblin_heavy_enemy": ("goblin_side", "GoblinEnemyGenerator", {"heavy": True}),
+    "goblin_bruiser_enemy": ("goblin_side", "GoblinEnemyGenerator", {"heavy": True, "bruiser": True}),
     "robot": ("robot_side", "SideRobotGenerator", {}),
     "sandbag": ("sandbag", "SandbagGenerator", {}),
     "toon": ("toon_side", "ToonSideGenerator", {}),

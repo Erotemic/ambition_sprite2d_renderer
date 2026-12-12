@@ -404,7 +404,7 @@ class SideGoblinGenerator(CharacterGenerator):
     #: Kicks hit with the near foot, the bite with the snout.
     KICKS = frozenset({"attack_down", "air_back", "air_down", "dirt_kick", "dive_stomp"})
     BITES = frozenset({"pummel", "dash_attack"})
-    PUNCHES = frozenset({"jab_2"})
+    PUNCHES = frozenset({"jab_2", "forearm_check"})
     #: Rows whose speed lines stream vertically.
     DESCENDING = frozenset({"air_down", "dive_stomp", "meteor"})
     VERTICAL = DESCENDING | {"scramble_leap", "spring_pounce"}
@@ -876,6 +876,7 @@ class SideGoblinGenerator(CharacterGenerator):
             points: List[Point] = []
             frame_shapes = [{} for _ in range(frames)] if name in {
                 "tilt_forward", "attack_up", "air_forward", "dash_attack", "scrap_flail",
+                "club_sweep", "forearm_check",
                 *SMASH_CONTACT, *AERIAL_CONTACT,
             } else None
             weapon = (name not in self.KICKS | self.BITES | self.PUNCHES and name != "shoulder_check" and
@@ -1259,16 +1260,22 @@ class SideGoblinGenerator(CharacterGenerator):
 class GoblinEnemyGenerator(SideGoblinGenerator):
     """Use the goblin rig with dedicated ground-combat timing and poses."""
 
-    def __init__(self, heavy=False, spear=False):
+    def __init__(self, heavy=False, spear=False, bruiser=False):
         from . import _goblin_enemy_motion as enemy
         self.heavy = heavy
         self.spear = spear
-        self.name = self.target = "goblin_spear_enemy" if spear else "goblin_heavy_enemy" if heavy else "goblin_enemy"
+        if bruiser:
+            self.name = self.target = "goblin_bruiser_enemy"
+        else:
+            self.name = self.target = "goblin_spear_enemy" if spear else "goblin_heavy_enemy" if heavy else "goblin_enemy"
         self._attack = enemy.attack_pose(heavy, spear)
         self._secondary_attacks = {}
         if spear:
             self._secondary_attacks["spear_butt"] = enemy.spear_butt_pose()
-        if heavy:
+        if bruiser:
+            self._secondary_attacks["club_sweep"] = enemy.club_sweep_pose()
+            self._secondary_attacks["forearm_check"] = enemy.forearm_check_pose()
+        elif heavy:
             self._secondary_attacks["shoulder_check"] = enemy.shoulder_check_pose()
         self._locomotion = enemy.transitions(heavy, spear)
         self._reactions = enemy.reactions(heavy, spear)
