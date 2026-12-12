@@ -24,7 +24,12 @@ from . import _history_steppe_kit as H
 
 TARGET_NAME = "monsoon_squall"
 FRAME_SIZE = (128, 128)
-ROWS = K.ENEMY_ROWS
+ROWS = [
+    ("brain_windup", 20, 33) if row == "windup"
+    else ("shoot", 8, 33) if row == "attack_side"
+    else (row, count, ms)
+    for row, count, ms in K.ENEMY_ROWS
+]
 
 ACTOR_METADATA = K.enemy_metadata(
     TARGET_NAME, "Monsoon Squall", "Amorphous", "Small", "Light", "Float", ["history", "monsoon", "cloud", "weather", "floating"],
@@ -79,14 +84,15 @@ def _render_frame(anim: str, i: int, n: int):
         eyes, alarm, mouth, bolts, dark = "wide", True, "o", 0.8 * k, 0.3 * k
         cy -= 4.0 * k
         sy = 1.0 + 0.08 * k
-    elif anim == "windup":
-        sx, sy = 1.12 + 0.02 * math.sin(cyc * 2.0), 1.08
-        dark, cheeks, mouth, eyes, lean = 1.0, 1.0, "shut", "narrow", -8.0
-        bolts = 0.6 + 0.4 * math.sin(cyc * 3.0)
-        cx -= 3.0
+    elif anim == "brain_windup":
+        charge = min(1.0, 1.35 * t)
+        sx, sy = 1.0 + .12 * charge, 1.0 + .08 * charge
+        dark, cheeks, mouth, eyes, lean = charge, charge, "shut", "narrow", -8.0 * charge
+        bolts = charge * (0.6 + 0.4 * math.sin(cyc * 3.0))
+        cx -= 3.0 * charge
         drip = 0
-    elif anim == "attack_side":
-        spit = math.sin(math.pi * min(1.0, t * 1.4))
+    elif anim == "shoot":
+        spit = (1.0 - t) ** 2
         jet = spit
         kick = spit
         lean, mouth, eyes, dark = -12.0 * spit, "wide", "narrow", 1.0 - 0.6 * t
@@ -173,20 +179,9 @@ def _render_frame(anim: str, i: int, n: int):
         f.ellipse(mx + 1.0, my, 3.4, 3.0, H.SEPIA_INK, body=False)
 
     if jet > 0.05:
-        # The jet of rain, out of its mouth to the front.
-        x0, y0 = P(10.0, 8.0)
-        reach = 14.0 + 44.0 * jet
-        end = min(118.0, x0 + 8.0 + reach)
-        # A spray that widens as it goes, and drops in it.
-        f.glow_poly([(x0 + 4.0, y0 - 2.0), (end, y0 - 6.0), (end, y0 + 10.0), (x0 + 4.0, y0 + 2.0)], K.alpha(RAIN_LIGHT, 0.35 * jet))
-        for k in range(12):
-            u = k / 11.0
-            x = x0 + 8.0 + reach * u
-            y = y0 + 2.0 * u * u * 4.0 + rng.uniform(-1.0, 1.0) * (1.0 + 5.0 * u)
-            if x < 118.0:
-                drop = K.turn([(x - 4.4, y), (x, y - 2.0), (x + 2.8, y), (x, y + 2.0)], x, y, 8.0)
-                f.poly(K.grow(drop, 0.6), RAIN_EDGE, body=False)
-                f.poly(drop, RAIN, body=False)
+        # The projectile supplies the travel direction. Keep the mist at the mouth.
+        for dx, dy in ((1, -4), (5, 0), (1, 5)):
+            _drop(f, mx + dx, my + dy, .62, .75 * jet)
     if shed > 0.05:
         # Rain shaken out of it, all round.
         for k in range(int(6 + 6 * shed)):
