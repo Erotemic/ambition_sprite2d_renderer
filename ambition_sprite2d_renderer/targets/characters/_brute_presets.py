@@ -43,13 +43,13 @@ BOG_SKIN = Skin('#64805b','#a0b38a','#3d5c41','#4c674a','#819b70','#779466',
 ONI = BruteSpec('oni_gatekeeper','Oni Gatekeeper',
     description='A broad red oni with ivory horns, tusks, wild hair, tiger cloth, prayer beads, rope belt and kanabo.',
     gameplay_description='A heavy club wielder. May be a town resident or a hostile guard. Raises the club, strikes, then recovers.',
-    club_startup_frames=12, motion=Motion(club_turn=.9), contact_frames=(14,17))
+    club_startup_frames=12, motion=Motion(strike_turn=.9), contact_frames=(14,17))
 ONI_BLUE = replace(ONI,name='oni_blue',display='Blue Oni',skin=BLUE,hair=WHITE_HAIR,
     body=Body(width=.94,depth=.95,head_width=.92,arm_bulk=.96,leg_bulk=.96),
     face=Face(left_horn=None,right_horn=None,center_horn=Horn(1.10,.90,-.42,'brow'),
               left_tusk=.74,right_tusk=.74,beard=False),
     sash=OXBLOOD,outfit=Outfit(sash_side=-1,beads=False,stripe_positions=(.15,.40,.68,.88)),
-    equipment='none', club_startup_frames=0, low_punch=True, motion=Motion(), contact_frames=(12,14),
+    equipment='none', club_startup_frames=0, unarmed_strike='low_punch', motion=Motion(), contact_frames=(12,14),
     gameplay_description='Bends the knees and drives a low punch.',
     description='A blue, white-haired oni with a single central horn and no carried weapon.')
 ONI_GREEN = replace(ONI,name='oni_green',display='Green Oni',skin=GREEN,horn=DARK_HORN,
@@ -100,8 +100,14 @@ ORC = BruteSpec('orc','Orc','orc',skin=GREEN,hair=BROWN_HAIR,cloth=OXBLOOD,hide=
     outfit=Outfit(sash_width=.80,sash_side=-1,beads=False,earrings=False,stripe_positions=(),belt='leather',wraps=True),
     equipment='club',carry='ready',mass='Medium',description='A leaner, pointed-eared green orc with an underbite, short hair, leather and a hardwood club.')
 
-PRESETS=(ONI,ONI_BLUE,ONI_GREEN,replace(OGRE,club_startup_frames=12),
-         CYCLOPS,TROLL,replace(ORC,club_startup_frames=7))
+PRESETS=(
+    ONI, ONI_BLUE, ONI_GREEN, replace(OGRE, club_startup_frames=12),
+    replace(CYCLOPS, club_startup_frames=13, motion=replace(CYCLOPS.motion, strike_turn=.9),
+            contact_frames=(16,20), gameplay_description='Lifts the stone club and drops its head in front.'),
+    replace(TROLL, unarmed_strike='rake', motion=replace(TROLL.motion, strike_turn=.75), contact_frames=(15,18),
+            gameplay_description='Pulls one hand back and rakes forward with its long arm.'),
+    replace(ORC, club_startup_frames=7),
+)
 
 
 CYCLOPS_HIGHLAND = replace(CYCLOPS,name='cyclops_highland',display='Highland Cyclops',skin=ASH,
