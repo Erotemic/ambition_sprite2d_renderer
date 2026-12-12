@@ -89,6 +89,8 @@ ROWS: List[Tuple[str, int, int]] = [
     ("sand_burst", 9, 48),
     ("sand_whorl", 12, 70),
     ("shadow_wisp", 12, 76),
+    ("ward_trace", 10, 48),
+    ("ward_pulse", 7, 24),
 ]
 
 LOOPS = {
@@ -328,6 +330,24 @@ EFFECT_SPECS: Dict[str, dict] = {
         blend="alpha_or_additive",
         tint="safe_to_tint",
         size=112,
+    ),
+    "ward_trace": _spec(
+        "ritual_magic",
+        "Show the boundary of a ward before its pulse.",
+        placement="effect_origin",
+        orientation="screen_or_world_aligned",
+        blend="alpha_or_additive",
+        tint="safe_to_tint",
+        size=104,
+    ),
+    "ward_pulse": _spec(
+        "ritual_magic",
+        "Light the ward boundary during contact.",
+        placement="effect_origin",
+        orientation="screen_or_world_aligned",
+        blend="alpha_or_additive",
+        tint="safe_to_tint",
+        size=104,
     ),
     "magic_seal_break": _spec(
         "ritual_magic",
@@ -803,6 +823,20 @@ def _rune_circle(c: Effect,p: float,origin: Point) -> None:
         c.line(pts+[pts[0]],CYAN,.8,.92)
     c.glint(origin,7.8*pulse,CYAN,.9,angle=phase)
 
+def _ward(c: Effect, p: float, origin: Point, *, pulse: bool) -> None:
+    if pulse:
+        power = fade(p, 0.68)
+        c.glow(origin, 38, VIOLET, 0.36 * power)
+        c.ring(origin, 45, 4.6, PINK, 0.93 * power, core=WHITE[:3])
+        c.ring(origin, 15 + 27 * p, 3.2, VIOLET, 0.76 * power, core=PINK)
+        return
+    power = 0.62 + 0.27 * p
+    c.ring(origin, 45, 2.7, VIOLET, power, core=PINK)
+    c.ring(origin, 36, 1.3, VIOLET, 0.54, phase=-math.tau * p / 4.0, count=4)
+    for i in range(4):
+        angle = i * math.tau / 4.0
+        c.line([polar(origin, angle, 37), polar(origin, angle, 45)], PINK, 2.6, power)
+
 
 def _rune_break(c: Effect,p: float,origin: Point,seal: bool) -> None:
     q=_ease_out(p); opacity=fade(p,.51)
@@ -1046,6 +1080,8 @@ DRAWERS = {
     'sand_burst': _sand_burst,
     'sand_whorl': _sand_whorl,
     'shadow_wisp': _shadow_wisp,
+    'ward_trace': partial(_ward, pulse=False),
+    'ward_pulse': partial(_ward, pulse=True),
 }
 
 

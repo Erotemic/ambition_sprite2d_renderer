@@ -1471,6 +1471,31 @@ _move("bow_shove", [
     (11/14, {**BOW_BRACE, "by": 10.0, "bx": -1.0, "fleg": g(-11.0), "nleg": g(24.0, 4.0)}),
     (1.0, HOME),
 ])
+
+STAFF_RAISED = S(bx=-3.0, by=2.0, tilt=-12.0, head=-6.0,
+                 nu=-79.0, nl=-54.0, wa=-91.0, fu=33.0, fl=-22.0, fz=1.0,
+                 nleg=g(16.0), fleg=g(-12.0), squint=0.65)
+STAFF_POINT = S(bx=2.0, by=7.0, tilt=18.0, head=5.0,
+                nu=12.0, nl=-7.0, wa=17.0, fu=-5.0, fl=-24.0, fz=1.0,
+                nleg=g(16.0), fleg=g(-12.0), squint=0.7)
+_move("staff_ward", [
+    (0.0, HOME),
+    (3/21, {**STAFF_RAISED, "fx__charge": 0.9}),
+    (6/21, {**STAFF_POINT, "fx__charge": 0.65}),
+    (11/21, {**STAFF_POINT, "fx__charge": 0.95}),
+    (12/21, {**STAFF_POINT, "wa": 24.0, "by": 9.0, "fx__charge": 0.0, "ease": "in"}),
+    (15/21, {**STAFF_POINT, "nu": 28.0, "nl": 22.0, "wa": 47.0, "fx__charge": 0.0}),
+    (1.0, HOME),
+])
+_move("staff_knock", [
+    (0.0, HOME),
+    (4/14, STAFF_RAISED),
+    (5/14, STAFF_RAISED),
+    (6/14, {**STAFF_POINT, "wa": 24.0, "mouth": 0.6, "ease": "hold"}),
+    (7/14, {**STAFF_POINT, "wa": 34.0, "nleg": g(16.0)}),
+    (10/14, {**STAFF_POINT, "nu": 33.0, "nl": 20.0, "wa": 65.0, "mouth": 0.0}),
+    (1.0, HOME),
+])
 _move("item_pickup", [
     (0.0, {}),
     (0.4, {**CROUCH, "by": 16.0, "tilt": 40.0, "head": 24.0, "fu": 80.0, "fl": 85.0, "ease": "out"}),
