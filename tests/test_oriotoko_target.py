@@ -37,10 +37,11 @@ def test_opening_and_transition():
     assert o.pose('portal_open', 8, 9) == o.pose('portal_idle', 0, 6)
     assert o.pose('portal_close', 0, 9) == o.pose('portal_idle', 0, 6)
     assert o.pose('portal_close', 8, 9).opening == 0
-    assert o.pose('windup', 0, 7) == o.pose('attack_side', 0, 21)
-    for i in range(7):
-        assert o.pose('windup', i, 7) == o.pose('attack_side', i, 21)
-    assert max(o.pose('attack_side', i, 21).opening for i in range(21)) == 1
+    windup_n = next(n for row, n, _ in o.ROWS if row == 'windup')
+    attack_n = next(n for row, n, _ in o.ROWS if row == 'attack_side')
+    for i in range(windup_n):
+        assert o.pose('windup', i, windup_n) == o.pose('attack_side', i, attack_n)
+    assert max(o.pose('attack_side', i, attack_n).opening for i in range(attack_n)) == 1
     closed = np.asarray(o.view_frame(o.Pose(), 0.))
     opened = np.asarray(o.view_frame(o.Pose(opening=1), 0.))
     # The area below the eyes is dark at rest. Light appears inside the cut.
