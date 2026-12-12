@@ -73,6 +73,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("ink_drop", 4, 70),
     ("rock", 4, 80),
     ("bolt", 4, 60),
+    ("optic_pulse", 4, 60),
     ("lich_bolt", 4, 60),
     ("fireball_charged", 6, 50),
     ("fireball_overcharged", 6, 45),
@@ -431,6 +432,8 @@ def _rock(frame: int) -> Image.Image:
 
 _BOLT = ((74, 30, 120, 235), (146, 70, 214, 255), (226, 150, 255, 255),
          (255, 240, 255, 255), (236, 170, 255))
+_OPTIC_PULSE = ((104, 24, 43, 235), (226, 42, 78, 255), (255, 130, 150, 255),
+                (255, 239, 235, 255), (255, 151, 163))
 _LICH_BOLT = ((31, 80, 77, 245), (54, 140, 126, 255), (141, 226, 191, 255),
               (222, 255, 220, 255), (141, 226, 191))
 
@@ -523,6 +526,7 @@ _DRAW: Dict[str, Callable[[int, int], Image.Image]] = {
     "ink_drop": lambda i, n: _ink_drop(_phase(i, n)),
     "rock": lambda i, n: _rock(i),
     "bolt": lambda i, n: _bolt(_phase(i, n)),
+    "optic_pulse": lambda i, n: _bolt(_phase(i, n), _OPTIC_PULSE),
     "lich_bolt": lambda i, n: _bolt(_phase(i, n), _LICH_BOLT),
     "fireball_charged": lambda i, n: _fireball_charged(_phase(i, n)),
     "fireball_overcharged": lambda i, n: _fireball_overcharged(_phase(i, n)),

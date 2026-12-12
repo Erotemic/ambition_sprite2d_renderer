@@ -24,7 +24,7 @@ from ...authoring.part_scene import PartScene
 
 TARGET_NAME = "attention_head"
 FRAME_SIZE = (96, 96)
-ROWS = K.ENEMY_ROWS
+ROWS = (*K.ENEMY_ROWS, ("optic_pulse", 20, 50))
 LOOPS = {"idle", "walk"}
 # Preserve the original 56 x 49 logical body contract. Rotor guards and the
 # reticle are visual appendages, not an enlargement of the drone's core body.
@@ -123,6 +123,14 @@ def pose(animation: str, i: int, n: int) -> Pose:
             x=-2.0 * recoil, y=-1.0 * recoil, tilt=-5.0 * recoil,
             gaze=5.2, focus=1.0, rotor=cyc * 8.0,
             rotor_blur=1.0, recoil=recoil, bolt=launch,
+        )
+    if animation == "optic_pulse":
+        focus = _track(i, [(0, .85), (6, 1.), (9, .74), (19, .12)])
+        recoil = _track(i, [(0, 0.), (5, 0.), (6, 1.), (12, 0.)])
+        return Pose(
+            x=-3.0 * recoil, y=-1.0 * recoil, tilt=-6.0 * recoil,
+            gaze=5.2 * focus, focus=focus, rotor=cyc * 8.0,
+            rotor_blur=.75 + .25 * focus, recoil=recoil,
         )
     if animation == "hit":
         flinch = math.sin(math.pi * t)
@@ -325,6 +333,12 @@ def _draw_frame(animation: str, i: int, n: int):
         c.oval((-2.2,-2.8),1.45,1.8,_rgba("#fff8f5",optic_fade),None)
         c.disk((2.2,1.9),.7,_rgba("#fff8f5",optic_fade*.8),None)
     _part(scene,"eye_glint",round(optic_fade,2),eye_center,body_angle,glint_art)
+    if animation == "optic_pulse" and p.recoil > .08:
+        bloom = p.recoil
+        _part(scene, "optic_flash", round(bloom, 2), eye_center, body_angle, lambda c: (
+            c.disk((0, 0), 7.0 * bloom, _rgba(IRIS_LIGHT, .68 * bloom), None),
+            c.disk((2, 0), 3.4 * bloom, _rgba("#fff0ed", bloom), None),
+        ))
 
     # The lid is normally a slim armored brow. It closes over the optic on a
     # hit or shutdown rather than shrinking the entire eye artwork.
@@ -417,6 +431,7 @@ TRACK_PARENTS = {
     "eye_iris": "eye_socket",
     "eye_pupil": "eye_iris",
     "eye_glint": "eye_iris",
+    "optic_flash": "eye_socket",
     "eye_lid": "shell",
     "antenna": "shell",
     "antenna_tip": "antenna",
