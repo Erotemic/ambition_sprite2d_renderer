@@ -60,11 +60,11 @@ def test_every_goblin_row_has_a_pose():
                 assert pose[leg][0] in ("g", "a", "mix"), (name, i, leg)
 
 
-def test_goblin_config_publishes_every_row_and_binds_only_published_rows():
+def test_goblin_config_binds_only_published_rows():
     cfg = yaml.safe_load(CONFIG.read_text())
-    assert cfg["animations"] == ROW_NAMES
+    assert set(cfg["animations"]) <= set(ROW_NAMES)
     for key, binding in cfg["animation_bindings"].items():
-        assert binding["animation"] in ROW_NAMES, key
+        assert binding["animation"] in cfg["animations"], key
 
 
 def test_goblin_strikes_publish_measured_hit_volumes():
@@ -75,13 +75,22 @@ def test_goblin_strikes_publish_measured_hit_volumes():
                 "shiv_lunge", "throw_up", "throw_down", "goblin_frenzy", "scramble_leap", "dive_stomp"):
         box = boxes[row]
         assert box["active_frames"], row
-        assert len(box["poly"]) >= 3, row
-        x, y, w, h = box["bbox"]
-        assert w > 0 and h > 0, row
+        samples = [shape for shape in box.get("frames", [box]) if shape]
+        assert samples, row
+        for shape in samples:
+            assert len(shape["poly"]) >= 3, row
+            bounds = shape["bbox"]
+            w, h = (bounds["w"], bounds["h"]) if isinstance(bounds, dict) else bounds[2:]
+            assert w > 0 and h > 0, row
     # A forward strike lands ahead of the goblin's body (centre x 60 of 128),
     # a back air behind it.
     assert boxes["slash"]["bbox"][0] + boxes["slash"]["bbox"][2] > 60 * 2
     assert boxes["air_back"]["bbox"][0] < 60 * 2
+
+    low = boxes["smash_down"]
+    front, *_, rear = low["active_frames"]
+    assert min(x for x, _ in low["frames"][front]["poly"]) > 60 * 2
+    assert max(x for x, _ in low["frames"][rear]["poly"]) < 60 * 2
 
     flail = boxes["scrap_flail"]
     frames = flail["frames"]

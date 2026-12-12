@@ -42,6 +42,13 @@ LEGACY_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("block", 6, 85),
 )
 
+# The first and last active frames of each Smash attack. The end is exclusive.
+SMASH_CONTACT = {
+    "smash_forward": (4, 6),
+    "smash_up": (3, 6),
+    "smash_down": (3, 7),
+}
+
 # Additional attack candidates. The frame windows are half-open and describe
 # authored contact, not the presence of an effect or a runtime AI policy.
 # Keep these separate from the already selected fighter actions.
