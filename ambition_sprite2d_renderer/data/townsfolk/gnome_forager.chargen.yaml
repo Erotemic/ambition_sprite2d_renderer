@@ -97,6 +97,7 @@ game:
   - fight_walk
   - attack_side
   - jab
+  - jab_3
   - hurt
   - death
   - death_idle
