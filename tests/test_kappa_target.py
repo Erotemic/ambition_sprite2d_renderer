@@ -31,8 +31,6 @@ def test_joint_lengths_and_transition():
                         assert math.dist(projected[0],projected[1])<=lengths[0]+1e-6
                         assert math.dist(projected[1],projected[2])<=lengths[1]+1e-6
     assert k.TURN_YAWS[-1]==90
-    for i in range(k.WINDUP_MS//k.SAMPLE_MS):
-        assert k.pose('windup',i,5)==k.pose('attack_side',i,15)
     assert k.pose('bow',9,10)==k.pose('dry_idle',0,4)
     assert k.pose('death',7,8)==k.pose('death_idle',0,1)
 
@@ -70,7 +68,9 @@ def test_recorded_replay():
             ops=record.ops_for(frame)
             assert ops and all(isinstance(op,PaintedPart) for op in ops),(row,i)
             parents = {op.name: op.parent for op in ops if op.bound}
-            assert len(parents) == 16 and parents['crown'] == 'head', (row,i)
+            assert len(parents.keys() - {'sweep_bubbles'}) == 16 and parents['crown'] == 'head', (row,i)
+            if 'sweep_bubbles' in parents:
+                assert parents['sweep_bubbles'] == 'torso'
             rasters=[]; draws=[]
             for op in ops:
                 draws.append(PartDraw(len(rasters),op.world,math.radians(op.degrees),

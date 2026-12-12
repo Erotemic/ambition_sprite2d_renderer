@@ -36,7 +36,7 @@ LEG_LENGTHS = (23., 22.)
 SAMPLE_MS = 80
 WINDUP_MS, ACTIVE_MS, RECOVER_MS = 400, 320, 480
 BASE_ROWS = [('idle',8,120),('walk',10,90),('turnaround',5,90),
-             ('notice',5,80),('windup',5,80),('attack_side',15,80),
+             ('notice',5,80),('attack_side',15,80),('swim_sweep',14,70),
              ('swim',10,90),('bow',10,100),('dry_idle',4,140),
              ('hit',5,80),('death',8,100),('death_idle',1,200)]
 MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS}
@@ -74,6 +74,7 @@ class Pose:
     reach: float=0.
     grasp: float=0.
     swim: float=0.
+    stroke: float=0.
     bow: float=0.
     water: int=3
     blink: bool=False
@@ -103,7 +104,13 @@ def pose(row,i,n):
     if row=='turnaround': return Pose()
     if row=='notice':
         k=math.sin(math.pi*t);return Pose(bob=-4*k,head=-10*k,reach=.2*k)
-    if row in ('windup','attack_side'): return attack_pose(i*SAMPLE_MS)
+    if row=='attack_side': return attack_pose(i*SAMPLE_MS)
+    if row=='swim_sweep':
+        load = track(t, [(0, 0), (.33, 1), (.43, 1), (.53, 0), (1, 0)])
+        sweep = track(t, [(0, 0), (.41, 0), (.53, 1), (.62, 1), (.86, 0), (1, 0)])
+        return Pose(swim=1., bob=4*load-5*sweep, lean=63+10*load-37*sweep,
+                    head=-16+9*sweep, gait=.10+.46*sweep, stride=.45,
+                    stroke=1.10*sweep-.75*load, grasp=.65*load+.18*sweep)
     if row=='swim': return Pose(bob=2*math.sin(q),lean=64+5*math.sin(q),head=-16,
                                 gait=t,swim=1,stride=1,reach=.4*math.sin(q),grasp=.2)
     if row=='bow':
@@ -502,7 +509,8 @@ def arm_chain(p,side):
             shoulder[2]+10+side*3+gait*13+31*p.reach)
     if p.swim:
         q=math.tau*p.gait+(math.pi if side<0 else 0)
-        target=(side*25,shoulder[1]+12+18*math.cos(q),shoulder[2]+20+25*gait)
+        target=(side*25,shoulder[1]+12+18*math.cos(q)-9*p.stroke,
+                shoulder[2]+20+25*gait+29*p.stroke)
     if p.slump:target=(side*24,GROUND-23,shoulder[2]+12)
     return shoulder, *two_bone_ik_spatial(shoulder,target,*ARM_LENGTHS,(side*.42,0.,-1.),
                                          fold_margin=.4,extension_margin=.4)
@@ -580,6 +588,15 @@ def view_frame(p,yaw):
         limb(c,p,yaw,far,True,False,project=project)
     limb(c,p,yaw,near,False,True,project=project)
     limb(c,p,yaw,near,False,False,project=project)
+    if p.stroke > 1.:
+        hand = min((arm_geometry(p,yaw,side)[-1] for side in (-1,1)), key=lambda pt: pt[1])
+        drift = max(0., p.gait-.55)*40.
+        with c.part('sweep_bubbles', at=add(hand,(sign*(9.+drift),-4.)),
+                    parent='torso', key=('sweep_bubbles',sign)):
+            c.line([(0,3),(5*sign,0),(10*sign,-1)],WATER_LT,1.35)
+            c.disk((13*sign,-4),2.2,None,WATER_LT,.95)
+            c.disk((19*sign,-1),1.45,None,WATER_LT,.8)
+            c.disk((23*sign,-6),1.,WATER_LT,None)
     if p.spill:
         # Drops fall in world Y. They do not rotate with the head.
         start=add(h,rot((16*sign,-28),ha))
