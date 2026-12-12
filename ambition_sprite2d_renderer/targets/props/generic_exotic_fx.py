@@ -90,7 +90,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("sand_whorl", 12, 70),
     ("shadow_wisp", 12, 76),
     ("ward_trace", 10, 48),
-    ("ward_pulse", 7, 24),
+    ("ward_pulse", 8, 24),
 ]
 
 LOOPS = {
