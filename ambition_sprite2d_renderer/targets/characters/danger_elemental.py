@@ -251,8 +251,9 @@ def _draw_alive(c,q):
             pts=[(x-6*k,y+10*k),(x,y-3*k),(x+6*k,y+10*k),(x,y+5*k)]
             polygon(c,R,pts,pal['light'],None)
     _body(c,P,q,pal)
-    near_hinge=mix((50+10*w,24+6*f+3*w),(51,27),h)
-    near_angle=lerp(30+36*w+8*g,-12,h)
+    # Lift the near blade during the warning. The charge can start at floor height.
+    near_hinge=mix((50+6*w,17+6*f-15*w),(51,27),h)
+    near_angle=lerp(20-64*w+7*g,-12,h)
     _blade(c,R,near_root,near_hinge,near_angle,1.,q,pal)
     if h>.12:
         # Short graphic motion trails, progressively thinner and darker.
