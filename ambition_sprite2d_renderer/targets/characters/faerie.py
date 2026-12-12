@@ -147,11 +147,12 @@ def _wing(c, name, root, tip, lower, q, *, direction=1):
     """
     style = c.style
     dx,dy = (v * style.wing_span for v in tip)
-    bend = quant(.26*q.charge+.17*q.recoil+.5*q.death+.18*q.hurt, .125)
+    bend = quant(.26*q.charge+.17*q.recoil+.5*q.death+.18*q.hurt+.24*q.palm_load, .125)
     # Small per-wing flutter in local pitch, rather than whole-sprite scaling.
     beat = math.sin(2*q.p + (0.7 if lower else 0.))
-    amp = (12 if lower else 18)*(1-.75*q.charge-.7*q.death)
+    amp = (12 if lower else 18)*(1-.75*q.charge-.7*q.death-.8*q.palm_load)
     tilt = direction*(amp*beat + (8 if lower else -8)*q.alert + 18*q.death)
+    tilt += math.copysign(18 if lower else 39, -dx) * q.palm_load
     with c.part(name,root,key=(tip,lower,bend),degrees=tilt):
         a = root
         b = add(root, (dx*(1-.24*bend),dy*(1-.12*bend)))
