@@ -24,7 +24,7 @@ from . import _art_cast_kit as K
 
 TARGET_NAME = "loom_spider"
 FRAME_SIZE = (128, 128)
-ROWS = K.ENEMY_ROWS
+ROWS = [*K.ENEMY_ROWS, ("needle_lunge", 19, 50)]
 GROUND = 124.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -47,6 +47,12 @@ THREADS = (K.MAGENTA, K.CYAN, K.YELLOW)
 
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
+    if anim == "needle_lunge":
+        if i < 7:
+            anim = "windup"
+        else:
+            anim = "attack_side"
+            t = (0.0, 0.20, 0.40, 0.60, 0.70, 0.74, 0.77, 0.80, 0.85, 0.90, 0.95, 1.0)[i - 7]
     cyc = math.tau * t
     f = K.Frame(FRAME_SIZE)
     cx = 54.0

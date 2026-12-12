@@ -36,7 +36,7 @@ RANGED_WINDUP, RANGED_FIRING, RANGED_RECOVERY = 600, 200, 1200
 DT = 20
 ROWS = [('idle',24,50), ('walk',24,40), ('notice',10,50),
         ('windup',MELEE_WINDUP//DT+2,DT), ('brain_windup',12,50),
-        ('aim',12,50), ('shoot',RANGED_FIRING//DT,DT),
+        ('aim',12,50), ('shoot',RANGED_FIRING//DT,DT), ('coal_spit',20,DT),
         ('attack_side',(MELEE_WINDUP+MELEE_ACTIVE+MELEE_RECOVERY)//DT,DT),
         ('hit',10,45), ('death',22,50), ('death_idle',1,200)]
 LOOPS = {'idle','walk','notice','brain_windup','aim','death_idle'}
@@ -115,6 +115,13 @@ def pose(row,i,n):
         return Pose(cycle=cycle,bob=-.6+math.sin(cycle)*.7,tilt=-8.,flow=-8.,charge=.9+.1*math.cos(cycle))
     elif row == 'shoot':
         u = 1-smoothstep(t)
+        return Pose(cycle=cycle,tilt=-14*u,flow=27*u,spit=u,bob=2*u)
+    elif row == 'coal_spit':
+        release = 6
+        if i < release:
+            u = smoothstep(i/release)
+            return Pose(tilt=-8.-6*u,flow=-8.-2*u,charge=1.-.16*u)
+        u = 1-smoothstep((i-release)/(n-1-release))
         return Pose(cycle=cycle,tilt=-14*u,flow=27*u,spit=u,bob=2*u)
     elif row == 'windup':
         return melee_pose(min(i*DT,MELEE_WINDUP))
