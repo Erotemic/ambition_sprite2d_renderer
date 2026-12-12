@@ -113,6 +113,9 @@ def draw_hand(ctx: Ctx, side: str, shape: str = "") -> List:
     shape ``open`` is the open hand of a gesture (``hand_parts``)."""
     fig = ctx.fig
     rel = (0.94 if fig.female else 1.0) * (0.9 + 0.1 * fig.spec.body.limbs) * family_of(fig.spec).body.hand
+    if fig.species == "walrus":
+        from .walrus import flipper_hand
+        return flipper_hand(ctx, side)
     if modeled_hands(fig):
         from .hand import REST_SHAPE, draw_hand_model
 
@@ -292,7 +295,11 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         shaded_open_loft(ctx, pt, fig.torso, fig.torso.top, torso_end, ctx.skin, shade_cap=2.5)
     else:
         shaded_region(ctx, pt, fig.torso, fig.torso.top, torso_end, ctx.skin, shade_cap=2.5)
-    _clavicle_planes(ctx, pt)
+    if fig.species == "walrus":
+        from .walrus import belly_paint
+        belly_paint(ctx, pt, fig.torso, fig.torso.top, torso_end)
+    else:
+        _clavicle_planes(ctx, pt)
     out.append(Part("torso", "torso", zmap["torso"], pt.els, "Torso"))
     pt = ctx.new()
 
@@ -300,14 +307,33 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     # their caps. The trousers can then cover the underwear without leaving
     # a dark arc across the front of the hips.
     under = fig.torso.shell(0.15)
-    margin = hip_opening(fig, overlap=-1.25 * fig.k)
+    underwear = ctx.skin if fig.species == "walrus" and fig.spec.outfit.bottom == "none" else UNDERWEAR
+    margin = (None if fig.species == "walrus" and fig.spec.outfit.bottom == "none"
+              else hip_opening(fig, overlap=-1.25 * fig.k))
+    bare_walrus = fig.species == "walrus" and fig.spec.outfit.bottom == "none"
     back = ctx.new()
-    back.region(loft_region(ctx.view, under, fig.y_belt - 0.02*T, fig.y_crotch, margin), UNDERWEAR)
-    out.append(Part("pelvis_backing", "pelvis", min(zmap["far_leg_l"], zmap["near_leg_l"])-.2,
-                    back.els, "Pelvis silhouette", backing_for="pelvis"))
-    shaded_region(ctx, pt, under, fig.y_belt - 0.02*T, fig.y_crotch,
-                  UNDERWEAR, margin, ink=False)
+    back.region(loft_region(ctx.view, under, fig.y_belt - 0.02*T, fig.y_crotch, margin), underwear)
+    if not bare_walrus:
+        out.append(Part("pelvis_backing", "pelvis", min(zmap["far_leg_l"], zmap["near_leg_l"])-.2,
+                        back.els, "Pelvis silhouette", backing_for="pelvis"))
+    if bare_walrus:
+        # This is exposed rounded anatomy, not a thin underwear backing.
+        # Ink the front-side silhouette so the leg roots cannot punch holes
+        # in its outline. The upper join remains open under the shirt.
+        shaded_open_loft(ctx, pt, under, fig.y_belt - 0.02*T, fig.y_crotch, underwear)
+        from .geometry import ring_runs
+        for run in ring_runs(ctx.view, under, fig.y_crotch):
+            pt.line([run.left, run.right], width=2*FINE, smooth=False)
+    else:
+        shaded_region(ctx, pt, under, fig.y_belt - 0.02*T, fig.y_crotch,
+                      underwear, margin, ink=False)
+    if bare_walrus:
+        from .walrus import belly_paint
+        belly_paint(ctx, pt, under, fig.y_belt - 0.02*T, fig.y_crotch)
     out.append(Part("pelvis", "pelvis", zmap["pelvis"], pt.els, "Pelvis"))
+    if bare_walrus:
+        from .walrus import belly_calyx_parts
+        out.extend(belly_calyx_parts(ctx, under, zmap["pelvis"] + .1))
     pt = ctx.new()
     nk = fig.neck
     if fig.anatomical_neck:
@@ -393,8 +419,12 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         from .wear import foot_points
 
         ft = ctx.new()
-        sole, top, collar = foot_points(fig, side, 0.9)
-        ft.region([hull(ctx.p(q) for q in sole + top + collar)], ctx.skin, smooth=True)
+        if fig.species == "walrus":
+            from .walrus import flipper_foot
+            flipper_foot(ctx, ft, side)
+        else:
+            sole, top, collar = foot_points(fig, side, 0.9)
+            ft.region([hull(ctx.p(q) for q in sole + top + collar)], ctx.skin, smooth=True)
         out.append(Part(f"{depth}_foot", f"{depth}_leg_foot", zmap[f"{depth}_leg_foot"], ft.els, f"Foot - {depth.title()}"))
     return out
 

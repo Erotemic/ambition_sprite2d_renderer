@@ -62,11 +62,11 @@ NECKLINES = ("crew", "v", "collar", "scoop")
 #: A ``kimono`` is ankle long, wrapped left over right, with wide hanging
 #: sleeves; ``outer_length`` does not apply to it.
 OUTERS = ("none", "vest", "jacket", "coat", "robe", "apron", "cardigan", "field_jacket", "kimono")
-OUTER_LENGTHS = ("hip", "knee", "ankle", "midcalf")
-BOTTOMS = ("trousers", "shorts", "skirt", "long_skirt")
+OUTER_LENGTHS = ("hip", "knee", "ankle", "midcalf", "waist")
+BOTTOMS = ("trousers", "shorts", "skirt", "long_skirt", "none")
 #: ``geta``: tabi socks on raised wooden sandals (two teeth, a thong strap),
 #: ``outfit.geta_height`` tall. Geta raise the whole figure.
-SHOES = ("shoes", "boots", "geta")
+SHOES = ("shoes", "boots", "geta", "none")
 #: How shoes and boots are built: ``chunky`` is a heavy work boot (a thick
 #: sole, a broad toe, a wide shaft with a turned cuff). ``tailored`` is a
 #: moderately broad leather shoe with a welt, heel and laced vamp.
@@ -92,7 +92,7 @@ HATS = ("none", "cap", "flat_cap", "brimmed", "beanie", "headscarf", "top_hat", 
 EYEWEAR_VARIANTS = ("round_glasses", "rectangular_glasses", "aviators", "sunglasses")
 EYEWEAR = ("glasses",) + EYEWEAR_VARIANTS
 ACCESSORIES = ("glasses", "scarf", "belt", "necklace", "suspenders", "webbing", "dog_tags", "obi", "bow_tie") + EYEWEAR_VARIANTS
-SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus", "elephant", "cephalopod", "tortoise")
+SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus", "elephant", "cephalopod", "tortoise", "walrus")
 EAR_STYLES = ("default", "floppy", "pointed")
 #: A dog's coat marking, in its second colour (the hair colour): a dark
 #: ``mask`` over the muzzle and round the eyes, a white ``blaze`` up the middle
@@ -161,6 +161,8 @@ class Body:
     #: Abdominal fullness (0..1): expands the waist, flanks, lower back
     #: and upper pelvis; independent of skeletal shoulder and hip width.
     belly: float = 0.0
+    #: Mythic walrus: size of a blueberry blossom calyx on the exposed belly.
+    berry_calyx: float = 0.0
     bust: float = 0.0
     #: Optional lower, fuller chest geometry; classic keeps older art stable.
     bust_profile: str = "classic"
@@ -321,6 +323,10 @@ class Head:
     whisker_pads: float = 1.0
     #: Sea lion: the whiskers' length, 1 as drawn.
     whiskers: float = 1.0
+    #: Walrus: length of the paired upper canines relative to the head.
+    tusk_length: float = 1.0
+    #: Mythic walrus: optional blueberry-style persistent floral calyx.
+    berry_calyx: float = 0.0
     #: Alligator: the snout's breadth, 1 as drawn (its length is ``muzzle``).
     snout_width: float = 1.0
     #: Alligator: the scute rows on the back of the head (``SCUTE_ROWS``).
@@ -400,6 +406,10 @@ class Outfit:
     #: Hood state for opt-in authored hood garments. None keeps existing art.
     hood: str = "none"
     hat_color: str = CLOTH[2]
+    #: Optional explicit band color for hats with ribbons.
+    hat_band_color: str = ""
+    #: Crown height multiplier for brimmed hats, preserving default art.
+    hat_crown_scale: float = 1.0
     accessories: List[str] = field(default_factory=list)
     accent_color: str = CLOTH[10]
     #: Optional spectacle frame material and thickness multiplier.
@@ -555,6 +565,7 @@ SPECIES_KNOBS: Dict[str, Tuple[str, ...]] = {
     "horse": ("face_length", "face_mark"),
     "bird": ("crest", "crest_size"),
     "sea_lion": ("whisker_pads", "whiskers"),
+    "walrus": ("whisker_pads", "whiskers", "tusk_length", "berry_calyx"),
     "alligator": ("snout_width", "scute_rows"),
     "finch": ("beak_depth", "cap", "face_patch", "crown_sweep", "crown_color",
               "crown_recession", "cheek_taper", "eye_aperture", "feather_detail"),
@@ -636,6 +647,7 @@ def _section_from_dict(kind, value: Mapping[str, Any], where: str):
 
 #: The hard limits a spec, generated or hand-edited, must keep (inclusive).
 BOUNDS: Dict[str, Tuple[float, float]] = {
+    "outfit.hat_crown_scale": (0.6, 1.4),
     "body.height_cm": (80.0, 205.0),
     "body.head": (0.135, 0.185),
     "body.shoulders": (0.8, 1.25),
@@ -643,6 +655,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "body.waist": (0.8, 1.6),
     "body.hips": (0.85, 1.4),
     "body.belly": (0.0, 1.0),
+    "body.berry_calyx": (0.0, 1.0),
     "body.bust": (0.0, 1.0),
     "body.bust_height": (0.25, 0.39),
     "body.bust_width": (0.8, 1.2),
@@ -700,6 +713,8 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "head.crest_size": (0.6, 1.6),
     "head.whisker_pads": (0.0, 2.5),
     "head.whiskers": (0.5, 1.6),
+    "head.tusk_length": (0.4, 1.5),
+    "head.berry_calyx": (0.0, 1.0),
     "head.snout_width": (0.8, 1.25),
     "head.beak_depth": (0.6, 1.6),
     "head.cap": (0.0, 1.0),
@@ -769,7 +784,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "outfit.gloves": GLOVES,
 }
 #: Colours that may be "" (derived from another colour).
-OPTIONAL_COLORS = ("head.crown_color", "hair.ornament_color", "hair.streak_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color", "outfit.eyewear_color", "outfit.shirt_collar_color")
+OPTIONAL_COLORS = ("head.crown_color", "hair.ornament_color", "hair.streak_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color", "outfit.eyewear_color", "outfit.shirt_collar_color", "outfit.hat_band_color")
 COLORS = ("palette.skin", "palette.hair", "palette.eyes", "outfit.top_color", "outfit.outer_color", "outfit.bottom_color",
           "outfit.shoe_color", "outfit.hat_color", "outfit.accent_color")
 

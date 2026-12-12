@@ -179,6 +179,23 @@ FAMILIES: Dict[str, Family] = {
     ),
 }
 
+# Upright, heavily rounded pinnipeds retain the common articulation and
+# garment surfaces, but have a long barrel trunk and short paddle limbs.
+FAMILIES["pinniped"] = Family(
+    "pinniped", "Broad rounded body, nearly buried neck and short paddle limbs.",
+    body=Proportions(hip=.112, belt=.34, neck_base=-.29, shoulder_drop=-.22,
+                     head=1.55, head_width=1.24, head_depth=1.17,
+                     neck_r=1.34, shoulders=2.12, torso=2.27,
+                     torso_depth=2.13, hip_spread=1.53,
+                     arm_r=(1.47,1.38,1.75), arms=.55, arm_splay=17.,
+                     leg_r=(1.05,.96,.90,1.10), hand_length=.86,
+                     foot=(.88,1.95,.85), walk_stride=.105,
+                     walk_bob=.008, walk_arm_swing=.14),
+    face=FaceStyle(brow=1.0),
+    style=Style(key="pinniped", ink="#20243f", outline=1.28, fine=1.35,
+                shade_tint="#25366b", shade_band=1.05, rim=.14, rim_mix=.30),
+)
+
 # A tailored sibling of crew: keep its violet ink and face vocabulary, but
 # leave room for elegant limbs and fitted clothing rather than heavy fists.
 FAMILIES["crew_tailored"] = replace(

@@ -27,10 +27,10 @@ from .family import face_construction, family_of
 from .nasal import NasalForm
 from .geometry import Loft, RingKey, gauss, lerp, interp_knots, smoothstep, wrap180
 
-SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus", "elephant", "cephalopod", "tortoise")
+SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus", "elephant", "cephalopod", "tortoise", "walrus")
 #: A species' head height against a human's of the same build.
 HEAD_SCALE = {"human": 1.0, "horse": 1.16, "dog": 1.05, "cat": 0.98, "bird": 1.0, "pigeon": 0.94, "sea_lion": 1.02, "alligator": 0.64, "finch": 0.94,
-              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05, "nautilus": 1.16, "elephant": 1.18, "cephalopod": 1.25, "tortoise": .96}
+              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05, "nautilus": 1.16, "elephant": 1.18, "cephalopod": 1.25, "tortoise": .96, "walrus": 1.12}
 #: Coats: fur and feathers, by species.
 COATS: Dict[str, Tuple[str, ...]] = {
     "horse": ("#7a4a2c", "#5c3a24", "#a8672f", "#2e2622", "#8d8a86", "#c9a26a", "#e6dfd2", "#4a3528"),
@@ -52,6 +52,7 @@ COATS: Dict[str, Tuple[str, ...]] = {
     # Wool white, cream, a black face, a brown goat, tan, grey.
     "ram": ("#ece4d2", "#ddd0b6", "#3a3230", "#8a6e52", "#b49a78", "#9a928a", "#c9bda8", "#6e6258"),
     # Tawny, a barn owl's buff, grey, snowy white, dark brown.
+    "walrus": ("#8a7265", "#a68d7a", "#6b554b", "#b39584"),
     "tortoise": ("#8e8960", "#9f906c", "#777c55", "#a69b70", "#7b7762"),
     "cephalopod": ("#858eaa", "#9c879d", "#748e99", "#aa8186", "#747587"),
     "elephant": ("#89858a", "#8e817c", "#9c9290", "#777d85", "#777274"),
@@ -1085,8 +1086,26 @@ def _tortoise(fig) -> HeadModel:
                      ears="none", hair="none", neck_f=.86, shape_preserving=True)
 
 
+def _walrus(fig) -> HeadModel:
+    """Earless rounded pinniped skull; the paired muzzle pads and tusks
+    are drawn from spatial geometry in walrus.py."""
+    m = fig.spec.head.muzzle
+    rows = [(0.,0.,0.,0.,-.05,2.),
+            (.10,.29,.28,.32,-.05,2.),(.24,.43,.39,.43,-.03,2.),
+            (.40,.49,.46,.48,0.,2.),(.55,.51,.55*m,.50,.015,2.),
+            (.68,.49,.60*m,.49,.025,2.),(.83,.44,.53*m,.45,.025,2.),
+            (.95,.35,.37,.39,.005,2.),(1.,.23,.25,.30,-.02,2.)]
+    layout = {"eye_f": .37, "brow_f": .25, "eye_alpha": 29.,
+              "eye_w": .25*fig.spec.face.eye_size, "iris": .53,
+              "nose_tip_f": .54, "mouth_f": .81, "mouth_alpha": 43.,
+              "nose": "walrus", "pupil": "round"}
+    return HeadModel("walrus", _rows(fig.fy, fig.hh, rows), [], layout,
+                     ears="none", hair="none", neck_f=.57 if fig.spec.family == "pinniped" else .76,
+                     muzzle_f=.66, muzzle_alpha=85., shape_preserving=True)
+
+
 _BUILDERS = {"human": _human, "horse": _horse, "dog": _dog, "cat": _cat, "bird": _bird, "pigeon": _pigeon, "sea_lion": _sea_lion, "alligator": _alligator,
-             "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl, "nautilus": _nautilus, "elephant": _elephant, "cephalopod": _cephalopod, "tortoise": _tortoise}
+             "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl, "nautilus": _nautilus, "elephant": _elephant, "cephalopod": _cephalopod, "tortoise": _tortoise, "walrus": _walrus}
 
 
 def head_model(fig) -> HeadModel:

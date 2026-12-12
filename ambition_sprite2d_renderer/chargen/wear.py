@@ -1404,7 +1404,14 @@ def _formal_facings(ctx, pt, shell, edge, color, bottom):
         # The straight placket begins where the lapel ends. A second gold
         # stripe inside the lapel would obscure the notch at sprite scale.
         surface_polyline(ctx,pt,shell,[(sign*edge(y,.28*k),y) for y in (lerp(tip,bottom,i/24) for i in range(25))],gold,FINE*1.10)
-        surface_polyline(ctx,pt,shell,[(sign*a,y) for a,y in ((64.,fig.y_chest),(56.,fig.y_under),(51.,fig.y_waist),(58.,bottom-.03*T))],shade(color,.30),FINE*.52)
+        # A cropped coat may end above the anatomical waist. Keep the
+        # tailoring seam on the cloth rather than drawing onto bare skin.
+        seam_end = bottom-.03*T
+        landmarks = [(64.,fig.y_chest),(56.,fig.y_under),(51.,fig.y_waist)]
+        seam = [(sign*a,y) for a,y in landmarks if y < seam_end]
+        if seam:
+            seam.append((sign*58.,seam_end))
+            surface_polyline(ctx,pt,shell,seam,shade(color,.30),FINE*.52)
 
 
 def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, color: str,
@@ -2157,6 +2164,8 @@ def hanging_skirt_parts(ctx: Ctx, feature: str, loft: Loft, hem: float,
 
 def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     fig, o, plan = ctx.fig, ctx.fig.spec.outfit, ctx.plan
+    if o.bottom == "none":
+        return []
     feature = f"legwear:{o.bottom}"
     T = fig.T
     col = o.bottom_color
@@ -2286,6 +2295,9 @@ def shoe_size(fig: Figure) -> float:
 
 
 def foot_points(fig: Figure, side: str, k_size: float = 1.0) -> Tuple[List, List, List]:
+    if fig.species == "walrus":
+        from .walrus import foot_points as paddle_points
+        return paddle_points(fig, side, k_size)
     A = fig.joints[f"{side}_ankle"]
     k = fig.k * (0.95 if fig.female else 1.0) * k_size
     # The family's foot: length, width and height multipliers.
@@ -2305,6 +2317,8 @@ def foot_points(fig: Figure, side: str, k_size: float = 1.0) -> Tuple[List, List
 
 def footwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     fig, o = ctx.fig, ctx.fig.spec.outfit
+    if o.shoes == "none":
+        return []
     if o.shoes == "geta":
         return _geta_parts(ctx, zmap)
     feature = f"footwear:{o.shoes}"

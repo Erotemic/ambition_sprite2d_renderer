@@ -605,7 +605,7 @@ def outfit_plan(fig: Figure) -> Dict[str, object]:
     knee_y = fig.joints["right_knee"][1]
     # Hems near the feet are measured from the soles (geta raise them).
     sole = fig.sole_y
-    hem = {"hip": fig.y_hipw + 0.12 * T, "knee": knee_y + 0.06 * T, "ankle": sole - 0.075 * fig.H,
+    hem = {"waist": fig.y_belt + 0.04 * T, "hip": fig.y_hipw + 0.12 * T, "knee": knee_y + 0.06 * T, "ankle": sole - 0.075 * fig.H,
            "midcalf": lerp(knee_y + 0.06*T, sole - 0.075*fig.H, .52)}[o.outer_length]
     if outer == "jacket" and o.outer_finish == "three_piece" and o.outer_length == "hip":
         # A tailored lounge jacket covers the seat but remains one torso part.

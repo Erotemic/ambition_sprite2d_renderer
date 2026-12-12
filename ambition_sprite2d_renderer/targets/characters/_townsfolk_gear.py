@@ -297,9 +297,42 @@ def workshop_wrench(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     return _over(parts, zmap, "near_arm_hand", -0.2)
 
 
+def mayoral_chain(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
+    """Ceremonial chain draped across the chest, over the coat and lapels."""
+    fig = ctx.fig
+    shell = outer_shell(ctx)
+    h = fig.T
+    pt = ctx.new()
+    gold, dark = '#e6b858', '#95672d'
+    points = [(a, fig.y_sh + (.04+.28*math.cos(math.radians(a)))*h)
+              for a in range(-84,85,6)]
+    for run in surface_line(ctx,shell,points,out=.8*fig.k,thresh=.10):
+        pt.line(run,dark,1.8*fig.k)
+        pt.line(run,gold,1.15*fig.k)
+    for a,y in points[::2]:
+        if visible(ctx,a,.12):
+            c=ctx.p(shell.point(a,y,.85*fig.k))
+            pt.region([_circle(*c,1.6*fig.k)],gold,outline=FINE*.65)
+    if ctx.view.c>.12:
+        y=fig.y_sh+.39*h
+        c=shell.point(0.,y,1.8*fig.k)
+        r=.105*h
+        def p(x,dy):
+            return ctx.p((c[0]+x,c[1]+dy,c[2]))
+        pt.line([ctx.p(shell.point(0.,fig.y_sh+.32*h,.8*fig.k)),p(0,-r*.65)],gold,1.4*fig.k)
+        angles=[math.tau*i/32 for i in range(32)]
+        pt.region([[p(r*math.cos(t),r*math.sin(t)) for t in angles]],gold,outline=FINE)
+        pt.flat([[p(.77*r*math.cos(t),.77*r*math.sin(t)) for t in angles]],'#f7d582')
+        pts=[(math.cos(-math.pi/2+i*math.pi/4)*r*(.64 if i%2==0 else .22),
+              math.sin(-math.pi/2+i*math.pi/4)*r*(.64 if i%2==0 else .22)) for i in range(8)]
+        pt.region([[p(x,dy) for x,dy in pts]],'#6b427b',outline=FINE*.5)
+    return [Part('mayoral_chain','torso',35.0,pt.els,'Mayoral chain of office')] if pt.els else []
+
+
 #: Each name a resident's ``game.gear`` may list.
 GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "laser_sword": laser_sword,
+    "mayoral_chain": mayoral_chain,
     "workshop_wrench": workshop_wrench,
     "calculator": calculator,
     "authority_diagnostic_scanner": authority_diagnostic_scanner,

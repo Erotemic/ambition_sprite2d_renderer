@@ -1,0 +1,69 @@
+schema: ambition-chargen-v1
+name: Mayor Huckleberry
+base: heavy_male
+seed: 8451
+family: pinniped
+head:
+  species: walrus
+  muzzle: 1.08
+  whisker_pads: 1.35
+  whiskers: 1.35
+  tusk_length: 0.83
+body:
+  height_cm: 115
+  head: 0.185
+  shoulders: 1.25
+  chest: 1.35
+  waist: 1.6
+  hips: 1.34
+  belly: 1.0
+  berry_calyx: 1.0
+  limbs: 1.32
+  legs: 0.90
+  neck: 0.8
+  rest_arm_splay: 6.0
+  age: 0.42
+face:
+  brow: arched
+  brow_weight: 1.25
+  eye_size: 1.11
+  mouth: smile
+  mouth_width: 1.12
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#566eae'
+  hair: '#26385d'
+  eyes: '#2d2a45'
+outfit:
+  top: shirt
+  top_color: '#7861a2'
+  sleeves: long
+  neckline: collar
+  tucked: true
+  outer: coat
+  outer_color: '#3d285c'
+  outer_length: waist
+  outer_open: true
+  outer_finish: formal_piped
+  bottom: none
+  shoes: none
+  gloves: none
+  hat: top_hat
+  hat_color: '#3d285c'
+  hat_band_color: '#e5b95d'
+  hat_crown_scale: 0.85
+  accent_color: '#e5b95d'
+  trim_color: '#e0b45b'
+  accessories: [bow_tie]
+  wardrobe: []
+game:
+  character_id: npc_magic_walrus_mayor
+  description: Mayor Huckleberry is a blueberry-shaped, blubbery walrus with a blueberry blossom calyx on his belly, a purple top hat, and mayoral dress with prominent ivory tusks and a ceremonial chain of office. He welcomes well-behaved visitors to the Magic Dimension.
+  rows: townsfolk
+  gear: [mayoral_chain]
+  traits: [walrus, magic_dimension, mayor]
+  concept: magic_walrus_mayor
+  identity_kind: original
+  action_set: bare_hands

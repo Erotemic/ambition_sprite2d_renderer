@@ -269,6 +269,8 @@ def coat_colors(ctx: Ctx) -> Tuple[str, str]:
         return skin, mix(skin, "#f4eadb", 0.45)
     if sp == "sea_lion":
         return skin, mix(skin, "#e2d4bc", 0.2)
+    if sp == "walrus":
+        return skin, skin
     if sp == "alligator":
         # A pale cream underside of the jaw and the throat.
         return skin, mix(skin, "#ece2bf", 0.82)
@@ -1152,6 +1154,10 @@ def head_parts(ctx: Ctx) -> List[Part]:
         out.append(Part("head_behind", "head", 49.5, behind.els, "Beak (behind the head)"))
     if top_ears.els:
         out.append(Part("head_ears", "head", 58.5, top_ears.els, "Ears"))
+    if fig.species == "walrus":
+        from .walrus import muzzle_parts, calyx_part
+        out += muzzle_parts(ctx)
+        out += calyx_part(ctx)
     return out
 
 
@@ -1753,7 +1759,7 @@ def hair_thickness(fig: Figure, style: Optional[str] = None) -> float:
         return 0.05 * hh
     if fig.species != "human":
         return {"horse": 0.04, "dog": 0.0, "cat": 0.04, "bird": 0.05, "pigeon": 0.0, "sea_lion": 0.0, "alligator": 0.0,
-                "finch": 0.0, "rabbit": 0.03, "bear": 0.035, "ram": 0.06, "owl": 0.0, "nautilus": 0.0, "elephant": 0.0, "cephalopod": 0.0, "tortoise": 0.0}[fig.species] * hh
+                "finch": 0.0, "rabbit": 0.03, "bear": 0.035, "ram": 0.06, "owl": 0.0, "nautilus": 0.0, "elephant": 0.0, "cephalopod": 0.0, "tortoise": 0.0, "walrus": 0.0}[fig.species] * hh
     if face_construction(fig.spec) == "smooth":
         if st in ("bun", "ponytail", "braid") and fig.spec.hair.crown_volume:
             return (.025 + .085*fig.spec.hair.crown_volume)*hh
@@ -2595,13 +2601,15 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
     lay = fig.face
     shape = s.eye_shape if fig.species == "human" else {"horse": "almond", "dog": "round", "cat": "almond", "bird": "round", "pigeon": "round",
                                                                 "sea_lion": "round", "alligator": "almond", "finch": "round", "rabbit": "round",
-                                                                "bear": "round", "ram": "almond", "owl": "round", "nautilus": "round", "elephant": "almond", "cephalopod": "almond", "tortoise": "almond"}[fig.species]
+                                                                "bear": "round", "ram": "almond", "owl": "round", "nautilus": "round", "elephant": "almond", "cephalopod": "almond", "tortoise": "almond", "walrus": "round"}[fig.species]
     ratio = {"almond": 0.42, "round": 0.56, "narrow": 0.3, "hooded": 0.36, "downturned": 0.42, "upturned": 0.42}[shape]
     if fig.species == "human":
         ratio *= family_of(fig.spec).face.eye_open
     ew = lay["eye_w"] * hh * (1.04 if shape == "almond" else 1.0)
     if fig.species == "finch":
         ratio = .88
+    if fig.species == "walrus":
+        ratio = .72
     eh = ew * ratio
     ac = sgn * lay["eye_alpha"]
     ye = fig.fy(lay["eye_f"])
@@ -3067,7 +3075,7 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
             eye_col = fig.spec.palette.eyes if fig.species == "human" else {"horse": "#3a261c", "dog": "#4a2e1e", "cat": "#9aa83a",
                                                                              "bird": "#2a2020", "pigeon": "#d8681f", "sea_lion": "#1e1612",
                                                                              "finch": "#1a1312", "rabbit": "#2a1a14", "bear": "#2e1e14",
-                                                                             "ram": "#c8962c", "owl": "#f0a81e", "nautilus": "#533b2b", "elephant": "#9c723d", "cephalopod": "#d2a24e", "tortoise": "#bd964e",
+                                                                             "ram": "#c8962c", "owl": "#f0a81e", "nautilus": "#533b2b", "elephant": "#9c723d", "cephalopod": "#d2a24e", "tortoise": "#bd964e", "walrus": "#262439",
                                                                              "alligator": "#c4405a" if luminance(ctx.skin) > 0.75 else
                                                                              "#b39a3c"}[fig.species]
             if fig.species == "human" and family_of(fig.spec).face.pupil == "dot":
@@ -3089,7 +3097,15 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
                 pc = clip_convex(pupil, clip)
                 if len(pc) >= 3:
                     pt.flat([pc], "#161616" if fig.spec.family == "void" else "#1a1412")
-            if fig.species != "human":
+            if fig.species == "walrus":
+                # Do not let a far-eye catchlight float beyond the lid.
+                r = max(.12, ry*.18)
+                glint = [(cx + rx*.3 + r*math.cos(t), cy - ry*.35 + r*math.sin(t))
+                         for t in (math.tau*i/16 for i in range(16))]
+                clipped = clip_convex(glint, clip)
+                if len(clipped) >= 3:
+                    pt.flat([clipped], "#f8f4ec")
+            elif fig.species != "human":
                 pt.dot((cx + rx * 0.3, cy - ry * 0.35), max(0.12, ry * 0.18), "#f8f4ec")
     lash = family_of(fig.spec).face.lash if fig.female else 1.0
     if _anatomical(fig):
@@ -3189,7 +3205,7 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
     a_in = g["inner"][0] + inward * 0.12 * span
     a_out = g["outer"][0] - inward * 0.22 * span
     yb = fig.fy(fig.face["brow_f"])
-    kind = s.brow if fig.species == "human" else "soft"
+    kind = s.brow if fig.species in ("human", "walrus") else "soft"
     unit = 0.05 * hh
     pts = []
     for i in range(7):
@@ -3209,6 +3225,8 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
         pts.append((a, yb + dy))
     w = 0.033 * hh * s.brow_weight * {"heavy": 1.4, "soft": 0.75}.get(kind, 1.0) * (1.12 if not fig.female else 0.9) * family_of(fig.spec).face.brow
     col = dark_of(fig.spec.palette.hair) if fig.species == "human" else _brow_of_coat(ctx.skin)
+    if fig.species == "walrus":
+        col = shade(ctx.skin, .60)
     if fig.species == "finch":
         w *= 1.68
         col = shade(_finch_coat_at(ctx,g["alpha"],fig.face["brow_f"]), .44)
@@ -3552,6 +3570,10 @@ def _mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
                 _finch_bill(ctx, pt, e.open, expression=e)
             else:
                 _beak(ctx, pt, e.open)
+        return
+    if kind == "walrus":
+        from .walrus import mouth_paint
+        mouth_paint(ctx, pt, e)
         return
     if kind == "elephant":
         from .elephant import mouth_paint
@@ -4125,7 +4147,7 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
             rim.append(((rx + brim_w) * math.sin(a), yb - 0.35, sec.cz + rz * math.cos(a)))
         brim_poly = hull(ctx.p(q) for q in rim)
         # A head that rises above the crown (a sea lion's crest) raises the crown of the hat.
-        height = {"brimmed": 0.36, "top_hat": 0.62, "bowler": 0.36, "campaign": 0.44}[hat] * hh + max(0.0, fig.crown - sk.top)
+        height = {"brimmed": 0.36, "top_hat": 0.62, "bowler": 0.36, "campaign": 0.44}[hat] * hh * fig.spec.outfit.hat_crown_scale + max(0.0, fig.crown - sk.top)
         bumps = []
         if hat == "campaign":
             # The crown rises to a peak with four dents (a pinch) round it.
@@ -4147,7 +4169,7 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
         pt.region([brim_poly], col, smooth=True)
         pt.flat([brim_poly], shade(col, 0.08), smooth=True)
         shaded_region(ctx, pt, crown, crown.top, crown.bottom, col, lit=True, shade_cap=0.12 * hh)
-        ribbon = {"top_hat": shade(col, 0.4), "campaign": shade(col, 0.45)}.get(hat, fig.spec.outfit.accent_color)
+        ribbon = fig.spec.outfit.hat_band_color or {"top_hat": shade(col, 0.4), "campaign": shade(col, 0.45)}.get(hat, fig.spec.outfit.accent_color)
         pt.flat(loft_region(ctx.view, crown, yb - 0.11 * hh, yb - 0.01), ribbon)
         if hat == "campaign":
             # The pinch's four dents: a crease down the middle of each.

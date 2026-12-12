@@ -136,7 +136,7 @@ def build(spec: CharacterSpec) -> Figure:
     sh_hw = 17.2 * k * b.shoulders * sx * P.shoulders
     neck_r = (0.215 if female else 0.245) * b.head * H * (0.85 + 0.15 * limbs) * (1.0 + 0.25 * b.belly) * {"horse": 1.25, "dog": 1.1, "pigeon": 1.3, "finch": 1.2, "sea_lion": 1.55,
                                                                                                          "alligator": 1.5, "bear": 1.35, "ram": 1.15, "owl": 1.3,
-                                                                                                         "rabbit": 1.05, "elephant": 1.25, "tortoise": 1.16}.get(species, 1.0) * P.neck_r
+                                                                                                         "rabbit": 1.05, "elephant": 1.25, "tortoise": 1.16, "walrus": 1.22}.get(species, 1.0) * P.neck_r
     chest_rx = 15.2 * k * b.chest * (0.91 if female else 1.0) * P.torso
     chest_rx = min(chest_rx, sh_hw + 1.0 * k)
     # The male chest is a shallow, broad plane, not a forward peak.
@@ -193,6 +193,9 @@ def build(spec: CharacterSpec) -> Figure:
         RingKey(fig.y_hipw, hip_rx, hip_rzf, hip_rzb, 0.0, 0.0, hip_sq),
         RingKey(fig.y_crotch, seat_rx, seat_rzf, seat_rzb, 0.0, 0.0, 2.0),
     ]
+    if species == "walrus":
+        from .walrus import round_trunk
+        torso_keys = round_trunk(fig, torso_keys)
     if P.torso_depth != 1.0:
         torso_keys = [RingKey(r.y, r.rx, r.rzf * P.torso_depth, r.rzb * P.torso_depth,
                               r.cl, r.cz, r.sq) for r in torso_keys]
@@ -246,6 +249,12 @@ def build(spec: CharacterSpec) -> Figure:
                       mid.cl, base.cz + .68*(top.cz-base.cz), 2.)
     fig.neck = Loft([top, mid, base], shape_preserving=species == "tortoise")
     fig.neck_top = top
+
+    if species == "walrus":
+        # The round trunk is deep but the collar still joins the actual
+        # neck. Never multiply the cervical ring by the trunk depth.
+        from .walrus import neck_join
+        torso_keys = neck_join(fig, torso_keys)
 
     if fig.natural_upper_body:
         # Clavicles span the upper chest, but do not create a second chest
@@ -306,6 +315,11 @@ def build(spec: CharacterSpec) -> Figure:
         df = norm3((sgn * math.sin(math.radians(-4.0 + 4.0 * b.belly + b.rest_arm_splay)), 1.0, 0.42))
         W = add3(E, scale3(df, fa))
         dh = norm3((sgn * -0.04, 1.0, 0.34))
+        if spec.family == "pinniped" and species == "walrus":
+            # Human shoulder width is not an attachment point on a round
+            # trunk. Fit the rest chain to the actual shoulder/flank loft.
+            from .walrus import flipper_rest_chain
+            S, E, W, dh = flipper_rest_chain(fig, sgn, ua, fa, hand)
         Hp = (sgn * hip_l, y_hip, 0.3 * k)
         A = (sgn * (hip_l + 0.8 * k), sole - ankle_h, -0.6 * k)
         knee_y = sole - (ankle_h + 0.53 * (hip_h - ankle_h))
