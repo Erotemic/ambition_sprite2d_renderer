@@ -177,7 +177,7 @@ def _render_frame(anim: str, i: int, n: int):
             tip_x += (root[0] - tip_x) * .42 * silk * (1.0 - needle_drop)
             tip_y -= (18.0 if k < 2 else 9.0) * silk * (1.0 - needle_drop)
         if k in (0, 1) and needle_drop:
-            tip_x += (cx + (54.0 if k == 0 else 36.0) - tip_x) * needle_drop
+            tip_x += (cx + (64.0 if k == 0 else 36.0) - tip_x) * needle_drop
             tip_y += (GROUND - 2.0 - tip_y) * needle_drop
         if curl > 0.0:
             # The legs curl up under the body.
