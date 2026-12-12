@@ -33,7 +33,7 @@ def test_contact(row,opposite):
                 previous.pop(name,None)
 
 
-@pytest.mark.parametrize('row', ['idle','walk','run','talk','sit','sit_idle','attack_side','fly','jump','death'])
+@pytest.mark.parametrize('row', ['idle','walk','run','talk','sit','sit_idle','attack_side','wing_gust','fly','jump','death'])
 def test_wing_and_face_hierarchy(row):
     for i in range(20):
         scene=s.scene(row,i,20); draws={d.name:d for d in scene.ops}
@@ -83,7 +83,7 @@ def test_sit_and_stand_join():
 def test_published_interpolation():
     from ambition_sprite2d_renderer.authoring.part_flipbook import build_rig_flipbook, tween_draws
 
-    rows=[r for r in s.ROWS if r[0] in ('walk','fly','attack_side~mirrored')]
+    rows=[r for r in s.ROWS if r[0] in ('walk','fly','attack_side~mirrored','wing_gust')]
     book=build_rig_flipbook(s.TARGET_NAME,rows,s.render_frame,None,
                             (s.CX,s.GROUND),s.FRAME_SIZE,
                             [r[0] for r in rows],paint=False,

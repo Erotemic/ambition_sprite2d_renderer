@@ -27,10 +27,11 @@ FRAME_SIZE = (640, 520)
 CX, GROUND = 319.5, 465.
 BODY_BOX = (210, 172, 430, 466)
 POUNCE_CONTACT = (5, 6, 7)
+GUST_CONTACT = (8, 9, 10)
 BASE_ROWS = [('idle',12,120), ('walk',16,90), ('run',16,65),
              ('talk',12,105), ('notice',8,80), ('sit',12,80),
-             ('sit_idle',12,120), ('sit_talk',12,105), ('stand',12,80), ('windup',10,75),
-             ('attack_side',14,65), ('block',8,85), ('jump',10,80),
+             ('sit_idle',12,120), ('sit_talk',12,105), ('stand',12,80),
+             ('attack_side',14,65), ('wing_gust',16,60), ('block',8,85), ('jump',10,80),
              ('fly_idle',16,80), ('fly',16,65), ('fall',10,85),
              ('land',10,75), ('hit',8,70), ('death',14,85),
              ('death_idle',1,200), ('turnaround',5,100)]
@@ -352,10 +353,15 @@ def get_pose(row,t):
     if row in ('sit','sit_idle','sit_talk','stand'):
         u=1. if row in ('sit_idle','sit_talk') else smooth_track(t,[(0,0),(1,1)]) if row=='sit' else smooth_track(t,[(0,1),(1,0)])
         return Pose(t,seated=u,bob=28*u,pitch=-29*u,nod=20*u+math.sin(w)*u, opening=(0,3,6,3)[int(t*12)%4] if row=='sit_talk' else 0)
-    if row in ('windup','attack_side','block'):
-        k= smooth_track(t,[(0,0),(1,1)]) if row=='windup' else (1. if row=='block' else smooth_track(t,[(0,0),(.27,1),(.39,0),(.60,.48),(1,0)]))
+    if row in ('attack_side','block'):
+        k=1. if row=='block' else smooth_track(t,[(0,0),(.27,1),(.39,0),(.60,.48),(1,0)])
         reach=0. if row!='attack_side' else smooth_track(t,[(0,0),(.28,0),(.39,1),(.55,.82),(1,0)])
         return Pose(t,bob=11*k+3*reach,pitch=5*k-5*reach,spread=.55*k+.3*reach,nod=6*k,reach=reach,opening=8 if reach>.25 else 3,angry=True)
+    if row == 'wing_gust':
+        brace = smooth_track(t, [(0, 0), (.31, 1), (.47, 1), (.58, 0), (.73, .34), (1, 0)])
+        beat = smooth_track(t, [(0, 0), (.44, 0), (.58, 1), (.68, 1), (1, 0)])
+        return Pose(t, bob=7*brace + 9*beat, pitch=-6*brace + 9*beat,
+                    nod=4*brace - 6*beat, angry=True)
     if row in ('fly','fly_idle'):
         return Pose(t,bob=3*math.sin(w),air=1.,pitch=4*math.sin(w) if row=='fly_idle' else -4+3*math.sin(w),spread=1.,nod=-3*math.sin(w))
     if row in ('jump','fall','land'):
@@ -425,6 +431,12 @@ def scene(row,i,n,view='side',*,opposite=False):
     else:
         far_ang=-139+q.spread*(-7+44*math.cos(w-.18))+q.dead*14
         far_fold=-9+q.spread*(4+10*math.sin(w-.18))
+    if row == 'wing_gust':
+        stroke = smooth_track(q.t, [(0, 0), (.31, 1), (.46, 1), (.58, -.70), (.67, -.61), (1, 0)])
+        near_ang += 77.*stroke
+        far_ang += 63.*stroke
+        near_fold -= 18.*stroke
+        far_fold -= 13.*stroke
     wing(c,'near_wing' if opposite else 'far_wing',far_at,far_ang+q.pitch,far_fold,not front,1 if front or quarter else -1)
     if not front:
         tail(c,tail_points(B((-86,-4) if not quarter else (-70,-4)),q.t,q.dead,q.air))
@@ -454,6 +466,15 @@ def scene(row,i,n,view='side',*,opposite=False):
     wing(c,'far_wing' if opposite else 'near_wing',near_at,near_ang+q.pitch,near_fold,False,-1)
     for l in foreground:
         if l[6] and not airborne:draw(l)
+    if row == 'wing_gust' and i in GUST_CONTACT:
+        drift = i - GUST_CONTACT[0]
+        with c.part('gust', at=(CX + 66. + 12.*drift, GROUND - 39.), parent='torso',
+                    key=('gust', drift)):
+            c.poly([(0, 7), (19, -4), (40, -11), (67, -13), (60, -7),
+                    (37, -4), (16, 2)], '#e9ce94', None)
+            c.poly([(12, 18), (26, 10), (52, 4), (60, 3), (55, 8),
+                    (34, 11), (26, 15)], '#c99e65', None)
+            c.poly([(33, 21), (47, 15), (55, 13), (52, 17)], '#e9ce94', None)
     x=0 if front else 39 if quarter else 63
     neck_at=B((x,-31))
     neck(c,neck_at,q.pitch,view)
