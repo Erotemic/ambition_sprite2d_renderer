@@ -16,13 +16,14 @@ from ...authoring.rig import (
     add, sub, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track, vec as polar,
 )
 from ...core.curves import bezier_segments
+from ...core.slash_envelope import convex_hull
 from ._imp_parts import ImpScene, chain, quant, turn_frame
 from ._faerie_style import (
     FaerieStyle, NEUTRAL, PETAL, TRAIL, PRESETS, DEFAULT_STYLE,
     blend_styles, style_for, lerp_color as _lerp_color,
 )
 from ...authoring.sheet_build import build_sheet
-from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_flipbook import publish_rig_flipbook, recorded_paint
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'faerie'
@@ -32,7 +33,8 @@ ORIGIN = (132., 136.)
 BODY_BOX = (109, 77, 155, 198)
 ROWS = [('idle', 16, 65), ('walk', 12, 65), ('run', 12, 45), ('fly', 16, 50),
         ('turnaround', 5, 44), ('notice', 8, 45), ('aim', 12, 40),
-        ('windup', 12, 40), ('shoot', 10, 45), ('attack_side', 12, 40),
+        ('brain_windup', 12, 40), ('shoot', 10, 38),
+        ('attack_side', 12, 80), ('air_forward', 12, 80),
         ('hit', 8, 50), ('death', 18, 55)]
 LOOPS = {'idle', 'walk', 'run', 'fly'}
 TRAITS = ['fantasy', 'fey', 'faerie', 'winged', 'npc']
@@ -53,10 +55,10 @@ ACTOR_METADATA = {
         'locomotion.fly': {'animation': 'fly', 'events': []},
         'locomotion.turnaround': {'animation': 'turnaround', 'events': []},
         'action.ranged.primary': {'animation': 'shoot', 'events': [
-            {'t': 0., 'event': 'projectile_release', 'source': 'faerie.mote'}]},
+            {'t': .18/.38, 'event': 'projectile_release', 'source': 'faerie.mote'}]},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
-            {'t': 0., 'event': 'hitbox_active_start', 'source': 'faerie.palm'},
-            {'t': .25, 'event': 'hitbox_active_end', 'source': 'faerie.palm'}]},
+            {'t': .48/.96, 'event': 'hitbox_active_start', 'source': 'faerie.palm'},
+            {'t': .60/.96, 'event': 'hitbox_active_end', 'source': 'faerie.palm'}]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -92,6 +94,7 @@ class Pose:
     hurt: float = 0.
     death: float = 0.
     recoil: float = 0.
+    palm_load: float = 0.
 
 
 def _pose(anim, i, n):
@@ -105,18 +108,20 @@ def _pose(anim, i, n):
     if anim == 'notice':
         a = track(t, [(0,0),(.3,1),(1,.65)])
         return Pose(p, -4*a, -7*a, alert=a)
-    if anim in ('aim', 'windup'):
+    if anim in ('aim', 'brain_windup'):
         a = track(t, [(0,0),(.32,.35),(.76,1),(1,1)])
         return Pose(p, -2*a, -8*a, charge=a)
     if anim == 'shoot':
-        release = track(t, [(0,1),(.17,1),(.44,.45),(1,0)])
-        recoil = track(t, [(0,0),(.24,1),(.65,.35),(1,0)])
-        return Pose(p, -2*release+3*recoil, 5*release-14*recoil,
-                    release=release, recoil=recoil)
-    if anim == 'attack_side':
-        s = track(t, [(0,1),(.25,.9),(.55,.35),(1,0)])
-        r = track(t, [(0,0),(.32,.85),(1,0)])
-        return Pose(p, 2*s, 11*s-8*r, strike=s, recoil=r)
+        charge = track(t, [(0,1),(.22,.96),(.43,0),(1,0)])
+        release = track(t, [(0,0),(.27,0),(.44,1),(.57,1),(1,0)])
+        recoil = track(t, [(0,0),(.48,0),(.72,1),(1,0)])
+        return Pose(p, -2*charge-2*release+3*recoil, -8*charge+5*release-14*recoil,
+                    charge=charge, release=release, recoil=recoil)
+    if anim in ('attack_side', 'air_forward'):
+        load = track(t, [(0,0),(.30,1),(.37,1),(.45,0),(1,0)])
+        s = track(t, [(0,0),(.37,0),(.45,1),(.66,1),(.83,0),(1,0)])
+        r = track(t, [(0,0),(.65,0),(.8,.72),(1,0)])
+        return Pose(p, 2*s, -8*load+11*s-8*r, strike=s, recoil=r, palm_load=load)
     if anim == 'hit':
         h = track(t, [(0,.72),(.22,1),(.65,.32),(1,0)])
         return Pose(p, 4*h, -23*h, hurt=h)
@@ -473,8 +478,10 @@ def _joint_targets(view,q,style):
         cast=q.charge; release=q.release; strike=q.strike; d=q.death; h=q.hurt
         far_elbow=add(arms[0][1],(4*cast-2*release+4*q.alert, -9*cast-9*q.alert+6*d))
         far_hand=add(arms[0][2],(9*cast-8*release+5*q.alert+6*d,-18*cast-15*q.alert+5*d))
-        near_elbow=add(arms[1][1],(19*cast+27*release+30*strike-5*h, -8*cast-8*release-8*strike+9*d))
-        near_hand=add(arms[1][2],(37*cast+51*release+43*strike-8*h-8*d,-14*cast-24*release-24*strike+9*d))
+        near_elbow=add(arms[1][1],(19*cast+27*release+30*strike-5*h-8*q.palm_load,
+                                  -8*cast-8*release-8*strike+9*d-10*q.palm_load))
+        near_hand=add(arms[1][2],(37*cast+51*release+43*strike-8*h-8*d-13*q.palm_load,
+                                 -14*cast-24*release-24*strike+9*d-18*q.palm_load))
         arms=[(arms[0][0],far_elbow,far_hand),(arms[1][0],near_elbow,near_hand)]
         legs=[(hip,add(knee,(8*cast+5*release-7*d,-6*cast-3*release+4*d)),
                add(foot,(3*cast-10*release-12*d,-11*cast-5*release+8*d))) for hip,knee,foot in legs]
@@ -519,6 +526,18 @@ def _render_frame(anim,i,n,style=DEFAULT_STYLE):
     return _paint('side',_pose(anim,i,n),style)
 
 
+def palm_hitbox(frame):
+    count = next(n for name,n,_ in ROWS if name == 'attack_side')
+    frames = [{'poly': []} for _ in range(count)]
+    outline = [(-4,-4), (5,-4), (10,-3), (10,3), (5,4), (-4,4)]
+    for i in (5, 6, 7):
+        with recorded_paint(paint=False) as record:
+            image = frame('attack_side', i, count)
+        palm = next(part for part in record.ops_for(image) if part.name == 'near_arm_hand')
+        frames[i]['poly'] = [add(palm.world, rot(p, palm.degrees)) for p in outline]
+    return {'frames': frames, 'poly': convex_hull(p for frame in frames for p in frame['poly'])}
+
+
 TRACK_PARENTS={'head':'torso','face':'head','hair_back':'head','hair_crown':'head','near_braid':'head','petal_hem':'torso'}
 for side in ('far','near'):
     for tier in ('upper','lower'):
@@ -537,10 +556,12 @@ def render_variant(style,out_dir,**opts):
     transform={}
     def frame(anim,i,n):
         return _render_frame(anim,i,n,style)
+    palm = palm_hitbox(frame)
     out=build_sheet(target=style.target,rows=ROWS,render_fn=frame,
         out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,
         actor_metadata=actor_metadata(style),body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
         animation_key_map={name:name for name,_,_ in ROWS},pose_bodies='authored',
+        attack_hitboxes={'attack_side': palm, 'air_forward': palm},
         sits_on_ground=False,parts=True,frame_transform_out=transform,track_parents=TRACK_PARENTS)
     parts=publish_rig_flipbook(style.target,ROWS,frame,out,transform,out_dir)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)] + list(parts.values())
