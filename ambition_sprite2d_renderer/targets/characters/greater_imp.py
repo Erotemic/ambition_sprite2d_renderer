@@ -26,8 +26,9 @@ BODY_BOX = (150, 95, 226, 276)
 ROWS = [
     ('idle', 16, 64), ('walk', 16, 56), ('run', 16, 45), ('fly', 16, 48),
     ('turnaround', 5, 44), ('notice', 10, 42), ('aim', 18, 42), ('windup', 18, 42),
-    ('shoot', 9, 40), ('hit', 10, 48), ('death', 22, 55),
+    ('shoot', 20, 40), ('hit', 10, 48), ('death', 22, 55),
 ]
+BOLT_RELEASES = (3, 13)
 TRAITS = ['enemy', 'fantasy', 'monster', 'imp', 'winged']
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Greater Imp'},
@@ -42,7 +43,7 @@ ACTOR_METADATA = {
         'backward-swept ridged horns, a narrow predatory face and broad ribbed wings.'),
     'gameplay_description': (
         'A larger airborne skirmisher. It rises, spreads its wings into a firing '
-        'brace, draws one claw in, and hammers a heavy firebolt down a committed lane.'),
+        'brace, draws one claw in, and spits two firebolts down one lane.'),
     'animation_bindings': {
         'default': {'animation': 'idle', 'events': []},
         'locomotion.walk': {'animation': 'walk', 'events': []},
@@ -50,7 +51,8 @@ ACTOR_METADATA = {
         'locomotion.fly': {'animation': 'fly', 'events': []},
         'locomotion.turnaround': {'animation': 'turnaround', 'events': []},
         'action.ranged.primary': {'animation': 'shoot', 'events': [
-            {'t': 0.0, 'event': 'projectile_release', 'source': 'greater_imp.flame'}]},
+            {'t': frame / 20, 'event': 'projectile_release', 'source': 'greater_imp.flame'}
+            for frame in BOLT_RELEASES]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -100,8 +102,12 @@ def _pose(anim, i, n):
         a = track(t, [(0, 0), (.22, .12), (.62, .82), (.86, 1), (1, 1)])
         return Pose(p, -5*a, -14*a, charge=a)
     if anim == 'shoot':
-        a = track(t, [(0, 1), (.14, 1), (.32, .78), (.64, .26), (1, 0)])
-        return Pose(p, 1.5*a, -18*a, charge=.5*a, shoot=a)
+        charge = track(i, [(0, 1.), (2, 1.), (3, .55), (6, .22), (10, .70),
+                           (12, 1.), (13, .55), (16, .18), (19, 0.)])
+        recoil = (1.0, .68, .28)
+        shoot = sum(recoil[i - release] for release in BOLT_RELEASES if 0 <= i - release < len(recoil))
+        return Pose(p, -5 * charge + 5 * shoot, -14 * charge - 10 * shoot,
+                    charge=charge, shoot=shoot)
     if anim == 'hit':
         a = math.sin(math.pi*t)
         return Pose(p, 3*a, -24*a, hurt=a)

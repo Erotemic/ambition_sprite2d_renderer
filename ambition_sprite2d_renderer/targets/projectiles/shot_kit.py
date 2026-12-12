@@ -65,6 +65,7 @@ SUPERSAMPLE = 4
 #: (name, frames, ms).
 ROWS: List[Tuple[str, int, int]] = [
     ("fireball", 6, 55),
+    ("imp_ember", 6, 50),
     ("coldfire", 6, 55),
     ("hadouken", 6, 55),
     ("hadouken_super", 6, 50),
@@ -159,6 +160,23 @@ def _fireball(phase: float, colours=_HOT) -> Image.Image:
         y = CY + (-1) ** k * (9.0 + 9.0 * t) + 2.0 * math.sin(k * 2.1)
         r = 2.4 * (1.0 - t)
         _poly(d, [(x + r, y), (x, y - r), (x - r * 1.6, y), (x, y + r)], (*colours[5], int(255 * (1.0 - t))))
+    return img
+
+
+def _imp_ember(phase: float) -> Image.Image:
+    img, d = _canvas()
+    p = math.tau * phase
+    core = [(CX + x, CY + y) for x, y in
+            ((-25, 4), (-17, -15), (1, -19), (19, -12), (25, 2), (12, 16), (-10, 17))]
+    _poly(d, core, (131, 52, 26, 255))
+    ridge = [(-20, 4), (-9, -6 + math.sin(p) * 2), (3, -4), (12, -10), (22, -4)]
+    _poly(d, [(CX + x, CY + y + shift) for shift, pts in ((-3, ridge), (4, ridge[::-1])) for x, y in pts],
+          (245, 136, 47, 255))
+    _ellipse(d, CX + 9, CY - 3, 7.0, 4.5, (255, 227, 144, 255))
+    for index in range(3):
+        age = (phase + index / 3) % 1.0
+        dy = (-1) ** index * (6 + 9 * age)
+        _diamond(d, CX - 25 - 22 * age, CY + dy, 3.8 * (1 - age), (255, 168, 70, int(240 * (1 - age))))
     return img
 
 
@@ -491,6 +509,7 @@ def _phase(frame_idx: int, nframes: int) -> float:
 
 _DRAW: Dict[str, Callable[[int, int], Image.Image]] = {
     "fireball": lambda i, n: _fireball(_phase(i, n)),
+    "imp_ember": lambda i, n: _imp_ember(_phase(i, n)),
     "coldfire": lambda i, n: _fireball(_phase(i, n), _COLD),
     "ghostfire": lambda i, n: _fireball(_phase(i, n), _GHOST),
     "hadouken": lambda i, n: _hadouken(_phase(i, n), False),

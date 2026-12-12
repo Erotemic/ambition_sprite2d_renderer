@@ -19,8 +19,9 @@ BODY_BOX = (83, 52, 142, 150)
 ROWS = [
     ('idle', 16, 60), ('walk', 16, 50), ('run', 16, 38), ('fly', 16, 50),
     ('turnaround', 5, 44), ('notice', 10, 35), ('aim', 16, 35), ('windup', 16, 35),
-    ('shoot', 6, 30), ('hit', 9, 55), ('death', 20, 55),
+    ('shoot', 8, 40), ('hit', 9, 55), ('death', 20, 55),
 ]
+EMBER_RELEASE = 3
 
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Imp'},
@@ -44,7 +45,7 @@ ACTOR_METADATA = {
         'locomotion.fly': {'animation': 'fly', 'events': []},
         'locomotion.turnaround': {'animation': 'turnaround', 'events': []},
         'action.ranged.primary': {'animation': 'shoot', 'events': [
-            {'t': 0.0, 'event': 'projectile_release', 'source': 'imp.ember'}]},
+            {'t': EMBER_RELEASE / 8, 'event': 'projectile_release', 'source': 'imp.ember'}]},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
     },
@@ -89,8 +90,10 @@ def _pose(anim: str, i: int, n: int) -> Pose:
         u = track(t, [(0, 0), (.20, .15), (.55, .82), (.82, 1), (1, 1)])
         return Pose(p, 3.2 * u, -9.0 * u, charge=u)
     if anim == 'shoot':
-        u = track(t, [(0, 1), (.14, 1), (.34, .72), (.66, .18), (1, 0)])
-        return Pose(p, -1.8 * u, -10.0 * u, charge=u * .72, spit=u)
+        charge = (1.0, 1.0, 1.0, .72, .28, .08, 0., 0.)[i]
+        spit = (0., 0., 0., 1.0, .56, .18, 0., 0.)[i]
+        return Pose(p, 3.2 * charge - 3.8 * spit,
+                    -9.0 * charge - 4.0 * spit, charge=charge, spit=spit)
     if anim == 'hit':
         u = math.sin(math.pi * t)
         return Pose(p, 2 * u, -23 * u, hurt=u)
