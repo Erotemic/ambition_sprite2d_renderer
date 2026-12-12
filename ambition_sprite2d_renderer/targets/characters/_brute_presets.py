@@ -96,7 +96,8 @@ ORC = BruteSpec('orc','Orc','orc',skin=GREEN,hair=BROWN_HAIR,cloth=OXBLOOD,hide=
     outfit=Outfit(sash_width=.80,sash_side=-1,beads=False,earrings=False,stripe_positions=(),belt='leather',wraps=True),
     equipment='club',carry='ready',mass='Medium',description='A leaner, pointed-eared green orc with an underbite, short hair, leather and a hardwood club.')
 
-PRESETS=(ONI,ONI_BLUE,ONI_GREEN,OGRE,CYCLOPS,TROLL,ORC)
+PRESETS=(ONI,ONI_BLUE,ONI_GREEN,replace(OGRE,club_startup_frames=12),
+         CYCLOPS,TROLL,replace(ORC,club_startup_frames=7))
 
 
 CYCLOPS_HIGHLAND = replace(CYCLOPS,name='cyclops_highland',display='Highland Cyclops',skin=ASH,

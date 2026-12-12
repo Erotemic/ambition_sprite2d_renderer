@@ -84,7 +84,7 @@ WINGED = replace(COMMON, name='kobold_winged', display='Winged Kobold', role='wi
                  far='#754145', far_light='#b17b6c', belly='#e1b68e', belly_dark='#ac856d',
                  cloth='#535875', cloth_light='#888daf')
 ROLE_ROWS = {'miner': [('work', 12, 85)], 'merchant': [('trade', 8, 115)],
-             'shaman': [('cast', 12, 80)], 'inventor': [('work', 12, 85)],
+             'shaman': [('brain_windup', 8, 65), ('cast', 12, 70)], 'inventor': [('work', 12, 85)],
              'winged': [('fly_idle', 16, 65), ('fly', 16, 55)]}
 ROLE_DESCRIPTIONS = {
     'miner': ' A fitted leather mining cap with a lamp, heavy apron and hand-carried pickaxe.',
@@ -528,8 +528,14 @@ class KoboldArt:
             pitch=6.*math.sin(w);nod=3.*math.sin(w)
         elif row=='trade':
             jaw=5.+8.*max(0.,math.sin(w*2));nod=3.*math.sin(w)
-        elif row=='cast':
-            k=math.sin(math.pi*t);pitch=-5.*k;nod=-6.*k;jaw=9.*k
+        elif row in ('brain_windup','cast'):
+            if row=='brain_windup':
+                charge=smooth_track(t,[(0,0),(.8,1),(1,1)])
+                release=0.
+            else:
+                charge=smooth_track(t,[(0,1),(.25,1),(.53,0),(1,0)])
+                release=smooth_track(t,[(0,0),(.24,0),(.46,1),(.63,.4),(1,0)])
+            pitch=-5.*charge+9.*release;nod=-6.*charge;jaw=9.*charge+7.*release
         elif row=='land':crouch=math.sin(math.pi*t);pitch=12*crouch
         elif row=='hit':pitch=-20*math.sin(math.pi*t);jaw=16*math.sin(math.pi*t)
         elif row in ('death','death_idle'):
@@ -600,8 +606,10 @@ class KoboldArt:
             if row=='talk' and not armed:hand=(hand[0]+7,hand[1]-6*max(0.,math.sin(w)))
             if row in ('windup','attack_side') and physical_near:
                 hand=(18+14*attack,-14-9*max(0.,attack))
-            if row in ('work','trade','cast') and physical_near:
+            if row in ('work','trade') and physical_near:
                 hand=(20.+5.*math.sin(w), -12.-9.*math.sin(w))
+            if row in ('brain_windup','cast') and armed:
+                hand=(25.-4.*charge+7.*release, -5.-9.*charge)
             if row in ('fly','fly_idle'):
                 hand=(9. if near else 14., 5.)
             if row=='notice':hand=(hand[0]+4,hand[1]-10*math.sin(math.pi*t))
@@ -614,7 +622,7 @@ class KoboldArt:
             elif self.p.equipment=='staff':spear_angle=-52.
             elif self.p.equipment=='pickaxe':spear_angle=-39.
             if row=='work':spear_angle=-60.+55.*math.sin(w)
-            elif row=='cast':spear_angle=-65.+40.*math.sin(math.pi*t)
+            elif row in ('brain_windup','cast'):spear_angle=-52.-10.*charge+46.*release
             if f and self.p.equipment!='ledger':spear_angle=-79.
             if dead:spear_angle=-6.-10*(1-dead)
             self.arm(c,name,B(shoulders[j]),B(hand),near,view,spear_angle,armed)
@@ -628,6 +636,14 @@ class KoboldArt:
             shape(c,[(1,-7),(7,-7),(9,1),(5,5),(0,4)],self.p.belly,None)
         draw_arm(1)
         self.head(c,head,pitch+nod,view,jaw,(row=='idle' and i==n-2) or dead>.6,row in ('windup','attack_side'))
+        if (row=='brain_windup' and i>=3) or (row=='cast' and i<=5):
+            staff=next(part for part in c.ops if part.name=='staff')
+            tip=add(tuple(x/c.s for x in staff.at),rot((48,0),staff.degrees))
+            level=min(3,i-2) if row=='brain_windup' else 3 if i<5 else 1
+            with c.part('staff_light',at=tip,parent='staff',degrees=staff.degrees,key=('staff_light',level)):
+                r=3+2*level
+                c.poly([(-r,0),(0,-r),(r,0),(0,r)],'#7fe9cc',None)
+                c.poly([(-r*.55,0),(0,-r*.62),(r*.55,0),(0,r*.62)],'#e7ffd7',None)
         return c
 
     def pose(self,row,i,n,view='side',*,opposite=False):

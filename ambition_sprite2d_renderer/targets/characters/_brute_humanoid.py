@@ -244,6 +244,7 @@ class BruteSpec:
     gameplay_description: str = ''
     mantle: Material = Material('#6c5140','#9c7b59','#46352d')
     motion: Motion = Motion()
+    club_startup_frames: int = 0
 
     def __post_init__(self):
         if self.equipment not in ('kanabo','club','stone_club','none'):
@@ -252,6 +253,8 @@ class BruteSpec:
             raise ValueError('Unknown carry pose or weapon hand')
         if not self.name.isidentifier() or self.mass not in ('Heavy','Medium'):
             raise ValueError('Invalid brute target identity or mass class')
+        if self.club_startup_frames and (self.equipment=='none' or self.club_startup_frames<2):
+            raise ValueError('A club windup needs a weapon and at least two frames')
 
 
 def scaled_local(c,pivot,sx,sy):
@@ -339,6 +342,10 @@ class BruteArt:
         if spec.equipment=='none':
             # Existing striker_swipe timing, not a new game action preset.
             self.BASE_ROWS=[('windup',7,40) if a=='windup' else ('attack_side',10,40) if a=='attack_side' else (a,n,ms) for a,n,ms in BASE_ROWS]
+        if spec.club_startup_frames:
+            self.BASE_ROWS=[row for row in self.BASE_ROWS if row[0]!='windup']
+            count, period=next((n,ms) for a,n,ms in self.BASE_ROWS if a=='attack_side')
+            self.BASE_ROWS.append(('club_drop', spec.club_startup_frames+count, period))
         self.MIRROR_OF={a+'~mirrored':a for a,_,_ in self.BASE_ROWS}
         self.ROWS=self.BASE_ROWS+[(a+'~mirrored',n,ms) for a,n,ms in self.BASE_ROWS]
         self.TWEENS=[a for a,_,_ in self.ROWS if self.MIRROR_OF.get(a,a)!='turnaround']
@@ -1382,6 +1389,12 @@ class BruteArt:
             other=j<2;view='quarter' if j in (1,3) else 'side'
             im=self.paint(view,'idle',0.,other)
             return rigdoc.mirrored_canvas(im) if other else im
+        if anim=='club_drop':
+            startup=self.spec.club_startup_frames
+            if i<startup:
+                anim,n='windup',startup
+            else:
+                anim,i,n='attack_side',i-startup,n-startup
         im=self.paint('side',anim,phase(i,n,anim in LOOPS),opposite)
         return rigdoc.mirrored_canvas(im) if opposite else im
 
