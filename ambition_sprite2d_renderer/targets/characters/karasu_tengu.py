@@ -32,12 +32,12 @@ GROUND = 265.
 BODY_BOX = (146, 64, 211, 266)
 BASE_ROWS = [('idle', 8, 120), ('walk', 12, 90), ('run', 12, 60),
              ('fly', 12, 70), ('jump', 8, 65), ('fall', 8, 85),
-             ('turnaround', 5, 80), ('notice', 6, 80), ('windup', 7, 55),
+             ('turnaround', 5, 80), ('notice', 6, 80),
              ('attack_side', 18, 55), ('hit', 7, 65),
              ('death', 12, 80), ('death_idle', 1, 200)]
-MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS}
-ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
-LOOPS = {'idle', 'walk', 'run', 'fly', 'fall', 'death_idle'}
+KARASU_ROWS = BASE_ROWS + [('brain_windup', 8, 55), ('dive_cut', 18, 45)]
+ROWS = KARASU_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in KARASU_ROWS]
+LOOPS = {'idle', 'walk', 'run', 'fly', 'fall', 'death_idle', 'brain_windup'}
 TWEENS = [r+s for s in ('','~mirrored') for r in ('idle','walk','run','fly','fall')]
 WALK, RUN = Gait(32,.68,11), Gait(44,.54,20)
 TRAITS = ['pvn', 'yokai', 'tengu', 'avian', 'winged', 'npc', 'swordsman']
@@ -321,8 +321,12 @@ KARASU = TenguDesign(TARGET_NAME,head,torso,bird_foot,sword,HAND_STYLE,
 def paint(view, anim, t, opposite=False, *, design=KARASU):
     cyc=math.tau*t
     gait=WALK if anim=='walk' else RUN if anim=='run' else None
-    flying=anim in ('fly','jump','fall')
-    load=track(t,[(0,0),(.75,1),(1,1)]) if anim=='windup' else 0.
+    telling = anim == 'brain_windup'
+    diving = anim == 'dive_cut'
+    flying = anim in ('fly','jump','fall') or telling or diving
+    cut = track(t, [(0,0),(.22,0),(.38,1),(.54,.88),(.83,.2),(1,0)]) if diving else 0.
+    brake = track(t, [(0,0),(.35,0),(.64,1),(.85,.75),(1,0)]) if diving else 0.
+    load=0.
     strike=0.
     stroke=0
     fan_cast = anim == 'fan_cast'
@@ -339,6 +343,8 @@ def paint(view, anim, t, opposite=False, *, design=KARASU):
     dead=1. if anim=='death_idle' else track(t,[(0,0),(.35,.3),(.9,1),(1,1)]) if anim=='death' else 0.
     pitch=(8 if anim=='run' else 0)+8*load+12*strike-18*hurt+78*dead
     if flying:pitch=8 if anim=='fly' else -8 if anim=='jump' else 10
+    if telling: pitch = -8
+    if diving: pitch = 10 + 22*cut - 19*brake
     if view!='side':pitch=0.
     bob=(1.4*math.cos(2*cyc) if gait else .9*math.sin(cyc))
     if flying:bob=-11+3*math.sin(cyc) if anim=='fly' else -5
@@ -360,7 +366,13 @@ def paint(view, anim, t, opposite=False, *, design=KARASU):
         hips=[(17,16),(-17,16)]; shoulders=[(30,-50),(-30,-50)]
         feet=[(20,77),(-20,77)]
     for j,(identity,root,sign,base,fold) in enumerate(wr):
-        if flying:
+        if telling:
+            a = base - sign*(67 + 6*math.sin(cyc+j*.65))
+            f = 18 + 8*math.cos(cyc+j*.65)
+        elif diving:
+            a = base - sign*(63-45*cut+51*brake)
+            f = 32+17*cut-23*brake
+        elif flying:
             # Opposite phase offsets suggest a far wing in profile, while
             # the two wing tips stay joined to their own wrist.
             a=-sign*(12+37*math.sin(cyc+j*.65)+(9 if j==0 else -7))
@@ -400,11 +412,12 @@ def paint(view, anim, t, opposite=False, *, design=KARASU):
             if flying: gx+=(-12 if j else 8);gy-=14
             if weapon:
                 if design.master: gx,gy=31,-15
-                # Start a cut from the terminal windup, sweep past the
-                # target, then recover; the wrist reaches with the blade.
-                if fan_cast:
+                if telling:
+                    gx, gy = 13, -50
+                elif diving:
+                    gx, gy = 15+30*cut, -45+43*cut-3*brake
+                elif fan_cast:
                     gx, gy = 30 + 24*load + 27*strike, -16 - 27*load + 7*strike
-                elif anim=='windup':gx,gy=25-44*load,-13-43*load
                 elif anim=='attack_side':
                     gx=25-44*load+20*strike
                     gy=-13-43*load+17*strike
@@ -417,10 +430,12 @@ def paint(view, anim, t, opposite=False, *, design=KARASU):
             gy -= 23*load + 12*strike
         gx-=10*hurt;gy+=12*dead
         a=-45.
-        if anim=='windup':a=-45-95*load
-        elif anim=='attack_side':a=track(t,[(0,-45),(.30,-140),(.40,-28),(.50,27),(.60,46),(1,-45)])
+        if anim=='attack_side':a=track(t,[(0,-45),(.30,-140),(.40,-28),(.50,27),(.60,46),(1,-45)])
+        elif telling: a = -115
+        elif diving:
+            a = track(t, [(0,-115),(.22,-110),(.34,12),(.45,27),(.57,44),(.8,27),(1,-36)])
         elif flying:a=-32+12*math.sin(cyc)
-        if design.master and anim not in ('windup','attack_side','fan_cast'): a=-28
+        if design.master and anim not in ('attack_side','fan_cast'): a=-28
         if fan_cast:
             a = track(t, [(0,-28),(.28,-72),(.45,-72),(.53,3),(.66,8),(1,-28)])
         if view=='front':a=-112 if design.master else -124
@@ -477,4 +492,4 @@ def publish_tengu(out_dir,design,actor_metadata,body_box,base_rows=BASE_ROWS):
 
 def render(out_dir,**opts):
     del opts
-    return publish_tengu(out_dir,KARASU,ACTOR_METADATA,BODY_BOX)
+    return publish_tengu(out_dir,KARASU,ACTOR_METADATA,BODY_BOX,KARASU_ROWS)

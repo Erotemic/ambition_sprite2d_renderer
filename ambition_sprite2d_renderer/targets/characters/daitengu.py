@@ -14,8 +14,7 @@ from ... import handgen as HG
 TARGET_NAME = 'daitengu'
 FRAME_SIZE = family.FRAME_SIZE
 BODY_BOX = (139, 58, 221, 266)
-BASE_ROWS = [row for row in family.BASE_ROWS if row[0] != 'windup']
-BASE_ROWS.append(('fan_cast', 18, 55))
+BASE_ROWS = family.BASE_ROWS + [('fan_cast', 18, 55)]
 ROWS = BASE_ROWS + [(row+'~mirrored',n,ms) for row,n,ms in BASE_ROWS]
 INK='#29252b'
 RED='#b54d42'; RED_D='#793a38'; RED_L='#e18264'
