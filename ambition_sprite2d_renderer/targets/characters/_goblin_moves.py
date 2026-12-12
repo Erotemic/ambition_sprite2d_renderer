@@ -18,7 +18,9 @@ Nothing here draws.
 ``twist``, ``hips``   projected chest and pelvic rotation, -1 open, +1 closed
 ``yaw``, ``head_yaw`` explicit torso and head view, 0 profile, .5 three-quarter, 1 front
 ``nheel``, ``fheel``  toe-anchored foot rotation in degrees (positive: heel up)
-``grip``             0..1 support-hand weight for a hammer grip
+``grip``             0..1 support-hand weight on the weapon or bowstring
+``arrow_nocked``     the bow holds an arrow
+``bow_pull``         distance from the bow grip to the draw hand
 ``hx``, ``hy``       the head's offset from its usual perch
 ``head``             the head's tilt (positive: chin down, forward)
 ``nu``, ``nl``       the near (weapon) arm's upper / lower WORLD angles
@@ -81,7 +83,7 @@ STANCE: Pose = {
     "spine": 0.0, "twist": 0.0, "hips": 0.0, "yaw": 0.0, "head_yaw": 0.0, "turn_mirror": False, "turn_pose": False, "nheel": 0.0, "fheel": 0.0, "grip": 0.0,
     "nu": 22.0, "nl": -8.0, "wa": -38.0, "wpn": 1.0, "fu": 118.0, "fl": 64.0,
     "nleg": g(14.0), "fleg": g(-9.0),
-    "blink": False, "squint": 0.12, "dead": False, "mouth": 0.0,
+    "blink": False, "squint": 0.12, "dead": False, "mouth": 0.0, "arrow_nocked": False,
     **{f"fx.{k}": 0.0 for k in FX},
 }
 
@@ -1436,6 +1438,38 @@ _move("shoot", [
     (0.25, {**SCAVENGER_BRACE, "bx": -5.0, "spine": -9.0, "fl": -24.0, "mouth": 0.6, "ease": "out"}),
     (0.75, {**SCAVENGER_BRACE, "by": 7.0, "fu": 56.0, "fl": 18.0}),
     (1.0, {**SCAVENGER_BRACE, "by": 3.0, "tilt": 3.0, "fu": 46.0, "fl": 12.0}),
+])
+
+BOW_DRAWN = S(by=2.0, bx=-1.0, tilt=-7.0, head=-3.0, nu=-6.0, nl=-4.0,
+              fu=90.0, fl=-46.0, wa=0.0, fz=1.0, grip=1.0, bow_pull=23.0,
+              nleg=g(16.0), fleg=g(-11.0), squint=0.75, arrow_nocked=True)
+_move("bow_shot", [
+    (0.0, {**HOME, "bow_pull": 3.0}),
+    (3/15, {**BOW_DRAWN, "nu": 4.0, "nl": -7.0, "bow_pull": 4.0,
+            "bx": 0.0, "tilt": 4.0, "squint": 0.3}),
+    (7/15, BOW_DRAWN),
+    (9/15, {**BOW_DRAWN, "squint": 0.9}),
+    (10/15, {**BOW_DRAWN, "fu": 140.0, "fl": -82.0, "grip": 0.0,
+             "arrow_nocked": False, "ease": "hold"}),
+    (12/15, {**BOW_DRAWN, "nu": 15.0, "nl": 6.0, "wa": -16.0, "fz": 0.0,
+             "fu": 132.0, "fl": 40.0, "grip": 0.0, "arrow_nocked": False, "squint": 0.4}),
+    (1.0, HOME),
+])
+
+BOW_BRACE = S(by=7.0, bx=-3.0, tilt=-8.0, nu=52.0, nl=-58.0, wa=-57.0,
+              fu=102.0, fl=-37.0, fz=1.0, nleg=g(15.0), fleg=g(-11.0), squint=0.6)
+BOW_PUSH = S(by=5.0, bx=3.0, tilt=22.0, nu=-7.0, nl=8.0, wa=12.0,
+             fu=56.0, fl=-12.0, fz=1.0, nleg=g(15.0), fleg=g(-11.0), mouth=0.6)
+_move("bow_shove", [
+    (0.0, HOME),
+    (4/14, BOW_BRACE),
+    (5/14, BOW_BRACE),
+    (6/14, {**BOW_PUSH, "ease": "in"}),
+    (7/14, BOW_PUSH),
+    (8/14, {**BOW_PUSH, "by": 6.0, "bx": 0.0, "tilt": 8.0, "wa": 7.0,
+             "nleg": g(15.0), "fleg": g(-15.0, 4.0)}),
+    (11/14, {**BOW_BRACE, "by": 10.0, "bx": -1.0, "fleg": g(-11.0), "nleg": g(24.0, 4.0)}),
+    (1.0, HOME),
 ])
 _move("item_pickup", [
     (0.0, {}),

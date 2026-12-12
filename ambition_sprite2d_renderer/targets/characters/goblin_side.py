@@ -155,6 +155,8 @@ class GoblinPose:
     nheel: float = 0.0
     fheel: float = 0.0
     grip: float = 0.0
+    arrow_nocked: bool = False
+    bow_pull: float = 0.0
     hx: float = 0.0
     hy: float = 0.0
     head: float = 0.0
@@ -498,6 +500,8 @@ class SideGoblinGenerator(CharacterGenerator):
             out[f"{side}_leg"] = (hip, knee, ankle, planted)
             out[f"{side}_heel"] = heel if leg[0] == "g" else 0.
         hand_spacing = self.WEAPON_HAND_SPACING.get(spec.held_item.lower())
+        if spec.held_item.lower() == "bow" and p.bow_pull > 0.0:
+            hand_spacing = p.bow_pull
         if hand_spacing is not None and p.wpn > .5 and p.grip > 0.:
             self._two_hand_grip(spec, p, out, hand_spacing)
         out["other_side"] = other_side
@@ -1025,7 +1029,8 @@ class SideGoblinGenerator(CharacterGenerator):
             items.append((foot, at, tilt, f"{anatomical_side}_foot"))
             group(items)
 
-        supporting = spec.held_item.lower() in self.WEAPON_HAND_SPACING and p.wpn > .5 and p.grip > .01
+        item = spec.held_item.lower()
+        supporting = (item in self.WEAPON_HAND_SPACING or item == "bow") and p.wpn > .5 and p.grip > .01
         other_side = lay["other_side"]
         cross = (p.fz >= .5 and (not other_side or support_side == "far")) or supporting
 
@@ -1064,7 +1069,15 @@ class SideGoblinGenerator(CharacterGenerator):
         weapon_behind = weapon_side == 'far' and not front and not cross
         def weapon():
             if p.wpn > .5:
-                group([(painter.weapon(Sk,spec.held_item.lower()),lay[weapon_side+'_arm'][2],p.wa,'weapon')])
+                grip = lay[weapon_side + "_arm"][2]
+                if item == "bow" and p.arrow_nocked:
+                    draw_hand = lay[support_side + "_arm"][2]
+                    nock = _rot(((draw_hand[0] - grip[0]) / Sk,
+                                 (draw_hand[1] - grip[1]) / Sk), -p.wa)
+                    part = painter.bow(Sk, nock, True)
+                else:
+                    part = painter.weapon(Sk, item)
+                group([(part, grip, p.wa, "weapon")])
         def pauldron(side):
             if 'pauldron' in look['gear'] and side == weapon_side:
                 group([(painter.pauldron(Sk),lay[side+'_arm'][0],lay['torso_angle'],'pauldron')])
