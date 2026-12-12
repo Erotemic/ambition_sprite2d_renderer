@@ -25,7 +25,7 @@ from . import _art_cast_kit as K
 
 TARGET_NAME = "paper_tiger"
 FRAME_SIZE = (192, 128)
-ROWS = K.ENEMY_ROWS
+ROWS = [*K.ENEMY_ROWS, ("paper_pounce", 28, 50)]
 GROUND = 124.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -54,6 +54,14 @@ LETTERS = {
 
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
+    pounce = anim == "paper_pounce"
+    if pounce:
+        if i < 10:
+            anim = "windup"
+        else:
+            anim = "attack_side"
+            t = (0.16, 0.31, 0.42, 0.55, 0.65, 0.72, 0.78, 0.80, 0.82,
+                 0.84, 0.86, 0.88, 0.90, 0.92, 0.94, 0.96, 0.98, 1.0)[i - 10]
     cyc = math.tau * t
     f = K.Frame(FRAME_SIZE)
     rng = random.Random(f"tiger:{anim}:{i}")
@@ -80,6 +88,8 @@ def _render_frame(anim: str, i: int, n: int):
         u = min(1.0, t * 1.25)
         arc = math.sin(math.pi * u)
         dx, dy, tilt = -4.0 + 20.0 * u, -16.0 * arc, -10.0 * arc + 6.0 * u * (1.0 - arc)
+        if pounce:
+            dx *= min(1.0, (1.0 - t) / 0.20)
         reach, jaw, eyes = arc, 0.4 + 0.6 * arc, "narrow"
         crouch = 8.0 * (1.0 - u) * (1.0 - arc)
         tail_lash = -1.0 * arc

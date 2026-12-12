@@ -23,7 +23,7 @@ from . import _art_cast_kit as K
 
 TARGET_NAME = "bookworm"
 FRAME_SIZE = (96, 96)
-ROWS = K.ENEMY_ROWS
+ROWS = [*K.ENEMY_ROWS, ("page_chomp", 18, 50)]
 GROUND = 92.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -83,6 +83,12 @@ def _page(f: K.Frame, x: float, y: float, angle: float, bitten: float) -> None:
 
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
+    if anim == "page_chomp":
+        if i < 7:
+            anim = "windup"
+        else:
+            anim = "attack_side"
+            t = (0.12, 0.29, 0.43, 0.56, 0.61, 0.66, 0.74, 0.81, 0.88, 0.94, 1.0)[i - 7]
     cyc = math.tau * t
     rng = random.Random(f"bookworm:{anim}:{i}")
     f = K.Frame(FRAME_SIZE)

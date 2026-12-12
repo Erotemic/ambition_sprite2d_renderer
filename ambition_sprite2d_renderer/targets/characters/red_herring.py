@@ -23,7 +23,7 @@ from . import _art_cast_kit as K
 
 TARGET_NAME = "red_herring"
 FRAME_SIZE = (96, 96)
-ROWS = K.ENEMY_ROWS
+ROWS = [*K.ENEMY_ROWS, ("herring_dart", 19, 50)]
 
 ACTOR_METADATA = K.enemy_metadata(
     TARGET_NAME, "Red Herring", "Flyer", "Small", "Light", "Float", ["fish", "floating", "decoy"],
@@ -45,6 +45,13 @@ DEPTH = 15.0
 
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
+    dart = anim == "herring_dart"
+    if dart:
+        if i < 6:
+            anim = "windup"
+        else:
+            anim = "attack_side"
+            t = (0.12, 0.27, 0.40, 0.49, 0.57, 0.64, 0.69, 0.74, 0.80, 0.85, 0.90, 0.95, 1.0)[i - 6]
     cyc = math.tau * t
     rng = random.Random(f"herring:{anim}:{i}")
     f = K.Frame(FRAME_SIZE)
@@ -69,6 +76,8 @@ def _render_frame(anim: str, i: int, n: int):
     elif anim == "attack_side":
         strike = math.sin(math.pi * min(1.0, t * 1.5))
         cx += 10.0 * strike - 4.0 * (1.0 - strike)
+        if dart:
+            cy += 8.0 * strike
         stretch, mouth, eye, bend, wave = 1.0 + 0.1 * strike, 0.3 + 0.7 * strike, "narrow", 0.6 * (1.0 - strike), 2.0
     elif anim == "hit":
         k = math.sin(math.pi * t)
