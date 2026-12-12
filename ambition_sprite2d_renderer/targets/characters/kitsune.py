@@ -29,10 +29,11 @@ GROUND = 174.
 BODY_BOX = (108, 62, 222, 175)
 ROWS = [('idle', 10, 120), ('walk', 12, 90), ('run', 12, 55),
         ('turnaround', 5, 90), ('notice', 6, 85), ('windup', 10, 65),
-        ('attack_side', 12, 55), ('shoot', 14, 70), ('jump', 8, 65),
+        ('attack_side', 12, 55), ('brain_windup', 9, 65), ('shoot', 14, 70), ('jump', 8, 65),
         ('fall', 8, 70), ('hit', 7, 70), ('death', 12, 90),
         ('death_idle', 1, 180)]
 LOOPS = {'idle', 'walk', 'run', 'fall', 'death_idle'}
+FOXFIRE_RELEASE = 5
 TRAITS = ['animal', 'quadruped', 'fox', 'yokai', 'pvn']
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Kitsune'},
@@ -253,13 +254,17 @@ def _ruff(c, at, angle, view):
         c.disk((0,4.5),1.2,INK,None)
 
 
-def _fire(c,name,at,pitch):
-    with c.part(name,key=('foxfire',),at=at,degrees=pitch):
-        _shape(c,[(0,-17),(-8,-7),(-12,0),(-10,8),
-                  (-7,15),(5,15),(10,9),(15,0),(7,-9),(0,-17)],'#317a91','#275366',1.3)
-        _shape(c,[(0,-12),(-3,-3),(-9,0),(-7,8),
-                  (-4,12),(4,10),(6,7),(9,0),(3,-4),(0,-12)],'#7bd5e5',None)
-        _shape(c,[(0,-3),(-4,2),(-5,6),(-1,9),(3,9),(5,4),(0,-3)],'#e5fff5',None)
+def _fire(c,at,pitch,scale):
+    level=round(scale*5)
+    size=level/5.
+    with c.part('foxfire',key=('foxfire',level),at=at,degrees=pitch,parent='head'):
+        def flame(points,fill,edge=None):
+            _shape(c,[(x*size,y*size) for x,y in points],fill,edge,1.3)
+        flame([(0,-17),(-8,-7),(-12,0),(-10,8),
+               (-7,15),(5,15),(10,9),(15,0),(7,-9),(0,-17)],'#317a91','#275366')
+        flame([(0,-12),(-3,-3),(-9,0),(-7,8),
+               (-4,12),(4,10),(6,7),(9,0),(3,-4),(0,-12)],'#7bd5e5')
+        flame([(0,-3),(-4,2),(-5,6),(-1,9),(3,9),(5,4),(0,-3)],'#e5fff5')
 
 
 def _render_frame(anim,i,n):
@@ -274,7 +279,7 @@ def _render_frame(anim,i,n):
 def _pose(anim,i,n,view):
     t=phase(i,n,anim in LOOPS); w=math.tau*t
     c=PartScene(sys.modules[__name__])
-    pitch=bob=lean=reach=tuck=dead=ears=head=cast=0.
+    pitch=bob=lean=reach=tuck=dead=ears=head=cast=release=0.
     closed=False
     gait_pose={}
     rest={'far_hind':126.,'near_hind':111.,'far_fore':195.,'near_fore':182.}
@@ -293,8 +298,13 @@ def _pose(anim,i,n,view):
     elif anim=='attack_side':
         reach=track(t,[(0,.8),(.2,1),(.42,.6),(.68,.15),(1,0)])
         bob=track(t,[(0,-8),(.18,-10),(.55,7),(1,0)]);pitch=-10*reach+6*max(0,math.sin(math.pi*t)-reach);lean=9*reach;head=-4*reach;ears=-12*reach
+    elif anim=='brain_windup':
+        cast=track(t,[(0,0),(.27,0),(.88,1),(1,1)])
+        head=-7*cast; pitch=-3*cast; lean=-3*cast; ears=8*cast
     elif anim=='shoot':
-        cast=track(t,[(0,0),(.24,1),(.68,1),(1,0)]);head=-11*cast;pitch=-3*cast;lean=-3*cast;ears=4*cast
+        cast=track(t,[(0,1),(.31,1),(.51,0),(1,0)])
+        release=track(t,[(0,0),(.28,0),(.39,1),(.59,0),(1,0)])
+        head=-7*cast+15*release; pitch=-3*cast+5*release; lean=-3*cast+4*release; ears=8*cast-5*release
     elif anim in ('jump','fall'):
         reach=track(t,[(0,1),(.5,.8),(1,.15)]) if anim=='jump' else .7
         tuck=.6 if anim=='jump' else .3;pitch=-19*reach if anim=='jump' else 10;head=-4;ears=-8;bob=-9
@@ -334,13 +344,11 @@ def _pose(anim,i,n,view):
     leg('near_hind');leg('near_fore')
     _ruff(c,B(ruff_root),pitch+head*.3,view)
     ha=pitch+head
-    _head(c,B(head_root),ha,view,closed,ears)
-    if cast>.12:
-        # These are small, local casting sparks, not a simulated projectile.
-        for j in range(3):
-            p=(t*1.5+j/3)%1
-            at=(237+10*p,93-33*p-6*cast)
-            _fire(c,'foxfire_'+str(j),at,10*math.sin(w+j))
+    head_at=B(head_root)
+    _head(c,head_at,ha,view,closed,ears)
+    if cast>.12 and (anim!='shoot' or i<FOXFIRE_RELEASE):
+        muzzle=add(head_at,rot((48,4),ha))
+        _fire(c,muzzle,ha-25,(.4+.5*cast)*(1+.07*math.sin(w)))
     return c.finish(ground_lock=anim in ('death','death_idle'))
 
 

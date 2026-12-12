@@ -93,7 +93,7 @@ def attack_pose(ms):
                     reach=track(u,[(0,-.8),(.3,1),(1,.8)]),
                     grasp=track(u,[(0,.6),(.35,0),(1,1)]))
     k=1-smooth((ms-WINDUP_MS-ACTIVE_MS)/RECOVER_MS)
-    return Pose(bob=4*k,lean=23*k,head=8*k,reach=.8*k,grasp=k)
+    return Pose(bob=4*k,lean=23*k,head=8*k,reach=.8*k*k,grasp=k)
 
 
 def pose(row,i,n):
