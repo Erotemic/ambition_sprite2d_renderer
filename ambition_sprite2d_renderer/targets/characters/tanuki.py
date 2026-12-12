@@ -24,6 +24,7 @@ import math
 from pathlib import Path
 from typing import List, Tuple
 
+from ...authoring.rig import smooth_track
 from ...authoring.surface_gait import Gait
 
 from . import _art_cast_kit as K
@@ -34,7 +35,11 @@ from ...core.curves import bezier
 
 TARGET_NAME = "tanuki"
 FRAME_SIZE = (160, 96)
-ROWS = K.ENEMY_ROWS
+BOWL_FRAMES = 16
+BOWL_CONTACT = (6, 7)
+BOWL_KEYS = (0, 4, 5, 7, 8, 11, 15)
+ROWS = [('attack_side', BOWL_FRAMES, 80) if row == 'attack_side' else (row, count, ms)
+        for row, count, ms in K.ENEMY_ROWS if row != 'windup']
 WALK = Gait(19.0, 0.5, 7.2, swing="cosine")
 #: Nothing is drawn nearer the edge of the frame than this.
 MARGIN = 6.0
@@ -48,7 +53,7 @@ ACTOR_METADATA = K.enemy_metadata(
     TARGET_NAME, "Tanuki", "Quadruped", "Standard", "Light", "Walk", ["raccoon_dog", "tanuki", "puff", "bowl"],
     "The tanuki (the Japanese raccoon dog) of the History dimension's Heian room: round and low, with thick grey-brown "
     "fur, a black mask round the eyes, dark legs and a bushy tail. It waddles, puffs up its fur and rocks back, then "
-    "bowls into you like a ball of fur and bounces off.",
+    "makes a short low bound, then brakes and puts its feet back under its body.",
 )
 ACTOR_METADATA["tags"] = ["enemy", "history", "heian"]
 
@@ -94,7 +99,7 @@ def _brush(f: K.Frame, root: Point, middle: Point, tip: Point, width: float) -> 
     f.poly(bezier(P(root,w*.30),P(middle,w*.85),P(tip,w*.44),P(tip,w*.12),14)+[P(middle,w*.36)],FUR_SHADE,body=False)
 
 
-def _render_frame(anim: str, i: int, n: int):
+def _render_frame(anim: str, i: int, n: int, *, sample_attack: bool = False):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
     f = K.ScaledFrame(FRAME_SIZE, SIZE, PIVOT)
@@ -123,29 +128,17 @@ def _render_frame(anim: str, i: int, n: int):
         # It lifts its head and puts its ears up; the fur stirs.
         k = math.sin(math.pi * min(1.0, t * 1.3))
         head_up, puff, eyes, alarm, tail_lift = 1.45 * k, 0.22 * k, "wide", True, 0.55 * k
-    elif anim == "windup":
-        # It puffs up and rocks back on its hind legs, ready to rush.
-        puff = .60 + .10 * math.sin(cyc)
-        dx = -5.0 + 1.0 * math.sin(cyc)
-        bob, squash = 2.5, .38
-        tuck = .45
-        tilt = 7.0 + 2.0 * math.sin(cyc)
-        tail_lift = .7
-        ears_back = .75
-        eyes, mouth = "narrow", 0.3
     elif anim == "attack_side":
-        # Compress, push, fully extend, collide, bounce back, settle.
-        # The body elongates on release, not merely on impact.
-        dx, air, tuck, squash, puff, tilt, ears_back, tail_lift = [
-            (-5, 0, .45, .38, .60, 7, .75, .7),
-            (0, 3, .20, -.30, .25, -7, .8, -.4),
-            (10, 11, .18, -.85, .10, -3, 1, -.15),
-            (17, 0, .95, .70, .40, 10, 1, .65),
-            (8, 6, .35, -.05, .20, -11, .5, .85),
-            (4, 0, .10, .12, .10, 1, .1, .20),
-        ][i]
-        eyes = "shut" if i == 3 else "narrow"
-        mouth = [.12,.25,.45,.15,.28,0][i]
+        rest = (0, 0, 0, 0, 0, 0, 0, 0)
+        poses = [rest, (-5, 0, .45, .55, .90, 7, .75, .85),
+                 (0, 0, .20, -.30, .50, -7, .80, -.30),
+                 (9, 3, .18, -.65, .20, -3, 1, -.15),
+                 (10, 0, .80, .45, .40, 8, 1, .65),
+                 (1, 0, .22, .12, .20, -4, .50, .50), rest]
+        dx, air, tuck, squash, puff, tilt, ears_back, tail_lift = (
+            smooth_track(i, list(zip(BOWL_KEYS, values))) for values in zip(*poses))
+        eyes = "shut" if i == 8 else "narrow" if i < 12 else "open"
+        mouth = smooth_track(i, list(zip(BOWL_KEYS, (0, .22, .25, .42, .15, .12, 0))))
     elif anim == "hit":
         k = math.sin(math.pi * (i + 1) / (n + 1))
         dx, eyes, ears_back, tilt, squash, mouth = -7.0 * k, "shut", k, -6.0 * k, 0.5 * k, 0.4 * k
@@ -170,6 +163,18 @@ def _render_frame(anim: str, i: int, n: int):
         """A point on the body, in the frame of the turned body."""
         return cx + x * ca - y * sa, cy + x * sa + y * ca
 
+    hx, hy = B(rx*.92 + 4.0 - 4.0*tuck, -ry*.38 - 6.0*head_up + 7.0*tuck)
+    hy = hy + (GROUND - 13.0 - hy) * lie
+    hx = hx + 3.0 * lie
+    hturn = .65*ang + 7.0*tuck - 13.0*head_up + 18.0*lie - 5.0*ears_back
+
+    def Hd(*p: Point) -> List[Point]:
+        return K.turn([(hx + x, hy + y) for x, y in p], hx, hy, hturn)
+
+    if sample_attack:
+        cheek = Hd((-6, -8), (5, -12), (14, -4), (22, 0), (21, 5), (8, 10), (-7, 9))
+        return [f.at(*point) for point in cheek]
+
     def leg(fore: bool, near: bool) -> None:
         colour = (69,55,46,255) if near else K.shade(LEG,0.76)
         bx = (rx * 0.59 if fore else -rx * 0.57) + (0.0 if near else (-7.5 if fore else 7.5))
@@ -185,17 +190,18 @@ def _render_frame(anim: str, i: int, n: int):
             fx, fy = fx+sx, fy-walk_lift
             if walk_lift > .2: paw_angle = 34.0*math.sin(math.tau*(ph-.5))
         elif anim == "attack_side":
-            # Near/far limbs are staggered, not mirrored clones. Hind
-            # feet extend back on push-off and tuck up on the rebound.
+            rest_foot = (88, 86, 0) if fore else (46, 86, 0)
             if fore:
-                fx, fy, paw_angle = [(79,86,0),(88,75,-24),(117,66,-12),(104,86,0),(86,73,25),(90,86,0)][i]
+                keys = [rest_foot, (79,86,0), (87,78,-24), (111,75,-12),
+                        (105,86,0), (91,86,0), rest_foot]
             else:
-                fx, fy, paw_angle = [(46,86,0),(37,86,30),(47,72,36),(65,83,8),(61,73,-22),(53,86,0)][i]
+                keys = [rest_foot, (46,86,0), (39,86,24), (49,79,24),
+                        (60,81,8), (49,86,0), rest_foot]
+            fx, fy, paw_angle = (
+                smooth_track(i, list(zip(BOWL_KEYS, values))) for values in zip(*keys))
             if not near:
-                fx += (-7 if fore else 8) + [0,4,-4,1,3,0][i]
-                fy -= [2,5,5,3,3,2][i]
-        elif anim == "windup":
-            fx += -3.0 if fore else 2.0
+                fx += -7.5 if fore else 7.5
+                fy -= 2 + smooth_track(i, [(4, 0), (5, 3), (7, 3), (10, 0)])
         elif anim == "hit":
             fx += -2.0 if fore else -5.0
         if lie:
@@ -269,16 +275,6 @@ def _render_frame(anim: str, i: int, n: int):
     leg(True, True)
     leg(False, True)
 
-    # The head: in front of the shoulders. It goes down for the bowl, up when
-    # it notices you, and lies on the ground at its death.
-    hx, hy = B(rx*.92 + 4.0 - 4.0*tuck, -ry*.38 - 6.0*head_up + 7.0*tuck)
-    hy = hy + (GROUND - 13.0 - hy) * lie
-    hx = hx + 3.0 * lie
-    hturn = .65*ang + 7.0*tuck - 13.0*head_up + 18.0*lie - 5.0*ears_back
-
-    def Hd(*p: Point) -> List[Point]:
-        return K.turn([(hx + x, hy + y) for x, y in p], hx, hy, hturn)
-
     # Rounded ears are partly buried in the dense coat. The far ear sits
     # slightly forward; the near ear is a cup with a fur-lined inner rim.
     def C(points,colour,body=True):
@@ -340,19 +336,11 @@ def _render_frame(anim: str, i: int, n: int):
     if walk_ph is not None and walk_ph % 0.5 < 0.12:
         H.dust(f, cx - 4.0, GROUND - 1.0, 0.3, f"tan:walk:{i}", spread=0.6, colour=DUST)
     if anim == "attack_side":
-        if i in (1, 2):
-            # Speed lines behind the ball of fur.
-            for k in (-1.0, 0.0, 1.0):
-                y = cy + k * 7.0
-                x1 = cx - rx - 4.0
-                f.ink([(max(MARGIN, x1 - 14.0 - 4.0 * abs(k)), y), (x1, y)], 1.2, K.alpha(K.WHITE, 0.9))
-        if i == 3:
-            # The bump: short lines out from the front of the ball.
-            bx, by = hx + 18.0, hy + 2.0
-            for k in (-1.0, 0.0, 1.0):
-                f.ink([(bx, by + k * 5.0), (min(FRAME_SIZE[0] - MARGIN - 1.0, bx + 6.0), by + k * 8.0)], 1.3, K.alpha(K.WHITE, 0.95))
-        if i in (0, 3, 5):
-            H.dust(f, cx, GROUND - 1.0, 0.6, f"tan:bowl:{i}", spread=0.9, colour=DUST)
+        if i in BOWL_CONTACT:
+            for y in (-4, 5):
+                f.ink(Hd((23, y), (29, y*1.3)), 1.15, K.alpha(K.WHITE, .78))
+        if i in (5, 8, 9):
+            H.dust(f, cx, GROUND - 1.0, .48, f"tan:bowl:{i}", spread=.75, colour=DUST)
     if anim == "death" and 0.2 < t < 0.8:
         H.dust(f, cx, GROUND - 1.0, min(1.0, (t - 0.2) * 2.5), f"tan:death:{i}", spread=1.4, colour=DUST)
     if alarm:
@@ -361,7 +349,14 @@ def _render_frame(anim: str, i: int, n: int):
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+    frames = [{'poly': []} for _ in range(BOWL_FRAMES)]
+    for i in BOWL_CONTACT:
+        frames[i]['poly'] = _render_frame('attack_side', i, BOWL_FRAMES, sample_attack=True)
+    xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+    shape = {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                      (max(xs), max(ys)), (min(xs), max(ys))]}
+    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE,
+                           ACTOR_METADATA, out_dir, attack_hitboxes={'attack_side': shape}, **opts)
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}

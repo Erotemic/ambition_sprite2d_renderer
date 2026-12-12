@@ -9,7 +9,7 @@ from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook, twe
 from ambition_sprite2d_renderer.core.measure import visible_bbox
 from ambition_sprite2d_renderer.targets.characters import sulawesi_warty_pig, wild_boar, warthog
 from ambition_sprite2d_renderer.targets.characters import _art_cast_kit as K
-from ambition_sprite2d_renderer.targets.characters._suidae_family import PigArt, WARTY, ROWS, LOOPS, TWEENS
+from ambition_sprite2d_renderer.targets.characters._suidae_family import PigArt, WARTY, ROWS, LOOPS, HOOK_CONTACT, HOOK_FRAMES
 
 ARTS = [sulawesi_warty_pig.ART, wild_boar.ART, warthog.ART]
 
@@ -19,7 +19,11 @@ def test_original_contract():
     assert sulawesi_warty_pig.ACTOR_METADATA['tags'] == ['enemy','history','sulawesi']
     assert WARTY.stripe and WARTY.wart > 0
     assert WARTY.walk_style == 'trot'
-    for a in ARTS:
+    pig=ARTS[0]
+    cues=[i for i in range(HOOK_FRAMES) if pig.pose('attack_side',i,HOOK_FRAMES).impact]
+    contact=[i for i,frame in enumerate(pig.hook_hitbox()['frames']) if frame['poly']]
+    assert cues==contact==list(HOOK_CONTACT)
+    for a in ARTS[1:]:
         assert [a.pose('attack_side',i,6).impact for i in range(6)] == [False,False,False,True,False,False]
 
 
@@ -37,7 +41,7 @@ def test_independent_profile_fields():
 
 @pytest.mark.parametrize('a',ARTS,ids=lambda a:a.TARGET_NAME)
 def test_authored_geometry_and_bounds(a):
-    for row,n,_ in ROWS:
+    for row,n,_ in a.ROWS:
         for i in range(n):
             p=a.pose(row,i,n)
             view='front' if row=='turnaround' and i==2 else 'quarter' if row=='turnaround' and i in (1,3) else 'side'
@@ -68,12 +72,12 @@ def test_publication(a,tmp_path):
     book=PartFlipbook.from_published(tmp_path/(a.TARGET_NAME+'_parts.ron'))
     assert book.realize=='parts'
     assert not book.baked_clips
-    assert set(book.clips)=={r for r,_,_ in ROWS}
+    assert set(book.clips)=={r for r,_,_ in a.ROWS}
     assert book.track_parents.get('jaw')=='head'
     if a.b.upper_tusk:
         assert book.track_parents.get('upper_tusk_near')=='head'
         assert book.track_parents.get('tusk_near')=='jaw'
-    for row in TWEENS:
+    for row in a.TWEENS:
         frames=book.clips[row][1]
         for i in range(len(frames) if row in LOOPS else len(frames)-1):
             draws=tween_draws(book,row,i,.5)

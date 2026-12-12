@@ -8,7 +8,7 @@ ACTOR_METADATA = K.enemy_metadata(
     "The Sulawesi warty pig of the History dimension's Sulawesi room: a small, stocky, dark grey-brown pig with short legs, "
     "a long warty face with a pale band on the snout, and a crest of stiff hair on its head and neck. People painted it on "
     "the walls of their caves more than 45,000 years ago. It lifts its head and raises its crest when it sees you, puts "
-    "its head down and paws the ground, and charges a short way.",
+    "its head down and paws the ground, then steps forward and hooks upward with its tusks.",
 )
 ACTOR_METADATA["tags"] = ["enemy", "history", "sulawesi"]
 

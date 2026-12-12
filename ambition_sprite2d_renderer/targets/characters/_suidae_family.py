@@ -28,6 +28,8 @@ from . import _art_cast_kit as K
 ROWS = K.ENEMY_ROWS + [('turnaround',5,80),('run',12,65),('root',10,110)]
 LOOPS = {'idle','walk','run','root','windup'}
 TWEENS = ['idle','walk','run','root','windup','attack_side']
+HOOK_FRAMES = 17
+HOOK_CONTACT = (7, 8)
 
 
 @dataclass(frozen=True)
@@ -84,13 +86,15 @@ class Suid:
     jowl_width: float = 24.
     ear_spread: float = 24.
     brow: float = 1.
+    tusk_hook: bool = False
 
 
 WARTY = Suid('sulawesi_warty_pig','Sulawesi Warty Pig',
     Coat('#584c46','#827165','#3e3432','#493d39','#302724','#a47e72','#beac88','#2d2524'),
     61,44,30,36,30,.84,49,24,.84,13,12,1.,22,True,12,9,.61,
     'A stocky dark Sulawesi pig with three pairs of facial warts, a pale muzzle stripe and stiff crest.',walk_style='trot',attack_toss=5.,
-    chest_width=29.,rump_width=26.,muzzle_width=12.,muzzle_drop=18.,jowl_width=25.,ear_spread=23.,brow=.7)
+    chest_width=29.,rump_width=26.,muzzle_width=12.,muzzle_drop=18.,jowl_width=25.,ear_spread=23.,brow=.7,
+    tusk_hook=True)
 BOAR = Suid('wild_boar','Wild Boar',
     Coat('#604c3c','#9a7854','#42362e','#4b3a31','#382c25','#977668','#c9ac88','#2c2522'),
     66,48,27,48,29,1.02,57,29,1.0,20,22,0.,28,False,15,12,.65,
@@ -139,11 +143,16 @@ class PigArt:
     GROUND=202.
     CENTER=156.
     ROWS=ROWS
+    TWEENS=TWEENS
 
     def __init__(self, species, metadata=None):
         self.b=species
         self.p=species.coat
         self.TARGET_NAME=species.name
+        if species.tusk_hook:
+            self.ROWS=[('attack_side',HOOK_FRAMES,80) if row=='attack_side' else (row,count,ms)
+                       for row,count,ms in ROWS if row!='windup']
+            self.TWEENS=[row for row in TWEENS if row!='windup']
         y=self.neutral_y
         self.BODY_BOX=(round(self.CENTER-max(species.hip+12,species.shoulder+14)),round(y-species.withers),
                        round(self.CENTER+max(species.hip+12,species.shoulder+14)),round(self.GROUND+1))
@@ -180,6 +189,26 @@ class PigArt:
             k=math.sin(math.pi*t);p.nod=-17*k;p.bristle=k;p.ears=17*k;p.tail=-10*k
         elif anim=='windup':
             p.nod=21;p.tilt=5;dx=-7;dy=3;p.bristle=1;p.ears=-15
+        elif anim=='attack_side' and b.tusk_hook:
+            load=track(i,[(0,0),(3,1),(5,1),(7,0)])
+            lift=track(i,[(6,0),(7,.65),(8,1),(11,.36),(15,0)])
+            drive=track(i,[(5,0),(7,1),(9,.76),(12,0)])
+            dx=-6*load+10*drive
+            dy=3.5*load+3.3*lift
+            p.nod=6+28*load-28*lift
+            p.tilt=5*load-5*lift
+            p.bristle=load+.55*drive
+            p.ears=-17*load+5*lift
+            p.tail=-12*drive
+            p.gape=8*drive
+            p.impact=i in HOOK_CONTACT
+            if i<5:
+                p.action='windup'
+                p.phase=track(i,[(0,0),(3,.25),(5,.5)])
+            elif i<9:
+                p.phase=(i-5)*.17
+            else:
+                p.action='idle'
         elif anim=='attack_side':
             dx=track(t,[(0,-7),(.2,0),(.4,12),(.6,16),(.8,8),(1,0)])
             p.nod=track(t,[(0,21),(.2,24),(.4,19),(.6,-b.attack_toss),(.8,2),(1,6)])
@@ -489,10 +518,34 @@ class PigArt:
             warts=[(sign*x,y,r) for sign in (-1,1) for x,y,r in [(J*.79,1,4.3),(rx*.96,ny-8,3.4),(J*.74,S*.47,5.7)]],
             crest=[(-W*.33,-S*.98),(-W*.12,-S),(W*.12,-S),(W*.33,-S*.98)])
 
+    def head_frame(self,p,view):
+        b=self.b
+        base=(b.shoulder-2,-b.withers*.43) if view=='side' else (b.shoulder*.43,-b.withers*.48) if view=='quarter' else (0,-b.withers*.48)
+        return add(p.origin,rot(base,p.tilt)),p.tilt+p.nod if view=='side' else 0.
+
+    def hook_shape(self,p):
+        at,angle=self.head_frame(p,'side')
+        socket=self.head_landmarks('side')['tusks'][1]
+        jaw_pivot=(-8,7)
+        jaw_angle=angle+p.gape
+        jaw_local=(socket[0]-jaw_pivot[0],socket[1]-jaw_pivot[1])
+        root=add(add(at,rot(jaw_pivot,angle)),rot(jaw_local,jaw_angle))
+        length=self.b.tusk*self.b.lower_tusk_ratio
+        return [add(root,rot((x*length,y*length),jaw_angle))
+                for x,y in [(-.55,-.46),(.30,-.85),(.85,-1.12),(1.14,-.70),
+                            (1.14,.08),(.69,.37),(-.45,.22)]]
+
+    def hook_hitbox(self):
+        frames=[{'poly':[]} for _ in range(HOOK_FRAMES)]
+        for i in HOOK_CONTACT:
+            frames[i]['poly']=self.hook_shape(self.pose('attack_side',i,HOOK_FRAMES))
+        xs,ys=zip(*(point for frame in frames for point in frame['poly']))
+        return {'frames':frames,'poly':[(min(xs),min(ys)),(max(xs),min(ys)),
+                                       (max(xs),max(ys)),(min(xs),max(ys))]}
+
     def head(self,c,p,view):
         b=self.b;q=self.p;L=b.face;S=b.skull
-        base=(b.shoulder-2,-b.withers*.43) if view=='side' else (b.shoulder*.43,-b.withers*.48) if view=='quarter' else (0,-b.withers*.48)
-        at=add(p.origin,rot(base,p.tilt));angle=p.tilt+p.nod if view=='side' else 0.
+        at,angle=self.head_frame(p,view)
         def H(v):return add(at,rot(v,angle))
         f=self.head_landmarks(view);near_ear,far_ear=f['ears'];nx,ny,rx,ry=f['nose']
         # The near ear and far ear share a head anchor but retain their
@@ -626,7 +679,12 @@ class PigArt:
         if anim=='notice':
             with c.part('notice_mark',at=(self.CENTER+35,24),key='notice'):
                 c.poly([(-2,-8),(2,-8),(1,2),(-1,2)],'#bf4134',self.p.ink,.8);c.disk((0,6),2,'#bf4134',None)
-        if p.impact:
+        if p.impact and self.b.tusk_hook:
+            _,_,a,b,_,_,_=self.hook_shape(p)
+            with c.part('hook_cue',at=a,key=('hook',i)):
+                line(c,[(5,-5),(b[0]-a[0]+6,b[1]-a[1]-2),(10,7)],
+                     '#f4e4c5',1.45)
+        elif p.impact:
             with c.part('charge_cue',at=(p.origin[0]+self.b.shoulder+self.b.face+10,p.origin[1]-self.b.withers*.3),key='charge_cue'):
                 for j in (-1,0,1):c.line([(0,j*7),(10,j*11)],'#f4e4c5',1.6)
         return c
@@ -637,11 +695,13 @@ class PigArt:
 
     def render(self,out_dir,**opts):
         out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transform={}
+        attack_hitboxes={'attack_side':self.hook_hitbox()} if self.b.tusk_hook else None
         sheet=build_sheet(target=self.TARGET_NAME,rows=self.ROWS,render_fn=self.render_frame,out_dir=out_dir,
             frame_size=self.FRAME_SIZE,auto_crop=False,actor_metadata=self.ACTOR_METADATA,
             body_metrics_fn=lambda w,h:body_metrics_for_box(self.BODY_BOX,w,h),
             animation_key_map={name:name for name,_,_ in self.ROWS},pose_bodies='authored',
-            sits_on_ground=True,parts=True,frame_transform_out=transform,tween_rows=TWEENS)
+            attack_hitboxes=attack_hitboxes,sits_on_ground=True,parts=True,
+            frame_transform_out=transform,tween_rows=self.TWEENS)
         parts=publish_rig_flipbook(self.TARGET_NAME,self.ROWS,self.render_frame,sheet,transform,out_dir,
-                                   tween_rows=TWEENS,require_parts=True)
+                                   tween_rows=self.TWEENS,require_parts=True)
         return [sheet[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if sheet.get(k)]+list(parts.values())

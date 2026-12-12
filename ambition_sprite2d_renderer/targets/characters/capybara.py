@@ -28,7 +28,11 @@ FRAME_SIZE = (288, 184)
 GROUND = 165.
 ROOT = (125., 108.)
 BODY_BOX = (58, 50, 221, 165)
-ROWS = K.ENEMY_ROWS + [('turnaround', 5, 75), ('swim', 12, 95)]
+HEADBUTT_FRAMES = 18
+HEADBUTT_CONTACT = (7, 8)
+ROWS = [('attack_side', HEADBUTT_FRAMES, 80) if row == 'attack_side' else (row, count, ms)
+        for row, count, ms in K.ENEMY_ROWS if row != 'windup']
+ROWS += [('turnaround', 5, 75), ('swim', 12, 95)]
 LOOPS = K.LOOPS | {'swim'}
 TWEENS = [row for row, _, _ in ROWS if row != 'turnaround']
 WALK = Gait(23., .72, 6.5, swing='cosine')
@@ -119,16 +123,14 @@ def pose(anim, i, n):
         k=math.sin(math.pi*min(1.,t*1.3))
         return Pose(root=(ROOT[0],ROOT[1]-1.6*k),pitch=-2*k,nod=-13*k,
                     ear=-16*k, eye='wide',alarm=True)
-    elif anim == 'windup':
-        return Pose(root=(ROOT[0]-5+1.2*math.sin(a),ROOT[1]+4+.5*math.sin(2*a)),
-                    pitch=5.,nod=18.,neck_reach=-3.,ear=9.,eye='narrow')
     elif anim == 'attack_side':
-        # The fourth authored frame is the original headbutt cue.
-        dx,dy,pitch,nod,reach = [(-5,4,5,18,-3),(2,-1,5,17,1),
-            (8,-2,4,15,4),(12,0,-4,-3,7),(8,1,0,3,2),(3,0,0,0,0)][i]
-        return Pose(root=(ROOT[0]+dx,ROOT[1]+dy),pitch=pitch,nod=nod,
-                    neck_reach=reach,eye='narrow',ear=10.,gait=CHARGE if i in (1,2,3) else None,
-                    phase=(i-1)*.33,impact=i==3)
+        brace = smooth_track(i, [(0, 0), (3, 1), (5, 1), (7, 0)])
+        drive = smooth_track(i, [(5, 0), (7, 1), (8, .92), (11, 0)])
+        return Pose(root=(ROOT[0]-5*brace+11*drive, ROOT[1]+4*brace),
+                    pitch=5*brace+3*drive, nod=18*brace+4*drive,
+                    neck_reach=-3*brace+8*drive, eye='narrow' if i < 12 else 'open',
+                    ear=12*brace+8*drive, gait=CHARGE if 5 <= i <= 8 else None,
+                    phase=(i-5)*.22, impact=i in HEADBUTT_CONTACT)
     elif anim == 'hit':
         k=math.sin(math.pi*(i+1)/(n+1))
         return Pose(root=(ROOT[0]-7*k,ROOT[1]+2*k),pitch=-6*k,nod=-12*k,
@@ -287,6 +289,21 @@ def head_position(p,view):
     return body_point(p,offset)
 
 
+def muzzle_point(p, point):
+    return add(head_position(p, 'side'), rot(point, p.pitch+p.nod))
+
+
+def headbutt_hitbox():
+    muzzle = [(19, -12), (43, -17), (50, -10), (50, 8), (45, 16), (21, 18)]
+    frames = [{'poly': []} for _ in range(HEADBUTT_FRAMES)]
+    for i in HEADBUTT_CONTACT:
+        p = pose('attack_side', i, HEADBUTT_FRAMES)
+        frames[i]['poly'] = [muzzle_point(p, point) for point in muzzle]
+    xs, ys = zip(*(point for frame in frames for point in frame['poly']))
+    return {'frames': frames, 'poly': [(min(xs), min(ys)), (max(xs), min(ys)),
+                                      (max(xs), max(ys)), (min(xs), max(ys))]}
+
+
 def ears(c,head_at,angle,view,near,ear):
     if view=='side':
         at=(-12,-27) if near else (-5,-30)
@@ -422,10 +439,10 @@ def draw_scene(anim,i,n,view='side'):
             shape(c,[(-2.7,-7),(2.7,-7),(1.8,2),(-1.8,2)],'#bc4432',INK,1.)
             c.disk((0,6),2.2,'#bc4432',INK,.8)
     if p.impact:
-        at=add(head_position(p,view),rot((53,-7),p.pitch+p.nod))
+        at=muzzle_point(p,(51,-7))
         with c.part('headbutt_cue',at=at,key='headbutt'):
             for j in (-1,0,1):
-                c.line([(0,6*j),(9,10*j)],(249,235,201,230),1.6)
+                c.line([(0,5*j),(7,8*j)],(249,235,201,215 if i==HEADBUTT_CONTACT[0] else 110),1.4)
     return c,p
 
 
@@ -457,6 +474,7 @@ def render(out_dir: str | Path, **opts) -> list[Path]:
                     actor_metadata=ACTOR_METADATA,
                     body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
                     animation_key_map={name:name for name,_,_ in ROWS},
+                    attack_hitboxes={'attack_side':headbutt_hitbox()},
                     pose_bodies='authored',parts=True,frame_transform_out=transform,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,
                                out_dir,tween_rows=TWEENS,require_parts=True)

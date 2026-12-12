@@ -15,9 +15,11 @@ from ambition_sprite2d_renderer.targets.characters import _quadruped_contours as
 def test_lineage_and_contract():
     assert c.limb_segment is giant_rat.limb_segment is plague_rat.limb_segment
     assert c.articulated is Q.articulated
-    assert c.ROWS[:len(K.ENEMY_ROWS)] == K.ENEMY_ROWS
+    assert {row for row, _, _ in K.ENEMY_ROWS if row != 'windup'} <= {row for row, _, _ in c.ROWS}
     assert c.ACTOR_METADATA['body']['traits'] == ['rodent','capybara','charge','headbutt']
-    assert [c.pose('attack_side',i,6).impact for i in range(6)] == [False]*3+[True]+[False]*2
+    cues = [i for i in range(c.HEADBUTT_FRAMES) if c.pose('attack_side',i,c.HEADBUTT_FRAMES).impact]
+    contact = [i for i, frame in enumerate(c.headbutt_hitbox()['frames']) if frame['poly']]
+    assert cues == contact == list(c.HEADBUTT_CONTACT)
 
 
 @pytest.mark.parametrize('row,count,_duration', c.ROWS)
