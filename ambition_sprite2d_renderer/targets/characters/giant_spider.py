@@ -33,7 +33,8 @@ BITE_WINDUP_S, BITE_ACTIVE_S, BITE_DURATION_S = .48, .14, 1.08
 # The core and its ground clearance define the body, not the leg span.
 BODY_BOX = (77, 86, 223, 170)
 ROWS = [('idle', 12, 100), ('walk', 16, 65), ('run', 16, 45),
-        ('turnaround', 5, 44), ('notice', 8, 70), ('windup', 8, 60), ('attack_side', 27, 40),
+        ('turnaround', 5, 44), ('fall', 8, 50), ('land', 8, 40), ('land_hard', 10, 45),
+        ('notice', 8, 70), ('windup', 8, 60), ('attack_side', 27, 40),
         ('hit', 8, 55), ('death', 18, 65), ('death_idle', 6, 150)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 TRAITS = ['enemy', 'fantasy', 'monster', 'spider', 'arachnid']
@@ -49,6 +50,9 @@ ACTOR_METADATA = {
         'locomotion.walk': {'animation': 'walk', 'events': []},
         'locomotion.run': {'animation': 'run', 'events': []},
         'locomotion.turnaround': {'animation': 'turnaround', 'events': []},
+        'locomotion.fall': {'animation': 'fall', 'events': []},
+        'locomotion.land': {'animation': 'land', 'events': []},
+        'locomotion.land_hard': {'animation': 'land_hard', 'events': []},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
             {'t': BITE_WINDUP_S / BITE_DURATION_S,
              'event': 'hitbox_active_start', 'source': 'giant_spider.bite'},
@@ -171,11 +175,20 @@ def _render_side_frame(anim, i, n):
     bob = 1.1*math.sin(cyc)
     rear = strike = recoil = curl = 0.0
     load = extension = landing = 0.0
+    airborne = 0.0
     gape = .12 + .06*math.sin(cyc)
     alarm = 0.0
     if anim in ('walk', 'run'):
         gait = 1.0 if anim == 'walk' else 1.55
         bob = -1.7*gait*math.cos(2*cyc)
+    elif anim == 'fall':
+        airborne = track(t, [(0,.9),(.25,1),(.52,.75),(1,.23)])
+        gape = .22 + .28*airborne
+        bob = -2.5*airborne
+    elif anim in ('land', 'land_hard'):
+        landing = track(t, [(0,.16),(.23,1),(.57,.44),(1,0)])
+        gape = .12 + .24*landing
+        bob = (13 if anim == 'land_hard' else 9)*landing
     elif anim == 'notice':
         alarm = track(t, [(0,.48),(.35,1),(1,.8)])
         rear = .54*alarm
@@ -236,13 +249,17 @@ def _render_side_frame(anim, i, n):
             p = cyc + (0 if (k % 2 == 0)==near else math.pi)
             fx += 11*gait*math.cos(p)
             fy -= 12*gait*max(0,math.sin(p))
+        if airborne:
+            tucked = (64, 22, -34, -68)[k]
+            fx += (origin[0] + tucked - fx) * airborne
+            fy -= ((24, 34, 42, 31) if near else (28, 37, 32, 22))[k] * airborne
         if k == 0:
             fx += 4*rear - 24*load + 19*extension
             fy -= (63 if near else 49)*rear + 13*strike
         elif k == 1:
             fx += 5*rear + 12*extension
             fy -= (21 if near else 15)*rear + 5*strike
-        else:
+        elif anim not in ('land', 'land_hard'):
             # Rear feet stay on the ground; flex the supporting legs
             # beneath the retreating body rather than sliding them back.
             fx += (7 if k==2 else 3)*load + (8 if k==2 else 5)*landing
