@@ -37,7 +37,7 @@ def test_gait_contacts(row, opposite):
                 previous.pop(foot,None)
 
 
-@pytest.mark.parametrize('row', ['idle','run','sit_idle','talk','windup','attack_side','slam','death'])
+@pytest.mark.parametrize('row', ['idle','run','sit_idle','talk','raise_fist','attack_side','slam','death'])
 def test_joint_lengths_and_attachments(row):
     for i in range(24):
         scene = troll.scene(row,i,24)
@@ -73,7 +73,7 @@ def test_strike_keeps_anatomical_arm_in_both_facings():
     n = 16
     for row in ('attack_side','attack_side~mirrored'):
         with recorded_paint(paint=False) as record:
-            frame = troll.render_frame(row,4,n)
+            frame = troll.render_frame(row,troll.SWEEP_CONTACT[0],n)
         draws = {d.name:d for d in record.ops_for(frame)}
         near, far = (draws[name+'_arm_hand'] for name in ('near','far'))
         assert near.parent == 'near_arm_lower'

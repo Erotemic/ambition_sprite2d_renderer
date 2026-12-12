@@ -14,6 +14,7 @@ from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import sample_step
 from ...core.curves import catmull_rom_path
 from ...core.measure import body_metrics_for_box
+from ...core.slash_envelope import convex_hull
 from ._rat_parts import limb_segment
 
 TARGET_NAME = 'troll'
@@ -23,9 +24,12 @@ BODY_BOX = (159, 87, 274, 321)
 ARM_LENGTHS = (53., 58.)
 LEG_LENGTHS = (40., 42.)
 STANCE = .66
+FIST_OUTLINE = [(-12,-6),(-17,4),(-17,15),(-10,25),(2,28),(13,25),(19,16),(18,5),(11,-3)]
+SWEEP_CONTACT = (5, 6, 7)
+SLAM_CONTACT = (9, 10)
 BASE_ROWS = [('idle',12,125), ('walk',16,100), ('run',16,70),
              ('talk',12,105), ('sit_idle',12,125), ('notice',8,90),
-             ('crouch',6,90), ('windup',10,75), ('attack_side',16,65),
+             ('crouch',6,90), ('raise_fist',10,75), ('attack_side',16,65),
              ('slam',16,75), ('block',8,90), ('jump',8,80), ('fall',8,95),
              ('land',8,65), ('hit',8,75), ('death',14,85),
              ('death_idle',1,200), ('turnaround',5,100)]
@@ -69,7 +73,7 @@ ACTOR_METADATA = {
     'animation_bindings': {key:{'animation':row,'events':[]} for key,row in [
         ('default','idle'),('locomotion.walk','walk'),('locomotion.run','run'),
         ('locomotion.turnaround','turnaround'),('locomotion.jump','jump'),('locomotion.fall','fall'),
-        ('interaction.talk','talk'),('action.melee.primary','attack_side'),('action.defense.block','block'),
+        ('interaction.talk','talk'),('action.melee.primary','slam'),('action.melee.run','attack_side'),('action.defense.block','block'),
         ('combat.hurt','hit'),('combat.death','death')]},
     'tags': ['fantasy','troll','humanoid','heavy'],
     'authoring_description':'A large olive-grey troll with a broad stooped torso, long arms, a heavy brow, a long nose, and rough cloth at the waist. The face has separate eyelids and jaw art.',
@@ -359,8 +363,7 @@ def hand(c,name,at,angle,near,view,gesture,parent):
     col,light=(SKIN,SKIN_LIGHT) if near or view=='front' else (FAR,FAR_LIGHT)
     with c.part(name,at=at,degrees=angle,parent=parent,key=('hand',near,view,gesture)):
         if gesture=='fist':
-            pts=[(-12,-6),(-17,4),(-17,15),(-10,25),(2,28),(13,25),(19,16),(18,5),(11,-3)]
-            shape(c,pts,col,INK,2.1)
+            shape(c,FIST_OUTLINE,col,INK,2.1)
             shape(c,[(-10,-2),(4,-1),(13,5),(12,12),(2,15),(-10,11)],light,None)
             for x in (-9,-1,7):
                 line(c,[(x+2,10),(x,17),(x+1,21)],SKIN_DEEP,1.3)
@@ -437,11 +440,11 @@ def scene(row,i,n,view='side',*,opposite=False):
         crouch=1.24;pitch=3.+1.6*math.sin(w)
     elif row=='crouch':
         crouch=.72;pitch=19.
-    elif row=='windup':
+    elif row=='raise_fist':
         wind=smooth_track(t,[(0,0),(1,1)]);pitch=7.-18.*wind;mouth=8.*wind;expression='angry'
     elif row=='attack_side':
-        wind=smooth_track(t,[(0,1),(.23,0),(1,0)])
-        strike=smooth_track(t,[(0,0),(.25,1),(.46,1),(.82,.12),(1,0)])
+        wind=smooth_track(t,[(0,0),(.18,1),(.24,1),(.34,0),(1,0)])
+        strike=smooth_track(t,[(0,0),(.24,0),(.34,1),(.47,1),(.82,.12),(1,0)])
         pitch=7.-18.*wind+23.*strike;dx=13.*strike;mouth=11.*strike;expression='angry'
     elif row=='slam':
         wind=smooth_track(t,[(0,0),(.36,1),(.50,.85),(.65,0),(1,0)])
@@ -501,7 +504,7 @@ def scene(row,i,n,view='side',*,opposite=False):
             hy=(1.-wind)*hy+wind*(-150. if row=='slam' else -139.)
             gesture='fist'
         if strike and physical_near:
-            hx=(1.-strike)*hx+strike*91.;hy=(1.-strike)*hy+strike*(-65.);gesture='fist'
+            hx=(1.-strike)*hx+strike*91.;hy=(1.-strike)*hy+strike*(-39.);gesture='fist'
         if slam:
             hx=(1.-slam)*hx+slam*(37. if physical_near else 14.)
             hy=(1.-slam)*hy+slam*24.;gesture='fist'
@@ -532,6 +535,12 @@ def scene(row,i,n,view='side',*,opposite=False):
     head_at=add(neck,rot((0,-15) if f else (9,-13),pitch))
     draw_arm(1)
     head(c,head_at,pitch+nod,view,mouth,expression)
+    if row == 'slam' and i in SLAM_CONTACT:
+        at = (CX+40., GROUND-4.)
+        with c.part('slam_dust', at=at, key=('slam_dust', i)):
+            drift = (i-SLAM_CONTACT[0]+1)*9.
+            for s in (-1, 1):
+                c.line([(s*14.,4.),(s*(21.+drift),-2.),(s*(33.+drift),-1.)], '#c8b293', 2.6)
     return c
 
 
@@ -550,6 +559,17 @@ def render_frame(row,i,n):
     return reflect(module,im) if row in MIRROR_OF else im
 
 
+def fist_hitbox(row, contact, hands):
+    count = next(n for name,n,_ in BASE_ROWS if name == row)
+    frames = [{'poly': []} for _ in range(count)]
+    for i in contact:
+        c = scene(row, i, count)
+        points = [add((op.at[0]/c.s, op.at[1]/c.s), rot(p, op.degrees))
+                  for op in c.ops if op.name in hands for p in FIST_OUTLINE]
+        frames[i]['poly'] = convex_hull(points)
+    return {'frames': frames, 'poly': convex_hull(p for frame in frames for p in frame['poly'])}
+
+
 def render(out_dir,**opts):
     from ...authoring.sheet_build import build_sheet
     from ...authoring.part_flipbook import publish_rig_flipbook
@@ -558,6 +578,8 @@ def render(out_dir,**opts):
                     out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,
                     actor_metadata=ACTOR_METADATA,body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
                     animation_key_map={a:a for a,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
+                    attack_hitboxes={'attack_side': fist_hitbox('attack_side', SWEEP_CONTACT, ('near_arm_hand',)),
+                                     'slam': fist_hitbox('slam', SLAM_CONTACT, ('near_arm_hand','far_arm_hand'))},
                     pose_bodies='authored',parts=True,frame_transform_out=transform,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,out_dir,
                                tween_rows=TWEENS,require_parts=True)

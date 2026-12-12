@@ -53,7 +53,7 @@ def test_wing_and_face_hierarchy(row):
 
 @pytest.mark.parametrize('opposite', [False,True])
 def test_swipe_anatomical_forepaw(opposite):
-    rest=s.get_pose('idle',0.); strike=s.get_pose('attack_side',.30)
+    rest=s.get_pose('idle',0.); strike=s.get_pose('attack_side',.40)
     a={name:foot for name,_,_,_,foot,*_ in s.leg_joints('idle',rest,'side',root_for(rest),opposite)}
     b={name:foot for name,_,_,_,foot,*_ in s.leg_joints('attack_side',strike,'side',root_for(strike),opposite)}
     assert b['near_fore'][1] < a['near_fore'][1]-25

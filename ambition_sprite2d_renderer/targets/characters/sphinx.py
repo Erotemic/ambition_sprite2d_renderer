@@ -18,6 +18,7 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...core.curves import catmull_rom_path
 from ...core.measure import body_metrics_for_box
+from ...core.slash_envelope import convex_hull
 from ._leonine_art import leg, leg_track, torso, INK, FUR, GOLD, PALE, SHADOW, LEG_TRACK_PARENTS
 from ._imp_parts import bone
 
@@ -25,6 +26,7 @@ TARGET_NAME = 'sphinx'
 FRAME_SIZE = (640, 520)
 CX, GROUND = 319.5, 465.
 BODY_BOX = (210, 172, 430, 466)
+POUNCE_CONTACT = (5, 6, 7)
 BASE_ROWS = [('idle',12,120), ('walk',16,90), ('run',16,65),
              ('talk',12,105), ('notice',8,80), ('sit',12,80),
              ('sit_idle',12,120), ('sit_talk',12,105), ('stand',12,80), ('windup',10,75),
@@ -351,8 +353,8 @@ def get_pose(row,t):
         u=1. if row in ('sit_idle','sit_talk') else smooth_track(t,[(0,0),(1,1)]) if row=='sit' else smooth_track(t,[(0,1),(1,0)])
         return Pose(t,seated=u,bob=28*u,pitch=-29*u,nod=20*u+math.sin(w)*u, opening=(0,3,6,3)[int(t*12)%4] if row=='sit_talk' else 0)
     if row in ('windup','attack_side','block'):
-        k= smooth_track(t,[(0,0),(1,1)]) if row=='windup' else (1. if row=='block' else smooth_track(t,[(0,1),(.35,0),(.60,.7),(1,0)]))
-        reach=0. if row!='attack_side' else smooth_track(t,[(0,0),(.28,1),(.55,.8),(1,0)])
+        k= smooth_track(t,[(0,0),(1,1)]) if row=='windup' else (1. if row=='block' else smooth_track(t,[(0,0),(.27,1),(.39,0),(.60,.48),(1,0)]))
+        reach=0. if row!='attack_side' else smooth_track(t,[(0,0),(.28,0),(.39,1),(.55,.82),(1,0)])
         return Pose(t,bob=11*k+3*reach,pitch=5*k-5*reach,spread=.55*k+.3*reach,nod=6*k,reach=reach,opening=8 if reach>.25 else 3,angry=True)
     if row in ('fly','fly_idle'):
         return Pose(t,bob=3*math.sin(w),air=1.,pitch=4*math.sin(w) if row=='fly_idle' else -4+3*math.sin(w),spread=1.,nod=-3*math.sin(w))
@@ -478,12 +480,26 @@ def render_frame(row,i,n):
     return reflect(sys.modules[__name__],im) if row in MIRROR_OF else im
 
 
+def pounce_hitbox():
+    count = next(n for row,n,_ in BASE_ROWS if row == 'attack_side')
+    frames = [{'poly': []} for _ in range(count)]
+    for i in POUNCE_CONTACT:
+        q = get_pose('attack_side', frame_phase(i, count, False))
+        root = (CX, GROUND-BODY_RISE+q.bob)
+        _, _, _, _, foot, _, _, pitch = next(limb for limb in leg_joints('attack_side', q, 'side', root)
+                                               if limb[0] == 'near_fore')
+        outline = ((-11, -13), (5, -13), (19, -7), (21, 4), (10, 10), (-11, 8))
+        frames[i]['poly'] = convex_hull(add(foot, rot(p, pitch)) for p in outline)
+    return {'frames': frames, 'poly': convex_hull(p for frame in frames for p in frame['poly'])}
+
+
 def render(out_dir,**opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True); transform={}
     out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=out_dir,
                     frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
                     body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),
                     animation_key_map={a:a for a,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
+                    attack_hitboxes={'attack_side': pounce_hitbox()},
                     pose_bodies='authored',parts=True,frame_transform_out=transform,
                     tween_rows=TWEENS,track_parents=TRACK_PARENTS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,out_dir,
