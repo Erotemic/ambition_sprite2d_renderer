@@ -85,9 +85,9 @@ def chain(origin, lengths, directions):
 class DragonArt:
     """Supply paint and publish the anatomy that each variant poses."""
 
-    def __init__(self, palette, *, flight=False):
+    def __init__(self, palette, *, flight=False, ground_rows=GROUND_ROWS):
         self.p = palette
-        self.base_rows = GROUND_ROWS + FLIGHT_ROWS if flight else GROUND_ROWS
+        self.base_rows = ground_rows + FLIGHT_ROWS if flight else ground_rows
         self.mirror_of = {name + '~mirrored': name for name, _, _ in self.base_rows if name != 'turnaround'}
         self.ROWS = self.base_rows + tuple(
             (name + '~mirrored', count, ms) for name, count, ms in self.base_rows if name != 'turnaround'
@@ -304,7 +304,7 @@ class DragonArt:
         frame = self.scene(source, index, count).finish()
         return reflect(self, frame) if mirrored else frame
 
-    def render(self, out_dir, **opts):
+    def render(self, out_dir, *, attack_hitboxes=None, **opts):
         del opts
         out_dir = Path(out_dir)
         transform = {}
@@ -313,6 +313,7 @@ class DragonArt:
             frame_size=self.FRAME_SIZE, auto_crop=False, actor_metadata=self.ACTOR_METADATA,
             body_metrics_fn=lambda w, h: body_metrics_for_box(self.BODY_BOX, w, h),
             animation_key_map={row: row for row, _, _ in self.base_rows}, mirror_of=self.mirror_of,
+            attack_hitboxes=attack_hitboxes,
             pose_bodies='authored', parts=True, frame_transform_out=transform, tween_rows=self.TWEENS,
         )
         parts = publish_rig_flipbook(

@@ -25,7 +25,7 @@ CX = 320.
 BODY_BOX = (220, 215, 420, 394)
 BASE_ROWS = [('idle', 12, 110), ('walk', 16, 90), ('run', 16, 65),
              ('notice', 8, 85), ('windup', 10, 75), ('attack_side', 12, 65),
-             ('tail_whip', 12, 65), ('shoot', 12, 75), ('fire_breath', 16, 75),
+             ('tail_whip', 12, 65), ('brain_windup', 10, 75), ('shoot', 12, 75), ('fire_breath', 16, 75),
              ('jump', 8, 75), ('fall', 8, 80), ('land', 8, 65),
              ('hit', 6, 80), ('death', 12, 100), ('death_idle', 1, 200),
              ('turnaround', 5, 100)]
@@ -34,6 +34,7 @@ TAIL_LENGTHS = (38., 35., 33., 30., 27., 24., 20.)
 TAIL_RADII = (24., 22., 19., 15., 11., 7.5, 4.5, 1.8)
 NECK_LENGTHS = (31., 29., 27.)
 NECK_RADII = (26., 24., 21., 17.)
+BREATH_RELEASE = 3
 
 
 @dataclass(frozen=True)
@@ -77,7 +78,7 @@ class TerrestrialDragonArt(DragonArt):
         self.DISPLAY_NAME = spec.display
         super().__init__(spec, flight=spec.winged)
         # Retain the original dragon/drake animation vocabulary and timing.
-        base = BASE_ROWS if spec.winged else [row for row in BASE_ROWS if row[0] not in ('shoot', 'fire_breath')]
+        base = BASE_ROWS if spec.winged else [row for row in BASE_ROWS if row[0] not in ('brain_windup', 'shoot', 'fire_breath')]
         self.base_rows = base + (FLIGHT_ROWS if spec.winged else [])
         self.mirror_of = {a+'~mirrored': a for a, _, _ in self.base_rows if a != 'turnaround'}
         self.ROWS = self.base_rows + [(a+'~mirrored', n, ms) for a, n, ms in self.base_rows if a != 'turnaround']
@@ -92,7 +93,8 @@ class TerrestrialDragonArt(DragonArt):
         bindings = self.ACTOR_METADATA['animation_bindings']
         bindings['action.special.tail_whip'] = {'animation': 'tail_whip', 'events': []}
         if spec.winged:
-            bindings['action.ranged.primary'] = {'animation': 'shoot', 'events': []}
+            bindings['action.ranged.primary'] = {'animation': 'shoot', 'events': [
+                {'t': BREATH_RELEASE / 12, 'event': 'projectile_release', 'source': 'dragon.breath'}]}
             bindings['action.special.dive'] = {'animation': 'dive', 'events': []}
         self.ACTOR_METADATA['authoring_description'] = (
             'A broad-chested four-legged dragon with two membrane wings, articulated jaws and a long spined tail.'
@@ -100,6 +102,8 @@ class TerrestrialDragonArt(DragonArt):
             'A low, wingless terrestrial dragon with armored shoulders, broad skull and four powerful clawed limbs.'
         )
         self.ACTOR_METADATA['gameplay_description'] = 'Authored locomotion and attack visuals only; flight, breath, attacks, collision, and AI are game-owned.'
+        if spec.winged:
+            self.ACTOR_METADATA['gameplay_description'] = 'The dragon raises its wings, lowers its head and releases a large fireball. It swipes with its claws at close range.'
 
     def torso(self,c,root,pitch,view):
         p=self.p
@@ -343,12 +347,22 @@ class TerrestrialDragonArt(DragonArt):
             elif anim=='jump':bob=-28*math.sin(math.pi*t)
             elif anim=='fall':bob=-10;flap*=.35
             elif anim=='dive':pitch=22*math.sin(math.pi*t);bob=-24
-        if anim in ('notice','windup','attack_side','shoot','fire_breath','tail_whip','hit','land'):
+        if anim in ('notice','windup','attack_side','brain_windup','shoot','fire_breath','tail_whip','hit','land'):
             u=math.sin(math.pi*t)
             if anim=='notice':head=-17*u;jaw=8*u;spread=.30*u
             elif anim=='windup':head=-30*u;jaw=30*u;pitch=-5*u;spread=.55*u
             elif anim=='attack_side':attack=u;head=24*u;jaw=36*u;pitch=7*u
-            elif anim in ('shoot','fire_breath'):
+            elif anim=='brain_windup':
+                brace = smooth_track(t, [(0.,0.),(.26,.64),(.58,1.),(1.,1.)])
+                head = smooth_track(t, [(0.,0.),(.24,-18.),(.62,29.),(1.,29.)])
+                pitch = 4. * brace
+                jaw, spread = 11. * brace, .1 + .45 * brace
+            elif anim=='shoot':
+                charge = smooth_track(t, [(0.,1.),(.18,1.),(.42,.80),(.65,.25),(1.,0.)])
+                snap = smooth_track(t, [(0.,0.),(.18,0.),(.27,1.),(.36,.55),(.60,0.)])
+                bob, pitch = 3. * snap, 4. * charge - 2. * snap
+                head, jaw, spread = 29. * charge + 7. * snap, 11. * charge + 31. * snap, .1 + .45 * charge
+            elif anim=='fire_breath':
                 attack=smooth_track(t,[(0,0),(.25,1),(.75,1),(1,0)])
                 jaw=38*attack;head=-8*attack;pitch=3*attack;spread=.45*attack+.1
             elif anim=='tail_whip':recoil=u;pitch=-6*u;spread=.35*u
@@ -422,11 +436,20 @@ class TerrestrialDragonArt(DragonArt):
         # The head pitch is independent of the last neck bone, with its own jaw.
         head_pitch=0. if f else pitch+head*.55+dead*21-attack*3
         self.head(c,np[-1],head_pitch,view,jaw,anim in ('hit','death','death_idle') or anim=='idle' and i==8)
-        if anim in ('shoot','fire_breath') and .28<t<.80 and p.winged:
-            # The actual projectile is game-owned. This is a brief mouth-local jet.
+        if p.winged and anim in ('brain_windup', 'shoot', 'fire_breath'):
             end=67. if view=='side' else 49.
             mouth=add(np[-1],rot((end-6,20),head_pitch))
-            self.breath(c,mouth,head_pitch+8.,int(t*10)%4,anim=='fire_breath')
+            if anim=='fire_breath' and .28<t<.80:
+                self.breath(c,mouth,head_pitch+8.,int(t*10)%4,True)
+            else:
+                heat = ((anim == 'brain_windup' and i >= 4) or (anim == 'shoot' and i <= BREATH_RELEASE+1))
+                if heat:
+                    flare = anim=='shoot' and i >= BREATH_RELEASE
+                    with c.part('mouth_heat',at=mouth,degrees=head_pitch,parent='head',key=('mouth_heat',flare)):
+                        c.oval((-13,0),10,6,'#f48a37',None)
+                        c.oval((-8,0),8 if flare else 4,4 if flare else 2,'#ffe19a',None)
+                        if flare:
+                            c.poly([(-5,-4),(11,-2),(17,2),(2,5),(-5,2)],'#ffd080',None)
         return c
 
     def pose(self,anim,i,n,view='side'):

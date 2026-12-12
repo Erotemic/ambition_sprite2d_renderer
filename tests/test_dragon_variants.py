@@ -7,7 +7,7 @@ from ambition_sprite2d_renderer.authoring.rig import rotate_point, sub
 from ambition_sprite2d_renderer.authoring.part_flipbook import recorded_paint
 from ambition_sprite2d_renderer.targets.characters import hydra, wyvern
 from ambition_sprite2d_renderer.targets.characters._dragon_family import STANCE
-from ambition_sprite2d_renderer.targets.characters._dragon_variants import HYDRA_NECKS, WING_LENGTHS
+from ambition_sprite2d_renderer.targets.characters._dragon_variants import HYDRA_CONTACT, HYDRA_NECKS, WING_LENGTHS
 
 
 def _scene(target,row,i,n,view='side'):
@@ -39,12 +39,15 @@ def test_each_hydra_neck_is_independently_articulated(row):
 
 
 def test_hydra_bites_are_staggered():
-    root=(380.,411.);peaks=[]
-    for j in range(len(HYDRA_NECKS)):
-        jaws=[hydra._art.neck_pose(j,root,0.,i/100,'attack_side','side',0.)[2] for i in range(101)]
-        assert max(jaws)>40.
-        peaks.append(max(range(len(jaws)),key=jaws.__getitem__))
-    assert all(a<b for a,b in zip(peaks,peaks[1:]))
+    art = hydra._art
+    root = (380., 411.)
+    frames = art.bite_hitbox()['frames']
+    for j, first in enumerate(HYDRA_CONTACT):
+        jaws = [art.neck_pose(j, root, 0., i/(art.ATTACK_FRAMES - 1), 'attack_side', 'side', 0.)[2]
+                for i in (first - 1, first, first + 1)]
+        assert jaws[0] > jaws[1] > jaws[2]
+        assert not frames[first - 1]['poly']
+        assert frames[first]['poly'] and frames[first + 1]['poly']
 
 
 @pytest.mark.parametrize('target,ends', [(hydra, ('hind', 'fore')), (wyvern, ('hind',))])

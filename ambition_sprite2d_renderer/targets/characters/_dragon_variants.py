@@ -16,7 +16,8 @@ from ...authoring.rig import (
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import sample_step
 from ...core.curves import bezier
-from ._dragon_family import (DragonArt, DragonPalette, WingedDragonPalette, LOOPS, STANCE,
+from ...core.slash_envelope import convex_hull
+from ._dragon_family import (DragonArt, DragonPalette, WingedDragonPalette, GROUND_ROWS, LOOPS, STANCE,
                              TAIL_LENGTHS, TAIL_RADII, NECK_LENGTHS, NECK_RADII,
                              shape, line, chain)
 
@@ -92,6 +93,14 @@ HYDRA_NECKS = (
 )
 HYDRA_RADII = (20.,17.,14.,11.,9.5)
 HYDRA_DRAW_ORDER = (0,4,1,3,2)
+HYDRA_CONTACT = (8, 11, 14, 17, 20)
+HYDRA_SWEEP = (
+    ((40., -20., 38., 48.), 34.),
+    ((15., -35., 15., 37.), 17.),
+    ((-94., -48., -28., 17.), -4.),
+    ((-57., -14., 31., 39.), 22.),
+    ((35., -35., 41., 39.), 31.),
+)
 
 
 class HydraArt(DragonArt):
@@ -100,13 +109,38 @@ class HydraArt(DragonArt):
     FRAME_SIZE = (760, 540)
     GROUND = 493.
     BODY_BOX = (280, 312, 480, 494)
+    ATTACK_FRAMES = 32
+    FRAME_MS = 65
 
     def __init__(self):
-        super().__init__(HYDRA)
+        timings = {'windup': (8, self.FRAME_MS), 'attack_side': (self.ATTACK_FRAMES, self.FRAME_MS)}
+        rows = tuple((row, *timings.get(row, (count, ms))) for row, count, ms in GROUND_ROWS)
+        super().__init__(HYDRA, ground_rows=rows)
         self.ACTOR_METADATA['body']['traits'] = ['fantasy','beast','dragon','hydra','quadruped','no_hands']
         self.ACTOR_METADATA['tags'] = self.ACTOR_METADATA['body']['traits']
         self.ACTOR_METADATA['authoring_description'] = 'A five-headed swamp hydra with four clawed legs. Each serpentine neck and jaw is independently articulated.'
-        self.ACTOR_METADATA['gameplay_description'] = 'Five separately named heads and staggered bite poses. Damage, independent head health, severing and regrowth are not implemented.'
+        self.ACTOR_METADATA['gameplay_description'] = 'Each head bites in turn. The first and fifth heads strike low, and the center head strikes high.'
+        self.ACTOR_METADATA['animation_bindings']['action.melee.primary']['events'] = [
+            {'t': f / self.ATTACK_FRAMES, 'event': event, 'source': f'hydra.head{i}'}
+            for i, start in enumerate(HYDRA_CONTACT)
+            for f, event in ((start, 'hitbox_active_start'), (start + 2, 'hitbox_active_end'))
+        ]
+
+    def bite_hitbox(self):
+        frames = [{'poly': []} for _ in range(self.ATTACK_FRAMES)]
+        for j, first in enumerate(HYDRA_CONTACT):
+            for i in (first, first + 1):
+                t = frame_phase(i, self.ATTACK_FRAMES, False)
+                pose = self.state('attack_side', t)
+                root = (self.FRAME_SIZE[0] / 2, self.GROUND - 82. + pose.bob)
+                points, pitch, jaw = self.neck_pose(j, root, pose.pitch, t, 'attack_side', 'side', 0.)
+                at = points[-1]
+                jaw_at = add(at, rot((-4, 8), pitch))
+                upper = ((15, -16), (38, -14), (48, 2), (38, 13), (14, 12))
+                lower = ((14, -6), (43, 0), (36, 12), (12, 15))
+                frames[i]['poly'] = convex_hull([add(at, rot(p, pitch)) for p in upper] +
+                                                 [add(jaw_at, rot(p, pitch + jaw)) for p in lower])
+        return {'frames': frames, 'poly': convex_hull(p for frame in frames for p in frame['poly'])}
 
     def hydra_head(self,c,name,at,d,view,jaw,blink,parent):
         p=self.p; front=view=='front'; q=view=='quarter'
@@ -168,17 +202,23 @@ class HydraArt(DragonArt):
         w=math.tau*t
         reach=0.; jaw=-7.+1.1*math.sin(w+j*1.3)
         if anim=='windup':
-            reach=-math.sin(math.pi*t)*13;jaw=24*math.sin(math.pi*t)
-        elif anim=='attack_side':
-            # A travelling sequence of bites: each head has a separate peak.
-            centre=.26+j*.115
-            bite=smoothstep(1.-abs(t-centre)/.22)
-            reach=22*bite; jaw=42*bite
+            load = smoothstep(t)
+            reach = -13 * load
+            jaw = 24 * load
         elif anim=='notice':
             reach=-8*math.sin(math.pi*t);jaw=7*math.sin(math.pi*t)
         elif anim=='hit':
             reach=-17*math.sin(math.pi*t);jaw=12*math.sin(math.pi*t)
         angles=[a+pitch+4.5*math.sin(w+j*1.2-k*.55)+reach*(.30+.23*k) for k,a in enumerate(rest)]
+        head_angle = 0. if f else -5. + reach*.46 + 4*math.sin(w+j)
+        if anim == 'attack_side':
+            frame = t * (self.ATTACK_FRAMES - 1)
+            hit = HYDRA_CONTACT[j]
+            bend = smooth_track(frame, [(hit-4, 0.), (hit-2, .26), (hit, 1.), (hit+1, .94), (hit+4, 0.)])
+            sweep, aim = HYDRA_SWEEP[j]
+            angles = lerp_tuple(angles, sweep, bend)
+            head_angle = lerp(head_angle, aim, bend)
+            jaw = smooth_track(frame, [(hit-4, -7.), (hit-1, 40.), (hit, 25.), (hit+1, 3.), (hit+4, -7.)])
         if dead:
             # Collapse into folded S shapes; no full-body scaling or sliding neck joints.
             fallen=((-160,-180,-15,12),(-135,-164,-25,18),(-84,-170,8,18),
@@ -186,8 +226,7 @@ class HydraArt(DragonArt):
             angles=lerp_tuple(angles,fallen,dead)
             jaw=12*dead
         points=chain(add(root,rot(base,pitch)),lengths,angles)
-        head_angle=(0. if f else (-5.+reach*.46+4*math.sin(w+j)))+dead*15
-        return points,head_angle,jaw
+        return points,head_angle+dead*15,jaw
 
     def front_throat_link(self,c,name,a,b,r0,r1,parent):
         p=self.p;L=round(math.dist(a,b),4);e=min(8.,r0*.5)
@@ -225,7 +264,7 @@ class HydraArt(DragonArt):
         legs=_leg_specs(view)
         for spec in legs[:2]:_draw_leg(self,c,spec,root,pitch,t,anim,view,anim in ('jump','fall'),dead)
         self.torso(c,root,pitch,view)
-        for spec in legs[2:]:_draw_leg(self,c,spec,root,pitch,t,anim,view,anim in ('jump','fall'),dead,pose.attack)
+        for spec in legs[2:]:_draw_leg(self,c,spec,root,pitch,t,anim,view,anim in ('jump','fall'),dead)
         for j in HYDRA_DRAW_ORDER[2:]:
             self.draw_neck(c,j,*necks[j],view,anim=='hit' or bool(dead) or anim=='idle' and i==(j*2+3)%n)
         return c
@@ -240,14 +279,51 @@ class WyvernArt(DragonArt):
     FRAME_SIZE=(700, 480)
     GROUND=432.
     BODY_BOX=(250, 245, 450, 433)
+    BITE_CONTACT = (6, 7, 8)
 
     def __init__(self):
-        super().__init__(WYVERN, flight=True)
+        rows = tuple((row, count, 75 if row == 'attack_side' else ms) for row, count, ms in GROUND_ROWS)
+        super().__init__(WYVERN, flight=True, ground_rows=rows)
         traits=['fantasy','beast','dragon','wyvern','winged','no_hands']
         self.ACTOR_METADATA['body']['traits']=traits
         self.ACTOR_METADATA['tags']=traits
         self.ACTOR_METADATA['authoring_description']='A two-legged slate-blue wyvern with clawed weight-bearing wing wrists, folding membrane fans, and a barbed tail.'
         self.ACTOR_METADATA['gameplay_description']='Quadrupedal ground gait on two hind paws and two wing knuckles; flight, attack damage, collision and AI are game-owned.'
+
+    def bite_hitbox(self):
+        count = next(n for name, n, _ in self.base_rows if name == 'attack_side')
+        frames = [{'poly': []} for _ in range(count)]
+        for i in self.BITE_CONTACT:
+            t = frame_phase(i, count, False)
+            pose = self.state('attack_side', t)
+            root = (self.FRAME_SIZE[0]/2, self.GROUND - 87 + pose.bob)
+            points, pitch, jaw = self.head_pose(root, pose, t, 'attack_side', 'side')
+            at = points[-1]
+            jaw_at = add(at, rot((-5., 9.), pitch))
+            upper = ((13, -18), (42, -15), (50, -4), (43, 10), (14, 12))
+            lower = ((13, -6), (44, 0), (37, 11), (13, 15))
+            frames[i]['poly'] = convex_hull([add(at, rot(p, pitch)) for p in upper] +
+                                             [add(jaw_at, rot(p, pitch + jaw)) for p in lower])
+        return {'frames': frames, 'poly': convex_hull(p for frame in frames for p in frame['poly'])}
+
+    def head_pose(self, root, pose, t, anim, view):
+        front, quarter = view == 'front', view == 'quarter'
+        pitch, dead = pose.pitch, pose.dead
+        wave = math.tau * t
+        origin = add(root, rot((0, -24) if front else (31 if quarter else 46, -23), pitch))
+        rest = (-92, -89, -82) if front else (-47, -63, -24)
+        angles = [a + pitch + pose.head * (.28 + .34*j) + 2 * math.sin(wave - j*.45) + dead * (21+12*j)
+                  for j, a in enumerate(rest)]
+        head_pitch = 0. if front else pitch + pose.head * .55 + dead * 21 - pose.attack * 3
+        jaw = pose.jaw
+        if anim == 'attack_side':
+            down = smooth_track(t, [(0., 0.), (.27, 0.), (.40, 1.), (.54, 1.), (.78, 0.)])
+            stretch = smooth_track(t, [(.40, 0.), (.48, 1.), (.56, 1.), (.72, 0.)])
+            low = lerp_tuple((44., 65., 3.), (8., 39., 28.), stretch)
+            angles = lerp_tuple(angles, low, down)
+            head_pitch = lerp(head_pitch, 28. - 8. * stretch, down)
+            jaw = smooth_track(t, [(0., 12.), (.36, 41.), (.40, 34.), (.47, 7.), (.53, 2.), (.7, 6.), (1., -4.)])
+        return chain(origin, NECK_LENGTHS, angles), head_pitch, jaw
 
     def torso(self,c,root,pitch,view):
         p=self.p
@@ -375,14 +451,10 @@ class WyvernArt(DragonArt):
         self.torso(c,root,pitch,view)
         _draw_leg(self,c,legs[1],root,pitch,t,anim,view,airborne,dead)
         self.wing_chain(c,'near_wing',*near[:5],False,view,near[5])
-        neck_root=add(root,rot((0,-24) if f else (31 if q else 46,-23),pitch))
-        neck_angles=(-92,-89,-82) if f else (-47,-63,-24)
-        neck_angles=[a+pitch+pose.head*(.28+.34*j)+2*math.sin(w-j*.45)+dead*(21+12*j) for j,a in enumerate(neck_angles)]
-        np=chain(neck_root,NECK_LENGTHS,neck_angles)
+        np, head_pitch, jaw = self.head_pose(root, pose, t, anim, view)
         for j in reversed(range(len(NECK_LENGTHS))):
             self.axial(c,f'neck_{j}',np[j],np[j+1],NECK_RADII[j]*.85,NECK_RADII[j+1]*.85,
                        f'neck_{j-1}' if j else 'torso')
-        head_pitch=0. if f else pitch+pose.head*.55+dead*21-pose.attack*3
         blink=anim in ('hit','death','death_idle') or anim=='idle' and i==8
-        self.head(c,np[-1],head_pitch,view,pose.jaw,blink,'neck_2')
+        self.head(c,np[-1],head_pitch,view,jaw,blink,'neck_2')
         return c
