@@ -18,11 +18,12 @@ import math
 from pathlib import Path
 from typing import List
 
+from ...authoring.rig import smooth_track
 from . import _art_cast_kit as K
 
 TARGET_NAME = "brush_knight"
 FRAME_SIZE = (168, 128)
-ROWS = K.ENEMY_ROWS
+ROWS = (*K.ENEMY_ROWS, ("paint_sweep", 44, 40))
 GROUND = 125.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -53,6 +54,24 @@ def _brush(f: K.Frame, grip, angle: float, paint_alpha: float = 1.0) -> tuple:
     return at(56.0)
 
 
+def _sweep_pose(frame: int):
+    angle = smooth_track(frame, [(0, -58), (9, -147), (13, -147),
+                                 (15, -68), (16, -29), (17, -4), (18, 15),
+                                 (19, 30), (20, 42), (25, 40), (43, -58)])
+    lean = smooth_track(frame, [(0, 0), (10, -11), (13, -11), (19, 15), (25, 12), (43, 0)])
+    crouch = smooth_track(frame, [(0, 0), (10, 5), (13, 5), (20, 10), (43, 0)])
+    stride = smooth_track(frame, [(0, .05), (10, .42), (20, 1), (28, .8), (43, 0)])
+    return angle, lean, crouch, stride
+
+
+def _grip(hip_x, hip_y, lean, brush):
+    shoulder = K.turn([(hip_x + 2.0, hip_y - 26.0)], hip_x, hip_y, lean)[0]
+    angle = math.radians(brush)
+    grip = (shoulder[0] + 10.0 + math.cos(angle) * 4.0,
+            shoulder[1] + 10.0 + math.sin(angle) * 6.0)
+    return shoulder, grip
+
+
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     cyc = math.tau * t
@@ -77,6 +96,9 @@ def _render_frame(anim: str, i: int, n: int):
         brush = -150.0 + 175.0 * (1.0 - (1.0 - swing) ** 2)
         lean, crouch, stride, cape = 14.0 * math.sin(math.pi * swing), 6.0, 0.8, 0.9
         hip_x += 8.0 * swing
+    elif anim == "paint_sweep":
+        brush, lean, crouch, stride = _sweep_pose(i)
+        cape = 0.95 * stride - 0.3 * (lean < 0)
     elif anim == "hit":
         lean, brush, crouch = -16.0, -80.0, 2.0
         hip_x -= 4.0 * math.sin(math.pi * t)
@@ -136,8 +158,7 @@ def _render_frame(anim: str, i: int, n: int):
         f.ink(K.turn([(hx + 3.0 + k * 2.6, hy - 2.0), (hx + 3.0 + k * 2.6, hy)], hx, hy, lean + apart * 60.0), 0.6, K.alpha(K.MAGENTA_LIGHT, 0.8))
 
     # The arms and the brush: the hands on the handle, the near hand in front.
-    shoulder = K.turn([(sx + 2.0, sy - 26.0)], sx, sy, lean)[0]
-    grip = (shoulder[0] + 10.0 + math.cos(math.radians(brush)) * 4.0, shoulder[1] + 10.0 + math.sin(math.radians(brush)) * 6.0)
+    shoulder, grip = _grip(sx, sy, lean, brush)
     if apart:
         grip = (grip[0] + 18.0 * apart, GROUND - 9.0 - 30.0 * (1.0 - apart))
     if anim == "attack_side" and 0.25 < t < 0.85:
@@ -147,6 +168,15 @@ def _render_frame(anim: str, i: int, n: int):
             a = math.radians(-120.0 + 140.0 * k / 11.0)
             arc.append((grip[0] + math.cos(a) * 54.0, grip[1] + math.sin(a) * 50.0))
         f.glow_line(arc, 5.0, K.alpha(K.MAGENTA, 0.75 * (1.0 - abs(t - 0.55) / 0.3)))
+    if anim == "paint_sweep" and 15 <= i <= 25:
+        tips = []
+        for frame in range(max(13, i - 5), min(i, 20) + 1):
+            angle, body_lean, bend, _ = _sweep_pose(frame)
+            _, hand = _grip(hip_x, GROUND - 36.0 + bend, body_lean, angle)
+            angle = math.radians(angle)
+            tips.append((hand[0] + 54.0 * math.cos(angle), hand[1] + 54.0 * math.sin(angle)))
+        if len(tips) > 1:
+            f.glow_line(tips, 4.0, K.alpha(K.MAGENTA, 0.64 * min(1.0, (26 - i) / 5.0)))
     tip = _brush(f, grip, brush, paint_alpha=1.0 - apart)
     f.limb([shoulder, ((shoulder[0] + grip[0]) / 2.0, (shoulder[1] + grip[1]) / 2.0 + 3.0), grip], 5.0, K.STEEL)
     f.ellipse(grip[0], grip[1], 3.4, 3.4, K.STEEL_SHADE)
