@@ -20,11 +20,13 @@ import math
 from pathlib import Path
 from typing import List
 
+from ...authoring.rig import smooth_track
 from . import _art_cast_kit as K
 
 TARGET_NAME = "loom_spider"
 FRAME_SIZE = (128, 128)
-ROWS = [*K.ENEMY_ROWS, ("needle_lunge", 19, 50)]
+ROWS = [*K.ENEMY_ROWS, ("needle_lunge", 19, 50),
+        ("fall", 8, 55), ("land", 7, 45), ("land_hard", 9, 50)]
 GROUND = 124.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -33,6 +35,8 @@ ACTOR_METADATA = K.enemy_metadata(
     "eight needle legs, with scissors for jaws. It weaves a thread behind it as it walks, darts in, stabs and snips, "
     "and darts out again.",
 )
+for pose in ("fall", "land", "land_hard"):
+    ACTOR_METADATA["animation_bindings"][f"locomotion.{pose}"] = {"animation": pose, "events": []}
 
 BRASS = (226, 180, 76, 255)
 BRASS_LIGHT = (252, 226, 150, 255)
@@ -62,6 +66,7 @@ def _render_frame(anim: str, i: int, n: int):
     # come down in front), the scissors (0 shut, 1 open), the gait, the eyes.
     height, tilt, shift, lift_front, stab, snip, gait, eye = 22.0, 0.0, 0.0, 0.0, 0.0, 0.35, None, 0.7
     curl, fade, spin, sparks, recoil, reach = 0.0, 1.0, 0.0, 0, 0.0, 0.0
+    tuck = 0.0
     if anim == "idle":
         height += 1.2 * math.sin(cyc)
         snip = 0.3 + 0.25 * max(0.0, math.sin(cyc * 2.0))
@@ -72,6 +77,17 @@ def _render_frame(anim: str, i: int, n: int):
         height += 1.4 * abs(math.sin(cyc * 2.0))
         spin = t
         tilt = 3.0
+    elif anim == "fall":
+        tuck = smooth_track(t, [(0, .7), (.27, 1), (.68, .57), (1, .16)])
+        tilt = 9.0 * tuck
+        snip = .35 + .43 * tuck
+        spin = t
+    elif anim in ("land", "land_hard"):
+        load = smooth_track(t, [(0, .12), (.21, 1), (.58, .32), (1, 0)])
+        height -= (9.0 if anim == "land_hard" else 5.0) * load
+        tilt = 8.0 * load
+        snip = .35 - .32 * load
+        spin = .43 * load
     elif anim == "notice":
         rise = math.sin(math.pi * t)
         height += 8.0 * rise
@@ -140,6 +156,9 @@ def _render_frame(anim: str, i: int, n: int):
             tip_y -= 10.0 * (lift_front - 0.6) / 0.4
         if recoil:
             tip_x += (k - 1.5) * 4.0 * recoil
+        if tuck:
+            tip_x += (base[0] + roots[k] - tip_x) * .25 * tuck
+            tip_y -= (11.0 + 2.5 * k + (3.0 if near else 0.0)) * tuck
         if curl > 0.0:
             # The legs curl up under the body.
             tip_x += (base[0] + roots[k] - tip_x) * 0.75 * curl
