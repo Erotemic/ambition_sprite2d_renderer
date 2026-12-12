@@ -30,6 +30,14 @@ def parrot_bill_outline(length,depth):
             (L*.34,D*.14),(-4,D*.08)]
 
 
+def frigate_bill_outlines(length, depth):
+    L, D = length, depth
+    upper = [(-3, -D*.36), (L*.24, -D*.48), (L*.81, -D*.36), (L, -D*.03),
+             (L*1.025, D*.44), (L*.94, D*.74), (L*.87, D*.41), (L*.88, D*.11), (-3, D*.12)]
+    lower = [(-3, -.6), (L*.88, D*.11), (L*.78, D*.32), (L*.12, D*.33), (-3, D*.20)]
+    return upper, lower
+
+
 @dataclass(frozen=True)
 class BirdSpec:
     kind: str
@@ -472,9 +480,7 @@ class FlightBird:
                 base=[(-4,-D*.40),(L*.20,-D*.65),(L*.34,-D*.35),(L*.19,-D*.01),(-4,D*.08)]
         elif s.kind=='frigate' and view!='front':
             L,D=length,depth
-            upper=[(-3,-D*.36),(L*.24,-D*.48),(L*.81,-D*.36),(L,-D*.03),
-                   (L*1.025,D*.44),(L*.94,D*.74),(L*.87,D*.41),(L*.88,D*.11),(-3,D*.12)]
-            lower=[(-3,-.6),(L*.88,D*.11),(L*.78,D*.32),(L*.12,D*.33),(-3,D*.20)]
+            upper,lower=frigate_bill_outlines(L,D)
             hook=[(L*.82,-D*.34),(L,-D*.03),(L*1.025,D*.44),(L*.94,D*.74),(L*.87,D*.41),(L*.88,D*.11)]
             base=[(-3,-D*.36),(L*.14,-D*.45),(L*.21,-D*.12),(L*.12,D*.13),(-3,D*.12)]
         jaw=H(hinge)

@@ -315,6 +315,8 @@ class FrigateBird(PlanformBird):
     shoulder=(-.38,.45)
 
     def pose(self,row,i,n):
+        if row=='brain_windup':
+            row='windup'
         p=super().pose(row,i,n)
         t,a=phase(row,i,n)
         if row in ('idle','glide'):
@@ -329,11 +331,14 @@ class FrigateBird(PlanformBird):
             k=math.sin(math.pi*t);p.wing=-62+13*k;p.wrist=-46;p.pitch=-8*k
             p.gape=.46*k;p.pouch=.06+.94*k;p.foot=0.
         elif row=='windup':
-            p.wing=-53+5*math.sin(a);p.wrist=-52;p.pitch=9;p.foot=0.;p.pouch=.05;p.tail=15
+            p.wing=-39+7*math.sin(a);p.wrist=-65;p.pitch=13;p.foot=0.;p.pouch=.05;p.tail=16
+            p.gape=.22
         elif row=='attack_side':
-            k=math.sin(math.pi*t)**1.25
-            p.wing=-55-72*k;p.wrist=-46+31*k;p.pitch=7+22*k-12*smoothstep(t)
-            p.gape=.3+.7*k;p.foot=0.;p.tail=14-17*k;p.pouch=.035
+            k=smooth_track(t,[(0,0),(.18,.45),(.33,1),(.50,.92),(.73,.26),(1,0)])
+            p.root=add(self.s.root,(24*k,21*k))
+            p.wing=-44-70*k;p.wrist=-55+34*k;p.pitch=10+16*k-18*smoothstep(t)
+            p.gape=smooth_track(t,[(0,.17),(.25,.72),(.375,.48),(.50,.04),(1,0)])
+            p.foot=0.;p.tail=16-20*k;p.pouch=.035
         return p
 
     def torso_outline(self,view):
