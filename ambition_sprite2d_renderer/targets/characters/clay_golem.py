@@ -26,7 +26,7 @@ from . import _art_cast_kit as K
 
 TARGET_NAME = "clay_golem"
 FRAME_SIZE = (192, 192)
-ROWS = K.ENEMY_ROWS
+ROWS = [*K.ENEMY_ROWS, ("fist_drop", 17, 100)]
 GROUND = 186.0
 #: The scale of the figure in the frame. It leaves room over its head for
 #: its fists and room in front of it for the slam.
@@ -74,6 +74,7 @@ def _render_frame(anim: str, i: int, n: int):
     # of the legs and the glow of the eyes.
     tilt, bob, sx, sy, raise_, slam, stride, glow = 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.55
     eyes, fade, drip, lump, dent, splash, sag = "open", 1.0, t, 0.0, 0.0, 0.0, 0.0
+    retract = 0.0
     if anim == "idle":
         sy = 1.0 + 0.025 * math.sin(cyc)
         sx = 1.0 - 0.015 * math.sin(cyc)
@@ -100,6 +101,15 @@ def _render_frame(anim: str, i: int, n: int):
         tilt, glow = -9.0 + 26.0 * slam, 1.0
         sy, sx = 1.0 - 0.07 * slam, 1.0 + 0.05 * slam
         splash = max(0.0, (t - 0.35) / 0.65)
+    elif anim == "fist_drop":
+        slam = min(1.0, max(0.0, (i - 5.0) / 3.0))
+        retract = max(0.0, (i - 11.0) / 5.0)
+        raise_ = 1.0
+        tilt = (-9.0 + 26.0 * slam) * (1.0 - retract)
+        glow = 1.0 - 0.45 * retract
+        sy = 1.0 - 0.07 * slam * (1.0 - retract)
+        sx = 1.0 + 0.05 * slam * (1.0 - retract)
+        splash = max(0.0, 1.0 - abs(i - 9.0) / 2.0) if i >= 8 else 0.0
     elif anim == "hit":
         k = math.sin(math.pi * min(1.0, 0.3 + t))
         tilt, sx, sy, eyes, glow = -12.0 * k - 2.0, 1.08, 0.92, "shut", 0.2
@@ -147,6 +157,11 @@ def _render_frame(anim: str, i: int, n: int):
             floor = (cx + 90.0 - back, GROUND - 13.0)
             fist = _bezier(over, (cx + 104.0, over[1] + 6.0), floor, slam)
             elbow = ((shoulder[0] + fist[0]) / 2.0 + 4.0, min(shoulder[1], fist[1]) - 10.0 + 6.0 * slam)
+            if retract > 0.0:
+                resting_fist = up(side * 50.0, 16.0)
+                resting_elbow = up(side * 50.0, 46.0)
+                fist = tuple(a + (b - a) * retract for a, b in zip(fist, resting_fist))
+                elbow = tuple(a + (b - a) * retract for a, b in zip(elbow, resting_elbow))
         elif raise_ > 0.5:
             fist = up(side * 6.0 - 2.0, 146.0)
             elbow = up(side * 38.0, 116.0)

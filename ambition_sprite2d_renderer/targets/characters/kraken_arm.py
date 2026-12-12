@@ -23,8 +23,8 @@ from . import _history_modern_kit as H
 from . import _stage_kit as S
 
 TARGET_NAME = "kraken_arm"
-FRAME_SIZE = (160, 224)
-ROWS = K.ENEMY_ROWS
+FRAME_SIZE = (208, 224)
+ROWS = [*K.ENEMY_ROWS, ("deck_slam", 17, 100)]
 GROUND = 219.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -99,6 +99,7 @@ def _render_frame(anim: str, i: int, n: int):
     hx, hop, tilt = 42.0, 0.0, 0.0
     pose, u, out, alarm, fade, lid = "sway", 0.0, 1.0, False, 1.0, 0.0
     splash, drips = 0.0, True
+    retract = 0.0
     if anim == "idle":
         pose = "sway"
     elif anim == "walk":
@@ -116,6 +117,11 @@ def _render_frame(anim: str, i: int, n: int):
         pose = "slam"
         u = min(1.0, (t / 0.5) ** 1.6)
         splash = max(0.0, (t - 0.45) / 0.55) if t > 0.45 else 0.0
+    elif anim == "deck_slam":
+        pose = "slam"
+        u = min(1.0, max(0.0, (i - 5.0) / 3.0))
+        retract = max(0.0, (i - 11.0) / 5.0)
+        splash = max(0.0, 1.0 - abs(i - 9.0) / 2.0) if i >= 8 else 0.0
     elif anim == "hit":
         pose, u = "curl", 0.5 + 0.5 * math.sin(math.pi * t)
         hx -= 3.0 * math.sin(math.pi * t)
@@ -135,10 +141,13 @@ def _render_frame(anim: str, i: int, n: int):
 
     # The tentacle: how much of it is out of the hatch.
     angles = _angles(pose, u, cyc)
+    if retract > 0.0:
+        rest = _angles("sway", 0.0, 0.0)
+        angles = [a + (b - a) * retract for a, b in zip(angles, rest)]
     base = hatch_pen.at(hx, base_y - 4.0)
     # As it slides back into the hold, less of it is out, and it thins.
     pts = _spine(base, angles, max(0.08, out))
-    pts = [(min(150.0, max(10.0, x)), min(GROUND - 6.0, y)) for x, y in pts]
+    pts = [(min(FRAME_SIZE[0] - 10.0, max(10.0, x)), min(GROUND - 6.0, y)) for x, y in pts]
     widths = [(24.0 * (1.0 - k / len(pts)) ** 0.9 + 2.0) * (0.6 + 0.4 * min(1.0, out)) for k in range(len(pts))]
     left, right = H.tapered(pts, widths)
     clip_y = base[1] + 1.0
