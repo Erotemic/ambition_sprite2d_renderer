@@ -24,7 +24,10 @@ from ._rat_parts import limb_segment
 TARGET_NAME = 'scurvy_ghost'
 FRAME_SIZE = (128, 128)
 BODY_BOX = (42, 28, 74, 109)
-ROWS = list(K.ENEMY_ROWS) + [('turnaround', 5, 100)]
+ROWS = [
+    (row, 30, 33) if row == 'attack_side' else (row, count, ms)
+    for row, count, ms in K.ENEMY_ROWS
+] + [('turnaround', 5, 100)]
 TWEENS = ['idle', 'walk', 'windup', 'attack_side', 'death']
 ACTOR_METADATA = K.enemy_metadata(
     TARGET_NAME, 'Scurvy Ghost', 'Blob', 'Small', 'Light', 'Float',
@@ -105,15 +108,16 @@ def pose(anim, i, n):
         jaw = 35+3*math.sin(w)
         expression, hands = 'glare', 'up'
     elif anim == 'attack_side':
-        k = track(t, [(0,0),(.2,.9),(.42,1),(.75,.65),(1,0)])
-        # The engine supplies the dive; this is the local reach, not a second dash.
-        pitch = 12-33*k
-        nod = -10+19*k
-        x += 5*k
-        y += 2*k
-        tail = -16*k
-        jaw = track(t, [(0,35),(.2,39),(.45,1),(.65,2),(1,7)])
-        expression, hands = 'glare', 'grab'
+        draw_back = track(t, [(0,0),(.24,1),(.32,1),(.40,0),(1,0)])
+        bite = track(t, [(0,0),(.32,0),(.40,1),(.50,1),(.73,.2),(1,0)])
+        pitch = -2 + 14*draw_back + 52*bite
+        nod = 2 - 14*draw_back - 30*bite
+        x += 5*bite - 3*draw_back
+        y += 7*bite
+        tail = 12*draw_back - 20*bite
+        jaw = track(t, [(0,3),(.24,37),(.37,37),(.46,1),(.68,2),(1,3)])
+        expression = 'glare' if draw_back + bite > .15 else 'sad'
+        hands = 'up' if draw_back > bite else 'grab' if bite > .15 else 'hang'
     elif anim == 'hit':
         k = math.sin(math.pi*t)
         x -= 5*k
