@@ -20,6 +20,7 @@ from ...authoring.rig import (add, frame_phase, lerp, rotate_point,
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blur_transparent_sprite
 from ...core.measure import body_metrics_for_box
+from ...core.slash_envelope import convex_hull
 from . import _art_cast_kit as K
 from ._elemental_enemy_family import Pose as FlowPose, fluid_transform, path, shape, stroke
 
@@ -33,6 +34,7 @@ BODY_BOX = (44, 34, 84, 101)
 GROUND = 100.
 MELEE_WINDUP, MELEE_ACTIVE, MELEE_RECOVERY = 200, 80, 300
 RANGED_WINDUP, RANGED_ACTIVE, RANGED_RECOVERY = 550, 200, 1100
+SHOT_FRAME = 4
 DT = 20
 ROWS = [('idle',24,50), ('walk',24,40), ('notice',12,50),
         ('brain_windup',11,50), ('aim',11,50),
@@ -94,6 +96,7 @@ class Pose:
     flow: float = 0.
     charge: float = 0.
     spit: float = 0.
+    release: float = 0.
     notice: float = 0.
     blink: float = 0.
     hurt: float = 0.
@@ -130,9 +133,13 @@ def pose(row,i,n):
         return Pose(cycle=cycle,bob=.6*math.sin(cycle),offset=-2.,tilt=-8.,
                     flow=-7.,charge=.93+.07*math.cos(cycle))
     elif row == 'shoot':
-        u = 1-smoothstep(t)
-        return Pose(cycle=cycle,offset=-4*u,bob=1.3*u,tilt=-16*u,
-                    flow=22*u,spit=u)
+        if i < SHOT_FRAME:
+            push = smoothstep(i/SHOT_FRAME)
+            return Pose(cycle=cycle, offset=-2+4*push, tilt=-8+5*push,
+                        flow=-7+8*push, charge=1-.35*push)
+        u = 1-smoothstep((i-SHOT_FRAME)/max(1, n-SHOT_FRAME-1))
+        return Pose(cycle=cycle, offset=-3*u, bob=1.2*u, tilt=-10*u,
+                    flow=20*u, spit=u, release=1. if i==SHOT_FRAME else 0.)
     elif row in ('windup','attack_side'):
         return melee_pose(i*DT)
     elif row == 'hit':
@@ -243,11 +250,13 @@ def face(c,p):
             points = [add((x,y),rotate_point(q,angle)) for q in K.ellipse_points(0,0,w,h,30)]
             c.poly([P(*q) for q in points],EYE,None)
     if p.spit>.035:
-        x,y = 8.1,8.0
+        x,y = 8.1+3.9*p.release,8.0
         w,h = 1.6+3.9*p.spit, .9+4.2*p.spit
         points = K.ellipse_points(x,y,w,h,32)
         c.poly([P(*q) for q in points],MOUTH,None)
         stroke(c,P,(x-w*.65,y+h*.58),[((x-w*.2,y+h),(x+w*.45,y+h),(x+w*.72,y+h*.5))],LIT,.95)
+        if p.release:
+            stroke(c,P,(x+w*.68,y),[((x+w,y-.4),(x+w+1.6,y-.4),(x+w+3,y))],GLINT,1.2)
     elif p.charge>.55:
         # Pursed opening, visible only while storing up the spit.
         c.poly([P(*q) for q in K.ellipse_points(10.2,7.5,1.3,1.1,20)],DEEP,None)
@@ -305,6 +314,15 @@ def _render_frame(row,i,n):
     return render_pose(pose(row,i,n))
 
 
+def bite_hitbox():
+    p = melee_pose(MELEE_WINDUP)
+    at = body_placement(p)
+    project = ink_transform(p)
+    outline = [(6, 2), (14, -1), (20, 3), (21, 8), (17, 14), (10, 13), (6, 8)]
+    points = [add(at, rotate_point(project(x,y), p.tilt)) for x,y in outline]
+    return {'poly': convex_hull(points)}
+
+
 TRACK_PARENTS = {'face':'body','aura':'body'}
 
 
@@ -319,7 +337,8 @@ def render(out_dir: str | Path, **opts):
         out_dir=out_dir,frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
         animation_key_map={row:row for row,_,_ in ROWS},parts=True,
-        frame_transform_out=transforms,track_parents=TRACK_PARENTS,tween_rows=tweens)
+        attack_hitboxes={'attack_side': bite_hitbox()}, frame_transform_out=transforms,
+        track_parents=TRACK_PARENTS,tween_rows=tweens)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,outputs,transforms,out_dir,
         tween_rows=tweens,track_parents=TRACK_PARENTS,require_parts=True)
     return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())

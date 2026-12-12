@@ -69,6 +69,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("hadouken", 6, 55),
     ("hadouken_super", 6, 50),
     ("spit", 4, 70),
+    ("ink_drop", 4, 70),
     ("rock", 4, 80),
     ("bolt", 4, 60),
     ("fireball_charged", 6, 50),
@@ -372,6 +373,15 @@ def _spit(phase: float) -> Image.Image:
     return img
 
 
+def _ink_drop(phase: float) -> Image.Image:
+    img, d = _canvas()
+    _poly(d, _blob(CX - 25, CY + 2, 4.5, phase, 3, .08), (64, 27, 97, 200))
+    _poly(d, _blob(CX, CY, 19, phase, 4, .065), (50, 26, 78, 255))
+    _poly(d, _blob(CX + 1, CY - 1, 15, phase, 4, .065), (122, 64, 159, 255))
+    _ellipse(d, CX + 6, CY - 5, 6.5, 3.4, (234, 160, 220, 255))
+    return img
+
+
 #: The rock, about its middle: a lump of five sides, and its facets.
 _ROCK = [(-15.0, -4.0), (-6.0, -14.0), (9.0, -12.0), (16.0, 1.0), (7.0, 13.0), (-9.0, 11.0)]
 _ROCK_LIGHT = [(-6.0, -14.0), (9.0, -12.0), (6.0, -2.0), (-7.0, -3.0)]
@@ -486,6 +496,7 @@ _DRAW: Dict[str, Callable[[int, int], Image.Image]] = {
     "hadouken": lambda i, n: _hadouken(_phase(i, n), False),
     "hadouken_super": lambda i, n: _hadouken(_phase(i, n), True),
     "spit": lambda i, n: _spit(_phase(i, n)),
+    "ink_drop": lambda i, n: _ink_drop(_phase(i, n)),
     "rock": lambda i, n: _rock(i),
     "bolt": lambda i, n: _bolt(_phase(i, n)),
     "fireball_charged": lambda i, n: _fireball_charged(_phase(i, n)),

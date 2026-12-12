@@ -19,11 +19,15 @@ import random
 from pathlib import Path
 from typing import List
 
+from ...core.slash_envelope import convex_hull
 from . import _art_cast_kit as K
 
 TARGET_NAME = "doodle_imp"
 FRAME_SIZE = (96, 96)
-ROWS = K.ENEMY_ROWS
+SCRATCH_FRAMES = 10
+SCRATCH_CONTACT = (4, 5)
+ROWS = [('attack_side', SCRATCH_FRAMES, 60) if row == 'attack_side' else (row, count, ms)
+        for row, count, ms in K.ENEMY_ROWS if row != 'windup']
 GROUND = 93.0
 
 ACTOR_METADATA = K.enemy_metadata(
@@ -33,13 +37,50 @@ ACTOR_METADATA = K.enemy_metadata(
 )
 
 
+def _scratch_pose(i):
+    return (
+        (0, -3, .25, 2, 0), (0, -7, .65, 5, 0), (0, -11, 1, 8, 0),
+        (0, -10, 1, 9, 0), (15, 19, 0, 3, -5), (17, 21, 0, 4, 8),
+        (10, 13, 0, 5, 9), (4, 7, 0, 3, 7), (0, 1, .3, 1, 0), (0, 0, .2, 0, 0),
+    )[i]
+
+
+def _body_geometry(reach, lean, crouch, bob, squash):
+    hip = (40.0 + reach*.5, GROUND - 22.0 + crouch*.8 + bob)
+    rx, ry = 15.0*(1.0 + squash*.3), 15.0*(1.0 - squash)
+    head = (hip[0] + math.sin(math.radians(lean))*22.0 + reach*.4,
+            hip[1] - 20.0 - ry + crouch*.3 + squash*10.0)
+    neck = (head[0] - math.sin(math.radians(lean))*2.0, head[1] + ry - 2.0)
+    shoulder = tuple(h*.35 + n*.65 for h, n in zip(hip, neck))
+    return hip, (head[0], head[1], rx, ry), neck, shoulder
+
+
+def _hand_position(shoulder, side, reach, arm_up, arm_drop):
+    if reach > 0.0:
+        return shoulder[0] + 16.0 + reach*.5, shoulder[1] - 2.0 + side*4.0 + arm_drop
+    return shoulder[0] + side*12.0 - arm_up*4.0, shoulder[1] + 2.0 - 18.0*arm_up
+
+
+def scratch_hitbox():
+    frames = [{} for _ in range(SCRATCH_FRAMES)]
+    for i in SCRATCH_CONTACT:
+        reach, lean, arm_up, crouch, arm_drop = _scratch_pose(i)
+        _, _, _, shoulder = _body_geometry(reach, lean, crouch, 0.0, 0.0)
+        points = []
+        for side in (-1.0, 1.0):
+            x, y = _hand_position(shoulder, side, reach, arm_up, arm_drop)
+            points.extend([(x-1, y-2), (x+5, y-5), (x+5, y+3), (x-1, y+2)])
+        frames[i] = {'poly': convex_hull(points)}
+    return {'frames': frames, 'poly': convex_hull(point for frame in frames for point in frame.get('poly', []))}
+
+
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in K.LOOPS)
     rng = random.Random(f"{anim}:{i}")
     f = K.Frame(FRAME_SIZE)
     cyc = math.tau * t
     bob, lean, crouch, reach, squash, grin, eyes = 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, "dot"
-    stride, arm_up, fade, alarm = 0.0, 0.0, 1.0, False
+    stride, arm_up, arm_drop, fade, alarm = 0.0, 0.0, 0.0, 1.0, False
     if anim == "idle":
         bob = 1.5 * math.sin(cyc)
         arm_up = 0.2 + 0.2 * math.sin(cyc)
@@ -50,23 +91,16 @@ def _render_frame(anim: str, i: int, n: int):
     elif anim == "notice":
         bob = -8.0 * math.sin(math.pi * t)
         alarm, eyes, grin = True, "wide", 0.2
-    elif anim == "windup":
-        crouch, lean, grin, arm_up = 9.0 + 0.6 * math.sin(cyc * 2.0), -10.0, 1.0, 1.0
     elif anim == "attack_side":
-        strike = math.sin(math.pi * min(1.0, t * 1.6))
-        reach, lean, grin, crouch = 18.0 * strike, 24.0 * strike, 1.0, 4.0 * (1.0 - strike)
-        stride = 0.9
+        reach, lean, arm_up, crouch, arm_drop = _scratch_pose(i)
+        grin, stride = .86, .7 if reach else 0.0
     elif anim == "hit":
         squash, eyes, lean, grin = 0.35 * math.sin(math.pi * t) + 0.15, "x", -14.0, 0.0
     elif anim == "death":
         squash, eyes, grin, fade = 0.2, "x", 0.0, 1.0 - t
 
-    hip_y = GROUND - 22.0 + crouch * 0.8 + bob
-    hip_x = 40.0 + reach * 0.5
-    head_r = 15.0 * (1.0 + squash * 0.3)
-    head_ry = 15.0 * (1.0 - squash)
-    head_x = hip_x + math.sin(math.radians(lean)) * 22.0 + reach * 0.4
-    head_y = hip_y - 20.0 - head_ry + crouch * 0.3 + squash * 10.0
+    (hip_x, hip_y), (head_x, head_y, head_r, head_ry), neck, shoulder = _body_geometry(
+        reach, lean, crouch, bob, squash)
 
     jitter = 0.9
     # The tail first: it is behind. A curve, and an arrow at its end.
@@ -83,15 +117,10 @@ def _render_frame(anim: str, i: int, n: int):
         f.limb([(hip_x, hip_y), knee, (foot_x, GROUND - 1.0)], 2.2, K.INK)
         f.limb([(foot_x, GROUND - 1.0), (foot_x + 4.0, GROUND - 1.0)], 2.2, K.INK)
     # The body: one stick from the hip to the neck.
-    neck = (head_x - math.sin(math.radians(lean)) * 2.0, head_y + head_ry - 2.0)
     f.limb([(hip_x, hip_y), ((hip_x + neck[0]) / 2.0 + rng.uniform(-0.6, 0.6), (hip_y + neck[1]) / 2.0), neck], 2.4, K.INK)
     # Arms: from the shoulder, up when it is ready, out when it strikes.
-    shoulder = ((hip_x * 0.35 + neck[0] * 0.65), (hip_y * 0.35 + neck[1] * 0.65))
     for side in (-1.0, 1.0):
-        if reach > 0.0:
-            hand = (shoulder[0] + 16.0 + reach * 0.5, shoulder[1] - 2.0 + side * 4.0)
-        else:
-            hand = (shoulder[0] + side * 12.0 - arm_up * 4.0, shoulder[1] - 4.0 - 12.0 * arm_up + 6.0 * (1.0 - arm_up))
+        hand = _hand_position(shoulder, side, reach, arm_up, arm_drop)
         elbow = ((shoulder[0] + hand[0]) / 2.0 + rng.uniform(-1.0, 1.0), (shoulder[1] + hand[1]) / 2.0 + 3.0)
         f.limb([shoulder, elbow, hand], 2.0, K.INK)
         # Three claws at each hand.
@@ -139,12 +168,11 @@ def _render_frame(anim: str, i: int, n: int):
         ax, ay = head_x + head_r + 9.0, max(14.0, head_y - head_ry)
         f.limb([(ax, ay - 10.0), (ax, ay)], 2.6, K.MAGENTA)
         f.ellipse(ax, ay + 5.0, 1.7, 1.7, K.MAGENTA)
-    if anim == "attack_side" and t > 0.2:
-        # Scratches in the air in front of its claws: the stroke of its blow.
-        sx = min(head_x + 18.0 + reach * 0.4, 80.0)
+    if anim == "attack_side" and i in SCRATCH_CONTACT:
+        sx, sy = _hand_position(shoulder, 1.0, reach, arm_up, arm_drop)
         for k in range(3):
-            y0 = head_y - 4.0 + k * 6.0
-            f.glow_line([(sx, y0), (sx + 10.0, y0 + 8.0)], 1.6, K.alpha(K.MAGENTA, 0.9 * (1.0 - abs(t - 0.5))))
+            y = sy - 4.0 + k*2.6
+            f.ink([(sx + 3.0, y), (sx + 7.0, y + 2.0)], 1.2, K.MAGENTA)
     if anim == "death":
         # The eraser: crumbs of rubber that fly as it is rubbed out.
         for _ in range(int(10 * t) + 2):
@@ -156,7 +184,8 @@ def _render_frame(anim: str, i: int, n: int):
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir,
+                           attack_hitboxes={'attack_side': scratch_hitbox()}, **opts)
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}

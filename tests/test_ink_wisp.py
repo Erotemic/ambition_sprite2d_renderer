@@ -40,7 +40,11 @@ def test_ranged_melee_and_death_contract():
         assert all(s.pose(row,i,n).charge>=.85 for i in range(n))
     n,dt=ROWS['shoot']
     assert n*dt==s.RANGED_ACTIVE
-    assert s.pose('shoot',0,n).spit==1.
+    for i in range(s.SHOT_FRAME):
+        assert s.pose('shoot',i,n).charge > .5
+        assert s.pose('shoot',i,n).spit == 0.
+    assert s.pose('shoot',s.SHOT_FRAME,n).spit == 1.
+    assert s.pose('shoot',s.SHOT_FRAME,n).release == 1.
     assert s.pose('shoot',n-1,n).spit==0.
     for d in (.3,.4,.55,.7,.8):
         p=s.Pose(death=d)
