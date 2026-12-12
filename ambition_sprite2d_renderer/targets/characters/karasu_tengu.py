@@ -32,8 +32,8 @@ GROUND = 265.
 BODY_BOX = (146, 64, 211, 266)
 BASE_ROWS = [('idle', 8, 120), ('walk', 12, 90), ('run', 12, 60),
              ('fly', 12, 70), ('jump', 8, 65), ('fall', 8, 85),
-             ('turnaround', 5, 80), ('notice', 6, 80), ('windup', 10, 55),
-             ('attack_side', 18, 40), ('hit', 7, 65),
+             ('turnaround', 5, 80), ('notice', 6, 80), ('windup', 7, 55),
+             ('attack_side', 18, 55), ('hit', 7, 65),
              ('death', 12, 80), ('death_idle', 1, 200)]
 MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS}
 ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
@@ -247,7 +247,7 @@ def sword(c: ImpScene, placement: PartPlacement) -> None:
         line([(15,-2),(42,-3),(73,-7),(94,-12)],'#7d8998',1.1)
 
 
-def arm(c,label,shoulder,goal,near,physical,weapon,view,angle,grip,reflected,design):
+def arm(c,label,shoulder,goal,near,physical,weapon,view,angle,grip,reflected,design,stroke):
     # In profile the far elbow must tuck behind the chest, not project
     # forward as a second, disconnected shoulder. The relaxed near arm
     # bends toward the body; the weapon arm reaches naturally forward.
@@ -280,6 +280,16 @@ def arm(c,label,shoulder,goal,near,physical,weapon,view,angle,grip,reflected,des
         offset = cam.project(geometry.grip())
         name = label+('_fan' if design.master else '_sword')
         design.weapon(c, c.attach(name, hand.name, offset=offset, degrees=-90.))
+        if stroke:
+            at = c.attach('cut_detail',name,offset=(0,0))
+            with c.part(at.name,at.at,key=('cut_detail',stroke)):
+                _,_,line,_=local(c,at.at)
+                if design.master:
+                    reach=stroke*5
+                    line([(47,-17),(61,-20),(75+reach,-15),(83+reach,-7)],'#bce0d4',2.)
+                    line([(51,9),(68,13),(82+reach,6)],'#dceee1',1.5)
+                else:
+                    line([(63,-4),(88,-9),(106,-17)],'#e2f3ee',1.7)
     with c.part(hand.name, hand.at, key=(physical,roll,grip,reflected)):
         if not c.cached:
             if geometry is None:
@@ -313,7 +323,13 @@ def paint(view, anim, t, opposite=False, *, design=KARASU):
     gait=WALK if anim=='walk' else RUN if anim=='run' else None
     flying=anim in ('fly','jump','fall')
     load=track(t,[(0,0),(.75,1),(1,1)]) if anim=='windup' else 0.
-    strike=track(t,[(0,0),(.23,1),(.48,.85),(1,0)]) if anim=='attack_side' else 0.
+    strike=0.
+    stroke=0
+    if anim=='attack_side':
+        load=track(t,[(0,0),(.25,1),(.33,1),(.44,0),(1,0)])
+        strike=track(t,[(0,0),(.33,0),(.47,1),(.61,.85),(1,0)])
+        if .40<=t<=.56:
+            stroke=1 if t<.47 else 2
     hurt=math.sin(math.pi*t) if anim=='hit' else 0.
     notice=math.sin(math.pi*t*.8) if anim=='notice' else 0.
     dead=1. if anim=='death_idle' else track(t,[(0,0),(.35,.3),(.9,1),(1,1)]) if anim=='death' else 0.
@@ -384,8 +400,8 @@ def paint(view, anim, t, opposite=False, *, design=KARASU):
                 # target, then recover; the wrist reaches with the blade.
                 if anim=='windup':gx,gy=25-44*load,-13-43*load
                 elif anim=='attack_side':
-                    gx=track(t,[(0,-19),(.23,40),(.48,45),(1,25)])
-                    gy=track(t,[(0,-56),(.23,-32),(.48,3),(1,-13)])
+                    gx=25-44*load+20*strike
+                    gy=-13-43*load+17*strike
                 else: gx+=5*math.sin(cyc) if flying else 0
         else:
             gx,gy=(shoulders[j][0]*.52,-5)
@@ -393,12 +409,12 @@ def paint(view, anim, t, opposite=False, *, design=KARASU):
         gx-=10*hurt;gy+=12*dead
         a=-45.
         if anim=='windup':a=-45-95*load
-        elif anim=='attack_side':a=track(t,[(0,-140),(.23,-15),(.48,43),(1,-45)])
+        elif anim=='attack_side':a=track(t,[(0,-45),(.30,-140),(.40,-28),(.50,27),(.60,46),(1,-45)])
         elif flying:a=-32+12*math.sin(cyc)
         if design.master and anim not in ('windup','attack_side'): a=-28
         if view=='front':a=-112 if design.master else -124
         if dead:a+=65*dead
-        arm(c,identity+'_arm',shoulders[j],(gx,gy),j==1,identity,weapon,view,a,weapon,opposite,design)
+        arm(c,identity+'_arm',shoulders[j],(gx,gy),j==1,identity,weapon,view,a,weapon,opposite,design,stroke)
     draw_leg(0);draw_arm(0);draw_leg(1)
     design.torso(c,(0,0),view)
     draw_arm(1)
