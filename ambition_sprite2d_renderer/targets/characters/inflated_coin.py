@@ -19,12 +19,18 @@ import math
 from pathlib import Path
 from typing import List
 
+from ...authoring.rig import smooth_track
 from . import _art_cast_kit as K
 from . import _history_steppe_kit as H
 
 TARGET_NAME = "inflated_coin"
 FRAME_SIZE = (96, 96)
-ROWS = K.ENEMY_ROWS
+ROWS = [
+    ("windup", 16, 35) if row == "windup"
+    else ("attack_side", 36, 33) if row == "attack_side"
+    else (row, count, ms)
+    for row, count, ms in K.ENEMY_ROWS
+]
 
 ACTOR_METADATA = K.enemy_metadata(
     TARGET_NAME, "Inflated Coin", "Blob", "Small", "Light", "Float", ["history", "monsoon", "gold", "coin", "floating"],
@@ -67,18 +73,19 @@ def _render_frame(anim: str, i: int, n: int):
         cy -= 4.0 * k
         wobble = 0.0
     elif anim == "windup":
-        # As big as it can go, and shaking with the strain.
-        puff = 0.42 + 0.03 * math.sin(cyc * 2.0)
-        cx += 1.2 * math.sin(cyc * 4.0)
-        cheeks, eyes, strain, wobble = 1.0, "squeeze", 1.0, 0.0
+        charge = smooth_track(t, [(0, 0), (.73, 1), (1, 1)])
+        puff = 0.12 + 0.30 * charge
+        cx += 1.2 * charge * math.sin(cyc * 4.0)
+        cheeks, eyes, strain, wobble = charge, "squeeze", charge, 0.0
     elif anim == "attack_side":
-        # Back (0), the rush (1..3), and back to its place, spinning.
-        u = t
-        rush = math.sin(math.pi * min(1.0, u * 1.25))
-        cx = 40.0 + 16.0 * rush
-        puff = 0.40 - 0.1 * rush
-        wobble = (u * 540.0) % 360.0 - 180.0 if 0.1 < u < 0.8 else 0.0
-        eyes, cheeks, mouth = "narrow", 1.0, "grit"
+        puff = smooth_track(t, [(0, .12), (.39, .42), (.60, .42), (.74, -.12), (1, .12)])
+        roll = max(0.0, min(1.0, (t - .40) / .26))
+        spin = 360.0 * roll
+        wobble = 9.0 * math.sin(math.tau * roll)
+        rush = smooth_track(t, [(0, 0), (.40, 0), (.45, 1), (.59, 1), (.72, 0), (1, 0)])
+        cx += 2.0 * rush
+        hiss = smooth_track(t, [(0, 0), (.59, 0), (.72, .75), (.85, 0), (1, 0)])
+        eyes, cheeks, mouth = ("narrow", 1.0, "grit") if t < .60 else ("open", .2, "o")
     elif anim == "hit":
         k = math.sin(math.pi * (i + 1) / (n + 1))
         puff, eyes, mouth, cheeks, hiss = 0.1 - 0.2 * k, "shut", "o", 0.0, k
