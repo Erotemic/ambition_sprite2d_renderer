@@ -73,6 +73,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("ink_drop", 4, 70),
     ("rock", 4, 80),
     ("bolt", 4, 60),
+    ("lich_bolt", 4, 60),
     ("fireball_charged", 6, 50),
     ("fireball_overcharged", 6, 45),
     ("charge_0", 8, 60),
@@ -428,15 +429,19 @@ def _rock(frame: int) -> Image.Image:
     return img
 
 
-def _bolt(phase: float) -> Image.Image:
+_BOLT = ((74, 30, 120, 235), (146, 70, 214, 255), (226, 150, 255, 255),
+         (255, 240, 255, 255), (236, 170, 255))
+_LICH_BOLT = ((31, 80, 77, 245), (54, 140, 126, 255), (141, 226, 191, 255),
+              (222, 255, 220, 255), (141, 226, 191))
+
+
+def _bolt(phase: float, palette=_BOLT) -> Image.Image:
     img, d = _canvas()
     beat = 1.0 + 0.1 * math.sin(phase * math.tau)
     nose, mid, tail = CX + 26.0, CX, CX - 48.0
-    for half, back, fill in (
-        (15.0 * beat, tail, (74, 30, 120, 235)),
-        (11.5 * beat, tail + 14.0, (146, 70, 214, 255)),
-        (7.0 * beat, tail + 30.0, (226, 150, 255, 255)),
-        (3.2, tail + 44.0, (255, 240, 255, 255)),
+    for (half, back), fill in zip(
+        ((15.0 * beat, tail), (11.5 * beat, tail + 14.0),
+         (7.0 * beat, tail + 30.0), (3.2, tail + 44.0)), palette[:4], strict=True,
     ):
         _poly(d, [(nose, CY), (mid, CY - half), (back, CY), (mid, CY + half)], fill)
     # motes that fall behind
@@ -445,7 +450,7 @@ def _bolt(phase: float) -> Image.Image:
         x = 42.0 - 30.0 * t
         y = CY + (-1) ** k * (10.0 + 5.0 * t)
         q = 3.0 * (1.0 - t)
-        _poly(d, [(x + q, y), (x, y - q), (x - q, y), (x, y + q)], (236, 170, 255, int(255 * (1.0 - t))))
+        _poly(d, [(x + q, y), (x, y - q), (x - q, y), (x, y + q)], (*palette[4], int(255 * (1.0 - t))))
     return img
 
 
@@ -518,6 +523,7 @@ _DRAW: Dict[str, Callable[[int, int], Image.Image]] = {
     "ink_drop": lambda i, n: _ink_drop(_phase(i, n)),
     "rock": lambda i, n: _rock(i),
     "bolt": lambda i, n: _bolt(_phase(i, n)),
+    "lich_bolt": lambda i, n: _bolt(_phase(i, n), _LICH_BOLT),
     "fireball_charged": lambda i, n: _fireball_charged(_phase(i, n)),
     "fireball_overcharged": lambda i, n: _fireball_overcharged(_phase(i, n)),
     "charge_0": lambda i, n: _charge(_phase(i, n), 0),

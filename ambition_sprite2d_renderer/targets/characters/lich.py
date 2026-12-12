@@ -22,10 +22,11 @@ FRAME_SIZE = (384, 340)
 CX, GROUND = 192., 302.
 BODY_BOX = (150, 51, 234, 303)
 ARM_LENGTHS = (37., 38.)
+CAST_RELEASE = 7
 BASE_ROWS = [
     ('idle', 12, 120), ('walk', 12, 85), ('run', 12, 65),
     ('fly_idle', 12, 110), ('fly', 12, 75), ('talk', 12, 100),
-    ('notice', 8, 85), ('windup', 10, 80), ('cast', 16, 65),
+    ('notice', 8, 85), ('windup', 10, 45), ('cast', 16, 65),
     ('summon', 16, 85), ('ward', 12, 90), ('attack_side', 12, 65),
     ('hit', 8, 70), ('death', 16, 90), ('death_idle', 1, 200),
     ('reform', 16, 95), ('turnaround', 5, 100),
@@ -283,9 +284,16 @@ def arm(c, name, shoulder, goal, near, view, gesture, hand_angle):
     return wrist
 
 
-def spell(c,name,at,angle,power,parent):
+def spell(c,name,at,angle,power,parent,release=0):
     # Separate reusable effect part with discrete intensity levels. The
     # animation never launches an actual gameplay projectile.
+    if release:
+        with c.part(name,at=at,degrees=angle,parent=parent,key=('spell_release',release)):
+            for direction in range(0,360,120):
+                spoke=[rot((x,y),direction) for x,y in
+                       [(7+release*4,0),(10+release*7,-2),(17+release*8,0),(10+release*7,2)]]
+                c.poly(spoke, MAGIC_L if release==1 else MAGIC, None)
+        return
     level=max(1,min(3,int(power*3+.5)));r=6.+level*3
     with c.part(name,at=at,degrees=angle,parent=parent,key=('spell',level)):
         c.oval((0,0),r+1,r+1,(60,137,126,85),None)
@@ -376,11 +384,12 @@ def scene(row,i,n,view='side',*,opposite=False):
     head_at=B((0 if front else 6 if q else 11,-83))
     skull(c,head_at,pitch+nod,view,jaw,expression)
     near=draw_arm(1)
-    if cast>.12:
+    release = i - CAST_RELEASE + 1 if row=='cast' and CAST_RELEASE <= i <= CAST_RELEASE+1 else 0
+    if (cast>.12 and (row!='cast' or i<CAST_RELEASE)) or release:
         for name,wrist,angle,principal in (far,near):
             if principal or row in ('summon','ward'):
                 at=add(wrist,rot((25.,0.),angle))
-                spell(c,name+'_spell',at,w*180/math.pi,cast,name+'_hand')
+                spell(c,name+'_spell',at,w*180/math.pi,cast,name+'_hand',release)
     return c
 
 
