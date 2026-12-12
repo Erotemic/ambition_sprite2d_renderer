@@ -48,7 +48,8 @@ BLOB_BOUND = 6
 
 
 def test_directional_aerials_publish_distinct_contact_poses():
-    art = robot.sword_hitboxes(robot.load_doc())
+    doc = robot.load_doc()
+    art = robot.sword_hitboxes(doc)
     front = art["air_forward"]["frames"]
     back = art["air_back"]["frames"]
     assert front[3]["poly"] == back[3]["poly"] == []
@@ -65,6 +66,13 @@ def test_directional_aerials_publish_distinct_contact_poses():
     assert up[2]["poly"] != up[3]["poly"]
     xs, ys = zip(*up[2]["poly"])
     assert max(ys) - min(ys) > max(xs) - min(xs)
+
+    blade = next(part for part in doc.parts if part["name"] == "blade")
+    world, _ = doc.solve("air_neutral", doc.frame_time("air_neutral", 5, 13))
+    hand, tip = robot._sword_axis(world, blade)
+    assert tip[0] < hand[0] and tip[1] > hand[1]
+    neutral = art["air_neutral"]["frames"]
+    assert [i for i, shape in enumerate(neutral) if shape["poly"]] == list(robot.NEUTRAL_AIR_CONTACT)
 
 #: One row per mechanism: rigid parts (idle), a tweened loop and its mirror
 #: (walk), a frame fade (death), a body in its portal pieces (blink_out), blurred

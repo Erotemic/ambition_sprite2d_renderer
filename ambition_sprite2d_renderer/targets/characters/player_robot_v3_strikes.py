@@ -530,19 +530,15 @@ def _air(keys: List[Key]) -> List[Key]:
 
 
 def air_neutral(body: RigBody) -> List[Key]:
-    """Neutral air: a full-circle spin of the blade. 0.36 s, A 0.06-0.20.
-
-    Its volume is a ring, so the blade visits every side: front, over the top,
-    behind, underneath, and back to front across the active window.
-    """
+    """Sweep the blade over the head, behind the body, and below the feet."""
     a0, a1 = 0.06 / 0.36, 0.20 / 0.36
     step = (a1 - a0) / 4.0
     ring = [
         (0.0, (25.0, 5.0, 0.0), None, 8.0),
         (-90.0, (-75.0, -90.0, -90.0), "open", -4.0),
         (-180.0, (-165.0, -175.0, -180.0), "open", -8.0),
-        (-270.0, (100.0, 95.0, 90.0), None, 4.0),
-        (-360.0, (30.0, 10.0, 0.0), "profile", 8.0),
+        (-270.0, (-260.0, -265.0, -270.0), None, 4.0),
+        (-360.0, (-330.0, -350.0, -360.0), "profile", 8.0),
     ]
     keys = [replace(rest(body, 0.0), feet={})]
     keys.append(Key(at=a0 * 0.8, near=(60.0, 40.0, 30.0), far=(130.0, 120.0), torso=6.0,
@@ -552,9 +548,10 @@ def air_neutral(body: RigBody) -> List[Key]:
                         torso=lean, head=lean * 0.4, squash=1.02, shoulder=3.0 if turn == "profile" else 0.0,
                         feet={"near": (-4.0, 9.0, 30.0), "far": (3.0, 11.0, 25.0)}, turn=turn,
                         squint=0.35, ease="linear" if i else "out"))
-    keys.append(Key(at=a1 + 0.2, near=(70.0, 70.0, 40.0), far=(110.0, 110.0), torso=4.0,
+    keys.append(Key(at=a1 + 0.2, near=(-290.0, -290.0, -320.0), far=(110.0, 110.0), torso=4.0,
                     blade=0.0))
-    keys.append(replace(rest(body, 1.0), feet={}))
+    end = rest(body, 1.0)
+    keys.append(replace(end, near=tuple(angle - 360.0 for angle in end.near), feet={}))
     return _air(keys)
 
 

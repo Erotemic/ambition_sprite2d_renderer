@@ -48,6 +48,7 @@ from .player_robot_v3_motion import EFFECT_ALIASES, MIRRORED, ROBOT_ROWS
 from .player_robot_v3_strikes import STRIKE_SMEAR, STRIKES
 
 TARGET_NAME = "player_robot_v3"
+NEUTRAL_AIR_CONTACT = (2, 3, 4, 5, 6, 7)
 FRAME_SIZE = (224, 224)
 PUBLISH_PADDING = (16, 16, 16, 16)
 PART_TEXEL_SCALE = 2
@@ -688,6 +689,16 @@ def _compose(
         slash = max(0.35, float(params.get("slash", 0.0)))
         _place_blade(front, effect, base, hand.angle, slash, float(params.get("slash_arc", t)))
 
+    if animation == "air_neutral" and frame_idx in NEUTRAL_AIR_CONTACT[1:]:
+        blade = next(part for part in doc.parts if part["name"] == "blade")
+        previous, _ = doc.solve(clip, doc.frame_time(clip, frame_idx - 1, nframes))
+        axes = [tuple((x*K, y*K) for x, y in _sword_axis(bones, blade)) for bones in (previous, world)]
+        empty = Image.new("RGBA", (int(size[0]*K), int(size[1]*K)))
+        trail = swing_effects.draw_trail([empty, empty], axes=axes, window=1, inner=.32,
+                                         alpha=128, blur=.55*K, core_alpha=0, edge_width=1.1*K,
+                                         taper=.65, body_rgb=(122, 217, 255), core_rgb=(238, 252, 255))[1]
+        back.put((trail, (0, 0)), (0, 0), 0.0, "aerial_blade_trail")
+
     # The robot's fireball is the game's: the game draws its charge at the
     # hand in `aim` and the shot it births at the hand in `shoot`, so neither
     # row paints an orb. `charge` (the platform fighter's held charge) keeps
@@ -1046,19 +1057,30 @@ def _translated_legacy_hitboxes() -> Dict[str, dict]:
     return hitboxes
 
 
+def _sword_axis(world, blade):
+    hand = world[blade["bone"]]
+    dx, dy = rotate_point((39.0, 0.0), hand.angle - blade["rest_angle"])
+    return hand.origin, (hand.origin[0] + dx, hand.origin[1] + dy)
+
+
 def sword_hitboxes(doc: RigDocument) -> Dict[str, dict]:
     """Sample the sword at its contact poses from the hand that draws it."""
     blade = next(part for part in doc.parts if part["name"] == "blade")
     hitboxes = {}
     for row, frames, _ in ROBOT_ROWS:
-        if row not in ("air_forward", "air_back", "air_down", "air_up"):
+        if row not in ("air_neutral", "air_forward", "air_back", "air_down", "air_up"):
             continue
         axes = []
         for i in range(frames):
             world, _ = doc.solve(row, doc.frame_time(row, i, frames))
-            hand = world[blade["bone"]]
-            dx, dy = rotate_point((39.0, 0.0), hand.angle - blade["rest_angle"])
-            axes.append((hand.origin, (hand.origin[0] + dx, hand.origin[1] + dy)))
+            axes.append(_sword_axis(world, blade))
+        if row == "air_neutral":
+            hitboxes[row] = swing_effects.strike_track_hitbox(axes, {
+                "effect": "trail",
+                "trail": {"window": 1, "inner": .32, "blade_width": 13.0},
+                "hitbox": {"active": list(NEUTRAL_AIR_CONTACT), "inflate": 5.0},
+            })
+            continue
         if row == "air_down":
             poke = {"extend": 1.80, "width": 32.0, "inner": 0.0}
             active = [2, 3]

@@ -129,7 +129,7 @@ ROBOT_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("smash_forward", 10, 71),
     ("smash_up", 10, 66),
     ("smash_down", 10, 60),
-    ("air_neutral", 7, 51),
+    ("air_neutral", 13, 28),
     ("air_forward", 14, 28),
     ("air_back", 14, 29),
     ("air_down", 8, 60),
