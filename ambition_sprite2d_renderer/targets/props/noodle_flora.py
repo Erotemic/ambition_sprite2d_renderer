@@ -464,6 +464,93 @@ def bubble(c,pos,r,opaque=False):
     c.disk((x+r*.38,y+r*.42),max(.7,r*.13),(223,247,235,185),None)
 
 
+
+# Glossy five-petalled buttercups and the dimension's literal butter cups.
+BUTTERCUP = ('#a76b25', '#e3a328', '#ffdb41', '#fff5a0')
+BUTTER_PAT = ('#bd8a32', '#e9b94d', '#ffe083', '#fff5bc')
+
+
+def buttercup_bloom(c, pos, radius, angle=0, *, pat=False, tilt=.83):
+    """Five rounded, shiny petals on a shallow cup; optional literal butter."""
+    x,y=pos
+    def point(a,u,v):
+        return x+u*cos(a)-v*sin(a), y+tilt*(u*sin(a)+v*cos(a))
+    # Far petals first, then the receptacle and finally the near petal lips.
+    angles=[angle+i*2*pi/5 for i in range(5)]
+    for a in sorted(angles,key=sin):
+        outline=[(0,0),(.24,-.35),(.62,-.47),(.90,-.32),
+                 (1.02,-.08),(.99,.19),(.83,.39),(.55,.46),(.22,.28),(0,0)]
+        pts=curve([point(a,u*radius,v*radius) for u,v in outline])
+        c.poly(pts,BUTTERCUP[2],BUTTERCUP[0],max(.7,radius*.035))
+        shade=curve([point(a,u*radius,v*radius) for u,v in
+            [(0,0),(.44,.04),(.78,.19),(.96,.10),(.83,.39),(.55,.46),(.22,.28),(0,0)]])
+        c.poly(shade,BUTTERCUP[1],None)
+        # Broad specular stripe characteristic of glossy buttercup petals.
+        shine=curve([point(a,u*radius,v*radius) for u,v in
+            [(.33,-.15),(.59,-.29),(.80,-.25),(.91,-.13)]])
+        c.line(shine,BUTTERCUP[3],max(.8,radius*.075))
+        c.line([point(a,.13*radius,0),point(a,.48*radius,-.07*radius)],BUTTERCUP[1],max(.55,radius*.022))
+    c.oval(pos,radius*.29,radius*.23*tilt,'#b88026',BUTTERCUP[0],.65)
+    c.oval((x,y-radius*.045),radius*.24,radius*.19*tilt,'#d3b448',None)
+    for j in range(14):
+        a=j*2*pi/14
+        mid=(x+radius*.22*cos(a),y+radius*.19*tilt*sin(a))
+        c.disk(mid,max(.65,radius*.043),'#ffe77b',BUTTERCUP[0],.35)
+    c.disk((x,y),max(1.3,radius*.10),'#93a341','#687036',.55)
+    if pat:
+        # A little beveled, three-dimensional butter pat rests inside the flower.
+        u=radius*.34; v=radius*.16; h=radius*.24; base=y+radius*.11
+        top=[(x-u,base-h),(x+u*.65,base-h-v),(x+u*1.18,base-h),(x-u*.46,base-h+v)]
+        c.poly([top[0],top[3],(top[3][0],top[3][1]+h),(top[0][0],top[0][1]+h)],BUTTER_PAT[1],BUTTER_PAT[0],.65)
+        c.poly([top[3],top[2],(top[2][0],top[2][1]+h),(top[3][0],top[3][1]+h)],BUTTER_PAT[2],BUTTER_PAT[0],.65)
+        c.poly(top,BUTTER_PAT[3],BUTTER_PAT[0],.65)
+        c.line([top[0],top[1],top[2]],'#fffbe1',.8)
+        c.line([top[3],(top[3][0],top[3][1]+h)],BUTTER_PAT[3],.7)
+
+
+def buttercup_leaf(c, base, tip, width):
+    # Three lobes with smaller serrated side divisions, not grass blades.
+    dx,dy=tip[0]-base[0],tip[1]-base[1]
+    a=atan2(dy,dx);length=sqrt(dx*dx+dy*dy)
+    join=xy(base,a,length*.24,0)
+    c.line([base,join],STEM[1],max(.8,width*.19))
+    for s in (-1,1):
+        leaf(c,join,xy(base,a,length*.76,s*width*.93),width*.48,LEAF,shape='serrated')
+    leaf(c,join,tip,width*.48,BASIL,shape='serrated')
+
+
+def buttercups(c,kind='single'):
+    rng=Random(87)
+    # Different authored silhouettes: single wildflower, a low tuft, a wide
+    # meadow bank, a literal butter flower and a large cup-shaped specimen.
+    if kind=='single':
+        layout=[(144,74,12,-5)]
+    elif kind=='patch':
+        layout=[(121,49,10,-13),(143,81,13,0),(163,63,11,13),
+                (151,43,9,6),(129,35,8,-9),(179,49,9,8)]
+    elif kind=='meadow':
+        layout=[(62+i*15,rng.uniform(33,84),rng.uniform(8,13),rng.uniform(-8,8)) for i in range(12)]
+    elif kind=='butter_pat':
+        layout=[(144,79,24,-4)]
+    elif kind=='giant':
+        layout=[(144,132,53,1)]
+    else:
+        raise ValueError(kind)
+    # Draw all stems and foliage before blossoms to avoid unwanted overlaps.
+    for i,(x,h,r,lean) in enumerate(layout):
+        base=(x,Y);top=(x+lean,Y-h)
+        width=8 if kind=='giant' else 3.2 if kind=='butter_pat' else 2.4
+        limb(c,[base,(x+lean*.12,Y-h*.30),(x+lean*.65,Y-h*.72),top],width,BASIL)
+        for f,s in ((.18,-1),(.38,1),(.60,-1)):
+            origin=(x+lean*f,Y-h*f)
+            length=(37 if kind=='giant' else 24 if kind=='butter_pat' else 13+r*.56)
+            buttercup_leaf(c,origin,(origin[0]+s*length,origin[1]-length*.65),length*.49)
+        if kind=='giant':
+            for s in (-1,1):buttercup_leaf(c,(x,Y-7),(x+s*51,Y-25),19)
+    for i,(x,h,r,lean) in enumerate(sorted(layout,key=lambda t:-t[1])):
+        buttercup_bloom(c,(x+lean,Y-h),r,angle=-pi/2+i*.38,pat=kind in ('butter_pat','giant'),tilt=.65 if kind=='giant' else .85)
+
+
 # Static flora uses the existing one-frame prop contract. Fixed-seed procedural
 # variants are independent targets; actual swaying/harvesting belongs to runtime.
 GROUPS=(
@@ -506,6 +593,11 @@ GROUPS=(
     ((188,132),'food',(('fusilli_fern',fusilli_fern),)),
     ((180,128),'food',(('fizz_lilies',fizz_flora),)),
     ((144,148),'food',(('soda_bubble_reeds',partial(fizz_flora,kind='reeds')),)),
+    ((80,104),'food',(('buttercup',buttercups),)),
+    ((144,112),'food',(('buttercup_patch',partial(buttercups,kind='patch')),)),
+    ((248,116),'food',(('buttercup_meadow',partial(buttercups,kind='meadow')),)),
+    ((112,128),'food',(('butter_pat_flower',partial(buttercups,kind='butter_pat')),)),
+    ((160,196),'food',(('giant_buttercup',partial(buttercups,kind='giant')),)),
 )
 ART={}
 for size,material,variants in GROUPS:

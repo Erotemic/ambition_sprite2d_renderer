@@ -42,7 +42,7 @@ def test_static_sheet(name, tmp_path):
 
 
 @pytest.mark.parametrize('name', ['giant_wheat_grove','basil_tree','broccoli_tree',
-    'shiitake_canopy','hanging_bean_vines','spaghetti_willow','fizz_lilies'])
+    'shiitake_canopy','hanging_bean_vines','spaghetti_willow','fizz_lilies','buttercup_meadow','giant_buttercup'])
 def test_uncached_determinism(name):
     spec=props.ART['noodle_flora_'+name]
     before=spec.assemble().tobytes()
@@ -62,3 +62,13 @@ def test_vine_arch_open_and_fizz_translucent():
     assert image.getpixel((w//2,h-25))[3]==0
     alpha=np.asarray(props.ART['noodle_flora_soda_bubble_reeds'].assemble())[...,3]
     assert np.count_nonzero((alpha>45)&(alpha<210))>80
+
+
+def test_buttercup_family_present():
+    names = ('buttercup', 'buttercup_patch', 'buttercup_meadow', 'butter_pat_flower', 'giant_buttercup')
+    frames = [props.ART['noodle_flora_'+name].assemble() for name in names]
+    assert len({im.tobytes() for im in frames}) == len(names)
+    for im in frames:
+        rgba = np.asarray(im)
+        gold = (rgba[...,0] > 205) & (rgba[...,1] > 145) & (rgba[...,2] < 160) & (rgba[...,3] > 220)
+        assert gold.sum() > 30
