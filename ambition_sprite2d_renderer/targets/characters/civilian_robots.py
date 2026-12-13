@@ -19,6 +19,7 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...chargen.geometry import View
 from ...core.measure import body_metrics_for_box
+from ._robot_defense import ATTACK_ROW, defense_preset, melee_binding, strike_pose
 
 INK = '#252b3d'
 JOINT = '#42485b'
@@ -29,7 +30,7 @@ GROUND = 153.
 YAW = 42.
 TURN_YAWS = (42., 31.5, 21., 10.5, 0., -10.5, -21., -31.5, -42.)
 BASE_ROWS = [('idle', 8, 145), ('walk', 12, 90), ('talk', 8, 115),
-             ('interact', 10, 110), ('hit', 5, 85), ('death', 7, 125),
+             ('interact', 10, 110), ATTACK_ROW, ('hit', 5, 85), ('death', 7, 125),
              ('turnaround', len(TURN_YAWS), 50)]
 MIRROR_OF = {row+'~mirrored': row for row, _, _ in BASE_ROWS}
 ROWS = BASE_ROWS + [(row+'~mirrored', n, ms) for row, n, ms in BASE_ROWS]
@@ -337,6 +338,33 @@ def arm_widths(r):
     return (4.9, 4.45)
 
 
+def arm_pose(r, sign, a, walk, gesture, dead):
+    """Cleaner, less cross-body civilian arm pose."""
+    has_gear = sign < 0 and r.style != 'concierge'
+    g = gesture if has_gear else .28 * gesture
+    side = -1 if sign < 0 else 1
+    swing = math.sin(a + (math.pi if sign < 0 else 0)) if walk else 0.
+    rest_side = 3.2 if r.style == 'analyst' else 3.6 if r.style == 'barista' else 3.9 if r.style == 'concierge' else 4.2
+    work_side = 5.3 if r.style == 'analyst' else 5.7 if r.style == 'barista' else 6.0
+    lateral = side * (work_side if has_gear else rest_side) + (2.1 if has_gear else 1.2) * side * g
+    # Keep the work hand forward, but not so much that it slices across the torso.
+    forward = (10.0 if has_gear else 4.0) + (8.6 if has_gear else 3.0) * g + (4.0 if has_gear else 3.0) * swing
+    drop = r.arm * (.90 if has_gear else .97) - r.arm * (.34 if has_gear else .18) * g
+    if walk:
+        drop -= 1.1 * max(0., swing)
+    if dead:
+        drop += 2 * dead
+    return has_gear, g, lateral, drop, forward
+
+
+def arm_depth_key(v, shoulder, elbow, hand, gear=None):
+    """Sort by articulated depth rather than only by shoulder side."""
+    values = [v.depth(shoulder), v.depth(elbow), v.depth(hand)]
+    if gear is not None:
+        values.append(v.depth(gear))
+    return sum(values) / len(values)
+
+
 def leg_widths(r):
     if r.style=='analyst': return (4.0, 3.55)
     if r.style=='concierge': return (4.8, 4.15)
@@ -351,9 +379,10 @@ def metadata(r):
             'visual':{'default_pose':'idle','portrait':{'animation':'idle','frame':0}},
             'tags':['townsfolk','machine','peaceful','civilian_robot'],
             'authoring_description':f'{r.role} robot. Proposed objective: {r.objective}',
-            'animation_bindings':{key:{'animation':row,'events':[]} for key,row in (
+            'actions':{'default_preset':defense_preset(r.target,'civilian_robot')},
+            'animation_bindings':{'action.melee.primary':melee_binding(r.target), **{key:{'animation':row,'events':[]} for key,row in (
                 ('default','idle'),('locomotion.walk','walk'),('locomotion.turnaround','turnaround'),
-                ('interaction.talk','talk'),('interaction.use','interact'),('combat.hurt','hit'),('combat.death','death'))}}
+                ('interaction.talk','talk'),('interaction.use','interact'),('combat.hurt','hit'),('combat.death','death'))}}}
 
 
 TRACK_PARENTS={'head':'neck','neck':'torso','pelvis':'torso','equipment':'right_hand'}
@@ -369,6 +398,7 @@ for label in ('left','right'):
 def view_frame(r,row='idle',i=0,n=8,yaw=0.):
     t=i/max(1,n if row in LOOPS else n-1)
     a=math.tau*t
+    strike=strike_pose(row,t)
     walk=row=='walk'; talk=row=='talk'; use=row=='interact'
     work=math.sin(math.pi*t)**2 if use else 0.
     gesture=work if use else (.27+.24*math.sin(a)) if talk else 0.
@@ -378,6 +408,7 @@ def view_frame(r,row='idle',i=0,n=8,yaw=0.):
     blink=(row=='idle' and i==5) or hit>.50 or dead>.65
     bob=-1.6*abs(math.sin(a)) if walk else .55*math.sin(a) if row=='idle' else 0.
     tilt=1.7*math.sin(a) if walk else -12*hit+19*dead
+    tilt+=math.sin(math.radians(yaw))*(9*strike.extension-5*strike.windup)
     v=View('civilian_2d',yaw,'Civilian robot',pitch=4.)
     c=PartScene(r.context,subpixel=True)
     w,h=r.torso; hw,hh=r.head
@@ -410,41 +441,49 @@ def view_frame(r,row='idle',i=0,n=8,yaw=0.):
         socket(c,label+'_knee',q,3.4,r)
         shell_segment(c,label+'_shin',q,s,shin_w,r,'shin')
         part(label+'_foot',(ankle[0],ankle[1]+2.5,ankle[2]+3),lambda c:foot_art(c,r,v),('foot',key))
-    def arm(sign):
+    def arm_geometry(sign):
         label='left' if sign>0 else 'right'
-        shoulder=(sign*w*.46,-h*.34,0.)
-        # Right hand is the role's work hand. Left follows a restrained swing.
-        g=gesture if sign<0 else .30*gesture
-        has_gear=sign<0 and r.style!='concierge'
-        reach_forward=(8. if has_gear else 4.)+13*g
-        drop=r.arm*(.80 if has_gear else .94)-r.arm*.48*g
-        if walk: reach_forward+=6*math.sin(a+(math.pi if sign<0 else 0))
-        if dead: drop+=2*dead
-        elbow,hand=chain(shoulder,(sign*(5.6+3.6*g),drop,reach_forward),
-                         (r.arm*.53,r.arm*.54),-1.)
-        p,q,s=map(body,(shoulder,elbow,hand))
+        shoulder=(sign*w*.45,-h*.34,0.)
+        has_gear, g, lateral, drop, forward = arm_pose(r, sign, a, walk, gesture, dead)
+        active_sign=-1 if r.style=='concierge' else 1
+        if row==ATTACK_ROW[0] and sign==active_sign:
+            lateral=sign*(4+3*strike.windup-2*strike.extension)
+            drop=r.arm*(.97-.70*strike.extension-.55*strike.windup)
+            forward=4+r.arm*(.86*strike.extension-.36*strike.windup)
+            g=0. # Closed gripper on the strike, no cup/tablet as a weapon.
+        elbow,hand=chain(shoulder,(lateral,drop,forward),(r.arm*.53,r.arm*.54),-1.)
+        gear=None
+        if has_gear:
+            hx,hy,hz=hand
+            offset=(0., -1.6 if r.style=='barista' else -2.3 if r.style=='analyst' else 5.2, 2.6)
+            gear=(hx+offset[0],hy+offset[1],hz+offset[2])
+        return {'label':label,'shoulder':shoulder,'elbow':elbow,'hand':hand,'gear':gear,
+                'g':g,'has_gear':has_gear,'depth':arm_depth_key(v, shoulder, elbow, hand, gear)}
+
+    def draw_arm(info):
+        label=info['label']
+        p,q,s=map(body,(info['shoulder'],info['elbow'],info['hand']))
         upper_w, fore_w = arm_widths(r)
         socket(c,label+'_shoulder',p,shoulder_radius(r),r,cap=True)
         shell_segment(c,label+'_upper_arm',p,q,upper_w,r,'upper_arm')
         socket(c,label+'_elbow',q,3.1,r)
         shell_segment(c,label+'_forearm',q,s,fore_w,r,'forearm')
-        part(label+'_hand',hand,lambda c:hand_art(c,r,g>.12),('hand',g>.12))
-        if has_gear:
+        part(label+'_hand',info['hand'],lambda c:hand_art(c,r,info['g']>.16),('hand',info['g']>.16))
+        if info['has_gear'] and info['gear'] is not None:
             # Gear is anchored to the hand, including during the work gesture.
-            hx,hy,hz=hand
-            offset= (0., -2.5 if r.style in ('analyst','barista') else 6., 3.)
-            part('equipment',(hx+offset[0],hy+offset[1],hz+offset[2]),
-                 lambda c:gear_art(c,r,v,work),('gear',key,work>.25),angle=tilt+(-11 if r.style=='analyst' else 0))
+            part('equipment',info['gear'],
+                 lambda c:gear_art(c,r,v,work),('gear',key,work>.25),angle=tilt+(-9 if r.style=='analyst' else 0))
     signs=sorted((-1,1),key=lambda s:v.depth((s,0,0)))
     leg(signs[0]);leg(signs[1])
-    arm(signs[0])
+    arms=sorted((arm_geometry(-1), arm_geometry(1)), key=lambda info: info['depth'])
+    draw_arm(arms[0])
     part('pelvis',(0,h/2-1,0),lambda c:c.oval((0,0),w*.24,6,JOINT,INK,1.),('pelvis',key))
     part('torso',(0,0,0),lambda c:torso_art(c,r,v),('torso',key))
     part('neck',(0,-h/2-2,0),lambda c:c.oval((0,0),6,5,JOINT,INK,1.),('neck',key))
     part('head',(0,-h/2-hh/2-3,1.5),
          lambda c:head_art(c,r,v,blink,abs(math.sin(2*a)) if talk else 0.,power,hit),
          ('head',key,blink,round(power,3),round(abs(math.sin(2*a)),3) if talk else 0.,round(hit,3)))
-    arm(signs[1])
+    draw_arm(arms[1])
     return c.finish(ground_lock=True)
 
 

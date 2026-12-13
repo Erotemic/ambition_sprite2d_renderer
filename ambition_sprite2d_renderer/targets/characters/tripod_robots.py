@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import math
 
 from ...authoring.part_scene import PartScene
+from ._robot_defense import strike_pose
 from ...authoring.rig import two_bone_ik_spatial
 from ...authoring.surface_gait import sample_step
 from ...chargen.geometry import View
@@ -156,6 +157,7 @@ def head(c,r,v,blink,talking,power,work):
 
 def view_frame(r,row='idle',i=0,n=12,yaw=0.):
     t=phase(row,i,n); a=math.tau*t
+    strike=strike_pose(row,t)
     work=math.sin(math.pi*t)**2 if row=='interact' else .22*(1+math.sin(a)) if row=='talk' else 0.
     hurt=math.sin(math.pi*t) if row=='hit' else 0.
     dead=t*t*(3-2*t) if row=='death' else 0.
@@ -188,8 +190,8 @@ def view_frame(r,row='idle',i=0,n=12,yaw=0.):
     # Neck socket on top of the hull. A two-link pivot allows the head to
     # extend forward during work and fold in a disabled pose.
     root=(0,-r.height*.94,0.)
-    top=(0,root[1]-r.neck*(.90-.38*dead)+6*work+4*hurt,
-         7+12*work+10*dead)
+    top=(0,root[1]-r.neck*(.90-.38*dead-.46*strike.extension)+6*work+4*hurt-3*strike.windup,
+         7+12*work+10*dead+25*strike.extension-14*strike.windup)
     length=r.neck*.56+4
     elbow,tip=two_bone_ik_spatial(root,top,length,length,(0.,-1.,-1.),extension_margin=.45)
     p,q,s=map(P,(root,elbow,tip))
@@ -199,7 +201,7 @@ def view_frame(r,row='idle',i=0,n=12,yaw=0.):
     link(c,'neck_upper',q,s,length,5.6,r)
     blink=row=='idle' and i in (5,6) or hurt>.65
     talk=abs(math.sin(2*a)) if row=='talk' else 0.
-    angle=(12*work+18*dead-9*hurt)*math.sin(math.radians(yaw))
+    angle=(12*work+18*dead-9*hurt+18*strike.extension-10*strike.windup)*math.sin(math.radians(yaw))
     paint(c,'head',s,('head',round(yaw,3),blink,round(talk,3),dead<.8,work>.4),
           lambda c:head(c,r,v,blink,talk,1-dead,work),angle=angle)
     return c.finish(ground_lock=True)

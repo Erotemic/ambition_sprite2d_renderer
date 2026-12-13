@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import math
 
 from ...authoring.part_scene import PartScene
+from ._robot_defense import strike_pose
 from ...authoring.rig import two_bone_ik_spatial
 from ...chargen.geometry import View
 from ._civic_nonhuman_rig import (INK,DARK,SIZE,GROUND,context,shape,line,paint,joint,link,phase,target)
@@ -112,10 +113,10 @@ def nozzle(c,r,v,power):
     c.oval((0,4),w*.39,1.6,r.lamp if power>.15 else '#414e56',None)
 
 
-def manipulator_pose(r,side,work,t):
+def manipulator_pose(r,side,work,t,*,strike=0.,windup=0.):
     """Shared two-link folding arms; tips remain outside the hull."""
     root=(side*r.width*.82,r.height*.13,0.)
-    reach=(side*(r.width+5+8*work),r.height*.64+9-21*work,4+13*work)
+    reach=(side*(r.width+5+8*work-3*strike+3*windup),r.height*.64+9-21*work-14*strike-8*windup,4+13*work+29*strike-13*windup)
     elbow,tip=two_bone_ik_spatial(root,reach,19.,20.,(side*.52,.15,-1.),extension_margin=.6)
     return root,elbow,tip
 
@@ -130,13 +131,14 @@ def claw(c,r,opened):
 
 def view_frame(r,row='idle',i=0,n=12,yaw=0.):
     t=phase(row,i,n); a=math.tau*t
+    strike=strike_pose(row,t)
     work=math.sin(math.pi*t)**2 if row=='interact' else .22*(1+math.sin(a)) if row=='talk' else 0.
     hurt=math.sin(math.pi*t) if row=='hit' else 0.
     dead=t*t*(3-2*t) if row=='death' else 0.
     power=1-dead
     bob=2.3*math.sin(a) if row in ('idle','walk','talk') else 0.
     bank=(4+2*math.sin(a))*math.sin(math.radians(yaw)) if row=='walk' else -8*hurt
-    bank+=13*dead
+    bank+=13*dead+math.sin(math.radians(yaw))*(9*strike.extension-7*strike.windup)
     v=View('hover',yaw,'Hover',pitch=8.)
     c=PartScene(context(r),subpixel=True)
     theta=math.radians(bank); cx=SIZE[0]/2; cy=88+bob+5*hurt+20*dead
@@ -146,8 +148,9 @@ def view_frame(r,row='idle',i=0,n=12,yaw=0.):
     arms=[]
     for side in (-1,1):
         g=work if side<0 else work*.28
-        root,elbow,tip=manipulator_pose(r,side,g,t)
-        arms.append((side,root,elbow,tip,g))
+        active=(side<0)
+        root,elbow,tip=manipulator_pose(r,side,g,t,strike=strike.extension if active else 0.,windup=strike.windup if active else 0.)
+        arms.append((side,root,elbow,tip,max(g,strike.windup if active else 0.)))
     arms.sort(key=lambda a:v.depth(a[1]))
     def draw_arm(a):
         side,root,elbow,tip,g=a; label='port' if side>0 else 'starboard'

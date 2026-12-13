@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import math
 
 from ...authoring.part_scene import PartScene
+from ._robot_defense import strike_pose
 from ...chargen.geometry import View
 from ._civic_nonhuman_rig import INK,DARK,SIZE,GROUND,context,shape,line,paint,phase,target
 
@@ -144,6 +145,7 @@ def head(c,r,v,blink,talk,power):
 
 def view_frame(r,row='idle',i=0,n=12,yaw=0.):
     t=phase(row,i,n); a=math.tau*t
+    strike=strike_pose(row,t)
     walking=row=='walk'; work=math.sin(math.pi*t)**2 if row=='interact' else 0.
     hurt=math.sin(math.pi*t) if row=='hit' else 0.; dead=t*t*(3-2*t) if row=='death' else 0.
     bob=.6*math.sin(2*a) if walking else .3*math.sin(a) if row=='idle' else 0.
@@ -153,14 +155,17 @@ def view_frame(r,row='idle',i=0,n=12,yaw=0.):
     def P(q):
         x,y=v.project(q);return SIZE[0]/2+x,cy+y
     def draw_wheel(item):
-        name,p,rad=item; spin=t*(1 if v.s>=0 else -1) if walking else 0.
+        name,p,rad=item; spin=(t if walking else .40*strike.extension-.13*strike.windup)*(1 if v.s>=0 else -1)
         paint(c,name,P(p),('wheel',name,round(yaw,3),round(spin,5)),
               lambda c:track(c,r,v,spin) if r.style=='track' else tire(c,r,v,rad,spin))
     parts=sorted(wheels(r),key=lambda item:v.depth(item[1]))
     # Place the far wheels behind the shell. The monowheel remains under its fork.
     for item in parts:
         if v.depth(item[1])<0 or r.style=='mono':draw_wheel(item)
-    paint(c,'chassis',P((0,bob+5*dead,0)),('chassis',round(yaw,3)),lambda c:chassis(c,r,v))
+    # Suspension preload and forward pitch, not baked world translation.
+    suspension=2.5*strike.windup-1.4*strike.extension
+    pitch=v.s*(8*strike.extension-6*strike.windup)
+    paint(c,'chassis',P((0,bob+5*dead+suspension,0)),('chassis',round(yaw,3)),lambda c:chassis(c,r,v),angle=pitch)
     if r.style=='trolley':
         # Front caster is mounted to the platform through a real swivel fork.
         p,q=P((0,4+bob+5*dead,22.)),P((0,19.,22.))
@@ -174,12 +179,14 @@ def view_frame(r,row='idle',i=0,n=12,yaw=0.):
     elif r.style=='trolley': root=(0,-76+bob+5*dead,0); top=(0,-82+bob+9*dead-3*work,5+work*4)
     else: root=(0,-22+bob+5*dead,0); top=(0,-61+bob+24*dead-12*work,10+work*12)
     # Mast is distinct from the hull and optical instrument; no free-floating head.
+    root=(root[0],root[1]+suspension,root[2])
+    top=(top[0],top[1]+suspension+3*strike.extension,top[2]+6*strike.extension-4*strike.windup)
     p,q=P(root),P(top)
     span=math.dist(p,q)
     paint(c,'mast',p,('mast',round(span,4)),lambda c:(c.line([(0,0),(0,span)],INK,7),c.line([(0,0),(0,span)],r.shadow,4.4)),angle=math.degrees(math.atan2(-(q[0]-p[0]),q[1]-p[1])))
     talk=abs(math.sin(2*a)) if row=='talk' else 0.
     blink=row=='idle' and i in (5,6) or hurt>.6
-    paint(c,'head',q,('head',round(yaw,3),blink,round(talk,4),dead<.8),lambda c:head(c,r,v,blink,talk,1-dead),angle=v.s*(6*work+13*dead-10*hurt))
+    paint(c,'head',q,('head',round(yaw,3),blink,round(talk,4),dead<.8),lambda c:head(c,r,v,blink,talk,1-dead),angle=v.s*(6*work+13*dead-10*hurt+12*strike.extension-6*strike.windup))
     return c.finish(ground_lock=True)
 
 

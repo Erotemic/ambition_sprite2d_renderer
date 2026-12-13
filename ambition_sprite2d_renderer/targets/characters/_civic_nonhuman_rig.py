@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
+from ._robot_defense import ATTACK_ROW, defense_preset, melee_binding
 
 INK = '#283039'
 DARK = '#414e56'
@@ -20,7 +21,7 @@ GROUND = 165.
 YAW = 45.
 TURN_YAWS = tuple(-YAW + 2*YAW*i/12 for i in range(13))
 BASE_ROWS = [('idle', 12, 110), ('walk', 18, 75), ('talk', 12, 95),
-             ('interact', 12, 85), ('hit', 6, 85), ('death', 9, 110),
+             ('interact', 12, 85), ATTACK_ROW, ('hit', 6, 85), ('death', 9, 110),
              ('turnaround', len(TURN_YAWS), 50)]
 LOOPS = {'idle', 'walk', 'talk'}
 MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS if r != 'turnaround'}
@@ -89,29 +90,33 @@ def metadata(spec, *, floating, family=None, body=None):
             'visual':{'default_pose':'idle','portrait':{'animation':'idle','frame':0}},
             'tags':['townsfolk','machine','peaceful','civilian_robot',family],
             'authoring_description':f'{spec.role}. Proposed objective: {spec.objective}',
-            'animation_bindings':{k:{'animation':v,'events':[]} for k,v in (
+            'actions':{'default_preset':defense_preset(spec.target,family)},
+            'animation_bindings':{'action.melee.primary':melee_binding(spec.target), **{k:{'animation':v,'events':[]} for k,v in (
                 ('default','idle'),('locomotion.walk','walk'),('locomotion.turnaround','turnaround'),
                 ('dialogue.talk','talk'),('interaction.talk','talk'),('interaction.use','interact'),
-                ('combat.hurt','hit'),('combat.death','death'))}}
+                ('combat.hurt','hit'),('combat.death','death'))}}}
 
 
-def target(spec, view_frame, parents, *, floating=False, family=None, body=None):
+def target(spec, view_frame, parents, *, floating=False, family=None, body=None, extra_rows=()):
     data = metadata(spec, floating=floating, family=family, body=body)
+    base_rows = BASE_ROWS + list(extra_rows)
+    mirror_of = {**MIRROR_OF, **{r+'~mirrored':r for r,_,_ in extra_rows}}
+    rows = ROWS + list(extra_rows) + [(r+'~mirrored',n,ms) for r,n,ms in extra_rows]
     def frame(row,i,n):
-        source = MIRROR_OF.get(row,row)
-        yaw = TURN_YAWS[i] if source == 'turnaround' else (-YAW if row in MIRROR_OF else YAW)
+        source = mirror_of.get(row,row)
+        yaw = TURN_YAWS[i] if source == 'turnaround' else (-YAW if row in mirror_of else YAW)
         return view_frame(spec,source,i,n,yaw)
     def render(out_dir,**opts):
         out_dir=Path(out_dir); out_dir.mkdir(parents=True,exist_ok=True)
         transforms={}
         bbox=view_frame(spec,yaw=YAW).getbbox()
-        outputs=build_sheet(target=spec.target,rows=ROWS,render_fn=frame,out_dir=out_dir,
+        outputs=build_sheet(target=spec.target,rows=rows,render_fn=frame,out_dir=out_dir,
             frame_size=SIZE,auto_crop=False,actor_metadata=data,
             body_metrics_fn=lambda w,h:body_metrics_for_box(bbox,w,h),
-            animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,
+            animation_key_map={r:r for r,_,_ in base_rows},mirror_of=mirror_of,
             parts=True,frame_transform_out=transforms,track_parents=parents,tween_rows=TWEENS,
-            row_looping={r:r in LOOPS for r,_,_ in BASE_ROWS})
-        parts=publish_rig_flipbook(spec.target,ROWS,frame,outputs,transforms,out_dir,
+            row_looping={r:r in LOOPS for r,_,_ in base_rows})
+        parts=publish_rig_flipbook(spec.target,rows,frame,outputs,transforms,out_dir,
                                    track_parents=parents,tween_rows=TWEENS,require_parts=True)
         return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
     return {'render':render,'actor_metadata':data}

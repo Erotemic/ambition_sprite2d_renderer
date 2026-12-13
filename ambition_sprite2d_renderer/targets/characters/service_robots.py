@@ -16,6 +16,7 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...chargen.geometry import View, hull
 from ...core.measure import body_metrics_for_box
+from ._robot_defense import ATTACK_ROW, defense_preset, melee_binding, strike_pose
 
 INK = '#222b3a'
 DARK = '#303946'
@@ -27,7 +28,7 @@ GROUND = 136.
 YAW = 48.
 TURN_YAWS = (48., 36., 24., 12., 0., -12., -24., -36., -48.)
 ROWS_BASE = [('idle', 6, 150), ('walk', 10, 95), ('talk', 6, 120),
-             ('interact', 8, 115), ('hit', 4, 85), ('death', 6, 140),
+             ('interact', 8, 115), ATTACK_ROW, ('hit', 4, 85), ('death', 6, 140),
              ('turnaround', len(TURN_YAWS), 50)]
 MIRROR_OF = {row+'~mirrored': row for row, _, _ in ROWS_BASE}
 ROWS = ROWS_BASE + [(row+'~mirrored', n, ms) for row, n, ms in ROWS_BASE]
@@ -261,9 +262,10 @@ def metadata(r):
             'visual': {'default_pose': 'idle', 'portrait': {'animation':'idle','frame':0}},
             'tags':['townsfolk','machine','peaceful','service_robot'],
             'authoring_description':f'{r.role} robot. Proposed objective: {r.objective}',
-            'animation_bindings':{key:{'animation':row,'events':[]} for key,row in (
+            'actions':{'default_preset':defense_preset(r.target,'service_robot')},
+            'animation_bindings':{'action.melee.primary':melee_binding(r.target), **{key:{'animation':row,'events':[]} for key,row in (
                 ('default','idle'),('locomotion.walk','walk'),('locomotion.turnaround','turnaround'),
-                ('interaction.talk','talk'),('interaction.use','interact'),('combat.hurt','hit'),('combat.death','death'))}}
+                ('interaction.talk','talk'),('interaction.use','interact'),('combat.hurt','hit'),('combat.death','death'))}}}
 
 
 TRACK_PARENTS={'head':'torso','neck':'torso','receipt':'head','beacon':'head','brush_left':'torso','brush_right':'torso'}
@@ -278,6 +280,7 @@ for label in ('left','right'):
 def view_frame(r, row='idle', i=0, n=6, yaw=0.):
     t=i/max(1,n if row in LOOPS else n-1)
     a=math.tau*t
+    strike=strike_pose(row,t)
     gesture=math.sin(math.pi*t)**2 if row in ('interact','talk') else 0.
     work=gesture if row=='interact' else 0.
     hit=math.sin(math.pi*t) if row=='hit' else 0.
@@ -285,6 +288,7 @@ def view_frame(r, row='idle', i=0, n=6, yaw=0.):
     stride=1. if row=='walk' else 0.
     bob=.65*math.sin(a) if row=='idle' else -1.3*abs(math.sin(a))*stride
     tilt=-8*hit+13*dead+1.8*math.sin(a)*stride
+    tilt+=math.sin(math.radians(yaw))*(10*strike.extension-5*strike.windup)
     power=max(0.,1-.75*hit-dead)
     blink=(row=='idle' and i==4) or hit>.5 or dead>.7
     v=View('service_robot',yaw,'Service robot',pitch=8.)
@@ -325,7 +329,13 @@ def view_frame(r, row='idle', i=0, n=6, yaw=0.):
         shoulder=(sign*(w/2+1),-h*.31,0.)
         active_sign=1 if r.feature=='parcel' else -1
         g=gesture if sign==active_sign else 0.
-        elbow,hand=chain(shoulder,(sign*(5+4*g),24-13*g,5+12*g),(13.,14.),1.)
+        lateral,drop,forward=sign*(5+4*g),24-13*g,5+12*g
+        if row==ATTACK_ROW[0] and sign==active_sign:
+            # Retract the gripper/spanner, then extend it along actor-forward.
+            lateral=sign*(5+2*strike.windup-2*strike.extension)
+            drop=24-13*strike.extension-9*strike.windup
+            forward=5-13*strike.windup+21*strike.extension
+        elbow,hand=chain(shoulder,(lateral,drop,forward),(13.,14.),1.)
         p,q,s=map(body,(shoulder,elbow,hand))
         joint(c,label+'_shoulder',p,5.)
         segment(c,label+'_upper_arm',p,q,3.7,r.shade);joint(c,label+'_elbow',q,3.)
@@ -364,13 +374,13 @@ def view_frame(r, row='idle', i=0, n=6, yaw=0.):
         for sign,label in ((-1,'right'),(1,'left')):
             def brush(c):
                 # Bristles rotate in a horizontal plane below the bumper.
-                phase=t if stride or work else 0.
+                phase=t if stride or work or row==ATTACK_ROW[0] else 0.
                 pts=[v.project((rr*math.cos(j*math.tau/24+phase*math.tau),0,rr*math.sin(j*math.tau/24+phase*math.tau))) for j in range(24) for rr in (11 if j%2==0 else 9,)]
                 c.poly(pts,'#a89263',INK,.85)
                 for j in range(0,24,2):
                     x,y=pts[j];c.line([(x,y),(x,y+3)],'#796a4e',1.1)
                 c.oval((0,-1),5,2.5,STEEL,INK,.6)
-            part('brush_'+label,(sign*w*.32,h/2+8,d/2-2),brush,('brush',key,round(t,3) if stride or work else 0.))
+            part('brush_'+label,(sign*w*(.32+.11*strike.extension),h/2+8,d/2-2+10*strike.extension-3*strike.windup),brush,('brush',key,round(t,3) if stride or work or row==ATTACK_ROW[0] else 0.))
     return c.finish(ground_lock=True)
 
 

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import math
 
 from ...authoring.part_scene import PartScene
+from ._robot_defense import strike_pose
 from ...authoring.rig import two_bone_ik_spatial
 from ...authoring.surface_gait import sample_step
 from ...chargen.geometry import View
@@ -37,7 +38,7 @@ ROBOTS=(
 )
 
 
-def arm_pose(r,side,level,work,t):
+def arm_pose(r,side,level,work,t,*,strike=0.,windup=0.):
     # Upper arms hold or inspect; lower arms manipulate material independently.
     # Their poles point outward so neither pair folds through the chassis.
     x=r.width*(.77 if level==0 else .90)
@@ -47,6 +48,9 @@ def arm_pose(r,side,level,work,t):
     wave=math.sin(math.tau*t+(0 if side<0 else math.pi))
     goal=(side*(x+spread), y+(-1-13*work if level==0 else 14-5*work)+2*work*wave,
           9+8*work if level==0 else 15+8*work)
+    if strike or windup:
+        goal=(side*(x+spread-7*strike+3*windup), y+(-2 if level==0 else 5)-8*windup-6*strike,
+              8+29*strike-15*windup)
     lengths=(r.arm_length,r.arm_length+2)
     elbow,tip=two_bone_ik_spatial(root,goal,*lengths,(side,.25 if level==0 else .75,-.45),extension_margin=.6)
     return root,elbow,tip,lengths
@@ -164,6 +168,7 @@ def foot(c,r,v):
 
 def view_frame(r,row='idle',i=0,n=12,yaw=0.):
     t=phase(row,i,n); a=math.tau*t
+    strike=strike_pose(row,t)
     work=math.sin(math.pi*t)**2 if row=='interact' else .22*(1+math.sin(a)) if row=='talk' else 0.
     hurt=math.sin(math.pi*t) if row=='hit' else 0.; dead=t*t*(3-2*t) if row=='death' else 0.
     walk=row=='walk'; bob=-1.1*math.cos(2*a) if walk else .4*math.sin(a) if row=='idle' else 0.
@@ -185,7 +190,9 @@ def view_frame(r,row='idle',i=0,n=12,yaw=0.):
     arms=[]
     for side in (-1,1):
         for level in (0,1):
-            pose=arm_pose(r,side,level,work*(1-dead),t)
+            active=level==1
+            pose=arm_pose(r,side,level,work*(1-dead),t,
+                          strike=strike.extension if active else 0.,windup=strike.windup if active else 0.)
             name=('left' if side<0 else 'right')+('_upper' if level==0 else '_lower')
             arms.append((name,level,*pose))
     # Split shoulder attachment sides at the shell; each pair stays coherent.
@@ -198,7 +205,8 @@ def view_frame(r,row='idle',i=0,n=12,yaw=0.):
         joint(c,name+'_elbow',q,3.7,r)
         link(c,name+'_link_b',q,s,lengths[1],5. if r.style=='bin' else 4.2,r)
         angle=math.degrees(math.atan2(-(s[0]-q[0]),s[1]-q[1]))
-        paint(c,name+'_tool',s,('tool',level,work>.25),lambda c:tool(c,r,level,work>.25),angle=angle)
+        opened=work>.25 or (level==1 and strike.windup>.25)
+        paint(c,name+'_tool',s,('tool',level,opened),lambda c:tool(c,r,level,opened),angle=angle)
     for arm in arms:
         if v.depth(arm[2])<-.01:draw_arm(arm)
     paint(c,'body',P((0,0,0)),('body',round(yaw,3)),lambda c:body(c,r,v))

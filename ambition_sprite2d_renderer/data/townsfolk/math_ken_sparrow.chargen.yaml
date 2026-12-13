@@ -75,3 +75,4 @@ game:
   identity_kind: parody
   rows: townsfolk
   extra_rows: [think, wave]
+  action_set: bare_hands

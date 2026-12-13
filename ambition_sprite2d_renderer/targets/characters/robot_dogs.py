@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import math
 
 from ...authoring.part_scene import PartScene
+from ._robot_defense import strike_pose
 from ...authoring.rig import two_bone_ik_spatial
 from ...authoring.surface_gait import sample_step
 from ...chargen.geometry import View, hull
@@ -63,7 +64,7 @@ LEGS = (('right_hind', -1, -1, 0.), ('right_front', -1, 1, .25),
         ('left_hind', 1, -1, .5), ('left_front', 1, 1, .75))
 
 
-def leg_pose(r, index, t, walking, bob=0., collapse=0.):
+def leg_pose(r, index, t, walking, bob=0., collapse=0., *, paw_strike=0., paw_windup=0.):
     name, side, front, offset = LEGS[index]
     w, l = r.half_width, r.half_length
     root = (side * w * .94, r.half_height * .43, front * l * .75)
@@ -73,6 +74,8 @@ def leg_pose(r, index, t, walking, bob=0., collapse=0.):
     goal = (side * (w + 3.5 + 5 * collapse),
             r.height - bob - collapse * r.height * .48 - lift,
             front * (l * .82 + 3 * collapse) + stride)
+    if index==1 and (paw_strike or paw_windup):
+        goal=(goal[0],goal[1]-17*paw_strike-12*paw_windup,goal[2]+24*paw_strike-5*paw_windup)
     length = (r.height * .54, r.height * .55)
     knee, tip = two_bone_ik_spatial(root, goal, *length,
                                    (side * .12, 0., -front), extension_margin=.4)
@@ -214,6 +217,8 @@ def ear_art(c,r,v,side):
 
 def view_frame(r,row='idle',i=0,n=12,yaw=45.):
     t=phase(row,i,n); a=math.tau*t
+    strike=strike_pose(row,t)
+    pet=math.sin(math.pi*t)**2 if row=='petted' else 0.
     walk=row=='walk'; work=math.sin(math.pi*t)**2 if row=='interact' else 0.
     hurt=math.sin(math.pi*t) if row=='hit' else 0.
     dead=t*t*(3-2*t) if row=='death' else 0.
@@ -225,7 +230,9 @@ def view_frame(r,row='idle',i=0,n=12,yaw=45.):
     def P(p):
         x,y=v.project(p);return (SIZE[0]/2+x,cy+y)
     l,w,h=r.half_length,r.half_width,r.half_height
-    legs=sorted([leg_pose(r,j,t,walk,bob,dead) for j in range(4)],
+    legs=sorted([leg_pose(r,j,t,walk,bob,dead,
+                          paw_strike=strike.extension if r.style=='rescue' else 0.,
+                          paw_windup=strike.windup if r.style=='rescue' else 0.) for j in range(4)],
                 key=lambda p:v.depth(p[1]))
     def draw_leg(item):
         name,root,knee,tip,lengths=item
@@ -244,7 +251,7 @@ def view_frame(r,row='idle',i=0,n=12,yaw=45.):
         if v.depth(item[1])<0:draw_leg(item)
     if r.style=='pet':
         root=(0,-h*.23,-l*.92)
-        tip=(6*math.sin(a*2+work*2),-h-11+6*dead,-l-17)
+        tip=((6+5*pet)*math.sin(a*(4 if row=='petted' else 2)+work*2),-h-11+6*dead,-l-17)
         elbow,end=two_bone_ik_spatial(root,tip,13.,14.,(0.,-1.,0.),extension_margin=.3)
         p,q,s=map(P,(root,elbow,end))
         joint(c,'tail_socket',p,3.5,r)
@@ -262,6 +269,10 @@ def view_frame(r,row='idle',i=0,n=12,yaw=45.):
         head=(0,-h-9+6*work+10*dead,l+5+3*work)
     else:
         head=(0,-h-2+7*work+10*dead,l+9)
+    # Inspection: guarded nose shove. Companion: muzzle thrust. Rescue:
+    # planted three-foot brace while its front paw pushes away a threat.
+    head=(head[0],head[1]+5*pet+3*strike.windup+2*strike.extension,
+          head[2]+(10 if r.style=='inspection' else 16 if r.style=='pet' else 3)*strike.extension-6*strike.windup)
     p,s=map(P,(root,head));neck_len=20. if r.style!='inspection' else 12.
     # One telescoping neck/camera mount rather than an invented humanoid neck.
     joint(c,'head_socket',p,4.2 if r.style=='pet' else 5.0,r)
@@ -270,11 +281,12 @@ def view_frame(r,row='idle',i=0,n=12,yaw=45.):
         def draw_ear(side):
             pos=(side*8,head[1]-7,head[2]-3)
             flick=(4*math.sin(a+side)*math.sin(math.pi*t) if row=='talk' else 2*math.sin(a)*work)
+            flick+=side*(9*pet+10*strike.windup-7*strike.extension)
             paint(c,('left' if side>0 else 'right')+'_ear',P(pos),('ear',key,side),
                   lambda c:ear_art(c,r,v,side),angle=flick+12*dead*side)
         far,near=sorted((-1,1),key=lambda side:v.depth((side,0,0)))
         draw_ear(far)
-    blink=row=='idle' and i in (5,6) or hurt>.65
+    blink=row=='idle' and i in (5,6) or hurt>.65 or pet>.28
     talking=abs(math.sin(2*a)) if row=='talk' else 0.
     paint(c,'head',s,('head',key,blink,dead<.82,round(talking,3)),
           lambda c:head_art(c,r,v,blink,1-dead,talking))
@@ -309,4 +321,5 @@ def parents_for(r):
 
 TARGETS={r.target:target(r,view_frame,parents_for(r),family='robot_dog',
                          body={'body_plan':'Quadruped','body_kind':'Standard',
-                               'mass_class':r.mass,'locomotion_hint':'Walk'}) for r in ROBOTS}
+                               'mass_class':r.mass,'locomotion_hint':'Walk'},
+                         extra_rows=(('petted',20,100),)) for r in ROBOTS}
