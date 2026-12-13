@@ -78,14 +78,14 @@ def phase(row, i, n):
     return i / max(1, n if row in LOOPS else n-1)
 
 
-def metadata(spec, *, floating):
-    family = 'hover_robot' if floating else 'tripod_robot'
-    return {'actor':{'character_id':'npc_'+spec.target,'display_name':spec.name},
-            'body':{'body_plan':'Floating' if floating else 'Multileg',
+def metadata(spec, *, floating, family=None, body=None):
+    family = family or ('hover_robot' if floating else 'tripod_robot')
+    body = body or {'body_plan':'Floating' if floating else 'Multileg',
                     'body_kind':'Floating' if floating else 'Standard',
                     'mass_class':'Light' if floating else 'Medium',
-                    'locomotion_hint':'Hover' if floating else 'Walk',
-                    'traits':['machine','civilian_robot',family,spec.style]},
+                    'locomotion_hint':'Hover' if floating else 'Walk'}
+    return {'actor':{'character_id':'npc_'+spec.target,'display_name':spec.name},
+            'body':{**body, 'traits':['machine','civilian_robot',family,spec.style]},
             'visual':{'default_pose':'idle','portrait':{'animation':'idle','frame':0}},
             'tags':['townsfolk','machine','peaceful','civilian_robot',family],
             'authoring_description':f'{spec.role}. Proposed objective: {spec.objective}',
@@ -95,8 +95,8 @@ def metadata(spec, *, floating):
                 ('combat.hurt','hit'),('combat.death','death'))}}
 
 
-def target(spec, view_frame, parents, *, floating):
-    data = metadata(spec, floating=floating)
+def target(spec, view_frame, parents, *, floating=False, family=None, body=None):
+    data = metadata(spec, floating=floating, family=family, body=body)
     def frame(row,i,n):
         source = MIRROR_OF.get(row,row)
         yaw = TURN_YAWS[i] if source == 'turnaround' else (-YAW if row in MIRROR_OF else YAW)
