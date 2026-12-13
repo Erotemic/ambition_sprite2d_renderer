@@ -280,6 +280,7 @@ class WyvernArt(DragonArt):
     GROUND=432.
     BODY_BOX=(250, 245, 450, 433)
     BITE_CONTACT = (6, 7, 8)
+    DIVE_CONTACT = (3, 4, 5)
 
     def __init__(self):
         rows = tuple((row, count, 75 if row == 'attack_side' else ms) for row, count, ms in GROUND_ROWS)
@@ -288,16 +289,16 @@ class WyvernArt(DragonArt):
         self.ACTOR_METADATA['body']['traits']=traits
         self.ACTOR_METADATA['tags']=traits
         self.ACTOR_METADATA['authoring_description']='A two-legged slate-blue wyvern with clawed weight-bearing wing wrists, folding membrane fans, and a barbed tail.'
-        self.ACTOR_METADATA['gameplay_description']='Quadrupedal ground gait on two hind paws and two wing knuckles; flight, attack damage, collision and AI are game-owned.'
+        self.ACTOR_METADATA['gameplay_description']='The wyvern walks on its hind paws and wing knuckles. It opens its wings before descending with a bite.'
 
-    def bite_hitbox(self):
-        count = next(n for name, n, _ in self.base_rows if name == 'attack_side')
+    def bite_hitbox(self, row, contacts):
+        count = next(n for name, n, _ in self.base_rows if name == row)
         frames = [{'poly': []} for _ in range(count)]
-        for i in self.BITE_CONTACT:
+        for i in contacts:
             t = frame_phase(i, count, False)
-            pose = self.state('attack_side', t)
+            pose = self.state(row, t)
             root = (self.FRAME_SIZE[0]/2, self.GROUND - 87 + pose.bob)
-            points, pitch, jaw = self.head_pose(root, pose, t, 'attack_side', 'side')
+            points, pitch, jaw = self.head_pose(root, pose, t, row, 'side')
             at = points[-1]
             jaw_at = add(at, rot((-5., 9.), pitch))
             upper = ((13, -18), (42, -15), (50, -4), (43, 10), (14, 12))
@@ -323,6 +324,11 @@ class WyvernArt(DragonArt):
             angles = lerp_tuple(angles, low, down)
             head_pitch = lerp(head_pitch, 28. - 8. * stretch, down)
             jaw = smooth_track(t, [(0., 12.), (.36, 41.), (.40, 34.), (.47, 7.), (.53, 2.), (.7, 6.), (1., -4.)])
+        elif anim == 'dive':
+            reach = smooth_track(t, [(0., .45), (.22, 1.), (.48, 1.), (.85, 0.)])
+            angles = lerp_tuple(angles, (73., 76., 33.), reach)
+            head_pitch = lerp(head_pitch, 44., reach)
+            jaw = smooth_track(t, [(0., 34.), (.23, 37.), (.36, 4.), (.48, 0.), (.82, -4.)])
         return chain(origin, NECK_LENGTHS, angles), head_pitch, jaw
 
     def torso(self,c,root,pitch,view):
@@ -409,6 +415,10 @@ class WyvernArt(DragonArt):
         airborne=anim in ('fly','fly_idle','dive','jump','fall')
         takeoff=smooth_track(t,[(0,0),(.28,0),(1,1)]) if anim=='takeoff' else 0.
         flight=1. if airborne else takeoff
+        if anim=='windup':
+            flight=smooth_track(t,[(0,0),(.67,.85),(1,1)])
+        elif anim=='dive':
+            flight=smooth_track(t,[(0,.6),(.18,.26),(.47,.26),(.82,1)])
         # Pair each wing wrist with the contralateral hind foot during stance.
         centre=54. if far else 66.
         if f:centre=side*48

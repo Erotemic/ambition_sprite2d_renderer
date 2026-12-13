@@ -13,7 +13,10 @@ render_frame = _art.render_frame
 
 
 def render(out_dir, **opts):
-    return _art.render(out_dir, attack_hitboxes={'attack_side': _art.bite_hitbox()}, **opts)
+    return _art.render(out_dir, attack_hitboxes={
+        'attack_side': _art.bite_hitbox('attack_side', _art.BITE_CONTACT),
+        'dive': _art.bite_hitbox('dive', _art.DIVE_CONTACT),
+    }, **opts)
 
 
 TARGETS = {TARGET_NAME: {'render': render, 'actor_metadata': ACTOR_METADATA}}
