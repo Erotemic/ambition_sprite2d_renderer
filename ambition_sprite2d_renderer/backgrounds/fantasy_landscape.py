@@ -96,8 +96,8 @@ def _leaf_mass(brush, rng, x, y, rx, ry, colour, light, shade, detail=1):
             brush.line([(tx-w*.13,ty+h*.07),(tx,ty),(tx+w*.14,ty+h*.02)],max(.00045,h*.11),mix(c,light,.42))
 
 
-def oak(brush, rng, x, foot, height, width, bark, leaves, detail=1):
-    """A mature broadleaf tree, branching into its crown, with buttress roots."""
+def oak(brush, rng, x, foot, height, width, bark, leaves, detail=1, *, crown_spread=1.):
+    """A broadleaf tree with buttress roots and adjustable crown coverage."""
     lean = rng.uniform(-.20,.20)*height
     top = foot-height
     w = width
@@ -157,7 +157,7 @@ def oak(brush, rng, x, foot, height, width, bark, leaves, detail=1):
         brush.ellipse(cx-rr*.03,y-rr*.045,rr*.18,rr*.46,bark)
         brush.line([(cx-rr*.24,y+rr*.47),(cx-rr*.31,y),(cx-rr*.17,y-rr*.53)],rr*.09,lit)
     for cx,cy,rx,ry in sorted(clusters,key=lambda l:-l[1]):
-        _leaf_mass(brush,rng,cx,cy,rx,ry,leaves,mix(leaves,(186,194,130),.27),scale(leaves,.81),detail)
+        _leaf_mass(brush,rng,cx,cy,rx*crown_spread,ry*crown_spread,leaves,mix(leaves,(186,194,130),.27),scale(leaves,.81),detail)
 
 
 def fir(brush, rng, x, foot, height, colour, detail=True, *, snow=None, snow_cover=.72):
