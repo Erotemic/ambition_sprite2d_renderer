@@ -63,19 +63,19 @@ ROBOTS = (
     Civilian('robot_usher', 'Usher', 'Concierge',
              'Guide visitors to their requested destination and make authorized arrangements.',
              '#eee6cf', '#b8a98e', '#fff9e9', '#3b8f88', '#a1ffe1',
-             (42, 29), (37, 43), 42., 34., 'concierge'),
+             (45, 27), (38, 45), 43., 35., 'concierge'),
     Civilian('robot_index', 'Index', 'Administrative analyst',
              'Maintain accurate records and produce requested analyses.',
              '#c2cced', '#808fbc', '#edf3ff', '#6a61a9', '#adf2ff',
-             (31, 37), (29, 46), 47., 36., 'analyst'),
+             (28, 39), (27, 48), 49., 35., 'analyst'),
     Civilian('robot_crema', 'Crema', 'Barista',
              'Prepare requested refreshments safely and deliver the correct order.',
              '#f2c7a0', '#c5816e', '#fff0d2', '#b85b50', '#ffe0a3',
-             (39, 36), (43, 40), 36., 32., 'barista'),
+             (37, 34), (44, 41), 35., 31., 'barista'),
     Civilian('robot_caliper', 'Caliper', 'Service technician',
              'Diagnose and repair assigned machinery within operating specifications.',
              '#a7c8bc', '#648e87', '#e6f6db', '#cf843c', '#dcffd1',
-             (37, 28), (39, 43), 44., 37., 'technician'),
+             (39, 27), (40, 45), 45., 38., 'technician'),
 )
 
 
@@ -102,33 +102,41 @@ def head_art(c, r, v, blink, talking, power, strain):
     w,h=r.head; rx=w/2*(.82+.18*abs(v.c)); ry=h/2
     style=r.style
     if style=='analyst':
-        outline=[(-.78,-.67),(-.35,-1),(.39,-.95),(.82,-.55),(1,.03),(.77,.72),(.18,1),(-.52,.85),(-.97,.25)]
+        outline=[(-.69,-.73),(-.26,-1),(.24,-.97),(.69,-.81),(.95,-.22),(.86,.40),(.41,.90),(-.16,1),(-.66,.76),(-.94,.18)]
     elif style=='technician':
-        outline=[(-.79,-.76),(.03,-1),(.75,-.77),(1,-.18),(.87,.50),(.40,.88),(-.42,.91),(-.92,.43)]
+        outline=[(-.90,-.54),(-.49,-.90),(.22,-.96),(.73,-.72),(1,-.18),(.86,.48),(.32,.90),(-.35,.95),(-.85,.55),(-1,.02)]
     elif style=='barista':
-        outline=[(-.78,-.70),(-.24,-1),(.33,-.95),(.83,-.60),(1,.01),(.78,.70),(.14,.97),(-.46,.88),(-.94,.43),(-.99,-.18)]
+        outline=[(-.75,-.68),(-.18,-1),(.41,-.94),(.84,-.56),(1,.08),(.84,.66),(.30,.97),(-.34,.93),(-.84,.58),(-1,.04),(-.94,-.28)]
     else:
-        outline=[(-.77,-.72),(0,-1),(.75,-.75),(1,-.13),(.88,.53),(.44,.92),(-.36,.98),(-.88,.58),(-1,-.06)]
+        outline=[(-.93,-.46),(-.55,-.84),(0,-1),(.62,-.84),(.97,-.35),(.95,.24),(.67,.68),(.20,.95),(-.22,.96),(-.68,.70),(-.96,.24)]
     smooth(c,mapped(outline,rx,ry),r.shell)
     # A small, graphic lower-shell cel shadow; no bevels or extruded polygons.
     smooth(c,mapped([(-.83,.26),(-.45,.69),(.28,.74),(.82,.30),(.72,.68),(.18,.88),(-.45,.83),(-.84,.52)],rx,ry),r.shadow,None)
-    curve(c,mapped([(-.68,-.58),(-.38,-.78),(.05,-.82)],rx,ry),r.gleam,1.55)
+    if style=='concierge':
+        curve(c,mapped([(-.55,-.58),(-.12,-.86),(.36,-.82),(.66,-.55)],rx,ry),r.gleam,1.7)
+    elif style=='analyst':
+        curve(c,mapped([(-.48,-.72),(-.10,-.92),(.22,-.88)],rx,ry),r.gleam,1.35)
+    elif style=='barista':
+        curve(c,mapped([(-.62,-.56),(-.26,-.79),(.14,-.82)],rx,ry),r.gleam,1.45)
+    else:
+        curve(c,mapped([(-.64,-.52),(-.24,-.79),(.16,-.80),(.52,-.58)],rx,ry),r.gleam,1.5)
     if style=='analyst':
         # Painted cranial band, not an antenna or a separate Scout-like ear.
         curve(c,mapped([(-.70,-.59),(-.33,-.84),(.17,-.86),(.56,-.66)],rx,ry),r.accent,2.1)
+        curve(c,mapped([(.16,-.92),(.46,-1.02),(.70,-.86)],rx,ry),r.accent,2.2)
     if v.c > -.18:
         # Graphic foreshortening keeps the eye display legible at 3/4 yaw.
         face_w=rx*(.76*max(.06,v.c)+.15)
         center=v.s*rx*.57
         fy=ry*.04
         if style=='concierge':
-            mask=[(-1,-.44),(-.48,-.64),(.58,-.61),(1,-.35),(.93,.37),(.42,.58),(-.55,.53),(-.96,.23)]
+            mask=[(-1,-.36),(-.58,-.60),(.62,-.58),(1,-.28),(.94,.34),(.38,.56),(-.63,.54),(-.98,.18)]
         elif style=='analyst':
-            mask=[(-1,-.34),(-.55,-.47),(.68,-.45),(1,-.18),(.86,.27),(.42,.43),(-.57,.37),(-.96,.12)]
+            mask=[(-1,-.30),(-.62,-.44),(.70,-.44),(1,-.13),(.90,.22),(.48,.42),(-.62,.40),(-.98,.12)]
         elif style=='technician':
-            mask=[(-1,-.38),(-.56,-.49),(.65,-.48),(1,-.27),(.86,.23),(.38,.35),(-.38,.35),(-.88,.21)]
+            mask=[(-1,-.28),(-.63,-.44),(.68,-.45),(1,-.21),(.90,.14),(.42,.30),(-.46,.31),(-.92,.18)]
         else:
-            mask=[(-1,-.22),(-.65,-.56),(.37,-.60),(.89,-.32),(1,.12),(.62,.55),(-.40,.60),(-.87,.34)]
+            mask=[(-1,-.18),(-.70,-.50),(.40,-.56),(.90,-.26),(1,.18),(.58,.56),(-.46,.60),(-.90,.30)]
         smooth(c,mapped(mask,face_w,ry,center,fy),FACE,INK,.95)
         # Eye shapes are 2D, not reflections on a 3D screen.
         lamp=lit(r.eye,power)
@@ -144,6 +152,10 @@ def head_art(c, r, v, blink, talking, power, strain):
                 elif style=='technician':
                     # Diagnostic indicator apertures are narrow with squared ends.
                     smooth(c,[(x-ew,y-1.2),(x+ew,y-1.2),(x+ew,y+1.2),(x-ew,y+1.2)],lamp,None)
+                elif style=='concierge':
+                    c.oval((x,y),ew*1.04,2.55,lamp,None)
+                    if power>.5:
+                        c.disk((x-.18*ew,y-.45),max(.28,ew*.26),'#ffffff',None)
                 else:
                     c.oval((x,y),ew,3.0 if style=='barista' else 2.15,lamp,None)
                     if power>.5:
@@ -152,7 +164,9 @@ def head_art(c, r, v, blink, talking, power, strain):
             mouth_y=fy+ry*.30
             if talking>.1:
                 c.oval((center,mouth_y),max(.6,face_w*.13),.45+1.25*talking,lamp,None)
-            elif style in ('concierge','barista'):
+            elif style=='concierge':
+                curve(c,[(center-face_w*.21,mouth_y-.25),(center,mouth_y+.55),(center+face_w*.21,mouth_y-.25)],lamp,1.0)
+            elif style=='barista':
                 curve(c,[(center-face_w*.17,mouth_y-.4),(center,mouth_y+.45),(center+face_w*.17,mouth_y-.4)],lamp,.9)
         # Small side sensor placed on the visible side. Paired, no asymmetry.
         if abs(v.s)>.33:
@@ -169,10 +183,18 @@ def head_art(c, r, v, blink, talking, power, strain):
         if v.c>.25:
             c.oval((x,-ry*.76),3.2,1.9,r.accent,None,angle=-22)
             curve(c,[(x-1.3,-ry*.81),(x,-ry*.76),(x+1.3,-ry*.71)],r.gleam,.6)
+            for dx in (-3.4, 3.4):
+                c.oval((x+dx,-ry*.62),1.15,2.0,r.accent,None)
     if style=='technician' and v.c>.12:
         curve(c,mapped([(-.44,-.70),(0,-.80),(.44,-.69)],rx,ry),r.accent,2.0)
         # Narrow chin seam gives the lower shell a distinct mechanical jaw.
         curve(c,mapped([(-.36,.63),(0,.73),(.36,.63)],rx,ry),JOINT,.85)
+    if style=='concierge' and v.c>.18:
+        # Gentle earcap ring, more public-facing than Scout's sensor dots.
+        for sign in (-1,1):
+            x=sign*rx*.77
+            c.oval((x,-ry*.08),rx*.09,ry*.18,r.gleam,INK,.7)
+            c.oval((x,-ry*.08),rx*.05,ry*.10,r.accent,None)
 
 
 def torso_art(c,r,v):
@@ -180,13 +202,13 @@ def torso_art(c,r,v):
     style=r.style
     # Distinct sculpted outer shells, each narrowing to an actual pelvis.
     if style=='concierge':
-        contour=[(-.53,-.98),(.54,-.98),(.97,-.64),(.81,-.05),(.50,.48),(.54,.85),(0,1),(-.54,.85),(-.50,.48),(-.81,-.05),(-.97,-.64)]
+        contour=[(-.54,-.98),(.56,-.98),(.98,-.66),(.86,-.12),(.56,.42),(.61,.80),(0,1),(-.61,.80),(-.56,.42),(-.86,-.12),(-.98,-.66)]
     elif style=='analyst':
-        contour=[(-.40,-1),(.40,-1),(.89,-.74),(.89,-.36),(.46,.27),(.40,.72),(0,1),(-.40,.72),(-.46,.27),(-.89,-.36),(-.89,-.74)]
+        contour=[(-.36,-1),(.36,-1),(.84,-.76),(.84,-.32),(.44,.22),(.37,.70),(0,1),(-.37,.70),(-.44,.22),(-.84,-.32),(-.84,-.76)]
     elif style=='barista':
-        contour=[(-.48,-.93),(.48,-.93),(.86,-.62),(1,.08),(.84,.65),(.44,.96),(-.44,.96),(-.84,.65),(-1,.08),(-.86,-.62)]
+        contour=[(-.50,-.94),(.50,-.94),(.88,-.64),(1,.10),(.86,.67),(.46,.97),(-.46,.97),(-.86,.67),(-1,.10),(-.88,-.64)]
     else:
-        contour=[(-.49,-1),(.49,-1),(.95,-.70),(.95,-.25),(.64,.19),(.60,.66),(.24,.94),(-.24,.94),(-.60,.66),(-.64,.19),(-.95,-.25),(-.95,-.70)]
+        contour=[(-.52,-1),(.52,-1),(.97,-.72),(.97,-.28),(.67,.19),(.62,.68),(.24,.94),(-.24,.94),(-.62,.68),(-.67,.19),(-.97,-.28),(-.97,-.72)]
     smooth(c,mapped(contour,rx,ry),r.shell)
     smooth(c,mapped([(-.65,.10),(-.34,.57),(0,.73),(.48,.47),(.69,.15),(.54,.71),(0,.88),(-.54,.71)],rx,ry),r.shadow,None)
     if v.c>.13:
@@ -197,12 +219,14 @@ def torso_art(c,r,v):
             # Sculpted teal uniform panels and small wayfinding badge.
             smooth(c,p([(-.92,-.68),(-.42,-.69),(-.16,-.04),(-.08,.70),(-.61,.68),(-.80,.02)]),r.accent,INK,.65)
             smooth(c,p([(.92,-.68),(.42,-.69),(.16,-.04),(.08,.70),(.61,.68),(.80,.02)]),r.accent,INK,.65)
+            curve(c,p([(-.05,-.78),(-.04,-.30),(-.02,.22)]),r.gleam,1.0)
             x,y=p([(.48,-.38)])[0]
             c.disk((x,y),2.6,'#f8db90',INK,.6)
             curve(c,[(x-1,y),(x,y-1),(x+1,y)],'#76582d',.65)
         elif style=='analyst':
             smooth(c,p([(-.88,-.68),(-.44,-.81),(0,-.23),(.44,-.81),(.88,-.68),(.57,.58),(0,.74),(-.57,.58)]),r.accent,INK,.65)
             curve(c,p([(0,-.22),(0,.24),(0,.61)]),r.gleam,.8)
+            smooth(c,p([(-.16,-.62),(.16,-.62),(.28,.46),(-.28,.46)]),r.gleam,INK,.35)
             x,y=p([(.48,-.45)])[0]
             c.oval((x,y),2.2,3.3,r.gleam,INK,.5)
         elif style=='barista':
@@ -211,12 +235,14 @@ def torso_art(c,r,v):
             curve(c,p([(-.35,.21),(0,.26),(.35,.21)]),r.gleam,1.25)
             curve(c,p([(-.33,-.69),(-.59,-.94)]),r.accent,2.)
             curve(c,p([(.33,-.69),(.59,-.94)]),r.accent,2.)
+            smooth(c,p([(-.17,.18),(.17,.18),(.17,.42),(-.17,.42)]),'#fff0d2',INK,.35)
         else:
             smooth(c,p([(-.70,-.72),(.70,-.72),(.77,-.23),(.47,.04),(-.47,.04),(-.77,-.23)]),r.accent,INK,.7)
             for i in (-1,0,1):
                 x,y=p([(i*.23,-.38)])[0]
                 c.disk((x,y),1.4,r.gleam,INK,.5)
             curve(c,p([(-.52,.33),(0,.40),(.52,.33)]),JOINT,1.4)
+            curve(c,p([(-.48,-.02),(-.08,.24),(.31,.12)]),r.gleam,1.0)
         curve(c,p([(-.45,.90),(0,.94),(.45,.90)]),JOINT,.9)
     elif v.c<-.15:
         smooth(c,mapped([(-.43,-.59),(.43,-.59),(.54,.1),(0,.42),(-.54,.1)],rx,ry),r.shadow,INK,.85)
@@ -259,10 +285,18 @@ def foot_art(c,r,v):
 
 def hand_art(c,r,opened):
     # Rounded mitten-gripper with thumb and one flexible finger seam.
-    smooth(c,[(-2.5,-4.4),(2.8,-4.2),(4.5,-1),(4.6,3.8),(1.5,6.3),
-              (-2.6,5.5),(-4.5,2.6),(-4.1,-.2)],r.shell,INK,.95)
-    if opened:
-        smooth(c,[(-3,-1),(-5.7,-1.5),(-6.2,1.2),(-3.5,3.8),(-2.2,1.8)],r.shell,INK,.8)
+    if r.style=='concierge':
+        smooth(c,[(-2.8,-4.6),(2.4,-4.2),(4.1,-.9),(4.2,3.0),(2.0,5.8),(-1.2,6.1),(-4.0,3.5),(-4.2,-.2)],r.shell,INK,.95)
+        if opened:
+            smooth(c,[(-2.8,-1.0),(-6.5,-1.4),(-7.0,1.1),(-3.7,3.7),(-2.0,1.8)],r.shell,INK,.8)
+    elif r.style=='analyst':
+        smooth(c,[(-2.0,-4.0),(2.2,-4.0),(4.0,-1.0),(4.0,3.0),(1.2,5.4),(-2.0,5.0),(-4.0,2.2),(-3.8,-.5)],r.shell,INK,.9)
+    elif r.style=='barista':
+        smooth(c,[(-2.8,-4.6),(2.8,-4.1),(4.5,-.8),(4.7,4.0),(1.8,6.3),(-2.6,5.6),(-4.6,2.8),(-4.0,-.2)],r.shell,INK,.95)
+    else:
+        smooth(c,[(-2.4,-4.0),(2.6,-4.0),(4.4,-1.0),(4.4,3.7),(1.8,6.2),(-2.6,5.4),(-4.7,2.8),(-4.2,-.3)],r.shell,INK,.95)
+        if opened:
+            smooth(c,[(-2.4,-1.0),(-5.0,-1.2),(-5.4,1.0),(-3.2,3.0),(-1.8,1.5)],r.shell,INK,.75)
     curve(c,[(-2.1,2),(0,2.5),(2.3,2)],r.shadow,.85)
 
 
@@ -287,6 +321,27 @@ def gear_art(c,r,v,work):
         # Compact open-ended spanner with rounded outline.
         smooth(c,[(-2,10),(-3,6),(-2,-5),(-6,-9),(-5,-13),(-2,-10),(2,-10),(5,-13),(6,-9),(2,-5),(3,6),(2,10)],'#b3c6c5',INK,.9)
         c.disk((0,7),1.2,JOINT,None)
+
+
+def shoulder_radius(r):
+    if r.style=='analyst': return 4.3
+    if r.style=='concierge': return 5.8
+    if r.style=='barista': return 5.0
+    return 5.6
+
+
+def arm_widths(r):
+    if r.style=='analyst': return (3.5, 3.35)
+    if r.style=='concierge': return (4.7, 4.15)
+    if r.style=='barista': return (4.2, 3.95)
+    return (4.9, 4.45)
+
+
+def leg_widths(r):
+    if r.style=='analyst': return (4.0, 3.55)
+    if r.style=='concierge': return (4.8, 4.15)
+    if r.style=='barista': return (4.4, 3.95)
+    return (5.15, 4.45)
 
 
 def metadata(r):
@@ -349,10 +404,11 @@ def view_frame(r,row='idle',i=0,n=8,yaw=0.):
         hip=(sign*w*.17,h/2-2,0.)
         knee,ankle=chain(hip,(sign*2.3,r.leg-lift-bob-7*dead,3+step),(r.leg*.54,r.leg*.53),1.)
         p,q,s=map(body,(hip,knee,ankle))
+        thigh_w, shin_w = leg_widths(r)
         socket(c,label+'_hip',p,4.2,r)
-        shell_segment(c,label+'_thigh',p,q,5.0 if r.style!='analyst' else 4.4,r,'thigh')
+        shell_segment(c,label+'_thigh',p,q,thigh_w,r,'thigh')
         socket(c,label+'_knee',q,3.4,r)
-        shell_segment(c,label+'_shin',q,s,4.3 if r.style!='analyst' else 3.9,r,'shin')
+        shell_segment(c,label+'_shin',q,s,shin_w,r,'shin')
         part(label+'_foot',(ankle[0],ankle[1]+2.5,ankle[2]+3),lambda c:foot_art(c,r,v),('foot',key))
     def arm(sign):
         label='left' if sign>0 else 'right'
@@ -367,10 +423,11 @@ def view_frame(r,row='idle',i=0,n=8,yaw=0.):
         elbow,hand=chain(shoulder,(sign*(5.6+3.6*g),drop,reach_forward),
                          (r.arm*.53,r.arm*.54),-1.)
         p,q,s=map(body,(shoulder,elbow,hand))
-        socket(c,label+'_shoulder',p,5.4 if r.style!='analyst' else 4.5,r,cap=True)
-        shell_segment(c,label+'_upper_arm',p,q,4.7 if r.style!='analyst' else 3.8,r,'upper_arm')
+        upper_w, fore_w = arm_widths(r)
+        socket(c,label+'_shoulder',p,shoulder_radius(r),r,cap=True)
+        shell_segment(c,label+'_upper_arm',p,q,upper_w,r,'upper_arm')
         socket(c,label+'_elbow',q,3.1,r)
-        shell_segment(c,label+'_forearm',q,s,4.25 if r.style!='analyst' else 3.6,r,'forearm')
+        shell_segment(c,label+'_forearm',q,s,fore_w,r,'forearm')
         part(label+'_hand',hand,lambda c:hand_art(c,r,g>.12),('hand',g>.12))
         if has_gear:
             # Gear is anchored to the hand, including during the work gesture.
