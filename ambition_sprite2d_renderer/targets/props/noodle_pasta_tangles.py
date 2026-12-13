@@ -15,10 +15,10 @@ from ...authoring.common_draw import Canvas
 from PIL import ImageColor
 
 # Pale dry-pasta palettes, with compressed ochre seams and flour highlights.
-GOLD = ('#947044', '#c29b61', '#e2c38a', '#f5e2b3')
-WHEAT = ('#8e7951', '#bda46c', '#ddc795', '#efe2b8')
-AMBER = ('#946b42', '#c4975d', '#e3bd7e', '#f7dda0')
-OLIVE = ('#756c4e', '#a49a66', '#c8ba83', '#e0d2a0')
+GOLD = ('#a78342', '#d5b26a', '#ebcf8b', '#fff0bd')
+WHEAT = ('#9d8957', '#cdb783', '#e9d8a3', '#fff3c6')
+AMBER = ('#aa8346', '#dab273', '#f0cc84', '#ffe8ac')
+OLIVE = ('#8e8057', '#c2ac79', '#e0cf9a', '#f5e7bc')
 PAL = (GOLD, WHEAT, AMBER, OLIVE)
 
 
@@ -87,34 +87,66 @@ def strand(c,points,width,pal=GOLD,*,seed=0,ruffle=.065,taper=.14,grain=True):
         c.line([(x-nx*r*.81,y-ny*r*.81),(x+nx*r*.81,y+ny*r*.81)],blend(pal[0],pal[1],.57),max(.7,width*.052))
 
 
+def dry_elbow(c, center, radius, width, angle, sweep, pal=GOLD, *, seed=0):
+    """One finite, rigid extruded-pasta elbow in frontal elevation.
+
+    Constant circular bend, parallel cut ends, longitudinal die grooves and
+    fine semolina speckle. No hollow ellipse, receding face, or organic taper.
+    An assembly interlocks *separate* pieces rather than knotting a single
+    long fleshy tube through itself.
+    """
+    cx,cy=center
+    n=max(32,round(abs(sweep)*radius/3))
+    samples=[(cx+radius*cos(angle+sweep*i/n),cy+radius*sin(angle+sweep*i/n)) for i in range(n+1)]
+    # Short tangent arms distinguish cut elbow macaroni from a continuous ring.
+    sign=1 if sweep>0 else -1
+    a=angle; b=angle+sweep; arm=width*.38
+    samples.insert(0,(samples[0][0]+sign*sin(a)*arm,samples[0][1]-sign*cos(a)*arm))
+    samples.append((samples[-1][0]-sign*sin(b)*arm,samples[-1][1]+sign*cos(b)*arm))
+    # Sample the exact arc and avoid spline overshoot at the cut ends.
+    base=path_basis(samples if len(samples)>=65 else [(samples[i][0]+(samples[i+1][0]-samples[i][0])*j/3,samples[i][1]+(samples[i+1][1]-samples[i][1])*j/3) for i in range(len(samples)-1) for j in range(3)]+[samples[-1]])
+    def rail(u):return [(x+nx*width*.5*u,y+ny*width*.5*u) for x,y,nx,ny,d in base]
+    outer=rail(-1)+rail(1)[::-1]
+    c.poly(outer,pal[1],pal[0],.95)
+    # Broad matte middle, softly shaded edges; grooves are deliberate die
+    # marks, not wrinkles. Keep highlights narrow and avoid wet specularity.
+    c.poly(rail(-.79)+rail(.76)[::-1],pal[2],None)
+    for u in (-.70,-.39,-.08,.23,.54,.82):
+        c.line(rail(u),blend(pal[0],pal[1],.70),max(.85,width*.042))
+        c.line(rail(u+.065),blend(pal[2],pal[3],.56),max(.55,width*.027))
+    rng=Random(seed)
+    for _ in range(max(8,round(radius*width*.012))):
+        x,y,nx,ny,d=base[rng.randrange(4,len(base)-4)]
+        u=rng.uniform(-.69,.69);r=rng.uniform(.35,.85)
+        c.disk((x+nx*width*.5*u,y+ny*width*.5*u),r,blend(pal[1],pal[2],rng.uniform(.48,.85)),None)
+    # Flat cuts in the drawing plane. The thin rim is an edge treatment, not
+    # a face projected from a second direction.
+    for j in (0,-1):
+        x,y,nx,ny,d=base[j]
+        c.line([(x-nx*width*.46,y-ny*width*.46),(x+nx*width*.46,y+ny*width*.46)],pal[0],max(1.4,width*.075))
+        c.line([(x-nx*width*.38,y-ny*width*.38),(x+nx*width*.38,y+ny*width*.38)],pal[3],max(.7,width*.032))
+
+
 def tangle(c, hanging=False, compact=False):
     w,h=c.size
-    # Each path has its own irregular loop size and curl direction, with
-    # deliberately staggered starts/ends in the root mat.
-    stems=[
-        ([(.10,.88),(.17,.63),(.13,.30),(.25,.17),(.39,.26),(.31,.49),(.20,.44),(.27,.28),(.40,.42),(.48,.86)],.068),
-        ([(.29,.88),(.37,.66),(.53,.51),(.48,.23),(.60,.10),(.73,.22),(.68,.42),(.54,.44),(.52,.27),(.65,.29),(.75,.62),(.82,.87)],.077),
-        ([(.67,.89),(.54,.68),(.40,.58),(.38,.35),(.29,.24),(.20,.37),(.31,.57),(.52,.59),(.63,.48),(.76,.51),(.90,.68),(.92,.88)],.064),
-        ([(.09,.84),(.25,.74),(.43,.77),(.62,.60),(.77,.34),(.87,.25),(.91,.37),(.83,.51),(.71,.49),(.66,.36),(.77,.26)],.051),
-        ([(.20,.88),(.32,.72),(.52,.83),(.70,.73),(.78,.53),(.64,.37),(.54,.47),(.57,.64),(.72,.69),(.88,.60)],.055),
-        ([(.44,.88),(.46,.67),(.30,.53),(.16,.63),(.13,.77),(.27,.81),(.43,.74),(.61,.83),(.80,.86)],.047),
-        ([(.12,.88),(.24,.82),(.37,.91),(.53,.87),(.65,.91),(.79,.83),(.91,.88)],.040),
+    # A bed of finite elbows of different sizes, overlapping like a pile of
+    # dried macaroni. The largest upper pieces have short discrete bends;
+    # no intestine-like long self-crossing loops or uniform snake tapers.
+    pieces=[
+        (.19,.58,.123,.083,195,155),(.42,.40,.155,.087,197,156),
+        (.72,.45,.141,.077,222,150),(.83,.67,.106,.064,305,140),
+        (.35,.66,.142,.088,35,160),(.63,.70,.124,.077,110,160),
+        (.12,.77,.080,.057,230,140),(.86,.82,.077,.057,175,130),
+        (.51,.84,.085,.063,195,145),(.24,.87,.071,.054,212,143),
+        (.72,.86,.078,.054,236,130),
+        (.52,.65,.103,.067,12,153),(.29,.72,.078,.064,244,148),
     ]
-    # Different compositions use different silhouettes, not a projected view.
-    if compact:
-        stems=stems[1:]+stems[:1]
-        def adjust(x,y):return (.5+(x-.5)*.91,.19+.75*y+.035*sin(x*13))
-    else:
-        def adjust(x,y):return x,y
-    for i,(pts,width) in enumerate(stems):
-        pts=[adjust(x,y) for x,y in pts]
-        if hanging:pts=[(1-x,1-y) for x,y in pts]
-        strand(c,profile(c,pts),w*width,PAL[i%4],seed=81+i+9*compact,ruffle=.05,taper=.04)
-    # Finer noodle connections bind the bottom into a single geological mass.
-    for i in range(5):
-        pts=[(.08,.88-i*.018),(.22,.84-i*.016),(.42,.89-i*.017),(.62,.85-i*.018),(.82,.89-i*.014),(.93,.85-i*.016)]
-        if hanging:pts=[(1-x,1-y) for x,y in pts]
-        strand(c,profile(c,pts),w*(.014+i*.003),PAL[(i+1)%4],seed=90+i,grain=False)
+    for i,(u,v,r,wd,a,sw) in enumerate(pieces):
+        if compact:
+            u=.5+(u-.5)*.88; v=.23+v*.73; r*=.88; wd*=.94
+        if hanging:
+            u,v=1-u,1-v;a+=180
+        dry_elbow(c,(w*u,h*v),w*r,w*wd,a*pi/180,sw*pi/180,PAL[i%3],seed=182+i+17*compact)
 
 
 def aperture(c, variant=0):
@@ -129,9 +161,22 @@ def aperture(c, variant=0):
     layer=Canvas(c.size,super_scale=c.s)
     # Closely packed folds with broken wave phase and widths; all detail
     # clipped to the elevation, never into the transparent opening.
-    for j in range(10):
-        path=[(x,y-3-j*25+sin(x*.025+j*.9)*6+sin(x*.071+j*1.9)*2.4) for x,y in edge]
-        strand(layer,path,25+(j%3)*5,PAL[(j+variant)%4],seed=210+j+variant*12,ruffle=.07,taper=.025)
+    for j in reversed(range(9)):
+        path=[(x,y-4-j*31+sin(x*.025+j*.9)*5+sin(x*.071+j*1.9)*2.6) for x,y in edge]
+        # A wide flat pasta sheet: the matte face is a single broad band,
+        # bounded by a pale crimped cut edge, not a round tube gradient.
+        top=[(x,y-29-3*sin(x*.031+j)) for x,y in path]
+        bottom=[(x,y+1.8*sin(x*.48+j*.9)+.8*sin(x*.91)) for x,y in path]
+        p=PAL[(j+variant)%3]
+        layer.poly(top+bottom[::-1],blend(p[1],p[2],.68),None)
+        layer.line(top,blend(p[0],p[1],.73),1.4)
+        layer.line(bottom,p[3],3.1)
+        layer.line([(x,y-5) for x,y in bottom],p[1],1.0)
+        # Small torn sheet seams divide the immense contour into distinct
+        # pasta fragments instead of concentric anatomical tissue.
+        for x0 in (w*.18+13*j,w*.47-9*j,w*.79+4*j):
+            x,y=min(path,key=lambda q:abs(q[0]-x0))
+            layer.line([(x-2,y-22),(x+2,y-15),(x-1,y-10),(x+3,y-4)],p[1],1.15)
     rng=Random(330+variant)
     for i in range(85):
         x=rng.uniform(16,w-16);y=rng.uniform(14,h*.79)
@@ -144,7 +189,7 @@ def aperture(c, variant=0):
         length=min(h-22-ey,rng.uniform(28,h*.18))
         if length<12:continue
         drift=rng.uniform(-25,25)
-        strand(c,[(x,ey-12),(x+drift*.25,ey+length*.3),(x+drift,ey+length*.68),(x+drift*.8,ey+length)],rng.uniform(11,21),PAL[(i+variant)%4],seed=500+i,ruffle=.075)
+        strand(c,[(x,ey-12),(x+drift*.25,ey+length*.3),(x+drift,ey+length*.68),(x+drift*.8,ey+length)],rng.uniform(8,15),PAL[(i+variant)%3],seed=500+i,ruffle=.035,taper=.02)
 
 
 def ring_pasta(c,center,rx,ry,angle,seed):
@@ -200,14 +245,23 @@ def ravioli(c):
 
 
 def braid(c):
-    """A loose hanging knot of pasta ribbons with an irregular open fringe."""
+    """Fringe of independent, flat dry-pasta ribbons with staggered ends."""
     w,h=c.size;rng=Random(14)
-    for i,u in enumerate((.14,.23,.34,.44,.55,.64,.74,.83)):
-        x=w*u;end=h*rng.uniform(.65,.91);sign=1 if i%2 else -1
-        pts=[(x,h*.07),(x+sign*w*.07,h*.24),(x-sign*w*.095,h*.40),(x+sign*w*.065,h*.53),(x-sign*w*.025,end)]
-        strand(c,pts,rng.uniform(12,23),PAL[i%4],seed=210+i,ruffle=.12,taper=.28)
-    for i in range(3):
-        strand(c,profile(c,[(.10,.16+i*.04),(.30,.13+i*.045),(.52,.21+i*.045),(.69,.17+i*.045),(.88,.18+i*.04)]),10+i*3,PAL[i],seed=401+i)
+    for i,u in enumerate((.13,.22,.32,.43,.55,.66,.76,.86)):
+        x=w*u;end=h*rng.uniform(.48,.91);drift=rng.uniform(-21,21);p=PAL[i%3]
+        # Flat fettuccine strip with a gently buckled silhouette, square-cut
+        # tip and a narrow flour-colored edge. No inflated braid or helix.
+        pts=curve([(x,h*.07),(x+drift*.18,h*.22),(x+drift*.7,end*.68),(x+drift,end)])
+        width=rng.uniform(10,21);left=[];right=[]
+        for j,(xx,yy,nx,ny,d) in enumerate(path_basis(pts)):
+            r=width*.5*(1+.055*sin(d*.43+i))
+            left.append((xx+nx*r,yy+ny*r));right.append((xx-nx*r,yy-ny*r))
+        c.poly(left+right[::-1],p[2],p[1],.8)
+        c.line(left,p[3],1.25)
+        c.line(right,p[1],.9)
+        c.line([left[-1],right[-1]],p[3],1.0)
+    # Thin attachment seam is intended to be occluded by the ceiling layer.
+    c.poly(profile(c,[(.09,.06),(.89,.055),(.91,.108),(.1,.115)]),WHEAT[1],None)
 
 
 GROUPS=(

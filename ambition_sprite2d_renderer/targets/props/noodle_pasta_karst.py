@@ -118,17 +118,29 @@ def macaroni(c):
 
 
 def fusilli(c):
-    w,h=c.size; b=h-28;rng=Random(58)
-    for u,ht,wd in ((.19,.42,.115),(.35,.72,.14),(.56,.80,.16),(.73,.56,.13),(.86,.31,.10)):
-        x=w*u;length=h*ht;rad=w*wd;phase=rng.uniform(0,2*pi)
-        # A pasta helix represented by an interleaved planar ribbon silhouette,
-        # not an image of a receding spiral around a three-dimensional axis.
-        pts=[(x+rad*.58*sin(2*pi*t*3.2+phase)*(1-.35*t),b-length*t) for t in (k/40 for k in range(41))]
-        ribbon(c,pts,rad*.90,FOLD,phase=phase,taper=.52,ruffle=1.15)
-        for i in range(4):
-            t=(i+.36)/4;y=b-length*t;dx=rad*.40*(1-.3*t)
-            c.line(curve([(x-dx,y+4),(x,y-1),(x+dx,y-6)]),FOLD[0],1.1)
-    ribbon(c,[(20,b-1),(w*.27,b-9),(w*.54,b-3),(w*.79,b-8),(w-20,b-2)],17,DARK,ruffle=1.2)
+    """Corkscrew pasta elevations, drawn as alternating overlapping flutes."""
+    w,h=c.size;b=h-27;rng=Random(58)
+    p=('#9a7b45','#cfad6a','#ecd090','#fff0bd')
+    for k,(u,ht,wd) in enumerate(((.20,.47,.108),(.42,.74,.125),(.65,.63,.12),(.82,.39,.085))):
+        x=w*u;length=h*ht;rad=w*wd;pitch=rad*.88
+        n=max(3,round(length/pitch));pitch=length/n;lean=rng.uniform(-rad*.60,rad*.6)
+        # A narrow common core ties each flute together; the silhouette is
+        # formed by its alternating diagonal flat blades.
+        c.line([(x,b),(x+lean,b-length)],p[1],rad*.36)
+        for j in range(n):
+            t=j/n;xc=x+lean*t;y=b-j*pitch;rr=rad*(1-.12*t)
+            side=1 if j%2 else -1
+            shape=[(xc-side*rr*.48,y-pitch*.16),(xc-side*rr*.44,y-pitch*.63),
+                   (xc+side*rr*.51,y-pitch*1.07),(xc+side*rr*.54,y-pitch*.55),
+                   (xc+side*rr*.16,y-pitch*.28)]
+            c.poly(curve(shape,closed=True),p[2],p[0],.9)
+            c.line(curve([(xc-side*rr*.35,y-pitch*.58),(xc,y-pitch*.72),(xc+side*rr*.43,y-pitch*.98)]),p[3],max(1.1,rr*.071))
+            c.line([(xc-side*rr*.31,y-pitch*.29),(xc+side*rr*.38,y-pitch*.63)],p[1],max(.85,rr*.052))
+        # The flat cut top and the irregular lower ends remain distinct.
+        c.line([(x+lean-rad*.16,b-length),(x+lean+rad*.16,b-length)],p[3],1.1)
+    for i,(u,v) in enumerate(((.18,.94),(.40,.94),(.62,.94),(.81,.94))):
+        x,y=w*u,h*v
+        c.poly([(x-12,y-7),(x+10,y-9),(x+14,y-1),(x-9,y+2)],p[1],p[0],.8)
 
 
 def shell(c, x, y, r, tilt=0., pal=GOLD):
