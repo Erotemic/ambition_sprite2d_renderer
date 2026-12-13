@@ -42,6 +42,55 @@ def tree(c, kind):
         crown_spread={'oak':1.55,'ash':1.30,'old_oak':1.65,'young':1.35}[kind])
 
 
+class _GrowthBrush(_TreeBrush):
+    """A frontal growth transform about the root, not a scene transform.
+
+    Wider crowns and leaning stems retain the same attachment points for
+    bark, roots, branches and foliage. Existing tree art is unchanged.
+    """
+    def __init__(self, canvas, x, foot, spread, lean):
+        super().__init__(canvas)
+        self.x, self.foot, self.spread, self.lean = x, foot, spread, lean
+
+    def _point(self, x, y):
+        return self.x + (x-self.x)*self.spread + (self.foot-y)*self.lean, y
+
+    def polygon(self, points, colour):
+        super().polygon([self._point(x,y) for x,y in points],colour)
+
+    def line(self, points, width, colour):
+        super().line([self._point(x,y) for x,y in points],width,colour)
+
+    def ellipse(self,x,y,rx,ry,colour):
+        x,y=self._point(x,y)
+        super().ellipse(x,y,rx*self.spread,ry,colour)
+
+
+def varied_tree(c, kind):
+    w,h=c.size; x=w/(2*h); foot=(h-20)/h
+    seed,height,width,bark,leaves,crown,spread,lean={
+        'spreading': (1337,.66,.067,(97,80,54),(83,119,63),1.80,1.26,.04),
+        'leaning': (1879,.78,.048,(92,78,58),(68,108,59),1.48,1.02,.32),
+        'beech': (2141,.83,.036,(133,125,101),(96,132,77),1.38,.90,-.07),
+    }[kind]
+    oak(_GrowthBrush(c,x,foot,spread,lean),Random(seed),x,foot,height,width,bark,leaves,
+        detail=2,crown_spread=crown)
+
+
+def irregular_stand(c):
+    """A mixed-age stand with intentional gaps and uneven crown heights."""
+    w,h=c.size; brush=_TreeBrush(c);foot=(h-20)/h
+    for seed,u,height,width,bark,leaves,crown in (
+        (3001,.12,.64,.029,(104,94,76),(81,115,67),1.39),
+        (3002,.26,.83,.039,(114,103,81),(92,126,77),1.31),
+        (3003,.47,.50,.020,(107,93,68),(104,137,79),1.34),
+        (3004,.69,.79,.038,(92,82,63),(68,106,61),1.43),
+        (3005,.85,.68,.028,(119,107,84),(88,123,72),1.38),
+    ):
+        oak(brush,Random(seed),w*u/h,foot,height,width,bark,leaves,
+            detail=0,crown_spread=crown)
+
+
 def stand(c, kind):
     w,h=c.size; brush=_TreeBrush(c)
     rng=Random(522 if kind=='edge' else 679)
@@ -245,6 +294,10 @@ GROUPS=(
     ('ash',(540,520),partial(tree,kind='ash'),'wood','backdrop'),
     ('old_oak',(650,540),partial(tree,kind='old_oak'),'wood','foreground'),
     ('young_tree',(380,390),partial(tree,kind='young'),'wood','backdrop'),
+    ('spreading_oak',(850,550),partial(varied_tree,kind='spreading'),'wood','foreground'),
+    ('leaning_oak',(850,560),partial(varied_tree,kind='leaning'),'wood','backdrop'),
+    ('beech',(610,560),partial(varied_tree,kind='beech'),'wood','backdrop'),
+    ('irregular_stand',(1440,480),irregular_stand,'wood','backdrop'),
     ('edge_stand',(1050,480),partial(stand,kind='edge'),'wood','backdrop'),
     ('deep_stand',(1260,470),partial(stand,kind='deep'),'wood','backdrop'),
     ('bough',(570,260),partial(branch,kind='bough'),'wood','foreground'),
