@@ -272,6 +272,15 @@ def look(name: str, **kw) -> None:
 
 
 look("classic", pal=palette(), head="round", torso="round", outfit="loincloth", eye="glow", sword="clean")
+# A civilian grower. Normal eyes and a tunic, not the raider costume.
+look("gherkin", head="bulb", torso="pot", outfit="tunic", eye="friendly",
+     eye_inset=.05, eye_socket_darkness=0., sleeve="cloth", sword="clean",
+     pal=palette(skin="#84B66A", skin_lt="#B5D697", skin_sh="#568447",
+                 skin_far="#659451", skin_far_sh="#486C3B", belly="#A4C87F",
+                 ear_in="#CF9980", cloth="#A77A3D", cloth_sh="#72512D",
+                 cloth_lt="#D0A764", eye="#343424", eye_glow="#FFFBEA",
+                 sclera="#FFF5D8", belt="#57432F"))
+
 look("raider", head="hook", torso="lean", outfit="tunic", sword="rusty", pal=palette(
     **_skin(H("#8E9F4C"), H("#AEBE66"), H("#6B7A36"), H("#6E7D3A"), H("#56632C"), H("#9FAE5C"), H("#1E1F14")),
     ear_in="#B5786B", cloth="#7B5233", cloth_sh="#5A3A23", cloth_lt="#97693F", eye="#F4D03F", eye_glow="#FFF4B8",
@@ -326,7 +335,7 @@ look("shaman", head="hook", torso="round", outfit="loincloth", hats=("feathers",
 #: Archetype tokens to looks, first match wins (``build_spec``).
 ARCHETYPE_LOOKS = [
     ("chieftain", "fretjaw"), ("chief", "fretjaw"), ("brute", "brute"), ("bruiser", "bruiser"), ("raider", "raider"),
-    ("squat", "squat"), ("shaman", "shaman"), ("bard", "bard"), ("drummer", "bard"), ("cave", "cave"), ("desert", "desert"),
+    ("gherkin", "gherkin"), ("squat", "squat"), ("shaman", "shaman"), ("bard", "bard"), ("drummer", "bard"), ("cave", "cave"), ("desert", "desert"),
     ("frost", "frost"), ("scout", "forest"), ("forest", "forest"),
 ]
 
@@ -583,6 +592,10 @@ class Painter:
             if L["eye"] == "glow":
                 p.ellipse((ex, ey), (2.6*eye_w, 3.6 * open_), pal["eye"], ink, 0.5)
                 p.ellipse((ex + 0.6*eye_w, ey - 1.0 * open_), (0.8*eye_w, 1.0 * open_), pal["eye_glow"])
+            elif L["eye"] == "friendly":
+                p.ellipse((ex, ey), (2.9*eye_w, 3.2*open_), pal["sclera"], ink, .45)
+                p.ellipse((ex+.6*eye_w,ey), (1.05*eye_w,1.65*open_), ink)
+                p.ellipse((ex+.25*eye_w,ey-.65*open_), (.43,.43), pal["eye_glow"])
             else:
                 r = 2.65 if kind == "brute" else 3.1
                 w = r*eye_w
@@ -601,8 +614,11 @@ class Painter:
                  (bx + 1.1, by - .7*heavy), (bx + 4.4, by + .8+.55*squint, True),
                  (bx + 3.7, by + 1.5+.55*squint), (bx - 3.8, by + .85)],
                 blend(pal['skin'],pal['skin_sh'],.72))
-        p.line([(bx - 3.9, by + .1), (bx - .8, by - .5), (bx + 4.1, by + 1.05+.55*squint)],
-               ink, .78 * heavy)
+        if L["eye"] == "friendly" and squint < .35:
+            p.line([(bx-3.4,by-.6),(bx-.5,by-1.45),(bx+3.5,by-.65)], ink, .65)
+        else:
+            p.line([(bx - 3.9, by + .1), (bx - .8, by - .5), (bx + 4.1, by + 1.05+.55*squint)],
+                   ink, .78 * heavy)
         self._paint_mouth(p, g, hs, kind, mouth)
         if "mustache" in L["hats"]:
             nx, ny = 13.0, 6.8
@@ -641,7 +657,7 @@ class Painter:
             p.inner([(ax + 5.5, ay - 0.1), (ax + 7.0, ay - 0.3), (ax + 7.0, ay + 0.8), (ax + 5.5, ay + 0.9)], pal["gold"], corner=True)
             return
         mid = ((ax + cx) / 2, (ay + cy) / 2 + 0.9)
-        p.line([(ax, ay), mid, (cx, cy)], ink, 0.85)
+        p.line([(ax, ay), mid, (cx, cy - (1.4 if self.L["eye"] == "friendly" else 0.))], ink, 0.85)
         # Underbite fangs over the lip.
         for tx, h in ((ax + 2.2, g["fangs"][0]), (cx - 2.0, g["fangs"][1])):
             ty = ay + (cy - ay) * ((tx - ax) / (cx - ax)) + 0.6

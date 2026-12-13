@@ -22,7 +22,7 @@ import math
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
-from typing import List, Sequence, Tuple
+from typing import Callable, List, Sequence, Tuple
 
 from PIL import Image, ImageDraw
 
@@ -840,7 +840,19 @@ def _paint_book(d: ImageDraw.ImageDraw, ox: float, oy: float, scale: float) -> N
     _line(d, [(ox+0.5,oy+3.0),(ox+6.0,oy+3.0)], INK, 0.5)
 
 
-def _draw_character(img: Image.Image, pose: Pose) -> None:
+@dataclass(frozen=True)
+class DuckCostume:
+    """Alternative body paint and equipment on the shared avian rig."""
+
+    name: str
+    paint_torso: Callable
+    paint_head: Callable
+    paint_bill: Callable
+    paint_gear: Callable
+    neck_color: RGBA = FEATHER
+
+
+def _draw_character(img: Image.Image, pose: Pose, costume: DuckCostume | None = None) -> None:
     """Richard Duckling as a rig: torso, wings, feet, neck, head, book and
     pointer are pieces painted once and placed; legs are fixed-length bones.
     The figure leans (or rolls) about ``LEAN_CENTER`` as a whole."""
@@ -862,8 +874,12 @@ def _draw_character(img: Image.Image, pose: Pose) -> None:
     # Far leg and foot.
     leg("far", q((-6.0, 20.0)), q((-7.0 - pose.stride * 0.58, 42.0)), 1.0, (2.1, 1.8), False)
 
-    # Tail, torso feather mass and academic clothes.
-    torso = _rig_piece(("torso", sy), (56, 62), (32, 30), lambda d: _paint_torso(d, 32, 30, sy))
+    def styled(key):
+        return key if costume is None else (costume.name,) + key
+
+    # Tail, torso feather mass and clothing.
+    torso_paint = _paint_torso if costume is None else costume.paint_torso
+    torso = _rig_piece(styled(("torso", sy)), (56, 62), (32, 30), lambda d: torso_paint(d, 32, 30, sy))
     fig.put(torso, (x0, y0), "torso")
 
     # Far wing.
@@ -881,19 +897,26 @@ def _draw_character(img: Image.Image, pose: Pose) -> None:
     leg("near", q((6.0, 20.0)), q((7.0 + pose.stride * 0.58, 42.0)), -1.0, (2.2, 1.9), True)
 
     # Neck, head and crest.
-    neck = _rig_piece(("neck",), (22, 26), (11, 13), lambda d: _ellipse(d, (11, 13), 9.0, 11.0, FEATHER, OUTLINE, 1.0))
+    neck_color = FEATHER if costume is None else costume.neck_color
+    neck = _rig_piece(styled(("neck",)), (22, 26), (11, 13), lambda d: _ellipse(d, (11, 13), 9.0, 11.0, neck_color, OUTLINE, 1.0))
     fig.put(neck, q((2.0, -18.0)), "neck")
     # The head is a base, an eye overlay, the mouth (when open), the upper
     # bill with the spectacles, and the jaw turned about its hinge.
     at = q((4.0, -31.0))
-    fig.put(_rig_piece(("head_base",), (64, 48), (20, 28), lambda d: _paint_head_base(d, 20, 28)), at, "head")
+    head_paint = _paint_head_base if costume is None else costume.paint_head
+    fig.put(_rig_piece(styled(("head_base",)), (64, 48), (20, 28), lambda d: head_paint(d, 20, 28)), at, "head")
     fig.put(_rig_piece(("eyes", pose.eye_closed), (64, 48), (20, 28), lambda d: _paint_eyes(d, 20, 28, pose.eye_closed)), at, "head_eyes")
     hinge = (at[0] + JAW_HINGE[0], at[1] + JAW_HINGE[1])
     jaw_turn = JAW_DEGREES * pose.beak_open
     if pose.beak_open > 0.35:
         fig.put(_rig_piece(("mouth",), (20, 12), (2, 4), lambda d: _paint_mouth(d, 2, 4)), hinge, "head_mouth", 0.5 * jaw_turn)
-    fig.put(_rig_piece(("bill_glasses",), (64, 48), (20, 28), lambda d: _paint_bill_and_glasses(d, 20, 28)), at, "head_bill")
+    bill_paint = _paint_bill_and_glasses if costume is None else costume.paint_bill
+    fig.put(_rig_piece(styled(("bill_glasses",)), (64, 48), (20, 28), lambda d: bill_paint(d, 20, 28)), at, "head_bill")
     fig.put(_rig_piece(("jaw",), (22, 10), (2, 3), lambda d: _paint_jaw(d, 2, 3)), hinge, "head_jaw", jaw_turn)
+
+    if costume is not None:
+        costume.paint_gear(fig, pose, near_tip)
+        return
 
     # Notebook held in front for blocking/casting interactions.
     if pose.book_front:

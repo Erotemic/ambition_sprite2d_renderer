@@ -399,6 +399,11 @@ def _paint_head(p,painter,g,yaw,blink,squint,dead,mouth,opposite):
         elif painter.L['eye']=='glow':
             p.ellipse(pos(ex,ey),(ew*hs,eh*hs),pal['eye'],ink,.45)
             p.ellipse(pos(ex+.5*ratio,ey-.8),(.7*ratio*hs,.85*hs),pal['eye_glow'])
+        elif painter.L['eye']=='friendly':
+            p.ellipse(pos(ex,ey),(ew*hs,eh*1.22*hs),pal['sclera'],ink,.45)
+            pupil=ex+(.52 if not front else -side*.20)*ratio
+            p.ellipse(pos(pupil,ey),(1.02*ratio*hs,1.55*hs),ink)
+            p.ellipse(pos(pupil-.3,ey-.6),(.40*ratio*hs,.42*hs),pal['eye_glow'])
         else:
             p.shape(P([(ex-ew,ey),(ex-ew*.45,ey-eh),(ex+ew*.9,ey-eh*.52),
                        (ex+ew,ey+.5),(ex+ew*.45,ey+eh*.78),(ex-ew*.55,ey+eh*.65)]),
@@ -409,8 +414,11 @@ def _paint_head(p,painter,g,yaw,blink,squint,dead,mouth,opposite):
         # Neutral brow has a mild slope; anger draws its inner end down.
         inner=1 if side<0 else -1
         by=ey-eh-.55
-        p.line(P([(ex-inner*(ew+.4),by-.3),(ex,by-.55),(ex+inner*(ew+.4),by+.45+.6*squint+(0.45 if kind=='brute' else 0.))]),
-               ink,1.1 if kind=='brute' else .80)
+        if painter.L['eye']=='friendly' and squint < .35:
+            p.line(P([(ex-ew,by-.4),(ex,by-1.2),(ex+ew,by-.4)]),ink,.65)
+        else:
+            p.line(P([(ex-inner*(ew+.4),by-.3),(ex,by-.55),(ex+inner*(ew+.4),by+.45+.6*squint+(0.45 if kind=='brute' else 0.))]),
+                   ink,1.1 if kind=='brute' else .80)
     p.shape(nose,pal['skin'],ink,.78,shade=pal['skin_sh'],light=pal['skin_lt'],d=(1.1,1.3))
     for x in ((-2.6,2.6) if front else (cx+4.3,cx+7.1)):
         p.ellipse(pos(x,2.45),(.72*hs,.46*hs),pal['skin_sh'])
@@ -425,7 +433,7 @@ def _paint_head(p,painter,g,yaw,blink,squint,dead,mouth,opposite):
         p.inner(cavity,pal['mouth'],clip=jaw)
         p.inner(P([(cx-jw*.48,y+drop*.62),(cx+jw*.53,y+drop*.57),(cx+jw*.42,y+drop+1),(cx-jw*.38,y+drop+1.0)]),
                 L.blend(pal['mouth'],pal['ear_in'],.65),clip=cavity)
-    else:p.line(P([(cx-jw,y),(cx,y+1.1),(cx+jw,y-.3)]),ink,.87)
+    else:p.line(P([(cx-jw,y-(.7 if painter.L["eye"]=="friendly" else 0.)),(cx,y+1.1),(cx+jw,y-(.9 if painter.L["eye"]=="friendly" else .3))]),ink,.87)
     for side in (-1,1):
         fang=3.9 if kind=='brute' else 2.0 if kind!='host' else 0.
         tx=cx+side*jw*.65;ty=y+drop+.35

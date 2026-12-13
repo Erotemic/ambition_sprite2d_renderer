@@ -915,6 +915,8 @@ class SideGoblinGenerator(CharacterGenerator):
     # --- the frame --------------------------------------------------------------------------
 
     def _render_highres(self, spec: GoblinSpec, animation: str, frame_index: int, frame_count: int, size: Tuple[int, int], background: Optional[Color], scale: int, p: GoblinPose, *, other_side: bool = False, anatomical_tracks: bool = False) -> Image.Image:
+        if spec.held_item.lower() == "none":
+            p = replace(p, wpn=0.0, grip=0.0)
         W, H = size[0] * scale, size[1] * scale
         bg = (0, 0, 0, 0) if background is None else background
         img = Image.new("RGBA", (W, H), bg)

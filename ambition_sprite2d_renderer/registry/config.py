@@ -30,6 +30,7 @@ RUNTIME_ADAPTER_CONFIG_STEMS: frozenset[str] = frozenset(
         "raid_enforcer",
         "goblin",
         "goblin_intro_raider",
+        "hobford_gherkin",
         # The forest spear's review config was a second config of one name
         # (deleted 2026-10-14); the game draws this one.
         "goblin_forest_spear",
