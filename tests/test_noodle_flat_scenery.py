@@ -132,3 +132,42 @@ def test_foam_is_registered_and_bubbles_are_translucent():
     assert not np.any(a[35:])
     bubbles=np.asarray(new.ART['noodle_flat_soda_bubble_cluster'].assemble())[...,3]
     assert np.count_nonzero((bubbles>25)&(bubbles<220))>100
+
+
+LASAGNA_TARGETS = {
+    'noodle_terrain_white_lasagna_cliff':'cliff',
+    'noodle_terrain_white_lasagna_ledge':'ledge',
+    'noodle_temple_lasagna_platform':'platform',
+    'noodle_temple_lasagna_staircase':'stairs',
+    'noodle_flat_lasagna_bank':'bank',
+    'noodle_flat_lasagna_bank_variant':'bank',
+    'noodle_flat_lasagna_broken_bank':'broken_bank',
+    'noodle_flat_lasagna_overhanging_bank':'overhanging_bank',
+}
+
+
+@pytest.mark.parametrize('name,kind',LASAGNA_TARGETS.items())
+def test_lasagna_ingredient_contrast_and_unchanged_outline(name,kind):
+    spec=REVISED[name][1] if name in REVISED else new.ART[name]
+    im=spec.assemble()
+    shape,_=flat.lasagna_profile(spec.size,kind)
+    reference=flat.Canvas(spec.size,super_scale=3)
+    reference.poly(shape,'#ffffff',None)
+    reference.line(shape,'#ffffff',.85,True)
+    assert np.array_equal(np.asarray(im)[...,3],np.asarray(reference.finish())[...,3])
+    # This guards the design's material contrast at a distant viewing scale;
+    # it is not a semantic image-recognition test.
+    for density in (1,3):
+        a=np.asarray(im.resize(tuple(max(1,n//density) for n in im.size),Image.Resampling.LANCZOS)).astype(np.int16)
+        r,g,b,alpha=a.transpose(2,0,1)
+        solid=alpha>=128
+        red=solid&(r>g+40)&(g<150)&(r>b+38)
+        cream=solid&(r>210)&(g>170)&(b>120)
+        assert red.sum()/solid.sum()>.21
+        assert cream.sum()/solid.sum()>.24
+        # At least two red filling courses with cream between them.
+        red_rows=red.sum(axis=1)>solid.sum(axis=1)*.42
+        cream_rows=cream.sum(axis=1)>solid.sum(axis=1)*.42
+        changes=np.flatnonzero(np.diff(red_rows.astype(np.int8),prepend=0)==1)
+        assert len(changes)>=2
+        assert any(cream_rows[a:b].any() for a,b in zip(changes,changes[1:]))
