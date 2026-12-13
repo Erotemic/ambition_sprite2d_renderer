@@ -6,16 +6,14 @@ Keep an independently placeable card's full logical frame; depth and occlusion
 are the scene author's responsibility.
 """
 from bisect import bisect_right
-from dataclasses import dataclass
-from functools import lru_cache, partial
+from functools import partial
 from math import ceil as math_ceil, cos, floor as math_floor, hypot, pi, sin
 from random import Random
-from typing import Callable
 
 from PIL import Image, ImageChops, ImageColor
 
 from ...authoring.common_draw import Canvas
-from ._incidental_prop_art import PropArt
+from ._flat_scenery_art import flat_art as _flat_art
 from ._scenery_surface_art import curve
 
 INK = '#66513b'
@@ -981,38 +979,8 @@ def soda_bubble_cluster(c):
         c.disk((x,y),.75,'#e7f3d7',None)
 
 
-@lru_cache(maxsize=128)
-def _frame(size,draw):
-    c=Canvas(size,super_scale=3)
-    draw(c)
-    im=c.finish()
-    bounds=im.getbbox()
-    if not bounds or min(bounds[:2])<=0 or bounds[2]>=size[0] or bounds[3]>=size[1]:
-        raise ValueError(f'Flat elevation clipped: {draw} {bounds} in {size}')
-    return im
-
-
-@dataclass(frozen=True)
-class FlatPropArt(PropArt):
-    painter: Callable | None = None
-
-    def preview_frame(self, density):
-        """Repaint in logical units. Do not change the publication frame size."""
-        if type(density) is not int or density not in (1,2,3):
-            raise ValueError('Flat preview density must be 1, 2 or 3')
-        if density==1:
-            return self.assemble()
-        c=Canvas(self.size,super_scale=2*density)
-        self.painter(c)
-        im=c.image.resize(tuple(n*density for n in self.size),Image.Resampling.LANCZOS)
-        bounds=im.getbbox()
-        if not bounds or min(bounds[:2])<=0 or bounds[2]>=im.width or bounds[3]>=im.height:
-            raise ValueError('Dense flat elevation clipped')
-        return im
-
-
 def flat_art(size,draw,material='food'):
-    return FlatPropArt(size,lambda:(_frame(size,draw),),material,painter=draw)
+    return _flat_art(size,draw,material)
 
 
 # Existing IDs and frame sizes stay stable. This table specifies only replacements.
