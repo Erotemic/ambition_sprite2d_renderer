@@ -188,11 +188,13 @@ def lasagna_block(c,x0,x1,h0,h1,d=34):
 
 def lasagna(c,steps=False):
     if steps:
-        # Build far/high step first so the lower step has a clear front edge.
-        for i in reversed(range(3)):
+        # The projection exposes front and right faces. The plinth is below
+        # the food, and each higher/rightward block occludes its left neighbor's
+        # internal right face. Paint back-to-front in that order.
+        box(c,-88,85,0,44,0,8,STONE)
+        for i in range(3):
             x0=-86+57*i; x1=x0+57
             lasagna_block(c,x0,x1,8,43+37*i,43)
-        box(c,-88,85,0,44,0,8,STONE)
     else:
         lasagna_block(c,-76,76,0,37,44)
 

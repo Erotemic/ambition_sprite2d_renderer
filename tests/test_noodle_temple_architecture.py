@@ -1,4 +1,6 @@
 """Art and publication contracts for the Spaghetti Temple architecture kit."""
+from functools import partial
+
 import numpy as np
 from PIL import Image
 import pytest
@@ -6,7 +8,7 @@ import yaml
 
 from ambition_sprite2d_renderer.registry.discovery import load_module_targets
 from ambition_sprite2d_renderer.targets.props import noodle_temple_architecture as props
-from ambition_sprite2d_renderer.targets.props.noodle_foodworks import raw
+from ambition_sprite2d_renderer.targets.props.noodle_foodworks import p, raw
 
 
 def test_registry():
@@ -70,3 +72,17 @@ def test_sheet_roundtrip(tmp_path):
     actual=np.asarray(restored); mask=pixels[...,3]>=128
     assert np.array_equal(actual[...,3]>=128,mask)
     assert np.array_equal(actual[mask],pixels[mask])
+
+
+def test_lasagna_staircase_occlusion():
+    # The base top and the lower steps' internal right faces overlap the
+    # projected front of the food. These pixels must belong to the food.
+    staircase = raw(partial(props.lasagna, steps=True))
+    for i in range(3):
+        x0 = -86 + 57 * i
+        block = raw(partial(props.lasagna_block, x0=x0, x1=x0 + 57,
+                            h0=8, h1=43 + 37 * i, d=43))
+        for dx in (8, 23, 40):
+            for h in (15, 23, 34):
+                xy = tuple(map(round, p(x0 + dx, 0, h)))
+                assert staircase.getpixel(xy) == block.getpixel(xy), (i, dx, h)
