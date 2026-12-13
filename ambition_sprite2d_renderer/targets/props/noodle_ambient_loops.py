@@ -2,11 +2,11 @@
 
 Reuse the castle-style liquid cap/body seam. Only the artwork changes with
 phase. Falling sheets tile in Y; existing runtime repeat_width is X-only.
-Architecture variants retain fixed frontal frames. Sway variants displace
-existing elevation artwork in XY, with attachment rows pinned.
+Architecture variants retain fixed frontal frames. Legacy V13 sway IDs
+remain valid, but now publish single-frame static copies of the original art.
 """
 from dataclasses import dataclass
-from functools import lru_cache, partial
+from functools import partial
 from math import pi, tau, sin
 from pathlib import Path
 from random import Random
@@ -173,44 +173,6 @@ def architecture(frame,density=1,*,kind):
     return c.image.resize(tuple(n*density for n in size),Image.Resampling.LANCZOS)
 
 
-# Keep the base authored art, not a new shape for each frame. Use a small
-# smooth row displacement, with pinned attachment rows and no alpha clipping.
-SWAY_BASES={
-    'willow_broad':(noodle_flat_scenery,'noodle_flat_willow_broad',True,3.2),
-    'willow_slender':(noodle_flat_scenery,'noodle_flat_willow_slender',True,3.7),
-    'curtain_front':(noodle_flat_scenery,'noodle_flat_curtain_front',False,4.8),
-    'curtain_rear':(noodle_flat_scenery,'noodle_flat_curtain_rear',False,3.5),
-    'hanging_tangle':(noodle_flat_scenery,'noodle_flat_hanging_tangle',False,4.3),
-    'hanging_bough':(noodle_flat_scenery,'noodle_flat_hanging_bough',False,3.2),
-    'drapery':(noodle_cavern_layers,'noodle_cavern_pasta_drapery',False,4.5),
-    'drapery_fine':(noodle_cavern_layers,'noodle_cavern_pasta_drapery_fine',False,3.8),
-}
-
-
-@lru_cache(maxsize=24)
-def _sway_base(name,density):
-    module,target,_,_=SWAY_BASES[name];spec=module.ART[target]
-    return spec.preview_frame(density)
-
-
-def sway(frame,density=1,*,name):
-    base=_sway_base(name,density);w,h=base.size
-    _,_,rooted,amp=SWAY_BASES[name];p=liquid._phase(frame)
-    rows=np.arange(h+1)/density;logical_h=h/density
-    q=np.clip((rows-24)/(logical_h-24),0,1)
-    if rooted:q=np.clip((logical_h-27-rows)/(logical_h-27),0,1)
-    delta=density*amp*q**1.5*np.sin(p-1.6*q)
-    # Pin top/root attachment and leave a safe transparent margin at each row.
-    alpha=np.asarray(base.getchannel('A'));mesh=[]
-    for y in range(h):
-        occupied=np.flatnonzero(alpha[y]);d0,d1=delta[y],delta[y+1]
-        if len(occupied):
-            lo=2-occupied[0];hi=w-3-occupied[-1]
-            d0,d1=np.clip((d0,d1),min(0,lo),max(0,hi))
-        mesh.append(((0,y,w,y+1),(-d0,y,-d1,y+1,w-d1,y+1,w-d0,y)))
-    return base.transform(base.size,Image.Transform.MESH,mesh,Image.Resampling.BICUBIC)
-
-
 @dataclass(frozen=True)
 class Spec:
     size:tuple[int,int]
@@ -218,6 +180,7 @@ class Spec:
     frame_ms:int=120
     repeat_width:float|None=None
     role:str='middle'
+    frame_count:int=FRAMES
     anchor:str='foot'
 
 
@@ -234,9 +197,30 @@ SPECS.update({
 })
 for kind,size in (('cascade',(188,216)),('terraces',(224,168)),('fountain',(192,192)),('vent',(160,192))):
     SPECS[f'noodle_soda_{kind}_animated']=Spec(size,partial(architecture,kind=kind))
-for name,(module,target,rooted,_) in SWAY_BASES.items():
-    role='middle' if rooted else ('backdrop' if name=='curtain_rear' else 'foreground')
-    SPECS[f'noodle_sway_{name}']=Spec(module.ART[target].size,partial(sway,name=name),240,role=role,anchor='foot' if rooted else 'top')
+
+# Preserve the IDs, logical frames, catalog roles and anchors from V13. This
+# is intentionally a compatibility migration, not a second foliage art kit.
+STATIC_COMPAT = {
+    'noodle_sway_willow_broad': (noodle_flat_scenery, 'noodle_flat_willow_broad', 'middle', 'foot'),
+    'noodle_sway_willow_slender': (noodle_flat_scenery, 'noodle_flat_willow_slender', 'middle', 'foot'),
+    'noodle_sway_curtain_front': (noodle_flat_scenery, 'noodle_flat_curtain_front', 'foreground', 'top'),
+    'noodle_sway_curtain_rear': (noodle_flat_scenery, 'noodle_flat_curtain_rear', 'backdrop', 'top'),
+    'noodle_sway_hanging_tangle': (noodle_flat_scenery, 'noodle_flat_hanging_tangle', 'foreground', 'top'),
+    'noodle_sway_hanging_bough': (noodle_flat_scenery, 'noodle_flat_hanging_bough', 'foreground', 'top'),
+    'noodle_sway_drapery': (noodle_cavern_layers, 'noodle_cavern_pasta_drapery', 'foreground', 'top'),
+    'noodle_sway_drapery_fine': (noodle_cavern_layers, 'noodle_cavern_pasta_drapery_fine', 'foreground', 'top'),
+}
+
+
+def static_vegetation(frame, density=1, *, art):
+    """Old frame requests resolve to the same image; only one frame is published."""
+    return art.assemble() if density == 1 else art.preview_frame(density)
+
+
+for name, (module, base, role, anchor) in STATIC_COMPAT.items():
+    art = module.ART[base]
+    SPECS[name] = Spec(art.size, partial(static_vegetation, art=art), 240,
+                       role=role, frame_count=1, anchor=anchor)
 
 
 def source_frame(target,row,index,density=1):
@@ -256,7 +240,7 @@ def target(name):
             if name.endswith('_body') or name.endswith('_sheet'):anchors['stack_top']={'x':w/2,'y':0.}
             if spec.anchor=='top':anchors['attachment']={'x':w/2,'y':0.}
             return {'anchors':anchors}
-        out=build_sheet(target=name,rows=[('idle',FRAMES,spec.frame_ms)],render_fn=lambda row,i,n:source_frame(name,row,i)[0],frame_size=spec.size,frame_meta_fn=meta,out_dir=Path(out_dir),auto_crop=False,trim=False,row_looping={'idle':True})
+        out=build_sheet(target=name,rows=[('idle',spec.frame_count,spec.frame_ms)],render_fn=lambda row,i,n:source_frame(name,row,i)[0],frame_size=spec.size,frame_meta_fn=meta,out_dir=Path(out_dir),auto_crop=False,trim=False,row_looping={'idle':spec.frame_count > 1})
         return [out[k] for k in ('canonical','canonical_transparent','spritesheet','yaml','ron','actor','preview')]
     return {'render':render}
 
