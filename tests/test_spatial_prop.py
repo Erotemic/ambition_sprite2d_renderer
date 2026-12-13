@@ -77,3 +77,54 @@ def test_staircase_has_exposed_risers_and_real_treads():
         assert max(p[1] for p in face.corners)-min(p[1] for p in face.corners)==30
     assert 'step-0/right' not in {f.name for f in model.surfaces}
     assert 'step-1/left' not in {f.name for f in model.surfaces}
+
+
+def test_sweep_is_closed_and_shares_vertex_normals():
+    from collections import Counter
+    from ambition_sprite2d_renderer.authoring.spatial_prop import sweep_tube
+    faces = sweep_tube('curve',[(0,0,0),(12,0,0),(24,4,3),(36,12,4)],
+                       [2,2.3,2.1,1.8],material(None,None),sides=8)
+    edges=Counter()
+    normals={}
+    for face in faces:
+        for i in range(3):
+            a,b=face.corners[i],face.corners[(i+1)%3]
+            edges[tuple(sorted((a,b)))]+=1
+            if '/span-' in face.name:
+                if a in normals:
+                    np.testing.assert_allclose(normals[a],face.normals[i])
+                normals[a]=face.normals[i]
+    assert set(edges.values())=={2}
+    assert len(faces)==64
+
+
+def test_sweep_rejects_invalid_paths_and_radii():
+    from ambition_sprite2d_renderer.authoring.spatial_prop import sweep_tube
+    with pytest.raises(ValueError,match='duplicate'):
+        sweep_tube('bad',[(0,0,0),(0,0,0)],1,material(None,None))
+    with pytest.raises(ValueError,match='radii'):
+        sweep_tube('bad',[(0,0,0),(1,0,0)],0,material(None,None))
+    with pytest.raises(ValueError,match='reverses'):
+        sweep_tube('bad',[(0,0,0),(1,0,0),(0,0,0)],1,material(None,None))
+
+
+def test_eroded_landing_has_closed_edges_and_unmodified_walk_plane():
+    from collections import Counter
+    model=build('lasagna_landing',1)
+    front=[f for f in model.surfaces if f.name.startswith('strata/front/')]
+    assert any(p[2]<108 for f in front for p in f.corners)
+    assert all(p[2]<=108 for f in front for p in f.corners)
+    # Every front triangle keeps the outward winding.
+    assert all(f.normal[2]>0 for f in front)
+    top=next(f for f in model.surfaces if f.name=='strata/top')
+    assert all(p[1]==0 for p in top.corners)
+    # The triangulated front is a connected panel. Its boundary vertices
+    # stay on the original edges of the cuboid, including the walking lip.
+    edges=Counter(tuple(sorted((f.corners[i],f.corners[(i+1)%3])))
+                  for f in front for i in range(3))
+    assert set(edges.values())=={1,2}
+    for edge,count in edges.items():
+        if count==1:
+            assert all(p[2]==108 for p in edge)
+            assert any(all(p[axis]==value for p in edge)
+                       for axis,value in ((0,-180),(0,180),(1,-270),(1,0)))

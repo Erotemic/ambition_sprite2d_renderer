@@ -3,9 +3,9 @@ from functools import lru_cache
 from random import Random
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
-from .spatial_prop import SpatialProp, Surface, cuboid, beam
+from .spatial_prop import SpatialProp, Surface, Triangle, cuboid, beam, sweep_tube
 
 
 def _coordinates(corners, density):
@@ -19,31 +19,51 @@ def _rgba(rgb):
     return Image.fromarray(np.uint8(np.clip(rgb,0,255))).convert('RGBA')
 
 
+def _noise(x, y, z, size, seed):
+    """Sample a continuous, seeded value field in local world coordinates."""
+    a,b,c = x/size,y/size,z/size
+    i,j,k = np.floor(a),np.floor(b),np.floor(c)
+    u,v,w = a-i,b-j,c-k
+    u,v,w = (t*t*(3-2*t) for t in (u,v,w))
+    value = np.zeros_like(x)
+    for dx in (0,1):
+        for dy in (0,1):
+            for dz in (0,1):
+                h = np.sin((i+dx)*127.1+(j+dy)*311.7+(k+dz)*74.7+seed*19.3)*43758.5453
+                value += (h-np.floor(h))*(u if dx else 1-u)*(v if dy else 1-v)*(w if dz else 1-w)
+    return value
+
+
 def lasagna(density=2):
-    """White lasagna: continuous strata on all sides, independent top material."""
+    """World-space baked pasta, cheese, ricotta and spinach strata."""
     def material(face,corners):
         xyz=_coordinates(corners,density); x,y,z=xyz.transpose(2,0,1)
-        # Position-based variation makes the layers meet at shared corners.
-        wave=2.4*np.sin(x*.055+z*.039)+1.1*np.sin(x*.12-z*.083)
-        grain=2.3*np.sin(x*1.63+z*.93+y*1.21)+1.8*np.sin(x*3.3-z*2.3+y*2.19)
+        broad=_noise(x,y,z,38,3); medium=_noise(x,y,z,9,7)
+        grain=_noise(x,y,z,1.65,11); pores=_noise(x,y,z,3.5,16)
         if face in ('top','bottom'):
-            rgb=np.zeros((*x.shape,3))+[231,202,132]
-            rgb+= (4*np.sin(x*.09)*np.cos(z*.08)+grain)[...,None]
-            # Baked cheese with small toasted spots and herb flakes.
-            im=_rgba(rgb); d=ImageDraw.Draw(im); rng=Random(209)
-            w,h=im.size
-            for _ in range(max(1,w*h//180)):
-                a,b=rng.randrange(w),rng.randrange(h); r=rng.uniform(.45,2.5)*density
-                color=rng.choice(['#c99b52','#e6b866','#f6dba0','#88904d','#a0a55a'])
-                d.ellipse((a-r,b-r*.5,a+r,b+r*.5),fill=color)
-            return im
-        # Vary filling width gently instead of repeating flat stripes.
-        phase=np.mod(y+wave+1.6*np.sin(x*.017-z*.04),23)
-        colors=np.array([[201,151,78],[236,201,125],[247,228,177],
-                         [102,128,70],[180,188,112],[232,212,157]],dtype=float)
-        ix=np.searchsorted([2.0,5.8,12.0,16.4,18.8],phase)
-        rgb=colors[ix]+grain[...,None]
-        rgb+= (2*np.sin(x*.14+z*.11))[...,None]
+            rgb=np.zeros((*x.shape,3))+[239,212,148]
+            rgb+=(25*(broad-.5)+11*(medium-.5)+8*(grain-.5))[...,None]
+            toasted=np.clip((medium+.32*broad-.8)*4,0,.75)
+            rgb=rgb*(1-toasted[...,None])+np.array([169,115,60])*toasted[...,None]
+            herbs=(pores>.77)&(grain>.49)
+            rgb[herbs]=[116,139,68]
+            pits=(pores<.20)&(grain<.45)
+            rgb[pits]-=[32,30,22]
+            return _rgba(rgb)
+        # Uneven strata meet at corners because their phase is a world field.
+        # The filling has broad pockets and smaller curds, not just stripes.
+        phase=np.mod(-y+2.2*np.sin(x*.035+z*.037)+5*(broad-.5)+2*(medium-.5),29)
+        colors=np.array([[229,192,116],[245,218,152],[250,231,185],
+                         [109,133,73],[192,194,124],[238,213,155],[191,139,73]],dtype=float)
+        ix=np.searchsorted([2.4,6.3,14.1,19.1,22.1,27.2],phase)
+        rgb=colors[ix].copy()
+        rgb+=(20*(broad-.5)+14*(medium-.5)+10*(grain-.5))[...,None]
+        filling=ix==2
+        curds=filling&(pores>.59); rgb[curds]+=np.array([5,10,18])
+        holes=filling&(pores<.24); rgb[holes]-=np.array([29,33,24])
+        leaves=(ix==3)&(medium>.58); rgb[leaves]-=[21,14,13]
+        edge=np.minimum.reduce([np.abs(phase-t) for t in (2.4,6.3,14.1,19.1,22.1,27.2)])
+        rgb-= (np.exp(-edge*edge/0.6)*9)[...,None]
         return _rgba(rgb)
     return material
 
@@ -59,21 +79,25 @@ def pasta(density=2):
 
 
 def bridge_deck(density=2):
-    """A tightly laid bed of transverse flat pasta strips."""
+    """Transverse fettuccine strips, gently irregular and pale gold."""
     def material(face,corners):
         xyz=_coordinates(corners,density);x,y,z=xyz.transpose(2,0,1)
-        phase=np.mod(x+280,14)
-        color=np.zeros((*x.shape,3))+[242,213,149]
-        # Narrow grooves trace the real transverse strips on both fascia and top.
-        edge=np.exp(-np.minimum(phase,14-phase)**2/1.1)
-        color-=edge[...,None]*[42,37,24]
-        rounded=5*np.sin(phase*np.pi/14)
-        color+=rounded[...,None]
-        color+=(3*np.sin(x*.32+z*.19)+2*np.sin(z*1.2+y*.5))[...,None]
-        if face in ('front','back'):
-            color-=np.mod(-y,7)[...,None]*.7
+        phase=np.mod(x+280+1.3*np.sin(z*.08+x*.017),11.2)
+        color=np.zeros((*x.shape,3))+[246,220,157]
+        edge=np.exp(-np.minimum(phase,11.2-phase)**2/.38)
+        color-=edge[...,None]*[34,30,23]
+        color+=(5*np.sin(phase*np.pi/11.2)+5*(_noise(x,y,z,9,12)-.5))[...,None]
         return _rgba(color)
     return material
+
+
+def _strand_texture(color, density):
+    """Subtle lengthwise color variation, without a painted highlight."""
+    n=64*density
+    v=np.linspace(0,1,n)
+    rgb=np.zeros((n,4,3))+color
+    rgb+=(2.5*np.sin(v*12)+1.5*np.sin(v*37))[:,None,None]
+    return _rgba(rgb)
 
 
 def _flat(color):
@@ -91,26 +115,47 @@ def make_bridge(density=2):
     for z in (-46,46):
         for y in (-17,-23):
             faces.extend(beam(f'runner-{z}-{y}',(-280,y,z),(280,y,z),3.5,material,8))
-    for z, height in ((-49,43),(49,23)):
+    rail_texture=_strand_texture([250,216,142],density)
+    for z, height in ((-49,43),(49,19)):
         for i,x in enumerate(range(-270,271,90)):
-            # Round pasta posts sit in small ceramic sockets.
-            faces.extend(beam(f'post-{z}-{i}',(x,-6,z),(x,height+3,z),3.4,material,8))
-            faces.extend(cuboid(f'collar-{z}-{i}',(x-5,0,z-5),(x+5,5,z+5),_flat('#c69e56'),omit=('bottom',)))
-            faces.extend(cuboid(f'cap-{z}-{i}',(x-3.5,height+2,z-3.5),(x+3.5,height+5,z+3.5),material))
-        # Slightly sloped spans form a shallow hanging noodle. Adjacent
-        # segments overlap at the bend so there is no gap in the silhouette.
-        for rail_h in ((height,height-12) if z<0 else (height,)):
-            for i,x in enumerate(range(-270,270,90)):
-                pts=[(x,rail_h,z),(x+22.5,rail_h-3.0,z),(x+67.5,rail_h-3.0,z),(x+90,rail_h,z)]
-                for j,(a,b) in enumerate(zip(pts,pts[1:])):
-                    a=np.array(a);b=np.array(b);v=b-a;v=v/np.linalg.norm(v)
-                    faces.extend(beam(f'rail-{z}-{rail_h}-{i}-{j}',a-v*.8,b+v*.8,2.6,material,8))
+            faces.extend(sweep_tube(f'post-{z}-{i}',[(x,-3,z),(x,height+4,z)],3.2,rail_texture,sides=8))
+            faces.extend(cuboid(f'collar-{z}-{i}',(x-4.5,0,z-4.5),(x+4.5,4,z+4.5),_flat('#c69e56'),omit=('bottom',)))
+        for rail_h in ((height,height-13) if z<0 else (height,)):
+            xs=np.linspace(-270,270,25)
+            points=[(x,rail_h-3.8*np.sin(np.pi*(x+270)/90)**2,z) for x in xs]
+            faces.extend(sweep_tube(f'rail-{z}-{rail_h}',points,2.3,rail_texture,sides=6))
     return SpatialProp('spaghetti_bridge',tuple(faces))
 
 
 def make_landing(density=2):
-    """Local origin is center of the walk surface, not bottom of a sprite."""
-    return SpatialProp('lasagna_landing',cuboid('strata',(-180,-270,-108),(180,0,108),lasagna(density)))
+    """Keep the walking surface flat. Recess the cliff faces below it."""
+    material=lasagna(density)
+    faces=[]
+    for face in cuboid('strata',(-180,-270,-108),(180,0,108),material):
+        if face.name.endswith(('/top','/bottom')):
+            faces.append(face)
+            continue
+        q=np.asarray(face.corners); normal=face.normal
+        rows,cols=8,10
+        vertices={}
+        for j in range(rows+1):
+            v=j/rows
+            for i in range(cols+1):
+                u=i/cols
+                pos=q[0]+u*(q[1]-q[0])+v*(q[3]-q[0])
+                if i not in (0,cols) and j not in (0,rows):
+                    x,y,z=pos
+                    recess=14*_noise(x,y,z,45,31)+5*_noise(x,y,z,17,22)
+                    # Keep the top lip and corners at the authored bounds.
+                    pos=pos-normal*recess*min(1,v*6)
+                vertices[i,j]=(tuple(pos),(u,v))
+        for j in range(rows):
+            for i in range(cols):
+                for k,inds in enumerate((((i,j),(i+1,j),(i+1,j+1)),
+                                         ((i,j),(i+1,j+1),(i,j+1)))):
+                    corners,uv=zip(*(vertices[ind] for ind in inds))
+                    faces.append(Triangle(f'{face.name}/{i}-{j}-{k}',corners,face.texture,uv))
+    return SpatialProp('lasagna_landing',tuple(faces))
 
 
 def make_stairs(density=2):
@@ -128,7 +173,65 @@ def make_stairs(density=2):
     return SpatialProp('lasagna_staircase',tuple(faces))
 
 
-MODELS={'spaghetti_bridge':make_bridge,'lasagna_landing':make_landing,'lasagna_staircase':make_stairs}
+def make_pasta_arch(density=2):
+    """A bundle of curved noodles. Individual strands have actual depth."""
+    faces=[]
+    for i in range(7):
+        rng=Random(112+i)
+        tex=_strand_texture([246+i%3*3,216+i%3*3,145+i%3*3],density)
+        theta=np.linspace(0,np.pi,36)
+        rx=207+11*(i%4-1.5); ry=295+10*(i%4-1.5)
+        z=-20+7*i
+        pts=[(rx*np.cos(t)+3*np.sin(t*5+i),ry*np.sin(t),z+6*np.sin(3*t+i*.9)) for t in theta]
+        faces.extend(sweep_tube(f'arch-{i}',pts,5.8+rng.uniform(-.5,.5),tex,sides=10))
+    return SpatialProp('pasta_arch',tuple(faces))
+
+
+def make_hanging_noodles(density=2, *, mirror=False):
+    """An irregular corner canopy of long, independently curved strands."""
+    faces=[]; rng=Random(822 if mirror else 831)
+    for i in range(9):
+        x=rng.uniform(-67,67); length=rng.uniform(105,255); z=rng.uniform(-42,42)
+        sway=rng.uniform(12,44); phase=rng.uniform(0,6.28)
+        t=np.linspace(0,1,19)
+        points=[(x+sway*np.sin(phase+v*4.4)*v, -length*v,
+                 z+18*np.sin(v*4.1+phase)*v) for v in t]
+        radius=rng.uniform(2.2,4.5)*(1-.15*t**4)
+        color=[rng.randint(239,251),rng.randint(204,225),rng.randint(132,158)]
+        faces.extend(sweep_tube(f'hanging-{i}',points,radius,_strand_texture(color,density),sides=8))
+    return SpatialProp('hanging_noodles_right' if mirror else 'hanging_noodles_left',tuple(faces))
+
+
+def make_draped_noodles(density=2):
+    """A loose draped bundle, with varied sag and cross-plane curvature."""
+    faces=[]; rng=Random(114)
+    for i in range(8):
+        sag=rng.uniform(24,85); z=rng.uniform(-25,25)
+        points=[(-155+310*t, -sag*np.sin(np.pi*t)+7*np.sin(5*t+i),
+                 z+13*np.sin(t*4+i)) for t in np.linspace(0,1,22)]
+        faces.extend(sweep_tube(f'drape-{i}',points,rng.uniform(2.1,3.6),
+                               _strand_texture([248,218,151],density),sides=6))
+    return SpatialProp('draped_noodles',tuple(faces))
+
+
+def make_soda_lake(density=2):
+    """A broad horizontal water surface with world-space ripples and foam."""
+    def water(_,corners):
+        xyz=_coordinates(corners,density*.45); x,y,z=xyz.transpose(2,0,1)
+        broad=_noise(x,y,z,86,8); ripple=np.sin(z*.19+3*_noise(x,y,z,58,12)+.35*np.sin(x*.08))
+        rgb=np.zeros((*x.shape,3))+[67,135,130]
+        rgb+=(23*(broad-.5)+5*ripple)[...,None]
+        glint=(ripple>.94)&(_noise(x,y,z,29,18)>.58)
+        rgb[glint]+=[24,40,34]
+        return _rgba(rgb)
+    q=((-750,0,-650),(750,0,-650),(750,0,220),(-750,0,220))
+    return SpatialProp('soda_lake',(Surface('water',q,water('top',q),two_sided=True),))
+
+
+MODELS={'spaghetti_bridge':make_bridge,'lasagna_landing':make_landing,'lasagna_staircase':make_stairs,
+        'pasta_arch':make_pasta_arch,'hanging_noodles_left':make_hanging_noodles,
+        'hanging_noodles_right':lambda density:make_hanging_noodles(density,mirror=True),
+        'draped_noodles':make_draped_noodles,'soda_lake':make_soda_lake}
 
 
 @lru_cache(maxsize=12)
