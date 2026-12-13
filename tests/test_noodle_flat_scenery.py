@@ -1,0 +1,103 @@
+"""Head-on scenery: preserve logical frames, planar construction and publication."""
+import importlib
+import numpy as np
+import pytest
+import yaml
+from PIL import Image
+
+from ambition_sprite2d_renderer.registry.discovery import load_module_targets
+from ambition_sprite2d_renderer.targets.props import _noodle_flat_art as flat
+from ambition_sprite2d_renderer.targets.props import noodle_flat_scenery as new
+
+MODULES=('noodle_temple_terrain','noodle_temple_architecture','noodle_scenery_layers','noodle_flora')
+MODS=[importlib.import_module('ambition_sprite2d_renderer.targets.props.'+m) for m in MODULES]
+REVISED={name:(mod,mod.ART[name]) for mod in MODS for name in mod.ART if name in flat.REVISIONS}
+
+
+def test_registry_ownership():
+    assert REVISED.keys()==flat.REVISIONS.keys()
+    assert len(REVISED)==sum(n in flat.REVISIONS for m in MODS for n in m.ART)
+    assert {t.name for t in load_module_targets('props','noodle_flat_scenery')}==set(new.ART)
+    assert not (set(new.ART)&set(REVISED))
+    assert set(new.ROLES)==set(new.ART)
+
+
+@pytest.mark.parametrize('name', sorted(set(REVISED)|set(new.ART)))
+def test_frame_roundtrip(name,tmp_path):
+    mod,spec=REVISED[name] if name in REVISED else (new,new.ART[name])
+    im=spec.assemble();a=np.asarray(im);alpha=a[...,3]
+    assert im.size==spec.size and alpha.max()==255
+    assert not alpha[[0,-1],:].any() and not alpha[:,[0,-1]].any()
+    flat._frame.cache_clear()
+    assert im.tobytes()==spec.assemble().tobytes()
+    mod.TARGETS[name]['render'](tmp_path)
+    meta=yaml.safe_load((tmp_path/f'{name}_spritesheet.yaml').read_text())
+    assert (meta['frame_width'],meta['frame_height'])==spec.size
+    row,=meta['rows']; rect,=row['rects']
+    x,y,w,h=(rect[k] for k in ('x','y','w','h'))
+    with Image.open(tmp_path/meta['image']) as atlas:
+        reconstructed=Image.new('RGBA',spec.size)
+        reconstructed.paste(atlas.crop((x,y,x+w,y+h)),tuple(rect.get('off',(0,0))))
+    b=np.asarray(reconstructed);mask=alpha>=128
+    assert np.array_equal(b[...,3]>=128,mask)
+    assert np.array_equal(b[mask],a[mask])
+
+
+@pytest.mark.parametrize('kind', ('cliff','ledge','platform','stairs','bank'))
+def test_planar_treads(kind):
+    profile,crown=flat.lasagna_profile((240,184),kind)
+    assert all(x==u or y==v for (x,y),(u,v) in zip(crown,crown[1:]))
+    assert profile[:len(crown)]==crown
+    assert all(0<x<240 and 0<y<184 for x,y in profile)
+
+
+@pytest.mark.parametrize('target', ('noodle_terrain_natural_macaroni_arch','noodle_terrain_grand_gateway','noodle_temple_macaroni_archway'))
+def test_arch_openings_are_clear(target):
+    im=REVISED[target][1].assemble();w,h=im.size
+    assert np.asarray(im)[h//2:h-8,w//2-8:w//2+8,3].max()==0
+
+
+def test_bridge_shared_walking_line():
+    a,b,c=[np.asarray(REVISED['noodle_layer_bridge_'+role][1].assemble())[...,3]>=128 for role in ('rear','middle','front')]
+    assert a.shape==b.shape==c.shape
+    assert abs(int(np.where(a)[0].max())-int(np.where(c)[0].max()))<=1
+    assert np.where(b)[0].min()<=np.where(a)[0].max()<np.where(b)[0].max()
+    assert np.where(a)[0].min()<np.where(c)[0].min()
+
+
+def test_polished_lasagna_walk_edge_and_erosion():
+    # All terrain lip endpoints and treads are still aligned to V5.
+    for kind,top in [('cliff',10),('ledge',13),('bank',12),('platform',12)]:
+        shape,crown=flat.lasagna_profile((240,184),kind)
+        assert crown == [(9,top),(231,top)]
+        assert max(y for _,y in shape)==177
+    shape,crown=flat.lasagna_profile((240,184),'cliff')
+    assert len(shape)>20
+    a=np.asarray(new.ART['noodle_flat_lasagna_bank'].assemble())
+    b=np.asarray(new.ART['noodle_flat_lasagna_bank_variant'].assemble())
+    assert np.array_equal(a[...,3]>=128,b[...,3]>=128)
+    assert not np.array_equal(a,b)
+
+
+def test_new_fringe_cards_leave_open_space():
+    for name in ('hanging_tangle','root_fringe'):
+        a=np.asarray(new.ART['noodle_flat_'+name].assemble())[...,3]
+        assert .02 < np.count_nonzero(a>=128)/a.size < .55
+        assert not np.any(a[-3:])
+    assert new.ROLES['noodle_flat_cavern_recess']=='backdrop'
+    assert new.ROLES['noodle_flat_cavern_buttress']=='backdrop'
+
+
+def test_willow_variants_and_dense_source():
+    original=REVISED['noodle_flora_spaghetti_willow'][1]
+    trees=[original,new.ART['noodle_flat_willow_slender'],new.ART['noodle_flat_willow_broad']]
+    masks=[np.asarray(t.assemble())[...,3]>=128 for t in trees]
+    assert all(t.size==(248,216) for t in trees)
+    assert all(mask[190:210,100:150].any() for mask in masks)
+    assert all(not np.array_equal(a,b) for i,a in enumerate(masks) for b in masks[i+1:])
+    for t in [original,REVISED['noodle_layer_bridge_middle'][1]]:
+        dense=t.preview_frame(2)
+        assert dense.size==tuple(n*2 for n in t.size)
+        assert t.preview_frame(1).tobytes()==t.assemble().tobytes()
+        assert not np.array_equal(np.asarray(dense),np.asarray(t.assemble().resize(dense.size)))
+        with pytest.raises(ValueError):t.preview_frame(0)

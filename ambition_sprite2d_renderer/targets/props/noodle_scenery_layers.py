@@ -19,7 +19,7 @@ from .noodle_temple_architecture import PASTA, TOAST, CHEESE, FIZZ, FOAM
 # Distance-dependent material values, not baked depth of field.
 FAR = ('#677e72','#8e9a76','#b3ba8c','#d4d4a4')
 MID = ('#a06b35','#c9944d','#edc578','#fff1b4')
-NEAR = ('#694a32','#a57339','#d6a455','#ffe1a0')
+NEAR = ('#806841','#ae955e','#d8ba7c','#f5dfa7')
 ROOT = ('#695a3b','#9c8a4c','#c2b56c','#f4df9e')
 LEAF = ('#36563e','#64874b','#98b763','#d3dd93')
 BRASS = ('#785632','#bb8a48','#e9c179','#fff2ba')
@@ -28,12 +28,13 @@ YELLOW = ('#a36c21','#e5aa2c','#ffdb58','#fff4a2')
 
 
 def strand(c, pts, width, pal=MID):
+    # Flat colored strands. A gentle centered highlight, no hard brown
+    # outline, projected sidewall, or offset gloss beyond the silhouette.
     path=curve(pts)
-    c.line(path,pal[0],width+1.2)
-    c.line(path,pal[1],width)
-    c.line([(x-.16*width,y-.15*width) for x,y in path],pal[2],max(.7,width*.47))
-    c.line([(x-.30*width,y-.24*width) for x,y in path],pal[3],max(.5,width*.105))
-    c.disk(path[-1],max(.6,width*.39),pal[2],pal[0],.65)
+    c.line(path,pal[1],width+.35)
+    c.line(path,pal[2],max(.6,width*.78))
+    if width>=2.4:
+        c.line(path,pal[3],max(.45,width*.20))
 
 
 def rib(c, x, y, r=5, pal=BRASS):
@@ -197,8 +198,8 @@ def flowers(c,layer):
         bloom(c,x+dx,151-h,r)
         if layer==2 and i%2==0:
             a,b=x+dx,151-h
-            c.poly([(a-4,b-3),(a+3,b-5),(a+6,b-2),(a-2,b)],'#fff0ad','#9f702a',.6)
-            c.poly([(a-2,b),(a+6,b-2),(a+6,b+2),(a-2,b+4)],'#e7b74b','#9f702a',.6)
+            c.box((a,b),4.4,3.2,'#fce6a0','#c89b4e',.6,r=.7)
+            c.line([(a-3,b-1.9),(a+3,b-1.9)],'#fff3be',.65)
 
 
 def foam(c,layer):
@@ -298,4 +299,7 @@ for kind in ('swoop','coil','tassel','wavy_strand'):
     name=f'noodle_layer_loose_{kind}';fn=partial(loose,kind=kind)
     ART[name]=PropArt((164,96),lambda f=fn:(frame((164,96),f),),'food')
     ROLES[name]='middle'
+# Flat elevation revisions preserve the existing target IDs and logical frames.
+from ._noodle_flat_art import revise as _revise_flat
+_revise_flat(ART)
 TARGETS=targets(ART)

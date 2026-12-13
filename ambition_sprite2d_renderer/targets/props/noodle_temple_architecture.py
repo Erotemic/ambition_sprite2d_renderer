@@ -542,4 +542,7 @@ for size,material,variants in GROUPS:
     peers=tuple(fn for _,fn in variants)
     for name,draw in variants:
         ART['noodle_temple_'+name]=registered(size,draw,peers,material)
+# Flat elevation revisions preserve the existing target IDs and logical frames.
+from ._noodle_flat_art import revise as _revise_flat
+_revise_flat(ART)
 TARGETS=targets(ART)

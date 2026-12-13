@@ -1,0 +1,693 @@
+"""Noodle scenery drawn as orthographic elevations in logical sprite pixels.
+
+All constructions live in XY. There is no projection helper, depth coordinate,
+receding face, or ground shadow. Material highlights belong to the object.
+Keep an independently placeable card's full logical frame; depth and occlusion
+are the scene author's responsibility.
+"""
+from dataclasses import dataclass
+from functools import lru_cache, partial
+from math import cos, hypot, pi, sin
+from random import Random
+from typing import Callable
+
+from PIL import Image, ImageChops
+
+from ...authoring.common_draw import Canvas
+from ._incidental_prop_art import PropArt
+from ._scenery_surface_art import curve
+
+INK = '#66513b'
+PASTA = ('#b28a4d', '#d9b66f', '#efd38d', '#fff0ba')
+CHEESE = ('#a68450', '#d6bc80', '#f0dba5', '#fff0c9')
+RICOTTA = ('#a79b75', '#c9c3a4', '#e8e4cc', '#fff3d7')
+HERB = ('#4c613b', '#69804a', '#8b9d5b', '#b2bf79')
+STONE = ('#405957', '#6c8980', '#a0b2a0', '#d1d5b9')
+TEAL = ('#355d60', '#578787', '#8ab4a7', '#cae4c6')
+GOLD = ('#8c683d', '#c29450', '#e7bb71', '#ffdfa0')
+FAR = ('#49635e', '#69857b', '#91a18b', '#b5c0a5')
+NEAR = ('#85704a', '#ac935d', '#d8b978', '#f2dba2')
+
+
+def rect(c, x0, y0, x1, y1, color, edge=None, width=1):
+    c.poly([(x0,y0),(x1,y0),(x1,y1),(x0,y1)],color,edge,width)
+
+
+def arc(cx,cy,rx,ry,a=pi,b=2*pi,n=72):
+    return [(cx+rx*cos(a+(b-a)*i/n),cy+ry*sin(a+(b-a)*i/n)) for i in range(n+1)]
+
+
+def line2(c, pts, width, pal=PASTA):
+    """Soft rounded strand with shading in its own frontal silhouette.
+
+    The core stays on the centerline. No offset cast shadow, side plane or
+    hard dark stroke that would make a cooked noodle look like a wooden rod.
+    """
+    c.line(pts,pal[1],width+.35)
+    c.line(pts,pal[2],max(.55,width*.78))
+    if width>=2.4:
+        c.line(pts,pal[3],max(.46,width*.23))
+
+
+def clip(c, layer, shape):
+    # Composite at the source supersampling resolution, before filtering.
+    mask=Canvas(c.size,super_scale=c.s)
+    mask.poly(shape,'#ffffff',None)
+    layer.image.putalpha(ImageChops.multiply(layer.image.getchannel('A'),mask.image.getchannel('A')))
+    c.image.alpha_composite(layer.image)
+
+
+def emblem(c,x,y,r=9,pal=GOLD):
+    c.disk((x,y),r,pal[1],pal[0],1.2)
+    c.disk((x,y),r-2,pal[2],pal[3],.8)
+    for j in (-1,0,1):
+        pts=[(x+i*r/10,y+j*r*.24+sin(i*.58)*r*.09) for i in range(-6,7)]
+        c.line(pts,pal[0],max(.7,r*.105))
+
+
+def lasagna_profile(size, kind='cliff'):
+    """Closed side elevation. Every tread is horizontal; no drawn top plane."""
+    w,h=size; l,r=9,w-9; b=h-7
+    if kind=='stairs':
+        y=(h-18, h*.68, h*.43, 12)
+        # Three treads over a common grounded foundation.
+        a=l+(r-l)/3; d=l+2*(r-l)/3
+        crown=[(l,y[1]),(a,y[1]),(a,y[2]),(d,y[2]),(d,y[3]),(r,y[3])]
+        return crown+[(r,b),(l,b)], crown
+    top=10 if kind=='cliff' else (13 if kind=='ledge' else 12)
+    if kind in ('cliff','ledge','bank'):
+        crown=[(l,top),(r,top)]
+        # Eroded sides; preserve the exact walk edge and do not shift strata
+        # diagonally with elevation. These notches are silhouette, not facets.
+        right=[(r,b*.18),(r-2,b*.27),(r-12,b*.32),(r-9,b*.39),(r-2,b*.45),(r-4,b*.53),(r-14,b*.62),(r-10,b*.69),(r-4,b*.76),(r-9,b*.84),(r-6,b)]
+        left=[(l+4,b),(l+2,b*.88),(l+13,b*.79),(l+9,b*.71),(l+3,b*.65),(l+10,b*.51),(l+5,b*.44),(l+1,b*.39),(l+8,b*.26),(l,top)]
+        if kind=='ledge':
+            right=[(r,b-9),(r-5,b)]; left=[(l+5,b),(l,b-8)]
+        return crown+right+left,crown
+    crown=[(l,top),(r,top)]
+    return crown+[(r,b),(l,b)],crown
+
+
+def lasagna(c,kind='cliff',seed=31):
+    w,h=c.size; shape,crown=lasagna_profile(c.size,kind)
+    rng=Random(seed)
+    c.poly(shape,'#cdbb8b',None)
+    d=Canvas(c.size,super_scale=c.s)
+    # Independent uneven sheets. Material islands are clipped to each filling
+    # band, then the complete drawing is clipped to the orthographic outline.
+    xs=list(range(3,w-2,2)); period=17 if h>=100 else 13
+    y=h-8; k=0
+    while y>0:
+        gap=rng.uniform(.78,1.30)*period
+        phase=rng.uniform(0,2*pi); freq=rng.uniform(.035,.085)
+        def wave(x):
+            return y+1.3*sin(x*freq+phase)+.65*sin(x*.19+k*1.7)
+        lower=[(x,wave(x)+gap*.24) for x in xs]
+        upper=[(x,wave(x)-gap*.70) for x in xs]
+        band=upper+lower[::-1]
+        d.poly(band,rng.choice(('#e1d6b3','#d7cba7','#e8debd')),None)
+        fill=Canvas(c.size,super_scale=c.s)
+        # Wider, irregular bands of actual spinach alternate with ricotta.
+        # Break the continuous green near cheese-rich pockets instead of
+        # printing one fixed stripe across every cliff.
+        if k%3!=1:
+            seg=0
+            while seg<w:
+                span=rng.uniform(22,76); phase2=rng.uniform(0,2*pi)
+                stop=min(w-4,seg+span)
+                if stop>seg+3:
+                    xx=list(range(round(seg),round(stop)+1,2))
+                    def spread(x):
+                        # Rounded end lobes rather than squared-off spinach bars.
+                        t=max(0.,min(1.,(x-seg)/max(1.,stop-seg)))
+                        return min(1.,(sin(pi*t)*2.5)**.65)
+                    top=[(x,wave(x)-gap*(.27+(.23+.10*sin(x*.14+phase2))*spread(x))) for x in xx]
+                    bot=[(x,wave(x)-gap*(.27-(.23+.08*sin(x*.17+phase2))*spread(x))) for x in xx]
+                    fill.poly(top+bot[::-1],rng.choice(('#75834e','#819058','#8d9a60')),None)
+                    fill.line([(x,yy+.6) for x,yy in top],'#a1aa6c',.65)
+                seg+=span+rng.uniform(3,13)
+        # Spinach folds in ricotta, not continuous identical green stripes.
+        for j in range(max(4,w//15)):
+            x=rng.uniform(4,w-4); yy=wave(x)-gap*rng.uniform(.1,.56)
+            rx=rng.uniform(2.5,8); ry=rng.uniform(1.2,max(1.8,gap*.21))
+            col=rng.choice(('#667749','#7e8d51','#8d9b5d','#a5a96b','#f6ebce') if k%3!=1 else ('#9da46d','#f3e7c7','#d0c49e','#f6ebce'))
+            pts=[(x+rx*cos(t*2*pi/12)*(1+rng.uniform(-.15,.15)),yy+ry*sin(t*2*pi/12)) for t in range(12)]
+            fill.poly(pts,col,None)
+            if col!='#f6ebce':
+                fill.line([(x-rx*.6,yy+.4),(x,yy-ry*.45),(x+rx*.55,yy+.5)],'#acb47a',.65)
+        for j in range(max(8,w//5)):
+            x=rng.uniform(4,w-4); yy=wave(x)-gap*rng.uniform(-.1,.65)
+            rr=rng.uniform(.45,1.6)
+            fill.oval((x,yy),rr,rr*rng.uniform(.6,1.2),rng.choice(('#f5ebcf','#c4b795','#eddec0')),None)
+        clip(d,fill,band)
+        # A wavy sheet edge is a narrow ribbon in XY. Individual creases and
+        # broken browned sections follow it rather than imply a receding face.
+        path=[(x,wave(x)-gap*.70) for x in xs]
+        d.line(path,'#ac8149',4.5 if h>=100 else 3.8)
+        d.line(path,rng.choice(('#e7c582','#edcf91','#dfb777')),3.35 if h>=100 else 2.7)
+        d.line([(x,yy-.48) for x,yy in path],'#f9e3ad',.75)
+        for j in range(max(4,w//8)):
+            x=rng.uniform(10,w-10); yy=wave(x)-gap*.70
+            d.line([(x,yy-.1),(x+.7,yy+.9)],'#c49962',.65)
+        y-=gap;k+=1
+    clip(c,d,shape)
+    c.line(shape,'#8d744d',.85,True)
+    # The walk line remains horizontal and exactly registered to V5.
+    cap=Canvas(c.size,super_scale=c.s)
+    for (x0,y0),(x1,y1) in zip(crown,crown[1:]):
+        if y0!=y1:
+            cap.line([(x0,y0),(x1,y1)],'#b58c51',1.8)
+            continue
+        path=[(x,y0+2+sin(x*.17)*.8+sin(x*.39)*.37) for x in range(round(x0),round(x1)+1,2)]
+        cap.line(path,'#c19353',6.3)
+        cap.line([(x,yy+.6) for x,yy in path],'#f0d89c',4.4)
+        cap.line([(x,yy-.6) for x,yy in path],'#fff0c8',.85)
+        for j in range(max(2,int((x1-x0)/5))):
+            x=rng.uniform(x0+2,x1-2); yy=y0+rng.uniform(1.7,4.5)
+            cap.oval((x,yy),rng.uniform(.5,1.55),rng.uniform(.4,.9),rng.choice(('#b98a4a','#a3a06b','#f9e9b7')),None)
+    clip(c,cap,shape)
+
+
+def cracker(c):
+    w,h=c.size; l,r=8,w-8; bottom=h-7
+    for i in range(3):
+        y=bottom-(i+1)*14
+        pts=[(l,y+1),(r,y+1),(r-1,y+14),(l+2,y+14)]
+        c.poly(pts,PASTA[2],PASTA[0],1.1)
+        c.line([(l+2,y+2),(r-2,y+2)],CHEESE[3],1)
+        for x in range(l+8,r-3,13):
+            c.disk((x,y+7+(i%2)),1.15,PASTA[0],None)
+
+
+def column_at(c,x,top,bottom,width,spiral=False,pal=STONE):
+    """Symmetric frontal shaft and stacked rectangular mouldings."""
+    w=width; l=x-w*.26;r=x+w*.26
+    shaft_top=top+23;shaft_bottom=bottom-23
+    rect(c,l,shaft_top,r,shaft_bottom,pal[1],pal[0],1)
+    # Flat vertical fluting. Highlights have no convergence or visible top.
+    for j in range(5):
+        a=l+(j+.5)*(r-l)/5
+        c.line([(a,shaft_top+3),(a,shaft_bottom-3)],pal[2] if j in (1,2,3) else pal[0],max(.7,w*.036))
+    if spiral:
+        for y in range(round(shaft_top+8),round(shaft_bottom-4),16):
+            pts=curve([(l+1,y),(x,y-3),(r-1,y-7)])
+            line2(c,pts,3.2,GOLD)
+    else:
+        for i,y in enumerate(range(round(shaft_top+20),round(shaft_bottom),24)):
+            c.line([(l+1,y),(r-1,y)],pal[0],.8)
+    for y in (shaft_top+3,shaft_bottom-4):
+        rect(c,x-w*.32,y-3,x+w*.32,y+3,GOLD[1],GOLD[0])
+        c.line([(x-w*.30,y-2),(x+w*.30,y-2)],GOLD[3],.8)
+    # Every moulding is a horizontal face in the elevation plane.
+    for y0,y1,hw,color in ((top,top+7,.45,pal[2]),(top+7,top+14,.38,GOLD[1]),(top+14,shaft_top,.33,pal[1]),
+                            (shaft_bottom,bottom-15,.33,pal[1]),(bottom-15,bottom-8,.38,GOLD[1]),(bottom-8,bottom,.45,pal[2])):
+        rect(c,x-w*hw,y0,x+w*hw,y1,color,pal[0],1)
+        c.line([(x-w*hw+1,y0+1),(x+w*hw-1,y0+1)],pal[3],.8)
+
+
+def column(c,spiral=False):
+    w,h=c.size;column_at(c,w/2,9,h-7,w-10,spiral)
+
+
+def arch_ring(c,cx,cy,rx,ry,width,pal=PASTA,segmented=False):
+    outer=arc(cx,cy,rx,ry); inner=arc(cx,cy,rx-width,ry-width)
+    c.poly(outer+inner[::-1],pal[2],pal[0],1.15)
+    # Decorative concentric linework is all on the front face.
+    c.line(arc(cx,cy,rx-2,ry-2),pal[3],1.35)
+    c.line(arc(cx,cy,rx-width+2,ry-width+2),pal[1],1.5)
+    if segmented:
+        for k in range(1,13):
+            t=pi+k*pi/13
+            a=(cx+rx*cos(t),cy+ry*sin(t));b=(cx+(rx-width)*cos(t),cy+(ry-width)*sin(t))
+            c.line([a,b],pal[0],1.3)
+    else:
+        for k in range(1,5):
+            off=width*k/5
+            points=[]
+            for j in range(105):
+                t=pi+pi*j/104
+                delta=.45*sin(t*13+k)+.35*sin(t*24-k)
+                points.append((cx+(rx-off+delta)*cos(t),cy+(ry-off+delta)*sin(t)))
+            c.line(points,pal[1],.9)
+            # Rounded, softly lit strands separated by narrow seams.
+            core=[(cx+(rx-off+width/10)*cos(pi+pi*j/104),cy+(ry-off+width/10)*sin(pi+pi*j/104)) for j in range(105)]
+            c.line(core,pal[3],.85)
+            for j in range(5+k%2,99,25+k):
+                c.line(core[j:j+5],pal[3],1.2)
+        rng=Random(451)
+        for _ in range(max(9,int(rx*.18))):
+            t=rng.uniform(pi+.035,2*pi-.035);off=rng.uniform(4,width-4)
+            a=cx+(rx-off)*cos(t);b=cy+(ry-off)*sin(t)
+            c.disk((a,b),rng.uniform(.45,.8),pal[1],None)
+
+
+def archway(c,kind='natural'):
+    w,h=c.size; x=w/2; b=h-7; top=14; rx=w/2-13
+    if kind=='natural':
+        y=b-3; ry=y-top
+        arch_ring(c,x,y,rx,ry,31 if w>230 else 26)
+        # The feet are flat front profiles. No ellipse or side reveal.
+        for s in (-1,1):
+            xx=x+s*(rx-15)
+            c.poly([(xx-17,b),(xx-15,b-14),(xx+13,b-14),(xx+18,b)],PASTA[2],PASTA[0],1)
+    else:
+        y=round(h*.57);ry=y-top
+        pal=STONE if kind=='gateway' else PASTA
+        thick=28 if kind=='gateway' else 25
+        for s in (-1,1):
+            xx=x+s*(rx-thick/2)
+            column_at(c,xx,y-7,b,thick+12,pal=STONE)
+        arch_ring(c,x,y,rx,ry,thick,pal,segmented=(kind=='gateway'))
+        for off in (2,thick-2):
+            c.line(arc(x,y,rx-off,ry-off),GOLD[2],2.2)
+        emblem(c,x,top+thick*.54,9)
+
+
+def lantern(c):
+    w,h=c.size; x=w/2;y=h-21
+    # Flat sconce elevation, symmetric bracket and a rectangular glass case.
+    rect(c,x-9,18,x+9,31,STONE[1],STONE[0])
+    c.line([(x,31),(x,44)],GOLD[0],3)
+    c.poly([(x-12,y-27),(x,y-34),(x+12,y-27)],GOLD[2],GOLD[0],1)
+    rect(c,x-11,y-27,x+11,y+9,GOLD[1],GOLD[0],1)
+    rect(c,x-7,y-23,x+7,y+5,'#ffdc89',GOLD[0],.8)
+    rect(c,x-4,y-20,x+4,y+2,'#fff1ae')
+    c.line([(x,y-23),(x,y+5)],GOLD[1],.8)
+    rect(c,x-13,y+9,x+13,y+14,GOLD[2],GOLD[0])
+
+
+def woven_fascia(c, l, r, y, height):
+    """Interlace frontal fettuccine ribbons and narrow spaghetti ties."""
+    rng=Random(287)
+    count=max(5,round(height/4.3))
+    gap=height/count
+    pal=('#a88b52','#cdb47b','#efd99e','#fff0c2')
+    # The horizontal lip is the walk edge. All ribbons stay in XY.
+    rect(c,l,y+1,r,y+height-1,'#a98a52',None)
+    def strand(x,j):
+        return y+(j+.5)*gap+.38*sin(x*.16+j*1.1)
+    def ribbon(j, start, end):
+        pts=[(x,strand(x,j)) for x in range(round(start),round(end)+1)]
+        color=pal if j%3 else ('#b2985d','#d2bd83','#ead49a','#f7e8ba')
+        line2(c,pts,gap*.91,color)
+    for j in range(count):
+        ribbon(j,l+1,r-1)
+    # Each tie changes sides at the next row. Paint the upper strand again
+    # at alternate crossings. No dark rectangular timber bands.
+    for i,x in enumerate(range(round(l+8),round(r-4),12)):
+        dx=rng.uniform(-.7,.7)
+        def tie(yy):
+            return x+dx+1.7*sin((yy-y)*pi/gap+i*pi)+.07*(yy-y)
+        pts=[(tie(yy),yy) for yy in range(round(y+1),round(y+height))]
+        line2(c,pts,2.7,('#927646','#b09960','#dac086','#f4e1ad'))
+        for j in range(count):
+            if (j+i)%2==0:
+                yy=strand(x,j); tx=tie(yy)
+                ribbon(j,max(l+1,tx-3),min(r-1,tx+3))
+    # Rounded twisted pasta binding at each end, and the straight lip.
+    for x in (l+2,r-2):
+        for off in (-1.1,1.1):
+            line2(c,[(x+off,y+1),(x+off,y+height-1)],2.5,pal)
+    line2(c,[(l,y+1.6),(r,y+1.6)],3.1,pal)
+    line2(c,[(l,y+height-1.8),(r,y+height-1.8)],2.9,pal)
+
+
+def pasta_rail(c,l,r,y,*,rear=True):
+    """Two cooked strands twist around one another between tied supports."""
+    rail=y-(25 if rear else 10)
+    pal=PASTA if rear else ('#a58750','#bc9e63','#e2c88c','#f4dfac')
+    posts=list(range(round(l),round(r)+1,34))
+    if posts[-1]!=round(r):posts.append(round(r))
+    for x in posts:
+        for dx in (-.95,.95):
+            line2(c,curve([(x+dx,y),(x+dx-.6,rail+5),(x+dx,rail)]),1.9,pal)
+        # A small pasta knot, not a square wooden post cap.
+        line2(c,curve([(x-2.3,rail+3),(x-3,rail-.7),(x,rail-2.2),(x+3,rail-.7),(x+2.3,rail+3)]),1.35,pal)
+    for off in ((0,10) if rear else (0,)):
+        def center(x):return rail+off+.7*sin(x*.14)
+        for phase in (0,pi):
+            line2(c,[(x,center(x)+.85*sin(x*.34+phase)) for x in range(round(l),round(r)+1)],1.8,pal)
+        # The crossing changes which strand is above. Keep the weave small.
+        for i,x in enumerate(range(round(l+4),round(r-3),9)):
+            phase=0 if i%2 else pi
+            line2(c,[(xx,center(xx)+.85*sin(xx*.34+phase)) for xx in range(x-2,x+3)],1.7,pal)
+
+
+def bridge_piece(c,role):
+    w,h=c.size;l=24;r=w-24; y=111
+    if role=='deck':
+        woven_fascia(c,l,r,y,24)
+    else:
+        pasta_rail(c,l,r,y,rear=role=='rear')
+
+
+def bridge_full(c,deck_only=False):
+    w,h=c.size;l=12;r=w-12;y=h-50 if deck_only else h-57
+    if not deck_only:
+        pasta_rail(c,l,r,y,rear=True)
+    woven_fascia(c,l,r,y,42 if deck_only else 32)
+    if not deck_only:
+        for x in (l+7,r-7):
+            rect(c,x-6,16,x+6,h-7,STONE[1],STONE[0],1)
+            rect(c,x-9,16,x+9,23,GOLD[2],GOLD[0])
+            for yy in range(30,h-14,19):c.line([(x-5,yy),(x+5,yy)],STONE[0],.8)
+            rect(c,x-10,h-13,x+10,h-7,STONE[2],STONE[0])
+
+
+def basin(c,x,y,width,height,pal=STONE):
+    # Front of a bowl/trough, not a top-view ellipse. Waterline is straight.
+    hw=width/2
+    pts=[(x-hw,y),(x+hw,y),(x+hw*.90,y+height*.45),(x+hw*.65,y+height),(x-hw*.65,y+height),(x-hw*.90,y+height*.45)]
+    c.poly(pts,pal[1],pal[0],1.25)
+    for j in (1,2):
+        c.line([(x-hw*(1-j*.12),y+height*j/3),(x+hw*(1-j*.12),y+height*j/3)],pal[2],1)
+    rect(c,x-hw,y-4,x+hw,y+4,pal[2],pal[0],1)
+    c.line([(x-hw+2,y-4),(x+hw-2,y-4)],'#beebcc',2)
+
+
+def fizz_stream(c,x,y0,y1,width,seed=0):
+    rng=Random(seed)
+    for j in range(7):
+        a=x-width/2+width*j/6
+        c.line([(a+sin(y*.1+j)*1.8,y) for y in range(round(y0),round(y1)+1,2)],(113,202,184,70+j*9),2.3)
+    for i in range(max(5,int((y1-y0)/2))):
+        yy=rng.uniform(y0,y1);xx=x+rng.uniform(-width*.46,width*.46);r=rng.uniform(.7,2.5)
+        c.disk((xx,yy),r,(176,235,207,30),(216,252,226,195),.7)
+
+
+def soda(c,kind='terraces',active=True):
+    w,h=c.size;x=w/2;b=h-7
+    if kind=='terraces':
+        # Each bowl has a separate frontal silhouette, linked by visible falls.
+        # Narrow frontal risers connect the tiers.
+        for top,bot,ww in ((46,77,w*.19),(96,b-29,w*.26)):
+            rect(c,x-ww/2,top,x+ww/2,bot,STONE[1],STONE[0],1)
+        for i,(y,ww) in enumerate(((27,w*.43),(77,w*.61),(b-29,w*.84))):
+            basin(c,x,y,ww,24 if i<2 else 28)
+            if i<2: fizz_stream(c,x,y+4,(77,b-29)[i],ww*.33,50+i)
+    elif kind=='cascade':
+        rect(c,x-w*.11,38,x+w*.11,b-23,STONE[1],STONE[0],1)
+        basin(c,x,20,w*.72,25)
+        fizz_stream(c,x,26,b-26,w*.40,17)
+        basin(c,x,b-26,w*.83,26)
+    else:
+        # Low cistern supports the bowl at the original spring height.
+        rect(c,x-w*.29,b-63,x+w*.29,b-4,STONE[1],STONE[0],1)
+        rect(c,x-w*.32,b-12,x+w*.32,b,STONE[2],STONE[0],1)
+        for yy in (b-46,b-29,b-15):c.line([(x-w*.27,yy),(x+w*.27,yy)],STONE[0],.9)
+        basin(c,x,b-77,w*.86,29)
+        if active:
+            for s in (-1,1):
+                pts=curve([(x,b-81),(x+s*10,40),(x+s*36,59),(x+s*41,b-79)])
+                c.line(pts,(137,224,198,150),3.5)
+                c.line(pts,(222,253,220,210),.9)
+            rng=Random(7)
+            for _ in range(20):
+                xx=x+rng.uniform(-40,40);yy=rng.uniform(24,b-82);r=rng.uniform(1.5,4)
+                c.disk((xx,yy),r,(149,212,196,45),(205,242,217,180),.85)
+        # Both states retain identical pedestal pixels.
+        basin(c,x,b-77,w*.86,29)
+
+
+def tapered_noodle(c, points, root, tip, pal=PASTA):
+    """Paint a taper along a flat path, with rounded ends and soft color."""
+    path=curve(points)
+    def outline(factor):
+        left=[];right=[]
+        for i,(x,y) in enumerate(path):
+            u=i/(len(path)-1); radius=(root+(tip-root)*u)*factor/2
+            ax,ay=path[max(0,i-1)]; bx,by=path[min(len(path)-1,i+1)]
+            dx,dy=bx-ax,by-ay; length=max(1e-6,hypot(dx,dy))
+            nx,ny=-dy/length,dx/length
+            left.append((x+nx*radius,y+ny*radius));right.append((x-nx*radius,y-ny*radius))
+        return left+right[::-1]
+    for factor,color in ((1,pal[1]),(.78,pal[2]),(.28,pal[3])):
+        c.poly(outline(factor),color,None)
+        c.disk(path[-1],max(.35,tip*factor/2),color,None)
+
+
+def willow(c,variant='standard'):
+    """A frontal tree made of forked, hanging pasta bundles.
+
+    Each tree has its own grounded silhouette. Place separate trees at
+    separate depths rather than requiring separated pieces to align.
+    """
+    w,h=c.size; x=w/2;b=h-7
+    seeds={'standard':73,'slender':119,'broad':234}
+    rng=Random(seeds[variant])
+    spread={'standard':1.,'slender':.69,'broad':1.12}[variant]
+    lean={'standard':-7.,'slender':13.,'broad':-12.}[variant]
+    def at(dx,y):return (x+dx*spread+lean*(1-y/b),y)
+    shadow=('#a89963','#bba96e','#d8c38a','#e9d7a3')
+    warm=('#b79a5d','#ceb079','#e7cc90','#f9e6b6')
+    # Four main limbs. Each group has attached drooping branches, with gaps
+    # between them. Differing paths make the crown asymmetric and organic.
+    limbs=[[(0,b-48),(-15,118),(-40,69),(-77,53),(-90,72)],
+           [(0,b-75),(-13,94),(-31,47),(-52,29),(-68,43)],
+           [(-3,b-81),(9,95),(30,40),(59,22),(81,46)],
+           [(5,b-47),(29,119),(60,85),(88,74),(92,95)]]
+    if variant=='broad':
+        limbs[1]=[(0,b-75),(-19,96),(-39,53),(-65,39),(-85,58)]
+        limbs[3]=[(5,b-47),(27,126),(52,94),(76,85),(88,112)]
+    elif variant=='slender':
+        limbs[0]=[(0,b-48),(-10,128),(-31,87),(-65,63),(-80,84)]
+        limbs[2]=[(-3,b-81),(8,88),(25,32),(52,17),(69,37)]
+    # First paint the rear branches and the drooping clusters attached to
+    # their paths. No floating crown or uniform row of vertical stalks.
+    for i,limb in enumerate(limbs):
+        pts=[at(*p) for p in limb]; path=curve(pts)
+        tapered_noodle(c,pts,8.5 if i%2==0 else 7,2.2,shadow if i%2==0 else warm)
+        n=14 if variant!='slender' else 10
+        for j in range(n):
+            u=.35+.61*j/(n-1)+rng.uniform(-.014,.014); a=path[min(len(path)-1,round(u*(len(path)-1)))]
+            xx,yy=a; sign=-1 if i<2 else 1
+            length=min(b-23-yy,rng.uniform(42,125)*(1-.16*abs(xx-x)/100))
+            sway=rng.uniform(-18,18); end=max(17,min(w-17,xx+sway+sign*7))
+            side=max(16,min(w-16,xx+sign*rng.uniform(4,15)))
+            points=[a,(side,yy+length*.22),((side+end)/2+sway*.15,yy+length*.60),(end,yy+length)]
+            tapered_noodle(c,points,rng.uniform(1.9,3.5),rng.uniform(.9,1.6),shadow if j%3==0 else warm)
+    # Several thick cooked strands twist into the trunk and fork. This is a
+    # flat profile with a grounded root flare, not a timber cylinder.
+    for j in range(6):
+        dx=(j-2.5)*3.4
+        pts=[(x+dx*1.65,b-2),at(dx,181),at(dx*.75-3,140),at(dx*.62+1,119),at(dx*.4+5,105)]
+        tapered_noodle(c,pts,5.8,2.6,shadow if j%3==0 else warm)
+    for i,limb in enumerate(limbs):
+        for off in (-1.6,1.6):
+            pts=[at(px+off,py+off*.6) for px,py in limb]
+            tapered_noodle(c,pts,3.8,1.1,warm)
+    for side in (-1,1):
+        for i in range(3):
+            end=x+side*(19+i*10)
+            tapered_noodle(c,[(x+side*(6+i),b-21-i*4),(x+side*(13+i*5),b-7),(end,b-2-i*.6)],4.3-i*.5,1.2,warm)
+
+
+def hanging_bough(c):
+    """A broad flat cooked-noodle canopy lobe with an attached top edge."""
+    w,h=c.size;rng=Random(54)
+    for cluster,(cx,top) in enumerate(((w*.22,15),(w*.50,22),(w*.78,13))):
+        for j in range(9):
+            x=cx+(j-4)*4.2; length=rng.uniform(h*.34,h*.76)
+            end=max(14,min(w-14,x+rng.uniform(-24,24)))
+            tapered_noodle(c,[(x,top),(x+(end-x)*.2,top+length*.23),(end+5*sin(j),top+length*.7),(end,top+length)],rng.uniform(2.0,4.8),rng.uniform(1.1,2.1),NEAR if j%3==0 else PASTA)
+
+
+def cavern_overhang(c):
+    """A broad, quiet irregular cave silhouette, open below the contour."""
+    w,h=c.size;rng=Random(905)
+    knots=[(8,8),(w-8,8),(w-8,14),(w*.94,h*.19),(w*.88,h*.69),(w*.73,h*.48),(w*.64,h*.57),(w*.52,h*.27),(w*.39,h*.37),(w*.30,h*.64),(w*.16,h*.49),(w*.06,h*.21),(8,14)]
+    # Do not smooth the rectangular top corners. The exposed contour alone
+    # has scallops and shallow broken strata.
+    edge=curve(knots[2:]); shape=knots[:2]+edge
+    c.poly(shape,'#304945',None)
+    layer=Canvas(c.size,super_scale=c.s)
+    for j in range(5):
+        y=16+j*h*.12
+        pts=[(x,y+7*sin(x*.026+j*.66)+3*sin(x*.072+j)) for x in range(8,w-7,3)]
+        layer.line(pts,'#405c51',2.3)
+        for _ in range(5):
+            a=rng.randrange(15,w-58);b=min(w-8,a+rng.randrange(14,48))
+            layer.line([(x,y-1+7*sin(x*.026+j*.66)+3*sin(x*.072+j)) for x in range(a,b,3)],'#617768',.8)
+    clip(c,layer,shape)
+
+
+def cavern(c,kind='rear'):
+    w,h=c.size; rng=Random(31 if kind=='rear' else 57)
+    pal=FAR if kind=='rear' else STONE
+    if kind=='rear':
+        # A continuous silhouette with an open central hall below the crown.
+        pts=[(7,7),(w-7,7),(w-7,h-7)]+curve([(w*.80,h-7),(w*.76,h*.56),(w*.68,h*.39),(w*.57,h*.29),(w*.43,h*.31),(w*.32,h*.38),(w*.24,h*.54),(w*.20,h-7)])+[(7,h-7)]
+    else:
+        pts=[(7,7),(w-7,7)]+curve([(w-7,h*.40),(w*.86,h*.32),(w*.75,h*.24),(w*.62,h*.25),(w*.5,h*.19),(w*.37,h*.25),(w*.24,h*.24),(w*.12,h*.36),(7,h*.48)])
+    c.poly(pts,pal[0],None)
+    d=Canvas(c.size,super_scale=c.s)
+    for k in range(8):
+        y=10+k*h/7+rng.uniform(-9,9)
+        d.line([(x,y+7*sin(x*.025+k*.8)+3*sin(x*.083)) for x in range(5,w-4,4)],pal[1],2.7)
+        # Short discontinuous accents leave large quiet areas.
+        for j in range(4):
+            start=rng.randrange(12,w-65); end=min(w-8,start+rng.randrange(20,60))
+            d.line([(x,y-1+7*sin(x*.025+k*.8)+3*sin(x*.083)) for x in range(start,end,3)],pal[2],.7)
+    for _ in range(w*h//650):
+        x=rng.uniform(8,w-8);y=rng.uniform(8,h-8)
+        d.disk((x,y),rng.uniform(.5,1.7),pal[1],None)
+    clip(c,d,pts)
+    c.line(pts,pal[0],1.2,True)
+
+
+def curtain(c,role='near'):
+    w,h=c.size; rng=Random(671 if role=='near' else 6711)
+    pal=NEAR if role=='near' else FAR
+    for side in (-1,1):
+        n=10 if role=='near' else 17
+        for j in range(n):
+            u=j/max(1,n-1)
+            x=w/2+side*(w*.19+u*w*.265)+rng.uniform(-6,6)
+            x=max(15,min(w-15,x));y=12+rng.uniform(0,9)
+            length=rng.uniform(h*.16,h*(.64 if role=='near' else .82))*(.55+u*.45)
+            bend=rng.uniform(-45,45)
+            end=max(13,min(w-13,x+bend))
+            mid=max(13,min(w-13,x-bend*.25))
+            pts=curve([(x,y),(mid,y+length*.28),(end-bend*.28,y+length*.65),(end,y+length)])
+            line2(c,pts,rng.uniform(1.25,3.5) if role=='near' else rng.uniform(.85,2.5),pal if j%4 else CHEESE)
+
+
+def hanging_tangle(c):
+    """An irregular asymmetric group of loose cooked noodles, flat in XY."""
+    w,h=c.size; rng=Random(884)
+    for j in range(18):
+        x=rng.uniform(w*.12,w*.63); y=rng.uniform(13,24)
+        length=rng.uniform(h*.21,h*.86); end=rng.uniform(w*.12,w*.82)
+        a=rng.uniform(w*.11,w*.84); b=rng.uniform(w*.12,w*.78)
+        pts=curve([(x,y),(a,y+length*.24),(b,y+length*.55),(end,y+length)])
+        line2(c,pts,rng.uniform(1.8,4.5),NEAR if j%4 else PASTA)
+    for j in range(4):
+        x=25+j*11
+        pts=curve([(x,16),(x+24,47),(x+68,58),(x+81,41),(x+61,26)])
+        line2(c,pts,2.0+j*.18,PASTA)
+
+
+def root_fringe(c):
+    """Small separated clusters of dangling pasta rooted at a common edge."""
+    w,h=c.size; rng=Random(900)
+    for center in (w*.18,w*.42,w*.72,w*.84):
+        for k in range(rng.randrange(3,6)):
+            x=center+rng.uniform(-12,12); length=rng.uniform(h*.23,h*.66)
+            dx=rng.uniform(-12,12)
+            end=max(10,min(w-10,x+dx))
+            pts=curve([(x,12),(x+dx*.25,12+length*.25),(end-dx*.15,12+length*.70),(end,12+length)])
+            line2(c,pts,rng.uniform(1.35,3.0),NEAR if k%3 else PASTA)
+        x=center-5
+        pts=curve([(x,14),(x-5,28),(x+8,35),(x+15,26),(x+10,16)])
+        line2(c,pts,1.9,PASTA)
+
+
+def recess(c):
+    """Distant shadowed opening as a flat silhouette, not a painted tunnel."""
+    w,h=c.size; x=w/2; b=h-8
+    edge=[(w*.07,b),(w*.09,h*.53),(w*.16,h*.31),(w*.27,h*.16),(w*.43,h*.09),(w*.55,h*.07),(w*.74,h*.18),(w*.88,h*.43),(w*.93,b)]
+    contour=curve(edge)
+    c.poly(contour+[(w*.93,b),(w*.07,b)],'#223d3e',None)
+    c.line(contour,'#47645a',2)
+    # Vertical fractures remain wholly in the frontal surface.
+    for j in range(4):
+        t=w*(.15+.23*j); y=h*.60+(j%2)*h*.09
+        c.line([(t,y),(t+5,y+10),(t+1,y+19)],'#36564e',1.4)
+
+
+def buttress(c):
+    """Asymmetric cavern edge card with eroded layers and open right side."""
+    w,h=c.size; rng=Random(112)
+    side=[(10,10),(w*.78,10),(w*.69,h*.16),(w*.59,h*.24),(w*.66,h*.35),(w*.49,h*.49),(w*.55,h*.58),(w*.36,h*.72),(w*.44,h*.83),(w*.32,h-8),(10,h-8)]
+    c.poly(side,'#304a43',None)
+    d=Canvas(c.size,super_scale=c.s)
+    for k in range(12):
+        y=12+k*(h-24)/12; phase=rng.uniform(0,6)
+        pts=[(x,y+4*sin(x*.04+phase)+2*sin(x*.13+k)) for x in range(8,w-7,3)]
+        d.line(pts,'#405d50',3.2)
+        d.line([(x,yy-1) for x,yy in pts],'#587264',.9)
+    clip(c,d,side)
+
+
+def water_bank(c,front=False):
+    w,h=c.size; y=18; bottom=h-7; rng=Random(7)
+    pts=[(x,y+2.5*sin(x*.05)+1.5*sin(x*.19)) for x in range(7,w-6,3)]
+    if pts[-1][0]!=w-7:pts.append((w-7,y))
+    shape=pts+[(w-7,bottom),(7,bottom)]
+    c.poly(shape,'#477f7d' if front else '#527f78',None)
+    d=Canvas(c.size,super_scale=c.s)
+    d.line(pts,'#a4d3b8',2.0)
+    for _ in range(54):
+        x=rng.uniform(10,w-15); yy=rng.uniform(y+3,bottom-4);l=rng.uniform(4,28)
+        d.line([(x,yy),(min(w-8,x+l),yy)],rng.choice(('#61958b','#6b9f91','#78aa97')),rng.uniform(.5,1.1))
+    for _ in range(20):
+        x=rng.uniform(10,w-10); yy=y+rng.uniform(-1,4);r=rng.uniform(.75,2.4)
+        d.disk((x,yy),r,'#b6ddbb',None)
+    clip(c,d,shape)
+
+
+@lru_cache(maxsize=128)
+def _frame(size,draw):
+    c=Canvas(size,super_scale=3)
+    draw(c)
+    im=c.finish()
+    bounds=im.getbbox()
+    if not bounds or min(bounds[:2])<=0 or bounds[2]>=size[0] or bounds[3]>=size[1]:
+        raise ValueError(f'Flat elevation clipped: {draw} {bounds} in {size}')
+    return im
+
+
+@dataclass(frozen=True)
+class FlatPropArt(PropArt):
+    painter: Callable | None = None
+
+    def preview_frame(self, density):
+        """Repaint in logical units. Do not change the publication frame size."""
+        if type(density) is not int or density not in (1,2,3):
+            raise ValueError('Flat preview density must be 1, 2 or 3')
+        if density==1:
+            return self.assemble()
+        c=Canvas(self.size,super_scale=2*density)
+        self.painter(c)
+        im=c.image.resize(tuple(n*density for n in self.size),Image.Resampling.LANCZOS)
+        bounds=im.getbbox()
+        if not bounds or min(bounds[:2])<=0 or bounds[2]>=im.width or bounds[3]>=im.height:
+            raise ValueError('Dense flat elevation clipped')
+        return im
+
+
+def flat_art(size,draw,material='food'):
+    return FlatPropArt(size,lambda:(_frame(size,draw),),material,painter=draw)
+
+
+# Existing IDs and frame sizes stay stable. This table specifies only replacements.
+REVISIONS={
+ 'noodle_terrain_white_lasagna_cliff':partial(lasagna,kind='cliff'),
+ 'noodle_terrain_white_lasagna_ledge':partial(lasagna,kind='ledge'),
+ 'noodle_terrain_cracker_ledge':cracker,
+ 'noodle_terrain_natural_macaroni_arch':archway,
+ 'noodle_terrain_grand_gateway':partial(archway,kind='gateway'),
+ 'noodle_terrain_spiral_column':partial(column,spiral=True),
+ 'noodle_terrain_soda_spring_terraces':soda,
+ 'noodle_terrain_soda_cascade':partial(soda,kind='cascade'),
+ 'noodle_terrain_soda_vent_quiet':partial(soda,kind='vent',active=False),
+ 'noodle_terrain_soda_vent_fizzing':partial(soda,kind='vent',active=True),
+ 'noodle_temple_lasagna_platform':partial(lasagna,kind='platform'),
+ 'noodle_temple_lasagna_staircase':partial(lasagna,kind='stairs'),
+ 'noodle_temple_macaroni_archway':partial(archway,kind='temple'),
+ 'noodle_temple_column':column,
+ 'noodle_temple_wall_lantern':lantern,
+ 'noodle_temple_spaghetti_bridge':bridge_full,
+ 'noodle_temple_spaghetti_bridge_deck':partial(bridge_full,deck_only=True),
+ 'noodle_layer_bridge_rear':partial(bridge_piece,role='rear'),
+ 'noodle_layer_bridge_middle':partial(bridge_piece,role='deck'),
+ 'noodle_layer_bridge_front':partial(bridge_piece,role='front'),
+ 'noodle_flora_spaghetti_willow':willow,
+}
+
+
+def revise(art):
+    """Replace a source module's affected entries without changing its registry."""
+    for name, spec in tuple(art.items()):
+        if name in REVISIONS:
+            art[name]=flat_art(spec.size,REVISIONS[name],spec.material)

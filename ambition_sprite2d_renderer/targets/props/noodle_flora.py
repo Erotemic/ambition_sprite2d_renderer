@@ -498,14 +498,11 @@ def buttercup_bloom(c, pos, radius, angle=0, *, pat=False, tilt=.83):
         c.disk(mid,max(.65,radius*.043),'#ffe77b',BUTTERCUP[0],.35)
     c.disk((x,y),max(1.3,radius*.10),'#93a341','#687036',.55)
     if pat:
-        # A little beveled, three-dimensional butter pat rests inside the flower.
-        u=radius*.34; v=radius*.16; h=radius*.24; base=y+radius*.11
-        top=[(x-u,base-h),(x+u*.65,base-h-v),(x+u*1.18,base-h),(x-u*.46,base-h+v)]
-        c.poly([top[0],top[3],(top[3][0],top[3][1]+h),(top[0][0],top[0][1]+h)],BUTTER_PAT[1],BUTTER_PAT[0],.65)
-        c.poly([top[3],top[2],(top[2][0],top[2][1]+h),(top[3][0],top[3][1]+h)],BUTTER_PAT[2],BUTTER_PAT[0],.65)
-        c.poly(top,BUTTER_PAT[3],BUTTER_PAT[0],.65)
-        c.line([top[0],top[1],top[2]],'#fffbe1',.8)
-        c.line([top[3],(top[3][0],top[3][1]+h)],BUTTER_PAT[3],.7)
+        # Literal butter center, drawn as a flat frontal rounded rectangle.
+        # No visible top plane or receding side face.
+        u=radius*.35; v=radius*.23
+        c.box((x,y),u,v,BUTTER_PAT[2],BUTTER_PAT[0],.65,r=max(.7,radius*.045))
+        c.line([(x-u*.78,y-v*.69),(x+u*.78,y-v*.69)],BUTTER_PAT[3],max(.65,radius*.028))
 
 
 def buttercup_leaf(c, base, tip, width):
@@ -604,4 +601,7 @@ for size,material,variants in GROUPS:
     peers=tuple(draw for _,draw in variants)
     for name,draw in variants:
         ART['noodle_flora_'+name]=registered(size,draw,peers,material)
+# Flat elevation revisions preserve the existing target IDs and logical frames.
+from ._noodle_flat_art import revise as _revise_flat
+_revise_flat(ART)
 TARGETS=targets(ART)

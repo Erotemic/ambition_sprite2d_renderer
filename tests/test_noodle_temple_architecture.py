@@ -74,15 +74,15 @@ def test_sheet_roundtrip(tmp_path):
     assert np.array_equal(actual[mask],pixels[mask])
 
 
-def test_lasagna_staircase_occlusion():
-    # The base top and the lower steps' internal right faces overlap the
-    # projected front of the food. These pixels must belong to the food.
-    staircase = raw(partial(props.lasagna, steps=True))
-    for i in range(3):
-        x0 = -86 + 57 * i
-        block = raw(partial(props.lasagna_block, x0=x0, x1=x0 + 57,
-                            h0=8, h1=43 + 37 * i, d=43))
-        for dx in (8, 23, 40):
-            for h in (15, 23, 34):
-                xy = tuple(map(round, p(x0 + dx, 0, h)))
-                assert staircase.getpixel(xy) == block.getpixel(xy), (i, dx, h)
+def test_lasagna_staircase_elevation():
+    # Test the published frame rather than the superseded oblique helper.
+    im=props.ART['noodle_temple_lasagna_staircase'].assemble()
+    a=np.asarray(im)[...,3]>=128
+    w,h=im.size
+    tops=[]
+    for x in (w//6,w//2,5*w//6):
+        tops.append(int(np.flatnonzero(a[:,x])[0]))
+        assert all(abs(int(np.flatnonzero(a[:,q])[0])-tops[-1])<=1
+                   for q in range(x-10,x+11))
+    assert tops[0]>tops[1]>tops[2]
+    assert all(a[h-10,x] for x in (w//6,w//2,5*w//6))

@@ -62,10 +62,13 @@ def test_foreground_preserves_center_view(family):
 def test_bridge_roles_and_actor_occlusion():
     rear,deck,front=props.STACKS['bridge']
     assert [props.ROLES[n] for n in (rear,deck,front)]==['middle','middle','foreground']
-    # At the center, rail profiles have different vertical positions.
-    ims=[np.asarray(props.ART[n].assemble())[...,3] for n in (rear,deck,front)]
-    assert np.any((ims[2][:,160]>=128)&(ims[0][:,160]<128))
-    assert np.where(ims[0][:,160]>=128)[0].min()<np.where(ims[2][:,160]>=128)[0].min()
+    # Parallel flat elevations can coincide at a shared post. Test the full
+    # profiles rather than demanding a distinct silhouette at a single x.
+    a,b,c=[np.asarray(props.ART[n].assemble())[...,3]>=128 for n in (rear,deck,front)]
+    assert np.count_nonzero(c & ~a)>20
+    assert np.where(a)[0].min()<np.where(c)[0].min()
+    assert abs(int(np.where(a)[0].max())-int(np.where(c)[0].max()))<=1
+    assert np.where(b)[0].min()<=np.where(a)[0].max()<np.where(b)[0].max()
 
 
 def test_translucent_bubbles():
