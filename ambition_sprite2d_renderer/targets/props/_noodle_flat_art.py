@@ -5,6 +5,7 @@ receding face, or ground shadow. Material highlights belong to the object.
 Keep an independently placeable card's full logical frame; depth and occlusion
 are the scene author's responsibility.
 """
+from bisect import bisect_right
 from dataclasses import dataclass
 from functools import lru_cache, partial
 from math import ceil as math_ceil, cos, floor as math_floor, hypot, pi, sin
@@ -135,126 +136,201 @@ def _lasagna_crumb(c, rng, x, y, rx, ry, color):
     c.poly(pts, color, None)
 
 
-def lasagna(c,kind='cliff',seed=31):
-    """A baked lasagna cross-section, with no illustrated upper or side face.
+def _lasagna_bump(x, center, half_width):
+    """Compact raised-cosine patch: no abrupt boundary or perspective taper."""
+    d = abs(x-center)/half_width
+    return .5+.5*cos(pi*d) if d < 1 else 0.0
 
-    The existing elevation outline and walk edges are deliberately unchanged.
-    Build full-width pasta courses, tomato ragu and ricotta before clipping to
-    that outline. Material variation is local to each layer, not a perspective
-    cue. Legacy white_lasagna IDs retain their dimensions and anchors.
+
+def _lasagna_course_edges(w, h, seed):
+    """Shared cut-sheet centerlines, ordered from base to crown.
+
+    A local buckle compresses one filling course and expands its neighbor.
+    Both courses use the *same* sheet edge, so there are no disconnected
+    strips, accidental overlaps, or independently wandering boundaries.
+    """
+    rng = Random(seed+201)
+    count = max(3, round((h-13)/35))
+    height = h-13
+    weights = [rng.uniform(.86,1.16) for _ in range(count)]
+    nominal = height/count
+    y = h-7
+    edges = []
+    for k in range(count+1):
+        phase = rng.uniform(0,2*pi)
+        center = rng.uniform(w*.18,w*.82)
+        span = rng.uniform(w*.10,w*.21)
+        buckle = rng.choice((-1,1))*nominal*rng.uniform(.15,.24)
+        if k in (0,count):
+            buckle *= .45
+        def edge(x, y=y, phase=phase, center=center, span=span, buckle=buckle):
+            return (y + nominal*.046*sin(x*.045+phase)
+                    + nominal*.022*sin(x*.117-phase)
+                    + buckle*_lasagna_bump(x,center,span))
+        edges.append(edge)
+        if k<count:
+            y -= height*weights[k]/sum(weights)
+    return tuple(edges)
+
+
+def _lasagna_filling_split(w, seed, k):
+    """Ragu-to-ricotta interface with occasional local filling interruptions."""
+    rng = Random(seed+503+37*k)
+    phase = rng.uniform(0,2*pi)
+    center = rng.uniform(w*.15,w*.85)
+    span = rng.uniform(13,max(16,w*.15))
+    depth = rng.uniform(.28,.44)
+    def split(x):
+        # Cheese pockets can nearly pinch out the ragù locally; elsewhere
+        # keep ample red filling so the material survives distant views.
+        return max(.24,min(.83,.68+.075*sin(x*.051+phase)
+                            -.025*sin(x*.17-phase)-depth*_lasagna_bump(x,center,span)))
+    return split
+
+
+def _lasagna_ruffled_sheet(c, xs, edge, nominal, rng):
+    """A broad pale folded pasta ribbon, seen squarely at its cut edge."""
+    phase = rng.uniform(0,2*pi)
+    period = rng.uniform(.53,.78)
+    width = max(3.7,nominal*.19)
+    def fold(x):
+        return x*period+phase+1.15*sin(x*.092+phase)+.38*sin(x*.29-phase)
+    def center(x):
+        amplitude=.76+.38*sin(x*.067+phase)
+        return edge(x)+amplitude*sin(fold(x))+.46*sin(x*.21-phase)
+    def half_width(x):
+        return width*(.5+.105*sin(fold(x)+.7)+.055*sin(x*.19+phase))
+    upper = [(x,center(x)-half_width(x)) for x in xs]
+    lower = [(x,center(x)+half_width(x)) for x in xs]
+    c.poly(upper+lower[::-1],'#e9c784',None)
+    # A brighter central ribbon, with rounded folds rather than a double
+    # straight outline. All marks stay within the frontal cut surface.
+    c.poly([(x,y+.6) for x,y in upper]+[(x,y-.75) for x,y in lower[::-1]],'#fae6b0',None)
+    c.line([(x,y+.30) for x,y in upper],'#fff0c5',.8)
+    c.line([(x,y-.28) for x,y in lower],'#cda56b',.72)
+    x = rng.uniform(2,7)
+    while x<xs[-1]-2:
+        y=center(x); hw=half_width(x)
+        c.line([(x-.75,y-hw*.55),(x+.4,y),(x-.15,y+hw*.58)],'#d9b77d',.75)
+        c.line([(x+1.0,y-hw*.48),(x+1.65,y+.1)],'#fff3cb',.7)
+        x += rng.uniform(5.5,14.0)
+
+
+def _lasagna_crown(c, crown, rng):
+    """Melted, toasted cheese as a thick frontal crown, never a top plane."""
+    w,h=c.size
+    # Merge continuous sloped crown segments to avoid decorative seams at
+    # every vertex. Vertical stair risers separate independent treads.
+    runs = [[]]
+    for (x0,y0),(x1,y1) in zip(crown,crown[1:]):
+        if x0==x1:
+            if runs[-1]: runs.append([])
+            continue
+        n=max(2,round((x1-x0)/1.25))
+        samples=[(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n) for i in range(n+1)]
+        runs[-1].extend(samples[1:] if runs[-1] else samples)
+    for upper in runs:
+        if not upper: continue
+        x0=upper[0][0];x1=upper[-1][0]
+        thickness=min(20,max(12,h*.086))
+        phase=rng.uniform(0,2*pi)
+        def thick(x):
+            return thickness*(1+.14*sin(x*.14+phase)+.10*sin(x*.31-phase)+.05*sin(x*.66))
+        lower=[(x,y+thick(x)) for x,y in upper]
+        shape=upper+lower[::-1]
+        c.poly(shape,'#d49a47',None)
+        c.poly([(x,y+.8) for x,y in upper]+[(x,y-thick(x)*.29) for x,y in lower[::-1]],'#f2c878',None)
+        # Pooled ivory mozzarella with broad, irregular amber blisters.
+        topping=Canvas(c.size,super_scale=c.s)
+        ux=[x for x,_ in upper]
+        def edge(x):
+            i=min(len(upper)-2,max(0,bisect_right(ux,x)-1))
+            a,y=upper[i];b,z=upper[i+1]
+            return y+(z-y)*(x-a)/(b-a)
+        for j in range(max(2,round((x1-x0)/10))):
+            x=rng.uniform(x0,x1); y=edge(x)+thick(x)*rng.uniform(.27,.72)
+            rx=rng.uniform(3.8,11.5);ry=rng.uniform(2.0,4.7)
+            _lasagna_crumb(topping,rng,x,y,rx,ry,rng.choice(('#ffe3a3','#f9d78a','#f6ce7b','#ffedbd')))
+        for j in range(max(2,round((x1-x0)/6.4))):
+            x=rng.uniform(x0,x1);y=edge(x)+thick(x)*rng.uniform(.16,.83)
+            rx=rng.uniform(1.8,5.4);ry=rng.uniform(1.0,3.4)
+            _lasagna_crumb(topping,rng,x,y,rx,ry,rng.choice(('#b66c2e','#c17b32','#d29140','#a65b29')))
+            if j%3==0:
+                _lasagna_crumb(topping,rng,x+.12*rx,y+.08*ry,rx*.55,ry*.59,'#925021')
+            if j%4==0:
+                topping.line([(x-rx*.42,y-ry*.65),(x+.2*rx,y-ry*.74)],'#fce1a2',.9)
+        clip(c,topping,shape)
+        c.line([(x,y-.65) for x,y in lower],'#ab6530',1.55)
+        c.line([(x,y+1.2) for x,y in upper],'#f7d487',1.35)
+
+
+def lasagna(c,kind='cliff',seed=31):
+    """Baked lasagna cross-section, with irregular but coherent ingredients.
+
+    All material marks are in the elevation plane. Preserve the silhouette,
+    the horizontal walk edges, and the legacy target frames exactly.
     """
     w,h=c.size; shape,crown=lasagna_profile(c.size,kind)
     rng=Random(seed)
     c.poly(shape,'#ead2a1',None)
     d=Canvas(c.size,super_scale=c.s)
-    xs=list(range(0,w+2,2))
-    # Approximately three courses in a platform, five in a cliff and six in
-    # the large banks. Every course is thick enough to survive distant views.
-    courses = max(3, round((h-16)/35))
-    base_period = (h-13)/courses
-    y = h-7
-    k = 0
-    while y > -base_period:
-        gap = base_period * rng.uniform(.88,1.15)
-        phase = rng.uniform(0,2*pi)
-        freq = rng.uniform(.034,.060)
-        def boundary(x, t):
-            # Long, low-amplitude irregularities follow the cut sheet. The
-            # higher-frequency crease is restricted to the pasta edge.
-            slow = sin(x*freq+phase)*1.15 + sin(x*.11+k*1.3)*.55
-            middle = sin(x*.19+phase+t*4)*gap*.024
-            return y-gap*t+slow+middle
-        # Layer order, from bottom to top: sheet, thick tomato ragu, ricotta,
-        # the next course begins with a sheet. Overlapping intervals prevent seams.
-        _lasagna_band(d,xs,boundary,-.055,1.055,'#ead4a5')
-        ragu_lo = .17 + rng.uniform(-.02,.02)
-        ragu_hi = .63 + rng.uniform(-.06,.06)
-        top,bottom = _lasagna_band(d,xs,boundary,ragu_hi,ragu_lo,LASAGNA_RAGU[k%3])
-        band = top+bottom[::-1]
+    xs=list(range(0,w+2))
+    edges=_lasagna_course_edges(w,h,seed)
+    nominal=(h-13)/(len(edges)-1)
+    for k,(bottom,top) in enumerate(zip(edges,edges[1:])):
+        def boundary(x,t):return bottom(x)+(top(x)-bottom(x))*t
+        split=_lasagna_filling_split(w,seed,k)
+        # Fill the entire interval, including an overlap under the shared
+        # pasta ribbon, then replace the upper part with creamy ricotta.
+        lo=[(x,boundary(x,-.03)) for x in xs]
+        hi=[(x,boundary(x,1.03)) for x in xs]
+        seam=[(x,boundary(x,split(x))) for x in xs]
+        d.poly(hi+lo[::-1],LASAGNA_CURDS[2 if k%3 else 1],None)
+        band=seam+lo[::-1]
+        d.poly(band,LASAGNA_RAGU[k%3],None)
         fill=Canvas(c.size,super_scale=c.s)
-        # Dense, irregular tomato-and-meat filling, in warm cooked colors.
-        # Broad red fields stay uninterrupted; flecks remain inside the course.
-        for j in range(max(8,round(w/3.1))):
-            x=rng.uniform(1,w-1); t=rng.uniform(ragu_lo,ragu_hi)
-            yy=boundary(x,t)
-            rx=rng.uniform(1.4,4.6)*(gap/32)**.35
-            ry=rng.uniform(.8,2.7)*(gap/32)**.55
-            col=rng.choice(('#91462b','#a45532','#bc6e41','#cb7948','#d18a57','#8c5435'))
-            _lasagna_crumb(fill,rng,x,yy,rx,ry,col)
+        # Broad cooked-ragu islands make the filling less uniformly stippled.
+        for j in range(max(6,w//13)):
+            x=rng.uniform(0,w);yy=boundary(x,rng.uniform(.15,.85)*split(x))
+            _lasagna_crumb(fill,rng,x,yy,rng.uniform(4,11),rng.uniform(1.4,3.7)*(nominal/32)**.45,
+                           rng.choice(('#a24b2e','#b85b37','#c36b40','#91412c')))
+        for j in range(max(10,round(w/3.4))):
+            x=rng.uniform(1,w-1);yy=boundary(x,rng.uniform(.12,.96)*split(x))
+            rx=rng.uniform(1.1,4.0);ry=rng.uniform(.75,2.5)*(nominal/32)**.5
+            _lasagna_crumb(fill,rng,x,yy,rx,ry,rng.choice(('#863e29','#a45432','#c7754a','#d48a58')))
             if j%3==0:
-                # Ground meat crumbles are small warm-brown pieces, distinct
-                # from the surrounding red tomato field.
-                _lasagna_crumb(fill,rng,x,yy,rx*.64,ry*.82,'#815033')
-                _lasagna_crumb(fill,rng,x-rx*.12,yy-ry*.22,rx*.42,ry*.49,'#ae7547')
-            elif j%4==0:
-                fill.oval((x-rx*.14,yy-ry*.3),rx*.41,ry*.27,'#d18a5e',None)
-        for j in range(max(4,w//15)):
-            x=rng.uniform(3,w-3); yy=boundary(x,rng.uniform(ragu_lo,ragu_hi))
-            # A few oregano/basil specks; red remains the dominant filling.
-            fill.line([(x-1,yy+.35),(x+.9,yy-.35)],rng.choice(('#675a34','#817747','#99623c')),.65)
+                _lasagna_crumb(fill,rng,x,yy,rx*.76,ry*.82,'#825034')
+                _lasagna_crumb(fill,rng,x-rx*.12,yy-ry*.2,rx*.42,ry*.48,'#b87b4a')
+        for j in range(max(3,w//22)):
+            x=rng.uniform(3,w-3);yy=boundary(x,.53*split(x))
+            fill.line([(x-1.3,yy+.35),(x+.8,yy-.5)],rng.choice(('#71613c','#817747','#99623c')),.8)
         clip(d,fill,band)
-        # Creamy curds follow a distinct band, with soft pockets and clumps.
-        curd_lo=ragu_hi-.025; curd_hi=1.0
-        top,bottom=_lasagna_band(d,xs,boundary,curd_hi,curd_lo,LASAGNA_CURDS[1] if k%3==0 else LASAGNA_CURDS[2])
         cheese=Canvas(c.size,super_scale=c.s)
-        for j in range(max(8,w//7)):
-            x=rng.uniform(2,w-2); t=rng.uniform(curd_lo,curd_hi); yy=boundary(x,t)
-            rx=rng.uniform(1.7,6.6); ry=rng.uniform(.9,2.6)*(gap/32)**.5
-            _lasagna_crumb(cheese,rng,x,yy,rx,ry,rng.choice(LASAGNA_CURDS[1:]))
-            if j%4==0:
-                _lasagna_crumb(cheese,rng,x+rx*.5,yy+.5,rx*.45,ry*.55,'#d8bc89')
-                _lasagna_crumb(cheese,rng,x,yy-.4,rx*.51,ry*.58,'#fff1ce')
-        clip(d,cheese,top+bottom[::-1])
-        # A little cheese intrudes into the sauce, without long drips or
-        # decorative sauce outside the lasagna itself.
-        seams=Canvas(c.size,super_scale=c.s)
-        for j in range(max(3,w//32)):
-            x=rng.uniform(5,w-5); span=rng.uniform(2.5,8)
-            xx=[x-span+i*span/5 for i in range(11)]
-            upper=[(xx0,boundary(xx0,curd_lo)+.15) for xx0 in xx]
-            lower=[(xx0,boundary(xx0,curd_lo)+sin(i*pi/10)*gap*rng.uniform(.04,.15)) for i,xx0 in enumerate(xx)]
-            seams.poly(upper+lower[::-1],rng.choice(('#eddbad','#f4e3b8','#e5ca96')),None)
-        clip(d,seams,band)
-        # Wide pale pasta, not a thin brown line separating identical bands.
-        # Each edge has a soft ruffle and a few short creases across the sheet.
-        for t in (.075,):
-            path=[(x,boundary(x,t)+.46*sin(x*.46+phase)) for x in xs]
-            width=max(3.0,gap*.16)
-            d.line(path,LASAGNA_PASTA[0],width+1.0)
-            d.line(path,LASAGNA_PASTA[2],width)
-            d.line([(x,yy+.33*width) for x,yy in path],LASAGNA_PASTA[1],max(.6,width*.24))
-            d.line([(x,yy-.26*width) for x,yy in path],LASAGNA_PASTA[3],max(.5,width*.19))
-            for j in range(max(3,w//13)):
-                x=rng.uniform(3,w-3); yy=boundary(x,t)
-                d.line([(x-.6,yy-width*.23),(x+.65,yy+width*.23)],'#cb9d61',.65)
-        y-=gap;k+=1
+        # Broader, softer curd pockets follow the actual variable-width
+        # filling band; localized interruptions do not alter the silhouette.
+        for j in range(max(7,w//9)):
+            x=rng.uniform(1,w-1);t=split(x)+(1-split(x))*rng.uniform(.12,.94);yy=boundary(x,t)
+            rx=rng.uniform(3,8.6);ry=rng.uniform(1.0,3.6)*(nominal/32)**.50
+            _lasagna_crumb(cheese,rng,x,yy,rx,ry,rng.choice(('#dbbd86','#f9e8bf','#fff0cc','#ecd8a7')))
+            if j%3==0:
+                _lasagna_crumb(cheese,rng,x-rx*.18,yy-.3,rx*.54,ry*.63,'#fff2d4')
+        clip(d,cheese,hi+seam[::-1])
+        # Soft cheese pockets bridge into the red filling, bounded by the
+        # actual course. No exposed sauce drips or detached blobs.
+        pockets=Canvas(c.size,super_scale=c.s)
+        for j in range(max(3,w//35)):
+            x=rng.uniform(5,w-5);span=rng.uniform(3.5,9.0)
+            xx=[x-span+2*span*i/16 for i in range(17)]
+            upper=[(v,boundary(v,split(v))-.7) for v in xx]
+            lower=[(v,boundary(v,split(v))+nominal*.13*sin(pi*i/16)**1.3) for i,v in enumerate(xx)]
+            pockets.poly(upper+lower[::-1],rng.choice(('#f0dcb0','#f7e6bb','#e7ca94')),None)
+        clip(d,pockets,band)
+    for edge in edges:
+        _lasagna_ruffled_sheet(d,xs,edge,nominal,rng)
     clip(c,d,shape)
-    # Browned mozzarella crust as a narrow *front edge* below the crown.
-    # Treads retain the exact prior outline; no painted upper surface.
     cap=Canvas(c.size,super_scale=c.s)
-    for (x0,y0),(x1,y1) in zip(crown,crown[1:]):
-        if x0==x1:
-            cap.line([(x0,y0),(x1,y1)],'#b77e41',1.1)
-            continue
-        # Linear interpolation also supports the deliberately uneven bank
-        # contours. All decoration is clipped to the original profile.
-        def edge(x):return y0+(y1-y0)*(x-x0)/(x1-x0)
-        xx=[x0+(x1-x0)*i/max(2,round((x1-x0)/2)) for i in range(max(2,round((x1-x0)/2))+1)]
-        thickness=9 if h<140 else 12
-        upper=[(x,edge(x)) for x in xx]
-        lower=[(x,edge(x)+thickness+sin(x*.20+seed)*1.05+sin(x*.37)*.65) for x in xx]
-        cap.poly(upper+lower[::-1],LASAGNA_CRUST[2],None)
-        cap.line([(x,yy-1.0) for x,yy in lower],'#a96732',2.1)
-        cap.line([(x,edge(x)+2.3+sin(x*.25)*.45) for x in xx],LASAGNA_CRUST[3],2.2)
-        for j in range(max(1,int((x1-x0)/5.8))):
-            x=rng.uniform(x0,x1); yy=edge(x)+rng.uniform(2.3,thickness-1.6)
-            rx=rng.uniform(1.0,4.1); ry=rng.uniform(.7,2.5)
-            _lasagna_crumb(cap,rng,x,yy,rx,ry,rng.choice(('#b36b31','#c5823b','#985128','#f6d890','#d39246')))
-            if j%4==0:
-                cap.oval((x-.25,yy-.35),rx*.33,ry*.34,'#f9dea0',None)
+    _lasagna_crown(cap,crown,rng)
     clip(c,cap,shape)
-    # Keep a restrained closed cut edge, so the alpha footprint is independent
-    # of the ingredients and exactly matches the established elevation.
     c.line(shape,'#956039',.85,True)
 
 

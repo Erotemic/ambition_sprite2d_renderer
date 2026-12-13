@@ -171,3 +171,23 @@ def test_lasagna_ingredient_contrast_and_unchanged_outline(name,kind):
         changes=np.flatnonzero(np.diff(red_rows.astype(np.int8),prepend=0)==1)
         assert len(changes)>=2
         assert any(cream_rows[a:b].any() for a,b in zip(changes,changes[1:]))
+
+
+@pytest.mark.parametrize('size', ((196,78),(216,160),(240,128),(240,184),(480,256)))
+def test_lasagna_shared_course_boundaries_and_local_compression(size):
+    w,h=size
+    for seed in (31,38,93,211):
+        edges=flat._lasagna_course_edges(w,h,seed)
+        x=np.linspace(0,w,241)
+        profiles=np.asarray([[edge(v) for v in x] for edge in edges])
+        heights=-np.diff(profiles,axis=0)
+        nominal=(h-13)/(len(edges)-1)
+        # Neighboring fillings share a boundary; buckles never cross sheets.
+        assert heights.min()>nominal*.30
+        assert np.max(np.ptp(heights,axis=1))>nominal*.14
+        # Localized curd pockets retain a substantial red course elsewhere.
+        for k in range(len(edges)-1):
+            split=flat._lasagna_filling_split(w,seed,k)
+            t=np.asarray([split(v) for v in x])
+            assert t.min()>=.24 and t.max()<=.83
+            assert t.min()<.48 and t.max()>.65
