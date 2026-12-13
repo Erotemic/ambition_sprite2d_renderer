@@ -101,3 +101,34 @@ def test_willow_variants_and_dense_source():
         assert t.preview_frame(1).tobytes()==t.assemble().tobytes()
         assert not np.array_equal(np.asarray(dense),np.asarray(t.assemble().resize(dense.size)))
         with pytest.raises(ValueError):t.preview_frame(0)
+
+
+def test_shoreline_geology_preserves_frames_and_distinct_profiles():
+    for target in ('sugar_crystal_cluster','amber_sugar_cluster','mint_sugar_cluster',
+                   'rose_sugar_cluster','hanging_sugar_crystals','sugar_geode'):
+        spec=REVISED['noodle_terrain_'+target][1]
+        assert isinstance(spec,flat.FlatPropArt)
+        dense=spec.preview_frame(2)
+        assert dense.size==tuple(n*2 for n in spec.size)
+    banks=[new.ART['noodle_flat_'+name] for name in ('lasagna_bank','lasagna_broken_bank','lasagna_overhanging_bank')]
+    assert all(s.size==(480,256) for s in banks)
+    masks=[np.asarray(s.assemble())[...,3]>=128 for s in banks]
+    assert all(not np.array_equal(a,b) for i,a in enumerate(masks) for b in masks[i+1:])
+    for kind in ('broken_bank','overhanging_bank'):
+        shape,crown=flat.lasagna_profile((480,256),kind)
+        assert len({y for _,y in crown})>3
+        assert shape[:len(crown)]==crown
+        assert max(y for _,y in shape)==249
+
+
+def test_foam_is_registered_and_bubbles_are_translucent():
+    water=new.ART['noodle_flat_soda_bank_front']
+    foam=new.ART['noodle_flat_soda_foam_crest']
+    assert water.size==foam.size==(640,160)
+    a=np.asarray(foam.assemble())[...,3]
+    yy,xx=np.where(a>=128)
+    assert len(xx)>100
+    assert np.max(np.abs(yy-(18+2.5*np.sin(xx*.05)+1.5*np.sin(xx*.19))))<19
+    assert not np.any(a[35:])
+    bubbles=np.asarray(new.ART['noodle_flat_soda_bubble_cluster'].assemble())[...,3]
+    assert np.count_nonzero((bubbles>25)&(bubbles<220))>100

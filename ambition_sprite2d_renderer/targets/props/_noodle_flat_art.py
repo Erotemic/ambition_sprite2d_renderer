@@ -7,11 +7,11 @@ are the scene author's responsibility.
 """
 from dataclasses import dataclass
 from functools import lru_cache, partial
-from math import cos, hypot, pi, sin
+from math import ceil as math_ceil, cos, floor as math_floor, hypot, pi, sin
 from random import Random
 from typing import Callable
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageColor
 
 from ...authoring.common_draw import Canvas
 from ._incidental_prop_art import PropArt
@@ -74,13 +74,35 @@ def lasagna_profile(size, kind='cliff'):
         a=l+(r-l)/3; d=l+2*(r-l)/3
         crown=[(l,y[1]),(a,y[1]),(a,y[2]),(d,y[2]),(d,y[3]),(r,y[3])]
         return crown+[(r,b),(l,b)], crown
+    if kind in ('broken_bank','overhanging_bank'):
+        # These are decorative geology, not walk-edge replacements. The broad
+        # uneven crown is an elevation contour, not a visible top surface.
+        if kind=='broken_bank':
+            crown=[(l,h*.31),(w*.10,h*.30),(w*.14,h*.20),(w*.24,h*.22),
+                   (w*.29,h*.12),(w*.39,h*.12),(w*.42,h*.18),(w*.55,h*.19),
+                   (w*.58,h*.08),(w*.71,h*.08),(w*.75,h*.15),(w*.84,h*.15),
+                   (w*.88,h*.25),(r,h*.25)]
+            sides=[(r,h*.40),(r-20,h*.43),(r-13,h*.51),(r-39,h*.57),
+                   (r-35,h*.67),(r-21,h*.71),(r-45,h*.82),(r-28,b),
+                   (l+28,b),(l+19,h*.87),(l+42,h*.80),(l+16,h*.69),
+                   (l+23,h*.60),(l+7,h*.53),(l+19,h*.46),(l,h*.40)]
+        else:
+            crown=[(l,h*.16),(w*.13,h*.13),(w*.21,h*.13),(w*.25,h*.09),
+                   (w*.36,h*.10),(w*.42,h*.15),(w*.53,h*.14),(w*.60,h*.08),
+                   (w*.68,h*.09),(w*.77,h*.16),(w*.86,h*.16),(r,h*.20)]
+            sides=[(r,h*.28),(r-10,h*.35),(r-61,h*.39),(r-67,h*.46),
+                   (r-95,h*.50),(r-92,h*.61),(r-65,h*.64),(r-79,h*.73),
+                   (r-106,h*.78),(r-102,b),(l+84,b),(l+69,h*.83),
+                   (l+92,h*.72),(l+60,h*.68),(l+72,h*.57),(l+37,h*.53),
+                   (l+40,h*.44),(l+12,h*.40),(l,h*.30)]
+        return crown+sides,crown
     top=10 if kind=='cliff' else (13 if kind=='ledge' else 12)
     if kind in ('cliff','ledge','bank'):
         crown=[(l,top),(r,top)]
         # Eroded sides; preserve the exact walk edge and do not shift strata
         # diagonally with elevation. These notches are silhouette, not facets.
-        right=[(r,b*.18),(r-2,b*.27),(r-12,b*.32),(r-9,b*.39),(r-2,b*.45),(r-4,b*.53),(r-14,b*.62),(r-10,b*.69),(r-4,b*.76),(r-9,b*.84),(r-6,b)]
-        left=[(l+4,b),(l+2,b*.88),(l+13,b*.79),(l+9,b*.71),(l+3,b*.65),(l+10,b*.51),(l+5,b*.44),(l+1,b*.39),(l+8,b*.26),(l,top)]
+        right=[(r,top+8),(r-2,b*.19),(r-19,b*.24),(r-14,b*.30),(r-8,b*.33),(r-24,b*.42),(r-22,b*.46),(r-5,b*.51),(r-8,b*.58),(r-25,b*.64),(r-19,b*.72),(r-11,b*.75),(r-18,b*.85),(r-9,b*.91),(r-16,b)]
+        left=[(l+9,b),(l+18,b*.91),(l+14,b*.85),(l+26,b*.76),(l+17,b*.70),(l+6,b*.66),(l+17,b*.58),(l+8,b*.52),(l+23,b*.44),(l+16,b*.40),(l+5,b*.36),(l+13,b*.26),(l+3,b*.20),(l,top+7),(l,top)]
         if kind=='ledge':
             right=[(r,b-9),(r-5,b)]; left=[(l+5,b),(l,b-8)]
         return crown+right+left,crown
@@ -154,6 +176,14 @@ def lasagna(c,kind='cliff',seed=31):
     c.line(shape,'#8d744d',.85,True)
     # The walk line remains horizontal and exactly registered to V5.
     cap=Canvas(c.size,super_scale=c.s)
+    if kind in ('broken_bank','overhanging_bank'):
+        path=curve([(x,y+2) for x,y in crown])
+        # An irregular exposed sheet edge; no upper/side face drawn.
+        cap.line(path,'#b78c50',6.1)
+        cap.line(path,'#e6cb8d',4.3)
+        cap.line([(x,yy-.6) for x,yy in path],'#f6e6b6',.9)
+        clip(c,cap,shape)
+        return
     for (x0,y0),(x1,y1) in zip(crown,crown[1:]):
         if y0!=y1:
             cap.line([(x0,y0),(x1,y1)],'#b58c51',1.8)
@@ -241,11 +271,58 @@ def arch_ring(c,cx,cy,rx,ry,width,pal=PASTA,segmented=False):
             c.disk((a,b),rng.uniform(.45,.8),pal[1],None)
 
 
+def organic_arch_ring(c,cx,cy,rx,ry,width):
+    """A frontal pasta bundle: separate curving ribbons with local crossings.
+
+    Vary the edge and strand paths in XY, not the apparent depth of the ring.
+    Preserve the overall arch opening and its foot registration.
+    """
+    rng=Random(837)
+    n=180
+    ts=[pi+pi*j/n for j in range(n+1)]
+    def point(t,offset):
+        return (cx+(rx-offset)*cos(t),cy+(ry-offset)*sin(t))
+    def ripple(t):
+        envelope=sin(t-pi)**2
+        return envelope*(1.65*sin(t*9+.9)+.85*sin(t*23))
+    outer=[point(t,1+ripple(t)) for t in ts]
+    inner=[point(t,width-1+ripple(t)*.55) for t in ts]
+    shape=outer+inner[::-1]
+    c.poly(shape,'#c5a166',None)
+    d=Canvas(c.size,super_scale=c.s)
+    colors=(('#a98b51','#c7a76a','#efd096','#fae9bd'),
+            ('#aa905d','#d5b87c','#ebd39a','#f9ebbf'),
+            ('#9a8150','#bda16a','#dfc389','#f5e0ae'))
+    def lane(i,t):
+        u=(i+.5)/9
+        delta=sin(t-pi)*(1.9*sin(t*(3+i%3)+i*.84)+.75*sin(t*13+i*1.4))
+        return point(t,1.5+u*(width-3)+delta+ripple(t)*.40)
+    for i in range(9):
+        path=[lane(i,t) for t in ts]
+        line2(d,path,width/9*rng.uniform(.90,1.32),colors[i%3])
+    # Short interlaced ribbons cross their neighboring strands locally. Their
+    # endpoints stay within the bundle, rather than hanging unsupported.
+    for j in range(11):
+        i=rng.randrange(1,7); start=rng.uniform(pi+.10,2*pi-.48)
+        length=rng.uniform(.19,.35)
+        path=[]
+        for k in range(33):
+            u=k/32;t=start+length*u
+            x,y=lane(i,t);a,b=lane(i+1,t); f=sin(pi*u)**2
+            path.append((x+(a-x)*f,y+(b-y)*f))
+        line2(d,path,width/9*.78,colors[(i+1)%3])
+    # Local flour and toasted specks, sparse enough not to resemble lumber.
+    for j in range(round(rx*.32)):
+        t=rng.uniform(pi+.04,2*pi-.04); off=rng.uniform(3,width-3)
+        d.disk(point(t,off),rng.uniform(.4,.85),rng.choice(('#bca16b','#f7e6b6')),None)
+    clip(c,d,shape)
+
+
 def archway(c,kind='natural'):
     w,h=c.size; x=w/2; b=h-7; top=14; rx=w/2-13
     if kind=='natural':
         y=b-3; ry=y-top
-        arch_ring(c,x,y,rx,ry,31 if w>230 else 26)
+        organic_arch_ring(c,x,y,rx,ry,31 if w>230 else 26)
         # The feet are flat front profiles. No ellipse or side reveal.
         for s in (-1,1):
             xx=x+s*(rx-15)
@@ -626,6 +703,148 @@ def water_bank(c,front=False):
     clip(c,d,shape)
 
 
+# Sugar crystals have cut-out silhouettes and a single frontal field of
+# material color. No central prism ridge, offset top polygon or side plane.
+SUGAR_FLAT=('#9f8e77','#d8c6a6','#f2e0bd','#fff6df')
+MINT_FLAT=('#528e86','#8bc5b5','#c1edda','#eaffed')
+AMBER_FLAT=('#a77743','#dba66a','#f4d391','#fff0c2')
+ROSE_FLAT=('#986b82','#d09eaf','#edc1cc','#ffe4e6')
+
+
+def sugar_shard(c,x,y,r,h,tilt,pal,seed):
+    rng=Random(seed)
+    def at(u,v):
+        return (x+u*r+tilt*(1-v),y-h*(1-v))
+    # Flat broken facets are represented by perimeter notches only.
+    shape=[at(-.92,1),at(-1,.72),at(-.88,.31),at(-.65,.16),
+           at(.02,0),at(.79,.19),at(.91,.48),at(.82,.58),at(.97,.65),at(.94,1)]
+    c.poly(shape,pal[1],None)
+    d=Canvas(c.size,super_scale=c.s)
+    # Quiet, diffuse material field. There are no color bands or separate
+    # lit side faces. The stippled sugar grain remains legible at small scale.
+    light=ImageColor.getrgb(pal[2]); base=ImageColor.getrgb(pal[1])
+    def material(t):return tuple(round(a+(b-a)*t) for a,b in zip(light,base))
+    xmin=max(0,math_floor(min(xx for xx,yy in shape))-2)
+    xmax=min(c.size[0]-1,math_ceil(max(xx for xx,yy in shape))+2)
+    for row in range(max(0,math_floor(y-h)-1),min(c.size[1],math_ceil(y)+2)):
+        v=max(0,min(1,(row-(y-h))/h))
+        d.line([(xmin,row),(xmax,row)],material(.13+.32*v+.06*sin(v*6)),1.35)
+    for j in range(max(10,round(r*h/15))):
+        u=rng.uniform(-.93,.93);v=rng.uniform(.05,.99);cx,cy=at(u,v)
+        rad=rng.uniform(.23,.85)
+        shade=rng.choice((material(.66),material(.48),pal[3],pal[3],pal[3]))
+        if j%8==0:
+            d.poly([(cx-rad,cy),(cx,cy-rad*1.3),(cx+rad,cy),(cx,cy+rad)],shade,None)
+        else:
+            d.disk((cx,cy),rad,shade,None)
+    # Isolated chips and fracture lines, never a tip-to-base interior edge.
+    for j in range(4):
+        u=rng.uniform(-.61,.44);v=rng.uniform(.21,.91)
+        xx,yy=at(u,v);length=rng.uniform(1.8,4.7)
+        d.line([(xx-length,yy+1),(xx,yy-.7),(xx+length*.6,yy+.2)],pal[3],.65)
+    clip(c,d,shape)
+    c.line(shape,pal[0],.65,True)
+    c.line([at(-.73,.29),at(-.55,.17),at(.02,.032),at(.63,.19)],pal[3],1.05)
+    c.line([at(.77,.69),at(.76,.88)],pal[2],.75)
+
+
+def flat_sugar_cluster(c,pal=SUGAR_FLAT,large=True,hanging=False):
+    w,h=c.size; b=h-10
+    # Distinctly sized, leaning, individually readable sugar formations.
+    layout=[(-.23,.65,.085,-.11),(.25,.72,.095,.09),(.015,.91,.115,.03),
+            (-.34,.38,.070,-.085),(.36,.43,.073,.055),(-.105,.40,.072,-.045),(.145,.48,.075,.055)]
+    d=Canvas(c.size,super_scale=c.s) if hanging else c
+    for i,(dx,hh,rr,lean) in enumerate(layout):
+        height=(h-20)*hh*(1 if large else .91)
+        yy=b-(3 if i<3 else 0)
+        sugar_shard(d,w*(.5+dx),yy,w*rr,height,w*lean,pal,71+i)
+    rng=Random(32)
+    for i in range(23):
+        x=rng.uniform(w*.12,w*.89); y=b-rng.uniform(.5,7);r=rng.uniform(1.2,3.4)
+        d.poly([(x-r,y),(x-r*.65,y-r*.7),(x+r*.15,y-r),(x+r,y-r*.2),(x+r*.55,y+1),(x-r*.5,y+1)],rng.choice(pal[1:]),pal[0],.55)
+    if hanging:
+        c.image.alpha_composite(d.image.transpose(Image.Transpose.FLIP_TOP_BOTTOM))
+
+
+def flat_sugar_geode(c):
+    """An exposed flat cut section, not a perspective tunnel."""
+    w,h=c.size;cx=w*.5;cy=h*.54
+    rng=Random(73)
+    def ring(rx,ry,phase):
+        return [(cx+(rx+3*sin(i*.83+phase))*cos(2*pi*i/72),cy+(ry+2*sin(i*.66+phase))*sin(2*pi*i/72)) for i in range(72)]
+    outer=ring(w*.44,h*.395,1.4);mid=ring(w*.36,h*.32,1.2);inner=ring(w*.29,h*.255,1.)
+    c.poly(outer,'#7e9584','#4a6761',1.2)
+    c.poly(mid,'#d9c4a2','#a89979',1.2)
+    c.poly(inner,'#426a68','#c8ead4',1.5)
+    # Bright crystals grow from the visible cut perimeter, with a dark open
+    # central silhouette. All shards use the same head-on drawing helper.
+    d=Canvas(c.size,super_scale=c.s)
+    for i,dx in enumerate((-.21,-.12,-.02,.10,.21)):
+        height=h*rng.uniform(.17,.36)
+        sugar_shard(d,cx+w*dx,cy+h*.24,w*rng.uniform(.034,.059),height,w*dx*.25,MINT_FLAT,91+i)
+    clip(c,d,inner)
+    # Crystalline grains in the pale rind, clipped away from the inner field.
+    d=Canvas(c.size,super_scale=c.s)
+    for i in range(100):
+        t=rng.uniform(0,2*pi); u=rng.uniform(.34,.41)
+        x=cx+w*u*cos(t); y=cy+h*(u-.035)*sin(t)
+        d.disk((x,y),rng.uniform(.4,1.5),rng.choice(('#d7c8a7','#f1e2c2','#aebd9d')),None)
+    clip(c,d,outer)
+
+
+def flat_bubble(c,x,y,r,pal=(195,235,218)):
+    c.disk((x,y),r,(*pal,25),(*pal,185),max(.55,r*.13))
+    c.line(arc(x,y,r*.73,r*.73,pi*1.06,pi*1.58,12),(244,255,229,225),max(.45,r*.12))
+    if r>=3:c.disk((x-r*.18,y-r*.42),max(.4,r*.1),(255,255,243,235),None)
+
+
+def foam_crest(c):
+    """A sparse, independently placeable lip registered to the front water card."""
+    w,h=c.size;rng=Random(441)
+    def waterline(x):return 18+2.5*sin(x*.05)+1.5*sin(x*.19)
+    for left,right in ((16,83),(110,151),(216,299),(342,389),(446,535),(567,w-17)):
+        path=[(x,waterline(x)+rng.uniform(-.45,.65)) for x in range(left,right,2)]
+        c.line(path,(174,216,195,180),1.5)
+        # Tight uneven foam cells hug the lip rather than floating in rows.
+        for j in range(max(3,(right-left)//6)):
+            x=rng.uniform(left+2,right-2); y=waterline(x)+rng.uniform(-1.8,4.5)
+            r=rng.uniform(.95,3.5)
+            c.disk((x,y),r,rng.choice(('#b4d9c0','#d5ead1','#a1c8b2')),None)
+            c.disk((x-r*.24,y-r*.30),r*.35,'#eff6dd',None)
+        for j in range(max(1,(right-left)//26)):
+            x=rng.uniform(left+5,right-5);r=rng.uniform(1.2,3.4)
+            flat_bubble(c,x,waterline(x)-r-rng.uniform(1,5),r)
+
+
+def foam_patch(c):
+    w,h=c.size;rng=Random(17);b=h-12
+    for group,(center,span) in enumerate(((w*.20,w*.25),(w*.51,w*.36),(w*.80,w*.26))):
+        for i in range(19):
+            x=center+rng.uniform(-span/2,span/2);u=(x-center)/(span/2)
+            y=b-rng.uniform(1,11)*(1-u*u);r=rng.uniform(1.1,4.3)
+            r=min(r,h-7-y,x-5,w-5-x)
+            if r<=.3:continue
+            c.disk((x,y),r,rng.choice(('#bad7bf','#d9ecd3','#a1c8b1')),None)
+            c.disk((x-r*.23,y-r*.23),r*.31,'#f4f9e1',None)
+        for i in range(4):
+            x=center+rng.uniform(-span*.29,span*.29);r=rng.uniform(1.1,3.8)
+            flat_bubble(c,x,b-rng.uniform(14,34),r)
+
+
+def soda_bubble_cluster(c):
+    w,h=c.size;rng=Random(819)
+    # Several separated plumes, with larger bubbles near the bottom.
+    for center,height in ((w*.28,h*.62),(w*.62,h*.88),(w*.77,h*.42)):
+        for j in range(12):
+            f=rng.uniform(.03,1);y=h-10-height*f
+            x=center+sin(f*6+center)*w*.055+rng.uniform(-w*.055,w*.055)
+            flat_bubble(c,x,y,rng.uniform(1.2,4.8)*(1-f*.35))
+    # A few opaque pinpricks guarantee the ordinary sheet contract while the
+    # rest of the plume has translucent interiors and rims.
+    for x,y in ((w*.62,h*.48),(w*.28,h*.72),(w*.77,h*.81)):
+        c.disk((x,y),.75,'#e7f3d7',None)
+
+
 @lru_cache(maxsize=128)
 def _frame(size,draw):
     c=Canvas(size,super_scale=3)
@@ -662,6 +881,13 @@ def flat_art(size,draw,material='food'):
 
 # Existing IDs and frame sizes stay stable. This table specifies only replacements.
 REVISIONS={
+ 'noodle_terrain_sugar_crystal_cluster':flat_sugar_cluster,
+ 'noodle_terrain_mint_sugar_cluster':partial(flat_sugar_cluster,pal=MINT_FLAT),
+ 'noodle_terrain_amber_sugar_cluster':partial(flat_sugar_cluster,pal=AMBER_FLAT,large=False),
+ 'noodle_terrain_rose_sugar_cluster':partial(flat_sugar_cluster,pal=ROSE_FLAT,large=False),
+ 'noodle_terrain_hanging_sugar_crystals':partial(flat_sugar_cluster,pal=MINT_FLAT,hanging=True),
+ 'noodle_terrain_sugar_geode':flat_sugar_geode,
+ 'noodle_terrain_soda_foam_bank':foam_patch,
  'noodle_terrain_white_lasagna_cliff':partial(lasagna,kind='cliff'),
  'noodle_terrain_white_lasagna_ledge':partial(lasagna,kind='ledge'),
  'noodle_terrain_cracker_ledge':cracker,

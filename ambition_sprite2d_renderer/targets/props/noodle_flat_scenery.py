@@ -1,7 +1,7 @@
 """Large flat environmental masks and freely stackable Noodle scenery."""
 from functools import partial
 from ._incidental_prop_art import targets
-from ._noodle_flat_art import flat_art, cavern, curtain, water_bank, lasagna, archway, hanging_tangle, root_fringe, recess, buttress, willow, hanging_bough, cavern_overhang
+from ._noodle_flat_art import flat_art, cavern, curtain, water_bank, lasagna, archway, hanging_tangle, root_fringe, recess, buttress, willow, hanging_bough, cavern_overhang, foam_crest, soda_bubble_cluster
 
 GROUPS = (
     ('span_arch',(320,196),archway,'food','middle'),
@@ -21,6 +21,10 @@ GROUPS = (
     ('willow_broad',(248,216),partial(willow,variant='broad'),'food','middle'),
     ('hanging_bough',(224,216),hanging_bough,'food','foreground'),
     ('cavern_overhang',(560,220),cavern_overhang,'stone','backdrop'),
+    ('lasagna_broken_bank',(480,256),partial(lasagna,kind='broken_bank',seed=891),'food','middle'),
+    ('lasagna_overhanging_bank',(480,256),partial(lasagna,kind='overhanging_bank',seed=426),'food','middle'),
+    ('soda_foam_crest',(640,160),foam_crest,'food','foreground'),
+    ('soda_bubble_cluster',(144,160),soda_bubble_cluster,'food','middle'),
 )
 ART = {'noodle_flat_'+name:flat_art(size,draw,material) for name,size,draw,material,role in GROUPS}
 ROLES = {'noodle_flat_'+name:role for name,size,draw,material,role in GROUPS}
