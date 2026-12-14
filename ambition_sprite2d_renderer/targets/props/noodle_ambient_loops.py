@@ -74,6 +74,45 @@ def body(frame, density=1, *, material):
     return Image.fromarray(a,'RGBA')
 
 
+def cistern_waterline(frame,density=1):
+    """Frontal water cap with intermittent glints and small reflected ripples."""
+    pal=PALETTES['water']
+    im=liquid.wave_cap(frame,density,palette=pal)
+    x,y=liquid.coordinates((liquid.PERIOD,liquid.CAP_HEIGHT),density)
+    p=liquid._phase(frame); u=tau*x/liquid.PERIOD
+    d=y-liquid.waterline(x,p,pal)
+    cover=np.clip(d*density+.5,0,1)
+    # Broken highlights move along the same cap, never onto a top plane.
+    glint=np.maximum(0,np.sin(3*u-p+.35*np.sin(2*u+p)))**8
+    liquid.over(im,pal.foam,cover*.78*glint*np.exp(-((d-.8)/.72)**2))
+    liquid.over(im,pal.light,cover*.42*np.maximum(0,np.cos(2*u+p))**5
+                *np.exp(-((d-5.7-.6*np.sin(u-p))/1.1)**2))
+    # A few fine streaks dissolve before reaching the body join.
+    rng=Random(914)
+    for i in range(5):
+        xc=(rng.uniform(0,liquid.PERIOD)+4*sin(p+i))%liquid.PERIOD
+        dx=liquid.wrap_delta(x,xc,liquid.PERIOD)
+        life=.5+.5*sin(p+i)**2
+        streak=np.exp(-(dx/rng.uniform(4,11))**4-((d-3-i*.8)/.65)**2)
+        liquid.over(im,pal.crest,.55*life*cover*streak)
+    arr=np.array(im);arr[-density:]=(*pal.base,255)
+    return Image.fromarray(arr,'RGBA')
+
+
+def cistern_water_body(frame,density=1):
+    """Sparse light ribbons beneath the waterline, with exact tile seams."""
+    pal=PALETTES['water']; im=body(frame,density,material='water')
+    x,y=liquid.coordinates((liquid.PERIOD,liquid.BODY_HEIGHT),density)
+    p=liquid._phase(frame); u=tau*x/liquid.PERIOD; v=tau*y/liquid.BODY_HEIGHT
+    edge=np.clip(np.minimum(y-1,liquid.BODY_HEIGHT-1-y)/9,0,1)
+    # Wandering refracted streaks remain in the illustrated elevation.
+    ribbon=np.sin(2*u+.55*np.sin(v+p)+.2*np.sin(3*v-p))
+    liquid.over(im,pal.light,edge*.34*np.exp(-(ribbon/.17)**2)*(.5+.5*np.cos(v-p)))
+    liquid.over(im,pal.dark,edge*.18*(.5+.5*np.cos(2*u+v-p)))
+    arr=np.array(im);arr[:density]=(*pal.base,255);arr[-density:]=(*pal.base,255)
+    return Image.fromarray(arr,'RGBA')
+
+
 def water_surface(frame,density=1):
     """Tileable overhead ripples. Projection comes from the scene plane."""
     size=(128,64); x,y=liquid.coordinates(size,density)
@@ -206,6 +245,8 @@ for material,palette in PALETTES.items():
     SPECS[f'noodle_{material}_wave_cap']=Spec((128,32),partial(liquid.wave_cap,palette=palette),ms,128.)
     SPECS[f'noodle_{material}_body']=Spec((128,64),partial(body,material=material),ms,128.)
 SPECS.update({
+    'noodle_cistern_water_wave_cap':Spec((128,32),cistern_waterline,120,128.),
+    'noodle_cistern_water_body':Spec((128,64),cistern_water_body,120,128.),
     'noodle_water_surface':Spec((128,64),water_surface),
     'noodle_waterfall_sheet':Spec((64,128),falling_sheet),
     'noodle_soda_falling_sheet':Spec((64,128),partial(falling_sheet,material='soda')),

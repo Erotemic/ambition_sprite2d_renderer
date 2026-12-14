@@ -5,6 +5,8 @@ scene composer can repeat the logical frame in either axis. No water physics.
 """
 from PIL import Image
 from functools import lru_cache
+from random import Random
+from math import hypot
 from ...authoring.common_draw import Canvas
 from ._incidental_prop_art import PropArt, targets
 from ._noodle_flat_art import rect, arc, clip
@@ -119,8 +121,39 @@ def _fractured_pier(c, *, hanging):
     for points in fractures:
         layer.line([(x+2,y) for x,y in points],'#85978a',2)
         layer.line(points,'#293f3d',3)
+    # Expose the rough aggregate in the frontal fracture, not a second face.
+    stop = len(edge)-1 if hanging else len(edge)-2
+    broken = edge[1:stop]
+    rng = Random(712 if hanging else 517)
+    # Subdivide the broken outline into small irregular chips. Keep the
+    # original endpoints and the unbroken vertical borders fixed.
+    rough = [broken[0]]
+    for a,b in zip(broken,broken[1:]):
+        dx,dy=b[0]-a[0],b[1]-a[1]; length=hypot(dx,dy)
+        count=max(1,round(length/6))
+        for i in range(1,count):
+            t=i/count; chip=rng.uniform(-2.0,2.0)
+            rough.append((a[0]+dx*t-dy/length*chip,a[1]+dy*t+dx/length*chip))
+        rough.append(b)
+    edge=edge[:1]+rough+edge[stop:]
+    for a, b in zip(broken, broken[1:]):
+        length = hypot(b[0]-a[0], b[1]-a[1])
+        if length > 100:
+            continue
+        for _ in range(max(2, round(length/3))):
+            t = rng.random()
+            x = a[0] + (b[0]-a[0])*t + rng.uniform(-3,3)
+            y = a[1] + (b[1]-a[1])*t + rng.uniform(-3,3)
+            r = rng.uniform(.65,2.4)
+            layer.poly([(x-r,y),(x-.3*r,y-r),(x+r,y-.3*r),
+                        (x+.4*r,y+r)],rng.choice(('#697c70','#899484','#a0a18b','#394e47')),None)
+    # Fine secondary cracks run inward from the break.
+    for a in broken[1:-1:2]:
+        x,y=a; direction=-1 if hanging else 1
+        q=[(x,y),(x+rng.uniform(-7,7),y+direction*9),
+           (x+rng.uniform(-12,12),y+direction*20)]
+        layer.line(q,'#30433f',.85)
     clip(c,layer,edge)
-    c.line(edge[1:-1],'#425a52',1.4)
 
 
 def ruined_pier_base(c):
@@ -131,13 +164,53 @@ def ruined_pier_hanging(c):
     _fractured_pier(c,hanging=True)
 
 
+def mineral_edge(c):
+    """A sparse mineral crust along a wet masonry edge in elevation."""
+    rng=Random(827)
+    # Wall is to the right of the wet edge. Flip for the opposite bank.
+    for i in range(16):
+        y=5+i*5.2+rng.uniform(-2,2)
+        width=rng.uniform(3,10)*(1+.55*max(0,1-y/30))
+        pts=[(0,y-2),(width*.6,y-4),(width,y-1),(width*.72,y+3),(0,y+4)]
+        c.poly(pts,(115,143,128,165),None)
+        c.line([(1,y-1),(width*.65,y-2)],(164,180,147,205),.9)
+        if i%3==0:
+            c.line([(width*.45,y+1),(width*.35,y+6),(width*.2,y+9)],(135,161,147,160),1.2)
+    for _ in range(30):
+        x=rng.uniform(1,20); y=rng.uniform(2,86)
+        c.disk((x,y),rng.uniform(.35,1.3),rng.choice(((179,185,151,130),(96,126,113,150),(53,77,68,145))),None)
+
+
+def masonry_wear(c):
+    """Isolated cracks, discoloration and small lost corners, not a tile."""
+    rng=Random(641)
+    for x,y,r in ((18,18,12),(47,65,14),(66,25,8)):
+        pts=[(x+rng.uniform(-r,r),y+rng.uniform(-r,r)) for _ in range(9)]
+        # A soft irregular stain assembled from overlapping thin patches.
+        for xx,yy in pts:
+            c.oval((xx,yy),rng.uniform(2,6),rng.uniform(1,4),(44,68,62,54),None)
+    for points in ([(12,0),(15,10),(9,20),(21,34),(18,43)],
+                   [(80,47),(67,52),(59,67),(45,67),(38,82)],
+                   [(59,67),(61,78),(57,92)]):
+        c.line([(x+1,y+1) for x,y in points],(139,156,135,140),1.1)
+        c.line(points,(32,54,49,205),1.5)
+    for x,y in ((16,10),(67,52),(45,67),(21,34)):
+        c.poly([(x-4,y),(x-2,y-3),(x+3,y-2),(x+5,y+2),(x,y+4)],(41,62,57,220),None)
+        c.line([(x-3,y+2),(x,y+4),(x+4,y+2)],(128,150,132,170),.9)
+    for _ in range(31):
+        x=rng.uniform(4,76); y=rng.uniform(3,92)
+        c.disk((x,y),rng.uniform(.35,1.25),(126,149,130,rng.randrange(45,125)),None)
+
+
 PAINTERS={'noodle_cistern_masonry_tile': ((32,32),masonry),
           'noodle_cistern_coping_tile': ((32,16),coping),
           'noodle_cistern_paving_tile': ((32,32),paving),
           'noodle_cistern_entrance_pier': ((144,864),entrance_pier),
           'noodle_cistern_entrance_lintel': ((128,96),entrance_lintel),
           'noodle_cistern_ruined_pier_base': ((144,320),ruined_pier_base),
-          'noodle_cistern_ruined_pier_hanging': ((144,440),ruined_pier_hanging)}
+          'noodle_cistern_ruined_pier_hanging': ((144,440),ruined_pier_hanging),
+          'noodle_cistern_mineral_edge': ((24,88),mineral_edge),
+          'noodle_cistern_masonry_wear': ((80,96),masonry_wear)}
 SCENE_ASSETS={name:{'size':size} for name,(size,_) in PAINTERS.items()}
 
 
@@ -146,7 +219,9 @@ def _frame(name,density):
     size,draw=PAINTERS[name];c=Canvas(size,super_scale=3*density);draw(c)
     image=c.image.resize(tuple(n*density for n in size),Image.Resampling.LANCZOS)
     # Full coverage is intentional and required for repeated terrain cells.
-    if name not in ('noodle_cistern_ruined_pier_base','noodle_cistern_ruined_pier_hanging'):
+    if name in ('noodle_cistern_masonry_tile', 'noodle_cistern_coping_tile',
+                'noodle_cistern_paving_tile', 'noodle_cistern_entrance_pier',
+                'noodle_cistern_entrance_lintel'):
         image.putalpha(Image.new('L',image.size,255))
     return image
 
