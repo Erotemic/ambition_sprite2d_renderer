@@ -477,3 +477,15 @@ PIECES = {
 }
 
 TARGETS = targets(PIECES, {})
+
+
+# Source-ready static architectural elevations for Scene Composer.
+SCENE_ASSETS = {name: {'size': (int(piece.frame[2]-piece.frame[0]), int(piece.frame[3]-piece.frame[1]))}
+                for name, piece in PIECES.items() if not piece.sever_parts}
+
+def source_frame(target, row, index, density=1):
+    from dataclasses import replace
+    from ._district_props import draw
+    if row != 'idle' or index != 0 or density not in (1,2,3):
+        raise ValueError('Static district prop requires idle frame zero and density 1-3')
+    return draw(target, replace(PIECES[target], px=float(density)), {}), SCENE_ASSETS[target]['size']

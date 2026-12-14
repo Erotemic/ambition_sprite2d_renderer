@@ -606,6 +606,11 @@ def burial_entry(c, _):
     for x,y,r in ((15,149,8),(52,122,12),(76,67,8),(110,46,13),(142,29,12),
                   (164,19,14),(220,53,17),(277,101,17),(299,145,13)):
         lichen(c,x,y,r,m,(x,y))
+    burial_portal(c, _)
+
+
+def burial_portal(c, _):
+    """The original arch and threshold, without its standalone turf hill."""
     polygon(c,[(127,157),(127,99),(134,80),(150,67),(164,63),(182,69),(195,84),(201,100),(201,157)],
             (50,46,35))
     arch_blocks(c,164,102,47,51,12,156,(139,133,108),"burial entry",count=9)
@@ -728,6 +733,7 @@ PIECES = {
     "fantasy_loft_dormer": Piece((0, 0, 88, 86), loft_dormer, px=2),
     "fantasy_market_canopy": Piece((0, 0, 148, 74), market_canopy, px=2),
     "fantasy_burial_entry": Piece((0, 0, 328, 158), burial_entry, px=1.5),
+    "fantasy_barrow_embedded_portal": Piece((0, 0, 328, 158), burial_portal, px=1.5),
     "fantasy_burial_bell": Piece((0, 0, 48, 46), burial_bell, px=2),
     "fantasy_bell_frame": Piece((0, 0, 222, 212), bell_frame, px=1.5),
     "fantasy_cistern_spout": Piece((0, 0, 148, 160), cistern_spout, px=1.5),
@@ -739,3 +745,15 @@ PIECES = {
 }
 
 TARGETS = targets(PIECES, {})
+
+
+# Source-ready static architectural elevations for Scene Composer.
+SCENE_ASSETS = {name: {'size': (int(piece.frame[2]-piece.frame[0]), int(piece.frame[3]-piece.frame[1]))}
+                for name, piece in PIECES.items() if not piece.sever_parts}
+
+def source_frame(target, row, index, density=1):
+    from dataclasses import replace
+    from ._district_props import draw
+    if row != 'idle' or index != 0 or density not in (1,2,3):
+        raise ValueError('Static district prop requires idle frame zero and density 1-3')
+    return draw(target, replace(PIECES[target], px=float(density)), {}), SCENE_ASSETS[target]['size']
