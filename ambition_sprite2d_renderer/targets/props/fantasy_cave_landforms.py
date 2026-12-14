@@ -7,7 +7,7 @@ from ...authoring.common_draw import Canvas
 from ._flat_scenery_art import flat_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import clipped, contour_mask, tint, curve
-from .fantasy_cave_layers import PALETTES, rock, soften
+from .fantasy_cave_layers import PALETTES, rock, soften, moss_texture
 from .fantasy_barrow_atmosphere import animated_target, painted_frame
 
 
@@ -24,30 +24,39 @@ def flaked_surface(c, contour, material, seed, *, crown=(), underside=()):
     p = PALETTES[material]
     mask = contour_mask(c, contour)
     d = Canvas(c.size, super_scale=c.s)
-    # Unequal fractures terminate in the rock. Do not divide it into cells.
-    for _ in range(max(7, int(w*h/15000))):
-        x, y = rng.uniform(-.05, .95)*w, rng.uniform(-.05, .95)*h
-        length = rng.uniform(36, min(205, w*.38))
-        dip = rng.uniform(-.32, .35) if material in ('slate', 'wet') else rng.uniform(-.9, .65)
-        rise = length*dip
-        thick = rng.uniform(4, 25 if material == 'granite' else 12)
-        a = [(x,y), (x+length*.22,y+rise*.25-thick*.22),
-             (x+length*.47,y+rise*.44+thick*.12),
-             (x+length*.79,y+rise*.82-thick*.18), (x+length,y+rise)]
-        b = [(u,v+thick*sin(pi*i/(len(a)-1))**.7) for i,(u,v) in enumerate(a)]
-        d.poly(a+b[::-1], tint(p[0], p[4], rng.uniform(.24,.48)), None)
-        d.line(a[1:-1], tint(p[2], p[-1], .29), rng.uniform(.8,1.7))
-        if rng.random() < .38:
-            u,v = a[2]
-            d.line([(u,v),(u-9,v+14),(u-13,v+25)], tint(p[0],p[4],.68), .9)
-    # Local flecks and small broken patches add mineral grain at game scale.
-    for _ in range(max(12, int(w*h/4400))):
-        x,y = rng.uniform(8,w-8),rng.uniform(8,h-8)
-        for j in range(rng.randrange(5,16)):
-            u,v=x+rng.gauss(0,15),y+rng.gauss(0,10)
-            a=rng.uniform(.6,3.2); b=rng.uniform(.35,1.2)
-            col=tint(p[1],rng.choice((p[4],p[-1])),rng.uniform(.35,.72))
-            d.oval((u,v),a,b,col,None,angle=rng.uniform(-48,48))
+    # Large, irregular cleavage surfaces share the general direction of the rock.
+    # Use local shading within the silhouette; do not paint projected side faces.
+    if material in ('granite','deep'):
+        for _ in range(max(5,int(w*h/18500))):
+            x,y=rng.uniform(-.12,.92)*w,rng.uniform(-.10,.94)*h
+            length=rng.uniform(90,min(360,w*.55))
+            rise=length*rng.uniform(-.85,.85)
+            thick=rng.uniform(24,105)
+            a=[(x,y),(x+length*.21,y+rise*.28-thick*.19),
+               (x+length*.49,y+rise*.46+thick*.12),
+               (x+length*.76,y+rise*.78-thick*.16),(x+length,y+rise)]
+            b=[(u,v+thick*sin(pi*i/(len(a)-1))**.75) for i,(u,v) in enumerate(a)]
+            dark=tint(p[0],p[4],.60); light=tint(p[2],p[-1],.54)
+            plane=tint(p[0],p[2],.74) if rng.random()<.47 else dark
+            d.poly(a+b[::-1],(*plane[:3],rng.randrange(115,190)),None)
+            d.line(a[1:-1],(*light[:3],200),rng.uniform(1.2,2.8))
+            d.line(b[1:-1],(*dark[:3],175),rng.uniform(.8,2.2))
+            if rng.random()<.58:
+                u,v=a[2]
+                d.line([(u,v),(u-12,v+21),(u-8,v+35),(u-28,v+65)],
+                       (*dark[:3],160),1.3)
+    elif material in ('slate','wet'):
+        # Thin ledges and chipped laminae, not isolated diamond plates.
+        for _ in range(max(7,int(w*h/12000))):
+            x,y=rng.uniform(-.15,.95)*w,rng.uniform(-.05,.95)*h
+            length=rng.uniform(50,min(280,w*.44));rise=length*rng.uniform(-.32,.19)
+            a=[(x,y),(x+length*.19,y+rise*.24),(x+length*.53,y+rise*.55+2),
+               (x+length*.80,y+rise*.81-1),(x+length,y+rise)]
+            col=tint(p[0],p[4],.68);hi=tint(p[1],p[-1],.49)
+            d.line(a,(*col[:3],173),rng.uniform(1.0,3.5))
+            d.line([(u,v-2.2) for u,v in a[1:-1]],(*hi[:3],150),.85)
+    # Small mineral accents are already present in rock(). Leave the large faces
+    # readable, especially when seen at a small game scale.
     # The short edge bands describe weathered stone, not top or side faces.
     for edge, color, shift in ((crown,tint(p[2],p[-1],.65),3),
                                (underside,tint(p[0],p[4],.75),-4)):
@@ -119,23 +128,8 @@ def ledge(c, material, seed, shape, roof=False, moss=False):
 
 
 def moss_on_crown(c, seed):
-    """Grow moss in contiguous patches on the existing opaque crown."""
-    rng=Random(seed); w,h=c.size; alpha=c.image.getchannel('A')
-    d=Canvas(c.size,super_scale=c.s)
-    for _ in range(max(5,w//98)):
-        center=rng.uniform(w*.08,w*.92); spread=rng.uniform(14,65)
-        for j in range(rng.randrange(25,48)):
-            x=max(w*.03,min(w*.97,center+rng.gauss(0,spread*.40)))
-            px=min(alpha.width-1,max(0,round(x*c.s)))
-            bounds=alpha.crop((px,0,px+1,alpha.height)).getbbox()
-            if bounds is None: continue
-            y=bounds[1]/c.s+rng.uniform(2,15)
-            a=rng.uniform(2.8,10); b=rng.uniform(1.8,4.5)
-            col=rng.choice(('#566143','#63754a','#768450','#858957','#4b5d3d','#a0a06b'))
-            d.oval((x,y),a,b,col,None)
-            if j%4==0:
-                d.line([(x-a*.4,y-.8),(x+a*.25,y-1.2)],'#a1a473',.9)
-    clipped(c,d,alpha)
+    """Grow moss directly on the existing stone contour."""
+    moss_texture(c,seed,extent=28)
 
 
 def mineral_runnels(c, contour, seed):
@@ -152,8 +146,8 @@ def mineral_runnels(c, contour, seed):
         outline=curve([(x-width,y),(x-width*.45,y+le*.40),(x+dx-width*.17,y+le*.83),
                        (x+dx,y+le),(x+dx+width*.20,y+le*.78),(x+width*.65,y+le*.42),
                        (x+width,y)],closed=True)
-        d.poly(outline,rng.choice(('#9b9e83','#858f79','#b2b39a','#738979')),None)
-        d.line(curve([(x-width*.3,y+5),(x-width*.2,y+le*.34),(x+dx,y+le*.82)]), '#c3c4a3',1.2)
+        d.poly(outline,rng.choice(((171,176,150,170),(151,161,138,158),(193,190,157,168),(108,140,124,138))),None)
+        d.line(curve([(x-width*.3,y+5),(x-width*.2,y+le*.34),(x+dx,y+le*.82)]), (224,223,191,170),1.2)
     clipped(c,d,mask)
 
 
@@ -171,23 +165,23 @@ def flowstone_mass(c, seed):
     mineral_runnels(c,outline,seed)
     d=Canvas(c.size,super_scale=c.s);rng=Random(seed+602)
     # Mineral lobes follow the actual rock crown down its frontal face.
-    for i in range(22):
-        x=w*(.11+i*.035)+rng.uniform(-6,6);px=round(x*c.s)
+    for i in range(34):
+        x=w*(.09+i*.024)+rng.uniform(-6,6);px=round(x*c.s)
         bounds=mask.crop((px,0,px+1,mask.height)).getbbox()
         if bounds is None:continue
         y=bounds[1]/c.s+3
-        length=min(h-y-15,rng.uniform(h*.18,h*.48))
+        length=min(h-y-15,rng.uniform(h*.20,h*.70))
         if length<10:continue
-        width=rng.uniform(5,17);drift=rng.uniform(-12,12)
+        width=rng.uniform(5,21);drift=rng.uniform(-12,12)
         pts=curve([(x-width,y),(x-width*.8,y+length*.34),
                    (x+drift-width*.45,y+length*.77),(x+drift,y+length),
                    (x+drift+width*.46,y+length*.79),
                    (x+width*.72,y+length*.39),(x+width,y)],closed=True)
-        d.poly(pts,rng.choice(((145,159,137,117),(169,179,151,132),
-                              (89,119,111,145),(181,186,153,110))),None)
+        d.poly(pts,rng.choice(((166,179,148,140),(190,194,165,148),
+                              (89,119,111,122),(202,201,166,136))),None)
         d.line(curve([(x-width*.35,y+3),(x-width*.23,y+length*.31),
                       (x+drift-width*.19,y+length*.72)]),
-               (204,211,175,120),rng.uniform(.8,2.1))
+               (230,230,199,160),rng.uniform(.8,2.6))
     clipped(c,d,mask)
 
 
@@ -201,9 +195,9 @@ def eroded_niche(c,seed):
             x=w*center[0]+rng.gauss(0,32);y=h*center[1]+rng.gauss(0,14)
             a=rng.uniform(5,18);b=a*rng.uniform(.44,.75)
             angle=rng.uniform(-30,30)
-            d.oval((x,y),a,b,'#8a8171',None,angle=angle)
-            d.oval((x-1.1,y-1.4),a*.84,b*.79,'#4c4c43',None,angle=angle)
-            d.oval((x+1,y+1),a*.56,b*.47,'#59564b',None,angle=angle)
+            d.oval((x,y),a,b,(140,129,108,95),None,angle=angle)
+            d.oval((x-.9,y-1.2),a*.85,b*.77,(52,49,43,155),None,angle=angle)
+            d.oval((x+1,y+1),a*.58,b*.43,(104,97,81,100),None,angle=angle)
     clipped(c,d,mask)
 
 
@@ -227,26 +221,28 @@ def cascade(c,phase,wide=True):
     def half(y):return edge*(.80+.24*(y/h)**2+.04*sin(y*.13+phase))
     left=[(center(y)-half(y),y) for y in ys]
     right=[(center(y)+half(y),y) for y in ys]
-    c.poly(left+right[::-1],(49,129,133,162),None)
-    # The dark body and brighter sheet are transparent, not a solid cyan bar.
-    for j,(frac,col) in enumerate(((-.63,(126,192,183,160)),(-.30,(163,213,198,192)),
-                                 (.03,(105,174,172,150)),(.43,(190,229,213,205)),(.78,(113,183,180,140)))):
-        line=[(center(y)+half(y)*frac+sin(y*.051+j*2+phase)*1.4,y) for y in ys]
-        c.line(line,col,max(1.1,edge*.13))
+    c.poly(left+right[::-1],(37,113,120,152),None)
+    for j,(frac,col) in enumerate(((-.77,(95,165,165,158)),(-.46,(164,216,207,183)),
+                                 (-.09,(128,198,188,170)),(.27,(195,234,219,208)),
+                                 (.63,(108,182,179,155)))):
+        line=[(center(y)+half(y)*frac+sin(y*.044+j*2+phase)*1.2,y) for y in ys]
+        c.line(line,col,max(1.1,edge*.22))
+    # Bright, irregular filaments descend through the transparent sheet.
     rng=Random(881)
-    for j in range(13 if wide else 7):
-        frac=rng.uniform(-.87,.87);le=rng.uniform(h*.08,h*.23)
+    for j in range(22 if wide else 11):
+        frac=rng.uniform(-.89,.89);le=rng.uniform(h*.06,h*.27)
         t=(phase/tau+j*.381)%1;y=top+(bottom-top)*t
         end=min(bottom,y+le)
         if end-y<2:continue
         c.line([(center(y)+half(y)*frac,y),(center(end)+half(end)*frac+.7,end)],
-               (206,239,223,round(110+86*sin(pi*t))),rng.uniform(.8,2.0))
-    for i in range(9 if wide else 5):
+               (211,239,226,round(95+110*sin(pi*t))),rng.uniform(.75,2.1))
+    # A little spray and spreading foam at the existing receiving surface.
+    for i in range(15 if wide else 7):
         t=(phase/tau+i*.618)%1
-        x=cx+(-1 if i%2 else 1)*edge*(.42+.91*t)
-        y=h-8-7*sin(pi*t)
-        c.oval((x,y),1.7+2.7*t,.6+1.2*(1-t),(184,225,211,round(155*sin(pi*t))),None)
-    c.line([(cx-edge*.83,h-8),(cx,h-7),(cx+edge*.86,h-8)],(164,221,209,150),1.4)
+        x=cx+(-1 if i%2 else 1)*edge*(.32+.98*t)
+        y=h-8-(5+5*(i%3))*sin(pi*t)
+        c.oval((x,y),1.4+2.5*t,.6+1.2*(1-t),(192,231,220,round(175*sin(pi*t))),None)
+    c.line([(cx-edge*.90,h-8),(cx,h-7),(cx+edge*.91,h-8)],(181,228,216,175),1.6)
 
 
 GROUPS=(
