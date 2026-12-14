@@ -307,3 +307,21 @@ PIECES = {
     "frontier_capital_signal": Piece((0, 0, 112, 296), signal),
 }
 TARGETS = targets(PIECES, PAL)
+
+
+# Scene Composer uses the existing authored room-space elevations. The
+# published logical frame remains unchanged at every preview density.
+from dataclasses import replace as _replace_piece
+from ._district_props import draw as _draw_piece, frame_size as _piece_size
+
+SCENE_ASSETS = {name: {"size": _piece_size(piece)} for name, piece in PIECES.items()}
+
+
+def source_frame(target, row, index, density=1):
+    if row != "idle" or index != 0 or density not in (1, 2, 3):
+        raise ValueError("Expected a district idle frame at density 1, 2 or 3")
+    piece = PIECES[target]
+    # The room art is twice world resolution by default. One raster sample
+    # per world unit is sufficient for the standard scenery preview.
+    preview = _replace_piece(piece, px=density)
+    return _draw_piece(target, preview, PAL), _piece_size(piece)
