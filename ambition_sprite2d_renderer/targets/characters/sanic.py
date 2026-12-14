@@ -86,6 +86,7 @@ class Skin:
     pupil: str = INK
     quills_up: bool = False
     aura: Optional[str] = None
+    grotesque: bool = False  # opt-in independent character art and gait
 
 
 NORMAL = Skin(name="sanic", body="#3f48cc", crease="#232a8a", cream="#efe4b0")
@@ -545,6 +546,14 @@ def _draw_pose(skin: Skin, pose: Pose, body_only: bool = False) -> Image.Image:
 
 
 def _draw_placed(skin: Skin, pose: Pose, body_only: bool) -> Image.Image:
+    if skin.name in ("avecicicic", "charged_avecicicic"):
+        import sys
+        from . import _avecicicic_art
+        return _avecicicic_art.draw_placed(sys.modules[__name__], skin, pose, body_only)
+    if skin.grotesque:
+        import sys
+        from . import _ring_grotesque_art
+        return _ring_grotesque_art.draw_placed(sys.modules[__name__], skin, pose, body_only)
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     s = _solve(pose)
     sk = skin.name
@@ -686,6 +695,9 @@ def _row_poses_of(anim: str, n: int, skin: Skin) -> Tuple[Pose, ...]:
     ts = [i / n if loop else (i / (n - 1) if n > 1 else 0.0) for i in range(n)]
     key = ROW_KEYS.get(anim)
     poses = [_keyed(key, t) for t in ts] if key is not None else [ROW_FUNCS[anim](t) for t in ts]
+    if skin.grotesque:
+        from . import _ring_grotesque_art
+        poses = [_ring_grotesque_art.adapt_pose(anim, p, t) for p, t in zip(poses, ts)]
     return tuple(_on_floor(skin, p) if p.on_floor else p for p in poses)
 
 
@@ -702,7 +714,11 @@ def _lowest_paint(img: Image.Image) -> int:
 @lru_cache(maxsize=None)
 def _floor_line(skin: Skin) -> int:
     """The floor every pose stands on: the soles of the idle body."""
-    return _lowest_paint(_draw_pose(skin, ROW_FUNCS["idle"](0.0), body_only=True))
+    pose = ROW_FUNCS["idle"](0.0)
+    if skin.grotesque:
+        from . import _ring_grotesque_art
+        pose = _ring_grotesque_art.adapt_pose("idle", pose, 0.0)
+    return _lowest_paint(_draw_pose(skin, pose, body_only=True))
 
 
 def _on_floor(skin: Skin, pose: Pose) -> Pose:
@@ -2036,13 +2052,105 @@ def render_super_sanic(out_dir: str | Path, **opts) -> List[Path]:
     return _render_form("super_sanic", SUPER_SKIN, ACTOR_METADATA_SUPER, out_dir)
 
 
-# Both forms register as targets from this one module (same drawing + moveset,
-# different Skin). `super_sanic` is Sanic's transformation, shipped as its own
-# swappable sheet.
+# Original meme forms stay available. Rindle is a separate optional target
+# sharing the pose vocabulary, not a replacement of the active character.
+RINDLE = Skin(name="rindle", body="#6d927e", crease="#4c6e63", cream="#9db69a",
+              glove="#6d927e", shoe="#6d927e", eye="#f3c16a", grotesque=True)
+STORM_RINDLE = Skin(name="storm_rindle", body="#45516d", crease="#30394e", cream="#7487a2",
+                    glove="#45516d", shoe="#45516d", eye="#bafbf0", aura="#87e9db", grotesque=True)
+
+
+def _rindle_metadata(charged: bool) -> dict:
+    from copy import deepcopy
+    target = "storm_rindle" if charged else "rindle"
+    meta = deepcopy(ACTOR_METADATA_SUPER if charged else ACTOR_METADATA_SANIC)
+    meta["actor"] = {"character_id": "npc_" + target,
+                     "display_name": "Storm Rindle" if charged else "Rindle"}
+    meta["body"]["traits"] = [t for t in meta["body"]["traits"] if t != "meme"] + ["grotesque"]
+    meta["tags"] = [t for t in meta["tags"] if t != "meme"] + ["grotesque"]
+    meta["animation_bindings"] = _animation_bindings(target)
+    meta["authoring_description"] = (
+        "A slate-skinned, wind-charged Magic Dimension grotesque with pale eyes and broken wind arcs."
+        if charged else
+        "A small moss-green Magic Dimension grotesque with broad batlike ears, a hooked tail, "
+        "bare clawed feet, a scavenger's sash and a pouch for trinkets."
+    )
+    meta["gameplay_description"] = (
+        "Optional charged form of Rindle, sharing the speedster action vocabulary and flight capability."
+        if charged else
+        "An independent Magic Dimension resident with a scavenger's pouch, an ordinary gait, "
+        "and a full set of defensive actions. Not the wedding-ring thief."
+    )
+    meta["dialogue_hints"] = {"barks": ["Found anything interesting today?", "I keep the interesting bits."]}
+    return meta
+
+
+ACTOR_METADATA_RINDLE = _rindle_metadata(False)
+ACTOR_METADATA_STORM_RINDLE = _rindle_metadata(True)
+
+
+def render_rindle(out_dir: str | Path, **opts) -> List[Path]:
+    return _render_form("rindle", RINDLE, ACTOR_METADATA_RINDLE, out_dir)
+
+
+def render_storm_rindle(out_dir: str | Path, **opts) -> List[Path]:
+    return _render_form("storm_rindle", STORM_RINDLE, ACTOR_METADATA_STORM_RINDLE, out_dir)
+
+
 TARGETS = {
     "sanic": {"render": render_sanic, "actor_metadata": ACTOR_METADATA_SANIC},
     "super_sanic": {"render": render_super_sanic, "actor_metadata": ACTOR_METADATA_SUPER},
+    "rindle": {"render": render_rindle, "actor_metadata": ACTOR_METADATA_RINDLE},
+    "storm_rindle": {"render": render_storm_rindle, "actor_metadata": ACTOR_METADATA_STORM_RINDLE},
 }
+
+
+# Optional blue grotesque; keep the original meme targets intact.
+AVECICICIC = Skin(name="avecicicic", body="#2878d1", crease="#23519a",
+                  cream="#71c9ec", glove="#2878d1", shoe="#e8ad4e", eye="#f8f6ec")
+CHARGED_AVECICICIC = Skin(name="charged_avecicicic", body="#ffdc29", crease="#c18a12",
+                          cream="#fff2a2", glove="#ffdc29", shoe="#e8ad4e", eye="#fffdf1",
+                          pupil="#16836b")
+
+
+def _avecicicic_metadata(charged: bool) -> dict:
+    from copy import deepcopy
+    target = "charged_avecicicic" if charged else "avecicicic"
+    meta = deepcopy(ACTOR_METADATA_SUPER if charged else ACTOR_METADATA_SANIC)
+    meta["actor"] = {"character_id": "npc_" + target,
+                     "display_name": "Super Avecicicic" if charged else "Avecicicic"}
+    meta["body"]["traits"] = [t for t in meta["body"]["traits"] if t != "meme"] + ["grotesque", "ring_thief"]
+    meta["tags"] = [t for t in meta["tags"] if t != "meme"] + ["grotesque", "ring_thief"]
+    meta["animation_bindings"] = _animation_bindings(target)
+    meta["authoring_description"] = (
+        "A golden-yellow grotesque with more upright, pointed ears and green pupils." if charged else
+        "A blue Magic Dimension grotesque with long floppy ears, mismatched eyes, "
+        "a single tooth, a hooked tail, stick limbs and oversized ochre feet."
+    )
+    meta["gameplay_description"] = (
+        "Optional charged form, retaining the speedster action vocabulary and flight capability." if charged else
+        "An absurdly fast ring thief who runs with a figure-eight foot trail and uses speed to evade pursuit."
+    )
+    meta["dialogue_hints"] = {"barks": ["Catch me first.", "It was shiny."]}
+    return meta
+
+
+ACTOR_METADATA_AVECICICIC = _avecicicic_metadata(False)
+ACTOR_METADATA_CHARGED_AVECICICIC = _avecicicic_metadata(True)
+
+
+def render_avecicicic(out_dir: str | Path, **opts) -> List[Path]:
+    return _render_form("avecicicic", AVECICICIC, ACTOR_METADATA_AVECICICIC, out_dir)
+
+
+def render_charged_avecicicic(out_dir: str | Path, **opts) -> List[Path]:
+    return _render_form("charged_avecicicic", CHARGED_AVECICICIC, ACTOR_METADATA_CHARGED_AVECICICIC, out_dir)
+
+
+TARGETS.update({
+    "avecicicic": {"render": render_avecicicic, "actor_metadata": ACTOR_METADATA_AVECICICIC},
+    "charged_avecicicic": {"render": render_charged_avecicicic, "actor_metadata": ACTOR_METADATA_CHARGED_AVECICICIC},
+})
 
 
 def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:

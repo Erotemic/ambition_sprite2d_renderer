@@ -1563,11 +1563,17 @@ class Person:
         self.poses: Dict[str, Callable[[int, int], Pose]] = dict(LIBRARY)
         self.rows = list(MAIN_ROWS)
         self.torso: Callable[[int, int], object] = lambda hb, hf: None
+        # Optional independently authored lateral view. Both the painted
+        # coat and joint solver use the same view selection.
+        self.profile_torso: Optional[Callable[[int, int], object]] = None
+        self.profile_shoulders: Optional[Tuple[Point, Point]] = None
         self.head_layers: Callable[[Pose], List[Tuple[object, str]]] = lambda pose: []
         self.upper_arm: Callable[[bool], List[Seg]] = lambda near: []
         self.forearm: Callable[[bool], List[Seg]] = lambda near: []
         self.thigh: Callable[[bool], List[Seg]] = lambda near: []
         self.shin: Callable[[bool], List[Seg]] = lambda near: []
+        # Optional calf raster, pivoted at the knee along +x.
+        self.shin_piece: Optional[Callable[[float, bool, bool], Optional[Part]]] = None
         self.hand: Callable[[str, bool], object] = lambda mode, near: None
         self.shoe: Callable[[bool], object] = lambda near: None
         self.neck: Optional[Callable[[float], object]] = None
@@ -1587,6 +1593,7 @@ class Person:
         #: Half the width between the shoulders, and between the hips, seen
         #: from the front.
         self.front_span: Tuple[float, float] = (9.0, 5.2)
+        self.front_shoulder_drop: float = 4.6
         self.front_effects: Callable[[SimpleNamespace], List[Stamp]] = lambda ctx: []
         #: ``front_behind(hip)``: what is behind a body that faces the viewer
         #: (the rest of a centaur), painted before its legs.
@@ -1643,7 +1650,8 @@ class Person:
     # -- the frame -------------------------------------------------------------
 
     def limb(self, img: Image.Image, name: str, bones: List[Tuple[Point, Point, List[Seg]]], *, parent: str | None = None,
-             reference_lengths: Sequence[float] | None = None) -> str | None:
+             reference_lengths: Sequence[float] | None = None,
+             bone_art: Optional[Dict[int, Callable[[float, bool], Optional[Part]]]] = None) -> str | None:
         """Every part's outline, and then every part. ``bones``: frame points
         from and to, and what the bone is dressed in.
 
@@ -1663,7 +1671,10 @@ class Person:
                 length = math.dist(a, b)
                 turn = angle(a, b)
                 reference = length if reference_lengths is None else reference_lengths[k]
-                if len(segs) == 1:
+                if bone_art is not None and k in bone_art:
+                    at, track = a, f"{name}_{k}"
+                    part = bone_art[k](reference, edge)
+                elif len(segs) == 1:
                     t0, t1, w0, w1, colour = segs[0]
                     at = (lerp(a[0], b[0], t0), lerp(a[1], b[1], t0))
                     track = f"{name}_{k}_0"
@@ -1714,7 +1725,8 @@ class Person:
             # knee is on the line, a little out, never in.
             split = b.thigh / (b.thigh + b.shin)
             knee = (lerp(root[0], ankle[0], split) + sign * 0.5, lerp(root[1], ankle[1], split))
-            self.limb(img, f"front_{side}_leg", [(root, knee, self.thigh(True)), (knee, ankle, self.shin(True))])
+            self.limb(img, f"front_{side}_leg", [(root, knee, self.thigh(True)), (knee, ankle, self.shin(True))],
+                      bone_art={1: lambda length, edge: self.shin_piece(length, True, edge)} if self.shin_piece is not None else None)
             K.place(img, self.front_shoe(), ankle, f"front_{side}_shoe", 0.0)  # type: ignore[arg-type]
             points[side + "_foot"] = ankle
         K.place(img, self.front_torso(), hip, "front_torso", lean)  # type: ignore[arg-type]
@@ -1723,7 +1735,7 @@ class Person:
         if self.neck is not None:
             K.place(img, self.neck(float(round(math.dist(neck, head) - 4.0))), neck, "front_neck", angle(neck, head))  # type: ignore[arg-type]
         for side, sign in (("l", -1.0), ("r", 1.0)):
-            shoulder = T(sign * sw, -trunk + 4.6)
+            shoulder = T(sign * sw, -trunk + self.front_shoulder_drop)
             dx, dy = pose[side + "a"]  # type: ignore[misc]
             target = (shoulder[0] + sign * dx * U, shoulder[1] + dy * U)
             z = float(pose[side + "z"])  # type: ignore[arg-type]
@@ -1783,6 +1795,8 @@ class Person:
         def arm_points(near: bool) -> Tuple[Point, Point, Point]:
             key = "na" if near else "fa"
             sx, sy = b.near_shoulder if near else b.far_shoulder
+            if pose.get("view") == "profile" and self.profile_shoulders is not None:
+                sx, sy = self.profile_shoulders[0 if near else 1]
             if not near:
                 sx = min(sx, getattr(self.torso, "far_arm_x", sx))
             shoulder = trunk_local(sx + shrug[0] * U, sy + shrug[1] * U / sq)  # type: ignore[index]
@@ -1885,7 +1899,8 @@ class Person:
         def leg(near: bool) -> None:
             name = "near" if near else "far"
             hp, kn, an, toe = (n_hp, n_kn, n_an, n_toe) if near else (f_hp, f_kn, f_an, f_toe)
-            self.limb(img, f"{name}_leg", [(hp, kn, self.thigh(near)), (kn, an, self.shin(near))])
+            self.limb(img, f"{name}_leg", [(hp, kn, self.thigh(near)), (kn, an, self.shin(near))],
+                      bone_art={1: lambda length, edge: self.shin_piece(length, near, edge)} if self.shin_piece is not None else None)
             K.place(img, self.shoe(near), an, f"{name}_shoe", toe + rot)  # type: ignore[arg-type]
 
         stamps("back")
@@ -1902,7 +1917,9 @@ class Person:
         hem = pose["hem"]
         hems = (int(round(max(0.0, hem[0]) * U)), int(round(max(0.0, hem[1]) * U)))  # type: ignore[index]
         upright = (lean + rot + 180.0) % 360.0 - 180.0
-        if getattr(self.torso, "takes_drop", False) and abs(upright) < 60.0:
+        if pose.get("view") == "profile" and self.profile_torso is not None:
+            torso = self.profile_torso(*hems)
+        elif getattr(self.torso, "takes_drop", False) and abs(upright) < 60.0:
             # A long hem stops at the floor: when the hips are low, there is
             # less of it to hang.
             tilt_ = math.radians(upright)
