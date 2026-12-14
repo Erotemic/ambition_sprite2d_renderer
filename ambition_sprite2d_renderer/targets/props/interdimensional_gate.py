@@ -615,3 +615,13 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         glyph_outputs["preview"],
     ]
     return ordered
+
+
+def source_frame(target, row, index, density=1):
+    """Expose the existing ring art to the offline Scene Composer."""
+    if target != RING_TARGET or density not in (1, 2, 3):
+        raise ValueError('Expected the canonical gate ring')
+    count = next((n for name, n, _ in RING_ROWS if name == row), 0)
+    if not 0 <= index < count:
+        raise ValueError(f'Unknown ring frame: {row}[{index}]')
+    return render_ring_frame(row, index, count), OUT_SIZE

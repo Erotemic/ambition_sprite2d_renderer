@@ -533,3 +533,10 @@ def _actor(name: str) -> dict:
 TARGETS = {name: {"render": _renderer(name), "actor_metadata": _actor(name)} for name in PROPS}
 
 __all__ = ["PROPS", "PX", "TARGETS"]
+
+
+def source_frame(target, row, index, density=1):
+    """Expose canonical network fittings to offline scenery previews."""
+    if row != 'idle' or index != 0 or density not in (1, 2, 3):
+        raise ValueError('Expected a static gate fitting')
+    return _draw(target), _frame_size(target)
