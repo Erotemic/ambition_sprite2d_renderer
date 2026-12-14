@@ -120,6 +120,33 @@ def grass_tuft(tile: Tile, c: dict) -> None:
         tile.put(tile.mask(lambda p, dx, dy: _poly(p, dx, dy, [(M + x - 0.7, G), (M + x + 0.7, G), (M + x + lean, G - h)])), colour)
 
 
+
+def ground_sprigs(tile: Tile, c: dict) -> None:
+    """Short grass rooted on the edge, not a distinct object."""
+    for i, (x, h, lean) in enumerate(((-2.8, 1.8, -.7), (-1.5, 2.9, -.6),
+                                      (.1, 3.6, .5), (1.4, 2.5, .8), (3.0, 1.8, 1.1))):
+        colour = _mix(c["plant"], c["dark"], .26 if i % 2 else .38)
+        tile.put(tile.mask(lambda p, dx, dy: _poly(p, dx, dy,
+                 [(M+x-.35,G),(M+x+.35,G),(M+x+lean,G-h)])), colour)
+
+
+def ground_leaf_litter(tile: Tile, c: dict) -> None:
+    """A few muted leaves along the surface of the ground."""
+    for i, (x, h, width) in enumerate(((-3.5, .8, 1.6), (-.7, 1.4, 1.8), (2.8, 1.0, 1.3))):
+        colour = _mix(c["wood"], c["plant"], .25+.16*i)
+        tile.put(tile.mask(lambda p, dx, dy: _poly(p, dx, dy,
+                 [(M+x-width,G),(M+x-.4,G-h),(M+x+width,G-.35),(M+x+.5,G)])), colour)
+
+
+def ground_moss_chips(tile: Tile, c: dict) -> None:
+    """Small rough mineral grains with a shallow moss edge."""
+    for x, width, h in ((-3.0,1.3,1.6),(-.1,1.9,2.4),(3.1,1.0,1.2)):
+        stone = tile.mask(lambda p, dx, dy: _poly(p, dx, dy,
+                  [(M+x-width,G),(M+x-width*.6,G-h*.7),(M+x+.1,G-h),
+                   (M+x+width*.75,G-h*.45),(M+x+width,G)]))
+        tile.put(stone, _mix(c["stone"], c["dark"], .28))
+        tile.put(stone * (tile.y < G-h*.55), _mix(c["plant"], c["stone"], .34), .8)
+
 def stone_lantern(tile: Tile, c: dict) -> None:
     _shadow(tile, 4.5)
     stone = tile.mask(lambda p, dx, dy: (_box(p, dx, dy, M - 3.2, G - 1.6, M + 3.2, G), _box(p, dx, dy, M - 1.1, G - 8.0, M + 1.1, G - 1.6), _box(p, dx, dy, M - 3.0, G - 13.0, M + 3.0, G - 8.0), _poly(p, dx, dy, [(M - 4.8, G - 13.0), (M + 4.8, G - 13.0), (M, G - 17.0)])))
@@ -5028,11 +5055,10 @@ DECOR: dict[str, tuple[tuple[Draw, ...], dict]] = {
     # The port: rope, mooring posts, the catch, nets, a lantern.
     "pirate_port": ((rope_coil, bollard, fish_basket, harbour_lantern, net_heap, bollard), _palette((40, 30, 24), (120, 112, 104), (196, 186, 170), (128, 94, 62), (58, 62, 70), (70, 110, 96), (214, 96, 60), (255, 200, 120))),
     # The village: a stone lantern, maples, a bucket, sandals, a fence.
-    # Hobford: sheaves, a milk pail, a crate of the crop, a stack of
-    # firewood, flowers by a wall, a standing stone in a field.
-    "hobford": ((wheat_sheaf, milk_pail, crop_crate, firewood_cord, flowers, standing_stone), _palette((34, 30, 22), (136, 130, 118), (196, 190, 174), (128, 92, 58), (96, 98, 100), (96, 150, 64), (226, 110, 96), (255, 220, 140))),
-    # The woods: ferns, mushrooms on a log, bushes and stones under the trees.
-    "hobford_woods": ((fern, log_mushrooms, bush, moss_stone, grass_tuft, fern), _palette((20, 22, 16), (92, 96, 84), (150, 152, 136), (100, 72, 48), (70, 70, 64), (70, 124, 56), (220, 180, 90), (255, 214, 130))),
+    # Hobford: small ground details. Put recognizable objects in authored scenery.
+    "hobford": ((ground_sprigs, ground_leaf_litter, ground_moss_chips, ground_leaf_litter, ground_sprigs, ground_moss_chips), _palette((34, 30, 22), (136, 130, 118), (196, 190, 174), (128, 92, 58), (96, 98, 100), (96, 150, 64), (226, 110, 96), (255, 220, 140))),
+    # The woods: low foliage, litter and moss; larger plants are separate props.
+    "hobford_woods": ((ground_leaf_litter, ground_sprigs, ground_moss_chips, ground_leaf_litter, ground_moss_chips, ground_sprigs), _palette((20, 22, 16), (92, 96, 84), (150, 152, 136), (100, 72, 48), (70, 70, 64), (70, 124, 56), (220, 180, 90), (255, 214, 130))),
     "mine_cut": ((moss_stone, barrel, moss_stone, oil_can, crate, moss_stone), _palette((25, 39, 44), (59, 81, 86), (111, 136, 131), (69, 83, 82), (69, 94, 96), (60, 92, 87), (164, 112, 61), (225, 182, 108))),
     "mine_lode": ((moss_stone, moss_stone, oil_can, moss_stone, crate, moss_stone), _palette((24, 39, 47), (51, 79, 88), (101, 145, 148), (59, 86, 91), (66, 96, 101), (59, 94, 92), (140, 128, 82), (190, 211, 161))),
     "barrow_vault": ((barrow_decor.urn, barrow_decor.cask, barrow_decor.fragment, barrow_decor.lamp, barrow_decor.salvage_crate, barrow_decor.votives), _palette((31, 29, 24), (93, 83, 66), (151, 133, 105), (83, 59, 42), (63, 65, 64), (65, 89, 69), (195, 140, 70), (228, 178, 114))),

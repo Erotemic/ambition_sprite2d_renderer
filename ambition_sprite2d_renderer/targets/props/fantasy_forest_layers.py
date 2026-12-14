@@ -289,6 +289,82 @@ def woodland_floor(c):
     clipped(c,d,contour_mask(c,shape))
 
 
+
+def planted_verge(c, kind):
+    """A frontal bank with foliage rooted in its own continuous ground crown."""
+    w,h=c.size
+    rng=Random({'meadow':4021,'woodland':4022,'bracken':4023}[kind])
+    palettes={
+        'meadow': ('#667e45','#788d4a','#8da158','#a6b36a','#536c40','#586748'),
+        'woodland': ('#3b5940','#4d7145','#66864c','#829659','#314c37','#504f39'),
+        'bracken': ('#304e38','#456a40','#5e8249','#7c9859','#263f30','#434939'),
+    }
+    base,mid,leaf,light,shade,earth=palettes[kind]
+    def crown(x):
+        u=x/w
+        return h*(.57+.065*sin(2*pi*u+.4)+.035*sin(5*pi*u+1.7)+.015*sin(13*pi*u))
+    xs=[14+(w-28)*i/180 for i in range(181)]
+    crest=[(x,crown(x)) for x in xs]
+    shape=crest+[(w-14,h-12),(14,h-12)]
+    c.poly(shape,earth,None)
+    d=Canvas(c.size,super_scale=c.s)
+    # Broad patches of moss and leaf litter run down the bank face.
+    for j in range(38):
+        x0=rng.uniform(-30,w-10); span=rng.uniform(38,170)
+        top=[(x0+span*i/16,crown(x0+span*i/16)+rng.uniform(-3,3)) for i in range(17)]
+        bottom=[(x,y+rng.uniform(8,26)+h*rng.uniform(.12,.32)*sin(pi*i/16)**.65) for i,(x,y) in enumerate(top)]
+        d.poly(top+bottom[::-1],rng.choice((base,mid,shade,base,mid)),None)
+    d.line(crest,base,12)
+    for i in range(640):
+        x=rng.uniform(17,w-17); y=crown(x)+rng.uniform(0,h*.40)
+        length=rng.uniform(2.5,10); dy=rng.uniform(-3,4)
+        d.poly([(x,y),(x+length*.5,y-2),(x+length,y+dy),(x+length*.4,y+2)],rng.choice((base,mid,leaf,shade,earth)),None)
+    clipped(c,d,contour_mask(c,shape))
+    # Every tuft starts below the very same crown used to paint the soil.
+    for i in range(150):
+        x=32+(w-64)*(i+rng.uniform(.12,.88))/150
+        y=crown(x)+rng.uniform(2,7)
+        height=rng.uniform(9,33)*(1.0 if kind=='meadow' else 1.16)
+        for k in range(rng.randint(3,6)):
+            dx=rng.uniform(-.55,.55)*height
+            ht=height*rng.uniform(.50,1.25)
+            end=(x+dx,y-ht)
+            _leaf(c,(x+rng.uniform(-4,4),y),end,rng.uniform(1.1,2.4),rng.choice((base,mid,leaf)),rng.choice((mid,leaf,light)))
+    # Distinct rooted clumps, with quieter foliage through the middle.
+    clumps=13 if kind=='meadow' else 17
+    for i in range(clumps):
+        margin=120 if kind=='bracken' else 86
+        x=margin+(w-2*margin)*(i+rng.uniform(.05,.95))/clumps
+        y=crown(x)+rng.uniform(3,9)
+        u=x/w
+        size=h*rng.uniform(.18,.33)*(.76+.35*abs(2*u-1))
+        if kind=='meadow':size*=.74
+        if kind=='bracken':size*=1.24
+        if kind=='meadow' or i%3==1:
+            # Broad leaves and sedges in the transition; no detached flowers.
+            for j in range(11):
+                dx=rng.uniform(-.72,.72)*size
+                dy=rng.uniform(.26,.90)*size
+                _leaf(c,(x+rng.uniform(-4,4),y),(x+dx,y-dy),size*rng.uniform(.055,.12),rng.choice((base,mid,leaf)),rng.choice((mid,leaf,light)))
+        else:
+            # Bracken fronds grow from one crown and carry paired leaflets.
+            for side in (-1,1):
+                for j in range(4):
+                    reach=side*size*(.23+.24*j); rise=size*(.95-.15*j)
+                    pts=[(x+reach*(k/14)**1.38,y-rise*k/14-size*.18*sin(pi*k/14)) for k in range(15)]
+                    c.line(pts,shade,2.0)
+                    for k in range(2,14):
+                        a=pts[k]; b=pts[k+1]; dx=b[0]-a[0];dy=b[1]-a[1];norm=max(.01,(dx*dx+dy*dy)**.5)
+                        span=size*.17*sin(pi*k/15)**.7
+                        for s in (-1,1):
+                            tip=(a[0]+dx*.8+s*dy/norm*span,a[1]+dy*.8-s*dx/norm*span)
+                            _leaf(c,a,tip,span*.23,mid if j%2 else base,leaf if j%2 else mid)
+    # Low leaves drape over the edge. Their stems start inside the turf.
+    for i in range(60):
+        x=rng.uniform(32,w-32);y=crown(x)+rng.uniform(5,30)
+        _leaf(c,(x,y),(x+rng.uniform(-16,16),y+rng.uniform(7,22)),rng.uniform(3,7),base,mid)
+
+
 GROUPS=(
     ('oak',(560,500),partial(tree,kind='oak'),'wood','backdrop'),
     ('ash',(540,520),partial(tree,kind='ash'),'wood','backdrop'),
@@ -314,6 +390,9 @@ GROUPS=(
     ('woodland_floor',(1400,230),woodland_floor,'plant','backdrop'),
     ('walk_face',(1000,205),partial(floor_face,kind='walk'),'soil','terrain'),
     ('rooted_bank',(550,170),partial(floor_face,kind='bank'),'soil','foreground'),
+    ('meadow_verge',(1120,260),partial(planted_verge,kind='meadow'),'plant','foreground'),
+    ('woodland_verge',(1120,260),partial(planted_verge,kind='woodland'),'plant','foreground'),
+    ('bracken_verge',(880,280),partial(planted_verge,kind='bracken'),'plant','foreground'),
 )
 ART={'fantasy_forest_'+name:flat_art(size,paint,material) for name,size,paint,material,role in GROUPS}
 ROLES={'fantasy_forest_'+name:role for name,size,paint,material,role in GROUPS}
