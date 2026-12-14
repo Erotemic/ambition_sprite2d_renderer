@@ -586,3 +586,18 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         sheet = build_sheet(target=target, rows=rows, render_fn=fn, frame_size=size, max_sheet_dimension=4096, **shared)
         outputs += [sheet["canonical"], sheet["canonical_transparent"], sheet["spritesheet"], sheet["yaml"], sheet["preview"]]
     return outputs
+
+
+def source_frame(target, row, index, density=1):
+    """Canonical triangle gate frame at the scene composer's logical scale.
+
+    The ring is published at higher raster resolution than its glyph and
+    portal sheets. Preserve the shared logical canvas here, rather than
+    using the ring's raster size as a world-space size.
+    """
+    if target != RING_TARGET or density not in (1, 2, 3):
+        raise ValueError('Expected the canonical triangle gate ring')
+    count = next((n for name, n, _ in RING_ROWS if name == row), 0)
+    if not 0 <= index < count:
+        raise ValueError(f'Unknown triangle gate frame: {row}[{index}]')
+    return render_ring_frame(row, index, count), OUT_SIZE
