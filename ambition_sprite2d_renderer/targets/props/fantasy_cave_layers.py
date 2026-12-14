@@ -19,129 +19,189 @@ PALETTES = {
 }
 
 
+def soften(points, closed=False):
+    """Round the small corners but keep the main fracture directions."""
+    out=[] if closed else [points[0]]
+    pairs=zip(points,points[1:]+([points[0]] if closed else []))
+    for a,b in pairs:
+        for t in (.18,.82):
+            out.append((a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t))
+    if not closed:
+        out.append(points[-1])
+    return out
+
+
+def bedding_profile(w,h,rng,material):
+    """Bedding bends around a small number of broad, unequal folds."""
+    xs=[-w*.2,0]
+    while xs[-1]<w*1.2:
+        xs.append(xs[-1]+w*rng.uniform(.16,.38))
+    amplitude=h*(.17 if material in ('slate','wet') else .11)
+    dip=rng.uniform(.12,.45) if material=='slate' else rng.uniform(-.26,.12)
+    if rng.random()<.5:dip=-dip
+    knots=[(x,amplitude*rng.uniform(-1,1)+dip*(x-w*.5)) for x in xs]
+    samples=[]
+    for (x0,y0),(x1,y1) in zip(knots,knots[1:]):
+        n=max(2,int((x1-x0)/8))
+        for i in range(n):
+            t=i/n;blend=t*t*(3-2*t)
+            samples.append((x0+(x1-x0)*t,y0+(y1-y0)*blend))
+    samples.append(knots[-1])
+    return samples
+
+
 def rock(c, contour, material, seed):
-    """Draw folded strata with continuous joints and small surface marks."""
-    rng = Random(seed)
-    w, h = c.size
-    pal = PALETTES[material]
-    c.poly(contour, pal[0], None)
-    d = Canvas(c.size, super_scale=c.s)
-    xs = [-36] + [w*i/19+rng.uniform(-.018,.018)*w for i in range(1,19)] + [w+36]
-    phase = rng.uniform(0, 2*pi)
-    rows = []
-    y = -h*.40-80
-    while y < h*1.40+80:
-        row = []
-        for x in xs:
-            u = x/w
-            fold = h*(.12*sin(u*4.4+phase)+.045*sin(u*11+phase*.8))
-            dip = h*(u-.5)*(.34 if material=='slate' else -.16)
-            row.append((x, y+fold+dip+rng.uniform(-5,5)))
+    """Paint broad beds and interrupted joints, not a grid of facets."""
+    rng=Random(seed);w,h=c.size;pal=PALETTES[material]
+    c.poly(contour,pal[0],None)
+    d=Canvas(c.size,super_scale=c.s)
+    bed=bedding_profile(w,h,rng,material)
+    xlist=[x for x,_ in bed]
+    # A layer thickness changes independently along the length of the bed.
+    rows=[[(x,y-h*.8-80) for x,y in bed]]
+    thin=material in ('slate','wet')
+    while min(y for _,y in rows[-1])<h+65:
+        thickness=rng.uniform(18,64) if thin else rng.uniform(38,113)
+        if rng.random()<.22:thickness*=1.65
+        phase=rng.uniform(0,2*pi);freq=rng.uniform(2.0,5.8)
+        row=[(x,y+thickness*(.85+.24*sin(x/w*freq+phase))) for x,y in rows[-1]]
         rows.append(row)
-        y += rng.uniform(27, 64) if h<260 else rng.uniform(35, 89)
     for i,(a,b) in enumerate(zip(rows,rows[1:])):
-        j=0
-        while j < len(xs)-1:
-            k=min(len(xs)-1,j+rng.choice((1,2,2,3,4)))
-            col=rng.choice(pal[:4])
-            poly=a[j:k+1]+b[j:k+1][::-1]
-            d.poly(poly,col,None)
-            top=a[j:k+1]+[(x,y+(b[t][1]-y)*.16) for t,(x,y) in reversed(list(enumerate(a[j:k+1],j)))]
-            d.poly(top,tint(col,pal[-1],.34),None)
-            # Broken surface planes follow the stone face, not a projected side.
-            if k-j>=2:
-                m=(j+k)//2
-                xx,yy=a[m]; bot=b[m][1]
-                d.poly([(xx,yy+4),b[k],b[m],(xx+(xs[k]-xx)*.23,yy+(bot-yy)*.42)],tint(col,pal[4],.16),None)
-            if j:
-                x,y=a[j]; x2,y2=b[j]
-                d.line([(x,y),(x+rng.uniform(-8,8),(y+y2)*.5),(x2,y2)],tint(col,'#172526',.40),1.5)
-            j=k
-        d.line(a,tint(pal[4],'#192324',.31),1.7 if i%2 else 2.8)
-        if i%3==0:
-            d.line([(x,y+3) for x,y in a],tint(pal[-1],'#d6cdb6',.16),.9)
-    for _ in range(max(5,int(w/70))):
-        x=rng.uniform(10,w-10); y=rng.uniform(0,h*.8); le=rng.uniform(h*.12,h*.47)
-        dx=rng.uniform(-.7,.6)*le
-        pts=[(x,y),(x+dx*.27+5,y+le*.27),(x+dx*.56-4,y+le*.59),(x+dx,y+le)]
-        d.line(pts,tint(pal[4],'#182220',.35),rng.uniform(1,2.4))
-        d.line([(a+1.5,b) for a,b in pts],tint(pal[-1],pal[0],.48),.65)
-    for _ in range(int(w*h/115)):
-        x=rng.uniform(0,w); y=rng.uniform(0,h)
-        length=rng.uniform(1,5); col=tint(rng.choice(pal),pal[-1],.23)
-        d.line([(x,y),(x+length,y+length*.19)],col,rng.uniform(.45,.85))
-    # Mineral stains follow fractures and taper into the rock surface.
+        col=tint(pal[0],rng.choice(pal[:4]),rng.uniform(.28,.82))
+        d.poly(a+b[::-1],col,None)
+        # Long weathering marks terminate within the bed. They are not block sides.
+        for _ in range(rng.randint(2,5)):
+            j=rng.randrange(0,len(a)-5);k=min(len(a),j+rng.randint(9,46))
+            t=rng.uniform(.18,.85);width=rng.uniform(.035,.24)
+            upper=[];lower=[]
+            for n in range(j,k):
+                x,y=a[n];delta=b[n][1]-y
+                v=t+.06*sin(n*.19+i)
+                taper=max(0.,sin(pi*(n-j)/max(1,k-j-1)))**.65
+                upper.append((x,y+(v-width*taper*.5)*delta))
+                lower.append((x,y+(v+width*taper*.5)*delta))
+            shade=tint(col,rng.choice((pal[4],pal[-1])),rng.uniform(.10,.26))
+            d.poly(upper+lower[::-1],shade,None)
+        # Strong seams are sparse, with fine bedding on the slate.
+        if thin or rng.random()<.68:
+            j=rng.randrange(0,max(1,len(a)//4));k=rng.randrange(max(j+4,len(a)*2//3),len(a)+1)
+            seam=a[j:k]
+            d.line(seam,tint(col,pal[4],.66),rng.uniform(.85,2.0) if thin else rng.uniform(1.1,2.4))
+            if rng.random()<.66:
+                d.line([(x,y+2.4) for x,y in seam[2:-2]],tint(col,pal[-1],.29),.85)
+        if thin and rng.random()<.68:
+            t=rng.uniform(.28,.7)
+            fine=[(x,y+t*(b[n][1]-y)) for n,(x,y) in enumerate(a)]
+            j=rng.randrange(0,len(fine)//3);k=rng.randrange(len(fine)*2//3,len(fine)+1)
+            d.line(fine[j:k],tint(col,pal[4],.36),.75)
+    # A few irregular faults cross the beds, change direction and branch.
+    for _ in range(max(3,int(w/170))):
+        x=rng.uniform(-w*.08,w*.96);y=rng.uniform(-h*.15,h*.75)
+        length=rng.uniform(h*.19,h*.68);dx=rng.uniform(-.68,.68)*length
+        pts=[(x,y)];n=rng.randrange(4,8)
+        for j in range(1,n+1):
+            t=j/n
+            pts.append((x+dx*t+rng.uniform(-.035,.035)*length,y+length*t+rng.uniform(-.025,.025)*length))
+        pts=soften(pts)
+        d.line(pts,tint(pal[4],'#182526',.22),rng.uniform(1.1,2.4))
+        d.line([(x+1.5,y) for x,y in pts[2:-2]],tint(pal[0],pal[-1],.36),.7)
+        j=rng.randrange(2,len(pts)-3);x,y=pts[j];sign=rng.choice((-1,1))
+        d.line(soften([(x,y),(x+sign*length*.08,y+length*.08),
+                       (x+sign*length*.20,y+length*.20),(x+sign*length*.22,y+length*.32)]),
+               tint(pal[0],pal[4],.75),.9)
+    # Small clusters of weathered surface marks. Avoid a uniform speckle grid.
+    for _ in range(max(10,int(w*h/9000))):
+        x=rng.uniform(0,w);y=rng.uniform(0,h)
+        for j in range(rng.randint(12,30)):
+            px=x+rng.gauss(0,24);py=y+rng.gauss(0,12);le=rng.uniform(1,6)
+            d.line([(px,py),(px+le,py+le*rng.uniform(-.22,.22))],
+                   tint(pal[0],rng.choice((pal[4],pal[-1])),.25),rng.uniform(.55,1.1))
+    # Damp stone has diffuse streaks with rounded ends, not triangular plates.
     if material in ('wet','slate'):
-        for i in range(max(4,int(w/62))):
-            x=rng.uniform(16,w-16); y=rng.uniform(0,h*.66)
-            le=rng.uniform(24,h*.34); a=rng.uniform(2,11)
-            d.poly([(x-a,y),(x+a,y-3),(x+a*.38,y+le*.67),(x,y+le),
-                    (x-a*.36,y+le*.51)], '#849f8f35' if material=='wet' else '#b8b2a12a',None)
-            d.line([(x,y),(x-1,y+le*.42),(x+1,y+le*.82)],'#b0c1aa35',.85)
+        for _ in range(max(3,int(w/100))):
+            x=rng.uniform(16,w-16);y=rng.uniform(0,h*.65);le=rng.uniform(18,max(22,h*.40))
+            a=rng.uniform(2,10);path=soften([(x-a,y),(x+a,y),(x+a*.55,y+le*.4),
+                   (x+a*.18,y+le),(x-a*.22,y+le*.87),(x-a*.68,y+le*.36)],True)
+            d.poly(path,'#8aa99a28' if material=='wet' else '#b8b2a11c',None)
+            d.line([(x,y+4),(x-1,y+le*.44),(x+.4,y+le*.81)],'#b0c1aa35',.8)
     clipped(c,d,contour_mask(c,contour))
 
 
-def face(c, material, seed, aperture=False):
-    w,h=c.size
-    outline=[(w*.06,h*.13),(w*.17,18),(w*.32,27),(w*.47,14),(w*.70,25),(w*.90,h*.08),
-             (w*.98,h*.23),(w*.89,h*.38),(w*.96,h*.52),(w*.86,h*.69),
-             (w*.94,h*.90),(w*.81,h-15),(w*.66,h-18),(w*.35,h-14),
-             (w*.11,h-21),(w*.035,h*.78),(w*.12,h*.58),(w*.03,h*.40),(w*.13,h*.29)]
+def face(c, material, seed, aperture=False, shape='chamber'):
+    """A rock face with optional irregular, transparent cavern opening."""
+    w,h=c.size;rng=Random(seed+108)
+    outline=soften([(w*x,h*y) for x,y in [(.04,.20),(.10,.075),(.26,.035),(.43,.046),
+        (.57,.027),(.82,.055),(.95,.105),(.975,.27),(.95,.48),(.978,.71),(.92,.955),
+        (.72,.967),(.48,.958),(.28,.973),(.085,.953),(.035,.81),(.055,.63),(.03,.43)]],True)
     rock(c,outline,material,seed)
-    if aperture:
-        cut=[(w*.14,h*.38),(w*.23,h*.23),(w*.36,h*.19),(w*.47,h*.11),(w*.64,h*.17),
-             (w*.77,h*.27),(w*.86,h*.44),(w*.77,h*.63),(w*.68,h*.78),(w*.54,h*.71),
-             (w*.39,h*.85),(w*.23,h*.74),(w*.12,h*.53)]
-        mask=c.image.getchannel('A'); d=Canvas(c.size,super_scale=c.s)
-        d.line(cut+[cut[0]],tint(PALETTES[material][4],'#182527',.53),8)
-        d.line(cut[7:]+cut[:1],tint(PALETTES[material][-1],'#c8c2ad',.19),2.4)
-        clipped(c,d,mask)
-        c.image.putalpha(ImageChops.subtract(c.image.getchannel('A'),contour_mask(c,cut)))
+    if not aperture:return
+    # Different roof and side profiles make chambers wider than a fissure.
+    if shape=='chamber':
+        pts=[(.13,.84),(.12,.66),(.17,.48),(.19,.30),(.27,.22),(.43,.17),(.62,.20),
+             (.74,.25),(.81,.39),(.80,.54),(.86,.70),(.83,.87),(.65,.90),(.49,.83),(.32,.88)]
+    elif shape=='cleft':
+        pts=[(.35,.91),(.28,.78),(.34,.59),(.30,.42),(.37,.23),(.47,.12),(.54,.17),
+             (.57,.32),(.66,.48),(.61,.61),(.65,.80),(.58,.90),(.48,.85)]
+    else:
+        pts=[(.10,.76),(.15,.53),(.22,.42),(.29,.31),(.47,.27),(.58,.19),(.76,.24),
+             (.87,.38),(.85,.52),(.91,.68),(.78,.80),(.66,.86),(.44,.82),(.27,.90)]
+    cut=soften([(w*(x+rng.uniform(-.012,.012)),h*(y+rng.uniform(-.013,.013))) for x,y in pts],True)
+    mask=c.image.getchannel('A');d=Canvas(c.size,super_scale=c.s)
+    # Dark weathered edges separate the rock from the actual rear scenery.
+    d.line(cut+[cut[0]],tint(PALETTES[material][4],'#182527',.42),7)
+    clipped(c,d,mask)
+    c.image.putalpha(ImageChops.subtract(c.image.getchannel('A'),contour_mask(c,cut)))
 
 
 def rim(c, material, seed, roof):
-    """Uneven roof or shelf silhouette, with tapered ends."""
-    w,h=c.size; rng=Random(seed); phase=rng.uniform(0,2*pi)
-    profile=[]
-    for i in range(31):
-        u=i/30
-        a=.34+.19*sin(u*6.3+phase)+.10*sin(u*16+phase)+rng.uniform(-.035,.035)
-        a=max(.13,min(.69,a)); a*=1-.77*abs(2*u-1)**7
-        y=16+(h-32)*a if roof else h-16-(h-32)*a
-        profile.append((16+(w-32)*u,y))
+    """Asymmetric ledges with long shelves and localized fractures."""
+    w,h=c.size;rng=Random(seed)
+    # Unequal widths and clustered height changes, not a sawtooth.
+    us=[0,.08,.18,.29,.41,.57,.70,.83,.94,1]
+    ys=[.07,.18,.32,.28,.47,.43,.28,.36,.15,.055]
+    if rng.random()<.5:ys[1:-1]=ys[1:-1][::-1]
+    ys=[max(.05,min(.57,v+rng.uniform(-.11,.11))) for v in ys]
+    # Keep the shelf or ceiling within the original logical frame.
+    profile=soften([(16+(w-32)*u,16+(h-32)*a if roof else h-16-(h-32)*a)
+                     for u,a in zip(us,ys)])
     contour=profile+[(w-16,14 if roof else h-14),(16,14 if roof else h-14)]
     rock(c,contour,material,seed+1)
     d=Canvas(c.size,super_scale=c.s)
-    d.line(profile,tint(PALETTES[material][-1],PALETTES[material][0],.41),1.6)
+    d.line(profile,tint(PALETTES[material][-1],PALETTES[material][0],.61),1.15)
     clipped(c,d,contour_mask(c,contour))
 
 
 def buttress(c, material, seed):
-    w,h=c.size
-    outline=[(w*.13,h-15),(w*.18,h*.82),(w*.33,h*.64),(w*.24,h*.43),
-             (w*.39,h*.23),(w*.32,17),(w*.64,13),(w*.66,h*.23),
-             (w*.81,h*.43),(w*.68,h*.62),(w*.86,h*.83),(w*.91,h-15)]
+    w,h=c.size;rng=Random(seed)
+    points=[(.09,.97),(.13,.81),(.23,.64),(.27,.46),(.31,.30),(.28,.18),(.39,.055),
+            (.60,.032),(.68,.16),(.72,.34),(.70,.54),(.79,.70),(.87,.86),(.94,.97)]
+    outline=soften([(w*(x+rng.uniform(-.024,.024)),h*y) for x,y in points],True)
     rock(c,outline,material,seed)
 
 
 def calcite(c, seed, hanging=True):
-    """Draw a group of attached mineral forms with a common rock base."""
+    """Minerals grow in uneven groups from a shared base."""
     w,h=c.size;rng=Random(seed)
     def xy(x,y):return (x,y if hanging else h-y)
-    # The short base joins the individual deposits into one mineral curtain.
-    base=[xy(18,19),xy(w-18,19),xy(w-25,40),xy(w*.60,53),xy(w*.30,41),xy(22,35)]
+    base=soften([xy(18,19),xy(w-18,19),xy(w-24,34),xy(w*.72,45),
+                 xy(w*.45,37),xy(w*.28,51),xy(22,36)],True)
     c.poly(base,'#526b62',None)
-    for i in range(12):
-        x=24+(w-48)*(i+.5)/12+rng.uniform(-5,5)
-        r=rng.uniform(5,19); le=rng.uniform(h*.17,h*.85)
-        if i in (1,5,9):le*=.54
-        p=[xy(x-r,25),xy(x+r,25),xy(x+r*.66,le*.47),xy(x+r*.19,le),xy(x-2,le+5),xy(x-r*.36,le*.46)]
-        col=rng.choice(('#82978a','#a7b1a0','#6d897f','#8caa9a','#647e75'))
-        c.poly(p,col,None)
-        c.line([xy(x-r*.40,32),xy(x-r*.25,le*.62),xy(x-1,le-1)],tint(col,'#c7ccba',.48),1.2)
-        c.line([xy(x+r*.55,34),xy(x+r*.26,le*.58)],tint(col,'#344e48',.38),1.2)
-        for v in range(40,int(le*.78),13):
-            c.line([xy(x-r*.32,v),xy(x+r*.26,v+2)],tint(col,'#c1c9b6',.18),.75)
+    # Broad, blunt flows alternate with isolated narrow deposits.
+    for center in (.19,.53,.79):
+        center=w*(center+rng.uniform(-.06,.06))
+        for i in range(rng.randrange(3,6)):
+            x=max(29,min(w-29,center+rng.uniform(-27,27)))
+            r=rng.uniform(4,13);le=rng.uniform(h*.23,h*.78)
+            if i==0:le*=1.14;r*=1.3
+            dx=rng.uniform(-5,5)
+            p=soften([xy(x-r,25),xy(x+r,25),xy(x+r*.76,le*.47),
+                      xy(x+dx+r*.25,le*.90),xy(x+dx,le+3),xy(x+dx-r*.32,le*.89),
+                      xy(x-r*.58,le*.52)],True)
+            col=rng.choice(('#778d81','#a0ad9d','#6d897f','#8caa9a','#647e75'))
+            c.poly(p,col,None)
+            c.line(soften([xy(x-r*.40,32),xy(x-r*.25,le*.60),xy(x+dx-1,le-3)]),
+                   tint(col,'#c7ccba',.35),1.0)
+            c.line([xy(x+r*.55,34),xy(x+r*.30,le*.58)],tint(col,'#344e48',.28),.8)
 
 
 def vein(c, seed):
@@ -189,22 +249,28 @@ def moss_bank(c, material, seed):
 
 @lru_cache(maxsize=9)
 def tile_frame(material,density):
-    """Full-bleed reference texture. The same periodic strata meet at tile edges."""
-    w,h=256,128; c=Canvas((w,h),super_scale=2*density)
-    pal=PALETTES[material]; c.poly([(0,0),(w,0),(w,h),(0,h)],pal[0],None)
-    rng=Random(901); xs=list(range(0,w+1,8)); rows=[]
-    for j in range(-2,7):
-        rows.append([(x,j*32+6*sin(2*pi*x/w)+3*cos(4*pi*x/w)) for x in xs])
-    for j,(a,b) in enumerate(zip(rows,rows[1:])):
-        color=pal[(j+2)%4]; c.poly(a+b[::-1],color,None)
-        c.line(a,tint(pal[4],'#202a29',.30),2)
-        c.line([(x,y+3) for x,y in a],tint(color,pal[-1],.42),1.5)
-        for x in (32+(j%2)*28,120+(j%3)*14,216):
-            v=j*32+6*sin(2*pi*x/w)+3*cos(4*pi*x/w)-64
-            if 6<v<h-37: c.line([(x,v+5),(x+5,v+18),(x-3,v+31)],tint(pal[4],'#26302f',.22),1.25)
-    for _ in range(220):
-        x=rng.uniform(3,w-6); y=rng.uniform(3,h-3)
-        c.line([(x,y),(x+2.5,y+.4)],tint(rng.choice(pal),pal[-1],.25),.6)
+    """Seamless flat stone face with broad beds and small broken seams."""
+    w,h=256,128;c=Canvas((w,h),super_scale=2*density)
+    pal=PALETTES[material];rng=Random(921)
+    c.poly([(0,0),(w,0),(w,h),(0,h)],pal[0],None)
+    xs=list(range(0,w+1,4))
+    # Unequal beds. The periodic displacement and palette agree at both edges.
+    cuts=[-20,9,54,74,108];colors=[tint(pal[0],pal[2],.40),tint(pal[0],pal[1],.48),
+        tint(pal[0],pal[3],.33),tint(pal[0],pal[4],.30)]
+    def offset(x):return 3.8*sin(2*pi*x/w+.7)+2.2*sin(4*pi*x/w+1.4)+1.1*cos(6*pi*x/w)
+    for period in (-h,0,h):
+        for j,col in enumerate(colors):
+            a=[(x,cuts[j]+period+offset(x)) for x in xs]
+            b=[(x,cuts[j+1]+period+offset(x)) for x in xs]
+            c.poly(a+b[::-1],col,None)
+            c.line(a,tint(col,pal[4],.63),1.45)
+            if j in (0,2):c.line([(x,y+2.5) for x,y in a],tint(col,pal[-1],.32),.8)
+    for _ in range(15):
+        x=rng.uniform(8,w-30);y=rng.uniform(7,h-7);le=rng.uniform(8,21)
+        c.line([(x,y),(x+le*.55,y+rng.uniform(-1,1)),(x+le,y+.5)],tint(pal[0],pal[-1],.15),.8)
+    for _ in range(5):
+        x=rng.uniform(18,w-20);y=rng.uniform(10,h-25);le=rng.uniform(7,17)
+        c.line(soften([(x,y),(x+2,y+le*.45),(x-3,y+le)]),tint(pal[0],pal[4],.65),.9)
     im=c.image.resize((w*density,h*density),Image.Resampling.LANCZOS)
     im.putalpha(Image.new('L',im.size,255));return im
 
@@ -215,15 +281,23 @@ GROUPS = (
     ('wet_wall',(850,620),partial(face,material='wet',seed=7003),'backdrop'),
     ('deep_wall',(850,620),partial(face,material='deep',seed=7004),'backdrop'),
     ('granite_fissure',(900,580),partial(face,material='granite',seed=7011,aperture=True),'backdrop'),
-    ('slate_fissure',(900,580),partial(face,material='slate',seed=7012,aperture=True),'backdrop'),
+    ('slate_fissure',(900,580),partial(face,material='slate',seed=7012,aperture=True,shape='wide'),'backdrop'),
+    ('granite_cleft',(900,580),partial(face,material='granite',seed=7111,aperture=True,shape='cleft'),'backdrop'),
+    ('slate_cavern_opening',(900,580),partial(face,material='slate',seed=7112,aperture=True,shape='chamber'),'backdrop'),
     ('granite_vault',(780,300),partial(rim,material='granite',seed=7021,roof=True),'foreground'),
     ('slate_vault',(780,300),partial(rim,material='slate',seed=7022,roof=True),'foreground'),
     ('wet_vault',(780,300),partial(rim,material='wet',seed=7023,roof=True),'foreground'),
+    ('granite_overhang',(780,300),partial(rim,material='granite',seed=7121,roof=True),'foreground'),
+    ('slate_overhang',(780,300),partial(rim,material='slate',seed=7122,roof=True),'foreground'),
+    ('wet_overhang',(780,300),partial(rim,material='wet',seed=7123,roof=True),'foreground'),
     ('rock_buttress',(300,510),partial(buttress,material='granite',seed=7031),'backdrop'),
     ('slate_buttress',(300,510),partial(buttress,material='slate',seed=7032),'backdrop'),
     ('moss_shelf',(720,250),partial(moss_bank,material='granite',seed=7041),'foreground'),
     ('slate_shelf',(720,250),partial(rim,material='slate',seed=7042,roof=False),'foreground'),
     ('wet_shelf',(720,250),partial(rim,material='wet',seed=7043,roof=False),'foreground'),
+    ('moss_ledge',(720,250),partial(moss_bank,material='granite',seed=7141),'foreground'),
+    ('slate_ledge',(720,250),partial(rim,material='slate',seed=7142,roof=False),'foreground'),
+    ('wet_ledge',(720,250),partial(rim,material='wet',seed=7143,roof=False),'foreground'),
     ('calcite_curtain',(240,200),partial(calcite,seed=7051),'backdrop'),
     ('calcite_floor',(240,200),partial(calcite,seed=7052,hanging=False),'backdrop'),
     ('quartz_seam',(280,135),partial(vein,seed=7061),'backdrop'),
