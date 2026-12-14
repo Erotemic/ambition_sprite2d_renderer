@@ -7,7 +7,7 @@ from PIL import Image
 from functools import lru_cache
 from ...authoring.common_draw import Canvas
 from ._incidental_prop_art import PropArt, targets
-from ._noodle_flat_art import rect, arc
+from ._noodle_flat_art import rect, arc, clip
 from .noodle_temple_sanctuary import tile, TEAL, DOUGH, GILT
 
 MORTAR='#354b45'
@@ -98,11 +98,46 @@ def entrance_lintel(c):
         c.line([(x,36),(x,52)],brass[0],1.6)
 
 
+def _fractured_pier(c, *, hanging):
+    """A broken elevation, with no receding faces."""
+    w,h=c.size
+    full=Canvas((144,864),super_scale=c.s)
+    entrance_pier(full)
+    layer=Canvas(c.size,super_scale=c.s)
+    top=0 if hanging else 864-h
+    layer.image.alpha_composite(full.image.crop((0,top*c.s,w*c.s,(top+h)*c.s)))
+    if hanging:
+        edge=[(144,0),(144,h-92),(129,h-83),(120,h-50),(97,h-57),
+              (80,h-16),(63,h-5),(46,h-37),(26,h-28),(19,h-70),(0,h-82),(0,0)]
+        fractures=[[(144,h-92),(110,h-115),(92,h-156),(96,h-188)],
+                   [(46,h-37),(59,h-80),(47,h-115),(68,h-137)]]
+    else:
+        edge=[(0,h),(0,62),(17,55),(23,22),(41,29),(56,5),(79,17),
+              (94,52),(112,46),(126,91),(144,97),(144,h)]
+        fractures=[[(56,5),(64,60),(48,99),(58,134)],
+                   [(144,97),(111,119),(103,149),(75,159)]]
+    for points in fractures:
+        layer.line([(x+2,y) for x,y in points],'#85978a',2)
+        layer.line(points,'#293f3d',3)
+    clip(c,layer,edge)
+    c.line(edge[1:-1],'#425a52',1.4)
+
+
+def ruined_pier_base(c):
+    _fractured_pier(c,hanging=False)
+
+
+def ruined_pier_hanging(c):
+    _fractured_pier(c,hanging=True)
+
+
 PAINTERS={'noodle_cistern_masonry_tile': ((32,32),masonry),
           'noodle_cistern_coping_tile': ((32,16),coping),
           'noodle_cistern_paving_tile': ((32,32),paving),
           'noodle_cistern_entrance_pier': ((144,864),entrance_pier),
-          'noodle_cistern_entrance_lintel': ((128,96),entrance_lintel)}
+          'noodle_cistern_entrance_lintel': ((128,96),entrance_lintel),
+          'noodle_cistern_ruined_pier_base': ((144,320),ruined_pier_base),
+          'noodle_cistern_ruined_pier_hanging': ((144,440),ruined_pier_hanging)}
 SCENE_ASSETS={name:{'size':size} for name,(size,_) in PAINTERS.items()}
 
 
@@ -111,7 +146,8 @@ def _frame(name,density):
     size,draw=PAINTERS[name];c=Canvas(size,super_scale=3*density);draw(c)
     image=c.image.resize(tuple(n*density for n in size),Image.Resampling.LANCZOS)
     # Full coverage is intentional and required for repeated terrain cells.
-    image.putalpha(Image.new('L',image.size,255))
+    if name not in ('noodle_cistern_ruined_pier_base','noodle_cistern_ruined_pier_hanging'):
+        image.putalpha(Image.new('L',image.size,255))
     return image
 
 
