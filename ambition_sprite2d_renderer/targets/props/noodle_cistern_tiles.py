@@ -51,9 +51,58 @@ def coping(c):
     c.line([(0,1),(w,1)],'#e4d4a0',.8)
 
 
+def entrance_pier(c):
+    """Square entrance pier elevation; all four faces share this profile."""
+    w,h=c.size
+    stone=('#354b47','#526b61','#708778','#99a992')
+    brass=('#665641','#9e8554','#c4ab70','#e4d09c')
+    rect(c,0,0,w,h,stone[0])
+    rect(c,5,0,w-5,h,stone[1])
+    # A continuous square pier with recessed fluted pasta panels.
+    for top,bottom in ((100,326),(334,560),(568,764)):
+        rect(c,12,top,w-12,bottom,stone[0],stone[2],1.5)
+        rect(c,19,top+7,w-19,bottom-7,stone[1])
+        for x in (27,45,63,81,99,117):
+            rect(c,x-4,top+14,x+4,bottom-14,stone[0])
+            c.line([(x+3,top+15),(x+3,bottom-15)],stone[2],1.6)
+        for y in (top+8,bottom-8):
+            c.line([(22,y),(w-22,y)],stone[2],1.5)
+    # The cap, base and segment seams remain rectangular in elevation.
+    for y,hh in ((0,15),(16,12),(28,26),(56,12),(78,16),
+                 (326,8),(560,8),(770,12),(797,12),(822,22),(846,18)):
+        rect(c,0,y,w,y+hh,brass[1] if hh<=16 else stone[2])
+        c.line([(0,y+1),(w,y+1)],brass[2] if hh<=16 else stone[3],1.4)
+        c.line([(0,y+hh-1),(w,y+hh-1)],stone[0],1.2)
+    for y in (65,789):
+        tile(c,w/2,y,48,24,brass)
+    # Frontal pressed ravioli stones on the capital and pedestal.
+    for y in (39,813):
+        for x in (23,72,121):
+            tile(c,x,y,40,19,stone)
+
+
+def entrance_lintel(c):
+    """Repeatable frontal entablature, with straight edge moldings."""
+    w,h=c.size
+    stone=('#354b47','#526b61','#708778','#99a992')
+    brass=('#665641','#9e8554','#c4ab70','#e4d09c')
+    rect(c,0,0,w,h,stone[0])
+    rect(c,0,10,w,h-12,stone[1])
+    for y,hh in ((0,8),(10,5),(72,9),(84,12)):
+        rect(c,0,y,w,y+hh,brass[1]);c.line([(0,y+1),(w,y+1)],brass[2],1.4)
+        c.line([(0,y+hh-1),(w,y+hh-1)],stone[0],1)
+    for x in (32,96):
+        tile(c,x,44,53,47,stone)
+        tile(c,x,44,27,25,brass)
+        c.line([(x-8,44),(x+8,44)],brass[0],1.6)
+        c.line([(x,36),(x,52)],brass[0],1.6)
+
+
 PAINTERS={'noodle_cistern_masonry_tile': ((32,32),masonry),
           'noodle_cistern_coping_tile': ((32,16),coping),
-          'noodle_cistern_paving_tile': ((32,32),paving)}
+          'noodle_cistern_paving_tile': ((32,32),paving),
+          'noodle_cistern_entrance_pier': ((144,864),entrance_pier),
+          'noodle_cistern_entrance_lintel': ((128,96),entrance_lintel)}
 SCENE_ASSETS={name:{'size':size} for name,(size,_) in PAINTERS.items()}
 
 
