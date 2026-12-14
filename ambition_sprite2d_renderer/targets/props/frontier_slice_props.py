@@ -2497,3 +2497,17 @@ PIECES: Dict[str, Piece] = {
 TARGETS = targets(PIECES, PAL)
 
 __all__ = ["PAL", "PIECES", "TARGETS"]
+
+
+# Source previews use the same room-coordinate art as publication.
+# The logical frame stays at its published dimensions.
+from ._district_props import draw as _draw_piece, frame_size as _piece_size
+
+SCENE_ASSETS = {name: {"size": _piece_size(piece)} for name, piece in PIECES.items()}
+
+def source_frame(target, row, index, density=1):
+    from dataclasses import replace
+    if row != "idle" or index != 0 or density not in (1, 2, 3):
+        raise ValueError("Expected a district idle frame at density 1, 2 or 3")
+    piece = PIECES[target]
+    return _draw_piece(target, replace(piece, px=piece.px * density), PAL), _piece_size(piece)
