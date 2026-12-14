@@ -1,6 +1,6 @@
 """Front elevations of Western rock formations and their walking ledges."""
 from functools import partial
-from math import sin
+from math import sin, pi
 from random import Random
 
 from PIL import ImageFilter
@@ -96,6 +96,37 @@ def ledges(name):
                  if y == v and b-a >= 40)
 
 
+# Independent one-way platform candidates on the face of each formation.
+# Each triple is (left, right, height measured down from the canvas top).
+# The rock below the lip tapers into the host cliff. These are not outer
+# silhouette segments: the collision author can elect to make them traversable
+# from below without turning the entire illustrated rock face into a solid.
+FACE_SHELVES = {
+    'stair_mesa': (
+        (215, 356, 586), (416, 568, 607), (645, 795, 582),
+        (350, 492, 488), (526, 682, 518), (655, 794, 465),
+        (466, 599, 379), (629, 755, 353), (589, 731, 259),
+    ),
+    'rim_mesa': (
+        (180, 312, 711), (361, 521, 747), (626, 784, 749),
+        (286, 432, 601), (478, 621, 635), (730, 907, 636),
+        (440, 584, 508), (601, 739, 530), (760, 894, 489),
+        (550, 688, 386), (711, 873, 366), (630, 792, 279),
+        (783, 866, 250),
+    ),
+    'arch_mesa': (
+        (154, 240, 464), (506, 608, 469),
+        (185, 282, 365), (482, 566, 362),
+        (218, 342, 258), (390, 505, 248),
+    ),
+}
+
+
+def face_shelves(name):
+    """Return separately authored platform candidates on the cliff face."""
+    return FACE_SHELVES.get(name, ())
+
+
 def contour(name):
     """Return the solid silhouette, including the opening of the arch."""
     (w, h), profile = PROFILES[name]
@@ -136,6 +167,67 @@ def paint_basin(c, profile, rng):
         d.line([(x,y),(x+rng.uniform(2,9),y+.4)],'#a4775d',.8)
     clipped(c,d,contour_mask(c,shape))
     c.line(profile,'#c39775',1.7)
+
+
+def paint_face_shelf(d, x0, x1, y, bottom, rng):
+    """Front elevation of a resistant rock bed exposed by erosion."""
+    width=x1-x0
+    h=rng.uniform(21,49)
+    # Different weathering profiles. Avoid regularly spaced triangular
+    # brackets: resistant beds split into flakes, slabs, and eroded wedges.
+    mode=rng.randrange(3)
+    if mode==0:
+        fractions=((1,0),(.99,.30),(.88,.43),(.85,.67),(.69,.74),
+                   (.61,1),(.39,.91),(.32,.68),(.16,.57),(.05,.37),(0,.22))
+    elif mode==1:
+        fractions=((1,0),(.98,.23),(.90,.35),(.82,.52),(.58,.53),
+                   (.44,.86),(.28,.98),(.19,.76),(.11,.48),(0,.28))
+    else:
+        fractions=((1,0),(.97,.26),(.82,.36),(.76,.61),(.61,.57),
+                   (.48,.70),(.32,.61),(.19,.45),(.07,.48),(0,.30))
+    apron=[(x0,y)]+[(x0+width*f,y+h*v) for f,v in fractions]
+    # A short, broken contact shadow follows the irregular apron. Its
+    # silhouette differs between shelves and is not a projected side face.
+    underside=[(x,y0+min(9,3+6*sin(pi*i/(len(apron)-1))))
+               for i,(x,y0) in enumerate(apron)]
+    d.poly(apron+underside[::-1],'#89523c',None)
+    m=contour_mask(d,apron)
+    face=Canvas(d.size,super_scale=d.s)
+    elevation=bottom-y
+    palette=(('#c28a59','#e3b27a','#995a3e'),
+             ('#b87a52','#d6a06d','#8d503b'),
+             ('#c88c5d','#e4b781','#9d5c42'))
+    stone,cap,deep=palette[(int(elevation/90)+mode)%len(palette)]
+    face.poly(apron,stone,None)
+    q=[(x0+width*i/20,y+6.5+2.1*sin(i*.77+mode)+1.1*sin(i*1.7)) for i in range(21)]
+    face.poly([(x0,y),(x1,y)]+q[::-1],cap,None)
+    face.line(q,deep,1.35)
+    for k in (13,22,31,39):
+        pts=[(x0+width*i/20,y+k+2.3*sin(i*.50+k)+.6*sin(i*1.7)) for i in range(21)]
+        face.line(pts,deep if k in (13,31) else cap,1.2)
+    for _ in range(25):
+        x=rng.uniform(x0+3,x1-3); yy=rng.uniform(y+5,y+h)
+        face.line([(x,yy),(x+rng.uniform(3,11),yy+.4)],
+                  rng.choice((deep,cap,stone)),.8)
+    for f in (.18,.49,.78):
+        x=x0+f*width+rng.uniform(-6,6)
+        face.line([(x,y+3),(x-2,y+9),(x+3,y+15),(x+1,y+23)],deep,1.05)
+    clipped(d,face,m)
+    d.line(apron[1:],'#955c40',1.0)
+    d.line([(x0+1,y+.8),(x1-1,y+.8)],'#efbf85',1.4)
+
+
+def paint_rock_recess(d, x, y, width, height):
+    """A small dark weathered alcove, not a walkable cave declaration."""
+    pts=[(x-width*.5,y),(x-width*.49,y-height*.4),(x-width*.40,y-height*.73),
+        (x-width*.18,y-height*.92),(x+width*.06,y-height),
+        (x+width*.30,y-height*.86),(x+width*.47,y-height*.57),
+        (x+width*.50,y),(x+width*.15,y+2),(x-width*.18,y+1)]
+    d.poly(pts,'#895139',None)
+    inner=[(x+(a-x)*.83,y+(b-y)*.85) for a,b in pts]
+    d.poly(inner,'#513c35',None)
+    d.line(pts[1:8],'#c2895b',2.2)
+    d.line([(x-width*.40,y+.8),(x+width*.41,y+.8)],'#d3a16f',1.4)
 
 
 def paint(c,name):
@@ -258,6 +350,16 @@ def paint(c,name):
         length=rng.uniform(1.5,7)
         d.line([(x,y),(x+length,y+rng.uniform(-1,1))],
                rng.choice(('#d09b70','#9f664a','#b77b51','#c89165')),rng.uniform(.55,1.1))
+    # Eroded cavities and resistant shelf lips read against the softer strata.
+    # They are part of the face art; only FACE_SHELVES carries platform metadata.
+    for x,y,rw,rh in {
+        'stair_mesa': ((568,514,73,47),(691,349,59,42)),
+        'rim_mesa': ((558,632,79,55),(825,485,63,46),(680,277,58,42)),
+        'arch_mesa': ((277,257,51,38),),
+    }.get(name,()):
+        paint_rock_recess(d,x,y,rw,rh)
+    for x0,x1,y in face_shelves(name):
+        paint_face_shelf(d,x0,x1,y,bottom,rng)
     clipped(c,d,mask)
     c.line(profile,'#86533e',1.8)
     if name=='arch_mesa':
