@@ -6,6 +6,7 @@ coordinates. Skyline elevations have windows but no painted entrance.
 """
 from functools import partial
 from random import Random
+from math import sin, cos, pi
 from ._flat_scenery_art import flat_art
 from ._incidental_prop_art import targets
 from .frontier_desert_biomes import rect
@@ -31,6 +32,9 @@ FRONTAGES = {
     'cliff_cottage': (330, 336, 0, 1),
     'terrace_shop': (400, 336, 1, 1),
     'apartment': (640, 1032, 2, 4),
+    'rail_workers_house': (480, 568, 1, 2),
+    'courtyard_shop': (420, 336, 2, 1),
+    'artisan_workshop': (620, 568, 3, 2),
 }
 
 
@@ -157,6 +161,79 @@ def facade(c,name):
     c.line([(px,top+19),(px,g-35),(px-9 if kind%2==0 else px+9,g-28)],IRON,5)
     c.line([(px-1,top+20),(px-1,g-36)],'#88908a',1.2)
     for yy in range(top+47,g-32,117):rect(c,px-5,yy,px+5,yy+5,'#a89b85',INK,.65)
+
+
+    # Distinguish building types through the actual masonry and storefronts.
+    # None of these details changes the doorway, roof contact, or frame bounds.
+    if stories >= 3:
+        for yy in range(top+42,g-GROUND_FLOOR-25,UPPER_FLOOR):
+            # Facade plaques and narrow masonry pilasters between windows.
+            for xx in (w/3,2*w/3):
+                rect(c,xx-7,yy,xx+7,yy+137,stone,shadow,.7)
+                rect(c,xx-12,yy-4,xx+12,yy+5,stone,shadow,.8)
+                rect(c,xx-12,yy+134,xx+12,yy+143,stone,shadow,.8)
+    if name in ('rowhouse','terrace_shop','boarding_house'):
+        # The shop windows carry a shallow display silhouette behind glass.
+        for xx in (max(25,(l-ww)/2),w-max(25,(l-ww)/2)-ww):
+            if ww < 40:continue
+            yy=g-185
+            c.line([(xx+5,yy+95),(xx+ww-5,yy+95)],shadow,2)
+            for j in range(4):
+                bx=xx+9+(ww-18)*j/4;bh=9+((j+kind)%3)*5
+                rect(c,bx,yy+94-bh,bx+max(3,(ww-26)/5),yy+94,'#c29a69' if j%2 else '#82684e',None)
+                if j%2==0:c.line([(bx+1,yy+94-bh+2),(bx+1,yy+92)],'#ebcc96',.8)
+            c.line([(xx+3,yy+55),(xx+ww-3,yy+55)],'#c9b48e',1.5)
+        # Blank shop medallion above the threshold; no invented business name.
+        if name=='terrace_shop':
+            c.disk((w/2,top+37),8,'#bd9a6b',INK,.8)
+            c.disk((w/2,top+37),4,roof,None)
+    if kind in (0,1):
+        # Saw-tooth dentils and thin, ornamented cornice bands.
+        c.line([(20,top+14),(w-20,top+14)],CREAM,1.7)
+        for xx in range(28,w-22,24):
+            c.poly([(xx,top+17),(xx+12,top+17),(xx+9,top+27),(xx+3,top+27)],stone,shadow,.6)
+    else:
+        # Dressed-stone masonry has individual keystones above windows.
+        for floor in range(stories-1):
+            bottom=g-GROUND_FLOOR-floor*UPPER_FLOOR
+            count=3 if w>=550 else 2
+            for j in range(count):
+                cx=(j+.5)*w/count; yy=bottom-190
+                c.poly([(cx-10,yy),(cx+10,yy),(cx+7,yy+12),(cx-7,yy+12)],stone,shadow,.8)
+    if name in ('rail_workers_house','courtyard_shop','artisan_workshop'):
+        # The rail-side district has a distinct painted commercial vocabulary.
+        if name=='rail_workers_house':
+            for x in (w*.25,w*.75):
+                yy=g-GROUND_FLOOR-180
+                c.poly([(x-53,yy),(x-45,yy-15),(x,yy-30),(x+45,yy-15),(x+53,yy)],stone,shadow,1)
+                c.disk((x,yy-14),5,roof,INK,.6)
+        else:
+            # Broad display windows, with an awning valance drawn face-on.
+            for j,xx in enumerate((28,r+22)):
+                end=l-22 if j==0 else w-28
+                yy=g-185
+                rect(c,xx-4,yy-5,end+4,g-49,stone,INK,1.1)
+                rect(c,xx,yy,end,g-54,'#bd8d54',INK,1)
+                rect(c,xx+3,yy+3,end-3,yy+48,'#e6bb7a',None)
+                for k in range(4):
+                    ax=xx+8+(end-xx-16)*k/4
+                    if name=='artisan_workshop':
+                        c.line([(ax,yy+68),(ax,yy+106)],'#4e544a',4)
+                        c.disk((ax,yy+67),5,'#7c7766',INK,.6)
+                    else:
+                        rect(c,ax,yy+75-(k%3)*8,ax+max(5,(end-xx)/6),yy+111,'#8d6949' if k%2 else '#d6ad71',None)
+                c.line([(xx+2,yy+52),(end-2,yy+52)],stone,2)
+                c.line([((xx+end)/2,yy),((xx+end)/2,g-55)],stone,2)
+                for k in range(8):
+                    a=xx-7+(end-xx+14)*k/8;b=xx-7+(end-xx+14)*(k+1)/8
+                    c.poly([(a,yy-30),(b,yy-30),(b,yy-8),(b-2,yy-4),(a+2,yy-4),(a,yy-8)],'#567c72' if k%2==0 else '#e5c89e',shadow,.65)
+                c.line([(xx-7,yy-30),(end+7,yy-30)],shadow,2)
+            if name=='artisan_workshop':
+                rect(c,w*.31,top+34,w*.69,top+54,roof,stone,1.4)
+                for x in (w*.37,w*.63):c.disk((x,top+44),4,GOLD,INK,.6)
+    # Small address tile, distinct from the doorway and purely ornamental.
+    rect(c,r+13,t+88,r+24,t+104,'#d8b985',INK,.7)
+    c.line([(r+16,t+94),(r+21,t+94)],shadow,1.2)
 
 
 def lobby_wall(c):
