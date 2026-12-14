@@ -103,6 +103,31 @@ def column(c):
     tile(c,x,h-35,34,19,CREAM)
 
 
+
+def balustrade(c):
+    """Two breadsticks between frontal pasta-masonry posts."""
+    w,h=c.size
+    left,right=22,w-22
+    # The rail and the two post bases are in the same elevation plane.
+    for y in (38,58):
+        c.line([(left,y),(right,y)],DOUGH[0],12)
+        line2(c,[(left,y),(right,y)],9,DOUGH)
+        for x in range(left+11,right-4,13):
+            c.line([(x-2,y+3),(x+2,y-3)],DOUGH[0],.8)
+            c.line([(x-.6,y+3),(x+3.4,y-3)],DOUGH[3],.6)
+    for x in (left,right):
+        rect(c,x-10,24,x+10,h-18,TEAL[1],DARK[0],1.2)
+        for y in (34,46,58,70):
+            c.line([(x-9,y),(x+9,y)],TEAL[0],.8)
+            c.line([(x-9,y+1),(x+9,y+1)],TEAL[2],.7)
+        for dx in (-6,6):
+            c.line([(x+dx,31),(x+dx,h-20)],TEAL[2],1.5)
+        stripe(c,x-16,x+16,15,8,GILT)
+        stripe(c,x-13,x+13,23,6,TEAL)
+        stripe(c,x-13,x+13,h-22,7,TEAL)
+        stripe(c,x-16,x+16,h-15,7,GILT)
+        tile(c,x,35,12,11,CREAM)
+
 def arch_panel(c):
     """Pasta mosaic wall panel for the rear of a chapel or alcove."""
     w,h=c.size;x=w/2;cy=120;rx=x-14;ry=cy-12;b=h-12
@@ -212,6 +237,7 @@ def base(c):
 GROUPS=(
  ('noodle_sanctuary_monumental_arch',(720,520),portal,'middle'),
  ('noodle_sanctuary_rigatoni_column',(124,410),column,'middle'),
+ ('noodle_sanctuary_breadstick_balustrade',(208,94),balustrade,'middle'),
  ('noodle_sanctuary_mosaic_panel',(370,400),arch_panel,'backdrop'),
  ('noodle_sanctuary_colander_window',(208,208),colander_window,'middle'),
  ('noodle_sanctuary_deity_relief',(344,306),shrine_relief,'middle'),
