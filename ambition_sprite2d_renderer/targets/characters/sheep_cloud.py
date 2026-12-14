@@ -42,10 +42,10 @@ CLOUD_TOP = (252, 252, 250)
 CLOUD_BASE = (170, 182, 204)
 
 ROWS: List[Tuple[str, int, int]] = [
-    ("idle", 12, 170),
-    ("walk", 12, 120),
-    ("hit", 3, 90),
-    ("death", 6, 140),
+    ("idle", 24, 85),
+    ("walk", 24, 60),
+    ("hit", 5, 60),
+    ("death", 12, 70),
 ]
 LOOPS = {"idle", "walk"}
 
@@ -154,7 +154,7 @@ def _pose(anim: str, i: int, n: int) -> dict:
         legs = [-3.0 * a, 3.0 * a, -3.0 * a, 3.0 * a]
         return dict(t=t, legs=legs, spread=0.0, eye=0.0, bob=0.8 * math.sin(t * math.tau), thin=0.0)
     if anim == "hit":
-        k = [0.7, 1.0, 0.45][min(i, 2)]
+        k = [0.55, 0.9, 1.0, 0.7, 0.4][min(i, 4)]
         return dict(t=0.0, legs=[3.0 * k, -2.0 * k, 2.0 * k, -3.0 * k], spread=k, eye=1.0, bob=0.0, thin=0.0)
     # death: it comes apart and thins to nothing.
     s = t * t * (3 - 2 * t)

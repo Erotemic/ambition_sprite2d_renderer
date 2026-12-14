@@ -43,11 +43,13 @@ FOOT = HEIGHT - 2.0
 CLOUD_FLEECE = (246, 246, 242)
 CLOUD_BELLY = (184, 192, 210)
 
+# Enough frames that each move reads as motion at game speed (Jon,
+# 2026-12-14: "much smoother"): a nibble is several frames, a stride is 16.
 ROWS: List[Tuple[str, int, int]] = [
-    ("idle", 10, 200),
-    ("walk", 8, 120),
-    ("hit", 3, 90),
-    ("death", 6, 140),
+    ("idle", 32, 110),
+    ("walk", 16, 60),
+    ("hit", 5, 60),
+    ("death", 12, 70),
 ]
 LOOPS = {"idle", "walk"}
 
@@ -140,9 +142,11 @@ def _pose(anim: str, i: int, n: int) -> dict:
     t = K.phase(i, n, anim in LOOPS)
     still = [(0.0, 0.0)] * 4
     if anim == "idle":
-        # Head down most of the cycle; up to look about from t 0.6 to 0.85.
-        look = smoothstep((t - 0.55) / 0.12) * (1.0 - smoothstep((t - 0.8) / 0.12))
-        return dict(graze=1.0 - look, nibble=math.sin(t * math.tau * 3.0) * (1.0 - look), legs=still, sink=0.0, bob=0.0, start=0.0)
+        # Head up at the loop's seam (as it walked in), down to the grass by
+        # t 0.2, nibbling, and up again to look about from t 0.8.
+        look = (1.0 - smoothstep((t - 0.06) / 0.14)) + smoothstep((t - 0.8) / 0.14)
+        look = min(1.0, look)
+        return dict(graze=1.0 - look, nibble=math.sin(t * math.tau * 5.0) * (1.0 - look), legs=still, sink=0.0, bob=0.0, start=0.0)
     if anim == "walk":
         # Diagonal pairs: front near with hind far, front far with hind near.
         a = math.sin(t * math.tau)
@@ -152,7 +156,7 @@ def _pose(anim: str, i: int, n: int) -> dict:
         legs = [(-3.0 * a, lift_a), (-3.0 * b, lift_b), (-3.0 * a, lift_a), (-3.0 * b, lift_b)]
         return dict(graze=0.05, nibble=0.0, legs=legs, sink=0.0, bob=0.6 * abs(math.sin(t * math.tau)), start=0.0)
     if anim == "hit":
-        k = [0.6, 1.0, 0.4][min(i, 2)]
+        k = [0.5, 0.9, 1.0, 0.7, 0.35][min(i, 4)]
         return dict(graze=0.0, nibble=0.0, legs=[(1.5 * k, 0.0)] * 4, sink=0.08 * k, bob=0.0, start=k)
     # death: the legs go slack and hang, the fleece swells into a cloud and
     # lifts the sheep off the grass, its head up and its eyes on the sky.
