@@ -232,3 +232,24 @@ AUTOMATIC.update({
 })
 TARGETS = {name:vessel(name,art.size,art.paint) for name,art in AUTOMATIC.items()}
 TARGETS.update({name:presentation_recipe(name,size,pieces) for name,(size,pieces) in PILES.items()})
+
+
+# The scene preview can display existing breakable placements without
+# substituting static decorative piles on the playable plane. These legacy
+# painters produce their native raster; preview density resamples that art.
+SCENE_ASSETS = {name: {'size': art.size} for name, art in AUTOMATIC.items()}
+SCENE_ASSETS.update({name: {'size': size} for name, (size, _) in PILES.items()})
+
+
+def source_frame(target, row, index, density=1):
+    if row != 'idle' or index != 0 or density not in (1, 2, 3):
+        raise ValueError('Barrow breakable preview supports the intact idle frame')
+    if target in PILES:
+        size, pieces = PILES[target]
+        image = assembled(size, pile_layers(size, pieces))
+    else:
+        art = AUTOMATIC[target]
+        size, image = art.size, art.paint()
+    if density != 1:
+        image = image.resize(tuple(n*density for n in size), Image.Resampling.LANCZOS)
+    return image, size
