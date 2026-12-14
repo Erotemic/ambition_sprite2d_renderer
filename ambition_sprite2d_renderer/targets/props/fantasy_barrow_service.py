@@ -10,6 +10,7 @@ from math import sin, pi
 
 from ...authoring.common_draw import Canvas
 from ._flat_scenery_art import flat_art
+from .fantasy_barrow_atmosphere import flame, painted_frame, animated_target
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import clipped, contour_mask, tint, curve
 from .fantasy_barrow_layers import block, rect, arch_shape, DARK, PALE
@@ -99,7 +100,7 @@ def offering_relief(c):
     block(c,12,h-28,w-24,13,rng,WARM)
 
 
-def offering_wall(c):
+def offering_wall(c, phase=0):
     """Wall-mounted candle recesses over fixed stone ledges."""
     w,h=c.size;rng=Random(1523)
     stone_face(c,12,12,w-24,h-24,rng,WARM,4)
@@ -109,7 +110,7 @@ def offering_wall(c):
         for j in (-1,0,1):
             x=cx+j*13;y=h-45;hh=rng.randint(14,32)
             rect(c,x-3,y-hh,6,hh,'#bca67a')
-            c.poly([(x,y-hh-11),(x-3,y-hh-4),(x,y-hh+1),(x+3,y-hh-4)],'#e5bc6e',None)
+            flame(c,x,y-hh+1,phase,height=12,width=3,offset=(cx+j*17)*.13)
         block(c,cx-39,h-37,78,17,rng,WARM)
 
 
@@ -194,3 +195,21 @@ GROUPS=(
 ART={'fantasy_barrow_'+name:flat_art(size,painter,material) for name,size,painter,material in GROUPS}
 ROLES={name:'backdrop' for name in ART}
 TARGETS=targets(ART)
+
+
+# The static architecture keeps its original target. Only the flame animates.
+ANIMATED={'fantasy_barrow_offering_candle_wall':offering_wall}
+SCENE_ASSETS={name:{'size':spec.size} for name,spec in ART.items()}
+for name,painter in ANIMATED.items():
+    size=ART[name].size
+    SCENE_ASSETS[name].update(idle_frames=12,frame_ms=110)
+    TARGETS[name]=animated_target(name,size,painter,12,110)
+
+
+def source_frame(target,row,index,density=1):
+    if row!='idle': raise ValueError('Expected an idle frame')
+    art=ART[target]
+    if target in ANIMATED:
+        return painted_frame(art.size,ANIMATED[target],index,12,density),art.size
+    if index!=0: raise ValueError('Static architecture has one frame')
+    return art.preview_frame(density),art.size

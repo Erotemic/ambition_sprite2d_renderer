@@ -10,6 +10,7 @@ from random import Random
 
 from ...authoring.common_draw import Canvas
 from ._flat_scenery_art import flat_art
+from .fantasy_barrow_atmosphere import flame, painted_frame, animated_target
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import clipped, contour_mask, tint
 from .fantasy_barrow_layers import PALE, DARK, block, rect, arch_shape
@@ -139,7 +140,7 @@ def engraved_panel(c,kind):
     block(c,cx-rx-18,bottom-3,2*rx+36,13,rng,PALE)
 
 
-def votive(c):
+def votive(c, phase=0):
     """Small wall-mounted candle recess; light itself is a scene property."""
     w,h=c.size;cx=w/2;rng=Random(961)
     spring=45;rx=30;rise=27;bottom=h-17
@@ -154,11 +155,10 @@ def votive(c):
         x=cx+dx;y=bottom-3-ht
         rect(c,x-3,y,6,ht,'#c6b285');rect(c,x-3,y,2,ht,'#e3d1a6')
         c.line([(x,y),(x,y-3)],'#58412d',.8)
-        c.poly([(x,y-14),(x-3,y-7),(x-2,y-4),(x+2,y-4),(x+3,y-8)],'#f1b45d',None)
-        c.poly([(x,y-10),(x-1.4,y-6),(x+1.4,y-6)],'#fff0b4',None)
+        flame(c,x,y-3,phase,height=11,width=3,offset=dx*.16)
 
 
-def pier_sconce(c):
+def pier_sconce(c, phase=0):
     """Narrow frontal iron bracket and a single candle for a stone jamb."""
     w,h=c.size;cx=w/2
     c.poly([(cx-9,32),(cx,25),(cx+9,32),(cx+9,62),(cx,73),(cx-9,62)],'#393731',None)
@@ -169,8 +169,7 @@ def pier_sconce(c):
     c.line([(cx-11,49),(cx+11,49)],'#b79a68',1.3)
     rect(c,cx-4,29,8,20,'#c9b78e');rect(c,cx-4,29,2,20,'#ebd9b2')
     c.line([(cx,29),(cx,25)],'#59432d',.9)
-    c.poly([(cx,12),(cx-4,20),(cx-3,25),(cx+3,25),(cx+4,20)],'#f0b65c',None)
-    c.poly([(cx,17),(cx-1.5,24),(cx+1.5,24)],'#fff1b6',None)
+    flame(c,cx,25,phase,height=13,width=3.8)
 
 
 def frieze(c,kind):
@@ -233,3 +232,22 @@ GROUPS=(
 ART={'fantasy_barrow_'+name:flat_art(size,painter,'stone') for name,size,painter,role in GROUPS}
 ROLES={'fantasy_barrow_'+name:role for name,size,painter,role in GROUPS}
 TARGETS=targets(ART)
+
+
+# The static architecture keeps its original target. Only the flame animates.
+ANIMATED={'fantasy_barrow_votive_recess':votive,
+          'fantasy_barrow_pier_sconce':pier_sconce}
+SCENE_ASSETS={name:{'size':spec.size} for name,spec in ART.items()}
+for name,painter in ANIMATED.items():
+    size=ART[name].size
+    SCENE_ASSETS[name].update(idle_frames=12,frame_ms=110)
+    TARGETS[name]=animated_target(name,size,painter,12,110)
+
+
+def source_frame(target,row,index,density=1):
+    if row!='idle': raise ValueError('Expected an idle frame')
+    art=ART[target]
+    if target in ANIMATED:
+        return painted_frame(art.size,ANIMATED[target],index,12,density),art.size
+    if index!=0: raise ValueError('Static architecture has one frame')
+    return art.preview_frame(density),art.size
