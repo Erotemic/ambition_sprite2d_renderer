@@ -614,7 +614,7 @@ def siding_windmill(c, k):
     rail_bolts(c,[polar(i*math.tau/6,8) for i in range(6)],1)
 
 
-def telegraph_front(c, k):
+def telegraph_front(c, k, *, direction_signs=True):
     """Telegraph office, with cable spools, working-looking wire and equipment."""
     x0,x1,top,g=1444,1796,300,WALK
     k.ground=g
@@ -686,6 +686,8 @@ def telegraph_front(c, k):
     boardwalk(c,1440,2160,g,RIM)
     boardwalk_ramp(c,1360,RIM,1440,g,RIM)
     boardwalk_ramp(c,2160,g,2240,RIM,RIM)
+    if not direction_signs:
+        return
     # Road signs are widened to match the text extents in the room. Keep
     # their centers and y positions; text remains authored in make_specs.
     for x,bottom in ((1900,g),(2136,g)):
@@ -2447,6 +2449,8 @@ PIECES: Dict[str, Piece] = {
     "frontier_mercantile_front": Piece((670, 220, 1176, 640), mercantile_front),
     "frontier_siding_windmill": Piece((1100, 200, 1420, 640), siding_windmill),
     "frontier_telegraph_front": Piece((1352, 170, 2248, 640), telegraph_front),
+    "frontier_telegraph_front_without_direction_signs": Piece(
+        (1352, 170, 2248, 640), lambda c, k: telegraph_front(c, k, direction_signs=False)),
     # frontier_lie_down_inn
     "frontier_lie_down_inn_room": Piece((16, 32, 1264, 512), inn_room),
     # frontier_siding_trestle
