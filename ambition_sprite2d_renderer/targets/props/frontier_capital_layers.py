@@ -85,7 +85,7 @@ def window(c,x,y,w,h,lit=False,arch=False):
     rect(c,x-5,y+h+3,x+w+5,y+h+7,'#cbb38c','#67594a',.7)
 
 
-def block(c,kind):
+def block(c,kind,*,entrances=True):
     """Tall brick and dressed stone urban blocks with distinct rooflines."""
     w,h=c.size; ground=h-12; rng=Random(400+kind)
     variants=(
@@ -115,12 +115,18 @@ def block(c,kind):
             rect(c,x0+15,top-25,x0+35,top-21,'#bea080',INK,.7)
         rect(c,x0-4,top-4,x1+4,top+5,'#e0c29b','#6d5f50',1)
         for x in range(x0+17,x1-16,18):rect(c,x,top+6,x+5,top+11,'#776451',None)
-        # Visible doors at the terrace, not houses floating on the skyline.
-        cx=(x0+x1)/2
-        rect(c,cx-20,ground-47,cx+20,ground,'#d3bb93','#61584c',1.2)
-        rect(c,cx-16,ground-43,cx+16,ground,'#3c5353',INK,1)
-        rect(c,cx-11,ground-38,cx+11,ground-20,'#8aada4',None)
-        c.disk((cx+9,ground-17),1.6,GOLD,None)
+        # A skyline elevation has no fake interaction affordance. The street
+        # version retains its historic entrance artwork for existing users.
+        if entrances:
+            # Visible doors at the terrace, not houses floating on the skyline.
+            cx=(x0+x1)/2
+            rect(c,cx-20,ground-47,cx+20,ground,'#d3bb93','#61584c',1.2)
+            rect(c,cx-16,ground-43,cx+16,ground,'#3c5353',INK,1)
+            rect(c,cx-11,ground-38,cx+11,ground-20,'#8aada4',None)
+            c.disk((cx+9,ground-17),1.6,GOLD,None)
+        else:
+            for x in range(x0+25,x1-38,48):
+                window(c,x,ground-57,28,35,lit=False)
         rect(c,x0,ground-6,x1,ground,'#9a876c',None)
 
 
