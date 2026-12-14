@@ -254,3 +254,16 @@ def _target(name, s):
 
 
 TARGETS={name:_target(name,s) for name,s in STYLES.items()}
+
+# Scene Composer previews reuse the same axle-centred publication painter.
+SCENE_ASSETS = {name: {"size": FRAME_SIZE, "idle_frames": ROWS[0][1],
+                       "frame_ms": ROWS[0][2]} for name in STYLES}
+
+
+def source_frame(target, row, index, density=1):
+    if row != "idle" or not 0 <= index < ROWS[0][1] or density not in (1, 2, 3):
+        raise ValueError("Unsupported circular-saw preview frame")
+    image = draw_saw(STYLES[target], math.tau * index / ROWS[0][1])
+    if density != 1:
+        image = image.resize(tuple(v * density for v in FRAME_SIZE), Image.Resampling.LANCZOS)
+    return image, FRAME_SIZE
