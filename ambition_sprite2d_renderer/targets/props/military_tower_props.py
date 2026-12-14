@@ -21,8 +21,9 @@ ladder that goes up from its floor and over the two doors.
 - `tower_war_room` (floor y 288): the map table, the campaign map on the
   wall, the General's medal cabinet and two banners.
 
-The mark of the faction is a white five-point star on an olive roundel with a
-brass rim.
+The tower is in the Gate Authority's colours (Jon, 2026-12-14): pale stone,
+navy cloth and steel, gold fittings; its mark is the Authority's gold
+triangle on a navy roundel.
 No drop shadows: form shade on a thing's own faces only.
 
 Animations: ``idle``, 1 frame each.
@@ -43,17 +44,21 @@ PAL = {
     "glass_top": (176, 196, 186), "glass_low": (70, 86, 80), "lamp": (255, 214, 140), "wood": (110, 82, 54),
     "leaf": (78, 110, 64), "iron": (44, 48, 50), "brass": (184, 145, 62), "glaze": (210, 170, 80),
 }
-CONCRETE = (150, 147, 138)
-CONCRETE_DARK = (112, 110, 104)
-OLIVE = (91, 97, 54)
-OLIVE_DARK = (62, 66, 38)
-OLIVE_LIGHT = (128, 134, 84)
-KHAKI = (183, 167, 122)
-KHAKI_DARK = (140, 126, 90)
-STEEL = (74, 82, 88)
-STEEL_DARK = (46, 52, 56)
-STEEL_LIGHT = (128, 138, 144)
-BRASS = (184, 145, 62)
+# The Gate Authority's colours (`_authority_props_kit`): the General's tower is
+# the Authority's military, so its walls are the Authority's pale stone, its
+# cloth and painted steel its navy, its fittings gold. The names are the
+# tower's roles (OLIVE is the uniform colour, KHAKI the canvas).
+CONCRETE = (196, 188, 204)
+CONCRETE_DARK = (150, 142, 166)
+OLIVE = (40, 50, 96)
+OLIVE_DARK = (28, 34, 66)
+OLIVE_LIGHT = (80, 96, 160)
+KHAKI = (196, 186, 160)
+KHAKI_DARK = (150, 140, 116)
+STEEL = (70, 84, 120)
+STEEL_DARK = (36, 44, 70)
+STEEL_LIGHT = (120, 136, 176)
+BRASS = (226, 184, 92)
 RED = (168, 56, 44)
 CREAM = (232, 224, 200)
 PAPER = (226, 218, 192)
@@ -81,17 +86,15 @@ def _top(floor: float) -> float:
 
 
 def _open(c, floor: float) -> None:
-    """Cut the picture away over the ladder that goes up from `floor` and,
-    on the parade deck, over the doors: the game draws those behind the
-    scenery."""
+    """Cut the picture away over the ladder that goes up from `floor`: the
+    game draws the ladder behind the scenery. The parade deck draws its own
+    doors (`steel_door`); their zones draw none."""
     holes = []
     above = max([f for f in FLOORS if f < floor], default=None)
     if above in HATCHES:
         h0, h1 = HATCHES[above]
         cx = (h0 + h1) / 2
         holes.append((cx - LADDER_W / 2 - 2, _top(floor), cx + LADDER_W / 2 + 2, floor))
-    if floor == FLOORS[0]:
-        holes += [(x0 - 2, floor - 98, x1 + 2, floor) for x0, x1 in DOORS]
     for x0, y0, x1, y1 in holes:
         c.alpha *= 1.0 - c.mask(box(x0, y0, x1, y1))
 
@@ -148,19 +151,15 @@ def back_wall(c, k, floor, tag):
 
 
 def roundel(c, cx, cy, r):
-    """The faction's mark: a white star on an olive disc with a brass rim."""
+    """The Authority's mark: a gold triangle on a navy disc with a gold rim."""
     c.put(c.mask(lambda p: p.ellipse(cx, cy, r)), BRASS)
     c.put(c.mask(lambda p: p.ellipse(cx, cy, r * 0.84)), OLIVE)
-    pts = []
-    for i in range(10):
-        a = -math.pi / 2 + i * math.pi / 5
-        rr = r * (0.66 if i % 2 == 0 else 0.27)
-        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
-    c.put(c.mask(lambda p: p.poly(pts)), CREAM)
+    pts = [(cx + r * 0.56 * math.cos(math.radians(a)), cy - r * 0.56 * math.sin(math.radians(a))) for a in (90, 210, 330)]
+    c.put(c.mask(lambda p: p.line(pts + [pts[0]], max(1.2, r * 0.16))), BRASS)
 
 
 def banner(c, cx, y0, w, h, tag):
-    """A long olive banner with the mark, hung from a brass rod."""
+    """A long navy banner with the mark, hung from a gold rod."""
     x0, x1 = cx - w / 2, cx + w / 2
     cloth = c.mask(lambda p: p.poly([(x0, y0), (x1, y0), (x1, y0 + h), (cx, y0 + h - w * 0.35), (x0, y0 + h)]))
     c.put(cloth, OLIVE)
@@ -312,6 +311,23 @@ def wall_clock(c, x, y):
 # ---------------------------------------------------------------------------
 
 
+def steel_door(c, x0, x1, floor, *, label_roundel=True):
+    """A Gate Authority steel door, 96 high, standing on `floor`: a dark
+    frame, a navy leaf with a brass kick plate and push bar, and a small
+    triangle roundel."""
+    top = floor - 96
+    c.put(c.mask(box(x0 - 3, top - 4, x1 + 3, floor)), STEEL_DARK)
+    leaf = c.mask(box(x0, top, x1, floor))
+    c.put(leaf, OLIVE)
+    c.put(c.mask(box(x0 + 4, top + 4, x1 - 4, top + 40)), OLIVE_LIGHT, 0.35)
+    c.put(c.mask(box(x0 + 4, top + 48, x1 - 4, floor - 18)), OLIVE_DARK, 0.5)
+    c.put(c.mask(box(x0, floor - 14, x1, floor - 2)), BRASS, 0.85)
+    c.put(c.mask(box(x0 + 6, floor - 54, x1 - 6, floor - 50)), BRASS)
+    c.put(c.mask(box(x0, top, x1, top + 1.2)), STEEL_LIGHT, 0.6)
+    if label_roundel:
+        roundel(c, (x0 + x1) / 2, top + 22, 8)
+
+
 def parade_deck(c, k):
     """The entry: the faction's banner and roll-call board, the duty desk and
     a sandbag wall. The duty desk stands west of the player's start (x 240);
@@ -336,6 +352,8 @@ def parade_deck(c, k):
     crate(c, 22, g - 24, 34, 16, OLIVE_DARK)
     for x in (100, 196, 300, 404):
         caged_lamp(c, k, x, top, 14)
+    for x0, x1 in DOORS:
+        steel_door(c, x0, x1, g)
     _open(c, g)
 
 def barracks(c, k):
