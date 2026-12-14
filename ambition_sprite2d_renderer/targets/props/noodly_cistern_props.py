@@ -124,3 +124,18 @@ def cistern(c, k):
 
 PIECES = {"noodly_cistern_plumbing": Piece((16, 96, 1584, 864), cistern, px=1.5)}
 TARGETS = targets(PIECES, {"accent": CREAM})
+
+
+# Opt-in source preview adapter. The publication recipe above is unchanged.
+SCENE_ASSETS = {name: {'size': (int(piece.frame[2]-piece.frame[0]), int(piece.frame[3]-piece.frame[1]))}
+                for name, piece in PIECES.items()}
+
+
+def source_frame(target, row, index, density=1):
+    from dataclasses import replace
+    from ._district_props import draw
+    if row != 'idle' or index != 0 or density not in (1,2,3):
+        raise ValueError('Cistern fixture has one idle frame and source density 1-3')
+    piece = PIECES[target]
+    # Reuse the same room-coordinate drawing, not a new interpretation of the pipes.
+    return draw(target, replace(piece, px=float(density)), {'accent': CREAM}), SCENE_ASSETS[target]['size']

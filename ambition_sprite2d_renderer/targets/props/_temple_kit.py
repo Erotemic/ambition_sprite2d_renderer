@@ -471,3 +471,10 @@ def _actor(target_name: str, display: str, body_kind: str, tags: List[str]) -> d
 
 def _outputs(outputs: dict) -> List[Path]:
     return [outputs[k] for k in ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")]
+
+
+def scene_frame(image, size, density):
+    """Resample the existing 3x door/key art to the requested logical preview density."""
+    if type(density) is not int or density not in (1,2,3):
+        raise ValueError('Source density must be 1, 2 or 3')
+    return image.resize(tuple(n*density for n in size),Image.Resampling.LANCZOS),size
