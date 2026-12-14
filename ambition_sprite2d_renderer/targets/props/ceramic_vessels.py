@@ -220,3 +220,18 @@ FRAGMENT_COUNTS = {
 TARGETS={name:partitioned_recipe(name,size,paint,edge,seed=701+i,
                                  count=FRAGMENT_COUNTS[name])
          for i,(name,(size,paint,edge)) in enumerate(SOURCES.items())}
+
+
+# Preview intact existing gameplay props, using the same fracture source art.
+SCENE_ASSETS = {name: {'size': size} for name, (size, _, _) in SOURCES.items()}
+
+
+def source_frame(target, row, index, density=1):
+    from PIL import Image
+    if row != 'idle' or index != 0 or density not in (1, 2, 3):
+        raise ValueError('Ceramic preview supports the intact idle frame')
+    size, paint, _ = SOURCES[target]
+    image = paint()
+    if density != 1:
+        image = image.resize(tuple(n*density for n in size), Image.Resampling.LANCZOS)
+    return image, size
