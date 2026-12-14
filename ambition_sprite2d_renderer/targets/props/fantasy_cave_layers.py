@@ -3,6 +3,7 @@ from functools import lru_cache, partial
 from math import sin, cos, pi
 from random import Random
 
+import numpy as np
 from PIL import Image, ImageChops
 
 from ...authoring.common_draw import Canvas
@@ -16,6 +17,7 @@ PALETTES = {
     'slate': ('#3c494b', '#48575a', '#536266', '#647175', '#344144', '#778183'),
     'wet': ('#354c4a', '#435b57', '#4c6660', '#59776c', '#2b413f', '#769082'),
     'deep': ('#263338', '#2e3a40', '#38444a', '#435158', '#202a30', '#536067'),
+    'limestone': ('#69736b', '#7e8679', '#909587', '#a6a998', '#4a5a53', '#babba6'),
 }
 
 
@@ -32,26 +34,105 @@ def soften(points, closed=False):
 
 
 def bedding_profile(w,h,rng,material):
-    """Bedding bends around a small number of broad, unequal folds."""
+    """Long inclined beds with a few small changes in direction."""
     xs=[-w*.2,0]
     while xs[-1]<w*1.2:
-        xs.append(xs[-1]+w*rng.uniform(.16,.38))
-    amplitude=h*(.17 if material in ('slate','wet') else .11)
-    dip=rng.uniform(.12,.45) if material=='slate' else rng.uniform(-.26,.12)
-    if rng.random()<.5:dip=-dip
-    knots=[(x,amplitude*rng.uniform(-1,1)+dip*(x-w*.5)) for x in xs]
+        xs.append(xs[-1]+w*rng.uniform(.14,.38))
+    dip=rng.uniform(-.28,.36)
+    knots=[(x,dip*(x-w*.5)+h*rng.uniform(-.038,.038)) for x in xs]
     samples=[]
     for (x0,y0),(x1,y1) in zip(knots,knots[1:]):
         n=max(2,int((x1-x0)/8))
         for i in range(n):
-            t=i/n;blend=t*t*(3-2*t)
-            samples.append((x0+(x1-x0)*t,y0+(y1-y0)*blend))
+            t=i/n
+            samples.append((x0+(x1-x0)*t,y0+(y1-y0)*t))
     samples.append(knots[-1])
     return samples
 
 
+def mottled_field(size, seed, material):
+    """Paint mottled rock at logical resolution. Keep grain stable at each density."""
+    w,h=size; rng=np.random.default_rng(seed); pal=PALETTES[material]
+    from ...core.draw import rgba
+    def field(nx,ny):
+        a=rng.integers(0,256,(ny,nx),dtype=np.uint8)
+        return np.asarray(Image.fromarray(a).resize((w,h),Image.Resampling.BICUBIC),dtype=np.float32)/255-.5
+    # Independent scales: broad weathering patches, small pits, fine mineral grain.
+    broad=field(max(3,w//125),max(3,h//105))
+    medium=field(max(4,w//36),max(4,h//31))
+    fine=field(max(4,w//8),max(4,h//8))
+    grain=rng.uniform(-.5,.5,(h,w)).astype(np.float32)
+    relief=.50+.32*broad+.35*medium+.24*fine+.12*grain
+    # Harder tonal transitions in local eroded patches, not polygon cells.
+    relief+=.065*np.clip((medium+.10)*5,0,1)-.07*np.clip((-medium-.12)*8,0,1)
+    if material=='granite':
+        # Small mineral groups give a broken tone instead of blurred clouds.
+        stepped=np.round(relief*13)/13
+        relief=relief*.57+stepped*.43
+    elif material=='limestone':
+        relief=.52+.30*broad+.23*medium+.09*fine+.045*grain
+    colors=np.array([rgba(pal[4]),rgba(pal[0]),rgba(pal[2]),rgba(pal[-1])],dtype=np.float32)
+    rgb=np.empty((h,w,4),dtype=np.uint8)
+    for ch in range(3):
+        rgb[:,:,ch]=np.interp(np.clip(relief,0,1),[0,.40,.78,1],colors[:,ch]).astype(np.uint8)
+    rgb[:,:,3]=255
+    return Image.fromarray(rgb)
+
+
+def eroded_mass(c, contour, material, seed):
+    """Fractured granite has no repeated bedding. Limestone has local runnels."""
+    rng=Random(seed); w,h=c.size; pal=PALETTES[material]
+    mask=contour_mask(c,contour)
+    im=mottled_field(c.size,seed,material).resize(c.image.size,Image.Resampling.BICUBIC)
+    im.putalpha(mask);c.image.alpha_composite(im)
+    d=Canvas(c.size,super_scale=c.s)
+    for i in range(max(4,int(w*h/30000))):
+        x=rng.uniform(-w*.12,w*.9);y=rng.uniform(-h*.1,h*.9)
+        length=rng.uniform(35,max(40,h*.64));angle=rng.choice((-1,1))
+        dx=angle*length*rng.uniform(.22,.78)
+        # Irregular, interrupted joint with one offset and short side fractures.
+        pts=[(x,y),(x+dx*.22,y+length*.16),(x+dx*.47,y+length*.38),
+             (x+dx*.42,y+length*.52),(x+dx*.79,y+length*.76),(x+dx,y+length)]
+        pts=[(a+rng.uniform(-5,5),b+rng.uniform(-4,4)) for a,b in pts]
+        if material=='limestone':
+            pts=[(x+(a-x)*.23,b) for a,b in pts]
+        col=tint(pal[4],pal[0],.15)
+        d.line(pts,col,rng.uniform(1.2,3.1))
+        d.line([(a+2,b-1.5) for a,b in pts[1:-1]],tint(pal[0],pal[-1],.52),1.2)
+        j=rng.choice((1,2,3));a,b=pts[j]
+        d.line([(a,b),(a-dx*.19,b+length*.13),(a-dx*.24,b+length*.27)],col,.95)
+    # Local weathered flake groups follow fractured rock, not a tessellation.
+    # Their margins stop in the surrounding mass, leaving broad stone faces.
+    if material in ('granite','deep'):
+        for _ in range(max(5,int(w*h/14500))):
+            x=rng.uniform(-15,w+15);y=rng.uniform(0,h)
+            length=rng.uniform(24,106);rise=rng.uniform(-.55,.38)*length
+            a=length*rng.uniform(.10,.23);b=length*rng.uniform(.18,.32)
+            pts=[(x,y),(x+length*.32,y+rise*.22-a),(x+length*.76,y+rise*.63-a*.65),
+                 (x+length,y+rise),(x+length*.78,y+rise+b*.72),
+                 (x+length*.34,y+rise*.48+b),(x+length*.13,y+b*.56)]
+            col=tint(pal[0],rng.choice((pal[2],pal[4],pal[-1])),rng.uniform(.11,.30))
+            d.poly(soften(pts,True),col,None)
+            if rng.random()<.74:
+                edge=soften([pts[0],pts[1],pts[2],pts[3]])
+                d.line(edge,tint(col,pal[-1],.37),rng.uniform(.75,1.6))
+                d.line(soften([pts[4],pts[5],pts[6]]),tint(col,pal[4],.38),1.0)
+    # Local chips and shallow erosion marks vary in size and orientation.
+    for _ in range(max(6,int(w*h/12500))):
+        x=rng.uniform(0,w);y=rng.uniform(0,h)
+        for j in range(rng.randrange(9,22)):
+            a=x+rng.gauss(0,20);b=y+rng.gauss(0,17);le=rng.uniform(1.0,9.0)
+            dx=le*rng.uniform(.35,1);dy=le*rng.uniform(-.8,.8)
+            col=tint(pal[0],rng.choice((pal[4],pal[-1])),rng.uniform(.21,.53))
+            d.line([(a,b),(a+dx,b+dy)],col,rng.uniform(.55,1.5))
+    clipped(c,d,mask)
+
+
 def rock(c, contour, material, seed):
     """Paint broad beds and interrupted joints, not a grid of facets."""
+    if material in ('granite','limestone','deep'):
+        eroded_mass(c,contour,material,seed)
+        return
     rng=Random(seed);w,h=c.size;pal=PALETTES[material]
     c.poly(contour,pal[0],None)
     d=Canvas(c.size,super_scale=c.s)
@@ -63,8 +144,8 @@ def rock(c, contour, material, seed):
     while min(y for _,y in rows[-1])<h+65:
         thickness=rng.uniform(18,64) if thin else rng.uniform(38,113)
         if rng.random()<.22:thickness*=1.65
-        phase=rng.uniform(0,2*pi);freq=rng.uniform(2.0,5.8)
-        row=[(x,y+thickness*(.85+.24*sin(x/w*freq+phase))) for x,y in rows[-1]]
+        left=rng.uniform(.70,1.15);right=rng.uniform(.70,1.15)
+        row=[(x,y+thickness*(left+(right-left)*(x+w*.2)/(w*1.4))) for x,y in rows[-1]]
         rows.append(row)
     for i,(a,b) in enumerate(zip(rows,rows[1:])):
         col=tint(pal[0],rng.choice(pal[:4]),rng.uniform(.28,.82))
@@ -125,6 +206,9 @@ def rock(c, contour, material, seed):
             d.poly(path,'#8aa99a28' if material=='wet' else '#b8b2a11c',None)
             d.line([(x,y+4),(x-1,y+le*.44),(x+.4,y+le*.81)],'#b0c1aa35',.8)
     clipped(c,d,contour_mask(c,contour))
+    grain=mottled_field(c.size,seed+817,material).resize(c.image.size,Image.Resampling.BICUBIC)
+    grain.putalpha(c.image.getchannel('A').point(lambda a: round(a*.29)))
+    c.image.alpha_composite(grain)
 
 
 def face(c, material, seed, aperture=False, shape='chamber'):
@@ -142,6 +226,9 @@ def face(c, material, seed, aperture=False, shape='chamber'):
     elif shape=='cleft':
         pts=[(.35,.91),(.28,.78),(.34,.59),(.30,.42),(.37,.23),(.47,.12),(.54,.17),
              (.57,.32),(.66,.48),(.61,.61),(.65,.80),(.58,.90),(.48,.85)]
+    elif shape=='open':
+        pts=[(.08,.83),(.08,.58),(.15,.35),(.24,.22),(.39,.13),(.61,.15),
+             (.75,.21),(.88,.34),(.91,.62),(.88,.88),(.72,.92),(.45,.89),(.20,.91)]
     else:
         pts=[(.10,.76),(.15,.53),(.22,.42),(.29,.31),(.47,.27),(.58,.19),(.76,.24),
              (.87,.38),(.85,.52),(.91,.68),(.78,.80),(.66,.86),(.44,.82),(.27,.90)]
@@ -236,15 +323,77 @@ def moss_bank(c, material, seed):
     rim(c,material,seed,False)
     w,h=c.size; rng=Random(seed+6); alpha=c.image.getchannel('A')
     d=Canvas(c.size,super_scale=c.s)
-    # Find the rock crown for each tuft. Keep all marks within its silhouette.
-    for i in range(145):
-        x=rng.uniform(22,w-22); px=round(x*c.s)
-        col=alpha.crop((px,0,px+1,alpha.height)).getbbox()
-        if col is None: continue
-        y=col[1]/c.s+rng.uniform(2,19)
-        a=rng.uniform(2,9); b=rng.uniform(1,4)
-        d.oval((x,y),a,b,rng.choice(('#59654c','#6e7859','#7b8462','#4d5b47')),None)
+    # Paint connected moss patches along the actual opaque crown.
+    for i in range(max(6,w//55)):
+        center=rng.uniform(30,w-30); width=rng.uniform(17,64)
+        for j in range(rng.randrange(20,42)):
+            x=max(19,min(w-19,center+rng.gauss(0,width*.37)));px=round(x*c.s)
+            col=alpha.crop((px,0,px+1,alpha.height)).getbbox()
+            if col is None:continue
+            y=col[1]/c.s+rng.uniform(1,15)
+            a=rng.uniform(2,8);b=rng.uniform(1,3)
+            d.oval((x,y),a,b,rng.choice(('#59654c','#6e7859','#7b8462','#4d5b47','#899066')),None)
+            if j%9==0:
+                d.line([(x,y),(x+rng.uniform(-3,3),y+3)],'#9d9d70',.8)
     clipped(c,d,alpha)
+
+
+def stone_column(c,material,seed,shape='jointed'):
+    """Independent natural rock columns with different profiles and materials."""
+    w,h=c.size;rng=Random(seed)
+    if shape=='jointed':
+        left=[(.12,.97),(.10,.83),(.19,.71),(.17,.56),(.28,.40),(.22,.27),(.27,.13),(.35,.034)]
+        right=[(.69,.04),(.76,.17),(.67,.30),(.77,.43),(.66,.56),(.79,.71),(.84,.87),(.92,.97)]
+    elif shape=='stack':
+        left=[(.075,.97),(.16,.85),(.14,.74),(.26,.66),(.24,.52),(.37,.43),(.35,.29),(.48,.24),(.49,.13),(.56,.08)]
+        right=[(.61,.10),(.67,.24),(.68,.35),(.75,.42),(.73,.53),(.81,.66),(.82,.78),(.92,.90),(.93,.97)]
+    elif shape=='stalagmite':
+        left=[(.10,.97),(.19,.88),(.28,.78),(.35,.66),(.39,.50),(.43,.33),(.46,.20),(.49,.11),(.52,.09)]
+        right=[(.55,.11),(.57,.20),(.59,.35),(.62,.51),(.66,.67),(.76,.81),(.88,.90),(.93,.97)]
+    elif shape=='slender':
+        left=[(.12,.97),(.21,.86),(.35,.71),(.33,.54),(.39,.38),(.31,.23),(.22,.13),(.18,.04)]
+        right=[(.81,.04),(.74,.19),(.64,.36),(.68,.50),(.59,.62),(.74,.81),(.9,.97)]
+    else:
+        left=[(.08,.97),(.14,.85),(.22,.69),(.21,.52),(.31,.42),(.25,.25),(.18,.11),(.13,.04)]
+        right=[(.83,.04),(.79,.18),(.68,.30),(.72,.42),(.66,.62),(.72,.78),(.86,.89),(.93,.97)]
+    points=soften([(w*x,h*y) for x,y in left+right],True)
+    rock(c,points,material,seed)
+    if material=='limestone':
+        d=Canvas(c.size,super_scale=c.s)
+        for i in range(13):
+            x=w*(.24+i*.04)+rng.uniform(-4,4);y=rng.uniform(h*.04,h*.22)
+            length=rng.uniform(h*.35,h*.77);drift=rng.uniform(-w*.06,w*.06)
+            pts=soften([(x,y),(x+drift*.2,y+length*.18),(x+drift*.4,y+length*.4),
+                        (x+drift*.65,y+length*.73),(x+drift,y+length)])
+            d.line(pts,tint(PALETTES[material][0],PALETTES[material][-1],rng.uniform(.2,.46)),rng.uniform(1.8,5.0))
+        clipped(c,d,contour_mask(c,points))
+
+
+def flowstone(c,seed,hanging):
+    """Rounded calcite lobes. Each grows out of one continuous base."""
+    w,h=c.size;rng=Random(seed)
+    def xy(x,y):return (x,y if hanging else h-y)
+    clusters=[(.20,.14,.56),(.35,.11,.31),(.49,.16,.83),(.67,.10,.47),(.80,.12,.65)]
+    base=soften([xy(16,16),xy(w-16,16),xy(w-22,34),xy(w*.70,45),
+                 xy(w*.36,38),xy(21,40)],True)
+    c.poly(base,'#67786d',None)
+    for center,width,height in clusters:
+        x=w*center+rng.uniform(-8,8);r=w*width*.66;le=h*height*rng.uniform(.83,1.10)
+        drift=rng.uniform(-9,9)
+        pts=soften([xy(x-r,25),xy(x+r,25),xy(x+r*.90,le*.34),xy(x+r*.56,le*.62),
+                    xy(x+drift+r*.28,le*.93),xy(x+drift,le),xy(x+drift-r*.28,le*.91),
+                    xy(x-r*.67,le*.61),xy(x-r*.87,le*.33)],True)
+        col=rng.choice(('#778e80','#839486','#9ba89a','#8c9e91','#687e73'))
+        c.poly(pts,col,None)
+        for j in range(3):
+            frac=-.45+j*.34
+            line=soften([xy(x+r*frac,31),xy(x+r*frac*.8,le*.39),
+                         xy(x+drift*.6+r*frac*.5,le*.73),xy(x+drift+r*frac*.12,le*.90)])
+            c.line(line,tint(col,'#c0c5ad',.40 if j<2 else .14),rng.uniform(.9,2.5))
+        for j in range(3):
+            y=le*(.32+j*.18)
+            c.line([xy(x-r*.48,y),xy(x-r*.13,y+2),xy(x+r*.28,y-1)],tint(col,'#60756a',.32),.8)
+
 
 
 @lru_cache(maxsize=9)
@@ -257,7 +406,8 @@ def tile_frame(material,density):
     # Unequal beds. The periodic displacement and palette agree at both edges.
     cuts=[-20,9,54,74,108];colors=[tint(pal[0],pal[2],.40),tint(pal[0],pal[1],.48),
         tint(pal[0],pal[3],.33),tint(pal[0],pal[4],.30)]
-    def offset(x):return 3.8*sin(2*pi*x/w+.7)+2.2*sin(4*pi*x/w+1.4)+1.1*cos(6*pi*x/w)
+    def offset(x):
+        return 1.2*sin(2*pi*x/w+.7)+.55*sin(4*pi*x/w+1.4)
     for period in (-h,0,h):
         for j,col in enumerate(colors):
             a=[(x,cuts[j]+period+offset(x)) for x in xs]
@@ -272,6 +422,19 @@ def tile_frame(material,density):
         x=rng.uniform(18,w-20);y=rng.uniform(10,h-25);le=rng.uniform(7,17)
         c.line(soften([(x,y),(x+2,y+le*.45),(x-3,y+le)]),tint(pal[0],pal[4],.65),.9)
     im=c.image.resize((w*density,h*density),Image.Resampling.LANCZOS)
+    # Wrap the grain at the edges. The tile remains a repeating flat surface.
+    texture=mottled_field((w,h),923,material)
+    a=np.asarray(texture).copy().astype(np.float32)
+    for k in range(12):
+        t=(1-k/12)*.5
+        left=a[:,k,:].copy();right=a[:,-1-k,:].copy()
+        a[:,k,:]=left*(1-t)+right*t;a[:,-1-k,:]=right*(1-t)+left*t
+    for k in range(12):
+        t=(1-k/12)*.5
+        top=a[k,:,:].copy();bottom=a[-1-k,:,:].copy()
+        a[k,:,:]=top*(1-t)+bottom*t;a[-1-k,:,:]=bottom*(1-t)+top*t
+    texture=Image.fromarray(a.astype(np.uint8)).resize(im.size,Image.Resampling.BICUBIC)
+    im=Image.blend(im,texture,.76 if material=='granite' else .34)
     im.putalpha(Image.new('L',im.size,255));return im
 
 
@@ -302,6 +465,19 @@ GROUPS = (
     ('calcite_floor',(240,200),partial(calcite,seed=7052,hanging=False),'backdrop'),
     ('quartz_seam',(280,135),partial(vein,seed=7061),'backdrop'),
     ('root_drape',(330,230),partial(roots,seed=7071),'backdrop'),
+    ('granite_chamber',(900,580),partial(face,material='granite',seed=7301,aperture=True,shape='open'),'backdrop'),
+    ('limestone_chamber',(900,580),partial(face,material='limestone',seed=7302,aperture=True,shape='open'),'backdrop'),
+    ('limestone_wall',(850,620),partial(face,material='limestone',seed=7303),'backdrop'),
+    ('granite_column',(300,510),partial(stone_column,material='granite',seed=7304),'backdrop'),
+    ('slate_column',(300,510),partial(stone_column,material='slate',seed=7305,shape='slender'),'backdrop'),
+    ('limestone_column',(300,510),partial(stone_column,material='limestone',seed=7306,shape='flow'),'backdrop'),
+    ('flowstone_curtain',(240,200),partial(flowstone,seed=7307,hanging=True),'backdrop'),
+    ('flowstone_floor',(240,200),partial(flowstone,seed=7308,hanging=False),'backdrop'),
+    ('limestone_shelf',(720,250),partial(rim,material='limestone',seed=7309,roof=False),'foreground'),
+    ('limestone_vault',(780,300),partial(rim,material='limestone',seed=7310,roof=True),'foreground'),
+    ('granite_stack',(300,510),partial(stone_column,material='granite',seed=7311,shape='stack'),'backdrop'),
+    ('slate_stack',(300,510),partial(stone_column,material='slate',seed=7312,shape='stack'),'backdrop'),
+    ('limestone_stalagmite',(300,510),partial(stone_column,material='limestone',seed=7313,shape='stalagmite'),'backdrop'),
 )
 PREFIX='fantasy_cave_'
 ART={PREFIX+n:flat_art(size,painter,'stone') for n,size,painter,role in GROUPS}
