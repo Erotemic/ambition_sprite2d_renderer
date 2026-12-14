@@ -149,10 +149,17 @@ def pumpworks(c, _kit):
         rectangle(a, 796, 134, 814, 467, IRON)
         rectangle(a, 1079, 134, 1098, 467, IRON)
         for x, y, w, h in ((144, 44, 437, 213), (709, 88, 475, 206)):
-            a.oval((x + w / 2, y + h - 16), w / 2, 33, scale(PATINA, .68), INK, 2.4)
-            rectangle(a, x, y + 28, x + w, y + h - 16, PATINA)
-            rectangle(a, x + w - 75, y + 28, x + w, y + h - 16, scale(PATINA, .74))
-            a.oval((x + w / 2, y + 27), w / 2, 35, scale(PATINA, 1.22), INK, 2.4)
+            # Front elevation of a riveted reservoir. A shallow crown is a
+            # silhouette, not the visible top ellipse of a cylinder.
+            a.poly([(x, y + 28), (x + 22, y + 14), (x + w - 22, y + 14),
+                    (x + w, y + 28), (x + w, y + h - 8), (x, y + h - 8)],
+                   PATINA, INK, 2.4)
+            lintel(a, x, y + 24, x + w, scale(PATINA, .78))
+            lintel(a, x, y + h - 18, x + w, scale(PATINA, .65))
+            for xx in range(x + 36, x + w - 12, 62):
+                a.line([(xx, y + 38), (xx, y + h - 25)], scale(PATINA, .78), 1.7)
+                for yy in range(y + 46, y + h - 23, 24):
+                    a.disk((xx + 4, yy), 2, scale(PATINA, 1.36), INK, .6)
             for offset in (53, 112):
                 lintel(a, x, y + offset, x + w, scale(PATINA, .67))
             a.line([(x + 49, y + 47), (x + 49, y + h - 25)], scale(PATINA, 1.30), 4)
@@ -183,8 +190,17 @@ def civic_hall(c, _kit):
             glazing(a, x, 183, 89, 91, GLOW if x % 3 == 0 else GLASS, 3)
             rectangle(a, x - 19, 170, x - 6, 519, scale(TAN, .81))
         for x in (180, 410, 654, 886, 1119, 1348):
-            arch(a, x, 355, 522, 63, scale(TAN, .78))
+            arch(a, x, 350, 522, 70, scale(TAN, .76))
+            arch(a, x, 355, 522, 63, scale(TAN, 1.12))
             arch(a, x, 363, 522, 55, scale(PATINA, .79))
+            # Front-on jambs, double doors within the existing arch.
+            a.line([(x, 397), (x, 521)], scale(PATINA, .57), 2)
+            for xx in (x - 12, x + 12):
+                a.disk((xx, 461), 3, BRASS, INK, .8)
+            for xx in (x - 68, x + 68):
+                a.line([(xx, 406), (xx, 419)], IRON, 3)
+                rectangle(a, xx - 6, 419, xx + 6, 439, GLOW)
+                lintel(a, xx - 8, 415, xx + 8, IRON)
         lintel(a, 0, 288, 1535, scale(TAN, .78))
         rectangle(a, 558, 122, 974, 157, IRON)
     paint(c, (1536, 528), draw)

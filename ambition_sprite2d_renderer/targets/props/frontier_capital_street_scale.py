@@ -29,6 +29,7 @@ FRONTAGES = {
     'boarding_house': (560, 800, 2, 3),
     'corner_house': (460, 568, 3, 2),
     'cliff_cottage': (330, 336, 0, 1),
+    'terrace_shop': (400, 336, 1, 1),
     'apartment': (640, 1032, 2, 4),
 }
 
@@ -39,63 +40,123 @@ def door_spec(name):
             'interior_template':'capital_generic_lobby'}
 
 
+def roof_spec(name):
+    """Front-elevation roof cap; no horizontal roof texture or side face."""
+    w,h,_,stories=FRONTAGES[name]
+    top=h-12-GROUND_FLOOR-(stories-1)*UPPER_FLOOR
+    return (10,w-10,top-14)
+
+
+def dressed_window(c,x,y,w,h,lit,style):
+    # Thick dressed lintels and deep, flat painted recesses.
+    rect(c,x-9,y-10,x+w+9,y+h+9,'#80644f',INK,1)
+    rect(c,x-6,y-6,x+w+6,y+h+5,'#cfb28d',INK,1.1)
+    rect(c,x,y,x+w,y+h,'#364c4b' if not lit else '#a87542',INK,1.1)
+    rect(c,x+3,y+3,x+w-3,y+h*.48,'#668681' if not lit else '#ebbc77')
+    # Interior curtain silhouettes and window muntins, not reflective 3D slabs.
+    if lit:
+        for xx in (x+4,x+w-15):
+            c.poly([(xx,y+4),(xx+11,y+4),(xx+7,y+h*.78),(xx,y+h*.9)],'#bf8c52',None)
+    c.line([(x+w*.5,y+1),(x+w*.5,y+h-1)],'#d5bd94',2.5)
+    c.line([(x+1,y+h*.49),(x+w-1,y+h*.49)],'#d5bd94',2.4)
+    if style==1:
+        for xx in (x-18,x+w+8):
+            rect(c,xx,y+3,xx+10,y+h-3,'#53706a',INK,.8)
+            for yy in range(int(y+10),int(y+h-3),12):c.line([(xx+2,yy),(xx+8,yy)],'#8ca097',.7)
+    elif style==2:
+        rect(c,x-12,y-13,x+w+12,y-6,'#e0c49d',INK,1)
+        for xx in (x-8,x+w+4):rect(c,xx,y-5,xx+4,y+10,'#e0c49d',None)
+    rect(c,x-12,y+h+4,x+w+12,y+h+12,'#d4b68e',INK,1.1)
+    c.line([(x-10,y+h+5),(x+w+10,y+h+5)],CREAM,1.1)
+
+
 def facade(c,name):
-    w,h,kind,stories=FRONTAGES[name]; g=h-12
+    w,h,kind,stories=FRONTAGES[name];g=h-12
     top=g-GROUND_FLOOR-(stories-1)*UPPER_FLOOR
     wall,stone,roof,shadow=PALETTES[kind];rng=Random(8800+kind+stories)
     x0,x1=15,w-15
     rect(c,x0,top,x1,g,wall,INK,1.6)
-    # The masonry courses are real-scale details, with a stronger base.
-    for j,y in enumerate(range(top+14,g,16)):
-        c.line([(x0+2,y),(x1-2,y)],shadow,.85)
+    # Irregular mortar values, occasional individual bricks and repair patches.
+    for j,y in enumerate(range(top+16,g-12,16)):
+        c.line([(x0+2,y),(x1-2,y)],shadow,.75)
         for x in range(x0+13+(j%2)*20,x1-7,42):
-            c.line([(x,y-15),(x,y)],shadow,.55)
-    for x in (x0+3,x1-15):rect(c,x,top+4,x+12,g,stone,shadow,.85)
-    rect(c,x0,g-12,x1,g,shadow,INK,1)
-    if kind==0:
-        c.poly([(9,top),(43,top-25),(w-43,top-25),(w-9,top)],roof,INK,1.8)
-        c.line([(44,top-24),(w-44,top-24)],'#92a49a',1.4)
-    elif kind==1:
-        rect(c,22,top-16,w-22,top,stone,INK,1.2)
-        for x in range(28,w-37,34):rect(c,x,top-24,x+20,top-15,wall,INK,.7)
-    elif kind==2:
-        c.poly([(8,top),(w/2,top-30),(w-8,top)],roof,INK,1.6)
-        c.disk((w/2,top-13),6,stone,INK,.8)
-    else:
-        rect(c,25,top-12,w-25,top,roof,INK,1.4)
-        rect(c,w-79,top-32,w-51,top-5,shadow,INK,1)
-    rect(c,8,top-3,w-8,top+12,stone,INK,1.2)
-    for x in range(22,w-17,24):rect(c,x,top+12,x+6,top+19,shadow,None)
-    # Distinct, correctly sized storeys: windows are windows, never doors.
+            c.line([(x,y-15),(x,y)],shadow,.65)
+            if rng.random()<.13 and x+35<x1:
+                col=(227,188,148,42) if rng.random()<.65 else (83,52,41,38)
+                rect(c,x+2,y-13,x+35,y-2,col,None)
+    # Rusticated corner masonry and layered trim, all in XY.
+    for x in (x0+2,x1-20):
+        rect(c,x,top+8,x+18,g-12,stone,shadow,.9)
+        for j,y in enumerate(range(top+29,g-16,28)):
+            c.line([(x,y),(x+18,y)],shadow,1.05)
+            if j%2==0:c.line([(x+2,y+2),(x+15,y+2)],CREAM,.8)
+    rect(c,x0,g-21,x1,g,shadow,INK,1)
+    rect(c,x0,g-24,x1,g-18,stone,INK,.8)
+    # Flat roof cap. Decoration is limited to the front cornice; roofs are
+    # independently usable horizontal contact segments in the level study.
+    rect(c,10,top-14,w-10,top+10,roof,INK,1.5)
+    rect(c,8,top-14,w-8,top-8,stone,INK,1.1)
+    c.line([(10,top-13),(w-10,top-13)],CREAM,1.5)
+    rect(c,12,top+9,w-12,top+18,stone,INK,1)
+    for x in range(24,w-18,28):
+        rect(c,x,top+18,x+10,top+28,shadow,None)
+        c.line([(x+2,top+19),(x+2,top+26)],stone,.9)
     for floor in range(stories-1):
         bottom=g-GROUND_FLOOR-floor*UPPER_FLOOR
-        rect(c,15,bottom-4,w-15,bottom+6,stone,shadow,.7)
+        rect(c,16,bottom-5,w-16,bottom+9,shadow,INK,.9)
+        rect(c,16,bottom-6,w-16,bottom+1,stone,None)
         count=3 if w>=550 else 2
         for j in range(count):
             cx=(j+.5)*w/count
-            window(c,cx-46,bottom-176,92,120,rng.random()<.27)
-            if (kind+floor)%2==0:
-                rect(c,cx-54,bottom-46,cx+54,bottom-37,stone,INK,.8)
-                c.line([(cx-51,bottom-87),(cx+51,bottom-87)],IRON,2.1)
-                for q in range(-48,49,16):c.line([(cx+q,bottom-87),(cx+q,bottom-46)],IRON,1.3)
-    # The entrance opens into a lobby, not a decorative locked panel.
+            dressed_window(c,cx-46,bottom-180,92,128,rng.random()<.58,(kind+floor)%3)
+            if (kind+floor+j)%3==0:
+                # Shallow window box: decorative, never a door or a route.
+                rect(c,cx-43,bottom-34,cx+43,bottom-23,'#795b40',INK,.9)
+                for k in range(8):
+                    px=cx-37+k*10; py=bottom-37-rng.randrange(3,12)
+                    c.line([(px,bottom-34),(px+rng.randrange(-5,6),py)],'#536f4b',3)
+                    c.disk((px,py),3.4,'#b9b979' if k%3 else '#d6ac65',None)
     l,t,r,b=door_spec(name)['rect'];cx=(l+r)/2
-    rect(c,l-10,t-11,r+10,b,stone,INK,1.4)
-    rect(c,l,t,r,b,'#314b4b',INK,1.6)
-    rect(c,l+7,t+7,r-7,t+62,'#8aa6a0',INK,1)
-    rect(c,l+8,t+75,r-8,b-7,roof,shadow,1.2)
-    c.line([(cx,t+73),(cx,b-6)],shadow,1.2)
-    for x in (cx-8,cx+8):c.disk((x,b-94),2.9,GOLD,INK,.6)
-    rect(c,l-15,b-4,r+15,b,stone,INK,1)
-    # Ground-floor windows have distinct sills and are clearly not entrances.
-    space=(w-DOOR_WIDTH)/2-30
-    ww=min(107,space-12)
+    rect(c,l-13,t-14,r+13,b,shadow,INK,1.4)
+    rect(c,l-9,t-11,r+9,b,stone,INK,1.1)
+    rect(c,l,t,r,b,'#293f40',INK,1.6)
+    rect(c,l+7,t+7,r-7,t+57,'#84a29b',INK,1)
+    c.line([(cx,t+8),(cx,t+57)],stone,1.5)
+    rect(c,l+7,t+66,r-7,b-7,roof,INK,1.2)
+    c.line([(cx,t+66),(cx,b-6)],shadow,1.8)
+    for xx in (l+12,cx+5):
+        rect(c,xx,t+76,xx+39,b-20,shadow,INK,.7)
+        rect(c,xx+3,t+79,xx+36,b-23,roof,None)
+        c.line([(xx+3,t+79),(xx+36,t+79)],'#86968a',.9)
+    for x in (cx-8,cx+8):c.disk((x,b-94),3.3,GOLD,INK,.7)
+    rect(c,l-17,b-5,r+17,b,stone,INK,1)
+    rect(c,l-18,t-20,r+18,t-12,stone,INK,1.15)
+    space=(w-DOOR_WIDTH)/2-30;ww=min(108,space-12)
     if ww>26:
-        for xx in (max(25,(l-ww)/2),w-max(25,(l-ww)/2)-ww):
-            window(c,xx,g-188,ww,128,kind==2)
-    for x in (l-21,r+21):
-        c.line([(x,t+40),(x,t+52)],IRON,2)
-        rect(c,x-5,t+52,x+5,t+72,'#e7b875',INK,1)
+        for j,xx in enumerate((max(25,(l-ww)/2),w-max(25,(l-ww)/2)-ww)):
+            dressed_window(c,xx,g-185,ww,123,(kind+j)%3!=1,kind%3)
+            if name in ('rowhouse','corner_house','boarding_house','terrace_shop') and ww>=75:
+                # Frontal valance only: no baked awning top plane.
+                ax=xx-12;ay=g-210;aw=ww+24
+                for k in range(7):
+                    lo=ax+k*aw/7;hi=ax+(k+1)*aw/7
+                    col=('#ba6d52' if kind!=3 else '#527a70') if k%2==0 else '#e6cba3'
+                    c.poly([(lo,ay),(hi,ay),(hi,ay+22),(hi-3,ay+27),(lo+3,ay+27),(lo,ay+22)],col,INK,.55)
+                c.line([(ax,ay),(ax+aw,ay)],shadow,2)
+    for x in (l-23,r+23):
+        c.line([(x,t+32),(x,t+48)],IRON,2.6)
+        rect(c,x-6,t+47,x+6,t+70,'#e8bb75',INK,1)
+        c.line([(x-7,t+47),(x+7,t+47)],IRON,2)
+        c.line([(x-7,t+70),(x+7,t+70)],IRON,2)
+    if name=='terrace_shop':
+        rect(c,48,top+30,w-48,top+45,'#355554',INK,1.1)
+        c.line([(56,top+32),(w-56,top+32)],'#c9ad79',1)
+        for xx in (60,w-60):c.disk((xx,top+38),3.3,GOLD,INK,.6)
+    # Drainage and maintenance hardware at the facade edge.
+    px=w-29 if kind%2==0 else 29
+    c.line([(px,top+19),(px,g-35),(px-9 if kind%2==0 else px+9,g-28)],IRON,5)
+    c.line([(px-1,top+20),(px-1,g-36)],'#88908a',1.2)
+    for yy in range(top+47,g-32,117):rect(c,px-5,yy,px+5,yy+5,'#a89b85',INK,.65)
 
 
 def lobby_wall(c):
