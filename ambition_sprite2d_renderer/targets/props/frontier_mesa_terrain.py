@@ -1,120 +1,275 @@
-"""Frontal Western rock silhouettes with authored walking ledge candidates.
-
-Profiles use untrimmed image coordinates (Y down). The map owner decides
-collision and traversal. No projected top or side faces are drawn.
-"""
+"""Front elevations of Western rock formations and their walking ledges."""
 from functools import partial
 from math import sin
 from random import Random
+
+from PIL import ImageFilter
 
 from ...authoring.common_draw import Canvas
 from ._flat_scenery_art import flat_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import clipped, contour_mask
 
+# The profile defines the upper edge. Horizontal segments are ledge candidates.
+# All layers use the height above the base, not the height below each summit.
 PROFILES = {
     'stair_mesa': ((880, 720), (
-        (12,649),(56,624),(89,590),(112,522),(232,522),(247,507),
-        (270,422),(388,422),(407,409),(427,314),(555,314),(572,298),
-        (595,192),(725,192),(739,204),(749,266),(774,287),(780,435),
-        (814,489),(835,607),(868,649))),
+        (12,665),(48,649),(85,612),(121,585),(152,535),(166,514),
+        (262,514),(277,507),(289,482),(281,466),(295,451),(303,403),
+        (398,403),(420,395),(432,366),(421,346),(436,328),(445,307),
+        (530,307),(541,300),(555,272),(548,258),(561,236),(576,201),
+        (589,188),(612,183),(706,183),(727,188),(745,184),(757,199),
+        (760,245),(748,257),(759,292),(778,321),(776,371),(786,396),
+        (809,424),(816,472),(836,505),(847,571),(868,665))),
     'split_butte': ((480, 720), (
-        (12,655),(61,603),(81,502),(108,464),(133,357),(153,343),
-        (175,213),(191,172),(270,172),(282,184),(288,238),(311,258),
-        (316,359),(359,359),(372,375),(386,463),(416,513),(432,613),(468,655))),
+        (12,665),(50,642),(84,601),(91,568),(108,538),(133,515),
+        (143,465),(157,454),(173,418),(163,397),(180,381),(184,342),
+        (193,320),(187,300),(199,285),(201,233),(212,210),(205,196),
+        (220,174),(237,166),(302,166),(317,172),(324,187),(314,208),
+        (325,250),(319,279),(340,315),(333,357),(350,381),(342,402),
+        (360,431),(382,431),(392,445),(399,493),(417,523),(431,574),
+        (443,619),(468,665))),
     'rim_mesa': ((980, 880), (
-        (12,818),(48,764),(66,652),(90,631),(101,545),(180,545),(196,531),
-        (215,420),(316,420),(334,406),(353,297),(468,297),(484,280),
-        (498,162),(546,134),(696,134),(706,143),(849,143),(864,164),
-        (876,248),(889,276),(900,389),(926,503),(942,708),(968,818))),
+        (12,826),(44,814),(83,784),(110,736),(128,713),(151,654),
+        (217,654),(233,646),(242,610),(232,589),(248,568),(266,528),
+        (359,528),(372,514),(391,480),(380,458),(395,440),(410,405),
+        (523,405),(541,391),(553,350),(543,332),(562,315),(568,266),
+        (590,235),(582,213),(603,185),(621,158),(639,151),(754,151),
+        (771,157),(788,150),(845,150),(868,163),(882,188),(875,207),
+        (889,233),(885,275),(900,305),(894,337),(916,373),(919,429),
+        (933,469),(928,508),(945,561),(949,650),(968,826))),
+    'arch_mesa': ((760, 620), (
+        (12,568),(45,554),(82,517),(112,471),(137,411),(153,363),
+        (174,331),(188,285),(178,262),(194,242),(206,209),(240,188),
+        (286,181),(391,181),(414,188),(465,183),(490,194),(516,223),
+        (524,254),(541,273),(550,309),(572,346),(582,394),(613,435),
+        (631,476),(676,516),(706,554),(748,568))),
+    'escarpment': ((1380, 780), (
+        (12,727),(68,707),(119,658),(154,590),(179,557),(203,481),
+        (239,448),(252,380),(287,344),(300,268),(336,238),(342,174),
+        (371,155),(405,148),(469,148),(489,139),(552,142),(614,137),
+        (690,144),(731,136),(797,143),(858,142),(895,151),(937,145),
+        (975,158),(983,185),(1005,214),(998,256),(1020,280),(1043,340),
+        (1118,340),(1135,355),(1142,398),(1163,441),(1219,441),
+        (1242,479),(1252,532),(1284,572),(1294,624),(1336,683),(1368,727))),
+    'hoodoo_ridge': ((920, 740), (
+        (12,690),(51,662),(72,611),(97,568),(113,488),(126,470),
+        (133,399),(142,384),(136,363),(151,335),(183,330),(200,344),
+        (189,374),(177,389),(184,458),(200,503),(225,526),(248,486),
+        (257,378),(269,346),(265,284),(277,267),(265,241),(279,219),
+        (314,213),(329,228),(326,253),(307,271),(315,333),(303,381),
+        (321,469),(353,514),(395,545),(427,482),(449,422),(459,344),
+        (473,309),(467,254),(482,229),(472,207),(490,181),(521,179),
+        (539,195),(542,215),(524,237),(526,286),(513,324),(531,379),
+        (552,462),(585,515),(613,490),(621,438),(646,402),(649,347),
+        (639,324),(652,303),(687,301),(704,315),(695,339),(681,355),
+        (690,412),(708,460),(750,487),(768,551),(796,581),(825,639),(908,690))),
     'basin_fill': ((1500, 400), (
         (12,180),(72,174),(133,159),(200,164),(272,148),(345,151),
         (418,167),(495,192),(564,184),(640,167),(715,171),(794,157),
         (869,149),(948,162),(1020,179),(1090,183),(1173,159),
         (1240,147),(1305,153),(1384,170),(1488,177))),
     'low_bench': ((560, 400), (
-        (12,343),(45,309),(73,253),(95,201),(226,201),(244,188),
-        (261,122),(426,122),(443,136),(464,240),(492,255),(514,326),(548,343))),
+        (12,352),(43,338),(77,309),(101,260),(115,227),(142,211),
+        (228,211),(246,204),(261,175),(255,158),(270,139),(293,123),
+        (414,123),(435,132),(446,160),(438,181),(461,225),(477,252),
+        (488,294),(515,330),(548,352))),
 }
+
+# Major beds of sandstone and siltstone. Heights are measured from the base.
+BEDS = (
+    (0, '#a55b40'), (25, '#bb7850'), (71, '#b66b47'),
+    (114, '#904e3f'), (130, '#d59160'), (178, '#c68152'),
+    (232, '#ae5e45'), (264, '#e1b17c'), (278, '#c58c5b'),
+    (300, '#ab6147'), (361, '#c27a50'), (390, '#894a40'),
+    (403, '#d59c69'), (427, '#e0b480'), (445, '#b9704c'),
+    (510, '#a25943'), (545, '#d19360'), (592, '#bf7951'),
+    (640, '#e4b786'), (659, '#bd8155'), (728, '#a45b42'),
+    (762, '#d69c69'), (805, '#b47750'), (900, '#e2b581'),
+)
 
 
 def ledges(name):
-    """Exact long horizontal boundary segments, not reachability claims."""
+    """Return the exact horizontal segments of the upper edge."""
     _, profile = PROFILES[name]
-    return tuple((x0, x1, y0) for (x0,y0),(x1,y1) in zip(profile,profile[1:])
-                 if y0 == y1 and x1-x0 >= 40)
+    return tuple((a, b, y) for (a, y), (b, v) in zip(profile, profile[1:])
+                 if y == v and b-a >= 40)
 
 
-def paint(c, name):
-    w,h = c.size
-    _, profile = PROFILES[name]
-    rng = Random(1743 + list(PROFILES).index(name)*101)
+def contour(name):
+    """Return the solid silhouette, including the opening of the arch."""
+    (w, h), profile = PROFILES[name]
     bottom = h-10
-    shape = list(profile)+[(w-12,bottom),(12,bottom)]
-    if name == 'basin_fill':
-        c.poly(shape,'#b48a6c',None)
-        d = Canvas(c.size,super_scale=c.s)
-        for j in range(9):
-            pts=[(x,y+10+j*29+4*sin(i*.8+j)) for i,(x,y) in enumerate(profile)]
-            d.poly(pts+[(x,y+12) for x,y in reversed(pts)],
-                   ('#c09778','#a77a60','#b88b6d')[j%3],None)
-        for _ in range(600):
-            x=rng.uniform(13,w-13); y=rng.uniform(145,bottom-3)
-            d.line([(x,y),(min(x+rng.uniform(2,9),w-13),y+.4)],'#aa8063',.9)
-        clipped(c,d,contour_mask(c,shape))
-        c.line(profile,'#c29c7f',1.8)
-        return
-    c.poly(shape,'#ae7559',None)
-    d = Canvas(c.size,super_scale=c.s)
-    colors = ('#d29b70','#bf805d','#8e594c','#c48b65','#dcb288',
-              '#9e6150','#b77554','#e1bb90','#a36755')
-    y = 30
-    while y < bottom:
-        thick = rng.uniform(8,37); phase = rng.uniform(-2,2)
-        points = [(10+(w-20)*i/72,y+2.7*sin(i*.21+phase)+1.8*sin(i*.7+phase))
-                  for i in range(73)]
-        d.poly(points+[(x,v+thick+2) for x,v in reversed(points)],rng.choice(colors),None)
-        if rng.random()<.8:
-            d.line(points,rng.choice(('#7f5245','#a46750','#e1b28a')),rng.uniform(.7,2.2))
-        y += thick
-    # Narrow erosion ribs and fractured strata, painted in the frontal plane.
-    for i,(x,y) in enumerate(profile[1:-1]):
-        if y>h*.8 or i%2: continue
-        width = rng.uniform(12,34)
-        toe = max(16,min(w-16,x+rng.uniform(-58,58)))
-        mid = y+(bottom-y)*rng.uniform(.32,.57)
-        d.poly([(x,y),(x+width*.43,y+5),(x+width*.55,mid),
-                (toe+width,bottom),(toe-width*.25,bottom),(x-width*.25,mid)],
-               rng.choice(('#a26550','#98604d','#bd805b','#c48c64')),None)
-        for k in range(1,10):
-            t=k/10; yy=y+(bottom-y)*t; xx=x+(toe-x)*t
-            d.line([(xx-width*.1,yy),(xx+width*(.4+t*.35),yy+1)],'#c58d69',1.1)
-        d.line([(x-2,y+4),(x+1,mid-15),(x-5,mid),(toe-width*.2,bottom-9)],'#875447',1.4)
-    for x,xx,y in ledges(name):
-        d.poly([(x,y),(xx,y),(xx+2,y+13),(xx-6,y+23),(x+12,y+20),(x,y+12)],'#dbac7c',None)
-        d.line([(x+2,y+18),(xx-3,y+19)],'#865446',2)
-        for k in range(int((xx-x)/27)):
-            u=x+18+27*k
-            d.line([(u,y+5),(u-3,y+12),(u+1,y+18)],'#ac7859',1.3)
-    for _ in range(max(4,w//80)):
-        x=rng.uniform(18,w-18); high=rng.uniform(27,80); spread=rng.uniform(30,85)
-        d.poly([(x-spread,bottom),(x-spread*.24,bottom-high*.67),(x,bottom-high),
-                (x+spread*.48,bottom-high*.47),(x+spread,bottom)],
-               rng.choice(('#be845f','#a86c50','#c28a66')),None)
-        for _ in range(9):
-            u=x+rng.uniform(-spread*.5,spread*.5);v=bottom-rng.uniform(4,high*.4);r=rng.uniform(1.5,5)
-            d.poly([(u-r,v),(u,v-r*.6),(u+r,v),(u+r*.2,v+r*.7)],'#865846',None)
-    for _ in range(int(w*h/650)):
-        x,y=rng.uniform(13,w-13),rng.uniform(13,bottom-2);length=rng.uniform(2,13)
-        d.line([(x,y),(min(w-12,x+length),y+rng.uniform(-1.2,1.2))],
-               rng.choice(('#d2a07b','#9b6250','#b27858','#ca936d')),rng.uniform(.55,1.5))
+    if name != 'arch_mesa':
+        return list(profile)+[(w-12,bottom),(12,bottom)]
+    # The opening is part of the silhouette. There is no painted rear face.
+    return list(profile)+[(w-12,bottom),(541,bottom),(526,554),(514,508),
+        (492,470),(475,427),(457,387),(437,351),(409,327),(374,318),
+        (342,322),(313,335),(291,362),(271,404),(251,446),(236,493),
+        (222,552),(214,bottom),(12,bottom)]
+
+
+def band_edge(w, y, phase):
+    return [(9+(w-18)*i/96,
+             y+2.6*sin(i*.09+phase)+1.9*sin(i*.24+phase*.7)
+             +.7*sin(i*.81+phase)) for i in range(97)]
+
+
+def band(c, w, top, bottom, color, phase):
+    p=band_edge(w,top,phase)
+    q=band_edge(w,bottom,phase+.45)
+    c.poly(p+q[::-1],color,None)
+    return p
+
+
+def paint_basin(c, profile, rng):
+    w,h=c.size; bottom=h-10
+    shape=list(profile)+[(w-12,bottom),(12,bottom)]
+    c.poly(shape,'#ad7d61',None)
+    d=Canvas(c.size,super_scale=c.s)
+    for j in range(7):
+        pts=[(x,y+12+j*33+4*sin(i*.8+j)) for i,(x,y) in enumerate(profile)]
+        d.poly(pts+[(x,y+9+j%3) for x,y in reversed(pts)],
+               ('#b98968','#a57458','#c49773')[j%3],None)
+    for _ in range(480):
+        x=rng.uniform(13,w-13); y=rng.uniform(145,bottom-3)
+        d.line([(x,y),(x+rng.uniform(2,9),y+.4)],'#a4775d',.8)
     clipped(c,d,contour_mask(c,shape))
-    c.line(profile,'#8b5b47',1.8)
-    for x0,x1,y0 in ledges(name):
-        c.line([(x0+2,y0+2),(x1-2,y0+2)],'#efc69b',2.4)
+    c.line(profile,'#c39775',1.7)
 
 
-ART = {f'frontier_terrain_{name}': flat_art(size,partial(paint,name=name),'stone')
-       for name,(size,_) in PROFILES.items()}
-ROLES = {name:'terrain' for name in ART}
-TARGETS = targets(ART)
+def paint(c,name):
+    w,h=c.size; _,profile=PROFILES[name]; bottom=h-10
+    rng=Random(1743+list(PROFILES).index(name)*101)
+    if name=='basin_fill':
+        paint_basin(c,profile,rng)
+        return
+    shape=contour(name); mask=contour_mask(c,shape)
+    c.poly(shape,'#aa6246',None)
+    d=Canvas(c.size,super_scale=c.s)
+    # Continuous beds, with thin laminae and variations in bed thickness.
+    for j,((low,col),(high,_)) in enumerate(zip(BEDS,BEDS[1:])):
+        top=bottom-high; base=bottom-low
+        if base<5 or top>bottom: continue
+        pts=band(d,w,top,base,col,j*.39)
+        d.line(pts,'#80473a',1.0 if j%3 else 1.8)
+        d.line([(x,y+2.2) for x,y in pts],'#d4a175',.55)
+        for k in range(max(1,int((high-low)/13))):
+            y=top+5+k*12+rng.uniform(-2,2)
+            if y>base-3: continue
+            for _ in range(max(3,w//105)):
+                x=rng.uniform(12,w-13); span=rng.uniform(12,86)
+                p=[(x+span*i/8,y+1.1*sin(i*.65+j)+.7*sin(x*.02+i*.33)) for i in range(9)]
+                d.line(p,rng.choice(('#986047','#d49b69','#bc8258')),rng.uniform(.6,1.25))
+    # Broad mottling, not projected faces. Each patch has a feathered edge.
+    wash=Canvas(c.size,super_scale=c.s)
+    for _ in range(36):
+        x=rng.uniform(12,w-12);y=rng.uniform(70,bottom)
+        rx=rng.uniform(18,90);ry=rng.uniform(10,65)
+        wash.oval((x,y),rx,ry,rng.choice(((100,56,44,22),(239,185,122,20),
+                  (125,63,49,18),(226,137,82,16))),None,angle=rng.uniform(-15,15))
+    wash.image=wash.image.filter(ImageFilter.GaussianBlur(8*c.s))
+    d.image.alpha_composite(wash.image)
+    # Broken crust at exposed ledges. Draw only the frontal rock below them.
+    for x0,x1,y in ledges(name):
+        pts=[(x0+(x1-x0)*i/12,y+5+1.4*sin(i*.9)) for i in range(13)]
+        underside=[(x,y+8+rng.uniform(0,5)) for x,y in pts]
+        d.poly(pts+underside[::-1],'#b97f52',None)
+        d.line(pts,'#efc395',1.6)
+        d.line(underside,'#92543d',1.4)
+        for _ in range(max(1,int((x1-x0)/26))):
+            x=rng.uniform(x0+5,x1-5)
+            d.line([(x,y+4),(x-2,y+9),(x+2,y+14)],'#96563e',1.2)
+    # Weathering follows softer beds and gullies. Transparent ink retains
+    # the sediment layers beneath it. The edges do not depict side faces.
+    shade=Canvas(c.size,super_scale=c.s)
+    if name == 'arch_mesa':
+        channels=[(.24,.63),(.79,.63),(.16,.80),(.87,.84)]
+    elif name == 'split_butte':
+        channels=[(.47,.32),(.67,.62),(.31,.67)]
+    elif name == 'escarpment':
+        channels=[(.34,.23),(.51,.33),(.66,.22),(.79,.53),(.87,.70)]
+    elif name == 'hoodoo_ridge':
+        channels=[(.17,.52),(.32,.38),(.56,.32),(.72,.55)]
+    else:
+        channels=[(.23,.68),(.43,.56),(.60,.43),(.76,.29),(.84,.57)]
+    for j,(u,v) in enumerate(channels):
+        x=w*u; y=bottom*v
+        length=(bottom-y)*rng.uniform(.68,.94)
+        drift=rng.uniform(-.065,.075)*w
+        width=rng.uniform(14,29)
+        pts=[]; left=[]; right=[]
+        for i in range(25):
+            t=i/24
+            xx=x+drift*t+sin(t*9+j)*6+sin(t*21+j)*2.5
+            yy=y+length*t
+            r=width*(.15+.85*t)*sin(3.14159*t)**.34
+            pts.append((xx,yy));left.append((xx-r,yy));right.append((xx+r,yy))
+        shade.poly(left+right[::-1],(93,47,37,66),None)
+        shade.line(pts,(99,52,41,82),2.8)
+        shade.line([(a+width*.40,b) for a,b in pts[4:-4]],(242,180,120,44),4.5)
+        # The channel splits into smaller surface cracks.
+        for k in (9,15):
+            a,b=pts[k]; d.line([(a,b),(a+width*.8,b+8),
+                (a+width*1.2,b+23),(a+width*1.7,b+29)],'#93553d',1.3)
+    shade.image=shade.image.filter(ImageFilter.GaussianBlur(2.2*c.s))
+    d.image.alpha_composite(shade.image)
+    # Weathered bedding forms short overhang shadows. They vary by location.
+    for j,(e,_) in enumerate(BEDS[2:-2]):
+        if bottom-e<30: continue
+        y=bottom-e
+        for k in range(3):
+            x=rng.uniform(15,w-20); length=rng.uniform(w*.06,w*.19)
+            pts=[(x+length*i/14,y+2.4*sin((x+length*i/14)*.036+j)+
+                1.4*sin(i*.88+j)) for i in range(15)]
+            dark=[(a,b+1+6*sin(3.14159*i/14)**.6) for i,(a,b) in enumerate(pts)]
+            d.poly(pts+dark[::-1],'#9b5841',None)
+            d.line(pts,'#e5b07c',1.25)
+    # Short irregular fissures terminate inside a bed or branch at a joint.
+    for _ in range(max(10,w//22)):
+        x=rng.uniform(20,w-20); y=rng.uniform(125,bottom-40)
+        length=rng.uniform(14,95); n=max(4,int(length/9))
+        p=[(x,y)]
+        for j in range(n):
+            x+=rng.uniform(-6,6); y+=length/n
+            p.append((x,y))
+        d.line(p,'#784938',rng.uniform(.8,2))
+        d.line([(x+1.8,y) for x,y in p],'#d79a69',.65)
+        if rng.random()<.45:
+            a,b=p[n//2]; d.line([(a,b),(a-7,b+9),(a-4,b+20)],'#86513c',.9)
+    # Talus is accumulated below eroded walls, not on every vertical joint.
+    for _ in range(max(3,w//150)):
+        x=rng.uniform(35,w-35); height=rng.uniform(33,85); width=rng.uniform(48,104)
+        top=bottom-height
+        p=[(x-width,bottom),(x-width*.73,bottom-height*.22),
+           (x-width*.35,bottom-height*.58),(x-9,top+5),(x+4,top),
+           (x+width*.23,top+height*.40),(x+width*.65,bottom-height*.17),
+           (x+width,bottom)]
+        d.poly(p,rng.choice(('#b67b50','#bf8559','#a96947')),None)
+        for _ in range(34):
+            u=x+rng.uniform(-width*.72,width*.72)
+            v=bottom-rng.uniform(3,height*.36)
+            r=rng.uniform(1.3,4.9)
+            d.poly([(u-r,v),(u-r*.15,v-r*.64),(u+r*.62,v-r*.25),
+                    (u+r,v+r*.55),(u-r*.25,v+r*.75)],
+                   rng.choice(('#8c553d','#d49a66','#a76845','#b9784d')),None)
+    for _ in range(int(w*h/520)):
+        x=rng.uniform(13,w-13);y=rng.uniform(13,bottom-3)
+        length=rng.uniform(1.5,7)
+        d.line([(x,y),(x+length,y+rng.uniform(-1,1))],
+               rng.choice(('#d09b70','#9f664a','#b77b51','#c89165')),rng.uniform(.55,1.1))
+    clipped(c,d,mask)
+    c.line(profile,'#86533e',1.8)
+    if name=='arch_mesa':
+        # Follow the eroded inner edge. Do not fill the opening.
+        aperture=shape[len(profile)+1:-1]
+        c.line(aperture,'#86533e',1.5)
+    # A thin light edge identifies the actual horizontal walking line.
+    for x0,x1,y in ledges(name):
+        c.line([(x0+2,y+1.6),(x1-2,y+1.6)],'#e6b985',1.25)
+
+
+ART={f'frontier_terrain_{name}':flat_art(size,partial(paint,name=name),'stone')
+     for name,(size,_) in PROFILES.items()}
+ROLES={name:'terrain' for name in ART}
+TARGETS=targets(ART)
