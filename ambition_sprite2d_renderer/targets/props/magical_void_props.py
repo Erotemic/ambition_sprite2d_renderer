@@ -12,7 +12,7 @@ Drawn in room coordinates (`_district_props`) on the numbers of
   rail round a stair's hole (once at each).
 - `magical_void_bridge` (floor y 576 at each end, the bridge x 760..1800 at y
   576 over the pit, its bottom y 632): `bridge_span`, the bridge's chains and
-  posts and the lava in the pit under it; `bridge_switch`, the switch at its
+  posts (the lava in the pit is the room's animated lava tiles); `bridge_switch`, the switch at its
   east end that drops it (the Void Lizard would rather you did not);
   `bridge_tea_table`, the lizard's table on its bridge: a cup, a pot, a book.
 
@@ -192,17 +192,15 @@ def stair(c,k):
 
 def span(c,k):
     x0,x1=SPAN; f=BRIDGE_FLOOR
-    # Hot lava is part of the colored castle, not Void material.
-    c.put(c.mask(box(x0,f+25,x1,PIT_FLOOR+8)),LAVA_DEEP)
-    rng=c.rand('lava_crust'); cells=[]
-    for row,y in enumerate((f+29,f+45,f+59)):
+    # The lava in the pit is not drawn here: the room lays the animated lava
+    # tiles (`super_mary_o_lava_top` and `_body`) under the deck. These draws
+    # of the old crust only keep the planks' pattern as it was.
+    rng=c.rand('lava_crust')
+    for row in range(3):
         x=x0-20+row*17
         while x<x1:
-            w=rng.uniform(24,64); h=rng.uniform(5,10)
-            cells.append([(max(x,x0),y),(min(x+w*.72,x1),y-rng.uniform(1,4)),(min(x+w,x1),y+h*.4),(min(x+w*.6,x1),y+h),(max(x+3,x0),y+h*.65)])
+            w=rng.uniform(24,64); rng.uniform(5,10); rng.uniform(1,4)
             x+=w+4
-    c.put(c.mask(lambda p:[p.poly(pts) for pts in cells]),LAVA,.85)
-    c.put(c.mask(lambda p:[p.line(pts[:3],1.3) for pts in cells]),LAVA_HOT,.7)
     # Horizontal timber deck with square iron tie plates and a clear walk edge.
     c.put(c.mask(box(x0,f,x1,f+16)),WOOD_DARK)
     planks=[]; x=x0
