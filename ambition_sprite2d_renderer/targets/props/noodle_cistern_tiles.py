@@ -25,6 +25,17 @@ def masonry(c):
     c.line([(0,1),(w,1)],'#637d70',.6)
 
 
+def paving(c):
+    """A plan view of pressed stone slabs with no projected sides."""
+    w,h=c.size
+    rect(c,0,0,w,h,'#354b45')
+    rect(c,1,1,w-1,h-1,'#657b6b','#4a6257',.7)
+    rect(c,2.5,2.5,w-2.5,h-2.5,'#758979')
+    c.line([(4,4),(w-4,4)],'#819483',.7)
+    for x,y in ((8,12),(21,24),(25,8),(13,19)):
+        c.disk((x,y),.65,'#647969',None)
+
+
 def coping(c):
     w,h=c.size
     rect(c,0,0,w,h,'#665741')
@@ -41,7 +52,8 @@ def coping(c):
 
 
 PAINTERS={'noodle_cistern_masonry_tile': ((32,32),masonry),
-          'noodle_cistern_coping_tile': ((32,16),coping)}
+          'noodle_cistern_coping_tile': ((32,16),coping),
+          'noodle_cistern_paving_tile': ((32,32),paving)}
 SCENE_ASSETS={name:{'size':size} for name,(size,_) in PAINTERS.items()}
 
 

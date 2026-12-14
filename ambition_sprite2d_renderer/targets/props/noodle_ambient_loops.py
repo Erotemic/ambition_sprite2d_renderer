@@ -74,6 +74,21 @@ def body(frame, density=1, *, material):
     return Image.fromarray(a,'RGBA')
 
 
+def water_surface(frame,density=1):
+    """Tileable overhead ripples. Projection comes from the scene plane."""
+    size=(128,64); x,y=liquid.coordinates(size,density)
+    u=tau*x/size[0]; v=tau*y/size[1]; p=liquid._phase(frame)
+    pal=PALETTES['water']
+    im=liquid.rgba((43,105,143),np.ones_like(x))
+    a=np.sin(2*u+2*v+.8*np.sin(3*u-v+p)-p)
+    b=np.sin(3*u-2*v+.6*np.sin(u+2*v-p)+p)
+    liquid.over(im,pal.dark,.26*(.5+.5*np.sin(u-v+p)))
+    liquid.over(im,pal.light,.40*np.exp(-(a/.22)**2))
+    liquid.over(im,pal.crest,.27*np.exp(-(b/.16)**2)*(.5+.5*np.cos(a)))
+    liquid.over(im,pal.foam,.15*np.exp(-(a/.15)**2-(b/.18)**2))
+    return im
+
+
 def falling_sheet(frame,density=1,*,material='water',size=(64,128)):
     """A narrow downward-moving curtain with a fixed, feathered side profile.
 
@@ -191,6 +206,7 @@ for material,palette in PALETTES.items():
     SPECS[f'noodle_{material}_wave_cap']=Spec((128,32),partial(liquid.wave_cap,palette=palette),ms,128.)
     SPECS[f'noodle_{material}_body']=Spec((128,64),partial(body,material=material),ms,128.)
 SPECS.update({
+    'noodle_water_surface':Spec((128,64),water_surface),
     'noodle_waterfall_sheet':Spec((64,128),falling_sheet),
     'noodle_soda_falling_sheet':Spec((64,128),partial(falling_sheet,material='soda')),
     'noodle_broth_steam':Spec((112,128),steam,240),
