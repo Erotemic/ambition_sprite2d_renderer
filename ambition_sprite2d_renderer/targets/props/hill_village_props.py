@@ -2815,4 +2815,19 @@ PIECES["hill_wild_grass_tuft"] = Piece((0, 0, 44, 38), wild_grass, px=2, sever_p
 
 TARGETS = targets(PIECES, PAL)
 
-__all__ = ["PAL", "PIECES", "TARGETS"]
+
+# Opt-in source preview adapter for scene authoring. Publication stays unchanged.
+SCENE_ASSETS = {name: {'size': (int(piece.frame[2]-piece.frame[0]), int(piece.frame[3]-piece.frame[1]))}
+                for name, piece in PIECES.items()}
+
+
+def source_frame(target, row, index, density=1):
+    from dataclasses import replace
+    from ._district_props import draw
+    if row != 'idle' or index != 0 or density not in (1, 2, 3):
+        raise ValueError('Hill village prop has one idle frame and source density 1-3')
+    piece = PIECES[target]
+    return draw(target, replace(piece, px=float(density)), PAL), SCENE_ASSETS[target]['size']
+
+
+__all__ = ["PAL", "PIECES", "TARGETS", "SCENE_ASSETS", "source_frame"]
