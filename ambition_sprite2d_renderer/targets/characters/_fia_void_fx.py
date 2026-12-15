@@ -41,7 +41,7 @@ def field(body, phase, level, *, amount=1., mirrored=False):
     ground=min(h-10.,y1-3.)
     H=max(110., min(245.,y1-y0))
     top=max(12.,y0-(25. if level<1.2 else 55.))
-    half=max(31.,(x1-x0)*.5)
+    half=max(27.,min(59.,(x1-x0)*.5))
     K=2
     back=Image.new('RGBA',(w*K,h*K));front=Image.new('RGBA',back.size)
     bd=ImageDraw.Draw(back);fd=ImageDraw.Draw(front)
@@ -58,15 +58,16 @@ def field(body, phase, level, *, amount=1., mirrored=False):
     # Swept, asymmetrical energy blades. Broad luminous interiors and
     # intermittent dark fissures are more legible than a bundle of lines.
     # Geometry is sampled at the same phase across all facing views.
-    count=5 if level<1.2 else 8
+    count=4 if level<1.2 else 7
     for side in (-1,1):
         for i in range(count):
             a=math.tau*(phase+i*.173+(.31 if side>0 else .07))
             f=(i+.5)/count
-            foot=ground-H*(.025+.115*i/count+.09*(i%3))
-            reach=(.48,.82,1.06,.66,.92,1.13,.73,.96)[i]
+            foot=ground-H*(.04+.15*i/count+.11*(i%3)+(.07 if side<0 else 0.))
+            reach=(.40,.71,.94,.55,.83,1.08,.69,.96)[i]
+            reach*=.88 if side<0 else 1.0
             tip_y=max(top,foot-H*reach+10*math.sin(a))
-            spread=half*(.68+.46*f)+10+10*level
+            spread=half*(.64+.36*f)+7+9*level
             base=bound(cx+side*(half*.16+6+6*i/count))
             tip=bound(cx+side*(spread+(i%3-1)*10+8*math.sin(a+.7)))
             # Each blade sweeps outward first, then sharply inward/upward.
@@ -74,14 +75,14 @@ def field(body, phase, level, *, amount=1., mirrored=False):
             p0=(base,foot);p3=(tip,tip_y)
             spine=_arc(p0,(bound(base+bend*1.8),foot-H*.18),
                        (bound(tip+bend*.60),tip_y+H*.26),p3)
-            width=(5.8+8.0*(1-f))*level*(.84+.16*math.sin(a))
+            width=(4.5+6.8*(1-f))*level*(.84+.16*math.sin(a))
             left=[];right=[]
             for j,(x,y) in enumerate(spine):
                 t=j/(len(spine)-1)
                 thick=width*(math.sin(math.pi*t)**.78)*(1-.46*t)
                 left.append((x-thick,y));right.append((x+thick*.78,y))
             pts=left+right[::-1]
-            poly(bd,pts,245,145+25*(i%3) if level<1.2 else 205+18*(i%3))
+            poly(bd,pts,245,105+25*(i%3) if level<1.2 else 190+18*(i%3))
             if i%3!=1:
                 core=[];rev=[]
                 for j,(x,y) in enumerate(spine):
@@ -91,7 +92,7 @@ def field(body, phase, level, *, amount=1., mirrored=False):
                 poly(bd,core+rev[::-1],3,230)
             # A clean interior filament, broken off before the tip.
             if i%2==0:
-                line(bd,[(x+side*1.5,y) for x,y in spine[5:-5]],255,170,1.6)
+                line(bd,[(x+side*1.5,y) for x,y in spine[5:-5]],255,140,1.25)
     # Slender, independently drifting vertical shears, with straight edges
     # and pointed ends to convey spatial breakage rather than smoke.
     for i in range(7 if level<1.2 else 15):
@@ -148,7 +149,7 @@ def field(body, phase, level, *, amount=1., mirrored=False):
     blur=ImageChops.lighter(back.getchannel('A'),front.getchannel('A')).filter(ImageFilter.GaussianBlur(4.0+level))
     blur=ImageChops.lighter(blur,halo.filter(ImageFilter.GaussianBlur(2.4)))
     light=Image.new('RGBA',body.size,(255,255,255,0))
-    light.putalpha(blur.point(lambda v:round(v*(.59 if level<1.2 else .72)*min(1.,amount))))
+    light.putalpha(blur.point(lambda v:round(v*(.43 if level<1.2 else .65)*min(1.,amount))))
     light.alpha_composite(back)
     # Keep the glowing eye/face and all authored limb art fully readable.
     # Only particles clear of the body may render in front.
@@ -173,4 +174,7 @@ def compose(body, phase, level, *, amount=1., mirrored=False):
 def row_amount(row, index, count):
     if row in {'death_idle','sleep'}:return 0.
     if row=='death':return 1.-_smooth(index/max(1,count-1))
+    if row=='taunt':
+        t=index/max(1,count-1)
+        return 1.+.32*math.sin(math.pi*t)**2
     return 1.

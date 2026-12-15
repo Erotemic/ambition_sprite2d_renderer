@@ -70,7 +70,7 @@ from ...authoring.secondary_motion import lagged_rotation_track
 from ...chargen import extras
 from ...chargen.body import Figure, build
 from ...chargen.geometry import VIEW_BY_KEY
-from ...chargen.motion import build_library, library_clips
+from ...chargen.motion import Clip, build_library, library_clips
 from ...chargen.overlay import path_of as overlay_path
 from ...chargen.face import expression_profile_path
 from ...chargen.preview import PosePreview
@@ -84,6 +84,7 @@ from ...chargen.svgout import El, SvgFragment
 from . import _fia_void_fx as void_fx
 from ._fia_head import fia_head_parts
 from ._fia_fighter import FIGHTER_ROWS, fighter_library
+from ._fia_void_motion import VOID_ROWS, void_library
 from ambition_sprite2d_renderer.authoring.rig import smoothstep_between
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "characters" / "fia"
@@ -148,14 +149,24 @@ def _look_parts(ctx, parts, joints, *, look):
     if look not in ('void','descent'):return out
     # Change paint colors, never SVG IDs or coordinates. This includes the
     # authored overlay fragments and all the shared clothing/skin parts.
-    def neutral(el):
+    def neutral(el, part):
         if isinstance(el, El):
-            return replace(el,fill=_neutral_color(el.fill),stroke=_neutral_color(el.stroke))
+            fill,stroke=_neutral_color(el.fill),_neutral_color(el.stroke)
+            # A hierarchy of light: retain the luminous outer contour,
+            # reduce small construction seams rather than whitening every
+            # separate patch of clothing. Keep eye and head artwork intact.
+            if part.name.startswith(("face", "hair", "head")):
+                return replace(el,fill=fill,stroke=stroke)
+            if stroke in ('#f4f4f4','#f2f2f2','#ffffff') and el.width < 1.45:
+                stroke='#bcbcbc' if el.width > .65 else '#8b8b8b'
+            if fill in ('#f4f4f4','#f2f2f2') and el.width == 0 and ('legwear' in part.name or 'footwear' in part.name):
+                fill='#c3c3c3'
+            return replace(el,fill=fill,stroke=stroke)
         if isinstance(el, SvgFragment):
             return replace(el,xml=re.sub(r'((?:fill|stroke)=["\'])(#[0-9a-fA-F]{6})(?=["\'])',
                                          lambda m:m[1]+_neutral_color(m[2]),el.xml))
         return el
-    return [replace(part,els=[neutral(el) for el in part.els]) for part in out]
+    return [replace(part,els=[neutral(el,part) for el in part.els]) for part in out]
 
 
 def using_art(target: str):
@@ -200,7 +211,8 @@ def _merged_svg(dst_svg: Path, src_cell: ET.Element, view: str, out: Path) -> No
     dst.write(out, encoding="utf-8", xml_declaration=True)
 
 
-def hybrid_rig(src_spec: CharacterSpec, src_fig: Figure, src_view: DrawnView, dst_rig: Path, out_dir: Path) -> Path:
+def hybrid_rig(src_spec: CharacterSpec, src_fig: Figure, src_view: DrawnView, dst_rig: Path, out_dir: Path,
+               *, source_target: str, target: str) -> Path:
     """Bind both looks to the destination skeleton and motion.
 
     Tag each part with its look and region. Keep its track name.
@@ -228,6 +240,42 @@ def hybrid_rig(src_spec: CharacterSpec, src_fig: Figure, src_view: DrawnView, ds
                           feature=f"from:{region_of(part['name'])}"))
     doc["parts"] = parts
     doc["features"] = {}
+    # The two Void looks now have distinct idle stances. Author their
+    # transition in the same spatial motion library instead of switching
+    # to the arrival stance on the first transformation frame. The art
+    # still changes region-by-region only under the existing shroud.
+    if target in void_fx.VOID_LEVELS or source_target in void_fx.VOID_LEVELS:
+        dest_fig=build(check(load_spec(target)))
+        src_lib=motion_library(source_target,src_fig)
+        dst_lib=motion_library(target,dest_fig)
+        start=src_lib['idle'].keys[0][1]
+        end=dst_lib['idle'].keys[0][1]
+        name='form_stance'
+        clip=Clip(name,TRANSFORM_FRAMES,TRANSFORM_FRAME_MS,False,
+                  [(0.,start),(.26,start),(.74,end),(1.,end)],view=TRANSFORM_VIEW,category='idle')
+        # The mirrored authored figure normally receives the same compiled
+        # channels as the right-facing rig; use its canonical view here too.
+        cv=VIEW_BY_KEY[TRANSFORM_VIEW]
+        stance=library_clips(dest_fig,cv,dst,names=(name,),library={name:clip})[name]
+        src_idle=fia_clips(src_fig,cv,src,names=('idle',),library=src_lib,target=source_target)['idle']
+        dst_idle=dst['clips']['idle']
+        # Exact hair/cloth endpoints, including the powered idle bias.
+        for k in ('ponytail','near_coat','far_coat','near_coat_hem','far_coat_hem'):
+            a=rigdoc.sample_channel_spec(src_idle['channels'].get(k,{'const':0.}),0.,True)
+            b=rigdoc.sample_channel_spec(dst_idle['channels'].get(k,{'const':0.}),0.,True)
+            stance['channels'][k]={'keys':[[0.,a,'smooth'],[.26,a,'smooth'],[.74,b,'smooth'],[1.,b,'smooth']]}
+        # The depth solver can choose a different tie-break for a static
+        # hold within a longer clip. Lock the held endpoints to the actual
+        # idle paint order so the last transformed frame does not pop.
+        for k in set(src_idle['channels']) & set(dst_idle['channels']):
+            if not k.startswith('depth_group.') or k not in stance['channels']:
+                continue
+            tr=stance['channels'][k]
+            a=rigdoc.sample_channel_spec(src_idle['channels'][k],0.,True)
+            b=rigdoc.sample_channel_spec(dst_idle['channels'][k],0.,True)
+            ts=[i/(TRANSFORM_FRAMES-1) for i in range(TRANSFORM_FRAMES)]
+            stance['channels'][k]={'keys':[[t,a if t<=.26 else b if t>=.74 else rigdoc.sample_channel_spec(tr,t,False),'hold'] for t in ts]}
+        doc['clips'][name]=stance
     path = out_dir / f"{dst_rig.stem}.transform.rig.json"
     path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf8")
     return path
@@ -437,7 +485,7 @@ class FiaSheet(FiaPoseSheet):
         self.track_parents = rig_track_parents(body_views + transform_stages)
         self.strength = SWIRL_STRENGTH.get(target, 1.0)
         self.leaving = target in LEAVING
-        self._sil: Dict[Tuple[bool, int], Silhouette] = {}
+        self._sil: Dict[Tuple[bool, int, int], Silhouette] = {}
 
     def rows(self) -> List[Tuple[str, int, int]]:
         out = super().rows() + [("transform", TRANSFORM_FRAMES, TRANSFORM_FRAME_MS)]
@@ -451,11 +499,13 @@ class FiaSheet(FiaPoseSheet):
             out[MIRRORED_ROW.format("transform")] = "transform"
         return out
 
-    def _body(self, changed: int, mirrored: bool = False) -> Image.Image:
+    def _body(self, changed: int, mirrored: bool = False, frame_idx: int = 0) -> Image.Image:
         doc = self.mirrored_transform if mirrored else self.transform
         if doc is None:
             raise ValueError("Missing mirrored transformation rig")
         doc.data["features"] = stage_features(changed, self.order)
+        if 'form_stance' in doc.clips:
+            return doc.render_frame('form_stance',frame_idx,TRANSFORM_FRAMES)
         pose = doc.clips[TRANSFORM_POSE]
         return doc.render_frame(TRANSFORM_POSE, 0, int(pose["frames"]))
 
@@ -473,8 +523,8 @@ class FiaSheet(FiaPoseSheet):
             changed = len(REGIONS) - changed_regions(u)
         else:
             changed = changed_regions(u)
-        body = self._body(changed, mirrored)
-        key = (mirrored, changed)
+        body = self._body(changed, mirrored, frame_idx % TRANSFORM_FRAMES)
+        key = (mirrored, changed, frame_idx % TRANSFORM_FRAMES)
         if key not in self._sil:
             self._sil[key] = Silhouette(body)
         sil = self._sil[key]
@@ -538,7 +588,7 @@ DESCRIPTIONS = {
 _RIGS: Dict[Tuple[str, str], CharacterFiles] = {}
 
 
-def fia_clips(fig, view, doc, names=None, *, library=None):
+def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
     """Shared humanoid motion with independent hair and coat articulation.
 
     The three forms use the same track and pivot so a transformation doesn't
@@ -558,7 +608,22 @@ def fia_clips(fig, view, doc, names=None, *, library=None):
                    "root_y": 4.5 * strength}, response_seconds=0.12,
             limit=15.0 * strength, bias=bias * strength,
             settle_end=name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"})
+        if target in void_fx.VOID_LEVELS and name in {"idle", "idle_side", "idle_back", "walk", "walk_away", "walk_toward", "taunt"}:
+            # Persistent upward field gently lifts the existing hair and
+            # coat tracks. No new bones, preserving all form hybrids.
+            level=void_fx.VOID_LEVELS[target]
+            clip["channels"]["ponytail"] = lagged_rotation_track(
+                clip, {"head":strength, "torso":strength, "pelvis":strength,"root_y":4.5*strength},
+                response_seconds=.16, limit=20.*strength, bias=(bias-6.*level)*strength)
     return clips
+
+
+def motion_library(target, figure):
+    if target == "fia":
+        return fighter_library(figure)
+    if target in void_fx.VOID_LEVELS:
+        return void_library(figure, descent=target == "fia_descent_void")
+    return build_library(figure)
 
 
 def _rigs(target: str, out_dir: Path) -> CharacterFiles:
@@ -567,8 +632,8 @@ def _rigs(target: str, out_dir: Path) -> CharacterFiles:
     if files is None or not all(p.is_file() for p in (*files.rigs.values(), *files.mirrored_rigs.values())):
         with using_art(target):
             spec = load_spec(target)
-            library = fighter_library(build(check(spec))) if target == "fia" else None
-            files = write_character(spec, out_dir, clips=partial(fia_clips, library=library),
+            library = motion_library(target, build(check(spec)))
+            files = write_character(spec, out_dir, clips=partial(fia_clips, library=library, target=target),
                                     rows=_rows(target), library=library)
         _RIGS[key] = files
     return files
@@ -588,16 +653,16 @@ def _with_transforms(target: str, files: CharacterFiles, rows: Sequence[str], ou
     with using_art(other):
         fig, drawn = draw_views(spec, views, keep_cells=True)
     main, *mirrored = drawn
-    transform_rig = hybrid_rig(spec, fig, main, files.rigs[TRANSFORM_VIEW], out_dir / "_transform")
+    transform_rig = hybrid_rig(spec, fig, main, files.rigs[TRANSFORM_VIEW], out_dir / "_transform",source_target=other,target=target)
     mirrored_transform = (hybrid_rig(spec, fig, mirrored[0], files.mirrored_rigs[TRANSFORM_VIEW],
-                                     out_dir / "_transform_mirrored") if mirrored else None)
+                                     out_dir / "_transform_mirrored",source_target=other,target=target) if mirrored else None)
     order = tuple(reversed(REGIONS)) if target in LEAVING else REGIONS
     return FiaSheet(files.rigs, rows, transform_rig, order, target,
                     mirrored=files.mirrored_rigs, mirrored_transform=mirrored_transform)
 
 
 def _rows(target: str) -> Tuple[str, ...]:
-    return PUBLISH_ROWS + FIGHTER_ROWS if target == "fia" else PUBLISH_ROWS
+    return PUBLISH_ROWS + (FIGHTER_ROWS if target == "fia" else VOID_ROWS if target in void_fx.VOID_LEVELS else ())
 
 
 def pose_rows(target: str, spec: CharacterSpec) -> List[str]:
@@ -614,11 +679,11 @@ def prepare_pose(target: str, spec: CharacterSpec, row: str, out_dir: Path) -> R
         raise ValueError(f"{target}: unknown pose row {row!r}")
     base = row.removesuffix(MIRRORED_ROW.format(""))
     figure = build(check(spec))
-    library = fighter_library(figure) if target == "fia" else build_library(figure)
+    library = motion_library(target, figure)
     demand = ({TRANSFORM_VIEW: {TRANSFORM_POSE}} if base == "transform"
               else row_demand((base,), library, tuple(VIEW_BY_KEY), keep_idle=False))
     with using_art(target):
-        files = write_character(spec, out_dir, clips=partial(fia_clips, library=library),
+        files = write_character(spec, out_dir, clips=partial(fia_clips, library=library, target=target),
                                 library=library, clips_by_view=demand, include_mirror=row != base or base in COMPOSED)
     if base == "transform":
         return _with_transforms(target, files, (), out_dir)

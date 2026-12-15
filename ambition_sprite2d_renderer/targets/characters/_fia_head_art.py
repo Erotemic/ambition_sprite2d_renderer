@@ -46,8 +46,8 @@ class Palette:
 NORMAL = Palette()
 TOUCHED = replace(NORMAL, lock='#f5eddf', lock_shade='#c6b9a8')
 VOID = replace(NORMAL, ink='#f2f2f2', skin='#080808', shade='#171717',
-               deep='#292929', light='#1b1b1b', blush='#101010', mouth='#555555',
-               lip='#333333', hair='#090909', hair_dark='#030303',
+               deep='#292929', light='#1b1b1b', blush='#101010', mouth='#929292',
+               lip='#444444', hair='#090909', hair_dark='#030303',
                hair_mid='#252525', hair_light='#eeeeee', lock='#f7f7f7',
                lock_shade='#bcbcbc', cloth='#e8e8e8', cloth_dark='#464646',
                cloth_light='#ffffff', stitch='#b8b8b8', sclera='#ffffff',
@@ -137,7 +137,7 @@ def eye(d: Drawing, p: Palette, name: str, x: float, y: float,
         # Nested vector glows survive the resvg and Cairo authoring paths.
         # Leave the first path as the actual eye contour for the blink mask.
         d.path(outline, '#ffffff')
-        for width, opacity in ((10, .09), (6, .18), (3, .42)):
+        for width, opacity in ((8, .065), (4.5, .16), (2.1, .35)):
             d.path(outline, 'none', '#ffffff', width, extra=f'opacity="{opacity}"')
         d.path(outline, '#ffffff')
         d.end()

@@ -66,7 +66,7 @@ def _fragment(defs, nodes, prefix, transform):
     return SvgFragment(ET.tostring(root, encoding="unicode"), transform)
 
 
-def _eyes(layers, expr, neutral, *, blink=False, palette=None):
+def _eyes(layers, expr, neutral, *, blink=False, palette=None, view=None):
     node = _layer(layers, "eyes", ("brows",))
     # Local eye groups contain a filled eyelid, clipped iris, and lid lines.
     # Change the opening, not its placement; compensate the iris height so
@@ -90,6 +90,30 @@ def _eyes(layers, expr, neutral, *, blink=False, palette=None):
             left = float(nums[0]); right = {-18.0: 17.0, -13.0: 12.0}.get(left, -left)
             eye.append(ET.Element(f"{NS}path", {"d": f"M{left} 0 Q0 5 {right} 1", "fill": "none",
                 "stroke": palette.deep if palette.void else palette.ink, "stroke-width": "2", "stroke-linecap": "round"}))
+            continue
+        if palette is not None and palette.void:
+            # The Void removes pupils, not facial expression. Articulate the
+            # luminous opening itself: a slanted inner corner for resolve,
+            # high round apertures for surprise, compressed for pain. These
+            # are the same expression channels the ordinary Fia uses.
+            h=max(.17,min(1.50,1.08-1.0*dy-.70*squint))
+            offset=2.2*dy-2.5*squint-1.2*(expr.brow_raise-neutral.brow_raise)
+            inner=expr.brow_inner-neutral.brow_inner
+            # Eye coordinates in the source point toward the nose from
+            # opposite directions on a frontal face. For profile and 3q,
+            # the near eye's inner corner is toward the nose (right).
+            nums=re.findall(r"-?\d+(?:\.\d+)?",eye.get("transform",""))
+            center=float(nums[0]) if nums else 185.
+            # All eyes on one side of the face retain their own aperture;
+            # use source location to distinguish the opposing corners.
+            sign=1. if view=='side' or center < (185 if view=='front' else 220) else -1.
+            angle=sign*(-21.*inner+4.0*(expr.brow_outer-neutral.brow_outer))
+            # A smirk can be carried by one eye, even on an erased face.
+            h=max(.17,min(1.5,h*(1.+.22*sign*expr.skew)))
+            children=list(eye)
+            for child in children:eye.remove(child)
+            lid=ET.SubElement(eye,f"{NS}g",{"transform":f"translate(0 {offset:.4f}) rotate({angle:.4f}) scale(1.06 {h:.4f})"})
+            lid.extend(children)
             continue
         if expr == neutral:
             continue
@@ -147,13 +171,13 @@ def _mouth(layers, view, p, expr, neutral):
         cavity = (f"M{lx:.2f} {yl:.2f} Q{x:.2f} {y-2:.2f} {rx:.2f} {yr:.2f} "
                   f"Q{x+wr*.4:.2f} {y+opening:.2f} {x:.2f} {y+opening:.2f} "
                   f"Q{x-wl*.55:.2f} {y+opening:.2f} {lx:.2f} {yl:.2f} Z")
-        d.path(cavity, '#101012' if p.void else '#562c29',p.mouth,1.5)
+        d.path(cavity, '#101010' if p.void else '#562c29','#ababab' if p.void else p.mouth,1.5)
         if expr.teeth > .2:
             key = d.clip('teeth',cavity); d.begin_clip(key)
             d.path(f'M{lx} {y-3} L{rx} {y-3} L{rx} {y+opening*.34} Q{x} {y+opening*.48} {lx} {y+opening*.25} Z',p.sclera)
             d.end()
     else:
-        d.path(f'M{lx:.2f} {yl:.2f} Q{x:.2f} {y+2:.2f} {rx:.2f} {yr:.2f}',stroke=p.mouth,width=1.65)
+        d.path(f'M{lx:.2f} {yl:.2f} Q{x:.2f} {y+2:.2f} {rx:.2f} {yr:.2f}',stroke='#929292' if p.void else p.mouth,width=1.9 if p.void else 1.65)
     d.path(f'M{x-wl*.42:.2f} {y+opening+3:.2f} Q{x:.2f} {y+opening+4:.2f} {x+wr*.45:.2f} {y+opening+2:.2f}',stroke=p.lip,width=1.1)
     # Teeth are a simple flat band bounded by the authored cavity; local
     # definitions are retained with the mouth rather than shared globally.
@@ -192,7 +216,7 @@ def fia_head_parts(ctx, parts, joints, *, look):
             if view.mirrored and flip == 1:
                 expr=replace(expr,gaze=(-expr.gaze[0],expr.gaze[1]))
             en,bn=face.eyes_part(name),face.brows_part(name)
-            add(en,54.2,[_eyes(layers,expr,neutral,palette=p)],channel=en+'_vis',default=int(name=='neutral'))
+            add(en,54.2,[_eyes(layers,expr,neutral,palette=p,view=view.key)],channel=en+'_vis',default=int(name=='neutral'))
             # Keep the far brow inside the same authored face clip as the eyes.
             brows=_brows(layers,view.key,expr,neutral)
             if view.key in ('front_3q','side'):

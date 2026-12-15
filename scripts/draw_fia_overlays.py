@@ -710,7 +710,7 @@ def coat_panel_art(c, at, view, side, lower):
             # skirt around the original loft so both sides read as a duster
             # caught in a rising field, rather than trousers with thin tabs.
             center=at(u,.5)
-            widen=1+.28*u*u
+            widen=1+.43*u*u
             q=(center[0]+(q[0]-center[0])*widen,q[1])
         return q
     left = [p(u, 0) for u in steps]
@@ -719,9 +719,9 @@ def coat_panel_art(c, at, view, side, lower):
         # Curved tongues with varied lengths and directions, instead of
         # attaching a second strip of regular triangles to a finished hem.
         hem = []
-        for frac, extra, drift in ((0,0,0),(.07,13,-4),(.16,43,-12),(.28,14,-5),(.36,5,0),(.46,25,-4),(.54,49,-7),(.65,14,1),(.74,5,0),(.86,36,10),(.94,10,3),(1,0,0)):
+        for frac, extra, drift in ((0,0,0),(.09,15,-5),(.22,48,-14),(.37,21,-6),(.46,4,0),(.58,18,2),(.71,37,8),(.83,21,6),(.93,5,2),(1,0,0)):
             x, y = p(end, frac)
-            hem.append((x+drift,y+extra) + (('c',) if frac in (.16,.53,.84) else ()))
+            hem.append((x+drift,y+extra) + (('c',) if frac in (.22,.71) else ()))
     elif lower:
         hem = [p(end,0), tuple(v+d for v,d in zip(p(end,.26),(0,2))),
                tuple(v+d for v,d in zip(p(end,.70),(0,3))),p(end,1)]
@@ -736,9 +736,9 @@ def coat_panel_art(c, at, view, side, lower):
         # A bright tapered flow line follows each actual coat panel; it is
         # not a frame-space sticker. The upper and lower sections overlap.
         if lower:
-            for u,x,wide in ((.49,.18,.14),(.53,.60,.11)):
+            for u,x,wide in ((.49,.18,.16),(.56,.64,.095)):
                 q = p(1.,x+.10)
-                ribbon = [p(u,x),p(.73,x-.07),p(.88,x-.02),
+                ribbon = [p(u,x),p(.73,x-.035),p(.88,x+.015),
                           (q[0]-3,q[1]+17,'c'),p(.90,x+.10),p(.74,x+wide),p(u,x+wide)]
                 out.append(el(path(ribbon), '#f1f1f1'))
         else:
