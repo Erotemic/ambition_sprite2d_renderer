@@ -154,3 +154,19 @@ def preview(pieces: Dict[str, Piece], pal: dict, out: Path, names=None, bg=(150,
 
 
 __all__ = ["Piece", "draw", "frame_size", "preview", "targets"]
+
+
+def scene_assets(pieces):
+    """Logical publication sizes for static room-space elevations."""
+    return {name: {"size": frame_size(piece)} for name, piece in pieces.items()}
+
+
+def scene_frame(pieces, pal, target, row, index, density=1):
+    """Source preview of the same authored elevation, preserving its frame."""
+    from dataclasses import replace
+    if row != 'idle' or index != 0 or density not in (1, 2, 3):
+        raise ValueError('Expected a district idle frame at density 1, 2 or 3')
+    piece = pieces[target]
+    if piece.sever_parts:
+        raise ValueError('Severable district art needs a composite frame adapter')
+    return draw(target, replace(piece, px=density), pal), frame_size(piece)

@@ -616,3 +616,12 @@ PIECES: Dict[str, Piece] = {
 TARGETS = targets(PIECES, PAL)
 
 __all__ = ["PIECES", "TARGETS"]
+
+# Reuse the existing room-space elevations in Scene Composer.
+from ._district_props import scene_assets as _scene_assets, scene_frame as _scene_frame
+
+SCENE_ASSETS = _scene_assets(PIECES)
+
+
+def source_frame(target, row, index, density=1):
+    return _scene_frame(PIECES, PAL, target, row, index, density)
