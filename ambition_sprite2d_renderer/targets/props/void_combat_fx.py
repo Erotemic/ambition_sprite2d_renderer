@@ -16,7 +16,7 @@ from ._void_combat_art import WHITE, BLACK, blade, facet, broken_ring, compressi
 TARGET_NAME='void_combat_fx'
 FRAME_SIZE=(160,160)
 ORIGIN=(80.,80.)
-ROWS=[('void_compression_burst',9,30),('void_collapse_ring',11,35),('void_lift_jet',10,30)]
+ROWS=[('void_compression_burst',9,30),('void_collapse_ring',11,35),('void_lift_jet',10,30),('void_compression_gather',8,30)]
 FX={'cue_family':'void_combat','residency':'Core','fade':'InItsFrames'}
 SHEET_FILES=tuple(f'{TARGET_NAME}{s}' for s in ('_spritesheet.png','_spritesheet.yaml','_spritesheet.ron','_actor.ron'))
 ACTOR_METADATA={
@@ -34,7 +34,23 @@ def render_frame(row,i,n):
     p=i/max(1,n-1); c=Effect(FRAME_SIZE,scale=3)
     if p>=1:return c.finish()
     x,y=ORIGIN; q=smoothstep(p)
-    if row=='void_compression_burst':
+    if row=='void_compression_gather':
+        # Inward motion, then a tight black core just before the punch.
+        # No contact flash here: the existing discharge is the release.
+        a=min(1.,.28+p*3.8)*fade(p,.73,1.)
+        radius=22.-13.*smoothstep(p)
+        c.glow(ORIGIN,28.,WHITE,.28*a,aspect=.96)
+        c.ellipse(ORIGIN,9.+5.*q,9.+5.*q,BLACK,a)
+        broken_ring(c,ORIGIN,radius+4.,radius+1.,-p*1.8,a,width=2.2,segments=4)
+        for j,part in enumerate(particles(119,9)):
+            theta=part.angle+.58*p
+            dist=(37.+12.*part.speed)*(1.-.68*q)
+            at=polar(ORIGIN,theta,dist,.88)
+            facet(c,at,theta+math.pi,9.+6.*part.size,2.2,a,hollow=j%3==0)
+            tail=polar(ORIGIN,theta,dist+7.,.88)
+            blade(c,[tail,at],[.2,1.1],a*.65,dark_core=False)
+        c.glint(ORIGIN,10.+4.*q,WHITE,a*.88,angle=.30+p*.6,aspect=.72,arms=4)
+    elif row=='void_compression_burst':
         # An energy punch releases a compressed, directional spatial shell.
         compression(c,ORIGIN,p,radius=36.,aspect=.82)
         broken_ring(c,ORIGIN,22+34*q,18+23*q,p*.65,fade(p,.18,.90),

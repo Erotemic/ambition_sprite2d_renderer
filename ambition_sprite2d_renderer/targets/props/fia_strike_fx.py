@@ -8,6 +8,7 @@ retracts from the root and sheds geometric fragments. No hit-confirm is faked.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -29,21 +30,24 @@ def render_frame(row, i, n):
     c=Effect(FRAME_SIZE,scale=3)
     if p>=1.:return c.finish()
     path=PATHS[row]
+    if row=='side':
+        # A kick cuts through its reach, not a giant vertical crescent.
+        path=replace(path,start=(.15,.18),bow=-.48)
     fade_out=fade(p,.30,1.)
     # Unravel in the direction of the actual strike. Never travel beyond tip.
-    start=.78*smoothstep(p)
+    start=(.30+.55*smoothstep(p)) if row=='poke' else .78*smoothstep(p)
     samples=[start+(1-start)*j/48 for j in range(49)]
     points=[swing_point(path,t) for t in samples]
-    width=12. if row=='poke' else 15.
+    width=8. if row=='poke' else (11.5 if row=='side' else 15.)
     widths=[max(.02,width*(math.sin(math.pi*j/48)**.63)*(1-.72*p)) for j in range(49)]
-    tip=swing_point(path,.82)
+    tip=swing_point(path,.70 if row=='poke' else .82)
     if row=='poke':
-        c.glow(tip,31.,WHITE,.24*fade_out,aspect=.70)
+        c.glow(tip,25.,WHITE,.28*fade_out,aspect=.80)
         blade(c,points,widths,fade_out)
         # Broad axial compression rather than a sword crescent.
-        compression(c,tip,p,radius=21.,aspect=.78)
+        compression(c,tip,p,radius=20.,aspect=.84)
         for side in (-1,1):
-            pts=[(x,y+side*(10.+4*math.sin(math.pi*j/48))) for j,(x,y) in enumerate(points)]
+            pts=[(x,y+side*(6.+3*math.sin(math.pi*j/48))) for j,(x,y) in enumerate(points)]
             blade(c,pts,[w*.26 for w in widths],fade_out*.83,dark_core=False)
     else:
         # Two separated surfaces form a spatial cut. The offset varies

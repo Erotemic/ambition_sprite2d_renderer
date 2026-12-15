@@ -608,6 +608,13 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
                    "root_y": 4.5 * strength}, response_seconds=0.12,
             limit=15.0 * strength, bias=bias * strength,
             settle_end=name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"})
+        if name in {"jab", "smash_forward", "air_neutral", "special"}:
+            # Hair lags the actual load/drive/recovery, not an arbitrary
+            # effect timeline. Fast punches settle more quickly.
+            clip["channels"]["ponytail"] = lagged_rotation_track(
+                clip, {"head":strength,"torso":strength,"pelvis":strength,"root_y":4.5*strength},
+                response_seconds=.065 if name=="jab" else .105,
+                limit=(19. if name=="jab" else 28.)*strength, settle_end=True)
         if target in void_fx.VOID_LEVELS and name in {"idle", "idle_side", "idle_back", "walk", "walk_away", "walk_toward", "taunt"}:
             # Persistent upward field gently lifts the existing hair and
             # coat tracks. No new bones, preserving all form hybrids.
@@ -619,11 +626,19 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
 
 
 def motion_library(target, figure):
+    fighter = fighter_library(figure)
     if target == "fia":
-        return fighter_library(figure)
+        return fighter
+    # Forms are looks of the same fighter. Preserve their established idle,
+    # speech and locomotion, but do not replace combat with generic poses.
+    library = (void_library(figure, descent=target == "fia_descent_void")
+               if target in void_fx.VOID_LEVELS else build_library(figure))
+    rows = set(FIGHTER_ROWS) | {"attack", "attack_side", "jab", "attack_up",
+                                "attack_down", "air_neutral", "special"}
     if target in void_fx.VOID_LEVELS:
-        return void_library(figure, descent=target == "fia_descent_void")
-    return build_library(figure)
+        rows.discard("taunt")  # keep the powered display pose
+    library.update({name: fighter[name] for name in rows})
+    return library
 
 
 def _rigs(target: str, out_dir: Path) -> CharacterFiles:
@@ -662,7 +677,8 @@ def _with_transforms(target: str, files: CharacterFiles, rows: Sequence[str], ou
 
 
 def _rows(target: str) -> Tuple[str, ...]:
-    return PUBLISH_ROWS + (FIGHTER_ROWS if target == "fia" else VOID_ROWS if target in void_fx.VOID_LEVELS else ())
+    return tuple(dict.fromkeys(PUBLISH_ROWS + FIGHTER_ROWS +
+                                (VOID_ROWS if target in void_fx.VOID_LEVELS else ())))
 
 
 def pose_rows(target: str, spec: CharacterSpec) -> List[str]:
