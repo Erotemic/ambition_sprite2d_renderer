@@ -21,6 +21,7 @@ ORIGIN = (56., 56.)
 FORMS = ('malice', 'heart')
 RADII = (6., 9., 12., 15., 18.)
 ROWS = [(f'{form}_travel_tier{tier}', 12, 48) for form in FORMS for tier in range(1, 6)]
+ROWS += [(f'{form}_held_tier{tier}', 16, 45) for form in FORMS for tier in range(1, 6)]
 
 
 def seed(e, center, radius, phase, form, *, alpha=1., wake=True, orbit_count=3):
@@ -63,19 +64,42 @@ def seed(e, center, radius, phase, form, *, alpha=1., wake=True, orbit_count=3):
     e.glint(center,radius*.64,core,alpha*.80,angle=.28,aspect=.56)
 
 
+def held_seed(e, center, radius, phase, form, *, alpha=1., orbit_count=3):
+    """No travel wake: orbiting compression packets around a stationary core.
+
+    The radial motion is continuous at the loop seam and preserves the exact
+    nucleus scale of the matching travel tier. Opacity fades each packet
+    before its wrap; no artificial jump from the core to the outer orbit.
+    """
+    seed(e,center,radius,phase,form,wake=False,alpha=alpha,orbit_count=orbit_count)
+    cx,cy=center; pal=PALETTES[form]; rough=1. if form=='malice' else .32
+    for j in range(6):
+        age=(phase/math.tau+j/6)%1.
+        a=j*math.tau/6-phase
+        strength=math.sin(math.pi*age)**.75*alpha
+        if strength<.001:continue
+        r=radius*(2.15-1.22*age)
+        pts=sample(lambda t:(cx+(r+radius*.52*(1-t))*math.cos(a+.83*(t-1)+rough*.12*math.sin(math.tau*t)),
+                             cy+(r+radius*.52*(1-t))*.86*math.sin(a+.83*(t-1)+rough*.12*math.sin(math.tau*t))),24)
+        widths=[.025+radius*.065*math.sin(math.pi*k/24)**.72 for k in range(25)]
+        ribbon(e,pts,widths,pal,.72*strength,heat=.68)
+        e.glint(pts[-1],radius*.20,pal[3],.72*strength,aspect=.57)
+
+
 def render_frame(row, i, n):
-    form, tier = row.split('_travel_tier')
-    tier = int(tier)
-    if form not in FORMS or not 1<=tier<=len(RADII):
+    form, kind, tier = row.split('_')
+    tier = int(tier.removeprefix('tier'))
+    if form not in FORMS or kind not in ('travel','held') or not 1<=tier<=len(RADII):
         raise ValueError(row)
     e = Effect(FRAME_SIZE, scale=3)
-    seed(e,ORIGIN,RADII[tier-1],math.tau*(i%n)/n,form,orbit_count=1+(tier+1)//2)
+    draw = seed if kind=='travel' else held_seed
+    draw(e,ORIGIN,RADII[tier-1],math.tau*(i%n)/n,form,orbit_count=1+(tier+1)//2)
     return e.finish()
 
 
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Mallory Attractor Seed'},
-    'authoring_description': {'concept': 'Hot chaos nucleus with moving two-lobed filaments and a trailing wake; five tiers in red and gold.'},
+    'authoring_description': {'concept': 'Hot chaos nucleus with moving two-lobed filaments; separate inward held loops and traveling wakes in five red and gold tiers.'},
     'gameplay_description': {'role': 'Candidate ranged-special projectile; not yet connected to gameplay.'},
     'tags': ['projectile','charge_shot','chaos'],
 }

@@ -18,6 +18,7 @@ from PIL import Image, ImageFilter
 from ...chargen import extras, face, rig, sheets
 from . import _mallory_power_fx as power_fx
 from . import _mallory_combat as combat
+from . import _mallory_probability_motion as probability
 from ...chargen.body import build
 from ...chargen.drawkit import Part, SIDES, surface_polyline
 from ...chargen.garment import outer_shell
@@ -464,7 +465,7 @@ def write(out_dir,*,rows=ROWS,clips_by_view=None):
                 for channel in ('heart_rear_glow','heart_front_glow','heart_core_brightness'):
                     if channel=='heart_core_brightness' and not any('heart_core_glow'==p.get('name') for p in doc.get('parts',[])):continue
                     clip['channels'][channel]={'keys':[[0,.48,'linear'],[.60,1.,'linear'],[1,1.,'linear']]}
-        return combat.animate(power_fx.animate(compiled,doc,power_fx.HEART,'heart_invocation'),doc,power_fx.HEART)
+        return probability.animate(combat.animate(power_fx.animate(compiled,doc,power_fx.HEART,'heart_invocation'),doc,power_fx.HEART),doc,power_fx.HEART)
     with using_art():
         return rig.write_character(spec,Path(out_dir),rows=rows if clips_by_view is None else None,library=library,clips=clips,mirror_clips=clips,clips_by_view=clips_by_view)
 

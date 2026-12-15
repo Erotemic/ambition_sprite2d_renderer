@@ -18,6 +18,7 @@ from PIL import Image, ImageFilter
 from ...chargen import extras, face, rig, sheets
 from . import _mallory_power_fx as power_fx
 from . import _mallory_combat as combat
+from . import _mallory_probability_motion as probability
 from ...chargen.body import build
 from ...chargen.drawkit import Part, SIDES, surface_polyline
 from ...chargen.garment import fitted_top, outer_shell
@@ -326,10 +327,10 @@ def motion_library(spec):
                       face='happy',vis='rest',blink=blink)
     lib['chaos_invocation']=Clip('chaos_invocation',16,80,False,[(0.,pose(0)),(.28,pose(.6)),(.63,pose(1)),(1.,pose(1))],view='front_3q',category='social')
     lib['transform']=power_fx.transform_clip(power_fx.MALICE,lib,k)
-    return combat.add_moves(fig,lib)
+    return probability.add_moves(fig,combat.add_moves(fig,lib))
 
 
-ROWS = combat.rows(motion_library(character_spec()), ROWS)
+ROWS = (*combat.rows(motion_library(character_spec()), ROWS), *probability.ROWS)
 
 ACTOR_METADATA=sheets.actor_metadata(character_spec(),character_id='npc_mallory_malice',
     description='Mallory in Malice, her first controlled chaos form: loose crimson curls, luminous red eyes, black and crimson tailored clothing with gold accents and a Lorenz field. Not a Void form.')
@@ -356,7 +357,7 @@ def write(out_dir,*,rows=ROWS,clips_by_view=None):
                 clip['channels']['malice_field_front']={'keys':[[0,4,'linear'],[.6,-4,'linear'],[1,0,'linear']]}
                 for channel in ('malice_rear_glow','malice_front_glow'):
                     clip['channels'][channel]={'keys':[[0,.45,'linear'],[.6,1.,'linear'],[1,1.,'linear']]}
-        return combat.animate(power_fx.animate(compiled,doc,power_fx.MALICE,'chaos_invocation'),doc,power_fx.MALICE)
+        return probability.animate(combat.animate(power_fx.animate(compiled,doc,power_fx.MALICE,'chaos_invocation'),doc,power_fx.MALICE),doc,power_fx.MALICE)
     with using_art():
         return rig.write_character(spec,Path(out_dir),rows=rows if clips_by_view is None else None,library=library,clips=clips,mirror_clips=clips,clips_by_view=clips_by_view)
 
