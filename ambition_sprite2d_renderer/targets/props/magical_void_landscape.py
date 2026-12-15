@@ -247,6 +247,128 @@ def rubble(c,v):
         c.line([(x-4,y),(x+5,y-3),(x+12,y)],pal[3],1)
 
 
+def parapet(c,v):
+    w,h=c.size; b=h-8
+    pal=CASTLE if v==0 else VOID
+    base,mid,hi=pal[0],pal[1],pal[4]
+    q=[(12,b-9),(w*.10,b-24),(w*.19,b-18),(w*.29,b-41),(w*.41,b-29),(w*.54,b-48),(w*.67,b-34),(w*.78,b-46),(w-12,b-12)]
+    c.poly(q+[(w-12,b),(12,b)],mid,base,1.6)
+    cap=[(22,26),(w*.22,18),(w*.31,25),(w*.46,12),(w*.63,20),(w*.81,14),(w-20,24),(w-34,40),(26,39)]
+    c.poly(cap,mid,base,1.4)
+    c.line([(24,23),(w-24,23)],hi,2.1)
+    for x0 in (60,w*.37,w*.68):
+        rect(c,x0-26,41,x0+26,h-28,base)
+        rect(c,x0-18,44,x0+18,h-30,pal[2])
+        c.line([(x0-16,49),(x0+16,49)],hi,1.6)
+    c.line([(w*.48,15),(w*.45,31),(w*.52,44),(w*.50,h-18)],base,4)
+    c.line([(w*.48,15),(w*.45,31),(w*.52,44),(w*.50,h-18)],hi,1.1)
+    if v==0:
+        star(c,w*.73,58,8,GOLD)
+
+
+def column_base(c,v):
+    w,h=c.size
+    cols=('#47334e','#82658d','#c7a8bb') if v==0 else ('#262626','#505050','#8d8d8d')
+    rect(c,w*.08,h*.58,w*.92,h-12,cols[0])
+    rect(c,w*.16,h*.50,w*.84,h*.63,cols[1])
+    rect(c,w*.20,h*.42,w*.80,h*.53,cols[0])
+    rect(c,w*.28,h*.26,w*.72,h*.44,cols[1])
+    c.line([(w*.18,h*.52),(w*.82,h*.52)],cols[2],2)
+    c.line([(w*.27,h*.30),(w*.73,h*.30)],cols[2],1.8)
+    for x0 in (w*.34,w*.50,w*.66):
+        c.line([(x0,h*.30),(x0,h*.58)],cols[2],1.3)
+
+
+def banner(c,v):
+    w,h=c.size;x=w*.5
+    dark,mid,hi=(('#3f2d49','#684c73','#b99aab') if v==0 else ('#171717','#3a3a3a','#868686'))
+    rect(c,x-24,8,x+24,28,dark)
+    c.line([(x,8),(x,38)],hi,2)
+    c.disk((x,31),7,hi,dark,1.2)
+    body=[(x-34,42),(x+30,48),(x+24,h-84),(x+7,h-49),(x-7,h-78),(x-28,h-56)]
+    c.poly(body,mid,dark,1.6)
+    c.line([(x-26,54),(x+18,59)],hi,1.5)
+    c.line([(x-21,83),(x+14,88)],hi,1.5)
+    c.line([(x-18,112),(x+10,117)],hi,1.5)
+    c.line([(x-14,141),(x+8,145)],hi,1.5)
+    if v==0:
+        star(c,x-2,78,10,GOLD)
+    else:
+        star(c,x-2,78,10,'#b8b8b8')
+    for pts in ([(x-30,h-56),(x-42,h-27),(x-22,h-18)],[(x+7,h-49),(x+20,h-22),(x+2,h-8)]):
+        c.line(pts,dark,2.4)
+
+
+def chain(c,v):
+    w,h=c.size;x=w*.5
+    edge='#8f7ea1' if v==0 else '#8a8a8a'
+    fill='#40304b' if v==0 else '#282828'
+    rect(c,x-6,12,x+6,24,edge)
+    y=30
+    for j in range(7):
+        yy=y+j*34
+        c.oval((x,yy),12,18,(0,0,0,0),edge,3)
+        c.oval((x+(10 if j%2==0 else -10),yy+18),12,18,(0,0,0,0),edge,3)
+    c.disk((x+8,h-18),12,fill,edge,2)
+
+
+def hanging_crystal(c,v):
+    w,h=c.size;x=w*.5
+    edge='#bdbdbd' if v else '#c6b6d2'
+    dark='#141414' if v else '#40304b'
+    rect(c,x-32,10,x+32,26,dark)
+    for dx,top,bottom,width in ((-22,30,h-58,20),(0,26,h-36,26),(24,32,h-62,18),(-40,34,h-74,12),(42,38,h-80,11)):
+        pts=[(x+dx-width/2,top),(x+dx+width/2,top),(x+dx+width*.22,bottom),(x+dx,bottom+14),(x+dx-width*.20,bottom)]
+        c.poly(pts,dark,edge,1.5)
+        c.line([(x+dx,top+4),(x+dx,bottom+8)],edge,1)
+
+
+def crystal_cluster(c,v):
+    w,h=c.size;b=h-12
+    edge='#b8b8b8' if v else '#c9b8d4'
+    dark='#111111' if v else '#41304c'
+    for x,height,width in ((38,74,28),(76,108,34),(114,86,30),(150,126,44),(190,96,32),(220,70,25)):
+        pts=[(x-width/2,b),(x-width*.18,b-height*.16),(x-width*.05,b-height*.58),(x,b-height),(x+width*.08,b-height*.54),(x+width*.22,b-height*.18),(x+width/2,b)]
+        c.poly(pts,dark,edge,1.4)
+    c.poly([(10,b),(w*.16,b-14),(w*.34,b-8),(w*.54,b-19),(w*.74,b-10),(w-10,b),(w-10,h-4),(10,h-4)],dark,None)
+
+
+def rock_frame(c,v):
+    w,h=c.size;b=h-10
+    pal=('#171717','#262626','#313131','#4a4a4a') if v else ('#2e2137','#423048','#5b445f','#83688b')
+    q=[(24,18),(w*.30,46),(w*.48,128),(w*.62,238),(w*.70,362),(w*.82,492),(w-26,b-24),(w-16,b),(22,b)]
+    c.poly(q,pal[0],pal[3],1.6)
+    ridge=[(42,42),(w*.27,88),(w*.40,175),(w*.52,286),(w*.62,392),(w*.74,520)]
+    c.line(ridge,pal[3],2.2)
+    for frac,col in ((.24,pal[1]),(.43,pal[2]),(.62,pal[1])):
+        pts=[(x+(w-x)*frac,y*frac+b*(1-frac)) for x,y in q[:-2]]
+        c.poly(pts+[(w-16,b),(22,b)],col,None)
+    for yy in (110,180,270,350,430,510):
+        c.line([(w*.18,yy),(w*.34,yy+22),(w*.26,yy+56)],pal[2],1.2)
+
+
+def spine_growth(c,v):
+    w,h=c.size;b=h-10
+    edge='#9b9b9b' if v else '#b39dc4'
+    dark='#111111' if v else '#33253d'
+    pts=[(14,b),(34,b-24),(52,b-14),(70,b-54),(92,b-18),(118,b-96),(138,b-42),(168,b-124),(194,b-36),(220,b-88),(w-18,b),(w-18,h-4),(14,h-4)]
+    c.poly(pts,dark,None)
+    for x,height,width in ((36,44,18),(70,82,22),(118,126,28),(168,152,36),(224,108,24)):
+        poly=[(x-width/2,b),(x-width*.12,b-height*.30),(x,b-height),(x+width*.12,b-height*.28),(x+width/2,b)]
+        c.poly(poly,dark,edge,1.3)
+
+
+def floor_edge(c,v):
+    w,h=c.size
+    pal=CASTLE if v==0 else VOID
+    rect(c,8,h-28,w-8,h-6,pal[0])
+    q=[(8,22),(w*.10,16),(w*.24,24),(w*.39,12),(w*.53,22),(w*.68,14),(w*.83,23),(w-8,18),(w-8,h-28),(8,h-28)]
+    c.poly(q,pal[1],pal[0],1.2)
+    c.line([(8,21),(w-8,21)],pal[4],2)
+    for x in (w*.17,w*.51,w*.78):
+        c.line([(x,12),(x+14,5),(x+22,12)],pal[3],1.1)
+
+
 ART={}
 for name,size,fn,v,mat in (
     ('castle_horizon',(920,420),castle_horizon,0,'stone'),('castle_horizon_alt',(920,420),castle_horizon,1,'stone'),
@@ -259,6 +381,15 @@ for name,size,fn,v,mat in (
     ('fragments_a',(540,380),fragments,0,'stone'),('fragments_b',(540,380),fragments,1,'stone'),
     ('castle_ledge',(256,48),ledge,0,'stone'),('void_ledge',(256,48),ledge,1,'stone'),
     ('castle_rubble',(400,88),rubble,0,'stone'),('void_rubble',(400,88),rubble,1,'stone'),
+    ('castle_parapet',(420,128),parapet,0,'stone'),('void_parapet',(420,128),parapet,1,'stone'),
+    ('castle_column_base',(190,120),column_base,0,'stone'),('void_column_base',(190,120),column_base,1,'stone'),
+    ('castle_banner',(120,280),banner,0,'stone'),('void_banner',(120,280),banner,1,'stone'),
+    ('castle_chain',(56,280),chain,0,'stone'),('void_chain',(56,280),chain,1,'stone'),
+    ('void_hanging_crystal',(140,220),hanging_crystal,1,'stone'),('castle_hanging_crystal',(140,220),hanging_crystal,0,'stone'),
+    ('void_crystal_cluster',(240,150),crystal_cluster,1,'stone'),('castle_crystal_cluster',(240,150),crystal_cluster,0,'stone'),
+    ('void_rock_frame',(360,620),rock_frame,1,'stone'),('castle_rock_frame',(360,620),rock_frame,0,'stone'),
+    ('void_spine_growth',(250,170),spine_growth,1,'stone'),('castle_spine_growth',(250,170),spine_growth,0,'stone'),
+    ('castle_floor_edge',(420,52),floor_edge,0,'stone'),('void_floor_edge',(420,52),floor_edge,1,'stone'),
 ):
     ART['magical_void_layer_'+name]=flat_art(size,partial(fn,v=v),mat)
 for name,size,fn,v,flip in (
