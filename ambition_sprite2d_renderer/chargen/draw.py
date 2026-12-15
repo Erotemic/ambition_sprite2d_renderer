@@ -556,12 +556,22 @@ def pose_dependent_arm_depth(parts: List[Part], fig: Figure, view: View) -> List
     """Sort arm-attached parts from the solved pose rather than the view alone.
 
     Each arm segment chooses a background or foreground limb plane from its
-    actual 3D depth relative to the trunk. All parts riding that segment's
+    actual 3D depth relative to the trunk. In a rear-oblique view a far
+    arm that is behind both thighs must also be behind the legs, not in
+    the gap between the trousers and trunk. All parts riding that segment's
     bone move together, preserving sleeve/hand/held-item ordering.
     """
     body_depth = sum(view.depth(fig.joints[name]) for name in ("waist", "neck", "right_shoulder", "left_shoulder")) / 4.0
     pose_depth = _arm_pose_depths(fig, view)
     eps = max(0.5, 1.2 * fig.k)
+    rear_oblique = abs(view.s) > 0.5 and view.c < -0.5
+    # Compare against the upper legs, where a resting arm/hand overlaps the
+    # lower body. Keep the older background lane for poses in which an arm
+    # really is closer than a thigh, and for axial views.
+    thigh_depth = min(0.5 * (view.depth(fig.joints[f"{side}_hip"]) +
+                             view.depth(fig.joints[f"{side}_knee"]))
+                      for _, side, _ in SIDES)
+    rest_z = zmap_for(view, tucked=False)
 
     def default_front(bone: str) -> bool:
         if abs(view.s) > 0.5:
@@ -580,9 +590,14 @@ def pose_dependent_arm_depth(parts: List[Part], fig: Figure, view: View) -> List
             front = False
         else:
             front = default_front(bone)
-        target_map = _ARM_FRONT_Z if front else _ARM_BACK_Z
+        target_z = (_ARM_FRONT_Z if front else _ARM_BACK_Z)[bone]
+        if not front and rear_oblique and bone.startswith("far_") and depth < thigh_depth - eps:
+            # zmap_for already places the oblique far arm behind the legs.
+            # Do not promote this segment into the axial rear-arm lane.
+            rest_bone = bone.replace("_grip", "_arm_hand")
+            target_z = rest_z[rest_bone]
         anchor = min(p.z for p in owned)
-        delta = target_map[bone] - anchor
+        delta = target_z - anchor
         if abs(delta) > 1e-9:
             out = [replace(p, z=p.z + delta) if p.backing_for is None and p.bone == bone else p for p in out]
         if front and bone.startswith("near_"):

@@ -107,3 +107,18 @@ def test_pose_depth_sorting_keeps_same_bone_ordering():
     z = {p.name: p.z for p in parts}
     assert z['near_arm_l'] < z['calculator'] < z['near_hand']
     assert z['near_arm_l__outer'] < z['near_hand']
+
+
+@pytest.mark.parametrize('mirrored', [False, True])
+def test_rear_oblique_far_arm_behind_both_thighs(mirrored):
+    spec = generate('average_male', 4, {'outfit': {
+        'top': 'shirt', 'sleeves': 'long', 'bottom': 'trousers',
+        'tucked': True, 'outer': 'none', 'wardrobe': ['top:sweater'],
+    }})
+    view = replace(VIEW_BY_KEY['back_3q'], mirrored=mirrored)
+    parts = draw_view(build(spec), view, Canvas(1., (0., 0.)))
+    far = [p.z for p in parts if not p.backing_for and
+           (p.bone.startswith('far_arm_') or p.bone == 'far_grip')]
+    legs = [p.z for p in parts if not p.backing_for and '_leg_' in p.bone]
+    assert max(far) < min(legs)
+    assert _arm_part_z(parts, 'near_arm_') > next(p.z for p in parts if p.name == 'torso')
