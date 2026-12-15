@@ -1123,6 +1123,14 @@ def build_one(view_name: str, *, fresh: bool, art_only: bool = False) -> Path:
         # The grounded vocabulary rows put their lowest paint on his floor.
         generated["frame"]["plant"] = dict(VOCABULARY_PLANT)
     generated["clips"] = seed_clips(view_name, generated)
+    if view_name.removesuffix("_left") == "side":
+        from oiler_caster_motion import caster_clips
+        from ambition_sprite2d_renderer.targets.characters import oiler
+        clips, plants = caster_clips(generated, {n:(c,ms) for n,c,ms in oiler.BASE_ROWS})
+        for name, (clip, face) in clips.items():
+            generated["clips"][name] = clip
+            _set_face(clip["channels"], face)
+        generated["frame"]["plant"].update(plants)
     existing = {}
     if path.exists() and not fresh:
         existing = json.loads(path.read_text(encoding="utf8"))

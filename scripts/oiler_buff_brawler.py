@@ -478,22 +478,22 @@ def _rows(frames: Dict[str, int]) -> Dict[str, Row]:
     # no turn of the body (that is the f-smash), the far arm yanked back as
     # the counter-stroke.
     rooted_n, rooted_f = Foot(12, 0, -4), Foot(-12, 0, 12)
-    loaded = K(torso=-4, head=0, x=-4, y=8, near=Arm(150, 0.5), far=Arm(-6, 0.66), nf=rooted_n, ff=rooted_f)
-    fired = K(torso=14, head=-8, x=6, y=7, near=Arm(-2, 0.99), far=Arm(150, 0.7), nf=rooted_n, ff=rooted_f)
+    loaded = K(torso=-10, head=3, x=-5, y=11, near=Arm(166, 0.56), far=Arm(-10, 0.76), nf=rooted_n, ff=rooted_f)
+    fired = K(torso=19, head=-10, x=8, y=5, near=Arm(-3, 0.99), far=Arm(158, 0.82), nf=rooted_n, ff=rooted_f)
     punch_beats = [
         (0.0, K(torso=4, head=-2, y=4, near=Arm(60, 0.55), far=Arm(30, 0.55), nf=Foot(8, 0, -2), ff=Foot(-10, 0, 8))),
         (0.1, loaded),
         (0.2, replace(loaded, torso=-2, x=-3, near=Arm(140, 0.48))),
-        (0.5, replace(fired, torso=13, far=Arm(146, 0.7))),
-        (0.62, K(torso=10, head=-5, x=4, y=6, near=Arm(20, 0.8), far=Arm(110, 0.6), nf=rooted_n, ff=rooted_f)),
+        (0.5, replace(fired, torso=22, x=9, near=Arm(9, 0.93), far=Arm(150, 0.8))),
+        (0.62, K(torso=-3, head=1, x=1, y=9, near=Arm(38, 0.64), far=Arm(110, 0.7), nf=rooted_n, ff=rooted_f)),
         (0.8, K(torso=6, head=-3, x=2, y=5, near=Arm(50, 0.6), far=Arm(60, 0.56), nf=rooted_n, ff=rooted_f)),
         (1.0, GUARD),
     ]
-    add("special", [fired, replace(fired, torso=15, x=7, near=Arm(-1, 0.99))], punch_beats)
+    add("special", [fired, replace(fired, torso=20, x=9, near=Arm(-1, 0.99))], punch_beats)
     # In the air the same piston, legs carried.
     def carried(k: Key) -> Key:
         return replace(k, y=0, nf=Leg(60, 0.7, 10), ff=Leg(110, 0.84, 22))
-    add("special_air", [carried(fired), carried(replace(fired, torso=15, near=Arm(-1, 0.99)))],
+    add("special_air", [carried(fired), carried(replace(fired, torso=20, x=9, near=Arm(-1, 0.99)))],
         [(phase, carried(k) if i else replace(TUCK, near=k.near, far=k.far)) for i, (phase, k) in enumerate(punch_beats[:-1])]
         + [(1.0, TUCK)], plant=None)
 
@@ -506,8 +506,8 @@ def _rows(frames: Dict[str, int]) -> Dict[str, Row]:
         K(torso=-6, head=-8, y=-3, near=Arm(90, 0.62), far=Arm(-86, 0.99), nf=Leg(90, 0.96, 30), ff=Leg(100, 0.97, 40), view="three_quarter"),
         K(torso=-6, head=-8, y=-3, near=Arm(80, 0.62), far=Arm(-84, 0.99), nf=Leg(86, 0.92, 26), ff=Leg(102, 0.96, 38), view="three_quarter"),
     ], [
-        (0.0, K(torso=20, head=-8, y=14, near=Arm(70, 0.6), far=Arm(120, 0.6), nf=Foot(7), ff=Foot(-7, 0, 8))),
-        (0.55, K(torso=-6, head=-8, y=-3, near=Arm(-20, 0.9), far=Arm(-80, 0.95), nf=Leg(80, 0.86, 20), ff=Leg(100, 0.94, 34))),
+        (0.0, K(torso=28, head=-8, y=19, near=Arm(56, 0.55), far=Arm(128, 0.68), nf=Foot(9), ff=Foot(-9, 0, 12))),
+        (0.55, K(torso=-9, head=-8, y=-3, near=Arm(-20, 0.9), far=Arm(-80, 0.95), nf=Leg(80, 0.86, 20), ff=Leg(108, 0.94, 34))),
         (0.75, K(torso=-3, head=-6, y=-2, near=Arm(-40, 0.86), far=Arm(-130, 0.84), nf=Leg(70, 0.8, 16), ff=Leg(100, 0.94, 30))),
         (1.0, K(torso=0, head=-4, y=-2, near=Arm(-30, 0.86), far=Arm(-150, 0.84), nf=Leg(70, 0.78, 16), ff=Leg(100, 0.94, 30))),
     ], plant=None)
