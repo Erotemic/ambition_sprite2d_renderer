@@ -29,6 +29,7 @@ from ...authoring.fx_motion import Billow, Effect, sparks
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...yaml_io import safe_dump
 from . import _oiler_fx_parts as fx
+from . import _oiler_combat_finish as finish
 from ._oiler_fx_parts import lerp
 
 Point = Tuple[float, float]
@@ -1020,8 +1021,8 @@ def _rising_vector(c: Effect, p: float) -> None:
 
 
 DRAWERS = {
-    "piston_knuckle_burst": _piston_knuckle_burst,
-    "piston_drive": _piston_drive,
+    "piston_knuckle_burst": lambda c,p: finish.knuckle_finish(c,p,_piston_knuckle_burst),
+    "piston_drive": lambda c,p: finish.piston_finish(c,p,_piston_drive),
     "pressure_gauge_charge": _pressure_gauge_charge,
     "armor_hiss": _armor_hiss,
     "clamp_bite": _clamp_bite,
@@ -1036,18 +1037,18 @@ DRAWERS = {
     "torque_arc": _torque_arc,
     "torque_arc_low": _torque_arc_low,
     "rivet_flash": _rivet_flash,
-    "log_spiral": _log_spiral,
-    "polyhedron_burst": _polyhedron_burst,
-    "standing_wave": _standing_wave,
+    "log_spiral": lambda c,p: finish.spiral_finish(c,p,_log_spiral,_spiral_at),
+    "polyhedron_burst": lambda c,p: finish.solid_finish(c,p,_polyhedron_burst,_ico_project,_ICO_E),
+    "standing_wave": lambda c,p: finish.standing_finish(c,p,_standing_wave),
     "unit_circle": _unit_circle,
     "protractor_arc": _protractor_arc,
     "heel_impulse": _heel_impulse,
     "convergence": _convergence,
     "cycloid_trail": _cycloid_trail,
     "impulse_series": _impulse_series,
-    "impulse_release": _impulse_release,
+    "impulse_release": lambda c,p: finish.impulse_finish(c,p,_impulse_release),
     "euler_steps": _euler_steps,
-    "rising_vector": _rising_vector,
+    "rising_vector": lambda c,p: finish.rising_finish(c,p,_rising_vector),
 }
 
 

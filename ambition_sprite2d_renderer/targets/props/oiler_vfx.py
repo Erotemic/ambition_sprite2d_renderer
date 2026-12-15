@@ -30,6 +30,7 @@ from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, clamp, smoot
 from ...authoring.fx_motion import Billow, Effect, cloud_burst, sparks
 from ...authoring.sheet_build import build_sheet, write_canonical
 from . import _oiler_fx_parts as fx
+from . import _oiler_combat_finish as finish
 from ._oiler_fx_parts import lerp
 from ...yaml_io import safe_dump
 
@@ -327,9 +328,9 @@ EFFECT_SPECS: Dict[str, dict] = {
     ),
     "oil_geyser_emerge": _spec(
         "oil_attack",
-        "A pressurized brass outlet coughs open and throws the first heavy crown of dark oil into the shot direction.",
-        placement="emitter_socket",
-        orientation="positive_x_is_forward",
+        "Oil swells and sprays at the feet before the recovery impulse.",
+        placement="surface_contact",
+        orientation="gravity_up",
         mirror_x=True,
         relationship="startup",
         attachment="follow_source_optional",
@@ -339,9 +340,9 @@ EFFECT_SPECS: Dict[str, dict] = {
     ),
     "oil_geyser_stream": _spec(
         "oil_attack",
-        "A sustained high-pressure oil jet with a coherent core, shearing spray, and detached droplets to shove anything in its path.",
+        "A downward oil exhaust with a continuous liquid core, shear and detached droplets.",
         placement="emitter_socket",
-        orientation="positive_x_is_forward",
+        orientation="gravity_down",
         mirror_x=True,
         loop=True,
         attachment="follow_source_optional",
@@ -714,19 +715,6 @@ def _draw_oil_slick(img: Image.Image, p: float) -> None:
     _ellipse(img,(38,76,45,80),fill=multiply_alpha(BRASS_HI,0.24*fade))
 
 
-def _draw_pressure_vent(img: Image.Image, p: float) -> None:
-    q=_ease(p); fade=1-smoothstep(max(0,(p-0.64)/0.36))
-    ox,oy=22,64
-    _ellipse(img,(15,55,29,73),fill=multiply_alpha(BRASS,0.88*fade),outline=multiply_alpha(OUTLINE,0.72*fade),width=1.0)
-    _line(img,[(20,64),(33,64)],multiply_alpha(STEEL_HI,0.9*fade),2.0)
-    for i in range(6):
-        t=(i+1)/6
-        x=32+q*t*79
-        y=oy+math.sin(i*1.7+p*8)*(4+5*t)
-        r=4+7*t
-        _ellipse(img,(x-r,y-r*0.65,x+r,y+r*0.65),fill=multiply_alpha(CREAM,0.38*fade*(1-0.45*t)),outline=multiply_alpha(STEEL_HI,0.28*fade),width=0.7)
-
-
 def _draw_portal_leak(img: Image.Image, p: float) -> None:
     phase=math.tau*p
     cx,cy=64,61
@@ -743,100 +731,6 @@ def _draw_portal_leak(img: Image.Image, p: float) -> None:
         a=phase+i*math.tau/3
         x,y=cx+math.cos(a)*45,cy+math.sin(a)*38
         _poly(img,_diamond(x,y,2,5,a),fill=multiply_alpha(BRASS_HI,0.62),outline=multiply_alpha(OUTLINE,0.38),width=0.5)
-
-
-def _draw_unit_circle_rotation(img: Image.Image, p: float) -> None:
-    q=_ease(p); a=_lerp(-math.pi*0.85,math.pi*0.35,q)
-    cx,cy=64,64; r=38
-    _ellipse(img,(cx-r,cy-r,cx+r,cy+r),outline=multiply_alpha(CHALK,0.62),width=1.4)
-    _line(img,[(20,64),(108,64)],multiply_alpha(GAUGE_INK,0.42),1.0)
-    _line(img,[(64,20),(64,108)],multiply_alpha(GAUGE_INK,0.42),1.0)
-    ex,ey=cx+math.cos(a)*r,cy+math.sin(a)*r
-    _line(img,[(cx,cy),(ex,ey)],BRASS_HI,2.0)
-    _line(img,[(ex,ey),(ex,cy)],multiply_alpha(OIL_GLEAM,0.65),1.2)
-    _line(img,[(ex,ey),(cx,ey)],multiply_alpha(STEEL_HI,0.60),1.2)
-    _ellipse(img,(ex-4,ey-4,ex+4,ey+4),fill=BRASS_HI,outline=OUTLINE,width=0.8)
-    _arc(img,(48,48,80,80),180,180+math.degrees(a)+180,multiply_alpha(CHALK_HI,0.55),1.0)
-
-
-def _draw_oil_geyser_emerge(img: Image.Image, p: float) -> None:
-    q=_ease(p); fade=1-smoothstep(max(0,(p-0.72)/0.28))
-    ox,oy=22,64
-    _ellipse(img,(12,54,28,74),fill=multiply_alpha(BRASS,0.86*fade),outline=multiply_alpha(OUTLINE,0.78*fade),width=1.0)
-    _ellipse(img,(19,58,30,70),fill=multiply_alpha(STEEL_HI,0.9*fade),outline=multiply_alpha(OUTLINE,0.5*fade),width=0.8)
-    crown_len=_lerp(10,30,q)
-    for i,dy in enumerate((-11,-5,0,5,11)):
-        x0=26
-        x1=26+crown_len*(0.62+0.1*i)
-        y0=64+dy*0.25
-        y1=64+dy
-        w=7-(i%3)
-        _line(img,[(x0,y0),(x1,y1)],multiply_alpha(OIL,0.88*fade),w)
-        _line(img,[(x0+2,y0-1.2),(x1-2,y1-1.4)],multiply_alpha(OIL_GLEAM,0.42*fade),max(1.0,w*0.22))
-    for i in range(5):
-        a=-0.8+i*0.4
-        r=_lerp(8,20+3*i,q)
-        x=28+math.cos(a)*r
-        y=64+math.sin(a)*r
-        rr=2.0+(i%2)*1.2
-        _ellipse(img,(x-rr,y-rr,x+rr,y+rr),fill=multiply_alpha(OIL_HI,0.74*fade),outline=multiply_alpha(OUTLINE,0.35*fade),width=0.6)
-    flash=smoothstep(min(1,p/0.22))*(1-smoothstep(max(0,(p-0.28)/0.24)))
-    if flash>0:
-        _arc(img,(10,48,38,80),292,68,multiply_alpha(BRASS_HI,0.8*flash),2.0)
-
-
-def _draw_oil_geyser_stream(img: Image.Image, p: float) -> None:
-    phase=math.tau*p
-    ox,oy=18,64
-    _ellipse(img,(10,55,26,73),fill=multiply_alpha(BRASS,0.78),outline=multiply_alpha(OUTLINE,0.72),width=1.0)
-    _ellipse(img,(17,59,27,69),fill=multiply_alpha(STEEL_HI,0.82),outline=multiply_alpha(OUTLINE,0.45),width=0.8)
-    upper=[]
-    lower=[]
-    center=[]
-    for i in range(18):
-        t=i/17
-        x=_lerp(24,106,t)
-        sway=math.sin(phase*1.8+t*math.tau*2.1)
-        spread=8.5+3.5*math.sin(phase+t*math.tau*1.3)
-        cy=64+sway*3.6
-        upper.append((x,cy-spread))
-        lower.append((x,cy+spread*0.82))
-        center.append((x,cy))
-    _poly(img, upper + list(reversed(lower)), fill=multiply_alpha(OIL,0.86), outline=multiply_alpha(OUTLINE,0.55), width=1.0)
-    _line(img, center, multiply_alpha(OIL_HI,0.52), 5.0)
-    gleam=[(x, y-2.3-0.8*math.sin(phase*2+t*11)) for t,(x,y) in zip([i/17 for i in range(18)], center)]
-    _line(img, gleam, multiply_alpha(OIL_GLEAM,0.34), 1.5)
-    for i in range(7):
-        t=(i/7 + p*0.85)%1.0
-        x=_lerp(30,102,t)
-        y=64+math.sin(t*math.tau*2.6+phase*1.3)*(9+2*(i%2))
-        rr=1.8+(i%3)*0.65
-        _ellipse(img,(x-rr,y-rr,x+rr,y+rr),fill=multiply_alpha(OIL_HI,0.7*(1-0.22*t)),outline=multiply_alpha(OUTLINE,0.22),width=0.5)
-
-
-def _draw_oil_geyser_impact(img: Image.Image, p: float) -> None:
-    q=_ease(p); fade=1-smoothstep(max(0,(p-0.58)/0.42))
-    cx,cy=92,64
-    _ellipse(img,(cx-10-14*q,cy-8-10*q,cx+10+18*q,cy+8+10*q),fill=multiply_alpha(OIL,0.82*fade),outline=multiply_alpha(OUTLINE,0.62*fade),width=1.0)
-    for i in range(8):
-        a=-2.25+i*0.42
-        r0=9+6*q
-        r1=_lerp(16,34+(i%3)*3,q)
-        x0,y0=cx+math.cos(a)*r0,cy+math.sin(a)*r0
-        x1,y1=cx+math.cos(a)*r1,cy+math.sin(a)*r1
-        w=4-(i%3)*0.7
-        _line(img,[(x0,y0),(x1,y1)],multiply_alpha(OIL_HI,0.72*fade),w)
-    for i in range(9):
-        a=-1.9+i*0.36
-        r=_lerp(10,36+(i%2)*5,q)
-        x=cx+math.cos(a)*r
-        y=cy+math.sin(a)*r*0.82
-        rr=2.2+(i%3)*0.8
-        _ellipse(img,(x-rr,y-rr,x+rr,y+rr),fill=multiply_alpha(OIL_HI,0.82*fade),outline=multiply_alpha(OUTLINE,0.35*fade),width=0.6)
-    _line(img,[(cx-18,cy),(cx+14,cy)],multiply_alpha(OIL_GLEAM,0.44*fade),1.6)
-    shove=max(0.0,1-abs(p-0.28)/0.28)
-    if shove>0:
-        _arc(img,(76,44,116,84),242,118,multiply_alpha(BRASS_HI,0.58*shove),1.4)
 
 
 # --- The caster's Smash kit --------------------------------------------------
@@ -1139,15 +1033,20 @@ def _fx_oil_spray_floor(c: Effect, p: float) -> None:
 
 #: The rows drawn on an `Effect` canvas (the rest draw on `_draw`'s image).
 CASTER_DRAWERS = {
-    "cog_spin": _fx_cog_spin,
-    "steam_burst": _fx_steam_burst,
+    "cog_spin": lambda c,p: finish.cog_motion(c,p,_fx_cog_spin),
+    "steam_burst": lambda c,p: finish.steam_eruption(c,p,_fx_steam_burst),
     "oil_slick_idle": _fx_oil_slick_idle,
-    "slide_rule_extend": _fx_slide_rule_extend,
+    "slide_rule_extend": lambda c,p: finish.rule_finish(c,p,_fx_slide_rule_extend),
     "tangent_line": _fx_tangent_line,
-    "unit_circle_burst": _fx_unit_circle_burst,
-    "governor_spin": _fx_governor_spin,
+    "unit_circle_burst": lambda c,p: finish.circle_burst(c,p,_fx_unit_circle_burst),
+    "governor_spin": lambda c,p: finish.governor_finish(c,p,_fx_governor_spin),
     "steam_plume_up": _fx_steam_plume_up,
     "oil_spray_floor": _fx_oil_spray_floor,
+    "pressure_vent": finish.pressure_vent,
+    "unit_circle_rotation": finish.circle_rotation,
+    "oil_geyser_emerge": finish.geyser_emerge,
+    "oil_geyser_stream": finish.geyser_stream,
+    "oil_geyser_impact": finish.geyser_impact,
 }
 
 
@@ -1169,12 +1068,7 @@ DRAWERS = {
     "oil_drip": _draw_oil_drip,
     "oil_splash": _draw_oil_splash,
     "oil_slick": _draw_oil_slick,
-    "pressure_vent": _draw_pressure_vent,
     "portal_leak": _draw_portal_leak,
-    "unit_circle_rotation": _draw_unit_circle_rotation,
-    "oil_geyser_emerge": _draw_oil_geyser_emerge,
-    "oil_geyser_stream": _draw_oil_geyser_stream,
-    "oil_geyser_impact": _draw_oil_geyser_impact,
 }
 
 
@@ -1183,8 +1077,10 @@ def _origin_for(anim: str) -> Point:
         return 64.0, 89.0
     if anim == "oil_drip":
         return 64.0, 32.0
-    if anim in {"pressure_vent", "oil_geyser_emerge", "oil_geyser_stream"}:
+    if anim == "pressure_vent":
         return 22.0, 64.0
+    if anim == "oil_geyser_stream":
+        return 64.0, 22.0
     if anim == "oil_geyser_impact":
         return 92.0, 64.0
     if anim in {"wrench_strike", "brass_spark", "friction_tick"}:
@@ -1227,7 +1123,7 @@ def _frame_meta(anim: str, frame_idx: int, frames: int) -> dict:
     ox, oy = _origin_for(anim)
     anchors = {"origin": {"x": ox, "y": oy}}
     if anim == "oil_geyser_stream":
-        anchors["target"] = {"x": 104.0, "y": 64.0}
+        anchors["target"] = {"x": 64.0, "y": 104.0}
     placement = EFFECT_SPECS[anim]["placement"]
     if placement in {"surface_contact", "contact_point", "surface_or_feature_point", "target_point", "feature_point"}:
         anchors["contact"] = {"x": ox, "y": oy}
