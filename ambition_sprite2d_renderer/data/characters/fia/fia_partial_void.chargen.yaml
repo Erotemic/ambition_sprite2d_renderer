@@ -1,12 +1,10 @@
-# Fia partly in the void: the stage between touched and embraced, when she
-# draws on it. The void takes her in the order fia.py's REGIONS name (hands,
-# arms, legs, body, head): here everything but her head. The same body, seed
-# and face as fia_touched.chargen.yaml, so the same rig and poses; her coat,
-# trousers, boots and gloves are the void's black, her skin and hair still her
-# own, and her overlay is the touched one (the white streak, the black
-# forearms). The target is targets/characters/fia.py.
+# Fia touched by the void and drawing on it (Jon, 2026-12-15: "partial void
+# is just touched Fia with the aura"). The same woman, clothes and face as
+# fia_touched.chargen.yaml; the void's field around her comes from the target
+# (_fia_void_fx.VOID_LEVELS), lower than the full void's. The target is
+# targets/characters/fia.py.
 schema: ambition-chargen-v1
-name: Fia (partial void)
+name: Fia (powered)
 base: average_female
 seed: 1931
 family: cast
@@ -54,22 +52,22 @@ outfit:
   top_fit: regular
   sleeves: rolled
   neckline: collar
-  top_color: '#1c1c1c'
+  top_color: '#d7d1b8'
   tucked: true
   outer: coat
   outer_cut: workwear
   outer_length: knee
-  outer_color: '#0b0b0b'
+  outer_color: '#ac8e62'
   outer_open: true
-  outer_flare: 0.42
+  outer_flare: 0.22
   bottom: trousers
-  bottom_color: '#141414'
+  bottom_color: '#3d4140'
   shoes: boots
   shoe_style: chunky
   fit: baggy
   gloves: full
-  glove_color: '#0a0a0a'
-  shoe_color: '#0e0e0e'
+  glove_color: '#232327'
+  shoe_color: '#4a382d'
   hat: none
   accessories: [belt]
-  accent_color: '#f4f4f4'
+  accent_color: '#a9322d'

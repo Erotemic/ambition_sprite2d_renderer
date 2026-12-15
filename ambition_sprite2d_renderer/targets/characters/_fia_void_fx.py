@@ -13,6 +13,9 @@ from ...authoring import rigdoc
 from ...core.measure import visible_bbox
 
 VOID_LEVELS = {'fia_void': 1.0, 'fia_descent_void': 1.65}
+#: The void's field around a look: the void forms', and touched Fia's when she
+#: draws on it (her powered look keeps her touched poses).
+FIELD_LEVELS = {**VOID_LEVELS, 'fia_partial_void': 0.6}
 
 
 def _smooth(x):

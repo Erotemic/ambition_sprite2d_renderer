@@ -103,8 +103,8 @@ class FiaLook:
 LOOKS = {
     "fia": FiaLook("fia.chargen.yaml", "npc_fia", "Fia", "fia_void", "normal"),
     "fia_touched": FiaLook("fia_touched.chargen.yaml", "npc_fia_touched", "Fia (touched)", "fia", "touched"),
-    "fia_partial_void": FiaLook("fia_partial_void.chargen.yaml", "npc_fia_partial_void", "Fia (partial void)", "fia_touched", "touched"),
-    "fia_void": FiaLook("fia_void.chargen.yaml", "npc_fia_void", "Fia (void)", "fia_partial_void", "void"),
+    "fia_partial_void": FiaLook("fia_partial_void.chargen.yaml", "npc_fia_partial_void", "Fia (powered)", "fia", "touched"),
+    "fia_void": FiaLook("fia_void.chargen.yaml", "npc_fia_void", "Fia (void)", "fia_touched", "void"),
     "fia_descent_void": FiaLook("fia_descent_void.chargen.yaml", "npc_fia_descent_void", "Fia (Descent Void)", "fia_void", "descent"),
 }
 
@@ -472,7 +472,12 @@ class FiaPoseSheet(RiggedCharacter):
     def preview_frame(self, animation, frame_idx, frame_count, *, aura=True, attack_fx=True):
         body=self.body_frame(animation,frame_idx,frame_count)
         base=self.publication.mirror_of.get(animation,animation)
-        level=void_fx.VOID_LEVELS.get(self.target,0.) if aura else 0.
+        level=void_fx.FIELD_LEVELS.get(self.target,0.) if aura else 0.
+        # The powered look's turns are drawn from its parts alone: a composed
+        # turn is other views' idle frames, and the part-first sheet keeps it
+        # only while its frames are exactly those parts.
+        if self.target in NO_TRANSFORM_ROW and base in FIA_COMPOSED:
+            level = 0.
         frame=void_fx.compose(body,(frame_idx/max(1,frame_count))%1.,level,
                               amount=void_fx.row_amount(base,frame_idx,frame_count),
                               mirrored=animation!=base)
@@ -560,8 +565,8 @@ class FiaSheet(FiaPoseSheet):
         # Aura is a separate composited layer. Ease from the source level to
         # the destination after/before the shroud, rather than popping it on
         # when a runtime swaps the animation row back to idle.
-        source = void_fx.VOID_LEVELS.get(LOOKS[self.target].transform_from,0.)
-        dest = void_fx.VOID_LEVELS.get(self.target,0.)
+        source = void_fx.FIELD_LEVELS.get(LOOKS[self.target].transform_from,0.)
+        dest = void_fx.FIELD_LEVELS.get(self.target,0.)
         if source or dest:
             canvas_out=Image.new('RGBA',canvas.size)
             if source and not dest:
@@ -598,9 +603,8 @@ DESCRIPTIONS = {
             "treat the player with kindness."),
     "fia_touched": ("Fia with the void's first traces on her: a white streak in her hair, her hands gone black and the "
                     "black creeping up her forearms with white edging. More power, subtle changes."),
-    "fia_partial_void": ("Fia drawing on the void: everything but her face has gone over to it. Her coat, trousers, gloves "
-                         "and boots are black edged in white and her coat flares in the void's wind; her face, freckles and "
-                         "dark hair are still her own, with the white streak. Power she is still choosing."),
+    "fia_partial_void": ("Touched Fia drawing on the void: the same woman, clothes and face as her touched look, "
+                         "with the void's geometric field rising around her, fainter than in her full void form."),
     "fia_descent_void": "Fia in Descent Void: a stronger luminous monochrome field, expanded swept hair and spatial-collapse rings. An optional visual form; story and combat integration are separate.",
     "fia_void": ("Fia embraced by the void: the same woman drawn in the void's black and white. The same headwrap remains in silhouette. Her skin and clothes "
                  "are black edged in white, her swept black ponytail has white streaks and a luminous forelock, her eyes are "
@@ -724,6 +728,8 @@ def motion_library(target, figure):
         return normalize_fia_facing(fighter)
     # All looks use the same attack and travel choreography. Retain their
     # authored idle, speech and non-contact power displays.
+    # The powered look is touched Fia with the void's field: her touched
+    # poses, not the void's (`VOID_LEVELS` gives it the field).
     library = (void_library(figure, descent=target == "fia_descent_void")
                if target in void_fx.VOID_LEVELS else build_library(figure))
     rows = set(FIGHTER_ROWS) | FIA_TRAVEL_ROWS | {"attack", "attack_side", "jab", "attack_up",
@@ -747,8 +753,20 @@ def _rigs(target: str, out_dir: Path) -> CharacterFiles:
     return files
 
 
-def _make_sheet(target: str, out_dir: Path) -> FiaSheet:
-    return _with_transforms(target, _rigs(target, out_dir), _rows(target), out_dir)
+#: Looks drawn without a transformation row of their own. The powered look is
+#: touched Fia with the void's field: a costume, worn without a change of body
+#: (a Smash skin), so it has no arrival to play.
+NO_TRANSFORM_ROW = frozenset({"fia_partial_void"})
+
+
+def _make_sheet(target: str, out_dir: Path):
+    files = _rigs(target, out_dir)
+    if target in NO_TRANSFORM_ROW:
+        sheet = FiaPoseSheet(files.rigs, _rows(target), files.mirrored_rigs, target=target)
+        sheet.track_parents = rig_track_parents(
+            [doc.data for doc in (*sheet.docs.values(), *sheet.mirrored_docs.values())])
+        return sheet
+    return _with_transforms(target, files, _rows(target), out_dir)
 
 
 def _with_transforms(target: str, files: CharacterFiles, rows: Sequence[str], out_dir: Path) -> FiaSheet:
