@@ -1,7 +1,7 @@
 """Finite mathematical landforms, frontal elevations with exact polygon outlines."""
 from functools import partial
-from random import Random
 from .math_mountain_layers import flat_art, targets, PAD, SCALE, cantor_intervals
+from ._math_fracture_surface import chipped_contour, fracture_face, exposed_cap, mix
 
 # Local XY, y up. Flat top is the walkable surface; tapered rock below.
 SHAPES = {
@@ -20,21 +20,27 @@ def draw(c, shape, variant):
     from .math_mountain_layers import Canvas, clipped, contour_mask
     a,b,t,d=bounds(shape)
     def p(x,y): return PAD+(x-a)/SCALE,PAD+(t-y)/SCALE
-    colors=(('#596e83','#738c99','#8da8a8','#c5d6bd'),('#786989','#9485a2','#b2a1b5','#e1d1cb'),('#587c79','#71958d','#9eb4a2','#d0d9b6'))[variant]
-    outline=[p(x,y) for x,y in shape];c.poly(outline,colors[0],None)
-    layer=Canvas(c.size,super_scale=c.s);rng=Random(83+variant)
-    for y in range(d-48,t+48,48):
-        for x in range(a-64,b+64,64):
-            q=[p(x,y),p(x+64,y),p(x+88,y+48),p(x+24,y+48)]
-            layer.poly(q[:3],rng.choice(colors[:3]),None);layer.poly([q[0],q[2],q[3]],rng.choice(colors[:3]),None)
-    for y in range(d+24,t,48):
-        layer.line([p(a,y),p((a+b)/2,y+12),p(b,y-8)],colors[2],2)
-    clipped(c,layer,contour_mask(c,outline))
-    c.line([p(*shape[0]),p(*shape[1])],colors[3],4)
+    colors=(('#344b56','#627c85','#8fa5a6','#c0c9b0'),
+            ('#514759','#81708d','#a397ab','#c7b9c5'),
+            ('#374f4c','#5c847b','#92ad9a','#ccd0aa'))[variant]
+    vertices=[p(x,y) for x,y in shape]
+    # Upper edges remain exactly on the proposed collision surface. Break
+    # the exposed nonwalkable silhouettes with small inward rock chips only.
+    preserve=tuple(i for i,(u,v) in enumerate(zip(shape,shape[1:]+shape[:1])) if v[0]>u[0])
+    seed=83+sum((i+1)*(x*7+y*13) for i,(x,y) in enumerate(shape))
+    outline=chipped_contour(vertices,seed,amplitude=5.5,preserve=preserve,inward=True)
+    fracture_face(c,outline,colors,seed,step=31)
+    layer=Canvas(c.size,super_scale=c.s)
+    for i in preserve:
+        u,v=vertices[i],vertices[(i+1)%len(vertices)]
+        exposed_cap(c,layer,u,v,colors,seed+i,5)
+    # A subdued Cantor band follows the larger mineral face.
     if variant==1:
         for depth in (1,2,3):
             for lo,hi in cantor_intervals(depth):
-                c.line([p(shape[0][0]+24+lo*(shape[1][0]-48),-12-depth*9),p(24+hi*(shape[1][0]-48),-12-depth*9)],colors[3],1)
+                layer.line([p(a+24+lo*(b-a-48),t-14-depth*12),
+                            p(a+24+hi*(b-a-48),t-14-depth*12)],mix(colors[2],colors[3],.13),.9)
+    clipped(c,layer,contour_mask(c,outline))
 
 ART={}
 for i,(name,shape) in enumerate(SHAPES.items()):
@@ -71,22 +77,12 @@ ROLES={k:'backdrop' for k in ART}
 TARGETS=targets(ART)
 
 # V17: broad continuous strata, and mineral growth on explicit support points.
-from math import sin, pi
 
 def cavern_back(c):
     w,h=c.size
-    c.poly([(16,16),(w-16,16),(w-16,h-16),(16,h-16)],'#263547',None)
-    for j in range(12):
-        y=20+j*(h-40)/12
-        xs=list(range(18,w-17,24))+[w-18]
-        q=[(x,y+10*sin(x/85+j*.6)+5*sin(x/29+j)) for x in xs]
-        q=[(x,max(18,min(h-18,v))) for x,v in q]
-        c.poly(q+[(w-18,min(h-18,y+34)),(18,min(h-18,y+34))],('#344355','#303e50','#3b465b')[j%3],None)
-        c.line(q,'#4b5265',1.5)
-    rng=Random(170)
-    for i in range(100):
-        x=rng.randrange(24,w-24);y=rng.randrange(24,h-24)
-        c.line([(x,y),(x+6,y-3),(x+11,y)],'#465369',1)
+    outline=[(16,16),(w-16,16),(w-16,h-16),(16,h-16)]
+    fracture_face(c,outline,('#243140','#303f50','#455568','#647182'),170,
+                  step=92,edge=False)
 
 def crystal(c,variant):
     colors=('#6ba9b0','#b3e0d9','#427783') if variant==0 else ('#a58fc9','#e0c9ed','#72648f')
@@ -110,14 +106,11 @@ TARGETS=targets(ART)
 def near_rock(c, variant):
     w,h=c.size
     profiles=[[(0,0),(w*.72,0),(w*.82,h*.16),(w*.58,h*.35),(w*.9,h*.55),(w*.68,h*.76),(w,h),(0,h)],[(0,h),(0,h*.72),(w*.18,h*.48),(w*.34,h*.65),(w*.58,h*.12),(w*.72,h*.42),(w*.86,h*.28),(w,h*.66),(w,h)],[(0,0),(w,0),(w,h*.32),(w*.74,h*.48),(w*.53,h*.24),(w*.28,h*.64),(0,h*.45)]]
-    outline=[(16+x*(w-32)/w,16+y*(h-32)/h) for x,y in profiles[variant]]; c.poly(outline,'#202c3b',None)
-    from .math_mountain_layers import Canvas, clipped, contour_mask
-    layer=Canvas(c.size,super_scale=c.s); rng=Random(180+variant)
-    for y in range(-80,h+80,65):
-        for x in range(-100,w+100,85):
-            layer.poly([(x,y),(x+85,y-15),(x+110,y+55),(x+20,y+65)],rng.choice(('#263545','#29394a','#314052','#222f40')),None)
-    clipped(c,layer,contour_mask(c,outline))
-    c.line(outline[1:-1],'#39495b',2)
+    base=[(16+x*(w-32)/w,16+y*(h-32)/h) for x,y in profiles[variant]]
+    outline=chipped_contour(base,180+variant,amplitude=11)
+    colors=('#192735','#283c49','#405765','#62727c')
+    fracture_face(c,outline,colors,180+variant,step=48)
+
 for i,k in enumerate(('near_pillar','near_crystals','near_vault')):
     ART['math_highland_'+k]=flat_art((260,480) if i==0 else (420,260),partial(near_rock,variant=i))
 ROLES={k:'backdrop' for k in ART}

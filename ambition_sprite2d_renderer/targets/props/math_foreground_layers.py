@@ -1,12 +1,11 @@
 """Static frontal elevations for the near planes of the Math Dimension."""
 from functools import partial
-from math import sin
-from random import Random
 
 from ...authoring.common_draw import Canvas
 from ._flat_scenery_art import flat_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import clipped, contour_mask
+from ._math_fracture_surface import chipped_contour, fracture_face, mix
 
 # The dark surfaces do not have the light edges of walkable rock.
 PALETTES = (
@@ -23,39 +22,19 @@ PROFILES = {
     'crown': ((0,0),(1,0),(1,.24),(.91,.40),(.81,.32),(.74,.72),
               (.64,.46),(.55,.38),(.46,.60),(.39,.34),(.25,.91),
               (.16,.59),(.08,.68),(0,.42)),
-    'mineral_bank': ((0,1),(0,.68),(.13,.59),(.21,.66),(.34,.53),(.48,.63),
-                     (.61,.50),(.73,.63),(.88,.56),(1,.76),(1,1)),
+    'mineral_bank': ((0,.87),(0,.68),(.13,.59),(.21,.66),(.34,.53),(.48,.63),
+                     (.61,.50),(.73,.63),(.88,.56),(1,.76),(.94,.92),
+                     (.75,.96),(.58,1),(.41,.91),(.24,.98),(.10,.93)),
     'affine_screen': ((0,.25),(.40,0),(.78,.08),(1,.51),(.69,1),(.28,.86)),
 }
 
 
-def rock_face(c, outline, variant, seed):
-    """Paint connected facets and fault bands inside one opaque contour."""
+def rock_face(c, outline, variant, seed, amplitude=11):
+    """Use a weathered silhouette with a solid opaque center."""
     colors = PALETTES[variant]
-    c.poly(outline, colors[0], None)
-    layer = Canvas(c.size, super_scale=c.s)
-    rng = Random(seed)
-    w, h = c.size
-    step = 64
-    # Adjacent cells share vertices, but are not aligned in rows of blocks.
-    points = {(i,j): (i*step+rng.uniform(-23,23), j*step+rng.uniform(-27,27))
-              for i in range(-2,w//step+3) for j in range(-2,h//step+3)}
-    for i in range(-2,w//step+2):
-        for j in range(-2,h//step+2):
-            a,b,d,e = (points[k] for k in ((i,j),(i+1,j),(i,j+1),(i+1,j+1)))
-            layer.poly([a,b,e], rng.choice(colors[:4]), None)
-            layer.poly([a,e,d], rng.choice(colors[:4]), None)
-            if rng.random() < .30:
-                layer.line([a,e], colors[0], 1.4)
-    for j,y in enumerate(range(-w,h+w,95)):
-        xs = list(range(-8,w+16,24))
-        edge = [(x,y+.26*x+13*sin(x/57+j*.8)+6*sin(x/23)) for x in xs]
-        offset = 9+(j%3)*5
-        layer.poly(edge+[(x,v+offset) for x,v in reversed(edge)],colors[1],None)
-        layer.line(edge,colors[3],1.8)
-    clipped(c,layer,contour_mask(c,outline))
-    c.line(outline+[outline[0]], colors[0], 2.2)
-
+    contour = chipped_contour(outline,seed,amplitude=amplitude)
+    fracture_face(c,contour,colors,seed,step=38)
+    return contour
 
 def prism(c, x, base, height, width, shear, palette):
     """Draw a mineral with a visible base and a frontal facet pattern."""
@@ -86,16 +65,16 @@ def formation(c, name, variant):
             x,y=p(u,v)
             prism(c,x,y,hh*(h-32),ww*(w-32),sh*(w-32),blue if i%3 else purple)
     outline=[p(u,v) for u,v in PROFILES[name]]
-    rock_face(c,outline,variant,1919+variant)
+    outline=rock_face(c,outline,variant,1919+variant)
     if name == 'affine_screen':
         # The interior lines follow the edge directions of one affine map.
         layer=Canvas(c.size,super_scale=c.s)
         for k in range(-5,10):
             x=k*w/6
-            layer.line([(x,h*.98),(x+w*.47,h*.02)],PALETTES[variant][3],2)
+            layer.line([(x,h*.98),(x+w*.47,h*.02)],mix(PALETTES[variant][1],PALETTES[variant][3],.52),1.1)
         for k in range(-3,9):
             y=k*h/6
-            layer.line([(16,y),(w-16,y+h*.23)],PALETTES[variant][0],2)
+            layer.line([(16,y),(w-16,y+h*.23)],mix(PALETTES[variant][0],PALETTES[variant][1],.38),1.1)
         clipped(c,layer,contour_mask(c,outline))
 
 
@@ -105,7 +84,7 @@ def cantor_screen(c):
     def plate(x,y,width,height,skew,i):
         pts=[(x,y),(x+width,y+height*.14),(x+width+skew,y+height),
              (x+skew,y+height*.86)]
-        rock_face(c,pts,1,i)
+        rock_face(c,pts,1,i,amplitude=min(9,width*.12))
     # The large plate is opaque. The small plates preserve gaps in the view.
     plate(18,35,w*.46,h*.74,w*.08,220)
     for i in range(2):

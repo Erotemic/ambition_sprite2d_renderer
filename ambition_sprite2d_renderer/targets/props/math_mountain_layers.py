@@ -11,6 +11,7 @@ from ...authoring.common_draw import Canvas
 from ._flat_scenery_art import flat_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import clipped, contour_mask
+from ._math_fracture_surface import chipped_contour, fracture_face, exposed_cap, mix
 
 GRID = 16
 SCALE = 2
@@ -78,98 +79,83 @@ def cantor_intervals(depth):
 
 
 def rock(c, rects, theme='ridge'):
-    """Paint a contiguous stepped elevation; clip all detail to its solid."""
+    """Paint weathered rock and retain the exact walkable step coordinates."""
     left,right,top,bottom = bounds(rects)
     def p(x,y): return (PAD+(x-left)/SCALE, PAD+(top-y)/SCALE)
-    def poly(points, col): c.poly([p(x,y) for x,y in points], col, None)
     crest = [q for a,b,y,_ in rects for q in ((a,y),(b,y))]
-    outline = crest+[(right,bottom),(left,bottom)]
-    palette = (('#657a83','#819698','#9aadaa','#b6c5b5','#d4d8c5','#4c626e') if theme=='ridge' else
-               ('#766d8c','#91849f','#a89bb1','#c1b3c3','#e1d5ce','#514c70'))
-    poly(outline,palette[0])
-    # Faceted geology uses a world-space triangulation. The lattice is
-    # jittered deterministically, so neighboring cards share the same rock
-    # structure at their boundaries. All facets are clipped to the profile.
-    d = Canvas(c.size, super_scale=c.s)
-    def line(points,col,width=1): d.line([p(x,y) for x,y in points],col,width)
-    def fill(points,col): d.poly([p(x,y) for x,y in points],col,None)
-    def vertex(i,j):
-        rng=Random(137*i+827*j+1931)
-        return (i*136+rng.uniform(-35,35),j*152+rng.uniform(-45,45))
-    facets=(('#657a83','#6e848b','#788e91','#83989a','#5c727d') if theme=='ridge' else
-            ('#766d8c','#807692','#8a7e9b','#9487a2','#6c6384'))
-    for i in range(left//136-2,right//136+2):
-        for j in range(bottom//152-2,top//152+2):
-            a,b,e,f=vertex(i,j),vertex(i+1,j),vertex(i+1,j+1),vertex(i,j+1)
-            rng=Random(i*1277+j*1237+712)
-            fill([a,b,e],rng.choice(facets));fill([a,e,f],rng.choice(facets))
-            if rng.random()<.38:line([a,e],palette[5],.65)
-    # Continuous tilted sediment bands cross the facets. Use different
-    # thicknesses and angles, rather than a repeated vertical stripe.
-    xs = list(range(left,right+1,16))
-    if xs[-1]!=right: xs.append(right)
-    for j,y0 in enumerate(range(BOTTOM-320,1400,116)):
-        def y(x): return y0+.047*x+26*sin(x/200+j*.57)+10*sin(x/67+j)
-        edge=[(x,y(x)) for x in xs]
-        thickness=(12,23,8,35)[j%4]
-        fill(edge+[(x,y(x)-thickness) for x in reversed(xs)],palette[1 if j%3 else 2])
-        line(edge,palette[3],1.05)
-        line([(x,y(x)-thickness) for x in xs],palette[5],.65)
+    original=crest+[(right,bottom),(left,bottom)]
+    vertices=[p(x,y) for x,y in original]
+    colors=('#3b505b','#667e85','#94aaa6','#c3cbb0') if theme=='ridge' else ('#4e435b','#786985','#a396b0','#cdbfcb')
+    # Preserve every top edge and every exterior join. A single tile can
+    # be cropped and repeated; do not carve a gap at its end.
+    if len(rects)>1:
+        preserve=[i for i,(a,b) in enumerate(zip(original,original[1:]+original[:1]))
+                  if b[0]>a[0] or a[0]==b[0] and a[0] in (left,right)]
+        if theme=='ridge':
+            preserve.append(len(vertices)-2)
+        outline=chipped_contour(vertices,322+left,amplitude=4.8,preserve=preserve,inward=True)
+    else:
+        outline=vertices
+    fracture_face(c,outline,colors,465 if theme=='ridge' else 533,step=42,
+                  origin=(left/SCALE-PAD,-top/SCALE-PAD),edge=False)
+    layer=Canvas(c.size,super_scale=c.s)
+    for a,b,y,_ in rects:
+        exposed_cap(c,layer,p(a,y),p(b,y),colors,487+a,4.5)
     if theme=='gorge':
-        # Three generations of Cantor bands cut across the cliff face.
+        # The inlaid Cantor sets remain legible as inclusions in the rock.
         for j in range(4):
             y=210+j*224
             for depth in (1,2,3):
                 for a,b in cantor_intervals(depth):
-                    # Repeated in 528-unit local panels. The dark intervals
-                    # are mineral seams, not holes or collision cutouts.
                     for k in range(left//528-1,right//528+2):
                         x=k*528
-                        line([(x+a*528,y+depth*22),(x+b*528,y+depth*22)],palette[4],3.1 if depth==1 else 1.8)
-    rng=Random(1200+left)
-    for _ in range(max(18,(right-left)*(top-bottom)//4200)):
-        x=rng.uniform(left,right);y=rng.uniform(bottom,top)
-        line([(x,y),(x+rng.uniform(5,19),y+rng.uniform(-4,4))],palette[2],.65)
-    clipped(c,d,contour_mask(c,[p(x,y) for x,y in outline]))
-    # A thin cap follows the exact walkable surface. Vertical risers remain
-    # rock. The cap is inside the solid, not an extra collision layer.
-    for a,b,y,_ in rects:
-        cap = '#b6c4a1' if theme=='ridge' and y<650 else '#d5d9cf' if theme=='ridge' else '#d2c5ce'
-        poly([(a,y),(b,y),(b,y-9),(a,y-9)],cap)
-        c.line([p(a,y-9),p(b,y-9)],palette[5],.85)
-        if y>0 and theme=='ridge':
-            poly([(a,y-9),(b,y-9),(b,y-16),(a,y-20)],palette[2])
-    c.line([p(x,y) for x,y in crest],palette[4],1.25)
+                        layer.line([p(x+a*528,y+depth*22),p(x+b*528,y+depth*22)],
+                                   mix(colors[2],colors[3],.36),1.8 if depth==1 else .9)
+    # Broken ribs mark the near edge of the canyon wall. Keep its physical
+    # connection to every ledge; all the variation is inside the face.
+    if theme=='gorge' and len(rects)>1:
+        x=right if left==0 else left
+        direction=-1 if x==right else 1
+        rng=Random(661+left)
+        for y in range(bottom+12,top,48):
+            w=rng.uniform(8,28)
+            layer.poly([p(x,y),p(x+direction*w,y+9),
+                        p(x+direction*w*.48,y+32),p(x,y+39)],
+                       mix(colors[0],colors[1],.42),None)
+            layer.line([p(x+direction*w,y+9),p(x+direction*w*.48,y+32)],colors[2],.75)
+    clipped(c,layer,contour_mask(c,outline))
 
 
 def shelf(c, width):
-    # The whole visible shelf is a 32-unit solid rectangle. The ledge
-    # touches the canyon wall; the triangular facets are inside its face.
+    """Retain the exact top. Give the shallow ledge a fractured underside."""
     a,b,t,d = PAD,PAD+width//SCALE,PAD,PAD+16
-    c.poly([(a,t),(b,t),(b,d),(a,d)],'#82758e',None)
-    c.poly([(a,t),(b,t),(b,t+4),(a,t+4)],'#dfd5d5',None)
-    for x in range(a,b,20):
-        end=min(b,x+20)
-        c.poly([(x,t+4),(end,t+4),(end,d)],'#a79ab0',None)
-        c.line([(x,t+4),(end,d)],'#655b78',.8)
-    c.line([(a,d-1),(b,d-1)],'#544c6c',1.2)
+    raw=[(a,t),(b,t),(b,d),(a,d)]
+    # The ends still reach the wall. A narrow taper breaks the lower edge.
+    outline=chipped_contour(raw,600+width,amplitude=3.2,preserve=(0,1,3),inward=True)
+    colors=('#4d415b','#796a86','#a194ad','#d0c2ce')
+    fracture_face(c,outline,colors,600+width,step=15)
+    layer=Canvas(c.size,super_scale=c.s)
+    exposed_cap(c,layer,(a,t),(b,t),colors,width,3.2)
+    clipped(c,layer,contour_mask(c,outline))
 
 
 def distant_fractal(c, variant):
     w,h=c.size; foot=h-PAD
     def point(i):
-        t=i/256
-        envelope=sin(pi*t)**.7
-        y=envelope*(.34+.47*takagi(t+(variant*.17),5)+.18*sin((4+variant)*pi*t)**2)
+        t=i/384
+        envelope=sin(pi*t)**.72
+        y=envelope*(.28+.63*takagi(t+(variant*.17),7)+.19*sin((4+variant)*pi*t)**2)
         return (PAD+(w-2*PAD)*t,foot-(h-2*PAD)*y)
-    crest=[point(i) for i in range(257)]
-    colors=(('#728b9d','#91a7b1','#b8c9ca'),('#8d879f','#a6a0b4','#c6c2cd'))[variant]
-    c.poly(crest+[(w-PAD,foot),(PAD,foot)],colors[0],None)
-    for j in (1,2,3):
+    crest=[point(i) for i in range(385)]
+    colors=('#637e94','#829ba8','#a4b7bd','#c0ced0') if variant==0 else ('#77748c','#918ca4','#aea9bb','#c4c0cd')
+    outline=crest+[(w-PAD,foot),(PAD,foot)]
+    fracture_face(c,outline,colors,772+variant,step=73,edge=False)
+    # Subtle folded layers follow the fractal silhouette. No bright border.
+    layer=Canvas(c.size,super_scale=c.s)
+    for j in (1,2):
         line=[(x,y+(foot-y)*j/4) for x,y in crest]
-        c.poly(line+[(w-PAD,foot),(PAD,foot)],colors[j%2],None)
-        c.line(line,colors[2],1)
-    c.line(crest,colors[2],2)
+        layer.line(line,mix(colors[1],colors[2],.35),1.7)
+    clipped(c,layer,contour_mask(c,outline))
 
 
 def pascal_crystal(c):
