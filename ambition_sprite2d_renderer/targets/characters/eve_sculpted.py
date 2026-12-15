@@ -10,6 +10,7 @@ from pathlib import Path
 
 from ...chargen import extras, rig, sheets
 from ...chargen.body import build
+from ...chargen.face import face_channels
 from ...chargen.motion import Kit, Clip, build_library, library_clips, strike_keys
 from ...experiments.mallory_mesh import eve_chargen as art
 from . import _eve_prism_fx as prism
@@ -43,7 +44,21 @@ def character_spec():
     s=art.character_spec('up')
     # Keep the published Eve's existing standing height and her sculpted ratios.
     return replace(s,name=DISPLAY_NAME,body=replace(s.body,height_cm=168),
+                   face=replace(s.face,expression_profile='eve_combat'),
                    outfit=replace(s.outfit,bottom='skirt',bottom_flare=.39))
+
+
+# Publication choice, not a change to the stage/world coordinate system.
+# Keep fast travel, ledge/capture contact and full-body falls in profile.
+# Most self-contained attacks, charges and combat guards favor the face.
+QUARTER_ROWS = frozenset((
+    'jab','attack_side','attack_up','dash_attack',
+    'smash_forward','smash_up','smash_down','air_neutral','air_forward',
+    'air_back','air_up','air_down','special_neutral','special_side',
+    'special_up','special_down','smash_charge','smash_charge_forward',
+    'smash_charge_up','smash_charge_down','fight_idle','fight_walk',
+    'shield_hold','block','spot_dodge','air_dodge','jump','double_jump','land',
+))
 
 
 def motion_library(spec):
@@ -72,16 +87,16 @@ def motion_library(spec):
     elbow=B(weight=.69,drop=.112,lean=24,head=(-16,0),rh=H(r,.40,.08,.40,wrist=24),lh=H(l,.02,.22,.19),open_right=0.)
     elbow_follow=B(weight=.80,drop=.12,lean=32,head=(-21,0),rh=H(r,.23,.17,.52,wrist=21),lh=H(l,-.10,.28,.26),open_right=0.)
     high_load=B(weight=.24,drop=.18,lean=23,head=(-12,0),rh=H(r,.11,.56,.19),lh=H(l,.19,-.08,.17))
-    upper=B(weight=.66,drop=.035,lean=-13,head=(-22,0),rh=H(r,.40,-.79,.15,wrist=-12),lh=H(l,.19,.42,.27))
-    high_follow=B(weight=.73,drop=.045,lean=-17,head=(-23,0),rh=H(r,.09,-.94,.14,wrist=-12),lh=H(l,-.02,.48,.24))
+    upper=B(weight=.66,drop=.035,lean=-13,head=(-22,0),rh=H(r,.62,-.80,.055,wrist=-12),lh=H(l,.19,.42,.27))
+    high_follow=B(weight=.73,drop=.045,lean=-17,head=(-23,0),rh=H(r,.52,-.87,.06,wrist=-12),lh=H(l,-.02,.48,.24))
     # Ground-level sweep: push the free foot through a low arc while the
     # other foot supports the crouch. The toe, not the hand, carries its VFX.
     low_load=B(front=.22,rear=-.24,weight=.13,drop=.20,lean=25,head=(-10,0),
-               rf=F(r,.24,.46,.10,toe=12),rh=H(r,.16,.53,.30),lh=H(l,.30,.03,.19))
+               rf=F(r,.24,.36,.10,toe=12),rh=H(r,.16,.53,.30),lh=H(l,.30,.03,.19))
     low=B(front=.22,rear=-.24,weight=.20,drop=.23,lean=26,head=(-13,0),
-          rf=F(r,.86,.70,.06,toe=-7),rh=H(r,.28,.57,.24),lh=H(l,-.21,.25,.29))
+          rf=F(r,.86,.36,.06,toe=-7),rh=H(r,.28,.57,.24),lh=H(l,-.21,.25,.29))
     low_follow=B(front=.22,rear=-.24,weight=.21,drop=.22,lean=31,head=(-18,0),
-                 rf=F(r,.96,.70,.06,toe=12),rh=H(r,.19,.58,.23),lh=H(l,-.28,.32,.30))
+                 rf=F(r,.91,.38,.06,toe=12),rh=H(r,.19,.58,.23),lh=H(l,-.28,.32,.30))
     # Slip Past has an airborne-looking driving knee and trailing rear foot;
     # game translation is still driven by the move's existing impulse.
     rush_load=B(front=.33,rear=-.33,weight=.22,drop=.15,lean=20,head=(-12,0),
@@ -122,9 +137,9 @@ def motion_library(spec):
                rf=F(r,.43,.61,.10),lf=F(l,-.39,.77,.10))
     backward_follow=A(lean=32,head=(-10,-24),lh=H(l,-.91,.34,.19,wrist=18),rh=H(r,.43,.27,.25),
                       rf=F(r,.52,.65,.10),lf=F(l,-.31,.85,.10))
-    sky=A(lean=-13,head=(-25,0),rh=H(r,.32,-.84,.17),lh=H(l,.11,-.59,.32),
+    sky=A(lean=-13,head=(-25,0),rh=H(r,.60,-.83,.055),lh=H(l,.28,-.64,.25),
           rf=F(r,.25,.66,.08),lf=F(l,-.36,.86,.10))
-    sky_follow=A(lean=-20,head=(-28,0),rh=H(r,.09,-.94,.14),lh=H(l,.04,-.63,.29),
+    sky_follow=A(lean=-20,head=(-28,0),rh=H(r,.51,-.88,.06),lh=H(l,.20,-.68,.27),
                  rf=F(r,.09,.85,.08),lf=F(l,-.35,.92,.09))
     stomp=A(lean=13,head=(9,0),rf=F(r,.10,.98,.08,toe=-12),lf=F(l,-.20,.43,.10),
             rh=H(r,.29,.16,.30),lh=H(l,-.14,.31,.35),open_right=0.)
@@ -132,9 +147,9 @@ def motion_library(spec):
                    rh=H(r,.39,.32,.28),lh=H(l,-.19,.37,.33),open_right=0.)
     leap_load=A(lean=22,head=(-12,0),rh=H(r,.14,.44,.18),lh=H(l,.15,.05,.25),
                 rf=F(r,.41,.37,.09),lf=F(l,-.16,.56,.10))
-    leap=A(lean=-12,head=(-23,0),rh=H(r,.27,-.89,.13,wrist=-12),lh=H(l,-.16,.40,.28),
+    leap=A(lean=-12,head=(-23,0),rh=H(r,.62,-.83,.05,wrist=-12),lh=H(l,-.16,.40,.28),
            rf=F(r,.42,.41,.10,toe=-6),lf=F(l,-.37,.91,.09,toe=24))
-    leap_follow=A(lean=-21,head=(-28,0),rh=H(r,.10,-.96,.13),lh=H(l,-.24,.47,.25),
+    leap_follow=A(lean=-21,head=(-28,0),rh=H(r,.53,-.88,.07),lh=H(l,-.24,.47,.25),
                   rf=F(r,.11,.79,.08),lf=F(l,-.44,.90,.10,toe=20))
     conceal=B(weight=.42,drop=.12,lean=-2,head=(0,0),rh=H(r,.16,.02,.18),
               lh=H(l,.16,.43,.14),face='neutral')
@@ -150,7 +165,26 @@ def motion_library(spec):
         'air_down':(air,air_load,stomp,stomp_follow,air), 'special_neutral':(ready,check_load,check,check_follow,ready),
         'special_side':(ready,rush_load,rush,rush_follow,ready), 'special_up':(air,leap_load,leap,leap_follow,air),
     }
+    def act(p, expression):
+        return replace(p,face=face_channels(expression))
+    rising={'attack_up','smash_up','air_up','special_up'}
+    low_strikes={'attack_down','smash_down','air_down'}
+    forceful={'smash_forward','smash_up','smash_down','special_neutral',
+              'dash_attack','special_side','air_down'}
     for name,(start,wind,hit,follow,end) in sequences.items():
+        # Expression changes ride the existing physical key times. Focus,
+        # anticipation, brief effort, and release are not separate moves.
+        if name in rising:
+            wind=act(wind,'look_up')
+            hit=act(hit,'angry' if name=='smash_up' else 'look_up')
+            follow=act(follow,'look_up')
+        elif name in low_strikes:
+            wind=act(wind,'look_down')
+            hit=act(hit,'angry' if name in forceful else 'determined')
+            follow=act(follow,'look_down')
+        elif name in forceful:
+            hit=act(hit,'angry')
+            follow=act(follow,'determined')
         a,b,n=CLOCKS[name];frames=(n+1)//2
         wind_t=max(.8,a*.53);hit_t=max(wind_t+.4,a-.8)
         recoil_t=b+.40*(n-b)
@@ -160,9 +194,10 @@ def motion_library(spec):
             view='side',category='combat')
     a,b,n=CLOCKS['special_down'];frames=(n+1)//2
     lib['special_down']=Clip('special_down',frames,round(n*1000/(60*frames)),False,
-        [(0.,ready),(5/n,conceal),(a/n,conceal),((a+5)/n,reveal),(1.,ready)],view='side',category='combat')
+        [(0.,ready),(5/n,act(conceal,'look_down')),(a/n,conceal),((a+5)/n,act(reveal,'smug')),(1.,ready)],view='side',category='combat')
     for direction,p in [('forward',brace),('up',high_load),('down',sweep_load)]:
         name='smash_charge_'+direction
+        p=act(p,{'forward':'determined','up':'look_up','down':'look_down'}[direction])
         lib[name]=Clip(name,8,70,True,[(0.,p),(1.,p)],view='side',category='smash')
     lib['smash_charge']=replace(lib['smash_charge_forward'],name='smash_charge')
     lib['grab_dash']=replace(lib['grab'],name='grab_dash')
@@ -187,10 +222,10 @@ def motion_library(spec):
     shield=B(weight=.28,drop=.15,lean=-4,head=(3,0),rh=H(r,.47,-.06,.15,wrist=-20),lh=H(l,.42,.23,.25,wrist=-15))
     revise('shield_hold',[(0.,shield),(1.,shield)])
     revise('block',[(0.,shield),(1.,shield)])
-    evade=B(weight=.13,drop=.18,lean=-26,head=(17,0),rh=H(r,.14,.25,.34),lh=H(l,-.14,.38,.36),face='surprised')
+    evade=B(weight=.13,drop=.18,lean=-26,head=(17,0),rh=H(r,.14,.25,.34),lh=H(l,-.14,.38,.36),face='afraid')
     revise('spot_dodge',[(0.,ready),(.24,evade),(.62,evade),(1.,ready)])
     dodge=A(lean=-24,head=(17,0),rf=F(r,.46,.48,.09),lf=F(l,.10,.55,.12),
-            rh=H(r,.18,.20,.25),lh=H(l,.06,.24,.29))
+            rh=H(r,.18,.20,.25),lh=H(l,.06,.24,.29),face='surprised')
     revise('air_dodge',[(0.,air),(.28,dodge),(.62,dodge),(1.,air)])
     landing=B(front=.20,rear=-.20,weight=.55,drop=.18,lean=28,head=(-17,0),
               rh=H(r,.29,.54,.31),lh=H(l,-.12,.55,.35))
@@ -202,7 +237,32 @@ def motion_library(spec):
                    (1.,A(lean=-2,head=(6,0),rh=H(r,.20,.62,.35),lh=H(l,-.28,.54,.34),
                         rf=F(r,.18,.86,.09),lf=F(l,-.21,.94,.10)))])
     # An unobtrusive look-around instead of a power-up pose.
-    lib['taunt']=Clip('taunt',12,75,False,[(0.,k.stand()),(.36,k.stand(head=(3,-20))),(.68,k.stand(head=(0,18))), (1.,k.stand())],view='front_3q',category='social')
+    lib['taunt']=Clip('taunt',12,75,False,[(0.,k.stand()),(.36,k.stand(head=(3,-12),face='look_left')),(.68,k.stand(head=(0,10),face='smug')), (1.,k.stand())],view='front_3q',category='social')
+    # With a front-quarter camera, a near forward foot projects toward the
+    # far rear foot. Author the opposite stagger for palm attacks: near foot
+    # behind, far foot forward. The near hand still leads the strike.
+    # Keep the ankle sweep in profile and preserve the stomping foot in air.
+    def quarter_stance(p,airborne=False):
+        if set(p.feet)!={r,l}:return p
+        right,left=p.feet[r],p.feet[l]
+        if right.body!=left.body or right.body!=airborne:return p
+        if right.at[2]<=left.at[2]:return p
+        factor=1. if airborne else .80
+        width=1. if airborne else .70
+        return replace(p,feet={
+            r:replace(right,at=(right.at[0]*width,left.at[1],left.at[2]*factor),toe=left.toe,roll=left.roll),
+            l:replace(left,at=(left.at[0]*width,right.at[1],right.at[2]*factor),toe=right.toe,roll=right.roll),
+        })
+    authored_ground=set(sequences)-{'air_neutral','air_forward','air_back','air_up','air_down','special_up','attack_down'}
+    authored_ground.update(('special_down','smash_charge','smash_charge_forward','smash_charge_up',
+        'smash_charge_down','fight_idle','fight_walk','shield_hold','block','spot_dodge','land'))
+    authored_air={'air_neutral','air_forward','air_back','air_up','special_up','air_dodge'}
+    for name in QUARTER_ROWS & lib.keys():
+        c=lib[name]
+        keys=c.keys
+        if name in authored_ground or name in authored_air:
+            keys=[(t,quarter_stance(p,name in authored_air)) for t,p in keys]
+        lib[name]=replace(c,keys=keys,view='front_3q')
     return lib
 
 

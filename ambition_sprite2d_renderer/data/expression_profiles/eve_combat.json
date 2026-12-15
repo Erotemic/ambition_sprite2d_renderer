@@ -1,0 +1,13 @@
+{
+  "neutral": {"brow_raise": 0.12, "brow_inner": 0.15, "lid": -0.04, "smile": 0.12},
+  "determined": {"brow_raise": -0.48, "brow_inner": -0.82, "brow_outer": 0.22, "lid": 0.22, "squint": 0.28, "smile": -0.36, "wide": -0.10},
+  "angry": {"brow_raise": -0.62, "brow_inner": -0.96, "brow_outer": 0.17, "lid": 0.27, "squint": 0.38, "smile": -0.62, "open": 0.25, "wide": 0.13, "teeth": 0.65},
+  "afraid": {"brow_raise": 0.55, "brow_inner": 1.0, "brow_outer": -0.15, "lid": -0.20, "pupil": 0.80, "gaze": [0.0, 0.0], "smile": -0.55, "open": 0.22, "round": 0.2},
+  "surprised": {"brow_raise": 0.95, "brow_inner": 0.50, "lid": -0.48, "pupil": 0.75, "smile": -0.10, "open": 0.64, "round": 0.75, "wide": -0.12},
+  "sad": {"brow_raise": 0.05, "brow_inner": 0.95, "brow_outer": -0.45, "lid": 0.32, "smile": -0.72, "gaze": [0.0, -0.45]},
+  "happy": {"brow_raise": 0.32, "brow_inner": 0.15, "lid": 0.07, "squint": 0.42, "smile": 0.95, "open": 0.36, "wide": 0.18, "teeth": 0.63},
+  "smug": {"brow_raise": 0.15, "brow_inner": 0.10, "brow_outer": 0.32, "brow_skew": 0.30, "lid_skew": 0.12, "lid": 0.20, "smile": 0.54, "skew": 0.55, "gaze": [0.0, 0.0]},
+  "pained": {"brow_raise": -0.18, "brow_inner": 0.92, "lid": 0.48, "squint": 0.72, "smile": -0.8, "open": 0.32, "wide": 0.20, "teeth": 0.8},
+  "look_up": {"gaze": [0.0, 0.85], "brow_raise": 0.48, "brow_inner": 0.12, "lid": -0.12},
+  "look_down": {"gaze": [0.0, -0.85], "brow_raise": -0.22, "brow_inner": -0.22, "lid": 0.25}
+}

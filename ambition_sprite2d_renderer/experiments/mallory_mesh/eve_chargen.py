@@ -54,7 +54,7 @@ def facial_art(expression, region, *, size=720, blink=False):
             def mirror(points):return [(s*.95*x,y) for x,y in points]
             if region=='brows':
                 brow=[(.073,.367),(.121,.344),(.175,.347),(.224,.373)]
-                brow=[(x,y-.032*e.brow_raise-.026*(e.brow_inner*(1-i/3)+e.brow_outer*i/3))
+                brow=[(x,y-.039*e.brow_raise-.038*(e.brow_inner*(1-i/3)+e.brow_outer*i/3)-s*.014*e.brow_skew)
                       for i,(x,y) in enumerate(brow)]
                 marks.append((mirror(brow),eve.BROW,.024))
                 continue
@@ -62,14 +62,14 @@ def facial_art(expression, region, *, size=720, blink=False):
             bot=[(.227,.495),(.192,.517),(.151,.523),(.104,.508),(.077,.487),(.067,.465)]
             # Close/open the lids around fixed corners. The iris moves and
             # is clipped by the changing aperture rather than rescaling it.
-            top=[(x,y+(.465-y)*max(-.45,min(.85,e.lid))) for x,y in top]
+            top=[(x,y+(.465-y)*max(-.5,min(.85,e.lid+s*.16*e.lid_skew))) for x,y in top]
             bot=[(x,y-(y-.465)*min(.82,max(0.,e.squint))) for x,y in bot]
             if blink:
                 marks.append((mirror([(.067,.465),(.109,.479),(.155,.483),(.206,.478),(.245,.468)]),eve.LASH,.022))
                 continue
             ap=Image.new('L',image.size);ImageDraw.Draw(ap).polygon([p(*q) for q in mirror(top+bot)],fill=255)
             layer=Image.new('RGBA',image.size,(255,245,228,255));ld=ImageDraw.Draw(layer)
-            cx=s*.147+.023*e.gaze[0];cy=.466-.021*e.gaze[1]
+            cx=s*.147+.033*e.gaze[0];cy=.466-.028*e.gaze[1]
             oval(ld,cx,cy,.042,.052,(31,72,130,255))
             oval(ld,cx,cy+.005,.034,.043,(48,135,199,255))
             oval(ld,cx,cy-.004,.024*e.pupil,.036*e.pupil,(25,29,57,255))
@@ -81,9 +81,9 @@ def facial_art(expression, region, *, size=720, blink=False):
                           (mirror(bot[:-1]),(151,93,84),.007)])
     elif region=='mouth':
         half=.061*(1+e.wide-.35*e.round)
-        y=.650; smile=.010+.019*e.smile
+        y=.650; smile=.005+.029*e.smile
         left=(-half,y-smile+.007*e.skew);right=(half,y-smile-.007*e.skew)
-        top=[left,(-half*.42,y+.002),(half*.42,y+.002),right]
+        top=[left,(-half*.42,y+.002-.009*e.round),(0.,y+.003-.012*e.round),(half*.42,y+.002-.009*e.round),right]
         if e.open>.055:
             drop=.065*e.open
             bottom=[right,(half*.68,y+drop*.78),(0.,y+drop),(-half*.68,y+drop*.78),left]
