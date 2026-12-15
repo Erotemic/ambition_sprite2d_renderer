@@ -17,6 +17,7 @@ from PIL import Image, ImageFilter
 
 from ...chargen import extras, face, rig, sheets
 from . import _mallory_power_fx as power_fx
+from . import _mallory_combat as combat
 from ...chargen.body import build
 from ...chargen.drawkit import Part, SIDES, surface_polyline
 from ...chargen.garment import outer_shell
@@ -425,7 +426,7 @@ def aura_parts(ctx,zmap):
 
 
 def using_art():
-    return extras.using(coat_panels,tailoring,aura_parts,head=head_parts)
+    return extras.using(coat_panels,tailoring,aura_parts,lambda ctx,z: combat.strike_parts(ctx,z,power_fx.HEART),head=head_parts)
 
 
 def motion_library(spec):
@@ -463,7 +464,7 @@ def write(out_dir,*,rows=ROWS,clips_by_view=None):
                 for channel in ('heart_rear_glow','heart_front_glow','heart_core_brightness'):
                     if channel=='heart_core_brightness' and not any('heart_core_glow'==p.get('name') for p in doc.get('parts',[])):continue
                     clip['channels'][channel]={'keys':[[0,.48,'linear'],[.60,1.,'linear'],[1,1.,'linear']]}
-        return power_fx.animate(compiled,doc,power_fx.HEART,'heart_invocation')
+        return combat.animate(power_fx.animate(compiled,doc,power_fx.HEART,'heart_invocation'),doc,power_fx.HEART)
     with using_art():
         return rig.write_character(spec,Path(out_dir),rows=rows if clips_by_view is None else None,library=library,clips=clips,mirror_clips=clips,clips_by_view=clips_by_view)
 
