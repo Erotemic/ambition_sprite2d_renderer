@@ -176,13 +176,14 @@ def row_amount(row, index, count):
     if row=='death':return 1.-_smooth(index/max(1,count-1))
     if row in {'jab','attack','attack_side','attack_up','attack_down','dash_attack',
                 'fia_set_pin','fia_rising_palm','air_neutral','air_forward','air_back','air_up','air_down',
-                'special','smash_forward','smash_up','smash_down','fia_lift'}:
+                'special','smash_forward','smash_up','smash_down','fia_lift','fia_body_drop','fia_collar'}:
         # The body field is supporting atmosphere during a strike, not
         # its impact cue. The explicit attack VFX must remain the brightest
         # moving thing; leave full-strength idle and social fields intact.
         t=index/max(1,count-1)
-        peak={'jab':.28,'smash_forward':.48,'air_neutral':.20,'special':.37}.get(row,.38)
-        heavy=row.startswith('smash') or row in {'special','fia_lift'}
+        peak={'jab':.28,'smash_forward':.48,'air_neutral':.20,'special':.37,'fia_rising_palm':.36,'air_up':.36,'air_back':.38,
+              'air_down':.40,'fia_body_drop':.31,'fia_lift':.24}.get(row,.38)
+        heavy=row.startswith('smash') or row in {'special','fia_lift','fia_body_drop'}
         return (.49 if heavy else .36)+(.23 if heavy else .17)*math.exp(-((t-peak)/.14)**2)
     if row=='taunt':
         t=index/max(1,count-1)

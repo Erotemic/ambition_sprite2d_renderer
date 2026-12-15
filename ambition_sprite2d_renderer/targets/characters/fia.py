@@ -103,7 +103,8 @@ class FiaLook:
 LOOKS = {
     "fia": FiaLook("fia.chargen.yaml", "npc_fia", "Fia", "fia_void", "normal"),
     "fia_touched": FiaLook("fia_touched.chargen.yaml", "npc_fia_touched", "Fia (touched)", "fia", "touched"),
-    "fia_void": FiaLook("fia_void.chargen.yaml", "npc_fia_void", "Fia (void)", "fia_touched", "void"),
+    "fia_partial_void": FiaLook("fia_partial_void.chargen.yaml", "npc_fia_partial_void", "Fia (partial void)", "fia_touched", "touched"),
+    "fia_void": FiaLook("fia_void.chargen.yaml", "npc_fia_void", "Fia (void)", "fia_partial_void", "void"),
     "fia_descent_void": FiaLook("fia_descent_void.chargen.yaml", "npc_fia_descent_void", "Fia (Descent Void)", "fia_void", "descent"),
 }
 
@@ -119,7 +120,7 @@ CHANGE_SPAN = (0.4, 0.6)
 #: How much swirl each change has: the void's first touch is a gust, its
 #: embrace (and so its letting go, the embrace played backwards) a
 #: whirlwind.
-SWIRL_STRENGTH = {"fia_touched": 0.6, "fia_void": 1.0, "fia_descent_void": 1.18, "fia": 1.0}
+SWIRL_STRENGTH = {"fia_touched": 0.6, "fia_partial_void": 0.8, "fia_void": 1.0, "fia_descent_void": 1.18, "fia": 1.0}
 #: The looks whose transform row is the void letting go: the row plays the
 #: change backwards, so the swirl turns and travels the other way.
 LEAVING = frozenset({"fia"})
@@ -597,6 +598,9 @@ DESCRIPTIONS = {
             "treat the player with kindness."),
     "fia_touched": ("Fia with the void's first traces on her: a white streak in her hair, her hands gone black and the "
                     "black creeping up her forearms with white edging. More power, subtle changes."),
+    "fia_partial_void": ("Fia drawing on the void: everything but her face has gone over to it. Her coat, trousers, gloves "
+                         "and boots are black edged in white and her coat flares in the void's wind; her face, freckles and "
+                         "dark hair are still her own, with the white streak. Power she is still choosing."),
     "fia_descent_void": "Fia in Descent Void: a stronger luminous monochrome field, expanded swept hair and spatial-collapse rings. An optional visual form; story and combat integration are separate.",
     "fia_void": ("Fia embraced by the void: the same woman drawn in the void's black and white. The same headwrap remains in silhouette. Her skin and clothes "
                  "are black edged in white, her swept black ponytail has white streaks and a luminous forelock, her eyes are "

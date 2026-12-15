@@ -1,6 +1,7 @@
 """Shared combat choreography for every Fia form."""
 
-from ...chargen.motion import Clip, Kit, build_library, rising_palm, split_kick, strike_keys
+from dataclasses import replace
+from ...chargen.motion import Clip, Kit, build_library, strike_keys
 
 
 # Author at actual published frame landmarks: a non-looping clip samples
@@ -18,7 +19,7 @@ FIGHTER_ROWS = (
     "launch_horizontal", "launch_down", "land_light", "land_hard",
     "land_recovery", "air_dodge", "spot_dodge", "roll", "roll_back",
     "prone_face_up", "prone_face_down", "getup", "getup_roll", "getup_attack",
-    "fia_lift", "fia_set_pin", "fia_rising_palm",
+    "fia_lift", "fia_set_pin", "fia_rising_palm", "fia_body_drop", "fia_collar",
 )
 
 
@@ -95,12 +96,40 @@ def fighter_library(fig):
     )
 
     hover = kit.air(lean=7, rh=kit.hand(right, 0.35, 0.26), lh=rear_guard)
-    clips["fia_rising_palm"] = rising_palm(
-        kit, "fia_rising_palm", guard, airborne=False, reach=0.43, phases=(0.18, 0.41, 0.57),
-    )
-    clips["air_up"] = rising_palm(
-        kit, "air_up", hover, airborne=True, reach=0.37, phases=(0.17, 0.40, 0.60),
-    )
+    # Rising Palm (83--183 ms) and Lift Check (83--200 ms) have
+    # two independently authored active heights. Reach the lower volume
+    # at its first edge and the overhead volume at the second edge.
+    palm_feet = dict(front=.28, rear=-.30, spread=.075, front_toe=5, rear_toe=-9)
+    palm_load = kit.braced(**palm_feet, weight=.34, drop=.15, lean=12,
+        rh=kit.hand(right,.18,.46,.19,pole=(.55,.6,-.3)),lh=rear_guard,face='determined')
+    palm_low = kit.braced(**palm_feet, weight=.58, drop=.09, lean=6, head=(-3,0),
+        rh=kit.hand(right,.77,-.12,.08,pole=(.55,.65,-.3),wrist=-12),
+        lh=rear_guard,open_right=1.,face='angry',vis='e')
+    palm_high = kit.braced(**palm_feet, weight=.68, drop=.035, lean=-8, head=(-5,0),
+        rh=kit.hand(right,.39,-.86,.08,pole=(.55,.65,-.3),wrist=-15),
+        lh=kit.hand(left,.19,.22,.24),open_right=1.,face='angry',vis='e')
+    palm_follow = kit.braced(**palm_feet, weight=.61, drop=.07, lean=-11, head=(-3,0),
+        rh=kit.hand(right,.24,-.86,.15,pole=(.55,.65,-.3),wrist=-8),
+        lh=rear_guard,open_right=1.,face='determined')
+    palm_recover = kit.braced(**palm_feet, weight=.52, drop=.085, lean=3,
+        rh=kit.hand(right,.43,-.14,.18,pole=(.55,.65,-.3)),lh=rear_guard,face='determined')
+    clips['fia_rising_palm']=attack_clip('fia_rising_palm',12,26,
+        [(0,guard),(2,palm_load),(3,palm_low),(4,palm_high),(6,palm_high),
+         (7,palm_follow),(9,palm_recover),(11,guard)])
+
+    lift_load=kit.air(lean=12,head=(-4,0),rh=kit.hand(right,.16,.44,.23,pole=(.55,.65,-.3)),
+        lh=rear_guard,rf=kit.bfoot(right,.37,.36),lf=kit.bfoot(left,-.16,.56),face='determined')
+    lift_low=kit.air(lean=1,head=(-3,0),rh=kit.hand(right,.74,-.19,.08,pole=(.55,.65,-.3),wrist=-13),
+        lh=rear_guard,rf=kit.bfoot(right,.25,.47),lf=kit.bfoot(left,-.27,.72),open_right=1.,face='angry')
+    lift_high=kit.air(lean=-14,head=(-7,0),rh=kit.hand(right,.29,-.92,.085,pole=(.55,.65,-.3),wrist=-12),
+        lh=kit.hand(left,.12,.38,.26),rf=kit.bfoot(right,.22,.42),lf=kit.bfoot(left,-.40,.82),
+        open_right=1.,face='angry',vis='e')
+    lift_follow=kit.air(lean=-9,head=(-5,0),rh=kit.hand(right,.25,-.76,.15,pole=(.55,.65,-.3)),
+        lh=rear_guard,rf=kit.bfoot(right,.22,.53),lf=kit.bfoot(left,-.26,.70),open_right=1.)
+    lift_recover=kit.air(lean=2,rh=kit.hand(right,.40,-.08,.18,pole=(.55,.65,-.3)),lh=rear_guard)
+    clips['air_up']=attack_clip('air_up',13,26,
+        [(0,hover),(2,lift_load),(3,lift_low),(5,lift_high),(7,lift_high),(8,lift_follow),(10,lift_recover),(12,hover)],'aerial')
+
     # Flywheel: fast symmetrical threat with a deliberate asymmetry in
     # the counterbalancing arms. The heel split appears at 44 ms, remains
     # extended through the late hit, and folds only after 233.3 ms.
@@ -125,18 +154,87 @@ def fighter_library(fig):
     retreat = kit.air(lean=9, rh=kit.hand(right, 0.44, 0.33), lh=rear_guard,
                       rf=kit.bfoot(right, 0.17, 0.62), lf=kit.bfoot(left, -0.11, 0.68))
     clips["air_forward"] = Clip(
-        "air_forward", 10, 46, False,
+        "air_forward", 10, 43, False,
         strike_keys(hover, load, contact, follow,
                     phases=(0.14, 3/9, 5/9), recoil=(7/9, retreat)), category="attack",
     )
 
-    load = kit.air(lean=23, rf=kit.bfoot(right, 0.30, 0.36, toe=-28),
-                   lf=kit.bfoot(left, -0.22, 0.40, toe=18),
-                   rh=kit.hand(right, 0.37, 0.36), lh=kit.hand(left, 0.13, 0.48))
-    thrust = kit.air(lean=-17, head=(-17, 0),
-                     rf=kit.bfoot(right, 0.02, 0.94, toe=30), lf=kit.bfoot(left, -0.26, 0.90, toe=27),
-                     rh=kit.hand(right, 0.32, -0.14), lh=kit.hand(left, -0.11, 0.44))
-    clips["fia_lift"] = Clip("fia_lift", 9, 56, False,
-                            [(0.0, hover), (0.18, load), (0.33, thrust), (0.58, retreat), (1.0, hover)],
-                            category="ability")
+    # Backstop: drive the heel behind her instead of starting the hit
+    # while the leg is still tucked. Maintain a clear bent support knee.
+    back_load=kit.air(lean=14,head=(-8,0),rh=kit.hand(right,.39,-.07,.23),
+        lh=kit.hand(left,.12,.25,.30),rf=kit.bfoot(right,.42,.31,toe=-15),
+        lf=kit.bfoot(left,.16,.65,toe=-6),face='determined')
+    back_drive=kit.air(lean=22,head=(-3,0),rh=kit.hand(right,.54,.03,.25),
+        lh=kit.hand(left,.12,.28,.26),rf=kit.bfoot(right,-.38,.51,toe=13),
+        lf=kit.bfoot(left,.34,.39),face='angry')
+    back_hit=kit.air(lean=33,head=(7,0),rh=kit.hand(right,.61,-.06,.22),
+        lh=kit.hand(left,.26,.34,.32),rf=kit.bfoot(right,-.98,.13,toe=15),
+        lf=kit.bfoot(left,.42,.34,toe=-10),face='angry',vis='e')
+    back_hold=kit.air(lean=30,head=(5,0),rh=kit.hand(right,.55,.02,.24),
+        lh=kit.hand(left,.19,.30,.31),rf=kit.bfoot(right,-.94,.16,toe=15),
+        lf=kit.bfoot(left,.39,.42),face='determined')
+    back_fold=kit.air(lean=17,head=(-5,0),rh=kit.hand(right,.40,.13,.22),lh=rear_guard,
+        rf=kit.bfoot(right,-.47,.48,toe=12),lf=kit.bfoot(left,.18,.58))
+    clips['air_back']=attack_clip('air_back',15,25,
+        [(0,hover),(2,back_load),(4,back_drive),(5,back_hit),(8,back_hit),(9,back_hold),(10,back_hold),(12,back_fold),(14,hover)],'aerial')
+
+    # Drop Stamp and the longer body-drop special share a physical stomp
+    # but not a clock. The heel must be extended for each active window.
+    drop_guard=kit.air(lean=6,head=(-3,0),rh=kit.hand(right,.42,.18,.23,pole=(.6,.65,-.35)),
+        lh=kit.hand(left,.17,.30,.26,pole=(.6,.65,-.35)),
+        rf=kit.bfoot(right,.26,.54),lf=kit.bfoot(left,-.15,.72),face='determined')
+    def stamp(lean, head, fwd, down, rf, lf, face='determined',vis='rest'):
+        # Keep both arms in the same bend hemisphere. Crossing a projected
+        # forearm singularity can cause the exporter to subdivide this clip
+        # until its minimum frame duration stretches past the move clock.
+        return kit.air(lean=lean,head=(head,0),rh=kit.hand(right,fwd,down,.23,pole=(.6,.65,-.35)),
+            lh=kit.hand(left,.17,.30,.26,pole=(.6,.65,-.35)),rf=rf,lf=lf,face=face,vis=vis)
+    drop_load=stamp(-8,6,.43,.12,kit.bfoot(right,.50,.24,toe=-20),
+        kit.bfoot(left,.05,.42,toe=8))
+    drop_drive=stamp(3,7,.44,.18,kit.bfoot(right,.27,.75,toe=-15),
+        kit.bfoot(left,-.21,.60,toe=8),'angry')
+    drop_hit=stamp(10,11,.46,.25,kit.bfoot(right,.09,.99,toe=-12),
+        kit.bfoot(left,-.25,.85,toe=12),'angry','e')
+    drop_follow=stamp(13,8,.43,.27,kit.bfoot(right,.13,.93,toe=-10),
+        kit.bfoot(left,-.29,.78,toe=12))
+    drop_fold=stamp(8,2,.40,.23,kit.bfoot(right,.30,.55),kit.bfoot(left,-.10,.64))
+    clips['air_down']=attack_clip('air_down',17,25,
+        [(0,drop_guard),(3,drop_load),(5,drop_drive),(7,drop_hit),(9,drop_hit),(10,drop_follow),(13,drop_fold),(16,drop_guard)],'aerial')
+    clips['fia_body_drop']=attack_clip('fia_body_drop',20,32,
+        [(0,drop_guard),(2,drop_load),(4,drop_drive),(5,drop_hit),(9,drop_hit),(10,drop_follow),
+         (13,drop_fold),(19,drop_guard)],'special')
+
+    # Kickstart: 116.7 ms impulse and jet. Make the push-off leg straight
+    # on the previous published frame, then settle gradually into freefall.
+    launch_load=kit.air(lean=18,head=(-6,0),rh=kit.hand(right,.37,.22,.20),
+        lh=kit.hand(left,.12,.35,.24),rf=kit.bfoot(right,.34,.28,toe=-20),
+        lf=kit.bfoot(left,-.13,.34,toe=12),face='determined')
+    launch_drive=kit.air(lean=0,head=(-8,0),rh=kit.hand(right,.38,.05,.17),
+        lh=kit.hand(left,-.04,.38,.24),rf=kit.bfoot(right,.12,.71,toe=18),
+        lf=kit.bfoot(left,-.18,.69,toe=18),face='angry')
+    launch_hit=kit.air(lean=-16,head=(-10,0),rh=kit.hand(right,.38,-.27,.20),
+        lh=kit.hand(left,-.15,.43,.25),rf=kit.bfoot(right,.05,.98,toe=24),
+        lf=kit.bfoot(left,-.20,.94,toe=21),face='angry',vis='e')
+    launch_follow=kit.air(lean=-10,head=(-5,0),rh=kit.hand(right,.32,-.16,.23),
+        lh=kit.hand(left,-.18,.42,.26),rf=kit.bfoot(right,.07,.89,toe=15),
+        lf=kit.bfoot(left,-.23,.87,toe=17),face='determined')
+    launch_float=kit.air(lean=1,head=(-3,0),rh=kit.hand(right,.35,.14,.25),lh=rear_guard,
+        rf=kit.bfoot(right,.21,.64),lf=kit.bfoot(left,-.21,.77))
+    clips['fia_lift']=attack_clip('fia_lift',16,31,
+        [(0,hover),(1,launch_load),(2,launch_drive),(3,launch_hit),(5,launch_hit),
+         (6,launch_follow),(10,launch_float),(15,hover)],'ability')
+    # Match the shared dash's ten frames to its 400 ms move.
+    clips['dash_attack']=replace(clips['dash_attack'],ms=40)
+    # The low tilt and Collar have different move clocks. Keep their
+    # familiar grounded low-strike geometry, with independent recovery.
+    down_ready,down_load,down_hit,down_follow,down_end = [p for _,p in clips['attack_down'].keys]
+    clips['attack_down']=attack_clip('attack_down',12,24,
+        [(0,down_ready),(1,down_load),(3,down_hit),(4,down_hit),(6,down_follow),(11,down_end)])
+    clips['fia_collar']=attack_clip('fia_collar',16,33,
+        [(0,down_ready),(1,down_load),(3,down_hit),(5,down_hit),(7,down_follow),(10,down_follow),(15,down_end)],'special')
+    # Kickstand: the existing double-handed slam must reach its low
+    # release before the 200 ms ground-collapse event.
+    ready,load,hit,follow,end = [p for _,p in clips['smash_down'].keys]
+    clips['smash_down']=attack_clip('smash_down',20,32,
+        [(0,ready),(3,load),(4,load),(6,hit),(8,hit),(10,follow),(19,end)],'smash')
     return clips

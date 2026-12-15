@@ -1,0 +1,75 @@
+# Fia partly in the void: the stage between touched and embraced, when she
+# draws on it. The void takes her in the order fia.py's REGIONS name (hands,
+# arms, legs, body, head): here everything but her head. The same body, seed
+# and face as fia_touched.chargen.yaml, so the same rig and poses; her coat,
+# trousers, boots and gloves are the void's black, her skin and hair still her
+# own, and her overlay is the touched one (the white streak, the black
+# forearms). The target is targets/characters/fia.py.
+schema: ambition-chargen-v1
+name: Fia (partial void)
+base: average_female
+seed: 1931
+family: cast
+overlay: fia_touched
+body:
+  height_cm: 166
+  head: 0.16
+  shoulders: 1.0
+  waist: 0.96
+  hips: 1.0
+  bust: 0.55
+  bust_profile: natural
+  legs: 1.0
+  limbs: 1.0
+  age: 0.3
+face:
+  construction: anatomical
+  expression_profile: fia
+  eye_shape: almond
+  eye_size: 1.03
+  eye_spacing: 1.02
+  brow: arched
+  brow_weight: 0.88
+  nose: upturned
+  nose_size: 1.06
+  relief: 0.83
+  mouth: smirk
+  mouth_width: 0.98
+  lips: 1.12
+  jaw: round
+  jaw_width: 0.91
+  jaw_roundness: 0.92
+  chin: 0.72
+  ears: 0.88
+  ear_angle: 0.2
+hair:
+  style: ponytail
+  facial: none
+palette:
+  skin: '#d9a17b'
+  hair: '#3b2418'
+  eyes: '#5b3a22'
+outfit:
+  top: shirt
+  top_fit: regular
+  sleeves: rolled
+  neckline: collar
+  top_color: '#1c1c1c'
+  tucked: true
+  outer: coat
+  outer_cut: workwear
+  outer_length: knee
+  outer_color: '#0b0b0b'
+  outer_open: true
+  outer_flare: 0.42
+  bottom: trousers
+  bottom_color: '#141414'
+  shoes: boots
+  shoe_style: chunky
+  fit: baggy
+  gloves: full
+  glove_color: '#0a0a0a'
+  shoe_color: '#0e0e0e'
+  hat: none
+  accessories: [belt]
+  accent_color: '#f4f4f4'

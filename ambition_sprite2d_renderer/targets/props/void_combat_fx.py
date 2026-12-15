@@ -71,22 +71,24 @@ def render_frame(row,i,n):
             blade(c,pts,[.2,w,.02],fade(p,.15,.73))
         fragment_spray(c,ORIGIN,p,radius=60.,aspect=.34,count=14,seed=318,upward=True)
     elif row=='void_lift_jet':
-        # Recovery launch: field erupts BELOW her feet. No attack volume is
-        # implied by this art. No persistent light behind a moving actor.
-        a=fade(p,.12,.92)
-        c.glow((x,y+11),44.,WHITE,.32*a,aspect=1.35)
-        for j,part in enumerate(particles(881,8)):
-            sx=(-1,1)[j%2]; off=sx*(3+part.tone*26)
-            top=(x+off*.52,y-9+9*q)
-            bottom=(x+off*(1.3+.2*p),y+25+29*part.speed*q+14*part.speed)
-            pts=[top,(x+off*.72,y+17+10*q),bottom]
-            w=(3.4+4*part.size)*(1-.7*p)
-            blade(c,pts,[.1,w,.02],a)
-        broken_ring(c,(x,y+2),15+27*q,5+8*q,.4*p,a*.9,width=2.4*(1-.65*p))
-        for j,part in enumerate(particles(902,11)):
-            at=(x+(-1,1)[j%2]*(12+part.tone*37)*(.6+.4*q),y+8+49*q*part.speed)
-            l=(7+6*part.size)*(1-.64*p)
-            facet(c,at,math.pi/2+part.spin*.15,l,l*.22,a,hollow=j%3==0)
+        # Kickstart's local impulse (146,-790): exhaust along (-146,790).
+        # The emitter is at the sole; the plume expands AWAY from her feet.
+        a=fade(p,.17,.95)
+        def at(across,along):
+            return (x+across-.185*along,y+along)
+        c.glow(at(0,17),35.,WHITE,.43*a,aspect=1.25)
+        for j,part in enumerate(particles(881,7)):
+            sx=(-1,1)[j%2];off=sx*(3+part.tone*23)
+            root=at(off*.42,-6+9*q)
+            mid=at(off*.80,15+10*q)
+            end=at(off*1.25,32+25*part.speed*q+9*part.speed)
+            blade(c,[root,mid,end],[.1,(4+4*part.size)*(1-.66*p),.03],a)
+        broken_ring(c,at(0,4+12*q),16+14*q,5+5*q,.4*p,a*.9,
+                    angle=.185,width=2.7*(1-.65*p))
+        for j,part in enumerate(particles(902,10)):
+            xy=at((-1,1)[j%2]*(8+part.tone*27),8+43*q*part.speed)
+            l=(6+7*part.size)*(1-.64*p)
+            facet(c,xy,math.pi/2+.185+part.spin*.12,l,l*.2,a,hollow=j%3==0)
     else:raise ValueError(row)
     return c.finish()
 
