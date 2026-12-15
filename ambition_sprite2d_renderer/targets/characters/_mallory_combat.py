@@ -3,11 +3,8 @@ all three forms; energy is cosmetic and local to the striking limbs. The
 moveset owns contact, launch and recovery; no hitboxes derive from aura pixels.
 """
 from dataclasses import replace
-import math
 from ...chargen.motion import Kit, Clip
-from ...chargen.draw import grip_point
-from ...chargen.drawkit import Part, SIDES
-from ._mallory_power_fx import _filament
+from . import _mallory_limb_fx as limb_fx
 
 # First active, last active, total frames at 60 Hz. Also checked against the
 # authored moveset clocks. One choreography for all three forms.
@@ -87,7 +84,10 @@ def add_moves(fig,lib):
     for name,(start,wind,hit,end) in sequences.items():
         a,b,n=CLOCKS[name]
         frames=(n+1)//2
-        lib[name]=Clip(name,frames,round(n*1000/(60*frames)),False,[(0.,start),((a-1)/n,wind),(a/n,hit),(b/n,hit),(1.,end)],view='side',category='combat')
+        # The overhead strike must already be extended at the first active
+        # instant, including between the ~30 Hz authored pose samples.
+        wind_t,hit_t = (a-3,a-1.5) if name=='smash_up' else (a-1,a)
+        lib[name]=Clip(name,frames,round(n*1000/(60*frames)),False,[(0.,start),(wind_t/n,wind),(hit_t/n,hit),(b/n,hit),(1.,end)],view='side',category='combat')
     for name,pose in [('forward',both_load),('up',k.crouch(.14,rh=H(r,-.16,.53))),('down',k.crouch(.18))]:
         key='smash_charge_'+name
         lib[key]=Clip(key,8,70,True,[(0.,pose),(1.,pose)],view='side',category='smash')
@@ -109,25 +109,36 @@ def add_moves(fig,lib):
 
 
 def strike_parts(ctx,zmap,look):
-    """Hidden by default; energized exactly at the selected limb's strike.
-    Draw around the bone in rest geometry, so IK and mirror art carry it."""
-    parts=[]
-    for depth,side,_ in SIDES:
-        for kind,anchor,bone in [('h',grip_point(ctx.fig,side),f'{depth}_arm_hand'),
-                                 ('f',ctx.fig.joints[f'{side}_ankle'],f'{depth}_leg_foot')]:
-            x,y=ctx.p(anchor);rad=ctx.fig.H*(.057 if look.gold else .048)
-            els=[]
-            for j in range(3):
-                pts=[]
-                for i in range(37):
-                    t=math.tau*i/36+j*.44
-                    u=rad*math.sin(t);v=.56*rad*math.sin(2*t)
-                    ca,sa=math.cos(j*.86),math.sin(j*.86)
-                    pts.append((x+u*ca-v*sa,y+u*sa+v*ca))
-                _filament(ctx,els,pts,look,width=.68 if j else 1.,alpha=.78 if j else 1.)
-            name=f'{look.key}_strike_{side[0]}{kind}'
-            parts.append(Part(name,bone,zmap[bone]+2.1,els,'Local strike energy',name+'_vis',0,feature=look.feature))
-    return parts
+    return limb_fx.parts(ctx,zmap,look)
+
+
+def _keys(points, n):
+    """Normalized frame keys, strictly ordered even on very short moves."""
+    vals = {max(0.,min(1.,t/n)):max(0.,min(1.,v)) for t,v in points}
+    return [[t,v,'linear'] for t,v in sorted(vals.items())]
+
+
+def _combat_envelopes(name):
+    """Anticipation -> active contact -> tail. Times are authored at 60 Hz.
+
+    Actual hit windows are unchanged. Charge hold art is a local visual pulse;
+    the engine still owns actual charge amount and its shared silhouette cue.
+    """
+    a,b,n=CLOCKS[name]
+    heavy=name.startswith(('smash_','special_'))
+    wind=max(1,a-(10 if heavy else 4))
+    loaded=max(wind,a-(3 if heavy else 1))
+    charge=1. if heavy else .57
+    # Keep the original contact channel on ordinary attacks. On a heavy
+    # release the same local contact is supplemented by a much larger bloom.
+    return {
+        '_charge_a':_keys([(0,0),(wind,.16),(loaded,charge),(a-1,charge*.77),(a,0),(n,0)],n),
+        '_charge_b':_keys([(0,0),(wind,0),(loaded,charge*.35),(a-1,charge*.65),(a,0),(n,0)],n),
+        '':_keys([(0,0),(a-1,0),(a,1),(min(b,a+2),.70),(b,.35),(b+3,0),(n,0)],n),
+        '_heavy':_keys([(0,0),(a-1,0),(a,1 if heavy else 0),(a+2,.79 if heavy else 0),(b,.48 if heavy else 0),(b+5,0),(n,0)],n),
+        '_sheath':_keys([(0,0),(wind,.28),(loaded,.82 if heavy else .62),(a,1),(b,.74),(b+5,.27),(b+10,0),(n,0)],n),
+        '_residue':_keys([(0,0),(a,0),(a+2,.62),(b,.84),(b+4,.52),(b+10,0),(n,0)],n),
+    }
 
 
 def animate(compiled,doc,look):
@@ -135,14 +146,25 @@ def animate(compiled,doc,look):
     for name,clip in compiled.items():
         active=LIMBS.get(name,())
         if name.startswith('smash_charge'):
-            active=LIMBS['smash_'+name.removeprefix('smash_charge_')] if name!='smash_charge' else LIMBS['smash_forward']
-            keys=[[0,.46,'linear'],[.5,.85,'linear'],[1,.46,'linear']]
-        elif name in CLOCKS:
-            a,b,n=CLOCKS[name];keys=[[0,0,'linear'],[max(0,(a-3)/n),.22,'linear'],[a/n,1,'linear'],[b/n,.80,'linear'],[min(1,(b+5)/n),0,'linear'],[1,0,'linear']]
+            direction=name.removeprefix('smash_charge_') if name!='smash_charge' else 'forward'
+            active=LIMBS['smash_'+direction]
+            # The generic hold loop is used by the current renderer. Keep its
+            # palm charge plus the direction-specific authoring rows available.
+            envelopes={
+                '_charge_a':_keys([(0,.80),(2,1),(4,.42),(6,.92),(8,.80)],8),
+                '_charge_b':_keys([(0,.36),(2,.22),(4,.92),(6,.31),(8,.36)],8),
+                '_sheath':_keys([(0,.57),(4,.88),(8,.57)],8),
+            }
+            heart=_keys([(0,.70),(4,1),(8,.70)],8)
+        elif name in CLOCKS and active:
+            envelopes=_combat_envelopes(name)
+            a,b,n=CLOCKS[name]
+            heart=_keys([(0,.65),(max(0,a-4),.91),(a,1),(b,.88),(b+8,.65),(n,.65)],n)
         else:continue
         for limb in active:
-            channel=f'{look.key}_strike_{limb}_vis'
-            if channel in channels:clip['channels'][channel]={'keys':keys}
-        if look.gold and 'heart_core_brightness' in channels and active:
-            clip['channels']['heart_core_brightness']={'keys':[[t,.62+.38*v,e] for t,v,e in keys]}
+            for suffix,keys in envelopes.items():
+                channel=f'{look.key}_strike_{limb}{suffix}_vis'
+                if channel in channels:clip['channels'][channel]={'keys':keys}
+        if look.gold and 'heart_core_brightness' in channels:
+            clip['channels']['heart_core_brightness']={'keys':heart}
     return compiled
