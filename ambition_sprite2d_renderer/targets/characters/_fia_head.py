@@ -85,11 +85,11 @@ def _eyes(layers, expr, neutral, *, blink=False, palette=None):
                 eye.remove(child)
             # Mask the open eye and its crease, then draw the closed lid.
             eye.append(ET.Element(f"{NS}path", {"d": shape.get("d"), "fill": palette.skin,
-                "stroke": palette.skin, "stroke-width": "5", "stroke-linejoin": "round"}))
+                "stroke": palette.skin, "stroke-width": "11" if palette.void else "5", "stroke-linejoin": "round"}))
             nums = re.findall(r"-?\d+(?:\.\d+)?", shape.get("d"))
             left = float(nums[0]); right = {-18.0: 17.0, -13.0: 12.0}.get(left, -left)
             eye.append(ET.Element(f"{NS}path", {"d": f"M{left} 0 Q0 5 {right} 1", "fill": "none",
-                "stroke": palette.ink, "stroke-width": "2", "stroke-linecap": "round"}))
+                "stroke": palette.deep if palette.void else palette.ink, "stroke-width": "2", "stroke-linecap": "round"}))
             continue
         if expr == neutral:
             continue

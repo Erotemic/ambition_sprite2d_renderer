@@ -56,7 +56,7 @@ import json
 import math
 import re
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -79,6 +79,9 @@ from ...authoring.facing_rows import MIRRORED_ROW
 from ...chargen.sheets import COMPOSED, PUBLISH_ROWS, RiggedCharacter, actor_metadata, row_demand, write_idle_canonical
 from ...chargen.spec import CharacterSpec, check, complete
 from ...core.draw import blending_draw
+from ...core.measure import body_metrics_for_box
+from ...chargen.svgout import El, SvgFragment
+from . import _fia_void_fx as void_fx
 from ._fia_head import fia_head_parts
 from ._fia_fighter import FIGHTER_ROWS, fighter_library
 from ambition_sprite2d_renderer.authoring.rig import smoothstep_between
@@ -99,6 +102,7 @@ LOOKS = {
     "fia": FiaLook("fia.chargen.yaml", "npc_fia", "Fia", "fia_void", "normal"),
     "fia_touched": FiaLook("fia_touched.chargen.yaml", "npc_fia_touched", "Fia (touched)", "fia", "touched"),
     "fia_void": FiaLook("fia_void.chargen.yaml", "npc_fia_void", "Fia (void)", "fia_touched", "void"),
+    "fia_descent_void": FiaLook("fia_descent_void.chargen.yaml", "npc_fia_descent_void", "Fia (Descent Void)", "fia_void", "descent"),
 }
 
 #: The body regions in the order the void takes them; it gives them back in
@@ -113,7 +117,7 @@ CHANGE_SPAN = (0.4, 0.6)
 #: How much swirl each change has: the void's first touch is a gust, its
 #: embrace (and so its letting go, the embrace played backwards) a
 #: whirlwind.
-SWIRL_STRENGTH = {"fia_touched": 0.6, "fia_void": 1.0, "fia": 1.0}
+SWIRL_STRENGTH = {"fia_touched": 0.6, "fia_void": 1.0, "fia_descent_void": 1.18, "fia": 1.0}
 #: The looks whose transform row is the void letting go: the row plays the
 #: change backwards, so the swirl turns and travels the other way.
 LEAVING = frozenset({"fia"})
@@ -130,9 +134,33 @@ def load_spec(target: str) -> CharacterSpec:
     return complete(yaml.safe_load((DATA / LOOKS[target].spec_file).read_text(encoding="utf8")))
 
 
+def _neutral_color(color):
+    """Void art must not inherit the shared generator's warm shadows."""
+    if re.fullmatch(r'#[0-9a-fA-F]{6}',color):
+        r,g,b=(int(color[i:i+2],16) for i in (1,3,5))
+        v=round(.2126*r+.7152*g+.0722*b)
+        return '#'+f'{v:02x}'*3
+    return color
+
+
+def _look_parts(ctx, parts, joints, *, look):
+    out=fia_head_parts(ctx,parts,joints,look=look)
+    if look not in ('void','descent'):return out
+    # Change paint colors, never SVG IDs or coordinates. This includes the
+    # authored overlay fragments and all the shared clothing/skin parts.
+    def neutral(el):
+        if isinstance(el, El):
+            return replace(el,fill=_neutral_color(el.fill),stroke=_neutral_color(el.stroke))
+        if isinstance(el, SvgFragment):
+            return replace(el,xml=re.sub(r'((?:fill|stroke)=["\'])(#[0-9a-fA-F]{6})(?=["\'])',
+                                         lambda m:m[1]+_neutral_color(m[2]),el.xml))
+        return el
+    return [replace(part,els=[neutral(el) for el in part.els]) for part in out]
+
+
 def using_art(target: str):
     """Use the head art for this Fia look when drawing its body."""
-    return extras.using(head=partial(fia_head_parts, look=LOOKS[target].head))
+    return extras.using(head=partial(_look_parts, look=LOOKS[target].head))
 
 
 def region_of(part: str) -> str:
@@ -228,7 +256,7 @@ def shroud_reach(u: float) -> Tuple[float, float]:
 
 
 #: Swirl colours: the void's black, edged in its white.
-SWIRL_CORE = (14, 14, 17, 255)
+SWIRL_CORE = (14, 14, 14, 255)
 SWIRL_RIM = (244, 244, 244, 255)
 #: The swirl is painted this many times larger and reduced, for clean edges.
 SUPERSAMPLE = 3
@@ -367,14 +395,32 @@ def shroud(sil: Silhouette, frame: Image.Image, filled: float, amount: float) ->
     return out
 
 
-class FiaSheet(RiggedCharacter):
+class FiaPoseSheet(RiggedCharacter):
+    """Use the same Void field for pose previews and published frames."""
+    def __init__(self, rigs, rows, mirrored=None, *, target):
+        super().__init__(rigs, rows, mirrored)
+        self.target=target
+
+    def body_frame(self, animation, frame_idx, frame_count):
+        return super().render_frame(animation, frame_idx, frame_count)
+
+    def render_frame(self, animation, frame_idx, frame_count):
+        body=self.body_frame(animation,frame_idx,frame_count)
+        base=self.publication.mirror_of.get(animation,animation)
+        level=void_fx.VOID_LEVELS.get(self.target,0.)
+        return void_fx.compose(body,(frame_idx/max(1,frame_count))%1.,level,
+                               amount=void_fx.row_amount(base,frame_idx,frame_count),
+                               mirrored=animation!=base)
+
+
+class FiaSheet(FiaPoseSheet):
     """Her rigs as sheet rows, and the ``transform`` row: the hybrid rig
     under a swirl of the void (:func:`swirl_layers`)."""
 
     def __init__(self, rigs: Dict[str, Path], rows: Sequence[str], transform_rig: Path, order: Sequence[str],
                  target: str = "fia_void", *, mirrored: Optional[Dict[str, Path]] = None,
                  mirrored_transform: Optional[Path] = None) -> None:
-        super().__init__(rigs, rows, mirrored)
+        super().__init__(rigs, rows, mirrored, target=target)
         from ...authoring.rigdoc import RigDocument
 
         self.transform = RigDocument.load(transform_rig)
@@ -417,7 +463,8 @@ class FiaSheet(RiggedCharacter):
         mirrored = animation == MIRRORED_ROW.format("transform")
         if animation != "transform" and not mirrored:
             return super().render_frame(animation, frame_idx, frame_count)
-        u = (frame_idx % TRANSFORM_FRAMES) / (TRANSFORM_FRAMES - 1)
+        t = (frame_idx % TRANSFORM_FRAMES) / (TRANSFORM_FRAMES - 1)
+        u = t
         if self.leaving:
             # The void's taking, backwards: at ``u`` she is as the taking
             # has her at ``1 - u``, with the regions it has not reached yet
@@ -439,6 +486,24 @@ class FiaSheet(RiggedCharacter):
         if filled > 0.0 and amount > 0.01:
             rigdoc.composite_layer(canvas, shroud(sil, body, filled, amount), (0, 0), name="swirl_shroud")
         rigdoc.composite_layer(canvas, front, (0, 0), name="swirl_front")
+        # Aura is a separate composited layer. Ease from the source level to
+        # the destination after/before the shroud, rather than popping it on
+        # when a runtime swaps the animation row back to idle.
+        source = void_fx.VOID_LEVELS.get(LOOKS[self.target].transform_from,0.)
+        dest = void_fx.VOID_LEVELS.get(self.target,0.)
+        if source or dest:
+            canvas_out=Image.new('RGBA',canvas.size)
+            if source and not dest:
+                level, amount = source, 1.-smoothstep_between(0.,.29,t)
+            elif dest and not source:
+                level, amount = dest, smoothstep_between(.68,1.,t)
+            else:
+                level, amount = source+(dest-source)*smoothstep_between(.48,.91,t), 1.
+            back,front=void_fx.field(body,t,level,amount=amount)
+            rigdoc.composite_layer(canvas_out,back,name='void_field_back')
+            rigdoc.composite_canvas(canvas_out,canvas)
+            rigdoc.composite_layer(canvas_out,front,name='void_field_front')
+            canvas=canvas_out
         return rigdoc.mirrored_canvas(canvas) if mirrored else canvas
 
 
@@ -462,9 +527,10 @@ DESCRIPTIONS = {
             "treat the player with kindness."),
     "fia_touched": ("Fia with the void's first traces on her: a white streak in her hair, her hands gone black and the "
                     "black creeping up her forearms with white edging. More power, subtle changes."),
+    "fia_descent_void": "Fia in Descent Void: a stronger luminous monochrome field, expanded swept hair and spatial-collapse rings. An optional visual form; story and combat integration are separate.",
     "fia_void": ("Fia embraced by the void: the same woman drawn in the void's black and white. The same headwrap remains in silhouette. Her skin and clothes "
-                 "are black edged in white, her hair is white with the same swept ponytail and outlined lock, her eyes are "
-                 "white, and her coat comes apart at the hem. A temporary, dangerous state of great power."),
+                 "are black edged in white, her swept black ponytail has white streaks and a luminous forelock, her eyes are "
+                 "white, her coat comes apart at the hem, and an animated geometric Void field rises around her. A temporary, dangerous state of great power."),
 }
 
 
@@ -556,7 +622,7 @@ def prepare_pose(target: str, spec: CharacterSpec, row: str, out_dir: Path) -> R
                                 library=library, clips_by_view=demand, include_mirror=row != base or base in COMPOSED)
     if base == "transform":
         return _with_transforms(target, files, (), out_dir)
-    return RiggedCharacter(files.rigs, (base,), files.mirrored_rigs)
+    return FiaPoseSheet(files.rigs, (base,), files.mirrored_rigs, target=target)
 
 
 def _pose_inputs(target: str, row: str) -> Sequence[Path]:
@@ -566,6 +632,15 @@ def _pose_inputs(target: str, row: str) -> Sequence[Path]:
     spec = load_spec(previous)
     paths = (DATA / LOOKS[previous].spec_file,)
     return paths + ((overlay_path(spec.overlay),) if spec.overlay else ())
+
+
+def _void_body_box(size):
+    # Measured from the pre-polish idle in the reconstructed authoring
+    # revision, before decorative hair and aura. Keep feet and game-scale
+    # body extent fixed while the visual frame grows. Coordinates are in the
+    # uncropped 384 x 512 rig frame, and scale with its render resolution.
+    w,h=size
+    return tuple(round(v*s) for v,s in zip((142,267,224,497),(w/384,h/512,w/384,h/512)))
 
 
 def _make(target: str):
@@ -588,6 +663,8 @@ def _make(target: str):
             auto_crop=True,
             crop_margin=4,
             actor_metadata=_metadata(target),
+            body_metrics_fn=(lambda fw,fh: body_metrics_for_box(
+                _void_body_box(sheet.frame_size()),*sheet.frame_size())) if target in void_fx.VOID_LEVELS else None,
             sheet_tuning={"collision_scale": 1.7},
             mirror_of=sheet.mirror_of() or None,
             track_parents=sheet.track_parents,
@@ -599,15 +676,22 @@ def _make(target: str):
 
     def render_canonical(out_dir: str | Path, **opts) -> Path:
         del opts
+        if target in void_fx.VOID_LEVELS:
+            from tempfile import TemporaryDirectory
+            from ...authoring.sheet_build import write_canonical
+            with TemporaryDirectory(prefix=f'{target}-idle-') as scratch:
+                sheet=prepare_pose(target,load_spec(target),'idle',Path(scratch))
+                return write_canonical(target,sheet.rows(),sheet.render_frame,Path(out_dir),frame_size=sheet.frame_size())
         with using_art(target):
             return write_idle_canonical(target, load_spec(target), Path(out_dir), clips=fia_clips)
 
     return {"render": render, "render_canonical": render_canonical, "actor_metadata": lambda: _metadata(target),
             "pose_preview": PosePreview(DATA / LOOKS[target].spec_file, partial(pose_rows, target), partial(prepare_pose, target),
                                         partial(_pose_inputs, target)),
-            "data": [DATA / look.spec_file for look in LOOKS.values()] + [overlay_path(t) for t in LOOKS]
+            "data": [DATA / look.spec_file for look in LOOKS.values()] + [overlay_path(load_spec(t).overlay) for t in LOOKS if load_spec(t).overlay]
             + [expression_profile_path("fia"), Path(__file__).with_name("_fia_head_art.py"),
-               Path(__file__).with_name("_fia_head.py"), Path(__file__).with_name("_fia_fighter.py")]}
+               Path(__file__).with_name("_fia_head.py"), Path(__file__).with_name("_fia_fighter.py"),
+               Path(__file__).with_name("_fia_void_fx.py")]}
 
 
 TARGETS = {target: _make(target) for target in LOOKS}

@@ -20,6 +20,8 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 import sys
+import xml.etree.ElementTree as ET
+from functools import lru_cache
 from pathlib import Path
 from typing import List, Sequence, Tuple, Union
 
@@ -313,10 +315,10 @@ def wrist_cuff(c, view):
 LOOKS["fia_touched"] = dict(LOOKS["fia"], streaked=True, touched=True, creep="#16171b", creep_edge="#f4f4f4", white="#f6f6f6")
 
 LOOKS["fia_void"] = dict(
-    LOOKS["fia"], void=True, streaked=True, ink="#050506", hair="#f2f2f2", hair_dark="#9a9a9e", hair_light="#ffffff", streak="#ffffff",
-    streak_shade="#a0a0a0", cuff="#0b0b0c", cuff_dark="#3a3a3e", leather="#0b0b0c", leather_dark="#000000", leather_light="#26262a",
-    brass="#f4f4f4", steel="#e6e6e8", steel_dark="#8a8a8e", steel_light="#ffffff", wrap="#0b0b0c", glow="#ffffff", band="#0b0b0c",
-    band_dark="#000000", band_light="#8e8e94", white="#f6f6f6",
+    LOOKS["fia"], void=True, streaked=True, ink="#050505", hair="#f2f2f2", hair_dark="#9a9a9a", hair_light="#ffffff", streak="#ffffff",
+    streak_shade="#a0a0a0", cuff="#0b0b0b", cuff_dark="#3a3a3a", leather="#0b0b0b", leather_dark="#000000", leather_light="#262626",
+    brass="#f4f4f4", steel="#e6e6e6", steel_dark="#8a8a8a", steel_light="#ffffff", wrap="#0b0b0b", glow="#ffffff", band="#0b0b0b",
+    band_dark="#000000", band_light="#8e8e8e", white="#f6f6f6",
 )
 #: The void's outline on its black pieces: white, as the family's ink.
 
@@ -693,23 +695,31 @@ def coat_panel_art(c, at, view, side, lower):
     """
     void = c.get('void', False)
     ink = outline_ink(c)
-    base = ('#101012' if side == 'near' else '#09090a') if void else ('#ae9064' if side == 'near' else '#9b7d55')
-    shadow = '#29292b' if void else ('#866b49' if side == 'near' else '#755c40')
-    light = '#555557' if void else '#d0b386'
-    seam = '#777779' if void else '#69523a'
+    base = ('#101010' if side == 'near' else '#090909') if void else ('#ae9064' if side == 'near' else '#9b7d55')
+    shadow = '#292929' if void else ('#866b49' if side == 'near' else '#755c40')
+    light = '#555555' if void else '#d0b386'
+    seam = '#777777' if void else '#69523a'
     start, end = (.43, 1.0) if lower else (0.0, .65)
     steps = [scalar_lerp(start, end, i / 5) for i in range(6)]
     # Taper the concealed overlap: the edge does not jut out when bending.
     def p(u, x):
         inset = .06 * max(0, 1 - (u - start) / .17) if lower else 0
-        return at(u, scalar_lerp(inset, 1-inset, x))
+        q=at(u, scalar_lerp(inset, 1-inset, x))
+        if void:
+            # Retain the belt and articulated hem pivot. Broaden the lower
+            # skirt around the original loft so both sides read as a duster
+            # caught in a rising field, rather than trousers with thin tabs.
+            center=at(u,.5)
+            widen=1+.28*u*u
+            q=(center[0]+(q[0]-center[0])*widen,q[1])
+        return q
     left = [p(u, 0) for u in steps]
     right = [p(u, 1) for u in steps]
     if lower and void:
         # Curved tongues with varied lengths and directions, instead of
         # attaching a second strip of regular triangles to a finished hem.
         hem = []
-        for frac, extra, drift in ((0,0,0),(.09,9,-2),(.16,26,-6),(.26,13,-4),(.34,3,0),(.47,19,-3),(.53,32,-5),(.63,11,1),(.74,5,0),(.84,21,4),(.93,11,2),(1,0,0)):
+        for frac, extra, drift in ((0,0,0),(.07,13,-4),(.16,43,-12),(.28,14,-5),(.36,5,0),(.46,25,-4),(.54,49,-7),(.65,14,1),(.74,5,0),(.86,36,10),(.94,10,3),(1,0,0)):
             x, y = p(end, frac)
             hem.append((x+drift,y+extra) + (('c',) if frac in (.16,.53,.84) else ()))
     elif lower:
@@ -722,6 +732,18 @@ def coat_panel_art(c, at, view, side, lower):
     # Long soft folds share their positions at the hinge in both pieces.
     out.append(el(path([p(u,.08) for u in steps] + [p(u,.28) for u in reversed(steps)]), shadow))
     out.append(el(path([p(u,.67) for u in steps] + [p(u,.78) for u in reversed(steps)]), light, opacity=.40))
+    if void:
+        # A bright tapered flow line follows each actual coat panel; it is
+        # not a frame-space sticker. The upper and lower sections overlap.
+        if lower:
+            for u,x,wide in ((.49,.18,.14),(.53,.60,.11)):
+                q = p(1.,x+.10)
+                ribbon = [p(u,x),p(.73,x-.07),p(.88,x-.02),
+                          (q[0]-3,q[1]+17,'c'),p(.90,x+.10),p(.74,x+wide),p(u,x+wide)]
+                out.append(el(path(ribbon), '#f1f1f1'))
+        else:
+            out.append(el(path([p(.08,.16),p(.27,.12),p(.46,.23),p(.63,.25),
+                                p(.48,.32),p(.24,.22)], tension=.32),'#bcbcbc'))
     # Draw exterior edge lines but not the top/bottom articulation seam.
     if lower:
         out.append(el(path(left[:-1]+hem+list(reversed(right[:-1])), closed=False), 'none', ink, W))
@@ -738,7 +760,7 @@ def coat_panel_art(c, at, view, side, lower):
             a,b = p(.37,0),p(.37,1)
             w = min(12.0, max(6.0, (b[0]-a[0])*.31))
             h = 12.0
-            pocket_fill = '#171719' if void else '#987b54'
+            pocket_fill = '#171717' if void else '#987b54'
             pocket_ink = ink if void else seam
             out += inked(path([(x-w,y-h),(x+w,y-h),(x+w,y+6),(x+w*.65,y+h),(x-w*.65,y+h),(x-w,y+6)]),pocket_fill,pocket_ink,1.5)
             out += inked(path([(x-w-1,y-h-1),(x+w+1,y-h-1),(x+w,y-h+6),(x,y-h+9),(x-w,y-h+6)]),base,pocket_ink,1.4)
@@ -746,6 +768,23 @@ def coat_panel_art(c, at, view, side, lower):
             out.append(el(path([(x-w+3,y-h+10),(x-w+3,y+5),(x-w*.55,y+h-3)],closed=False),'none',light,1.0))
     out.append(el(path([p(u,.91) for u in steps], closed=False), 'none', light, 1.4))
     return out
+
+
+@lru_cache(maxsize=1)
+def shared_coat_pivots():
+    """The normal Fia overlay is the shared garment-rig reference.
+
+    Different outer finishes or flare values can change a computed loft
+    by a fraction of a centimeter. A hybrid transformation, however,
+    requires the same coat attachment joints in every look. Keep the
+    authored reference pivots even when the Void silhouette changes.
+    """
+    ref=ET.parse(OVERLAYS / 'fia.overlay.svg').getroot()
+    return {(cell.get('data-view'), cell.get('data-figure')=='mirrored',
+             group.get('data-overlay-bone')):
+            tuple(map(float, group.get('data-overlay-pivot').split()))
+            for cell in ref for group in cell
+            if (group.get('data-overlay-bone') or '').endswith(('coat','coat_hem'))}
 
 
 def coat_groups(c, fig, dv, J):
@@ -757,6 +796,10 @@ def coat_groups(c, fig, dv, J):
         at, root, hem = coat_sections(fig, view, dv.joints['waist'], side)
         name = f'{side}_skirt__outer'
         bone = f'{side}_coat'
+        if c.get('void') or c.get('touched'):
+            shared=shared_coat_pivots()
+            root=shared[view.key,view.mirrored,bone]
+            hem=shared[view.key,view.mirrored,f'{bone}_hem']
         z = 32.5 if side == 'near' else (5.4 if abs(view.s) > .5 and view.c >= 0 else 32.0)
         groups += [
             group(name,'replace','waist','trunk trunk',J['waist'],

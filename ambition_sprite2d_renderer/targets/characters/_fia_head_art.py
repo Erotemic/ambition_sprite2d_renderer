@@ -41,17 +41,19 @@ class Palette:
     pupil: str = '#2b1b17'
     freckle: str = '#a26046'
     void: bool = False
+    descent: bool = False
 
 NORMAL = Palette()
 TOUCHED = replace(NORMAL, lock='#f5eddf', lock_shade='#c6b9a8')
-VOID = replace(NORMAL, ink='#f1f1f1', skin='#19191b', shade='#29292c',
-               deep='#37373a', light='#242426', blush='#252528', mouth='#e1e1e1',
-               lip='#77777a', hair='#f7f7f5', hair_dark='#c6c6c8',
-               hair_mid='#dfdfe0', hair_light='#ffffff', lock='#f7f7f5',
-               lock_shade='#d0d0d2', cloth='#222225', cloth_dark='#101012',
-               cloth_light='#454548', stitch='#a4a4a5', sclera='#ffffff',
-               iris='#dddddd', pupil='#141415', freckle='none', void=True)
-LOOKS = {'normal': NORMAL, 'touched': TOUCHED, 'void': VOID}
+VOID = replace(NORMAL, ink='#f2f2f2', skin='#080808', shade='#171717',
+               deep='#292929', light='#1b1b1b', blush='#101010', mouth='#555555',
+               lip='#333333', hair='#090909', hair_dark='#030303',
+               hair_mid='#252525', hair_light='#eeeeee', lock='#f7f7f7',
+               lock_shade='#bcbcbc', cloth='#e8e8e8', cloth_dark='#464646',
+               cloth_light='#ffffff', stitch='#b8b8b8', sclera='#ffffff',
+               iris='#ffffff', pupil='#ffffff', freckle='none', void=True)
+DESCENT = replace(VOID, descent=True)
+LOOKS = {'normal': NORMAL, 'touched': TOUCHED, 'void': VOID, 'descent': DESCENT}
 
 class Drawing:
     """Minimal SVG vocabulary. Explicit cubic paths are the art source."""
@@ -93,7 +95,7 @@ class Drawing:
 
 
 def hair_ink(p: Palette) -> str:
-    return '#262327' if p.void else p.ink
+    return '#f2f2f2' if p.void else p.ink
 
 
 def shape(d: Drawing, path: str, fill: str, ink: str, width: float = 2.3) -> None:
@@ -131,6 +133,15 @@ def eye(d: Drawing, p: Palette, name: str, x: float, y: float,
     }
     outline, upper, lower, crease, rx, ry = designs[kind]
     d.group(f'translate({x} {y})')
+    if p.void:
+        # Nested vector glows survive the resvg and Cairo authoring paths.
+        # Leave the first path as the actual eye contour for the blink mask.
+        d.path(outline, '#ffffff')
+        for width, opacity in ((10, .09), (6, .18), (3, .42)):
+            d.path(outline, 'none', '#ffffff', width, extra=f'opacity="{opacity}"')
+        d.path(outline, '#ffffff')
+        d.end()
+        return
     d.path(outline, p.sclera)
     key = d.clip(name, outline)
     d.begin_clip(key)
@@ -162,7 +173,44 @@ def ear(d: Drawing, p: Palette, outer: str, inner: str, fold: str) -> None:
     d.path(fold, stroke=p.deep, width=1.6)
 
 
+def void_ponytail(d: Drawing, p: Palette, view: str) -> None:
+    """One bound hair mass, five swept locks. Coordinates relative to the
+    existing ponytail root; the motion rig never needs a new attachment."""
+    roots = {'front': (180,77), 'front_3q': (160,89), 'side': (160,88),
+             'back_3q': (190,86), 'back': (185,86)}
+    x,y=roots[view]
+    wide = 0.84 if view in ('front','back') else 1.0
+    # Descent is a true visual variant, not a new skeleton. Lengthen the
+    # fan around its root while keeping the same attachment.
+    length = 1.30 if p.descent else 1.0
+    d.layer('ponytail')
+    d.group(f'translate({x} {y}) scale({wide*length} {length})')
+    locks = (
+      ('M10 10 C-13 4 -31 -21 -64 -43 C-91 -61 -117 -49 -148 -57 C-116 -66 -116 -95 -77 -96 C-36 -96 -5 -56 10 10 Z',
+       'M-145 -57 C-112 -78 -96 -90 -74 -87 C-37 -83 -15 -44 -2 -11 C-33 -54 -65 -76 -97 -67 Q-125 -55 -145 -57 Z'),
+      ('M10 6 C-10 -25 -15 -69 -39 -90 C-49 -100 -65 -103 -81 -108 C-42 -120 -12 -108 9 -86 C29 -61 21 -18 10 6 Z',
+       'M-75 -109 C-44 -116 -19 -99 -6 -81 C14 -48 10 -26 9 -13 C3 -48 -18 -98 -75 -109 Z'),
+      ('M9 9 C-14 -8 -42 -44 -80 -36 C-116 -29 -135 -5 -158 -12 C-127 -15 -124 -54 -91 -65 C-41 -80 -6 -39 9 9 Z',
+       'M-155 -12 C-130 -30 -123 -48 -90 -55 C-54 -63 -27 -36 -15 -15 C-58 -48 -83 -49 -115 -31 Q-135 -15 -155 -12 Z'),
+      ('M7 15 C-16 3 -45 -15 -69 2 C-91 20 -103 45 -136 49 C-113 36 -117 10 -97 -9 C-61 -45 -17 -30 7 15 Z',
+       'M-132 47 C-109 23 -103 3 -82 -9 C-46 -31 -16 -10 -4 5 C-38 -18 -63 -5 -89 14 Q-113 42 -132 47 Z'),
+      ('M14 9 C4 0 -10 -11 -32 2 C-52 14 -57 41 -82 62 C-70 37 -88 22 -69 -2 C-47 -29 -5 -24 14 9 Z',
+       'M-79 57 C-70 28 -60 9 -38 -2 C-18 -11 -3 -4 6 8 C-15 -5 -38 9 -48 27 Q-64 51 -79 57 Z'),
+    )
+    for n,(outer,highlight) in enumerate(locks):
+        shape(d,outer,p.hair if n%2==0 else p.hair_dark,'#eeeeee',2.25)
+        d.path(highlight, '#ffffff' if n in (1,2) or p.descent else '#666666')
+    # A long returning lock on Descent, connected to the same root.
+    if p.descent:
+        shape(d,'M7 8 C-17 -6 -44 14 -44 39 C-47 62 -62 86 -95 91 C-75 72 -77 43 -62 18 C-43 -11 -14 -19 7 8 Z','#090909','#ffffff',2.3)
+        d.path('M-92 89 C-69 62 -66 43 -52 24 C-33 0 -10 -8 3 6 C-20 2 -42 26 -50 47 Q-60 82 -92 89 Z','#ffffff')
+    d.end(); d.end()
+
+
 def ponytail_3q(d: Drawing, p: Palette) -> None:
+    if p.void:
+        void_ponytail(d,p,'front_3q')
+        return
     d.layer('ponytail')
     # The silhouette comprises long, tapered, folded locks, not a spiky blob.
     strand(d, 'M149 120 C112 133 89 163 59 156 C73 146 78 131 74 119 C48 128 29 124 17 112 C47 111 58 96 61 82 C36 87 20 89 9 82 C42 72 45 46 72 34 C94 23 114 25 130 39 C125 25 110 18 99 17 C126 9 148 24 159 43 C183 53 187 78 171 105 Z', p)
@@ -221,8 +269,8 @@ def face_3q(d: Drawing, p: Palette) -> None:
     eye(d,p,'eye-far',240,169,'far',-1.2)
     d.layer("brows")
     # Tapered brow silhouettes, with the far brow foreshortened by the turn.
-    d.path('M176 155 Q187 146 199 150 Q210 152 217 159 L213 162 Q192 154 176 158 Z',p.hair_dark if not p.void else p.hair)
-    d.path('M230 155 Q238 150 245 152 L250 157 Q242 154 231 159 Z',p.hair_dark if not p.void else p.hair)
+    d.path('M176 155 Q187 146 199 150 Q210 152 217 159 L213 162 Q192 154 176 158 Z',p.hair_dark if not p.void else p.deep)
+    d.path('M230 155 Q238 150 245 152 L250 157 Q242 154 231 159 Z',p.hair_dark if not p.void else p.deep)
     d.end(); d.end(); d.end()
     d.layer('nose-mouth')
     d.begin_clip(clip)
@@ -230,10 +278,10 @@ def face_3q(d: Drawing, p: Palette) -> None:
     # The far cheek remains visible to their right. Avoid a full outlined
     # nose triangle: most of the volume comes from the two planes above.
     d.path('M229 174 Q228 181 230 185',
-           stroke=p.deep if not p.void else '#79797c',width=0.95,extra='opacity="0.65"')
-    d.path('M231 192 Q234 189.8 237.5 192 Q234 191.6 232 193 Z',p.deep if not p.void else '#d0d0d0')
+           stroke=p.deep if not p.void else '#353535',width=0.95,extra='opacity="0.65"')
+    d.path('M231 192 Q234 189.8 237.5 192 Q234 191.6 232 193 Z',p.deep if not p.void else '#444444')
     d.path('M241 193.5 Q243.5 192 244 190',
-           stroke=p.deep if not p.void else '#b8b8ba',width=1.1)
+           stroke=p.deep if not p.void else '#444444',width=1.1)
     d.layer('mouth')
     # At rest the mouth wraps across the facial midline; the short far
     # half turns away and ends well inside the cheek silhouette.
@@ -292,6 +340,9 @@ def svg_document(fragment: str, width: int = ART_WIDTH, height: int = SIZE, scal
 
 
 def ponytail_front(d: Drawing, p: Palette) -> None:
+    if p.void:
+        void_ponytail(d,p,'front')
+        return
     d.layer('ponytail')
     strand(d,'M171 91 C140 103 114 99 94 115 C94 100 101 85 115 73 C91 79 78 88 69 91 C77 66 95 46 117 39 Q109 28 90 25 C120 13 147 21 166 36 C185 22 208 34 215 57 Q216 75 197 91 Z',p)
     strand(d,'M177 71 C156 37 128 30 104 44 C84 57 76 75 69 91 C93 74 114 61 135 61 C156 60 166 63 177 71 Z',p,p.hair_mid)
@@ -339,13 +390,13 @@ def face_front(d: Drawing, p: Palette) -> None:
     eye(d,p,'eye-left',160,171,'front',0.3)
     eye(d,p,'eye-right',209,171,'front',-0.2)
     d.layer('brows')
-    b=p.hair_dark if not p.void else p.hair
+    b=p.hair_dark if not p.void else p.deep
     d.path('M141 158 Q152 148 166 152 L177 160 L172 162 Q156 154 141 161 Z',b)
     d.path('M192 160 Q203 150 217 152 Q224 154 229 158 L229 161 Q210 155 196 162 Z',b)
     d.end(); d.end()
     d.layer('nose-mouth')
-    d.path('M179 174 Q176 185 179 190',stroke=p.deep if not p.void else '#8d8d90',width=1.1)
-    d.path('M177 195 Q180 192 182 194 M188 194 Q191 192 194 195',stroke=p.deep if not p.void else '#a9a9aa',width=1.45)
+    d.path('M179 174 Q176 185 179 190',stroke=p.deep if not p.void else '#3e3e3e',width=1.1)
+    d.path('M177 195 Q180 192 182 194 M188 194 Q191 192 194 195',stroke=p.deep if not p.void else '#484848',width=1.45)
     d.path('M181 197 Q185 200 190 197',stroke=p.shade,width=1.0)
     d.layer('mouth')
     d.path('M167 215 Q176 211 185 214 Q195 211 204 212 Q197 218 185 218 Q175 218 167 215 Z',p.lip)
@@ -384,6 +435,9 @@ def draw_front(d: Drawing,p: Palette) -> None:
 
 
 def ponytail_side(d: Drawing,p: Palette) -> None:
+    if p.void:
+        void_ponytail(d,p,'side')
+        return
     d.layer('ponytail')
     strand(d,'M151 112 C121 132 98 163 69 164 C81 148 87 135 88 121 C63 137 38 141 19 132 C43 124 51 114 58 96 Q26 104 12 92 C40 87 47 68 64 51 C87 26 115 23 137 40 Q129 25 112 18 C140 14 161 32 169 54 Q194 79 171 105 Z',p)
     strand(d,'M155 79 C135 40 105 31 76 50 C51 65 41 88 12 92 C40 101 70 81 88 65 Q122 43 155 79 Z',p,p.hair_mid)
@@ -435,12 +489,12 @@ def face_side(d: Drawing,p: Palette) -> None:
     d.begin_clip(clip)
     eye(d,p,'eye',230,170,'side',0.3)
     d.layer('brows')
-    d.path('M215 157 Q227 149 238 152 Q244 153 246 157 L243 160 Q228 154 216 160 Z',p.hair_dark if not p.void else p.hair)
+    d.path('M215 157 Q227 149 238 152 Q244 153 246 157 L243 160 Q228 154 216 160 Z',p.hair_dark if not p.void else p.deep)
     d.end(); d.end(); d.end()
     d.layer('nose-mouth')
     d.begin_clip(clip)
-    d.path('M250 194 Q254 190.8 259 193 Q255 193 253 195 Z',p.deep if not p.void else '#c6c6c8')
-    d.path('M248 192 Q247 196 251 197',stroke=p.deep if not p.void else '#88888a',width=1.05,extra='opacity="0.72"')
+    d.path('M250 194 Q254 190.8 259 193 Q255 193 253 195 Z',p.deep if not p.void else '#444444')
+    d.path('M248 192 Q247 196 251 197',stroke=p.deep if not p.void else '#444444',width=1.05,extra='opacity="0.72"')
     d.layer('mouth')
     d.path('M232 213 Q239 211 246 210 Q251 208 256 209.5 L257 212 Q253 215 245 216 Q238 216 232 213 Z',p.lip,extra='opacity="0.78"')
     d.path('M232 213 C239 215 249 213.5 257 211.8',stroke=p.mouth,width=1.65)
@@ -541,6 +595,9 @@ def draw_back(d: Drawing,p: Palette, *, three_quarter: bool=False) -> None:
     rear_tie(d,p,three_quarter)
     # Ponytail is in front of the crown when viewed from behind, and ends
     # above the lower tie. It is an independently paintable piece.
+    if p.void:
+        void_ponytail(d,p,'back_3q' if three_quarter else 'back')
+        return
     d.layer('ponytail')
     if three_quarter:
         strand(d,'M182 85 C163 69 138 56 119 66 Q91 83 70 78 Q82 66 88 52 Q69 54 60 43 Q93 42 112 24 Q145 10 166 38 C169 24 166 16 158 10 Q198 14 200 54 C214 69 203 91 190 108 Q183 129 168 142 Q173 123 168 111 Q152 123 129 124 Q151 108 151 94 Q136 103 119 99 Q138 91 145 78 Z',p)

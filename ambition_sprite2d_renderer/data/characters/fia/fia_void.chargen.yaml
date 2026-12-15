@@ -3,7 +3,7 @@
 # and white (chargen family `void`). Concept art:
 # assets/concept_art/character-concepts/Fia ("Void Form"); the void is black and
 # white, never the purple of some of those sheets (Jon, 2026-11-25). Her
-# overlay (data/overlays/fia_void.overlay.svg) draws her white hair loose, her
+# overlay (data/overlays/fia_void.overlay.svg) draws her black-and-white hair, her
 # white eyes and the coat coming apart into the void.
 schema: ambition-chargen-v1
 name: Fia (void)
@@ -46,29 +46,29 @@ hair:
   style: ponytail
   facial: none
 palette:
-  skin: '#1a1a1d'
-  hair: '#f2f2f2'
+  skin: '#1a1a1a'
+  hair: '#090909'
   eyes: '#ffffff'
 outfit:
   top: shirt
   top_fit: regular
   sleeves: rolled
   neckline: collar
-  top_color: '#111113'
+  top_color: '#111111'
   tucked: true
   outer: coat
   outer_cut: workwear
   outer_length: knee
-  outer_color: '#0b0b0c'
+  outer_color: '#0b0b0b'
   outer_open: true
   outer_flare: 0.6
   bottom: trousers
-  bottom_color: '#141416'
+  bottom_color: '#141414'
   shoes: boots
   shoe_style: chunky
   fit: baggy
   gloves: fingerless
-  shoe_color: '#0e0e10'
+  shoe_color: '#0e0e0e'
   hat: none
   accessories: [belt]
   accent_color: '#f4f4f4'
