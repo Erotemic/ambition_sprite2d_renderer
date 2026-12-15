@@ -12,6 +12,7 @@ def attack_clip(name, frames, ms, keys, category="attack"):
     return Clip(name, frames, ms, False, [(i/(frames-1), p) for i,p in keys], category=category)
 
 FIGHTER_ROWS = (
+    "jump_squat", "double_jump",
     "air_forward", "air_back", "air_up", "air_down", "dash_attack",
     "smash_forward", "smash_up", "smash_down", "grab", "pummel",
     "throw_forward", "throw_back", "throw_up", "throw_down", "taunt",
@@ -23,9 +24,55 @@ FIGHTER_ROWS = (
 )
 
 
+def jump_clips(kit):
+    right, left = "right", "left"
+    extension = kit.air(
+        lean=6, head=(-12, 0), face="determined",
+        rh=kit.hand(right, .39, -.84, .18), lh=kit.hand(left, -.33, .67, .20),
+        rf=kit.bfoot(right, .12, .94, .06, toe=22),
+        lf=kit.bfoot(left, -.32, .91, .07, toe=34),
+    )
+    drive = kit.air(
+        lean=14, head=(-10, 0), face="determined",
+        rh=kit.hand(right, .60, -.20, .24), lh=kit.hand(left, -.21, .60, .32),
+        rf=kit.bfoot(right, .48, .42, .08, toe=12),
+        lf=kit.bfoot(left, -.32, .78, .08, toe=31),
+    )
+    balance = kit.air(
+        lean=3, head=(3, 0), face="determined",
+        rh=kit.hand(right, .31, .58, .37), lh=kit.hand(left, -.17, .67, .40),
+        rf=kit.bfoot(right, .24, .77, .07, toe=5),
+        lf=kit.bfoot(left, -.13, .85, .09, toe=15),
+        open_right=1., open_left=1.,
+    )
+    tuck = kit.air(
+        lean=18, head=(12, 0), face="determined",
+        rh=kit.hand(right, .36, .44, .20), lh=kit.hand(left, .31, .49, .22),
+        rf=kit.bfoot(right, .44, .36, .06, toe=18),
+        lf=kit.bfoot(left, .28, .42, .10, toe=24),
+    )
+    return {
+        "jump": attack_clip("jump", 8, 42, [
+            (0, extension), (2, drive), (6, balance), (7, balance),
+        ], category="air"),
+        "double_jump": attack_clip("double_jump", 10, 34, [
+            (0, replace(drive, spin=10)),
+            (2, replace(tuck, spin=62)),
+            (4, replace(tuck, spin=165)),
+            (6, replace(tuck, spin=266)),
+            (8, replace(balance, spin=350)),
+            (9, replace(balance, spin=360)),
+        ], category="air"),
+    }
+
+
 def fighter_library(fig):
     clips = build_library(fig, walk_stride_scale=3.35, run_stride_scale=1.15)
     kit = Kit(fig)
+    clips.update(jump_clips(kit))
+    squat = clips["jump_squat"]
+    load, swing = (pose for _, pose in squat.keys[1:])
+    clips["jump_squat"] = replace(squat, ms=16, keys=[(0., load), (.5, load), (1., swing)])
     right, left = "right", "left"
     # Small, direct blow with a planted base and a visible return to guard.
     # Tap Check: active 66.7--116.7 ms. 8 x 31 ms, contact on frame 2 (62 ms).

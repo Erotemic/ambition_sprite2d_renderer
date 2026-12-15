@@ -660,6 +660,7 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
 FIA_DEFAULT_VIEW = "front_3q"
 FIA_PROFILE_ROWS = frozenset({
     "idle_side", "run", "run_stop", "dash", "dash_startup", "skid", "slide",
+    "double_jump",
     "wall_slide", "wall_jump", "wall_cling", "ledge_hang", "ledge_climb",
     "ledge_roll", "ledge_attack", "crawl", "tumble", "roll", "roll_back",
     "prone_face_up", "prone_face_down", "sleep", "getup_roll",
@@ -732,7 +733,7 @@ def motion_library(target, figure):
     # poses, not the void's (`VOID_LEVELS` gives it the field).
     library = (void_library(figure, descent=target == "fia_descent_void")
                if target in void_fx.VOID_LEVELS else build_library(figure))
-    rows = set(FIGHTER_ROWS) | FIA_TRAVEL_ROWS | {"attack", "attack_side", "jab", "attack_up",
+    rows = set(FIGHTER_ROWS) | FIA_TRAVEL_ROWS | {"jump", "attack", "attack_side", "jab", "attack_up",
                                 "attack_down", "air_neutral", "special"}
     if target in void_fx.VOID_LEVELS:
         rows.discard("taunt")  # keep the powered display pose
