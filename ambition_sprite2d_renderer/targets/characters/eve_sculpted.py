@@ -11,7 +11,7 @@ from pathlib import Path
 from ...chargen import extras, rig, sheets
 from ...chargen.body import build
 from ...chargen.face import face_channels
-from ...chargen.motion import Kit, Clip, build_library, library_clips, strike_keys
+from ...chargen.motion import Kit, Clip, build_library, library_clips, strike_keys, three_quarter_grounded
 from ...experiments.mallory_mesh import eve_chargen as art
 from . import _eve_prism_fx as prism
 from . import _eve_combat_cloth as cloth
@@ -52,7 +52,8 @@ def character_spec():
 # Keep fast travel, ledge/capture contact and full-body falls in profile.
 # Most self-contained attacks, charges and combat guards favor the face.
 QUARTER_ROWS = frozenset((
-    'jab','attack_side','attack_up','dash_attack',
+    # The dash attack stays in profile, as the dash does (Jon, 2026-12-14).
+    'jab','attack_side','attack_up',
     'smash_forward','smash_up','smash_down','air_neutral','air_forward',
     'air_back','air_up','air_down','special_neutral','special_side',
     'special_up','special_down','smash_charge','smash_charge_forward',
@@ -263,7 +264,7 @@ def motion_library(spec):
         if name in authored_ground or name in authored_air:
             keys=[(t,quarter_stance(p,name in authored_air)) for t,p in keys]
         lib[name]=replace(c,keys=keys,view='front_3q')
-    return lib
+    return three_quarter_grounded(lib)
 
 
 def _rows():

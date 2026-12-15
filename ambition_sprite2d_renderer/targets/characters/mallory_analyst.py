@@ -5,7 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 from ...chargen import rig,sheets
 from ...chargen.body import build
-from ...chargen.motion import library_clips
+from ...chargen.motion import library_clips, three_quarter_grounded
 from ...experiments.mallory_mesh import mallory_chargen as art
 from ...experiments.mallory_mesh.poised_motion import social_library
 from . import _mallory_combat as combat
@@ -18,7 +18,9 @@ def character_spec():
 
 def motion_library(spec):
     f=build(spec)
-    return combat.add_moves(f,social_library(f))
+    # Standing, walking and the grounded actions in 3/4; attacks, dash and
+    # air side-on (chargen.motion.THREE_QUARTER_GROUNDED).
+    return three_quarter_grounded(combat.add_moves(f,social_library(f)))
 
 ROWS=combat.rows(motion_library(character_spec()),(*sheets.TOWNSFOLK_ROWS,'talk_happy','talk_angry','think'))
 ACTOR_METADATA=sheets.actor_metadata(character_spec(),character_id='npc_mallory',description='Mallory, the calculating analyst in her base form.')

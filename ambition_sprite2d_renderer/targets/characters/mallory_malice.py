@@ -24,7 +24,7 @@ from ...chargen.drawkit import Part, SIDES, surface_polyline
 from ...chargen.garment import fitted_top, outer_shell
 from ...chargen.geometry import add3, lerp, scale3
 from ...chargen.limbs import arm_profile, calf_profile
-from ...chargen.motion import Kit, Clip, library_clips
+from ...chargen.motion import Kit, Clip, library_clips, three_quarter_grounded
 from ...chargen.svgout import El, FINE
 from ...experiments.mallory_mesh import mallory, mallory_chargen as base
 from ...experiments.mallory_mesh.rig_art import HeadFrame, append_head_parts, facial_layers
@@ -327,7 +327,8 @@ def motion_library(spec):
                       face='happy',vis='rest',blink=blink)
     lib['chaos_invocation']=Clip('chaos_invocation',16,80,False,[(0.,pose(0)),(.28,pose(.6)),(.63,pose(1)),(1.,pose(1))],view='front_3q',category='social')
     lib['transform']=power_fx.transform_clip(power_fx.MALICE,lib,k)
-    return probability.add_moves(fig,combat.add_moves(fig,lib))
+    # Heart of Gold builds on this library, so both forms stand and walk 3/4.
+    return three_quarter_grounded(probability.add_moves(fig,combat.add_moves(fig,lib)))
 
 
 ROWS = (*combat.rows(motion_library(character_spec()), ROWS), *probability.ROWS)

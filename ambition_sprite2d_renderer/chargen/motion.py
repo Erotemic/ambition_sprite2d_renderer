@@ -1728,10 +1728,60 @@ def library_clips(fig: Figure, view: View, doc: dict, names: Optional[Sequence[s
     return clips
 
 
+#: The grounded rows a fighter draws three-quarter on (Jon, 2026-12-14:
+#: characters drawn 3/4 read better on screen). Standing, walking, crouching,
+#: guarding, landing and the grounded flinches. Sprint, dash, the turnaround
+#: (a pivot reads in profile), the attacks (each has its own turn track),
+#: aerials, rolls and the ledge stay side-on.
+THREE_QUARTER_GROUNDED = frozenset({
+    "fight_idle", "idle_side", "walk", "fight_walk", "walk_stop",
+    "crouch", "crouch_start", "crouch_end", "crouch_walk",
+    "block", "parry", "shield_raise", "shield_hold", "shield_hit", "shield_release", "spot_dodge",
+    "land", "land_light", "land_hard", "jump_squat",
+    "hit", "hit_high", "hit_mid", "hit_low", "hurt",
+    "teeter", "teeter_start", "grab_hold", "pickup",
+})
+
+
+def quarter_stance(pose, airborne: bool = False):
+    """``pose`` restaggered for a front-quarter camera (eve_sculpted's rule).
+
+    Seen from the front quarter, a near forward foot projects onto the far rear
+    foot and the legs read as crossed. A grounded pose whose right (near) foot
+    leads takes the opposite stagger: near foot behind, far foot forward, a
+    little narrower. A pose whose feet are not both planted, or not both in
+    the air, is returned unchanged."""
+    feet = getattr(pose, "feet", None) or {}
+    if set(feet) != {"right", "left"}:
+        return pose
+    right, left = feet["right"], feet["left"]
+    if right.body != left.body or right.body != airborne:
+        return pose
+    if right.at[2] <= left.at[2]:
+        return pose
+    factor = 1.0 if airborne else 0.80
+    width = 1.0 if airborne else 0.70
+    return replace(pose, feet={
+        "right": replace(right, at=(right.at[0] * width, left.at[1], left.at[2] * factor), toe=left.toe, roll=left.roll),
+        "left": replace(left, at=(left.at[0] * width, right.at[1], right.at[2] * factor), toe=right.toe, roll=right.roll),
+    })
+
+
+def three_quarter_grounded(library: Mapping[str, Clip], view: str = "front_3q") -> Dict[str, Clip]:
+    """``library`` with its side-on :data:`THREE_QUARTER_GROUNDED` rows drawn
+    from ``view`` instead, their planted feet restaggered for it
+    (:func:`quarter_stance`). Timings are unchanged."""
+    out = dict(library)
+    for name, c in library.items():
+        if name in THREE_QUARTER_GROUNDED and c.view == "side":
+            out[name] = replace(c, view=view, keys=[(t, quarter_stance(p)) for t, p in c.keys])
+    return out
+
+
 def publish_views(fig: Figure, library: Optional[Mapping[str, Clip]] = None) -> Dict[str, str]:
     """The view the sprite sheet draws each clip from. A clip's view does not
     depend on the grip its items are posed for."""
     return {name: c.view for name, c in (build_library(fig) if library is None else library).items()}
 
 
-__all__ = ["GRIPS", "WEAPON_VARIANT_GRIPS", "Clip", "Kit", "build_library", "library_clips", "pose_at", "publish_views", "solve_clip"]
+__all__ = ["GRIPS", "THREE_QUARTER_GROUNDED", "WEAPON_VARIANT_GRIPS", "Clip", "Kit", "build_library", "library_clips", "pose_at", "publish_views", "quarter_stance", "solve_clip", "three_quarter_grounded"]

@@ -70,7 +70,7 @@ from ...authoring.secondary_motion import lagged_rotation_track
 from ...chargen import extras
 from ...chargen.body import Figure, build
 from ...chargen.geometry import VIEW_BY_KEY
-from ...chargen.motion import Clip, build_library, library_clips
+from ...chargen.motion import Clip, build_library, library_clips, three_quarter_grounded
 from ...chargen.overlay import path_of as overlay_path
 from ...chargen.face import expression_profile_path
 from ...chargen.preview import PosePreview
@@ -717,7 +717,9 @@ def normalize_fia_facing(library):
 
 
 def motion_library(target, figure):
-    fighter = fighter_library(figure)
+    # Standing, walking and the grounded actions in 3/4 on every look;
+    # attacks, dash and air side-on (chargen.motion.THREE_QUARTER_GROUNDED).
+    fighter = three_quarter_grounded(fighter_library(figure))
     if target == "fia":
         return normalize_fia_facing(fighter)
     # All looks use the same attack and travel choreography. Retain their
@@ -729,7 +731,7 @@ def motion_library(target, figure):
     if target in void_fx.VOID_LEVELS:
         rows.discard("taunt")  # keep the powered display pose
     library.update({name: fighter[name] for name in rows})
-    return normalize_fia_facing(library)
+    return normalize_fia_facing(three_quarter_grounded(library))
 
 
 def _rigs(target: str, out_dir: Path) -> CharacterFiles:
