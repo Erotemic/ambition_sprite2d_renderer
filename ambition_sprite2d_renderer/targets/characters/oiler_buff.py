@@ -43,7 +43,8 @@ BASE_ROWS += [('power_up', 6, 90)]
 ROWS = BASE_ROWS + [(oiler.MIRRORED.format(n), count, ms) for n,count,ms in BASE_ROWS]
 MIRROR_OF = {oiler.MIRRORED.format(n):n for n,_,_ in BASE_ROWS}
 CLIP_SOURCE = {**oiler.CLIP_SOURCE, 'power_up': ('oiler_front.rig.json', 'power_up'),
-               **{name: ('oiler_side.rig.json', name) for name in OWN_ROWS}}
+               # Brawler rows start with the side document's per-frame view schedule.
+               **{name: ('oiler_side.rig.json', name) for name in BRAWLER_ROWS}}
 ACTOR_METADATA = deepcopy(oiler.ACTOR_METADATA)
 ACTOR_METADATA['actor'] = {'character_id':'npc_oiler_buff','display_name':'Oiler (Max Power)'}
 ACTOR_METADATA['body']['mass_class'] = 'Heavy'

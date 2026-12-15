@@ -1046,12 +1046,26 @@ def _turnaround_clip(base: str, doc: dict, clips: dict) -> dict:
     return {"loop": False, "frames": 1, "duration_ms": 44, "channels": channels}
 
 
+def three_quarter_motion(doc: dict) -> tuple[dict, dict]:
+    """Solve the selected common motions on this view's own geometry."""
+    from ambition_sprite2d_renderer.targets.characters import oiler
+    candidates = {**_side_clips(doc), **vocabulary_clips(doc)}
+    selected = {name: clip for name, clip in candidates.items()
+                if name in oiler.THREE_QUARTER_ROWS}
+    for name, clip in selected.items():
+        _set_face(clip['channels'], FACE_OF.get(name, 'knowing'))
+    plants = {name: mode for name, mode in VOCABULARY_PLANT.items() if name in selected}
+    return selected, plants
+
+
 def seed_clips(view_name: str, doc: dict) -> dict:
     """A view's clips, each wearing its face (``FACE_OF``). A left view takes
     its right twin's clips: the same skeleton, his other side."""
     base = view_name.removesuffix("_left")
     if base == "three_quarter":
-        clips = {**_three_quarter_clips(doc), **_face_stills()}
+        motion, plants = three_quarter_motion(doc)
+        doc['frame'].setdefault('plant', {}).update(plants)
+        clips = {**_three_quarter_clips(doc), **_face_stills(), **motion}
     elif base == "front":
         clips = {**_front_clips(doc), **_face_stills()}
     elif base == "side":
@@ -1123,14 +1137,16 @@ def build_one(view_name: str, *, fresh: bool, art_only: bool = False) -> Path:
         # The grounded vocabulary rows put their lowest paint on his floor.
         generated["frame"]["plant"] = dict(VOCABULARY_PLANT)
     generated["clips"] = seed_clips(view_name, generated)
-    if view_name.removesuffix("_left") == "side":
+    if view_name.removesuffix("_left") in ("side", "three_quarter"):
         from oiler_caster_motion import caster_clips
         from ambition_sprite2d_renderer.targets.characters import oiler
         clips, plants = caster_clips(generated, {n:(c,ms) for n,c,ms in oiler.BASE_ROWS})
         for name, (clip, face) in clips.items():
-            generated["clips"][name] = clip
-            _set_face(clip["channels"], face)
-        generated["frame"]["plant"].update(plants)
+            if view_name.removesuffix('_left') == 'side' or name in oiler.THREE_QUARTER_ROWS:
+                generated['clips'][name] = clip
+                _set_face(clip['channels'], face)
+        generated['frame'].setdefault('plant', {}).update(
+            {name: mode for name, mode in plants.items() if name in generated['clips']})
     existing = {}
     if path.exists() and not fresh:
         existing = json.loads(path.read_text(encoding="utf8"))

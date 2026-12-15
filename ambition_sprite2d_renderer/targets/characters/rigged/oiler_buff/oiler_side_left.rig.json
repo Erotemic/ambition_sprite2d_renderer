@@ -4047,7 +4047,21 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "attack_down": {
    "loop": false,
@@ -6469,22 +6483,22 @@
     }
    },
    "views": [
-    "side",
-    "side",
-    "side",
-    "side",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
     "three_quarter",
     "front",
     "front",
     "front",
     "three_quarter",
-    "side",
-    "side",
-    "side",
-    "side",
-    "side",
-    "side",
-    "side"
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
    ]
   },
   "special": {
@@ -7780,7 +7794,23 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "hit": {
    "loop": false,
@@ -9929,7 +9959,17 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "dash_attack": {
    "loop": false,
@@ -12521,7 +12561,7 @@
     }
    },
    "views": [
-    "side",
+    "three_quarter",
     "front",
     "front",
     "front",
@@ -12531,10 +12571,10 @@
     "front",
     "front",
     "front",
-    "side",
-    "side",
-    "side",
-    "side"
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
    ]
   },
   "smash_down": {
@@ -13832,7 +13872,7 @@
     }
    },
    "views": [
-    "side",
+    "three_quarter",
     "front",
     "front",
     "front",
@@ -13841,11 +13881,11 @@
     "front",
     "front",
     "front",
-    "side",
-    "side",
-    "side",
-    "side",
-    "side"
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
    ]
   },
   "air_neutral": {
@@ -15141,7 +15181,23 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "air_forward": {
    "loop": false,
@@ -18346,7 +18402,19 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "air_down": {
    "loop": false,
@@ -19641,7 +19709,23 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "convergence": {
    "loop": false,
@@ -23336,20 +23420,20 @@
     }
    },
    "views": [
-    "side",
     "three_quarter",
     "three_quarter",
     "three_quarter",
     "three_quarter",
     "three_quarter",
     "three_quarter",
-    "side",
-    "side",
-    "side",
-    "side",
-    "side",
-    "side",
-    "side"
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
    ]
   },
   "special_down": {
@@ -24305,7 +24389,19 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "run": {
    "loop": true,
@@ -49759,7 +49855,17 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "grab_hold": {
    "loop": true,
@@ -50670,7 +50776,13 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "throw_forward": {
    "loop": false,
@@ -53195,7 +53307,17 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "throw_down": {
    "loop": false,
@@ -53980,7 +54102,17 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "grabbed": {
    "loop": true,
@@ -57521,14 +57653,14 @@
     }
    },
    "views": [
-    "side",
     "three_quarter",
     "three_quarter",
     "three_quarter",
-    "side",
-    "side",
-    "side",
-    "side"
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
    ]
   },
   "jab_3": {
@@ -58654,7 +58786,21 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "grab_dash": {
    "loop": false,
@@ -60904,7 +61050,23 @@
     "face_hurt_vis": {
      "const": 0.0
     }
-   }
+   },
+   "views": [
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter",
+    "three_quarter"
+   ]
   },
   "special_air_side": {
    "loop": false,

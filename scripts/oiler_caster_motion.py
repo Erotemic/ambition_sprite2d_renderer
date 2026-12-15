@@ -102,9 +102,9 @@ def caster_clips(doc, counts):
         [(.31,K(torso=16,head=6,y=10,near=Arm(25,.86),far=Arm(151,.86),nf=Foot(10),ff=Foot(-10))),(.50,K(torso=6,head=3,y=4,near=Arm(69,.78),far=Arm(112,.78),nf=Foot(6),ff=Foot(-6)))],plant='each')
     # Cog toss: the hand presents a small object, then flicks it outward.
     m=table['special']; release_at=_event(m,'Effect','smash.seeker')
-    cup=K(torso=-2,head=7,x=-1,near=Arm(-22,.58),far=Arm(68,.67),nf=Foot(4),ff=Foot(-4))
+    cup=K(torso=-2,head=7,x=-1,near=Arm(16,.87),far=Arm(68,.67),nf=Foot(4),ff=Foot(-4))
     flick=K(torso=9,head=-3,x=2,near=Arm(-13,.99),far=Arm(94,.8),nf=Foot(6),ff=Foot(-5))
-    add('special',cup,[],[(release_at*.60,K(torso=-5,head=2,near=Arm(-53,.76),far=Arm(76,.65),nf=Foot(4),ff=Foot(-4))), (release_at,flick),(release_at+.11,K(torso=4,head=-2,near=Arm(-24,.81),far=Arm(92,.82)))],face='thinking')
+    add('special',cup,[],[(release_at*.60,K(torso=-5,head=2,near=Arm(4,.94),far=Arm(76,.65),nf=Foot(4),ff=Foot(-4))), (release_at,flick),(release_at+.11,K(torso=4,head=-2,near=Arm(-24,.81),far=Arm(92,.82)))],face='thinking')
     # Pressure Burst: hold a valve gesture at the actual charge freeze point.
     m=table['special_side']; vent=_event(m,'Vfx','pressure_vent');
     held=K(torso=-5,head=5,x=-2,y=3,near=Arm(48,.50),far=Arm(-16,.85),nf=Foot(8),ff=Foot(-8))

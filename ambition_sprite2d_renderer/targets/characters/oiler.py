@@ -141,7 +141,7 @@ FIGHTER_ROWS: List[Tuple[str, int, int]] = [
     ("smash_charge", 4, 50),
     ("parry", 3, 50),
     ("dizzy", 6, 130),
-    # He turns through his views: profile, three-quarter, front, and round.
+    # He turns between the oblique idle views through the front.
     ("turnaround", 5, 44),
 ]
 #: Every row as he faces right; each has a `~mirrored` twin.
@@ -159,14 +159,25 @@ LEFT_SIDE_OF: Dict[str, str] = {
 #: three-quarter document); each is published as a portrait clip of that name.
 FACES = ("knowing", "pleased", "delighted", "surprised", "thinking", "stern", "worried", "hurt")
 
+# Front-oblique is the conversational, walking and casting default. Profile
+# stays available for speed, horizontal aerials, rolls, ledges and deliberate
+# side-on contact. This is presentation, not the direction of motion or hits.
+THREE_QUARTER_ROWS = frozenset({
+    "walk", "walk_stop", "jab", "attack_side", "attack_up", "attack_down",
+    "smash_forward", "smash_up", "smash_down", "special", "special_side",
+    "special_up", "special_down", "air_neutral", "air_up", "air_down",
+    "convergence", "taunt", "smash_charge", "crouch_start", "crouch",
+    "crouch_end", "shield_raise", "block", "shield_hit", "shield_release",
+    "parry",
+})
+
 # Animation -> (view document, clip inside that document).
 CLIP_SOURCE: Dict[str, Tuple[str, str]] = {
     "idle": ("oiler_three_quarter.rig.json", "idle"),
     "walk": ("oiler_side.rig.json", "walk"),
     "talk": ("oiler_front.rig.json", "talk"),
     "interact": ("oiler_three_quarter.rig.json", "interact"),
-    # Every fight row is SIDE view: a platform fighter is a side-on game, and it
-    # is the silhouette his walk already reads in.
+    # Profile fallback, overridden by the authored policy below.
     "attack_side": ("oiler_side.rig.json", "attack_side"),
     "attack_up": ("oiler_side.rig.json", "attack_up"),
     "attack_down": ("oiler_side.rig.json", "attack_down"),
@@ -190,24 +201,20 @@ CLIP_SOURCE: Dict[str, Tuple[str, str]] = {
     "taunt": ("oiler_side.rig.json", "taunt"),
     **{name: ("oiler_side.rig.json", name) for name, _frames, _ms in FIGHTER_ROWS if name != "turnaround"},
 }
+CLIP_SOURCE.update({name: ("oiler_three_quarter.rig.json", name)
+                    for name in THREE_QUARTER_ROWS})
 #: The ``turnaround`` row, frame by frame: (view document, mirrored), ending in
 #: the facing it is drawn for -- the game draws a turn in the NEW facing. Each
 #: view lends its ``turnaround`` still. The ``~mirrored`` twin turns the other
-#: way round, from his right profile to his left.
+#: way round, from his right oblique view to his left.
 TURN_VIEWS: List[Tuple[str, bool]] = [
-    ("oiler_side_left.rig.json", True),
+    ("oiler_three_quarter_left.rig.json", True),
     ("oiler_three_quarter_left.rig.json", True),
     ("oiler_front.rig.json", False),
     ("oiler_three_quarter.rig.json", False),
-    ("oiler_side.rig.json", False),
-]
-TURN_VIEWS_MIRRORED: List[Tuple[str, bool]] = [
-    ("oiler_side.rig.json", False),
     ("oiler_three_quarter.rig.json", False),
-    ("oiler_front.rig.json", False),
-    ("oiler_three_quarter_left.rig.json", True),
-    ("oiler_side_left.rig.json", True),
 ]
+TURN_VIEWS_MIRRORED = list(reversed(TURN_VIEWS))
 
 ACTOR_METADATA = {
     "actor": {"character_id": "npc_oiler", "display_name": "Oiler"},

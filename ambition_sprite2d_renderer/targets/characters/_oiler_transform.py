@@ -390,6 +390,28 @@ def _return_frame(u):
     return rigdoc.downsampled_canvas(canvas,(int(fr['width']*2),int((fr['height']+pad)*2)))
 
 
+def _power_pressure(frame, u):
+    """Transient pressure art, recorded as a separate flipbook part.
+
+    The effect shares the destination frame clock and does not change the
+    wardrobe, form transition or combat mechanics. The center stays clear.
+    """
+    from ..props import oiler_cast_vfx as fx
+    from . import oiler
+    if not 0.06 < u < 0.88:
+        return
+    if u < .30:
+        row, p = 'max_power_compression', (u-.06)/.24
+    else:
+        row, p = 'max_power_release', (u-.30)/.58
+    n=next(n for name,n,ms in fx.ROWS if name==row)
+    i=min(n-2,max(0,round(p*(n-1))))
+    layer=fx.render_frame(row,i,n)
+    # Use part-recording seam so the actual flipbook includes the transient.
+    rigdoc.blit_rotated(frame,layer,fx.ORIGIN,(frame.width/2,2*(oiler.PAINT_PADDING_TOP+64)),
+                        0.,scale_x=1.83,scale_y=1.83,part_name='max_power_pressure')
+
+
 def render_frame(into_buff, i, n, mirrored=False):
     u=i/max(1,n-1)
     if i==0:
@@ -403,12 +425,15 @@ def render_frame(into_buff, i, n, mirrored=False):
             hands=_keys(u,[(0.,(12,-42,93)),(.12,(8,-57,4)),
                           (.23,(7,-65,-9)),(.30,(24,-58,15))])
             size=1.0 if u<.18 else 1.07
-            return _body(False,True,mirrored,hands=hands,crouch=2.,size=size,face='stern')
+            frame=_body(False,True,mirrored,hands=hands,crouch=2.,size=size,face='stern')
+            _power_pressure(frame,u)
+            return frame
         hands=_keys(u,[(.30,(44,-58,12)),(.39,(44,-72,-42)),(.52,(36,-86,-89)),
                       (.66,(36,-86,-89)),(.82,(30,-50,76)),
                       (1.,(23,-37,82))])
         size=.94 if u<.40 else 1.
         frame=_body(True,True,mirrored,hands=hands,size=size,face='stern' if u<.74 else 'knowing')
+        _power_pressure(frame,u)
         _burst(frame,u)
         return frame
     if u < _DRESS_END:

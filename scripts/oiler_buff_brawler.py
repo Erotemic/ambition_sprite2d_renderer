@@ -561,6 +561,17 @@ def _rows(frames: Dict[str, int]) -> Dict[str, Row]:
     return rows
 
 
+# Default oblique guard and close-range attacks. Preserve authored front
+# poses and explicitly oblique turns. The profile rows are committed kicks,
+# traveling lunges and horizontal aerials/throws; their reach reads in profile.
+THREE_QUARTER_DEFAULTS = frozenset({
+    'jab', 'jab_2', 'jab_3', 'attack_up', 'smash_forward', 'smash_up',
+    'smash_down', 'air_neutral', 'air_up', 'air_down', 'special',
+    'special_air', 'special_up', 'special_down', 'grab', 'pummel',
+    'throw_up', 'throw_down',
+})
+
+
 def brawler_clips(doc: dict, frames: Dict[str, int], ms: Dict[str, int], view: str = "side") -> Tuple[Dict[str, dict], Dict[str, str], Dict[str, str]]:
     """``(clips, faces, plants)`` of the brawler rows on one document.
 
@@ -574,7 +585,8 @@ def brawler_clips(doc: dict, frames: Dict[str, int], ms: Dict[str, int], view: s
     for name, row in _rows(frames).items():
         if len(row.poses) != frames[name]:
             raise ValueError(f"{name}: {len(row.poses)} poses for {frames[name]} frames")
-        views = [k.view for k in row.poses]
+        views = [('three_quarter' if k.view == 'side' and name in THREE_QUARTER_DEFAULTS else k.view)
+                 for k in row.poses]
         if view != "side" and view not in views:
             continue
         row.ms = ms[name]
