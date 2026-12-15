@@ -117,7 +117,13 @@ def _rose_house(c, k, x0, x1, g):
     w = x1 - x0
     for cx in (x0 + 30, x1 - 30):
         k.window(cx, eave + 40, 14, 28, "arch", tag=("rose", cx))
-    rose(c, k, x0 + w / 2, eave + 80, 22, "rosewin")
+    # A large compass construction is the main window of this house.
+    rose(c, k, x0 + w / 2, eave + 88, 39, "rosewin")
+    cx, cy = x0 + w / 2, eave + 88
+    c.put(c.mask(lambda p: (p.ring(cx, cy, 47, 3), p.ring(cx, cy, 51, 1.5))), PAL["trim"])
+    for a in np.linspace(0, math.tau, 13)[:-1]:
+        c.put(c.mask(lambda p: p.line([(cx+43*math.cos(a),cy+43*math.sin(a)),(cx+50*math.cos(a),cy+50*math.sin(a))],1.7)), PAL["brass"])
+
     for cx in (x0 + 50, x1 - 40):
         k.window(cx, eave + 140, 16, 30, "arch", shutters=BLUE, tag=("rose2", cx))
     k.window(x0 + 40, eave + 220, 22, 40, "arch", tag="rose3")
@@ -131,6 +137,13 @@ def _dome_house(c, k, x0, x1, g):
     k.wall(x0, eave, x1, g, WHITE, "plaster", tag="dome")
     k.eave_shade(x0, x1, eave, 5, 0.18)
     dome(c, x0, x1, eave, BLUE, WHITE)
+    cx=(x0+x1)/2; r=(x1-x0)*.38
+    for f in (-.75,-.42,0,.42,.75):
+        pts=[(cx+f*r*math.cos(a),eave-r*.9*math.sin(a)) for a in np.linspace(0,math.pi/2,40)]
+        c.put(c.mask(lambda p: p.line(pts,1.8)), (208,221,224))
+    for f in (.28,.55,.78):
+        yy=eave-r*.9*f; dx=r*math.sqrt(1-f*f)
+        c.put(c.mask(lambda p: p.line([(cx-dx,yy),(cx+dx,yy)],1.4)), (196,212,223))
     k.window(x0 + 36, eave + 24, 16, 28, "arch", shutters=BLUE, tag="d1")
     k.window(x1 - 36, eave + 24, 16, 28, "arch", shutters=BLUE, tag="d2")
     k.window(x0 + 52, eave + 122, 44, 34, "rect", lit=0.2, tag="d3")
@@ -152,6 +165,39 @@ def _tower_house(c, k, x0, x1, g):
     k.window(x1 - w * 0.3, g - 62, 28, 32, "rect", shutters=TERRACOTTA, tag="t6")
     k.balcony(x0 + 16, x1 - 16, eave + 160, (232, 226, 214))
     k.hipped(x0, x1, eave, 34, (70, 120, 170), "hex", tag="troof")
+    cx = (x0 + x1) / 2
+    def half(t):
+        return w / 2 * math.sqrt(1 + 4 * (t - .5)**2) / math.sqrt(2)
+    left = [(cx-half(i/100),eave+420*i/100) for i in range(101)]
+    right = [(cx+half(i/100),eave+420*i/100) for i in range(101)]
+    silhouette = c.mask(lambda p: p.poly(left+right[::-1]))
+    # Preserve the authored balcony and roof contacts, and the original
+    # maximum width and height of the prop. Only the wall sides change.
+    wall_region = (c.y >= eave+2) & (c.y < g) & ((c.y < eave+144) | (c.y > eave+165))
+    c.alpha *= np.where(wall_region, silhouette, 1)
+    for pts in (left,right):
+        c.put(c.mask(lambda p: p.line(pts, 3.0)) * silhouette, PAL["trim"])
+    # The diagonal stone ribs describe the ruled geometry of the tower.
+    for dx in (-32,0,32):
+        for sign in (-1,1):
+            m = c.mask(lambda p: p.line([(cx+dx-sign*48,eave+6),(cx+dx+sign*48,g-8)],2.0))
+            c.put(m * silhouette * (c.y<eave+144), (183,170,143), .72)
+
+
+
+def function_roof(c, k, x0, x1, eave, peak, colour, tag, double=False):
+    """Frontal analytic roof with the same extrema as the old gable."""
+    left, right = x0-8, x1+8
+    # The single roof is a parabola. The double roof is a sine-squared wave.
+    # Both reach the original peak and eave. The room's bounds do not change.
+    def height(t):
+        return math.sin(2*math.pi*t)**2 if double else 4*t*(1-t)
+    crest=[(left+(right-left)*i/64,eave-peak*height(i/64)) for i in range(65)]
+    m=c.mask(lambda p:p.poly(crest+[(right,eave),(left,eave)]))
+    c.put(m,colour)
+    k._tiles(m,left,right,eave-peak,eave,colour,"clay",tag)
+    c.put(c.mask(lambda p:p.line(crest,2.6)),mix(colour,(255,236,200),.42))
+    c.put(c.mask(box(left,eave-1.2,right,eave+1.6)),scale(colour,.55))
 
 
 def _shop_house(c, k, x0, x1, g):
@@ -166,7 +212,7 @@ def _shop_house(c, k, x0, x1, g):
     k.awning(x0 + 18, x0 + 100, eave + 136, 14, ((240, 232, 210), (70, 120, 150)))
     k.ground = g
     k.sign(x1 + 2, eave + 120, 20, 15, (60, 80, 70), "cup")
-    k.gable(x0, x1, eave, w * 0.3, TERRACOTTA, "clay", tag="sroof")
+    function_roof(c, k, x0, x1, eave, w * 0.3, TERRACOTTA, "sroof", double=True)
     k.chimney(x0 + w * 0.7, eave - w * 0.12, 10, 30, (196, 150, 110))
 
 
@@ -186,7 +232,7 @@ def _arcade_house(c, k, x0, x1, g):
             k.window(cx, g - 76, span - 20, 44, "arch", lit=0.15, tag=("a_low", i))
     k.ground = g
     k.sign(x0 - 22, eave + 86, 22, 16, (40, 60, 90), "circle")
-    k.gable(x0, x1, eave, w * 0.24, TERRACOTTA, "clay", tag="aroof")
+    function_roof(c, k, x0, x1, eave, w * 0.24, TERRACOTTA, "aroof")
     k.window(x0 + w / 2, eave - w * 0.13, 16, 16, "round", sill=False, tag="aoc")
 
 
@@ -203,7 +249,7 @@ def _gable_house(c, k, x0, x1, g):
     k.window(x0 + 40, eave + 102, 18, 30, "rect", flowers=(240, 200, 80), tag="g3")
     k.ground = g
     k.sign(x1 + 4, eave + 70, 22, 16, (60, 80, 70), "cup")
-    k.gable(x0, x1, eave, w * 0.32, TERRACOTTA, "clay", tag="groof")
+    function_roof(c, k, x0, x1, eave, w * 0.32, TERRACOTTA, "groof")
     chalk_proof(c, x0 + 70, g - 16, 0.7)
 
 
@@ -232,6 +278,9 @@ def _observatory(c, k, x0, x1, g):
     cx = (x0 + x1) / 2
     r = (x1 - x0) * 0.38
     c.put(c.mask(box(cx - 5, eave - r * 0.9 + 4, cx + 5, eave)) * (c.y < eave), PAL["dark"])
+    for f in (.35,.68):
+        pts=[(cx+r*f*math.cos(a),eave-r*.9*f*math.sin(a)) for a in np.linspace(0,math.pi,65)]
+        c.put(c.mask(lambda p: p.line(pts,2.1)), (161,177,194))
     # A brass telescope through the slit, to the sky.
     c.put(c.mask(lambda p: p.line([(cx, eave - r * 0.55), (cx + 22, eave - r * 0.9 - 14)], 4.0)), PAL["brass"])
 
@@ -308,3 +357,15 @@ def _actor(name: str) -> dict:
 TARGETS = {name: {"render": _renderer(name), "actor_metadata": _actor(name)} for name in HOUSES}
 
 __all__ = ["HOUSES", "PX", "MARGIN", "TARGETS"]
+
+# Scene Composer reads the original 2 px/world-unit logical frame.
+SCENE_ASSETS = {name: {'size': _frame_size(name)} for name in HOUSES}
+
+
+def source_frame(target, row, index, density=1):
+    if row != 'idle' or index != 0 or density not in (1, 2, 3):
+        raise ValueError('Math Town facade has one idle frame')
+    image = _draw(target)
+    if density != 1:
+        image = image.resize(tuple(v*density for v in image.size), Image.Resampling.LANCZOS)
+    return image, SCENE_ASSETS[target]['size']

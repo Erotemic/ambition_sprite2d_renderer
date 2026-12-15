@@ -441,3 +441,15 @@ def _renderer(name: str):
 TARGETS = {name: {"render": _renderer(name), "actor_metadata": _actor(name)} for name in PIECES}
 
 __all__ = ["PIECES", "PX", "TARGETS", "stair_treads", "STEP_RISE", "STAIR_W", "STAIR_H", "LANDING_W", "FLIGHT_RISE"]
+
+# Preserve the published frame coordinates for room-aligned scenery studies.
+SCENE_ASSETS = {name: {'size': _frame_size(name)} for name in PIECES}
+
+
+def source_frame(target, row, index, density=1):
+    if row != 'idle' or index != 0 or density not in (1, 2, 3):
+        raise ValueError('Math Town terrace prop has one idle frame')
+    image = PIECES[target][1]()
+    if density != 1:
+        image = image.resize(tuple(v*density for v in image.size), Image.Resampling.LANCZOS)
+    return image, SCENE_ASSETS[target]['size']

@@ -308,3 +308,15 @@ PIECES = {
     "math_garden_walkway": Piece((0, 0, 1528, 203), partial(walkway, course=GARDEN_WALK, rail=22)),
 }
 TARGETS = targets(PIECES, PAL)
+
+# Opt-in Scene Composer adapter; same logical frames as publication.
+from ._district_props import frame_size as _scene_frame_size, draw as _scene_draw
+SCENE_ASSETS = {name: {'size': _scene_frame_size(piece)} for name, piece in PIECES.items()}
+
+
+def source_frame(target, row, index, density=1):
+    from dataclasses import replace
+    if row != 'idle' or index != 0 or density not in (1, 2, 3):
+        raise ValueError('Math Town exterior prop has one idle frame')
+    piece = PIECES[target]
+    return _scene_draw(target, replace(piece, px=piece.px*density), PAL), SCENE_ASSETS[target]['size']
