@@ -167,6 +167,27 @@ def death(i: int, n: int, t: float) -> Pose:
     return p
 
 
+def transform(i: int, n: int, t: float) -> Pose:
+    """Its arrival in this look: it rears and shudders with its jaws wide, and
+    the fire catches along its back, flares and settles. The burning sheet
+    shows the fire catching; the unlit sheet (`flying_shark`) draws no fire,
+    so the same row is the shark shaking itself out."""
+    rear = track([0, 1, 1, 0.4, 0], t)
+    shiver = math.sin(math.tau * 5.0 * t) * track([0, 1, 1, 0.3, 0], t)
+    p = F.swim(t, tail=0.4, fin=0.6, bob=0.0)
+    p["root_y"] = -6.0 * rear
+    p["body"] = -8.0 * rear + 1.5 * shiver
+    p["head"] = -10.0 * rear + 2.0 * shiver
+    p["jaw"] = 4.0 + 16.0 * track([0, 1, 0.8, 0.2, 0], t)
+    p["near_pec"] = -26.0 * rear + 3.0 * shiver
+    p["far_pec"] = -20.0 * rear - 3.0 * shiver
+    p["fluke"] = 10.0 * rear + 3.0 * shiver
+    p["fx.flame"] = track([0, 0.15, 0.7, 1, 1], t)
+    p["fx.flare"] = track([0, 0.2, 1, 0.6, 0], t)
+    p.update(eyes("angry" if 0.2 < t < 0.8 else "open"))
+    return p
+
+
 def death_idle(i: int, n: int, t: float) -> Pose:
     """Dead where it came down: the last frame of ``death`` held."""
     return death(0, 1, 1.0)
@@ -182,6 +203,7 @@ CLIPS: Dict[str, Callable[[int, int, float], Pose]] = {
     "hurt": hurt,
     "death": death,
     "death_idle": death_idle,
+    "transform": transform,
 }
 
 DEFAULTS: Pose = {"eye.open": 1.0, "jaw": 4.0}
@@ -210,6 +232,8 @@ SPEC = F.fish_spec(
         ("hurt", 4, 80, False),
         ("death", 8, 100, False),
         ("death_idle", 1, 100, True),
+        # Its arrival in the burning or the unlit look (`<<transform>>`).
+        ("transform", 12, 70, False),
     ],
     clips=CLIPS,
     defaults=DEFAULTS,
