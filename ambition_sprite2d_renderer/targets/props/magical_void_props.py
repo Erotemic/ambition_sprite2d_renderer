@@ -421,3 +421,12 @@ def _prepare_statue(m):
 animated_target(TARGETS,PIECES,PAL,'keep_star_statue',[('idle',16,110)],_prepare_statue)
 
 __all__ = ["PIECES", "TARGETS"]
+
+# Static authoring view of existing room-space fixtures. Animated publication
+# remains unchanged; this adapter renders the authored rest composition.
+from ._district_props import scene_assets as _scene_assets, scene_frame as _scene_frame
+SCENE_ASSETS = _scene_assets(PIECES)
+
+
+def source_frame(target, row, index, density=1):
+    return _scene_frame(PIECES, PAL, target, row, index, density)

@@ -522,3 +522,12 @@ animated_target(TARGETS,PIECES,PAL,'rift_shard',[('idle',12,115)],
                 lambda m:_prepare_fault(m,[(20,1),(25,6),(24,11)],(17,0,28,15)))
 
 __all__ = ["PIECES", "TARGETS"]
+
+# Static authoring view of existing room-space fixtures. Animated publication
+# remains unchanged; this adapter renders the authored rest composition.
+from ._district_props import scene_assets as _scene_assets, scene_frame as _scene_frame
+SCENE_ASSETS = _scene_assets(PIECES)
+
+
+def source_frame(target, row, index, density=1):
+    return _scene_frame(PIECES, PAL, target, row, index, density)
