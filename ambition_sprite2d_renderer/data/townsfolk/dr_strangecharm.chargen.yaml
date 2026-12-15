@@ -1,0 +1,190 @@
+schema: ambition-chargen-v1
+name: Dr. Strangecharm
+base: broad_male
+seed: 1964
+family: crew_tailored
+motion_profile: inventor
+walk_view: front_3q
+body:
+  height_cm: 181
+  head: 0.158
+  shoulders: 1.25
+  chest: 1.16
+  waist: 0.99
+  hips: 0.94
+  belly: 0.12
+  legs: 1.03
+  arms: 1.03
+  neck: 0.94
+  limbs: 1.04
+  limb_definition: 1.15
+  age: 1.0
+  open_hand_roll: natural
+  rest_hand_style: graceful
+  rest_arm_splay: 2.0
+  rest_head_pitch: -5.0
+face:
+  construction: smooth
+  surface_model: calibrated_v2
+  nose_contour: 0.86
+  nose_ink_weight: 1.52
+  mouth_ink_weight: 1.85
+  cranium_back: 1.0
+  eye_shape: almond
+  eye_size: 0.87
+  eye_spacing: 1.12
+  iris_scale: 0.73
+  eye_opening: 0.88
+  brow: angled
+  brow_weight: 1.8
+  brow_span: 1.14
+  brow_asymmetry: 0.38
+  contour_detail: 1.0
+  brow_height: -0.012
+  brow_acting: 1.45
+  mouth_acting: 1.65
+  grin_definition: 1.0
+  nose: broad
+  nose_size: 1.12
+  nose_projection_scale: 0.84
+  nose_tip_roundness: 0.95
+  nose_blush: 0.92
+  mouth: smirk
+  mouth_width: 1.2
+  lips: 0.69
+  jaw: square
+  jaw_width: 1.0
+  jaw_structure: 0.42
+  jaw_roundness: 0.18
+  head_width: 0.88
+  facial_length: 1.09
+  forehead_slope: 0.08
+  cheekbones: 1.0
+  orbit_depth: 1.4
+  chin: 1.17
+  chin_projection: 0.33
+  relief: 1.0
+  ears: 0.92
+  expression_profile: strangecharm
+  chin_width: 1.08
+  cheek_relief: 1.0
+  nose_width_scale: 1.02
+  nose_length_scale: 0.98
+  brow_ridge: 0.86
+  brow_inner_mass: 0.61
+  brow_gap: 0.065
+  brow_root_taper: 0.96
+  brow_arch: 0.86
+  grin_square: 1.0
+  laugh_roundness: 0.90
+  expression_folds: 0.95
+  cheek_acting: 0.92
+  jaw_acting: 0.88
+  cheek_deformation: 0.8
+  mouth_depth: 0.85
+  dental_rigidity: 0.95
+  forehead_height: 0.15
+  midface_width: 1.0
+  jaw_boxiness: 0.76
+  cheek_plane: 0.75
+  lower_face_height: 0.105
+  jaw_taper: 0.93
+  mouth_height_offset: 0.014
+head:
+  species: human
+hair:
+  style: swept_waves
+  facial: none
+  volume: 0.87
+  lock_definition: 1.0
+  lock_curl: 0.96
+  lock_width: 0.61
+  lock_taper: 0.75
+  lock_feather: 0.88
+  lock_tip_curl: 0.70
+  scalp_bulk: 0.80
+  lock_interweave: 0.90
+  crown_lift: 0.82
+  crown_chaos: 0.80
+  crown_root_fill: 0.92
+  crown_lock_split: 1.0
+  rear_lock_fill: 1.0
+  scalp_lock_coverage: 1.0
+  lock_volume: 0.82
+  gray_crown: 0.83
+  streak_color: ''
+  hairline_recession: 0.026
+  age_recession: 0.15
+  part_fill: 0.92
+  nape_fill: 0.78
+  streak_width: 0.6
+  fringe_lift: 0.80
+  gray_amount: 0.9
+  gray_temples: 0.80
+  gray_contrast: 0.96
+  gray_lightness: 0.36
+palette:
+  skin: '#edb08a'
+  hair: '#49332e'
+  eyes: '#78523c'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: crew
+  top_color: '#35252a'
+  top_fit: fitted
+  top_finish: service_uniform
+  top_trim_color: '#a93432'
+  tucked: true
+  outer: coat
+  outer_length: midcalf
+  outer_color: '#f0ded1'
+  outer_open: true
+  outer_open_angle: 18.0
+  outer_flare: 0.34
+  outer_drape: open_hanging
+  outer_finish: lab_coat
+  pocket_contents: lab_tools
+  sleeve_band_side: right
+  sleeve_band_color: '#b82428'
+  sleeve_band_mark: castle_godwin
+  sleeve_joint_ink: continuous
+  bottom: trousers
+  bottom_color: '#332c31'
+  fit: regular
+  shoes: boots
+  shoe_style: tailored
+  shoe_color: '#35282a'
+  gloves: full
+  glove_color: '#3d2f31'
+  hat: none
+  accessories:
+  - round_glasses
+  - belt
+  eyewear_color: '#9d5d28'
+  eyewear_weight: 1.0
+  eyewear_width: 1.16
+  eyewear_lens_color: '#d5456e'
+  eyewear_lens_opacity: 0.32
+  eyewear_height: 0.91
+  wardrobe: []
+  accent_color: '#d5a24c'
+  eyewear_oval: 0.27
+  uniform_button_scale: 2.25
+  outer_stain_color: '#ce527d'
+  outer_stain_amount: 0.7
+  lab_vial_color: '#c84882'
+  eyewear_y_offset: 0.015
+game:
+  character_id: npc_dr_strangecharm
+  description: Dr. Strangecharm, scientific director of Castle Godwin's supersoldier
+    program. A highly expressive experimental scientist whose scholarly enthusiasm
+    coexists with his committed fascism.
+  identity_kind: named
+  rows: full
+  extra_rows:
+  - think
+  - adjust_cuffs
+  - inspect_palm
+  - contemplative_idle
+  - explain_excited

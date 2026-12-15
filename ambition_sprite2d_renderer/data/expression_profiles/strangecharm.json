@@ -1,0 +1,159 @@
+{
+  "neutral": {
+    "brow_raise": 0.05,
+    "brow_outer": 0.2,
+    "lid": 0.26,
+    "smile": 0.22,
+    "skew": 0.38,
+    "brow_inner": -0.2,
+    "gaze": [
+      0.04,
+      0.2
+    ],
+    "cheek_raise": 0.13,
+    "brow_skew": 0.18,
+    "lid_skew": 0.14,
+    "grin_width_skew": -0.35,
+    "grin_open_skew": -0.2
+  },
+  "happy": {
+    "brow_raise": 0.62,
+    "brow_outer": 0.36,
+    "lid": 0.1,
+    "squint": 0.55,
+    "smile": 1.07,
+    "open": 0.94,
+    "wide": 0.15,
+    "teeth": 1.0,
+    "brow_inner": 0.12,
+    "pupil": 0.77,
+    "skew": -0.65,
+    "gaze": [
+      0.05,
+      0.2
+    ],
+    "cheek_raise": 0.96,
+    "dental_gap": 0.96,
+    "lid_skew": 0.1,
+    "brow_skew": 0.18,
+    "grin_width_skew": -0.71,
+    "grin_open_skew": -0.36,
+    "head_pitch": -16.0,
+    "head_roll": 3.0
+  },
+  "smug": {
+    "brow_raise": 0.12,
+    "brow_inner": -0.44,
+    "brow_outer": 0.48,
+    "lid": 0.2,
+    "smile": 1.07,
+    "skew": -0.99,
+    "wide": 0.26,
+    "open": 0.57,
+    "teeth": 1.0,
+    "squint": 0.18,
+    "gaze": [
+      -0.15,
+      0.18
+    ],
+    "cheek_raise": 0.72,
+    "lid_skew": 0.42,
+    "brow_skew": 0.58,
+    "dental_gap": 0.02,
+    "grin_width_skew": -0.92,
+    "grin_open_skew": -0.86,
+    "head_pitch": -4.0,
+    "head_roll": -4.0
+  },
+  "angry": {
+    "brow_raise": -0.63,
+    "brow_inner": -1.2,
+    "lid": 0.26,
+    "squint": 0.69,
+    "smile": -0.82,
+    "open": 0.87,
+    "wide": 0.12,
+    "teeth": 0.62,
+    "brow_outer": 0.3,
+    "pupil": 0.8,
+    "skew": -0.12,
+    "cheek_raise": 0.65,
+    "brow_skew": -0.15,
+    "head_pitch": 9.0,
+    "head_roll": -2.0
+  },
+  "surprised": {
+    "brow_raise": 1.1,
+    "brow_inner": 0.5,
+    "lid": -0.5,
+    "pupil": 0.9,
+    "open": 0.8,
+    "round": 0.84,
+    "wide": -0.18,
+    "smile": -0.16,
+    "skew": -0.14,
+    "cheek_raise": 0.02,
+    "brow_skew": 0.15,
+    "head_pitch": -7.0
+  },
+  "determined": {
+    "brow_inner": -0.9,
+    "brow_raise": -0.45,
+    "lid": 0.44,
+    "smile": -0.32,
+    "skew": -0.1,
+    "squint": 0.39,
+    "cheek_raise": 0.36,
+    "lid_skew": 0.12,
+    "head_pitch": 5.0
+  },
+  "look_up": {
+    "brow_raise": 0.65,
+    "lid": -0.1,
+    "smile": 0.45,
+    "gaze": [
+      0.0,
+      1.0
+    ],
+    "cheek_raise": 0.28,
+    "brow_skew": 0.16,
+    "lid_skew": 0.1
+  },
+  "look_down": {
+    "brow_inner": -0.35,
+    "lid": 0.31,
+    "smile": 0.1,
+    "gaze": [
+      0.0,
+      -0.7
+    ],
+    "cheek_raise": 0.13,
+    "brow_skew": 0.35,
+    "lid_skew": 0.18
+  },
+  "afraid": {
+    "brow_raise": 0.77,
+    "brow_inner": 0.95,
+    "brow_outer": -0.22,
+    "lid": -0.45,
+    "smile": -0.8,
+    "open": 0.5,
+    "wide": 0.2,
+    "pupil": 0.65,
+    "teeth": 0.7,
+    "skew": -0.24
+  },
+  "pained": {
+    "brow_raise": -0.24,
+    "brow_inner": 0.84,
+    "lid": 0.5,
+    "squint": 0.85,
+    "smile": -0.8,
+    "open": 0.32,
+    "wide": 0.31,
+    "teeth": 0.95,
+    "skew": -0.32,
+    "cheek_raise": 0.69,
+    "lid_skew": 0.12
+  }
+}
