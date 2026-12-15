@@ -42,10 +42,31 @@ def profile():
 
 HEIGHTS = profile()
 # Each strip is [left, right, top, bottom], Y up.
-RIDGE = tuple((i*STEP, (i+1)*STEP, y, BOTTOM) for i, y in enumerate(HEIGHTS))
+# Each pair keeps its original span. Move the internal boundary on the
+# collision grid to make short steps and broad terraces.
+def ridge_rects():
+    x=0
+    rects=[]
+    for i,y in enumerate(HEIGHTS):
+        shift=(16,-16,0,16,0,-16)[(i//2)%6]
+        width=STEP+(shift if i%2==0 else -shift)
+        if i==len(HEIGHTS)-1:
+            width=STEP
+        rects.append((x,x+width,y,BOTTOM))
+        x+=width
+    return tuple(rects)
+
+RIDGE = ridge_rects()
 RIDGE_CHUNKS = tuple(RIDGE[i:i+10] for i in range(0, len(RIDGE), 10))
-# Canyon walls and ledges. The open gap between opposing shelves is 48-64
-# units; the route changes sides every 64 units of height.
+# An upper route crosses the saddle. The deck stays above the lower path.
+# Rear-plane support rock is separate from the collision rectangles.
+RIDGE_BRIDGE = ((2144,2192,1104,1072),(2192,2256,1120,1072),
+                (2256,2336,1120,1088),(2336,2400,1104,1072),
+                (2400,2432,1088,1072))
+RIDGE_BRIDGE_SUPPORT = ((2128,2176,1104,880),(2176,2208,1104,1024),
+                        (2208,2352,1120,1088),(2352,2400,1104,1024),
+                        (2400,2448,1104,880))
+# The gorge has a floor passage, two walls, and a set of solid masses.
 GORGE_FLOOR = (-256, 2080, 0, BOTTOM)
 TUNNEL_CEILING = 144
 # The outer shoulders rise in steps to the two rim plateaus. The lower
@@ -56,10 +77,59 @@ LEFT_WALL = tuple((a,b,y,TUNNEL_CEILING) for a,b,y in (
 RIGHT_WALL = tuple((a,b,y,TUNNEL_CEILING) for a,b,y in (
     (1056,1248,1088),(1248,1360,1088),(1360,1456,1024),
     (1456,1552,960),(1552,1648,896),(1648,1744,832),(1744,1824,768)))
-LEDGES = tuple((704, (864, 880, 880, 864)[i%4], 64*(i+1), 64*(i+1)-32)
-               if i%2 == 0 else
-               ((928, 928, 944, 928)[i%4], 1056, 64*(i+1), 64*(i+1)-32)
-               for i in range(16))
+# Each terrace is a group of contiguous strips. The root is thick and
+# the outer tip is thin. The exposed walking surface has variable width.
+def wall_terrace(side, tip, top, root_depth, tip_depth, tip_drop=0):
+    wall = 704 if side == 'left' else 1056
+    width = abs(tip-wall)
+    assert side in ('left','right') and width>=3*GRID and width%GRID==0
+    root = width//GRID//3*GRID
+    middle = width//GRID//3*GRID
+    if side == 'left':
+        return ((wall,wall+root,top,top-root_depth),
+                (wall+root,tip-middle,top,top-((root_depth+tip_depth)//(2*GRID))*GRID),
+                (tip-middle,tip,top-tip_drop,top-tip_drop-tip_depth))
+    return ((tip,tip+middle,top-tip_drop,top-tip_drop-tip_depth),
+            (tip+middle,wall-root,top,top-((root_depth+tip_depth)//(2*GRID))*GRID),
+            (wall-root,wall,top,top-root_depth))
+
+
+# Local stone colors and silhouettes remain independent of camera depth.
+# The two middle branches meet at the floating Cantor knot.
+GORGE_MASSES = {
+    'foot': ((752,832,48,0),(832,896,96,0),(896,944,48,0)),
+    'west_step': wall_terrace('left',816,160,32,16),
+    'west_turn': wall_terrace('left',784,208,64,32),
+    'east_bench': wall_terrace('right',848,272,96,32),
+    'east_turn': wall_terrace('right',928,320,64,32),
+    'west_bench': wall_terrace('left',880,384,64,32),
+    'east_notch': wall_terrace('right',928,432,64,32),
+    'west_crossing': wall_terrace('left',864,496,80,32),
+    'west_branch': wall_terrace('left',832,560,64,32),
+    'east_branch': wall_terrace('right',928,560,64,16),
+    'west_branch_tip': wall_terrace('left',800,624,64,32),
+    'east_branch_tip': wall_terrace('right',992,624,64,16),
+    'cantor_knot': ((848,880,672,640),(880,928,688,640),(928,960,672,640)),
+    'west_upper': wall_terrace('left',800,752,80,32),
+    'west_upper_turn': wall_terrace('left',752,800,64,16),
+    'east_upper_bench': wall_terrace('right',816,864,96,32),
+    'east_upper_turn': wall_terrace('right',912,912,80,48),
+    'west_last': wall_terrace('left',848,976,64,32),
+    'west_exit': wall_terrace('left',800,1024,64,32),
+    'east_exit': wall_terrace('right',928,1024,80,48),
+}
+GORGE_ROUTES = {
+    'west_branch': ('foot','west_step','west_turn','east_bench','east_turn',
+                    'west_bench','east_notch','west_crossing','west_branch',
+                    'west_branch_tip','cantor_knot','west_upper','west_upper_turn',
+                    'east_upper_bench','east_upper_turn','west_last','west_exit'),
+    'east_branch': ('foot','west_step','west_turn','east_bench','east_turn',
+                    'west_bench','east_notch','west_crossing','east_branch',
+                    'east_branch_tip','cantor_knot','west_upper','west_upper_turn',
+                    'east_upper_bench','east_upper_turn','west_last','east_exit'),
+}
+LEDGES = tuple(rect for rects in GORGE_MASSES.values() for rect in rects)
+
 
 
 def bounds(rects):
@@ -126,6 +196,28 @@ def rock(c, rects, theme='ridge'):
     clipped(c,layer,contour_mask(c,outline))
 
 
+def terrace_rock(c, rects, theme='gorge'):
+    """Paint the union of contiguous strips with one outer contour."""
+    left,right,top,bottom=bounds(rects)
+    def p(x,y):
+        return (PAD+(x-left)/SCALE,PAD+(top-y)/SCALE)
+    upper=[q for a,b,t,d in rects for q in ((a,t),(b,t))]
+    lower=[q for a,b,t,d in reversed(rects) for q in ((b,d),(a,d))]
+    # Remove adjacent equal vertices. Clip the texture to one solid face.
+    def dedup(points):
+        return [p(*q) for i,q in enumerate(points) if i==0 or q!=points[i-1]]
+    upper,lower=dedup(upper),dedup(lower)
+    vertices=upper+lower
+    preserve=tuple(range(len(upper)))+(len(vertices)-1,)
+    outline=chipped_contour(vertices,840+left+top,amplitude=4,preserve=preserve,inward=True)
+    colors=('#3b505b','#667e85','#94aaa6','#c3cbb0') if theme=='ridge' else ('#4e435b','#786985','#a396b0','#cdbfcb')
+    fracture_face(c,outline,colors,465 if theme=='ridge' else 533,step=29,origin=(left/SCALE-PAD,-top/SCALE-PAD))
+    layer=Canvas(c.size,super_scale=c.s)
+    for a,b,t,d in rects:
+        exposed_cap(c,layer,p(a,t),p(b,t),colors,487+a+t,4.5)
+    clipped(c,layer,contour_mask(c,outline))
+
+
 def shelf(c, width):
     """Retain the exact top. Give the shallow ledge a fractured underside."""
     a,b,t,d = PAD,PAD+width//SCALE,PAD,PAD+16
@@ -179,7 +271,12 @@ for name,rects in (('gorge_left',LEFT_WALL),('gorge_right',RIGHT_WALL),('gorge_f
     TERRAIN[name]=rects
 for name,rects in TERRAIN.items():
     ART['math_mountain_'+name]=flat_art(frame_size(rects),partial(rock,rects=rects,theme='ridge' if name.startswith('ridge') else 'gorge'))
-for width in sorted({112, *(b-a for a,b,_,_ in LEDGES)}):
+for name,rects in (('ridge_bridge',RIDGE_BRIDGE),('ridge_bridge_support',RIDGE_BRIDGE_SUPPORT)):
+    TERRAIN[name]=rects
+    ART['math_mountain_'+name]=flat_art(frame_size(rects),partial(terrace_rock,rects=rects,theme='ridge'))
+for name,rects in GORGE_MASSES.items():
+    ART['math_mountain_gorge_mass_'+name]=flat_art(frame_size(rects),partial(terrace_rock,rects=rects))
+for width in (112,128,160,176):
     ART[f'math_mountain_shelf_{width}']=flat_art((width//2+2*PAD,16+2*PAD),partial(shelf,width=width))
 for i in range(2):
     ART[f'math_mountain_far_{i}']=flat_art((880,460),partial(distant_fractal,variant=i))
