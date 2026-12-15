@@ -82,6 +82,7 @@ from ...core.draw import blending_draw
 from ...core.measure import body_metrics_for_box
 from ...chargen.svgout import El, SvgFragment
 from . import _fia_void_fx as void_fx
+from . import _fia_attack_motion_fx as attack_motion_fx
 from ._fia_head import fia_head_parts
 from ._fia_fighter import FIGHTER_ROWS, fighter_library
 from ._fia_void_motion import VOID_ROWS, void_library
@@ -449,16 +450,35 @@ class FiaPoseSheet(RiggedCharacter):
         super().__init__(rigs, rows, mirrored)
         self.target=target
 
+    def _frame(self, animation, frame_idx, frame_count, *, figure_mirrored):
+        cycle = FIA_COMPOSED.get(animation)
+        if cycle is None:
+            return super()._frame(animation, frame_idx, frame_count,
+                                  figure_mirrored=figure_mirrored)
+        docs, other = ((self.mirrored_docs, self.docs) if figure_mirrored
+                       else (self.docs, self.mirrored_docs or self.docs))
+        view, left = cycle[int(frame_idx) % len(cycle)]
+        doc = (other if left else docs)[view]
+        im = doc.render_frame("idle", 0, int(doc.clips["idle"]["frames"]))
+        return rigdoc.mirrored_canvas(im) if left else im
+
     def body_frame(self, animation, frame_idx, frame_count):
         return super().render_frame(animation, frame_idx, frame_count)
 
-    def render_frame(self, animation, frame_idx, frame_count):
+    def pose_anchors(self, animation, frame_idx, frame_count):
+        return attack_motion_fx.pose_anchors(self, animation, frame_idx, frame_count)
+
+    def preview_frame(self, animation, frame_idx, frame_count, *, aura=True, attack_fx=True):
         body=self.body_frame(animation,frame_idx,frame_count)
         base=self.publication.mirror_of.get(animation,animation)
-        level=void_fx.VOID_LEVELS.get(self.target,0.)
-        return void_fx.compose(body,(frame_idx/max(1,frame_count))%1.,level,
-                               amount=void_fx.row_amount(base,frame_idx,frame_count),
-                               mirrored=animation!=base)
+        level=void_fx.VOID_LEVELS.get(self.target,0.) if aura else 0.
+        frame=void_fx.compose(body,(frame_idx/max(1,frame_count))%1.,level,
+                              amount=void_fx.row_amount(base,frame_idx,frame_count),
+                              mirrored=animation!=base)
+        return attack_motion_fx.compose(frame,self,animation,frame_idx,frame_count) if attack_fx else frame
+
+    def render_frame(self, animation, frame_idx, frame_count):
+        return self.preview_frame(animation,frame_idx,frame_count)
 
 
 class FiaSheet(FiaPoseSheet):
@@ -608,7 +628,9 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
                    "root_y": 4.5 * strength}, response_seconds=0.12,
             limit=15.0 * strength, bias=bias * strength,
             settle_end=name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"})
-        if name in {"jab", "smash_forward", "air_neutral", "special"}:
+        if name in {"jab", "smash_forward", "air_neutral", "special", "fia_rising_palm",
+                    "air_up", "air_back", "air_down", "fia_body_drop", "fia_lift",
+                    "fia_collar", "attack_down", "smash_down", "dash_attack", "air_forward", "fia_set_pin"}:
             # Hair lags the actual load/drive/recovery, not an arbitrary
             # effect timeline. Fast punches settle more quickly.
             clip["channels"]["ponytail"] = lagged_rotation_track(
@@ -625,20 +647,85 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
     return clips
 
 
+# Fia plays on a side-view stage, but her default drawing faces the camera
+# by a quarter turn. These are art choices, not changes to actor facing.
+FIA_DEFAULT_VIEW = "front_3q"
+FIA_PROFILE_ROWS = frozenset({
+    "idle_side", "run", "run_stop", "dash", "dash_startup", "skid", "slide",
+    "wall_slide", "wall_jump", "wall_cling", "ledge_hang", "ledge_climb",
+    "ledge_roll", "ledge_attack", "crawl", "tumble", "roll", "roll_back",
+    "prone_face_up", "prone_face_down", "sleep", "getup_roll",
+})
+FIA_REAR_ROWS = {"idle_back": "back_3q", "walk_away": "back_3q",
+                 "climb": "back", "ladder_climb": "back"}
+# Reserve profile for intentional direction changes, not every contact.
+# Normalized keys preserve the move clock and use existing view selection
+# for both the visible limb and its attached Void energy.
+FIA_PIVOTS = {
+    "dash_attack": ((0.,90.),(.15,45.),(.30,90.),(.48,90.),(.68,45.),(1.,45.)),
+    "air_neutral": ((0.,45.),(.06,45.),(.13,90.),(.32,90.),(.45,45.),(1.,45.)),
+    "air_back": ((0.,45.),(.22,45.),(.33,90.),(.65,90.),(.84,45.),(1.,45.)),
+    "throw_back": ((0.,45.),(.28,45.),(.44,90.),(.62,90.),(.84,45.),(1.,45.)),
+    "item_swing_back": ((0.,45.),(.28,45.),(.44,90.),(.62,90.),(.84,45.),(1.,45.)),
+}
+# The walking pivot starts/ends at the default visible stance. Keep the
+# existing five-frame, 90-ms composed row contract, including left art.
+FIA_COMPOSED = {
+    "turnaround": (("front_3q",True),("front_3q",True),("front",False),
+                   ("front_3q",False),("front_3q",False)),
+    "turn_away": (("front_3q",True),("back_3q",True),("back",False),
+                  ("back_3q",False),("front_3q",False)),
+}
+# Grounded strikes retain the side-view stage's planted target positions;
+# the shoulders and face can still present three-quarter artwork.
+FIA_PLANTED_ROWS = frozenset({"fight_idle", "fight_walk", "jab", "smash_forward",
+    "special", "fia_set_pin", "fia_rising_palm", "attack_down", "fia_collar",
+    "smash_down", "grab", "pummel", "throw_forward", "throw_up", "throw_down"})
+FIA_TRAVEL_ROWS = frozenset({"walk", "walk_away", "walk_toward", "walk_stop",
+    "run", "run_stop", "dash", "dash_startup", "skid", "fight_idle", "fight_walk"})
+
+
+def normalize_fia_facing(library):
+    """Choose a published view once, for all Fia looks and preview paths.
+
+    Keep the authored poses, key times and contact cues. A previously
+    fixed-stage combat turn remains fixed-stage even if it no longer
+    visits profile, so the planted base does not follow the art angle.
+    Explicit in-place facing cycles keep their own authored choreography.
+    """
+    result = {}
+    for name, clip in library.items():
+        if clip.facing_cycle or name in COMPOSED:
+            result[name] = clip
+            continue
+        view = FIA_REAR_ROWS.get(name, "side" if name in FIA_PROFILE_ROWS else FIA_DEFAULT_VIEW)
+        if name in FIA_PIVOTS:
+            turn = FIA_PIVOTS[name]
+            # Use the true starting art as the base frame clock.
+            view = "side" if turn[0][1] == 90. else FIA_DEFAULT_VIEW
+        elif clip.turn or name in FIA_PLANTED_ROWS:
+            yaw = VIEW_BY_KEY[view].yaw
+            turn = ((0., yaw), (1., yaw))
+        else:
+            turn = ()
+        result[name] = replace(clip, view=view, turn=turn)
+    return result
+
+
 def motion_library(target, figure):
     fighter = fighter_library(figure)
     if target == "fia":
-        return fighter
-    # Forms are looks of the same fighter. Preserve their established idle,
-    # speech and locomotion, but do not replace combat with generic poses.
+        return normalize_fia_facing(fighter)
+    # All looks use the same attack and travel choreography. Retain their
+    # authored idle, speech and non-contact power displays.
     library = (void_library(figure, descent=target == "fia_descent_void")
                if target in void_fx.VOID_LEVELS else build_library(figure))
-    rows = set(FIGHTER_ROWS) | {"attack", "attack_side", "jab", "attack_up",
+    rows = set(FIGHTER_ROWS) | FIA_TRAVEL_ROWS | {"attack", "attack_side", "jab", "attack_up",
                                 "attack_down", "air_neutral", "special"}
     if target in void_fx.VOID_LEVELS:
         rows.discard("taunt")  # keep the powered display pose
     library.update({name: fighter[name] for name in rows})
-    return library
+    return normalize_fia_facing(library)
 
 
 def _rigs(target: str, out_dir: Path) -> CharacterFiles:
@@ -698,6 +785,11 @@ def prepare_pose(target: str, spec: CharacterSpec, row: str, out_dir: Path) -> R
     library = motion_library(target, figure)
     demand = ({TRANSFORM_VIEW: {TRANSFORM_POSE}} if base == "transform"
               else row_demand((base,), library, tuple(VIEW_BY_KEY), keep_idle=False))
+    # A Fia-specific pivot ends in three-quarter idle rather than the
+    # generic side-on idle. Demand the extra art for isolated row previews.
+    if base in FIA_COMPOSED:
+        for view, _ in FIA_COMPOSED[base]:
+            demand.setdefault(view, set()).add("idle")
     with using_art(target):
         files = write_character(spec, out_dir, clips=partial(fia_clips, library=library, target=target),
                                 library=library, clips_by_view=demand, include_mirror=row != base or base in COMPOSED)
@@ -772,7 +864,8 @@ def _make(target: str):
             "data": [DATA / look.spec_file for look in LOOKS.values()] + [overlay_path(load_spec(t).overlay) for t in LOOKS if load_spec(t).overlay]
             + [expression_profile_path("fia"), Path(__file__).with_name("_fia_head_art.py"),
                Path(__file__).with_name("_fia_head.py"), Path(__file__).with_name("_fia_fighter.py"),
-               Path(__file__).with_name("_fia_void_fx.py")]}
+               Path(__file__).with_name("_fia_void_fx.py"),
+               Path(__file__).with_name("_fia_attack_motion_fx.py")]}
 
 
 TARGETS = {target: _make(target) for target in LOOKS}
