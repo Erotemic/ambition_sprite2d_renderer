@@ -103,3 +103,84 @@ for name,size,variant in (
 ART['math_foreground_cantor_screen'] = flat_art((440,330),cantor_screen)
 ROLES = {key:'backdrop' for key in ART}
 TARGETS = targets(ART)
+
+# These profiles have several large changes in width. Small edge fractures
+# do not change the main profile. Each card is a frontal elevation.
+MASS_PROFILES = {
+    'pendant_root': ((.08,.03),(.36,.01),(.48,.07),(.72,.01),(.93,.08),
+                     (.87,.22),(.98,.35),(.76,.42),(.72,.60),(.57,.66),
+                     (.45,.94),(.37,.98),(.32,.75),(.19,.84),(.21,.58),
+                     (.05,.45),(.13,.29),(.02,.19)),
+    'folded_buttress': ((.04,.97),(.09,.76),(.21,.60),(.17,.45),(.33,.32),
+                        (.36,.14),(.50,.04),(.60,.19),(.72,.11),(.82,.31),
+                        (.70,.47),(.88,.53),(.79,.68),(.96,.80),(.92,.97),
+                        (.70,.92),(.56,1),(.37,.94),(.21,.99)),
+    'split_overhang': ((.01,.12),(.13,.02),(.37,.06),(.53,.01),(.74,.08),
+                       (.98,.04),(.94,.35),(.77,.45),(.86,.64),(.69,.74),
+                       (.65,.54),(.48,.63),(.38,.94),(.29,.82),(.32,.59),
+                       (.12,.51),(.18,.35),(.03,.24)),
+    # One solid arch silhouette with an open passage below the center.
+    'fault_arch': ((.00,.99),(.01,.47),(.08,.22),(.24,.09),(.42,.03),
+                   (.61,.07),(.78,.01),(.96,.15),(1,.39),(.96,.65),
+                   (.99,.98),(.85,.94),(.79,.69),(.81,.50),(.72,.35),
+                   (.59,.29),(.49,.36),(.36,.31),(.26,.43),(.24,.61),
+                   (.15,.77),(.18,1)),
+    'cantor_buttress': ((.02,.98),(.09,.72),(.21,.70),(.22,.53),(.31,.50),
+                         (.34,.29),(.43,.29),(.46,.10),(.55,.02),(.65,.10),
+                         (.64,.29),(.75,.30),(.77,.49),(.87,.51),(.90,.74),
+                         (.99,.79),(.95,.98),(.73,.95),(.49,1),(.25,.96)),
+}
+
+MASS_COLORS = (
+    ('#344b56','#56747d','#8ba1a3','#b4bda9'),
+    ('#283947','#435765','#6b7f8c','#9ba5ab'),
+    ('#202b37','#304450','#4b626a','#71868a'),
+    ('#242b3c','#3b435a','#5c687d','#8b94a6'),
+    ('#3b384a','#61546a','#8b7994','#bbabb6'),
+    ('#42394e','#796781','#9d8ca3','#c1afbd'),
+    ('#334e48','#577a70','#8ba896','#bec3a0'),
+)
+
+
+def large_mass(c, name, variant):
+    w,h=c.size
+    def p(u,v):
+        return (24+u*(w-48),24+v*(h-48))
+    colors=MASS_COLORS[variant]
+    outline=chipped_contour([p(u,v) for u,v in MASS_PROFILES[name]],
+                            2100+variant,amplitude=14)
+    fracture_face(c,outline,colors,2100+variant,step=47)
+    # Thick strata follow a common folded curve. The rock edge clips each
+    # band. This makes a large scale feature in addition to the small facets.
+    layer=Canvas(c.size,super_scale=c.s)
+    for i,v in enumerate((.18,.40,.66,.88)):
+        knots=[(-.12,v+.09),(.09,v-.03),(.29,v-.08),(.46,v+.04),
+               (.66,v+.10),(.81,v-.02),(1.12,v-.13)]
+        points=[p(u,y) for u,y in knots]
+        width=(.026+.013*(i%2))*(h-48)
+        layer.poly(points+[(x,y+width*(.78+.11*(j%3)))
+                         for j,(x,y) in reversed(list(enumerate(points)))],
+                   mix(colors[0],colors[1],.71),None)
+        layer.line(points,mix(colors[1],colors[2],.36),2.1)
+        for j in (1,3,5):
+            layer.line(points[j:j+2],mix(colors[2],colors[3],.12),1.25)
+    # Faults cross the folded bands in two different directions.
+    for k,points in enumerate((((.12,-.10),(.39,.23),(.32,.47),(.64,.81),(.66,1.13)),
+                                ((.79,-.08),(.63,.27),(.75,.54),(.48,.78),(.36,1.1)))):
+        pts=[p(u,v) for u,v in points]
+        layer.line(pts,mix(colors[0],colors[1],.20),3.2)
+        layer.line([(x+3,y) for x,y in pts],mix(colors[1],colors[2],.54),1.25)
+    clipped(c,layer,contour_mask(c,outline))
+
+
+for name,size,variant in (
+        ('pendant_root',(340,400),0),
+        ('folded_buttress',(460,660),1),
+        ('split_overhang',(580,500),2),
+        ('fault_arch',(900,680),3),
+        ('cantor_buttress',(360,620),4)):
+    ART['math_foreground_'+name]=flat_art(size,partial(large_mass,name=name,variant=variant))
+for name,variant in (('pendant_root_mauve',5),('pendant_root_jade',6)):
+    ART['math_foreground_'+name]=flat_art((340,400),partial(large_mass,name='pendant_root',variant=variant))
+ROLES={key:'backdrop' for key in ART}
+TARGETS=targets(ART)
