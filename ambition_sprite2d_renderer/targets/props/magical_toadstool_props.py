@@ -171,36 +171,46 @@ def toadstool(c, cx, foot, stalk_w, stalk_h, cap_w, cap_h, seed, behind_cap=None
     return rim
 
 
+#: The house's toadstool: a squat stalk under a broad cap, the whole of it
+#: inside the play camera's view (a stalk 300 tall put the cap above it, so
+#: the house read as a beige tower). Its cap's top, flat enough to stand on,
+#: is at `FLOOR - HOUSE_CAP_TOP`.
+HOUSE_STALK = (250, 150)
+HOUSE_CAP = (560, 150)
+HOUSE_CAP_TOP = HOUSE_STALK[1] + HOUSE_CAP[1]
+
+
 def house(c, _k):
     x, f = HOUSE_X, FLOOR
-    rim = toadstool(c, x, f, 250, 300, 600, 170, "house", behind_cap=lambda rim: chimney(c, x + 150, rim))
+    rim = toadstool(c, x, f, *HOUSE_STALK, *HOUSE_CAP, "house", behind_cap=lambda rim: chimney(c, x + 150, rim))
     house_front(c, x, f, rim)
 
 
 def chimney(c, cx, rim):
     """The crooked chimney through the cap (drawn behind it, so the cap
     covers its foot), a curl of smoke from it."""
-    top = rim - 212
-    chimney = [(cx - 16, rim - 104), (cx - 12, top + 6), (cx + 14, top + 10), (cx + 18, rim - 98)]
+    top = rim - HOUSE_CAP[1] - 50
+    chimney = [(cx - 16, rim - 60), (cx - 12, top + 6), (cx + 14, top + 10), (cx + 18, rim - 54)]
     c.put(c.mask(lambda p: p.poly(chimney)), mix(LILAC_DARK, INK, 0.3))
-    c.put(c.mask(lambda p: p.poly([(cx - 12, rim - 108), (cx - 9, top + 10), (cx + 11, top + 13), (cx + 14, rim - 102)])), LILAC)
-    for yy in range(int(top + 24), int(rim - 110), 18):
+    c.put(c.mask(lambda p: p.poly([(cx - 12, rim - 64), (cx - 9, top + 10), (cx + 11, top + 13), (cx + 14, rim - 58)])), LILAC)
+    for yy in range(int(top + 24), int(rim - 66), 18):
         c.put(c.mask(lambda p: p.line([(cx - 11, yy), (cx + 13, yy + 2)], 1.2)), LILAC_DARK)
     c.put(c.mask(lambda p: p.rect(cx - 19, top, cx + 21, top + 10)), mix(LILAC_DARK, INK, 0.3))
     c.put(c.mask(lambda p: [p.ellipse(cx + dx, top - 10 - dy, r) for dx, dy, r in ((2, 0, 7), (10, 12, 9), (4, 26, 11))]), CREAM, 0.75)
 
 
 def house_front(c, x, f, rim):
-    """The door, the windows and the lantern on the stalk."""
+    """The door and the lantern on the stalk; the round windows, with their
+    flower boxes, in the cap (the loft is up there)."""
     round_door(c, x, f)
     # A step and a path of flat stones to the door.
     rounded_panel(c, x - 46, f - 8, x + 46, f, LILAC, LILAC_DARK, 3, 1.6)
-    round_window(c, x - 72, f - 190, 22)
-    round_window(c, x + 74, f - 160, 20)
-    # A flower box under the left window, star flowers in it.
-    rounded_panel(c, x - 104, f - 164, x - 40, f - 150, WOOD, WOOD_DARK, 3, 1.4)
-    for i, xx in enumerate(range(int(x - 98), int(x - 44), 11)):
-        star(c, xx, f - 170 - (i % 2) * 4, 4.6, (GOLD, PINK_LIGHT, CREAM)[i % 3], 0.5)
+    for wx, wy, r in ((x - 130, rim - 52, 22), (x + 10, rim - 88, 20), (x + 140, rim - 48, 20)):
+        round_window(c, wx, wy, r)
+        # A flower box under it, star flowers in it.
+        rounded_panel(c, wx - 30, wy + r + 2, wx + 30, wy + r + 14, WOOD, WOOD_DARK, 3, 1.4)
+        for i, xx in enumerate(range(int(wx - 24), int(wx + 26), 11)):
+            star(c, xx, wy + r - 3 - (i % 2) * 4, 4.6, (GOLD, PINK_LIGHT, CREAM)[i % 3], 0.5)
     # A lantern by the door on a curled bracket.
     lx, ly = x + 52, f - 112
     c.put(c.mask(lambda p: p.line([(x + 34, ly - 14), (lx, ly - 14), (lx, ly - 8)], 2.2)), INK)
@@ -474,7 +484,7 @@ GLASS_JAR = (190, 220, 236)
 
 
 PIECES: Dict[str, Piece] = {
-    "dell_toadstool_house": Piece((HOUSE_X - 304, FLOOR - 570, HOUSE_X + 304, FLOOR), house),
+    "dell_toadstool_house": Piece((HOUSE_X - 300, FLOOR - HOUSE_CAP_TOP - 110, HOUSE_X + 300, FLOOR), house),
     "dell_pond_banks": Piece((POND[0] - 30, FLOOR - 92, POND[1] + 30, POND_BED), pond_banks),
     "dell_lily_pad": Piece((0, 0, 64, 16), lily_pad),
     "dell_stool_small": Piece((0, 0, 120, 150), stool_small),
