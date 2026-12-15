@@ -97,8 +97,16 @@ def descent_markers(c, _kit):
     c.put(c.mask(lambda p: p.line([(x - 14, 602), (x + 13, 602)], 2.5)), TOP)
 
 
-TARGETS = targets({
+PIECES = {
     "heights_star_clouds": Piece((1968, 232, 3400, 634), star_clouds),
     "heights_west_clouds": Piece((576, 412, 1760, 632), west_clouds),
     "heights_descent_markers": Piece((3410, 530, 3760, 634), descent_markers),
-}, {})
+}
+TARGETS = targets(PIECES, {})
+
+from ._district_props import scene_assets as _scene_assets, scene_frame as _scene_frame
+
+SCENE_ASSETS = _scene_assets(PIECES)
+
+def source_frame(target, row, index, density=1):
+    return _scene_frame(PIECES, {}, target, row, index, density)
