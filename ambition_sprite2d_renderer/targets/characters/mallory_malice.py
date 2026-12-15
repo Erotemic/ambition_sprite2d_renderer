@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from ...chargen import extras, face, rig, sheets
+from . import _mallory_power_fx as power_fx
 from ...chargen.body import build
 from ...chargen.drawkit import Part, SIDES, surface_polyline
 from ...chargen.garment import fitted_top, outer_shell
@@ -32,7 +33,7 @@ DISPLAY_NAME = 'Mallory (Malice)'
 BLACK = '#282030'
 CRIMSON = '#a51d37'
 GOLD = '#efbd56'
-ROWS = (*sheets.TOWNSFOLK_ROWS, 'run', 'jump', 'fall', 'land', 'talk_happy', 'talk_angry', 'think', 'chaos_invocation')
+ROWS = (*sheets.TOWNSFOLK_ROWS, 'run', 'jump', 'fall', 'land', 'talk_happy', 'talk_angry', 'think', 'chaos_invocation', 'transform')
 AURA_FEATURE = 'malice:chaos_aura'
 # Unique material IDs preserve the boundaries of adjacent, overlapping locks.
 LOCK_FIRST = 20
@@ -260,7 +261,7 @@ def lorenz_path():
     return np.asarray(pts)
 
 
-def aura_parts(ctx,zmap):
+def _base_aura_parts(ctx,zmap):
     """One luminous attractor behind her, two orbiting foreground ribbons.
 
     The field is a distinct part on an auxiliary torso attachment, so the
@@ -306,6 +307,10 @@ def aura_parts(ctx,zmap):
                  'malice_front_glow',1,feature=AURA_FEATURE,attachment=('torso',pivot),depth_layer='fixed')]
 
 
+def aura_parts(ctx,zmap):
+    return power_fx.add_energy(ctx,_base_aura_parts(ctx,zmap),power_fx.MALICE,lorenz_path())
+
+
 def using_art():
     return extras.using(tailoring,aura_parts,head=head_parts)
 
@@ -319,6 +324,7 @@ def motion_library(spec):
                       open_right=1.,open_left=1.,head=(-3-8*g,0),lean=-2*g,
                       face='happy',vis='rest',blink=blink)
     lib['chaos_invocation']=Clip('chaos_invocation',16,80,False,[(0.,pose(0)),(.28,pose(.6)),(.63,pose(1)),(1.,pose(1))],view='front_3q',category='social')
+    lib['transform']=power_fx.transform_clip(power_fx.MALICE,lib,k)
     return lib
 
 
@@ -332,7 +338,7 @@ ACTOR_METADATA['animation_bindings']['interaction.use']={'animation':'interact',
 ACTOR_METADATA['animation_bindings']['locomotion.turnaround']={'animation':'turnaround','events':[]}
 
 
-def write(out_dir,*,rows=ROWS):
+def write(out_dir,*,rows=ROWS,clips_by_view=None):
     spec=character_spec();library=motion_library(spec)
     def clips(fig,view,doc,names=None):
         compiled=library_clips(fig,view,doc,names,library=library)
@@ -347,9 +353,9 @@ def write(out_dir,*,rows=ROWS):
                 clip['channels']['malice_field_front']={'keys':[[0,4,'linear'],[.6,-4,'linear'],[1,0,'linear']]}
                 for channel in ('malice_rear_glow','malice_front_glow'):
                     clip['channels'][channel]={'keys':[[0,.45,'linear'],[.6,1.,'linear'],[1,1.,'linear']]}
-        return compiled
+        return power_fx.animate(compiled,doc,power_fx.MALICE,'chaos_invocation')
     with using_art():
-        return rig.write_character(spec,Path(out_dir),rows=rows,library=library,clips=clips,mirror_clips=clips)
+        return rig.write_character(spec,Path(out_dir),rows=rows if clips_by_view is None else None,library=library,clips=clips,mirror_clips=clips,clips_by_view=clips_by_view)
 
 
 def render(out_dir,**opts):

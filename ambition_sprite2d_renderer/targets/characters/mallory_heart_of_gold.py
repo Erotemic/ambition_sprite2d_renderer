@@ -16,12 +16,13 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from ...chargen import extras, face, rig, sheets
+from . import _mallory_power_fx as power_fx
 from ...chargen.body import build
 from ...chargen.drawkit import Part, SIDES, surface_polyline
 from ...chargen.garment import outer_shell
 from ...chargen.geometry import lerp, smoothstep
 from ...chargen.limbs import calf_profile
-from ...chargen.motion import library_clips
+from ...chargen.motion import Kit, library_clips
 from ...chargen.spec import check
 from ...chargen.svgout import El, FINE
 from ...experiments.mallory_mesh import mallory
@@ -347,7 +348,7 @@ def tailoring(ctx,zmap):
 
 # ---- A stable, high-output gold/red chaos field ---------------------------
 
-def aura_parts(ctx,zmap):
+def _base_aura_parts(ctx,zmap):
     f=ctx.fig;H=f.H;T=f.T;rear=[];front=[]
     def stroke(dst,pts,col,w,op):
         if len(pts)>2:dst.append(El(ctx.cv.smooth_d(pts,closed=False),stroke=col,width=ctx.cv.w(w),opacity=op))
@@ -419,6 +420,10 @@ def aura_parts(ctx,zmap):
                  feature=AURA_FEATURE,attachment=('torso',pivot),depth_layer='fixed')]
 
 
+def aura_parts(ctx,zmap):
+    return power_fx.add_energy(ctx,_base_aura_parts(ctx,zmap),power_fx.HEART,malice.lorenz_path())
+
+
 def using_art():
     return extras.using(coat_panels,tailoring,aura_parts,head=head_parts)
 
@@ -427,6 +432,7 @@ def motion_library(spec):
     lib=malice.motion_library(spec)
     c=lib.pop('chaos_invocation')
     lib['heart_invocation']=replace(c,name='heart_invocation')
+    lib['transform']=power_fx.transform_clip(power_fx.HEART,lib,Kit(build(spec)))
     return lib
 
 
@@ -457,7 +463,7 @@ def write(out_dir,*,rows=ROWS,clips_by_view=None):
                 for channel in ('heart_rear_glow','heart_front_glow','heart_core_brightness'):
                     if channel=='heart_core_brightness' and not any('heart_core_glow'==p.get('name') for p in doc.get('parts',[])):continue
                     clip['channels'][channel]={'keys':[[0,.48,'linear'],[.60,1.,'linear'],[1,1.,'linear']]}
-        return compiled
+        return power_fx.animate(compiled,doc,power_fx.HEART,'heart_invocation')
     with using_art():
         return rig.write_character(spec,Path(out_dir),rows=rows if clips_by_view is None else None,library=library,clips=clips,mirror_clips=clips,clips_by_view=clips_by_view)
 
