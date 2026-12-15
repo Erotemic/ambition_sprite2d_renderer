@@ -21,6 +21,7 @@ from ...authoring.rig import frame_phase, smoothstep, smooth_track, yaw_camera, 
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
+from ._grotesque_arrival import arrival_source
 
 TARGET_NAME = 'helmfoot_stage3'
 LOGICAL_SIZE = (450, 306)
@@ -33,7 +34,8 @@ TURN_YAWS = tuple(-SIDE_YAW + 2*SIDE_YAW*i/8 for i in range(9))
 BASE_ROWS = [('idle',16,90), ('walk',16,130), ('talk',20,75),
              ('front_idle',16,90), ('front_talk',20,75), ('profile_idle',16,90),
              ('back_idle',16,90), ('turnaround',9,65), ('rattle',20,70),
-             ('notice',12,65), ('hit',10,55), ('death',16,65), ('death_idle',4,150)]
+             ('notice',12,65), ('hit',10,55), ('transform',20,70),
+             ('death',16,65), ('death_idle',4,150)]
 FACING = FacingRows.from_animations({r:{'frames':n,'duration_ms':ms}
                                      for r,n,ms in BASE_ROWS},None,alternate=True)
 ROWS = FACING.rows()
@@ -80,6 +82,7 @@ SPEECH=[(0,.24),(.10,.65),(.19,.15),(.29,.88),(.40,.25),(.50,.06),
         (.60,.76),(.70,.94),(.81,.19),(.91,.60),(1,.24)]
 
 def pose(row,i,n):
+    if row=='transform':row,i,n=arrival_source(i,n,'rattle',20,10)
     t=frame_phase(i,n,row in LOOPS);a=math.tau*t
     if row in ('idle','front_idle','profile_idle','back_idle'):
         return Pose(t,bob=.5*math.sin(a),gape=.24+.03*math.sin(a))

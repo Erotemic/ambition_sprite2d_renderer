@@ -24,6 +24,7 @@ from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
 from ...core.curves import catmull_rom_path
 from ._primate_family import curve, line, tint
+from ._grotesque_arrival import arrival_source
 
 TARGET_NAME = 'squelch_stage3'
 SCALE = 5 / 3
@@ -38,7 +39,8 @@ BASE_ROWS = [('idle',12,120),('walk',16,120),('talk',16,90),
              ('front_idle',12,120),('front_talk',16,90),('profile_idle',12,120),
              ('back_idle',12,120),('turnaround',9,75),('unfurl',20,90),
              ('notice',10,75),('windup',14,35),('attack_side',30,35),
-             ('hit',8,65),('death',18,80),('death_idle',4,160)]
+             ('hit',8,65),('transform',20,70),
+             ('death',18,80),('death_idle',4,160)]
 FACING = FacingRows.from_animations({r:{'frames':n,'duration_ms':ms} for r,n,ms in BASE_ROWS},None,alternate=True)
 ROWS = FACING.rows()
 MIRROR_OF = FACING.mirror_of
@@ -95,6 +97,7 @@ class Pose:
 
 
 def pose(row,i,n):
+    if row=='transform':row,i,n=arrival_source(i,n,'unfurl',20,8)
     t=frame_phase(i,n,row in LOOPS)
     if row in ('idle','front_idle','profile_idle','back_idle','turnaround'):
         return Pose(t if row!='turnaround' else 0.)

@@ -1624,6 +1624,16 @@ def _stood(row: Callable[[float], Pose]) -> Callable[[float], Pose]:
     return stood
 
 
+def _transform(t: float) -> Pose:
+    """The arrival in a look (super, storm, charged, or back to plain): he
+    curls into the spin, then opens out into the victory stance."""
+    if t < 0.55:
+        return replace(ROW_FUNCS["ball"](t / 0.55), on_floor=True)
+    return ROW_FUNCS["victory"]((t - 0.55) / 0.45)
+
+
+ROW_FUNCS["transform"] = _transform
+
 for _name in ("hit_high", "hit_low", "stumble", "trip_fall", "crouch_walk", "throw_forward", "crouch_start", "roll", "roll_back",
               "getup", "getup_roll", "getup_attack", "tech_roll", "dash_attack", "victory",
               "victory_hold"):
@@ -1710,6 +1720,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("ledge_getup_attack", 6, 70),
     ("ledge_roll", 5, 80),
     ("hit", 4, 100),
+    ("transform", 12, 70),
     ("death", 8, 110),
     ("taunt", 6, 120),
     ("interact", 5, 110),
@@ -1727,7 +1738,7 @@ ANIMATION_KEY_MAP: Dict[str, str] = {
         "slash", "punch", "attack_side", "attack_up", "attack_down",
         "air_neutral", "air_forward", "air_back", "air_up", "air_down",
         "special", "block", "wall_grab", "ledge_grab", "ledge_getup_attack",
-        "hit", "dash_attack", "smash_forward", "smash_up", "smash_down", "getup_attack",
+        "hit", "transform", "dash_attack", "smash_forward", "smash_up", "smash_down", "getup_attack",
     }
 }
 

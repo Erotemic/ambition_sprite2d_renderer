@@ -24,6 +24,7 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
 from ._primate_family import curve, line, paint_primate_segment, tint
+from ._grotesque_arrival import arrival_source
 
 TARGET_NAME = 'squelch_stage2'
 SCALE = 4 / 3
@@ -66,7 +67,8 @@ BASE_ROWS = [('idle',16,90),('walk',16,85),('talk',20,75),
              ('front_idle',16,90),('front_talk',20,75),('profile_idle',16,90),
              ('back_idle',16,90),('turnaround',9,65),('unfurl',24,70),
              ('notice',10,60),('windup',14,25),('attack_side',37,25),
-             ('hit',8,55),('death',18,65),('death_idle',4,160)]
+             ('hit',8,55),('transform',20,70),
+             ('death',18,65),('death_idle',4,160)]
 FACING = FacingRows.from_animations({r:{'frames':n,'duration_ms':ms} for r,n,ms in BASE_ROWS},None,alternate=True)
 ROWS = FACING.rows()
 MIRROR_OF = FACING.mirror_of
@@ -134,6 +136,7 @@ def attack_pose(ms):
 
 
 def pose(row,i,n):
+    if row=='transform':row,i,n=arrival_source(i,n,'unfurl',24,8)
     t=frame_phase(i,n,row in LOOPS)
     if row in ('idle','front_idle','profile_idle','back_idle'):
         return Pose(cycle=t,blink={9:.5,10:1.,11:.5}.get(i,0.))

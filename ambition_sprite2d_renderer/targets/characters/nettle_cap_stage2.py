@@ -23,6 +23,7 @@ from ...authoring.skeleton import two_bone_ik_spatial
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
+from ._grotesque_arrival import arrival_source
 
 TARGET_NAME = 'nettle_cap_stage2'
 LOGICAL_SIZE = (324, 264)
@@ -35,7 +36,8 @@ TURN_YAWS = tuple(-SIDE_YAW + 2*SIDE_YAW*i/8 for i in range(9))
 BASE_ROWS = [('idle',16,90),('walk',16,100),('talk',20,75),
              ('front_idle',16,90),('front_talk',20,75),('profile_idle',16,90),
              ('back_idle',16,90),('turnaround',9,65),('bristle',20,70),
-             ('notice',12,65),('hit',10,55),('death',16,65),('death_idle',4,150)]
+             ('notice',12,65),('hit',10,55),('transform',20,70),
+             ('death',16,65),('death_idle',4,150)]
 FACING = FacingRows.from_animations({r:{'frames':n,'duration_ms':ms}
                                     for r,n,ms in BASE_ROWS},None,alternate=True)
 ROWS=FACING.rows()
@@ -84,6 +86,7 @@ SPEECH=[(0,.30),(.08,.70),(.18,.23),(.29,.92),(.40,.36),(.48,.09),
         (.59,.76),(.70,.96),(.82,.30),(.91,.60),(1,.30)]
 
 def pose(row,i,n):
+    if row=='transform':row,i,n=arrival_source(i,n,'bristle',20,10)
     t=frame_phase(i,n,row in LOOPS);a=math.tau*t
     blink={11:.55,12:1.,13:.55}.get(i,0.)
     if row in ('idle','front_idle','profile_idle','back_idle'):

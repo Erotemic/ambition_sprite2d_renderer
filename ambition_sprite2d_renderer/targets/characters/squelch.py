@@ -27,6 +27,7 @@ from ._primate_family import (RHESUS, AnatomyBrush, curve, line,
                               paint_primate_segment, tint)
 from . import _primate_anatomy as anatomy
 from . import _art_cast_kit as art
+from ._grotesque_arrival import arrival_source
 
 TARGET_NAME = 'squelch'
 FRAME_SIZE = (250, 230)
@@ -38,7 +39,8 @@ WINDUP_MS, ACTIVE_MS, RECOVERY_MS = 350, 125, 450
 MOVE_MS = WINDUP_MS + ACTIVE_MS + RECOVERY_MS
 BASE_ROWS = [('idle',16,80),('walk',16,55),('turnaround',9,65),
              ('notice',10,45),('windup',14,25),('attack_side',37,25),
-             ('hit',8,45),('death',18,55),('death_idle',4,160)]
+             ('hit',8,45),('transform',20,70),
+             ('death',18,55),('death_idle',4,160)]
 FACING = FacingRows.from_animations({r:{'frames':n,'duration_ms':ms} for r,n,ms in BASE_ROWS},None,alternate=True)
 ROWS = FACING.rows()
 MIRROR_OF = FACING.mirror_of
@@ -102,6 +104,7 @@ def attack_pose(ms):
 
 
 def pose(row,i,n):
+    if row=='transform':row,i,n=arrival_source(i,n,'notice',10,8)
     t=frame_phase(i,n,row in LOOPS)
     if row=='idle':
         return Pose(cycle=t,blink={9:.5,10:1.,11:.5}.get(i,0.))
