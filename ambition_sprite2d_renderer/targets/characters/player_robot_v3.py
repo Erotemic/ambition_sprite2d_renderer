@@ -1004,6 +1004,12 @@ def _player_attack_hitboxes(size: Tuple[int, int]) -> Dict[str, dict]:
             math.cos(math.radians(DOWN_POKE_DEG)), math.sin(math.radians(DOWN_POKE_DEG)),
             DOWN_POKE_REACH, DOWN_POKE_HALF,
         )),
+        # Stance I's classic sweeping pogo (also Scout's Smash down-air): a
+        # wide arc under the body. Its lateral reach is the design, not a
+        # blade-tracking error; do not narrow it to the blade.
+        "air_down": shaped(
+            _slash_poly(cx, body_cy, 0.0, 1.0, SWING.scaled(reach=0.84, half=0.88))
+        ),
         "air_forward": shaped(
             _slash_poly(cx - w * 0.02, body_cy, 1.0, 0.0, SWING.scaled(reach=0.94))
         ),
@@ -1068,7 +1074,7 @@ def sword_hitboxes(doc: RigDocument) -> Dict[str, dict]:
     blade = next(part for part in doc.parts if part["name"] == "blade")
     hitboxes = {}
     for row, frames, _ in ROBOT_ROWS:
-        if row not in ("air_neutral", "air_forward", "air_back", "air_down", "air_up"):
+        if row not in ("air_neutral", "air_forward", "air_back", "air_up"):
             continue
         axes = []
         for i in range(frames):
@@ -1081,10 +1087,7 @@ def sword_hitboxes(doc: RigDocument) -> Dict[str, dict]:
                 "hitbox": {"active": list(NEUTRAL_AIR_CONTACT), "inflate": 5.0},
             })
             continue
-        if row == "air_down":
-            poke = {"extend": 1.80, "width": 32.0, "inner": 0.0}
-            active = [2, 3]
-        elif row == "air_up":
+        if row == "air_up":
             poke = {"extend": 1.35, "width": 24.0, "inner": 0.0}
             active = [2, 3]
         else:

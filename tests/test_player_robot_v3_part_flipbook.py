@@ -57,10 +57,6 @@ def test_directional_aerials_publish_distinct_contact_poses():
     assert back[4]["poly"] != back[5]["poly"]
     assert max(x for x, _ in front[4]["poly"]) > robot.BODY_BOX_CENTER_X
     assert max(x for x, _ in back[4]["poly"]) < robot.BODY_BOX_CENTER_X
-    down = art["air_down"]["frames"]
-    assert not down[1]["poly"]
-    xs, ys = zip(*down[2]["poly"])
-    assert max(ys) - min(ys) > max(xs) - min(xs)
     up = art["air_up"]["frames"]
     assert not up[1]["poly"]
     assert up[2]["poly"] != up[3]["poly"]
