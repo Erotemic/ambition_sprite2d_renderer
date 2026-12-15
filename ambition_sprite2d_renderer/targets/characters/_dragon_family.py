@@ -74,6 +74,19 @@ def line(c, points, color, width=1.2):
     c.line(catmull_rom_path(points, closed=False, steps=7), color, width)
 
 
+def reflect_local_y(c):
+    """Reflect local paint about the part pivot, without moving its rig.
+
+    Positive local X runs from a joint toward the next joint. A tail's
+    outward-pointing axis is opposite the headward neck axis; similarly,
+    a mirrored wing needs the opposite transverse paint direction.
+    """
+    if not c.cached:
+        assert c.local.transform is None
+        y0 = c.center[1]
+        c.local.transform = lambda pt: (pt[0], 2*y0-pt[1])
+
+
 def chain(origin, lengths, directions):
     """Use a fixed length and an absolute angle for each link."""
     points = [origin]
@@ -181,6 +194,8 @@ class DragonArt:
         overlap = min(first * .48, 9.)
         with c.part(name, at=a, degrees=direction_degrees(a, b), parent=parent,
                     key=('axial', length, first, last, tail)):
+            if tail:
+                reflect_local_y(c)
             if tail:
                 self.spine(c, length * .43, -lerp(first, last, .43), first * .64, first * .36)
             shape(c, [(-overlap, -first * .58), (0, -first),

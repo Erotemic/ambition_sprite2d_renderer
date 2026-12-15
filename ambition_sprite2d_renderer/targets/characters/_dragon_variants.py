@@ -19,7 +19,7 @@ from ...core.curves import bezier
 from ...core.slash_envelope import convex_hull
 from ._dragon_family import (DragonArt, DragonPalette, WingedDragonPalette, GROUND_ROWS, LOOPS, STANCE,
                              TAIL_LENGTHS, TAIL_RADII, NECK_LENGTHS, NECK_RADII,
-                             shape, line, chain)
+                             shape, line, chain, reflect_local_y)
 
 HYDRA = DragonPalette(ink='#263532',
                 skin='#52765a', light='#8dac73', shade='#345347',
@@ -49,6 +49,7 @@ def _tail(art,c,root,pitch,w,view,recoil,dead,barb=False):
     if barb:
         p=art.p
         with c.part('tail_barb',at=points[-1],degrees=directions[-1],parent='tail_6',key='tail_barb'):
+            reflect_local_y(c)
             shape(c,[(-11,-5),(2,-7),(7,-13),(19,-14),(30,-4),(24,-2),
                      (9,2),(4,10),(-3,6),(-11,4)],p.horn_dark,p.ink,1.7)
             line(c,[(-5,-3),(8,-4),(18,-10),(25,-5)],p.horn,1.6)
@@ -273,6 +274,62 @@ class HydraArt(DragonArt):
 WING_LENGTHS = (62., 67.)
 
 
+def wing_paint_reflected(view, far):
+    # Wing tips point backward in profile; local +Y is the trailing
+    # edge, which must face downward rather than toward the dorsal side.
+    # Frontal wings are a true left/right pair, not rotated copies.
+    return view != 'front' or not far
+
+
+def draw_wyvern_web(c, name, shoulder, elbow, wrist, fan_angle, spread,
+                    far, view, flank, palette, *, inner_tip=(83.,101.), void=False):
+    """A continuous skin from the actual spars and inner finger to the flank.
+
+    Construct in the projected joint frame, not an approximate IK bucket.
+    No additional joints or gameplay collision geometry are introduced.
+    """
+    reflected=wing_paint_reflected(view,far)
+    inner=add(wrist,rot((inner_tip[0],inner_tip[1]*spread*(-1 if reflected else 1)),fan_angle))
+    # Quantize to the same supersample grid as part placements. This keeps
+    # the membrane attached to the painted spars within a subpixel.
+    def local(pt):return tuple(round(v*c.s)/c.s for v in sub(pt,shoulder))
+    E,W,T,F=map(local,(elbow,wrist,inner,flank))
+    shadow=far and view!='front'
+    fill=palette.membrane_dark if shadow else palette.membrane
+    # The curved trailing boundary is anchored at the innermost finger
+    # and rump. Its control points pull inward during folding.
+    C=lerp_point(T,F,.48)
+    C=lerp_point(C,W,.32+.26*(1.-spread))
+    trail=bezier(T,lerp_point(T,C,.60),lerp_point(F,C,.65),F,n=12)
+    with c.part(name+'_web',at=shoulder,parent='torso',
+                key=('continuous_wing_web',E,W,T,F,round(spread,5),shadow,void)):
+        if c.cached:return
+        # The two filled triangles share their wrist/shoulder edge.
+        # Paint them without an internal outline so the arm is not a
+        # separate triangular sail.
+        c.poly([(0.,0.),E,W],fill,None)
+        c.poly([(0.,0.),W]+list(trail),fill,None)
+        # Show the folded inner membrane as a softly shaded panel,
+        # not a second wing growing from the wrist.
+        if not void:
+            c.poly([(0.,0.),W,lerp_point(W,F,.65),lerp_point(F,(0.,0.),.38)],
+                   palette.membrane_dark,None)
+        line(c,trail,palette.membrane_light if void else palette.ink,1.15)
+        line(c,[(0.,0.),E,W],palette.ink,1.1)
+        if void:
+            line(c,[lerp_point(W,F,.12),lerp_point(W,F,.52),lerp_point(W,F,.85)],palette.membrane_light,.85)
+        else:
+            line(c,[lerp_point(W,F,.12),lerp_point(W,F,.48),lerp_point(W,F,.82)],palette.membrane_dark,.9)
+
+
+def _angle_lerp(a,b,t):
+    return a+((b-a+180.)%360.-180.)*t
+
+
+def _unwrap_at(a, reference):
+    return reference+(a-reference+180.)%360.-180.
+
+
 class WyvernArt(DragonArt):
     TARGET_NAME = 'wyvern'
     DISPLAY_NAME = 'Wyvern'
@@ -353,30 +410,13 @@ class WyvernArt(DragonArt):
             for x in (-37,-22,-7,8,23,38):line(c,[(x,19),(x+5,24),(x+3,29)],p.belly_dark,1.25)
             self.scales(c,[(x,y) for y in (-18,-6,7) for x in (-46,-30,-14,2,18,34,49)],4.)
 
-    def wing_chain(self,c,name,shoulder,elbow,wrist,fan_angle,spread,far,view,knuckle_angle):
+    def wing_chain(self,c,name,shoulder,elbow,wrist,fan_angle,spread,far,view,knuckle_angle,*,flank):
         """Two rigid bones end at a real wrist; finger fan folds at that joint."""
         p=self.p; shadow=far and view!='front'; skin=p.far if shadow else p.skin
         light=p.far_light if shadow else p.light; membrane=p.membrane_dark if shadow else p.membrane
         L1,L2=WING_LENGTHS
-        # Web inside the shoulder-elbow-wrist triangle. The shoulder-wrist
-        # axis is exact; bucket the bend only to share membrane rasters.
-        span=math.dist(shoulder,wrist)
-        chord_angle=angle(shoulder,wrist)-90.
-        local=rot(sub(elbow,shoulder),-chord_angle)
-        bucket=min(128.,max(12.,4.*round(span/4.)))
-        elbow_y=(L1*L1-L2*L2+bucket*bucket)/(2*bucket)
-        elbow_x=math.copysign(math.sqrt(max(0.,L1*L1-elbow_y*elbow_y)),local[0])
-        sign=1 if elbow_x>=0 else -1
-        with c.part(name+'_web',at=shoulder,degrees=chord_angle,scale_y=span/bucket,
-                    parent='torso',key=('wyvern_web',bucket,sign,shadow)):
-            # The inner trailing edge curves towards the flank while the
-            # spar-covered leading edge meets the actual elbow and wrist.
-            points=[(0.,0.),(elbow_x,elbow_y),(0.,bucket),
-                    (-sign*14.,bucket*.73),(-sign*24.,bucket*.32),(-sign*15.,-5.)]
-            shape(c,points,membrane,p.ink,1.6)
-            shape(c,[(0.,2.),(elbow_x*.68,elbow_y),(0.,bucket*.94),
-                     (-sign*7.,bucket*.63),(-sign*6.,bucket*.30)],p.membrane if shadow else p.membrane_light)
-            line(c,[(0.,bucket*.94),(elbow_x*.20,bucket*.50),(0.,3.)],p.membrane_dark,1.)
+        reflected=wing_paint_reflected(view,far)
+        draw_wyvern_web(c,name,shoulder,elbow,wrist,fan_angle,spread,far,view,flank,p)
         # Two rigid spars trace the leading edge over the proximal membrane.
         for label,a,b,L,r0,r1,parent in ((name+'_upper',shoulder,elbow,L1,9.,6.5,'torso'),
                 (name+'_lower',elbow,wrist,L2,6.5,4.6,name+'_upper')):
@@ -388,7 +428,8 @@ class WyvernArt(DragonArt):
         # A fan with five tapered fingers. Compressing in the local y direction
         # is the authored projection of the folded membrane, not a bone stretch.
         with c.part(name+'_fan',at=wrist,degrees=fan_angle,scale_y=spread,
-                    parent=name+'_lower',key=('wyvern_fan',shadow)):
+                    parent=name+'_lower',key=('wyvern_fan',shadow,reflected)):
+            if reflected:reflect_local_y(c)
             tips=[(150,-32),(174,13),(138,67),(83,101),(17,80)]
             pts=[(0,0),(13,-11),tips[0]]
             for a,b in zip(tips,tips[1:]):pts.extend(bezier(a,mul(a,.57),mul(b,.65),b,n=16)[1:])
@@ -413,7 +454,7 @@ class WyvernArt(DragonArt):
         shoulder=add(root,rot(((27 if far else -27),-29) if f else ((21 if far else (12 if q else 38)),-31),pitch))
         side=1 if far else -1
         airborne=anim in ('fly','fly_idle','dive','jump','fall')
-        takeoff=smooth_track(t,[(0,0),(.28,0),(1,1)]) if anim=='takeoff' else 0.
+        takeoff=smooth_track(t,[(0,0),(.34,0),(1,1)]) if anim=='takeoff' else 0.
         flight=1. if airborne else takeoff
         if anim=='windup':
             flight=smooth_track(t,[(0,0),(.67,.85),(1,1)])
@@ -429,21 +470,46 @@ class WyvernArt(DragonArt):
                                   19. if anim=='walk' else 28.,stance=STANCE,pitch_per_lift=.3)
         target=(cx+x,self.GROUND-12.-(11 if far and not f else 0)-lift)
         if dead:target=(cx+x+28*dead,self.GROUND-12.-(11 if far and not f else 0))
-        # Fly with a lifted elbow and outward wrist; bend the same two bones.
-        flap=math.sin(w)*(30 if anim!='fall' else 10)
-        flight_offset=((side*105,-65-flap) if f else ((3 if far else -64),-95-flap))
-        fly_target=add(shoulder,flight_offset)
-        target=lerp_point(target,fly_target,flight)
+        # Solve the planted pose exactly. Open the wing using articulated
+        # angular tracks instead of interpolating a wrist target through
+        # the shoulder (which makes a two-bone IK elbow whip around).
         bend=(-1. if f and far else 1.)
-        # A consistent branch keeps the elbow in front of the shoulder in profile.
-        elbow,wrist=two_bone_ik_points(shoulder,target,*WING_LENGTHS,bend=bend,fold_margin=6.,extension_margin=.8)
+        elbow,wrist=two_bone_ik_points(shoulder,target,*WING_LENGTHS,bend=bend,
+                                       fold_margin=6.,extension_margin=.8)
+        phase=math.sin(w)*(1./3. if anim=='fall' else 1.)
+        if flight:
+            if f:
+                upper=-22.-30.*phase
+                lower=-42.-25.*phase
+                if not far:upper,lower=180.-upper,180.-lower
+            elif far:
+                upper=-112.+24.*phase
+                lower=-70.+27.*phase
+            else:
+                upper=-135.+28.*phase
+                lower=-105.+35.*phase
+            # Choose a fixed anatomical unfolding branch, not the shortest
+            # arc on each frame: the latter changes branch at 180 degrees
+            # when the flap phase varies, causing an instantaneous flip.
+            if f:
+                ua,la=(115.,45.) if far else (65.,135.)
+            else:
+                ua,la=35.,110.
+                lower+=360.
+            a=lerp(_unwrap_at(angle(shoulder,elbow),ua+pitch),upper+pitch,flight)
+            b=lerp(_unwrap_at(angle(elbow,wrist),la+pitch),lower+pitch,flight)
+            elbow=add(shoulder,rot((WING_LENGTHS[0],0.),a))
+            wrist=add(elbow,rot((WING_LENGTHS[1],0.),b))
         ground_angle=(-153. if not f else (-38. if far else -142.))
-        fly_angle=(0. if f and far else 180.) if f else (196. if far else 149.)
-        # Choose the short rotational arc through the open-wing transition.
-        delta=(fly_angle-ground_angle+180)%360-180
-        fan_angle=ground_angle+delta*flight+flap*.45*flight
+        if f:
+            fly_angle=-22.*phase if far else 180.+22.*phase
+        else:
+            # Both wings sweep backward together, with a modest projected
+            # angle difference; their trailing web remains below the spar.
+            fly_angle=(-150.+18.*phase if far else -165.+22.*phase)+pitch
+        fan_angle=_angle_lerp(ground_angle,fly_angle,flight)
         fan_angle+=dead*(12 if not f else 0)
-        return shoulder,elbow,wrist,fan_angle,.19+.81*flight,pa if not flight else -30*flight
+        return shoulder,elbow,wrist,fan_angle,.19+.81*flight,lerp(pa,-30.,flight)
 
     def scene(self,anim,i,n,view='side'):
         t=frame_phase(i,n,anim in LOOPS);w=math.tau*t
@@ -454,13 +520,16 @@ class WyvernArt(DragonArt):
         far=self.wing_pose(root,pitch,t,anim,view,True,dead)
         near=self.wing_pose(root,pitch,t,anim,view,False,dead)
         # Far wing and hind leg behind torso; near wing is above it.
-        self.wing_chain(c,'far_wing',*far[:5],True,view,far[5])
+        def flank(is_far):
+            x=(34 if is_far else -34) if f else (-48 if q else -61)
+            return add(root,rot((x,14.),pitch))
+        self.wing_chain(c,'far_wing',*far[:5],True,view,far[5],flank=flank(True))
         legs=[spec for spec in _leg_specs(view) if not spec[4]]
         airborne=anim in ('fly','fly_idle','dive','jump','fall') or anim=='takeoff' and t>.35
         _draw_leg(self,c,legs[0],root,pitch,t,anim,view,airborne,dead)
         self.torso(c,root,pitch,view)
         _draw_leg(self,c,legs[1],root,pitch,t,anim,view,airborne,dead)
-        self.wing_chain(c,'near_wing',*near[:5],False,view,near[5])
+        self.wing_chain(c,'near_wing',*near[:5],False,view,near[5],flank=flank(False))
         np, head_pitch, jaw = self.head_pose(root, pose, t, anim, view)
         for j in reversed(range(len(NECK_LENGTHS))):
             self.axial(c,f'neck_{j}',np[j],np[j+1],NECK_RADII[j]*.85,NECK_RADII[j+1]*.85,

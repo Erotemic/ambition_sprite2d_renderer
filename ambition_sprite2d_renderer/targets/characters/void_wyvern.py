@@ -1,7 +1,7 @@
 """Void Wyvern: new paint over the existing WyvernArt locomotion rig.
 
 The base class owns every pose, joint, animation row, hitbox and timing.
-Only the local part artwork changes. The original target is untouched.
+Only the local part artwork changes here; shared rig corrections apply to both variants.
 """
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from PIL import Image, ImageChops, ImageFilter
 
 from ...authoring import rigdoc
 from ...authoring.rig import add, direction_degrees as angle, lerp, rotate_point as rot, sub
-from ._dragon_family import WingedDragonPalette, shape, line
-from ._dragon_variants import WyvernArt, WING_LENGTHS
+from ._dragon_family import WingedDragonPalette, shape, line, reflect_local_y
+from ._dragon_variants import WyvernArt, WING_LENGTHS, wing_paint_reflected, draw_wyvern_web
 from ...authoring.skeleton import two_bone_ik_points
 from ._rat_parts import limb_segment
 
@@ -71,7 +71,7 @@ class VoidWyvernArt(WyvernArt):
         self.ACTOR_METADATA['tags'] = traits
         self.ACTOR_METADATA['authoring_description'] = (
             'An achromatic Void predator with a tapered luminous mask, scythe-shaped wing organs, '
-            'perforated membranes and flowing black axial segments. Uses the unmodified WyvernArt rig.')
+            'perforated membranes and flowing black axial segments. Uses the shared WyvernArt rig.')
         self.ACTOR_METADATA['gameplay_description'] = (
             'Uses the wyvern locomotion and attack animations: wing-knuckle walking, flight and a descending bite.')
 
@@ -108,6 +108,7 @@ class VoidWyvernArt(WyvernArt):
         with c.part(name,at=a,degrees=angle(a,b),parent=parent,
                     key=('void_axial',name,length,first,last,tail)):
             if c.cached:return
+            if tail:reflect_local_y(c)
             # The overlap retains continuous skin across the original joints.
             shape(c,[(-overlap,-first*.58),(0,-first),(length*.47,-R(.47)),
                      (length,-last),(length+overlap,-last*.58),(length+overlap,last*.58),
@@ -190,7 +191,7 @@ class VoidWyvernArt(WyvernArt):
                 ('upper',hip,knee,width,width*.68,'torso')):
             limb_segment(c,f'{name}_{label}',a,b,first,last,BLACK,MID,'#3a3a3a',parent=parent,markings=marks,mark_key=('void',shadow))
 
-    def wing_chain(self,c,name,shoulder,elbow,wrist,fan_angle,spread,far,view,knuckle_angle):
+    def wing_chain(self,c,name,shoulder,elbow,wrist,fan_angle,spread,far,view,knuckle_angle,*,flank):
         """Same shoulder/elbow/wrist and fan transforms as WyvernArt.
 
         Replace conventional ribs with two curved scythes and cutout web.
@@ -198,20 +199,9 @@ class VoidWyvernArt(WyvernArt):
         """
         shadow=far and view!='front'
         L1,L2=WING_LENGTHS
-        span=math.dist(shoulder,wrist)
-        chord_angle=angle(shoulder,wrist)-90.
-        local=rot(sub(elbow,shoulder),-chord_angle)
-        bucket=min(128.,max(12.,4.*round(span/4.)))
-        elbow_y=(L1*L1-L2*L2+bucket*bucket)/(2*bucket)
-        elbow_x=math.copysign(math.sqrt(max(0.,L1*L1-elbow_y*elbow_y)),local[0])
-        sign=1 if elbow_x>=0 else -1
-        with c.part(name+'_web',at=shoulder,degrees=chord_angle,scale_y=span/bucket,
-                    parent='torso',key=('void_web',bucket,sign,shadow)):
-            if not c.cached:
-                # Thin curved strip leaves a distinct negative space at the elbow.
-                shape(c,[(0.,0.),(elbow_x,elbow_y),(0.,bucket),(-sign*10.,bucket*.76),
-                         (elbow_x*.28,bucket*.43),(-sign*17.,bucket*.22)],DEEP,DARK,1.2)
-                rim(c,[(0.,2.),(elbow_x*.77,elbow_y*.94),(0.,bucket*.94)],1.25,not shadow)
+        reflected=wing_paint_reflected(view,far)
+        draw_wyvern_web(c,name,shoulder,elbow,wrist,fan_angle,spread,far,view,flank,self.p,
+                        inner_tip=(77.,99.),void=True)
         for label,a,b,L,r0,r1,parent in ((name+'_upper',shoulder,elbow,L1,9.,6.5,'torso'),
                 (name+'_lower',elbow,wrist,L2,6.5,4.6,name+'_upper')):
             with c.part(label,at=a,degrees=angle(a,b),parent=parent,
@@ -224,8 +214,9 @@ class VoidWyvernArt(WyvernArt):
                 rim(c,[(L*.22,r0*.38),(L*.44,r0*.54),(L*.77,r1*.35)],.85,not shadow)
                 halo(c,1.65,.4)
         with c.part(name+'_fan',at=wrist,degrees=fan_angle,scale_y=spread,parent=name+'_lower',
-                    key=('void_scythe_fan',shadow)):
+                    key=('void_scythe_fan',shadow,reflected)):
             if not c.cached:
+                if reflected:reflect_local_y(c)
                 # Main scythe: a long, hooked crescent, with no finger spokes.
                 # The local footprint stays inside the native fan's extent.
                 outer=[(0,0),(16,-18),(48,-37),(91,-44),(133,-39),(162,-22),(178,8),
