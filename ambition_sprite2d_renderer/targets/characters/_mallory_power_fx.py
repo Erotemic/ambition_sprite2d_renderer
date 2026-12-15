@@ -246,6 +246,8 @@ def add_energy(ctx, base_parts, look, trajectory):
                             f'{look.key} energy {layer} phase {i}',channel,
                             int(i==0),feature=look.feature,depth_layer='fixed'))
     out.extend(_release_art(ctx,look))
+    from . import _mallory_field_response as response
+    out.extend(response.parts(ctx,look,trajectory))
     return out
 
 

@@ -3,8 +3,9 @@ all three forms; energy is cosmetic and local to the striking limbs. The
 moveset owns contact, launch and recovery; no hitboxes derive from aura pixels.
 """
 from dataclasses import replace
-from ...chargen.motion import Kit, Clip
+from ...chargen.motion import Kit, Clip, strike_keys
 from . import _mallory_limb_fx as limb_fx
+from . import _mallory_field_response as field_response
 
 # First active, last active, total frames at 60 Hz. Also checked against the
 # authored moveset clocks. One choreography for all three forms.
@@ -23,7 +24,7 @@ CLOCKS = {
 LIMBS = {
     'jab': ('rh',), 'attack_side': ('rf',), 'attack_up': ('rh',),
     'attack_down': ('rf',), 'dash_attack': ('rh',),
-    'smash_forward': ('rh','lh'), 'smash_up': ('rh',), 'smash_down': ('rf','lf'),
+    'smash_forward': ('rh','lh'), 'smash_up': ('rh',), 'smash_down': ('rh','lh'),
     'air_neutral': ('rf','lf'), 'air_forward': ('rf',), 'air_back': ('lf',),
     'air_up': ('rh',), 'air_down': ('rf',),
     'special_neutral': ('rh','lh'), 'special_side': ('rf',),
@@ -44,7 +45,7 @@ def rows(lib, original):
 
 def add_moves(fig,lib):
     k=Kit(fig);r,l='right','left'
-    def H(s,x,y,z=.12):return k.hand(s,x,y,z,pole=(.45,.68,-.48))
+    def H(s,x,y,z=.12,wrist=0):return k.hand(s,x,y,z,pole=(.45,.68,-.48),wrist=wrist)
     def F(s,x,y,z=.05,toe=0):return k.bfoot(s,x,y,z,toe=toe)
     ready=k.braced(lean=2,head=(0,0),rh=H(r,.36,.30),lh=H(l,.20,.12))
     air=k.air(lean=0,rh=H(r,.32,.35),lh=H(l,.04,.32))
@@ -58,37 +59,79 @@ def add_moves(fig,lib):
     heel=brace(weight=.14,lean=-18,rf=F(r,.94,.38,toe=8),rh=H(r,-.13,.44),lh=H(l,.50,.23))
     low=brace(weight=.24,drop=.17,lean=16,rf=F(r,.92,.82,toe=-8),rh=H(r,.44,.38),lh=H(l,-.20,.34))
     upper=brace(weight=.70,drop=.02,lean=-8,rh=H(r,.32,-.90),lh=H(l,.21,.5),open_right=1.,head=(-12,0))
-    both_load=brace(weight=.40,lean=-9,rh=H(r,.23,.28,.29),lh=H(l,.23,.28,.29),open_right=1.,open_left=1.)
-    both=brace(weight=.75,lean=17,rh=H(r,.92,.05,.12),lh=H(l,.89,.11,.12),open_right=1.,open_left=1.)
     split=airborne(lean=-6,rf=F(r,.91,.18,toe=6),lf=F(l,-.89,.22,toe=-6),rh=H(r,.1,.30,.6),lh=H(l,-.14,.30,.6))
     kick=airborne(lean=-18,rf=F(r,.96,.10,toe=4),lf=F(l,-.18,.73),rh=H(r,-.15,.45),lh=H(l,.35,.17))
     back=airborne(lean=21,lf=F(l,-.96,.20,toe=-9),rf=F(r,.3,.65),rh=H(r,.40,.33),lh=H(l,.1,.31))
     dive=airborne(lean=8,rf=F(r,.16,.97,toe=-15),lf=F(l,-.18,.52),rh=H(r,.35,.12),lh=H(l,-.18,.3))
     lift=airborne(lean=-7,rh=H(r,.12,-.94),lh=H(l,.2,.55),rf=F(r,.29,.62),lf=F(l,-.28,.83),open_right=1.,head=(-14,0))
     burst=brace(weight=.51,drop=.10,lean=-4,rh=H(r,.82,.34,.47),lh=H(l,-.72,.34,.47),open_right=1.,open_left=1.)
-    sweep=brace(weight=.46,drop=.17,lean=6,rf=F(r,.93,.67),lf=F(l,-.90,.72),rh=H(r,.30,.33),lh=H(l,-.22,.40))
-    # startup -> windup -> contact -> held follow-through -> recover.
+    # Separate key poses are important: the active window is not a freeze
+    # frame. Use the shared strike choreography seam also used by Fia.
+    # The guard and load have planted feet; body weight drives the palm.
+    palm_follow=brace(weight=.86,drop=.085,lean=19,rh=H(r,.91,.20,wrist=-14),lh=H(l,.06,.30),open_right=1.)
+    heel_follow=brace(weight=.10,drop=.085,lean=-22,rf=F(r,.88,.47,toe=16),rh=H(r,-.23,.44),lh=H(l,.47,.10))
+    low_load=brace(weight=.25,drop=.14,lean=13,rf=F(r,.28,.59),rh=H(r,.30,.31),lh=H(l,-.06,.21))
+    low_follow=brace(weight=.21,drop=.17,lean=18,rf=F(r,.94,.80,toe=9),rh=H(r,.36,.28),lh=H(l,-.29,.35))
+    upper_load=brace(weight=.34,drop=.14,lean=12,rh=H(r,.12,.43,.19),lh=H(l,.20,.05))
+    upper_follow=brace(weight=.66,drop=.04,lean=-15,rh=H(r,.11,-.95,.17,wrist=-12),lh=H(l,.18,.36),open_right=1.,head=(-17,0))
+    # Deliberate asymmetry in two palms keeps the far hand from coinciding
+    # with the near hand in the platformer's side view.
+    both_load=brace(weight=.25,drop=.12,lean=-15,rh=H(r,.17,.25,.20),lh=H(l,.32,.08,.19),open_right=1.,open_left=1.)
+    both=brace(weight=.82,drop=.075,lean=18,rh=H(r,.96,.12,.09,wrist=-16),lh=H(l,.79,-.12,.15,wrist=-12),open_right=1.,open_left=1.)
+    both_follow=brace(weight=.91,drop=.10,lean=24,rh=H(r,.92,.24,.11,wrist=-9),lh=H(l,.86,.02,.16),open_right=1.,open_left=1.)
+    # The concept's low double-palm ground release. Keep both boots planted
+    # while the hands drive the two existing low hit volumes outward.
+    ground_load=brace(front=.28,rear=-.28,weight=.49,drop=.19,lean=15,
+                      rh=H(r,.20,.39,.28),lh=H(l,-.16,.40,.26),open_right=1.,open_left=1.)
+    ground_hit=brace(front=.28,rear=-.28,weight=.50,drop=.22,lean=19,
+                     rh=H(r,.55,.71,.24,wrist=14),lh=H(l,-.53,.66,.24,wrist=-12),open_right=1.,open_left=1.)
+    ground_follow=brace(front=.28,rear=-.28,weight=.50,drop=.23,lean=11,
+                        rh=H(r,.69,.65,.18),lh=H(l,-.64,.63,.20),open_right=1.,open_left=1.)
+    air_chamber=airborne(lean=-8,rf=F(r,.37,.30,toe=-22),lf=F(l,-.17,.46,toe=14),rh=H(r,.30,.15),lh=H(l,.10,.23))
+    split_follow=airborne(lean=7,rf=F(r,.91,.25,toe=13),lf=F(l,-.88,.26,toe=-10),rh=H(r,.26,.17,.34),lh=H(l,-.23,.29,.33))
+    kick_follow=airborne(lean=-23,rf=F(r,.91,.28,toe=18),lf=F(l,-.36,.57),rh=H(r,-.21,.35),lh=H(l,.42,.18))
+    back_follow=airborne(lean=26,lf=F(l,-.93,.34,toe=-16),rf=F(r,.25,.60),rh=H(r,.47,.27),lh=H(l,.03,.40))
+    dive_follow=airborne(lean=14,rf=F(r,.08,.98,toe=-9),lf=F(l,-.34,.57),rh=H(r,.43,.27),lh=H(l,-.26,.40))
+    rise_load=airborne(lean=12,rf=F(r,.37,.38),lf=F(l,-.25,.60),rh=H(r,.20,.36),lh=H(l,.16,.13))
+    rise_follow=airborne(lean=-13,rh=H(r,.06,-.94,.15,wrist=-10),lh=H(l,.18,.56),rf=F(r,.09,.86),lf=F(l,-.29,.94),open_right=1.,head=(-16,0))
+    burst_load=brace(weight=.50,drop=.13,lean=6,rh=H(r,.15,.24,.21),lh=H(l,-.11,.19,.23),open_right=1.,open_left=1.)
+    burst_follow=brace(weight=.50,drop=.07,lean=-9,rh=H(r,.87,.22,.30),lh=H(l,-.82,.24,.32),open_right=1.,open_left=1.)
+    dash=brace(front=.40,rear=-.34,weight=.84,lean=27,rh=H(r,.95,.30),lh=H(l,-.22,.30),open_right=1.)
+    dash_follow=brace(front=.40,rear=-.34,weight=.88,lean=29,rh=H(r,.90,.38),lh=H(l,-.28,.35),open_right=1.)
+    # start, wind, contact, follow, recovery. Every move remains on its
+    # declared 60 Hz clock. No change to motion gates, hitboxes or damage.
     sequences={
-      'jab': (ready,load,palm,ready), 'attack_side': (ready,heel_load,heel,ready),
-      'attack_up': (ready,load,upper,ready), 'attack_down': (ready,heel_load,low,ready),
-      'dash_attack': (ready,load,brace(front=.40,rear=-.34,weight=.84,lean=27,rh=H(r,.95,.30),lh=H(l,-.22,.30)),ready),
-      'smash_forward': (ready,both_load,both,ready), 'smash_up': (ready,k.crouch(.14,rh=H(r,-.16,.53)),upper,ready),
-      'smash_down': (ready,k.crouch(.18),sweep,ready),
-      'air_neutral': (air,air,split,air), 'air_forward': (air,airborne(rf=F(r,.45,.45)),kick,air),
-      'air_back': (air,airborne(lf=F(l,-.35,.49)),back,air), 'air_up': (air,airborne(rh=H(r,.43,.18)),lift,air),
-      'air_down': (air,airborne(rf=F(r,.30,.37),lf=F(l,-.24,.40)),dive,air),
-      'special_neutral': (ready,both_load,both,ready), 'special_side': (ready,heel_load,kick,air),
-      'special_up': (air,k.crouch(.12,rh=H(r,.14,.56)),lift,air),
-      'special_down': (ready,both_load,burst,ready),
+      'jab': (ready,load,palm,palm_follow,ready),
+      'attack_side': (ready,heel_load,heel,heel_follow,ready),
+      'attack_up': (ready,upper_load,upper,upper_follow,ready),
+      'attack_down': (ready,low_load,low,low_follow,ready),
+      'dash_attack': (ready,load,dash,dash_follow,ready),
+      'smash_forward': (ready,both_load,both,both_follow,ready),
+      'smash_up': (ready,upper_load,upper,upper_follow,ready),
+      'smash_down': (ready,ground_load,ground_hit,ground_follow,ready),
+      'air_neutral': (air,air_chamber,split,split_follow,air),
+      'air_forward': (air,air_chamber,kick,kick_follow,air),
+      'air_back': (air,airborne(lf=F(l,-.35,.49),rf=F(r,.24,.44),lean=9),back,back_follow,air),
+      'air_up': (air,rise_load,lift,rise_follow,air),
+      'air_down': (air,air_chamber,dive,dive_follow,air),
+      'special_neutral': (ready,both_load,both,both_follow,ready),
+      'special_side': (ready,heel_load,kick,kick_follow,air),
+      'special_up': (air,rise_load,lift,rise_follow,air),
+      'special_down': (ready,burst_load,burst,burst_follow,ready),
     }
-    for name,(start,wind,hit,end) in sequences.items():
+    for name,(start,wind,hit,follow,end) in sequences.items():
         a,b,n=CLOCKS[name]
         frames=(n+1)//2
-        # The overhead strike must already be extended at the first active
-        # instant, including between the ~30 Hz authored pose samples.
-        wind_t,hit_t = (a-3,a-1.5) if name=='smash_up' else (a-1,a)
-        lib[name]=Clip(name,frames,round(n*1000/(60*frames)),False,[(0.,start),(wind_t/n,wind),(hit_t/n,hit),(b/n,hit),(1.,end)],view='side',category='combat')
-    for name,pose in [('forward',both_load),('up',k.crouch(.14,rh=H(r,-.16,.53))),('down',k.crouch(.18))]:
+        # Strike fully extends just before the first active instant so the
+        # native ~30 Hz rows display the contact on the active edge.
+        wind_t=max(1.,a*(.69 if name.startswith(('smash_','special_')) else .54))
+        hit_t=max(wind_t+.5,a-1.2)
+        recoil_t=b+.45*(n-b)
+        lib[name]=Clip(name,frames,round(n*1000/(60*frames)),False,
+            strike_keys(start,wind,hit,follow,phases=(wind_t/n,hit_t/n,b/n),
+                        recoil=(recoil_t/n,wind if name in ('jab','attack_side','attack_up','attack_down') else end),end=end),
+            view='side',category='combat')
+    for name,pose in [('forward',both_load),('up',upper_load),('down',ground_load)]:
         key='smash_charge_'+name
         lib[key]=Clip(key,8,70,True,[(0.,pose),(1.,pose)],view='side',category='smash')
     lib['smash_charge']=replace(lib['smash_charge_forward'],name='smash_charge')
@@ -167,4 +210,4 @@ def animate(compiled,doc,look):
                 if channel in channels:clip['channels'][channel]={'keys':keys}
         if look.gold and 'heart_core_brightness' in channels:
             clip['channels']['heart_core_brightness']={'keys':heart}
-    return compiled
+    return field_response.animate(compiled,doc,look,CLOCKS)

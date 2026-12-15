@@ -401,13 +401,16 @@ def renderer(target: str, style: str, palette: Palette, display_name: str, mote:
         raise ValueError(f"unknown strike style {style!r}")
     metadata = actor_metadata(target, display_name)
 
+    def render_frame(animation: str, i: int, n: int) -> Image.Image:
+        return draw_frame(style, palette, mote, animation, i, n, detail=detail)
+
     def render(out_dir: str | Path, **opts) -> List[Path]:
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         outputs = build_sheet(
             target=target,
             rows=ROWS,
-            render_fn=lambda animation, i, n: draw_frame(style, palette, mote, animation, i, n, detail=detail),
+            render_fn=render_frame,
             out_dir=out_dir,
             frame_size=opts.get("frame_size") or FRAME_SIZE,
             frame_meta_fn=_frame_meta,
@@ -425,4 +428,7 @@ def renderer(target: str, style: str, palette: Palette, display_name: str, mote:
             outputs["preview"],
         ]
 
+    # Preview tools use the same frame producer and row clocks as publication.
+    render.render_frame = render_frame
+    render.rows = tuple(ROWS)
     return render, metadata

@@ -11,7 +11,7 @@ import math
 from PIL import Image
 
 from ...authoring.fx_motion import Effect, fade, particles, polar
-from ._character_vfx_common import make_spec, publish_catalog, publish_canonical, sheet_files
+from ._character_vfx_common import Canvas, _progress, make_spec, publish_catalog, publish_canonical, sheet_files
 
 TARGET_NAME = 'mallory_chaos_vfx'
 SHEET_FILES = sheet_files(TARGET_NAME)
@@ -189,6 +189,15 @@ ROWS=[(f'mallory_{form}_{kind}',12,30) for form in PALETTES for kind in DRAW]
 DRAWERS={f'mallory_{form}_{kind}':partial(draw,form=form,kind=kind) for form in PALETTES for kind in DRAW}
 SPECS={name:make_spec('chaos','Finite chaos release in the direction of the authored strike.',relationship='release',size=136,mirror_x=('lunge' in name),orientation='facing' if 'lunge' in name else 'radial',placement='source' if ('lunge' in name or 'ascent' in name) else 'world',attachment='follow_source' if ('lunge' in name or 'ascent' in name) else 'world_locked_after_spawn') for name,_,_ in ROWS}
 ORIGINS={name:ORIGIN for name,_,_ in ROWS}
+
+
+def render_frame(row, i, n):
+    """Render the same whole-frame art as publication for authoring review."""
+    if i == n-1 and not SPECS[row]['loop']:
+        return Image.new('RGBA',FRAME_SIZE)
+    canvas=Canvas(FRAME_SIZE)
+    DRAWERS[row](canvas,_progress(SPECS[row]['loop'],i,n))
+    return canvas.finish()
 
 
 def render(out_dir,**opts):
