@@ -12,5 +12,10 @@ ACTOR_METADATA = _art.ACTOR_METADATA
 render_frame = _art.render_frame
 
 
+def published_frame(animation, frame_idx, frame_count):
+    """One logical publication frame, for independent actor preview cards."""
+    return render_frame(animation, frame_idx, frame_count)
+
+
 def render(out_dir, **opts):
     return _art.render(out_dir, **opts)

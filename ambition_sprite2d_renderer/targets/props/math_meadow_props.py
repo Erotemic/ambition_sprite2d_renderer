@@ -13,8 +13,8 @@ ledge up to the last (y 496).
   framed in boards, a quarter of the golden spiral drawn across each: the
   spiral, unrolled.
 - `meadow_field`: sunflowers, their seeds set at the golden angle; the
-  hutch of compartments with 1, 1, 2, 3 and 5 rabbits in them and the sixth
-  with its door burst open.
+  empty rabbit hutch with six compartments, the sixth with its door burst
+  open. Live rabbits are separate NPCs in the room, never painted here.
 
 Animations: ``idle``, 1 frame each. No drop shadows.
 """
@@ -44,19 +44,8 @@ PLASTER = (236, 226, 200)
 ROOF = (168, 84, 58)
 SEED = (90, 60, 34)
 PETAL = (246, 196, 40)
-FUR = (244, 240, 232)
-EAR = (236, 180, 180)
 SLATE = (46, 52, 50)
 CHALK = (236, 236, 228)
-
-
-def rabbit(c, x, y, s=1.0):
-    """A rabbit sitting, facing right."""
-    c.put(c.mask(lambda p: (p.ellipse(x, y, 9 * s, 7 * s), p.ellipse(x + 8 * s, y - 6 * s, 5 * s))), FUR)
-    c.put(c.mask(lambda p: [p.ellipse(x + 6 * s + dx, y - 15 * s, 1.8 * s, 6 * s) for dx in (0, 4 * s)]), FUR)
-    c.put(c.mask(lambda p: [p.ellipse(x + 6 * s + dx, y - 15 * s, 0.8 * s, 4 * s) for dx in (0, 4 * s)]), EAR)
-    c.put(c.mask(lambda p: p.ellipse(x + 10 * s, y - 7 * s, 1.1 * s)), (30, 30, 30))
-    c.put(c.mask(lambda p: p.ellipse(x - 9 * s, y - 2 * s, 3 * s)), FUR)
 
 
 def farm(c, k):
@@ -123,30 +112,23 @@ def sunflower(c, x, height, r, tag):
 
 
 def field(c, k):
-    rng = c.rand("meadow_field")
     for i, (x, h, r) in enumerate(((1620, 200, 16), (1700, 260, 20), (1780, 170, 14), (2180, 230, 18), (2260, 290, 22), (2330, 190, 15))):
         sunflower(c, x, h, r, i)
-    # The hutch: six compartments; 1, 1, 2, 3, 5 rabbits, and the sixth
-    # burst open, rabbits leaving it.
+    # The hutch is empty; the rabbits have escaped into the field.
+    # Its compartments and open door are scenery, not live animals.
     hx0, hy0, cw, ch = 1860, 560, 48, 48
     c.put(c.mask(box(hx0 - 6, hy0 - 20, hx0 + 3 * cw + 6, hy0 + 2 * ch + 4)), BOARD_DARK)
     c.put(c.mask(lambda p: p.poly([(hx0 - 14, hy0 - 18), (hx0 + 1.5 * cw, hy0 - 44), (hx0 + 3 * cw + 14, hy0 - 18)])), ROOF)
     c.put(c.mask(lambda p: [p.rect(x, hy0 + 2 * ch + 4, x + 6, FLOOR) for x in (hx0, hx0 + 3 * cw - 6)]), BOARD_DARK)
-    for j, n in enumerate((1, 1, 2, 3, 5, None)):
+    for j in range(6):
         col, row = j % 3, j // 3
         x0, y0 = hx0 + col * cw + 3, hy0 + row * ch + 3
         c.put(c.mask(box(x0, y0, x0 + cw - 6, y0 + ch - 6)), (60, 46, 34))
         c.put(c.mask(lambda p: p.rect(x0 + 2, y0 + ch - 14, x0 + cw - 8, y0 + ch - 6)), (206, 178, 100))
-        if n is None:
+        if j == 5:
             c.put(c.mask(lambda p: p.poly([(x0 + cw - 6, y0), (x0 + cw + 10, y0 + 6), (x0 + cw + 10, y0 + ch - 2), (x0 + cw - 6, y0 + ch - 6)])), BOARD)
             continue
-        for i in range(n):
-            s = 0.7 if n > 2 else 0.85
-            rabbit(c, x0 + 10 + (i % 3) * 12, y0 + ch - 14 - (i // 3) * 12, s)
         c.put(c.mask(lambda p: [p.rect(x, y0, x + 1.4, y0 + ch - 6) for x in np.arange(x0 + 6, x0 + cw - 6, 7)]), (150, 150, 156), 0.8)
-    # The eight from the burst compartment, off across the field.
-    for i in range(8):
-        rabbit(c, 2010 + i * 24 + rng.uniform(-4, 4), FLOOR - 6 - (i % 2) * 3, 0.8)
 
 
 PIECES: Dict[str, Piece] = {

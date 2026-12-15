@@ -186,6 +186,17 @@ def soil(c,variant=0,cap=True):
         x=rng.uniform(x0+5,x1-5);y=rng.uniform(top+17,bot-5);c.line([(x,y),(x+3,y+1)],palette[2],1.2)
 
 
+def grass_bank(c,variant=0):
+    """Continuous frontal grassy elevation, not a receding floor plane."""
+    w,h=c.size; rng=Random(1130+variant)
+    colors=(('#819a75','#9bb28b','#718d69'),('#a5b47a','#c3ca92','#92a66e'))[variant]
+    box(c,16,16,w-16,h-16,colors[0])
+    box(c,16,16,w-16,24,colors[1])
+    for i in range(75):
+        x=rng.uniform(22,w-22); y=rng.uniform(28,h-24)
+        c.line([(x-3,y+2),(x,y),(x+3,y+1)],colors[2],1.2)
+
+
 def root_curtain(c,variant=0):
     w,h=c.size; rng=Random(651+variant); bark=('#725d53','#92735a')[variant]; hi=('#9a8170','#c1a17a')[variant]
     def branch(x,y,a,l,width,d):
@@ -286,6 +297,8 @@ GROUPS=(
  ('soil_meadow',(640,180),partial(soil,variant=1),'soil'),
  ('cutaway_woods',(640,180),partial(soil,variant=0,cap=False),'soil'),
  ('cutaway_meadow',(640,180),partial(soil,variant=1,cap=False),'soil'),
+ ('grass_woods',(640,360),partial(grass_bank,variant=0),'soil'),
+ ('grass_meadow',(640,360),partial(grass_bank,variant=1),'soil'),
  ('root_a',(600,480),partial(root_curtain,variant=0),'plant'),
  ('root_b',(600,480),partial(root_curtain,variant=1),'plant'),
  ('cave_earth',(680,560),partial(cave_wall,variant=0),'stone'),
