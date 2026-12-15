@@ -46,6 +46,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("walk", 24, 60),
     ("hit", 5, 60),
     ("death", 12, 70),
+    ("transform", 12, 70),
 ]
 LOOPS = {"idle", "walk"}
 
@@ -156,6 +157,11 @@ def _pose(anim: str, i: int, n: int) -> dict:
     if anim == "hit":
         k = [0.55, 0.9, 1.0, 0.7, 0.4][min(i, 4)]
         return dict(t=0.0, legs=[3.0 * k, -2.0 * k, 2.0 * k, -3.0 * k], spread=k, eye=1.0, bob=0.0, thin=0.0)
+    if anim == "transform":
+        # Becoming a cloud: it gathers out of a thin wisp and fills, its legs
+        # drawing up into the fleece.
+        s = 1.0 - t * t * (3 - 2 * t)
+        return dict(t=t * 0.5, legs=[2.0 * s, -2.0 * s, 2.0 * s, -2.0 * s], spread=0.4 * s, eye=0.0, bob=4.0 * s, thin=s)
     # death: it comes apart and thins to nothing.
     s = t * t * (3 - 2 * t)
     return dict(t=t * 0.5, legs=[2.0 * s, -2.0 * s, 2.0 * s, -2.0 * s], spread=0.4 * s, eye=0.0, bob=4.0 * s, thin=s)

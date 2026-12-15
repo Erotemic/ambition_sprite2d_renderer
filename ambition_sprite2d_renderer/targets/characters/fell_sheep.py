@@ -50,6 +50,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("walk", 16, 60),
     ("hit", 5, 60),
     ("death", 12, 70),
+    ("transform", 12, 70),
 ]
 LOOPS = {"idle", "walk"}
 
@@ -158,6 +159,13 @@ def _pose(anim: str, i: int, n: int) -> dict:
     if anim == "hit":
         k = [0.5, 0.9, 1.0, 0.7, 0.35][min(i, 4)]
         return dict(graze=0.0, nibble=0.0, legs=[(1.5 * k, 0.0)] * 4, sink=0.08 * k, bob=0.0, start=k)
+    if anim == "transform":
+        # Back from a cloud: the swollen fleece settles and sets it down on
+        # the grass, the legs finding the ground.
+        s = 1.0 - smoothstep(t)
+        sway = 1.5 * math.sin(t * math.tau) * s
+        legs = [(sway, 0.0), (-sway, 0.0), (sway, 0.0), (-sway, 0.0)]
+        return dict(graze=0.0, nibble=0.0, legs=legs, sink=0.0, bob=4.0 * s, start=0.0, puff=s)
     # death: the legs go slack and hang, the fleece swells into a cloud and
     # lifts the sheep off the grass, its head up and its eyes on the sky.
     s = smoothstep(t * 1.25)
