@@ -160,3 +160,19 @@ PIECES: Dict[str, Piece] = {
 TARGETS = targets(PIECES, PAL)
 
 __all__ = ["PIECES", "TARGETS"]
+
+
+# Source-mode preview adapter. The publication target and frame stay unchanged.
+from dataclasses import replace as _replace
+from ._district_props import draw as _draw_piece, frame_size as _frame_size
+
+SCENE_ASSETS = {name: {'size': _frame_size(piece)} for name, piece in PIECES.items()}
+
+def source_frame(target, row, index, density=1):
+    if row != 'idle' or index != 0 or density not in (1, 2, 3):
+        raise ValueError('Expected a static district prop')
+    piece = PIECES[target]
+    # 1 px/world unit for fast source studies; the logical frame remains the
+    # original publication frame at 2 px/world unit.
+    image = _draw_piece(target, _replace(piece, px=float(density)), PAL)
+    return image, SCENE_ASSETS[target]['size']
