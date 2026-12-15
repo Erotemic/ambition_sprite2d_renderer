@@ -108,7 +108,15 @@ def zeno_reservoir(c, k):
     ix0, ix1, top = ISLAND
     rock = c.mask(lambda p: p.poly([(ix0 - 20, FLOOR), (ix0, top + 4), (ix0 + 30, top), (ix1 - 30, top), (ix1, top + 6), (ix1 + 24, FLOOR)]))
     c.put(rock, (150, 140, 124))
-    c.tone(rock * (c.noise("limit_rock", 12, 6, 3) - 0.5), 0.35)
+    c.tone(rock * (c.noise("limit_rock", 12, 6, 3) - 0.5), 0.25)
+    # Frontal geological bands, subdivided dyadically toward the base.
+    # Clip all facets to the existing island silhouette; no collision change.
+    for j in range(5):
+        y = top + (FLOOR - top) * (1 - 2 ** (-(j + 1)))
+        c.put(rock * c.mask(lambda p: p.rect(ix0 - 30, y, ix1 + 30, y + 2)), (194, 183, 159), 0.75)
+    for i in range(7):
+        x = ix0 + (ix1 - ix0) * (i + 0.5) / 7
+        c.put(rock * c.mask(lambda p: p.line([(x, top), (x + 16 * math.sin(i), FLOOR)], 1.2)), (116, 111, 101), 0.5)
     walk_line(c, ix0, ix1, top, (190, 180, 160))
     cx = (ix0 + ix1) / 2
     base, cap = top - 8, top - 130
@@ -143,3 +151,17 @@ PIECES: Dict[str, Piece] = {
 TARGETS = targets(PIECES, PAL)
 
 __all__ = ["PIECES", "TARGETS"]
+
+
+# Source-mode preview adapter. Keep original publication dimensions.
+from dataclasses import replace as _replace
+from ._district_props import draw as _draw_piece, frame_size as _frame_size
+
+SCENE_ASSETS = {name: {'size': _frame_size(piece)} for name, piece in PIECES.items()}
+
+
+def source_frame(target, row, index, density=1):
+    if row != 'idle' or index != 0 or density not in (1, 2, 3):
+        raise ValueError('Expected a static district prop')
+    piece = PIECES[target]
+    return _draw_piece(target, _replace(piece, px=float(density)), PAL), SCENE_ASSETS[target]['size']
