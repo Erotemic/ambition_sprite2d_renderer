@@ -105,3 +105,20 @@ for i,k in enumerate(('cubic','octahedral')):
     ART['math_highland_'+k]=flat_art((144,122),partial(crystal,variant=i))
 ROLES={k:'backdrop' for k in ART}
 TARGETS=targets(ART)
+
+# V18: opaque frontal silhouettes, intentionally without walkable rim highlights.
+def near_rock(c, variant):
+    w,h=c.size
+    profiles=[[(0,0),(w*.72,0),(w*.82,h*.16),(w*.58,h*.35),(w*.9,h*.55),(w*.68,h*.76),(w,h),(0,h)],[(0,h),(0,h*.72),(w*.18,h*.48),(w*.34,h*.65),(w*.58,h*.12),(w*.72,h*.42),(w*.86,h*.28),(w,h*.66),(w,h)],[(0,0),(w,0),(w,h*.32),(w*.74,h*.48),(w*.53,h*.24),(w*.28,h*.64),(0,h*.45)]]
+    outline=[(16+x*(w-32)/w,16+y*(h-32)/h) for x,y in profiles[variant]]; c.poly(outline,'#202c3b',None)
+    from .math_mountain_layers import Canvas, clipped, contour_mask
+    layer=Canvas(c.size,super_scale=c.s); rng=Random(180+variant)
+    for y in range(-80,h+80,65):
+        for x in range(-100,w+100,85):
+            layer.poly([(x,y),(x+85,y-15),(x+110,y+55),(x+20,y+65)],rng.choice(('#263545','#29394a','#314052','#222f40')),None)
+    clipped(c,layer,contour_mask(c,outline))
+    c.line(outline[1:-1],'#39495b',2)
+for i,k in enumerate(('near_pillar','near_crystals','near_vault')):
+    ART['math_highland_'+k]=flat_art((260,480) if i==0 else (420,260),partial(near_rock,variant=i))
+ROLES={k:'backdrop' for k in ART}
+TARGETS=targets(ART)
