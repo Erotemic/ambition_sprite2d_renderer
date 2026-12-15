@@ -7,17 +7,16 @@ Drawn in room coordinates (`_district_props`) on the numbers of
 - `magical_toadstool_dell` (ground y 640; the pond x 208..592, its water
   from y 648 to its bed at y 720; the lily pads, one-way, at y 650; the two
   stepping toadstools' caps, one-way, at y 560 and 470):
-  `dell_toadstool_house`, the house: a cream stalk with a round red door,
-  round lit windows and a flower box, under a red cap spotted cream, with a
-  crooked chimney; `dell_pond_banks`, the pond's banks, cattails and reeds
+  `dell_toadstool_house`, an earlier toadstool house (the room now draws
+  Fred and Theo's stool cottage, `magical_toadstool_house.py`); `dell_pond_banks`, the pond's banks, cattails and reeds
   (the water is the room's); `dell_lily_pad`, a pad to stand on;
   `dell_stool_small`, `dell_stool_tall`, toadstools whose caps are steps;
   `dell_mushrooms`, a ring of little toadstools; `dell_mailbox`, a lily-pad
   mailbox on a post.
 - `magical_toadstool_house` (floor y 448; the loft, one-way, at y 296 x
   800..1056, its ladder x 776..808): `toadstool_parlour`, the room inside
-  the stalk: curved cream walls, the cap's gills overhead, a plank floor,
-  round windows on the stars; `toadstool_door`, the round door from inside;
+  the stool cottage: plaster over stone, the seat's planks overhead, a plank floor,
+  arched windows on the stars; `toadstool_door`, the door from inside;
   `toadstool_hearth`, a round stone stove with a kettle; `toadstool_table`,
   a round table set for two; `toadstool_armchair`, Theo's armchair;
   `toadstool_rug`, a lily-pad rug; `toadstool_loft`, the loft's boards and
@@ -66,6 +65,17 @@ WATER_LINE = (150, 204, 236)
 PAD = (110, 190, 120)
 PAD_DARK = (70, 150, 96)
 REED = (120, 170, 96)
+# The stool cottage's own colours (`magical_toadstool_house.py`).
+PLASTER = (240, 226, 204)
+PLASTER_DARK = (214, 196, 172)
+STONE = (168, 156, 140)
+STONE_LIGHT = (196, 186, 168)
+STONE_DARK = (120, 108, 96)
+SEAT = (185, 129, 77)
+SEAT_DARK = (142, 90, 56)
+BEAM = (142, 90, 56)
+BEAM_DARK = (104, 64, 40)
+FRAME = (64, 93, 107)
 EDGE = mix(INK, CAP_DARK, 0.3)
 PAL = {"stone": LILAC, "stone_light": CREAM, "dark": INK, "lamp": GOLD}
 
@@ -321,46 +331,65 @@ def mailbox(c, _k):
 
 
 def parlour(c, _k):
-    """The room inside the stalk: curved cream walls, the gills overhead."""
+    """The room inside the stool cottage (`magical_toadstool_house.py`):
+    plaster over a course of stone, the stool seat's planks for a ceiling,
+    oak posts and beams, arched windows on the night."""
     w, f = ROOM_W, FLOOR_IN
     wall = c.mask(box(0, 0, w, f))
     shade = (np.abs(c.x - w / 2) / (w / 2))[:, :, None]
-    c.paint(wall, np.asarray(STALK, np.float32) * (1 - shade ** 3 * 0.5) + np.asarray(STALK_DARK, np.float32) * (shade ** 3 * 0.5))
-    # The stalk's curve: darker ribs where the wall turns away at each side.
-    for i in range(5):
-        for side in (-1, 1):
-            xx = w / 2 + side * (w / 2) * (0.62 + i * 0.09)
-            c.put(c.mask(lambda p: p.line([(xx, 130), (xx + side * 6, f)], 2.0)), STALK_DARK, 0.4 + i * 0.1)
+    c.paint(wall, np.asarray(PLASTER, np.float32) * (1 - shade ** 3 * 0.35) + np.asarray(PLASTER_DARK, np.float32) * (shade ** 3 * 0.35))
     rng = c.rand("plaster")
-    flecks = [(rng.uniform(40, w - 40), rng.uniform(150, f - 20), rng.uniform(1.4, 3.0)) for _ in range(90)]
-    c.put(c.mask(lambda p: [p.ellipse(x, y, r, r * 0.6) for x, y, r in flecks]), STALK_DARK, 0.45)
-    # The ceiling: the cap's gills from inside, fanning from the middle.
-    ceiling = c.mask(lambda p: p.poly([(0, 0), (w, 0), (w, 120), *[(w / 2 + (w / 2) * math.cos(a), 140 - 40 * math.sin(a)) for a in [math.pi * i / 30 for i in range(31)]], (0, 120)]))
-    c.paint(ceiling, c.ramp([(0, GILL_DARK), (140, GILL)]))
-    c.put(ceiling * c.mask(lambda p: [p.line([(w / 2, -60), (w / 2 + 900 * math.cos(a), -60 + 900 * math.sin(a))], 2.2)
-                                       for a in [math.pi * (0.04 + 0.92 * i / 40) for i in range(41)]]), GILL_DARK, 0.85)
-    c.put(c.mask(lambda p: p.line([(w / 2 + (w / 2) * math.cos(a), 140 - 40 * math.sin(a)) for a in [math.pi * i / 30 for i in range(31)]], 4)), mix(GILL_DARK, INK, 0.3))
-    # A wainscot of painted boards along the foot of the wall.
-    c.put(c.mask(box(0, f - 64, w, f)), mix(PINK, STALK, 0.35))
-    c.put(c.mask(lambda p: [p.rect(x, f - 64, x + 2, f) for x in range(16, w, 48)]), mix(PINK_DARK, STALK, 0.4))
-    c.put(c.mask(box(0, f - 68, w, f - 62)), mix(WOOD, PINK_DARK, 0.3))
+    flecks = [(rng.uniform(40, w - 40), rng.uniform(150, f - 90), rng.uniform(1.4, 3.0)) for _ in range(70)]
+    c.put(c.mask(lambda p: [p.ellipse(x, y, r, r * 0.6) for x, y, r in flecks]), PLASTER_DARK, 0.45)
+    # A course of stone at the foot of the wall, as outside.
+    course = f - 84
+    c.put(c.mask(box(0, course, w, f)), STONE)
+    rows = ((course, course + 28), (course + 28, course + 56), (course + 56, f))
+    for n, (y0, y1) in enumerate(rows):
+        x = -((n * 37) % 70)
+        while x < w:
+            sw = rng.uniform(52, 84)
+            c.put(c.mask(lambda p: p.rect(x + 2, y0 + 2, x + sw - 2, y1 - 2)), mix(STONE, STONE_LIGHT, rng.uniform(0.1, 0.6)))
+            x += sw
+    c.put(c.mask(lambda p: [p.rect(0, y, w, y + 2) for y in (course, course + 28, course + 56)]), STONE_DARK)
+    # The ceiling: the underside of the stool's seat, planks across.
+    c.put(c.mask(box(0, 0, w, 120)), SEAT)
+    c.put(c.mask(lambda p: [p.rect(0, y, w, y + 2) for y in range(14, 120, 24)]), SEAT_DARK)
+    c.put(c.mask(lambda p: [p.rect(x, (x // 61 % 4) * 24 + 14, x + 2, (x // 61 % 4) * 24 + 38) for x in range(40, w, 122)]), SEAT_DARK)
+    c.put(c.mask(box(0, 112, w, 132)), BEAM)
+    c.put(c.mask(box(0, 112, w, 116)), mix(BEAM, CREAM, 0.3))
+    c.put(c.mask(box(0, 128, w, 132)), BEAM_DARK)
+    # Oak posts holding the beam, and their knee braces.
+    for x in (24, 470, 1064):
+        c.put(c.mask(box(x - 12, 132, x + 12, course)), BEAM)
+        c.put(c.mask(box(x + 6, 132, x + 12, course)), BEAM_DARK)
+        for side in (-1, 1):
+            if 0 < x + side * 60 < w:
+                c.put(c.mask(lambda p: p.line([(x + side * 10, 190), (x + side * 58, 134)], 9)), BEAM)
+    # Arched windows on the night, framed like the cottage's door.
+    for cx, top in ((410, 186), (660, 186)):
+        arch = c.mask(lambda p: [p.rect(cx - 38, top + 38, cx + 38, top + 128), p.ellipse(cx, top + 38, 38, 38)])
+        c.put(arch, FRAME)
+        pane = c.mask(lambda p: [p.rect(cx - 30, top + 38, cx + 30, top + 120), p.ellipse(cx, top + 38, 30, 30)])
+        c.paint(pane, c.ramp([(top, (52, 46, 96)), (top + 120, (96, 82, 150))]))
+        for sx, sy in ((cx - 12, top + 30), (cx + 14, top + 62), (cx - 4, top + 92)):
+            star(c, sx, sy, 4, GOLD, 0.0)
+        c.put(c.mask(lambda p: [p.rect(cx - 2, top + 8, cx + 2, top + 120), p.rect(cx - 30, top + 70, cx + 30, top + 74)]), FRAME)
+        c.put(c.mask(box(cx - 46, top + 126, cx + 46, top + 136)), SEAT)
+    # A garland of paper stars along the beam.
+    pts = [(80 + i * 60, 138 + 18 * math.sin(i / 15 * math.pi)) for i in range(16)]
+    c.put(c.mask(lambda p: p.line(pts, 1.2)), INK, 0.6)
+    for i, (x, y) in enumerate(pts[1:-1]):
+        star(c, x, y + 8, 6, (GOLD, PINK_LIGHT, MINT)[i % 3], 0.5)
     # The plank floor, under the floor line.
     c.put(c.mask(box(0, f, w, f + 128)), WOOD)
     c.put(c.mask(lambda p: [p.rect(0, y, w, y + 2) for y in range(f + 18, f + 128, 22)]), WOOD_DARK)
     c.put(c.mask(lambda p: [p.rect(x, f + (x // 37 % 5) * 22, x + 2, f + (x // 37 % 5) * 22 + 22) for x in range(30, w, 74)]), WOOD_DARK)
     c.put(c.mask(box(0, f, w, f + 3)), WOOD_LIGHT)
-    # Round windows on the night, one at each side.
-    round_window(c, 300, 230, 34, stars=True)
-    round_window(c, 640, 200, 30, stars=True)
-    # A garland of paper stars across the wall.
-    pts = [(200 + i * 40, 150 + 22 * math.sin(i / 14 * math.pi)) for i in range(15)]
-    c.put(c.mask(lambda p: p.line(pts, 1.2)), INK, 0.6)
-    for i, (x, y) in enumerate(pts[1:-1]):
-        star(c, x, y + 8, 6, (GOLD, PINK_LIGHT, MINT)[i % 3], 0.5)
 
 
 def door_in(c, _k):
-    round_door(c, DOOR_IN_X, FLOOR_IN, colour=CAP)
+    round_door(c, DOOR_IN_X, FLOOR_IN, colour=FRAME)
 
 
 def hearth(c, _k):
