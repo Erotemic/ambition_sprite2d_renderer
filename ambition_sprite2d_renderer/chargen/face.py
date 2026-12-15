@@ -25,7 +25,7 @@ import math
 import re
 from pathlib import Path
 from types import MappingProxyType
-from typing import Dict, Optional, Sequence, Tuple
+from typing import Dict, Mapping, Optional, Sequence, Tuple
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,19 @@ class Expression:
     skew: float = 0.0
     #: Teeth showing, 0 .. 1.
     teeth: float = 0.0
+    #: Malar contraction lifts the lower lid and cheek crease.
+    cheek_raise: float = 0.0
+    #: Signed anatomical-side differences in lid and brow position.
+    lid_skew: float = 0.0
+    brow_skew: float = 0.0
+    #: Separation of upper and lower tooth rows in an open smile.
+    dental_gap: float = 0.0
+    #: Signed left/right half-width and opening differences of a grin.
+    grin_width_skew: float = 0.0
+    grin_open_skew: float = 0.0
+    #: Additional head-bone pitch and side tilt in degrees.
+    head_pitch: float = 0.0
+    head_roll: float = 0.0
 
 
 NEUTRAL = Expression()
@@ -135,7 +148,10 @@ def compose(base: Expression, *layers: Expression, weights: Optional[Sequence[fl
 
 _RANGES = {"brow_raise": (-1.0, 1.2), "brow_inner": (-1.2, 1.2), "brow_outer": (-1.0, 1.0), "lid": (-0.6, 1.0), "squint": (0.0, 1.0),
            "pupil": (0.5, 1.4), "smile": (-1.2, 1.2), "open": (0.0, 1.0), "wide": (-0.4, 0.5), "round": (0.0, 1.0), "skew": (-1.0, 1.0),
-           "teeth": (0.0, 1.0)}
+           "teeth": (0.0, 1.0), "cheek_raise": (0.0, 1.0),
+           "lid_skew": (-1.0, 1.0), "brow_skew": (-1.0, 1.0), "dental_gap": (0.0, 1.0),
+           "grin_width_skew": (-1.0, 1.0), "grin_open_skew": (-1.0, 1.0),
+           "head_pitch": (-30., 30.), "head_roll": (-18., 18.)}
 
 
 def clamp(e: Expression) -> Expression:
@@ -195,13 +211,28 @@ def expression_palette(profile: str = ""):
     return _load_expression_profile(path.read_text(encoding="utf8"))
 
 
+def expression_head_angles(profile: str, channels: Mapping[str, float]) -> Tuple[float, float]:
+    """Resolve posture from the eye channel, not speech or blink."""
+    if not profile:
+        return (0., 0.)
+    palette = expression_palette(profile)
+    name = max(palette, key=lambda n: channels.get(eyes_part(n)+"_vis", float(n=="neutral")))
+    e = palette[name]
+    return e.head_pitch, e.head_roll
+
+
 def with_viseme(e: Expression, viseme: str) -> Expression:
     """The mouth of ``viseme`` on the face ``e``: the jaw and the lips' shape
     from the viseme, the corners (smile, skew) and the eyes from ``e``."""
     if viseme == "rest":
         return e
     o, w, r, t = VISEMES[viseme]
-    return replace(e, open=max(o, e.open * 0.3), wide=e.wide * 0.4 + w, round=r, teeth=max(t, e.teeth * 0.5))
+    if viseme == "m":
+        return replace(e, open=0., wide=e.wide*.4+w, round=r, teeth=0., dental_gap=0.,
+                       grin_width_skew=e.grin_width_skew*.45, grin_open_skew=0.)
+    return replace(e, open=max(o, e.open * 0.3), wide=e.wide * 0.4 + w, round=r, teeth=max(t, e.teeth * 0.5), dental_gap=e.dental_gap * .4,
+                   grin_width_skew=e.grin_width_skew*.45,
+                   grin_open_skew=e.grin_open_skew*.45)
 
 
 # ---- the rig's face channels ------------------------------------------------------------

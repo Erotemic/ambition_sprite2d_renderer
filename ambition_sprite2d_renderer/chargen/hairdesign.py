@@ -42,21 +42,22 @@ CUTS = {
     'slicked_back': ((0,.175),(24,.14),(46,.19),(62,.32),(73,.46),(88,.36),(106,.40),(143,.67),(180,.75)),
     'bangs': ((0,.39),(20,.39),(42,.40),(54,.48),(65,.86),(83,.92),(112,.88),(140,.85),(180,.86)),
     'twin_braids': ((0,.15),(20,.20),(42,.26),(62,.36),(77,.49),(91,.43),(113,.53),(144,.70),(180,.75)),
+    'swept_waves': ((0,.115),(23,.12),(43,.15),(60,.23),(73,.40),(88,.32),(104,.45),(126,.75),(180,.85)),
     'balding': ((0,.14),(45,.17),(66,.38),(80,.47),(90,.41),(110,.47),(130,.67),(180,.77)),
 }
 
 # These styles really have a handed part. Do not mirror an ordinary right
 # row to create a left row with the part on the wrong side.
-ASYMMETRIC = frozenset(('side_part', 'pixie', 'undercut'))
+ASYMMETRIC = frozenset(('side_part', 'pixie', 'undercut', 'swept_waves'))
 GATHERED = frozenset(('ponytail', 'bun', 'braid'))
 SCULPTED = frozenset(('short', 'side_part', 'pixie', 'center_part',
-                       'pompadour', 'undercut', 'slicked_back'))
+                       'pompadour', 'undercut', 'slicked_back', 'swept_waves'))
 CURTAINS = frozenset(('bob', 'long', 'bangs'))
 CURLY = frozenset(('curly', 'afro'))
 # New authored human styles use the familiar legacy construction on other
 # families, rather than changing their established head renderer.
 LEGACY_CUT = {'pompadour':'short', 'undercut':'buzz', 'slicked_back':'center_part',
-              'bangs':'bob', 'twin_braids':'braid'}
+              'bangs':'bob', 'twin_braids':'braid', 'swept_waves':'side_part'}
 
 
 def supported(fig: Figure, cut: str) -> bool:
@@ -89,6 +90,22 @@ def hairline(fig: Figure, cut: str, alpha: float) -> float:
               -.042*gauss(a,3,5)-.059*gauss(a,36,8))
     elif cut == 'center_part':
         f += .048*gauss(aa,38,15)-.045*gauss(a,0,8)
+    elif cut == 'swept_waves':
+        f += .065*gauss(a,-38,11) + .036*gauss(a,10,9) - .050*gauss(a,32,8)
+        f += .055*gauss(aa,115,12) - .032*gauss(aa,98,8)
+        f += .060*gauss(aa,145,10)-.036*gauss(aa,130,7)
+        f -= .022*gauss(a,-38,16)
+        # Fill the short side of the part without flattening its asymmetry.
+        f += fig.spec.hair.part_fill*(.060*gauss(a,28,28)+.042*gauss(aa,48,22))
+        f += .070*fig.spec.hair.nape_fill*gauss(aa,180,32)
+        # A continuous, shallow underlayer supports lifted waves. Fill the
+        # part and temples, not the entire forehead or the orbital region.
+        f += fig.spec.hair.crown_root_fill*(.033*gauss(a,8,27)
+                 +.051*gauss(a,37,23)+.030*gauss(a,-40,20))
+        # Keep the high forehead, but connect the temple behind the part
+        # and extend the covered rear rim into the nape.
+        f += fig.spec.hair.crown_lock_split*(.035*gauss(a,29,15)+.025*gauss(a,-22,16))
+        f += fig.spec.hair.rear_lock_fill*(.085*gauss(aa,143,35)+.080*gauss(aa,180,28))
     elif cut == 'pompadour':
         f += .025*gauss(a,0.,18.)-.014*gauss(aa,48.,10.)
     elif cut == 'undercut':
@@ -112,9 +129,11 @@ def hairline(fig: Figure, cut: str, alpha: float) -> float:
         # Ends of the side curtains fall to different heights.
         f -= smoothstep(58.,76.,aa)*(.045+.035*math.cos(math.radians(aa*8+22.)))
     if fig.spec.body.age > .6 and cut not in ('bob','long','pixie','bangs'):
-        f -= .08 * (fig.spec.body.age-.6)/.4 * max(0.,1.-aa/70.)
+        f -= .08 * fig.spec.hair.age_recession * (fig.spec.body.age-.6)/.4 * max(0.,1.-aa/70.)
     if cut in SCULPTED:
         f -= fig.spec.hair.hairline_recession * (1.-smoothstep(20., 66., aa))
+    # Lift the forehead-facing edge, while retaining temple and sideburn coverage.
+    f -= .07 * fig.spec.hair.fringe_lift * (1.-smoothstep(24.,65.,aa))
     # Do not turn the fringe into an opaque patch over very high eyes.
     # The temple and sideburns are outside the orbital region.
     if aa < 60:
@@ -279,6 +298,16 @@ def scalp_locks(cut: str) -> tuple[ScalpLock,...]:
                 L(-.045,.31,(49.,32.,17.),17.,.84),
                 L(-.060,.47,(-58.,-52.,-76.),24.,.78),
                 L(-.035,.43,(85.,83.,72.),19.,.56),*rear)
+    if cut == 'swept_waves':
+        # A buoyant asymmetrical wave, broad swept clumps and a long nape.
+        return (L(-.25,.26,(47.,8.,-49.),26.,1.30),
+                L(-.23,.27,(65.,46.,8.),22.,1.20),
+                L(-.17,.43,(-6.,-63.,-103.),24.,1.20),
+                L(-.12,.48,(76.,83.,103.),25.,.95),
+                L(-.075,.80,(-100.,-135.,-169.),33.,1.06),
+                L(-.11,.75,(111.,137.,165.),30.,.95),
+                L(-.085,.83,(180.,170.,180.),34.,.86),
+                *pair(-.015,.76,(103.,126.,142.),24.,.76))
     if cut == 'pompadour':
         # The front rolls upward/back in a tall, continuous quiff.
         return (L(-.25,.27,(0.,0.,0.),27.,1.20),
@@ -320,13 +349,31 @@ def scalp_part(cut: str, f: float) -> tuple[float,float] | None:
     return center, (2.8 if cut=='side_part' else 3.6)*math.sin(math.pi*u)**.45
 
 
-def scalp_field(cut: str):
+def scalp_field(cut: str, rear_fill: float = 0.):
     """Shared lock envelope. The highest overlapping lock owns the surface.
 
     Caching is local to a single haircut: the same ring samples are used
     repeatedly for silhouette, shadow, crest and part. No global state.
     """
     locks = scalp_locks(cut)
+    if cut=='swept_waves' and rear_fill>0.:
+        # Short interlocking ridges cover the posterior shell itself. They
+        # remain visible wherever the free swept volumes separate. Avoid a
+        # single broad median leaf extending all the way to the nape.
+        L=ScalpLock
+        locks=locks[:4]+tuple(L(k.root,k.tip,k.angles,k.width,k.lift*(1.-.67*rear_fill)) for k in locks[4:])
+        locks+=tuple(L(root,tip,angles,w,lift*rear_fill) for root,tip,angles,w,lift in (
+            (-.135,.245,(101.,127.,155.),27.,1.14),
+            (-.13,.285,(159.,186.,210.),28.,1.22),
+            (-.12,.31,(220.,243.,269.),25.,1.08),
+            (.115,.49,(109.,135.,160.),26.,1.15),
+            (.14,.53,(156.,181.,205.),27.,1.18),
+            (.155,.56,(213.,240.,262.),27.,1.12),
+            (.365,.79,(125.,146.,172.),29.,1.10),
+            (.375,.84,(177.,199.,222.),28.,1.12),
+            (.49,.93,(161.,180.,191.),23.,1.10),
+            (.46,.82,(225.,245.,261.),25.,1.06),
+        ))
     if not locks:
         raise ValueError(f"No sculpted locks for {cut!r}")
 
@@ -389,8 +436,12 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
         'afro':(1.,.74),'bob':(.75,.86),'long':(.75,.83),
         'ponytail':(.64,.64),'bun':(.64,.64),'braid':(.64,.64),
         'balding':(.32,.68), 'pompadour':(1.60,.39), 'undercut':(1.21,.32),
-        'slicked_back':(.70,.32), 'bangs':(.73,.86), 'twin_braids':(.64,.64),
+        'slicked_back':(.70,.32), 'swept_waves':(.55,.22), 'bangs':(.73,.86), 'twin_braids':(.64,.64),
     }[cut]
+    if cut == "swept_waves":
+        # A fuller part supports the swept locks with a connected crown.
+        lift += .26*fig.spec.hair.part_fill + .18*fig.spec.hair.crown_root_fill
+        bulk += .11*fig.spec.hair.part_fill
     keys = []
     mx = max(k.rx for k in sk.keys)
     mz = max(k.rzb for k in sk.keys)
@@ -405,8 +456,8 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
             # The crown mass leans into the swept lock. Keep its roots
             # centered at the temple and nape, and mirror the actual mass.
             crown = 1.-smoothstep(.06,.49,f)
-            cl -= lateral*t*{'side_part':.27,'pixie':.38,'undercut':.30}[cut]*crown
-            cz += {'side_part':.16,'pixie':.08,'undercut':.10}[cut]*t*crown
+            cl -= lateral*t*{'side_part':.27,'pixie':.38,'undercut':.30,'swept_waves':.27}[cut]*crown
+            cz += {'side_part':.16,'pixie':.08,'undercut':.10,'swept_waves':.12}[cut]*t*crown
             if cut=='pixie':
                 rear *= 1.-.035*smoothstep(.10,.36,f)
         if cut in CURTAINS:
@@ -429,7 +480,7 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
             # and pixie also lean forward, independently of the head's shape.
             rx *= 1. + .025*crown
             cz += t*crown*{'short':.48,'side_part':.25,'pixie':.38,'center_part':.02,
-                           'pompadour':.48,'undercut':.28,'slicked_back':.05}[cut]
+                           'pompadour':.48,'undercut':.28,'slicked_back':.05,'swept_waves':.23}[cut]
             # The swept and center-part cuts have a broad crown, while
             # pixie keeps the sides and rear tight with raised front locks.
             if cut == 'pixie':
@@ -441,6 +492,20 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
             rx = lerp(rx, k.rx, (.62 if cut=='short' else .46 if cut=='center_part' else .36)*temple)
             rear = lerp(rear, k.rzb, (.74 if cut=='short' else .62 if cut=='center_part' else .45)*lower)
             front = lerp(front, k.rzf, (.50 if cut!='pixie' else .30)*smoothstep(.22,.58,f))
+            if cut == 'swept_waves':
+                # Keep the wave behind the temples full rather than tightly clipped.
+                rx += .08*t*gauss(f,.53,.23)
+                rear += .11*t*gauss(f,.48,.25)
+                rear += .14*t*fig.spec.hair.nape_fill*gauss(f,.72,.18)
+                # Support the counter-sweep with a continuous underlying mass.
+                rx += .18*t*fig.spec.hair.part_fill*gauss(f,.18,.13)*smoothstep(0.,.06,f)
+                front += .24*t*fig.spec.hair.part_fill*gauss(f,.14,.12)*smoothstep(0.,.06,f)
+                # Carry a little more of the crown below the free arches.
+                # This is limited to the top, not a larger helmet or nape.
+                crest=gauss(f,.095,.115)*smoothstep(0.,.035,f)
+                rx += .20*t*fig.spec.hair.crown_root_fill*crest
+                front += .18*t*fig.spec.hair.crown_root_fill*crest
+                rear += .13*t*fig.spec.hair.crown_root_fill*crest
             if cut == 'pompadour':
                 # A raised frontal crest with a tight nape. The upper
                 # sections sweep forward before returning to the forehead.
@@ -476,7 +541,7 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
 
 
     if cut in SCULPTED and field is None:
-        field = scalp_field(cut)
+        field = scalp_field(cut,fig.spec.hair.rear_lock_fill)
     if cut in CURLY and field is None:
         field = curl_field(fig,cut,(keys[0].y-fig.crown)/hh)
     edge_cache = {}
@@ -509,7 +574,15 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
                 height *= .14+.86*smoothstep(0.,width*2.4,abs(wrap180(a-center)))
             # A positive raised lock cannot dig into the bare skull. Fade
             # into the rim and the closed crown; the locks remain rooted.
-            relief=.84*t*pole*height*(.40+.60*gate)
+            relief=(.24 if cut=='swept_waves' else .72)*t*pole*height*(.40+.60*gate)
+            if cut=='swept_waves':
+                # Raised individual locks, including the waves behind the ear.
+                wave=sum(gauss(abs(a),az,13.)*gauss(f,level,.12) for az,level in
+                         ((36.,.05),(69.,.24),(102.,.42),(128.,.54),(160.,.43)))
+                relief+=.18*t*pole*wave*(.35+.65*gate)
+                # Stronger short-wave relief over the exposed posterior
+                # scalp, with no inflation of the forehead or cheeks.
+                relief+=.42*t*pole*height*fig.spec.hair.rear_lock_fill*smoothstep(70.,111.,abs(a))*(.40+.60*gate)
             if cut=='undercut':
                 relief*=.18+.82*smoothstep(-.005,.10,edge)
             return relief
@@ -538,10 +611,12 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
     masks or view-specific sprite drawings are needed.
     """
     fig, view = ctx.fig, ctx.view
+    if cut in SCULPTED and fig.spec.hair.gray_amount:
+        color = mix(color, '#827b78', .12*fig.spec.hair.gray_amount*(1.-.85*fig.spec.hair.gray_contrast))
     lateral = view.lateral if cut in ASYMMETRIC else 1.
-    field = scalp_field(cut) if cut in SCULPTED else None
+    field = scalp_field(cut,fig.spec.hair.rear_lock_fill) if cut in SCULPTED else None
     curls = curl_field(fig,cut,-thickness/fig.hh) if cut in CURLY else None
-    lf = surface(fig,cut,thickness,lateral,field=field or curls)
+    lf = surface(fig,cut,thickness*fig.spec.hair.scalp_bulk if cut in SCULPTED else thickness,lateral,field=field or curls)
     base = coverage(fig,cut,lateral)
     m = base
     if far is not None and cut in CURTAINS and view.c > .15 and abs(view.s) > .15:
@@ -580,6 +655,8 @@ def paint(ctx: Ctx, pt: Paint, cut: str, thickness: float, color: str, *, far: P
     pt.flat(_polys(ctx,lf,plane),shade(color,.17 if cut in SCULPTED | CURLY else .24))
     if field is not None:
         paint_sculpted(ctx,pt,lf,m,cut,lateral,field,color)
+        from .hairlocks import paint_locks
+        paint_locks(ctx,pt,far,cut,color,scalp=lf,margin=m)
         return
 
     if cut in ('buzz','balding'):
@@ -753,11 +830,55 @@ def paint_sculpted(ctx: Ctx, pt: Paint, loft: HairLoft, margin, cut: str,
                    u-.23,.56-u,ownership-.11)
     pt.flat(_polys(ctx,loft,shine),light(color,.155))
 
-    if fig.spec.hair.streak_color:
+    if cut == 'swept_waves':
+        def valley(a,y):
+            _,h,x,u,ownership=params(a,y)
+            return min(margin(a,y)-.012,h-.06,.24-ownership,.96-u,u-.04)
+        pt.flat(_polys(ctx,loft,valley),shade(color,.33),smooth=True)
+        def raised(a,y):
+            _,h,x,u,ownership=params(a,y)
+            return min(margin(a,y)-.010,h-.15,.33-abs(x+.31),u-.045,.94-u)
+        pt.flat(_polys(ctx,loft,raised),light(color,.18),smooth=True)
+    if cut == 'swept_waves' and fig.spec.hair.lock_definition<=0.:
+        # A handful of swept grooves on the same scalp as the relief, with
+        # no screen-space strands or independently drawn character views.
+        for lock in scalp_locks(cut):
+            run=[]
+            def flush():
+                if len(run)>4:
+                    pt.line(run,shade(color,.31),fig.hh*.014,fixed=True)
+                run.clear()
+            for i in range(33):
+                u=.07+.86*i/32.
+                v=1.-u
+                f=lerp(lock.root,lock.tip,u)
+                a0,a1,a2=lock.angles
+                a=wrap180(a0*v*v+2*a1*u*v+a2*u*u+lock.width*.64*math.sin(math.pi*u))*lateral
+                y=fig.fy(f)
+                if (loft.top<y<loft.bottom and margin(a,y)>.020
+                        and ctx.view.facing(a)>.29):
+                    run.append(ctx.view.project(loft.point(a,y)))
+                else:
+                    flush()
+            flush()
+    if fig.spec.hair.streak_color and not (cut=='swept_waves' and fig.spec.hair.lock_definition>0.):
         # A broad greying temple lock follows the same sculpted scalp as
         # the short cut. Restrict the tint to its physical coverage and
         # follow the direction from the temple toward the rear crown.
         silver = fig.spec.hair.streak_color
+        if cut == 'swept_waves':
+            # Pigment travels along the actual swept locks, not a screen decal.
+            locks=scalp_locks(cut)
+            def colored_lock(a,y,index,width=.70):
+                f=(y-fig.crown)/fig.hh
+                aa=wrap180(a*lateral)
+                h,x,u=locks[index].sample(aa,f)
+                dominant=field(aa,f)[0]
+                return min(margin(a,y)-.004,h-.03,width-abs(x),h-dominant+.14,u-.06,.95-u)
+            for index in (0,3,4):
+                pt.flat(_polys(ctx,loft,lambda a,y,index=index:colored_lock(a,y,index)),shade(silver,.19),smooth=True)
+                pt.flat(_polys(ctx,loft,lambda a,y,index=index:min(colored_lock(a,y,index,.65),.23-field(wrap180(a*lateral),(y-fig.crown)/fig.hh)[1])),silver,smooth=True)
+            return
         def temple(a,y):
             f=(y-fig.crown)/fig.hh
             aa=abs(wrap180(a*lateral))

@@ -36,7 +36,7 @@ def hanging_enabled(outfit) -> bool:
 def sewn_open_coat(outfit) -> bool:
     """Open tailored coats whose panels share the moving waist seam."""
     return (hanging_enabled(outfit) and outfit.outer_drape == "open_hanging"
-            and outfit.outer_finish in ("formal_piped", "frock_coat"))
+            and outfit.outer_finish in ("formal_piped", "frock_coat", "lab_coat"))
 
 
 def panel_margin(front: bool):

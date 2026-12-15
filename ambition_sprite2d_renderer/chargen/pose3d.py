@@ -33,7 +33,7 @@ from typing import Dict, Mapping, Optional, Tuple
 from .body import Figure
 from .draw import grip_point, hand_channels
 from .depth import BodyDepthFrame, DepthSorter
-from .face import blend_face_channels
+from .face import blend_face_channels, expression_head_angles
 from .geometry import VIEW_BY_KEY, Vec3, View, add3, norm3, scale3, sub3
 from ..authoring.rig import lerp as _lerp
 
@@ -125,6 +125,8 @@ class Pose:
     face: Mapping[str, float] = field(default_factory=dict)
     extra: Mapping[str, float] = field(default_factory=dict)
     world_hands: Mapping[str, WorldHand] = field(default_factory=dict)
+    # Interpolated expression posture is separate from discrete face swaps.
+    expression_head: Optional[Tuple[float, float]] = None
 
 
 def _lerp3(a: Vec3, b: Vec3, t: float) -> Vec3:
@@ -184,6 +186,10 @@ def blend(a: Pose, b: Pose, t: float, rest: "RestFrame", *, item_arc: bool = Fal
             fb = rest.foot_from_hip(side, fb, root=b.root, spin=b.spin)
         feet[side] = Foot(_arc(fa.at, fb.at, t) if fa.body else _lerp3(fa.at, fb.at, t), _lerp(fa.toe, fb.toe, t), norm3(_lerp3(fa.pole, fb.pole, t)), fa.body, _lerp(fa.roll, fb.roll, t))
     face = blend_face_channels(a.face, b.face, t)
+    profile=rest.fig.spec.face.expression_profile
+    ea=a.expression_head if a.expression_head is not None else expression_head_angles(profile,a.face)
+    eb=b.expression_head if b.expression_head is not None else expression_head_angles(profile,b.face)
+    expression_head=(_lerp(ea[0],eb[0],t),_lerp(ea[1],eb[1],t))
     # Ability drawings are discrete replacements, not fades. Keep the
     # whole set of authored effect switches on the same key boundary.
     extra = {k: ((a if t < .5 else b).extra.get(k,0.) if k.startswith('ability_') and k.endswith('_vis')
@@ -197,7 +203,7 @@ def blend(a: Pose, b: Pose, t: float, rest: "RestFrame", *, item_arc: bool = Fal
                                       _lerp(ga.weight if ga else 0., gb.weight if gb else 0., t))
     return Pose(
         root=_lerp3(a.root, b.root, t), spin=_lerp(a.spin, a.spin + _wrap(b.spin - a.spin), t), lean=_lerp(a.lean, b.lean, t), side=_lerp(a.side, b.side, t),
-        head=(_lerp(a.head[0], b.head[0], t), _lerp(a.head[1], b.head[1], t)), hands=hands, feet=feet, face=face, extra=extra, world_hands=world_hands,
+        head=(_lerp(a.head[0], b.head[0], t), _lerp(a.head[1], b.head[1], t)), hands=hands, feet=feet, face=face, extra=extra, world_hands=world_hands, expression_head=expression_head,
     )
 
 
@@ -391,10 +397,11 @@ class ViewSolver:
     def body_channels(self, pose: Pose, *, stage: bool = False) -> Dict[str, float]:
         v = self.view
         s, c = v.s, v.c
+        ep,er=pose.expression_head if pose.expression_head is not None else expression_head_angles(self.fig.spec.face.expression_profile,pose.face)
         out = {
             "pelvis": pose.spin * s,
             "torso": pose.lean * s + pose.side * c,
-            "head": max(-self.head_turn, min(self.head_turn, pose.head[0] * s + pose.head[1] * c)),
+            "head": max(-self.head_turn, min(self.head_turn, (pose.head[0] + self.fig.spec.body.rest_head_pitch + ep) * s + (pose.head[1] + er) * c)),
         }
         stage_view = VIEW_BY_KEY["side"] if stage else v
         rx, ry = stage_view.project(pose.root)[0], pose.root[1]

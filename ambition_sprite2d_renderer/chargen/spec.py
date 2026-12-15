@@ -49,7 +49,7 @@ JAWS = ("round", "square", "pointed", "long", "wide")
 #: thing, so it sits on any head, an animal's too. ``center_part`` is flat
 #: hair parted in the middle and combed back; generation does not pick it.
 # Explicit authored choices; keep the seeded random distributions unchanged.
-HAIR_STYLE_VARIANTS = ("pompadour", "undercut", "slicked_back", "bangs", "twin_braids")
+HAIR_STYLE_VARIANTS = ("pompadour", "undercut", "slicked_back", "bangs", "twin_braids", "swept_waves")
 HAIR_STYLES = ("bald", "balding", "buzz", "short", "side_part", "curly", "afro", "bob", "pixie", "long", "ponytail", "bun", "braid",
                "nihongami", "center_part") + HAIR_STYLE_VARIANTS
 # Explicit authored choices; the seeded facial-hair distribution is unchanged.
@@ -91,7 +91,7 @@ HATS = ("none", "cap", "flat_cap", "brimmed", "beanie", "headscarf", "top_hat", 
 # worn in the default outfit; additional pairs can be hidden alternates.
 EYEWEAR_VARIANTS = ("round_glasses", "rectangular_glasses", "aviators", "sunglasses")
 EYEWEAR = ("glasses",) + EYEWEAR_VARIANTS
-ACCESSORIES = ("glasses", "scarf", "belt", "necklace", "suspenders", "webbing", "dog_tags", "obi", "bow_tie") + EYEWEAR_VARIANTS
+ACCESSORIES = ("glasses", "scarf", "belt", "necklace", "suspenders", "webbing", "dog_tags", "obi", "bow_tie", "neck_goggles") + EYEWEAR_VARIANTS
 SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus", "elephant", "cephalopod", "tortoise", "walrus")
 EAR_STYLES = ("default", "floppy", "pointed")
 #: A dog's coat marking, in its second colour (the hair colour): a dark
@@ -189,6 +189,8 @@ class Body:
     #: Additional outward angle of each resting arm segment (degrees).
     #: A posture parameter, not a change to shoulder width or bone lengths.
     rest_arm_splay: float = 0.0
+    #: Resting head pitch in degrees; negative raises the chin. Motion adds to it.
+    rest_head_pitch: float = 0.0
     #: 0 young adult .. 1 old: grey hair, a receding line, lines on the face.
     age: float = 0.3
 
@@ -198,10 +200,77 @@ class Face:
     eye_shape: str = "almond"
     eye_size: float = 1.0
     eye_spacing: float = 1.0
+    #: Iris size independent of aperture dimensions.
+    iris_scale: float = 1.0
+    #: Eye aperture height independently of eye width.
+    eye_opening: float = 1.0
+    #: Fullness of the medial eyebrow, independent of overall weight.
+    brow_inner_mass: float = 0.0
+    #: Minimum medial brow separation as a fraction of head height.
+    brow_gap: float = 0.0
+    #: Round the medial eyebrow tip.
+    brow_root_taper: float = 0.0
+    #: Exaggeration of the angular eyebrow arch.
+    brow_arch: float = 0.0
+    #: Broad, squared-off dental smile, driven by expression.
+    grin_square: float = 0.0
+    #: Round an open laugh independently of a clenched smile.
+    laugh_roundness: float = 0.0
+    #: Expression-linked cheek and glabellar ink accents.
+    expression_folds: float = 0.0
+    #: Strength of coordinated lower lid and cheek acting.
+    cheek_acting: float = 0.0
+    #: Opt-in mandible rotation and malar surface deformation.
+    jaw_acting: float = 0.0
+    #: Sculpt a recessed oral cavity and project separate dental ribbons.
+    mouth_depth: float = 0.0
+    #: Anatomically anchored crown heights and dental arcs.
+    dental_rigidity: float = 0.0
+    cheek_deformation: float = 0.0
     brow: str = "straight"
     brow_weight: float = 1.0
+    #: Raise the neutral brow, in head-height fractions.
+    brow_height: float = 0.0
+    #: Cartoon expressivity, applied to jaw opening and smile curvature.
+    mouth_acting: float = 1.0
+    #: Amount of visible lower teeth and tooth separation in clenched smiles.
+    grin_definition: float = 0.0
+    #: Expression brow travel, separate from neutral brow placement.
+    brow_acting: float = 1.0
+    #: Brow width along the forehead, and one-sided neutral lift.
+    brow_span: float = 1.0
+    brow_asymmetry: float = 0.0
+    #: Strength of cheek and forehead contour accents.
+    contour_detail: float = 0.0
+    #: Additional width and angularity of the mandibular angle.
+    jaw_structure: float = 0.0
+    #: Independent lower chin width; leaves the mandibular angle unchanged.
+    chin_width: float = 1.0
+    #: Strength of malar volume and cheek hollow beyond the standard face.
+    cheek_relief: float = 0.0
+    #: Frontal bone shelf above the sockets, independent of eyebrow hair.
+    brow_ridge: float = 0.0
     nose: str = "straight"
     nose_size: float = 1.0
+    #: Independent anterior projection of the smooth human nose.
+    nose_projection_scale: float = 1.0
+    #: Smooth nasal width and vertical length are separate from projection.
+    nose_width_scale: float = 1.0
+    nose_length_scale: float = 1.0
+    #: Fullness of the nose tip, independently of its length.
+    nose_tip_roundness: float = 0.0
+    #: Strength of the projected relief contour; 0 disables nose ink.
+    nose_contour: float = 0.8
+    #: Independent weight of the dark nasal contour.
+    nose_ink_weight: float = 1.0
+    #: Weight and contrast of the animated mouth seam.
+    mouth_ink_weight: float = 1.0
+    #: Rear cranial depth, independent of facial projection.
+    cranium_back: float = 1.0
+    #: Optional calibrated surface; the ordinary smooth loft stays the default.
+    surface_model: str = "loft"
+    #: Warm pigmentation of the nose tip and cheeks.
+    nose_blush: float = 0.0
     mouth: str = "neutral"
     mouth_width: float = 1.0
     lips: float = 1.0
@@ -232,6 +301,20 @@ class Face:
     facial_length: float = 1.0
     #: Negative = upright/full forehead; positive = swept-back forehead.
     forehead_slope: float = 0.0
+    #: Extra cranial height as a fraction of the base head height; chin fixed.
+    forehead_height: float = 0.0
+    #: Extra height distributed below the nose; chin descends farther than lips.
+    lower_face_height: float = 0.0
+    #: Additional mouth landmark offset as a fraction of head height.
+    mouth_height_offset: float = 0.0
+    #: Smooth lateral taper between temples, cheek and mandible.
+    jaw_taper: float = 0.0
+    #: Transverse midface fullness, independent of temples and jaw.
+    midface_width: float = 1.0
+    #: Squared mandibular cross-section and lower silhouette.
+    jaw_boxiness: float = 0.0
+    #: Defined malar plane and submalar hollow.
+    cheek_plane: float = 0.0
     #: Negative = smooth/full cheek; positive = defined cheekbone and hollow.
     cheekbones: float = 0.0
     #: Orbital depth relative to the surrounding brow and cheekbone.
@@ -249,6 +332,55 @@ class Hair:
     #: Raise the front hairline on sculpted human cuts, in head-height fractions.
     #: Does not alter the temple or nape, or recolor the hair.
     hairline_recession: float = 0.0
+    #: Multiplier of the age-driven hairline recession.
+    age_recession: float = 1.0
+    #: Fill and secondary sweep around a parted frontal crown.
+    part_fill: float = 0.0
+    #: Raise frontal locks away from the brows without changing temple coverage.
+    fringe_lift: float = 0.0
+    #: Coverage and overlapping swept locks at the lower rear crown.
+    nape_fill: float = 0.0
+    #: Definition of independent overlapping sculpted hair locks.
+    lock_definition: float = 0.65
+    #: Curl and outward sweep of the sculpted locks.
+    lock_curl: float = 0.55
+    #: Cross-sectional thickness of the sculpted locks, independent of volume.
+    lock_width: float = 1.0
+    #: Earlier taper toward the tip, with a fuller root transition.
+    lock_taper: float = 0.0
+    #: Additional lifted and side-swept secondary curls on swept waves.
+    lock_feather: float = 0.0
+    #: Turn the free ends outward and upward in skull-relative space.
+    lock_tip_curl: float = 0.0
+    #: Volume of the supporting scalp shell, independent of free locks.
+    scalp_bulk: float = 1.0
+    #: Blend swept waves toward compact, staggered, interleaved lock paths.
+    lock_interweave: float = 0.0
+    #: Reduce the pigment contrast of the leading crown lock independently.
+    gray_crown: float = 1.0
+    #: Raise crown arches above the supporting scalp without moving roots.
+    crown_lift: float = 0.0
+    #: Vary crown directions and add short, springy accent curls.
+    crown_chaos: float = 0.0
+    #: Rooted short supporting waves at the forehead and temples.
+    crown_root_fill: float = 0.0
+    #: Replace a dominant crown sweep with shorter connected waves.
+    crown_lock_split: float = 0.0
+    #: Scalp-following posterior waves and fitted nape coverage.
+    rear_lock_fill: float = 0.0
+    #: Continuous overlapping scalp-following under-locks beneath free curls.
+    scalp_lock_coverage: float = 0.0
+    #: Opt into locally depth-tested elliptical swept lock surfaces.
+    lock_volume: float = 0.0
+    #: Width of contrasting pigment within a swept lock.
+    streak_width: float = 0.72
+    #: Muted, mixed graying on sculpted locks; independent of magic streaks.
+    gray_amount: float = 0.0
+    gray_temples: float = 0.0
+    #: Concentrate gray pigment into selected locks rather than wash all hair.
+    gray_contrast: float = 0.0
+    #: Lighten gray pigment without changing magic streaks.
+    gray_lightness: float = 0.0
     #: How long ``long`` / ``braid`` / ``ponytail`` / ``twin_braids`` hang: 0 shoulder .. 1 mid-back.
     length: float = 0.5
     #: Hair ornaments (kanzashi) in a ``nihongami``: how many (0 .. 6), and
@@ -381,6 +513,9 @@ class Outfit:
     sleeves: str = "long"
     neckline: str = "collar"
     top_color: str = CLOTH[6]
+    #: Fitted high-collared buttoned service shirt, independent of outerwear.
+    top_finish: str = "plain"
+    top_trim_color: str = ""
     #: Contrasting folded shirt collar showing above a collared sweater.
     shirt_collar_color: str = ""
     tucked: bool = True
@@ -388,6 +523,8 @@ class Outfit:
     outer_length: str = "hip"
     outer_color: str = CLOTH[0]
     outer_open: bool = True
+    #: Additional open-front clearance, in azimuth degrees, for a long coat.
+    outer_open_angle: float = 0.0
     bottom: str = "trousers"
     bottom_color: str = CLOTH[7]
     #: Waist-suspended cloth instead of leg-bound skirt halves.
@@ -415,6 +552,23 @@ class Outfit:
     #: Optional spectacle frame material and thickness multiplier.
     eyewear_color: str = ""
     eyewear_weight: float = 1.0
+    #: Lens footprint dimensions, independent of frame weight.
+    eyewear_width: float = 1.0
+    eyewear_height: float = 1.0
+    #: Optional transparent lens tint; opacity is independent of frame colour.
+    eyewear_lens_color: str = ""
+    eyewear_lens_opacity: float = 0.30
+    #: Rounded lens shape stretch toward oval rather than circle.
+    eyewear_oval: float = 0.0
+    #: Vertical fit relative to the neutral canthus line (head-height units).
+    eyewear_y_offset: float = 0.0
+    #: Scale the service tunic button diameter independently of trim.
+    uniform_button_scale: float = 1.0
+    #: Optional stain pigment on the lower coat panels. Empty = clean.
+    outer_stain_color: str = ""
+    outer_stain_amount: float = 0.0
+    #: Optional vial tint for laboratory pockets.
+    lab_vial_color: str = ""
     #: Alternates drawn into the rig but hidden: ``"slot:kind"`` items
     #: (``"hat:bowler"``, ``"outer:coat"``) a clip or a game can swap in.
     wardrobe: List[str] = field(default_factory=list)
@@ -447,6 +601,13 @@ class Outfit:
     #: Optional decorative finish on ordinary aprons, vests and coats.
     #: Utility adds reinforced patch pockets and workshop tools to a workcoat.
     outer_finish: str = "plain"
+    #: Visible contents of open laboratory patch pockets.
+    pocket_contents: str = "none"
+    #: Optional sewn sleeve band, on an anatomical side (not screen side).
+    sleeve_band_side: str = "none"
+    sleeve_band_color: str = ""
+    #: Existing faction emblem projected onto the fabric.
+    sleeve_band_mark: str = "none"
     #: The top's fit (``TOP_FITS``) and how much looser than that it hangs
     #: (0 as fitted, 1 the loosest): body and sleeves more than the collar.
     top_fit: str = "auto"
@@ -477,6 +638,8 @@ class CharacterSpec:
     overlay: str = ""
     # Optional social motion style. Combat uses the common library.
     motion_profile: str = "standard"
+    #: View used for horizontal walking, independent of travel direction.
+    walk_view: str = "side"
 
     @property
     def sex(self) -> str:
@@ -491,6 +654,8 @@ class CharacterSpec:
             del d["overlay"]
         if d["motion_profile"] == "standard":
             del d["motion_profile"]
+        if d["walk_view"] == "side":
+            del d["walk_view"]
         for (section, name), default in OPTIONAL_DEFAULTS.items():
             if d[section][name] == default:
                 del d[section][name]
@@ -586,16 +751,76 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("body", "open_hand_roll"): "palm_forward",
     ("body", "rest_hand_style"): "standard",
     ("body", "rest_arm_splay"): 0.0,
+    ("body", "rest_head_pitch"): 0.0,
     ("body", "neck_profile"): "anatomical",
     ("body", "trapezius"): 1.0,
     ("outfit", "hood"): "none",
     ("outfit", "outer_cut"): "classic",
+    ("outfit", "outer_open_angle"): 0.0,
     ("outfit", "outer_finish"): "plain",
+    ("outfit", "top_finish"): "plain",
+    ("outfit", "top_trim_color"): "",
+    ("outfit", "pocket_contents"): "none",
+    ("outfit", "sleeve_band_side"): "none",
+    ("outfit", "sleeve_band_color"): "",
+    ("outfit", "sleeve_band_mark"): "none",
     ("outfit", "suit_style"): "lounge",
     ("outfit", "waistcoat_motif"): "none",
     ("outfit", "shirt_collar_color"): "",
     ("outfit", "eyewear_color"): "",
     ("outfit", "eyewear_weight"): 1.0,
+    ("outfit", "eyewear_width"): 1.0,
+    ("outfit", "eyewear_height"): 1.0,
+    ("outfit", "eyewear_lens_color"): "",
+    ("outfit", "eyewear_lens_opacity"): 0.30,
+    ("outfit", "eyewear_oval"): 0.0,
+    ("outfit", "eyewear_y_offset"): 0.0,
+    ("outfit", "uniform_button_scale"): 1.0,
+    ("outfit", "outer_stain_color"): "",
+    ("outfit", "outer_stain_amount"): 0.0,
+    ("outfit", "lab_vial_color"): "",
+    ("face", "iris_scale"): 1.0,
+    ("face", "eye_opening"): 1.0,
+    ("face", "brow_inner_mass"): 0.0,
+    ("face", "brow_gap"): 0.0,
+    ("face", "brow_root_taper"): 0.0,
+    ("face", "dental_rigidity"): 0.0,
+    ("face", "laugh_roundness"): 0.0,
+    ("face", "brow_arch"): 0.0,
+    ("face", "grin_square"): 0.0,
+    ("face", "expression_folds"): 0.0,
+    ("face", "cheek_acting"): 0.0,
+    ("face", "jaw_acting"): 0.0,
+    ("face", "mouth_depth"): 0.0,
+    ("face", "cheek_deformation"): 0.0,
+    ("face", "brow_height"): 0.0,
+    ("face", "mouth_acting"): 1.0,
+    ("face", "grin_definition"): 0.0,
+    ("face", "brow_acting"): 1.0,
+    ("face", "brow_span"): 1.0,
+    ("face", "brow_asymmetry"): 0.0,
+    ("face", "contour_detail"): 0.0,
+    ("face", "jaw_structure"): 0.0,
+    ("face", "chin_width"): 1.0,
+    ("face", "cheek_relief"): 0.0,
+    ("face", "brow_ridge"): 0.0,
+    ("face", "nose_projection_scale"): 1.0,
+    ("face", "nose_width_scale"): 1.0,
+    ("face", "nose_length_scale"): 1.0,
+    ("face", "nose_tip_roundness"): 0.0,
+    ("face", "nose_contour"): 0.8,
+    ("face", "nose_ink_weight"): 1.0,
+    ("face", "mouth_ink_weight"): 1.0,
+    ("face", "cranium_back"): 1.0,
+    ("face", "forehead_height"): 0.0,
+    ("face", "lower_face_height"): 0.0,
+    ("face", "mouth_height_offset"): 0.0,
+    ("face", "jaw_taper"): 0.0,
+    ("face", "midface_width"): 1.0,
+    ("face", "jaw_boxiness"): 0.0,
+    ("face", "cheek_plane"): 0.0,
+    ("face", "surface_model"): "loft",
+    ("face", "nose_blush"): 0.0,
     ("hair", "beard_width"): 1.0,
     ("face", "makeup"): "none",
     ("face", "expression_profile"): "",
@@ -606,7 +831,32 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("hair", "ornament_color"): "",
     ("hair", "streak_color"): "",
     ("hair", "hairline_recession"): 0.0,
+    ("hair", "age_recession"): 1.0,
+    ("hair", "part_fill"): 0.0,
+    ("hair", "fringe_lift"): 0.0,
+    ("hair", "nape_fill"): 0.0,
     ("hair", "crown_volume"): 0.0,
+    ("hair", "lock_definition"): 0.65,
+    ("hair", "streak_width"): 0.72,
+    ("hair", "gray_amount"): 0.0,
+    ("hair", "gray_temples"): 0.0,
+    ("hair", "gray_contrast"): 0.0,
+    ("hair", "gray_lightness"): 0.0,
+    ("hair", "lock_curl"): 0.55,
+    ("hair", "lock_width"): 1.0,
+    ("hair", "lock_taper"): 0.0,
+    ("hair", "lock_feather"): 0.0,
+    ("hair", "lock_tip_curl"): 0.0,
+    ("hair", "scalp_bulk"): 1.0,
+    ("hair", "lock_interweave"): 0.0,
+    ("hair", "gray_crown"): 1.0,
+    ("hair", "crown_lift"): 0.0,
+    ("hair", "crown_chaos"): 0.0,
+    ("hair", "crown_root_fill"): 0.0,
+    ("hair", "crown_lock_split"): 0.0,
+    ("hair", "rear_lock_fill"): 0.0,
+    ("hair", "scalp_lock_coverage"): 0.0,
+    ("hair", "lock_volume"): 0.0,
     ("hair", "bun_puff"): 0.0,
     ("outfit", "trim_color"): "",
     ("outfit", "motif"): "none",
@@ -667,12 +917,47 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "body.limbs": (0.8, 1.4),
     "body.limb_definition": (0.0, 1.5),
     "body.rest_arm_splay": (0.0, 12.0),
+    "body.rest_head_pitch": (-12.0, 12.0),
     "body.age": (0.0, 1.0),
     "face.eye_size": (0.75, 1.2),
     "face.freckles": (0.0, 1.0),
     "face.eye_spacing": (0.85, 1.15),
-    "face.brow_weight": (0.5, 1.6),
+    "face.iris_scale": (0.5, 1.4),
+    "face.eye_opening": (0.7, 1.4),
+    "face.brow_inner_mass": (0.0, 1.0),
+    "face.brow_gap": (0.0, 0.14),
+    "face.brow_root_taper": (0.0, 1.0),
+    "face.dental_rigidity": (0.0, 1.0),
+    "face.laugh_roundness": (0.0, 1.0),
+    "face.brow_arch": (0.0, 1.0),
+    "face.grin_square": (0.0, 1.0),
+    "face.expression_folds": (0.0, 1.0),
+    "face.cheek_acting": (0.0, 1.0),
+    "face.jaw_acting": (0.0, 1.0),
+    "face.mouth_depth": (0.0, 1.0),
+    "face.cheek_deformation": (0.0, 1.0),
+    "face.brow_weight": (0.5, 2.2),
+    "face.brow_span": (0.75, 1.4),
+    "face.brow_asymmetry": (-1.0, 1.0),
+    "face.contour_detail": (0.0, 1.0),
+    "face.brow_height": (-0.05, 0.10),
+    "face.mouth_acting": (0.7, 2.2),
+    "face.grin_definition": (0.0, 1.0),
+    "face.brow_acting": (0.6, 1.8),
+    "face.jaw_structure": (0.0, 1.0),
+    "face.chin_width": (0.65, 1.4),
+    "face.cheek_relief": (0.0, 1.0),
+    "face.brow_ridge": (0.0, 1.0),
     "face.nose_size": (0.75, 1.3),
+    "face.nose_projection_scale": (0.5, 1.5),
+    "face.nose_width_scale": (0.75, 1.35),
+    "face.nose_length_scale": (0.85, 1.15),
+    "face.nose_tip_roundness": (0.0, 1.0),
+    "face.nose_contour": (0.0, 1.0),
+    "face.nose_ink_weight": (0.5, 2.5),
+    "face.mouth_ink_weight": (0.5, 2.5),
+    "face.cranium_back": (0.8, 1.2),
+    "face.nose_blush": (0.0, 1.0),
     "face.relief": (0.0, 1.0),
     "face.jaw_roundness": (0.0, 1.0),
     "face.mouth_width": (0.8, 1.2),
@@ -684,11 +969,43 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "face.head_width": (0.86, 1.14),
     "face.facial_length": (0.88, 1.12),
     "face.forehead_slope": (-1.0, 1.0),
+    "face.forehead_height": (0.0, 0.16),
+    "face.lower_face_height": (0.0, 0.14),
+    "face.mouth_height_offset": (-0.035, 0.035),
+    "face.jaw_taper": (0.0, 1.0),
+    "face.midface_width": (0.78, 1.15),
+    "face.jaw_boxiness": (0.0, 1.0),
+    "face.cheek_plane": (0.0, 1.0),
     "face.cheekbones": (-1.0, 1.0),
     "face.orbit_depth": (0.5, 1.5),
     "face.chin_projection": (-1.0, 1.0),
     "hair.volume": (0.0, 1.0),
+    "hair.lock_definition": (0.0, 1.0),
+    "hair.streak_width": (0.1, 1.0),
+    "hair.gray_amount": (0.0, 1.0),
+    "hair.gray_temples": (0.0, 1.0),
+    "hair.gray_contrast": (0.0, 1.0),
+    "hair.gray_lightness": (0.0, 1.0),
+    "hair.lock_curl": (0.0, 1.0),
+    "hair.lock_width": (0.35, 1.4),
+    "hair.lock_taper": (0.0, 1.0),
+    "hair.lock_feather": (0.0, 1.0),
+    "hair.lock_tip_curl": (0.0, 1.0),
+    "hair.scalp_bulk": (0.55, 1.25),
+    "hair.lock_interweave": (0.0, 1.0),
+    "hair.gray_crown": (0.0, 1.0),
+    "hair.crown_lift": (0.0, 1.0),
+    "hair.crown_chaos": (0.0, 1.0),
+    "hair.crown_root_fill": (0.0, 1.0),
+    "hair.crown_lock_split": (0.0, 1.0),
+    "hair.rear_lock_fill": (0.0, 1.0),
+    "hair.scalp_lock_coverage": (0.0, 1.0),
+    "hair.lock_volume": (0.0, 1.0),
     "hair.hairline_recession": (0.0, 0.14),
+    "hair.age_recession": (0.0, 1.0),
+    "hair.part_fill": (0.0, 1.0),
+    "hair.fringe_lift": (0.0, 1.0),
+    "hair.nape_fill": (0.0, 1.0),
     "hair.crown_volume": (0.0, 1.0),
     "hair.bun_puff": (0.0, 1.0),
     "hair.length": (0.0, 1.0),
@@ -735,7 +1052,15 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "outfit.bottom_hem_band": (0.0, 0.15),
     "outfit.outer_vent": (0.0, 1.0),
     "outfit.top_bagginess": (0.0, 1.0),
+    "outfit.outer_open_angle": (0.0, 18.0),
     "outfit.eyewear_weight": (0.6, 2.4),
+    "outfit.eyewear_width": (0.65, 1.20),
+    "outfit.eyewear_height": (0.65, 1.20),
+    "outfit.eyewear_lens_opacity": (0.0, 1.0),
+    "outfit.eyewear_oval": (0.0, 1.0),
+    "outfit.eyewear_y_offset": (-0.04, 0.04),
+    "outfit.uniform_button_scale": (0.7, 2.5),
+    "outfit.outer_stain_amount": (0.0, 1.0),
 }
 
 CHOICES: Dict[str, Sequence[str]] = {
@@ -749,7 +1074,11 @@ CHOICES: Dict[str, Sequence[str]] = {
     "body.neck_profile": ("classic", "anatomical"),
     "outfit.outer_cut": ("classic", "workwear"),
     "outfit.outer_drape": ("legged", "hanging", "open_hanging"),
-    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta", "tailored", "woven_delta", "mantled_delta", "piped", "formal_piped", "three_piece", "frock_coat"),
+    "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta", "tailored", "woven_delta", "mantled_delta", "piped", "formal_piped", "three_piece", "frock_coat", "lab_coat"),
+    "outfit.top_finish": ("plain", "service_uniform"),
+    "outfit.pocket_contents": ("none", "lab_tools"),
+    "outfit.sleeve_band_side": ("none", "left", "right", "both"),
+    "outfit.sleeve_band_mark": ("none", "castle_godwin"),
     "face.eye_shape": EYE_SHAPES,
     "face.brow": BROWS,
     "face.nose": NOSES,
@@ -776,6 +1105,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "head.horn_style": HORN_STYLES,
     "face.makeup": MAKEUPS,
     "face.construction": ("auto", "smooth", "classic", "anatomical"),
+    "face.surface_model": ("loft", "calibrated_v2"),
     "outfit.motif": MOTIFS,
     "outfit.obi_knot": OBI_KNOTS,
     "outfit.shoe_style": SHOE_STYLES,
@@ -784,7 +1114,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "outfit.gloves": GLOVES,
 }
 #: Colours that may be "" (derived from another colour).
-OPTIONAL_COLORS = ("head.crown_color", "hair.ornament_color", "hair.streak_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color", "outfit.eyewear_color", "outfit.shirt_collar_color", "outfit.hat_band_color")
+OPTIONAL_COLORS = ("head.crown_color", "hair.ornament_color", "hair.streak_color", "outfit.trim_color", "outfit.obi_color", "outfit.glove_color", "outfit.eyewear_color", "outfit.eyewear_lens_color", "outfit.shirt_collar_color", "outfit.hat_band_color", "outfit.top_trim_color", "outfit.sleeve_band_color", "outfit.outer_stain_color", "outfit.lab_vial_color")
 COLORS = ("palette.skin", "palette.hair", "palette.eyes", "outfit.top_color", "outfit.outer_color", "outfit.bottom_color",
           "outfit.shoe_color", "outfit.hat_color", "outfit.accent_color")
 
@@ -805,6 +1135,8 @@ def validate(spec: CharacterSpec) -> List[str]:
         errors.append(f"family {spec.family!r} is not one of {sorted(FAMILIES)}")
     if spec.motion_profile not in ("standard", "inventor"):
         errors.append(f"unknown motion_profile {spec.motion_profile!r}")
+    if spec.walk_view not in ("side", "front_3q"):
+        errors.append(f"unknown walk_view {spec.walk_view!r}")
     if spec.overlay:
         from .overlay import available
 
@@ -827,6 +1159,10 @@ def validate(spec: CharacterSpec) -> List[str]:
         v = _get(spec, key)
         if v not in allowed:
             errors.append(f"{key}={v!r} is not one of {list(allowed)}")
+    if spec.face.surface_model == "calibrated_v2":
+        from .family import face_construction
+        if spec.head.species != "human" or face_construction(spec) != "smooth":
+            errors.append("face.surface_model: calibrated_v2 requires smooth human construction")
     for key in COLORS:
         v = _get(spec, key)
         if not isinstance(v, str) or not _HEX.match(v):

@@ -108,6 +108,14 @@ def build(spec: CharacterSpec) -> Figure:
     # Geta raise the whole body: every height is measured from the soles.
     sole = -spec.outfit.geta_height if spec.outfit.shoes == "geta" else 0.0
     crown = sole - H
+    # Extend the crown and lower face independently. The smooth-head
+    # landmark map distributes their lengths; neck dimensions still scale
+    # with the total head height.
+    if species == "human" and face_construction(spec) == "smooth":
+        extension = hh * spec.face.forehead_height
+        lower_extension = hh * spec.face.lower_face_height
+        crown -= extension
+        hh += extension + lower_extension
     chin = crown + hh
     y_nb = chin + P.neck_base * hh * b.neck
     y_sh = chin + P.shoulder_drop * hh * b.neck
@@ -329,6 +337,9 @@ def build(spec: CharacterSpec) -> Figure:
             f"{side}_hip": Hp, f"{side}_knee": K, f"{side}_ankle": A, f"{side}_toe": (A[0], sole, A[2] + foot * 0.7),
         })
     fig.joints = j
+    if species == "human" and face_construction(spec) == "smooth" and spec.face.surface_model == "calibrated_v2":
+        from .calibrated_face import CalibratedLoft
+        fig.head = CalibratedLoft(fig)
     return fig
 
 

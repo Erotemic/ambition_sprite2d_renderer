@@ -524,6 +524,8 @@ def surface_line(ctx: Ctx, loft: Loft, pts: Sequence[Tuple[float, float]], out: 
 
 def surface_polyline(ctx, pt, shell, points, color, width=FINE):
     """Project evenly sampled trim along a curved surface."""
+    if len(points) < 2:
+        return
     samples = []
     for (a, y), (b, z) in zip(points, points[1:]):
         n = max(1, math.ceil(max(abs(b-a)/3., abs(z-y)/(.035*ctx.fig.T))))

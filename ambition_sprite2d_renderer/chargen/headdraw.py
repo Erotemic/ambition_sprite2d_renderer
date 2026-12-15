@@ -762,7 +762,7 @@ def _head_illumination(fig: Figure, view: View, *, samples: int = 72):
                 angle = abs(wrap180(a))
                 malar = gauss(angle, 43., 26.) * gauss(f, fig.face['eye_f']+.14, .14)
                 nasal = gauss(angle, 0., 19.) * gauss(f, fig.face['nose_tip_f']-.045, .09)
-                weight = .34 - .13*malar + .20*nasal
+                weight = .34 - .13*malar + .20*nasal + .44*fig.spec.face.cheek_plane*malar
                 detail = max(-.30, min(.30, sculpted-broad))
                 values.append(broad + weight*detail)
             rows[index] = values
@@ -837,9 +837,12 @@ def _smooth_head_surface(ctx: Ctx, pt: Paint, skin: str) -> None:
 
 
 def _nasal_form(fig: Figure) -> NasalForm:
+    if fig.spec.face.surface_model == "calibrated_v2" and hasattr(fig.head, "nasal_relief"):
+        from .calibrated_face import CalibratedNasal
+        return CalibratedNasal(fig)
     return NasalForm(fig.spec.face.nose, fig.face['brow_f'],
                      fig.face['nose_tip_f'], fig.face['nose_width'],
-                     fig.face['nose_projection'])
+                     fig.face['nose_projection'],fig.spec.face.nose_tip_roundness)
 
 
 def _nasal_region(ctx: Ctx, margin, f0: float, f1: float) -> List[List[Point]]:
@@ -901,32 +904,55 @@ def _smooth_face_planes(ctx: Ctx, pt: Paint) -> None:
         return
     nasal = _nasal_form(fig)
     a0,f0,rx,ry = nasal.opening
-    # A soft sidewall follows the narrowing nasal root and sweeps outward
-    # toward the ala. The normal field sets its local base tone. Restrict
-    # contrast to the shadow side, taper the upper end into the glabella,
-    # and leave the tip rounded rather than outlining the entire dorsum.
     view = ctx.view
-    if abs(view.s) < .90:
-        side = -1. if view.s >= 0. else 1.
-        start = max(nasal.root+.085,fig.face['eye_f']-.022)
-        end = nasal.tip+.012
+    skin=face_skin(ctx)
+    # Define the bridge using a single tapered shadow on the visible side.
+    # Begin below the eye line and stop at the tip; don't color the socket.
+    if abs(view.s)<.94:
+        side=-1. if view.s>=0. else 1.
+        start=max(nasal.root+.095,fig.face['eye_f']+.025)
+        end=nasal.tip+.012
         def sidewall(a,f):
-            t = max(0.,min(1.,(f-start)/(end-start)))
-            centre = lerp(5.1,8.9*nasal.width,smoothstep(.12,1.,t))
-            spread = (1.4+1.2*t)*math.sin(math.pi*t)**.62
+            t=max(0.,min(1.,(f-start)/max(.001,end-start)))
+            centre=lerp(4.1,7.1*nasal.width,smoothstep(.10,1.,t))
+            spread=(1.1+1.7*t)*math.sin(math.pi*t)**.65
             return min(spread-abs(side*a-centre),(f-start)*150.,(end-f)*150.)
-        skin = face_skin(ctx)
-        pt.flat(_nasal_region(ctx,sidewall,start,end),shade(skin,.10))
-    # Each underside lobe has its own soft contact shadow. Preserve the
-    # central columella as skin instead of painting one continuous dark
-    # stripe across the entire base of the nose.
+        if end>start: pt.flat(_nasal_region(ctx,sidewall,start,end),shade(skin,.145))
+    # Localize the warm pigment on the rounded lobule. The narrower
+    # footprint and small highlight make the tip legible in front view,
+    # while depth clipping prevents the patch passing over the silhouette.
+    warmth=fig.spec.face.nose_blush
+    if warmth:
+        def warm(a,f): return 1.-(wrap180(a)/(9.8*nasal.width))**2-((f-nasal.tip+.006)/.053)**2
+        tone=mix(skin,'#c96148',.26*warmth)
+        pt.flat(_nasal_region(ctx,warm,nasal.tip-.064,nasal.tip+.05),tone)
+        light_a=-2.4 if view.s>=0. else 2.4
+        def highlight(a,f):
+            return 1.-((a-light_a)/(5.4*nasal.width))**2-((f-nasal.tip+.027)/.021)**2
+        pt.flat(_nasal_region(ctx,highlight,nasal.tip-.052,nasal.tip-.004),light(tone,.26))
+    # A broad, low-contrast malar plane under each mature eye makes the
+    # socket and cheek read as distinct structures. It lives on the face,
+    # rather than adding a separate cheek oval or another hard wrinkle.
+    mature=smoothstep(.55,.96,fig.spec.body.age)*fig.spec.face.contour_detail
+    if mature>.04 and view.c>-.05:
+        for sign in (-1.,1.):
+            if view.facing(sign*43.)<.15: continue
+            ef=fig.face['eye_f']
+            def malar(a,y):
+                f=(y-fig.crown)/fig.hh
+                u=(sign*a-38.)/18.
+                mid=ef+.115-.028*u
+                return 1.-u*u-((f-mid)/.025)**2
+            pt.flat(loft_region(view,fig.head,fig.fy(ef+.062),fig.fy(ef+.17),malar,step=fig.hh/100),shade(skin,.085*mature))
+    # Paired under-tip shadows leave a light centre column. The aperture
+    # painter places the actual darker nostrils over these skin planes.
     for sign in (-1.,1.):
         def under(a,f):
-            u = (sign*a-a0*.77)/(a0*.74+rx*.25)
-            centre = f0+.006-.005*u
-            return 1.-u*u-((f-centre)/(.013+ry*.23))**2
-        col = shade(_smooth_skin_tone(ctx,sign*a0*.75,fig.fy(f0)),.095)
-        pt.flat(_nasal_region(ctx,under,f0-.019,f0+.026),col)
+            u=(sign*a-a0*.73)/(a0*.63+rx*.24)
+            centre=f0+.003-.004*u
+            return 1.-u*u-((f-centre)/(.014+ry*.27))**2
+        col=shade(_smooth_skin_tone(ctx,sign*a0*.75,fig.fy(f0)),.13)
+        pt.flat(_nasal_region(ctx,under,f0-.022,f0+.026),col)
 
 
 def _smooth_nose(ctx: Ctx, pt: Paint) -> None:
@@ -948,9 +974,9 @@ def _smooth_nose(ctx: Ctx, pt: Paint) -> None:
         def region(radius):
             return _nasal_region(ctx,lambda a,f: radius**2-nasal.aperture_distance(a,f,sign),fmin,fmax)
         rim=region(1.24)
-        cavity=region(.86)
+        cavity=region(.94)
         pt.flat(rim,shade(skin,.17))
-        pt.flat(cavity,shade(face_skin(ctx),.64))
+        pt.flat(cavity,shade(face_skin(ctx),.59))
         # A narrow lower rim belongs to the alar skin rather than the hole.
         def edge(a,f):
             d=nasal.aperture_distance(a,f,sign)
@@ -966,6 +992,47 @@ def _smooth_nose(ctx: Ctx, pt: Paint) -> None:
             centre=(a0+rx)/nasal.width+2.7-1.35*t*t
             return min(1.-abs(t),.88*(1.-abs(t))-abs(aa-centre))
         pt.flat(_nasal_region(ctx,crease,f0-.034,f0+.027),shade(skin,.21))
+
+    _nasal_contour_ink(ctx,pt,nasal)
+
+
+def _nasal_contour_ink(ctx: Ctx, pt: Paint, nasal: NasalForm) -> None:
+    """Project the relief boundary, not a view-specific nose symbol.
+
+    Exterior head ink already describes the profile. Clip the interior
+    contour against the pitched head surface, eyes and silhouette.
+    """
+    fig, view = ctx.fig, ctx.view
+    strength=fig.spec.face.nose_contour
+    if strength<=0. or view.c<.24:
+        return
+    from .face_visibility import visibility_for
+    occ=visibility_for(ctx)
+    near=-1. if view.s>=0. else 1.
+    runs=[]; current=[]
+    # At three quarters put the longer bridge stroke on the far side.
+    # Frontal ink stays delicate; depth clipping still governs visibility.
+    primary = -near if abs(view.s) >= .20 else near
+    contour = (nasal.oblique_ink_contour(primary)
+               if abs(view.s) >= .20 and hasattr(nasal, "oblique_ink_contour")
+               else nasal.ink_contour(primary))
+    for a,f in contour:
+        y=fig.fy(f)
+        p=fig.head.point(a,y)
+        x,py=view.project(p)
+        ring=[view.project(q)[0] for _,q in fig.head.ring(y,144)]
+        if (f<fig.face['eye_f']+.024 or min(x-min(ring),max(ring)-x)<.009*fig.hh
+                or not occ.visible((x,py,view.depth(p)))):
+            if len(current)>1: runs.append(current)
+            current=[]
+        else:
+            current.append((x,py))
+    if len(current)>1: runs.append(current)
+    for run in runs:
+        if sum(math.dist(a,b) for a,b in zip(run,run[1:]))>.018*fig.hh:
+            weight=fig.spec.face.nose_ink_weight
+            ink=mix(INK,"#141017",min(1.,max(0.,weight-1.)))
+            pt.line(run,ink,FINE*(.37+.60*strength)*weight,smooth=False)
 
 
 def _human_face_planes(ctx: Ctx, pt: Paint) -> None:
@@ -1029,6 +1096,14 @@ def _human_face_planes(ctx: Ctx, pt: Paint) -> None:
     patch([(side * a * width, f) for a, f in (
         (0, bridge + .051), (3, tip - .082), (4, tip - .026),
         (1, tip - .003), (0, tip - .038))], lit)
+
+
+def _articulated_face(ctx: Ctx) -> bool:
+    s=ctx.fig.spec
+    return (ctx.fig.species == "human" and face_construction(s) == "smooth"
+            and (s.face.jaw_acting > 0 or s.face.cheek_deformation > 0)
+            and s.hair.facial == "none" and not painted(ctx)
+            and ctx.view.c >= -.25)
 
 
 def head_parts(ctx: Ctx) -> List[Part]:
@@ -1149,7 +1224,11 @@ def head_parts(ctx: Ctx) -> List[Part]:
             _draw_horn(ctx, top_ears, polys)
     behind = ctx.new()
     _species_features(ctx, pt, behind)
-    out = [Part("head", "head", 50.0, pt.els, "Head")]
+    if _articulated_face(ctx) and not ctx.extra.get("articulated_head_variant"):
+        out = [Part("head", "head", 50.0, pt.els, "Head", mouth_part("neutral")+"_vis", 1)]
+        ctx.extra["neutral_head_elements"] = pt.els
+    else:
+        out = [Part("head", "head", 50.0, pt.els, "Head")]
     if behind.els:
         out.append(Part("head_behind", "head", 49.5, behind.els, "Beak (behind the head)"))
     if top_ears.els:
@@ -1768,7 +1847,7 @@ def hair_thickness(fig: Figure, style: Optional[str] = None) -> float:
             "pixie": .045 + .055*v, "curly": .066 + .085*v,
             "afro": .18 + .14*v,
             "pompadour": .085 + .085*v, "undercut": .065 + .065*v,
-            "slicked_back": .024 + .031*v, "bangs": .044 + .043*v,
+            "slicked_back": .024 + .031*v, "swept_waves": .075 + .084*v, "bangs": .044 + .043*v,
             "twin_braids": .025 + .018*v,
         }
         if st in redesigned:
@@ -2416,6 +2495,8 @@ def _facial_surface_angle(fig: Figure, a: float, y: float) -> float:
     Small radial relief is applied afterwards by Loft.point.
     """
     x = fig.skull.point(a, y)[0]
+    if hasattr(fig.head, "alpha_for_x"):
+        return fig.head.alpha_for_x(x, y)
     ring = fig.head.section(y)
     u = max(-1.0, min(1.0, (x - ring.cl) / max(1e-6, ring.rx)))
     return math.degrees(math.asin(math.copysign(abs(u) ** (ring.sq / 2.0), u)))
@@ -2604,7 +2685,7 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
                                                                 "bear": "round", "ram": "almond", "owl": "round", "nautilus": "round", "elephant": "almond", "cephalopod": "almond", "tortoise": "almond", "walrus": "round"}[fig.species]
     ratio = {"almond": 0.42, "round": 0.56, "narrow": 0.3, "hooded": 0.36, "downturned": 0.42, "upturned": 0.42}[shape]
     if fig.species == "human":
-        ratio *= family_of(fig.spec).face.eye_open
+        ratio *= family_of(fig.spec).face.eye_open * s.eye_opening
     ew = lay["eye_w"] * hh * (1.04 if shape == "almond" else 1.0)
     if fig.species == "finch":
         ratio = .88
@@ -2631,7 +2712,16 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
     if fig.species == 'human' and face_construction(fig.spec) == 'smooth':
         # Limit the inner corner by the spacing knob. A large-eye/narrow-set
         # combination must not cross the nasal bridge.
+        requested_d = d
         d = min(d, abs(ac)*.78)
+        # The width limit must also bound aperture height. Previously the
+        # height retained the oversized requested width, producing a tall
+        # circular eye squeezed into a narrow orbital opening.
+        fitted_ratio = d/max(1e-6,requested_d)
+        height_fit = .40 + .60*fitted_ratio
+        eh *= height_fit
+        top_lift *= height_fit
+        bot *= height_fit
         if shape not in ("downturned", "upturned"):
             tilt = eh * {"almond": -.075, "round": -.025, "hooded": -.04,
                          "narrow": -.055}.get(shape, -.04)
@@ -2666,6 +2756,14 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
     if fig.species == 'human' and face_construction(fig.spec) == 'smooth':
         # A smiling cheek lifts the lower lid without moving the canthi.
         bot *= 1.0 - .13 * max(0., e.smile)
+        # Raised cheek can occlude the globe above the canthus line.
+        # Keep the two curves separated, including at maximal squint.
+        c = s.cheek_acting * e.cheek_raise
+        local_lid = max(-.6,min(1.,e.lid + .55*sgn*e.lid_skew))
+        top = top_lift * (1.0 - .95*max(0.,local_lid)) + eh*.3*max(0.,-local_lid)
+        bot = max(-.48*top + .018*eh,bot - eh*.39*c)
+    else:
+        local_lid = e.lid
     gx, gy = e.gaze
     centre_bias = .085 if fig.species == "human" and face_construction(fig.spec) == "smooth" else .10
     return {
@@ -2674,7 +2772,7 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
         "top": (ac + inward * 0.12 * d, ye - top),
         "bottom": (ac + inward * 0.05 * d, ye + bot),
         "center": (ac + inward * centre_bias * d + gx * 0.45 * d, ye - gy * eh * 0.28),
-        "alpha": ac, "eh": eh, "ew": ew, "y": ye, "shape": shape, "lid": e.lid, "squint": e.squint,
+        "alpha": ac, "eh": eh, "ew": ew, "y": ye, "shape": shape, "lid": local_lid, "squint": e.squint,
     }
 
 
@@ -2743,8 +2841,11 @@ def _visible_eye_span(ctx: Ctx, g: Dict[str, object]) -> Tuple[float,float]:
     # nose may hide the bottom of the opening while the centre is visible.
     # Sample three heights of the socket envelope, shared by expressions.
     heights = [y]
-    if curved and g['alpha']*view.s > 0.:
+    far_eye = curved and g['alpha']*view.s > 1e-6
+    if far_eye:
         heights += [y-.28*g['eh'],y+.28*g['eh']]
+        from .face_visibility import visibility_for
+        occ=visibility_for(ctx)
     rings = []
     for height in heights:
         ring = [(view.project(p)[0],view.depth(p)) for _,p in hd.ring(height,144)]
@@ -2759,6 +2860,13 @@ def _visible_eye_span(ctx: Ctx, g: Dict[str, object]) -> Tuple[float,float]:
             # socket, not the raised cornea, to hide the far eye correctly.
             if not left_edge + .22 <= x <= right_edge - .22:
                 return False
+            if far_eye:
+                # The far socket and eyewear see the same pitched head
+                # surface, not just the unpitched horizontal eye ring.
+                q=occ.projected(p)
+                if q[2]<occ.depth(q[0],q[1])-.005*ctx.fig.hh:
+                    return False
+                continue
             front = -math.inf
             for (x0,d0),(x1,d1) in zip(ring,ring[1:]+ring[:1]):
                 if min(x0,x1) <= x <= max(x0,x1) and abs(x1-x0)>1e-8:
@@ -2883,6 +2991,27 @@ def _tapered_contour(pt: Paint, points: Sequence[Point], color: str, width: floa
     pt.flat([left+right[::-1]], color, smooth=True)
 
 
+def _animated_malar_plane(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
+    """Animated cel plane on the existing head, not a new head silhouette."""
+    fig, view = ctx.fig, ctx.view
+    c = fig.spec.face.cheek_acting * e.cheek_raise
+    if c < .045 or view.c < .10:
+        return
+    sign = 1. if g['alpha'] > 0 else -1.
+    a0 = abs(_facial_surface_angle(fig,g['alpha'],g['y'])) + 9.
+    if view.facing(sign*a0) < .23:
+        return
+    centre = fig.face['eye_f'] + .096 - .024*c
+    def field(a,y):
+        u = (sign*a-a0)/(14.+5.*c)
+        f = (y-fig.crown)/fig.hh
+        mid = centre - .035*u + .009*u*u
+        return 1.-u*u-((f-mid)/(.018+.010*c))**2
+    skin = _smooth_skin_tone(ctx,sign*a0,fig.fy(centre))
+    polys = loft_region(view,fig.head,fig.fy(centre-.073),fig.fy(centre+.073),field,step=fig.hh/110.)
+    pt.flat([simplify(p,tol=.025) for p in polys],shade(skin,.07+.10*c))
+
+
 def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, sh) -> None:
     """Paint the exposed globe, lid margins and the surrounding skin.
 
@@ -2895,6 +3024,7 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
     lid_skin = _smooth_skin_tone(ctx,g["alpha"],g["y"])
     dark = mix(shade(skin,.66),'#251914',.38)
     top, bottom = sh['top'], sh['bottom']
+    _animated_malar_plane(ctx,pt,g,e)
     if g['lid'] > .85:
         _tapered_contour(pt, top, dark, .39)
         return
@@ -2984,12 +3114,13 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
         for run in _eye_runs(ctx,g,fold,.025,.18):
             _tapered_contour(pt,run,shade(lid_skin,.20),.15,root=.02,tip=.01)
     # A raised cheek lifts the lid; do not add a detached heavy wrinkle.
-    if e.squint > .25 and len(bottom) >= 5:
+    cheek_act = fig.spec.face.cheek_acting*e.cheek_raise
+    if (e.squint > .25 or cheek_act > .18) and len(bottom) >= 5:
         path = _slice_curve(_human_lid_curve(g, False),1-hi+.12*(hi-lo),1-lo-.20*(hi-lo))
-        cheek = [(a,y+eh*(.19+.12*e.squint)*math.sin(math.pi*i/(len(path)-1)))
+        cheek = [(a,y+eh*(.19+.12*e.squint+.12*cheek_act)*math.sin(math.pi*i/(len(path)-1)))
                  for i,(a,y) in enumerate(path)]
         for run in _eye_runs(ctx,g,cheek,.025,.18):
-            _tapered_contour(pt,run,shade(lid_skin,.15),.15,root=.02,tip=.02)
+            _tapered_contour(pt,run,shade(lid_skin,.15+.20*cheek_act),.15+.36*cheek_act,root=.02,tip=.02)
 
 
 def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
@@ -3132,7 +3263,7 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
 
 
 def _smooth_brow_landmarks(fig: Figure, g: Dict[str, object], sgn: float,
-                           e: Expression) -> List[Point]:
+                           e: Expression, lateral: float = 1.) -> List[Point]:
     """Brows are hair following the forehead, not a protruding bone ridge.
 
     Anchor the neutral brow above the upper lid (including large round
@@ -3143,8 +3274,12 @@ def _smooth_brow_landmarks(fig: Figure, g: Dict[str, object], sgn: float,
     span = abs(g['inner'][0]-g['outer'][0])
     start = g['inner'][0] + inward*.055*span
     end = g['outer'][0] - inward*.13*span
+    center=(start+end)*.5
+    start=lerp(center,start,fig.spec.face.brow_span)
+    end=lerp(center,end,fig.spec.face.brow_span)
     neutral = _eye_geometry(fig,sgn,Expression())
-    base = min(fig.fy(fig.face['brow_f']), neutral['top'][1]-.036*hh)
+    base = min(fig.fy(fig.face['brow_f']), neutral['top'][1]-.036*hh)-fig.spec.face.brow_height*hh
+    base -= sgn*lateral*fig.spec.face.brow_asymmetry*hh*.035
     kind = fig.spec.face.brow
     result = []
     for i in range(17):
@@ -3155,14 +3290,31 @@ def _smooth_brow_landmarks(fig: Figure, g: Dict[str, object], sgn: float,
         if kind == 'arched':
             dy = -.029*gauss(u,.66,.33) + .012*smoothstep(.74,1.,u)
         elif kind == 'angled':
-            dy = .008*(1.-u) - .020*gauss(u,.68,.27) + .010*smoothstep(.78,1.,u)
+            dy = .008*(1.-u) - (.020+.022*fig.spec.face.contour_detail)*gauss(u,.68,.27) + .010*smoothstep(.78,1.,u)
         elif kind == 'soft':
             dy = -.015*math.sin(math.pi*u) + .010*smoothstep(.70,1.,u)
         else:
             dy = -.009*math.sin(math.pi*u) + .008*smoothstep(.72,1.,u)
-        dy -= .047*(e.brow_raise + e.brow_inner*(1.-u) + e.brow_outer*u)
+        # A wedge-like arch has a substantial inner end and a tapered tail.
+        arch = fig.spec.face.brow_arch
+        dy += arch * (.014*(1.-u) - .032*gauss(u,.39,.22) + .016*smoothstep(.64,1.,u))
+        dy -= .047*fig.spec.face.brow_acting*(e.brow_raise + e.brow_inner*(1.-u) + e.brow_outer*u + .65*sgn*e.brow_skew)
         a += inward * max(0.,-e.brow_inner) * 1.45 * (1.-u)**2
         result.append((a,base+hh*dy))
+    if fig.spec.face.brow_gap > 0.:
+        # Reserve a strip of skin at the glabella in material coordinates.
+        gap = .5*fig.spec.face.brow_gap*hh
+        def min_angle(y):
+            l,r=0.,90.
+            for _ in range(14):
+                m=(l+r)*.5
+                if sgn*fig.skull.point(sgn*m,y)[0]<gap:l=m
+                else:r=m
+            return r
+        required=max(min_angle(result[0][1]+hh*d) for d in (-.045,0.,.045))
+        shift=max(0.,required-sgn*result[0][0])
+        result=[(sgn*max(min_angle(y),sgn*a+shift*(1.-i/(len(result)-1))**1.25),y)
+                for i,(a,y) in enumerate(result)]
     return result
 
 
@@ -3179,6 +3331,8 @@ def _smooth_brow_ribbons(ctx: Ctx, g: Dict[str, object], landmarks: Sequence[Poi
     top: List[Point] = []
     bottom: List[Point] = []
     polys = []
+    upper_lid = _human_lid_curve(g, True)
+    a0, a1 = upper_lid[0][0], upper_lid[-1][0]
     for i,(a,y) in enumerate(landmarks):
         u = i/(len(landmarks)-1)
         facing = ctx.view.facing(_facial_surface_angle(fig,a,y))
@@ -3188,9 +3342,25 @@ def _smooth_brow_ribbons(ctx: Ctx, g: Dict[str, object], landmarks: Sequence[Poi
             top,bottom=[],[]
             continue
         envelope = (lerp(.34,.02,u) + (1.-lerp(.34,.02,u))*math.sin(math.pi*u)**.86)
+        mass = fig.spec.face.brow_inner_mass
+        # Broad medial wedge, sharp outer taper. Zero preserves the old ribbon.
+        envelope = lerp(envelope, (.76+.36*gauss(u,.22,.20))*(1.-smoothstep(.38,1.,u))+.025, mass)
+        # Rounded inner cap grows into the existing wedge.
+        root=fig.spec.face.brow_root_taper
+        envelope*=lerp(1.,math.sqrt(max(0.,1.-(1.-min(1.,u/.19))**2)),root)
         h = width*.5*envelope*smoothstep(.12,.38,facing)
-        top.append(ctx.p(_eye_point(fig,g,a,y-h,.025)))
-        bottom.append(ctx.p(_eye_point(fig,g,a,y+h,.025)))
+        top_y, bottom_y = y-h, y+h
+        # Keep the actual lower ribbon edge above the animated aperture.
+        # Compress a heavy brow before shifting it, preserving its angle.
+        t_eye = (a-a0)/(a1-a0) if abs(a1-a0)>1e-8 else -1.
+        if 0. <= t_eye <= 1.:
+            sample = t_eye*(len(upper_lid)-1)
+            j = min(int(sample),len(upper_lid)-2)
+            lid_y = lerp(upper_lid[j][1],upper_lid[j+1][1],sample-j)
+            bottom_y = min(bottom_y,lid_y-.012*fig.hh)
+            top_y = min(top_y,bottom_y-(.85+.45*mass)*h)
+        top.append(ctx.p(_eye_point(fig,g,a,top_y,.025)))
+        bottom.append(ctx.p(_eye_point(fig,g,a,bottom_y,.025)))
     if len(top)>=2:
         polys.append(top+bottom[::-1])
     return polys
@@ -3242,9 +3412,9 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
         col = ctx.hair if luminance(ctx.hair) > .48 else dark_of(ctx.hair)
     smooth = fig.species == 'human' and face_construction(fig.spec) == 'smooth'
     if smooth:
-        pts = _smooth_brow_landmarks(fig,g,sgn,e)
-        col = mix(fig.spec.palette.hair, shade(fig.spec.palette.hair,.34), .47)
-        w *= .79
+        pts = _smooth_brow_landmarks(fig,g,sgn,e,ctx.view.lateral)
+        col = mix(fig.spec.palette.hair, shade(fig.spec.palette.hair,.46), .47+.25*fig.spec.face.contour_detail)
+        w *= .79*(1.+.12*fig.spec.face.brow_inner_mass)
     if painted(ctx):
         # Painted brows: a soft charcoal on the white.
         col = "#3a2a2a"
@@ -3255,6 +3425,13 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
         ribbons = _smooth_brow_ribbons(ctx,g,pts,w)
         if ribbons:
             pt.flat(ribbons,col,smooth=True)
+        folds = s.expression_folds * max(0., -e.brow_inner)
+        if folds > .06:
+            a,y=pts[0]
+            marks=[(a+inward*1.1,y-.006*hh),(a+inward*2.4,y-.031*hh),
+                   (a+inward*2.1,y-.057*hh),(a+inward*1.1,y-.073*hh)]
+            for run in _eye_runs(ctx,g,marks,.025,.26):
+                _tapered_contour(pt,run,mix(shade(ctx.skin,.38),INK,.15),.46*folds,root=.06,tip=.02)
         return
     for run in _eye_runs(ctx, g, pts, 0.08, 0.12):
         left, right = [], []
@@ -3400,11 +3577,30 @@ def _age_lines(ctx: Ctx, pt: Paint, eyes: Dict[float, Dict[str, object]]) -> Non
             tip = fig.face['nose_tip_f']
             mf = fig.face['mouth_f']
             for sign in (-1.,1.):
-                pts = [(sign*a,fig.fy(f)) for a,f in ((15.,tip+.045),(19.,tip+.060),
-                           (23.,lerp(tip+.060,mf,.55)),(24.,mf-.024))]
+                # The crease starts outside the ala and curves into the
+                # cheek, stopping before the mouth corner. Its endpoints
+                # depend on the current nasal width, not a hardcoded nose.
+                detail=fig.spec.face.contour_detail
+                ala=_nasal_form(fig).opening[0]+_nasal_form(fig).opening[2]
+                first=tip+.047; last=mf-.045
+                if last<=first+.013: continue
+                pts=[(sign*(ala+4.0+7.0*t),fig.fy(lerp(first,last,t))) for t in (0.,.15,.33,.58,.80,1.)]
                 for run in surface_line(ctx,hd,pts,out=.04,thresh=.24):
-                    _tapered_contour(pt,run,shade(ctx.skin,.16+.12*strength),.16+.12*strength,root=.05,tip=.02)
+                    _tapered_contour(pt,run,shade(ctx.skin,.15+.09*strength+.09*detail),.15+.10*strength+.14*detail,root=.02,tip=.01)
         if age > .76:
+            # Lower eyelid creases are cheek contours, not pupil decoration.
+            mature=smoothstep(.76,1.,age)*fig.spec.face.contour_detail
+            if mature>.02:
+                for sign,g in eyes.items():
+                    a,y=g['outer']; inside=g['inner'][0]
+                    pts=[(lerp(inside,a,t),y+fig.hh*(.060+.024*math.sin(math.pi*t)))
+                         for t in (.17,.31,.46,.61,.76,.88)]
+                    for run in _eye_runs(ctx,g,pts,.025,.25):
+                        _tapered_contour(pt,run,shade(ctx.skin,.25+.17*mature),.22+.19*mature,root=.03,tip=.02)
+                for sign in (-1.,1.):
+                    pts=[(sign*a,fig.fy(f)) for a,f in ((5.,.305),(6.5,.326),(7.2,.346))]
+                    for run in surface_line(ctx,hd,pts,out=.035,thresh=.32):
+                        _tapered_contour(pt,run,shade(ctx.skin,.27+.14*mature),.21+.11*mature,root=.035,tip=.04)
             for sign,g in eyes.items():
                 a,y = g['outer']
                 pts=[(a+sign*d,y+fig.hh*f) for d,f in ((1.,.012),(3.5,.025),(5.,.035))]
@@ -3447,24 +3643,55 @@ def _mouth_points(fig: Figure, e: Expression, lower: bool, *, lateral: float = 1
 
 
 
+def _open_laugh(fig: Figure, e: Expression) -> float:
+    from .facial_actuation import laugh_weight
+    return laugh_weight(fig.spec.face,e)
+
+
 def _smooth_mouth_landmarks(fig: Figure, e: Expression, lateral: float = 1.) -> Tuple[list, list]:
     """Upper and lower seams with closed corners and an authored rest shape."""
     hh = fig.hh
     mw = fig.face['mouth_alpha'] * max(.34,1.+e.wide-.45*e.round)
     ym = fig.fy(fig.face['mouth_f'])
+    laugh = _open_laugh(fig,e)
+    mw *= 1.-.065*laugh
+    rigid=fig.spec.face.dental_rigidity*laugh
     rest = {'smile': .32, 'frown': -.30, 'smirk': .10}.get(fig.spec.face.mouth,0.)
     skew = e.skew + (.38 if fig.spec.face.mouth=='smirk' else 0.)
+    square = fig.spec.face.grin_square * smoothstep(.50,.90,e.teeth) * smoothstep(.45,.90,e.smile) * (1.-smoothstep(.12,.48,e.round)) * smoothstep(.08,.24,e.open)
     up, lo = [], []
     for i in range(25):
         t = -1.+2.*i/24
         u = abs(t)
         taper = max(0.,1.-u*u)**(.65 if e.round>.4 else 1.05)
-        center = ym - hh*(.050*(e.smile+rest)*u*u + .024*skew*max(0.,t*lateral)**2)
+        taper=lerp(taper,max(0.,1.-u**6)**.52,square)
+        taper=lerp(taper,max(0.,1.-u**2)**.64,laugh*.85)
+        # Broad smiles retain height across the dental arcade, and rise
+        # toward the corners. This still shares the same facial landmarks.
+        center = ym - hh*fig.spec.face.mouth_acting*(.050*(e.smile+rest)*lerp(u*u,u**3,square) + .024*skew*max(0.,t*lateral)**2)
+        center -= .010*hh*square
+        center += .023*hh*laugh*(1.-.42*u*u)
         # The centre seam has a slight Cupid's bow. Rounded vowels are
         # taller in the centre and taper continuously into closed corners.
         center += hh*.006*gauss(u,0.,.19)*taper*(1.-e.round)
-        up.append((mw*t,center-.028*hh*e.open*taper))
-        lo.append((mw*t,center+.086*hh*e.open*taper))
+        gap = e.dental_gap*square
+        asym = smoothstep(.15,.75,e.smile)*(1.-smoothstep(.10,.55,e.round))
+        side = t*lateral
+        a = mw*t*(1.+.30*e.grin_width_skew*side*asym)
+        aperture = 1.+.60*e.grin_open_skew*side*asym
+        aperture=lerp(aperture,1.+.27*e.grin_open_skew*side*asym,rigid)
+        upper=center-(.028+.020*square+.010*gap-.022*laugh)*hh*e.open*taper*fig.spec.face.mouth_acting*aperture
+        upper=lerp(upper,ym+hh*(.002-.040*u*u-.012*skew*max(0.,side)**2),rigid*.72)
+        up.append((a,upper))
+        # With a moving mandible, avoid applying the entire jaw drop a
+        # second time in the rest-surface lip coordinates. Keep the lower
+        # lip above the chin cap and let the hinge provide the rest.
+        material_open=1.-.45*fig.spec.face.jaw_acting*fig.spec.face.mouth_depth
+        low = center+(.086-.020*square+.024*gap+.010*laugh)*hh*e.open*taper*fig.spec.face.mouth_acting*aperture*material_open
+        if rigid>0.:
+            low=lerp(low,upper+hh*.098*e.open*fig.spec.face.mouth_acting*max(0.,1.-u*u)**.69*aperture,rigid*.7)
+            if i in (0,24):low=upper
+        lo.append((a,min(low,fig.head.bottom-.045*hh) if gap else low))
     return up,lo
 
 
@@ -3480,19 +3707,38 @@ def _smooth_mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
     inds = [i for i,(a,y) in enumerate(up)
             if view.facing(_facial_surface_angle(fig,a,y)) > .055
             and view.facing(_facial_surface_angle(fig,*lo[i])) > .055]
+    laugh = _open_laugh(fig,e)
+    deep = hasattr(fig.head,"dental_point") and fig.spec.face.mouth_depth>0. and e.open>.16
+    if deep and view.c < .18:
+        # Include the midsagittal lip tips in the profile aperture.
+        inds = list(range(13)) if view.s>0 else list(range(12,25))
     if len(inds)<3:
         return
-    mw = max(abs(up[0][0]),abs(up[-1][0]))
+    def mouth_u(a):
+        # Each half of the dental arcade has its own length. Tooth inset
+        # and lip taper must reach zero at BOTH asymmetric corners.
+        half = abs(up[0][0] if a < 0 else up[-1][0])
+        return min(1.,abs(a)/max(1e-6,half))
     def project(a,y,out=.035):
         return ctx.p(fig.head.point(_facial_surface_angle(fig,a,y),y,out))
+    def dental(a,y,lower=False,anchor=None):
+        if not deep:return project(a,y)
+        ang=_facial_surface_angle(fig,a,y if anchor is None else anchor)
+        x,yy,z=fig.head.dental_point(ang,y,hinge_y=anchor)
+        inset=fig.hh*(.019+.014*mouth_u(a)**2)
+        return ctx.p((x*.965,yy,z-inset))
     def points(src):
+        if deep:
+            return [ctx.p(fig.head.dental_point(_facial_surface_angle(fig,*src[i]),src[i][1],.035)) for i in inds]
         return [project(*src[i]) for i in inds]
     top,bot = points(up),points(lo)
     lips = fig.spec.face.lips
+    ink_weight = fig.spec.face.mouth_ink_weight
+    stylized = max(0., min(1., ink_weight-1.))
     def edge(src,lower):
         out=[]
         for a,y in src:
-            u = min(1.,abs(a)/mw)
+            u = mouth_u(a)
             taper=max(0.,1.-u*u)**.82
             bow=(.58+.42*gauss(u,.30,.18)) if not lower else (.82+.18*gauss(u,0.,.40))
             thick = (.026 if lower else -.021)*hh*lips*taper*bow*(1.-.22*e.wide)
@@ -3502,51 +3748,165 @@ def _smooth_mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
     lower = edge(lo,True)
     lip = mix(shade(skin,.17),'#99534a',.14)
     lowlip = mix(skin,'#cb8573',.18)
+    # Less painted lip color when the seam is a deliberate cartoon line.
+    lip=mix(lip,skin,.45*stylized)
+    lowlip=mix(lowlip,skin,.35*stylized)
     pt.flat([upper+top[::-1]],lip, smooth=True)
     pt.flat([bot+lower[::-1]],lowlip, smooth=True)
+    square = fig.spec.face.grin_square * smoothstep(.50,.90,e.teeth) * smoothstep(.45,.90,e.smile) * (1.-smoothstep(.12,.48,e.round)) * smoothstep(.08,.24,e.open)
     if e.open > .065:
-        pt.flat([top+bot[::-1]], '#462827')
-        if e.teeth > .05:
+        if deep and view.c < .18:
+            # Follow the actual projected oral recess. The loft's near
+            # cheek can occlude the recessed midsagittal surface, so the
+            # visible rim is the silhouette, not the centerline alone.
+            polys=loft_region(view,fig.head,fig.head.top,fig.head.bottom,step=hh/100)
+            def crossings(polys,y):
+                xs=[]
+                for poly in polys:
+                    for p,q in zip(poly,poly[1:]+poly[:1]):
+                        if min(p[1],q[1])<=y<max(p[1],q[1]):
+                            xs.append(lerp(p[0],q[0],(y-p[1])/(q[1]-p[1])))
+                return xs
+            u=top[-1] if view.s>0 else top[0]
+            b=bot[-1] if view.s>0 else bot[0]
+            front_edge=[]
+            for k in range(1,24):
+                yy=lerp(u[1],b[1],k/24);xs=crossings(polys,yy)
+                if xs:front_edge.append(((max(xs) if view.s>0 else min(xs)),yy))
+            contour=top+front_edge+bot[::-1] if view.s>0 else top+bot[::-1]+front_edge[::-1]
+            pt.flat([contour], '#462827')
+            # In exact profile use a projected section of the inset dental
+            # arcade clipped to the cavity. These short bands represent the
+            # front teeth, not the entire frontal row flattened sideways.
+            def interior_band(f0,f1,front,back,color,divisions=False):
+                rows=[]
+                for k in range(9):
+                    f=lerp(f0,f1,k/8);yy=lerp(u[1],b[1],f);xs=crossings([contour],yy)
+                    if len(xs)<2:continue
+                    xa,xb=min(xs),max(xs)
+                    if xb-xa<.045*hh:continue
+                    t0,t1=(back,front) if view.s>0 else (1-front,1-back)
+                    rows.append(((lerp(xa,xb,t0),yy),(lerp(xa,xb,t1),yy)))
+                if len(rows)<2:return
+                pt.flat([[r[0] for r in rows]+[r[1] for r in rows[::-1]]],color)
+                if divisions and len(rows)>3:
+                    pt.line([(lerp(a[0],b[0],.60),lerp(a[1],b[1],.60)) for a,b in rows], '#a58d80',.13,fixed=True)
+            if e.teeth>.05:
+                gap=e.dental_gap if square>.16 else 1.
+                interior_band(.025,.16+.16*(1-gap)*e.teeth+.12*laugh,.96,.28,'#fff5e4',True)
+                if square>.16:
+                    interior_band(.84-.10*(1-gap)+.045*laugh,.98,.94,.34,'#e9dfd0')
+            if e.open>.42 and (square<.16 or e.dental_gap>.5):
+                interior_band(.67,.84,.70,.12,'#99524c')
+        else:
+            pt.flat([top+bot[::-1]], '#462827')
+        if deep and view.c < .18:
+            pass
+        elif square > .16:
+            # The teeth are an inset dental arcade bounded by the animated
+            # upper and lower mouth edges. Subdivisions share the same
+            # projection and visibility interval; no independent tooth sprites.
+            upper_teeth,lower_teeth,mid_teeth=[],[],[]
+            rows=[]
+            for i in inds:
+                a,y=up[i]; _,z=lo[i]; u=mouth_u(a)
+                if u>.91:continue
+                hi=lerp(y,z,.06+.06*u*u); low=lerp(y,z,.92-.08*u*u)
+                mid=lerp(hi,low,.59)
+                gap = (.64+.08*fig.spec.face.mouth_depth)*e.dental_gap*(low-hi)*max(0.,1.-u*u)**.65
+                upper_end=mid-gap*.60; lower_start=mid+gap*.40
+                # Upper incisors remain substantial in an open laugh.
+                upper_end=lerp(upper_end,lerp(hi,low,.34-.06*u*u),laugh)
+                lower_start=lerp(lower_start,lerp(hi,low,.84+.055*u*u),laugh)
+                # Crown height is measured in head units rather than aperture fractions.
+                rigidity=fig.spec.face.dental_rigidity*laugh
+                upper_end=lerp(upper_end,min(low,hi+hh*.041*(1.-.24*u*u)),rigidity)
+                lower_start=lerp(lower_start,max(upper_end,low-hh*.017*(1.-.45*u*u)),rigidity)
+                if lower_start<upper_end:lower_start=upper_end
+                ua=hi if rigidity>.05 else None
+                la=low if rigidity>.05 else None
+                upper_teeth.append(dental(a,hi,anchor=ua));lower_teeth.append(dental(a,low,True,anchor=la));mid_teeth.append((dental(a,upper_end,anchor=ua),dental(a,lower_start,True,anchor=la)))
+                rows.append((i,a,hi,upper_end,lower_start,low))
+            if len(rows)>=3:
+                upper_ends=[p[0] for p in mid_teeth]
+                lower_starts=[p[1] for p in mid_teeth]
+                pt.flat([upper_teeth+upper_ends[::-1]],'#fff7e7')
+                if laugh>.05:
+                    tongue_top=[dental(a,lerp(ls,low,.10)-.12*(low-hi)*max(0.,1.-mouth_u(a)**2)) for _,a,hi,ue,ls,low in rows]
+                    tongue_bottom=[dental(a,ls) for _,a,hi,ue,ls,low in rows]
+                    pt.flat([tongue_top+tongue_bottom[::-1]],mix('#462827','#a65a54',.48*laugh))
+                pt.flat([lower_starts+lower_teeth[::-1]],'#ece2d4')
+                if e.dental_gap < .12:
+                    pt.line(upper_ends,'#775d55',.27+.10*square,fixed=True)
+                for i,a,hi,upper_end,lower_start,low in rows:
+                    if (i%3==0 and .04<mouth_u(a)<.88) or i==12:
+                        ua=hi if fig.spec.face.dental_rigidity*laugh>.05 else None
+                        pt.line([dental(a,hi,anchor=ua),dental(a,upper_end,anchor=ua)],'#8e7770',.22+.07*square,fixed=True)
+                    if i%3==1 and mouth_u(a)<.85:
+                        la=low if fig.spec.face.dental_rigidity*laugh>.05 else None
+                        pt.line([dental(a,lower_start,True,anchor=la),dental(a,low,True,anchor=la)],'#a18a81',.19+.06*square,fixed=True)
+        elif e.teeth > .05:
             # Teeth form an interior ribbon rather than a protruding stroke.
             tooth_top,tooth_bottom=[],[]
             for i in inds:
-                u=abs(up[i][0])/mw
+                u=mouth_u(up[i][0])
                 if u>.87: continue
                 a,y=up[i]; _,z=lo[i]
-                frac=min(.65,.14+.42*e.teeth)
-                tooth_top.append(project(a,lerp(y,z,.035)))
-                tooth_bottom.append(project(a,lerp(y,z,frac*(1.-.30*u*u))))
+                grin = fig.spec.face.grin_definition * smoothstep(.20,.85,e.teeth) * smoothstep(.15,.70,e.smile)
+                clenched=grin*(1.-smoothstep(.56,.94,e.open))
+                frac=min(.91,.13+.32*e.teeth+.40*clenched)
+                tooth_top.append(dental(a,lerp(y,z,.035)))
+                tooth_bottom.append(dental(a,lerp(y,z,frac*(1.-.30*u*u))))
             if len(tooth_top)>=3:
                 pt.flat([tooth_top+tooth_bottom[::-1]],'#efe8dd')
-        if e.open>.42:
+                # Clenched cartoon smiles show a joined lower row, with a
+                # restrained seam and a few divisions instead of a white crescent.
+                if clenched>.10:
+                    teeth_seam=[]
+                    for i in inds:
+                        a,y=up[i]; _,z=lo[i]
+                        u=mouth_u(a)
+                        if u>.84: continue
+                        teeth_seam.append(dental(a,lerp(y,z,.40)))
+                        if i % 4 == 0 and u<.75:
+                            pt.line([dental(a,lerp(y,z,.09)),dental(a,lerp(y,z,.71))],
+                                    '#a5988f',hh*.007*clenched,fixed=True)
+                    if len(teeth_seam)>2:
+                        pt.line(teeth_seam,'#76655e',hh*.010*clenched,fixed=True)
+        if not (deep and view.c<.18) and e.open>.42 and square<=.16 and not (fig.spec.face.grin_definition>.5 and e.teeth>.8 and e.smile>.7):
             tongue_top,tongue_bottom=[],[]
             for i in inds:
                 a,y=up[i]; _,z=lo[i]
-                u=abs(a)/mw
+                u=mouth_u(a)
                 if u>.67:continue
                 tongue_top.append(project(a,lerp(y,z,.70+.15*u*u)))
                 tongue_bottom.append(project(a,lerp(y,z,.96)))
             if len(tongue_top)>=3:
                 pt.flat([tongue_top+tongue_bottom[::-1]],'#a65a54')
+        if stylized>0.:
+            seam=mix('#462827',INK,.75*stylized)
+            for rim in (top,bot):
+                _tapered_contour(pt,rim,seam,.24*ink_weight*stylized,root=.14,tip=.14)
     else:
-        _tapered_contour(pt,top,mix(shade(skin,.51),'#673c34',.28),.34,root=.10,tip=.10)
+        seam=mix(mix(shade(skin,.51),'#673c34',.28),INK,.75*stylized)
+        _tapered_contour(pt,top,seam,.34*ink_weight,root=.10+.16*stylized,tip=.10+.16*stylized)
     highlight=[]
     for i in inds:
-        a,y=lo[i]; u=abs(a)/mw
+        a,y=lo[i]; u=mouth_u(a)
         if u<.48:
             highlight.append(project(a,y+.012*hh*lips*(1-u*u)))
     if len(highlight)>=3:
-        _tapered_contour(pt,highlight,light(lowlip,.13),.18,root=.03,tip=.03)
+        _tapered_contour(pt,highlight,light(lowlip,.13),.18*(1.-.55*stylized),root=.03,tip=.03)
     # A tiny recessed crease below the central lower lip gives the chin a
     # distinct upper plane. It follows the open-mouth pose, not the rest art.
     if e.open < .65:
         crease=[]
         for i in inds:
-            a,y=lo[i]; u=abs(a)/mw
+            a,y=lo[i]; u=mouth_u(a)
             if u<.50:
                 crease.append(project(a,y+hh*(.036+.005*lips)*(1.-.30*u*u)))
         if len(crease)>=3:
-            _tapered_contour(pt,crease,shade(skin,.12),.20,root=.02,tip=.02)
+            _tapered_contour(pt,crease,shade(skin,.12),.20*(1.-.40*stylized),root=.02,tip=.02)
     # A broad smile pulls the corner and buccal fold up together. Keep the
     # stroke short and low contrast so it does not form a painted muzzle.
     if e.smile > .42:
@@ -3554,9 +3914,16 @@ def _smooth_mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
             if (i == 0 and inds[0] != 0) or (i == -1 and inds[-1] != len(up)-1):
                 continue
             a,y=up[i]
-            pts=[(a,y),(a+sgn*2.1,y-.012*hh),(a+sgn*3.3,y-.024*hh)]
+            fold=fig.spec.face.expression_folds*smoothstep(.38,1.,e.smile)
+            fold*=1.+.28*sgn*view.lateral*e.grin_width_skew
+            fold*=1.-.30*laugh
+            pts=[(a,y),(a+sgn*(1.6+1.6*fold),y-(.006+.013*fold)*hh),
+                 (a+sgn*(2.7+2.1*fold),y-(.018+.025*fold)*hh),
+                 (a+sgn*(3.1+2.7*fold),y-(.028+.043*fold)*hh)]
             for run in surface_line(ctx,fig.head, [(_facial_surface_angle(fig,a,y),y) for a,y in pts], out=.03,thresh=.20):
-                _tapered_contour(pt,run,shade(skin,.20),.22,root=.20,tip=.02)
+                if laugh>.05 and len(run)>1:
+                    run=[project(a,y)]+list(run[1:])
+                _tapered_contour(pt,run,mix(shade(skin,.20+.28*fold),INK,.30*fold),.22+.52*fold,root=.20+.20*fold,tip=.02)
 
 
 def _mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
@@ -3787,7 +4154,7 @@ def face_parts(ctx: Ctx) -> List[Part]:
     if ctx.view.mirrored and fig.species == "finch":
         expressions = {name: replace(e, gaze=(-e.gaze[0], e.gaze[1]), skew=-e.skew) for name, e in expressions.items()}
     elif fig.spec.face.expression_profile and ctx.view.mirrored:
-        expressions = {name: replace(e, gaze=(-e.gaze[0], e.gaze[1])) for name, e in expressions.items()}
+        expressions = {name: replace(e, gaze=(-e.gaze[0], e.gaze[1]), lid_skew=-e.lid_skew, brow_skew=-e.brow_skew) for name, e in expressions.items()}
     if fig.species == "tortoise":
         from .tortoise import face_parts as tortoise_face_parts
         return tortoise_face_parts(ctx, expressions)
@@ -3835,10 +4202,35 @@ def face_parts(ctx: Ctx) -> List[Part]:
         if brows_far.els:
             out.append(Part(brows_part(name) + "_far", "head", 49.7, brows_far.els, f"Brows - {name} (far)", brows_part(name) + "_vis",
                             default))
+    articulated = _articulated_face(ctx) and "neutral_head_elements" in ctx.extra
+    variants = {}
     for name in TALKING:
         for vis in VISEMES:
             mouth = ctx.new()
-            _mouth(ctx, mouth, with_viseme(expressions[name], vis))
+            expression = with_viseme(expressions[name], vis)
+            mctx = ctx
+            if articulated and (name,vis) != ("neutral","rest"):
+                from .facial_actuation import JawSurface, deformation_key
+                key = deformation_key(fig,expression,ctx.view.lateral)
+                edges = (_smooth_mouth_landmarks(fig,expression,ctx.view.lateral)
+                         if fig.spec.face.mouth_depth>0. and expression.open>.16 else None)
+                cache_key = (key, tuple(tuple(row) for row in edges) if edges else None)
+                if cache_key not in variants:
+                    if not any(key) and edges is None:
+                        variants[cache_key] = (ctx,ctx.extra["neutral_head_elements"])
+                    else:
+                        hd = JawSurface(fig,key,edges)
+                        mctx = replace(ctx,fig=replace(fig,head=hd),
+                                       extra={**ctx.extra,"articulated_head_variant":True})
+                        # These caches depend on the surface, not the recipe.
+                        for cache in ("head_illumination","projected_face_visibility"):
+                            mctx.extra.pop(cache,None)
+                        els = next(p.els for p in head_parts(mctx) if p.name == "head")
+                        variants[cache_key] = (mctx,els)
+                mctx,els = variants[cache_key]
+                out.append(Part("head__"+name+"__"+vis,"head",50.0,els,
+                                f"Head - {name} {vis}",mouth_part(name,vis)+"_vis",0))
+            _mouth(mctx, mouth, expression)
             if mouth.els:
                 default = 1 if (name, vis) == ("neutral", "rest") else 0
                 z = (27.0 if fig.species == "elephant" and ctx.view.c < -.15 else

@@ -101,6 +101,8 @@ class HeadModel:
     skull_keys: List[RingKey] | None = None
     #: Whether the loft should use shape-preserving interpolation between keys.
     shape_preserving: bool = False
+    #: Anterior displacements, separate from radial face relief.
+    forward_bumps: list = field(default_factory=list)
 
 
 def _rows(fy, hh: float, rows) -> List[RingKey]:
@@ -118,6 +120,18 @@ def _midface_height(f: float, length: float) -> float:
     Endpoints and the lower jaw remain fixed, as does the rig's head pivot.
     """
     return f - (length - 1.) * .50 * smoothstep(.08, .36, f) * (1. - smoothstep(.43, .87, f))
+
+
+def _face_height(f, face):
+    # The upper cranium grows upward while physical landmarks from brow
+    # to chin preserve their base height. Both rings and features share
+    # the same monotone remapping. Chin stays at base height.
+    f = _midface_height(f, face.facial_length)
+    e = face.forehead_height
+    l = face.lower_face_height
+    # Preserve the central face and distribute lower growth between the
+    # nasal base and chin. The mouth descends by only part of that growth.
+    return (f + e * smoothstep(0., .32, f) + l * smoothstep(.60, 1., f)) / (1. + e + l)
 
 
 def _human(fig) -> HeadModel:
@@ -156,11 +170,11 @@ def _human(fig) -> HeadModel:
             (0.54, 0.384, 0.426, 0.392, -0.006, 2.0),
             (0.64, 0.360, 0.399, 0.340, 0.007, 2.0),
             (0.74, 0.326, 0.355, 0.277, 0.031, 2.04),
-            (0.84, 0.278, 0.288, 0.205, 0.087, 2.06),
-            (0.91, 0.230, 0.228, 0.145, 0.134, 2.10),
-            (0.96, 0.164, 0.148, 0.080, 0.171, 2.0),
-            (0.985, 0.108, 0.085, 0.042, 0.202, 2.0),
-            (1.00, 0.049, 0.036, 0.017, 0.224, 2.0),
+            (0.84, 0.280, 0.275, 0.214, 0.067, 2.04),
+            (0.91, 0.229, 0.218, 0.151, 0.103, 2.04),
+            (0.96, 0.169, 0.142, 0.086, 0.143, 2.0),
+            (0.985, 0.111, 0.077, 0.046, 0.170, 2.0),
+            (1.00, 0.036, 0.026, 0.017, 0.192, 2.0),
         ]
     out = []
     for f, rx, rzf, rzb, cz, sq in rows:
@@ -168,16 +182,16 @@ def _human(fig) -> HeadModel:
             t = smoothstep(0.6, 0.86, f)
             if jaw == "square":
                 if smooth:
-                    rx += interp_knots(f, ((.60, 0.), (.74, .014), (.84, .030), (.96, .035), (1., .018)))
+                    rx += interp_knots(f, ((.60, 0.), (.74, .012), (.84, .020), (.96, .014), (1., .004)))
                 else:
                     rx += {0.62: 0.0, 0.74: 0.01, 0.86: 0.03, 0.95: 0.05, 1.0: 0.06}.get(f, 0.0)
             elif jaw == "pointed":
                 if smooth:
-                    rx -= interp_knots(f, ((.60, 0.), (.74, .018), (.84, .040), (.96, .040), (1., .014)))
+                    rx -= interp_knots(f, ((.60, 0.), (.74, .018), (.84, .032), (.96, .025), (1., .004)))
                 else:
                     rx -= {0.74: 0.02, 0.86: 0.05, 0.95: 0.06, 1.0: 0.05}.get(f, 0.0)
             elif jaw == "wide":
-                rx += 0.034 * t if smooth else 0.03 * t
+                rx += 0.026 * t * (1.-smoothstep(.90,1.,f)) if smooth else 0.03 * t
             if not smooth:
                 rx *= 1.0 + (jw - 1.0) * (0.4 + 0.6 * t)
         if smooth:
@@ -188,9 +202,9 @@ def _human(fig) -> HeadModel:
         rounding = s.face.jaw_roundness * smoothstep(0.74, 1.0, f)
         if rounding:
             rx *= 1.0 - (0.17 if smooth else 0.20) * rounding
-            cz += (0.045 if smooth else 0.17) * rounding
-            rzf *= 1.0 - (0.30 if smooth else 0.68) * rounding
-            rzb *= 1.0 - (0.40 if smooth else 0.82) * rounding
+            cz += (0.006 if smooth else 0.17) * rounding
+            rzf *= 1.0 - (0.10 if smooth else 0.68) * rounding
+            rzb *= 1.0 - (0.16 if smooth else 0.82) * rounding
         if jaw == "long":
             rx *= 0.965 if smooth else 0.95
         if not fig.female and 0.3 < f < 0.95:
@@ -199,25 +213,51 @@ def _human(fig) -> HeadModel:
             # Keep the head width separate from the jaw-width knob. A broad
             # zygomatic arch and a hollow below it are not a fatter head.
             rx *= s.face.head_width
-            # Cartoon cheeks: preserve the identity knob, but keep the
-            # silhouette dominated by the cranial and jaw shapes. No hard
-            # zygomatic ledge or deep hollow above the mandible.
-            rx *= 1. + s.face.cheekbones * (.016 * gauss(f, .535, .135)
-                                            - .012 * gauss(f, .755, .135))
+            rx *= 1. + (s.face.midface_width-1.)*gauss(f,.62,.13)
+            # Shape the jaw's cross-section without a projecting chin spike.
+            box = s.face.jaw_boxiness * gauss(f,.845,.103)
+            # Boxiness controls sectional shape independently of width.
+            rx *= 1. + .15*box*(1.-s.face.jaw_taper)
+            sq += .75*box
+            # Preserve the facial plane while varying occipital volume.
+            rzb *= 1. + (s.face.cranium_back-1.)*gauss(f,.35,.29)
+            # Strong adult jaw angle, distinct from a globally wider skull.
+            j = s.face.jaw_structure
+            rx *= 1. + .13*j*gauss(f,.81,.115)
+            rzf *= 1. + .035*j*gauss(f,.82,.13)
+            rzb *= 1. + .19*j*gauss(f,.79,.115)
+            sq += .31*j*gauss(f,.81,.12)
+            rx *= 1. + (s.face.chin_width-1.)*smoothstep(.82,.95,f)*(1.-.65*smoothstep(.95,1.,f))
+            # Keep only a broad and restrained malar contribution to skull
+            # width. The actual cheek pad and hollow are anterior relief.
+            rx *= 1. + s.face.cheekbones * (.006 * gauss(f, .535, .15)
+                                            - .004 * gauss(f, .755, .15))
             # The frontal bone moves, rather than rotating the whole skull.
             # Spread the forehead slope over the frontal bone. A narrow
             # depression above the brow created a second, artificial bulge
             # at the nasal root on receding foreheads.
             rzf *= 1. - .085 * s.face.forehead_slope * gauss(f, .235, .21) * (1. - smoothstep(.36, .65, f))
-            # Advance/recede the mandible, leaving the cervical socket and
-            # occiput where they were. A continuous profile, not a chin bump.
-            cz += .063 * s.face.chin_projection * smoothstep(.76, 1., f)
+            # Chin projection is handled by mandibular_malar_relief, not
+            # translation of the whole jaw cross-section.
         out.append((f, rx, rzf, rzb, cz, sq))
+    if smooth and s.face.jaw_taper:
+        # A continuous lower-face width envelope referenced to the temples.
+        # No local widening below a narrower midface. Blend, not clamp.
+        temple = max(row[1] for row in out if .34 <= row[0] <= .54)
+        ratios = ((.44,1.),(.54,.99),(.64,.95),(.74,.89),(.84,.81),(.91,.69),(.96,.54),(.985,.34),(1.,.09))
+        corrected=[]
+        for f,rx,rzf,rzb,cz,sq in out:
+            w=s.face.jaw_taper*smoothstep(.40,.54,f)
+            target=temple*interp_knots(f,ratios)
+            rx=lerp(rx,target,w)
+            cz -= .040*s.face.jaw_taper*gauss(f,.88,.11)
+            corrected.append((f,rx,rzf,rzb,cz,sq))
+        out=corrected
     nose = s.face.nose
     F = family_of(s).face
     layout = {
         "eye_f": 0.475, "brow_f": 0.395, "eye_alpha": 23.5 * s.face.eye_spacing, "eye_w": 0.142 * s.face.eye_size * F.eye,
-        "iris": 0.56 * F.iris,
+        "iris": 0.56 * F.iris * s.face.iris_scale,
         "nose_tip_f": {"long": 0.655, "button": 0.6, "upturned": 0.605}.get(nose, 0.63), "mouth_f": 0.77,
         "mouth_alpha": 16.5 * s.face.mouth_width * (0.95 if fig.female else 1.0) * F.mouth, "nose": "human", "pupil": "round",
     }
@@ -242,10 +282,16 @@ def _human(fig) -> HeadModel:
                                 "hooked": .65, "broad": .635}.get(nose, .637)
         # All vertical landmarks share the same anatomical coordinate warp.
         # Keep neutral hair, ear and jaw landmarks linked to the skull too.
-        layout['ear_f'] = _midface_height(.525, s.face.facial_length)
+        layout['ear_f'] = _face_height(.525, s.face)
         for key in ('eye_f', 'brow_f', 'nose_tip_f', 'mouth_f'):
-            layout[key] = _midface_height(layout[key], s.face.facial_length)
-    height = (lambda f: _midface_height(f, s.face.facial_length)) if smooth else (lambda f: f)
+            layout[key] = _face_height(layout[key], s.face)
+        layout['mouth_f'] = min(.88, max(layout['nose_tip_f']+.103, layout['mouth_f']+s.face.mouth_height_offset))
+        # Length is the distance below the neutral eye line. Reserve room
+        # for the alar base and philtrum even in short-midface recipes.
+        eye_f=layout['eye_f']
+        layout['nose_tip_f']=min(layout['mouth_f']-.103,
+            eye_f+(layout['nose_tip_f']-eye_f)*s.face.nose_length_scale)
+    height = (lambda f: _face_height(f, s.face)) if smooth else (lambda f: f)
     skull = _rows(fig.fy, hh, [(height(f), *rest) for f, *rest in out])
     if anatomical:
         face_rows = []
@@ -264,12 +310,12 @@ def _human(fig) -> HeadModel:
                           skull_keys=skull, shape_preserving=smooth)
     else:
         model = HeadModel("human", skull, [], layout)
-    model.bumps = _human_bumps(fig, layout)
+    model.bumps, model.forward_bumps = _human_bumps(fig, layout)
     return model
 
 
-def _human_bumps(fig, a: Dict[str, float]) -> list:
-    """The face's relief, as radial bumps: brow, nose, lips, chin, cheeks."""
+def _human_bumps(fig, a: Dict[str, float]) -> tuple[list, list]:
+    """Return radial face relief and anterior nasal relief separately."""
     s = fig.spec
     hh = fig.hh
     male = not fig.female
@@ -294,6 +340,19 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
                        "button": .78, "upturned": .80, "broad": .84}[nose]
     nasal = NasalForm(nose, a['brow_f'], tip_f, width, extent)
     if smooth:
+        # The legacy family multipliers were designed for flat caricatures.
+        # Compounding them with skull relief and size created a long spike,
+        # and the wide bridge invaded the eye sockets. Compress just the
+        # family contribution in the anatomical model; size and projection
+        # remain independent controls. Preserve distinctive profile kinds.
+        family_projection = 1. + .32*(F.nose-1.)
+        family_width = 1. + .18*(F.nose_width-1.)
+        extent = (extent / F.nose * family_projection / (1.+.42*sculpt)
+                  * (1.+.15*sculpt) * s.face.nose_projection_scale)
+        extent = min(.185, extent)
+        width = min(1.75, (1.+.55*(width / F.nose_width-1.))*family_width*s.face.nose_width_scale)
+        a['nose_width'] = width
+        nasal = NasalForm(nose, a['brow_f'], tip_f, width, extent, s.face.nose_tip_roundness)
         a['nose_projection'] = extent
 
     def f_of(y: float) -> float:
@@ -362,7 +421,8 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
         lips = 0.6 + 0.6 * s.face.lips
         v += (0.010 if smooth else 0.016) * lips * gauss(f, mf - 0.022, 0.018) * gauss(al, 0.0, 17.0)
         v += (0.012 if smooth else 0.019) * lips * gauss(f, mf + 0.028, 0.02) * gauss(al, 0.0, 15.0)
-        v += (0.018 if smooth else 0.026) * s.face.chin * gauss(f, 0.925, 0.045) * gauss(al, 0.0, 22.0)
+        if not smooth:
+            v += .026 * s.face.chin * gauss(f, 0.925, 0.045) * gauss(al, 0.0, 22.0)
         if not smooth:
             v += .010 * gauss(f, .55, .06) * (gauss(al, 48., 18.) + gauss(al, -48., 18.))
         if smooth:
@@ -377,9 +437,9 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
             midline = gauss(al, 0., 20.)
             strength = .68 + .22 * sculpt
             v += strength * (
-                .005 * gauss(f, a['brow_f']-.025, .100) * orbit
+                (.005+.014*s.face.brow_ridge) * gauss(f, a['brow_f']-.009, .081) * orbit
                 + .004 * gauss(f, a['brow_f']+.004, .055) * midline
-                - (.010 + .004*s.face.orbit_depth) * gauss(f, a['eye_f']+.006, .086) * orbit
+                - (.007 + .007*s.face.orbit_depth+.008*s.face.brow_ridge) * gauss(f, a['eye_f']+.006, .078) * orbit
                 + .0045 * gauss(f, a['eye_f']+.034, .034) * orbit
                 - .006 * gauss(f, a['brow_f']+.032, .150) * temple
             )
@@ -388,16 +448,9 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
             # or a sunken lower cheek. Keep the nose and brow independent.
             angle = abs(al)
             lateral = smoothstep(12., 24., angle) * (1.-smoothstep(62., 86., angle))
-            sweep = smoothstep(22., 65., angle)
-            ridge_f = _midface_height(lerp(.585, .545, sweep), s.face.facial_length)
-            hollow_f = _midface_height(lerp(.735, .675, sweep), s.face.facial_length)
-            # Higher cheekbone settings still distinguish the face, but the
-            # amplitude is intentionally small relative to the eye and nose.
-            bone = s.face.cheekbones
-            pad = (.009 + .0035*bone) * gauss(f, ridge_f, .095) * gauss(angle, 40., 25.)
-            hollow = (.0035 + .003*bone) * gauss(f, hollow_f, .090) * gauss(angle, 45., 24.)
+            # Only lower-lid support remains radial; the malar plane is anterior.
             support = .003 * gauss(f, a['eye_f']+.074, .058) * gauss(angle, eye_a, 14.)
-            v += lateral * (pad - hollow + support)
+            v += lateral * support
         elif sculpt:
             # A shallow orbit and cheekbone are relief on the same head
             # surface used for eyes, freckles and the profile silhouette.
@@ -411,7 +464,29 @@ def _human_bumps(fig, a: Dict[str, float]) -> list:
             )
         return hh * v
 
-    return [nose_bump, relief]
+    def mandibular_malar_relief(alpha: float, y: float) -> float:
+        """Local mental pad and malar planes, with no lateral displacement.
+
+        Jaw width belongs to the ring envelope. Chin projection belongs to
+        its anterior surface; it must not also advance the sides and back.
+        """
+        f, al = f_of(y), wrap180(alpha)
+        angle = abs(al)
+        chin = (.010*(s.face.chin-1.)+.035*s.face.chin_projection)
+        chin *= gauss(f,.90,.075)*gauss(al,0.,26.)*(1.-smoothstep(.95,1.,f))
+        sweep = smoothstep(22.,65.,angle)
+        ridge_f = _face_height(lerp(.585,.545,sweep),s.face)
+        hollow_f = _face_height(lerp(.735,.675,sweep),s.face)
+        gate = smoothstep(12.,24.,angle)*(1.-smoothstep(55.,78.,angle))
+        pad = (.009+.004*s.face.cheekbones+.011*s.face.cheek_relief+.014*s.face.cheek_plane)*gauss(f,ridge_f,.117)*gauss(angle,38.,25.)
+        hollow = (.003+.002*s.face.cheekbones+.005*s.face.cheek_relief+.018*s.face.cheek_plane)*gauss(f,hollow_f,.117)*gauss(angle,43.,25.)
+        return hh*(chin+gate*(pad-hollow))
+
+    if smooth:
+        if F.nose_style != "bulb":
+            return [relief], [nose_bump, mandibular_malar_relief]
+        return [nose_bump, relief], [mandibular_malar_relief]
+    return [nose_bump, relief], []
 
 
 # ---- horse ----------------------------------------------------------------------------------
@@ -1129,7 +1204,8 @@ def skull_loft(model: HeadModel) -> Loft:
 
 
 def head_loft(model: HeadModel) -> Loft:
-    return Loft(list(model.keys), list(model.bumps), shape_preserving=model.shape_preserving)
+    return Loft(list(model.keys), list(model.bumps), shape_preserving=model.shape_preserving,
+                forward_bumps=list(model.forward_bumps))
 
 
 __all__ = ["ALBINO", "COATS", "COATS_BY_SEX", "HEAD_SCALE", "HeadModel", "SPECIES", "head_loft", "head_model", "skull_loft"]

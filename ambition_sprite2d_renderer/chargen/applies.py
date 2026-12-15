@@ -33,6 +33,7 @@ REQUIRES: Dict[str, Tuple[str, Tuple[Any, ...]]] = {
     "hair.volume": ("hair.style", ("short", "side_part", "curly", "afro", "bob", "pixie", "long", "bun", "center_part", *S.HAIR_STYLE_VARIANTS)),
     "hair.ornaments": ("hair.style", ("nihongami",)),
     "hair.ornament_color": ("hair.style", ("nihongami",)),
+    "hair.streak_width": ("hair.style", ("swept_waves",)),
     "outfit.outer_color": ("outfit.outer", tuple(o for o in S.OUTERS if o != "none")),
     "outfit.outer_length": ("outfit.outer", ("jacket", "coat", "cardigan")),
     "outfit.outer_open": ("outfit.outer", ("jacket", "coat", "cardigan", "field_jacket")),
@@ -45,6 +46,18 @@ REQUIRES: Dict[str, Tuple[str, Tuple[Any, ...]]] = {
     "outfit.tucked": ("outfit.top", ("tshirt", "shirt", "blouse", "sweater")),
     "outfit.fit": ("outfit.bottom", ("trousers",)),
     "outfit.glove_color": ("outfit.gloves", ("full", "fingerless")),
+    "outfit.top_trim_color": ("outfit.top_finish", ("service_uniform",)),
+    "outfit.pocket_contents": ("outfit.outer_finish", ("lab_coat",)),
+    "outfit.lab_vial_color": ("outfit.pocket_contents", ("lab_tools",)),
+    "outfit.uniform_button_scale": ("outfit.top_finish", ("service_uniform",)),
+    "outfit.outer_stain_color": ("outfit.outer_drape", ("open_hanging",)),
+    "outfit.outer_stain_amount": ("outfit.outer_drape", ("open_hanging",)),
+    "outfit.eyewear_y_offset": ("outfit.accessories", S.EYEWEAR),
+    "outfit.eyewear_oval": ("outfit.accessories", ("round_glasses",)),
+    "outfit.sleeve_band_color": ("outfit.sleeve_band_side", ("left", "right", "both")),
+    "outfit.sleeve_band_mark": ("outfit.sleeve_band_side", ("left", "right", "both")),
+    "outfit.eyewear_width": ("outfit.accessories", S.EYEWEAR),
+    "outfit.eyewear_height": ("outfit.accessories", S.EYEWEAR),
     "outfit.outer_flare": ("outfit.outer", ("robe", "coat", "jacket", "cardigan")),
 }
 
@@ -80,6 +93,24 @@ def allowed(spec_dict: Mapping[str, Any], dotted: str) -> bool:
 
 def enable(spec_dict: Dict[str, Any], dotted: str) -> Dict[str, Any]:
     """``spec_dict`` with ``dotted``'s requirement met."""
+    # The lab tools and armband need a garment before their dependent
+    # appearance controls can be measured.
+    if dotted == "hair.streak_width":
+        spec_dict = _set(spec_dict,"hair.streak_color","#e7ddd4")
+    elif dotted in ("outfit.outer_stain_color", "outfit.outer_stain_amount"):
+        spec_dict = _set(_set(_set(spec_dict,"outfit.outer","coat"),"outfit.outer_open",True),"outfit.outer_length","midcalf")
+        if dotted == "outfit.outer_stain_color":
+            spec_dict = _set(spec_dict,"outfit.outer_stain_amount",.8)
+        else:
+            spec_dict = _set(spec_dict,"outfit.outer_stain_color","#ce527d")
+    elif dotted == "outfit.lab_vial_color":
+        spec_dict = _set(_set(_set(spec_dict,"outfit.outer","coat"),"outfit.outer_open",True),"outfit.outer_finish","lab_coat")
+    elif dotted == "outfit.pocket_contents":
+        spec_dict = _set(_set(spec_dict,"outfit.outer","coat"),"outfit.outer_open",True)
+    elif dotted in ("outfit.sleeve_band_color", "outfit.sleeve_band_mark"):
+        spec_dict = _set(spec_dict,"outfit.outer","coat")
+        if dotted == "outfit.sleeve_band_mark" and not _get(spec_dict,"outfit.sleeve_band_color"):
+            spec_dict = _set(spec_dict,"outfit.sleeve_band_color","#b82428")
     rule = REQUIRES.get(dotted)
     if rule is None or allowed(spec_dict, dotted):
         return spec_dict

@@ -334,6 +334,7 @@ class Spectacle:
     inner: Vec3
     outer: Vec3
     arm: tuple[Vec3,...]
+    slope: float = .27
 
 
 def _front_z(fig,x,y, *, ring=None):
@@ -361,9 +362,6 @@ def _lens_outline(kind: str, t: float) -> tuple[float,float]:
     return math.copysign(abs(c)**exponent,c), math.copysign(abs(v)**exponent,v)
 
 
-_LENS_SLOPES = {'rectangular_glasses':.20,'aviators':.32,'sunglasses':.34}
-
-
 def spectacles(fig: Figure, eyes, eye_point, kind: str = 'glasses') -> tuple[Spectacle,...]:
     """Lens silhouettes on fitted, slightly wrapped planes.
 
@@ -378,38 +376,30 @@ def spectacles(fig: Figure, eyes, eye_point, kind: str = 'glasses') -> tuple[Spe
             rings[y]=fig.head.ring(y,144)
         return _front_z(fig,x,y,ring=rings[y])
     for sign,g in sorted(eyes.items()):
-        y=g['y']-.004*hh
-        xc=abs(eye_point(fig,g,g['alpha'],g['y'])[0])
-        half=min(.65*g['ew'],xc-.023*hh)
-        half=max(.065*hh,half)
-        rh=max(.073*hh,min(.115*hh,.66*half+.12*g['eh']))
-        slope=_LENS_SLOPES.get(kind,.27)
-        if kind == 'round_glasses':
-            half=min(half,.107*hh)
-            rh=half
-        elif kind == 'rectangular_glasses':
-            rh=.64*half
-        elif kind == 'aviators':
-            rh=.99*half
-            y+=.018*hh
-        elif kind == 'sunglasses':
-            rh=.79*half
-        # Fit each new lens footprint. Retain the generic glasses' original
-        # sampling and appearance for existing characters.
-        outline=[_lens_outline(kind,2.*math.pi*i/40) for i in range(40)]
-        samples=[(u,v) for u in (-1.,-.5,0.,.5,1.) for v in (-.7,0.,.7)]
-        if kind!='glasses':
-            samples+=outline+[(u*.60,v*.60) for u,v in outline[::3]]
-        zi=max(front_z(sign*(xc+half*u),y+rh*v)+slope*half*u for u,v in samples)+(.022 if kind=='glasses' else .016)*hh
-        def point(u,v):
-            return (sign*(xc+half*u),y+rh*v,zi-slope*half*u)
+        # Fit the transverse canthi, not the requested angular eye width.
+        # One rigid plane per lens: no per-vertex warping around the nose.
+        y=g['y']+(-.004+fig.spec.outfit.eyewear_y_offset)*hh
+        inner_x=abs(eye_point(fig,g,*g['inner'])[0])
+        outer_x=abs(eye_point(fig,g,*g['outer'])[0])
+        xc=.50*(inner_x+outer_x)
+        half=min(.137*hh,max(.065*hh,.57*(outer_x-inner_x)))
+        if kind=='round_glasses': rh=half*(1.-.31*fig.spec.outfit.eyewear_oval)
+        elif kind=='rectangular_glasses': rh=.64*half
+        elif kind=='aviators': rh=.91*half;y+=.014*hh
+        elif kind=='sunglasses': rh=.79*half
+        else: rh=.74*half
+        half *= fig.spec.outfit.eyewear_width
+        rh *= fig.spec.outfit.eyewear_height
+        # Keep a bridge gap even with large glasses on narrow-set eyes.
+        half=min(half,max(.025*hh,xc-.045*hh));rh=min(rh,.14*hh)
+        outline=[_lens_outline(kind,math.tau*i/56) for i in range(56)]
+        samples=outline+[(u*.55,v*.55) for u,v in outline[::2]]+[(0.,0.)]
+        slope=max(.17,min(.70,(front_z(sign*(xc-.67*half),y)-front_z(sign*(xc+.67*half),y))/(1.34*half)))
+        eye_z=eye_point(fig,g,g['alpha'],g['y'])[2]
+        zi=max(eye_z+.039*hh, max(front_z(sign*(xc+half*u),y+rh*v)+slope*half*u for u,v in samples)+.022*hh)
+        def point(u,v): return (sign*(xc+half*u),y+rh*v,zi-slope*half*u)
         rim=[point(u,v) for u,v in outline]
-        if kind=='glasses':
-            inner,outer=point(-1.,-.16),point(1.,-.18)
-        else:
-            # Attach to actual perimeter points, even on sloping rims.
-            inner=min(rim,key=lambda p:sign*p[0])
-            outer=max(rim,key=lambda p:sign*p[0])
+        inner=min(rim,key=lambda p:sign*p[0]);outer=max(rim,key=lambda p:sign*p[0])
         ey=fig.fy(fig.face.get('ear_f',.525)-.075*fig.spec.face.ears)
         ear=fig.head.point(sign*100.,ey,.025*hh)
         # The hinge is on the rim. The arm passes outside the temple before
@@ -417,7 +407,7 @@ def spectacles(fig: Figure, eyes, eye_point, kind: str = 'glasses') -> tuple[Spe
         temple=fig.head.point(sign*72.,lerp(y,ey,.58),.025*hh)
         arm=(outer,(outer[0]+sign*.025*hh,outer[1],outer[2]-.055*hh),
              temple,ear,(ear[0],ear[1]+.045*hh,ear[2]-.018*hh))
-        out.append(Spectacle(sign,tuple(rim),inner,outer,arm))
+        out.append(Spectacle(sign,tuple(rim),inner,outer,arm,slope))
     return tuple(out)
 
 
@@ -433,40 +423,42 @@ def paint_spectacles(ctx: Ctx, eyes, eye_point, kind: str = 'glasses') -> list[P
         'sunglasses': ('#211f22',.026,'#2c353e',.97),
     }[kind]
     col = fig.spec.outfit.eyewear_color or col
+    if fig.spec.outfit.eyewear_lens_color:
+        lens = fig.spec.outfit.eyewear_lens_color
+        opacity = fig.spec.outfit.eyewear_lens_opacity
     width=weight*hh*fig.spec.outfit.eyewear_weight
-    def p(q):return ctx.p(q)
-    # Temples on the near side remain visible in rear three-quarter view.
+    from .face_visibility import visibility_for
+    occ=visibility_for(ctx)
+    def line(painter,points,color,weight):
+        for run in occ.line(points): painter.line(run,color,weight,smooth=False,fixed=True)
     for frame in frames:
         if view.facing(frame.sign*85.)>.04:
-            arm=[p(q) for q in frame.arm]
-            temples.line(arm,col,width,fixed=True)
-            temples.line(arm[:3],light(col,.18),width*.33,fixed=True)
-    # Far lens first. The broad plane is edge-on in side view; do not draw
-    # a ghost lens through the head when looking from behind.
+            line(temples,frame.arm,col,width)
+            line(temples,frame.arm[:3],light(col,.18),width*.33)
     if view.c>-.05:
         for frame in sorted(frames,key=lambda f:view.depth(f.outer)):
-            facing=view.c-frame.sign*_LENS_SLOPES.get(kind,.27)*view.s
+            facing=view.c-frame.sign*frame.slope*view.s
             if facing<=.035: continue
-            rim=[p(q) for q in frame.rim]
+            rim=[ctx.p(q) for q in frame.rim]
             if polygon_area(rim)<.00018*hh*hh: continue
-            pt.flat([rim],lens,opacity=opacity,smooth=True)
-            pt.line(rim+rim[:1],col,width,fixed=True)
-            # A short reflection and the hinge read at gameplay scale.
-            pt.line(rim[26:31],light(col,.43),width*.40,fixed=True)
-            if kind in ('aviators','sunglasses'):
-                center=tuple(sum(q[j] for q in rim)/len(rim) for j in (0,1))
-                reflection=[tuple(lerp(c,x,.77) for c,x in zip(center,q)) for q in rim[23:33]]
-                pt.line(reflection,light(lens,.28),width*.70,fixed=True)
-            pt.dot(p(frame.outer),width*.60,light(col,.28))
-        if view.c>.20:
+            pt.flat(occ.lens(frame.rim),lens,opacity=opacity)
+            line(pt,frame.rim+frame.rim[:1],col,width)
+            line(pt,frame.rim[37:43],light(col,.43),width*.45)
+            if occ.visible(occ.projected(frame.outer)):
+                pt.dot(ctx.p(frame.outer),width*.60,light(col,.28))
+        if view.c>.05:
             a,b=(f.inner for f in frames)
-            bridge=(0.,min(a[1],b[1])-.025*hh,max(a[2],b[2],_front_z(fig,0.,a[1])+.02*hh))
-            pt.line([p(a),p(bridge),p(b)],col,width*.92,fixed=True)
+            bridge=[]
+            for i in range(13):
+                t=i/12.;x=lerp(a[0],b[0],t)
+                y=lerp(a[1],b[1],t)-.021*hh*math.sin(math.pi*t)
+                z=max(lerp(a[2],b[2],t),_front_z(fig,x,y)+.016*hh)
+                bridge.append((x,y,z))
+            line(pt,bridge,col,width*.92)
             if kind=='aviators':
-                # A second metal bar distinguishes aviators at sprite size.
-                a,b=(f.rim[30] for f in frames)
-                bar=(0.,min(a[1],b[1])-.006*hh,max(a[2],b[2],_front_z(fig,0.,a[1])+.02*hh))
-                pt.line([p(a),p(bar),p(b)],col,width*.74,fixed=True)
+                a,b=(f.rim[42] for f in frames)
+                bridge=[(lerp(a[0],b[0],i/12),lerp(a[1],b[1],i/12),lerp(a[2],b[2],i/12)) for i in range(13)]
+                line(pt,bridge,col,width*.74)
     parts=[]
     # Arms go between the head and hair, whereas the lenses sit in front of
     # the eyes. A custom face_glasses overlay replaces both generated parts.

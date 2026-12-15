@@ -731,11 +731,11 @@ def build_library(fig: Figure, grip: str = "blade", *,
     add(_seq("walk", 8, 100, True, _cycle([
         walk_pose(2 * math.pi * i / 8, stride=gait.walk_stride * walk_stride_scale, bob=gait.walk_bob, arm=gait.walk_arm_swing)
         for i in range(8)
-    ]), cat="locomotion"))
+    ]), view=fig.spec.walk_view, cat="locomotion"))
     add(_seq("walk_away", 8, 100, True, out["walk"].keys, view="back_3q", cat="locomotion"))
     add(_seq("walk_toward", 8, 100, True, out["walk"].keys, view="front_3q", cat="locomotion"))
     walk_start = out["walk"].keys[0][1]
-    add(_seq("walk_stop", 4, 70, False, _even([walk_start, k.pose(root=(0.01, -0.01, 0), lean=-3), stand]), cat="locomotion"))
+    add(_seq("walk_stop", 4, 70, False, _even([walk_start, k.pose(root=(0.01, -0.01, 0), lean=-3), stand]), view=fig.spec.walk_view, cat="locomotion"))
 
     # Squared up to a foe: the guard, breathing, and the guard carried forward
     # in short steps (feet never cross, fists stay up). A provoked resident

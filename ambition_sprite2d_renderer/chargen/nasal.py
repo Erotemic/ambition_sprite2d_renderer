@@ -1,11 +1,13 @@
-"""Shared smooth-human nasal relief and nostril landmarks.
+"""Shared smooth-human nasal volume and nostril landmarks.
 
 Coordinates are actual loft azimuth and fractional crown-to-chin height.
 The root, dorsum, lobule, alae, columella and paired vestibules share one
-continuous surface. The shallow vestibules are relief, not through-holes
-in a mesh; their visible entrances are painted by the head renderer.
+continuous surface, with paired sculpted vestibules. Displacement is along
+the anterior axis, not radially away from the skull. The recessed entrances
+are shaded by the head renderer; they are not through-holes.
 """
 from dataclasses import dataclass
+import math
 
 from .geometry import gauss, lerp, monotone_segment, smoothstep, wrap180
 
@@ -30,6 +32,7 @@ class NasalForm:
     tip: float
     width: float
     projection: float
+    roundness: float = 0.0
 
     @property
     def root(self):
@@ -43,7 +46,7 @@ class NasalForm:
     def opening(self):
         """One nostril's centre (unsigned azimuth, height), and half axes."""
         _, _, _, h, w, offset = _PROFILES[self.kind]
-        return (9.4*self.width, self.tip+offset, w*self.width, h)
+        return (6.5*self.width, self.tip+offset+.003, w*.83*self.width, h*1.46)
 
     def aperture_distance(self, alpha, f, sign):
         """Asymmetric teardrop-like entrance; lateral end is higher.
@@ -54,7 +57,7 @@ class NasalForm:
         """
         a0, f0, rx, ry = self.opening
         u = (sign*wrap180(alpha)-a0)/rx
-        v = (f-f0 + .008*u)/ry
+        v = (f-f0 + .007*u)/ry
         # More rounded medially, more tapered toward the alar attachment.
         return u*u + (v/(1.-.18*max(-1., min(1., u))))**2
 
@@ -66,9 +69,13 @@ class NasalForm:
         h = self.tip-self.root
         xs = (self.root, self.root+.20*h, self.root+.43*h,
               self.root+.66*h, self.root+.87*h, self.tip,
-              self.tip+.024, self.tip+.050, self.base)
+              self.tip+.026, self.tip+.052, self.base)
         tail = {'upturned': (.47,.035), 'button': (.59,.12),
                 'hooked': (.76,.29)}.get(self.kind, (.67,.22))
+        rounded= self.roundness
+        if rounded:
+            values=tuple(lerp(v, target, rounded) for v,target in zip(values,(0.,.065,.26,.66,.97,1.)))
+            tail=(lerp(tail[0],.90,rounded),lerp(tail[1],.40,rounded))
         ys = (*values, *tail, 0.)
         for i, (a,b) in enumerate(zip(xs,xs[1:])):
             if f <= b:
@@ -78,23 +85,80 @@ class NasalForm:
         return 0.
 
     def relief(self, alpha, f):
-        """Radial displacement in head-height units (same as the skull loft)."""
+        """Anterior displacement in head-height units.
+
+        The lobule, alae and columella are separately shaped, blended into
+        the dorsum; the two vestibules are subtracted from the lower lobes.
+        A narrow bridge does not turn into a wide radial shelf at the tip.
+        Keep the coordinate field shared with the vector detail painter.
+        """
         a = wrap180(alpha)
-        if not self.root < f < self.base or abs(a)>=44.:
+        if not self.root < f < self.base or abs(a)>=38.:
             return 0.
         _, (root, bridge, tip), fullness, _, _, _ = _PROFILES[self.kind]
+        w = self.width
         t = (f-self.root)/(self.tip-self.root)
-        sig = lerp(root,bridge,smoothstep(0.,.43,t))
-        sig = lerp(sig,tip*self.width,smoothstep(.47,1.,t))
-        sig = lerp(sig,5.8*self.width,smoothstep(self.tip+.01,self.base,f))
-        ridge = self.projection*self._dorsum(f)*gauss(a,0.,sig)
-        a0,f0,_,_ = self.opening
-        gate = smoothstep(self.root,self.tip-.07,f)*(1.-smoothstep(self.tip+.031,self.base,f))
-        # The lateral alar lobules continue into the cheek; their groove
-        # lies outside the nostril. The centre column continues below tip.
-        wing = .036*fullness*self.width*gauss(f,f0-.015,.033) * (
-            gauss(a, a0+.9*self.width,5.3*self.width)+gauss(a,-a0-.9*self.width,5.3*self.width))
-        columella = .012*gauss(a,0.,3.7*self.width)*gauss(f,f0+.009,.022)
-        pit = sum(max(0.,1.-self.aperture_distance(a,f,s))**2 for s in (-1.,1.))
-        recess = .010*pit
-        return (ridge+gate*(wing+columella-recess))*(1.-smoothstep(30.,44.,abs(a)))
+        q = self.roundness
+        # The bridge tapers into the central lobule rather than supplying
+        # all of the projection all the way down to the nasal floor.
+        sig = lerp(root*.72,bridge*.76*w,smoothstep(0.,.45,t))
+        sig = lerp(sig,tip*.45*w,smoothstep(.6,1.,t))
+        dorsum = (.50-.14*q)*self._dorsum(f)*gauss(a,0.,sig)
+        dorsum *= 1.-smoothstep(self.tip+.006,self.tip+.061,f)
+        # Rounded cartilage at the tip, with a fast but smooth turn under.
+        tf = self.tip-.010*q
+        v = (f-tf)/(.055-.006*q if f<tf else .032+.016*q)
+        bulb = (.50+.23*q)*gauss(a,0.,tip*(.44+.20*q)*w)*gauss(v*abs(v)**(.30*q),0.,1.)
+        a0,f0,rx,ry = self.opening
+        # Separate, rounded wings around the nostrils. Their outside edges
+        # blend into the face, and their centres sit lower than the tip.
+        wing_a = a0+1.65*w
+        wing_f = f0-.012
+        wings = (.32+.035*q)*fullness*gauss(f,wing_f,.029+.003*q)*(
+            gauss(a,wing_a,4.1*w)+gauss(a,-wing_a,4.1*w))
+        column = .22*gauss(a,0.,2.6*w)*gauss(f,f0+.010,.029)
+        # Two concave bowls with soft rims, separated by the columella.
+        # Their depth is relative to the actual projection, not a fixed
+        # nearly-flat indentation. A slight falloff surrounds each entrance.
+        pit = 0.
+        for sign in (-1.,1.):
+            d = self.aperture_distance(a,f,sign)
+            pit += .25*max(0.,1.-d/1.44)**2
+        # Gently pinch the outer alar attachment; do not carve the cheek.
+        groove = .025*gauss(f,f0,.027)*(gauss(a,wing_a+4.1*w,1.45*w)+gauss(a,-wing_a-4.1*w,1.45*w))
+        gate = smoothstep(self.root,self.root+.045,f)*(1.-smoothstep(self.base-.020,self.base,f))
+        return self.projection*gate*(dorsum+bulb+wings+column-pit-groove)*(1.-smoothstep(28.,38.,abs(a)))
+
+
+    def ink_contour(self, near_sign=-1., level=.22):
+        """Open U-shaped contour of the actual anterior relief field.
+
+        Trace the outermost crossing of a relative projection threshold
+        along rays from the lobule. Include the nearer bridge, alar base
+        and part of the opposite wing; leave the nasal root open.
+        """
+        result = []
+        cf = self.tip-.018
+        for i in range(73):
+            theta = math.radians(lerp(-150.,106.,i/72.))
+            da = -near_sign*math.sin(theta)*max(24.,24.*self.width)
+            df = math.cos(theta)*.23
+            def value(t):
+                return self.relief(t*da,cf+t*df)-level*self.projection
+            outer = 1.
+            inner = None
+            for j in range(1,33):
+                t = 1.-j/32.
+                if value(t)>=0.:
+                    inner=t
+                    break
+                outer=t
+            if inner is None:
+                continue
+            for _ in range(12):
+                t=(inner+outer)*.5
+                if value(t)>=0.: inner=t
+                else: outer=t
+            t=(inner+outer)*.5
+            result.append((t*da,cf+t*df))
+        return result

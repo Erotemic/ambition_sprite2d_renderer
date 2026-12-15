@@ -43,7 +43,7 @@ from .family import family_of
 from .limbs import LimbProfile, arm_profile, calf_profile, thigh_profile
 from .garment import GarmentLoft, TopProfile, fitted_top, outer_shell, top_profile, top_shell
 from .geometry import Loft, Point as Point2, RingKey, Vec3, add3, column_bands, hull, lerp, lerp2, loft_region, ring_runs, scale3, smoothstep, sub3, wrap180
-from .svgout import FINE, INK, Paint, light, shade, style
+from .svgout import FINE, INK, Paint, light, mix, shade, style
 
 #: How far above its segment each slot paints.
 LAYER = {"legwear": 0.1, "top": 0.2, "outer": 0.3, "footwear": 0.35, "acc": 0.4}
@@ -633,6 +633,51 @@ def _utility_elbow_patch(ctx: Ctx, pt: Paint, profile: LimbProfile) -> None:
         pt.line([at(theta,.90,.33*k),at(theta+.12,.90,.33*k)],"#c0a17b",FINE*.50,smooth=False)
 
 
+def sleeve_band(ctx, pt, profile, color):
+    """Sewn armband wrapped around the upper sleeve, following its bone."""
+    band=profile.outline(ctx.view,.19,.40,round_a=False,round_b=False)
+    pt.region([band.polygon],color,outline=FINE*.85)
+    pt.line(band.start_cap,light(color,.22),FINE*.74,smooth=False)
+    pt.line(band.end_cap,shade(color,.28),FINE*.8,smooth=False)
+
+
+def sleeve_band_mark(ctx, pt, profile, kind):
+    """Project the existing faction emblem onto the curved sleeve.
+
+    The mark stays on the same anatomical arm and follows its bone.
+    """
+    if kind != "castle_godwin":
+        return
+    from ..evil_faction_mark import mark_points
+    lateral, forward = profile.frame
+    sign = math.copysign(1., profile.a[0]*lateral[0])
+    front_sign = math.copysign(1.,forward[2])
+    theta = math.atan2(front_sign*.72,sign*.69)
+    normal = add3(scale3(lateral,math.cos(theta)),scale3(forward,math.sin(theta)))
+    if ctx.view.depth(normal) < .52:
+        return
+    length = math.dist(profile.a,profile.b)
+    if length <= .001:
+        return
+    tmid=.295
+    r,d=profile.radii(tmid)
+    radius=min(.096*length,.72*min(r,d))
+    angular=min(.64,radius/max(r,d))
+    axial=radius/length
+    handed=-front_sign*ctx.view.lateral
+    def at(x,y,offset):
+        t=tmid+y*axial
+        angle=theta+handed*x*angular
+        center=add3(profile.a,scale3(sub3(profile.b,profile.a),t))
+        center=add3(center,scale3(lateral,-sign*profile.medial_web(t)))
+        r,d=profile.radii(t)
+        return ctx.p(add3(center,add3(scale3(lateral,(r+offset)*math.cos(angle)),
+                                      scale3(forward,(d+offset)*math.sin(angle)))))
+    disc=[(math.cos(i*math.tau/40),math.sin(i*math.tau/40)) for i in range(40)]
+    pt.region([[at(x,y,.045*ctx.fig.k) for x,y in disc]],"#f6f4ee",outline=FINE*.45,smooth=True)
+    pt.flat([[at(x,y,.065*ctx.fig.k) for x,y in mark_points((0.,0.),.80)]],"#161418",smooth=False)
+
+
 def _frock_cuff(ctx, pt, side):
     """Cream shirt reveal and brass sleeve buttons on the actual sleeve."""
     profile=outer_sleeve_profile(ctx,side,False)
@@ -684,6 +729,13 @@ def sleeve_parts(ctx: Ctx, slot: str, feature: str, reach: float, add: float, co
             if (slot == "outer" and piece == "lower" and
                     ctx.fig.spec.outfit.outer_finish == "frock_coat"):
                 _frock_cuff(ctx,pt,side)
+            if (slot == "outer" and piece == "upper" and
+                    ctx.fig.spec.outfit.sleeve_band_color and
+                    ctx.fig.spec.outfit.sleeve_band_side in (({"left":"right","right":"left"}[side] if ctx.view.mirrored else side),"both")):
+                profile=outer_sleeve_profile(ctx,side,True)
+                if profile is not None:
+                    sleeve_band(ctx,pt,profile,ctx.fig.spec.outfit.sleeve_band_color)
+                    sleeve_band_mark(ctx,pt,profile,ctx.fig.spec.outfit.sleeve_band_mark)
             p = _part(name, f"{depth}_{seg}", zmap[f"{depth}_{seg}"] + LAYER[slot], pt, f"Sleeve - {depth} {piece}", feature)
             if p:
                 out.append(p)
@@ -788,7 +840,14 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             pt.flat(loft_region(ctx.view, shirt, top, fig.y_nb + 1.6, all_of(neck, between(fig.y_nb + 0.2, fig.y_nb + 1.6))), rib)
         if not lower:
             pt.flat(loft_region(ctx.view, shirt, hem - 2.2, hem), rib)
-    if o.neckline == "collar":
+    if o.top_finish == "service_uniform":
+        # An independent buttoned tunic beneath a coat.
+        trim=o.top_trim_color or o.accent_color
+        start=fig.y_nb+.045*T
+        for a in (-4.5,4.5):
+            surface_polyline(ctx,pt,shirt,[(a,lerp(start,hem-.02*T,i/28)) for i in range(29)],trim,FINE*1.8)
+        _buttons(ctx,pt,shirt,[0.],start+.035*T,hem-.065*T,5,o.accent_color,scale=o.uniform_button_scale)
+    elif o.neckline == "collar":
         collar_color = o.shirt_collar_color or o.top_color
         if fig.anatomical_neck:
             _folded_collar(ctx, pt, shirt, collar_color)
@@ -806,6 +865,10 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
                 button_top = max(button_top,neckline_height(fig,'collar',0.)+.025*T)
             _buttons(ctx, pt, shirt, [0.0], button_top, hem - 0.06 * T, 4, light(o.top_color, 0.35))
     out = [Part("torso__top", "torso", zmap["torso"] + LAYER["top"], pt.els, "Top", feature=feature)]
+    if o.top_finish == "service_uniform":
+        collar=standing_collar_parts(ctx,shirt,opening_edge(fig,shirt,8.,0.),o.top_color,
+                                     o.top_trim_color or o.accent_color,feature=feature,rise=.105,name="torso__top_collar")
+        out += [replace(p,z=(25.6 if p.name.endswith("lining") else 34.8)) for p in collar]
     reach = {"short": 0.3 if o.top != "tshirt" else 0.28, "long": 1.0, "rolled": 0.62}[o.sleeves]
     if o.top == "sweater":
         reach = max(reach, 0.62)
@@ -875,14 +938,14 @@ def _collar(ctx: Ctx, pt: Paint, shell: Loft, color: str) -> None:
         pt.region([[ctx.p(q) for q in tri]], light(color, 0.12), outline=FINE * 0.8)
 
 
-def _buttons(ctx: Ctx, pt: Paint, shell: Loft, alphas: Sequence[float], y0: float, y1: float, n: int, color: str) -> None:
+def _buttons(ctx: Ctx, pt: Paint, shell: Loft, alphas: Sequence[float], y0: float, y1: float, n: int, color: str, *, scale: float = 1.) -> None:
     for a in alphas:
         if not visible(ctx, a, 0.25):
             continue
         for i in range(n):
             y = lerp(y0, y1, i / max(1, n - 1))
-            pt.dot(ctx.p(shell.point(a, y, 0.3)), 0.45, INK)
-            pt.dot(ctx.p(shell.point(a, y, 0.35)), 0.3, color)
+            pt.dot(ctx.p(shell.point(a, y, 0.3)), 0.45*scale, INK)
+            pt.dot(ctx.p(shell.point(a, y, 0.35)), 0.3*scale, color)
 
 
 # ---- the outer layer ---------------------------------------------------------------------------
@@ -1000,6 +1063,33 @@ def _utility_pocket(ctx: Ctx, pt: Paint, shell: Loft, center: float,
             surface_polyline(ctx,pt,body,points,light(face,.17),FINE*.53)
 
 
+def lab_patch_pocket(ctx, pt, shell, center, y0, y1, margin, color, *, tools=False):
+    """A raised open fabric pocket, optionally holding pen and vial shapes.
+
+    The entire pocket and its contents use the coat's object-space surface.
+    The pocket mouth covers the lower half of the tools.
+    """
+    fig=ctx.fig; k=fig.k
+    y1=min(y1,shell.bottom-.04*fig.T)
+    y0=max(y0,shell.top+.02*fig.T)
+    if y1<=y0:return
+    half=15. if tools else 20.
+    def shape(a,y):
+        w=half-3.*smoothstep(y1-.8*k,y1,y)
+        return min((w-abs(wrap180(a-center)))*.2,y-y0,y1-y,margin(a,y))
+    pocket=shell.shell(.30*k)
+    if tools:
+        for delta,height,col in ((-7.,.078*fig.T,fig.spec.outfit.lab_vial_color or '#aa74bb'),(1.,.103*fig.T,'#cc9b49'),(8.,.055*fig.T,'#4f7781')):
+            a=center+delta
+            if ctx.view.facing(a)>.15 and margin(a,y0)>0:
+                pts=[ctx.p(pocket.point(a+da,y,.15*k)) for da,y in ((-2.7,y0+.03*fig.T),(-2.7,y0-height),(2.7,y0-height),(2.7,y0+.03*fig.T))]
+                pt.region([pts],col,outline=FINE*.9)
+                pt.line([ctx.p(pocket.point(a-1.,y0-height+.35*k,.23*k)),ctx.p(pocket.point(a-1.,y0-.25*k,.23*k))],light(col,.45),FINE*.75)
+    pt.region(loft_region(ctx.view,pocket,y0,y1,shape),light(color,.035),outline=FINE*.86)
+    surface_polyline(ctx,pt,pocket,[(center+lerp(-half+1.,half-1.,i/24),y0+.2*k) for i in range(25) if margin(center+lerp(-half+1.,half-1.,i/24),y0)>0],shade(color,.35),FINE*.92)
+    surface_polyline(ctx,pt,pocket,[(center+lerp(-half+4.,half-4.,i/24),y1-.38*k) for i in range(25) if margin(center+lerp(-half+4.,half-4.,i/24),y1-.38*k)>0],shade(color,.22),FINE*.6)
+
+
 def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
     """Paint each skirt piece on its own leg track, including its pocket."""
     fig, o = ctx.fig, ctx.fig.spec.outfit
@@ -1020,6 +1110,9 @@ def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
             polys=loft_region(ctx.view,surface,y0,y1,all_of(pocket,half),solid=False)
             pt.region(polys,light(o.outer_color,.09),outline=FINE*.8)
             surface_polyline(ctx,pt,surface,[(center-12.,y0+.021*fig.T),(center+12.,y0+.021*fig.T)],contrast,FINE*.8)
+    if o.outer == "coat" and o.outer_finish == "lab_coat":
+        m = all_of(half,margin) if margin else half
+        lab_patch_pocket(ctx,pt,shell,sign*52.,top+.07*fig.T,top+.31*fig.T,m,o.outer_color)
     if o.outer == "coat" and o.outer_cut == "workwear" and o.outer_finish == "utility":
         # Each gusseted pocket belongs to its own articulated coat lobe.
         y0 = fig.y_belt + .11*(hem-fig.y_belt)
@@ -1438,7 +1531,7 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
         from .suit import frock_opening
         edge = frock_opening(fig, lo, sweep=frock_sweep)
     else:
-        edge = opening_edge(fig, lo, 16., 0.)
+        edge = opening_edge(fig, lo, 16.+o.outer_open_angle, 0.)
     def open_edge(y):
         if not tailored:
             return edge(y) + 25.*smoothstep(top, hem, y)
@@ -1481,6 +1574,31 @@ def open_hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, col
             else:
                 shaded_region(ctx, pt, lo, top, hem, color, margin,
                               ink=False, lit=True, shade_frac=.12)
+        if o.outer_stain_color and o.outer_stain_amount > 0 and near:
+            # The stains are material markings on this panel, not decals
+            # painted over the character in screen coordinates. Fixed seed
+            # positions preserve their continuity through a turnaround.
+            import random
+            rng=random.Random(fig.spec.seed+int(center+180)*37)
+            count=max(1,round(14*o.outer_stain_amount))
+            for _ in range(count):
+                az=rng.uniform(34.,86.)*side if front else rng.uniform(125.,235.)
+                yy=lerp(top,hem,rng.uniform(.52,.93))
+                rx=rng.uniform(1.5,7.5)*(.65+.35*o.outer_stain_amount)
+                ry=rng.uniform(.012,.045)*fig.T
+                phase=rng.uniform(0.,6.283)
+                def stain(a,y):
+                    u=wrap180(a-az)/rx; v=(y-yy)/ry
+                    theta=math.atan2(v,u)
+                    rim=1.+.13*math.sin(3*theta+phase)+.08*math.cos(5*theta-phase)
+                    return min(margin(a,y),rim-u*u-v*v)
+                pt.flat(loft_region(ctx.view,lo,max(top,yy-1.2*ry),min(hem,yy+1.2*ry),stain,step=max(.14,ry/5)),
+                        mix(color,o.outer_stain_color,rng.uniform(.36,.68)))
+        if o.outer_finish == "lab_coat" and front and near:
+            # Open sewn patch pockets stay on their actual moving coat panel.
+            lab_patch_pocket(ctx,pt,lo,side*52.,top+.07*fig.T,top+.31*fig.T,margin,color)
+        if o.outer_finish == "lab_coat" and not front and near:
+            surface_polyline(ctx,pt,lo,[(180.,lerp(top+.02*fig.T,hem-.02*fig.T,i/24)) for i in range(25)],shade(color,.28),FINE*.8)
         if o.outer_finish in ("piped", "formal_piped"):
             # The visible hem stripe is a narrow band of cloth, not a
             # straight screen-space segment spanning the opening.
@@ -1658,7 +1776,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float], *, frock_sweep=0.) -> List[Par
         if workwear:
             half, lapel = 14.0, 32.0
         if o.outer_drape == "open_hanging":
-            half, lapel = 16.0, 28.0
+            half, lapel = 16.0+o.outer_open_angle, 28.0+.25*o.outer_open_angle
         if not o.outer_open and o.outer != "vest":
             half, lapel = 0.0, 18.0 if o.outer != "cardigan" else 12.0
         edge = opening_edge(fig, shell, half, lapel)
@@ -1699,6 +1817,9 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float], *, frock_sweep=0.) -> List[Par
             _buttons(ctx, pt, shell, [-(half + 2.5)], fig.y_chest + 0.05 * T, torso_bottom - 0.04 * T, 4, light(col, 0.4))
         open_lower = (o.outer_open or o.outer == "vest") and o.outer != "robe"
         # The lower panels use the same opening width as the torso.
+    if o.outer_finish == "lab_coat" and edge is not None:
+        lab_patch_pocket(ctx,pt,shell,-47.*ctx.view.lateral,fig.y_chest+.015*T,fig.y_chest+.15*T,opening(edge),col,
+                         tools=o.pocket_contents == "lab_tools")
     if not formal and not frock:
         _outer_finish(ctx,pt,shell,top,torso_bottom,edge)
     out.append(Part("torso__outer", "torso", 33.0, pt.els, "Outer", feature=feature))
@@ -2491,6 +2612,8 @@ def accessory_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         shaded_region(ctx, pt, ends.shell(0.3), fig.y_nb, fig.y_chest + 0.02 * T, shade(col, 0.1), lambda a, y: (6.0 - abs(wrap180(a) + 7.0)) * 0.3)
         shaded_region(ctx, pt, ring, ring.top, ring.bottom, col)
         out.append(Part("torso__scarf", "torso", 34.0, pt.els, "Scarf", feature="acc:scarf"))
+    if "neck_goggles" in o.accessories:
+        out += neck_goggles(ctx,zmap)
     if "bow_tie" in o.accessories:
         out += _bow_tie(ctx, zmap)
     if "webbing" in o.accessories:
@@ -2511,6 +2634,49 @@ def accessory_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         if pt.els:
             out.append(Part("torso__dog_tags", "torso", zmap["torso"] + LAYER["top"] + 0.08, pt.els, "Dog tags", feature="acc:dog_tags"))
     return out
+
+
+def neck_goggles(ctx: Ctx, zmap: Dict[str,float]) -> List[Part]:
+    """Protective goggles on an adjustable strap at the neck. Both lenses
+    are projected from one torso surface and move with the torso bone.
+    """
+    fig,o=ctx.fig,ctx.fig.spec.outfit
+    T,k=fig.T,fig.k
+    shell=outer_shell(ctx) if o.outer!="none" else fitted_top(ctx)[1]
+    shell=shell.shell(.60*k)
+    y=fig.y_nb+.124*T
+    metal=o.accent_color
+    leather=o.glove_color or o.shoe_color
+    pt=ctx.new()
+    def strap_y(a): return fig.y_nb+.025*T+.080*T*max(0.,math.cos(math.radians(a)))
+    shaded_region(ctx,pt,shell,fig.y_nb-.015*T,y+.022*T,leather,
+                  lambda a,yy:.018*T-abs(yy-strap_y(a)),lit=True)
+    from .geometry import ellipse3
+    surface_polyline(ctx,pt,shell,[(-12.,y),(0.,y-.018*T),(12.,y)],metal,FINE*3.)
+    # Separate lens cylinders rather than elliptical decals on the shirt.
+    # Project the actual rim planes; the rear rim remains visible edge-on.
+    for angle in sorted((-19.,19.),key=lambda a:ctx.view.depth(shell.point(a,y))):
+        rad=math.radians(angle)
+        normal=(math.sin(rad),-.10,math.cos(rad))
+        axis=(math.cos(rad),0.,-math.sin(rad))
+        down=(.10*math.sin(rad),1.,.10*math.cos(rad))
+        origin=shell.point(angle,y,.27*k)
+        front=add3(origin,scale3(normal,1.50*k))
+        radius=.080*T
+        if ctx.view.facing(angle)<-.02:
+            continue
+        def rim(c,r):return [ctx.p(q) for q in ellipse3(c,axis,down,r,r*.94,n=40)]
+        back=rim(origin,radius*1.05)
+        outer=rim(front,radius*1.05)
+        pt.region([hull(back+outer)],shade(leather,.20),outline=FINE*.65,smooth=True)
+        if ctx.view.facing(angle)>.04:
+            pt.region([outer],metal,outline=FINE*.45,smooth=True)
+            pt.flat([rim(front,radius*.80)],shade(metal,.48),smooth=True)
+            pt.flat([rim(front,radius*.70)],'#595069',smooth=True)
+            highlight=[ctx.p(add3(front,add3(scale3(axis,radius*x),scale3(down,radius*y))))
+                       for x,y in ((-.46,-.32),(-.20,-.48),(.20,-.51),(.44,-.37))]
+            pt.line(highlight,'#d4bdc3',FINE*.76,smooth=True)
+    return [Part('torso__neck_goggles','torso',35.2,pt.els,'Protective neck goggles',feature='acc:neck_goggles')]
 
 
 def _bow_tie(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:

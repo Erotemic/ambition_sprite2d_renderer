@@ -77,7 +77,11 @@ def one_sided(spec: CharacterSpec) -> bool:
     hair_cuts = {spec.hair.style, *(v.split(":", 1)[1] for v in spec.outfit.wardrobe if v.startswith("hair:"))}
     handed_hair = (spec.head.species == "human" and face_construction(spec) == "smooth"
                    and bool(hair_cuts & ASYMMETRIC))
-    return (handed_hair or ((spec.outfit.outer == "coat" or "outer:coat" in spec.outfit.wardrobe)
+    from .face import expression_palette
+    handed_grin = bool(spec.face.expression_profile and any(
+        e.grin_width_skew or e.grin_open_skew
+        for e in expression_palette(spec.face.expression_profile).values()))
+    return (handed_hair or handed_grin or bool(spec.face.brow_asymmetry) or (spec.outfit.outer == "coat" and spec.outfit.outer_finish == "lab_coat") or (spec.outfit.sleeve_band_side in ("left", "right") and bool(spec.outfit.sleeve_band_color)) or ((spec.outfit.outer == "coat" or "outer:coat" in spec.outfit.wardrobe)
                             and spec.outfit.outer_cut == "workwear" and spec.outfit.outer_finish == "utility") or spec.outfit.outer == "kimono" or (spec.hair.style == "nihongami" and spec.hair.ornaments > 0)
             or overlay_one_sided(getattr(spec, "overlay", "")))
 
