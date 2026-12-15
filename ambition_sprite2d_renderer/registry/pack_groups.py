@@ -53,6 +53,7 @@ _UNTRIMMED = (
     "ninja_shadow_oni_leader_strike_fx",
     "alice_strike_fx",
     "bob_strike_fx",
+    "fia_strike_fx",
     "oiler_strike_fx",
     "oiler_buff_strike_fx",
     "perfect_cellular_automaton_strike_fx",

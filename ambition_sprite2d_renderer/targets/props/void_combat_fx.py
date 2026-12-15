@@ -1,0 +1,88 @@
+"""Reusable one-shot Void release effects for authored move-event cues.
+
+These are independent sprites, never baked into the actor and never part of
+collision. Centered local origin; the existing FxRequest handles placement,
+rotation, scale and follow behavior. All rows end transparent.
+"""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from ...authoring.fx_motion import Effect, fade, particles, polar
+from ...authoring.rig import smoothstep
+from ...authoring.sheet_build import build_sheet
+from ._void_combat_art import WHITE, BLACK, blade, facet, broken_ring, compression, fragment_spray
+
+TARGET_NAME='void_combat_fx'
+FRAME_SIZE=(160,160)
+ORIGIN=(80.,80.)
+ROWS=[('void_compression_burst',9,30),('void_collapse_ring',11,35),('void_lift_jet',10,30)]
+FX={'cue_family':'void_combat','residency':'Core','fade':'InItsFrames'}
+SHEET_FILES=tuple(f'{TARGET_NAME}{s}' for s in ('_spritesheet.png','_spritesheet.yaml','_spritesheet.ron','_actor.ron'))
+ACTOR_METADATA={
+    'actor':{'character_id':'fx_void_combat_fx','display_name':'Void Combat Releases'},
+    'body':{'body_plan':'Effect','body_kind':'Burst','mass_class':'Light',
+            'locomotion_hint':'Stationary','traits':['fx','void','overlay']},
+    'brain':{'default_preset':'stand_still'},'actions':{'default_preset':'peaceful'},
+    'animation_bindings':{'default':{'animation':ROWS[0][0],'events':[]}},
+    'sockets':{'origin':{'source':f'{TARGET_NAME}.geometry','point':{'x':80.,'y':80.}}},
+    'tags':['fx','void','overlay'],
+}
+
+
+def render_frame(row,i,n):
+    p=i/max(1,n-1); c=Effect(FRAME_SIZE,scale=3)
+    if p>=1:return c.finish()
+    x,y=ORIGIN; q=smoothstep(p)
+    if row=='void_compression_burst':
+        # An energy punch releases a compressed, directional spatial shell.
+        compression(c,ORIGIN,p,radius=36.,aspect=.82)
+        broken_ring(c,ORIGIN,22+34*q,18+23*q,p*.65,fade(p,.18,.90),
+                    angle=.24,width=2.9*(1-.67*p),segments=4)
+        fragment_spray(c,ORIGIN,p,radius=64.,count=16,seed=293)
+    elif row=='void_collapse_ring':
+        # The ground slam spreads sideways, then fissures lift off the ring.
+        a=fade(p,.23,.96)
+        rx=20+47*q; ry=6+10*q
+        broken_ring(c,ORIGIN,rx,ry,.16*p,a,width=3*(1-.7*p),segments=5)
+        broken_ring(c,ORIGIN,rx*.69,ry*.68,-.35*p,a*.75,width=1.6,segments=3)
+        c.glow(ORIGIN,rx,WHITE,.28*a,aspect=.25)
+        for j,part in enumerate(particles(178,9)):
+            sx=(-1,1)[j%2]; root=(x+sx*(10+part.tone*rx*.74),y+3)
+            height=(18+37*part.speed)*(1-.43*q)
+            pts=[root,(root[0]+sx*4,y-height*.45),(root[0]+sx*(7+part.size*7),y-height)]
+            w=(3+4*part.size)*(1-.73*p)
+            blade(c,pts,[.2,w,.02],fade(p,.15,.73))
+        fragment_spray(c,ORIGIN,p,radius=60.,aspect=.34,count=14,seed=318,upward=True)
+    elif row=='void_lift_jet':
+        # Recovery launch: field erupts BELOW her feet. No attack volume is
+        # implied by this art. No persistent light behind a moving actor.
+        a=fade(p,.12,.92)
+        c.glow((x,y+11),44.,WHITE,.32*a,aspect=1.35)
+        for j,part in enumerate(particles(881,8)):
+            sx=(-1,1)[j%2]; off=sx*(3+part.tone*26)
+            top=(x+off*.52,y-9+9*q)
+            bottom=(x+off*(1.3+.2*p),y+25+29*part.speed*q+14*part.speed)
+            pts=[top,(x+off*.72,y+17+10*q),bottom]
+            w=(3.4+4*part.size)*(1-.7*p)
+            blade(c,pts,[.1,w,.02],a)
+        broken_ring(c,(x,y+2),15+27*q,5+8*q,.4*p,a*.9,width=2.4*(1-.65*p))
+        for j,part in enumerate(particles(902,11)):
+            at=(x+(-1,1)[j%2]*(12+part.tone*37)*(.6+.4*q),y+8+49*q*part.speed)
+            l=(7+6*part.size)*(1-.64*p)
+            facet(c,at,math.pi/2+part.spin*.15,l,l*.22,a,hollow=j%3==0)
+    else:raise ValueError(row)
+    return c.finish()
+
+
+def _frame_meta(row,i,n):
+    return {'anchors':{'origin':{'x':80.,'y':80.},'core':{'x':80.,'y':80.}},
+            'effect':{'kind':row,'progress':round(i/max(1,n-1),4)}}
+
+
+def render(out_dir,**opts):
+    del opts
+    out=build_sheet(target=TARGET_NAME,fx=FX,rows=ROWS,render_fn=render_frame,
+                    out_dir=Path(out_dir),frame_size=FRAME_SIZE,frame_meta_fn=_frame_meta,
+                    auto_crop=False,actor_metadata=ACTOR_METADATA)
+    return [out[k] for k in ('canonical','canonical_transparent','spritesheet','yaml','ron','actor','preview')]
