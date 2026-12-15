@@ -24,7 +24,14 @@ LIGHT = '#d3d58a'
 MID = '#939d4d'
 DARK = '#69753d'
 INK = '#302c26'
-CLOTH = '#86696f'
+# Castle Godwin's standard uniform palette, from fascist_enforcer.
+CLOTH = '#626e5c'
+CLOTH_DARK = '#424c40'
+CLOTH_LIGHT = '#88947e'
+TROUSERS = '#5a6456'
+BOOT = '#322e36'
+COLLAR = '#303e34'
+METAL = '#c4c2ba'
 ROWS = (*sheets.TOWNSFOLK_ROWS, 'talk_afraid', 'talk_sad', 'talk_happy', 'think')
 
 
@@ -35,15 +42,17 @@ def character_spec():
                   age=.25, open_hand_roll='natural', rest_hand_style='graceful'),
         face=Face(eye_shape='almond', jaw='pointed'), hair=Hair(style='bald'),
         palette=Palette(skin=SKIN, hair=MID, eyes='#41372d'),
-        outfit=Outfit(top='shirt', sleeves='rolled', neckline='collar', top_color=CLOTH,
-                      top_fit='regular', outer='none', bottom='trousers', bottom_color=CLOTH,
-                      fit='baggy', shoes='boots', shoe_style='chunky', shoe_color='#563b32',
-                      accent_color='#a78a65', accessories=['belt'], sleeve_joint_ink='continuous')))
+        outfit=Outfit(top='tunic', sleeves='long', neckline='crew', top_color=CLOTH,
+                      top_fit='regular', tunic_extension=0.0, outer='none',
+                      bottom='trousers', bottom_color=TROUSERS,
+                      fit='baggy', shoes='boots', shoe_style='chunky', shoe_color=BOOT,
+                      accent_color=METAL, accessories=['belt'], sleeve_joint_ink='continuous')))
 
 
 ACTOR_METADATA = sheets.actor_metadata(character_spec(), character_id='npc_floyd',
     description='A quiet green-skinned extraterrestrial technician with swept-back cranial ridges. '
-                'He works for Dr. Strangecharm at Castle Godwin and wants stable employment, not prestige.')
+                'He wears the Castle Godwin staff uniform and works for Dr. Strangecharm. '
+                'He wants stable employment, not prestige.')
 ACTOR_METADATA['body']['traits'] += ['alien', 'castle_godwin', 'story']
 ACTOR_METADATA['tags'] += ['alien', 'castle_godwin', 'story']
 ACTOR_METADATA['brain']['default_preset'] = 'stand_still'
@@ -222,60 +231,105 @@ def head_parts(ctx, parts, joints):
     return out
 
 
-def uniform_details(ctx,zmap):
-    # Both chest pockets are attached to the shirt surface. Their placement
-    # is symmetric; the badge and pens keep their body side in mirrored art.
-    _,shell=fitted_top(ctx)
-    f=ctx.fig
-    pt=ctx.new()
+def uniform_details(ctx, zmap):
+    """Godwin technician's tunic, with the existing faction's single armband.
+
+    Use the same colors and fictional emblem as the Enforcer, but no cap,
+    combat cross-strap, gloves or officer rank. Badge and pens remain staff
+    equipment. All details ride the garment surface or the arm bone.
+    """
+    from math import cos, sin, radians, pi
+    from ...evil_faction_mark import mark_points
+    from ...chargen.drawkit import SIDES, shaded_region, surface_polyline
+    from ...chargen.geometry import lerp, add3, scale3
+    from ...chargen.limbs import arm_profile
+    from ...chargen.wear import _sleeve_profile, _sleeve_fabric
+
+    fit, shell = fitted_top(ctx)
+    f, T, k = ctx.fig, ctx.fig.T, ctx.fig.k
+    pt = ctx.new()
     def project(a,y):
-        return ctx.p(shell.point(a*ctx.view.lateral,y,.34))
+        return ctx.p(shell.point(a*ctx.view.lateral,y,.34*k))
     def region(a0,a1,y0,y1,col,ink=True):
-        pt.region([[project(a0,y0),project(a1,y0),project(a1,y1),project(a0,y1)]],col,ink=ink,outline=.33)
-    y=f.y_chest+f.T*.055
+        pt.region([[project(a0,y0),project(a1,y0),project(a1,y1),project(a0,y1)]],col,ink=ink,outline=.30)
+    def pocket(a,y,h):
+        region(a-15,a+15,y,y+h,CLOTH_DARK)
+        region(a-13,a+13,y+.015*T,y+h-.012*T,CLOTH,False)
+        pts=[project(a-16,y-.012*T),project(a+16,y-.012*T),
+             project(a+15,y+.039*T),project(a,y+.058*T),project(a-15,y+.039*T)]
+        pt.region([pts],CLOTH_LIGHT,outline=.23)
+        pt.dot(project(a,y+.032*T),.38*k,METAL)
+    # Four tunic pockets, each projected onto the cloth rather than floating.
+    y=f.y_chest+.045*T
     for side in (-1,1):
         a=side*34
-        if ctx.view.facing(a*ctx.view.lateral)<.25:
+        if ctx.view.facing(a*ctx.view.lateral)<.28:
             continue
-        region(a-13,a+13,y,y+f.T*.16,'#74575f')
-        region(a-14,a+14,y-f.T*.018,y+f.T*.035,'#a18183')
-        pt.line([project(a-10,y+f.T*.125),project(a+10,y+f.T*.125)],'#b09292',.37,smooth=False)
+        pocket(a,y,.16*T)
+        pocket(a,f.y_belt+.075*T,.13*T)
         if side==1:
-            # Small off-white staff pass with a bronze clip; no insignia.
-            region(a-10,a+10,y+f.T*.025,y+f.T*.17,'#e7dcc3')
-            region(a-3,a+3,y-f.T*.016,y+f.T*.023,'#a78a65')
-            pt.line([project(a-6,y+f.T*.105),project(a+6,y+f.T*.105)],'#78675c',.52,smooth=False)
-            pt.line([project(a-6,y+f.T*.135),project(a+3,y+f.T*.135)],'#78675c',.4,smooth=False)
+            region(a-9,a+9,y+.020*T,y+.165*T,'#e7dcc3')
+            region(a-3,a+3,y-.018*T,y+.023*T,METAL)
+            pt.line([project(a-5,y+.096*T),project(a+5,y+.096*T)],'#78675c',.42,smooth=False)
+            pt.line([project(a-5,y+.126*T),project(a+3,y+.126*T)],'#78675c',.38,smooth=False)
         else:
             for offset,color in ((-5,'#5988a2'),(5,'#a55253')):
-                region(a+offset-2,a+offset+2,y-f.T*.07,y+f.T*.025,color)
-    out = [Part('floyd_chest_pockets','torso',32.8,pt.els,'Work pockets and staff pass')] if pt.els else []
-    # Utility pockets are fixed to the thigh bones, not to the pelvis.
-    from ...chargen.limbs import thigh_profile
-    from ...chargen.drawkit import SIDES
-    from ...chargen.geometry import lerp, add3, scale3
-    import math
+                region(a+offset-2,a+offset+2,y-.07*T,y+.025*T,color)
+    # The stand-collar tunic closes down the front with dull metal buttons.
+    surface_polyline(ctx,pt,shell,[(0.,f.y_nb+.07*T),(0.,f.y_belt-.05*T)],CLOTH_DARK,.42)
+    surface_polyline(ctx,pt,shell,[(0.,f.y_belt+.055*T),(0.,f.y_crotch-.025*T)],CLOTH_DARK,.42)
+    if ctx.view.facing(0.)>.27:
+        for q in (.13,.26,.39,.52):
+            yy=f.y_nb+q*T
+            if yy<f.y_belt-.06*T:
+                pt.dot(project(0.,yy),.45*k,METAL)
+        # Plain rectangular buckle, not an officer's gold clasp.
+        yy=f.y_belt
+        pt.region([[project(-8,yy-.033*T),project(8,yy-.033*T),
+                    project(8,yy+.033*T),project(-8,yy+.033*T)]],METAL,outline=.24)
+    out=[Part('floyd_tunic_details','torso',33.4,pt.els,'Tunic pockets, staff pass, buttons and buckle')]
+    # The standing collar sits around the base of the neck, clear of the
+    # original, nose-less head. Keep the skin visible above it.
+    neck=f.neck.shell(.65*k)
+    y0=max(neck.top, f.y_nb-3.8*k)
+    y1=min(neck.bottom,f.y_nb+.2*k)
+    if y1>y0:
+        pt=ctx.new()
+        shaded_region(ctx,pt,neck,y0,y1,COLLAR,lit=True,shade_frac=.12)
+        surface_polyline(ctx,pt,neck,[(a,y0+.35*k) for a in range(-180,181,5)],CLOTH_LIGHT,.25)
+        if ctx.view.facing(0.)>.28:
+            surface_polyline(ctx,pt,neck,[(0.,y0+.35*k),(0.,y1-.3*k)],CLOTH_DARK,.35)
+        out.append(Part('floyd_stand_collar','torso',34.0,pt.els,'Dark uniform stand collar'))
+
+    # One red band on the anatomical LEFT arm. The opposite-facing rig
+    # swaps its construction side before the renderer flips the image.
     for depth,side,sgn in SIDES:
-        profile = replace(thigh_profile(f,side).shell(1.6,2.6), cloth='trousers', trouser_fullness=.75*f.k)
-        lateral,forward = profile.frame
-        # The pocket is on the outward/front face. The side signs describe
-        # the local anatomy and the view decides which one is visible.
-        center = sgn*52
-        if ctx.view.facing(center) < .26:
+        if sgn != ctx.view.lateral:
             continue
-        pocket = ctx.new()
-        def at(t,a):
-            ang=math.radians(a)
-            base=tuple(lerp(x,y,t) for x,y in zip(profile.a,profile.b))
-            r,d=profile.radii(t)
-            return ctx.p(add3(add3(base,scale3(lateral,(r+.22)*math.sin(ang))),scale3(forward,(d+.22)*math.cos(ang))))
-        def panel(t0,t1,c,w,color):
-            pocket.region([[at(t0,c-w),at(t0,c+w),at(t1,c+w),at(t1,c-w)]],color,outline=.32)
-        panel(.22,.64,center,27,'#755960')
-        panel(.20,.29,center,29,'#a18284')
-        pocket.line([at(.55,center-20),at(.57,center+20)],'#ad8d90',.35,smooth=False)
-        bone=f'{depth}_leg_u'
-        out.append(Part(f'floyd_{depth}_cargo_pocket',bone,zmap[bone]+2.4,pocket.els,'Cargo pocket'))
+        sleeve=_sleeve_profile(arm_profile(f,side,True),f,fit.sleeve_add,
+                               fit.sleeve_wide,_sleeve_fabric(f,'top')).shell(.20*k,.20*k)
+        lo,hi=.28,.51
+        pt=ctx.new()
+        band=sleeve.outline(ctx.view,lo,hi,round_a=False,round_b=False)
+        pt.region([band.polygon],'#b82428',outline=.36)
+        pt.line(sleeve.outline(ctx.view,lo,lo+.035,round_a=False,round_b=False).end_cap,'#d75655',.26,smooth=False)
+        # The same existing fictional Compressed mark as on Godwin's banners.
+        # Put the roundel on the forward-outward side of this sleeve. On a
+        # hidden or grazing face omit it, not the band itself.
+        center=sgn*65.
+        if ctx.view.facing(center)>.34:
+            lateral,forward=sleeve.frame
+            def at(x,y):
+                t=(lo+hi)/2+y*.084
+                ang=radians(center+sgn*x*22.)
+                base=tuple(lerp(a,b,t) for a,b in zip(sleeve.a,sleeve.b))
+                r,d=sleeve.radii(t)
+                return ctx.p(add3(add3(base,scale3(lateral,(r+.16*k)*sin(ang))),scale3(forward,(d+.16*k)*cos(ang))))
+            disc=[at(cos(i*2*pi/40),sin(i*2*pi/40)) for i in range(40)]
+            pt.region([disc],'#f6f4ee',outline=.24)
+            pt.flat([[at(x,y) for x,y in mark_points((0.,0.),.78)]],'#161418',smooth=False)
+        bone=f'{depth}_arm_u'
+        out.append(Part('floyd_faction_armband',bone,zmap[bone]+.75,pt.els,'Godwin faction armband'))
     return out
 
 
