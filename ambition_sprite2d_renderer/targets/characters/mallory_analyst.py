@@ -20,9 +20,15 @@ def motion_library(spec):
     f=build(spec)
     # Standing, walking and the grounded actions in 3/4; attacks, dash and
     # air side-on (chargen.motion.THREE_QUARTER_GROUNDED).
-    return three_quarter_grounded(combat.add_moves(f,social_library(f)))
+    lib=combat.add_moves(f,social_library(f))
+    # Her arrival back from Malice or Heart of Gold (`transform`, played when
+    # she wears this look again).
+    from ...chargen.motion import Kit
+    from . import _mallory_power_fx as power_fx
+    lib['transform']=power_fx.settle_clip(lib,Kit(f))
+    return three_quarter_grounded(lib)
 
-ROWS=combat.rows(motion_library(character_spec()),(*sheets.TOWNSFOLK_ROWS,'talk_happy','talk_angry','think'))
+ROWS=combat.rows(motion_library(character_spec()),(*sheets.TOWNSFOLK_ROWS,'talk_happy','talk_angry','think','transform'))
 ACTOR_METADATA=sheets.actor_metadata(character_spec(),character_id='npc_mallory',description='Mallory, the calculating analyst in her base form.')
 ACTOR_METADATA['brain']['default_preset']='patrol_peaceful'
 ACTOR_METADATA['actions']['default_preset']='bare_hands'

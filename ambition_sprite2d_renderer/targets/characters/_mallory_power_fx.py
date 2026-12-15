@@ -228,6 +228,23 @@ def transform_clip(look, lib, kit):
                 [(0.,pose(0)),(release-.11,pose(.10)),(release,pose(.78)),
                  (release+.10,pose(1.)),(.82,pose(1.)),(1.,rest)],view='front_3q',category='social')
 
+def settle_clip(lib, kit):
+    """The way back to her own form: the reveal's open pose let go, the arms
+    coming down and the head lowering to her rest. Played on arrival in the
+    base look, so a detransform is a beat as a transform is."""
+    r,l='right','left'
+    def pose(g):
+        return kit.pose(rh=kit.hand(r,.32+.10*g,.36-.16*g,.15+.40*g,pole=(.65,.24,-.75)),
+                        lh=kit.hand(l,.32+.10*g,.36-.16*g,.15+.40*g,pole=(.65,.24,-.75)),
+                        head=(8.-18*g,0),lean=4.-8*g,face='determined' if g>.4 else 'sad',
+                        open_right=g,open_left=g,relaxed_right=1.-g,relaxed_left=1.-g,
+                        geometric_arm_depth=1.)
+    rest=lib['idle'].keys[0][1]
+    return Clip('transform',16,70,False,
+                [(0.,pose(1.)),(.22,pose(.85)),(.55,pose(.25)),(.78,pose(.05)),(1.,rest)],
+                view='front_3q',category='social')
+
+
 def add_energy(ctx, base_parts, look, trajectory):
     """Keep the authored attractor/crown; add animated rear and front art."""
     out=[]
