@@ -5,7 +5,7 @@ from random import Random
 
 from ...authoring.common_draw import Canvas
 from ...backgrounds.fantasy_landscape import oak, _leaf_mass, _limb
-from ._flat_scenery_art import flat_art
+from ._flat_scenery_art import flat_art, soft_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import contour_mask, clipped
 
@@ -396,4 +396,8 @@ GROUPS=(
 )
 ART={'fantasy_forest_'+name:flat_art(size,paint,material) for name,size,paint,material,role in GROUPS}
 ROLES={'fantasy_forest_'+name:role for name,size,paint,material,role in GROUPS}
+for name, radius in (("irregular_stand_distant", 19), ("irregular_stand_soft", 10), ("deep_stand_soft", 10)):
+    source = name.rsplit("_", 1)[0]
+    ART["fantasy_forest_" + name] = soft_art(ART["fantasy_forest_" + source], radius)
+    ROLES["fantasy_forest_" + name] = "backdrop"
 TARGETS=targets(ART)

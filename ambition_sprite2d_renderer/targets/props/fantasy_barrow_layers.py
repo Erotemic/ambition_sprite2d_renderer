@@ -10,7 +10,7 @@ from random import Random
 from PIL import Image
 
 from ...authoring.common_draw import Canvas
-from ._flat_scenery_art import flat_art
+from ._flat_scenery_art import flat_art, soft_art
 from ._incidental_prop_art import PropArt, targets
 from ._scenery_surface_art import clipped, contour_mask, tint
 
@@ -276,6 +276,8 @@ ART['fantasy_barrow_moor_mound']=PropArt((768,224),lambda:(earth_frame(True,1),)
 ROLES.update({'fantasy_barrow_moor_ground_tile':'middle','fantasy_barrow_moor_mound':'middle'})
 ART['fantasy_barrow_moor_ground_profile']=PropArt((1648,224),lambda:(moor_ground_profile_frame(1),),'soil')
 ROLES['fantasy_barrow_moor_ground_profile']='middle'
+ART['fantasy_barrow_bedrock_soft'] = soft_art(ART['fantasy_barrow_bedrock'], 8)
+ROLES['fantasy_barrow_bedrock_soft'] = 'backdrop'
 TARGETS=targets(ART)
 # Scene Composer uses this adapter for full-bleed tiles as well as padded cards.
 SCENE_ASSETS={name:{'size':spec.size} for name,spec in ART.items()}

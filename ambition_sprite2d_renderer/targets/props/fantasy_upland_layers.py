@@ -8,7 +8,7 @@ from math import sin, pi, cos
 from random import Random
 
 from ...authoring.common_draw import Canvas
-from ._flat_scenery_art import flat_art
+from ._flat_scenery_art import flat_art, soft_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import curve, contour_mask, clipped, tint
 
@@ -528,4 +528,7 @@ GROUPS=(
 )
 ART={'fantasy_upland_'+name:flat_art(size,paint,material) for name,size,paint,material,role in GROUPS}
 ROLES={'fantasy_upland_'+name:role for name,size,paint,material,role in GROUPS}
+for name, radius in (("snow_massif", 23), ("snow_saddle", 21), ("snow_horn", 12), ("snow_spires", 12)):
+    ART[f"fantasy_upland_{name}_soft"] = soft_art(ART["fantasy_upland_" + name], radius)
+    ROLES[f"fantasy_upland_{name}_soft"] = "backdrop"
 TARGETS=targets(ART)

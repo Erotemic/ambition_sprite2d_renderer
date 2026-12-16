@@ -11,7 +11,7 @@ from random import Random
 from PIL import ImageChops
 
 from ...authoring.common_draw import Canvas
-from ._flat_scenery_art import flat_art
+from ._flat_scenery_art import flat_art, soft_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import clipped, contour_mask, tint
 
@@ -187,4 +187,7 @@ GROUPS=(
 )
 ART={'fantasy_barrow_'+name:flat_art(size,painter,'stone') for name,size,painter,role in GROUPS}
 ROLES={'fantasy_barrow_'+name:role for name,size,painter,role in GROUPS}
+for name, radius in (("shale_face", 21), ("fault_face", 21), ("fractured_rift", 13)):
+    ART[f"fantasy_barrow_{name}_soft"] = soft_art(ART["fantasy_barrow_" + name], radius)
+    ROLES[f"fantasy_barrow_{name}_soft"] = "backdrop"
 TARGETS=targets(ART)
