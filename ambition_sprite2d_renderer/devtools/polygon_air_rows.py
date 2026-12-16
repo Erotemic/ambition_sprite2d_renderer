@@ -72,9 +72,9 @@ def _tuck(spin: float, curl: float = 53) -> Dict[str, float]:
                         (-124, 138, -27), (-108, 132, -42))
 
 
-def double_jump() -> None:
-    lift = _tumble_pose(8, (4, -9), (-120, -5, 30), (-69, -26),
-                        (-63, 95, -34), (21, 22, -12))
+def double_jump_fall() -> None:
+    lift = _tumble_pose(0, (4, -9), (-120, -5, 30), (-69, -26),
+                        (-37, 62, -26), (21, 22, -12))
     fold = _tumble_pose(52, (27, 10), (-64, -23, 104), (-44, -52),
                         (-98, 131, -27), (-65, 99, -33))
     opening = _tumble_pose(303, (19, 4), (-78, -6, 74), (66, -38),
@@ -82,7 +82,7 @@ def double_jump() -> None:
     recover = _tumble_pose(339, (6, -3), (-103, 9, 23), (86, -35),
                            (-27, 46, -17), (-4, 24, -11))
     balance = {**_fall_pose(0.0), "pelvis": 358}
-    _tumble("double_jump", 34, [
+    _tumble("double_jump_fall", 28, [
         lift, {**lift, "pelvis": 24, "far_leg_u": -13}, fold, _tuck(111, 46), _tuck(176),
         _tuck(235), _tuck(274, 40), opening, recover, balance,
     ], "Lift the leading knee. Tuck at the hips and open the legs and arms for descent.")
@@ -209,7 +209,7 @@ def land_hard() -> None:
 
 
 def main() -> None:
-    for write in (double_jump, ground_rolls, fall, land_recovery, land_light, land_hard):
+    for write in (double_jump_fall, ground_rolls, fall, land_recovery, land_light, land_hard):
         write()
 
 

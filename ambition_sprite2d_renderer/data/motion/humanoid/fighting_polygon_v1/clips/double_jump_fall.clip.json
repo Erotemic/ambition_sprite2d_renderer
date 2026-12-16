@@ -1,15 +1,15 @@
 {
   "schema": "ambition-clip-v1",
-  "id": "double_jump",
+  "id": "double_jump_fall",
   "loop": false,
-  "duration_s": 0.34,
+  "duration_s": 0.28,
   "sampling": {
     "frame_count": 10,
-    "frame_duration_ms": 34
+    "frame_duration_ms": 28
   },
   "source": {
     "kind": "authored",
-    "clip": "double_jump",
+    "clip": "double_jump_fall",
     "note": "Lift the leading knee. Tuck at the hips and open the legs and arms for descent. Written by devtools/polygon_air_rows.py; edit it, not this file."
   },
   "pose_keys": [
@@ -52,16 +52,16 @@
             "rotation_deg": -120
           },
           "near_leg_foot": {
-            "rotation_deg": -34
+            "rotation_deg": -26
           },
           "near_leg_l": {
-            "rotation_deg": 95
+            "rotation_deg": 62
           },
           "near_leg_u": {
-            "rotation_deg": -63
+            "rotation_deg": -37
           },
           "pelvis": {
-            "rotation_deg": 8
+            "rotation_deg": 0
           },
           "torso": {
             "rotation_deg": 4
@@ -70,7 +70,7 @@
       }
     },
     {
-      "at_s": 0.034,
+      "at_s": 0.028,
       "frame": 1,
       "state": {
         "root": {
@@ -108,13 +108,13 @@
             "rotation_deg": -120
           },
           "near_leg_foot": {
-            "rotation_deg": -34
+            "rotation_deg": -26
           },
           "near_leg_l": {
-            "rotation_deg": 95
+            "rotation_deg": 62
           },
           "near_leg_u": {
-            "rotation_deg": -63
+            "rotation_deg": -37
           },
           "pelvis": {
             "rotation_deg": 24
@@ -126,7 +126,7 @@
       }
     },
     {
-      "at_s": 0.068,
+      "at_s": 0.056,
       "frame": 2,
       "state": {
         "root": {
@@ -182,7 +182,7 @@
       }
     },
     {
-      "at_s": 0.102,
+      "at_s": 0.084,
       "frame": 3,
       "state": {
         "root": {
@@ -238,7 +238,7 @@
       }
     },
     {
-      "at_s": 0.136,
+      "at_s": 0.112,
       "frame": 4,
       "state": {
         "root": {
@@ -294,7 +294,7 @@
       }
     },
     {
-      "at_s": 0.17,
+      "at_s": 0.14,
       "frame": 5,
       "state": {
         "root": {
@@ -350,7 +350,7 @@
       }
     },
     {
-      "at_s": 0.204,
+      "at_s": 0.168,
       "frame": 6,
       "state": {
         "root": {
@@ -406,7 +406,7 @@
       }
     },
     {
-      "at_s": 0.238,
+      "at_s": 0.196,
       "frame": 7,
       "state": {
         "root": {
@@ -462,7 +462,7 @@
       }
     },
     {
-      "at_s": 0.272,
+      "at_s": 0.224,
       "frame": 8,
       "state": {
         "root": {
@@ -518,7 +518,7 @@
       }
     },
     {
-      "at_s": 0.306,
+      "at_s": 0.252,
       "frame": 9,
       "state": {
         "root": {
