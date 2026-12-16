@@ -17,6 +17,7 @@
   let spec = null;              // the current spec, as the server completed it
   let face = "neutral";
   let seq = 0, timer = 0;
+  let activeTab = "views", viewsNeedDraw = false;
 
   // ---- talking to the server -------------------------------------------------------
   async function api(path, body) {
@@ -176,8 +177,14 @@
   async function draw() {
     clearTimeout(timer);
     const mine = ++seq;
-    $("views").classList.add("busy");
     syncTop(); remember(); markPose();
+    viewsNeedDraw = true;
+    if (activeTab !== "views") {
+      $("views").classList.remove("busy");
+      return;
+    }
+    $("views").classList.add("busy");
+    viewsNeedDraw = false;
     try {
       const res = await busy("drawing eight views", () => api("/api/views", { spec, face }));
       if (mine !== seq) return;
@@ -188,7 +195,9 @@
       $("views").innerHTML = EIGHT.map(([k, m]) => `<div class="tile"><div class="img"><img src="${svgUrl(res.views[k])}" alt="${esc(label[k])}"${m ? ' class="mirror"' : ""}></div>
         <div class="cap"><span>${esc(label[k])}${m ? " ⇋" : ""}</span><span>${m ? "mirrored" : `yaw ${S.views.find((v) => v.key === k).yaw}°`}</span></div></div>`).join("");
       syncTop(); remember(); writeYaml(); markPose();
-    } catch (e) { /* the status line shows it */ } finally { if (mine === seq) $("views").classList.remove("busy"); }
+    } catch (e) {
+      if (mine === seq) viewsNeedDraw = true;
+    } finally { if (mine === seq) $("views").classList.remove("busy"); }
   }
 
   // ---- sweeps, crowds, faces ---------------------------------------------------------
@@ -341,9 +350,12 @@
 
   // ---- the top bar and tabs ----------------------------------------------------------
   function tab(name) {
+    const openingViews = name === "views" && activeTab !== name;
+    activeTab = name;
     document.querySelectorAll("#tabs [data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.id === "tab-" + name));
     if (name === "yaml") $("yaml").value = yamlText();
+    if (openingViews && viewsNeedDraw) draw();
   }
   $("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) tab(b.dataset.tab); });
   $("name").addEventListener("change", () => { spec.name = $("name").value; remember(); writeYaml(); });
@@ -415,6 +427,7 @@
     // A link can name what to show: #open=<spec path>, #sweep=<field>,
     // #crowd, #faces, #pose=<clip>, #yaml.
     const want = new URLSearchParams(location.hash.slice(1));
+    if (want.has("pose")) tab("pose");
     const saved = recalled();
     if (want.get("open")) { await openExample(want.get("open")); buildEditor(); await draw(); }
     else if (saved) { spec = saved; buildEditor(); await draw(); } else { spec = null; await regenerate({}); }
@@ -422,6 +435,6 @@
     else if (want.has("crowd")) { tab("crowd"); await runCrowd(); }
     else if (want.has("faces")) { tab("faces"); await runFaces(); }
     else if (want.has("yaml")) tab("yaml");
-    else if (want.has("pose")) { tab("pose"); await buildRig(want.get("pose")); }
+    else if (want.has("pose")) await buildRig(want.get("pose"));
   })().catch((e) => status(e.message, true));
 })();
