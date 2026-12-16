@@ -12,7 +12,7 @@ def attack_clip(name, frames, ms, keys, category="attack"):
     return Clip(name, frames, ms, False, [(i/(frames-1), p) for i,p in keys], category=category)
 
 FIGHTER_ROWS = (
-    "jump_squat", "double_jump",
+    "jump_squat", "double_jump_fall",
     "air_forward", "air_back", "air_up", "air_down", "dash_attack",
     "smash_forward", "smash_up", "smash_down", "grab", "pummel",
     "throw_forward", "throw_back", "throw_up", "throw_down", "taunt",
@@ -26,7 +26,7 @@ FIGHTER_ROWS = (
 GROUND_ROLL_ROWS = ("roll", "roll_back")
 
 
-def aerial_clips(kit):
+def aerial_clips(kit, fall_entry):
     right, left = "right", "left"
     extension = kit.air(
         lean=6, head=(-12, 0), face="determined",
@@ -76,14 +76,15 @@ def aerial_clips(kit):
         "jump": attack_clip("jump", 8, 42, [
             (0, extension), (2, drive), (6, balance), (7, balance),
         ], category="air"),
-        "double_jump": attack_clip("double_jump", 10, 34, [
-            (0, lift),
+        "double_jump_fall": attack_clip("double_jump_fall", 10, 28, [
+            (0, balance),
+            (1, lift),
             (2, fold),
             (4, tuck),
             (5, replace(tuck, spin=239)),
             (7, open_out),
-            (8, replace(balance, spin=344)),
-            (9, replace(balance, spin=360)),
+            (8, replace(fall_entry, spin=344)),
+            (9, replace(fall_entry, spin=360)),
         ], category="air"),
     }
 
@@ -158,7 +159,7 @@ def ground_roll(kit, name, direction):
 def fighter_library(fig):
     clips = build_library(fig, walk_stride_scale=3.35, run_stride_scale=1.15)
     kit = Kit(fig)
-    clips.update(aerial_clips(kit))
+    clips.update(aerial_clips(kit, clips["fall"].keys[0][1]))
     clips.update({row: ground_roll(kit, row, direction)
                   for row, direction in zip(GROUND_ROLL_ROWS, (1, -1))})
     squat = clips["jump_squat"]

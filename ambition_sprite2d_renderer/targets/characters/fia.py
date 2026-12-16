@@ -663,7 +663,6 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
 FIA_DEFAULT_VIEW = "front_3q"
 FIA_PROFILE_ROWS = frozenset({
     "idle_side", "run", "run_stop", "dash", "dash_startup", "skid", "slide",
-    "double_jump",
     "wall_slide", "wall_jump", "wall_cling", "ledge_hang", "ledge_climb",
     "ledge_roll", "ledge_attack", "crawl", "tumble", "roll", "roll_back",
     "prone_face_up", "prone_face_down", "sleep", "getup_roll",

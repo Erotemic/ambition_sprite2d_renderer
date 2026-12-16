@@ -28,10 +28,10 @@ from .. import provenance
 if __name__ == "__main__":
     from .. import read_record
     read_record.start(provenance.repo_root(), [provenance.asset_root(), Path(__file__).resolve().parents[2] / ".cache"])
-from . import decor, doors, fixtures, hotel_roles, liquid_hazards, liquid_motion, motes, ornaments, shimmer, skins, two_state, water_backdrops
+from . import decor, doors, fixtures, hotel_roles, liquid_hazards, liquid_motion, motes, ornaments, shimmer, side_trim, skins, two_state, water_backdrops
 
 #: Each skin's art for the structural roles, by (skin, role).
-ROLE_PAINTERS = {**ornaments.PAINTERS, **hotel_roles.PAINTERS}
+ROLE_PAINTERS = {**ornaments.PAINTERS, **hotel_roles.PAINTERS, **side_trim.PAINTERS}
 
 #: One published file: its skin or biome, its name, the callable that draws
 #: it (for the provenance record) and the call that draws it.

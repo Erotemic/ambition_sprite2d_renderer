@@ -1,9 +1,11 @@
 """Density-aware publication of independent flat scenery cards."""
 from dataclasses import dataclass
 from functools import lru_cache
+from math import ceil
 from typing import Callable
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageFilter, ImageOps
 
 from ...authoring.common_draw import Canvas
 from ._incidental_prop_art import PropArt
@@ -41,3 +43,25 @@ class FlatPropArt(PropArt):
 
 def flat_art(size,draw,material='stone'):
     return FlatPropArt(size,lambda:(_frame(size,draw),),material,painter=draw)
+
+
+@dataclass(frozen=True)
+class SoftPropArt(PropArt):
+    render_at_density: Callable | None = None
+
+    def preview_frame(self, density):
+        return self.render_at_density(density)
+
+
+def soft_art(source, radius):
+    """Filter a flat frame in premultiplied alpha. Keep a clear border."""
+    pad = ceil(3 * radius) + 2
+    size = tuple(n + 2 * pad for n in source.size)
+
+    def render(density):
+        image = source.preview_frame(density)
+        frame = ImageOps.expand(image.convert("RGBa"), pad * density)
+        blurred = Image.fromarray(np.asarray(frame), "RGBA").filter(ImageFilter.GaussianBlur(radius * density))
+        return Image.fromarray(np.asarray(blurred), "RGBa").convert("RGBA")
+
+    return SoftPropArt(size, lambda: (render(1),), source.material, render_at_density=render)
