@@ -23,8 +23,10 @@ FIGHTER_ROWS = (
     "fia_lift", "fia_set_pin", "fia_rising_palm", "fia_body_drop", "fia_collar",
 )
 
+GROUND_ROLL_ROWS = ("roll", "roll_back")
 
-def jump_clips(kit):
+
+def aerial_clips(kit):
     right, left = "right", "left"
     extension = kit.air(
         lean=6, head=(-12, 0), face="determined",
@@ -45,31 +47,120 @@ def jump_clips(kit):
         lf=kit.bfoot(left, -.13, .85, .09, toe=15),
         open_right=1., open_left=1.,
     )
+    lift = kit.air(
+        spin=12, lean=7, head=(-10, 0), face="determined",
+        rh=kit.hand(right, .36, -.38, .15), lh=kit.hand(left, .29, -.16, .16),
+        rf=kit.bfoot(right, .47, .35, .06, toe=12),
+        lf=kit.bfoot(left, -.22, .84, .08, toe=26),
+    )
+    fold = kit.air(
+        spin=64, lean=26, head=(17, 0), face="determined",
+        rh=kit.hand(right, .52, .45, .21), lh=kit.hand(left, .48, .43, .21),
+        rf=kit.bfoot(right, .27, .30, .06, toe=18),
+        lf=kit.bfoot(left, .18, .49, .10, toe=22),
+    )
     tuck = kit.air(
-        lean=18, head=(12, 0), face="determined",
-        rh=kit.hand(right, .36, .44, .20), lh=kit.hand(left, .31, .49, .22),
-        rf=kit.bfoot(right, .44, .36, .06, toe=18),
-        lf=kit.bfoot(left, .28, .42, .10, toe=24),
+        spin=176, lean=37, head=(24, 0), face="determined",
+        rh=kit.hand(right, .40, .64, .19), lh=kit.hand(left, .36, .60, .22),
+        rf=kit.bfoot(right, .15, .25, .07, toe=24),
+        lf=kit.bfoot(left, .12, .31, .11, toe=18),
+    )
+    open_out = kit.air(
+        spin=306, lean=12, head=(2, 0), face="determined",
+        rh=kit.hand(right, .24, .58, .41), lh=kit.hand(left, -.13, .65, .40),
+        rf=kit.bfoot(right, .39, .65, .07, toe=6),
+        lf=kit.bfoot(left, .01, .73, .09, toe=14),
+        open_right=1., open_left=1.,
     )
     return {
         "jump": attack_clip("jump", 8, 42, [
             (0, extension), (2, drive), (6, balance), (7, balance),
         ], category="air"),
         "double_jump": attack_clip("double_jump", 10, 34, [
-            (0, replace(drive, spin=10)),
-            (2, replace(tuck, spin=62)),
-            (4, replace(tuck, spin=165)),
-            (6, replace(tuck, spin=266)),
-            (8, replace(balance, spin=350)),
+            (0, lift),
+            (2, fold),
+            (4, tuck),
+            (5, replace(tuck, spin=239)),
+            (7, open_out),
+            (8, replace(balance, spin=344)),
             (9, replace(balance, spin=360)),
         ], category="air"),
     }
 
 
+def ground_roll(kit, name, direction):
+    right, left = "right", "left"
+    forward = direction > 0
+    load = kit.crouch(
+        .18, lean=23 * direction, head=(15, 0), face="determined",
+        rh=kit.hand(right, .60 if forward else .43, -.14 if forward else -.30, .20),
+        lh=kit.hand(left, .52 if forward else .37, .10 if forward else -.19, .24),
+        rf=kit.foot(right, .16 * direction, out=.07),
+        lf=kit.foot(left, -.12 * direction, out=.08),
+        open_right=1., open_left=1.,
+    )
+    reach = kit.air(
+        spin=43 * direction, lean=22 * direction, head=(31, 0), face="determined",
+        rh=kit.hand(right, .59 if forward else .25, -.56 if forward else -.53, .20),
+        lh=kit.hand(left, .47 if forward else .23, -.39 if forward else -.43, .24),
+        rf=kit.bfoot(right, .08, .40, .07, toe=25),
+        lf=kit.bfoot(left, -.19, .65, .09, toe=28),
+        open_right=1., open_left=1.,
+    )
+    brace = kit.air(
+        spin=85 * direction, lean=28 if forward else 31, head=(47, 0), face="determined",
+        rh=kit.hand(right, .70 if forward else -.23, -.39 if forward else -.56, .16),
+        lh=kit.hand(left, .58 if forward else -.11, -.37 if forward else -.35, .22),
+        rf=kit.bfoot(right, .16, .31, .07, toe=21),
+        lf=kit.bfoot(left, .05, .43, .09, toe=19),
+        open_right=1., open_left=1.,
+    )
+    shoulder = kit.air(
+        spin=149 if forward else -126, lean=59, head=(55, 0), face="determined",
+        rh=kit.hand(right, -.12 if forward else .17, -.64 if forward else -.29, .24),
+        lh=kit.hand(left, .04 if forward else .23, -.46 if forward else -.19, .29),
+        rf=kit.bfoot(right, .24, .25, .07, toe=20),
+        lf=kit.bfoot(left, .19, .33, .09, toe=14),
+        open_right=.85, open_left=.85,
+    )
+    back = replace(
+        shoulder, spin=215 if forward else -225, lean=56, head=(43, 0),
+        hands={right: kit.hand(right, .05 if forward else .21, -.50 if forward else -.54, .25),
+               left: kit.hand(left, .16, -.39 if forward else -.38, .27)},
+        feet={right: kit.bfoot(right, .13, .27, .07, toe=25),
+              left: kit.bfoot(left, .07, .34, .10, toe=18)},
+    )
+    release = replace(
+        back, spin=260 * direction, lean=39, head=(27, 0),
+        hands={right: kit.hand(right, .42 if forward else .31, -.09 if forward else -.36, .28),
+               left: kit.hand(left, .33 if forward else .22, -.04 if forward else -.19, .30)},
+        feet={right: kit.bfoot(right, .29, .43, .07, toe=19),
+              left: kit.bfoot(left, .10, .39, .10, toe=20)},
+    )
+    step = kit.air(
+        spin=301 * direction, lean=22, head=(12, 0), face="determined",
+        rh=kit.hand(right, .49, .33 if forward else .17, .22),
+        lh=kit.hand(left, .19 if forward else .38, .54 if forward else .10, .28),
+        rf=kit.bfoot(right, .45 if forward else -.12, .61, .07, toe=8),
+        lf=kit.bfoot(left, .14, .45, .10, toe=22),
+    )
+    settle = kit.crouch(
+        .14, spin=360 * direction, lean=15 * direction, head=(-4, 0),
+        rf=kit.foot(right, .15 * direction, out=.07),
+        lf=kit.foot(left, -.10 * direction, out=.08), face="determined",
+    )
+    return attack_clip(name, 12, 40, [
+        (0, kit.stand()), (2, load), (3, reach), (4, brace), (5, shoulder), (6, back),
+        (7, release), (8, step), (9, settle), (11, kit.stand(spin=360 * direction)),
+    ], category="defense")
+
+
 def fighter_library(fig):
     clips = build_library(fig, walk_stride_scale=3.35, run_stride_scale=1.15)
     kit = Kit(fig)
-    clips.update(jump_clips(kit))
+    clips.update(aerial_clips(kit))
+    clips.update({row: ground_roll(kit, row, direction)
+                  for row, direction in zip(GROUND_ROLL_ROWS, (1, -1))})
     squat = clips["jump_squat"]
     load, swing = (pose for _, pose in squat.keys[1:])
     clips["jump_squat"] = replace(squat, ms=16, keys=[(0., load), (.5, load), (1., swing)])

@@ -213,9 +213,10 @@ def _prepare_doc(prepared: PreparedCharacterMotion) -> RigDocument:
     doc = prepared.to_rig_document()
     # The grounded reaction rows (`devtools/reaction_keys.py`) stand, kneel
     # or lie on the same floor: every frame's lowest visible row on it.
+    from ambition_sprite2d_renderer.devtools.polygon_air_rows import GROUND_ROLL_ROWS
     from ambition_sprite2d_renderer.devtools.reaction_keys import PLANTED
 
-    doc.frame["plant"] = {"walk": "each", "run": "row", **{row: "each" for row in PLANTED}}
+    doc.frame["plant"] = {"walk": "each", "run": "row", **dict.fromkeys((*PLANTED, *GROUND_ROLL_ROWS), "each")}
     return doc
 
 

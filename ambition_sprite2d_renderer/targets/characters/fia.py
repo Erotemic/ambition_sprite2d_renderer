@@ -84,7 +84,7 @@ from ...chargen.svgout import El, SvgFragment
 from . import _fia_void_fx as void_fx
 from . import _fia_attack_motion_fx as attack_motion_fx
 from ._fia_head import fia_head_parts
-from ._fia_fighter import FIGHTER_ROWS, fighter_library
+from ._fia_fighter import FIGHTER_ROWS, GROUND_ROLL_ROWS, fighter_library
 from ._fia_void_motion import VOID_ROWS, void_library
 from ambition_sprite2d_renderer.authoring.rig import smoothstep_between
 
@@ -623,6 +623,9 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
     displace the root. Foreshortened views use a quieter projected swing.
     """
     clips = library_clips(fig, view, doc, names=names, library=library)
+    doc["frame"].setdefault("plant", {}).update(
+        {row: "each" for row in GROUND_ROLL_ROWS if row in clips}
+    )
     if not any(b["name"] == "ponytail" for b in doc["bones"]):
         raise ValueError("Fia needs her authored ponytail attachment")
     strength = 0.30 + 0.70 * abs(view.s)
@@ -810,6 +813,8 @@ def prepare_pose(target: str, spec: CharacterSpec, row: str, out_dir: Path) -> R
     library = motion_library(target, figure)
     demand = ({TRANSFORM_VIEW: {TRANSFORM_POSE}} if base == "transform"
               else row_demand((base,), library, tuple(VIEW_BY_KEY), keep_idle=False))
+    if base in GROUND_ROLL_ROWS:
+        demand[library[base].view].add("idle")
     # A Fia-specific pivot ends in three-quarter idle rather than the
     # generic side-on idle. Demand the extra art for isolated row previews.
     if base in FIA_COMPOSED:

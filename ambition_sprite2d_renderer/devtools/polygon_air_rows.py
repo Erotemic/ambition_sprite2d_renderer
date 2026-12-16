@@ -1,4 +1,4 @@
-"""Pointed Polygon's fall and landing rows, written as FK clips.
+"""Write the Pointed Polygon jump, roll, fall, and landing FK clips.
 
 `fall` is a closed loop: arms thrown up and out (the sword up and forward,
 clear of the legs), legs dangling, the whole body fluttering on one clock.
@@ -15,7 +15,7 @@ The game draws `land_recovery` for a soft landing and `land_hard` for a hard
 one; `land_light` is the same as `land_recovery`.
 
 Run `python -m ambition_sprite2d_renderer.devtools.polygon_air_rows` after a
-change; it writes the four clips.
+change.
 """
 
 from __future__ import annotations
@@ -42,6 +42,77 @@ CROUCH: Tuple[Tuple[float, Tuple[float, ...]], ...] = (
 
 #: (near_arm_u, near_arm_l, far_arm_u, far_arm_l) of one frame.
 Arms = Tuple[float, float, float, float]
+GROUND_ROLL_ROWS = ("roll", "roll_back")
+TUMBLE_BONES = (
+    "torso", "head",
+    "near_arm_u", "near_arm_l", "near_arm_hand", "far_arm_u", "far_arm_l",
+    "near_leg_u", "near_leg_l", "near_leg_foot", "far_leg_u", "far_leg_l", "far_leg_foot",
+)
+
+
+def _tumble_pose(
+    spin: float,
+    spine: tuple[float, float],
+    near_arm: tuple[float, float, float],
+    far_arm: tuple[float, float],
+    near_leg: tuple[float, float, float],
+    far_leg: tuple[float, float, float],
+) -> Dict[str, float]:
+    return {"pelvis": spin, **dict(zip(TUMBLE_BONES, (*spine, *near_arm, *far_arm, *near_leg, *far_leg)))}
+
+
+def _tumble(name: str, step_ms: int, poses: Sequence[Dict[str, float]], note: str) -> None:
+    keys = [_key(frame, step_ms / 1000.0, bones, root_y=0.0) for frame, bones in enumerate(poses)]
+    _write_clip(name, keys, False, step_ms, note)
+
+
+def _tuck(spin: float, curl: float = 53) -> Dict[str, float]:
+    # Fold the knees and keep the sword along the shins.
+    return _tumble_pose(spin, (curl, 25), (-38, -38, 135), (-44, -60),
+                        (-124, 138, -27), (-108, 132, -42))
+
+
+def double_jump() -> None:
+    lift = _tumble_pose(8, (4, -9), (-120, -5, 30), (-69, -26),
+                        (-63, 95, -34), (21, 22, -12))
+    fold = _tumble_pose(52, (27, 10), (-64, -23, 104), (-44, -52),
+                        (-98, 131, -27), (-65, 99, -33))
+    opening = _tumble_pose(303, (19, 4), (-78, -6, 74), (66, -38),
+                           (-57, 72, -20), (-29, 72, -24))
+    recover = _tumble_pose(339, (6, -3), (-103, 9, 23), (86, -35),
+                           (-27, 46, -17), (-4, 24, -11))
+    balance = {**_fall_pose(0.0), "pelvis": 358}
+    _tumble("double_jump", 34, [
+        lift, {**lift, "pelvis": 24, "far_leg_u": -13}, fold, _tuck(111, 46), _tuck(176),
+        _tuck(235), _tuck(274, 40), opening, recover, balance,
+    ], "Lift the leading knee. Tuck at the hips and open the legs and arms for descent.")
+
+
+def ground_rolls() -> None:
+    for name, direction in zip(GROUND_ROLL_ROWS, (1, -1)):
+        load = _tumble_pose(10 * direction, (17 * direction, 15), (-44, -32, 100), (-63, -38),
+                            (-63, 112, -42), (-56, 103, -35))
+        if direction > 0:
+            # Move the empty hand down to the floor. Keep the sword point up.
+            reach = _tumble_pose(43, (24, 32), (-100, -20, -22), (-126, 10),
+                                 (-96, 115, -22), (-51, 87, -36))
+            brace = _tumble_pose(85, (32, 47), (-80, -52, -70), (-127, -21),
+                                 (-111, 127, -25), (-90, 113, -37))
+        else:
+            reach = _tumble_pose(-43, (27, 32), (-61, -29, 144), (-78, -10),
+                                 (-106, 127, -30), (-67, 91, -38))
+            brace = {**_tuck(-98, 46), "head": 47}
+        step = _tumble_pose(304 * direction, (22, 9), (-48, -23, 76), (-62, -43),
+                            (-48, 56, -17), (-89, 122, -33))
+        settle = {**load, "pelvis": 349 * direction, "torso": 16, "near_arm_hand": 84}
+        rise = _tumble_pose(360 * direction, (8, 0), (-21, -16, 40), (-22, -19),
+                            (-25, 47, -21), (-18, 37, -17))
+        _tumble(name, 40, [
+            {}, {**load, "pelvis": 4 * direction, "near_leg_l": 79, "far_leg_l": 72},
+            load, reach, brace, {**_tuck(146 * direction, 64), "head": 55},
+            {**_tuck(218 * direction, 57), "head": 43}, {**_tuck(263 * direction, 44), "head": 26},
+            step, settle, rise, {"pelvis": 360 * direction},
+        ], "Load the feet. Transfer weight to the shoulder and back. Plant a foot and rise.")
 
 
 def crouch(drop: float) -> Dict[str, float]:
@@ -79,19 +150,21 @@ def _write_clip(name: str, keys: List[dict], loop: bool, step_ms: int, note: str
     tmp.replace(path)
 
 
+def _fall_pose(phase: float) -> Dict[str, float]:
+    w, v = math.sin(phase * math.tau), math.sin(phase * math.tau + 1.2)
+    return {
+        "torso": -4 + 2 * v, "pelvis": -2, "head": -4 + 2 * w,
+        "near_arm_u": -122 + 3 * w, "near_arm_l": 16 + 4 * v,
+        "far_arm_u": 100 - 8 * w, "far_arm_l": -26 - 12 * v,
+        "near_leg_u": -10 + 7 * w, "near_leg_l": 26 + 8 * v, "near_leg_foot": -10 - 4 * v,
+        "far_leg_u": 12 - 7 * w, "far_leg_l": 20 - 8 * v, "far_leg_foot": -6 + 4 * v,
+    }
+
+
 def fall() -> None:
     frames, step_ms = 6, 90
-    keys = []
-    for i in range(frames):
-        phase = i / frames
-        w, v = math.sin(phase * math.tau), math.sin(phase * math.tau + 1.2)
-        keys.append(_key(i, step_ms / 1000.0, {
-            "torso": -4 + 2 * v, "pelvis": -2, "head": -4 + 2 * w,
-            "near_arm_u": -122 + 3 * w, "near_arm_l": 16 + 4 * v,
-            "far_arm_u": 100 - 8 * w, "far_arm_l": -26 - 12 * v,
-            "near_leg_u": -10 + 7 * w, "near_leg_l": 26 + 8 * v, "near_leg_foot": -10 - 4 * v,
-            "far_leg_u": 12 - 7 * w, "far_leg_l": 20 - 8 * v, "far_leg_foot": -6 + 4 * v,
-        }, root_y=-6 + 3 * w))
+    keys = [_key(i, step_ms / 1000.0, _fall_pose(i / frames), root_y=-6 + 3 * math.sin(i / frames * math.tau))
+            for i in range(frames)]
     _write_clip("fall", keys, True, step_ms,
                 "Arms thrown up and out, the sword up and forward and clear of the legs, legs dangling.")
 
@@ -136,7 +209,7 @@ def land_hard() -> None:
 
 
 def main() -> None:
-    for write in (fall, land_recovery, land_light, land_hard):
+    for write in (double_jump, ground_rolls, fall, land_recovery, land_light, land_hard):
         write()
 
 
