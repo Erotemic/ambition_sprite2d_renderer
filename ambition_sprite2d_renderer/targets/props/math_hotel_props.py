@@ -10,7 +10,7 @@ Drawn in each room's coordinates (`_district_props`) on the numbers of
 - `math_hotel_lobby_room`: the lobby (1280 x 576, floor y 512): the front
   desk (its top y 464) with the bell and the register, the key rack behind
   it whose rows of hooks run off to a point and never end, a chandelier, the
-  lift's plaque (its doors are `math_hotel_lift_doors`), the ballroom door, the cold arch of the haunted
+  staff door, the ballroom door, the cold arch of the haunted
   spectral wing, and the passage to floor 0's rooms.
 - `math_hotel_call_button`: a landing's call button (24 x 40), rows ``idle``
   (unlit) and ``lit`` (2 frames, a slow pulse): the game lights it while the
@@ -320,10 +320,9 @@ def lobby_room(c, k):
     c.put(c.mask(lambda p: p.poly([(rx - 22, DESK_TOP - 2), (rx + 22, DESK_TOP - 2), (rx + 18, DESK_TOP - 8), (rx - 18, DESK_TOP - 8)])), PAPER)
     c.put(c.mask(lambda p: [p.rect(rx - 16, DESK_TOP - 7 + i * 1.4, rx + (8 if i % 2 else 14), DESK_TOP - 6.6 + i * 1.4) for i in range(4)]), (90, 80, 70))
     c.put(c.mask(lambda p: p.line([(rx + 10, DESK_TOP - 4), (rx + 26, DESK_TOP - 16)], 1.0)), (40, 40, 60))
-    # The lift: its doors are a prop of their own (`math_hotel_lift_doors`,
-    # x 920..1040), which the game opens and shuts; the wall over them has
-    # the lift's plaque.
-    lobby_plaque(c, 980, g - 232, 70, "LIFT")
+    c.put(c.mask(lambda p: p.arch(942, g - 128, 1018, g)), BRASS)
+    c.put(c.mask(lambda p: p.arch(950, g - 120, 1010, g)), WOOD_DARK)
+    lobby_plaque(c, 980, g - 152, 76, "STAFF")
     rooms_passage(c, g, x1)
     lobby_chandelier(c, 308, top + 68)
     lobby_chandelier(c, 980, top + 68)
