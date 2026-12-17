@@ -20,7 +20,7 @@ There is no drop shadow.
 
 He is Zorlack 65536, the last leader of the Shadow Clan: the clan's
 ancestral wall has 65536 places for Zorlacks, and his is the last
-(`docs/brainstorms/story_and_world_directions_2026-11-18.md`). His name was
+(the story repo's `story_and_world_directions_2026-11-18.md`). His name was
 first a secret, kept off his nameplate under the title "Shadow Oni Leader"
 (Jon, 2026-10-13); on 2026-11-24 Jon had him renamed, so the nameplate and
 the catalog row say his name. No art of this file writes it.

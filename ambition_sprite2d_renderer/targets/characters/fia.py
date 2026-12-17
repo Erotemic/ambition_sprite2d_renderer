@@ -2,7 +2,7 @@
 three looks.
 
 Fia Knoss works under Oiler (``docs/storylines/cannon.md``; her arc:
-``docs/brainstorms/the_fia_arc.md``; concept art:
+the story repo's ``the_fia_arc.md``; concept art:
 ``assets/concept_art/character-concepts/Fia``). The void draws her toward it
 and changes her; at its fullest she is its form for a while. The game shows
 that as three catalog rows, ``npc_fia``, ``npc_fia_touched`` and
