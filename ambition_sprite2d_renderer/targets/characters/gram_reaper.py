@@ -29,7 +29,12 @@ blazing); ``turn`` 8 (round from facing right through facing us to facing
 left: hood, face, arms and cloak each have a front viewpoint between);
 ``edge_volley`` 12 (three descending casting pulses); ``null_space`` 12
 (the constellation splits into components); ``exposed`` 16 (common
-punishable collapse, then guard reconstitution).
+punishable collapse, then guard reconstitution); ``phase_shift`` 12 (the
+phase I to II lock: it recoils, its graph collapses, then flares out and
+links again larger, the scythe swings up and settles); ``ascend`` 12 (the
+phase II to enrage lock: the hood rears, the eyes blaze, the graph tears
+and links again while the scythe spins overhead). Both transition rows end
+on the pose of ``idle`` frame 0.
 
 FACES: its eyes scowl under a carved brow (menace), blaze wide with slit
 pupils (fury), squeeze shut (pain), or soften (calm) as
@@ -76,6 +81,8 @@ ROWS: List[Tuple[str, int, int]] = [
     ("death", 12, 110),
     ("null_space", 12, 90),
     ("exposed", 16, 70),
+    ("phase_shift", 12, 90),
+    ("ascend", 12, 90),
 ]
 
 OUTLINE: RGBA = (12, 8, 28, 255)
@@ -218,6 +225,11 @@ class Pose:
     flare: float = 0.0
     dissolve: float = 0.0
     formation: str = "halo"
+    # Phase transitions: the visible graph (0..1), its edges withdrawn into
+    # their nodes (0..1), and its nodes torn off their places (0..1).
+    reform: float = 0.0
+    relink: float = 0.0
+    tear: float = 0.0
     # Previous scythe pose for a geometry-derived sweep trail.
     blade_history: tuple = ()
 
@@ -280,6 +292,10 @@ def _graph_points(pose: Pose) -> List[Point]:
             # Two detached components curl away from the central gap.
             dx+=side*(8*math.sin((k-1)%6*math.pi/5))*pose.null_fire
             dy+=10*pose.null_fire*abs(x)/103
+        if pose.tear>0:
+            # A deterministic scatter: each node is torn off its own way.
+            dx+=pose.tear*(side or 1)*(6+9*math.sin(k*2.3+1))
+            dy+=pose.tear*11*math.cos(k*1.7+.4)
         dx*=1+.06*pose.flare
         pts.append(add(pose.centre,rotate_point((dx,dy),pose.graph_rot)))
     return pts
@@ -296,14 +312,17 @@ def draw_constellation(layer: Image.Image, pose: Pose, edges_only: bool) -> None
         def paths(g,glow=False):
             for k,(i,j) in enumerate(EDGES):
                 a,b=pts[i],pts[j]; cut=cut_for(k,i,j)
-                for begin,end in ((_mix(a,b,0),_mix(a,b,.5-.31*cut)),(_mix(a,b,1),_mix(a,b,.5+.31*cut))):
+                # Relink grows each edge again from its two nodes.
+                reach=min(.5-.31*cut,.5*(1-pose.relink))
+                if reach<.02: continue
+                for begin,end in ((_mix(a,b,0),_mix(a,b,reach)),(_mix(a,b,1),_mix(a,b,1-reach))):
                     g.line([_s(begin),_s(end)],fill=_a(tint,intensity*(.36 if glow else .69+.2*pose.charge)),width=max(1,int((4.2 if glow else 1.35+.45*pose.charge)*SUPER)))
         _glow(layer,lambda g:paths(g,True),2.2)
         paths(blending_draw(layer))
         if pose.exposed<.5:
             d=blending_draw(layer)
             for k,(i,j) in enumerate(EDGES):
-                if cut_for(k,i,j)>.15:continue
+                if cut_for(k,i,j)>.15 or pose.relink>.15:continue
                 t=(pose.cloak_phase/math.tau+k*.173)%1
                 a,b=pts[i],pts[j]
                 d.line([_s(_mix(a,b,max(0,t-.08))),_s(_mix(a,b,min(1,t+.08)))],fill=_a(NODE,intensity*(.48+.4*pose.charge)),width=max(1,int(2.1*SUPER)))
@@ -860,14 +879,15 @@ def _spectral_dissolve(img: Image.Image, pose: Pose) -> Image.Image:
 
 
 def has_cast_graph(pose: Pose) -> bool:
-    """Draw the fragments during dissolution or the two groups during Null Space."""
-    return pose.exposed == 0 and (pose.dissolve > 0 or pose.null_split > 0)
+    """Draw the fragments during dissolution, the two groups during Null
+    Space, or the graph a phase transition draws again."""
+    return pose.exposed == 0 and (pose.dissolve > 0 or pose.null_split > 0 or pose.reform > 0)
 
 
 def draw_reaper(pose: Pose) -> Image.Image:
     img=Image.new("RGBA",(FRAME_SIZE[0]*SUPER,FRAME_SIZE[1]*SUPER))
     c=pose.centre
-    graph=replace(pose,fade=max(pose.fade,.85*pose.dissolve))
+    graph=replace(pose,fade=pose.reform if pose.reform>0 else max(pose.fade,.85*pose.dissolve))
     _glow(img,lambda g:g.ellipse((*_s(add(c,(-65,-92))),*_s(add(c,(60,82)))),fill=_a(GLOW,.075*(1-.75*pose.exposed)*max(pose.fade,.5*pose.dissolve))),13.)
     if has_cast_graph(pose):
         draw_constellation(img,graph,edges_only=True)
@@ -913,11 +933,93 @@ def draw_reaper(pose: Pose) -> Image.Image:
     return img
 
 
+def _keyed(i: int, keys) -> object:
+    """Ease between authored ``(frame, value)`` keys. A value is a number or
+    a tuple of numbers."""
+    if i <= keys[0][0]:
+        return keys[0][1]
+    for (f0, v0), (f1, v1) in zip(keys, keys[1:]):
+        if i <= f1:
+            k = smoothstep((i - f0) / (f1 - f0))
+            if isinstance(v0, tuple):
+                return tuple(a + (b - a) * k for a, b in zip(v0, v1))
+            return v0 + (v1 - v0) * k
+    return keys[-1][1]
+
+
+#: PHASE SHIFT (phase I to II, 12 frames): it recoils and its graph
+#: collapses (0-2), it flares out and draws the graph again larger while the
+#: scythe swings up (3-6), then it settles into a ready hold (7-11). Each transition row ends on
+#: the pose of ``idle`` frame 0, so the return to idle does not pop.
+_PHASE_SHIFT = dict(
+    lean=[(0, 8.0), (2, -14.0), (4, -8.0), (6, 16.0), (8, 11.0), (11, 8.0)],
+    hood_tilt=[(0, 0.0), (2, -16.0), (4, -10.0), (6, 8.0), (8, 2.0), (11, 0.0)],
+    x=[(0, 176.0), (2, 166.0), (5, 171.0), (7, 180.0), (11, 176.0)],
+    y=[(0, 200.0), (2, 203.0), (5, 196.0), (8, 199.0), (11, 200.0)],
+    near_arm=[(0, (27.0, 63.0)), (2, (12.0, 92.0)), (5, (148.0, 22.0)), (7, (72.0, 40.0)), (9, (34.0, 60.0)), (11, (27.0, 63.0))],
+    scythe=[(0, 10.0), (2, 42.0), (5, -38.0), (7, 22.0), (9, 6.0), (11, 10.0)],
+    far_arm=[(0, (-30.0, -5.0)), (2, (-12.0, 40.0)), (5, (-118.0, 12.0)), (8, (-45.0, 0.0)), (11, (-30.0, -5.0))],
+    cloak_back=[(0, 0.0), (2, -0.5), (5, 0.9), (8, 0.3), (11, 0.0)],
+    flare=[(0, 0.12), (2, 0.3), (5, 1.0), (8, 0.45), (11, 0.12)],
+    stretch=[(0, 0.0), (2, -0.5), (5, 0.9), (8, 0.2), (11, 0.0)],
+    eye_glow=[(0, 0.6), (1, 1.0), (5, 1.3), (9, 0.8), (11, 0.6)],
+    graph_rot=[(0, 0.0), (5, -10.0), (9, 4.0), (11, 0.0)],
+    reform=[(0, 0.0), (1, 0.7), (3, 1.0), (8, 1.0), (11, 0.0)],
+    graph_spread=[(0, 0.95), (2, 0.7), (5, 1.4), (8, 1.28), (11, 1.2)],
+    relink=[(0, 0.3), (2, 1.0), (3, 0.9), (7, 0.0)],
+    charge=[(0, 0.0), (5, 1.0), (8, 0.3), (11, 0.0)],
+)
+
+#: ASCEND (phase II to enrage, 12 frames): the hood rears back and the eyes
+#: blaze (0-2), the graph tears apart while the scythe spins once overhead
+#: (2-7), the graph links again, then it lands in its stance (8-11).
+_ASCEND = dict(
+    lean=[(0, 8.0), (1, -20.0), (3, -17.0), (5, -6.0), (7, 14.0), (9, 10.0), (11, 8.0)],
+    hood_tilt=[(0, -6.0), (1, -26.0), (3, -22.0), (6, -10.0), (9, -2.0), (11, 0.0)],
+    x=[(0, 176.0), (11, 176.0)],
+    y=[(0, 200.0), (2, 194.0), (6, 195.0), (9, 200.0), (11, 200.0)],
+    near_arm=[(0, (27.0, 63.0)), (2, (158.0, 16.0)), (6, (158.0, 16.0)), (8, (62.0, 45.0)), (11, (27.0, 63.0))],
+    # One full turn overhead: a quarter turn a frame while the arm is up.
+    scythe=[(0, 10.0), (2, -30.0), (3, 60.0), (4, 150.0), (5, 240.0), (6, 330.0), (7, 390.0), (9, 375.0), (11, 370.0)],
+    far_arm=[(0, (-30.0, -5.0)), (1, (-100.0, 20.0)), (3, (-140.0, 10.0)), (6, (-130.0, 10.0)), (9, (-50.0, 0.0)), (11, (-30.0, -5.0))],
+    cloak_back=[(0, 0.0), (1, -0.6), (3, -0.4), (5, 0.9), (8, 0.4), (11, 0.0)],
+    flare=[(0, 0.3), (2, 1.0), (7, 1.0), (11, 0.12)],
+    stretch=[(0, 0.0), (1, 0.9), (4, 0.8), (8, 0.2), (11, 0.0)],
+    eye_glow=[(0, 1.0), (1, 1.7), (4, 1.6), (8, 1.0), (11, 0.6)],
+    graph_rot=[(0, 0.0), (2, 8.0), (4, -8.0), (6, 6.0), (8, -3.0), (11, 0.0)],
+    reform=[(0, 0.35), (1, 1.0), (8, 1.0), (10, 0.4), (11, 0.0)],
+    graph_spread=[(0, 1.1), (2, 1.35), (5, 1.25), (8, 1.32), (11, 1.3)],
+    tear=[(0, 0.0), (2, 1.0), (4, 1.0), (7, 0.0)],
+    relink=[(0, 0.0), (1, 1.0), (4, 1.0), (7, 0.0)],
+    charge=[(0, 0.3), (2, 1.0), (7, 1.0), (10, 0.0)],
+)
+
+_TRANSITIONS = {"phase_shift": _PHASE_SHIFT, "ascend": _ASCEND}
+
+#: The frames whose blade trail is sampled from the authored trajectory.
+_SWEEP_FRAMES = {"attack_side": range(6, 10), "ascend": range(3, 8)}
+
+
+def _transition_pose(animation: str, i: int, base: Pose) -> Pose:
+    keys = _TRANSITIONS[animation]
+    values = {name: _keyed(i, track) for name, track in keys.items()}
+    x, y = values.pop("x"), values.pop("y")
+    if animation == "ascend":
+        # It shakes with the fury, still at the stance.
+        x += 2.5 * math.sin(i * 2.7) * math.sin(min(1.0, i / 9) * math.pi)
+        expression = "fury" if i <= 8 else "menace"
+    else:
+        expression = "pain" if i <= 2 else "fury" if i <= 8 else "menace"
+    return replace(base, centre=(x, y), expression=expression, **values)
+
+
 def _base_pose(animation: str, i: int, n: int) -> Pose:
     t = i / max(1, n)
     u = i / max(1, n - 1)
     w = math.sin(t * math.tau)
     base = Pose(centre=(176.0, 200.0 + 3.0 * w), cloak_phase=t * math.tau, graph_rot=6.0 * w, eye_glow=0.6 + 0.2 * w)
+    if animation in _TRANSITIONS:
+        return _transition_pose(animation, i, base)
     if animation == "idle":
         return replace(base, near_arm=(27.0 + 3 * w, 63.0), hood_tilt=-2*w, cloak_back=.15*w)
     if animation == "walk":
@@ -1074,7 +1176,7 @@ def _choreography(animation: str, i: int, n: int) -> Pose:
 
 def _pose_for(animation: str, i: int, n: int) -> Pose:
     p=_choreography(animation,i,n)
-    if animation=="attack_side" and 6<=i<=9:
+    if i in _SWEEP_FRAMES.get(animation, ()):
         # Subframe samples of the authored trajectory. Interpolate joints and
         # weapon angle together, rather than connecting unrelated blade sprites.
         prev=_choreography(animation,max(0,i-1),n)

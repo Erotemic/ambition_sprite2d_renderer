@@ -18,7 +18,22 @@ def test_legacy_rows_preserved_and_new_rows_appended():
         ("turn", 8, 70), ("edge_volley", 12, 70), ("hurt", 3, 90),
         ("death", 12, 110),
     ]
-    assert g.ROWS[10:] == [("null_space", 12, 90), ("exposed", 16, 70)]
+    assert g.ROWS[10:12] == [("null_space", 12, 90), ("exposed", 16, 70)]
+    assert {name for name, _, _ in g.ROWS[12:]} == {"phase_shift", "ascend"}
+
+
+@pytest.mark.parametrize("row", ["phase_shift", "ascend"])
+def test_phase_transition_ends_on_idle_first_frame(row):
+    # The conductor returns to idle after the transition lock.
+    count = {name: count for name, count, _ in g.ROWS}[row]
+    end, rest = pose(row, count - 1), pose("idle", 0)
+    assert not g.has_cast_graph(end)
+    assert end.centre == pytest.approx(rest.centre)
+    assert (end.lean, end.hood_tilt) == pytest.approx((rest.lean, rest.hood_tilt))
+    for near in (False, True):
+        assert g._hand(end, near) == pytest.approx(g._hand(rest, near))
+    assert g._scythe_top(end) == pytest.approx(g._scythe_top(rest))
+    assert any(g.has_cast_graph(pose(row, i)) for i in range(count))
 
 
 def test_null_space_separates_graph_instead_of_reusing_enrage():
