@@ -457,6 +457,18 @@ def main(argv=None):
     return _chargen_study.cli(render, TARGET_NAME, DISPLAY_NAME)(argv)
 
 
+def render_portraits(out_dir, **opts):
+    """Head-and-shoulders portraits from his sheet rows: a still, an idle
+    loop, and a speaking loop for his lines."""
+    del opts
+    from . import _chargen_study
+    return _chargen_study.portraits(_study_write, target=TARGET_NAME, out_dir=out_dir, clips={
+        "default": ("idle", 8, True),
+        "portrait": ("idle", 1, False),
+        "speaking": ("talk", 8, True),
+    }, still="portrait")
+
+
 __getattr__ = round_preview(__package__, "galwah")
 
 

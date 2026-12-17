@@ -516,6 +516,7 @@ def render_portraits(out_dir, **opts):
     return _chargen_study.portraits(_study_write, target=TARGET_NAME, out_dir=out_dir, clips={
         "default": ("idle", 8, True),
         "portrait": ("idle", 1, False),
+        "speaking": ("talk", 8, True),
         "lecturing": ("talk", 8, True),
         "axiomatic": ("polymath_chain", 8, True),
     }, still="portrait")
