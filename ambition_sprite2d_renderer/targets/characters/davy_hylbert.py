@@ -476,19 +476,49 @@ X.effects = _effects
 
 ROWS = X.rows
 _render_frame = X.render_frame
-render, main, render_canonical = R.entry_points(X, ACTOR_METADATA, DISPLAY_NAME)
+
+# The production sheet is drawn by his CharGen study
+# (`experiments/hylbert_chargen`, 2026-12-17). The drawing above stays: the
+# study paints his face and his props with it. The sheet keeps the rows the
+# game has read.
+SHEET_ROWS = tuple(name for name, _frames, _ms in X.rows)
+
+
+def _study_write(out_dir, clips):
+    from ...experiments.hylbert_chargen import __main__ as study
+    return study.write(out_dir, clips=tuple(clips))
+
+
+def render(out_dir, **opts):
+    del opts
+    from ...experiments.hylbert_chargen import __main__ as study
+    from . import _chargen_study
+    return _chargen_study.publish(_study_write, study.character_spec(), target=TARGET_NAME,
+                                  metadata=_chargen_study.metadata(ACTOR_METADATA), rows=SHEET_ROWS, out_dir=out_dir)
+
+
+def render_canonical(out_dir, **opts):
+    del opts
+    from . import _chargen_study
+    return _chargen_study.canonical(_study_write, target=TARGET_NAME, out_dir=out_dir)
+
+
+def main(argv=None):
+    from . import _chargen_study
+    return _chargen_study.cli(render, TARGET_NAME, DISPLAY_NAME)(argv)
 
 
 def render_portraits(out_dir, **opts):
-    """His portraits are frames of this sheet: the clips his conversations
-    name."""
+    """His portraits are frames of his sheet rows: the clips his
+    conversations name (`hall.yarn`: lecturing, axiomatic)."""
     del opts
-    return X.portraits(out_dir, {
-        "default": ('idle', (0, 1, 2, 3, 4, 5, 6, 7), 145, True),
-        "portrait": ('idle', (1,), 0, False),
-        "lecturing": ('talk', (0, 1, 2, 3, 4, 5, 6, 7), 104, True),
-        "axiomatic": ('polymath_chain', (0, 1, 2, 3, 4, 5, 6, 7), 78, True),
-    }, still="portrait", view_width=34.0)
+    from . import _chargen_study
+    return _chargen_study.portraits(_study_write, target=TARGET_NAME, out_dir=out_dir, clips={
+        "default": ("idle", 8, True),
+        "portrait": ("idle", 1, False),
+        "lecturing": ("talk", 8, True),
+        "axiomatic": ("polymath_chain", 8, True),
+    }, still="portrait")
 
 
 __getattr__ = round_preview(__package__, "davy_hylbert")

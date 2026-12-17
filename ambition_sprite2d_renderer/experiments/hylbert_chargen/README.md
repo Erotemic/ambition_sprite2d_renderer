@@ -1,6 +1,10 @@
 # Davy Hylbert on the native CharGen rig
 
-This opt-in study retains the existing character identity: a slim older
+**Production since 2026-12-17.** The `davy_hylbert` target publishes this study as the
+game's sheet, canonical still and portraits (`targets/characters/_chargen_study.py`). It keeps the
+target's actor metadata (without the old frame's fixed sockets) and its published row names.
+
+This study retains the existing character identity: a slim older
 hotel proprietor, his pale summer hat, round spectacles, pointed white
 beard, blue three-piece suit, red bow tie and gold watch chain. The front
 and three-quarter faces reuse the existing production painter geometry

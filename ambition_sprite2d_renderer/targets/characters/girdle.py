@@ -25,7 +25,6 @@ shared; the head, the suit, how he stands and what he writes are his.
 
 from __future__ import annotations
 
-import argparse
 import math
 from pathlib import Path
 from typing import List
@@ -627,18 +626,34 @@ def _render_frame(anim: str, frame_idx: int, nframes: int):
     return G.render_frame(anim, frame_idx, nframes)
 
 
+# The production sheet is drawn by his CharGen study
+# (`experiments/girdle_chargen`, 2026-12-17). The drawing above stays for the
+# legacy round previews. The sheet keeps the rows the game has read.
+SHEET_ROWS = tuple(name for name, _frames, _ms in ROWS)
+
+
+def _study_write(out_dir, clips):
+    from ...experiments.girdle_chargen import __main__ as study
+    return study.write(out_dir, clips=tuple(clips))
+
+
 def render(out_dir: str | Path, **opts) -> List[Path]:
     del opts
-    return G.render(out_dir, ACTOR_METADATA)
+    from ...experiments.girdle_chargen import __main__ as study
+    from . import _chargen_study
+    return _chargen_study.publish(_study_write, study.character_spec(), target=TARGET_NAME,
+                                  metadata=_chargen_study.metadata(ACTOR_METADATA), rows=SHEET_ROWS, out_dir=Path(out_dir))
+
+
+def render_canonical(out_dir, **opts):
+    del opts
+    from . import _chargen_study
+    return _chargen_study.canonical(_study_write, target=TARGET_NAME, out_dir=out_dir)
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Render the Girdle spritesheet.")
-    parser.add_argument("--out-dir", type=Path, default=Path(__file__).resolve().parents[2] / "generated" / TARGET_NAME)
-    args = parser.parse_args(argv)
-    for path in render(args.out_dir):
-        print(path)
-    return 0
+    from . import _chargen_study
+    return _chargen_study.cli(render, TARGET_NAME, "Girdle")(argv)
 
 
 __getattr__ = round_preview(__package__, "girdle")

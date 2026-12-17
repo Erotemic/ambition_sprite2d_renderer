@@ -1,4 +1,4 @@
-"""Native CharGen study of the logician Girdle (not a production cutover)."""
+"""Native CharGen study of the logician Girdle; the production `girdle` target publishes it."""
 from __future__ import annotations
 
 import argparse
@@ -15,6 +15,16 @@ from ...chargen.spec import Body, CharacterSpec, Face, Hair, Outfit, Palette, ch
 
 
 REVIEW_CLIPS = ('idle','walk','talk','think','interact','run','crouch','jump')
+
+#: The other rows of the production sheet: shared CharGen motion, opted in
+#: by name (the projected compile draws no clip it is not told to).
+SHARED_CLIPS = ('crouch_walk','fall','land_hard','land_recovery','dash_startup','dash','slide','roll',
+                'wall_grab','wall_jump','ledge_grab','ledge_climb','ledge_getup','ledge_roll',
+                'ledge_getup_attack','climb','swim','float_glide','block','hit','death','jab','punch',
+                'slash','attack_side','attack_up','attack_down','air_neutral','air_forward','air_back',
+                'air_down','air_up','charge','cast','celebrate','taunt','fight_idle','fight_walk',
+                'front','front_talk')
+REVIEW_CLIPS += SHARED_CLIPS
 
 
 def character_spec():
@@ -92,6 +102,12 @@ def motion_library(fig):
     clips['think']=replace(clips['think'],keys=_cycle([pose(head=(2.5,0.),face='look_down'),
         pose(head=(2.5,0.),face='look_down',blink=1.),pose(head=(-2.,0.),face='look_up'),
         pose(head=(2.5,0.),face='look_down')]))
+    # The facing-camera rows the production sheet publishes.
+    for name,source in (('front','idle'),('front_talk','talk')):
+        clips[name]=replace(clips[source],name=name,view='front')
+    # Fixed-facing shared strikes, not the stage-turn animation.
+    for name in ('slash','attack_side','attack_up','attack_down'):
+        clips[name]=replace(clips[name],turn=())
     return clips
 
 
@@ -103,7 +119,7 @@ def write(out_dir,*,views=VIEWS,clips=REVIEW_CLIPS):
         from .arm_study import study_clip
         library['arm_study']=study_clip(fig,library['idle'])
     callback=partial(limb_projection.compile_clips,mode='readable',library=library,
-                     authored_clips=('arm_study',))
+                     authored_clips=('arm_study',)+SHARED_CLIPS)
     with extras.using(head=cartoon_head.head_parts):
         files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,
                                   clips_by_view={v.key:tuple(clips) for v in views})

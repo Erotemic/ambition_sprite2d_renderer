@@ -1,8 +1,11 @@
 # Galwah on the native CharGen rig
 
-This opt-in study uses the native CharGen body, limbs, clothing, face
-channels, and projected 3D motion. It does not change the production
-Galwah target, actor metadata, or published animation bindings.
+This study uses the native CharGen body, limbs, clothing, face
+channels, and projected 3D motion.
+
+**Production since 2026-12-17.** The `galwah` target publishes this study as the
+game's sheet, canonical still and portraits (`targets/characters/_chargen_study.py`). It keeps the
+target's actor metadata (without the old frame's fixed sockets) and its published row names.
 
 The existing Galwah painter supplies the front and three-quarter face
 art to the shared vector backend. The profile and rear head cels use the
@@ -42,9 +45,7 @@ native grip, with a grip-local muzzle flash) and `death` (shared collapse
 with falling page stages). It also publishes the remaining legacy row
 names, using shared fixed-facing combat and reaction poses where a bespoke
 legacy migration is not needed. The gun attachment is visual FK, not
-weapon IK, projectile spawning or gameplay timing. The original production
-rows stay intact. The opt-in study is not
-published as the production actor. Use the experiment entry point rather
+weapon IK, projectile spawning or gameplay timing. Use the experiment entry point rather
 than the plain spec loader to obtain the authored face and attachments.
 
 ## Concept-art field gear
@@ -66,8 +67,8 @@ marks; a literal engraving is not legible at game resolution.
 `write()` produces five ordinary rigs and five mirror-source rigs, with
 independent compiled motion for the physical right hand. A sheet publisher
 must use the mirror-source rigs for left-facing rows, rather than flip the
-ordinary artwork. This preserves the holster's handedness. The head art,
-production sprite target, and actor bindings have not been changed.
+ordinary artwork. This preserves the holster's handedness (the production
+sheet does: its `~mirrored` rows come from those rigs).
 
 
 ## Concealed holster and swept hair

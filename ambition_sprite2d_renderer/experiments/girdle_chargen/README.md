@@ -1,9 +1,15 @@
 # Girdle on the native CharGen rig
 
-This is an opt-in migration study, based on the existing production
-`targets.characters.girdle` and its legacy `ROUND` recipe. The original
-production target and its actor metadata, combat rows, and publication
-contracts are unchanged.
+This study is based on the earlier `targets.characters.girdle` drawing and
+its legacy `ROUND` recipe.
+
+**Production since 2026-12-17.** The `girdle` target publishes this study as the
+game's sheet, canonical still and portraits (`targets/characters/_chargen_study.py`). It keeps the
+target's actor metadata (without the old frame's fixed sockets) and its published row names.
+
+His rows beyond the review clips are the shared CharGen motion, opted in by
+name (`SHARED_CLIPS`); `slash`, `charge` and `cast` have no Girdle-specific
+acting or effects yet, and the four strikes are fixed-facing.
 
 Identity anchors from the existing sprite: slim adult figure, high
 forehead, swept dark hair, round dark spectacles, cream three-piece suit,

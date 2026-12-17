@@ -425,7 +425,36 @@ X.effects = _effects
 
 ROWS = X.rows
 _render_frame = X.render_frame
-render, main, render_canonical = R.entry_points(X, ACTOR_METADATA, DISPLAY_NAME)
+
+# The production sheet is drawn by his CharGen study
+# (`experiments/galwah_chargen`, accepted 2026-12-17). The drawing above stays:
+# the study paints his head and his props with it. The sheet keeps the rows
+# the game has read, and adds the talk and use rows his bindings name.
+SHEET_ROWS = tuple(name for name, _frames, _ms in X.rows) + ("talk", "interact")
+
+
+def _study_write(out_dir, clips):
+    from ...experiments.galwah_chargen import __main__ as study
+    return study.write(out_dir, clips=tuple(clips))
+
+
+def render(out_dir, **opts):
+    del opts
+    from ...experiments.galwah_chargen import __main__ as study
+    from . import _chargen_study
+    return _chargen_study.publish(_study_write, study.character_spec(), target=TARGET_NAME,
+                                  metadata=_chargen_study.metadata(ACTOR_METADATA), rows=SHEET_ROWS, out_dir=out_dir)
+
+
+def render_canonical(out_dir, **opts):
+    del opts
+    from . import _chargen_study
+    return _chargen_study.canonical(_study_write, target=TARGET_NAME, out_dir=out_dir)
+
+
+def main(argv=None):
+    from . import _chargen_study
+    return _chargen_study.cli(render, TARGET_NAME, DISPLAY_NAME)(argv)
 
 
 __getattr__ = round_preview(__package__, "galwah")
