@@ -1373,6 +1373,23 @@ def build_library(fig: Figure, grip: str = "blade", *,
         add(_seq(f"talk_{emo}", 6, 100, True, talk_keys(emo), view="front_3q", cat="social"))
     add(_seq("interact", 6, 90, False, _even([stand, k.pose(root=(0.02, -0.02, 0), lean=12, rh=k.hand(R, 0.9, 0.4, 0.1, pole=(0.3, 0.6, -0.4)),
                                                             face="neutral", open_right=1.0), stand]), view="front_3q", cat="social"))
+
+    def tidy_surface(reach: float, raised: float = 0.0) -> Pose:
+        return k.pose(
+            lean=13, head=(26, 0),
+            rh=k.hand(R, reach, 0.20 - raised, -0.18, wrist=-38),
+            lh=k.hand(Lf, 0.62, 0.20, 0.24, wrist=-32),
+            rf=k.foot(R, 0.08), lf=k.foot(Lf, -0.10),
+            open_right=1.0, open_left=0.8,
+        )
+
+    add(_seq("tidy_surface", 16, 80, True, [
+        (0.0, tidy_surface(0.49)),
+        (0.33, tidy_surface(0.87)),
+        (0.55, tidy_surface(0.53)),
+        (0.79, tidy_surface(0.76, 0.12)),
+        (1.0, tidy_surface(0.49)),
+    ], view="side", cat="social"))
     hips = dict(rh=k.hand(R, 0.05, 0.42, 0.5, pole=(1.0, 0.0, 0.2)), lh=k.hand(Lf, 0.05, 0.42, 0.5, pole=(1.0, 0.0, 0.2)))
     add(_seq("taunt", 8, 100, False, _even([stand, k.pose(lean=-8, head=(-14, 0), face="happy", vis="a", **hips),
                                             k.pose(lean=-10, head=(-16, 0), face="smug", **hips), stand]), view="front_3q", cat="emote"))
