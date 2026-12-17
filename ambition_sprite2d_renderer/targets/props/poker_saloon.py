@@ -13,6 +13,8 @@ import hashlib
 import math
 import os
 import random
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -52,8 +54,17 @@ def _font_path(name: str) -> str:
     path = cache / f"{sha256[:16]}-{name}"
     if not path.is_file():
         cache.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(url) as response:
-            data = response.read()
+        # A timeout and retries: a stalled read otherwise waits forever.
+        for attempt in range(1, 5):
+            try:
+                with urllib.request.urlopen(url, timeout=30) as response:
+                    data = response.read()
+                break
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+                if attempt == 4:
+                    raise RuntimeError(f"could not download {url}: {error}") from error
+                print(f"retrying {url}: {error}", flush=True)
+                time.sleep(2**attempt)
         if hashlib.sha256(data).hexdigest() != sha256:
             raise ValueError(f"{url} does not have the pinned content {sha256}")
         partial = path.with_suffix(".part")
