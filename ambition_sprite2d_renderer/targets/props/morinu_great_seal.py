@@ -1,10 +1,10 @@
-"""Kagero's great seal: the bigger talisman spell she casts on the Inugami at
+"""Morinu's great seal: the bigger talisman spell she casts on the Inugami at
 its last stand.
 
 Jon (2026-11-11): brought to its last hit point, the Inugami bursts into its
 unhurtable state again, "and then kogoro should come and cast a bigger
 talasman spell tell the player he is weak and strike now, and then the next
-strike cinemeatically kills the boss". Her small spell (``ninja_kagero_vfx``)
+strike cinemeatically kills the boss". Her small spell (``ninja_morinu_vfx``)
 throws five talismans that seal its ward; this one throws ten, and they ring
 the head and hold it until the blow.
 
@@ -26,7 +26,7 @@ the head and hold it until the blow.
 
 The head is at the middle of each frame, and the ring is ``RING`` of the
 frame across: the game scales the effect so the ring goes round the head.
-Each talisman is ``kagero_ofuda.ofuda``. Each frame is square and drawn whole.
+Each talisman is ``morinu_ofuda.ofuda``. Each frame is square and drawn whole.
 No shadow.
 """
 
@@ -36,13 +36,13 @@ import math
 from pathlib import Path
 
 from ._character_vfx_common import Canvas, make_spec, publish_canonical, publish_catalog, sheet_files
-from .kagero_ofuda import PAPER, SUMI, VERMILION, VERMILION_DARK, _Pen, ofuda
+from .morinu_ofuda import PAPER, SUMI, VERMILION, VERMILION_DARK, _Pen, ofuda
 from ...authoring.common_draw import multiply_alpha
 from ...authoring.rig import smoothstep
 
-TARGET_NAME = "kagero_great_seal"
-FX = {"cue_family": "ninja_kagero", "residency": "OwnedByCharacter", "fade": "InItsFrames",
-      "owners": ["npc_ninja_kagero", "npc_wolfenstein_inugami"]}
+TARGET_NAME = "morinu_great_seal"
+FX = {"cue_family": "ninja_morinu", "residency": "OwnedByCharacter", "fade": "InItsFrames",
+      "owners": ["npc_ninja_morinu", "npc_wolfenstein_inugami"]}
 SHEET_FILES = sheet_files(TARGET_NAME)
 FRAME_SIZE = (320, 320)
 #: The share of the frame's width her talismans cross in the volley.
@@ -212,7 +212,7 @@ def _break(c: Canvas, p: float) -> None:
 DRAWERS = {"great_seal_volley": _volley, "great_seal_wrap": _wrap, "great_seal_hold": _hold, "great_seal_break": _break}
 
 SPECS = {
-    "great_seal_volley": make_spec("ofuda", "Kagero's ten paper talismans in flight along +X in a wide fan, closing on the head at the right edge; scaled to the distance by the game.",
+    "great_seal_volley": make_spec("ofuda", "Morinu's ten paper talismans in flight along +X in a wide fan, closing on the head at the right edge; scaled to the distance by the game.",
                                    placement="world", orientation="positive_x_is_forward", relationship="release", size=300),
     "great_seal_wrap": make_spec("ofuda", "Her ten talismans sweep in from the left and close into a ring round the head, her vermilion seal opening behind them.",
                                  placement="target", relationship="impact", extra_anchor="target", size=300),
@@ -230,8 +230,8 @@ def render(out_dir: str | Path, **opts):
     return publish_catalog(
         fx=FX,
         target_name=TARGET_NAME,
-        display_name="Kagero's great seal VFX",
-        character_context_id="npc_ninja_kagero",
+        display_name="Morinu's great seal VFX",
+        character_context_id="npc_ninja_morinu",
         rows=ROWS,
         drawers=DRAWERS,
         specs=SPECS,

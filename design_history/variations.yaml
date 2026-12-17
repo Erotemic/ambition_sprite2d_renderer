@@ -6366,13 +6366,13 @@ lineages:
           step: null
           subject: 'Ninja variants who show their eyes: two heavies and two blades of the dojo'
           target: ninja_heavy_eye_band
-  ninja_kagero:
+  ninja_morinu:
     tracks:
-      ninja_kagero:
+      ninja_morinu:
         candidates: 16
         failed: 14
         ids:
-        - ninja_kagero
+        - ninja_morinu
         variations:
         - burst_end: true
           by: Claude Opus 5.5 (declared)
@@ -6384,8 +6384,8 @@ lineages:
           pixels: 27bf6445fd52ff49
           segment: R1
           step: null
-          subject: 'Kagero: a kunoichi who hunts the regime''s spirits, first draft'
-          target: ninja_kagero
+          subject: 'Morinu: a kunoichi who hunts the regime''s spirits, first draft'
+          target: ninja_morinu
   ninja_shadow_duelist:
     tracks:
       ninja_shadow_duelist:
@@ -13592,7 +13592,7 @@ lineages:
           pixels: 5abdec9080ac21ff
           segment: R1
           step: 0.1168
-          subject: 'Inugami: a ward of hitodama only in the chase, his lightning, smoother rows; Kagero casts'
+          subject: 'Inugami: a ward of hitodama only in the chase, his lightning, smoother rows; Morinu casts'
           target: wolfenstein_inugami
   yuclid:
     tracks:

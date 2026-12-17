@@ -28,9 +28,9 @@ Its ward (Jon, 2026-10-24: "default inugami should not have ghost fire around
 its head, we should add them only during the chase where the wolf is
 effectively invincible"): the four blue hitodama circle it only in the
 ``ward_`` rows, which the fight draws while the ward is lit (the chase). The
-ward kindles in ``ward_kindle``, Kagero's spell holds it in ``ward_bound``, and
+ward kindles in ``ward_kindle``, Morinu's spell holds it in ``ward_bound``, and
 it breaks in ``dispel``. Her talismans are not in its rows: they are the game's
-worn gear ``kagero_ofuda`` (Jon, 2026-10-29), which it wears from when they
+worn gear ``morinu_ofuda`` (Jon, 2026-10-29), which it wears from when they
 strike it until it dies, over whatever row it is drawn in. His lightning is still in it: ``storm_tell``.
 
 Rows: the rise (the head comes off the body; it is his own head until the
@@ -676,7 +676,7 @@ def _effects_over(img: Image.Image, anim: str, pose: Pose, i: int, n: int) -> No
 # and carried with the skull. Its parts on tracks named ``behind`` go under
 # the head, the rest over it.
 #
-# Then Kagero's great seal holds it, the next blow strikes it, and it burns:
+# Then Morinu's great seal holds it, the next blow strikes it, and it burns:
 # ``hellfire_death``. Hell's fire takes it from below, the head chars and
 # burns away from its chin up, and what is left goes up as embers and wisps.
 # The last frame is empty.
@@ -1117,7 +1117,7 @@ ACTOR_METADATA = {
         "A floating boss that hunts: it stalks you at your height, lunges, pounces with a shock "
         "both ways along the floor, calls lightning down on marks on the floor, howls a ring "
         "that pushes, and cracks its broken leash along the floor. Its fire gutters out once in "
-        "a long cycle. In the chase a ward of blue hitodama makes it unhurtable, until Kagero's "
+        "a long cycle. In the chase a ward of blue hitodama makes it unhurtable, until Morinu's "
         "spell breaks it."
     ),
 }

@@ -1846,10 +1846,10 @@ lineages:
     ids: [niels_boar]
     paths: ['niels_boar', '_solo_shape_rig']
     eras: []
-  ninja_kagero:
-    character_id: npc_ninja_kagero
-    ids: [ninja_kagero]
-    paths: ['ninja_kagero', '_person_rig']
+  ninja_morinu:
+    character_id: npc_ninja_morinu
+    ids: [ninja_morinu]
+    paths: ['ninja_morinu', '_person_rig']
     eras: []
   richard_duckling:
     character_id: npc_richard_duckling

@@ -1,4 +1,4 @@
-"""Kagero's spell: her talismans thrown at the Inugami, and their seal on it.
+"""Morinu's spell: her talismans thrown at the Inugami, and their seal on it.
 
 Jon (2026-10-29): "I also need a talisman Sprite for the ninja to be able to
 use against inugami Wolfenstein, so it's visually clear when they cast the
@@ -8,19 +8,19 @@ spell, the ghost will get pasted with a few talismans".
   left of the frame together, fan apart, turn over in the air and close in on
   its right edge, where the head is. The game plays it midway between her and
   the head, turned toward the head and scaled to the distance (its talismans
-  cross ``VOLLEY_SPAN`` of the frame), for her spell's flight (``kagero.rs``
+  cross ``VOLLEY_SPAN`` of the frame), for her spell's flight (``morinu.rs``
   ``FLY_S``: the row is as long).
 * ``ofuda_seal`` -- they strike the head: a flash of white paper light, the
   red ring of her seal opening out with its brushed strokes, and scraps of
   paper thrown off. Then the talismans stay on the head (the worn gear
-  ``kagero_ofuda``).
+  ``morinu_ofuda``).
 
-Each talisman is ``kagero_ofuda.ofuda``, the one she wears at her sash and
+Each talisman is ``morinu_ofuda.ofuda``, the one she wears at her sash and
 pastes on the head. Each frame is square (the game draws an effect into a
 square, turned by the pose it is given), and each draws its own end. No
 shadow.
 
-The sheet is OWNED by Kagero and by the Inugami (``owners``): it is decoded
+The sheet is OWNED by Morinu and by the Inugami (``owners``): it is decoded
 with either, so it is resident before she throws.
 """
 
@@ -30,13 +30,13 @@ import math
 from pathlib import Path
 
 from ._character_vfx_common import Canvas, make_spec, publish_canonical, publish_catalog, sheet_files
-from .kagero_ofuda import PAPER, VERMILION, VERMILION_DARK, SUMI, _Pen, ofuda
+from .morinu_ofuda import PAPER, VERMILION, VERMILION_DARK, SUMI, _Pen, ofuda
 from ...authoring.common_draw import multiply_alpha
 from ...authoring.rig import smoothstep
 
-TARGET_NAME = "ninja_kagero_vfx"
-FX = {"cue_family": "ninja_kagero", "residency": "OwnedByCharacter", "fade": "InItsFrames",
-      "owners": ["npc_ninja_kagero", "npc_wolfenstein_inugami"]}
+TARGET_NAME = "ninja_morinu_vfx"
+FX = {"cue_family": "ninja_morinu", "residency": "OwnedByCharacter", "fade": "InItsFrames",
+      "owners": ["npc_ninja_morinu", "npc_wolfenstein_inugami"]}
 SHEET_FILES = sheet_files(TARGET_NAME)
 FRAME_SIZE = (192, 192)
 #: The share of the frame's width her talismans cross in ``ofuda_volley``:
@@ -44,7 +44,7 @@ FRAME_SIZE = (192, 192)
 VOLLEY_SPAN = 0.84
 
 ROWS = [
-    # As long as her spell's flight (`kagero.rs` FLY_S, 0.3 s), and one
+    # As long as her spell's flight (`morinu.rs` FLY_S, 0.3 s), and one
     # clear frame.
     ("ofuda_volley", 11, 30),
     ("ofuda_seal", 12, 45),
@@ -123,7 +123,7 @@ def _seal(c: Canvas, p: float) -> None:
 DRAWERS = {"ofuda_volley": _volley, "ofuda_seal": _seal}
 
 SPECS = {
-    "ofuda_volley": make_spec("ofuda", "Kagero's five paper talismans in flight along +X, fanning apart and closing on the head at the right edge; scaled to the distance by the game.",
+    "ofuda_volley": make_spec("ofuda", "Morinu's five paper talismans in flight along +X, fanning apart and closing on the head at the right edge; scaled to the distance by the game.",
                               placement="world", orientation="positive_x_is_forward", relationship="release", size=180),
     "ofuda_seal": make_spec("ofuda", "Her talismans strike the head: a paper-white flash, the red ring of her seal opening with brushed strokes, paper scraps thrown off.",
                             placement="target", relationship="impact", extra_anchor="target", size=180),
@@ -137,8 +137,8 @@ def render(out_dir: str | Path, **opts):
     return publish_catalog(
         fx=FX,
         target_name=TARGET_NAME,
-        display_name="Kagero's spell VFX",
-        character_context_id="npc_ninja_kagero",
+        display_name="Morinu's spell VFX",
+        character_context_id="npc_ninja_morinu",
         rows=ROWS,
         drawers=DRAWERS,
         specs=SPECS,

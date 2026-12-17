@@ -1,4 +1,4 @@
-"""Round preview recipe for Ninja Kagero."""
+"""Round preview recipe for Ninja Morinu."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import numpy as np
 from .. import _person_round as O
 from .. import _round_cast as C
 from .. import _round_wear as W
-from ..ninja_kagero import (
+from ..ninja_morinu import (
     BLADE, CORD, DISPLAY_NAME, EYE, EYE_HOT, GI_DARK, GI_LIGHT, GUARD_AT, HAIR, HAIR_LIGHT, HOOD,
     HOOD_DARK, K, POINT, R, SCARF, SCARF_DARK, SLIT, TOP, WHITE, X, _blade, _coil_part, _head,
     _ofuda, math,
@@ -42,7 +42,7 @@ def _side_hood(d) -> None:
     K.line(d, [K.at(-9.6, -6.6), K.at(-8.0, -2.8)], CORD, 1.0)
 
 
-_side_head = R.make_head(K, ("kagero_side",), SLIT, SLIT, SLIT, skull=(0.0, -2.4, 8.4, 8.4), jaw=(3.0, 3.6, 5.6, 6.6),
+_side_head = R.make_head(K, ("morinu_side",), SLIT, SLIT, SLIT, skull=(0.0, -2.4, 8.4, 8.4), jaw=(3.0, 3.6, 5.6, 6.6),
                          nose=((7.2, -0.8), (9.4, 2.6), (8.8, 3.8), (7.2, 4.2)), ear=None, shape=_side_hood_shape, under=_side_hood, far_shade=False)
 
 
@@ -59,7 +59,7 @@ def _side_eyes(mode: str):
         K.oval(d, K.at(ex + 0.3, ey + 0.1), 0.7, 0.6, EYE_HOT)
         K.line(d, [K.at(ex + 1.7, ey - tall * 0.4), K.at(ex + 2.6, ey - tall * 0.4 - 1.2)], SLIT, 0.6)
 
-    return K.piece(("kagero_side_eyes", mode), paint)
+    return K.piece(("morinu_side_eyes", mode), paint)
 
 
 def _front_hood_shape(d) -> None:
@@ -95,10 +95,10 @@ def _front_eyes(mode: str):
             K.oval(d, K.at(ex - 0.2 * sx, ey + 0.1), 0.8, 0.6, EYE_HOT)
             K.line(d, [K.at(ex + 2.0 * sx, ey - tall * 0.6), K.at(ex + 3.0 * sx, ey - tall * 0.6 - 1.2)], SLIT, 0.6)
 
-    return K.piece(("kagero_front_eyes", mode), paint)
+    return K.piece(("morinu_front_eyes", mode), paint)
 
 
-_front_head = R.make_front_head(K, ("kagero_round",), SLIT, SLIT, wide=7.6, jaw=6.2, chin=3.2, shape=_front_hood_shape, hair=_front_hood)
+_front_head = R.make_front_head(K, ("morinu_round",), SLIT, SLIT, wide=7.6, jaw=6.2, chin=3.2, shape=_front_hood_shape, hair=_front_hood)
 _BODY = C.PersonBody(X, mirror=("head",), heads={"side": lambda pose: [(_side_head(), "head"), (_side_eyes(str(pose["eyes"])), "eyes")],
                                                  "front": lambda pose: [(_front_head(), "head"), (_front_eyes(str(pose["eyes"])), "eyes")]})
 _J = _BODY.joints(2.0)

@@ -1,4 +1,4 @@
-"""Sprite generator for Kagero: the kunoichi who hunts the spirits of the regime.
+"""Sprite generator for Morinu: the kunoichi who hunts the spirits of the regime.
 
 The look (2026-10-21; Jon: "I also want a ninja to come to your aid in the
 fight, appear on screen and do a few hits on the boss and then fly off the
@@ -42,14 +42,14 @@ from . import _person_rig as R
 from ._person_rig import Build, Person, Stamp, loop, shot
 from ._round_looks import round_preview
 
-TARGET_NAME = "ninja_kagero"
+TARGET_NAME = "ninja_morinu"
 TARGET_BASENAME = TARGET_NAME
-DISPLAY_NAME = "Kagero"
+DISPLAY_NAME = "Morinu"
 
 ACTOR_METADATA = {
-    "actor": {"character_id": "npc_ninja_kagero", "display_name": "Kagero"},
+    "actor": {"character_id": "npc_ninja_morinu", "display_name": "Morinu"},
     "lineage": {
-        "family": "npc_ninja_kagero",
+        "family": "npc_ninja_morinu",
         "variant": "spirit_hunter",
         "parents": [],
         "creator": {
@@ -178,7 +178,7 @@ def _front(d, hb: float, hf: float) -> None:
     K.line(d, [K.at(-3.0, -8.0), K.at(-3.6 - hb * 0.5, 4.6)], GI_DARK, 0.6)
 
 
-X.torso = R.make_figure(K, ("kagero",), GI, GI_DARK, back=(6.6, 7.0, 5.4, 7.6, 8.6), front=(5.8, 8.2, 5.6, 8.0, 8.8), hem_y=6.0, top=TOP,
+X.torso = R.make_figure(K, ("morinu",), GI, GI_DARK, back=(6.6, 7.0, 5.4, 7.6, 8.6), front=(5.8, 8.2, 5.6, 8.0, 8.8), hem_y=6.0, top=TOP,
                         shoulders=((-4.4, -30.0), (4.6, -29.8)), shoulder_r=(4.2, 3.6), shade_from=6.2, detail=_front)
 
 NEAR_EYE = (1.8, -0.8)
@@ -205,7 +205,7 @@ def _hood(d) -> None:
     K.line(d, [K.at(-8.6, -6.6), K.at(-7.0, -2.8)], CORD, 1.0)
 
 
-_head = R.make_head(K, ("kagero",), SLIT, SLIT, SLIT, skull=(0.0, -2.4, 7.4, 8.4), jaw=(2.2, 3.6, 5.0, 6.6),
+_head = R.make_head(K, ("morinu",), SLIT, SLIT, SLIT, skull=(0.0, -2.4, 7.4, 8.4), jaw=(2.2, 3.6, 5.0, 6.6),
                     nose=((6.4, -0.8), (8.6, 2.6), (8.0, 3.8), (6.4, 4.2)), ear=None, shape=_hood_shape, under=_hood)
 
 
@@ -223,7 +223,7 @@ def _eyes(mode: str):
             K.oval(d, K.at(ex + 0.3 * k, ey + 0.1), 0.8 * k, 0.6, EYE_HOT)
             K.line(d, [K.at(ex + 2.0 * k, ey - tall * 0.4), K.at(ex + 3.0 * k, ey - tall * 0.4 - 1.2)], SLIT, 0.6)
 
-    return K.piece(("kagero_eyes", mode), paint)
+    return K.piece(("morinu_eyes", mode), paint)
 
 
 X.head_layers = lambda pose: [(_head(), "head"), (_eyes(str(pose["eyes"])), "eyes")]
@@ -245,7 +245,7 @@ def _scarf_wrap():
     def detail(d) -> None:
         K.line(d, [K.at(-5.6, -1.0), K.at(0.0, 0.6), K.at(6.6, -1.4)], SCARF_DARK, 0.7)
 
-    return K.solid(("kagero_scarf",), shape, SCARF, detail, outline=1.1, rim=0.25, shade=0.3, shade_colour=SCARF_DARK)
+    return K.solid(("morinu_scarf",), shape, SCARF, detail, outline=1.1, rim=0.25, shade=0.3, shade_colour=SCARF_DARK)
 
 
 X.collar = _scarf_wrap
@@ -273,7 +273,7 @@ def _tails(ctx) -> List[Stamp]:
     phase = ctx.phase if ctx.anim in ("idle", "fall", "dash", "hang") else math.tau * ctx.u
     chains = [R.chain((root[0] - at[0], root[1] - at[1] + dy), 8 - k, 4.6, heading + spread, wave=wave, curl=-2.0, phase=phase, lead=lead)
               for k, (dy, spread, lead) in enumerate(((0.0, 0.0, 0.0), (1.4, 12.0, 1.3)))]
-    return [(R.ribbon(K, ("kagero_tails",), chains, 2.8, SCARF, SCARF_DARK, taper=0.5), at, "scarf_tails", 0.0)]
+    return [(R.ribbon(K, ("morinu_tails",), chains, 2.8, SCARF, SCARF_DARK, taper=0.5), at, "scarf_tails", 0.0)]
 
 
 def _hair(ctx) -> List[Stamp]:
@@ -284,7 +284,7 @@ def _hair(ctx) -> List[Stamp]:
     heading, wave = _flow(ctx)
     heading = lerp_(heading, 100.0, 0.25)
     chains = [R.chain((root[0] - at[0], root[1] - at[1]), 6, 4.2, heading, wave=wave * 0.8, curl=-3.0, phase=ctx.phase + 0.6)]
-    return [(R.ribbon(K, ("kagero_hair",), chains, 3.4, HAIR, HAIR_LIGHT, taper=0.35), at, "hair", 0.0)]
+    return [(R.ribbon(K, ("morinu_hair",), chains, 3.4, HAIR, HAIR_LIGHT, taper=0.35), at, "hair", 0.0)]
 
 
 X.layers["back"].append(_tails)
@@ -315,7 +315,7 @@ def _ofuda(spread: int):
             K.line(d, [at(0.0, 1.4), at(0.0, 4.4)], SEAL, 0.8)
             K.oval(d, at(0.0, 6.2), 0.9, 0.9, SEAL)
 
-    return K.solid(("kagero_ofuda", spread), shape, PAPER, detail, outline=0.8, rim=0.0, shade=0.0, shade_colour=PAPER_DARK)
+    return K.solid(("morinu_ofuda", spread), shape, PAPER, detail, outline=0.8, rim=0.0, shade=0.0, shade_colour=PAPER_DARK)
 
 
 def _talismans(ctx) -> List[Stamp]:
@@ -340,7 +340,7 @@ def _coil_part():
         K.line(d, [K.at(9.6, -0.4), K.at(13.6, -2.2)], IRON, 1.2)
         K.line(d, [K.at(13.6, -2.2), K.at(14.4, 0.2), K.at(12.8, 1.2)], IRON_LIGHT, 0.8)
 
-    return K.solid(("kagero_coil",), shape, ROPE, detail, outline=1.0, rim=0.0, shade=0.2, shade_colour=ROPE_DARK)
+    return K.solid(("morinu_coil",), shape, ROPE, detail, outline=1.0, rim=0.0, shade=0.2, shade_colour=ROPE_DARK)
 
 
 def _coil(ctx) -> List[Stamp]:
@@ -376,7 +376,7 @@ def _blade(long: float = BLADE):
         K.line(d, [K.at(g + 1.4, 0.9), K.at(g + BLADE - 3.0, 0.9)], STEEL_LIGHT, 0.6)
         K.line(d, [K.at(g + 1.4, -0.9), K.at(g + BLADE - 4.0, -0.9)], STEEL_DARK, 0.5)
 
-    return K.solid(("kagero_blade",) + (() if long == globals()["BLADE"] else (round(long, 1),)), shape, STEEL, detail, outline=1.0, rim=0.0, shade=0.0,
+    return K.solid(("morinu_blade",) + (() if long == globals()["BLADE"] else (round(long, 1),)), shape, STEEL, detail, outline=1.0, rim=0.0, shade=0.0,
                    shade_colour=STEEL_DARK)
 
 
@@ -598,7 +598,7 @@ def _trail(ctx):
             t = (k + 1) / steps
             K.line(d, [K.at(*outer[k]), K.at(*outer[k + 1])], STEEL_LIGHT[:3] + (int(255 * t),), 0.8)
 
-    return K.aligned(("kagero_cut", pts), paint)
+    return K.aligned(("morinu_cut", pts), paint)
 
 
 def _smoke(radius: float, alpha: int):
@@ -606,7 +606,7 @@ def _smoke(radius: float, alpha: int):
         K.oval(d, K.at(0.0, 0.0), radius, radius * 0.8, SMOKE_DARK[:3] + (int(alpha * 0.7),))
         K.oval(d, K.at(-radius * 0.2, -radius * 0.2), radius * 0.7, radius * 0.56, SMOKE[:3] + (alpha,))
 
-    return K.piece(("kagero_smoke", round(radius, 1), alpha), paint)
+    return K.piece(("morinu_smoke", round(radius, 1), alpha), paint)
 
 
 def _slip(glow: int):
@@ -619,7 +619,7 @@ def _slip(glow: int):
         K.line(d, [K.at(0.0, 1.4), K.at(0.0, 4.4)], SEAL, 0.8)
         K.oval(d, K.at(0.0, 6.2), 0.9, 0.9, SEAL)
 
-    return K.piece(("kagero_slip", glow), shape)
+    return K.piece(("morinu_slip", glow), shape)
 
 
 def _great_slip(glow: int):
@@ -635,7 +635,7 @@ def _great_slip(glow: int):
         K.line(d, [K.at(-1.2, 5.2), K.at(1.2, 5.0)], OUTLINE, 0.6)
         K.oval(d, K.at(0.0, 10.4), 1.2, 1.2, SEAL)
 
-    return K.piece(("kagero_great_slip", glow), shape)
+    return K.piece(("morinu_great_slip", glow), shape)
 
 
 #: Her talismans in the seal: a fan over her far hand. Five of them.
@@ -696,7 +696,7 @@ def _great_ring(radius: float, spin: float, alpha: int):
         K.line(d, [K.at(q * math.cos(a + math.tau * k / 4), q * math.sin(a + math.tau * k / 4)) for k in range(5)], SEAL[:3] + (alpha // 2,), 1.0)
         ring(d, q * 0.7, SEAL[:3] + (alpha // 2,), 0.8)
 
-    return K.piece(("kagero_great_ring", radius, spin, alpha), paint)
+    return K.piece(("morinu_great_ring", radius, spin, alpha), paint)
 
 
 def _great_centre(ctx) -> Point:
@@ -796,7 +796,7 @@ def render_portraits(out_dir, **opts):
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
 
 
-__getattr__ = round_preview(__package__, "ninja_kagero")
+__getattr__ = round_preview(__package__, "ninja_morinu")
 
 
 if __name__ == "__main__":

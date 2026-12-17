@@ -1,23 +1,23 @@
-"""Kagero's paper talismans (ofuda), pasted on the Inugami: a worn gear.
+"""Morinu's paper talismans (ofuda), pasted on the Inugami: a worn gear.
 
 Jon (2026-10-29): "I also need a talisman Sprite for the ninja to be able to
 use against inugami Wolfenstein, so it's visually clear when they cast the
 spell, the ghost will get pasted with a few talismans, and that will be an
 additional visual cue that the boss is vulnerable again."
 
-Kagero hunts spirits. Her talisman is a long slip of white paper: a vermilion
+Morinu hunts spirits. Her talisman is a long slip of white paper: a vermilion
 band at its head, a brushed seal down its middle, a round red stamp at its
 foot. ``ofuda`` draws one, anywhere and at any turn; her effects
-(``ninja_kagero_vfx``) throw them, and this target pastes them on the head.
+(``ninja_morinu_vfx``) throw them, and this target pastes them on the head.
 
-When her spell breaks its ward, the Inugami wears ``kagero_ofuda`` (the game's
+When her spell breaks its ward, the Inugami wears ``morinu_ofuda`` (the game's
 ``worn_gear.ron``) until it dies: the talismans stay on its brow, its cheek and
 its muzzle, so a player sees at a glance that it can be hurt. Gear is drawn
 over the anchor part, turns and squashes with it and mirrors with the body, so
 the talismans stay on the head in every row it is drawn in. This target
 publishes one picture and no sheet:
 
-* ``kagero_ofuda_front.png`` -- the talismans on the head, in the head's own
+* ``morinu_ofuda_front.png`` -- the talismans on the head, in the head's own
   frame: the head's pivot (the middle of the head, ``wolfenstein_inugami``'s
   head pixels (0, 0)) is at ``SOCKET``; it faces right.
 
@@ -35,8 +35,8 @@ from PIL import Image
 from ...authoring.common_draw import multiply_alpha
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
-TARGET_NAME = "kagero_ofuda"
-OUTPUTS = ("kagero_ofuda_front.png",)
+TARGET_NAME = "morinu_ofuda"
+OUTPUTS = ("morinu_ofuda_front.png",)
 #: What the publish installs: the picture, in `sprites/`.
 SHEET_FILES = OUTPUTS
 
