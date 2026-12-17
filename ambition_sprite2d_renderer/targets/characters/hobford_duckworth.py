@@ -18,7 +18,8 @@ FRAME_SIZE = (duck.FRAME_W, duck.FRAME_H)
 ROWS = [row for row in duck.ROWS if row[0] in {
     'idle', 'walk', 'run', 'crouch', 'jump', 'fall', 'land_hard', 'dash',
     'roll', 'swim', 'block', 'hit', 'death', 'talk', 'interact',
-}] + [('attack_side', 8, 82)]
+}] + [('attack_side', 8, 82), ('chair_sit_down', 6, 100),
+      ('chair_sit_idle', 12, 150), ('chair_stand_up', 6, 100)]
 GREEN = (42, 104, 83, 255)
 GREEN_LIGHT = (77, 148, 112, 255)
 BLUE = (75, 102, 148, 255)
@@ -92,6 +93,16 @@ ACTOR_METADATA = {
 
 def render_frame(row, index, count):
     pose = duck._pose(row, index, count)
+    if row in ('chair_sit_down', 'chair_sit_idle', 'chair_stand_up'):
+        progress = index / max(1, count - 1)
+        if row == 'chair_stand_up':
+            progress = 1.0 - progress
+        if row == 'chair_sit_idle':
+            progress = 1.0
+        seated = progress * progress * (3.0 - 2.0 * progress)
+        gesture = math.sin(index / count * math.tau) ** 2 if row == 'chair_sit_idle' else 0.0
+        pose = duck.Pose(x=-6.0 * seated, y=15.0 * seated, seated=seated,
+                         wing_r=42.0 + 35.0 * seated, wing_l=118.0 - 40.0 * seated - 9.0 * gesture)
     if row == 'attack_side':
         t = index/max(1,count-1)
         thrust = math.sin(math.pi*t)**2

@@ -1412,6 +1412,15 @@ def build_library(fig: Figure, grip: str = "blade", *,
     add(_seq("sit_idle", 6, 140, True, _cycle([k.sitting(), k.sitting(lean=5, head=(3, 0))]), view="front_3q", cat="social"))
     add(_seq("sit", 5, 120, True, out["sit_idle"].keys, view="front_3q", cat="social"))
     add(_seq("stand_up", 5, 100, False, _even([k.sitting(), k.crouch(0.14, lean=24), stand]), view="front_3q", cat="social"))
+
+    # Keep the feet on the floor. Move the hips back above the stool.
+    chair_feet = dict(rf=k.foot(R, 0.34, 0.0, 0.08), lf=k.foot(Lf, 0.25, 0.0, 0.07))
+    chair = k.sitting(root=(-0.12, -0.23, 0.0), **chair_feet)
+    lower = k.crouch(0.13, root=(-0.06, -0.13, 0.0), lean=16, **chair_feet)
+    listen = k.sitting(root=(-0.12, -0.23, 0.0), lean=8, head=(3, 0), **chair_feet)
+    add(_seq("chair_sit_down", 6, 100, False, _even([stand, lower, chair]), view="front_3q", cat="social"))
+    add(_seq("chair_sit_idle", 12, 150, True, _cycle([chair, listen, chair]), view="front_3q", cat="social"))
+    add(_seq("chair_stand_up", 6, 100, False, _even([chair, lower, stand]), view="front_3q", cat="social"))
     add(_seq("think", 6, 140, True, _cycle([k.pose(head=(8, 6), rh=k.hand(R, 0.38, -0.05, -0.1, pole=(0.5, 0.6, -0.4)),
                                                    lh=k.hand(Lf, 0.35, 0.45, -0.1), face="look_up"),
                                             k.pose(head=(9, 8), rh=k.hand(R, 0.38, -0.06, -0.1, pole=(0.5, 0.6, -0.4)),

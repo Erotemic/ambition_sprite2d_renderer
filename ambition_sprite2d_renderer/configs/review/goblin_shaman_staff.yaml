@@ -14,6 +14,9 @@ animations:
 - blink_in
 - hit
 - death
+- chair_sit_down
+- chair_sit_idle
+- chair_stand_up
 render:
   frame_width: 128
   frame_height: 128

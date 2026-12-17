@@ -277,6 +277,15 @@ class SideGoblinGenerator(CharacterGenerator):
         """The goblin's pose at clip time ``t`` (``_goblin_moves``)."""
         if animation == "idle_look_up":
             return GoblinPose.from_moves(MOVES.look_up(t, self._idle_reference()))
+        if animation in ("chair_sit_down", "chair_sit_idle", "chair_stand_up"):
+            rest = self._idle_reference()
+            seated = dict(rest, bx=-5.0, by=17.0, tilt=4.0, head=-3.0, nu=59.0,
+                          nl=17.0, wa=-79.0, fu=92.0, fl=44.0,
+                          nleg=MOVES.g(16.0), fleg=MOVES.g(6.0))
+            if animation == "chair_sit_idle":
+                return GoblinPose.from_moves(dict(seated, head=-3.0 + 3.0 * math.sin(t * math.tau)))
+            progress = 1.0 - t if animation == "chair_stand_up" else t
+            return GoblinPose.from_moves(MOVES.lerp_pose(rest, seated, smoothstep(progress)))
         return GoblinPose.from_moves(MOVES.pose(animation, t))
 
     def _idle_reference(self) -> MOVES.Pose:

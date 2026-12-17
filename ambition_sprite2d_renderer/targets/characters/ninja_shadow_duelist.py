@@ -619,6 +619,25 @@ def _make(look: Look) -> SimpleNamespace:
               ("guard_cut", GUARD_CUT_FRAMES, GUARD_CUT_FRAME_MS),
               ("running_thrust", RUNNING_THRUST_FRAMES, RUNNING_THRUST_FRAME_MS)]
 
+    if look.target == "ninja_shadow_duelist_blue_scarf":
+        seated = P(hip=(-7.0, 24.0), lean=3.0, na=(15.0, 24.0), fa=(14.0, 25.0),
+                   nf=(18.0, 0.0, 0.0), ff=(11.0, 0.0, 0.0), blade=-10.0)
+
+        @X.row
+        def chair_sit_down(i: int, n: int):
+            return X.keys(shot(i, n), [(0.0, P()), (1.0, seated)])
+
+        @X.row
+        def chair_sit_idle(i: int, n: int):
+            _, s, _ = loop(i, n)
+            return dict(seated, head=(0.0, 0.0, 2.0 * s))
+
+        @X.row
+        def chair_stand_up(i: int, n: int):
+            return chair_sit_down(n - 1 - i, n)
+
+        X.rows += [("chair_sit_down", 6, 100), ("chair_sit_idle", 12, 150), ("chair_stand_up", 6, 100)]
+
     def _blade_hitbox(row, count, active):
         frames = [{'poly': []} for _ in range(count)]
         sx, sy = (out / source for out, source in zip(K.out, K.frame))

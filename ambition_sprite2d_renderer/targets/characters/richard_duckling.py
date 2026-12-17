@@ -365,6 +365,7 @@ class Pose:
     effect: str = ""
     effect_phase: float = 0.0
     alpha: float = 1.0
+    seated: float = 0.0
 
 
 def _pose(anim: str, frame_idx: int, nframes: int) -> Pose:
@@ -872,7 +873,11 @@ def _draw_character(img: Image.Image, pose: Pose, costume: DuckCostume | None = 
         fig.put(foot, ankle, f"{side}_foot")
 
     # Far leg and foot.
-    leg("far", q((-6.0, 20.0)), q((-7.0 - pose.stride * 0.58, 42.0)), 1.0, (2.1, 1.8), False)
+    def foot(local_x: float, reach: float) -> Point:
+        x, y = q((local_x, 42.0))
+        return x + reach * pose.seated, y - 15.0 * pose.seated
+
+    leg("far", q((-6.0, 20.0)), foot(-7.0 - pose.stride * 0.58, 10.0), 1.0, (2.1, 1.8), False)
 
     def styled(key):
         return key if costume is None else (costume.name,) + key
@@ -894,7 +899,7 @@ def _draw_character(img: Image.Image, pose: Pose, costume: DuckCostume | None = 
     fig.put(near_wing, near_root, "near_wing", pose.wing_r)
 
     # Near leg and foot.
-    leg("near", q((6.0, 20.0)), q((7.0 + pose.stride * 0.58, 42.0)), -1.0, (2.2, 1.9), True)
+    leg("near", q((6.0, 20.0)), foot(7.0 + pose.stride * 0.58, 13.0), -1.0, (2.2, 1.9), True)
 
     # Neck, head and crest.
     neck_color = FEATHER if costume is None else costume.neck_color

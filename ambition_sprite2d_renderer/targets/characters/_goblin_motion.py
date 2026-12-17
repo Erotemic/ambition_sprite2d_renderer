@@ -221,6 +221,9 @@ GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     ("bow_shove", 15, 48),
     ("staff_ward", 22, 50),
     ("staff_knock", 15, 50),
+    ("chair_sit_down", 6, 100),
+    ("chair_sit_idle", 12, 150),
+    ("chair_stand_up", 6, 100),
 )
 
 #: Rows that loop.
@@ -228,7 +231,7 @@ GOBLIN_LOOPS: Final[frozenset[str]] = frozenset({
     "idle", "walk", "run", "dash", "talk", "interact", "block", "crouch", "crouch_walk", "fall", "fall_special",
     "tumble", "teeter", "prone", "prone_face_up", "prone_face_down", "dizzy", "sleep", "buried", "smash_charge",
     "grab_hold", "grabbed", "ledge_grab", "wall_grab", "item_hold", "item_heavy_carry", "victory_hold", "loss",
-    "wall_climb",
+    "wall_climb", "chair_sit_idle",
 })
 
 FIGHTER_MOTION_COVERAGE: Final[dict[str, str]] = {
