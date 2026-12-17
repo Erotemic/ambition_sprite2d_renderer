@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image
 
 from ...authoring import rigdoc
-from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_flipbook import fixed_pose_landmark, publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 from . import richard_duckling as duck
@@ -27,6 +27,7 @@ BLUE_DARK = (44, 63, 99, 255)
 BLUE_LIGHT = (118, 143, 176, 255)
 LEATHER = (103, 70, 46, 255)
 METAL = (169, 180, 182, 255)
+SEATED = duck.Pose(x=-6.0, y=15.0, seated=1.0, wing_r=77.0, wing_l=78.0)
 WOOD = (158, 114, 72, 255)
 WOOD_DARK = (110, 73, 46, 255)
 
@@ -101,8 +102,9 @@ def render_frame(row, index, count):
             progress = 1.0
         seated = progress * progress * (3.0 - 2.0 * progress)
         gesture = math.sin(index / count * math.tau) ** 2 if row == 'chair_sit_idle' else 0.0
-        pose = duck.Pose(x=-6.0 * seated, y=15.0 * seated, seated=seated,
-                         wing_r=42.0 + 35.0 * seated, wing_l=118.0 - 40.0 * seated - 9.0 * gesture)
+        pose = replace(SEATED, x=SEATED.x * seated, y=SEATED.y * seated, seated=seated,
+                       wing_r=42.0 + (SEATED.wing_r - 42.0) * seated,
+                       wing_l=118.0 + (SEATED.wing_l - 118.0) * seated - 9.0 * gesture)
     if row == 'attack_side':
         t = index/max(1,count-1)
         thrust = math.sin(math.pi*t)**2
@@ -126,5 +128,8 @@ def render(out_dir, **opts):
         auto_crop=False, body_metrics_fn=lambda w,h: body_metrics_for_box((34,24,94,116),w,h),
         actor_metadata=ACTOR_METADATA, animation_key_map={row:row for row,_,_ in ROWS},
         sheet_tuning={'collision_scale':1., 'frame_sample_inset':1})
-    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, out, transforms, out_dir, require_parts=True)
+    contact = (64.0 + SEATED.x, 70.0 + SEATED.y + 25.0)
+    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, out, transforms, out_dir, require_parts=True,
+                                 landmarks=lambda flipbook: fixed_pose_landmark(
+                                     flipbook, 'chair_sit_idle', 'seat', contact, transforms))
     return [Path(out[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)] + list(parts.values())

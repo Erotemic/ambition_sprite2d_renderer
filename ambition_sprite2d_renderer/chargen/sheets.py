@@ -376,6 +376,20 @@ class RiggedCharacter:
     def gait_cycles(self) -> Dict[str, float]:
         return gait_cycles((row for row, _, _ in self.rows()), lambda row: self.docs[self.views[row]])
 
+    def seat_landmark(self, flipbook, transform):
+        from ..authoring.part_flipbook import fixed_pose_landmark
+
+        row = "chair_sit_idle"
+        if row not in flipbook.clips:
+            return {}
+        doc = self.docs[self.views[row]]
+        world, _ = doc.solve(row, 0.0)
+        pelvis = world["pelvis"]
+        span = abs(world["torso"].origin[1] - pelvis.origin[1])
+        x, y = pelvis.to_world((-0.10 * span, 0.40 * span))
+        scale = float(doc.frame.get("render_scale", 1))
+        return fixed_pose_landmark(flipbook, row, "seat", (x * scale, y * scale), transform)
+
     def mirror_of(self) -> Dict[str, str]:
         """Each left-facing twin row's row (empty for a symmetric character)."""
         return dict(self.publication.mirror_of)
@@ -685,7 +699,8 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
     parts = publish_rig_flipbook(target, resolved_rows, rc.render_frame, outputs, frame_transform, out_dir,
-                                 tween_rows=tweened, gait_cycle_px=rc.gait_cycles())
+                                 tween_rows=tweened, gait_cycle_px=rc.gait_cycles(),
+                                 landmarks=lambda flipbook: rc.seat_landmark(flipbook, frame_transform))
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(parts.values())
 
 

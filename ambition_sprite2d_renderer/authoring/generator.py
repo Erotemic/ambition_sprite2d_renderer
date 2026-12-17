@@ -71,6 +71,10 @@ class CharacterGenerator:
     #: Override publishes_parts_for if jobs use different paint paths.
     publishes_part_flipbook: bool = False
 
+    def pose_contacts(self, spec: Any, size: Tuple[int, int]) -> dict:
+        """Get the fixed contact of a pose in source frame pixels."""
+        return {}
+
     #: True only if the generator can render every selected row for the other
     #: side, with the same frame clock and a reflected full-frame anchor.
     publishes_alternate_facing: bool = False

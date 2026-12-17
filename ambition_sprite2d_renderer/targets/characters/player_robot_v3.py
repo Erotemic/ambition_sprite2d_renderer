@@ -1168,7 +1168,7 @@ def build_part_flipbook():
     size = (FRAME_SIZE[0] + PUBLISH_PADDING[0] + PUBLISH_PADDING[2], FRAME_SIZE[1] + PUBLISH_PADDING[1] + PUBLISH_PADDING[3])
     feet = body_metrics(*size)["feet_pixel"]
     flipbook = build_rig_flipbook(TARGET_NAME, ROWS, published_frame, None, (feet["x"], feet["y"]), size, TWEENED_ROWS)
-    flipbook.landmarks.update(eye_landmarks(flipbook))
+    flipbook.landmarks.update(pose_landmarks(flipbook))
     return flipbook
 
 
@@ -1202,6 +1202,21 @@ def eye_landmarks(flipbook, meta=frame_meta) -> Dict[str, list]:
         if any(frames):
             landmarks[row] = frames
     return landmarks
+
+
+def pose_landmarks(flipbook, meta=frame_meta) -> Dict[str, list]:
+    from ...authoring.part_flipbook import fixed_pose_landmark
+
+    row = "chair_sit_idle"
+    rig = load_doc()
+    world, _ = rig.solve(row, 0.0)
+    point = world["pelvis"].to_world((0.0, 7.0))
+    transform = {"dx": PUBLISH_PADDING[0], "dy": PUBLISH_PADDING[1]}
+    marks = eye_landmarks(flipbook, meta)
+    seat = fixed_pose_landmark(flipbook, row, "seat", point, transform).get(row)
+    if seat is not None:
+        marks[row] = [dict(eye, **contact) for eye, contact in zip(marks.get(row, [{}] * len(seat)), seat)]
+    return marks
 
 
 def _render_with_products(out_dir: str | Path, **opts):
@@ -1256,7 +1271,7 @@ def _render_with_products(out_dir: str | Path, **opts):
         return paths, {"outputs": outputs}
     from ...authoring.part_flipbook import write_part_first
 
-    parts = write_part_first(outputs, out_dir, lambda flipbook: eye_landmarks(flipbook, meta))
+    parts = write_part_first(outputs, out_dir, lambda flipbook: pose_landmarks(flipbook, meta))
     flipbook = outputs.get("flipbook")
     if parts is None:
         flipbook = build_part_flipbook()

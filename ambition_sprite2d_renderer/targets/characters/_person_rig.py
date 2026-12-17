@@ -1583,6 +1583,7 @@ class Person:
         self.articulated_arms = False
         self.additional_tween_rows: Tuple[str, ...] = ()
         self.attack_hitboxes: Dict[str, dict] = {}
+        self.pose_contacts: Dict[str, Tuple[str, Point]] = {}
         #: The rows that face the viewer: name -> pose function (``FP``).
         #: A character that has any sets ``front_torso()``,
         #: ``front_head_layers(pose)`` and ``front_shoe()`` too.
@@ -1998,7 +1999,8 @@ class Person:
             tween_rows = resolve_tween_modes(self.target, [row for row, _, _ in self.rows])
             tween_rows.update(dict.fromkeys(self.additional_tween_rows, TWEEN_LINEAR))
         return self.K.render(self.target, self.rows, self.render_frame, out_dir, actor_metadata,
-                             self.standing_box(), tween_rows=tween_rows, attack_hitboxes=self.attack_hitboxes)
+                             self.standing_box(), tween_rows=tween_rows, attack_hitboxes=self.attack_hitboxes,
+                             pose_contacts=self.pose_contacts)
 
     def standing_box(self) -> Tuple[float, float, float, float]:
         """``body_box`` with its floor where the standing soles are drawn: the

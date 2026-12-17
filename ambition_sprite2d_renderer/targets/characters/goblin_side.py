@@ -270,6 +270,14 @@ class SideGoblinGenerator(CharacterGenerator):
                 self._contact_windows.setdefault(name, set()).add((starts[0],ends[0]))
         return spec
 
+    def pose_contacts(self, spec, size):
+        row = "chair_sit_idle"
+        pose = self.pose_for_animation(row, 0, 12)
+        scale = size[0] / (128.0 * LOOK.LOOKS[spec.look]["canvas"])
+        layout = self._layout(spec, pose, scale)
+        x, y = layout["pelvis"]
+        return {row: ("seat", (x - 2.0 * layout["Sk"], y + 4.0 * layout["Sk"]))}
+
     def pose_for_animation(self, animation: str, frame_index: int, frame_count: int) -> GoblinPose:
         return self.pose_at(animation, MOVES.clip_time(animation, frame_index, frame_count))
 

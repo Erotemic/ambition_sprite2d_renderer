@@ -637,6 +637,8 @@ def _make(look: Look) -> SimpleNamespace:
             return chair_sit_down(n - 1 - i, n)
 
         X.rows += [("chair_sit_down", 6, 100), ("chair_sit_idle", 12, 150), ("chair_stand_up", 6, 100)]
+        contact = X.frame_context("chair_sit_idle", 0, 12).trunk(-2.0, 5.0)
+        X.pose_contacts["chair_sit_idle"] = ("seat", tuple(p * out / source for p, out, source in zip(contact, K.out, K.frame)))
 
     def _blade_hitbox(row, count, active):
         frames = [{'poly': []} for _ in range(count)]

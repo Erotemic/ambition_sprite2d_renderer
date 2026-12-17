@@ -36,6 +36,7 @@ class Piece:
     sever_parts: int = 0
     # Optional per-part anchors in the original authoring coordinates.
     sever_anchors: Callable[[Canvas], tuple[dict[str, tuple[float, float]], ...]] | None = None
+    contacts: tuple[tuple[str, tuple[float, float]], ...] = ()
 
 
 def draw(name: str, piece: Piece, pal: dict, sun: float = -1.0) -> Image.Image:
@@ -106,6 +107,9 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
                 points = {"foot": {"x": fw / 2, "y": float(fh)}}
                 def point(p):
                     return {"x": float((p[0] - x0) * piece.px), "y": float((p[1] - y0) * piece.px)}
+                if anim == "idle":
+                    points.update({f"contact:{name}": {"x": (x - x0) / (x1 - x0), "y": (y - y0) / (y1 - y0)}
+                                   for name, (x, y) in piece.contacts})
                 if anchors:
                     if anim == "idle":
                         for index, layer in enumerate(anchors):

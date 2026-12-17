@@ -1802,6 +1802,17 @@ def _check_recorded_tweens(flipbook: "PartFlipbook", tweened: Mapping[str, str])
         )
 
 
+def fixed_pose_landmark(flipbook, row, name, point, transform):
+    """Put a source-frame point in each frame of a pose that holds it."""
+    if row not in flipbook.clips:
+        return {}
+    density = flipbook.texel_scale
+    x, y = point
+    at = ((x + transform.get("dx", 0)) * density - flipbook.feet[0],
+          (y + transform.get("dy", 0)) * density - flipbook.feet[1])
+    return {row: [{name: at} for _ in flipbook.clips[row][1]]}
+
+
 def publish_rig_flipbook(
     target: str,
     rows: Sequence[Tuple[str, int, int]],

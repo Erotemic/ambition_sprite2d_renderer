@@ -453,7 +453,7 @@ class Kit:
 
     def render(self, target: str, rows: List[Tuple[str, int, int]], frame_fn: Callable[[str, int, int], Image.Image], out_dir: Union[str, Path],
                actor_metadata: dict, body_box: Tuple[float, float, float, float], *, tween_rows: TweenRows | None = None,
-               attack_hitboxes: dict | None = None) -> List[Path]:
+               attack_hitboxes: dict | None = None, pose_contacts: dict | None = None) -> List[Path]:
         """Publish the sheet and its part flipbook."""
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -473,7 +473,16 @@ class Kit:
             pose_bodies="authored",
             body_metrics_fn=self.body_metrics(tuple(v * self.out[0] / self.frame[0] for v in body_box)),  # type: ignore[arg-type]
         )
-        parts = publish_rig_flipbook(target, rows, frame_fn, outputs, frame_transform, out_dir, tween_rows=tween_rows)
+        def landmarks(flipbook):
+            from ...authoring.part_flipbook import fixed_pose_landmark
+
+            result = {}
+            for row, (name, point) in (pose_contacts or {}).items():
+                result.update(fixed_pose_landmark(flipbook, row, name, point, frame_transform))
+            return result
+
+        parts = publish_rig_flipbook(target, rows, frame_fn, outputs, frame_transform, out_dir, tween_rows=tween_rows,
+                                     landmarks=landmarks if pose_contacts else None)
         return [outputs[k] for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")] + list(parts.values())
 
 

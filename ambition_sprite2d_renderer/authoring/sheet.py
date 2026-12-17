@@ -460,6 +460,8 @@ def build_spritesheet(
         refused = "no feet: the frames drew nothing" if feet is None else None
         if refused is None:
             flipbook = _rebased_flipbook(flipbook, (fw, fh), (crop_min_x, crop_min_y), (float(feet["x"]), float(feet["y"])))
+            flipbook.landmarks.update(_pose_contacts(flipbook, generator, spec, (src_fw, src_fh),
+                                                     {"dx": -crop_min_x, "dy": -crop_min_y}))
             realize, reason = _part_realization(flipbook, rendered_rows, fw, fh)
             refused = None if realize == "parts" else reason
         if refused is not None:
@@ -631,8 +633,18 @@ def publish_generator_flipbook(
 
     offset = {"dx": -int(crop["offset"]["x"]), "dy": -int(crop["offset"]["y"])}
     return publish_rig_flipbook(
-        name, rows, render, {"yaml": str(manifest_out)}, offset, Path(out_dir), tween_rows=tween_rows
+        name, rows, render, {"yaml": str(manifest_out)}, offset, Path(out_dir), tween_rows=tween_rows,
+        landmarks=lambda flipbook: _pose_contacts(flipbook, generator, spec, size, offset),
     )
+
+
+def _pose_contacts(flipbook, generator, spec, size, transform):
+    from .part_flipbook import fixed_pose_landmark
+
+    marks = {}
+    for row, (name, point) in generator.pose_contacts(spec, size).items():
+        marks.update(fixed_pose_landmark(flipbook, row, name, point, transform))
+    return marks
 
 
 # RON manifest emission is unified in core.manifest_ron (one writer for both
