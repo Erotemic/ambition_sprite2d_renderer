@@ -12,6 +12,11 @@ to one box, and the table line (where the rail meets its waist) is recorded
 as the anchor. Each character publishes `sprites/full/poker/<id>.png` (an
 atlas) and `<id>.puppet.ron` (its frames and clips, a
 `bevy_poker::PuppetSheetDef`), which `ambition_poker::puppets` loads.
+
+A character can also have a face set that the player turns on and off
+(`FaceSet`): a twin of every frame, and the frames of the change at a pose of
+its own. Scout's is its poker face, the visor dark. Frames that come out the
+same share one cell of the atlas.
 """
 
 from __future__ import annotations
@@ -53,6 +58,19 @@ class Clip:
     # Frames that replace the last frame while it holds: a blink and talking.
     blink: Optional[int] = None
     talk: List[int] = field(default_factory=list)
+
+
+@dataclass
+class FaceSet:
+    """Another face for every frame, which the player turns on and off: its
+    ``alt`` is added to each frame's pose. The switch is the pose ``switch``;
+    at that pose the face goes through ``enter`` (on its way to ``alt``) or
+    ``leave`` (back to the character's own face)."""
+
+    alt: dict
+    switch: str
+    enter: List[dict]
+    leave: List[dict]
 
 
 #: The poses every character has, in this order. Each is entered from rest.
@@ -257,7 +275,11 @@ def scout():
     """Scout: small, eager and wordless. Its arms are short, so its poses are
     big: both fists up to win, a hand on its head to think, its whole visor
     tipped down to peek. Its face is the visor: open, fierce, squinting, or
-    shut in a happy curve."""
+    shut in a happy curve.
+
+    Its poker face is the visor switched off: a hand to its headphone, the
+    eyes fold into a bright line, the line into a dot, and the screen is
+    black. Every frame has that blank twin (the face set ``poker_face``)."""
     from ambition_sprite2d_renderer.targets.characters import player_robot_v3 as R
 
     doc = R.load_doc()
@@ -265,11 +287,25 @@ def scout():
     scale = 3
     lift = 6.0  # the table meets it this far above its pelvis, frame pixels
 
-    def frame(pose: dict) -> Frame:
-        channels = dict(base, **pose)
+    def draw(channels: dict):
         solved = doc.solve("idle", 0.0, sampled_channels=channels)
-        img = R._compose("idle", "idle", 0.0, solved, 0, 1, scale=scale)
-        world = solved[0]
+        return R._compose("idle", "idle", 0.0, solved, 0, 1, scale=scale).convert("RGBA"), solved[0]
+
+    def frame(pose: dict) -> Frame:
+        pose = dict(pose)
+        visor = pose.pop("visor", None)
+        channels = dict(base, **pose)
+        if visor is not None:
+            # The face layers draw the black screen and the eyes, and between
+            # two expressions both are part-transparent: a dark visor starts
+            # from the open face, whole, whatever the pose's expression.
+            channels = {k: (0.0 if k.endswith("_vis") else v) for k, v in channels.items()}
+            channels.update(face_open_vis=1.0, eye_squint=0.0)
+        img, world = draw(channels)
+        if visor is not None:
+            # With no face the visor is bare: where the two differ is the screen.
+            bare, _ = draw(dict(channels, face_open_vis=0.0))
+            img = visor_frame(np.asarray(img), np.asarray(bare), visor, scale)
         pelvis = world["pelvis"].origin
         near = world["near_arm_hand"].tip
         far = world["far_arm_hand"].tip
@@ -300,11 +336,80 @@ def scout():
         "lose": dict(rest, torso=14.0, head=22.0, near_arm_u=-10.0, far_arm_u=-10.0, eye_squint=0.8),
         "reveal": dict(rest, near_arm_u=-95.0, near_arm_l=-10.0, far_arm_u=-90.0, far_arm_l=-10.0, head=-6.0),
         "lean_in": dict(rest, torso=10.0, head=8.0, **fierce),
+        # A hand up to the headphone: the visor's switch.
+        "face_switch": dict(rest, near_arm_u=-170.0, near_arm_l=-40.0, head=-4.0),
     }
     blink = dict(happy)
     # It has no mouth: it talks with its head and its eyes.
     talk = [dict(head=-4.0, eye_squint=0.3), dict(head=3.0)]
-    return frame, lerp_pose, rest, blink, talk, poses
+    faces = {
+        "poker_face": FaceSet(
+            alt=dict(visor="off"),
+            switch="face_switch",
+            enter=[dict(visor=stage) for stage in CRT_OFF],
+            leave=[dict(visor=stage) for stage in CRT_ON],
+        )
+    }
+    return frame, lerp_pose, rest, blink, talk, poses, faces
+
+
+#: The visor switching off, like an old screen: the eyes squash, become one
+#: bright line, the line becomes a dot, the dot goes out. Each stage is
+#: ``("squash", height, width, whiteness)`` or ``("line", length, whiteness, alpha)``.
+CRT_OFF = [("squash", 0.5, 1.0, 0.25), ("squash", 0.16, 1.1, 0.6), ("line", 1.0, 0.85, 1.0), ("line", 0.3, 1.0, 1.0), ("line", 0.06, 1.0, 0.6)]
+#: And on again: a dot, a line, the eyes opening out of it.
+CRT_ON = [("line", 0.06, 1.0, 0.8), ("line", 0.7, 0.9, 1.0), ("squash", 0.2, 1.08, 0.55), ("squash", 0.62, 1.0, 0.2)]
+
+EYE = np.array([13.0, 239.0, 255.0])
+
+
+def visor_frame(lit: np.ndarray, bare: np.ndarray, visor, scale: float) -> Image.Image:
+    """Scout's frame with its visor off (``"off"``) or at a stage of the
+    switch (`CRT_OFF`, `CRT_ON`). ``lit`` is the frame with its face, ``bare``
+    the same frame with no face layers: they differ on the screen."""
+    screen = np.abs(lit.astype(np.int16) - bare.astype(np.int16)).max(-1) > 8
+    rgb = lit[..., :3].astype(np.float32)
+    # The eyes are the screen's cyan, with their soft edges into the black.
+    glow = np.clip((np.minimum(rgb[..., 1], rgb[..., 2]) - rgb[..., 0]) / 60.0, 0.0, 1.0) * screen
+    out = lit.astype(np.float32)
+    out[..., :3] *= (1.0 - glow)[..., None]
+    if visor != "off":
+        layer = eye_stage(glow, visor, scale) * screen
+        colour = lambda white: EYE + (255.0 - EYE) * white  # noqa: E731
+        white = visor[3] if visor[0] == "squash" else visor[2]
+        out[..., :3] = out[..., :3] * (1.0 - layer[..., None]) + colour(white) * layer[..., None]
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
+
+
+def eye_stage(glow: np.ndarray, stage, scale: float) -> np.ndarray:
+    """The coverage of the eyes at one stage of the switch, on the frame."""
+    ys, xs = np.nonzero(glow > 0.5)
+    centre = np.array([xs.mean(), ys.mean()])
+    # The axis through both eyes follows the head's tilt.
+    left, right = xs < np.median(xs), xs >= np.median(xs)
+    axis = np.array([xs[right].mean() - xs[left].mean(), ys[right].mean() - ys[left].mean()])
+    axis /= np.linalg.norm(axis)
+    normal = np.array([-axis[1], axis[0]])
+    h, w = glow.shape
+    gy, gx = np.mgrid[0:h, 0:w].astype(np.float32)
+    du = (gx - centre[0]) * axis[0] + (gy - centre[1]) * axis[1]
+    dn = (gx - centre[0]) * normal[0] + (gy - centre[1]) * normal[1]
+    if stage[0] == "squash":
+        _kind, height, width, _white = stage
+        # Sample the eyes where this pixel was before the squash.
+        sx = centre[0] + axis[0] * du / width + normal[0] * dn / height
+        sy = centre[1] + axis[1] * du / width + normal[1] * dn / height
+        ix, iy = np.clip(np.rint(sx).astype(int), 0, w - 1), np.clip(np.rint(sy).astype(int), 0, h - 1)
+        return glow[iy, ix]
+    _kind, length, _white, alpha = stage
+    pu = (xs - centre[0]) * axis[0] + (ys - centre[1]) * axis[1]
+    half = max(float(np.abs(pu).max()) * length, 0.8 * scale)
+    thick = 0.8 * scale
+    along = np.clip(np.abs(du) - half, 0.0, None)
+    d = np.hypot(along, dn)
+    core = np.clip(thick + 0.8 - d, 0.0, 1.0)
+    halo = 0.35 * np.clip(1.0 - (d - thick) / (2.5 * scale), 0.0, 1.0)
+    return np.maximum(core, halo) * alpha
 
 
 # --------------------------------------------------------------------------
@@ -392,8 +497,22 @@ CHARACTERS: Dict[str, Callable] = {"npc_galwah": galwah, "card_shark": card_shar
 # rendering, cutting and packing
 
 
+@dataclass
+class FacePack:
+    """A face set as published: the twin of every frame, and the frames of
+    the switch."""
+
+    name: str
+    switch: str
+    frames: List[int]
+    enter: List[int]
+    leave: List[int]
+
+
 def render_character(cid: str):
-    frame_fn, lerp_pose, rest, blink, talk, poses = CHARACTERS[cid]()
+    made = CHARACTERS[cid]()
+    frame_fn, lerp_pose, rest, blink, talk, poses = made[:6]
+    faces: Dict[str, FaceSet] = made[6] if len(made) > 6 else {}
     frames: List[Frame] = []
     clips: List[Clip] = []
 
@@ -408,7 +527,8 @@ def render_character(cid: str):
 
     r = add(rest)
     clips.append(Clip("rest", [r], blink=add(with_face(rest, blink)), talk=[add(with_face(rest, t)) for t in talk]))
-    for name in POSES:
+    # The shared poses, then the character's own (such as a face switch).
+    for name in POSES + [n for n in poses if n not in POSES]:
         target = poses[name]
         seq = [add(lerp_pose(rest, target, ease((s + 1) / STEPS))) for s in range(STEPS)]
         clip = Clip(name, seq)
@@ -417,6 +537,13 @@ def render_character(cid: str):
         if name in ("think", "lean_in", "win", "lose", "reveal"):
             clip.talk = [add(with_face(target, talk[0]))]
         clips.append(clip)
+    packs: List[FacePack] = []
+    base_count = len(wanted)
+    for name, face in faces.items():
+        twins = [add(with_face(wanted[i], face.alt)) for i in range(base_count)]
+        at = poses[face.switch]
+        packs.append(FacePack(name, face.switch, twins, [add(with_face(at, e)) for e in face.enter],
+                              [add(with_face(at, e)) for e in face.leave]))
     t = time.time()
     if getattr(frame_fn, "batch", False):
         frames.extend(frame_fn(wanted))
@@ -424,10 +551,10 @@ def render_character(cid: str):
         for pose in wanted:
             frames.append(frame_fn(pose))
     print(f"  {cid}: {len(frames)} frames in {time.time() - t:.1f}s", flush=True)
-    return frames, clips
+    return frames, clips, packs
 
 
-def cut_and_pack(out: Path, cid: str, frames: List[Frame], clips: List[Clip], pad: int = 6) -> None:
+def cut_and_pack(out: Path, cid: str, frames: List[Frame], clips: List[Clip], faces: Sequence[FacePack] = (), pad: int = 6) -> None:
     # One box for all frames: everything above the lowest table line, plus a
     # little below it for the rail to cover.
     boxes = []
@@ -443,11 +570,11 @@ def cut_and_pack(out: Path, cid: str, frames: List[Frame], clips: List[Clip], pa
     x1 = max(b[2] for b in boxes) + pad
     y1 = max(b[3] for b in boxes)
     w, h = x1 - x0, y1 - y0
-    cols = max(1, int(math.ceil(math.sqrt(len(frames) * h / w))))
-    rows = int(math.ceil(len(frames) / cols))
-    atlas = Image.new("RGBA", (cols * w, rows * h), (0, 0, 0, 0))
-    entries = []
-    for i, f in enumerate(frames):
+    # Frames that come out the same share one cell: a blank visor makes many.
+    cells: Dict[bytes, int] = {}
+    cuts: List[Image.Image] = []
+    cell_of: List[int] = []
+    for f in frames:
         cut = f.image.crop((x0, y0, x1, y1))
         # Fade out what hangs below the table line, so no edge shows if the
         # rail does not cover all of it.
@@ -455,9 +582,20 @@ def cut_and_pack(out: Path, cid: str, frames: List[Frame], clips: List[Clip], pa
         line = f.anchor[1] - y0
         ramp = np.clip(1.0 - (np.arange(h)[:, None] - (line + below * 0.5)) / (below * 0.5), 0, 1)
         arr[..., 3] *= ramp
-        cut = Image.fromarray(arr.astype(np.uint8), "RGBA")
-        cx, cy = (i % cols) * w, (i // cols) * h
-        atlas.alpha_composite(cut, (cx, cy))
+        data = arr.astype(np.uint8)
+        key = data.tobytes()
+        if key not in cells:
+            cells[key] = len(cuts)
+            cuts.append(Image.fromarray(data, "RGBA"))
+        cell_of.append(cells[key])
+    cols = max(1, int(math.ceil(math.sqrt(len(cuts) * h / w))))
+    rows = int(math.ceil(len(cuts) / cols))
+    atlas = Image.new("RGBA", (cols * w, rows * h), (0, 0, 0, 0))
+    for i, cut in enumerate(cuts):
+        atlas.alpha_composite(cut, ((i % cols) * w, (i // cols) * h))
+    entries = []
+    for f, cell in zip(frames, cell_of):
+        cx, cy = (cell % cols) * w, (cell // cols) * h
         entries.append(
             dict(
                 rect=(cx, cy, w, h),
@@ -483,9 +621,13 @@ def cut_and_pack(out: Path, cid: str, frames: List[Frame], clips: List[Clip], pa
         blink = f"Some({c.blink})" if c.blink is not None else "None"
         lines.append(f'        (name: "{c.name}", frames: {list(c.frames)}, blink: {blink}, talk: {list(c.talk)}),')
     lines.append("    ],")
+    lines.append("    faces: [")
+    for face in faces:
+        lines.append(f'        (name: "{face.name}", switch: "{face.switch}", frames: {list(face.frames)}, enter: {list(face.enter)}, leave: {list(face.leave)}),')
+    lines.append("    ],")
     lines.append(")")
     (out / f"{cid}.puppet.ron").write_text("\n".join(lines) + "\n")
-    print(f"{cid}: {len(frames)} frames of {w}x{h}, atlas {atlas.size}, {(out / f'{cid}.png').stat().st_size // 1024} KiB")
+    print(f"{cid}: {len(frames)} frames ({len(cuts)} cells) of {w}x{h}, atlas {atlas.size}, {(out / f'{cid}.png').stat().st_size // 1024} KiB")
 
 
 def render(out_dir, **opts):
@@ -493,6 +635,6 @@ def render(out_dir, **opts):
     out.mkdir(parents=True, exist_ok=True)
     assert sorted(CHARACTER_IDS) == sorted(CHARACTERS), "CHARACTER_IDS names every character drawn here"
     for cid in CHARACTER_IDS:
-        frames, clips = render_character(cid)
-        cut_and_pack(out, cid, frames, clips)
+        frames, clips, faces = render_character(cid)
+        cut_and_pack(out, cid, frames, clips, faces)
     return [out / name for name in SHEET_FILES]
