@@ -446,7 +446,7 @@ def shroud(sil: Silhouette, frame: Image.Image, filled: float, amount: float) ->
 
 
 class FiaPoseSheet(RiggedCharacter):
-    """Use the same Void field for pose previews and published frames."""
+    """Preview the Void field and publish the rig with its attack effects."""
     def __init__(self, rigs, rows, mirrored=None, *, target):
         super().__init__(rigs, rows, mirrored)
         self.target=target
@@ -484,7 +484,7 @@ class FiaPoseSheet(RiggedCharacter):
         return attack_motion_fx.compose(frame,self,animation,frame_idx,frame_count) if attack_fx else frame
 
     def render_frame(self, animation, frame_idx, frame_count):
-        return self.preview_frame(animation,frame_idx,frame_count)
+        return self.preview_frame(animation, frame_idx, frame_count, aura=False)
 
 
 class FiaSheet(FiaPoseSheet):
@@ -562,24 +562,6 @@ class FiaSheet(FiaPoseSheet):
         if filled > 0.0 and amount > 0.01:
             rigdoc.composite_layer(canvas, shroud(sil, body, filled, amount), (0, 0), name="swirl_shroud")
         rigdoc.composite_layer(canvas, front, (0, 0), name="swirl_front")
-        # Aura is a separate composited layer. Ease from the source level to
-        # the destination after/before the shroud, rather than popping it on
-        # when a runtime swaps the animation row back to idle.
-        source = void_fx.FIELD_LEVELS.get(LOOKS[self.target].transform_from,0.)
-        dest = void_fx.FIELD_LEVELS.get(self.target,0.)
-        if source or dest:
-            canvas_out=Image.new('RGBA',canvas.size)
-            if source and not dest:
-                level, amount = source, 1.-smoothstep_between(0.,.29,t)
-            elif dest and not source:
-                level, amount = dest, smoothstep_between(.68,1.,t)
-            else:
-                level, amount = source+(dest-source)*smoothstep_between(.48,.91,t), 1.
-            back,front=void_fx.field(body,t,level,amount=amount)
-            rigdoc.composite_layer(canvas_out,back,name='void_field_back')
-            rigdoc.composite_canvas(canvas_out,canvas)
-            rigdoc.composite_layer(canvas_out,front,name='void_field_front')
-            canvas=canvas_out
         return rigdoc.mirrored_canvas(canvas) if mirrored else canvas
 
 
@@ -664,7 +646,7 @@ FIA_DEFAULT_VIEW = "front_3q"
 FIA_PROFILE_ROWS = frozenset({
     "idle_side", "run", "run_stop", "dash", "dash_startup", "skid", "slide",
     "wall_slide", "wall_jump", "wall_cling", "ledge_hang", "ledge_climb",
-    "ledge_roll", "ledge_attack", "crawl", "tumble", "roll", "roll_back",
+    "ledge_roll", "ledge_attack", "crawl", "tumble", "roll", "roll_back", "double_jump",
     "prone_face_up", "prone_face_down", "sleep", "getup_roll",
 })
 FIA_REAR_ROWS = {"idle_back": "back_3q", "walk_away": "back_3q",
