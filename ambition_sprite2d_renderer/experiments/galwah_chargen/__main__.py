@@ -187,14 +187,21 @@ def ability_art(ctx,zmap):
     return parts
 
 
-def write(out_dir, *, views=VIEWS, clips=REVIEW_CLIPS, coatless=False):
+def write(out_dir, *, views=VIEWS, clips=REVIEW_CLIPS, coatless=False, add_clips=None, include_mirror=True):
+    """``add_clips(fig, library)`` adds a caller's own posed clips (for
+    example the poker table's) and returns their names; they compile as
+    authored clips, with the same coat, holster and head as every other."""
     spec=character_spec()
-    library=motion_library(build(spec))
+    fig=build(spec)
+    library=motion_library(fig)
     mirrored_library=motion_library(build(spec),mirrored=True)
+    extra=tuple(add_clips(fig,library)) if add_clips else ()
+    if add_clips:
+        add_clips(fig,mirrored_library)
     def callback(fig,view,doc,names):
         result=limb_projection.compile_clips(fig,view,doc,names,mode='readable',
             library=mirrored_library if view.mirrored else library,
-            authored_clips=SPECIAL_CLIPS+ALIASES+SHARED_CLIPS)
+            authored_clips=SPECIAL_CLIPS+ALIASES+SHARED_CLIPS+extra)
         lib=mirrored_library if view.mirrored else library
         for name,clip in result.items():
             clip['channels'].update(cut_tracks(lib[name],coatless=coatless))
@@ -202,7 +209,7 @@ def write(out_dir, *, views=VIEWS, clips=REVIEW_CLIPS, coatless=False):
     def dressed_head(ctx,parts,joints):
         return head_parts(ctx,dress(ctx,parts,coatless=coatless),joints)
     with extras.using(field_gear,head=dressed_head,post_head=(ability_art,)):
-        files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,
+        files=rig.write_character(spec,Path(out_dir),clips=callback,library=library,include_mirror=include_mirror,
                                   mirror_clips=callback,clips_by_view={v.key:tuple(clips) for v in views})
     limb_projection.prepare_art(files.svg_path,files.rigs,mode='readable')
     if files.mirrored_rigs:

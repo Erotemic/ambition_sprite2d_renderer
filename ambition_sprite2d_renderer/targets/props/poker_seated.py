@@ -61,80 +61,91 @@ POSES = ["think", "peek", "push", "knock", "fold", "win", "lose", "reveal", "lea
 STEPS = 3
 
 
+def lerp_pose_dict(a: dict, b: dict, u: float) -> dict:
+    """The way from pose `a` to pose `b` of a CharGen character: numbers and
+    tuples move, names (faces, mouth shapes) switch half way."""
+    out = {}
+    for key in set(a) | set(b):
+        va, vb = a[key], b[key]
+        if isinstance(va, (int, float)):
+            out[key] = va + (vb - va) * u
+        elif isinstance(va, tuple):
+            out[key] = tuple(x + (y - x) * u for x, y in zip(va, vb))
+        else:
+            out[key] = vb if u >= 0.5 else va
+    return out
+
+
 def ease(u: float) -> float:
     return u * u * (3 - 2 * u)
 
 
 # --------------------------------------------------------------------------
-# Galwah, and anyone else of the person rig
-
-
-def person_character(module: str, k: int, poses: Dict[str, dict], rest: dict, blink: dict, talk: Sequence[dict]):
-    """The frames of a character of ``_person_rig``: ``poses`` are its card
-    poses, each a ``P(...)`` keyword dict over its rest."""
-    import importlib
-
-    m = importlib.import_module(f"ambition_sprite2d_renderer.targets.characters.{module}")
-    from ambition_sprite2d_renderer.targets.characters import _person_rig as R
-
-    X = m.X
-    K = X.K
-    # Paint at k times the frame, two canvas pixels for each published one.
-    K.out = (int(K.frame[0] * k), int(K.frame[1] * k))
-    K.reduce = 2
-    K.scale = int(2 * k)
-    K.canvas = (K.frame[0] * K.scale, K.frame[1] * K.scale)
-    K._pieces = {}
-    scale = K.out[0] / K.frame[0]
-
-    def frame(pose: dict) -> Frame:
-        X.poses["__poker"] = lambda i, n: X.full(R.P(**pose))
-        ctx = X.frame_context("__poker", 0, 1)
-        img = X.render_frame("__poker", 0, 1)
-        # The table meets the trunk a little above the hips.
-        table = ctx.trunk(0.0, -6.0)
-        return Frame(
-            img,
-            (ctx.hip[0] * scale, table[1] * scale),
-            (ctx.hand[0] * scale, ctx.hand[1] * scale),
-            (ctx.far_hand[0] * scale, ctx.far_hand[1] * scale),
-        )
-
-    def lerp_pose(a: dict, b: dict, u: float) -> dict:
-        out = {}
-        for key in set(a) | set(b):
-            va, vb = a.get(key, R.REST[key]), b.get(key, R.REST[key])
-            if isinstance(va, (int, float)) and isinstance(vb, (int, float)):
-                out[key] = va + (vb - va) * u
-            elif isinstance(va, tuple) and isinstance(vb, tuple):
-                out[key] = tuple(x + (y - x) * u for x, y in zip(va, vb))
-            else:
-                # Words (a hand's shape, the eyes) change half way.
-                out[key] = vb if u >= 0.5 else va
-        return out
-
-    return frame, lerp_pose, rest, blink, talk, poses
+# Galwah: his CharGen rig
 
 
 def galwah():
-    """Galwah: he works the hand out. A set mouth, a hand to his chin, a
-    finger raised when he has proved it."""
-    rest = dict(lean=6.0, head=(0.4, 0.0, 4.0), na=(16.0, 16.0), fa=(20.0, 15.0), nh="flat", fh="flat", mouth="flat", brows=-1.0,
-                nab=1.0, fab=1.0)
+    """Galwah, on his CharGen rig (`experiments.galwah_chargen`): he works the
+    hand out. A set mouth, a hand to his chin, a finger raised when he has
+    proved it."""
+    import tempfile
+
+    from ambition_sprite2d_renderer.chargen.motion import Kit as PoseKit, Clip as ChargenClip
+    from ambition_sprite2d_renderer.chargen.sheets import RiggedCharacter
+    from ambition_sprite2d_renderer.experiments.galwah_chargen import __main__ as G
+
+    view = "front_3q"
+    scale = 5
+
+    def frames_of(poses: List[dict]) -> List[Frame]:
+        names = [f"poker_{i}" for i in range(len(poses))]
+
+        def add_clips(fig, library):
+            kit = PoseKit(fig)
+            for name, p in zip(names, poses):
+                pose = kit.pose(
+                    lean=p["lean"], head=p["head"], face=p["face"], vis=p["vis"], blink=p["blink"],
+                    rh=kit.hand("right", *p["rh"], pole=(0.35, 0.18, -0.93), wrist=0.0),
+                    lh=kit.hand("left", *p["lh"], pole=(0.35, 0.18, -0.93), wrist=0.0),
+                    relaxed_left=1.0, relaxed_right=1.0, geometric_arm_depth=1.0,
+                )
+                library[name] = ChargenClip(name, 1, 100, False, [(0.0, pose)], view, "misc")
+            return names
+
+        out_dir = Path(tempfile.mkdtemp(prefix="galwah-poker-"))
+        files = G.write(out_dir, views=[v for v in G.VIEWS if v.key == view], clips=names,
+                        add_clips=add_clips, include_mirror=False)
+        sheet = RiggedCharacter(files.rigs, tuple(names), files.mirrored_rigs)
+        doc = sheet.docs[view]
+        doc.frame["render_scale"] = scale
+        out = []
+        for name in names:
+            img = sheet.render_frame(name, 0, 1)
+            world, _ = doc.solve(name, 0.0)
+            pelvis = world["pelvis"].origin
+            near = world["near_arm_hand"].tip
+            far = world["far_arm_hand"].tip
+            out.append(Frame(img, (pelvis[0] * scale, (pelvis[1] - 4.0) * scale), (near[0] * scale, near[1] * scale),
+                             (far[0] * scale, far[1] * scale)))
+        return out
+
+    frames_of.batch = True  # type: ignore[attr-defined]
+
+    rest = dict(lean=6.0, head=(0.0, 0.0), rh=(0.5, 0.72, 0.12), lh=(0.6, 0.74, 0.1), face="neutral", vis="rest", blink=0.0)
     poses = {
-        "think": dict(rest, na=(8.0, -6.0), nh="fist", head=(0.6, 0.0, -4.0), eyes="up", brows=-1.0, lean=3.0),
-        "peek": dict(rest, na=(13.0, 6.0), fa=(16.0, 7.0), nh="soft", fh="soft", head=(0.6, 0.0, 14.0), lean=9.0, eyes="open"),
-        "push": dict(rest, na=(30.0, 14.0), nh="flat", lean=14.0, head=(0.6, 0.0, 2.0), brows=-1.0),
-        "knock": dict(rest, na=(17.0, 12.0), nh="fist"),
-        "fold": dict(rest, na=(24.0, 2.0), nh="open", lean=-3.0, head=(0.0, 0.0, -6.0), eyes="closed", mouth="flat"),
-        "win": dict(rest, na=(6.0, -28.0), nh="point", lean=-4.0, head=(0.0, 0.0, -8.0), eyes="happy", mouth="smile", brows=1.0, nab=-1.0),
-        "lose": dict(rest, lean=16.0, head=(0.4, 0.6, 16.0), eyes="closed", mouth="o", brows=1.0, na=(12.0, 22.0), fa=(14.0, 22.0)),
-        "reveal": dict(rest, na=(28.0, 18.0), fa=(30.0, 19.0), nh="open", fh="open", eyes="wide", mouth="open", brows=1.0, lean=10.0),
-        "lean_in": dict(rest, lean=14.0, head=(0.8, 0.0, 0.0), eyes="open", brows=-1.0, na=(20.0, 20.0)),
+        "think": dict(rest, rh=(0.3, -0.02, -0.05), head=(-6.0, 0.0), face="look_up", lean=3.0),
+        "peek": dict(rest, rh=(0.45, 0.35, 0.0), lh=(0.5, 0.38, 0.05), head=(14.0, 0.0), face="look_down", lean=9.0),
+        "push": dict(rest, lh=(0.95, 0.55, 0.1), lean=14.0, face="determined"),
+        "knock": dict(rest, lh=(0.62, 0.52, 0.1)),
+        "fold": dict(rest, lh=(0.8, 0.32, 0.22), head=(-6.0, 0.0), lean=-3.0, face="sad"),
+        "win": dict(rest, rh=(0.1, -0.9, 0.6), head=(-8.0, 0.0), lean=-4.0, face="happy"),
+        "lose": dict(rest, lean=16.0, head=(16.0, 0.0), face="sad", rh=(0.4, 0.85, 0.12), lh=(0.45, 0.86, 0.1)),
+        "reveal": dict(rest, rh=(0.85, 0.6, 0.12), lh=(0.9, 0.62, 0.1), face="surprised", lean=10.0),
+        "lean_in": dict(rest, lean=14.0, head=(4.0, 0.0), face="determined"),
     }
-    blink = dict(eyes="closed")
-    talk = [dict(mouth="open"), dict(mouth="o")]
-    return person_character("galwah", 4.5, poses, rest, blink, talk)
+    blink = dict(blink=1.0)
+    talk = [dict(vis="a"), dict(vis="o")]
+    return frames_of, lerp_pose_dict, rest, blink, talk, poses
 
 
 # --------------------------------------------------------------------------
@@ -357,18 +368,6 @@ def fia():
 
     frames_of.batch = True  # type: ignore[attr-defined]
 
-    def lerp_pose(a: dict, b: dict, u: float) -> dict:
-        out = {}
-        for key in set(a) | set(b):
-            va, vb = a[key], b[key]
-            if isinstance(va, (int, float)):
-                out[key] = va + (vb - va) * u
-            elif isinstance(va, tuple):
-                out[key] = tuple(x + (y - x) * u for x, y in zip(va, vb))
-            else:
-                out[key] = vb if u >= 0.5 else va
-        return out
-
     rest = dict(lean=3.0, head=(0.0, 0.0), rh=(0.5, 0.72, 0.12), lh=(0.6, 0.74, 0.1), face="neutral", vis="rest", blink=0.0)
     poses = {
         "think": dict(rest, rh=(0.3, -0.02, -0.05), head=(-6.0, 0.0), face="look_up"),
@@ -383,7 +382,7 @@ def fia():
     }
     blink = dict(blink=1.0)
     talk = [dict(vis="a"), dict(vis="o")]
-    return frames_of, lerp_pose, rest, blink, talk, poses
+    return frames_of, lerp_pose_dict, rest, blink, talk, poses
 
 
 CHARACTERS: Dict[str, Callable] = {"npc_galwah": galwah, "card_shark": card_shark, "player_robot_v3": scout, "npc_fia": fia}
