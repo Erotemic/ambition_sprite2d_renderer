@@ -54,6 +54,9 @@ ROBOT_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     # one; the row falls back to `jump` for a sheet that skips it.
     ("crouch_jump", 3, 90),
     ("crouch_end", 5, 68),
+    ("chair_sit_down", 6, 100),
+    ("chair_sit_idle", 12, 150),
+    ("chair_stand_up", 6, 100),
     ("land", 6, 72),
     ("land_hard", 8, 95),
     ("land_recovery", 6, 82),
@@ -371,6 +374,9 @@ FIGHTER_MOTION_COVERAGE: Final[dict[str, str]] = {
 # distinct silhouette. This is an authoring implementation detail, not a claim
 # that the categories are semantically identical.
 POSE_ALIASES: Final[dict[str, str]] = {
+    "chair_sit_down": "idle",
+    "chair_sit_idle": "idle",
+    "chair_stand_up": "idle",
     "idle_look_up": "idle",
     "crouch_look_down": "crouch",
     "walk_stop": "land_recovery",
@@ -510,6 +516,7 @@ EFFECT_ALIASES: Final[dict[str, str]] = {
 LOOPING_ROWS: Final[frozenset[str]] = frozenset(
     {
         "idle",
+        "chair_sit_idle",
         "walk",
         "run",
         "crouch_walk",

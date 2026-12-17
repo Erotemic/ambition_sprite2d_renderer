@@ -29,6 +29,7 @@ from ambition_sprite2d_renderer.targets.characters.player_robot_v3_back import (
 )
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_front import author_front_rows
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_crouch import reauthor_crouch, reauthor_landing
+from ambition_sprite2d_renderer.targets.characters.player_robot_v3_chair import ROWS as CHAIR_ROWS, author_chair
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_double_jump import author_double_jump
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_dash import author_dash
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_turn import author_turnaround
@@ -650,6 +651,7 @@ def build_doc() -> dict:
     # a build is the whole rig and no second pass can be forgotten.
     solved = RigDocument(doc)
     reauthor_crouch(solved)
+    author_chair(solved)
     reauthor_landing(solved)
     author_double_jump(solved)
     author_dash(solved)
@@ -794,6 +796,7 @@ def cmd_build() -> None:
     # find their SVG beside it.
     keep_over_ground(RigDocument(doc, source_path=RIG_JSON))
     plant_on_ground(RigDocument(doc, source_path=RIG_JSON), REACTIONS_PLANTED)
+    keep_over_ground(RigDocument(doc, source_path=RIG_JSON), CHAIR_ROWS)
     projections = (
         (RIG_JSON, doc),
         (PURE_SIDE_RIG_JSON, pure),
