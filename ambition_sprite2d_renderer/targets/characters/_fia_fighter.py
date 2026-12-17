@@ -156,7 +156,7 @@ def ground_roll(kit, name, direction):
 
 
 def fighter_library(fig):
-    clips = build_library(fig, walk_stride_scale=3.35, run_stride_scale=1.15)
+    clips = build_library(fig, walk_stride=0.871, run_stride_scale=1.15)
     kit = Kit(fig)
     clips.update(aerial_clips(kit))
     clips.update({row: ground_roll(kit, row, direction)

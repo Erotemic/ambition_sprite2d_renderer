@@ -73,8 +73,8 @@ class Proportions:
     #: Longitudinal hand scale (also moves the grip attachment).
     hand_length: float = 1.0
     foot: Tuple[float, float, float] = (1.0, 1.0, 1.0)
-    #: Walk pose coefficients in the shared normalized motion library.
-    walk_stride: float = 0.26
+    #: Distance a planted foot moves back, in leg lengths.
+    walk_stride: float = 0.68
     walk_bob: float = 0.012
     walk_arm_swing: float = 0.28
 

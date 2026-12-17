@@ -692,7 +692,7 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
 
 
 def build_library(fig: Figure, grip: str = "blade", *,
-                  walk_stride_scale: float = 1.0, run_stride_scale: float = 1.0) -> Dict[str, Clip]:
+                  walk_stride: float | None = None, run_stride_scale: float = 1.0) -> Dict[str, Clip]:
     """The clip union for ``fig``; the item clips (``item_*``) are posed for
     the grip class ``grip`` (one of :data:`GRIPS`)."""
     if grip not in GRIPS:
@@ -728,8 +728,9 @@ def build_library(fig: Figure, grip: str = "blade", *,
                       lh=k.hand(Lf, 0.12 + arm * c, 0.88, 0.16, pole=(0.25, 0.2, -1.0)), face=face)
 
     gait = family_of(fig.spec).body
+    stride = gait.walk_stride if walk_stride is None else walk_stride
     add(_seq("walk", 8, 100, True, _cycle([
-        walk_pose(2 * math.pi * i / 8, stride=gait.walk_stride * walk_stride_scale, bob=gait.walk_bob, arm=gait.walk_arm_swing)
+        walk_pose(2 * math.pi * i / 8, stride=stride, bob=gait.walk_bob, arm=gait.walk_arm_swing)
         for i in range(8)
     ]), view=fig.spec.walk_view, cat="locomotion"))
     add(_seq("walk_away", 8, 100, True, out["walk"].keys, view="back_3q", cat="locomotion"))
