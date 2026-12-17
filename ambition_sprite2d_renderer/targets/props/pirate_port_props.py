@@ -527,9 +527,46 @@ def tavern_table(c, _k):
     post(c, 40, 6, 34, 5, PLANK_DARK)
 
 
+TAVERN_STOOL_SEAT = (10, 2.45)
+TAVERN_STOOL_FLOOR = 22
+
+
 def tavern_stool(c, _k):
-    c.put(c.mask(box(1, 0, 19, 4)), PLANK)
-    post(c, 10, 4, 22, 3, PLANK_DARK)
+    edge = (61, 36, 28)
+    oak = (194, 131, 73)
+    lit_oak = (233, 170, 101)
+    strap = (99, 60, 41)
+
+    # The rear feet end higher in the view.
+    c.put(c.mask(lambda p: (
+        p.poly([(6.1, 4.0), (8.5, 5.2), (8.1, 18.0), (5.8, 18.0)]),
+        p.poly([(11.5, 5.2), (13.9, 4.0), (14.2, 18.0), (11.9, 18.0)]),
+    )), strap)
+    c.put(c.mask(lambda p: p.line([(3.9, 16.9), (7.0, 12.9), (13.0, 12.9), (16.0, 16.9)], 1.75)), strap)
+    c.put(c.mask(box(3.8, 15.9, 16.4, 18.2)), edge)
+    c.put(c.mask(box(4.0, 16.15, 16.0, 16.9)), oak)
+
+    for top, foot, color in ((5.2, 2.2, oak), (12.3, 14.5, (162, 101, 55))):
+        c.put(c.mask(lambda p: p.poly([
+            (top, 4.6), (top + 3.5, 5.1),
+            (foot + 3.0, TAVERN_STOOL_FLOOR), (foot, TAVERN_STOOL_FLOOR),
+        ])), edge)
+        c.put(c.mask(lambda p: p.poly([
+            (top + .6, 5.8), (top + 2.7, 5.8),
+            (foot + 2.3, 21.4), (foot + .5, 21.4),
+        ])), color)
+        c.put(c.mask(lambda p: p.line([(top + .9, 7.5), (foot + .8, 20.4)], .55)), lit_oak)
+
+    # The seat has a leather pad over a turned rim.
+    c.put(c.mask(lambda p: (p.rect(.5, 2.4, 19.5, 4.6), p.ellipse(10, 4.4, 9.5, 2.85))), edge)
+    c.put(c.mask(lambda p: p.ellipse(10, 4.25, 9.0, 2.35)), oak)
+    c.put(c.mask(lambda p: p.ellipse(10, 3.45, 9.2, 2.30)), (119, 53, 42))
+    leather = c.mask(lambda p: p.ellipse(*TAVERN_STOOL_SEAT, 9.1, 2.45))
+    c.put(leather, (174, 78, 61))
+    c.tone(leather * (c.noise("leather", 5, 2) - .5), .15)
+    c.put(c.mask(lambda p: p.line([(2.5, 2.15), (4.6, 1.2), (8.1, .7), (12.2, .75)], .65)),
+          (220, 126, 91))
+    c.put(c.mask(lambda p: (p.ellipse(5.7, 5.85, .48), p.ellipse(14.3, 5.85, .48))), lit_oak)
 
 
 def tavern_meal(c, _k):
@@ -778,8 +815,8 @@ PIECES: Dict[str, Piece] = {
     "port_tavern_bottle_case": Piece((698, 88, 992, 345), tavern_bottle_case),
     "port_tavern_counter": Piece((712, 342, 968, 384), tavern_counter),
     "port_tavern_table": Piece((0, 0, 80, 34), tavern_table),
-    "port_tavern_stool": Piece((0, 0, 20, 22), tavern_stool,
-                             contacts=(("seat", (10, 0)), ("approach", (10, 22)))),
+    "port_tavern_stool": Piece((0, 0, 20, TAVERN_STOOL_FLOOR), tavern_stool,
+                             contacts=(("seat", TAVERN_STOOL_SEAT), ("approach", (10, TAVERN_STOOL_FLOOR)))),
     "port_tavern_meal": Piece((486, 336, 543, 352), tavern_meal),
     "port_tavern_mug": Piece((0, 0, 16, 16), tavern_mug),
     "port_tavern_chart": Piece((190, 60, 684, 220), lambda c, _: tavern_chart(c)),
