@@ -120,7 +120,7 @@ class EyeShape:
     crease: str
     iris_x: float
     iris_width: float
-    tilt: float = 0
+    width_scale: float = 1
 
 
 EYE_SHAPES = {
@@ -135,13 +135,13 @@ EYE_SHAPES = {
         'C-10 -7.0 0 -6.9 8 -5.1 Q13 -3.7',
         'C7 4.9 -9 5.0',
         'C10 -5.2 3 -8.1 -6 -7.7 Q-13 -7.4',
-        'M-11 -10 Q0 -12 9 -9', 2.4, 7.0, tilt=5),
+        'M-11 -10 Q0 -12 9 -9', 2, 7.0, width_scale=.84),
     'far': EyeShape(
         (-10, 0.8), (10, -1.1),
         'C-6 -5.2 1 -6.5 5 -4.8 Q8 -3.6',
         'C6 3.3 -4 4.8',
         'C8 -5 4 -7.3 0 -6.9 Q-6 -6.2',
-        'M-4 -8 Q1 -10 6 -8', 1.4, 4.5, tilt=-4),
+        'M-4 -8 Q1 -10 6 -8', 1.15, 4.5, width_scale=1.13),
     'side': EyeShape(
         (-13, 0.3), (11, 0.4),
         'C-7 -2.7 -1 -7 5 -5.7 Q9 -4.8',
@@ -161,9 +161,7 @@ def eye(d: Drawing, p: Palette, name: str, x: float, y: float, kind: str,
     outline = f'{upper} {lower} Z'
     closed = f'M{left} Q0 4 {right}'
     gaze_range = mirror * (drawing.right[0] - drawing.left[0]) / 8
-    transform = f'translate({x} {y}) scale({mirror} 1)'
-    if drawing.tilt:
-        transform += f' rotate({drawing.tilt})'
+    transform = f'translate({x} {y}) scale({mirror * drawing.width_scale} 1)'
     d.group(transform,
             f'data-eye-gaze-x="{gaze_range}" data-eye-nose="{nose}" data-eye-closed="{closed}"')
     if p.void:
@@ -294,19 +292,22 @@ def face_3q(d: Drawing, p: Palette) -> None:
     d.end()
     d.layer('eyes')
     d.begin_clip(clip)
-    eye(d,p,'eye-near',199,168,'near')
-    eye(d,p,'eye-far',240,172.5,'far',nose=-1)
+    eye(d,p,'eye-near',201,170,'near')
+    eye(d,p,'eye-far',239,170,'far',nose=-1)
     d.layer("brows")
     # Tapered brow silhouettes, with the far brow foreshortened by the turn.
     d.path('M176 155 Q187 146 199 150 Q210 152 217 159 L213 162 Q192 154 176 158 Z',p.hair_dark if not p.void else p.deep)
-    d.path('M231 157 Q239 152 246 154 L251 159 Q243 156 232 161 Z',p.hair_dark if not p.void else p.deep)
+    d.path('M230 155 Q238 150 245 152 L250 157 Q242 154 231 159 Z',p.hair_dark if not p.void else p.deep)
     d.end(); d.end(); d.end()
     d.layer('nose-mouth')
     d.begin_clip(clip)
+    # The nose bridge covers the inner corner of the far eye.
+    d.path('M229 163 Q231 166 233 169 Q234 174 236 178 L231 181 '
+           'Q229 177 228.5 172 Q228 168 229 163 Z',p.skin)
     # Bridge, tip and nostril are interior contours in a 45-degree turn.
     # The far cheek remains visible to their right. Avoid a full outlined
     # nose triangle: most of the volume comes from the two planes above.
-    d.path('M229 174 Q228 181 230 185',
+    d.path('M229 165 Q232 170 231 174 Q229 181 231 185',
            stroke=p.deep if not p.void else '#353535',width=0.95,extra='opacity="0.65"')
     d.path('M231 192 Q234 189.8 237.5 192 Q234 191.6 232 193 Z',p.deep if not p.void else '#444444')
     d.path('M241 193.5 Q243.5 192 244 190',

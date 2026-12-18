@@ -126,7 +126,7 @@ def _eyes(layers, expr, neutral, *, palette, blink=False):
     return node
 
 
-BROW_CENTERS = {"front": ((159,156), (210,156)), "front_3q": ((196,155), (241,157)), "side": ((230,155),)}
+BROW_CENTERS = {"front": ((159,156), (210,156)), "front_3q": ((196,155), (240,155)), "side": ((230,155),)}
 MOUTH = {"front": (185,215,18,18), "front_3q": (230,211,18,14), "side": (246,213,14,11)}
 
 
@@ -203,7 +203,8 @@ def fia_head_parts(ctx, parts, joints, *, look):
     crown = [_layer(layers,k) for k in ('hair-crown','signature-lock','headband') if k in layers]
     add('hair',57,crown)
     if 'eyes' in layers:
-        add('face_lines',54,[_layer(layers,'nose-mouth',('mouth',))])
+        add('face_lines',56.1 if view.key == 'front_3q' else 54,
+            [_layer(layers,'nose-mouth',('mouth',))])
         expressions = face.expression_palette(fig.spec.face.expression_profile)
         neutral=expressions['neutral']
         for name, expr in expressions.items():
