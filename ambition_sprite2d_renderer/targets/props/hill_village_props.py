@@ -1506,6 +1506,20 @@ def _fell_piece(width, height, draw):
 REPAIR_BENCH_FRAME = (0, 0, 86, 48)
 REPAIR_BENCH_APPROACH = (24, 48)
 RECEIVER_DIAL = (29, 26)
+POND_ROD_FRAME = (0, 0, 184, 70)
+POND_ROD_APPROACH = (12, 57)
+POND_ROD_HANDLE = (30, 26)
+
+
+def pond_rod(c, _k):
+    _street_beam(c, (51, 28), (48, 56), 3, OAK, pegs=False)
+    c.put(c.mask(lambda p: p.line([(47, 30), (51, 35), (55, 29)], 2.3)), OAK_LIGHT)
+    c.put(c.mask(lambda p: p.line([(28, 27), (58, 32), (96, 31), (133, 27), (174, 31)], 2.8)), PAL["dark"])
+    c.put(c.mask(lambda p: p.line([(28, 25), (58, 30), (96, 29), (133, 25), (174, 29)], 1.5)), OAK_LIGHT)
+    c.put(c.mask(lambda p: p.line([(27, 28), (45, 31)], 4.4)), OAK)
+    c.put(c.mask(lambda p: p.line([(174, 30), (175, 47), (174, 66)], 0.8)), (180, 192, 177))
+    c.put(c.mask(lambda p: p.ellipse(174, 66, 3.2, 2.8)), (168, 86, 61))
+    c.put(c.mask(lambda p: p.line([(172, 65), (176, 65)], 0.8)), (221, 194, 150))
 
 
 def repair_bench(c, _k):
@@ -1534,6 +1548,9 @@ def repair_bench(c, _k):
 
 
 PIECES.update({
+    "hill_pond_rod": Piece(POND_ROD_FRAME, pond_rod, contacts=(
+        ("approach", POND_ROD_APPROACH), ("work", POND_ROD_HANDLE),
+    )),
     "hill_receiver_repair_bench": Piece(REPAIR_BENCH_FRAME, repair_bench, contacts=(
         ("approach", REPAIR_BENCH_APPROACH), ("work", RECEIVER_DIAL),
     )),

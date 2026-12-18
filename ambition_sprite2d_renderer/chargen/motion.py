@@ -1419,6 +1419,18 @@ def build_library(fig: Figure, grip: str = "blade", *,
         (0.0, stand), (0.16, sample), (0.28, sample), (0.45, examine),
         (0.76, replace(examine, head=(12, 0))), (0.89, examine), (1.0, stand),
     ], view="side", cat="social"))
+
+    def watch_line(tilt: float, wrist: float) -> Pose:
+        return k.pose(lean=5, head=(tilt, 0),
+                      rh=k.hand(R, 0.58, 0.24, 0.02, wrist=wrist),
+                      lh=k.hand(Lf, 0.35, 0.57, 0.16),
+                      rf=k.foot(R, 0.07), lf=k.foot(Lf, -0.10), open_right=0.28)
+
+    add(_seq("tend_fishing_line", 40, 110, True, [
+        (0.0, watch_line(9, 2)), (0.32, watch_line(16, 2)),
+        (0.53, watch_line(9, -8)), (0.73, watch_line(3, 1)),
+        (1.0, watch_line(9, 2)),
+    ], view="side", cat="social"))
     hips = dict(rh=k.hand(R, 0.05, 0.42, 0.5, pole=(1.0, 0.0, 0.2)), lh=k.hand(Lf, 0.05, 0.42, 0.5, pole=(1.0, 0.0, 0.2)))
     add(_seq("taunt", 8, 100, False, _even([stand, k.pose(lean=-8, head=(-14, 0), face="happy", vis="a", **hips),
                                             k.pose(lean=-10, head=(-16, 0), face="smug", **hips), stand]), view="front_3q", cat="emote"))

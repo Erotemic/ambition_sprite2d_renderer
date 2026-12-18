@@ -1,0 +1,41 @@
+schema: ambition-chargen-v1
+name: Anvil
+base: broad_male
+seed: 3172
+family: dwarf
+body:
+  height_cm: 132
+  age: 0.89
+  shoulders: 1.17
+  arms: 1.08
+  waist: 1.12
+  belly: 0.23
+face:
+  jaw: wide
+  nose: broad
+  brow: straight
+hair:
+  style: short
+  facial: full_beard
+  beard_length: 0.7
+palette:
+  skin: '#ad7959'
+  hair: '#d4c2ad'
+  eyes: '#51482e'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#bbae8b'
+  outer: vest
+  outer_color: '#665d3c'
+  outer_open: true
+  bottom: trousers
+  bottom_color: '#49453d'
+  shoes: boots
+  shoe_color: '#4c342a'
+  hat: none
+game:
+  character_id: npc_hobford_anvil
+  extra_rows: [tend_fishing_line]
+  description: Anvil is a retired smith. He wears a moss-colored vest and a linen shirt with rolled sleeves.
