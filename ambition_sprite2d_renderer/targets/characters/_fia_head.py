@@ -126,8 +126,8 @@ def _eyes(layers, expr, neutral, *, palette, blink=False):
     return node
 
 
-BROW_CENTERS = {"front": ((159,156), (210,156)), "front_3q": ((196,155), (240,155)), "side": ((230,155),)}
-MOUTH = {"front": (185.5, 213, 14.5, 14.5), "front_3q": (230, 211, 14, 13),
+BROW_CENTERS = {"front": ((159,156), (210,156)), "front_3q": ((196,155), (240,156)), "side": ((230,157),)}
+MOUTH = {"front": (185.5, 213, 16, 16), "front_3q": (226.5, 211, 14, 14),
          "side": (246, 213, 11, 11)}
 
 
