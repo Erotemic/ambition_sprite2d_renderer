@@ -1441,6 +1441,15 @@ def build_library(fig: Figure, grip: str = "blade", *,
     add(_seq("chair_sit_down", 6, 100, False, _even([stand, lower, chair]), view="front_3q", cat="social"))
     add(_seq("chair_sit_idle", 12, 150, True, _cycle([chair, listen, chair]), view="front_3q", cat="social"))
     add(_seq("chair_stand_up", 6, 100, False, _even([chair, lower, stand]), view="front_3q", cat="social"))
+    reach = k.sitting(root=(-0.12, -0.23, 0.0), rh=k.hand(R, .86, .43, .25, pole=(.7, .4, -.4)),
+                      head=(5, 0), **chair_feet)
+    bite = k.sitting(root=(-0.12, -0.23, 0.0), rh=k.hand(R, .33, -.43, .10, pole=(.75, .38, -.5)),
+                     head=(10, 0), vis="a", **chair_feet)
+    chew = k.sitting(root=(-0.12, -0.23, 0.0), rh=k.hand(R, .55, .56, .17), head=(4, 0), **chair_feet)
+    add(_seq("chair_bite", 18, 100, False, [
+        (0.0, chair), (.19, reach), (.41, bite), (.52, bite),
+        (.67, chew), (.8, replace(chew, head=(8, 0))), (1.0, chair),
+    ], view="front_3q", cat="social"))
     add(_seq("think", 6, 140, True, _cycle([k.pose(head=(8, 6), rh=k.hand(R, 0.38, -0.05, -0.1, pole=(0.5, 0.6, -0.4)),
                                                    lh=k.hand(Lf, 0.35, 0.45, -0.1), face="look_up"),
                                             k.pose(head=(9, 8), rh=k.hand(R, 0.38, -0.06, -0.1, pole=(0.5, 0.6, -0.4)),

@@ -19,7 +19,7 @@ ROWS = [row for row in duck.ROWS if row[0] in {
     'idle', 'walk', 'run', 'crouch', 'jump', 'fall', 'land_hard', 'dash',
     'roll', 'swim', 'block', 'hit', 'death', 'talk', 'interact',
 }] + [('attack_side', 8, 82), ('chair_sit_down', 6, 100),
-      ('chair_sit_idle', 12, 150), ('chair_stand_up', 6, 100)]
+      ('chair_sit_idle', 12, 150), ('chair_stand_up', 6, 100), ('chair_bite', 18, 100)]
 GREEN = (42, 104, 83, 255)
 GREEN_LIGHT = (77, 148, 112, 255)
 BLUE = (75, 102, 148, 255)
@@ -112,6 +112,11 @@ def render_frame(row, index, count):
                        wing_r=42-65*thrust, eye_closed=False)
     if row == 'block':
         pose = replace(pose, wing_r=-12, wing_l=130)
+    if row == 'chair_bite':
+        progress = index / max(1, count - 1)
+        lift = math.sin(math.pi * progress) ** 2
+        pose = replace(SEATED, wing_l=SEATED.wing_l - 132 * lift,
+                       beak_open=.55 * lift, eye_closed=.44 < progress < .58)
     # Do not inherit the lecturer's effects or equipment.
     image = Image.new('RGBA', (FRAME_SIZE[0]*duck.SUPER, FRAME_SIZE[1]*duck.SUPER))
     duck._draw_character(image, pose, COSTUME)
@@ -130,6 +135,10 @@ def render(out_dir, **opts):
         sheet_tuning={'collision_scale':1., 'frame_sample_inset':1})
     contact = (64.0 + SEATED.x, 70.0 + SEATED.y + 25.0)
     parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, out, transforms, out_dir, require_parts=True,
-                                 landmarks=lambda flipbook: fixed_pose_landmark(
-                                     flipbook, 'chair_sit_idle', 'seat', contact, transforms))
+                                 landmarks=lambda flipbook: {
+                                     name: frames
+                                     for row in ('chair_sit_idle', 'chair_bite')
+                                     for name, frames in fixed_pose_landmark(
+                                         flipbook, row, 'seat', contact, transforms).items()
+                                 })
     return [Path(out[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)] + list(parts.values())

@@ -388,7 +388,12 @@ class RiggedCharacter:
         span = abs(world["torso"].origin[1] - pelvis.origin[1])
         x, y = pelvis.to_world((-0.10 * span, 0.40 * span))
         scale = float(doc.frame.get("render_scale", 1))
-        return fixed_pose_landmark(flipbook, row, "seat", (x * scale, y * scale), transform)
+        point = (x * scale, y * scale)
+        return {
+            name: frames
+            for seated_row in (row, "chair_bite")
+            for name, frames in fixed_pose_landmark(flipbook, seated_row, "seat", point, transform).items()
+        }
 
     def mirror_of(self) -> Dict[str, str]:
         """Each left-facing twin row's row (empty for a symmetric character)."""
