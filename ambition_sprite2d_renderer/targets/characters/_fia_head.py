@@ -127,7 +127,8 @@ def _eyes(layers, expr, neutral, *, palette, blink=False):
 
 
 BROW_CENTERS = {"front": ((159,156), (210,156)), "front_3q": ((196,155), (240,155)), "side": ((230,155),)}
-MOUTH = {"front": (185,215,18,18), "front_3q": (230,211,18,14), "side": (246,213,14,11)}
+MOUTH = {"front": (185.5, 213, 14.5, 14.5), "front_3q": (230, 211, 14, 13),
+         "side": (246, 213, 11, 11)}
 
 
 def _brows(layers, view, expr, neutral):
@@ -158,7 +159,7 @@ def _mouth(layers, view, p, expr, neutral):
         rx = min(rx, 257.0)
         wr = rx-x
     smile = expr.smile - neutral.smile
-    yl,yr = y - 4*smile + 1.5*expr.skew, y-2-4*smile-1.5*expr.skew
+    yl,yr = y - 4*smile + 1.5*expr.skew, y-1.3-4*smile-1.5*expr.skew
     opening = max(0, 11 * expr.open)
     d = art.Drawing()
     if opening > .6:
@@ -171,7 +172,7 @@ def _mouth(layers, view, p, expr, neutral):
             d.path(f'M{lx} {y-3} L{rx} {y-3} L{rx} {y+opening*.34} Q{x} {y+opening*.48} {lx} {y+opening*.25} Z',p.sclera)
             d.end()
     else:
-        d.path(f'M{lx:.2f} {yl:.2f} Q{x:.2f} {y+2:.2f} {rx:.2f} {yr:.2f}',stroke='#929292' if p.void else p.mouth,width=1.9 if p.void else 1.65)
+        d.path(f'M{lx:.2f} {yl:.2f} Q{x:.2f} {y+2:.2f} {rx:.2f} {yr:.2f}',stroke=p.mouth,width=1.4)
     d.path(f'M{x-wl*.42:.2f} {y+opening+3:.2f} Q{x:.2f} {y+opening+4:.2f} {x+wr*.45:.2f} {y+opening+2:.2f}',stroke=p.lip,width=1.1)
     # Teeth are a simple flat band bounded by the authored cavity; local
     # definitions are retained with the mouth rather than shared globally.
