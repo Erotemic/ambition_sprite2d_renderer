@@ -62,6 +62,7 @@ Animations: ``idle``, 1 frame each. No drop shadows.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from typing import Dict
 
 import numpy as np
@@ -1502,7 +1503,40 @@ def _fell_piece(width, height, draw):
     return Piece((0, 0, width, height), lambda c, k: draw(c, width, height))
 
 
+REPAIR_BENCH_FRAME = (0, 0, 86, 48)
+REPAIR_BENCH_APPROACH = (24, 48)
+RECEIVER_DIAL = (29, 26)
+
+
+def repair_bench(c, _k):
+    _street_beam(c, (34, 30), (33, 47), 4, OAK, pegs=True)
+    _street_beam(c, (77, 30), (78, 47), 4, OAK, pegs=True)
+    _street_beam(c, (35, 42), (76, 42), 3.6, OAK_LIGHT)
+    c.put(c.mask(box(27, 29, 82, 35)), OAK)
+    c.put(c.mask(box(23, 28, 83, 30)), OAK_LIGHT)
+    c.put(c.mask(box(25, 30, 82, 31)), scale(OAK_LIGHT, .73))
+    _civic_fasteners(c, [(31, 33), (78, 33)], 1.0)
+
+    c.put(c.mask(lambda p: p.poly([(27, 18), (32, 14), (53, 14), (57, 18), (57, 28), (27, 28)])), (56, 52, 45))
+    c.put(c.mask(box(28, 18, 54, 27)), (128, 94, 63))
+    c.put(c.mask(box(32, 16, 53, 19)), (181, 140, 82))
+    c.put(c.mask(box(35, 20, 44, 24)), (52, 70, 63))
+    c.put(c.mask(lambda p: p.line([(37, 22), (42, 22)], 0.8)), (201, 190, 127))
+    c.put(c.mask(box(46, 20, 53, 26)), (58, 53, 46))
+    c.put(c.mask(lambda p: [p.line([(47, y), (52, y)], 0.55) for y in (21.4, 23.0, 24.6)]), (146, 128, 95))
+    x, y = RECEIVER_DIAL
+    c.put(c.mask(lambda p: p.ellipse(x, y, 2.6)), (51, 43, 34))
+    c.put(c.mask(lambda p: p.ellipse(x, y, 1.45)), (219, 175, 90))
+
+    c.put(c.mask(box(61, 25, 75, 28)), (82, 89, 80))
+    c.put(c.mask(lambda p: p.line([(64, 25), (71, 25)], 1.2)), (175, 183, 172))
+    c.put(c.mask(lambda p: p.line([(59, 28), (59, 25), (61, 23)], 0.8)), (187, 111, 68))
+
+
 PIECES.update({
+    "hill_receiver_repair_bench": Piece(REPAIR_BENCH_FRAME, repair_bench, contacts=(
+        ("approach", REPAIR_BENCH_APPROACH), ("work", RECEIVER_DIAL),
+    )),
     # intro_fell: dressing for its terraces and its drove road
     "hill_fell_rocks": _fell_piece(128, 56, lambda c, w, h: rocks(c, w, h - 4, 0.0, "rocks")),
     "hill_fell_rocks_slope": _fell_piece(128, 56 + 26, lambda c, w, h: rocks(c, w, h - 4 - 26, FELL_GRADE, "rocks_slope")),
@@ -2807,7 +2841,7 @@ def wild_grass(c, _, part=None):
 
 
 PIECES = {
-    name: Piece(p.frame, _ground_at_the_floor(p.draw, UPPER if p.frame[3] == UPPER else G), p.px, p.traits)
+    name: replace(p, draw=_ground_at_the_floor(p.draw, UPPER if p.frame[3] == UPPER else G))
     for name, p in PIECES.items()
 }
 
@@ -2822,7 +2856,6 @@ SCENE_ASSETS = {name: {'size': (int(piece.frame[2]-piece.frame[0]), int(piece.fr
 
 
 def source_frame(target, row, index, density=1):
-    from dataclasses import replace
     from ._district_props import draw
     if row != 'idle' or index != 0 or density not in (1, 2, 3):
         raise ValueError('Hill village prop has one idle frame and source density 1-3')

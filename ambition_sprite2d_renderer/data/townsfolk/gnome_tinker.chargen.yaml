@@ -87,6 +87,7 @@ game:
   - land
   - talk
   - interact
+  - repair_receiver
   - turnaround
   - turn_away
   - fight_idle

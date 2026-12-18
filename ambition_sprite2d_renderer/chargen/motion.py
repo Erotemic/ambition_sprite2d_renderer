@@ -1391,6 +1391,25 @@ def build_library(fig: Figure, grip: str = "blade", *,
         (0.79, tidy_surface(0.76, 0.12)),
         (1.0, tidy_surface(0.49)),
     ], view="side", cat="social"))
+
+    def repair_receiver(reach: float, height: float, turn: float) -> Pose:
+        return k.pose(
+            lean=11, head=(22, 0),
+            rh=k.hand(R, reach, height, -0.18, wrist=turn),
+            lh=k.hand(Lf, 0.72, 0.25, 0.12, wrist=-30),
+            rf=k.foot(R, 0.07), lf=k.foot(Lf, -0.11),
+            open_right=0.35, open_left=0.8,
+        )
+
+    add(_seq("repair_receiver", 22, 100, True, [
+        (0.0, repair_receiver(0.72, 0.15, -14)),
+        (0.13, repair_receiver(0.74, 0.15, 17)),
+        (0.29, repair_receiver(0.72, 0.15, -9)),
+        (0.46, repair_receiver(0.74, 0.16, 18)),
+        (0.64, repair_receiver(0.58, 0.26, -18)),
+        (0.83, repair_receiver(0.58, 0.26, -18)),
+        (1.0, repair_receiver(0.72, 0.15, -14)),
+    ], view="side", cat="social"))
     hips = dict(rh=k.hand(R, 0.05, 0.42, 0.5, pole=(1.0, 0.0, 0.2)), lh=k.hand(Lf, 0.05, 0.42, 0.5, pole=(1.0, 0.0, 0.2)))
     add(_seq("taunt", 8, 100, False, _even([stand, k.pose(lean=-8, head=(-14, 0), face="happy", vis="a", **hips),
                                             k.pose(lean=-10, head=(-16, 0), face="smug", **hips), stand]), view="front_3q", cat="emote"))
