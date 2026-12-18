@@ -1072,6 +1072,31 @@ def upright_piano(c, _):
     c.put(c.mask(lambda p: p.ellipse(1176, 400, 2.4)), (190, 150, 100))
 
 
+def tavern_piano(c, k):
+    # Use the same upright case with a keyboard shelf, trestle feet and bench.
+    upright_piano(c, k)
+    c.put(c.mask(box(1099, 384, 1193, 462)), (65, 39, 28))
+    c.put(c.mask(box(1099, 384, 1184, 390)), (126, 78, 44))
+    c.put(c.mask(box(1103, 390, 1185, 416)), (89, 52, 35))
+    c.put(c.mask(box(1108, 394, 1180, 412)), (65, 40, 29))
+    c.put(c.mask(box(1110, 395, 1178, 396)), (118, 74, 44))
+    c.put(c.mask(box(1186, 387, 1193, 460)), (100, 61, 39))
+    c.put(c.mask(box(1099, 415, 1195, 419)), (137, 85, 52))
+    c.put(c.mask(box(1103, 419, 1200, 426)), (236, 223, 195))
+    c.put(c.mask(lambda p: [p.rect(x, 419, x + 1.3, 423) for x in np.arange(1105, 1199, 4.4)]), (44, 32, 30))
+    c.put(c.mask(box(1102, 426, 1201, 430)), (104, 63, 42))
+    c.put(c.mask(box(1120, 436, 1177, 461)), (54, 33, 26))
+    c.put(c.mask(box(1117, 434, 1178, 436)), (103, 62, 42))
+    c.put(c.mask(box(1102, 458, 1112, 464)), (57, 35, 25))
+    c.put(c.mask(box(1185, 458, 1194, 464)), (57, 35, 25))
+    c.put(c.mask(lambda p: [p.ellipse(x, 461, 2.1, 1.4) for x in (1147, 1154, 1161)]), (194, 147, 68))
+    c.put(c.mask(box(1201, 442, 1205, 464)), (52, 30, 25))
+    c.put(c.mask(box(1220, 442, 1224, 464)), (52, 30, 25))
+    c.put(c.mask(box(1198, 440, 1227, 446)), (113, 60, 46))
+    c.put(c.mask(box(1198, 437, 1227, 441)), (155, 94, 62))
+    c.put(c.mask(box(1204, 450, 1220, 453)), (52, 30, 25))
+
+
 def saloon_room(c, k):
     """The saloon inside: the back bar, the balcony (y 352, x 240..688) on
     posts, the stair landing (y 432, x 672..784), the stage (x 1008..1264,
@@ -1590,6 +1615,9 @@ PIECES: Dict[str, Piece] = {
     # frontier_wet_whistle
     "frontier_saloon_room": Piece((16, 32, 1264, 512), saloon_room),
     "frontier_upright_piano": Piece((1098, 382, 1192, 466), upright_piano),
+    "tavern_upright_piano": Piece((1098, 382, 1229, 465), tavern_piano, contacts=(
+        ("approach", (1212, 464)), ("seat", (1212, 438)), ("play", (1191, 423)),
+    )),
     # frontier_livery
     "frontier_livery_room": Piece((16, 32, 1104, 512), livery_room),
     # frontier_refinery

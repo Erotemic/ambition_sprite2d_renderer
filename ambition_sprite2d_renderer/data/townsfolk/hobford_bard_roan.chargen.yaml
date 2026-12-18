@@ -1,0 +1,29 @@
+schema: ambition-chargen-v1
+name: Roan Pike
+base: average_male
+seed: 721
+body:
+  height_cm: 170
+  age: 0.38
+hair:
+  style: short
+palette:
+  skin: '#d6a57c'
+  hair: '#563124'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: v
+  top_color: '#ac694b'
+  outer: vest
+  outer_color: '#654b66'
+  bottom: trousers
+  bottom_color: '#413943'
+  shoes: boots
+  hat: none
+  accessories: [belt]
+game:
+  character_id: npc_hobford_bard_roan
+  description: A traveling musician at the Drover's Rest. Plays the drums.
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up, band_drums]
+  gear: [band_sticks]

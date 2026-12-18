@@ -17,7 +17,12 @@ from __future__ import annotations
 import math
 from typing import Dict, List, Tuple
 
+from ...authoring.draw_recorder import rasterize_svg
+from ...chargen.drawkit import Ctx
+from ...chargen.geometry import VIEW_BY_KEY
+from ...chargen.svgout import Canvas, Paint
 from ..characters import _art_cast_kit as K
+from ..characters._band_instruments import Strap, draw_guitar, draw_triangle
 from .art_props import _publisher
 
 FRAME = (288, 208)
@@ -170,5 +175,43 @@ def _draw(i: int, n: int, played: bool):
 
 TARGETS: Dict[str, dict] = {
     "band_drum_kit": _publisher("band_drum_kit", "Drum Kit", ROWS, FRAME, lambda anim, i, n: _draw(i, n, anim == "played"),
-                                {"foot": (144.0, float(FRAME[1]))}, "Scenery", ["prop", "scenery", "stage", "band", "boss_stage"]),
+                                {"foot": (144.0, float(FRAME[1])),
+                                 "contact:approach": (150 / 288, 1.0), "contact:seat": (150 / 288, 135 / 208),
+                                 "contact:play": (104 / 288, 103 / 208)}, "Scenery", ["prop", "scenery", "stage", "band", "boss_stage"]),
 }
+
+GUITAR_FRAME = (212, 76)
+TRIANGLE_FRAME = (86, 92)
+
+
+def _paint_to_image(paint, size):
+    width, height = size
+    paths = "".join(f'<path d="{e.d}" fill="{e.fill}" stroke="{e.stroke}" stroke-width="{e.width}" '
+                    f'stroke-linejoin="round" stroke-linecap="{e.cap}" opacity="{e.opacity}" />' for e in paint.els)
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">{paths}</svg>'
+    return rasterize_svg(svg, size)
+
+
+def _loose_guitar():
+    canvas = Canvas(2, (48, 38))
+    ctx = Ctx(fig=None, view=VIEW_BY_KEY["front"], cv=canvas)
+    paint = Paint(canvas)
+    strap = Strap((0, 0, 0), (1, 0, 0), (0, 1, 0), (0.55, -0.35, 1))
+    draw_guitar(ctx, paint, strap, 1.0)
+    return _paint_to_image(paint, GUITAR_FRAME)
+
+
+def _loose_triangle():
+    paint = Paint(Canvas(3.4, (43, 5)))
+    draw_triangle(paint, 0, 0, 1.0)
+    paint.line([(11, 4), (11, 21)], "#5d6270", 1.8, fixed=True)
+    paint.line([(11, 4), (11, 21)], "#d4d7de", 0.9, fixed=True)
+    return _paint_to_image(paint, TRIANGLE_FRAME)
+
+
+TARGETS.update({
+    "band_guitar": _publisher("band_guitar", "Electric Guitar", [("idle", 1, 1000)], GUITAR_FRAME,
+                              lambda *_: _loose_guitar(), {}, "Pickup", ["instrument"]),
+    "band_triangle": _publisher("band_triangle", "Triangle", [("idle", 1, 1000)], TRIANGLE_FRAME,
+                                lambda *_: _loose_triangle(), {}, "Pickup", ["instrument"]),
+})

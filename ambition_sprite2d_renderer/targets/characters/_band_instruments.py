@@ -46,6 +46,7 @@ Vec3 = Tuple[float, float, float]
 CHANNELS = ("prop.guitar", "prop.bass", "prop.keytar", "prop.sticks", "prop.triangle")
 #: The rows that play them.
 ROWS = ("band_guitar", "band_bass", "band_keytar", "band_drums", "band_triangle")
+PERFORMANCE_ROWS = (*ROWS, "band_piano")
 
 
 def _cross(a: Vec3, b: Vec3) -> Vec3:
@@ -142,13 +143,17 @@ def _strung(ctx: Ctx, pt, s: Strap, k: float, *, body: Sequence[Point], body_col
         pt.line(_shape(ctx, s, [(scale_from, b), (neck_to, b * 0.88)], k), "#f2f0ea", FINE * (0.45 if strings == 6 else 0.6), smooth=False)
 
 
+def draw_guitar(ctx: Ctx, pt, s: Strap, k: float, color: str = "#c8323c") -> None:
+    _strung(ctx, pt, s, k, body=GUITAR_BODY, body_color=color, neck_to=62.0, head_len=16.0,
+            strings=6, scale_from=-14.0, guard="#f1ead8")
+
+
 def guitar_parts(ctx: Ctx, color: str = "#c8323c") -> List[Part]:
     """The electric guitar: a cherry double-cutaway body with a cream guard."""
     fig = ctx.fig
     s = strap(fig, rise=28.0)
     pt = ctx.new()
-    _strung(ctx, pt, s, fig.k, body=GUITAR_BODY, body_color=color, neck_to=62.0, head_len=16.0, strings=6, scale_from=-14.0,
-            guard="#f1ead8")
+    draw_guitar(ctx, pt, s, fig.k, color)
     _strap_line(ctx, pt, fig, s)
     return [Part("band_guitar", "torso", _z(ctx), pt.els, "Electric Guitar (on its strap)", opacity="prop.guitar", opacity_default=0)]
 
@@ -232,14 +237,8 @@ def sticks_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     return out
 
 
-def triangle_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
-    """The triangle hanging on its loop below the left fist, one corner left
-    open as a real one's is, and the steel beater run through the right fist
-    as the game holds an item."""
-    fig = ctx.fig
-    k = fig.k
+def draw_triangle(pt, gx: float, gy: float, k: float) -> None:
     steel, dark = "#d4d7de", "#5d6270"
-    gx, gy = ctx.p(grip_point(fig, "left"))
     # The loop, then the bar bent into a triangle with 17 cm sides.
     apex = (gx, gy + 5.0 * k)
     side = 17.0 * k
@@ -250,10 +249,21 @@ def triangle_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     # short of it.
     bar = [(left[0] + (right[0] - left[0]) * gap, left[1]), right, apex,
            (left[0] + (apex[0] - left[0]) * gap, left[1] + (apex[1] - left[1]) * gap)]
-    pt = ctx.new()
     pt.line([(gx, gy), apex], "#2a2630", 0.5 * k, smooth=False, fixed=True)
     pt.line(bar, dark, 2.4 * k, smooth=False, fixed=True)
     pt.line(bar, steel, 1.4 * k, smooth=False, fixed=True)
+
+
+def triangle_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
+    """The triangle hanging on its loop below the left fist, one corner left
+    open as a real one's is, and the steel beater run through the right fist
+    as the game holds an item."""
+    fig = ctx.fig
+    k = fig.k
+    steel = "#d4d7de"
+    gx, gy = ctx.p(grip_point(fig, "left"))
+    pt = ctx.new()
+    draw_triangle(pt, gx, gy, k)
     out = [Part("band_triangle", "far_grip", zmap["far_arm_hand"] - 0.2, pt.els, "Triangle (on its loop, left fist)",
                 opacity="prop.triangle", opacity_default=0)]
     a = math.radians(-ITEM_REST_ANGLE)
@@ -356,6 +366,19 @@ def band_clips(fig, extras: Dict[str, float]) -> Dict[str, Clip]:
     keys.append((1.0, keys[0][1]))
     out["band_drums"] = Clip("band_drums", 8, 85, True, keys, "front_3q", "band")
     del j
+
+    # Reach across two registers, then release the keys between chords.
+    keys = []
+    for i in range(16):
+        t = i / 16
+        chord = 0.5 + 0.5 * math.cos(t * math.tau * 4.0)
+        answer = 0.5 + 0.5 * math.cos(t * math.tau * 2.0 + 0.9)
+        run = math.sin(t * math.tau)
+        rh = kit.hand("right", 0.46 + 0.06 * run, 0.49 + 0.06 * chord, 0.12)
+        lh = kit.hand("left", 0.49 - 0.05 * run, 0.49 + 0.04 * answer, 0.19)
+        keys.append((t, kit.sitting(rh=rh, lh=lh, lean=10 + 2 * chord, head=(6 + 3 * run, 0), face="happy")))
+    keys.append((1.0, keys[0][1]))
+    out["band_piano"] = Clip("band_piano", 16, 85, True, keys, "front_3q", "band")
 
     # The triangle: held up at the chest on its loop, the beater ticking it
     # twice a bar, a happy bob between.

@@ -17,6 +17,7 @@ import math
 from dataclasses import replace
 from typing import Callable, Dict, List, Sequence, Tuple
 
+from ._band_instruments import guitar_parts, sticks_parts, triangle_parts
 from ...chargen.draw import ITEM_REST_ANGLE, grip_point
 from ...chargen.drawkit import Ctx, Part, shaded_region, surface_line, visible
 from ...chargen.geometry import Loft, RingKey
@@ -329,9 +330,16 @@ def mayoral_chain(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     return [Part('mayoral_chain','torso',35.0,pt.els,'Mayoral chain of office')] if pt.els else []
 
 
+def band_guitar(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
+    return guitar_parts(ctx)
+
+
 #: Each name a resident's ``game.gear`` may list.
 GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "laser_sword": laser_sword,
+    "band_guitar": band_guitar,
+    "band_sticks": sticks_parts,
+    "band_triangle": triangle_parts,
     "mayoral_chain": mayoral_chain,
     "workshop_wrench": workshop_wrench,
     "calculator": calculator,

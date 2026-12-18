@@ -139,10 +139,9 @@ def publication_rows(game: dict) -> list[str]:
 def inspection(path: Path) -> dict:
     """Describe source support and the selected profile without drawing frames."""
     from ambition_sprite2d_renderer.chargen.body import build
-    from ambition_sprite2d_renderer.chargen.motion import build_library
     from ambition_sprite2d_renderer.chargen.sheets import COMPOSED
     spec, game = load(path)
-    return {"available": sorted(set(build_library(build(spec), game.get("grip", "blade"))) | set(COMPOSED)),
+    return {"available": sorted(set(_instrument_library(build(spec), game)) | set(COMPOSED)),
             "selected": publication_rows(game), "profile": game.get("rows", "townsfolk"),
             "visual_family": spec.family, "species": spec.head.species, "body_base": spec.base,
             "concept": game.get("concept"), "identity_kind": game.get("identity_kind", "unknown")}
@@ -162,15 +161,30 @@ def _resident_rig_options(game: dict):
         yield {"grip": game.get("grip", "blade"), "frame_bottom_padding": game.get("frame_bottom_padding", 0)}
 
 
+def _instrument_library(figure, game: dict):
+    from ambition_sprite2d_renderer.chargen.motion import build_library
+
+    from ._band_instruments import PERFORMANCE_ROWS, band_clips
+
+    library = build_library(figure, game.get("grip", "blade"))
+    if set(publication_rows(game)).intersection(PERFORMANCE_ROWS):
+        library.update(band_clips(figure, {}))
+    return library
+
+
 def write_resident(spec: CharacterSpec, game: dict, out_dir: Path):
     """A resident's character files from its whole recipe: its spec drawn
     with its gear, its item clips posed for its grip, its frame padding, and
     only the clips its published rows draw. Publication and a named-target
     preview (`chargen.studio`) both make them here."""
+    from ambition_sprite2d_renderer.chargen.body import build
     from ambition_sprite2d_renderer.chargen.rig import write_character
 
+    from ._band_instruments import PERFORMANCE_ROWS
+
     with _resident_rig_options(game) as options:
-        return write_character(spec, out_dir, rows=publication_rows(game), **options)
+        library = _instrument_library(build(spec), game) if set(publication_rows(game)).intersection(PERFORMANCE_ROWS) else None
+        return write_character(spec, out_dir, rows=publication_rows(game), library=library, **options)
 
 
 #: The files that turn a resident's recipe into character files, besides
@@ -183,6 +197,7 @@ RECIPE_CODE = (Path(__file__), Path(__file__).with_name("_townsfolk_gear.py"),
                Path(__file__).parent.parent / "_gate_analyzer_art.py",
                Path(__file__).parent.parent / "_authority_insignia.py",
                Path(__file__).with_name("_band_agents_gear.py"),
+               Path(__file__).with_name("_band_instruments.py"),
                Path(__file__).with_name("_authority_gear.py"))
 
 

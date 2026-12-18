@@ -1,0 +1,29 @@
+schema: ambition-chargen-v1
+name: Sable Reed
+base: slim_female
+seed: 775
+body:
+  height_cm: 161
+  age: 0.38
+hair:
+  style: curly
+palette:
+  skin: '#ba815f'
+  hair: '#312329'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: v
+  top_color: '#e0b269'
+  outer: vest
+  outer_color: '#646e43'
+  bottom: trousers
+  bottom_color: '#413943'
+  shoes: boots
+  hat: none
+  accessories: [belt]
+game:
+  character_id: npc_hobford_bard_sable
+  description: A traveling musician at the Drover's Rest. Plays the guitar.
+  extra_rows: [band_guitar, band_triangle]
+  gear: [band_guitar, band_triangle]

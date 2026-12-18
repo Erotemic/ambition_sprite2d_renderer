@@ -379,21 +379,19 @@ class RiggedCharacter:
     def seat_landmark(self, flipbook, transform):
         from ..authoring.part_flipbook import fixed_pose_landmark
 
-        row = "chair_sit_idle"
-        if row not in flipbook.clips:
-            return {}
-        doc = self.docs[self.views[row]]
-        world, _ = doc.solve(row, 0.0)
-        pelvis = world["pelvis"]
-        span = abs(world["torso"].origin[1] - pelvis.origin[1])
-        x, y = pelvis.to_world((-0.10 * span, 0.40 * span))
-        scale = float(doc.frame.get("render_scale", 1))
-        point = (x * scale, y * scale)
-        return {
-            name: frames
-            for seated_row in (row, "chair_bite")
-            for name, frames in fixed_pose_landmark(flipbook, seated_row, "seat", point, transform).items()
-        }
+        out = {}
+        for row in ("chair_sit_idle", "chair_bite", "band_drums", "band_piano"):
+            if row not in flipbook.clips:
+                continue
+            rest = "chair_sit_idle" if row == "chair_bite" and "chair_sit_idle" in self.views else row
+            doc = self.docs[self.views[rest]]
+            world, _ = doc.solve(rest, 0.0)
+            pelvis = world["pelvis"]
+            span = abs(world["torso"].origin[1] - pelvis.origin[1])
+            x, y = pelvis.to_world((-0.10 * span, 0.40 * span))
+            scale = float(doc.frame.get("render_scale", 1))
+            out.update(fixed_pose_landmark(flipbook, row, "seat", (x * scale, y * scale), transform))
+        return out
 
     def mirror_of(self) -> Dict[str, str]:
         """Each left-facing twin row's row (empty for a symmetric character)."""
