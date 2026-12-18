@@ -302,12 +302,12 @@ def face_3q(d: Drawing, p: Palette) -> None:
     d.layer('nose-mouth')
     d.begin_clip(clip)
     # The nose bridge covers the inner corner of the far eye.
-    d.path('M229 163 Q231 166 233 169 Q234 174 236 178 L231 181 '
-           'Q229 177 228.5 172 Q228 168 229 163 Z',p.skin)
+    d.path('M228 162 L232 162 C232 165 234.5 168 235 172 Q236 177 239 180 '
+           'L231 183 C227 180 223.5 176 223 171 C223 167 226 164 228 162 Z',p.skin)
     # Bridge, tip and nostril are interior contours in a 45-degree turn.
     # The far cheek remains visible to their right. Avoid a full outlined
     # nose triangle: most of the volume comes from the two planes above.
-    d.path('M229 165 Q232 170 231 174 Q229 181 231 185',
+    d.path('M229 164 Q226.5 171 230.5 179 Q232 182 235 185',
            stroke=p.deep if not p.void else '#353535',width=0.95,extra='opacity="0.65"')
     d.path('M229.5 191.5 Q234 191.2 237 192.7 Q241 192.3 243 189.5 '
            'Q242.8 194.5 238 195 Q233 194.5 229.5 191.5 Z',p.shade)
