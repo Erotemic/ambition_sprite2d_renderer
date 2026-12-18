@@ -66,7 +66,7 @@ def _fragment(defs, nodes, prefix, transform):
     return SvgFragment(ET.tostring(root, encoding="unicode"), transform)
 
 
-def _eyes(layers, expr, neutral, *, blink=False, palette=None, view=None):
+def _eyes(layers, expr, neutral, *, palette, blink=False):
     node = _layer(layers, "eyes", ("brows",))
     # Local eye groups contain a filled eyelid, clipped iris, and lid lines.
     # Change the opening, not its placement; compensate the iris height so
@@ -75,7 +75,8 @@ def _eyes(layers, expr, neutral, *, blink=False, palette=None, view=None):
     squint = expr.squint - neutral.squint
     height = max(.24, min(1.32, 1 - .63 * dy - .42 * squint))
     for eye in list(node.iter(f"{NS}g")):
-        if not eye.get("transform", "").startswith("translate("):
+        gaze_range = eye.get("data-eye-gaze-x")
+        if gaze_range is None:
             continue
         if blink:
             shape = eye.find(f"{NS}path")
@@ -86,12 +87,10 @@ def _eyes(layers, expr, neutral, *, blink=False, palette=None, view=None):
             # Mask the open eye and its crease, then draw the closed lid.
             eye.append(ET.Element(f"{NS}path", {"d": shape.get("d"), "fill": palette.skin,
                 "stroke": palette.skin, "stroke-width": "11" if palette.void else "5", "stroke-linejoin": "round"}))
-            nums = re.findall(r"-?\d+(?:\.\d+)?", shape.get("d"))
-            left = float(nums[0]); right = {-18.0: 17.0, -13.0: 12.0}.get(left, -left)
-            eye.append(ET.Element(f"{NS}path", {"d": f"M{left} 0 Q0 5 {right} 1", "fill": "none",
+            eye.append(ET.Element(f"{NS}path", {"d": eye.get("data-eye-closed"), "fill": "none",
                 "stroke": palette.deep if palette.void else palette.ink, "stroke-width": "2", "stroke-linecap": "round"}))
             continue
-        if palette is not None and palette.void:
+        if palette.void:
             # The Void removes pupils, not facial expression. Articulate the
             # luminous opening itself: a slanted inner corner for resolve,
             # high round apertures for surprise, compressed for pain. These
@@ -99,17 +98,11 @@ def _eyes(layers, expr, neutral, *, blink=False, palette=None, view=None):
             h=max(.17,min(1.50,1.08-1.0*dy-.70*squint))
             offset=2.2*dy-2.5*squint-1.2*(expr.brow_raise-neutral.brow_raise)
             inner=expr.brow_inner-neutral.brow_inner
-            # Eye coordinates in the source point toward the nose from
-            # opposite directions on a frontal face. For profile and 3q,
-            # the near eye's inner corner is toward the nose (right).
-            nums=re.findall(r"-?\d+(?:\.\d+)?",eye.get("transform",""))
-            center=float(nums[0]) if nums else 185.
-            # All eyes on one side of the face retain their own aperture;
-            # use source location to distinguish the opposing corners.
-            sign=1. if view=='side' or center < (185 if view=='front' else 220) else -1.
+            sign = int(eye.get("data-eye-nose"))
             angle=sign*(-21.*inner+4.0*(expr.brow_outer-neutral.brow_outer))
             # A smirk can be carried by one eye, even on an erased face.
-            h=max(.17,min(1.5,h*(1.+.22*sign*expr.skew)))
+            face_side = sign if float(gaze_range) > 0 else -sign
+            h=max(.17,min(1.5,h*(1.+.22*face_side*expr.skew)))
             children=list(eye)
             for child in children:eye.remove(child)
             lid=ET.SubElement(eye,f"{NS}g",{"transform":f"translate(0 {offset:.4f}) rotate({angle:.4f}) scale(1.06 {h:.4f})"})
@@ -117,8 +110,9 @@ def _eyes(layers, expr, neutral, *, blink=False, palette=None, view=None):
             continue
         if expr == neutral:
             continue
+        slide = float(gaze_range) * (expr.gaze[0] - neutral.gaze[0])
         for ellipse in eye.iter(f"{NS}ellipse"):
-            ellipse.set("cx", str(float(ellipse.get("cx")) + 4.2 * (expr.gaze[0] - neutral.gaze[0])))
+            ellipse.set("cx", str(float(ellipse.get("cx")) + slide))
             ellipse.set("cy", str((float(ellipse.get("cy")) - 2.4 * (expr.gaze[1] - neutral.gaze[1])) / height))
             ellipse.set("ry", str(float(ellipse.get("ry")) / height))
             if ellipse.get("fill") == palette.pupil:
@@ -216,7 +210,7 @@ def fia_head_parts(ctx, parts, joints, *, look):
             if view.mirrored and flip == 1:
                 expr=replace(expr,gaze=(-expr.gaze[0],expr.gaze[1]))
             en,bn=face.eyes_part(name),face.brows_part(name)
-            add(en,54.2,[_eyes(layers,expr,neutral,palette=p,view=view.key)],channel=en+'_vis',default=int(name=='neutral'))
+            add(en,54.2,[_eyes(layers,expr,neutral,palette=p)],channel=en+'_vis',default=int(name=='neutral'))
             # Keep the far brow inside the same authored face clip as the eyes.
             brows=_brows(layers,view.key,expr,neutral)
             if view.key in ('front_3q','side'):

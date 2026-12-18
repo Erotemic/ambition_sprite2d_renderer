@@ -37,7 +37,7 @@ class Palette:
     cloth_light: str = '#c75a47'
     stitch: str = '#e5a084'
     sclera: str = '#fff3dd'
-    iris: str = '#865336'
+    iris: str = '#755039'
     pupil: str = '#2b1b17'
     freckle: str = '#a26046'
     void: bool = False
@@ -87,8 +87,8 @@ class Drawing:
     def begin_clip(self, key: str) -> None:
         self.items.append(f'<g clip-path="url(#{key})">')
 
-    def group(self, transform: str) -> None:
-        self.items.append(f'<g transform="{transform}">')
+    def group(self, transform: str, extra: str = '') -> None:
+        self.items.append(f'<g transform="{transform}" {extra}>')
 
     def fragment(self) -> str:
         return '<defs>' + ''.join(self.defs) + '</defs>\n' + '\n'.join(self.items)
@@ -110,53 +110,78 @@ def stitch(d: Drawing, path: str, p: Palette) -> None:
     d.path(path, stroke=p.stitch, width=1.1, extra='stroke-dasharray="3.3 4"')
 
 
-def eye(d: Drawing, p: Palette, name: str, x: float, y: float,
-        kind: str, gaze: float = 0.0) -> None:
-    """Local eyelid designs: separate contours for front, near and far eyes.
+@dataclass(frozen=True)
+class EyeShape:
+    left: tuple[float, float]
+    right: tuple[float, float]
+    upper: str
+    lower: str
+    lashes: str
+    crease: str
+    iris_x: float
+    iris_width: float
 
-    The iris is clipped to the opening; the upper lid owns the heavy line.
-    The far eye is intentionally drawn narrow, not placed on the silhouette.
-    """
-    designs = {
-        'near': ('M-18 0 C-11 -8 -2 -10 7 -7 C12 -5 15 -2 17 1 C7 8 -8 8 -18 0 Z',
-                 'M-18 0 C-11 -8 -2 -10 7 -7 C12 -5 15 -2 17 1',
-                 'M-18 0 C-8 8 7 8 17 1', 'M-12 -10 Q-1 -15 10 -11', 6.2, 7.0),
-        'far': ('M-10 1 C-6 -5 0 -7 5 -5 Q9 -3 10 0 Q3 5 -4 4.5 Z',
-                'M-10 1 C-6 -5 0 -7 5 -5 Q9 -3 10 0',
-                'M-10 1 Q-4 5.5 3 4.5 Q8 2.8 10 0', 'M-5 -8 Q1 -10.5 7 -8', 4.3, 5.9),
-        'front': ('M-17 0 C-10 -8 1 -9 9 -6 Q14 -3 17 1 C8 8 -9 7 -17 0 Z',
-                  'M-17 0 C-10 -8 1 -9 9 -6 Q14 -3 17 1',
-                  'M-17 0 C-9 7 8 8 17 1', 'M-12 -10 Q0 -14 11 -10', 6.3, 7.0),
-        'side': ('M-13 1 C-8 -2 -3 -8 5 -6 Q10 -5 12 0 C9 4 2 6 -4 4 Z',
-                 'M-13 1 C-8 -2 -3 -8 5 -6 Q10 -5 12 0',
-                 'M-13 1 Q-1 7 7 4 Q10 3 12 0', 'M-8 -8 Q2 -13 9 -8', 3.55, 6.4),
-    }
-    outline, upper, lower, crease, rx, ry = designs[kind]
-    d.group(f'translate({x} {y})')
+
+EYE_SHAPES = {
+    'front': EyeShape(
+        (-17, -1.5), (16, 1),
+        'C-10 -6.7 0 -6.4 7 -4.9 Q12 -3.7',
+        'C8 4.6 -7 5.6',
+        'C11 -4.8 4 -7.9 -5 -7.4 Q-12 -7.2',
+        'M-10 -10 Q0 -12 8 -9', 0, 7.3),
+    'near': EyeShape(
+        (-18, -1.4), (16, 1),
+        'C-10 -7.0 0 -6.9 8 -5.1 Q13 -3.7',
+        'C7 4.9 -9 5.0',
+        'C10 -5.2 3 -8.1 -6 -7.7 Q-13 -7.4',
+        'M-11 -10 Q0 -12 9 -9', 4, 7.0),
+    'far': EyeShape(
+        (-10, 0.8), (10, -1.1),
+        'C-6 -5.2 1 -6.5 5 -4.8 Q8 -3.6',
+        'C6 3.3 -4 4.8',
+        'C8 -5 4 -7.3 0 -6.9 Q-6 -6.2',
+        'M-4 -8 Q1 -10 6 -8', 2.3, 4.5),
+    'side': EyeShape(
+        (-13, 0.3), (11, 0.4),
+        'C-7 -2.7 -1 -7 5 -5.7 Q9 -4.8',
+        'C7 4.5 -2 4.9',
+        'C8 -6.9 5 -8 -1 -6.5 Q-7 -4.7',
+        'M-6 -8 Q2 -11 7 -9', 4.5, 3.6),
+}
+
+
+def eye(d: Drawing, p: Palette, name: str, x: float, y: float, kind: str,
+        *, mirror: int = 1, nose: int = 1) -> None:
+    drawing = EYE_SHAPES[kind]
+    left = ' '.join(map(str, drawing.left))
+    right = ' '.join(map(str, drawing.right))
+    upper = f'M{left} {drawing.upper} {right}'
+    lower = f'{drawing.lower} {left}'
+    outline = f'{upper} {lower} Z'
+    closed = f'M{left} Q0 4 {right}'
+    gaze_range = mirror * (drawing.right[0] - drawing.left[0]) / 8
+    d.group(f'translate({x} {y}) scale({mirror} 1)',
+            f'data-eye-gaze-x="{gaze_range}" data-eye-nose="{nose}" data-eye-closed="{closed}"')
     if p.void:
-        # Nested vector glows survive the resvg and Cairo authoring paths.
-        # Leave the first path as the actual eye contour for the blink mask.
         d.path(outline, '#ffffff')
-        for width, opacity in ((8, .065), (4.5, .16), (2.1, .35)):
+        for width, opacity in ((6.0, .065), (3.5, .15), (1.6, .32)):
             d.path(outline, 'none', '#ffffff', width, extra=f'opacity="{opacity}"')
         d.path(outline, '#ffffff')
         d.end()
         return
-    d.path(outline, p.sclera)
+    d.path(outline, '#f4e2cc')
     key = d.clip(name, outline)
     d.begin_clip(key)
-    d.path('M-22 -10 L22 -10 L22 -1 Q0 -6 -22 2 Z', '#d7bcaa' if not p.void else '#c9c9c9')
-    ix = gaze + (5.2 if kind == 'side' else 2.8 if kind in ('near', 'far') else 0.0)
-    d.ellipse(ix, -0.2, rx, ry, p.iris, p.pupil, 0.9)
-    if not p.void:
-        d.ellipse(ix+0.7, 2.0, rx*0.64, ry*0.49, '#a77346')
-    d.ellipse(ix+0.1, -0.7, rx*0.51, ry*0.72, p.pupil)
-    d.ellipse(ix-2.0, -3, 1.55, 1.25, '#fff9ef' if not p.void else '#fff')
+    d.path('M-22 -10 L22 -10 L22 -1.2 Q0 -5.5 -22 1 Z', '#ceb19f')
+    ix, rx = drawing.iris_x, drawing.iris_width
+    d.ellipse(ix, -1.4, rx, 7.6, p.iris, p.pupil, 0.8)
+    d.ellipse(ix, 2.0, rx * .75, 3.2, '#a7754e')
+    d.ellipse(ix, -1.6, rx * .56, 5.1, p.pupil)
+    d.ellipse(ix - 1.6 * mirror, -3.3, 1.1, 1.0, '#fff3dd')
     d.end()
-    d.path(lower, stroke=p.deep if not p.void else '#b4b4b4', width=1.25)
-    d.path(upper, stroke=hair_ink(p) if not p.void else '#eeeeee', width=2.5)
-    if not p.void:
-        d.path(crease, stroke=p.shade, width=1.15)
+    d.path(f'M{right} {lower}', stroke=p.deep, width=1.0)
+    d.path(f'{upper} {drawing.lashes} {left} Z', p.ink, p.ink, width=0.9)
+    d.path(drawing.crease, stroke=p.shade, width=1.0)
     d.end()
 
 
@@ -265,8 +290,8 @@ def face_3q(d: Drawing, p: Palette) -> None:
     d.end()
     d.layer('eyes')
     d.begin_clip(clip)
-    eye(d,p,'eye-near',195,170,'near',1.0)
-    eye(d,p,'eye-far',240,169,'far',-1.2)
+    eye(d,p,'eye-near',195,170,'near')
+    eye(d,p,'eye-far',239,170,'far',nose=-1)
     d.layer("brows")
     # Tapered brow silhouettes, with the far brow foreshortened by the turn.
     d.path('M176 155 Q187 146 199 150 Q210 152 217 159 L213 162 Q192 154 176 158 Z',p.hair_dark if not p.void else p.deep)
@@ -387,8 +412,8 @@ def face_front(d: Drawing, p: Palette) -> None:
     d.path('M186 178 Q190 187 191 191 Q187 194 183 192 Z',p.light)
     d.end(); d.end()
     d.layer('eyes')
-    eye(d,p,'eye-left',160,171,'front',0.3)
-    eye(d,p,'eye-right',209,171,'front',-0.2)
+    eye(d,p,'eye-left',160,171,'front')
+    eye(d,p,'eye-right',209,171,'front',mirror=-1)
     d.layer('brows')
     b=p.hair_dark if not p.void else p.deep
     d.path('M141 158 Q152 148 166 152 L177 160 L172 162 Q156 154 141 161 Z',b)
@@ -487,7 +512,7 @@ def face_side(d: Drawing,p: Palette) -> None:
     d.end()
     d.layer('eyes')
     d.begin_clip(clip)
-    eye(d,p,'eye',230,170,'side',0.3)
+    eye(d,p,'eye',230,170,'side')
     d.layer('brows')
     d.path('M215 157 Q227 149 238 152 Q244 153 246 157 L243 160 Q228 154 216 160 Z',p.hair_dark if not p.void else p.deep)
     d.end(); d.end(); d.end()
