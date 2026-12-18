@@ -1,4 +1,4 @@
-"""Skin-independent Void gathering and release attached to Fia's solved pose.
+"""Gather and release pressure at Fia's posed hand or foot.
 
 The independent strike sheet depicts the outgoing pressure front. This layer
 connects it to the striking grip/boot and follows the *actual* joint motion.
@@ -14,6 +14,7 @@ from ...authoring.fx_motion import Effect
 from ...authoring.rig import smoothstep
 from ...chargen.combat_turn import view_at, facing_at
 from ..props._void_combat_art import WHITE, BLACK, blade, facet
+from ..props.fia_strike_fx import RED, HOT_RED, pressure_ring
 
 
 @dataclass(frozen=True)
@@ -102,7 +103,7 @@ def _unit(dx,dy,fallback):
     return (dx/length,dy/length) if length>1.e-6 else fallback
 
 
-def _gather(fx,cfg,state,axis,half,joint_index):
+def _gather(fx,cfg,state,axis,half,joint_index,*,red=False):
     """Contract fragments onto the limb, not a body-local projectile origin.
 
     Long punches form a dense asymmetric shell, open palms form an oblate
@@ -116,6 +117,11 @@ def _gather(fx,cfg,state,axis,half,joint_index):
     axial=radius*(.56 if cfg.kind in ('palm','boot') else .90)
     # Broken, contracting rim rather than an opaque orb over the hand.
     center=P(1.5,0.)
+    if red:
+        fx.glow(center, radius * 1.6, RED, .35 * a)
+        pressure_ring(fx, center, radius, 2.9 * p + joint_index,
+                      a * .83, aspect=.76)
+        return
     fx.glow(center,radius*2.1,WHITE,.55*a)
     spin=.20+1.9*p+joint_index*.5
     for j in range(3):
@@ -126,7 +132,7 @@ def _gather(fx,cfg,state,axis,half,joint_index):
         fx.ribbon(pts,[.18+1.1*math.sin(math.pi*k/24) for k in range(25)],WHITE,a)
     # Incoming fragments travel from the outside toward the grip/ankle.
     # Their endpoints get nearer on each sampled anticipation frame.
-    number=5 if weight>=1.25 else 3
+    number=3 if weight>=1.25 else 2
     for j in range(number):
         theta=math.tau*j/number+.52*math.sin(j*2.7)+spin*.56
         u,v=math.cos(theta),math.sin(theta)
@@ -152,6 +158,7 @@ def compose(frame,sheet,animation,index,count):
     if cfg is None:return frame
     state=phase_state(base,index,count)
     if state['phase']=='none':return frame
+    red=sheet.target=='fia'
     f=state['frame'];gather=state['phase'] in ('gather','compress')
     now=pose_anchors(sheet,animation,index,count)
     past=pose_anchors(sheet,animation,max(0,index-1),count) if not gather else now
@@ -174,7 +181,15 @@ def compose(frame,sheet,animation,index,count):
         half=54.;size=108;fx=Effect((size,size),scale=2)
         def P(along,across):return (half+dx*along-dy*across,half+dy*along+dx*across)
         if gather:
-            _gather(fx,cfg,state,(dx,dy),half,j)
+            _gather(fx,cfg,state,(dx,dy),half,j,red=red)
+        elif red:
+            amount=min(1.,state['amount'])
+            center=P(2.4,0.)
+            radius=10.5*(1.+.16*(cfg.strength-1.))
+            fx.glow(center,radius*1.7,RED,.45*amount)
+            pressure_ring(fx,center,radius,2.1+.38*f,amount,aspect=.72)
+            if f<=cfg.start+1:
+                fx.glint(P(4.5,0.),7.*cfg.strength,HOT_RED,.65*amount,angle=math.atan2(dy,dx),aspect=.55)
         else:
             a=min(1.,state['amount']);radius=(9.5 if 'grip' in joint else 10.5)*(1.+.14*(cfg.strength-1.))
             fx.glow((half,half),radius*1.8,WHITE,.58*a)
@@ -183,8 +198,7 @@ def compose(frame,sheet,animation,index,count):
             fx.ribbon(pts,[.3+1.15*math.sin(math.pi*k/24) for k in range(25)],WHITE,a)
             if travel>2. and f<=max(cfg.peaks)+.5 and (ax-bx)*fallback[0]+(ay-by)*fallback[1]>0.:
                 length=min(30.,travel*.92)
-                for off in (-4.8,4.8):
-                    blade(fx,[P(-length,off*.6),P(-length*.48,off),P(-1.,off*.8)],[.08,2.25,.08],.9*a)
+                blade(fx,[P(-length,0.),P(-length*.48,-3.4),P(-1.,-2.7)],[.08,1.8,.08],.78*a)
             for k,side in enumerate((-1,1)):
                 facet(fx,P(10.+3*k,side*(radius+3)),math.atan2(dy,dx)+side*.32,7.,1.5,.84*a,hollow=True)
             if cfg.strength>1.25 and f<=cfg.start+1:
@@ -194,5 +208,5 @@ def compose(frame,sheet,animation,index,count):
         x0,y0=max(4,x),max(4,y);x1,y1=min(w-4,x+wh),min(h-4,y+wh)
         if x0>=x1 or y0>=y1:continue
         layer=tile.crop((x0-x,y0-y,x1-x,y1-y))
-        rigdoc.composite_layer(frame,layer,(x0,y0),name='void_contact_'+joint)
+        rigdoc.composite_layer(frame,layer,(x0,y0),name='fia_contact_'+joint)
     return frame

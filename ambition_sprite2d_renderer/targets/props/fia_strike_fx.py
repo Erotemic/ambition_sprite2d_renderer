@@ -23,6 +23,26 @@ from ._void_combat_art import BLACK, WHITE, GRAY, blade, facet
 TARGET_NAME='fia_strike_fx'
 SHEET_FILES=sheet_files(TARGET_NAME)
 ACTOR_METADATA=actor_metadata(TARGET_NAME,'Fia Void Strike')
+RED = (190, 62, 53)
+HOT_RED = (255, 176, 141)
+
+
+def pressure_ring(c, center, radius, phase, alpha, *, aspect):
+    """Draw a red ring with two open sections."""
+    c.ring(center, radius, 3.1, RED, alpha, aspect=aspect, phase=phase,
+           count=2, core=HOT_RED)
+
+
+def _red_strike(c, row, p):
+    a = fade(p, .22, .94)
+    travel = smoothstep(p)
+    center = (99 + 37 * travel, AXIS_Y)
+    radius = (18 if row == 'poke' else 24) * (0.83 + .42 * travel)
+    aspect = .75 if row in ('up', 'down') else .64
+    c.glow(center, radius * 1.4, RED, .34 * a, aspect=aspect)
+    pressure_ring(c, center, radius, .25 + 2.45 * p, a, aspect=aspect)
+    if p < .55:
+        c.glint(center, 12 * (1.0 - p), HOT_RED, a * .78, aspect=.6)
 
 
 def _bow(c,x,span,depth,a,width,*,center=AXIS_Y):
@@ -117,10 +137,12 @@ def _sweep(c,row,p):
     _bow(c,REACH*hi,14+5*q,8,a*.82,2.4*(1-.6*p),center=AXIS_Y+bow*math.sin(math.pi*hi))
 
 
-def render_frame(row,i,n):
+def render_frame(row,i,n,*,red=False):
     p=i/max(1,n-1);c=Effect(FRAME_SIZE,scale=3)
     if p>=1.:return c.finish()
-    if row in ('poke','up','down'):_discharge(c,row,p)
+    if red:
+        _red_strike(c,row,p)
+    elif row in ('poke','up','down'):_discharge(c,row,p)
     elif row in ('rise','fall','side'):_sweep(c,'rise' if row=='fall' else row,p)
     else:raise ValueError(row)
     # Fixed-grid atlas: preserve the pivot and clear margins.
@@ -133,10 +155,13 @@ def render_frame(row,i,n):
     return ImageOps.flip(im) if row=='fall' else im
 
 
-def render(out_dir, **opts):
-    del opts
-    out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,
+def render_sheet(out_dir, target, metadata, frame):
+    out=build_sheet(target=target,rows=ROWS,render_fn=frame,
                     out_dir=Path(out_dir),frame_size=FRAME_SIZE,
                     frame_meta_fn=_frame_meta,auto_crop=False,trim=False,
-                    actor_metadata=ACTOR_METADATA)
+                    actor_metadata=metadata)
     return [out[k] for k in ('canonical','canonical_transparent','spritesheet','yaml','ron','actor','preview')]
+
+
+def render(out_dir, **opts):
+    return render_sheet(out_dir,TARGET_NAME,ACTOR_METADATA,render_frame)

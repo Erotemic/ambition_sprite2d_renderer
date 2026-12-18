@@ -484,7 +484,7 @@ class FiaPoseSheet(RiggedCharacter):
         return attack_motion_fx.compose(frame,self,animation,frame_idx,frame_count) if attack_fx else frame
 
     def render_frame(self, animation, frame_idx, frame_count):
-        return self.preview_frame(animation, frame_idx, frame_count)
+        return self.preview_frame(animation, frame_idx, frame_count, aura=False)
 
 
 class FiaSheet(FiaPoseSheet):
