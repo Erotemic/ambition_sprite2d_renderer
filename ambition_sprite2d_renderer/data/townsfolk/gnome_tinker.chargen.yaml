@@ -88,6 +88,9 @@ game:
   - talk
   - interact
   - repair_receiver
+  - sleep_start
+  - sleep
+  - wake
   - turnaround
   - turn_away
   - fight_idle
