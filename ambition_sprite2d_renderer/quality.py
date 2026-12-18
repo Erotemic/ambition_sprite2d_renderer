@@ -674,11 +674,33 @@ def _scale_animation_box(node: Struct, scale: float) -> Struct:
     return Struct(out)
 
 
+def _scale_point_frames(node: Struct, scale: float) -> Struct:
+    # One named body point: `(frames: [(x, y), ...])`, sprite-frame pixels.
+    out: list[tuple[str, object]] = []
+    for key, value in node.fields:
+        if key == "frames" and isinstance(value, List_):
+            out.append((key, List_([
+                Tuple_([_scale_float(c, scale) if isinstance(c, Num) else c for c in t.items])
+                if isinstance(t, Tuple_) else t
+                for t in value.items
+            ])))
+        else:
+            out.append((key, value))
+    return Struct(out)
+
+
 def _scale_animation_metrics(node: Struct, scale: float) -> Struct:
     out: list[tuple[str, object]] = []
     for key, value in node.fields:
         if key in ("hurtbox", "hitbox"):
             out.append((key, _map_opt(value, lambda s: _scale_animation_box(s, scale))))
+        elif key == "points" and isinstance(value, Map_):
+            # The body's named points are pixels like the boxes: a tier that
+            # left them full size would put the core outside a half-size frame.
+            out.append((key, Map_([
+                (k, _scale_point_frames(v, scale) if isinstance(v, Struct) else v)
+                for k, v in value.entries
+            ])))
         else:
             out.append((key, value))
     return Struct(out)

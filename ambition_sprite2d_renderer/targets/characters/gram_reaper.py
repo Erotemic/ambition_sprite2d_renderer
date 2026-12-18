@@ -34,7 +34,9 @@ phase I to II lock: it recoils, its graph collapses, then flares out and
 links again larger, the scythe swings up and settles); ``ascend`` 12 (the
 phase II to enrage lock: the hood rears, the eyes blaze, the graph tears
 and links again while the scythe spins overhead). Both transition rows end
-on the pose of ``idle`` frame 0.
+on the pose of ``idle`` frame 0. ``exposed_beat`` 10, looped (the held
+``exposed`` pose while his guard is down: the gold core beats like a heart,
+a strong swell, a weaker one, then rest, about 75 a minute).
 
 FACES: its eyes scowl under a carved brow (menace), blaze wide with slit
 pupils (fury), squeeze shut (pain), or soften (calm) as
@@ -83,6 +85,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("exposed", 16, 70),
     ("phase_shift", 12, 90),
     ("ascend", 12, 90),
+    ("exposed_beat", 10, 80),
 ]
 
 OUTLINE: RGBA = (12, 8, 28, 255)
@@ -216,6 +219,8 @@ class Pose:
     view: float = 1.0
     # Local visual states, not gameplay hitboxes or guard logic.
     exposed: float = 0.0
+    #: The exposed core's heartbeat, 0 at rest to 1 at the height of a beat.
+    beat: float = 0.0
     focus: float = 0.0
     null_split: float = 0.0
     null_fire: float = 0.0
@@ -466,7 +471,8 @@ def _core_vertices(pose: Pose) -> List[Point]:
     e = pose.exposed
     # Keep it modest while guarded; on collapse it fills the rib-cage opening.
     # Use the torso frame so it leans with the skeleton, not the screen.
-    w, h = 7.0 + 6.5*e, 10.0 + 7.5*e
+    swell = 1.0 + 0.24*pose.beat
+    w, h = (7.0 + 6.5*e)*swell, (10.0 + 7.5*e)*swell
     return [_body_space(pose, x, y+38) for x,y in
             ((0,-h),(w*.83,-h*.40),(w,h*.20),(0,h),(-w,h*.20),(-w*.83,-h*.40))]
 
@@ -481,8 +487,10 @@ def draw_core(layer: Image.Image, pose: Pose) -> None:
         # Broad warm halo; never bleach the surrounding cloak or the scythe.
         # Keep the centre fully luminous even when the conductor holds a frame.
         pulse = .5 + .5*math.sin(pose.cloak_phase*2)
-        _glow(layer, lambda g: g.ellipse((*_s(add(core,(-22,-24))), *_s(add(core,(22,24)))),
-              fill=(255,174,39,round(78+25*pulse))), 7.5)
+        # A beat throws the warm light wider and brighter, then lets it go.
+        rx, ry = 22*(1+.4*pose.beat), 24*(1+.4*pose.beat)
+        _glow(layer, lambda g: g.ellipse((*_s(add(core,(-rx,-ry))), *_s(add(core,(rx,ry)))),
+              fill=(255,174,39,min(255,round(78+25*pulse+70*pose.beat)))), 7.5)
         rim, light, mid, dark = (255,236,155,255), (255,219,83,255), (234,151,28,255), (122,64,13,255)
         highlight=(255,255,222,255)
     else:
@@ -1174,7 +1182,18 @@ def _choreography(animation: str, i: int, n: int) -> Pose:
     return p
 
 
+def _heartbeat(t: float) -> float:
+    """A heart's swell over one beat, ``t`` in [0, 1): lub, then a weaker
+    dub, then rest."""
+    lub = math.exp(-((t - .10) / .055) ** 2)
+    dub = .72 * math.exp(-((t - .30) / .06) ** 2)
+    return min(1.0, lub + dub)
+
+
 def _pose_for(animation: str, i: int, n: int) -> Pose:
+    if animation == "exposed_beat":
+        # The held exposed pose (its frame 12), the heart beating in it.
+        return replace(_pose_for("exposed", 12, 16), beat=_heartbeat(i / n))
     p=_choreography(animation,i,n)
     if i in _SWEEP_FRAMES.get(animation, ()):
         # Subframe samples of the authored trajectory. Interpolate joints and
@@ -1226,6 +1245,22 @@ def _attack_hitboxes():
     return {"attack_side": {"frames": frames}}
 
 
+def core_point(animation: str, i: int, n: int) -> Point:
+    """Where frame ``i`` of ``animation`` draws the gold core's centre, in
+    frame pixels: the point ``draw_core`` paints about, through the same
+    flip ``_render_frame`` applies."""
+    x, y = _body_space(_pose_for(animation, i, n), 0, 38)
+    if animation == "turn" and i / max(1, n - 1) > 0.5:
+        x = FRAME_SIZE[0] - x
+    return (round(x, 3), round(y, 3))
+
+
+def _body_points():
+    """The core of every frame of every row. The fight measures his basis
+    from it, and draws his heart there."""
+    return {name: {"core": [core_point(name, i, n) for i in range(n)]} for name, n, _duration in ROWS}
+
+
 def render(out_dir: str | Path, **opts) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1239,6 +1274,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         actor_metadata=ACTOR_METADATA,
         animation_key_map={name: name for name, _frames, _duration in ROWS},
         attack_hitboxes=_attack_hitboxes(),
+        body_points=_body_points(),
     )
     return [outputs[k] for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")]
 

@@ -97,6 +97,18 @@ def _ron_anim_metrics_map(metrics) -> str:
             if not isinstance(box, dict):
                 continue
             inner.append(f"{kind}: Some({_ron_animation_box(box)})")
+        points = entry.get("points")
+        if isinstance(points, dict) and points:
+            # The body's named points, one per frame (sprite-frame pixels).
+            named = []
+            for name, point in sorted(points.items()):
+                frames = point.get("frames") if isinstance(point, dict) else None
+                if not isinstance(frames, list):
+                    continue
+                pts = ", ".join(f"({float(x)}, {float(y)})" for x, y in frames)
+                named.append(f'"{_ron_escape(str(name))}": (frames: [{pts}])')
+            if named:
+                inner.append("points: {" + ", ".join(named) + "}")
         items.append(f'"{_ron_escape(anim_name)}": ({", ".join(inner)})')
     return "{" + ", ".join(items) + "}"
 

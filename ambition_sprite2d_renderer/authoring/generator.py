@@ -206,6 +206,15 @@ class CharacterGenerator:
         del size
         return {}
 
+    def body_points(self, size: Tuple[int, int]) -> Dict[str, Dict[str, Any]]:
+        """Per-animation named points of the drawn body, one per frame:
+        ``{animation: {name: [(x, y), ...]}}`` in source-canvas pixels. The
+        game reads them where the art draws them (the Gram Reaper's gold core).
+        Default: none.
+        """
+        del size
+        return {}
+
     def hurtbox_parts(self, size: Tuple[int, int]) -> Dict[str, Dict[str, Any]]:
         """Per-animation hurtbox-parts override.
 

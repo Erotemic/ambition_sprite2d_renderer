@@ -55,6 +55,11 @@ class FrameSource(Protocol):
     def hurtbox_parts(self, size: Tuple[int, int]) -> Dict[str, Dict[str, Any]]:
         """Per-animation authored hurtbox-part overrides (default: none)."""
 
+    def body_points(self, size: Tuple[int, int]) -> Dict[str, Dict[str, List[Tuple[float, float]]]]:
+        """Per-animation named points of the drawn body, one per frame
+        (``{animation: {name: [(x, y), ...]}}``, native-frame pixels), that the
+        game reads where the art is (default: none)."""
+
     def body_inset(self) -> Optional[Dict[str, float]]:
         """Fractional shrink of the measured body box (default: ``None``)."""
 
@@ -174,6 +179,9 @@ class GeneratedFrameSource:
     def attack_hitboxes(self, size: Tuple[int, int]) -> Dict[str, Dict[str, Any]]:
         return self._generator.attack_hitboxes(size)
 
+    def body_points(self, size: Tuple[int, int]) -> Dict[str, Dict[str, List[Tuple[float, float]]]]:
+        return self._generator.body_points(size)
+
     def hurtbox_parts(self, size: Tuple[int, int]) -> Dict[str, Dict[str, Any]]:
         return self._generator.hurtbox_parts(size)
 
@@ -220,6 +228,7 @@ class CallableFrameSource:
         animation_key_map: Optional[Dict[str, str]] = None,
         attack_hitboxes: Optional[Dict[str, Any]] = None,
         hurtbox_parts: Optional[Dict[str, Any]] = None,
+        body_points: Optional[Dict[str, Any]] = None,
         sheet_tuning: Optional[Dict[str, Any]] = None,
         authored_faces_left: bool = False,
         trim: Optional[bool] = None,
@@ -245,6 +254,7 @@ class CallableFrameSource:
         self.animation_key_map = animation_key_map
         self._attack_hitboxes = attack_hitboxes
         self._hurtbox_parts = hurtbox_parts
+        self._body_points = body_points
         self.sheet_tuning = sheet_tuning
         # WHICH WAY THIS TARGET'S ART IS DRAWN. False (drawn facing +x/right) is
         # the assumption the game makes and what almost every sheet means, so it
@@ -292,6 +302,10 @@ class CallableFrameSource:
     def hurtbox_parts(self, size: Tuple[int, int]) -> Dict[str, Dict[str, Any]]:
         del size  # authored in native-frame pixels
         return dict(self._hurtbox_parts or {})
+
+    def body_points(self, size: Tuple[int, int]) -> Dict[str, Dict[str, List[Tuple[float, float]]]]:
+        del size  # authored in native-frame pixels
+        return dict(self._body_points or {})
 
     def body_inset(self) -> Optional[Dict[str, float]]:
         """The authored gameplay body, tighter than the measured silhouette.

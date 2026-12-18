@@ -19,7 +19,8 @@ def test_legacy_rows_preserved_and_new_rows_appended():
         ("death", 12, 110),
     ]
     assert g.ROWS[10:12] == [("null_space", 12, 90), ("exposed", 16, 70)]
-    assert {name for name, _, _ in g.ROWS[12:]} == {"phase_shift", "ascend"}
+    assert {name for name, _, _ in g.ROWS[12:14]} == {"phase_shift", "ascend"}
+    assert g.ROWS[14:] == [("exposed_beat", 10, 80)]
 
 
 @pytest.mark.parametrize("row", ["phase_shift", "ascend"])
@@ -194,3 +195,61 @@ def test_exposed_core_has_weapon_and_grip_clearance():
         d.polygon(vertices, fill=255)
         d.line(vertices+[vertices[0]], fill=255, width=12*g.SUPER, joint="curve")
         assert ImageChops.multiply(mask, weapon.getchannel("A")).getbbox() is None, i
+
+
+def test_every_frame_publishes_the_core_it_draws():
+    points = g._body_points()
+    assert set(points) == {name for name, _n, _d in g.ROWS}
+    for name, n, _d in g.ROWS:
+        assert len(points[name]["core"]) == n, name
+
+
+def test_the_published_core_is_the_painted_crystal():
+    # The game measures his basis from this point and draws his heartbeat
+    # on it: it must be where the warm crystal is painted, not near it.
+    import numpy as np
+    for i in (0, 6, 12):
+        img = np.asarray(g._render_frame("exposed", i, 16)).astype(float)
+        r, gg, b, a = (img[..., k] for k in range(4))
+        px, py = g.core_point("exposed", i, 16)
+        yy, xx = np.mgrid[0:img.shape[0], 0:img.shape[1]]
+        warm = (a > 200) & (r > 100) & (r > gg + 30) & (gg > b + 20) & (abs(xx - px) < 22) & (abs(yy - py) < 26)
+        ys, xs = np.nonzero(warm)
+        assert warm.sum() > 150, f"frame {i}: no gold crystal near the published core"
+        assert abs(xs.mean() - px) < 3 and abs(ys.mean() - py) < 3, (i, (xs.mean(), ys.mean()), (px, py))
+
+
+def test_a_turned_frame_publishes_its_flipped_core():
+    n = next(count for name, count, _d in g.ROWS if name == "turn")
+    x, _y = g._body_space(g._pose_for("turn", n - 1, n), 0, 38)
+    assert g.core_point("turn", n - 1, n)[0] == round(g.FRAME_SIZE[0] - x, 3)
+
+
+def test_a_quality_tier_scales_the_body_points():
+    from ambition_sprite2d_renderer.quality import RonParser, dump, _scale_animation_metrics
+    node = RonParser('(points: {"core": (frames: [(100.0, 50.0), (10.0, 20.0)])})').parse()
+    assert dump(_scale_animation_metrics(node, 0.5)).replace(" ", "").find('(frames:[(50.0,25.0),(5.0,10.0)])') >= 0, dump(_scale_animation_metrics(node, 0.5))
+
+
+def test_the_exposed_heart_beats_lub_dub_then_rests():
+    n = next(count for name, count, _d in g.ROWS if name == "exposed_beat")
+    beats = [g._pose_for("exposed_beat", i, n).beat for i in range(n)]
+    lub, dub = beats[1], beats[3]
+    assert lub > 0.9 and 0.5 < dub < lub, beats
+    assert beats[2] < 0.2 and beats[0] < 0.1, "the beats are two, with a fall between"
+    assert max(beats[5:]) < 0.05, "then the heart rests"
+
+
+def test_a_beat_swells_the_gold_and_leaves_the_core_where_it_is():
+    import numpy as np
+    n = next(count for name, count, _d in g.ROWS if name == "exposed_beat")
+
+    def gold(i):
+        img = np.asarray(g._render_frame("exposed_beat", i, n)).astype(float)
+        r, gg, b, a = (img[..., k] for k in range(4))
+        return int(((a > 200) & (r > 200) & (gg > 120) & (b < 140)).sum())
+
+    assert gold(1) > gold(6) * 1.25, (gold(1), gold(6))
+    assert len({g.core_point("exposed_beat", i, n) for i in range(n)}) == 1, "the heart beats in place"
+    # Its rest is the held exposed frame the conductor shows before it.
+    assert g.core_point("exposed_beat", 0, n) == g.core_point("exposed", 12, 16)

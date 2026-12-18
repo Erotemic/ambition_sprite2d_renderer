@@ -847,6 +847,7 @@ def build_sheet(
     animation_key_map=None,
     attack_hitboxes=None,
     hurtbox_parts=None,
+    body_points=None,
     max_sheet_dimension: int = 16384,
     trim: Optional[bool] = None,
     body_inset=None,
@@ -946,6 +947,7 @@ def build_sheet(
         animation_key_map=animation_key_map,
         attack_hitboxes=attack_hitboxes,
         hurtbox_parts=hurtbox_parts,
+        body_points=body_points,
         max_sheet_dimension=max_sheet_dimension,
         trim=trim,
         pose_bodies=pose_bodies,
@@ -1100,6 +1102,7 @@ def render_sheet(
     animation_key_map = source.animation_key_map
     attack_hitboxes = source.attack_hitboxes(source.frame_size)
     hurtbox_parts = source.hurtbox_parts(source.frame_size)
+    body_points = source.body_points(source.frame_size)
     frame_padding = _normalize_frame_padding(getattr(source, "frame_padding", None))
     pad_left, pad_top, pad_right, pad_bottom = frame_padding
     max_sheet_dimension = source.max_sheet_dimension
@@ -1258,6 +1261,7 @@ def render_sheet(
     canonical_raw = rendered_rows[0][3][canon_index][0].copy()
     actor_metadata = _translate_actor_metadata(actor_metadata, pad_left, pad_top)
     attack_hitboxes = _translate_attack_hitboxes(attack_hitboxes, pad_left, pad_top)
+    body_points = _translate_attack_hitboxes(body_points, pad_left, pad_top)
     fw += pad_left + pad_right
     fh += pad_top + pad_bottom
 
@@ -1332,6 +1336,8 @@ def render_sheet(
         attack_hitboxes = _translate_attack_hitboxes(
             attack_hitboxes, -crop_x, -crop_y
         )
+        # So do the body's named points: they are where the art is.
+        body_points = _translate_attack_hitboxes(body_points, -crop_x, -crop_y)
         # The authored bodies move with it too (`_cropped_body_metrics`).
         hurtbox_parts = _crop_rects(hurtbox_parts, crop_x, crop_y)
         fw, fh = crop_x1 - crop_x, crop_y1 - crop_y
@@ -1530,6 +1536,14 @@ def render_sheet(
                 entry["hitbox"] = attack_hitboxes[key]
                 if entry["hitbox"].get("frames"):
                     entry["frame_duration_secs"] = float(_duration_ms) / 1000.0
+            # The body's named points, one per frame, sampled like the frames
+            # of a hitbox.
+            if body_points and key in body_points:
+                entry["points"] = {
+                    name: {"frames": [[float(x), float(y)] for x, y in frames]}
+                    for name, frames in sorted(body_points[key].items())
+                }
+                entry["frame_duration_secs"] = float(_duration_ms) / 1000.0
         # Drop rows that produced no boxes (fully transparent + no hitbox).
         anim_metrics = {k: v for k, v in anim_metrics.items() if v}
         if anim_metrics:
