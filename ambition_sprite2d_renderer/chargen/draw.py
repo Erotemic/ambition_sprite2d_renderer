@@ -336,7 +336,8 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         out.extend(belly_calyx_parts(ctx, under, zmap["pelvis"] + .1))
     pt = ctx.new()
     nk = fig.neck
-    if fig.anatomical_neck:
+    smooth_join = fig.anatomical_neck or fig.species == "goose"
+    if smooth_join:
         # The torso is painted over this small overlap. Only the side
         # contours are inked; the lower join is not a collar on bare skin.
         shaded_open_loft(ctx, pt, nk, nk.top, min(nk.bottom, fig.torso.top+.4*fig.k),
@@ -360,7 +361,7 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         # neck overlap relative to the existing animation rig.
         sleeve_top = fig.fy(.70)
     y_s = sleeve_top + (nk.bottom - sleeve_top) * NECK_SLEEVE
-    if fig.anatomical_neck:
+    if smooth_join:
         # Match the lower neck paint, and let the uninked fill overlap the
         # split. At rest there is no dark horizontal band across the neck.
         shaded_open_loft(ctx, pt, nk, nk.top, y_s, ctx.skin,

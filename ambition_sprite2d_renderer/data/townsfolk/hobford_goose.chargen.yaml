@@ -1,0 +1,37 @@
+schema: ambition-chargen-v1
+name: Goose
+base: average_male
+seed: 2719
+body:
+  height_cm: 164
+  age: 0.88
+  neck: 1.16
+  legs: 0.92
+  belly: 0.18
+head:
+  species: goose
+hair:
+  style: bald
+palette:
+  skin: '#eee9dd'
+  hair: '#aca294'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#c4b294'
+  outer: coat
+  outer_open: true
+  outer_length: knee
+  outer_color: '#80604a'
+  outer_finish: stitched
+  bottom: trousers
+  bottom_color: '#4f5655'
+  shoes: boots
+  hat: none
+  accessories: [scarf]
+  accent_color: '#697358'
+game:
+  character_id: npc_hobford_goose
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up]
+  description: A retired adventurer in Hobford. He wears a worn travel coat, a faded green scarf, and sturdy boots.

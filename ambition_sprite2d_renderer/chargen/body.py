@@ -119,6 +119,9 @@ def build(spec: CharacterSpec) -> Figure:
     chin = crown + hh
     y_nb = chin + P.neck_base * hh * b.neck
     y_sh = chin + P.shoulder_drop * hh * b.neck
+    if species == "goose":
+        y_nb += 0.52 * hh
+        y_sh += 0.52 * hh
     if species == "tortoise":
         # Let the curved neck emerge from the front of the shell. The head
         # geometry already carries the sagittal extension in its ring centres.
@@ -249,14 +252,19 @@ def build(spec: CharacterSpec) -> Figure:
                       hr.cz - 0.1 * hr.rzb, 2.0)
     mid = RingKey((top.y + base.y) / 2, (top.rx + base.rx) / 2 * 1.02, (top.rzf + base.rzf) / 2, (top.rzb + base.rzb) / 2, 0.0,
                   (top.cz + base.cz) / 2, 2.0)
+    if species == "goose":
+        mid = RingKey(mid.y, 0.86 * mid.rx, 0.87 * mid.rzf, mid.rzb,
+                      mid.cl, mid.cz - 0.14 * hh, 2.0)
     if species == "tortoise":
         # A muscular tapered reptilian neck, not a straight human cylinder.
         top = RingKey(top.y, top.rx*.94, top.rzf*.96, top.rzb*.95,
                       top.cl, top.cz, 2.)
         mid = RingKey(mid.y, .88*mid.rx, .86*mid.rzf, 1.10*mid.rzb,
                       mid.cl, base.cz + .68*(top.cz-base.cz), 2.)
-    fig.neck = Loft([top, mid, base], shape_preserving=species == "tortoise")
+    fig.neck = Loft([top, mid, base], shape_preserving=species in ("tortoise", "goose"))
     fig.neck_top = top
+    if species == "goose":
+        fig.head = Loft([*fig.head.keys[:-1], fig.neck.section(chin)], shape_preserving=True)
 
     if species == "walrus":
         # The round trunk is deep but the collar still joins the actual

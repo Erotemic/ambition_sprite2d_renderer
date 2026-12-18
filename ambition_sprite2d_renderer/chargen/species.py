@@ -26,11 +26,11 @@ from typing import Dict, List, Tuple
 from .family import face_construction, family_of
 from .nasal import NasalForm
 from .geometry import Loft, RingKey, gauss, lerp, interp_knots, smoothstep, wrap180
+from .spec import SPECIES
 
-SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus", "elephant", "cephalopod", "tortoise", "walrus")
 #: A species' head height against a human's of the same build.
 HEAD_SCALE = {"human": 1.0, "horse": 1.16, "dog": 1.05, "cat": 0.98, "bird": 1.0, "pigeon": 0.94, "sea_lion": 1.02, "alligator": 0.64, "finch": 0.94,
-              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05, "nautilus": 1.16, "elephant": 1.18, "cephalopod": 1.25, "tortoise": .96, "walrus": 1.12}
+              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05, "nautilus": 1.16, "elephant": 1.18, "cephalopod": 1.25, "tortoise": .96, "walrus": 1.12, "goose": .96}
 #: Coats: fur and feathers, by species.
 COATS: Dict[str, Tuple[str, ...]] = {
     "horse": ("#7a4a2c", "#5c3a24", "#a8672f", "#2e2622", "#8d8a86", "#c9a26a", "#e6dfd2", "#4a3528"),
@@ -39,6 +39,7 @@ COATS: Dict[str, Tuple[str, ...]] = {
     "bird": ("#3f6f9e", "#c9473a", "#e3c24a", "#5b8f4f", "#ece6da", "#2e2c34", "#8a6a9e", "#d98a3e"),
     # Blue-bar grey, ash red, white, brown, black: the town pigeon's morphs.
     "pigeon": ("#8b94a3", "#7a8292", "#9aa2ae", "#5d6370", "#a77a68", "#e9e6e0", "#6b5a50", "#3c3d44"),
+    "goose": ("#f1ede3", "#c3bdb0", "#a99d8c", "#77736f"),
     "sea_lion": ("#c9a876", "#b8946a", "#d4b384", "#a9804f", "#4e3628", "#5c4232", "#3e3029", "#6b4a32"),
     # Dark olive to near black hides.
     "alligator": ("#3d4a2e", "#2f3a26", "#4a5434", "#2a2f24", "#424a30", "#55603a", "#33392a", "#262a20", "#efece3"),
@@ -694,6 +695,39 @@ def _pigeon(fig) -> HeadModel:
                      sheen_strength=h.sheen)
 
 
+def _goose(fig) -> HeadModel:
+    """Round cheeks taper into a long neck. The forehead slopes into the bill."""
+    rows = [
+        (0.00, 0.00, 0.00, 0.00, -0.06, 2.0),
+        (0.12, 0.24, 0.24, 0.29, -0.04, 2.0),
+        (0.27, 0.34, 0.32, 0.37, -0.03, 2.0),
+        (0.43, 0.37, 0.37, 0.38, 0.00, 2.0),
+        (0.59, 0.35, 0.36, 0.35, 0.00, 2.0),
+        (0.75, 0.28, 0.25, 0.32, -0.02, 2.0),
+        (1.00, 0.22, 0.23, 0.26, -0.09, 2.0),
+    ]
+    layout = {
+        "eye_f": 0.40, "brow_f": 0.29, "eye_alpha": 52.0, "eye_w": 0.13,
+        "iris": 0.96, "nose_tip_f": 0.59, "mouth_f": 0.64, "mouth_alpha": 0.0,
+        "nose": "goose", "pupil": "round", "beak": 0.58 * fig.spec.head.muzzle,
+        "beak_w": 1.0, "beak_h": 1.0, "beak_col": "#d18036",
+        # Distance from the root, half width, upper and lower depth, seam height.
+        "bill_sections": (
+            (0.00, 0.214, 0.193, 0.073, -0.025),
+            (0.12, 0.197, 0.178, 0.075, -0.009),
+            (0.25, 0.174, 0.145, 0.071, 0.006),
+            (0.42, 0.148, 0.110, 0.063, 0.023),
+            (0.62, 0.126, 0.080, 0.052, 0.038),
+            (0.80, 0.112, 0.061, 0.041, 0.052),
+            (0.91, 0.095, 0.052, 0.033, 0.064),
+            (0.98, 0.057, 0.028, 0.020, 0.070),
+            (1.00, 0.000, 0.000, 0.000, 0.074),
+        ),
+    }
+    return HeadModel("goose", _rows(fig.fy, fig.hh, rows), [], layout,
+                     ears="none", hair="none", neck_f=0.65, shape_preserving=True)
+
+
 # ---- finch ----------------------------------------------------------------------------------
 
 
@@ -1179,7 +1213,7 @@ def _walrus(fig) -> HeadModel:
                      muzzle_f=.66, muzzle_alpha=85., shape_preserving=True)
 
 
-_BUILDERS = {"human": _human, "horse": _horse, "dog": _dog, "cat": _cat, "bird": _bird, "pigeon": _pigeon, "sea_lion": _sea_lion, "alligator": _alligator,
+_BUILDERS = {"human": _human, "horse": _horse, "dog": _dog, "cat": _cat, "bird": _bird, "pigeon": _pigeon, "goose": _goose, "sea_lion": _sea_lion, "alligator": _alligator,
              "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl, "nautilus": _nautilus, "elephant": _elephant, "cephalopod": _cephalopod, "tortoise": _tortoise, "walrus": _walrus}
 
 

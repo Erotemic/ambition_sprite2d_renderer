@@ -22,7 +22,7 @@ import math
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from .body import Figure
-from .drawkit import SIDES, Ctx, Part, all_of, dark_of, insignia, shaded_region, surface_line, visible
+from .drawkit import SIDES, Ctx, Part, all_of, dark_of, insignia, shaded_open_loft, shaded_region, surface_line, visible
 from .face import EMOTIONS, TALKING, VISEMES, Expression, brows_part, eyes_part, expression_palette, mouth_part, with_viseme
 from .geometry import Loft, Point, RingKey, Run, Vec3, add3, capsule, capsule_band, clip_convex, column_bands, cross3, ellipse3, gauss, hull, interp_knots, lerp, loft_region, norm3, scale3, smoothstep, sub3, runs_to_polygons, View, wrap180
 from .family import face_construction, family_of
@@ -1164,6 +1164,8 @@ def head_parts(ctx: Ctx) -> List[Part]:
     _finch_crown_feathers(ctx, pt, foreground=False)
     if fig.species == "human" and face_construction(fig.spec) == "smooth":
         _smooth_head_surface(ctx, pt, skin)
+    elif fig.species == "goose":
+        shaded_open_loft(ctx, pt, hd, hd.top, hd.bottom, skin, shade_frac=.20, shade_cap=2.5)
     else:
         shaded_region(ctx, pt, hd, hd.top, hd.bottom, skin,
                       shade_frac=0.13 if _anatomical(fig) else 0.17, shade_cap=0.12 * hh)
@@ -1284,7 +1286,7 @@ def _species_features(ctx: Ctx, pt: Paint, behind: Paint) -> None:
                     pt.line([ctx.p(p0), ctx.p(p1)], shade(ctx.skin, 0.5), FINE * 0.6, smooth=False)
         for run in surface_line(ctx, hd, [(0.0, fig.fy(lay["nose_tip_f"] + 0.03)), (0.0, fig.fy(lay["mouth_f"] - 0.005))], out=0.1, thresh=0.25):
             pt.line(run, shade(ctx.skin, 0.45), FINE)
-    elif kind == "finch":
+    elif kind in ("finch", "goose"):
         # The visible bill belongs only to the expression/viseme part;
         # a second closed bill would remain underneath an open one.
         if ctx.view.c <= -0.05:
@@ -1655,14 +1657,8 @@ def _sea_lion_nose(ctx: Ctx, pt: Paint) -> None:
             pt.line([ctx.p(p0), ctx.p(mid), ctx.p(p1)], wcol, FINE * 0.7)
 
 
-def _finch_bill(ctx: Ctx, pt: Paint, open_: float, *, expression: Optional[Expression] = None) -> None:
-    """One shared seed-cracker bill, with an expressive commissure.
-
-    The upper and lower mandibles have a common rest seam. Cartoon acting
-    bends the corners, stretches the breadth and rounds the tip before the
-    lower jaw opens. These are head-space deformations, not view-specific
-    mouth pictures; both mandibles keep their attachment to the skull.
-    """
+def _shaped_bill(ctx: Ctx, pt: Paint, open_: float, *, expression: Optional[Expression] = None) -> None:
+    """Draw both mandibles from the same seam in head space."""
     fig, view = ctx.fig, ctx.view
     hh, lay = fig.hh, fig.face
     e = expression or Expression(open=open_)
@@ -1673,11 +1669,11 @@ def _finch_bill(ctx: Ctx, pt: Paint, open_: float, *, expression: Optional[Expre
     # contracts into an O. Upper and lower lips share the same seam.
     w = lay["beak_w"]*(1.+.26*e.wide-.13*e.round+.055*max(0.,e.smile))
     h = lay["beak_h"]
-    stations = ((0.,.180,.143,.088,-.012),(.12,.178,.150,.100,-.010),
-                (.26,.167,.146,.094,-.005),(.43,.143,.127,.073,.003),
-                (.60,.109,.100,.052,.012),(.76,.072,.069,.032,.023),
-                (.90,.035,.035,.016,.032),(.97,.013,.016,.008,.037),
-                (1.,0.,0.,0.,.039))
+    stations = lay.get("bill_sections", ((0.,.180,.143,.088,-.012),(.12,.178,.150,.100,-.010),
+                        (.26,.167,.146,.094,-.005),(.43,.143,.127,.073,.003),
+                        (.60,.109,.100,.052,.012),(.76,.072,.069,.032,.023),
+                        (.90,.035,.035,.016,.032),(.97,.013,.016,.008,.037),
+                        (1.,0.,0.,0.,.039)))
     angle = math.radians(40.*max(0., min(1.,open_*(1.+.10*max(0.,e.smile)))))
 
     def point(st, a, lower=False):
@@ -1762,7 +1758,7 @@ def _finch_bill(ctx: Ctx, pt: Paint, open_: float, *, expression: Optional[Expre
                 mid = add3(scale3(add3(q,end),.5),(0.,-.015*hh*emotion,.010*hh))
                 # Use the actual cheek tone, so the commissure works on
                 # both pale and dark plumage rather than drawing a red line.
-                coat = _finch_coat_at(ctx,sign*34.,lay["mouth_f"])
+                coat = _finch_coat_at(ctx,sign*34.,lay["mouth_f"]) if fig.species == "finch" else ctx.skin
                 _tapered_contour(pt,[ctx.p(end),ctx.p(mid),ctx.p(q)],shade(coat,.48),.020*hh,root=.02,tip=.80)
         a = .28*math.pi if sign>0 else .72*math.pi
         if view.facing(sign*49.) > .22:
@@ -1778,8 +1774,8 @@ def _beak(ctx: Ctx, pt: Paint, open_: float) -> None:
     by ``beak_droop``; a ``cere`` (a pigeon's) is the white puff over its
     base."""
     fig = ctx.fig
-    if fig.species == "finch":
-        _finch_bill(ctx, pt, open_)
+    if fig.species in ("finch", "goose"):
+        _shaped_bill(ctx, pt, open_)
         return
     hd = fig.head
     hh = fig.hh
@@ -1837,7 +1833,7 @@ def hair_thickness(fig: Figure, style: Optional[str] = None) -> float:
         # A wig: as thick on any head.
         return 0.05 * hh
     if fig.species != "human":
-        return {"horse": 0.04, "dog": 0.0, "cat": 0.04, "bird": 0.05, "pigeon": 0.0, "sea_lion": 0.0, "alligator": 0.0,
+        return {"horse": 0.04, "dog": 0.0, "cat": 0.04, "bird": 0.05, "pigeon": 0.0, "goose": 0.0, "sea_lion": 0.0, "alligator": 0.0,
                 "finch": 0.0, "rabbit": 0.03, "bear": 0.035, "ram": 0.06, "owl": 0.0, "nautilus": 0.0, "elephant": 0.0, "cephalopod": 0.0, "tortoise": 0.0, "walrus": 0.0}[fig.species] * hh
     if face_construction(fig.spec) == "smooth":
         if st in ("bun", "ponytail", "braid") and fig.spec.hair.crown_volume:
@@ -2680,7 +2676,7 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
     s = fig.spec.face
     hh = fig.hh
     lay = fig.face
-    shape = s.eye_shape if fig.species == "human" else {"horse": "almond", "dog": "round", "cat": "almond", "bird": "round", "pigeon": "round",
+    shape = s.eye_shape if fig.species == "human" else {"horse": "almond", "dog": "round", "cat": "almond", "bird": "round", "pigeon": "round", "goose": "hooded",
                                                                 "sea_lion": "round", "alligator": "almond", "finch": "round", "rabbit": "round",
                                                                 "bear": "round", "ram": "almond", "owl": "round", "nautilus": "round", "elephant": "almond", "cephalopod": "almond", "tortoise": "almond", "walrus": "round"}[fig.species]
     ratio = {"almond": 0.42, "round": 0.56, "narrow": 0.3, "hooded": 0.36, "downturned": 0.42, "upturned": 0.42}[shape]
@@ -3204,7 +3200,7 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
         cut = clip_convex(iris, clip)
         if len(cut) >= 3:
             eye_col = fig.spec.palette.eyes if fig.species == "human" else {"horse": "#3a261c", "dog": "#4a2e1e", "cat": "#9aa83a",
-                                                                             "bird": "#2a2020", "pigeon": "#d8681f", "sea_lion": "#1e1612",
+                                                                             "bird": "#2a2020", "pigeon": "#d8681f", "goose": "#302821", "sea_lion": "#1e1612",
                                                                              "finch": "#1a1312", "rabbit": "#2a1a14", "bear": "#2e1e14",
                                                                              "ram": "#c8962c", "owl": "#f0a81e", "nautilus": "#533b2b", "elephant": "#9c723d", "cephalopod": "#d2a24e", "tortoise": "#bd964e", "walrus": "#262439",
                                                                              "alligator": "#c4405a" if luminance(ctx.skin) > 0.75 else
@@ -3930,11 +3926,11 @@ def _mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
     fig = ctx.fig
     hd = fig.head
     kind = fig.face["nose"]
-    if kind in ("bird", "pigeon", "finch", "owl"):
+    if kind in ("bird", "pigeon", "finch", "owl", "goose"):
         # From behind, the beak is the fixed one drawn under the head.
         if ctx.view.c > -0.05:
-            if kind == "finch":
-                _finch_bill(ctx, pt, e.open, expression=e)
+            if kind in ("finch", "goose"):
+                _shaped_bill(ctx, pt, e.open, expression=e)
             else:
                 _beak(ctx, pt, e.open)
         return
