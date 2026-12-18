@@ -120,6 +120,7 @@ class EyeShape:
     crease: str
     iris_x: float
     iris_width: float
+    tilt: float = 0
 
 
 EYE_SHAPES = {
@@ -134,13 +135,13 @@ EYE_SHAPES = {
         'C-10 -7.0 0 -6.9 8 -5.1 Q13 -3.7',
         'C7 4.9 -9 5.0',
         'C10 -5.2 3 -8.1 -6 -7.7 Q-13 -7.4',
-        'M-11 -10 Q0 -12 9 -9', 4, 7.0),
+        'M-11 -10 Q0 -12 9 -9', 2.4, 7.0, tilt=5),
     'far': EyeShape(
         (-10, 0.8), (10, -1.1),
         'C-6 -5.2 1 -6.5 5 -4.8 Q8 -3.6',
         'C6 3.3 -4 4.8',
         'C8 -5 4 -7.3 0 -6.9 Q-6 -6.2',
-        'M-4 -8 Q1 -10 6 -8', 2.3, 4.5),
+        'M-4 -8 Q1 -10 6 -8', 1.4, 4.5, tilt=-4),
     'side': EyeShape(
         (-13, 0.3), (11, 0.4),
         'C-7 -2.7 -1 -7 5 -5.7 Q9 -4.8',
@@ -160,7 +161,10 @@ def eye(d: Drawing, p: Palette, name: str, x: float, y: float, kind: str,
     outline = f'{upper} {lower} Z'
     closed = f'M{left} Q0 4 {right}'
     gaze_range = mirror * (drawing.right[0] - drawing.left[0]) / 8
-    d.group(f'translate({x} {y}) scale({mirror} 1)',
+    transform = f'translate({x} {y}) scale({mirror} 1)'
+    if drawing.tilt:
+        transform += f' rotate({drawing.tilt})'
+    d.group(transform,
             f'data-eye-gaze-x="{gaze_range}" data-eye-nose="{nose}" data-eye-closed="{closed}"')
     if p.void:
         d.path(outline, '#ffffff')
@@ -290,12 +294,12 @@ def face_3q(d: Drawing, p: Palette) -> None:
     d.end()
     d.layer('eyes')
     d.begin_clip(clip)
-    eye(d,p,'eye-near',195,170,'near')
-    eye(d,p,'eye-far',239,170,'far',nose=-1)
+    eye(d,p,'eye-near',199,168,'near')
+    eye(d,p,'eye-far',240,172.5,'far',nose=-1)
     d.layer("brows")
     # Tapered brow silhouettes, with the far brow foreshortened by the turn.
     d.path('M176 155 Q187 146 199 150 Q210 152 217 159 L213 162 Q192 154 176 158 Z',p.hair_dark if not p.void else p.deep)
-    d.path('M230 155 Q238 150 245 152 L250 157 Q242 154 231 159 Z',p.hair_dark if not p.void else p.deep)
+    d.path('M231 157 Q239 152 246 154 L251 159 Q243 156 232 161 Z',p.hair_dark if not p.void else p.deep)
     d.end(); d.end(); d.end()
     d.layer('nose-mouth')
     d.begin_clip(clip)
