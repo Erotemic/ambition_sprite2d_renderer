@@ -27,7 +27,7 @@ filesystem.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from ...authoring.rig import lerp, sample_pose_keys
@@ -314,6 +314,43 @@ def prone_face_down(body: RigBody) -> List[Key]:
     ]
 
 
+def _resting_on_back(at: float) -> Key:
+    return Key(
+        at, tilt=-86.0, head=22.0, near=(16.0, -24.0), far=(12.0, 20.0),
+        carried=True, feet={"near": (2.0, 4.0, 10.0)}, face="blink",
+    )
+
+
+def sleep_start(body: RigBody) -> List[Key]:
+    """Lower the hips and then lie back."""
+    return [
+        _rest(body, 0.0),
+        Key(0.42, torso=14.0, head=-6.0, lunge=-5.0, drop=11.0,
+            near=(44.0, 28.0), far=(50.0, 32.0),
+            feet={"near": (9.0, 4.0, 4.0), "far": (8.0, 4.0, 3.0)}),
+        _resting_on_back(1.0),
+    ]
+
+
+def sleep(_: RigBody) -> List[Key]:
+    """Keep the visor closed and move the chest slowly."""
+    return [
+        replace(_resting_on_back(i / PRONE_FRAMES),
+                torso=0.9 * _breath(i, PRONE_FRAMES), ease="linear")
+        for i in range(PRONE_FRAMES)
+    ]
+
+
+def wake(body: RigBody) -> List[Key]:
+    """Sit up and stand on both boots."""
+    lied_down = sleep_start(body)
+    return [
+        replace(lied_down[2], at=0.0),
+        replace(lied_down[1], at=0.52),
+        replace(lied_down[0], at=1.0),
+    ]
+
+
 # ── balance and stops ─────────────────────────────────────────────────────────
 
 
@@ -394,6 +431,9 @@ REACTIONS: Dict[str, Row] = {
     "hit_air": Row(hit_air, False),
     "prone_face_up": Row(prone_face_up, True),
     "prone_face_down": Row(prone_face_down, True),
+    "sleep_start": Row(sleep_start, True),
+    "sleep": Row(sleep, True),
+    "wake": Row(wake, True),
     "teeter": Row(teeter, True),
     "tech": Row(tech, True),
     "run_stop": Row(run_stop, True),
