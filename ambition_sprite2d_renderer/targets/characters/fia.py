@@ -446,7 +446,7 @@ def shroud(sil: Silhouette, frame: Image.Image, filled: float, amount: float) ->
 
 
 class FiaPoseSheet(RiggedCharacter):
-    """Preview the Void field and publish the rig with its attack effects."""
+    """Use the same Void field for pose previews and published frames."""
     def __init__(self, rigs, rows, mirrored=None, *, target):
         super().__init__(rigs, rows, mirrored)
         self.target=target
@@ -484,7 +484,7 @@ class FiaPoseSheet(RiggedCharacter):
         return attack_motion_fx.compose(frame,self,animation,frame_idx,frame_count) if attack_fx else frame
 
     def render_frame(self, animation, frame_idx, frame_count):
-        return self.preview_frame(animation, frame_idx, frame_count, aura=False)
+        return self.preview_frame(animation, frame_idx, frame_count)
 
 
 class FiaSheet(FiaPoseSheet):
@@ -562,6 +562,24 @@ class FiaSheet(FiaPoseSheet):
         if filled > 0.0 and amount > 0.01:
             rigdoc.composite_layer(canvas, shroud(sil, body, filled, amount), (0, 0), name="swirl_shroud")
         rigdoc.composite_layer(canvas, front, (0, 0), name="swirl_front")
+        # Aura is a separate composited layer. Ease from the source level to
+        # the destination after/before the shroud, rather than popping it on
+        # when a runtime swaps the animation row back to idle.
+        source = void_fx.FIELD_LEVELS.get(LOOKS[self.target].transform_from,0.)
+        dest = void_fx.FIELD_LEVELS.get(self.target,0.)
+        if source or dest:
+            canvas_out=Image.new('RGBA',canvas.size)
+            if source and not dest:
+                level, amount = source, 1.-smoothstep_between(0.,.29,t)
+            elif dest and not source:
+                level, amount = dest, smoothstep_between(.68,1.,t)
+            else:
+                level, amount = source+(dest-source)*smoothstep_between(.48,.91,t), 1.
+            back,front=void_fx.field(body,t,level,amount=amount)
+            rigdoc.composite_layer(canvas_out,back,name='void_field_back')
+            rigdoc.composite_canvas(canvas_out,canvas)
+            rigdoc.composite_layer(canvas_out,front,name='void_field_front')
+            canvas=canvas_out
         return rigdoc.mirrored_canvas(canvas) if mirrored else canvas
 
 
