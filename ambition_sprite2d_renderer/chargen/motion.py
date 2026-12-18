@@ -1410,6 +1410,15 @@ def build_library(fig: Figure, grip: str = "blade", *,
         (0.83, repair_receiver(0.58, 0.26, -18)),
         (1.0, repair_receiver(0.72, 0.15, -14)),
     ], view="side", cat="social"))
+
+    sample = k.crouch(0.19, lean=27, head=(32, 0),
+                      rh=k.hand(R, 0.76, 0.74, 0.13), open_right=1.0)
+    examine = k.pose(lean=3, head=(20, 0), rh=k.hand(R, 0.48, -0.09, 0.17),
+                     lh=k.hand(Lf, 0.26, 0.18, 0.35), open_right=0.3)
+    add(_seq("inspect_mineral", 36, 100, True, [
+        (0.0, stand), (0.16, sample), (0.28, sample), (0.45, examine),
+        (0.76, replace(examine, head=(12, 0))), (0.89, examine), (1.0, stand),
+    ], view="side", cat="social"))
     hips = dict(rh=k.hand(R, 0.05, 0.42, 0.5, pole=(1.0, 0.0, 0.2)), lh=k.hand(Lf, 0.05, 0.42, 0.5, pole=(1.0, 0.0, 0.2)))
     add(_seq("taunt", 8, 100, False, _even([stand, k.pose(lean=-8, head=(-14, 0), face="happy", vis="a", **hips),
                                             k.pose(lean=-10, head=(-16, 0), face="smug", **hips), stand]), view="front_3q", cat="emote"))
