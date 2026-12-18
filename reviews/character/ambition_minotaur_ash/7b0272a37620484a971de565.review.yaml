@@ -1,0 +1,46 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/minotaur_ash_spritesheet.ron
+  products:
+  - path: sprites/full/minotaur_ash_actor.ron
+    sha256: 7d2363163f01d5e745c6f349defeac6b20110dcc4aa0d107025832a650c868d5
+  - path: sprites/full/minotaur_ash_parts.png
+    sha256: f86d35da60e4fb6daf915653ffbf1e62dbc0dada884c6aa9bbcdfb8cb92af846
+  - path: sprites/full/minotaur_ash_parts.ron
+    sha256: 2b6020da8b897650df29d08af66181e78dc71060c07441225d840f0b40581e2f
+  - path: sprites/full/minotaur_ash_portraits.png
+    sha256: 6bbcdf05fc25f464602b580f44f05ffec0cd4f132e978e3b8bcc058b022f9773
+  - path: sprites/full/minotaur_ash_portraits.ron
+    sha256: f109390bad54031c42694b17b82a183d22288891618747398108a72e6d27de04
+  - path: sprites/full/minotaur_ash_spritesheet.png
+    sha256: null
+  - path: sprites/full/minotaur_ash_spritesheet.ron
+    sha256: 21c6398bcacefc9713c197bb704a24d588e7b70561082049b7e747b104ae8dee
+  - path: sprites/full/minotaur_ash_spritesheet.yaml
+    sha256: 014b0db293da2c6d5de7a50f4ac87565963d28faa1d83e38d16d4a217fc55d38
+  bundle_ids:
+    target:minotaur_ash: a61df2dff7ca01379cae062b42cfd9630214e1cad8ee8506225fa58f923c28ab
+  kind: character
+  id: ambition:minotaur_ash
+  title: Ash Minotaur
+  version_id: 7b0272a37620484a971de56522d4f49e59210093c916fe4a5e68c36bef8ba23f
+  lineages: []
+  bundles:
+  - id: target:minotaur_ash
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/minotaur_ash.py
+    repair: ./scripts/regen/sprites.sh --target minotaur_ash
+  part: ''
+current:
+  score: 5.0
+  label: Acceptable
+  notes: The belly is on the wrong side. A mostly fine sprite, just needs polish. Legs should probably be under
+    the loinware / kilt?
+  issues:
+  - style-consistency
+  created_at: '2026-12-18T00:56:53Z'
+  updated_at: '2026-12-18T00:56:53Z'
+  reviewed_at: '2026-12-18T00:56:53Z'
+history: []

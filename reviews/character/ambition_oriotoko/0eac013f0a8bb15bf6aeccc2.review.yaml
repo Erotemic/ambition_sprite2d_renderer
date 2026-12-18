@@ -1,0 +1,45 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/oriotoko_spritesheet.ron
+  products:
+  - path: sprites/full/oriotoko_actor.ron
+    sha256: 4685fef804c299ea76b602785f0bf51cc3341cd1f6337219cc3f4f01a386f4a8
+  - path: sprites/full/oriotoko_parts.png
+    sha256: 06b3c869865d74d55ed92948db7c37f87d8583e4276a970f36b9790156b967ab
+  - path: sprites/full/oriotoko_parts.ron
+    sha256: 991f18e0c3df30fd44c1b54fdc0340ab0aed498f4112e0a2844e1f68fa035819
+  - path: sprites/full/oriotoko_portraits.png
+    sha256: 526cd30da01a2829d27e07f91394101a2465a3344fa543f04cb33c660522a966
+  - path: sprites/full/oriotoko_portraits.ron
+    sha256: ef3edd0145789bf0c327fcd6b8b254d79597f457461fd991cfdf83e69517d3e2
+  - path: sprites/full/oriotoko_spritesheet.png
+    sha256: null
+  - path: sprites/full/oriotoko_spritesheet.ron
+    sha256: b4980daeb5390ee63a74973ce84bb5929cd9a6fa1689b808ea84cdb5eb2398d2
+  - path: sprites/full/oriotoko_spritesheet.yaml
+    sha256: 698ba134bf8bd6ea0f1b9a117a7872b13d3c291b7ae1fe2338b51b748f00c948
+  bundle_ids:
+    target:oriotoko: 965406d6d51414685714aeb57b0cefe3c68f4a535407fa59d3b8d0814c07d706
+  kind: character
+  id: ambition:oriotoko
+  title: Oriotoko
+  version_id: 0eac013f0a8bb15bf6aeccc2456b1c9cc4faf13c956d9855ced1572f89439134
+  lineages: []
+  bundles:
+  - id: target:oriotoko
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/oriotoko.py
+    repair: ./scripts/regen/sprites.sh --target oriotoko
+  part: ''
+current:
+  score: 7.8
+  label: Strong
+  notes: Strong design, animation needs work. Needs polish on limbs. Needs a mouth animation that creates a dimensional
+    door from its mouth.
+  issues: []
+  created_at: '2026-12-18T01:03:04Z'
+  updated_at: '2026-12-18T01:03:04Z'
+  reviewed_at: '2026-12-18T01:03:04Z'
+history: []

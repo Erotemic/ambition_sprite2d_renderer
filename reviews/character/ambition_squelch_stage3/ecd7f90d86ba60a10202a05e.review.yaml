@@ -1,0 +1,46 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/squelch_stage3_spritesheet.ron
+  products:
+  - path: sprites/full/squelch_stage3_actor.ron
+    sha256: 57ed86540fc95954ee069f260f7fd8a3d0fb68cedcb4274975b092c36b4e38c1
+  - path: sprites/full/squelch_stage3_parts.png
+    sha256: e9fb93d5aabdb2540e8cf62d994d2e5a65b2d549fe3c7f6c8915a0635a365499
+  - path: sprites/full/squelch_stage3_parts.ron
+    sha256: 0c6d564c4446b4935d68f39dce064849fb835eac344d2c6ea18d08e6b49d4491
+  - path: sprites/full/squelch_stage3_parts_1.png
+    sha256: 1a4848be385c8b7adb95501cc468e9350260614090a498c43ce8b01e4f7a1739
+  - path: sprites/full/squelch_stage3_portraits.png
+    sha256: 5eb9f8866b48fcd2f4cbdccb659a69dcdfd94b45d4e179adc4d3b075bbfe3111
+  - path: sprites/full/squelch_stage3_portraits.ron
+    sha256: aa805d4a90af428f97c444b63ba7a7e446ea6d6f79b853fb8156c68ff0e6fb4b
+  - path: sprites/full/squelch_stage3_spritesheet.png
+    sha256: null
+  - path: sprites/full/squelch_stage3_spritesheet.ron
+    sha256: fba82aafc860ce71b7a45099dd11092d2d2b696dac8dd447f5a64d0c0a2225e3
+  - path: sprites/full/squelch_stage3_spritesheet.yaml
+    sha256: 5abff0158bda4fa82d1f35c3d220b64e8188a5a06ae50c36762a8c6982dd0eaf
+  bundle_ids:
+    target:squelch_stage3: fd9fa1e833118b513269ee274d3c02b3d268599d5bf97e4c412c80e3f2b6a686
+  kind: character
+  id: ambition:squelch_stage3
+  title: Void Squelch
+  version_id: ecd7f90d86ba60a10202a05ea207c33a863d1c8a0e8f3d08bc5d1a4a2e58f1cb
+  lineages: []
+  bundles:
+  - id: target:squelch_stage3
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/squelch_stage3.py
+    repair: ./scripts/regen/sprites.sh --target squelch_stage3
+  part: ''
+current:
+  score: 9.0
+  label: Standout
+  notes: Amazing good.
+  issues: []
+  created_at: '2026-12-18T01:09:28Z'
+  updated_at: '2026-12-18T01:09:28Z'
+  reviewed_at: '2026-12-18T01:09:28Z'
+history: []

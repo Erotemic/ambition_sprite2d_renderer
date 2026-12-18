@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/strandbeest_spritesheet.ron
+  products:
+  - path: sprites/full/strandbeest_actor.ron
+    sha256: 5c5eb2f7e96a10fe8cabc494089f84c7f277cdfc8301cea202beae14c7a9a9f9
+  - path: sprites/full/strandbeest_parts.png
+    sha256: adcb1d969f91cbc78ff13d73637dce188b725a0d188e975fbeef0c4b5c4caee8
+  - path: sprites/full/strandbeest_parts.ron
+    sha256: 4002d1aa42e5ab58a468b7b7cc305f459e33d50e96cdfeaa5e1ccc25f0fb8719
+  - path: sprites/full/strandbeest_portraits.png
+    sha256: 154784d80f11d61db20e1ac598629a8adc212598ca7cf1656e7f69ae3ca31450
+  - path: sprites/full/strandbeest_portraits.ron
+    sha256: 12c5b071eb1929ebc501c0a0379dfd2569b61c19d07d4d8d4fcf16a62d412fce
+  - path: sprites/full/strandbeest_spritesheet.png
+    sha256: null
+  - path: sprites/full/strandbeest_spritesheet.ron
+    sha256: a0dd6002d3b7a0b73407b87b8067c1eeccd24b4049a4d372a1316712d5934b37
+  - path: sprites/full/strandbeest_spritesheet.yaml
+    sha256: 942e4ef155bf4b75b507f5e41c83c2eaa75f7f61c0cf31618158dad9f37e68d7
+  bundle_ids:
+    target:strandbeest: 2df8d9abbd7d2b0f2548ea6467f58542f761d578434be654f4212030bde2d068
+  kind: character
+  id: ambition:strandbeest
+  title: Strandbeest
+  version_id: 018bac71cf60f17d4cb78a11e91b8d5d0dcbc7498cea4231c439d73f3511e6d1
+  lineages: []
+  bundles:
+  - id: target:strandbeest
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/strandbeest.py
+    repair: ./scripts/regen/sprites.sh --target strandbeest
+  part: ''
+current:
+  score: 10.0
+  label: Standout
+  notes: Pure elegance
+  issues: []
+  created_at: '2026-12-18T01:03:24Z'
+  updated_at: '2026-12-18T01:03:24Z'
+  reviewed_at: '2026-12-18T01:03:24Z'
+history: []

@@ -1,0 +1,48 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/ninja_morinu_spritesheet.ron
+  products:
+  - path: sprites/full/ninja_morinu_actor.ron
+    sha256: defcf99999d441595678abbc99e9b6dfd916741782c277f69b674ecb71b979a9
+  - path: sprites/full/ninja_morinu_parts.png
+    sha256: 3dd691ee98f77b7fc0ffbc9775cf195dd159de84b553bb7688481445a1fe0289
+  - path: sprites/full/ninja_morinu_parts.ron
+    sha256: 448cd8adcb8ef34b9109cfa13e628173286de223118e2899f63249eb8a183dba
+  - path: sprites/full/ninja_morinu_portraits.png
+    sha256: ec072cbeed6ab2390bb6dac4d76d49cd962aa5adc5dcdec566d1b4626af400f7
+  - path: sprites/full/ninja_morinu_portraits.ron
+    sha256: c35a010039c90654a1ffe0b7c4de9305ab0e3db4d9ac3ba24dce9df0d9a42611
+  - path: sprites/full/ninja_morinu_spritesheet.png
+    sha256: null
+  - path: sprites/full/ninja_morinu_spritesheet.ron
+    sha256: 0c3f57cc99469107043b8b81ed131024cfc013b7d0d32ae5682731a786a9903a
+  - path: sprites/full/ninja_morinu_spritesheet.yaml
+    sha256: e5bf511312f62bcb27707d2148ce144d7bacec7b9538a3c77fe31b25c3ccb61c
+  bundle_ids:
+    target:ninja_morinu: 5fe5069a733e968b8fb7f8c009085b98c699c8838dc82285dd6ef0ded269762b
+  kind: character
+  id: ambition:npc_ninja_morinu
+  title: Morinu
+  version_id: 5e2abf5d023a0c384013ae2eea59a4f391fa4053d757cff3ea61465770a3df3c
+  lineages:
+  - ninja_morinu
+  bundles:
+  - id: target:ninja_morinu
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/ninja_morinu.py
+    repair: ./scripts/regen/sprites.sh --target ninja_morinu
+  part: ''
+current:
+  score: 6.0
+  label: Acceptable
+  notes: We need to make this character more special, now that she is getting backstory. Probably  needs to lose
+    the villainous eyes at the very least, but should very much still be a ninja. Maybe read as 95% ninja 5% druid.
+    Maybe she has a bear transform.
+  issues:
+  - design
+  created_at: '2026-12-18T01:01:06Z'
+  updated_at: '2026-12-18T01:01:06Z'
+  reviewed_at: '2026-12-18T01:01:06Z'
+history: []

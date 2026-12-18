@@ -1,0 +1,46 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/evil_zombie_crawler_spritesheet.ron
+  products:
+  - path: sprites/full/evil_zombie_crawler_actor.ron
+    sha256: 1f5bd0ebc83adfa112dafc5853b83a28125f1a191952e4013a5a4a29f2f1d895
+  - path: sprites/full/evil_zombie_crawler_parts.png
+    sha256: fcfe2df55ccb540bd2587afc5fa01185d020f7e010b94e7ff58a5cdaea0a2f63
+  - path: sprites/full/evil_zombie_crawler_parts.ron
+    sha256: c3d62f139110077f6e72cc066fba3f4dd6b34b2c4fdb4a6e2e9107cd66cb64e3
+  - path: sprites/full/evil_zombie_crawler_portraits.png
+    sha256: b4d1d0bd48cf890802f24849169ac843dcc718cb6dba6c578dc90989c443ea04
+  - path: sprites/full/evil_zombie_crawler_portraits.ron
+    sha256: 3ace85a561f5ba0f40c6ddddaa474004e9e611344e4a093fe4478a21a2bfb5fb
+  - path: sprites/full/evil_zombie_crawler_spritesheet.png
+    sha256: null
+  - path: sprites/full/evil_zombie_crawler_spritesheet.ron
+    sha256: c1ca28c920f0805d544cfbefba40b06f6f4b3b2ffb0eed1da97aeb418ed3e5a9
+  - path: sprites/full/evil_zombie_crawler_spritesheet.yaml
+    sha256: 330b35e21019280954537e7f6734ec5bf1b8417b00c9b924ecf072f10b20a942
+  bundle_ids:
+    target:evil_zombie_crawler: 4bd495b8f0b98be0f696188db596b8e1664f7fc63e951b6a37dba7d7a9c22276
+  kind: character
+  id: ambition:npc_evil_zombie_crawler
+  title: Crawling Conscript
+  version_id: 7513b4c603b4d136918893a2c12d8dc83b5327d59f6f16f64df1374b2aeefd50
+  lineages:
+  - evil_zombie_crawler
+  bundles:
+  - id: target:evil_zombie_crawler
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/evil_zombie_crawler.py
+    repair: ./scripts/regen/sprites.sh --target evil_zombie_crawler
+  part: ''
+current:
+  score: 7.0
+  label: Strong
+  notes: I like this guy, but it has two bad poses that doesn't make sense. The fight walk and fight idle poses
+    don't make any sense for a crawling zombie.
+  issues: []
+  created_at: '2026-12-18T00:58:44Z'
+  updated_at: '2026-12-18T00:58:44Z'
+  reviewed_at: '2026-12-18T00:58:44Z'
+history: []

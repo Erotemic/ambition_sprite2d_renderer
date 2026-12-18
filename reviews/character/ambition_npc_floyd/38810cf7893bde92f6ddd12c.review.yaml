@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/floyd_spritesheet.ron
+  products:
+  - path: sprites/full/floyd_actor.ron
+    sha256: e08f727cf788f552af19ae2f44d3ec2e61c1d31c95fcdb41051493e1448f108a
+  - path: sprites/full/floyd_parts.png
+    sha256: d5869e0fc947449411fecc48e55675d5e115e264835191d9e0adeb311dccf720
+  - path: sprites/full/floyd_parts.ron
+    sha256: 20569ff5a6e5630e072b71a4d8ea83045eea1363047a1ad2baaad9a93d070148
+  - path: sprites/full/floyd_portraits.png
+    sha256: 60f7a17d7c467608e5244d86464f2d6a303107d198fe342a24d02f491f9d9d8a
+  - path: sprites/full/floyd_portraits.ron
+    sha256: 0078a4e602af95c505cb5151d914702cc7e46a40db85b4072d09eed27f2e6941
+  - path: sprites/full/floyd_spritesheet.png
+    sha256: null
+  - path: sprites/full/floyd_spritesheet.ron
+    sha256: 3fc7c95fafeb7afd2729d87a6cc6b1a5ea7fa14304447d419fd272f87ca49662
+  - path: sprites/full/floyd_spritesheet.yaml
+    sha256: 28b3da47754e157fb1f783d180410a50628f4b1908d5b293734f6a8485a45a14
+  bundle_ids:
+    target:floyd: 123328697062a6510cf0fd43d3ed632834f81ea9ac7adde4183d18ebc5ba070e
+  kind: character
+  id: ambition:npc_floyd
+  title: Floyd
+  version_id: 38810cf7893bde92f6ddd12c3d38bb879f471c901b236dc16728abc7c366c94e
+  lineages: []
+  bundles:
+  - id: target:floyd
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/floyd.py
+    repair: ./scripts/regen/sprites.sh --target floyd
+  part: ''
+current:
+  score: 6.5
+  label: Acceptable
+  notes: hands clip through the pants in idle and mirrored idle. Probably more than one character suffers from this.
+  issues: []
+  created_at: '2026-12-18T20:16:44Z'
+  updated_at: '2026-12-18T20:16:44Z'
+  reviewed_at: '2026-12-18T20:16:44Z'
+history: []

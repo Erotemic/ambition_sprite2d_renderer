@@ -1,0 +1,47 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/mechanical_bull_spritesheet.ron
+  products:
+  - path: sprites/full/mechanical_bull_actor.ron
+    sha256: 418688da05cc75a09a5de5a2e92203e981756297406f9274353ea32bbb4cf1cf
+  - path: sprites/full/mechanical_bull_parts.png
+    sha256: d3d6541ab15ca776f2c69530d21a2d6a06bc1ec885bd3ad685687afe11628584
+  - path: sprites/full/mechanical_bull_parts.ron
+    sha256: 17a3f63fe18f5bde570a55c971a86e0e5996f13369084da010a4c2f86a29d972
+  - path: sprites/full/mechanical_bull_portraits.png
+    sha256: 743f2b45f15990020fb331d57729c25d384038a6e93e69250051aaa2400841c7
+  - path: sprites/full/mechanical_bull_portraits.ron
+    sha256: 05aca3f97a1a1aefd011d8c15d6782f0c8302d2d927e8766a6f8b8dbb430fc23
+  - path: sprites/full/mechanical_bull_shared_parts.png
+    sha256: f64c5e43eb38dd9dd24ff46774ff49d8e492835f8d9aeec37aa9453cace3f4ec
+  - path: sprites/full/mechanical_bull_spritesheet.png
+    sha256: null
+  - path: sprites/full/mechanical_bull_spritesheet.ron
+    sha256: 81dfb2d4d492651d901bebfa92fd173f43aea6abea5068983059479a21c257a3
+  - path: sprites/full/mechanical_bull_spritesheet.yaml
+    sha256: 6297cb2f2ac8e3b2e58e9aca1afac03d9bfec3fd019c4113f07f1ac220edae6a
+  bundle_ids:
+    target:mechanical_bull: d08f6b0f0ab90d878d9f0143920a0caaf35773112887c174d6d06bca579f9157
+  kind: character
+  id: ambition:mechanical_bull
+  title: Mechanical Bull
+  version_id: 954dfd77c3a00095015feb4b77b19d7d6cedfdf0694da605c8ad071266daa992
+  lineages:
+  - mechanical_bull
+  bundles:
+  - id: target:mechanical_bull
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/mechanical_bull.py
+    repair: ./scripts/regen/sprites.sh --target mechanical_bull
+  part: ''
+current:
+  score: 8.0
+  label: Strong
+  notes: Excellent design and animation.
+  issues: []
+  created_at: '2026-12-18T00:57:26Z'
+  updated_at: '2026-12-18T00:57:26Z'
+  reviewed_at: '2026-12-18T00:57:26Z'
+history: []

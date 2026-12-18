@@ -1,0 +1,41 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/barrow_skeleton_spritesheet.ron
+  products:
+  - path: sprites/full/barrow_skeleton_actor.ron
+    sha256: ab011c7fd05bfee0a1cb7a96c4103078704a61a7448ea208c94024beabb45a38
+  - path: sprites/full/barrow_skeleton_portraits.png
+    sha256: 937069d707c406caec7b4399b6e2a3802fa122813c21427e5e3b284df50cb72a
+  - path: sprites/full/barrow_skeleton_portraits.ron
+    sha256: 8d3a50f4eddcb799403120483fc412a1cf823b2e2c5bf1d59ad7776a4c3fc1af
+  - path: sprites/full/barrow_skeleton_spritesheet.png
+    sha256: 337331bd9fe3692ebeeb22ea40b560fbc7c7a9ce3e7244a720db3d4e444ff910
+  - path: sprites/full/barrow_skeleton_spritesheet.ron
+    sha256: 75a12cb6ec05591e25f6ba8be6c5e7e967c07060b625afeee34d0bda46d3ca24
+  - path: sprites/full/barrow_skeleton_spritesheet.yaml
+    sha256: 06ae7a990e19f41858076d1f2c0f9d2ab8da6237987dc3f9d5be0c37a447dbb6
+  bundle_ids:
+    target:barrow_skeleton: 36fe330772873f956c58b71d35ecaed6eeb19acd5c412e0b150fe659af677cfe
+  kind: character
+  id: ambition:barrow_skeleton
+  title: Barrow Skeleton
+  version_id: 778438e43f40f4a8959a10153c8ca49f48f6d46cf6adf0a695841ab7c75dbadb
+  lineages: []
+  bundles:
+  - id: target:barrow_skeleton
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/barrow_skeleton.py
+    repair: ./scripts/regen/sprites.sh --target barrow_skeleton
+  part: ''
+current:
+  score: 8.0
+  label: Strong
+  notes: I think is a strong design. It would be nice if the archer was an alt made from the same parts. Or the
+    skeleton could be an archer or a swordwielder.
+  issues: []
+  created_at: '2026-12-18T01:05:44Z'
+  updated_at: '2026-12-18T01:05:44Z'
+  reviewed_at: '2026-12-18T01:05:44Z'
+history: []

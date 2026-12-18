@@ -1,0 +1,47 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/train_robber_spritesheet.ron
+  products:
+  - path: sprites/full/train_robber_actor.ron
+    sha256: 673c7710a98b0e73ff196e8f5a15683231e743b3006f272e0b69889b180766b6
+  - path: sprites/full/train_robber_parts.png
+    sha256: 562696effe98059bfe756e7c09288ba1c1c72e5624a2289c04fa6c3f36478d44
+  - path: sprites/full/train_robber_parts.ron
+    sha256: 7dbc3d1e8fe4fbfd2c8ded47d232f18e1764b669ae0ca7f47ed82ba1882f298f
+  - path: sprites/full/train_robber_portraits.png
+    sha256: 9199e8f06e925adf11f6660a70fdfde48ad3e0113743422412ba806d43b931c6
+  - path: sprites/full/train_robber_portraits.ron
+    sha256: fd3724fc6eb594adca4db2d02ee808da98c349091bfb08b0512c40c90b3f8418
+  - path: sprites/full/train_robber_shared_parts.png
+    sha256: dd9d9be9d5b8db59a22f9d339657ce901b34c701c2aa5429f68e7c0220973e8b
+  - path: sprites/full/train_robber_spritesheet.png
+    sha256: null
+  - path: sprites/full/train_robber_spritesheet.ron
+    sha256: 8b24bcda348a45949ec367a7ccca862898b435f6265c7839e55419baa24a6019
+  - path: sprites/full/train_robber_spritesheet.yaml
+    sha256: ac85f02d315fc336004f77eedeec001d5772cff36ace3b789b4af6970b8d5ddb
+  bundle_ids:
+    target:train_robber: c2b735865e18bf50bc2d191159c38b6c6de61496ccbdefbfe6855e6ee923148c
+  kind: character
+  id: ambition:train_robber
+  title: Train Robber
+  version_id: aa94cb8b2eeae9d8df3db8e34f5a26969c0601a98b1b7f8a3fd7eb3dad3c48fa
+  lineages:
+  - train_robber
+  bundles:
+  - id: target:train_robber
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/train_robber.py
+    repair: ./scripts/regen/sprites.sh --target train_robber
+  part: ''
+current:
+  score: 9.9
+  label: Standout
+  notes: Look, it isn't perfect, but it's really freaking good.
+  issues: []
+  created_at: '2026-12-18T01:03:49Z'
+  updated_at: '2026-12-18T01:03:49Z'
+  reviewed_at: '2026-12-18T01:03:49Z'
+history: []

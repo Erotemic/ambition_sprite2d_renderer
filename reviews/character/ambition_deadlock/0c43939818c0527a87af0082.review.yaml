@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/deadlock_spritesheet.ron
+  products:
+  - path: sprites/full/deadlock_actor.ron
+    sha256: 17b55c23222f2d4c7f91afb2697027c0ec2fc547fe521820e260b0bf8620fe96
+  - path: sprites/full/deadlock_parts.png
+    sha256: f7d46c8accf6f63a1d48272747512e993de83f05de30ec6adcff3199bbae3039
+  - path: sprites/full/deadlock_parts.ron
+    sha256: 1e87ed8b0c8666e75f305893477192a9ae190fe74c12b72fc29f9dcce8befa6f
+  - path: sprites/full/deadlock_portraits.png
+    sha256: d717358184b3369714693750e7b261d199bb7e8bc1ca0ae869dd030741b3d1e5
+  - path: sprites/full/deadlock_portraits.ron
+    sha256: dc8ad0a07511c1f8a02d916343f7c8577bcba2efedf08b9caf6aa2dbd77be338
+  - path: sprites/full/deadlock_spritesheet.png
+    sha256: null
+  - path: sprites/full/deadlock_spritesheet.ron
+    sha256: 9260e74b8983458daefd3607465f445501f9dab161a8205903d0ad7d4155af89
+  - path: sprites/full/deadlock_spritesheet.yaml
+    sha256: 1da7a9fd26f5efcaa00232fb1059c4ac60986f57de191eb1bb5698548da9c055
+  bundle_ids:
+    target:deadlock: 9535438b0395b525eb8f1e752fea210eb0d5f7f9e559b80c032542b77512003c
+  kind: character
+  id: ambition:deadlock
+  title: Deadlock
+  version_id: 0c43939818c0527a87af0082584930bdd0acd867937f86344f0411c3a364d551
+  lineages: []
+  bundles:
+  - id: target:deadlock
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/deadlock.py
+    repair: ./scripts/regen/sprites.sh --target deadlock
+  part: ''
+current:
+  score: 6.0
+  label: Acceptable
+  notes: Has the 3d projection problem. We don't want rotation in the y axis. We are not doing isometric views.
+  issues: []
+  created_at: '2026-12-18T01:04:42Z'
+  updated_at: '2026-12-18T01:04:42Z'
+  reviewed_at: '2026-12-18T01:04:42Z'
+history: []

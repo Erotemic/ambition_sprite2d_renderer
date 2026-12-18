@@ -1,0 +1,44 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/squelch_spritesheet.ron
+  products:
+  - path: sprites/full/squelch_actor.ron
+    sha256: 052722a4f84c6a4c92e2c5e1fe82b3d482a621c31454f26902c842dda9c993b0
+  - path: sprites/full/squelch_parts.png
+    sha256: 18aa05fd0131f57567bc2e018f625d10d67ab5e4b35ff29daac5f12cb3d5ae9b
+  - path: sprites/full/squelch_parts.ron
+    sha256: 2223920eb17a5e5343f2b11bfbc21dd321241165278e5903d32311e321b6095f
+  - path: sprites/full/squelch_portraits.png
+    sha256: 8c0cd5b5fa36770826993e25ba6581d6adcd3cde0c9a9a7e5606588390ee2559
+  - path: sprites/full/squelch_portraits.ron
+    sha256: 5c30bc83b010e5ca87dcc09498994af4fac5b0cdb2d780125cbe02c22099910f
+  - path: sprites/full/squelch_spritesheet.png
+    sha256: null
+  - path: sprites/full/squelch_spritesheet.ron
+    sha256: 0162e4baab70c8ca55ef2479e479bed1ef3c40e2e609954382ea0c9a98ef1197
+  - path: sprites/full/squelch_spritesheet.yaml
+    sha256: 96a523616bea1f22480f5d9ce8fa6354616bcf6f804310f7cbc148f52de396fa
+  bundle_ids:
+    target:squelch: 87e0dc89c5676a8ff552c30048a66ce2760028671fe29c497036d88951a3dfe0
+  kind: character
+  id: ambition:squelch
+  title: Squelch
+  version_id: 885e678e685aab2f2ab2627d74c6c5b1b63806dc96fd27635b18e694f044e6c2
+  lineages: []
+  bundles:
+  - id: target:squelch
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/squelch.py
+    repair: ./scripts/regen/sprites.sh --target squelch
+  part: ''
+current:
+  score: 8.9
+  label: Strong
+  notes: Needs an ambassador costume / alt.
+  issues: []
+  created_at: '2026-12-18T01:02:09Z'
+  updated_at: '2026-12-18T01:02:09Z'
+  reviewed_at: '2026-12-18T01:02:09Z'
+history: []

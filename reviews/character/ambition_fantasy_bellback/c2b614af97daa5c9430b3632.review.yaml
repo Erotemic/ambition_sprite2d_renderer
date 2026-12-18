@@ -1,0 +1,40 @@
+schema: ambition.asset_review.v1
+score_scale:
+  min: 1.0
+  max: 10.0
+subject:
+  manifest: sprites/full/math_show_goat_spritesheet.ron
+  products:
+  - path: sprites/full/math_show_goat_actor.ron
+    sha256: 628932b58c111379851a0cea588c510a7b6ec69af42154845411a6a86d85eeaa
+  - path: sprites/full/math_show_goat_portraits.png
+    sha256: 8fb0dcce016529d0b9be13f4d7f015461a525cc64bed72d1fa2203307c77e8bb
+  - path: sprites/full/math_show_goat_portraits.ron
+    sha256: 0debaff636b03d199e88b9fbc698dbaf5425f1cf03f6dc2db20db58d244e4d93
+  - path: sprites/full/math_show_goat_spritesheet.png
+    sha256: 1d582449dabb8ede278e0446ee4a021f5c39be763b2660cf427b01b2b522967a
+  - path: sprites/full/math_show_goat_spritesheet.ron
+    sha256: d352550a439f14dc0518ca027d8f304950ba80849ee1fd76d19ae2168acfc04d
+  - path: sprites/full/math_show_goat_spritesheet.yaml
+    sha256: 2482f81fd986aa819d73318d0c44f4b00d41bc92735a7eadc8dedeb830962fef
+  bundle_ids:
+    target:math_show_goat: 5c81a793f3f8a1159e9644f1400bc4b550de8ab8559758cdce9c7b8dc7cf0fe8
+  kind: character
+  id: ambition:fantasy_bellback
+  title: Bellback
+  version_id: c2b614af97daa5c9430b363243b911506346eb1e7bd4b0ab05f3bc4a49c7af83
+  lineages: []
+  bundles:
+  - id: target:math_show_goat
+    source: tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/math_show_prizes.py
+    repair: ./scripts/regen/sprites.sh --target math_show_goat
+  part: ''
+current:
+  score: 6.0
+  label: Acceptable
+  notes: z order problem on the udder
+  issues: []
+  created_at: '2026-12-18T01:06:14Z'
+  updated_at: '2026-12-18T01:06:14Z'
+  reviewed_at: '2026-12-18T01:06:14Z'
+history: []
