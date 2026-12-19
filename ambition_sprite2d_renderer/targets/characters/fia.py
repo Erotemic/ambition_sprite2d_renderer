@@ -19,7 +19,7 @@ conversation).
   her face, hair, red cloth headwrap, freckles and expressions in all views.
   ``_fia_head.py`` places that art on the existing head and ponytail
   bones. Her body overlays (``scripts/draw_fia_overlays.py``) supply the belt,
-  pouch, wrench, rolled sleeves and articulated coat. The touched look adds
+  pouch, rolled sleeves and articulated coat. The touched look adds
   black forearms and a white hair lock; the Void look keeps the same head
   silhouette in black and white and the disintegrating coat hem.
 
@@ -605,7 +605,7 @@ def _metadata(target: str) -> dict:
 DESCRIPTIONS = {
     "fia": ("Fia Knoss, the town mechanic who works under Oiler: freckled, dark hair "
             "in a big high ponytail that sweeps back in spiky locks, under a red cloth headwrap; a canvas duster with its sleeves "
-            "rolled to the elbow and its skirt flaring, a belt over it with a tool pouch and a wrench whose slot glows, "
+            "rolled to the elbow and its skirt flaring, a belt over it with a tool pouch, "
             "fingerless leather gloves, baggy trousers into chunky work boots. No goggles. One of the first people to "
             "treat the player with kindness."),
     "fia_touched": ("Fia with the void's first traces on her: a white streak in her hair, her hands gone black and the "

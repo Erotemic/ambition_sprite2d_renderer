@@ -137,7 +137,7 @@ LOOKS = {
         ink="#14110f", hair="#3b2418", hair_dark="#25150d", hair_light="#6b4932", streak="#efe8dc", streak_shade="#c4b9a6",
         band="#a8322d", band_dark="#741d1a", band_light="#cf5b50", freckle="#a35d3d",
         cuff="#8c6c44", cuff_dark="#5e4428", leather="#4a3123", leather_dark="#2e1d14", leather_light="#6e4c35", brass="#c99a45",
-        steel="#9aa0a6", steel_dark="#5d6268", steel_light="#d6dade", wrap="#a8322d", glow="#f2b44a", lining="#8e2a28",
+        steel="#9aa0a6", steel_dark="#5d6268", steel_light="#d6dade", lining="#8e2a28",
         outer="#ac8e62", outer_dark="#8b7148", outer_light="#c1a372", seam="#715a37",
         shirt="#d7d1b8", shirt_dark="#bcb49e", shirt_light="#f2ecdb",
         # Her own hair has no white in it: the streak is the void's first mark.
@@ -157,7 +157,7 @@ def outline_ink(c) -> str:
 
 # ---- the head: hair, ponytail, face marks ------------------------------------------------
 
-# ---- the body: belt over the coat, pouch and wrench, rolled sleeves, wrist cuffs ---------------------
+# ---- the body: belt over the coat, pouch, rolled sleeves, wrist cuffs -------------------------------
 
 #: Per view: the belt's span across the coat (x0, x1, rel. the waist) and where its
 #: buckle is (None: not seen), and the side of the hip the pouch hangs on.
@@ -184,23 +184,11 @@ def belt(c, view):
 
 
 def pouch(c, view, at=(0.0, 0.0)):
-    """Her tool pouch on the belt at the near hip, tools showing, the wrench beside it;
-    ``at`` is the near hip from the group's anchor."""
+    """Draw the tool pouch at the near hip, relative to the group's anchor."""
     x = POUCH_X[view] + at[0]
     top = -24 + at[1]
-    out = []
-    # the wrench, behind the pouch: steel, the grip wrapped red, a slot that glows
-    if not view.startswith("back"):
-        wx = x + 11
-        jaw = path([(wx - 4, top - 13), (wx - 5.5, top - 20, "c"), (wx - 1.5, top - 17), (wx + 1.5, top - 17), (wx + 5.5, top - 20, "c"),
-                    (wx + 4, top - 13), (wx + 2, top - 10), (wx - 2, top - 10)])
-        shaft = rect(wx, top + 3, 4.2, 26)
-        out += inked(shaft, c["steel"], c["ink"], 1.6) + inked(jaw, c["steel"], c["ink"], 1.6)
-        out.append(el(rect(wx, top - 3, 1.4, 7), c["glow"]))
-        out += inked(rect(wx, top + 12, 5.0, 9), c["wrap"], c["ink"], 1.2)
-        out.append(el(path([(wx - 2.2, top + 9), (wx + 2.2, top + 11), (wx - 2.2, top + 13), (wx + 2.2, top + 15)], closed=False), "none", c["band_dark"], 0.9))
     # tools out of the top: a screwdriver and a pencil
-    out += inked(rect(x - 3, top - 4, 2.6, 9, -8), c["band"], c["ink"], 1.1)
+    out = inked(rect(x - 3, top - 4, 2.6, 9, -8), c["band"], c["ink"], 1.1)
     out += inked(rect(x + 3, top - 3, 2.2, 8, 6), c["brass"], c["ink"], 1.1)
     body = path([(x - 8, top, "c"), (x + 8, top, "c"), (x + 8.5, top + 17), (x + 6, top + 20, "c"), (x - 6, top + 20, "c"), (x - 8.5, top + 17)])
     out += inked(body, c["leather_light"], c["ink"], W * 0.6)
@@ -317,7 +305,7 @@ LOOKS["fia_touched"] = dict(LOOKS["fia"], streaked=True, touched=True, creep="#1
 LOOKS["fia_void"] = dict(
     LOOKS["fia"], void=True, streaked=True, ink="#050505", hair="#f2f2f2", hair_dark="#9a9a9a", hair_light="#ffffff", streak="#ffffff",
     streak_shade="#a0a0a0", cuff="#0b0b0b", cuff_dark="#3a3a3a", leather="#0b0b0b", leather_dark="#000000", leather_light="#262626",
-    brass="#f4f4f4", steel="#e6e6e6", steel_dark="#8a8a8a", steel_light="#ffffff", wrap="#0b0b0b", glow="#ffffff", band="#0b0b0b",
+    brass="#f4f4f4", steel="#e6e6e6", steel_dark="#8a8a8a", steel_light="#ffffff", band="#0b0b0b",
     band_dark="#000000", band_light="#8e8e8e", white="#f6f6f6",
 )
 #: The void's outline on its black pieces: white, as the family's ink.
@@ -639,20 +627,6 @@ def mechanic_coat(c, view):
     return out
 
 
-def mechanic_gear(c, view, at):
-    # Reuse the same belt and pouch construction. A larger open-ended wrench
-    # is visible above the pouch even at gameplay scale.
-    out = belt(c, view) + pouch(c, view, at)
-    if not view.startswith('back'):
-        x = POUCH_X[view] + at[0] + 11
-        y = -24 + at[1] - 16
-        jaw = path([(x-5,y+4),(x-7,y-6,'c'),(x-2,y-4),(x-1.8,y+0.5),
-                    (x+1.8,y+0.5),(x+2,y-4),(x+7,y-6,'c'),(x+5,y+4),(x+2.6,y+7),(x-2.6,y+7)])
-        out += inked(jaw,c['steel'],c['ink'],1.6)
-        out.append(el(path([(x-5.4,y-4),(x-3.5,y+2)],closed=False),'none',c['steel_light'],1.4))
-    return out
-
-
 def coat_sections(fig, view, waist, side):
     """Project the same split canvas duster in every view.
 
@@ -859,10 +833,8 @@ def write(look: str) -> Path:
             gs.append(group("head", "over", "neck", "head head", J["neck"], marks))
         # The pouch hangs from the belt, so it is drawn with it, over the coat.
         hip_at = tuple(J["near_hip"][k] - J["waist"][k] for k in range(2))
-        if c.get("void"):
-            coat_detail = belt(c, key) + pouch(c, key, hip_at)
-        else:
-            coat_detail = mechanic_coat(c, key) + mechanic_gear(c, key, hip_at)
+        coat_detail = [] if c.get("void") else mechanic_coat(c, key)
+        coat_detail += belt(c, key) + pouch(c, key, hip_at)
         gs.append(group("torso__outer", "over", "waist", "trunk trunk", J["waist"], coat_detail))
         gs += coat_groups(c, fig, dv, J)
         if c.get("touched"):
