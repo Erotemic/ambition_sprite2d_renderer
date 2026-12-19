@@ -363,11 +363,26 @@ def fighter_library(fig):
          (6,launch_follow),(10,launch_float),(15,hover)],'ability')
     # Match the shared dash's ten frames to its 400 ms move.
     clips['dash_attack']=replace(clips['dash_attack'],ms=40)
-    # The low tilt and Collar have different move clocks. Keep their
-    # familiar grounded low-strike geometry, with independent recovery.
     down_ready,down_load,down_hit,down_follow,down_end = [p for _,p in clips['attack_down'].keys]
-    clips['attack_down']=attack_clip('attack_down',12,24,
-        [(0,down_ready),(1,down_load),(3,down_hit),(4,down_hit),(6,down_follow),(11,down_end)])
+    # Keep both feet in place. Turn over the lead foot as the hand sweeps
+    # through the close contact at 83 ms and the far contact at 117 ms.
+    def sweep(weight, lean, reach, down, depth, toe):
+        return kit.braced(front=.30, rear=-.30, spread=.09, weight=weight,
+            drop=.21, lean=lean, head=(-.55*lean, 0), front_toe=toe, rear_toe=-12,
+            rh=kit.hand(right, reach, down, depth, pole=(.62,.53,-.39), wrist=-14),
+            lh=kit.hand(left, .36-.62*weight, .15, .27, pole=(.60,.60,-.43)),
+            open_right=1., face='determined')
+
+    sweep_load = sweep(.35, -7, -.22, .48, .17, 2)
+    sweep_close = sweep(.57, 12, .49, .54, .29, 13)
+    sweep_turn = sweep(.65, 16, .71, .52, .18, 19)
+    sweep_far = sweep(.73, 21, .89, .47, .08, 26)
+    sweep_exit = sweep(.69, 18, .77, .32, .13, 22)
+    clips['attack_down'] = attack_clip('attack_down', 12, 24, [
+        (0, guard), (2, sweep_load), (3, sweep_close), (4, sweep_turn), (5, sweep_far),
+        (6, sweep_far), (7, sweep_exit), (11, guard),
+    ])
+
     clips['fia_collar']=attack_clip('fia_collar',16,33,
         [(0,down_ready),(1,down_load),(3,down_hit),(5,down_hit),(7,down_follow),(10,down_follow),(15,down_end)],'special')
     # Kickstand: the existing double-handed slam must reach its low

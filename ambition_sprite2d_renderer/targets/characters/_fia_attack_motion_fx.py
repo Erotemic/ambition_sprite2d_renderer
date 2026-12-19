@@ -132,7 +132,7 @@ def _gather(fx,cfg,state,axis,half,joint_index,*,red=False):
         fx.ribbon(pts,[.18+1.1*math.sin(math.pi*k/24) for k in range(25)],WHITE,a)
     # Incoming fragments travel from the outside toward the grip/ankle.
     # Their endpoints get nearer on each sampled anticipation frame.
-    number=3 if weight>=1.25 else 2
+    number=5 if weight>=1.25 else 3
     for j in range(number):
         theta=math.tau*j/number+.52*math.sin(j*2.7)+spin*.56
         u,v=math.cos(theta),math.sin(theta)
@@ -198,7 +198,8 @@ def compose(frame,sheet,animation,index,count):
             fx.ribbon(pts,[.3+1.15*math.sin(math.pi*k/24) for k in range(25)],WHITE,a)
             if travel>2. and f<=max(cfg.peaks)+.5 and (ax-bx)*fallback[0]+(ay-by)*fallback[1]>0.:
                 length=min(30.,travel*.92)
-                blade(fx,[P(-length,0.),P(-length*.48,-3.4),P(-1.,-2.7)],[.08,1.8,.08],.78*a)
+                for off in (-4.8,4.8):
+                    blade(fx,[P(-length,off*.6),P(-length*.48,off),P(-1.,off*.8)],[.08,2.25,.08],.9*a)
             for k,side in enumerate((-1,1)):
                 facet(fx,P(10.+3*k,side*(radius+3)),math.atan2(dy,dx)+side*.32,7.,1.5,.84*a,hollow=True)
             if cfg.strength>1.25 and f<=cfg.start+1:

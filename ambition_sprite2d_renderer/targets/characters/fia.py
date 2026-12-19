@@ -484,7 +484,7 @@ class FiaPoseSheet(RiggedCharacter):
         return attack_motion_fx.compose(frame,self,animation,frame_idx,frame_count) if attack_fx else frame
 
     def render_frame(self, animation, frame_idx, frame_count):
-        return self.preview_frame(animation, frame_idx, frame_count, aura=False)
+        return self.preview_frame(animation, frame_idx, frame_count)
 
 
 class FiaSheet(FiaPoseSheet):
@@ -673,6 +673,7 @@ FIA_REAR_ROWS = {"idle_back": "back_3q", "walk_away": "back_3q",
 # Normalized keys preserve the move clock and use existing view selection
 # for both the visible limb and its attached Void energy.
 FIA_PIVOTS = {
+    "attack_down": ((0.,45.),(.23,45.),(.44,90.),(.60,90.),(.80,45.),(1.,45.)),
     "dash_attack": ((0.,90.),(.15,45.),(.30,90.),(.48,90.),(.68,45.),(1.,45.)),
     "air_neutral": ((0.,45.),(.06,45.),(.13,90.),(.32,90.),(.45,45.),(1.,45.)),
     "air_back": ((0.,45.),(.22,45.),(.33,90.),(.65,90.),(.84,45.),(1.,45.)),
