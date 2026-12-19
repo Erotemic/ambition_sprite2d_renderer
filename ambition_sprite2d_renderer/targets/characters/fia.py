@@ -451,20 +451,20 @@ class FiaPoseSheet(RiggedCharacter):
         super().__init__(rigs, rows, mirrored)
         self.target=target
 
-    def _frame(self, animation, frame_idx, frame_count, *, figure_mirrored):
+    def _frame(self, animation, frame_idx, frame_count, *, figure_mirrored, raster_input=False):
         cycle = FIA_COMPOSED.get(animation)
         if cycle is None:
             return super()._frame(animation, frame_idx, frame_count,
-                                  figure_mirrored=figure_mirrored)
+                                  figure_mirrored=figure_mirrored, raster_input=raster_input)
         docs, other = ((self.mirrored_docs, self.docs) if figure_mirrored
                        else (self.docs, self.mirrored_docs or self.docs))
         view, left = cycle[int(frame_idx) % len(cycle)]
         doc = (other if left else docs)[view]
-        im = doc.render_frame("idle", 0, int(doc.clips["idle"]["frames"]))
+        im = doc.render_frame("idle", 0, int(doc.clips["idle"]["frames"]), raster_input=raster_input)
         return rigdoc.mirrored_canvas(im) if left else im
 
-    def body_frame(self, animation, frame_idx, frame_count):
-        return super().render_frame(animation, frame_idx, frame_count)
+    def body_frame(self, animation, frame_idx, frame_count, *, raster_input=False):
+        return super().render_frame(animation, frame_idx, frame_count, raster_input=raster_input)
 
     def pose_anchors(self, animation, frame_idx, frame_count):
         return attack_motion_fx.pose_anchors(self, animation, frame_idx, frame_count)
@@ -478,8 +478,12 @@ class FiaPoseSheet(RiggedCharacter):
         # only while its frames are exactly those parts.
         if self.target in NO_TRANSFORM_ROW and base in FIA_COMPOSED:
             level = 0.
-        frame=void_fx.compose(body,(frame_idx/max(1,frame_count))%1.,level,
-                              amount=void_fx.row_amount(base,frame_idx,frame_count),
+        amount=void_fx.row_amount(base,frame_idx,frame_count)
+        mask=None
+        if level > 0. and amount > .001 and not rigdoc.PAINTING:
+            mask=self.body_frame(animation,frame_idx,frame_count,raster_input=True)
+        frame=void_fx.compose(body,(frame_idx/max(1,frame_count))%1.,level,amount=amount,mask=mask,
+                              surge=attack_motion_fx.release_surge(base,frame_idx,frame_count),
                               mirrored=animation!=base)
         return attack_motion_fx.compose(frame,self,animation,frame_idx,frame_count) if attack_fx else frame
 
@@ -525,15 +529,16 @@ class FiaSheet(FiaPoseSheet):
             out[MIRRORED_ROW.format("transform")] = "transform"
         return out
 
-    def _body(self, changed: int, mirrored: bool = False, frame_idx: int = 0) -> Image.Image:
+    def _body(self, changed: int, mirrored: bool = False, frame_idx: int = 0,
+              *, raster_input: bool = False) -> Image.Image:
         doc = self.mirrored_transform if mirrored else self.transform
         if doc is None:
             raise ValueError("Missing mirrored transformation rig")
         doc.data["features"] = stage_features(changed, self.order)
         if 'form_stance' in doc.clips:
-            return doc.render_frame('form_stance',frame_idx,TRANSFORM_FRAMES)
+            return doc.render_frame('form_stance',frame_idx,TRANSFORM_FRAMES,raster_input=raster_input)
         pose = doc.clips[TRANSFORM_POSE]
-        return doc.render_frame(TRANSFORM_POSE, 0, int(pose["frames"]))
+        return doc.render_frame(TRANSFORM_POSE, 0, int(pose["frames"]), raster_input=raster_input)
 
     def render_frame(self, animation: str, frame_idx: int, frame_count: int):
         mirrored = animation == MIRRORED_ROW.format("transform")
@@ -550,9 +555,11 @@ class FiaSheet(FiaPoseSheet):
         else:
             changed = changed_regions(u)
         body = self._body(changed, mirrored, frame_idx % TRANSFORM_FRAMES)
+        mask = body if rigdoc.PAINTING else self._body(changed, mirrored, frame_idx % TRANSFORM_FRAMES,
+                                                     raster_input=True)
         key = (mirrored, changed, frame_idx % TRANSFORM_FRAMES)
         if key not in self._sil:
-            self._sil[key] = Silhouette(body)
+            self._sil[key] = Silhouette(mask)
         sil = self._sil[key]
         back, front = swirl_layers(sil, body.size, u, self.strength)
         canvas = Image.new("RGBA", body.size, (0, 0, 0, 0))
@@ -560,7 +567,7 @@ class FiaSheet(FiaPoseSheet):
         rigdoc.composite_canvas(canvas, body, (0, 0))
         filled, amount = shroud_reach(u)
         if filled > 0.0 and amount > 0.01:
-            rigdoc.composite_layer(canvas, shroud(sil, body, filled, amount), (0, 0), name="swirl_shroud")
+            rigdoc.composite_layer(canvas, shroud(sil, mask, filled, amount), (0, 0), name="swirl_shroud")
         rigdoc.composite_layer(canvas, front, (0, 0), name="swirl_front")
         # Aura is a separate composited layer. Ease from the source level to
         # the destination after/before the shroud, rather than popping it on
@@ -575,7 +582,7 @@ class FiaSheet(FiaPoseSheet):
                 level, amount = dest, smoothstep_between(.68,1.,t)
             else:
                 level, amount = source+(dest-source)*smoothstep_between(.48,.91,t), 1.
-            back,front=void_fx.field(body,t,level,amount=amount)
+            back,front=void_fx.field(mask,t,level,amount=amount)
             rigdoc.composite_layer(canvas_out,back,name='void_field_back')
             rigdoc.composite_canvas(canvas_out,canvas)
             rigdoc.composite_layer(canvas_out,front,name='void_field_front')
@@ -673,7 +680,7 @@ FIA_REAR_ROWS = {"idle_back": "back_3q", "walk_away": "back_3q",
 # Normalized keys preserve the move clock and use existing view selection
 # for both the visible limb and its attached Void energy.
 FIA_PIVOTS = {
-    "attack_down": ((0.,45.),(.23,45.),(.44,90.),(.60,90.),(.80,45.),(1.,45.)),
+    "attack_down": ((0.,45.),(.20,45.),(.41,90.),(.51,90.),(.72,135.),(.89,45.),(1.,45.)),
     "dash_attack": ((0.,90.),(.15,45.),(.30,90.),(.48,90.),(.68,45.),(1.,45.)),
     "air_neutral": ((0.,45.),(.06,45.),(.13,90.),(.32,90.),(.45,45.),(1.,45.)),
     "air_back": ((0.,45.),(.22,45.),(.33,90.),(.65,90.),(.84,45.),(1.,45.)),

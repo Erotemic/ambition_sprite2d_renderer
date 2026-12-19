@@ -28,7 +28,7 @@ def _arc(a,b,c,d,n=24):
                   for k in range(2)) for t in (j/n for j in range(n+1))]
 
 
-def field(body, phase, level, *, amount=1., mirrored=False):
+def field(body, phase, level, *, amount=1., mirrored=False, surge=0.):
     """Return back glow and front fragments at this phase.
 
     The frame bounds are deliberate safety limits, not clipping planes for
@@ -43,7 +43,7 @@ def field(body, phase, level, *, amount=1., mirrored=False):
     cx=(x0+x1)*.5
     ground=min(h-10.,y1-3.)
     H=max(110., min(245.,y1-y0))
-    top=max(12.,y0-(25. if level<1.2 else 55.))
+    top=max(12.,y0-(25. if level<1.2 else 55.)-22.*surge)
     half=max(27.,min(59.,(x1-x0)*.5))
     K=2
     back=Image.new('RGBA',(w*K,h*K));front=Image.new('RGBA',back.size)
@@ -68,7 +68,7 @@ def field(body, phase, level, *, amount=1., mirrored=False):
             f=(i+.5)/count
             foot=ground-H*(.04+.15*i/count+.11*(i%3)+(.07 if side<0 else 0.))
             reach=(.40,.71,.94,.55,.83,1.08,.69,.96)[i]
-            reach*=.88 if side<0 else 1.0
+            reach*=(.88 if side<0 else 1.0)*(1.+.22*surge)
             tip_y=max(top,foot-H*reach+10*math.sin(a))
             spread=half*(.64+.36*f)+7+9*level
             base=bound(cx+side*(half*.16+6+6*i/count))
@@ -78,14 +78,15 @@ def field(body, phase, level, *, amount=1., mirrored=False):
             p0=(base,foot);p3=(tip,tip_y)
             spine=_arc(p0,(bound(base+bend*1.8),foot-H*.18),
                        (bound(tip+bend*.60),tip_y+H*.26),p3)
-            width=(4.5+6.8*(1-f))*level*(.84+.16*math.sin(a))
+            width=(4.5+6.8*(1-f))*level*(.84+.16*math.sin(a))*(1.+.28*surge)
             left=[];right=[]
             for j,(x,y) in enumerate(spine):
                 t=j/(len(spine)-1)
                 thick=width*(math.sin(math.pi*t)**.78)*(1-.46*t)
                 left.append((x-thick,y));right.append((x+thick*.78,y))
             pts=left+right[::-1]
-            poly(bd,pts,245,105+25*(i%3) if level<1.2 else 190+18*(i%3))
+            light=105+25*(i%3) if level<1.2 else 190+18*(i%3)
+            poly(bd,pts,245,light+35*surge)
             if i%3!=1:
                 core=[];rev=[]
                 for j,(x,y) in enumerate(spine):
@@ -164,9 +165,10 @@ def field(body, phase, level, *, amount=1., mirrored=False):
     return light,front
 
 
-def compose(body, phase, level, *, amount=1., mirrored=False):
+def compose(body, phase, level, *, amount=1., mirrored=False, surge=0., mask=None):
     if level<=0 or amount<=.001:return body
-    back,front=field(body,phase,level,amount=amount,mirrored=mirrored)
+    back,front=field(body if mask is None else mask,phase,level,amount=amount+.12*surge,
+                    mirrored=mirrored,surge=surge)
     canvas=Image.new('RGBA',body.size)
     rigdoc.composite_layer(canvas,back,name='void_field_back')
     rigdoc.composite_canvas(canvas,body)

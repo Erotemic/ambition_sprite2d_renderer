@@ -366,21 +366,23 @@ def fighter_library(fig):
     down_ready,down_load,down_hit,down_follow,down_end = [p for _,p in clips['attack_down'].keys]
     # Keep both feet in place. Turn over the lead foot as the hand sweeps
     # through the close contact at 83 ms and the far contact at 117 ms.
-    def sweep(weight, lean, reach, down, depth, toe):
+    def sweep(weight, drop, lean, turn, reach, down, depth, rear_toe, rear_lift):
         return kit.braced(front=.30, rear=-.30, spread=.09, weight=weight,
-            drop=.21, lean=lean, head=(-.55*lean, 0), front_toe=toe, rear_toe=-12,
+            drop=drop, lean=lean, side=turn, head=(-.65*lean, 0),
+            front_toe=8, rear_toe=rear_toe, rear_lift=rear_lift,
             rh=kit.hand(right, reach, down, depth, pole=(.62,.53,-.39), wrist=-14),
-            lh=kit.hand(left, .36-.62*weight, .15, .27, pole=(.60,.60,-.43)),
+            lh=kit.hand(left, .64-weight, .12, .26, pole=(.60,.60,-.43)),
             open_right=1., face='determined')
 
-    sweep_load = sweep(.35, -7, -.22, .48, .17, 2)
-    sweep_close = sweep(.57, 12, .49, .54, .29, 13)
-    sweep_turn = sweep(.65, 16, .71, .52, .18, 19)
-    sweep_far = sweep(.73, 21, .89, .47, .08, 26)
-    sweep_exit = sweep(.69, 18, .77, .32, .13, 22)
+    sweep_load = sweep(.27, .13, -10, -13, -.27, .20, .25, -19, 0.)
+    sweep_close = sweep(.55, .16, 13, 4, .43, .61, .32, -4, .03)
+    sweep_turn = sweep(.67, .15, 17, 10, .68, .58, .22, 6, .04)
+    sweep_far = sweep(.76, .14, 20, 14, .90, .52, .06, 14, .05)
+    sweep_exit = sweep(.77, .13, 13, 15, .53, .30, -.23, 18, .045)
+    sweep_recover = sweep(.57, .10, 8, 3, .35, .10, .05, -4, .01)
     clips['attack_down'] = attack_clip('attack_down', 12, 24, [
         (0, guard), (2, sweep_load), (3, sweep_close), (4, sweep_turn), (5, sweep_far),
-        (6, sweep_far), (7, sweep_exit), (11, guard),
+        (6, sweep_far), (8, sweep_exit), (10, sweep_recover), (11, guard),
     ])
 
     clips['fia_collar']=attack_clip('fia_collar',16,33,

@@ -397,15 +397,18 @@ class RiggedCharacter:
         """Each left-facing twin row's row (empty for a symmetric character)."""
         return dict(self.publication.mirror_of)
 
-    def render_frame(self, animation: str, frame_idx: int | float, frame_count: int) -> Image.Image:
+    def render_frame(self, animation: str, frame_idx: int | float, frame_count: int,
+                     *, raster_input: bool = False) -> Image.Image:
         twin = self.publication.mirror_of.get(animation)
         if twin is not None:
             # Through the seam, so a part flipbook records the mirror as
             # mirrored parts, not the view as one picture.
-            return rigdoc.mirrored_canvas(self._frame(twin, frame_idx, frame_count, figure_mirrored=True))
-        return self._frame(animation, frame_idx, frame_count, figure_mirrored=False)
+            return rigdoc.mirrored_canvas(self._frame(twin, frame_idx, frame_count, figure_mirrored=True,
+                                                     raster_input=raster_input))
+        return self._frame(animation, frame_idx, frame_count, figure_mirrored=False, raster_input=raster_input)
 
-    def _frame(self, animation: str, frame_idx: int | float, frame_count: int, *, figure_mirrored: bool) -> Image.Image:
+    def _frame(self, animation: str, frame_idx: int | float, frame_count: int, *, figure_mirrored: bool,
+               raster_input: bool = False) -> Image.Image:
         """A frame of ``animation`` facing right, of the figure or (with
         ``figure_mirrored``) of its mirror image."""
         docs, other = (self.mirrored_docs, self.docs) if figure_mirrored else (self.docs, self.mirrored_docs or self.docs)
@@ -413,9 +416,11 @@ class RiggedCharacter:
             view, left = COMPOSED[animation][frame_idx % len(COMPOSED[animation])]
             if left:
                 # A left view: the other figure's right view, flipped.
-                im = other[view].render_frame("idle", 0, int(other[view].clips["idle"]["frames"]))
+                im = other[view].render_frame("idle", 0, int(other[view].clips["idle"]["frames"]),
+                                              raster_input=raster_input)
                 return rigdoc.mirrored_canvas(im)
-            return docs[view].render_frame("idle", 0, int(docs[view].clips["idle"]["frames"]))
+            return docs[view].render_frame("idle", 0, int(docs[view].clips["idle"]["frames"]),
+                                           raster_input=raster_input)
         default = self.views[animation]
         base = docs[default]
         t = base.frame_time(animation, frame_idx, frame_count)
@@ -425,10 +430,10 @@ class RiggedCharacter:
             chosen=other if left else docs
             if key not in chosen or animation not in chosen[key].clips:
                 raise ValueError(f'{animation}: missing facing-cycle rig {key}')
-            im=chosen[key].render_frame(animation,frame_idx,frame_count)
+            im=chosen[key].render_frame(animation,frame_idx,frame_count,raster_input=raster_input)
             return rigdoc.mirrored_canvas(im) if left else im
         key = view_at(base.clips[animation], t, default, [k for k, doc in docs.items() if animation in doc.clips])
-        return docs[key].render_frame(animation, frame_idx, frame_count)
+        return docs[key].render_frame(animation, frame_idx, frame_count, raster_input=raster_input)
 
 
 def write_idle_canonical(target: str, spec: CharacterSpec, out_dir: Path, *, clips=None,

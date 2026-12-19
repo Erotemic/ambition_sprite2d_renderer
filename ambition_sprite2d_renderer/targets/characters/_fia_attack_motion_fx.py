@@ -41,7 +41,7 @@ CONTACTS = {
     'smash_forward': Contact(15,7,10,(7,8),('near_grip',),((1.,0.),),1.40,'punch',1.55),
     'special': Contact(20,7,10,(7,8),('near_grip',),((1.,0.),),1.50,'punch',1.72),
     'air_forward': Contact(10,3,5,(3,4),('near_grip',),((1.,.12),),1.00,'punch',1.0),
-    'attack_down': Contact(12,3,6,(3,4),('near_grip',),((1.,.55),),.85,'palm',.82),
+    'attack_down': Contact(12,3,6,(3,5),('near_grip',),((1.,.55),),.85,'sweep',.82),
     'fia_collar': Contact(16,3,7,(3,5),('near_grip',),((1.,.45),),1.12,'punch',1.12),
     'smash_down': Contact(20,6,9,(6,7),('near_grip','far_grip'),((0.,1.),(0.,1.)),1.32,'palm',1.35),
     'fia_rising_palm': Contact(12,3,7,(3,4),('near_grip',),((0.,-1.),),1.,'palm'),
@@ -60,6 +60,8 @@ def phase_state(animation,index,count):
     if cfg is None:return {'phase':'none','amount':0.}
     f=index*(cfg.count-1)/max(1,count-1)
     if f<cfg.start:
+        if cfg.kind == 'sweep':
+            return {'phase':'none','amount':0.}
         # Reach full compression on the last anticipation pose. A pinned
         # smash charge holds a visible loaded field at its authored frame.
         p=max(0.,min(1.,f/max(1.,cfg.start-1.)))
@@ -70,6 +72,15 @@ def phase_state(animation,index,count):
     a*=1-smoothstep(max(0.,min(1.,f-cfg.last)))
     return {'phase':'release' if f<=max(cfg.peaks)+.5 else 'decay','amount':a*cfg.strength,'frame':f}
 
+
+def release_surge(animation, index, count):
+    """Time the body field to the release of an authored heavy strike."""
+    contact = CONTACTS.get(animation)
+    if contact is None or contact.strength < 1.25 or contact.charge < 1.25:
+        return 0.
+    frame = index * (contact.count - 1) / max(1, count - 1)
+    age = frame - contact.start
+    return smoothstep((age + .5) / .75) * (1. - smoothstep((age - .55) / 3.4))
 
 
 @lru_cache(maxsize=512)
@@ -152,6 +163,31 @@ def _gather(fx,cfg,state,axis,half,joint_index,*,red=False):
             fx.ribbon(pts,[.2+1.2*math.sin(math.pi*k/24) for k in range(25)],WHITE,.75*a*q)
 
 
+def _sweep_arc(frame, sheet, animation, index, count, cfg, amount, red):
+    joint = cfg.joints[0]
+    # Start at the end of the wind-up. Follow the hand up to this frame.
+    span = (count - 1) / (cfg.count - 1)
+    tail = max((cfg.start - 1) * span, index - 2.2 * span)
+    points = [pose_anchors(sheet, animation, tail + (index - tail) * n / 12, count)[joint]
+              for n in range(13)]
+    scale = frame.width / 384.
+    if math.dist(points[0], points[-1]) < 2.5 * scale:
+        return
+    xs, ys = zip(*points)
+    left = max(4, math.floor(min(xs) - 8 * scale))
+    top = max(4, math.floor(min(ys) - 8 * scale))
+    right = min(frame.width - 4, math.ceil(max(xs) + 8 * scale))
+    bottom = min(frame.height - 4, math.ceil(max(ys) + 8 * scale))
+    if left >= right or top >= bottom:
+        return
+    path = [(x - left, y - top) for x, y in points]
+    widths = [scale * (.45 + 5.5 * math.sin(math.pi * n / 12)**.8) for n in range(13)]
+    fx = Effect((right - left, bottom - top), scale=2)
+    fx.ribbon(path, widths, RED if red else BLACK, amount,
+              core=HOT_RED if red else WHITE, core_ratio=.42)
+    rigdoc.composite_layer(frame, fx.finish(), (left, top), name='fia_sweep_arc')
+
+
 def compose(frame,sheet,animation,index,count):
     base=sheet.publication.mirror_of.get(animation,animation)
     cfg=CONTACTS.get(base)
@@ -159,6 +195,9 @@ def compose(frame,sheet,animation,index,count):
     state=phase_state(base,index,count)
     if state['phase']=='none':return frame
     red=sheet.target=='fia'
+    if cfg.kind == 'sweep':
+        _sweep_arc(frame, sheet, animation, index, count, cfg, state['amount'], red)
+        return frame
     f=state['frame'];gather=state['phase'] in ('gather','compress')
     now=pose_anchors(sheet,animation,index,count)
     past=pose_anchors(sheet,animation,max(0,index-1),count) if not gather else now
