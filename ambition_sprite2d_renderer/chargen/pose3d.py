@@ -684,6 +684,8 @@ class ViewSolver:
                         channel=f'{depth}_{shape}_vis'
                         if channel in self.opacity_channels:
                             out[channel]=0.
+        if "wrench_vis" in self.opacity_channels:
+            extra["wrench_vis"] = extra.get("wrench_vis", 0.0) * out.get("near_hand_vis", 1.0)
         if "inventor_spark_vis" in self.opacity_channels:
             extra["inventor_spark_vis"] = (extra.get("inventor_spark_vis", 0.0)
                                            * out.get("near_hand_open_vis", 0.0))

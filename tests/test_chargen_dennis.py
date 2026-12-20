@@ -41,7 +41,7 @@ def test_resident_rig_carries_wrench_on_the_animated_grip(tmp_path):
         parts = {part["name"]: part for part in doc.parts}
         assert {"near_hand_open", "far_hand_open", "near_hand", "far_hand"} <= parts.keys()
         assert parts["wrench"]["bone"] == parts["near_hand"]["bone"] == "near_grip"
-        assert parts["wrench"]["opacity_channel"] == parts["near_hand"]["opacity_channel"]
+        assert parts["wrench"]["opacity_channel"] == "wrench_vis"
         assert parts["wrench"]["pivot"] == parts["near_hand"]["pivot"]
     # The three contacts extend the intended limb in front of the body.
     for clip, joint, phase in (("jab_2", "far_grip", .45),

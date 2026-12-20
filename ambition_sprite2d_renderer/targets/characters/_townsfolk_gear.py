@@ -293,8 +293,7 @@ def workshop_wrench(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
 
     parts = workshop_wrench_parts(ctx, metal="#b2b1ad", wrap="#655044",
                                   ring_fill="#333039", size=0.80)
-    # An open-hand gesture must not leave a tool floating at its socket.
-    parts = [replace(p, opacity="near_hand_vis", opacity_default=1) for p in parts]
+    parts = [replace(p, opacity="wrench_vis", opacity_default=0) for p in parts]
     return _over(parts, zmap, "near_arm_hand", -0.2)
 
 

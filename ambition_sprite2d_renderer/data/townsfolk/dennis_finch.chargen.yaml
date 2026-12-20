@@ -94,6 +94,7 @@ game:
     and defends his lab with practical, grounded strikes.'
   rows: townsfolk
   extra_rows:
+  - injured
   - jab_2
   - jab_3
   - item_swing

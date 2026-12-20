@@ -169,6 +169,23 @@ def _instrument_library(figure, game: dict):
     library = build_library(figure, game.get("grip", "blade"))
     if set(publication_rows(game)).intersection(PERFORMANCE_ROWS):
         library.update(band_clips(figure, {}))
+    if "workshop_wrench" in game.get("gear", []):
+        from dataclasses import replace
+        from ambition_sprite2d_renderer.chargen.motion import Kit, _even
+
+        k = Kit(figure)
+        brace = k.crouch(0.32, lean=44, head=(14, 0), face="pained",
+                         rh=k.hand("right", -0.52, 0.85, 0.1),
+                         lh=k.hand("left", 0.16, 0.36, -0.12),
+                         rf=k.foot("right", 0.36, 0), lf=k.foot("left", -0.4, 0, toe=-54))
+        down = k.lying(face_up=False, blink=1.0)
+        library["injured"] = replace(library["crouch"], name="injured", keys=_even([brace, brace]))
+        library["death"] = replace(library["death"], keys=_even([brace, k.crouch(0.36, lean=65, face="pained"), down, down]))
+        library["death_idle"] = replace(library["death_idle"], keys=_even([down, down]))
+        for name, clip in library.items():
+            if name.startswith(("fight_", "jab", "attack_", "smash_", "air_", "special_", "dash_attack")):
+                keys = [(t, replace(pose, extra={**pose.extra, "wrench_vis": 1.0})) for t, pose in clip.keys]
+                library[name] = replace(clip, keys=keys)
     return library
 
 
@@ -183,7 +200,7 @@ def write_resident(spec: CharacterSpec, game: dict, out_dir: Path):
     from ._band_instruments import PERFORMANCE_ROWS
 
     with _resident_rig_options(game) as options:
-        library = _instrument_library(build(spec), game) if set(publication_rows(game)).intersection(PERFORMANCE_ROWS) else None
+        library = _instrument_library(build(spec), game) if "workshop_wrench" in game.get("gear", []) or set(publication_rows(game)).intersection(PERFORMANCE_ROWS) else None
         return write_character(spec, out_dir, rows=publication_rows(game), library=library, **options)
 
 
