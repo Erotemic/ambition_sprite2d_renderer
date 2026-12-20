@@ -661,14 +661,21 @@ def barn_door(c, _):
 
 
 def barn_jamb(c, _):
-    for x in (1, 55):
-        wood_board(c, x, 1, x+7, 126, (107,70,50))
-    wood_board(c, 0, 1, 62, 10, (106,68,43))
-    for x in (6, 56):
-        oval(c,x,8,1.2,1.2,IRON_BROWN)
-        for y in (23,108):
-            rect(c,x-2,y,x+3,y+8,(65,65,55))
-            oval(c,x,y+3,1.2,1.2,(164,153,115))
+    """Seat the 24 px door between the inner posts of the 64 px frame."""
+    for x in (5, 43):
+        wood_board(c, x, 5, x+16, 128, (92,59,43))
+        wood_board(c, x+3, 5, x+13, 128, (127,82,53))
+        line(c, [(x+5,16),(x+5,116)], .9, (169,114,68))
+        for y in (26, 101, 121):
+            rect(c,x-1,y,x+17,y+6,IRON_BROWN)
+            line(c, [(x,y),(x+16,y)], .9, (134,128,99))
+            for dx in (2,14):
+                oval(c,x+dx,y+3,1.2,1.2,(190,157,103))
+    wood_board(c, 0, 1, 64, 12, (110,69,44))
+    wood_board(c, 3, 12, 61, 16, (77,48,35))
+    for x in (9, 17, 47, 55):
+        oval(c,x,6,1.6,1.6,IRON_BROWN)
+        oval(c,x,5.6,.85,.85,(181,149,95))
 
 
 def tasting_sign(c, _):
