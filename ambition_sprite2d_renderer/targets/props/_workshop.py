@@ -198,18 +198,16 @@ def barn(c, _k):
             p.ring(x+11, y, 4, .8, scale(tone, .75))
             p.ellipse(x+11, y, 1.6, 4, scale(tone, .7))
 
-    for x, ridge in ((94, 57), (469, 26), (945, 73)):
+    for x in (94, 469, 945):
         y, w, h = 96, 152, 110
         p.rect(x-7, y-7, x+w+7, y+h+7, dark)
-        for i in range(h):
-            p.rect(x, y+i, x+w, y+i+1, (166+i//2, 202+i//4, 204-i//6))
-        p.poly([(x, y+79), (x+ridge,y+41), (x+91,y+68), (x+129,y+72-ridge*.4), (x+w,y+56),
-                (x+w,y+h), (x,y+h)], (124,157,153))
-        for i in range(18):
-            a = x+4+i*8.4
-            p.poly([(a-4,y+h), (a, y+rng.randint(65,101)), (a+4,y+h)], (82,119,102))
-        for a in (x+6, x+82):
-            p.poly([(a, y), (a+14,y), (a-5,y+39)], (223,235,217))
+        # The valley shows through the glass. The frame and braces stay on the wall.
+        panel.paste((185, 224, 228, 35), tuple(round(v) for v in
+                    (p._x(x), p._y(y), p._x(x+w), p._y(y+h))))
+        for a in (x+12, x+88):
+            p.poly([(a, y), (a+9,y), (a-9,y+45)], (246,248,229,52))
+        p.rect(x,y,x+w,y+4,(45,32,23,86))
+        p.rect(x,y+h-2,x+w,y+h,(251,217,162,150))
         for a in (x+38, x+76, x+114):
             p.rect(a-2,y,a+2,y+h,oak)
         p.rect(x,y+52,x+w,y+57,oak)
@@ -242,7 +240,8 @@ def barn(c, _k):
         p.ellipse(x,y-r-3,3,3,IRON)
     c.rgb[:] = np.asarray(panel)[:,:,:3]
     # The opening starts under the near jamb. Leave the yard visible through it.
-    c.alpha[:] = (c.x < 1306) | (c.y < 236)
+    c.alpha[:] = np.asarray(panel)[:, :, 3] / 255.0
+    c.alpha[(c.x >= 1306) & (c.y >= 236)] = 0
     # Shade the eaves and the lower wall behind the actors.
     c.tone(np.clip((c.y-197)/141, 0, 1), -.32)
     c.tone(np.clip((82-c.y)/42, 0, 1), -.36)
