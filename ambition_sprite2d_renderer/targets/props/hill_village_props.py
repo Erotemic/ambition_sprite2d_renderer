@@ -72,6 +72,7 @@ from ._severable_art import draw_layers, layer_anchors
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from ._workshop import PIECES as WORKSHOP_PIECES
+from ._adit import PIECES as ADIT_PIECES
 
 G = 512
 PORCH = G - 48
@@ -2071,6 +2072,7 @@ def chalk_slate(c, width, height, tag):
 
 PIECES.update({
     **WORKSHOP_PIECES,
+    **ADIT_PIECES,
     # The workshop's slates (intro_wake_room), one per width of words.
     **{f"workshop_slate_{w}": _block_piece(w, 32, chalk_slate, f"slate_{w}") for w in (96, 120, 180, 260, 300)},
 })
