@@ -286,15 +286,6 @@ def beard_tips(x, y):
     return tips
 
 
-def notebook(x, y):
-    return [
-        path(svg.poly([(x - 15, y - 39), (x + 12, y - 44), (x + 19, y + 5), (x - 8, y + 7)]), "#7f3324", INK, 3),
-        line([(x - 12, y - 36), (x + 10, y - 40)], "#ffeac5", 4),
-        line([(x - 9, y - 29), (x - 4, y + 1)], C["brass"], 3),
-        ellipse(x + 3, y - 20, 6, 6, "none", C["brass_light"], 2.5),
-    ]
-
-
 def pack(x, y):
     bag = smooth([(x - 20, y + 6), (x + 19, y), (x + 24, y + 72), (x - 17, y + 81)])
     body = outlined(
@@ -328,28 +319,6 @@ def pack(x, y):
         ]
     body = plans + body
     part("pack", "Field pack", "pack", "torso", 17, body)
-
-
-def cargo(x, y):
-    return [
-        path(svg.poly([(x - 14, y), (x + 13, y - 2), (x + 12, y + 24), (x - 12, y + 26)]), "#715765", INK, 2),
-        path(
-            svg.poly([(x - 15, y - 3), (x + 14, y - 5), (x + 14, y + 4), (x, y + 10), (x - 15, y + 6)]),
-            "#93717a",
-            INK,
-            2,
-        ),
-        ellipse(x, y + 5, 2, 2, C["brass_light"]),
-    ]
-
-
-def compass(x, y):
-    return [
-        line([(x, y - 17), (x, y)], C["brass"], 4),
-        ellipse(x, y, 12, 13, C["brass"], INK, 3),
-        ellipse(x, y, 9, 10, "#fff4ce", INK, 1.5),
-        path(svg.poly([(x - 3, y), (x + 5, y - 9), (x + 3, y + 2), (x - 5, y + 8)]), "#b33427", INK, 1),
-    ]
 
 
 def head_part():
@@ -449,20 +418,14 @@ def torso_parts():
         # shading on the vest and the hi-vis band round it
         path(ws([(224, 236), (234, 238), (236, 300), (224, 300)]), C["vest_dark"]),
         path(ws([(282, 220), (292, 222), (292, 276), (284, 296)]), C["vest_light"]),
-        # pocket flaps and a pen
-        path(ws([(274, 274, True), (288, 272, True), (288, 282, True), (274, 284, True)]), C["vest_dark"], INK, 1.2),
-        wl([(278, 268), (279, 280)], C["steel"], 2.2),
-        path(ws([(276, 214, True), (288, 214, True), (288, 224, True), (276, 224, True)]), C["vest_dark"], INK, 1.2),
         # shirt collar at the neck
         path(ws([(252, 186, True), (266, 192), (272, 206, True), (262, 200), (254, 196)]), C["shirt_light"], INK, 1.2),
     ]
     body = [path(ws([(248, 168), (266, 170), (270, 196), (246, 196)]), C["skin"], INK, 2 * OW)]  # neck
     body += outlined(sil, C["shirt"], items, "clip-torso")
-    # satchel strap across the chest, shoulder to back hip, and its buckle
+    # The strap goes from the shoulder to the back hip.
     body.append(wl([(268, 190), (256, 230), (236, 276), (226, 290)], C["leather_dark"], 11.0))
     body.append(wl([(268, 190), (256, 230), (236, 276), (226, 290)], C["leather"], 7.0))
-    body.append(path(ws([(252, 236, True), (262, 238, True), (259, 247, True), (249, 245, True)]), "none",
-                     C["brass"], 2.2))
     body += scarf(257,194,24)
     pack(204,205)
     scarf_end(*J["scarf_pin"])
@@ -474,7 +437,6 @@ def torso_parts():
                                              path(ws([(216, 280, True), (222, 280, True), (222, 290, True),
                                                       (216, 290, True)]), C["brass"], INK, 1.2),
                                              wl([(204, 298), (232, 298)], C["leather_dark"], 1.4)]
-    satchel = notebook(211,261) + satchel
     part("satchel", "Satchel", "satchel", "torso", 46, satchel)
 
 
@@ -483,18 +445,43 @@ def hips_part():
     items = [path(ws([(222, 290, True), (292, 290, True), (292, 302, True), (222, 302, True)]), C["leather_dark"]),
              path(ws([(274, 291, True), (286, 291, True), (286, 302, True), (274, 302, True)]), "none", C["brass"], 2.2)]
     body = outlined(sil, C["pants"], items, "clip-hips")
-    body += compass(278,321)
     part("hips", "Hips", "hips", "pelvis", 48, body)
 
 
 # ---- legs ------------------------------------------------------------------------
+def work_boot(side, knee, ankle, col, z, toe):
+    """The shaft follows the shin. Only the sole and toe turn at the ankle."""
+    ax, ay = ankle
+    slope = (knee[0] - ax) / (ay - knee[1])
+    def shaft(x, y):
+        return ax + x - y * slope, ay + y
+    upper = smooth([shaft(-20, -31), shaft(20, -31), shaft(17, -6),
+                    shaft(13, 9), shaft(-14, 9), shaft(-18, -5)])
+    trim = [
+        line([shaft(-19, -24), shaft(19, -24)], col["boot_light"], 9),
+        line([shaft(-19, -19), shaft(19, -19)], C["leather_dark"], 3),
+    ]
+    part(f"{side}-shaft", f"Boot shaft - {side}", f"{side}_shaft", f"{side}_leg_l", z,
+         outlined(upper, col["boot"], trim, f"clip-{side}-shaft"))
+    boot = smooth([
+        (ax - 17, ay - 10), (ax + 13, ay - 11), (ax + 19 + toe, ay + 2),
+        (ax + 21 + toe, ay + 12), (ax + 18 + toe, ay + 19, True),
+        (ax - 18, ay + 19, True), (ax - 20, ay + 10),
+    ])
+    items = [
+        line([(ax - 23, ay + 16), (ax + 23 + toe, ay + 16)], C["sole"], 8),
+        line([(ax + toe - 6, ay + 2), (ax + toe + 6, ay + 2), (ax + toe + 12, ay + 5)], col["boot_light"], 4),
+    ]
+    part(f"{side}-foot", f"Boot - {side}", f"{side}_foot", f"{side}_foot", z + 1,
+         outlined(boot, col["boot"], items, f"clip-{side}-boot"))
+
+
 def leg_parts(side):
     near = side == "near"
     col = C if near else {**C, **FAR}
     zb = 30 if near else 20
     hip, knee, ankle = J[f"{side}_hip"], J[f"{side}_knee"], J[f"{side}_ankle"]
     thigh, items, shin, lower = trouser_leg(hip, knee, ankle, col)
-    items += cargo(hip[0] + 4, hip[1] + 36)
     part(
         f"{side}-leg-u",
         f"Thigh - {side}",
@@ -511,69 +498,9 @@ def leg_parts(side):
         zb + 1,
         outlined(shin, col["pants"], lower, f"clip-{side}-shin"),
     )
-    ax, ay = ankle
-    # Work boots laced up over the trouser hems: drawn above the shin.
-    boot = smooth(
-        [
-            (ax - 19, ay - 32),
-            (ax + 17, ay - 32),
-            (ax + 17, ay - 6),
-            (ax + 35, ay - 3),
-            (ax + 44, ay + 9),
-            (ax + 44, ay + 18, True),
-            (ax - 18, ay + 18, True),
-            (ax - 19, ay + 2),
-        ]
-    )
-    items = [
-        path(
-            smooth(
-                [
-                    (ax - 20, ay + 11, True),
-                    (ax + 44, ay + 11, True),
-                    (ax + 44, ay + 20, True),
-                    (ax - 20, ay + 20, True),
-                ]
-            ),
-            C["sole"],
-        ),
-        path(
-            smooth(
-                [
-                    (ax - 19, ay - 28, True),
-                    (ax + 15, ay - 30, True),
-                    (ax + 15, ay - 21, True),
-                    (ax - 19, ay - 19, True),
-                ]
-            ),
-            col["boot_light"],
-            INK,
-            1.4,
-        ),
-        line([(ax + 18, ay - 2), (ax + 34, ay + 4)], col["boot_light"], 2.0),
-    ]
-    items.append(
-        path(
-            smooth([(ax + 14, ay + 2), (ax + 24, ay - 1), (ax + 41, ay + 7), (ax + 21, ay + 7)]), col["boot_light"]
-        )
-    )
-    items += [
-        line([(ax - 17, ay - 16), (ax + 13, ay - 18)], C["leather_light"], 7),
-        ellipse(ax - 6, ay - 17, 5, 4, "none", C["brass"], 2.5),
-    ]
-    for k in range(3):
-        items.append(line([(ax + 2 + k * 4, ay - 14 + k * 4), (ax + 10 + k * 4, ay - 12 + k * 4)], C["sole"], 1.4))
-    part(
-        f"{side}-foot",
-        f"Boot - {side}",
-        f"{side}_foot",
-        f"{side}_foot",
-        zb + 3,
-        outlined(boot, col["boot"], items, f"clip-{side}-boot"),
-    )
+    work_boot(side, knee, ankle, col, zb + 3, 24)
 
 
-# ---- arms and hands ---------------------------------------------------------------
 def arm_parts(side):
     near = side == "near"
     col = C if near else {**C, **FAR}
@@ -745,9 +672,9 @@ def wrench_part():
          ' data-rig-opacity="prop.wrench_back"')
 
 
-def analyzer_part():
+def analyzer_part(wrist, z):
     """The lock / cipher analyzer, held up in the far hand when Bob receives."""
-    wx, wy = J["far_wrist"]
+    wx, wy = wrist
     box = smooth([(wx + 4, wy - 26, True), (wx + 36, wy - 26, True), (wx + 36, wy + 6, True), (wx + 4, wy + 6, True)])
     body = [path(box, C["device"], INK, 2 * OW),
             path(smooth([(wx + 9, wy - 21, True), (wx + 31, wy - 21, True), (wx + 31, wy - 8, True), (wx + 9, wy - 8, True)]),
@@ -756,13 +683,13 @@ def analyzer_part():
             ellipse(wx + 12, wy - 1, 2.4, 2.4, C["led"]), ellipse(wx + 20, wy - 1, 2.4, 2.4, C["device_dark"]),
             ellipse(wx + 28, wy - 1, 2.4, 2.4, C["device_dark"]),
             line([(wx + 36, wy - 18), (wx + 46, wy - 30)], C["steel_dark"], 2.4)]
-    part("analyzer", "Analyzer", "analyzer", "far_hand", 16, body, ' data-rig-opacity="prop.analyzer"')
+    part("analyzer", "Analyzer", "analyzer", "far_hand", z, body, ' data-rig-opacity="prop.analyzer"')
 
 
 def draw() -> str:
     svg.configure(dx=DX, dy=DY, ink=INK, ow=OW, colors=C)
     arm_parts("far")
-    analyzer_part()
+    analyzer_part(J["far_wrist"], 16)
     leg_parts("far")
     leg_parts("near")
     torso_parts()

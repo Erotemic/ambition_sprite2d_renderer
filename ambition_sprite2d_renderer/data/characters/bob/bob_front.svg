@@ -73,9 +73,6 @@
       <path d="M334,425 L342,422 L336,470 L322,459 Z" fill="#80616a" />
       <path d="M297,472 L326,481 L301,478 L320,490 L291,486 Z" fill="#292434" />
       <path d="M319,472 C321,473 329,477 331,478" fill="none" stroke="#80616a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M296,442 L323,440 L322,466 L298,468 Z" fill="#715765" stroke="#14110f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M295,439 L324,437 L324,446 L310,452 L295,448 Z" fill="#93717a" stroke="#14110f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-      <ellipse cx="310" cy="447" rx="2" ry="2" fill="#f2c86e" />
       </g>
       <path d="M297,400 C301.33,390 312,391.17 320,391 C328,390.83 341,390.67 345,399 C349,407.33 345.17,428.83 344,441 C342.83,453.17 339.67,463.33 338,472 C336.33,480.67 338.33,489 334,493 C329.67,497 318.83,497.17 312,496 C305.17,494.83 295.17,489.67 293,486 C290.83,482.33 299,474 299,474 C299,474 294.33,463.33 294,451 C293.67,438.67 292.67,410 297,400 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
     </g>
@@ -87,49 +84,44 @@
       <path d="M374,425 L382,422 L384,470 L370,459 Z" fill="#80616a" />
       <path d="M345,472 L374,481 L349,478 L368,490 L339,486 Z" fill="#292434" />
       <path d="M367,472 C369,473 377,477 379,478" fill="none" stroke="#80616a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M356,442 L383,440 L382,466 L358,468 Z" fill="#715765" stroke="#14110f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M355,439 L384,437 L384,446 L370,452 L355,448 Z" fill="#93717a" stroke="#14110f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-      <ellipse cx="370" cy="447" rx="2" ry="2" fill="#f2c86e" />
       </g>
       <path d="M337,400 C341.33,390 352,391.17 360,391 C368,390.83 381,390.67 385,399 C389,407.33 383.83,428.83 384,441 C384.17,453.17 386.33,463.33 386,472 C385.67,480.67 386.33,489 382,493 C377.67,497 366.83,497.17 360,496 C353.17,494.83 343.17,489.67 341,486 C338.83,482.33 347,474 347,474 C347,474 335.67,463.33 334,451 C332.33,438.67 332.67,410 337,400 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g id="far-foot" inkscape:groupmode="layer" inkscape:label="Boot - far" data-rig-part="far_foot" data-rig-bone="far_foot" data-rig-z="34">
-      <clipPath id="clip-front-far-boot"><path d="M299,518 C305,513 326.67,513.5 333,518 C339.33,522.5 336.17,537.67 337,545 C337.83,552.33 338.5,558 338,562 C337.5,566 334,569 334,569 C334,569 298,569 298,569 C298,569 294.17,565.5 294,562 C293.83,558.5 296.17,555.33 297,548 C297.83,540.67 293,523 299,518 Z" /></clipPath>
-      <g clip-path="url(#clip-front-far-boot)">
-      <path d="M299,518 C305,513 326.67,513.5 333,518 C339.33,522.5 336.17,537.67 337,545 C337.83,552.33 338.5,558 338,562 C337.5,566 334,569 334,569 C334,569 298,569 298,569 C298,569 294.17,565.5 294,562 C293.83,558.5 296.17,555.33 297,548 C297.83,540.67 293,523 299,518 Z" fill="#69371f" />
-      <path d="M292,562 C292,562 340,562 340,562 C340,562 340,571 340,571 C340,571 292,571 292,571 C292,571 292,562 292,562 Z" fill="#15100d" />
-      <path d="M297,522 C297,522 335,522 335,522 C335,522 335,531 335,531 C335,531 297,531 297,531 C297,531 297,522 297,522 Z" fill="#a75a2a" stroke="#14110f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M292,532 L305,533 L309,557 L293,561 Z" fill="#3f231e" />
-      <path d="M304,556 C306,554.67 310.83,548.67 316,548 C321.17,547.33 331.83,551.33 335,552" fill="none" stroke="#43281a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M312,556 C312.67,555.33 313.5,552.5 316,552 C318.5,551.5 325.17,552.83 327,553" fill="none" stroke="#a75a2a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M296,530 L335,529 L335,537 L295,539 Z" fill="#43281a" stroke="#14110f" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" />
-      <ellipse cx="305" cy="534" rx="5" ry="4" fill="none" stroke="#d99c3e" stroke-width="2.5" />
-      <path d="M310,534 C312,533.83 320,533.17 322,533" fill="none" stroke="#da9651" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M310,539 C312,538.83 320,538.17 322,538" fill="none" stroke="#da9651" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M310,544 C312,543.83 320,543.17 322,543" fill="none" stroke="#da9651" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M298,524 C304,524 328,524 334,524" fill="none" stroke="#a75a2a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M300,529 C305.67,529 328.33,529 334,529" fill="none" stroke="#14110f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+    <g id="far-shaft" inkscape:groupmode="layer" inkscape:label="Boot shaft - far" data-rig-part="far_shaft" data-rig-bone="far_leg_l" data-rig-z="34">
+      <clipPath id="clip-far-shaft"><path d="M296,519 C302.33,514.67 329.83,514.83 336,519 C342.17,523.17 334.17,537.33 333,544 C331.83,550.67 334.17,556.5 329,559 C323.83,561.5 307.17,561.33 302,559 C296.83,556.67 299,551.67 298,545 C297,538.33 289.67,523.33 296,519 Z" /></clipPath>
+      <g clip-path="url(#clip-far-shaft)">
+      <path d="M296,519 C302.33,514.67 329.83,514.83 336,519 C342.17,523.17 334.17,537.33 333,544 C331.83,550.67 334.17,556.5 329,559 C323.83,561.5 307.17,561.33 302,559 C296.83,556.67 299,551.67 298,545 C297,538.33 289.67,523.33 296,519 Z" fill="#69371f" />
+      <path d="M297,526 C303.33,526 328.67,526 335,526" fill="none" stroke="#a75a2a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M297,531 C303.33,531 328.67,531 335,531" fill="none" stroke="#43281a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
       </g>
-      <path d="M299,518 C305,513 326.67,513.5 333,518 C339.33,522.5 336.17,537.67 337,545 C337.83,552.33 338.5,558 338,562 C337.5,566 334,569 334,569 C334,569 298,569 298,569 C298,569 294.17,565.5 294,562 C293.83,558.5 296.17,555.33 297,548 C297.83,540.67 293,523 299,518 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M296,519 C302.33,514.67 329.83,514.83 336,519 C342.17,523.17 334.17,537.33 333,544 C331.83,550.67 334.17,556.5 329,559 C323.83,561.5 307.17,561.33 302,559 C296.83,556.67 299,551.67 298,545 C297,538.33 289.67,523.33 296,519 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
     </g>
-    <g id="near-foot" inkscape:groupmode="layer" inkscape:label="Boot - near" data-rig-part="near_foot" data-rig-bone="near_foot" data-rig-z="34">
-      <clipPath id="clip-front-near-boot"><path d="M347,518 C353,513 374.67,513.5 381,518 C387.33,522.5 384.17,537.67 385,545 C385.83,552.33 386.5,558 386,562 C385.5,566 382,569 382,569 C382,569 346,569 346,569 C346,569 342.17,565.5 342,562 C341.83,558.5 344.17,555.33 345,548 C345.83,540.67 341,523 347,518 Z" /></clipPath>
-      <g clip-path="url(#clip-front-near-boot)">
-      <path d="M347,518 C353,513 374.67,513.5 381,518 C387.33,522.5 384.17,537.67 385,545 C385.83,552.33 386.5,558 386,562 C385.5,566 382,569 382,569 C382,569 346,569 346,569 C346,569 342.17,565.5 342,562 C341.83,558.5 344.17,555.33 345,548 C345.83,540.67 341,523 347,518 Z" fill="#69371f" />
-      <path d="M340,562 C340,562 388,562 388,562 C388,562 388,571 388,571 C388,571 340,571 340,571 C340,571 340,562 340,562 Z" fill="#15100d" />
-      <path d="M345,522 C345,522 383,522 383,522 C383,522 383,531 383,531 C383,531 345,531 345,531 C345,531 345,522 345,522 Z" fill="#a75a2a" stroke="#14110f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M340,532 L353,533 L357,557 L341,561 Z" fill="#3f231e" />
-      <path d="M352,556 C354,554.67 358.83,548.67 364,548 C369.17,547.33 379.83,551.33 383,552" fill="none" stroke="#43281a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M360,556 C360.67,555.33 361.5,552.5 364,552 C366.5,551.5 373.17,552.83 375,553" fill="none" stroke="#a75a2a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M344,530 L383,529 L383,537 L343,539 Z" fill="#43281a" stroke="#14110f" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" />
-      <ellipse cx="353" cy="534" rx="5" ry="4" fill="none" stroke="#d99c3e" stroke-width="2.5" />
-      <path d="M358,534 C360,533.83 368,533.17 370,533" fill="none" stroke="#da9651" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M358,539 C360,538.83 368,538.17 370,538" fill="none" stroke="#da9651" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M358,544 C360,543.83 368,543.17 370,543" fill="none" stroke="#da9651" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M346,524 C352,524 376,524 382,524" fill="none" stroke="#a75a2a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M348,529 C353.67,529 376.33,529 382,529" fill="none" stroke="#14110f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+    <g id="near-shaft" inkscape:groupmode="layer" inkscape:label="Boot shaft - near" data-rig-part="near_shaft" data-rig-bone="near_leg_l" data-rig-z="34">
+      <clipPath id="clip-near-shaft"><path d="M344,519 C350.33,514.67 377.83,514.83 384,519 C390.17,523.17 382.17,537.33 381,544 C379.83,550.67 382.17,556.5 377,559 C371.83,561.5 355.17,561.33 350,559 C344.83,556.67 347,551.67 346,545 C345,538.33 337.67,523.33 344,519 Z" /></clipPath>
+      <g clip-path="url(#clip-near-shaft)">
+      <path d="M344,519 C350.33,514.67 377.83,514.83 384,519 C390.17,523.17 382.17,537.33 381,544 C379.83,550.67 382.17,556.5 377,559 C371.83,561.5 355.17,561.33 350,559 C344.83,556.67 347,551.67 346,545 C345,538.33 337.67,523.33 344,519 Z" fill="#69371f" />
+      <path d="M345,526 C351.33,526 376.67,526 383,526" fill="none" stroke="#a75a2a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M345,531 C351.33,531 376.67,531 383,531" fill="none" stroke="#43281a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
       </g>
-      <path d="M347,518 C353,513 374.67,513.5 381,518 C387.33,522.5 384.17,537.67 385,545 C385.83,552.33 386.5,558 386,562 C385.5,566 382,569 382,569 C382,569 346,569 346,569 C346,569 342.17,565.5 342,562 C341.83,558.5 344.17,555.33 345,548 C345.83,540.67 341,523 347,518 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M344,519 C350.33,514.67 377.83,514.83 384,519 C390.17,523.17 382.17,537.33 381,544 C379.83,550.67 382.17,556.5 377,559 C371.83,561.5 355.17,561.33 350,559 C344.83,556.67 347,551.67 346,545 C345,538.33 337.67,523.33 344,519 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+    <g id="far-foot" inkscape:groupmode="layer" inkscape:label="Boot - far" data-rig-part="far_foot" data-rig-bone="far_foot" data-rig-z="35">
+      <clipPath id="clip-far-boot"><path d="M299,540 C304.5,536.5 323,537 329,539 C335,541 333.67,548.17 335,552 C336.33,555.83 337.17,559.17 337,562 C336.83,564.83 334,569 334,569 C334,569 298,569 298,569 C298,569 295.83,564.83 296,560 C296.17,555.17 293.5,543.5 299,540 Z" /></clipPath>
+      <g clip-path="url(#clip-far-boot)">
+      <path d="M299,540 C304.5,536.5 323,537 329,539 C335,541 333.67,548.17 335,552 C336.33,555.83 337.17,559.17 337,562 C336.83,564.83 334,569 334,569 C334,569 298,569 298,569 C298,569 295.83,564.83 296,560 C296.17,555.17 293.5,543.5 299,540 Z" fill="#69371f" />
+      <path d="M293,566 C300.67,566 331.33,566 339,566" fill="none" stroke="#15100d" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M310,552 C312,552 319,551.5 322,552 C325,552.5 327,554.5 328,555" fill="none" stroke="#a75a2a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      </g>
+      <path d="M299,540 C304.5,536.5 323,537 329,539 C335,541 333.67,548.17 335,552 C336.33,555.83 337.17,559.17 337,562 C336.83,564.83 334,569 334,569 C334,569 298,569 298,569 C298,569 295.83,564.83 296,560 C296.17,555.17 293.5,543.5 299,540 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+    <g id="near-foot" inkscape:groupmode="layer" inkscape:label="Boot - near" data-rig-part="near_foot" data-rig-bone="near_foot" data-rig-z="35">
+      <clipPath id="clip-near-boot"><path d="M347,540 C352.5,536.5 371,537 377,539 C383,541 381.67,548.17 383,552 C384.33,555.83 385.17,559.17 385,562 C384.83,564.83 382,569 382,569 C382,569 346,569 346,569 C346,569 343.83,564.83 344,560 C344.17,555.17 341.5,543.5 347,540 Z" /></clipPath>
+      <g clip-path="url(#clip-near-boot)">
+      <path d="M347,540 C352.5,536.5 371,537 377,539 C383,541 381.67,548.17 383,552 C384.33,555.83 385.17,559.17 385,562 C384.83,564.83 382,569 382,569 C382,569 346,569 346,569 C346,569 343.83,564.83 344,560 C344.17,555.17 341.5,543.5 347,540 Z" fill="#69371f" />
+      <path d="M341,566 C348.67,566 379.33,566 387,566" fill="none" stroke="#15100d" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M358,552 C360,552 367,551.5 370,552 C373,552.5 375,554.5 376,555" fill="none" stroke="#a75a2a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      </g>
+      <path d="M347,540 C352.5,536.5 371,537 377,539 C383,541 381.67,548.17 383,552 C384.33,555.83 385.17,559.17 385,562 C384.83,564.83 382,569 382,569 C382,569 346,569 346,569 C346,569 343.83,564.83 344,560 C344.17,555.17 341.5,543.5 347,540 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g id="wrench-back" inkscape:groupmode="layer" inkscape:label="Wrench - Stowed" data-rig-part="wrench_back" data-rig-bone="pelvis" data-rig-z="45" data-rig-opacity="prop.wrench_back" data-rig-default="1">
       <path d="M381.57,345.46 C381.57,345.46 370.86,348.13 370.86,348.13 C370.86,348.13 393.11,437.39 393.11,437.39 C393.11,437.39 403.83,434.72 403.83,434.72 C403.83,434.72 381.57,345.46 381.57,345.46 Z" fill="#c3c9cf" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
@@ -150,14 +142,6 @@
       <path d="M340,298 C340,315 340,383 340,400" fill="none" stroke="#30477b" stroke-width="28" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M323,302 C323,317.83 323,381.17 323,397" fill="none" stroke="#ecaa46" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M357,302 C357,317.83 357,381.17 357,397" fill="none" stroke="#ecaa46" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
-      <ellipse cx="340" cy="335" rx="2.5" ry="2.5" fill="#d99c3e" stroke="#14110f" stroke-width="1" />
-      <ellipse cx="340" cy="352" rx="2.5" ry="2.5" fill="#d99c3e" stroke="#14110f" stroke-width="1" />
-      <ellipse cx="340" cy="369" rx="2.5" ry="2.5" fill="#d99c3e" stroke="#14110f" stroke-width="1" />
-      <ellipse cx="340" cy="386" rx="2.5" ry="2.5" fill="#d99c3e" stroke="#14110f" stroke-width="1" />
-      <path d="M304,324 C304.17,328.33 304.83,345.67 305,350" fill="none" stroke="#e54227" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M310,327 C310.17,330.83 310.83,346.17 311,350" fill="none" stroke="#fff5ac" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M316,330 C316.17,333.33 316.83,346.67 317,350" fill="none" stroke="#97e6fa" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M300,341 L322,341 L321,359 L301,359 Z" fill="#ecaa46" stroke="#14110f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M282,306 L340,328 L299,331 L315,371 L295,355 L304,391 L282,406 Z" fill="#713b21" />
       <path d="M359,312 L399,310 L380,363 L361,357 Z" fill="#ecaa46" />
       <path d="M296,378 L326,390 L310,390 L326,405 L296,400 Z" fill="#713b21" />
@@ -165,8 +149,6 @@
       <path d="M289,302 C294.17,294.33 309.5,289 318,286 C326.5,283 332.67,284 340,284 C347.33,284 353.67,283.33 362,286 C370.33,288.67 385,292.33 390,300 C395,307.67 392.67,320.33 392,332 C391.33,343.67 388,357.67 386,370 C384,382.33 394.33,400 380,406 C365.67,412 314.33,412 300,406 C285.67,400 296.17,382.33 294,370 C291.83,357.67 287.83,343.33 287,332 C286.17,320.67 283.83,309.67 289,302 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M363,300 C359.17,305.5 349.83,317.33 340,333 C330.17,348.67 310,383.83 304,394" fill="none" stroke="#14110f" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M363,300 C359.17,305.5 349.83,317.33 340,333 C330.17,348.67 310,383.83 304,394" fill="none" stroke="#7a4a2a" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M363,300 C359.17,305.5 349.83,317.33 340,333 C330.17,348.67 310,383.83 304,394" fill="none" stroke="#a86c3c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-      <ellipse cx="340" cy="334" rx="9" ry="7" fill="none" stroke="#d99c3e" stroke-width="3" />
       <clipPath id="clip-scarf"><path d="M293,301 C294.5,296.5 293.33,285.33 299,281 C304.67,276.67 313.67,275 327,275 C340.33,275 369.33,276.67 379,281 C388.67,285.33 391.5,293.33 385,301 C378.5,308.67 351.17,324.83 340,327 C328.83,329.17 326.33,317.17 318,314 C309.67,310.83 290,308 290,308 C290,308 291.5,305.5 293,301 Z" /></clipPath>
       <g clip-path="url(#clip-scarf)">
       <path d="M293,301 C294.5,296.5 293.33,285.33 299,281 C304.67,276.67 313.67,275 327,275 C340.33,275 369.33,276.67 379,281 C388.67,285.33 391.5,293.33 385,301 C378.5,308.67 351.17,324.83 340,327 C328.83,329.17 326.33,317.17 318,314 C309.67,310.83 290,308 290,308 C290,308 291.5,305.5 293,301 Z" fill="#ffe2a4" />
@@ -188,16 +170,8 @@
       <path d="M340,410 C340,414 340,430 340,434" fill="none" stroke="#292434" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
       </g>
       <path d="M300,396 C300,396 380,396 380,396 C380,396 384.33,407.67 384,414 C383.67,420.33 391.67,430.67 378,434 C364.33,437.33 315.67,437.33 302,434 C288.33,430.67 296.33,420.33 296,414 C295.67,407.67 300,396 300,396 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M363,407 C363,409.83 363,421.17 363,424" fill="none" stroke="#d99c3e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
-      <ellipse cx="363" cy="424" rx="12" ry="13" fill="#d99c3e" stroke="#14110f" stroke-width="3" />
-      <ellipse cx="363" cy="424" rx="9" ry="10" fill="#fff4ce" stroke="#14110f" stroke-width="1.5" />
-      <path d="M360,424 L368,415 L366,426 L358,432 Z" fill="#b33427" stroke="#14110f" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g id="satchel" inkscape:groupmode="layer" inkscape:label="Satchel" data-rig-part="satchel" data-rig-bone="pelvis" data-rig-z="52">
-      <path d="M277,347 L304,342 L311,391 L284,393 Z" fill="#7f3324" stroke="#14110f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M280,350 C283.67,349.33 298.33,346.67 302,346" fill="none" stroke="#ffeac5" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
-      <path d="M283,357 C283.83,362 287.17,382 288,387" fill="none" stroke="#d99c3e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-      <ellipse cx="295" cy="366" rx="6" ry="6" fill="none" stroke="#f2c86e" stroke-width="2.5" />
       <clipPath id="clip-bag"><path d="M271,383 C278,374.67 305.83,371.33 313,378 C320.17,384.67 321,414.67 314,423 C307,431.33 278.17,434.67 271,428 C263.83,421.33 264,391.33 271,383 Z" /></clipPath>
       <g clip-path="url(#clip-bag)">
       <path d="M271,383 C278,374.67 305.83,371.33 313,378 C320.17,384.67 321,414.67 314,423 C307,431.33 278.17,434.67 271,428 C263.83,421.33 264,391.33 271,383 Z" fill="#7a4a2a" />
@@ -334,6 +308,7 @@
       <path d="M363.68,311.02 L362.5,304.4 L363.43,297.73 L366.38,291.69 L371.04,286.84 L376.98,283.68 L383.6,282.5 L390.27,283.43 L396.31,286.38 L401.16,291.04 L404.32,296.98 L418.6,353.61 L419.5,358.7 L418.78,363.81 L416.53,368.45 L412.94,372.17 L408.39,374.6 L403.3,375.5 L398.19,374.78 L393.55,372.53 L389.83,368.94 L387.4,364.39 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
     </g>
     <g id="far-hand-fist" inkscape:groupmode="layer" inkscape:label="Hand Fist - far" data-rig-part="far_hand_fist" data-rig-bone="far_hand" data-rig-z="76" data-rig-opacity="hand.far.fist" data-rig-default="1">
+      <g transform="rotate(-90 284 406)">
       <clipPath id="clip-front-far-fist"><path d="M273,402 C275,399 280.33,398 284,398 C287.67,398 293,399 295,402 C297,405 296.83,412 296,416 C295.17,420 293,424.33 290,426 C287,427.67 281,427.67 278,426 C275,424.33 272.83,420 272,416 C271.17,412 271,405 273,402 Z" /></clipPath>
       <g clip-path="url(#clip-front-far-fist)">
       <path d="M273,402 C275,399 280.33,398 284,398 C287.67,398 293,399 295,402 C297,405 296.83,412 296,416 C295.17,420 293,424.33 290,426 C287,427.67 281,427.67 278,426 C275,424.33 272.83,420 272,416 C271.17,412 271,405 273,402 Z" fill="#7a4a2a" />
@@ -345,8 +320,10 @@
       <path d="M283,416 C281.67,415.83 276.33,415.17 275,415" fill="none" stroke="#43281a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
       </g>
       <path d="M273,402 C275,399 280.33,398 284,398 C287.67,398 293,399 295,402 C297,405 296.83,412 296,416 C295.17,420 293,424.33 290,426 C287,427.67 281,427.67 278,426 C275,424.33 272.83,420 272,416 C271.17,412 271,405 273,402 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+      </g>
     </g>
     <g id="far-hand-open" inkscape:groupmode="layer" inkscape:label="Hand Open - far" data-rig-part="far_hand_open" data-rig-bone="far_hand" data-rig-z="76" data-rig-opacity="hand.far.open">
+      <g transform="rotate(-90 284 406)">
       <clipPath id="clip-front-far-open"><path d="M274,402 C277.67,399 290.33,399 294,402 C297.67,405 296.33,414.67 296,420 C295.67,425.33 295.33,431.67 292,434 C288.67,436.33 279.33,436.33 276,434 C272.67,431.67 272.33,425.33 272,420 C271.67,414.67 270.33,405 274,402 Z" /></clipPath>
       <g clip-path="url(#clip-front-far-open)">
       <path d="M274,402 C277.67,399 290.33,399 294,402 C297.67,405 296.33,414.67 296,420 C295.67,425.33 295.33,431.67 292,434 C288.67,436.33 279.33,436.33 276,434 C272.67,431.67 272.33,425.33 272,420 C271.67,414.67 270.33,405 274,402 Z" fill="#7a4a2a" />
@@ -357,8 +334,10 @@
       </g>
       <path d="M274,402 C277.67,399 290.33,399 294,402 C297.67,405 296.33,414.67 296,420 C295.67,425.33 295.33,431.67 292,434 C288.67,436.33 279.33,436.33 276,434 C272.67,431.67 272.33,425.33 272,420 C271.67,414.67 270.33,405 274,402 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M291,410 C293.17,410.33 301.5,418.5 303,421 C304.5,423.5 302.17,425.33 300,425 C297.83,424.67 291.5,421.5 290,419 C288.5,416.5 288.83,409.67 291,410 Z" fill="#a86c3c" stroke="#14110f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      </g>
     </g>
     <g id="near-hand-fist" inkscape:groupmode="layer" inkscape:label="Hand Fist - near" data-rig-part="near_hand_fist" data-rig-bone="near_hand" data-rig-z="76" data-rig-opacity="hand.near.fist" data-rig-default="1">
+      <g transform="rotate(-90 396 406)">
       <clipPath id="clip-front-near-fist"><path d="M385,402 C387,399 392.33,398 396,398 C399.67,398 405,399 407,402 C409,405 408.83,412 408,416 C407.17,420 405,424.33 402,426 C399,427.67 393,427.67 390,426 C387,424.33 384.83,420 384,416 C383.17,412 383,405 385,402 Z" /></clipPath>
       <g clip-path="url(#clip-front-near-fist)">
       <path d="M385,402 C387,399 392.33,398 396,398 C399.67,398 405,399 407,402 C409,405 408.83,412 408,416 C407.17,420 405,424.33 402,426 C399,427.67 393,427.67 390,426 C387,424.33 384.83,420 384,416 C383.17,412 383,405 385,402 Z" fill="#7a4a2a" />
@@ -370,8 +349,10 @@
       <path d="M397,416 C398.33,415.83 403.67,415.17 405,415" fill="none" stroke="#43281a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
       </g>
       <path d="M385,402 C387,399 392.33,398 396,398 C399.67,398 405,399 407,402 C409,405 408.83,412 408,416 C407.17,420 405,424.33 402,426 C399,427.67 393,427.67 390,426 C387,424.33 384.83,420 384,416 C383.17,412 383,405 385,402 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+      </g>
     </g>
     <g id="near-hand-open" inkscape:groupmode="layer" inkscape:label="Hand Open - near" data-rig-part="near_hand_open" data-rig-bone="near_hand" data-rig-z="76" data-rig-opacity="hand.near.open">
+      <g transform="rotate(-90 396 406)">
       <clipPath id="clip-front-near-open"><path d="M386,402 C389.67,399 402.33,399 406,402 C409.67,405 408.33,414.67 408,420 C407.67,425.33 407.33,431.67 404,434 C400.67,436.33 391.33,436.33 388,434 C384.67,431.67 384.33,425.33 384,420 C383.67,414.67 382.33,405 386,402 Z" /></clipPath>
       <g clip-path="url(#clip-front-near-open)">
       <path d="M386,402 C389.67,399 402.33,399 406,402 C409.67,405 408.33,414.67 408,420 C407.67,425.33 407.33,431.67 404,434 C400.67,436.33 391.33,436.33 388,434 C384.67,431.67 384.33,425.33 384,420 C383.67,414.67 382.33,405 386,402 Z" fill="#7a4a2a" />
@@ -382,6 +363,7 @@
       </g>
       <path d="M386,402 C389.67,399 402.33,399 406,402 C409.67,405 408.33,414.67 408,420 C407.67,425.33 407.33,431.67 404,434 C400.67,436.33 391.33,436.33 388,434 C384.67,431.67 384.33,425.33 384,420 C383.67,414.67 382.33,405 386,402 Z" fill="none" stroke="#14110f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M389,410 C386.83,410.33 378.5,418.5 377,421 C375.5,423.5 377.83,425.33 380,425 C382.17,424.67 388.5,421.5 390,419 C391.5,416.5 391.17,409.67 389,410 Z" fill="#a86c3c" stroke="#14110f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      </g>
     </g>
   </g>
   <g id="rig-joints" inkscape:groupmode="layer" inkscape:label="Rig Joints" style="display:none">
@@ -427,8 +409,10 @@
       <g id="ambition-rig-front-part-near_leg_l" data-rig-part-def="near_leg_l" data-rig-bone="near_leg_l" data-rig-z="31" data-rig-pivot="ambition-rig-front-bind-near_leg_l" data-rig-bind-angle="90" data-rig-elements="near-leg-l" />
       <g id="ambition-rig-front-part-far_leg_u" data-rig-part-def="far_leg_u" data-rig-bone="far_leg_u" data-rig-z="32" data-rig-pivot="ambition-rig-front-bind-far_leg_u" data-rig-bind-angle="93.0941" data-rig-elements="far-leg-u" />
       <g id="ambition-rig-front-part-near_leg_u" data-rig-part-def="near_leg_u" data-rig-bone="near_leg_u" data-rig-z="32" data-rig-pivot="ambition-rig-front-bind-near_leg_u" data-rig-bind-angle="86.9059" data-rig-elements="near-leg-u" />
-      <g id="ambition-rig-front-part-far_foot" data-rig-part-def="far_foot" data-rig-bone="far_foot" data-rig-z="34" data-rig-pivot="ambition-rig-front-bind-far_foot" data-rig-bind-angle="0" data-rig-elements="far-foot" />
-      <g id="ambition-rig-front-part-near_foot" data-rig-part-def="near_foot" data-rig-bone="near_foot" data-rig-z="34" data-rig-pivot="ambition-rig-front-bind-near_foot" data-rig-bind-angle="0" data-rig-elements="near-foot" />
+      <g id="ambition-rig-front-part-far_shaft" data-rig-part-def="far_shaft" data-rig-bone="far_leg_l" data-rig-z="34" data-rig-pivot="ambition-rig-front-bind-far_shaft" data-rig-bind-angle="90" data-rig-elements="far-shaft" />
+      <g id="ambition-rig-front-part-near_shaft" data-rig-part-def="near_shaft" data-rig-bone="near_leg_l" data-rig-z="34" data-rig-pivot="ambition-rig-front-bind-near_shaft" data-rig-bind-angle="90" data-rig-elements="near-shaft" />
+      <g id="ambition-rig-front-part-far_foot" data-rig-part-def="far_foot" data-rig-bone="far_foot" data-rig-z="35" data-rig-pivot="ambition-rig-front-bind-far_foot" data-rig-bind-angle="0" data-rig-elements="far-foot" />
+      <g id="ambition-rig-front-part-near_foot" data-rig-part-def="near_foot" data-rig-bone="near_foot" data-rig-z="35" data-rig-pivot="ambition-rig-front-bind-near_foot" data-rig-bind-angle="0" data-rig-elements="near-foot" />
       <g id="ambition-rig-front-part-wrench_back" data-rig-part-def="wrench_back" data-rig-bone="pelvis" data-rig-z="45" data-rig-pivot="ambition-rig-front-bind-wrench_back" data-rig-bind-angle="-90" data-rig-opacity="prop.wrench_back" data-rig-elements="wrench-back" />
       <g id="ambition-rig-front-part-torso" data-rig-part-def="torso" data-rig-bone="torso" data-rig-z="50" data-rig-pivot="ambition-rig-front-bind-torso" data-rig-bind-angle="-90" data-rig-elements="torso" />
       <g id="ambition-rig-front-part-hips" data-rig-part-def="hips" data-rig-bone="pelvis" data-rig-z="51" data-rig-pivot="ambition-rig-front-bind-hips" data-rig-bind-angle="-90" data-rig-elements="hips" />
@@ -491,6 +475,8 @@
       <circle id="ambition-rig-front-bind-near_leg_l" data-rig-bind-pivot="near_leg_l" cx="364" cy="480" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-front-bind-far_leg_u" data-rig-bind-pivot="far_leg_u" cx="320" cy="406" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-front-bind-near_leg_u" data-rig-bind-pivot="near_leg_u" cx="360" cy="406" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
+      <circle id="ambition-rig-front-bind-far_shaft" data-rig-bind-pivot="far_shaft" cx="316" cy="480" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
+      <circle id="ambition-rig-front-bind-near_shaft" data-rig-bind-pivot="near_shaft" cx="364" cy="480" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-front-bind-far_foot" data-rig-bind-pivot="far_foot" cx="316" cy="550" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-front-bind-near_foot" data-rig-bind-pivot="near_foot" cx="364" cy="550" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-front-bind-wrench_back" data-rig-bind-pivot="wrench_back" cx="340" cy="400" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />

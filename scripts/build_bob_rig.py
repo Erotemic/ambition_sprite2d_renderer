@@ -40,7 +40,7 @@ from ambition_sprite2d_renderer.authoring.surface_gait import sample_step  # noq
 from ambition_sprite2d_renderer.rigbuild import humanoid as H  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild.humanoid import Semantic  # noqa: E402
 from ambition_sprite2d_renderer.targets.characters._bob_motion import (  # noqa: E402
-    BOB_FRONT_ROWS, BOB_QUARTER_ROWS, BOB_SIDE_ROWS,
+    BOB_FRONT_ROWS, BOB_QUARTER_ROWS, BOB_SIDE_ROWS, BOB_WRENCH_ROWS,
     BOB_LOOPS,
     BOB_ROWS,
 )
@@ -214,28 +214,29 @@ def walk(t: float) -> Semantic:
     swing = math.cos(w)
     return gait(
         S(
-            y=7 + 4 * math.cos(2 * w),
+            x=-4 - 4 * math.sin(w),
+            y=8 + 4 * math.cos(2 * w),
             spin=-3 * swing,
-            lean=5 + 6 * swing,
+            lean=6 + 2 * swing,
             head=-3 + 1.5 * math.sin(2 * w),
-            nu=101 + 31 * swing,
+            nu=88 + 26 * swing,
             ne=24 + 8 * math.sin(w),
             nw=76 + 30 * swing,
-            fu=101 - 31 * swing,
-            fe=24 - 8 * math.sin(w),
+            fu=114 - 28 * swing,
+            fe=39 - 8 * math.sin(w),
             fw=76 - 30 * swing,
         ),
         t,
-        centres=(1, -5),
-        stride=44,
-        lift=29,
+        centres=(15, -18),
+        stride=46,
+        lift=24,
     )
 
 
 def fight_walk(t: float) -> Semantic:
     p = fight_idle(t)
     p.update(y=19 + 4 * math.cos(2 * W * t), lean=11 + 2 * math.cos(W * t))
-    return gait(p, t, centres=(1, -5), stride=39, lift=18)
+    return gait(p, t, centres=(17, -23), stride=35, lift=18)
 
 
 def run(t: float) -> Semantic:
@@ -294,7 +295,7 @@ def crouch_walk(t: float) -> Semantic:
         "fe": 72,
         "nu": 70.0 + 15.0 * math.cos(w),
     }
-    return gait(p, t, centres=(1, -6), stride=35, lift=18)
+    return gait(p, t, centres=(18, -23), stride=33, lift=18)
 
 
 def fall(t: float) -> Semantic:
@@ -508,7 +509,7 @@ def item_heavy_carry(t: float) -> Semantic:
     w = W * t
     p = S(y=18.0 - 4.0 * math.cos(2 * w), lean=-4.0, head=-6.0, wrench=0.0, nhand="open", fhand="open",
           nu=-60, ne=39, fu=-120, fe=-39)
-    return gait(p, t, centres=(1,-6), stride=34, lift=15)
+    return gait(p, t, centres=(18, -23), stride=32, lift=15)
 
 
 def aim(t: float) -> Semantic:
@@ -576,7 +577,7 @@ def charge_hold(pose: Semantic, amount: float = 2.0):
 
 #: Return to stance (a key that resets everything).
 HOME = S()
-REST = S(x=-9, y=1, lean=6, spin=-2, head=-7, nu=73, ne=-4, fu=118, fe=74, nf=g(43), ff=g(-33))
+REST = S(x=-9, y=1, lean=6, spin=-2, head=-7, nu=81, ne=9, fu=113, fe=60, nf=g(43), ff=g(-33))
 DUCK = {**CROUCH, "fu":115, "fe":73}
 LEAP = {**AIR, "nu":16, "ne":56, "fu":142, "fe":33, "nf":b(7,-54,-14), "ff":b(-6,-27,22)}
 
@@ -1552,12 +1553,12 @@ for group in (LOCOMOTION, DEFENSE, DAMAGE, REACTIONS, ATTACKS, SPECIALS, GRABS, 
 
 ROWS = [(name, frames, ms, name in BOB_LOOPS) for name, frames, ms in BOB_ROWS if name in BOB_SIDE_ROWS]
 
-def _substeps() -> Dict[str, int]:
+def _substeps(rows, clips) -> Dict[str, int]:
     """Swing clips are keyed between frames too (``CreatureSpec.substeps``),
     so the smear and the hit volume ``bob.py`` measures follow the arc."""
     out = {}
-    for name, frames, _ms, _loop in ROWS:
-        fn = CLIPS[name]
+    for name, frames, _ms, _loop in rows:
+        fn = clips[name]
         n = max(1, frames - 1)
         if any(fn(i, frames, i / n).get(k, 0.0) > 0.0 for i in range(frames) for k in SWING_FX):
             out[name] = 3
@@ -1568,7 +1569,7 @@ def _substeps() -> Dict[str, int]:
 SWING_FX = ("fx.trail", "fx.whirl", "fx.spark")
 
 def bob_spec(**fields):
-    body = H.humanoid_spec(**fields)
+    body = H.humanoid_spec(**fields, substeps=_substeps(fields["rows"], fields["clips"]))
 
     def skeleton(joints):
         return body.skeleton(joints) + [("scarf", "torso", joints["scarf_pin"], 90.0, 0.0)]
@@ -1581,12 +1582,28 @@ def motion_clip(body, name, view):
     quarter = name in BOB_QUARTER_ROWS
     reverse = view == "quarter_left"
     ready = name in {"fight_idle", "fight_walk"}
-    stowed = (quarter and not ready) or name in {"idle_side", "double_jump"}
+    strike = name in BOB_WRENCH_ROWS
+    stowed = (quarter and not ready and not strike) or name in {
+        "idle_side", "double_jump", "run", "run_stop", "dash", "dash_startup",
+    }
     sweep = {"walk": 8, "run": 18, "dash": 25, "fall": 31}.get(name, 0)
+
+    if strike:
+        # The torso axis points up. Match the profile reach for grabs and wrench strikes.
+        bx, by = BODY.J["pelvis"]
+        px, py = body.J["pelvis"]
+        shoulder = {}
+        for side in H.SIDES:
+            sx, sy = BODY.J[f"{side}_shoulder"]
+            x, y = body.J[f"{side}_shoulder"]
+            shoulder[f"bone.{side}_arm_u.x"] = (y - py - sy + by) * 0.5
+            shoulder[f"bone.{side}_arm_u.y"] = (sx - bx - x + px) * 0.5
 
     def sample(i, n, t):
         pose = motion(body, t)
-        if quarter:
+        if strike:
+            pose = {**pose, **shoulder, "x": pose["x"] + bx - px}
+        elif quarter:
             pose = quarter_pose(pose, ready, reverse)
         if stowed:
             pose = {**pose, "wrench": 0.0}
@@ -1603,15 +1620,15 @@ def quarter_pose(source, ready, reverse):
     pose = dict(source)
     if ready and reverse:
         pose.update(fu=source["fu"] - 23, fe=103, nu=source["nu"] + 6, ne=92)
-    # Hands point down in the quarter drawings. Keep the glove on the forearm axis.
+    # Align each glove with its forearm.
     for key in ("n", "f"):
-        pose[key + "w"] = pose[key + "u"] - pose[key + "e"] - 180
+        pose[key + "w"] = pose[key + "u"] - pose[key + "e"] - 90
     if reverse:
         for suffix in ("u", "e", "w", "hand"):
             a, b = "n" + suffix, "f" + suffix
             pose[a], pose[b] = pose[b], pose[a]
     if ready:
-        pose["nw"] = source["nw"]
+        pose["nw"] = source["nw"] + (34 if reverse else 0)
     return pose
 
 
@@ -1633,7 +1650,6 @@ SPEC = bob_spec(
     rows=ROWS,
     clips=CLIPS,
     defaults={"body_opacity": 1.0},
-    substeps=_substeps(),
     knee_bend=1.0,
 )
 
@@ -1665,15 +1681,16 @@ def angled_view(view, names, bend):
             "mouth": "smile" if 0.68 < t < 0.90 else "closed",
             "wrench": 0,
         }
-        if think:
+        for side in ("near", "far"):
+            pose[side[0] + "w"] = body._rest(side + "_elbow", side + "_wrist") - 90
+        if quarter:
             # The arm closest to the viewer lifts to the beard.
-            side = "near" if view == "quarter_left" else "far"
-            key = side[0]
-            upper = float(pose[key + "u"])
-            lower = body._rest(side + "_elbow", side + "_wrist")
+            key = "n" if view == "quarter_left" else "f"
+            upper = 113 + 1.6 * breath
+            lower = upper - 60
             pose[key + "u"] = upper + (48 - upper) * think
             pose[key + "e"] = (upper - lower) * (1 - think) + (131 + 6 * math.sin(7 * w)) * think
-            pose[key + "w"] = -90 - 157 * think
+            pose[key + "w"] = (lower - 90) * (1 - think) - 157 * think
         return {**body.channels(pose), "scarf": 3 * math.sin(2 * w - 0.6)}
 
     return bob_spec(

@@ -194,9 +194,17 @@ BOB_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
 )
 
 BOB_FRONT_ROWS: Final = frozenset({"idle_front"})
-BOB_QUARTER_ROWS: Final = frozenset({
+BOB_WRENCH_ROWS: Final = frozenset({
+    "jab", "jab_2", "jab_3", "attack_side", "slash", "attack_up", "attack_down",
+    "smash_forward_charge", "smash_forward", "smash_up_charge", "smash_up",
+    "air_forward", "air_up", "air_down", "air_land", "receive_counter",
+    "shield_raise", "shield_release", "shield_hit", "block", "parry", "pummel",
+    "grab", "grab_hold", "grab_release", "throw_forward", "throw_up", "throw_down",
+    "receive", "full_handshake",
+})
+BOB_QUARTER_ROWS: Final = BOB_WRENCH_ROWS | frozenset({
     "idle", "idle_look_up", "talk", "fight_idle", "fight_walk",
-    "walk", "walk_stop", "run", "run_stop", "dash_startup", "dash",
+    "walk", "walk_stop",
     "crouch_start", "crouch", "crouch_walk", "crouch_end",
     "jump_squat", "jump", "fall", "land", "land_hard", "land_recovery",
     "platform_drop", "teeter_start", "teeter", "hover", "float_glide",

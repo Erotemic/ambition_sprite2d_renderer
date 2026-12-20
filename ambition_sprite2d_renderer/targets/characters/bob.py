@@ -9,7 +9,7 @@ analyzer verifies what hits him and he answers it.
 
 The SVG files in data/characters/bob contain the art and joints.
 Use scripts/build_bob_rig.py to build the rigs from these files.
-Bob travels in the three-quarter view. The turn uses all five views.
+Bob walks in three-quarter view and runs in profile. The turn uses all five views.
 Bob carries the wrench on his belt until he uses the combat rows.
 
 Effects are glyphs painted once and placed (``_creature_fx.Glyphs``), in SVG
