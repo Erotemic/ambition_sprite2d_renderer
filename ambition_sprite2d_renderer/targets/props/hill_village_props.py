@@ -1830,8 +1830,29 @@ def woods_root(c, width, height, tag):
     c.tone(bounds*np.clip((c.y-height*.65)/(height*.35),0,1),-.17)
 
 
-def shepherds_hut(c, width, height, tag):
-    """A turf-roofed dry-stone bothy; the flat roof is the 176-unit step."""
+def shepherds_hut(c, k):
+    """The hearth is at the east end. The door leaf belongs to the passage."""
+    _street_wall(c, 14, 210, 82, 196, LIMESTONE_WARM, "bothy")
+    k.eave_shade(14, 210, 86, 15)
+    k.window(141, 110, 38, 41, shutters=DOOR_GREEN, lit=.55,
+             flowers=(180, 113, 156), tag="bothy_parlour")
+    # Recess the opening behind the 44 by 80 door.
+    c.put(c.mask(box(38, 115, 82, 196)), (44, 36, 29))
+    for x in (34, 86):
+        _street_beam(c, (x, 115), (x, 196), 8, pegs=True)
+    _street_beam(c, (26, 111), (94, 111), 9, pegs=True)
+    _street_chimney(c, 183, 78, 20, 72, "bothy_flue")
+    _street_thatch(c, 14, 210, 82, 25, "bothy_thatch")
+    # A casement under a small gable lights the sleeping loft.
+    _street_stone(c, 73, 43, 121, 81, LIMESTONE, "bothy_loft", course=7, span=14)
+    c.put(c.mask(lambda pen: pen.poly([(73, 44), (97, 22), (121, 44)])), OAK)
+    for x in (67, 127):
+        _street_beam(c, (97, 20), (x, 47), 6, pegs=True)
+    k.window(97, 48, 22, 24, lit=.38, tag="bothy_loft")
+
+
+def hen_house(c, width, height, tag):
+    """The hens can reach the turf roof from the field."""
     _fell_masonry(c,width,height,tag,coping=False,dressed=True)
     bounds=c.mask(box(0,0,width,height))
     # Deep turf, soil and timber at the eave; the walk line remains y=0.
@@ -1885,7 +1906,8 @@ PIECES.update({
     "hill_standing_stone": _block_piece(48, 48, standing_stone, "standing_stone"),
     # intro_high_meadow: the wall on the hilltop, the shepherd's hut
     "hill_meadow_wall": _block_piece(32, 48, lambda c, w, h, t: _fell_masonry(c, w, h, t, coping=True), "meadow_wall"),
-    "hill_meadow_hut": _block_piece(176, 64, shepherds_hut, "meadow_hut"),
+    "hill_meadow_hut": Piece((0, 0, 224, 196), shepherds_hut),
+    "hill_hen_house": _block_piece(176, 64, hen_house, "meadow_hut"),
 })
 
 
