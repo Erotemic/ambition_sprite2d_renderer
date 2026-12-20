@@ -26,7 +26,9 @@ from typing import Final
 #: (row, frames, duration ms). Loops are listed in ``BOB_LOOPS``.
 BOB_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     # Stance / locomotion / traversal.
-    ("idle", 8, 140),
+    ("idle", 40, 120),
+    ("fight_idle", 8, 140),
+    ("fight_walk", 8, 105),
     ("idle_side", 8, 150),
     ("idle_front", 8, 150),
     ("idle_look_up", 8, 150),
@@ -197,7 +199,7 @@ BOB_SIDE_ROWS: Final = frozenset(name for name, _, _ in BOB_ROWS) - BOB_FRONT_RO
 
 #: Rows that loop (the rest play once and hold their last frame).
 BOB_LOOPS: Final[frozenset[str]] = frozenset({
-    "idle", "idle_side", "idle_front", "idle_look_up", "walk", "dash", "run", "crouch", "crouch_walk",
+    "idle", "fight_idle", "fight_walk", "idle_side", "idle_front", "idle_look_up", "walk", "dash", "run", "crouch", "crouch_walk",
     "fall", "fall_special", "tumble", "teeter", "block", "prone", "prone_face_up",
     "prone_face_down", "dizzy", "sleep", "buried",
     "smash_forward_charge", "smash_up_charge", "smash_down_charge", "grab_hold", "grabbed",

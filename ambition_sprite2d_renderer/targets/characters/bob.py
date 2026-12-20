@@ -10,6 +10,7 @@ analyzer verifies what hits him and he answers it.
 The SVG files in data/characters/bob contain the art and joints.
 Use scripts/build_bob_rig.py to build the rigs from these files.
 The idle uses the three-quarter view. The turn uses all five views.
+Bob carries the wrench on his belt until he uses the combat rows.
 
 Effects are glyphs painted once and placed (``_creature_fx.Glyphs``), in SVG
 units like the art, except the wrench smear and the antenna mast, which are
@@ -53,6 +54,9 @@ PUBLICATION = FacingRows.from_animations(
 ROWS = PUBLICATION.rows()
 MIRROR_OF = PUBLICATION.mirror_of
 VIEW_ROWS = {"front": "idle_front", "front_3q": "idle", "side": "idle_side"}
+
+# The stowed head uses the torso frame of the three-quarter idle.
+STOWED_HEAD = (-24.5, 30.7)
 
 #: The wrench in its hand bone's frame (sprite pixels): the grip, a point
 #: up the handle, the head, the jaw tips. The handle runs up the hand's -y.
@@ -703,7 +707,7 @@ def _sockets() -> Dict[str, dict]:
         "speech_bubble": {"source": src, "point": _pt((head.tip[0], head.tip[1] - 16.0))},
         "muzzle": {"source": src, "point": _pt(muzzle)},
         "projectile_origin": {"source": src, "point": _pt(_packet_release())},
-        "wrench_head": {"source": src, "point": _pt(world["near_hand"].to_world((13.1, -48.4)))},
+        "wrench_head": {"source": src, "point": _pt(world["torso"].to_world(STOWED_HEAD))},
     }
 
 

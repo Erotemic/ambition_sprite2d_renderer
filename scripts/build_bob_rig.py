@@ -26,6 +26,7 @@ mast...); the target reads them back per frame.
 
 from __future__ import annotations
 
+from dataclasses import replace
 import math
 import sys
 from pathlib import Path
@@ -149,36 +150,103 @@ W = TAU  # one loop
 # --- stance & locomotion -------------------------------------------------------------
 
 
-def idle(t: float) -> Semantic:
+def idle_side(t: float) -> Semantic:
     w = W * t
-    return S(y=12.0 + 2.5 * math.sin(w), lean=7.0 + 1.5 * math.sin(w - 0.4), head=-2.0 + 1.2 * math.sin(w - 0.9),
-             nu=72.0 + 3.0 * math.sin(w - 0.6), nw=-58.0 + 5.0 * math.sin(w - 1.0),
-             fu=58.0 + 3.0 * math.sin(w - 0.3), eye="shut" if 0.55 < t < 0.68 else "open")
+    return S(
+        y=4 + 2 * math.sin(w),
+        lean=-2,
+        head=-7 + 2 * math.sin(w),
+        nu=102,
+        ne=29,
+        nw=79,
+        fu=94,
+        fe=22,
+        fw=75,
+        nf=g(28),
+        ff=g(-32),
+        eye="shut" if 0.7 < t < 0.8 else "open",
+    )
+
+
+def fight_idle(t: float) -> Semantic:
+    w = W * t
+    return S(
+        y=18.0 + 2.5 * math.sin(w),
+        nf=g(41),
+        ff=g(-47),
+        lean=9.0 + 1.5 * math.sin(w - 0.4),
+        head=-2.0 + 1.2 * math.sin(w - 0.9),
+        nu=72.0 + 3.0 * math.sin(w - 0.6),
+        nw=-58.0 + 5.0 * math.sin(w - 1.0),
+        fu=58.0 + 3.0 * math.sin(w - 0.3),
+        eye="shut" if 0.55 < t < 0.68 else "open",
+    )
 
 
 def idle_look_up(t: float) -> Semantic:
     w = W * t
-    return S(y=8.0 + 1.5 * math.sin(w), lean=-6.0, head=-28.0 + 4.0 * math.sin(w - 0.5), fz=REACH,
-             fu=-52.0, fe=128.0, fw=-150.0, fhand="open", nu=86.0, ne=30.0, nw=110.0,
-             nf=g(24.0), ff=g(-34.0), mouth="open" if 0.4 < t < 0.8 else "closed")
+    return S(
+        y=8.0 + 1.5 * math.sin(w),
+        lean=-6.0,
+        head=-28.0 + 4.0 * math.sin(w - 0.5),
+        fz=REACH,
+        fu=-52.0,
+        fe=128.0,
+        fw=-150.0,
+        fhand="open",
+        nu=86.0,
+        ne=30.0,
+        nw=110.0,
+        nf=g(24.0),
+        ff=g(-34.0),
+        mouth="open" if 0.4 < t < 0.8 else "closed",
+    )
 
 
 def walk(t: float) -> Semantic:
-    """A loose, confident walk: the wrench carried back over the shoulder."""
     w = W * t
-    p = S(y=6.0 - 4.0 * math.cos(2 * w), lean=5.0 + 1.5 * math.cos(2 * w), head=-1.0,
-          nu=48.0 + 6.0 * math.sin(w + math.pi), ne=150.0, nw=-150.0,
-          fu=90.0 + 26.0 * math.sin(w), fe=26.0 + 12.0 * math.sin(w), fw=10.0 + 20.0 * math.sin(w))
-    return gait(p, t)
+    swing = math.cos(w)
+    return gait(
+        S(
+            y=7 + 4 * math.cos(2 * w),
+            spin=-3 * swing,
+            lean=5 + 6 * swing,
+            head=-3 + 1.5 * math.sin(2 * w),
+            nu=101 + 31 * swing,
+            ne=24 + 8 * math.sin(w),
+            nw=76 + 30 * swing,
+            fu=101 - 31 * swing,
+            fe=24 - 8 * math.sin(w),
+            fw=76 - 30 * swing,
+        ),
+        t,
+        stride=39,
+        lift=25,
+    )
+
+
+def fight_walk(t: float) -> Semantic:
+    p = fight_idle(t)
+    p.update(y=19 + 4 * math.cos(2 * W * t), lean=11 + 2 * math.cos(W * t))
+    return gait(p, t, centres=(6, -14), stride=35, lift=18)
 
 
 def run(t: float) -> Semantic:
-    """Head down, the wrench trailing low behind, the far arm pumping."""
     w = W * t
-    p = S(y=2.0 - 8.0 * math.cos(2 * w), lean=20.0 + 3.0 * math.cos(2 * w), head=-10.0,
-          nu=128.0 + 12.0 * math.sin(w + math.pi), ne=26.0, nw=152.0,
-          fu=70.0 - 58.0 * math.sin(w), fe=96.0, fw=-60.0 - 40.0 * math.sin(w), mouth="grit")
-    return gait(p, t, centres=(12.0, -8.0), stride=52.0, lift=42.0)
+    swing = math.cos(w)
+    p = S(
+        y=4 - 8 * math.cos(2 * w),
+        spin=-4 * swing,
+        lean=26 + 8 * swing,
+        head=-8 + 2 * math.sin(2 * w),
+        nu=96 + 56 * swing,
+        ne=86 - 25 * swing,
+        nw=5 + 72 * swing,
+        fu=96 - 56 * swing,
+        fe=86 + 25 * swing,
+        fw=5 - 72 * swing,
+    )
+    return gait(p, t, centres=(12, -8), stride=55, lift=43)
 
 
 def dash(t: float) -> Semantic:
@@ -1430,7 +1498,7 @@ SHOW = {
 }
 
 LOOPS = {
-    "idle_side": idle, "idle_look_up": idle_look_up,
+    "idle_side": idle_side, "fight_idle": fight_idle, "fight_walk": fight_walk, "idle_look_up": idle_look_up,
     "walk": walk, "dash": dash, "run": run, "crouch": crouch, "crouch_walk": crouch_walk,
     "fall": fall, "fall_special": fall_special, "tumble": tumble, "teeter": teeter, "block": block,
     "prone": prone, "prone_face_up": prone_face_up, "prone_face_down": prone_face_down, "dizzy": dizzy, "sleep": sleep, "buried": buried, "grab_hold": grab_hold, "grabbed": grabbed,
@@ -1463,7 +1531,57 @@ def _substeps() -> Dict[str, int]:
 #: Effects that mark a frame as part of a swing.
 SWING_FX = ("fx.trail", "fx.whirl", "fx.spark")
 
-SPEC = H.humanoid_spec(
+def bob_spec(**fields):
+    body = H.humanoid_spec(**fields)
+
+    def skeleton(joints):
+        return body.skeleton(joints) + [("scarf", "torso", joints["scarf_pin"], 90.0, 0.0)]
+
+    return replace(body, skeleton=skeleton)
+
+
+def travel(fn, sweep):
+    def sample(i, n, t):
+        channels = fn(i, n, t)
+        channels.update(
+            {
+                "prop.wrench": 0.0,
+                "prop.wrench_back": 1.0,
+                "scarf": sweep + (3 + sweep * 0.18) * math.sin(2 * W * t - 0.8),
+            }
+        )
+        return channels
+
+    return sample
+
+
+for name in (
+    "idle_side",
+    "idle_look_up",
+    "walk",
+    "walk_stop",
+    "run",
+    "run_stop",
+    "dash_startup",
+    "dash",
+    "crouch_start",
+    "crouch",
+    "crouch_walk",
+    "crouch_end",
+    "jump_squat",
+    "jump",
+    "double_jump",
+    "fall",
+    "land",
+    "land_hard",
+    "land_recovery",
+    "platform_drop",
+    "talk",
+):
+    CLIPS[name] = travel(CLIPS[name], {"walk": 8, "run": 18, "dash": 25, "fall": 31}.get(name, 0))
+
+
+SPEC = bob_spec(
     name="bob",
     svg_path=SVG,
     rig_path=PKG / "targets" / "characters" / "rigged" / "bob" / "bob_side.rig.json",
@@ -1491,24 +1609,37 @@ def standing_view(view, names, bend):
     fu = body._rest("far_shoulder", "far_elbow")
 
     def breathe(i, n, t):
+        quarter = view != "front"
+        blink = (0.80 < t < 0.84 or 0.30 < t < 0.34) if quarter else 0.8 < t < 0.91
         w = W * t
-        return body.channels(
-            {
-                "nf": g(body.rest_x("near")),
-                "ff": g(body.rest_x("far")),
-                "x": 2.5 * math.sin(w),
-                "y": 2 + 2 * math.sin(w),
-                "lean": -1.5 * math.sin(w),
-                "head": 3 * math.sin(w - 0.7),
-                "nu": nu + 2.5 * math.sin(w - 0.4),
-                "nw": -90 + 4 * math.sin(w - 1),
-                "fu": fu - 2 * math.sin(w - 0.3),
-                "eye": "shut" if 0.8 < t < 0.92 else "open",
-                "mouth": "smile" if 0.35 < t < 0.75 else "closed",
-            }
-        )
+        breath = math.sin(3 * w if quarter else w)
+        think = H.track([0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0], t) if quarter else 0.0
+        pose = {
+            "nf": g(body.rest_x("near")),
+            "ff": g(body.rest_x("far")),
+            "x": (-9 if quarter else 0) + 2 * math.sin(w),
+            "y": 1 + 1.2 * breath,
+            "spin": -2 if quarter else 0,
+            "lean": (6 if quarter else 0) - 1.4 * breath,
+            "head": (-7 if quarter else 0) + 2 * breath + think * (8 + 3 * math.sin(6 * w)),
+            "nu": nu + 1.6 * breath,
+            "fu": fu - 1.6 * breath,
+            "eye": "shut" if blink else "open",
+            "mouth": "smile" if 0.68 < t < 0.90 else "closed",
+            "wrench": 0,
+        }
+        if think:
+            # The arm closest to the viewer lifts to the beard.
+            side = "near" if view == "quarter_left" else "far"
+            key = side[0]
+            upper = float(pose[key + "u"])
+            lower = body._rest(side + "_elbow", side + "_wrist")
+            pose[key + "u"] = upper + (48 - upper) * think
+            pose[key + "e"] = (upper - lower) * (1 - think) + (131 + 6 * math.sin(7 * w)) * think
+            pose[key + "w"] = -90 - 157 * think
+        return {**body.channels(pose), "scarf": 3 * math.sin(2 * w - 0.6)}
 
-    return H.humanoid_spec(
+    return bob_spec(
         name=f"bob_{view}",
         svg_path=svg,
         rig_path=SPEC.rig_path.with_name(f"bob_{view}.rig.json"),

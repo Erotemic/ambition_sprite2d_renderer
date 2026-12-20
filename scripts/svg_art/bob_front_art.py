@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the front and both three-quarter views. The left hand holds the wrench."""
+"""Draw the front and both three-quarter views. The belt holds the wrench at the left hip."""
 
 from __future__ import annotations
 
@@ -7,13 +7,30 @@ import sys
 from pathlib import Path
 
 import svgkit as svg
-from bob_art import C, INK, OW, outlined, wrench_body, goggles, scarf, pack, compass, cargo
+from bob_art import (
+    C,
+    INK,
+    OW,
+    outlined,
+    wrench_body,
+    goggles,
+    scarf,
+    pack,
+    compass,
+    cargo,
+    curls,
+    beard_tips,
+    trouser_leg,
+    notebook,
+    scarf_end,
+)
 from svgkit import capsule, clipped, ellipse, line, part, path, smooth
 
 W, H = 720, 640
 CX = 340.0
 
 J = dict(
+    scarf_pin=(300, 300),
     pelvis=(340.0, 400.0),
     neck=(340.0, 282.0),
     head_top=(340.0, 194.0),
@@ -120,7 +137,7 @@ def quarter_head():
         line([(310, 242), (315, 239), (316, 249)], C["skin_shadow"], 3),
         path(smooth([(340, 265, True), (355, 255), (365, 256), (378, 264, True), (360, 262)]), INK),
         path(
-            smooth([(357, 238, True), (369, 251, True), (360, 255), (354, 252, True)], closed=False),
+            smooth([(357, 238, True), (372, 252, True), (360, 255), (354, 252, True)], closed=False),
             C["skin_light"],
             INK,
             2,
@@ -129,10 +146,18 @@ def quarter_head():
         line([(295, 230), (321, 211), (369, 203)], C["leather_light"], 7),
         ellipse(315, 214, 4, 5, C["brass"], INK, 1.6),
     ]
+    body += curls(293, 191) + beard_tips(357, 294)
     body += goggles(375, 201, 8) + goggles(345, 205, 14)
     for x, w in [(343, 11), (373, 7)]:
         body.append(
-            path(smooth([(x - w, 226, True), (x - 2, 219), (x + w, 222, True), (x + 3, 226)]), C["hair"], INK, 2)
+            path(
+                smooth(
+                    [(x - w - 2, 226, True), (x - 3, 216 if x < 350 else 220), (x + w, 221, True), (x + 4, 227)]
+                ),
+                C["hair"],
+                INK,
+                2,
+            )
         )
     part("head", "Head", "head", "head", 60, body)
 
@@ -164,6 +189,7 @@ def head_part():
         ellipse(344, 254, 1.8, 1.1, C["skin_shadow"]),
     ]
     body = []
+    body += curls(300, 194)
     for x in (301.0, 379.0):
         body.append(ellipse(x, 240, 6.5, 10.0, C["skin"], INK, 1.6))
         body.append(line([(x, 234), (x + (2 if x < CX else -2), 240), (x, 246)], C["skin_shadow"], 1.4))
@@ -234,6 +260,7 @@ def head_part():
         [(336, 192), (342, 200)],
     ):
         body.append(line(pts, C["hair_light"], 1.8))
+    body += beard_tips(340, 297)
     # brows
     for pts in ([(318, 224, True), (326, 220), (334, 223, True), (326, 226)],):
         body.append(path(smooth(pts), C["hair"], INK, 1.0))
@@ -246,16 +273,16 @@ def head_part():
 
 
 def face_parts(quarter):
-    eyes = ((343, 10), (372, 6)) if quarter else ((327, 9), (353, 9))
+    eyes = ((342, 11), (373, 6.5)) if quarter else ((327, 9), (353, 9))
     open_, shut, angry = [], [], []
     y = 235
     for x, w in eyes:
         iris = x + (w * 0.37 if quarter else 0)
-        for parts, lid in ((open_, 6), (angry, 3)):
+        for parts, lid in ((open_, 7), (angry, 3)):
             parts += [
                 path(smooth([(x - w, y), (x, y - lid), (x + w, y), (x, y + 5)]), C["eye_white"], INK, 1.8),
-                ellipse(iris, y, 3.8, 4.6, INK),
-                ellipse(iris - 1, y - 2, 1.4, 1.4, "#ffffff"),
+                ellipse(iris, y - 1, 4.1, 5.2, INK),
+                ellipse(iris - 1, y - 3, 1.8, 1.8, "#ffffff"),
             ]
         shut.append(line([(x - w, y), (x, y + 3), (x + w, y)], INK, 2.6))
     part(
@@ -288,17 +315,17 @@ def face_parts(quarter):
 
 # ---- torso, satchel, hips --------------------------------------------------------
 TORSO = [
-    (298, 300),
+    (289, 302),
     (318, 286),
     (340, 284),
     (362, 286),
-    (382, 300),
-    (388, 332),
+    (390, 300),
+    (392, 332),
     (386, 370),
     (380, 406),
     (300, 406),
     (294, 370),
-    (292, 332),
+    (287, 332),
 ]
 
 
@@ -317,14 +344,23 @@ def torso_parts(quarter, reverse):
     items.append(
         path(svg.poly([(x - 11, 341), (x + 11, 341), (x + 10, 359), (x - 10, 359)]), C["vest_light"], INK, 2)
     )
+    items += [
+        path(
+            svg.poly([(282, 306), (center, 328), (299, 331), (315, 371), (295, 355), (304, 391), (282, 406)]),
+            C["vest_dark"],
+        ),
+        path(svg.poly([(center + 19, 312), (399, 310), (380, 363), (center + 21, 357)]), C["vest_light"]),
+        path(svg.poly([(296, 378), (326, 390), (310, 390), (326, 405), (296, 400)]), C["vest_dark"]),
+    ]
     body = outlined(smooth(TORSO), C["vest"], items, "clip-front-torso")
     strap = [(center + sign * 23, 300), (center, 333), (CX - sign * 36, 394)]
     for color, width in ((INK, 16), (C["leather"], 12), (C["leather_light"], 3)):
         body.append(line(strap, color, width))
     body.append(ellipse(center, 334, 9, 7, "none", C["brass"], 3))
-    body += scarf(CX, 294, center - CX)
+    body += scarf(CX, 295, center - CX)
     part("torso", "Torso", "torso", "torso", 50, body)
-    pack(291 if quarter else 304, 312)
+    pack(285 if quarter else 301, 310)
+    scarf_end(*J["scarf_pin"])
     x = CX - sign * (48 if not quarter else 40)
     bag = smooth([(x - 21, 383), (x + 21, 378), (x + 22, 423), (x - 21, 428)])
     satchel = outlined(
@@ -337,15 +373,17 @@ def torso_parts(quarter, reverse):
         ],
         "clip-bag",
     )
+    satchel = notebook(x, 386) + satchel
     part("satchel", "Satchel", "satchel", "torso", 52, satchel)
 
 
-def hips_part(reverse):
+def hips_part(reverse, quarter):
+    cx = 355 if quarter else CX
     sil = smooth([(300, 396, True), (380, 396, True), (384, 414), (378, 434), (302, 434), (296, 414)])
     items = [
         path(smooth([(294, 396, True), (386, 396, True), (386, 408, True), (294, 408, True)]), C["leather_dark"]),
         path(
-            smooth([(333, 396, True), (347, 396, True), (347, 408, True), (333, 408, True)]),
+            smooth([(cx - 8, 396, True), (cx + 8, 396, True), (cx + 8, 408, True), (cx - 8, 408, True)]),
             "none",
             C["brass"],
             2.2,
@@ -361,9 +399,8 @@ def hips_part(reverse):
 def leg_parts(side, joints, quarter):
     hip, knee, ankle = joints[f"{side}_hip"], joints[f"{side}_knee"], joints[f"{side}_ankle"]
     s = 1.0 if side == "near" else -1.0
-    thigh = capsule(hip, knee, 23.0, 18.0)
-    items = [line([(hip[0] + s * 8, hip[1] + 10), (knee[0] + s * 8, knee[1] - 6)], C["pants_light"], 4.0)]
-    items += cargo(hip[0] + s * 6, hip[1] + 36)
+    thigh, items, shin, lower = trouser_leg(hip, knee, ankle, C)
+    items += cargo(hip[0] + s * 10, hip[1] + 36)
     part(
         f"{side}-leg-u",
         f"Thigh - {side}",
@@ -372,37 +409,22 @@ def leg_parts(side, joints, quarter):
         32,
         outlined(thigh, C["pants"], items, f"clip-front-{side}-thigh"),
     )
-    shin = capsule(knee, ankle, 18.0, 14.5)
-    items = [
-        path(
-            smooth(
-                [
-                    (knee[0] - 15, knee[1] - 8),
-                    (knee[0] + 15, knee[1] - 8),
-                    (knee[0] + 15, knee[1] + 14),
-                    (knee[0] - 15, knee[1] + 14),
-                ]
-            ),
-            C["pants_dark"],
-        ),
-        line([(knee[0] + s * 7, knee[1] + 16), (ankle[0] + s * 6, ankle[1] - 10)], C["pants_light"], 3.4),
-    ]
     part(
         f"{side}-leg-l",
         f"Shin - {side}",
         f"{side}_leg_l",
         f"{side}_leg_l",
         31,
-        outlined(shin, C["pants"], items, f"clip-front-{side}-shin"),
+        outlined(shin, C["pants"], lower, f"clip-front-{side}-shin"),
     )
     ax, ay = ankle
     # A work boot seen toe-on: the shaft, the rounded toe cap, the sole.
-    toe = 13 if quarter else 0
+    toe = (20 if side == "near" else 5) if quarter else 0
     boot = smooth(
         [
-            (ax - 17, ay - 24),
-            (ax + 17, ay - 24),
-            (ax + 19, ay - 2),
+            (ax - 17, ay - 32),
+            (ax + 17, ay - 32),
+            (ax + 21 + toe * 0.45, ay - 5),
             (ax + 22 + toe, ay + 12),
             (ax + 18 + toe, ay + 19, True),
             (ax - 18, ay + 19, True),
@@ -426,7 +448,7 @@ def leg_parts(side, joints, quarter):
             smooth(
                 [
                     (ax - 19, ay - 28, True),
-                    (ax + 19, ay - 28, True),
+                    (ax + 21 + toe * 0.45, ay - 58, True),
                     (ax + 19, ay - 19, True),
                     (ax - 19, ay - 19, True),
                 ]
@@ -440,6 +462,10 @@ def leg_parts(side, joints, quarter):
     items.append(ellipse(ax - 11, ay - 16, 5, 4, "none", C["brass"], 2.5))
     for k in range(3):
         items.append(line([(ax - 6, ay - 16 + k * 5), (ax + 6, ay - 16 + k * 5)], C["sole"], 1.4))
+    items += [
+        line([(ax - 18, ay - 26), (ax + 18, ay - 26)], C["leather_light"], 6),
+        line([(ax - 16, ay - 21), (ax + 18, ay - 21)], INK, 2),
+    ]
     part(
         f"{side}-foot",
         f"Boot - {side}",
@@ -454,7 +480,7 @@ def arm_parts(side, joints, back):
     sh, el, wr = joints[f"{side}_shoulder"], joints[f"{side}_elbow"], joints[f"{side}_wrist"]
     s = 1.0 if side == "near" else -1.0
     depth = 40 if back else 0
-    upper = capsule(sh, el, 16.5, 13.5)
+    upper = capsule(sh, el, 21.5, 16.5)
     cuff = (el[0] - (el[0] - sh[0]) * 0.22, el[1] - (el[1] - sh[1]) * 0.22)
     items = [
         line([(sh[0] + s * 6, sh[1] + 4), (el[0] + s * 6, el[1])], C["shirt_light"], 4.0),
@@ -470,6 +496,15 @@ def arm_parts(side, joints, back):
             "#a4a4c7",
         ),
         line([(cuff[0] - 17, cuff[1]), (cuff[0] + 17, cuff[1])], C["stripe"], 1.6),
+    ]
+    items += [
+        path(
+            svg.poly(
+                [(sh[0] - 19, sh[1]), (sh[0] - 4, sh[1] + 22), (el[0] - 9, el[1] - 16), (el[0] - 22, el[1] - 16)]
+            ),
+            C["shirt_dark"],
+        ),
+        line([(sh[0] - 6, sh[1] + 6), (sh[0] + 5, sh[1] - 7)], C["shirt_light"], 3),
     ]
     part(
         f"{side}-arm-u",
@@ -510,6 +545,8 @@ def arm_parts(side, joints, back):
             1.2,
         ),
     ]
+    for y in (4, 10):
+        knuckles.append(line([(wx + s, wy + y), (wx + 9 * s, wy + y - 1)], C["leather_dark"], 1.8))
     part(
         f"{side}-hand-fist",
         f"Hand Fist - {side}",
@@ -545,42 +582,50 @@ def draw(quarter=False, reverse=False):
     svg.configure(dx=0, dy=0, ink=INK, ow=OW, colors=C)
     joints = dict(J)
     sign = -1 if reverse else 1
-    joints.update(
-        near_shoulder=(340 + sign * (31 if quarter else 36), 303),
-        near_elbow=(340 + sign * 52, 363),
-        near_wrist=(333, 351) if reverse else (416, 335),
-        far_shoulder=(340 - sign * (32 if quarter else 36), 303),
-        far_elbow=(340 - sign * 55, 357),
-        far_wrist=(340 - sign * 47, 401),
-    )
+    for side, d in (("near", sign), ("far", -sign)):
+        if quarter and d < 0:
+            joints.update(
+                {f"{side}_shoulder": (303, 306), f"{side}_elbow": (275, 359), f"{side}_wrist": (310, 393)}
+            )
+        elif quarter:
+            joints.update(
+                {f"{side}_shoulder": (376, 299), f"{side}_elbow": (393, 354), f"{side}_wrist": (403, 398)}
+            )
+        else:
+            joints.update(
+                {
+                    f"{side}_shoulder": (340 + d * 44, 304),
+                    f"{side}_elbow": (340 + d * 63, 359),
+                    f"{side}_wrist": (340 + d * 56, 406),
+                }
+            )
     if quarter:
         joints.update(
-            near_hip=(356, 406),
-            far_hip=(324, 406),
-            near_knee=(369, 479),
-            far_knee=(318, 479),
-            near_ankle=(370, 550),
-            far_ankle=(309, 550),
+            near_hip=(354, 403),
+            far_hip=(320, 408),
+            near_knee=(377, 477),
+            far_knee=(311, 480),
+            near_ankle=(383, 550),
+            far_ankle=(307, 550),
         )
     for side in ("far", "near"):
         leg_parts(side, joints, quarter)
         arm_parts(side, joints, quarter and (side == "near") != reverse)
-    hips_part(reverse)
+    hips_part(reverse, quarter)
     torso_parts(quarter, reverse)
     if quarter:
         quarter_head()
     else:
         head_part()
     face_parts(quarter)
-    wx, wy = joints["near_wrist"]
     part(
-        "wrench",
-        "Wrench",
-        "wrench",
-        "near_hand",
-        74,
-        wrench_body((wx, wy + 8), 57 if reverse else 14),
-        ' data-rig-opacity="prop.wrench" data-rig-default="1"',
+        "wrench-back",
+        "Wrench - Stowed",
+        "wrench_back",
+        "torso",
+        45,
+        wrench_body((340 + sign * 42, 370), 166 if sign > 0 else 194, 0.92),
+        ' data-rig-opacity="prop.wrench_back" data-rig-default="1"',
     )
     view = "quarter_left" if reverse else "quarter" if quarter else "front"
     return svg.document(
