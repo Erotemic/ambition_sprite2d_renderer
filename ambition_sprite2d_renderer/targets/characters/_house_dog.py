@@ -175,7 +175,8 @@ def _load(target: str, left_side: bool, mtime_ns: int, companion_mtime_ns: int) 
     # One document for each side of a dog in the process: it owns the rasters of its parts.
     del mtime_ns, companion_mtime_ns
     doc = RigDocument.load(rig_path(target, left_side))
-    doc.data["clips"] = borrowed_clips(target)
+    if target == "companion_dog" or not doc.clips:
+        doc.data["clips"] = borrowed_clips(target)
     return doc
 
 
@@ -236,16 +237,22 @@ def actor_metadata(actor: Dict[str, str], looks: List[str]) -> Dict[str, Any]:
     }
 
 
-def render(target: str, metadata: Dict[str, Any], out_dir: str | Path):
+def render(target: str, metadata: Dict[str, Any], out_dir: str | Path, *, look=None, dress=None):
     """Publish the sheet and the part flipbook of ``target``.
 
     A dog with a left side has each row a second time, drawn from that side
     and mirrored (``<row>~mirrored``). The game draws that row when the dog
     faces left, so what is on one side of the dog stays on that side."""
-    rig = doc(target)
+    def dressed(left=False):
+        source = doc(target, left)
+        return dress(source) if dress else source
+
+    rig = dressed()
+    sheet = look or target
     rows = list(rig.rows())
     mirror_of: Dict[str, str] = {}
     if target in LEFT_SIDE:
+        left_rig = dressed(True)
         mirror_of = {MIRRORED.format(name): name for name, _frames, _ms in rows}
         rows += [(MIRRORED.format(name), frames, ms) for name, frames, ms in rows]
 
@@ -253,11 +260,11 @@ def render(target: str, metadata: Dict[str, Any], out_dir: str | Path):
         original = mirror_of.get(animation)
         if original is None:
             return rig.render_frame(animation, frame_idx, frame_count)
-        return rigdoc.mirrored_canvas(doc(target, left_side=True).render_frame(original, frame_idx, frame_count))
+        return rigdoc.mirrored_canvas(left_rig.render_frame(original, frame_idx, frame_count))
 
     frame_transform: dict = {}
     publication = {}
-    if target in JAW_PIVOTS:
+    if "jaw" in {bone["name"] for bone in rig.data["bones"]}:
         # Preserve the configured locomotion tween policy, and interpolate
         # expressive jaw motion about its parent head rather than in world space.
         names = [name for name, _n, _ms in rows]
@@ -265,7 +272,7 @@ def render(target: str, metadata: Dict[str, Any], out_dir: str | Path):
         tweened.update(name for name in names if mirror_of.get(name, name)
                        in {"bark", "hurt", "happy", "petted"})
         parents = {"jaw": "head", "tongue": "jaw"}
-        if target in {"companion_dog", "dog_bezoar", "dog_roadie"}:
+        if "neck" in {bone["name"] for bone in rig.data["bones"]}:
             # The SVG rig already solves every bone in its parent frame.
             # Publish that graph as well: flat world-space interpolation
             # shortens bent limbs and can pull a paw/ear off its joint.
@@ -282,7 +289,7 @@ def render(target: str, metadata: Dict[str, Any], out_dir: str | Path):
     outputs = build_sheet(parts=True,
         **publication,
         frame_transform_out=frame_transform,
-        target=target,
+        target=sheet,
         rows=rows,
         render_fn=render_frame,
         out_dir=Path(out_dir),
@@ -296,7 +303,7 @@ def render(target: str, metadata: Dict[str, Any], out_dir: str | Path):
         sits_on_ground=True,
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(target, rows, render_frame, outputs, frame_transform, Path(out_dir), **publication)
+    parts = publish_rig_flipbook(sheet, rows, render_frame, outputs, frame_transform, Path(out_dir), **publication)
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
 

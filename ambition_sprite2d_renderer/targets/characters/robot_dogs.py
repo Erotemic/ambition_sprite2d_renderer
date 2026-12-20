@@ -8,7 +8,7 @@ Only the authored visuals and objectives are supplied here, not AI or physics.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 
 from ...authoring.part_scene import PartScene
@@ -17,7 +17,7 @@ from ...authoring.rig import two_bone_ik_spatial
 from ...authoring.surface_gait import sample_step
 from ...chargen.geometry import View, hull
 from ._civic_nonhuman_rig import (
-    INK, DARK, SIZE, GROUND, context, shape, line, paint, joint, link, phase, target,
+    INK, DARK, SIZE, GROUND, context, line, paint, joint, link, phase, target,
 )
 
 
@@ -41,6 +41,7 @@ class RobotDog:
     upper_width: float
     lower_width: float
     mass: str
+    booties: bool = False
 
 
 ROBOTS = (
@@ -201,6 +202,11 @@ def head_art(c,r,v,blink,power,talking):
 def paw_art(c,r,v):
     # A short, rubberized pad with an actual metal ankle socket.
     w = 4.8 if r.style=='pet' else 5.7 if r.style=='inspection' else 6.6
+    if r.booties:
+        volume(c,v,[(-5,0,w*.8,3),(0,0,w,4),(8,1,w*.86,2.8)],'#b62b46',INK,1.)
+        volume(c,v,[(-4,-4,w*.8,2),(3,-4,w*.9,2)],'#ffcb67',INK,.8)
+        volume(c,v,[(-5,3,w*.8,1),(8,3,w*.9,1)],DARK,INK,.6)
+        return
     volume(c,v,[(-4,0,w*.74,2.9),(0,.8,w,3.5),(7,.8,w*.80,2.8)],DARK,INK,1.)
     volume(c,v,[(-3,-1.7,w*.60,2.5),(3,-1.8,w*.73,2.1)],r.shadow,INK,.75)
     p=v.project((0,-2,1));c.disk(p,1.6,r.accent,INK,.6)
@@ -229,7 +235,7 @@ def view_frame(r,row='idle',i=0,n=12,yaw=45.):
     key=round(yaw,3)
     def P(p):
         x,y=v.project(p);return (SIZE[0]/2+x,cy+y)
-    l,w,h=r.half_length,r.half_width,r.half_height
+    l,h=r.half_length,r.half_height
     legs=sorted([leg_pose(r,j,t,walk,bob,dead,
                           paw_strike=strike.extension if r.style=='rescue' else 0.,
                           paw_windup=strike.windup if r.style=='rescue' else 0.) for j in range(4)],
@@ -322,4 +328,5 @@ def parents_for(r):
 TARGETS={r.target:target(r,view_frame,parents_for(r),family='robot_dog',
                          body={'body_plan':'Quadruped','body_kind':'Standard',
                                'mass_class':r.mass,'locomotion_hint':'Walk'},
-                         extra_rows=(('petted',20,100),)) for r in ROBOTS}
+                         extra_rows=(('petted',20,100),)) for base in ROBOTS
+                         for r in (base, replace(base, target=base.target+"_booties", booties=True))}

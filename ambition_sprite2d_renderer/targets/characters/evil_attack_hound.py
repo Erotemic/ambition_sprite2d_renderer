@@ -104,24 +104,27 @@ def _body_metrics(fw: int, fh: int) -> dict:
 
 def render(out_dir: str | Path, **opts):
     del opts
-    doc = _doc()
+    return publish(TARGET_NAME, _doc(), ACTOR_METADATA, out_dir)
+
+
+def publish(target, doc, metadata, out_dir):
     frame = doc.data["frame"]
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
-        target=TARGET_NAME,
+        target=target,
         rows=doc.rows(),
-        render_fn=_render_frame,
+        render_fn=doc.render_frame,
         out_dir=Path(out_dir),
         frame_size=(int(frame["width"]), int(frame["height"])),
         # The frame is authored, so the body box is in its pixels.
         auto_crop=False,
-        actor_metadata=ACTOR_METADATA,
+        actor_metadata=metadata,
         body_metrics_fn=_body_metrics,
         sheet_tuning=doc.sprite_tuning,
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir))
+    parts = publish_rig_flipbook(target, doc.rows(), doc.render_frame, outputs, frame_transform, Path(out_dir))
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
 

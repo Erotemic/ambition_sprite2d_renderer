@@ -244,18 +244,21 @@ def render_portraits(out_dir: str | Path, **opts):
 
 def render(out_dir: str | Path, **opts):
     del opts
-    doc = _doc()
+    return publish(TARGET_NAME, _doc(), ACTOR_METADATA, out_dir)
+
+
+def publish(target, doc, metadata, out_dir):
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
-        target=TARGET_NAME,
+        target=target,
         rows=doc.rows(),
-        render_fn=_render_frame,
+        render_fn=doc.render_frame,
         out_dir=Path(out_dir),
         frame_size=(128, 128),
         auto_crop=True,
         crop_margin=4,
-        actor_metadata=ACTOR_METADATA,
+        actor_metadata=metadata,
         sheet_tuning=doc.sprite_tuning or {"collision_scale": 1.5},
     )
     keys = (
@@ -268,7 +271,7 @@ def render(out_dir: str | Path, **opts):
         "preview",
     )
     parts = publish_rig_flipbook(
-        TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir),
+        target, doc.rows(), doc.render_frame, outputs, frame_transform, Path(out_dir),
     )
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
