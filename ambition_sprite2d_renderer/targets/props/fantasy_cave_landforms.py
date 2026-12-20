@@ -245,7 +245,89 @@ def cascade(c,phase,wide=True):
     c.line([(cx-edge*.90,h-8),(cx,h-7),(cx+edge*.91,h-8)],(181,228,216,175),1.6)
 
 
+def spillway(c):
+    """Seat the upper stream and the lower branch on separate rock shelves."""
+    def shelf(x, y, width, height):
+        def face(points, color):
+            c.poly([(x+u*width, y+v*height) for u,v in points], color, None)
+
+        face([(0,.08),(.14,0),(.52,.03),(.87,0),(1,.14),(.87,.64),
+              (.59,.77),(.39,1),(.11,.72)], (52,77,72))
+        face([(0,.08),(.27,.1),(.19,.55),(.11,.72)], (91,112,94))
+        face([(.27,.1),(.35,.12),(.28,.67),(.21,.74)], (76,104,92))
+        face([(.81,.15),(1,.14),(.87,.64),(.72,.65)], (65,96,85))
+        face([(0,.08),(.14,0),(.52,.03),(.87,0),(1,.14),(.48,.17)],
+             (123,148,111))
+        for u,v,w in ((.02,.06,.18),(.11,.01,.14),(.78,.01,.11),(.87,.06,.09)):
+            face([(u,v+.03),(u+w*.4,v-.05),(u+w,v),(u+w*.8,v+.08)],
+                 (150,169,93))
+    shelf(52, 19, 104, 93)
+    shelf(21, 79, 69, 63)
+
+
+def mountain_falls(c, phase):
+    """Turn a stream over a rock lip and spread the falling sheets into foam."""
+    clock = phase / tau
+    rng = Random(357)
+    c.poly([(112,9),(127,9),(119,14),(136,23),(78,23),(99,16)],
+           (88,173,181), None)
+    for i in range(5):
+        t = (clock*2+i/5) % 1
+        c.line([(115-18*t,10+11*t),(124-11*t,10+11*t)],
+               (211,246,234,round(180*sin(pi*t))), 1)
+
+    def sheet(x, y, end, drift, width, offset):
+        def point(t, side):
+            # A short arc at the lip leads into an accelerating fall.
+            a = phase + offset - 10*t
+            center = x + drift*(1-(1-t)**5) + t*sin(a)
+            radius = width*(.57-.18*sin(pi*t)+.22*t**4)
+            return (center+side*radius*(1+.07*sin(a*2+side)), y+(end-y)*(.16*t+.84*t*t))
+
+        for left,right,tone in ((-1,1,(57,155,173,211)),(-.87,.68,(102,202,211,235)),
+                                (-.74,-.35,(180,233,230,242)),(.14,.42,(143,224,226,238))):
+            c.poly([point(i/32, left) for i in range(33)] +
+                   [point(i/32, right) for i in reversed(range(33))], tone, None)
+        for _ in range(round(width*1.5)):
+            t = (clock*2+rng.random()) % 1
+            side = rng.uniform(-1.06,1.06)
+            length = rng.uniform(.045,.24)
+            c.line([point(min(1,t+length*i/6),side) for i in range(7)],
+                   (round(135+100*sin(pi*t)),239,238,235),rng.uniform(.6,2.1))
+        for i in range(12):
+            t = i/11
+            c.oval((x+width*(t-.5),y+sin(phase+t*8)),width*.1,
+                   1.7+.7*cos(phase+3*i),(216,249,239,235),None)
+
+    def splash(x, y, width, *, pool=True):
+        for i in range(3 if pool else 0):
+            t = (clock+i/3) % 1
+            r = width*(.52+.72*t)
+            c.line([(x+r*cos(a*.14),y+1+r*.14*sin(a*.14)) for a in range(1,22)],
+                   (182,239,236,round(200*sin(pi*t))),1.4)
+        for i in range(34):
+            t = (clock*3+rng.random()) % 1
+            side = rng.uniform(-.65,.65)
+            px = x+width*side*(.62+.85*t)
+            py = y-rng.uniform(3,min(17,width*.32))*sin(pi*t)
+            r = rng.uniform(.5,2.6)
+            c.oval((px,py),r,r*.8,(218,252,246,round(193*sin(pi*t))),None)
+        for i in range(21):
+            t = i/20
+            c.oval((x+(t-.5)*width,y-1.8+1.4*sin(phase*2+i*5)),width*.09,
+                   2.3+1.3*cos(phase*2+i),(211,247,243,222),None)
+
+    sheet(85,23,82,-15,15,2)
+    sheet(127,23,171,12,6,4)
+    sheet(106,22,173,4,32,0)
+    sheet(64,83,171,-11,15,3)
+    splash(67,82,27,pool=False)
+    splash(53,171,34)
+    splash(113,174,63)
+
+
 GROUPS=(
+    ('spillway',(208,200),spillway,'backdrop'),
     ('granite_open_vault',(980,650),partial(open_vault,material='granite',seed=8101),'backdrop'),
     ('granite_low_vault',(980,560),partial(open_vault,material='granite',seed=8102,low=True),'backdrop'),
     ('slate_open_vault',(980,650),partial(open_vault,material='slate',seed=8103),'backdrop'),
@@ -264,6 +346,7 @@ PREFIX='fantasy_cave_'
 ART={PREFIX+n:flat_art(size,painter,'stone') for n,size,painter,role in GROUPS}
 ROLES={PREFIX+n:role for n,size,painter,role in GROUPS}
 EFFECTS={
+    PREFIX+'mountain_falls': ((208,200),mountain_falls,24,60),
     PREFIX+'water_cascade': ((96,240),partial(cascade,wide=True),12,90),
     PREFIX+'water_ribbon': ((44,160),partial(cascade,wide=False),12,90),
 }
