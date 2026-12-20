@@ -38,7 +38,7 @@ if str(ROOT) not in sys.path:
 
 from ambition_sprite2d_renderer.authoring.surface_gait import sample_step  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild import humanoid as H  # noqa: E402
-from ambition_sprite2d_renderer.rigbuild.humanoid import Pose, Semantic  # noqa: E402
+from ambition_sprite2d_renderer.rigbuild.humanoid import Semantic  # noqa: E402
 from ambition_sprite2d_renderer.targets.characters._bob_motion import (  # noqa: E402
     BOB_FRONT_ROWS, BOB_QUARTER_ROWS, BOB_SIDE_ROWS,
     BOB_LOOPS,
@@ -113,13 +113,17 @@ HANG = S(x=-26.0, y=40.0, lean=-4.0, head=-14.0, nu=-62.0, ne=4.0, nw=-2.0, fu=-
 
 
 def clip(keys, base: Semantic = STANCE, extra=None):
-    return H.keyed(BODY, base, keys, extra)
+    def sample(body, t):
+        pose = H.at(body, base, keys, t)
+        if extra:
+            extra(t, pose)
+        return pose
+
+    return sample
 
 
 def loop(fn: Callable[[float], Semantic]):
-    def run(i: int, n: int, t: float) -> Pose:
-        return BODY.channels(fn(t))
-    return run
+    return lambda body, t: fn(t)
 
 
 def body_arms(t: float, p: Semantic) -> None:
@@ -130,16 +134,20 @@ def body_arms(t: float, p: Semantic) -> None:
 
 def shake(amount: float, seed: float = 0.0):
     """A charge tremble on top of a held pose."""
+
     def fn(t: float, p: Semantic) -> None:
         p["x"] = float(p["x"]) + amount * math.sin(TAU * 3.0 * t + seed)
         p["y"] = float(p["y"]) + 0.5 * amount * math.sin(TAU * 5.0 * t + 1.3 + seed)
         p["nw"] = float(p["nw"]) + 2.5 * amount * math.sin(TAU * 4.0 * t + seed)
+
     return fn
 
 
 def gait(p: Semantic, t: float, centres=(6.0, -14.0), stride=32.0, lift=22.0) -> Semantic:
     for side, ph, cx in (("n", 0.0, centres[0]), ("f", 0.5, centres[1])):
-        x, lf, pitch = sample_step(t + ph, cx, stride, lift, pitch_per_lift=-0.5)
+        phase = (t + ph) % 1
+        # Lift the heel first. Raise the toe before the boot touches the ground.
+        x, lf, pitch = sample_step(phase, cx, stride, lift, pitch_per_lift=0.8 * math.sin(2 * W * (phase - 0.5)))
         p[f"{side}f"] = g(x, lf, pitch)
     return p
 
@@ -176,9 +184,11 @@ def fight_idle(t: float) -> Semantic:
         ff=g(-47),
         lean=9.0 + 1.5 * math.sin(w - 0.4),
         head=-2.0 + 1.2 * math.sin(w - 0.9),
-        nu=72.0 + 3.0 * math.sin(w - 0.6),
-        nw=-58.0 + 5.0 * math.sin(w - 1.0),
-        fu=58.0 + 3.0 * math.sin(w - 0.3),
+        nu=62 + 3 * math.sin(w - 0.6),
+        ne=95,
+        nw=-90 + 4 * math.sin(w - 1),
+        fu=108 + 3 * math.sin(w - 0.3),
+        fe=96,
         eye="shut" if 0.55 < t < 0.68 else "open",
     )
 
@@ -189,14 +199,10 @@ def idle_look_up(t: float) -> Semantic:
         y=8.0 + 1.5 * math.sin(w),
         lean=-6.0,
         head=-28.0 + 4.0 * math.sin(w - 0.5),
-        fz=REACH,
-        fu=-52.0,
-        fe=128.0,
-        fw=-150.0,
-        fhand="open",
-        nu=86.0,
-        ne=30.0,
-        nw=110.0,
+        fu=106,
+        fe=50,
+        nu=82,
+        ne=11,
         nf=g(24.0),
         ff=g(-34.0),
         mouth="open" if 0.4 < t < 0.8 else "closed",
@@ -220,15 +226,16 @@ def walk(t: float) -> Semantic:
             fw=76 - 30 * swing,
         ),
         t,
-        stride=39,
-        lift=25,
+        centres=(1, -5),
+        stride=44,
+        lift=29,
     )
 
 
 def fight_walk(t: float) -> Semantic:
     p = fight_idle(t)
     p.update(y=19 + 4 * math.cos(2 * W * t), lean=11 + 2 * math.cos(W * t))
-    return gait(p, t, centres=(6, -14), stride=35, lift=18)
+    return gait(p, t, centres=(1, -5), stride=39, lift=18)
 
 
 def run(t: float) -> Semantic:
@@ -239,11 +246,11 @@ def run(t: float) -> Semantic:
         spin=-4 * swing,
         lean=26 + 8 * swing,
         head=-8 + 2 * math.sin(2 * w),
-        nu=96 + 56 * swing,
-        ne=86 - 25 * swing,
+        nu=99 + 51 * swing,
+        ne=76 - 17 * swing,
         nw=5 + 72 * swing,
-        fu=96 - 56 * swing,
-        fe=86 + 25 * swing,
+        fu=99 - 51 * swing,
+        fe=71 + 9 * swing,
         fw=5 - 72 * swing,
     )
     return gait(p, t, centres=(12, -8), stride=55, lift=43)
@@ -252,8 +259,15 @@ def run(t: float) -> Semantic:
 def dash(t: float) -> Semantic:
     """The initial dash: longer, lower strides than the run, dust kicking."""
     w = W * t
-    p = S(y=8.0 - 9.0 * math.cos(2 * w), lean=27.0, head=-14.0,
-          nu=140.0, ne=16.0, nw=165.0, fu=60.0 - 62.0 * math.sin(w), fe=90.0, fw=-50.0, mouth="grit")
+    p = S(
+        y=8.0 - 9.0 * math.cos(2 * w),
+        lean=27.0,
+        head=-14.0,
+        nu=100 + 52 * math.cos(w),
+        ne=78 - 15 * math.cos(w),
+        fu=100 - 52 * math.cos(w),
+        fe=69 + 10 * math.cos(w),
+    )
     p["fx.dust_trail"] = 0.7 + 0.3 * math.cos(2 * w)
     p["fx.speed"] = 0.6
     return gait(p, t, centres=(16.0, -6.0), stride=60.0, lift=36.0)
@@ -261,23 +275,44 @@ def dash(t: float) -> Semantic:
 
 def crouch(t: float) -> Semantic:
     w = W * t
-    return {**CROUCH, "y": 66.0 + 2.0 * math.sin(w), "lean": 26.0 + 1.5 * math.sin(w - 0.5),
-            "eye": "shut" if 0.6 < t < 0.75 else "open"}
+    return {
+        **DUCK,
+        "y": 66.0 + 2.0 * math.sin(w),
+        "lean": 26.0 + 1.5 * math.sin(w - 0.5),
+        "eye": "shut" if 0.6 < t < 0.75 else "open",
+    }
 
 
 def crouch_walk(t: float) -> Semantic:
     w = W * t
-    p = {**CROUCH, "y": 62.0 - 3.0 * math.cos(2 * w), "lean": 30.0, "head": -16.0,
-         "fu": 40.0 + 14.0 * math.sin(w), "nu": 70.0 - 8.0 * math.sin(w)}
-    return gait(p, t, centres=(12.0, -24.0), stride=24.0, lift=12.0)
+    p = {
+        **CROUCH,
+        "y": 62.0 - 3.0 * math.cos(2 * w),
+        "lean": 30.0,
+        "head": -16.0,
+        "fu": 108.0 - 20.0 * math.cos(w),
+        "fe": 72,
+        "nu": 70.0 + 15.0 * math.cos(w),
+    }
+    return gait(p, t, centres=(1, -6), stride=35, lift=18)
 
 
 def fall(t: float) -> Semantic:
     w = W * t
-    return {**AIR, "y": -2.0, "lean": 2.0, "head": -10.0, "nu": -40.0 + 8.0 * math.sin(w), "ne": 30.0, "nw": -70.0,
-            "fu": -30.0 + 10.0 * math.sin(w + 1.4), "fe": 40.0, "fw": -60.0, "fhand": "open",
-            "nf": b(16.0, -40.0 + 6.0 * math.sin(w), -10.0), "ff": b(-6.0, -14.0 - 6.0 * math.sin(w), 14.0),
-            "mouth": "open"}
+    return {
+        **AIR,
+        "y": -2.0,
+        "lean": 2.0,
+        "head": -10.0,
+        "nu": 8 + 8 * math.sin(w),
+        "ne": 53,
+        "fu": 156 + 7 * math.cos(w),
+        "fe": -25,
+        "fhand": "open",
+        "nf": b(16.0, -40.0 + 6.0 * math.sin(w), -10.0),
+        "ff": b(-6.0, -14.0 - 6.0 * math.sin(w), 14.0),
+        "mouth": "open",
+    }
 
 
 def fall_special(t: float) -> Semantic:
@@ -301,7 +336,7 @@ def teeter(t: float) -> Semantic:
     """On the brink: pitched forward over the edge, arms windmilling."""
     w = W * t
     return S(y=4.0, lean=22.0 + 6.0 * math.sin(w), head=6.0, nu=-40.0 + 55.0 * math.sin(2 * w), ne=16.0,
-             nw=-70.0 + 70.0 * math.sin(2 * w), fu=-90.0 + 60.0 * math.sin(2 * w + 1.6), fe=16.0,
+             nw=-70.0 + 70.0 * math.sin(2 * w), fu=174 + 32 * math.sin(2 * w + 1.6), fe=16.0,
              fw=-110.0 + 60.0 * math.sin(2 * w + 1.6), fhand="open",
              nf=g(18.0, 16.0 + 6.0 * math.sin(w + 1.0), 30.0), ff=g(-20.0), mouth="open", eye="open")
 
@@ -445,7 +480,7 @@ def swim(t: float) -> Semantic:
 def hover(t: float) -> Semantic:
     w = W * t
     return {**AIR, "y": -8.0 + 4.0 * math.sin(w), "lean": 4.0, "head": -6.0, "nu": 20.0 + 6.0 * math.sin(w),
-            "ne": 40.0, "nw": -40.0, "fu": 0.0 + 8.0 * math.sin(w + 1.0), "fe": 20.0, "fhand": "open",
+            "ne": 40.0, "nw": -40.0, "fu": 156 + 8.0 * math.sin(w + 1.0), "fe": 8.0, "fhand": "open",
             "nf": b(4.0, -10.0 + 4.0 * math.sin(w), 20.0), "ff": b(-8.0, -4.0, 26.0)}
 
 
@@ -453,29 +488,27 @@ def float_glide(t: float) -> Semantic:
     """A long glide: arms out like wings, body pitched into the wind."""
     w = W * t
     return {**AIR, "y": -10.0, "spin": 18.0 + 3.0 * math.sin(w), "lean": 6.0, "head": -10.0,
-            "nu": -8.0 + 6.0 * math.sin(w), "ne": 6.0, "nw": -30.0, "fu": -14.0 + 6.0 * math.sin(w + 0.7),
+            "nu": -8.0 + 6.0 * math.sin(w), "ne": 6.0, "nw": -30.0, "fu": 165 + 6.0 * math.sin(w + 0.7),
             "fe": 6.0, "fhand": "open", "fw": -10.0, "nf": b(-6.0, -6.0, 30.0), "ff": b(-16.0, -2.0, 34.0),
             "fx.speed": 0.4}
 
 
 def item_hold(t: float) -> Semantic:
     w = W * t
-    return S(y=12.0 + 2.0 * math.sin(w), lean=7.0 + 1.0 * math.sin(w - 0.5), fz=REACH, fu=40.0, fe=64.0 + 3.0 * math.sin(w),
-             fw=-30.0, fhand="fist", nu=52.0, ne=150.0, nw=-150.0)
+    return S(y=12.0 + 2.0 * math.sin(w), lean=7.0 + 1.0 * math.sin(w - 0.5), fu=65,fe=80+3*math.sin(w),nu=74,ne=74)
 
 
 def item_hold_crouch(t: float) -> Semantic:
     w = W * t
-    return {**CROUCH, "y": 66.0 + 2.0 * math.sin(w), "fu": 30.0, "fe": 40.0, "fw": -20.0, "fz": REACH,
-            "nu": 110.0, "ne": 20.0, "nw": 150.0}
+    return {**DUCK, "y": 66+2*math.sin(w), "fu": 67, "fe":85,"nu":75,"ne":76}
 
 
 def item_heavy_carry(t: float) -> Semantic:
     """A heavy item hoisted overhead in both hands, staggering along."""
     w = W * t
     p = S(y=18.0 - 4.0 * math.cos(2 * w), lean=-4.0, head=-6.0, wrench=0.0, nhand="open", fhand="open",
-          nu=-70.0, ne=50.0, nw=-150.0, fu=-80.0, fe=50.0, fw=-160.0, mouth="grit")
-    return gait(p, t, centres=(4.0, -16.0), stride=18.0, lift=10.0)
+          nu=-60, ne=39, fu=-120, fe=-39)
+    return gait(p, t, centres=(1,-6), stride=34, lift=15)
 
 
 def aim(t: float) -> Semantic:
@@ -508,8 +541,8 @@ def loss(t: float) -> Semantic:
 
 def talk(t: float) -> Semantic:
     w = W * t
-    return S(y=6.0 + 1.5 * math.sin(w), lean=3.0, head=-4.0 + 3.0 * math.sin(2 * w), fz=REACH,
-             nu=88.0, ne=12.0, nw=96.0, fu=40.0 + 16.0 * math.sin(w), fe=70.0 + 20.0 * math.sin(w + 0.8),
+    return S(y=6.0 + 1.5 * math.sin(w), lean=3.0, head=-4.0 + 3.0 * math.sin(2 * w),
+             nu=88.0, ne=12.0, nw=96.0, fu=78+8*math.sin(w), fe=85+16*math.sin(w),
              fw=-40.0 + 30.0 * math.sin(w), fhand="open", nf=g(18.0), ff=g(-24.0),
              mouth="open" if (t * 4.0) % 1.0 < 0.5 else "closed")
 
@@ -543,17 +576,20 @@ def charge_hold(pose: Semantic, amount: float = 2.0):
 
 #: Return to stance (a key that resets everything).
 HOME = S()
+REST = S(x=-9, y=1, lean=6, spin=-2, head=-7, nu=73, ne=-4, fu=118, fe=74, nf=g(43), ff=g(-33))
+DUCK = {**CROUCH, "fu":115, "fe":73}
+LEAP = {**AIR, "nu":16, "ne":56, "fu":142, "fe":33, "nf":b(7,-54,-14), "ff":b(-6,-27,22)}
 
 LOCOMOTION = {
     "walk_stop": clip([
         (0.0, {**walk(0.25)}),
-        (0.2, {"x": 6, "y": 18, "lean": -6, "head": -6, "nf": g(44), "ff": g(-34, 6, -10), "nu": 60, "ne": 140,
-               "nw": -140, "fu": 40, "fe": 40, "fw": -40, "fx.dust": 1.0, "ease": "out"}),
+        (0.2, {"x": 6, "y": 18, "lean": -6, "head": -6, "nf": g(44), "ff": g(-34, 6, -10), "nu": 76, "ne": 30,
+               "nw": -140, "fu": 109, "fe": 45, "fw": -40, "fx.dust": 1.0, "ease": "out"}),
         (0.6, {"x": 2, "y": 14, "lean": 10, "head": 0, "ff": g(-40), "fx.dust": 0.3}),
-        (1.0, HOME),
+        (1.0, REST),
     ]),
     "dash_startup": clip([
-        (0.0, {}),
+        (0.0, REST),
         (0.33, {"y": 30, "lean": 14, "head": -10, "nu": 110, "ne": 40, "nw": 150, "fu": 30, "fe": 80,
                 "nf": g(30), "ff": g(-46), "ease": "out"}),
         (0.67, {"x": 10, "y": 10, "lean": 30, "head": -14, "nu": 140, "ne": 16, "nw": 165, "fu": -10, "fe": 90,
@@ -570,19 +606,19 @@ LOCOMOTION = {
         (0.67, {"x": 4, "y": 16, "lean": 14, "nu": 70, "ne": 90, "nw": -60, "fu": 40, "fe": 90, "fhand": "fist"}),
         (1.0, HOME),
     ]),
-    "crouch_start": clip([(0.0, {}), (0.67, {**CROUCH, "y": 74, "lean": 30, "ease": "out"}), (1.0, CROUCH)]),
-    "crouch_end": clip([(0.0, CROUCH), (0.33, {**CROUCH, "y": 50}), (1.0, HOME)]),
-    "jump_squat": clip([(0.0, {}), (0.67, {**CROUCH, "y": 58, "lean": 16, "nu": 100, "ne": 50, "nw": 120,
+    "crouch_start": clip([(0.0, REST), (0.67, {**DUCK, "y": 74, "lean": 30, "ease": "out"}), (1.0, DUCK)]),
+    "crouch_end": clip([(0.0, DUCK), (0.33, {**DUCK, "y": 50}), (1.0, REST)]),
+    "jump_squat": clip([(0.0, REST), (0.67, {**DUCK, "y": 58, "lean": 16, "nu": 100, "ne": 50, "nw": 120,
                                             "fu": 90, "fe": 40, "ease": "out"}),
-                        (1.0, {**CROUCH, "y": 50, "lean": 12, "nu": 110, "ne": 40, "nw": 140, "fu": 100,
+                        (1.0, {**DUCK, "y": 50, "lean": 12, "nu": 110, "ne": 40, "nw": 140, "fu": 100,
                                "fe": 30})]),
     "jump": clip([
-        (0.0, {"y": 8, "lean": 2, "head": -14, "nu": -40, "ne": 20, "nw": -80, "fu": -60, "fe": 20, "fhand": "open",
-               "nf": b(10, 0, 30), "ff": b(-14, 0, 40), "fx.dust": 1.0}),
-        (0.4, {"y": -4, "lean": 4, "head": -10, "nu": 0, "ne": 50, "nw": -60, "fu": -20, "fe": 50,
+        (0.0, {"y": 8, "lean": 2, "head": -14, "nu": -40, "ne": 20, "nw": -80, "fu": 129, "fe": 24, "fhand": "open",
+               "nf": b(10, -18, 14), "ff": b(-12, -20, 22), "fx.dust": 1.0}),
+        (0.4, {"y": -4, "lean": 4, "head": -10, "nu": 0, "ne": 50, "nw": -60, "fu": 151, "fe": 32,
                "nf": b(16, -24, 0), "ff": b(-10, -10, 20), "fx.dust": 0.0}),
-        (1.0, {**AIR}),
-    ], base=AIR),
+        (1.0, {**LEAP}),
+    ], base=LEAP),
     "double_jump": clip([
         (0.0, {**AIR, "spin": 0, "spin_about": 70}),
         (0.14, {"spin": 30, "nf": b(30, -70, -20), "ff": b(16, -60, 0), "nu": 0, "ne": 80, "nw": 0, "fu": 0, "fe": 90,
@@ -592,25 +628,25 @@ LOCOMOTION = {
         (1.0, {"spin": 360, "nu": 58, "ne": 92, "nw": -44, "fu": 36, "fe": 98}),
     ], base=AIR, extra=body_arms),
     "land": clip([
-        (0.0, {**AIR}),
+        (0.0, {**LEAP}),
         (0.25, {"y": 44, "lean": 22, "head": -8, "nf": g(40), "ff": g(-46), "nu": 90, "ne": 60, "nw": -10,
                 "fu": 70, "fe": 60, "fx.dust": 1.0, "ease": "out"}),
-        (1.0, HOME),
+        (1.0, REST),
     ]),
     "land_hard": clip([
-        (0.0, {**AIR}),
+        (0.0, {**LEAP}),
         (0.2, {"y": 72, "lean": 34, "head": 6, "nf": g(46), "ff": g(-56), "nu": 100, "ne": 30, "nw": 80,
                "fu": 100, "fe": 20, "fhand": "open", "eye": "shut", "mouth": "grit", "fx.dust": 1.0,
                "fx.shock": 1.0, "ease": "out"}),
         (0.6, {"y": 56, "lean": 26, "fx.shock": 0.0, "fx.dust": 0.4, "eye": "open"}),
-        (1.0, HOME),
+        (1.0, REST),
     ]),
     "land_recovery": clip([
-        (0.0, {**AIR, "spin": -10}),
+        (0.0, {**LEAP, "spin": -10}),
         (0.2, {"spin": 0, "y": 80, "lean": 40, "head": 10, "nf": g(48), "ff": g(-56), "nu": 110, "ne": 20, "nw": 120,
                "fu": 110, "fe": 20, "fhand": "open", "eye": "dizzy", "mouth": "open", "fx.dust": 1.0, "ease": "out"}),
         (0.6, {"y": 70, "lean": 32, "x": 4}),
-        (1.0, {**HOME, "eye": "open"}),
+        (1.0, {**REST, "eye": "open"}),
     ]),
     "slide": clip([
         (0.0, {**run(0.25)}),
@@ -652,11 +688,11 @@ LOCOMOTION = {
         (1.0, {**AIR}),
     ], base=AIR, extra=lambda t, p: p.update({"body_opacity": 0.55 if 0.1 < t < 0.8 else 1.0})),
     "platform_drop": clip([
-        (0.0, {}),
-        (0.25, {**CROUCH, "y": 50, "ease": "out"}),
-        (0.6, {**AIR, "y": 10, "nf": b(6, 0, 20), "ff": b(-8, 0, 24), "nu": -20, "ne": 40, "nw": -60, "fu": -10,
-               "fe": 30, "fhand": "open"}),
-        (1.0, {**AIR, "y": -2, "nf": b(10, -10, 10), "ff": b(-6, -4, 16)}),
+        (0.0, REST),
+        (0.25, {**DUCK, "y": 50, "ease": "out"}),
+        (0.6, {**LEAP, "y": 10, "nf": b(6, 0, 20), "ff": b(-8, 0, 24), "nu": -20, "ne": 40, "nw": -60, "fu": 145,
+               "fe": 24, "fhand": "open"}),
+        (1.0, {**LEAP, "y": -2, "nf": b(10, -10, 10), "ff": b(-6, -4, 16)}),
     ]),
     "footstool_jump": clip([
         (0.0, {**AIR}),
@@ -667,8 +703,8 @@ LOCOMOTION = {
         (1.0, {**AIR}),
     ], base=AIR),
     "teeter_start": clip([
-        (0.0, {}),
-        (0.4, {"lean": 30, "head": 10, "nf": g(20, 20, 30), "ff": g(-22), "nu": -30, "ne": 10, "nw": -60, "fu": -90,
+        (0.0, REST),
+        (0.4, {"lean": 30, "head": 10, "nf": g(20, 20, 30), "ff": g(-22), "nu": -30, "ne": 10, "nw": -60, "fu": 161,
                "fe": 10, "fhand": "open", "eye": "open", "mouth": "open", "ease": "out"}),
         (1.0, {**teeter(0.0)}),
     ]),
@@ -951,13 +987,13 @@ REACTIONS = {
     # momentum and the wrench swung on forward with it; dust off the heel.
     "run_stop": clip([
         (0.0, {**run(0.25)}),
-        (0.2, {"x": -8, "y": 46, "lean": -26, "head": -14, "nu": 20, "ne": 40, "nw": -30, "fu": -20, "fe": 40,
+        (0.2, {"x": -8, "y": 46, "lean": -26, "head": -14, "nu": 20, "ne": 40, "nw": -30, "fu": 137, "fe": 26,
                "fw": -40, "fhand": "open", "nf": g(74, 0, -34), "ff": g(-46, 10, 30), "mouth": "grit",
                "fx.dust": 1.0, "fx.dust_trail": 0.6, "ease": "out"}),
         (0.6, {"x": -4, "y": 40, "lean": -18, "head": -8, "nu": 30, "nw": -20, "nf": g(70, 0, -28),
                "ff": g(-44, 6, 20), "fx.dust": 0.5, "fx.dust_trail": 0.0}),
         (0.8, {"x": 0, "y": 24, "lean": 0, "head": -4, "nf": g(48), "ff": g(-42), "fhand": "fist", "fx.dust": 0.0}),
-        (1.0, HOME),
+        (1.0, REST),
     ]),
 }
 
@@ -1508,11 +1544,11 @@ LOOPS = {
     "talk": talk, "interact": interact, "sit": sit,
 }
 
-CLIPS: Dict[str, Callable[[int, int, float], Pose]] = {name: loop(fn) for name, fn in LOOPS.items()}
+MOTIONS = {name: loop(fn) for name, fn in LOOPS.items()}
 for group in (LOCOMOTION, DEFENSE, DAMAGE, REACTIONS, ATTACKS, SPECIALS, GRABS, LEDGE, ITEMS, GADGETS, SHOW):
     for name, fn in group.items():
-        assert name not in CLIPS, name
-        CLIPS[name] = fn
+        assert name not in MOTIONS, name
+        MOTIONS[name] = fn
 
 ROWS = [(name, frames, ms, name in BOB_LOOPS) for name, frames, ms in BOB_ROWS if name in BOB_SIDE_ROWS]
 
@@ -1540,45 +1576,46 @@ def bob_spec(**fields):
     return replace(body, skeleton=skeleton)
 
 
-def travel(fn, sweep):
+def motion_clip(body, name, view):
+    motion = MOTIONS[name]
+    quarter = name in BOB_QUARTER_ROWS
+    reverse = view == "quarter_left"
+    ready = name in {"fight_idle", "fight_walk"}
+    stowed = (quarter and not ready) or name in {"idle_side", "double_jump"}
+    sweep = {"walk": 8, "run": 18, "dash": 25, "fall": 31}.get(name, 0)
+
     def sample(i, n, t):
-        channels = fn(i, n, t)
-        channels.update(
-            {
-                "prop.wrench": 0.0,
-                "prop.wrench_back": 1.0,
-                "scarf": sweep + (3 + sweep * 0.18) * math.sin(2 * W * t - 0.8),
-            }
-        )
+        pose = motion(body, t)
+        if quarter:
+            pose = quarter_pose(pose, ready, reverse)
+        if stowed:
+            pose = {**pose, "wrench": 0.0}
+        channels = body.channels(pose)
+        if stowed or quarter:
+            channels["scarf"] = sweep + (3 + sweep * 0.18) * math.sin(2 * W * t - 0.8)
         return channels
 
     return sample
 
 
-for name in (
-    "idle_side",
-    "idle_look_up",
-    "walk",
-    "walk_stop",
-    "run",
-    "run_stop",
-    "dash_startup",
-    "dash",
-    "crouch_start",
-    "crouch",
-    "crouch_walk",
-    "crouch_end",
-    "jump_squat",
-    "jump",
-    "double_jump",
-    "fall",
-    "land",
-    "land_hard",
-    "land_recovery",
-    "platform_drop",
-    "talk",
-):
-    CLIPS[name] = travel(CLIPS[name], {"walk": 8, "run": 18, "dash": 25, "fall": 31}.get(name, 0))
+def quarter_pose(source, ready, reverse):
+    """Keep the wrench in the left hand when the shoulders change sides."""
+    pose = dict(source)
+    if ready and reverse:
+        pose.update(fu=source["fu"] - 23, fe=103, nu=source["nu"] + 6, ne=92)
+    # Hands point down in the quarter drawings. Keep the glove on the forearm axis.
+    for key in ("n", "f"):
+        pose[key + "w"] = pose[key + "u"] - pose[key + "e"] - 180
+    if reverse:
+        for suffix in ("u", "e", "w", "hand"):
+            a, b = "n" + suffix, "f" + suffix
+            pose[a], pose[b] = pose[b], pose[a]
+    if ready:
+        pose["nw"] = source["nw"]
+    return pose
+
+
+CLIPS = {name: motion_clip(BODY, name, "side") for name in MOTIONS if name in BOB_SIDE_ROWS}
 
 
 SPEC = bob_spec(
@@ -1601,7 +1638,7 @@ SPEC = bob_spec(
 )
 
 
-def standing_view(view, names, bend):
+def angled_view(view, names, bend):
     """Use the joint positions of each drawing for the rest pose."""
     svg = SVG.with_name(f"bob_{view}.svg")
     body = H.Body.from_svg(svg, CENTER_X, GROUND_Y)
@@ -1649,7 +1686,9 @@ def standing_view(view, names, bend):
         svg_ground_y=GROUND_Y,
         frame_size=(360, 320),
         rows=[(name, n, ms, name in BOB_LOOPS) for name, n, ms in BOB_ROWS if name in names],
-        clips={name: breathe for name in names},
+        clips={
+            name: breathe if name in {"idle", "idle_front"} else motion_clip(body, name, view) for name in names
+        },
         defaults={"body_opacity": 1.0},
         knee_bend=1.0,
         far_knee_bend=bend,
@@ -1660,9 +1699,9 @@ def main(argv: List[str] | None = None) -> int:
     del argv
     for spec in (
         SPEC,
-        standing_view("front", BOB_FRONT_ROWS, -1.0),
-        standing_view("quarter", BOB_QUARTER_ROWS, 1.0),
-        standing_view("quarter_left", BOB_QUARTER_ROWS, 1.0),
+        angled_view("front", BOB_FRONT_ROWS, -1.0),
+        angled_view("quarter", BOB_QUARTER_ROWS, 1.0),
+        angled_view("quarter_left", BOB_QUARTER_ROWS, 1.0),
     ):
         missing = sorted({name for name, *_ in spec.rows} - set(spec.clips))
         extra = sorted(set(spec.clips) - {name for name, *_ in spec.rows})

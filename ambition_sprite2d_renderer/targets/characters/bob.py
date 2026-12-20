@@ -9,7 +9,7 @@ analyzer verifies what hits him and he answers it.
 
 The SVG files in data/characters/bob contain the art and joints.
 Use scripts/build_bob_rig.py to build the rigs from these files.
-The idle uses the three-quarter view. The turn uses all five views.
+Bob travels in the three-quarter view. The turn uses all five views.
 Bob carries the wrench on his belt until he uses the combat rows.
 
 Effects are glyphs painted once and placed (``_creature_fx.Glyphs``), in SVG
@@ -36,7 +36,7 @@ from ...authoring.rigdoc import RigDocument
 from ...authoring.sheet_build import build_sheet
 from . import _creature_fx as FX
 from ._svg_fighter_effects import FxCanvas, compose_rig_frame
-from ._bob_motion import BOB_FRONT_ROWS, BOB_QUARTER_ROWS, BOB_ROWS, EFFECT_ALIASES, FIGHTER_MOTION_COVERAGE
+from ._bob_motion import BOB_FRONT_ROWS, BOB_QUARTER_ROWS, BOB_SIDE_ROWS, BOB_ROWS, EFFECT_ALIASES, FIGHTER_MOTION_COVERAGE
 
 Point = Tuple[float, float]
 RGBA = Tuple[int, int, int, int]
@@ -55,7 +55,7 @@ ROWS = PUBLICATION.rows()
 MIRROR_OF = PUBLICATION.mirror_of
 VIEW_ROWS = {"front": "idle_front", "front_3q": "idle", "side": "idle_side"}
 
-# The stowed head uses the torso frame of the three-quarter idle.
+# The stowed head uses the pelvis frame of the three-quarter idle.
 STOWED_HEAD = (-24.5, 30.7)
 
 #: The wrench in its hand bone's frame (sprite pixels): the grip, a point
@@ -375,9 +375,8 @@ def _mast(canvas: FxCanvas, world, extend: float) -> None:
 _LAUNCH_STREAKS = {"launch_up": -100.0, "launch_down": 80.0}
 
 
-def _behind(animation: str, frame_count: int):
+def _behind(doc, animation: str, frame_count: int):
     def draw(canvas: FxCanvas, t: float, world, params) -> None:
-        doc = _doc()
         trail = params.get("fx.trail", 0.0)
         if trail > 0.02 and _wrench_shown(params):
             _trail(canvas, _swing_samples(doc, animation, t, frame_count), trail)
@@ -545,11 +544,19 @@ def _quarter_doc(left=False):
     return FX.rig_document(RIG_PATH.with_name("bob_quarter_left.rig.json" if left else "bob_quarter.rig.json"))
 
 
-def _profile(animation, index, count, left):
-    doc = _doc()
+def _view(animation, left=False):
+    if animation in BOB_FRONT_ROWS:
+        return _front_doc()
+    if animation in BOB_QUARTER_ROWS:
+        return _quarter_doc(left)
+    return _doc()
+
+
+def _pose_frame(animation, index, count, left):
+    doc = _view(animation, left)
     t, lift = doc.frame_sample(animation, index, count)
     world, params = doc.solve(animation, t, channel_overrides=doc.lowered(animation, t, lift))
-    if not left:
+    if not left and animation in BOB_SIDE_ROWS:
         # The wrench is in his left hand. His right arm is closer in this view.
         for limb in ("arm_u", "arm_l", "hand"):
             params[f"bone.near_{limb}.z"] = -70
@@ -563,7 +570,7 @@ def _profile(animation, index, count, left):
         index,
         count,
         solved=(world, params),
-        behind=_behind(animation, count),
+        behind=_behind(doc, animation, count),
         front=_front(animation, count),
         fx_pieces=True,
     )
@@ -581,11 +588,7 @@ def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Imag
         frame_count = PUBLICATION.animations[animation]["frames"]
     if animation in BOB_FRONT_ROWS:
         left = False
-        frame = compose_rig_frame(_front_doc(), animation, frame_idx, frame_count, fx_pieces=True)
-    elif animation in BOB_QUARTER_ROWS:
-        frame = compose_rig_frame(_quarter_doc(left), animation, frame_idx, frame_count, fx_pieces=True)
-    else:
-        frame = _profile(animation, frame_idx, frame_count, left)
+    frame = _pose_frame(animation, frame_idx, frame_count, left)
     if left:
         frame = rigdoc.mirrored_canvas(frame)
     if left == mirrored:
@@ -632,10 +635,12 @@ def attack_hitboxes() -> Dict[str, dict]:
     actually sweeps on its active frames: the wrench outline at each frame
     and through the interval before it, hulled. Measured from the rig, so the
     volume a player is hit by is the arc they are shown."""
-    doc = _doc()
     out: Dict[str, dict] = {}
     for name, frames, _ms in BOB_ROWS:
-        clip = doc.clips.get(name) or {}
+        if name == "turnaround":
+            continue
+        doc = _view(name)
+        clip = doc.clips[name]
         if bool(clip.get("loop", True)):
             continue
         active, points = [], []
@@ -707,7 +712,7 @@ def _sockets() -> Dict[str, dict]:
         "speech_bubble": {"source": src, "point": _pt((head.tip[0], head.tip[1] - 16.0))},
         "muzzle": {"source": src, "point": _pt(muzzle)},
         "projectile_origin": {"source": src, "point": _pt(_packet_release())},
-        "wrench_head": {"source": src, "point": _pt(world["torso"].to_world(STOWED_HEAD))},
+        "wrench_head": {"source": src, "point": _pt(world["pelvis"].to_world(STOWED_HEAD))},
     }
 
 
@@ -891,13 +896,13 @@ FACE_FRONT = FaceGuide(
 
 
 def render_portraits(out_dir: Path, **opts) -> List[Path]:
-    """Dialog portraits rerendered from the rigs at 4x, never the sheet: the
-    resting portraits face the viewer, the reactions are side-on."""
+    """Draw the portraits at four times the scale of the sheet.
+    Use the same view as the motion row."""
     del opts
 
     def frame(animation: str, index: int, count: int) -> Image.Image:
         front = animation in BOB_FRONT_ROWS
-        doc = _front_doc() if front else _doc()
+        doc = _view(animation)
         source = doc.render_at(animation, doc.frame_time(animation, index, count), supersample=2, scale=4)
         return render_framed_portrait(source, FACE_FRONT if front else FACE, view_width=78.0,
                                       center_y=125.0 if front else 124.0)

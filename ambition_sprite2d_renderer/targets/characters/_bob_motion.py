@@ -194,7 +194,14 @@ BOB_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
 )
 
 BOB_FRONT_ROWS: Final = frozenset({"idle_front"})
-BOB_QUARTER_ROWS: Final = frozenset({"idle"})
+BOB_QUARTER_ROWS: Final = frozenset({
+    "idle", "idle_look_up", "talk", "fight_idle", "fight_walk",
+    "walk", "walk_stop", "run", "run_stop", "dash_startup", "dash",
+    "crouch_start", "crouch", "crouch_walk", "crouch_end",
+    "jump_squat", "jump", "fall", "land", "land_hard", "land_recovery",
+    "platform_drop", "teeter_start", "teeter", "hover", "float_glide",
+    "item_hold", "item_hold_crouch", "item_heavy_carry",
+})
 BOB_SIDE_ROWS: Final = frozenset(name for name, _, _ in BOB_ROWS) - BOB_FRONT_ROWS - BOB_QUARTER_ROWS - {"turnaround"}
 
 #: Rows that loop (the rest play once and hold their last frame).

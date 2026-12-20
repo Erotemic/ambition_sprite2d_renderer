@@ -221,7 +221,7 @@
   },
   {
    "name": "wrench_back",
-   "bone": "torso",
+   "bone": "pelvis",
    "z": 45.0,
    "kind": "sprite",
    "include": [
@@ -256,7 +256,7 @@
   },
   {
    "name": "satchel",
-   "bone": "torso",
+   "bone": "pelvis",
    "z": 52.0,
    "kind": "sprite",
    "include": [
