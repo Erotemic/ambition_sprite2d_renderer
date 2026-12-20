@@ -307,8 +307,8 @@ def station_house(c, k):
     trim, ink = (229, 211, 174), (67, 49, 38)
     green, ochre = (67, 88, 84), (166, 123, 72)
     # Rails, ties and baggage service canopy, behind the platform.
-    c.put(c.mask(box(640, plat-24, 1488, plat-20)), (90,86,84))
-    c.put(c.mask(lambda p: [p.rect(x,plat-20,x+14,plat-14) for x in np.arange(640,1474,24)]),(86,62,44))
+    c.put(c.mask(box(640, plat-24, 1360, plat-20)), (90,86,84))
+    c.put(c.mask(lambda p: [p.rect(x,plat-20,x+14,plat-14) for x in np.arange(640,1346,24)]),(86,62,44))
     for x, bottom in ((588,625),(628,612)):
         post(c,x,565,bottom,5,TIMBER)
         c.put(c.mask(box(x-4, bottom-8, x+4, bottom)), STEEL_DARK)
@@ -370,15 +370,19 @@ def station_house(c, k):
     for x0,x1,top,bottom,col in ((1288,1368,544,plat,(140,110,70)),(1232,1328,560,plat,(110,60,40)),(1280,1376,496,544,(60,80,110))):
         _siding_case(c,x0,top,x1,bottom,col)
         if top!=544: deck_edge(c,x0,x1,top,mix(col,trim,.5))
-    boardwalk(c,640,1488,plat,g)
+    boardwalk(c,640,1360,plat,g)
     boardwalk_ramp(c,544,g,640,plat,g)
-    boardwalk_ramp(c,1488,plat,1584,g,g)
-    # Both sign fields are reserved for the existing map text.
+    boardwalk_ramp(c,1360,plat,1456,g,g)
+    # The baggage awning carries the arrival board.
+    for x in (654,707):
+        post(c,x,448,496,5,TIMBER)
+    signboard(c,544,414,722,478,(52,64,66),trim,"arrival_board",accent=None)
+    c.put(c.mask(box(563,445,704,447)),trim)
     for x in (848,1072):
         post(c,x,407,roof,5,TIMBER)
         c.put(c.mask(box(x-6,roof-10,x+6,roof)),ink)
     signboard(c,824,376,1096,418,(52,64,66),trim,"station_sign",accent=None)
-    for x,bottom in ((1170,plat),(1550,629)):
+    for x,bottom in ((1170,plat),(1550,g)):
         post(c,x,430,bottom,6,TIMBER)
         c.put(c.mask(box(x-5,bottom-8,x+5,bottom)),STEEL_DARK)
     signboard(c,1150,398,1570,436,(52,64,66),trim,"station_times",accent=None)
