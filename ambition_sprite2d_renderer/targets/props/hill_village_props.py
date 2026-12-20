@@ -2100,6 +2100,35 @@ PIECES.update({
 })
 
 
+def gate_pedestal(c, width, height, tag):
+    """Place a 28 by 40 switch on the panel at (22, 30)."""
+    edge, iron, steel = (31, 43, 48), (67, 89, 95), (139, 158, 160)
+    brass = (220, 162, 74)
+
+    def plate(x, y, w, h, colour):
+        c.put(c.mask(box(x, y, x + w, y + h)), colour)
+
+    plate(10, 38, 24, 43, edge)
+    plate(12, 38, 19, 43, iron)
+    plate(12, 38, 3, 43, steel)
+    plate(26, 38, 4, 43, (46, 62, 68))
+    plate(3, 77, 38, 7, edge)
+    plate(5, 78, 34, 3, steel)
+    plate(10, 60, 24, 12, edge)
+    for x in (11, 19, 27):
+        c.put(c.mask(lambda pen: pen.poly([(x, 61), (x + 5, 61), (x + 1, 71), (x - 3, 71)])), brass)
+    plate(1, 3, 42, 54, edge)
+    plate(3, 5, 38, 50, steel)
+    plate(4, 6, 35, 48, iron)
+    plate(6, 8, 32, 44, edge)
+    plate(7, 9, 30, 42, (125, 108, 83))
+    plate(0, 0, 44, 6, edge)
+    plate(1, 1, 42, 2, (193, 209, 212))
+    for x in (4, 40):
+        for y in (9, 52):
+            c.put(c.mask(lambda pen: pen.ellipse(x, y, 1.2)), brass)
+
+
 def gate_barrier(c, width, height, tag):
     """The barrier across the road by the gate office: a tall leaf of the
     same prefabricated steel, too high to climb, mesh between square posts,
@@ -2289,6 +2318,7 @@ PIECES.update({
 
 PIECES.update({
     # intro_gate_clearing: the barrier's look (`LockWall` look, 24 x 176)
+    "hill_gate_pedestal": _block_piece(44, 84, gate_pedestal, "gate_pedestal"),
     "hill_gate_barrier": _block_piece(24, 176, gate_barrier, "gate_barrier"),
 })
 
