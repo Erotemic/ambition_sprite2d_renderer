@@ -945,7 +945,9 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         mirror_of=MIRROR_OF,
         attack_hitboxes=attack_hitboxes(),
     )
-    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, frame_transform, out_dir)
+    from ...chargen.sheets import gait_cycles
+    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, frame_transform, out_dir,
+                                 gait_cycle_px=gait_cycles(("walk", "run"), _view))
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 

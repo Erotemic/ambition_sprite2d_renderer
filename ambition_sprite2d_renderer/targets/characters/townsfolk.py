@@ -133,7 +133,8 @@ def publication_rows(game: dict) -> list[str]:
     """
     rows = game.get("rows", "townsfolk")
     base = {"townsfolk": TOWNSFOLK_ROWS, "full": PUBLISH_ROWS}[rows] if isinstance(rows, str) else rows
-    return list(dict.fromkeys([*base, *game.get("extra_rows", [])]))
+    weapon = ["fight_draw", "fight_stow"] if "workshop_wrench" in game.get("gear", []) else []
+    return list(dict.fromkeys([*base, *game.get("extra_rows", []), *weapon]))
 
 
 def inspection(path: Path) -> dict:
@@ -178,7 +179,7 @@ def _instrument_library(figure, game: dict):
                          rh=k.hand("right", -0.52, 0.85, 0.1),
                          lh=k.hand("left", 0.16, 0.36, -0.12),
                          rf=k.foot("right", 0.36, 0), lf=k.foot("left", -0.4, 0, toe=-54))
-        down = k.lying(face_up=False, blink=1.0)
+        down = k.lying(face_up=False, blink=1.0, death_eye_vis=1.0)
         library["injured"] = replace(library["crouch"], name="injured", keys=_even([brace, brace]))
         library["death"] = replace(library["death"], keys=_even([brace, k.crouch(0.36, lean=65, face="pained"), down, down]))
         library["death_idle"] = replace(library["death_idle"], keys=_even([down, down]))
@@ -186,6 +187,15 @@ def _instrument_library(figure, game: dict):
             if name.startswith(("fight_", "jab", "attack_", "smash_", "air_", "special_", "dash_attack")):
                 keys = [(t, replace(pose, extra={**pose.extra, "wrench_vis": 1.0})) for t, pose in clip.keys]
                 library[name] = replace(clip, keys=keys)
+        draw = [
+            k.stand(),
+            k.stand(lean=6, rh=k.hand("right", -0.14, 0.28, 0.02)),
+            k.stand(lean=8, rh=k.hand("right", -0.08, 0.31, 0.08), wrench_vis=1.0),
+            k.guard(rh=k.hand("right", 0.27, 0.55, 0.12), wrench_vis=1.0),
+            k.guard(wrench_vis=1.0),
+        ]
+        for name, poses in (("fight_draw", draw), ("fight_stow", draw[::-1])):
+            library[name] = replace(library["fight_idle"], name=name, frames=5, ms=56, loop=False, keys=_even(poses))
     return library
 
 

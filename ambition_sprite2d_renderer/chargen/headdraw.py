@@ -4232,7 +4232,7 @@ def face_parts(ctx: Ctx) -> List[Part]:
                 z = (27.0 if fig.species == "elephant" and ctx.view.c < -.15 else
                      49.4 if fig.species == "nautilus" and ctx.view.c < -.25 else 54.6)
                 out.append(Part(mouth_part(name, vis), "head", z, mouth.els, f"Mouth - {name} {vis}", mouth_part(name, vis) + "_vis", default))
-    blink, blink_far = ctx.new(), ctx.new()
+    blink, blink_far, crossed = ctx.new(), ctx.new(), ctx.new()
     for _n, _s, sgn in SIDES:
         g = _eye_geometry(fig, sgn, expressions["neutral"])
         sh = _eye_shapes(ctx, g)
@@ -4250,6 +4250,11 @@ def face_parts(ctx: Ctx) -> List[Part]:
             cy = sum(y for _,y in mask)/len(mask)
             color = _finch_coat_at(ctx,g["alpha"],fig.face["eye_f"])
             b.flat([[(cx+1.15*(x-cx),cy+1.19*(y-cy)) for x,y in mask]],color)
+            crossed.flat([[(cx+1.15*(x-cx),cy+1.19*(y-cy)) for x,y in mask]],color)
+            radius = .52*g["eh"]
+            for slope in (-1, 1):
+                ends = [(cx-radius,cy-slope*radius),(cx+radius,cy+slope*radius)]
+                _tapered_contour(crossed,_quad_curve(ends[0],(cx,cy),ends[1]),shade(color,.25),.75,root=.42,tip=.42)
             a,z = sh["top"][0],sh["top"][-1]
             middle = ((a[0]+z[0])*.5,(a[1]+z[1])*.5+.12*g["eh"])
             _tapered_contour(b,_quad_curve(a,middle,z),shade(color,.65),.43,root=.17,tip=.22)
@@ -4273,6 +4278,8 @@ def face_parts(ctx: Ctx) -> List[Part]:
         else:
             b.region([lid], face_skin(ctx), outline=0.12)
             b.line([(x, y + 0.22 * g["eh"]) for x, y in sh["top"]], INK, 0.34)
+    if crossed.els:
+        out.append(Part("death_eyes", "head", 54.3, crossed.els, "Closed eyes", "death_eye_vis", 0))
     if blink.els:
         out.append(Part("face_blink", "head", 54.25 if fig.species == "finch" else 55.9, blink.els, "Blink", "face_blink_vis", 0))
     if blink_far.els:

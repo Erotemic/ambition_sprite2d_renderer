@@ -119,7 +119,7 @@ def _endpoint(world: Mapping[str, BoneWorld], name: str) -> Point | None:
     if record is None:
         return None
     bone_name, _kind = record
-    bone = world.get(bone_name)
+    bone = world.get(bone_name) or world.get(name)
     return bone.origin if bone is not None else None
 
 
