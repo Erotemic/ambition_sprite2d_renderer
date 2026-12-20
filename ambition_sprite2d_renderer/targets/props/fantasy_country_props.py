@@ -704,7 +704,106 @@ def yard_gate(c, _):
             oval(c,x,y,1.5,1.4,(58,56,48))
 
 
+def turf(c, width, rim, depth, tag):
+    """Put a light edge on the grass and roots below it."""
+    rng = c.rand(tag, "roots")
+    bottom = [(x, rim + depth * rng.uniform(.55, 1.0)) for x in range(0, width + 1, 8)]
+    for weight, color in ((1.2, (53, 64, 43)), (.91, (83, 111, 53)), (.47, (140, 161, 71))):
+        polygon(c, [(0, rim), (width, rim)] + [(x, rim + (y-rim)*weight) for x,y in reversed(bottom)], color)
+    line(c, [(0,rim+.6), (width,rim+.6)], 1.1, (213, 198, 113))
+    for color in ((88,119,55), (155,170,77), (204,187,98)):
+        blades = [(x, rng.uniform(1, 4), rng.uniform(-2, 3)) for x in range(2, width-2, 3)]
+        c.put(c.mask(lambda p: [p.line([(x, rim+2), (x+d, rim-h)], .95) for x,h,d in blades]), color)
+
+
+def turf_shelf(c, _):
+    """Keep the broad landing above a thin, broken underside."""
+    outline = [(0,5),(160,5),(158,22),(132,26),(118,37),(105,33),(78,44),
+               (54,37),(49,30),(18,29),(14,23),(2,22)]
+    m = rock_surface(c, outline, [
+        ([(0,9),(81,9),(44,23),(0,25)],1.26),
+        ([(0,21),(121,27),(156,14),(160,46),(0,46)],.68),
+        ([(48,18),(82,25),(78,44),(55,37)],1.19),
+        ([(117,10),(157,11),(142,21),(119,27)],1.32),
+    ], (104, 98, 82), "field shelf")
+    for x in (14,46,87,120,149):
+        crack(c, [(x,9),(x+3,17),(x-2,24),(x-7,43)], m)
+    lichen(c, 31, 19, 5, m, "west")
+    lichen(c, 114, 24, 4, m, "east")
+    turf(c, 160, 5, 10, "shelf")
+    for x, length in ((9,20),(28,13),(136,22),(141,11)):
+        line(c, [(x,11),(x-2,18),(x+1,11+length)], 1.4, (60,75,37))
+        for i in range(0, length, 5):
+            oval(c, x+(-3 if i%2 else 1), 14+i, 2.8, 2, (112,139,62))
+
+
+def fell_bank(c, _):
+    """Draw a bank with a grassy crest and exposed beds of slate."""
+    rng = c.rand("fell", "strata")
+    crest = [(0,384),(55,353),(100,296),(135,277),(186,217),(219,210),
+             (263,152),(300,139),(321,88),(363,74),(396,16),(458,10),
+             (501,35),(549,84),(587,100),(642,171),(665,216),(723,266),(768,384)]
+    outline = crest + [(768,432),(0,432)]
+    m = rock_surface(c, outline, [
+        ([(46,420),(377,12),(531,33),(232,432)],1.13),
+        ([(377,94),(487,60),(546,77),(570,179),(314,212)],.83),
+        ([(540,69),(796,287),(768,432),(516,432),(460,312)],.76),
+        ([(0,304),(294,259),(536,379),(768,304),(768,432),(0,432)],.78)
+    ], (104,117,92), "fell face")
+    for row in range(12):
+        y = 36 + 37*row
+        for x in range(-40 + int(rng.uniform(-70, 0)),768,124):
+            dy = rng.uniform(-12, 12)
+            face = [(x,y+dy),(x+42,y-7),(x+121,y+dy-9),(x+110,y+dy+19),
+                    (x+67,y+24),(x+14,y+dy+24)]
+            c.put(c.mask(lambda p:p.poly(face))*m, (77,85,75), .37)
+            c.put(c.mask(lambda p:p.line(face[:3], 3))*m, (179,169,129), .39)
+            crack(c, [(x+16,y),(x+11,y+13),(x+17,y+24)],m,(65,76,65),1.5)
+    for d, w, col in ((14,27,(68,87,52)),(6,21,(100,131,64)),(0,9,(159,170,83))):
+        line(c, [(x,y+d) for x,y in crest], w, col)
+    for (x,y),(u,v) in zip(crest,crest[1:]):
+        for j in range(5):
+            t = rng.uniform(.02,.98)
+            a,b = x+t*(u-x),y+t*(v-y)
+            oval(c,a,b+4,9,7,(119,146,67))
+            oval(c,a,b,7,4,(165,174,85))
+    c.tone(m*(c.noise("scree",65,44,3)-.5), .2)
+
+
+def watch_tower(c, _):
+    """Build a stone gate tower with a copper roof and a survey pennant."""
+    rect(c,66,4,70,90,(66,55,46))
+    polygon(c,[(70,8),(125,16),(105,25),(124,37),(70,32)],(145,64,40))
+    line(c,[(78,25),(85,14),(92,26),(78,25)],2,(249,217,134))
+    rect(c,15,98,121,320,(56,59,55))
+    for row in range(11):
+        y=101+20*row
+        cuts=[16,42,92,120] if row%2 else [16,68,120]
+        for x,u in zip(cuts,cuts[1:]):
+            stone_face(c,[(x,y),(u-1,y),(u-1,y+19),(x,y+19)],(126,125,110),"masonry",bevel=2)
+    for x in (17,108):
+        rect(c,x,100,x+10,320,(81,76,69))
+    rect(c,7,72,129,119,(48,62,63))
+    for x in (14,53,92):
+        rect(c,x,80,x+30,107,(126,159,153))
+        polygon(c,[(x,80),(x+22,80),(x,99)],(189,201,173))
+        rect(c,x,103,x+30,107,(210,161,78))
+    for y in (110,126,263,302):
+        rect(c,9,y,127,y+10,(57,60,54))
+        rect(c,10,y,126,y+3,(170,153,118))
+    polygon(c,[(0,76),(21,43),(115,43),(136,76)],(46,76,74))
+    for x in range(20,116,12):
+        line(c,[(x,46),(x+(x-68)*.35,72)],2,(104,137,119))
+    rect(c,0,72,136,78,(51,49,44))
+    rect(c,19,41,117,46,(186,142,79))
+    rect(c,42,149,94,214,(46,78,76))
+    line(c,[(50,194),(68,162),(86,194),(50,194)],4,(236,198,104))
+
+
 PIECES = {
+    "fantasy_turf_shelf": Piece((0, 0, 160, 48), turf_shelf, px=2),
+    "fantasy_fell_bank": Piece((0, 0, 768, 432), fell_bank, px=1),
+    "fantasy_watch_tower": Piece((0, 0, 136, 320), watch_tower, px=2),
     "fantasy_tasting_sign": Piece((0, 0, 80, 84), tasting_sign, px=2),
     "fantasy_workshop_barn_door": Piece((0, 0, 32, 112), barn_door, px=2),
     "fantasy_workshop_barn_jamb": Piece((0, 0, 64, 128), barn_jamb, px=2),
