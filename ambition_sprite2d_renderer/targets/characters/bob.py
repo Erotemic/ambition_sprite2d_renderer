@@ -7,15 +7,9 @@ adjustable wrench (his reach), throws sealed packets from his satchel,
 recovers on a telescoping antenna mast, and counters by *receiving*: his
 analyzer verifies what hits him and he answers it.
 
-The SVG ``data/characters/bob/bob.svg`` owns the art and marks every joint
-(``bob_front.svg`` is the same Bob facing the viewer, for ``idle_front`` and
-the resting dialog portraits, on its own small rig ``bob_front.rig.json``);
-``rigged/bob/bob_side.rig.json`` owns the skeleton and the clips, derived from
-the SVG and authored as key poses by ``scripts/build_bob_rig.py`` (through
-``rigbuild.creature_rig`` with the ``humanoid`` anatomy). The rows and their
-fighter-category coverage live in ``_bob_motion.py``. This module owns only the
-effects (keyed by the clips' ``fx.*`` channels), the hit volumes (measured from
-the wrench where the clips swing it) and publication.
+The SVG files in data/characters/bob contain the art and joints.
+Use scripts/build_bob_rig.py to build the rigs from these files.
+The idle uses the three-quarter view. The turn uses all five views.
 
 Effects are glyphs painted once and placed (``_creature_fx.Glyphs``), in SVG
 units like the art, except the wrench smear and the antenna mast, which are
@@ -34,25 +28,31 @@ from PIL import Image
 
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
+from ...authoring import rigdoc
+from ...authoring.facing_rows import FacingRows
+from ...chargen.sheets import COMPOSED
 from ...authoring.rigdoc import RigDocument
 from ...authoring.sheet_build import build_sheet
 from . import _creature_fx as FX
 from ._svg_fighter_effects import FxCanvas, compose_rig_frame
-from ._bob_motion import BOB_FRONT_ROWS, BOB_ROWS, EFFECT_ALIASES, FIGHTER_MOTION_COVERAGE
+from ._bob_motion import BOB_FRONT_ROWS, BOB_QUARTER_ROWS, BOB_ROWS, EFFECT_ALIASES, FIGHTER_MOTION_COVERAGE
 
 Point = Tuple[float, float]
 RGBA = Tuple[int, int, int, int]
 
 TARGET_NAME = "bob"
 RIG_PATH = Path(__file__).resolve().parent / "rigged" / "bob" / "bob_side.rig.json"
-#: Bob facing the viewer (``data/characters/bob/bob_front.svg``): the rows in
-#: ``BOB_FRONT_ROWS`` are drawn from this rig, everything else from the side.
 FRONT_RIG_PATH = RIG_PATH.with_name("bob_front.rig.json")
 FRAME_SIZE = (360, 320)
 #: Sprite pixels per SVG unit (the rig's ``svg_source.scale``).
 ART_SCALE = 0.5
 GROUND_Y = 569.0 * ART_SCALE
-ROWS: List[Tuple[str, int, int]] = list(BOB_ROWS)
+PUBLICATION = FacingRows.from_animations(
+    {name: {"frames": n, "duration_ms": ms} for name, n, ms in BOB_ROWS}, None, alternate=True
+)
+ROWS = PUBLICATION.rows()
+MIRROR_OF = PUBLICATION.mirror_of
+VIEW_ROWS = {"front": "idle_front", "front_3q": "idle", "side": "idle_side"}
 
 #: The wrench in its hand bone's frame (sprite pixels): the grip, a point
 #: up the handle, the head, the jaw tips. The handle runs up the hand's -y.
@@ -537,19 +537,60 @@ def _packet_release() -> Point:
     return world["far_hand"].to_world((12.0, 0.0))
 
 
-def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Image:
-    if animation in BOB_FRONT_ROWS:
-        # The front view keys no effects.
-        return compose_rig_frame(_front_doc(), animation, frame_idx, frame_count, fx_pieces=True)
+def _quarter_doc(left=False):
+    return FX.rig_document(RIG_PATH.with_name("bob_quarter_left.rig.json" if left else "bob_quarter.rig.json"))
+
+
+def _profile(animation, index, count, left):
+    doc = _doc()
+    t, lift = doc.frame_sample(animation, index, count)
+    world, params = doc.solve(animation, t, channel_overrides=doc.lowered(animation, t, lift))
+    if not left:
+        # The wrench is in his left hand. His right arm is closer in this view.
+        for limb in ("arm_u", "arm_l", "hand"):
+            params[f"bone.near_{limb}.z"] = -70
+            params[f"bone.far_{limb}.z"] = 70
+        for limb in ("leg_u", "leg_l", "foot"):
+            params[f"bone.near_{limb}.z"] = -10
+            params[f"bone.far_{limb}.z"] = 10
     return compose_rig_frame(
-        _doc(),
+        doc,
         animation,
-        frame_idx,
-        frame_count,
-        behind=_behind(animation, frame_count),
-        front=_front(animation, frame_count),
+        index,
+        count,
+        solved=(world, params),
+        behind=_behind(animation, count),
+        front=_front(animation, count),
         fx_pieces=True,
     )
+
+
+def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Image:
+    mirrored = animation in MIRROR_OF
+    animation = MIRROR_OF.get(animation, animation)
+    left = mirrored
+    if animation == "turnaround":
+        views = COMPOSED[animation]
+        view, left = views[-1 - frame_idx if mirrored else frame_idx]
+        animation = VIEW_ROWS[view]
+        frame_idx = 0
+        frame_count = PUBLICATION.animations[animation]["frames"]
+    if animation in BOB_FRONT_ROWS:
+        left = False
+        frame = compose_rig_frame(_front_doc(), animation, frame_idx, frame_count, fx_pieces=True)
+    elif animation in BOB_QUARTER_ROWS:
+        frame = compose_rig_frame(_quarter_doc(left), animation, frame_idx, frame_count, fx_pieces=True)
+    else:
+        frame = _profile(animation, frame_idx, frame_count, left)
+    if left:
+        frame = rigdoc.mirrored_canvas(frame)
+    if left == mirrored:
+        return frame
+    # The feet stay at the row anchor as the view changes.
+    canvas = Image.new("RGBA", FRAME_SIZE)
+    offset = int(FRAME_SIZE[0] - 2 * FEET[0])
+    rigdoc.composite_canvas(canvas, frame, (offset if mirrored else -offset, 0))
+    return canvas
 
 
 # --- hit volumes --------------------------------------------------------------------------
@@ -589,7 +630,7 @@ def attack_hitboxes() -> Dict[str, dict]:
     volume a player is hit by is the arc they are shown."""
     doc = _doc()
     out: Dict[str, dict] = {}
-    for name, frames, _ms in ROWS:
+    for name, frames, _ms in BOB_ROWS:
         clip = doc.clips.get(name) or {}
         if bool(clip.get("loop", True)):
             continue
@@ -649,7 +690,7 @@ def _pt(p: Point) -> Dict[str, float]:
 @lru_cache(maxsize=1)
 def _sockets() -> Dict[str, dict]:
     doc = _doc()
-    world, _ = doc.solve("idle", 0.0)
+    world, _ = _quarter_doc().solve("idle", 0.0)
     aim, _ = doc.solve("aim", 0.0)
     head = world["head"]
     src = "explicit.profile.bob"
@@ -657,12 +698,12 @@ def _sockets() -> Dict[str, dict]:
     return {
         "head": {"source": src, "point": _pt(head.to_world((head.length * 0.5, 0.0)))},
         "chest": {"source": src, "point": _pt(world["torso"].to_world((world["torso"].length * 0.62, 0.0)))},
-        "hand_l": {"source": src, "point": _pt(world["far_hand"].origin)},
-        "hand_r": {"source": src, "point": _pt(world["near_hand"].origin)},
+        "hand_l": {"source": src, "point": _pt(world["near_hand"].origin)},
+        "hand_r": {"source": src, "point": _pt(world["far_hand"].origin)},
         "speech_bubble": {"source": src, "point": _pt((head.tip[0], head.tip[1] - 16.0))},
         "muzzle": {"source": src, "point": _pt(muzzle)},
         "projectile_origin": {"source": src, "point": _pt(_packet_release())},
-        "wrench_head": {"source": src, "point": _pt(world["near_hand"].to_world(WRENCH_HEAD))},
+        "wrench_head": {"source": src, "point": _pt(world["near_hand"].to_world((13.1, -48.4)))},
     }
 
 
@@ -891,7 +932,8 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         # Assuming the runtime sizes the frame from the collision height,
         # 2.08 keeps him the size he was on screen.
         sheet_tuning={"collision_scale": 2.08},
-        animation_key_map={name: name for name, _frames, _ms in ROWS},
+        animation_key_map={name: name for name, _frames, _ms in BOB_ROWS},
+        mirror_of=MIRROR_OF,
         attack_hitboxes=attack_hitboxes(),
     )
     parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, frame_transform, out_dir)

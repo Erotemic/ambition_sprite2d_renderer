@@ -39,7 +39,7 @@ from ambition_sprite2d_renderer.authoring.surface_gait import sample_step  # noq
 from ambition_sprite2d_renderer.rigbuild import humanoid as H  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild.humanoid import Pose, Semantic  # noqa: E402
 from ambition_sprite2d_renderer.targets.characters._bob_motion import (  # noqa: E402
-    BOB_FRONT_ROWS,
+    BOB_FRONT_ROWS, BOB_QUARTER_ROWS, BOB_SIDE_ROWS,
     BOB_LOOPS,
     BOB_ROWS,
 )
@@ -154,14 +154,6 @@ def idle(t: float) -> Semantic:
     return S(y=12.0 + 2.5 * math.sin(w), lean=7.0 + 1.5 * math.sin(w - 0.4), head=-2.0 + 1.2 * math.sin(w - 0.9),
              nu=72.0 + 3.0 * math.sin(w - 0.6), nw=-58.0 + 5.0 * math.sin(w - 1.0),
              fu=58.0 + 3.0 * math.sin(w - 0.3), eye="shut" if 0.55 < t < 0.68 else "open")
-
-
-def idle_side(t: float) -> Semantic:
-    """At ease: the wrench propped on his shoulder, the far fist on his hip."""
-    w = W * t
-    return S(y=6.0 + 1.8 * math.sin(w), lean=3.0 + 1.0 * math.sin(w - 0.5), head=-3.0 + 2.0 * math.sin(w - 1.0),
-             nu=52.0 + 2.0 * math.sin(w - 0.7), ne=150.0, nw=-150.0 + 3.0 * math.sin(w - 1.1),
-             fu=118.0, fe=60.0, fw=40.0, nf=g(22.0), ff=g(-30.0), eye="shut" if 0.3 < t < 0.42 else "open")
 
 
 def idle_look_up(t: float) -> Semantic:
@@ -490,15 +482,6 @@ LOCOMOTION = {
         (0.2, {"x": 6, "y": 18, "lean": -6, "head": -6, "nf": g(44), "ff": g(-34, 6, -10), "nu": 60, "ne": 140,
                "nw": -140, "fu": 40, "fe": 40, "fw": -40, "fx.dust": 1.0, "ease": "out"}),
         (0.6, {"x": 2, "y": 14, "lean": 10, "head": 0, "ff": g(-40), "fx.dust": 0.3}),
-        (1.0, HOME),
-    ]),
-    "turnaround": clip([
-        (0.0, {}),
-        (0.2, {"y": 24, "lean": -12, "head": -14, "nu": 110, "ne": 60, "nw": 160, "fu": 100, "fe": 30,
-               "nf": g(40, 0, -10), "ff": g(-34, 8, 10), "ease": "out"}),
-        (0.4, {"y": 8, "lean": -2, "head": -4, "nu": 40, "ne": 130, "nw": -120, "fu": 40, "fe": 120,
-               "nf": g(24, 14, 0), "ff": g(-22, 4), "fx.dust": 0.8}),
-        (0.7, {"y": 16, "lean": 10, "nf": g(36), "ff": g(-42)}),
         (1.0, HOME),
     ]),
     "dash_startup": clip([
@@ -1447,7 +1430,7 @@ SHOW = {
 }
 
 LOOPS = {
-    "idle": idle, "idle_side": idle_side, "idle_look_up": idle_look_up,
+    "idle_side": idle, "idle_look_up": idle_look_up,
     "walk": walk, "dash": dash, "run": run, "crouch": crouch, "crouch_walk": crouch_walk,
     "fall": fall, "fall_special": fall_special, "tumble": tumble, "teeter": teeter, "block": block,
     "prone": prone, "prone_face_up": prone_face_up, "prone_face_down": prone_face_down, "dizzy": dizzy, "sleep": sleep, "buried": buried, "grab_hold": grab_hold, "grabbed": grabbed,
@@ -1463,7 +1446,7 @@ for group in (LOCOMOTION, DEFENSE, DAMAGE, REACTIONS, ATTACKS, SPECIALS, GRABS, 
         assert name not in CLIPS, name
         CLIPS[name] = fn
 
-ROWS = [(name, frames, ms, name in BOB_LOOPS) for name, frames, ms in BOB_ROWS if name not in BOB_FRONT_ROWS]
+ROWS = [(name, frames, ms, name in BOB_LOOPS) for name, frames, ms in BOB_ROWS if name in BOB_SIDE_ROWS]
 
 def _substeps() -> Dict[str, int]:
     """Swing clips are keyed between frames too (``CreatureSpec.substeps``),
@@ -1500,73 +1483,56 @@ SPEC = H.humanoid_spec(
 )
 
 
-# --- the front view ---------------------------------------------------------------------
-#
-# Bob facing the viewer, drawn on the same canvas (``bob_front.svg``). Its
-# rows are few and quiet, so they are written straight in the pose language
-# as offsets from the drawn stance.
+def standing_view(view, names, bend):
+    """Use the joint positions of each drawing for the rest pose."""
+    svg = SVG.with_name(f"bob_{view}.svg")
+    body = H.Body.from_svg(svg, CENTER_X, GROUND_Y)
+    nu = body._rest("near_shoulder", "near_elbow")
+    fu = body._rest("far_shoulder", "far_elbow")
 
-FRONT_SVG = PKG / "data" / "characters" / "bob" / "bob_front.svg"
-FRONT = H.Body.from_svg(FRONT_SVG, CENTER_X, GROUND_Y)
+    def breathe(i, n, t):
+        w = W * t
+        return body.channels(
+            {
+                "nf": g(body.rest_x("near")),
+                "ff": g(body.rest_x("far")),
+                "x": 2.5 * math.sin(w),
+                "y": 2 + 2 * math.sin(w),
+                "lean": -1.5 * math.sin(w),
+                "head": 3 * math.sin(w - 0.7),
+                "nu": nu + 2.5 * math.sin(w - 0.4),
+                "nw": -90 + 4 * math.sin(w - 1),
+                "fu": fu - 2 * math.sin(w - 0.3),
+                "eye": "shut" if 0.8 < t < 0.92 else "open",
+                "mouth": "smile" if 0.35 < t < 0.75 else "closed",
+            }
+        )
 
-
-def _front_rest() -> Semantic:
-    """The front drawing's own stance in pose-language fields."""
-    pose: Semantic = {"nf": g(FRONT.rest_x("near")), "ff": g(FRONT.rest_x("far"))}
-    for side in ("near", "far"):
-        s = side[0]
-        ru = FRONT._rest(f"{side}_shoulder", f"{side}_elbow")
-        rl = FRONT._rest(f"{side}_elbow", f"{side}_wrist")
-        pose.update({f"{s}u": ru, f"{s}e": ru - rl, f"{s}w": -90.0})
-    return pose
-
-
-FRONT_STANCE = _front_rest()
-
-
-def idle_front(t: float) -> Semantic:
-    """Facing the viewer at ease: breathing, his weight drifting from foot to
-    foot, the head tipping as he listens, the wrench swinging a little from
-    his fist, a blink, and a half smile."""
-    w = W * t
-    p = dict(FRONT_STANCE)
-    p.update({
-        "x": 2.5 * math.sin(w), "y": 1.5 + 1.5 * math.sin(2 * w), "lean": -1.5 * math.sin(w),
-        "head": 3.0 * math.sin(w - 0.7),
-        "nu": float(FRONT_STANCE["nu"]) - 2.0 + 2.5 * math.sin(w - 0.4),
-        "nw": -90.0 + 4.0 * math.sin(w - 1.0),
-        "fu": float(FRONT_STANCE["fu"]) + 2.0 - 2.0 * math.sin(w - 0.3),
-        "eye": "shut" if 0.8 < t < 0.92 else "open",
-        "mouth": "smile" if 0.35 < t < 0.75 else "closed",
-    })
-    return p
-
-
-FRONT_CLIPS: Dict[str, Callable[[int, int, float], Pose]] = {
-    "idle_front": lambda i, n, t: FRONT.channels(idle_front(t)),
-}
-FRONT_ROWS = [(name, frames, ms, name in BOB_LOOPS) for name, frames, ms in BOB_ROWS if name in BOB_FRONT_ROWS]
-
-FRONT_SPEC = H.humanoid_spec(
-    name="bob_front",
-    svg_path=FRONT_SVG,
-    rig_path=PKG / "targets" / "characters" / "rigged" / "bob" / "bob_front.rig.json",
-    view_label="Bob - Front",
-    scale=0.5,
-    svg_center_x=CENTER_X,
-    svg_ground_y=GROUND_Y,
-    frame_size=(360, 320),
-    rows=FRONT_ROWS,
-    clips=FRONT_CLIPS,
-    defaults={"body_opacity": 1.0},
-    knee_bend=1.0,
-    far_knee_bend=-1.0,
-)
+    return H.humanoid_spec(
+        name=f"bob_{view}",
+        svg_path=svg,
+        rig_path=SPEC.rig_path.with_name(f"bob_{view}.rig.json"),
+        view_label=f"Bob - {view.title()}",
+        scale=0.5,
+        svg_center_x=CENTER_X,
+        svg_ground_y=GROUND_Y,
+        frame_size=(360, 320),
+        rows=[(name, n, ms, name in BOB_LOOPS) for name, n, ms in BOB_ROWS if name in names],
+        clips={name: breathe for name in names},
+        defaults={"body_opacity": 1.0},
+        knee_bend=1.0,
+        far_knee_bend=bend,
+    )
 
 
 def main(argv: List[str] | None = None) -> int:
     del argv
-    for spec in (SPEC, FRONT_SPEC):
+    for spec in (
+        SPEC,
+        standing_view("front", BOB_FRONT_ROWS, -1.0),
+        standing_view("quarter", BOB_QUARTER_ROWS, 1.0),
+        standing_view("quarter_left", BOB_QUARTER_ROWS, 1.0),
+    ):
         missing = sorted({name for name, *_ in spec.rows} - set(spec.clips))
         extra = sorted(set(spec.clips) - {name for name, *_ in spec.rows})
         if missing or extra:

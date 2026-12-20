@@ -33,7 +33,7 @@ BOB_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("walk", 8, 105),
     ("walk_stop", 6, 70),
     ("run_stop", 6, 60),
-    ("turnaround", 6, 60),
+    ("turnaround", 5, 72),
     ("dash_startup", 4, 45),
     ("dash", 6, 60),
     ("run", 8, 72),
@@ -191,10 +191,9 @@ BOB_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("sit", 8, 140),
 )
 
-#: Rows drawn from Bob's FRONT view (``data/characters/bob/bob_front.svg``,
-#: its own rig ``rigged/bob/bob_front.rig.json``); every other row is the
-#: side view. The game shows him facing the viewer when he stands and talks.
-BOB_FRONT_ROWS: Final[frozenset[str]] = frozenset({"idle_front"})
+BOB_FRONT_ROWS: Final = frozenset({"idle_front"})
+BOB_QUARTER_ROWS: Final = frozenset({"idle"})
+BOB_SIDE_ROWS: Final = frozenset(name for name, _, _ in BOB_ROWS) - BOB_FRONT_ROWS - BOB_QUARTER_ROWS - {"turnaround"}
 
 #: Rows that loop (the rest play once and hold their last frame).
 BOB_LOOPS: Final[frozenset[str]] = frozenset({
