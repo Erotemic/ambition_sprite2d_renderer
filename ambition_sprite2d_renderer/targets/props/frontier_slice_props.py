@@ -469,8 +469,9 @@ def inn_front(c, k):
     c.put(c.mask(lambda p: [p.rect(x, PORCH+4, x+14, PORCH+8) for x in range(216, 620, 22)]), (111, 135, 133))
     wall_lantern(c, 378, 541)
     wall_lantern(c, 466, 541)
-    boardwalk(c, 160, 680, g, RIM)
-    boardwalk_ramp(c, 80, RIM, 160, g, RIM)
+    c.put(c.mask(box(x0, g, 208, RIM)), dark)
+    boardwalk(c, 208, 680, g, RIM)
+    boardwalk_ramp(c, 128, RIM, 208, g, RIM)
 
 
 def mercantile_front(c, k):
