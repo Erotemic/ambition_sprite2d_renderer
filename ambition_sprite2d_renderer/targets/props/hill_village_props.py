@@ -2100,6 +2100,45 @@ PIECES.update({
 })
 
 
+def goldsmith_display(c, width, height, tag):
+    """An enamel pendant on velvet and an open case with three rings."""
+    gilt, pale = (215, 151, 62), (255, 225, 136)
+    c.put(c.mask(box(4, 42, 42, 48)), (69, 44, 35))
+    c.put(c.mask(box(4, 42, 42, 44)), gilt)
+    bust = c.mask(lambda p: p.poly([(13, 2), (32, 2), (34, 11), (44, 16), (34, 42),
+                                    (11, 42), (1, 16), (11, 11)]))
+    c.put(bust, (40, 33, 57))
+    c.tone(bust * np.clip((25 - c.x) / 18, -1, 1), .44)
+    c.put(c.mask(lambda p: p.line([(12, 9), (16, 22), (23, 27), (30, 22), (34, 9)], 1.6)), pale)
+    for x, y in ((14, 16), (17, 22), (29, 22), (32, 16)):
+        c.put(c.mask(lambda p: p.ellipse(x, y, 1.9)), gilt)
+    c.put(c.mask(lambda p: p.poly([(23, 24), (29, 31), (23, 38), (17, 31)])), pale)
+    c.put(c.mask(lambda p: p.poly([(23, 26), (27, 31), (23, 36), (19, 31)])), (31, 190, 170))
+    c.put(c.mask(lambda p: p.poly([(23, 27), (23, 31), (19, 31)])), (210, 255, 249))
+    c.put(c.mask(box(45, 23, 77, 48)), (60, 33, 38))
+    c.put(c.mask(box(47, 25, 75, 39)), (100, 44, 65))
+    c.put(c.mask(box(45, 40, 77, 42)), gilt)
+    c.put(c.mask(box(58, 40, 64, 45)), pale)
+    for x, stone in ((52, (235, 84, 79)), (61, (62, 211, 192)), (70, (186, 168, 255))):
+        c.put(c.mask(lambda p: p.ellipse(x, 35, 3.8)), gilt)
+        c.put(c.mask(lambda p: p.ellipse(x, 35, 2.2)), (41, 23, 43))
+        c.put(c.mask(lambda p: p.ellipse(x, 30, 2.4)), stone)
+
+
+def draughts_board(c, width, height, tag):
+    """Pegged tabletop board with two colors of turned pieces."""
+    c.put(c.mask(box(0, 14, 74, 22)), (68, 39, 27))
+    for i in range(8):
+        for j in range(3):
+            c.put(c.mask(box(2 + 8.75 * i, 12 + 2 * j, 2 + 8.75 * (i + 1), 14 + 2 * j)),
+                  (194, 147, 102) if (i + j) % 2 else (106, 58, 34))
+    for x, y in ((6, 11), (16, 14), (27, 10), (37, 14), (54, 12), (68, 15)):
+        colour = (202, 65, 48) if x < 34 else (223, 209, 171)
+        c.put(c.mask(box(x - 4, y - 3, x + 4, y + 2)), scale(colour, .72))
+        c.put(c.mask(lambda p: p.ellipse(x, y - 3, 4, 2.5)), colour)
+        c.put(c.mask(lambda p: p.ellipse(x, y - 7, 2.8)), colour)
+
+
 def gate_pedestal(c, width, height, tag):
     """Place a 28 by 40 switch on the panel at (22, 30)."""
     edge, iron, steel = (31, 43, 48), (67, 89, 95), (139, 158, 160)
@@ -2318,6 +2357,8 @@ PIECES.update({
 
 PIECES.update({
     # intro_gate_clearing: the barrier's look (`LockWall` look, 24 x 176)
+    "hill_goldsmith_display": _block_piece(78, 48, goldsmith_display, "goldsmith"),
+    "hill_draughts_board": _block_piece(74, 22, draughts_board, "draughts"),
     "hill_gate_pedestal": _block_piece(44, 84, gate_pedestal, "gate_pedestal"),
     "hill_gate_barrier": _block_piece(24, 176, gate_barrier, "gate_barrier"),
 })
