@@ -408,3 +408,41 @@ def test_target_flag_accepts_space_separated_and_repeated_names(monkeypatch):
 
     assert publication.main(["--plan", "--target", "one"]) == 0
     assert captured["requested"] == ["one"]
+
+
+def test_offline_collection_preserves_rollback_pins_parents_and_shared_pngs(tmp_path):
+    from ambition_sprite2d_renderer.publication_gc import collect
+
+    store = Store(tmp_path / "store")
+    rollback = store.publish({"a": bundle(store, tmp_path, "a", b"first")}, None)
+    write_json(store.root / ".sync-selections" / (rollback["generation"] + ".json"), rollback)
+    parent = bundle(store, tmp_path, "base", b"base")
+    pin = bundle(store, tmp_path, "look", b"costume", parents={"base": parent})
+    write_json(store.root / "pins.json", {"lineage": [pin]})
+    shared = bundle(store, tmp_path, "discard", b"base")
+    unused = bundle(store, tmp_path, "old", b"old")
+    unlinked = store._png_payload(store.bundle(unused)["files"]["sprites/old.png"]["sha256"])
+    alternate = bundle(store, tmp_path, "a", b"second")
+    current = bundle(store, tmp_path, "a", b"third")
+    store.publish({"a": current}, rollback)
+
+    assert "unused" not in collect(store)["summary"]["bundles"]["counts"]
+    report = collect(store, days=0)
+    assert {key for key, row in report["bundles"].items() if row["reason"] == "unused"} == {shared, unused}
+    assert unlinked.exists()
+    collect(store, days=0, apply=True)
+    assert not unlinked.exists()
+    assert set(store.historical_keys()) == {current, alternate, parent, pin, rollback["bundles"]["a"]}
+    assert all(not store.integrity(key) for key in store.historical_keys())
+
+
+def test_invalid_pin_stops_collection_before_deletion(tmp_path):
+    from ambition_sprite2d_renderer.publication_gc import collect
+
+    store = Store(tmp_path / "store")
+    store.publish({"a": bundle(store, tmp_path, "a")}, None)
+    unused = bundle(store, tmp_path, "other")
+    write_json(store.root / "pins.json", {"missing": ["0" * 64]})
+    with pytest.raises(ValueError, match="Missing"):
+        collect(store, days=0, apply=True)
+    assert unused in store.historical_keys()

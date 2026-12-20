@@ -991,6 +991,13 @@ def main(argv=None):
     parser.add_argument("--list-outputs", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--audit", action="store_true")
+    cleanup = parser.add_mutually_exclusive_group()
+    cleanup.add_argument("--storage-report", action="store_true", help="measure storage by retention reason")
+    cleanup.add_argument("--gc", action="store_true", help="plan offline cleanup, with per-bundle details for --json")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--dry-run", action="store_true")
+    action.add_argument("--apply", action="store_true", help="remove unused data from an offline store")
+    parser.add_argument("--grace-days", type=int)
     parser.add_argument("--share-selected-pngs", action="store_true",
                         help="share repeated PNG bytes in the selected bundles")
     parser.add_argument("--deep", action="store_true")
@@ -1019,6 +1026,25 @@ def main(argv=None):
         parser.error("--check and --plan cannot be combined")
     if args.library:
         os.environ["AMBITION_CONTENT_LIBRARY"] = (repo_root() / args.library).resolve().relative_to(repo_root()).as_posix()
+    if args.apply and not args.gc:
+        parser.error("--apply requires --gc")
+    if not (args.gc or args.storage_report) and (args.dry_run or args.grace_days is not None):
+        parser.error("cleanup options require --gc or --storage-report")
+    if args.gc or args.storage_report:
+        from .publication_gc import collect
+        if any((args.target, args.scope, args.plan, args.check, args.audit, args.worker, args.reference,
+                args.force, args.list, args.list_outputs, args.share_selected_pngs, args.adopt_existing,
+                args.resolve_layout, args.missing_only, args.loose, args.only_possibly_stale, args.deep)):
+            parser.error("--gc operates on the whole store and cannot accompany a build or query")
+        try:
+            report = collect(Store(store_root()), apply=args.apply, days=7 if args.grace_days is None else args.grace_days)
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            print(f"art publication cleanup: {error}", file=sys.stderr)
+            return 1
+        if not args.json:
+            del report["bundles"], report["objects"]
+        print(json.dumps(report, indent=2))
+        return 0
     if args.worker:
         return _worker(json.loads(args.worker))
     if args.reference:
