@@ -234,7 +234,7 @@ def _triangle_dial(c: Canvas, cx: float) -> None:
     _dial_press(c, cx, cy - 2.0 * TRI_DIAL_OPEN * slant + 0.6, foot, 5.2)
 
 
-def _dialer_console(c: Canvas, dial: Callable[[Canvas, float], None]) -> None:
+def _dialer_console(c: Canvas, dial: Callable[[Canvas, float], None], damage: float = 0.0, lit: bool = False) -> None:
     """A dialer: the pedestal, the screen behind and the desk, with
     ``dial`` on the desk; the brass plate on the front holds the press
     button the game draws."""
@@ -269,44 +269,81 @@ def _dialer_console(c: Canvas, dial: Callable[[Canvas, float], None]) -> None:
     for x in (10, 54):
         rect(x - 1.3, 54.1, x + 1.3, 55, DIAL_EDGE)
 
-    # Monitor attached to a sturdy stem. A small gate-status pictogram
-    # matches the hardware variant; the other marks are status segments.
-    rect(28, 9.8, 36, 15.0, DIAL_EDGE)
-    rect(30, 10.8, 34, 14.7, DIAL_BRONZE)
-    panel([(17, 0.8), (47, 0.8), (49, 2.6), (49, 11.4),
-           (47.2, 13), (16.8, 13), (15, 11.4), (15, 2.6)], DIAL_EDGE)
-    panel([(17.5, 1.6), (46.5, 1.6), (48, 3), (48, 11),
-           (46.5, 12.1), (17.5, 12.1), (16, 11), (16, 3)], DIAL_BRONZE)
-    rect(18, 2.8, 46, 10.7, DIAL_EDGE)
-    rect(19, 3.4, 45, 10, SCREEN)
-    if dial is _triangle_dial:
-        line([(23.5, 4.4), (27.5, 9.0), (19.8, 9.0), (23.5, 4.4)], 0.7, CYAN)
+    if damage:
+        # The left bracket folds. The freight selector stays on the right rail.
+        drop = 14 * damage
+        cable = [(32, 41), (45, 44), (56, 39), (57, 27), (48, 24)]
+        line(cable, 3.2, DIAL_EDGE)
+        line(cable, 1.1, CYAN if lit else (179, 97, 43))
+        panel([(9, 29), (21, 28), (14, 36), (20, 44), (11, 42), (4, 35)], DIAL_EDGE)
+        line([(12, 31), (7, 35), (16, 43)], 2.4, DIAL_BRONZE)
+        for points, tint in [
+            ([(3, 9 + drop), (29, 6 + drop), (21, 16 + drop), (6, 18 + drop)], DIAL_EDGE),
+            ([(5, 10 + drop), (26, 8 + drop), (20, 14 + drop), (7, 16 + drop)], SCREEN),
+            ([(3, 16 + drop), (25, 12 + drop), (32, 30 + drop), (8, 27 + drop)], DIAL_EDGE),
+            ([(4, 17 + drop), (24, 13 + drop), (29, 28 + drop), (9, 26 + drop)], DIAL_BRONZE),
+            ([(28, 11), (57, 15), (54, 34), (32, 33), (37, 27), (31, 24), (34, 19)], DIAL_EDGE),
+            ([(31, 13), (55, 16), (52, 32), (34, 31), (39, 27), (33, 24), (36, 19)], DIAL_BRONZE),
+        ]:
+            panel(points, tint)
+        line([(17, 9 + drop), (14, 12 + drop), (19, 14 + drop)], 0.9, DIAL_GOLD)
+        line([(10, 24 + drop), (22, 15 + drop), (27, 26 + drop)], 2, DIAL_GOLD)
+        for i in range(4):
+            x = 11 + i * 4
+            line([(x, 24 + drop), (x + 1, 26 + drop)], 2.3, DIAL_CASE)
+        line([(32, 14), (48, 28), (37, 28)], 2.5, DIAL_GOLD)
+        line([(35, 13), (51, 20), (53, 16)], 0.9, DIAL_SHADE)
+        rect(41, 19, 51, 27, DIAL_EDGE)
+        rect(42, 20, 50, 26, SCREEN)
+        line([(43, 25), (46, 21), (49, 25), (43, 25)], 1, CYAN if lit else (239, 159, 55))
+        for x, y in [(2, 53), (13, 48), (58, 54)]:
+            panel([(x, y), (x + 2, y - 4), (x + 5, y - 1)], DIAL_GOLD)
+        if damage < 1:
+            for i in range(7):
+                angle = 3.4 + i * 0.42
+                dx, dy = math.cos(angle), math.sin(angle)
+                reach = (14 + (i % 3) * 4) * damage
+                line([(30 + dx * reach, 21 + dy * reach),
+                      (30 + dx * (reach + 4), 21 + dy * (reach + 4))], 1.2, (255, 217, 123))
     else:
-        c.put(c.mask(lambda p: p.ring(23.5, 6.7, 2.6, 0.7)), CYAN)
-    for j, length in enumerate((12, 9, 6)):
-        rect(29, 4.3 + j * 1.65, 29 + length, 5.0 + j * 1.65, (113, 220, 226))
-    rect(42.2, 4.2, 43.7, 5.2, CYAN)
-    rect(42.2, 7.9, 43.7, 8.9, (66, 128, 135))
-    line([(19.3, 3.7), (44.5, 3.7)], 0.4, (79, 125, 134))
+        # Monitor attached to a sturdy stem. A small gate-status pictogram
+        # matches the hardware variant; the other marks are status segments.
+        rect(28, 9.8, 36, 15.0, DIAL_EDGE)
+        rect(30, 10.8, 34, 14.7, DIAL_BRONZE)
+        panel([(17, 0.8), (47, 0.8), (49, 2.6), (49, 11.4),
+               (47.2, 13), (16.8, 13), (15, 11.4), (15, 2.6)], DIAL_EDGE)
+        panel([(17.5, 1.6), (46.5, 1.6), (48, 3), (48, 11),
+               (46.5, 12.1), (17.5, 12.1), (16, 11), (16, 3)], DIAL_BRONZE)
+        rect(18, 2.8, 46, 10.7, DIAL_EDGE)
+        rect(19, 3.4, 45, 10, SCREEN)
+        if dial is _triangle_dial:
+            line([(23.5, 4.4), (27.5, 9.0), (19.8, 9.0), (23.5, 4.4)], 0.7, CYAN)
+        else:
+            c.put(c.mask(lambda p: p.ring(23.5, 6.7, 2.6, 0.7)), CYAN)
+        for j, length in enumerate((12, 9, 6)):
+            rect(29, 4.3 + j * 1.65, 29 + length, 5.0 + j * 1.65, (113, 220, 226))
+        rect(42.2, 4.2, 43.7, 5.2, CYAN)
+        rect(42.2, 7.9, 43.7, 8.9, (66, 128, 135))
+        line([(19.3, 3.7), (44.5, 3.7)], 0.4, (79, 125, 134))
 
-    # Sloped control surface: only the physically sloped desk and dial
-    # are foreshortened. All cabinet features are straight-on.
-    panel([(7, 12.7), (57, 12.7), (59, 15), (57, 31.8),
-           (55, 34), (9, 34), (7, 31.8), (5, 15)], DIAL_EDGE)
-    panel([(7.7, 13.6), (56.3, 13.6), (57.8, 15.3),
-           (55.9, 31.1), (8.1, 31.1), (6.2, 15.3)], DIAL_BRONZE)
-    panel([(8.3, 14.6), (55.7, 14.6), (54.4, 30.3), (9.6, 30.3)], DIAL_CASE)
-    line([(7.8, 14.0), (56.2, 14.0)], 0.6, DIAL_GOLD)
-    for x in (10.4, 53.6):
-        c.put(c.mask(lambda p: p.ellipse(x, 17.2, 1.1)), DIAL_EDGE)
-        c.put(c.mask(lambda p: p.ellipse(x, 17.0, 0.65)), DIAL_GOLD)
-        line([(x - 0.45, 17), (x + 0.45, 17)], 0.35, DIAL_SHADE)
-        # Paired hardware lamps, outside the dial surface.
-        rect(x - 1.0, 24, x + 1.0, 27.8, DIAL_EDGE)
-        rect(x - 0.55, 24.5, x + 0.55, 25.7, (117, 225, 225))
-        rect(x - 0.55, 26.2, x + 0.55, 27.3, (173, 115, 55))
-    rect(9, 31.5, 55, 33, DIAL_SHADE)
-    dial(c, w * 0.5)
+        # Sloped control surface: only the physically sloped desk and dial
+        # are foreshortened. All cabinet features are straight-on.
+        panel([(7, 12.7), (57, 12.7), (59, 15), (57, 31.8),
+               (55, 34), (9, 34), (7, 31.8), (5, 15)], DIAL_EDGE)
+        panel([(7.7, 13.6), (56.3, 13.6), (57.8, 15.3),
+               (55.9, 31.1), (8.1, 31.1), (6.2, 15.3)], DIAL_BRONZE)
+        panel([(8.3, 14.6), (55.7, 14.6), (54.4, 30.3), (9.6, 30.3)], DIAL_CASE)
+        line([(7.8, 14.0), (56.2, 14.0)], 0.6, DIAL_GOLD)
+        for x in (10.4, 53.6):
+            c.put(c.mask(lambda p: p.ellipse(x, 17.2, 1.1)), DIAL_EDGE)
+            c.put(c.mask(lambda p: p.ellipse(x, 17.0, 0.65)), DIAL_GOLD)
+            line([(x - 0.45, 17), (x + 0.45, 17)], 0.35, DIAL_SHADE)
+            # Paired hardware lamps, outside the dial surface.
+            rect(x - 1.0, 24, x + 1.0, 27.8, DIAL_EDGE)
+            rect(x - 0.55, 24.5, x + 0.55, 25.7, (117, 225, 225))
+            rect(x - 0.55, 26.2, x + 0.55, 27.3, (173, 115, 55))
+        rect(9, 31.5, 55, 33, DIAL_SHADE)
+        dial(c, w * 0.5)
     # Leave the original front button's mounting area clear for the game.
     rect(23, 37, 41, h - 9, DIAL_EDGE)
     rect(23.7, 37.7, 40.3, h - 9.7, DIAL_GOLD)
@@ -490,7 +527,11 @@ def _draw(name: str) -> Image.Image:
 
 def _renderer(name: str):
     def render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
-        del frame_idx, nframes
+        if name == "gate_dialer_triangle" and anim in {"impact", "damaged", "freight"}:
+            c = Canvas(name, DIALER_W, DIALER_H, origin=(0.0, 0.0), ppu=PX)
+            crush = (0.28, 0.65, 0.95, 0.82, 1.0)[frame_idx] if anim == "impact" else 1.0
+            _dialer_console(c, _triangle_dial, crush, anim == "freight")
+            return c.image()
         if anim != "idle":
             raise ValueError(f"unknown animation: {anim}")
         return _draw(name)
@@ -505,7 +546,9 @@ def _renderer(name: str):
         out_dir.mkdir(parents=True, exist_ok=True)
         outputs = build_sheet(
             target=name,
-            rows=[("idle", 1, 400)],
+            rows=[("idle", 1, 400)] + (
+                [("impact", 5, 75), ("damaged", 1, 400), ("freight", 1, 400)]
+                if name == "gate_dialer_triangle" else []),
             render_fn=render_frame,
             out_dir=out_dir,
             frame_size=_frame_size(name),
