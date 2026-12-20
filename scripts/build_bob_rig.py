@@ -816,9 +816,10 @@ DAMAGE = {
         (0.0, ON_BACK),
         (0.25, {**ON_BACK, "y": 112, "spin": -120, "lean": 30, "head": -100, "nf": b(30, -90, 0),
                 "ff": b(20, -80, 0), "nu": 60, "ne": 120, "nw": -10, "fu": 60, "fe": 120, "eye": "shut"}),
+        (0.429, {"x": 15, "y": -58, "spin": -201, "head": -191, "ease": "lin"}),
         (0.625, {"x": 0, "y": 20, "spin": -290, "head": -290, "ease": "lin"}),
-        (0.75, {**CROUCH, "x": -6, "spin": -360, "y": 50, "eye": "open"}),
-        (1.0, {**HOME, "x": -6, "spin": -360}),
+        (0.75, {**CROUCH, "x": -6, "spin": -360, "head": CROUCH["head"] - 360, "y": 50, "eye": "open"}),
+        (1.0, {**HOME, "x": -6, "spin": -360, "head": HOME["head"] - 360}),
     ], extra=lambda t, p: p.update({"body_opacity": 0.55 if 0.15 < t < 0.7 else 1.0})),
     "tech": clip([
         (0.0, {**AIR, "spin": -40, "eye": "shut"}),
