@@ -37,6 +37,8 @@ from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
 from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet, write_canonical
 from ._authored_swing_fighter import AuthoredSwingFighter, reject_unsupported_quality_scale
 
+from ._ensemble_gait import CYCLE_PX
+
 TARGET_NAME = "director"
 MOTION_PATH = (
     Path(__file__).resolve().parents[2]
@@ -486,6 +488,7 @@ def render(out_dir: str | Path, **opts):
     # so each clip is recorded whole, uncached (`publish_rig_flipbook`).
     parts = publish_rig_flipbook(
         TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir),
+        gait_cycle_px=CYCLE_PX,
         render_clip=lambda row, count: list(_clip_frames.__wrapped__(row, count)),
     )
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
@@ -507,7 +510,7 @@ PORTRAIT_STILLS = {
 #: same code three times over and it should be collapsed, but collapsing it owes
 #: a byte-identical published sheet, which is a separate pass from fixing a
 #: blurry face.
-_PORTRAITS = AuthoredSwingFighter(TARGET_NAME)
+_PORTRAITS = AuthoredSwingFighter(TARGET_NAME, gait_cycle_px=CYCLE_PX)
 
 
 def render_portraits(out_dir: str | Path, **opts):

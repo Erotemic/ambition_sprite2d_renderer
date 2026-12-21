@@ -46,6 +46,8 @@ from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
 from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet
 from ._authored_swing_fighter import AuthoredSwingFighter, reject_unsupported_quality_scale
 
+from ._ensemble_gait import CYCLE_PX
+
 TARGET_NAME = "officer"
 MOTION_PATH = (
     Path(__file__).resolve().parents[2]
@@ -141,10 +143,10 @@ ACTOR_METADATA = {
             "medium-weight close-range fundamentals fighter with clear punch, kick, uppercut, and throw silhouettes",
             "one ranged answer and only one: the side special draws, fires a single round, and holsters, and the draw is long enough to be read and punished",
             "complete grounded, aerial, special, defensive, capture, pummel and throw vocabulary",
-            "Riot gear slows the Officer and increases the damage of his punches.",
+            "The Officer tears off his shirt to trade speed for power.",
         ],
         "authoring_notes": [
-            "Use Disperse to push, The Draw to shoot and Gear Up to change form.",
+            "Use Disperse to push, The Draw to shoot and Bulk Up to change form.",
             "Unlockable/hidden roster material — nothing should depend on him being selectable.",
             "The gameplay repertoire lives in ambition_content; this target publishes art and rig only.",
         ],
@@ -468,6 +470,7 @@ def render(out_dir: str | Path, **opts):
     # so each clip is recorded whole, uncached (`publish_rig_flipbook`).
     parts = publish_rig_flipbook(
         TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir),
+        gait_cycle_px=CYCLE_PX,
         render_clip=lambda row, count: list(_clip_frames.__wrapped__(row, count)),
     )
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
@@ -491,7 +494,7 @@ PORTRAIT_STILLS = {
 #: same code three times over and it should be collapsed, but collapsing it owes
 #: a byte-identical published sheet, which is a separate pass from fixing a
 #: blurry face.
-_PORTRAITS = AuthoredSwingFighter(TARGET_NAME)
+_PORTRAITS = AuthoredSwingFighter(TARGET_NAME, gait_cycle_px=CYCLE_PX)
 
 
 def render_portraits(out_dir: str | Path, **opts):

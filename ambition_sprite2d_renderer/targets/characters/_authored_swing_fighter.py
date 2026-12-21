@@ -58,8 +58,9 @@ def reject_unsupported_quality_scale(target: str, opts: dict) -> None:
 class AuthoredSwingFighter:
     """One SVG-rigged fighter, published with its authored effects and volumes."""
 
-    def __init__(self, target: str, *, collision_scale: float = 1.8):
+    def __init__(self, target: str, *, collision_scale: float = 1.8, gait_cycle_px=None):
         self.target = target
+        self.gait_cycle_px = gait_cycle_px
         self.motion_path = DATA / target / f"{target}.motion.json"
         self.collision_scale = collision_scale
 
@@ -251,6 +252,7 @@ class AuthoredSwingFighter:
         # so each clip is recorded whole, uncached (`publish_rig_flipbook`).
         parts = publish_rig_flipbook(
             self.target, doc.rows(), self.render_frame, outputs, frame_transform, Path(out_dir),
+            gait_cycle_px=self.gait_cycle_px,
             render_clip=lambda row, count: list(type(self)._clip_frames.__wrapped__(self, row, count)),
         )
         return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())

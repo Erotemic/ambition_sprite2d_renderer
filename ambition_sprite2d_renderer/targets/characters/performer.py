@@ -36,8 +36,10 @@ from pathlib import Path
 
 from ._authored_swing_fighter import AuthoredSwingFighter, reject_unsupported_quality_scale
 
+from ._ensemble_gait import CYCLE_PX
+
 TARGET_NAME = "performer"
-_FIGHTER = AuthoredSwingFighter(TARGET_NAME)
+_FIGHTER = AuthoredSwingFighter(TARGET_NAME, gait_cycle_px=CYCLE_PX)
 #: The rig sources, as the pose generators (`devtools/pose_core.py`) read them.
 _prepared = _FIGHTER.prepared
 _doc = _FIGHTER.doc

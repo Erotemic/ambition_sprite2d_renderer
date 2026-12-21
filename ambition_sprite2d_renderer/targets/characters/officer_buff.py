@@ -1,13 +1,15 @@
-"""The Officer in riot gear. The two forms use the same bones and sockets."""
+"""The Officer with his shirt off. The two forms use the same bones and sockets."""
 from functools import lru_cache
 
 from . import officer
 from ._authored_swing_fighter import AuthoredSwingFighter, reject_unsupported_quality_scale
 
+from ._ensemble_gait import CYCLE_PX
+
 TARGET_NAME = "officer_buff"
 
 
-class RiotGear(AuthoredSwingFighter):
+class BuffOfficer(AuthoredSwingFighter):
     @lru_cache(maxsize=1)
     def prepared(self):
         return officer.motion_for_form(powered=True)
@@ -21,27 +23,29 @@ class RiotGear(AuthoredSwingFighter):
         for side in ("near", "far"):
             pieces.update({f"{side}_arm_u": f"{side}-arm", f"{side}_arm_l": f"{side}-arm-l",
                            f"{side}_hand": f"{side}-hand"})
-        omit = {"near_sleeve", "far_sleeve", "sidearm", "fist", "torso_side", "torso_back"}
+        omit = {"near_sleeve", "far_sleeve", "torso_side", "torso_back"}
         doc.parts[:] = [part for part in doc.parts if part["name"] not in omit]
-        for part in doc.parts:
-            if part["name"] in pieces:
-                part["include"] = ["power-" + pieces[part["name"]]]
+        for part in list(doc.parts):
+            name = part["name"]
+            if name in pieces:
+                part["include"] = ["power-" + pieces[name]]
+            if name == "torso":
                 part.pop("opacity_channel", None)
                 part.pop("opacity_default", None)
+            if name in ("near_hand", "far_hand"):
+                side = name.split("_")[0]
+                doc.parts.append(dict(part, name=side + "_rag", include=[side + "-rag"],
+                                      opacity_channel="rag_vis", opacity_default=0.0,
+                                      z=part["z"] - 0.1))
         return doc
 
-    def spec_for(self, animation):
-        if animation in ("special", "shoot"):
-            return None
-        return super().spec_for(animation)
 
-
-_FIGHTER = RiotGear(TARGET_NAME)
+_FIGHTER = BuffOfficer(TARGET_NAME, gait_cycle_px=CYCLE_PX)
 _prepared = _FIGHTER.prepared
 _doc = _FIGHTER.doc
 _render_frame = _FIGHTER.render_frame
 ACTOR_METADATA = {
-    "actor": {"character_id": TARGET_NAME, "display_name": "The Officer (Riot Gear)"},
+    "actor": {"character_id": TARGET_NAME, "display_name": "The Officer (Buff)"},
     "body": {"body_plan": "HumanoidBiped", "body_kind": "Wide", "mass_class": "Heavy",
              "traits": ["humanoid", "brawler", "variant"]},
     "visual": {"default_pose": "idle", "canonical_source": "data/characters/officer/officer.svg"},

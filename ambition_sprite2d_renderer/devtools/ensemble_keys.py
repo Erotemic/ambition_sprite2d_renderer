@@ -3,6 +3,7 @@ import json
 from dataclasses import replace
 from math import cos, sin, tau
 
+from ..targets.characters._ensemble_gait import CYCLE_PX
 from ..authoring.rig_gameplay_body import gameplay_body_metrics
 from .pose_core import Body, Key, load_target, sample, two_bone_ik
 
@@ -50,6 +51,39 @@ def write(body, name, poses, ms, loop=False, template=None):
         named = {i: "humanoid/director/" + pose for i, pose in names.get(name, {}).items()}
     body.write_clip(name, poses, len(poses), ms, loop, template=template, named=named,
                     phase_of=lambda i: i / (len(poses)-1), generator="devtools/ensemble_keys.py")
+
+
+def stride(body, name, phase, running):
+    # During contact the sole moves back by the distance the body travels.
+    stance = .375 if running else .5
+    travel = CYCLE_PX["run" if running else "walk"]
+    feet = {}
+    arms = {}
+    for side, t in (("near", phase), ("far", (phase + .5) % 1)):
+        if t < stance:
+            dx, lift, pitch = travel * (stance / 2 - t), 0, 0
+        else:
+            swing = (t - stance) / (1 - stance)
+            dx = -travel * stance / 2 * cos(tau * swing / 2)
+            lift = (19 if running else 8) * sin(tau * swing / 2)
+            pitch = lift * (3 - 4 * swing)
+        # The two ankle origins in a three-quarter view have different offsets.
+        offset = body.facing * (body.hip_rest[side][0] - body.ankle_rest[side][0])
+        feet[side] = (dx + offset, lift, pitch)
+        pump = cos(tau * t) * (47 if running else 25)
+        arms[side] = (73 + pump, -20 + pump, -24 + pump)
+    bounce = sin(2 * tau * phase)
+    return replace(guard(name), at=phase, feet=feet, **arms,
+                   torso=(21 if running else 7) + bounce * 3, head=4,
+                   drop=(7 + bounce * 5 if running else 4 + bounce * 2))
+
+
+def steps(body, name):
+    for row, ms in (("walk", 65), ("run", 38)):
+        write(body, row, [stride(body, name, i/8, row == "run") for i in range(8)], ms, True)
+    launch = [replace(stride(body, name, i/8, True), torso=35-3*i, head=12-i)
+              for i in range(5)]
+    write(body, "dash", [replace(k, at=i/4) for i, k in enumerate(launch)], 38)
 
 
 def fighter(body, name):
@@ -207,22 +241,31 @@ def power_moves(body):
     bent = Key(.28, (48,-76,-75), (40,-79,-70), 23, 15, 1, 18,
                {"near": (-12,0,0), "far": (12,0,0)})
     flex = Key(.57, (148, -102,-96), (23,-73,-74), -9, -12, 0, 7, bent.feet, ease="out")
-    for base, end, clip in [("officer", "power", "brace"), ("power", "officer", "unbrace")]:
-        sequence(body, clip, [guard(base), bent, flex, replace(flex, at=.76, drop=4),
-                 replace(guard(end), at=1)], "taunt", 10, 42)
+    clutch = replace(bent, at=.39, near=(50,-115,-70), far=(105,-62,-104))
+    tense = replace(clutch, at=.83, torso=31, drop=20, head=24)
+    split = replace(flex, near=(157,-149,-157), far=(21,-19,-22))
+    sequence(body, "brace", [guard("officer"), clutch, tense,
+             replace(clutch, at=1, torso=9, head=4)], "taunt", 10, 42)
+    sequence(body, "unbrace", [guard("power"), flex, replace(bent, at=.83),
+             replace(guard("officer"), at=1)], "taunt", 10, 42)
     sequence(body, "transform", [replace(guard("officer"), drop=13),
              replace(guard("officer"), at=.45, torso=3, drop=4),
              replace(guard("officer"), at=1)], "taunt", 6, 42)
-    sequence(body, "power_transform", [replace(bent, at=0), replace(flex, at=.32),
-             replace(flex, at=.56), replace(guard("power"), at=1)], "taunt", 8, 42)
-    sequence(body, "power_special", [guard("power"), replace(bent, at=.2, near=(13,-86,-80)),
-             replace(bent, at=.52, near=(4,-78,-65)), replace(guard("power"), at=1)],
-             "taunt", 10, 70)
+    sequence(body, "power_transform", [replace(clutch, at=0, torso=9, head=4),
+             replace(split, at=.25), replace(flex, at=.55), replace(flex, at=.73),
+             replace(guard("power"), at=1)], "taunt", 10, 42)
+    path = body.clip_path("power_transform")
+    clip = json.loads(path.read_text())
+    for key in clip["pose_keys"]:
+        key["state"]["parameters"] = {"rag_vis": max(0, min(1, (6-key["frame"])/2))}
+    path.write_text(json.dumps(clip, indent=2) + "\n")
 
 
 def main():
     for name in GUARDS:
         body = Body(load_target("officer" if name == "power" else name))
+        if name != "power":
+            steps(body, name)
         fighter(body, name)
         strikes(body, name)
         signatures(body, name)
