@@ -375,9 +375,12 @@ class ViewSolver:
         self.head_turn = HEAD_TURN if fig.model is None or fig.model.neck_f is None else SPECIES_HEAD_TURN
         self.legs = {c["channel_prefix"]: c for c in doc.get("ik_legs", [])}
 
-    def reset(self) -> None:
-        """Forget the last frame (a new clip starts)."""
-        self.depth_sorter.reset()
+    def reset(self, depth: bool = True) -> None:
+        """Forget the last frame (a new clip starts). ``depth=False`` keeps
+        the paint-order hysteresis, so a loop can start from its own last
+        frame's order."""
+        if depth:
+            self.depth_sorter.reset()
         self.votes: Dict[str, list] = {}
         self._last: Dict[tuple, object] = {}
 

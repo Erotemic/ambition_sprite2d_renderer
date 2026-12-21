@@ -112,11 +112,11 @@ class ProjectedSolver(ViewSolver):
         self.projected_depth=DepthSorter(doc,view,fig.k,readable_arms=mode == "readable")
         self.reset()
 
-    def reset(self):
-        super().reset()
+    def reset(self, depth=True):
+        super().reset(depth)
         self._projected_previous={}
         self.diagnostics={}
-        if hasattr(self,'projected_depth'):self.projected_depth.reset()
+        if depth and hasattr(self,'projected_depth'):self.projected_depth.reset()
 
     def _project_delta(self,a,b):
         return _mul(_sub(self.view.project(b),self.view.project(a)),self.px)
