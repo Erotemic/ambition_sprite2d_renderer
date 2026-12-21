@@ -235,7 +235,8 @@ ROBOT_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("pet", 16, 125),
     ("talk", 8, 110),
     ("death", 8, 110),
-    ("injured", 16, 116),
+    ("injured", 24, 76),
+    ("injured_rise", 8, 80),
 )
 
 
@@ -409,6 +410,7 @@ POSE_ALIASES: Final[dict[str, str]] = {
     "run_stop": "land_recovery",
     "hit_high": "hit",
     "injured": "crouch",
+    "injured_rise": "crouch_end",
     "hit_mid": "hit",
     "hit_low": "hit",
     "hit_air": "hit",

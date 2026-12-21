@@ -650,6 +650,40 @@
          inkscape:label="left-eye-strain" />
     </g>
     <g
+       id="part-face-static-a"
+       inkscape:label="Face - Static-A"
+       inkscape:groupmode="layer"
+       data-rig-part="face_static_a"
+       data-rig-bone="head"
+       data-rig-z="61"
+       data-rig-opacity="face_static_a_vis"
+       data-note="Broken scan lines on the visor.">
+      <path
+         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:1.5;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         d="m 266.92815,140.16245 c -1.72885,0.58768 -5.90634,13.63679 -1.99284,19.94878 2.02892,1.29292 10.20675,3.71987 21.11187,1.13487 2.52863,-2.01121 4.77298,-10.43771 3.04606,-18.27175 -0.92483,-2.20298 -14.0111,-6.17417 -22.16509,-2.8119 z"
+         id="face-static-a-visor"
+         inkscape:label="visor-static-a" />
+      <path id="face-static-a-signal" style="fill:none;stroke:#44faff;stroke-width:2.4" d="M269 146h7m5 1h4m-16 4h4m2 0h12m-15 5h5m4 0h3" />
+      <path id="face-static-a-noise" style="fill:none;stroke:#07889d;stroke-width:1.6" d="M267 149h5m7 0h8m-18 5h6m4 0h4m-15 4h4" />
+    </g>
+    <g
+       id="part-face-static-b"
+       inkscape:label="Face - Static-B"
+       inkscape:groupmode="layer"
+       data-rig-part="face_static_b"
+       data-rig-bone="head"
+       data-rig-z="61"
+       data-rig-opacity="face_static_b_vis"
+       data-note="Broken scan lines on the visor.">
+      <path
+         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:1.5;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         d="m 266.92815,140.16245 c -1.72885,0.58768 -5.90634,13.63679 -1.99284,19.94878 2.02892,1.29292 10.20675,3.71987 21.11187,1.13487 2.52863,-2.01121 4.77298,-10.43771 3.04606,-18.27175 -0.92483,-2.20298 -14.0111,-6.17417 -22.16509,-2.8119 z"
+         id="face-static-b-visor"
+         inkscape:label="visor-static-b" />
+      <path id="face-static-b-signal" style="fill:none;stroke:#44faff;stroke-width:2.4" d="M272 148h4m3 0h9m-20 5h7m4 0h3m-1 4h5" />
+      <path id="face-static-b-noise" style="fill:none;stroke:#07889d;stroke-width:1.6" d="M270 145h3m5 1h5m-16 5h14m2 0h2m-14 5h7" />
+    </g>
+    <g
        id="rig-joints"
        inkscape:label="Rig Joints"
        inkscape:groupmode="layer">
@@ -982,6 +1016,24 @@
        data-rig-z="61"
        data-rig-opacity="face_strain_vis">
       <use id="pure-clone-part-face-strain" xlink:href="#part-face-strain" />
+    </g>
+    <g
+       id="pure-part-face-static-a"
+       inkscape:label="Face - Static-A"
+       data-rig-part="face_static_a"
+       data-rig-bone="head"
+       data-rig-z="61"
+       data-rig-opacity="face_static_a_vis">
+      <use id="pure-clone-part-face-static-a" xlink:href="#part-face-static-a" />
+    </g>
+    <g
+       id="pure-part-face-static-b"
+       inkscape:label="Face - Static-B"
+       data-rig-part="face_static_b"
+       data-rig-bone="head"
+       data-rig-z="61"
+       data-rig-opacity="face_static_b_vis">
+      <use id="pure-clone-part-face-static-b" xlink:href="#part-face-static-b" />
     </g>
       <g
          id="part-pelvis-side"
@@ -1875,6 +1927,8 @@
       <g id="ambition-rig-side-part-face_open" data-rig-part-def="face_open" data-rig-bone="head" data-rig-z="61" data-rig-pivot="ambition-rig-side-bind-face_open" data-rig-bind-angle="0" data-rig-opacity="face_open_vis" data-rig-elements="face-open-visor face-open-eye-right face-open-eye-left" />
       <g id="ambition-rig-side-part-face_fierce" data-rig-part-def="face_fierce" data-rig-bone="head" data-rig-z="61" data-rig-pivot="ambition-rig-side-bind-face_fierce" data-rig-bind-angle="0" data-rig-opacity="face_fierce_vis" data-rig-elements="face-fierce-visor face-fierce-eye-right face-fierce-eye-left" />
       <g id="ambition-rig-side-part-face_strain" data-rig-part-def="face_strain" data-rig-bone="head" data-rig-z="61" data-rig-pivot="ambition-rig-side-bind-face_strain" data-rig-bind-angle="0" data-rig-opacity="face_strain_vis" data-rig-elements="face-strain-visor face-strain-eye-right face-strain-eye-left" />
+      <g id="ambition-rig-side-part-face_static_a" data-rig-part-def="face_static_a" data-rig-bone="head" data-rig-z="61" data-rig-pivot="ambition-rig-side-bind-face_static_a" data-rig-bind-angle="0" data-rig-opacity="face_static_a_vis" data-rig-elements="face-static-a-visor face-static-a-signal face-static-a-noise" />
+      <g id="ambition-rig-side-part-face_static_b" data-rig-part-def="face_static_b" data-rig-bone="head" data-rig-z="61" data-rig-pivot="ambition-rig-side-bind-face_static_b" data-rig-bind-angle="0" data-rig-opacity="face_static_b_vis" data-rig-elements="face-static-b-visor face-static-b-signal face-static-b-noise" />
       <g id="ambition-rig-side-part-face_blink" data-rig-part-def="face_blink" data-rig-bone="head" data-rig-z="62" data-rig-pivot="ambition-rig-side-bind-face_blink" data-rig-bind-angle="0" data-rig-opacity="blink_vis" data-rig-elements="face-blink-visor face-blink-eye-right face-blink-eye-left" />
       <g id="ambition-rig-side-part-near_arm_u" data-rig-part-def="near_arm_u" data-rig-bone="near_arm_u" data-rig-z="63" data-rig-pivot="ambition-rig-side-bind-near_arm_u" data-rig-bind-angle="124.992" data-rig-elements="path4623" />
       <g id="ambition-rig-side-part-near_arm_l" data-rig-part-def="near_arm_l" data-rig-bone="near_arm_l" data-rig-z="64" data-rig-pivot="ambition-rig-side-bind-near_arm_l" data-rig-bind-angle="105.5241" data-rig-elements="path4109" />
@@ -1987,6 +2041,8 @@
       <g id="ambition-rig-player_robot_side_pure-part-face_open" data-rig-part-def="face_open" data-rig-bone="head" data-rig-z="61" data-rig-pivot="ambition-rig-player_robot_side_pure-bind-face_open" data-rig-bind-angle="0" data-rig-opacity="face_open_vis" data-rig-elements="pure-clone-part-face-open" />
       <g id="ambition-rig-player_robot_side_pure-part-face_fierce" data-rig-part-def="face_fierce" data-rig-bone="head" data-rig-z="61" data-rig-pivot="ambition-rig-player_robot_side_pure-bind-face_fierce" data-rig-bind-angle="0" data-rig-opacity="face_fierce_vis" data-rig-elements="pure-clone-part-face-fierce" />
       <g id="ambition-rig-player_robot_side_pure-part-face_strain" data-rig-part-def="face_strain" data-rig-bone="head" data-rig-z="61" data-rig-pivot="ambition-rig-player_robot_side_pure-bind-face_strain" data-rig-bind-angle="0" data-rig-opacity="face_strain_vis" data-rig-elements="pure-clone-part-face-strain" />
+      <g id="ambition-rig-player_robot_side_pure-part-face_static_a" data-rig-part-def="face_static_a" data-rig-bone="head" data-rig-z="61" data-rig-pivot="ambition-rig-player_robot_side_pure-bind-face_static_a" data-rig-bind-angle="0" data-rig-opacity="face_static_a_vis" data-rig-elements="pure-clone-part-face-static-a" />
+      <g id="ambition-rig-player_robot_side_pure-part-face_static_b" data-rig-part-def="face_static_b" data-rig-bone="head" data-rig-z="61" data-rig-pivot="ambition-rig-player_robot_side_pure-bind-face_static_b" data-rig-bind-angle="0" data-rig-opacity="face_static_b_vis" data-rig-elements="pure-clone-part-face-static-b" />
       <g id="ambition-rig-player_robot_side_pure-part-face_blink" data-rig-part-def="face_blink" data-rig-bone="head" data-rig-z="62" data-rig-pivot="ambition-rig-player_robot_side_pure-bind-face_blink" data-rig-bind-angle="0" data-rig-opacity="blink_vis" data-rig-elements="pure-clone-part-face-blink" />
       <g id="ambition-rig-player_robot_side_pure-part-near_arm_u" data-rig-part-def="near_arm_u" data-rig-bone="near_arm_u" data-rig-z="63" data-rig-pivot="ambition-rig-player_robot_side_pure-bind-near_arm_u" data-rig-bind-angle="126.0274" data-rig-elements="pure-clone-part-near-arm-u" />
       <g id="ambition-rig-player_robot_side_pure-part-near_arm_l" data-rig-part-def="near_arm_l" data-rig-bone="near_arm_l" data-rig-z="64" data-rig-pivot="ambition-rig-player_robot_side_pure-bind-near_arm_l" data-rig-bind-angle="103.2405" data-rig-elements="pure-clone-part-near-arm-l" />
@@ -2033,6 +2089,8 @@
       <circle id="ambition-rig-side-bind-face_open" data-rig-bind-pivot="face_open" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-face_fierce" data-rig-bind-pivot="face_fierce" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-face_strain" data-rig-bind-pivot="face_strain" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
+      <circle id="ambition-rig-side-bind-face_static_a" data-rig-bind-pivot="face_static_a" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
+      <circle id="ambition-rig-side-bind-face_static_b" data-rig-bind-pivot="face_static_b" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-face_blink" data-rig-bind-pivot="face_blink" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-near_arm_u" data-rig-bind-pivot="near_arm_u" cx="248" cy="170" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-side-bind-near_arm_l" data-rig-bind-pivot="near_arm_l" cx="244.5" cy="175" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
@@ -2142,6 +2200,8 @@
       <circle id="ambition-rig-player_robot_side_pure-bind-face_open" data-rig-bind-pivot="face_open" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-player_robot_side_pure-bind-face_fierce" data-rig-bind-pivot="face_fierce" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-player_robot_side_pure-bind-face_strain" data-rig-bind-pivot="face_strain" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
+      <circle id="ambition-rig-player_robot_side_pure-bind-face_static_a" data-rig-bind-pivot="face_static_a" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
+      <circle id="ambition-rig-player_robot_side_pure-bind-face_static_b" data-rig-bind-pivot="face_static_b" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-player_robot_side_pure-bind-face_blink" data-rig-bind-pivot="face_blink" cx="262" cy="164" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-player_robot_side_pure-bind-near_arm_u" data-rig-bind-pivot="near_arm_u" cx="265.5" cy="170" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />
       <circle id="ambition-rig-player_robot_side_pure-bind-near_arm_l" data-rig-bind-pivot="near_arm_l" cx="261.5" cy="175.5" r="2.2" fill="#28c8ff" fill-opacity="0.42" stroke="#093b52" stroke-width="0.8" />

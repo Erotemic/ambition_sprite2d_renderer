@@ -46,8 +46,7 @@ class Key:
 
     ``near`` / ``far`` are (upper arm, forearm) in world degrees. ``None``
     holds the arm at rest, carried by the trunk. ``feet`` places boots as
-    (dx, lift, toe-down pitch). ``face`` is one of the rig's faces: "open",
-    "strain", "fierce" or "blink". ``ease`` shapes the approach INTO this key.
+    (dx, lift, toe-down pitch). ``face`` selects a visor image. ``ease`` shapes the approach INTO this key.
     """
 
     at: float
@@ -235,23 +234,33 @@ def hit_mid(body: RigBody) -> List[Key]:
     ]
 
 
-def injured(_: RigBody) -> List[Key]:
-    """Hold the chest with one hand. The visor flickers twice."""
-    brace = Key(
+def kneel() -> Key:
+    """Hold the chest with one hand."""
+    return Key(
         0.0, torso=22.0, head=18.0, drop=15.0, near=(78.0, 34.0), far=(28.0, 55.0),
         feet={"near": (-2.0, 12.0, 67.0), "far": (13.0, 0.0, 0.0)},
-        face="strain", squint=0.4,
     )
+
+
+def injured(_: RigBody) -> List[Key]:
+    brace = kneel()
     return [
         brace,
-        replace(brace, at=0.25, head=11.0, torso=19.0, face="open"),
-        replace(brace, at=0.375, head=10.0, torso=19.0, face="open"),
-        replace(brace, at=7 / 16, head=19.0, face="blink"),
-        replace(brace, at=8 / 16, head=17.0, face="open"),
-        replace(brace, at=9 / 16, head=23.0, face="blink"),
-        replace(brace, at=10 / 16, head=24.0, face="blink"),
-        replace(brace, at=11 / 16, head=23.0),
+        replace(brace, at=0.25, head=11.0, torso=19.0),
+        replace(brace, at=0.375, head=10.0, torso=19.0),
+        replace(brace, at=0.625, head=24.0),
         replace(brace, at=1.0),
+    ]
+
+
+def injured_rise(_: RigBody) -> List[Key]:
+    """Shift weight over the front foot before the rear knee lifts."""
+    return [
+        kneel(),
+        replace(kneel(), at=0.27, torso=28.0, lunge=3.0, head=11.0),
+        Key(0.7, drop=5.0, torso=12.0, lunge=2.0, near=(49.0, 39.0),
+            feet={"far": (6.0, 0.0, 0.0), "near": (-2.0, 3.0, 26.0)}),
+        Key(1.0),
     ]
 
 
@@ -449,6 +458,7 @@ REACTIONS: Dict[str, Row] = {
     "hit_mid": Row(hit_mid, True),
     "hit_low": Row(hit_low, True),
     "injured": Row(injured, True),
+    "injured_rise": Row(injured_rise, True),
     "hit_air": Row(hit_air, False),
     "prone_face_up": Row(prone_face_up, True),
     "prone_face_down": Row(prone_face_down, True),
@@ -473,6 +483,12 @@ def solve_reaction(doc: RigDocument, row: str) -> Dict[str, List[float]]:
     clip = doc.clips[row]
     phases = frame_phases(int(clip["frames"]), bool(clip.get("loop")))
     frames = [channels(body, sample(body, keys, ph)) for ph in phases]
+    if row == "injured":
+        # Switch the signal independently of the slower head movement.
+        for frame, signal in zip(frames, "aba....b......bab..a....", strict=True):
+            frame["face_open_vis"] = float(signal == ".")
+            frame["face_static_a_vis"] = float(signal == "a")
+            frame["face_static_b_vis"] = float(signal == "b")
     return {key: [f[key] for f in frames] for key in frames[0] if not key.startswith("_")}
 
 

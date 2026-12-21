@@ -291,7 +291,7 @@
         66.0
       ],
       "rest_angle": 0.0,
-      "svg_source_order": 21
+      "svg_source_order": 23
     },
     {
       "name": "torso_side",
@@ -307,7 +307,7 @@
         63.0
       ],
       "rest_angle": 0.0,
-      "svg_source_order": 22
+      "svg_source_order": 24
     },
     {
       "name": "near_leg_u",
@@ -466,6 +466,38 @@
       "rest_angle": 0.0,
       "svg_source_order": 20,
       "opacity_channel": "face_strain_vis"
+    },
+    {
+      "name": "face_static_a",
+      "bone": "head",
+      "z": 61.0,
+      "kind": "sprite",
+      "include": [
+        "pure-clone-part-face-static-a"
+      ],
+      "pivot": [
+        30.0,
+        46.0
+      ],
+      "rest_angle": 0.0,
+      "svg_source_order": 21,
+      "opacity_channel": "face_static_a_vis"
+    },
+    {
+      "name": "face_static_b",
+      "bone": "head",
+      "z": 61.0,
+      "kind": "sprite",
+      "include": [
+        "pure-clone-part-face-static-b"
+      ],
+      "pivot": [
+        30.0,
+        46.0
+      ],
+      "rest_angle": 0.0,
+      "svg_source_order": 22,
+      "opacity_channel": "face_static_b_vis"
     },
     {
       "name": "face_blink",
