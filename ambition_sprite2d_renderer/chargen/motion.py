@@ -1576,6 +1576,14 @@ def _solve_frames(clip: Clip, solver: ViewSolver) -> List[dict]:
     if axial_idle:
         poses = [replace(p, root=(0.0, 0.0, 0.0)) for p in poses]
     poses = [with_rest_hands(clip,p,solver.fig) for p in poses]
+    if clip.loop:
+        # A loop's first frame follows its last. Seed the paint-order
+        # hysteresis from one full cycle, not from the rest drawing's order:
+        # a near tie at frame 0 otherwise keeps the drawing's order and
+        # flips at the seam. Only the depth order carries over.
+        for p in poses:
+            solver.solve(p, stage=stage, rest_legs=axial_idle, defer_cloth=True)
+        solver.reset(depth=False)
     frames = [solver.solve(p, stage=stage, rest_legs=axial_idle, defer_cloth=True) for p in poses]
     # A leg keeps one bend through a clip (its knee does not flip sides as
     # the foot passes under the hip): the side most frames clearly want. An
