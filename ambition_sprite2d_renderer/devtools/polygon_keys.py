@@ -775,17 +775,22 @@ def _shot(b: Body, a0: int, a1: int, aim: float, *, coil_drop: float = 4.0, coil
 
 
 def pj_tether(b: Body, hold: bool) -> List[Key]:
-    """Brace the near wrist at waist height. Pull back with the far arm."""
-    brace = Key(at=F(2), near=(68.0, 2.0, 0.0), far=(124.0, 155.0, 140.0),
-                torso=5.0, head=6.0, aim=10.0, drop=4.0, ease="out")
+    """Plant the lead foot and keep the cable on the near gauntlet."""
+    stance = {"near": (9.0, 0.0, 0.0), "far": (-6.0, 0.0, -4.0)}
+    brace = Key(at=F(2), near=(63.0, 16.0, 0.0), far=(136.0, 154.0, 146.0),
+                torso=11.0, head=-4.0, aim=0.0, drop=9.0, lunge=3.0, feet=stance, ease="out")
     if hold:
-        grip = replace(brace, at=0.0, torso=-5.0, near=(49.0, 6.0, 0.0), far=(64.0, 3.0, 0.0))
-        return [grip, replace(grip, at=0.5, drop=5.5, head=9.0), replace(grip, at=1.0)]
+        grip = replace(brace, at=0.0, torso=-8.0, head=-6.0, aim=-7.0,
+                       near=(46.0, 24.0, 0.0), far=(55.0, 11.0, 0.0), lunge=1.0)
+        return [grip, replace(grip, at=0.5, drop=11.0, head=-3.0), replace(grip, at=1.0)]
     return [
-        b.rest_key(0.0),
-        replace(brace, at=F(1), near=(102.0, 4.0, 0.0), torso=-8.0, drop=6.0),
-        brace, replace(brace, at=F(4), torso=2.0),
-        replace(brace, at=F(6), near=(120.0, 20.0, 6.0), torso=-10.0, drop=7.0),
+        replace(brace, at=0.0, near=(76.0, 15.0, 0.0), torso=2.0, drop=11.0, head=-10.0),
+        replace(brace, at=F(1), torso=6.0, drop=10.0, aim=-4.0),
+        brace,
+        replace(brace, at=F(4), torso=3.0, near=(55.0, 20.0, 0.0), drop=11.0, lunge=2.0),
+        replace(brace, at=F(6), near=(107.0, 2.0, 0.0), far=(110.0, 90.0, 80.0),
+                torso=-14.0, head=-12.0, aim=-12.0, lunge=-4.0, drop=7.0),
+        replace(b.rest_key(F(8)), drop=4.0, torso=-5.0, feet={"near": (4.0, 3.0, 5.0)}),
         b.rest_key(1.0),
     ]
 
