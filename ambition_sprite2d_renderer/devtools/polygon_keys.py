@@ -774,6 +774,22 @@ def _shot(b: Body, a0: int, a1: int, aim: float, *, coil_drop: float = 4.0, coil
     return _air(keys) if air else keys
 
 
+def pj_tether(b: Body, hold: bool) -> List[Key]:
+    """Brace the near wrist at waist height. Pull back with the far arm."""
+    brace = Key(at=F(2), near=(68.0, 2.0, 0.0), far=(124.0, 155.0, 140.0),
+                torso=5.0, head=6.0, aim=10.0, drop=4.0, ease="out")
+    if hold:
+        grip = replace(brace, at=0.0, torso=-5.0, near=(49.0, 6.0, 0.0), far=(64.0, 3.0, 0.0))
+        return [grip, replace(grip, at=0.5, drop=5.5, head=9.0), replace(grip, at=1.0)]
+    return [
+        b.rest_key(0.0),
+        replace(brace, at=F(1), near=(102.0, 4.0, 0.0), torso=-8.0, drop=6.0),
+        brace, replace(brace, at=F(4), torso=2.0),
+        replace(brace, at=F(6), near=(120.0, 20.0, 6.0), torso=-10.0, drop=7.0),
+        b.rest_key(1.0),
+    ]
+
+
 def pj_jab(b, a0, a1):
     return _shot(b, a0, a1, 0.0, coil_drop=2.0, coil_lean=-4.0, recoil=4.0)
 
@@ -1040,6 +1056,13 @@ def apply(fighter: str, rows: Optional[Sequence[str]] = None) -> List[str]:
         spec["note"] = "The blade points forward during the vector lunge contact window."
         write_spec(body, name, spec)
         written.append(name)
+    if fighter == "projectile_polygon":
+        for name in ("grab", "grab_hold"):
+            if rows and name not in rows:
+                continue
+            hold = name == "grab_hold"
+            body.write_clip(name, pj_tether(body, hold), ATTACK_FRAMES, 64 if hold else 60, loop=hold, phase_of=F)
+            written.append(name)
     if fighter == "pugnacious_polygon" and (not rows or "polygon_brawler_collar" in rows):
         name = "polygon_brawler_collar"
         body.write_clip(name, pg_collar(body), ATTACK_FRAMES, 54, template="grab", phase_of=F)
