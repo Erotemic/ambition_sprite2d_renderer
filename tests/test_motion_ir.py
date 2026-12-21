@@ -76,8 +76,10 @@ def test_sword_and_brawler_own_separate_libraries_on_one_rig_profile():
     assert sword_prepared.library.id == "humanoid/fighting_polygon_v1"
     assert brawler_prepared.library.id == "humanoid/fighting_brawler_v1"
     assert sword_prepared.rig.profile == brawler_prepared.rig.profile == "humanoid-articulated-v1"
-    assert len(sword_prepared.library.clips) == 146
-    assert set(brawler_prepared.library.clips) == set(sword_prepared.library.clips)
+    sword_rows = set(sword_prepared.library.clips)
+    brawler_rows = set(brawler_prepared.library.clips)
+    assert sword_rows - brawler_rows == {"double_jump_fall", "polygon_vector_lunge"}
+    assert brawler_rows - sword_rows == {"double_jump", "polygon_brawler_collar"}
     assert set(sword_prepared.library.poses) == CANONICAL_POSES
     # Pose ids name the library they belong to; a fork that kept the sword's ids
     # would read as the same poses in a diff and in every debugger.
@@ -134,7 +136,7 @@ def test_motion_library_discovers_independent_pose_and_clip_files_without_a_glob
 
     base = sword.library_path.parent
     assert len(list((base / "poses").glob("*.pose.json"))) == len(CANONICAL_POSES)
-    assert len(list((base / "clips").glob("*.clip.json"))) == 146
+    assert {p.name.removesuffix(".clip.json") for p in (base / "clips").glob("*.clip.json")} == set(sword.load_prepared().library.clips)
 
 
 def test_pose_centric_clips_reference_reusable_named_whole_body_poses():
@@ -244,7 +246,7 @@ def test_renderer_projection_is_generated_from_motion_ir_and_contains_no_legacy_
         assert doc.data["generated_projection"]["schema"] == "ambition-rigdoc-projection-v1"
         assert doc.ik_legs == []
         assert doc.ik_chains == []
-        assert len(doc.clips) == 146
+        assert set(doc.clips) == set(target._prepared().library.clips)
         for clip in doc.clips.values():
             for spec in clip["channels"].values():
                 assert "expr" not in spec
