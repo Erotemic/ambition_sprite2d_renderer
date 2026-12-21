@@ -169,7 +169,10 @@ def source_files(*, root: Path | None = None, include_library: bool = True) -> d
     directories = [RENDERER / name for name in ("ambition_sprite2d_renderer", "assets", "scripts")]
     if include_library:
         manifest = library_path(root)
-        directories.extend(manifest.parent / path for path in library(root)["producers"]["sprites"].get("sources", []))
+        sprites = library(root)["producers"]["sprites"]
+        directories.extend(manifest.parent / path for path in sprites.get("sources", []))
+        if catalog := sprites.get("character_catalog"):
+            directories.append(root / relative(catalog))
         files[manifest.relative_to(root).as_posix()] = manifest
     for directory in directories:
         for path in ([directory] if directory.is_file() else directory.rglob("*")):

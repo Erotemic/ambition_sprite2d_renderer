@@ -574,17 +574,20 @@ class PartFlipbook:
         y1 = min(canvas.height, math.ceil(max(y for _, y in corners)) + reach)
         if x1 <= x0 or y1 <= y0:
             return
-        layer = (
-            image.convert("RGBa")
-            .transform(
-                (x1 - x0, y1 - y0),
-                Image.Transform.AFFINE,
-                (a, b, pivot[0] - a * (px - x0) - b * (py - y0), e, f, pivot[1] - e * (px - x0) - f * (py - y0)),
-                resample=Image.Resampling.BICUBIC,
-            )
-            .convert("RGBA")
+        # An affine transform takes one sample per output pixel. Filter the
+        # dense raster after rotation so that thin lines survive the reduction.
+        samples = min(4, max(1, int(round(min(abs(kx), abs(ky))))))
+        size = (x1 - x0, y1 - y0)
+        layer = image.convert("RGBa").transform(
+            (size[0] * samples, size[1] * samples),
+            Image.Transform.AFFINE,
+            (a / samples, b / samples, pivot[0] - a * (px - x0) - b * (py - y0),
+             e / samples, f / samples, pivot[1] - e * (px - x0) - f * (py - y0)),
+            resample=Image.Resampling.BICUBIC,
         )
-        canvas.alpha_composite(_faded(layer, d.opacity), (x0, y0))
+        if samples > 1:
+            layer = layer.resize(size, Image.Resampling.BICUBIC)
+        canvas.alpha_composite(_faded(layer.convert("RGBA"), d.opacity), (x0, y0))
 
 
 def _tinted(image: Image.Image, tint) -> Image.Image:
@@ -917,7 +920,8 @@ class _PartReductions:
 
     _payload_limit = 2 * 1024 * 1024
 
-    def __init__(self) -> None:
+    def __init__(self, detail=1) -> None:
+        self.detail = detail
         self._entries = OrderedDict()
         self._payload_bytes = 0
         self.requests = 0
@@ -933,7 +937,7 @@ class _PartReductions:
             self._entries.move_to_end(key)
             return entry[1]
 
-        reduced = _reduce_part(sprite, factor, reduce, phase)
+        reduced = _reduce_part(sprite, factor, reduce, phase, min(factor, self.detail))
         source = zlib.compress(pixels, level=1)
         image, _ = reduced
         size = len(source) + image.width * image.height * 4
@@ -945,7 +949,7 @@ class _PartReductions:
         return reduced
 
 
-def _reduce_part(sprite: Image.Image, factor: int, reduce: Callable, phase: Tuple[int, int]):
+def _reduce_part(sprite: Image.Image, factor: int, reduce: Callable, phase: Tuple[int, int], detail: int = 1):
     """A supersampled part raster reduced by ``factor`` with ``reduce``, as the
     frame it is painted on is reduced: padded by the filter's reach first, so
     its edge is not cut, then trimmed to what it covers plus ``PART_BORDER``.
@@ -966,7 +970,7 @@ def _reduce_part(sprite: Image.Image, factor: int, reduce: Callable, phase: Tupl
     h = math.ceil((sprite.height + phase[1]) / factor) * factor + 2 * reach
     padded = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     padded.alpha_composite(sprite, (reach + phase[0], reach + phase[1]))
-    small = reduce(padded, (w // factor, h // factor))
+    small = reduce(padded, (w // factor * detail, h // factor * detail))
     x0, y0, x1, y1 = small.getchannel("A").getbbox() or (0, 0, 1, 1)
     trim = (max(0, x0 - PART_BORDER), max(0, y0 - PART_BORDER), min(small.width, x1 + PART_BORDER), min(small.height, y1 + PART_BORDER))
     return small.crop(trim), trim[:2]
@@ -1411,13 +1415,18 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
                     int(round(op.world[1]) - snapped[1]) % factor,
                 )
             sprite, trim = reductions.raster(op.sprite, factor, reduce, resample, phase)
-            pivot = tuple((at + 3 * factor + offset) / factor - cut
+            # Keep samples from the source raster. The pivot is in texels.
+            # The draw still uses the original logical frame coordinates.
+            detail = min(factor, reductions.detail)
+            pivot = tuple((at + 3 * factor + offset) * detail / factor - cut
                           for at, offset, cut in zip(snapped, phase, trim))
             target.append(
                 replace(
                     op,
                     sprite=sprite,
                     pivot=pivot,
+                    scale_x=op.scale_x / detail,
+                    scale_y=op.scale_y / detail,
                     world=(round(op.world[0]) / factor, round(op.world[1]) / factor),
                     exact=False,
                 )
@@ -1999,6 +2008,7 @@ def build_rig_flipbook(
     accepted: Optional[Callable[[str, int, Image.Image], None]] = None,
     geometry_tracks: Collection[str] = (),
     pose_tracks: Collection[str] = (),
+    part_detail: int = 1,
 ) -> PartFlipbook:
     """The flipbook of a rig-document character: ``part_rows`` from parts (every
     row when ``None``), and any other row of ``rows`` left to the baked sheet.
@@ -2051,12 +2061,12 @@ def build_rig_flipbook(
     with _FrameReferences() as references:
         return _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                                    _tween_modes(tween_rows), render_clip, paint, track_parents, accepted, references,
-                                   frozenset(geometry_tracks), frozenset(pose_tracks))
+                                   frozenset(geometry_tracks), frozenset(pose_tracks), part_detail)
 
 
 def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                         tween_rows, render_clip, paint, track_parents, accepted, rendered,
-                        geometry_tracks, pose_tracks):
+                        geometry_tracks, pose_tracks, part_detail):
     started = time.monotonic()
     known = {row for row, _count, _ms in rows}
     selected = known if part_rows is None else set(part_rows)
@@ -2072,7 +2082,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     supplied_parents = track_parents or {}
     placements = set()
     filters = set()
-    reductions = _PartReductions()
+    reductions = _PartReductions(part_detail)
 
     def intern(name: str, image: Image.Image, pivot: Tuple[float, float]) -> int:
         # Store a small digest, not a second copy of every raster. Equality

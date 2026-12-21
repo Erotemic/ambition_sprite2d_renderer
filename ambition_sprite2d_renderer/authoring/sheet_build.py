@@ -857,6 +857,7 @@ def build_sheet(
     fx: Optional[Dict[str, str]] = None,
     parts: bool = False,
     part_texel_scale: int = 1,
+    part_world_height: Optional[float] = None,
     render_clip: Optional[Callable[[str, int], Sequence[Image.Image]]] = None,
     sits_on_ground: bool = False,
     track_parents: Optional[Dict[str, str]] = None,
@@ -877,6 +878,9 @@ def build_sheet(
     ``part_texel_scale`` sets the raster density of the parts. The frame
     renderer accepts ``scale`` when this value is greater than one. Sheet
     metadata still uses the logical frame.
+    For a supersampled rig, set ``part_world_height`` to the standing
+    height. The recorder uses the body box from ``body_metrics_fn``
+    to retain source samples without a change to frame geometry.
     ``render_clip`` is ``publish_rig_flipbook``'s, for a target that renders
     a clip at once; only a part-first sheet records through it.
     ``tween_rows`` are the clips a part-first flipbook tweens
@@ -955,6 +959,7 @@ def build_sheet(
     )
     source.parts = bool(parts)
     source.part_texel_scale = part_texel_scale
+    source.part_world_height = part_world_height
     source.track_parents = dict(track_parents or {})
     source.geometry_tracks = tuple(geometry_tracks)
     source.pose_tracks = tuple(pose_tracks)
@@ -1676,6 +1681,11 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
     fw, fh = source.frame_size
     logical_size = (fw + pad_left + pad_right, fh + pad_top + pad_bottom)
     density = getattr(source, "part_texel_scale", 1)
+    detail = 1
+    if height := getattr(source, "part_world_height", None):
+        from .texel_density import part_density
+        body = source.body_metrics_fn(fw, fh)["body_pixel_bbox"]
+        detail = part_density(body["h"] * density, height)
     size = tuple(side * density for side in logical_size)
     offset = (pad_left * density, pad_top * density)
     render_options = {} if density == 1 else {"scale": density}
@@ -1718,7 +1728,7 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
         flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, tweened,
                                       render_clip=padded_clip, paint=False, track_parents=getattr(source, "track_parents", None),
                                       accepted=accepted, geometry_tracks=getattr(source, "geometry_tracks", ()),
-                                      pose_tracks=pose_tracks)
+                                      pose_tracks=pose_tracks, part_detail=detail)
     except Exception as refused:  # noqa: BLE001 - the painted build re-raises a real defect
         # Its paint reads pixels it painted (a swing trail drawn from the
         # frames before it, a piece raster cropped to what it drew): recorded
@@ -1730,7 +1740,7 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
         flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, tweened,
                                       render_clip=padded_clip, paint=True, track_parents=getattr(source, "track_parents", None),
                                       accepted=accepted, geometry_tracks=getattr(source, "geometry_tracks", ()),
-                                      pose_tracks=pose_tracks)
+                                      pose_tracks=pose_tracks, part_detail=detail)
     flipbook.texel_scale = density
     if os.environ.get("AMBITION_PART_FIRST_AUDIT"):
         _audit_part_first(source.target, source.rows, flipbook, padded, padded_clip)
