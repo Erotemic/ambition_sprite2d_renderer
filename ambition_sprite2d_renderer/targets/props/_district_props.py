@@ -22,6 +22,7 @@ from typing import Callable, Dict, List, Tuple
 from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
+from ...authoring.texel_density import prop_density
 from ._town_kit import Canvas, Kit
 
 
@@ -31,12 +32,16 @@ class Piece:
 
     frame: Tuple[float, float, float, float]
     draw: Callable[[Canvas, Kit], None]
-    px: float = 2.0
+    px: float | None = None
     traits: Tuple[str, ...] = ("scenery",)
     sever_parts: int = 0
     # Optional per-part anchors in the original authoring coordinates.
     sever_anchors: Callable[[Canvas], tuple[dict[str, tuple[float, float]], ...]] | None = None
     contacts: tuple[tuple[str, tuple[float, float]], ...] = ()
+
+    def __post_init__(self):
+        if self.px is None:
+            object.__setattr__(self, "px", prop_density(self.frame))
 
 
 def draw(name: str, piece: Piece, pal: dict, sun: float = -1.0) -> Image.Image:

@@ -444,15 +444,15 @@ FOREGROUNDS: dict[str, tuple[Callable[[Art, Pen, list], None], tuple[int, int, i
 }
 
 
-def render(theme_key: str, size: int | None = None):
+def render(theme_key: str, size: int | None = None, *, output_size: int | None = None):
     """The published picture of the foreground of a scene, or `None` for a
     scene that has none."""
     if theme_key == "skybridge":
         art = Art(size or SIZE, theme_key, "foreground")
-        return art.publish(_skybridge_foreground(art), blur=.5 * art.size / SIZE)
+        return art.publish(_skybridge_foreground(art), blur=.5 * art.size / SIZE, output_size=output_size)
     if theme_key == "forest":
         art = Art(size or SIZE, theme_key, "foreground")
-        return art.publish(_forest_foreground(art), blur=.5 * art.size / SIZE)
+        return art.publish(_forest_foreground(art), blur=.5 * art.size / SIZE, output_size=output_size)
     if theme_key not in FOREGROUNDS:
         return None
     draw, colour = FOREGROUNDS[theme_key]
@@ -468,4 +468,4 @@ def render(theme_key: str, size: int | None = None):
     art.put(layer, mask, colour, COVER)
     for u, v, r, light in lights:
         lamps(art, layer, [(u, v, r)], light, halo=3.0, strength=0.8)
-    return art.publish(layer, blur=BLUR * (art.size / SIZE))
+    return art.publish(layer, blur=BLUR * (art.size / SIZE), output_size=output_size)

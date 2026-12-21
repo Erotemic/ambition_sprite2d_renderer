@@ -23,7 +23,7 @@ def test_office_walk_surface_and_foot(name, left, width, top, bottom):
     box = alpha.getbbox()
     assert 0 < box[0] < box[2] < im.width
     assert 0 < box[1] < box[3] < im.height
-    assert abs(box[3] - bottom * piece.px) <= 2
+    assert abs(box[3] / piece.px - bottom) <= 1.0
     # Sampling well within the top excludes the rounded seat corners.
     for t in (.25, .5, .75):
         x = round((left + t * width) * piece.px)
@@ -47,4 +47,4 @@ def test_counter_slot_is_open():
 def test_independent_fixture_base(name, foot):
     p = a.PIECES[name]
     box = draw(name, p, a.PAL).getbbox()
-    assert abs(box[3] - foot * p.px) <= 2
+    assert abs(box[3] / p.px - foot) <= 1.0

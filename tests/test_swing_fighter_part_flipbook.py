@@ -40,10 +40,11 @@ def _clip_rows(rows, spec_for, effects, plain=1):
     return chosen
 
 
-def _record(target, rows, render, clip):
+def _record(target, rows, render, clip, detail=1):
     size = render(rows[0][0], 0, rows[0][1]).size
     flipbook = build_rig_flipbook(
-        target, rows, render, None, (size[0] / 2, float(size[1])), size, render_clip=lambda row, n: list(clip(row, n))
+        target, rows, render, None, (size[0] / 2, float(size[1])), size,
+        render_clip=lambda row, n: list(clip(row, n)), part_detail=detail,
     )
     references = {(name, i): frame for name, n, _ms in rows for i, frame in enumerate(clip(name, n))}
     return flipbook, references
@@ -60,7 +61,7 @@ def stage():
     fighter = performer._FIGHTER
     rows = _clip_rows(fighter.doc().rows(), fighter.spec_for, ("trapdoor", "wire"))
     clip = lambda row, n: type(fighter)._clip_frames.__wrapped__(fighter, row, n)  # noqa: E731
-    return _record("performer", rows, fighter.render_frame, clip)
+    return _record("performer", rows, fighter.render_frame, clip, detail=3)
 
 
 def _outside(reference, candidate):

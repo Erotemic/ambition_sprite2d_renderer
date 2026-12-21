@@ -12,9 +12,7 @@ from .artkit import Art, Pen, mix, polar, scale, smoothstep
 #: Where the far horizon of a scene is, in `v`.
 HORIZON = 0.60
 
-#: The published size of each layer. The near layer is drawn the largest in
-#: the game, so it has the most pixels; the air in front is soft, so it has
-#: the fewest.
+#: The working grid of each painter. The output can retain more samples.
 LAYER_SIZE = {
     "sky": 1024,
     "far_backplate": 1024,

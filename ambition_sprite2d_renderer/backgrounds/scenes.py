@@ -65,6 +65,8 @@ from . import architecture_cards
 from .artkit import Art
 from . import western_cards
 from .parts import LAYER_BLUR, LAYER_SIZE
+from .artkit import SUPERSAMPLE
+from ..authoring.texel_density import panel_side
 from . import fantasy_cards
 from . import industry_cards
 from . import subterranean_cards
@@ -678,6 +680,7 @@ def render(theme_key: str, layer_key: str, size: int | None = None) -> Image.Ima
     """The published picture of one layer of one scene. `size` is for a test
     or a quick look: a scene is the same picture at each size. `None` for a
     foreground the scene does not have."""
+    output_size = size or published_side(layer_key)
     if theme_key in LAYER_SOURCES:
         slot, paint = LAYER_SOURCES[theme_key]
         if layer_key != slot:
@@ -685,14 +688,14 @@ def render(theme_key: str, layer_key: str, size: int | None = None) -> Image.Ima
         native = foregrounds.SIZE if slot == FOREGROUND else LAYER_SIZE[slot]
         art = Art(size or native, theme_key, slot)
         blur = .5 * art.size / native if slot == FOREGROUND else LAYER_BLUR[slot]
-        return art.publish(paint(art), blur=blur, opaque=slot == "sky")
+        return art.publish(paint(art), blur=blur, opaque=slot == "sky", output_size=output_size)
     if layer_key == FOREGROUND:
-        return foregrounds.render(theme_key, size)
+        return foregrounds.render(theme_key, size, output_size=output_size)
     if theme_key in room_look_sky.THEME_KEYS:
         return room_look_sky.render_look_layer(theme_key, layer_key)
     art = Art(size or LAYER_SIZE[layer_key], theme_key, layer_key)
     layer = SCENES[theme_key](layer_key, art)
-    return art.publish(layer, blur=LAYER_BLUR[layer_key], opaque=layer_key == "sky")
+    return art.publish(layer, blur=LAYER_BLUR[layer_key], opaque=layer_key == "sky", output_size=output_size)
 
 
 #: The panel of each layer as the game draws it: `(panel scale, factor along,
@@ -705,6 +708,22 @@ RUNTIME = {
     "foreground_atmosphere": (1.72, 0.60, 0.60),
     FOREGROUND: (2.20, 1.00, 0.10),
 }
+
+
+# Soft layers need fewer samples than architecture near the play area.
+LAYER_DETAIL = {
+    "sky": 0.5,
+    "far_backplate": 0.55,
+    "near_background": 0.7,
+    "foreground_atmosphere": 0.25,
+    FOREGROUND: 0.35,
+}
+
+
+def published_side(layer: str) -> int:
+    grid = foregrounds.SIZE if layer == FOREGROUND else LAYER_SIZE[layer]
+    coverage = RUNTIME[layer][0]
+    return panel_side(coverage, LAYER_DETAIL[layer], grid * SUPERSAMPLE)
 
 
 def view(layers: dict[str, Image.Image], size: tuple[int, int] = (1280, 720), camera: tuple[float, float] = (0.0, 0.0)) -> Image.Image:

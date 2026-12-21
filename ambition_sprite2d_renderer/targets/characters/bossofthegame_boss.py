@@ -108,9 +108,12 @@ def render(out_dir: str | Path, **opts):
     del opts
     rows = _rows()
     frame_transform: dict = {}
-    outputs = build_sheet(parts=True, render_clip=lambda row, count: list(
+    # Use the stage body as the reference for the Director's shared art.
+    outputs = build_sheet(
+        parts=True, part_world_height=112.0,
+        render_clip=lambda row, count: list(
             AuthoredSwingFighter._clip_frames.__wrapped__(_FIGHTER, _CLIP_OF[row], count)
-        ), 
+        ),
         frame_transform_out=frame_transform,
         target=TARGET_NAME,
         rows=rows,
