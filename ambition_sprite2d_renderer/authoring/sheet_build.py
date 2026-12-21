@@ -346,8 +346,6 @@ def _cropped_body_metrics(metrics: dict, crop_x: int, crop_y: int, fw: int, fh: 
     the Officer's feet were drawn 29 px above the bottom of his box, which
     stood below the bottom of his 171 px frame. The feet anchor is restated
     against the cropped frame from the moved feet."""
-    if not (crop_x or crop_y):
-        return metrics
     out = _crop_rects(metrics, crop_x, crop_y)
     feet = metrics.get("feet_pixel")
     if feet:
@@ -1295,6 +1293,9 @@ def render_sheet(
                 min(fw, union_bbox[2] + crop_margin), min(fh, union_bbox[3] + crop_margin),
             )
 
+    # A cut at the right or bottom changes the normalized anchor even
+    # when the top left corner stays at the origin.
+    resized = crop is not None and crop != (0, 0, fw, fh)
     if crop is not None:
         crop_x, crop_y, crop_x1, crop_y1 = crop
         cropped_rows: List[
@@ -1479,7 +1480,9 @@ def render_sheet(
         # generators keep their current conventions; targets that pass this hook
         # can keep gameplay hurtboxes tight to the true character body while the
         # rendered frame still includes decorations.
-        body_metrics = _cropped_body_metrics(body_metrics_fn(fw, fh), crop_x, crop_y, fw, fh)
+        body_metrics = body_metrics_fn(fw, fh)
+        if resized:
+            body_metrics = _cropped_body_metrics(body_metrics, crop_x, crop_y, fw, fh)
         # Say which of the two rectangles this is. `body_pixel_bbox` means
         # "the alpha extent of the drawn art" by default and "the gameplay body"
         # when a target authors one, and a consumer could not tell them apart —

@@ -249,3 +249,28 @@ def test_baked_sheet_keeps_part_recording_in_its_published_coordinates(tmp_path)
     assert book.feet == tuple(sheet["body_metrics"]["feet_pixel"][key] for key in ("x", "y"))
     with Image.open(out["canonical_transparent"]) as frame:
         assert book.recompose("idle", 0).tobytes() == frame.tobytes()
+
+
+def test_bottom_crop_keeps_the_feet_at_the_ground(tmp_path):
+    import yaml
+
+    # The Performer's frame lost space below the feet. Its origin did not move.
+    frame = Image.new("RGBA", (16, 24))
+    frame.paste("green", (0, 0, 16, 12))
+    build_sheet(
+        target="hang",
+        rows=[("idle", 1, 100)],
+        render_fn=lambda *_: frame,
+        frame_size=frame.size,
+        out_dir=tmp_path,
+        auto_crop=True,
+        crop_margin=0,
+        body_metrics_fn=lambda *_: {
+            "body_pixel_bbox": {"x": 0, "y": 0, "w": 16, "h": 12},
+            "feet_pixel": {"x": 8, "y": 12},
+            "feet_anchor_norm": {"x": 0.0, "y": 0.0},
+        },
+    )
+    sheet = yaml.safe_load(next(tmp_path.glob("*_spritesheet.yaml")).read_text())
+    assert sheet["frame_height"] == 12
+    assert sheet["body_metrics"]["feet_anchor_norm"]["y"] == -0.5
