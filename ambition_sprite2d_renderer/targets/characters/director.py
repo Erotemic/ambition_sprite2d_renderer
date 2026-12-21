@@ -37,7 +37,7 @@ from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
 from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet, write_canonical
 from ._authored_swing_fighter import AuthoredSwingFighter, reject_unsupported_quality_scale
 
-from ._ensemble_gait import CYCLE_PX
+from ._ensemble_gait import CYCLE_PX, GROUND_ROLL_ROWS
 
 TARGET_NAME = "director"
 MOTION_PATH = (
@@ -224,7 +224,7 @@ def _prepare_doc(prepared: PreparedCharacterMotion) -> RigDocument:
     from ambition_sprite2d_renderer.devtools.reaction_keys import PLANTED
 
     doc = prepared.to_rig_document()
-    doc.frame["plant"] = {row: "each" for row in PLANTED}
+    doc.frame["plant"] = dict.fromkeys((*PLANTED, *GROUND_ROLL_ROWS), "each")
     return doc
 
 

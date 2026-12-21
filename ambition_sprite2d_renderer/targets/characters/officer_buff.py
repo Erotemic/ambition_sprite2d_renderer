@@ -4,7 +4,7 @@ from functools import lru_cache
 from . import officer
 from ._authored_swing_fighter import AuthoredSwingFighter, reject_unsupported_quality_scale
 
-from ._ensemble_gait import CYCLE_PX
+from ._ensemble_gait import CYCLE_PX, GROUND_ROLL_ROWS
 
 TARGET_NAME = "officer_buff"
 
@@ -40,7 +40,7 @@ class BuffOfficer(AuthoredSwingFighter):
         return doc
 
 
-_FIGHTER = BuffOfficer(TARGET_NAME, gait_cycle_px=CYCLE_PX)
+_FIGHTER = BuffOfficer(TARGET_NAME, gait_cycle_px=CYCLE_PX, planted_rows=GROUND_ROLL_ROWS)
 _prepared = _FIGHTER.prepared
 _doc = _FIGHTER.doc
 _render_frame = _FIGHTER.render_frame

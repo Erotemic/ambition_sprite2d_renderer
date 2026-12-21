@@ -58,9 +58,10 @@ def reject_unsupported_quality_scale(target: str, opts: dict) -> None:
 class AuthoredSwingFighter:
     """One SVG-rigged fighter, published with its authored effects and volumes."""
 
-    def __init__(self, target: str, *, collision_scale: float = 1.8, gait_cycle_px=None):
+    def __init__(self, target: str, *, collision_scale: float = 1.8, gait_cycle_px=None, planted_rows=()):
         self.target = target
         self.gait_cycle_px = gait_cycle_px
+        self.planted_rows = planted_rows
         self.motion_path = DATA / target / f"{target}.motion.json"
         self.collision_scale = collision_scale
 
@@ -80,7 +81,7 @@ class AuthoredSwingFighter:
         # or lie on the same floor: every frame's lowest visible row on it.
         from ambition_sprite2d_renderer.devtools.reaction_keys import PLANTED
 
-        doc.frame["plant"] = {"walk": "each", "run": "row", **{row: "each" for row in PLANTED}}
+        doc.frame["plant"] = {"walk": "each", "run": "row", **dict.fromkeys((*PLANTED, *self.planted_rows), "each")}
         return doc
 
     @lru_cache(maxsize=1)

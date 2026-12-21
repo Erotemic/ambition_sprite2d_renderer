@@ -3,7 +3,7 @@ import json
 from dataclasses import replace
 from math import cos, sin, tau
 
-from ..targets.characters._ensemble_gait import CYCLE_PX
+from ..targets.characters._ensemble_gait import CYCLE_PX, GROUND_ROLL_ROWS
 from ..authoring.rig_gameplay_body import gameplay_body_metrics
 from .pose_core import Body, Key, load_target, sample, two_bone_ik
 
@@ -76,6 +76,62 @@ def stride(body, name, phase, running):
     return replace(guard(name), at=phase, feet=feet, **arms,
                    torso=(21 if running else 7) + bounce * 3, head=4,
                    drop=(7 + bounce * 5 if running else 4 + bounce * 2))
+
+
+def rolls(body, name):
+    # Angles are relative to the turn. Use leg length to set the ankle path.
+    def pose(i, spin, lean, chin, near, far, front, rear):
+        feet = {}
+        for side, (x, y, pitch) in (("near", front), ("far", rear)):
+            length = sum(body.leg[side])
+            ax, ay = body.ankle_rest[side]
+            hx, hy = body.hip_rest[side]
+            feet[side] = (length*x - body.facing*(ax-hx), ay-hy-length*y, pitch)
+
+        # Keep the pen level above the floor as the other hand bears weight.
+        if name == "director" and 3 <= i <= 7:
+            pen = (-14, -10, 168, 219, 261) if spin > 0 else (-46, -94, -138, -184, -202)
+            near = (*near[:2], pen[i-3] - spin)
+
+        def arm(angles):
+            return tuple(spin + angle for angle in angles)
+
+        return Key(i/11, arm(near), arm(far), lean, lean+chin, tilt=spin, carried=True, feet=feet)
+
+    ready = guard(name)
+    # During the turn each boot moves with its hip. At the end, put it
+    # back at the same floor position as in the guard.
+    stance = body.world(ready)
+    planted = {}
+    for side, (dx, lift, pitch) in ready.feet.items():
+        hip_x, hip_y = stance[side + "_leg_u"].origin
+        rest_x, rest_y = body.hip_rest[side]
+        planted[side] = (dx - body.facing*(hip_x-rest_x), lift+hip_y-rest_y, pitch)
+
+    for row, d in zip(GROUND_ROLL_ROWS, (1, -1)):
+        # Bend the knees. Put the hands down before the head goes under.
+        crouch = pose(2, 0, 31*d, 19, (44, 9, -2), (37, 4, 5), (.13,.62,7), (-.24,.68,13))
+        if d > 0:
+            reach = pose(3, 42, 29, 36, (41, 23, 15), (43, 27, 16), (.03,.54,24), (-.35,.75,35))
+            brace = pose(4, 80, 38, 50, (27,-43,-46), (17,-28,-37), (.16,.29,17), (-.1,.42,30))
+        else:
+            reach = pose(3, -44, 12, 40, (26,-28,-52), (14,-42,-56), (.35,.54,18), (.05,.66,19))
+            brace = pose(4, -88, 37, 50, (11,-91,-133), (9,-107,-136), (.36,.32,21), (.1,.4,20))
+        # Carry the weight over the shoulder and back. Open one knee first.
+        shoulder = pose(5, 160 if d > 0 else -127, 81, 62, (83,38,31), (77,25,19), (.22,.14,28), (.07,.21,32))
+        back = pose(6, 211 if d > 0 else -201, 78, 59, (84,21,11), (81,17,10), (.23,.21,23), (.11,.23,18))
+        if d > 0:
+            uncoil = pose(7, 262, 48, 28, (72,-8,-3), (69,-13,3), (.32,.42,15), (.03,.32,23))
+        else:
+            uncoil = pose(7, -268, 38, 42, (13,-38,-23), (27,-17,-25), (.15,.33,27), (-.12,.4,28))
+        step = pose(8, 313*d, 29, 16, (64,-6,3), (48,-18,-12), (.19,.55,8), (-.21,.47,24))
+        recover = pose(9, 352*d, 27, 4, (53,-6,-23), (45,-8,-26), (.08,.73,6), (-.24,.65,20))
+        finish = replace(ready, at=1, tilt=360*d, feet=planted,
+                         near=tuple(x+360*d for x in ready.near),
+                         far=tuple(x+360*d for x in ready.far))
+        keys = [ready, crouch, reach, brace, shoulder, back, uncoil, step, recover, finish]
+        clip = "power_" + row if name == "power" else row
+        write(body, clip, [sample(keys, i/11) for i in range(12)], 40, template=row)
 
 
 def steps(body, name):
@@ -266,6 +322,7 @@ def main():
         body = Body(load_target("officer" if name == "power" else name))
         if name != "power":
             steps(body, name)
+        rolls(body, name)
         fighter(body, name)
         strikes(body, name)
         signatures(body, name)

@@ -46,7 +46,7 @@ from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
 from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet
 from ._authored_swing_fighter import AuthoredSwingFighter, reject_unsupported_quality_scale
 
-from ._ensemble_gait import CYCLE_PX
+from ._ensemble_gait import CYCLE_PX, GROUND_ROLL_ROWS
 
 TARGET_NAME = "officer"
 MOTION_PATH = (
@@ -254,11 +254,11 @@ def _doc() -> RigDocument:
     # the SVG static rig plus the shared Ambition pose/clip library selected by
     # this character binding. The grounded reaction rows
     # (`devtools/reaction_keys.py`) stand, kneel or lie on the floor: every
-    # frame's lowest visible row on it. No other row is planted.
+    # frame's lowest visible row on it.
     from ambition_sprite2d_renderer.devtools.reaction_keys import PLANTED
 
     doc = _prepared().to_rig_document()
-    doc.frame["plant"] = {row: "each" for row in PLANTED}
+    doc.frame["plant"] = dict.fromkeys((*PLANTED, *GROUND_ROLL_ROWS), "each")
     return doc
 
 
