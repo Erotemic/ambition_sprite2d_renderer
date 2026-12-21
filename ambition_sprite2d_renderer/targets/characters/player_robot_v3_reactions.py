@@ -235,6 +235,26 @@ def hit_mid(body: RigBody) -> List[Key]:
     ]
 
 
+def injured(_: RigBody) -> List[Key]:
+    """Hold the chest with one hand. The visor flickers twice."""
+    brace = Key(
+        0.0, torso=22.0, head=18.0, drop=15.0, near=(78.0, 34.0), far=(28.0, 55.0),
+        feet={"near": (-2.0, 12.0, 67.0), "far": (13.0, 0.0, 0.0)},
+        face="strain", squint=0.4,
+    )
+    return [
+        brace,
+        replace(brace, at=0.25, head=11.0, torso=19.0, face="open"),
+        replace(brace, at=0.375, head=10.0, torso=19.0, face="open"),
+        replace(brace, at=7 / 16, head=19.0, face="blink"),
+        replace(brace, at=8 / 16, head=17.0, face="open"),
+        replace(brace, at=9 / 16, head=23.0, face="blink"),
+        replace(brace, at=10 / 16, head=24.0, face="blink"),
+        replace(brace, at=11 / 16, head=23.0),
+        replace(brace, at=1.0),
+    ]
+
+
 def hit_low(body: RigBody) -> List[Key]:
     """Struck at the legs: one boot is swept back and up off the floor, the
     body pitches forward over the other, the arms thrown out for balance.
@@ -428,6 +448,7 @@ REACTIONS: Dict[str, Row] = {
     "hit_high": Row(hit_high, True),
     "hit_mid": Row(hit_mid, True),
     "hit_low": Row(hit_low, True),
+    "injured": Row(injured, True),
     "hit_air": Row(hit_air, False),
     "prone_face_up": Row(prone_face_up, True),
     "prone_face_down": Row(prone_face_down, True),

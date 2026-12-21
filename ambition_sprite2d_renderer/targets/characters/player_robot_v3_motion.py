@@ -235,6 +235,7 @@ ROBOT_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("pet", 16, 125),
     ("talk", 8, 110),
     ("death", 8, 110),
+    ("injured", 16, 116),
 )
 
 
@@ -407,6 +408,7 @@ POSE_ALIASES: Final[dict[str, str]] = {
     "teeter": "idle",
     "run_stop": "land_recovery",
     "hit_high": "hit",
+    "injured": "crouch",
     "hit_mid": "hit",
     "hit_low": "hit",
     "hit_air": "hit",
@@ -529,6 +531,7 @@ LOOPING_ROWS: Final[frozenset[str]] = frozenset(
         "prone_face_down",
         "dizzy",
         "sleep",
+        "injured",
         "buried",
         "grab_hold",
         "grabbed",
