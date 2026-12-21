@@ -132,6 +132,9 @@ BOB_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("stomp", 7, 60),
     # Specials: packet toss, torque rush, antenna launch, receive (+ its
     # counter), and the full-handshake final smash.
+    ("rivet_gun", 25, 33),
+    ("bulkhead_drop", 13, 54),
+    ("bulkhead_dive", 9, 53),
     ("packet_toss", 10, 60),
     ("torque_rush", 11, 56),
     ("antenna_launch", 11, 58),
@@ -139,7 +142,8 @@ BOB_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("receive_counter", 9, 56),
     ("full_handshake", 16, 74),
     # Grab / throw / victim reactions.
-    ("grab", 7, 56),
+    ("grab", 10, 39),
+    ("grab_dash", 12, 50),
     ("grab_hold", 8, 92),
     ("pummel", 5, 52),
     ("grab_release", 5, 60),
@@ -199,7 +203,7 @@ BOB_WRENCH_ROWS: Final = frozenset({
     "smash_forward_charge", "smash_forward", "smash_up_charge", "smash_up",
     "air_forward", "air_up", "air_down", "air_land", "receive_counter",
     "shield_raise", "shield_release", "shield_hit", "block", "parry", "pummel",
-    "grab", "grab_hold", "grab_release", "throw_forward", "throw_up", "throw_down",
+    "rivet_gun", "bulkhead_drop", "grab", "grab_hold", "grab_release", "throw_forward", "throw_up", "throw_down",
     "receive", "full_handshake",
 })
 BOB_QUARTER_ROWS: Final = BOB_WRENCH_ROWS | frozenset({
@@ -272,10 +276,10 @@ FIGHTER_MOTION_COVERAGE: Final[dict[str, str]] = {
     "air_up": "air_up",
     "air_down": "air_down",
     "air_land": "air_land",
-    "special_neutral": "packet_toss",
+    "special_neutral": "rivet_gun",
     "special_side": "torque_rush",
     "special_up": "antenna_launch",
-    "special_down": "receive",
+    "special_down": "bulkhead_drop",
     "final_smash": "full_handshake",
     "grab": "grab",
     "grab_hold": "grab_hold",
@@ -355,10 +359,10 @@ APPLICABLE_MOTION_SCOPES: Final[tuple[str, ...]] = ("fighter_core", "generic_ite
 
 #: Standard categories whose row carries Bob's own name for the move.
 EFFECT_ALIASES: Final[dict[str, str]] = {
-    "special_neutral": "packet_toss",
+    "special_neutral": "rivet_gun",
     "special_side": "torque_rush",
     "special_up": "antenna_launch",
-    "special_down": "receive",
+    "special_down": "bulkhead_drop",
     "final_smash": "full_handshake",
 }
 

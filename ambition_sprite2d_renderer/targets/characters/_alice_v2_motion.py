@@ -53,7 +53,7 @@ CONTRACT_ROWS: Tuple[str, ...] = (
 #: The rows her moveset names that the first sheet had not (it fell back).
 MOVESET_ROWS: Tuple[str, ...] = (
     "jab", "dash_attack", "smash_forward", "smash_up", "smash_down", "taunt", "one_time_pad", "key_exchange", "elliptic_curve",
-    "hash_collision", "collision_dive", "grab", "pummel", "throw_forward", "throw_back", "throw_up", "throw_down",
+    "hash_collision", "collision_dive", "grab", "grab_dash", "grab_hold", "grab_release", "pummel", "throw_forward", "throw_back", "throw_up", "throw_down",
 )
 #: The library's rows a fighter is drawn in when she is hit, thrown, on the
 #: floor, getting up, stopping or turning (the game's reaction vocabulary,
@@ -75,7 +75,11 @@ SOLVED_ROWS: Tuple[str, ...] = CONTRACT_ROWS + MOVESET_ROWS + FIGHTER_ROWS
 ROWS: Tuple[str, ...] = SOLVED_ROWS + TURN_ROWS
 
 #: Rows in which the pole is put away (both hands are busy).
-POLE_AWAY = ("climb", "ledge_grab", "ledge_climb", "ledge_getup", "ledge_roll", "wall_grab", "wall_slide", "swim", "sleep")
+POLE_AWAY = (
+    "grab", "grab_dash", "grab_hold", "grab_release", "pummel",
+    "throw_forward", "throw_back", "throw_up", "throw_down",
+    "grabbed", "grabbed_pummel", "grab_escape",
+    "climb", "ledge_grab", "ledge_climb", "ledge_getup", "ledge_roll", "wall_grab", "wall_slide", "swim", "sleep")
 
 #: An extra channel's value in a key that does not name it.
 EXTRA_DEFAULTS = {"prop.staff": 1.0}
@@ -536,6 +540,23 @@ def alice_library(fig) -> Dict[str, Clip]:
                                                                          pole_=(0.4, 0.5, -0.6)), face="smug"), fx_whirl=0.8)))
     add(_seq("taunt", 10, 90, False, [(0.0, at_ease())] + twirl + [(0.82, k.pose(rh=carry(-0.08, 0.74, 88.0, 0.27), face="smug", vis="e")),
                                                                      (1.0, at_ease(face="smug"))], view="front_3q", cat="social"))
+
+    # Plant the front foot before the hands close. Keep the rear heel up in a run.
+    grip = k.guard(root=(0.02, -0.045, 0), lean=10,
+                   rh=k.hand(R, 0.72, 0.22, 0.12), lh=k.hand(L, 0.69, 0.35, -0.06), face="determined")
+    reach = k.guard(root=(0.05, -0.065, 0), lean=22, head=(-6, 0),
+                    rh=k.hand(R, 0.98, 0.13, 0.09), lh=k.hand(L, 0.91, 0.32, -0.03),
+                    rf=k.foot(R, 0.34, 0, 0.06), lf=k.foot(L, -0.25, 0, 0.04, toe=-10), face="determined")
+    load = k.guard(root=(-0.04, -0.075, 0), lean=-3, rh=k.hand(R, 0.35, 0.12, 0.25),
+                   lh=k.hand(L, 0.42, 0.32, -0.04), face="determined")
+    lunge = replace(reach, lean=30, feet={R: k.foot(R, 0.46, 0, 0.05), L: k.foot(L, -0.34, 0.12, 0.05, toe=-28)})
+    add(_seq("grab", 11, 30, False, [(0, guard), (0.10, load), (0.20, reach),
+        (0.33, reach), (0.50, grip), (0.72, load), (1, guard)], cat="grab"))
+    add(_seq("grab_dash", 12, 48, False, [(0, out["run"].keys[0][1]), (0.09, load),
+        (0.18, lunge), (0.28, lunge), (0.46, reach), (0.64, grip), (1, guard)], cat="grab"))
+    add(_seq("grab_hold", 8, 85, True, _cycle([grip, replace(grip, lean=12, head=(-4, 0)),
+                                                grip, replace(grip, lean=8)]), cat="grab"))
+    add(_seq("grab_release", 5, 50, False, [(0, grip), (0.3, reach), (1, guard)], cat="grab"))
 
     # ---- on the floor the pole lies along her, not through the floor -------------------------------
     def pole_flat(p: Pose) -> Pose:

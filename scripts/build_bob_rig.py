@@ -1211,7 +1211,44 @@ ATTACKS = {
     ]),
 }
 
+# Bob braces the wrench for three short strokes before the full extension.
+RIVET_BRACE = S(x=-5, y=23, lean=8, head=-5, nu=44, ne=73, nw=2, fu=32, fe=42,
+                nf=g(42), ff=g(-47), eye="angry")
+RIVET_TAP = {**RIVET_BRACE, "x": 6, "lean": 16, "nu": 12, "ne": 15, "nw": 0,
+             "fx.spark": 0.8, "mouth": "grit", "ease": "in"}
+
 SPECIALS = {
+    "rivet_gun": clip([
+        (0.0, HOME), (0.16, RIVET_BRACE),
+        (0.25, RIVET_TAP), (0.29, {**RIVET_BRACE, "fx.spark": 0.0}),
+        (0.33, RIVET_TAP), (0.36, {**RIVET_BRACE, "fx.spark": 0.0}),
+        (0.40, RIVET_TAP), (0.43, {**RIVET_BRACE, "fx.spark": 0.0}),
+        (0.46, {**RIVET_TAP, "x": 16, "lean": 25, "ne": 0, "nu": 2,
+                "nf": g(55), "fx.spark": 1.0, "fx.speed": 0.7}),
+        (0.59, {"lean": 22, "fx.spark": 0.2, "fx.speed": 0.0}),
+        (0.74, {**RIVET_BRACE, "fx.spark": 0.0}), (1.0, HOME),
+    ]),
+    "bulkhead_drop": clip([
+        (0.0, HOME),
+        (0.16, {"x": -8, "lean": -9, "nu": -110, "ne": 46, "nw": -140,
+                "nf": g(42), "ff": g(-48), "head": 12, "eye": "angry"}),
+        (0.25, {"x": 8, "y": 62, "lean": 42, "nu": 54, "ne": 0, "nw": 72,
+                "fu": 152, "fe": 20, "fx.trail": 1.0, "ease": "in"}),
+        (0.33, {"y": 68, "nw": 78, "fx.trail": 0.0, "fx.spark": 1.0, "fx.dust": 1.0}),
+        (0.50, {"y": 52, "lean": 27, "fx.spark": 0.0, "fx.dust": 0.0}),
+        (0.75, RIVET_BRACE), (1.0, HOME),
+    ]),
+    "bulkhead_dive": clip([
+        (0.0, AIR),
+        (0.125, {"lean": -10, "head": 18, "nu": -74, "ne": 28, "nw": -90,
+                 "nf": b(20, -55, -8), "ff": b(-12, -42, 14)}),
+        (0.25, {"lean": 24, "head": 18, "nu": 78, "ne": 0, "nw": 88, "fu": 128, "fe": 22,
+                "fx.trail": 1.0, "fx.speed": 1.0, "eye": "angry", "ease": "in"}),
+        (0.375, {"nu": 91, "nw": 96, "fx.trail": 0.6, "fx.spark": 0.8}),
+        (0.625, {"lean": 9, "nf": b(15, -5, 14), "ff": b(-13, -8, 24),
+                 "fx.spark": 0.0, "fx.trail": 0.0, "fx.speed": 0.0}),
+        (1.0, AIR),
+    ], base=AIR),
     # Neutral special: a sealed packet pulled from the satchel and thrown
     # overhand with the far arm (the projectile leaves at t=0.5).
     "packet_toss": clip([
@@ -1294,12 +1331,20 @@ SPECIALS = {
 #: Grabs use the far hand: the wrench stays cocked in the near one.
 GRABS = {
     "grab": clip([
-        (0.0, {}),
-        (0.167, {"x": -4, "lean": 2, "fu": 100, "fe": 60, "fw": 20, "fhand": "open", "fz": REACH, "ease": "out"}),
-        (0.5, {"x": 12, "y": 18, "lean": 22, "head": -2, "fu": 4, "fe": 0, "fw": -10, "fhand": "open",
-               "nu": 146, "ne": 118, "nw": -128, "nf": g(50), "eye": "angry", "ease": "in"}),
-        (0.667, {"fhand": "fist"}),
-        (1.0, GRAB_HOLD),
+        (0.0, HOME),
+        (0.11, {"x": -6, "lean": 2, "fu": 100, "fe": 60, "fw": 20, "fhand": "open", "fz": REACH}),
+        (0.22, {**GRAB_HOLD, "x": 12, "lean": 22, "fu": 4, "fe": 0, "fw": -10,
+                "fhand": "open", "nf": g(50), "ease": "in"}),
+        (0.34, {"fhand": "fist"}), (0.56, GRAB_HOLD), (1.0, HOME),
+    ]),
+    "grab_dash": clip([
+        (0.0, run(0.25)),
+        (0.09, {**GRAB_HOLD, "x": -4, "lean": 22, "fu": 88, "fe": 40,
+                "nf": g(60, 18, -18), "ff": g(-43), "fhand": "open"}),
+        (0.18, {"x": 17, "lean": 33, "fu": 0, "fe": 0, "fw": -8, "nf": g(67),
+                "ff": g(-46, 12, 25), "ease": "in"}),
+        (0.27, {"fhand": "fist", "y": 29}),
+        (0.46, {**GRAB_HOLD, "x": 10, "nf": g(60)}), (0.72, GRAB_HOLD), (1.0, HOME),
     ]),
     "pummel": clip([
         (0.0, GRAB_HOLD),
