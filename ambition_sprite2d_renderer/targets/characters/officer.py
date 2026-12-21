@@ -207,7 +207,7 @@ ACTOR_METADATA = {
         "action.melee.primary": {"animation": "jab", "events": []},
         "action.special.neutral": {"animation": "shoot", "events": []},
         "action.special.down": {"animation": "brace", "events": []},
-        "action.special.side": {"animation": "crouch", "events": []},
+        "action.special.side": {"animation": "patrol", "events": []},
         "action.special.up": {"animation": "special", "events": []},
         "action.melee.forward": {"animation": "attack_side", "events": []},
         "action.smash.forward": {"animation": "smash_forward", "events": []},

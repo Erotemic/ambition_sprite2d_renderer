@@ -23,7 +23,8 @@ GRIP_ORIGIN = (130.0, 148.5)
 
 ANGLE = math.degrees(math.atan2(TIP[1] - WRIST[1], TIP[0] - WRIST[0]))
 U = (math.cos(math.radians(ANGLE)), math.sin(math.radians(ANGLE)))
-V = (-U[1], U[0])
+# The rig faces left. Positive t points down when the barrel is level.
+V = (U[1], -U[0])
 
 STEEL = "#2b2f36"
 STEEL_LIT = "#4a515c"
@@ -35,6 +36,7 @@ HOLSTER_LIT = "#3a2f26"
 
 def p(s, t):
     """Point at `s` along the bore and `t` across it."""
+    s, t = 1.55 * (s + 4.0), 1.85 * t
     return (GRIP_ORIGIN[0] + s * U[0] + t * V[0],
             GRIP_ORIGIN[1] + s * U[1] + t * V[1])
 
@@ -53,7 +55,7 @@ def line(style, width, *pairs):
 #: ⛔ THE BORE SITS OFF THE HAND AXIS, NOT ON IT. Drawn centred, the slide runs
 #: through his own knuckles and the pistol reads as a rod skewering the fist.
 #: `BORE_T` is how far to the thumb side it sits; the grip fills the gap.
-BORE_T = -3.4
+BORE_T = -4.3
 MUZZLE = 17.5
 
 PATHS = [

@@ -288,9 +288,37 @@ def signatures(body, name):
         sequence(body, "shoot", [ready, replace(brace, near=(-61, -92, -95)),
                  replace(point, near=(3, -11, -18), far=(161, 179, 190)), reset])
     elif name == "officer":
-        thrust = replace(point, at=.25, near=(1, -8, -44), far=(16, 3, -38))
+        # The front boot takes the load when the car accelerates.
+        ride = Key(.2, (132, 157, 162), (34, -48, -52), 22, -6, 6, 19,
+                   {"near": (-16, 0, 8), "far": (18, 0, 0)})
+        sequence(body, "patrol", [ready, replace(brace, at=.1), ride,
+                 replace(ride, at=.41, torso=13, drop=11, near=(116, 180, 186)),
+                 replace(ride, at=.63, torso=24, drop=16, far=(14, -38, -48)),
+                 replace(ride, at=.82, torso=15, drop=12), reset], "special", 15, 60)
+        # Keep the wrist level through the shot. The other hand supports the grip.
+        reach = replace(ready, at=2/11, near=(113, 75, 56), far=(48, -72, -80),
+                        torso=4, drop=11)
+        present = replace(ready, at=4/11, near=(15, -14, 0), far=(71, -59, -25),
+                          torso=10, head=4, lunge=2, drop=10)
+        kick = replace(present, at=7/11, near=(12, -33, -20), far=(79, -74, -39),
+                       torso=2, head=-4, lunge=-2, drop=12)
+        sequence(body, "shoot", [ready, reach,
+                 replace(reach, at=3/11, near=(65, -46, -14)),
+                 present, replace(present, at=6/11), kick,
+                 replace(present, at=9/11), replace(reach, at=10/11), reset])
+        path = body.clip_path("shoot")
+        clip = json.loads(path.read_text())
+        for key in clip["pose_keys"]:
+            drawn = float(2 <= key["frame"] <= 10)
+            key["state"]["parameters"] = {
+                "sidearm_vis": drawn, "fist_vis": drawn, "hand_vis": 1.0 - drawn,
+            }
+        path.write_text(json.dumps(clip, indent=1) + "\n")
+        thrust = replace(point, at=.25, near=(-21, -32, -68), far=(15, -13, -49))
         sequence(body, "special", [ready, replace(brace, at=.11), thrust,
-                 replace(thrust, at=.48, torso=28, lunge=18, drop=16), reset], ms=84)
+                 replace(thrust, at=.48, torso=14, lunge=9, drop=4,
+                         near=(-35, -42, -74), far=(21, -7, -55)),
+                 replace(ready, at=.74, torso=-6, drop=2, near=(38, -65, -45)), reset], ms=84)
 
 
 def power_moves(body):
