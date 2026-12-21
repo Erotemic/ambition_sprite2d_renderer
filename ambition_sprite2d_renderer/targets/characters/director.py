@@ -128,7 +128,7 @@ ACTOR_METADATA = {
         "combat_identity": [
             "medium-weight fundamentals fighter with sword spacing, delivered by a pen",
             "complete grounded, aerial, special, defensive, capture, pummel and throw vocabulary",
-            "shares the sword archetype's timings; his identity is who he is and what he holds, not how he swings",
+            "The pen leads the forward stroke. A separate reverse stroke signals Second Draft.",
         ],
         "directoring_notes": [
             "Unlockable/hidden roster material — nothing should depend on him being selectable.",

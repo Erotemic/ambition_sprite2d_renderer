@@ -1,6 +1,6 @@
 {
   "clip": "smash_up",
-  "note": "up smash. Charge with the blade dropped low and BEHIND, then one rising vertical arc up through the east, over the head, finishing high to the west. Live only across the overhead pass, which is where an up smash actually threatens.",
+  "note": "Sweep the pen above the head.",
   "facing": "west",
   "sword_deg": [
     100,
@@ -149,9 +149,8 @@
   },
   "hitbox": {
     "active": [
-      5,
-      6,
-      7
+      3,
+      4
     ]
   },
   "invariants": [

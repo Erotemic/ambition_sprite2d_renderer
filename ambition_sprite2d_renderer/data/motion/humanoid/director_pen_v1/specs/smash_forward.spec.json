@@ -1,6 +1,6 @@
 {
   "clip": "smash_forward",
-  "note": "forward smash. Frames 0-3 are wind-up/charge: pull back to a two-handed grip and hold cocked behind, with no ribbon because nothing is live yet. Then the swing over the head, and she drops onto the REAR knee -- she faces west, so the east leg kneels and the west leg plants ahead -- driving the sword to the ground in front and holding there for three frames.",
+  "note": "Draw the pen back, then extend it at shoulder height.",
   "facing": "west",
   "sword_deg": [
     100,
@@ -217,9 +217,8 @@
   },
   "hitbox": {
     "active": [
-      5,
-      6,
-      7
+      4,
+      5
     ]
   },
   "invariants": [

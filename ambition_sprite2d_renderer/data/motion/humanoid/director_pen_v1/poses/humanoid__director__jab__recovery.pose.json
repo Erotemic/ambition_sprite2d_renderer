@@ -1,0 +1,65 @@
+{
+  "schema": "ambition-pose-v1",
+  "id": "humanoid/director/jab/recovery",
+  "rig_profile": "humanoid-articulated-v1",
+  "source": {
+    "clip": "jab",
+    "frame": 3,
+    "kind": "authored-polygon-keys"
+  },
+  "state": {
+    "root": {
+      "position": [
+        20.5696,
+        42.2763
+      ]
+    },
+    "bones": {
+      "far_arm_hand": {
+        "rotation_deg": -15.3559
+      },
+      "far_arm_l": {
+        "rotation_deg": -42.0185
+      },
+      "far_arm_u": {
+        "rotation_deg": 21.8084
+      },
+      "far_leg_foot": {
+        "rotation_deg": -19.8724
+      },
+      "far_leg_l": {
+        "rotation_deg": 60.4784
+      },
+      "far_leg_u": {
+        "rotation_deg": -45.2304
+      },
+      "head": {
+        "rotation_deg": -8.7905
+      },
+      "near_arm_hand": {
+        "rotation_deg": -5.767
+      },
+      "near_arm_l": {
+        "rotation_deg": 8.5302
+      },
+      "near_arm_u": {
+        "rotation_deg": -78.6986
+      },
+      "near_leg_foot": {
+        "rotation_deg": -34.8375
+      },
+      "near_leg_l": {
+        "rotation_deg": 29.6621
+      },
+      "near_leg_u": {
+        "rotation_deg": 0.551
+      },
+      "pelvis": {
+        "rotation_deg": 4.6244
+      },
+      "torso": {
+        "rotation_deg": 8.5882
+      }
+    }
+  }
+}

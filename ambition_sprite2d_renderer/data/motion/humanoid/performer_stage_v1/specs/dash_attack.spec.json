@@ -10,9 +10,8 @@
   "hitbox": {
     "extend": 1.16,
     "active": [
-      2,
-      3,
-      4
+      1,
+      2
     ],
     "inflate": 6.0
   },

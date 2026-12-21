@@ -1,6 +1,6 @@
 {
   "clip": "smash_down",
-  "note": "down smash: two low strikes, behind then in front. The blade never rises above horizontal.",
+  "note": "Bring the pen down across the front foot.",
   "sword_deg": [
     100,
     62,
@@ -70,10 +70,7 @@
     "active": [
       2,
       3,
-      4,
-      5,
-      6,
-      7
+      4
     ],
     "linger": 2,
     "reach": 1.0

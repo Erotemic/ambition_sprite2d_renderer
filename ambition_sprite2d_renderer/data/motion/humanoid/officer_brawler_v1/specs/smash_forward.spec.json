@@ -9,9 +9,8 @@
   "facing": "west",
   "hitbox": {
     "active": [
-      6,
-      7,
-      8
+      4,
+      5
     ],
     "extend": 1.06
   },

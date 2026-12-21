@@ -34,6 +34,7 @@ body, the arm rotates out from under it the way a short sleeve behaves.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -140,10 +141,10 @@ ACTOR_METADATA = {
             "medium-weight close-range fundamentals fighter with clear punch, kick, uppercut, and throw silhouettes",
             "one ranged answer and only one: the side special draws, fires a single round, and holsters, and the draw is long enough to be read and punished",
             "complete grounded, aerial, special, defensive, capture, pummel and throw vocabulary",
-            "shares the brawler archetype's timings; his identity is who he is, not how he swings",
+            "Riot gear slows the Officer and increases the damage of his punches.",
         ],
         "authoring_notes": [
-            "Special mapping: side THE DRAW (`shoot`). He has no other special art yet.",
+            "Use Disperse to push, The Draw to shoot and Gear Up to change form.",
             "Unlockable/hidden roster material — nothing should depend on him being selectable.",
             "The gameplay repertoire lives in ambition_content; this target publishes art and rig only.",
         ],
@@ -201,6 +202,8 @@ ACTOR_METADATA = {
         "traversal.jump": {"animation": "jump", "events": []},
         "traversal.fall": {"animation": "fall", "events": []},
         "action.melee.primary": {"animation": "jab", "events": []},
+        "action.special.neutral": {"animation": "special", "events": []},
+        "action.special.down": {"animation": "brace", "events": []},
         "action.special.side": {"animation": "shoot", "events": []},
         "action.melee.forward": {"animation": "attack_side", "events": []},
         "action.smash.forward": {"animation": "smash_forward", "events": []},
@@ -223,8 +226,24 @@ ACTOR_METADATA = {
 
 
 @lru_cache(maxsize=1)
-def _prepared():
+def _source():
     return CharacterMotionBinding.load(MOTION_PATH).load_prepared()
+
+
+def motion_for_form(*, powered):
+    motion = _source()
+    clips = {name: clip for name, clip in motion.library.clips.items() if not name.startswith("power_")}
+    if powered:
+        for name, clip in motion.library.clips.items():
+            if name.startswith("power_"):
+                slot = name.removeprefix("power_")
+                clips[slot] = replace(clip, id=slot)
+    return replace(motion, library=replace(motion.library, clips=clips))
+
+
+@lru_cache(maxsize=1)
+def _prepared():
+    return motion_for_form(powered=False)
 
 
 @lru_cache(maxsize=1)

@@ -1,0 +1,65 @@
+{
+  "schema": "ambition-pose-v1",
+  "id": "humanoid/director/grab/anticipation",
+  "rig_profile": "humanoid-articulated-v1",
+  "source": {
+    "clip": "grab",
+    "frame": 1,
+    "kind": "authored-polygon-keys"
+  },
+  "state": {
+    "root": {
+      "position": [
+        -20.6521,
+        52.6849
+      ]
+    },
+    "bones": {
+      "far_arm_hand": {
+        "rotation_deg": -15.3559
+      },
+      "far_arm_l": {
+        "rotation_deg": -42.0185
+      },
+      "far_arm_u": {
+        "rotation_deg": 42.3895
+      },
+      "far_leg_foot": {
+        "rotation_deg": -5.9675
+      },
+      "far_leg_l": {
+        "rotation_deg": 60.4088
+      },
+      "far_leg_u": {
+        "rotation_deg": -51.8624
+      },
+      "head": {
+        "rotation_deg": 7.3684
+      },
+      "near_arm_hand": {
+        "rotation_deg": 16.5265
+      },
+      "near_arm_l": {
+        "rotation_deg": -90.9275
+      },
+      "near_arm_u": {
+        "rotation_deg": 6.7619
+      },
+      "near_leg_foot": {
+        "rotation_deg": -38.6896
+      },
+      "near_leg_l": {
+        "rotation_deg": 55.1297
+      },
+      "near_leg_u": {
+        "rotation_deg": -13.8612
+      },
+      "pelvis": {
+        "rotation_deg": -2.579
+      },
+      "torso": {
+        "rotation_deg": -4.7895
+      }
+    }
+  }
+}

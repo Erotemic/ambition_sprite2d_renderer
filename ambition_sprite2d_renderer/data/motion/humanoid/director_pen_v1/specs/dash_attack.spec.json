@@ -1,6 +1,6 @@
 {
   "clip": "dash_attack",
-  "note": "dash attack: a lunge carrying the forward tilt's rising sweep. Frames 0-1 coil, 2-4 are the lunge and the arc, and 5-10 are END LAG -- six of eleven frames spent recovering. The lag is the cost of the move, so it is written as frames rather than implied: she keeps sliding forward after the blade has stopped mattering, stays low, and only stands up at the very end.",
+  "note": "Lead with the pen and recover low.",
   "facing": "west",
   "sword_deg": [
     100,
@@ -233,9 +233,9 @@
   },
   "hitbox": {
     "active": [
+      1,
       2,
-      3,
-      4
+      3
     ]
   },
   "invariants": [

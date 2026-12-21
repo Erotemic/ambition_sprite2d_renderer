@@ -1,0 +1,234 @@
+"""Generate the four stage fighters' poses in their motion libraries."""
+import json
+from dataclasses import replace
+from math import cos, sin, tau
+
+from ..authoring.rig_gameplay_body import gameplay_body_metrics
+from .pose_core import Body, Key, load_target, sample, two_bone_ik
+
+
+# Each guard specifies its arm lines, weight shift, knee bend and stance width.
+GUARDS = {
+    "performer": ((115, 33, -13), (34, -48, -74), -5, 3, 6),
+    "medic": ((56, -58, -42), (15, -54, -32), 13, 10, 12),
+    "officer": ((74, -56, -42), (37, -62, -40), 8, 7, 9),
+    "director": ((77, 17, -21), (112, 63, 58), 5, 4, 8),
+    "power": ((112, -26, -26), (43, -47, -40), 16, 14, 16),
+}
+
+
+def guard(name, at=0):
+    near, far, lean, bend, spread = GUARDS[name]
+    return Key(at, near, far, lean, 0, drop=bend,
+               feet={"near": (-spread, 0, 0), "far": (spread, 0, 0)})
+
+
+def hang(body, phase, wrist_y):
+    # Fix the wrists and let the weight swing below them.
+    sway = sin(phase * tau)
+    key = Key(phase, torso=-10 + 2*sway, head=-19, lunge=12+1.5*sway,
+              drop=-3 + cos(phase*tau), air=True,
+              feet={"near": (-14+4*sway, 15, 38), "far": (-5-4*sway, 6, 20)})
+    world = body.world(key)
+    arms = {}
+    for side, forward in (("near", 24), ("far", 36)):
+        upper, lower = (world[f"{side}_arm_{i}"] for i in ("u", "l"))
+        target = body.root[0] + body.facing * forward, wrist_y
+        a, b = two_bone_ik(upper.origin, target, upper.length, lower.length, bend=-body.facing)
+        arms[side] = body.fwd_of(a), body.fwd_of(b), -50
+    return replace(key, **arms)
+
+
+def write(body, name, poses, ms, loop=False, template=None):
+    named = {}
+    if body.library.name == "director_pen_v1":
+        names = {
+            "idle": {0: "idle"},
+            "jab": {1: "jab/anticipation", 2: "jab/contact", 3: "jab/recovery"},
+            "grab": {1: "grab/anticipation", 3: "grab/extension", 6: "grab/recovery"},
+        }
+        named = {i: "humanoid/director/" + pose for i, pose in names.get(name, {}).items()}
+    body.write_clip(name, poses, len(poses), ms, loop, template=template, named=named,
+                    phase_of=lambda i: i / (len(poses)-1), generator="devtools/ensemble_keys.py")
+
+
+def fighter(body, name):
+    stance = guard(name)
+    prefix = "power_" if name == "power" else ""
+    poses = []
+    for i in range(12):
+        t = i/12
+        breath = sin(t*tau)
+        bounce = sin(t*tau*2) if name == "medic" else breath
+        poses.append(replace(stance, at=t, torso=stance.torso+2*breath,
+                             head=-2*bounce, drop=stance.drop+2*bounce,
+                             lunge=2*breath, near=(stance.near[0]+4*bounce,
+                             stance.near[1]-6*bounce, stance.near[2]-4*breath)))
+    write(body, prefix+"idle", poses, 72 if name == "medic" else 110, True, "idle")
+
+    # The rear arm closes after the lead hand reaches the target.
+    reach = {"medic": 14, "director": 9, "performer": 12, "officer": 10, "power": 16}[name]
+    load = replace(stance, at=.14, torso=-8, lunge=-4, drop=10, near=(110, -22, -12))
+    catch = Key(.32, (4, -11, -6), (37, -16, -32), 25, 3, reach, 12,
+                {"near": (-4, 0, 12), "far": (16, 0, 0)}, ease="out")
+    close = replace(catch, at=.48, near=(12, -10, -12), far=(0, 6, 12))
+    recover = replace(close, at=.73, lunge=4, torso=14, near=(58, -39, -18), far=(36, -29, -32))
+    keys = [stance, load, catch, close, recover, replace(stance, at=1)]
+    write(body, prefix+"grab", [sample(keys, i/8) for i in range(9)], 44, template="grab")
+    if not prefix:
+        # The lip is just below the crown of the standing collision box.
+        # Let the fingers curl over it while the wrists stay below it.
+        doc = body.target._doc()
+        size = (doc.frame["width"], doc.frame["height"])
+        metrics = gameplay_body_metrics(doc, padding=0, frame_size=size)
+        wrist_y = metrics["body_pixel_bbox"]["y"] + 13
+        write(body, "ledge_grab", [hang(body, i/8, wrist_y) for i in range(8)], 130, True)
+
+
+def sequence(body, clip, keys, template=None, count=None, ms=None):
+    ref = body.prepared.library.clips[template or clip]
+    n = count or ref.frame_count
+    write(body, clip, [sample(keys, i/(n-1)) for i in range(n)],
+          ms or ref.frame_duration_ms, template=template)
+
+
+def strike_span(body, clip):
+    """The first and last contact poses use the same clock as the trail."""
+    spec = json.loads((body.library / "specs" / f"{clip}.spec.json").read_text())
+    frames = spec["hitbox"]["active"]
+    last = body.prepared.library.clips[clip].frame_count - 1
+    return frames[0] / last, frames[-1] / last
+
+
+def strikes(body, name):
+    # The authored effects follow the front wrist or the pen tip.
+    ready = guard(name)
+    powered = name == "power"
+    prefix = "power_" if powered else ""
+    distance, lean, depth, support = {
+        "performer": (13, 17, 8, (139, 151, 164)),
+        "director": (16, 25, 12, (101, 48, 38)),
+        "medic": (18, 30, 13, (9, -19, -14)),
+        "officer": (12, 20, 10, (72, -62, -53)),
+        "power": (21, 32, 17, (10, 1, 0)),
+    }[name]
+    spread = {"near": (-7, 0, 12), "far": (distance+9, 0, 0)}
+    low = replace(ready, torso=-11, head=-5, drop=14, lunge=-6,
+                  near=(130, -29, -40), far=(14, -22, -17))
+    drive = Key(0, (5, -6, -6), support, lean, 3, distance, depth, spread, ease="out")
+    for clip in ("smash_forward", "dash_attack", "jab"):
+        start, end = strike_span(body, clip)
+        gather = replace(low, at=start*.66)
+        impact = replace(drive, at=start)
+        if name == "director":
+            gather = replace(gather, near=(-145, -108, -162), far=(6, -38, -47))
+            impact = replace(impact, near=(-9, -8, -12), far=(60, -11, -10))
+        if clip == "jab":
+            gather = replace(ready, at=.08)
+            impact = replace(impact, near=(5,-10,-8), lunge=6, drop=7, torso=13,
+                             feet=ready.feet, far=ready.far)
+        elif clip == "dash_attack":
+            impact = replace(impact, lunge=10, torso=36, drop=15,
+                             feet={"near": (-26, 14, 43), "far": (15, 0, 0)})
+        follow = replace(impact, at=end, near=(9, 5, 6), head=7,
+                         torso=impact.torso+5, drop=impact.drop+3)
+        if name == "director" and clip != "jab":
+            follow = replace(follow, near=(15, 11, 23))
+        sequence(body, prefix+clip, [ready, gather, impact, follow,
+                 replace(follow, at=end+.08, near=(24, 13, 12)),
+                 replace(ready, at=1)], clip)
+
+    start, end = strike_span(body, "smash_up")
+    up = Key((start + end) / 2, (-37, -66, -70), support, 3, -27, 5, 3, ready.feet, ease="out")
+    if name == "director":
+        up = replace(up, near=(-7, -55, -71))
+    if name=="medic":
+        up = replace(up, far=(-55, -80, -69))
+    sequence(body, prefix+"smash_up", [ready, replace(low, at=.17, drop=19, torso=24,
+             near=(78, 1, -7)), replace(up, at=start, near=(-8,-43,-52)),
+             up, replace(up, at=end, torso=-8, near=(-63,-89,-94)),
+             replace(ready, at=1)], "smash_up")
+    if name not in ("officer", "power"):
+        start, end = strike_span(body, "smash_down")
+        slam = replace(drive, at=(start + end) / 2, drop=22, torso=40, head=16,
+                       near=(28, 50, 55), far=(101, 151, 143))
+        if name == "medic":
+            slam = replace(slam, far=(45, 61, 53))
+        sequence(body, "smash_down", [ready, replace(low, at=start*.68, near=(-59,-82,-95)),
+                 replace(slam, at=start, near=(9, 19, 21)), slam,
+                 replace(slam, at=end, near=(52, 78, 83)), replace(ready, at=1)])
+
+
+def signatures(body, name):
+    ready = guard(name)
+    brace = replace(ready, at=.18, torso=-9, drop=13, lunge=-4,
+                    near=(93, -46, -54), far=(41, -71, -73))
+    point = Key(.42, (2, -3, -6), (84, 137, 154), 21, 1, 14, 10,
+                {"near": (-7, 0, 12), "far": (16, 0, 0)}, ease="out")
+    reset = replace(ready, at=1)
+    if name == "director":
+        # Write a line, mark a target, or cross out the last stroke.
+        line = replace(point, at=4/9, near=(-11, -16, -21))
+        sequence(body, "special_forward", [ready, brace, line,
+                 replace(line, at=.65, near=(14, 8, 12)), reset], "special", 10, 46)
+        sequence(body, "special", [ready, replace(brace, near=(37, -52, -69)),
+                 point, replace(point, at=.59, near=(6, -28, -38)), reset], ms=52)
+        sequence(body, "revise", [ready, replace(point, at=.21, near=(-8, -12, -24)),
+                 replace(brace, at=.53, near=(48, -73, -101)), reset], "special", 10, 61)
+        sequence(body, "special_up", [ready, brace,
+                 replace(point, at=.38, near=(-37, -71, -83), head=-21, drop=0),
+                 replace(ready, at=.68, near=(-84, -112, -122), torso=-16), reset],
+                 "special", 8, 60)
+    elif name == "medic":
+        # Apply the dressing to the opposite arm. The pulse lands at mid-clip.
+        wrap = replace(ready, at=.34, torso=18, head=32, drop=17,
+                       near=(48, -25, -11), far=(33, 11, 0))
+        sequence(body, "charge", [ready, wrap, replace(wrap, at=.56,
+                 near=(57, -42, -51), far=(51, -21, -25)), reset])
+        sequence(body, "special", [ready, brace, replace(ready, at=.52,
+                 near=(21, -74, -88), far=(126, 157, 164), head=-27, torso=-15),
+                 replace(ready, at=.73, torso=19, drop=13), reset])
+        sequence(body, "shoot", [ready, brace, point,
+                 replace(point, at=.62, near=(39, -5, -6)), reset])
+    elif name == "performer":
+        open_arms = replace(ready, at=.44, near=(145, 194, 203), far=(-9, -53, -63),
+                            head=-25, torso=-11, drop=1)
+        sequence(body, "special", [ready, brace, open_arms,
+                 replace(point, at=.83, near=(-8, -31, -39), far=(162, 171, 174)), reset])
+        sequence(body, "shoot", [ready, replace(brace, near=(-61, -92, -95)),
+                 replace(point, near=(3, -11, -18), far=(161, 179, 190)), reset])
+    elif name == "officer":
+        thrust = replace(point, at=.25, near=(1, -8, -44), far=(16, 3, -38))
+        sequence(body, "special", [ready, replace(brace, at=.11), thrust,
+                 replace(thrust, at=.48, torso=28, lunge=18, drop=16), reset], ms=84)
+
+
+def power_moves(body):
+    bent = Key(.28, (48,-76,-75), (40,-79,-70), 23, 15, 1, 18,
+               {"near": (-12,0,0), "far": (12,0,0)})
+    flex = Key(.57, (148, -102,-96), (23,-73,-74), -9, -12, 0, 7, bent.feet, ease="out")
+    for base, end, clip in [("officer", "power", "brace"), ("power", "officer", "unbrace")]:
+        sequence(body, clip, [guard(base), bent, flex, replace(flex, at=.76, drop=4),
+                 replace(guard(end), at=1)], "taunt", 10, 42)
+    sequence(body, "transform", [replace(guard("officer"), drop=13),
+             replace(guard("officer"), at=.45, torso=3, drop=4),
+             replace(guard("officer"), at=1)], "taunt", 6, 42)
+    sequence(body, "power_transform", [replace(bent, at=0), replace(flex, at=.32),
+             replace(flex, at=.56), replace(guard("power"), at=1)], "taunt", 8, 42)
+    sequence(body, "power_special", [guard("power"), replace(bent, at=.2, near=(13,-86,-80)),
+             replace(bent, at=.52, near=(4,-78,-65)), replace(guard("power"), at=1)],
+             "taunt", 10, 70)
+
+
+def main():
+    for name in GUARDS:
+        body = Body(load_target("officer" if name == "power" else name))
+        fighter(body, name)
+        strikes(body, name)
+        signatures(body, name)
+        if name == "power":
+            power_moves(body)
+
+
+if __name__ == "__main__":
+    main()

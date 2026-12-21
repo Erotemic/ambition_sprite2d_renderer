@@ -1,0 +1,737 @@
+{
+  "schema": "ambition-clip-v1",
+  "id": "power_idle",
+  "loop": true,
+  "duration_s": 1.32,
+  "sampling": {
+    "frame_count": 12,
+    "frame_duration_ms": 110
+  },
+  "source": {
+    "kind": "authored-polygon-keys",
+    "clip": "power_idle",
+    "note": "Keyed in world terms by devtools/ensemble_keys.py and solved to FK; edit the keys, not this file."
+  },
+  "pose_keys": [
+    {
+      "at_s": 0.0,
+      "frame": 0,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            0.0,
+            75.9734
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -52.796
+          },
+          "far_leg_foot": {
+            "rotation_deg": -5.783
+          },
+          "far_leg_l": {
+            "rotation_deg": 86.7035
+          },
+          "far_leg_u": {
+            "rotation_deg": -86.5205
+          },
+          "head": {
+            "rotation_deg": -16.0
+          },
+          "near_arm_hand": {
+            "rotation_deg": -4.4086
+          },
+          "near_arm_l": {
+            "rotation_deg": -109.1882
+          },
+          "near_arm_u": {
+            "rotation_deg": -24.1137
+          },
+          "near_leg_foot": {
+            "rotation_deg": -61.0545
+          },
+          "near_leg_l": {
+            "rotation_deg": 70.2088
+          },
+          "near_leg_u": {
+            "rotation_deg": -14.7543
+          },
+          "pelvis": {
+            "rotation_deg": 5.6
+          },
+          "torso": {
+            "rotation_deg": 10.4
+          }
+        }
+      }
+    },
+    {
+      "at_s": 0.11,
+      "frame": 1,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            5.4267,
+            81.4001
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -53.796
+          },
+          "far_leg_foot": {
+            "rotation_deg": -8.7641
+          },
+          "far_leg_l": {
+            "rotation_deg": 92.7555
+          },
+          "far_leg_u": {
+            "rotation_deg": -89.9414
+          },
+          "head": {
+            "rotation_deg": -18.0
+          },
+          "near_arm_hand": {
+            "rotation_deg": -3.4086
+          },
+          "near_arm_l": {
+            "rotation_deg": -114.1882
+          },
+          "near_arm_u": {
+            "rotation_deg": -23.1137
+          },
+          "near_leg_foot": {
+            "rotation_deg": -63.8043
+          },
+          "near_leg_l": {
+            "rotation_deg": 71.2311
+          },
+          "near_leg_u": {
+            "rotation_deg": -13.3768
+          },
+          "pelvis": {
+            "rotation_deg": 5.95
+          },
+          "torso": {
+            "rotation_deg": 11.05
+          }
+        }
+      }
+    },
+    {
+      "at_s": 0.22,
+      "frame": 2,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            9.3993,
+            85.3727
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -54.5281
+          },
+          "far_leg_foot": {
+            "rotation_deg": -10.8586
+          },
+          "far_leg_l": {
+            "rotation_deg": 96.9781
+          },
+          "far_leg_u": {
+            "rotation_deg": -92.3257
+          },
+          "head": {
+            "rotation_deg": -19.4641
+          },
+          "near_arm_hand": {
+            "rotation_deg": -2.6766
+          },
+          "near_arm_l": {
+            "rotation_deg": -117.8485
+          },
+          "near_arm_u": {
+            "rotation_deg": -22.3817
+          },
+          "near_leg_foot": {
+            "rotation_deg": -65.7594
+          },
+          "near_leg_l": {
+            "rotation_deg": 71.8066
+          },
+          "near_leg_u": {
+            "rotation_deg": -12.2534
+          },
+          "pelvis": {
+            "rotation_deg": 6.2062
+          },
+          "torso": {
+            "rotation_deg": 11.5258
+          }
+        }
+      }
+    },
+    {
+      "at_s": 0.33,
+      "frame": 3,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            10.8533,
+            86.8268
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -54.796
+          },
+          "far_leg_foot": {
+            "rotation_deg": -11.6095
+          },
+          "far_leg_l": {
+            "rotation_deg": 98.4854
+          },
+          "far_leg_u": {
+            "rotation_deg": -93.1759
+          },
+          "head": {
+            "rotation_deg": -20.0
+          },
+          "near_arm_hand": {
+            "rotation_deg": -2.4086
+          },
+          "near_arm_l": {
+            "rotation_deg": -119.1882
+          },
+          "near_arm_u": {
+            "rotation_deg": -22.1137
+          },
+          "near_leg_foot": {
+            "rotation_deg": -66.4623
+          },
+          "near_leg_l": {
+            "rotation_deg": 71.981
+          },
+          "near_leg_u": {
+            "rotation_deg": -11.8187
+          },
+          "pelvis": {
+            "rotation_deg": 6.3
+          },
+          "torso": {
+            "rotation_deg": 11.7
+          }
+        }
+      }
+    },
+    {
+      "at_s": 0.44,
+      "frame": 4,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            9.3993,
+            85.3727
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -54.5281
+          },
+          "far_leg_foot": {
+            "rotation_deg": -10.8586
+          },
+          "far_leg_l": {
+            "rotation_deg": 96.9781
+          },
+          "far_leg_u": {
+            "rotation_deg": -92.3257
+          },
+          "head": {
+            "rotation_deg": -19.4641
+          },
+          "near_arm_hand": {
+            "rotation_deg": -2.6766
+          },
+          "near_arm_l": {
+            "rotation_deg": -117.8485
+          },
+          "near_arm_u": {
+            "rotation_deg": -22.3817
+          },
+          "near_leg_foot": {
+            "rotation_deg": -65.7594
+          },
+          "near_leg_l": {
+            "rotation_deg": 71.8066
+          },
+          "near_leg_u": {
+            "rotation_deg": -12.2534
+          },
+          "pelvis": {
+            "rotation_deg": 6.2062
+          },
+          "torso": {
+            "rotation_deg": 11.5258
+          }
+        }
+      }
+    },
+    {
+      "at_s": 0.55,
+      "frame": 5,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            5.4267,
+            81.4001
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -53.796
+          },
+          "far_leg_foot": {
+            "rotation_deg": -8.7641
+          },
+          "far_leg_l": {
+            "rotation_deg": 92.7555
+          },
+          "far_leg_u": {
+            "rotation_deg": -89.9414
+          },
+          "head": {
+            "rotation_deg": -18.0
+          },
+          "near_arm_hand": {
+            "rotation_deg": -3.4086
+          },
+          "near_arm_l": {
+            "rotation_deg": -114.1882
+          },
+          "near_arm_u": {
+            "rotation_deg": -23.1137
+          },
+          "near_leg_foot": {
+            "rotation_deg": -63.8043
+          },
+          "near_leg_l": {
+            "rotation_deg": 71.2311
+          },
+          "near_leg_u": {
+            "rotation_deg": -13.3768
+          },
+          "pelvis": {
+            "rotation_deg": 5.95
+          },
+          "torso": {
+            "rotation_deg": 11.05
+          }
+        }
+      }
+    },
+    {
+      "at_s": 0.66,
+      "frame": 6,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            0.0,
+            75.9734
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -52.796
+          },
+          "far_leg_foot": {
+            "rotation_deg": -5.783
+          },
+          "far_leg_l": {
+            "rotation_deg": 86.7035
+          },
+          "far_leg_u": {
+            "rotation_deg": -86.5205
+          },
+          "head": {
+            "rotation_deg": -16.0
+          },
+          "near_arm_hand": {
+            "rotation_deg": -4.4086
+          },
+          "near_arm_l": {
+            "rotation_deg": -109.1882
+          },
+          "near_arm_u": {
+            "rotation_deg": -24.1137
+          },
+          "near_leg_foot": {
+            "rotation_deg": -61.0545
+          },
+          "near_leg_l": {
+            "rotation_deg": 70.2088
+          },
+          "near_leg_u": {
+            "rotation_deg": -14.7543
+          },
+          "pelvis": {
+            "rotation_deg": 5.6
+          },
+          "torso": {
+            "rotation_deg": 10.4
+          }
+        }
+      }
+    },
+    {
+      "at_s": 0.77,
+      "frame": 7,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            -5.4267,
+            70.5467
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -51.796
+          },
+          "far_leg_foot": {
+            "rotation_deg": -2.628
+          },
+          "far_leg_l": {
+            "rotation_deg": 80.2494
+          },
+          "far_leg_u": {
+            "rotation_deg": -82.8714
+          },
+          "head": {
+            "rotation_deg": -14.0
+          },
+          "near_arm_hand": {
+            "rotation_deg": -5.4086
+          },
+          "near_arm_l": {
+            "rotation_deg": -104.1882
+          },
+          "near_arm_u": {
+            "rotation_deg": -25.1137
+          },
+          "near_leg_foot": {
+            "rotation_deg": -58.217
+          },
+          "near_leg_l": {
+            "rotation_deg": 68.909
+          },
+          "near_leg_u": {
+            "rotation_deg": -15.942
+          },
+          "pelvis": {
+            "rotation_deg": 5.25
+          },
+          "torso": {
+            "rotation_deg": 9.75
+          }
+        }
+      }
+    },
+    {
+      "at_s": 0.88,
+      "frame": 8,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            -9.3993,
+            66.5741
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -51.064
+          },
+          "far_leg_foot": {
+            "rotation_deg": -0.1773
+          },
+          "far_leg_l": {
+            "rotation_deg": 75.2044
+          },
+          "far_leg_u": {
+            "rotation_deg": -80.0209
+          },
+          "head": {
+            "rotation_deg": -12.5359
+          },
+          "near_arm_hand": {
+            "rotation_deg": -6.1407
+          },
+          "near_arm_l": {
+            "rotation_deg": -100.528
+          },
+          "near_arm_u": {
+            "rotation_deg": -25.8458
+          },
+          "near_leg_foot": {
+            "rotation_deg": -56.0855
+          },
+          "near_leg_l": {
+            "rotation_deg": 67.7773
+          },
+          "near_leg_u": {
+            "rotation_deg": -16.6855
+          },
+          "pelvis": {
+            "rotation_deg": 4.9938
+          },
+          "torso": {
+            "rotation_deg": 9.2742
+          }
+        }
+      }
+    },
+    {
+      "at_s": 0.99,
+      "frame": 9,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            -10.8533,
+            65.1201
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -50.796
+          },
+          "far_leg_foot": {
+            "rotation_deg": 0.7559
+          },
+          "far_leg_l": {
+            "rotation_deg": 73.2764
+          },
+          "far_leg_u": {
+            "rotation_deg": -78.9323
+          },
+          "head": {
+            "rotation_deg": -12.0
+          },
+          "near_arm_hand": {
+            "rotation_deg": -6.4086
+          },
+          "near_arm_l": {
+            "rotation_deg": -99.1882
+          },
+          "near_arm_u": {
+            "rotation_deg": -26.1137
+          },
+          "near_leg_foot": {
+            "rotation_deg": -55.294
+          },
+          "near_leg_l": {
+            "rotation_deg": 67.3242
+          },
+          "near_leg_u": {
+            "rotation_deg": -16.9302
+          },
+          "pelvis": {
+            "rotation_deg": 4.9
+          },
+          "torso": {
+            "rotation_deg": 9.1
+          }
+        }
+      }
+    },
+    {
+      "at_s": 1.1,
+      "frame": 10,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            -9.3993,
+            66.5741
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -51.064
+          },
+          "far_leg_foot": {
+            "rotation_deg": -0.1773
+          },
+          "far_leg_l": {
+            "rotation_deg": 75.2044
+          },
+          "far_leg_u": {
+            "rotation_deg": -80.0209
+          },
+          "head": {
+            "rotation_deg": -12.5359
+          },
+          "near_arm_hand": {
+            "rotation_deg": -6.1407
+          },
+          "near_arm_l": {
+            "rotation_deg": -100.528
+          },
+          "near_arm_u": {
+            "rotation_deg": -25.8458
+          },
+          "near_leg_foot": {
+            "rotation_deg": -56.0855
+          },
+          "near_leg_l": {
+            "rotation_deg": 67.7773
+          },
+          "near_leg_u": {
+            "rotation_deg": -16.6855
+          },
+          "pelvis": {
+            "rotation_deg": 4.9938
+          },
+          "torso": {
+            "rotation_deg": 9.2742
+          }
+        }
+      }
+    },
+    {
+      "at_s": 1.21,
+      "frame": 11,
+      "interpolation": "linear",
+      "state": {
+        "root": {
+          "position": [
+            -5.4267,
+            70.5467
+          ]
+        },
+        "bones": {
+          "far_arm_hand": {
+            "rotation_deg": 1.2454
+          },
+          "far_arm_l": {
+            "rotation_deg": -81.769
+          },
+          "far_arm_u": {
+            "rotation_deg": -51.796
+          },
+          "far_leg_foot": {
+            "rotation_deg": -2.628
+          },
+          "far_leg_l": {
+            "rotation_deg": 80.2494
+          },
+          "far_leg_u": {
+            "rotation_deg": -82.8714
+          },
+          "head": {
+            "rotation_deg": -14.0
+          },
+          "near_arm_hand": {
+            "rotation_deg": -5.4086
+          },
+          "near_arm_l": {
+            "rotation_deg": -104.1882
+          },
+          "near_arm_u": {
+            "rotation_deg": -25.1137
+          },
+          "near_leg_foot": {
+            "rotation_deg": -58.217
+          },
+          "near_leg_l": {
+            "rotation_deg": 68.909
+          },
+          "near_leg_u": {
+            "rotation_deg": -15.942
+          },
+          "pelvis": {
+            "rotation_deg": 5.25
+          },
+          "torso": {
+            "rotation_deg": 9.75
+          }
+        }
+      }
+    }
+  ]
+}

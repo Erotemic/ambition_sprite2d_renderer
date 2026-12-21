@@ -130,8 +130,8 @@
     <g id="ambition-rig-side-part-hair_shoulder" data-rig-part-def="hair_shoulder" data-rig-bone="head" data-rig-z="45" data-rig-pivot="ambition-rig-side-bind-hair_shoulder" data-rig-bind-angle="0" data-rig-elements="layer7"/>
     <g id="ambition-rig-side-part-near_sleeve" data-rig-part-def="near_sleeve" data-rig-bone="near_arm_u" data-rig-z="50" data-rig-pivot="ambition-rig-side-bind-near_sleeve" data-rig-bind-angle="110.358356" data-rig-elements="part-near-sleeve"/>
     <g id="ambition-rig-side-part-near_arm_u" data-rig-part-def="near_arm_u" data-rig-bone="near_arm_u" data-rig-z="51" data-rig-pivot="ambition-rig-side-bind-near_arm_u" data-rig-bind-angle="110.358356" data-rig-elements="part-near-arm-u"/>
-    <g id="ambition-rig-side-part-near_arm_l" data-rig-part-def="near_arm_l" data-rig-bone="near_arm_l" data-rig-z="52" data-rig-pivot="ambition-rig-side-bind-near_arm_l" data-rig-bind-angle="98.343893" data-rig-elements="part-near-arm-l"/>
-    <g id="ambition-rig-side-part-near_hand" data-rig-part-def="near_hand" data-rig-bone="near_arm_hand" data-rig-z="53" data-rig-pivot="ambition-rig-side-bind-near_hand" data-rig-bind-angle="90.711701" data-rig-elements="part-near-hand"/>
+    <g id="ambition-rig-side-part-near_arm_l" data-rig-part-def="near_arm_l" data-rig-bone="near_arm_l" data-rig-z="65" data-rig-pivot="ambition-rig-side-bind-near_arm_l" data-rig-bind-angle="98.343893" data-rig-elements="part-near-arm-l"/>
+    <g id="ambition-rig-side-part-near_hand" data-rig-part-def="near_hand" data-rig-bone="near_arm_hand" data-rig-z="66" data-rig-pivot="ambition-rig-side-bind-near_hand" data-rig-bind-angle="90.711701" data-rig-elements="part-near-hand"/>
     <g id="ambition-rig-side-part-head" data-rig-part-def="head" data-rig-bone="head" data-rig-z="60" data-rig-pivot="ambition-rig-side-bind-head" data-rig-bind-angle="0" data-rig-elements="part-head"/>
     <g id="ambition-rig-side-part-hair_front" data-rig-part-def="hair_front" data-rig-bone="head" data-rig-z="62" data-rig-pivot="ambition-rig-side-bind-hair_front" data-rig-bind-angle="0" data-rig-elements="part-hair-front"/>
   </g>
