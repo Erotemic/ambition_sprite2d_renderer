@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import math
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 from ..core.draw import blending_draw
 from . import rigdoc
@@ -313,10 +313,28 @@ def poke_polygon(axes, i, extend: float = 1.30, width: float = 13.0,
             (mid[0] - nx * half, mid[1] - ny * half)]
 
 
+def _injector():
+    prop = Image.new("RGBA", (94, 28))
+    d = ImageDraw.Draw(prop)
+    ink = "#142845"
+    d.rectangle((3, 11, 28, 16), "#a7d2e4", ink, 2)
+    d.rounded_rectangle((0, 6, 6, 21), 2, "#ff6468", ink, 2)
+    d.polygon([(61, 11), (93, 14), (61, 17)], ink)
+    d.line((62, 13, 89, 14), "white", 2)
+    d.rectangle((57, 9, 68, 18), "#ffc341", ink, 2)
+    d.rounded_rectangle((19, 5, 60, 22), 4, "#dfffff", ink, 2)
+    d.rectangle((26, 9, 57, 19), "#13caa0")
+    d.line((27, 10, 56, 10), "white", 2)
+    for x in range(30, 57, 6):
+        d.line((x, 16, x, 20), ink, 2)
+    d.rounded_rectangle((15, 0, 21, 27), 2, "#b8d5ed", ink, 2)
+    return prop
+
+
 def draw_poke(images, active=None, extend: float = 1.30, width: float = 13.0,
               waist: float = 0.66, inner: float = 0.10, alpha: int = 190,
               blur: float = 1.0, core_alpha: int = 225, falloff: float = 2.2,
-              window: int = 2, body_rgb=None, core_rgb=None, axes=None):
+              window: int = 2, body_rgb=None, core_rgb=None, axes=None, injector=False):
     """Draw the thrust flash, fading for `window` frames after each live one."""
     live = None if active is None else set(active)
     body_rgb = tuple(body_rgb) if body_rgb else POKE_BODY
@@ -349,6 +367,14 @@ def draw_poke(images, active=None, extend: float = 1.30, width: float = 13.0,
         comp = Image.new("RGBA", base_im.size, (0, 0, 0, 0))
         rigdoc.composite_layer(comp, layer, name="swing")
         rigdoc.composite_canvas(comp, base_im)
+        if injector and axes[i] and 0 < i < len(images) - 1:
+            (x, y), hand = axes[i]
+            angle = math.degrees(math.atan2(hand[1] - y, hand[0] - x))
+            prop = Image.new("RGBA", (comp.width * 2, comp.height * 2))
+            syringe = _injector().resize((188, 56), Image.Resampling.NEAREST)
+            rigdoc.blit_rotated(prop, syringe, (20, 28), (hand[0]*2, hand[1]*2),
+                                angle, part_name="injector")
+            rigdoc.composite_canvas(comp, rigdoc.downsampled_canvas(prop, comp.size))
         out.append(comp)
     return out
 

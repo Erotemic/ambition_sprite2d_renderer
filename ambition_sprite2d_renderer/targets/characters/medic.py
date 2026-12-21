@@ -99,7 +99,7 @@ ACTOR_METADATA = {
             "complete grounded, aerial, special, defensive, capture, pummel and throw vocabulary",
         ],
         "authoring_notes": [
-            "Special mapping: neutral ADRENALINE (`special`), side TOURNIQUET (`shoot`), down FIELD DRESSING (`charge`), up RESCUE LIFT (`fly`), Final Smash CODE (`final_smash`).",
+            "Special mapping: neutral ADRENALINE (`special`), side NEEDLE JAB (`shoot`), down FIELD DRESSING (`charge`), up CHICKEN LIFT (`fly`), Final Smash CODE (`final_smash`).",
             "ADRENALINE and FIELD DRESSING are a PAIR: one spends her margin for tempo, the other puts it back on one knee with both hands busy. Neither publishes a hit volume — the specs carry no `hitbox.active` and name their live frames on the effect's own block.",
             "The gameplay repertoire lives in ambition_content; this target publishes art, rig and authored hit volumes only.",
         ],
