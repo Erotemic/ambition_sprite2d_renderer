@@ -30,13 +30,15 @@ def test_lamp_variants_share_emitter_and_foot():
         box = im.getbbox()
         assert 0 < box[0] < box[2] < im.width
         assert 0 < box[1] < box[3] < im.height
-        assert abs(box[3] - a.LAMP_FOOT_Y * piece.px) <= 2
+        # The 1.3-unit outline extends half its width beyond the base.
+        assert abs(box[3] - (a.LAMP_FOOT_Y + 0.65) * piece.px) <= 1
         images.append(im)
     # The bracket and banner begin below the emitter, never change the glass.
     ppu = a.PIECES['authority_lamp_post'].px
     x, y = round(a.LAMP_X * ppu), round(a.LAMP_GLASS_Y * ppu)
-    region = (x-15, y-15, x+15, y+15)
+    radius = round(7.5 * ppu)
+    region = (x-radius, y-radius, x+radius, y+radius)
     # Canvas downsampling can differ by a rounding unit across frame sizes.
     left, right = [np.asarray(im.crop(region), dtype=int) for im in images]
     assert np.max(np.abs(left - right)) <= 2
-    assert images[0].getpixel((x-8, y))[3] == 255
+    assert images[0].getpixel((x-round(4 * ppu), y))[3] == 255

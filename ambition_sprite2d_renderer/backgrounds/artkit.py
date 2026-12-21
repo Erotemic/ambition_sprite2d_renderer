@@ -269,7 +269,7 @@ class Art:
         noise = self._np_rng(tag).random((self.n, self.n), dtype=np.float32) - 0.5
         layer[:, :, :3] += noise[:, :, None] * amount * 2.0
 
-    def publish(self, layer: np.ndarray, blur: float = 0.0, opaque: bool = False) -> Image.Image:
+    def publish(self, layer: np.ndarray, blur: float = 0.0, opaque: bool = False, *, output_size: int | None = None) -> Image.Image:
         """The layer as the picture to publish. `blur` is in published pixels.
 
         The picture is made small with its colour multiplied by its alpha, so
@@ -283,7 +283,15 @@ class Art:
         rgb = np.clip(layer[:, :, :3], 0.0, 255.0)
         pre = np.dstack([rgb * alpha[:, :, None], alpha])
         k = SUPERSAMPLE
-        small = pre.reshape(self.size, k, self.size, k, 4).mean(axis=(1, 3))
+        side = output_size or self.size
+        if side == self.size:
+            small = pre.reshape(self.size, k, self.size, k, 4).mean(axis=(1, 3))
+        else:
+            # Sample the original paint once. Keep colour premultiplied through the filter.
+            small = np.empty((side, side, 4), dtype=np.float32)
+            for channel in range(4):
+                plane = Image.fromarray(pre[:, :, channel].astype(np.float32, copy=False))
+                small[:, :, channel] = plane.resize((side, side), Image.Resampling.BILINEAR)
         if blur > 0.0:
             small = gaussian(small, blur)
         a = small[:, :, 3:4]
@@ -296,7 +304,7 @@ class Art:
             wide_colour = np.where(wide_a > 1e-3, wide[:, :, :3] / np.maximum(wide_a, 1e-3), mean)
             colour = np.where(a > 4e-3, colour, wide_colour)
         # A pattern of half steps, so the 8 bit picture has no bands.
-        dither = (self._np_rng("publish dither").random((self.size, self.size, 1), dtype=np.float32) - 0.5)
+        dither = (self._np_rng("publish dither").random((side, side, 1), dtype=np.float32) - 0.5)
         out = np.dstack([np.clip(colour + dither, 0, 255), np.clip(a * 255.0 + dither * (0.0 if opaque else 1.0), 0, 255)])
         return Image.fromarray(np.rint(out).astype(np.uint8), "RGBA")
 
