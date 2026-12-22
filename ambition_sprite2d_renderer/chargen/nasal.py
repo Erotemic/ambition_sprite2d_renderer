@@ -7,7 +7,6 @@ the anterior axis, not radially away from the skull. The recessed entrances
 are shaded by the head renderer; they are not through-holes.
 """
 from dataclasses import dataclass
-import math
 
 from .geometry import gauss, lerp, monotone_segment, smoothstep, wrap180
 
@@ -128,37 +127,3 @@ class NasalForm:
         groove = .025*gauss(f,f0,.027)*(gauss(a,wing_a+4.1*w,1.45*w)+gauss(a,-wing_a-4.1*w,1.45*w))
         gate = smoothstep(self.root,self.root+.045,f)*(1.-smoothstep(self.base-.020,self.base,f))
         return self.projection*gate*(dorsum+bulb+wings+column-pit-groove)*(1.-smoothstep(28.,38.,abs(a)))
-
-
-    def ink_contour(self, near_sign=-1., level=.22):
-        """Open U-shaped contour of the actual anterior relief field.
-
-        Trace the outermost crossing of a relative projection threshold
-        along rays from the lobule. Include the nearer bridge, alar base
-        and part of the opposite wing; leave the nasal root open.
-        """
-        result = []
-        cf = self.tip-.018
-        for i in range(73):
-            theta = math.radians(lerp(-150.,106.,i/72.))
-            da = -near_sign*math.sin(theta)*max(24.,24.*self.width)
-            df = math.cos(theta)*.23
-            def value(t):
-                return self.relief(t*da,cf+t*df)-level*self.projection
-            outer = 1.
-            inner = None
-            for j in range(1,33):
-                t = 1.-j/32.
-                if value(t)>=0.:
-                    inner=t
-                    break
-                outer=t
-            if inner is None:
-                continue
-            for _ in range(12):
-                t=(inner+outer)*.5
-                if value(t)>=0.: inner=t
-                else: outer=t
-            t=(inner+outer)*.5
-            result.append((t*da,cf+t*df))
-        return result

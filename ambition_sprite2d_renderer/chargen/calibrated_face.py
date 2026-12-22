@@ -18,6 +18,17 @@ DATA = json.loads((Path(__file__).resolve().parent.parent / 'data' / 'chargen' /
 # Limit retained immutable geometry to a few recipes in long-running authoring sessions.
 _GRIDS = OrderedDict()
 
+#: What each nose kind does to the fitted nose, which is the broad one: factors
+#: of the bridge, tip and wing volumes, then of the width and the height.
+NOSE_KINDS = {
+    'broad': (1., 1., 1., 1., 1.),
+    'straight': (1.45, .95, .72, .90, 1.04),
+    'long': (1.75, 1.12, .62, .82, 1.22),
+    'hooked': (2.60, .86, .66, .84, 1.16),
+    'button': (.35, 1.22, .78, .92, .86),
+    'upturned': (.62, 1.16, .70, .88, .90),
+}
+
 def mix(a,b,t):return a+(b-a)*t
 class CalibratedLoft(Loft):
     """Transient sampled surface, resliced at constant physical height.
@@ -40,11 +51,13 @@ class CalibratedLoft(Loft):
         # Preserve orbital and muzzle volume, attenuate the fixed seams.
         self.features={'eye_opening':.18,'upper_lid':.30,'lower_lid':.30,'eye_socket':.8,'upper_lip':.35,'lower_lip':.35,'mouth_seam':0.,'mouth_corners':.25,'mental_crease':.50,'brow_ridge':1.25,'nose_tip':1.30,'nasal_wings':1.12,'cheekbone':.76,'cheek_fullness':.60,'chin':.55}
         face = fig.spec.face
+        bridge,tip_volume,wings,nose_width,nose_height = NOSE_KINDS[face.nose]
+        self.features.update(nose_bridge=bridge,nose_tip=1.30*tip_volume,nasal_wings=1.12*wings)
         self.opts={'jaw_width':.104+.70*(face.jaw_width-1.),
                    'nose_width':.13+.80*(face.nose_size-1.)+.72*(face.nose_width_scale-1.),
                    'cranial_width':face.head_width-1.}
         self.morph=.65
-        self.face=Face(d);self.shapes=dict(sh);self.shapes['nose_width']*=1+self.opts['nose_width']
+        self.face=Face(d);self.shapes=dict(sh);self.shapes['nose_width']*=(1+self.opts['nose_width'])*nose_width;self.shapes['nose_height']*=nose_height
         key = json.dumps(fig.spec.to_dict(), sort_keys=True) if hasattr(fig.spec, 'to_dict') else repr(fig.spec)
         key = (key, fig.crown, fig.hh)
         if key in _GRIDS:
@@ -129,44 +142,3 @@ class CalibratedNasal:
     def aperture_distance(self,a,f,sign):
         a0,f0,rx,ry=self.opening;u=(sign*((a+180)%360-180)-a0)/rx;v=(f-f0+.003*u)/ry;return u*u+v*v
     def relief(self,a,f):return self.h.nasal_relief((a+180)%360-180,f)
-    def oblique_ink_contour(self, far_sign):
-        """Selective cartoon stroke on the far bridge and lobule.
-
-        The shape is anchored to the measured nasal tip and wing, not to
-        fixed screen coordinates. Keep the near bridge free of ink. The
-        caller clips the stroke against the projected facial surface.
-        """
-        from .geometry import catmull_rom
-        a0, _, _, _ = self.opening
-        length = (self.tip - self.root) / .251
-        knots = [(0.46, -.113), (0.55, -.082), (0.72, -.048),
-                 (0.94, -.015), (0.97, .007), (0.72, .027),
-                 (0.33, .040), (-0.15, .043)]
-        result=[]
-        for i in range(len(knots)-1):
-            p0,p1,p2,p3=knots[max(0,i-1)],knots[i],knots[i+1],knots[min(len(knots)-1,i+2)]
-            for j in range(9):
-                t=j/9
-                a=catmull_rom(p0[0],p1[0],p2[0],p3[0],t)*a0*far_sign
-                f=self.tip+catmull_rom(p0[1],p1[1],p2[1],p3[1],t)*length
-                result.append((a,f))
-        result.append((knots[-1][0]*a0*far_sign,self.tip+knots[-1][1]*length))
-        return result
-
-    def ink_contour(self,near_sign=-1.,level=.22):
-        result=[];cf=self.tip-.01
-        for i in range(73):
-            theta=math.radians(mix(-142.,90.,i/72.));da=-near_sign*math.sin(theta)*30.;df=math.cos(theta)*.25
-            def value(t):return self.relief(t*da,cf+t*df)-level*self.projection
-            outer=1.;inner=None
-            for j in range(1,41):
-                t=1-j/40
-                if value(t)>=0:inner=t;break
-                outer=t
-            if inner is None:continue
-            for _ in range(10):
-                t=(inner+outer)*.5
-                if value(t)>=0:inner=t
-                else:outer=t
-            t=(inner+outer)*.5;result.append((t*da,cf+t*df))
-        return result
