@@ -260,23 +260,86 @@ def flagstone_ledge(c, _):
         lichen(c,x,y,4,m,(x,y))
 
 
+#: The crag's silhouette, clockwise from the ridge road's west end. The road
+#: goes on west over the workshop's yard, so the crag meets the room edge only
+#: above the yard's sky; under that it is undercut and stands clear of it.
+CRAG_WEST = [(0,84),(17,104),(26,131),(49,152),(58,186),(83,207),(91,246),(84,281),
+             (66,309),(60,345),(40,376),(33,411),(12,441),(4,464)]
+CRAG_EAST = [(146,3),(168,22),(178,58),(214,86),(243,96),(258,139),(292,158),(306,204),
+             (347,224),(371,262),(379,309),(415,331),(436,371),(474,397),(495,434),(520,464)]
+
+
 def ridge_buttress(c, _):
-    outline = [(0,432),(0,2),(55,0),(120,15),(152,75),(225,113),(245,162),
-               (262,207),(311,241),(336,300),(384,330),(430,382),(482,432)]
-    facets = [
-        ([(0,0),(70,0),(126,23),(144,100),(83,134),(46,256),(0,260)], .77),
-        ([(114,18),(164,85),(240,145),(271,214),(208,246),(115,222),(83,134)], 1.23),
-        ([(48,238),(119,203),(215,240),(260,306),(225,406),(136,432),(0,432)], .91),
-        ([(267,216),(339,297),(386,337),(482,432),(239,432),(230,363),(273,306)], 1.15),
+    """The crag under the ridge road, in the broad planes of the upland
+    spurs behind it: pale faces to the light, slate in the clefts, moss where
+    a plane lies back, and turf on what juts out."""
+    rng = c.rand("ridge crag", "faces")
+    outline = [(0,2),(52,0),(104,4)] + CRAG_EAST + CRAG_WEST[::-1]
+    slate, dark, pale, moss = (104,117,107), (80,94,92), (150,151,118), (112,130,86)
+    m = c.mask(lambda p: p.poly(outline))
+    c.put(m, slate)
+    planes = [
+        # The brow under the road, and the undercut below it.
+        ([(0,0),(74,0),(58,44),(88,84),(40,108),(0,88)], moss),
+        ([(74,0),(150,0),(168,22),(140,60),(152,104),(88,84),(58,44)], pale),
+        ([(0,84),(40,108),(88,84),(104,146),(76,214),(40,150)], dark),
+        ([(150,0),(178,58),(214,86),(196,132),(152,104),(140,60)], slate),
+        ([(214,86),(258,139),(292,158),(262,196),(220,176),(196,132)], pale),
+        # The middle: one long cleft from the brow to the foot.
+        ([(88,84),(152,104),(196,132),(172,196),(136,222),(104,146)], (118,128,106)),
+        ([(104,146),(136,222),(122,300),(150,372),(96,350),(76,214)], dark),
+        ([(196,132),(220,176),(262,196),(248,262),(196,284),(172,196)], slate),
+        ([(136,222),(172,196),(196,284),(178,352),(150,372),(122,300)], pale),
+        ([(292,158),(306,204),(347,224),(322,286),(248,262),(262,196)], (118,128,106)),
+        # The skirts: two spurs run out east, their tops mossed.
+        ([(347,224),(379,309),(415,331),(372,372),(322,286)], pale),
+        ([(248,262),(322,286),(372,372),(300,392),(238,350),(196,284)], moss),
+        ([(196,284),(238,350),(300,392),(286,470),(196,470),(178,352)], slate),
+        ([(372,372),(415,331),(436,371),(474,397),(520,470),(380,470)], (118,128,106)),
+        ([(300,392),(372,372),(380,470),(286,470)], dark),
+        ([(76,214),(96,350),(60,470),(0,470),(40,376),(60,345),(84,281)], (92,105,98)),
+        ([(96,350),(150,372),(178,352),(196,470),(60,470)], (118,128,106)),
     ]
-    m = rock_surface(c,outline,facets,(112,120,111),"workshop buttress")
-    for y in range(40,419,33):
-        line_segments = [(0,y+48),(122,y+29),(268,y+9),(476,y-20)]
-        c.put(c.mask(lambda p:p.line(line_segments,1.1))*m,(49,57,52),.63)
-        c.put(c.mask(lambda p:p.line([(x,t-1) for x,t in line_segments],1.1))*m,(159,154,130),.57)
-    for i, (x,y,r) in enumerate(((44,80,13),(80,181,17),(136,170,12),(149,307,27),
-                                 (219,222,19),(284,304,16),(336,367,20),(399,397,18))):
-        lichen(c,x,y,r,m,i)
+    for pts, col in planes:
+        face = c.mask(lambda p: p.poly(pts)) * m
+        c.put(face, col)
+        # One edge to the light, and a few beds that dip east across it.
+        cx, cy = sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+        c.put(c.mask(lambda p: p.poly([(cx+(x-cx)*.72+5, cy+(y-cy)*.72+7) for x, y in pts])) * face, scale(col, .93), .4)
+        for _k in range(2):
+            x0, y0, run = cx + rng.uniform(-38, 10), cy + rng.uniform(-30, 34), rng.uniform(26, 58)
+            bed = [(x0, y0), (x0 + run * .5, y0 + run * .10 + rng.uniform(-3, 3)), (x0 + run, y0 + run * .30)]
+            c.put(c.mask(lambda p: p.line(bed, 1.5)) * face, scale(col, .66), .8)
+        for _k in range(3):
+            x, y = cx + rng.uniform(-34, 34), cy + rng.uniform(-30, 30)
+            c.put(c.mask(lambda p: p.poly([(x-5, y), (x-1, y-3), (x+5, y-1), (x+3, y+2)])) * face, scale(col, 1.17 if _k else .76))
+    for pts in ([(88,84),(104,146),(76,214),(96,350)], [(152,104),(196,132),(172,196),(196,284),(178,352),(196,464)],
+                [(262,196),(248,262),(322,286),(372,372),(380,464)], [(136,222),(122,300),(150,372)]):
+        c.put(c.mask(lambda p: p.line(pts, 2.6)) * m, (60,71,67), .85)
+    c.tone(m * (c.noise(("ridge crag", "grain"), 31, 24, 3) - .5), .10)
+
+    # The west flank turns from the light; the east edge catches it.
+    c.put(c.mask(lambda p: p.line(CRAG_WEST, 26)) * m, (48,59,58), .34)
+    c.put(c.mask(lambda p: p.line(CRAG_WEST, 3)) * m, (44,53,50), .8)
+    c.put(c.mask(lambda p: p.line(CRAG_EAST, 5)) * m, (190,186,146), .5)
+
+    # Turf: the road's edge, and the beds that jut from the east face.
+    def turf(points, drop):
+        for off, width, col in ((drop, drop * 1.7, (63,86,50)), (drop * .45, drop * 1.2, (98,133,62)), (0, drop * .5, (160,176,86))):
+            c.put(c.mask(lambda p: p.line([(x, y + off) for x, y in points], width)) * m, col)
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            for _k in range(max(2, int(abs(x1 - x0) / 7))):
+                t = rng.uniform(0, 1)
+                x, y = x0 + t * (x1 - x0), y0 + t * (y1 - y0)
+                c.put(c.mask(lambda p: p.ellipse(x, y + drop * rng.uniform(.4, 1.3), 6, 5)) * m, (112,145,66), .9)
+
+    turf([(0,3),(52,1),(104,5),(146,4),(168,22)], 11)
+    for a, b in ((3, 5), (6, 7), (8, 10), (11, 13), (14, 16)):
+        turf(CRAG_EAST[a:b], 7)
+    # Its foot stands in grass.
+    for x in range(8, 516, 9):
+        h = rng.uniform(5, 13)
+        c.put(c.mask(lambda p: p.poly([(x-5,464),(x+rng.uniform(-3,3),464-h),(x+5,464)])), (92,128,60))
 
 
 WOOD = (99,65,43)
@@ -758,6 +821,30 @@ def turf_shelf(c, _):
             oval(c, x+(-3 if i%2 else 1), 14+i, 2.8, 2, (112,139,62))
 
 
+def yard_ground(c, _):
+    """The workshop yard's earth under turf: the `hobford` terrain skin the
+    lane outside is laid with, over a room whose own skin is the barn's
+    boards. The skin repeats each 64 units from the room's corner, and the two
+    rooms stand on that grid in the world, so the ground runs on unbroken: the
+    frame's left edge is at a multiple of 64 and its surface (y 0) at 32 past one."""
+    import numpy as np
+
+    from ...terrain import skins
+
+    skin = next(s for s in skins.SKINS if s.key == "hobford")
+
+    def lay(picture, x0, y0, over):
+        """Repeat `picture` (2 pixels to the unit) from (x0, y0) over a mask."""
+        tile = np.asarray(picture.convert("RGBA"), np.float32)
+        rows = np.floor((c.y - y0) * 2).astype(int) % tile.shape[0]
+        cols = np.floor((c.x - x0) * 2).astype(int) % tile.shape[1]
+        texel = tile[rows, cols]
+        c.paint(over * texel[:, :, 3] / 255.0, texel[:, :, :3])
+
+    lay(skins.fill(skin), 0, -32, c.mask(box(0, 0, 576, 96)))
+    lay(skins.cap(skin), 0, -4, c.mask(box(0, -4, 576, 16)))
+
+
 def slate_rim(c, _):
     """Join long shelves at a vertical joint in the rock."""
     foot = [(0,31),(38,32),(42,42),(69,39),(82,50),(151,57),(177,42),
@@ -842,6 +929,7 @@ def watch_tower(c, _):
 
 PIECES = {
     "fantasy_slate_rim": Piece((0, 0, 512, 64), slate_rim, px=2),
+    "fantasy_workshop_yard_ground": Piece((0, -4, 576, 96), yard_ground, px=2),
     "fantasy_turf_shelf": Piece((0, 0, 160, 48), turf_shelf, px=2),
     "fantasy_fell_bank": Piece((0, 0, 768, 432), fell_bank, px=2),
     "fantasy_watch_tower": Piece((0, 0, 136, 320), watch_tower, px=2),
@@ -851,7 +939,7 @@ PIECES = {
     "fantasy_workshop_yard_gate": Piece((0, 0, 44, 96), yard_gate, px=2),
     "fantasy_rye_grass": Piece((0, 0, 48, 54), rye_grass, px=2, sever_parts=10, sever_anchors=layer_anchors(rye_parts)),
     "fantasy_moor_sedge": Piece((0, 0, 56, 30), moor_sedge, px=2, sever_parts=14, sever_anchors=layer_anchors(sedge_parts)),
-    "fantasy_ridge_buttress": Piece((0, 0, 486, 432), ridge_buttress, px=1),
+    "fantasy_ridge_buttress": Piece((0, 0, 522, 464), ridge_buttress, px=2),
     "fantasy_flagstone_ledge": Piece((0, 0, 146, 26), flagstone_ledge, px=2),
     "fantasy_joinery_walk": Piece((0, 0, 192, 18), joinery_walk, px=2),
     "fantasy_interior_bay": Piece((0, 0, 192, 304), interior_bay, px=1.5),
