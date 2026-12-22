@@ -51,7 +51,7 @@ SPECS = Path(__file__).resolve().parents[2] / "data" / "townsfolk"
 #: The fields of a resident's ``game`` section (the module docstring, and
 #: the actor metadata, ``action_set``, ``traits`` and ``jump``; ``concept``
 #: and ``identity_kind`` describe it to the art inspector).
-GAME_FIELDS = frozenset({"character_id", "description", "rows", "extra_rows", "grip", "gear", "frame_bottom_padding",
+GAME_FIELDS = frozenset({"character_id", "description", "rows", "extra_rows", "grip", "gear", "head", "frame_bottom_padding",
                          "action_set", "traits", "jump", "concept", "identity_kind"})
 
 
@@ -63,7 +63,7 @@ def check_game(path: Path, data: dict) -> None:
     from ambition_sprite2d_renderer.chargen.motion import GRIPS, WEAPON_VARIANT_GRIPS
     from ambition_sprite2d_renderer.chargen.spec import SCHEMA
 
-    from ._townsfolk_gear import GEAR
+    from ._townsfolk_gear import GEAR, HEADS
 
     problems = []
     if data.get("schema", SCHEMA) != SCHEMA:
@@ -91,6 +91,8 @@ def check_game(path: Path, data: dict) -> None:
         if supported is not None and grip not in supported:
             problems.append(f"game rows: {row!r} needs one of these grips: {', '.join(supported)}; got {grip!r}")
     problems += [f"game.gear: {name!r} is not one of {', '.join(sorted(GEAR))}" for name in game.get("gear", []) if name not in GEAR]
+    if game.get("head") is not None and game["head"] not in HEADS:
+        problems.append(f"game.head: {game['head']!r} is not one of {', '.join(sorted(HEADS))}")
     padding = game.get("frame_bottom_padding", 0)
     if not isinstance(padding, int) or padding < 0:
         problems.append(f"game.frame_bottom_padding: {padding!r} is not a whole number of pixels >= 0")
@@ -156,9 +158,9 @@ _WRITTEN: Dict[Tuple[Path, str], Tuple[dict, dict]] = {}
 def _resident_rig_options(game: dict):
     from ambition_sprite2d_renderer.chargen import extras
 
-    from ._townsfolk_gear import gear_parts
+    from ._townsfolk_gear import HEADS, gear_parts
 
-    with extras.using(*gear_parts(game.get("gear", []))):
+    with extras.using(*gear_parts(game.get("gear", [])), head=HEADS.get(game.get("head"))):
         yield {"grip": game.get("grip", "blade"), "frame_bottom_padding": game.get("frame_bottom_padding", 0)}
 
 
@@ -225,6 +227,7 @@ RECIPE_CODE = (Path(__file__), Path(__file__).with_name("_townsfolk_gear.py"),
                Path(__file__).parent.parent / "_authority_insignia.py",
                Path(__file__).with_name("_band_agents_gear.py"),
                Path(__file__).with_name("_band_instruments.py"),
+               Path(__file__).with_name("_quine_gear.py"),
                Path(__file__).with_name("_authority_gear.py"))
 
 
