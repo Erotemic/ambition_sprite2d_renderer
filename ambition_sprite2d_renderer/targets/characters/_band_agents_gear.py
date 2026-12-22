@@ -14,8 +14,8 @@ makes each of them that agent, in 3D, in every view (``chargen.extras``):
 * Geppetto, the Orchestrator: a wide-brimmed plum hat with a magenta band and
   a gold gear on it, a magenta collar, gears on his coat, a plum mantle
   behind, and a conductor's baton in his right fist (``prop.baton``);
-* Clause, the Analyst: a crown of orange petal fins round the back of his
-  head, a cream poncho with orange edges and his starburst on it;
+* Clause, the Analyst, has his own module (``_clause_gear.py``); he shares
+  the eyes with the others;
 * Wren, the Generalist: a purple hood (the sheet's Field Agent) and a wrench
   in her right fist (the sheet's Engineer, ``prop.wrench``); Jon,
   2026-11-13: the wide hat and the fan were too much.
@@ -59,8 +59,8 @@ class Look:
 
 GEPPETTO = Look(visor="#221b2c", eye="#ffd27a", glow="#ff9ad8", cream="#f0e4cc", accent="#d23d7e", accent_dark="#5b3470",
                 metal="#e0b44a")
-CLAUSE = Look(visor="#1e1b22", eye="#ffb057", glow="#ff8a3c", cream="#f2e8d8", accent="#e2763c", accent_dark="#41394a",
-              metal="#f0a868")
+CLAUSE = Look(visor="#f8ecd9", eye="#ee7a24", glow="#ff8a3c", cream="#f7ead4", accent="#ea6f2c", accent_dark="#4b4062",
+              metal="#e9b23c")
 WREN = Look(visor="#1f1b2a", eye="#ffd36a", glow="#ffc65a", cream="#f2e8d4", accent="#7a52c0", accent_dark="#3e2f63",
             metal="#b9c0cc")
 
@@ -186,7 +186,7 @@ def _eye_on_visor(ctx: Ctx, side: float, shape: Sequence[Point], size: float, ga
     return out
 
 
-def eye_parts(ctx: Ctx, look: Look) -> List[Part]:
+def eye_parts(ctx: Ctx, look: Look, *, shape: Callable[[str, float], List[Point]] = _eye_shape, halo: bool = True) -> List[Part]:
     """The glowing eyes, one part per face on that face's eye channel (the
     neutral face's is shown by default), and the blink."""
     fig = ctx.fig
@@ -195,16 +195,16 @@ def eye_parts(ctx: Ctx, look: Look) -> List[Part]:
     for face in FACES:
         pt = ctx.new()
         for side in (-1.0, 1.0):
-            pts = _eye_on_visor(ctx, side, _eye_shape(face, side), size, _gaze(face))
+            pts = _eye_on_visor(ctx, side, shape(face, side), size, _gaze(face))
             if len(pts) < 3:
                 continue
             cx = sum(p[0] for p in pts) / len(pts)
             cy = sum(p[1] for p in pts) / len(pts)
-            halo = [(cx + (x - cx) * 1.55, cy + (y - cy) * 1.4) for x, y in pts]
-            pt.flat([halo], look.glow, opacity=0.35)
+            if halo:
+                pt.flat([[(cx + (x - cx) * 1.55, cy + (y - cy) * 1.4) for x, y in pts]], look.glow, opacity=0.35)
             pt.flat([pts], look.eye)
             core = [(cx + (x - cx) * 0.45, cy + (y - cy) * 0.6) for x, y in pts]
-            pt.flat([core], light(look.eye, 0.7))
+            pt.flat([core], light(look.eye, 0.7 if halo else 0.35))
         if pt.els:
             out.append(Part(f"agent_{eyes_part(face)}", "head", 55.6, pt.els, f"Visor Eyes - {face}", eyes_part(face) + "_vis",
                             1 if face == "neutral" else 0))
@@ -388,109 +388,6 @@ def geppetto_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             + earpiece_parts(ctx, look)
             + mantle_parts(ctx, look, color=look.accent_dark, lining=look.accent, hem_f=0.86, name="geppetto_mantle", label="Mantle")
             + _with_zmap(baton_parts(ctx, look), zmap, "near_arm_hand", -0.2))
-
-
-# ---- Clause -----------------------------------------------------------------------------------------
-
-#: His petal fins: how many, the fan's spread either side of straight up
-#: (degrees), and their length and width as parts of the head's height.
-FINS = 9
-FIN_SPREAD = 84.0
-FIN_LEN = 0.62
-FIN_W = 0.2
-
-
-def crown_parts(ctx: Ctx, look: Look) -> List[Part]:
-    """A crown of orange petal fins in a fan round the back of his head,
-    each fin a blunt blade, darker at its root; they lean back so the fan
-    shows from the side too."""
-    fig = ctx.fig
-    hh = fig.hh
-    c = (0.0, fig.fy(0.48), -0.12 * hh)
-    r0 = 0.4 * hh
-    pt_back = ctx.new()
-    pt_front = ctx.new()
-    fins = []
-    # The fins stand on a cone round an axis that points up and back from
-    # the head: from the front they ring the head, from the side they fan
-    # out behind it, as the sheet draws them in both.
-    axis = norm3((0.0, -0.5, -0.87))
-    up = norm3((0.0, -0.87, 0.5))
-    cone = math.radians(62.0)
-    for i in range(FINS):
-        th = math.radians(-FIN_SPREAD - 14.0 + 2.0 * (FIN_SPREAD + 14.0) * i / (FINS - 1))
-        radial = tuple(math.cos(th) * up[j] + math.sin(th) * (1.0, 0.0, 0.0)[j] for j in range(3))
-        d = norm3(tuple(math.cos(cone) * axis[j] + math.sin(cone) * radial[j] for j in range(3)))
-        side = norm3((d[1] * axis[2] - d[2] * axis[1], d[2] * axis[0] - d[0] * axis[2], d[0] * axis[1] - d[1] * axis[0]))
-        length = FIN_LEN * hh * (1.0 - 0.12 * abs(math.sin(th)))
-        w = FIN_W * hh * 0.5
-
-        def P(s: float, t: float) -> Vec3:
-            return (c[0] + d[0] * s + side[0] * t, c[1] + d[1] * s + side[1] * t, c[2] + d[2] * s + side[2] * t)
-
-        quad = [P(r0, -w * 0.8), P(r0 + length, -w), P(r0 + length + 0.04 * hh, 0.0), P(r0 + length, w), P(r0, w * 0.8)]
-        root = [P(r0, -w * 0.8), P(r0 + length * 0.35, -w * 0.9), P(r0 + length * 0.35, w * 0.9), P(r0, w * 0.8)]
-        depth = sum(ctx.view.depth(q) for q in quad) / len(quad)
-        fins.append((depth, quad, root))
-    for depth, quad, root in sorted(fins, key=lambda f: f[0]):
-        pt = pt_front if depth > ctx.view.depth(c) + 0.05 * hh else pt_back
-        pt.region([[ctx.p(q) for q in quad]], look.accent)
-        pt.flat([[ctx.p(q) for q in root]], shade(look.accent, 0.3))
-    out = []
-    if pt_back.els:
-        out.append(Part("clause_crown_back", "head", 1.5, pt_back.els, "Crown of Fins (behind)"))
-    if pt_front.els:
-        out.append(Part("clause_crown_front", "head", 56.0, pt_front.els, "Crown of Fins (in front)"))
-    return out
-
-
-def poncho_parts(ctx: Ctx, look: Look) -> List[Part]:
-    """A cream poncho over his chassis, to the hips at the sides and longer
-    at the front and back in two points, its edges orange, with his
-    starburst on his left breast."""
-    fig = ctx.fig
-    hem = lerp(fig.y_sh, 0.0, 0.62)
-    loft = _drape(fig, top=fig.y_nb + 1.0, hem=hem, flare=16.0 * fig.k, back=6.0 * fig.k, front=6.0 * fig.k)
-
-    def m(alpha: float, y: float) -> float:
-        u = (y - loft.top) / (loft.bottom - loft.top)
-        # Cut on a slant, as the sheet's poncho: short at his left front, a
-        # long point at his right front and a longer one down his back.
-        a = math.radians(alpha)
-        front = max(0.0, math.cos(a + math.radians(40.0))) ** 1.6
-        back = max(0.0, -math.cos(a + math.radians(15.0))) ** 1.4
-        reach = 0.42 + 0.33 * front + 0.55 * back
-        return reach - u
-
-    pt = ctx.new()
-    polys = loft_region(ctx.view, loft, loft.top, loft.bottom, m, step=0.5)
-    if not polys:
-        return []
-    pt.region(polys, look.cream)
-
-    def edge(alpha: float, y: float) -> float:
-        return min(m(alpha, y), 0.06 - m(alpha, y) + 0.0)
-
-    pt.flat(loft_region(ctx.view, loft, loft.top, loft.bottom, lambda a, y: 0.06 - abs(m(a, y) - 0.03), step=0.4), look.accent)
-    # The starburst on his left breast.
-    a0 = 30.0
-    if ctx.view.facing(a0) > 0.2:
-        cy = lerp(fig.y_sh, fig.y_belt, 0.32)
-        cpt = loft.point(a0, cy, 0.3)
-        x, y = ctx.p(cpt)
-        r = 4.6 * fig.k
-        sx = max(0.35, ctx.view.facing(a0))
-        for i in range(4):
-            t = math.radians(i * 45.0 + 10.0)
-            pt.line([(x - r * math.cos(t) * sx, y - r * math.sin(t)), (x + r * math.cos(t) * sx, y + r * math.sin(t))], look.accent,
-                    0.9 * fig.k, smooth=False, fixed=True)
-    z = 34.0 if ctx.view.c > -0.25 else 34.0
-    return [Part("clause_poncho", "torso", z, pt.els, "Poncho")]
-
-
-def clause_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
-    look = CLAUSE
-    return visor_parts(ctx, look) + eye_parts(ctx, look) + earpiece_parts(ctx, look) + crown_parts(ctx, look) + poncho_parts(ctx, look)
 
 
 # ---- Wren -------------------------------------------------------------------------------------------
