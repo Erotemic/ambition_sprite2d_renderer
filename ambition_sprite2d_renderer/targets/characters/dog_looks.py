@@ -1,6 +1,7 @@
 """Publish dog coats and removable boots on the original leg and paw joints."""
 
 from copy import deepcopy
+from functools import partial
 from math import atan2, degrees
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -203,7 +204,7 @@ def entry(coat, base, metadata, booties):
             def dress(source):
                 return dressed_rig(source, directory, coat, booties)
 
-            if base in (evil_attack_hound, charley_beagle_svg):
+            if base is evil_attack_hound:
                 return base.publish(
                     target, dress(RigDocument.load(base.RIG_PATH)), actor, out_dir
                 )
@@ -223,8 +224,11 @@ TARGETS = {
         dog_roadie,
         dog_bezoar,
         evil_attack_hound,
-        charley_beagle_svg,
     )
+}
+TARGETS[charley_beagle_svg.TARGET_NAME + "_booties"] = {
+    "render": partial(charley_beagle_svg.render, booties=True),
+    "actor_metadata": charley_beagle_svg.BOOT_METADATA,
 }
 for coat, (base, name, description, _) in COATS.items():
     metadata = _house_dog.actor_metadata(
