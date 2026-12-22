@@ -101,3 +101,21 @@ def test_nose_shape_and_size_controls_keep_the_rest_of_the_head_fixed():
     a,b = _nasal_form(small),_nasal_form(large)
     assert b.projection > a.projection
     assert b.opening[2] > a.opening[2]
+
+
+def test_every_nose_kind_shapes_the_calibrated_face():
+    """The fitted face reads ``face.nose``: no two kinds give one profile."""
+    from ambition_sprite2d_renderer.chargen.calibrated_face import NOSE_KINDS
+    from ambition_sprite2d_renderer.chargen.spec import NOSES
+
+    assert set(NOSE_KINDS) == set(NOSES)
+    profiles = {}
+    for kind in NOSES:
+        fig = build(generate("average_male", 7, {"face": {
+            "construction": "smooth", "surface_model": "calibrated_v2", "nose": kind}}))
+        tip = fig.face["nose_tip_f"]
+        profiles[kind] = [fig.head.nasal_relief(0., tip + d) for d in (-.12, -.08, -.04, 0.)]
+    kinds = list(profiles)
+    for i, a in enumerate(kinds):
+        for b in kinds[i + 1:]:
+            assert max(abs(x - y) for x, y in zip(profiles[a], profiles[b])) > .002, (a, b)

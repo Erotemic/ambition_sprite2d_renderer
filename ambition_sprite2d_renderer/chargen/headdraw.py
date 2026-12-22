@@ -996,43 +996,93 @@ def _smooth_nose(ctx: Ctx, pt: Paint) -> None:
     _nasal_contour_ink(ctx,pt,nasal)
 
 
-def _nasal_contour_ink(ctx: Ctx, pt: Paint, nasal: NasalForm) -> None:
-    """Project the relief boundary, not a view-specific nose symbol.
+def _nasal_silhouette(ctx: Ctx, side: float, top: float, bottom: float) -> List[Point]:
+    """The far edge of the nose on the screen, from height ``top`` down.
 
-    Exterior head ink already describes the profile. Clip the interior
-    contour against the pitched head surface, eyes and silhouette.
+    At each height it is the surface point that covers the far cheek: the
+    outermost point before the surface turns back behind the nose. The line
+    starts at the first height from which the nose covers the cheek all the
+    way to the tip.
     """
     fig, view = ctx.fig, ctx.view
-    strength=fig.spec.face.nose_contour
-    if strength<=0. or view.c<.24:
-        return
-    from .face_visibility import visibility_for
-    occ=visibility_for(ctx)
-    near=-1. if view.s>=0. else 1.
-    runs=[]; current=[]
-    # At three quarters put the longer bridge stroke on the far side.
-    # Frontal ink stays delicate; depth clipping still governs visibility.
-    primary = -near if abs(view.s) >= .20 else near
-    contour = (nasal.oblique_ink_contour(primary)
-               if abs(view.s) >= .20 and hasattr(nasal, "oblique_ink_contour")
-               else nasal.ink_contour(primary))
-    for a,f in contour:
-        y=fig.fy(f)
-        p=fig.head.point(a,y)
-        x,py=view.project(p)
-        ring=[view.project(q)[0] for _,q in fig.head.ring(y,144)]
-        if (f<fig.face['eye_f']+.024 or min(x-min(ring),max(ring)-x)<.009*fig.hh
-                or not occ.visible((x,py,view.depth(p)))):
-            if len(current)>1: runs.append(current)
-            current=[]
+    points = []
+    steps = 26
+    for i in range(steps + 1):
+        f = lerp(top, bottom, i / steps)
+        y = fig.fy(f)
+        best = None
+        for k in range(29):
+            x, py = view.project(fig.head.point(side * k, y))
+            reach = side * x if view.s >= 0. else -side * x
+            if best is None or reach > best[0]:
+                best = (reach, (x, py))
+            elif reach < best[0] - .0015 * fig.hh:
+                break
         else:
-            current.append((x,py))
-    if len(current)>1: runs.append(current)
-    for run in runs:
-        if sum(math.dist(a,b) for a,b in zip(run,run[1:]))>.018*fig.hh:
-            weight=fig.spec.face.nose_ink_weight
-            ink=mix(INK,"#141017",min(1.,max(0.,weight-1.)))
-            pt.line(run,ink,FINE*(.37+.60*strength)*weight,smooth=False)
+            # No turn back: the cheek continues the nose here.
+            if i < steps * .7:
+                points.clear()
+            continue
+        points.append(best[1])
+    return points
+
+
+def _eased(points: Sequence[Point], passes: int = 14) -> List[Point]:
+    """Round the corners of a polyline and keep its ends."""
+    out = list(points)
+    for _ in range(passes):
+        out = [out[0], *(((a[0] + 2 * b[0] + c[0]) / 4, (a[1] + 2 * b[1] + c[1]) / 4) for a, b, c in zip(out, out[1:], out[2:])), out[-1]]
+    return out
+
+
+def _nasal_contour_ink(ctx: Ctx, pt: Paint, nasal: NasalForm) -> None:
+    """One drawn line for the nose, from the modelled surface.
+
+    Turned heads: the bridge fades in, the line rounds the tip where the nose
+    covers the far cheek, passes under the nostrils and ends in the near
+    wing. A front view has no far edge, so only the underside is drawn, wing
+    to wing. In profile the head's own outline is the nose.
+    """
+    fig, view = ctx.fig, ctx.view
+    face = fig.spec.face
+    strength = face.nose_contour
+    if strength <= 0. or view.c < .24:
+        return
+    weight = face.nose_ink_weight
+    ink = mix(style().ink, "#141017", .35 * min(1., max(0., weight - 1.)))
+    width = 1.05 * FINE * style().fine * (.37 + .60 * strength) * weight
+    a0, f0, rx, ry = nasal.opening
+    wing = a0 + rx + 1.9 * fig.face['nose_width']
+    at = lambda a, f: view.project(fig.head.point(a, fig.fy(f)))
+
+    def near_wing(sign):
+        return [at(sign * a, f) for a, f in ((a0 + .3 * rx, f0 + 1.25 * ry), (a0 + rx, f0 + .9 * ry), (wing, f0 - .1 * ry), (wing + .4, f0 - .016), (wing - .9, f0 - .028))]
+
+    if abs(view.s) < .20:
+        under = [at(a, f) for a, f in ((-.55 * a0, f0 + 1.3 * ry), (0., f0 + 1.3 * ry + .010), (.55 * a0, f0 + 1.3 * ry))]
+        line = near_wing(-1.)[::-1] + under + near_wing(1.)
+        _tapered_contour(pt, _eased(_dense(line)), ink, .46 * width, root=.3, tip=.3)
+        return
+    side = 1. if view.s >= 0. else -1.
+    # The line starts below the eye, so it never crosses the far one.
+    low_eye = fig.face['eye_f'] + .034
+    tip = fig.face['nose_tip_f']
+    top = max(low_eye, lerp(tip - .012, fig.face['brow_f'], face.nose_bridge_ink))
+    edge = _nasal_silhouette(ctx, side, top, tip + .020)
+    under = [at(side * a, f) for a, f in ((.62 * a0, f0 + 1.1 * ry), (0., f0 + 1.3 * ry + .007))]
+    near = [at(-side * .55 * a0, f0 + 1.3 * ry)]
+    _tapered_contour(pt, _eased(_dense(edge + under + near)), ink, width, root=.45, tip=.16)
+    # The near wing is a softer line of its own: it is a fold, not an edge.
+    if view.facing(-side * wing) > .1:
+        _tapered_contour(pt, _eased(_dense(near_wing(-side)[1:])), ink, .62 * width, root=.35, tip=.35)
+
+
+def _dense(points: Sequence[Point], step: int = 6) -> List[Point]:
+    """Each span of a polyline cut into ``step`` equal parts."""
+    out = [points[0]]
+    for a, b in zip(points, points[1:]):
+        out += [(lerp(a[0], b[0], i / step), lerp(a[1], b[1], i / step)) for i in range(1, step + 1)]
+    return out
 
 
 def _human_face_planes(ctx: Ctx, pt: Paint) -> None:

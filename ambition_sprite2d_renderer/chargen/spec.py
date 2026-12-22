@@ -263,6 +263,8 @@ class Face:
     nose_contour: float = 0.8
     #: Independent weight of the dark nasal contour.
     nose_ink_weight: float = 1.0
+    #: How far up the bridge the nose line goes: 0 stops at the tip, 1 is the brow.
+    nose_bridge_ink: float = 0.55
     #: Weight and contrast of the animated mouth seam.
     mouth_ink_weight: float = 1.0
     #: Rear cranial depth, independent of facial projection.
@@ -810,6 +812,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("face", "nose_tip_roundness"): 0.0,
     ("face", "nose_contour"): 0.8,
     ("face", "nose_ink_weight"): 1.0,
+    ("face", "nose_bridge_ink"): 0.55,
     ("face", "mouth_ink_weight"): 1.0,
     ("face", "cranium_back"): 1.0,
     ("face", "forehead_height"): 0.0,
@@ -955,6 +958,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "face.nose_tip_roundness": (0.0, 1.0),
     "face.nose_contour": (0.0, 1.0),
     "face.nose_ink_weight": (0.5, 2.5),
+    "face.nose_bridge_ink": (0.0, 1.0),
     "face.mouth_ink_weight": (0.5, 2.5),
     "face.cranium_back": (0.8, 1.2),
     "face.nose_blush": (0.0, 1.0),

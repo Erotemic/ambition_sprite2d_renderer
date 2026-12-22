@@ -7,9 +7,7 @@ drawing of his own (``quine_freddy.py``).
 
 * Brian Maybe: a guitar made from a brick fireplace, stars on the waistcoat;
 * Roger Tailor Series: a tape measure round the neck, pins in the waistcoat;
-* John Beacon: a stage spotlight for a head (``HEADS``);
-* Maclaurin, the drum technician: a roll of floor tape on the belt and a
-  zero on the jumper.
+* John Beacon: a stage spotlight for a head (``HEADS``).
 
 Units are the figure's: centimetres, ``x`` to the body's left, ``y`` down,
 ``z`` forward.
@@ -120,35 +118,6 @@ def waistcoat_pins(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
     return [Part("quine_pins", "torso", 35.2, pt.els, "Glass-headed pins")] if pt.els else []
 
 
-# ---- Maclaurin ---------------------------------------------------------------------------------------
-
-
-def floor_tape(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
-    """A roll of white floor tape that hangs from the belt at the right hip."""
-    fig, k = ctx.fig, ctx.fig.k
-    if not visible(ctx, -62.0, -0.1):
-        return []
-    x, y = ctx.p(fig.torso.point(-62.0, fig.y_belt, 3.5 * k))
-    pt = ctx.new()
-    pt.line([(x, y - 1.0 * k), (x, y + 5.0 * k)], "#2b2d33", 1.2 * k, smooth=False, fixed=True)
-    pt.region([_circle(x, y + 9.0 * k, 5.4 * k)], "#f1efe6", outline=FINE * 0.8)
-    pt.region([_circle(x, y + 9.0 * k, 2.7 * k)], "#8a6a45", outline=FINE * 0.6)
-    pt.flat([_circle(x, y + 9.0 * k, 1.7 * k)], "#33291f")
-    return [Part("quine_floor_tape", "pelvis", 37.0, pt.els, "Roll of floor tape")]
-
-
-def jersey_zero(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
-    """A large stitched zero on the chest of the jumper."""
-    fig, k = ctx.fig, ctx.fig.k
-    shell = fig.torso.shell(2.4 * k)
-    yc = fig.y_sh + 0.56 * (fig.y_belt - fig.y_sh)
-    ring = [(17.0 * math.sin(t), yc - 7.0 * k * math.cos(t)) for t in (i * math.tau / 28 for i in range(29))]
-    pt = ctx.new()
-    for run in surface_line(ctx, shell, ring, out=0.3, thresh=0.1):
-        pt.line(run, "#f1efe6", 1.8 * k, smooth=False, fixed=True)
-    return [Part("quine_jersey_zero", "torso", 35.0, pt.els, "Stitched zero")] if pt.els else []
-
-
 # ---- John Beacon -------------------------------------------------------------------------------------
 
 LAMP, LAMP_DARK, GLOW, HOT = "#3d4552", "#262c36", "#ffe48a", "#fffbe6"
@@ -242,7 +211,7 @@ def beacon_bass(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
 #: Gear names, for ``game.gear``.
 GEAR = {
     "fireplace_guitar": fireplace_guitar, "star_chart": star_chart, "tape_measure": tape_measure,
-    "waistcoat_pins": waistcoat_pins, "floor_tape": floor_tape, "jersey_zero": jersey_zero, "beacon_bass": beacon_bass,
+    "waistcoat_pins": waistcoat_pins, "beacon_bass": beacon_bass,
 }
 #: Head names, for ``game.head``.
 HEADS = {"spotlight": beacon_head}
