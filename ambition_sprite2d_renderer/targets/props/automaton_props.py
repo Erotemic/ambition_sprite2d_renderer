@@ -35,7 +35,8 @@ import numpy as np
 
 from ..characters import _art_cast_kit as K
 from ._district_props import Piece, targets
-from ._town_kit import box, mix, scale
+from ._finish import bump, contour, relief, solid
+from ._town_kit import Canvas, box, mix, scale
 from .art_props import _publisher
 from .castle_godwin import lettering
 
@@ -598,18 +599,67 @@ TARGETS["automaton_glider_lift"] = _publisher(
     {"top": ((LIFT_SPAN[0] + LIFT_SPAN[1]) / 2.0, LIFT_TOP)}, "Scenery", ["prop", "platform", "automaton"])
 
 def tape_carriage(_anim, _index, _count):
-    """Draw the carriage deck above the rollers and the read lamps."""
-    f = K.Frame((304, 96))
-    f.poly([(8, 18), (296, 18), (282, 54), (22, 54)], IRON + (255,))
-    f.poly([(8, 18), (296, 18), (296, 26), (8, 26)], BRASS_LIGHT + (255,))
-    f.poly([(34, 29), (270, 29), (265, 47), (39, 47)], STEEL + (255,))
-    for x in (42, 262):
-        f.dot(x, 70, 18, IRON + (255,))
-        f.dot(x, 70, 12, BRASS_DARK + (255,))
-        f.dot(x, 70, 4, STEEL_LIGHT + (255,))
-    for x, colour in ((136, LIME), (152, AMBER), (168, CELL)):
-        f.dot(x, 38, 5, colour + (255,))
-    return f.finish(outline=IRON + (255,), width=1.0, glow_blur=2.0)
+    """The machine's read head, big enough to ride: a brass deck on a riveted
+    chassis, a glass over its gear train, three state lamps, the head itself
+    hanging between two spoked, flanged wheels."""
+    c = Canvas("automaton_tape_carriage", 304, 96, ppu=1)
+    ink = (34, 28, 48)
+    metal = (104, 94, 136)
+    # The axle beam and the wheels, behind the chassis.
+    for x in (46, 258):
+        for r, tone in ((23, ink), (21.6, scale(STEEL, .8)), (17.6, ink), (16.6, (66, 58, 88))):
+            c.put(c.mask(lambda p, r=r: p.ellipse(x, 72, r, r)), tone)
+        c.put(c.mask(lambda p: [p.line([(x, 72), (x + 16 * math.cos(t), 72 + 16 * math.sin(t))], 3.4) for t in np.arange(.3, math.tau, math.tau / 6)]), BRASS_DARK)
+        c.put(c.mask(lambda p: [p.line([(x - .7, 71.3), (x + 15.4 * math.cos(t) - .7, 71.3 + 15.4 * math.sin(t))], 1.2) for t in np.arange(.3, math.tau, math.tau / 6)]), BRASS_LIGHT)
+        c.put(c.mask(lambda p: p.ring(x, 72, 21, 1.6)) * (c.y < 70), STEEL_LIGHT, .8)
+        hub = c.mask(lambda p: p.ellipse(x, 72, 6.4, 6.4))
+        contour(c, hub, ink, .8)
+        relief(c, hub, bump(c, x, 72, 7.4, 7.4, 4))
+        c.put(c.mask(lambda p: p.ellipse(x, 72, 1.8, 1.8)), ink)
+    # The read head: a bracket, a coil, a lens over the tape.
+    solid(c, c.mask(box(138, 52, 166, 68)), metal, ink=ink, ink_width=1, light=.25, shade=.35, lip=1, foot=1)
+    for y in (56, 60, 64):
+        c.put(c.mask(box(140, y, 164, y + 2)), (206, 122, 72))
+        c.put(c.mask(box(140, y, 164, y + .8)), (255, 196, 140))
+    solid(c, c.mask(lambda p: p.poly([(143, 68), (161, 68), (156, 82), (148, 82)])), BRASS, ink=ink, ink_width=1, light=.4, shade=.35, lip=1, foot=0)
+    c.put(c.mask(lambda p: p.ellipse(152, 83, 4, 2.6)), ink)
+    c.put(c.mask(lambda p: p.ellipse(152, 82.8, 3, 1.8)), CELL)
+    c.light(c.mask(lambda p: p.ellipse(152, 84, 12, 8), blur=4), CELL, .6)
+    # The chassis.
+    body = c.mask(lambda p: p.poly([(12, 24), (292, 24), (281, 55), (23, 55)]))
+    solid(c, body, metal, ink=ink, ink_width=1.4, light=.2, shade=.42, lip=0, foot=1.4)
+    c.tone(body * (c.noise("carriage", 60, 3, 2) - .5), .16)
+    for x0, x1 in ((28, 100), (204, 276)):
+        c.put(c.mask(lambda p: p.poly([(x0, 32), (x1, 32), (x1 - 2, 50), (x0 + 2, 50)])), scale(metal, .58))
+        c.put(c.mask(box(x0 + 2, 49, x1 - 2, 50.4)), STEEL_LIGHT, .6)
+        for x in np.arange(x0 + 10, x1 - 6, 13):
+            c.put(c.mask(lambda p, x=x: p.poly([(x, 35), (x + 6, 35), (x + 4, 47), (x - 2, 47)])), ink)
+            c.put(c.mask(lambda p, x=x: p.line([(x + 6.4, 35.4), (x + 4.4, 47)], 1)), STEEL_LIGHT, .6)
+    # The window on its gears.
+    c.put(c.mask(box(108, 29, 196, 52)), ink)
+    c.put(c.mask(box(110, 31, 194, 50)), BRASS)
+    pane = c.mask(box(112.4, 33, 191.6, 48))
+    c.paint(pane, c.ramp([(33, (28, 26, 46)), (48, (54, 48, 80))]))
+    for gx, gy, r, n in ((120, 43, 7.4, 10), (184, 38, 7.4, 10), (172, 48, 6, 8)):
+        teeth = [(gx + (r if i % 4 < 2 else r - 1.8) * math.cos(math.tau * i / (n * 4)), gy + (r if i % 4 < 2 else r - 1.8) * math.sin(math.tau * i / (n * 4))) for i in range(n * 4)]
+        gear = c.mask(lambda p, teeth=teeth: p.poly(teeth)) * pane
+        c.put(gear, BRASS_DARK)
+        c.put(gear * c.mask(lambda p: p.ellipse(gx - .8, gy - .8, r - 2.4, r - 2.4)), BRASS)
+        c.put(pane * c.mask(lambda p: p.ellipse(gx, gy, 1.8, 1.8)), ink)
+    for x, colour in ((138, LIME), (152, AMBER), (166, CELL)):
+        c.light(c.mask(lambda p: p.ellipse(x, 40, 9, 9), blur=3) * pane, colour, .6)
+        c.put(c.mask(lambda p: p.ellipse(x, 40, 5.4, 5.4)), ink)
+        c.put(c.mask(lambda p: p.ellipse(x, 40, 4.4, 4.4)), colour)
+        c.put(c.mask(lambda p: p.ellipse(x - 1.3, 38.6, 1.5, 1.2)), (255, 255, 255), .9)
+    c.put(c.mask(lambda p: p.poly([(114, 33), (126, 33), (116, 48), (112.4, 48), (112.4, 36)])) * pane, (230, 236, 255), .16)
+    # The deck: a tread plate of brass, its lit edge the line a body walks.
+    solid(c, c.mask(box(8, 18, 296, 27)), BRASS, ink=ink, ink_width=1.2, light=.42, shade=.42, lip=0, foot=1.4)
+    c.put(c.mask(box(8, 18, 296, 20)), BRASS_LIGHT)
+    c.put(c.mask(lambda p: [p.ellipse(x, 24, 1.3, 1.3) for x in np.arange(15, 294, 13)]), BRASS_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x - .4, 23.6, .7, .7) for x in np.arange(15, 294, 13)]), BRASS_LIGHT)
+    for x0 in (8, 288):
+        solid(c, c.mask(box(x0, 18, x0 + 8, 34)), BRASS_DARK, ink=ink, ink_width=1, light=.35, shade=.35, lip=1, foot=1)
+    return c.image()
 
 
 TARGETS["automaton_tape_carriage"] = _publisher(

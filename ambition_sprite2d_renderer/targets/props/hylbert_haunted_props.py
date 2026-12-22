@@ -24,11 +24,6 @@ Each prop is its own target (``TARGETS``), drawn on its own canvas, feet
 - ``hylbert_treasury_seal``: the treasury's iron grille with a ring of
   spectral light locked across it; ``idle`` 8 (the ring pulses and turns).
   The barrier the Gram Reaper's fall takes away.
-- ``hylbert_wall_sconce``: a brass sconce with a teal ghost flame, ``idle`` 6.
-- ``hylbert_chandelier``: a cobwebbed brass chandelier with teal flames,
-  hanging from its top edge, ``idle`` 6.
-- ``hylbert_luggage_cart``: the bellhop's brass luggage cart, cases piled on.
-- ``hylbert_floor_strip``: a strip of cracked checker marble floor that tiles.
 
 No drop shadows; the art is the look (shaders only polish it).
 """
@@ -173,22 +168,6 @@ def _motes(c: _Canvas, t: float, n: int = 10, seed: int = 1, rise: float = 30.0)
     dots(c.d)
 
 
-def _drips(c: _Canvas, xs, y: float, t: float, length: float = 14.0) -> None:
-    """ECTOPLASM DRIPS hanging from an edge at ``y``, glowing, each a run and
-    a bead."""
-    for k, x in enumerate(xs):
-        L = length * (0.6 + 0.4 * math.sin(k * 1.9 + t * math.tau))
-        c.glow(lambda d, x=x, L=L: d.line(c.p(x, y, x, y + L), fill=_a(TEAL, 0.8), width=int(2.4 * SUPER)), 1.0)
-        c.line([(x, y), (x, y + L)], _a(TEAL_CORE, 0.9), w=1.0)
-        c.ellipse(x - 1.8, y + L - 1.0, x + 1.8, y + L + 2.6, fill=TEAL_CORE, outline=None)
-
-
-def _glow_crack(c: _Canvas, pts, strength: float = 1.0) -> None:
-    """A CRACK with teal light welling out of it."""
-    c.glow(lambda d: d.line([(x * SUPER, y * SUPER) for x, y in pts], fill=_a(TEAL, 0.9 * strength), width=int(3 * SUPER), joint="curve"), 1.6)
-    c.line(pts, _a(TEAL_CORE, strength), w=0.8)
-
-
 def _ghost_hand(c: _Canvas, x: float, y: float, h: float, lean: float, alpha: float) -> None:
     """A translucent GHOST HAND reaching up out of the dark, fingers spread."""
     def hand(d):
@@ -210,15 +189,6 @@ def _eyes_in_dark(c: _Canvas, x: float, y: float, t: float, size: float = 2.0) -
     open_ = 0.15 if (t * 8.0) % 8.0 < 0.6 else 1.0
     for dx in (-size * 1.8, size * 1.8):
         c.glow(lambda d, dx=dx: d.ellipse(c.p(x + dx - size, y - size * open_, x + dx + size, y + size * open_), fill=TEAL_CORE), 1.0)
-
-
-def _ghost_flame(c: _Canvas, x: float, y: float, h: float, t: float) -> None:
-    """A teal GHOST FLAME standing on (x, y), flickering with ``t``."""
-    sway = math.sin(t * math.tau) * h * 0.12
-    pts = [(x - h * 0.28, y), (x - h * 0.2, y - h * 0.5), (x + sway, y - h), (x + h * 0.22, y - h * 0.45), (x + h * 0.28, y)]
-    c.glow(lambda d: d.polygon([(px * SUPER, py * SUPER) for px, py in pts], fill=_a(TEAL, 0.9)), h * 0.18)
-    core = [(x - h * 0.12, y), (x + sway * 0.5, y - h * 0.6), (x + h * 0.12, y)]
-    c.poly(core, TEAL_CORE, outline=None)
 
 
 # --- the spectral gap -------------------------------------------------------------
@@ -450,147 +420,6 @@ def treasury_seal(t: float) -> Image.Image:
     return c.done()
 
 
-def wall_sconce(t: float) -> Image.Image:
-    """A WALL SCONCE: a brass back plate, an arm, a cup, a ghost flame."""
-    W, H = 48, 72
-    c = _Canvas((W, H))
-    c.ellipse(18, 30, 30, 60, fill=BRASS)
-    c.line([(24, 50), (24, 44), (34, 40)], BRASS_DARK, w=2.2)
-    c.rect(28, 36, 40, 40, BRASS)
-    _shade_and_grime(c, seed=2)
-    c.glow(lambda d: d.ellipse(c.p(16, 14, 44, 42), fill=_a(TEAL, 0.25)), 3.0)
-    _ghost_flame(c, 34, 36, 22, t)
-    _motes(c, t, 4, seed=4)
-    return c.done()
-
-
-def chandelier(t: float) -> Image.Image:
-    """A CHANDELIER hanging from its top edge: a brass ring of arms with ghost
-    flames, crystals, and cobwebs strung between the arms."""
-    W, H = 160, 128
-    c = _Canvas((W, H))
-    c.line([(W / 2, 0), (W / 2, 40)], BRASS_DARK, w=1.6)
-    c.ellipse(W / 2 - 52, 66, W / 2 + 52, 82, outline=BRASS, w=2.4)
-    c.ellipse(W / 2 - 8, 40, W / 2 + 8, 70, fill=BRASS)
-    for k in range(5):
-        x = W / 2 - 48 + k * 24
-        c.line([(W / 2, 62), (x, 74)], BRASS_DARK, w=1.2)
-        c.rect(x - 3, 64, x + 3, 74, BRASS, w=0.6)
-        _ghost_flame(c, x, 64, 16, t + k * 0.2)
-        c.poly([(x - 2, 82), (x + 2, 82), (x, 92)], _a(TEAL_CORE, 0.7), outline=None)
-    for k in range(4):
-        x0, x1 = W / 2 - 48 + k * 24, W / 2 - 24 + k * 24
-        c.line([(x0, 76), ((x0 + x1) / 2, 88), (x1, 76)], WEB, w=0.5)
-        c.line([(x0, 76), ((x0 + x1) / 2, 82), (x1, 76)], WEB, w=0.3)
-    _shade_and_grime(c, seed=6)
-    c.glow(lambda d: d.ellipse(c.p(W / 2 - 70, 40, W / 2 + 70, 100), fill=_a(TEAL, 0.18)), 8.0)
-    # Long cobweb streamers hanging off it, swaying.
-    for k, x in enumerate((W / 2 - 50, W / 2 + 48)):
-        sway = 3 * math.sin(t * math.tau + k)
-        c.line([(x, 76), (x + sway, 100), (x - sway, 120)], WEB, w=0.6)
-    _drips(c, (W / 2 - 24, W / 2 + 24), 82, t, 10.0)
-    _motes(c, t, 8, seed=8)
-    return c.done()
-
-
-def luggage_cart(t: float) -> Image.Image:
-    """Brass hotel cart with stacked leather cases and a spectral passenger."""
-    W, H = 128, 120
-    c = _Canvas((W, H))
-    gold = (232, 181, 87, 255)
-    gold_light = (255, 217, 139, 255)
-    rubber = (39, 32, 43, 255)
-    dark = (48, 29, 35, 255)
-
-    def tube(points, w=4.8):
-        c.line(points, OUTLINE, w=w+1.5)
-        c.line(points, BRASS_DARK, w=w)
-        c.line([(x-.65,y-.45) for x,y in points], gold, w=w*.52)
-        c.line([(x-1.0,y-.85) for x,y in points], gold_light, w=.7)
-
-    def arch(left,right,top,bottom):
-        pts=[(left,bottom),(left,top+17)]
-        pts += [(left+17+17*math.cos(math.radians(a)),top+17+17*math.sin(math.radians(a))) for a in range(180,271,10)]
-        pts += [(right-17+17*math.cos(math.radians(a)),top+17+17*math.sin(math.radians(a))) for a in range(270,361,10)]
-        return pts+[(right,bottom)]
-
-    # Rear arch and the rails of the lower deck.
-    tube(arch(19,116,10,95),3.6)
-    tube([(19,95),(116,95)],3.6)
-    # Casters, all in the same ground plane. The rear wheels are offset in x.
-    for x,near in ((28,False),(110,False),(16,True),(98,True)):
-        c.rect(x-3,100,x+3,108,BRASS_DARK,w=.8)
-        c.ellipse(x-5.4,106,x+5.4,117,fill=rubber,w=.8)
-        c.ellipse(x-3.1,108.3,x+3.1,114.7,fill=gold if near else BRASS_DARK,w=.65)
-        c.ellipse(x-1.0,110.1,x+1.0,112.1,fill=OUTLINE,outline=None)
-        c.line([(x-3.1,109),(x-3.8,112)],(103,94,100,255),w=.7)
-    c.poly([(9,94),(112,94),(120,91),(120,100),(111,104),(9,104)],BRASS_DARK)
-    c.poly([(9,94),(112,94),(120,91),(17,91)],(102,57,45,255))
-    c.rect(9,96,112,103,(103,67,42,255),w=.9)
-    c.rect(10,96,111,98,gold,outline=None)
-    c.line([(11,101),(109,101)],gold_light,w=.8)
-    # Cases: rounded bodies, raised lids, stitched seams, handles and locks.
-    def case(x,y,w,h,fill,light,strap,handle=True):
-        def rounded(a,b,d,e,r,col,outline=OUTLINE,width=1.0):
-            c.d.rounded_rectangle(c.p(a,b,d,e),radius=r*SUPER,fill=col,outline=outline,width=max(1,int(width*SUPER)))
-        rounded(x+5,y-1,x+w+5,y+h-1,3,strap)
-        rounded(x,y,x+w,y+h,3,fill)
-        rounded(x+2,y+2,x+w-2,y+h-2,2,fill,light,.65)
-        c.line([(x+2,y+6),(x+w-2,y+6)],dark,w=1.0)
-        for xx in (x+7,x+w-11):
-            c.rect(xx,y+2,xx+4,y+h-2,strap,w=.65)
-            c.line([(xx+1,y+3),(xx+1,y+h-3)],light,w=.6)
-            c.rect(xx-1,y+5,xx+5,y+9,gold,w=.65)
-            c.rect(xx+1,y+6,xx+3,y+8,dark,outline=None)
-        for xx in (x+1,x+w-5):
-            c.rect(xx,y+h-5,xx+4,y+h-1,BRASS_DARK,w=.5)
-        if handle:
-            mid=x+w*.5
-            c.line([(mid-6,y+1),(mid-5,y-3),(mid+5,y-3),(mid+6,y+1)],OUTLINE,w=3.0)
-            c.line([(mid-6,y+1),(mid-5,y-3),(mid+5,y-3),(mid+6,y+1)],light,w=1.2)
-    case(24,72,54,23,(123,62,43,255),(177,110,72,255),(73,40,34,255))
-    case(78,58,29,37,(103,57,110,255),(160,102,153,255),(67,37,75,255))
-    # A smaller case sits open. The inside seam is a physical opening.
-    case(30,54,40,18,(144,96,54,255),(195,147,94,255),(94,56,35,255),False)
-    c.poly([(30,55),(70,55),(74,51),(35,51)],VOID)
-    c.poly([(30,53),(70,53),(72,38),(33,35)],(151,106,62,255))
-    c.poly([(33,50),(67,50),(69,40),(36,38)],(90,57,39,255))
-    c.line([(33,36),(72,39)],gold_light,w=.75)
-    for x in (37,63):
-        c.rect(x,48,x+3,53,BRASS_DARK,w=.6)
-    # Near arch and a rounded carrying handle.
-    tube(arch(11,106,14,95),4.4)
-    tube([(11,31),(11,26),(16,22),(24,22)],3.5)
-    tube([(11,14+17),(19,10+17)],3.4)
-    tube([(106,31),(116,27)],3.4)
-    for x in (11,106):
-        c.rect(x-3,89,x+3,96,BRASS_DARK,w=.65)
-        c.line([(x-1,90),(x-1,95)],gold_light,w=.9)
-    c.ellipse(54,10,63,17,fill=BRASS_DARK,w=.8)
-    c.ellipse(56,10,60,13,fill=gold_light,outline=None)
-    _shade_and_grime(c, top=.83, bottom=.85, seed=12)
-    # Spectral light and hand emerge through the open seam.
-    c.glow(lambda d: d.line(c.p(34,54,68,54),fill=_a(TEAL,.72),width=SUPER*2),1.8)
-    _eyes_in_dark(c,49,52,t,1.5)
-    _ghost_hand(c,68,54,25,8+3*math.sin(t*math.tau),.64)
-    c.line([(12,30),(19,39),(12,49)],WEB,w=.45)
-    c.line([(12,38),(16,39),(12,42)],WEB,w=.4)
-    return c.done()
-
-
-def floor_strip(t: float) -> Image.Image:
-    """A strip of CHECKER MARBLE FLOOR, cracked, that tiles end to end."""
-    W, H = 128, 32
-    c = _Canvas((W, H))
-    for k in range(8):
-        for r in range(2):
-            c.rect(k * 16, r * 16, k * 16 + 16, r * 16 + 16, MARBLE_A if (k + r) % 2 == 0 else MARBLE_B, w=0.6)
-    _shade_and_grime(c, top=0.85, bottom=0.6, seed=14, wrap_x=True)
-    _glow_crack(c, [(30, 2), (38, 12), (34, 22), (44, 30)], 0.8)
-    _glow_crack(c, [(90, 0), (86, 10), (96, 18)], 0.6)
-    return c.done()
-
-
 #: Each prop: (its drawing, its canvas, its idle frames and frame time).
 PROPS: Dict[str, Tuple[Callable[[float], Image.Image], Tuple[int, int], int, int]] = {
     "hylbert_spectral_gap": (spectral_gap, (256, 224), 8, 120),
@@ -598,10 +427,6 @@ PROPS: Dict[str, Tuple[Callable[[float], Image.Image], Tuple[int, int], int, int
     "hylbert_room_door": (room_door, (96, 168), 4, 140),
     "hylbert_lift_gate": (lift_gate, (96, 168), 4, 160),
     "hylbert_treasury_seal": (treasury_seal, (96, 168), 8, 120),
-    "hylbert_wall_sconce": (wall_sconce, (48, 72), 6, 110),
-    "hylbert_chandelier": (chandelier, (160, 128), 6, 120),
-    "hylbert_luggage_cart": (luggage_cart, (128, 120), 6, 150),
-    "hylbert_floor_strip": (floor_strip, (128, 32), 1, 1000),
 }
 
 

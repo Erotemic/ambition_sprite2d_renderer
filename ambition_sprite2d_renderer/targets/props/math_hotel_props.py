@@ -48,8 +48,10 @@ from typing import Dict
 
 import numpy as np
 
+from ._finish import bump, contour, relief
 from ._district_props import Piece, targets
 from ._hotel_surfaces import AMBER, glazed_opening, infinity_path, molding, sconce, wash
+from .math_town_interiors import letters
 from ._town_kit import box, mix, scale
 from .castle_godwin import lettering
 from .eureka_props import Batch, edge_line, panels
@@ -764,8 +766,8 @@ CABIN_W, CABIN_H, CABIN_FLOOR, CABIN_CEILING = 640, 448, 384, 32
 
 
 def lift_cabin(c, k):
-    """The cabin: mahogany panels to a brass rail, a mirror, a lamp, the
-    panel's brass plate beside the doors."""
+    """The cabin: mahogany panels to a brass rail, under two ceiling lamps.
+    Its control panel is a prop of its own (`lift_panel`)."""
     x0, x1, g = 16, CABIN_W - 16, CABIN_FLOOR
     k.ground = g
     top = CABIN_CEILING
@@ -781,16 +783,6 @@ def lift_cabin(c, k):
             c.put(c.mask(box(px0 + 68, py0 + 10, px0 + 70, py1 - 10)), (72, 43, 40), .87)
     # The rail.
     molding(c, x0, x1, g - 164, 8, BRASS)
-    # Smoked glass above the handrail.
-    c.put(c.mask(lambda p: p.arch(398, top + 33, 542, g - 172)), MAHOGANY_DARK)
-    c.put(c.mask(lambda p: p.arch(402, top + 37, 538, g - 176)), BRASS)
-    mirror = c.mask(lambda p: p.arch(406, top + 41, 534, g - 180))
-    c.paint(mirror, c.ramp([(top + 43, (63, 82, 86)), (top + 98, (134, 153, 145)),
-                            (g - 182, (73, 89, 90))]))
-    sheen = c.mask(lambda p: p.poly([(442, top + 45), (501, top + 45),
-                                     (426, g - 182), (395, g - 182)]))
-    c.put(sheen * mirror, (199, 204, 171), .29)
-    c.put(c.mask(box(469, top + 41, 471, g - 180)) * mirror, BRASS_DARK, .58)
     molding(c, x0, x1, top, 15, BRASS_DARK)
     for x in (184, 457):
         c.put(c.mask(lambda p: p.ellipse(x, top + 19, 58, 9)), MAHOGANY_DARK)
@@ -798,18 +790,43 @@ def lift_cabin(c, k):
         c.light(c.mask(lambda p: p.ellipse(x, top + 67, 93, 76), blur=32), AMBER, .34)
     # The floor: a brass threshold and a carpet.
     c.put(c.mask(box(x0, g - 4, x1, g)), CLARET)
-    # The panel's plate (the switch is the button on it).
-    c.put(c.mask(box(CABIN_W / 2 - 34, g - 120, CABIN_W / 2 + 34, g - 10)), BRASS_DARK)
-    c.put(c.mask(box(CABIN_W / 2 - 31, g - 117, CABIN_W / 2 + 31, g - 13)), BRASS)
-    molding(c, CABIN_W / 2 - 31, CABIN_W / 2 + 31, g - 117, 5, BRASS)
-    c.put(c.mask(box(CABIN_W / 2 - 21, g - 106, CABIN_W / 2 + 21, g - 89)), (32, 40, 39))
-    infinity(c, CABIN_W / 2, g - 98, 10, (223, 194, 126), 1.1)
+
+
+def lift_panel(c, _k):
+    """The lift's control panel: a brass plate with screwed corners, the
+    floor window, and a keypad with one key lit. The room's switch stands
+    on it."""
+    w, h = 68, 110
+    ink = (40, 24, 22)
+    plate = c.mask(box(1, 1, w - 1, h - 1))
+    contour(c, plate, ink, 0.8)
+    edge = np.minimum(np.minimum(c.x - 1, w - 1 - c.x), np.minimum(c.y - 1, h - 1 - c.y))
+    height = np.interp(edge, [0, 1.6, 3.0, 4.6, 6.0], [0, 1.9, 1.9, 0.7, 0.9]).astype(np.float32)
+    for x, y in ((8, 8), (w - 8, 8), (8, h - 8), (w - 8, h - 8)):
+        height = np.maximum(height, bump(c, x, y, 2.0, 2.0, 2.2))
+    relief(c, plate, height)
+    c.tone(plate * (edge > 5) * (c.noise("brushed", 3, 90, 2) - 0.5), 0.16)
+    c.put(c.mask(lambda p: [p.line([(x - 1.2, y - 0.8), (x + 1.2, y + 0.8)], 0.5) for x, y in ((8, 8), (w - 8, 8), (8, h - 8), (w - 8, h - 8))]), ink)
+    # The floor window.
+    c.put(c.mask(box(12, 13, w - 12, 33)), ink)
+    glass = c.mask(box(13.4, 14.4, w - 13.4, 31.6))
+    c.paint(glass, c.ramp([(14, (20, 30, 30)), (32, (44, 56, 50))]))
+    c.light(c.mask(lambda p: p.ellipse(w / 2, 23, 15, 7), blur=3) * glass, (255, 180, 80), 0.35)
+    infinity(c, w / 2, 23, 10, (255, 208, 120), 1.6)
+    c.put(c.mask(lambda p: p.poly([(14, 15), (30, 15), (20, 31), (14, 31)])) * glass, (220, 236, 230), 0.12)
+    # The keypad.
     for row in range(4):
         for col in range(3):
-            bx, by = CABIN_W / 2 - 16 + col * 16, g - 78 + row * 14
-            c.put(c.mask(lambda p: p.ellipse(bx, by, 4.7, 4.7)), BRASS_DARK)
-            c.put(c.mask(lambda p: p.ellipse(bx, by - .7, 3.4, 3.4)),
-                  (251, 224, 160) if (row, col) == (1, 1) else (203, 165, 109))
+            bx, by = w / 2 - 15 + col * 15, 45 + row * 14
+            lit = (row, col) == (1, 1)
+            c.put(c.mask(lambda p: p.ellipse(bx, by + 0.6, 5.8, 5.8)), ink)
+            relief(c, c.mask(lambda p: p.ellipse(bx, by, 5.2, 5.2)), bump(c, bx, by, 6.4, 6.4, 2.6))
+            face = c.mask(lambda p: p.ellipse(bx, by, 3.7, 3.7))
+            c.put(face, (255, 236, 180) if lit else (238, 226, 200))
+            c.tone(face * np.clip((by + 1 - c.y) / 4, -1, 1), 0.10)
+            if lit:
+                c.light(c.mask(lambda p: p.ellipse(bx, by, 8, 8), blur=2.4), (255, 190, 90), 0.6)
+            letters(c, "123456789-0ℵ"[row * 3 + col], bx, by - 2.0, 4.0, ink, 1.1, centre=True)
 
 
 PIECES: Dict[str, Piece] = {
@@ -825,6 +842,7 @@ PIECES: Dict[str, Piece] = {
     "math_hotel_floor_tile": Piece((0, 0, TILE_W, TILE_H), floor_tile),
     "math_hotel_lift_shaft": Piece((16, 0, SHAFT_W - 16, SHAFT_H), lift_shaft),
     "math_hotel_lift_cabin": Piece((16, CABIN_CEILING, CABIN_W - 16, CABIN_FLOOR), lift_cabin),
+    "math_hotel_lift_panel": Piece((0, 0, 68, 110), lift_panel),
 }
 
 TARGETS = {**targets(PIECES, PAL), **lift_doors_target(), **call_button_target()}
