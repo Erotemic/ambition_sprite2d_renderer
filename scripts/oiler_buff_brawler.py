@@ -39,7 +39,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
 
-from oiler_fighter_vocabulary import Arm, Foot, Hand, Key, Leg, PoseSolver, Row, tween
+from oiler_fighter_vocabulary import Arm, Foot, Hand, Key, Leg, PoseSolver, Row, suplex, tween
 
 K = Key
 
@@ -441,17 +441,7 @@ def _rows(frames: Dict[str, int]) -> Dict[str, Row]:
         (0.75, K(torso=20, head=-7, x=8, y=4, near=Arm(6, 0.95), far=Arm(12, 0.95), nf=Foot(17, 0, -8), ff=Foot(-13, 2, 28))),
         (1.0, GUARD),
     ])
-    # Back: the suplex. Heaved up off the floor against his chest, then he
-    # arches back over his own heels and flings it over his head behind him.
-    add("throw_back", [], [
-        (0.0, HOLD),
-        (0.15, K(torso=12, head=-4, y=12, near=Arm(30, 0.66), far=Arm(36, 0.66), nf=Foot(8, 0, -4), ff=Foot(-8, 0, 10))),
-        (0.32, K(torso=-10, head=-10, y=2, near=Arm(-50, 0.8), far=Arm(-44, 0.8), nf=Foot(8, 0, -6), ff=Foot(-6))),
-        (0.5, K(tilt=-10, torso=-24, head=-18, x=-3, y=6, near=Arm(-120, 0.94), far=Arm(-112, 0.94), nf=Foot(8, 0, -14), ff=Foot(-8))),
-        (0.62, K(tilt=-14, torso=-28, head=-20, x=-4, y=10, near=Arm(-170, 0.96), far=Arm(-164, 0.96), nf=Foot(9, 0, -20), ff=Foot(-9))),
-        (0.8, K(tilt=-6, torso=-12, head=-8, x=-3, y=8, near=Arm(150, 0.85), far=Arm(140, 0.85), nf=Foot(7, 0, -8), ff=Foot(-8))),
-        (1.0, GUARD),
-    ])
+    rows["throw_back"] = suplex(HOLD, GUARD)
     # Up: scooped from a squat and pressed straight up over his head.
     add("throw_up", [], [
         (0.0, HOLD),

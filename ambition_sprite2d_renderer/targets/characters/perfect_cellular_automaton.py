@@ -28,7 +28,7 @@ from ...authoring.portrait import (
 from ._svg_fighter_effects import compose_rig_frame
 from .pca_authoring import MOTION, SVG, prepare_document, prepared_motion, revision
 from .pca_combat_authoring import REACTION_PLANTED
-from .pca_effects import EFFECTFUL_ANIMATIONS, draw_pca_behind, draw_pca_front
+from .pca_effects import EFFECTFUL_ANIMATIONS, draw_pca_behind, draw_pca_front, singular_ring
 from .pca_gameplay import (
     ATTACK_HITBOXES,
     PADDING,
@@ -199,6 +199,16 @@ def attack_hitboxes() -> dict:
     doc = _doc()
     out = deepcopy(ATTACK_HITBOXES)
     frame_counts = {name: frames for name, frames, _duration in ROWS}
+    # Use the same matrix and sample time for the field and its contact polygon.
+    n = frame_counts["svd"]
+    active = range(5, 20)
+    rings = [singular_ring(doc.frame_time("svd", min(max(i, active.start), active.stop - 1), n))
+             for i in range(n)]
+    hull = hull_px(p for ring in rings for p in ring)
+    out["svd"] = {
+        "poly": hull, "bbox": bbox_of(hull), "active_frames": list(active),
+        "frames": [{"poly": poly, "bbox": bbox_of(poly)} for poly in map(hull_px, rings)],
+    }
     for row, strike in STRIKES.items():
         n = frame_counts[row]
         limbs = []

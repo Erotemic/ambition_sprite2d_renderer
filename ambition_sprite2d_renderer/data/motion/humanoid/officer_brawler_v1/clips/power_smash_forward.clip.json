@@ -47,7 +47,11 @@
             "rotation_deg": -10.0
           },
           "near_arm_hand": {
-            "rotation_deg": 3.5914
+            "rotation_deg": 3.5914,
+            "position": [
+              -0.0,
+              0
+            ]
           },
           "near_arm_l": {
             "rotation_deg": -119.1882
@@ -70,6 +74,9 @@
           "torso": {
             "rotation_deg": 6.5
           }
+        },
+        "parameters": {
+          "bone.near_arm_l.scale_y": 1.0
         }
       }
     },
@@ -107,7 +114,11 @@
             "rotation_deg": -4.5788
           },
           "near_arm_hand": {
-            "rotation_deg": -2.8464
+            "rotation_deg": -2.8464,
+            "position": [
+              -0.0,
+              0
+            ]
           },
           "near_arm_l": {
             "rotation_deg": -122.9153
@@ -130,6 +141,9 @@
           "torso": {
             "rotation_deg": 1.875
           }
+        },
+        "parameters": {
+          "bone.near_arm_l.scale_y": 1.0
         }
       }
     },
@@ -167,7 +181,11 @@
             "rotation_deg": 2.9213
           },
           "near_arm_hand": {
-            "rotation_deg": -11.7527
+            "rotation_deg": -11.7527,
+            "position": [
+              -0.0,
+              0
+            ]
           },
           "near_arm_l": {
             "rotation_deg": -128.0716
@@ -190,6 +208,9 @@
           "torso": {
             "rotation_deg": -4.5235
           }
+        },
+        "parameters": {
+          "bone.near_arm_l.scale_y": 1.0
         }
       }
     },
@@ -227,7 +248,11 @@
             "rotation_deg": -9.0371
           },
           "near_arm_hand": {
-            "rotation_deg": -10.0154
+            "rotation_deg": -10.0154,
+            "position": [
+              -58.4518,
+              0
+            ]
           },
           "near_arm_l": {
             "rotation_deg": -69.3089
@@ -250,6 +275,9 @@
           "torso": {
             "rotation_deg": 4.8998
           }
+        },
+        "parameters": {
+          "bone.near_arm_l.scale_y": 1.78
         }
       }
     },
@@ -287,7 +315,11 @@
             "rotation_deg": -29.0
           },
           "near_arm_hand": {
-            "rotation_deg": -4.4086
+            "rotation_deg": -4.4086,
+            "position": [
+              -194.8392,
+              0
+            ]
           },
           "near_arm_l": {
             "rotation_deg": 17.8118
@@ -310,6 +342,9 @@
           "torso": {
             "rotation_deg": 20.8
           }
+        },
+        "parameters": {
+          "bone.near_arm_l.scale_y": 3.6
         }
       }
     },
@@ -347,7 +382,11 @@
             "rotation_deg": -30.0
           },
           "near_arm_hand": {
-            "rotation_deg": -3.4086
+            "rotation_deg": -3.4086,
+            "position": [
+              -194.8392,
+              0
+            ]
           },
           "near_arm_l": {
             "rotation_deg": 24.8118
@@ -370,6 +409,9 @@
           "torso": {
             "rotation_deg": 24.05
           }
+        },
+        "parameters": {
+          "bone.near_arm_l.scale_y": 3.6
         }
       }
     },
@@ -407,7 +449,11 @@
             "rotation_deg": -29.4164
           },
           "near_arm_hand": {
-            "rotation_deg": -5.146
+            "rotation_deg": -5.146,
+            "position": [
+              -116.9035,
+              0
+            ]
           },
           "near_arm_l": {
             "rotation_deg": 13.8143
@@ -430,6 +476,9 @@
           "torso": {
             "rotation_deg": 23.5379
           }
+        },
+        "parameters": {
+          "bone.near_arm_l.scale_y": 2.56
         }
       }
     },
@@ -467,7 +516,11 @@
             "rotation_deg": -24.9098
           },
           "near_arm_hand": {
-            "rotation_deg": -3.1181
+            "rotation_deg": -3.1181,
+            "position": [
+              -38.9678,
+              0
+            ]
           },
           "near_arm_l": {
             "rotation_deg": -17.0561
@@ -490,6 +543,9 @@
           "torso": {
             "rotation_deg": 19.5833
           }
+        },
+        "parameters": {
+          "bone.near_arm_l.scale_y": 1.52
         }
       }
     },
@@ -527,7 +583,11 @@
             "rotation_deg": -19.3108
           },
           "near_arm_hand": {
-            "rotation_deg": -0.5985
+            "rotation_deg": -0.5985,
+            "position": [
+              -0.0,
+              0
+            ]
           },
           "near_arm_l": {
             "rotation_deg": -55.4096
@@ -550,6 +610,9 @@
           "torso": {
             "rotation_deg": 14.6702
           }
+        },
+        "parameters": {
+          "bone.near_arm_l.scale_y": 1.0
         }
       }
     },
@@ -587,7 +650,11 @@
             "rotation_deg": -14.2153
           },
           "near_arm_hand": {
-            "rotation_deg": 1.6945
+            "rotation_deg": 1.6945,
+            "position": [
+              -0.0,
+              0
+            ]
           },
           "near_arm_l": {
             "rotation_deg": -90.3131
@@ -610,6 +677,9 @@
           "torso": {
             "rotation_deg": 10.199
           }
+        },
+        "parameters": {
+          "bone.near_arm_l.scale_y": 1.0
         }
       }
     },
@@ -647,7 +717,11 @@
             "rotation_deg": -10.0
           },
           "near_arm_hand": {
-            "rotation_deg": 3.5914
+            "rotation_deg": 3.5914,
+            "position": [
+              -0.0,
+              0
+            ]
           },
           "near_arm_l": {
             "rotation_deg": -119.1882
@@ -670,6 +744,9 @@
           "torso": {
             "rotation_deg": 6.5
           }
+        },
+        "parameters": {
+          "bone.near_arm_l.scale_y": 1.0
         }
       }
     }

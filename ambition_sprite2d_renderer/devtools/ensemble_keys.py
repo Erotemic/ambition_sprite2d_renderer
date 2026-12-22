@@ -249,6 +249,45 @@ def strikes(body, name):
                  replace(slam, at=end, near=(52, 78, 83)), replace(ready, at=1)])
 
 
+def long_arm(body, prefix, clip, scale):
+    """Extend the forearm art and move the wrist socket by the same length."""
+    path = body.clip_path(prefix + clip)
+    data = json.loads(path.read_text())
+    first, last = strike_span(body, clip)
+    length = body.sk.bones["near_arm_l"].length * body.rig_units_per_px
+    count = len(data["pose_keys"])
+    for key in data["pose_keys"]:
+        t = key["frame"] / (count - 1)
+        extension = (scale - 1) * max(0, min(1, 1 + (t-first)*7, 1 - (t-last)*4))
+        state = key["state"]
+        state["parameters"] = {"bone.near_arm_l.scale_y": round(1 + extension, 4)}
+        state["bones"]["near_arm_hand"]["position"] = [round(body.facing * length * extension, 4), 0]
+    path.write_text(json.dumps(data, indent=2) + "\n")
+
+
+def officer_moves(body, name):
+    prefix = "power_" if name == "power" else ""
+    ready = guard(name)
+    def bridge(at, lean, height, x, arm):
+        return replace(ready, at=at, torso=lean, head=lean-6, drop=height, lunge=x,
+                       near=(arm+20, arm-15, arm), far=(arm+26, arm-7, arm))
+    sequence(body, prefix+"throw_back", [
+        bridge(0, 12, 7, 4, 4), bridge(.12, 26, 19, 3, 25),
+        bridge(.33, -6, 3, 0, -45), bridge(.44, -24, 1, 0, -82),
+        bridge(.55, -54, 7, -3, -132), bridge(.66, -97, 15, -7, -238),
+        bridge(.77, -91, 17, -7, -225), bridge(.89, -39, 14, -4, -155),
+        replace(ready, at=1)], "throw_back", 10, 50)
+    start, end = strike_span(body, "smash_down")
+    low = replace(ready, torso=37, head=23, drop=16, lunge=8,
+                  far=(111, 134, 126), near=(18, 24, 27))
+    sequence(body, prefix+"smash_down", [
+        ready, replace(ready, at=start*.55, near=(-82,-111,-96), torso=-10),
+        replace(low, at=start, near=(10, 18, 19)), replace(low, at=end, near=(31, 35, 39)),
+        replace(low, at=end+.13, near=(55, 52, 49)), replace(ready, at=1)], "smash_down")
+    for clip, scale in [("smash_forward", 3.6), ("smash_up", 2.8), ("smash_down", 3.1)]:
+        long_arm(body, prefix, clip, scale)
+
+
 def signatures(body, name):
     ready = guard(name)
     brace = replace(ready, at=.18, torso=-9, drop=13, lunge=-4,
@@ -278,8 +317,21 @@ def signatures(body, name):
         sequence(body, "special", [ready, brace, replace(ready, at=.52,
                  near=(21, -74, -88), far=(126, 157, 164), head=-27, torso=-15),
                  replace(ready, at=.73, torso=19, drop=13), reset])
-        sequence(body, "shoot", [ready, brace, point,
-                 replace(point, at=.62, near=(39, -5, -6)), reset])
+        # The barrel follows the elbow and the hand. Lower the shoulder
+        # as the elbow opens to keep the point on the same line.
+        draw = replace(ready, near=(123, 0, 0), far=(47, -23, -20),
+                       torso=-5, lunge=-6, drop=9)
+        thrust = replace(point, near=(0, 0, 0), far=(49, -16, -10),
+                         lunge=18, drop=22, head=5)
+        poses = [ready, draw, replace(draw, near=(83, 0, 0), torso=7),
+                 thrust, thrust, replace(draw, near=(67, 0, 0), torso=12),
+                 draw, reset]
+        level = body.world(thrust)["near_arm_l"].origin[1]
+        for i in range(1, len(poses) - 1):
+            pose = poses[i]
+            dy = level - body.world(pose)["near_arm_l"].origin[1]
+            poses[i] = replace(pose, drop=pose.drop + dy)
+        write(body, "shoot", [replace(p, at=i/7) for i, p in enumerate(poses)], 60)
     elif name == "performer":
         open_arms = replace(ready, at=.44, near=(145, 194, 203), far=(-9, -53, -63),
                             head=-25, torso=-11, drop=1)
@@ -375,6 +427,8 @@ def main():
         rolls(body, name)
         fighter(body, name)
         strikes(body, name)
+        if name in ("officer", "power"):
+            officer_moves(body, name)
         signatures(body, name)
         if name == "power":
             power_moves(body)

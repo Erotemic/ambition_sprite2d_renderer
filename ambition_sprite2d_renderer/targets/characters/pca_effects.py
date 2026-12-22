@@ -52,6 +52,7 @@ EFFECTFUL_ANIMATIONS = frozenset(
         "air_down",
         "shoot",
         "special",
+        "svd",
         "charge",
         "fly",
         "final_smash",
@@ -562,7 +563,9 @@ def draw_pca_front(
     params: Mapping[str, float],
 ) -> None:
     del params
-    if animation == "shoot":
+    if animation == "svd":
+        _singular_field(canvas, t)
+    elif animation == "shoot":
         _generation_beam(canvas, t, world, front=True)
     elif animation == "special":
         _causal_cone(canvas, t, world, front=True)
@@ -591,3 +594,43 @@ __all__ = [
     "draw_pca_behind",
     "draw_pca_front",
 ]
+
+
+def singular_map(t: float):
+    """Apply V transpose, the two singular values, then U. Retrace to undo."""
+    phase = min(t, 1 - t)
+    turn = -math.pi * .65 * smooth((phase - .04) / .15)
+    stretch = smooth((phase - .19) / .12)
+    sweep = -math.pi * .46 * smooth((phase - .31) / .16)
+    c, s = math.cos(turn), math.sin(turn)
+    u, v = math.cos(sweep), math.sin(sweep)
+    r = 20 * smooth(phase / .08)
+    a, b = r * (1 + 1.1 * stretch), r * (1 - .34 * stretch)
+
+    def point(x: float, y: float):
+        p, q = a * (c*x - s*y), b * (s*x + c*y)
+        return 126 + u*p - v*q, 99 + v*p + u*q
+
+    return point
+
+
+def singular_ring(t: float):
+    point = singular_map(t)
+    return [point(math.cos(i * math.tau / 32), math.sin(i * math.tau / 32)) for i in range(32)]
+
+
+def _singular_field(canvas: FxCanvas, t: float):
+    if t <= 0 or t >= 1:
+        return
+    point = singular_map(t)
+    ring = singular_ring(t)
+    canvas.polygon(ring, (14, 27, 55, 205), OUTLINE, 5)
+    for i in (-.75, -.5, -.25, .25, .5, .75):
+        edge = math.sqrt(1 - i*i)
+        canvas.line([point(i, -edge), point(i, edge)], (59, 98, 123, 200), .7)
+        canvas.line([point(-edge, i), point(edge, i)], (59, 98, 123, 200), .7)
+    canvas.line(ring + ring[:1], ACID if .2 <= t <= .8 else VIOLET_LIGHT, 2)
+    for x, y, ink in [(1, 0, CYAN), (0, -1, MAGENTA)]:
+        canvas.line([point(-x, -y), point(x, y)], ink, 1.8)
+        canvas.ellipse(point(x, y), 3.6, 3.6, ink, OUTLINE, 1)
+    canvas.ellipse(point(0, 0), 2, 2, ACID_LIGHT)

@@ -124,13 +124,14 @@ def test_every_fighter_row_is_a_clip_of_both_side_views_with_its_frames():
 
 
 def test_the_turnaround_ends_in_the_facing_it_is_drawn_for():
-    """The game draws a turn in the NEW facing: the row ends on his right
-    profile, its mirrored twin on his left one; every view lends a still."""
+    """Each turn ends in the idle view for the new direction."""
     from ambition_sprite2d_renderer.targets.characters import oiler
 
-    assert oiler.TURN_VIEWS[-1] == ("oiler_side.rig.json", False)
-    assert oiler.TURN_VIEWS_MIRRORED[-1] == ("oiler_side_left.rig.json", True)
-    assert oiler.TURN_VIEWS_MIRRORED[0] == ("oiler_side.rig.json", False)
+    right = oiler.CLIP_SOURCE["idle"][0]
+    left = oiler.LEFT_SIDE_OF[right]
+    assert oiler.TURN_VIEWS[-1] == (right, False)
+    assert oiler.TURN_VIEWS_MIRRORED[-1] == (left, True)
+    assert oiler.TURN_VIEWS_MIRRORED[0] == (right, False)
     for filename, _mirrored in oiler.TURN_VIEWS:
         assert "turnaround" in RigDocument.load(RIG_DIR / filename).clips
 

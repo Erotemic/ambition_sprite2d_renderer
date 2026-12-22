@@ -75,6 +75,20 @@ def prepare_clips(source: dict) -> dict:
             raise ValueError(f"{name}: the combat program supplies {sorted(overlap)}. Use channel_overrides.")
     clips = materialize_motion_rows(rows=PCA_ROWS, clips=authored | reactions, aliases=POSE_ALIASES,
                                     looping_rows=LOOPING_ROWS, character=NAME, keep_extra=True)
+    # Open the hands on the first turn. Separate them as the long axis rises.
+    times = (0, .16, .31, .49, .69, .84, 1)
+    for channel, values in {
+        "near_arm_u": (0, -55, -83, -124, -83, -55, 0),
+        "near_arm_l": (0, -55, -17, -19, -17, -55, 0),
+        "near_arm_hand": (0, 17, -12, 18, -12, 17, 0),
+        "far_arm_u": (0, -28, -50, -20, -50, -28, 0),
+        "far_arm_l": (0, -42, -18, -14, -18, -42, 0),
+        "far_arm_hand": (0, -8, 10, -6, 10, -8, 0),
+        "root_x": (0, -2, -4, 4, -4, -2, 0),
+        "torso": (0, 6, -7, 9, -7, 6, 0),
+        "head": (0, -5, 7, -13, 7, -5, 0),
+    }.items():
+        clips["svd"]["channels"][channel] = {"keys": [[t, v, "smooth"] for t, v in zip(times, values)]}
     if "roll_back" not in authored:
         clips["roll_back"] = invert_rotation_channel(clips["roll_back"], "pelvis")
     for name, channels in combat.items():

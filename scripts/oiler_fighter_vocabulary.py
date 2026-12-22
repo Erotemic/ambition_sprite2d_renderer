@@ -208,6 +208,21 @@ def _cycle(n: int) -> List[float]:
 
 # ---- the rows ----------------------------------------------------------------
 
+def suplex(hold: Key, guard: Key) -> Row:
+    """Keep both feet down. The hands meet the floor behind the shoulders."""
+    def lift(lean, drop, shift, angle, reach):
+        return Key(torso=lean, head=-8, y=drop, x=shift,
+                   near=Arm(angle, reach), far=Arm(angle + 10, reach),
+                   nf=Foot(8, 0, -8), ff=Foot(-7))
+
+    return Row([
+        hold, lift(20, 12, 2, 27, .62), lift(6, 7, 1, -7, .67),
+        lift(-7, 1, 0, -43, .80), lift(-22, 0, -1, -78, .90),
+        lift(-55, 4, -3, -128, .78), lift(-97, 12, -6, -233, .72),
+        lift(-90, 14, -6, -226, .67), lift(-38, 11, -3, -168, .58), guard,
+    ], 50, plant="each", face="stern")
+
+
 def _rows() -> Dict[str, Row]:
     K = Key
     rows: Dict[str, Row] = {}
@@ -611,15 +626,7 @@ def _rows() -> Dict[str, Row]:
         K(torso=14, head=-4, y=3, x=3, near=Arm(50, 0.9), far=Arm(60, 0.9), nf=Foot(10), ff=Foot(-8, 0, 12)),
         STAND,
     ], 60, plant="each", face="stern")
-    # Heaved up over his own head and thrown down behind him.
-    rows["throw_back"] = Row([
-        hold,
-        K(torso=-6, head=-12, y=1, near=Arm(-40, 0.86), far=Arm(-30, 0.84), nf=Foot(6, 0, -10), ff=Foot(-6)),
-        K(tilt=-6, torso=-22, head=-20, y=4, x=-3, near=Arm(-120, 0.95), far=Arm(-112, 0.95), nf=Foot(8, 0, -20), ff=Foot(-8)),
-        K(tilt=-8, torso=-26, head=-18, y=6, x=-4, near=Arm(-170, 0.98), far=Arm(-160, 0.98), nf=Foot(8, 0, -22), ff=Foot(-10, 0, 0)),
-        K(torso=-10, head=-6, y=3, x=-2, near=Arm(150, 0.9), far=Arm(140, 0.9), nf=Foot(6, 0, -8), ff=Foot(-8)),
-        STAND,
-    ], 60, plant="each", face="stern")
+    rows["throw_back"] = suplex(hold, STAND)
     rows["throw_up"] = Row([
         hold,
         K(torso=16, head=-6, y=12, near=Arm(40, 0.84), far=Arm(50, 0.82), nf=Foot(4), ff=Foot(-4, 0, 10)),

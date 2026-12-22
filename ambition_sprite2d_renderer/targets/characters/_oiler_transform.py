@@ -407,9 +407,10 @@ def _power_pressure(frame, u):
     n=next(n for name,n,ms in fx.ROWS if name==row)
     i=min(n-2,max(0,round(p*(n-1))))
     layer=fx.render_frame(row,i,n)
-    # Use part-recording seam so the actual flipbook includes the transient.
-    rigdoc.blit_rotated(frame,layer,fx.ORIGIN,(frame.width/2,2*(oiler.PAINT_PADDING_TOP+64)),
-                        0.,scale_x=1.83,scale_y=1.83,part_name='max_power_pressure')
+    # The body uses subpixel placement. Keep the pressure ring on its own layer.
+    layer, pivot = rigdoc.scaled_sprite(layer, fx.ORIGIN, 1.83, 1.83)
+    dest = round(frame.width/2 - pivot[0]), round(2*(oiler.PAINT_PADDING_TOP+64) - pivot[1])
+    rigdoc.composite_layer(frame, layer, dest, name="max_power_pressure")
 
 
 def render_frame(into_buff, i, n, mirrored=False):

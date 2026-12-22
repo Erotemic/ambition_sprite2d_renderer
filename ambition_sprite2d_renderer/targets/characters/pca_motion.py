@@ -115,6 +115,7 @@ PCA_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     # PCA-specific abilities used as the Smash special slots.
     ("shoot", 6, 58),
     ("special", 10, 70),
+    ("svd", 25, 50),
     ("charge", 8, 90),
     ("fly", 8, 130),
     ("hover", 8, 130),
@@ -308,6 +309,7 @@ FIGHTER_MOTION_COVERAGE: Final[dict[str, str]] = {
 
 
 POSE_ALIASES: Final[dict[str, str]] = {
+    "svd": "special",
     "idle_look_up": "idle",
     "walk_stop": "land_recovery",
     "turnaround": "idle",

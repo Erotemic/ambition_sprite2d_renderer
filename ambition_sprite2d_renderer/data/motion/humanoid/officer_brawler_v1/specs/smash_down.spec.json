@@ -1,9 +1,9 @@
 {
   "clip": "smash_down",
-  "note": "down smash: an axe kick driven into the floor.",
+  "note": "down smash: a long punch to the floor.",
   "strike": {
-    "base": "near_leg_l",
-    "tip": "near_leg_foot"
+    "base": "near_arm_l",
+    "tip": "near_arm_hand"
   },
   "effect": "reentry",
   "facing": "west",
