@@ -440,7 +440,8 @@ PIECES: Dict[str, Tuple[Tuple[int, int], Callable[[], Image.Image]]] = {
 
 def _frame_size(name: str) -> Tuple[int, int]:
     (w, h), _ = PIECES[name]
-    return (int(w * PX), int(h * PX))
+    px = OLIVE_PX if name == "math_olive" else PX
+    return (int(w * px), int(h * px))
 
 
 def _actor(name: str) -> dict:
