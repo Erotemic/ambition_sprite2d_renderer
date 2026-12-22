@@ -43,6 +43,7 @@ chain from the neck to the bottom of its frame.
 
 from __future__ import annotations
 
+import functools
 import math
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -520,11 +521,6 @@ ROWS: List[Tuple[str, int, int]] = [
     # at its last hit point; green in the chase); and its end in hell's fire.
     ("ssj2_full", 12, 40), ("ssj2_green", 12, 40),
     ("hellfire_death", 28, 70),
-    # The chase's ward with its green lightning in it: ``ward_ring``'s
-    # spirits, frame for frame (one turn, on the ward's clock), and the bolts
-    # and aura of ``ssj2_green`` over them. The chase draws it in place of
-    # ``ward_ring``: the game draws one layer over a row at a time.
-    ("ward_ring_green", 32, 35),
 ]
 
 # ---- The frame -----------------------------------------------------------------
@@ -541,7 +537,7 @@ SPIRIT_TILT = -12.0
 #: How long the ward's spirits take to go round once, s.
 SPIRIT_TURN_S = 1.12
 #: The ward's rows: its spirits only, drawn over the head's row.
-RING_ROWS = ("ward_ring_kindle", "ward_ring", "ward_ring_dispel", "ward_ring_green")
+RING_ROWS = ("ward_ring_kindle", "ward_ring", "ward_ring_dispel")
 #: Each row's frames and milliseconds, by name.
 ROW_MS = {name: (frames, ms) for name, frames, ms in ROWS}
 #: Where the leash goes in its rows: the chain from its neck (frame pixels
@@ -690,6 +686,11 @@ BOLT_COLOURS = {"blue": ((110, 170, 255), (240, 248, 255)), "green": ((80, 235, 
 #: Where its lightning is about: the middle of the head at rest, and the
 #: ellipse of the aura (frame pixels).
 SSJ_RING = (60.0, 70.0)
+#: The middle of its flame, in head pixels; the directions its edge is
+#: measured in; and how many tongues stand on it.
+AURA_AT: Point = (2.0, -10.0)
+EDGE_STEPS = 96
+AURA_TONGUES = 30
 #: The aura flickers through this many shapes, over and over: each is a
 #: large part, so every layer row shares the same few (its bolts are new
 #: each frame).
@@ -702,39 +703,96 @@ def _hash(*v: float) -> float:
     return x - math.floor(x)
 
 
-def _aura(i: int, n: int, colours: Tuple[Tuple[int, int, int], ...]):
-    """The aura round it, about ``home``: a flame in the shape of the head,
-    its tongues rising, longest on top. On a loop of ``n`` frames: the
-    tongues grow and shrink and are where they were at frame 0 at frame n."""
-    phase = math.tau * (i % n) / n
-    spikes = 18
+@functools.lru_cache(maxsize=1)
+def _head_edge() -> Tuple[float, ...]:
+    """How far the drawn head reaches from the middle of its flame, frame
+    pixels, in each of `EDGE_STEPS` directions: its jaws shut and open, so the
+    flame is clear of both."""
+    centre = _head_point(FLOAT, AURA_AT)
+    reach = [0.0] * EDGE_STEPS
+    for pose in (FLOAT, FLOAT_OPEN):
+        img = K.new_frame()
+        for part, name in SPIRIT_HEAD.layers(pose):
+            K.place(img, part, _head_point(pose, (0.0, 0.0)), name, 0.0, float(pose["sq"]))  # type: ignore[arg-type]
+        alpha = K.downsample(img).getchannel("A")
+        to_frame = FRAME_SIZE[0] / alpha.width
+        for k in range(EDGE_STEPS):
+            a = math.tau * k / EDGE_STEPS
+            far = 0
+            for step in range(1, 160):
+                at = (int((centre[0] + step * math.cos(a)) / to_frame), int((centre[1] + step * math.sin(a)) / to_frame))
+                if 0 <= at[0] < alpha.width and 0 <= at[1] < alpha.height and alpha.getpixel(at) > 128:
+                    far = step
+            reach[k] = max(reach[k], float(far))
+    # Eased along the edge, so no tongue stands on a single hair of fur.
+    n = EDGE_STEPS
+    return tuple(sum(reach[(k + d) % n] * w for d, w in ((-2, 0.1), (-1, 0.2), (0, 0.4), (1, 0.2), (2, 0.1))) for k in range(n))
 
-    def outline(scale: float) -> List[Point]:
-        rx, ry = SSJ_RING[0] * scale, SSJ_RING[1] * scale
+
+@functools.lru_cache(maxsize=1)
+def _aura_roots() -> Tuple[Tuple[Point, Point], ...]:
+    """Where the tongues stand on the head's edge, evenly along it, and the
+    way the edge faces there."""
+    edge = _head_edge()
+    ring = [(r * math.cos(math.tau * k / EDGE_STEPS), r * math.sin(math.tau * k / EDGE_STEPS)) for k, r in enumerate(edge)]
+    along = [0.0]
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        along.append(along[-1] + math.dist(a, b))
+
+    def at(distance: float) -> Point:
+        distance %= along[-1]
+        k = next(k for k in range(EDGE_STEPS) if along[k + 1] >= distance)
+        t = (distance - along[k]) / max(1e-6, along[k + 1] - along[k])
+        a, b = ring[k], ring[(k + 1) % EDGE_STEPS]
+        return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+    roots = []
+    for k in range(AURA_TONGUES):
+        distance = along[-1] * k / AURA_TONGUES
+        before, after = at(distance - 7.0), at(distance + 7.0)
+        dx, dy = after[0] - before[0], after[1] - before[1]
+        length = max(1e-6, math.hypot(dx, dy))
+        # The edge goes clockwise (+y down), so out is to its left.
+        roots.append((at(distance), (dy / length, -dx / length)))
+    return tuple(roots)
+
+
+def _aura(i: int, n: int, colours: Tuple[Tuple[int, int, int], ...], size: float = 1.0):
+    """The flame round it, about ``home``: it rises off the edge of the drawn
+    head, tallest where the edge faces up, ``size`` its height. On a loop of
+    ``n`` frames: the tongues grow and shrink and are where they were at frame
+    0 at frame n."""
+    phase = math.tau * (i % n) / n
+    roots = _aura_roots()
+
+    def outline(depth: float) -> List[Point]:
         pts: List[Point] = []
-        for k in range(spikes):
-            a = math.tau * k / spikes - math.pi / 2.0 + 0.12 * math.sin(phase + k)
-            up = max(0.0, -math.sin(a))
-            reach = (8.0 + 46.0 * up ** 1.3) * scale * (0.7 + 0.4 * math.sin(2.0 * phase + k * 1.9) + 0.18 * math.sin(3.0 * phase - k * 2.3))
-            half = math.pi / spikes
-            # The valley before the tongue, inside the ellipse.
-            pts.append((rx * 0.86 * math.cos(a - half), ry * 0.86 * math.sin(a - half)))
-            # The tongue's tip: out from the head and pulled up, so the
-            # flame rises.
-            ox, oy = math.cos(a), math.sin(a)
-            tip = (rx * ox + reach * 0.45 * ox, ry * oy + reach * (0.45 * oy - 0.9))
-            pts.append(tip)
+        for k, (root, face) in enumerate(roots):
+            up = max(0.0, -face[1])
+            flick = 0.78 + 0.26 * math.sin(2.0 * phase + k * 1.9) + 0.14 * math.sin(3.0 * phase - k * 2.3)
+            tall = (15.0 + 33.0 * up) * size * depth * flick * (1.3, 0.8, 1.0)[k % 3]
+            sway = (3.0 + 0.16 * tall) * math.sin(phase + k * 1.3)
+            half = 6.5
+            # Along the edge, clockwise.
+            along = (-face[1], face[0])
+
+            def off(side: float, rise: float, lean: float) -> Point:
+                lift = 5.0 * depth * (1.0 - abs(side))
+                return (root[0] + face[0] * (lift + 0.35 * rise) + along[0] * side * half + lean,
+                        root[1] + face[1] * (lift + 0.35 * rise) + along[1] * side * half - 0.75 * rise)
+
+            # Up one side, over the tip and down the other: full at the root,
+            # thin and swaying at the top.
+            pts += [off(-1.0, 0.0, 0.0), off(-0.72, 0.36 * tall, 0.1 * sway), off(-0.26, 0.7 * tall, 0.5 * sway),
+                    off(0.0, tall, sway), off(0.12, 0.62 * tall, 0.42 * sway), off(0.62, 0.3 * tall, 0.1 * sway)]
         return pts
 
     def paint(d) -> None:
         outside, middle, inside = colours
-        for scale, colour, alpha in ((1.0, outside, 72), (0.86, middle, 72), (0.7, inside, 56)):
-            pts = [K.at(x, y) for x, y in outline(scale)]
-            K.poly(d, pts, colour + (alpha,))
-            # A bright edge on each flame, as the light of it.
-            K.line(d, pts + [pts[0]], middle + (min(255, alpha * 2),), 1.2)
+        for depth, colour, alpha in ((1.0, outside, 130), (0.68, middle, 140), (0.4, inside, 165)):
+            K.poly(d, [K.at(x, y) for x, y in outline(depth)], colour + (alpha,))
 
-    return K.piece(("ssj_aura", colours, i % n, n), paint)
+    return K.piece(("aura", colours, i % n, n, size), paint)
 
 
 def _ssj_bolt(length: float, seed: int, colour: str):
@@ -779,11 +837,11 @@ def _spark(size: float, colour: str):
 def _ssj(img: Image.Image, anim: str, i: int, n: int) -> None:
     """Its lightning about the head at rest, frame ``i`` of ``n``."""
     full = anim == "ssj2_full"
-    centre = _head_point(FLOAT, (2.0, -10.0))
+    centre = _head_point(FLOAT, AURA_AT)
     K.place(img, _aura(i, AURA_SHAPES, AURA_BLUE if full else AURA_GREEN), centre, "ssj_aura_behind")
     if full:
         # The blue aura, and the green in it: two flames.
-        K.place(img, _aura(i + AURA_SHAPES // 2, AURA_SHAPES, AURA_GREEN), (centre[0], centre[1] + 10.0), "ssj_aura_inner_behind", 0.0, 0.8)
+        K.place(img, _aura(i + AURA_SHAPES // 2, AURA_SHAPES, AURA_GREEN, 0.55), centre, "ssj_aura_inner_behind")
     bolts = 7 if full else 5
     rx, ry = SSJ_RING
     for k in range(bolts):
@@ -1034,9 +1092,6 @@ def render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
         return K.downsample(img)
     if anim in RING_ROWS:
         img = K.new_frame()
-        if anim == "ward_ring_green":
-            # Its lightning on its own loop of the ring's frames.
-            _ssj(img, "ssj2_green", frame_idx, nframes)
         _spirits(img, anim, frame_idx, behind=True)
         _spirits(img, anim, frame_idx, behind=False)
         return K.downsample(rigdoc.faded_canvas(img, SPIRIT_OPACITY))
