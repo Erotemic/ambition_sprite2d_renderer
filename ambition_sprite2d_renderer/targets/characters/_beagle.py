@@ -93,6 +93,20 @@ def ear(x, y, sign):
     return f'<g transform="translate({x} {y}) scale({sign} 1)">{art}</g>'
 
 
+def front_ears():
+    # The fold turns the broad face of each ear away from the viewer.
+    ear = path(
+        "M35 18 Q44 11 52 22 C62 36 66 77 58 91 Q53 102 44 97 "
+        "C35 92 39 80 39 67 Q41 37 35 26 Q33 21 35 18Z",
+        BLACK,
+    )
+    ear += path(
+        "M41 71 Q49 79 60 67 C60 89 53 99 45 94 Q39 90 41 71Z", "#884833", "none"
+    )
+    ear += path("M37 20 Q49 14 54 42 Q47 31 42 36 Q41 25 37 20Z", "#53414a", "none")
+    return ear + f'<g transform="scale(-1 1)">{ear}</g>'
+
+
 def skull(view):
     front = view == "front"
     side = view == "side"
@@ -126,7 +140,7 @@ def skull(view):
         "M-28 62 Q-15 80 4 82 L-3 83 L11 98 L-4 93 L-8 98 L-26 84Z", "#dfd6c5", "none"
     )
     if front:
-        return art + "".join(ear(sign * 37, 17, sign) for sign in (-1, 1))
+        return art + front_ears()
     return art + ear(-14 if side else -27, 17, -1)
 
 
