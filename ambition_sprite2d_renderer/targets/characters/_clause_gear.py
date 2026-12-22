@@ -158,11 +158,11 @@ def _ring(y: float, rx: float, front: float, back: float) -> RingKey:
     return RingKey(y, rx, front, back, 0.0, 0.0, 2.1)
 
 
-def _cape_loft(fig) -> Loft:
+def _cape_loft(fig, drop: float = 1.0) -> Loft:
     k = fig.k
     sh = abs(fig.joints["right_shoulder"][0])
     neck = fig.neck.section(fig.y_nb)
-    top, hem = fig.y_nb - 1.0 * k, lerp(fig.y_sh, fig.y_belt, 1.0)
+    top, hem = fig.y_nb - 1.0 * k, lerp(fig.y_sh, fig.y_belt, drop)
     keys = []
     for u, rx, f, b in ((0.0, neck.rx + 2.0 * k, neck.rzf + 2.0 * k, neck.rzb + 2.0 * k), (0.14, sh * 0.82, 9.5 * k, 10.0 * k),
                         (0.3, sh + 6.0 * k, 12.5 * k, 13.0 * k), (0.62, sh + 10.0 * k, 15.5 * k, 16.0 * k), (1.0, sh + 13.0 * k, 18.0 * k, 20.0 * k)):
@@ -288,8 +288,8 @@ def coat_parts(ctx: Ctx) -> List[Part]:
     return [Part("clause_coat", "pelvis", 2.0 if ctx.view.c > -0.25 else 38.0, pt.els, "Coat Skirts", opacity="prop.coat", opacity_default=1)]
 
 
-def belt_parts(ctx: Ctx) -> List[Part]:
-    """A dark belt with an orange buckle."""
+def belt_parts(ctx: Ctx, *, strap: str = CHASSIS_DARK, buckle: str = PETAL) -> List[Part]:
+    """A belt with a square buckle."""
     fig = ctx.fig
     k = fig.k
     loft = fig.torso.shell(0.8, bumps=False)
@@ -297,10 +297,10 @@ def belt_parts(ctx: Ctx) -> List[Part]:
     band = lambda half, side: loft_region(ctx.view, loft, mid - 4.0 * k, mid + 4.0 * k,
                                           lambda a, y: min(half - abs(y - mid) / k, side - abs(wrap180(a)) / 10.0), step=0.4)
     pt = ctx.new()
-    pt.region(band(2.0, 99.0), CHASSIS_DARK)
+    pt.region(band(2.0, 99.0), strap)
     if ctx.view.facing(0.0) > 0.1:
-        pt.region(band(2.8, 2.0), PETAL, outline=FINE)
-    return [Part("clause_belt", "torso", 33.0, pt.els, "Belt")]
+        pt.region(band(2.8, 2.0), buckle, outline=FINE)
+    return [Part("agent_belt", "torso", 33.0, pt.els, "Belt")]
 
 
 # ---- the plates -----------------------------------------------------------------------------------------
