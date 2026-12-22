@@ -34,7 +34,8 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
-from ._hotel_surfaces import glazed_opening, molding, wash
+from ._finish import gloss, solid
+from ._hotel_surfaces import glazed_opening, infinity_path, molding, wash
 from ._town_kit import box, mix, scale
 from .eureka_props import Batch
 from .math_town_terraces import PAL
@@ -54,6 +55,7 @@ IRON = (52, 50, 54)
 MARBLE = (226, 222, 214)
 LAMP = (255, 228, 168)
 NIGHT = (34, 40, 70)
+INK = (40, 24, 22)
 
 QUILTS = {"claret": CLARET, "green": GREEN, "blue": BLUE, "cream": (214, 196, 160)}
 
@@ -282,30 +284,125 @@ def writing_desk(c, _k):
         c.put(c.mask(lambda p, x=x: p.poly([(x, top + 20), (x + 8, top + 20), (x + 6, g), (x + 2, g)])), WOOD)
 
 
+def turned_leg(c, x, top, g, colour=WOOD, width=2.6):
+    """A turned leg: a block at the top, beads, a taper to a small foot."""
+    block = c.mask(box(x - width, top, x + width, top + 5))
+    solid(c, block, colour, ink=INK, ink_width=0.6, light=0.3, shade=0.3, lip=0.5, foot=0)
+    shaft = c.mask(lambda p: p.poly([(x - width * 0.8, top + 5), (x + width * 0.8, top + 5),
+                                     (x + width * 0.45, g - 2), (x - width * 0.45, g - 2)]))
+    solid(c, shaft, colour, ink=INK, ink_width=0.6, light=0.2, shade=0.35, lip=0, foot=0)
+    for t in (0.18, 0.55):
+        y = top + 5 + (g - top - 7) * t
+        bead = c.mask(lambda p, y=y: p.ellipse(x, y, width * 1.05, 1.4))
+        solid(c, bead, colour, ink=INK, ink_width=0.5, light=0.4, shade=0.3, lip=0.5, foot=0)
+    rect(c, x - width * 0.3, top + 6, x - width * 0.05, g - 4, mix(colour, (255, 230, 190), 0.35), 0.6)
+    c.put(c.mask(lambda p: p.ellipse(x, g - 1.4, width * 0.7, 1.4)), scale(colour, 0.6))
+
+
 def desk_chair(c, _k):
+    """A balloon-back desk chair in walnut: the carved oval back with a
+    buttoned claret pad, a stuffed seat with brass nail heads, turned
+    front legs, raked back legs and a stretcher."""
     w, h = 46, 86
     g = h
-    seat = g - 40
-    rect(c, 6, 8, 12, seat, WOOD)
-    c.put(c.mask(lambda p: p.arch(4, 4, 20, 40)), WOOD_DARK)
-    c.put(c.mask(lambda p: p.arch(7, 8, 17, 38)), CLARET)
-    shaded(c, 4, seat - 6, w - 4, seat, CLARET)
-    rect(c, 4, seat, w - 4, seat + 4, WOOD)
-    for x in (6, w - 10):
-        rect(c, x, seat + 4, x + 4, g, WOOD_DARK)
+    seat = g - 32
+    # Back leg and stile, raked back, one piece up to the crest.
+    stile = c.mask(lambda p: p.poly([(9, g), (12, g), (13, seat), (12, 30), (9, 10), (6, 10), (9, 30), (10, seat)]))
+    solid(c, stile, WOOD, ink=INK, ink_width=0.7, light=0.2, shade=0.35, lip=0, foot=0)
+    # The stretcher between the legs.
+    rect(c, 11, g - 12, w - 9, g - 10, INK)
+    rect(c, 11, g - 11.6, w - 9, g - 10.4, WOOD_DARK)
+    # The balloon back: a carved oval frame with a buttoned pad.
+    cx, cy, rx, ry = 15.5, 25, 9.5, 13
+    ring = c.mask(lambda p: p.ellipse(cx, cy, rx, ry))
+    solid(c, ring, WOOD, ink=INK, light=0.35, shade=0.3, lip=0.8, foot=0.6)
+    pad = c.mask(lambda p: p.ellipse(cx + 0.4, cy + 0.5, rx - 2.6, ry - 2.6))
+    solid(c, pad, CLARET, ink=scale(CLARET, 0.4), ink_width=0.5, light=0.3, shade=0.4, lip=0, foot=0)
+    c.put(c.mask(lambda p: p.ellipse(cx - 1.5, cy - 4, 2.6, 4.5)), mix(CLARET, (255, 220, 210), 0.3), 0.45)
+    c.put(c.mask(lambda p: p.ellipse(cx + 0.4, cy + 0.5, 1.0, 1.0)), scale(CLARET, 0.45))
+    # A carved leaf on the crest, the waist under the oval.
+    leaf = c.mask(lambda p: p.poly([(cx - 4, cy - ry + 0.5), (cx, cy - ry - 4), (cx + 4, cy - ry + 0.5), (cx, cy - ry + 2)]))
+    solid(c, leaf, WOOD_LIGHT, ink=INK, ink_width=0.5, light=0.4, shade=0.2, lip=0, foot=0)
+    waist = c.mask(lambda p: p.poly([(cx - 3, cy + ry - 1), (cx + 3, cy + ry - 1), (cx + 1.5, seat - 5), (cx - 1.5, seat - 5)]))
+    solid(c, waist, WOOD, ink=INK, ink_width=0.5, light=0.2, shade=0.3, lip=0, foot=0)
+    # The seat: a stuffed pad on a rail with nail heads.
+    rail = c.mask(box(6, seat, w - 4, seat + 5))
+    solid(c, rail, WOOD, ink=INK, light=0.3, shade=0.35, grain=0.1, grain_tag=("chair", "rail"))
+    pad = c.mask(lambda p: p.poly([(7, seat + 0.5), (8, seat - 4), (12, seat - 5.5), (w - 8, seat - 5.5), (w - 4, seat - 3), (w - 4, seat + 1)]))
+    solid(c, pad, CLARET, ink=INK, light=0.35, shade=0.3, lip=1.0, foot=0)
+    c.put(c.mask(lambda p: [p.ellipse(x, seat - 0.8, 0.8, 0.8) for x in np.arange(9, w - 5, 2.6)]), BRASS)
+    # Front leg.
+    turned_leg(c, w - 8, seat + 5, g, WOOD, 2.6)
+
+
+def tufting(c, m, x0, y0, x1, y1, colour, step=7.0):
+    """Buttoned upholstery: diamond creases between brass-dark buttons."""
+    u = (c.x - x0) / step
+    v = (c.y - y0) / step
+    crease = np.minimum(np.abs(((u + v) % 1.0) - 0.5), np.abs(((u - v) % 1.0) - 0.5))
+    c.put(m * np.clip(1.0 - crease * 9.0, 0, 1), scale(colour, 0.62), 0.55)
+    c.put(m * np.clip(1.0 - np.abs(crease - 0.1) * 12.0, 0, 1), mix(colour, (255, 220, 210), 0.25), 0.3)
+    buttons = [(x0 + (i + 0.5 * (j % 2)) * step, y0 + j * step) for j in range(int((y1 - y0) / step) + 1)
+               for i in range(int((x1 - x0) / step) + 1)]
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.1, 1.1) for x, y in buttons]) * m, scale(colour, 0.45))
+
+
+def cabriole(c, x, top, g, *, east=True, colour=WOOD_DARK):
+    """A short cabriole leg: knee out, ankle in, a small pad foot in a brass cup."""
+    d = 1 if east else -1
+    pts = [(x - 3, top), (x + 3, top), (x + 3 + 2 * d, top + (g - top) * 0.3), (x + 1 * d, g - 5),
+           (x + 2.5 * d, g - 3), (x - 2.5 * d, g - 3), (x - 2 + 0 * d, g - 6), (x - 3 + 1 * d, top + (g - top) * 0.4)]
+    m = c.mask(lambda p: p.poly(pts))
+    solid(c, m, colour, ink=INK, light=0.35, shade=0.3, lip=0.6, foot=0)
+    c.put(c.mask(lambda p: p.ellipse(x + 0.5 * d, g - 1.8, 3.4, 1.8)), BRASS_DARK)
+    c.put(c.mask(lambda p: p.ellipse(x + 0.5 * d - 1, g - 2.4, 1.4, 0.8)), BRASS_LIGHT)
 
 
 def armchair(c, _k):
-    """A claret wing armchair with brass studs."""
+    """A claret velvet wing armchair seen from the east: the tall buttoned
+    back and its wing, the seat cushion, a scroll arm, brass nail heads
+    along the rail, short cabriole legs."""
     w, h = 82, 80
     g = h
-    c.put(c.mask(lambda p: p.poly([(8, g - 14), (6, 10), (14, 2), (26, 4), (28, g - 30)])), scale(CLARET, 0.85))
-    c.put(c.mask(lambda p: p.poly([(20, g - 40), (w - 8, g - 40), (w - 6, g - 14), (18, g - 14)])), CLARET)
-    c.put(c.mask(lambda p: p.ellipse(w - 14, g - 40, 12, 9)), CLARET)
-    rect(c, 22, g - 44, w - 18, g - 38, mix(CLARET, (255, 220, 200), 0.2))
-    c.put(c.mask(lambda p: [p.ellipse(x, g - 16, 1.4, 1.4) for x in range(22, w - 8, 6)]), BRASS)
-    for x in (12, w - 16):
-        c.put(c.mask(lambda p, x=x: p.poly([(x, g - 14), (x + 6, g - 14), (x + 4, g), (x + 2, g)])), WOOD_DARK)
+    rail_top, rail_bot = g - 30, g - 17
+    velvet = CLARET
+    # Back leg, behind everything.
+    cabriole(c, 13, rail_bot - 1, g, east=False)
+    # The back: tall, its top rolled toward us, buttoned.
+    back = c.mask(lambda p: p.poly([(8, rail_bot), (5, 22), (6, 9), (12, 3), (24, 2), (32, 6), (34, 14),
+                                    (33, rail_top)]))
+    solid(c, back, scale(velvet, 0.9), ink=INK, light=0.25, shade=0.45, lip=0, foot=0)
+    tufting(c, back, 10, 10, 32, rail_top, scale(velvet, 0.9))
+    roll = c.mask(lambda p: p.poly([(6, 10), (12, 3), (24, 2), (32, 6), (34, 12), (26, 9), (14, 9), (8, 14)]))
+    solid(c, roll, mix(velvet, (255, 210, 200), 0.12), light=0.35, shade=0.2, lip=0.8, foot=0)
+    # The wing, swept forward from the back's top.
+    wing = c.mask(lambda p: p.poly([(30, 6), (40, 8), (46, 16), (45, 30), (40, 40), (34, 42), (33, 12)]))
+    solid(c, wing, velvet, ink=INK, light=0.3, shade=0.35, lip=0.8, foot=0)
+    c.put(c.mask(lambda p: p.line([(33, 9), (41, 12), (44, 22), (42, 34)], 0.9)), mix(velvet, (255, 220, 210), 0.35), 0.7)
+    # Seat cushion.
+    seat = c.mask(lambda p: p.poly([(30, rail_top - 10), (w - 16, rail_top - 11), (w - 12, rail_top - 7),
+                                    (w - 13, rail_top + 1), (30, rail_top + 1)]))
+    solid(c, seat, velvet, ink=INK, light=0.32, shade=0.3, lip=1.0, foot=0.8)
+    c.put(c.mask(lambda p: p.line([(32, rail_top - 4.5), (w - 14, rail_top - 5)], 0.6)), scale(velvet, 0.65), 0.8)
+    # Seat rail with nail heads.
+    rail = c.mask(lambda p: p.poly([(8, rail_top), (w - 9, rail_top), (w - 8, rail_bot), (9, rail_bot)]))
+    solid(c, rail, scale(velvet, 0.92), ink=INK, light=0.15, shade=0.35, lip=0.6, foot=0)
+    c.put(c.mask(box(9, rail_bot - 3, w - 9, rail_bot - 2.2)), scale(velvet, 0.6))
+    c.put(c.mask(lambda p: [p.ellipse(x, rail_bot - 4.8, 1.0, 1.0) for x in np.arange(11, w - 9, 3.2)]), BRASS)
+    c.put(c.mask(lambda p: [p.ellipse(x - 0.3, rail_bot - 5.1, 0.4, 0.4) for x in np.arange(11, w - 9, 3.2)]), BRASS_LIGHT)
+    # The arm: a panel under a roll that ends in a volute.
+    arm = c.mask(lambda p: p.poly([(w - 27, rail_top - 11), (w - 9, rail_top - 11), (w - 7, rail_bot), (w - 26, rail_bot)]))
+    solid(c, arm, velvet, ink=INK, light=0.2, shade=0.4, lip=0, foot=0)
+    scroll = c.mask(lambda p: p.poly([(w - 28, rail_top - 9), (w - 27, rail_top - 14), (w - 10, rail_top - 16),
+                                      (w - 6, rail_top - 12), (w - 8, rail_top - 8), (w - 26, rail_top - 7)]))
+    solid(c, scroll, mix(velvet, (255, 210, 200), 0.1), ink=INK, light=0.45, shade=0.3, lip=1.0, foot=0)
+    c.put(c.mask(lambda p: p.ellipse(w - 9, rail_top - 11.5, 3.6, 4.2)), INK)
+    c.put(c.mask(lambda p: p.ellipse(w - 9, rail_top - 11.5, 2.9, 3.5)), scale(velvet, 0.8))
+    c.put(c.mask(lambda p: p.ring(w - 9.2, rail_top - 11.2, 1.6, 0.6)), mix(velvet, (255, 220, 210), 0.35))
+    c.put(c.mask(lambda p: [p.ellipse(w - 9, rail_top - 6 + k * 3.2, 0.9, 0.9) for k in range(5)]), BRASS)
+    # Front leg.
+    cabriole(c, w - 14, rail_bot - 1, g, east=True)
+    rect(c, 10, rail_bot - 0.5, w - 10, rail_bot + 1.5, WOOD_DARK)
 
 
 # --- a guest's things -----------------------------------------------------
@@ -353,33 +450,124 @@ def trunk(c, _k):
 # --- the staff's ----------------------------------------------------------
 
 
+def tube(c, pts, width, colour=BRASS, ink=INK):
+    """A round brass tube along `pts`: contour, body, a lit line along it."""
+    c.put(c.mask(lambda p: p.line(pts, width + 1.4)), ink)
+    c.put(c.mask(lambda p: p.line(pts, width)), colour)
+    lit = [(x - width * 0.18, y - width * 0.18) for x, y in pts]
+    c.put(c.mask(lambda p: p.line(lit, max(0.6, width * 0.3))), BRASS_LIGHT, 0.85)
+
+
+def caster(c, x, g):
+    """A swivel caster: a plate, a fork, a rubber wheel with a brass hub."""
+    rect(c, x - 4, g - 13, x + 4, g - 11, INK)
+    c.put(c.mask(lambda p: p.poly([(x - 3, g - 11), (x + 3, g - 11), (x + 4, g - 5), (x - 4, g - 5)])), INK)
+    c.put(c.mask(lambda p: p.poly([(x - 2, g - 11), (x + 2, g - 11), (x + 3, g - 6), (x - 3, g - 6)])), (96, 94, 100))
+    c.put(c.mask(lambda p: p.ellipse(x + 1, g - 4, 4.2, 4.2)), INK)
+    c.put(c.mask(lambda p: p.ellipse(x + 1, g - 4, 3.2, 3.2)), (58, 56, 62))
+    c.put(c.mask(lambda p: p.ellipse(x + 1, g - 4, 1.3, 1.3)), BRASS_LIGHT)
+
+
+def towel(c, x, y, w, h, colour, band, tag):
+    """A folded towel seen from the front: the rounded fold toward us, a
+    lighter top, a woven band near one end."""
+    m = c.mask(lambda p: p.poly([(x + 1.5, y), (x + w - 1.5, y), (x + w, y + 1.5), (x + w, y + h - 1),
+                                 (x + w - 1.5, y + h), (x + 1.5, y + h), (x, y + h - 1), (x, y + 1.5)]))
+    solid(c, m, colour, ink=scale(colour, 0.45), ink_width=0.6, light=0.25, shade=0.3, lip=0.8, foot=0.8)
+    c.tone(m * (c.noise(("towel", tag), 18, 4, 2) - 0.5), 0.12)
+    c.put(c.mask(box(x + w * 0.7, y + 0.6, x + w * 0.7 + 2.4, y + h - 0.6)), band, 0.85)
+    c.put(c.mask(box(x + 2, y + h * 0.5, x + w * 0.6, y + h * 0.5 + 0.5)), scale(colour, 0.75), 0.7)
+
+
 def housekeeping_cart(c, _k):
-    """A housekeeping cart: brass rails, shelves of folded towels and
-    linen, a claret laundry bag, small casters."""
+    """A housekeeping cart: a brass frame with a push handle, walnut shelves
+    of folded towels, rolls of paper end-on and wrapped soaps, a pail and
+    mop, the cleaning caddy on top, a claret laundry bag on its hoop and
+    swivel casters."""
     w, h = 124, 104
     g = h
-    x0, x1 = 30, w - 6
-    for y in (12, 44, 76):
-        rect(c, x0, y, x1, y + 4, WOOD_DARK)
-    for x in (x0, x1 - 4):
-        rect(c, x, 8, x + 4, g - 8, BRASS)
-    # Towels and linen.
-    for row, y in enumerate((44, 76)):
-        for k, x in enumerate(range(x0 + 6, x1 - 18, 22)):
-            colour = (LINEN, CREAM, (200, 220, 214))[(row + k) % 3]
-            for s in range(3):
-                rect(c, x, y - 8 - s * 8, x + 18, y - s * 8 - 1, colour)
-                rect(c, x, y - 2 - s * 8, x + 18, y - 1 - s * 8, scale(colour, 0.85))
-    # Supplies on top.
-    for k, x in enumerate((x0 + 10, x0 + 24, x0 + 38)):
-        c.put(c.mask(lambda p, x=x: p.poly([(x, 12), (x + 8, 12), (x + 7, 0), (x + 1, 0)])), ((120, 170, 200), (200, 160, 200), (230, 210, 120))[k])
-    # The bag, hanging from the west end on a hoop.
-    rect(c, 6, 10, x0, 13, BRASS)
-    c.put(c.mask(lambda p: p.poly([(6, 12), (x0, 12), (x0 - 2, g - 12), (8, g - 12)])), CLARET)
-    rect(c, 6, 12, x0, 16, scale(CLARET, 0.7))
+    x0, x1 = 34, 112
+    top_y, towel_y, deck_y = 30, 60, g - 16
+    # The far uprights, darker, show between the shelves.
+    for x in (x0 + 4, x1 - 4):
+        rect(c, x - 1, 22, x + 1, g - 12, BRASS_DARK, 0.9)
+    # The laundry bag: canvas gathered under a hoop, bulging with linen.
+    tube(c, [(x0, 24), (8, 24)], 1.6)
+    bag = c.mask(lambda p: p.poly([(8, 25), (x0 - 2, 25), (x0, 46), (x0 - 1, g - 22), (x0 - 6, g - 17),
+                                   (12, g - 17), (6, g - 24), (5, 46)]))
+    solid(c, bag, CLARET, ink=INK, light=0.12, shade=0.45, lip=0, foot=0)
+    for k, x in enumerate((11, 16, 21, 26, 30)):
+        c.put(c.mask(lambda p, x=x, k=k: p.line([(x, 27), (x + (k - 2) * 0.8, 44 + k % 2 * 6)], 0.7)), scale(CLARET, 0.6), 0.8)
+    c.put(c.mask(lambda p: p.ellipse(19, 26, 12, 3)), LINEN)
+    c.put(c.mask(lambda p: p.ellipse(15, 24, 5, 2.4)), CREAM)
+    c.put(c.mask(lambda p: p.ellipse(25, 24.5, 4, 2)), (200, 220, 214))
+    c.put(c.mask(box(8, 25, x0 - 1, 28)), scale(CLARET, 0.62))
+    c.put(c.mask(lambda p: p.ellipse(20, 58, 6, 5)), CREAM, 0.9)
+    c.put(c.mask(lambda p: p.ellipse(20, 58, 3.2, 2.6)), CLARET)
+    c.put(c.mask(lambda p: p.line(infinity_path(20, 58, 2.4, 1.2), 0.5)), BRASS_LIGHT)
+    # Shelves: walnut boards with a lit edge.
+    for y in (top_y, towel_y, deck_y):
+        board = c.mask(box(x0, y, x1, y + 4))
+        solid(c, board, WOOD, ink=INK, light=0.3, shade=0.3, grain=0.12, grain_tag=("cart", y))
+        rect(c, x0 + 1, y + 3, x1 - 1, y + 4, WOOD_DARK)
+    # Folded towels, in stacks.
+    colours = (LINEN, CREAM, (204, 222, 214), LINEN)
+    for k, x in enumerate((x0 + 4, x0 + 22, x0 + 40, x0 + 58)):
+        for s in range(4 if k % 2 else 3):
+            towel(c, x + (s % 2) * 0.8, towel_y - 6.5 * (s + 1), 16, 6, colours[(k + s) % 4], CLARET, (k, s))
+    # The deck: rolls of paper end-on, a pail with its mop, wrapped soaps.
+    for x, row in ((x0 + 7, 0), (x0 + 17, 0), (x0 + 27, 0), (x0 + 12, 1), (x0 + 22, 1), (x0 + 17, 2)):
+        y = deck_y - 5 - row * 8.6
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x, y, 5.2, 5.2)), (150, 146, 140))
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x, y, 4.6, 4.6)), (246, 244, 238))
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x + 0.8, y + 0.8, 3.6, 3.6)), (228, 224, 216), 0.7)
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x, y, 1.9, 1.9)), (176, 132, 92))
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x, y, 1.1, 1.1)), (90, 64, 46))
+    tube(c, [(x0 + 56, deck_y - 27), (x0 + 47, deck_y - 8)], 1.4, WOOD_LIGHT, INK)
+    pail = c.mask(lambda p: p.poly([(x0 + 38, deck_y - 18), (x0 + 60, deck_y - 18), (x0 + 57, deck_y), (x0 + 41, deck_y)]))
+    solid(c, pail, (150, 156, 164), ink=INK, light=0.3, shade=0.35)
+    for y in (deck_y - 15, deck_y - 6):
+        rect(c, x0 + 39, y, x0 + 59, y + 1, (110, 116, 124))
+    c.put(c.mask(lambda p: p.line([(x0 + 38, deck_y - 17), (x0 + 49, deck_y - 26), (x0 + 60, deck_y - 17)], 0.7)), (110, 116, 124))
+    for k, x in enumerate(range(x0 + 66, x1 - 6, 10)):
+        for s in range(3):
+            m = c.mask(box(x, deck_y - 5 * (s + 1), x + 9, deck_y - 5 * s - 0.5))
+            solid(c, m, (230, 214, 236) if (k + s) % 2 else (214, 232, 228), ink=(120, 110, 120), ink_width=0.5,
+                  light=0.2, shade=0.25, lip=0, foot=0)
+            rect(c, x + 3.7, deck_y - 5 * (s + 1), x + 5.3, deck_y - 5 * s - 0.5, CLARET, 0.7)
+    # The uprights, the top rail and the push handle at the east end.
+    for x in (x0, x1):
+        tube(c, [(x, 22), (x, g - 12)], 2.6)
+    tube(c, [(x1, 22), (x1 + 6, 20), (x1 + 8, 24), (x1 + 8, 40), (x1, 44)], 2.2)
+    rect(c, x1 + 6, 24, x1 + 10, 40, INK)
+    c.put(c.mask(box(x1 + 6.6, 24.5, x1 + 9.4, 39.5)), (40, 30, 28))
+    tube(c, [(x0, 22), (x1, 22)], 1.6)
+    for x in (x0, x1):
+        c.put(c.mask(lambda p, x=x: p.ellipse(x, 22, 2.4, 2.4)), BRASS_LIGHT)
+    # The caddy on top: spray bottles and a feather duster.
+    caddy = c.mask(box(x0 + 30, top_y - 7, x0 + 62, top_y))
+    solid(c, caddy, (60, 96, 120), ink=INK, light=0.3, shade=0.35)
+    rect(c, x0 + 31, top_y - 5, x0 + 61, top_y - 4, (90, 130, 150))
+    for x, col in ((x0 + 34, (120, 180, 210)), (x0 + 43, (220, 200, 110)), (x0 + 52, (190, 150, 200))):
+        body = c.mask(lambda p, x=x: p.poly([(x, top_y - 7), (x + 7, top_y - 7), (x + 7, top_y - 17),
+                                             (x + 5, top_y - 20), (x + 2, top_y - 20), (x, top_y - 17)]))
+        solid(c, body, col, ink=INK, ink_width=0.6, light=0.35, shade=0.3)
+        gloss(c, c.mask(box(x + 1.2, top_y - 16, x + 2.2, top_y - 9)), amount=0.6, blur=0.3)
+        head = c.mask(lambda p, x=x: p.poly([(x + 1.5, top_y - 20), (x + 6, top_y - 20), (x + 6, top_y - 24),
+                                             (x - 1, top_y - 24), (x - 1, top_y - 22.5)]))
+        solid(c, head, (236, 236, 232), ink=INK, ink_width=0.5, light=0.1, shade=0.2, lip=0, foot=0)
+        c.put(c.mask(lambda p, x=x: p.line([(x + 4.5, top_y - 20), (x + 4, top_y - 15)], 0.8)), (236, 236, 232))
+    c.put(c.mask(lambda p: p.line([(x0 + 24, top_y - 1), (x0 + 18, top_y - 20)], 1.2)), WOOD_DARK)
+    rng = c.rand("duster")
+    plumes = [(x0 + 17 + rng.uniform(-5, 5), top_y - 24 + rng.uniform(-5, 4), rng.uniform(2.2, 3.4)) for _ in range(16)]
+    c.put(c.mask(lambda p: [p.ellipse(x, y, r + 0.8, r + 0.8) for x, y, r in plumes]), (120, 70, 90))
+    for k, (x, y, r) in enumerate(plumes):
+        c.put(c.mask(lambda p, x=x, y=y, r=r: p.ellipse(x, y, r, r * 0.8)), ((200, 140, 160), (236, 206, 200), (176, 116, 144))[k % 3])
+    c.put(c.mask(lambda p: [p.ellipse(x - r * 0.3, y - r * 0.35, r * 0.4, r * 0.25) for x, y, r in plumes[::3]]), (250, 236, 236), 0.7)
     # Casters.
-    for x in (x0 + 4, x1 - 6, 14):
-        c.put(c.mask(lambda p, x=x: p.ellipse(x, g - 4, 4, 4)), IRON)
+    tube(c, [(x0, g - 14), (18, g - 14)], 1.4, BRASS_DARK)
+    for x in (18, x0 + 2, x1 - 2):
+        caster(c, x, g)
 
 
 # --- on the walls ---------------------------------------------------------
@@ -532,31 +720,105 @@ def wall(c, paper):
 # --- Girdle's kitchen -----------------------------------------------------
 
 
+NICKEL = (196, 202, 210)
+NICKEL_DARK = (120, 126, 136)
+STOVE_IRON = (46, 48, 56)
+COPPER = (196, 110, 64)
+
+
+def nickel_bar(c, x0, y0, x1, y1):
+    m = c.mask(box(x0, y0, x1, y1))
+    solid(c, m, NICKEL, ink=INK, ink_width=0.6, light=0.5, shade=0.45, lip=0.5, foot=0.5)
+
+
 def stove(c, _k):
-    """A small cast-iron kitchen range: two hobs with a kettle on one, the
-    oven door with its brass handle, a brass rail with a cloth on it."""
+    """A cast-iron kitchen range: its stovepipe up the wall, a warming
+    shelf, hob lids on the top plate, the firebox glowing through its
+    vents, a nickel-trimmed oven door with a gauge, an ash drawer, a cloth
+    on the rail and a copper kettle on the hob."""
     w, h = 104, 96
     g = h
     top = g - 58
-    shaded(c, 4, top, w - 4, g - 6, IRON)
-    rect(c, 10, top + 12, w - 10, g - 14, (36, 34, 38))
-    rect(c, 16, top + 18, w - 16, g - 20, (70, 66, 72), 0.6)
-    rect(c, 24, top + 14, w - 24, top + 16, BRASS)
-    rect(c, 2, top + 6, w - 2, top + 8, BRASS)
-    rect(c, w - 30, top + 8, w - 16, top + 24, CREAM)
-    rect(c, w - 30, top + 20, w - 16, top + 22, CLARET)
-    rect(c, 8, g - 6, 14, g, IRON)
-    rect(c, w - 14, g - 6, w - 8, g, IRON)
-    shaded(c, 0, top - 4, w, top, (70, 68, 74))
-    # The kettle, on the west hob.
-    c.put(c.mask(lambda p: p.ellipse(32, top - 14, 14, 11)), BRASS)
-    c.put(c.mask(lambda p: p.ellipse(28, top - 18, 5, 4)), BRASS_LIGHT, 0.7)
-    c.put(c.mask(lambda p: p.line([(44, top - 14), (54, top - 24)], 2.2)), BRASS_DARK)
-    c.put(c.mask(lambda p: p.arch(24, top - 32, 40, top - 22)), BRASS_DARK)
-    c.put(c.mask(lambda p: p.ellipse(32, top - 25, 7, 3)), (250, 250, 250), 0.0)
-    # The east hob, a pan.
-    rect(c, 64, top - 10, 90, top - 2, (60, 60, 66))
-    rect(c, 88, top - 8, 102, top - 6, (60, 60, 66))
+    body_x0, body_x1 = 6, w - 6
+    # The stovepipe, from the back of the range up out of the frame.
+    pipe = c.mask(box(14, -34, 24, top - 18))
+    solid(c, pipe, STOVE_IRON, ink=INK, light=0.15, shade=0.2, lip=0, foot=0)
+    rect(c, 15.5, -34, 17, top - 18, (92, 96, 108), 0.8)
+    for y in (-20, -2):
+        nickel_bar(c, 12.5, y, 25.5, y + 2.5)
+    c.put(c.mask(lambda p: p.ellipse(19, -10, 3.4, 3.4)), INK)
+    c.put(c.mask(lambda p: p.line([(16, -10), (22, -10)], 1.1)), NICKEL)
+    # The back and the warming shelf.
+    back = c.mask(box(10, top - 22, w - 10, top))
+    solid(c, back, STOVE_IRON, ink=INK, light=0.2, shade=0.3)
+    for x in range(18, w - 14, 12):
+        c.put(c.mask(lambda p, x=x: p.arch(x, top - 18, x + 8, top - 6)), scale(STOVE_IRON, 0.7))
+    nickel_bar(c, 8, top - 26, w - 8, top - 22)
+    # The body.
+    body = c.mask(box(body_x0, top, body_x1, g - 10))
+    solid(c, body, STOVE_IRON, ink=INK, light=0.25, shade=0.4)
+    nickel_bar(c, body_x0 - 2, top - 4, body_x1 + 2, top + 1)
+    nickel_bar(c, body_x0 - 2, g - 13, body_x1 + 2, g - 10)
+    # Hob lids on the top plate.
+    for x in (30, 70):
+        c.put(c.mask(lambda p, x=x: p.ellipse(x, top - 4, 12, 2.5)), INK)
+        c.put(c.mask(lambda p, x=x: p.ellipse(x, top - 4.3, 11, 1.8)), (70, 72, 82))
+        c.put(c.mask(lambda p, x=x: p.ellipse(x, top - 5.4, 2, 1.2)), NICKEL)
+    # The firebox door: a round draught wheel and the fire through its slots.
+    fire = c.mask(box(12, top + 9, 36, top + 34))
+    solid(c, fire, (62, 64, 74), ink=INK, light=0.3, shade=0.35)
+    vents = c.mask(lambda p: [p.rect(15, y, 33, y + 1.6) for y in (top + 25, top + 28, top + 31)])
+    c.put(vents, (255, 150, 60))
+    c.light(c.mask(box(13, top + 23, 35, top + 34), blur=1.5), (255, 120, 40), 0.55)
+    c.put(c.mask(lambda p: p.ellipse(24, top + 16, 5, 5)), INK)
+    c.put(c.mask(lambda p: p.ellipse(24, top + 16, 4, 4)), NICKEL_DARK)
+    for a in range(0, 360, 45):
+        r = math.radians(a)
+        c.put(c.mask(lambda p, r=r: p.line([(24, top + 16), (24 + 3.4 * math.cos(r), top + 16 + 3.4 * math.sin(r))], 0.7)), INK)
+    c.put(c.mask(lambda p: p.ellipse(24, top + 16, 1.2, 1.2)), NICKEL)
+    nickel_bar(c, 30, top + 20, 35, top + 22)
+    # The ash drawer.
+    ash = c.mask(box(12, top + 37, 36, g - 15))
+    solid(c, ash, (58, 60, 70), ink=INK, light=0.25, shade=0.3)
+    nickel_bar(c, 20, top + 40, 28, top + 42)
+    # The oven door: a nickel frame, an embossed panel, a gauge, the rail.
+    oven = c.mask(box(41, top + 6, body_x1 - 4, g - 15))
+    solid(c, oven, NICKEL_DARK, ink=INK, light=0.4, shade=0.4)
+    panel = c.mask(box(44, top + 9, body_x1 - 7, g - 18))
+    solid(c, panel, (62, 64, 74), ink=None, light=0.3, shade=0.35, lip=0.6, foot=0.6)
+    emboss = c.mask(lambda p: p.ellipse(66, top + 28, 12, 7))
+    c.put(emboss, scale(STOVE_IRON, 0.7))
+    c.put(c.mask(lambda p: p.line(infinity_path(66, top + 28, 8, 3.6), 1.0)), NICKEL_DARK)
+    c.put(c.mask(lambda p: p.ellipse(66, top + 15, 4, 4)), INK)
+    c.put(c.mask(lambda p: p.ellipse(66, top + 15, 3.3, 3.3)), (236, 230, 212))
+    c.put(c.mask(lambda p: p.line([(66, top + 15), (68.2, top + 13.2)], 0.6)), CLARET)
+    nickel_bar(c, 42, top + 2, body_x1 - 3, top + 4.5)
+    # A cloth over the rail.
+    cloth = c.mask(lambda p: p.poly([(76, top + 2), (88, top + 2), (89, top + 22), (86, top + 24), (77, top + 21)]))
+    solid(c, cloth, CREAM, ink=scale(CREAM, 0.5), ink_width=0.5, light=0.2, shade=0.3, lip=0, foot=0)
+    rect(c, 76.5, top + 15, 88.6, top + 17, CLARET, 0.85)
+    # Feet.
+    for x, d in ((body_x0 + 4, -1), (body_x1 - 4, 1)):
+        foot = c.mask(lambda p, x=x, d=d: p.poly([(x - 4, g - 10), (x + 4, g - 10), (x + 2 * d + 1, g - 4), (x + 4 * d, g),
+                                                  (x - 2 * d, g), (x - 2, g - 5)]))
+        solid(c, foot, STOVE_IRON, ink=INK, light=0.3, shade=0.3, lip=0, foot=0)
+    # The kettle on the east hob, a pan on the west one.
+    kettle = c.mask(lambda p: p.poly([(60, top - 6), (80, top - 6), (82, top - 12), (78, top - 22), (62, top - 22), (58, top - 12)]))
+    solid(c, kettle, COPPER, ink=INK, light=0.45, shade=0.4)
+    gloss(c, c.mask(lambda p: p.ellipse(65, top - 15, 1.6, 4)), amount=0.6, blur=0.5)
+    c.put(c.mask(lambda p: p.line([(81, top - 12), (88, top - 20), (90, top - 21)], 2.6)), INK)
+    c.put(c.mask(lambda p: p.line([(81, top - 12), (88, top - 20), (90, top - 21)], 1.6)), COPPER)
+    lid = c.mask(lambda p: p.ellipse(70, top - 22, 8, 2.2))
+    solid(c, lid, COPPER, ink=INK, ink_width=0.5, light=0.5, shade=0.3, lip=0, foot=0)
+    c.put(c.mask(lambda p: p.ellipse(70, top - 24.5, 1.8, 1.4)), INK)
+    bail = [(63, top - 22), (64, top - 29), (70, top - 32), (76, top - 29), (77, top - 22)]
+    c.put(c.mask(lambda p: p.line(bail, 2.0)), INK)
+    c.put(c.mask(lambda p: p.line(bail, 1.1)), BRASS)
+    steam = c.mask(lambda p: p.line([(91, top - 22), (93, top - 27), (91, top - 31), (93, top - 36)], 1.6), blur=1.0)
+    c.put(steam, (240, 240, 245), 0.45)
+    pan = c.mask(box(20, top - 12, 40, top - 6))
+    solid(c, pan, (70, 72, 80), ink=INK, light=0.35, shade=0.3)
+    tube(c, [(20, top - 10), (8, top - 12)], 1.4, (60, 62, 70), INK)
 
 
 def dresser(c, _k):
