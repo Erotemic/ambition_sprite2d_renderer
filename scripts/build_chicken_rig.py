@@ -11,8 +11,9 @@ the rows and the clips. It never draws.
     uv run python scripts/build_chicken_rig.py
 
 A chicken is a ground bird: it walks with its head thrust at each step, runs
-with its wings out, flutters when it is off the ground (``jump``, ``fall``)
-and pecks (``slash``). Its rows have the names the game reads.
+with its wings out, flutters when it is off the ground (``jump``, ``fall``),
+beats hard with its feet hanging when it carries a rider (``fly``: the Medic's
+Chicken Lift holds it by the feet) and pecks (``slash``). Its rows have the names the game reads.
 
 Clips are key poses: one key per drawn frame (``K``), so a one-shot row's
 frame ``i`` IS key ``i`` and a loop's last key repeats its first. Angles are
@@ -49,6 +50,8 @@ NEAR_X, FAR_X = 14.0, -14.0
 TUCK_NEAR, TUCK_FAR = (26.0, 62.0), (4.0, 60.0)
 #: Feet hanging under a body that comes down.
 HANG_NEAR, HANG_FAR = (22.0, 76.0), (-2.0, 74.0)
+#: Feet pulled straight down by a rider who holds them, close together.
+CARRY_NEAR, CARRY_FAR = (12.0, 86.0), (2.0, 85.0)
 
 #: (row, frames, ms, loops).
 ROWS = [
@@ -57,6 +60,7 @@ ROWS = [
     ("run", 8, 66, True),
     ("jump", 4, 70, True),
     ("fall", 4, 70, True),
+    ("fly", 6, 55, True),
     ("slash", 8, 75, False),
     ("taunt", 8, 100, True),
     ("hurt", 4, 92, False),
@@ -149,6 +153,28 @@ def jump(i: int, n: int, t: float) -> Pose:
 
 def fall(i: int, n: int, t: float) -> Pose:
     return flutter(t, HANG_NEAR, HANG_FAR, pitch=6.0, height=-22.0)
+
+
+def fly(i: int, n: int, t: float) -> Pose:
+    """Carrying: a full, labouring beat from high over the back to low under
+    the belly, the neck strained forward and the beak open with the effort,
+    the tail fanned for balance. The feet hang straight down and stay where
+    the rider's hands hold them while the body heaves up on each downstroke.
+    A flyer draws this row while it moves (``Fly``); it would fall back to
+    the standing ``idle`` without it."""
+    w = math.tau * t
+    p: Pose = {"body": -8.0, "head": 10.0 + 4.0 * math.sin(w + 0.4), "jaw": 12.0 + 8.0 * math.sin(w),
+               "tail1": 12.0 + 5.0 * math.sin(w), "tail2": 8.0 * math.sin(w - 0.6)}
+    p.update(flap(t, beats=1.0, depth=120.0, lift=-24.0, lag=0.12))
+    p.update(wings("open"))
+    p.update(eyes("open"))
+    # The feet are placed from the body at rest, then the body heaves on the
+    # downstroke: the held feet do not bob with it.
+    p["root_y"] = -26.0
+    foot(p, "near", CARRY_NEAR)
+    foot(p, "far", CARRY_FAR)
+    p["root_y"] += -4.0 * math.sin(w - 0.3)
+    return p
 
 
 def slash(i: int, n: int, t: float) -> Pose:
@@ -280,6 +306,7 @@ CLIPS: Dict[str, Callable[[int, int, float], Pose]] = {
     "run": run,
     "jump": jump,
     "fall": fall,
+    "fly": fly,
     "slash": slash,
     "taunt": taunt,
     "hurt": hurt,
