@@ -32,6 +32,7 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
+from ._finish import contour, curve, rod, smooth, solid
 from ._town_kit import box, mix, scale
 from .castle_godwin import lettering
 
@@ -570,10 +571,54 @@ def tavern_stool(c, _k):
 
 
 def tavern_meal(c, _k):
-    g = TAV_FLOOR
-    c.put(c.mask(lambda p: p.poly([(489, g - 43), (513, g - 43), (509, g - 35), (493, g - 35)])), (166, 168, 151))
-    c.put(c.mask(lambda p: p.line([(489, g - 43), (513, g - 43)], 1.2)), (236, 217, 167))
-    c.put(c.mask(lambda p: (p.rect(526, g - 46, 536, g - 34), p.ring(537, g - 41, 3, 1.2))), (200, 180, 130))
+    """Supper at the Drowned Compass: a grilled fish with lemon and greens on
+    a pewter plate, the heel of a loaf, and a tankard with a head on it."""
+    y = TAV_FLOOR - 34
+    ink = (34, 24, 20)
+    pewter = (164, 170, 176)
+    # The loaf stands behind the plate.
+    loaf = smooth(c, [(517, y), (516, y - 4), (518.6, y - 7.4), (523, y - 8), (526.6, y - 5.6), (527, y)])
+    solid(c, loaf, (196, 128, 62), ink=ink, ink_width=0.5, light=0.35, shade=0.35, lip=0, foot=0)
+    c.put(c.mask(lambda p: [p.line([(x, y - 7.4), (x + 1.4, y - 4.4)], 0.6) for x in (519.6, 522, 524.2)]), (244, 214, 150))
+    crumb = c.mask(lambda p: p.ellipse(518.2, y - 3.6, 1.9, 3.3))
+    contour(c, crumb, ink, 0.3)
+    c.put(crumb, (246, 226, 178))
+    # The plate, its rim and foot.
+    plate = smooth(c, [(488.6, y - 3), (488.6, y - 3), (515.4, y - 3), (515.4, y - 3), (510, y - 0.7), (507, y), (497, y), (494, y - 0.7)])
+    solid(c, plate, pewter, ink=ink, ink_width=0.5, light=0.4, shade=0.35, lip=0, foot=0)
+    c.put(c.mask(lambda p: p.ellipse(502, y - 3, 13.2, 1.1)), (214, 218, 222))
+    c.put(c.mask(lambda p: [p.ellipse(x, y - 3.6, 2.2, 1.0) for x in (492.6, 495.4, 510.4, 512.6)]), (86, 134, 66))
+    c.put(c.mask(lambda p: [p.ellipse(x, y - 4.1, 1.2, 0.6) for x in (492.2, 511.2)]), (140, 182, 92))
+    # The fish, head to the west, scored from the grill.
+    tail = c.mask(lambda p: p.poly([(508.6, y - 5.2), (513.6, y - 9), (512.6, y - 5.4), (513.8, y - 2.8)]))
+    solid(c, tail, (170, 112, 62), ink=ink, ink_width=0.45, light=0.2, shade=0.3, lip=0, foot=0)
+    fin = c.mask(lambda p: p.poly([(498, y - 8), (501.4, y - 10.8), (505.4, y - 7.6)]))
+    solid(c, fin, (160, 102, 58), ink=ink, ink_width=0.4, light=0.2, shade=0.3, lip=0, foot=0)
+    fish = smooth(c, [(490.6, y - 5.2), (493.4, y - 7.6), (499, y - 8.8), (505, y - 7.8), (509.6, y - 5.6), (505, y - 3.4), (498, y - 2.8), (493, y - 3.6)])
+    solid(c, fish, (210, 150, 84), ink=ink, ink_width=0.5, light=0.4, shade=0.35, lip=0, foot=0)
+    c.put(c.mask(lambda p: [p.line([(x, y - 8), (x + 1.8, y - 3.8)], 0.7) for x in (497.6, 500.4, 503.2, 505.8)]) * fish, (110, 60, 36), 0.85)
+    c.put(c.mask(lambda p: p.line(curve([(495.4, y - 7.8), (496.2, y - 5.6), (495.4, y - 3.6)], closed=False), 0.5)), (130, 78, 46))
+    c.put(c.mask(lambda p: p.ellipse(493.2, y - 5.9, 0.8, 0.8)), (250, 246, 230))
+    c.put(c.mask(lambda p: p.ellipse(493.2, y - 5.9, 0.4, 0.4)), ink)
+    lemon = c.mask(lambda p: p.ellipse(507.4, y - 4.4, 2.1, 2.1))
+    contour(c, lemon, ink, 0.35)
+    c.put(lemon, (246, 206, 70))
+    c.put(c.mask(lambda p: p.ellipse(507.4, y - 4.4, 1.6, 1.6)), (255, 240, 160))
+    c.put(c.mask(lambda p: [p.line([(507.4, y - 4.4), (507.4 + 1.6 * math.cos(a), y - 4.4 + 1.6 * math.sin(a))], 0.3) for a in np.arange(0, math.tau, math.tau / 6)]), (236, 190, 70))
+    # The tankard: staves, two hoops, a handle and its foam.
+    handle = curve([(537, y - 9.6), (541, y - 9.2), (541.4, y - 4.6), (537, y - 3)], closed=False)
+    rod(c, handle, 1.6, (150, 104, 66), ink=ink, ink_width=0.45)
+    cup = c.mask(lambda p: p.poly([(528.6, y - 11.4), (537.4, y - 11.4), (538.2, y), (527.8, y)]))
+    solid(c, cup, (166, 114, 70), ink=ink, ink_width=0.55, light=0.2, shade=0.2, lip=0, foot=0)
+    c.tone(cup * np.clip((c.x - 532) / 6, -1, 1), -0.3)
+    c.put(c.mask(lambda p: [p.line([(x, y - 11), (532.9 + (x - 532.9) * 1.14, y)], 0.4) for x in (530.4, 532.9, 535.4)]) * cup, (92, 58, 38))
+    for v in (y - 9.4, y - 2.8):
+        hoop = c.mask(box(526, v, 540, v + 1.4)) * cup
+        c.put(hoop, (112, 114, 122))
+        c.put(hoop * c.mask(box(526, v, 540, v + 0.45)), (186, 190, 198))
+    foam = [(529.4, y - 12), (531.6, y - 13), (534, y - 12.8), (536.6, y - 12)]
+    c.put(c.mask(lambda p: ([p.ellipse(a, b, 2.2, 1.8) for a, b in foam], p.ellipse(529.2, y - 9.8, 1.2, 2.2))), ink)
+    c.put(c.mask(lambda p: ([p.ellipse(a, b, 1.7, 1.35) for a, b in foam], p.ellipse(529.2, y - 10, 0.8, 1.8))), (250, 242, 220))
 
 
 def tavern_mug(c, _k):
@@ -758,20 +803,81 @@ def manifest_page(c, k):
 
 
 #: Every piece: its frame in its room, and how it is drawn.
+def hoist_beam(c, x0, y0, x1, y1, colour, tag):
+    """A squared timber: grain along it, a lit arris, checks in its ends."""
+    tall = (y1 - y0) > (x1 - x0)
+    solid(c, c.mask(box(x0, y0, x1, y1)), colour, ink=(30, 20, 16), ink_width=0.7, light=0.22, shade=0.30, lip=0 if tall else 1.0, foot=0 if tall else 1.0,
+          grain=0.22, grain_tag=("hoist", tag), grain_cells=(3.0, 26.0) if tall else (2.0, 14.0), vertical=tall)
+    if tall:
+        c.put(c.mask(box(x0, y0, x0 + 1.1, y1)), mix(colour, (255, 226, 184), 0.45), 0.8)
+        c.put(c.mask(box(x1 - 1.4, y0, x1, y1)), scale(colour, 0.5), 0.8)
+
+
+def tackle_block(c, x, y, r=9.0):
+    """A pulley block: an oval wooden shell strapped in iron, its sheave."""
+    ink = (30, 20, 16)
+    rod(c, [(x, y - r - 5), (x, y - r + 1)], 2.2, (96, 98, 106), ink=ink, ink_width=0.5)
+    shell = c.mask(lambda p: p.ellipse(x, y, r * 0.86, r * 1.14))
+    solid(c, shell, (146, 98, 60), ink=ink, ink_width=0.8, light=0.35, shade=0.4, lip=0, foot=0, grain=0.14, grain_tag=("block", x), vertical=True)
+    c.put(c.mask(lambda p: p.ellipse(x, y, r * 0.56, r * 0.56)), ink)
+    c.put(c.mask(lambda p: p.ellipse(x, y, r * 0.46, r * 0.46)), (150, 154, 162))
+    c.put(c.mask(lambda p: p.ellipse(x - 0.5, y - 0.6, r * 0.30, r * 0.30)), (206, 210, 216))
+    c.put(c.mask(lambda p: p.ellipse(x, y, r * 0.15, r * 0.15)), ink)
+    c.put(c.mask(box(x - 1, y - r * 1.12, x + 1, y - r * 0.6)), (96, 98, 106))
+    c.put(c.mask(box(x - 1, y + r * 0.6, x + 1, y + r * 1.12)), (96, 98, 106))
+
+
+def laid_rope(c, x, y0, y1, w=2.6):
+    """A hanging rope whose strands show."""
+    ink = (52, 38, 26)
+    c.put(c.mask(box(x - w / 2 - 0.5, y0, x + w / 2 + 0.5, y1)), ink)
+    m = c.mask(box(x - w / 2, y0, x + w / 2, y1))
+    c.put(m, ROPE)
+    c.tone(m * np.sin((c.y + (c.x - x) * 1.3) * 2.6), 0.24)
+    c.tone(m * np.clip((c.x - x) / (w / 2), 0, 1), -0.3)
+
+
 def plaza_hoist(c, k):
-    """Draw the hoist's guides and the crossbar by the plaza's loading walk:
-    the walk's decks are the room's cells, with Structure posts."""
-    for x in (681, 785):
-        c.put(c.mask(box(x, 351, x + 7, PLAZA_FLOOR)), TIMBER)
-        c.put(c.mask(box(x - 3, 687, x + 10, PLAZA_FLOOR)), PLANK_DARK)
-        for y in (383, 481, 577, 635):
-            c.put(c.mask(box(x - 1, y, x + 8, y + 3)), ROPE)
-    c.put(c.mask(box(670, 346, 803, 356)), TIMBER)
+    """The plaza's cargo hoist: two braced masts strapped in iron under a
+    crosshead, a pair of tackle blocks and their falls, and the loading beam
+    at the walk. The walk's decks are the room's cells."""
+    ink = (30, 20, 16)
+    mast = (112, 76, 50)
+    beam = (128, 88, 58)
+    # The falls hang behind the loading beam, each to its hook.
     for x in (710, 768):
-        c.put(c.mask(lambda p: p.ring(x, 363, 9, 3)), TIMBER)
-        c.put(c.mask(box(x - 1, 368, x + 1, 645)), ROPE, 0.64)
-    c.put(c.mask(box(486, 543, 914, 573)), TIMBER)
-    c.put(c.mask(box(491, 544, 909, 546)), PLANK)
+        laid_rope(c, x, 364, 634)
+        hook = curve([(x, 632), (x, 639), (x + 4.6, 642), (x + 4.4, 648), (x - 0.6, 650), (x - 4, 646.6)], closed=False)
+        rod(c, hook, 2.2, (110, 112, 120), ink=ink, ink_width=0.6)
+        solid(c, c.mask(box(x - 2.6, 626, x + 2.6, 633)), (90, 92, 100), ink=ink, ink_width=0.5, light=0.35, shade=0.3, lip=0.5, foot=0)
+    # Knee braces, then the masts over them.
+    for a, b in (((688, 396), (722, 357)), ((785, 396), (751, 357)), ((688, 500), (720, 545)), ((785, 500), (753, 545))):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        n = math.hypot(dx, dy)
+        ox, oy = -dy / n * 3.4, dx / n * 3.4
+        brace = c.mask(lambda p: p.poly([(a[0] + ox, a[1] + oy), (b[0] + ox, b[1] + oy), (b[0] - ox, b[1] - oy), (a[0] - ox, a[1] - oy)]))
+        solid(c, brace, scale(mast, 0.86), ink=ink, ink_width=0.6, light=0.15, shade=0.3, lip=0.8, foot=0.6)
+    for x in (679, 783):
+        hoist_beam(c, x, 352, x + 11, PLAZA_FLOOR, mast, x)
+        hoist_beam(c, x - 5, 684, x + 16, PLAZA_FLOOR, scale(mast, 0.86), ("foot", x))
+        for y in (380, 478, 590, 640):
+            solid(c, c.mask(box(x - 1.4, y, x + 12.4, y + 6)), (92, 94, 102), ink=ink, ink_width=0.5, light=0.3, shade=0.35, lip=0.7, foot=0)
+            c.put(c.mask(lambda p: [p.ellipse(x + u, y + 3, 0.9, 0.9) for u in (2.4, 8.6)]), (188, 192, 200))
+    # The crosshead.
+    hoist_beam(c, 664, 343, 809, 357, beam, "head")
+    for x in (670, 803):
+        c.put(c.mask(lambda p: p.ellipse(x, 350, 1.8, 1.8)), (70, 72, 80))
+        c.put(c.mask(lambda p: p.ellipse(x - 0.5, 349.4, 0.8, 0.8)), (190, 194, 202))
+    for x in (710, 768):
+        tackle_block(c, x, 371)
+    # The loading beam: two timbers scarfed and bolted together.
+    hoist_beam(c, 486, 544, 914, 572, beam, "walk")
+    scarf = [(690, 545), (706, 558), (702, 558), (718, 571)]
+    c.put(c.mask(lambda p: p.line(scarf, 0.9)), ink)
+    c.put(c.mask(lambda p: p.line([(x + 0.8, y + 0.5) for x, y in scarf], 0.6)), mix(beam, (255, 226, 184), 0.4), 0.7)
+    for x in (500, 590, 680, 728, 810, 900):
+        solid(c, c.mask(box(x - 4, 543.4, x + 4, 572.6)), (92, 94, 102), ink=ink, ink_width=0.5, light=0.3, shade=0.4, lip=0.8, foot=0.6)
+        c.put(c.mask(lambda p: [p.ellipse(x, y, 1.4, 1.4) for y in (550, 566)]), (196, 200, 208))
 
 
 def plaza_cargo_sling(c, k):
@@ -817,7 +923,7 @@ PIECES: Dict[str, Piece] = {
     "port_tavern_table": Piece((0, 0, 80, 34), tavern_table),
     "port_tavern_stool": Piece((0, 0, 20, TAVERN_STOOL_FLOOR), tavern_stool,
                              contacts=(("seat", TAVERN_STOOL_SEAT), ("approach", (10, TAVERN_STOOL_FLOOR)))),
-    "port_tavern_meal": Piece((486, 336, 543, 352), tavern_meal),
+    "port_tavern_meal": Piece((486, 334, 543, 352), tavern_meal),
     "port_tavern_mug": Piece((0, 0, 16, 16), tavern_mug),
     "port_tavern_chart": Piece((190, 60, 684, 220), lambda c, _: tavern_chart(c)),
     "port_tavern_room": Piece((16, 32, 1008, 384), tavern_room),

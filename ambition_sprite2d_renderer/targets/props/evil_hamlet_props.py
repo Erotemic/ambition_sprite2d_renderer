@@ -25,6 +25,7 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
+from ._finish import contour, curve, rod, solid
 from ._town_kit import box, mix, scale
 from .evil_forest_props import NEAR_BLACK, PAL, rim
 
@@ -365,12 +366,34 @@ def _well(c, x):
 
 
 def _well_bucket(c, x):
-    _line(c, [(x, G - 72), (x, G - 53)], 1.6, (150, 120, 81))
-    c.put(c.mask(lambda p: p.ring(x, G - 53, 5.5, 1)), IRON_LIGHT)
-    _poly(c, [(x - 8, G - 53), (x + 8, G - 53), (x + 6, G - 41), (x - 6, G - 41)], BEAM)
-    c.put(c.mask(lambda p: p.ellipse(x, G - 53, 8, 2.5)), TIMBER)
-    _line(c, [(x - 7, G - 49), (x + 7, G - 49)], 1.3, IRON_LIGHT)
-    _line(c, [(x - 5, G - 43), (x + 5, G - 43)], 1.2, IRON)
+    """The well's bucket on its rope: weathered staves, two iron hoops, the
+    bail's ears, and the water it has brought up."""
+    ink, oak, iron = (24, 18, 18), (112, 78, 54), (120, 118, 122)
+    top, foot = G - 57, G - 40
+    rope = c.mask(box(x - 1.3, G - 76, x + 1.3, G - 68))
+    c.put(c.mask(box(x - 1.9, G - 76, x + 1.9, G - 68)), ink)
+    c.put(rope, (170, 140, 96))
+    c.tone(rope * np.sin((c.y + c.x) * 2.8), .25)
+    knot = c.mask(lambda p: p.ellipse(x, G - 68.4, 2.3, 1.9))
+    solid(c, knot, (170, 140, 96), ink=ink, ink_width=.4, light=.35, shade=.35, lip=0, foot=0)
+    rod(c, curve([(x - 7.6, top + 2), (x - 6.4, G - 64), (x, G - 67.4), (x + 6.4, G - 64), (x + 7.6, top + 2)], closed=False), 1.2, iron, ink=ink, ink_width=.4)
+    body = c.mask(lambda p: p.poly([(x - 8.4, top), (x + 8.4, top), (x + 6.4, foot), (x - 6.4, foot)]))
+    solid(c, body, oak, ink=ink, ink_width=.7, light=.2, shade=.3, lip=0, foot=.6, grain=.2, grain_tag="bucket", vertical=True)
+    c.tone(body * np.clip((c.x - x) / 8, -1, 1), -.36)
+    c.put(c.mask(lambda p: [p.line([(x + u, top), (x + u * .77, foot)], .5) for u in (-5.6, -2.8, 0, 2.8, 5.6)]) * body, scale(oak, .42), .9)
+    for y in (top + 3.4, foot - 4.6):
+        hoop = c.mask(box(x - 10, y, x + 10, y + 1.8)) * body
+        c.put(hoop, iron)
+        c.put(hoop * c.mask(box(x - 10, y, x + 10, y + .5)), (190, 188, 190), .8)
+        c.tone(hoop * np.clip((c.x - x) / 8, -1, 1), -.4)
+    ears = c.mask(lambda p: [p.ellipse(x + d * 7.4, top + 2.4, 1.1, 1.3) for d in (-1, 1)])
+    contour(c, ears, ink, .4)
+    c.put(ears, iron)
+    mouth = c.mask(lambda p: p.ellipse(x, top, 8.4, 1.9))
+    contour(c, mouth, ink, .5)
+    c.put(mouth, scale(oak, 1.15))
+    c.put(c.mask(lambda p: p.ellipse(x, top + .1, 7.3, 1.4)), (52, 72, 84))
+    c.put(c.mask(lambda p: p.line([(x - 4.6, top - .2), (x - .6, top - .5)], .5)), (186, 210, 216), .9)
 
 
 def _stocks(c, x):
@@ -513,7 +536,7 @@ MODULAR_PIECES: Dict[str, Piece] = {
     "hamlet_west_landing": Piece((926, 496, 1058, 656), _west_landing),
     "hamlet_bakery_notice": Piece((655, 368, 965, 498), _bakery_notice),
     "hamlet_well": Piece((1456, 541, 1544, 656), lambda c, k: _well(c, 1500)),
-    "hamlet_well_bucket": Piece((1488, 580, 1512, 618), lambda c, k: _well_bucket(c, 1500)),
+    "hamlet_well_bucket": Piece((1488, 580, 1512, 620), lambda c, k: _well_bucket(c, 1500)),
     "hamlet_stocks": Piece((1592, 604, 1688, 656), lambda c, k: _stocks(c, 1640)),
     "hamlet_stocks_notice": Piece((1542, 546, 1738, 656), _stocks_notice),
     "hamlet_crier_platform": Piece((1262, 592, 1426, 656), _crier_platform),
