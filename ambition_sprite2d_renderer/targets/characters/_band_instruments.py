@@ -382,11 +382,11 @@ def band_clips(fig, extras: Dict[str, float]) -> Dict[str, Clip]:
         chord = 0.5 + 0.5 * math.cos(t * math.tau * 4.0)
         answer = 0.5 + 0.5 * math.cos(t * math.tau * 2.0 + 0.9)
         run = math.sin(t * math.tau)
-        rh = kit.hand("right", 0.46 + 0.06 * run, 0.49 + 0.06 * chord, 0.12)
-        lh = kit.hand("left", 0.49 - 0.05 * run, 0.49 + 0.04 * answer, 0.19)
+        rh = kit.hand("right", 0.46 + 0.06 * run, 0.42 + 0.05 * chord, 0.12)
+        lh = kit.hand("left", 0.49 - 0.05 * run, 0.42 + 0.04 * answer, 0.19)
         keys.append((t, kit.sitting(rh=rh, lh=lh, lean=10 + 2 * chord, head=(6 + 3 * run, 0), face="happy")))
     keys.append((1.0, keys[0][1]))
-    out["band_piano"] = Clip("band_piano", 16, 85, True, keys, "front_3q", "band")
+    out["band_piano"] = Clip("band_piano", 16, 85, True, keys, "side", "band")
 
     # The triangle: held up at the chest on its loop, the beater ticking it
     # twice a bar, a happy bob between.

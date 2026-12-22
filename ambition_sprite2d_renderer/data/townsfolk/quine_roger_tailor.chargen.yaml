@@ -1,0 +1,78 @@
+schema: ambition-chargen-v1
+name: Roger Tailor Series
+base: average_male
+seed: 1949
+family: crew_tailored
+body:
+  height_cm: 177
+  age: 0.4
+  head: 0.166
+  shoulders: 1.08
+  arms: 1.02
+  limb_definition: 1.1
+  rest_hand_style: graceful
+  open_hand_roll: natural
+face:
+  construction: smooth
+  surface_model: calibrated_v2
+  expression_profile: strangecharm
+  nose_ink_weight: 1.4
+  mouth_ink_weight: 1.7
+  contour_detail: 1.0
+  grin_definition: 1.0
+  brow_acting: 1.3
+  mouth_acting: 1.5
+  relief: 1.0
+  eye_shape: round
+  eye_size: 1.08
+  brow: straight
+  brow_weight: 1.4
+  nose: straight
+  nose_size: 0.86
+  mouth: smirk
+  lips: 0.8
+  jaw: square
+  jaw_width: 0.95
+  head_width: 0.95
+  facial_length: 0.98
+  cheekbones: 0.5
+  chin: 1.05
+hair:
+  style: swept_waves
+  facial: none
+  lock_definition: 1.0
+  scalp_lock_coverage: 1.0
+  rear_lock_fill: 1.0
+  crown_root_fill: 1.0
+  crown_lock_split: 1.0
+  nape_fill: 1.0
+  part_fill: 1.0
+  volume: 0.8
+  crown_lift: 0.4
+  crown_chaos: 0.25
+  lock_curl: 0.45
+  lock_width: 1.1
+  lock_taper: 0.6
+  lock_tip_curl: 0.4
+  lock_feather: 0.5
+  fringe_lift: 0.2
+palette:
+  skin: '#e6b893'
+  hair: '#c79a4e'
+outfit:
+  top: 'shirt'
+  sleeves: 'rolled'
+  neckline: 'collar'
+  top_color: '#e9eef2'
+  outer: 'vest'
+  outer_color: '#7a2f45'
+  bottom: 'trousers'
+  bottom_color: '#3c4150'
+  shoes: 'shoes'
+  hat: 'none'
+  accessories: [belt]
+game:
+  character_id: npc_quine_roger_tailor
+  description: The drummer of Quine and a tailor. Each fill adds a term and fits a little closer.
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up, band_drums]
+  gear: [tape_measure, waistcoat_pins, band_sticks]

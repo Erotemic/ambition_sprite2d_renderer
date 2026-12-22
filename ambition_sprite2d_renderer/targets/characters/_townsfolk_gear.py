@@ -28,6 +28,7 @@ from . import _gnome_gear as _gnome
 from . import _fantasy_gear as _fantasy
 from . import _authority_leadership as _leadership
 from . import _authority_gear as _authority
+from . import _quine_gear as _quine
 
 Point = Tuple[float, float]
 
@@ -353,6 +354,7 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     **_fantasy.GEAR,
     **_leadership.GEAR,
     **_authority.GEAR,
+    **_quine.GEAR,
     "wizard_hat": wizard_hat,
     "chef_toque": chef_toque,
     "apron_spoon": apron_spoon,
@@ -363,6 +365,11 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "poncho": _western.poncho,
     "gun_belt": _western.gun_belt,
 }
+
+
+#: Each name a resident's ``game.head`` may give: a head drawn in place of
+#: the generated one.
+HEADS = _quine.HEADS
 
 
 def gear_parts(names: Sequence[str]) -> List[Callable[[Ctx, Dict[str, float]], List[Part]]]:
