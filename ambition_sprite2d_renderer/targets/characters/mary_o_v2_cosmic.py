@@ -25,7 +25,7 @@ from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rig import lerp_clamped
 from ...authoring.sheet_build import build_sheet
 from . import _mary_o_v2_model as M
-from ._mary_o_v2_cosmic_art import COSMIC_FORM, OUT, S, Look, Pose, Stage, frame
+from ._mary_o_v2_cosmic_art import _RIG_INSET, COSMIC_FORM, OUT, S, Look, Pose, Stage, frame
 from .mary_o_v2 import _actor_metadata
 
 TARGET = "mary_o_v2_cosmic"
@@ -253,11 +253,22 @@ def render_cosmic(out_dir: str | Path, **opts) -> List[Path]:
 def render_cosmic_fighter(out_dir: str | Path, **opts) -> List[Path]:
     del opts
     # Her body from the rig: the fighter's poses turn her (`Look.rigged`).
-    return _publish(FIGHTER_TARGET, FIGHTER_ROWS, {}, _cosmic_metadata(FIGHTER_TARGET, M.TALL_FORM), out_dir, rigged=True)
+    return _publish(FIGHTER_TARGET, FIGHTER_ROWS, {}, _cosmic_metadata(FIGHTER_TARGET, M.TALL_FORM), out_dir,
+                    rigged=True, hurtbox_parts=fighter_hurtboxes())
+
+
+def fighter_hurtboxes() -> Dict[str, dict]:
+    """Her body in each row of her fighter skin: the tall fighter's
+    (`mary_o_v2.fighter_skin_bodies`), on the shoe line of her body, the rig's
+    fire form, where her rig frame is on her stage."""
+    from .mary_o_v2 import fighter_skin_bodies
+
+    x0, y0 = (int(round(STAGE.ox * S)) - _RIG_INSET) * OUT, int(round(STAGE.oy * S)) * OUT
+    return fighter_skin_bodies(M.FIRE_FORM, x0, y0)
 
 
 def _publish(target: str, rows: List[Tuple[str, int, int]], transitions: Dict[str, List[Look]], metadata: dict,
-             out_dir: str | Path, *, rigged: bool = False) -> List[Path]:
+             out_dir: str | Path, *, rigged: bool = False, hurtbox_parts: Dict[str, dict] | None = None) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -280,6 +291,7 @@ def _publish(target: str, rows: List[Tuple[str, int, int]], transitions: Dict[st
         actor_metadata=metadata,
         body_metrics_fn=_body_metrics(STAGE),
         animation_key_map={name: name for name, _frames, _duration in rows},
+        hurtbox_parts=hurtbox_parts,
         # Her body is the authored box in each pose. Her wings and her hair
         # are not her body: a measured body would be as wide as her wings.
         pose_bodies="authored",

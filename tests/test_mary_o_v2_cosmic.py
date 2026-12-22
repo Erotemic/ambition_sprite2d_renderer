@@ -122,3 +122,23 @@ def test_her_fighter_skin_lies_down_when_the_pose_turns_her() -> None:
     body = dict(figure_layers(cosmic.STAGE, look)[0])["body"].getbbox()
     width, height = body[2] - body[0], body[3] - body[1]
     assert width > height, f"her prone body is {width} wide and {height} tall"
+
+
+def test_her_fighter_skins_wear_the_tall_fighters_body_in_every_row() -> None:
+    """The game fits a skin to its fighter row by row, body onto body. Her
+    skins' bodies are the tall fighter's, so each fits one to one: with a
+    standing box in its crouch her cosmic skin was drawn at half her size."""
+    from ambition_sprite2d_renderer.targets.characters import mary_o_v2
+
+    tall = mary_o_v2._tall_fighter_bodies()
+    cosmic_bodies = cosmic.fighter_hurtboxes()
+    assert set(cosmic_bodies) == {name for name, _frames, _ms in model.TALL_FORM.rows}
+    standing = cosmic.STAGE.body_box_px()
+    idle = cosmic_bodies["idle"]["parts"][0]
+    assert {k: idle[k] for k in ("x", "y", "w", "h")} == standing
+    for row, body in cosmic_bodies.items():
+        box, own = body["parts"][0], tall[row]["parts"][0]
+        assert (box["w"], box["h"]) == (own["w"], own["h"]), row
+        assert box["y"] + box["h"] == standing["y"] + standing["h"], row
+    crouch = cosmic_bodies["crouch"]["parts"][0]
+    assert abs(crouch["h"] - standing["h"] / 2) <= 4, crouch

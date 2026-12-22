@@ -8,6 +8,7 @@ parts and composition live in :mod:`._mary_o_v2_art`.
 from __future__ import annotations
 
 import copy
+import functools
 import math
 from pathlib import Path
 from typing import Dict, List
@@ -373,7 +374,11 @@ def _render_form_with_products(form: FormSpec, out_dir: str | Path):
         frame = render_frame(animation, frame_idx, nframes)
         return frame.crop((0, PUBLISH_Y_OFFSET, FRAME_SIZE[0], FRAME_SIZE[1] + PUBLISH_Y_OFFSET))
 
-    hurtboxes = hurtbox_parts_for_form(form, body_frame)
+    hurtboxes = (
+        fighter_skin_bodies(form, 0, 0)
+        if form.target_name in SKINS_OF_THE_TALL_FIGHTER
+        else hurtbox_parts_for_form(form, body_frame)
+    )
     for row in hurtboxes.values():
         for box in row["parts"]:
             box["y"] += PUBLISH_Y_OFFSET
@@ -433,6 +438,50 @@ def _render_form_with_products(form: FormSpec, out_dir: str | Path):
         if outputs.get(k)
     ] + [body_rig] + list(parts.values())
     return paths, {"parts": flipbook, "outputs": outputs}
+
+
+#: Her looks that are Smash skins of the tall fighter (`mary_o_tall`); the
+#: cosmic one is `mary_o_v2_cosmic.FIGHTER_TARGET`.
+SKINS_OF_THE_TALL_FIGHTER = (FIRE_FIGHTER_FORM.target_name, "mary_o_v2_cosmic_fighter")
+
+
+@functools.lru_cache(maxsize=1)
+def _tall_fighter_bodies() -> Dict[str, dict]:
+    """The tall fighter's body in each row, as its sheet publishes it, in its
+    unpadded frame."""
+    from . import mary_o_v2_svg_poc as svg_rig
+    from ._mary_o_v2_svg_poc import build_rig_document
+
+    docs = {}
+    for source in (SHORT_FORM, TALL_FORM, FIRE_FORM):
+        docs[source.target_name] = build_rig_document(svg_rig.ASSET_PATH, source, "side")
+        docs[f"{source.target_name}:front"] = build_rig_document(svg_rig.ASSET_PATH, source, "front")
+
+    def body_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
+        frame = svg_rig._draw_poc_form(TALL_FORM, docs, animation, frame_idx, nframes, padding_y=PUBLISH_PADDING_Y)
+        return frame.crop((0, PUBLISH_Y_OFFSET, FRAME_SIZE[0], FRAME_SIZE[1] + PUBLISH_Y_OFFSET))
+
+    return hurtbox_parts_for_form(TALL_FORM, body_frame)
+
+
+def fighter_skin_bodies(form: FormSpec, x0: int, y0: int) -> Dict[str, dict]:
+    """A skin's body in each row: the tall fighter's, with its feet on the
+    skin's shoe line (``form``'s), and its frame at ``(x0, y0)`` of the skin's.
+
+    ⛔ The game fits a skin to its fighter row by row, the skin's body onto the
+    fighter's. A body measured on the skin's own drawing differs where the
+    drawings do: her fire form's flames hold her drawn top up in a hit or a
+    sleep, and a skin with no body of its own in a row stands in its full box.
+    Either draws her smaller than the fighter in that pose (her cosmic skin
+    was half her size in a crouch). The fighter's own bodies fit one to one.
+    """
+    dy = y0 + int(form.collision_bottom_px) - int(TALL_FORM.collision_bottom_px)
+    bodies = copy.deepcopy(_tall_fighter_bodies())
+    for row in bodies.values():
+        for box in row["parts"]:
+            box["x"] += x0
+            box["y"] += dy
+    return bodies
 
 
 def export_svg_poc_source(path: str | Path | None = None) -> Path:
