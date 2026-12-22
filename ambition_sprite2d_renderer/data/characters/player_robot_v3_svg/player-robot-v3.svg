@@ -1374,8 +1374,8 @@
        data-rig-part="antenna_near"
        data-rig-bone="head"
        data-rig-z="59.1">
-      <path id="back-antenna-near-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 284.355,145.441 L 285.415,129.874 L 289.136,129.798 L 287.941,145.755 Z" />
-      <circle id="back-antenna-near-1" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" cx="287.505" cy="126.644" r="5.1" />
+      <path id="back-antenna-near-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 287.60,143.00 L 290.00,129.00 L 286.20,128.40 L 283.40,143.00 Z" />
+      <path id="back-antenna-near-1" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 288.60,119.90 C 285.80,119.90 283.60,122.10 283.60,124.80 C 283.60,127.60 285.80,129.80 288.60,129.80 C 291.40,129.80 293.60,127.60 293.60,124.80 C 293.60,122.10 291.40,119.90 288.60,119.90 Z" />
     </g>
     <g
        id="part-back-head-side"
@@ -1384,8 +1384,8 @@
        data-rig-part="head_side"
        data-rig-bone="head"
        data-rig-z="59.5">
-      <path id="back-head-side-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 281,142.6 C 287.6,142.4 290.2,146.7 290.2,150.3 C 290.2,153.9 287.6,158.2 281,158 Z" />
-      <path id="back-head-side-1" style="fill:none;stroke:#fefefe;stroke-width:0.565;stroke-linecap:round;stroke-opacity:0.457964" d="M 287.2,145.6 C 288.4,148.5 288.4,152.1 287.2,155" />
+      <path id="back-head-side-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 280.00,140.10 C 288.00,139.60 293.60,144.00 293.60,149.10 C 293.60,154.20 288.00,158.60 280.00,158.10 Z" />
+      <path id="back-head-side-1" style="fill:none;stroke:#fefefe;stroke-width:0.565;stroke-linecap:round;stroke-opacity:0.457964" d="M 289.80,144.20 C 291.20,147.40 291.20,150.80 289.80,154.00" />
     </g>
     <g
        id="part-back-head"
@@ -1394,7 +1394,7 @@
        data-rig-part="head"
        data-rig-bone="head"
        data-rig-z="60">
-      <path id="back-head-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 251,130 C 258,129.4 266,129.4 273,130 C 281.8,130.9 285,136.1 285,146.3 C 285,156.2 282.6,162 275,163.5 C 268,164.8 256,164.8 249,163.5 C 241.4,162 239,156.2 239,146.3 C 239,136.1 242.2,130.9 251,130 Z" />
+      <path id="back-head-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 262.00,128.30 C 253.00,128.30 247.50,128.80 244.00,131.00 C 238.60,134.60 237.40,141.00 237.50,148.00 C 237.60,157.60 239.40,163.00 245.40,164.60 C 254.00,166.60 270.00,166.60 278.60,164.60 C 284.60,163.00 286.40,157.60 286.50,148.00 C 286.60,141.00 285.40,134.60 280.00,131.00 C 276.50,128.80 271.00,128.30 262.00,128.30 Z" />
     </g>
     <g
        id="back-joint-markers"
@@ -1651,7 +1651,7 @@
        data-rig-bone="torso"
        data-rig-z="40">
       <path id="front-torso-front-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
-      <path id="front-torso-front-1" style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 259.4,169.4 L 264.6,169.4 L 264.8,174.4 L 259.2,174.4 Z" />
+      <path id="front-torso-front-1" style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 259.4,171.80 L 264.6,171.80 L 264.8,176.80 L 259.2,176.80 Z" />
     </g>
     <g
        id="part-front-far-arm-l"
@@ -1700,8 +1700,8 @@
        data-rig-part="antenna_near"
        data-rig-bone="head"
        data-rig-z="59.1">
-      <path id="front-antenna-near-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 239.645,143.025 L 238.585,127.458 L 234.864,127.382 L 236.059,143.338 Z" />
-      <circle id="front-antenna-near-1" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" cx="236.495" cy="124.228" r="5.1" />
+      <path id="front-antenna-near-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 236.40,143.00 L 234.00,129.00 L 237.80,128.40 L 240.60,143.00 Z" />
+      <path id="front-antenna-near-1" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 235.40,119.90 C 238.20,119.90 240.40,122.10 240.40,124.80 C 240.40,127.60 238.20,129.80 235.40,129.80 C 232.60,129.80 230.40,127.60 230.40,124.80 C 230.40,122.10 232.60,119.90 235.40,119.90 Z" />
     </g>
     <g
        id="part-front-head-side"
@@ -1710,8 +1710,8 @@
        data-rig-part="head_side"
        data-rig-bone="head"
        data-rig-z="59.5">
-      <path id="front-head-side-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 243,140.858 C 236.4,140.658 233.8,144.958 233.8,148.558 C 233.8,152.158 236.4,156.458 243,156.258 Z" />
-      <path id="front-head-side-1" style="fill:none;stroke:#fefefe;stroke-width:0.565;stroke-linecap:round;stroke-opacity:0.457964" d="M 236.8,143.858 C 235.6,146.758 235.6,150.358 236.8,153.258" />
+      <path id="front-head-side-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 244.00,140.10 C 236.00,139.60 230.40,144.00 230.40,149.10 C 230.40,154.20 236.00,158.60 244.00,158.10 Z" />
+      <path id="front-head-side-1" style="fill:none;stroke:#fefefe;stroke-width:0.565;stroke-linecap:round;stroke-opacity:0.457964" d="M 234.20,144.20 C 232.80,147.40 232.80,150.80 234.20,154.00" />
     </g>
     <g
        id="part-front-head"
@@ -1720,7 +1720,7 @@
        data-rig-part="head"
        data-rig-bone="head"
        data-rig-z="60">
-      <path id="front-head-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 251,125.676 C 258,125 266,125 273,125.676 C 281.8,126.691 285,132.552 285,144.049 C 285,155.208 282.6,161.746 275,163.436 C 268,164.902 256,164.902 249,163.436 C 241.4,161.746 239,155.208 239,144.049 C 239,132.552 242.2,126.691 251,125.676 Z" />
+      <path id="front-head-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 262.00,128.30 C 271.00,128.30 276.50,128.80 280.00,131.00 C 285.40,134.60 286.60,141.00 286.50,148.00 C 286.40,157.60 284.60,163.00 278.60,164.60 C 270.00,166.60 254.00,166.60 245.40,164.60 C 239.40,163.00 237.60,157.60 237.50,148.00 C 237.40,141.00 238.60,134.60 244.00,131.00 C 247.50,128.80 253.00,128.30 262.00,128.30 Z" />
     </g>
     <g
        id="part-front-face-open"
@@ -1729,9 +1729,9 @@
        data-rig-part="face_open"
        data-rig-bone="head"
        data-rig-z="61">
-      <path id="front-face-open-0" style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 250,135 C 258,134.2 266,134.2 274,135 C 278.4,135.6 279.2,138.8 279.2,146.8 C 279.2,154 278.2,157 274,157.8 C 266,158.8 258,158.8 250,157.8 C 245.8,157 244.8,154 244.8,146.8 C 244.8,138.8 245.6,135.6 250,135 Z" />
-      <path id="front-face-open-1" style="fill:#0defff;fill-opacity:1;stroke:none" d="M 259.48,146.98 C 259.48,150.74 258.14,153.30 255.91,153.30 C 253.68,153.30 253.31,151.38 253.31,147.62 C 253.31,143.86 254.67,141.34 256.90,141.34 C 259.13,141.34 259.48,143.22 259.48,146.98 Z" />
-      <path id="front-face-open-2" style="fill:#0defff;fill-opacity:1;stroke:none" d="M 264.52,146.98 C 264.52,150.74 265.86,153.30 268.09,153.30 C 270.32,153.30 270.69,151.38 270.69,147.62 C 270.69,143.86 269.33,141.34 267.10,141.34 C 264.87,141.34 264.52,143.22 264.52,146.98 Z" />
+      <path id="front-face-open-0" style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 249.5,140.2 C 257,138.6 267,138.6 274.5,140.2 C 278.4,141.4 279.4,145.6 279.2,151.4 C 279,158 278,161 273.8,161.9 C 266,163.1 258,163.1 250.2,161.9 C 246,161 245,158 244.8,151.4 C 244.6,145.6 245.6,141.4 249.5,140.2 Z" />
+      <path id="front-face-open-1" style="fill:#0defff;fill-opacity:1;stroke:none" d="M 259.18,150.98 C 259.18,154.74 257.84,157.30 255.61,157.30 C 253.38,157.30 253.01,155.38 253.01,151.62 C 253.01,147.86 254.37,145.34 256.60,145.34 C 258.83,145.34 259.18,147.22 259.18,150.98 Z" />
+      <path id="front-face-open-2" style="fill:#0defff;fill-opacity:1;stroke:none" d="M 264.82,150.98 C 264.82,154.74 266.16,157.30 268.39,157.30 C 270.62,157.30 270.99,155.38 270.99,151.62 C 270.99,147.86 269.63,145.34 267.40,145.34 C 265.17,145.34 264.82,147.22 264.82,150.98 Z" />
     </g>
     <g
        id="front-joint-markers"
