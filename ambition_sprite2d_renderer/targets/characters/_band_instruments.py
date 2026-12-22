@@ -359,15 +359,16 @@ def band_clips(fig, extras: Dict[str, float]) -> Dict[str, Clip]:
     out["band_keytar"] = Clip("band_keytar", 8, 95, True, keys, "front_3q", "band")
 
     # The drums: sat on the throne, a stick in each fist, the hands beating
-    # in turn.
+    # in turn. The near stick lands on the snare, past the knees, and the far
+    # one on the hi-hat (`SNARE`, `HIHAT` of `targets/props/band_drum_kit.py`).
     keys = []
     j = fig.joints
     for i in range(8):
         t = i / 8
         r_up = 0.5 + 0.5 * math.cos(t * math.tau * 2.0)
         l_up = 0.5 + 0.5 * math.cos(t * math.tau * 2.0 + math.pi)
-        rh = kit.hand("right", 0.42, 0.42 + 0.22 * (1.0 - r_up), 0.18, pole=(0.5, 0.6, -0.3), item=8.0 + 26.0 * r_up)
-        lh = kit.hand("left", 0.4, 0.44 + 0.22 * (1.0 - l_up), 0.2, pole=(0.5, 0.6, -0.3), item=8.0 + 26.0 * l_up)
+        rh = kit.hand("right", 0.74, 0.34 + 0.12 * (1.0 - r_up), 0.14, pole=(0.5, 0.6, -0.3), item=-2.0 + 34.0 * r_up)
+        lh = kit.hand("left", 0.64, 0.24 + 0.08 * (1.0 - l_up), 0.2, pole=(0.5, 0.6, -0.3), item=6.0 + 32.0 * l_up)
         ch = {c: (1.0 if c == "prop.sticks" else 0.0) for c in CHANNELS}
         ch.update(extras)
         keys.append((t, kit.sitting(rh=rh, lh=lh, lean=8.0 + 3.0 * r_up, head=(-3.0 * l_up, 0.0), face="determined", **ch)))
