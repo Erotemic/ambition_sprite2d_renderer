@@ -1730,8 +1730,8 @@
        data-rig-bone="head"
        data-rig-z="61">
       <path id="front-face-open-0" style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 250,135 C 258,134.2 266,134.2 274,135 C 278.4,135.6 279.2,138.8 279.2,146.8 C 279.2,154 278.2,157 274,157.8 C 266,158.8 258,158.8 250,157.8 C 245.8,157 244.8,154 244.8,146.8 C 244.8,138.8 245.6,135.6 250,135 Z" />
-      <ellipse id="front-face-open-1" style="fill:#0defff;fill-opacity:1;stroke:none" cx="256" cy="147.4" rx="2.4" ry="5.6" />
-      <ellipse id="front-face-open-2" style="fill:#0defff;fill-opacity:1;stroke:none" cx="268" cy="147.4" rx="2.4" ry="5.6" />
+      <path id="front-face-open-1" style="fill:#0defff;fill-opacity:1;stroke:none" d="M 259.48,146.98 C 259.48,150.74 258.14,153.30 255.91,153.30 C 253.68,153.30 253.31,151.38 253.31,147.62 C 253.31,143.86 254.67,141.34 256.90,141.34 C 259.13,141.34 259.48,143.22 259.48,146.98 Z" />
+      <path id="front-face-open-2" style="fill:#0defff;fill-opacity:1;stroke:none" d="M 264.52,146.98 C 264.52,150.74 265.86,153.30 268.09,153.30 C 270.32,153.30 270.69,151.38 270.69,147.62 C 270.69,143.86 269.33,141.34 267.10,141.34 C 264.87,141.34 264.52,143.22 264.52,146.98 Z" />
     </g>
     <g
        id="front-joint-markers"

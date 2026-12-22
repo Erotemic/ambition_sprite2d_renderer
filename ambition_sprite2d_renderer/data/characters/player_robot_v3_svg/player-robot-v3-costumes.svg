@@ -1,0 +1,1042 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- What Scout wears over the rig of player-robot-v3.svg: a bow, a pirate
+     costume and a ninja costume. The view layers have the names, transforms
+     and coordinates of the rig's own layers, so a piece is drawn where it goes
+     on the body. Each group is one rig part: `data-costume` is the costume,
+     and the `data-rig-*` attributes mean what they mean in the rig.
+     `targets/characters/player_robot_v3_costumes.py` puts them in the rig. -->
+<svg
+   width="400mm"
+   height="100mm"
+   viewBox="232 118 400 100"
+   version="1.1"
+   id="player-robot-costumes-svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:xlink="http://www.w3.org/1999/xlink">
+  <g id="costumes-side-right" inkscape:label="Player Robot - Side Right" inkscape:groupmode="layer">
+    <g id="bow-side" data-costume="bow" data-rig-part="costume_bow" data-rig-bone="head" data-rig-z="60.2">
+      <g id="bow-art" transform="translate(268,126.5) rotate(7)">
+        <path id="bow-loop-left" style="fill:#ff3f74;stroke:#000000;stroke-width:1.5;stroke-linejoin:round" d="M -1,0 C -5,-7 -12,-10.5 -14.5,-8 C -16.6,-5 -16.4,3.6 -14,6.2 C -11,8.4 -5,5 -1,1 Z" />
+        <path id="bow-loop-right" style="fill:#ff3f74;stroke:#000000;stroke-width:1.5;stroke-linejoin:round" d="M 1,0 C 5,-7 12,-10.5 14.5,-8 C 16.6,-5 16.4,3.6 14,6.2 C 11,8.4 5,5 1,1 Z" />
+        <path id="bow-shade" style="fill:#d6275a;stroke:none" d="M -14.9,3 C -11,4.6 -6,3.4 -1.6,.9 C -5,4.8 -11,7.6 -13.6,5.6 Z M 14.9,3 C 11,4.6 6,3.4 1.6,.9 C 5,4.8 11,7.6 13.6,5.6 Z" />
+        <path id="bow-light" style="fill:none;stroke:#ff9dba;stroke-width:1.5;stroke-linecap:round" d="M -13.4,-6.4 C -12,-7.6 -9.6,-6.6 -7.8,-5.2 M 13.4,-6.4 C 12,-7.6 9.6,-6.6 7.8,-5.2" />
+        <path id="bow-folds" style="fill:none;stroke:#a5123f;stroke-width:1.3;stroke-linecap:round" d="M -4.6,-1.4 C -7,-3.6 -9,-4.6 -11,-4.8 M -4.8,1.6 C -7.4,2.6 -9,3 -10.8,2.8 M 4.6,-1.4 C 7,-3.6 9,-4.6 11,-4.8 M 4.8,1.6 C 7.4,2.6 9,3 10.8,2.8" />
+        <path id="bow-knot" style="fill:#ff6b94;stroke:#000000;stroke-width:1.5;stroke-linejoin:round" d="M -3.2,-3.4 C -1.4,-4.6 1.4,-4.6 3.2,-3.4 C 4.2,-1.4 4.2,2 3.2,4 C 1.4,5 -1.4,5 -3.2,4 C -4.2,2 -4.2,-1.4 -3.2,-3.4 Z" />
+      </g>
+    </g>
+    <g id="pirate-hat-side" data-costume="pirate" data-rig-part="costume_hat" data-rig-bone="head" data-rig-z="60.2">
+      <g id="pirate-hat-art" transform="translate(267,128) rotate(5)">
+      <path id="pirate-hat-crown-fill" style="fill:#2b2438;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M -19,-4 C -20,-16 -12,-22.6 0,-22.8 C 12,-22.8 20.4,-16 19.6,-4 Z" />
+      <clipPath id="pirate-hat-crown-in-area"><path id="pirate-hat-crown-in-shape" d="M -19,-4 C -20,-16 -12,-22.6 0,-22.8 C 12,-22.8 20.4,-16 19.6,-4 Z" /></clipPath>
+      <g id="pirate-hat-crown-in" clip-path="url(#pirate-hat-crown-in-area)">
+      <path id="pirate-hat-crown-shade" style="fill:#1a1524;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M -22,-13 C -10,-18 10,-18 22,-13 V 0 H -22 Z" />
+      <path id="pirate-hat-crown-light" style="fill:none;stroke:#4d4266;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M -10,-19.4 C -5,-21.2 2,-21.4 7,-20.2" />
+      </g>
+      <path id="pirate-hat-crown-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M -19,-4 C -20,-16 -12,-22.6 0,-22.8 C 12,-22.8 20.4,-16 19.6,-4 Z" />
+      <path id="pirate-hat-flap-fill" style="fill:#2b2438;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M -30.5,3 C -31.4,-1.6 -28,-6.4 -22.4,-9 C -15.6,-12.4 -8,-12.2 0,-16.6 C 8,-12.2 16,-12.6 23,-9 C 29,-6 32.4,-1 31.4,4 C 21,6.8 10,8.4 0,8.6 C -10,8.8 -20,7.6 -30.5,3 Z" />
+      <clipPath id="pirate-hat-flap-in-area"><path id="pirate-hat-flap-in-shape" d="M -30.5,3 C -31.4,-1.6 -28,-6.4 -22.4,-9 C -15.6,-12.4 -8,-12.2 0,-16.6 C 8,-12.2 16,-12.6 23,-9 C 29,-6 32.4,-1 31.4,4 C 21,6.8 10,8.4 0,8.6 C -10,8.8 -20,7.6 -30.5,3 Z" /></clipPath>
+      <g id="pirate-hat-flap-in" clip-path="url(#pirate-hat-flap-in-area)">
+      <path id="pirate-hat-flap-shade" style="fill:#1a1524;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M -34,-1 C -20,4.6 20,4.6 34,-1 V 12 H -34 Z" />
+      </g>
+      <path id="pirate-hat-flap-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M -30.5,3 C -31.4,-1.6 -28,-6.4 -22.4,-9 C -15.6,-12.4 -8,-12.2 0,-16.6 C 8,-12.2 16,-12.6 23,-9 C 29,-6 32.4,-1 31.4,4 C 21,6.8 10,8.4 0,8.6 C -10,8.8 -20,7.6 -30.5,3 Z" />
+      <path id="pirate-hat-trim-ink" style="fill:none;stroke:#1a1524;stroke-width:3;stroke-linejoin:round;stroke-linecap:round" d="M -28.4,1.8 C -28.8,-1.8 -26,-5.2 -21.4,-7.2 C -14.8,-10.4 -7.6,-10.2 0,-14.2 C 7.6,-10.2 15.4,-10.6 22,-7.2 C 26.8,-4.8 29.6,-1.2 29.2,2.6" />
+      <path id="pirate-hat-trim" style="fill:none;stroke:#ffc933;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round" d="M -28.4,1.8 C -28.8,-1.8 -26,-5.2 -21.4,-7.2 C -14.8,-10.4 -7.6,-10.2 0,-14.2 C 7.6,-10.2 15.4,-10.6 22,-7.2 C 26.8,-4.8 29.6,-1.2 29.2,2.6" />
+      <path id="pirate-hat-trim-light" style="fill:none;stroke:#ffe58f;stroke-width:0.9;stroke-linejoin:round;stroke-linecap:round" d="M -20.4,-7.8 C -14.4,-10.6 -8,-10.4 -2,-13.2" />
+      </g>
+      <g id="pirate-hat-skull" transform="translate(271.4,124.6) rotate(5) scale(.92)">
+        <path id="pirate-bones" style="fill:none;stroke:#f7f2e4;stroke-width:1.9;stroke-linecap:round" d="M -7.2,1.4 L 7.2,6 M 7.2,1.4 L -7.2,6" />
+        <path id="pirate-skull" style="fill:#f7f2e4;stroke:#262033;stroke-width:0.7;stroke-linejoin:round" d="M 0,-6.6 C 4,-6.6 5.8,-4 5.4,-1.2 C 5.2,0.4 4,1 3.4,1.6 L 3,4 L -3,4 L -3.4,1.6 C -4,1 -5.2,0.4 -5.4,-1.2 C -5.8,-4 -4,-6.6 0,-6.6 Z" />
+        <path id="pirate-sockets" style="fill:#262033;stroke:none" d="M -3.7,-1.8 A 1.4,1.6 0 1 0 -0.9,-1.8 A 1.4,1.6 0 1 0 -3.7,-1.8 Z M 0.9,-1.8 A 1.4,1.6 0 1 0 3.7,-1.8 A 1.4,1.6 0 1 0 0.9,-1.8 Z" />
+      </g>
+    </g>
+    <g id="ninja-tails-side" data-costume="ninja" data-rig-part="costume_tails" data-rig-bone="head" data-rig-z="59">
+      <path id="ninja-tail-low-fill" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 244,137.4 C 239,141 232,147 226,158.4 L 229.8,157.4 L 233.8,160 C 237.8,151 241.8,146.4 246,142.6 Z" />
+      <path id="ninja-tail-low-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 244,137.4 C 239,141 232,147 226,158.4 L 229.8,157.4 L 233.8,160 C 237.8,151 241.8,146.4 246,142.6 Z" />
+      <path id="ninja-tail-high-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 244,135 C 236,135.6 228.6,138.6 219.4,146.6 L 223.8,147.6 L 225.4,152 C 233,145.8 239,143 246,141.6 Z" />
+      <clipPath id="ninja-tail-high-in-area"><path id="ninja-tail-high-in-shape" d="M 244,135 C 236,135.6 228.6,138.6 219.4,146.6 L 223.8,147.6 L 225.4,152 C 233,145.8 239,143 246,141.6 Z" /></clipPath>
+      <g id="ninja-tail-high-in" clip-path="url(#ninja-tail-high-in-area)">
+      <path id="ninja-tail-high-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 246,139.4 C 238,140.6 231,144 224,151 L 246,152 Z" />
+      </g>
+      <path id="ninja-tail-high-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 244,135 C 236,135.6 228.6,138.6 219.4,146.6 L 223.8,147.6 L 225.4,152 C 233,145.8 239,143 246,141.6 Z" />
+    </g>
+    <g id="ninja-hood-side" data-costume="ninja" data-rig-part="costume_hood" data-rig-bone="head" data-rig-z="60.1">
+      <path id="ninja-hood-fill" style="fill:#343a52;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 244.4,133.8 C 249,127.2 257,125.2 268,125.6 C 279,126.2 288.6,129.6 293,134.8 C 296.8,141 295.2,157.4 290.6,166 C 286.4,170 266,170.2 254.4,168 C 246.4,166.4 242.2,163.8 240.2,160 C 237.2,152 239,140.4 244.4,133.8 Z" />
+      <clipPath id="ninja-hood-in-area"><path id="ninja-hood-in-shape" d="M 244.4,133.8 C 249,127.2 257,125.2 268,125.6 C 279,126.2 288.6,129.6 293,134.8 C 296.8,141 295.2,157.4 290.6,166 C 286.4,170 266,170.2 254.4,168 C 246.4,166.4 242.2,163.8 240.2,160 C 237.2,152 239,140.4 244.4,133.8 Z" /></clipPath>
+      <g id="ninja-hood-in" clip-path="url(#ninja-hood-in-area)">
+      <path id="ninja-hood-shade" style="fill:#232739;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 236,154 C 245,163 262,167 296,163.4 L 296,174 L 236,174 Z" />
+      <path id="ninja-hood-light" style="fill:none;stroke:#525b7e;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 252.6,130.6 C 258,128 266,127.6 274,128.4" />
+      </g>
+      <path id="ninja-hood-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 244.4,133.8 C 249,127.2 257,125.2 268,125.6 C 279,126.2 288.6,129.6 293,134.8 C 296.8,141 295.2,157.4 290.6,166 C 286.4,170 266,170.2 254.4,168 C 246.4,166.4 242.2,163.8 240.2,160 C 237.2,152 239,140.4 244.4,133.8 Z" />
+      <path id="ninja-hood-folds" style="fill:none;stroke:#000000;stroke-width:0.9;stroke-linejoin:round;stroke-linecap:round" d="M 251.6,158.6 Q 253.4,163.4 258,166 M 246.4,159 Q 248.6,164 253,166.4" />
+    </g>
+    <g id="ninja-band-side" data-costume="ninja" data-rig-part="costume_band" data-rig-bone="head" data-rig-z="60.2">
+      <path id="ninja-band-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" />
+      <clipPath id="ninja-band-in-area"><path id="ninja-band-in-shape" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" /></clipPath>
+      <g id="ninja-band-in" clip-path="url(#ninja-band-in-area)">
+      <path id="ninja-band-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 238,139 C 256,132.6 278,132.8 296,139 L 296,143 L 238,143 Z" />
+      </g>
+      <path id="ninja-band-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" />
+      <path id="ninja-band-plate-fill" style="fill:#c9d3da;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" />
+      <clipPath id="ninja-band-plate-in-area"><path id="ninja-band-plate-in-shape" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" /></clipPath>
+      <g id="ninja-band-plate-in" clip-path="url(#ninja-band-plate-in-area)">
+      <path id="ninja-band-plate-shade" style="fill:#93a2ae;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 266,133.4 L 284,135.2 L 284,138 L 266,136 Z" />
+      </g>
+      <path id="ninja-band-plate-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" />
+      <path id="ninja-band-mark" style="fill:none;stroke:#3a4552;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 273.4,134.4 L 275.2,131.4 L 277,134.8" />
+      <circle id="ninja-band-rivet-0" style="fill:#3a4552;stroke:none" cx="269.8" cy="132.4" r="0.6" />
+      <circle id="ninja-band-rivet-1" style="fill:#3a4552;stroke:none" cx="280.6" cy="133.6" r="0.6" />
+    </g>
+    <g id="ninja-face-side" data-costume="ninja" data-rig-part="costume_face" data-rig-bone="head" data-rig-z="62.4">
+      <path id="ninja-face-ring-cloth" style="fill:#343a52;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round;fill-rule:evenodd" d="M 265.09,138.05 C 263.03,138.76 258.06,154.42 262.72,161.99 C 265.13,163.54 274.87,166.46 287.84,163.36 C 290.85,160.94 293.52,150.83 291.47,141.43 C 290.37,138.79 274.79,134.02 265.09,138.05 Z M 267.61,140.95 C 266.00,141.50 262.11,153.57 265.75,159.41 C 267.64,160.60 275.24,162.85 285.39,160.46 C 287.74,158.59 289.82,150.80 288.22,143.55 C 287.36,141.52 275.19,137.84 267.61,140.95 Z" />
+      <path id="ninja-face-ring-seam" style="fill:none;stroke:#525b7e;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 266.35,139.53 C 264.52,140.15 260.09,153.99 264.24,160.68 C 266.39,162.05 275.05,164.62 286.61,161.88 C 289.29,159.75 291.67,150.81 289.84,142.51 C 288.86,140.18 274.99,135.97 266.35,139.53 Z" />
+      <path id="ninja-face-ring-edge" style="fill:none;stroke:#000000;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round" d="M 267.61,140.95 C 266.00,141.50 262.11,153.57 265.75,159.41 C 267.64,160.60 275.24,162.85 285.39,160.46 C 287.74,158.59 289.82,150.80 288.22,143.55 C 287.36,141.52 275.19,137.84 267.61,140.95 Z" />
+      <clipPath id="ninja-face-ahead-area"><path id="ninja-face-ahead-shape" d="M 252,120 H 300 V 150 H 252 Z" /></clipPath>
+      <g id="ninja-face-ahead" clip-path="url(#ninja-face-ahead-area)">
+      <path id="ninja-face-band-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" />
+      <clipPath id="ninja-face-band-in-area"><path id="ninja-face-band-in-shape" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" /></clipPath>
+      <g id="ninja-face-band-in" clip-path="url(#ninja-face-band-in-area)">
+      <path id="ninja-face-band-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 238,139 C 256,132.6 278,132.8 296,139 L 296,143 L 238,143 Z" />
+      </g>
+      <path id="ninja-face-band-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" />
+      <path id="ninja-face-band-plate-fill" style="fill:#c9d3da;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" />
+      <clipPath id="ninja-face-band-plate-in-area"><path id="ninja-face-band-plate-in-shape" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" /></clipPath>
+      <g id="ninja-face-band-plate-in" clip-path="url(#ninja-face-band-plate-in-area)">
+      <path id="ninja-face-band-plate-shade" style="fill:#93a2ae;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 266,133.4 L 284,135.2 L 284,138 L 266,136 Z" />
+      </g>
+      <path id="ninja-face-band-plate-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" />
+      <path id="ninja-face-band-mark" style="fill:none;stroke:#3a4552;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 273.4,134.4 L 275.2,131.4 L 277,134.8" />
+      <circle id="ninja-face-band-rivet-0" style="fill:#3a4552;stroke:none" cx="269.8" cy="132.4" r="0.6" />
+      <circle id="ninja-face-band-rivet-1" style="fill:#3a4552;stroke:none" cx="280.6" cy="133.6" r="0.6" />
+      </g>
+    </g>
+    <g id="ninja-coat-back-side" data-costume="ninja" data-rig-part="costume_coat_back" data-rig-bone="torso" data-rig-z="20.5">
+      <clipPath id="ninja-coat-back-area"><path id="ninja-coat-back-shape" d="M 240,162.4 H 262 V 186 H 240 Z" /></clipPath>
+      <g id="ninja-coat-back" clip-path="url(#ninja-coat-back-area)">
+        <path id="ninja-coat-back-edge" style="fill:#000000;stroke:#000000;stroke-width:3.1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" />
+        <path id="ninja-coat-back-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.30000000000000004;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" />
+      </g>
+    </g>
+    <g id="ninja-coat-side" data-costume="ninja" data-rig-part="costume_coat" data-rig-bone="torso" data-rig-z="40.5" data-rig-opacity="torso_front_vis" data-rig-opacity-default="1">
+      <clipPath id="ninja-coat-area"><path id="ninja-coat-shape" d="M 241,160 L 260.4,160 L 260.4,162.6 L 269,181.0 L 275.6,162.6 L 275.6,160 L 281,160 L 281,187 L 241,187 Z" /></clipPath>
+      <g id="ninja-coat" clip-path="url(#ninja-coat-area)">
+        <path id="ninja-coat-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " />
+        <path id="ninja-coat-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " />
+      </g>
+      <clipPath id="ninja-coat-over-area"><path id="ninja-coat-over-shape" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " /></clipPath>
+      <g id="ninja-coat-over" clip-path="url(#ninja-coat-over-area)">
+      <path id="ninja-coat-shade" style="fill:#232739;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 243,172 Q 250,176.4 255,187 L 243,187 Z" />
+      </g>
+      <path id="ninja-coat-lapel-far" style="fill:#525b7e;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 275.0,162.79999999999998 L 278.1,163.6 L 271.6,182.0 L 268.8,179.6 Z" />
+      <path id="ninja-coat-lapel-near" style="fill:#525b7e;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 257.9,163.6 L 261.0,162.79999999999998 L 271.6,182.6 L 267.4,182.6 Z" />
+    </g>
+    <g id="ninja-coat-open-side" data-costume="ninja" data-rig-part="costume_coat_open" data-rig-bone="torso" data-rig-z="40.5" data-rig-opacity="torso_open_vis">
+      <clipPath id="ninja-coat-open-area"><path id="ninja-coat-open-shape" d="M 241,160 L 252.6,160 L 252.6,162.6 L 260.8,181.0 L 269,162.6 L 269,160 L 281,160 L 281,187 L 241,187 Z" /></clipPath>
+      <g id="ninja-coat-open" clip-path="url(#ninja-coat-open-area)">
+        <path id="ninja-coat-open-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" />
+        <path id="ninja-coat-open-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" />
+      </g>
+      <clipPath id="ninja-coat-open-over-area"><path id="ninja-coat-open-over-shape" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" /></clipPath>
+      <g id="ninja-coat-open-over" clip-path="url(#ninja-coat-open-over-area)">
+      <path id="ninja-coat-open-shade" style="fill:#232739;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 243,172 Q 250,176.4 255,187 L 243,187 Z" />
+      </g>
+      <path id="ninja-coat-open-lapel-far" style="fill:#525b7e;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 268.4,162.79999999999998 L 271.5,163.6 L 263.40000000000003,182.0 L 260.6,179.6 Z" />
+      <path id="ninja-coat-open-lapel-near" style="fill:#525b7e;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 250.1,163.6 L 253.2,162.79999999999998 L 263.40000000000003,182.6 L 259.2,182.6 Z" />
+    </g>
+    <g id="ninja-coat-profile-side" data-costume="ninja" data-rig-part="costume_coat_profile" data-rig-bone="torso" data-rig-z="40.5" data-rig-opacity="torso_profile_vis">
+      <clipPath id="ninja-coat-profile-area"><path id="ninja-coat-profile-shape" d="M 249,160 L 267.4,160 L 267.4,162.6 L 272.8,181.0 L 276.8,162.6 L 276.8,160 L 281,160 L 281,187 L 249,187 Z" /></clipPath>
+      <g id="ninja-coat-profile" clip-path="url(#ninja-coat-profile-area)">
+        <path id="ninja-coat-profile-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " transform="matrix(0.74,0,0,1,71.76,0)" />
+        <path id="ninja-coat-profile-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " transform="matrix(0.74,0,0,1,71.76,0)" />
+      </g>
+      <clipPath id="ninja-coat-profile-over-area"><path id="ninja-coat-profile-over-shape" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " transform="matrix(0.74,0,0,1,71.76,0)" /></clipPath>
+      <g id="ninja-coat-profile-over" clip-path="url(#ninja-coat-profile-over-area)">
+      <path id="ninja-coat-profile-shade" style="fill:#232739;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 251,172 Q 258,176.4 263,187 L 251,187 Z" />
+      </g>
+      <path id="ninja-coat-profile-lapel-far" style="fill:#525b7e;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 276.2,162.79999999999998 L 279.3,163.6 L 275.40000000000003,182.0 L 272.6,179.6 Z" />
+      <path id="ninja-coat-profile-lapel-near" style="fill:#525b7e;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 264.9,163.6 L 268.0,162.79999999999998 L 275.40000000000003,182.6 L 271.2,182.6 Z" />
+    </g>
+    <g id="ninja-sleeve-near-side" data-costume="ninja" data-rig-part="costume_sleeve_near" data-rig-bone="near_arm_l" data-rig-z="64.2">
+      <clipPath id="ninja-sleeve-near-side-art-area"><path id="ninja-sleeve-near-side-art-shape" d="M 231.70,164.40 H 255.20 V 179.00 H 231.70 Z" /></clipPath>
+      <g id="ninja-sleeve-near-side-art" clip-path="url(#ninja-sleeve-near-side-art-area)">
+        <path id="ninja-sleeve-near-side-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" />
+        <path id="ninja-sleeve-near-side-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" />
+      </g>
+      <clipPath id="ninja-sleeve-near-side-art-over-area"><path id="ninja-sleeve-near-side-art-over-shape" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" /></clipPath>
+      <g id="ninja-sleeve-near-side-art-over" clip-path="url(#ninja-sleeve-near-side-art-over-area)">
+      <path id="ninja-sleeve-near-side-art-fold" style="fill:none;stroke:#525b7e;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 242.37,172.60 Q 240.75,174.52 241.56,176.76" />
+      </g>
+      <path id="ninja-sleeve-near-side-art-hem" style="fill:#525b7e;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 235.80,177.10 Q 243.30,178.30 250.80,177.10 L 251.10,179.50 Q 243.30,181.00 235.50,179.50 Z" />
+    </g>
+    <g id="ninja-foot-near-side" data-costume="ninja" data-rig-part="costume_foot_near" data-rig-bone="near_leg_foot" data-rig-z="44.2">
+      <clipPath id="ninja-foot-near-side-art-area"><path id="ninja-foot-near-side-art-shape" d="M 237.50,184.40 H 266.50 V 196.67 H 237.50 Z" /></clipPath>
+      <g id="ninja-foot-near-side-art" clip-path="url(#ninja-foot-near-side-art-area)">
+        <path id="ninja-foot-near-side-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 249.15274,190.97457 c 5.85103,-1.71206 8.98765,-0.43752 10.96046,1.05508 1.75078,4.32752 0.0411,7.59015 -1.16772,11.29097 -3.5253,0.0206 -1.46711,0.91836 -4.85277,1.17815 -1.71974,0.13197 -5.13082,0.21723 -10.88041,-0.67025 -0.1505,-4.40622 3.0895,-9.12546 5.94044,-12.85395 z" />
+        <path id="ninja-foot-near-side-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 249.15274,190.97457 c 5.85103,-1.71206 8.98765,-0.43752 10.96046,1.05508 1.75078,4.32752 0.0411,7.59015 -1.16772,11.29097 -3.5253,0.0206 -1.46711,0.91836 -4.85277,1.17815 -1.71974,0.13197 -5.13082,0.21723 -10.88041,-0.67025 -0.1505,-4.40622 3.0895,-9.12546 5.94044,-12.85395 z" />
+      </g>
+      <path id="ninja-foot-near-side-art-strip-1" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 247.90,192.73 Q 254.15,193.33 260.40,191.33" />
+      <path id="ninja-foot-near-side-art-strip-2" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 246.30,195.05 Q 253.65,195.65 261.00,193.65" />
+      <path id="ninja-foot-near-side-art-strip-3" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 243.90,196.67 Q 253.00,197.97 262.10,196.67" />
+    </g>
+    <g id="ninja-sleeve-far-side" data-costume="ninja" data-rig-part="costume_sleeve_far" data-rig-bone="far_arm_l" data-rig-z="9.5">
+      <clipPath id="ninja-sleeve-far-side-art-area"><path id="ninja-sleeve-far-side-art-shape" d="M 262.90,165.60 H 288.40 V 179.84 H 262.90 Z" /></clipPath>
+      <g id="ninja-sleeve-far-side-art" clip-path="url(#ninja-sleeve-far-side-art-area)">
+        <path id="ninja-sleeve-far-side-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" />
+        <path id="ninja-sleeve-far-side-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" />
+      </g>
+      <clipPath id="ninja-sleeve-far-side-art-over-area"><path id="ninja-sleeve-far-side-art-over-shape" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" /></clipPath>
+      <g id="ninja-sleeve-far-side-art-over" clip-path="url(#ninja-sleeve-far-side-art-over-area)">
+      <path id="ninja-sleeve-far-side-art-fold" style="fill:none;stroke:#525b7e;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 274.41,173.68 Q 272.55,175.53 273.48,177.68" />
+      </g>
+      <path id="ninja-sleeve-far-side-art-hem" style="fill:#525b7e;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 268.60,177.94 Q 276.55,179.14 284.50,177.94 L 284.80,180.34 Q 276.55,181.84 268.30,180.34 Z" />
+    </g>
+    <g id="ninja-foot-far-side" data-costume="ninja" data-rig-part="costume_foot_far" data-rig-bone="far_leg_foot" data-rig-z="16.2">
+      <clipPath id="ninja-foot-far-side-art-area"><path id="ninja-foot-far-side-art-shape" d="M 257.10,184.70 H 284.90 V 196.46 H 257.10 Z" /></clipPath>
+      <g id="ninja-foot-far-side-art" clip-path="url(#ninja-foot-far-side-art-area)">
+        <path id="ninja-foot-far-side-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 264.59844,192.66184 c -2.62537,2.62356 -1.37518,7.39606 -1.64184,11.01295 0,0 15.48082,-0.96104 15.95682,-1.1699 0.74322,-0.32612 -0.17445,-4.10553 -0.43413,-5.80007 -0.40575,-2.64779 -1.42231,-5.17949 -2.24428,-5.76959 -0.97565,-0.70043 -8.86282,-1.04523 -11.63657,1.72661 z" />
+        <path id="ninja-foot-far-side-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 264.59844,192.66184 c -2.62537,2.62356 -1.37518,7.39606 -1.64184,11.01295 0,0 15.48082,-0.96104 15.95682,-1.1699 0.74322,-0.32612 -0.17445,-4.10553 -0.43413,-5.80007 -0.40575,-2.64779 -1.42231,-5.17949 -2.24428,-5.76959 -0.97565,-0.70043 -8.86282,-1.04523 -11.63657,1.72661 z" />
+      </g>
+      <path id="ninja-foot-far-side-art-strip-1" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 264.60,192.85 Q 271.00,193.45 277.40,191.45" />
+      <path id="ninja-foot-far-side-art-strip-2" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 263.20,195.01 Q 270.70,195.61 278.20,193.61" />
+      <path id="ninja-foot-far-side-art-strip-3" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 261.70,196.46 Q 270.70,197.76 279.70,196.46" />
+    </g>
+    <g id="pirate-coat-back-side" data-costume="pirate" data-rig-part="costume_coat_back" data-rig-bone="torso" data-rig-z="20.5">
+      <clipPath id="pirate-coat-back-area"><path id="pirate-coat-back-shape" d="M 240,162.4 H 262 V 186 H 240 Z" /></clipPath>
+      <g id="pirate-coat-back" clip-path="url(#pirate-coat-back-area)">
+        <path id="pirate-coat-back-edge" style="fill:#000000;stroke:#000000;stroke-width:3.1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" />
+        <path id="pirate-coat-back-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.30000000000000004;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" />
+      </g>
+    </g>
+    <g id="pirate-coat-side" data-costume="pirate" data-rig-part="costume_coat" data-rig-bone="torso" data-rig-z="40.5" data-rig-opacity="torso_front_vis" data-rig-opacity-default="1">
+      <clipPath id="pirate-coat-area"><path id="pirate-coat-shape" d="M 241,160 L 281,160 L 281,187 L 241,187 Z" /></clipPath>
+      <g id="pirate-coat" clip-path="url(#pirate-coat-area)">
+        <path id="pirate-coat-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " />
+        <path id="pirate-coat-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " />
+      </g>
+      <clipPath id="pirate-coat-over-area"><path id="pirate-coat-over-shape" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " /></clipPath>
+      <g id="pirate-coat-over" clip-path="url(#pirate-coat-over-area)">
+      <path id="pirate-coat-shade" style="fill:#7f1a2b;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 243,172 Q 250,176.4 255,187 L 243,187 Z" />
+      </g>
+      <path id="pirate-coat-shirt" style="fill:#fbf1d8;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 260.4,163.4 L 275.6,163.4 L 269,181.0 Z" />
+      <path id="pirate-coat-lapel-far" style="fill:#d9505f;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 275.0,162.79999999999998 L 278.5,163.6 L 271.6,182.0 L 268.8,179.6 Z" />
+      <path id="pirate-coat-lapel-near" style="fill:#d9505f;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 257.5,163.6 L 261.0,162.79999999999998 L 271.6,182.6 L 267.4,182.6 Z" />
+      <circle id="pirate-coat-button-0" style="fill:#ffc933;stroke:#000000;stroke-width:0.9;stroke-linejoin:round;stroke-linecap:round" cx="258.2" cy="172.6" r="1.25" />
+      <circle id="pirate-coat-button-1" style="fill:#ffc933;stroke:#000000;stroke-width:0.9;stroke-linejoin:round;stroke-linecap:round" cx="259.8" cy="176.4" r="1.25" />
+    </g>
+    <g id="pirate-coat-open-side" data-costume="pirate" data-rig-part="costume_coat_open" data-rig-bone="torso" data-rig-z="40.5" data-rig-opacity="torso_open_vis">
+      <clipPath id="pirate-coat-open-area"><path id="pirate-coat-open-shape" d="M 241,160 L 281,160 L 281,187 L 241,187 Z" /></clipPath>
+      <g id="pirate-coat-open" clip-path="url(#pirate-coat-open-area)">
+        <path id="pirate-coat-open-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" />
+        <path id="pirate-coat-open-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" />
+      </g>
+      <clipPath id="pirate-coat-open-over-area"><path id="pirate-coat-open-over-shape" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" /></clipPath>
+      <g id="pirate-coat-open-over" clip-path="url(#pirate-coat-open-over-area)">
+      <path id="pirate-coat-open-shade" style="fill:#7f1a2b;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 243,172 Q 250,176.4 255,187 L 243,187 Z" />
+      </g>
+      <path id="pirate-coat-open-shirt" style="fill:#fbf1d8;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 252.6,163.4 L 269,163.4 L 260.8,181.0 Z" />
+      <path id="pirate-coat-open-lapel-far" style="fill:#d9505f;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 268.4,162.79999999999998 L 271.9,163.6 L 263.40000000000003,182.0 L 260.6,179.6 Z" />
+      <path id="pirate-coat-open-lapel-near" style="fill:#d9505f;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 249.7,163.6 L 253.2,162.79999999999998 L 263.40000000000003,182.6 L 259.2,182.6 Z" />
+    </g>
+    <g id="pirate-coat-profile-side" data-costume="pirate" data-rig-part="costume_coat_profile" data-rig-bone="torso" data-rig-z="40.5" data-rig-opacity="torso_profile_vis">
+      <clipPath id="pirate-coat-profile-area"><path id="pirate-coat-profile-shape" d="M 249,160 L 281,160 L 281,187 L 249,187 Z" /></clipPath>
+      <g id="pirate-coat-profile" clip-path="url(#pirate-coat-profile-area)">
+        <path id="pirate-coat-profile-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " transform="matrix(0.74,0,0,1,71.76,0)" />
+        <path id="pirate-coat-profile-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " transform="matrix(0.74,0,0,1,71.76,0)" />
+      </g>
+      <clipPath id="pirate-coat-profile-over-area"><path id="pirate-coat-profile-over-shape" d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " transform="matrix(0.74,0,0,1,71.76,0)" /></clipPath>
+      <g id="pirate-coat-profile-over" clip-path="url(#pirate-coat-profile-over-area)">
+      <path id="pirate-coat-profile-shade" style="fill:#7f1a2b;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 251,172 Q 258,176.4 263,187 L 251,187 Z" />
+      </g>
+      <path id="pirate-coat-profile-shirt" style="fill:#fbf1d8;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 267.4,163.4 L 276.8,163.4 L 272.8,181.0 Z" />
+      <path id="pirate-coat-profile-lapel-far" style="fill:#d9505f;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 276.2,162.79999999999998 L 279.7,163.6 L 275.40000000000003,182.0 L 272.6,179.6 Z" />
+      <path id="pirate-coat-profile-lapel-near" style="fill:#d9505f;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 264.5,163.6 L 268.0,162.79999999999998 L 275.40000000000003,182.6 L 271.2,182.6 Z" />
+    </g>
+    <g id="pirate-sleeve-near-side" data-costume="pirate" data-rig-part="costume_sleeve_near" data-rig-bone="near_arm_l" data-rig-z="64.2">
+      <clipPath id="pirate-sleeve-near-side-art-area"><path id="pirate-sleeve-near-side-art-shape" d="M 231.70,164.40 H 255.20 V 182.20 H 231.70 Z" /></clipPath>
+      <g id="pirate-sleeve-near-side-art" clip-path="url(#pirate-sleeve-near-side-art-area)">
+        <path id="pirate-sleeve-near-side-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" />
+        <path id="pirate-sleeve-near-side-art-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" />
+      </g>
+      <clipPath id="pirate-sleeve-near-side-art-over-area"><path id="pirate-sleeve-near-side-art-over-shape" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" /></clipPath>
+      <g id="pirate-sleeve-near-side-art-over" clip-path="url(#pirate-sleeve-near-side-art-over-area)">
+      <path id="pirate-sleeve-near-side-art-fold" style="fill:none;stroke:#d9505f;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 242.37,172.60 Q 240.75,174.52 241.56,176.76" />
+      </g>
+      <path id="pirate-sleeve-near-side-art-hem" style="fill:#fbf1d8;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 235.70,178.80 Q 242.85,180.00 250.00,178.80 L 250.30,182.70 Q 242.85,184.20 235.40,182.70 Z" />
+    </g>
+    <g id="pirate-foot-near-side" data-costume="pirate" data-rig-part="costume_foot_near" data-rig-bone="near_leg_foot" data-rig-z="44.2">
+      <clipPath id="pirate-foot-near-side-art-area"><path id="pirate-foot-near-side-art-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-near-side-art" clip-path="url(#pirate-foot-near-side-art-area)">
+        <path id="pirate-foot-near-side-art-edge" style="fill:#000000;stroke:#000000;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 249.15274,190.97457 c 5.85103,-1.71206 8.98765,-0.43752 10.96046,1.05508 1.75078,4.32752 0.0411,7.59015 -1.16772,11.29097 -3.5253,0.0206 -1.46711,0.91836 -4.85277,1.17815 -1.71974,0.13197 -5.13082,0.21723 -10.88041,-0.67025 -0.1505,-4.40622 3.0895,-9.12546 5.94044,-12.85395 z" />
+        <path id="pirate-foot-near-side-art-fill" style="fill:#7a4a28;stroke:#7a4a28;stroke-width:-0.30000000000000004;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 249.15274,190.97457 c 5.85103,-1.71206 8.98765,-0.43752 10.96046,1.05508 1.75078,4.32752 0.0411,7.59015 -1.16772,11.29097 -3.5253,0.0206 -1.46711,0.91836 -4.85277,1.17815 -1.71974,0.13197 -5.13082,0.21723 -10.88041,-0.67025 -0.1505,-4.40622 3.0895,-9.12546 5.94044,-12.85395 z" />
+      </g>
+      <clipPath id="pirate-foot-near-side-art-over-area"><path id="pirate-foot-near-side-art-over-shape" d="m 249.15274,190.97457 c 5.85103,-1.71206 8.98765,-0.43752 10.96046,1.05508 1.75078,4.32752 0.0411,7.59015 -1.16772,11.29097 -3.5253,0.0206 -1.46711,0.91836 -4.85277,1.17815 -1.71974,0.13197 -5.13082,0.21723 -10.88041,-0.67025 -0.1505,-4.40622 3.0895,-9.12546 5.94044,-12.85395 z" /></clipPath>
+      <g id="pirate-foot-near-side-art-over" clip-path="url(#pirate-foot-near-side-art-over-area)">
+      <path id="pirate-foot-near-side-art-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 239.50,201.80 Q 252.00,203.60 264.50,201.20 V 208.20 H 239.50 Z" />
+      </g>
+      <clipPath id="pirate-foot-near-side-art-toe-area"><path id="pirate-foot-near-side-art-toe-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-near-side-art-toe" clip-path="url(#pirate-foot-near-side-art-toe-area)">
+        <path id="pirate-foot-near-side-art-toe-edge" style="fill:#000000;stroke:#000000;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 248.88473,200.84022 c 0.42842,-0.57619 8.06272,-4.03222 11.44473,-0.67413 0.82929,0.9809 1.94654,2.12789 1.12539,4.6032 -12.67052,0.76117 -17.43845,-0.55111 -18.22647,-0.98281" />
+        <path id="pirate-foot-near-side-art-toe-fill" style="fill:#a3683d;stroke:#a3683d;stroke-width:-0.7000000000000001;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 248.88473,200.84022 c 0.42842,-0.57619 8.06272,-4.03222 11.44473,-0.67413 0.82929,0.9809 1.94654,2.12789 1.12539,4.6032 -12.67052,0.76117 -17.43845,-0.55111 -18.22647,-0.98281" />
+      </g>
+      <path id="pirate-foot-near-side-art-top" style="fill:#a3683d;stroke:#000000;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 247.00,188.80 L 260.90,188.80 L 263.10,195.09 Q 253.45,196.89 243.80,195.09 Z" />
+    </g>
+    <g id="pirate-sleeve-far-side" data-costume="pirate" data-rig-part="costume_sleeve_far" data-rig-bone="far_arm_l" data-rig-z="9.5">
+      <clipPath id="pirate-sleeve-far-side-art-area"><path id="pirate-sleeve-far-side-art-shape" d="M 262.90,165.60 H 288.40 V 182.92 H 262.90 Z" /></clipPath>
+      <g id="pirate-sleeve-far-side-art" clip-path="url(#pirate-sleeve-far-side-art-area)">
+        <path id="pirate-sleeve-far-side-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" />
+        <path id="pirate-sleeve-far-side-art-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" />
+      </g>
+      <clipPath id="pirate-sleeve-far-side-art-over-area"><path id="pirate-sleeve-far-side-art-over-shape" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" /></clipPath>
+      <g id="pirate-sleeve-far-side-art-over" clip-path="url(#pirate-sleeve-far-side-art-over-area)">
+      <path id="pirate-sleeve-far-side-art-fold" style="fill:none;stroke:#d9505f;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 274.41,173.68 Q 272.55,175.53 273.48,177.68" />
+      </g>
+      <path id="pirate-sleeve-far-side-art-hem" style="fill:#fbf1d8;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 270.60,179.52 Q 277.60,180.72 284.60,179.52 L 284.90,183.42 Q 277.60,184.92 270.30,183.42 Z" />
+    </g>
+    <g id="pirate-foot-far-side" data-costume="pirate" data-rig-part="costume_foot_far" data-rig-bone="far_leg_foot" data-rig-z="16.2">
+      <clipPath id="pirate-foot-far-side-art-area"><path id="pirate-foot-far-side-art-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-far-side-art" clip-path="url(#pirate-foot-far-side-art-area)">
+        <path id="pirate-foot-far-side-art-edge" style="fill:#000000;stroke:#000000;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 264.59844,192.66184 c -2.62537,2.62356 -1.37518,7.39606 -1.64184,11.01295 0,0 15.48082,-0.96104 15.95682,-1.1699 0.74322,-0.32612 -0.17445,-4.10553 -0.43413,-5.80007 -0.40575,-2.64779 -1.42231,-5.17949 -2.24428,-5.76959 -0.97565,-0.70043 -8.86282,-1.04523 -11.63657,1.72661 z" />
+        <path id="pirate-foot-far-side-art-fill" style="fill:#7a4a28;stroke:#7a4a28;stroke-width:-0.30000000000000004;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 264.59844,192.66184 c -2.62537,2.62356 -1.37518,7.39606 -1.64184,11.01295 0,0 15.48082,-0.96104 15.95682,-1.1699 0.74322,-0.32612 -0.17445,-4.10553 -0.43413,-5.80007 -0.40575,-2.64779 -1.42231,-5.17949 -2.24428,-5.76959 -0.97565,-0.70043 -8.86282,-1.04523 -11.63657,1.72661 z" />
+      </g>
+      <clipPath id="pirate-foot-far-side-art-over-area"><path id="pirate-foot-far-side-art-over-shape" d="m 264.59844,192.66184 c -2.62537,2.62356 -1.37518,7.39606 -1.64184,11.01295 0,0 15.48082,-0.96104 15.95682,-1.1699 0.74322,-0.32612 -0.17445,-4.10553 -0.43413,-5.80007 -0.40575,-2.64779 -1.42231,-5.17949 -2.24428,-5.76959 -0.97565,-0.70043 -8.86282,-1.04523 -11.63657,1.72661 z" /></clipPath>
+      <g id="pirate-foot-far-side-art-over" clip-path="url(#pirate-foot-far-side-art-over-area)">
+      <path id="pirate-foot-far-side-art-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 259.10,201.00 Q 271.00,202.80 282.90,200.40 V 207.40 H 259.10 Z" />
+      </g>
+      <clipPath id="pirate-foot-far-side-art-toe-area"><path id="pirate-foot-far-side-art-toe-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-far-side-art-toe" clip-path="url(#pirate-foot-far-side-art-toe-area)">
+        <path id="pirate-foot-far-side-art-toe-edge" style="fill:#000000;stroke:#000000;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 262.95773,203.64179 19.17576,0.60687 c -0.32503,-4.04787 -2.00074,-4.8581 -3.03263,-5.56382 -1.77324,-0.68134 -4.45142,-2.14213 -10.41455,2.52659" />
+        <path id="pirate-foot-far-side-art-toe-fill" style="fill:#a3683d;stroke:#a3683d;stroke-width:-0.7000000000000001;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 262.95773,203.64179 19.17576,0.60687 c -0.32503,-4.04787 -2.00074,-4.8581 -3.03263,-5.56382 -1.77324,-0.68134 -4.45142,-2.14213 -10.41455,2.52659" />
+      </g>
+      <path id="pirate-foot-far-side-art-top" style="fill:#a3683d;stroke:#000000;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 264.40,189.10 L 278.70,189.10 L 280.40,194.99 Q 270.70,196.79 261.00,194.99 Z" />
+    </g>
+    <g id="ninja-sash-side-right" data-costume="ninja" data-rig-part="costume_sash" data-rig-bone="pelvis" data-rig-z="41.5">
+      <path id="ninja-sash-art-side-right-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 248.8,176.8 C 257,179 267,179 275.6,176.8 L 274.8,183 C 267,185.2 257,185.2 250.8,183.2 Z" />
+      <clipPath id="ninja-sash-art-side-right-in-area"><path id="ninja-sash-art-side-right-in-shape" d="M 248.8,176.8 C 257,179 267,179 275.6,176.8 L 274.8,183 C 267,185.2 257,185.2 250.8,183.2 Z" /></clipPath>
+      <g id="ninja-sash-art-side-right-in" clip-path="url(#ninja-sash-art-side-right-in-area)">
+      <path id="ninja-sash-art-side-right-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 246,181 C 256,182.8 268,182.8 278,181 V 188 H 246 Z" />
+      </g>
+      <path id="ninja-sash-art-side-right-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 248.8,176.8 C 257,179 267,179 275.6,176.8 L 274.8,183 C 267,185.2 257,185.2 250.8,183.2 Z" />
+      <path id="ninja-sash-ends-side-right-fill" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 263.6,182 L 261.2,191.4 L 263.8,190.8 L 266,192.4 L 267.4,184 L 270,191 L 271.8,189.4 L 274.2,189.2 L 270.4,182 Z" />
+      <path id="ninja-sash-ends-side-right-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 263.6,182 L 261.2,191.4 L 263.8,190.8 L 266,192.4 L 267.4,184 L 270,191 L 271.8,189.4 L 274.2,189.2 L 270.4,182 Z" />
+      <path id="ninja-sash-knot-side-right-fill" style="fill:#ff5f73;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 263.4,177.6 Q 267,176.6 270.6,177.6 Q 271.6,180.6 270.4,184 Q 267,185 263.6,184 Q 262.4,180.6 263.4,177.6 Z" />
+      <clipPath id="ninja-sash-knot-side-right-in-area"><path id="ninja-sash-knot-side-right-in-shape" d="M 263.4,177.6 Q 267,176.6 270.6,177.6 Q 271.6,180.6 270.4,184 Q 267,185 263.6,184 Q 262.4,180.6 263.4,177.6 Z" /></clipPath>
+      <g id="ninja-sash-knot-side-right-in" clip-path="url(#ninja-sash-knot-side-right-in-area)">
+      <path id="ninja-sash-knot-side-right-shade" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 260,182 H 274 V 187 H 260 Z" />
+      </g>
+      <path id="ninja-sash-knot-side-right-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 263.4,177.6 Q 267,176.6 270.6,177.6 Q 271.6,180.6 270.4,184 Q 267,185 263.6,184 Q 262.4,180.6 263.4,177.6 Z" />
+    </g>
+    <g id="pirate-tails-side-right" data-costume="pirate" data-rig-part="costume_coat_tails" data-rig-bone="pelvis" data-rig-z="40.8">
+      <path id="pirate-tails-art-side-right-fill" style="fill:#b3293d;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 250,180 C 248,184 246,187.6 244.4,191.4 Q 250.6,193.6 257.4,191.8 L 259,181 L 266,181 L 267.4,190.8 Q 273,191.6 278.6,189.4 L 275,180 Z" />
+      <clipPath id="pirate-tails-art-side-right-in-area"><path id="pirate-tails-art-side-right-in-shape" d="M 250,180 C 248,184 246,187.6 244.4,191.4 Q 250.6,193.6 257.4,191.8 L 259,181 L 266,181 L 267.4,190.8 Q 273,191.6 278.6,189.4 L 275,180 Z" /></clipPath>
+      <g id="pirate-tails-art-side-right-in" clip-path="url(#pirate-tails-art-side-right-in-area)">
+      <path id="pirate-tails-art-side-right-shade" style="fill:#7f1a2b;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 242,188.6 Q 262,191.4 282,187.4 V 196 H 242 Z" />
+      </g>
+      <path id="pirate-tails-art-side-right-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 250,180 C 248,184 246,187.6 244.4,191.4 Q 250.6,193.6 257.4,191.8 L 259,181 L 266,181 L 267.4,190.8 Q 273,191.6 278.6,189.4 L 275,180 Z" />
+    </g>
+    <g id="pirate-belt-side-right" data-costume="pirate" data-rig-part="costume_belt" data-rig-bone="pelvis" data-rig-z="41.5">
+      <path id="pirate-belt-art-side-right-fill" style="fill:#7a4a28;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 248.8,176.8 C 257,179 267,179 275.6,176.8 L 274.8,183 C 267,185.2 257,185.2 250.8,183.2 Z" />
+      <clipPath id="pirate-belt-art-side-right-in-area"><path id="pirate-belt-art-side-right-in-shape" d="M 248.8,176.8 C 257,179 267,179 275.6,176.8 L 274.8,183 C 267,185.2 257,185.2 250.8,183.2 Z" /></clipPath>
+      <g id="pirate-belt-art-side-right-in" clip-path="url(#pirate-belt-art-side-right-in-area)">
+      <path id="pirate-belt-art-side-right-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 246,181 C 256,182.8 268,182.8 278,181 V 188 H 246 Z" />
+      </g>
+      <path id="pirate-belt-art-side-right-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 248.8,176.8 C 257,179 267,179 275.6,176.8 L 274.8,183 C 267,185.2 257,185.2 250.8,183.2 Z" />
+      <path id="pirate-buckle-side-right" style="fill:#54301a;stroke:#000000;stroke-width:3.1;stroke-linejoin:round;stroke-linecap:round" d="M 263.0,177.6 H 270.20000000000005 V 184.6 H 263.0 Z" />
+      <path id="pirate-buckle-gold-side-right" style="fill:none;stroke:#ffc933;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" d="M 263.0,177.6 H 270.20000000000005 V 184.6 H 263.0 Z" />
+    </g>
+    <g id="pirate-patch-side" data-costume="pirate" data-rig-part="costume_patch" data-rig-bone="head" data-rig-z="62.5" data-rig-opacity="near_ear_vis" data-rig-opacity-default="1">
+      <clipPath id="pirate-patch-art-brim"><path id="pirate-patch-art-brim-shape" transform="translate(267,128) rotate(5)" d="M -40,2 L -30,3.6 C -20,8.2 -10,9.2 0,9 C 10,8.8 21,7.2 31,4.6 L 40,2 L 40,60 L -40,60 Z" /></clipPath>
+      <g id="pirate-patch-art-under-hat" clip-path="url(#pirate-patch-art-brim)">
+      <clipPath id="pirate-patch-art-on-head-area"><path id="pirate-patch-art-on-head-shape" d="m 245.52764,132.16478 c -2.00717,1.67371 -3.11075,4.87951 -3.72793,7.94091 -0.88236,4.22606 -0.9658,16.69984 2.16651,19.53359 2.88943,2.31424 7.57088,3.67881 14.31939,4.65393 8.79948,1.16676 14.68605,3.13405 26.25898,0.92228 2.79743,-0.37273 4.36101,-2.35944 5.44664,-3.43193 0.8837,-1.0779 3.95743,-14.13498 2.29805,-21.27999 -0.4328,-1.86356 -1.74517,-4.0873 -3.88135,-5.63618 -6.20203,-4.00405 -7.07369,-4.26215 -20.12448,-6.11151 -3.48069,-0.52533 -13.65986,-0.58498 -17.37094,0.52458 -2.07872,0.55699 -3.89175,1.73091 -5.38487,2.88432 z" /></clipPath>
+      <g id="pirate-patch-art-on-head" clip-path="url(#pirate-patch-art-on-head-area)">
+      <path id="pirate-patch-art-strap-ink" style="fill:none;stroke:#000000;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round" d="M 256,126 C 263,133.6 271,140 279.4,145.6 M 287.4,146 C 290,145.4 292,144.4 295,142.6" />
+      <path id="pirate-patch-art-strap-hide" style="fill:none;stroke:#7a4a28;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 256,126 C 263,133.6 271,140 279.4,145.6 M 287.4,146 C 290,145.4 292,144.4 295,142.6" />
+      </g>
+      </g>
+      <path id="pirate-patch-art-hide-fill" style="fill:#7a4a28;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 278.70,145.91 C 281.52,143.54 285.28,143.54 288.10,145.91 C 288.95,152.39 286.78,159.50 283.40,159.50 C 280.02,159.50 277.85,152.39 278.70,145.91 Z" />
+      <clipPath id="pirate-patch-art-hide-in-area"><path id="pirate-patch-art-hide-in-shape" d="M 278.70,145.91 C 281.52,143.54 285.28,143.54 288.10,145.91 C 288.95,152.39 286.78,159.50 283.40,159.50 C 280.02,159.50 277.85,152.39 278.70,145.91 Z" /></clipPath>
+      <g id="pirate-patch-art-hide-in" clip-path="url(#pirate-patch-art-hide-in-area)">
+      <path id="pirate-patch-art-hide-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 275.88,154.36 Q 283.40,157.53 290.92,152.39 V 162.66 H 275.88 Z" />
+      <path id="pirate-patch-art-hide-light" style="fill:none;stroke:#a3683d;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 280.81,146.86 Q 283.40,145.60 285.75,146.70" />
+      </g>
+      <path id="pirate-patch-art-hide-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 278.70,145.91 C 281.52,143.54 285.28,143.54 288.10,145.91 C 288.95,152.39 286.78,159.50 283.40,159.50 C 280.02,159.50 277.85,152.39 278.70,145.91 Z" />
+    </g>
+    <g id="pirate-patch-other-side" data-costume="pirate" data-rig-part="costume_patch_far" data-rig-bone="head" data-rig-z="62.5" data-rig-opacity="far_ear_vis">
+      <clipPath id="pirate-patch-other-art-brim"><path id="pirate-patch-other-art-brim-shape" transform="translate(267,128) rotate(5)" d="M -40,2 L -30,3.6 C -20,8.2 -10,9.2 0,9 C 10,8.8 21,7.2 31,4.6 L 40,2 L 40,60 L -40,60 Z" /></clipPath>
+      <g id="pirate-patch-other-art-under-hat" clip-path="url(#pirate-patch-other-art-brim)">
+      <clipPath id="pirate-patch-other-art-on-head-area"><path id="pirate-patch-other-art-on-head-shape" d="m 245.52764,132.16478 c -2.00717,1.67371 -3.11075,4.87951 -3.72793,7.94091 -0.88236,4.22606 -0.9658,16.69984 2.16651,19.53359 2.88943,2.31424 7.57088,3.67881 14.31939,4.65393 8.79948,1.16676 14.68605,3.13405 26.25898,0.92228 2.79743,-0.37273 4.36101,-2.35944 5.44664,-3.43193 0.8837,-1.0779 3.95743,-14.13498 2.29805,-21.27999 -0.4328,-1.86356 -1.74517,-4.0873 -3.88135,-5.63618 -6.20203,-4.00405 -7.07369,-4.26215 -20.12448,-6.11151 -3.48069,-0.52533 -13.65986,-0.58498 -17.37094,0.52458 -2.07872,0.55699 -3.89175,1.73091 -5.38487,2.88432 z" /></clipPath>
+      <g id="pirate-patch-other-art-on-head" clip-path="url(#pirate-patch-other-art-on-head-area)">
+      <path id="pirate-patch-other-art-strap-ink" style="fill:none;stroke:#000000;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round" d="M 292,128 C 288,136 283.4,141.6 277.6,145.4 M 269.2,145.4 C 260,142.6 250,142.6 238,145" />
+      <path id="pirate-patch-other-art-strap-hide" style="fill:none;stroke:#7a4a28;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 292,128 C 288,136 283.4,141.6 277.6,145.4 M 269.2,145.4 C 260,142.6 250,142.6 238,145" />
+      </g>
+      </g>
+      <path id="pirate-patch-other-art-hide-fill" style="fill:#7a4a28;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 268.60,145.10 C 271.60,142.64 275.60,142.64 278.60,145.10 C 279.50,151.82 277.20,159.20 273.60,159.20 C 270.00,159.20 267.70,151.82 268.60,145.10 Z" />
+      <clipPath id="pirate-patch-other-art-hide-in-area"><path id="pirate-patch-other-art-hide-in-shape" d="M 268.60,145.10 C 271.60,142.64 275.60,142.64 278.60,145.10 C 279.50,151.82 277.20,159.20 273.60,159.20 C 270.00,159.20 267.70,151.82 268.60,145.10 Z" /></clipPath>
+      <g id="pirate-patch-other-art-hide-in" clip-path="url(#pirate-patch-other-art-hide-in-area)">
+      <path id="pirate-patch-other-art-hide-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 265.60,153.87 Q 273.60,157.15 281.60,151.82 V 162.48 H 265.60 Z" />
+      <path id="pirate-patch-other-art-hide-light" style="fill:none;stroke:#a3683d;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 270.85,146.08 Q 273.60,144.77 276.10,145.92" />
+      </g>
+      <path id="pirate-patch-other-art-hide-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 268.60,145.10 C 271.60,142.64 275.60,142.64 278.60,145.10 C 279.50,151.82 277.20,159.20 273.60,159.20 C 270.00,159.20 267.70,151.82 268.60,145.10 Z" />
+    </g>
+  </g>
+  <g id="costumes-side-pure" inkscape:label="Player Robot - Side Pure" inkscape:groupmode="layer" transform="translate(100,0)">
+    <!-- The head is the side view's, so its pieces are clones. -->
+    <g id="bow-pure" data-costume="bow" data-rig-part="costume_bow" data-rig-bone="head" data-rig-z="60.2"><use id="clone-bow-pure" xlink:href="#bow-side" /></g>
+    <g id="pirate-hat-pure" data-costume="pirate" data-rig-part="costume_hat" data-rig-bone="head" data-rig-z="60.2"><use id="clone-pirate-hat-pure" xlink:href="#pirate-hat-side" /></g>
+    <g id="ninja-tails-pure" data-costume="ninja" data-rig-part="costume_tails" data-rig-bone="head" data-rig-z="59">
+      <path id="ninja-pure-tail-low-fill" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 244,137.4 C 239,141 232,147 226,158.4 L 229.8,157.4 L 233.8,160 C 237.8,151 241.8,146.4 246,142.6 Z" />
+      <path id="ninja-pure-tail-low-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 244,137.4 C 239,141 232,147 226,158.4 L 229.8,157.4 L 233.8,160 C 237.8,151 241.8,146.4 246,142.6 Z" />
+      <path id="ninja-pure-tail-high-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 244,135 C 236,135.6 228.6,138.6 219.4,146.6 L 223.8,147.6 L 225.4,152 C 233,145.8 239,143 246,141.6 Z" />
+      <clipPath id="ninja-pure-tail-high-in-area"><path id="ninja-pure-tail-high-in-shape" d="M 244,135 C 236,135.6 228.6,138.6 219.4,146.6 L 223.8,147.6 L 225.4,152 C 233,145.8 239,143 246,141.6 Z" /></clipPath>
+      <g id="ninja-pure-tail-high-in" clip-path="url(#ninja-pure-tail-high-in-area)">
+      <path id="ninja-pure-tail-high-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 246,139.4 C 238,140.6 231,144 224,151 L 246,152 Z" />
+      </g>
+      <path id="ninja-pure-tail-high-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 244,135 C 236,135.6 228.6,138.6 219.4,146.6 L 223.8,147.6 L 225.4,152 C 233,145.8 239,143 246,141.6 Z" />
+    </g>
+    <g id="ninja-hood-pure" data-costume="ninja" data-rig-part="costume_hood" data-rig-bone="head" data-rig-z="60.1">
+      <path id="ninja-pure-hood-fill" style="fill:#343a52;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 244.4,133.8 C 249,127.2 257,125.2 268,125.6 C 279,126.2 288.6,129.6 293,134.8 C 296.8,141 295.2,157.4 290.6,166 C 286.4,170 266,170.2 254.4,168 C 246.4,166.4 242.2,163.8 240.2,160 C 237.2,152 239,140.4 244.4,133.8 Z" />
+      <clipPath id="ninja-pure-hood-in-area"><path id="ninja-pure-hood-in-shape" d="M 244.4,133.8 C 249,127.2 257,125.2 268,125.6 C 279,126.2 288.6,129.6 293,134.8 C 296.8,141 295.2,157.4 290.6,166 C 286.4,170 266,170.2 254.4,168 C 246.4,166.4 242.2,163.8 240.2,160 C 237.2,152 239,140.4 244.4,133.8 Z" /></clipPath>
+      <g id="ninja-pure-hood-in" clip-path="url(#ninja-pure-hood-in-area)">
+      <path id="ninja-pure-hood-shade" style="fill:#232739;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 236,154 C 245,163 262,167 296,163.4 L 296,174 L 236,174 Z" />
+      <path id="ninja-pure-hood-light" style="fill:none;stroke:#525b7e;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 252.6,130.6 C 258,128 266,127.6 274,128.4" />
+      </g>
+      <path id="ninja-pure-hood-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 244.4,133.8 C 249,127.2 257,125.2 268,125.6 C 279,126.2 288.6,129.6 293,134.8 C 296.8,141 295.2,157.4 290.6,166 C 286.4,170 266,170.2 254.4,168 C 246.4,166.4 242.2,163.8 240.2,160 C 237.2,152 239,140.4 244.4,133.8 Z" />
+      <path id="ninja-pure-hood-folds" style="fill:none;stroke:#000000;stroke-width:0.9;stroke-linejoin:round;stroke-linecap:round" d="M 251.6,158.6 Q 253.4,163.4 258,166 M 246.4,159 Q 248.6,164 253,166.4" />
+    </g>
+    <g id="ninja-band-pure" data-costume="ninja" data-rig-part="costume_band" data-rig-bone="head" data-rig-z="60.2">
+      <path id="ninja-pure-band-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" />
+      <clipPath id="ninja-pure-band-in-area"><path id="ninja-pure-band-in-shape" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" /></clipPath>
+      <g id="ninja-pure-band-in" clip-path="url(#ninja-pure-band-in-area)">
+      <path id="ninja-pure-band-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 238,139 C 256,132.6 278,132.8 296,139 L 296,143 L 238,143 Z" />
+      </g>
+      <path id="ninja-pure-band-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" />
+      <path id="ninja-pure-band-plate-fill" style="fill:#c9d3da;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" />
+      <clipPath id="ninja-pure-band-plate-in-area"><path id="ninja-pure-band-plate-in-shape" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" /></clipPath>
+      <g id="ninja-pure-band-plate-in" clip-path="url(#ninja-pure-band-plate-in-area)">
+      <path id="ninja-pure-band-plate-shade" style="fill:#93a2ae;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 266,133.4 L 284,135.2 L 284,138 L 266,136 Z" />
+      </g>
+      <path id="ninja-pure-band-plate-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" />
+      <path id="ninja-pure-band-mark" style="fill:none;stroke:#3a4552;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 273.4,134.4 L 275.2,131.4 L 277,134.8" />
+      <circle id="ninja-pure-band-rivet-0" style="fill:#3a4552;stroke:none" cx="269.8" cy="132.4" r="0.6" />
+      <circle id="ninja-pure-band-rivet-1" style="fill:#3a4552;stroke:none" cx="280.6" cy="133.6" r="0.6" />
+    </g>
+    <g id="ninja-face-pure" data-costume="ninja" data-rig-part="costume_face" data-rig-bone="head" data-rig-z="62.4">
+      <path id="ninja-pure-face-ring-cloth" style="fill:#343a52;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round;fill-rule:evenodd" d="M 265.09,138.05 C 263.03,138.76 258.06,154.42 262.72,161.99 C 265.13,163.54 274.87,166.46 287.84,163.36 C 290.85,160.94 293.52,150.83 291.47,141.43 C 290.37,138.79 274.79,134.02 265.09,138.05 Z M 267.61,140.95 C 266.00,141.50 262.11,153.57 265.75,159.41 C 267.64,160.60 275.24,162.85 285.39,160.46 C 287.74,158.59 289.82,150.80 288.22,143.55 C 287.36,141.52 275.19,137.84 267.61,140.95 Z" />
+      <path id="ninja-pure-face-ring-seam" style="fill:none;stroke:#525b7e;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 266.35,139.53 C 264.52,140.15 260.09,153.99 264.24,160.68 C 266.39,162.05 275.05,164.62 286.61,161.88 C 289.29,159.75 291.67,150.81 289.84,142.51 C 288.86,140.18 274.99,135.97 266.35,139.53 Z" />
+      <path id="ninja-pure-face-ring-edge" style="fill:none;stroke:#000000;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round" d="M 267.61,140.95 C 266.00,141.50 262.11,153.57 265.75,159.41 C 267.64,160.60 275.24,162.85 285.39,160.46 C 287.74,158.59 289.82,150.80 288.22,143.55 C 287.36,141.52 275.19,137.84 267.61,140.95 Z" />
+      <clipPath id="ninja-pure-face-ahead-area"><path id="ninja-pure-face-ahead-shape" d="M 252,120 H 300 V 150 H 252 Z" /></clipPath>
+      <g id="ninja-pure-face-ahead" clip-path="url(#ninja-pure-face-ahead-area)">
+      <path id="ninja-pure-face-band-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" />
+      <clipPath id="ninja-pure-face-band-in-area"><path id="ninja-pure-face-band-in-shape" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" /></clipPath>
+      <g id="ninja-pure-face-band-in" clip-path="url(#ninja-pure-face-band-in-area)">
+      <path id="ninja-pure-face-band-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 238,139 C 256,132.6 278,132.8 296,139 L 296,143 L 238,143 Z" />
+      </g>
+      <path id="ninja-pure-face-band-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 241.4,133.4 C 254,128.8 277.4,129 292.8,134.8 C 294,136.6 294.8,138.6 295,140.8 C 278,134.8 256,134.6 239.6,140.4 C 239.6,138 240.2,135.6 241.4,133.4 Z" />
+      <path id="ninja-pure-face-band-plate-fill" style="fill:#c9d3da;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" />
+      <clipPath id="ninja-pure-face-band-plate-in-area"><path id="ninja-pure-face-band-plate-in-shape" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" /></clipPath>
+      <g id="ninja-pure-face-band-plate-in" clip-path="url(#ninja-pure-face-band-plate-in-area)">
+      <path id="ninja-pure-face-band-plate-shade" style="fill:#93a2ae;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 266,133.4 L 284,135.2 L 284,138 L 266,136 Z" />
+      </g>
+      <path id="ninja-pure-face-band-plate-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 267.6,129.4 L 282.4,130.6 Q 283.2,133.6 282.6,137 L 267.8,135.4 Q 267,132.4 267.6,129.4 Z" />
+      <path id="ninja-pure-face-band-mark" style="fill:none;stroke:#3a4552;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 273.4,134.4 L 275.2,131.4 L 277,134.8" />
+      <circle id="ninja-pure-face-band-rivet-0" style="fill:#3a4552;stroke:none" cx="269.8" cy="132.4" r="0.6" />
+      <circle id="ninja-pure-face-band-rivet-1" style="fill:#3a4552;stroke:none" cx="280.6" cy="133.6" r="0.6" />
+      </g>
+    </g>
+    <g id="ninja-coat-pure" data-costume="ninja" data-rig-part="costume_coat" data-rig-bone="torso" data-rig-z="40.5">
+      <clipPath id="ninja-coat-pure-art-area"><path id="ninja-coat-pure-art-shape" d="M 243,160 L 264,160 L 264,162.6 L 270.4,181.0 L 274.6,162.6 L 274.6,160 L 279,160 L 279,187 L 243,187 Z" /></clipPath>
+      <g id="ninja-coat-pure-art" clip-path="url(#ninja-coat-pure-art-area)">
+        <path id="ninja-coat-pure-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" transform="matrix(0.8,0,0,1,52.4,0)" />
+        <path id="ninja-coat-pure-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" transform="matrix(0.8,0,0,1,52.4,0)" />
+      </g>
+      <clipPath id="ninja-coat-pure-art-over-area"><path id="ninja-coat-pure-art-over-shape" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" transform="matrix(0.8,0,0,1,52.4,0)" /></clipPath>
+      <g id="ninja-coat-pure-art-over" clip-path="url(#ninja-coat-pure-art-over-area)">
+      <path id="ninja-coat-pure-art-shade" style="fill:#232739;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 245,172 Q 252,176.4 257,187 L 245,187 Z" />
+      </g>
+      <path id="ninja-coat-pure-art-lapel-far" style="fill:#525b7e;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 274.0,162.79999999999998 L 277.1,163.6 L 273.0,182.0 L 270.2,179.6 Z" />
+      <path id="ninja-coat-pure-art-lapel-near" style="fill:#525b7e;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 261.5,163.6 L 264.6,162.79999999999998 L 273.0,182.6 L 268.79999999999995,182.6 Z" />
+    </g>
+    <g id="ninja-sleeve-near-pure" data-costume="ninja" data-rig-part="costume_sleeve_near" data-rig-bone="near_arm_l" data-rig-z="64.2">
+      <g id="ninja-sleeve-near-pure-moved" transform="translate(17.2000,0.4000)">
+      <clipPath id="ninja-sleeve-near-pure-art-area"><path id="ninja-sleeve-near-pure-art-shape" d="M 231.70,164.40 H 255.20 V 179.00 H 231.70 Z" /></clipPath>
+      <g id="ninja-sleeve-near-pure-art" clip-path="url(#ninja-sleeve-near-pure-art-area)">
+        <path id="ninja-sleeve-near-pure-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" />
+        <path id="ninja-sleeve-near-pure-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" />
+      </g>
+      <clipPath id="ninja-sleeve-near-pure-art-over-area"><path id="ninja-sleeve-near-pure-art-over-shape" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" /></clipPath>
+      <g id="ninja-sleeve-near-pure-art-over" clip-path="url(#ninja-sleeve-near-pure-art-over-area)">
+      <path id="ninja-sleeve-near-pure-art-fold" style="fill:none;stroke:#525b7e;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 242.37,172.60 Q 240.75,174.52 241.56,176.76" />
+      </g>
+      <path id="ninja-sleeve-near-pure-art-hem" style="fill:#525b7e;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 235.80,177.10 Q 243.30,178.30 250.80,177.10 L 251.10,179.50 Q 243.30,181.00 235.50,179.50 Z" />
+      </g>
+    </g>
+    <g id="ninja-foot-near-pure" data-costume="ninja" data-rig-part="costume_foot_near" data-rig-bone="near_leg_foot" data-rig-z="44.2">
+      <g id="ninja-foot-near-pure-moved" transform="translate(5.0000,0.0000)">
+      <clipPath id="ninja-foot-near-pure-art-area"><path id="ninja-foot-near-pure-art-shape" d="M 237.50,184.40 H 266.50 V 196.67 H 237.50 Z" /></clipPath>
+      <g id="ninja-foot-near-pure-art" clip-path="url(#ninja-foot-near-pure-art-area)">
+        <path id="ninja-foot-near-pure-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 249.15274,190.97457 c 5.85103,-1.71206 8.98765,-0.43752 10.96046,1.05508 1.75078,4.32752 0.0411,7.59015 -1.16772,11.29097 -3.5253,0.0206 -1.46711,0.91836 -4.85277,1.17815 -1.71974,0.13197 -5.13082,0.21723 -10.88041,-0.67025 -0.1505,-4.40622 3.0895,-9.12546 5.94044,-12.85395 z" />
+        <path id="ninja-foot-near-pure-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 249.15274,190.97457 c 5.85103,-1.71206 8.98765,-0.43752 10.96046,1.05508 1.75078,4.32752 0.0411,7.59015 -1.16772,11.29097 -3.5253,0.0206 -1.46711,0.91836 -4.85277,1.17815 -1.71974,0.13197 -5.13082,0.21723 -10.88041,-0.67025 -0.1505,-4.40622 3.0895,-9.12546 5.94044,-12.85395 z" />
+      </g>
+      <path id="ninja-foot-near-pure-art-strip-1" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 247.90,192.73 Q 254.15,193.33 260.40,191.33" />
+      <path id="ninja-foot-near-pure-art-strip-2" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 246.30,195.05 Q 253.65,195.65 261.00,193.65" />
+      <path id="ninja-foot-near-pure-art-strip-3" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 243.90,196.67 Q 253.00,197.97 262.10,196.67" />
+      </g>
+    </g>
+    <g id="ninja-sleeve-far-pure" data-costume="ninja" data-rig-part="costume_sleeve_far" data-rig-bone="far_arm_l" data-rig-z="9.5">
+      <g id="ninja-sleeve-far-pure-moved" transform="translate(-5.0000,0.2000)">
+      <clipPath id="ninja-sleeve-far-pure-art-area"><path id="ninja-sleeve-far-pure-art-shape" d="M 262.90,165.60 H 288.40 V 179.84 H 262.90 Z" /></clipPath>
+      <g id="ninja-sleeve-far-pure-art" clip-path="url(#ninja-sleeve-far-pure-art-area)">
+        <path id="ninja-sleeve-far-pure-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" />
+        <path id="ninja-sleeve-far-pure-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" />
+      </g>
+      <clipPath id="ninja-sleeve-far-pure-art-over-area"><path id="ninja-sleeve-far-pure-art-over-shape" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" /></clipPath>
+      <g id="ninja-sleeve-far-pure-art-over" clip-path="url(#ninja-sleeve-far-pure-art-over-area)">
+      <path id="ninja-sleeve-far-pure-art-fold" style="fill:none;stroke:#525b7e;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 274.41,173.68 Q 272.55,175.53 273.48,177.68" />
+      </g>
+      <path id="ninja-sleeve-far-pure-art-hem" style="fill:#525b7e;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 268.60,177.94 Q 276.55,179.14 284.50,177.94 L 284.80,180.34 Q 276.55,181.84 268.30,180.34 Z" />
+      </g>
+    </g>
+    <g id="ninja-foot-far-pure" data-costume="ninja" data-rig-part="costume_foot_far" data-rig-bone="far_leg_foot" data-rig-z="16.2">
+      <g id="ninja-foot-far-pure-moved" transform="translate(-5.2000,0.0000)">
+      <clipPath id="ninja-foot-far-pure-art-area"><path id="ninja-foot-far-pure-art-shape" d="M 257.10,184.70 H 284.90 V 196.46 H 257.10 Z" /></clipPath>
+      <g id="ninja-foot-far-pure-art" clip-path="url(#ninja-foot-far-pure-art-area)">
+        <path id="ninja-foot-far-pure-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 264.59844,192.66184 c -2.62537,2.62356 -1.37518,7.39606 -1.64184,11.01295 0,0 15.48082,-0.96104 15.95682,-1.1699 0.74322,-0.32612 -0.17445,-4.10553 -0.43413,-5.80007 -0.40575,-2.64779 -1.42231,-5.17949 -2.24428,-5.76959 -0.97565,-0.70043 -8.86282,-1.04523 -11.63657,1.72661 z" />
+        <path id="ninja-foot-far-pure-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 264.59844,192.66184 c -2.62537,2.62356 -1.37518,7.39606 -1.64184,11.01295 0,0 15.48082,-0.96104 15.95682,-1.1699 0.74322,-0.32612 -0.17445,-4.10553 -0.43413,-5.80007 -0.40575,-2.64779 -1.42231,-5.17949 -2.24428,-5.76959 -0.97565,-0.70043 -8.86282,-1.04523 -11.63657,1.72661 z" />
+      </g>
+      <path id="ninja-foot-far-pure-art-strip-1" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 264.60,192.85 Q 271.00,193.45 277.40,191.45" />
+      <path id="ninja-foot-far-pure-art-strip-2" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 263.20,195.01 Q 270.70,195.61 278.20,193.61" />
+      <path id="ninja-foot-far-pure-art-strip-3" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 261.70,196.46 Q 270.70,197.76 279.70,196.46" />
+      </g>
+    </g>
+    <g id="pirate-coat-pure" data-costume="pirate" data-rig-part="costume_coat" data-rig-bone="torso" data-rig-z="40.5">
+      <clipPath id="pirate-coat-pure-art-area"><path id="pirate-coat-pure-art-shape" d="M 243,160 L 279,160 L 279,187 L 243,187 Z" /></clipPath>
+      <g id="pirate-coat-pure-art" clip-path="url(#pirate-coat-pure-art-area)">
+        <path id="pirate-coat-pure-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" transform="matrix(0.8,0,0,1,52.4,0)" />
+        <path id="pirate-coat-pure-art-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" transform="matrix(0.8,0,0,1,52.4,0)" />
+      </g>
+      <clipPath id="pirate-coat-pure-art-over-area"><path id="pirate-coat-pure-art-over-shape" d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z" transform="matrix(0.8,0,0,1,52.4,0)" /></clipPath>
+      <g id="pirate-coat-pure-art-over" clip-path="url(#pirate-coat-pure-art-over-area)">
+      <path id="pirate-coat-pure-art-shade" style="fill:#7f1a2b;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 245,172 Q 252,176.4 257,187 L 245,187 Z" />
+      </g>
+      <path id="pirate-coat-pure-art-shirt" style="fill:#fbf1d8;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 264,163.4 L 274.6,163.4 L 270.4,181.0 Z" />
+      <path id="pirate-coat-pure-art-lapel-far" style="fill:#d9505f;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 274.0,162.79999999999998 L 277.5,163.6 L 273.0,182.0 L 270.2,179.6 Z" />
+      <path id="pirate-coat-pure-art-lapel-near" style="fill:#d9505f;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 261.1,163.6 L 264.6,162.79999999999998 L 273.0,182.6 L 268.79999999999995,182.6 Z" />
+    </g>
+    <g id="pirate-sleeve-near-pure" data-costume="pirate" data-rig-part="costume_sleeve_near" data-rig-bone="near_arm_l" data-rig-z="64.2">
+      <g id="pirate-sleeve-near-pure-moved" transform="translate(17.2000,0.4000)">
+      <clipPath id="pirate-sleeve-near-pure-art-area"><path id="pirate-sleeve-near-pure-art-shape" d="M 231.70,164.40 H 255.20 V 182.20 H 231.70 Z" /></clipPath>
+      <g id="pirate-sleeve-near-pure-art" clip-path="url(#pirate-sleeve-near-pure-art-area)">
+        <path id="pirate-sleeve-near-pure-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" />
+        <path id="pirate-sleeve-near-pure-art-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" />
+      </g>
+      <clipPath id="pirate-sleeve-near-pure-art-over-area"><path id="pirate-sleeve-near-pure-art-over-shape" d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z" /></clipPath>
+      <g id="pirate-sleeve-near-pure-art-over" clip-path="url(#pirate-sleeve-near-pure-art-over-area)">
+      <path id="pirate-sleeve-near-pure-art-fold" style="fill:none;stroke:#d9505f;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 242.37,172.60 Q 240.75,174.52 241.56,176.76" />
+      </g>
+      <path id="pirate-sleeve-near-pure-art-hem" style="fill:#fbf1d8;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 235.70,178.80 Q 242.85,180.00 250.00,178.80 L 250.30,182.70 Q 242.85,184.20 235.40,182.70 Z" />
+      </g>
+    </g>
+    <g id="pirate-foot-near-pure" data-costume="pirate" data-rig-part="costume_foot_near" data-rig-bone="near_leg_foot" data-rig-z="44.2">
+      <g id="pirate-foot-near-pure-moved" transform="translate(5.0000,0.0000)">
+      <clipPath id="pirate-foot-near-pure-art-area"><path id="pirate-foot-near-pure-art-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-near-pure-art" clip-path="url(#pirate-foot-near-pure-art-area)">
+        <path id="pirate-foot-near-pure-art-edge" style="fill:#000000;stroke:#000000;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 249.15274,190.97457 c 5.85103,-1.71206 8.98765,-0.43752 10.96046,1.05508 1.75078,4.32752 0.0411,7.59015 -1.16772,11.29097 -3.5253,0.0206 -1.46711,0.91836 -4.85277,1.17815 -1.71974,0.13197 -5.13082,0.21723 -10.88041,-0.67025 -0.1505,-4.40622 3.0895,-9.12546 5.94044,-12.85395 z" />
+        <path id="pirate-foot-near-pure-art-fill" style="fill:#7a4a28;stroke:#7a4a28;stroke-width:-0.30000000000000004;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 249.15274,190.97457 c 5.85103,-1.71206 8.98765,-0.43752 10.96046,1.05508 1.75078,4.32752 0.0411,7.59015 -1.16772,11.29097 -3.5253,0.0206 -1.46711,0.91836 -4.85277,1.17815 -1.71974,0.13197 -5.13082,0.21723 -10.88041,-0.67025 -0.1505,-4.40622 3.0895,-9.12546 5.94044,-12.85395 z" />
+      </g>
+      <clipPath id="pirate-foot-near-pure-art-over-area"><path id="pirate-foot-near-pure-art-over-shape" d="m 249.15274,190.97457 c 5.85103,-1.71206 8.98765,-0.43752 10.96046,1.05508 1.75078,4.32752 0.0411,7.59015 -1.16772,11.29097 -3.5253,0.0206 -1.46711,0.91836 -4.85277,1.17815 -1.71974,0.13197 -5.13082,0.21723 -10.88041,-0.67025 -0.1505,-4.40622 3.0895,-9.12546 5.94044,-12.85395 z" /></clipPath>
+      <g id="pirate-foot-near-pure-art-over" clip-path="url(#pirate-foot-near-pure-art-over-area)">
+      <path id="pirate-foot-near-pure-art-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 239.50,201.80 Q 252.00,203.60 264.50,201.20 V 208.20 H 239.50 Z" />
+      </g>
+      <clipPath id="pirate-foot-near-pure-art-toe-area"><path id="pirate-foot-near-pure-art-toe-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-near-pure-art-toe" clip-path="url(#pirate-foot-near-pure-art-toe-area)">
+        <path id="pirate-foot-near-pure-art-toe-edge" style="fill:#000000;stroke:#000000;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 248.88473,200.84022 c 0.42842,-0.57619 8.06272,-4.03222 11.44473,-0.67413 0.82929,0.9809 1.94654,2.12789 1.12539,4.6032 -12.67052,0.76117 -17.43845,-0.55111 -18.22647,-0.98281" />
+        <path id="pirate-foot-near-pure-art-toe-fill" style="fill:#a3683d;stroke:#a3683d;stroke-width:-0.7000000000000001;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 248.88473,200.84022 c 0.42842,-0.57619 8.06272,-4.03222 11.44473,-0.67413 0.82929,0.9809 1.94654,2.12789 1.12539,4.6032 -12.67052,0.76117 -17.43845,-0.55111 -18.22647,-0.98281" />
+      </g>
+      <path id="pirate-foot-near-pure-art-top" style="fill:#a3683d;stroke:#000000;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 247.00,188.80 L 260.90,188.80 L 263.10,195.09 Q 253.45,196.89 243.80,195.09 Z" />
+      </g>
+    </g>
+    <g id="pirate-sleeve-far-pure" data-costume="pirate" data-rig-part="costume_sleeve_far" data-rig-bone="far_arm_l" data-rig-z="9.5">
+      <g id="pirate-sleeve-far-pure-moved" transform="translate(-5.0000,0.2000)">
+      <clipPath id="pirate-sleeve-far-pure-art-area"><path id="pirate-sleeve-far-pure-art-shape" d="M 262.90,165.60 H 288.40 V 182.92 H 262.90 Z" /></clipPath>
+      <g id="pirate-sleeve-far-pure-art" clip-path="url(#pirate-sleeve-far-pure-art-area)">
+        <path id="pirate-sleeve-far-pure-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" />
+        <path id="pirate-sleeve-far-pure-art-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" />
+      </g>
+      <clipPath id="pirate-sleeve-far-pure-art-over-area"><path id="pirate-sleeve-far-pure-art-over-shape" d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z" /></clipPath>
+      <g id="pirate-sleeve-far-pure-art-over" clip-path="url(#pirate-sleeve-far-pure-art-over-area)">
+      <path id="pirate-sleeve-far-pure-art-fold" style="fill:none;stroke:#d9505f;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 274.41,173.68 Q 272.55,175.53 273.48,177.68" />
+      </g>
+      <path id="pirate-sleeve-far-pure-art-hem" style="fill:#fbf1d8;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 270.60,179.52 Q 277.60,180.72 284.60,179.52 L 284.90,183.42 Q 277.60,184.92 270.30,183.42 Z" />
+      </g>
+    </g>
+    <g id="pirate-foot-far-pure" data-costume="pirate" data-rig-part="costume_foot_far" data-rig-bone="far_leg_foot" data-rig-z="16.2">
+      <g id="pirate-foot-far-pure-moved" transform="translate(-5.2000,0.0000)">
+      <clipPath id="pirate-foot-far-pure-art-area"><path id="pirate-foot-far-pure-art-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-far-pure-art" clip-path="url(#pirate-foot-far-pure-art-area)">
+        <path id="pirate-foot-far-pure-art-edge" style="fill:#000000;stroke:#000000;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 264.59844,192.66184 c -2.62537,2.62356 -1.37518,7.39606 -1.64184,11.01295 0,0 15.48082,-0.96104 15.95682,-1.1699 0.74322,-0.32612 -0.17445,-4.10553 -0.43413,-5.80007 -0.40575,-2.64779 -1.42231,-5.17949 -2.24428,-5.76959 -0.97565,-0.70043 -8.86282,-1.04523 -11.63657,1.72661 z" />
+        <path id="pirate-foot-far-pure-art-fill" style="fill:#7a4a28;stroke:#7a4a28;stroke-width:-0.30000000000000004;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 264.59844,192.66184 c -2.62537,2.62356 -1.37518,7.39606 -1.64184,11.01295 0,0 15.48082,-0.96104 15.95682,-1.1699 0.74322,-0.32612 -0.17445,-4.10553 -0.43413,-5.80007 -0.40575,-2.64779 -1.42231,-5.17949 -2.24428,-5.76959 -0.97565,-0.70043 -8.86282,-1.04523 -11.63657,1.72661 z" />
+      </g>
+      <clipPath id="pirate-foot-far-pure-art-over-area"><path id="pirate-foot-far-pure-art-over-shape" d="m 264.59844,192.66184 c -2.62537,2.62356 -1.37518,7.39606 -1.64184,11.01295 0,0 15.48082,-0.96104 15.95682,-1.1699 0.74322,-0.32612 -0.17445,-4.10553 -0.43413,-5.80007 -0.40575,-2.64779 -1.42231,-5.17949 -2.24428,-5.76959 -0.97565,-0.70043 -8.86282,-1.04523 -11.63657,1.72661 z" /></clipPath>
+      <g id="pirate-foot-far-pure-art-over" clip-path="url(#pirate-foot-far-pure-art-over-area)">
+      <path id="pirate-foot-far-pure-art-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 259.10,201.00 Q 271.00,202.80 282.90,200.40 V 207.40 H 259.10 Z" />
+      </g>
+      <clipPath id="pirate-foot-far-pure-art-toe-area"><path id="pirate-foot-far-pure-art-toe-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-far-pure-art-toe" clip-path="url(#pirate-foot-far-pure-art-toe-area)">
+        <path id="pirate-foot-far-pure-art-toe-edge" style="fill:#000000;stroke:#000000;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 262.95773,203.64179 19.17576,0.60687 c -0.32503,-4.04787 -2.00074,-4.8581 -3.03263,-5.56382 -1.77324,-0.68134 -4.45142,-2.14213 -10.41455,2.52659" />
+        <path id="pirate-foot-far-pure-art-toe-fill" style="fill:#a3683d;stroke:#a3683d;stroke-width:-0.7000000000000001;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="m 262.95773,203.64179 19.17576,0.60687 c -0.32503,-4.04787 -2.00074,-4.8581 -3.03263,-5.56382 -1.77324,-0.68134 -4.45142,-2.14213 -10.41455,2.52659" />
+      </g>
+      <path id="pirate-foot-far-pure-art-top" style="fill:#a3683d;stroke:#000000;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 264.40,189.10 L 278.70,189.10 L 280.40,194.99 Q 270.70,196.79 261.00,194.99 Z" />
+      </g>
+    </g>
+    <g id="ninja-sash-side-pure" data-costume="ninja" data-rig-part="costume_sash" data-rig-bone="pelvis" data-rig-z="41.5">
+      <path id="ninja-sash-art-side-pure-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 250.4,176.8 C 256,178.8 266,178.8 272.8,176.8 L 272,183 C 266,185 257,185 252.4,183.2 Z" />
+      <clipPath id="ninja-sash-art-side-pure-in-area"><path id="ninja-sash-art-side-pure-in-shape" d="M 250.4,176.8 C 256,178.8 266,178.8 272.8,176.8 L 272,183 C 266,185 257,185 252.4,183.2 Z" /></clipPath>
+      <g id="ninja-sash-art-side-pure-in" clip-path="url(#ninja-sash-art-side-pure-in-area)">
+      <path id="ninja-sash-art-side-pure-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 246,181 C 256,182.8 268,182.8 278,181 V 188 H 246 Z" />
+      </g>
+      <path id="ninja-sash-art-side-pure-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 250.4,176.8 C 256,178.8 266,178.8 272.8,176.8 L 272,183 C 266,185 257,185 252.4,183.2 Z" />
+    </g>
+    <g id="pirate-tails-side-pure" data-costume="pirate" data-rig-part="costume_coat_tails" data-rig-bone="pelvis" data-rig-z="40.8">
+      <path id="pirate-tails-art-side-pure-fill" style="fill:#b3293d;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 251.6,180 C 249.4,184 247.6,187.6 246.4,191 Q 252,193 258,191.4 L 262,181 L 268,181 L 269.4,190.4 Q 273,190.8 276.6,189 L 272.4,180 Z" />
+      <clipPath id="pirate-tails-art-side-pure-in-area"><path id="pirate-tails-art-side-pure-in-shape" d="M 251.6,180 C 249.4,184 247.6,187.6 246.4,191 Q 252,193 258,191.4 L 262,181 L 268,181 L 269.4,190.4 Q 273,190.8 276.6,189 L 272.4,180 Z" /></clipPath>
+      <g id="pirate-tails-art-side-pure-in" clip-path="url(#pirate-tails-art-side-pure-in-area)">
+      <path id="pirate-tails-art-side-pure-shade" style="fill:#7f1a2b;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 242,188.6 Q 262,191.4 282,187.4 V 196 H 242 Z" />
+      </g>
+      <path id="pirate-tails-art-side-pure-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 251.6,180 C 249.4,184 247.6,187.6 246.4,191 Q 252,193 258,191.4 L 262,181 L 268,181 L 269.4,190.4 Q 273,190.8 276.6,189 L 272.4,180 Z" />
+    </g>
+    <g id="pirate-belt-side-pure" data-costume="pirate" data-rig-part="costume_belt" data-rig-bone="pelvis" data-rig-z="41.5">
+      <path id="pirate-belt-art-side-pure-fill" style="fill:#7a4a28;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 250.4,176.8 C 256,178.8 266,178.8 272.8,176.8 L 272,183 C 266,185 257,185 252.4,183.2 Z" />
+      <clipPath id="pirate-belt-art-side-pure-in-area"><path id="pirate-belt-art-side-pure-in-shape" d="M 250.4,176.8 C 256,178.8 266,178.8 272.8,176.8 L 272,183 C 266,185 257,185 252.4,183.2 Z" /></clipPath>
+      <g id="pirate-belt-art-side-pure-in" clip-path="url(#pirate-belt-art-side-pure-in-area)">
+      <path id="pirate-belt-art-side-pure-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 246,181 C 256,182.8 268,182.8 278,181 V 188 H 246 Z" />
+      </g>
+      <path id="pirate-belt-art-side-pure-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 250.4,176.8 C 256,178.8 266,178.8 272.8,176.8 L 272,183 C 266,185 257,185 252.4,183.2 Z" />
+      <path id="pirate-buckle-side-pure" style="fill:#54301a;stroke:#000000;stroke-width:3.1;stroke-linejoin:round;stroke-linecap:round" d="M 266.0,177.6 H 273.20000000000005 V 184.6 H 266.0 Z" />
+      <path id="pirate-buckle-gold-side-pure" style="fill:none;stroke:#ffc933;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" d="M 266.0,177.6 H 273.20000000000005 V 184.6 H 266.0 Z" />
+    </g>
+    <g id="pirate-patch-pure" data-costume="pirate" data-rig-part="costume_patch" data-rig-bone="head" data-rig-z="62.5" data-rig-opacity="near_ear_vis" data-rig-opacity-default="1">
+      <clipPath id="pirate-patch-art-pure-brim"><path id="pirate-patch-art-pure-brim-shape" transform="translate(267,128) rotate(5)" d="M -40,2 L -30,3.6 C -20,8.2 -10,9.2 0,9 C 10,8.8 21,7.2 31,4.6 L 40,2 L 40,60 L -40,60 Z" /></clipPath>
+      <g id="pirate-patch-art-pure-under-hat" clip-path="url(#pirate-patch-art-pure-brim)">
+      <clipPath id="pirate-patch-art-pure-on-head-area"><path id="pirate-patch-art-pure-on-head-shape" d="m 245.52764,132.16478 c -2.00717,1.67371 -3.11075,4.87951 -3.72793,7.94091 -0.88236,4.22606 -0.9658,16.69984 2.16651,19.53359 2.88943,2.31424 7.57088,3.67881 14.31939,4.65393 8.79948,1.16676 14.68605,3.13405 26.25898,0.92228 2.79743,-0.37273 4.36101,-2.35944 5.44664,-3.43193 0.8837,-1.0779 3.95743,-14.13498 2.29805,-21.27999 -0.4328,-1.86356 -1.74517,-4.0873 -3.88135,-5.63618 -6.20203,-4.00405 -7.07369,-4.26215 -20.12448,-6.11151 -3.48069,-0.52533 -13.65986,-0.58498 -17.37094,0.52458 -2.07872,0.55699 -3.89175,1.73091 -5.38487,2.88432 z" /></clipPath>
+      <g id="pirate-patch-art-pure-on-head" clip-path="url(#pirate-patch-art-pure-on-head-area)">
+      <path id="pirate-patch-art-pure-strap-ink" style="fill:none;stroke:#000000;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round" d="M 256,126 C 263,133.6 271,140 279.4,145.6 M 287.4,146 C 290,145.4 292,144.4 295,142.6" />
+      <path id="pirate-patch-art-pure-strap-hide" style="fill:none;stroke:#7a4a28;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 256,126 C 263,133.6 271,140 279.4,145.6 M 287.4,146 C 290,145.4 292,144.4 295,142.6" />
+      </g>
+      </g>
+      <path id="pirate-patch-art-pure-hide-fill" style="fill:#7a4a28;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 278.70,145.91 C 281.52,143.54 285.28,143.54 288.10,145.91 C 288.95,152.39 286.78,159.50 283.40,159.50 C 280.02,159.50 277.85,152.39 278.70,145.91 Z" />
+      <clipPath id="pirate-patch-art-pure-hide-in-area"><path id="pirate-patch-art-pure-hide-in-shape" d="M 278.70,145.91 C 281.52,143.54 285.28,143.54 288.10,145.91 C 288.95,152.39 286.78,159.50 283.40,159.50 C 280.02,159.50 277.85,152.39 278.70,145.91 Z" /></clipPath>
+      <g id="pirate-patch-art-pure-hide-in" clip-path="url(#pirate-patch-art-pure-hide-in-area)">
+      <path id="pirate-patch-art-pure-hide-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 275.88,154.36 Q 283.40,157.53 290.92,152.39 V 162.66 H 275.88 Z" />
+      <path id="pirate-patch-art-pure-hide-light" style="fill:none;stroke:#a3683d;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 280.81,146.86 Q 283.40,145.60 285.75,146.70" />
+      </g>
+      <path id="pirate-patch-art-pure-hide-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 278.70,145.91 C 281.52,143.54 285.28,143.54 288.10,145.91 C 288.95,152.39 286.78,159.50 283.40,159.50 C 280.02,159.50 277.85,152.39 278.70,145.91 Z" />
+    </g>
+    <g id="pirate-patch-other-pure" data-costume="pirate" data-rig-part="costume_patch_far" data-rig-bone="head" data-rig-z="62.5" data-rig-opacity="far_ear_vis">
+      <clipPath id="pirate-patch-other-art-pure-brim"><path id="pirate-patch-other-art-pure-brim-shape" transform="translate(267,128) rotate(5)" d="M -40,2 L -30,3.6 C -20,8.2 -10,9.2 0,9 C 10,8.8 21,7.2 31,4.6 L 40,2 L 40,60 L -40,60 Z" /></clipPath>
+      <g id="pirate-patch-other-art-pure-under-hat" clip-path="url(#pirate-patch-other-art-pure-brim)">
+      <clipPath id="pirate-patch-other-art-pure-on-head-area"><path id="pirate-patch-other-art-pure-on-head-shape" d="m 245.52764,132.16478 c -2.00717,1.67371 -3.11075,4.87951 -3.72793,7.94091 -0.88236,4.22606 -0.9658,16.69984 2.16651,19.53359 2.88943,2.31424 7.57088,3.67881 14.31939,4.65393 8.79948,1.16676 14.68605,3.13405 26.25898,0.92228 2.79743,-0.37273 4.36101,-2.35944 5.44664,-3.43193 0.8837,-1.0779 3.95743,-14.13498 2.29805,-21.27999 -0.4328,-1.86356 -1.74517,-4.0873 -3.88135,-5.63618 -6.20203,-4.00405 -7.07369,-4.26215 -20.12448,-6.11151 -3.48069,-0.52533 -13.65986,-0.58498 -17.37094,0.52458 -2.07872,0.55699 -3.89175,1.73091 -5.38487,2.88432 z" /></clipPath>
+      <g id="pirate-patch-other-art-pure-on-head" clip-path="url(#pirate-patch-other-art-pure-on-head-area)">
+      <path id="pirate-patch-other-art-pure-strap-ink" style="fill:none;stroke:#000000;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round" d="M 292,128 C 288,136 283.4,141.6 277.6,145.4 M 269.2,145.4 C 260,142.6 250,142.6 238,145" />
+      <path id="pirate-patch-other-art-pure-strap-hide" style="fill:none;stroke:#7a4a28;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 292,128 C 288,136 283.4,141.6 277.6,145.4 M 269.2,145.4 C 260,142.6 250,142.6 238,145" />
+      </g>
+      </g>
+      <path id="pirate-patch-other-art-pure-hide-fill" style="fill:#7a4a28;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 268.60,145.10 C 271.60,142.64 275.60,142.64 278.60,145.10 C 279.50,151.82 277.20,159.20 273.60,159.20 C 270.00,159.20 267.70,151.82 268.60,145.10 Z" />
+      <clipPath id="pirate-patch-other-art-pure-hide-in-area"><path id="pirate-patch-other-art-pure-hide-in-shape" d="M 268.60,145.10 C 271.60,142.64 275.60,142.64 278.60,145.10 C 279.50,151.82 277.20,159.20 273.60,159.20 C 270.00,159.20 267.70,151.82 268.60,145.10 Z" /></clipPath>
+      <g id="pirate-patch-other-art-pure-hide-in" clip-path="url(#pirate-patch-other-art-pure-hide-in-area)">
+      <path id="pirate-patch-other-art-pure-hide-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 265.60,153.87 Q 273.60,157.15 281.60,151.82 V 162.48 H 265.60 Z" />
+      <path id="pirate-patch-other-art-pure-hide-light" style="fill:none;stroke:#a3683d;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 270.85,146.08 Q 273.60,144.77 276.10,145.92" />
+      </g>
+      <path id="pirate-patch-other-art-pure-hide-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 268.60,145.10 C 271.60,142.64 275.60,142.64 278.60,145.10 C 279.50,151.82 277.20,159.20 273.60,159.20 C 270.00,159.20 267.70,151.82 268.60,145.10 Z" />
+    </g>
+  </g>
+  <g id="costumes-back" inkscape:label="Player Robot - Back" inkscape:groupmode="layer" transform="translate(200,2)">
+    <g id="bow-back" data-costume="bow" data-rig-part="costume_bow" data-rig-bone="head" data-rig-z="59.8"><use id="clone-bow-back" xlink:href="#bow-art" transform="rotate(-7,268,126.5) translate(-6,1)" /></g>
+    <g id="pirate-hat-back" data-costume="pirate" data-rig-part="costume_hat" data-rig-bone="head" data-rig-z="60.2"><use id="clone-pirate-hat-back" xlink:href="#pirate-hat-art" transform="translate(-5,3) rotate(-5,267,128)" /></g>
+    <g id="ninja-hood-back" data-costume="ninja" data-rig-part="costume_hood" data-rig-bone="head" data-rig-z="60.1">
+      <path id="ninja-back-hood-fill" style="fill:#343a52;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 262,127 C 279.6,126.8 286.6,132.8 287.8,146 C 288,157.4 285,164.4 275.8,166.2 C 267,167.6 257,167.6 248.2,166.2 C 239,164.4 236,157.4 236.2,146 C 237.4,132.8 244.4,126.8 262,127 Z" />
+      <clipPath id="ninja-back-hood-in-area"><path id="ninja-back-hood-in-shape" d="M 262,127 C 279.6,126.8 286.6,132.8 287.8,146 C 288,157.4 285,164.4 275.8,166.2 C 267,167.6 257,167.6 248.2,166.2 C 239,164.4 236,157.4 236.2,146 C 237.4,132.8 244.4,126.8 262,127 Z" /></clipPath>
+      <g id="ninja-back-hood-in" clip-path="url(#ninja-back-hood-in-area)">
+      <path id="ninja-back-hood-shade" style="fill:#232739;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 234,154 C 246,165 278,165 290,154 L 290,170 L 234,170 Z" />
+      </g>
+      <path id="ninja-back-hood-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 262,127 C 279.6,126.8 286.6,132.8 287.8,146 C 288,157.4 285,164.4 275.8,166.2 C 267,167.6 257,167.6 248.2,166.2 C 239,164.4 236,157.4 236.2,146 C 237.4,132.8 244.4,126.8 262,127 Z" />
+      <path id="ninja-back-seam" style="fill:none;stroke:#232739;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 262,146 V 165" />
+    </g>
+    <g id="ninja-band-back" data-costume="ninja" data-rig-part="costume_band" data-rig-bone="head" data-rig-z="60.2">
+      <path id="ninja-back-tail-fill" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 260.6,140 C 257.6,146 255,152 251.4,159 L 255.4,158 L 259.2,161 C 261,154 262,148 262.6,142 C 264,148 266.4,153 269.6,158 L 272,154.8 L 276,154 C 270.6,149 266.6,145 263.6,139.6 Z" />
+      <path id="ninja-back-tail-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 260.6,140 C 257.6,146 255,152 251.4,159 L 255.4,158 L 259.2,161 C 261,154 262,148 262.6,142 C 264,148 266.4,153 269.6,158 L 272,154.8 L 276,154 C 270.6,149 266.6,145 263.6,139.6 Z" />
+      <path id="ninja-back-band-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 238.4,136 C 250,133.4 274,133.4 285.6,136 C 286.6,138 287.2,140.6 287.4,143.2 C 274,140.8 250,140.8 236.6,143.2 C 236.8,140.6 237.4,138 238.4,136 Z" />
+      <clipPath id="ninja-back-band-in-area"><path id="ninja-back-band-in-shape" d="M 238.4,136 C 250,133.4 274,133.4 285.6,136 C 286.6,138 287.2,140.6 287.4,143.2 C 274,140.8 250,140.8 236.6,143.2 C 236.8,140.6 237.4,138 238.4,136 Z" /></clipPath>
+      <g id="ninja-back-band-in" clip-path="url(#ninja-back-band-in-area)">
+      <path id="ninja-back-band-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 235,141.4 C 250,138.6 274,138.6 289,141.4 L 289,146 L 235,146 Z" />
+      </g>
+      <path id="ninja-back-band-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 238.4,136 C 250,133.4 274,133.4 285.6,136 C 286.6,138 287.2,140.6 287.4,143.2 C 274,140.8 250,140.8 236.6,143.2 C 236.8,140.6 237.4,138 238.4,136 Z" />
+      <path id="ninja-back-knot-fill" style="fill:#ff5f73;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 258.2,135.2 C 260,133.8 264,133.8 265.8,135.2 C 267,138 266.8,140.6 265.6,142.8 C 263.6,143.8 260.4,143.8 258.4,142.8 C 257.2,140.6 257,138 258.2,135.2 Z" />
+      <clipPath id="ninja-back-knot-in-area"><path id="ninja-back-knot-in-shape" d="M 258.2,135.2 C 260,133.8 264,133.8 265.8,135.2 C 267,138 266.8,140.6 265.6,142.8 C 263.6,143.8 260.4,143.8 258.4,142.8 C 257.2,140.6 257,138 258.2,135.2 Z" /></clipPath>
+      <g id="ninja-back-knot-in" clip-path="url(#ninja-back-knot-in-area)">
+      <path id="ninja-back-knot-shade" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 256,140.6 H 268 V 145 H 256 Z" />
+      </g>
+      <path id="ninja-back-knot-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 258.2,135.2 C 260,133.8 264,133.8 265.8,135.2 C 267,138 266.8,140.6 265.6,142.8 C 263.6,143.8 260.4,143.8 258.4,142.8 C 257.2,140.6 257,138 258.2,135.2 Z" />
+    </g>
+    <g id="ninja-coat-back-view" data-costume="ninja" data-rig-part="costume_coat" data-rig-bone="torso" data-rig-z="40.5">
+      <clipPath id="ninja-coat-back-art-area"><path id="ninja-coat-back-art-shape" d="M 240,160 H 284 V 186 H 240 Z" /></clipPath>
+      <g id="ninja-coat-back-art" clip-path="url(#ninja-coat-back-art-area)">
+        <path id="ninja-coat-back-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
+        <path id="ninja-coat-back-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
+      </g>
+      <clipPath id="ninja-coat-back-art-over-area"><path id="ninja-coat-back-art-over-shape" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" /></clipPath>
+      <g id="ninja-coat-back-art-over" clip-path="url(#ninja-coat-back-art-over-area)">
+      <path id="ninja-coat-back-shade" style="fill:#232739;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 244,175 C 256,180 268,180 280,175 V 187 H 244 Z" />
+      <path id="ninja-coat-back-seam" style="fill:none;stroke:#232739;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 262,166 V 178" />
+      </g>
+    </g>
+    <g id="ninja-sleeve-near-back" data-costume="ninja" data-rig-part="costume_sleeve_near" data-rig-bone="near_arm_l" data-rig-z="27.15">
+      <clipPath id="ninja-sleeve-near-back-art-area"><path id="ninja-sleeve-near-back-art-shape" d="M 268.00,166.30 H 291.40 V 179.64 H 268.00 Z" /></clipPath>
+      <g id="ninja-sleeve-near-back-art" clip-path="url(#ninja-sleeve-near-back-art-area)">
+        <path id="ninja-sleeve-near-back-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
+        <path id="ninja-sleeve-near-back-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
+      </g>
+      <clipPath id="ninja-sleeve-near-back-art-over-area"><path id="ninja-sleeve-near-back-art-over-shape" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" /></clipPath>
+      <g id="ninja-sleeve-near-back-art-over" clip-path="url(#ninja-sleeve-near-back-art-over-area)">
+      <path id="ninja-sleeve-near-back-art-fold" style="fill:none;stroke:#525b7e;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 278.63,174.08 Q 277.02,175.75 277.82,177.69" />
+      </g>
+      <path id="ninja-sleeve-near-back-art-hem" style="fill:#525b7e;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 272.00,177.74 Q 279.70,178.94 287.40,177.74 L 287.70,180.14 Q 279.70,181.64 271.70,180.14 Z" />
+    </g>
+    <g id="ninja-foot-near-back" data-costume="ninja" data-rig-part="costume_foot_near" data-rig-bone="near_leg_foot" data-rig-z="16.15">
+      <clipPath id="ninja-foot-near-back-art-area"><path id="ninja-foot-near-back-art-shape" d="M 256.80,185.50 H 281.10 V 197.58 H 256.80 Z" /></clipPath>
+      <g id="ninja-foot-near-back-art" clip-path="url(#ninja-foot-near-back-art-area)">
+        <path id="ninja-foot-near-back-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
+        <path id="ninja-foot-near-back-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
+      </g>
+      <path id="ninja-foot-near-back-art-strip-1" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 264.10,193.77 Q 269.00,194.37 273.90,192.37" />
+      <path id="ninja-foot-near-back-art-strip-2" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 263.50,196.03 Q 269.00,196.63 274.50,194.63" />
+      <path id="ninja-foot-near-back-art-strip-3" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 262.00,197.58 Q 269.00,198.88 276.00,197.58" />
+    </g>
+    <g id="ninja-sleeve-far-back" data-costume="ninja" data-rig-part="costume_sleeve_far" data-rig-bone="far_arm_l" data-rig-z="27.05">
+      <clipPath id="ninja-sleeve-far-back-art-area"><path id="ninja-sleeve-far-back-art-shape" d="M 232.50,166.30 H 255.90 V 179.64 H 232.50 Z" /></clipPath>
+      <g id="ninja-sleeve-far-back-art" clip-path="url(#ninja-sleeve-far-back-art-area)">
+        <path id="ninja-sleeve-far-back-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
+        <path id="ninja-sleeve-far-back-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
+      </g>
+      <clipPath id="ninja-sleeve-far-back-art-over-area"><path id="ninja-sleeve-far-back-art-over-shape" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" /></clipPath>
+      <g id="ninja-sleeve-far-back-art-over" clip-path="url(#ninja-sleeve-far-back-art-over-area)">
+      <path id="ninja-sleeve-far-back-art-fold" style="fill:none;stroke:#525b7e;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 243.13,174.08 Q 241.52,175.75 242.32,177.69" />
+      </g>
+      <path id="ninja-sleeve-far-back-art-hem" style="fill:#525b7e;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 236.60,177.74 Q 244.30,178.94 252.00,177.74 L 252.30,180.14 Q 244.30,181.64 236.30,180.14 Z" />
+    </g>
+    <g id="ninja-foot-far-back" data-costume="ninja" data-rig-part="costume_foot_far" data-rig-bone="far_leg_foot" data-rig-z="16.05">
+      <clipPath id="ninja-foot-far-back-art-area"><path id="ninja-foot-far-back-art-shape" d="M 242.80,185.50 H 267.10 V 197.58 H 242.80 Z" /></clipPath>
+      <g id="ninja-foot-far-back-art" clip-path="url(#ninja-foot-far-back-art-area)">
+        <path id="ninja-foot-far-back-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
+        <path id="ninja-foot-far-back-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
+      </g>
+      <path id="ninja-foot-far-back-art-strip-1" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 250.10,193.77 Q 255.00,194.37 259.90,192.37" />
+      <path id="ninja-foot-far-back-art-strip-2" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 249.50,196.03 Q 255.00,196.63 260.50,194.63" />
+      <path id="ninja-foot-far-back-art-strip-3" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 248.00,197.58 Q 255.00,198.88 262.00,197.58" />
+    </g>
+    <g id="pirate-coat-back-view" data-costume="pirate" data-rig-part="costume_coat" data-rig-bone="torso" data-rig-z="40.5">
+      <clipPath id="pirate-coat-back-art-area"><path id="pirate-coat-back-art-shape" d="M 240,160 H 284 V 186 H 240 Z" /></clipPath>
+      <g id="pirate-coat-back-art" clip-path="url(#pirate-coat-back-art-area)">
+        <path id="pirate-coat-back-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
+        <path id="pirate-coat-back-art-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
+      </g>
+      <clipPath id="pirate-coat-back-art-over-area"><path id="pirate-coat-back-art-over-shape" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" /></clipPath>
+      <g id="pirate-coat-back-art-over" clip-path="url(#pirate-coat-back-art-over-area)">
+      <path id="pirate-coat-back-shade" style="fill:#7f1a2b;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 244,175 C 256,180 268,180 280,175 V 187 H 244 Z" />
+      <path id="pirate-coat-back-seam" style="fill:none;stroke:#7f1a2b;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 262,166 V 178" />
+      </g>
+    </g>
+    <g id="pirate-sleeve-near-back" data-costume="pirate" data-rig-part="costume_sleeve_near" data-rig-bone="near_arm_l" data-rig-z="27.15">
+      <clipPath id="pirate-sleeve-near-back-art-area"><path id="pirate-sleeve-near-back-art-shape" d="M 268.00,166.30 H 291.40 V 182.42 H 268.00 Z" /></clipPath>
+      <g id="pirate-sleeve-near-back-art" clip-path="url(#pirate-sleeve-near-back-art-area)">
+        <path id="pirate-sleeve-near-back-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
+        <path id="pirate-sleeve-near-back-art-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
+      </g>
+      <clipPath id="pirate-sleeve-near-back-art-over-area"><path id="pirate-sleeve-near-back-art-over-shape" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" /></clipPath>
+      <g id="pirate-sleeve-near-back-art-over" clip-path="url(#pirate-sleeve-near-back-art-over-area)">
+      <path id="pirate-sleeve-near-back-art-fold" style="fill:none;stroke:#d9505f;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 278.63,174.08 Q 277.02,175.75 277.82,177.69" />
+      </g>
+      <path id="pirate-sleeve-near-back-art-hem" style="fill:#fbf1d8;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 272.20,179.02 Q 279.85,180.22 287.50,179.02 L 287.80,182.92 Q 279.85,184.42 271.90,182.92 Z" />
+    </g>
+    <g id="pirate-foot-near-back" data-costume="pirate" data-rig-part="costume_foot_near" data-rig-bone="near_leg_foot" data-rig-z="16.15">
+      <clipPath id="pirate-foot-near-back-art-area"><path id="pirate-foot-near-back-art-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-near-back-art" clip-path="url(#pirate-foot-near-back-art-area)">
+        <path id="pirate-foot-near-back-art-edge" style="fill:#000000;stroke:#000000;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
+        <path id="pirate-foot-near-back-art-fill" style="fill:#7a4a28;stroke:#7a4a28;stroke-width:-0.30000000000000004;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
+      </g>
+      <clipPath id="pirate-foot-near-back-art-over-area"><path id="pirate-foot-near-back-art-over-shape" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" /></clipPath>
+      <g id="pirate-foot-near-back-art-over" clip-path="url(#pirate-foot-near-back-art-over-area)">
+      <path id="pirate-foot-near-back-art-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 258.80,202.50 Q 268.95,204.30 279.10,201.90 V 208.90 H 258.80 Z" />
+      </g>
+      <path id="pirate-foot-near-back-art-sole" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 262.7,202.6 C 266,201.4 272,201.4 275.3,202.6" />
+      <path id="pirate-foot-near-back-art-top" style="fill:#a3683d;stroke:#000000;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 262.70,189.90 L 275.30,189.90 L 276.70,196.04 Q 269.00,197.84 261.30,196.04 Z" />
+    </g>
+    <g id="pirate-sleeve-far-back" data-costume="pirate" data-rig-part="costume_sleeve_far" data-rig-bone="far_arm_l" data-rig-z="27.05">
+      <clipPath id="pirate-sleeve-far-back-art-area"><path id="pirate-sleeve-far-back-art-shape" d="M 232.50,166.30 H 255.90 V 182.42 H 232.50 Z" /></clipPath>
+      <g id="pirate-sleeve-far-back-art" clip-path="url(#pirate-sleeve-far-back-art-area)">
+        <path id="pirate-sleeve-far-back-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
+        <path id="pirate-sleeve-far-back-art-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
+      </g>
+      <clipPath id="pirate-sleeve-far-back-art-over-area"><path id="pirate-sleeve-far-back-art-over-shape" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" /></clipPath>
+      <g id="pirate-sleeve-far-back-art-over" clip-path="url(#pirate-sleeve-far-back-art-over-area)">
+      <path id="pirate-sleeve-far-back-art-fold" style="fill:none;stroke:#d9505f;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 243.13,174.08 Q 241.52,175.75 242.32,177.69" />
+      </g>
+      <path id="pirate-sleeve-far-back-art-hem" style="fill:#fbf1d8;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 236.50,179.02 Q 244.15,180.22 251.80,179.02 L 252.10,182.92 Q 244.15,184.42 236.20,182.92 Z" />
+    </g>
+    <g id="pirate-foot-far-back" data-costume="pirate" data-rig-part="costume_foot_far" data-rig-bone="far_leg_foot" data-rig-z="16.05">
+      <clipPath id="pirate-foot-far-back-art-area"><path id="pirate-foot-far-back-art-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-far-back-art" clip-path="url(#pirate-foot-far-back-art-area)">
+        <path id="pirate-foot-far-back-art-edge" style="fill:#000000;stroke:#000000;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
+        <path id="pirate-foot-far-back-art-fill" style="fill:#7a4a28;stroke:#7a4a28;stroke-width:-0.30000000000000004;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
+      </g>
+      <clipPath id="pirate-foot-far-back-art-over-area"><path id="pirate-foot-far-back-art-over-shape" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" /></clipPath>
+      <g id="pirate-foot-far-back-art-over" clip-path="url(#pirate-foot-far-back-art-over-area)">
+      <path id="pirate-foot-far-back-art-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 244.80,202.50 Q 254.95,204.30 265.10,201.90 V 208.90 H 244.80 Z" />
+      </g>
+      <path id="pirate-foot-far-back-art-sole" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 248.7,202.6 C 252,201.4 258,201.4 261.3,202.6" />
+      <path id="pirate-foot-far-back-art-top" style="fill:#a3683d;stroke:#000000;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 248.70,189.90 L 261.30,189.90 L 262.70,196.04 Q 255.00,197.84 247.30,196.04 Z" />
+    </g>
+    <g id="ninja-sash-back" data-costume="ninja" data-rig-part="costume_sash" data-rig-bone="pelvis" data-rig-z="41.5">
+      <path id="ninja-sash-art-back-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" />
+      <clipPath id="ninja-sash-art-back-in-area"><path id="ninja-sash-art-back-in-shape" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" /></clipPath>
+      <g id="ninja-sash-art-back-in" clip-path="url(#ninja-sash-art-back-in-area)">
+      <path id="ninja-sash-art-back-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 246,181 C 256,182.8 268,182.8 278,181 V 188 H 246 Z" />
+      </g>
+      <path id="ninja-sash-art-back-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" />
+    </g>
+    <g id="pirate-tails-back" data-costume="pirate" data-rig-part="costume_coat_tails" data-rig-bone="pelvis" data-rig-z="40.8">
+      <path id="pirate-tails-art-back-fill" style="fill:#b3293d;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 249.4,180 L 245.4,190.4 Q 254,193 261.4,191.4 L 262,184 L 262.6,191.4 Q 270,193 278.6,190.4 L 274.6,180 Z" />
+      <clipPath id="pirate-tails-art-back-in-area"><path id="pirate-tails-art-back-in-shape" d="M 249.4,180 L 245.4,190.4 Q 254,193 261.4,191.4 L 262,184 L 262.6,191.4 Q 270,193 278.6,190.4 L 274.6,180 Z" /></clipPath>
+      <g id="pirate-tails-art-back-in" clip-path="url(#pirate-tails-art-back-in-area)">
+      <path id="pirate-tails-art-back-shade" style="fill:#7f1a2b;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 242,188.6 Q 262,191.4 282,187.4 V 196 H 242 Z" />
+      </g>
+      <path id="pirate-tails-art-back-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 249.4,180 L 245.4,190.4 Q 254,193 261.4,191.4 L 262,184 L 262.6,191.4 Q 270,193 278.6,190.4 L 274.6,180 Z" />
+    </g>
+    <g id="pirate-belt-back" data-costume="pirate" data-rig-part="costume_belt" data-rig-bone="pelvis" data-rig-z="41.5">
+      <path id="pirate-belt-art-back-fill" style="fill:#7a4a28;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" />
+      <clipPath id="pirate-belt-art-back-in-area"><path id="pirate-belt-art-back-in-shape" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" /></clipPath>
+      <g id="pirate-belt-art-back-in" clip-path="url(#pirate-belt-art-back-in-area)">
+      <path id="pirate-belt-art-back-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 246,181 C 256,182.8 268,182.8 278,181 V 188 H 246 Z" />
+      </g>
+      <path id="pirate-belt-art-back-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" />
+    </g>
+    <g id="pirate-patch-back" data-costume="pirate" data-rig-part="costume_patch" data-rig-bone="head" data-rig-z="60.1">
+      <clipPath id="pirate-strap-back-in-area"><path id="pirate-strap-back-in-shape" d="M 251,130 C 258,129.4 266,129.4 273,130 C 281.8,130.9 285,136.1 285,146.3 C 285,156.2 282.6,162 275,163.5 C 268,164.8 256,164.8 249,163.5 C 241.4,162 239,156.2 239,146.3 C 239,136.1 242.2,130.9 251,130 Z" /></clipPath>
+      <g id="pirate-strap-back-in" clip-path="url(#pirate-strap-back-in-area)">
+      <path id="pirate-strap-back-ink" style="fill:none;stroke:#000000;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round" d="M 236,147.4 C 252,143.4 272,140 288,137.6" />
+      <path id="pirate-strap-back" style="fill:none;stroke:#7a4a28;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 236,147.4 C 252,143.4 272,140 288,137.6" />
+      </g>
+    </g>
+  </g>
+  <g id="costumes-front" inkscape:label="Player Robot - Front" inkscape:groupmode="layer" transform="translate(300,2)">
+    <g id="bow-front" data-costume="bow" data-rig-part="costume_bow" data-rig-bone="head" data-rig-z="60.2"><use id="clone-bow-front" xlink:href="#bow-art" transform="rotate(-7,268,126.5) translate(-6,-3)" /></g>
+    <g id="pirate-hat-front" data-costume="pirate" data-rig-part="costume_hat" data-rig-bone="head" data-rig-z="60.2">
+      <use id="clone-pirate-hat-front" xlink:href="#pirate-hat-art" transform="translate(-5,-4) rotate(-5,267,128)" />
+      <use id="clone-pirate-skull-front" xlink:href="#pirate-hat-skull" transform="translate(-9.4,-4) rotate(-5,271.4,124.6)" />
+    </g>
+    <g id="ninja-tails-front" data-costume="ninja" data-rig-part="costume_tails" data-rig-bone="head" data-rig-z="59">
+      <path id="ninja-front-tail-fill" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 283,134 C 289.6,138 294,144 297,153.4 L 293,153 L 290,156 C 288,148.4 285,143.4 281.6,140 Z" />
+      <path id="ninja-front-tail-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 283,134 C 289.6,138 294,144 297,153.4 L 293,153 L 290,156 C 288,148.4 285,143.4 281.6,140 Z" />
+    </g>
+    <g id="ninja-hood-front" data-costume="ninja" data-rig-part="costume_hood" data-rig-bone="head" data-rig-z="60.1">
+      <path id="ninja-front-hood-fill" style="fill:#343a52;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 262,123 C 279.6,122.8 286.6,128.8 287.8,144 C 288,157.4 285,164.2 275.8,166 C 267,167.4 257,167.4 248.2,166 C 239,164.2 236,157.4 236.2,144 C 237.4,128.8 244.4,122.8 262,123 Z" />
+      <clipPath id="ninja-front-hood-in-area"><path id="ninja-front-hood-in-shape" d="M 262,123 C 279.6,122.8 286.6,128.8 287.8,144 C 288,157.4 285,164.2 275.8,166 C 267,167.4 257,167.4 248.2,166 C 239,164.2 236,157.4 236.2,144 C 237.4,128.8 244.4,122.8 262,123 Z" /></clipPath>
+      <g id="ninja-front-hood-in" clip-path="url(#ninja-front-hood-in-area)">
+      <path id="ninja-front-hood-shade" style="fill:#232739;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 234,154 C 246,165 278,165 290,154 L 290,170 L 234,170 Z" />
+      </g>
+      <path id="ninja-front-hood-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 262,123 C 279.6,122.8 286.6,128.8 287.8,144 C 288,157.4 285,164.2 275.8,166 C 267,167.4 257,167.4 248.2,166 C 239,164.2 236,157.4 236.2,144 C 237.4,128.8 244.4,122.8 262,123 Z" />
+    </g>
+    <g id="ninja-face-front" data-costume="ninja" data-rig-part="costume_face" data-rig-bone="head" data-rig-z="62.4">
+      <path id="ninja-front-ring-cloth" style="fill:#343a52;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round;fill-rule:evenodd" d="M 247.96,132.71 C 257.32,131.75 266.68,131.75 276.04,132.71 C 281.19,133.43 282.12,137.27 282.12,146.87 C 282.12,155.51 280.95,159.11 276.04,160.07 C 266.68,161.27 257.32,161.27 247.96,160.07 C 243.05,159.11 241.88,155.51 241.88,146.87 C 241.88,137.27 242.81,133.43 247.96,132.71 Z M 250.78,135.86 C 258.26,135.12 265.74,135.12 273.22,135.86 C 277.33,136.41 278.08,139.37 278.08,146.77 C 278.08,153.43 277.15,156.21 273.22,156.95 C 265.74,157.87 258.26,157.87 250.78,156.95 C 246.85,156.21 245.92,153.43 245.92,146.77 C 245.92,139.37 246.67,136.41 250.78,135.86 Z" />
+      <path id="ninja-front-ring-seam" style="fill:none;stroke:#525b7e;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 249.22,134.31 C 257.74,133.46 266.26,133.46 274.78,134.31 C 279.47,134.95 280.32,138.34 280.32,146.82 C 280.32,154.45 279.25,157.63 274.78,158.48 C 266.26,159.54 257.74,159.54 249.22,158.48 C 244.75,157.63 243.68,154.45 243.68,146.82 C 243.68,138.34 244.53,134.95 249.22,134.31 Z" />
+      <path id="ninja-front-ring-edge" style="fill:none;stroke:#000000;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round" d="M 250.78,135.86 C 258.26,135.12 265.74,135.12 273.22,135.86 C 277.33,136.41 278.08,139.37 278.08,146.77 C 278.08,153.43 277.15,156.21 273.22,156.95 C 265.74,157.87 258.26,157.87 250.78,156.95 C 246.85,156.21 245.92,153.43 245.92,146.77 C 245.92,139.37 246.67,136.41 250.78,135.86 Z" />
+      <path id="ninja-front-band-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 238.8,130.4 C 250,124.6 274,124.6 285.2,130.4 C 286.4,132.4 287.2,134.8 287.6,137.4 C 274,130.8 250,130.8 236.4,137.4 C 236.8,134.8 237.6,132.4 238.8,130.4 Z" />
+      <clipPath id="ninja-front-band-in-area"><path id="ninja-front-band-in-shape" d="M 238.8,130.4 C 250,124.6 274,124.6 285.2,130.4 C 286.4,132.4 287.2,134.8 287.6,137.4 C 274,130.8 250,130.8 236.4,137.4 C 236.8,134.8 237.6,132.4 238.8,130.4 Z" /></clipPath>
+      <g id="ninja-front-band-in" clip-path="url(#ninja-front-band-in-area)">
+      <path id="ninja-front-band-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 235,136 C 250,128.8 274,128.8 289,136 L 289,140 L 235,140 Z" />
+      </g>
+      <path id="ninja-front-band-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 238.8,130.4 C 250,124.6 274,124.6 285.2,130.4 C 286.4,132.4 287.2,134.8 287.6,137.4 C 274,130.8 250,130.8 236.4,137.4 C 236.8,134.8 237.6,132.4 238.8,130.4 Z" />
+      <path id="ninja-front-band-plate-fill" style="fill:#c9d3da;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 254.4,125.4 H 269.6 Q 270.4,128.4 269.8,131.6 H 254.2 Q 253.6,128.4 254.4,125.4 Z" />
+      <clipPath id="ninja-front-band-plate-in-area"><path id="ninja-front-band-plate-in-shape" d="M 254.4,125.4 H 269.6 Q 270.4,128.4 269.8,131.6 H 254.2 Q 253.6,128.4 254.4,125.4 Z" /></clipPath>
+      <g id="ninja-front-band-plate-in" clip-path="url(#ninja-front-band-plate-in-area)">
+      <path id="ninja-front-band-plate-shade" style="fill:#93a2ae;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 252,129.8 H 272 V 133 H 252 Z" />
+      </g>
+      <path id="ninja-front-band-plate-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 254.4,125.4 H 269.6 Q 270.4,128.4 269.8,131.6 H 254.2 Q 253.6,128.4 254.4,125.4 Z" />
+      <path id="ninja-front-band-mark" style="fill:none;stroke:#3a4552;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 260.2,130.2 L 262,126.8 L 263.8,130.2" />
+      <circle id="ninja-front-band-rivet-0" style="fill:#3a4552;stroke:none" cx="256.6" cy="128.6" r="0.6" />
+      <circle id="ninja-front-band-rivet-1" style="fill:#3a4552;stroke:none" cx="267.4" cy="128.6" r="0.6" />
+    </g>
+    <g id="ninja-coat-front" data-costume="ninja" data-rig-part="costume_coat" data-rig-bone="torso" data-rig-z="40.5">
+      <clipPath id="ninja-coat-front-art-area"><path id="ninja-coat-front-art-shape" d="M 241,160 L 252.6,160 L 252.6,162.6 L 262,181.0 L 271.4,162.6 L 271.4,160 L 283,160 L 283,187 L 241,187 Z" /></clipPath>
+      <g id="ninja-coat-front-art" clip-path="url(#ninja-coat-front-art-area)">
+        <path id="ninja-coat-front-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
+        <path id="ninja-coat-front-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
+      </g>
+      <clipPath id="ninja-coat-front-art-over-area"><path id="ninja-coat-front-art-over-shape" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" /></clipPath>
+      <g id="ninja-coat-front-art-over" clip-path="url(#ninja-coat-front-art-over-area)">
+      <path id="ninja-coat-front-art-shade" style="fill:#232739;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 243,172 Q 250,176.4 255,187 L 243,187 Z" />
+      </g>
+      <path id="ninja-coat-front-art-lapel-far" style="fill:#525b7e;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 270.79999999999995,162.79999999999998 L 273.9,163.6 L 264.6,182.0 L 261.8,179.6 Z" />
+      <path id="ninja-coat-front-art-lapel-near" style="fill:#525b7e;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 250.1,163.6 L 253.2,162.79999999999998 L 264.6,182.6 L 260.4,182.6 Z" />
+    </g>
+    <g id="ninja-sleeve-near-front" data-costume="ninja" data-rig-part="costume_sleeve_near" data-rig-bone="near_arm_l" data-rig-z="44.15">
+      <clipPath id="ninja-sleeve-near-front-art-area"><path id="ninja-sleeve-near-front-art-shape" d="M 232.50,166.30 H 255.90 V 179.64 H 232.50 Z" /></clipPath>
+      <g id="ninja-sleeve-near-front-art" clip-path="url(#ninja-sleeve-near-front-art-area)">
+        <path id="ninja-sleeve-near-front-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
+        <path id="ninja-sleeve-near-front-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
+      </g>
+      <clipPath id="ninja-sleeve-near-front-art-over-area"><path id="ninja-sleeve-near-front-art-over-shape" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" /></clipPath>
+      <g id="ninja-sleeve-near-front-art-over" clip-path="url(#ninja-sleeve-near-front-art-over-area)">
+      <path id="ninja-sleeve-near-front-art-fold" style="fill:none;stroke:#525b7e;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 243.13,174.08 Q 241.52,175.75 242.32,177.69" />
+      </g>
+      <path id="ninja-sleeve-near-front-art-hem" style="fill:#525b7e;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 236.60,177.74 Q 244.30,178.94 252.00,177.74 L 252.30,180.14 Q 244.30,181.64 236.30,180.14 Z" />
+    </g>
+    <g id="ninja-foot-near-front" data-costume="ninja" data-rig-part="costume_foot_near" data-rig-bone="near_leg_foot" data-rig-z="16.15">
+      <clipPath id="ninja-foot-near-front-art-area"><path id="ninja-foot-near-front-art-shape" d="M 242.80,185.50 H 267.10 V 197.58 H 242.80 Z" /></clipPath>
+      <g id="ninja-foot-near-front-art" clip-path="url(#ninja-foot-near-front-art-area)">
+        <path id="ninja-foot-near-front-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
+        <path id="ninja-foot-near-front-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
+      </g>
+      <path id="ninja-foot-near-front-art-strip-1" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 250.10,193.77 Q 255.00,194.37 259.90,192.37" />
+      <path id="ninja-foot-near-front-art-strip-2" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 249.50,196.03 Q 255.00,196.63 260.50,194.63" />
+      <path id="ninja-foot-near-front-art-strip-3" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 248.00,197.58 Q 255.00,198.88 262.00,197.58" />
+    </g>
+    <g id="ninja-sleeve-far-front" data-costume="ninja" data-rig-part="costume_sleeve_far" data-rig-bone="far_arm_l" data-rig-z="44.05">
+      <clipPath id="ninja-sleeve-far-front-art-area"><path id="ninja-sleeve-far-front-art-shape" d="M 268.00,166.30 H 291.40 V 179.64 H 268.00 Z" /></clipPath>
+      <g id="ninja-sleeve-far-front-art" clip-path="url(#ninja-sleeve-far-front-art-area)">
+        <path id="ninja-sleeve-far-front-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
+        <path id="ninja-sleeve-far-front-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
+      </g>
+      <clipPath id="ninja-sleeve-far-front-art-over-area"><path id="ninja-sleeve-far-front-art-over-shape" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" /></clipPath>
+      <g id="ninja-sleeve-far-front-art-over" clip-path="url(#ninja-sleeve-far-front-art-over-area)">
+      <path id="ninja-sleeve-far-front-art-fold" style="fill:none;stroke:#525b7e;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 278.63,174.08 Q 277.02,175.75 277.82,177.69" />
+      </g>
+      <path id="ninja-sleeve-far-front-art-hem" style="fill:#525b7e;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 272.00,177.74 Q 279.70,178.94 287.40,177.74 L 287.70,180.14 Q 279.70,181.64 271.70,180.14 Z" />
+    </g>
+    <g id="ninja-foot-far-front" data-costume="ninja" data-rig-part="costume_foot_far" data-rig-bone="far_leg_foot" data-rig-z="16.05">
+      <clipPath id="ninja-foot-far-front-art-area"><path id="ninja-foot-far-front-art-shape" d="M 256.80,185.50 H 281.10 V 197.58 H 256.80 Z" /></clipPath>
+      <g id="ninja-foot-far-front-art" clip-path="url(#ninja-foot-far-front-art-area)">
+        <path id="ninja-foot-far-front-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
+        <path id="ninja-foot-far-front-art-fill" style="fill:#343a52;stroke:#343a52;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
+      </g>
+      <path id="ninja-foot-far-front-art-strip-1" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 264.10,193.77 Q 269.00,194.37 273.90,192.37" />
+      <path id="ninja-foot-far-front-art-strip-2" style="fill:none;stroke:#525b7e;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 263.50,196.03 Q 269.00,196.63 274.50,194.63" />
+      <path id="ninja-foot-far-front-art-strip-3" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 262.00,197.58 Q 269.00,198.88 276.00,197.58" />
+    </g>
+    <g id="pirate-coat-front" data-costume="pirate" data-rig-part="costume_coat" data-rig-bone="torso" data-rig-z="40.5">
+      <clipPath id="pirate-coat-front-art-area"><path id="pirate-coat-front-art-shape" d="M 241,160 L 283,160 L 283,187 L 241,187 Z" /></clipPath>
+      <g id="pirate-coat-front-art" clip-path="url(#pirate-coat-front-art-area)">
+        <path id="pirate-coat-front-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
+        <path id="pirate-coat-front-art-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
+      </g>
+      <clipPath id="pirate-coat-front-art-over-area"><path id="pirate-coat-front-art-over-shape" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" /></clipPath>
+      <g id="pirate-coat-front-art-over" clip-path="url(#pirate-coat-front-art-over-area)">
+      <path id="pirate-coat-front-art-shade" style="fill:#7f1a2b;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 243,172 Q 250,176.4 255,187 L 243,187 Z" />
+      </g>
+      <path id="pirate-coat-front-art-shirt" style="fill:#fbf1d8;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 252.6,163.4 L 271.4,163.4 L 262,181.0 Z" />
+      <path id="pirate-coat-front-art-lapel-far" style="fill:#d9505f;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 270.79999999999995,162.79999999999998 L 274.29999999999995,163.6 L 264.6,182.0 L 261.8,179.6 Z" />
+      <path id="pirate-coat-front-art-lapel-near" style="fill:#d9505f;stroke:#000000;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round" d="M 249.7,163.6 L 253.2,162.79999999999998 L 264.6,182.6 L 260.4,182.6 Z" />
+      <circle id="pirate-coat-front-art-button-0" style="fill:#ffc933;stroke:#000000;stroke-width:0.9;stroke-linejoin:round;stroke-linecap:round" cx="250.2" cy="169.4" r="1.25" />
+      <circle id="pirate-coat-front-art-button-1" style="fill:#ffc933;stroke:#000000;stroke-width:0.9;stroke-linejoin:round;stroke-linecap:round" cx="251.4" cy="173.4" r="1.25" />
+    </g>
+    <g id="pirate-sleeve-near-front" data-costume="pirate" data-rig-part="costume_sleeve_near" data-rig-bone="near_arm_l" data-rig-z="44.15">
+      <clipPath id="pirate-sleeve-near-front-art-area"><path id="pirate-sleeve-near-front-art-shape" d="M 232.50,166.30 H 255.90 V 182.42 H 232.50 Z" /></clipPath>
+      <g id="pirate-sleeve-near-front-art" clip-path="url(#pirate-sleeve-near-front-art-area)">
+        <path id="pirate-sleeve-near-front-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
+        <path id="pirate-sleeve-near-front-art-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
+      </g>
+      <clipPath id="pirate-sleeve-near-front-art-over-area"><path id="pirate-sleeve-near-front-art-over-shape" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" /></clipPath>
+      <g id="pirate-sleeve-near-front-art-over" clip-path="url(#pirate-sleeve-near-front-art-over-area)">
+      <path id="pirate-sleeve-near-front-art-fold" style="fill:none;stroke:#d9505f;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 243.13,174.08 Q 241.52,175.75 242.32,177.69" />
+      </g>
+      <path id="pirate-sleeve-near-front-art-hem" style="fill:#fbf1d8;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 236.50,179.02 Q 244.15,180.22 251.80,179.02 L 252.10,182.92 Q 244.15,184.42 236.20,182.92 Z" />
+    </g>
+    <g id="pirate-foot-near-front" data-costume="pirate" data-rig-part="costume_foot_near" data-rig-bone="near_leg_foot" data-rig-z="16.15">
+      <clipPath id="pirate-foot-near-front-art-area"><path id="pirate-foot-near-front-art-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-near-front-art" clip-path="url(#pirate-foot-near-front-art-area)">
+        <path id="pirate-foot-near-front-art-edge" style="fill:#000000;stroke:#000000;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
+        <path id="pirate-foot-near-front-art-fill" style="fill:#7a4a28;stroke:#7a4a28;stroke-width:-0.30000000000000004;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
+      </g>
+      <clipPath id="pirate-foot-near-front-art-over-area"><path id="pirate-foot-near-front-art-over-shape" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" /></clipPath>
+      <g id="pirate-foot-near-front-art-over" clip-path="url(#pirate-foot-near-front-art-over-area)">
+      <path id="pirate-foot-near-front-art-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 244.80,202.50 Q 254.95,204.30 265.10,201.90 V 208.90 H 244.80 Z" />
+      </g>
+      <path id="pirate-foot-near-front-art-sole" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 248.7,202.6 C 252,201.4 258,201.4 261.3,202.6" />
+      <path id="pirate-foot-near-front-art-top" style="fill:#a3683d;stroke:#000000;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 248.70,189.90 L 261.30,189.90 L 262.70,196.04 Q 255.00,197.84 247.30,196.04 Z" />
+    </g>
+    <g id="pirate-sleeve-far-front" data-costume="pirate" data-rig-part="costume_sleeve_far" data-rig-bone="far_arm_l" data-rig-z="44.05">
+      <clipPath id="pirate-sleeve-far-front-art-area"><path id="pirate-sleeve-far-front-art-shape" d="M 268.00,166.30 H 291.40 V 182.42 H 268.00 Z" /></clipPath>
+      <g id="pirate-sleeve-far-front-art" clip-path="url(#pirate-sleeve-far-front-art-area)">
+        <path id="pirate-sleeve-far-front-art-edge" style="fill:#000000;stroke:#000000;stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
+        <path id="pirate-sleeve-far-front-art-fill" style="fill:#b3293d;stroke:#b3293d;stroke-width:0.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
+      </g>
+      <clipPath id="pirate-sleeve-far-front-art-over-area"><path id="pirate-sleeve-far-front-art-over-shape" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" /></clipPath>
+      <g id="pirate-sleeve-far-front-art-over" clip-path="url(#pirate-sleeve-far-front-art-over-area)">
+      <path id="pirate-sleeve-far-front-art-fold" style="fill:none;stroke:#d9505f;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 278.63,174.08 Q 277.02,175.75 277.82,177.69" />
+      </g>
+      <path id="pirate-sleeve-far-front-art-hem" style="fill:#fbf1d8;stroke:#000000;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round" d="M 272.20,179.02 Q 279.85,180.22 287.50,179.02 L 287.80,182.92 Q 279.85,184.42 271.90,182.92 Z" />
+    </g>
+    <g id="pirate-foot-far-front" data-costume="pirate" data-rig-part="costume_foot_far" data-rig-bone="far_leg_foot" data-rig-z="16.05">
+      <clipPath id="pirate-foot-far-front-art-area"><path id="pirate-foot-far-front-art-shape" d="M 200,100 H 340 V 230 H 200 Z" /></clipPath>
+      <g id="pirate-foot-far-front-art" clip-path="url(#pirate-foot-far-front-art-area)">
+        <path id="pirate-foot-far-front-art-edge" style="fill:#000000;stroke:#000000;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
+        <path id="pirate-foot-far-front-art-fill" style="fill:#7a4a28;stroke:#7a4a28;stroke-width:-0.30000000000000004;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
+      </g>
+      <clipPath id="pirate-foot-far-front-art-over-area"><path id="pirate-foot-far-front-art-over-shape" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" /></clipPath>
+      <g id="pirate-foot-far-front-art-over" clip-path="url(#pirate-foot-far-front-art-over-area)">
+      <path id="pirate-foot-far-front-art-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 258.80,202.50 Q 268.95,204.30 279.10,201.90 V 208.90 H 258.80 Z" />
+      </g>
+      <path id="pirate-foot-far-front-art-sole" style="fill:none;stroke:#000000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 262.7,202.6 C 266,201.4 272,201.4 275.3,202.6" />
+      <path id="pirate-foot-far-front-art-top" style="fill:#a3683d;stroke:#000000;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round" d="M 262.70,189.90 L 275.30,189.90 L 276.70,196.04 Q 269.00,197.84 261.30,196.04 Z" />
+    </g>
+    <g id="ninja-sash-front" data-costume="ninja" data-rig-part="costume_sash" data-rig-bone="pelvis" data-rig-z="41.5">
+      <path id="ninja-sash-art-front-fill" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" />
+      <clipPath id="ninja-sash-art-front-in-area"><path id="ninja-sash-art-front-in-shape" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" /></clipPath>
+      <g id="ninja-sash-art-front-in" clip-path="url(#ninja-sash-art-front-in-area)">
+      <path id="ninja-sash-art-front-shade" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 246,181 C 256,182.8 268,182.8 278,181 V 188 H 246 Z" />
+      </g>
+      <path id="ninja-sash-art-front-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" />
+      <path id="ninja-sash-ends-front-fill" style="fill:#a8172c;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 260.0,182 L 257.59999999999997,191.4 L 260.2,190.8 L 262.4,192.4 L 263.79999999999995,184 L 266.4,191 L 268.2,189.4 L 270.59999999999997,189.2 L 266.79999999999995,182 Z" />
+      <path id="ninja-sash-ends-front-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 260.0,182 L 257.59999999999997,191.4 L 260.2,190.8 L 262.4,192.4 L 263.79999999999995,184 L 266.4,191 L 268.2,189.4 L 270.59999999999997,189.2 L 266.79999999999995,182 Z" />
+      <path id="ninja-sash-knot-front-fill" style="fill:#ff5f73;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 259.79999999999995,177.6 Q 263.4,176.6 267.0,177.6 Q 268.0,180.6 266.79999999999995,184 Q 263.4,185 260.0,184 Q 258.79999999999995,180.6 259.79999999999995,177.6 Z" />
+      <clipPath id="ninja-sash-knot-front-in-area"><path id="ninja-sash-knot-front-in-shape" d="M 259.79999999999995,177.6 Q 263.4,176.6 267.0,177.6 Q 268.0,180.6 266.79999999999995,184 Q 263.4,185 260.0,184 Q 258.79999999999995,180.6 259.79999999999995,177.6 Z" /></clipPath>
+      <g id="ninja-sash-knot-front-in" clip-path="url(#ninja-sash-knot-front-in-area)">
+      <path id="ninja-sash-knot-front-shade" style="fill:#e3263f;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 256.4,182 H 270.4 V 187 H 256.4 Z" />
+      </g>
+      <path id="ninja-sash-knot-front-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 259.79999999999995,177.6 Q 263.4,176.6 267.0,177.6 Q 268.0,180.6 266.79999999999995,184 Q 263.4,185 260.0,184 Q 258.79999999999995,180.6 259.79999999999995,177.6 Z" />
+    </g>
+    <g id="pirate-tails-front" data-costume="pirate" data-rig-part="costume_coat_tails" data-rig-bone="pelvis" data-rig-z="40.8">
+      <path id="pirate-tails-art-front-fill" style="fill:#b3293d;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 249.4,180 L 245.4,190.4 Q 251,192.4 256.4,191 L 260,181 L 264,181 L 267.6,191 Q 273,192.4 278.6,190.4 L 274.6,180 Z" />
+      <clipPath id="pirate-tails-art-front-in-area"><path id="pirate-tails-art-front-in-shape" d="M 249.4,180 L 245.4,190.4 Q 251,192.4 256.4,191 L 260,181 L 264,181 L 267.6,191 Q 273,192.4 278.6,190.4 L 274.6,180 Z" /></clipPath>
+      <g id="pirate-tails-art-front-in" clip-path="url(#pirate-tails-art-front-in-area)">
+      <path id="pirate-tails-art-front-shade" style="fill:#7f1a2b;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 242,188.6 Q 262,191.4 282,187.4 V 196 H 242 Z" />
+      </g>
+      <path id="pirate-tails-art-front-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 249.4,180 L 245.4,190.4 Q 251,192.4 256.4,191 L 260,181 L 264,181 L 267.6,191 Q 273,192.4 278.6,190.4 L 274.6,180 Z" />
+    </g>
+    <g id="pirate-belt-front" data-costume="pirate" data-rig-part="costume_belt" data-rig-bone="pelvis" data-rig-z="41.5">
+      <path id="pirate-belt-art-front-fill" style="fill:#7a4a28;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" />
+      <clipPath id="pirate-belt-art-front-in-area"><path id="pirate-belt-art-front-in-shape" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" /></clipPath>
+      <g id="pirate-belt-art-front-in" clip-path="url(#pirate-belt-art-front-in-area)">
+      <path id="pirate-belt-art-front-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 246,181 C 256,182.8 268,182.8 278,181 V 188 H 246 Z" />
+      </g>
+      <path id="pirate-belt-art-front-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 248.4,176.8 C 256,179 268,179 275.6,176.8 L 273.8,183.2 C 268,185.2 256,185.2 250.2,183.2 Z" />
+      <path id="pirate-buckle-front" style="fill:#54301a;stroke:#000000;stroke-width:3.1;stroke-linejoin:round;stroke-linecap:round" d="M 258.4,177.6 H 265.6 V 184.6 H 258.4 Z" />
+      <path id="pirate-buckle-gold-front" style="fill:none;stroke:#ffc933;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" d="M 258.4,177.6 H 265.6 V 184.6 H 258.4 Z" />
+    </g>
+    <g id="pirate-patch-front" data-costume="pirate" data-rig-part="costume_patch" data-rig-bone="head" data-rig-z="62.5">
+      <clipPath id="pirate-patch-front-art-brim"><path id="pirate-patch-front-art-brim-shape" transform="translate(262,124)" d="M -40,2 L -30,3.6 C -20,8.2 -10,9.2 0,9 C 10,8.8 21,7.2 31,4.6 L 40,2 L 40,60 L -40,60 Z" /></clipPath>
+      <g id="pirate-patch-front-art-under-hat" clip-path="url(#pirate-patch-front-art-brim)">
+      <clipPath id="pirate-patch-front-art-on-head-area"><path id="pirate-patch-front-art-on-head-shape" d="M 251,125.676 C 258,125 266,125 273,125.676 C 281.8,126.691 285,132.552 285,144.049 C 285,155.208 282.6,161.746 275,163.436 C 268,164.902 256,164.902 249,163.436 C 241.4,161.746 239,155.208 239,144.049 C 239,132.552 242.2,126.691 251,125.676 Z" /></clipPath>
+      <g id="pirate-patch-front-art-on-head" clip-path="url(#pirate-patch-front-art-on-head-area)">
+      <path id="pirate-patch-front-art-strap-ink" style="fill:none;stroke:#000000;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round" d="M 243,122 C 249,131 256,137.6 264,141.6 M 271.6,142 C 277,143 281,143.4 288,143.6" />
+      <path id="pirate-patch-front-art-strap-hide" style="fill:none;stroke:#7a4a28;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 243,122 C 249,131 256,137.6 264,141.6 M 271.6,142 C 277,143 281,143.4 288,143.6" />
+      </g>
+      </g>
+      <path id="pirate-patch-front-art-hide-fill" style="fill:#7a4a28;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 262.60,141.57 C 265.60,139.14 269.60,139.14 272.60,141.57 C 273.50,148.21 271.20,155.50 267.60,155.50 C 264.00,155.50 261.70,148.21 262.60,141.57 Z" />
+      <clipPath id="pirate-patch-front-art-hide-in-area"><path id="pirate-patch-front-art-hide-in-shape" d="M 262.60,141.57 C 265.60,139.14 269.60,139.14 272.60,141.57 C 273.50,148.21 271.20,155.50 267.60,155.50 C 264.00,155.50 261.70,148.21 262.60,141.57 Z" /></clipPath>
+      <g id="pirate-patch-front-art-hide-in" clip-path="url(#pirate-patch-front-art-hide-in-area)">
+      <path id="pirate-patch-front-art-hide-shade" style="fill:#54301a;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M 259.60,150.24 Q 267.60,153.47 275.60,148.21 V 158.74 H 259.60 Z" />
+      <path id="pirate-patch-front-art-hide-light" style="fill:none;stroke:#a3683d;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M 264.85,142.54 Q 267.60,141.24 270.10,142.38" />
+      </g>
+      <path id="pirate-patch-front-art-hide-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M 262.60,141.57 C 265.60,139.14 269.60,139.14 272.60,141.57 C 273.50,148.21 271.20,155.50 267.60,155.50 C 264.00,155.50 261.70,148.21 262.60,141.57 Z" />
+    </g>
+  </g>
+</svg>

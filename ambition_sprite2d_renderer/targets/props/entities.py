@@ -778,37 +778,24 @@ def door_blueprint(d: ImageDraw.ImageDraw, s: float) -> None:
 
 
 def edge_exit(d: ImageDraw.ImageDraw, s: float) -> None:
-    """The mark of a way out at the edge of a room: a pane of light in a
-    frame, with two arrow heads. The game stretches it over the zone, which is
-    most often tall and narrow, so each part of it is a shape that can be
-    stretched: bands, a frame, corners.
+    """One cell of the mark of a way out: an arrow head that points out of
+    the room (right), on a thin pane, with a line of light at the outer edge.
 
-    The pane is translucent on purpose: the room shows through it. The draw
-    replaces pixels, so each band is its own strip and no two overlap."""
-    cyan = "#43E9FF"
-    x0, y0, x1, y1 = 27.0, 26.0, 101.0, 102.0
-    # The pane: darker and more solid at its two sides, clear in the middle.
-    bands = 9
+    The game repeats the cell along the opening and turns it to the side the
+    way out is on, so the cell is square, the pane and the line meet the next
+    cell's, and the arrow keeps clear of the cells beside it. The pane is
+    translucent on purpose: the room shows through it. The draw replaces
+    pixels, so no two parts overlap that should blend."""
+    # The pane gathers toward the way out.
+    bands = 8
     for i in range(bands):
-        a = x0 + (x1 - x0) * i / bands
-        b = x0 + (x1 - x0) * (i + 1) / bands
-        edge = abs((i + 0.5) / bands - 0.5) * 2.0
-        d.rectangle((a * s, y0 * s, b * s, y1 * s), fill=rgba("#0D2230", int(70 + 90 * edge)))
-    # Lines of light across the pane.
-    for y in range(34, 100, 8):
-        d.rectangle((x0 * s, y * s, x1 * s, (y + 0.9) * s), fill=rgba(cyan, 70))
-    # The frame, and a heavy corner at each of its four corners.
-    d.rectangle((x0 * s, y0 * s, x1 * s, y1 * s), outline=rgba(cyan, 215), width=max(1, int(2 * s)))
-    for cx, cy, sx, sy in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)):
-        d.rectangle((min(cx, cx + 14 * sx) * s, min(cy, cy + 4 * sy) * s,
-                     max(cx, cx + 14 * sx) * s, max(cy, cy + 4 * sy) * s), fill=rgba("#B8F6FF"))
-        d.rectangle((min(cx, cx + 4 * sx) * s, min(cy, cy + 12 * sy) * s,
-                     max(cx, cx + 4 * sx) * s, max(cy, cy + 12 * sy) * s), fill=rgba("#B8F6FF"))
-    # Two arrow heads that point the way out.
-    for ox in (0.0, 15.0):
-        head = [(44 + ox, 46), (52 + ox, 46), (68 + ox, 64), (52 + ox, 82), (44 + ox, 82), (60 + ox, 64)]
-        d.polygon(poly_scaled(head, s), fill=rgba(cyan), outline=rgba("#0B2B36"))
-        d.polygon(poly_scaled([(47 + ox, 49), (51 + ox, 49), (64.5 + ox, 64), (62 + ox, 64)], s), fill=rgba("#E8FDFF"))
+        a, b = 116.0 * i / bands, 116.0 * (i + 1) / bands
+        d.rectangle((a * s, 0, b * s, 128 * s), fill=rgba("#0D2230", int(18 + 74 * i / (bands - 1))))
+    d.rectangle((116 * s, 0, 128 * s, 128 * s), fill=rgba("#9BF1FF", 205))
+    head = [(26, 24), (50, 24), (90, 64), (50, 104), (26, 104), (66, 64)]
+    d.polygon(poly_scaled(head, s), fill=rgba("#0B2B36", 200))
+    inner = [(35, 31), (47, 31), (80, 64), (47, 97), (35, 97), (68, 64)]
+    d.polygon(poly_scaled(inner, s), fill=rgba("#D6FAFF", 240))
 
 
 def projectile_energy(d: ImageDraw.ImageDraw, s: float) -> None:
@@ -1724,7 +1711,8 @@ ENTITY_SPECS: List[EntitySpriteSpec] = [
         "edge_exit.png",
         "LoadingZoneActivation::EdgeExit",
         "EdgeExit",
-        "edge-exit loading zone",
+        "edge-exit loading zone: a cell repeated along the opening",
+        tight_crop=False,
         replace_alpha=True,
     ),
     EntitySpriteSpec(
