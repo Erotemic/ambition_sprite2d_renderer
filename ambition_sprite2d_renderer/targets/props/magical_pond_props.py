@@ -19,7 +19,7 @@ Drawn in room coordinates (`_district_props`) on the numbers of
   `pond_cottage_hearth`, a stone fireplace whose fire is the engine's;
   `pond_cottage_table`, a round table laid for two, `pond_cottage_cookies` for it
   and `pond_cottage_log_seat` to sit at it; `pond_cottage_armchair`, Theo's armchair;
-  `pond_cottage_rug`; `pond_cottage_loft`, the loft's boards and its two beds;
+  `pond_cottage_rug`; `pond_cottage_loft`, the loft's boards and Fred and Theo's bed;
   `pond_cottage_shelf`, shelves of jars and books under the loft. The ladder is
   the room's.
 
@@ -545,33 +545,51 @@ def rug(c, _k):
 
 
 def loft(c, _k):
-    """The loft's boards on two brackets, and two little beds: Fred's under a
-    lily-pad quilt, Theo's under a mossy one, and longer."""
+    """The loft's boards on two brackets, and Fred and Theo's bed: they are
+    married, so it is one bed. It is drawn from its foot, so that both pillows
+    show, a small one and a wide one, under one quilt."""
     x0, x1, y = LOFT
     for bx, way in ((x0 + 40, -1), (x1 - 40, 1)):
         timber(c, [(bx + way * 4, y + 58), (bx - way * 26, y + 14)], 8, ("strut", way))
         timber(c, [(bx + way * 6, y + 10), (bx + way * 6, y + 62)], 9, ("hanger", way))
     boards(c, x0, y, x1, y + 14, OAK, "loft", course=14, length=70)
     solid(c, c.mask(box(x0, y, x1, y + 3)), WOOD_LIGHT, light=0.2, lip=0.8)
-    round_window(c, x1 - 128, y - 70, 17, stars=True)
-    for b0, b1, tones, dot in ((x0 + 22, x0 + 108, ((112, 176, 120), (78, 142, 150), (198, 222, 150)), CREAM),
-                               (x0 + 128, x1 - 12, ((168, 150, 88), (190, 112, 76), (222, 196, 134)), GOLD)):
-        for ex, h in ((b0, 46), (b1, 30)):  # the head and foot boards
-            m = smooth(c, [(ex - 6, y), (ex - 6, y), (ex - 6, y - h + 8), (ex, y - h), (ex + 6, y - h + 8), (ex + 6, y), (ex + 6, y)])
-            solid(c, m, OAK_DARK, ink=LINE, light=0.25, lip=0.9, grain=0.2, grain_tag=("bed", ex), vertical=True)
-        solid(c, c.mask(box(b0 + 6, y - 13, b1 - 6, y - 5)), OAK, ink=LINE, light=0.2, lip=0.8, grain=0.2, grain_tag=("side", b0))
-        solid(c, c.mask(box(b0 + 6, y - 20, b1 - 6, y - 12)), (236, 228, 208), ink=LINE, ink_width=0.6)
-        solid(c, smooth(c, [(b0 + 8, y - 20), (b0 + 9, y - 31), (b0 + 20, y - 34), (b0 + 32, y - 31), (b0 + 33, y - 21), (b0 + 20, y - 19)]), (246, 240, 224), ink=LINE, light=0.2, shade=0.2)
-        quilt = smooth(c, [(b0 + 28, y - 12), (b0 + 28, y - 12), (b0 + 30, y - 25), (b0 + 38, y - 30), ((b0 + b1) / 2 + 8, y - 32), (b1 - 12, y - 28), (b1 - 6, y - 21), (b1 - 6, y - 9), (b1 - 6, y - 9), ((b0 + b1) / 2 + 8, y - 10)])
-        contour(c, quilt, LINE, 0.8)
-        cells = (np.floor((c.x - b0) / 9).astype(int) + np.floor((c.y - y) / 8).astype(int)) % 3
-        for i, tone in enumerate(tones):
-            c.put(quilt * (cells == i), tone)
-        gx, gy = np.abs(((c.x - b0 + 4.5) % 9) - 4.5), np.abs(((c.y - y + 4) % 8) - 4)
-        c.put(quilt * np.clip(1 - np.minimum(gx, gy) / 0.7, 0, 1), scale(tones[0], 0.55), 0.7)
-        c.put(quilt * np.clip(1.4 - np.hypot(gx - 4.5, gy - 4), 0, 1), dot, 0.8)
-        c.tone(quilt * np.clip((y - 22 - c.y) / 9, 0, 1), 0.22)
-        c.tone(quilt * np.clip((c.y - y + 16) / 7, 0, 1), -0.25)
+    round_window(c, x0 + 46, y - 66, 17, stars=True)
+    x, half = x0 + 150, 62
+    # The headboard, a heart cut in it, between two turned posts.
+    head = smooth(c, [(x - half, y - 8), (x - half, y - 8), (x - half, y - 46), (x - half * 0.55, y - 54), (x, y - 66), (x + half * 0.55, y - 54), (x + half, y - 46), (x + half, y - 8), (x + half, y - 8)])
+    solid(c, head, OAK_DARK, ink=LINE, light=0.25, lip=1.1, grain=0.2, grain_tag="head")
+    heart = c.mask(lambda p: (p.ellipse(x - 3.6, y - 55, 4.2), p.ellipse(x + 3.6, y - 55, 4.2), p.poly([(x - 7.4, y - 53.4), (x + 7.4, y - 53.4), (x, y - 44.5)])))
+    contour(c, heart, LINE, 0.5)
+    c.put(heart, CAP)
+    c.put(c.mask(lambda p: p.ellipse(x - 4.4, y - 56.4, 1.4)), PINK_LIGHT)
+    # Two pillows side by side: Fred's, and Theo's, the wider.
+    for a, b in ((x - 54, x - 5), (x - 3, x + 57)):
+        pillow = smooth(c, [(a, y - 28), (a - 1, y - 42), (a + 9, y - 45), ((a + b) / 2, y - 46.5), (b - 9, y - 45), (b + 1, y - 42), (b, y - 28), ((a + b) / 2, y - 26)])
+        solid(c, pillow, (246, 240, 224), ink=LINE, light=0.2, shade=0.24)
+        c.put(pillow * c.mask(lambda p, a=a, b=b: p.line([(a + 4, y - 40), (a + 9, y - 37)], 0.8)), (196, 184, 168), 0.9)
+    # One quilt for both, turned down at the sheet, to the foot of the bed.
+    quilt = smooth(c, [(x - half - 3, y - 6), (x - half - 3, y - 6), (x - half - 1, y - 28), (x - 40, y - 34), (x - 20, y - 33), (x, y - 31), (x + 26, y - 36), (x + 46, y - 35), (x + half + 1, y - 28), (x + half + 3, y - 6), (x + half + 3, y - 6)])
+    contour(c, quilt, LINE, 0.9)
+    cells = (np.floor((c.x - x + 63) / 10.5).astype(int) + 2 * np.floor((c.y - y) / 8).astype(int)) % 5
+    tones = ((112, 176, 120), (190, 112, 76), (78, 142, 150), (222, 196, 134), (150, 158, 88))
+    for i, tone in enumerate(tones):
+        c.put(quilt * (cells == i), tone)
+    gx, gy = np.abs(((c.x - x + 63 + 5.25) % 10.5) - 5.25), np.abs(((c.y - y + 4) % 8) - 4)
+    c.put(quilt * np.clip(1 - np.minimum(gx, gy) / 0.7, 0, 1), (62, 92, 78), 0.7)
+    c.put(quilt * np.clip(1.4 - np.hypot(gx - 5.25, gy - 4), 0, 1), CREAM, 0.8)
+    c.tone(quilt * np.clip((c.y - y + 17) / 10, 0, 1), -0.2)
+    fold = quilt * (1 - np.clip(shift(c, quilt, 0, 6), 0, 1))
+    c.put(fold * (c.y < y - 20), (240, 232, 212))
+    c.put(fold * (c.y < y - 20) * (1 - np.clip(shift(c, quilt, 0, 5.2), 0, 1) < 0.5), (188, 176, 158), 0.8)
+    # The footboard's rail and its posts.
+    solid(c, c.mask(box(x - half, y - 9, x + half, y - 2)), OAK, ink=LINE, light=0.25, lip=0.9, grain=0.2, grain_tag="foot")
+    for ex in (x - half - 2, x + half + 2):
+        solid(c, c.mask(box(ex - 4, y - 25, ex + 4, y)), OAK_DARK, ink=LINE, light=0.25, lip=0.9, grain=0.2, grain_tag=("post", ex), vertical=True)
+        knob = bump(c, ex, y - 28, 5, height=5)
+        m = np.clip(knob * 2, 0, 1)
+        contour(c, m, LINE, 0.6)
+        relief(c, m, knob, ((58, 34, 26), (104, 66, 42), (150, 100, 60), (196, 146, 94), (240, 208, 156)))
 
 
 def shelf(c, _k):
