@@ -1,4 +1,4 @@
-"""SVG-rigged Shock Warden.
+"""SVG-rigged Shock Trooper.
 
 The authored SVG supplies the parts and joint locations. The rig document
 supplies the poses.

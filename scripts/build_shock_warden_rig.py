@@ -271,7 +271,7 @@ CLIPS = {
 }
 
 ACTOR_METADATA = {
-    "actor": {"character_id": "npc_shock_warden", "display_name": "Shock Warden"},
+    "actor": {"character_id": "npc_shock_warden", "display_name": "Shock Trooper"},
     "authoring_description": {
         "visual_inspirations": [
             "Short, wide armored soldier with an oversized electrified riot shield.",
