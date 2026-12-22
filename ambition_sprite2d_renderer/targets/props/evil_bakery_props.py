@@ -19,6 +19,7 @@ from typing import Dict
 
 import numpy as np
 
+from ._finish import rod
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .evil_forest_props import PAL
@@ -156,7 +157,6 @@ def iron_oven(c, _k):
 
 
 def brick_oven(c, _k):
-    rng = c.rand("bakery")
     h0, h1 = 260, 390
     oven = c.mask(lambda p: (p.rect(h0, FLOOR - 100, h1, FLOOR), p.ellipse((h0 + h1) / 2, FLOOR - 100, (h1 - h0) / 2, 30)))
     c.put(oven, BRICK)
@@ -167,12 +167,12 @@ def brick_oven(c, _k):
     c.put(c.mask(lambda p: (p.rect(h0 + 26, FLOOR - 57, h1 - 26, FLOOR - 15), p.ellipse((h0 + h1)/2, FLOOR - 57, 39, 21))), (210, 151, 94))
     mouth = c.mask(lambda p: (p.rect(h0 + 34, FLOOR - 56, h1 - 34, FLOOR - 20), p.ellipse((h0 + h1) / 2, FLOOR - 56, (h1 - h0) / 2 - 34, 12)))
     c.put(mouth, (60, 20, 10))
-    # Glowing logs and curved, overlapping flame shapes within the mouth.
-    c.put(mouth * c.mask(lambda p: [p.line([(x - 8, FLOOR - 25), (x + 8, FLOOR - 28)], 5) for x in range(h0 + 43, h1 - 35, 10)]), (99, 45, 28))
-    for x in range(h0 + 43, h1 - 39, 10):
-        height = rng.uniform(16, 24)
-        c.put(mouth * c.mask(lambda p: p.poly([(x - 6, FLOOR - 24), (x - 5, FLOOR - 32), (x - 1, FLOOR - 24 - height * .67), (x - 2, FLOOR - 24 - height), (x + 5, FLOOR - 24 - height * .66), (x + 7, FLOOR - 32), (x + 7, FLOOR - 24)])), FIRE)
-        c.put(mouth * c.mask(lambda p: p.poly([(x - 3, FLOOR - 24), (x, FLOOR - 35), (x + 4, FLOOR - 30), (x + 5, FLOOR - 24)])), (255, 218, 127))
+    # Logs on their embers. The fire is the engine's (`data/ignition_looks.ron`).
+    c.paint(mouth, c.ramp([(FLOOR - 68, (34, 14, 10)), (FLOOR - 20, (112, 44, 22))]))
+    for i in range(16):
+        c.put(mouth * c.mask(lambda p, i=i: p.ellipse(h0 + 40 + i * 3.4, FLOOR - 21.5 + (i * 7 % 3) * 0.6, 2.1, 1.3)), ((74, 50, 44), (240, 118, 50), (140, 60, 38))[i % 3])
+    for x0, y0, x1, y1 in ((h0 + 42, FLOOR - 25, h1 - 46, FLOOR - 24), (h0 + 47, FLOOR - 30, h1 - 41, FLOOR - 29)):
+        rod(c, [(x0, y0), (x1, y1)], 5, (112, 66, 42), ink=(34, 18, 14), ink_width=0.6)
     c.light(c.mask(lambda p: p.ellipse((h0 + h1) / 2, FLOOR - 40, 70, 40), blur=14), FIRE, 0.4)
     c.put(c.mask(box(310, 46, 336, 253)), scale(BRICK, 0.65))
     c.put(c.mask(lambda p: [p.rect(310, y, 336, y + 1.5) for y in range(61, 253, 14)]), scale(BRICK, 0.48))
