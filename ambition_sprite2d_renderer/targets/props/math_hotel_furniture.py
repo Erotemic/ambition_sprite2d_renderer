@@ -15,7 +15,8 @@ wood, claret and green, warm light; a grand, old-fashioned hotel.
   `math_hotel_trunk`.
 - The staff's: `math_hotel_housekeeping_cart`.
 - On the walls: `math_hotel_painting_{harbour,hylbert,proof}`,
-  `math_hotel_window` (the hotel's own wing across the court, lit).
+  `math_hotel_window` (curtains for an arch of the wall), `math_hotel_night_court`
+  (a scenery card behind the wall: the hotel's wings across the court).
 - The walls: `math_hotel_wall_{claret,green,blue}`, a guest room's wall
   (320 x 352: ceiling to floor), one tile that repeats with no seam.
 - Girdle's kitchen: `math_hotel_stove`, `math_hotel_dresser`,
@@ -973,35 +974,92 @@ def opposite_wing(c, bounds, color, columns, rows):
 
 
 def window(c, _k):
-    """A tall window onto the court at night: across it, more of the
-    hotel's own wings, window after lit window; claret curtains."""
-    w, h = 112, 156
-    glass = c.mask(box(6, 6, w - 6, h - 14))
-    c.paint(glass, c.ramp([(6, NIGHT), (40, (77, 75, 112)), (h - 14, (114, 101, 124))]))
-    opposite_wing(c, (7, 40, 56, h - 14), (69, 65, 87), 4, 6)
-    opposite_wing(c, (56, 59, w - 7, h - 14), (95, 75, 91), 4, 4)
-    c.put(c.mask(lambda p: [p.ellipse(x, y, 0.7, 0.7) for x, y in ((20, 14), (52, 24), (88, 12), (70, 30))]), (240, 240, 255))
-    sheen = c.mask(lambda p: p.poly([(6, 51), (w - 6, 9), (w - 6, 30), (6, 72)]))
-    c.put(sheen * glass, (167, 184, 204), .12)
-    # Sash bars and frame.
-    rect(c, w / 2 - 1.5, 6, w / 2 + 1.5, h - 14, CREAM)
-    rect(c, 6, h / 2 - 8, w - 6, h / 2 - 5, CREAM)
-    for (x0, y0, x1, y1) in ((0, 0, w, 6), (0, 0, 6, h - 10), (w - 6, 0, w, h - 10)):
-        rect(c, x0, y0, x1, y1, CREAM)
-    shaded(c, -2, h - 14, w + 2, h - 6, CREAM)
-    # Curtains, tied back, and the pelmet.
-    for side in (0, 1):
-        if side == 0:
-            pts = [(0, 6), (22, 6), (12, h * 0.55), (18, h - 10), (0, h - 10)]
-        else:
-            pts = [(w, 6), (w - 22, 6), (w - 12, h * 0.55), (w - 18, h - 10), (w, h - 10)]
-        cur = c.mask(lambda p, pts=pts: p.poly(pts))
-        c.put(cur, CLARET)
-        c.put(cur * ((c.x.astype(np.int32) % 6) < 2).astype(np.float32), scale(CLARET, 0.75), 0.8)
-        tie_x = 14 if side == 0 else w - 14
-        rect(c, tie_x - 6, h * 0.55 - 2, tie_x + 6, h * 0.55 + 2, BRASS)
-    shaded(c, -2, 0, w + 2, 12, CLARET)
-    rect(c, -2, 10, w + 2, 12, BRASS)
+    """Curtains for one of the arches in the hotel's walls (`wall`): a
+    swagged pelmet, claret drapes tied back with gold cord, a sill. The
+    middle is open: the arch, and the court behind it, are the room's."""
+    w, h = 136, 156
+    cx = w / 2
+    sill = h - 6
+    drape = CLARET
+    for side in (-1, 1):
+        # `u` runs from the outer edge (0) to the middle of the window.
+        def at(u, y, side=side):
+            return (cx - side * (cx - 3 - u), y)
+
+        tie_y = 100.0
+        upper = [at(0, 10), at(0, 10), at(27, 10), at(27, 10), at(25, 40), at(18, 74), at(8.6, tie_y), at(8.6, tie_y), at(0.6, tie_y), at(0.6, tie_y), at(-0.6, 60)]
+        lower = [at(1.2, tie_y), at(1.2, tie_y), at(8.0, tie_y), at(8.0, tie_y), at(13, 118), at(16, sill + 3), at(16, sill + 3), at(-1, sill + 3), at(-1, sill + 3), at(-0.6, 120)]
+        for pts, y0, y1 in ((upper, 10, tie_y), (lower, tie_y, sill + 3)):
+            m = smooth(c, pts)
+            solid(c, m, drape, ink=INK, light=0.12, shade=0.34, lip=0, foot=0)
+            # The folds gather towards the cord.
+            edge = np.where(m > 0.5, np.abs(c.x - at(0, 0)[0]), np.nan)
+            width = np.nanmax(np.where(np.isnan(edge), -1.0, edge), axis=1, keepdims=True)
+            t = np.where(m > 0.5, np.nan_to_num(edge) / np.maximum(width, 1.0), 0.0)
+            c.tone(m * np.sin(t * math.tau * 3.5 + 0.6), 0.26)
+            c.tone(m * np.clip(np.sin(t * math.tau * 3.5 + 0.2) - 0.82, 0, 1) * 5.0, 0.16)
+        # A gold braid down the leading edge.
+        braid = curve([at(27, 10), at(25, 40), at(18, 74), at(8.6, tie_y)], closed=False)
+        rod(c, braid, 1.3, BRASS, ink=INK, ink_width=0.3)
+        # The tie-back and its tassel.
+        rod(c, curve([at(-1.4, tie_y - 3), at(4, tie_y + 1), at(10, tie_y - 1.6)], closed=False), 2.6, BRASS, ink=INK, ink_width=0.5)
+        tx, ty = at(4.4, tie_y + 2.4)
+        rod(c, [(tx, ty), (tx, ty + 4)], 0.9, BRASS, ink=INK, ink_width=0.3)
+        pull(c, tx, ty + 5, 1.6)
+        tassel = c.mask(lambda p, tx=tx, ty=ty: p.poly([(tx - 1.5, ty + 6), (tx + 1.5, ty + 6), (tx + 2.4, ty + 14), (tx - 2.4, ty + 14)]))
+        solid(c, tassel, BRASS, ink=INK, ink_width=0.4, light=0.25, shade=0.35, lip=0, foot=0)
+        c.tone(tassel * np.sin(c.x * 7.0), 0.25)
+    # The pelmet: three swags under a carved, gilded rail.
+    span_w = (w - 10) / 3
+    for k in (0, 2, 1):
+        x0 = 5 + k * span_w
+        swag = smooth(c, [(x0 - 3, 7), (x0 - 3, 7), (x0 + span_w + 3, 7), (x0 + span_w + 3, 7), (x0 + span_w * 0.86, 17), (x0 + span_w / 2, 24), (x0 + span_w * 0.14, 17)])
+        solid(c, swag, drape, ink=INK, light=0.26, shade=0.26, lip=0, foot=0)
+        for d in (4.0, 8.0, 12.0):
+            fold = curve([(x0 - 1, 7), (x0 + span_w * 0.25, 7 + d * 0.86), (x0 + span_w / 2, 7 + d * 1.12), (x0 + span_w * 0.75, 7 + d * 0.86), (x0 + span_w + 1, 7)], closed=False)
+            c.put(c.mask(lambda p, fold=fold: p.line(fold, 0.9)) * swag, scale(drape, 0.6), 0.75)
+            c.put(c.mask(lambda p, fold=fold: p.line([(x, y + 1.1) for x, y in fold], 0.6)) * swag, mix(drape, (255, 210, 200), 0.4), 0.5)
+        hem = curve([(x0 - 1.6, 11), (x0 + span_w * 0.14, 17), (x0 + span_w / 2, 23.6), (x0 + span_w * 0.86, 17), (x0 + span_w + 1.6, 11)], closed=False)
+        rod(c, hem, 1.2, BRASS, ink=INK, ink_width=0.3)
+        c.put(c.mask(lambda p, hem=hem: [p.line([(x, y + 0.4), (x, y + 2.8)], 0.5) for x, y in hem[::2]]), BRASS_DARK)
+    d = (c.y - 0.6) / 7.0
+    rail = c.mask(box(0.8, 0.6, w - 0.8, 7.6))
+    contour(c, rail, INK, 0.5)
+    height = np.interp(d, [0, 0.2, 0.45, 0.7, 1.0], [0.2, 1.8, 0.9, 1.7, 0.2]).astype(np.float32)
+    for x in np.arange(5, w - 3, 4.2):
+        height = np.maximum(height, bump(c, x, 4.0, 1.5, 1.5, 2.3))
+    relief(c, rail, height)
+    # The sill.
+    solid(c, c.mask(box(1, sill, w - 1, h)), WOOD_LIGHT, ink=INK, light=0.3, shade=0.35, lip=0.8, foot=0.8, grain=0.12, grain_tag=("window", "sill"))
+
+
+COURT_VIEW_W, COURT_VIEW_H = 640, 360
+
+
+def night_court(c, _k):
+    """What the guest rooms' windows look onto: the hotel's own wings across
+    the court by night, wing behind wing, a few of the endless windows lit.
+    A scenery card far behind the rooms' walls; it repeats in 640."""
+    w, h = COURT_VIEW_W, COURT_VIEW_H
+    sky = c.mask(box(0, 0, w, h))
+    c.paint(sky, c.ramp([(0, (20, 24, 50)), (h * 0.35, (50, 52, 92)), (h * 0.75, (104, 88, 118)), (h, (128, 104, 116))]))
+    rng = c.rand("stars")
+    stars = [(rng.uniform(6, w - 6), rng.uniform(4, h * 0.45), rng.choice((0.5, 0.6, 0.9))) for _ in range(90)]
+    c.put(c.mask(lambda p: [p.ellipse(x, y, r, r) for x, y, r in stars]), (240, 240, 255), 0.85)
+    mx, my = 452, 62
+    c.light(c.mask(lambda p: p.ellipse(mx, my, 34, 34), blur=14), (180, 190, 230), 0.5)
+    c.put(c.mask(lambda p: p.ellipse(mx, my, 13, 13)), (240, 236, 214))
+    c.put(c.mask(lambda p: (p.ellipse(mx - 4, my - 3, 3, 2.4), p.ellipse(mx + 4, my + 4, 2.4, 2), p.ellipse(mx + 3, my - 6, 1.6, 1.3))), (212, 206, 190), 0.8)
+    # Three ranks, each nearer one darker at its foot and warmer in its lamps.
+    for bounds, colour, columns, rows in (
+            ((40, 104, 210, h), (72, 70, 104), 9, 9), ((300, 122, 420, h), (68, 66, 100), 6, 8), ((520, 96, 630, h), (74, 70, 104), 6, 9),
+            ((0, 176, 130, h), (74, 66, 92), 5, 5), ((210, 158, 330, h), (84, 70, 94), 5, 6), ((420, 172, 560, h), (78, 66, 92), 6, 5),
+            ((120, 226, 260, h), (96, 74, 90), 5, 3), ((340, 214, 470, h), (92, 72, 90), 5, 3), ((560, 232, 640, h), (92, 72, 90), 3, 3)):
+        opposite_wing(c, bounds, colour, columns, rows)
+        x0, y0, x1, _y1 = bounds
+        c.put(c.mask(lambda p, x0=x0, x1=x1, y0=y0: [p.rect(x, y0 - 9, x + 6, y0) for x in np.arange(x0 + 14, x1 - 14, 44)]), scale(colour, 0.7))
+    haze = np.clip((c.y - h * 0.72) / (h * 0.28), 0, 1)
+    c.tint(haze, (120, 98, 116), 0.42)
 
 
 # --- the walls ------------------------------------------------------------
@@ -1410,7 +1468,8 @@ PIECES: Dict[str, Piece] = {
     "math_hotel_painting_harbour": Piece((0, 0, 72, 52), painting_harbour),
     "math_hotel_painting_hylbert": Piece((0, 0, 52, 66), painting_hylbert),
     "math_hotel_painting_proof": Piece((0, 0, 60, 72), painting_proof),
-    "math_hotel_window": Piece((-2, 0, 114, 156), window),
+    "math_hotel_window": Piece((0, 0, 136, 156), window),
+    "math_hotel_night_court": Piece((0, 0, COURT_VIEW_W, COURT_VIEW_H), night_court),
     "math_hotel_stove": Piece((0, -34, 104, 96), stove),
     "math_hotel_dresser": Piece((0, 0, 112, 172), dresser),
     "math_hotel_kitchen_table": Piece((0, 0, 96, 72), kitchen_table),

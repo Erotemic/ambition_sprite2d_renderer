@@ -37,6 +37,8 @@ import numpy as np
 from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
+from ._district_props import Piece, targets
+from ._finish import contour, curve, gloss, rod, smooth, solid
 from ._town_kit import Canvas, Kit, box, mix, scale
 from .castle_godwin import GLYPHS
 
@@ -239,24 +241,55 @@ def cafe_menu(c: Canvas, k: Kit, w: float, h: float) -> None:
 
 
 def cafe_table(c: Canvas, k: Kit, w: float, h: float) -> None:
-    """A round marble table on one iron foot, with a bentwood chair each side
-    and a cup on it."""
-    cx = w / 2
-    top = h - 34
-    # The chairs: a bentwood back and seat, side on.
-    for side in (-1, 1):
-        x = cx + side * 26
-        back = x + side * 9
-        c.put(c.mask(lambda p: p.line([(back, h), (back, top - 10), (back - side * 2, top - 18)], 2.0)), WOOD_DARK)
-        c.put(c.mask(lambda p: p.line([(x - side * 8, h), (x - side * 6, top + 10)], 1.6)), WOOD_DARK)
-        c.put(c.mask(lambda p: p.line([(x - side * 9, top + 10), (back, top + 10)], 2.4)), WOOD)
-    # The table.
-    c.put(c.mask(lambda p: p.line([(cx, top + 3), (cx, h - 3)], 2.4)), IRON)
-    c.put(c.mask(lambda p: p.poly([(cx - 10, h), (cx + 10, h), (cx + 3, h - 4), (cx - 3, h - 4)])), IRON)
-    c.put(c.mask(lambda p: p.ellipse(cx, top, 17, 3.2)), MARBLE)
-    c.put(c.mask(lambda p: p.ellipse(cx, top + 1.2, 17, 2.4)) * c.mask(box(0, top + 0.5, w, top + 4)), (196, 190, 180))
-    cup = c.mask(lambda p: p.poly([(cx + 2, top - 7), (cx + 9, top - 7), (cx + 8, top - 2), (cx + 3, top - 2)]))
-    c.put(cup, (246, 244, 236))
+    """A round marble table: a brass-bound top on a cast-iron pedestal with
+    three scrolled feet; a cup of coffee and a sugar bowl on it."""
+    cx, top = w / 2, h - 31
+    ink = (28, 26, 32)
+    for d in (-1, 1):
+        rod(c, curve([(cx, h - 11), (cx + d * 5, h - 6.4), (cx + d * 10.6, h - 1.4), (cx + d * 13, h - 1.6), (cx + d * 13, h - 3.6)], closed=False), 2.0, IRON, ink=ink, ink_width=0.4)
+    rod(c, [(cx, h - 11), (cx, h - 1.4)], 2.0, IRON, ink=ink, ink_width=0.4)
+    stem = smooth(c, [(cx - 1.4, top + 3), (cx + 1.4, top + 3), (cx + 1.2, top + 8), (cx + 2.6, top + 11), (cx + 1.2, top + 14), (cx + 1.6, h - 10),
+                      (cx - 1.6, h - 10), (cx - 1.2, top + 14), (cx - 2.6, top + 11), (cx - 1.2, top + 8)])
+    solid(c, stem, mix(IRON, (120, 130, 150), 0.2), ink=ink, ink_width=0.5, light=0.3, shade=0.3, lip=0, foot=0)
+    slab = c.mask(lambda p: (p.ellipse(cx, top, 18, 2.4), p.rect(cx - 18, top, cx + 18, top + 1.6), p.ellipse(cx, top + 1.6, 18, 2.4)))
+    contour(c, slab, ink, 0.5)
+    c.put(slab, BRASS)
+    c.put(c.mask(lambda p: p.line([(cx - 17, top + 2.6), (cx - 6, top + 3.6)], 0.6)), BRASS_LIGHT)
+    face = c.mask(lambda p: p.ellipse(cx, top - 0.2, 17.4, 2.1))
+    c.put(face, MARBLE)
+    c.tone(face * (c.noise("marble", 18, 40, 3) - 0.5), 0.3)
+    # The cup on its saucer, and the sugar.
+    c.put(c.mask(lambda p: p.ellipse(cx - 5, top - 0.6, 5, 1.1)), (176, 172, 168))
+    c.put(c.mask(lambda p: p.ellipse(cx - 5, top - 1.0, 4.8, 0.9)), (250, 248, 242))
+    c.put(c.mask(lambda p: p.ring(cx - 1.6, top - 4, 1.5, 0.6)), (206, 202, 198))
+    cup = smooth(c, [(cx - 8.4, top - 6.4), (cx - 8.4, top - 6.4), (cx - 1.8, top - 6.4), (cx - 1.8, top - 6.4), (cx - 2.8, top - 2.6), (cx - 4, top - 1.2), (cx - 6.2, top - 1.2), (cx - 7.4, top - 2.6)])
+    solid(c, cup, (246, 244, 238), ink=ink, ink_width=0.35, light=0.2, shade=0.2, lip=0, foot=0)
+    c.put(c.mask(lambda p: p.ellipse(cx - 5.1, top - 6.4, 2.8, 0.6)), (92, 56, 34))
+    c.put(c.mask(box(cx - 7.8, top - 4.6, cx - 2.4, top - 4.0)), TILE)
+    pot = smooth(c, [(cx + 4, top - 1), (cx + 3.4, top - 4), (cx + 5, top - 6), (cx + 9, top - 6), (cx + 10.6, top - 4), (cx + 10, top - 1)])
+    solid(c, pot, TILE, ink=ink, ink_width=0.35, light=0.35, shade=0.3, lip=0, foot=0)
+    c.put(c.mask(lambda p: p.ellipse(cx + 7, top - 7, 1.0, 0.9)), BRASS)
+
+
+def cafe_chair(c: Canvas, k: Kit, w: float, h: float) -> None:
+    """A bentwood cafe chair, its back to the west: one steamed beech rod
+    makes the back leg and the hoop, a second loop inside it, a cane seat."""
+    ink, wood = (44, 26, 20), (134, 82, 50)
+    seat = h - 25
+    far = scale(wood, 0.7)
+    rod(c, curve([(w - 9, seat + 2), (w - 9.4, h - 12), (w - 7.8, h - 0.8)], closed=False), 1.8, far, ink=ink, ink_width=0.4)
+    rod(c, curve([(10, seat + 2), (10.4, h - 12), (9, h - 0.8)], closed=False), 1.8, far, ink=ink, ink_width=0.4)
+    rod(c, curve([(6, h - 12), (w / 2, h - 10.6), (w - 5, h - 12)], closed=False), 1.3, far, ink=ink, ink_width=0.35)
+    outer = curve([(3.0, h - 0.8), (5.4, h - 14), (6, seat), (4.6, seat - 16), (5.2, seat - 26.6), (9, seat - 30), (12.6, seat - 26), (12.8, seat - 14), (11.4, seat)], closed=False)
+    inner = curve([(7.2, seat), (6.8, seat - 14), (7.6, seat - 22.6), (9.2, seat - 24.6), (10.6, seat - 22.4), (10.6, seat - 13), (9.6, seat)], closed=False)
+    rod(c, inner, 1.2, wood, ink=ink, ink_width=0.35)
+    rod(c, outer, 2.1, wood, ink=ink, ink_width=0.45)
+    rod(c, curve([(w - 5, seat + 1), (w - 4.6, h - 12), (w - 2.6, h - 0.8)], closed=False), 2.1, wood, ink=ink, ink_width=0.45)
+    ring = smooth(c, [(4, seat), (6, seat - 2.2), (w / 2 + 2, seat - 2.8), (w - 4, seat - 1.8), (w - 2, seat + 0.4), (w - 5, seat + 2.4), (w / 2 + 2, seat + 3), (6, seat + 2.4)])
+    solid(c, ring, wood, ink=ink, ink_width=0.5, light=0.4, shade=0.3, lip=0.6, foot=0)
+    cane = c.mask(lambda p: p.ellipse(w / 2 + 1, seat - 0.6, w / 2 - 6, 1.3))
+    c.put(cane, (222, 190, 132))
+    c.put(cane * (np.abs(np.sin(c.x * 2.4)) < 0.35), (150, 110, 66), 0.8)
 
 
 def cafe_shelf(c: Canvas, k: Kit, w: float, h: float) -> None:
@@ -287,13 +320,30 @@ def cafe_window(c: Canvas, k: Kit, w: float, h: float) -> None:
     c.put(c.mask(lambda p: [p.ellipse(x, h - 16, 1.8, 1.8) for x in np.arange(12, w - 8, 9)]), (240, 200, 80))
 
 
-def cafe_lamps(c: Canvas, k: Kit, w: float, h: float) -> None:
-    """Three lamps on chains, hung from the ceiling over the room."""
-    for i, x in enumerate((w * 0.18, w * 0.5, w * 0.82)):
-        pendant_lamp(c, x, 0, h - 26 - (i % 2) * 8)
-
-
-# ---- The Surveyor's Office ---------------------------------------------------------
+def cafe_lamp(c: Canvas, k: Kit, w: float, h: float) -> None:
+    """One pendant lamp on its chain: a brass gallery over a green glass
+    shade, white inside, and the bulb. The room hangs as many as it wants."""
+    cx, y = w / 2, h - 21
+    ink = (28, 26, 32)
+    solid(c, c.mask(lambda p: p.poly([(cx - 5, 0), (cx + 5, 0), (cx + 2, 3), (cx - 2, 3)])), BRASS, ink=ink, ink_width=0.4, light=0.3, shade=0.3, lip=0, foot=0)
+    links = np.arange(4.4, y - 3, 3.0)
+    c.put(c.mask(lambda p: [p.ellipse(cx, v, 1.3 if i % 2 else 0.6, 2.1) for i, v in enumerate(links)]), ink)
+    c.put(c.mask(lambda p: [p.ellipse(cx, v, 0.9 if i % 2 else 0.35, 1.7) for i, v in enumerate(links)]), BRASS)
+    c.put(c.mask(lambda p: [p.ellipse(cx, v, 0.35, 1.0) for i, v in enumerate(links) if i % 2]), ink)
+    c.light(c.mask(lambda p: p.ellipse(cx, h - 7, 15, 5), blur=3.0), LAMP, 0.5)
+    cap = smooth(c, [(cx - 2, y - 3), (cx + 2, y - 3), (cx + 4, y + 1.4), (cx + 4.4, y + 4), (cx - 4.4, y + 4), (cx - 4, y + 1.4)])
+    solid(c, cap, BRASS, ink=ink, ink_width=0.5, light=0.45, shade=0.35, lip=0, foot=0)
+    bulb = c.mask(lambda p: p.ellipse(cx, h - 8.4, 4.4, 4.4))
+    c.put(bulb, (255, 244, 206))
+    lining = c.mask(lambda p: p.ellipse(cx, h - 8, 14.6, 2.6))
+    contour(c, lining, ink, 0.5)
+    c.put(lining, (252, 238, 200))
+    c.put(c.mask(lambda p: p.ellipse(cx, h - 7.2, 4.4, 3.4)), (255, 252, 236))
+    glass = (38, 104, 84)
+    shade = c.mask(lambda p: p.poly(curve([(cx - 4.4, y + 3.4), (cx - 4.4, y + 3.4), (cx + 4.4, y + 3.4), (cx + 4.4, y + 3.4), (cx + 11, y + 7.6), (cx + 14.8, h - 8), (cx + 14.8, h - 8),
+                                              (cx + 8, h - 9.4), (cx, h - 9.9), (cx - 8, h - 9.4), (cx - 14.8, h - 8), (cx - 14.8, h - 8), (cx - 11, y + 7.6)])))
+    solid(c, shade, glass, ink=ink, ink_width=0.5, light=0.42, shade=0.05, lip=0.7, foot=0)
+    gloss(c, smooth(c, [(cx - 9.6, y + 9), (cx - 6, y + 5.6), (cx - 5, y + 7), (cx - 8, y + 10.4)]), (236, 255, 240), 0.8, 0.5)
 
 
 def office_map(c: Canvas, k: Kit, w: float, h: float) -> None:
@@ -536,10 +586,8 @@ STAIR_RUN = 0.55
 PIECES: Dict[str, Tuple[float, float, Callable]] = {
     "math_cafe_counter": (220, 112, cafe_counter),
     "math_cafe_menu": (130, 96, cafe_menu),
-    "math_cafe_table": (80, 64, cafe_table),
     "math_cafe_shelf": (160, 48, cafe_shelf),
     "math_cafe_window": (96, 150, cafe_window),
-    "math_cafe_lamps": (720, 140, cafe_lamps),
     "math_office_map": (320, 170, office_map),
     "math_office_drafting": (120, 90, office_drafting),
     "math_office_cabinet": (70, 120, office_cabinet),
@@ -554,6 +602,20 @@ PIECES: Dict[str, Tuple[float, float, Callable]] = {
 
 #: Room round each piece in the frame, so a stroke on its edge is not cut.
 MARGIN = 6
+
+
+def _small(w: float, h: float, paint: Callable) -> Piece:
+    """A small piece, at the density of the hotel's furniture."""
+    return Piece((-MARGIN, -MARGIN, w + MARGIN, h + MARGIN), lambda c, k: paint(c, k, w, h))
+
+
+#: The cafe's loose furniture: each stands or hangs alone, so the room lays
+#: out as many as it wants.
+CAFE_FURNITURE: Dict[str, Piece] = {
+    "math_cafe_table": _small(44, 40, cafe_table),
+    "math_cafe_chair": _small(30, 58, cafe_chair),
+    "math_cafe_lamp": _small(34, 132, cafe_lamp),
+}
 
 
 def _frame_size(name: str) -> Tuple[int, int]:
@@ -612,6 +674,7 @@ def _actor(name: str) -> dict:
     }
 
 
-TARGETS = {name: {"render": _renderer(name), "actor_metadata": _actor(name)} for name in PIECES}
+TARGETS = {**{name: {"render": _renderer(name), "actor_metadata": _actor(name)} for name in PIECES},
+           **targets(CAFE_FURNITURE, PAL)}
 
 __all__ = ["COUNTER_H", "GALLERY_FLOOR", "MARGIN", "PIECES", "PLATFORM_FLOOR", "PX", "TARGETS"]
