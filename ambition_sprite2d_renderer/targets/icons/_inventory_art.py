@@ -159,6 +159,15 @@ def lantern():
             + line('M24 17 H40','#b7b1a8',1.6))
 
 
+def hanger():
+    # A little coat on a hanger: the box of costumes.
+    return (path('M32 13 V10 Q38 9 37 5 Q35 1 30 3','none',INK,4.4)+line('M32 13 V10 Q38 9 37 5 Q35 1 30 3','#c9d3da',2.2)
+            + path('M24 15 Q32 20 40 15 L57 25 51 39 44 35 V59 H20 V35 L13 39 7 25Z','#b3293d')
+            + path('M24 15 Q32 20 40 15 L36 27 32 22 28 27Z','#fbf1d8')
+            + line('M32 24 V58','#6f1526',1.8)
+            + oval(36.4,36,1.7,1.7,'#ffc933',w=1)+oval(36.4,45,1.7,1.7,'#ffc933',w=1))
+
+
 def bomb(faceted=False):
     body=('M32 17 48 25 54 39 46 53 29 58 13 48 10 31 19 21Z' if faceted else 'M32 17 C46 17 55 28 55 39 C55 52 45 60 31 59 C17 59 8 50 8 38 C8 26 18 17 32 17Z')
     return (path('M34 20 Q35 8 43 10 Q49 11 49 6','none',INK,5.4)+line('M34 20 Q35 8 43 10 Q49 11 49 6','#cfac68',2.7)
@@ -320,7 +329,7 @@ ART = {
     'stance_lunge': lambda: stance('lunge'), 'stance_crescent': lambda: stance('crescent'),
     'block': shield, 'projectile': lambda: bolt(32,32,-24), 'charge': charge, 'stomp': stomp,
     'interact': interact, 'map': map_art, 'radio': radio, 'health': cell,
-    'mana': lambda: cell(True), 'key': key, 'coin': coin, 'lantern': lantern,
+    'mana': lambda: cell(True), 'key': key, 'coin': coin, 'lantern': lantern, 'hanger': hanger,
     'shockwave': shockwave, 'volley': volley, 'beam': beam, 'vortex': vortex,
     'sentry': sentry, 'dive': dive, 'meteor': meteor, 'bomb': bomb,
     'gravity_grenade': gravity_grenade, 'mark_recall': recall, 'blink_crystal': crystal,
