@@ -73,7 +73,7 @@ BUTTON = color(93, 72, 45)
 # the character catalog. All distances here are in world pixels, not sheet
 # pixels. Stage Fred on the left and Theo on the right, at the same floor and
 # depth. The same authored rows also work when the whole scene is mirrored.
-AFFECTION_HEIGHTS = {FROG.name: 40., TOAD.name: 48.}
+AFFECTION_HEIGHTS = {FROG.name: 40., TOAD.name: 54.}
 AFFECTION_SPACING = 24.0
 AFFECTION_HAND_X = 12.2  # From Fred's feet towards Theo.
 AFFECTION_HAND_Y = -23.1  # Down is positive, relative to the floor.
@@ -727,7 +727,7 @@ def make_person(a: Amphibian):
         # Keep the clasp throughout the lean, contact and withdrawal.
         p=rest_toward_partner()
         p.update(hip=(.8+(.5 if a.stout else .9)*amount,
-                      .5+(8.0 if a.stout else .7)*amount),
+                      .5+(12.5 if a.stout else .7)*amount),
                  lean=11.+(14. if a.stout else 9.)*amount,
                  head=(.1,.3,-3.+11.*amount if a.stout else 3.-10.*amount),
                  eyes='happy' if closing else 'soft' if a.stout else 'open',

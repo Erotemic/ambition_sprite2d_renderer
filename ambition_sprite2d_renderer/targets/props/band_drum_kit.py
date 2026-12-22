@@ -22,7 +22,7 @@ from ...chargen.drawkit import Ctx
 from ...chargen.geometry import VIEW_BY_KEY
 from ...chargen.svgout import Canvas, Paint
 from ..characters import _art_cast_kit as K
-from ..characters._band_instruments import Strap, draw_guitar, draw_triangle
+from ..characters._band_instruments import WALNUT, Strap, draw_bass, draw_guitar, draw_triangle
 from .art_props import _publisher
 
 FRAME = (288, 208)
@@ -181,6 +181,7 @@ TARGETS: Dict[str, dict] = {
 }
 
 GUITAR_FRAME = (212, 76)
+BASS_FRAME = (260, 84)
 TRIANGLE_FRAME = (86, 92)
 
 
@@ -201,6 +202,15 @@ def _loose_guitar():
     return _paint_to_image(paint, GUITAR_FRAME)
 
 
+def _loose_bass():
+    canvas = Canvas(2, (56, 42))
+    ctx = Ctx(fig=None, view=VIEW_BY_KEY["front"], cv=canvas)
+    paint = Paint(canvas)
+    strap = Strap((0, 0, 0), (1, 0, 0), (0, 1, 0), (0.55, -0.35, 1))
+    draw_bass(ctx, paint, strap, 1.0, WALNUT)
+    return _paint_to_image(paint, BASS_FRAME)
+
+
 def _loose_triangle():
     paint = Paint(Canvas(3.4, (43, 5)))
     draw_triangle(paint, 0, 0, 1.0)
@@ -212,6 +222,8 @@ def _loose_triangle():
 TARGETS.update({
     "band_guitar": _publisher("band_guitar", "Electric Guitar", [("idle", 1, 1000)], GUITAR_FRAME,
                               lambda *_: _loose_guitar(), {}, "Pickup", ["instrument"]),
+    "band_bass": _publisher("band_bass", "Bass Guitar", [("idle", 1, 1000)], BASS_FRAME,
+                            lambda *_: _loose_bass(), {}, "Pickup", ["instrument"]),
     "band_triangle": _publisher("band_triangle", "Triangle", [("idle", 1, 1000)], TRIANGLE_FRAME,
                                 lambda *_: _loose_triangle(), {}, "Pickup", ["instrument"]),
 })

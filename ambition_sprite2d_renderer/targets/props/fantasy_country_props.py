@@ -4,13 +4,10 @@ from __future__ import annotations
 
 import math
 
-import numpy as np
-
 from ._botanical_art import rye_parts, sedge_parts
 from ._severable_art import draw_layers, layer_anchors
 from ._district_props import Piece, targets
 from ._finish import rod
-from ._flame import flames, glow
 from ._town_kit import box, scale
 from .castle_godwin import lettering
 
@@ -549,7 +546,7 @@ def interior_window(c, _):
     wood_board(c,1,106,91,115,WOOD_LIGHT)
 
 
-def cottage_hearth(c, _, t):
+def cottage_hearth(c, _):
     body=(129,103,79)
     for j in range(5, 12):
         y=2+j*14
@@ -561,32 +558,23 @@ def cottage_hearth(c, _, t):
     arch_blocks(c,78,121,57,53,11,161,body,"hearth",count=10)
     opening=[(37,160),(37,121),(44,98),(58,84),(79,77),(98,84),(114,104),(118,121),(118,160)]
     polygon(c,opening,(43,34,29))
-    # The firelight on the back of the hearth, then logs, fire and embers.
-    glow(c, 78, 146, 58, (236, 104, 40), 0.55, t)
-    soot = c.noise("soot", 7, 9, 3)
-    c.tone(c.mask(lambda p: p.poly(opening)) * soot, -0.22)
-    flames(c, [(58, 153, 34, 8, 0.3), (72, 153, 52, 10, 2.1), (88, 153, 43, 10, 4.0), (101, 153, 27, 7, 5.2)], t)
-    for pts, w, tone in (([(47, 150), (110, 157)], 7, (92, 58, 38)), ([(46, 158), (108, 149)], 7, (110, 70, 44)), ([(58, 158.5), (98, 158.5)], 6, (78, 48, 34))):
+    # Soot, coals and logs. The fire is the engine's (`data/ignition_looks.ron`).
+    back = c.mask(lambda p: p.poly(opening))
+    c.paint(back, c.ramp([(80, (30, 22, 20)), (130, (58, 34, 28)), (160, (112, 54, 34))]))
+    c.tone(back * c.noise("soot", 7, 9, 3), -0.22)
+    polygon(c, [(40, 161), (46, 155), (60, 158), (77, 155.5), (96, 158), (111, 155), (116, 161)], (84, 66, 60))
+    for i in range(26):
+        x, y = 46 + (i * 23) % 66, 157.4 + (i * 7) % 4 * 0.8
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x, y, 2.0, 1.3)), ((70, 52, 48), (236, 112, 46), (134, 60, 40))[i % 3])
+    for pts, w, tone in (([(47, 149), (110, 156)], 8, (100, 66, 44)), ([(46, 157), (108, 148)], 8, (120, 80, 52))):
         rod(c, pts, w, tone, ink=(34, 22, 20))
         (x0, y0), (x1, y1) = pts
-        for i in range(5):  # split bark, alight
-            u = 0.14 + i * 0.17
-            x, y = x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
-            heat = 0.55 + 0.35 * math.sin(math.tau * t + i * 1.9 + w)
-            c.put(c.mask(lambda p, x=x, y=y: p.line([(x, y + 1), (x + 5, y + 0.4 + (y1 - y0) / 14)], 1.3), blur=0.25), (255, 138, 50), heat)
-    flames(c, [(66, 158, 17, 4.6, 1.1), (83, 158, 22, 5.2, 3.3), (95, 157, 13, 3.8, 5.9)], t)
-    for i in range(6):  # sparks rise and go out
-        u = (t + i * 0.171) % 1.0
-        x = 58 + (i * 17) % 42 + 3 * math.sin(math.tau * (u + i * 0.3))
-        c.put(c.mask(lambda p, x=x, u=u: p.ellipse(x, 140 - 46 * u, 0.9 * (1 - u) + 0.3)), (255, 206, 120), (1 - u) * min(1, u * 8))
-    polygon(c, [(40, 161), (46, 156), (60, 159), (77, 156.5), (96, 159), (111, 156), (116, 161)], (92, 80, 74))
-    for i in range(16):
-        x = 48 + (i * 23) % 62
-        heat = 0.5 + 0.4 * math.sin(math.tau * t + i * 2.4)
-        c.put(c.mask(lambda p, x=x, i=i: p.ellipse(x, 158.4 + i % 3 * 0.7, 1.5, 0.8)), (255, 122, 44), heat)
-    # The fire's light on the inner faces of the arch.
-    ring = np.clip(c.soften(c.mask(lambda p: p.poly(opening)), 4) * 2 - c.mask(lambda p: p.poly(opening)) * 2, 0, 1)
-    c.put(ring * np.clip((c.y - 86) / 60, 0, 1) * (c.y < 160), (255, 150, 70), 0.30 + 0.05 * math.sin(math.tau * t))
+        for ex, ey in pts:
+            c.put(c.mask(lambda p, ex=ex, ey=ey: p.ellipse(ex, ey, 2.8, 4.2)), (206, 158, 104))
+            c.put(c.mask(lambda p, ex=ex, ey=ey: p.ring(ex, ey, 1.6, 0.6)), (150, 104, 66))
+        for i in range(6):
+            u = 0.1 + i * 0.14
+            c.put(c.mask(lambda p, u=u, i=i: p.line([(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - 1.6 + i % 3 * 1.4), (x0 + (x1 - x0) * (u + 0.09), y0 + (y1 - y0) * (u + 0.09) - 1.6 + i % 3 * 1.4)], 0.9)), (54, 34, 26), 0.8)
     wood_board(c,20,75,137,83,(109,70,41))
     stone_face(c,[(9,159),(145,159),(154,165),(151,172),(4,172),(1,166)],(151,122,94),"fire curb",bevel=2)
 
@@ -960,7 +948,7 @@ PIECES = {
     "fantasy_cooper_hoops": Piece((0, 0, 53, 40), cooper_hoops, px=2),
     "fantasy_textile_rack": Piece((0, 0, 192, 126), textile_rack, px=2),
     "fantasy_interior_window": Piece((0, 0, 92, 116), interior_window, px=2),
-    "fantasy_cottage_hearth": Piece((0, 0, 156, 172), cottage_hearth, px=2, frames=8, frame_ms=100),
+    "fantasy_cottage_hearth": Piece((0, 0, 156, 172), cottage_hearth, px=2),
     "fantasy_hearth_flue": Piece((0, 0, 46, 98), hearth_flue, px=2),
     "fantasy_shop_parts": Piece((0, 0, 328, 174), shop_parts, px=1.5),
     "fantasy_millstones": Piece((0, 0, 360, 246), millstones, px=1.5),
