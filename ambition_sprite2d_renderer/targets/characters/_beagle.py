@@ -96,7 +96,7 @@ def ear(x, y, sign):
 def skull(view):
     front = view == "front"
     side = view == "side"
-    art = ear(36, 19, 1) if front else ear(30, 19, 1) if not side else ""
+    art = "" if front or side else ear(30, 19, 1)
     art += path(
         "M-42 52 C-47 13 -24 -2 1 0 Q41 0 43 42 Q44 69 31 80 L-26 85 Q-44 74 -42 52Z",
         TAN,
@@ -125,7 +125,9 @@ def skull(view):
     art += path(
         "M-28 62 Q-15 80 4 82 L-3 83 L11 98 L-4 93 L-8 98 L-26 84Z", "#dfd6c5", "none"
     )
-    return art + ear(-35 if front else -27 if not side else -14, 17, -1)
+    if front:
+        return art + "".join(ear(sign * 37, 17, sign) for sign in (-1, 1))
+    return art + ear(-14 if side else -27, 17, -1)
 
 
 def eye(x, y, s, e, blink=False):
