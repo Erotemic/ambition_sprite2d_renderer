@@ -105,18 +105,22 @@ def skull(view):
         return art + oval(0, 40, 39, 39, BLACK) + ear(-34, 18, -1)
     if side:
         art += path(
-            "M29 14 Q42 23 43 42 Q45 48 70 49 C80 52 82 69 75 75 Q72 78 69 78 Q67 91 46 90 L36 106 L30 100 L17 113 L14 105 L0 108 L-18 80 Q3 63 24 59 Q43 55 29 14Z",
+            "M43 90 L36 106 L30 100 L17 113 L14 105 L0 108 L-18 80 Q3 63 24 59 Q43 55 23 6 Q40 15 43 42 Q47 47 66 50 Q74 54 73 63 Q73 71 69 75",
             WHITE,
         )
     else:
         art += path(
-            "M-39 59 Q-21 66 -9 53 C-3 41 -13 15 -5 2 Q0 1 6 2 C13 20 2 42 12 53 Q26 65 41 54 L40 73 L34 87 L27 84 L21 102 L14 97 L4 112 L-1 105 L-14 109 L-18 98 L-27 101 L-39 78Z"
+            "M-40 55 Q-22 65 -10 53 C-3 41 -13 15 -6 2 Q0 1 6 2 C13 15 3 41 10 53 Q22 65 40 55 L40 73 L34 87 L27 84 L21 102 L14 97 L4 112 L-1 105 L-14 109 L-18 98 L-27 101 L-39 78Z"
             if front
             else "M-36 62 Q-9 68 12 53 C23 41 7 19 6 2 L16 4 Q27 15 26 41 Q27 51 50 54 Q72 74 46 86 L39 99 L33 96 L24 110 L19 104 L5 113 L2 105 L-10 108 L-13 98 L-23 98Z",
             WHITE,
         )
     art += path(
-        "M-29 61 Q-11 60 0 52 Q24 66 34 58 L35 76 L18 95 L-15 90Z", WHITE, "none"
+        "M-30 60 Q0 47 30 60 L30 76 L0 93 L-30 76Z"
+        if front
+        else "M-29 61 Q-11 60 0 52 Q24 66 34 58 L35 76 L18 95 L-15 90Z",
+        WHITE,
+        "none",
     )
     art += path(
         "M-28 62 Q-15 80 4 82 L-3 83 L11 98 L-4 93 L-8 98 L-26 84Z", "#dfd6c5", "none"
@@ -147,7 +151,22 @@ def brow(x, y, s, e):
     return f'<g transform="translate({x} {y - 16 - 7 * e.brow_raise}) scale({s} 1) rotate({-tilt})">{art}</g>'
 
 
-def muzzle(x):
+def front_muzzle():
+    art = path(
+        "M0 75 C-11 81 -28 77 -28 70 Q-28 56 0 52 Q28 56 28 70 C28 77 11 81 0 75Z",
+        WHITE,
+        "#774738",
+        1.8,
+    )
+    for sign in (-1, 1):
+        for x, y in ((20, 66), (14, 69), (18, 72)):
+            art += oval(sign * x, y, 1.25, 1.25, "#a26b53")
+    art += path("M-14 54 C-14 45 14 45 14 54 Q12 65 0 68 Q-12 65 -14 54Z", "#221e25")
+    art += oval(-3, 52, 6, 2.4, "#736777")
+    return art + path("M0 68 V75", "none")
+
+
+def oblique_muzzle():
     art = path(
         "M-31 12 Q-33 -1 -12 -6 Q-2 -12 10 -7 Q28 -6 27 10 Q23 20 3 15 Q-18 22 -31 12",
         WHITE,
@@ -158,37 +177,46 @@ def muzzle(x):
         art += oval(a, b, 1.25, 1.25, "#a26b53")
     art += path("M-13 -6 C-13 -15 15 -16 15 -6 Q14 5 2 8 Q-9 6 -13 -6Z", "#221e25")
     art += oval(-3, -8, 6, 2.4, "#736777") + path("M2 8 V15", "none")
-    return f'<g transform="translate({x} 60)">{art}</g>'
+    return f'<g transform="translate(26 60)">{art}</g>'
 
 
 def profile_muzzle():
-    art = path("M64 49 C66 42 85 41 86 49 Q87 58 78 64 C70 64 63 56 64 49Z", "#221e25")
-    art += path("M68 49 Q71 45 80 47 Q79 50 68 49Z", "#827681", "none")
-    art += path("M71 56 Q70 51 78 52 Q74 53 74 57Z", "#08070c", "none")
-    for x, y in ((48, 63), (56, 66), (49, 70)):
-        art += oval(x, y, 1.4, 1.4, "#a26b53")
+    # Only the near whisker pad is visible in profile.
+    art = path(
+        "M32 70 Q31 57 59 53",
+        "none",
+        "#774738",
+        1.8,
+    )
+    for x, y in ((43, 65), (50, 68), (45, 70)):
+        art += oval(x, y, 1.25, 1.25, "#a26b53")
+    art += path("M57 54 C57 46 79 43 81 51 Q83 60 71 67 Q60 65 57 54Z", "#221e25")
+    art += oval(67, 51, 5.5, 2.4, "#736777")
+    art += path("M72 65 Q73 71 69 75", "none")
     return art
 
 
 def profile_mouth(e):
-    corner = 32 - 6 * e.wide + 17 * e.round
-    y = 74 - 8 * e.smile
-    lip = f"M{corner} {y} Q{corner + 9} 81 69 78"
+    corner = 41 - 5 * e.wide + 12 * e.round
+    y = 76 - 4 * e.smile
+    pad = path(f"M32 70 Q32 {y} {corner} {y}", "none", "#774738", 1.8)
+    lip = f"M{corner} {y} Q55 81 69 75"
+    chin = path(f"M69 75 Q67 {88 + 12 * e.open} 43 90", WHITE)
     if e.open <= 0.13:
-        return path(lip, "none", INK, 2.6)
-    chin = path(f"M69 78 Q68 {92 + 9 * e.open} 46 90", WHITE)
-    jaw = 83 + 22 * e.open
-    return (
-        chin
-        + path(lip + f" Q{corner + 14} {jaw} {corner} {y}Z", "#571f2b", INK, 2.4)
-        + oval(
-            (corner + 69) / 2,
-            78.5 + 6 * e.open,
-            (69 - corner) * 0.19,
-            2.4 * e.open,
+        return chin + pad + path(lip, "none", INK, 2.6)
+    depth = 18 * e.open
+    opening = path(lip + f" Q55 {81 + depth} {corner} {y}Z", "#571f2b", INK, 2.4)
+    # Both lip curves have the same horizontal coordinates.
+    tongue = ""
+    if depth > 7:
+        tongue = oval(
+            (corner + 2 * 55 + 69) / 4,
+            (y + 2 * 81 + 75) / 4 + 0.30 * depth,
+            (69 - corner) * 0.18,
+            0.11 * depth,
             "#ed8276",
         )
-    )
+    return chin + pad + opening + tongue
 
 
 def mouth(x, e):
@@ -228,9 +256,9 @@ def head_parts(ctx, parts, joints):
         add("muzzle", 54.5, profile_muzzle())
         draw_mouth = profile_mouth
     else:
-        nose = 0 if view == "front" else 26
-        add("muzzle", 54.5, muzzle(nose))
-        draw_mouth = partial(mouth, nose)
+        front = view == "front"
+        add("muzzle", 54.5, front_muzzle() if front else oblique_muzzle())
+        draw_mouth = partial(mouth, 0 if front else 26)
     for name, e in face.FACES.items():
         add(
             face.eyes_part(name),
