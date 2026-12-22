@@ -168,6 +168,13 @@ def hanger():
             + oval(36.4,36,1.7,1.7,'#ffc933',w=1)+oval(36.4,45,1.7,1.7,'#ffc933',w=1))
 
 
+def portal_edge():
+    # A blade that comes out of a blue portal and goes on through an orange one.
+    return (oval(17,45,8,14,'#123a63','#3fb4ff',4) + oval(48,17,7,12,'#5a2c08','#ff9a35',4)
+            + path('M21 40 L44 13 L51 11 L50 18 L27 46Z',STEEL) + line('M25 42 L48 14','#ffffff',1.6)
+            + outlined('M16 36 L31 50','#c98f3c',3.4))
+
+
 def powers():
     # A lit core in a rising aura: the box of powers that work together.
     return (path('M32 3 Q36 13 44 13 Q43 19 53 22 Q49 29 57 38 Q50 41 50 50 Q42 50 38 60 Q32 55 26 60 Q22 50 14 50 Q14 41 7 38 Q15 29 11 22 Q21 19 20 13 Q28 13 32 3Z','#ffb52e',INK,2.4)
@@ -337,7 +344,7 @@ ART = {
     'stance_lunge': lambda: stance('lunge'), 'stance_crescent': lambda: stance('crescent'),
     'block': shield, 'projectile': lambda: bolt(32,32,-24), 'charge': charge, 'stomp': stomp,
     'interact': interact, 'map': map_art, 'radio': radio, 'health': cell,
-    'mana': lambda: cell(True), 'key': key, 'coin': coin, 'lantern': lantern, 'hanger': hanger, 'powers': powers,
+    'mana': lambda: cell(True), 'key': key, 'coin': coin, 'lantern': lantern, 'hanger': hanger, 'powers': powers, 'portal_edge': portal_edge,
     'shockwave': shockwave, 'volley': volley, 'beam': beam, 'vortex': vortex,
     'sentry': sentry, 'dive': dive, 'meteor': meteor, 'bomb': bomb,
     'gravity_grenade': gravity_grenade, 'mark_recall': recall, 'blink_crystal': crystal,
