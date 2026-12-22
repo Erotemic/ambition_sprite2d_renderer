@@ -323,6 +323,10 @@ def build() -> dict:
     for group, _label, name, bone, z in LAYERS:
         if name in known and bone != "jaw":
             part = copy.deepcopy(known[name])
+            if part["bone"] != bone:
+                # The part is pinned to another bone than the companion dog's:
+                # it turns about that bone's joint, or it is drawn away from it.
+                part["pivot"] = list(known[bone]["pivot"])
         else:
             pivot = list(JAW_HINGE) if bone == "jaw" else list(HEAD_PIVOT)
             part = {"name": name, "bone": bone, "kind": "sprite", "include": [group], "pivot": pivot, "rest_angle": 0}

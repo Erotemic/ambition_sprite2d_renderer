@@ -137,6 +137,10 @@ def build() -> dict:
     for group, _label, name, bone, z in LAYERS:
         if name in known and bone != "jaw":
             part = copy.deepcopy(known[name])
+            if part["bone"] != bone:
+                # The part is pinned to another bone than the companion dog's:
+                # it turns about that bone's joint, or it is drawn away from it.
+                part["pivot"] = list(known[bone]["pivot"])
         elif bone in known and bone != "jaw":
             # A part of the wolf's own (its ghost fire) turns with its bone's part.
             part = {"name": name, "bone": bone, "kind": "sprite", "pivot": list(known[bone]["pivot"]), "rest_angle": 0}
