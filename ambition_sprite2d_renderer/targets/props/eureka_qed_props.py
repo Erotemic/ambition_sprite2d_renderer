@@ -20,8 +20,9 @@ walk lines that the room places:
 - `qed_studio`: the set. The painted backdrop of Eureka and its tether
   behind the anchor desk (y 584, x 780..960), two pedestal cameras with
   teleprompters, the lighting grid and its lamps, the ON AIR light, and the
-  demonstration area: a Van de Graaff generator, the lab bench (y 592, x
-  1320..1520) and a board that says what one horsepower is.
+  demonstration area: a Van de Graaff generator, a board that says
+  what one horsepower is, and the corner of the house band, Quine: a rug and a
+  chalkboard with a program that prints itself.
 - `qed_production`: the monitor wall and its service walk, the vision mixer
   (y 600, x 1700..1940), and the weather centre's green wall.
 
@@ -52,7 +53,10 @@ COUCH = (440, 560, 608)
 ANCHOR_DESK = (780, 960, 584)
 GRID = (600, 1580, 340)
 PRODUCTION_WALK = (1616, 2000, 400)
-BENCH = (1320, 1520, 592)
+#: The Van de Graaff generator's middle, the band's chalkboard and its rug.
+GENERATOR = 1552
+QUINE_BOARD = (1226, 368, 1466, 492)
+BAND_RUG = (1204, 1500)
 CONSOLE = (1700, 1940, 600)
 PARTITION = 1600
 
@@ -125,6 +129,36 @@ def label(c, text, cx, y, height, colour=PAPER, max_width=None, width=0.8):
     if max_width is not None:
         height = min(height, max_width / max(1, 0.9*len(text)-1.4/6))
     letters(c, text, cx, y, height, colour, width=width, centre=True)
+
+
+#: A Python program whose output is its own two lines.
+SELF_PRINTING = (r"s = 's = %r\nprint(s %% s)'", "print(s % s)")
+
+#: The code hand's glyphs, on the lettering's 4 by 6 unit cell.
+CODE_GLYPHS = {
+    "s": [[(3.3, 2.3), (1.4, 2.0), (0.7, 2.9), (3.1, 4.4), (2.6, 5.8), (0.6, 5.7)]],
+    "p": [[(0.8, 2.1), (0.8, 7.4)], [(0.8, 2.5), (2.4, 2.0), (3.3, 3.1), (3.2, 5.0), (2.2, 5.9), (0.8, 5.4)]],
+    "r": [[(0.9, 2.1), (0.9, 6.0)], [(0.9, 3.2), (2.0, 2.1), (3.2, 2.4)]],
+    "i": [[(2.0, 2.2), (2.0, 6.0)], [(2.0, 0.6), (2.0, 0.9)]],
+    "n": [[(0.8, 2.1), (0.8, 6.0)], [(0.8, 3.0), (2.0, 2.1), (3.1, 2.8), (3.1, 6.0)]],
+    "t": [[(1.8, 0.7), (1.8, 5.2), (2.5, 6.0), (3.3, 5.7)], [(0.7, 2.2), (3.2, 2.2)]],
+    "(": [[(2.7, 0.0), (1.5, 1.6), (1.5, 4.8), (2.7, 6.6)]],
+    ")": [[(1.3, 0.0), (2.5, 1.6), (2.5, 4.8), (1.3, 6.6)]],
+    "%": [[(3.3, 0.3), (0.7, 6.0)], [(0.6, 0.5), (1.5, 0.5), (1.5, 1.8), (0.6, 1.8), (0.6, 0.5)],
+          [(2.5, 4.5), (3.4, 4.5), (3.4, 5.8), (2.5, 5.8), (2.5, 4.5)]],
+    "\\": [[(0.8, 0.0), (3.2, 6.4)]],
+    "'": [[(2.0, 0.0), (2.0, 1.7)]],
+    "=": [[(0.6, 2.9), (3.4, 2.9)], [(0.6, 4.6), (3.4, 4.6)]],
+    " ": [],
+}
+
+
+def chalk_code(c, text, x, y, height, colour):
+    """`text` in lower case chalk from `x`: a glyph it has no strokes for is an error."""
+    unit = height / 6.0
+    lines = [[(x + (i * 5.05 + px) * unit, y + py * unit) for px, py in path]
+             for i, ch in enumerate(text) for path in CODE_GLYPHS[ch]]
+    c.put(c.mask(lambda p: [p.line(run, unit * 0.75) for run in lines]), colour)
 
 
 def screws(c, pts, r=1.4):
@@ -463,15 +497,6 @@ def van_de_graaff(c,x,g):
     stroke(c,[(x+30,g-166),(x+40,g-164),(x+45,g-172)],.7,(193,225,250))
 
 
-def flask(c,x,y,col):
-    pts=[(x-4,y-28),(x+4,y-28),(x+4,y-17),(x+12,y-4),(x+11,y),(x-11,y),(x-12,y-4),(x-4,y-17)]
-    poly(c,pts,(104,151,169)); poly(c,[(x-2.5,y-26),(x+2.5,y-26),(x+2.5,y-17),(x+10,y-4),(x+9,y-1),(x-9,y-1),(x-10,y-4),(x-2.5,y-17)],(200,224,228))
-    poly(c,[(x-7,y-9),(x+7,y-9),(x+10,y-3),(x+9,y-1),(x-9,y-1),(x-10,y-3)],col)
-    rect(c,x-5,y-29,x+5,y-27,CHROME_DARK)
-    stroke(c,[(x-4,y-16),(x-9,y-5)],1.0,PAPER)
-    for yy in (y-13,y-9,y-5): stroke(c,[(x+1,yy),(x+4,yy)],.7,(89,124,140))
-
-
 def studio(c,k):
     x0,x1=PARTITION_STUDIO,PARTITION
     rect(c,x0,CEILING,x1,FLOOR,(40,45,56))
@@ -529,33 +554,19 @@ def studio(c,k):
     camera(c,670,1); camera(c,1180,-1)
     # Demonstration equipment and safety zone.
     c.put(c.mask(lambda p:[p.rect(x,FLOOR-3,x+12,FLOOR-1) for x in range(1220,1580,20)]),MUSTARD)
-    van_de_graaff(c,1262,FLOOR)
-    bx0,by0=1330,420
-    panel(c,bx0-4,by0-4,bx0+184,by0+104,(42,65,58),OAK_LIGHT,r=2,edge=4)
-    rect(c,bx0,by0+96,bx0+180,by0+100,OAK_DARK)
-    label(c,"1 HP = 746 W",bx0+90,by0+12,14,PAPER,168)
-    label(c,"F = MA",bx0+90,by0+38,12,PAPER,160)
-    # An actual force/acceleration diagram (no invented numerical values).
-    stroke(c,[(bx0+20,by0+65),(bx0+20,by0+87),(bx0+76,by0+87)],1.2,PAPER)
-    stroke(c,[(bx0+24,by0+83),(bx0+68,by0+67)],1.6,GOLD)
-    rect(c,bx0+111,by0+72,bx0+135,by0+87,(120,151,142))
-    stroke(c,[(bx0+135,by0+79),(bx0+161,by0+79)],1.8,PAPER); poly(c,[(bx0+162,by0+79),(bx0+154,by0+75),(bx0+154,by0+83)],PAPER)
-    label(c,"F",bx0+151,by0+65,7,PAPER)
-    b0,b1,by=BENCH
-    rect(c,b0,by,b1,FLOOR,DARK); rect(c,b0+3,by+5,b1-3,FLOOR-2,METAL)
-    rect(c,b0-4,by,b1+4,by+6,DARK); rect(c,b0-3,by+1,b1+3,by+3,CHROME_DARK)
-    for x in (b0+8,b0+74,b0+140):
-        panel(c,x,by+13,min(x+54,b1-5),FLOOR-5,(96,113,123),METAL_LT,r=2,edge=1.6)
-        rect(c,x+18,by+17,x+36,by+19,DARK)
-    for fx,col in ((b0+30,(76,178,130)),(b0+70,(209,94,136)),(b0+150,(94,155,218))): flask(c,fx,by,col)
-    # Newton's cradle: visible suspension threads terminate at each sphere.
-    nx=b0+108
-    stroke(c,[(nx-17,by),(nx-17,by-30),(nx+17,by-30),(nx+17,by)],2.4,METAL_LT)
-    rect(c,nx-20,by-2,nx+20,by,DARK)
-    for i in range(5):
-        x=nx-10+i*5
-        stroke(c,[(x,by-29),(x,by-8)],.7,CHROME_DARK)
-        oval(c,x,by-7,2.5,2.5,CHROME_DARK); oval(c,x-.5,by-7.7,1.6,1.6,CHROME)
+    van_de_graaff(c,GENERATOR,FLOOR)
+    panel(c,1478,372,1590,440,(42,65,58),OAK_LIGHT,r=2,edge=4)
+    label(c,"1 HP = 746 W",1534,384,11,PAPER,96)
+    label(c,"F = MA",1534,408,10,PAPER,90)
+    # The house band's corner: a program that prints itself, a rug under the kit.
+    bx0,by0,bx1,by1=QUINE_BOARD
+    panel(c,bx0,by0,bx1,by1,(42,65,58),OAK_LIGHT,r=2,edge=4)
+    label(c,"QUINE",(bx0+bx1)/2,by0+14,38,PAPER,220,width=1.0)
+    for i,line in enumerate(SELF_PRINTING):
+        chalk_code(c,line,bx0+13,by0+72+20*i,9.6,GOLD if i else PAPER)
+    rect(c,bx0+10,by1-7,bx1-10,by1-4,OAK_DARK)
+    r0,r1=BAND_RUG
+    rect(c,r0,FLOOR-5,r1,FLOOR,BURGUNDY_DARK); rect(c,r0,FLOOR-5,r1,FLOOR-3.5,BRASS)
     rect(c,x0,FLOOR-2,x1,FLOOR,(30,33,40))
 
 

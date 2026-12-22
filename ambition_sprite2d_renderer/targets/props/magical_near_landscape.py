@@ -241,19 +241,40 @@ def cave_outcrop(c,variant):
 
 
 def dell_step(c,variant):
-    """Natural rock piers. The flat tops match the existing 60/72 unit ledges."""
+    """Piers of stacked rock, moss on their ledges. The flat tops match the
+    room's 60/72 unit ledges; no course is wider than the one under it, so
+    that no pier has a cap on a stalk."""
     w,h=c.size;base=h-10;span=60 if variant==0 else 72;cx=w/2;top=10
-    left=cx-span/2;right=cx+span/2
-    pts=[(left,top),(right,top),(right+4,top+21),(right-5,top+45),
-         (right-1,base*.75),(right+8,base),(left-9,base),(left+4,base*.70),(left-4,top+25)]
-    c.poly(pts,'#8a90a1','#4e647c',1.4)
-    c.poly([(left,top),(cx-7,top),(cx+7,base),(left-9,base),(left+4,base*.70),(left-4,top+25)],'#b4b7bb',None)
-    for i in range(1,5):
-        yy=top+i*(base-top)/6
-        c.line([(left+4,yy),(cx-5,yy+3),(right-5,yy-5)],'#777b9b',1.5)
-    c.line([(left+1,top),(right-1,top)],'#c9e0ad',3)
-    for x in (left+5,right-8):
-        c.line([(x,top+7),(x+2,top+17),(x+5,top+22)],'#7cae8d',2)
+    rng=Random(6900+variant);n=4 if variant==0 else 6
+    ys=[top+(base-top)*((i/n)**.94) for i in range(n+1)]
+    tones=('#a79cc0','#9a93b8','#b1a3c2','#9490b4','#a99bbd','#9d97ba')
+    grow=(w-16-span)/2-1
+    for i in reversed(range(n)):
+        y0,y1=ys[i],ys[i+1];half=span/2+grow*((i+.4)/n if i else 0);foot=min(half+2.5,span/2+grow)
+        dx=0 if i in (0,n-1) else rng.uniform(-1.5,1.5)
+        l,r=cx-half+dx,cx+half+dx;col=tones[(i+variant)%6]
+        pts=[(l+(0 if i==0 else 3),y0),(r-(0 if i==0 else 3),y0),(r+1,y0+(y1-y0)*.3),(cx+foot+dx,y1-4),(cx+foot+dx-4,y1+1),(cx-foot+dx+5,y1+1),(cx-foot+dx,y1-5),(l-1,y0+(y1-y0)*.35)]
+        c.poly(pts,col,'#5d5680',1.5)
+        # The lit face, a chipped seam down it, and the shade at its foot.
+        c.poly([(l+3,y0+2),(cx+rng.uniform(4,12),y0+2),(cx+rng.uniform(-4,5),y1-5),(l+4,y1-6)],tint(col,LIGHT,.30),None)
+        c.poly([(cx-foot+dx+5,y1),(cx+foot+dx-4,y1),(cx+foot+dx-1,y1-5),(cx-foot+dx+2,y1-4)],'#756c98',None)
+        for _ in range(2):
+            x=rng.uniform(l+10,r-12);y=rng.uniform(y0+9,max(y0+10,y1-11))
+            c.line([(x,y),(x+4,y+3),(x+3,y+7)],'#776e9b',1.2)
+            c.line([(x+7,y+1),(x+11,y+1)],tint(col,LIGHT,.55),1.1)
+    # Moss hangs from each ledge, longest at the walk.
+    for i in range(n):
+        y=ys[i];half=span/2+grow*((i+.4)/n if i else 0)-1
+        ends=(-half,half) if i==0 else ((-half,-half*.35) if i%2 else (half*.3,half))
+        a,b=cx+ends[0],cx+ends[1];m=max(3,int((b-a)/7))
+        hang=[(a+(b-a)*k/m,y+(3 if k%2 else rng.uniform(6,11 if i==0 else 8))) for k in range(m+1)]
+        c.poly([(a,y),(b,y)]+hang[::-1],'#5da58b',None)
+        c.line([(a,y+.6),(b,y+.6)],'#c9ecb4',2.4)
+    for i,side in ((1,-1),(2,1),(n-1,-1)):
+        x=cx+side*(span/2+grow*(i+.4)/n-9);y=ys[i]
+        for k,(dx,dy) in enumerate(((-5,-5),(1,-9),(6,-4))):
+            c.line([(x+dx*.4,y+1),(x+dx,y+dy)],'#4f967f',1.3)
+            blossom(c,x+dx,y+dy,3.6,FLOWERS[(i+k+variant)%5],1)
 
 
 GROUPS=(

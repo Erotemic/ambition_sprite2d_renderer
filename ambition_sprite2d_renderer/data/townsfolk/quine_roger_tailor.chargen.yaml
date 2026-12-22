@@ -1,0 +1,56 @@
+schema: ambition-chargen-v1
+name: Roger Tailor Series
+base: average_male
+seed: 1949
+family: crew_tailored
+body:
+  height_cm: 177
+  age: 0.4
+  head: 0.166
+  shoulders: 1.08
+  arms: 1.02
+  limb_definition: 1.1
+  rest_hand_style: graceful
+  open_hand_roll: natural
+face:
+  construction: smooth
+  surface_model: calibrated_v2
+  nose_ink_weight: 1.4
+  mouth_ink_weight: 1.6
+  contour_detail: 0.7
+  eye_shape: round
+  eye_size: 1.12
+  brow: straight
+  brow_weight: 1.9
+  nose: straight
+  nose_size: 0.9
+  mouth: smirk
+  lips: 0.8
+  jaw: square
+  head_width: 0.94
+  chin: 1.1
+  cheekbones: 0.6
+  facial_length: 0.94
+hair:
+  style: long
+  facial: none
+palette:
+  skin: '#efc3a0'
+  hair: '#e6bf62'
+outfit:
+  top: 'shirt'
+  sleeves: 'rolled'
+  neckline: 'collar'
+  top_color: '#bfe0dc'
+  outer: 'vest'
+  outer_color: '#5a3a86'
+  bottom: 'trousers'
+  bottom_color: '#3c4150'
+  shoes: 'shoes'
+  hat: 'none'
+  accessories: [belt, round_glasses]
+game:
+  character_id: npc_quine_roger_tailor
+  description: The drummer of Quine and a tailor. Each fill adds a term and fits a little closer.
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up, band_drums]
+  gear: [tape_measure, waistcoat_pins, band_sticks]

@@ -44,7 +44,10 @@ def camp(c, k):
     c.put(dome * (c.y <= G) * c.mask(lambda p: [p.line([(kx - 70 + i * 3, G - 6 - i * 13), (kx + 70 - i * 3, G - 6 - i * 13)], 1.2) for i in range(5)]), EARTH_DARK, 0.7)
     mouth = c.mask(lambda p: (p.ellipse(kx - 20, G - 16, 16, 16), p.rect(kx - 36, G - 16, kx - 4, G)))
     c.put(mouth, (40, 20, 14))
-    c.put(c.mask(lambda p: p.ellipse(kx - 20, G - 8, 11, 7)), EMBER)
+    # A bed of coals. The fires here and under the kettle are the engine's
+    # (`data/ignition_looks.ron`, `forest_kiln_camp`).
+    c.put(c.mask(lambda p: [p.ellipse(kx - 31 + i * 2.8, G - 2.6 - (i * 5 % 3) * 0.9, 2.3, 1.7) for i in range(9)]), (92, 44, 32))
+    c.put(c.mask(lambda p: [p.ellipse(kx - 30 + i * 4.2, G - 3.4, 1.7, 1.1) for i in range(6)]), EMBER)
     c.light(c.mask(lambda p: p.ellipse(kx - 20, G - 10, 40, 24), blur=10), EMBER, 0.35)
     vents = [(kx - 40, G - 52), (kx + 6, G - 74), (kx + 44, G - 50)]
     c.put(c.mask(lambda p: [p.ellipse(x, y, 5, 3) for x, y in vents]), (36, 26, 20))
@@ -73,7 +76,8 @@ def camp(c, k):
     fx = lx0 + 30
     c.put(c.mask(lambda p: (p.line([(fx - 12, G), (fx, G - 30)], 2), p.line([(fx + 12, G), (fx, G - 30)], 2), p.line([(fx, G - 30), (fx, G - 22)], 1))), TIMBER)
     c.put(c.mask(lambda p: (p.ellipse(fx, G - 14, 8, 7), p.rect(fx - 3, G - 23, fx + 3, G - 20))), (50, 48, 52))
-    c.put(c.mask(lambda p: [p.poly([(fx + dx - 3, G), (fx + dx, G - 7 - abs(dx)), (fx + dx + 3, G)]) for dx in (-4, 0, 4)]), EMBER)
+    c.put(c.mask(lambda p: (p.line([(fx - 8, G - 1), (fx + 8, G - 3)], 2.2), p.line([(fx - 8, G - 3), (fx + 8, G - 1)], 2.2))), (84, 54, 38))
+    c.put(c.mask(lambda p: [p.ellipse(fx + dx, G - 1, 1.6, 0.9) for dx in (-4, 0, 4)]), EMBER)
     # Bales of charcoal in straw by the lean-to, tied twice.
     for x, y in ((694, G), (722, G), (708, G - 22)):
         bale = c.mask(lambda p: (p.ellipse(x, y - 11, 13, 11), p.rect(x - 13, y - 11, x + 13, y)))

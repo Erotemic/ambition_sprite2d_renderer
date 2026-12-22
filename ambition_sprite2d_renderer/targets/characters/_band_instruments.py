@@ -158,13 +158,21 @@ def guitar_parts(ctx: Ctx, color: str = "#c8323c") -> List[Part]:
     return [Part("band_guitar", "torso", _z(ctx), pt.els, "Electric Guitar (on its strap)", opacity="prop.guitar", opacity_default=0)]
 
 
+#: The oiled wood of the bass at the Drover's Rest.
+WALNUT = "#8a5630"
+
+
+def draw_bass(ctx: Ctx, pt, s: Strap, k: float, color: str = "#2f5d8a") -> None:
+    _strung(ctx, pt, s, k, body=BASS_BODY, body_color=color, neck_to=78.0, head_len=18.0,
+            strings=4, scale_from=-17.0, guard="#1f1c22")
+
+
 def bass_parts(ctx: Ctx, color: str = "#2f5d8a") -> List[Part]:
-    """The bass: a long-necked blue body with a black guard, four strings."""
+    """The bass: a long-necked body with a black guard, four strings."""
     fig = ctx.fig
     s = strap(fig, rise=22.0, drop=3.0)
     pt = ctx.new()
-    _strung(ctx, pt, s, fig.k, body=BASS_BODY, body_color=color, neck_to=78.0, head_len=18.0, strings=4, scale_from=-17.0,
-            guard="#1f1c22")
+    draw_bass(ctx, pt, s, fig.k, color)
     _strap_line(ctx, pt, fig, s)
     return [Part("band_bass", "torso", _z(ctx), pt.els, "Bass Guitar (on its strap)", opacity="prop.bass", opacity_default=0)]
 
@@ -374,11 +382,11 @@ def band_clips(fig, extras: Dict[str, float]) -> Dict[str, Clip]:
         chord = 0.5 + 0.5 * math.cos(t * math.tau * 4.0)
         answer = 0.5 + 0.5 * math.cos(t * math.tau * 2.0 + 0.9)
         run = math.sin(t * math.tau)
-        rh = kit.hand("right", 0.46 + 0.06 * run, 0.49 + 0.06 * chord, 0.12)
-        lh = kit.hand("left", 0.49 - 0.05 * run, 0.49 + 0.04 * answer, 0.19)
+        rh = kit.hand("right", 0.46 + 0.06 * run, 0.42 + 0.05 * chord, 0.12)
+        lh = kit.hand("left", 0.49 - 0.05 * run, 0.42 + 0.04 * answer, 0.19)
         keys.append((t, kit.sitting(rh=rh, lh=lh, lean=10 + 2 * chord, head=(6 + 3 * run, 0), face="happy")))
     keys.append((1.0, keys[0][1]))
-    out["band_piano"] = Clip("band_piano", 16, 85, True, keys, "front_3q", "band")
+    out["band_piano"] = Clip("band_piano", 16, 85, True, keys, "side", "band")
 
     # The triangle: held up at the chest on its loop, the beater ticking it
     # twice a bar, a happy bob between.

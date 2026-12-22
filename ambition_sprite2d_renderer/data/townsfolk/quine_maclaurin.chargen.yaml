@@ -1,0 +1,60 @@
+schema: ambition-chargen-v1
+name: Maclaurin
+base: broad_male
+seed: 1698
+family: crew_tailored
+body:
+  height_cm: 166
+  age: 0.8
+  head: 0.172
+  belly: 0.45
+  limb_definition: 1.1
+  rest_hand_style: graceful
+  open_hand_roll: natural
+face:
+  construction: smooth
+  surface_model: calibrated_v2
+  expression_profile: strangecharm
+  nose_ink_weight: 1.4
+  mouth_ink_weight: 1.7
+  contour_detail: 1.0
+  grin_definition: 1.0
+  brow_acting: 1.3
+  mouth_acting: 1.5
+  relief: 1.0
+  eye_shape: round
+  eye_size: 0.85
+  brow: heavy
+  brow_weight: 1.9
+  nose: broad
+  nose_size: 1.25
+  nose_blush: 0.9
+  mouth: frown
+  lips: 0.6
+  jaw: round
+  jaw_width: 1.12
+  head_width: 1.02
+  facial_length: 0.95
+  chin: 0.95
+hair:
+  style: balding
+  facial: mustache
+palette:
+  skin: '#dca98a'
+  hair: '#b9b3a8'
+outfit:
+  top: 'sweater'
+  sleeves: 'rolled'
+  neckline: 'crew'
+  top_color: '#3d5a4c'
+  outer: 'none'
+  bottom: 'trousers'
+  bottom_color: '#4a4238'
+  shoes: 'boots'
+  hat: 'flat_cap'
+  accessories: [belt]
+game:
+  character_id: npc_quine_maclaurin
+  description: The drum technician of Quine. Does fittings at zero and nowhere else.
+  extra_rows: []
+  gear: [jersey_zero, floor_tape]

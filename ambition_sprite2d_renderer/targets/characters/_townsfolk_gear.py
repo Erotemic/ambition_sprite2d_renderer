@@ -17,7 +17,7 @@ import math
 from dataclasses import replace
 from typing import Callable, Dict, List, Sequence, Tuple
 
-from ._band_instruments import guitar_parts, sticks_parts, triangle_parts
+from ._band_instruments import WALNUT, bass_parts, guitar_parts, sticks_parts, triangle_parts
 from ...chargen.draw import ITEM_REST_ANGLE, grip_point
 from ...chargen.drawkit import Ctx, Part, shaded_region, surface_line, visible
 from ...chargen.geometry import Loft, RingKey
@@ -28,6 +28,7 @@ from . import _gnome_gear as _gnome
 from . import _fantasy_gear as _fantasy
 from . import _authority_leadership as _leadership
 from . import _authority_gear as _authority
+from . import _quine_gear as _quine
 
 Point = Tuple[float, float]
 
@@ -333,9 +334,14 @@ def band_guitar(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
     return guitar_parts(ctx)
 
 
+def band_bass(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
+    return bass_parts(ctx, WALNUT)
+
+
 #: Each name a resident's ``game.gear`` may list.
 GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "laser_sword": laser_sword,
+    "band_bass": band_bass,
     "band_guitar": band_guitar,
     "band_sticks": sticks_parts,
     "band_triangle": triangle_parts,
@@ -348,6 +354,7 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     **_fantasy.GEAR,
     **_leadership.GEAR,
     **_authority.GEAR,
+    **_quine.GEAR,
     "wizard_hat": wizard_hat,
     "chef_toque": chef_toque,
     "apron_spoon": apron_spoon,
@@ -358,6 +365,11 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "poncho": _western.poncho,
     "gun_belt": _western.gun_belt,
 }
+
+
+#: Each name a resident's ``game.head`` may give: a head drawn in place of
+#: the generated one.
+HEADS = _quine.HEADS
 
 
 def gear_parts(names: Sequence[str]) -> List[Callable[[Ctx, Dict[str, float]], List[Part]]]:
