@@ -1,5 +1,7 @@
 """Draw Charlie's coat and face on the CharacterGen rig."""
 
+from functools import partial
+
 from ...chargen import face
 from ...chargen.drawkit import Part
 from ...chargen.garment import fitted_top
@@ -103,7 +105,7 @@ def skull(view):
         return art + oval(0, 40, 39, 39, BLACK) + ear(-34, 18, -1)
     if side:
         art += path(
-            "M29 14 Q42 23 43 42 L66 54 Q86 58 77 77 Q71 91 46 90 L36 106 L30 100 L17 113 L14 105 L0 108 L-18 80 Q3 63 24 59 Q43 55 29 14Z",
+            "M29 14 Q42 23 43 42 Q45 48 70 49 C80 52 82 69 75 75 Q72 78 69 78 Q67 91 46 90 L36 106 L30 100 L17 113 L14 105 L0 108 L-18 80 Q3 63 24 59 Q43 55 29 14Z",
             WHITE,
         )
     else:
@@ -156,8 +158,36 @@ def muzzle(x):
         art += oval(a, b, 1.25, 1.25, "#a26b53")
     art += path("M-13 -6 C-13 -15 15 -16 15 -6 Q14 5 2 8 Q-9 6 -13 -6Z", "#221e25")
     art += oval(-3, -8, 6, 2.4, "#736777") + path("M2 8 V15", "none")
+    return f'<g transform="translate({x} 60)">{art}</g>'
+
+
+def profile_muzzle():
+    art = path("M64 49 C66 42 85 41 86 49 Q87 58 78 64 C70 64 63 56 64 49Z", "#221e25")
+    art += path("M68 49 Q71 45 80 47 Q79 50 68 49Z", "#827681", "none")
+    art += path("M71 56 Q70 51 78 52 Q74 53 74 57Z", "#08070c", "none")
+    for x, y in ((48, 63), (56, 66), (49, 70)):
+        art += oval(x, y, 1.4, 1.4, "#a26b53")
+    return art
+
+
+def profile_mouth(e):
+    corner = 32 - 6 * e.wide + 17 * e.round
+    y = 74 - 8 * e.smile
+    lip = f"M{corner} {y} Q{corner + 9} 81 69 78"
+    if e.open <= 0.13:
+        return path(lip, "none", INK, 2.6)
+    chin = path(f"M69 78 Q68 {92 + 9 * e.open} 46 90", WHITE)
+    jaw = 83 + 22 * e.open
     return (
-        f'<g transform="translate({x} 60) scale({0.84 if x > 40 else 1} 1)">{art}</g>'
+        chin
+        + path(lip + f" Q{corner + 14} {jaw} {corner} {y}Z", "#571f2b", INK, 2.4)
+        + oval(
+            (corner + 69) / 2,
+            78.5 + 6 * e.open,
+            (69 - corner) * 0.19,
+            2.4 * e.open,
+            "#ed8276",
+        )
     )
 
 
@@ -189,12 +219,18 @@ def head_parts(ctx, parts, joints):
     add("head", 50, skull(view))
     if view.startswith("back"):
         return out
-    eyes, nose = {
-        "front": ([(-17, 43, 1), (17, 43, -1)], 0),
-        "front_3q": ([(-3, 43, 1), (33, 42, -0.79)], 26),
-        "side": ([(21, 43, 1)], 55),
+    eyes = {
+        "front": [(-17, 43, 1), (17, 43, -1)],
+        "front_3q": [(-3, 43, 1), (33, 42, -0.79)],
+        "side": [(21, 43, 1)],
     }[view]
-    add("muzzle", 54.5, muzzle(nose))
+    if view == "side":
+        add("muzzle", 54.5, profile_muzzle())
+        draw_mouth = profile_mouth
+    else:
+        nose = 0 if view == "front" else 26
+        add("muzzle", 54.5, muzzle(nose))
+        draw_mouth = partial(mouth, nose)
     for name, e in face.FACES.items():
         add(
             face.eyes_part(name),
@@ -214,7 +250,7 @@ def head_parts(ctx, parts, joints):
             add(
                 face.mouth_part(name, vis),
                 54.6,
-                mouth(nose, e),
+                draw_mouth(e),
                 int((name, vis) == ("neutral", "rest")),
             )
     add("face_blink", 54.4, "".join(eye(*p, None, True) for p in eyes), 0)
