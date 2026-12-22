@@ -41,11 +41,8 @@ def _circle(x: float, y: float, r: float, n: int = 18) -> List[Point]:
 BRICK, MORTAR = "#9c4a32", "#d8c3a4"
 
 
-def fireplace_guitar(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
+def draw_fireplace_guitar(ctx: Ctx, pt, s: Strap, k: float) -> None:
     """A guitar whose body is brickwork from a fireplace, with an oak neck."""
-    fig, k = ctx.fig, ctx.fig.k
-    s: Strap = strap(fig, rise=28.0)
-    pt = ctx.new()
     _strung(ctx, pt, s, k, body=GUITAR_BODY, body_color=BRICK, neck_to=62.0, head_len=16.0, strings=6, scale_from=-14.0,
             guard="#5e2a1e")
     # The courses, clear of the guard, the strings and the edge.
@@ -53,6 +50,14 @@ def fireplace_guitar(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
         pt.line(_shape(ctx, s, [(a0, b), (a1, b)], k), MORTAR, 0.55 * k, smooth=False, fixed=True)
     for a, b0, b1 in ((-10.0, 8.6, 12.0), (-13.5, 5.6, 8.6), (-4.0, 8.6, 10.8), (-10.0, -12.0, -8.6), (-2.0, -12.0, -8.6), (5.0, -10.5, -8.6)):
         pt.line(_shape(ctx, s, [(a, b0), (a, b1)], k), MORTAR, 0.55 * k, smooth=False, fixed=True)
+
+
+def fireplace_guitar(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
+    """The fireplace guitar on its strap."""
+    fig, k = ctx.fig, ctx.fig.k
+    s: Strap = strap(fig, rise=28.0)
+    pt = ctx.new()
+    draw_fireplace_guitar(ctx, pt, s, k)
     _strap_line(ctx, pt, fig, s)
     return [Part("quine_guitar", "torso", _z(ctx), pt.els, "Fireplace guitar (on its strap)", opacity="prop.guitar", opacity_default=0)]
 
@@ -226,9 +231,12 @@ def _beacon_head(ctx: Ctx, parts: Sequence[Part], _joints: Mapping[str, Point]) 
     return out
 
 
+BEACON_BASS = "#e6dcc0"
+
+
 def beacon_bass(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
     """A pale bass with a dark guard."""
-    return bass_parts(ctx, "#e6dcc0")
+    return bass_parts(ctx, BEACON_BASS)
 
 
 #: Gear names, for ``game.gear``.

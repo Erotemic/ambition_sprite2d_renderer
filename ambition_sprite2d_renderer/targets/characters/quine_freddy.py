@@ -157,7 +157,113 @@ def _microphone(c, foot, top):
     c.oval(at(d + 2.6, -3.4), 2.6, 1.8, WHITE, None)
 
 
+#: The streams of the hair, back to front: root, direction (degrees, 180 is
+#: straight back, less is downward), length, root radius and phase. The first
+#: group hangs behind the head. The second starts at the brow and pours over
+#: the crown.
+BACK_LOCKS = (
+    ((-10, -216), 128, 74, 13.0, 2.2),
+    ((-12, -228), 146, 92, 15.0, 1.2),
+)
+CROWN_LOCKS = (
+    ((14, -240), 178, 118, 15.0, .5),
+    ((26, -251), 186, 132, 17.0, 5.8),
+)
+
+
+def _lock_line(q, root, direction, length, phase):
+    """The middle of a stream. A wave runs from the root to the tip, once in
+    each cycle, and it grows on the way, so the hair pours."""
+    lift = 14 * q.moving + 9 * q.reach * q.sing + 8 * q.hurt
+    x, y = root
+    out, steps = [(x, y)], 16
+    for i in range(1, steps + 1):
+        s = i / steps
+        ripple = 34 * s * math.sin(q.cycle - 4.2 * s + phase)
+        fall = 44 * s * (1 - .8 * min(1., q.moving + q.reach * q.sing))
+        a = math.radians(direction - fall + lift * s + ripple)
+        x += math.cos(a) * length / steps
+        y += math.sin(a) * length / steps
+        out.append((x, y))
+    return out
+
+
+def _locks(c, P, q, locks, first=0):
+    """Streams of dark metal, with light that runs along them and drops that
+    leave the tips."""
+    for k, (root, direction, length, radius, phase) in enumerate(locks, first):
+        line = _lock_line(q, root, direction, length, phase)
+        n = len(line) - 1
+        left, right = [], []
+        for i, (x, y) in enumerate(line):
+            s = i / n
+            x0, y0 = line[max(0, i - 1)]
+            x1, y1 = line[min(n, i + 1)]
+            d = math.hypot(x1 - x0, y1 - y0) or 1.
+            nx, ny = -(y1 - y0) / d, (x1 - x0) / d
+            # Beads travel down the stream: it swells where one passes.
+            swell = 1 + .16 * math.sin(2 * q.cycle - 9 * s + phase) * s
+            r = (radius * (1 - s ** 1.5) ** .9 * (.72 + .28 * min(1., 4 * s)) + 1.) * swell
+            left.append((x + nx * r, y + ny * r))
+            right.append((x - nx * r, y - ny * r))
+        outline = [P(*a) for a in left + right[::-1]]
+        _chrome(c, _smooth(outline, n=3), q.cycle + .8 + .5 * k, shade=.62, shift=.30, glint=False)
+        # A steady rim of light, and one bright glint that runs to the tip.
+        rim = [P(*((x0 * .62 + x1 * .38), (y0 * .62 + y1 * .38))) for (x0, y0), (x1, y1) in zip(right, left)]
+        c.line(_smooth(rim[1:-3], False, 3), '#9fb0bb', 1.5)
+        head = (q.cycle / math.tau + k * .37) % 1.
+        lo, hi = int(max(0., head - .16) * n), int(min(1., head + .16) * n)
+        if hi - lo >= 2:
+            c.line(_smooth(rim[lo:hi + 1], False, 4), WHITE, 1.2 + 1.8 * math.sin(math.pi * head))
+        # Every other stream sheds a drop at its tip.
+        if k % 2:
+            f = (q.cycle / math.tau + k / 4) % 1.
+            grow = min(1., f / .3) * min(1., (1 - f) / .2)
+            tx, ty = line[-1]
+            fall = max(0., f - .3) / .7
+            if grow > .15:
+                _bead(c, P(tx - 5 * fall, ty + 2 + 58 * fall * fall), 3.4 * grow, (3.4 + 1.6 * fall) * grow, q.cycle + k)
+
+
+def _hair(c, P, q):
+    """The crest rises over the brow, and the crown's streams pour out of it."""
+    wave = 1.6 * math.sin(q.cycle + 1.)
+    skull = [(37, -221), (47, -236), (45, -254), (30, -266 + wave), (8, -267 + wave), (-14, -258), (-28, -242), (-34, -222), (-30, -205), (-24, -203),
+             (-21, -214), (-14, -227), (3, -235), (21, -234)]
+    _chrome(c, _smooth([P(*a) for a in skull]), q.cycle + .8, shade=.62, shift=.30, glint=False)
+    _locks(c, P, q, CROWN_LOCKS, first=len(BACK_LOCKS))
+    # The roll at the brow covers where the streams begin.
+    roll = [(35, -220), (47, -234), (48, -250), (37, -264 + wave), (19, -266 + wave), (12, -256), (22, -246), (26, -234)]
+    _chrome(c, _smooth([P(*a) for a in roll]), q.cycle + 1.6, shade=.66, shift=.30, glint=False)
+    c.line(_smooth([P(42, -238), P(42, -250), P(33, -258 + wave), P(21, -259 + wave)], False), WHITE, 2.8)
+    c.line(_smooth([P(36, -234), P(36, -246), P(27, -251)], False), '#8c9aa6', 1.8)
+
+
+def _moustache(c, P, q):
+    """A great handlebar of dark metal. It lifts with the mouth, and its tips
+    curl and sway."""
+    up = 1.5 + 2.6 * q.mouth
+    sway = 1.3 * math.sin(q.cycle + .6)
+    for side, reach, high in ((-1, 27., 5.5), (1, 21., 5.5)):
+        x = lambda a: 25 + side * a
+        y = lambda b: -198 - up * .35 - b
+        top = [(x(-1), y(3)), (x(6), y(5.4)), (x(14), y(2.4)), (x(.72 * reach), y(-1)), (x(.93 * reach), y(3 + .4 * up)), (x(reach), y(high + up + sway))]
+        low = [(x(.99 * reach + 2.4), y(.5 * high + up)), (x(.9 * reach + 1), y(-4)), (x(.66 * reach), y(-7.6)), (x(10), y(-7.4)), (x(3), y(-4)), (x(-1), y(-2.4))]
+        shape = _smooth([P(*a) for a in top + low], n=6)
+        c.poly(shape, '#2f3841', EDGE, 1.6)
+        c.line(_smooth([P(x(3), y(2.6)), P(x(9), y(2.4)), P(x(.62 * reach), y(-2.6)), P(x(.88 * reach), y(-1.4))], False), '#c3ced5', 1.5)
+
+
+def draw_loose_microphone(size):
+    """The microphone and its half stand, laid flat."""
+    c = Canvas(size)
+    _microphone(c, (8, size[1] / 2), (size[0] - 14, size[1] / 2))
+    return c.finish()
+
+
 def _paint(c, q):
+    """Draw one pose. Returns where the hands are, in frame pixels."""
+    hands = {}
     p, flow, d, hurt = q.cycle, q.moving, q.death, q.hurt
     beat = math.sin(p)
     height = (1 + .018 * math.cos(p) + .05 * q.reach * q.sing - .05 * flow - .10 * hurt) * (1 - d)
@@ -173,12 +279,14 @@ def _paint(c, q):
 
     alive = d < .55
     if alive:
+        _locks(c, P, q, BACK_LOCKS)
         # The far sleeve: at rest it hangs curled; on the note it goes up.
         rest = [P(38, -148), P(58, -136), P(66, -116), P(58, -100)]
         high = [P(36, -150), P(64, -156), P(80, -180), P(82, -208)]
         arm = _mix(rest, high, q.reach)
         hand = _mix([P(58, -99), P(50, -92), P(43, -96)], [P(82, -209), P(82, -220), P(80, -230)], q.reach)
         tip = _metal(c, hand, 7.4, 6.4)[-1]
+        hands['hand_far'] = tip
         if q.reach > .3:
             # A hand forms when he needs one: a fist with one finger up.
             k = min(1., (q.reach - .3) / .5)
@@ -234,39 +342,33 @@ def _paint(c, q):
         c.line(_smooth([P(-23, -209), P(-19, -198), P(-10, -190)], False), WHITE, 2.2)
         c.line(_smooth([P(36, -219), P(41, -211)], False), WHITE, 1.8)
         c.line(outline, EDGE, 1.8, closed=True)
-        # The hair is a wave that breaks backward: dark metal, combed bright.
-        bob = 1.5 * math.sin(p + 1.) - 6 * flow - 4 * q.reach
-        hair = [(35, -224), (45, -238), (43, -255), (28, -266), (6, -268), (-16, -262), (-34, -250), (-46 + .4 * bob, -234), (-58 + bob, -222), (-68 + 1.4 * bob, -224),
-                (-60 + 1.2 * bob, -210), (-44 + .6 * bob, -203), (-28, -203), (-22, -212), (-15, -225), (2, -233), (18, -233)]
-        _chrome(c, _smooth([P(*a) for a in hair]), p + .8, shade=.62, shift=.30, glint=False)
-        for k, color, w in ((0, '#eef4f6', 2.6), (9, '#8c9aa6', 1.8), (17, '#d3dde2', 1.8), (25, '#7b8995', 1.6)):
-            c.line(_smooth([P(38 - .5 * k, -249 + .75 * k), P(22 - .3 * k, -260 + .95 * k), P(0, -262 + 1.05 * k), P(-20, -254 + 1.15 * k), P(-38 + .4 * bob, -237 + .95 * k),
-                            P(-54 + bob, -220 + .45 * k)], False), color, w)
+        _hair(c, P, q)
         # Brows with intent, bright eyes, and a mouth that sings.
         lift = 3 * q.mouth + 2 * q.reach
         for x, w, tilt in ((3, 9, 2.6), (28, 7.5, -1.6)):
-            c.line(_smooth([P(x - w, -219 - lift - tilt * .2), P(x, -224.5 - lift), P(x + w, -219.5 - lift + tilt * .2)], False), EDGE, 3.)
+            c.line(_smooth([P(x - w, -221.5 - lift - tilt * .2), P(x, -227 - lift), P(x + w, -222 - lift + tilt * .2)], False), EDGE, 3.)
             if q.lids > .6:
-                c.line(_smooth([P(x - w + 1, -211), P(x, -207.5), P(x + w - 1, -211)], False), EDGE, 2.6)
+                c.line(_smooth([P(x - w + 1, -214), P(x, -210.5), P(x + w - 1, -214)], False), EDGE, 2.6)
             else:
                 h = 5.4 * (1 - q.lids)
-                c.oval(P(x, -211), w - 2., h, EDGE, None)
-                c.oval(P(x + 2, -212.4), 2.1, 2.1 * (1 - .5 * q.lids), WHITE, None)
+                c.oval(P(x, -213.5), w - 2., h, EDGE, None)
+                c.oval(P(x + 2, -214.9), 2.1, 2.1 * (1 - .5 * q.lids), WHITE, None)
         if q.mouth > .1:
             o = q.mouth
-            mx, my = P(24, -194 + .45 * jaw)
+            mx, my = P(25, -187.5 + .6 * jaw)
             c.oval((mx, my), 6.5 + 4.5 * o, 2 + 8.4 * o, MOUTH, EDGE, 1.5)
             c.oval((mx, my + 4.6 * o), 4 + 2.6 * o, 1 + 2.8 * o, TONGUE, None)
             c.line([(mx - 5 - 2.4 * o, my - 1 - 5.4 * o), (mx + 5 + 2.4 * o, my - 1 - 5.4 * o)], WHITE, 1 + 1.7 * o)
         else:
-            c.line(_smooth([P(12, -197), P(21, -191.5), P(34, -197.5)], False), EDGE, 2.6)
-            c.line(_smooth([P(15, -191.6), P(22, -188.6), P(31, -192)], False), WHITE, 1.2)
+            c.line(_smooth([P(17, -187.5), P(25, -185), P(32, -188)], False), EDGE, 2.4)
+        _moustache(c, P, q)
         # The near arm: on the hip at rest, or coiled round the stand.
         if q.sing:
             top = P(45 + 3 * q.reach, -190 + 5 * q.mouth)
             foot = (top[0] + 6 + 16 * q.reach, top[1] + 128)
             _microphone(c, foot, top)
             grip = (top[0] + .34 * (foot[0] - top[0]), top[1] + .34 * (foot[1] - top[1]))
+            hands['hand_near'] = grip
             _metal(c, [(grip[0] - 22, grip[1] + 11), (grip[0] - 10, grip[1] + 7), (grip[0] + 1, grip[1] + 3)], 7.4, 6.6)
             _sleeve(c, [P(-36, -147), P(-50, -126), P(-30, -112), (grip[0] - 36, grip[1] + 17), (grip[0] - 21, grip[1] + 11)])
             # Two turns round the stand.
@@ -277,6 +379,7 @@ def _paint(c, q):
                 c.line([(x, z - 1.8) for x, z in turn], WHITE, 1.8)
         else:
             _metal(c, [P(-42, -103), P(-32, -101), P(-24, -106)], 7.4, 6.4)
+            hands['hand_near'] = P(-24, -106)
             _sleeve(c, [P(-38, -147), P(-60, -136), P(-65, -117), P(-43, -103)])
 
     # Drops leave the pool and come back to it.
@@ -289,6 +392,7 @@ def _paint(c, q):
             side = -1 if j % 2 == 0 else 1
             x = side * (62 + (17 + 14 * flow + 10 * hurt) * math.sin(math.pi * f))
             _bead(c, P(x, -10 - (20 + 14 * flow + 14 * q.reach) * 4 * f * (1 - f)), (3.4 + 1.2 * (j % 2)) * life, (3.4 + 1.2 * (j % 2)) * life, p + j)
+    return hands
     if not alive:
         # The jacket is left on the pool, one sleeve out.
         y = GROUND - 11
@@ -314,9 +418,20 @@ def _body_metrics(w, h):
     return body_metrics_for_box((96, 50, 188, 305), w, h)
 
 
+def _hand_points():
+    """The hands in each frame of the rows that have them. The game asks a row
+    for its near hand before it lets the body play an instrument there."""
+    points = {}
+    for anim, n, _ in ROWS:
+        frames = [_paint(Canvas(FRAME_SIZE), pose(anim, i, n)) for i in range(n)]
+        if all('hand_near' in hands for hands in frames):
+            points[anim] = {name: [frame[name] for frame in frames] for name in ('hand_near', 'hand_far')}
+    return points
+
+
 def render(out_dir: str | Path, **opts):
     del opts
     result = build_sheet(target=TARGET_NAME, rows=ROWS, render_fn=_render_frame, out_dir=Path(out_dir), frame_size=FRAME_SIZE,
-                         auto_crop=False, actor_metadata=ACTOR_METADATA, body_metrics_fn=_body_metrics,
+                         auto_crop=False, actor_metadata=ACTOR_METADATA, body_metrics_fn=_body_metrics, body_points=_hand_points(),
                          animation_key_map={a: a for a, _, _ in ROWS}, sits_on_ground=True)
     return [result[k] for k in ('spritesheet', 'yaml', 'ron', 'actor', 'preview', 'canonical', 'canonical_transparent')]
