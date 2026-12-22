@@ -24,7 +24,6 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from ...authoring.texel_density import catalog_height
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring import strike_axis, swing_effects
 from ...authoring.motion_ir import CharacterMotionBinding
@@ -232,7 +231,7 @@ class AuthoredSwingFighter:
         doc = self.doc()
         frame_transform: dict = {}
         outputs = build_sheet(
-            parts=True, part_world_height=catalog_height(self.target),
+            parts=True,
             render_clip=lambda row, count: list(type(self)._clip_frames.__wrapped__(self, row, count)),
             frame_transform_out=frame_transform,
             target=self.target,

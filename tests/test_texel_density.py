@@ -30,3 +30,51 @@ def test_close_view_keeps_stripes_and_the_same_pivot(tmp_path):
     assert result.frame_size == (24, 24)
     assert draw.at == (0, -4)
     assert result.recompose("idle", 0).getpixel((12, 12))[0] in range(120, 136)
+
+
+def test_catalog_sizes_parts_without_moving_the_body(tmp_path, monkeypatch):
+    import json
+    from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet
+    from ambition_sprite2d_renderer.authoring.part_flipbook import track_geometry
+    from ambition_sprite2d_renderer.density_audit import measure
+
+    monkeypatch.setenv("AMBITION_REPO_ROOT", str(tmp_path))
+    monkeypatch.setenv("AMBITION_CONTENT_LIBRARY", "library.json")
+    manifest = {"schema": "ambition.content_library.v1", "producers": {"sprites": {
+        "character_catalogs": ["cast.ron", "demo.ron"]}}}
+    (tmp_path / "library.json").write_text(json.dumps(manifest))
+    stripe = Image.new("RGBA", (64, 128), "black")
+    for x in range(0, 64, 2):
+        stripe.paste("white", (x, 0, x + 1, 128))
+
+    def render(row, index, count):
+        canvas = Image.new("RGBA", (512, 512))
+        rigdoc.blit_rotated(canvas, stripe, (32, 64), (256 + 4 * index, 256), 0, part_name="body")
+        return rigdoc.downsampled_canvas(canvas, (128, 128))
+
+    def build(name, standing):
+        for path, height in (("cast", standing), ("demo", 2)):
+            (tmp_path / f"{path}.ron").write_text(
+                f'(characters: {{"actor": (manifest: "sprites/full/sample_spritesheet.ron", standing_height: Some({height}.0))}})')
+        dest = tmp_path / name
+        dest.mkdir()
+        out = build_sheet("sample", [("idle", 4, 100)], render, dest,
+                          frame_size=(128, 128), parts=True, auto_crop=False,
+                          animation_key_map={"idle": "idle"})
+        return out["ron"].read_text(), out["flipbook"]
+
+    sheet, large = build("large", 28)
+    other, small = build("small", 1)
+    assert sheet == other
+    import numpy as np
+    def bounds(book):
+        tracks = track_geometry(book)["idle"]
+        tracks.update(book.track_geometry.get("idle", {}))
+        return [(*point, *box) for point, box in tracks["body"]]
+    np.testing.assert_allclose(bounds(large), bounds(small))
+    assert large.parts[0].image.height > 50
+    assert small.parts[0].image.height < 20
+    for height, book in [(28, large), (2, small)]:
+        def read(tier, kind):
+            return sheet if kind == "spritesheet" else book.to_ron()
+        assert .85 < measure(read, "sample", height)["full"] < 1.15

@@ -85,6 +85,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import dataclass
 import json
+from contextvars import ContextVar
 import math
 import os
 from pathlib import Path
@@ -123,6 +124,10 @@ Color = Tuple[int, int, int, int]
 Point = Tuple[float, float]
 
 RenderPadding = Union[int, Tuple[int, int], Tuple[int, int, int, int]]
+
+
+# Only the texture pass can request more detail from scalable art.
+part_supersample = ContextVar("part_supersample", default=1)
 
 
 def normalize_render_padding(value: Optional[RenderPadding]) -> Tuple[int, int, int, int]:
@@ -1215,6 +1220,8 @@ class RigDocument:
         rs = int(scale if scale is not None else fr.get("render_scale", 1))
         rs = max(1, rs)
         ss = max(1, int(supersample if supersample is not None else fr.get("supersample", 4)))
+        if supersample is None and not raster_input:
+            ss = max(ss, part_supersample.get())
         S = float(rs * ss)
         canvas_size = int(out_w * S), int(out_h * S)
         img = raster_input_canvas(canvas_size) if raster_input else Image.new("RGBA", canvas_size)

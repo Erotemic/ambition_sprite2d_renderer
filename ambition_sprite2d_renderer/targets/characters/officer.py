@@ -38,7 +38,6 @@ from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 
-from ambition_sprite2d_renderer.authoring.texel_density import catalog_height
 from ambition_sprite2d_renderer.authoring.part_flipbook import publish_rig_flipbook
 from ambition_sprite2d_renderer.authoring.motion_ir import CharacterMotionBinding
 from ambition_sprite2d_renderer.authoring import strike_axis, swing_effects
@@ -442,7 +441,7 @@ def render(out_dir: str | Path, **opts):
     doc = _doc()
     frame_transform: dict = {}
     outputs = build_sheet(
-        parts=True, part_world_height=catalog_height(TARGET_NAME),
+        parts=True,
         render_clip=lambda row, count: list(_clip_frames.__wrapped__(row, count)),
         frame_transform_out=frame_transform,
         target=TARGET_NAME,

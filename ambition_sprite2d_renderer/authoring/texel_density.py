@@ -8,6 +8,8 @@ of the full raster. Keep the simulation in world units.
 from __future__ import annotations
 
 import math
+from functools import lru_cache
+from pathlib import Path
 from typing import Tuple
 
 #: Sheet pixels per world unit at the full tier.
@@ -27,19 +29,50 @@ def published_frame(frame: Tuple[int, int], body_px: float, world_height: float,
 
 def catalog_height(target: str) -> float | None:
     """Use the tallest standing body that draws this sheet."""
+    return catalog_heights().get(target)
+
+
+def catalog_heights() -> dict[str, float | None]:
+    """Include sheets with placement-dependent size in the audit."""
     from .. import content_library
-    from ..core.equivalence import parse_ron
     from ..publication_store import relative
 
     if not content_library.manifest_path().is_file():
-        return None
-    catalog = content_library.read()["producers"]["sprites"].get("character_catalog")
-    if not catalog:
-        return None
-    rows = parse_ron((content_library.repo_root() / relative(catalog)).read_text())["characters"]
-    return max((row["standing_height"] for row in rows.values()
-                if row.get("standing_height") and row.get("manifest", "").endswith(f"/{target}_spritesheet.ron")),
-               default=None)
+        return {}
+    sprites = content_library.read()["producers"]["sprites"]
+    paths = (content_library.repo_root() / relative(name)
+             for name in sprites.get("character_catalogs", ()))
+    versions = tuple((path, path.stat().st_mtime_ns) for path in paths)
+    return _standing_heights(versions, tuple(sprites.get("encounter_heights", {}).items()))
+
+
+@lru_cache(maxsize=1)
+def _standing_heights(versions: tuple[tuple[Path, int], ...], encounters) -> dict[str, float | None]:
+    """Read each version of the catalogs once per worker."""
+    from ..core.equivalence import parse_ron
+
+    heights = dict(encounters)
+    for path, _ in versions:
+        for row in parse_ron(path.read_text())["characters"].values():
+            name = Path(row.get("manifest", "")).name
+            if not name.endswith("_spritesheet.ron"):
+                continue
+            target = name.removesuffix("_spritesheet.ron")
+            height = row.get("standing_height")
+            # CharacterBodyKind::default_standing_height in the runtime.
+            if height is None and row.get("body_kind", "Standard") == "Standard":
+                height = 48.0
+            heights[target] = max(height or 0, heights.get(target) or 0) or None
+    return heights
+
+
+def body_height(metrics: dict) -> float:
+    """Use the body extent that the runtime uses for the idle pose."""
+    if parts := metrics.get("body_pixel_parts"):
+        return max(p["y"] + p["h"] for p in parts) - min(p["y"] for p in parts)
+    idle = metrics.get("animations", {}).get("idle", {})
+    box = (idle.get("hurtbox") or {}).get("bbox") or metrics.get("body_pixel_bbox")
+    return box["h"] if box else 0
 
 
 def part_density(body_px: float, world_height: float) -> int:
@@ -57,3 +90,57 @@ def prop_density(frame: tuple[float, float, float, float]) -> int:
 def panel_side(coverage: float, detail: float, source_side: int) -> int:
     """Use the visible fraction of the panel and the detail of its layer."""
     return min(source_side, math.ceil(REFERENCE_WIDTH * coverage * detail))
+
+
+def size_parts(logical, pixels, height, render):
+    """Size the textures after measurement. Keep the original track geometry."""
+    from . import rigdoc
+    from .part_flipbook import PLACEMENT_CONTINUOUS, changed_tracks, track_geometry
+
+    detail = part_density(pixels, height)
+    book = logical
+    if detail > 1 and logical.placement == PLACEMENT_CONTINUOUS:
+        # Limit the extra working canvas to the standard rig supersampling.
+        token = rigdoc.part_supersample.set(min(detail, 4))
+        try:
+            book = render(detail)
+        finally:
+            rigdoc.part_supersample.reset(token)
+        original = track_geometry(logical)
+        changed = changed_tracks(original, track_geometry(book), tolerance=0)
+        for row, tracks in changed.items():
+            book.track_geometry.setdefault(row, {}).update({t: original[row][t] for t in sorted(tracks)})
+        for row, tracks in logical.track_geometry.items():
+            book.track_geometry.setdefault(row, {}).update(tracks)
+    _limit_rasters(book, TEXELS_PER_WORLD_UNIT * CLOSE_ZOOM * height / pixels)
+    return book
+
+
+def _limit_rasters(book, ratio):
+    """Use the largest draw of each part. Keep a common scale on both axes."""
+    from dataclasses import replace
+    from PIL import Image
+
+    largest = [0.0] * len(book.parts)
+    for _, frames in book.clips.values():
+        for frame in frames:
+            for draw in frame:
+                largest[draw.part] = max(largest[draw.part], *map(abs, draw.scale))
+    factors = {}
+    for index, (part, scale) in enumerate(zip(book.parts, largest)):
+        factor = ratio * scale
+        if not 0 < factor < 1:
+            continue
+        size = tuple(math.ceil(side * factor) for side in part.image.size)
+        if size == part.image.size:
+            continue
+        factors[index] = tuple(new / old for new, old in zip(size, part.image.size))
+        part.image = part.image.resize(size, Image.Resampling.LANCZOS)
+        part.pivot = tuple(p * f for p, f in zip(part.pivot, factors[index]))
+    if factors:
+        for _, frames in book.clips.values():
+            for frame in frames:
+                for i, draw in enumerate(frame):
+                    if draw.part in factors:
+                        scale = tuple(s / f for s, f in zip(draw.scale, factors[draw.part]))
+                        frame[i] = replace(draw, scale=scale)

@@ -171,7 +171,7 @@ def source_files(*, root: Path | None = None, include_library: bool = True) -> d
         manifest = library_path(root)
         sprites = library(root)["producers"]["sprites"]
         directories.extend(manifest.parent / path for path in sprites.get("sources", []))
-        if catalog := sprites.get("character_catalog"):
+        for catalog in sprites.get("character_catalogs", ()):
             directories.append(root / relative(catalog))
         files[manifest.relative_to(root).as_posix()] = manifest
     for directory in directories:
@@ -993,6 +993,7 @@ def main(argv=None):
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--list-outputs", action="store_true")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--density-report", type=Path, help="write the character texture density CSV without a build")
     parser.add_argument("--audit", action="store_true")
     cleanup = parser.add_mutually_exclusive_group()
     cleanup.add_argument("--storage-report", action="store_true", help="measure storage by retention reason")
@@ -1029,6 +1030,10 @@ def main(argv=None):
         parser.error("--check and --plan cannot be combined")
     if args.library:
         os.environ["AMBITION_CONTENT_LIBRARY"] = (repo_root() / args.library).resolve().relative_to(repo_root()).as_posix()
+    if args.density_report:
+        from .density_audit import report
+        report(repo_root() / args.density_report)
+        return 0
     if args.apply and not args.gc:
         parser.error("--apply requires --gc")
     if not (args.gc or args.storage_report) and (args.dry_run or args.grace_days is not None):

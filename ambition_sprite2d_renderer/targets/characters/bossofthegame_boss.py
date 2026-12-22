@@ -110,7 +110,7 @@ def render(out_dir: str | Path, **opts):
     frame_transform: dict = {}
     # Use the stage body as the reference for the Director's shared art.
     outputs = build_sheet(
-        parts=True, part_world_height=112.0,
+        parts=True,
         render_clip=lambda row, count: list(
             AuthoredSwingFighter._clip_frames.__wrapped__(_FIGHTER, _CLIP_OF[row], count)
         ),

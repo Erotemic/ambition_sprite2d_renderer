@@ -6,7 +6,6 @@ from PIL import Image, ImageDraw
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
-from ...authoring.texel_density import catalog_height
 
 TARGET_NAME = "patrol_car"
 USES_DROP_SHADOW = False
@@ -85,7 +84,7 @@ def render(out_dir, **opts):
             "body_pixel_bbox": {"x": 5, "y": 6, "w": 250, "h": 102},
             "feet_pixel": {"x": 130., "y": 108.},
             "feet_anchor_norm": {"x": 0., "y": 0.5 - 108 / h}},
-        part_world_height=catalog_height(TARGET_NAME), frame_transform_out=transform,
+        frame_transform_out=transform,
         actor_metadata=ACTOR_METADATA, animation_key_map={name: name for name, _, _ in ROWS})
     parts = publish_rig_flipbook(TARGET_NAME, ROWS, _frame, outputs, transform, Path(out_dir))
     return [Path(path) for path in outputs.values() if isinstance(path, (str, Path))] + list(parts.values())

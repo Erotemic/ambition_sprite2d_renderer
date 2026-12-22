@@ -857,7 +857,6 @@ def build_sheet(
     fx: Optional[Dict[str, str]] = None,
     parts: bool = False,
     part_texel_scale: int = 1,
-    part_world_height: Optional[float] = None,
     render_clip: Optional[Callable[[str, int], Sequence[Image.Image]]] = None,
     sits_on_ground: bool = False,
     track_parents: Optional[Dict[str, str]] = None,
@@ -878,9 +877,8 @@ def build_sheet(
     ``part_texel_scale`` sets the raster density of the parts. The frame
     renderer accepts ``scale`` when this value is greater than one. Sheet
     metadata still uses the logical frame.
-    For a supersampled rig, set ``part_world_height`` to the standing
-    height. The recorder uses the body box from ``body_metrics_fn``
-    to retain source samples without a change to frame geometry.
+    The recorder uses the catalog height and the sheet body box to
+    retain source samples. Include larger encounters in the library.
     ``render_clip`` is ``publish_rig_flipbook``'s, for a target that renders
     a clip at once; only a part-first sheet records through it.
     ``tween_rows`` are the clips a part-first flipbook tweens
@@ -959,7 +957,6 @@ def build_sheet(
     )
     source.parts = bool(parts)
     source.part_texel_scale = part_texel_scale
-    source.part_world_height = part_world_height
     source.track_parents = dict(track_parents or {})
     source.geometry_tracks = tuple(geometry_tracks)
     source.pose_tracks = tuple(pose_tracks)
@@ -1170,7 +1167,7 @@ def render_sheet(
         parts_mode = False
     flipbook = _baked_flipbook
     if parts_mode:
-        flipbook = _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame_meta_fn)
+        finish_parts = _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame_meta_fn)
     for row_idx, (anim, nframes, duration_ms) in enumerate(rows if not parts_mode else ()):
         row_started = time.perf_counter()
         row_render_seconds = 0.0
@@ -1381,9 +1378,95 @@ def render_sheet(
     #     to the pre-packer output for every existing (non-trimmed) target.
     first = rendered_rows[0][3][0][0].copy()
 
+    metrics_started = time.perf_counter()
+    progress("phase metadata: begin")
+    body_metrics = alpha_bbox_metrics(first)
+    if body_metrics_fn is not None:
+        # Optional target-authored override for sheets whose visible alpha bbox
+        # deliberately includes non-body adornments (for example a hat, halo, or
+        # carried prop). The default remains alpha-bbox driven so existing
+        # generators keep their current conventions; targets that pass this hook
+        # can keep gameplay hurtboxes tight to the true character body while the
+        # rendered frame still includes decorations.
+        body_metrics = body_metrics_fn(fw, fh)
+        if resized:
+            body_metrics = _cropped_body_metrics(body_metrics, crop_x, crop_y, fw, fh)
+        # Say which of the two rectangles this is. `body_pixel_bbox` means
+        # "the alpha extent of the drawn art" by default and "the gameplay body"
+        # when a target authors one, and a consumer could not tell them apart —
+        # so a runtime that wanted the body had no way to ask for it, and one
+        # that scaled by the art got a hat and a pair of outstretched arms. The
+        # flag is only ever emitted TRUE; its absence is the measured default.
+        body_metrics = {**body_metrics, "authored_body": True}
+
+    # Authoritative per-animation hurtboxes (+ optional authored hitboxes), so a
+    # boss can register hits on the per-pose body instead of the coarse idle
+    # bbox. Keyed by GENERIC gameplay keys (see `animation_key_map` in the
+    # docstring) because the boss combat looks animations up that way, not by the
+    # sheet's row names. A row's hurtbox is the union of the VISIBLE boxes of
+    # its frames (`visible_bbox`), in cropped-frame coords (same space as
+    # `body_pixel_bbox`).
+    if animation_key_map:
+        anim_metrics = {}
+        for anim, _nframes, _duration_ms, frames_data in rendered_rows:
+            key = animation_key_map.get(anim)
+            if key is None:
+                continue
+            union = None
+            for frame, _meta in frames_data:
+                bbox = frame.visible if isinstance(frame, _FrameBounds) else visible_bbox(frame)
+                if bbox is None:
+                    continue
+                union = (
+                    list(bbox)
+                    if union is None
+                    else [
+                        min(union[0], bbox[0]),
+                        min(union[1], bbox[1]),
+                        max(union[2], bbox[2]),
+                        max(union[3], bbox[3]),
+                    ]
+                )
+            entry = anim_metrics.setdefault(key, {})
+            # An `authored` body still wants its per-animation HITBOXES — those
+            # are declared, not measured, and they are the reason a rigid
+            # character maps its rows at all. It is only the measured hurtbox
+            # that would outrank the authored body.
+            if hurtbox_parts and key in hurtbox_parts:
+                entry["hurtbox"] = hurtbox_with_union(hurtbox_parts[key])
+            elif union is not None and pose_bodies == "art":
+                entry["hurtbox"] = {
+                    "bbox": {
+                        "x": int(union[0]),
+                        "y": int(union[1]),
+                        "w": int(union[2] - union[0]),
+                        "h": int(union[3] - union[1]),
+                    }
+                }
+            if attack_hitboxes and key in attack_hitboxes:
+                entry["hitbox"] = attack_hitboxes[key]
+                if entry["hitbox"].get("frames"):
+                    entry["frame_duration_secs"] = float(_duration_ms) / 1000.0
+            # The body's named points, one per frame, sampled like the frames
+            # of a hitbox.
+            if body_points and key in body_points:
+                entry["points"] = {
+                    name: {"frames": [[float(x), float(y)] for x, y in frames]}
+                    for name, frames in sorted(body_points[key].items())
+                }
+                entry["frame_duration_secs"] = float(_duration_ms) / 1000.0
+        # Drop rows that produced no boxes (fully transparent + no hitbox).
+        anim_metrics = {k: v for k, v in anim_metrics.items() if v}
+        if anim_metrics:
+            body_metrics = {**body_metrics, "animations": anim_metrics}
+
+    progress(f"phase metadata: geometry done in {time.perf_counter() - metrics_started:.2f}s")
+
     layout_started = time.perf_counter()
     progress("phase layout/pack: begin")
     if parts_mode:
+        flipbook = finish_parts(body_metrics)
+        del finish_parts
         realize, reason = _part_realization(flipbook, rendered_rows, fw, fh)
         if realize != "parts":
             print(f"[sheet:{target}] parts-first refused ({reason}): painting the sheet", flush=True)
@@ -1474,90 +1557,6 @@ def render_sheet(
     if preview is not None:
         preview.save(preview_path, compress_level=1)
     progress(f"phase image-write: done in {time.perf_counter() - image_write_started:.2f}s")
-
-    metrics_started = time.perf_counter()
-    progress("phase metadata: begin")
-    body_metrics = alpha_bbox_metrics(first or can)
-    if body_metrics_fn is not None:
-        # Optional target-authored override for sheets whose visible alpha bbox
-        # deliberately includes non-body adornments (for example a hat, halo, or
-        # carried prop). The default remains alpha-bbox driven so existing
-        # generators keep their current conventions; targets that pass this hook
-        # can keep gameplay hurtboxes tight to the true character body while the
-        # rendered frame still includes decorations.
-        body_metrics = body_metrics_fn(fw, fh)
-        if resized:
-            body_metrics = _cropped_body_metrics(body_metrics, crop_x, crop_y, fw, fh)
-        # Say which of the two rectangles this is. `body_pixel_bbox` means
-        # "the alpha extent of the drawn art" by default and "the gameplay body"
-        # when a target authors one, and a consumer could not tell them apart —
-        # so a runtime that wanted the body had no way to ask for it, and one
-        # that scaled by the art got a hat and a pair of outstretched arms. The
-        # flag is only ever emitted TRUE; its absence is the measured default.
-        body_metrics = {**body_metrics, "authored_body": True}
-
-    # Authoritative per-animation hurtboxes (+ optional authored hitboxes), so a
-    # boss can register hits on the per-pose body instead of the coarse idle
-    # bbox. Keyed by GENERIC gameplay keys (see `animation_key_map` in the
-    # docstring) because the boss combat looks animations up that way, not by the
-    # sheet's row names. A row's hurtbox is the union of the VISIBLE boxes of
-    # its frames (`visible_bbox`), in cropped-frame coords (same space as
-    # `body_pixel_bbox`).
-    if animation_key_map:
-        anim_metrics = {}
-        for anim, _nframes, _duration_ms, frames_data in rendered_rows:
-            key = animation_key_map.get(anim)
-            if key is None:
-                continue
-            union = None
-            for frame, _meta in frames_data:
-                bbox = frame.visible if isinstance(frame, _FrameBounds) else visible_bbox(frame)
-                if bbox is None:
-                    continue
-                union = (
-                    list(bbox)
-                    if union is None
-                    else [
-                        min(union[0], bbox[0]),
-                        min(union[1], bbox[1]),
-                        max(union[2], bbox[2]),
-                        max(union[3], bbox[3]),
-                    ]
-                )
-            entry = anim_metrics.setdefault(key, {})
-            # An `authored` body still wants its per-animation HITBOXES — those
-            # are declared, not measured, and they are the reason a rigid
-            # character maps its rows at all. It is only the measured hurtbox
-            # that would outrank the authored body.
-            if hurtbox_parts and key in hurtbox_parts:
-                entry["hurtbox"] = hurtbox_with_union(hurtbox_parts[key])
-            elif union is not None and pose_bodies == "art":
-                entry["hurtbox"] = {
-                    "bbox": {
-                        "x": int(union[0]),
-                        "y": int(union[1]),
-                        "w": int(union[2] - union[0]),
-                        "h": int(union[3] - union[1]),
-                    }
-                }
-            if attack_hitboxes and key in attack_hitboxes:
-                entry["hitbox"] = attack_hitboxes[key]
-                if entry["hitbox"].get("frames"):
-                    entry["frame_duration_secs"] = float(_duration_ms) / 1000.0
-            # The body's named points, one per frame, sampled like the frames
-            # of a hitbox.
-            if body_points and key in body_points:
-                entry["points"] = {
-                    name: {"frames": [[float(x), float(y)] for x, y in frames]}
-                    for name, frames in sorted(body_points[key].items())
-                }
-                entry["frame_duration_secs"] = float(_duration_ms) / 1000.0
-        # Drop rows that produced no boxes (fully transparent + no hitbox).
-        anim_metrics = {k: v for k, v in anim_metrics.items() if v}
-        if anim_metrics:
-            body_metrics = {**body_metrics, "animations": anim_metrics}
-
-    progress(f"phase metadata: geometry done in {time.perf_counter() - metrics_started:.2f}s")
 
     manifest = {
         "target": target,
@@ -1670,8 +1669,8 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
     first and canonical frames are painted: the body box is measured off
     them, and the canonical picture is published, as a painted sheet's are.
     Every other frame is the one the final replay check redrew and accepted
-    (``build_rig_flipbook(accepted=...)``), not drawn a second time.
-    Returns the flipbook."""
+    (``build_rig_flipbook(accepted=...)``).
+    Return a function that sizes the textures after body measurement."""
     from . import rigdoc
     from .part_flipbook import build_rig_flipbook, resolve_tween_modes
 
@@ -1681,11 +1680,6 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
     fw, fh = source.frame_size
     logical_size = (fw + pad_left + pad_right, fh + pad_top + pad_bottom)
     density = getattr(source, "part_texel_scale", 1)
-    detail = 1
-    if height := getattr(source, "part_world_height", None):
-        from .texel_density import part_density
-        body = source.body_metrics_fn(fw, fh)["body_pixel_bbox"]
-        detail = part_density(body["h"] * density, height)
     size = tuple(side * density for side in logical_size)
     offset = (pad_left * density, pad_top * density)
     render_options = {} if density == 1 else {"scale": density}
@@ -1724,28 +1718,30 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
         clipped_by_frame[key] = clipped_frame_edges(frame.crop((pad_left, pad_top, pad_left + fw, pad_top + fh)))
         replayed[key] = frame if retain_pixels else _FrameBounds.measure(frame)
 
-    try:
-        flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, tweened,
-                                      render_clip=padded_clip, paint=False, track_parents=getattr(source, "track_parents", None),
-                                      accepted=accepted, geometry_tracks=getattr(source, "geometry_tracks", ()),
-                                      pose_tracks=pose_tracks, part_detail=detail)
-    except Exception as refused:  # noqa: BLE001 - the painted build re-raises a real defect
-        # Its paint reads pixels it painted (a swing trail drawn from the
-        # frames before it, a piece raster cropped to what it drew): recorded
-        # only, those pixels are blank. Its frames are painted for the
-        # flipbook, once; still no page.
-        print(f"[sheet:{source.target}] recorded only, refused ({type(refused).__name__}: {str(refused)[:160]}): painting its frames", flush=True)
-        replayed.clear()
-        clipped_by_frame.clear()
-        flipbook = build_rig_flipbook(source.target, source.rows, padded, None, (0.0, 0.0), size, tweened,
-                                      render_clip=padded_clip, paint=True, track_parents=getattr(source, "track_parents", None),
-                                      accepted=accepted, geometry_tracks=getattr(source, "geometry_tracks", ()),
-                                      pose_tracks=pose_tracks, part_detail=detail)
-    flipbook.texel_scale = density
-    if os.environ.get("AMBITION_PART_FIRST_AUDIT"):
-        _audit_part_first(source.target, source.rows, flipbook, padded, padded_clip)
+    def record(detail, receive):
+        def build(paint):
+            return build_rig_flipbook(
+                source.target, source.rows, padded, None, (0.0, 0.0), size, tweened,
+                render_clip=padded_clip, paint=paint, track_parents=getattr(source, "track_parents", None),
+                accepted=receive, geometry_tracks=getattr(source, "geometry_tracks", ()),
+                pose_tracks=pose_tracks, part_detail=detail)
+        try:
+            book = build(False)
+        except Exception as refused:
+            # Some effects read the pixels of previous frames.
+            print(f"[sheet:{source.target}] recorded only, refused ({type(refused).__name__}: {str(refused)[:160]}): painting its frames", flush=True)
+            replayed.clear()
+            clipped_by_frame.clear()
+            book = build(True)
+        book.texel_scale = density
+        if os.environ.get("AMBITION_PART_FIRST_AUDIT"):
+            _audit_part_first(source.target, source.rows, book, padded, padded_clip)
+        return book
+
+    logical = record(1, accepted)
     painted = {index: _pad_rgba_frame(source.render_fn(first_row, index, first_count).convert("RGBA"), frame_padding)
                for index in painted_indices}
+
     for anim, nframes, duration_ms in source.rows:
         frames_data = []
         for frame_idx in range(int(nframes)):
@@ -1766,7 +1762,16 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
                         meta = _shift_xy_payload(meta, pad_left, pad_top)
             frames_data.append((frame, meta))
         rendered_rows.append((anim, nframes, duration_ms, frames_data))
-    return flipbook
+
+    def finish(metrics):
+        from .texel_density import body_height, catalog_height, size_parts
+        height = catalog_height(source.target)
+        pixels = body_height(metrics) * density
+        if not height or not pixels:
+            return logical
+        return size_parts(logical, pixels, height, lambda detail: record(detail, None))
+
+    return finish
 
 
 #: Set by `sprites.sh --reference`: a part-first sheet paints every frame to
