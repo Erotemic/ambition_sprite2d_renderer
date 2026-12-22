@@ -6,7 +6,10 @@ row, sat on its throne with a stick in each fist
 (``targets/characters/_band_instruments.py``). The drummer sits side-on, so the
 kit does too, and the game draws it BEHIND the drummer: the throne is under
 them, and the snare and the hi-hat are at the tips of the sticks, clear of the
-knees. The bass drum stands past the snare and turns its head to the audience.
+knees. It is a right-handed kit, and the audience is at the drummer's left:
+the hi-hat and the snare are on the near side, the floor tom and the ride are
+on the far side, and the bass drum runs from the pedal under the foot to the
+head with the maker's name. Every head and cymbal leans toward the drummer.
 
 One ``Kit`` describes one set: its colours, its maker, and the drums it has.
 Lengths are centimetres, at the scale of a character's sheet. ``u`` is the
@@ -34,15 +37,15 @@ from .math_town_interiors import LETTERS
 RGBA = Tuple[int, int, int, int]
 
 SCALE = 1.5
-SIZE_CM = (252.0, 164.0)
+SIZE_CM = (196.0, 164.0)
 FRAME = (int(SIZE_CM[0] * SCALE), int(SIZE_CM[1] * SCALE))
 FLOOR = SIZE_CM[1] - 2.0
-THRONE = 188.0
+THRONE = 170.0
 ROWS: List[Tuple[str, int, int]] = [("idle", 1, 1000), ("played", 4, 85)]
 
 # (ahead, height) of what the sticks strike, and of the seat.
-SNARE = (80.0, 57.0)
-HIHAT = (95.0, 76.0)
+SNARE = (75.0, 58.0)
+HIHAT = (90.0, 78.0)
 SEAT_AT = (0.0, 41.0)
 
 CHROME = (205, 210, 220, 255)
@@ -69,9 +72,9 @@ class Kit:
     ink: RGBA = (74, 30, 92, 255)
     bass_radius: float = 40.0
     # (ahead, height of the head, radius, depth) of each rack tom.
-    toms: Tuple[Tuple[float, float, float, float], ...] = ((121.0, 104.0, 14.0, 17.0), (154.0, 103.0, 16.0, 19.0))
+    toms: Tuple[Tuple[float, float, float, float], ...] = ((88.0, 105.0, 14.0, 18.0), (118.0, 107.0, 15.0, 20.0))
     # (ahead, height, radius, tilt) of each cymbal on its own stand.
-    cymbals: Tuple[Tuple[float, float, float, float], ...] = ((88.0, 132.0, 24.0, 10.0), (160.0, 138.0, 26.0, -10.0))
+    cymbals: Tuple[Tuple[float, float, float, float], ...] = ((64.0, 124.0, 22.0, 8.0), (140.0, 142.0, 25.0, 12.0))
     floor_tom: bool = True
 
 
@@ -154,9 +157,9 @@ def _maker(f: K.Frame, k: Kit, cx: float, cy: float, width: float) -> None:
     f.ink([(cx + 7.0 * math.cos(math.tau * j / 40), cy + 14.0 + 10.5 * math.sin(math.tau * j / 40)) for j in range(42)], 3.4, k.ink)
 
 
-def _bass(f: K.Frame, k: Kit, ahead: float, flash: bool) -> None:
+def _bass(f: K.Frame, k: Kit, ahead: float) -> None:
     r = k.bass_radius
-    rx, depth = r * .93, 24.0
+    rx, depth = r * .84, 30.0
     cx, cy = _x(ahead), _y(r + 2.0)
     side = [math.radians(d) for d in range(-90, 91, 6)]
 
@@ -193,29 +196,34 @@ def _draw(k: Kit, i: int, played: bool):
     # The sticks strike in turn, two frames apart.
     snare_hit, hat_hit = played and i == 2, played and i == 0
     shake = (0.0, 4.0, 0.0, -4.0)[i] if played else 0.0
-    if k.floor_tom:
-        for dx in (-15, 0, 15):
-            _tube(f, k, [(_x(-39) + dx, _y(34)), (_x(-39) + dx * 1.1, FLOOR - 1.5)], 2.2)
-        _drum(f, k, _x(-39), _y(56), 19.0, 30.0, 0.0, 0.0)
     for ahead, height, r, tilt in k.cymbals:
         _stand(f, k, _x(ahead), _y(height))
         _cymbal(f, _x(ahead), _y(height), r, tilt, shake)
-    ahead_bass = 139.0
-    post = (_x(ahead_bass - 2), _y(k.bass_radius * 2 + 9))
+    if k.floor_tom:
+        for dx in (-15, 15):
+            _tube(f, k, [(_x(50) + dx, _y(34)), (_x(50) + dx * 1.1, _y(3))], 2.2)
+        _drum(f, k, _x(50), _y(64), 18.0, 30.0, 4.0, 0.0)
+    ahead_bass = 129.0
+    post = (_x(ahead_bass - 26), _y(k.bass_radius * 2 + 9))
     _tube(f, k, [(post[0], _y(k.bass_radius * 2)), post], 3.4)
     for ahead, height, r, depth in k.toms:
         _tube(f, k, [post, (_x(ahead), _y(height - depth * .6))], 3.0)
-    _bass(f, k, ahead_bass, False)
+    # The toms are on the shell, behind the head that faces the audience.
     for ahead, height, r, depth in k.toms:
         _drum(f, k, _x(ahead), _y(height), r, depth, 12.0, 0.0)
+    _bass(f, k, ahead_bass)
+    # The pedal, under the drummer's foot, and its beater on the bass drum.
+    f.limb([(_x(44), _y(2)), (_x(66), _y(3.5))], 3.6, k.metal_dark)
+    _tube(f, k, [(_x(66), _y(3)), (_x(68), _y(26))], 2.0)
+    f.ellipse(_x(69), _y(28), 3.4, 3.4, k.head)
     hx, hy = _x(HIHAT[0]), _y(HIHAT[1])
     _stand(f, k, hx, hy - 8, spread=9)
-    _cymbal(f, hx, hy + 3, 15, 0, 0)
-    _cymbal(f, hx, hy + (2 if hat_hit else 0), 15, 0, 0)
+    _cymbal(f, hx, hy + 3, 14, 0, 0)
+    _cymbal(f, hx, hy + (2 if hat_hit else 0), 14, 0, 0)
     sx, sy = _x(SNARE[0]), _y(SNARE[1])
     _stand(f, k, sx, sy + 12, spread=12)
     _tube(f, k, [(sx - 13, sy + 11), (sx, sy + 21), (sx + 13, sy + 11)], 2.2)
-    _drum(f, k, sx, sy, 17.0, 11.0, 0.0, float(snare_hit))
+    _drum(f, k, sx, sy, 16.0, 11.0, 4.0, float(snare_hit))
     tx, ty = _x(SEAT_AT[0]), _y(SEAT_AT[1])
     _stand(f, k, tx, ty + 4, spread=13)
     f.poly([(tx - 17, ty + 2), (tx + 17, ty + 2), (tx + 15, ty + 9), (tx - 15, ty + 9)], K.shade(SEAT, .7))
@@ -239,8 +247,8 @@ KITS: Dict[str, Tuple[str, Kit]] = {
     "band_drum_kit": ("Drum Kit", Kit(shell=(196, 40, 60, 255))),
     "tavern_drum_kit": ("Tavern Drum Kit", Kit(
         shell=(150, 92, 48, 255), head=(232, 214, 178, 255), bass_head=(226, 205, 164, 255), metal=(222, 184, 104, 255),
-        metal_dark=(138, 98, 44, 255), bass_radius=36.0, toms=((139.0, 98.0, 16.0, 18.0),),
-        cymbals=((158.0, 130.0, 25.0, -10.0),), floor_tom=False)),
+        metal_dark=(138, 98, 44, 255), bass_radius=36.0, toms=((104.0, 95.0, 16.0, 19.0),),
+        cymbals=((138.0, 132.0, 25.0, 12.0),), floor_tom=False)),
     "quine_drum_kit": ("Maclaurin Drum Kit", Kit(
         shell=(38, 128, 140, 255), bass_head=(244, 238, 224, 255), maker="MACLAURIN", bass_radius=43.0)),
 }

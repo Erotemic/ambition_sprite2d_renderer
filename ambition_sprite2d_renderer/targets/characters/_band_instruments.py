@@ -223,16 +223,23 @@ def _z(ctx: Ctx) -> float:
     return 36.0 if ctx.view.c > -0.3 else 1.4
 
 
+#: How far a drumstick points above the line of the forearm, degrees.
+STICK_LIFT = 14.0
+
+
 def sticks_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
-    """A drumstick in each fist, run through it as the game holds an item."""
+    """A drumstick in each fist, as a drummer holds it: it runs on from the
+    forearm, a little above its line. An item of the game runs across the fist
+    instead, and would need a wrist bent square to point ahead."""
     fig = ctx.fig
     out = []
-    a = math.radians(-ITEM_REST_ANGLE)
-    ux, uy = math.cos(a), math.sin(a)
-    nx, ny = -uy, ux
     k = fig.k
     for depth, side in (("near", "right"), ("far", "left")):
         g = ctx.p(grip_point(fig, side))
+        e, w = (ctx.p(fig.joints[f"{side}_{joint}"]) for joint in ("elbow", "wrist"))
+        a = math.atan2(w[1] - e[1], w[0] - e[0]) - math.radians(STICK_LIFT)
+        ux, uy = math.cos(a), math.sin(a)
+        nx, ny = -uy, ux
 
         def at(t: float, w: float) -> Point:
             return (g[0] + ux * t * k + nx * w * k, g[1] + uy * t * k + ny * w * k)
@@ -367,8 +374,8 @@ def band_clips(fig, extras: Dict[str, float]) -> Dict[str, Clip]:
         t = i / 8
         r_up = 0.5 + 0.5 * math.cos(t * math.tau * 2.0)
         l_up = 0.5 + 0.5 * math.cos(t * math.tau * 2.0 + math.pi)
-        rh = kit.hand("right", 0.74, 0.34 + 0.12 * (1.0 - r_up), 0.14, pole=(0.5, 0.6, -0.3), item=-2.0 + 34.0 * r_up)
-        lh = kit.hand("left", 0.64, 0.24 + 0.08 * (1.0 - l_up), 0.2, pole=(0.5, 0.6, -0.3), item=6.0 + 32.0 * l_up)
+        rh = kit.hand("right", 0.6, 0.62 - 0.1 * r_up, 0.14, pole=(0.5, 0.6, -0.3), wrist=-26.0 * r_up)
+        lh = kit.hand("left", 0.54, 0.54 - 0.13 * l_up, 0.2, pole=(0.5, 0.6, -0.3), wrist=-26.0 * l_up)
         ch = {c: (1.0 if c == "prop.sticks" else 0.0) for c in CHANNELS}
         ch.update(extras)
         keys.append((t, kit.sitting(rh=rh, lh=lh, lean=8.0 + 3.0 * r_up, head=(-3.0 * l_up, 0.0), face="determined", **ch)))
