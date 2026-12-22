@@ -230,18 +230,25 @@ def _sampled(table, t: float) -> float:
 ROWS: Dict[str, list] = {}
 POSES: Dict[str, Callable] = {}
 
+#: The ms of a frame of a pirate's idle: a slow breath. At the shared rows'
+#: 120 ms his whole idle went round in 0.72 s, and his sword, coat and tail
+#: swung that fast: Roo Badely wobbled (Jon, 2026-12-21).
+IDLE_FRAME_MS = 220
+#: The family's rows: the shared rows, with the slow idle.
+PIRATE_ANIMATIONS = [(name, frames, IDLE_FRAME_MS if name == "idle" else ms) for name, frames, ms in ANIMATIONS]
+
 
 def _register_fighting_rows() -> None:
     """The admiral fights in Smash, so he has a row for each of his moves
     (``_pirate_admiral_moves``). The rest of the family keeps the family's."""
     from ._pirate_admiral_moves import register
 
-    register(ROWS, POSES, ANIMATIONS)
+    register(ROWS, POSES, PIRATE_ANIMATIONS)
 
 
 def rows_of(kind: str) -> list:
     """The rows of the sheet of ``kind``: (name, frames, ms a frame)."""
-    return ROWS.get(kind, ANIMATIONS)
+    return ROWS.get(kind, PIRATE_ANIMATIONS)
 
 
 def pose_of(kind: str, anim: str, frame_idx: int, nframes: int) -> dict:
@@ -328,17 +335,19 @@ def animation_pose(anim, frame_idx, nframes):
     pose = home_pose()
     if anim == "idle":
         # He breathes: the chest and the sword go up and down a little. His
-        # weight goes from one foot to the other a quarter of a turn later.
+        # weight goes from one foot to the other a quarter of a turn later, in
+        # his hips: his feet stay where they stand. (A `root_x` here slid both
+        # boots 4 px each way, and with the body and the head turning the
+        # same way his head swung 8 px: Roo Badely wobbled, Jon 2026-12-21.)
         pose["shoulder_bounce"] = -s * 2.0
-        pose["root_x"] = c * 0.8
-        pose["body_tilt"] = 2.0 + c * 1.0
-        pose["sword_fore"] = -62.0 + s * 3.0
-        pose["weapon"] = -50.0 - s * 5.0 + c * 2.0
-        pose["off_upper"] = 26.0 + s * 2.0
-        pose["off_fore"] = 8.0 + c * 3.0
-        pose["head_tilt"] = -2.0 + c * 1.5
+        pose["body_tilt"] = 2.0 + c * 0.4
+        pose["sword_fore"] = -62.0 + s * 1.5
+        pose["weapon"] = -50.0 - s * 2.0 + c * 1.0
+        pose["off_upper"] = 26.0 + s * 1.5
+        pose["off_fore"] = 8.0 + c * 1.5
+        pose["head_tilt"] = -2.0 - c * 0.5
         pose["hat_tilt"] = s * 1.5
-        pose["coat_sway"] = c * 4.0
+        pose["coat_sway"] = c * 1.5
         pose["blink"] = frame_idx == max(0, nframes - 2)
     elif anim == "walk":
         phase = (frame_idx / max(1, nframes)) * math.tau
