@@ -16,9 +16,8 @@ makes each of them that agent, in 3D, in every view (``chargen.extras``):
   behind, and a conductor's baton in his right fist (``prop.baton``);
 * Clause, the Analyst, has his own module (``_clause_gear.py``); he shares
   the eyes with the others;
-* Wren, the Generalist: a purple hood (the sheet's Field Agent) and a wrench
-  in her right fist (the sheet's Engineer, ``prop.wrench``); Jon,
-  2026-11-13: the wide hat and the fan were too much.
+* Wren, the Generalist, has their own module (``_wren_gear.py``); the hood
+  and the wrench are here.
 
 The band's instruments are parts every agent carries, hidden until a clip
 shows one (``_band_instruments``).
@@ -276,7 +275,7 @@ def mantle_parts(ctx: Ctx, look: Look, *, color: str, lining: str, hem_f: float,
                  flare: float = 22.0, back: float = 16.0) -> List[Part]:
     """A mantle hung from the shoulders, open ``open_`` degrees either side
     of the front, its hem cut in points (Geppetto's plum mantle down his
-    back; Wren's short cape round her shoulders)."""
+    back)."""
     fig = ctx.fig
     hem = lerp(fig.y_sh, 0.0, hem_f)
     loft = _drape(fig, top=fig.y_sh - 3.0 * fig.k, hem=hem, flare=flare * fig.k, back=back * fig.k, front=0.0)
@@ -393,8 +392,8 @@ def geppetto_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
 # ---- Wren -------------------------------------------------------------------------------------------
 
 
-def hood_parts(ctx: Ctx, look: Look) -> List[Part]:
-    """A purple hood over her head, open round the face, falling to the
+def hood_parts(ctx: Ctx, look: Look, *, trim: str = "", peak: float = 0.08) -> List[Part]:
+    """A purple hood over the head, open round the face, falling to the
     shoulders behind, with a peak over the brow."""
     fig = ctx.fig
     hh = fig.hh
@@ -404,10 +403,10 @@ def hood_parts(ctx: Ctx, look: Look) -> List[Part]:
         f = (kk.y - fig.crown) / hh
         if f > 1.02:
             break
-        g = 0.07 * hh + 0.04 * hh * smoothstep(0.5, 1.0, f)
+        g = 0.1 * hh + 0.04 * hh * smoothstep(0.5, 1.0, f)
         keys.append(RingKey(kk.y, kk.rx + g, kk.rzf + g * 0.8, kk.rzb + g * 1.3, kk.cl, kk.cz, kk.sq))
     k0 = sk.keys[0]
-    keys[0] = RingKey(k0.y - 0.08 * hh, 0.0, 0.0, 0.0, k0.cl, k0.cz - 0.03 * hh, k0.sq)
+    keys[0] = RingKey(k0.y - peak * hh, 0.0, 0.0, 0.0, k0.cl, k0.cz - 0.03 * hh, k0.sq)
     neck = fig.neck.section(fig.y_nb)
     keys.append(RingKey(fig.y_nb + 2.0 * fig.k, neck.rx + 0.42 * hh, neck.rzf + 0.25 * hh, neck.rzb + 0.4 * hh, 0.0, 0.0, 2.2))
     loft = Loft(keys)
@@ -424,7 +423,7 @@ def hood_parts(ctx: Ctx, look: Look) -> List[Part]:
         return []
     pt.region(outer, look.accent)
     pt.flat(loft_region(ctx.view, loft, loft.top, loft.bottom, lambda a, y: min(face_hole(a, y), 0.25 - face_hole(a, y)), step=0.4),
-            shade(look.accent, 0.3))
+            trim or shade(look.accent, 0.3))
     # The fold down the back of the hood, and its hem.
     for run in surface_line(ctx, loft, [(180.0, lerp(loft.top + 2.0, loft.bottom - 3.0, i / 12.0)) for i in range(13)], out=0.1):
         pt.line(run, shade(look.accent, 0.4), FINE * 1.2)
@@ -477,15 +476,7 @@ def workshop_wrench_parts(ctx: Ctx, *, metal: str, wrap: str, ring_fill: str,
     pt.region([_circle(c[0], c[1], 2.1 * k, 12)], ring_fill, outline=FINE * 0.6)
     # The colored wrap under the fist.
     pt.flat([[at(-4.0, 1.9), at(6.0, 1.9), at(6.0, -1.9), at(-4.0, -1.9)]], wrap)
-    return [Part("wrench", "near_grip", 48.0, pt.els, "Wrench (in her right fist)", opacity="prop.wrench", opacity_default=1)]
-
-
-def wren_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
-    look = WREN
-    return (visor_parts(ctx, look) + eye_parts(ctx, look) + hood_parts(ctx, look)
-            + mantle_parts(ctx, look, color=look.accent, lining=look.eye, hem_f=0.22, name="wren_cape", label="Short Cape", open_=48.0,
-                           flare=7.0, back=5.0)
-            + _with_zmap(wrench_parts(ctx, look), zmap, "near_arm_hand", -0.2))
+    return [Part("wrench", "near_grip", 48.0, pt.els, "Wrench (right fist)", opacity="prop.wrench", opacity_default=1)]
 
 
 # ---- shared ---------------------------------------------------------------------------------------
@@ -498,4 +489,4 @@ def _with_zmap(parts: List[Part], zmap: Dict[str, float], key: str, dz: float) -
     return [replace(p, z=zmap[key] + dz) for p in parts]
 
 
-__all__ = ["CLAUSE", "GEPPETTO", "WREN", "Look", "clause_parts", "geppetto_parts", "wren_parts"]
+__all__ = ["CLAUSE", "GEPPETTO", "WREN", "Look", "geppetto_parts"]

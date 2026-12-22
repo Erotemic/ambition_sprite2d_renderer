@@ -43,8 +43,12 @@ def spec_path(name: str) -> Path:
     return DATA / name / f"{name}.chargen.yaml"
 
 
-def load_spec(name: str) -> CharacterSpec:
-    return complete(yaml.safe_load(spec_path(name).read_text(encoding="utf8")))
+def load_spec(name: str, wear: Dict[str, str] | None = None) -> CharacterSpec:
+    """The agent's recipe. ``wear``: outfit fields of this look (a hood, a
+    hat) in place of the recipe's."""
+    recipe = yaml.safe_load(spec_path(name).read_text(encoding="utf8"))
+    recipe["outfit"].update(wear or {})
+    return complete(recipe)
 
 
 def library(fig, grip: str, own_props: Dict[str, float]):
@@ -61,12 +65,13 @@ def _clips(fig, view, doc, *, grip: str, own_props: Dict[str, float]) -> Dict[st
     return {name: solve_clip(lib[name], solver) for name in ROWS if name in lib}
 
 
-def build(name: str, parts: Callable, out_dir: Path, *, grip: str, own_props: Dict[str, float]) -> Dict[str, Path]:
+def build(name: str, parts: Callable, out_dir: Path, *, grip: str, own_props: Dict[str, float],
+          wear: Dict[str, str] | None = None) -> Dict[str, Path]:
     """The agent's multiview SVG and one rig per view in ``out_dir``; the
     rigs, by view key."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    spec = load_spec(name)
+    spec = load_spec(name, wear)
     svg_path = out_dir / f"{name}.svg"
     with extras.using(parts, instrument_parts):
         svg_path.write_text(character_svg(spec), encoding="utf8")
@@ -94,13 +99,16 @@ def actor_metadata(name: str, character_id: str, display_name: str, description:
     }
 
 
-def make_render(name: str, parts: Callable, metadata: dict, *, grip: str, own_props: Dict[str, float]):
+def make_render(name: str, parts: Callable, metadata: dict, *, grip: str, own_props: Dict[str, float],
+                target: str = "", wear: Dict[str, str] | None = None):
+    """``target`` and ``wear``: another look of the agent, on a sheet of its
+    own name."""
     def render(out_dir: str | Path, **opts) -> List[Path]:
         del opts
         out_dir = Path(out_dir)
-        rigs = build(name, parts, out_dir / "rig", grip=grip, own_props=own_props)
+        rigs = build(name, parts, out_dir / "rig", grip=grip, own_props=own_props, wear=wear)
         rows = [r for r in ROWS if r in COMPOSED or r in json.loads(next(iter(rigs.values())).read_text(encoding="utf8"))["clips"]]
-        return publish_sheet(load_spec(name), out_dir, rigs, target=name, metadata=metadata, rows=rows, grip=grip)
+        return publish_sheet(load_spec(name, wear), out_dir, rigs, target=target or name, metadata=metadata, rows=rows, grip=grip)
 
     return render
 
