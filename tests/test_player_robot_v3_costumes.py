@@ -29,3 +29,15 @@ def test_a_costume_adds_whole_parts_to_every_view(name):
             assert x + 1 < left and right < x + width - 1 and y + 1 < top and bottom < y + height - 1, part["name"]
     assert scout.load_doc() is scout.load_doc(), "the robot is undressed again"
     assert not any(part["name"].startswith("costume_") for part in scout.load_doc().parts)
+
+
+@pytest.mark.parametrize("name", sorted(costumes.COSTUMES))
+def test_a_costume_stays_in_the_frame_in_the_widest_poses(name):
+    """Upside down and on his side, a hat is the piece nearest the edge. Art
+    that crosses the edge is cut, and the part flipbook refuses the sheet."""
+    counts = {row: count for row, count, _ms in scout.ROWS}
+    with scout.wearing(costumes.dresser(name)):
+        for row, index in (("shield_break_launch", 6), ("shield_break_fall", 6), ("ledge_roll", 4)):
+            alpha = scout.render_frame(row, index, counts[row]).getchannel("A")
+            left, top, right, bottom = alpha.getbbox()
+            assert left > 0 and top > 0 and right < alpha.width and bottom < alpha.height, (row, index)
