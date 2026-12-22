@@ -73,11 +73,7 @@ COSTUMES: Dict[str, Costume] = {
         "Scout (Pirate)",
         {"torso": "#b3293d", "sleeves": "#fbf1d8", "boots": "#7a4a28", "toes": "#8f5a33"},
     ),
-    "ninja": Costume(
-        "player_robot_v3_ninja",
-        "Scout (Ninja)",
-        {"head": "#343b57", "torso": "#343b57", "sleeves": "#343b57", "boots": "#343b57", "toes": "#414a6b"},
-    ),
+    "ninja": Costume("player_robot_v3_ninja", "Scout (Ninja)"),
 }
 
 
