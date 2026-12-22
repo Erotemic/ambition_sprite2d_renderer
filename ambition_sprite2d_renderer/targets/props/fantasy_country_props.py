@@ -893,6 +893,68 @@ def yard_ground(c, _):
     lay(skins.cap(skin), 0, -4, c.mask(box(0, -4, 576, 16)))
 
 
+def workshop_roof(c, _):
+    """The workshop's roof where the ridge path crosses it. A body walks on
+    its ridge board (y 0) from the turf at the west end to the open eave over
+    the yard. Drawn over its solid (x 8 to 408, y 0 to 144)."""
+    rng = c.rand("workshop roof", "shingles")
+    # Courses of split shingles, laid from the eave up.
+    slope = c.mask(lambda p: p.poly([(0, 2), (418, 2), (424, 138), (0, 138)]))
+    c.put(slope, (69, 48, 41))
+    for row in range(7, -1, -1):
+        y, x = 4 + row * 16, -rng.uniform(0, 18)
+        while x < 424:
+            w = rng.uniform(15, 25)
+            col = scale(rng.choice(((143, 91, 62), (128, 83, 60), (157, 106, 70), (118, 84, 66), (124, 101, 72))), rng.uniform(.92, 1.08))
+            foot = y + 20 + rng.uniform(-2, 2.5)
+            c.put(c.mask(box(x, y, x + w, foot + 1.6)) * slope, scale(col, .5))
+            c.put(c.mask(box(x + .8, y, x + w - .6, foot)) * slope, col)
+            line_y = y + rng.uniform(5, 14)
+            c.put(c.mask(lambda p: p.line([(x + w * .3, line_y), (x + w * .34, foot - 2)], .8)) * slope, scale(col, .74))
+            x += w
+    for x, y, r in ((36, 30, 17), (70, 74, 12), (196, 46, 11), (318, 96, 12), (372, 24, 9)):
+        lichen(c, x, y, r, slope, f"roof {x}")
+    wood_board(c, 0, 134, 424, 144, (104, 68, 46))
+    # The ridge board is the walk.
+    wood_board(c, 0, -3, 424, 7, (138, 96, 60))
+    for x in range(30, 424, 56):
+        oval(c, x, 2, 1.4, 1.4, IRON_BROWN)
+    # A stone chimney behind the walk, its foot in a lead apron.
+    for row in range(5):
+        y = -86 + row * 17
+        cuts = [150, 168, 194] if row % 2 else [150, 177, 194]
+        for x, u in zip(cuts, cuts[1:]):
+            stone_face(c, [(x, y), (u - 1, y), (u - 1, y + 16), (x, y + 16)], (128, 123, 112), f"chimney {row}{x}")
+    stone_face(c, [(144, -96), (200, -96), (200, -86), (144, -86)], (112, 108, 101), "chimney cap")
+    rect(c, 146, -5, 198, 0, (82, 88, 91))
+    # The hill's turf comes over the west end.
+    crest = [(0, -5), (18, -3), (40, -1), (52, 6), (44, 16), (34, 30), (37, 47), (22, 62), (25, 88), (10, 107), (13, 129), (0, 144)]
+    polygon(c, crest, (74, 98, 52))
+    polygon(c, [(0, -4), (17, -2), (37, 0), (43, 6), (33, 16), (24, 30), (25, 46), (12, 60), (13, 85), (0, 104)], (108, 138, 66))
+    for x, y in ((8, -4), (18, -3), (29, -2), (40, 1), (47, 6), (38, 22), (35, 40), (24, 60), (22, 84), (12, 104), (10, 126)):
+        for d in (-5, -1, 4):
+            line(c, [(x + d * .5, y + 4), (x + d, y - rng.uniform(4, 9))], 1.3, rng.choice(((88, 119, 55), (155, 170, 77), (125, 152, 66))))
+
+
+def workshop_loft_wall(c, _):
+    """The workshop's front wall under the roof's eave (y 144 in
+    `workshop_roof`'s units), seen past the drop into the yard."""
+    rng = c.rand("workshop loft wall", "boards")
+    for x in range(0, 392, 28):
+        wood_board(c, x, 128, min(x + 28, 392), 320, scale((110, 72, 48), rng.uniform(.9, 1.08)))
+    wood_board(c, 370, 128, 392, 320, (84, 54, 39))
+    wood_board(c, 0, 226, 392, 238, (84, 54, 39))
+    for x in (92, 262):
+        oval(c, x, 184, 25, 25, (66, 43, 31))
+        oval(c, x, 184, 20, 20, (238, 183, 97))
+        oval(c, x - 5, 178, 9, 9, (252, 219, 147))
+        line(c, [(x - 20, 184), (x + 20, 184)], 3, (66, 43, 31))
+        line(c, [(x, 164), (x, 204)], 3, (66, 43, 31))
+    c.put(np_clip(1 - (c.y - 140) / 34.0) * c.mask(box(0, 140, 392, 184)), (37, 27, 27), .62)
+    for x in range(22, 424, 44):
+        wood_board(c, x, 142, x + 9, 154, (83, 54, 39))
+
+
 def slate_rim(c, _):
     """Join long shelves at a vertical joint in the rock."""
     foot = [(0,31),(38,32),(42,42),(69,39),(82,50),(151,57),(177,42),
@@ -978,6 +1040,8 @@ def watch_tower(c, _):
 PIECES = {
     "fantasy_slate_rim": Piece((0, 0, 512, 64), slate_rim, px=2),
     "fantasy_workshop_yard_ground": Piece((0, -4, 576, 96), yard_ground, px=2),
+    "fantasy_workshop_roof": Piece((0, -96, 424, 144), workshop_roof, px=2),
+    "fantasy_workshop_loft_wall": Piece((0, 144, 424, 320), workshop_loft_wall, px=2),
     "fantasy_turf_shelf": Piece((0, 0, 160, 48), turf_shelf, px=2),
     "fantasy_fell_bank": Piece((0, 0, 768, 432), fell_bank, px=2),
     "fantasy_watch_tower": Piece((0, 0, 136, 320), watch_tower, px=2),
