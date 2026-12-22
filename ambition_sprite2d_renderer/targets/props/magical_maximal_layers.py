@@ -120,30 +120,6 @@ def garland(c,variant):
             else:star(c,x,y+8,v*.65,GOLD)
 
 
-def fungi(c,variant):
-    w,h=c.size; floor=h-12
-    specs=[(.16,.57,.18,0),(.31,.93,.22,1),(.53,.70,.25,2),(.73,.85,.18,0),(.86,.49,.13,1)]
-    if variant:specs=[(.17,.77,.19,2),(.33,.55,.17,1),(.51,.91,.22,0),(.72,.62,.20,2),(.86,.79,.13,1)]
-    rng=Random(582+variant)
-    for j,(u,v,width,k) in enumerate(specs):
-        x=u*w; ht=v*h; rad=w*width*.63; rim=floor-ht*.58
-        stem=curve([(x-rad*.25,floor),(x-rad*.16,rim+8),(x+rad*.08,rim),(x+rad*.19,rim+13),(x+rad*.28,floor)])
-        c.poly(stem,'#dfc2d1','#a48aab',1.6)
-        c.line([(x-rad*.07,rim+14),(x-rad*.13,floor-7)],'#f8e4d7',3)
-        caph=ht*.41
-        if k==0: arch=curve([(x-rad,rim),(x-rad*.78,rim-caph*.63),(x-rad*.32,rim-caph*.93),(x+rad*.20,rim-caph),(x+rad*.73,rim-caph*.62),(x+rad,rim)])
-        elif k==1: arch=curve([(x-rad,rim),(x-rad*.60,rim-caph*.26),(x-rad*.30,rim-caph*.80),(x+rad*.02,rim-caph),(x+rad*.36,rim-caph*.70),(x+rad,rim)])
-        else:arch=curve([(x-rad,rim),(x-rad*.9,rim-caph*.35),(x-rad*.35,rim-caph*.57),(x+rad*.3,rim-caph*.56),(x+rad*.92,rim-caph*.31),(x+rad,rim)])
-        col=['#d36baf','#8d78c9','#69aeba'][k]
-        c.oval((x,rim),rad*.98,ht*.055,'#bd96bc',INK,1)
-        for n in range(7):c.line([(x,rim-1),(x-rad*.81+rad*1.62*n/6,rim+ht*.032)],'#e8c4df',.8)
-        c.poly(arch+[(x+rad,rim+3),(x-rad,rim+3)],col,INK,1.6)
-        c.line(arch[6:-6],tint(col,CREAM,.38),2.6)
-        for i in range(7):
-            xx=x+rng.uniform(-.58,.58)*rad; yy=rim-rng.uniform(.12,.30)*caph; r=rng.uniform(4,10)
-            c.oval((xx,yy),r,r*.68,'#f9e7c9',None)
-
-
 def desert_spires(c,variant):
     w,h=c.size; floor=h-12
     rng=Random(940+variant)
@@ -305,7 +281,6 @@ GROUPS=(
     *((f'flower_bank_{i}',(420,135),partial(flower_bank,variant=i),'plant') for i in range(2)),
     *((f'spires_{i}',(860,470),partial(spires,variant=i),'stone') for i in range(2)),
     *((f'garland_{i}',(480,200),partial(garland,variant=i),'cloth') for i in range(2)),
-    *((f'fungi_{i}',(740,430),partial(fungi,variant=i),'plant') for i in range(2)),
     *((f'desert_spires_{i}',(920,430),partial(desert_spires,variant=i),'stone') for i in range(2)),
     *((f'desert_bloom_{i}',(380,260),partial(desert_bloom,variant=i),'plant') for i in range(2)),
     *((f'crystals_{i}',(320,135),partial(crystal_bed,variant=i),'stone') for i in range(2)),
