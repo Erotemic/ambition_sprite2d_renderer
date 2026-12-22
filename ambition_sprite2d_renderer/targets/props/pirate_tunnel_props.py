@@ -258,11 +258,18 @@ def hoard_portrait(c, _k):
 
 
 def hoard_candle(c, _k):
+    """A tallow candle run down over its brass dish. Its flame is the
+    engine's (`data/ignition_looks.ron`)."""
     x, y = 26, 63
-    c.put(c.mask(box(x - 6, y - 3, x + 7, y)), GOLD_DARK)
-    c.put(c.mask(box(x - 2, y - 29, x + 3, y - 3)), BONE)
-    c.put(c.mask(lambda p: p.ellipse(x, y - 32, 2.3, 5)), LAMP)
-    c.light(c.mask(lambda p: p.ellipse(x, y - 32, 22), blur=8), LAMP, 0.26)
+    c.put(c.mask(lambda p: p.poly([(x - 9, y - 5), (x + 9, y - 5), (x + 6, y), (x - 6, y)])), GOLD_DARK)
+    c.put(c.mask(box(x - 9, y - 5, x + 9, y - 3.6)), GOLD)
+    c.put(c.mask(lambda p: p.ring(x + 10, y - 3, 3, 1.2)), GOLD_DARK)
+    wax = c.mask(lambda p: p.poly([(x - 3.6, y - 27), (x - 1, y - 28.4), (x + 2, y - 27.6), (x + 3.6, y - 28.6),
+                                   (x + 4, y - 5), (x - 4, y - 5)]))
+    c.put(wax, BONE)
+    c.tone(wax * np.clip((c.x - x) / 4, 0, 1), -0.25)
+    c.put(c.mask(lambda p: [p.line([(x + dx, y - 26), (x + dx, y - 26 + n)], 2) for dx, n in ((-3.6, 9), (3.8, 13), (-1.4, 5))]), BONE)
+    c.put(c.mask(lambda p: p.line([(x, y - 28), (x + 0.6, y - 31)], 1.1)), (58, 44, 36))
 
 
 def hoard_crown(c, _k):
