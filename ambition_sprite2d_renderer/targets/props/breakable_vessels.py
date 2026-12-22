@@ -4,6 +4,8 @@ from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
 from ...core.draw import blending_draw
+from ._cargo import barrel
+from ._town_kit import Canvas
 
 
 def clay_jar():
@@ -44,26 +46,9 @@ def glass_flask():
 
 
 def stave_barrel():
-    image = Image.new("RGBA", (72, 82))
-    draw = blending_draw(image)
-    draw.polygon([(13, 15), (58, 15), (65, 30), (65, 57), (56, 75),
-                  (16, 75), (7, 57), (7, 30)], fill="#4a3028")
-    for x, width, color in [(9, 9, "#744b37"), (18, 10, "#9d6847"),
-                             (28, 12, "#b67c50"), (40, 10, "#976248"), (50, 12, "#755140")]:
-        draw.polygon([(x + 4, 17), (x + width - 3, 17), (x + width, 32),
-                      (x + width, 54), (x + width - 3, 74), (x + 3, 74), (x, 53), (x, 32)],
-                     fill=color)
-        draw.line([(x + 4, 21), (x + 2, 34), (x + 3, 64)], fill="#c99461", width=1)
-    draw.ellipse((13, 6, 59, 25), fill="#654530", outline="#47332e", width=2)
-    draw.ellipse((17, 9, 55, 20), fill="#82583a")
-    draw.line([(23, 12), (46, 16)], fill="#c09158", width=2)
-    for y in (31, 59):
-        band = [(7, y - 5), (21, y), (51, y), (65, y - 5)]
-        draw.line(band, fill="#353943", width=6)
-        draw.line([(x, y - 2) for x, y in band], fill="#81818b", width=1)
-        for x in (17, 33, 49, 57):
-            draw.ellipse((x, y - 1, x + 2, y + 1), fill="#a1a1a4")
-    return image
+    c = Canvas("stave_barrel", 36, 41, ppu=4)
+    barrel(c, 18, 40.4, w=33.5, h=39)
+    return c.image()
 
 
 def vessel(target, frame_size, idle):
@@ -81,5 +66,5 @@ def vessel(target, frame_size, idle):
 TARGETS = {
     "fracture_olive_jar": vessel("fracture_olive_jar", (72, 80), clay_jar),
     "fracture_glass_flask": vessel("fracture_glass_flask", (54, 96), glass_flask),
-    "fracture_stave_barrel": vessel("fracture_stave_barrel", (72, 82), stave_barrel),
+    "fracture_stave_barrel": vessel("fracture_stave_barrel", (144, 164), stave_barrel),
 }

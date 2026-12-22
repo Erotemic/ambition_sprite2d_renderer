@@ -9,13 +9,13 @@ Drawn in room coordinates (`_district_props`) on the numbers of
   the vault. The end balls swing and transfer momentum. What goes in comes out.
 - `hall_lectern` (the hall's east floor, x 1568 on, y 896): a lectern with
   the PRINCIPIA open on it, and a quill.
-- `gallery_chandelier_hung`, `gallery_chandelier_stood`
+- `gallery_chandelier_hung` and the `candle_flame` its candles burn with
   (`gnu_ton_inversion_gallery`: its thick vault's underside y 160, floor y
   896, x 400..560 between its lever and its chasm): one chandelier hung from
-  the ceiling and its twin standing on the floor, so whichever way the
+  the ceiling and the same one placed upside down on the floor, so whichever way the
   gallery is turned, it is right.
 
-Animations: ``idle``. The cradle has a momentum-transfer loop.
+Animations: ``idle``. The cradle has a momentum-transfer loop and the flame burns.
 The other props have one frame. No drop shadows.
 """
 
@@ -25,8 +25,12 @@ import math
 from pathlib import Path
 from typing import Dict
 
+import numpy as np
+
 from ...authoring.sheet_build import build_sheet
 from ._district_props import Piece, draw, frame_size, targets
+from ._finish import GILT, bump, contour, curve, relief, rod, solid
+from ._flame import flames, glow
 from ._town_kit import Canvas, box, mix, scale
 from ...core.curves import bezier, catmull_rom_path
 from .math_town_interiors import LETTERS
@@ -258,82 +262,70 @@ def lectern(c, k):
         path([(u,v),(u-.6,v+4)],.5,(148,119,85))
         path([(u,v),(u+2.1,v+1.1)],.5,(148,119,85))
 
-def chandelier(c, x, anchor, hanging):
-    """Five-candle brass fixture, mirrored about the gallery's two mounts.
+#: Where each wick of the chandelier ends, from its mount (x, y down).
+CANDLE_WICKS = ((-41, 35), (-19, 38), (0, 49), (19, 38), (41, 35))
 
-    All decorative geometry lives in the same local, gravity-relative view.
-    """
-    s = 1 if hanging else -1
-    bronze = (105, 76, 46)
-    wax_shade = (203, 184, 143)
 
-    def pt(u, v):
-        return x + u, anchor + s * v
+def chandelier(c, x, mount):
+    """A brass fixture of five candles, none of them lit: a room hangs a
+    `candle_flame` on each wick (`CANDLE_WICKS`), and can put it out. The one
+    that stands on the floor is this one placed upside down."""
+    ink = (46, 30, 24)
+    tube = (190, 142, 66)
 
-    def rect(p, u0, v0, u1, v1):
-        p.rect(*pt(u0, v0), *pt(u1, v1))
+    def at(pts):
+        return [(x + u, mount + v) for u, v in pts]
 
-    def oval(p, u, v, rx, ry):
-        p.ellipse(*pt(u, v), rx, ry)
-
-    def path(p, points, width):
-        p.line([pt(u, v) for u, v in points], width)
-
-    def polygon(p, points):
-        p.poly([pt(u, v) for u, v in points])
-
-    # Ceiling rose, articulated suspension links, and turned central spindle.
-    c.put(c.mask(lambda p: (rect(p, -15, 0, 15, 4), oval(p, 0, 4, 11, 4))), bronze)
-    c.put(c.mask(lambda p: (rect(p, -12, 0, 12, 2), oval(p, 0, 4, 8, 2))), BRASS_LIGHT)
-    c.put(c.mask(lambda p: [oval(p, 0, v, 3.6, 5) for v in (12, 20, 28)]), bronze)
-    c.put(c.mask(lambda p: [oval(p, 0, v, 1.6, 3) for v in (12, 20, 28)]), BRASS)
-    # Fork the lower support around the central candle, leaving air above
-    # its flame. The collar joins both arms below the wick.
-    c.put(c.mask(lambda p: polygon(p, [(-4, 31), (4, 31), (6, 36), (0, 40), (-6, 36)])), bronze)
-    c.put(c.mask(lambda p: polygon(p, [(-2, 33), (2, 33), (3.5, 36), (0, 38), (-3.5, 36)])), BRASS)
-    supports = [[(side*u, v) for u,v in [(0,36),(8,41),(10,49),(10,59),(7,68),(0,75)]] for side in (-1,1)]
-    c.put(c.mask(lambda p: [path(p, a, 4.2) for a in supports]), bronze)
-    c.put(c.mask(lambda p: [path(p, a, 2.0) for a in supports]), BRASS)
-
-    # Curled brass arms. Draw the same set with an inset highlight rather
-    # than drawing unrelated front and side faces.
-    arms = []
+    # The rose on the ceiling and the links under it.
+    rose = c.mask(lambda p: p.poly(at([(-16, 0), (16, 0), (13, 4), (6, 7), (-6, 7), (-13, 4)])))
+    solid(c, rose, tube, ink=ink, light=0.35, shade=0.45, lip=0.8)
+    for v in (11.5, 18.5, 25.5):
+        c.put(c.mask(lambda p, v=v: p.ellipse(x, mount + v, 3.2, 5.0)), ink)
+        link = np.clip(c.mask(lambda p, v=v: p.ellipse(x, mount + v, 2.6, 4.4)) - c.mask(lambda p, v=v: p.ellipse(x, mount + v, 1.0, 2.7)), 0, 1)
+        c.put(link, tube)
+        c.put(link * (c.x < x), (240, 206, 128), 0.6)
+    # Arms: two sweep out low, two curl in front of the stem.
     for side in (-1, 1):
-        arms.append([(side*u, v) for u, v in [(0, 76), (12, 80), (26, 83), (38, 80), (45, 72), (45, 62), (41, 56)]])
-        arms.append([(side*u, v) for u, v in [(2, 69), (10, 73), (19, 73), (24, 69), (23, 62), (19, 59)]])
-    c.put(c.mask(lambda p: [path(p, a, 5.5) for a in arms]), bronze)
-    c.put(c.mask(lambda p: [path(p, a, 3.0) for a in arms]), BRASS)
-    c.put(c.mask(lambda p: [path(p, [(u, v-1) for u,v in a], 1.0) for a in arms]), BRASS_LIGHT)
-    c.put(c.mask(lambda p: (oval(p, 0, 78, 9, 5), oval(p, 0, 88, 4, 5))), bronze)
-    c.put(c.mask(lambda p: (oval(p, 0, 76.5, 6.5, 2.4), oval(p, 0, 87, 2.1, 3))), BRASS_LIGHT)
+        outer = [(0, 77), (12, 81), (26, 84), (38, 80), (44.5, 72), (44.5, 62), (41, 55)]
+        inner = [(1, 70), (10, 74), (19, 73.5), (24, 68), (22.5, 62), (19, 58)]
+        fork = [(0, 34), (8, 40), (10.5, 49), (10, 59), (7, 68), (0, 75)]
+        for pts, w in ((outer, 4.4), (fork, 3.4), (inner, 3.8)):
+            rod(c, curve(at([(side * u, v) for u, v in pts]), closed=False), w, tube, ink=ink)
+        scroll = [(38 - 5 * math.cos(q) * (1 - q / 7), 72 + 5 * math.sin(q) * (1 - q / 7)) for q in np.linspace(3.2, 7.6, 16)]
+        rod(c, at([(side * u, v) for u, v in scroll]), 1.8, tube, ink=ink)
+    stem = np.zeros_like(c.x)
+    for v, rx, ry in ((33, 5, 3.4), (77, 9.5, 5.4), (84, 5, 4), (90, 3.6, 4.6), (95.5, 1.8, 2.8)):
+        stem = np.maximum(stem, bump(c, x, mount + v, rx, ry, height=rx * 0.7))
+    cover = np.clip(stem * 2, 0, 1)
+    contour(c, cover, ink, 0.8)
+    relief(c, cover, stem, GILT)
+    for i, (u, v) in enumerate(CANDLE_WICKS):
+        cx, top = x + u, mount + v
+        c.put(c.mask(lambda p: p.line([(cx, top + 5), (cx - 0.3, top + 2), (cx + 0.6, top)], 1.1)), (38, 28, 28))
+        solid(c, c.mask(lambda p: p.poly([(cx - 7.6, top + 20), (cx + 7.6, top + 20), (cx + 4.4, top + 24.4), (cx + 2, top + 27), (cx - 2, top + 27), (cx - 4.4, top + 24.4)])), tube, ink=ink, light=0.4, shade=0.45, lip=0.9)
+        wax = c.mask(lambda p: (p.rect(cx - 3.5, top + 4.4, cx + 3.5, top + 20),
+                                p.ellipse(cx - 2.8 + (i % 2) * 5.4, top + 9 + i % 3, 1.5, 4.6),
+                                p.ellipse(cx + 1.6 - (i % 2) * 3, top + 18.8, 3.6, 1.9)))
+        solid(c, wax, CANDLE, ink=ink, ink_width=0.6, light=0.3, shade=0.28, lip=0.8, foot=0)
+        c.tone(wax * np.clip((c.x - cx) / 4, 0, 1), -0.22)
+        c.put(c.mask(lambda p: p.ellipse(cx, top + 4.8, 2.6, 0.8)), (206, 184, 142))
 
-    # The two outer cups, the two inner cups, and the lower central candle.
-    cups = [(-41, 56), (-19, 59), (0, 70), (19, 59), (41, 56)]
-    c.put(c.mask(lambda p: [polygon(p, [(u-7, v-1), (u+7, v-1), (u+4, v+4), (u+2, v+6), (u-2, v+6), (u-4, v+4)]) for u,v in cups]), bronze)
-    c.put(c.mask(lambda p: [rect(p, u-6, v-1, u+6, v+1) for u,v in cups]), BRASS_LIGHT)
-    c.put(c.mask(lambda p: [rect(p, u-3.8, v-16, u+3.8, v-1) for u,v in cups]), wax_shade)
-    c.put(c.mask(lambda p: [rect(p, u-2.8, v-16, u+2.7, v-2) for u,v in cups]), CANDLE)
-    c.put(c.mask(lambda p: [polygon(p, [(u-3.8, v-14), (u-2, v-17), (u, v-15), (u+2, v-17), (u+3.8, v-15), (u+3.8, v-12), (u+1, v-11), (u-1, v-14)]) for u,v in cups]), PAPER)
-    c.put(c.mask(lambda p: [path(p, [(u, v-17), (u, v-20)], 1.1) for u,v in cups]), bronze)
-    # A flame's tapered silhouette and pale inner core remain readable at
-    # gameplay scale, without baking a diffuse lighting halo into the prop.
-    c.put(c.mask(lambda p: [polygon(p, [(u, v-29), (u+2, v-25), (u+3.8, v-22), (u+3, v-19), (u, v-18), (u-3, v-19), (u-3.8, v-22), (u-2, v-25)]) for u,v in cups]), FLAME)
-    c.put(c.mask(lambda p: [oval(p, u, v-21, 1.8, 2.6) for u,v in cups]), (255, 241, 164))
+
+def candle_flame(c, _kit, t):
+    """One flame, its root at the wick."""
+    glow(c, 12, 17, 12, (255, 190, 92), 0.45, t)
+    flames(c, [(12, 26, 19, 4.0, 0.6)], t)
+    c.put(c.mask(lambda p: p.ellipse(12, 24.6, 2.0, 1.6), blur=0.5), (96, 130, 214), 0.6)
 
 
-def hung(c, k):
-    chandelier(c, CHANDELIER_X, GALLERY_CEILING, True)
-
-
-def stood(c, k):
-    chandelier(c, CHANDELIER_X, GALLERY_FLOOR, False)
-
+def hung(c, _kit):
+    chandelier(c, CHANDELIER_X, GALLERY_CEILING)
 
 PIECES: Dict[str, Piece] = {
     "hall_cradle": Piece((CRADLE[0] - 140, HALL_VAULT, CRADLE[1] + 40, HALL_VAULT + 620), cradle),
     "hall_lectern": Piece((LECTERN_X - 56, HALL_FLOOR - 180, LECTERN_X + 56, HALL_FLOOR), lectern),
     "gallery_chandelier_hung": Piece((CHANDELIER_X - 56, GALLERY_CEILING, CHANDELIER_X + 56, GALLERY_CEILING + 100), hung),
-    "gallery_chandelier_stood": Piece((CHANDELIER_X - 56, GALLERY_FLOOR - 100, CHANDELIER_X + 56, GALLERY_FLOOR), stood),
+    "candle_flame": Piece((0, 0, 24, 28), candle_flame, frames=8, frame_ms=90),
 }
 
 TARGETS = targets(PIECES, PAL)
