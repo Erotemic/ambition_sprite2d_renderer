@@ -7,6 +7,7 @@ import math
 from ._botanical_art import rye_parts, sedge_parts
 from ._severable_art import draw_layers, layer_anchors
 from ._district_props import Piece, targets
+from ._finish import rod
 from ._town_kit import box, scale
 from .castle_godwin import lettering
 
@@ -557,15 +558,23 @@ def cottage_hearth(c, _):
     arch_blocks(c,78,121,57,53,11,161,body,"hearth",count=10)
     opening=[(37,160),(37,121),(44,98),(58,84),(79,77),(98,84),(114,104),(118,121),(118,160)]
     polygon(c,opening,(43,34,29))
-    line(c,[(43,150),(112,157)],3.6,(64,42,29))
-    line(c,[(44,157),(111,150)],4.2,(83,55,33))
-    oval(c, 77, 154, 30, 4, (156, 68, 38))
-    for x, y, lean in ((54, 133, -3), (70, 123, 5), (87, 131, -5), (96, 140, 5)):
-        polygon(c, [(x-9, 156), (x-10, 148), (x-4, 138), (x+lean, y), (x+6, 143),
-                    (x+11, 150), (x+8, 156)], (214, 107, 46))
-        polygon(c, [(x-5, 156), (x-6, 150), (x+lean, y+9), (x+5, 150), (x+5, 156)], (249, 176, 77))
-    line(c, [(54, 157), (99, 149)], 3.2, (98, 58, 35))
-    line(c, [(59, 156), (87, 156)], 1.0, (234, 125, 53))
+    # Soot, coals and logs. The fire is the engine's (`data/ignition_looks.ron`).
+    back = c.mask(lambda p: p.poly(opening))
+    c.paint(back, c.ramp([(80, (30, 22, 20)), (130, (58, 34, 28)), (160, (112, 54, 34))]))
+    c.tone(back * c.noise("soot", 7, 9, 3), -0.22)
+    polygon(c, [(40, 161), (46, 155), (60, 158), (77, 155.5), (96, 158), (111, 155), (116, 161)], (84, 66, 60))
+    for i in range(26):
+        x, y = 46 + (i * 23) % 66, 157.4 + (i * 7) % 4 * 0.8
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x, y, 2.0, 1.3)), ((70, 52, 48), (236, 112, 46), (134, 60, 40))[i % 3])
+    for pts, w, tone in (([(47, 149), (110, 156)], 8, (100, 66, 44)), ([(46, 157), (108, 148)], 8, (120, 80, 52))):
+        rod(c, pts, w, tone, ink=(34, 22, 20))
+        (x0, y0), (x1, y1) = pts
+        for ex, ey in pts:
+            c.put(c.mask(lambda p, ex=ex, ey=ey: p.ellipse(ex, ey, 2.8, 4.2)), (206, 158, 104))
+            c.put(c.mask(lambda p, ex=ex, ey=ey: p.ring(ex, ey, 1.6, 0.6)), (150, 104, 66))
+        for i in range(6):
+            u = 0.1 + i * 0.14
+            c.put(c.mask(lambda p, u=u, i=i: p.line([(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - 1.6 + i % 3 * 1.4), (x0 + (x1 - x0) * (u + 0.09), y0 + (y1 - y0) * (u + 0.09) - 1.6 + i % 3 * 1.4)], 0.9)), (54, 34, 26), 0.8)
     wood_board(c,20,75,137,83,(109,70,41))
     stone_face(c,[(9,159),(145,159),(154,165),(151,172),(4,172),(1,166)],(151,122,94),"fire curb",bevel=2)
 
@@ -939,7 +948,7 @@ PIECES = {
     "fantasy_cooper_hoops": Piece((0, 0, 53, 40), cooper_hoops, px=2),
     "fantasy_textile_rack": Piece((0, 0, 192, 126), textile_rack, px=2),
     "fantasy_interior_window": Piece((0, 0, 92, 116), interior_window, px=2),
-    "fantasy_cottage_hearth": Piece((0, 0, 156, 172), cottage_hearth, px=1.5),
+    "fantasy_cottage_hearth": Piece((0, 0, 156, 172), cottage_hearth, px=2),
     "fantasy_hearth_flue": Piece((0, 0, 46, 98), hearth_flue, px=2),
     "fantasy_shop_parts": Piece((0, 0, 328, 174), shop_parts, px=1.5),
     "fantasy_millstones": Piece((0, 0, 360, 246), millstones, px=1.5),

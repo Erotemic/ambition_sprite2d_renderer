@@ -39,6 +39,7 @@ import numpy as np
 from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
+from ._finish import curve, rod, shift, smooth, solid
 from ._town_kit import Canvas, Kit, box, mix, scale
 
 #: Pixels of the frame to one world unit.
@@ -334,7 +335,9 @@ def _cliff_home(kind: str) -> Callable[[], Image.Image]:
 # ---------------------------------------------------------------------------
 
 CYPRESS = (24, 128)
-OLIVE = (64, 52)
+OLIVE = (96, 76)
+#: The olive's leaves are narrower than a pixel at `PX`.
+OLIVE_PX = 4
 
 
 def _cypress() -> Image.Image:
@@ -361,15 +364,60 @@ def _cypress() -> Image.Image:
 
 
 def _olive() -> Image.Image:
+    """An old olive: a trunk of twisted cords, hollowed and split, three
+    boughs, and a crown of narrow leaves that turn silver in the light."""
     w, h = OLIVE
-    c = Canvas("olive", w, h, origin=(0.0, 0.0), ppu=PX)
-    x, ground = w / 2, h
-    rng = c.rand("olive")
-    c.put(c.mask(lambda p: (p.line([(x, ground), (x - 2, ground - 16), (x + 3, ground - 28)], 3.0), p.line([(x - 1, ground - 18), (x - 12, ground - 28)], 1.6))), (110, 92, 72))
-    crown = c.mask(lambda p: [p.ellipse(x + rng.uniform(-20, 20), ground - 36 + rng.uniform(-8, 6), rng.uniform(8, 12), rng.uniform(5, 8)) for _ in range(14)])
-    c.put(crown, (110, 138, 96))
-    c.tone(crown * (c.noise("olv", 16, 12, 2) - 0.5), 0.4)
-    c.light(crown * np.clip((x - c.x) / 30 + 0.3, 0, 1) * np.clip((ground - 30 - c.y) / 14, 0, 1), (255, 246, 214), 0.25)
+    c = Canvas("olive", w, h, origin=(0.0, 0.0), ppu=OLIVE_PX)
+    x, g = w / 2, h
+    ink = (44, 38, 34)
+    bark = (138, 122, 102)
+    crown_y = 30.0
+    pads = [(x - 25, crown_y + 4, 15, 9), (x + 25, crown_y + 2, 16, 10), (x - 11, crown_y - 9, 17, 11), (x + 13, crown_y - 11, 16, 10),
+            (x + 1, crown_y + 1, 18, 10), (x - 32, crown_y - 5, 10, 7), (x + 35, crown_y - 6, 9, 6), (x + 1, crown_y - 18, 13, 7)]
+    rng = c.rand("olive leaves")
+
+    def leaves(count, colours, keep=lambda u, v: True, size=1.0):
+        """Narrow leaves over the pads, fanned out from each pad's middle."""
+        batches = {colour: [] for colour in colours}
+        for _ in range(count):
+            px, py, rx, ry = rng.choice(pads)
+            a, r = rng.uniform(0, math.tau), math.sqrt(rng.uniform(0.0, 1.15))
+            u, v = math.cos(a) * r, math.sin(a) * r
+            if not keep(u, v):
+                continue
+            t = math.atan2(v * 0.7 - 0.25, u) + rng.uniform(-0.7, 0.7)
+            n = rng.uniform(2.0, 3.3) * size
+            lx, ly = px + u * rx, py + v * ry
+            dx, dy = math.cos(t) * n, math.sin(t) * n
+            batches[rng.choice(colours)].append([(lx - dx * 0.5, ly - dy * 0.5), (lx - dy * 0.17, ly + dx * 0.17), (lx + dx * 0.5, ly + dy * 0.5), (lx + dy * 0.17, ly - dx * 0.17)])
+        for colour, shapes in batches.items():
+            c.put(c.mask(lambda p, shapes=shapes: [p.poly(q) for q in shapes]), colour)
+
+    # The far leaves, then the boughs, then the near leaves over them.
+    c.put(c.mask(lambda p: [p.ellipse(px, py + 1, rx * 0.86, ry * 0.86) for px, py, rx, ry in pads]), (56, 74, 54))
+    leaves(900, ((52, 70, 50), (64, 84, 58)))
+    for pts, width in (([(x - 1, g - 22), (x - 8, g - 30), (x - 17, g - 36), (x - 24, crown_y + 4)], 4.4),
+                       ([(x + 2, g - 22), (x + 9, g - 32), (x + 18, g - 37), (x + 26, crown_y + 2)], 4.0),
+                       ([(x, g - 24), (x + 1, g - 36), (x - 3, crown_y - 4)], 3.6)):
+        rod(c, curve(pts, closed=False), width, bark, ink=ink, ink_width=0.6)
+    trunk = smooth(c, [(x - 14, g), (x - 14, g), (x - 8.6, g - 4), (x - 6.4, g - 11), (x - 8.4, g - 19), (x - 6, g - 27), (x + 0.4, g - 29), (x + 6.6, g - 26),
+                       (x + 7.6, g - 18), (x + 6, g - 10), (x + 9, g - 4), (x + 15, g), (x + 15, g)])
+    solid(c, trunk, bark, ink=ink, ink_width=0.7, light=0.2, shade=0.34, lip=0, foot=0)
+    # The cords climb the trunk side by side, all leaning the one way.
+    for t in (-1.35, -0.95, -0.6, -0.3, 0.02, 0.3, 0.62, 0.95, 1.3):
+        cord = curve([(x + 12.5 * t - 2, g), (x + 7.0 * t - 1.6, g - 6), (x + 5.6 * t + 0.6, g - 13), (x + 6.2 * t + 2.0, g - 20), (x + 6.4 * t + 1.6, g - 29)], closed=False)
+        c.put(c.mask(lambda p, cord=cord: p.line(cord, 0.7)) * trunk, scale(bark, 0.52), 0.8)
+        c.put(c.mask(lambda p, cord=cord: p.line([(a - 0.7, b) for a, b in cord], 0.5)) * trunk, mix(bark, (255, 240, 214), 0.45), 0.6)
+    c.tone(trunk * np.clip((c.x - x) / 9, 0, 1), -0.32)
+    hollow = smooth(c, [(x - 1.6, g - 6), (x - 2.6, g - 12), (x - 0.6, g - 17), (x + 1.8, g - 13), (x + 1.4, g - 7)])
+    c.put(hollow, (40, 32, 30))
+    c.put(np.clip(hollow - shift(c, hollow, dx=-0.7), 0, 1), mix(bark, (255, 240, 214), 0.4), 0.8)
+    leaves(1300, ((82, 104, 70), (100, 122, 82), (72, 94, 66)), size=1.05)
+    leaves(800, ((132, 152, 108), (120, 142, 98)), keep=lambda u, v: v < 0.25 and u < 0.7)
+    leaves(420, ((186, 200, 164), (168, 186, 146)), keep=lambda u, v: v < -0.1 and u < 0.35, size=0.95)
+    olives = [(px + rng.uniform(-0.8, 0.8) * rx, py + rng.uniform(-0.2, 0.9) * ry) for px, py, rx, ry in pads for _ in range(4)]
+    c.put(c.mask(lambda p: [p.ellipse(a, b, 1.0, 1.3) for a, b in olives]), (62, 48, 74))
+    c.put(c.mask(lambda p: [p.ellipse(a - 0.3, b - 0.5, 0.35, 0.4) for a, b in olives]), (176, 160, 190))
     return c.image()
 
 
@@ -392,7 +440,8 @@ PIECES: Dict[str, Tuple[Tuple[int, int], Callable[[], Image.Image]]] = {
 
 def _frame_size(name: str) -> Tuple[int, int]:
     (w, h), _ = PIECES[name]
-    return (int(w * PX), int(h * PX))
+    px = OLIVE_PX if name == "math_olive" else PX
+    return (int(w * px), int(h * px))
 
 
 def _actor(name: str) -> dict:

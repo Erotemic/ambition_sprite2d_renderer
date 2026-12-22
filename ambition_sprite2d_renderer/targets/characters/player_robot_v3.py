@@ -18,9 +18,10 @@ from __future__ import annotations
 
 import copy
 import math
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -166,44 +167,50 @@ ACTOR_METADATA = {
 }
 
 
-@lru_cache(maxsize=1)
+#: What the robot wears while its products are rendered: a function from a rig
+#: document to the dressed one, or `None` (see `wearing`).
+_DRESS: Optional[Callable[[RigDocument], RigDocument]] = None
+
+
+@contextmanager
+def wearing(dress: Callable[[RigDocument], RigDocument]) -> Iterator[None]:
+    """Render with each view's rig dressed by ``dress`` (a costume: more parts
+    and other paint on the same bones and clips). A look of the robot renders
+    its products in this, so every row, view and effect is the robot's own
+    (``player_robot_v3_costumes``)."""
+    global _DRESS
+    before, _DRESS = _DRESS, dress
+    try:
+        yield
+    finally:
+        _DRESS = before
+
+
+@lru_cache(maxsize=None)
+def _load_rig(path: Path, dress: Optional[Callable[[RigDocument], RigDocument]]) -> RigDocument:
+    if not path.exists():
+        raise FileNotFoundError(
+            f"missing rig {path}; rebuild it with "
+            "`uv run python scripts/build_player_robot_v3_svg.py build`"
+        )
+    doc = RigDocument.load(path)
+    return doc if dress is None else dress(doc)
+
+
 def load_doc() -> RigDocument:
-    if not RIG_PATH.exists():
-        raise FileNotFoundError(
-            f"missing rig {RIG_PATH}; rebuild it with "
-            "`uv run python scripts/build_player_robot_v3_svg.py build`"
-        )
-    return RigDocument.load(RIG_PATH)
+    return _load_rig(RIG_PATH, _DRESS)
 
 
-@lru_cache(maxsize=1)
 def load_back_doc() -> RigDocument:
-    if not BACK_RIG_PATH.exists():
-        raise FileNotFoundError(
-            f"missing rig {BACK_RIG_PATH}; rebuild it with "
-            "`uv run python scripts/build_player_robot_v3_svg.py build`"
-        )
-    return RigDocument.load(BACK_RIG_PATH)
+    return _load_rig(BACK_RIG_PATH, _DRESS)
 
 
-@lru_cache(maxsize=1)
 def load_pure_side_doc() -> RigDocument:
-    if not PURE_SIDE_RIG_PATH.exists():
-        raise FileNotFoundError(
-            f"missing rig {PURE_SIDE_RIG_PATH}; rebuild it with "
-            "`uv run python scripts/build_player_robot_v3_svg.py build`"
-        )
-    return RigDocument.load(PURE_SIDE_RIG_PATH)
+    return _load_rig(PURE_SIDE_RIG_PATH, _DRESS)
 
 
-@lru_cache(maxsize=1)
 def load_front_doc() -> RigDocument:
-    if not FRONT_RIG_PATH.exists():
-        raise FileNotFoundError(
-            f"missing rig {FRONT_RIG_PATH}; rebuild it with "
-            "`uv run python scripts/build_player_robot_v3_svg.py build`"
-        )
-    return RigDocument.load(FRONT_RIG_PATH)
+    return _load_rig(FRONT_RIG_PATH, _DRESS)
 
 
 # ── Effects ──────────────────────────────────────────────────────────────────

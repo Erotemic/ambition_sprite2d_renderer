@@ -95,17 +95,22 @@ def _base_products(base, kind: str, opts: dict) -> List[Path]:
     return sorted(path for path in _RENDERED[key].rglob("*") if path.is_file())
 
 
+def renamed(text: str, base: str, look: str) -> str:
+    """``text`` (a file name or a product's text) with the base target's name
+    replaced by the look's."""
+    return re.sub(rf"\b{re.escape(base)}(?=[_.\"'/]|$)", look, text)
+
+
 def _recolour(base, look: str, kind: str, hue: float, sat: float, val: float, out_dir, opts) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    name = re.compile(rf"\b{re.escape(base.TARGET_NAME)}(?=[_.\"'/]|$)")
     written = []
     for path in _base_products(base, kind, opts):
-        target = out_dir / name.sub(look, path.name)
+        target = out_dir / renamed(path.name, base.TARGET_NAME, look)
         if path.suffix == ".png":
             shift_colours(Image.open(path), hue, sat, val).save(target)
         elif path.suffix in TEXT_SUFFIXES:
-            target.write_text(name.sub(look, path.read_text()))
+            target.write_text(renamed(path.read_text(), base.TARGET_NAME, look))
         else:
             shutil.copyfile(path, target)
         written.append(target)

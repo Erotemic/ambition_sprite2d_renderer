@@ -744,12 +744,21 @@ def _puppy_slug_gun_picture() -> Image.Image:
     return picture()
 
 
+def _costume_picture(name: str) -> Image.Image:
+    from ..characters.player_robot_v3_costumes import head_picture
+
+    return head_picture(name)
+
+
 #: Items drawn as props of their own, at their own size and aspect, not as a
 #: 64x64 drawer: the picture is the whole sprite (``held_item_art.ron`` sizes
 #: it in the world).
 PICTURES: Dict[str, Callable[[], Image.Image]] = {
     "puppy_slug_gun": _puppy_slug_gun_picture,
     "grapple": _grapple_picture,
+    "costume_bow": lambda: _costume_picture("bow"),
+    "costume_pirate": lambda: _costume_picture("pirate"),
+    "costume_ninja": lambda: _costume_picture("ninja"),
 }
 
 
@@ -808,6 +817,10 @@ INVENTORY_ICON_SPECS = [
     IconSpec("healthcell", "inventory_health_cell.png", "consumable", "restores health", "#38e983", "health"),
     IconSpec("manacell", "inventory_mana_cell.png", "consumable", "restores mana", "#58cfff", "mana"),
     IconSpec("lantern", "inventory_lantern.png", "utility", "salt-run tin lantern", "#ffca67", "lantern"),
+    IconSpec("costumes", "inventory_costume.png", "costume", "the box of costumes", "#b3293d", "hanger"),
+    IconSpec("scoutbow", "inventory_costume_bow.png", "costume", "Scout in a bow", "#ff3f74", "costume_bow"),
+    IconSpec("piratecostume", "inventory_costume_pirate.png", "costume", "Scout as a pirate", "#ffc933", "costume_pirate"),
+    IconSpec("ninjacostume", "inventory_costume_ninja.png", "costume", "Scout as a ninja", "#e3263f", "costume_ninja"),
 ]
 INVENTORY_OBJECT_FILES = ("inventory_portal_gun.png", "inventory_gun_sword.png", "inventory_puppy_slug_gun.png")
 

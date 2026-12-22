@@ -197,14 +197,18 @@ def _spare_battery(c, _k):
     c.put(body*line(c,[(5.5,27.0),(26.5,27.0)],.35),(149,164,170),.7)
 
 
+#: Lubricating oil is green here: a red can reads as gasoline.
+CAN_GREEN = ((18, 54, 34), (150, 216, 140), (58, 138, 80), (26, 80, 50))
+
+
 def _oil_can(c, _k):
     """Thumb-pump precision oiler with a spun steel reservoir and brass tube."""
     # The stamped loop and lever live behind the pump body. Both attachment
     # points are buried in the housing, leaving a genuinely hollow finger loop.
     handle=ellipse(c,6.9,17.0,4.1,5.8)*(1-ellipse(c,6.9,17.0,2.4,4.0))
     c.put(handle,INK)
-    finish(c,handle*ellipse(c,6.9,17.0,3.6,5.3),RED,2.8,11)
-    c.put(handle*line(c,[(4.1,13.8),(3.7,16.7),(4.4,19.2)],.36),(246,149,124),.86)
+    finish(c,handle*ellipse(c,6.9,17.0,3.6,5.3),CAN_GREEN,2.8,11)
+    c.put(handle*line(c,[(4.1,13.8),(3.7,16.7),(4.4,19.2)],.36),(158,214,150),.86)
     # A tapered bent tube, with a continuous highlight following the bend.
     # Sample a smooth quadratic centerline and build the sides along its normal.
     t=np.linspace(0,1,40)
@@ -233,15 +237,15 @@ def _oil_can(c, _k):
     # Spun reservoir: domed shoulders with a flat, crimped lower seam.
     body=union(ellipse(c,13.5,21.0,9.1,8.1)*rect(c,4.4,12.9,22.6,26.2),rounded(c,4.4,21.1,22.6,27.7,1.75))
     inside=union(ellipse(c,13.5,21.0,8.45,7.45)*rect(c,5.05,13.55,21.95,26),rounded(c,5.05,21.4,21.95,27.05,1.2))
-    shell(c,body,inside,RED,4.4,22.6)
+    shell(c,body,inside,CAN_GREEN,4.4,22.6)
     # Dome shading follows the curvature rather than horizontal fill strips.
     spec=np.exp(-((c.x-8.0-.15*(c.y-16))/.95)**2-((c.y-19.4)/4.7)**2)
-    c.put(inside*spec,(255,175,139),.62)
-    c.put(body*line(c,[(5.5,25.9),(21.5,25.9)],.7),(91,29,34))
-    c.put(body*line(c,[(6.0,26.8),(21,26.8)],.45),(255,151,115),.83)
+    c.put(inside*spec,(196,240,184),.62)
+    c.put(body*line(c,[(5.5,25.9),(21.5,25.9)],.7),(22,58,42))
+    c.put(body*line(c,[(6.0,26.8),(21,26.8)],.45),(140,206,142),.83)
     # A painted lubricant mark on a small enamel badge.
     badge=ellipse(c,14.1,20.6,3.6,3.9)*inside
-    c.put(badge,(96,37,36),.92)
+    c.put(badge,(20,62,46),.92)
     c.put(badge*ellipse(c,14.1,20.5,3.15,3.45),(222,181,120))
     c.put(badge*drop(c,14.1,20.5,2.4),(102,46,35))
     c.put(badge*line(c,[(13.5,20.3),(13.25,21.2)],.38),(253,225,167),.8)

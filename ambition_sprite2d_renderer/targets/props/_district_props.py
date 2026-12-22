@@ -38,17 +38,20 @@ class Piece:
     # Optional per-part anchors in the original authoring coordinates.
     sever_anchors: Callable[[Canvas], tuple[dict[str, tuple[float, float]], ...]] | None = None
     contacts: tuple[tuple[str, tuple[float, float]], ...] = ()
+    #: Frames of `idle`. With more than one, `draw` takes the loop time, 0 to 1.
+    frames: int = 1
+    frame_ms: int = 400
 
     def __post_init__(self):
         if self.px is None:
             object.__setattr__(self, "px", prop_density(self.frame))
 
 
-def draw(name: str, piece: Piece, pal: dict, sun: float = -1.0) -> Image.Image:
+def draw(name: str, piece: Piece, pal: dict, sun: float = -1.0, frame: int = 0) -> Image.Image:
     x0, y0, x1, y1 = piece.frame
     c = Canvas(name, x1 - x0, y1 - y0, origin=(x0, y0), ppu=piece.px)
     k = Kit(c, pal, sun=sun)
-    piece.draw(c, k)
+    piece.draw(c, k, *([frame / piece.frames] if piece.frames > 1 else []))
     return c.image()
 
 
@@ -104,7 +107,9 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
 
             def render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
                 del nframes
-                return idle if anim == "idle" else parts[frame_idx]
+                if anim == "idle":
+                    return idle if not frame_idx else draw(name, piece, pal, sun, frame_idx)
+                return parts[frame_idx]
 
             def frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
                 del nframes
@@ -126,7 +131,7 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
 
             outputs = build_sheet(
                 target=name,
-                rows=[("idle", 1, 400)] + ([("sever_parts", piece.sever_parts, 100)] if piece.sever_parts else []),
+                rows=[("idle", piece.frames, piece.frame_ms)] + ([("sever_parts", piece.sever_parts, 100)] if piece.sever_parts else []),
                 render_fn=render_frame,
                 out_dir=out_dir,
                 frame_size=size,

@@ -45,8 +45,8 @@ way down into the salt run. `intro_millstream`: `hill_salt_run_hatch`, the
 trapdoor in the hollow's floor at the other end.
 
 `intro_fell` (`fell()`): `hill_fell_rocks`, `hill_fell_gorse` (and each
-as `_slope`, its foot on the drove road's rise of 0.4), `hill_fell_sheep`
-and `hill_fell_sheep_grazing`, and `hill_fell_fold_wall` and `hill_fell_cairn`
+as `_slope`, its foot on the drove road's rise of 0.4), and
+`hill_fell_fold_wall` and `hill_fell_cairn`
 over the solid blocks they are: drawn about their own origin, placed many
 times (`fell()`'s `DRESSING` table says where the ground under each one's
 middle is in its frame).
@@ -70,6 +70,7 @@ import numpy as np
 from ._botanical_art import wild_parts
 from ._severable_art import draw_layers, layer_anchors
 from ._district_props import Piece, targets
+from ._finish import curve, smooth, solid
 from ._town_kit import box, mix, scale
 from ._workshop import PIECES as WORKSHOP_PIECES
 from ._adit import PIECES as ADIT_PIECES
@@ -1473,33 +1474,6 @@ def gorse(c, width, foot, grade, tag):
         _grass_tuft(c, x, ground(x) + 0.4, h, rng, clip)
 
 
-def sheep(c, width, foot, grazing, tag):
-    """A fell sheep, black-faced and black-legged, facing west; its head down
-    to the grass when `grazing`."""
-    rng = c.rand(tag, "sheep")
-    cx, top = width / 2 + 4, foot - 30
-    for x in (cx - 12, cx - 6, cx + 8, cx + 13):
-        c.put(c.mask(box(x - 1.5, foot - 12, x + 1.5, foot)), FACE)
-    body = c.mask(lambda pen: [pen.ellipse(cx + rng.uniform(-14, 14), top + 9 + rng.uniform(-4, 4), rng.uniform(7, 10), rng.uniform(6, 8))
-                               for _ in range(12)] + [pen.ellipse(cx, top + 10, 18, 9)], blur=0.7)
-    c.put(body, FLEECE)
-    c.tone(body * (c.noise((tag, "wool"), 10, 6, 2) - 0.5), 0.25)
-    c.tone(body * np.clip((c.y - top - 8) / 12, 0, 1), -0.22)
-    # The head: a long black face, the muzzle west, an ear back; on a neck
-    # from the fleece's front, raised or down to the grass.
-    hx, hy = (cx - 24, foot - 5) if grazing else (cx - 25, top + 1)
-    tilt = 0.9 if grazing else 0.35
-    neck = c.mask(lambda pen: pen.line([(cx - 13, top + 9), (hx + 6, hy - 1)], 6))
-    c.put(neck, FLEECE if not grazing else scale(FLEECE, 0.9))
-    head = c.mask(lambda pen: pen.poly([(hx + 7, hy - 4), (hx + 2, hy - 5), (hx - 5, hy - 2 + tilt * 3),
-                                        (hx - 6, hy + 1 + tilt * 3), (hx - 3, hy + 3 + tilt * 2), (hx + 6, hy + 3)]), blur=0.4)
-    c.put(head, FACE)
-    c.put(c.mask(lambda pen: pen.ellipse(hx + 8, hy - 3, 3.2, 1.4)), FACE)
-    c.put(c.mask(lambda pen: pen.ellipse(hx + 1, hy - 2, 0.9)), (230, 214, 160))
-    # A tuft of fleece on the crown.
-    c.put(c.mask(lambda pen: pen.ellipse(hx + 6, hy - 4, 3, 2.2), blur=0.4), FLEECE)
-
-
 def _fell_piece(width, height, draw):
     """A piece `width` wide and `height` tall over its foot, with its draw."""
     return Piece((0, 0, width, height), lambda c, k: draw(c, width, height))
@@ -1561,8 +1535,6 @@ PIECES.update({
     "hill_fell_rocks_slope": _fell_piece(128, 56 + 26, lambda c, w, h: rocks(c, w, h - 4 - 26, FELL_GRADE, "rocks_slope")),
     "hill_fell_gorse": _fell_piece(96, 56, lambda c, w, h: gorse(c, w, h - 4, 0.0, "gorse")),
     "hill_fell_gorse_slope": _fell_piece(96, 56 + 20, lambda c, w, h: gorse(c, w, h - 4 - 20, FELL_GRADE, "gorse_slope")),
-    "hill_fell_sheep": _fell_piece(64, 40, lambda c, w, h: sheep(c, w, h - 2, False, "sheep")),
-    "hill_fell_sheep_grazing": _fell_piece(64, 40, lambda c, w, h: sheep(c, w, h - 2, True, "sheep_grazing")),
 })
 
 
@@ -2737,15 +2709,32 @@ def _trophy_shield(c,x,y):
     _civic_fasteners(c,[(x-23,y+23),(x+23,y+23),(x,y-23)],1.1)
 
 
-def _trophy_chair(c,x,ceil,side):
-    # Feet touch the ceiling rug. The back extends down past the seat.
-    for dx in (-9,9):
-        _street_beam(c,(x+dx,ceil+4),(x+dx*.82,ceil+28),3.6,OAK_LIGHT)
-    _street_beam(c,(x-11,ceil+28),(x+11,ceil+28),5,OAK_LIGHT,pegs=True)
-    bx=x+side*9
-    _street_beam(c,(bx,ceil+28),(bx+side*3,ceil+61),4.6,OAK_LIGHT,pegs=True)
-    c.put(c.mask(lambda p:p.poly([(bx-4,ceil+40),(bx+4,ceil+40),(bx+side*3+5,ceil+61),(bx+side*3-5,ceil+61)])),(119,70,45))
-    c.put(c.mask(lambda p:p.line([(bx-3,ceil+57),(bx+side*3+4,ceil+57)],1.4)),(191,137,78))
+def guild_chair(c, _k):
+    """A joined oak chair, side on, its back to the west: turned front leg,
+    pegged rails, a carved splat. The guild hangs a pair of them from the
+    ceiling, which is the same chair upside down."""
+    g, seat, ink = 62, 34, (36, 24, 18)
+    oak = (158, 108, 66)
+    far = scale(oak, .66)
+    solid(c, c.mask(box(9, seat + 3, 12, g)), far, ink=ink, ink_width=.5, light=.1, shade=.35, lip=0, foot=0)
+    solid(c, c.mask(box(23, seat + 3, 26, g)), far, ink=ink, ink_width=.5, light=.1, shade=.35, lip=0, foot=0)
+    for y in (g - 9, g - 17):
+        solid(c, c.mask(box(6, y, 29, y + 2.6)), scale(oak, .8), ink=ink, ink_width=.5, light=.2, shade=.3, lip=.5, foot=0)
+    back = smooth(c, [(4.4, g), (4.4, g), (8.6, g), (8.6, g), (9, seat + 2), (7.4, 18), (4.4, 2.4), (4.4, 2.4), (1.2, 3.2), (1.2, 3.2), (3.4, 19), (4.8, seat + 2)])
+    solid(c, back, oak, ink=ink, ink_width=.7, light=.3, shade=.3, lip=0, foot=0, grain=.2, grain_tag="guild back", vertical=True)
+    c.put(c.mask(lambda p: p.line(curve([(2.4, 4.4), (4.4, 19), (5.8, seat), (5.4, g - 2)], closed=False), .6)), mix(oak, (255, 232, 190), .5), .8)
+    crest = smooth(c, [(.7, 4.4), (.9, 1.6), (3, .7), (5.2, 1.5), (5.8, 4.4), (4.8, 6.2), (2.2, 6.2)])
+    solid(c, crest, mix(oak, (255, 232, 190), .12), ink=ink, ink_width=.6, light=.4, shade=.3, lip=.6, foot=0)
+    # The ladder's slats, end on, let into the stile.
+    for y in (11, 18, 25):
+        solid(c, c.mask(box(4.8 + y * .08, y, 8.2 + y * .06, y + 3.6)), scale(oak, .74), ink=ink, ink_width=.4, light=.25, shade=.3, lip=.4, foot=0)
+    solid(c, c.mask(box(5.6, seat + 2, 29.4, seat + 7)), scale(oak, .9), ink=ink, ink_width=.6, light=.15, shade=.35, lip=0, foot=.5, grain=.18, grain_tag="guild rail")
+    c.put(c.mask(lambda p: [p.ellipse(x, seat + 4.4, .8, .8) for x in (7.6, 27.4)]), (74, 46, 32))
+    board = smooth(c, [(4, seat + 2.4), (4, seat + 2.4), (4.4, seat - .4), (29, seat - .8), (31.6, seat + .6), (31, seat + 2.6), (31, seat + 2.6)])
+    solid(c, board, mix(oak, (255, 232, 190), .1), ink=ink, ink_width=.6, light=.4, shade=.25, lip=.8, foot=0, grain=.16, grain_tag="guild seat")
+    solid(c, c.mask(box(25.6, seat + 7, 29.4, g)), oak, ink=ink, ink_width=.6, light=.25, shade=.3, lip=0, foot=0, grain=.16, grain_tag="guild leg", vertical=True)
+    for y, r in ((seat + 9, 2.7), (seat + 12, 2.2), (g - 4.4, 2.6)):
+        solid(c, c.mask(lambda p, y=y, r=r: p.ellipse(27.5, y, r, 1.4)), oak, ink=ink, ink_width=.45, light=.4, shade=.3, lip=0, foot=0)
 
 
 def trophy_room(c,k):
@@ -2932,8 +2921,7 @@ PIECES.update({
     "hill_guild_chandelier": Piece((603, 300, 678, 381), trophy_chandelier),
     "hill_guild_helmet_display": Piece((732, 234, 787, 292), trophy_helmet_display),
     "hill_guild_cloud_jar": Piece((915, 244, 945, 287), trophy_cloud_jar),
-    "hill_guild_ceiling_chair_left": Piece((713, 64, 769, 131), lambda c, _: _trophy_chair(c, 742, TROPHY_CEILING, -1)),
-    "hill_guild_ceiling_chair_right": Piece((922, 64, 977, 131), lambda c, _: _trophy_chair(c, 950, TROPHY_CEILING, 1)),
+    "hill_guild_chair": Piece((0, 0, 33, 62), guild_chair),
     "hill_guild_trophy_room": Piece((32, TROPHY_CEILING, 1248, TROPHY_FLOOR), trophy_room),
 })
 

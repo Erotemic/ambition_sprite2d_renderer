@@ -1,8 +1,12 @@
-"""Cloud walks and descent markers in Starlight Heights."""
+"""The clouds, the star line and the descent markers in Starlight Heights."""
 
 import math
 
+import numpy as np
+
 from ._district_props import Piece, targets
+from ._finish import bump, contour, curve, relief, rod, solid
+from ._town_kit import box
 
 SHADE = (131, 105, 191)
 LAVENDER = (186, 168, 229)
@@ -10,71 +14,90 @@ PINK = (242, 201, 238)
 TOP = (255, 240, 250)
 BRASS = (143, 100, 149)
 GOLD = (255, 221, 134)
+STAR_INK = (150, 88, 60)
 
-CLOUDS = (
-    (1984, 576, 192), (2160, 512, 160), (2336, 448, 160), (2512, 384, 192),
-    (2704, 336, 224),
-    (2900, 384, 156), (2976, 448, 160), (3056, 512, 144), (3184, 576, 200),
-)
+CLOUD_TONES = ((108, 82, 172), (150, 124, 208), (196, 174, 236), (240, 204, 240), (255, 244, 252))
+#: The walks the clouds are made for; a room mirrors one for variety.
+STAR_CLOUDS = (160, 192, 232, 272)
+INK = (92, 66, 150)
 
-WEST_CLOUDS = (
-    (624, 576, 192), (592, 512, 272), (816, 464, 192), (960, 416, 192),
-    (1136, 464, 200), (1312, 528, 208), (1504, 576, 240),
-)
-
-
-def cloud(c, x, y, width, index):
-    """Draw a flat landing face over a bank of cloud."""
-    r = x + width
-    rng = c.rand("star cloud", index)
-    lobes = [(x + width * fraction, y + rng.uniform(13, 25), width * radius, rng.uniform(13, 25))
-             for fraction, radius in ((0.19, 0.17), (0.4, 0.22), (0.66, 0.22), (0.83, 0.14))]
-    silhouette = c.mask(lambda p: (
-        p.rect(x + 2, y + 1, r - 2, y + 19),
-        [p.ellipse(cx, cy + 3, rx, ry) for cx, cy, rx, ry in lobes],
-    ))
-    c.put(silhouette, SHADE)
-    c.put(c.mask(lambda p: [p.ellipse(cx, cy, rx, ry - 4) for cx, cy, rx, ry in lobes]), LAVENDER)
-    c.put(c.mask(lambda p: [p.ellipse(cx - 3, cy - 8, rx * 0.84, ry * 0.55) for cx, cy, rx, ry in lobes]), PINK)
-    c.put(c.mask(lambda p: p.poly([
-        (x, y + 4), (x + 9, y), (r - 10, y), (r, y + 4),
-        (r - 10, y + 12), (x + width * 0.56, y + 10), (x + 12, y + 13),
-    ])), TOP)
-    c.put(c.mask(lambda p: p.line([(x + 10, y + 12), (x + width * 0.56, y + 10), (r - 10, y + 12)], 1.2)), PINK)
+#: A cloud's puffs reach this far past the walk it carries, and above it.
+OVERHANG = 12
+RISE = 6
 
 
-def star(c, x, y, radius):
-    """Draw a small star with a shaded edge."""
-    points = []
-    for i in range(8):
-        angle = i * math.tau / 8 - math.pi / 2
-        span = radius if i % 2 == 0 else radius / 3
-        points.append((x + span * math.cos(angle), y + span * math.sin(angle)))
-    c.put(c.mask(lambda p: p.poly(points)), GOLD)
-    c.put(c.mask(lambda p: p.ellipse(x - 1, y - 1, 2.4)), TOP)
+def star_cloud(width, tag):
+    """One cloud to stand on: a level bank of small puffs on heavier ones
+    that hang below. The walk is `width` wide at y 0, and starts at x 0."""
+
+    def draw(c, _kit):
+        rng = c.rand("star cloud", tag)
+        puffs = []
+        x = -OVERHANG + 2.0
+        while x < width + OVERHANG - 14:  # the level top, big puffs and small
+            r = rng.choice((10.0, 13.0, 16.0, 19.0)) + rng.uniform(-1, 1)
+            r = min(r, (width + OVERHANG - 2 - x) / 2)
+            puffs.append((x + r, r * 0.74 - rng.uniform(0.5, 3.0), r, r * 0.8, r * 0.62))
+            x += r * 1.35
+        below = round(width / 34)
+        for i in range(below):  # the belly, deepest off the middle
+            t = (i + 0.5) / below + rng.uniform(-0.03, 0.03)
+            deep = 1 - abs(t - 0.45) * 1.7
+            r = rng.uniform(13, 18) + 7 * deep
+            puffs.append((8 + (width - 16) * t, 12 + 10 * deep, r, r * 0.72, r * 0.7))
+        # A soft maximum: puffs melt into each other and leave no hard seam.
+        height = sum(bump(c, x, y, rx, ry, height=h) ** 5 for x, y, rx, ry, h in puffs) ** 0.2
+        body = np.clip(height * 0.9, 0, 1)
+        contour(c, body, INK, 0.8)
+        relief(c, body, height, CLOUD_TONES, ambient=0.56, gain=0.5)
+        # Light comes from over the walk: the belly falls into violet.
+        c.tone(body * np.clip((c.y - 14) / 34, 0, 1), -0.2)
+        walk = body * np.clip(1 - np.abs(c.y - 1.5) / 5.0, 0, 1)
+        c.put(c.soften(walk, 1.2) * body, TOP, 0.9)
+        for _ in range(round(width / 60)):
+            star(c, rng.uniform(10, width - 10), rng.uniform(14, 26), rng.uniform(2.0, 3.2))
+
+    return draw
 
 
-def drying_rack(c):
-    """Hang stars from a line above the chest."""
-    for x, top in ((2732, 245), (2898, 240)):
-        c.put(c.mask(lambda p: p.rect(x - 3, top, x + 3, 336)), BRASS)
-        c.put(c.mask(lambda p: p.ellipse(x, top, 5.5)), GOLD)
-        c.put(c.mask(lambda p: p.rect(x - 8, 331, x + 8, 336)), SHADE)
-    c.put(c.mask(lambda p: p.line([(2732, 247), (2772, 256), (2815, 260), (2857, 253), (2898, 243)], 1.6)), BRASS)
-    for x, top, y, radius in ((2757, 252, 275, 9), (2784, 257, 283, 12), (2840, 256, 280, 9), (2875, 249, 271, 12)):
-        c.put(c.mask(lambda p: p.line([(x, top), (x, y - radius)], 1)), BRASS)
-        star(c, x, y, radius)
+def star(c, x, y, radius, waist=0.36, points=4, turn=0.0, face=False):
+    """A plump star: soft points, a lit upper left, a warm edge."""
+    outline = []
+    for i in range(points * 2):
+        a = i * math.pi / points - math.pi / 2 + turn
+        span = radius if i % 2 == 0 else radius * waist
+        outline.append((x + span * math.cos(a), y + span * math.sin(a)))
+    m = c.mask(lambda p: p.poly(outline)) if radius < 6 else np.clip(c.soften(c.mask(lambda p: p.poly(outline)), 0.9) * 1.9 - 0.3, 0, 1)
+    if radius >= 6:
+        contour(c, m, STAR_INK, 0.6)
+    c.paint(m, c.ramp([(y - radius, (255, 246, 190)), (y, GOLD), (y + radius, (240, 168, 84))]))
+    c.put(c.soften(c.mask(lambda p: p.ellipse(x - radius * 0.16, y - radius * 0.22, radius * 0.2)), 0.5) * m, (255, 255, 240), 0.9)
+    if face:  # asleep on the line
+        for dx in (-0.2, 0.2):
+            eye = [(x + radius * (dx + 0.10 * math.cos(a)), y + radius * (0.06 + 0.08 * math.sin(a))) for a in (0.1, 0.8, 1.57, 2.3, 3.0)]
+            c.put(c.mask(lambda p, eye=eye: p.line(eye, 0.6)), STAR_INK)
+            c.put(c.mask(lambda p, dx=dx: p.ellipse(x + radius * dx * 1.5, y + radius * 0.24, radius * 0.08, radius * 0.05)), (244, 140, 120), 0.7)
 
 
-def star_clouds(c, _kit):
-    for index, (x, y, width) in enumerate(CLOUDS):
-        cloud(c, x, y, width, index)
-    drying_rack(c)
+def star_line(c, _kit):
+    """The line where the stars are hung out to dry, between two posts."""
+    sag = curve([(10, 15), (52, 26), (94, 30), (136, 26), (178, 15)], closed=False)
 
+    def on_line(x):
+        return min(sag, key=lambda q: abs(q[0] - x))[1]
 
-def west_clouds(c, _kit):
-    for index, (x, y, width) in enumerate(WEST_CLOUDS, start=len(CLOUDS)):
-        cloud(c, x, y, width, index)
+    for x in (10, 178):
+        rod(c, [(x, 122), (x, 14)], 5, (176, 132, 190), ink=INK)
+        for y in range(24, 118, 12):  # the ribbon round the post
+            c.put(c.mask(lambda p, x=x, y=y: p.line([(x - 2.4, y + 5), (x + 2.4, y)], 1.8)), (240, 206, 240))
+        solid(c, c.mask(lambda p, x=x: p.poly([(x - 9, 126), (x - 5, 119), (x + 5, 119), (x + 9, 126)])), (140, 108, 184), ink=INK, lip=0.7)
+        star(c, x, 8.5, 8, waist=0.5, points=5)
+    c.put(c.mask(lambda p: p.line(sag, 2.0)), INK)
+    c.put(c.mask(lambda p: p.line(sag, 1.0)), (236, 214, 196))
+    for x, radius, turn in ((38, 11, 0.12), (68, 15, -0.10), (120, 12, 0.08), (151, 14, -0.14)):
+        y = on_line(x)
+        star(c, x, y + radius - 1.5, radius, waist=0.5, points=5, turn=turn, face=True)
+        solid(c, c.mask(box(x - 1.3, y - 3.2, x + 1.3, y + 4.0)), (214, 160, 104), ink=STAR_INK, ink_width=0.4, lip=0.5, foot=0.4)
 
 
 def descent_markers(c, _kit):
@@ -97,12 +120,13 @@ def descent_markers(c, _kit):
     c.put(c.mask(lambda p: p.line([(x - 14, 602), (x + 13, 602)], 2.5)), TOP)
 
 
+PAL = {}
 PIECES = {
-    "heights_star_clouds": Piece((1968, 232, 3400, 634), star_clouds),
-    "heights_west_clouds": Piece((576, 412, 1760, 632), west_clouds),
+    **{f"star_cloud_{w}": Piece((-OVERHANG, -RISE, w + OVERHANG, 50), star_cloud(w, w)) for w in STAR_CLOUDS},
+    "star_line": Piece((0, 0, 188, 126), star_line),
     "heights_descent_markers": Piece((3410, 530, 3760, 634), descent_markers),
 }
-TARGETS = targets(PIECES, {})
+TARGETS = targets(PIECES, PAL)
 
 from ._district_props import scene_assets as _scene_assets, scene_frame as _scene_frame
 
