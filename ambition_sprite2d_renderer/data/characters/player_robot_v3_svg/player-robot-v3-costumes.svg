@@ -27,13 +27,13 @@
     </g>
     <g id="pirate-hat-side" data-costume="pirate" data-rig-part="costume_hat" data-rig-bone="head" data-rig-z="60.2">
       <g id="pirate-hat-art" transform="translate(267,128) rotate(5)">
-      <path id="pirate-hat-crown-fill" style="fill:#2b2438;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M -19,-4 C -20,-16 -12,-22.6 0,-22.8 C 12,-22.8 20.4,-16 19.6,-4 Z" />
-      <clipPath id="pirate-hat-crown-in-area"><path id="pirate-hat-crown-in-shape" d="M -19,-4 C -20,-16 -12,-22.6 0,-22.8 C 12,-22.8 20.4,-16 19.6,-4 Z" /></clipPath>
+      <path id="pirate-hat-crown-fill" style="fill:#2b2438;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M -19,-4 C -20,-14.4 -12,-19.2 0,-19.4 C 12,-19.4 20.4,-14.4 19.6,-4 Z" />
+      <clipPath id="pirate-hat-crown-in-area"><path id="pirate-hat-crown-in-shape" d="M -19,-4 C -20,-14.4 -12,-19.2 0,-19.4 C 12,-19.4 20.4,-14.4 19.6,-4 Z" /></clipPath>
       <g id="pirate-hat-crown-in" clip-path="url(#pirate-hat-crown-in-area)">
       <path id="pirate-hat-crown-shade" style="fill:#1a1524;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M -22,-13 C -10,-18 10,-18 22,-13 V 0 H -22 Z" />
-      <path id="pirate-hat-crown-light" style="fill:none;stroke:#4d4266;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M -10,-19.4 C -5,-21.2 2,-21.4 7,-20.2" />
+      <path id="pirate-hat-crown-light" style="fill:none;stroke:#4d4266;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round" d="M -10,-16.4 C -5,-18 2,-18.2 7,-17.1" />
       </g>
-      <path id="pirate-hat-crown-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M -19,-4 C -20,-16 -12,-22.6 0,-22.8 C 12,-22.8 20.4,-16 19.6,-4 Z" />
+      <path id="pirate-hat-crown-outline" style="fill:none;stroke:#000000;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round" d="M -19,-4 C -20,-14.4 -12,-19.2 0,-19.4 C 12,-19.4 20.4,-14.4 19.6,-4 Z" />
       <path id="pirate-hat-flap-fill" style="fill:#2b2438;stroke:none;stroke-width:0;stroke-linejoin:round;stroke-linecap:round" d="M -30.5,3 C -31.4,-1.6 -28,-6.4 -22.4,-9 C -15.6,-12.4 -8,-12.2 0,-16.6 C 8,-12.2 16,-12.6 23,-9 C 29,-6 32.4,-1 31.4,4 C 21,6.8 10,8.4 0,8.6 C -10,8.8 -20,7.6 -30.5,3 Z" />
       <clipPath id="pirate-hat-flap-in-area"><path id="pirate-hat-flap-in-shape" d="M -30.5,3 C -31.4,-1.6 -28,-6.4 -22.4,-9 C -15.6,-12.4 -8,-12.2 0,-16.6 C 8,-12.2 16,-12.6 23,-9 C 29,-6 32.4,-1 31.4,4 C 21,6.8 10,8.4 0,8.6 C -10,8.8 -20,7.6 -30.5,3 Z" /></clipPath>
       <g id="pirate-hat-flap-in" clip-path="url(#pirate-hat-flap-in-area)">
