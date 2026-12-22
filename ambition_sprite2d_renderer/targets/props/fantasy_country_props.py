@@ -339,6 +339,66 @@ def ridge_buttress(c, _):
         c.put(c.mask(lambda p: p.poly([(x-5,464),(x+rng.uniform(-3,3),464-h),(x+5,464)])), (92,128,60))
 
 
+def forest_crag(c, _):
+    """The crag over the high road in the raised forest, drawn over its solid
+    (x 16 to 560, y 0 to 448) and down to the road (y 608): the road's tunnel
+    is the dark rock under y 448. The room's own turf shows along its top."""
+    rng = c.rand("forest crag", "faces")
+    slate, dark, pale, moss, warm = (104,117,107), (80,94,92), (150,151,118), (112,130,86), (118,128,106)
+    west = [(16,8),(9,58),(17,112),(5,170),(14,236),(2,300),(12,368),(4,430),(0,500),(8,560),(0,608)]
+    east = [(560,8),(568,70),(557,128),(571,190),(560,262),(573,322),(563,392),(572,452),(576,520),(566,572),(576,608)]
+    m = c.mask(lambda p: p.poly(west + east[::-1]))
+    c.put(m, slate)
+    # Broad faces on a loose grid: pale where they lie to the light, moss near
+    # the top, slate in the clefts.
+    cols, rows = 7, 6
+    grid = [[(16 + 544 * i / cols + (rng.uniform(-26, 26) if 0 < i < cols else (-20 if i == 0 else 20)),
+              8 + 452 * j / rows + (rng.uniform(-22, 22) if 0 < j < rows else (-10 if j == 0 else 0)))
+             for i in range(cols + 1)] for j in range(rows + 1)]
+    seams = []
+    for j in range(rows):
+        for i in range(cols):
+            a, b, d, e = grid[j][i], grid[j][i+1], grid[j+1][i+1], grid[j+1][i]
+            tones = (moss, moss, pale, warm) if j == 0 else (pale, warm, slate, slate, dark, warm)
+            cuts = ([a, b, d], [a, d, e]) if rng.random() < .5 else ([a, b, e], [b, d, e])
+            if rng.random() < .35:
+                cuts = ([a, b, d, e],)
+            for pts in cuts:
+                col = scale(rng.choice(tones), rng.uniform(.95, 1.06))
+                face = c.mask(lambda p: p.poly(pts)) * m
+                c.put(face, col)
+                cx, cy = sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+                c.put(c.mask(lambda p: p.poly([(cx+(x-cx)*.72+4, cy+(y-cy)*.72+6) for x, y in pts])) * face, scale(col, .93), .4)
+                x0, y0, run = cx + rng.uniform(-24, 0), cy + rng.uniform(-14, 18), rng.uniform(20, 44)
+                c.put(c.mask(lambda p: p.line([(x0, y0), (x0+run*.5, y0+run*.12), (x0+run, y0+run*.3)], 1.5)) * face, scale(col, .66), .8)
+            if rng.random() < .42:
+                seams.append([a, e] if rng.random() < .7 else [a, b])
+    for pts in seams:
+        c.put(c.mask(lambda p: p.line(pts, 2.6)) * m, (60,71,67), .85)
+    # The tunnel: the same rock out of the light, under a broken lip.
+    lip = [(x, 448 + 9 * math.sin(x / 31.0) + rng.uniform(-4, 5)) for x in range(-4, 581, 24)]
+    cave = c.mask(lambda p: p.poly(lip + [(580, 612), (-4, 612)])) * m
+    c.put(cave, (50,60,62))
+    for i in range(11):
+        x = -10 + 56 * i + rng.uniform(-10, 10)
+        pts = [(x, 452), (x + rng.uniform(30, 58), 456), (x + rng.uniform(36, 66), 612), (x + rng.uniform(-14, 10), 612)]
+        c.put(c.mask(lambda p: p.poly(pts)) * cave, scale((58,69,69), rng.uniform(.82, 1.14)), .8)
+    c.put(np_clip(1 - (c.y - 446) / 46.0) * cave, (26,33,36), .7)
+    c.put(c.mask(lambda p: p.line(lip, 3)) * m, (44,53,52), .9)
+    for x, _y in lip[1:-1:2]:
+        c.put(c.mask(lambda p: p.poly([(x-7, 446), (x+8, 446), (x+rng.uniform(-3, 3), 446+rng.uniform(14, 30))])) * m, (88,101,95))
+    for side in (west, east):
+        c.put(c.mask(lambda p: p.line(side, 14)) * m, (56,67,64), .45)
+        c.put(c.mask(lambda p: p.line(side, 2.5)) * m, (44,53,50), .8)
+    for n, (x, y, r) in enumerate(((90,30,16),(238,24,20),(402,34,17),(505,26,14),(150,210,12),(452,268,13))):
+        lichen(c, x, y, r, m, n)
+    c.tone(m * (c.noise(("forest crag", "grain"), 31, 30, 3) - .5), .10)
+
+
+def np_clip(v):
+    return v.clip(0, 1)
+
+
 WOOD = (99,65,43)
 WOOD_LIGHT = (156,108,65)
 IRON_BROWN = (54,53,46)
@@ -927,6 +987,7 @@ PIECES = {
     "fantasy_workshop_yard_gate": Piece((0, 0, 44, 96), yard_gate, px=2),
     "fantasy_rye_grass": Piece((0, 0, 48, 54), rye_grass, px=2, sever_parts=10, sever_anchors=layer_anchors(rye_parts)),
     "fantasy_moor_sedge": Piece((0, 0, 56, 30), moor_sedge, px=2, sever_parts=14, sever_anchors=layer_anchors(sedge_parts)),
+    "fantasy_forest_crag": Piece((0, 0, 576, 608), forest_crag, px=2),
     "fantasy_ridge_buttress": Piece((0, 0, 522, 464), ridge_buttress, px=2),
     "fantasy_flagstone_ledge": Piece((0, 0, 146, 26), flagstone_ledge, px=2),
     "fantasy_joinery_walk": Piece((0, 0, 192, 18), joinery_walk, px=2),
