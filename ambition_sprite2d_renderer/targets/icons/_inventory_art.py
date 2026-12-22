@@ -168,6 +168,14 @@ def hanger():
             + oval(36.4,36,1.7,1.7,'#ffc933',w=1)+oval(36.4,45,1.7,1.7,'#ffc933',w=1))
 
 
+def powers():
+    # A lit core in a rising aura: the box of powers that work together.
+    return (path('M32 3 Q36 13 44 13 Q43 19 53 22 Q49 29 57 38 Q50 41 50 50 Q42 50 38 60 Q32 55 26 60 Q22 50 14 50 Q14 41 7 38 Q15 29 11 22 Q21 19 20 13 Q28 13 32 3Z','#ffb52e',INK,2.4)
+            + path('M32 13 Q35 20 41 20 Q41 25 47 28 Q44 33 48 39 Q43 41 42 47 Q36 47 32 52 Q28 47 22 47 Q21 41 16 39 Q20 33 17 28 Q23 25 23 20 Q29 20 32 13Z','#ffe27a','none')
+            + oval(32,34,10,10,'url(#energy)',INK,2) + spark(32,34,8)
+            + spark(10,11,5,'#8ce7ff') + spark(54,10,5,'#8ce7ff'))
+
+
 def bomb(faceted=False):
     body=('M32 17 48 25 54 39 46 53 29 58 13 48 10 31 19 21Z' if faceted else 'M32 17 C46 17 55 28 55 39 C55 52 45 60 31 59 C17 59 8 50 8 38 C8 26 18 17 32 17Z')
     return (path('M34 20 Q35 8 43 10 Q49 11 49 6','none',INK,5.4)+line('M34 20 Q35 8 43 10 Q49 11 49 6','#cfac68',2.7)
@@ -329,7 +337,7 @@ ART = {
     'stance_lunge': lambda: stance('lunge'), 'stance_crescent': lambda: stance('crescent'),
     'block': shield, 'projectile': lambda: bolt(32,32,-24), 'charge': charge, 'stomp': stomp,
     'interact': interact, 'map': map_art, 'radio': radio, 'health': cell,
-    'mana': lambda: cell(True), 'key': key, 'coin': coin, 'lantern': lantern, 'hanger': hanger,
+    'mana': lambda: cell(True), 'key': key, 'coin': coin, 'lantern': lantern, 'hanger': hanger, 'powers': powers,
     'shockwave': shockwave, 'volley': volley, 'beam': beam, 'vortex': vortex,
     'sentry': sentry, 'dive': dive, 'meteor': meteor, 'bomb': bomb,
     'gravity_grenade': gravity_grenade, 'mark_recall': recall, 'blink_crystal': crystal,

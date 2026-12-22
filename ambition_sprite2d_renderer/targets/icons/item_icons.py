@@ -817,6 +817,7 @@ INVENTORY_ICON_SPECS = [
     IconSpec("healthcell", "inventory_health_cell.png", "consumable", "restores health", "#38e983", "health"),
     IconSpec("manacell", "inventory_mana_cell.png", "consumable", "restores mana", "#58cfff", "mana"),
     IconSpec("lantern", "inventory_lantern.png", "utility", "salt-run tin lantern", "#ffca67", "lantern"),
+    IconSpec("powers", "inventory_powers.png", "ability", "the box of powers", "#ffb52e", "powers"),
     IconSpec("costumes", "inventory_costume.png", "costume", "the box of costumes", "#b3293d", "hanger"),
     IconSpec("scoutbow", "inventory_costume_bow.png", "costume", "Scout in a bow", "#ff3f74", "costume_bow"),
     IconSpec("piratecostume", "inventory_costume_pirate.png", "costume", "Scout as a pirate", "#ffc933", "costume_pirate"),
