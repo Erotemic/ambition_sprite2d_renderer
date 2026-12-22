@@ -253,11 +253,11 @@ def flower_bank(c):
 
 
 ART={
-    'magical_toadstool_house': flat_art(SIZE,house,'wood'),
-    'magical_toadstool_logpile': flat_art((200,170),logpile,'wood'),
-    'magical_toadstool_mailbox': flat_art((120,184),mailbox,'wood'),
-    'magical_toadstool_planter': flat_art((220,136),planter,'wood'),
-    'magical_toadstool_flowers': flat_art((320,144),flower_bank,'plant'),
+    'magical_pond_cottage': flat_art(SIZE,house,'wood'),
+    'magical_pond_cottage_logpile': flat_art((200,170),logpile,'wood'),
+    'magical_pond_cottage_mailbox': flat_art((120,184),mailbox,'wood'),
+    'magical_pond_cottage_planter': flat_art((220,136),planter,'wood'),
+    'magical_pond_cottage_flowers': flat_art((320,144),flower_bank,'plant'),
 }
 ROLES={name:'backdrop' for name in ART}
 TARGETS=targets(ART)

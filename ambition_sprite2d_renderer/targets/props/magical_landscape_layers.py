@@ -203,22 +203,6 @@ def ground(size):
     return (c.finish(),)
 
 
-def mushroom_grove(c,variant):
-    w,h=c.size; floor=h-9; rng=Random(162+variant)
-    plans=[(.19,.70,.35),(.48,.92,.44),(.77,.61,.32)] if variant==0 else [(.22,.87,.39),(.49,.60,.30),(.79,.79,.36)]
-    for i,(u,t,b) in enumerate(plans):
-        x=w*u; ht=h*t; cap=w*b; stem=cap*.14; rim=floor-ht*.61
-        c.poly([(x-stem,floor),(x-stem*.70,rim),(x+stem*.6,rim),(x+stem,floor)],'#d2bfc6','#a894b3',1.5)
-        c.line([(x-stem*.5,floor-10),(x-stem*.35,rim+15)],'#eddbc9',2.4)
-        c.oval((x,rim),cap*.5,ht*.07,'#b7a5bc',None)
-        roofline=[(x+cap*.5*cos(a),rim-ht*.35*sin(a)) for a in [pi-j*pi/44 for j in range(45)]]
-        base=['#b597c7','#dba5bc','#9ea4c8'][(i+variant)%3]
-        c.poly(roofline+[(x+cap*.49,rim+2),(x-cap*.49,rim+2)],base,'#a48aa9',1.2)
-        for j in range(5):
-            u=rng.uniform(-.38,.38); xx=x+u*cap; yy=rim-ht*rng.uniform(.10,.22)*sqrt(max(0,1-(2*u)**2))
-            r=rng.uniform(cap*.024,cap*.052); c.oval((xx,yy),r,r*.64,'#f0dcd4',None)
-
-
 def reed_bank(c):
     w,h=c.size; rng=Random(617);floor=h-9
     for j in range(58):
@@ -252,8 +236,6 @@ GROUPS=(
     ('flower_verge',(340,82),partial(verge,variant=0),'plant','foreground'),
     ('tall_verge',(320,112),partial(verge,variant=1),'plant','foreground'),
     ('flower_hedge',(420,76),hedge,'plant','backdrop'),
-    ('mushroom_grove_0',(560,310),partial(mushroom_grove,variant=0),'plant','backdrop'),
-    ('mushroom_grove_1',(560,340),partial(mushroom_grove,variant=1),'plant','backdrop'),
     ('reed_bank',(420,120),reed_bank,'plant','foreground'),
 )
 ART={'magical_layer_'+n:flat_art(size,fn,mat) for n,size,fn,mat,role in GROUPS}
