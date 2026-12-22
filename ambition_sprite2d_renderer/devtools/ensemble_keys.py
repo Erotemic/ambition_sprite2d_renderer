@@ -14,7 +14,7 @@ GUARDS = {
     "medic": ((56, -58, -42), (15, -54, -32), 13, 10, 12),
     "officer": ((74, -56, -42), (37, -62, -40), 8, 7, 9),
     "director": ((77, 17, -21), (112, 63, 58), 5, 4, 8),
-    "power": ((112, -26, -26), (43, -47, -40), 16, 14, 16),
+    "power": ((92, -56, -48), (44, -64, -58), 10, 12, 14),
 }
 
 
@@ -322,6 +322,28 @@ def signatures(body, name):
 
 
 def power_moves(body):
+    ready = guard("power")
+    load = replace(ready, at=.2, near=(145, 14, -17), far=(26, -62, -60),
+                   drop=18, torso=-8, lunge=-5)
+    # Lead with the elbow. Turn the wrist over as the hook lands.
+    hook = replace(ready, at=.4, near=(18, -22, -16), far=(81, -70, -66),
+                   torso=18, lunge=8, drop=14)
+    sequence(body, "power_attack_side", [ready, load, hook,
+             replace(hook, at=.6, near=(0, -10, -12), lunge=14, torso=26),
+             replace(hook, at=.8, near=(-9, -44, -52)), replace(ready, at=1)], "attack_side")
+    sequence(body, "power_attack_up", [ready,
+             replace(load, near=(90, 9, 3), torso=23, drop=22),
+             replace(hook, near=(-18, -60, -64), head=-18, drop=10),
+             replace(hook, at=.6, near=(-69, -94, -97), torso=-5, head=-26, drop=2),
+             replace(hook, at=.8, near=(-38, -103, -95), torso=-10), replace(ready, at=1)], "attack_up")
+    # Fold the knees on the windup and extend the legs through the swing.
+    tuck = replace(ready, air=True, feet={"near": (-16, 23, 34), "far": (10, 16, 8)})
+    hammer = replace(tuck, at=.6, near=(-8, 8, 14), far=(64, -58, -62),
+                     torso=25, head=7, feet={"near": (-24, 12, 47), "far": (15, 8, 21)})
+    sequence(body, "power_air_forward", [tuck,
+             replace(tuck, at=.2, near=(-125, -91, -83), torso=-21, head=-8),
+             replace(tuck, at=.4, near=(-52, -42, -33), torso=4), hammer,
+             replace(hammer, at=.8, near=(28, 45, 50), torso=40), replace(tuck, at=1)], "air_forward")
     bent = Key(.28, (48,-76,-75), (40,-79,-70), 23, 15, 1, 18,
                {"near": (-12,0,0), "far": (12,0,0)})
     flex = Key(.57, (148, -102,-96), (23,-73,-74), -9, -12, 0, 7, bent.feet, ease="out")

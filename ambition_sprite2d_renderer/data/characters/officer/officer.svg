@@ -103,15 +103,20 @@
   </g>
 </g>
 <!-- END AMBITION SVG RIG v1 -->
-<g id="power-torso" stroke="#8f482f" stroke-width="4" stroke-linejoin="round">
-  <path fill="#e08d5d" d="M307 277 Q334 306 365 276 L421 294 Q470 322 422 378 L389 426 399 451 340 469 276 446 282 418 244 366 Q212 306 269 294Z"/>
-  <path fill="#ffc58e" d="M252 306 Q292 278 330 307 Q364 286 416 299 Q452 332 414 363 Q384 381 343 366 L332 352 Q309 381 264 362 Q237 347 252 306Z"/>
-  <path fill="#ffdda6" stroke="none" d="M253 333 Q248 300 294 304 L322 313 Q276 307 253 333Z M346 310 Q407 285 425 321 Q403 306 346 310Z"/>
-  <path fill="#ffba82" stroke="none" d="M293 374 L327 366 327 395 299 394Z M334 372 L374 380 365 398 334 395Z M300 401 L327 400 327 423 308 420Z M334 401 L364 405 355 424 334 424Z"/>
-  <path fill="#b96746" stroke="none" d="M331 307 L339 331 333 351 327 330Z M272 373 L296 390 284 389 304 414 281 401Z M399 376 L372 407 394 396 370 427 398 411Z"/>
-  <path fill="#212b38" stroke="#161e2b" d="M273 417 L302 439 321 427 329 451 362 437 376 445 400 428 402 458 337 475 271 454Z"/>
+<g id="power-torso" stroke="#8c442e" stroke-width="4" stroke-linejoin="round">
+  <path fill="#d57c50" d="M314 263 Q323 282 356 264 L366 281 404 296 Q433 320 417 359 L391 411 400 449 Q340 474 275 446 L283 408 255 358 Q240 322 261 303 L300 284Z"/>
+  <path fill="#f7ad77" stroke="none" d="M308 273 Q324 306 359 273 L368 291 397 306 366 343 263 320 294 295Z"/>
+  <path fill="#ae5839" stroke="none" d="M300 292 L320 310 348 294 322 321Z M272 359 L311 378 295 399 305 418 284 403Z M394 354 L368 396 351 420 382 411Z"/>
+  <path fill="#fcb87f" stroke="none" d="M288 364 L368 361 352 398 352 425 313 448 295 417Z"/>
+  <path fill="#ffca91" stroke-width="3.5" d="M261 316 Q280 304 314 318 L319 348 Q315 363 281 358 L265 349 Q256 336 261 316Z M318 318 Q354 306 395 319 L379 354 Q353 368 325 359 L318 350Z"/>
+  <path fill="#ffe1ab" stroke="none" d="M264 318 Q281 310 308 320 Q278 317 263 328Z M326 320 Q359 309 386 321 Q353 317 326 325Z"/>
+  <path fill="#bd6843" stroke="none" d="M276 354 L301 357 318 349 327 357 371 356 349 367 321 363 316 412 312 362 291 363Z M292 380 L315 378 350 382 322 384Z M298 400 L315 397 346 400 319 403Z M357 371 L384 362 360 383 377 377 354 398Z"/>
+  <path fill="#ffd59b" stroke="none" d="M295 366 L311 365 309 375 298 376Z M324 366 L345 370 344 377 323 376Z M322 386 L341 387 338 395 321 394Z"/>
+  <path fill="#172537" stroke="#111c2c" d="M276 423 Q337 445 396 423 L401 453 Q335 476 273 450Z"/>
+  <path fill="#434955" stroke-width="2" stroke="#141d29" d="M299 431 L334 435 333 458 297 453Z"/>
+  <path fill="#151e2b" stroke="none" d="M304 436 L329 439 328 452 303 449Z"/>
 </g>
-<g id="power-near-arm" transform="translate(388 324) rotate(-30)" fill="#ffc38b" stroke="#90452f" stroke-width="4">
+<g id="power-near-arm" transform="translate(398 324) rotate(-26) scale(.86 .97)" fill="#ffc38b" stroke="#90452f" stroke-width="4">
   <path d="M-49 28 C-83 -41 -1 -77 43 -34 Q71 -8 51 32 Q68 76 31 99 Q-9 128 -37 91 Q-60 62 -49 28Z"/>
   <path fill="#cc754c" stroke="none" d="M-48 17 Q-22 45 12 31 Q-2 47 -31 43 Q-30 81 1 84 Q31 89 49 63 Q42 97 11 103 Q-50 113 -48 17Z"/>
   <path fill="#ffdda6" stroke="none" d="M-44 6 Q-42 -49 18 -41 Q-21 -35 -44 6Z M16 39 Q35 37 44 22 Q55 47 38 61 Q41 47 16 39Z"/>
@@ -129,7 +134,7 @@
   <path fill="#202b39" stroke="#101521" stroke-width="5" d="M-18 20 L18 22 Q32 91 121 133 L67 128 90 161 37 134 44 173 Q-16 105 -18 20Z"/>
   <path fill="#475268" d="M-7 50 Q11 100 82 128 Q44 124 16 102 L32 140Z"/>
 </g>
-<g id="power-far-arm" transform="translate(286 324) rotate(10)" fill="#e69a68" stroke="#90452f" stroke-width="4">
+<g id="power-far-arm" transform="translate(280 324) rotate(8) scale(.88 .97)" fill="#e69a68" stroke="#90452f" stroke-width="4">
   <path d="M-49 28 C-83 -41 -1 -77 43 -34 Q71 -8 51 32 Q68 76 31 99 Q-9 128 -37 91 Q-60 62 -49 28Z"/>
   <path fill="#aa5436" stroke="none" d="M-48 17 Q-22 45 12 31 Q-2 47 -31 43 Q-30 81 1 84 Q31 89 49 63 Q42 97 11 103 Q-50 113 -48 17Z"/>
   <path fill="#ffc38b" stroke="none" d="M-44 6 Q-42 -49 18 -41 Q-21 -35 -44 6Z M16 39 Q35 37 44 22 Q55 47 38 61 Q41 47 16 39Z"/>
