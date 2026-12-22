@@ -101,3 +101,24 @@ def test_each_base_form_has_an_entry_and_a_return_to_its_own_body() -> None:
         assert leaves[-1].light == 0.0 and leaves[-1].crown is None
         final_pictures.append(frame(cosmic.STAGE, leaves[-1]).tobytes())
     assert len(set(final_pictures)) == 3
+
+
+def test_her_smash_skins_draw_every_row_of_the_tall_fighter() -> None:
+    """A skin draws each move of the fighter that wears it: a row it lacks
+    is a move with no picture."""
+    assert {cosmic.FIGHTER_TARGET, model.FIRE_FIGHTER_FORM.target_name} <= set(discover_all_targets().targets)
+    assert cosmic.FIGHTER_ROWS == model.TALL_FORM.rows
+    assert model.FIRE_FIGHTER_FORM.rows == model.TALL_FORM.rows
+
+
+def test_her_fighter_skin_lies_down_when_the_pose_turns_her() -> None:
+    """The fighter's poses turn her body (`Pose.body_angle`): her skin's body
+    is the rig's, which draws the turn, where the procedural one stood."""
+    import dataclasses
+
+    from ambition_sprite2d_renderer.targets.characters._mary_o_v2_cosmic_art import figure_layers
+
+    look = dataclasses.replace(cosmic.look_for("prone", 0), rigged=True)
+    body = dict(figure_layers(cosmic.STAGE, look)[0])["body"].getbbox()
+    width, height = body[2] - body[0], body[3] - body[1]
+    assert width > height, f"her prone body is {width} wide and {height} tall"

@@ -113,6 +113,7 @@ class Look:
     column: float = 0.0       # the column of light she stands in, 0 to 1
     sweep: float | None = None  # a ring of light about her at this part of her height (0 feet, 1 head)
     wing_boost: float = 0.9   # the small wings of the fire form (when she is not cosmic)
+    rigged: bool = False      # her body from the SVG rig (`rig_body`), not the procedural draw
 
 
 def ramp(stops, t):
@@ -283,6 +284,109 @@ def night_gown(body):
 BODY_TRACKS = ("body",)
 
 
+#: Her body drawn by the SVG rig of her grown forms, as her tall and fire
+#: fighter sheets are. The procedural draw has no pitch, so a pose that turns
+#: her (a launch, a tumble, her body on the floor, a lean into a strike) stood
+#: upright; the rig turns each part about its joint. The rig's art is the fire
+#: form's, recoloured at its source (`_rig_svg`): its ivory becomes `GOWN`, a
+#: colour nothing else of her has, which `rig_gown` paints with the night; its
+#: oranges become gold, and her hair starlight. Her fire wings are left out:
+#: her crystal wings are drawn over her back instead.
+GOWN = (41, 33, 105, 255)
+_RIG_RECOLOR = {
+    (255, 250, 239, 255): GOWN,
+    (255, 116, 38, 255): GOLD,
+    (211, 70, 25, 255): (214, 150, 40, 255),
+    (217, 126, 28, 255): GOLD_HI,
+    (94, 54, 36, 255): STARLIGHT,
+    (96, 61, 42, 255): (214, 196, 236, 255),
+    (139, 91, 55, 255): (196, 170, 230, 255),
+}
+#: The rig's frame, in its own units, from her 24 by 32 frame: it is 80 by 96
+#: with her 72 by 96 drawing in its middle, and published at two times.
+_RIG_INSET = (M.AUTHORING_FRAME_SIZE[0] - M.LOGICAL_SIZE[0] * S) // 2
+_RIG_SCALE = 2
+_rig_cache: dict = {}
+
+
+def _rig_svg():
+    import hashlib
+    import tempfile
+    from pathlib import Path
+    from . import mary_o_v2_svg_poc as R
+    from .mary_o_v2_svg_poc import _palette_pairs, _hex, _HEX_COLOR
+
+    lookup = {_hex(a): _hex(b) for a, b in _palette_pairs(M.FIRE_FORM, COSMIC_FORM)}
+    lookup.update({_hex(a): _hex(b) for a, b in _RIG_RECOLOR.items()})
+    text = _HEX_COLOR.sub(lambda m: lookup.get(m.group(0).lower(), m.group(0)), R.ASSET_PATH.read_text())
+    out = Path(tempfile.gettempdir()) / "ambition_mary_o_recolor" / f"mary_o_v2_cosmic_{hashlib.sha1(text.encode()).hexdigest()[:16]}.svg"
+    if not out.exists():
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_suffix(".tmp")
+        tmp.write_text(text)
+        tmp.replace(out)
+    return out
+
+
+def _rig_doc():
+    doc = _rig_cache.get("doc")
+    if doc is None:
+        from ._mary_o_v2_svg_poc import build_rig_document
+
+        built = build_rig_document(_rig_svg(), M.FIRE_FORM, "side")
+        data = {**built.data, "parts": [part for part in built.parts if part["name"] != "back_wings"]}
+        doc = _rig_cache["doc"] = rigdoc.RigDocument(data, source_path=built.source_path)
+    return doc
+
+
+def rig_gown(body: Image.Image) -> Image.Image:
+    """`night_gown` on the rig's picture: the night on each `GOWN` pixel, with
+    her stars on the grid of her drawn pixels."""
+    px = body.load()
+    ys = [y for y in range(body.height) for x in range(body.width) if px[x, y] == GOWN]
+    y0, y1 = (min(ys), max(ys)) if ys else (0, 1)
+    for y in range(body.height):
+        for x in range(body.width):
+            if px[x, y] == GOWN:
+                t = (y - y0) / max(y1 - y0, 1)
+                star = random.Random((x // OUT) * 7919 + (y // OUT)).random() < 0.045
+                px[x, y] = GOLD_HI if star else ramp([(0.0, NIGHT), (0.55, NIGHT_HI), (0.85, VIOLET), (1.0, PINK)], round(t * 5) / 5)
+    return body
+
+
+def rig_body(pose: Pose):
+    """Her body in `pose` from the rig, at published pixels on the rig's frame,
+    and where it carried her torso and head: `{bone: (rest, now, degrees)}` in
+    those pixels, from her idle."""
+    from ._mary_o_v2_svg_poc import _pose_values, bone_pivots, render_pose_with_doc
+
+    doc = _rig_doc()
+    body = rig_gown(render_pose_with_doc(doc, M.FIRE_FORM, pose).convert("RGBA"))
+    pivots = bone_pivots(doc.data)
+    args = (doc.data.get("maryo_authored_angles") or {}, doc.data.get("maryo_authored_lengths") or {}, pivots)
+    rest, now = _pose_values(M.FIRE_FORM, Pose(), *args), _pose_values(M.FIRE_FORM, pose, *args)
+    frame = doc.data["frame"]
+
+    def at(values, bone):
+        x, y = pivots[bone]
+        return ((frame["center_x"] + x + values.get(f"bone.{bone}.x", 0.0)) * _RIG_SCALE,
+                (frame["ground_y"] + y + values.get(f"bone.{bone}.y", 0.0)) * _RIG_SCALE)
+
+    motion = {bone: (at(rest, bone), at(now, bone), now.get(bone, 0.0) - rest.get(bone, 0.0)) for bone in ("torso", "head")}
+    return body, motion
+
+
+def carry(image: Image.Image, motion, at) -> Image.Image:
+    """``image`` moved as a bone moved: turned about its rest joint and put
+    where the joint is now. ``at`` is where the rig's frame is in ``image``."""
+    (rx, ry), (nx, ny), degrees = motion
+    rx, ry, nx, ny = rx + at[0], ry + at[1], nx + at[0], ny + at[1]
+    if not degrees and (rx, ry) == (nx, ny):
+        return image
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return image.transform(image.size, Image.AFFINE, (c, s, rx - c * nx - s * ny, -s, c, ry + s * nx - c * ny), resample=Image.NEAREST)
+
+
 def figure_layers(stage: Stage, look: Look):
     """Her, as the layers she is made of, from the farthest: `(name, image)`.
 
@@ -301,9 +405,13 @@ def figure_layers(stage: Stage, look: Look):
         else:
             _draw_side_pose(px, form, look.pose, animation=look.anim, wing_boost=look.wing_boost, sleeve_wing_boost=look.wing_boost)
 
-    body = rasterize_logical(M.LOGICAL_SIZE, S, paint)
-    if look.cosmic:
-        body = night_gown(body)
+    rigged = look.rigged and look.cosmic and not dead
+    if rigged:
+        body, motion = rig_body(look.pose)
+    else:
+        body = rasterize_logical(M.LOGICAL_SIZE, S, paint)
+        if look.cosmic:
+            body = night_gown(body)
     oy = stage.oy - look.lift
     layers = []
 
@@ -314,7 +422,8 @@ def figure_layers(stage: Stage, look: Look):
 
     # Where this pose puts her head, from where her idle has it: the things
     # she wears on her head and her back go with it.
-    if dead:
+    if dead or rigged:
+        # A rigged body carries them with its bones instead (below).
         hdx, hdy = 0.0, 0.0
     else:
         hx, hy, _ = _side_pose_head_origin(form, look.pose)
@@ -329,10 +438,21 @@ def figure_layers(stage: Stage, look: Look):
     if look.sweep is not None:
         ring(layer("sweep_back"), OX + 10.5, oy + 31.0 - look.sweep * 30.0, 9.0, 2.2, 0.0, front=False, colour=WHITE, stars=False, thick=0.7)
     # On the grid of her drawn pixels, as her other sheets are.
-    body = body.resize((body.width * OUT, body.height * OUT), Image.NEAREST)
-    layer("body").image.alpha_composite(body, (int(round(OX * S)) * OUT, int(round(oy * S)) * OUT))
+    if rigged:
+        frame_at = ((int(round(OX * S)) - _RIG_INSET) * OUT, int(round(oy * S)) * OUT)
+        layer("body").image.alpha_composite(body, frame_at)
+    else:
+        body = body.resize((body.width * OUT, body.height * OUT), Image.NEAREST)
+        layer("body").image.alpha_composite(body, (int(round(OX * S)) * OUT, int(round(oy * S)) * OUT))
     if worn:
         ring(layer("ring_front"), head[0], head[1] - 0.6, 10.5, 3.0, -14.0, front=True, part=look.ring)
+    if rigged:
+        if look.crown is not None:
+            layers.append(("crown", crown_layer(stage, look, oy, head)))
+        # Her wings go with her back; her hair, her ring and her crown with her head.
+        anchors = {"far_wing": "torso", "near_wing": "torso"}
+        layers = [(name, made if name == "body" else carry(made, motion[anchors.get(name, "head")], frame_at))
+                  for name, made in layers]
     if look.sweep is not None:
         ring(layer("sweep_front"), OX + 10.5, oy + 31.0 - look.sweep * 30.0, 9.0, 2.2, 0.0, front=True, colour=WHITE, stars=False, thick=0.7)
     return layers, oy, head
@@ -395,7 +515,7 @@ def frame(stage: Stage, look: Look) -> Image.Image:
         # Each layer through the seam that records it, so the frame is
         # published as its parts also.
         layers, oy, head = figure_layers(stage, look)
-        if look.crown is not None and look.pose.mode != "dead":
+        if look.crown is not None and look.pose.mode != "dead" and not any(name == "crown" for name, _ in layers):
             layers.append(("crown", crown_layer(stage, look, oy, head)))
         image = Layer(stage).image
         for name, made in layers:

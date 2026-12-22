@@ -28,6 +28,7 @@ from ._mary_o_v2_model import (
     ACTOR_METADATA_BASE,
     AUTHORING_FRAME_SIZE,
     CLASSIC_TALL_FORM,
+    FIRE_FIGHTER_FORM,
     FIRE_FORM,
     FRAME_SIZE,
     LABEL_WIDTH,
@@ -287,8 +288,11 @@ def _actor_metadata(form: FormSpec, *, image_y_offset: int = 0) -> dict:
         bindings["power.grow"] = {"animation": "grow", "events": []}
         bindings["power.shrink"] = {"animation": "shrink", "events": []}
     if form.power == "fire":
-        bindings["ability.fireball"] = {"animation": "shoot", "events": []}
-        bindings["power.transform"] = {"animation": "transform", "events": []}
+        # Only rows the sheet draws: her fire fighter skin has the tall
+        # fighter's rows, with neither.
+        for binding, row in (("ability.fireball", "shoot"), ("power.transform", "transform")):
+            if row in published:
+                bindings[binding] = {"animation": row, "events": []}
     return metadata
 
 
@@ -463,6 +467,10 @@ def render_mary_o_v2_fire(out_dir: str | Path, **opts) -> List[Path]:
     return _render_form(FIRE_FORM, out_dir)
 
 
+def render_mary_o_v2_fire_fighter(out_dir: str | Path, **opts) -> List[Path]:
+    return _render_form(FIRE_FIGHTER_FORM, out_dir)
+
+
 TARGETS = {
     form.target_name: {"render": draw, "actor_metadata": _actor_metadata(form, image_y_offset=PUBLISH_Y_OFFSET)}
     for form, draw in (
@@ -470,6 +478,7 @@ TARGETS = {
         (TALL_FORM, render_mary_o_v2_tall),
         (CLASSIC_TALL_FORM, render_mary_o_v2_tall_classic),
         (FIRE_FORM, render_mary_o_v2_fire),
+        (FIRE_FIGHTER_FORM, render_mary_o_v2_fire_fighter),
     )
 }
 

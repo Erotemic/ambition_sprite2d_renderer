@@ -598,6 +598,16 @@ FIRE_FORM = FormSpec(
     crouch_head_dy=4.4,
 )
 
+# Her fire look as a Smash skin of the tall fighter (`mary_o_tall`): the fire
+# form drawn in every row of the tall sheet, so each move of her fighter kit
+# has its picture. The skin is a look only; her kit is the tall fighter's.
+FIRE_FIGHTER_FORM = replace(
+    FIRE_FORM,
+    target_name=f"{TARGET_BASE}_fire_fighter",
+    display_name="Mary-O v2 Fire Fighter",
+    rows=list(TALL_FORM.rows),
+)
+
 
 def _crouch_variants(crouch: Pose) -> Dict[str, List[Pose]]:
     """`crouch_walk` and `crouch_jump`, derived from the crouch she holds.

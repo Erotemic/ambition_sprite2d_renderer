@@ -1,9 +1,11 @@
 """Eternal Cosmic Mary-O: her ultimate form, and the transformation into it.
 
-One target, ``mary_o_v2_cosmic``: the rows of her grown forms, with wings
+Two targets. ``mary_o_v2_cosmic``: the rows of her grown forms, with wings
 that beat in a jump and that hold the air in a fall, and the row
 ``transform``, the transformation from her fire form in 36 frames. The sheet
 is of the form arrived at, as each transition of Mary-O is.
+``mary_o_v2_cosmic_fighter``: her Smash skin, the form in every row of the
+tall fighter's sheet (``mary_o_v2_tall``).
 
 The painter is :mod:`._mary_o_v2_cosmic_art`. Each frame is drawn on one
 stage, large enough for the transformation; the sheet builder packs each
@@ -69,6 +71,12 @@ ROWS: List[Tuple[str, int, int]] = [
     ("shrink_small", LEAVE_FRAMES, LEAVE_FRAME_MS),
     ("shrink_tall", LEAVE_FRAMES, LEAVE_FRAME_MS),
 ]
+
+#: Her Smash skin of the tall fighter (`mary_o_tall`): every row of its
+#: sheet, so each move of its kit has a picture in this form. A look only:
+#: her kit is the tall fighter's.
+FIGHTER_TARGET = "mary_o_v2_cosmic_fighter"
+FIGHTER_ROWS: List[Tuple[str, int, int]] = list(M.TALL_FORM.rows)
 
 POSES: Dict[str, List[Pose]] = M.poses_for_form(COSMIC_FORM)
 
@@ -191,11 +199,12 @@ def _body_metrics(stage: Stage):
     return metrics
 
 
-def _cosmic_metadata() -> dict:
-    """Her actor metadata: that of the fire form, with her own name, her own
-    frame and a row of her own for a fall."""
-    metadata = copy.deepcopy(_actor_metadata(M.FIRE_FORM))
-    metadata["actor"] = {"character_id": f"pc_{TARGET}", "display_name": "Eternal Cosmic Mary-O"}
+def _cosmic_metadata(target: str = TARGET, base: M.FormSpec = M.FIRE_FORM) -> dict:
+    """Her actor metadata: that of ``base`` (the fire form; the tall fighter
+    for her skin), with her own name, her own frame and a row of her own for
+    a fall."""
+    metadata = copy.deepcopy(_actor_metadata(base))
+    metadata["actor"] = {"character_id": f"pc_{target}", "display_name": "Eternal Cosmic Mary-O"}
     metadata["body"]["traits"] = ["hero", "retro", "platformer", "cosmic"]
     metadata["tags"] = [tag for tag in metadata["tags"] if tag != "fire"] + ["cosmic"]
     # A socket of the fire form is in the pixels of its published frame: two
@@ -204,14 +213,19 @@ def _cosmic_metadata() -> dict:
     # place of the stage.
     inset = (M.AUTHORING_FRAME_SIZE[0] - M.LOGICAL_SIZE[0] * S) / 2.0
     for socket in metadata["sockets"].values():
-        socket["source"] = f"{TARGET}.geometry"
+        socket["source"] = f"{target}.geometry"
         point = socket["point"]
         point["x"] = (STAGE.ox * S - inset) * OUT + point["x"]
         point["y"] = STAGE.oy * S * OUT + point["y"]
     bindings = metadata["animation_bindings"]
     bindings["locomotion.fall"] = {"animation": "fall", "events": []}
-    bindings["power.transform"] = {"animation": "transform", "events": []}
-    bindings["power.shrink"] = {"animation": LEAVE_ROW, "events": []}
+    if target == TARGET:
+        bindings["power.transform"] = {"animation": "transform", "events": []}
+        bindings["power.shrink"] = {"animation": LEAVE_ROW, "events": []}
+    else:
+        # The skin draws no transitions: its grow and shrink rows are her.
+        for binding in [name for name in bindings if name.startswith("power.")]:
+            del bindings[binding]
     metadata["authoring_description"] = (
         "Eternal Cosmic Mary-O is the ultimate form of Mary-O v2: a gown of the night sky, hair of "
         "starlight, wings of crystal, the ring of a planet about her head and a star over her cap."
@@ -225,8 +239,6 @@ def _cosmic_metadata() -> dict:
 
 def render_cosmic(out_dir: str | Path, **opts) -> List[Path]:
     del opts
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
     transitions = {
         "transform": transformation(),
         LEAVE_ROW: detransformation(),
@@ -235,40 +247,54 @@ def render_cosmic(out_dir: str | Path, **opts) -> List[Path]:
         "shrink_small": detransformation(M.SHORT_FORM),
         "shrink_tall": detransformation(M.CLASSIC_TALL_FORM),
     }
+    return _publish(TARGET, ROWS, transitions, _cosmic_metadata(), out_dir)
+
+
+def render_cosmic_fighter(out_dir: str | Path, **opts) -> List[Path]:
+    del opts
+    # Her body from the rig: the fighter's poses turn her (`Look.rigged`).
+    return _publish(FIGHTER_TARGET, FIGHTER_ROWS, {}, _cosmic_metadata(FIGHTER_TARGET, M.TALL_FORM), out_dir, rigged=True)
+
+
+def _publish(target: str, rows: List[Tuple[str, int, int]], transitions: Dict[str, List[Look]], metadata: dict,
+             out_dir: str | Path, *, rigged: bool = False) -> List[Path]:
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
         del nframes
         if animation in transitions:
             return frame(STAGE, transitions[animation][frame_idx])
-        return frame(STAGE, look_for(animation, frame_idx))
+        return frame(STAGE, dataclasses.replace(look_for(animation, frame_idx), rigged=rigged))
 
     frame_transform: dict = {}
     outputs = build_sheet(
-        target=TARGET,
-        rows=ROWS,
+        target=target,
+        rows=rows,
         render_fn=render_frame,
         out_dir=out_dir,
         frame_transform_out=frame_transform,
         frame_size=STAGE.frame_px,
         label_width=LABEL_WIDTH,
         auto_crop=False,
-        actor_metadata=_cosmic_metadata(),
+        actor_metadata=metadata,
         body_metrics_fn=_body_metrics(STAGE),
-        animation_key_map={name: name for name, _frames, _duration in ROWS},
+        animation_key_map={name: name for name, _frames, _duration in rows},
         # Her body is the authored box in each pose. Her wings and her hair
         # are not her body: a measured body would be as wide as her wings.
         pose_bodies="authored",
     )
     # The runtime reads the body tracks. Keep the full-figure light in the
     # baked transformation and shrink rows.
-    part_rows = [name for name, _, _ in ROWS if not name.startswith(("transform", "shrink"))]
-    parts = publish_rig_flipbook(TARGET, ROWS, render_frame, outputs, frame_transform, out_dir,
+    part_rows = [name for name, _, _ in rows if name not in transitions]
+    parts = publish_rig_flipbook(target, rows, render_frame, outputs, frame_transform, out_dir,
                                 tween_rows=(), part_rows=part_rows, require_parts=True)
     return [outputs[key] for key in ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")] + list(parts.values())
 
 
 TARGETS = {
     TARGET: {"render": render_cosmic, "actor_metadata": _cosmic_metadata()},
+    FIGHTER_TARGET: {"render": render_cosmic_fighter, "actor_metadata": _cosmic_metadata(FIGHTER_TARGET, M.TALL_FORM)},
 }
 
 
