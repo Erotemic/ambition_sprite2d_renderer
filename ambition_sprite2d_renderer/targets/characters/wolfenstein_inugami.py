@@ -247,12 +247,28 @@ def _glow(radius: float):
     return K.piece(("glow", radius), paint)
 
 
-def _chain(length: float, bend: float, links: float = 1.0):
-    """The broken leash: links of ghost fire from ``home`` along +x,
-    ``length`` long, its end bent ``bend`` frame pixels to one side. Only the
-    first ``links`` of it (0-1) is drawn: the chain unrolls."""
-    length, bend, links = _r(length, 4.0), _r(bend, 4.0), _r(links, 0.1)
+def _chain(drop: float, reach: float, links: float = 1.0):
+    """The broken leash: links of ghost fire from ``home`` ``drop`` frame
+    pixels down to the floor, then along it to ``reach`` (behind the head
+    when it is less than 0). The chain is always ``CHAIN_LONG``: what the
+    reach does not take lies in waves. Only the first ``links`` of it (0-1)
+    is drawn: the chain unrolls."""
+    drop, reach, links = _r(drop, 2.0), _r(reach, 6.0), _r(links, 0.1)
     step = 12.0
+    side = -1.0 if reach < 0.0 else 1.0
+    # The slack in it: 0 pulled straight, 1 all in a heap.
+    loose = 1.0 - min(1.0, (drop + abs(reach)) / CHAIN_LONG)
+
+    def path(t: float) -> Point:
+        """The point ``t`` (0-1) along the chain: down, round the bend, out."""
+        turn = 0.35
+        if t < turn:
+            u = t / turn
+            return (reach * 0.12 * u * u, drop * math.sin(u * math.pi / 2.0))
+        u = (t - turn) / (1.0 - turn)
+        wave = math.sin(u * math.pi * 3.0)
+        # It lies on the floor: a wave of it only ever rises.
+        return (reach * (0.12 + 0.88 * u) + side * 6.0 * loose * wave, drop - 9.0 * loose * abs(wave))
 
     def ring(d, c: Point, angle: float, rx: float, ry: float, colour: RGBA, width: float) -> None:
         ca, sa = math.cos(angle), math.sin(angle)
@@ -264,18 +280,18 @@ def _chain(length: float, bend: float, links: float = 1.0):
         K.line(d, pts + [pts[0]], colour, width)
 
     def paint(d) -> None:
-        n = max(1, int(length * links / step))
-        for k in range(n):
-            t = (k + 0.5) * step / max(1.0, length)
-            c = (t * length, bend * t * t)
-            angle = math.atan2(2.0 * bend * t / max(1.0, length), 1.0)
+        whole = int(CHAIN_LONG / step)
+        for k in range(max(1, int(whole * links))):
+            t = (k + 0.5) / whole
+            c, before, after = path(t), path(t - 0.03), path(t + 0.03)
+            angle = math.atan2(after[1] - before[1], after[0] - before[0])
             # The links turn a quarter turn each: one seen flat, one edge on.
             ry = 4.8 if k % 2 == 0 else 1.8
             K.oval(d, K.at(*c), 10.0, 10.0, GLOW[:3] + (60,))
             ring(d, c, angle, 8.0, ry, CHAIN_OUT, 3.6)
             ring(d, c, angle, 8.0, ry, CHAIN_CORE, 1.4)
 
-    return K.piece(("chain", length, bend, links), paint)
+    return K.piece(("chain", drop, reach, links), paint)
 
 
 def _torn_threads(swing: float):
@@ -540,23 +556,28 @@ SPIRIT_TURN_S = 1.12
 RING_ROWS = ("ward_ring_kindle", "ward_ring", "ward_ring_dispel")
 #: Each row's frames and milliseconds, by name.
 ROW_MS = {name: (frames, ms) for name, frames, ms in ROWS}
-#: Where the leash goes in its rows: the chain from its neck (frame pixels
-#: long; the world's chain is longer, and its tip is the game's sparks), how
-#: much of it is drawn, and how far its end bends, by row and ``u``.
-CHAIN_LONG = 96.0
+#: The leash in its rows, frame pixels: how long the chain from its neck is
+#: (the world's chain is longer, and its tip is the game's sparks), and the
+#: floor under the head's rest. The fight flies it a hand's breadth over your
+#: feet, so a chain that hung straight down would go through the floor. The
+#: floor is nearer when the head swells (69 at its own size, 60 at its most).
+CHAIN_LONG = 132.0
+CHAIN_FLOOR = 64.0
 
 
-def _leash(anim: str, u: float) -> Optional[Tuple[float, float, float]]:
-    """The chain of a row at ``u``: (how much of it, its bend, its turn from
-    straight down, degrees), or None."""
+def _leash(anim: str, u: float) -> Optional[Tuple[float, float]]:
+    """The chain of a row at ``u``: (how much of it is out, how far along the
+    floor its end is, -1 behind the head to 1 in front of it), or None."""
     if anim == "leash_tell":
-        return (min(1.0, max(0.0, (u - 0.3) / 0.6)), -24.0 * u, 30.0 * u)
+        # It pays out behind the head: where the strike starts.
+        out = min(1.0, max(0.0, (u - 0.3) / 0.6))
+        return (out, -0.3 - 0.7 * out)
     if anim == "leash_whip":
-        # Its end trails the swing: back, then flung through.
-        swing = -1.0 + 2.0 * min(1.0, u / 0.6)
-        return (1.0, 40.0 * swing, -40.0 * swing)
+        # Round under it with the tip that hurts (the game's sweep).
+        return (1.0, 2.0 * u * u * (3.0 - 2.0 * u) - 1.0)
     if anim == "leash_slack":
-        return (1.0, 4.0, 0.0)
+        # It lies where the strike left it, a little drawn in.
+        return (1.0, 0.88)
     return None
 
 
@@ -1143,9 +1164,11 @@ def render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
     _fire(img, pose, frame_idx)
     leash = _leash(anim, R.shot(frame_idx, nframes))
     if leash is not None:
-        links, bend, turn_from_down = leash
+        links, reach = leash
         if links > 0.0:
-            K.place(img, _chain(CHAIN_LONG, bend, links), _head_point(pose, NECK), "leash", 90.0 + turn_from_down)
+            neck = _head_point(pose, NECK)
+            drop = max(8.0, REST_AT[1] + CHAIN_FLOOR - neck[1])
+            K.place(img, _chain(drop, reach * (CHAIN_LONG - drop), links), neck, "leash")
     turn, sq = float(pose["rot"]), float(pose["sq"])  # type: ignore[arg-type]
     at = _head_point(pose, (0.0, 0.0))
     for part, name in head.layers(pose):
