@@ -1090,6 +1090,41 @@ def lab_patch_pocket(ctx, pt, shell, center, y0, y1, margin, color, *, tools=Fal
     surface_polyline(ctx,pt,pocket,[(center+lerp(-half+4.,half-4.,i/24),y1-.38*k) for i in range(25) if margin(center+lerp(-half+4.,half-4.,i/24),y1-.38*k)>0],shade(color,.22),FINE*.6)
 
 
+#: The hanging folds of a robe: angle at the belt, angle at the hem, and the
+#: part of the skirt length where the fold starts and stops.
+ROBE_FOLDS = ((-62., -70., .10, .93), (-34., -40., .30, .97), (30., 37., .16, .95), (66., 76., .34, .90),
+              (118., 124., .12, .94), (160., 166., .28, .92), (-118., -124., .20, .95), (-160., -166., .36, .90))
+
+
+def _robe_skirt_finish(ctx: Ctx, pt: Paint, shell: Loft, side: str, top: float, bottom: float, hem: float) -> None:
+    """The folds and the hem border of a robe, on one skirt piece.
+
+    Each fold is one run from belt to hem. A piece paints only its own part
+    of the run, so the fold continues across the knee."""
+    o = ctx.fig.spec.outfit
+    half = half_of(side)
+    length = hem - ctx.fig.y_belt
+    border = hem - o.outer_hem_band*length
+    for a0, a1, start, stop in ROBE_FOLDS if o.outer_folds else ():
+        run, width = [], []
+        for i in range(33):
+            t = i/32
+            y = lerp(ctx.fig.y_belt+start*length, min(ctx.fig.y_belt+stop*length, border), t)
+            a = lerp(a0, a1, t) + 2.5*math.sin(math.pi*t)
+            if top <= y <= bottom and half(a, y) > 0. and ctx.view.facing(a) > .15:
+                run.append((a, y)); width.append(math.sin(math.pi*min(1., .08+t*.92))**.7)
+        if len(run) < 3:
+            continue
+        ease = 2.6*o.outer_folds
+        near = [ctx.p(shell.point(a, y)) for a, y in run]
+        far = [ctx.p(shell.point(a+ease*w*1.8, y)) for (a, y), w in zip(run, width)]
+        pt.flat([near+far[::-1]], shade(o.outer_color, .16), smooth=False)
+        ink = [ctx.p(shell.point(a-ease*w*.30, y)) for (a, y), w in zip(run, width)]
+        pt.flat([ink+near[::-1]], shade(o.outer_color, .52), smooth=False)
+    if o.outer_hem_band and bottom > border:
+        pt.region(loft_region(ctx.view, shell.shell(.25), max(top, border), min(bottom, hem), half), o.accent_color, outline=FINE)
+
+
 def _lower_outer_finish(ctx, pt, shell, side, top, bottom, hem, margin):
     """Paint each skirt piece on its own leg track, including its pocket."""
     fig, o = ctx.fig, ctx.fig.spec.outfit
@@ -1825,7 +1860,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float], *, frock_sweep=0.) -> List[Par
     out.append(Part("torso__outer", "torso", 33.0, pt.els, "Outer", feature=feature))
     if o.outer in ("jacket", "coat", "robe", "cardigan", "field_jacket"):
         add, wide = outer_sleeve_fit(ctx)
-        out += sleeve_parts(ctx, "outer", feature, 0.97 if o.outer == "robe" else 1.0, add, col, zmap,
+        out += sleeve_parts(ctx, "outer", feature, o.robe_sleeve_reach if o.outer == "robe" else 1.0, add, col, zmap,
                             cuff=o.outer in ("coat", "jacket", "field_jacket"), wide=wide)
     if hem > torso_bottom + 0.02 * T:
         lo = outer_lower_loft(ctx,base=shell)
@@ -1842,6 +1877,8 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float], *, frock_sweep=0.) -> List[Par
 
         # An apron is a front panel only: drawn whole it would show on the back.
         def finish(p: Paint, side: str, a: float, b: float) -> None:
+            if o.outer == "robe":
+                _robe_skirt_finish(ctx, p, lo, side, a, b, hem)
             _lower_outer_finish(ctx,p,lo,side,a,b,hem,lower_margin)
 
         from .drape import hanging_enabled
@@ -1853,7 +1890,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float], *, frock_sweep=0.) -> List[Par
                 out += hanging_outer_parts(ctx, feature, lo, hem, col)
             return out
         out += lobe_parts(ctx, "outer", feature, lo, fig.y_belt, hem, col, lower_margin, z=(32.0, 32.5), extra=extra,
-                          solid=o.outer != "apron", piece_extra=finish if o.outer_finish != "plain" else None)
+                          solid=o.outer != "apron", piece_extra=finish if o.outer_finish != "plain" or o.outer == "robe" and (o.outer_folds or o.outer_hem_band) else None)
         out += drape_parts(ctx, "outer", feature, zmap)
     return out
 

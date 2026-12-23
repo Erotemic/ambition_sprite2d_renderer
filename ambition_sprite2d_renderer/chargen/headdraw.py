@@ -3102,6 +3102,10 @@ def _cartoon_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, sh, c
     if not plain:
         disk(.88, light(iris, .10))
         disk(.50*e.pupil, dark)
+    else:
+        # A warm crescent below the pupil keeps a dark eye from being a hole.
+        disk(.80, mix(iris, '#8a5230', .55))
+        disk(.74, dark, (0., -.15))
     disk(.25, '#fffdf6', (-.27, -.32), 16)
     lash = family_of(fig.spec).face.lash * (1.18 if fig.female else 1.)
     _tapered_contour(pt, sh['top'], dark, .62*lash*heavy, root=.30, tip=.62)
