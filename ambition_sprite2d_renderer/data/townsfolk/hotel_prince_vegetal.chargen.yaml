@@ -1,0 +1,55 @@
+# The guest of room 9001 of Hylbert's Hotel. A parody of a proud alien prince; he was in room 9000.
+schema: ambition-chargen-v1
+name: Prince Vegetal
+base: average_male
+seed: 9001
+family: crew_tailored
+body:
+  height_cm: 164
+  age: 0.36
+  head: 0.172
+  shoulders: 1.14
+  limb_definition: 1.3
+face:
+  construction: smooth
+  surface_model: calibrated_v2
+  expression_profile: cartoon
+  nose_ink_weight: 1.4
+  mouth_ink_weight: 1.7
+  mouth_acting: 1.6
+  brow_acting: 1.6
+  eye_shape: narrow
+  eye_size: 0.95
+  brow: angled
+  brow_weight: 2.2
+  nose: straight
+  mouth: frown
+  jaw: square
+  cheekbones: 1.0
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#e6b592'
+  hair: '#1b181f'
+outfit:
+  top: 'sweater'
+  top_fit: 'fitted'
+  sleeves: 'long'
+  neckline: 'crew'
+  top_color: '#2b3f8f'
+  outer: 'vest'
+  outer_color: '#ece9df'
+  accent_color: '#e0a92e'
+  bottom: 'trousers'
+  bottom_color: '#2b3f8f'
+  shoes: 'boots'
+  shoe_color: '#efece4'
+  gloves: 'full'
+  glove_color: '#f2f0ea'
+  hat: 'none'
+  accessories: []
+game:
+  character_id: npc_hotel_prince_vegetal
+  description: The guest of room 9001 of Hylbert's Hotel, a proud prince in a pale breastplate, with hair like a flame. He was in room 9000.
+  gear: [royal_armor, flame_hair]

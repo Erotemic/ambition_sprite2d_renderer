@@ -120,7 +120,7 @@ def share(name: str, tables: Mapping[str, PartFlipbook]) -> Tuple[PartFlipbook, 
         table = tables[who]
         if table.over is not None or table.worn is not None:
             raise ValueError(f"{who} is not a full table")
-        for key in ("placement", "bilinear", "texel_scale", "realize"):
+        for key in ("placement", "bilinear", "texel_scale"):
             if getattr(table, key) != getattr(first, key):
                 raise ValueError(f"{name}: {who} and {first.target} have different {key}")
         if table.baked_clips:
