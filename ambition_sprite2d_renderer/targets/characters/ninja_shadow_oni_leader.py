@@ -447,6 +447,8 @@ def _held(ctx) -> List[Stamp]:
     It is in front of his arm, and his hand is round it: the sword is painted
     over all of him, and then his near hand again, over the sword."""
     hand, elbow = ctx.hand, ctx.elbow
+    if float(ctx.pose["slung"]) >= 0.5:
+        return []
     if float(ctx.pose["held"]) < 0.5:
         lie = (X.cx + 62.0, ctx.ground - 3.2)
         t = min(1.0, max(0.0, (ctx.u - 0.12) / 0.3)) if ctx.anim == "death" else 1.0
@@ -458,6 +460,17 @@ def _held(ctx) -> List[Stamp]:
 
 
 X.layers["front"].append(_held)
+
+
+def _slung(ctx) -> List[Stamp]:
+    """The sword on his back, its grip up over his near shoulder (``slung``):
+    where it goes when he needs his two hands."""
+    if float(ctx.pose["slung"]) < 0.5:
+        return []
+    return [(_sword(), ctx.trunk(-9.0, -45.0), "sword", 116.0 + float(ctx.lean) + float(ctx.rot))]
+
+
+X.layers["back"].append(_slung)
 
 
 def two(na, blade: float):
@@ -477,7 +490,7 @@ def two(na, blade: float):
 HANDS = (15.0, 11.4)
 PLANTED = 86.0
 X.set_rest(lean=0.0, hip=(0.0, 0.0), na=HANDS, nh="fist", fa=two(HANDS, PLANTED), fh="fist", nf=(-8.0, 0.0, 0.0), ff=(8.0, 0.0, 0.0), brows=-1.0,
-           blade=PLANTED, held=1.0)
+           blade=PLANTED, held=1.0, slung=0.0)
 
 
 def hold(na, blade: float, **kw):
@@ -1239,12 +1252,134 @@ def _turn_front(i: int, n: int):
 
 X.front_poses["turnaround_front"] = _turn_front
 
+# ---- The ledge, the dodges, the guard, and in another's hands ---------------------
+
+#: He hangs by his two hands, the sword on his back.
+HANG = dict(X.full(R.HANG), slung=1.0, brows=-1.0, eyes="wide")
+#: Up on the deck on his two hands, low, the sword still on his back.
+PERCH = dict(X.full(R.PERCH), slung=1.0, nh="flat", fh="flat")
+
+
+@X.row
+def ledge_grab(i: int, n: int):
+    _, s, _c = loop(i, n)
+    return dict(HANG, lean=2.0 + 2.0 * s, nf=(-3.0 - 2.0 * s, -1.0, 34.0), ff=(4.0 - 2.0 * s, -3.0, 28.0), hem=(1.0 + s, 1.0 - s))
+
+
+@X.row
+def ledge_getup(i: int, n: int):
+    # Up off his hands; his near hand goes back for the grip and brings the
+    # sword over his shoulder into his guard.
+    reach = dict(PERCH, hip=(0.0, 8.0), lean=12.0, na=(-7.0, -14.0), nab=-1.0, nh="fist", fa=(16.0, 8.0), fh="open")
+    return X.keys(shot(i, n), [(0.0, PERCH), (0.45, reach), (0.5, dict(F_UP_OVER, hip=(0.0, 7.0)), "snap"), (1.0, F_GUARD)])
+
+
+@X.row
+def ledge_climb(i: int, n: int):
+    pull = P(hip=(1.0, -3.0), lean=13.0, head=(1.0, 0.0, -11.0), na=(15.0, 4.0), fa=(17.0, 1.0), nh="fist", fh="fist", nf=(-4.0, -3.0, 30.0),
+             ff=(10.0, -17.0, -8.0), hem=(1.0, 3.0), slung=1.0)
+    return X.keys(shot(i, n), [(0.0, HANG), (0.5, pull), (1.0, PERCH)])
+
+
+@X.row
+def ledge_roll(i: int, n: int):
+    crouch = dict(X.full(R.CROUCH), na=(10.0, 14.0), blade=330.0, fa=two((10.0, 14.0), -30.0), fh="fist", brows=-1.0)
+    return X.keys(shot(i, n), [(0.0, dict(PERCH, slung=0.0, blade=205.0)), (0.2, _ball(30.0)), (0.5, _ball(180.0)), (0.75, _ball(330.0)),
+                               (0.88, crouch), (1.0, dict(F_GUARD, blade=318.0))])
+
+
+@X.row
+def ledge_getup_attack(i: int, n: int):
+    # Up on one knee, and the cut along the deck in front of him.
+    wind = dict(F_LOW_BEHIND, hip=(0.0, 14.0))
+    return X.keys(shot(i, n), [(0.0, dict(PERCH, slung=0.0, blade=172.0, nh="fist")), (0.3, wind), (0.5, dict(F_LOW, blade=6.0), "snap"),
+                               (0.75, dict(F_LOW, blade=-8.0)), (1.0, F_GUARD)])
+
+
+@X.row
+def roll(i: int, n: int):
+    # The dodge: down and over his shoulder, and up in his guard.
+    crouch = dict(X.full(R.CROUCH), na=(10.0, 14.0), blade=330.0, fa=two((10.0, 14.0), -30.0), fh="fist", brows=-1.0)
+    return X.keys(shot(i, n), [(0.0, dict(F_LOW, blade=205.0)), (0.15, _ball(30.0)), (0.45, _ball(180.0)), (0.72, _ball(335.0)), (0.86, crouch),
+                               (1.0, dict(F_GUARD, blade=318.0))])
+
+
+@X.row
+def roll_back(i: int, n: int):
+    crouch = dict(X.full(R.CROUCH), na=(10.0, 14.0), blade=-30.0, fa=two((10.0, 14.0), -30.0), fh="fist", brows=-1.0)
+    return X.keys(shot(i, n), [(0.0, crouch), (0.15, _ball(-20.0)), (0.45, _ball(-180.0)), (0.72, _ball(-335.0)), (0.86, dict(crouch, blade=-155.0 - 235.0)),
+                               (1.0, dict(F_GUARD, blade=-402.0))])
+
+
+@X.row
+def spot_dodge(i: int, n: int):
+    # He does not leave his place: his trunk goes back out of the way and
+    # down, the sword turned along him.
+    aside = P(hip=(-7.0, 9.0), lean=-30.0, head=(-1.0, 0.0, 16.0), na=(-10.0, 12.0), blade=128.0, fa=(14.0, -2.0), fh="open",
+              nf=(-12.0, 0.0, 0.0), ff=(12.0, 0.0, -10.0), brows=-1.0, hem=(1.0, 6.0))
+    return X.keys(shot(i, n), [(0.0, F_GUARD), (0.25, aside, "snap"), (0.65, dict(aside, lean=-33.0, hip=(-7.0, 10.0))), (1.0, F_GUARD)])
+
+
+@X.row
+def air_dodge(i: int, n: int):
+    # In the air: knees in and turned side on, the sword hugged along him.
+    slip = P(rot=-16.0, hip=(-1.0, -3.0), lean=20.0, head=(0.0, 0.0, 6.0), na=(5.0, 9.0), blade=112.0, fa=(10.0, 3.0), fh="fist",
+             nf=(1.0, -17.0, 26.0), ff=(9.0, -21.0, 14.0), eyes="closed", brows=-1.0, hem=(4.0, 5.0))
+    return X.keys(shot(i, n), [(0.0, _air(F_GUARD)), (0.25, slip, "snap"), (0.7, dict(slip, rot=-24.0)), (1.0, _air(F_GUARD))])
+
+
+#: The guard: the flat of the sword upright in front of him, his far hand on it.
+WARD = P(hip=(-3.0, 6.0), lean=-3.0, head=(0.0, 0.6, -4.0), na=(17.0, 13.0), blade=-88.0, fa=(13.0, -6.0), fh="flat", nf=(-12.0, 0.0, 6.0),
+         ff=(10.0, 0.0, 0.0), brows=-1.0, hem=(2.0, 3.0))
+
+
+@X.row
+def block(i: int, n: int):
+    _, s, _c = loop(i, n)
+    return dict(WARD, hip=(-3.0, 6.0 + 0.5 * s))
+
+
+@X.row
+def shield_hit(i: int, n: int):
+    # The blow drives him back behind the sword; he does not give.
+    jolt = dict(WARD, hip=(-8.0, 9.0), lean=-12.0, na=(12.0, 12.0), blade=-98.0, fa=(8.0, -7.0), eyes="wince")
+    return X.keys(shot(i, n), [(0.0, WARD), (0.25, jolt, "snap"), (1.0, WARD)])
+
+
+@X.row
+def parry(i: int, n: int):
+    # The sword knocks the blow up and away.
+    beat = dict(F_UP_FRONT, hip=(4.0, 4.0), lean=8.0, nf=(-13.0, 0.0, 8.0), ff=(14.0, 0.0, 0.0), brows=-1.0)
+    return X.keys(shot(i, n), [(0.0, WARD), (0.3, beat, "snap"), (0.65, beat), (1.0, F_GUARD)])
+
+
+@X.row
+def grabbed(i: int, n: int):
+    # Held up by the front of his armour, his mask back, his feet off the
+    # deck and kicking, the sword hanging from his hand.
+    _, s, c = loop(i, n)
+    return P(hip=(0.0, -6.0), lean=-12.0 + 2.0 * s, head=(-1.0, 0.0, -14.0 + 4.0 * c), na=(-10.0, 20.0 + s), blade=104.0 + 6.0 * s, fa=(19.0, -3.0 + 2.0 * c),
+             fh="fist", nf=(-7.0 + 3.0 * s, -5.0, 34.0), ff=(6.0 - 3.0 * s, -8.0, 24.0), eyes="wince", hem=(2.0, 2.0))
+
+
+@X.row
+def dizzy(i: int, n: int):
+    # His guard is broken: he sways over his feet, the point of the sword
+    # trailing on the deck.
+    _, s, c = loop(i, n)
+    return P(hip=(3.0 * s, 6.0), lean=10.0 + 8.0 * s, head=(1.0, 1.0, 14.0 + 8.0 * c), na=(-8.0 + 2.0 * s, 20.0), blade=146.0, fa=(8.0 + 3.0 * s, 20.0),
+             fh="open", nf=(-10.0, 0.0, 0.0), ff=(10.0, 0.0, 0.0), eyes="closed" if i % 4 == 0 else "wince", hem=(3.0, 3.0))
+
+
 X.rows = list(X.rows) + [
     ("hit_high", 5, 48), ("hit_mid", 5, 48), ("hit_low", 5, 48), ("hit_air", 5, 48),
     ("launch_up", 7, 64), ("launch_horizontal", 7, 64), ("launch_down", 7, 64), ("launch", 7, 64), ("meteor", 7, 64), ("tumble", 8, 70),
     ("knockdown", 7, 74), ("prone_face_up", 8, 104), ("prone_face_down", 8, 104), ("prone", 8, 104),
     ("getup", 8, 70), ("getup_roll", 7, 52), ("getup_attack", 7, 52), ("tech", 6, 52), ("tech_roll", 7, 52),
     ("teeter", 8, 92), ("run_stop", 6, 60), ("turnaround", 6, 37),
+    ("ledge_grab", 6, 110), ("ledge_climb", 6, 90), ("ledge_getup", 7, 42), ("ledge_roll", 8, 40), ("ledge_getup_attack", 8, 40),
+    ("roll", 8, 52), ("roll_back", 8, 52), ("spot_dodge", 6, 55), ("air_dodge", 6, 58),
+    ("block", 6, 90), ("shield_hit", 5, 48), ("parry", 5, 50), ("grabbed", 8, 88), ("dizzy", 8, 110),
 ]
 
 

@@ -37,7 +37,13 @@ STRIKES={
  'throw_down':(.16,.11,.24,65,'spell'),
 }
 BASE_ROWS=[('idle',16,95),('walk',16,76),('run',16,60),('jump',10,65),('fall',10,80),('crouch',8,80),('land',8,55),('notice',8,75),('windup',10,70),('shield',8,80),('dodge',10,55),('hit',10,65),('death',20,75),('taunt',20,75)]
-ROWS=BASE_ROWS+[(k, max(10,round(sum(v[:3])*24)),round(1000*sum(v[:3])/max(10,round(sum(v[:3])*24)))) for k,v in STRIKES.items()]
+# The ledge, the dodges, the floor and a rival's hands.
+REACTION_ROWS=[('ledge_grab',8,100),('ledge_getup',8,38),('ledge_roll',8,40),('ledge_getup_attack',8,40),
+ ('roll',8,52),('roll_back',8,52),('spot_dodge',7,48),('air_dodge',7,52),('shield_hit',6,42),('parry',6,44),
+ ('launch',7,64),('tumble',8,70),('knockdown',7,74),('prone_face_up',8,104),('prone_face_down',8,104),
+ ('getup',8,70),('getup_roll',8,48),('tech',6,52),('tech_roll',8,46),('grabbed',8,88),('dizzy',10,100)]
+LOOPED=('idle','walk','run','windup','shield','fall','ledge_grab','tumble','prone_face_up','prone_face_down','grabbed','dizzy')
+ROWS=BASE_ROWS+REACTION_ROWS+[(k, max(10,round(sum(v[:3])*24)),round(1000*sum(v[:3])/max(10,round(sum(v[:3])*24)))) for k,v in STRIKES.items()]
 ACTOR_METADATA=metadata(CHARACTER_ID,'Wanda','Standard','Biped','Medium','Walk',['wand','witch','mechanic'], 'The wand repairer of Starlight Square, dressed in a teal travelling coat, violet pointed hat, red scarf and golden moon fittings. Her crescent wrench is both a repair tool and a focus. Her movement, wand strikes and spellcasting poses are custom authored.')
 ACTOR_METADATA['gameplay_description']='A midweight magical staff fighter with directional melee, ranged star shot and a rising spell. She is a friendly resident unless placed into combat.'
 PURPLE='#574776';P_D='#352a4e';P_L='#8e78b5';P_H='#bba8d9';TEAL='#277c83';T_D='#17464f';T_L='#48adad';T_H='#83d7c9';GOLD='#d3a453';G_D='#87643d';G_L='#ffe0a0';SKIN='#e7b292';S_D='#b87567';S_L='#ffdbc0';HAIR='#65424d';H_D='#413040';H_L='#a76a69';RED='#b44c62';R_D='#762e47';R_L='#eb8792';BOOT='#38334f';WHITE='#ffefd4';DARK='#242939'
@@ -53,8 +59,8 @@ def _joint(a,b,length,bend):
 
 
 def _render_frame(anim,i,n):
-    t=phase(i,n,anim in ('idle','walk','run','windup','shield','fall'));p=math.tau*t
-    stride=0; bob=.8*math.sin(p);lean=0;aim=-62;reach=0;charge=0;alarm=0;air=0;crouch=0;topple=0;blink=anim=='idle' and i in (11,12);cast=False;spin=0;step=0
+    t=phase(i,n,anim in LOOPED);p=math.tau*t
+    stride=0; bob=.8*math.sin(p);lean=0;aim=-62;reach=0;charge=0;alarm=0;air=0;crouch=0;topple=0;blink=anim=='idle' and i in (11,12);cast=False;spin=0;step=0;turn=0;flying=False;hand=None;tuck_by=None
     if anim in ('walk','run'):stride=1 if anim=='walk' else 1.35;lean=7 if anim=='walk' else 13;bob=2*abs(math.sin(p));aim=-48
     if anim=='jump':air=1;aim=-72;lean=-7;bob=-3;reach=.1*math.sin(math.pi*t)
     if anim=='fall':air=1;aim=-35;lean=5;bob=2
@@ -67,6 +73,36 @@ def _render_frame(anim,i,n):
     if anim=='hit':lean=-19*math.sin(math.pi*t);aim=-118;alarm=1;blink=True;step=-7*math.sin(math.pi*t)
     if anim=='death':topple=track(t,[(0,0),(.13,0),(.78,1),(1,1)]);lean=-7;aim=-30;blink=True;alarm=1
     if anim=='taunt':aim=track(t,[(0,-62),(.25,-105),(.7,-105),(1,-62)]);charge=math.sin(math.pi*t);reach=.2
+    # ``turn`` turns all of her, clockwise; ``flying`` keeps her middle in place
+    # as she turns, and otherwise her lowest point rests on the ground.
+    pop=math.sin(math.pi*t)
+    if anim=='ledge_grab':
+        # The crescent is hooked over the edge and her free hand is beside it.
+        air=1;bob=0;tuck_by=.12+.1*math.sin(p);lean=2+3*math.sin(p);aim=-58;reach=1;alarm=.5;hand=(27,-72)
+    if anim=='ledge_getup':
+        crouch=track(t,[(0,26),(.45,20),(1,0)]);lean=track(t,[(0,18),(.5,10),(1,0)]);aim=track(t,[(0,8),(.5,-30),(1,-62)]);reach=.5*(1-t);bob=0
+    if anim=='ledge_getup_attack':
+        crouch=track(t,[(0,26),(.75,20),(1,0)]);lean=track(t,[(0,14),(.3,-4),(.5,16),(.75,14),(1,0)]);aim=track(t,[(0,8),(.32,-70),(.5,8),(.75,16),(1,-62)]);reach=track(t,[(0,.2),(.32,0),(.5,1),(.75,1),(1,0)]);alarm=1;bob=0
+    if anim in ('roll','ledge_roll','getup_roll','tech_roll','roll_back'):
+        start={'getup_roll':-90,'tech_roll':0}.get(anim,0);way=-1 if anim=='roll_back' else 1
+        turn=track(t,[(0,start*1.0),(.1,start*1.0),(.82,way*360),(1,way*360)]);curl=track(t,[(0,.3),(.18,1),(.75,1),(1,0)])
+        crouch=22*curl;lean=26*curl;aim=track(t,[(0,-40),(.2,48),(.75,48),(1,-62)]);air=float(.12<t<.8);tuck_by=1.25;bob=0;blink=.15<t<.75;alarm=.5
+    if anim=='spot_dodge':lean=-26*pop;crouch=16*pop;step=-12*pop;aim=-62+92*pop;alarm=.4;bob=0
+    if anim=='air_dodge':air=1;tuck_by=.5+.7*pop;lean=16*pop;aim=-50+95*pop;turn=-22*pop;flying=True;blink=.2<t<.8;bob=0
+    if anim=='shield_hit':aim=-15-26*pop;charge=.48+.4*pop;alarm=1;crouch=7+8*pop;reach=.3-.2*pop;lean=-13*pop;step=-9*pop;blink=.15<t<.7
+    if anim=='parry':aim=track(t,[(0,-15),(.25,-58),(.65,-58),(1,-62)]);charge=pop;alarm=.6;reach=track(t,[(0,.3),(.25,.9),(.65,.9),(1,0)]);crouch=5*(1-t);lean=7*pop
+    if anim in ('launch','tumble'):
+        air=1;tuck_by=.1 if anim=='launch' else .55;alarm=1;blink=True;bob=0;flying=True;aim=-22;reach=.6;lean=-12;hand=(-34,-66)
+        turn=track(t,[(0,0),(.3,-34),(1,-46)]) if anim=='launch' else -360*t
+    if anim=='knockdown':
+        turn=track(t,[(0,-40),(.28,-92),(.45,-84),(.62,-90),(1,-90)]);aim=track(t,[(0,-30),(.45,88),(1,88)]);alarm=1;blink=True;lean=0;bob=0
+    if anim=='prone_face_up':turn=-90;aim=88;alarm=1;blink=True;lean=1.5*math.sin(p);bob=0
+    if anim=='prone_face_down':turn=90;aim=-86;reach=.5;alarm=1;blink=True;lean=-1.5*math.sin(p);bob=0
+    if anim=='getup':
+        turn=track(t,[(0,-90),(.4,-38),(.62,0),(1,0)]);crouch=track(t,[(0,0),(.4,22),(.62,26),(1,0)]);lean=track(t,[(0,0),(.62,16),(1,0)]);aim=track(t,[(0,88),(.45,40),(.7,30),(1,-62)]);blink=t<.35;alarm=.5;bob=0
+    if anim=='tech':crouch=track(t,[(0,8),(.25,30),(.55,26),(1,0)]);lean=track(t,[(0,0),(.25,24),(.55,18),(1,0)]);aim=track(t,[(0,-40),(.25,152),(.55,140),(1,-62)]);hand=(20,-6+20*pop);alarm=.6;bob=0
+    if anim=='grabbed':air=1;tuck_by=.15+.15*math.sin(p);lean=-13+3*math.sin(p);aim=68+9*math.sin(p);alarm=1;blink=i%4==3;hand=(20,-55+3*math.cos(p));bob=0
+    if anim=='dizzy':lean=11*math.sin(p);step=5*math.sin(p);crouch=9;aim=62+8*math.cos(p);alarm=1;blink=i%5<3;bob=0
     if anim in STRIKES:
         su,ac,re,target,kind=STRIKES[anim];a=su/(su+ac+re);b=(su+ac)/(su+ac+re)
         pulse=track(t,[(0,0),(a*.85,0),(a,1),(b,1),(1,0)])
@@ -96,6 +132,7 @@ def _render_frame(anim,i,n):
         side=-1 if far else 1;ph=p+(math.pi if far else 0);sx=side*12+stride*23*math.sin(ph);lift=stride*12*max(0,math.cos(ph));
         if air:
             tuck=(.5+.5*math.sin(math.pi*t)) if anim=='jump' else .55+.35*reach
+            if tuck_by is not None:tuck=tuck_by
             sx=side*17+(-10 if far else 14)*tuck;lift=12+17*tuck+(10 if far else 0)
             if anim in ('special_up','attack_air_up'):sx=side*13;lift=14+7*tuck
             if anim in ('attack_air_down','special_air_down'):sx=side*17;lift=8+6*tuck
@@ -108,6 +145,7 @@ def _render_frame(anim,i,n):
     shoulder=B(-18,-51);free=B(-28-10*reach,-27-12*reach)
     if anim in ('grab','grab_dash'):free=B(9+29*reach,-36-3*reach)
     elif anim=='special_up':free=B(-28-6*reach,-37-10*reach)
+    if hand is not None:free=B(*hand)
     elbow=_joint(shoulder,free,20,1)
     limb(d,shoulder,elbow,8,T_D,T_L);limb(d,elbow,free,6.5,TEAL,T_L);d.disk(free,7.4,SKIN,INK,1.5)
     # Coat (tailored silhouette), short vest, waist belt and crescent clasp.
@@ -179,6 +217,17 @@ def _render_frame(anim,i,n):
             center=W(8,0)
             for j in range(4):star(d,add(center,(-25+j*17,-9-8*math.sin(j*1.5))),4+2*amt,T_H,points=4)
     im=d.finish()
+    if turn%360:
+        # On a wider canvas, so nothing she swings past the frame is cut before
+        # she is set down again.
+        pad=140;wide=Image.new('RGBA',(FRAME_SIZE[0]+2*pad,FRAME_SIZE[1]+2*pad));wide.alpha_composite(im,(pad,pad))
+        mid=(CX+4+pad,GROUND-105+pad);wide=wide.rotate(-turn,resample=Image.Resampling.BICUBIC,center=mid)
+        if not flying:
+            solid=wide.getchannel('A').point(lambda v:255 if v>40 else 0).getbbox();drop=GROUND+pad-solid[3]
+            shift=0
+            if 'prone' in anim or anim in ('knockdown','getup'):shift=round(((CX+pad)-(solid[0]+solid[2])/2)*min(1,abs(turn)/90))
+            moved=Image.new('RGBA',wide.size);moved.paste(wide,(shift,drop));wide=moved
+        im=wide.crop((pad,pad,pad+FRAME_SIZE[0],pad+FRAME_SIZE[1]))
     if topple:
         # Rotate only after the full rig is drawn, around the planted character.
         im=im.rotate(-78*topple,resample=Image.Resampling.BICUBIC,center=(CX,GROUND-63));im=anchored_death(im,GROUND)
