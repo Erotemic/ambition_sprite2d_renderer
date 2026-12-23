@@ -662,7 +662,8 @@ def actor_metadata(spec: CharacterSpec, *, character_id: Optional[str] = None, d
 def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, Path]] = None, *, target: Optional[str] = None,
                   metadata: Optional[dict] = None, rows: Optional[Sequence[str]] = None, grip: str = "blade",
                   mirrored: Optional[Dict[str, Path]] = None,
-                  published: Optional[Callable] = None) -> List[Path]:
+                  published: Optional[Callable] = None,
+                  tints: Optional[Dict[str, Tuple[float, float, float]]] = None) -> List[Path]:
     """The gameplay sprite sheet of ``spec`` (``rows``, default
     :data:`TOWNSFOLK_ROWS`; :data:`PUBLISH_ROWS` for a character that
     fights and holds items, its item rows posed for ``grip``) with its
@@ -671,7 +672,9 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
     the actor sidecar (default :func:`actor_metadata`). ``mirrored``: the
     mirrored figure's rigs of a one-sided character, whose rows get
     left-facing twins (:class:`RiggedCharacter`). ``published`` receives the
-    ``part_look.PublishedSheet`` that a look of this character changes."""
+    ``part_look.PublishedSheet`` that a look of this character changes.
+    ``tints``: the colour of each rig part that is drawn in neutral
+    (``dye.Dyer``); the part table multiplies it into the draws."""
     from ..authoring.part_flipbook import (
         LOCOMOTION_LOOPS, TWEEN_LINEAR, TWEEN_SMOOTH_POSE, publish_rig_flipbook,
         resolve_tween_rows,
@@ -708,6 +711,10 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
         tween_rows=tweened,
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
+    if tints:
+        if outputs.get("flipbook") is None:
+            raise ValueError(f"{target}: a character with tinted parts must be drawn from parts")
+        outputs["flipbook"].tint_tracks(tints)
     parts = publish_rig_flipbook(target, resolved_rows, rc.render_frame, outputs, frame_transform, out_dir,
                                  tween_rows=tweened, gait_cycle_px=rc.gait_cycles(),
                                  landmarks=lambda flipbook: rc.seat_landmark(flipbook, frame_transform))

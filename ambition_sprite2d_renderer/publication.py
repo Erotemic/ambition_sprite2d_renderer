@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 
-from . import artifacts, performance
+from . import artifacts, performance, wardrobes
 from .build_selection import BuildMode
 from .publication_budget import enter_budget
 from .publication_policy import policy, shared_part_owners, target_policy
@@ -42,7 +42,7 @@ def publish_sprites(store: Store, replacements: dict, selected: dict, *, replace
     """Publish the selected sprite bundles. A full build retires old sprite bundles."""
     if replace:
         replacements = {unit: key for unit, key in selected["bundles"].items()
-                        if not unit.startswith(("target:", "atlas:"))} | replacements
+                        if not unit.startswith(("target:", "atlas:", "wardrobe:"))} | replacements
     elif not only_missing and set(retired) & selected["bundles"].keys():
         replacements = {unit: key for unit, key in selected["bundles"].items() if unit not in retired} | replacements
         replace = True
@@ -749,6 +749,9 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
         replacements.update(build_packs(store, candidate, report, sources, chain, mode=mode, hashes=hashes))
         performance.event("coordinator.atlases", started)
     if hashes is not None:
+        started = time.monotonic()
+        replacements.update(wardrobes.build(store, candidate, sources, chain, mode=mode, state_of=recipe_state, hashes=hashes))
+        performance.event("coordinator.wardrobes", started)
         hashes.save()
     if not publish:
         return {"exact": True, "bundles": replacements,

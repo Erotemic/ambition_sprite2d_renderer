@@ -108,6 +108,8 @@ def build(spec: CharacterSpec) -> Figure:
     # Geta raise the whole body: every height is measured from the soles.
     sole = -spec.outfit.geta_height if spec.outfit.shoes == "geta" else 0.0
     crown = sole - H
+    if b.hold_trunk and spec.face.jaw == "long" and species == "human":
+        crown -= hh - hh / 1.05
     # Extend the crown and lower face independently. The smooth-head
     # landmark map distributes their lengths; neck dimensions still scale
     # with the total head height.
