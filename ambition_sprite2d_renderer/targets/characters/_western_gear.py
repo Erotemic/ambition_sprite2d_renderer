@@ -2,7 +2,7 @@
 holster, a poncho, a basket muzzle, a bushy tail.
 
 The first wearer is Peyote Lean, the coyote outlaw who rides with Marshal
-Gallus (``data/townsfolk/frontier_peyote_lean.chargen.yaml``; concept art
+Gallus (``data/townsfolk/peyote_lean_v1.chargen.yaml``; concept art
 ``assets/concept_art/misc/Peyote Lean*.png``). Each function draws parts
 from the figure in 3D, in every view, as the other gear of
 ``_townsfolk_gear`` does; a resident names them in ``game.gear``.
