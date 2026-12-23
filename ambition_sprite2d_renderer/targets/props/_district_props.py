@@ -150,7 +150,9 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
             def frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
                 del nframes
                 fw, fh = size
-                points = {"foot": {"x": fw / 2, "y": float(fh)}}
+                # `unit` is one room unit from the frame's corner, so a room
+                # generator reads the density and does not assume it.
+                points = {"foot": {"x": fw / 2, "y": float(fh)}, "unit": {"x": float(piece.px), "y": float(piece.px)}}
                 def point(p):
                     return {"x": float((p[0] - x0) * piece.px), "y": float((p[1] - y0) * piece.px)}
                 if anim == "idle":
