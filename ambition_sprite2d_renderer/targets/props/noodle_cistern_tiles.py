@@ -52,6 +52,64 @@ def cloister(c):
                 c.disk((cx,cy),4,'#596478',None)
 
 
+def shade_band(c, stops):
+    """Interpolate the shadow between each pair of horizontal courses."""
+    for (a, start), (b, end) in zip(stops, stops[1:]):
+        for y in range(a,b):
+            alpha = round(start + (end-start)*(y-a)/(b-a))
+            rect(c,0,y,c.size[0],y+1,(16,21,37,alpha))
+
+
+def sill(c):
+    """One arch bay with a stepped pier base and recessed slate panels."""
+    w,h = c.size
+    shade_band(c, [(0,0),(36,36),(64,120)])
+    rect(c,0,64,w,h,'#354150')
+    for y,height,color in ((64,5,'#89806b'),(69,10,'#635e56'),(79,5,'#464552'),
+                           (84,4,'#756d60'),(88,10,'#272f41'),(98,4,'#414957')):
+        rect(c,0,y,w,y+height,color)
+    for left,right in ((-40,256),(280,516),(764,1000),(1024,w+40)):
+        def panel(inset, color):
+            l,r = left+inset,right-inset
+            t,b = 112+inset,259-inset
+            cut = 16
+            c.poly([(l,t+cut),(l+cut,t),(r-cut,t),(r,t+cut),
+                    (r,b-cut),(r-cut,b),(l+cut,b),(l,b-cut)],color,None)
+        panel(0,'#48515b')
+        panel(4,'#242d3c')
+        # Light from the chapel reaches the lower bevel behind the sill.
+        for y in range(123,248):
+            margin=11+max(0,139-y,y-231)
+            light=round(17*(1-((y-218)/95)**2))
+            rect(c,left+margin,y,right-margin,y+1,(40+light,49+light,64+light,255))
+        c.line([(left+28,246),(right-28,246)],'#424957',3)
+    rect(c,0,266,w,h,'#283343')
+    rect(c,0,266,w,274,'#444c54')
+    def block(half,y,y2,color):
+        rect(c,640-half,y,640+half,y2,color)
+    for side in (-1,1):
+        x = 640+side*96
+        c.poly([(x,63),(x-side*24,47),(x-side*24,32),
+                (640,32),(640,64)],'#565661',None)
+        c.line([(x-side*28,36),(x-side*28,49),(x-side*16,62)],'#767270',4)
+    for half,y,y2,color in ((74,26,32,'#8b806b'),(74,32,39,'#675f57'),
+                             (100,58,68,'#887c67'),(100,68,78,'#504d4e'),
+                             (92,78,208,'#494c55'),(82,86,198,'#343746'),
+                             (76,94,192,'#51535a'),(99,208,216,'#726a60'),
+                             (105,216,238,'#424653'),(113,238,247,'#6d665e'),
+                             (113,247,269,'#3d4350')):
+        block(half,y,y2,color)
+    c.disk((640,143),33,'#3e4350','#676468',4)
+    for dx,dy in ((0,20),(17,10),(17,-10),(0,-20),(-17,-10),(-17,10)):
+        c.disk((640+dx,143+dy),7,'#606069',None)
+    c.disk((640,143),7,'#766f65',None)
+
+
+def gallery_shadow(c):
+    """Cast a soft shadow below the lower lip of the gallery."""
+    shade_band(c, [(0,0),(26,80),(48,207),(63,194),(88,101),(124,34),(168,0)])
+
+
 def paving(c):
     """A plan view of pressed stone slabs with no projected sides."""
     w,h=c.size
@@ -228,6 +286,8 @@ def masonry_wear(c):
 
 
 PAINTERS={'noodle_cistern_cloister_tile': ((512,288),cloister),
+          'noodle_cistern_sill': ((1280,400),sill),
+          'noodle_cistern_gallery_shadow': ((512,168),gallery_shadow),
           'noodle_cistern_masonry_tile': ((32,32),masonry),
           'noodle_cistern_coping_tile': ((32,16),coping),
           'noodle_cistern_paving_tile': ((32,32),paving),
