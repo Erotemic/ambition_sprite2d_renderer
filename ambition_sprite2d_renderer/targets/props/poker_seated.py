@@ -1,4 +1,4 @@
-"""The characters who sit at the saloon poker table, from their own rigs.
+"""The characters who sit at a card table, from their own rigs.
 
 Each character is drawn by the rig this renderer draws it with, at a
 larger size, in poses for cards: resting at the table, thinking, peeking at
@@ -35,7 +35,8 @@ INSTALL_SUBDIR = "poker"
 # The sheet's frame rectangles and anchors are in these pixels.
 PUBLICATION_TIERS = ["full"]
 #: The characters, by the presenter key `ambition_poker` seats them under.
-CHARACTER_IDS = ["npc_galwah", "card_shark", "player_robot_v3", "npc_fia"]
+CHARACTER_IDS = ["npc_galwah", "card_shark", "player_robot_v3", "npc_fia",
+                 "npc_fantasy_knight", "npc_hobford_cricket", "npc_hobford_duckworth"]
 SHEET_FILES = [f"{cid}{ext}" for cid in CHARACTER_IDS for ext in (".png", ".puppet.ron")]
 
 Point = Tuple[float, float]
@@ -490,7 +491,136 @@ def fia():
     return frames_of, lerp_pose_dict, rest, blink, talk, poses
 
 
-CHARACTERS: Dict[str, Callable] = {"npc_galwah": galwah, "card_shark": card_shark, "player_robot_v3": scout, "npc_fia": fia}
+# --------------------------------------------------------------------------
+# residents made by the character generator
+
+
+def resident(target: str, temper: Dict[str, dict], held: Tuple[str, ...] = ()):
+    """A resident of `data/townsfolk`, with its own gear but for what is in
+    `held`. `temper` changes the shared poses to how this one plays."""
+    import tempfile
+
+    from ambition_sprite2d_renderer.chargen.body import build
+    from ambition_sprite2d_renderer.chargen.motion import Clip as ChargenClip, Kit as PoseKit, build_library
+    from ambition_sprite2d_renderer.chargen.rig import write_character
+    from ambition_sprite2d_renderer.chargen.sheets import RiggedCharacter
+    from ambition_sprite2d_renderer.targets.characters import townsfolk as T
+
+    view = "front_3q"
+    scale = 5
+    spec, game = T.load(T.SPECS / f"{target}.chargen.yaml")
+    # A weapon stays off the table: the hands are for cards.
+    game = {**game, "gear": [g for g in game.get("gear", []) if g not in held]}
+
+    def frames_of(poses: List[dict]) -> List[Frame]:
+        with T._resident_rig_options(game) as options:
+            figure = build(spec)
+            kit = PoseKit(figure)
+            library = dict(build_library(figure, options["grip"]))
+            names = []
+            for i, p in enumerate(poses):
+                pose = kit.pose(
+                    lean=p["lean"], head=p["head"], face=p["face"], vis=p["vis"], blink=p["blink"],
+                    rh=kit.hand("right", *p["rh"]), lh=kit.hand("left", *p["lh"]),
+                )
+                names.append(f"cards_{i}")
+                library[names[-1]] = ChargenClip(names[-1], 1, 100, False, [(0.0, pose)], view, "misc")
+            files = write_character(spec, Path(tempfile.mkdtemp(prefix=f"{target}-cards-")), library=library,
+                                    clips_by_view={view: set(names)}, include_mirror=False, **options)
+            sheet = RiggedCharacter(files.rigs, tuple(names), files.mirrored_rigs)
+            doc = sheet.docs[view]
+            doc.frame["render_scale"] = scale
+            out = []
+            for name in names:
+                img = sheet.render_frame(name, 0, 1)
+                world, _ = doc.solve(name, 0.0)
+                pelvis, near, far = world["pelvis"].origin, world["near_arm_hand"].tip, world["far_arm_hand"].tip
+                out.append(Frame(img, (pelvis[0] * scale, (pelvis[1] - 4.0) * scale), (near[0] * scale, near[1] * scale),
+                                 (far[0] * scale, far[1] * scale)))
+            return out
+
+    frames_of.batch = True  # type: ignore[attr-defined]
+
+    rest = dict(lean=3.0, head=(0.0, 0.0), rh=(0.5, 0.72, 0.12), lh=(0.6, 0.74, 0.1), face="neutral", vis="rest", blink=0.0)
+    poses = {
+        "think": dict(rest, rh=(0.3, -0.02, -0.05), head=(-6.0, 0.0), face="look_up"),
+        "peek": dict(rest, rh=(0.45, 0.35, 0.0), lh=(0.5, 0.38, 0.05), head=(14.0, 0.0), face="look_down", lean=6.0),
+        "push": dict(rest, lh=(0.95, 0.55, 0.1), lean=11.0, face="determined"),
+        "knock": dict(rest, lh=(0.62, 0.52, 0.1)),
+        "fold": dict(rest, lh=(0.8, 0.32, 0.22), head=(-4.0, 0.0), face="sad"),
+        "win": dict(rest, rh=(0.1, -0.9, 0.4), head=(-6.0, 0.0), face="happy"),
+        "lose": dict(rest, lean=13.0, head=(16.0, 0.0), face="sad", rh=(0.4, 0.85, 0.12), lh=(0.45, 0.86, 0.1)),
+        "reveal": dict(rest, rh=(0.85, 0.6, 0.12), lh=(0.9, 0.62, 0.1), face="surprised"),
+        "lean_in": dict(rest, lean=11.0, head=(4.0, 0.0), face="determined"),
+    }
+    poses = {name: dict(pose, **temper.get(name, {})) for name, pose in poses.items()}
+    return frames_of, lerp_pose_dict, rest, dict(blink=1.0), [dict(vis="a"), dict(vis="o")], poses
+
+
+def knight():
+    """Sir Cumference: he sits as straight as his armour lets him, and wins
+    with a fist in the air."""
+    return resident("valley_knight", {"lose": dict(lean=8.0), "lean_in": dict(lean=8.0)},
+                    held=("laser_sword",))
+
+
+def cricket():
+    """Cricket, the young wizard: all of her goes into a win or a loss."""
+    return resident("hobford_cricket", {
+        "win": dict(rh=(0.1, -0.95, 0.4), lh=(0.2, -0.9, 0.35), head=(-10.0, 0.0)),
+        "lean_in": dict(face="happy", lean=14.0),
+    })
+
+
+# --------------------------------------------------------------------------
+# Duckworth: the duck rig, without his shield
+
+
+def duckworth():
+    """Duckworth: his shield is against his chair. He talks with his wings."""
+    from dataclasses import fields, replace
+
+    from ambition_sprite2d_renderer.targets.characters import hobford_duckworth as H
+
+    duck = H.duck
+    costume = replace(H.COSTUME, paint_gear=lambda fig, pose, near_tip: None)
+    scale = duck.SUPER
+    # The table hides him from the hip down, so no pose moves his legs.
+    at = dict(x=0.0, y=0.0, seated=1.0)
+
+    def frame(pose: dict) -> Frame:
+        image = Image.new("RGBA", (duck.FRAME_W * scale, duck.FRAME_H * scale))
+        drawn = duck.Pose(**pose)
+        duck._draw_character(image, drawn, costume)
+        x, y = 64.0 + drawn.x, 70.0 + drawn.y
+
+        def tip(root: Point, reach: float, degrees: float) -> Point:
+            a = math.radians(degrees)
+            return ((x + root[0] + reach * math.cos(a)) * scale, (y + root[1] + reach * math.sin(a)) * scale)
+
+        return Frame(image, (x * scale, (y + 17.0) * scale), tip((14.0, -2.0), 25.0, drawn.wing_r), tip((-13.0, -3.0), 24.0, drawn.wing_l))
+
+    names = {f.name for f in fields(duck.Pose)}
+    assert {"wing_l", "wing_r", "lean", "head_tilt", "beak_open", "eye_closed"} <= names
+    rest = dict(at, lean=2.0, wing_r=48.0, wing_l=112.0, beak_open=0.0, eye_closed=False)
+    poses = {
+        "think": dict(rest, wing_r=-62.0, lean=-3.0),
+        "peek": dict(rest, wing_r=22.0, wing_l=70.0, lean=12.0),
+        "push": dict(rest, wing_r=6.0, lean=11.0),
+        "knock": dict(rest, wing_r=34.0, lean=5.0),
+        "fold": dict(rest, wing_r=-18.0, lean=-7.0),
+        "win": dict(rest, wing_r=-70.0, wing_l=250.0, lean=-5.0, beak_open=0.9),
+        "lose": dict(rest, wing_r=64.0, wing_l=100.0, lean=17.0, eye_closed=True),
+        "reveal": dict(rest, wing_r=10.0, wing_l=60.0, lean=6.0, beak_open=0.5),
+        "lean_in": dict(rest, wing_r=40.0, lean=13.0),
+    }
+    return frame, lerp_pose_dict, rest, dict(eye_closed=True), [dict(beak_open=0.8), dict(beak_open=0.45)], poses
+
+
+CHARACTERS: Dict[str, Callable] = {
+    "npc_galwah": galwah, "card_shark": card_shark, "player_robot_v3": scout, "npc_fia": fia,
+    "npc_fantasy_knight": knight, "npc_hobford_cricket": cricket, "npc_hobford_duckworth": duckworth,
+}
 
 
 # --------------------------------------------------------------------------
