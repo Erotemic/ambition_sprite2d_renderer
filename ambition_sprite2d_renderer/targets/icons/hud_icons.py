@@ -75,48 +75,13 @@ RANDOM_FIGHTER_SIZE = 256
 
 
 def render_random_fighter() -> Image.Image:
-    """The random pick: a gold die in the air, a question mark on each side.
+    """The random pick: the interrobang bonus block, painted at a portrait's
+    size. The world's own tile is 32 pixels and blurs when it is enlarged."""
+    from ambition_sprite2d_renderer.targets._bonus_block_art import paint_bonus_block
 
-    An object, and gold: no fighter is either, so it cannot be taken for one."""
-    from ambition_sprite2d_renderer.authoring.common_draw import Canvas
-    from ambition_sprite2d_renderer.core.curves import catmull_rom_path
-
-    ink = (58, 30, 14, 255)
-    c = Canvas((RANDOM_FIGHTER_SIZE,) * 2, 3)
-
-    # The near corner, and the three edges that leave it. A little turned, so
-    # the die tumbles, and high, clear of the name under it.
-    near, up, left, right = (128.0, 112.0), (11.0, -96.0), (-88.0, -36.0), (92.0, -50.0)
-    down = (-up[0], -up[1])
-
-    def at(u, v, eu, ev):
-        return near[0] + eu[0] * u + ev[0] * v, near[1] + eu[1] * u + ev[1] * v
-
-    # Each side: across, down it, its colour, its lit edge.
-    sides = (
-        (left, down, (226, 150, 42, 255), (246, 186, 84, 255)),
-        (right, down, (186, 108, 30, 255), (216, 142, 56, 255)),
-        (left, right, (255, 212, 98, 255), (255, 236, 164, 255)),
-    )
-    corners = [near, at(1, 0, left, down), at(1, 1, left, down), at(0, 1, left, down), at(1, 1, right, down),
-               at(1, 0, right, down), at(1, 1, left, right)]
-    outline = [corners[k] for k in (1, 2, 3, 4, 5, 6)]
-    c.poly(outline, ink, ink, 16)
-    for corner in outline:
-        c.disk(corner, 8, ink, None)
-    for across, along, fill, lit in sides:
-        c.poly([at(u, v, across, along) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))], fill, ink, 5)
-        c.line([at(u, v, across, along) for u, v in ((0.9, 0.09), (0.09, 0.09), (0.09, 0.9))], lit, 4)
-
-    # The mark lies on its side of the die: drawn in the side's own two axes.
-    hook = list(catmull_rom_path([(0.29, 0.36), (0.33, 0.22), (0.5, 0.16), (0.68, 0.24), (0.7, 0.40), (0.56, 0.52), (0.5, 0.66)], closed=False))
-    dense = [(p[0] + (q[0] - p[0]) * k / 6, p[1] + (q[1] - p[1]) * k / 6) for p, q in zip(hook, hook[1:]) for k in range(6)]
-    # `left` and the top run away from the reader's left to right, so those
-    # marks are read from the far edge.
-    for across, along, flip in ((left, down, True), (right, down, False), (left, right, True)):
-        for u, v in (*dense, (0.5, 0.84)):
-            c.disk(at(1 - u if flip else u, v, across, along), 7.5, ink, None)
-    return c.finish()
+    image = Image.new("RGBA", (RANDOM_FIGHTER_SIZE,) * 2)
+    paint_bonus_block(blending_draw(image), RANDOM_FIGHTER_SIZE / 32, spent=False)
+    return image
 
 
 def write_hud_icons(out_dir: str | Path, *, size: Tuple[int, int] = ICON_SIZE) -> List[Path]:
