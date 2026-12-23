@@ -40,12 +40,69 @@ def scale(c, k):
     return tuple(max(0, min(255, int(round(x * k)))) for x in c)
 
 
+class Mask(np.ndarray):
+    """A mask that knows the slices outside which it is zero.
+
+    Most shapes cover a small part of their canvas. A product of masks keeps
+    the slices, and each step works only there. The values are those of a
+    plain array. Any other operation gives a plain array."""
+
+    box = None
+
+    @classmethod
+    def of(cls, values, box):
+        out = values.view(cls)
+        out.box = box
+        return out
+
+    def __array_finalize__(self, source):
+        self.box = None
+
+    def __setitem__(self, key, value):
+        self.box = None
+        super().__setitem__(key, value)
+
+    def __array_ufunc__(self, ufunc, method, *inputs, out=None, **kwargs):
+        plain = [np.asarray(v).view(np.ndarray) if isinstance(v, np.ndarray) else v for v in inputs]
+        if ufunc is np.multiply and method == "__call__" and out is None and not kwargs:
+            boxes = [v.box for v in inputs if isinstance(v, Mask) and v.box is not None]
+            if boxes and all(np.ndim(v) == 0 or np.shape(v) == self.shape for v in plain):
+                box = tuple(slice(max(b[i].start for b in boxes), min(b[i].stop for b in boxes)) for i in (0, 1))
+                box = tuple(slice(b.start, max(b.start, b.stop)) for b in box)
+                part = np.multiply(*(v if np.ndim(v) == 0 else v[box] for v in plain))
+                values = np.zeros(self.shape, part.dtype)
+                values[box] = part
+                return Mask.of(values, box)
+        if out is not None:
+            for v in out:
+                if isinstance(v, Mask):
+                    v.box = None
+            kwargs["out"] = tuple(np.asarray(v).view(np.ndarray) if isinstance(v, np.ndarray) else v for v in out)
+        result = getattr(ufunc, method)(*plain, **kwargs)
+        return out[0] if out is not None else result
+
+
 class Pen:
-    """Draws in world units on a mask whose top left is the world point `o`."""
+    """Draws in world units on a mask whose top left is the world point `o`.
+
+    It records the extent of its marks. A painter that takes the drawing
+    surface `d` can draw anywhere, so the extent is then the full mask."""
 
     def __init__(self, draw: ImageDraw.ImageDraw, k: float, value: int = 255, o=(0.0, 0.0)):
-        self.d, self.k, self.value = draw, k, value
+        self._d, self.k, self.value = draw, k, value
         self.ox, self.oy = o
+        self.extent = None
+        self.everywhere = False
+
+    @property
+    def d(self):
+        self.everywhere = True
+        return self._d
+
+    def _mark(self, x0, y0, x1, y1, margin=0.0):
+        a = (x0 - margin, y0 - margin, x1 + margin, y1 + margin)
+        b = self.extent
+        self.extent = a if b is None else (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
 
     def _p(self, pts):
         return [((x - self.ox) * self.k, (y - self.oy) * self.k) for x, y in pts]
@@ -61,20 +118,30 @@ class Pen:
         y0, y1 = sorted((y0, y1))
         if x1 - x0 <= 0 or y1 - y0 <= 0:
             return
-        self.d.rectangle([self._x(x0), self._y(y0), max(self._x(x0), self._x(x1) - 1), max(self._y(y0), self._y(y1) - 1)], fill=self.value if value is None else value)
+        self._mark(self._x(x0), self._y(y0), self._x(x1), self._y(y1))
+        self._d.rectangle([self._x(x0), self._y(y0), max(self._x(x0), self._x(x1) - 1), max(self._y(y0), self._y(y1) - 1)], fill=self.value if value is None else value)
 
     def poly(self, pts, value=None):
-        self.d.polygon(self._p(pts), fill=self.value if value is None else value)
+        pts = self._p(pts)
+        if not pts:
+            return
+        self._mark(min(x for x, _ in pts), min(y for _, y in pts), max(x for x, _ in pts), max(y for _, y in pts))
+        self._d.polygon(pts, fill=self.value if value is None else value)
 
     def ellipse(self, cx, cy, rx, ry=None, value=None):
         ry = rx if ry is None else ry
-        self.d.ellipse([self._x(cx - rx), self._y(cy - ry), self._x(cx + rx), self._y(cy + ry)], fill=self.value if value is None else value)
+        self._mark(self._x(cx - rx), self._y(cy - ry), self._x(cx + rx), self._y(cy + ry))
+        self._d.ellipse([self._x(cx - rx), self._y(cy - ry), self._x(cx + rx), self._y(cy + ry)], fill=self.value if value is None else value)
 
     def line(self, pts, width, value=None):
-        self.d.line(self._p(pts), fill=self.value if value is None else value, width=max(1, int(round(width * self.k))), joint="curve")
+        pts, wide = self._p(pts), max(1, int(round(width * self.k)))
+        if pts:
+            self._mark(min(x for x, _ in pts), min(y for _, y in pts), max(x for x, _ in pts), max(y for _, y in pts), margin=wide)
+        self._d.line(pts, fill=self.value if value is None else value, width=wide, joint="curve")
 
     def ring(self, cx, cy, r, width, value=None):
-        self.d.ellipse([self._x(cx - r), self._y(cy - r), self._x(cx + r), self._y(cy + r)], outline=self.value if value is None else value, width=max(1, int(round(width * self.k))))
+        self._mark(self._x(cx - r), self._y(cy - r), self._x(cx + r), self._y(cy + r))
+        self._d.ellipse([self._x(cx - r), self._y(cy - r), self._x(cx + r), self._y(cy + r)], outline=self.value if value is None else value, width=max(1, int(round(width * self.k))))
 
     def arch(self, x0, y0, x1, y1, value=None):
         """A box with a half-round top: `y0` is the top of the round."""
@@ -100,10 +167,23 @@ class Canvas:
 
     def mask(self, draw, blur: float = 0.0) -> np.ndarray:
         img = Image.new("L", (self.W, self.H), 0)
-        draw(Pen(ImageDraw.Draw(img), self.k, o=self.o))  # raw-draw-ok: an L mask has no alpha to composite
-        if blur > 0:
-            img = img.filter(ImageFilter.GaussianBlur(blur * self.k))
-        return np.asarray(img, np.float32) / 255.0
+        pen = Pen(ImageDraw.Draw(img), self.k, o=self.o)  # raw-draw-ok: an L mask has no alpha to composite
+        draw(pen)
+        # The marks can round outward by a pixel. A blur spreads them.
+        spread = 3 + (math.ceil(blur * self.k * 4) + 4 if blur > 0 else 0)
+        box = (slice(0, self.H), slice(0, self.W))
+        if not pen.everywhere:
+            x0, y0, x1, y1 = pen.extent or (0, 0, 0, 0)
+            box = tuple(slice(lo, max(lo, hi)) for lo, hi in (
+                (min(size, max(0, math.floor(a) - spread)), max(0, min(size, math.ceil(b) + spread)))
+                for a, b, size in ((y0, y1, self.H), (x0, x1, self.W))))
+        values = np.zeros((self.H, self.W), np.float32)
+        if box[0].start < box[0].stop and box[1].start < box[1].stop:
+            part = img.crop((box[1].start, box[0].start, box[1].stop, box[0].stop))
+            if blur > 0:
+                part = part.filter(ImageFilter.GaussianBlur(blur * self.k))
+            values[box] = np.asarray(part, np.float32) / 255.0
+        return Mask.of(values, box)
 
     def soften(self, m: np.ndarray, blur: float) -> np.ndarray:
         img = Image.fromarray(np.clip(m * 255, 0, 255).astype(np.uint8), "L")
@@ -126,7 +206,11 @@ class Canvas:
     @staticmethod
     def _box(m):
         """The slices of the part of `m` that is not zero: paint only there."""
-        m = np.asarray(m, np.float32)
+        if isinstance(m, Mask) and m.box is not None:
+            rows, cols = m.box
+            m = np.asarray(m, np.float32).view(np.ndarray)
+            return m, (None if rows.start >= rows.stop or cols.start >= cols.stop else (rows, cols))
+        m = np.asarray(m, np.float32).view(np.ndarray)
         rows = np.flatnonzero(np.any(m != 0, axis=1))
         if rows.size == 0:
             return m, None

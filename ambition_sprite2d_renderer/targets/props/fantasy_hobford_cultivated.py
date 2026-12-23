@@ -145,10 +145,22 @@ def farm_building(c, kind):
     clipped(c,d,contour_mask(c,wall))
     roof=[(x0,eave+3),(x0+40,29),(x1-48,25),(x1,eave+3)]
     c.poly(roof,'#ac9259' if kind=='cottage' else '#65706a',None);d=Canvas(c.size,super_scale=c.s)
-    colors=('#b7a16a','#9a8151','#c2aa72') if kind=='cottage' else ('#58645e','#747b70','#879083')
-    for y in range(27,int(eave)+5,8):
-        for x in range(x0-3,x1+4,13):
-            d.poly([(x,y),(x+12,y),(x+11,y+7),(x+1,y+7)],rng.choice(colors),None)
+    if kind=='cottage':
+        # Combed thatch in quiet courses. A grid of large tiles is louder than
+        # the real roofs in front of it.
+        for row in range(5):
+            y=27+row*(eave-24)/5; step=(eave-24)/5
+            fringe=[(x,y+step+rng.uniform(-1.6,1.6)) for x in range(x0-4,x1+9,7)]
+            d.poly([(x0-4,y),(x1+4,y)]+fringe[::-1],('#b09965','#a99260')[row%2],None)
+            d.line(fringe,'#94804f',1.3)
+        for _ in range(230):
+            x=rng.uniform(x0,x1); y=rng.uniform(27,eave)
+            d.line([(x,y),(x+rng.uniform(-1.5,1.5),y+rng.uniform(5,11))],rng.choice(('#9d8856','#bca671','#b59e69')),.8)
+    else:
+        for row,y in enumerate(range(27,int(eave)+5,6)):
+            d.line([(x0,y),(x1,y)],'#5b665f',.9)
+            for x in range(x0-3+(row%2)*5,x1+4,10):
+                d.poly([(x+.5,y+.7),(x+9.5,y+.7),(x+9.3,y+5.6),(x+.7,y+5.6)],rng.choice(('#68736c','#6d7871','#727d75')),None)
     clipped(c,d,contour_mask(c,roof));c.line([(x0,eave+3),(x1,eave+3)],'#695942',4)
     if kind=='cottage':
         xx=w*.73;c.poly([(xx-7,18),(xx+7,18),(xx+7,eave-12),(xx-7,eave-12)],'#a39a80',None)
@@ -169,4 +181,4 @@ GROUPS=(
 )
 ART={'fantasy_hobford_'+name:flat_art(size,paint,material) for name,size,paint,material in GROUPS}
 ROLES={name:'backdrop' for name in ART}
-TARGETS=targets(ART)
+TARGETS=targets(ART, near=['fantasy_hobford_' + name for name in ('apple_tree', 'orchard_tree', 'vegetable_strip')])
