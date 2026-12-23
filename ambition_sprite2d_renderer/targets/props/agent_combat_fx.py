@@ -22,6 +22,8 @@ ROWS = [
     ("clause_ward", 12, 32), ("clause_finger_ring", 9, 30), ("clause_chop_spark", 9, 28), ("clause_triangle", 14, 40), ("clause_report_panel", 16, 60),
     ("geppetto_thread", 10, 32), ("geppetto_snap", 9, 30), ("geppetto_downbeat_ring", 11, 32), ("geppetto_lift_thread", 12, 34),
     ("wren_bolts", 11, 32), ("wren_wrench_ring", 10, 28), ("wren_floor_crack", 11, 34), ("wren_feathers", 14, 36),
+    ("geppetto_note_0", 5, 24), ("geppetto_note_1", 5, 24), ("geppetto_note_2", 5, 24),
+    ("geppetto_music_box", 16, 80), ("geppetto_crown", 10, 31), ("geppetto_orbit", 12, 29), ("geppetto_curtain", 9, 32),
 ]
 FX = {"cue_family": "agent_combat", "residency": "Core", "fade": "InItsFrames"}
 SHEET_FILES = tuple(f"{TARGET_NAME}{s}" for s in ("_spritesheet.png", "_spritesheet.yaml", "_spritesheet.ron", "_actor.ron"))
@@ -139,13 +141,65 @@ def _geppetto(c: Effect, row: str, t: float) -> None:
     a = fade(t, 0.4, 0.97)
     q = smoothstep(t)
     x, y = ORIGIN
-    if row == "geppetto_thread":
-        # Along +X: the thread runs out tight, then goes slack.
-        for j, (color, off) in enumerate(((CYAN, 0.0), (PINK, 5.0), (CYAN, -5.0))):
-            slack = (3 + 13 * q) * (1 if j % 2 else -1)
-            pts = [(x - 94 + 188 * u / 24, y + off * math.sin(math.pi * u / 24) + slack * math.sin(math.tau * (1.5 * u / 24 + t))) for u in range(25)]
-            c.ribbon(pts, [max(0.5, 2.6 * (1 - 0.6 * t))] * 25, color, a, core=WHITE)
-        c.glint((x + 90, y), 16 * (1 - 0.7 * t), CYAN, a)
+    if row.startswith("geppetto_note_"):
+        # The three voices have different flags as well as different colours.
+        index = int(row[-1])
+        color = (CYAN, PINK, GOLD)[index]
+        tip = (x + 4, y - 10 - 2 * index)
+        c.glow(ORIGIN, 17, color, .64 * a)
+        c.ellipse((x - 1, y + 1), 6, 4, color, a)
+        c.line([(x + 4, y), tip], WHITE, 2, a)
+        for i in range(index+1):
+            u,v=tip[0],tip[1]+4*i
+            c.line([(u,v),(u+4,v+2),(u+6,v+5)],color,1.8,a)
+        c.glint((x-2,y+1),5,WHITE,a)
+    elif row == "geppetto_thread":
+        # A shuttle goes out on a straight thread. The free ends whip back.
+        tip = 95 - 138 * smoothstep(max(0., (t-.42)/.58))
+        for j,color in enumerate((PINK,CYAN,GOLD)):
+            pts=[]
+            for i in range(29):
+                u=i/28
+                slack=(3+21*q)*math.sin(math.pi*u)
+                pts.append((x-94+(tip+94)*u, y+slack*math.sin(math.tau*(u*1.4+j/3-t))))
+            c.ribbon(pts,[2.5]*29,color,a,core=WHITE)
+        c.glint((x+tip,y),12,CYAN,a,angle=2*t)
+        c.ring((x+tip-6,y),10,2.5,GOLD,a,aspect=.68,core=WHITE)
+    elif row == "geppetto_music_box":
+        # A brass pedal pulses twice. It is level with the contact surface.
+        beat=abs(math.sin(t*math.tau))
+        alpha=fade(t,.87,1)
+        c.glow(ORIGIN,32,CYAN,.24*alpha)
+        for j in (-1,1):
+            c.line([(x+j*24,y+3),(x+j*17,y+7),(x,y+7)],GOLD,3,alpha)
+        c.line([(x-25,y),(x+25,y)],CYAN,3,alpha)
+        for i in range(-2,3):
+            h=3+(10-abs(i)*3)*beat
+            c.line([(x+7*i,y),(x+7*i,y-h)],PINK if i%2 else CYAN,3,alpha)
+        c.glint((x,y-9-11*beat),6,GOLD,alpha)
+    elif row == "geppetto_crown":
+        # The tips of five strings open into a fan above the baton.
+        for i in range(-2,3):
+            angle=-math.pi/2+.27*i*(.25+q)
+            dst=polar((x,y+59),angle,125-abs(i)*14)
+            color=PINK if i%2 else CYAN
+            c.ribbon([(x,y+59), (x+14*i,y+16), dst],[1,5,2],color,a,core=WHITE)
+            c.glint(dst,12+5*q,GOLD,a,angle=q)
+        c.ring((x,y+42),20+38*q,3,CYAN,a,aspect=.24,core=WHITE)
+    elif row == "geppetto_orbit":
+        for i,color in enumerate((PINK,CYAN,GOLD)):
+            angle=math.tau*(t+i/3)
+            pts=[polar(ORIGIN,angle-.085*j,65+10*q,.82) for j in range(20)]
+            c.ribbon(pts,[5*(1-j/20) for j in range(20)],color,a,core=WHITE)
+            c.glint(pts[0],15,color,a,angle=angle)
+        c.ring(ORIGIN,56+28*q,1.5,CYAN,a,aspect=.82)
+    elif row == "geppetto_curtain":
+        for i in range(-3,4):
+            u=x+i*12
+            end=y+67-abs(i)*11
+            c.ribbon([(u,y-75),(u,y-4),(u,end)], [1,3,1], CYAN if i%2 else PINK,a,core=WHITE)
+            c.glint((u,end),8,GOLD,a)
+        c.ring((x,y+44),22+55*q,3,PINK,a,aspect=.24,core=WHITE)
     elif row == "geppetto_snap":
         c.glow(ORIGIN, 34, CYAN, 0.45 * a)
         for i in range(7):
