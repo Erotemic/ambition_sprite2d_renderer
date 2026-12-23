@@ -37,7 +37,11 @@ class _Director(AuthoredSwingFighter):
         return None
 
 TARGET_NAME = "bossofthegame_boss"
-_FIGHTER = _Director("director_boss")
+#: The rows whose lowest part is on the floor in each frame. His fall is one:
+#: without this he sank into the stage.
+PLANTED = ("getup", *(f"stage_{row}" for row in (
+    "shred", "slide_tell", "knee_slide", "type_rage", "amp_smash", "stagger_fall", "sit_slump", "sit_talk", "sit_rise")))
+_FIGHTER = _Director("director_boss", planted_rows=PLANTED)
 
 #: Each boss slot and the Director's clip that plays it. He counts the band
 #: in with his hand raised (`smash_up`), brings it down for the keystroke
@@ -49,7 +53,9 @@ BOSS_ROWS = (
     ("side_sweep", "smash_forward"),
     ("spike_halo", "smash_up"),
     ("hit", "hit"),
-    ("death", "knockdown"),
+    # His fall: he loses his balance and sits down hard. The end of the fight
+    # and each break of his streak use it.
+    ("death", "stage_stagger_fall"),
     ("talk", "talk"),
     # The band's vocals are his alone: the microphone in his far hand
     # (`director_boss_art.py`). He sings the riff, points the mic out at
@@ -61,6 +67,15 @@ BOSS_ROWS = (
     ("mic_encore", "mic_encore"),
     ("getup", "getup"),
     ("walk", "walk"),
+    # His show, and how it goes wrong (`devtools/boss_stage_keys.py`).
+    ("shred", "stage_shred"),
+    ("slide_tell", "stage_slide_tell"),
+    ("knee_slide", "stage_knee_slide"),
+    ("type_rage", "stage_type_rage"),
+    ("amp_smash", "stage_amp_smash"),
+    ("sit_slump", "stage_sit_slump"),
+    ("sit_talk", "stage_sit_talk"),
+    ("sit_rise", "stage_sit_rise"),
 )
 _CLIP_OF = dict(BOSS_ROWS)
 
