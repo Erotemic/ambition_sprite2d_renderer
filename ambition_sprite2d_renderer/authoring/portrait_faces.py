@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         pictures = list(pool.map(_pictures, names))
     columns, width, height = 6, 300, 236
     sheet = Image.new("RGB", (columns * width, -(-len(names) // columns) * height), (44, 50, 72))
-    draw = ImageDraw.Draw(sheet)
+    draw = ImageDraw.Draw(sheet)  # raw-draw-ok: an opaque review sheet.
     for index, (name, (portrait, face)) in enumerate(zip(names, pictures)):
         x, y = index % columns * width, index // columns * height
         sheet.paste(portrait, (x, y), portrait)
