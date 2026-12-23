@@ -258,9 +258,9 @@ def flagstone_ledge(c, _):
 
 
 #: The crag's silhouette, clockwise from the ridge road's west end. The road
-#: goes on west over the workshop's yard, so the crag meets the room edge only
-#: above the yard's sky; under that it is undercut and stands clear of it.
-CRAG_WEST = [(0,84),(17,104),(26,131),(49,152),(58,186),(83,207),(91,246),(84,281),
+#: goes on west over the workshop's yard, so its west face is seen whole, against
+#: the sky: a brow under the road, and an undercut below it.
+CRAG_WEST = [(4,3),(19,24),(11,52),(23,78),(17,104),(26,131),(49,152),(58,186),(83,207),(91,246),(84,281),
              (66,309),(60,345),(40,376),(33,411),(12,441),(4,464)]
 CRAG_EAST = [(146,3),(168,22),(178,58),(214,86),(243,96),(258,139),(292,158),(306,204),
              (347,224),(371,262),(379,309),(415,331),(436,371),(474,397),(495,434),(520,464)]
@@ -271,7 +271,7 @@ def ridge_buttress(c, _):
     spurs behind it: pale faces to the light, slate in the clefts, moss where
     a plane lies back, and turf on what juts out."""
     rng = c.rand("ridge crag", "faces")
-    outline = [(0,2),(52,0),(104,4)] + CRAG_EAST + CRAG_WEST[::-1]
+    outline = [(12,2),(52,0),(104,4)] + CRAG_EAST + CRAG_WEST[::-1]
     slate, dark, pale, moss = (104,117,107), (80,94,92), (150,151,118), (112,130,86)
     m = c.mask(lambda p: p.poly(outline))
     c.put(m, slate)

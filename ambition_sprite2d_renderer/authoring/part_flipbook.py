@@ -52,6 +52,14 @@ from .rig import smoothstep
 #: added the placement rule, a draw's opacity and a frame's opacity.
 PART_FLIPBOOK_SCHEMA_VERSION = 10
 
+#: The tracks whose recorded geometry the game reads: `LANDMARK_TRACKS` and
+#: `BOX_TRACKS` of `ambition_sprite_sheet::character::landmarks_published`.
+#: A table is published with the geometry of these tracks only.
+GAME_GEOMETRY_TRACKS = frozenset({
+    "near_hand", "front_hand", "right_hand", "far_hand", "back_hand", "left_hand", "head",
+    "near_foot", "front_foot", "far_foot", "back_foot", "shield", "visor_fill",
+})
+
 #: How a flipbook's draws land (``PartFlipbook.placement``).
 PLACEMENT_SNAPPED = "snapped"
 PLACEMENT_CONTINUOUS = "continuous"
@@ -317,9 +325,11 @@ class PartFlipbook:
         if self.worn is not None:
             from .part_wardrobe import worn_ron
             lines.append(worn_ron(self.worn, track_index, num, logical))
-        if self.track_geometry:
+        geometry = {row: read for row, tracks in self.track_geometry.items()
+                    if (read := {track: tracks[track] for track in tracks if track in GAME_GEOMETRY_TRACKS})}
+        if geometry:
             rows = []
-            for row, tracks in self.track_geometry.items():
+            for row, tracks in geometry.items():
                 entries = []
                 for track, frames in tracks.items():
                     values = ["None" if g is None else
@@ -1889,7 +1899,7 @@ _PARTS_APART: ContextVar[bool] = ContextVar("parts_apart", default=False)
 def parts_apart():
     """Record each rig part as its own track. Parts that move together are not
     joined into one picture, so each can have a tint, and another character can
-    draw it."""
+    draw it. The draw budget is then ``REALIZE_CEILING_DRAWS``."""
     token = _PARTS_APART.set(True)
     try:
         yield
@@ -2209,7 +2219,11 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
             return out
 
         recorded = recorded_row(False)
-        if any(len(ops) > REALIZE_MAX_DRAWS for _frame, ops in recorded):
+        most = max((len(ops) for _frame, ops in recorded), default=0)
+        if _PARTS_APART.get():
+            if most > REALIZE_CEILING_DRAWS:
+                raise ValueError(f"{target} {row}: {most} draws in a frame > {REALIZE_CEILING_DRAWS}, and its parts must stay apart")
+        elif most > REALIZE_MAX_DRAWS:
             original_geometry = []
             if geometry_tracks and "~" not in row:
                 original_geometry = [_recorded_part_geometry(ops, feet, geometry_tracks) for _, ops in recorded]

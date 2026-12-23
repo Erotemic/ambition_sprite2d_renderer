@@ -23,23 +23,29 @@ import yaml
 from ...authoring.sheet_build import rendering_canonical_only
 from ...chargen import extras
 from ...chargen.body import build as build_figure
-from ...chargen.motion import build_library, solve_clip
+from ...chargen.motion import Kit, build_library, solve_clip
 from ...chargen.pose3d import ViewSolver
 from ...chargen.rig import PX_PER_CM, build_rigs, character_svg
 from ...chargen.sheets import COMPOSED, PUBLISH_ROWS, publish_look, publish_sheet
 from ...chargen.spec import CharacterSpec, complete
+from ._agent_moves import FIGHTER_ROWS, SIGNATURE_ROWS, SIGNATURES
 from ._band_instruments import ROWS as BAND_ROWS
 from ._band_instruments import band_clips, instrument_parts
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "characters"
 
 #: The rows of an agent's sheet: a fighter's (moving, fighting, holding an
-#: item), then the band's. Not the rows of sitting down and sleeping: a
+#: item), then the band's; `rows_of` adds the agent's own moves. Not the rows of sitting down and sleeping: a
 #: sheet that can sit sits down when its body stands idle
 #: (`request_actor_pose` in the game's animator), and an agent idles in the
 #: fight while it waits for its turn at the player.
 OFF_DUTY = ("sit_down", "sit_idle", "stand_up", "sleep")
-ROWS = tuple(r for r in PUBLISH_ROWS if r not in OFF_DUTY) + BAND_ROWS
+ROWS = tuple(dict.fromkeys(tuple(r for r in PUBLISH_ROWS if r not in OFF_DUTY) + FIGHTER_ROWS)) + BAND_ROWS
+
+
+def rows_of(name: str) -> tuple:
+    """The rows of the agent ``name``: every agent's, then its own moves'."""
+    return ROWS + SIGNATURE_ROWS.get(name, ())
 
 
 def spec_path(name: str) -> Path:
@@ -54,18 +60,20 @@ def load_spec(name: str, wear: Dict[str, str] | None = None) -> CharacterSpec:
     return complete(recipe)
 
 
-def library(fig, grip: str, own_props: Dict[str, float]):
+def library(fig, grip: str, own_props: Dict[str, float], name: str = ""):
     """The motion library's clips posed for ``grip``, and the band's rows
     (with the agent's own prop put away while it plays)."""
     lib = dict(build_library(fig, grip))
-    lib.update(band_clips(fig, {name: 0.0 for name in own_props}))
+    lib.update(band_clips(fig, {prop: 0.0 for prop in own_props}))
+    if name in SIGNATURES:
+        lib.update(SIGNATURES[name](Kit(fig)))
     return lib
 
 
-def _clips(fig, view, doc, *, grip: str, own_props: Dict[str, float]) -> Dict[str, dict]:
-    lib = library(fig, grip, own_props)
+def _clips(fig, view, doc, *, grip: str, own_props: Dict[str, float], name: str = "") -> Dict[str, dict]:
+    lib = library(fig, grip, own_props, name)
     solver = ViewSolver(fig, view, doc, PX_PER_CM)
-    return {name: solve_clip(lib[name], solver) for name in ROWS if name in lib}
+    return {row: solve_clip(lib[row], solver) for row in rows_of(name) if row in lib}
 
 
 def build(name: str, parts: Callable, out_dir: Path, *, grip: str, own_props: Dict[str, float],
@@ -79,9 +87,9 @@ def build(name: str, parts: Callable, out_dir: Path, *, grip: str, own_props: Di
     svg_path = out_dir / f"{name}.svg"
     with extras.using(parts, instrument_parts, head=head):
         svg_path.write_text(character_svg(spec), encoding="utf8")
-        rigs = build_rigs(spec, svg_path, out_dir, clips=partial(_clips, grip=grip, own_props=own_props),
+        rigs = build_rigs(spec, svg_path, out_dir, clips=partial(_clips, grip=grip, own_props=own_props, name=name),
                           grip=grip, frame_bottom_padding=frame_bottom_padding)
-    views = {n: c.view for n, c in library(build_figure(spec), grip, own_props).items()}
+    views = {n: c.view for n, c in library(build_figure(spec), grip, own_props, name).items()}
     for path in rigs.values():
         doc = json.loads(path.read_text(encoding="utf8"))
         doc["chargen"]["publish_views"] = {n: views.get(n, "side") for n in doc["clips"]}
@@ -137,7 +145,7 @@ def make_render(name: str, parts: Callable, metadata: dict, *, grip: str, own_pr
         if wear and not rendering_canonical_only():
             with _base_sheet(name, make_render(name, parts, metadata, **options)) as base:
                 return publish_look(out_dir, rigs, base, target=target, metadata=metadata)
-        rows = [r for r in ROWS if r in COMPOSED or r in json.loads(next(iter(rigs.values())).read_text(encoding="utf8"))["clips"]]
+        rows = [r for r in rows_of(name) if r in COMPOSED or r in json.loads(next(iter(rigs.values())).read_text(encoding="utf8"))["clips"]]
         return publish_sheet(load_spec(name, wear), out_dir, rigs, target=target or name, metadata=metadata, rows=rows, grip=grip,
                              published=lambda sheet: _PUBLISHED.__setitem__(name, sheet))
 
