@@ -106,7 +106,7 @@ def _worker(spec: dict) -> int:
     elif sheet:
         result["sheet"] = sheet
     write_json(work / "result.json", result)
-    performance.event("worker.total", started, target=spec["target"]["name"], files=len(files), inputs=len(result["reads"]))
+    performance.event("worker.total", started, target=spec["target"]["name"], category=spec["target"]["category"], files=len(files), inputs=len(result["reads"]))
     return 0
 
 
