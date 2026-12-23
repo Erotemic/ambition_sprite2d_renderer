@@ -538,6 +538,14 @@ class Outfit:
     bottom_cut: str = "classic"
     #: Accent band width as a fraction of the skirt length.
     bottom_hem_band: float = 0.0
+    #: A robe's border at the hem in the accent colour, as a part of the skirt
+    #: length; 0 for none.
+    outer_hem_band: float = 0.0
+    #: How strongly a robe's skirt shows its hanging folds; 0 for plain cloth.
+    outer_folds: float = 0.0
+    #: How much of the arm a robe's sleeve covers. A shorter sleeve shows the
+    #: cuff of the garment below it.
+    robe_sleeve_reach: float = 0.97
     #: Reduce ink inside joined cloth sleeves; continuous also softens the
     #: underlying skin elbow so it cannot print a ring through the cloth.
     sleeve_joint_ink: str = "standard"
@@ -880,6 +888,9 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("outfit", "bottom_flare"): 0.0,
     ("outfit", "bottom_cut"): "classic",
     ("outfit", "bottom_hem_band"): 0.0,
+    ("outfit", "outer_hem_band"): 0.0,
+    ("outfit", "outer_folds"): 0.0,
+    ("outfit", "robe_sleeve_reach"): 0.97,
     ("outfit", "sleeve_joint_ink"): "standard",
     ("outfit", "top_fit"): "auto",
     ("outfit", "top_bagginess"): 0.0,
@@ -1058,6 +1069,9 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "outfit.outer_flare": (0.0, 1.0),
     "outfit.bottom_flare": (0.0, 1.0),
     "outfit.bottom_hem_band": (0.0, 0.15),
+    "outfit.outer_hem_band": (0.0, 0.15),
+    "outfit.outer_folds": (0.0, 1.5),
+    "outfit.robe_sleeve_reach": (0.75, 1.0),
     "outfit.outer_vent": (0.0, 1.0),
     "outfit.top_bagginess": (0.0, 1.0),
     "outfit.outer_open_angle": (0.0, 18.0),
