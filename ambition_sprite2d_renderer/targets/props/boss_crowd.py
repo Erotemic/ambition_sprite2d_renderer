@@ -26,7 +26,9 @@ from ...authoring.sheet_build import build_sheet
 TARGET_NAME = "boss_crowd"
 FRAME_SIZE = (360, 132)
 SCALE = 3
-COUNT, MS = 12, 67
+COUNT, MS = 8, 100
+#: The published frame. A row of eight is under 4096 px wide, which each device draws.
+DRAWN = (498, 183)
 ROWS = [("idle", COUNT, MS), ("his_solo", COUNT, MS), ("hush", COUNT, MS), ("yours", COUNT, MS), ("yours_roar", COUNT, MS)]
 SHEET_FILES = tuple(f"{TARGET_NAME}{s}" for s in ("_spritesheet.png", "_spritesheet.yaml", "_spritesheet.ron", "_actor.ron"))
 ACTOR_METADATA = {
@@ -186,11 +188,11 @@ def render_frame(row: str, index: int, count: int) -> Image.Image:
     out.alpha_composite(glow)
     out.alpha_composite(lights)
     _balcony(out, s, t, yours, hush)
-    return out.resize((w * 2, h * 2), Image.LANCZOS)
+    return out.resize(DRAWN, Image.LANCZOS)
 
 
 def render(out_dir, **opts):
     del opts
-    out = build_sheet(target=TARGET_NAME, out_dir=Path(out_dir), rows=ROWS, render_fn=render_frame, frame_size=(FRAME_SIZE[0] * 2, FRAME_SIZE[1] * 2),
+    out = build_sheet(target=TARGET_NAME, out_dir=Path(out_dir), rows=ROWS, render_fn=render_frame, frame_size=DRAWN,
                       auto_crop=False, trim=False, actor_metadata=ACTOR_METADATA)
     return [out[k] for k in ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")]
