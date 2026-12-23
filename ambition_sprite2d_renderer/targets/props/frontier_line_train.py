@@ -112,8 +112,8 @@ def flat(c, k):
 
 
 ENGINE = 760
-#: The engine's walk lines: the tender's hatch and coal, the cab roof, the boiler.
-TENDER, CAB, BOILER = 528, 448, 528
+#: The engine's walk lines: the tender, its hatch, the cab roof, the boiler.
+TENDER, HATCH, CAB, BOILER = 528, 492, 448, 528
 
 
 def engine(c, k):
@@ -133,6 +133,11 @@ def engine(c, k):
     c.put(c.mask(lambda p: [p.poly(points) for points in coal]), (36, 33, 37))
     c.put(c.mask(lambda p: [p.line(points[1:4], 1.6) for points in coal]), (84, 77, 76))
     deck_edge(c, 0, 230, TENDER, RAIL_EDGE)
+    # The water hatch, a step from the coal up to the cab roof.
+    c.put(c.mask(box(172, HATCH, 228, TENDER)), RAIL_INK)
+    c.put(c.mask(box(175, HATCH + 3, 225, TENDER)), scale(green, .8))
+    c.put(c.mask(box(180, HATCH + 12, 220, HATCH + 14)), BRASS)
+    deck_edge(c, 172, 228, HATCH, RAIL_EDGE)
     rail_sill(c, 0, 230, UNDER - 16, UNDER)
     for x in (62, 168):
         rail_truck(c, x)
