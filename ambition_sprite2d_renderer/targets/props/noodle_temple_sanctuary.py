@@ -128,6 +128,41 @@ def balustrade(c):
         stripe(c,x-16,x+16,h-15,7,GILT)
         tile(c,x,35,12,11,CREAM)
 
+def rose_window(c, x, y):
+    """Set the Flying Spaghetti Monster in a ring of cut glass."""
+    lead = '#473552'
+    glass = ('#5ed7d4', '#438ac1', '#8275bf', '#e67c71')
+    c.disk((x,y), 143, GILT[2], lead, 4)
+    def point(r, a):
+        return x + r*cos(a), y + r*sin(a)
+    for i in range(24):
+        a = i*pi/12
+        b = (i+1)*pi/12
+        mid = (a+b)/2
+        c.poly([point(65,a), point(133,a), point(138,mid), point(133,b),
+                point(65,b)], glass[i%4], lead, 3)
+        c.poly([point(82,mid), point(110,a), point(129,mid), point(110,b)],
+               '#ffda80' if i%2 else '#ffefb9', lead, 2)
+        c.disk(point(110,mid), 4, '#ce6054', lead, 1)
+    c.disk((x,y), 94, '#2f617e', lead, 4)
+    c.disk((x,y), 88, '#4895a7', '#ffdf86', 3)
+    for side in (-1,1):
+        def strand(points):
+            path = curve([(x+side*dx,y+dy) for dx,dy in points])
+            c.line(path, lead, 13)
+            c.line(path, '#ffdd75', 7)
+        strand([(16,-8),(36,-30),(29,-53)])
+        c.disk((x+side*29,y-53), 14, '#fff9d5', lead, 4)
+        c.disk((x+side*26,y-51), 6, lead, None)
+        for dx, dy in ((0,0),(26,-14),(52,-34)):
+            strand([(5,0),(dx+8,28+dy),(dx-2,51+dy),(dx+16,64+dy)])
+        strand([(0,0),(32,-24),(52,-18),(73,0)])
+        c.disk((x+side*23,y-5), 22, '#d45935', lead, 4)
+        c.disk((x+side*23-6,y-12), 6, '#ffad62', None)
+        strand([(0,9),(22,19),(46,10),(67,-14)])
+    c.disk((x,y+9), 7, '#ffdd75', None)
+
+
 def arch_panel(c):
     """Pasta mosaic wall panel for the rear of a chapel or alcove."""
     w,h=c.size;x=w/2;cy=120;rx=x-14;ry=cy-12;b=h-12
@@ -141,6 +176,7 @@ def arch_panel(c):
             rounded(d,q,y,20,18,pal[1] if rng.random()<.65 else pal[0],pal[0],.7)
             d.line([(q+3,y+2),(q+16,y+2)],pal[2],.7)
     clip(c,d,inside)
+    rose_window(c,x,193)
     line2(c,outline,4.5,GILT)
     line2(c,inside,3.2,DOUGH)
     stripe(c,x-rx+4,x+rx-4,b-20,14,GILT)

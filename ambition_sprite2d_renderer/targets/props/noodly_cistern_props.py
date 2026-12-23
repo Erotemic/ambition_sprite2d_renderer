@@ -122,7 +122,7 @@ def cistern(c, k):
     c.put(c.mask(box(144,304,304,307)),CREAM)
 
 
-PIECES = {"noodly_cistern_plumbing": Piece((16, 96, 1584, 864), cistern, px=1.5)}
+PIECES = {"noodly_cistern_plumbing": Piece((16, 96, 1584, 864), cistern, px=2.5)}
 TARGETS = targets(PIECES, {"accent": CREAM})
 
 
