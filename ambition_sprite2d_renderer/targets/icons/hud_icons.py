@@ -75,36 +75,47 @@ RANDOM_FIGHTER_SIZE = 256
 
 
 def render_random_fighter() -> Image.Image:
-    """The random pick, as a face: a fighter in shadow under a lifted hood,
-    with a gold question mark where the face would be."""
+    """The random pick: a gold die in the air, a question mark on each side.
+
+    An object, and gold: no fighter is either, so it cannot be taken for one."""
     from ambition_sprite2d_renderer.authoring.common_draw import Canvas
     from ambition_sprite2d_renderer.core.curves import catmull_rom_path
 
-    ink, cloth, fold, rim = (24, 18, 42, 255), (62, 46, 104, 255), (88, 68, 142, 255), (150, 128, 214, 255)
+    ink = (58, 30, 14, 255)
     c = Canvas((RANDOM_FIGHTER_SIZE,) * 2, 3)
 
-    def blob(points, fill, edge=ink, w=6.0):
-        c.poly(list(catmull_rom_path(points)), fill, edge, w)
+    # The near corner, and the three edges that leave it. A little turned, so
+    # the die tumbles, and high, clear of the name under it.
+    near, up, left, right = (128.0, 112.0), (11.0, -96.0), (-88.0, -36.0), (92.0, -50.0)
+    down = (-up[0], -up[1])
 
-    # Shoulders, then the hood and its peak, then the dark inside it.
-    blob([(8, 262), (22, 214), (72, 190), (128, 184), (184, 190), (234, 214), (248, 262), (128, 290)], cloth)
-    blob([(128, 14), (176, 28), (212, 76), (220, 136), (200, 190), (128, 218), (56, 190), (36, 136), (44, 76), (80, 28)], cloth)
-    c.line(list(catmull_rom_path([(54, 146), (58, 84), (90, 42), (128, 28)], closed=False)), rim, 6)
-    c.line(list(catmull_rom_path([(202, 146), (198, 84), (170, 46)], closed=False)), fold, 5)
-    blob([(128, 46), (172, 62), (192, 112), (186, 164), (128, 196), (70, 164), (64, 112), (84, 62)], (18, 13, 34, 255))
-    for x, lean in ((62, -10), (194, 10)):
-        c.line([(x, 208), (x + lean, 252)], fold, 5)
+    def at(u, v, eu, ev):
+        return near[0] + eu[0] * u + ev[0] * v, near[1] + eu[1] * u + ev[1] * v
 
-    # Dark under gold, so the mark holds its shape when the square is small.
-    # Stamped, not stroked: a thick line shows a notch at each joint.
-    path = list(catmull_rom_path([(88, 92), (102, 68), (130, 58), (160, 70), (168, 96), (154, 118), (134, 132), (128, 156)], closed=False))
-    hook = [(a[0] + (b[0] - a[0]) * k / 8, a[1] + (b[1] - a[1]) * k / 8) for a, b in zip(path, path[1:]) for k in range(8)]
-    for colour, grow in ((ink, 5), ((240, 182, 58, 255), 0)):
-        for at in hook:
-            c.disk(at, 9.5 + grow, colour, None)
-        c.disk((128, 180), 11.5 + grow, colour, None)
-    for at in hook[16 : len(hook) // 2]:
-        c.disk((at[0], at[1] - 3), 3, (255, 226, 132, 255), None)
+    # Each side: across, down it, its colour, its lit edge.
+    sides = (
+        (left, down, (226, 150, 42, 255), (246, 186, 84, 255)),
+        (right, down, (186, 108, 30, 255), (216, 142, 56, 255)),
+        (left, right, (255, 212, 98, 255), (255, 236, 164, 255)),
+    )
+    corners = [near, at(1, 0, left, down), at(1, 1, left, down), at(0, 1, left, down), at(1, 1, right, down),
+               at(1, 0, right, down), at(1, 1, left, right)]
+    outline = [corners[k] for k in (1, 2, 3, 4, 5, 6)]
+    c.poly(outline, ink, ink, 16)
+    for corner in outline:
+        c.disk(corner, 8, ink, None)
+    for across, along, fill, lit in sides:
+        c.poly([at(u, v, across, along) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))], fill, ink, 5)
+        c.line([at(u, v, across, along) for u, v in ((0.9, 0.09), (0.09, 0.09), (0.09, 0.9))], lit, 4)
+
+    # The mark lies on its side of the die: drawn in the side's own two axes.
+    hook = list(catmull_rom_path([(0.29, 0.36), (0.33, 0.22), (0.5, 0.16), (0.68, 0.24), (0.7, 0.40), (0.56, 0.52), (0.5, 0.66)], closed=False))
+    dense = [(p[0] + (q[0] - p[0]) * k / 6, p[1] + (q[1] - p[1]) * k / 6) for p, q in zip(hook, hook[1:]) for k in range(6)]
+    # `left` and the top run away from the reader's left to right, so those
+    # marks are read from the far edge.
+    for across, along, flip in ((left, down, True), (right, down, False), (left, right, True)):
+        for u, v in (*dense, (0.5, 0.84)):
+            c.disk(at(1 - u if flip else u, v, across, along), 7.5, ink, None)
     return c.finish()
 
 
