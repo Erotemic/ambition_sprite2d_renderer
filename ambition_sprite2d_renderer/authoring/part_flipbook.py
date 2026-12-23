@@ -3359,6 +3359,21 @@ def keep_distinct(target: str, *tracks: str) -> None:
     DISTINCT_TRACKS.setdefault(target, set()).update(tracks)
 
 
+def _axes_of(op) -> Tuple[bool, bool, bool]:
+    """Whether ``op`` swaps rows with columns, and whether the result's rows and
+    its columns then run backwards. Read off a marked image, not a table."""
+    marked = Image.new("L", (2, 3))
+    marked.putdata([0, 1, 2, 3, 4, 5])
+    out = marked.transpose(op)
+    turned = out.size == (3, 2)
+    first = out.getpixel((0, 0))
+    row, col = divmod(first, 2)
+    return (turned, col == 1, row == 2) if turned else (turned, row == 2, col == 1)
+
+
+_AXES_OF = {op: _axes_of(op) for op in _LOSSLESS}
+
+
 def _near_sources(flipbook: "PartFlipbook", distinct=frozenset()) -> Dict[int, tuple]:
     """Each part that is, within the tolerance, a lossless transform of a
     brighter part shifted at most a texel, in that part's colours times a tint:
@@ -3382,6 +3397,51 @@ def _near_sources(flipbook: "PartFlipbook", distinct=frozenset()) -> Dict[int, t
         a = np.asarray(crops[i], dtype=np.float32)
         w = a[..., 3]
         return float((a[..., :3].mean(-1) * w).sum() / max(1.0, w.sum()))
+
+    def profile(i):
+        """Per row and per column: pixels of alpha 249 up, and of alpha above
+        200; and the covered count."""
+        a = np.asarray(crops[i])[..., 3]
+        solid, firm = a >= 249, a > 200
+        return ((solid.sum(1), firm.sum(1)), (solid.sum(0), firm.sum(0)), int((a > 0).sum()))
+
+    profiles = [profile(i) for i in range(len(parts))]
+
+    def may_match(i, j, op):
+        """False only where no alignment `compare` tries can pass its alpha gate.
+
+        A pixel of alpha 249 up over one of 200 or less differs by more than
+        48. So a row with more solid pixels in one part than firm ones in the
+        other has at least that many mismatches, whatever the columns do."""
+        rows, cols, covered = profiles[i]
+        r_rows, r_cols, r_covered = profiles[j]
+        if op is not None:
+            # Where a lone row and column of the transposed source come from.
+            turned, flip_rows, flip_cols = _AXES_OF[op]
+            if turned:
+                rows, cols = cols, rows
+            if flip_rows:
+                rows = (rows[0][::-1], rows[1][::-1])
+            if flip_cols:
+                cols = (cols[0][::-1], cols[1][::-1])
+        limit = NEAR_ALPHA_MISMATCH * (covered + r_covered)
+        for (ps, pf), (rs, rf) in ((rows, r_rows), (cols, r_cols)):
+            n = max(len(ps), len(rs)) + 2
+            r_solid, r_firm = np.zeros(n, int), np.zeros(n, int)
+            r_solid[1:1 + len(rs)], r_firm[1:1 + len(rf)] = rs, rf
+            fits = False
+            for at in (0, 1, 2):
+                if at + len(ps) > n:
+                    continue
+                p_solid, p_firm = np.zeros(n, int), np.zeros(n, int)
+                p_solid[at:at + len(ps)], p_firm[at:at + len(pf)] = ps, pf
+                least = np.maximum(p_solid - r_firm, 0).sum() + np.maximum(r_solid - p_firm, 0).sum()
+                if least <= limit:
+                    fits = True
+                    break
+            if not fits:
+                return False
+        return True
 
     order = sorted(range(len(parts)), key=lambda i: (-brightness(i), i))
     kept: List[int] = []
@@ -3446,6 +3506,8 @@ def _near_sources(flipbook: "PartFlipbook", distinct=frozenset()) -> Dict[int, t
         ra = np.asarray(crops[j], dtype=np.float32) if candidates else None
         for i in candidates:
             for op in [None] if j in pose_parts else [None, *_LOSSLESS]:
+                if not may_match(i, j, op):
+                    continue
                 hit = compare(i, op, ra)
                 if hit and tracked(j) and not _pivot_kept(parts[j], parts[i], op, hit[:2]):
                     continue
