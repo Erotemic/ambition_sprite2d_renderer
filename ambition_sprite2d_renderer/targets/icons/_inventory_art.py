@@ -159,6 +159,17 @@ def lantern():
             + line('M24 17 H40','#b7b1a8',1.6))
 
 
+def metal_detector():
+    # A search coil on a shaft, with a control box and an arm cuff. It rings.
+    return (outlined('M23 45 L51 11','#b9c6cf',3.6)
+            + path('M46 7 Q54 3 58 10','none',INK,5.2)+line('M46 7 Q54 3 58 10','#6d7c8b',2.6)
+            + outlined('M41 23 L49 30','#c98f3c',3.4)
+            + group(rect(-6,-4.5,12,9,2.5,DARK)+rect(-3.6,-2.4,7.2,4,1,'#7df0a4','none',0),'translate(36 29) rotate(-50)')
+            + oval(21,49,16,7.5,GOLD,INK,2)+oval(21,48.5,8.6,3.4,'#2a3040',INK,1.5)
+            + line('M8 47 Q12 43 20 42.6','#fff1b8',1.5)
+            + line('M8 36 Q4 31 8 26 M14 34 Q11 31 14 28','#ffd45c',2.4))
+
+
 def hanger():
     # A little coat on a hanger: the box of costumes.
     return (path('M32 13 V10 Q38 9 37 5 Q35 1 30 3','none',INK,4.4)+line('M32 13 V10 Q38 9 37 5 Q35 1 30 3','#c9d3da',2.2)
@@ -344,7 +355,7 @@ ART = {
     'stance_lunge': lambda: stance('lunge'), 'stance_crescent': lambda: stance('crescent'),
     'block': shield, 'projectile': lambda: bolt(32,32,-24), 'charge': charge, 'stomp': stomp,
     'interact': interact, 'map': map_art, 'radio': radio, 'health': cell,
-    'mana': lambda: cell(True), 'key': key, 'coin': coin, 'lantern': lantern, 'hanger': hanger, 'powers': powers, 'portal_edge': portal_edge,
+    'mana': lambda: cell(True), 'key': key, 'coin': coin, 'lantern': lantern, 'metal_detector': metal_detector, 'hanger': hanger, 'powers': powers, 'portal_edge': portal_edge,
     'shockwave': shockwave, 'volley': volley, 'beam': beam, 'vortex': vortex,
     'sentry': sentry, 'dive': dive, 'meteor': meteor, 'bomb': bomb,
     'gravity_grenade': gravity_grenade, 'mark_recall': recall, 'blink_crystal': crystal,
