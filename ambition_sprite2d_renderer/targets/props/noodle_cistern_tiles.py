@@ -27,6 +27,89 @@ def masonry(c):
     c.line([(0,1),(w,1)],'#637d70',.6)
 
 
+def cloister(c):
+    """Lay staggered courses of limestone behind the chapel arches."""
+    w,h=c.size
+    rect(c,0,0,w,h,'#394254')
+    rng=Random(154)
+    for row in range(6):
+        y=row*48
+        for x in range(-64*(row%2),w,128):
+            shade=rng.choice(('#495367','#50596c','#4a5469','#465064'))
+            rect(c,x+1,y+1,x+127,y+47,shade)
+            c.line([(x+2,y+2),(x+125,y+2)],'#606779',1.5)
+            c.line([(x+2,y+45),(x+125,y+45)],'#41495e',2)
+            for _ in range(5):
+                a=x+rng.uniform(6,95)
+                b=y+rng.uniform(5,42)
+                c.line([(a,b),(a+rng.uniform(3,26),b-.6)],'#545e71',1)
+            if (row+x//64)%5==0 and 0<=x<w-64:
+                # A small rotella stamp on selected blocks.
+                cx,cy=x+64,y+24
+                c.disk((cx,cy),16,'#465064','#596478',2)
+                for dx,dy in ((0,10),(8,5),(8,-5),(0,-10),(-8,-5),(-8,5)):
+                    c.disk((cx+dx,cy+dy),3.5,'#566175',None)
+                c.disk((cx,cy),4,'#596478',None)
+
+
+def shade_band(c, stops):
+    """Interpolate the shadow between each pair of horizontal courses."""
+    for (a, start), (b, end) in zip(stops, stops[1:]):
+        for y in range(a,b):
+            alpha = round(start + (end-start)*(y-a)/(b-a))
+            rect(c,0,y,c.size[0],y+1,(16,21,37,alpha))
+
+
+def sill(c):
+    """One arch bay with a stepped pier base and recessed slate panels."""
+    w,h = c.size
+    shade_band(c, [(0,0),(36,36),(64,120)])
+    rect(c,0,64,w,h,'#354150')
+    for y,height,color in ((64,5,'#89806b'),(69,10,'#635e56'),(79,5,'#464552'),
+                           (84,4,'#756d60'),(88,10,'#272f41'),(98,4,'#414957')):
+        rect(c,0,y,w,y+height,color)
+    for left,right in ((-40,256),(280,516),(764,1000),(1024,w+40)):
+        def panel(inset, color):
+            l,r = left+inset,right-inset
+            t,b = 112+inset,259-inset
+            cut = 16
+            c.poly([(l,t+cut),(l+cut,t),(r-cut,t),(r,t+cut),
+                    (r,b-cut),(r-cut,b),(l+cut,b),(l,b-cut)],color,None)
+        panel(0,'#48515b')
+        panel(4,'#242d3c')
+        # Light from the chapel reaches the lower bevel behind the sill.
+        for y in range(123,248):
+            margin=11+max(0,139-y,y-231)
+            light=round(17*(1-((y-218)/95)**2))
+            rect(c,left+margin,y,right-margin,y+1,(40+light,49+light,64+light,255))
+        c.line([(left+28,246),(right-28,246)],'#424957',3)
+    rect(c,0,266,w,h,'#283343')
+    rect(c,0,266,w,274,'#444c54')
+    def block(half,y,y2,color):
+        rect(c,640-half,y,640+half,y2,color)
+    for side in (-1,1):
+        x = 640+side*96
+        c.poly([(x,63),(x-side*24,47),(x-side*24,32),
+                (640,32),(640,64)],'#565661',None)
+        c.line([(x-side*28,36),(x-side*28,49),(x-side*16,62)],'#767270',4)
+    for half,y,y2,color in ((74,26,32,'#8b806b'),(74,32,39,'#675f57'),
+                             (100,58,68,'#887c67'),(100,68,78,'#504d4e'),
+                             (92,78,208,'#494c55'),(82,86,198,'#343746'),
+                             (76,94,192,'#51535a'),(99,208,216,'#726a60'),
+                             (105,216,238,'#424653'),(113,238,247,'#6d665e'),
+                             (113,247,269,'#3d4350')):
+        block(half,y,y2,color)
+    c.disk((640,143),33,'#3e4350','#676468',4)
+    for dx,dy in ((0,20),(17,10),(17,-10),(0,-20),(-17,-10),(-17,10)):
+        c.disk((640+dx,143+dy),7,'#606069',None)
+    c.disk((640,143),7,'#766f65',None)
+
+
+def gallery_shadow(c):
+    """Cast a soft shadow below the lower lip of the gallery."""
+    shade_band(c, [(0,0),(26,80),(48,207),(63,194),(88,101),(124,34),(168,0)])
+
+
 def paving(c):
     """A plan view of pressed stone slabs with no projected sides."""
     w,h=c.size
@@ -202,7 +285,10 @@ def masonry_wear(c):
         c.disk((x,y),rng.uniform(.35,1.25),(126,149,130,rng.randrange(45,125)),None)
 
 
-PAINTERS={'noodle_cistern_masonry_tile': ((32,32),masonry),
+PAINTERS={'noodle_cistern_cloister_tile': ((512,288),cloister),
+          'noodle_cistern_sill': ((1280,400),sill),
+          'noodle_cistern_gallery_shadow': ((512,168),gallery_shadow),
+          'noodle_cistern_masonry_tile': ((32,32),masonry),
           'noodle_cistern_coping_tile': ((32,16),coping),
           'noodle_cistern_paving_tile': ((32,32),paving),
           'noodle_cistern_entrance_pier': ((144,864),entrance_pier),
@@ -219,7 +305,7 @@ def _frame(name,density):
     size,draw=PAINTERS[name];c=Canvas(size,super_scale=3*density);draw(c)
     image=c.image.resize(tuple(n*density for n in size),Image.Resampling.LANCZOS)
     # Full coverage is intentional and required for repeated terrain cells.
-    if name in ('noodle_cistern_masonry_tile', 'noodle_cistern_coping_tile',
+    if name in ('noodle_cistern_cloister_tile', 'noodle_cistern_masonry_tile', 'noodle_cistern_coping_tile',
                 'noodle_cistern_paving_tile', 'noodle_cistern_entrance_pier',
                 'noodle_cistern_entrance_lintel'):
         image.putalpha(Image.new('L',image.size,255))
