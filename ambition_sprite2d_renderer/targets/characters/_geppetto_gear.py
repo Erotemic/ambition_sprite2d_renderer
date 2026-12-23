@@ -300,7 +300,17 @@ def geppetto_parts(ctx, zmap):
             pt.region([_circle(x, y, radius)], PLUM)
             pt.region([_circle(x, y, radius * 0.56)], PINK)
             pt.flat([_circle(x - 0.6, y - 0.9, 0.9)], IVORY)
-            out.append(Part("pivot_" + key, key, zmap[key] + 0.45, pt.els, joint))
+            knee = joint == "knee"
+            out.append(
+                Part(
+                    "pivot_" + key,
+                    f"{depth}_leg_l" if knee else key,
+                    zmap[key] + 0.45,
+                    pt.els,
+                    joint,
+                    depth_layer="joint" if knee else None,
+                )
+            )
         for limb, joint, key in (
             ("elbow", "wrist", "arm_l"),
             ("knee", "ankle", "leg_l"),

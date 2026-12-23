@@ -154,6 +154,9 @@ class DepthSample:
 def bind_depth_groups(parts, doc: dict) -> None:
     """Attach groups to emitted rig bindings, preserving authored static z.
 
+    Use ``joint`` on a cap at the root of a limb segment. The cap uses the
+    higher paint order of that segment and its parent.
+
     A custom part can set ``Part.depth_layer`` to a named garment layer, or
     ``fixed`` to retain its authored z. Auxiliary bones inherit the group of
     their nearest limb ancestor. A split shoulder outline is *not* part of
@@ -222,9 +225,16 @@ class DepthSorter:
         self.readable_arms = readable_arms
         self.epsilon = max(.6, 1.5*scale)
         self.groups: dict[str, list[dict]] = {}
+        self.joints = {}
         for p in doc["parts"]:
-            if p.get("depth_group"):
-                self.groups.setdefault(p["depth_group"], []).append(p)
+            group = p.get("depth_group")
+            if group and group.endswith(":joint"):
+                bone = p["bone"]
+                parent = next(b["parent"] for b in doc["bones"] if b["name"] == bone)
+                self.joints[channel(group)] = (channel(bone), channel(parent))
+                continue
+            if group:
+                self.groups.setdefault(group, []).append(p)
         self.base = {g: min(float(p["z"]) for p in members) for g, members in self.groups.items()}
         self.layers = {g: g.partition(":")[2] for g in self.groups}
         fixed = [p for p in doc["parts"] if not p.get("depth_group")]
@@ -350,5 +360,10 @@ class DepthSorter:
             for i, group in enumerate(order):
                 out[channel(group)] = lo + i*step
             new_order.extend(order)
+        # A joint cap covers both segments. Keep it in the closer segment's
+        # group so that a limb in front can still cover the cap.
+        for cap, (child, parent) in self.joints.items():
+            if child in out and parent in out:
+                out[cap] = max(out[child], out[parent])
         self.order = new_order + [g for g in self.order if g not in new_order]
         return out
