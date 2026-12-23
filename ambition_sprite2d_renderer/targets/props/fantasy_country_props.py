@@ -439,7 +439,7 @@ def interior_bay(c, _, *, plaster=(170, 154, 128), dado=(76, 58, 48)):
     for i in range(34):
         x, y, w = rng.uniform(0, 170), rng.uniform(16, 214), rng.uniform(22, 64)
         c.tone(c.mask(lambda p: p.poly([(x, y), (x + w * .5, y - 5), (x + w, y - 2), (x + w * .8, y + 7), (x + w * .2, y + 8)])) * field,
-               .035 if i % 2 else -.035)
+               .022 if i % 2 else -.022)
     c.tone(field * (.5 - c.y / 304), .13)
     for x in range(0, 192, 24):
         wood_board(c, x, 228, x + 24, 304, scale(dado, .94 + (x % 13) * .012))

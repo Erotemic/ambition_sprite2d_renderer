@@ -3022,7 +3022,10 @@ PIECES.update({
     # intro_hobford, the hill room: the terrace wall under the upper street
     # and the bank behind it; the upper street's cottage, guild and tower.
     "hill_village_terrace_bank": Piece((1100, VU - 200, 2400, VU + 2), terrace_bank),
-    **{f"hill_village_terrace_wall_{n}": Piece((x0, VU - 8, x1, VG), terrace_wall(x0, x1))
+    # Each wall runs two units under the next one. A shared edge would show as
+    # a line, because both edges are soft in a reduced tier.
+    **{f"hill_village_terrace_wall_{n}": Piece((x0, VU - 8, x1 + (2 if x1 < 2400 else 0), VG),
+                                               terrace_wall(x0, x1 + (2 if x1 < 2400 else 0)))
        for n, (x0, x1) in enumerate(((1100, 1440), (1440, 1740), (1740, 2040), (2040, 2400)))},
     "hill_village_upper_cottage": Piece((1220, VU - 220, 1460, VU), upper_cottage),
     "hill_roof_satellite_dish": Piece((1373, VU - 198, 1417, VU - 142), satellite_dish),
