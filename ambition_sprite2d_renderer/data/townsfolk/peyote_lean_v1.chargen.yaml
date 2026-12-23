@@ -1,4 +1,6 @@
 # A resident made by the character generator; see targets/characters/townsfolk.py.
+# The first look of Peyote Lean; `targets/characters/peyote_lean.py` draws the
+# present one, and the game does not install this one.
 # Peyote Lean: a coyote, the outlaw who rides with Marshal Gallus
 # (concept art: assets/concept_art/misc/Peyote Lean*.png). Tall and rangy
 # against the Marshal's round bulk: a wide hat his ears stand up through, a

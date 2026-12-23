@@ -3,7 +3,7 @@
 A long-barrelled single-action revolver of the Frontier dimension: a
 gunmetal frame, a six-chamber cylinder, a barrel with a front sight, a
 hammer, a brass trigger guard and a curved wooden grip. Peyote Lean carries
-one (``data/townsfolk/peyote_lean.chargen.yaml``); any character can hold it
+one (``targets/characters/peyote_lean.py``); any character can hold it
 as the held item ``frontier_revolver``.
 
 It is drawn as the held props are (``_held_prop_common``): flat, the muzzle

@@ -380,6 +380,17 @@ channels, and death poses with the looks that use them.
 The looks share the revolver and flash painters. Use the hand and
 holster frames for the two mounts of the same equipment track.
 
+## Draw a figure from traced pieces
+
+`targets/characters/peyote_lean.py` is an example of a paper doll. Its
+pieces are named groups of flat paths in one SVG, at the coordinates of
+the character sheet. Use this method when the sheet is flat colour and
+ink, because the art then keeps the shapes of the sheet.
+Put a pose of the motion library on the figure's own joint lengths, and
+show the joints with one camera, so that a limb and its cloth stay
+together. Bend cloth as paths, not as pixels, and keep the bends to a
+grid, so that frames share part pictures.
+
 ## Place reusable parts
 
 Use `authoring.part_scene.PartScene` for a procedural part scene.
