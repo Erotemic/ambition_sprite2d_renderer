@@ -1,30 +1,8 @@
-"""The bossofthegame's three named agents, on the character generator's body.
+"""Shared gear for the named agents and the tools for Wren.
 
-Geppetto (the GPT parody), Clause (the Claude parody) and Wren (the Qwen
-parody) are one family in Jon's concept sheets
-(``assets/concept_art/misc/agent-concepts/`` in the game repo): a dark
-visor for a face with two glowing eyes, a cream garment over a dark chassis,
-and one accent colour each. The spec of each draws the body and its clothes
-(``data/characters/<name>/<name>.chargen.yaml``); this module draws what
-makes each of them that agent, in 3D, in every view (``chargen.extras``):
-
-* every agent: the visor over the face and its glowing eyes, one shape per
-  expression, on the face channels of the generated face
-  (``face_eyes__<face>_vis``), so a clip that names a face changes the eyes;
-* Geppetto, the Orchestrator: a wide-brimmed plum hat with a magenta band and
-  a gold gear on it, a magenta collar, gears on his coat, a plum mantle
-  behind, and a conductor's baton in his right fist (``prop.baton``);
-* Clause, the Analyst, has his own module (``_clause_gear.py``); he shares
-  the eyes with the others;
-* Wren, the Generalist, has their own module (``_wren_gear.py``); the hood
-  and the wrench are here.
-
-The band's instruments are parts every agent carries, hidden until a clip
-shows one (``_band_instruments``).
-
-Units are the figure's: centimetres, ``x`` to the body's left, ``y`` down
-(the ground is 0), ``z`` forward; the body's right (``x < 0``) is the near
-side in a side view.
+Each agent has a gear module. The instruments use the same grip joints.
+The figure uses centimetres. The x axis points left, the y axis points
+down and the z axis points forward. The right arm is near the camera in profile.
 """
 
 from __future__ import annotations
@@ -34,7 +12,7 @@ from dataclasses import dataclass
 from typing import Callable, Dict, List, Sequence, Tuple
 
 from ...chargen.draw import ITEM_REST_ANGLE, grip_point
-from ...chargen.drawkit import Ctx, Part, shaded_region, surface_line
+from ...chargen.drawkit import Ctx, Part, surface_line
 from ...chargen.face import FACES, eyes_part
 from ...chargen.geometry import Loft, RingKey, ellipse3, lerp, loft_region, norm3, smoothstep, wrap180
 from ...chargen.svgout import FINE, light, mix, shade
@@ -56,8 +34,6 @@ class Look:
     metal: str
 
 
-GEPPETTO = Look(visor="#221b2c", eye="#ffd27a", glow="#ff9ad8", cream="#f0e4cc", accent="#d23d7e", accent_dark="#5b3470",
-                metal="#e0b44a")
 CLAUSE = Look(visor="#f8ecd9", eye="#ee7a24", glow="#ff8a3c", cream="#f7ead4", accent="#ea6f2c", accent_dark="#4b4062",
               metal="#e9b23c")
 WREN = Look(visor="#1f1b2a", eye="#ffd36a", glow="#ffc65a", cream="#f2e8d4", accent="#7a52c0", accent_dark="#3e2f63",
@@ -274,8 +250,7 @@ def _behind(view_c: float, near: float, far: float) -> float:
 def mantle_parts(ctx: Ctx, look: Look, *, color: str, lining: str, hem_f: float, name: str, label: str, open_: float = 92.0,
                  flare: float = 22.0, back: float = 16.0) -> List[Part]:
     """A mantle hung from the shoulders, open ``open_`` degrees either side
-    of the front, its hem cut in points (Geppetto's plum mantle down his
-    back)."""
+    of the front, its hem cut in points."""
     fig = ctx.fig
     hem = lerp(fig.y_sh, 0.0, hem_f)
     loft = _drape(fig, top=fig.y_sh - 3.0 * fig.k, hem=hem, flare=flare * fig.k, back=back * fig.k, front=0.0)
@@ -302,91 +277,6 @@ def mantle_parts(ctx: Ctx, look: Look, *, color: str, lining: str, hem_f: float,
         return [Part(name, "torso", 47.0, pt.els, label)]
     z = _behind(ctx.view.c, 2.0, 58.0)
     return [Part(name, "torso", z, pt.els, label)]
-
-
-# ---- Geppetto ---------------------------------------------------------------------------------------
-
-
-def _gear_outline(x: float, y: float, r: float, teeth: int = 8) -> List[Point]:
-    pts = []
-    for i in range(teeth * 4):
-        t = i / (teeth * 4) * math.tau
-        rr = r if (i % 4) in (0, 1) else r * 0.78
-        pts.append((x + rr * math.cos(t), y + rr * math.sin(t)))
-    return pts
-
-
-def gear_badge(pt, x: float, y: float, r: float, color: str, hole: str) -> None:
-    pt.region([_gear_outline(x, y, r)], color, outline=FINE * 0.8)
-    pt.flat([_circle(x, y, r * 0.38, 12)], hole)
-
-
-def geppetto_hat_parts(ctx: Ctx, look: Look) -> List[Part]:
-    """A gear on the band of his hat (the spec draws the brimmed hat): the
-    gear sits on the band at the front-right of the crown."""
-    fig = ctx.fig
-    out: List[Part] = []
-    pt = ctx.new()
-    a = -28.0
-    if ctx.view.facing(a) > 0.1:
-        c = fig.skull.point(a, fig.fy(0.06), 2.6 * fig.k)
-        x, y = ctx.p(c)
-        gear_badge(pt, x, y, 3.2 * fig.k, look.metal, look.accent_dark)
-    if pt.els:
-        out.append(Part("geppetto_hat_gear", "head", 60.5, pt.els, "Hat Gear"))
-    return out
-
-
-def coat_gears(ctx: Ctx, look: Look) -> List[Part]:
-    """Magenta gears on the skirts of his coat, front and back, as the
-    Orchestrator's coat has them."""
-    fig = ctx.fig
-    pt = ctx.new()
-    y = lerp(fig.y_hip, 0.0, 0.42)
-    for alpha in (-38.0, 38.0, 150.0, -150.0):
-        f = ctx.view.facing(alpha)
-        if f < 0.25:
-            continue
-        r_out = fig.torso.section(fig.y_hip).rx * 1.45 + 6.0 * fig.k
-        c = (r_out * math.sin(math.radians(alpha)), y, r_out * 0.8 * math.cos(math.radians(alpha)))
-        x, yy = ctx.p(c)
-        r = 6.0 * fig.k
-        sx = max(0.3, f)
-        gear = [(x + (px - x) * sx, py) for px, py in _gear_outline(x, yy, r, 8)]
-        pt.flat([gear], look.accent, opacity=0.9)
-        pt.flat([[(x + (px - x) * sx, py) for px, py in _circle(x, yy, r * 0.36, 12)]], look.cream)
-    if not pt.els:
-        return []
-    return [Part("geppetto_coat_gears", "torso", 33.4, pt.els, "Coat Gears")]
-
-
-def baton_parts(ctx: Ctx, look: Look) -> List[Part]:
-    """His conductor's baton, in his right fist: he orchestrates."""
-    fig = ctx.fig
-    g = ctx.p(grip_point(fig, "right"))
-    a = math.radians(-ITEM_REST_ANGLE)
-    ux, uy = math.cos(a), math.sin(a)
-    nx, ny = -uy, ux
-    k = fig.k
-
-    def at(s: float, w: float) -> Point:
-        return (g[0] + ux * s + nx * w, g[1] + uy * s + ny * w)
-
-    pt = ctx.new()
-    pt.region([[at(-5.5, 1.1 * k), at(4.0, 0.9 * k), at(46.0 * k, 0.28 * k), at(46.0 * k, -0.28 * k), at(4.0, -0.9 * k), at(-5.5, -1.1 * k)]],
-              "#f6f1e6", outline=FINE * 0.8)
-    pt.region([[at(-6.5, 1.5 * k), at(-1.5, 1.5 * k), at(-1.5, -1.5 * k), at(-6.5, -1.5 * k)]], look.accent_dark, outline=FINE * 0.8)
-    tip = at(46.0 * k, 0.0)
-    pt.flat([_circle(tip[0], tip[1], 1.6 * k, 10)], look.glow, opacity=0.6)
-    return [Part("baton", "near_grip", 48.0, pt.els, "Conductor's Baton (in his right fist)", opacity="prop.baton", opacity_default=1)]
-
-
-def geppetto_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
-    look = GEPPETTO
-    return (visor_parts(ctx, look) + eye_parts(ctx, look) + geppetto_hat_parts(ctx, look) + coat_gears(ctx, look)
-            + earpiece_parts(ctx, look)
-            + mantle_parts(ctx, look, color=look.accent_dark, lining=look.accent, hem_f=0.86, name="geppetto_mantle", label="Mantle")
-            + _with_zmap(baton_parts(ctx, look), zmap, "near_arm_hand", -0.2))
 
 
 # ---- Wren -------------------------------------------------------------------------------------------
@@ -489,4 +379,4 @@ def _with_zmap(parts: List[Part], zmap: Dict[str, float], key: str, dz: float) -
     return [replace(p, z=zmap[key] + dz) for p in parts]
 
 
-__all__ = ["CLAUSE", "GEPPETTO", "WREN", "Look", "geppetto_parts"]
+__all__ = ["CLAUSE", "WREN", "Look"]

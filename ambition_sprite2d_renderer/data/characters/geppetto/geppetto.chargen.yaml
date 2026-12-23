@@ -1,11 +1,4 @@
-# Geppetto: GPT-inspired maker among the bossofthegame's named agents.
-# "Orchestrator" was the concept sheet's working label, not a decided title;
-# source concept sheet: "Geppetto - The Orchestrator"
-# (assets/concept_art/misc/agent-concepts/ in the game repo). The generator
-# draws his body, his brimmed hat, his long cream coat and his magenta scarf;
-# targets/characters/_band_agents_gear.py draws his visor and eyes, the gear
-# on his hat, the gears on his coat, his plum mantle and his baton. His skin
-# is the dark of his chassis: his face is a visor and his hands are gloves.
+# The Court Emissary wears a mask and a split tailcoat. See _geppetto_gear.py.
 schema: ambition-chargen-v1
 name: Geppetto
 base: average_male
@@ -14,22 +7,20 @@ family: cast
 body: {height_cm: 182, head: 0.15, shoulders: 1.02, waist: 0.92, legs: 1.04, limbs: 0.92, age: 0.2}
 face: {eye_shape: round, nose: button, nose_size: 0.75, jaw: round, ears: 0.8}
 hair: {style: bald, facial: none}
-palette: {skin: '#2b2433', hair: '#2b2433', eyes: '#ffd27a'}
+palette: {skin: '#241d39', hair: '#f8f1ff', eyes: '#40faff'}
 outfit:
-  top: shirt
+  top: tshirt
+  outer: none
+  accessories: []
+  hat: none
   sleeves: long
-  neckline: collar
-  top_color: '#3a2a48'
+  gloves: full
+  glove_color: '#ffefd4'
+  neckline: crew
+  top_color: '#35284e'
   tucked: true
-  outer: coat
-  outer_length: ankle
-  outer_color: '#f0e4cc'
-  outer_open: true
   bottom: trousers
-  bottom_color: '#2c2236'
+  bottom_color: '#241d39'
   shoes: boots
-  shoe_color: '#e8d9b8'
-  hat: brimmed
-  hat_color: '#5b3470'
-  accessories: [scarf, belt]
-  accent_color: '#d23d7e'
+  shoe_color: '#35284e'
+  accent_color: '#fa4197'

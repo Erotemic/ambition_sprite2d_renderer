@@ -2,7 +2,7 @@
 Wren), drawn by the character generator in every view.
 
 Each agent is a chargen spec (``data/characters/<name>/<name>.chargen.yaml``)
-with its own parts (``_band_agents_gear.py``) and the band's instruments
+with its own gear module and the band's instruments
 (``_band_instruments.py``), so it has the five drawn views and their mirrors
 (eight angles), the motion library's rows, and the rows that play each
 instrument (``band_*``). The game's design is
@@ -69,16 +69,18 @@ def _clips(fig, view, doc, *, grip: str, own_props: Dict[str, float]) -> Dict[st
 
 
 def build(name: str, parts: Callable, out_dir: Path, *, grip: str, own_props: Dict[str, float],
-          wear: Dict[str, str] | None = None) -> Dict[str, Path]:
+          wear: Dict[str, str] | None = None, head: Callable | None = None,
+          frame_bottom_padding: int = 0) -> Dict[str, Path]:
     """The agent's multiview SVG and one rig per view in ``out_dir``; the
     rigs, by view key."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     spec = load_spec(name, wear)
     svg_path = out_dir / f"{name}.svg"
-    with extras.using(parts, instrument_parts):
+    with extras.using(parts, instrument_parts, head=head):
         svg_path.write_text(character_svg(spec), encoding="utf8")
-        rigs = build_rigs(spec, svg_path, out_dir, clips=partial(_clips, grip=grip, own_props=own_props), grip=grip)
+        rigs = build_rigs(spec, svg_path, out_dir, clips=partial(_clips, grip=grip, own_props=own_props),
+                          grip=grip, frame_bottom_padding=frame_bottom_padding)
     views = {n: c.view for n, c in library(build_figure(spec), grip, own_props).items()}
     for path in rigs.values():
         doc = json.loads(path.read_text(encoding="utf8"))
@@ -121,16 +123,19 @@ def _base_sheet(name: str, render: Callable):
 
 
 def make_render(name: str, parts: Callable, metadata: dict, *, grip: str, own_props: Dict[str, float],
-                target: str = "", wear: Dict[str, str] | None = None):
+                target: str = "", head: Callable | None = None, wear: Dict[str, str] | None = None,
+                frame_bottom_padding: int = 0):
     """``target`` and ``wear``: another look of the agent, on a sheet of its
     own name that holds only the parts it changes."""
+    options = dict(grip=grip, own_props=own_props, head=head, frame_bottom_padding=frame_bottom_padding)
+
     def render(out_dir: str | Path, **opts) -> List[Path]:
         del opts
         out_dir = Path(out_dir)
         # One publication holds the files of both looks.
-        rigs = build(name, parts, out_dir / (f"{target}_rig" if wear else "rig"), grip=grip, own_props=own_props, wear=wear)
+        rigs = build(name, parts, out_dir / (f"{target}_rig" if wear else "rig"), wear=wear, **options)
         if wear and not rendering_canonical_only():
-            with _base_sheet(name, make_render(name, parts, metadata, grip=grip, own_props=own_props)) as base:
+            with _base_sheet(name, make_render(name, parts, metadata, **options)) as base:
                 return publish_look(out_dir, rigs, base, target=target, metadata=metadata)
         rows = [r for r in ROWS if r in COMPOSED or r in json.loads(next(iter(rigs.values())).read_text(encoding="utf8"))["clips"]]
         return publish_sheet(load_spec(name, wear), out_dir, rigs, target=target or name, metadata=metadata, rows=rows, grip=grip,
