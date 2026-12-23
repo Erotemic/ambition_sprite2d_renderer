@@ -112,15 +112,17 @@ def tortoise(c, _kit, t):
 
 
 def thorns(tag):
-    """A stretch of the thorn brake: canes that arch over each other."""
+    """A stretch of the thorn brake: canes that arch over each other. Each cane
+    comes down inside the piece, so pieces stand side by side with no cut."""
 
     def draw(c, _kit):
-        w, h = 256, 80
+        w, h = 248, 64
         rng = c.rand("thorns", tag)
-        c.put(c.mask(lambda p: p.poly([(0, h)] + [(x, h - 26 - rng.uniform(0, 14)) for x in range(0, w + 1, 16)] + [(w, h)]), blur=1.2), (58, 46, 46), .85)
+        c.put(c.mask(lambda p: p.poly([(0, h)] + [(x, h - 18 - rng.uniform(0, 12)) for x in range(0, w + 1, 16)] + [(w, h)]), blur=1.2), (58, 46, 46), .85)
         canes = []
         for _ in range(30):
-            x, span, high = rng.uniform(-20, w - 30), rng.uniform(50, 120), rng.uniform(26, 72)
+            span, high = rng.uniform(50, 120), rng.uniform(22, 58)
+            x = rng.uniform(4, w - 4 - span)
             canes.append([(x + span * u, h - high * math.sin(u * math.pi) ** .8 - 2) for u in np.linspace(0, 1, 13)])
         for n, cane in enumerate(canes):
             near = n / len(canes)
@@ -133,7 +135,7 @@ def thorns(tag):
                 nx, ny = -(by - ay) / length * side, (bx - ax) / length * side
                 spikes.append([(ax, ay), (ax + nx * 8 + 2, ay + ny * 8)])
             c.put(c.mask(lambda p: [p.line(spike, 1.7) for spike in spikes]), (218, 200, 168))
-        berries = [(rng.uniform(6, w - 6), rng.uniform(h - 56, h - 14)) for _ in range(9)]
+        berries = [(rng.uniform(6, w - 6), rng.uniform(h - 44, h - 12)) for _ in range(9)]
         c.put(c.mask(lambda p: [p.ellipse(x, y, 3) for x, y in berries]), (170, 52, 58))
 
     return draw
@@ -202,7 +204,7 @@ def camp(c, _kit):
 
 PIECES = {
     "frontier_sage_tortoise": Piece((0, 0, *TORTOISE), tortoise, px=2.0, frames=12, frame_ms=140),
-    **{f"frontier_sage_thorns_{n}": Piece((0, 0, 256, 80), thorns(n)) for n in (1, 2, 3)},
+    **{f"frontier_sage_thorns_{n}": Piece((0, 0, 248, 64), thorns(n)) for n in (1, 2, 3)},
     "frontier_sage_brush_wall": Piece((0, 0, 64, 112), brush_wall),
     "frontier_sage_clump_low": Piece((0, 0, 68, 37), sage_clump(22, "low")),
     "frontier_sage_clump_high": Piece((0, 0, 96, 57), sage_clump(36, "high")),
