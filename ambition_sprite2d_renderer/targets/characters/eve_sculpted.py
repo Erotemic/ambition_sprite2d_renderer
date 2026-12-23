@@ -269,7 +269,7 @@ def motion_library(spec):
 
 def _rows():
     lib=motion_library(character_spec())
-    return tuple(dict.fromkeys((*sheets.TOWNSFOLK_ROWS,*CLOCKS,*(n for n in EXTRA_ROWS if n in lib))))
+    return tuple(dict.fromkeys((*sheets.TOWNSFOLK_ROWS,*CLOCKS,*(n for n in (*EXTRA_ROWS,*sheets.FIGHTER_REACTION_ROWS) if n in lib))))
 
 
 ROWS=_rows()

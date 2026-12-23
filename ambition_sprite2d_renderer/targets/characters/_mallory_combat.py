@@ -4,6 +4,7 @@ moveset owns contact, launch and recovery; no hitboxes derive from aura pixels.
 """
 from dataclasses import replace
 from ...chargen.motion import Kit, Clip, strike_keys
+from ...chargen.sheets import FIGHTER_REACTION_ROWS
 from . import _mallory_limb_fx as limb_fx
 from . import _mallory_field_response as field_response
 
@@ -40,7 +41,7 @@ EXTRA_ROWS = ('double_jump','skid','crouch','crawl','run','jump','fall','land',
               'tech','tech_roll','taunt','entrance','victory')
 
 def rows(lib, original):
-    return tuple(dict.fromkeys((*original,*CLOCKS,*(n for n in EXTRA_ROWS if n in lib))))
+    return tuple(dict.fromkeys((*original,*CLOCKS,*(n for n in (*EXTRA_ROWS,*FIGHTER_REACTION_ROWS) if n in lib))))
 
 
 def add_moves(fig,lib):

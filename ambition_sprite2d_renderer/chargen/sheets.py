@@ -272,6 +272,19 @@ PUBLISH_ROWS: Tuple[str, ...] = (
     "item_swing_back", "turnaround", "turn_away", "fight_idle", "fight_walk",
 )
 
+#: What happens to a fighter: struck, launched, floored, guarding, grabbed,
+#: dizzy, on a ledge. The game asks for each by name, and a sheet without one
+#: shows a fighter in its hurt pose or its idle. A fighter's sheet publishes
+#: them all. `sleep` is not here: some fighters must not show they can.
+FIGHTER_REACTION_ROWS: Tuple[str, ...] = (
+    "hit_high", "hit_mid", "hit_low", "hit_air", "launch_up", "launch_horizontal", "launch_down", "tumble",
+    "knockdown", "prone_face_up", "prone_face_down", "getup", "getup_roll", "getup_attack",
+    "tech", "tech_roll", "wall_tech", "ceiling_tech", "land_hard", "land_recovery",
+    "shield_hit", "parry", "dizzy", "shield_break_launch", "shield_break_fall", "shield_break_collapse", "shield_break_recover",
+    "grabbed", "grabbed_pummel", "grab_release", "grab_escape",
+    "teeter", "ledge_grab", "ledge_getup", "ledge_roll", "ledge_attack",
+)
+
 #: Rows composed across views: (view, mirrored) per frame, each the view's
 #: idle. The game flips a body's facing at once and draws the turn in the NEW
 #: facing (`TURN_SECS` in `ambition_sim_view`), so a turn ENDS on the side

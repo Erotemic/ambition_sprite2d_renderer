@@ -76,7 +76,7 @@ from ...chargen.face import expression_profile_path
 from ...chargen.preview import PosePreview
 from ...chargen.rig import CharacterFiles, DrawnView, character_svg, draw_views, mirrored_views, one_sided, view_document, write_character
 from ...authoring.facing_rows import MIRRORED_ROW
-from ...chargen.sheets import COMPOSED, PUBLISH_ROWS, RiggedCharacter, actor_metadata, row_demand, write_idle_canonical
+from ...chargen.sheets import COMPOSED, FIGHTER_REACTION_ROWS, PUBLISH_ROWS, RiggedCharacter, actor_metadata, row_demand, write_idle_canonical
 from ...chargen.spec import CharacterSpec, check, complete
 from ...core.draw import blending_draw
 from ...core.measure import body_metrics_for_box
@@ -673,6 +673,9 @@ FIA_PROFILE_ROWS = frozenset({
     "wall_slide", "wall_jump", "wall_cling", "ledge_hang", "ledge_climb",
     "ledge_roll", "ledge_attack", "crawl", "tumble", "roll", "roll_back", "double_jump",
     "prone_face_up", "prone_face_down", "sleep", "getup_roll",
+    "knockdown", "tech", "tech_roll", "wall_tech", "ceiling_tech", "teeter",
+    "ledge_grab", "ledge_getup", "grabbed", "grabbed_pummel", "grab_release", "grab_escape",
+    "shield_break_launch", "shield_break_fall", "shield_break_collapse", "shield_break_recover",
 })
 FIA_REAR_ROWS = {"idle_back": "back_3q", "walk_away": "back_3q",
                  "climb": "back", "ladder_climb": "back"}
@@ -799,7 +802,7 @@ def _with_transforms(target: str, files: CharacterFiles, rows: Sequence[str], ou
 
 
 def _rows(target: str) -> Tuple[str, ...]:
-    return tuple(dict.fromkeys(PUBLISH_ROWS + FIGHTER_ROWS +
+    return tuple(dict.fromkeys(PUBLISH_ROWS + FIGHTER_ROWS + FIGHTER_REACTION_ROWS +
                                 (VOID_ROWS if target in void_fx.VOID_LEVELS else ())))
 
 
