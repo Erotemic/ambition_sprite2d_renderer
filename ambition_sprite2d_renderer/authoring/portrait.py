@@ -18,6 +18,7 @@ from typing import Any, Mapping, Sequence
 
 from PIL import Image
 from ..profiling import profile
+from .portrait_faces import FACE_CLIP, face_square
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 DEFAULT_PORTRAIT_SIZE = (256, 320)
@@ -306,6 +307,10 @@ def render_generator_portraits(
         spec=spec,
         source_size=source_size,
     )
+    named = face_square(target)
+    face_picture: Image.Image | None = None
+    # The first picture's extent frames them all, so an animated clip holds still.
+    figure_box: tuple[int, int, int, int] | None = None
     clips: dict[str, PortraitClip] = {}
     for name, pose in default_portrait_poses(generator, job).items():
         native_size = (
@@ -321,6 +326,12 @@ def render_generator_portraits(
                 native_size,
                 job,
             )
+            if named is not None:
+                figure_box = figure_box or source.convert("RGBA").getchannel("A").getbbox()
+                source = source.crop(figure_box)
+                frames.append(named.head_and_shoulders(source, output_size))
+                face_picture = face_picture or named.cut(source, min(output_size))
+                continue
             frames.append(
                 render_framed_portrait(source, face, output_size=output_size)
             )
@@ -330,7 +341,7 @@ def render_generator_portraits(
             looping=pose.looping,
         )
     return write_portrait_sheet(
-        target, clips, out_dir, still_clip=configured_still_clip(job)
+        target, clips, out_dir, still_clip=configured_still_clip(job), face=face_picture
     )
 
 
@@ -420,9 +431,20 @@ def write_default_portrait_from_canonical(
     actor_metadata: Mapping[str, Any] | None = None,
     output_size: tuple[int, int] = DEFAULT_PORTRAIT_SIZE,
 ) -> list[Path]:
-    """Publish a one-frame ``default`` clip from a fresh canonical render."""
+    """Publish a one-frame ``default`` clip from a fresh canonical render, and
+    the face where the target's is known."""
 
+    named = face_square(target)
     with Image.open(canonical_path) as source:
+        if named is not None:
+            figure = source.convert("RGBA")
+            figure = figure.crop(figure.getchannel("A").getbbox())
+            return write_portrait_sheet(
+                target,
+                {"default": PortraitClip.still(named.head_and_shoulders(figure, output_size))},
+                out_dir,
+                face=named.cut(figure, min(output_size)),
+            )
         portrait = render_canonical_portrait(
             source, actor_metadata=actor_metadata, output_size=output_size
         )
@@ -468,12 +490,13 @@ def _ron_int_field(text: str, name: str) -> int:
     return int(match.group(1))
 
 
-def read_portrait_product(manifest_path: str | Path) -> PortraitProduct:
+def read_portrait_product(manifest_path: str | Path, clip: str | None = None) -> PortraitProduct:
     """Read the controlled portrait-manifest subset needed by review tools.
 
     The runtime owns the complete RON schema. This lightweight reader is
     intentionally limited to manifests emitted by :func:`write_portrait_sheet`
     and avoids making the renderer depend on a general-purpose RON parser.
+    ``clip`` reads another clip than the still.
     """
 
     manifest_path = Path(manifest_path)
@@ -486,7 +509,7 @@ def read_portrait_product(manifest_path: str | Path) -> PortraitProduct:
     # like any other, and once `default` loops its first frame is wherever the
     # loop starts — which is not the pose the author chose to be seen in.
     default_clip = _ron_field(text, "default_clip")
-    still_clip = _optional_ron_field(text, "still_clip") or default_clip
+    still_clip = clip or _optional_ron_field(text, "still_clip") or default_clip
     marker = f'{_ron_string(still_clip)}: ('
     clip_start = text.find(marker)
     if clip_start < 0:
@@ -652,6 +675,7 @@ def write_portrait_sheet(
     out_dir: str | Path,
     *,
     still_clip: str | None = None,
+    face: Image.Image | None = None,
     max_columns: int = 8,
 ) -> list[Path]:
     """Pack named portrait clips and emit canonical PNG + RON products.
@@ -661,6 +685,10 @@ def write_portrait_sheet(
     shows are different choices: once ``default`` is a looping idle, its first
     frame is wherever the loop happens to start. Omitting it is fine, and means
     a still request falls through to ``default``'s first frame.
+
+    ``face`` is the square picture of the face alone (the ``face`` clip). A
+    target that gives none, and whose face is known in its portrait, has it cut
+    out of its still.
     """
 
     if "default" not in clips:
@@ -702,6 +730,15 @@ def write_portrait_sheet(
         )
     assert frame_size is not None
 
+    named = face_square(target)
+    if face is None and named is not None and not named.of_figure:
+        face = named.cut(normalized[still_clip or "default"].frames[0], min(frame_size))
+    if face is not None:
+        # In a cell of the same grid, at its top left; its rect is the square.
+        cell = Image.new("RGBA", frame_size, (0, 0, 0, 0))
+        cell.paste(face.convert("RGBA"), (0, 0))
+        normalized[FACE_CLIP] = PortraitClip.still(cell)
+
     frame_count = sum(len(clip.frames) for clip in normalized.values())
     columns = max(1, min(max_columns, frame_count))
     rows = math.ceil(frame_count / columns)
@@ -716,7 +753,7 @@ def write_portrait_sheet(
             row = index // columns
             x, y = column * fw, row * fh
             sheet.alpha_composite(frame, (x, y))
-            rects.append((x, y, fw, fh))
+            rects.append((x, y, *(face.size if name == FACE_CLIP and face is not None else (fw, fh))))
             index += 1
         clip_rects[name] = (clip, rects)
 

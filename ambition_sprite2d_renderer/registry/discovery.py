@@ -402,13 +402,17 @@ class Target:
                 return list(self._render_portraits_fn(out_dir, **opts))
             from tempfile import TemporaryDirectory
 
+            from ..authoring.canvas_detail import detailed_canvas
             from ..authoring.portrait import write_default_portrait_from_canonical
+            from ..authoring.portrait_faces import face_square
 
             # Use a clean staging directory so the portrait path must invoke
             # the authoring code again. It cannot accidentally reuse a
             # canonical or gameplay raster left by render_sheet().
             with TemporaryDirectory(prefix=f"{self.name}-portrait-") as temp_dir:
-                canonical = self.render_canonical(Path(temp_dir), **opts)
+                named = face_square(self.name)
+                with detailed_canvas(named.detail if named else 1):
+                    canonical = self.render_canonical(Path(temp_dir), **opts)
                 return write_default_portrait_from_canonical(
                     self.name,
                     canonical,

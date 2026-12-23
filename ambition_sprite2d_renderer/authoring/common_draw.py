@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 
 from ..core.curves import bezier_path, catmull_rom_path
 from ..core.draw import Box, blending_draw, blur_transparent_sprite, downsample, overlay_draw, poly_scaled, rgba
+from .canvas_detail import canvas_detail, detailed_size
 from .rig import add, clamp, ellipse_points, lerp, lerp_tuple, mul, norm, perp, rotate_point, sub, unit, vec
 
 Point = Tuple[float, float]
@@ -25,7 +26,7 @@ class Canvas:
 
     def __init__(self, size, super_scale=3, *, oval_samples=44, transform=None):
         self.size = size
-        self.s = super_scale
+        self.s = max(super_scale, canvas_detail.get())
         self.oval_samples = oval_samples
         self.transform = transform
         self.image = Image.new("RGBA", tuple(v * self.s for v in size))
@@ -109,7 +110,7 @@ class Canvas:
     def finish(self, *, opacity=1.0):
         if opacity < 1.0:
             self.image.putalpha(self.image.getchannel("A").point(lambda alpha: round(alpha * opacity)))
-        return downsample(self.image, self.size)
+        return downsample(self.image, detailed_size(self.image.size, tuple(self.size)))
 
 
 def scale_alpha(color: Color, amount: float, *, rounding: Literal["nearest", "down"] = "nearest") -> Color:
