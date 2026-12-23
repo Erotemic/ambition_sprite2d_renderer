@@ -869,30 +869,6 @@ def turf_shelf(c, _):
             oval(c, x+(-3 if i%2 else 1), 14+i, 2.8, 2, (112,139,62))
 
 
-def yard_ground(c, _):
-    """The workshop yard's earth under turf: the `hobford` terrain skin the
-    lane outside is laid with, over a room whose own skin is the barn's
-    boards. The skin repeats each 64 units from the room's corner, and the two
-    rooms stand on that grid in the world, so the ground runs on unbroken: the
-    frame's left edge is at a multiple of 64 and its surface (y 0) at 32 past one."""
-    import numpy as np
-
-    from ...terrain import skins
-
-    skin = next(s for s in skins.SKINS if s.key == "hobford")
-
-    def lay(picture, x0, y0, over):
-        """Repeat `picture` (2 pixels to the unit) from (x0, y0) over a mask."""
-        tile = np.asarray(picture.convert("RGBA"), np.float32)
-        rows = np.floor((c.y - y0) * 2).astype(int) % tile.shape[0]
-        cols = np.floor((c.x - x0) * 2).astype(int) % tile.shape[1]
-        texel = tile[rows, cols]
-        c.paint(over * texel[:, :, 3] / 255.0, texel[:, :, :3])
-
-    lay(skins.fill(skin), 0, -32, c.mask(box(0, 0, 576, 96)))
-    lay(skins.cap(skin), 0, -4, c.mask(box(0, -4, 576, 16)))
-
-
 def workshop_roof(c, _):
     """The workshop's roof where the ridge path crosses it. A body walks on
     its ridge board (y 0) from the turf at the west end to the open eave over
@@ -934,25 +910,6 @@ def workshop_roof(c, _):
     for x, y in ((8, -4), (18, -3), (29, -2), (40, 1), (47, 6), (38, 22), (35, 40), (24, 60), (22, 84), (12, 104), (10, 126)):
         for d in (-5, -1, 4):
             line(c, [(x + d * .5, y + 4), (x + d, y - rng.uniform(4, 9))], 1.3, rng.choice(((88, 119, 55), (155, 170, 77), (125, 152, 66))))
-
-
-def workshop_loft_wall(c, _):
-    """The workshop's front wall under the roof's eave (y 144 in
-    `workshop_roof`'s units), seen past the drop into the yard."""
-    rng = c.rand("workshop loft wall", "boards")
-    for x in range(0, 392, 28):
-        wood_board(c, x, 128, min(x + 28, 392), 320, scale((110, 72, 48), rng.uniform(.9, 1.08)))
-    wood_board(c, 370, 128, 392, 320, (84, 54, 39))
-    wood_board(c, 0, 226, 392, 238, (84, 54, 39))
-    for x in (92, 262):
-        oval(c, x, 184, 25, 25, (66, 43, 31))
-        oval(c, x, 184, 20, 20, (238, 183, 97))
-        oval(c, x - 5, 178, 9, 9, (252, 219, 147))
-        line(c, [(x - 20, 184), (x + 20, 184)], 3, (66, 43, 31))
-        line(c, [(x, 164), (x, 204)], 3, (66, 43, 31))
-    c.put(np_clip(1 - (c.y - 140) / 34.0) * c.mask(box(0, 140, 392, 184)), (37, 27, 27), .62)
-    for x in range(22, 424, 44):
-        wood_board(c, x, 142, x + 9, 154, (83, 54, 39))
 
 
 def slate_rim(c, _):
@@ -1039,9 +996,7 @@ def watch_tower(c, _):
 
 PIECES = {
     "fantasy_slate_rim": Piece((0, 0, 512, 64), slate_rim, px=2),
-    "fantasy_workshop_yard_ground": Piece((0, -4, 576, 96), yard_ground, px=2),
     "fantasy_workshop_roof": Piece((0, -96, 424, 144), workshop_roof, px=2),
-    "fantasy_workshop_loft_wall": Piece((0, 144, 424, 320), workshop_loft_wall, px=2),
     "fantasy_turf_shelf": Piece((0, 0, 160, 48), turf_shelf, px=2),
     "fantasy_fell_bank": Piece((0, 0, 768, 432), fell_bank, px=2),
     "fantasy_watch_tower": Piece((0, 0, 136, 320), watch_tower, px=2),
