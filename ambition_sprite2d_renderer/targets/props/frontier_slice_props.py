@@ -918,6 +918,62 @@ HATCH_WIDTH = 64
 INSPECTION_WALK = 848
 
 
+def trestle_planks(c, k):
+    """The trestle's loose boards: an object of their own, because they can give way."""
+    ink, wood, edge = (55, 40, 33), (116, 80, 52), (174, 132, 87)
+    # They deliberately do not form a solid-looking deck.
+    for i,x in enumerate(range(PLANKS_X0,PLANKS_X1,20)):
+        if i==4:
+            continue
+        dy=2+(i%3)*2
+        pts=[(x+1,DECK+dy),(x+18,DECK+dy+2),(x+18,DECK+dy+12),(x+1,DECK+dy+10)]
+        c.put(c.mask(lambda p:p.poly(pts)),ink)
+        c.put(c.mask(lambda p:p.poly([(x+2,DECK+dy+1),(x+17,DECK+dy+3),(x+17,DECK+dy+8),(x+2,DECK+dy+6)])),edge if i%2 else wood)
+
+
+def empty_engine_bay(c, k):
+    """The shed of the Number 12, with no engine in it: its rails, its oil and
+    the tools of its crew. The floor is at y 208."""
+    w, floor = 448, 208
+    k.ground = floor
+    planks(c, None, 14, 40, w - 14, floor, scale(TIMBER, .62), step=16, vertical=True, tag="bay wall")
+    wall = c.mask(box(14, 40, w - 14, floor))
+    c.tone(wall * np.clip((90 - c.y) / 50, 0, 1), -.34)
+    # The paler shape that an engine leaves on a wall in thirty years of smoke.
+    clean = c.mask(lambda p: [p.rect(116, 116, 340, 172), p.rect(74, 92, 130, 172), p.rect(68, 86, 136, 94), p.poly([(296, 116), (292, 78), (318, 78), (314, 116)])], blur=3)
+    c.tone(wall * (1 - clean), -.24)
+    c.light(clean, (226, 200, 160), .1)
+    # Tools on their nails, and an oil can on its shelf.
+    for x, h in ((354, 40), (368, 52), (382, 34)):
+        c.put(c.mask(lambda p: p.line([(x, 104), (x, 104 + h)], 3)), RAIL_IRON)
+        c.put(c.mask(lambda p: p.ring(x, 104, 5, 2.4)), STEEL_LIGHT)
+    c.put(c.mask(box(24, 128, 62, 132)), PLANK_LIGHT)
+    c.put(c.mask(lambda p: p.poly([(30, 128), (33, 114), (45, 114), (48, 128)])), BRASS)
+    c.put(c.mask(lambda p: p.line([(44, 118), (57, 108)], 2.4)), BRASS)
+    # The rails go in and stop at the block. What dripped on them is still wet.
+    c.put(c.mask(box(0, floor - 8, w - 40, floor)), scale(PLANK_DARK, .7))
+    c.put(c.mask(lambda p: [p.rect(x, floor - 8, x + 12, floor - 3) for x in range(4, w - 50, 24)]), PLANK_DARK)
+    c.put(c.mask(box(0, floor - 13, w - 40, floor - 8)), RAIL_IRON)
+    c.put(c.mask(box(0, floor - 13, w - 40, floor - 11.4)), STEEL_LIGHT)
+    c.put(c.mask(lambda p: [p.ellipse(x, floor - 5, r, 3) for x, r in ((128, 26), (206, 14), (262, 32))]), (24, 21, 24), .85)
+    c.put(c.mask(box(w - 46, floor - 48, w - 30, floor)), PLANK_DARK)
+    c.put(c.mask(box(w - 54, floor - 46, w - 46, floor - 30)), (150, 56, 44))
+    # The posts, the roof, and the engine's number on its board.
+    for x in (6, w - 20):
+        planks(c, None, x, 30, x + 14, floor, TIMBER, step=14, vertical=True, tag=("bay post", x))
+        c.put(c.mask(box(x, 30, x + 2, floor)), scale(TIMBER, .5))
+    tin_roof(c, 0, 14, w, 40, "bay roof", TIN)
+    c.put(c.mask(box(168, 44, 280, 76)), RAIL_INK)
+    c.put(c.mask(box(171, 47, 277, 73)), RAIL_CREAM)
+    rail_stencil(c, 184, 52, "NO 12", 17, RAIL_INK)
+    # The notice, nailed over the bay's own timetable.
+    c.put(c.mask(lambda p: p.poly([(76, 98), (134, 95), (136, 163), (79, 166)])), scale(RAIL_CREAM, .6))
+    c.put(c.mask(lambda p: p.poly([(84, 93), (142, 96), (139, 164), (82, 161)])), (238, 234, 222))
+    c.put(c.mask(lambda p: [p.ring(112, 110, 8, 2), p.ring(112, 110, 3.4, 1.6)]), (62, 84, 128))
+    c.put(c.mask(lambda p: [p.rect(92, y, 92 + n, y + 2) for y, n in ((124, 40), (130, 36), (136, 41), (142, 28))]), (86, 82, 80))
+    c.put(c.mask(lambda p: p.line([(92, 153), (104, 149), (112, 155), (126, 150)], 2)), (150, 48, 44))
+
+
 def trestle(c, k):
     """Heavy timber road bridge with visible inspection access and rail below."""
     k.ground = 1536
@@ -988,14 +1044,6 @@ def trestle(c, k):
         c.put(c.mask(box(a,INSPECTION_WALK+6,b,INSPECTION_WALK+16)),STEEL_DARK)
         c.put(c.mask(box(a,INSPECTION_WALK+8,b,INSPECTION_WALK+10)),STEEL)
         grating(c,a,b,INSPECTION_WALK)
-    # Weathered loose boards deliberately do not form a solid-looking deck.
-    for i,x in enumerate(range(PLANKS_X0,PLANKS_X1,20)):
-        if i==4:
-            continue
-        dy=2+(i%3)*2
-        pts=[(x+1,DECK+dy),(x+18,DECK+dy+2),(x+18,DECK+dy+12),(x+1,DECK+dy+10)]
-        c.put(c.mask(lambda p:p.poly(pts)),ink)
-        c.put(c.mask(lambda p:p.poly([(x+2,DECK+dy+1),(x+17,DECK+dy+3),(x+17,DECK+dy+8),(x+2,DECK+dy+6)])),edge if i%2 else wood)
     rails=((0,WEST_HATCH),(WEST_HATCH+HATCH_WIDTH,PLANKS_X0-20),
            (PLANKS_X1+40,EAST_HATCH),(EAST_HATCH+HATCH_WIDTH,2400))
     for a,b in rails:
@@ -2483,6 +2531,8 @@ PIECES: Dict[str, Piece] = {
     # frontier_lie_down_inn
     "frontier_lie_down_inn_room": Piece((16, 32, 1264, 512), inn_room),
     # frontier_siding_trestle
+    "frontier_trestle_planks": Piece((PLANKS_X0, DECK, PLANKS_X1, DECK + 20), trestle_planks),
+    "frontier_empty_engine_bay": Piece((0, 0, 448, 208), empty_engine_bay),
     "frontier_siding_trestle": Piece((0, 380, 2400, 1536), trestle, px=1.0),
     # frontier_sprocket_row
     "frontier_sprocket_arch": Piece((40, 360, 440, 640), sprocket_arch),

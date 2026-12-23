@@ -161,6 +161,7 @@ DYNAMITE: RGBA = (206, 48, 40, 255)
 ROPE: RGBA = (200, 160, 96, 255)
 ROPE_DARK: RGBA = (140, 104, 56, 255)
 EYE: RGBA = (24, 16, 12, 255)
+LAMP: RGBA = (255, 244, 196, 255)
 CART: RGBA = (96, 92, 88, 255)
 ORE: RGBA = (88, 84, 92, 255)
 
@@ -188,6 +189,9 @@ class Pose(CommonPose):
     #: The machine hand holds his second revolver (high noon, the reload).
     near_gun: bool = False
     cigar: bool = True
+    #: What the hat's band and the coat's breast carry: the marshal's stars,
+    #: or a miner's lamp on the hat only.
+    badge: str = "star"
 
 
 _SKELETON = Skeleton(near_shoulder=(14.0, -84.0), far_shoulder=(-20.0, -88.0), neck=(14.0, -116.0))
@@ -397,14 +401,15 @@ def draw_body(pen: OutlinedPen, pose: Pose) -> None:
     for k in range(6):
         pen.circle(bp(-7.0 - 1.0 * math.sin(k), -88.0 + 13.0 * k), 1.1, BRASS_LIGHT, 0.5)
     # The star on the coat's breast, in its ring: he still wears it.
-    sc = bp(18.0, -48.0)
-    pen.circle(sc, 8.6, BRASS_DARK, 1.0)
-    star = []
-    for k in range(10):
-        r = 8.0 if k % 2 == 0 else 3.4
-        star.append(_add(sc, _rot((0.0, -r), k * 36 + pose.lean)))
-    pen.poly(star, BRASS_LIGHT, 0.8, BRASS_DARK)
-    pen.circle(sc, 1.4, BRASS, 0)
+    if pose.badge == "star":
+        sc = bp(18.0, -48.0)
+        pen.circle(sc, 8.6, BRASS_DARK, 1.0)
+        star = []
+        for k in range(10):
+            r = 8.0 if k % 2 == 0 else 3.4
+            star.append(_add(sc, _rot((0.0, -r), k * 36 + pose.lean)))
+        pen.poly(star, BRASS_LIGHT, 0.8, BRASS_DARK)
+        pen.circle(sc, 1.4, BRASS, 0)
     # The waist belt and its big brass buckle.
     pen.poly([bp(-40, -30), bp(46, -26), bp(46, -17), bp(-40, -21)], LEATHER, 1.2)
     bk = bp(40.0, -21.5)
@@ -618,13 +623,21 @@ def draw_hat(pen: OutlinedPen, pose: Pose) -> None:
     pen.line([at(0, -36.5), at(1, -26)], HAT_DARK, 1.3)
     for rx, ry in ((-10, -30), (9, -33)):
         pen.line([at(rx, ry), at(rx + 3, ry + 2)], _a(HAT_DARK, 0.8), 0.9)
-    # The band, its brass studs, and a star on it.
+    # The band, its brass studs, and the badge on it.
     band = [at(-15, -15.5), at(-8, -14.4), at(0, -14), at(8, -14.2), at(16, -15.5),
             at(16, -22), at(8, -20.8), at(0, -20.6), at(-8, -21), at(-15, -22)]
     pen.poly(band, LEATHER_DARK, 1.0)
     for k in range(4):
         x = -12 + 6.0 * k
         pen.circle(at(x, -18.2 + 0.004 * x * x), 1.2, BRASS_LIGHT, 0.5)
+    if pose.badge == "lamp":
+        # A miner's lamp: a brass drum with its lens forward, lit.
+        pen.poly([at(5, -28), at(13, -28), at(14, -17), at(5, -17)], BRASS_DARK, 1.0)
+        lens = at(16, -22.5)
+        pen.ellipse(lens, 4.4 * HEAD, 6.2 * HEAD, BRASS, 1.1)
+        pen.glow_ellipse(lens, 13, 13, _a(LAMP, 0.6), 4.0)
+        pen.ellipse(lens, 2.8 * HEAD, 4.4 * HEAD, LAMP, 0)
+        return
     sc = at(11, -18)
     star = [_add(sc, _rot((0.0, -(4.6 if k % 2 == 0 else 2.0) * HEAD), k * 36 + ang)) for k in range(10)]
     pen.poly(star, BRASS_LIGHT, 0.7, BRASS_DARK)
@@ -819,15 +832,16 @@ def _grounded_lying(pose: Pose) -> Pose:
     return replace(pose, y=FLOOR - 3.0 - lowest)
 
 
-def draw_marshal(pose: Pose, *, parts: bool = False) -> Image.Image:
+def draw_marshal(pose: Pose, *, parts: bool = False, dyes: Sequence = ()) -> Image.Image:
     """One frame. Back to front: the gun arm when it hangs, the poncho's
     back, the tail's far feathers, the coat's back skirt, the tail's near
     feathers, the far leg and holster, the coat, the near leg, the coat's
     front panel and the near holster, the gun arm when it reaches, the
     machine shoulder, the poncho, the head, the hat, the machine forearm,
-    then what is in the hands and the effects."""
+    then what is in the hands and the effects. ``dyes`` exchanges colours
+    (`DyedPen`)."""
     img = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
-    paint = GallusPaint(img, SUPER, OUTLINE, parts=parts)
+    paint = GallusPaint(img, SUPER, OUTLINE, parts=parts, dyes=dyes)
     if pose.seated:
         with paint.layer(PartPlacement("cart", (pose.x, pose.y))) as pen:
             draw_cart(pen)
@@ -946,8 +960,10 @@ def _pose_for(animation: str, i: int, n: int) -> Pose:
     return pose
 
 
-def _render_frame(animation: str, frame_index: int, nframes: int, *, parts: bool = False) -> Image.Image:
-    img = draw_marshal(_pose_for(animation, frame_index, nframes), parts=parts)
+def render_frame(animation: str, frame_index: int, nframes: int, *, parts: bool = False, dyes: Sequence = (),
+                 **look) -> Image.Image:
+    """One published frame; ``look`` replaces fields of the pose."""
+    img = draw_marshal(replace(_pose_for(animation, frame_index, nframes), **look), parts=parts, dyes=dyes)
     if animation == "turn" and frame_index / max(1, nframes - 1) > 0.5:
         img = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     return downsampled_canvas(img, FRAME_SIZE, Image.Resampling.LANCZOS)
@@ -969,8 +985,8 @@ ACTOR_METADATA = {
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
-    return publish_look(out_dir, target=TARGET_NAME, rows=ROWS, render_frame=_render_frame,
-                        part_frame=partial(_render_frame, parts=True), frame_size=opts.get("frame_size", FRAME_SIZE),
+    return publish_look(out_dir, target=TARGET_NAME, rows=ROWS, render_frame=render_frame,
+                        part_frame=partial(render_frame, parts=True), frame_size=opts.get("frame_size", FRAME_SIZE),
                         actor_metadata=ACTOR_METADATA)
 
 
