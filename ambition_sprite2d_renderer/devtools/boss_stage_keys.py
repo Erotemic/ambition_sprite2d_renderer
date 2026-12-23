@@ -198,6 +198,30 @@ def sit_rise(b: Body) -> List[Key]:
     ]
 
 
+def stroll(b: Body) -> List[Key]:
+    """He walks off: his own easy walk, with his arms down and the microphone
+    hanging from his hand. The library's walk swings a sword arm across the
+    keyboard, and with no sword his hands were up in front of him."""
+    del b
+
+    def foot(turn: float) -> tuple:
+        # Half a turn on the floor, front to back, and half in the air.
+        swing = max(0.0, -math.sin(turn))
+        heel = 16.0 * max(0.0, -math.cos(turn)) + 14.0 * swing - 9.0 * max(0.0, math.cos(turn))
+        return (11.0 * math.cos(turn), 5.0 * swing, heel)
+
+    def pose(turn: float) -> dict:
+        step = math.cos(turn)
+        return dict(
+            torso=3.0, head=1.0 - 1.5 * math.cos(2.0 * turn), drop=1.0 + 1.1 * math.cos(2.0 * turn),
+            near=(95.0 + 15.0 * step, 82.0 + 17.0 * step, 80.0 + 17.0 * step),
+            far=(95.0 - 12.0 * step, 80.0 - 14.0 * step, 74.0 - 14.0 * step),
+            feet={"near": foot(turn), "far": foot(turn + math.pi)},
+        )
+
+    return _beat(10, pose)
+
+
 def leap_ready(b: Body) -> List[Key]:
     """Before the leap: he sinks over his feet with both arms swung back."""
     return [
@@ -266,6 +290,7 @@ ROWS: Dict[str, Row] = {
     "stage_sit_slump": Row(sit_slump, 8, 150, True),
     "stage_sit_talk": Row(sit_talk, 8, 130, True),
     "stage_sit_rise": Row(sit_rise, 22, 80, False),
+    "stage_stroll": Row(stroll, 10, 72, True),
     "stage_leap_ready": Row(leap_ready, 5, 60, False),
     "stage_leap": Row(leap, 6, 60, False),
     "stage_leap_fall": Row(leap_fall, 4, 80, True),

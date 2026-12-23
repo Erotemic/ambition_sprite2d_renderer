@@ -155,7 +155,7 @@ SOLO = ((1,5,I),(1,5,I),(1,5,I),(1,5,I),
         (1,7,R),(2,8,M),(2,10,P),(3,9,I),
         (3,12,P),(2,10,R),(1,7,M),(0,5,I))
 FRETTING_PATTERNS = {
-    "idle": GROOVE[:4], "pick": GROOVE[4:], "riff": RIFF[:4], "slap": RIFF[4:],
+    "groove": GROOVE[:4], "pick": GROOVE[4:], "riff": RIFF[:4], "slap": RIFF[4:],
     "solo": SOLO, "outro": ((1,5,R),(1,3,I)),
     "strum": ((0,5,R),), "hurt": ((1,5,I),),
     "feedback": ((1,5,I),(1,7,R),(2,7,M),(1,5,P)),
@@ -248,12 +248,36 @@ def rock_salute():
     return row(False,24,65,tracks)
 
 
+def resting():
+    """Nobody asked it to play. The picking arm hangs at its side, the other
+    hand only holds the neck, and it looks round the hall."""
+    sx, sy = art.JOINTS["near_shoulder"]
+    wx, wy = art.PICK_WRIST
+    playing_angle = math.degrees(math.atan2(wy - sy, wx - sx))
+    hang = f"(76 + 2.5*sin(tau*t))"
+    reach = math.hypot(wx - sx, wy - sy) + 24
+    tracks = playing("0", "0")
+    # It looks to one side, holds, looks to the other, and holds.
+    look = f"(9*({ramp(.10, .18)} - {ramp(.42, .50)}) - 9*({ramp(.58, .66)} - {ramp(.90, .98)}))"
+    tracks.update({
+        "near_hand_x": expr(f"{sx - art.CENTER_X} + {reach}*cos(pi/180*{hang})"),
+        "near_hand_y": expr(f"{sy - art.GROUND_Y} + {reach}*sin(pi/180*{hang})"),
+        "near_hand_pitch": expr(f"{hang} - {playing_angle}"),
+        "robot_head": expr(f"{look} + 1.2*sin(2*tau*t)"),
+        "pick_index": expr("0"),
+        "pick_middle": expr("0"),
+    })
+    return row(True, 48, 110, tracks)
+
+
 # Keep existing encounter-facing row names. Normal playing dominates every
 # repeating row. Only the inter-phase solo has a sweep: one in six seconds,
 # near the beginning, then regular plucking. The separate flourish is also
 # available for explicit choreography. No changes to the encounter code.
 CLIPS = {
-    "idle": row(True,32,60,pluck(2)),
+    # What it does when there is no song. Its loop of the song is `groove`.
+    "idle": resting(),
+    "groove": row(True,32,60,pluck(2)),
     "strum": row(False,16,40,playing(
         f"10*{ramp(0,.35)} - 8*{ramp(.35,.48)} - 2*{ramp(.68,1)}",
         f"-8*{ramp(0,.35)} + 16*{ramp(.35,.48)} - 8*{ramp(.68,1)}",
@@ -273,7 +297,7 @@ CLIPS = {
 # These channels are preview choreography, not an audio playback clock.
 # The same named hardware and finger tracks are available for music cues.
 def music_channels(clip_name, clip):
-    energy = {"idle": .40, "strum": .85, "riff": .7, "solo": .9,
+    energy = {"idle": .06, "groove": .40, "strum": .85, "riff": .7, "solo": .9,
               "outro": .18, "hurt": .4, "feedback": 1., "windmill": .9,
               "rock_salute": .65, "slap": .7, "pick": .4}[clip_name]
     loop = clip["loop"]
@@ -300,6 +324,10 @@ def music_channels(clip_name, clip):
     for i,name in enumerate(art.ROBOT_EYES):
         if clip_name == "hurt":
             light = ".68 - .53*sin(pi*t)**2"
+        elif clip_name == "idle":
+            # Its bulbs blink, twice in the loop.
+            shut = " + ".join(f"exp(-((t-{at})/.012)**2)" for at in (.30, .76))
+            light = f".62*(1 - .9*min(1, {shut}))"
         elif clip_name == "feedback":
             light = f".86+.14*({pulse(beats,.09*i,2)})"
         else:
@@ -311,7 +339,11 @@ def music_channels(clip_name, clip):
 
 
 for name,clip_data in CLIPS.items():
-    clip_data["channels"].update(fretting_channels(FRETTING_PATTERNS[name],clip_data["loop"]))
+    if name == "idle":
+        # The hand is on the neck and presses no string.
+        clip_data["channels"].update({key: expr(str(round(value, 7))) for key, value in fret_note_channels(1, 5, I, pressure=0.).items()})
+    else:
+        clip_data["channels"].update(fretting_channels(FRETTING_PATTERNS[name],clip_data["loop"]))
     clip_data["channels"].update(music_channels(name,clip_data))
 
 

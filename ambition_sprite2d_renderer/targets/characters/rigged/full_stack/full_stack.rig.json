@@ -971,6 +971,115 @@
   "clips": {
     "idle": {
       "loop": true,
+      "frames": 48,
+      "duration_ms": 110,
+      "channels": {
+        "near_hand_x": {
+          "expr": "160.0 + 197.81607711188903*cos(pi/180*(76 + 2.5*sin(tau*t)))"
+        },
+        "near_hand_y": {
+          "expr": "-300.0 + 197.81607711188903*sin(pi/180*(76 + 2.5*sin(tau*t)))"
+        },
+        "near_hand_pitch": {
+          "expr": "(76 + 2.5*sin(tau*t)) - 119.22826588950619"
+        },
+        "robot_head": {
+          "expr": "(9*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.1)/0.07999999999999999))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.42)/0.08000000000000002)))) - 9*((lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.58)/0.08000000000000007))) - (lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.9)/0.07999999999999996))))) + 1.2*sin(2*tau*t)"
+        },
+        "pick_index": {
+          "expr": "0"
+        },
+        "pick_middle": {
+          "expr": "0"
+        },
+        "pick_grip_vis": {
+          "expr": "1"
+        },
+        "slap_vis": {
+          "expr": "0"
+        },
+        "rock_horns_vis": {
+          "expr": "0"
+        },
+        "far_hand_x": {
+          "expr": "-112.7997034"
+        },
+        "far_hand_y": {
+          "expr": "-229.2946962"
+        },
+        "far_hand_pitch": {
+          "expr": "0.0"
+        },
+        "fret_index": {
+          "expr": "-36.8698976"
+        },
+        "fret_index_tip": {
+          "expr": "126.8698976"
+        },
+        "fret_middle": {
+          "expr": "-32.4905105"
+        },
+        "fret_middle_tip": {
+          "expr": "130.6559354"
+        },
+        "fret_ring": {
+          "expr": "-31.2266246"
+        },
+        "fret_ring_tip": {
+          "expr": "127.8390453"
+        },
+        "fret_pinky": {
+          "expr": "-28.2106691"
+        },
+        "fret_pinky_tip": {
+          "expr": "121.0502391"
+        },
+        "bone.speaker_ul.scale_y": {
+          "expr": "1 + 0.06*(.12*((0.5+0.5*cos(tau*(22*t-0)))**3)-.06)"
+        },
+        "bone.speaker_ur.scale_y": {
+          "expr": "1 + 0.06*(.12*((0.5+0.5*cos(tau*(22*t-0.5)))**3)-.06)"
+        },
+        "bone.speaker_ll.scale_y": {
+          "expr": "1 + 0.06*(.12*((0.5+0.5*cos(tau*(11*t-0)))**3)-.06)"
+        },
+        "bone.speaker_lr.scale_y": {
+          "expr": "1 + 0.06*(.12*((0.5+0.5*cos(tau*(11*t-0.25)))**3)-.06)"
+        },
+        "vu_left": {
+          "expr": "-50 + 0.06*(12+52*((0.5+0.5*cos(tau*(11*t-0.1)))**3))"
+        },
+        "vu_left_light": {
+          "expr": ".12 + 0.06*.22*((0.5+0.5*cos(tau*(11*t-0.1)))**3)"
+        },
+        "vu_right": {
+          "expr": "-50 + 0.06*(12+52*((0.5+0.5*cos(tau*(12*t-0.4)))**3))"
+        },
+        "vu_right_light": {
+          "expr": ".12 + 0.06*.22*((0.5+0.5*cos(tau*(12*t-0.4)))**3)"
+        },
+        "tube_left_light": {
+          "expr": ".16 + 0.06*.65*((0.5+0.5*cos(tau*(11*t-0.0)))**3)"
+        },
+        "tube_right_light": {
+          "expr": ".16 + 0.06*.65*((0.5+0.5*cos(tau*(11*t-0.25)))**3)"
+        },
+        "antenna_light": {
+          "expr": ".08 + 0.06*.65*((0.5+0.5*cos(tau*(5*t-0)))**3)"
+        },
+        "volume_knob": {
+          "expr": "0"
+        },
+        "eye_left_light": {
+          "expr": ".62*(1 - .9*min(1, exp(-((t-0.3)/.012)**2) + exp(-((t-0.76)/.012)**2)))"
+        },
+        "eye_right_light": {
+          "expr": ".62*(1 - .9*min(1, exp(-((t-0.3)/.012)**2) + exp(-((t-0.76)/.012)**2)))"
+        }
+      }
+    },
+    "groove": {
+      "loop": true,
       "frames": 32,
       "duration_ms": 60,
       "channels": {

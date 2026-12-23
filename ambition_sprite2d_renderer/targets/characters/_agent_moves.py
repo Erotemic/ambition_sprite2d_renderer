@@ -73,8 +73,9 @@ def wren_clips(k: Kit) -> Dict[str, Clip]:
 
 #: The rows of an agent that is beaten and not dead: it goes down on one knee,
 #: and stays there to get its breath. The loop's middle is the end of
-#: ``kneel_down`` (`rhai/bossofthegame.rhai`, ``KNEEL_TICKS``).
-YIELD_ROWS: Tuple[str, ...] = ("kneel_down", "kneel_hurt")
+#: ``kneel_down`` (`rhai/bossofthegame.rhai`, ``KNEEL_TICKS``). ``kneel_rise`` is
+#: how it gets up when the show is over.
+YIELD_ROWS: Tuple[str, ...] = ("kneel_down", "kneel_hurt", "kneel_rise")
 
 
 def yield_clips(k: Kit) -> Dict[str, Clip]:
@@ -86,8 +87,15 @@ def yield_clips(k: Kit) -> Dict[str, Clip]:
     struck = k.braced(front=0.18, rear=-0.30, weight=0.24, drop=0.05, lean=-16.0, head=(-10.0, 0.0), face="pained", rh=k.hand(R, 0.30, 0.20, 0.30), lh=ribs)
     buckle = k.braced(front=0.34, rear=-0.34, weight=0.6, drop=0.20, lean=30.0, head=(14.0, 0.0), face="pained", rh=k.hand(R, 0.46, 0.56, 0.12), lh=ribs)
     low, high = knee(30.0, 22.0), knee(21.0, 12.0)
+    # The hand on the raised knee pushes, the hips come up first, and the back
+    # straightens last.
+    push = knee(40.0, 8.0, "determined")
+    hips = k.braced(front=0.32, rear=-0.26, weight=0.68, drop=0.17, lean=36.0, head=(6.0, 0.0), face="pained", rh=k.hand(R, 0.44, 0.52, 0.12), lh=ribs)
+    sway = k.braced(front=0.16, rear=-0.14, weight=0.4, drop=0.03, lean=-7.0, head=(6.0, 0.0), face="pained", rh=k.hand(R, 0.22, 0.60, 0.22), lh=ribs)
+    up = k.braced(front=0.10, rear=-0.10, weight=0.5, drop=0.01, lean=2.0, face="neutral", rh=k.hand(R, 0.14, 0.74, 0.16), lh=k.hand(L, -0.04, 0.76, 0.18))
     return {c.name: c for c in (
         _clip("kneel_down", 10, 56, [(0.0, struck), (0.22, struck), (0.52, buckle), (0.76, knee(38.0, 28.0)), (1.0, low)]),
+        _clip("kneel_rise", 16, 72, [(0.0, high), (0.16, low), (0.36, push), (0.56, hips), (0.78, sway), (1.0, up)]),
         _clip("kneel_hurt", 12, 93, [(0.0, high), (0.5, low), (1.0, high)], loop=True),
     )}
 
