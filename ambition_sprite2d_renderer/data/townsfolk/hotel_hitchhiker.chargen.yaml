@@ -1,0 +1,36 @@
+# The guest of room 42 of Hylbert's Hotel: a man in a dressing gown who knows where his towel is.
+schema: ambition-chargen-v1
+name: The Hitchhiker
+base: slim_male
+seed: 42
+family: crew
+body:
+  height_cm: 183
+  age: 0.4
+face:
+  eye_shape: round
+  brow: arched
+  mouth: neutral
+hair:
+  style: short
+  facial: stubble
+palette:
+  skin: '#efc6a8'
+  hair: '#7b5a3a'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#b9cfe0'
+  outer: robe
+  outer_length: knee
+  outer_color: '#4f7a5c'
+  bottom: trousers
+  bottom_color: '#9db6cc'
+  shoes: shoes
+  hat: none
+  accessories: []
+game:
+  character_id: npc_hotel_hitchhiker
+  description: The guest of room 42 of Hylbert's Hotel, in a dressing gown, with a towel over one shoulder.
+  gear: [shoulder_towel]
