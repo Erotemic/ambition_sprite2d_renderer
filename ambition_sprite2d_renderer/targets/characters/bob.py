@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import argparse
 import math
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
 
@@ -552,8 +552,7 @@ def _view(animation, left=False):
     return _doc()
 
 
-def _pose_frame(animation, index, count, left):
-    doc = _view(animation, left)
+def _pose_frame(doc, animation, index, count, left):
     t, lift = doc.frame_sample(animation, index, count)
     world, params = doc.solve(animation, t, channel_overrides=doc.lowered(animation, t, lift))
     if not left and animation in BOB_SIDE_ROWS:
@@ -576,7 +575,7 @@ def _pose_frame(animation, index, count, left):
     )
 
 
-def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Image:
+def render_frame(animation: str, frame_idx: int, frame_count: int, *, view_doc=_view) -> Image.Image:
     mirrored = animation in MIRROR_OF
     animation = MIRROR_OF.get(animation, animation)
     left = mirrored
@@ -588,7 +587,7 @@ def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Imag
         frame_count = PUBLICATION.animations[animation]["frames"]
     if animation in BOB_FRONT_ROWS:
         left = False
-    frame = _pose_frame(animation, frame_idx, frame_count, left)
+    frame = _pose_frame(view_doc(animation, left), animation, frame_idx, frame_count, left)
     if left:
         frame = rigdoc.mirrored_canvas(frame)
     if left == mirrored:
@@ -893,14 +892,14 @@ FACE_FRONT = FaceGuide(
 )
 
 
-def render_portraits(out_dir: Path, **opts) -> List[Path]:
+def render_portraits(out_dir: Path, *, target=TARGET_NAME, view_doc=_view, **opts) -> List[Path]:
     """Draw the portraits at four times the scale of the sheet.
     Use the same view as the motion row."""
     del opts
 
     def frame(animation: str, index: int, count: int) -> Image.Image:
         front = animation in BOB_FRONT_ROWS
-        doc = _view(animation)
+        doc = view_doc(animation)
         source = doc.render_at(animation, doc.frame_time(animation, index, count), supersample=2, scale=4)
         return render_framed_portrait(source, FACE_FRONT if front else FACE, view_width=78.0,
                                       center_y=125.0 if front else 124.0)
@@ -914,24 +913,25 @@ def render_portraits(out_dir: Path, **opts) -> List[Path]:
         "hurt": PortraitClip.still(frame("hit", 1, 5)),
         "pleased": PortraitClip.still(frame("victory_hold", 0, 8)),
     }
-    return write_portrait_sheet(TARGET_NAME, clips, Path(out_dir), still_clip="portrait")
+    return write_portrait_sheet(target, clips, Path(out_dir), still_clip="portrait")
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
+def render(out_dir: str | Path, *, target=TARGET_NAME, actor=None, view_doc=_view, **opts) -> List[Path]:
     del opts
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     _finish_metadata()
+    draw = partial(render_frame, view_doc=view_doc)
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
-        target=TARGET_NAME,
+        target=target,
         rows=ROWS,
-        render_fn=render_frame,
+        render_fn=draw,
         out_dir=out_dir,
         frame_size=FRAME_SIZE,
         auto_crop=False,
-        actor_metadata=ACTOR_METADATA,
+        actor_metadata=dict(ACTOR_METADATA, actor=actor or ACTOR_METADATA["actor"]),
         body_metrics_fn=body_metrics,
         pose_bodies="authored",
         # Bob stands ~188 px in a 320 px frame (59%); the procedural Bob
@@ -944,7 +944,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         attack_hitboxes=attack_hitboxes(),
     )
     from ...chargen.sheets import gait_cycles
-    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, frame_transform, out_dir,
+    parts = publish_rig_flipbook(target, ROWS, draw, outputs, frame_transform, out_dir,
                                  gait_cycle_px=gait_cycles(("walk", "run"), _view))
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())

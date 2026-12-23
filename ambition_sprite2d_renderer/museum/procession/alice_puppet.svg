@@ -47,7 +47,7 @@
 <polygon points="175.9,246.848 187.9,246.848 187.9,258.195 175.9,258.195" fill="rgb(240,234,210)" stroke="rgb(16,20,26)" stroke-width="2"/>
 <polygon points="161.9,178.77 209.9,185.578 201.9,212.809 165.9,206.001" fill="rgb(240,234,210)" stroke="rgb(16,20,26)" stroke-width="1"/>
 <polygon points="185.9,216.156 221.9,268.156 201.9,272.156 177.9,240.156" fill="rgb(168,156,122)" stroke="rgb(16,20,26)" stroke-width="1"/>
-<g transform="translate(197.90 133.81) rotate(1.52) translate(-197 -197)">
+<g id="puppet-head" transform="translate(197.90 133.81) rotate(1.52) translate(-197 -197)">
 <ellipse cx="193" cy="181" rx="60.322" ry="50.089" fill="rgb(28,28,36)" stroke="rgb(16,20,26)" stroke-width="4"/>
 <ellipse cx="197" cy="197" rx="49.784" ry="58.138" fill="rgb(229,197,166)" stroke="rgb(16,20,26)" stroke-width="4"/>
 <ellipse cx="201" cy="217.93" rx="34.849" ry="23.56" fill="rgb(179,147,111)"/>
@@ -55,12 +55,16 @@
 <polyline points="161,132.909 209,116.909" fill="none" stroke="rgb(240,234,210)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
 <ellipse cx="209" cy="116.909" rx="2.8" ry="2.8" fill="rgb(240,234,210)" stroke="rgb(16,20,26)" stroke-width="2"/>
 <polygon points="163.147,205 151.199,181 177.086,173" fill="rgb(28,28,36)" stroke="rgb(16,20,26)" stroke-width="1"/>
+<g id="features">
+<g id="eyes">
 <ellipse cx="201" cy="189.8" rx="7.2" ry="3.564" fill="rgb(248,242,224)" stroke="rgb(16,20,26)" stroke-width="4"/>
 <ellipse cx="203.2" cy="190.033" rx="2.6" ry="4.8" fill="rgb(16,20,26)"/>
 <ellipse cx="229" cy="189.4" rx="6" ry="2.99" fill="rgb(248,242,224)" stroke="rgb(16,20,26)" stroke-width="3"/>
 <ellipse cx="230.8" cy="189.833" rx="2.1" ry="4" fill="rgb(16,20,26)"/>
+</g>
 <polyline points="215,204.2 226.773,209 214.6,213" fill="none" stroke="rgb(152,124,94)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="229.648,227.253 229.459,227.871 229.196,228.481 228.859,229.078 228.451,229.661 227.974,230.225 227.43,230.769 226.821,231.29 226.15,231.785 225.422,232.252 224.638,232.688 223.804,233.092 222.923,233.461 222,233.794 221.039,234.089 220.044,234.345 219.021,234.56 217.974,234.733 216.909,234.863 215.831,234.951 214.744,234.995 213.656,234.995 212.569,234.951 211.491,234.863 210.426,234.733 209.379,234.56 208.356,234.345 207.361,234.089 206.4,233.794 205.477,233.461 204.596,233.092 203.762,232.688 202.978,232.252 202.25,231.785" fill="none" stroke="rgb(16,20,26)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
 </g>
 <polyline points="188.7,303.157 230.802,356.926" fill="none" stroke="rgb(16,20,26)" stroke-width="32" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="188.7,303.157 230.802,356.926" fill="none" stroke="rgb(27,94,110)" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
