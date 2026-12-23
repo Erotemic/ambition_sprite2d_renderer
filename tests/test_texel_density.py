@@ -134,3 +134,21 @@ def test_near_scenery_keeps_its_samples_at_medium():
     assert "texels_per_unit" not in specs["far"]
     with pytest.raises(ValueError):
         targets(art, near=["missing"])
+
+
+def test_a_mask_that_knows_its_bounds_paints_the_same_pixels():
+    import numpy as np
+    from ambition_sprite2d_renderer.targets.props._town_kit import Canvas, Mask
+
+    c = Canvas("bounds", 40, 30, ppu=3)
+    disc = c.mask(lambda p: p.ellipse(12, 10, 5), blur=0.6)
+    bar = c.mask(lambda p: p.line([(2, 12), (30, 8)], 3))
+    both = disc * bar * 0.5
+    assert isinstance(both, Mask) and both.box is not None
+    plain = np.array(disc) * np.array(bar) * 0.5
+    assert np.array_equal(np.array(both), plain)
+    outside = np.ones(both.shape, bool)
+    outside[both.box] = False
+    assert not plain[outside].any()
+    # A sum is not zero outside the bounds, so it does not keep them.
+    assert getattr(disc + 1.0, "box", None) is None
