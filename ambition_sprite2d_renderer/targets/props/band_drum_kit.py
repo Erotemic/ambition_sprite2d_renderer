@@ -251,6 +251,8 @@ KITS: Dict[str, Tuple[str, Kit]] = {
         cymbals=((138.0, 132.0, 25.0, 12.0),), floor_tom=False)),
     "quine_drum_kit": ("Maclaurin Drum Kit", Kit(
         shell=(38, 128, 140, 255), bass_head=(244, 238, 224, 255), maker="MACLAURIN", bass_radius=43.0)),
+    "twin_primes_drum_kit": ("Composite Drum Kit", Kit(
+        shell=(232, 190, 58, 255), bass_head=(47, 168, 159, 255), head=(246, 239, 220, 255), bass_radius=38.0)),
 }
 TARGETS: Dict[str, dict] = {name: _kit(name, display, k) for name, (display, k) in KITS.items()}
 
