@@ -212,8 +212,9 @@ def cavern_spires(c,seed,material):
     flaked_surface(c,contour,material,seed,crown=points(c,top))
 
 
-def cascade(c,phase,wide=True):
-    """A flat falling sheet. Fixed endpoints, moving water filaments."""
+def cascade(c,phase,wide=True,k=1):
+    """A flat falling sheet. Fixed endpoints, moving water filaments. `k`
+    sizes the filaments and the spray: a tall fall is drawn, not enlarged."""
     w,h=c.size;cx=w*.5;edge=w*(.31 if wide else .22)
     top=5;bottom=h-15
     ys=list(range(top,bottom+1,5))
@@ -229,20 +230,20 @@ def cascade(c,phase,wide=True):
         c.line(line,col,max(1.1,edge*.22))
     # Bright, irregular filaments descend through the transparent sheet.
     rng=Random(881)
-    for j in range(22 if wide else 11):
+    for j in range(round(22*(1+k)/2) if wide else 11):
         frac=rng.uniform(-.89,.89);le=rng.uniform(h*.06,h*.27)
         t=(phase/tau+j*.381)%1;y=top+(bottom-top)*t
         end=min(bottom,y+le)
         if end-y<2:continue
         c.line([(center(y)+half(y)*frac,y),(center(end)+half(end)*frac+.7,end)],
-               (211,239,226,round(95+110*sin(pi*t))),rng.uniform(.75,2.1))
+               (211,239,226,round(95+110*sin(pi*t))),k*rng.uniform(.75,2.1))
     # A little spray and spreading foam at the existing receiving surface.
     for i in range(15 if wide else 7):
         t=(phase/tau+i*.618)%1
         x=cx+(-1 if i%2 else 1)*edge*(.32+.98*t)
-        y=h-8-(5+5*(i%3))*sin(pi*t)
-        c.oval((x,y),1.4+2.5*t,.6+1.2*(1-t),(192,231,220,round(175*sin(pi*t))),None)
-    c.line([(cx-edge*.90,h-8),(cx,h-7),(cx+edge*.91,h-8)],(181,228,216,175),1.6)
+        y=h-8-k*(5+5*(i%3))*sin(pi*t)
+        c.oval((x,y),k*(1.4+2.5*t),k*(.6+1.2*(1-t)),(192,231,220,round(175*sin(pi*t))),None)
+    c.line([(cx-edge*.90,h-8),(cx,h-7),(cx+edge*.91,h-8)],(181,228,216,175),1.6*k)
 
 
 def spillway(c):
@@ -348,6 +349,7 @@ ROLES={PREFIX+n:role for n,size,painter,role in GROUPS}
 EFFECTS={
     PREFIX+'mountain_falls': ((208,200),mountain_falls,24,60),
     PREFIX+'water_cascade': ((96,240),partial(cascade,wide=True),12,90),
+    PREFIX+'water_great_cascade': ((300,760),partial(cascade,wide=True,k=2.5),12,90),
     PREFIX+'water_ribbon': ((44,160),partial(cascade,wide=False),12,90),
 }
 TARGETS=targets(ART)

@@ -30,7 +30,7 @@ walk line.
 
 The upper row's rooms have their ground at y 672 (`COUNTRY_FLOOR`):
 
-- `hill_survey_station` (`intro_hobford_lane`): Alice's station east of
+- `hill_survey_station` (`intro_wake_room`): Alice's station east of
   where she stands (x 940): her tent, the theodolite on its tripod, a
   ranging pole and a folding table of maps.
 - `hill_meadow_oak` (`intro_high_meadow`): the oak beside the shepherd's
@@ -1221,7 +1221,7 @@ PIECES: Dict[str, Piece] = {
     "hill_mill_door": facade_door(OAK, 32, 58, arch=True),
     "hill_mill_flour_sack": Piece((0, 0, 24, 26), lambda c, _: _mill_sack(c, 12, 25, 17, 22, "flour_sack")),
     "hill_village_mill": Piece((1500, 220, 2080, 512), mill),
-    # intro_hobford_lane
+    # intro_wake_room
     "hill_survey_station": Piece((960, 560, 1200, 672), survey_station),
     # intro_high_meadow
     "hill_meadow_oak": Piece((880, 200, 1260, 672), meadow_oak),
