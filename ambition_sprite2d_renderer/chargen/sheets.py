@@ -17,7 +17,7 @@ import io
 import math
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from PIL import Image
 
@@ -661,7 +661,8 @@ def actor_metadata(spec: CharacterSpec, *, character_id: Optional[str] = None, d
 
 def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, Path]] = None, *, target: Optional[str] = None,
                   metadata: Optional[dict] = None, rows: Optional[Sequence[str]] = None, grip: str = "blade",
-                  mirrored: Optional[Dict[str, Path]] = None) -> List[Path]:
+                  mirrored: Optional[Dict[str, Path]] = None,
+                  published: Optional[Callable] = None) -> List[Path]:
     """The gameplay sprite sheet of ``spec`` (``rows``, default
     :data:`TOWNSFOLK_ROWS`; :data:`PUBLISH_ROWS` for a character that
     fights and holds items, its item rows posed for ``grip``) with its
@@ -669,7 +670,8 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
     ``target`` names the files (default ``chargen_<slug>``); ``metadata`` is
     the actor sidecar (default :func:`actor_metadata`). ``mirrored``: the
     mirrored figure's rigs of a one-sided character, whose rows get
-    left-facing twins (:class:`RiggedCharacter`)."""
+    left-facing twins (:class:`RiggedCharacter`). ``published`` receives the
+    ``part_look.PublishedSheet`` that a look of this character changes."""
     from ..authoring.part_flipbook import (
         LOCOMOTION_LOOPS, TWEEN_LINEAR, TWEEN_SMOOTH_POSE, publish_rig_flipbook,
         resolve_tween_rows,
@@ -709,8 +711,30 @@ def publish_sheet(spec: CharacterSpec, out_dir: Path, rigs: Optional[Dict[str, P
     parts = publish_rig_flipbook(target, resolved_rows, rc.render_frame, outputs, frame_transform, out_dir,
                                  tween_rows=tweened, gait_cycle_px=rc.gait_cycles(),
                                  landmarks=lambda flipbook: rc.seat_landmark(flipbook, frame_transform))
+    if published is not None and parts:
+        from ..authoring.part_look import PublishedSheet
+        published(PublishedSheet(target, dict(rigs), out_dir, dict(frame_transform), resolved_rows, tweened))
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(parts.values())
 
 
+def publish_look(out_dir: Path, rigs: Dict[str, Path], base, *, target: str, metadata: dict) -> List[Path]:
+    """The sheet ``target`` of another look of the character that ``base`` (a
+    ``part_look.PublishedSheet``) published: its record is that of the base,
+    and its part table holds only the parts that the look changes."""
+    from ..authoring.part_look import build_look
+    from ..authoring.sheet_build import canonical_render_only, build_sheet, write_sheet_record
+    from ..yaml_io import safe_load
+
+    out_dir = Path(out_dir)
+    rc = RiggedCharacter(rigs, [row for row, _count, _duration in base.rows])
+    with canonical_render_only():
+        stills = build_sheet(target=target, rows=rc.rows(), render_fn=rc.render_frame, out_dir=out_dir,
+                             frame_size=rc.frame_size(), auto_crop=True, crop_margin=4, actor_metadata=metadata)
+    manifest = safe_load((base.directory / f"{base.target}_spritesheet.yaml").read_text())
+    flipbook = build_look(target, base, rigs, rc.render_frame, rc.frame_size(), manifest["body_metrics"])
+    record = write_sheet_record({**manifest, "target": target, "image": f"{target}_spritesheet.png"}, out_dir, metadata)
+    return [stills["canonical"], stills["canonical_transparent"], *record.values(), *flipbook.write(out_dir).values()]
+
+
 __all__ = ["TOWNSFOLK_ROWS", "COMPOSED", "HELD_SHOTS", "HeldItemArt", "grips_sheet", "held_items_sheet", "load_held_item_art", "render_holding", "clip_union_sheet", "PUBLISH_ROWS", "SPECIES_FACES", "expression_sheet", "species_sheet", "wardrobe_sheet", "RiggedCharacter", "actor_metadata", "contact_sheet", "posed_sheet", "publish_sheet", "render_view", "turnaround"]
-__all__ += ["write_idle_canonical"]
+__all__ += ["publish_look", "write_idle_canonical"]

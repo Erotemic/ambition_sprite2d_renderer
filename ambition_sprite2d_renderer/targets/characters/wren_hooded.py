@@ -8,7 +8,7 @@ from ._wren_gear import wren_parts
 TARGET_NAME = "wren_hooded"
 ACTOR_METADATA = actor_metadata(
     "wren",
-    "npc_hobford_wren",
+    "npc_wren_hooded",
     "Wren",
     "Wren, the Generalist, on an evening off: their violet hood up over the visor, its edge gold. The rest of their look is that of the `wren` sheet.",
     ["generalist", "qwen_parody", "band_triangle", "hooded"],

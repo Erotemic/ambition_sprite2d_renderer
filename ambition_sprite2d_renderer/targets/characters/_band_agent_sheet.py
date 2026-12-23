@@ -12,18 +12,21 @@ instrument (``band_*``). The game's design is
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Callable, Dict, List, Sequence
 
 import yaml
 
+from ...authoring.sheet_build import rendering_canonical_only
 from ...chargen import extras
 from ...chargen.body import build as build_figure
 from ...chargen.motion import build_library, solve_clip
 from ...chargen.pose3d import ViewSolver
 from ...chargen.rig import PX_PER_CM, build_rigs, character_svg
-from ...chargen.sheets import COMPOSED, PUBLISH_ROWS, publish_sheet
+from ...chargen.sheets import COMPOSED, PUBLISH_ROWS, publish_look, publish_sheet
 from ...chargen.spec import CharacterSpec, complete
 from ._band_instruments import ROWS as BAND_ROWS
 from ._band_instruments import band_clips, instrument_parts
@@ -99,16 +102,39 @@ def actor_metadata(name: str, character_id: str, display_name: str, description:
     }
 
 
+#: The last sheet that each agent published in this process. A look of the
+#: agent uses it, so one publication draws the body once.
+_PUBLISHED: Dict[str, object] = {}
+
+
+@contextmanager
+def _base_sheet(name: str, render: Callable):
+    """The published sheet of the agent ``name``: the one of this process, or
+    a new one in a temporary directory."""
+    sheet = _PUBLISHED.get(name)
+    if sheet is not None and (sheet.directory / f"{name}_parts.ron").is_file():
+        yield sheet
+        return
+    with TemporaryDirectory(prefix=f"{name}-base-") as directory:
+        render(directory)
+        yield _PUBLISHED.pop(name)
+
+
 def make_render(name: str, parts: Callable, metadata: dict, *, grip: str, own_props: Dict[str, float],
                 target: str = "", wear: Dict[str, str] | None = None):
     """``target`` and ``wear``: another look of the agent, on a sheet of its
-    own name."""
+    own name that holds only the parts it changes."""
     def render(out_dir: str | Path, **opts) -> List[Path]:
         del opts
         out_dir = Path(out_dir)
-        rigs = build(name, parts, out_dir / "rig", grip=grip, own_props=own_props, wear=wear)
+        # One publication holds the files of both looks.
+        rigs = build(name, parts, out_dir / (f"{target}_rig" if wear else "rig"), grip=grip, own_props=own_props, wear=wear)
+        if wear and not rendering_canonical_only():
+            with _base_sheet(name, make_render(name, parts, metadata, grip=grip, own_props=own_props)) as base:
+                return publish_look(out_dir, rigs, base, target=target, metadata=metadata)
         rows = [r for r in ROWS if r in COMPOSED or r in json.loads(next(iter(rigs.values())).read_text(encoding="utf8"))["clips"]]
-        return publish_sheet(load_spec(name, wear), out_dir, rigs, target=target or name, metadata=metadata, rows=rows, grip=grip)
+        return publish_sheet(load_spec(name, wear), out_dir, rigs, target=target or name, metadata=metadata, rows=rows, grip=grip,
+                             published=lambda sheet: _PUBLISHED.__setitem__(name, sheet))
 
     return render
 

@@ -1599,24 +1599,7 @@ def render_sheet(
         manifest["sheet_tuning"] = dict(sheet_tuning)
     sidecar_started = time.perf_counter()
     progress("phase sidecars: begin")
-    from ..yaml_io import safe_dump
-
-    yaml_path.write_text(safe_dump(manifest, sort_keys=False, width=120))
-    # Sidecar RON manifest consumed at runtime by the sandbox's
-    # SheetRegistry. The YAML is the human-readable sidecar; RON is
-    # what gameplay code deserializes. Keep both in lockstep — they
-    # encode the same data structure.
-    ron_path.write_text(_emit_sheet_ron(manifest))
-    # Optional future-facing actor contract sidecar. Targets may pass
-    # an `actor_metadata` dict to `build_sheet`; absent metadata is fine,
-    # and the sidecar will record sparse inferred facts plus explicit gaps.
-    actor_path = write_actor_contract_for_tackon(
-        target=target,
-        image_out=sheet_path,
-        sheet_ron_out=ron_path,
-        manifest=manifest,
-        actor_metadata=actor_metadata,
-    )
+    actor_path = _write_sidecars(manifest, out_dir, actor_metadata)["actor"]
     # Surface the most common silent-publish-failure mode (character
     # sheets that lack any Idle alias and would render as a
     # colored-rectangle placeholder in-game) as a stderr warning so
@@ -1642,6 +1625,34 @@ def render_sheet(
         feet = body_metrics["feet_pixel"]
         outputs["flipbook"] = _rebased_flipbook(flipbook, (fw, fh), (crop_x, crop_y), (feet["x"], feet["y"]))
     return outputs
+
+
+def _write_sidecars(manifest: dict, out_dir: Path, actor_metadata) -> Dict[str, Path]:
+    """Write the sheet record as YAML (for people) and RON (for the game),
+    which encode the same data, and the optional actor contract. A target
+    without ``actor_metadata`` gets a sparse contract with explicit gaps."""
+    from ..yaml_io import safe_dump
+
+    target = manifest["target"]
+    yaml_path, ron_path = (out_dir / f"{target}_spritesheet.{kind}" for kind in ("yaml", "ron"))
+    yaml_path.write_text(safe_dump(manifest, sort_keys=False, width=120))
+    ron_path.write_text(_emit_sheet_ron(manifest))
+    actor = write_actor_contract_for_tackon(
+        target=target,
+        image_out=out_dir / f"{target}_spritesheet.png",
+        sheet_ron_out=ron_path,
+        manifest=manifest,
+        actor_metadata=actor_metadata,
+    )
+    return {"yaml": yaml_path, "ron": ron_path, "actor": actor}
+
+
+def write_sheet_record(manifest: dict, out_dir: Path, actor_metadata) -> Dict[str, Path]:
+    """Write a sheet record that another sheet measured, with the notes of
+    ``actor_metadata`` in place of the notes in ``manifest``."""
+    manifest = {key: value for key, value in manifest.items() if key != "authoring_description"}
+    publish_character_notes(manifest, actor_metadata)
+    return _write_sidecars(manifest, Path(out_dir), actor_metadata)
 
 
 @dataclass(frozen=True)

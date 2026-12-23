@@ -1318,6 +1318,10 @@ def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant) -> int:
     # and texel scale. Copied, each tier of the robot's table was 3 MB more RON
     # baked into the build and parsed again for every realization at that tier
     # (120 ms, 2026-10-03).
+    over = root.get("over")
+    if isinstance(over, Struct):
+        # The paint order of a look is per draw, so it is in the full table alone.
+        over.fields = [(k, Map_([]) if k == "after" else v) for k, v in over.fields]
     root.fields = [
         (k, Map_([]) if k == "clips" else v) for k, v in root.fields
         if k not in ("tracks", "track_parents", "pose_tracks", "baked_clips", "landmarks", "track_geometry")

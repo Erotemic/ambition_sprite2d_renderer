@@ -130,6 +130,18 @@ RenderPadding = Union[int, Tuple[int, int], Tuple[int, int, int, int]]
 part_supersample = ContextVar("part_supersample", default=1)
 
 
+@dataclass
+class PartSelection:
+    """Paint only the named parts of a figure. The pose, and pixels that a
+    caller measures (``raster_input``), are those of the whole figure.
+    ``order`` is the whole figure's paint order in the last frame painted."""
+    names: frozenset
+    order: Tuple[str, ...] = ()
+
+
+part_selection: ContextVar[Optional[PartSelection]] = ContextVar("part_selection", default=None)
+
+
 def normalize_render_padding(value: Optional[RenderPadding]) -> Tuple[int, int, int, int]:
     """Normalize rig render overscan to ``(left, top, right, bottom)``.
 
@@ -1235,7 +1247,12 @@ class RigDocument:
         paint_items: List[Tuple[dict, Optional[SpriteRaster]]] = []
         rotation_slots: List[int] = []
         rotation_requests: List[Tuple[SpriteRaster, float]] = []
-        for part in ordered_parts(visible_parts(self.parts, self.features), params):
+        ordered = ordered_parts(visible_parts(self.parts, self.features), params)
+        selection = part_selection.get()
+        if selection is not None and not raster_input:
+            selection.order = tuple(part["name"] for part in ordered)
+            ordered = [part for part in ordered if part["name"] in selection.names]
+        for part in ordered:
             sprite = self.sprite_raster(part, S) if part.get("kind") == "sprite" else None
             slot = len(paint_items)
             paint_items.append((part, sprite))

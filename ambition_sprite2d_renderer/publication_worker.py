@@ -82,7 +82,9 @@ def _worker(spec: dict) -> int:
         names = spec["target"]["name"], companion["target"]["name"]
         form_members = dict(zip(names, (set(files), set(other)), strict=True))
         files.update(other)
-        share_part_products(files, names, work / "shared")
+        look = Path(files[f"{TIERS['full']}/{names[1]}_parts.ron"][0])
+        if part_look_base(look) != names[0]:
+            share_part_products(files, names, work / "shared")
         for name, members in form_members.items():
             members &= files.keys()
             for directory in TIERS.values():
@@ -258,6 +260,15 @@ def _render_products(spec: dict, work: Path) -> tuple[dict, dict | None]:
                     files[logical] = [str(path), "runtime", tier]
             performance.event("worker.quality", stage_started, target=target.name, tier=tier)
     return files, sheet
+
+
+def part_look_base(table: Path) -> str | None:
+    """The base of a table that holds only the parts a look changes. Its pages
+    need no shared layout: the game draws the base parts from the base pages."""
+    from .core.equivalence import parse_ron
+
+    over = parse_ron(table.read_text()).get("over")
+    return over["base"] if over else None
 
 
 def share_part_products(files: dict, names: tuple[str, str], stage: Path) -> None:

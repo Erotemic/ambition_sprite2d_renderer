@@ -49,7 +49,7 @@ from .rig import smoothstep
 #: Version of the published ``<target>_parts.ron`` schema. 2 added the track
 #: table (each draw's identity across frames) and the per-clip tween policy. 3
 #: added the placement rule, a draw's opacity and a frame's opacity.
-PART_FLIPBOOK_SCHEMA_VERSION = 8
+PART_FLIPBOOK_SCHEMA_VERSION = 9
 
 #: How a flipbook's draws land (``PartFlipbook.placement``).
 PLACEMENT_SNAPPED = "snapped"
@@ -64,6 +64,17 @@ TWEEN_LINEAR = "linear"
 TWEEN_SMOOTH_POSE = "smooth_pose"
 TWEEN_RON = {TWEEN_LINEAR: "Linear", TWEEN_SMOOTH_POSE: "SmoothPose"}
 TweenRows = Sequence[str] | Mapping[str, str]
+
+
+@dataclass
+class LookOver:
+    """How a look changes the table of its base (`Published::over`)."""
+    base: str
+    #: The base tracks that the look does not draw.
+    without: List[str]
+    #: row -> per frame, per draw: the base track that the draw is painted
+    #: directly after, or None behind all the base draws.
+    after: Dict[str, List[List[Optional[str]]]]
 
 
 @dataclass
@@ -146,6 +157,8 @@ class PartFlipbook:
     pose_tracks: frozenset[str] = frozenset()
     #: The sheet-clock rule of each clip that declares one.
     row_looping: Dict[str, bool] = field(default_factory=dict)
+    #: Set for a look: how its few parts change the base table (`part_look`).
+    over: Optional["LookOver"] = None
 
     def hierarchy_tracks(self):
         from .part_hierarchy import mounted_tracks
@@ -244,6 +257,8 @@ class PartFlipbook:
         if TWEEN_SMOOTH_POSE in self.tweens.values():
             schema = 7
         if mounted_tracks(self.clips):
+            schema = 8
+        if self.over is not None:
             schema = PART_FLIPBOOK_SCHEMA_VERSION
         lines = [
             "(",
@@ -271,6 +286,16 @@ class PartFlipbook:
             lines.append("    track_parents: {" + entries + "},")
         if self.pose_tracks:
             lines.append("    pose_tracks: [" + ", ".join(f'"{name}"' for name in sorted(self.pose_tracks)) + "],")
+        if self.over is not None:
+            anchors = sorted({a for frames in self.over.after.values() for frame in frames for a in frame if a is not None})
+            index = {name: at for at, name in enumerate(anchors)}
+            listed = lambda names: "[" + ", ".join(f'"{name}"' for name in names) + "]"
+            rows = ", ".join(
+                f'"{row}": [' + ", ".join("[" + ", ".join("None" if a is None else str(index[a]) for a in frame) + "]"
+                                          for frame in frames) + "]"
+                for row, frames in self.over.after.items())
+            lines.append(f'    over: (base: "{self.over.base}", without: {listed(self.over.without)}, '
+                         f"anchors: {listed(anchors)}, after: {{{rows}}}),")
         if self.track_geometry:
             rows = []
             for row, tracks in self.track_geometry.items():
@@ -444,7 +469,14 @@ class PartFlipbook:
         if names and table.get("schema_version", 0) < 6:
             raise ValueError("pose_tracks requires part schema 6")
         validate_pose_tracks(names, clips, tracks)
+        over = table.get("over")
+        if over is not None:
+            anchors = over.get("anchors", [])
+            over = LookOver(over["base"], list(over.get("without", [])), {
+                row: [[None if a is None else anchors[a] for a in frame] for frame in frames]
+                for row, frames in over.get("after", {}).items()})
         return cls(
+            over=over,
             target=table["target"],
             frame_size=tuple(round(side) for side in in_texels(table["frame_size"])),
             feet=in_texels(table["feet_pixel"]),
@@ -2009,6 +2041,7 @@ def build_rig_flipbook(
     geometry_tracks: Collection[str] = (),
     pose_tracks: Collection[str] = (),
     part_detail: int = 1,
+    rigid_merge: bool = True,
 ) -> PartFlipbook:
     """The flipbook of a rig-document character: ``part_rows`` from parts (every
     row when ``None``), and any other row of ``rows`` left to the baked sheet.
@@ -2021,6 +2054,8 @@ def build_rig_flipbook(
     joins their artwork to meet the draw budget.
     Use ``pose_tracks`` when a tween follows the authored pose through a
     raster change. The pose track keeps its name when rasters join.
+    Without ``rigid_merge`` each track stays on its own: a look needs that,
+    because base parts can be painted between two of its parts.
 
     ``render(row, index, count)`` renders one sheet frame through the
     character's ``RigDocument`` and ``rigdoc``'s seams. The canvas it returns
@@ -2061,12 +2096,12 @@ def build_rig_flipbook(
     with _FrameReferences() as references:
         return _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                                    _tween_modes(tween_rows), render_clip, paint, track_parents, accepted, references,
-                                   frozenset(geometry_tracks), frozenset(pose_tracks), part_detail)
+                                   frozenset(geometry_tracks), frozenset(pose_tracks), part_detail, rigid_merge)
 
 
 def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                         tween_rows, render_clip, paint, track_parents, accepted, rendered,
-                        geometry_tracks, pose_tracks, part_detail):
+                        geometry_tracks, pose_tracks, part_detail, rigid_merge):
     started = time.monotonic()
     known = {row for row, _count, _ms in rows}
     selected = known if part_rows is None else set(part_rows)
@@ -2306,6 +2341,8 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     # GREW (166k -> 176k texels, 2026-10-04).
     for step, name in ((_share_transformed_parts, "transform sharing"), (_merge_rigid_neighbours, "rigid merge"),
                        (_share_transformed_parts, "transform sharing")):
+        if step is _merge_rigid_neighbours and not rigid_merge:
+            continue
         started = time.monotonic()
         changed = step(flipbook)
         if changed is not flipbook:
