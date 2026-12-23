@@ -268,19 +268,23 @@ def trestle_east(c, _kit):
     _deck(c, 0, 208, 8, "east", torn_west=True)
 
 
-def line_pier(c, _kit):
+def line_pier(h):
     """The part of a viaduct pier below the road: the span's own stone."""
-    c.put(c.mask(box(6, 0, 36, 648)), PIER)
-    for n, y in enumerate(range(0, 648, 13)):
-        c.put(c.mask(box(6, y, 36, y + 1.2)), scale(PIER, .7))
-        x = 16 if n % 2 else 26
-        c.put(c.mask(box(x, y, x + 1, y + 13)), scale(PIER, .7))
-    c.put(c.mask(box(3, 0, 14, 648)), scale(PIER, 1.22))
-    for y in range(0, 648, 13):
-        c.put(c.mask(box(3, y, 14, y + 1.2)), scale(PIER, .92))
-    c.put(c.mask(box(0, 0, 42, 9)), scale(PIER, .66))
-    c.put(c.mask(box(0, 0, 42, 2)), RAIL_EDGE, .5)
-    c.put(c.mask(box(34, 9, 36, 648)), scale(PIER, .6))
+
+    def draw(c, _kit):
+        c.put(c.mask(box(6, 0, 36, h)), PIER)
+        for n, y in enumerate(range(0, h, 13)):
+            c.put(c.mask(box(6, y, 36, y + 1.2)), scale(PIER, .7))
+            x = 16 if n % 2 else 26
+            c.put(c.mask(box(x, y, x + 1, y + 13)), scale(PIER, .7))
+        c.put(c.mask(box(3, 0, 14, h)), scale(PIER, 1.22))
+        for y in range(0, h, 13):
+            c.put(c.mask(box(3, y, 14, y + 1.2)), scale(PIER, .92))
+        c.put(c.mask(box(0, 0, 42, 9)), scale(PIER, .66))
+        c.put(c.mask(box(0, 0, 42, 2)), RAIL_EDGE, .5)
+        c.put(c.mask(box(34, 9, 36, h)), scale(PIER, .6))
+
+    return draw
 
 
 PIECES = {
@@ -298,7 +302,7 @@ PIECES = {
     "frontier_burnt_trestle_bent": Piece((0, 0, 144, 648), trestle_bent),
     "frontier_burnt_trestle_fallen": Piece((0, 0, 128, 592), trestle_fallen),
     "frontier_burnt_trestle_east": Piece((0, 0, 208, 648), trestle_east),
-    "frontier_line_pier": Piece((0, 0, 44, 648), line_pier),
+    "frontier_line_pier": Piece((0, 0, 44, 648), line_pier(648)),
 }
 TARGETS = targets(PIECES, PAL)
 
