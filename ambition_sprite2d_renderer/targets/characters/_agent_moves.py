@@ -19,6 +19,7 @@ from typing import Callable, Dict, List, Sequence, Tuple
 
 from ...chargen.motion import Clip, Kit
 from ...chargen.pose3d import Pose
+from ._clause_motion import clause_clips
 from ._geppetto_motion import geppetto_clips
 
 R, L = "right", "left"
@@ -36,41 +37,6 @@ Keys = List[Tuple[float, Pose]]
 
 def _clip(name: str, frames: int, ms: int, keys: Sequence[Tuple[float, Pose]], view: str = "side", loop: bool = False) -> Clip:
     return Clip(name, frames, ms, loop, list(keys), view, "special")
-
-
-def clause_clips(k: Kit) -> Dict[str, Clip]:
-    """The Analyst. He stays upright, and his free arm hangs still."""
-    calm = dict(front=0.16, rear=-0.16, drop=0.02, spread=0.05)
-    rest = k.relax(L)
-
-    def stand(**kw) -> Pose:
-        return k.braced(**{**calm, "weight": 0.5, "lean": 1.0, "lh": rest, "face": "neutral", **kw})
-
-    ready = stand(rh=k.hand(R, 0.18, 0.62, 0.12))
-    palm_in = stand(weight=0.34, lean=-5.0, rh=k.hand(R, 0.22, 0.22, 0.10, wrist=-62.0))
-    palm = stand(front=0.3, rear=-0.26, weight=0.72, drop=0.05, lean=8.0, rh=k.hand(R, 0.97, 0.04, 0.05, wrist=-74.0), rear_toe=-14.0)
-    chop_up = stand(weight=0.42, lean=-6.0, rh=k.hand(R, 0.24, -0.62, 0.24, pole=(0.6, 0.2, -0.6), wrist=-10.0))
-    chop = stand(front=0.28, rear=-0.24, weight=0.74, drop=0.05, lean=13.0, rh=k.hand(R, 0.88, 0.0, 0.05, wrist=0.0), rear_toe=-16.0)
-    chop_held = replace(chop, lean=10.0)
-    finger = stand(weight=0.42, lean=-2.0, head=(-3.0, 0.0), rh=k.hand(R, 0.62, -0.16, 0.06, pole=(0.3, 0.7, -0.4), wrist=-52.0))
-    think = stand(head=(10.0, 0.0), rh=k.hand(R, 0.30, -0.10, -0.06, pole=(0.5, 0.7, -0.3)), lh=k.hand(L, 0.42, 0.42, 0.05, pole=(0.5, 0.6, -0.3)))
-    step = k.pose(root=(0.05, -0.05, 0.0), lean=22.0, head=(-12.0, 0.0), rh=k.hand(R, -0.35, 0.6, 0.2), lh=k.hand(L, -0.3, 0.65, 0.2),
-                  rf=k.foot(R, 0.32), lf=k.foot(L, -0.34, 0.03, toe=-24), face="neutral")
-    rise = k.air(root=(0.0, 0.05, 0.0), lean=-3.0, head=(-14.0, 0.0), rh=k.hand(R, 0.2, -0.92, 0.12, pole=(0.6, 0.2, -0.6), wrist=-30.0),
-                 lh=k.hand(L, 0.0, 0.8, 0.2), rf=k.bfoot(R, 0.12, 0.9), lf=k.bfoot(L, -0.05, 0.98), face="neutral")
-    return {c.name: c for c in (
-        # The two palms of the tilts, and the great one of the smash.
-        _clip("clause_palm", 8, 45, [(0.0, ready), (0.26, palm_in), (0.44, palm), (0.68, palm), (1.0, ready)]),
-        _clip("clause_refusal", 12, 55, [(0.0, ready), (0.3, palm_in), (0.44, palm), (0.78, replace(palm, lean=5.0)), (1.0, ready)]),
-        _clip("clause_disable", 12, 55, [(0.0, ready), (0.34, replace(palm_in, lean=-8.0)), (0.48, palm), (0.74, palm), (1.0, ready)]),
-        # One finger stops the blow.
-        _clip("clause_one_finger", 10, 60, [(0.0, ready), (0.12, finger), (0.72, finger), (1.0, ready)]),
-        # He is behind you. The chop is small.
-        _clip("clause_step_behind", 14, 50, [(0.0, ready), (0.16, step), (0.30, step), (0.42, chop_up), (0.56, chop), (0.78, chop_held), (1.0, ready)]),
-        _clip("clause_chop", 8, 45, [(0.0, ready), (0.26, chop_up), (0.44, chop), (0.66, chop_held), (1.0, ready)]),
-        _clip("clause_exit", 10, 65, [(0.0, ready), (0.22, step), (0.4, rise), (1.0, rise)]),
-        _clip("clause_report", 14, 100, [(0.0, ready), (0.22, think), (0.5, replace(think, head=(4.0, 0.0))), (0.82, think), (1.0, ready)], "front_3q"),
-    )}
 
 
 def wren_clips(k: Kit) -> Dict[str, Clip]:
