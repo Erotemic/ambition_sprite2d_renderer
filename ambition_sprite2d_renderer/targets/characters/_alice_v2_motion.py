@@ -196,10 +196,10 @@ def alice_library(fig) -> Dict[str, Clip]:
         return k.pose(root=(0.0, -0.012 * abs(c) + 0.006, 0.0), lean=3.0, head=(-1.5, 0.0),
                       rf=k.step(R, phase, 0.32, 0.16),
                       lf=k.step(L, phase + 0.5, 0.32, 0.16),
-                      rh=carry(0.16 - 0.1 * c, 0.74, 74.0 + 5.0 * c, 0.2), lh=k.hand(L, 0.12 + 0.3 * c, 0.88, 0.16, pole=(0.25, 0.2, -1.0)))
+                      rh=carry(0.24 - 0.08 * c, 0.74, 62.0 + 3.0 * c, 0.2), lh=k.hand(L, 0.12 + 0.3 * c, 0.88, 0.16, pole=(0.25, 0.2, -1.0)))
 
     walk = _cycle([walk_pose(2 * math.pi * i / 8) for i in range(8)])
-    add(_seq("walk", 8, 60, True, walk, cat="locomotion"))
+    add(_seq("walk", 8, 60, True, walk, view="front_3q", cat="locomotion"))
     add(_seq("walk_away", 8, 100, True, walk, view="back_3q", cat="locomotion"))
     add(_seq("walk_toward", 8, 100, True, walk, view="front_3q", cat="locomotion"))
 
