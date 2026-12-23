@@ -11,13 +11,11 @@ The banners carry the fictional faction's mark on a white disc.
 
 from __future__ import annotations
 
-import math
-
 import numpy as np
 
 from ..evil_faction_mark import mark_points
-from .artkit import Art, Pen, mix, scale, smoothstep
-from .parts import HORIZON, cloud_mask, fog, haze, lamps, shafts, solid, vignette
+from .artkit import Art, Pen, mix, smoothstep
+from .parts import HORIZON, cloud_mask, fog, haze, lamps, solid, vignette
 
 EVIL = {
     "top": (14, 8, 12),
@@ -385,112 +383,24 @@ def castle_godwin_lab(layer_key: str, art: Art) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 THRONE = {
-    "deep": (8, 6, 10),
-    "stone": (70, 64, 76),
-    "stone_dark": (26, 22, 30),
-    "red": (150, 18, 22),
-    "red_dark": (70, 6, 12),
-    "moon": (255, 120, 90),
-    "fire": (255, 132, 48),
-    "iron": (40, 40, 48),
-    "near": (12, 10, 14),
-    "near_light": (80, 70, 80),
+    "vault": (40, 47, 63),
+    "air": (76, 86, 106),
+    "cloud": (100, 112, 134),
 }
 
 
 def castle_godwin_throne(layer_key: str, art: Art) -> np.ndarray:
-    """The throne room: a tall dark hall of pointed arches, a great round
-    window with a blood-red moon in it, heavy red curtains, a carved wolf's
-    head over the place of the throne, and iron chandeliers."""
+    """The air of Wolfenstein's hall: dark up in the vault and grey where the
+    light of the storm comes in.
+
+    The room is ten thousand units wide and a panel is stretched over all of
+    it, so anything with a shape would be a stain larger than the view. The
+    hall itself is cards at one size (`targets/props/castle_throne_backdrop.py`)
+    in front of this, and the nearer layers are empty."""
     p = THRONE
-    if layer_key == "sky":
-        layer = art.opaque(art.ramp([(0.0, p["deep"]), (0.35, p["stone_dark"]), (0.65, mix(p["stone_dark"], p["red_dark"], 0.35)), (1.0, p["deep"])]))
-        art.shade(layer, art.blur(_courses(art, 24.0, 16.0), 0.4), 0.28)
-        # The great round window, its tracery, and the red moon in it.
-        win, wpen = art.drawing()
-        wpen.ellipse(0.5, 0.36, 0.14)
-        tracery, tpen = art.drawing()
-        tpen.ring(0.5, 0.36, 0.14, 0.008)
-        tpen.ring(0.5, 0.36, 0.07, 0.005)
-        for k in range(8):
-            a = math.tau * k / 8
-            tpen.line([(0.5 + 0.07 * math.cos(a), 0.36 + 0.07 * math.sin(a)), (0.5 + 0.14 * math.cos(a), 0.36 + 0.14 * math.sin(a))], 0.005)
-        w = art.mask_of(win)
-        art.put(layer, w, mix(p["red_dark"], p["deep"], 0.3))
-        art.light(layer, art.spot(0.53, 0.33, 0.06, 2.0) * w, p["moon"], 0.9)
-        art.put(layer, art.mask_of(tracery), p["iron"])
-        art.light(layer, art.mask_of(win, blur=20.0), p["moon"], 0.2)
-        art.grain(layer, "grain")
-        return layer
-    if layer_key == "far_backplate":
-        # Pointed arches along the walls, and the carved wolf's head over the
-        # middle (the throne stands under it).
-        image, pen = art.drawing()
-        holes, hpen = art.drawing()
-        pen.rect(0.0, 0.0, 1.0, 1.0)
-        for cu in (0.12, 0.30, 0.70, 0.88):
-            hpen.rect(cu - 0.05, 0.36, cu + 0.05, 1.0)
-            hpen.poly([(cu - 0.05, 0.36), (cu, 0.24), (cu + 0.05, 0.36)])
-        hpen.ellipse(0.5, 0.36, 0.15)
-        body = np.clip(art.mask_of(image) - art.mask_of(holes), 0, 1)
-        layer = solid(art, body, mix(p["stone"], p["stone_dark"], 0.3), p["stone_dark"], 0.2, 0.9, "stone", 0.10)
-        art.shade(layer, art.blur(_courses(art, 30.0, 30.0), 0.3) * body, 0.30)
-        # The wolf's head relief: ears, a long muzzle, open jaws.
-        head, hd = art.drawing()
-        cu, cv = 0.5, 0.60
-        hd.poly([(cu - 0.06, cv - 0.02), (cu - 0.045, cv - 0.10), (cu - 0.02, cv - 0.04), (cu + 0.02, cv - 0.04), (cu + 0.045, cv - 0.10), (cu + 0.06, cv - 0.02),
-                 (cu + 0.05, cv + 0.05), (cu + 0.02, cv + 0.10), (cu - 0.02, cv + 0.10), (cu - 0.05, cv + 0.05)])
-        eyes, ed = art.drawing()
-        ed.ellipse(cu - 0.022, cv + 0.005, 0.008)
-        ed.ellipse(cu + 0.022, cv + 0.005, 0.008)
-        hm = art.mask_of(head, blur=0.4)
-        art.put(layer, hm, p["stone"])
-        art.shade(layer, art.rim(hm, 0.004, 0.003, 0.6) * hm, 0.5)
-        # The snout, the open jaw with its fangs, the nose and the brows.
-        snout, sd = art.drawing()
-        sd.poly([(cu - 0.025, cv + 0.03), (cu + 0.025, cv + 0.03), (cu + 0.018, cv + 0.10), (cu - 0.018, cv + 0.10)])
-        mouth, md = art.drawing()
-        md.poly([(cu - 0.03, cv + 0.075), (cu + 0.03, cv + 0.075), (cu + 0.02, cv + 0.115), (cu - 0.02, cv + 0.115)])
-        fangs, fd = art.drawing()
-        for k in (-0.02, -0.008, 0.008, 0.02):
-            fd.poly([(cu + k - 0.004, cv + 0.075), (cu + k + 0.004, cv + 0.075), (cu + k, cv + 0.092)])
-            fd.poly([(cu + k - 0.004, cv + 0.115), (cu + k + 0.004, cv + 0.115), (cu + k, cv + 0.100)])
-        brows, bd = art.drawing()
-        bd.line([(cu - 0.04, cv - 0.018), (cu - 0.008, cv - 0.002)], 0.005)
-        bd.line([(cu + 0.04, cv - 0.018), (cu + 0.008, cv - 0.002)], 0.005)
-        art.light(layer, art.mask_of(snout, blur=0.4), (255, 255, 255), 0.10)
-        art.put(layer, art.mask_of(mouth, blur=0.3), p["deep"])
-        art.put(layer, art.mask_of(fangs), mix(p["stone"], (255, 255, 255), 0.4))
-        art.put(layer, art.mask_of(brows), p["stone_dark"])
-        nose, nd = art.drawing()
-        nd.ellipse(cu, cv + 0.075, 0.012, 0.007)
-        art.put(layer, art.mask_of(nose), p["deep"])
-        art.put(layer, art.mask_of(eyes), p["fire"])
-        art.light(layer, art.mask_of(eyes, blur=6.0), p["fire"], 0.5)
-        haze(art, layer, p["deep"], 0.18, None)
-        return layer
-    if layer_key == "near_background":
-        # Heavy red curtains at the sides, iron chandeliers on chains.
-        curtains, cpen = art.drawing()
-        iron, ipen = art.drawing()
-        for side in (0, 1):
-            u0, u1 = (0.0, 0.12) if side == 0 else (0.88, 1.0)
-            cpen.poly([(u0, 0.0), (u1, 0.0), (u1 - (0.04 if side == 0 else -0.04), 0.5), (u1 if side == 0 else u0, 1.0), (u0 if side == 0 else u1, 1.0)])
-        lights = []
-        for cu in (0.30, 0.70):
-            ipen.line([(cu, 0.0), (cu, 0.18)], 0.003)
-            ipen.ring(cu, 0.20, 0.05, 0.004)
-            for k in (-0.05, -0.025, 0.0, 0.025, 0.05):
-                ipen.rect(cu + k - 0.003, 0.18, cu + k + 0.003, 0.20)
-                lights.append((cu + k, 0.175, 0.004))
-        c = art.mask_of(curtains)
-        layer = solid(art, c, p["red"], p["red_dark"], 0.1, 0.9, "cloth", 0.12)
-        folds = 0.5 + 0.5 * np.sin(art.u * math.pi * 60.0)
-        art.shade(layer, c * folds, 0.35)
-        art.put(layer, art.mask_of(iron), p["iron"])
-        lamps(art, layer, lights, p["fire"], halo=6.0, strength=0.8)
-        return layer
-    layer = art.blank()
-    art.put(layer, fog(art, "smoke", 0.22, 0.10), p["stone_dark"], 0.25)
-    vignette(art, layer, p["deep"], 0.45)
+    if layer_key != "sky":
+        return art.blank()
+    layer = art.opaque(art.ramp([(0.0, p["vault"]), (0.30, p["air"]), (0.70, p["air"]), (1.0, p["vault"])]))
+    art.tint(layer, art.noise("storm", cells=7.0, octaves=3), p["cloud"], 0.35)
+    art.grain(layer, "grain")
     return layer

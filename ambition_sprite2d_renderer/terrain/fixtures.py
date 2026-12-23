@@ -248,7 +248,7 @@ def blink_edge() -> Image.Image:
 #: One-way styles whose builders build in steel.
 _STEEL_WALKS = {"grate", "catwalk", "lattice_girder", "rail_trestle", "ironwork", "wrought_balcony"}
 #: One-way styles whose builders build in stone.
-_STONE_WALKS = {"slab", "flagstone", "basalt_column", "stone_step", "limestone_shelf", "andesite_step",
+_STONE_WALKS = {"slab", "lit_slab", "flagstone", "basalt_column", "stone_step", "limestone_shelf", "andesite_step",
                 "sandstone_lintel", "slate_slab", "granite_step", "balustrade_walk", "terrace_step",
                 "ghat_step", "hall_step", "lintel", "sarsen", "ahu", "rim", "hotel_ledge"}
 #: One-way styles whose builders build in bamboo or reed.

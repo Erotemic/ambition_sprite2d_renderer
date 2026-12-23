@@ -164,8 +164,9 @@ SKINS: tuple[Skin, ...] = (
     Skin("castle_godwin", "block", (82, 92, 112), (28, 32, 44), (134, 146, 168), (200, 40, 32), "edge", (112, 122, 142), "bolts", "grate"),
     # The castle's lab: the same blocks, lit green by the vats.
     Skin("castle_godwin_lab", "block", (70, 88, 86), (22, 32, 30), (118, 150, 140), (120, 255, 150), "edge", (96, 120, 112), "bolts", "grate"),
-    # The throne room: darker blocks, warmed by the red moon.
-    Skin("castle_godwin_throne", "block", (78, 70, 84), (26, 22, 30), (130, 118, 134), (220, 50, 40), "edge", (108, 96, 112), "bolts", "slab"),
+    # The throne room and the chase after it: darker blocks, under a bright edge
+    # that a runner sees at once against the pale hall.
+    Skin("castle_godwin_throne", "block", (78, 70, 84), (26, 22, 30), (130, 118, 134), (220, 50, 40), "lit_edge", (150, 138, 154), "bolts", "lit_slab"),
     # The tower of the Faction of Steel: riveted plates of gunmetal steel,
     # a deck edge with warning stripes of signal red, and a girder under it.
     Skin("military_tower", "deckplate", (74, 82, 88), (30, 34, 38), (124, 132, 136), (168, 56, 44), "hazard", (92, 98, 100), "girder", "grate"),
@@ -2713,6 +2714,24 @@ def fill(skin: Skin) -> Image.Image:
 # ---------------------------------------------------------------------------
 
 
+def _lit_edge(tile: Tile, skin: Skin, top: float, thick: float) -> None:
+    """A coping `thick` units deep whose surface is at `top`: a bright worn
+    edge to stand on, its lit face, a line of the accent, and a dark foot.
+    The ground and the one-way platforms of a room both have it, so what a
+    body can stand on has one sign, for a runner who has no time to look."""
+    y = tile.y - top
+    body = ((y >= 0.0) & (y < thick)).astype(np.float32)
+    tile.put(body, skin.cap_colour)
+    tile.put(body * np.clip((y - 2.4) / (thick - 2.4), 0, 1), _mix(skin.base, skin.dark, 0.25), 0.85)
+    tile.tone((tile.noise(8, 2, 3) - 0.5) * 0.18 * body)
+    joints = tile.mask(lambda p, dx, dy: [_box(p, dx, dy, k * 32 - 0.35, top + 2.4, k * 32 + 0.35, top + thick) for k in range(3)])
+    tile.put(joints * body, skin.dark, 0.85)
+    tile.put(((y >= 2.4) & (y < 3.4)).astype(np.float32), skin.dark, 0.75)
+    tile.put(((y >= 3.4) & (y < 4.8)).astype(np.float32), _mix(skin.accent, skin.dark, 0.25))
+    tile.put(((y >= thick - 1.4) & (y < thick)).astype(np.float32), skin.dark)
+    tile.put(((y >= 0.0) & (y < 2.4)).astype(np.float32), _mix(skin.cap_colour, (255, 250, 236), 0.74))
+
+
 def cap(skin: Skin) -> Image.Image:
     if skin.key == "barrow_vault":
         from . import barrow_skin
@@ -3694,6 +3713,11 @@ def cap(skin: Skin) -> Image.Image:
         tile.put(tile.mask(lambda p, dx, dy: [_box(p, dx, dy, k * 32.0 + 13.0 - 0.25, s, k * 32.0 + 13.0 + 0.25, s + thick) for k in range(2)]), skin.dark, 0.8)
         tile.put(body * np.clip((tile.noise(14, 3, 2) - 0.68) * 6.0, 0.0, 1.0), (70, 66, 60), 0.35)
         tile.put(np.clip(1.0 - (y - s - thick) / 3.0, 0.0, 1.0) * (y >= s + thick), (0, 0, 0), 0.40)
+        return tile.publish()
+    if skin.cap == "lit_edge":
+        _lit_edge(tile, skin, s, 6.8)
+        # The shade the coping throws on the block under it.
+        tile.put(np.clip(1.0 - (y - s - 6.8) / 4.0, 0.0, 1.0) * (y >= s + 6.8), (0, 0, 0), 0.45)
         return tile.publish()
     if skin.cap in ("strip", "plate", "edge"):
         thick = {"strip": 5.5, "plate": 5.0, "edge": 4.2}[skin.cap]
@@ -5339,6 +5363,8 @@ def oneway(skin: Skin) -> Image.Image:
         tile.put(tile.mask(lambda p, dx, dy: [_box(p, dx, dy, k * 32.0 + 22.0 - 0.3, 0.0, k * 32.0 + 22.0 + 0.3, thick) for k in range(2)]), skin.dark, 0.8)
         tile.put(body * np.clip((tile.noise(12, 2, 2) - 0.70) * 6.0, 0.0, 1.0), (70, 66, 60), 0.30)
         tile.put(np.clip(1.0 - (y - thick) / 3.0, 0, 1) * (y >= thick), (0, 0, 0), 0.26)
+    elif skin.oneway == "lit_slab":
+        _lit_edge(tile, skin, 0.0, 12.0)
     else:  # slab
         stone = _mix(skin.base, skin.light, 0.45)
         tile.put((y < 6.4).astype(np.float32), stone)
