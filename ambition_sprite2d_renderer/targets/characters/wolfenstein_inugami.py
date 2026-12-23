@@ -691,6 +691,11 @@ SSJ_RING = (60.0, 70.0)
 AURA_AT: Point = (2.0, -10.0)
 EDGE_STEPS = 96
 AURA_TONGUES = 30
+#: How loosely the flame goes round the head: 0 follows every dip of the edge
+#: (a shield wrapped on it), 1 goes straight across them (power coming off
+#: it). And how far off the edge it stands, frame pixels.
+AURA_LOOSE = 0.85
+AURA_OFF = 9.0
 #: The aura flickers through this many shapes, over and over: each is a
 #: large part, so every layer row shares the same few (its bolts are new
 #: each frame).
@@ -731,12 +736,42 @@ def _head_edge() -> Tuple[float, ...]:
     return tuple(sum(reach[(k + d) % n] * w for d, w in ((-2, 0.1), (-1, 0.2), (0, 0.4), (1, 0.2), (2, 0.1))) for k in range(n))
 
 
-@functools.lru_cache(maxsize=1)
-def _aura_roots() -> Tuple[Tuple[Point, Point], ...]:
-    """Where the tongues stand on the head's edge, evenly along it, and the
-    way the edge faces there."""
+def _hull_reach(ring: List[Point]) -> List[float]:
+    """How far the convex hull of ``ring`` reaches in each of its directions
+    from the middle."""
+    def cross(o: Point, a: Point, b: Point) -> float:
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    hull: List[Point] = []
+    for half in (sorted(ring), sorted(ring, reverse=True)):
+        chain: List[Point] = []
+        for p in half:
+            while len(chain) > 1 and cross(chain[-2], chain[-1], p) <= 0.0:
+                chain.pop()
+            chain.append(p)
+        hull += chain[:-1]
+    out = []
+    for k in range(len(ring)):
+        dx, dy = math.cos(math.tau * k / len(ring)), math.sin(math.tau * k / len(ring))
+        far = 0.0
+        for a, b in zip(hull, hull[1:] + hull[:1]):
+            sx, sy = b[0] - a[0], b[1] - a[1]
+            across = dx * sy - dy * sx
+            if abs(across) > 1e-9 and -1e-6 <= (a[0] * dy - a[1] * dx) / across <= 1.0 + 1e-6:
+                far = max(far, (a[0] * sy - a[1] * sx) / across)
+        out.append(far)
+    return out
+
+
+@functools.lru_cache(maxsize=8)
+def _aura_roots(loose: float, off: float) -> Tuple[Tuple[Point, Point], ...]:
+    """Where the tongues stand round the head, evenly along the line they
+    stand on, and the way it faces there. ``loose``, ``off``: as
+    `AURA_LOOSE` and `AURA_OFF`."""
+    way = [(math.cos(math.tau * k / EDGE_STEPS), math.sin(math.tau * k / EDGE_STEPS)) for k in range(EDGE_STEPS)]
     edge = _head_edge()
-    ring = [(r * math.cos(math.tau * k / EDGE_STEPS), r * math.sin(math.tau * k / EDGE_STEPS)) for k, r in enumerate(edge)]
+    across = _hull_reach([(r * x, r * y) for r, (x, y) in zip(edge, way)])
+    ring = [((r + (h - r) * loose + off) * x, (r + (h - r) * loose + off) * y) for r, h, (x, y) in zip(edge, across, way)]
     along = [0.0]
     for a, b in zip(ring, ring[1:] + ring[:1]):
         along.append(along[-1] + math.dist(a, b))
@@ -765,14 +800,15 @@ def _aura(i: int, n: int, colours: Tuple[Tuple[int, int, int], ...], size: float
     ``n`` frames: the tongues grow and shrink and are where they were at frame
     0 at frame n."""
     phase = math.tau * (i % n) / n
-    roots = _aura_roots()
 
     def outline(depth: float) -> List[Point]:
         pts: List[Point] = []
+        # Its heart is nearer the head than its edge.
+        roots = _aura_roots(AURA_LOOSE * (0.45 + 0.55 * depth), AURA_OFF * depth)
         for k, (root, face) in enumerate(roots):
             up = max(0.0, -face[1])
             flick = 0.78 + 0.26 * math.sin(2.0 * phase + k * 1.9) + 0.14 * math.sin(3.0 * phase - k * 2.3)
-            tall = (15.0 + 33.0 * up) * size * depth * flick * (1.3, 0.8, 1.0)[k % 3]
+            tall = (15.0 + 27.0 * up) * size * depth * flick * (1.3, 0.8, 1.0)[k % 3]
             sway = (3.0 + 0.16 * tall) * math.sin(phase + k * 1.3)
             half = 6.5
             # Along the edge, clockwise.
