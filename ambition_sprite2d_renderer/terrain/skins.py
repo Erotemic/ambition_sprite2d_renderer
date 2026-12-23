@@ -236,6 +236,8 @@ SKINS: tuple[Skin, ...] = (
     Skin("frontier_siding", "rock", (150, 104, 76), (72, 46, 34), (198, 152, 112), (240, 210, 150), "packed_earth", (204, 162, 116), "lip", "plank_walk"),
     Skin("frontier_rails", "deckplate", (92, 74, 66), (38, 30, 28), (144, 120, 104), (214, 160, 80), "hazard", (110, 92, 82), "bolts", "catwalk"),
     Skin("frontier_works", "rock", (64, 58, 60), (26, 24, 26), (108, 98, 98), (255, 150, 70), "packed_earth", (120, 112, 108), "pipes", "catwalk"),
+    # The dunes east of the capital: drifted sand in slanted beds.
+    Skin("frontier_dunes", "drift_sand", (206, 160, 108), (142, 98, 64), (236, 200, 148), (240, 206, 150), "sand", (240, 208, 154), "lip", "plank_walk"),
     # The Workshop Deeps: bricks fired in a kiln, a few of them glazed and
     # some scorched, under a plate of copper; a workbench is the platform.
     Skin("art_forge", "fired", (112, 54, 40), (40, 18, 14), (146, 80, 56), (255, 140, 50), "copper", (204, 116, 66), "bolts", "bench"),
@@ -1473,6 +1475,26 @@ def fill(skin: Skin) -> Image.Image:
         shells = [(rng.uniform(0, 64), rng.uniform(0, 64)) for _ in range(10)]
         tile.put(tile.mask(lambda p, dx, dy: [_dot(p, dx, dy, x, y, 0.7) for x, y in shells]), skin.light, 0.7)
         tile.put(tile.mask(lambda p, dx, dy: [_dot(p, dx, dy, x + 0.15, y + 0.1, 0.28) for x, y in shells]), skin.dark, 0.6)
+    elif skin.material == "drift_sand":
+        # A dune, cut through: loose sand that the wind laid down in sets of
+        # thin slanted beds. Each set cut the top off the one below it, and
+        # its beds slant the other way or less steeply.
+        tile.put(np.ones_like(tile.alpha), skin.base)
+        tile.tone((tile.noise(6, 4, 3) - 0.5) * 0.12)
+        for top, height, beds, slant in ((0.0, 23.0, 4, 1.7), (23.0, 15.0, 3, -1.1), (38.0, 26.0, 5, 2.1)):
+            edge = top + 1.6 * np.sin(tile.x * 2.0 * math.pi / 64.0 + top)
+            foot = (top + height) % 64.0 + 1.6 * np.sin(tile.x * 2.0 * math.pi / 64.0 + (top + height) % 64.0)
+            foot = foot + (64.0 if top + height >= 64.0 else 0.0)
+            down = np.where(tile.y < edge, tile.y + 64.0, tile.y) - edge if top == 0.0 else tile.y - edge
+            inside = ((down >= 0.0) & (down < foot - edge)).astype(np.float32)
+            k = np.clip(down / height, 0.0, 1.0)
+            bed = (tile.x * beds / 64.0 + slant * (1.0 - (1.0 - k) ** 1.7)) % 1.0
+            tile.put(inside * np.clip(1.0 - np.abs(bed - 0.5) / 0.32, 0.0, 1.0), skin.light, 0.30)
+            tile.put(inside * np.clip(1.0 - bed / 0.12, 0.0, 1.0), skin.dark, 0.26)
+            tile.put(inside * np.clip(1.0 - down / 0.7, 0.0, 1.0), skin.dark, 0.34)
+        grains = [(rng.uniform(0, 64), rng.uniform(0, 64), rng.uniform(0.18, 0.42)) for _ in range(130)]
+        tile.put(tile.mask(lambda p, dx, dy: [_dot(p, dx, dy, x, y, r) for x, y, r in grains[::2]]), skin.dark, 0.40)
+        tile.put(tile.mask(lambda p, dx, dy: [_dot(p, dx, dy, x, y, r) for x, y, r in grains[1::2]]), skin.light, 0.70)
     elif skin.material == "drystone":
         # A wall of stones laid dry, with no mortar, as the terraces of the
         # highlands: each stone of its own shape and tone, fitted close,
