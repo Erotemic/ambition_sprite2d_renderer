@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="512px" height="512px" viewBox="0 0 512 512">
+<!-- Ambition 1dadefd72 / alice / walk 0 -->
+<polygon points="240,380 264,380 253.6,415.2 248,439.2 216,439.2 234.4,415.2" fill="rgb(34,32,42)" stroke="rgb(16,20,26)" stroke-width="1"/>
+<polygon points="260,437.2 262.071,437.473 264,438.272 265.657,439.543 266.928,441.2 267.727,443.129 268,445.2 268,455.2 267.727,457.271 266.928,459.2 265.657,460.857 264,462.128 262.071,462.927 260,463.2 218,463.2 215.929,462.927 214,462.128 212.343,460.857 211.072,459.2 210.273,457.271 210,455.2 210,445.2 210.273,443.129 211.072,441.2 212.343,439.543 214,438.272 215.929,437.473 218,437.2" fill="rgb(42,31,20)" stroke="rgb(16,20,26)" stroke-width="4"/>
+<polygon points="210,437.2 268,437.2 268,445.2 210,445.2" fill="rgb(90,63,34)" stroke="rgb(16,20,26)" stroke-width="2"/>
+<polygon points="248,380 272,380 277.6,415.2 296,439.2 264,439.2 258.4,415.2" fill="rgb(59,53,64)" stroke="rgb(16,20,26)" stroke-width="1"/>
+<polygon points="308,437.2 310.071,437.473 312,438.272 313.657,439.543 314.928,441.2 315.727,443.129 316,445.2 316,455.2 315.727,457.271 314.928,459.2 313.657,460.857 312,462.128 310.071,462.927 308,463.2 266,463.2 263.929,462.927 262,462.128 260.343,460.857 259.072,459.2 258.273,457.271 258,455.2 258,445.2 258.273,443.129 259.072,441.2 260.343,439.543 262,438.272 263.929,437.473 266,437.2" fill="rgb(42,31,20)" stroke="rgb(16,20,26)" stroke-width="4"/>
+<polygon points="258,437.2 316,437.2 316,445.2 258,445.2" fill="rgb(90,63,34)" stroke="rgb(16,20,26)" stroke-width="2"/>
+<polygon points="240.16,308 282.4,308 302.08,380 217.6,380" fill="rgb(15,58,71)" stroke="rgb(16,20,26)" stroke-width="1"/>
+<polyline points="217.6,378 302.08,378" fill="none" stroke="rgb(27,94,110)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="238.72,224 290.56,224 284.16,312 236.64,312" fill="rgb(27,94,110)" stroke="rgb(16,20,26)" stroke-width="1"/>
+<ellipse cx="273.6" cy="256" rx="2.4" ry="2.4" fill="rgb(208,138,58)" stroke="rgb(16,20,26)" stroke-width="2"/>
+<polygon points="265.6,224 288.64,224 265.6,244" fill="rgb(15,58,71)" stroke="rgb(16,20,26)" stroke-width="1"/>
+<polygon points="276,208 278.071,208.273 280,209.072 281.657,210.343 282.928,212 283.727,213.929 284,216 284,224 283.727,226.071 282.928,228 281.657,229.657 280,230.928 278.071,231.727 276,232 244,232 241.929,231.727 240,230.928 238.343,229.657 237.072,228 236.273,226.071 236,224 236,216 236.273,213.929 237.072,212 238.343,210.343 240,209.072 241.929,208.273 244,208" fill="rgb(240,234,210)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<polygon points="268,228 284,228 296.8,340 279.2,340" fill="rgb(240,234,210)" stroke="rgb(16,20,26)" stroke-width="1"/>
+<polyline points="282,338 282,352" fill="none" stroke="rgb(168,156,122)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="288,338 288,352" fill="none" stroke="rgb(168,156,122)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="294,338 294,352" fill="none" stroke="rgb(168,156,122)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="250.72,232 230,324" fill="none" stroke="rgb(15,58,71)" stroke-width="19" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="230" cy="336" rx="6" ry="5.2" fill="rgb(229,197,166)" stroke="rgb(16,20,26)" stroke-width="2"/>
+<polyline points="280.64,232 292,324" fill="none" stroke="rgb(27,94,110)" stroke-width="19" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="292" cy="336" rx="6.8" ry="6" fill="rgb(229,197,166)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<polygon points="265.2,207.2 282.8,207.2 280.1,230 255.9,230" fill="rgb(229,197,166)" stroke="rgb(16,20,26)" stroke-width="1"/>
+<polyline points="266.96,209.2 257.836,224" fill="none" stroke="rgb(179,147,111)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="236.72,110.4 277.2,106 286.4,117 271.68,143.4 249.6,172 225.68,194 214.64,255.1 236.72,271.7 251.44,249.5 258.8,194 234.88,172 225.68,150" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="1"/>
+<polygon points="242.24,110.4 291.92,119.2 297.44,145.6 308.48,158.8 297.44,169.8 301.12,183 293.76,191.8 271.68,196.2 240.4,183 234.88,150" fill="rgb(229,197,166)" stroke="rgb(16,20,26)" stroke-width="1"/>
+<polygon points="244.08,112.6 290.08,121.4 282.72,132.4 251.44,128" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="1"/>
+<ellipse cx="284.56" cy="156.6" rx="3.6" ry="2.6" fill="rgb(248,242,224)" stroke="rgb(16,20,26)" stroke-width="2"/>
+<ellipse cx="285.36" cy="156.6" rx="2" ry="2.4" fill="rgb(15,58,71)"/>
+<ellipse cx="285.36" cy="156.6" rx="1.2" ry="1.8" fill="rgb(16,20,26)"/>
+<polyline points="290.16,152.6 291.36,149.4" fill="none" stroke="rgb(16,20,26)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="297.44,185.2 302.96,185.2" fill="none" stroke="rgb(16,20,26)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="282.72" cy="213" rx="8.4" ry="6" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<ellipse cx="281.387" cy="233" rx="7.867" ry="6" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<ellipse cx="280.053" cy="253" rx="7.333" ry="6" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<ellipse cx="278.72" cy="273" rx="6.8" ry="6" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<ellipse cx="277.387" cy="293" rx="6.267" ry="6" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<ellipse cx="276.053" cy="313" rx="5.733" ry="6" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<ellipse cx="274.72" cy="333" rx="5.2" ry="6" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<ellipse cx="273.387" cy="353" rx="4.667" ry="6" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<ellipse cx="272.053" cy="373" rx="4.133" ry="6" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<ellipse cx="270.72" cy="393" rx="3.6" ry="6" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="3"/>
+<polygon points="271.12,403 272.052,403.123 272.92,403.482 273.666,404.054 274.238,404.8 274.597,405.668 274.72,406.6 274.72,410.6 274.597,411.532 274.238,412.4 273.666,413.146 272.92,413.718 272.052,414.077 271.12,414.2 262.32,414.2 261.388,414.077 260.52,413.718 259.774,413.146 259.202,412.4 258.843,411.532 258.72,410.6 258.72,406.6 258.843,405.668 259.202,404.8 259.774,404.054 260.52,403.482 261.388,403.123 262.32,403" fill="rgb(201,122,74)" stroke="rgb(16,20,26)" stroke-width="2"/>
+</svg>
