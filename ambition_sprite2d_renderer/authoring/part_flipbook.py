@@ -36,6 +36,7 @@ import time
 import zlib
 from collections import OrderedDict
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Collection, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
@@ -49,7 +50,15 @@ from .rig import smoothstep
 #: Version of the published ``<target>_parts.ron`` schema. 2 added the track
 #: table (each draw's identity across frames) and the per-clip tween policy. 3
 #: added the placement rule, a draw's opacity and a frame's opacity.
-PART_FLIPBOOK_SCHEMA_VERSION = 9
+PART_FLIPBOOK_SCHEMA_VERSION = 10
+
+#: The tracks whose recorded geometry the game reads: `LANDMARK_TRACKS` and
+#: `BOX_TRACKS` of `ambition_sprite_sheet::character::landmarks_published`.
+#: A table is published with the geometry of these tracks only.
+GAME_GEOMETRY_TRACKS = frozenset({
+    "near_hand", "front_hand", "right_hand", "far_hand", "back_hand", "left_hand", "head",
+    "near_foot", "front_foot", "far_foot", "back_foot", "shield", "visor_fill",
+})
 
 #: How a flipbook's draws land (``PartFlipbook.placement``).
 PLACEMENT_SNAPPED = "snapped"
@@ -159,11 +168,23 @@ class PartFlipbook:
     row_looping: Dict[str, bool] = field(default_factory=dict)
     #: Set for a look: how its few parts change the base table (`part_look`).
     over: Optional["LookOver"] = None
+    #: Set for a character that draws from a shared table (`part_wardrobe`).
+    worn: Optional["Worn"] = None
 
     def hierarchy_tracks(self):
         from .part_hierarchy import mounted_tracks
 
         return set(self.track_parents) | set(self.track_parents.values()) | mounted_tracks(self.clips)
+
+    def tint_tracks(self, tints: Mapping[str, Tuple[float, float, float]]) -> None:
+        """Multiply the colour of each track's draws by ``tints``. The tracks
+        ``part`` and ``part~mirror`` are one part."""
+        for _duration, frames in self.clips.values():
+            for frame in frames:
+                for draw in frame:
+                    tint = tints.get(draw.track.split("~", 1)[0])
+                    if tint is not None:
+                        draw.tint = tuple(round(a * b, 4) for a, b in zip(draw.tint, tint))
 
     def tweened_pose_parts(self):
         if not self.pose_tracks:
@@ -229,7 +250,7 @@ class PartFlipbook:
                     self.parts.append(PartRaster(name, self.pages[page].crop((x, y, x + w, y + h)), pivot))
 
     def to_ron(self) -> str:
-        assert self.rects, "pack() before to_ron()"
+        assert self.rects or not self.parts, "pack() before to_ron()"
         texel_scale = self.texel_scale
 
         def num(value: float) -> str:
@@ -251,15 +272,20 @@ class PartFlipbook:
                         tracks.append(d.track)
         track_index = {name: index for index, name in enumerate(tracks)}
         from .part_hierarchy import mounted_tracks, validate_hierarchy
-        validate_hierarchy(self.track_parents, self.clips)
-        validate_pose_tracks(self.pose_tracks, self.clips, tracks)
+        if self.worn is None:
+            validate_hierarchy(self.track_parents, self.clips)
+            validate_pose_tracks(self.pose_tracks, self.clips, tracks)
         schema = 6 if self.pose_tracks else (5 if self.track_parents else 4)
         if TWEEN_SMOOTH_POSE in self.tweens.values():
             schema = 7
         if mounted_tracks(self.clips):
             schema = 8
         if self.over is not None:
-            schema = PART_FLIPBOOK_SCHEMA_VERSION
+            schema = 9
+        if self.worn is not None:
+            schema = 10
+            tracks += [entry.track for entry in self.worn.tracks if entry.track not in tracks]
+            track_index = {name: index for index, name in enumerate(tracks)}
         lines = [
             "(",
             f"    schema_version: {schema},",
@@ -296,9 +322,14 @@ class PartFlipbook:
                 for row, frames in self.over.after.items())
             lines.append(f'    over: (base: "{self.over.base}", without: {listed(self.over.without)}, '
                          f"anchors: {listed(anchors)}, after: {{{rows}}}),")
-        if self.track_geometry:
+        if self.worn is not None:
+            from .part_wardrobe import worn_ron
+            lines.append(worn_ron(self.worn, track_index, num, logical))
+        geometry = {row: read for row, tracks in self.track_geometry.items()
+                    if (read := {track: tracks[track] for track in tracks if track in GAME_GEOMETRY_TRACKS})}
+        if geometry:
             rows = []
-            for row, tracks in self.track_geometry.items():
+            for row, tracks in geometry.items():
                 entries = []
                 for track, frames in tracks.items():
                     values = ["None" if g is None else
@@ -443,7 +474,8 @@ class PartFlipbook:
                 for draw in frame:
                     part, track = draw["part"], draw.get("track")
                     parent = draw.get("parent")
-                    if not 0 <= part < len(parts):
+                    # The draws of a worn table number the joined parts.
+                    if part < 0 or (part >= len(parts) and table.get("worn") is None):
                         raise ValueError(f"{row} has invalid part index {part}")
                     if track is not None and not 0 <= track < len(tracks):
                         raise ValueError(f"{row} has invalid track index {track}")
@@ -464,11 +496,16 @@ class PartFlipbook:
                 frames.append(draws)
             clips[row] = (clip["frame_duration_s"], frames)
         track_parents = table.get("track_parents", {})
-        validate_hierarchy(track_parents, clips)
         names = table.get("pose_tracks", [])
         if names and table.get("schema_version", 0) < 6:
             raise ValueError("pose_tracks requires part schema 6")
-        validate_pose_tracks(names, clips, tracks)
+        worn = table.get("worn")
+        if worn is None:
+            validate_hierarchy(track_parents, clips)
+            validate_pose_tracks(names, clips, tracks)
+        else:
+            from .part_wardrobe import read_worn
+            worn = read_worn(worn, tracks, texel_scale)
         over = table.get("over")
         if over is not None:
             anchors = over.get("anchors", [])
@@ -477,6 +514,7 @@ class PartFlipbook:
                 for row, frames in over.get("after", {}).items()})
         return cls(
             over=over,
+            worn=worn,
             target=table["target"],
             frame_size=tuple(round(side) for side in in_texels(table["frame_size"])),
             feet=in_texels(table["feet_pixel"]),
@@ -1854,6 +1892,21 @@ def fixed_pose_landmark(flipbook, row, name, point, transform):
     return {row: [{name: at} for _ in flipbook.clips[row][1]]}
 
 
+_PARTS_APART: ContextVar[bool] = ContextVar("parts_apart", default=False)
+
+
+@contextmanager
+def parts_apart():
+    """Record each rig part as its own track. Parts that move together are not
+    joined into one picture, so each can have a tint, and another character can
+    draw it. The draw budget is then ``REALIZE_CEILING_DRAWS``."""
+    token = _PARTS_APART.set(True)
+    try:
+        yield
+    finally:
+        _PARTS_APART.reset(token)
+
+
 def publish_rig_flipbook(
     target: str,
     rows: Sequence[Tuple[str, int, int]],
@@ -2166,7 +2219,11 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
             return out
 
         recorded = recorded_row(False)
-        if any(len(ops) > REALIZE_MAX_DRAWS for _frame, ops in recorded):
+        most = max((len(ops) for _frame, ops in recorded), default=0)
+        if _PARTS_APART.get():
+            if most > REALIZE_CEILING_DRAWS:
+                raise ValueError(f"{target} {row}: {most} draws in a frame > {REALIZE_CEILING_DRAWS}, and its parts must stay apart")
+        elif most > REALIZE_MAX_DRAWS:
             original_geometry = []
             if geometry_tracks and "~" not in row:
                 original_geometry = [_recorded_part_geometry(ops, feet, geometry_tracks) for _, ops in recorded]
@@ -2341,7 +2398,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     # GREW (166k -> 176k texels, 2026-10-04).
     for step, name in ((_share_transformed_parts, "transform sharing"), (_merge_rigid_neighbours, "rigid merge"),
                        (_share_transformed_parts, "transform sharing")):
-        if step is _merge_rigid_neighbours and not rigid_merge:
+        if step is _merge_rigid_neighbours and (not rigid_merge or _PARTS_APART.get()):
             continue
         started = time.monotonic()
         changed = step(flipbook)

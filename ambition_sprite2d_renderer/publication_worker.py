@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-from . import artifacts, performance
+from . import artifacts, performance, wardrobes
 from .publication_policy import policy, target_policy
 from .publication_store import TIERS, copy_digest, identity, relative, write_json
 
@@ -27,7 +27,9 @@ def worker_spec(target, snapshot: Path, work: Path, repo: Path) -> dict:
     return {"target": target_spec(target, snapshot, repo), "root": str(snapshot), "work": str(work),
             "static_prop": policy()["static_props"].get(target.name),
             "tiers": getattr(target, "publication_tiers", list(TIERS)),
-            "output_root": getattr(target, "publication_root", "sprites")}
+            "output_root": getattr(target, "publication_root", "sprites"),
+            # Found here: a worker that listed the residents would depend on all of them.
+            "wardrobe_member": any(target.name in names for names in wardrobes.members().values())}
 
 
 def worker_recipe(result, original, chain, name, spec):
@@ -190,6 +192,11 @@ def _render_products(spec: dict, work: Path) -> tuple[dict, dict | None]:
         if not canonical.is_file():
             raise ValueError(f"Missing static prop product: {canonical}")
         files[f"{TIERS['full']}/props/{spec['static_prop']}.png"] = [str(canonical), "runtime", "full"]
+    if spec.get("wardrobe_member"):
+        # The wardrobe stage publishes the part table of this character.
+        for logical, row in files.items():
+            if wardrobes.is_member_table(logical, target.name):
+                row[1] = wardrobes.MEMBER_ROLE
     runtime_sources = {Path(row[0]).resolve() for row in files.values()}
     for path in rendered.rglob("*"):
         if path.is_file() and path.resolve() not in runtime_sources:

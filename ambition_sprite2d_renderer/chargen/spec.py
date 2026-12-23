@@ -163,6 +163,10 @@ class Body:
     belly: float = 0.0
     #: Mythic walrus: size of a blueberry blossom calyx on the exposed belly.
     berry_calyx: float = 0.0
+    #: Keep the neck and the trunk where a head of the ordinary length puts
+    #: them. A long jaw then makes the figure taller, not the trunk shorter,
+    #: and characters on one body keep one skeleton.
+    hold_trunk: bool = False
     bust: float = 0.0
     #: Optional lower, fuller chest geometry; classic keeps older art stable.
     bust_profile: str = "classic"
@@ -755,6 +759,7 @@ HEAD_KNOB_DEFAULTS: Dict[str, Any] = {f.name: f.default for f in fields(Head) if
 #: Fields added after the first records: a record writes one only when it is
 #: not at its default, so an older record (and its SVG) stays as it was.
 OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
+    ("body", "hold_trunk"): False,
     ("body", "bust_profile"): "classic",
     ("body", "bust_height"): 0.29,
     ("body", "bust_width"): 1.0,

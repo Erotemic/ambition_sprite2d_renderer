@@ -219,7 +219,7 @@ def test_published_blend_keeps_assembly_mounts_and_joined_geometry(tmp_path, mon
     assert book.realize == "parts" and not book.baked_clips
     assert book.track_parents["near_arm_tip0"] == "near_arm_finger0"
     assert book.track_parents["hat_brim_-1"] == "head"
-    assert all(sample is not None for sample in book.track_geometry["transform"]["front_boot"])
+    assert all("front_boot" not in tracks for tracks in book.track_geometry.values()), "the game reads no boot"
     links = [
         ("neck_link", "head", 43.),
         ("pilot_upper", "pilot_lower", T.PILOT_LINK),

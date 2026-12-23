@@ -461,7 +461,7 @@ def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, gr
                     frame_bottom_padding: int = 0, clips=None, rows: Optional[Sequence[str]] = None,
                     clips_by_view: Optional[Mapping[str, Collection[str]]] = None,
                     library: Optional[Mapping[str, Clip]] = None, include_mirror: bool = True,
-                    mirror_clips=None) -> CharacterFiles:
+                    mirror_clips=None, draw=None) -> CharacterFiles:
     """``<out>/<slug>.chargen.json``, ``<slug>.svg`` and, when ``rigs``, one
     ``<slug>_<view>.rig.json`` per view (item clips posed for ``grip``); for
     a one-sided character, the mirrored figure's SVG and rigs too.
@@ -471,7 +471,9 @@ def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, gr
     Pass ``library`` if the caller already built the motion library.
     ``mirror_clips`` explicitly requests mirrored art and independently
     compiled clips for a handed target (rather than copying the right clips).
+    ``draw`` draws the views in place of ``draw_views`` (``dye.Dyer``).
     """
+    draw = draw or draw_views
     if frame_bottom_padding < 0:
         raise ValueError("frame_bottom_padding cannot be negative")
     out_dir = Path(out_dir)
@@ -482,14 +484,14 @@ def write_character(spec: CharacterSpec, out_dir: Path, *, rigs: bool = True, gr
     selected = clips_by_view is not None
     views = [view for view in VIEWS if clips_by_view is None or view.key in clips_by_view]
     width = CELL_W * len(VIEWS) if selected else 0.0
-    drawn = draw_views(spec, views, keep_cells=selected)
+    drawn = draw(spec, views, keep_cells=selected)
     svg_path.write_text(character_svg(spec, drawn=drawn, min_width=width), encoding="utf8")
     rig_paths = build_rigs(spec, svg_path, out_dir, grip=grip, clips=clips, frame_bottom_padding=frame_bottom_padding,
                            rows=rows, drawn=drawn, clips_by_view=clips_by_view, library=library) if rigs else {}
     mirrored: Dict[str, Path] = {}
     if include_mirror and (one_sided(spec) or mirror_clips is not None):
         views = mirrored_views(views)
-        drawn = draw_views(spec, views, keep_cells=selected)
+        drawn = draw(spec, views, keep_cells=selected)
         mirrored_svg = out_dir / f"{name}.mirrored.svg"
         mirrored_svg.write_text(character_svg(spec, views, drawn=drawn, min_width=width), encoding="utf8")
         if rigs:

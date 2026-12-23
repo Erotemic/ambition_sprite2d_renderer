@@ -8,6 +8,7 @@ of the full raster. Keep the simulation in world units.
 from __future__ import annotations
 
 import math
+from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 from typing import Tuple
@@ -66,6 +67,12 @@ def _standing_heights(versions: tuple[tuple[Path, int], ...], encounters) -> dic
     return heights
 
 
+#: ``(pixels, height)`` of the body that a character shares, or None. The
+#: characters on one body have different heights in the game and different hats,
+#: but they can share a texture only if it has one size.
+shared_body: ContextVar[tuple[float, float] | None] = ContextVar("shared_body", default=None)
+
+
 def body_height(metrics: dict) -> float:
     """Use the body extent that the runtime uses for the idle pose."""
     if parts := metrics.get("body_pixel_parts"):
@@ -97,6 +104,7 @@ def size_parts(logical, pixels, height, render):
     from . import rigdoc
     from .part_flipbook import PLACEMENT_CONTINUOUS, changed_tracks, track_geometry
 
+    pixels, height = shared_body.get() or (pixels, height)
     detail = part_density(pixels, height)
     book = logical
     if detail > 1 and logical.placement == PLACEMENT_CONTINUOUS:
@@ -116,6 +124,23 @@ def size_parts(logical, pixels, height, render):
     return book
 
 
+#: On a shared body, a texture is reduced by a multiple of 1/STEPS, and its
+#: sides are first made a multiple of STEPS. The draw scale is then exact, and
+#: does not depend on the size of the picture: two garments can share a movement.
+STEPS = 8
+
+
+def _whole_steps(part):
+    """``part`` with clear pixels at its right and lower edges, to whole steps."""
+    from PIL import Image
+
+    size = tuple(-(-side // STEPS) * STEPS for side in part.image.size)
+    if size != part.image.size:
+        image = Image.new("RGBA", size, (0, 0, 0, 0))
+        image.paste(part.image, (0, 0))
+        part.image = image
+
+
 def _limit_rasters(book, ratio):
     """Use the largest draw of each part. Keep a common scale on both axes."""
     from dataclasses import replace
@@ -131,6 +156,11 @@ def _limit_rasters(book, ratio):
         factor = ratio * scale
         if not 0 < factor < 1:
             continue
+        if shared_body.get() is not None:
+            factor = math.ceil(factor * STEPS) / STEPS
+            if factor == 1:
+                continue
+            _whole_steps(part)
         size = tuple(math.ceil(side * factor) for side in part.image.size)
         if size == part.image.size:
             continue
