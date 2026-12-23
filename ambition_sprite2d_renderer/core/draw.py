@@ -265,7 +265,11 @@ class _BlendingDraw:
         if translucent:
             layer, d = overlay_draw(self._img)
             getattr(d, name)(*args, **kwargs)
-            self._img.alpha_composite(layer)
+            # A transparent source pixel leaves its destination as it is, so
+            # only the shape's own bounds can change.
+            bounds = layer.getbbox()
+            if bounds is not None:
+                self._img.alpha_composite(layer, bounds[:2], bounds)
         else:
             getattr(self._draw, name)(*args, **kwargs)
         if SHAPE_RECORDER is not None:
