@@ -41,7 +41,7 @@ TARGET_NAME = "bossofthegame_boss"
 #: without this he sank into the stage.
 PLANTED = ("getup", *(f"stage_{row}" for row in (
     "shred", "slide_tell", "knee_slide", "type_rage", "amp_smash", "stagger_fall", "sit_slump", "sit_talk", "sit_rise",
-    "leap_ready", "leap_land")))
+    "leap_ready", "leap_land", "stroll")))
 _FIGHTER = _Director("director_boss", planted_rows=PLANTED)
 
 #: Each boss slot and the Director's clip that plays it. He counts the band
@@ -67,7 +67,7 @@ BOSS_ROWS = (
     ("mic_call", "mic_call"),
     ("mic_encore", "mic_encore"),
     ("getup", "getup"),
-    ("walk", "walk"),
+    ("walk", "stage_stroll"),
     # His show, and how it goes wrong (`devtools/boss_stage_keys.py`).
     ("shred", "stage_shred"),
     ("slide_tell", "stage_slide_tell"),
