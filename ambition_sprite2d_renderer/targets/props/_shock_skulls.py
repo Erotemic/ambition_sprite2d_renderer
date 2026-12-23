@@ -23,6 +23,7 @@ BEAKS = {
     "pigeon": ((7, -5), (13, -4), (22, 2), (11, 4), (6, 3)),
     "finch": ((6, -6), (15, -4), (22, 1), (12, 7), (6, 4)),
     "owl": ((7, -6), (18, -4), (22, 1), (20, 8), (15, 4), (7, 3)),
+    "goose": ((6, -8), (13, -5), (24, -1), (25, 3), (15, 5), (6, 4)),
 }
 
 
@@ -165,6 +166,23 @@ def _muzzled(pen, species, p):
             poly([(x - 1, y), (x + 1, y), (x, y + length)], p.light, p.ink, 0.72)
 
 
+def _walrus(pen, species, p):
+    """A deep, blunt skull with two long tusks from the upper jaw."""
+    poly, line, disk = pen.poly, pen.line, pen.disk
+    poly([(-12, 2), (-9, 10), (0, 13), (11, 12), (12, 8), (0, 8), (-6, 3)], p.shade, p.ink, 1.1)
+    poly([(-16, -4), (-15, -12), (-9, -17), (1, -17), (8, -12), (14, -9), (19, -4),
+          (19, 4), (13, 8), (3, 8), (-7, 9), (-14, 4)], p.bone, p.ink, 1.3)
+    poly([(-16, -4), (-11, -1), (-6, 5), (-7, 9), (-14, 4)], p.shade)
+    disk(1, -7, 4.6, p.cavity)
+    poly([(13, -7), (17, -4), (16, -1), (12, -3)], p.cavity)
+    for x in (9, 15):
+        tusk = [(x, 4), (x + 1, 11), (x, 18), (x - 2, 23)]
+        line(tusk, p.ink, 4.6)
+        line(tusk, p.bone, 3.0)
+        line(tusk[1:], p.light, 1.0)
+    line([(-10, -13), (-4, -15), (2, -14)], p.light, 1.4)
+
+
 #: The skull each chargen head species flashes. ⛔ A species registered in
 #: ``chargen`` needs a row here: ``shock_bones`` publishes one skull cell per
 #: species and the game refuses a sheet missing one
@@ -175,6 +193,7 @@ SKULLS = {
     "cephalopod": _cephalopod,
     "elephant": _elephant,
     "tortoise": _tortoise,
+    "walrus": _walrus,
     **{species: _beaked for species in BEAKS},
     **{species: _muzzled for species in MUZZLES},
 }

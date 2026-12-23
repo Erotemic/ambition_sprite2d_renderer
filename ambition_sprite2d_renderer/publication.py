@@ -806,7 +806,19 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
         performance.event("coordinator.atlases", started)
     if hashes is not None:
         started = time.monotonic()
-        replacements.update(wardrobes.build(store, candidate, sources, chain, mode=mode, state_of=recipe_state, hashes=hashes))
+        shared, unshared = wardrobes.build(store, candidate, sources, chain, mode=mode, state_of=recipe_state, hashes=hashes)
+        replacements.update(shared)
+        for wardrobe, error in unshared.items():
+            failures.append(error)
+            print(f"art: FAILED wardrobe {wardrobe}: {error}", file=sys.stderr, flush=True)
+            # A member has no part table without its wardrobe, so its new
+            # bundle is not published.
+            unit = "wardrobe:" + wardrobe
+            if unit in selected["bundles"]:
+                replacements[unit] = selected["bundles"][unit]
+            for name in wardrobes.members()[wardrobe]:
+                replacements.pop("target:" + name, None)
+                failed_names.add(name)
         performance.event("coordinator.wardrobes", started)
         hashes.save()
     if not publish:
