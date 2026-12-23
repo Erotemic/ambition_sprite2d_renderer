@@ -1,0 +1,127 @@
+"""Publish the part tables that characters on one body share.
+
+A resident file names its body in ``game.wardrobe`` (``data/wardrobes.yaml``).
+The bundle of such a character holds its full part table as a ``member``: it
+is kept, and not published. This stage reads those tables and publishes, for
+each wardrobe, the shared table ``wardrobe_<name>`` and the small table of each
+character (``authoring/part_wardrobe.py``), in every quality tier.
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+import sys
+import tempfile
+from collections import defaultdict
+from pathlib import Path
+
+from .publication_store import TIERS, digest
+
+RESIDENTS = Path(__file__).with_name("data") / "townsfolk"
+#: The role of a bundle member that only this stage reads.
+MEMBER_ROLE = "member"
+#: The code that decides what a wardrobe holds.
+CODE = ("/wardrobes.py", "/authoring/part_wardrobe.py", "/authoring/part_flipbook.py", "/authoring/packer.py",
+        "/authoring/rectangle_layout.py", "/quality.py")
+
+
+def target_name(wardrobe: str) -> str:
+    return f"wardrobe_{wardrobe}"
+
+
+def members(residents: Path = RESIDENTS) -> dict[str, list[str]]:
+    """The targets of each wardrobe."""
+    found = defaultdict(list)
+    for path in sorted(residents.glob("*.chargen.yaml")):
+        text = path.read_text(encoding="utf8")
+        _spec, _, game = text.partition("\ngame:\n")
+        if match := re.search(r"^  wardrobe: *([a-z0-9_]+) *$", game, re.MULTILINE):
+            found[match[1]].append(path.name.removesuffix(".chargen.yaml"))
+    return dict(found)
+
+
+def is_member_table(logical: str, target: str) -> bool:
+    """Whether ``logical`` is the part table of ``target``, or one of its pages."""
+    return re.fullmatch(rf"{re.escape(target)}_parts(_\d+)?\.(ron|png)", Path(logical).name) is not None
+
+
+def build(store, bundles: dict, sources: dict, chain: dict, *, mode, state_of, hashes=None) -> dict:
+    """The bundle of each wardrobe, new or kept. ``state_of`` is
+    ``publication.recipe_state``."""
+    from .publication import stale_scope
+
+    inputs = {name: digest(path) for name, path in sources.items() if name.endswith(CODE)}
+    recipe = {"inputs": inputs, "listings": {}, "toolchain": chain, "quality": True}
+    result = {}
+    for wardrobe, targets in members().items():
+        unit = "wardrobe:" + wardrobe
+        parents = {}
+        for target in targets:
+            key = bundles.get("target:" + target)
+            # A bundle from before the resident had this body publishes its own table.
+            if key and any(row["role"] == MEMBER_ROLE for row in store.bundle(key)["files"].values()):
+                parents["target:" + target] = key
+        if not parents:
+            continue
+        key = bundles.get(unit)
+        if key and store.bundle(key)["parents"] == parents and not store.integrity(key, hashes=hashes):
+            state, reasons = state_of(store.bundle(key)["recipe"], sources, chain)
+            if not mode.includes(state, stale_scope(reasons)):
+                result[unit] = key
+                continue
+        with tempfile.TemporaryDirectory(prefix="ambition-art-wardrobe-") as temporary:
+            files = _products(store, target_name(wardrobe), parents, Path(temporary))
+            result[unit] = store.accept(unit, files, recipe, parents=parents)
+    return result
+
+
+def _products(store, name: str, parents: dict, work: Path) -> dict:
+    from .authoring.part_flipbook import PartFlipbook
+    from .authoring.part_wardrobe import share
+    from .quality import VARIANTS, build_parts_variant
+
+    full = TIERS["full"]
+    tables, folder, sheets = {}, {}, {}
+    for unit, key in parents.items():
+        target = unit.removeprefix("target:")
+        given = work / "given" / target
+        given.mkdir(parents=True)
+        for logical, row in store.bundle(key)["files"].items():
+            source = store.root / "bundles" / key / row["path"]
+            if row["role"] == MEMBER_ROLE:
+                shutil.copyfile(source, given / Path(logical).name)
+                if logical.endswith("_parts.ron"):
+                    folder[target] = Path(logical).parent
+            elif logical.startswith(full + "/") and Path(logical).name == f"{target}_spritesheet.ron":
+                sheets[target] = source
+        tables[target] = PartFlipbook.from_published(given / f"{target}_parts.ron")
+    if len(set(folder.values())) != 1:
+        raise ValueError(f"{name}: its characters are published in different directories: {sorted(map(str, set(folder.values())))}")
+    below = next(iter(folder.values())).relative_to(full)
+
+    if len(tables) > 1:
+        shared, people = share(name, tables)
+        kept = [shared, *people.values()]
+        texels, draws = (100 * sum(map(of, kept)) / sum(map(of, tables.values())) for of in (PartFlipbook.tight_texels, PartFlipbook.draw_count))
+        print(f"art: {name}: {len(people)} characters keep {texels:.0f}% of their texels and {draws:.0f}% of their draws",
+              file=sys.stderr, flush=True)
+        sheets[name] = next(iter(sheets.values()))
+        published = {name: shared, **people}
+    else:
+        published = tables
+    files = {}
+    for target, table in published.items():
+        out = work / "full" / target
+        for path in table.write(out).values():
+            files[(Path(full) / below / path.name).as_posix()] = (path, "runtime", "full")
+        for variant in VARIANTS:
+            tier = {"0_5x": "half", "0_25x": "quarter", "potato": "potato"}[variant.suffix]
+            dest = work / tier / target
+            build_parts_variant(out / f"{target}_parts.ron", dest / f"{target}_parts.ron", variant, sheet_ron=sheets[target])
+            for path in dest.iterdir():
+                files[(Path(TIERS[tier]) / below / path.name).as_posix()] = (path, "runtime", tier)
+    return files
+
+
+__all__ = ["MEMBER_ROLE", "build", "is_member_table", "members", "target_name"]

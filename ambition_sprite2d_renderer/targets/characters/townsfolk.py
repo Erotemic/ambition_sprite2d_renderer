@@ -17,6 +17,11 @@ drawn from its ``base`` and ``seed``) with one more section, ``game``:
 * ``gear`` (optional): things it carries or wears that the generator has
   no slot for, by name (:data:`._townsfolk_gear.GEAR`: a laser sword, a
   wizard's hat), drawn in every view with its body.
+* ``wardrobe`` (optional): the shared body this resident has
+  (``data/wardrobes.yaml``). It gives the body, the style and the defaults of
+  the face and the clothes. The resident is drawn in neutral colours with a
+  tint for each part, and shares its pictures and its motion with every other
+  character on that body (``authoring/part_wardrobe.py``).
 * ``frame_bottom_padding`` (optional): extra rig pixels below the ground line
   for poses that bring the art past the standard frame.
 
@@ -29,6 +34,7 @@ Ninja Village (``village_*``) of the gate network.
 
 from __future__ import annotations
 
+import json
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Dict, Tuple
@@ -52,7 +58,30 @@ SPECS = Path(__file__).resolve().parents[2] / "data" / "townsfolk"
 #: the actor metadata, ``action_set``, ``traits`` and ``jump``; ``concept``
 #: and ``identity_kind`` describe it to the art inspector).
 GAME_FIELDS = frozenset({"character_id", "description", "rows", "extra_rows", "grip", "gear", "head", "frame_bottom_padding",
-                         "action_set", "traits", "jump", "concept", "identity_kind"})
+                         "action_set", "traits", "jump", "concept", "identity_kind", "wardrobe"})
+
+
+#: The shared bodies (``data/wardrobes.yaml``).
+WARDROBES = SPECS.parent / "wardrobes.yaml"
+
+
+def wardrobes() -> Dict[str, dict]:
+    return yaml.safe_load(WARDROBES.read_text(encoding="utf8"))["wardrobes"]
+
+
+def _on_shared_body(data: dict, wardrobe: dict) -> dict:
+    """The recipe ``data`` on the body of ``wardrobe``. The resident's own face,
+    clothes and age stay; its own body does not."""
+    if data["base"] != wardrobe["base"]:
+        raise ValueError(f"{data['name']}: the base {data['base']} is not that of its wardrobe, {wardrobe['base']}")
+    outfit = dict(data.get("outfit") or {})
+    for kind, values in wardrobe.get("cut", {}).items():
+        slot, _, value = kind.partition(":")
+        if outfit.get(slot) == value and f"{slot}_drape" not in outfit:
+            outfit = {**outfit, **values}
+    age = {"age": data["body"]["age"]} if "age" in (data.get("body") or {}) else {}
+    return {**data, "family": wardrobe["family"], "body": {**wardrobe["body"], **age}, "outfit": outfit,
+            "face": {**wardrobe["face"], **(data.get("face") or {})}}
 
 
 def check_game(path: Path, data: dict) -> None:
@@ -93,6 +122,8 @@ def check_game(path: Path, data: dict) -> None:
     problems += [f"game.gear: {name!r} is not one of {', '.join(sorted(GEAR))}" for name in game.get("gear", []) if name not in GEAR]
     if game.get("head") is not None and game["head"] not in HEADS:
         problems.append(f"game.head: {game['head']!r} is not one of {', '.join(sorted(HEADS))}")
+    if game.get("wardrobe") is not None and game["wardrobe"] not in wardrobes():
+        problems.append(f"game.wardrobe: {game['wardrobe']!r} is not one of {', '.join(sorted(wardrobes()))}")
     padding = game.get("frame_bottom_padding", 0)
     if not isinstance(padding, int) or padding < 0:
         problems.append(f"game.frame_bottom_padding: {padding!r} is not a whole number of pixels >= 0")
@@ -105,6 +136,10 @@ def load(path: Path) -> Tuple[CharacterSpec, dict]:
     data = yaml.safe_load(path.read_text(encoding="utf8"))
     check_game(path, data)
     game = data.pop("game")
+    if game.get("wardrobe"):
+        shared = wardrobes()[game["wardrobe"]]
+        data = _on_shared_body(data, shared)
+        game.setdefault("frame_bottom_padding", shared.get("frame_bottom_padding", 0))
     return complete(data), game
 
 
@@ -201,7 +236,7 @@ def _instrument_library(figure, game: dict):
     return library
 
 
-def write_resident(spec: CharacterSpec, game: dict, out_dir: Path):
+def write_resident(spec: CharacterSpec, game: dict, out_dir: Path, *, draw=None):
     """A resident's character files from its whole recipe: its spec drawn
     with its gear, its item clips posed for its grip, its frame padding, and
     only the clips its published rows draw. Publication and a named-target
@@ -213,7 +248,7 @@ def write_resident(spec: CharacterSpec, game: dict, out_dir: Path):
 
     with _resident_rig_options(game) as options:
         library = _instrument_library(build(spec), game) if "workshop_wrench" in game.get("gear", []) or set(publication_rows(game)).intersection(PERFORMANCE_ROWS) else None
-        return write_character(spec, out_dir, rows=publication_rows(game), library=library, **options)
+        return write_character(spec, out_dir, rows=publication_rows(game), library=library, draw=draw, **options)
 
 
 #: The files that turn a resident's recipe into character files, besides
@@ -235,7 +270,10 @@ def _profile_inputs(path: Path) -> list[Path]:
     from ambition_sprite2d_renderer.chargen.face import expression_profile_path
 
     profile = (yaml.safe_load(path.read_text(encoding="utf8")).get("face") or {}).get("expression_profile")
-    return [expression_profile_path(profile)] if profile else []
+    game = yaml.safe_load(path.read_text(encoding="utf8")).get("game") or {}
+    shared = wardrobes()[game["wardrobe"]] if game.get("wardrobe") else {}
+    profile = profile or shared.get("face", {}).get("expression_profile")
+    return ([expression_profile_path(profile)] if profile else []) + ([WARDROBES] if shared else [])
 
 
 def _rig_cache_key(path: Path) -> Tuple[Path, str]:
@@ -260,6 +298,30 @@ def _rigs(path: Path, spec: CharacterSpec, game: dict, out_dir: Path) -> Tuple[d
     return rigs
 
 
+def _publish_dyed(spec: CharacterSpec, game: dict, out_dir: Path, *, target: str, metadata: dict, rows: list, grip: str):
+    """The sheet of a resident on a shared body: neutral pictures, and a tint
+    for each track. Its still has the colours that the game shows."""
+    from ambition_sprite2d_renderer.authoring.part_flipbook import parts_apart
+    from ambition_sprite2d_renderer.authoring.texel_density import shared_body
+    from ambition_sprite2d_renderer.chargen.dye import Dyer
+    from ambition_sprite2d_renderer.chargen.rig import PX_PER_CM
+
+    dyer = Dyer()
+    files = write_resident(spec, game, out_dir, draw=dyer)
+    frame = json.loads(next(iter(files.rigs.values())).read_text(encoding="utf8"))["frame"]
+    pixels = spec.body.height_cm * PX_PER_CM * frame.get("render_scale", 1)
+    size = shared_body.set((pixels, wardrobes()[game["wardrobe"]]["world_height"]))
+    try:
+        with parts_apart():
+            outputs = publish_sheet(spec, out_dir, files.rigs, target=target, metadata=metadata, rows=rows, grip=grip,
+                                    mirrored=files.mirrored_rigs, tints=dyer.tints)
+    finally:
+        shared_body.reset(size)
+    with _resident_rig_options(game) as options:
+        write_idle_canonical(target, spec, out_dir, **options)
+    return outputs
+
+
 def _make(path: Path):
     target = path.name.removesuffix(".chargen.yaml")
 
@@ -269,6 +331,8 @@ def _make(path: Path):
         meta = _game_metadata(spec, game)
         rows = publication_rows(game)
         grip = game.get("grip", "blade")
+        if game.get("wardrobe"):
+            return _publish_dyed(spec, game, Path(out_dir), target=target, metadata=meta, rows=list(rows), grip=grip)
         rigs, mirrored = _rigs(path, spec, game, Path(out_dir))
         return publish_sheet(spec, Path(out_dir), rigs, target=target, metadata=meta, rows=list(rows), grip=grip, mirrored=mirrored)
 

@@ -308,7 +308,7 @@ def drape_color(ctx: Ctx, slot: str) -> Optional[Tuple[str, float]]:
     found = None
     if slot == "legwear" and plan["bottom_hem"] and plan["bottom_hem"] > knee:
         found = (o.bottom_color, plan["bottom_hem"])
-    if slot == "top" and o.top == "tunic" and not plan["tucked"] and plan["top_hem"] > knee:
+    if slot == "top" and o.top == "tunic" and not plan["tucked"] and plan["top_hem"] > knee and not _under_hanging_skirt(ctx, plan["top_hem"]):
         found = (o.top_color, plan["top_hem"])
     if slot == "outer" and o.outer in ("coat", "robe", "cardigan", "kimono") and plan["outer_hem"] > knee:
         # A vent is an opening, not merely a line painted over solid cloth.
@@ -806,6 +806,15 @@ def _top_folds(ctx: Ctx, pt: Paint, shell: Loft, profile: TopProfile, hem: float
             pt.line(run,shade(col,.24),FINE*.70)
 
 
+def _under_hanging_skirt(ctx: Ctx, hem: float) -> bool:
+    """Whether a one-piece outer skirt covers a skirt with this hem. The skirt
+    below follows the legs, so in a stride it would show outside the outer
+    one; it is not drawn."""
+    from .drape import hanging_enabled
+
+    return hanging_enabled(ctx.fig.spec.outfit) and ctx.plan["outer_hem"] >= hem
+
+
 def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     fig, o, plan = ctx.fig, ctx.fig.spec.outfit, ctx.plan
     feature = f"top:{o.top}"
@@ -813,7 +822,7 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     pt = ctx.new()
     profile, shirt = fitted_top(ctx)
     top = fig.torso.top
-    lower = o.top == "tunic" and not plan["tucked"]
+    lower = o.top == "tunic" and not plan["tucked"] and not _under_hanging_skirt(ctx, plan["top_hem"])
     # The body of the top covers the torso down to its hem or the crotch
     # (a tunic's skirt over the legs is its lobes), so no skin shows
     # between the top and what hangs from it.
@@ -2438,7 +2447,7 @@ def legwear_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
                          feature)
             if part:
                 out.append(part)
-    if skirted:
+    if skirted and not _under_hanging_skirt(ctx, plan["bottom_hem"]):
         flare = (1.12 if o.bottom == "skirt" else 1.28) + .55*o.bottom_flare
         sk = skirt_loft(fig, fig.y_belt, plan["bottom_hem"], 0.5, flare)
         if o.bottom_drape == "hanging":
