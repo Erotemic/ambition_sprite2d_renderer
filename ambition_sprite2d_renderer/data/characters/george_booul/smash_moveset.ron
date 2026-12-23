@@ -319,7 +319,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -420,7 +420,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -512,7 +512,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -604,7 +604,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -720,7 +720,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -824,7 +824,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -928,7 +928,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -1017,7 +1017,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(false),
+                                stance: Airborne,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: false,
@@ -1100,7 +1100,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(false),
+                                stance: Airborne,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: false,
@@ -1198,7 +1198,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(false),
+                                stance: Airborne,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: false,
@@ -1290,7 +1290,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(false),
+                                stance: Airborne,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: false,
@@ -1385,7 +1385,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(false),
+                                stance: Airborne,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: false,
@@ -1432,7 +1432,7 @@
                             ],
                             events: [],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -1521,7 +1521,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -2028,7 +2028,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -2138,7 +2138,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(false),
+                                stance: Airborne,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: false,
@@ -2230,7 +2230,7 @@
                             ],
                             events: [],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -2304,7 +2304,7 @@
                             ],
                             events: [],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -2357,7 +2357,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -2419,7 +2419,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -2482,7 +2482,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -2551,7 +2551,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
@@ -2618,7 +2618,7 @@
                                 ),
                             ],
                             gates: (
-                                grounded: Some(true),
+                                stance: Grounded,
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: true,
