@@ -107,13 +107,18 @@ def coach(tag, number):
 
 def flat(c, k):
     """The flat car with a stack to climb from its deck to the roofs."""
-    flat_car(0, 480, [(300, 364, 544), (364, 460, 544)], "line flat")(c, k)
+    flat_car(0, 480, [(16, 112, 544), (300, 364, 544), (364, 460, 544)], "line flat")(c, k)
     freight_gangway(c, 480, 480 + GANGWAY)
 
 
 ENGINE = 760
 #: The engine's walk lines: the tender, its hatch, the cab roof, the boiler.
 TENDER, HATCH, CAB, BOILER = 528, 492, 448, 528
+#: The low bridge's deck and the foot of its beams: under it a rider stands
+#: on no roof, and crouches on a car's.
+BRIDGE_TOP, BRIDGE_FOOT = 376, 440
+TIMBER = (120, 86, 56)
+STONE = (150, 140, 126)
 
 
 def engine(c, k):
@@ -175,10 +180,10 @@ def engine(c, k):
     c.put(c.mask(lambda p: p.poly([(596, BOILER - 4), (598, BOILER - 18), (604, BOILER - 18), (606, BOILER - 4)])), BRASS)
     c.put(c.mask(box(690, BOILER - 6, 716, 642)), (32, 31, 36))
     rail_bolts(c, [(711, y) for y in range(BOILER + 2, 640, 18)], 1.4)
-    c.put(c.mask(lambda p: p.poly([(652, BOILER), (656, 462), (642, 432), (694, 432), (680, 462), (684, BOILER)])), (38, 37, 42))
-    c.put(c.mask(box(640, 428, 696, 436)), BRASS)
-    c.light(c.mask(box(659, 464, 663, BOILER - 4)), (190, 190, 200), .34)
-    puffs = [(660, 408, 17), (640, 390, 22), (612, 374, 26), (578, 362, 28), (538, 353, 28), (494, 347, 26)]
+    c.put(c.mask(lambda p: p.poly([(652, BOILER), (656, 480), (642, 454), (694, 454), (680, 480), (684, BOILER)])), (38, 37, 42))
+    c.put(c.mask(box(640, 450, 696, 458)), BRASS)
+    c.light(c.mask(box(659, 482, 663, BOILER - 4)), (190, 190, 200), .34)
+    puffs = [(664, 432, 15), (650, 406, 21), (612, 374, 26), (578, 362, 28), (538, 353, 28), (494, 347, 26)]
     smoke = c.mask(lambda p: [p.ellipse(x, y, r * 1.25, r * .8) for x, y, r in puffs], blur=6)
     c.put(smoke * np.clip((c.x - 450) / 220, 0, 1), (170, 163, 156), .62)
     c.put(c.mask(box(700, 498, 734, 526)), RAIL_INK)
@@ -202,6 +207,67 @@ def engine(c, k):
     deck_edge(c, 690, 742, 642, (222, 128, 108))
     c.put(c.mask(lambda p: [p.poly([(x, 668), (x + 7, 668), (x + 7 + (x - 684) * .32, RAIL - 2), (x + (x - 684) * .32, RAIL - 2)])
                             for x in range(694, 742, 9)]), (206, 202, 192))
+
+
+def low_bridge(c, k):
+    """A wagon bridge over the line, cut across: too low for a rider who
+    stands on a roof."""
+    k.ground = RAIL
+    x0, x1 = 24, 136
+    for x in (x0 + 2, x1 - 14):
+        planks(c, None, x, BRIDGE_FOOT, x + 12, RAIL, TIMBER, step=12, vertical=True, tag=("low bridge", x))
+        c.put(c.mask(box(x, BRIDGE_FOOT, x + 2, RAIL)), scale(TIMBER, .5))
+        c.put(c.mask(box(x - 5, RAIL - 10, x + 17, RAIL)), scale(STONE, .8))
+    c.put(c.mask(lambda p: [p.line([(x0 + 10, 560), (x1 - 10, 660)], 5), p.line([(x1 - 10, 560), (x0 + 10, 660)], 5)]), scale(TIMBER, .6))
+    c.put(c.mask(lambda p: [p.line([(x0 + 12, BRIDGE_FOOT + 34), (x0 + 38, BRIDGE_FOOT)], 6),
+                            p.line([(x1 - 12, BRIDGE_FOOT + 34), (x1 - 38, BRIDGE_FOOT)], 6)]), scale(TIMBER, .72))
+    # The deck's planks end-on over the ends of its beams.
+    c.put(c.mask(box(x0 - 8, BRIDGE_TOP, x1 + 8, BRIDGE_FOOT)), scale(TIMBER, .34))
+    for x in range(x0 - 4, x1, 24):
+        c.put(c.mask(box(x, BRIDGE_TOP + 14, x + 18, BRIDGE_FOOT - 3)), scale(TIMBER, .8))
+        c.put(c.mask(lambda p: [p.ring(x + 9, BRIDGE_TOP + 34, r, 1.2) for r in (3, 6.4)]), scale(TIMBER, .52))
+    planks(c, None, x0 - 10, BRIDGE_TOP, x1 + 10, BRIDGE_TOP + 12, PLANK, step=22, vertical=True, tag=("low bridge", "deck"))
+    deck_edge(c, x0 - 10, x1 + 10, BRIDGE_TOP, PLANK_LIGHT)
+    for x in (x0 - 4, x1 - 4):
+        c.put(c.mask(box(x, BRIDGE_TOP - 32, x + 8, BRIDGE_TOP)), scale(TIMBER, .74))
+    # Its warning, on the beam's foot.
+    c.put(c.mask(box(x0 + 4, BRIDGE_FOOT - 22, x1 - 4, BRIDGE_FOOT - 2)), RAIL_INK)
+    c.put(c.mask(box(x0 + 6, BRIDGE_FOOT - 20, x1 - 6, BRIDGE_FOOT - 4)), LINE_CREAM)
+    rail_stencil(c, x0 + 9, BRIDGE_FOOT - 17, "LOW BRIDGE", 10, RAIL_INK)
+    rail_bolts(c, [(x, y) for x in (x0 + 8, x1 - 8) for y in (BRIDGE_FOOT + 14, 556, 664)], 2)
+
+
+def telltale(c, k):
+    """The ropes that hang over the line before a low bridge: they slap a
+    rider on a roof, who then gets down."""
+    k.ground = RAIL
+    planks(c, None, 8, 356, 18, RAIL, TIMBER, step=10, vertical=True, tag="telltale")
+    c.put(c.mask(box(8, 356, 10, RAIL)), scale(TIMBER, .5))
+    c.put(c.mask(box(4, RAIL - 10, 22, RAIL)), scale(STONE, .8))
+    c.put(c.mask(lambda p: p.line([(12, 374), (138, 374)], 6)), scale(TIMBER, .62))
+    c.put(c.mask(lambda p: p.line([(14, 418), (56, 376)], 4)), scale(TIMBER, .62))
+    c.put(c.mask(lambda p: p.line([(13, 358), (134, 372)], 1.6)), RAIL_IRON)
+    rng = c.rand("telltale ropes")
+    for x in range(34, 138, 9):
+        sway, end = rng.uniform(-3, 3), 452 + rng.uniform(-5, 5)
+        c.put(c.mask(lambda p: p.line([(x, 376), (x + sway * .4, 414), (x + sway, end)], 2.6)), scale(LINE_CREAM, .55))
+        c.put(c.mask(lambda p: p.line([(x, 376), (x + sway * .4, 414), (x + sway, end)], 1.4)), LINE_CREAM)
+        c.put(c.mask(lambda p: p.ellipse(x + sway, end, 2.6, 3.4)), (184, 72, 48))
+
+
+def mail_crane(c, k):
+    """The post that holds a bag out for a train that does not stop."""
+    k.ground = RAIL
+    planks(c, None, 60, 350, 70, RAIL, TIMBER, step=10, vertical=True, tag="mail crane")
+    c.put(c.mask(box(60, 350, 62, RAIL)), scale(TIMBER, .5))
+    c.put(c.mask(box(54, RAIL - 10, 76, RAIL)), scale(STONE, .8))
+    for y in (370, 434):
+        c.put(c.mask(lambda p: p.line([(64, y), (18, y)], 5)), RAIL_INK)
+        c.put(c.mask(lambda p: p.line([(64, y), (18, y)], 2.6)), (176, 60, 46))
+        c.put(c.mask(lambda p: p.line([(62, y + 22), (40, y + 2)], 3)), RAIL_IRON)
+    c.put(c.mask(lambda p: p.ellipse(65, 346, 7, 7)), BRASS)
+    c.put(c.mask(box(46, 470, 84, 492)), LINE_CREAM)
+    rail_stencil(c, 50, 476, "MAIL", 8, RAIL_INK)
 
 
 def station_platform(width):
@@ -250,6 +316,9 @@ PIECES = {
     "frontier_line_flat": Piece((-14, 536, 480 + GANGWAY + 6, 720), flat),
     "frontier_line_box": Piece((-14, 472, 494, 720), box_car(0, 480, ROOF, BOXCAR_BROWN, "line box")),
     "frontier_line_engine": Piece((-12, 328, ENGINE, 720), engine),
+    "frontier_line_low_bridge": Piece((0, 340, 160, 720), low_bridge),
+    "frontier_line_telltale": Piece((0, 348, 148, 720), telltale),
+    "frontier_line_mail_crane": Piece((0, 336, 92, 720), mail_crane),
     "frontier_line_platform": Piece((0, 612, 1380, 720), station_platform(1380)),
     "frontier_line_halt": Piece((0, 612, 720, 720), station_platform(720)),
     "frontier_line_stair": Piece((0, -8, 2178, 788), station_stair, px=1.0),
