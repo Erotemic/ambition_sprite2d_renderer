@@ -160,14 +160,18 @@ def lantern():
 
 
 def metal_detector():
-    # A search coil on a shaft, with a control box and an arm cuff. It rings.
-    return (outlined('M23 45 L51 11','#b9c6cf',3.6)
-            + path('M46 7 Q54 3 58 10','none',INK,5.2)+line('M46 7 Q54 3 58 10','#6d7c8b',2.6)
-            + outlined('M41 23 L49 30','#c98f3c',3.4)
-            + group(rect(-6,-4.5,12,9,2.5,DARK)+rect(-3.6,-2.4,7.2,4,1,'#7df0a4','none',0),'translate(36 29) rotate(-50)')
-            + oval(21,49,16,7.5,GOLD,INK,2)+oval(21,48.5,8.6,3.4,'#2a3040',INK,1.5)
-            + line('M8 47 Q12 43 20 42.6','#fff1b8',1.5)
-            + line('M8 36 Q4 31 8 26 M14 34 Q11 31 14 28','#ffd45c',2.4))
+    # Seen from the side: a flat, solid search plate over a coin in the soil.
+    # It has no open ring, so it does not read as a portal.
+    return (path('M4 47 Q18 44 32 47 Q46 50 60 47 V57 Q60 60 57 60 H7 Q4 60 4 57Z','#7a5236')
+            + line('M5.5 47.6 Q18 45 32 48 Q46 51 58.5 48','#79b34f',2.6)
+            + oval(20,54.4,4.8,3.6,GOLD,INK,1.4)+line('M18 53.2 H21','#fff1b8',1.2)
+            + line('M14 33 Q20 28 26 33 M10 28 Q20 20 30 28','#ffe06a',2.4)
+            + outlined('M21 38 L47 12','#c3ced6',3.8)
+            + path('M43 10 Q50 3 58 9 L55 14 Q50 10 47 14Z','#57636f')
+            + outlined('M39 21 L47 27','#39424c',3.6)
+            + group(rect(-7,-5.5,14,11,2.5,'#d8483a')+rect(-4.2,-3.2,8.4,4.6,1,'#c9f7b4',INK,1),'translate(33 25) rotate(-45)')
+            + path('M6 40 Q6 36.5 10 36.5 H31 Q35 36.5 35 40 Q35 43 31 43 H10 Q6 43 6 40Z',DARK)
+            + line('M10 38.4 H30','#aab8c4',1.5))
 
 
 def hanger():
@@ -179,11 +183,19 @@ def hanger():
             + oval(36.4,36,1.7,1.7,'#ffc933',w=1)+oval(36.4,45,1.7,1.7,'#ffc933',w=1))
 
 
+def portal_mouth(x, y, rim, glow, deep):
+    # A tall open portal: a bright rim, a dark mouth and a swirl.
+    return (oval(x,y,9,19,rim,INK,1.8) + oval(x,y,7.2,16.8,glow,'none',0) + oval(x,y,5.4,14.2,deep,'none',0)
+            + line(f'M{x-2.4} {y+8} Q{x-4} {y-3} {x+1} {y-9.5} M{x+2.4} {y-6} Q{x+4} {y+4} {x-1} {y+10}',rim,1.5))
+
+
 def portal_edge():
-    # A blade that comes out of a blue portal and goes on through an orange one.
-    return (oval(17,45,8,14,'#123a63','#3fb4ff',4) + oval(48,17,7,12,'#5a2c08','#ff9a35',4)
-            + path('M21 40 L44 13 L51 11 L50 18 L27 46Z',STEEL) + line('M25 42 L48 14','#ffffff',1.6)
-            + outlined('M16 36 L31 50','#c98f3c',3.4))
+    # The blade goes into the blue portal and its point comes out of the
+    # orange one. The gap between the two halves is what says "portal".
+    return (portal_mouth(24,41,'#2f9dff','#a9e2ff','#0d2b52') + portal_mouth(43,22,'#ff8a1f','#ffd9a0','#4d2106')
+            + path('M9 36.5 H25 V45.5 H9Z',STEEL) + line('M10 39 H24','#ffffff',1.5)
+            + outlined('M9 32.5 V49.5','#e0a548',3.4) + outlined('M4 41 H6','#8a5a34',3.6)
+            + path('M43 17.5 H54 L62 22 L54 26.5 H43Z',STEEL) + line('M44 20 H54','#ffffff',1.5))
 
 
 def powers():
