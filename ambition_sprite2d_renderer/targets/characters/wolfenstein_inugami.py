@@ -724,6 +724,8 @@ def _head_edge() -> Tuple[float, ...]:
                 if 0 <= at[0] < alpha.width and 0 <= at[1] < alpha.height and alpha.getpixel(at) > 128:
                     far = step
             reach[k] = max(reach[k], float(far))
+    if min(reach) <= 0.0:
+        raise RuntimeError("the head was not painted: measure its edge before the sheet is recorded")
     # Eased along the edge, so no tongue stands on a single hair of fur.
     n = EDGE_STEPS
     return tuple(sum(reach[(k + d) % n] * w for d, w in ((-2, 0.1), (-1, 0.2), (0, 0.4), (1, 0.2), (2, 0.1))) for k in range(n))
@@ -1180,6 +1182,9 @@ ACTOR_METADATA = {
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
     del opts
+    # Measured from painted pixels, so before the build, which records its
+    # frames without painting them.
+    _head_edge()
     return K.render(TARGET_NAME, ROWS, render_frame, out_dir, ACTOR_METADATA, _body_box())
 
 
