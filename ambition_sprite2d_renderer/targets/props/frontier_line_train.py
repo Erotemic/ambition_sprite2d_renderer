@@ -310,6 +310,131 @@ def station_stair(c, _k):
         c.put(c.mask(lambda p: p.line([(x + 8, min(y + 84, foot)), (x + 92, (x + 92 - 200) * .4 + 14)], 5)), RAIL_IRON)
 
 
+COAL = (38, 38, 44)
+COAL_EDGE = (104, 106, 118)
+SIGNAL_RED, SIGNAL_AMBER, SIGNAL_GREEN = (190, 58, 42), (214, 146, 48), (62, 138, 84)
+#: How far the arm falls below level, in degrees, and its lamp.
+ASPECTS = {"stop": (0, SIGNAL_RED), "caution": (38, SIGNAL_AMBER), "clear": (72, SIGNAL_GREEN)}
+
+
+def line_signal(aspect):
+    """The semaphore of one line at a station: its arm is level when the line
+    is closed, half down when trains go slowly, and down when it is open."""
+    fall, colour = ASPECTS[aspect]
+
+    def draw(c, k):
+        k.ground = RAIL
+        x, pivot = 22, 512
+        girder(c, x - 5, 500, RAIL, 10)
+        c.put(c.mask(box(x - 12, RAIL - 10, x + 12, RAIL)), RAIL_INK)
+        c.put(c.mask(box(x - 11, RAIL - 9, x + 11, RAIL - 6)), RAIL_EDGE)
+        c.put(c.mask(lambda p: p.poly([(x - 8, 500), (x, 486), (x + 8, 500)])), RAIL_INK)
+        c.put(c.mask(lambda p: p.poly([(x - 5, 498), (x, 489), (x + 5, 498)])), BRASS)
+        # The rod from the lever box to the arm, and the ladder's rungs.
+        c.put(c.mask(lambda p: p.line([(x - 9, pivot + 6), (x - 9, RAIL - 34)], 2)), RAIL_INK)
+        c.put(c.mask(box(x - 14, RAIL - 40, x - 3, RAIL - 22)), RAIL_IRON)
+        a = np.deg2rad(fall)
+        ux, uy = np.cos(a), np.sin(a)
+
+        def at(along, across):
+            return x + along * ux - across * uy, pivot + along * uy + across * ux
+
+        c.put(c.mask(lambda p: p.poly([at(-14, -8), at(64, -9), at(64, 9), at(-14, 8)])), RAIL_INK)
+        c.put(c.mask(lambda p: p.poly([at(-11, -5), at(61, -6), at(61, 6), at(-11, 5)])), colour)
+        c.put(c.mask(lambda p: p.poly([at(44, -6), at(51, -6), at(51, 6), at(44, 6)])), RAIL_CREAM)
+        c.put(c.mask(lambda p: p.line([at(-10, -4), at(60, -5)], 1.4)), scale(colour, 1.35))
+        lamp_glow(c, x, pivot, 30, .34)
+        c.put(c.mask(lambda p: p.ellipse(x, pivot, 8)), RAIL_INK)
+        c.put(c.mask(lambda p: p.ellipse(x, pivot, 5.5)), scale(colour, 1.45))
+        c.put(c.mask(lambda p: p.ellipse(x - 1.6, pivot - 1.8, 1.8)), (255, 240, 200))
+
+    return draw
+
+
+def line_notice(c, k):
+    """The board that a station puts out while its line is closed."""
+    k.ground = 620
+    for x in (16, 192):
+        planks(c, None, x, 524, x + 8, 620, TIMBER, step=8, vertical=True, tag=("notice post", x))
+    c.put(c.mask(box(4, 516, 212, 592)), RAIL_INK)
+    planks(c, None, 7, 519, 209, 589, PLANK_LIGHT, step=14, tag="notice board")
+    c.put(c.mask(box(12, 523, 204, 586)), LINE_CREAM)
+    c.put(c.mask(box(12, 523, 204, 543)), SIGNAL_RED)
+    rail_stencil(c, 42, 527, "LINE CLOSED", 12, RAIL_CREAM)
+    rail_stencil(c, 22, 549, "COAL ON THE TRACK", 9, RAIL_INK)
+    rail_stencil(c, 22, 561, "AT CINDER REACH", 9, RAIL_INK)
+    rail_stencil(c, 22, 574, "THE ROAD IS OPEN", 9, RAIL_INK)
+    rail_bolts(c, [(16, 520), (200, 520), (16, 588), (200, 588)], 1.4, BRASS)
+
+
+def _coal(c, x0, x1, foot, top, tag):
+    """A heap of coal from `x0` to `x1`: a dark mass with lumps on its slope."""
+    rng = c.rand("line coal", tag)
+    mid, half = (x0 + x1) / 2, (x1 - x0) / 2
+
+    def crest(x):
+        return foot - (foot - top) * max(0.0, 1 - abs((x - mid) / half) ** 1.7)
+
+    xs = np.arange(x0, x1 + 1, 6)
+    c.put(c.mask(lambda p: p.poly([(x0, foot)] + [(x, crest(x) + rng.uniform(-2, 2)) for x in xs] + [(x1, foot)])), COAL)
+    lumps = []
+    for _ in range(int((x1 - x0) * (foot - top) / 42)):
+        x = rng.uniform(x0 + 4, x1 - 4)
+        y = rng.uniform(min(crest(x) + 2, foot - 4), foot - 2)
+        lumps.append((x, y, rng.uniform(3, 7)))
+    for x, y, r in sorted(lumps, key=lambda lump: lump[1]):
+        lump = [(x - r, y + r * .3), (x - r * .5, y - r * .7), (x + r * .5, y - r * .8), (x + r, y), (x + r * .3, y + r * .7)]
+        c.put(c.mask(lambda p: p.poly(lump)), scale(COAL, .55 + .7 * rng.uniform(0, 1)))
+        c.put(c.mask(lambda p: p.line([lump[0], lump[1], lump[2]], 1.2)), COAL_EDGE, .55 + .35 * rng.uniform(0, 1))
+
+
+def coal_heap(tag):
+    """A heap on the rails that a blade breaks up."""
+
+    def draw(c, k):
+        k.ground = RAIL
+        _coal(c, 0, 96, RAIL, 660, tag)
+
+    return draw
+
+
+def tipped_wagon(c, k):
+    """A coal wagon off the rails: its nose is down in its own load, and its
+    tail wheel is still on the track."""
+    k.ground = RAIL
+    _coal(c, 8, 150, RAIL, 668, "spill")
+    a = np.deg2rad(-7)
+    ux, uy = np.cos(a), np.sin(a)
+
+    def at(x, y):
+        """A point of the wagon as it stands, from its low corner."""
+        return 118 + x * ux - y * uy, 713 + x * uy + y * ux
+
+    def shape(points):
+        return c.mask(lambda p: p.poly([at(*point) for point in points]))
+
+    body = [(0, -8), (12, -92), (196, -92), (208, -8)]
+    c.put(shape([(-4, -4), (8, -96), (200, -96), (212, -4)]), RAIL_INK)
+    c.put(shape(body), BOXCAR_BROWN)
+    for x in range(18, 200, 30):
+        c.put(shape([(x, -92), (x + 6, -92), (x + 6, -8), (x, -8)]), scale(BOXCAR_BROWN, .66))
+        c.put(shape([(x + 6, -92), (x + 8, -92), (x + 8, -8), (x + 6, -8)]), scale(BOXCAR_BROWN, 1.3))
+    c.put(shape([(8, -96), (200, -96), (200, -89), (8, -89)]), RAIL_EDGE)
+    c.put(shape([(0, -14), (208, -14), (208, -4), (0, -4)]), RAIL_IRON)
+    c.put(shape([(70, -62), (138, -62), (138, -36), (70, -36)]), scale(BOXCAR_BROWN, .5))
+    # The tail wheel, and the one that came off and lies against the coal.
+    for cx, cy in (at(164, 10), (36, 698)):
+        c.put(c.mask(lambda p: p.ellipse(cx, cy, 17)), RAIL_INK)
+        c.put(c.mask(lambda p: p.ellipse(cx, cy, 14)), RAIL_EDGE)
+        c.put(c.mask(lambda p: p.ellipse(cx, cy, 11)), RAIL_IRON)
+        c.put(c.mask(lambda p: p.ellipse(cx, cy, 4)), RAIL_EDGE)
+    # The coupling that was cut: a bright end.
+    hx, hy = at(-14, -10)
+    c.put(c.mask(lambda p: p.line([at(0, -10), (hx, hy)], 7)), RAIL_INK)
+    c.put(c.mask(lambda p: p.ellipse(hx, hy, 3)), STEEL_LIGHT)
+    _coal(c, 52, 236, RAIL, 684, "spill front")
+
+
 PIECES = {
     "frontier_line_coach_1": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach("coach1", 1)),
     "frontier_line_coach_2": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach("coach2", 2)),
@@ -321,6 +446,10 @@ PIECES = {
     "frontier_line_mail_crane": Piece((0, 336, 92, 720), mail_crane),
     "frontier_line_platform": Piece((0, 612, 1380, 720), station_platform(1380)),
     "frontier_line_halt": Piece((0, 612, 720, 720), station_platform(720)),
+    **{f"frontier_line_signal_{aspect}": Piece((0, 480, 92, 720), line_signal(aspect)) for aspect in ASPECTS},
+    "frontier_line_notice": Piece((0, 512, 216, 620), line_notice),
+    "frontier_line_tipped_wagon": Piece((0, 584, 340, 720), tipped_wagon),
+    **{f"frontier_line_coal_heap_{n}": Piece((0, 652, 96, 720), coal_heap(n)) for n in (1, 2, 3)},
     "frontier_line_stair": Piece((0, -8, 2178, 788), station_stair, px=1.0),
 }
 TARGETS = targets(PIECES, PAL)
