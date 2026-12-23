@@ -1,6 +1,6 @@
 # The guest of room 9001 of Hylbert's Hotel. A parody of a proud alien prince; he was in room 9000.
 schema: ambition-chargen-v1
-name: Prince Vegetal
+name: Prince Fajita
 base: average_male
 seed: 9001
 family: crew_tailored
@@ -50,6 +50,6 @@ outfit:
   hat: 'none'
   accessories: []
 game:
-  character_id: npc_hotel_prince_vegetal
+  character_id: npc_hotel_prince_fajita
   description: The guest of room 9001 of Hylbert's Hotel, a proud prince in a pale breastplate, with hair like a flame. He was in room 9000.
   gear: [royal_armor, flame_hair]
