@@ -51,13 +51,34 @@ def relay(stderr):
                 print(line, file=sys.stderr, flush=True)
 
 
+def unwrapped(lines):
+    """``lines`` with each record on one line. A log saved from a terminal's
+    scrollback has its long lines cut at the terminal's width."""
+    held = None
+    for line in lines:
+        line = line.rstrip()
+        if held is not None and not line.startswith(("art-perf: ", "art: ")):
+            held += line
+        else:
+            if held is not None:
+                yield held
+            held = line if line.startswith("art-perf: ") else None
+            if held is None:
+                yield line
+        if held is not None and held.endswith("}"):
+            yield held
+            held = None
+    if held is not None:
+        yield held
+
+
 def summarize(lines) -> dict:
     """The targets of one or more build logs, with the seconds of each stage.
 
     `parts.*` stages run inside `worker.sheet`, and all worker stages inside
     `worker.total`: do not add the levels together."""
     targets, failed = {}, []
-    for line in lines:
+    for line in unwrapped(lines):
         if line.startswith("art-perf: "):
             try:
                 row = json.loads(line[len("art-perf: "):])

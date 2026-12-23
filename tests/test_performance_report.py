@@ -24,3 +24,9 @@ def test_a_log_names_the_slow_targets_and_their_stages():
     assert text.index("hero") < text.index("stool")
     assert "characters" in text and "Failed: ghost" in text
     assert report(summarize([]))
+
+
+def test_a_log_cut_at_the_terminal_width_reads_the_same():
+    log = [perf("parts.record", 60, "hero"), "art: [1/1] hero 90 s\n", perf("worker.total", 90, "hero", category="characters")]
+    cut = [line[at:at + 40] + "\n" for line in log for at in range(0, len(line.rstrip()), 40)]
+    assert summarize(cut) == summarize(log)
