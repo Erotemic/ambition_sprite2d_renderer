@@ -19,6 +19,7 @@ from typing import Callable, Dict, List, Sequence, Tuple
 
 from ...chargen.motion import Clip, Kit
 from ...chargen.pose3d import Pose
+from ._geppetto_motion import geppetto_clips
 
 R, L = "right", "left"
 
@@ -72,36 +73,6 @@ def clause_clips(k: Kit) -> Dict[str, Clip]:
     )}
 
 
-def geppetto_clips(k: Kit) -> Dict[str, Clip]:
-    """The Orchestrator. The baton is in his right fist, and the thread is
-    in his left."""
-    def stance(**kw) -> Pose:
-        return k.braced(**{"front": 0.2, "rear": -0.2, "weight": 0.5, "drop": 0.03, "lean": 2.0, "face": "determined", **kw})
-
-    raised = dict(pole=(0.6, 0.2, -0.6))
-    ready = stance(rh=k.hand(R, 0.5, 0.3, 0.12, item=40.0), lh=k.hand(L, 0.3, 0.4, 0.16))
-    up_beat = stance(weight=0.36, lean=-9.0, head=(-8.0, 0.0), rh=k.hand(R, 0.12, -0.86, 0.2, item=100.0, **raised), lh=k.hand(L, 0.1, -0.7, 0.3, **raised))
-    down_beat = stance(front=0.3, rear=-0.3, weight=0.76, drop=0.08, lean=20.0, rh=k.hand(R, 0.94, 0.16, 0.06, item=-6.0), lh=k.hand(L, -0.2, 0.3, 0.4),
-                       rear_toe=-18.0, face="angry")
-    point = stance(front=0.26, rear=-0.24, weight=0.66, lean=9.0, rh=k.hand(R, 0.97, 0.02, 0.05, item=0.0), lh=k.hand(L, -0.1, 0.5, 0.35))
-    flick = replace(point, lean=5.0, hands={**point.hands, R: k.hand(R, 0.82, -0.18, 0.06, item=34.0)})
-    cast = stance(front=0.28, rear=-0.26, weight=0.72, lean=14.0, rh=k.hand(R, -0.1, 0.4, 0.3, item=120.0), lh=k.hand(L, 0.97, 0.04, 0.02))
-    haul = stance(front=0.26, rear=-0.3, weight=0.24, drop=0.09, lean=-15.0, head=(6.0, 0.0), rh=k.hand(R, 0.2, 0.2, 0.2, item=70.0),
-                  lh=k.hand(L, 0.08, 0.32, 0.25), front_toe=14.0, face="angry")
-    bow = stance(front=0.2, rear=-0.2, weight=0.5, drop=0.05, lean=42.0, head=(10.0, 0.0), rh=k.hand(R, -0.4, 0.4, 0.4, item=160.0), lh=k.hand(L, 0.3, 0.4, -0.05), face="smug")
-    hung = k.air(root=(0.0, 0.05, 0.0), lean=-6.0, head=(-20.0, 0.0), rh=k.hand(R, 0.25, 0.4, 0.3, item=30.0), lh=k.hand(L, 0.12, -0.96, 0.1, **raised),
-                 rf=k.bfoot(R, 0.22, 0.8), lf=k.bfoot(L, -0.1, 0.95))
-    place = stance(front=0.26, rear=-0.24, drop=0.2, lean=26.0, head=(-6.0, 0.0), rh=k.hand(R, 0.3, 0.0, 0.3, item=80.0), lh=k.hand(L, 0.6, 0.86, 0.05))
-    return {c.name: c for c in (
-        _clip("geppetto_downbeat", 12, 52, [(0.0, ready), (0.32, up_beat), (0.46, down_beat), (0.72, replace(down_beat, lean=16.0)), (1.0, ready)]),
-        _clip("geppetto_tokens", 14, 52, [(0.0, ready), (0.18, flick), (0.28, point), (0.38, flick), (0.48, point), (0.58, flick), (0.68, point), (1.0, ready)]),
-        _clip("geppetto_strings", 13, 50, [(0.0, ready), (0.2, replace(ready, lean=-8.0)), (0.36, cast), (0.52, cast), (0.72, haul), (0.86, haul), (1.0, ready)]),
-        _clip("geppetto_strung_up", 10, 65, [(0.0, ready), (0.2, place), (0.38, hung), (1.0, hung)]),
-        _clip("geppetto_cue_mark", 10, 58, [(0.0, ready), (0.35, place), (0.62, place), (1.0, ready)]),
-        _clip("geppetto_bow", 14, 95, [(0.0, ready), (0.35, bow), (0.7, bow), (1.0, ready)], "front_3q"),
-    )}
-
-
 def wren_clips(k: Kit) -> Dict[str, Clip]:
     """The Generalist. The wrench is heavy, so the body goes first."""
     raised = dict(pole=(0.6, 0.2, -0.6))
@@ -138,7 +109,7 @@ SIGNATURES: Dict[str, Callable[[Kit], Dict[str, Clip]]] = {"clause": clause_clip
 #: The signature rows of each agent, in sheet order.
 SIGNATURE_ROWS: Dict[str, Tuple[str, ...]] = {
     "clause": ("clause_palm", "clause_refusal", "clause_disable", "clause_one_finger", "clause_step_behind", "clause_chop", "clause_exit", "clause_report"),
-    "geppetto": ("geppetto_downbeat", "geppetto_tokens", "geppetto_strings", "geppetto_strung_up", "geppetto_cue_mark", "geppetto_bow"),
+    "geppetto": ("geppetto_downbeat", "geppetto_tokens", "geppetto_strings", "geppetto_strung_up", "geppetto_cue_mark", "geppetto_bow", "geppetto_reply", "geppetto_pendulum"),
     "wren": ("wren_overtighten", "wren_torque", "wren_quick_fix", "wren_percussive", "wren_updraft", "wren_toss"),
 }
 
