@@ -128,16 +128,30 @@ def panel_side(coverage: float, detail: float, source_side: int) -> int:
     return min(source_side, math.ceil(REFERENCE_WIDTH * coverage * detail))
 
 
-def size_parts(logical, pixels, height, render, again=False):
+def size_parts(logical, pixels, height, render, again=False, frame_texels=0):
     """Size the textures after measurement. Keep the original track geometry.
 
-    With ``again``, ``logical`` was only measured: draw it also at detail 1."""
+    With ``again``, ``logical`` was only measured: draw it also at detail 1.
+
+    ``frame_texels`` is the size of the painted sheet. A sheet whose parts hold
+    more than that is painted, at the logical size. So a body that is drawn anew
+    in most frames keeps parts of the logical size, where the larger ones would
+    not fit. People on one body have one density, and do not get this choice."""
     from . import rigdoc
     from .part_flipbook import PLACEMENT_CONTINUOUS, changed_tracks, track_geometry
 
     pixels, height = shared_body.get() or (pixels, height)
     detail = part_density(pixels, height)
     book = logical
+    ratio = TEXELS_PER_WORLD_UNIT * CLOSE_ZOOM * height / pixels
+    if (detail > 1 and frame_texels and shared_body.get() is None and logical.placement == PLACEMENT_CONTINUOUS
+            and logical.tight_texels() * ratio ** 2 > frame_texels):
+        # The measured parts are not shared yet, and sharing can make them fit.
+        if again:
+            book, again = render(1), False
+        if book.tight_texels() * ratio ** 2 > frame_texels:
+            print(f"[part flipbook] {book.target}: parts of the logical size: at {ratio:.2f} times it they hold more texels than the frames", flush=True)
+            detail = 1
     if (detail > 1 or again) and logical.placement == PLACEMENT_CONTINUOUS:
         # Limit the extra working canvas to the standard rig supersampling.
         token = rigdoc.part_supersample.set(min(detail, 4))
@@ -151,7 +165,7 @@ def size_parts(logical, pixels, height, render, again=False):
             book.track_geometry.setdefault(row, {}).update({t: original[row][t] for t in sorted(tracks)})
         for row, tracks in logical.track_geometry.items():
             book.track_geometry.setdefault(row, {}).update(tracks)
-    _limit_rasters(book, TEXELS_PER_WORLD_UNIT * CLOSE_ZOOM * height / pixels)
+    _limit_rasters(book, ratio)
     return book
 
 

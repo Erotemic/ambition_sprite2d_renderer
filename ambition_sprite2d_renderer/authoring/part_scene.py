@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+from collections import OrderedDict
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 
@@ -43,6 +44,43 @@ def _visible_y_bounds(draws) -> tuple[float, float] | None:
     return (top, bottom) if math.isfinite(bottom) else None
 
 
+class RasterCache:
+    """The last used part rasters, up to ``max_bytes`` of them."""
+
+    def __init__(self, max_bytes: int):
+        self.max_bytes, self.bytes = max_bytes, 0
+        self._items: OrderedDict[tuple, tuple] = OrderedDict()
+
+    @staticmethod
+    def _size(item) -> int:
+        image = item[0]
+        return image.width * image.height * len(image.getbands())
+
+    def get(self, key):
+        item = self._items.get(key)
+        if item is not None:
+            self._items.move_to_end(key)
+        return item
+
+    def __getitem__(self, key):
+        item = self.get(key)
+        if item is None:
+            raise KeyError(key)
+        return item
+
+    def clear(self) -> None:
+        self._items.clear()
+        self.bytes = 0
+
+    def __setitem__(self, key, item) -> None:
+        if key in self._items:
+            self.bytes -= self._size(self._items.pop(key))
+        self._items[key] = item
+        self.bytes += self._size(item)
+        while self.bytes > self.max_bytes and len(self._items) > 1:
+            self.bytes -= self._size(self._items.popitem(last=False)[1])
+
+
 class PartScene:
     """Record reusable local rasters, in the same order as the preview paint.
 
@@ -50,7 +88,7 @@ class PartScene:
     The scene handles recording, caching, rotation and local-axis scaling.
     It does not solve joints or define any character-specific geometry.
     """
-    _cache = {}
+    _cache = RasterCache(384 << 20)
     s = 3
     # Enough space to draw an entire anatomical part about its local pivot.
     local_size = (512, 360)
