@@ -204,6 +204,8 @@ class Face:
     iris_scale: float = 1.0
     #: Eye aperture height independently of eye width.
     eye_opening: float = 1.0
+    #: Weight of the lash line, on top of the outline weight of the family.
+    eye_ink_weight: float = 1.0
     #: Fullness of the medial eyebrow, independent of overall weight.
     brow_inner_mass: float = 0.0
     #: Minimum medial brow separation as a fraction of head height.
@@ -783,6 +785,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("outfit", "lab_vial_color"): "",
     ("face", "iris_scale"): 1.0,
     ("face", "eye_opening"): 1.0,
+    ("face", "eye_ink_weight"): 1.0,
     ("face", "brow_inner_mass"): 0.0,
     ("face", "brow_gap"): 0.0,
     ("face", "brow_root_taper"): 0.0,
@@ -927,6 +930,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "face.eye_spacing": (0.85, 1.15),
     "face.iris_scale": (0.5, 1.4),
     "face.eye_opening": (0.7, 1.4),
+    "face.eye_ink_weight": (0.4, 2.0),
     "face.brow_inner_mass": (0.0, 1.0),
     "face.brow_gap": (0.0, 0.14),
     "face.brow_root_taper": (0.0, 1.0),

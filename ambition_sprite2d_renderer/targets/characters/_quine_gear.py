@@ -81,6 +81,43 @@ def star_chart(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
     return [Part("quine_star_chart", "torso", 34.2, pt.els, "Constellation on the waistcoat")] if pt.els else []
 
 
+def cloud_of_curls(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
+    """Brian's hair: a cloud of curls that stands off the head on all sides,
+    drawn as one inked mass with a few curls picked out."""
+    fig, view = ctx.fig, ctx.view
+    hh = fig.hh
+    curls = []
+    for f, step, out, size in ((-0.02, 60, 0.05, 0.19), (0.1, 36, 0.12, 0.19), (0.3, 30, 0.17, 0.18), (0.52, 30, 0.17, 0.185), (0.74, 30, 0.13, 0.16), (0.84, 36, 0.06, 0.15), (0.92, 30, 0.07, 0.13)):
+        for i in range(0, 360, step):
+            a = float(i if i <= 180 else i - 360) + (step / 2.0 if f in (0.3, 0.74) else 0.0)
+            # The face and the front of the neck stay clear.
+            if abs(a) < (32.0 if f < 0.2 else 74.0 if f < 0.6 else 96.0) and f > 0.05:
+                continue
+            q = fig.skull.point(a, fig.fy(max(f, 0.03)), out * hh)
+            wob = 1.0 + 0.16 * math.sin(2.3 * i + 9.0 * f)
+            curls.append((view.facing(a) if f > 0.05 else 1.0, ctx.p((q[0], fig.fy(f) - ((0.05 + 0.07 * max(0.0, math.cos(math.radians(a)))) * hh if f < 0.12 else 0.0), q[2])), size * hh * wob, i))
+    out_parts = []
+    with using(family_of(fig.spec).style):
+        for name, z, group in (("behind", 49.0, [c for c in curls if c[0] <= 0.0]), ("front", 58.0, [c for c in curls if c[0] > 0.0])):
+            if not group:
+                continue
+            pt = ctx.new()
+            for _face, c, r, _i in group:
+                pt.region([_circle(*c, r)], ctx.hair, smooth=True)
+            if view.c < -0.3:
+                # From behind, no gap between the curls shows the head.
+                pt.flat([hull([c for _face, c, _r, _i in group])], ctx.hair)
+            for _face, c, r, _i in group:
+                pt.flat([_circle(*c, 0.93 * r)], ctx.hair if name == "front" else shade(ctx.hair, 0.22), smooth=True)
+            if name == "front":
+                for _face, c, r, i in group:
+                    t0 = 0.7 * i
+                    pt.line([(c[0] + (0.62 - 0.05 * k) * r * math.cos(t0 + 0.5 * k), c[1] + (0.62 - 0.05 * k) * r * math.sin(t0 + 0.5 * k)) for k in range(7)],
+                            shade(ctx.hair, 0.5) if i % 60 else light(ctx.hair, 0.4), 1.1 * fig.k, fixed=True)
+            out_parts.append(Part(f"quine_curls_{name}", "head", z, pt.els, f"Cloud of curls ({name})"))
+    return out_parts
+
+
 # ---- Roger Tailor Series -----------------------------------------------------------------------------
 
 
@@ -210,7 +247,7 @@ def beacon_bass(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
 
 #: Gear names, for ``game.gear``.
 GEAR = {
-    "fireplace_guitar": fireplace_guitar, "star_chart": star_chart, "tape_measure": tape_measure,
+    "fireplace_guitar": fireplace_guitar, "star_chart": star_chart, "cloud_of_curls": cloud_of_curls, "tape_measure": tape_measure,
     "waistcoat_pins": waistcoat_pins, "beacon_bass": beacon_bass,
 }
 #: Head names, for ``game.head``.

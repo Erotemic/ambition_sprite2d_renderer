@@ -109,6 +109,10 @@ class FaceStyle:
     eye_style: str = "standard"
     #: ``line``: the nose is one line down its shadow side and a short foot.
     nose_style: str = "standard"
+    #: Draw the ``smooth`` face as a hand-inked cartoon: flat colours, one
+    #: ink line round the eye, one highlight, and no modelled skin planes on
+    #: the lids and the nose.
+    cartoon: bool = False
     #: Pointed outer ear, independently of size and angle.
     ear_point: float = 0.0
     #: Use the actual hair material for thick pale brows when desired.
@@ -160,7 +164,8 @@ FAMILIES: Dict[str, Family] = {
             foot=(0.98, 1.35, 1.3),
         ),
         # Large features, so that a face reads at game size (168 cm is 108 px).
-        face=FaceStyle(eye=1.75, eye_open=1.6, pupil="dot", iris=0.72, brow=2.4, nose=2.2, nose_width=1.4, mouth=1.25, lip=1.3),
+        face=FaceStyle(eye=1.75, eye_open=1.6, pupil="dot", iris=0.72, brow=2.4, nose=2.2, nose_width=1.4, mouth=1.25, lip=1.3,
+                       cartoon=True),
         style=Style(key="crew", ink=CREW_INK, outline=1.9, fine=2.5, shade_tint="#281446", shade_mix=1.16, shade_band=1.7, rim=0.12,
                     rim_mix=0.3),
     ),

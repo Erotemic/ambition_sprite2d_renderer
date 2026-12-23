@@ -14,7 +14,7 @@ body:
 face:
   construction: smooth
   surface_model: calibrated_v2
-  expression_profile: strangecharm
+  expression_profile: cartoon
   nose_ink_weight: 1.4
   mouth_ink_weight: 1.7
   contour_detail: 1.0
@@ -37,31 +37,8 @@ face:
   cheekbones: 0.8
   chin: 1.0
 hair:
-  style: swept_waves
+  style: bald
   facial: none
-  lock_definition: 1.0
-  scalp_lock_coverage: 1.0
-  rear_lock_fill: 1.0
-  crown_root_fill: 1.0
-  crown_lock_split: 1.0
-  nape_fill: 1.0
-  part_fill: 1.0
-  volume: 1.0
-  crown_volume: 1.0
-  crown_lift: 1.0
-  crown_chaos: 1.0
-  lock_curl: 1.0
-  lock_tip_curl: 1.0
-  lock_feather: 1.0
-  lock_width: 0.7
-  lock_taper: 0.5
-  lock_volume: 1.0
-  lock_interweave: 1.0
-  scalp_bulk: 1.0
-  gray_amount: 0.8
-  gray_temples: 0.8
-  gray_contrast: 0.8
-  gray_lightness: 0.5
 palette:
   skin: '#e3bd9c'
   hair: '#8d8782'
@@ -81,4 +58,4 @@ game:
   character_id: npc_quine_brian_maybe
   description: The guitarist of Quine and an astrophysicist. Made the guitar from a fireplace. Will not commit to an answer.
   extra_rows: [band_guitar]
-  gear: [star_chart, fireplace_guitar]
+  gear: [cloud_of_curls, star_chart, fireplace_guitar]

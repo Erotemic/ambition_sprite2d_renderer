@@ -917,7 +917,7 @@ def _smooth_face_planes(ctx: Ctx, pt: Paint) -> None:
             centre=lerp(4.1,7.1*nasal.width,smoothstep(.10,1.,t))
             spread=(1.1+1.7*t)*math.sin(math.pi*t)**.65
             return min(spread-abs(side*a-centre),(f-start)*150.,(end-f)*150.)
-        if end>start: pt.flat(_nasal_region(ctx,sidewall,start,end),shade(skin,.145))
+        if end>start and not family_of(fig.spec).face.cartoon: pt.flat(_nasal_region(ctx,sidewall,start,end),shade(skin,.145))
     # Localize the warm pigment on the rounded lobule. The narrower
     # footprint and small highlight make the tip legible in front view,
     # while depth clipping prevents the patch passing over the silhouette.
@@ -2760,6 +2760,10 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
         # combination must not cross the nasal bridge.
         requested_d = d
         d = min(d, abs(ac)*.78)
+        if family_of(fig.spec).face.cartoon:
+            # The limit applies to most cartoon eyes. A size below 1 must
+            # still make them smaller.
+            d *= min(1., s.eye_size)
         # The width limit must also bound aperture height. Previously the
         # height retained the oversized requested width, producing a tall
         # circular eye squeezed into a narrow orbital opening.
@@ -2782,6 +2786,11 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
         # oversized vertical ovals when the head turns into profile.
         top_lift *= {"hooded": 1.08, "narrow": 1.13, "round": 1.12}.get(shape, 1.24)
         bot *= {"hooded": 1.26, "narrow": 1.20, "round": 1.14}.get(shape, 1.31)
+        if family_of(fig.spec).face.cartoon:
+            # A cartoon eye is a large, open shape. It stays calm because the
+            # iris is large and the upper lid rests on it.
+            top_lift *= {"round": 1.12, "narrow": .92, "hooded": .96}.get(shape, 1.06)
+            bot *= {"round": 1.10, "narrow": .92}.get(shape, 1.04)
         # Actual width after the inner-corner limit; the iris must use this
         # rather than the requested (possibly clamped) aperture width.
         ew = 2.*r*math.radians(d)
@@ -2817,7 +2826,8 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
         "outer": (ac - inward * d, ye + tilt),
         "top": (ac + inward * 0.12 * d, ye - top),
         "bottom": (ac + inward * 0.05 * d, ye + bot),
-        "center": (ac + inward * centre_bias * d + gx * 0.45 * d, ye - gy * eh * 0.28),
+        "center": (ac + inward * centre_bias * d + gx * 0.45 * d, ye - gy * eh * 0.28 - (eh * (0.07 if family_of(fig.spec).face.cartoon else 0.05) if centre_bias < .10 else 0.)),
+        "cartoon": fig.species == "human" and family_of(fig.spec).face.cartoon,
         "alpha": ac, "eh": eh, "ew": ew, "y": ye, "shape": shape, "lid": local_lid, "squint": e.squint,
     }
 
@@ -2845,6 +2855,11 @@ def _human_lid_curve(g: Dict[str, object], upper: bool) -> List[Point]:
     # softer upper arc and a rounded lower lid without a kink at its peak.
     skew = .26 if upper else .18
     exponent = {'round': .88, 'narrow': 1.18, 'hooded': 1.04}.get(g['shape'], 1.0)
+    if g.get('cartoon'):
+        # One clean arc for each lid, as a pen draws it. The skew of a real
+        # lid bends a large eye out of shape.
+        skew = .08 if upper else 0.
+        exponent = {'round': .62, 'narrow': .92, 'hooded': .80}.get(g['shape'], .74)
     peak = (2.*.5)/(1.+skew+math.sqrt((1.+skew)**2-2.*skew))
     dy = m[1] - lerp(a[1],b[1],peak)
     result = []
@@ -3058,6 +3073,41 @@ def _animated_malar_plane(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expressi
     pt.flat([simplify(p,tol=.025) for p in polys],shade(skin,.07+.10*c))
 
 
+def _cartoon_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, sh, clipped, upper, heavy: float, dark: str) -> None:
+    """The eye of a hand-drawn cartoon: a flat white, a flat iris with a large
+    pupil and one highlight, and an ink line that is heavy on the upper lid.
+
+    The upper lid rests on the iris. Only fear and surprise lift it clear."""
+    fig = ctx.fig
+    skin = face_skin(ctx)
+    eh, eye = g['eh'], sh['shape']
+    white = mix('#fbf3e8', skin, .10 + .14*(1.-min(1., luminance(skin)/.75)))
+    pt.flat([eye], white)
+    # One flat shadow of the lid on the white.
+    under = [(a, y + eh*.17*math.sin(math.pi*i/(len(upper)-1))) for i, (a, y) in enumerate(upper)]
+    clipped(upper + under[::-1], mix(white, dark, .24))
+    ry = min(.36*g['ew'], eh * fig.face['iris'] * {'round': 1.34, 'narrow': 1.30}.get(g['shape'], 1.42))
+    frame = _ocular_iris_frame(fig, g, e)
+
+    def disk(scale, color, offset=(0., 0.), samples=28):
+        cut = clip_convex(eye, _ocular_iris_disk(ctx, frame, ry, scale, offset, samples))
+        if len(cut) >= 3:
+            pt.flat([cut], color)
+
+    iris = fig.spec.palette.eyes
+    # A very dark iris is one shape with its pupil, as an animator inks it.
+    # Solid ink looks larger than a coloured iris, so it is drawn smaller.
+    plain = luminance(iris) <= .16
+    disk(.93 if plain else 1., dark)
+    if not plain:
+        disk(.88, light(iris, .10))
+        disk(.50*e.pupil, dark)
+    disk(.25, '#fffdf6', (-.27, -.32), 16)
+    lash = family_of(fig.spec).face.lash * (1.18 if fig.female else 1.)
+    _tapered_contour(pt, sh['top'], dark, .62*lash*heavy, root=.30, tip=.62)
+    _tapered_contour(pt, sh['bottom'], dark, .17*heavy, root=.10, tip=.45)
+
+
 def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, sh) -> None:
     """Paint the exposed globe, lid margins and the surrounding skin.
 
@@ -3068,11 +3118,14 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
     fig = ctx.fig
     skin = face_skin(ctx)
     lid_skin = _smooth_skin_tone(ctx,g["alpha"],g["y"])
-    dark = mix(shade(skin,.66),'#251914',.38)
+    look = family_of(fig.spec)
+    # The lash line is ink, as heavy as the ink of the figure around it.
+    heavy = max(1., look.style.outline) * fig.spec.face.eye_ink_weight
+    dark = mix(shade(skin,.66),look.style.ink,.72)
     top, bottom = sh['top'], sh['bottom']
     _animated_malar_plane(ctx,pt,g,e)
     if g['lid'] > .85:
-        _tapered_contour(pt, top, dark, .39)
+        _tapered_contour(pt, top, dark, .39*heavy)
         return
     eye = sh['shape']
     clip = hull(eye)
@@ -3097,6 +3150,10 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
             if len(cut) >= 3:
                 pt.flat([cut], color)
 
+    if look.face.cartoon:
+        _cartoon_eye(ctx, pt, g, e, sh, clipped, upper, heavy, dark)
+        return
+
     # Thin lid volumes join the globe to the surrounding skin, tapering
     # at both canthi and at any view-clipped edge of the far eye.
     def lid_rim(domain, edge, upper_lid, extent, color):
@@ -3116,15 +3173,21 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
     lid_rim(upper,top,True,.16,shade(lid_skin,.12))
     lid_rim(lower,bottom,False,.21,light(lid_skin,.035))
     lid_rim(lower,bottom,False,.085,mix(lid_skin,'#f0c5ae',.10))
-    sclera = mix('#fff7ed', skin, .10)
+    # The white of an eye is in the shade of the brow. Pure white on dark skin
+    # is the brightest thing on the figure and reads as a stare.
+    r_, g_, b_ = (int(skin.lstrip('#')[i:i+2],16) for i in (0,2,4))
+    depth = 1.-min(1.,(.299*r_+.587*g_+.114*b_)/190.)
+    sclera = mix('#fbf3e8', skin, .10+.16*depth)
     pt.flat([eye], sclera)
     # Shadow follows the upper lid in the local domain, not a translated
     # screen-space curve. The iris remains over the shadow.
     shade_edge = [(a,y+eh*.19*math.sin(math.pi*i/(len(upper)-1)))
                   for i,(a,y) in enumerate(upper)]
-    clipped(upper+shade_edge[::-1],mix(sclera, skin, .29))
-    scale = {'round': .90, 'narrow': 1.05}.get(g['shape'], 1.07)
-    ry = min(.33*g['ew'], eh * fig.face['iris'] * scale)
+    clipped(upper+shade_edge[::-1],mix(sclera, shade(skin,.25), .42))
+    # At rest both lids cut the iris, so no white shows above or below it.
+    # A wide-open eye (surprise, fear) then differs from a calm one.
+    scale = {'round': 1.17, 'narrow': 1.34}.get(g['shape'], 1.38)
+    ry = min(.37*g['ew'], eh * fig.face['iris'] * scale)
     frame = _ocular_iris_frame(fig,g,e)
 
     def disk(scale=1., offset=(0.,0.), samples=28, color='#fff8ee'):
@@ -3137,11 +3200,12 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
             pt.flat([cut],color)
 
     iris = fig.spec.palette.eyes
-    disk(color=shade(iris,.40))
-    disk(.86,color=iris)
-    disk(.64,(.04,.16),color=light(iris,.17))
-    disk(.47*e.pupil,color='#211b19')
-    disk(.16,(-.24,-.28),16)
+    disk(color=shade(iris,.55))
+    disk(.84,color=iris)
+    # Light enters from above and lights the lower part of the iris.
+    disk(.58,(0.,.24),color=light(iris,.20))
+    disk(.50*e.pupil,color='#17110f')
+    disk(.19,(-.26,-.32),16)
     # Rounded medial canthus: use the actual inner segments of both lids
     # rather than an independent painted triangle.
     if lo < .025 and hi > .16:
@@ -3150,8 +3214,8 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
         l = _slice_curve(_human_lid_curve(g, False), 1.-t, 1.-lo)
         clipped(u+l, mix(skin,'#bc7768',.43))
     lash = family_of(fig.spec).face.lash if fig.female else 1.
-    _tapered_contour(pt, top, dark, .42*lash, root=.18, tip=.16)
-    _tapered_contour(pt, bottom, mix(shade(skin,.31),dark,.09), .13, root=.06, tip=.06)
+    _tapered_contour(pt, top, dark, .50*lash*heavy, root=.22, tip=.42)
+    _tapered_contour(pt, bottom, mix(shade(skin,.34),dark,.30), .15*heavy, root=.06, tip=.30)
     if len(top) >= 5:
         path = _slice_curve(_human_lid_curve(g, True),lo+.10*(hi-lo),hi-.10*(hi-lo))
         fold_gap = (.12 if g['shape']=='hooded' else .27) * (.88+.12*fig.spec.face.orbit_depth)
