@@ -141,10 +141,11 @@ def _veins(c, wall, w, h, tag, count):
 
 
 def pit_back(w, tag):
-    """The far wall of a pit under the panes, with their light on it."""
+    """The far wall of a pit under the panes, with their light on it, and of the
+    well in its floor."""
 
     def draw(c, _kit):
-        h = 448
+        h = 480
         wall, _ = _beds(c, w, h)
         c.tone(wall * np.clip(c.y / h, 0, 1), -.42)
         c.tone(wall, -.12)
@@ -274,8 +275,8 @@ PIECES = {
     "frontier_glass_column": Piece((0, 0, 80, 464), column),
     **{f"frontier_glass_shards_{n}": Piece((0, 0, 160, 40), shards(n)) for n in (1, 2)},
     "frontier_glass_spark": Piece((0, 0, 48, 48), spark, px=2.0, frames=8, frame_ms=60),
-    "frontier_glass_pit_west": Piece((0, 0, 848, 448), pit_back(848, "west")),
-    "frontier_glass_pit_east": Piece((0, 0, 1024, 448), pit_back(1024, "east")),
+    "frontier_glass_pit_west": Piece((0, 0, 848, 480), pit_back(848, "west")),
+    "frontier_glass_pit_east": Piece((0, 0, 1024, 480), pit_back(1024, "east")),
     **{f"frontier_glass_cave_{n}": Piece((0, 0, 464, 128), cave_back(n)) for n in (1, 2)},
     "frontier_glass_store": Piece((0, 0, 352, 176), store_back),
     "frontier_glass_wall": Piece((0, 0, 48, 128), wall_of_glass),

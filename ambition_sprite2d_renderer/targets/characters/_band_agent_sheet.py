@@ -26,7 +26,7 @@ from ...chargen.body import build as build_figure
 from ...chargen.motion import Kit, build_library, solve_clip
 from ...chargen.pose3d import ViewSolver
 from ...chargen.rig import PX_PER_CM, build_rigs, character_svg
-from ...chargen.sheets import COMPOSED, PUBLISH_ROWS, publish_look, publish_sheet
+from ...chargen.sheets import COMPOSED, FIGHTER_REACTION_ROWS, PUBLISH_ROWS, publish_look, publish_sheet
 from ...chargen.spec import CharacterSpec, complete
 from ._agent_moves import FIGHTER_ROWS, SIGNATURE_ROWS, SIGNATURES, YIELD_ROWS, yield_clips
 from ._band_instruments import ROWS as BAND_ROWS
@@ -40,7 +40,7 @@ DATA = Path(__file__).resolve().parents[2] / "data" / "characters"
 #: (`request_actor_pose` in the game's animator), and an agent idles in the
 #: fight while it waits for its turn at the player.
 OFF_DUTY = ("sit_down", "sit_idle", "stand_up", "sleep")
-ROWS = tuple(dict.fromkeys(tuple(r for r in PUBLISH_ROWS if r not in OFF_DUTY) + FIGHTER_ROWS)) + YIELD_ROWS + BAND_ROWS
+ROWS = tuple(dict.fromkeys(tuple(r for r in PUBLISH_ROWS if r not in OFF_DUTY) + FIGHTER_ROWS + FIGHTER_REACTION_ROWS)) + YIELD_ROWS + BAND_ROWS
 
 
 def rows_of(name: str) -> tuple:
