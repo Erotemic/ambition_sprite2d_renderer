@@ -73,7 +73,7 @@ from . import subterranean_cards
 from . import basement_foundry, hub_city, undertown
 from . import math_cards
 from . import layering_exhibit
-from . import hotel_depth
+from . import hotel_depth, first_morning
 
 from . import pvn_cards
 
@@ -663,7 +663,9 @@ LAYER_SOURCES = {
     "automaton_cell_relays": ("near_background", automaton_cards.automaton_cell_relays),
     "automaton_cell_edge": (FOREGROUND, automaton_cards.automaton_cell_edge),
 }
-THEMES: tuple[str, ...] = (*SCENES, *room_look_sky.THEME_KEYS, *LAYER_SOURCES)
+# These scenes supply finished panels at the original resolution.
+ARCHIVE = {"museum_first_morning": first_morning.render}
+THEMES: tuple[str, ...] = (*SCENES, *ARCHIVE, *room_look_sky.THEME_KEYS, *LAYER_SOURCES)
 
 
 def layer_keys(theme: str) -> tuple[str, ...]:
@@ -680,6 +682,11 @@ def render(theme_key: str, layer_key: str, size: int | None = None) -> Image.Ima
     """The published picture of one layer of one scene. `size` is for a test
     or a quick look: a scene is the same picture at each size. `None` for a
     foreground the scene does not have."""
+    if theme_key in ARCHIVE:
+        if layer_key == FOREGROUND:
+            return None
+        panel = ARCHIVE[theme_key](layer_key)
+        return panel.resize((size, size), Image.Resampling.LANCZOS) if size else panel
     output_size = size or published_side(layer_key)
     if theme_key in LAYER_SOURCES:
         slot, paint = LAYER_SOURCES[theme_key]
