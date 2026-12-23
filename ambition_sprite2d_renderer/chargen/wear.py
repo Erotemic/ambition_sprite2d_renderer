@@ -818,6 +818,10 @@ def top_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     # (a tunic's skirt over the legs is its lobes), so no skin shows
     # between the top and what hangs from it.
     hem = min(plan["top_hem"], fig.y_crotch)
+    if lower:
+        # The skirt starts at the belt. End the body just below it, so that
+        # its hem line lies at the waist and not across the hips.
+        hem = min(hem, fig.y_belt + .06*T)
     neck = neckline(fig, o.neckline)
     mask = all_of(neck, between(top - 1, hem))
     if not anterior_form_shading(ctx, pt, shirt, o.top_color, top, hem, mask):
@@ -1096,13 +1100,12 @@ ROBE_FOLDS = ((-62., -70., .10, .93), (-34., -40., .30, .97), (30., 37., .16, .9
               (118., 124., .12, .94), (160., 166., .28, .92), (-118., -124., .20, .95), (-160., -166., .36, .90))
 
 
-def _robe_skirt_finish(ctx: Ctx, pt: Paint, shell: Loft, side: str, top: float, bottom: float, hem: float) -> None:
+def _robe_skirt_finish(ctx: Ctx, pt: Paint, shell: Loft, half: Margin, top: float, bottom: float, hem: float) -> None:
     """The folds and the hem border of a robe, on one skirt piece.
 
-    Each fold is one run from belt to hem. A piece paints only its own part
+    ``half`` is the part of the skirt that the piece covers. Each fold is one run from belt to hem. A piece paints only its own part
     of the run, so the fold continues across the knee."""
     o = ctx.fig.spec.outfit
-    half = half_of(side)
     length = hem - ctx.fig.y_belt
     border = hem - o.outer_hem_band*length
     for a0, a1, start, stop in ROBE_FOLDS if o.outer_folds else ():
@@ -1718,9 +1721,11 @@ def hanging_outer_parts(ctx: Ctx, feature: str, loft: Loft, hem: float, color: s
                 _lower_outer_finish(ctx, pt, lo, side, top, hem, hem, margin)
         # Quiet long folds follow the fall of the fabric, instead of a hard
         # horizontal joint line. Restrict them to the panel and above the hem.
+        if o.outer == 'robe' and (o.outer_folds or o.outer_hem_band):
+            _robe_skirt_finish(ctx, pt, lo, margin, top, hem, hem)
         fold_end = hem-.17*fig.T
         fold_start = top+.10*(hem-top)
-        for centre in ((-47., 0., 47.) if front else (-133., 180., 133.)):
+        for centre in () if o.outer_folds else (-47., 0., 47.) if front else (-133., 180., 133.):
             def fold(a, y):
                 u = smoothstep(fold_start, fold_end, y)
                 width = 2.5+3.0*u
@@ -1878,7 +1883,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float], *, frock_sweep=0.) -> List[Par
         # An apron is a front panel only: drawn whole it would show on the back.
         def finish(p: Paint, side: str, a: float, b: float) -> None:
             if o.outer == "robe":
-                _robe_skirt_finish(ctx, p, lo, side, a, b, hem)
+                _robe_skirt_finish(ctx, p, lo, half_of(side), a, b, hem)
             _lower_outer_finish(ctx,p,lo,side,a,b,hem,lower_margin)
 
         from .drape import hanging_enabled
