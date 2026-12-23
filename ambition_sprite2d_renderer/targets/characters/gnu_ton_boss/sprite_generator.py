@@ -1424,8 +1424,10 @@ def _pack_scholar(rendered_scholar: dict, manifest_rows: list[dict], policy):
     return result.pages[0], rows_meta, len(result.pages)
 
 
-def build_spritesheet(outdir: Path, *, reference: bool = False) -> List[Path]:
-    """Render the fused sheet and the sheets of its separate actors."""
+def build_spritesheet(outdir: Path, *, reference: bool = False, preview: Image.Image | None = None) -> List[Path]:
+    """Render the fused sheet and the sheets of its separate actors.
+
+    Each fused frame is also put on ``preview`` (`preview_sheet`), if given."""
     max_frames = max(frames for _, frames, _ in ANIMATIONS)
     rows = len(ANIMATIONS)
     # The giant drawn from its parts publishes no page, so its layer is not
@@ -1458,6 +1460,8 @@ def build_spritesheet(outdir: Path, *, reference: bool = False) -> List[Path]:
                 layer: draw_frame(anim_name, f, frame_count, layer=layer, parts=parts if layer == "full" else None)
                 for layer in lockstep
             }
+            if preview is not None:
+                _put_on_preview(preview, row_idx, f, whole["full"])
             box = whole["full"].getchannel("A").getbbox() or (0, 0, 1, 1)
             origins[(row_idx, f)] = box[:2]
             for layer in lockstep:
@@ -1828,7 +1832,7 @@ def build_hitbox_debug(
             frame.alpha_composite(overlay)
             debug.paste(frame, (frame_x, frame_y))
     path = outdir / HITBOX_DEBUG_FILE
-    debug.save(path, "PNG")
+    debug.save(path, compress_level=1)
     return path
 
 
@@ -1862,24 +1866,15 @@ def build_canonical(outdir: Path) -> Path:
     return path
 
 
-def build_preview_labeled(outdir: Path) -> Path:
-    """Render a labeled preview strip showing all animations (full layer)."""
-    frames_per_row = [frame_count for _, frame_count, _ in ANIMATIONS]
-    preview_h = len(ANIMATIONS) * (FRAME_H // 2 + 18)
-    preview_w = max(frames_per_row) * (FRAME_W // 2)
-    preview = Image.new("RGBA", (preview_w, preview_h), (30, 22, 15, 255))
+def preview_sheet() -> Image.Image:
+    """The empty contact sheet of all animations (full layer), a row for each."""
+    width = max(frames for _, frames, _ in ANIMATIONS) * (FRAME_W // 2)
+    return Image.new("RGBA", (width, len(ANIMATIONS) * (FRAME_H // 2 + 18)), (30, 22, 15, 255))
 
-    for row_idx, (anim_name, frame_count, _) in enumerate(ANIMATIONS):
-        y_base = row_idx * (FRAME_H // 2 + 18)
-        for f in range(frame_count):
-            img = draw_frame(anim_name, f, frame_count, layer="full")
-            thumb = img.resize((FRAME_W // 2, FRAME_H // 2), Image.LANCZOS)
-            x = f * (FRAME_W // 2)
-            preview.paste(thumb, (x, y_base), thumb)
 
-    path = outdir / f"{TARGET_NAME}_preview_labeled.png"
-    preview.save(str(path), "PNG")
-    return path
+def _put_on_preview(preview: Image.Image, row: int, frame: int, img: Image.Image) -> None:
+    thumb = img.resize((FRAME_W // 2, FRAME_H // 2), Image.LANCZOS)
+    preview.paste(thumb, (frame * (FRAME_W // 2), row * (FRAME_H // 2 + 18)), thumb)
 
 
 def render_outputs(outdir: Path, quick: bool = False) -> List[Path]:
@@ -1891,16 +1886,18 @@ def render_outputs(outdir: Path, quick: bool = False) -> List[Path]:
 
     paths = []
     print("  spritesheets...")
-    paths.extend(build_spritesheet(outdir, reference=bool(os.environ.get(PAINT_REFERENCE_ENV))))
+    preview = None if quick else preview_sheet()
+    paths.extend(build_spritesheet(outdir, reference=bool(os.environ.get(PAINT_REFERENCE_ENV)), preview=preview))
 
     review_dir = outdir / "review"
     review_dir.mkdir(exist_ok=True)
     print("  canonical...")
     paths.append(build_canonical(review_dir))
 
-    if not quick:
-        print("  preview...")
-        paths.append(build_preview_labeled(review_dir))
+    if preview is not None:
+        preview_path = review_dir / f"{TARGET_NAME}_preview_labeled.png"
+        preview.save(preview_path, compress_level=1)
+        paths.append(preview_path)
 
     print(f"  done. {len(paths)} files.")
     return paths

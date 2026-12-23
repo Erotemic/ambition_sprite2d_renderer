@@ -2150,7 +2150,7 @@ def build_rig_flipbook(
 
     Without ``paint`` (part-first publication) each frame is only recorded
     (``recorded_paint(paint=False)``). A sample of each clip is painted
-    (``replay_sample``: its middle frame) and every other frame's
+    (``replay_sample``: its middle frame, and its first where that draws otherwise) and every other frame's
     reference is the unshared flipbook's own redraw: the record is the
     paint. The sample measures the record against the paint, and a few frames
     of each part that a sharing step changed measure that step
@@ -2340,7 +2340,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
             frame_opacity[row] = opacities
         if not paint:
             # A denser recording follows one at detail 1, whose sample passed.
-            sample = replay_sample(int(count)) if part_detail == 1 else []
+            sample = replay_sample(frames, [frame.getbbox() is not None for frame, _ops in recorded]) if part_detail == 1 else []
             painted = list(render_clip(row, int(count))) if render_clip is not None else None
             for index in sample:
                 key = (row, index)
@@ -2795,13 +2795,27 @@ def _without_hidden_repeats(draws: List[PartDraw], supersampled: Collection[int]
     return [d for index, d in enumerate(draws) if index not in hidden]
 
 
-def replay_sample(count: int) -> List[int]:
-    """The frames of a clip of ``count`` a part-first publish paints to check
-    its record against its paint: its first (a hit flash, a turn's mirrored
-    start) and its middle one, where a clip's effect is usually under way. A
-    paint outside the seams in one of them sends the sheet back to painting
-    (`sheet_build._part_first_rows`)."""
-    return sorted({0, count // 2})
+def replay_sample(frames: Sequence[Sequence["PartDraw"]], inked: Sequence[bool]) -> List[int]:
+    """The frames of a recorded clip that a part-first publish paints to check
+    its record against its paint: the middle one, where a clip's effect is
+    usually under way, and the first where it draws other tracks, or draws one
+    mirrored or faded, unlike the middle (a flash, a turn's start). A frame
+    that is only recorded comes back blank, so the first with ink on it
+    (``inked``) is painted too. A paint outside the seams in one of them sends
+    the sheet back to painting (`sheet_build._part_first_rows`)."""
+    if not frames:
+        return []
+
+    def drawn(index):
+        return {(d.track, d.scale[0] < 0.0, d.scale[1] < 0.0, d.opacity < 1.0) for d in frames[index]}
+
+    middle = len(frames) // 2
+    chosen = {middle}
+    if drawn(0) != drawn(middle):
+        chosen.add(0)
+    if any(inked):
+        chosen.add(list(inked).index(True))
+    return sorted(chosen)
 
 
 #: How many frames of each changed part the replay check redraws. The change of a
