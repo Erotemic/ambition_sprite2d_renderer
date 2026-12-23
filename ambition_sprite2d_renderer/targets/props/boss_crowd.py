@@ -1,6 +1,6 @@
 """The front rows at the bossofthegame's last show (``docs/planning/game/final-boss.md``).
 
-A strip of the audience, seen from behind under a lighting truss, with light
+A strip of the audience on a balcony, seen under a lighting truss, with light
 sticks: triangles on short handles. Each row is two beats of *Make No
 Mistakes* (0.8 s), so a loop keeps the song's time.
 
@@ -63,7 +63,7 @@ class Fan:
 def _fans() -> List[Fan]:
     rng = random.Random(150)
     out = []
-    for row, (n, base) in enumerate(((15, 64.0), (13, 50.0), (11, 35.0))):
+    for row, (n, base) in enumerate(((15, 72.0), (13, 59.0), (11, 45.0))):
         for i in range(n):
             step = FRAME_SIZE[0] / n
             out.append(Fan(x=(i + 0.5) * step + rng.uniform(-0.22, 0.22) * step, row=row, height=base + rng.uniform(-6, 7), head=rng.uniform(7.6, 9.4),
@@ -99,6 +99,35 @@ def _limb(d: ImageDraw.ImageDraw, pts, width: float, color, s: float) -> None:
     for px, py in (pts[0], pts[-1]):
         r = width / 2
         d.ellipse([(px - r) * s, (py - r) * s, (px + r) * s, (py + r) * s], fill=color)
+
+
+#: The top of the balcony's front, and the lamps along it.
+RAIL = 104
+LAMPS = 12
+
+
+def _balcony(out: Image.Image, s: int, t: float, yours: bool, hush: bool) -> None:
+    """The front of the balcony they stand on: panels under a rail, and a row
+    of lamps that run on the beat. Its ends are flat, so strips join."""
+    w, h = FRAME_SIZE
+    d = ImageDraw.Draw(out)
+    d.rectangle([0, RAIL * s, w * s, h * s], fill=(17, 10, 32, 255))
+    for k in range(6):
+        x0, x1 = k * w / 6 + 3, (k + 1) * w / 6 - 3
+        d.rounded_rectangle([x0 * s, (RAIL + 8) * s, x1 * s, (h - 5) * s], radius=3 * s, fill=(30, 18, 52, 255), outline=(58, 34, 90, 255), width=s)
+    d.rectangle([0, RAIL * s, w * s, (RAIL + 5) * s], fill=(74, 46, 104, 255))
+    d.rectangle([0, RAIL * s, w * s, (RAIL + 1.4) * s], fill=(164, 108, 196, 255))
+    d.rectangle([0, (h - 2) * s, w * s, h * s], fill=(74, 46, 104, 255))
+    lit = Image.new("RGBA", out.size)
+    ld = ImageDraw.Draw(lit)
+    for k in range(LAMPS):
+        on = 0.25 if hush else 0.35 + 0.65 * max(0.0, math.cos(math.tau * (2 * t - k / 4)))
+        color = ((GOLD if k % 3 == 0 else CYAN) if yours else PINK)[0]
+        x, y = (k + 0.5) * w / LAMPS, RAIL + 15
+        ld.polygon([(px * s, py * s) for px, py in _tri(x, y, 4.2, math.pi)], fill=color + (int(255 * on),))
+    glow = lit.convert("RGBa").filter(ImageFilter.GaussianBlur(3 * s)).convert("RGBA")
+    out.alpha_composite(glow)
+    out.alpha_composite(lit)
 
 
 def render_frame(row: str, index: int, count: int) -> Image.Image:
@@ -156,16 +185,7 @@ def render_frame(row: str, index: int, count: int) -> Image.Image:
     glow.putalpha(glow.getchannel("A").point(lambda a: min(255, int(a * 1.7))))
     out.alpha_composite(glow)
     out.alpha_composite(lights)
-    # The strip has no hard edge: it goes out below and at each end.
-    px = Image.new("L", (w, h), 0)
-    load = px.load()
-    for yy in range(h):
-        down = max(0.0, min(1.0, (h - yy) / 26.0))
-        for xx in range(w):
-            side = max(0.0, min(1.0, min(xx, w - 1 - xx) / 16.0))
-            load[xx, yy] = int(255 * down * down * (3 - 2 * down) * side)
-    mask = px.resize(size, Image.BILINEAR)
-    out.putalpha(ImageChops.multiply(out.getchannel("A"), mask))
+    _balcony(out, s, t, yours, hush)
     return out.resize((w * 2, h * 2), Image.LANCZOS)
 
 
