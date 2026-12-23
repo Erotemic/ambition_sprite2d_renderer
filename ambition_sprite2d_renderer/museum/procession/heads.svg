@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="256">
+  <!-- Ambition 1dadefd72 and 38f1fec37. Head drawings from the idle poses. -->
+  <g transform="translate(128 0)">
+    <g id="alice-tailored-tq">
+      <polygon points="57.2,110.2 74.8,110.2 76.1,133 51.9,133" fill="rgb(229,197,166)" stroke="rgb(16,20,26)" stroke-width="1" />
+      <polyline points="58.96,112.2 53.836,127" fill="none" stroke="rgb(179,147,111)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="62" cy="80.8" rx="54" ry="83" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="4" />
+      <polygon points="18,39.8 10.64,70.6 14.32,109.4 25.36,136 38.24,121.6 41.92,75" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="1" />
+      <polygon points="110,39.8 117.36,70.6 113.68,109.4 102.64,136 89.76,121.6 86.08,75" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="1" />
+      <ellipse cx="64" cy="64" rx="46" ry="55" fill="rgb(229,197,166)" stroke="rgb(16,20,26)" stroke-width="4" />
+      <polygon points="25.36,19.8 45.6,15.4 84.24,15.4 102.64,19.8 98.96,32.2 67.68,28.2 54.8,32.2 29.04,28.2" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="1" />
+      <polyline points="58.48,30.2 64,38.2" fill="none" stroke="rgb(229,197,166)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <g id="features">
+        <ellipse cx="68" cy="56" rx="6" ry="3.2" fill="rgb(248,242,224)" stroke="rgb(16,20,26)" stroke-width="3" />
+        <ellipse cx="69.6" cy="56" rx="3.2" ry="3.2" fill="rgb(15,58,71)" />
+        <ellipse cx="69.6" cy="56" rx="1.6" ry="2" fill="rgb(16,20,26)" />
+        <ellipse cx="92" cy="55.2" rx="4.8" ry="2.8" fill="rgb(248,242,224)" stroke="rgb(16,20,26)" stroke-width="3" />
+        <ellipse cx="93.2" cy="55.2" rx="2.8" ry="2.8" fill="rgb(15,58,71)" />
+        <ellipse cx="93.2" cy="55.2" rx="1.4" ry="1.8" fill="rgb(16,20,26)" />
+        <polyline points="75.2,50.4 76.8,46.4" fill="none" stroke="rgb(16,20,26)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+        <polyline points="97.6,50.4 98.8,47.2" fill="none" stroke="rgb(16,20,26)" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+        <polyline points="76,68 80,76 76,80" fill="none" stroke="rgb(179,147,111)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+        <polyline points="83.863,99.711 83.731,100.154 83.554,100.589 83.335,101.014 83.074,101.427 82.773,101.826 82.433,102.209 82.055,102.573 81.643,102.918 81.197,103.241 80.72,103.541 80.214,103.816 79.683,104.066 79.127,104.287 78.552,104.481 77.958,104.644 77.35,104.778 76.73,104.881 76.101,104.952 75.467,104.991 74.83,104.999 74.194,104.974 73.563,104.918 72.938,104.83 72.324,104.711 71.723,104.561 71.139,104.381 70.574,104.173 70.031,103.936 69.513,103.673 69.022,103.384 68.561,103.072 68.133,102.737 67.739,102.381 67.381,102.007 67.061,101.615 66.782,101.209 66.543,100.789" fill="none" stroke="rgb(16,20,26)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      </g>
+    </g>
+  </g>
+  <g transform="translate(256 0)">
+    <g id="alice-tailored-side">
+      <polygon points="61.2,110.2 78.8,110.2 76.1,133 51.9,133" fill="rgb(229,197,166)" stroke="rgb(16,20,26)" stroke-width="1" />
+      <polyline points="62.96,112.2 53.836,127" fill="none" stroke="rgb(179,147,111)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="32.72,13.4 73.2,9 82.4,20 67.68,46.4 45.6,75 21.68,97 10.64,158.1 32.72,174.7 47.44,152.5 54.8,97 30.88,75 21.68,53" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="1" />
+      <polygon points="38.24,13.4 87.92,22.2 93.44,48.6 104.48,61.8 93.44,72.8 97.12,86 89.76,94.8 67.68,99.2 36.4,86 30.88,53" fill="rgb(229,197,166)" stroke="rgb(16,20,26)" stroke-width="1" />
+      <polygon points="40.08,15.6 86.08,24.4 78.72,35.4 47.44,31" fill="rgb(21,19,28)" stroke="rgb(16,20,26)" stroke-width="1" />
+      <ellipse cx="80.56" cy="59.6" rx="3.6" ry="2.6" fill="rgb(248,242,224)" stroke="rgb(16,20,26)" stroke-width="2" />
+      <ellipse cx="81.36" cy="59.6" rx="2" ry="2.4" fill="rgb(15,58,71)" />
+      <ellipse cx="81.36" cy="59.6" rx="1.2" ry="1.8" fill="rgb(16,20,26)" />
+      <polyline points="86.16,55.6 87.36,52.4" fill="none" stroke="rgb(16,20,26)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="93.44,88.2 98.96,88.2" fill="none" stroke="rgb(16,20,26)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+  </g>
+  <g transform="translate(0 128)">
+    <g id="alice-satchel-front">
+      <polygon points="71,100 73.071,100.273 75,101.072 76.657,102.343 77.928,104 78.727,105.929 79,108 79,120 78.727,122.071 77.928,124 76.657,125.657 75,126.928 73.071,127.727 71,128 57,128 54.929,127.727 53,126.928 51.343,125.657 50.072,124 49.273,122.071 49,120 49,108 49.273,105.929 50.072,104 51.343,102.343 53,101.072 54.929,100.273 57,100" fill="rgb(185,133,105)" stroke="rgb(11,17,24)" stroke-width="3" />
+      <ellipse cx="64" cy="60" rx="56" ry="60" fill="rgb(16,23,34)" stroke="rgb(11,17,24)" stroke-width="4" />
+      <ellipse cx="64" cy="68" rx="44" ry="50" fill="rgb(229,191,161)" stroke="rgb(11,17,24)" stroke-width="4" />
+      <ellipse cx="21" cy="70" rx="8" ry="11" fill="rgb(185,133,105)" stroke="rgb(11,17,24)" stroke-width="3" />
+      <ellipse cx="107" cy="70" rx="8" ry="11" fill="rgb(185,133,105)" stroke="rgb(11,17,24)" stroke-width="3" />
+      <polygon points="12,22 108,20 80,56 60,42 30,60" fill="rgb(16,23,34)" />
+      <polyline points="108,20 80,56 60,42 30,60" fill="none" stroke="rgb(11,17,24)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="44,23 84,27" fill="none" stroke="rgb(72,98,123)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="20" cy="34" rx="8" ry="8" fill="rgb(217,154,61)" stroke="rgb(11,17,24)" stroke-width="3" />
+      <ellipse cx="44" cy="64" rx="7" ry="5" fill="rgb(251,244,229)" stroke="rgb(11,17,24)" stroke-width="2" />
+      <ellipse cx="43" cy="64.5" rx="3" ry="3.5" fill="rgb(38,62,76)" stroke="rgb(11,17,24)" stroke-width="1" />
+      <ellipse cx="84" cy="64" rx="7" ry="5" fill="rgb(251,244,229)" stroke="rgb(11,17,24)" stroke-width="2" />
+      <ellipse cx="85" cy="64.5" rx="3" ry="3.5" fill="rgb(38,62,76)" stroke="rgb(11,17,24)" stroke-width="1" />
+      <polyline points="36,48 52,45" fill="none" stroke="rgb(11,17,24)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="76,45 92,48" fill="none" stroke="rgb(11,17,24)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="64,68 67,80 61,81" fill="none" stroke="rgb(185,133,105)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="56,96 68,98 76,95" fill="none" stroke="rgb(11,17,24)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+  </g>
+  <g transform="translate(128 128)">
+    <g id="alice-satchel-tq">
+      <polygon points="71,100 73.071,100.273 75,101.072 76.657,102.343 77.928,104 78.727,105.929 79,108 79,120 78.727,122.071 77.928,124 76.657,125.657 75,126.928 73.071,127.727 71,128 57,128 54.929,127.727 53,126.928 51.343,125.657 50.072,124 49.273,122.071 49,120 49,108 49.273,105.929 50.072,104 51.343,102.343 53,101.072 54.929,100.273 57,100" fill="rgb(185,133,105)" stroke="rgb(11,17,24)" stroke-width="3" />
+      <ellipse cx="58" cy="60" rx="54" ry="60" fill="rgb(16,23,34)" stroke="rgb(11,17,24)" stroke-width="4" />
+      <ellipse cx="72" cy="68" rx="42" ry="50" fill="rgb(229,191,161)" stroke="rgb(11,17,24)" stroke-width="4" />
+      <ellipse cx="31.5" cy="70" rx="8.5" ry="12" fill="rgb(185,133,105)" stroke="rgb(11,17,24)" stroke-width="3" />
+      <polygon points="20,24 104,20 80,54 56,43 34,70" fill="rgb(16,23,34)" />
+      <polyline points="104,20 80,54 56,43 34,70" fill="none" stroke="rgb(11,17,24)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="32,40 46,30 44,100 28,92" fill="rgb(37,54,75)" />
+      <polyline points="32,40 46,30 44,100 28,92 32,40" fill="none" stroke="rgb(11,17,24)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="48,24 84,28" fill="none" stroke="rgb(72,98,123)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="26" cy="32" rx="8" ry="8" fill="rgb(217,154,61)" stroke="rgb(11,17,24)" stroke-width="3" />
+      <ellipse cx="59" cy="62" rx="7" ry="5" fill="rgb(251,244,229)" stroke="rgb(11,17,24)" stroke-width="2" />
+      <ellipse cx="61" cy="62" rx="3" ry="3" fill="rgb(38,62,76)" stroke="rgb(11,17,24)" stroke-width="1" />
+      <ellipse cx="90" cy="62" rx="6" ry="5" fill="rgb(251,244,229)" stroke="rgb(11,17,24)" stroke-width="2" />
+      <ellipse cx="91.5" cy="62" rx="2.5" ry="3" fill="rgb(38,62,76)" stroke="rgb(11,17,24)" stroke-width="1" />
+      <polyline points="52,47 65,45" fill="none" stroke="rgb(11,17,24)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="82,45 98,42" fill="none" stroke="rgb(11,17,24)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="78,65 82,76 76,77" fill="none" stroke="rgb(185,133,105)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="72,92 84,94 92,90" fill="none" stroke="rgb(11,17,24)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="87,94 93,91" fill="none" stroke="rgb(198,81,75)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+  </g>
+  <g transform="translate(256 128)">
+    <g id="alice-satchel-side">
+      <polygon points="70,100 72.071,100.273 74,101.072 75.657,102.343 76.928,104 77.727,105.929 78,108 78,120 77.727,122.071 76.928,124 75.657,125.657 74,126.928 72.071,127.727 70,128 58,128 55.929,127.727 54,126.928 52.343,125.657 51.072,124 50.273,122.071 50,120 50,108 50.273,105.929 51.072,104 52.343,102.343 54,101.072 55.929,100.273 58,100" fill="rgb(185,133,105)" stroke="rgb(11,17,24)" stroke-width="3" />
+      <ellipse cx="52" cy="60" rx="50" ry="58" fill="rgb(16,23,34)" stroke="rgb(11,17,24)" stroke-width="4" />
+      <polygon points="31,44 44,38 45,83 41,106 33,114 28,88" fill="rgb(37,54,75)" />
+      <polyline points="44,38 45,83 41,106 33,114" fill="none" stroke="rgb(11,17,24)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="36,26 88,32 98,56 112,66 98,76 102,88 84,106 42,96 32,64" fill="rgb(229,191,161)" />
+      <polyline points="36,26 88,32 98,56 112,66 98,76 102,88 84,106 42,96 32,64 36,26" fill="none" stroke="rgb(11,17,24)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="42" cy="66" rx="7" ry="10" fill="rgb(185,133,105)" stroke="rgb(11,17,24)" stroke-width="3" />
+      <polygon points="26,21 92,23 79,54 57,43 37,66" fill="rgb(16,23,34)" />
+      <polyline points="92,23 79,54 57,43 37,66" fill="none" stroke="rgb(11,17,24)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="48,24 76,29" fill="none" stroke="rgb(72,98,123)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="28" cy="36" rx="8" ry="8" fill="rgb(217,154,61)" stroke="rgb(11,17,24)" stroke-width="3" />
+      <ellipse cx="83" cy="62" rx="7" ry="5" fill="rgb(251,244,229)" stroke="rgb(11,17,24)" stroke-width="2" />
+      <ellipse cx="85" cy="62" rx="3" ry="4" fill="rgb(38,62,76)" stroke="rgb(11,17,24)" stroke-width="1" />
+      <polyline points="74,47 92,44" fill="none" stroke="rgb(11,17,24)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="88,92 100,90" fill="none" stroke="rgb(11,17,24)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+  </g>
+  <g transform="translate(384 0)">
+    <g id="bob-tailored-front">
+      <polygon points="52.1,111.04 75.9,111.04 79.4,136 48.6,136" fill="rgb(181,137,104)" stroke="rgb(26,19,14)" stroke-width="1" />
+      <polyline points="54.48,113.04 51.064,130" fill="none" stroke="rgb(126,90,60)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="64" cy="52" rx="60" ry="48.16" fill="rgb(61,43,34)" stroke="rgb(26,19,14)" stroke-width="4" />
+      <ellipse cx="64" cy="64" rx="52" ry="56" fill="rgb(181,137,104)" stroke="rgb(26,19,14)" stroke-width="4" />
+      <ellipse cx="64" cy="99.84" rx="40.56" ry="28.8" fill="rgb(126,90,60)" />
+      <ellipse cx="14.08" cy="66" rx="5.2" ry="6.8" fill="rgb(181,137,104)" stroke="rgb(26,19,14)" stroke-width="2" />
+      <ellipse cx="113.92" cy="66" rx="5.2" ry="6.8" fill="rgb(181,137,104)" stroke="rgb(26,19,14)" stroke-width="2" />
+      <polygon points="24,10.24 48,10.24 52,41.6 20,41.6" fill="rgb(61,43,34)" stroke="rgb(26,19,14)" stroke-width="1" />
+      <polygon points="52,10.24 76,10.24 80,41.6 48,41.6" fill="rgb(61,43,34)" stroke="rgb(26,19,14)" stroke-width="1" />
+      <polygon points="80,10.24 104,10.24 108,41.6 76,41.6" fill="rgb(61,43,34)" stroke="rgb(26,19,14)" stroke-width="1" />
+      <polyline points="35.68,50.56 54.88,50.56" fill="none" stroke="rgb(61,43,34)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="73.12,50.56 92.32,50.56" fill="none" stroke="rgb(61,43,34)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="45.28" cy="56" rx="5.6" ry="3.2" fill="rgb(251,240,220)" stroke="rgb(26,19,14)" stroke-width="3" />
+      <ellipse cx="45.28" cy="56" rx="2.4" ry="3.2" fill="rgb(26,19,14)" />
+      <ellipse cx="82.72" cy="56" rx="5.6" ry="3.2" fill="rgb(251,240,220)" stroke="rgb(26,19,14)" stroke-width="3" />
+      <ellipse cx="82.72" cy="56" rx="2.4" ry="3.2" fill="rgb(26,19,14)" />
+      <polygon points="58.4,68 69.6,68 64,82" fill="rgb(126,90,60)" />
+      <polyline points="77.787,100.989 77.584,101.535 77.315,102.072 76.981,102.597 76.583,103.107 76.124,103.6 75.607,104.074 75.032,104.525 74.404,104.953 73.725,105.355 72.999,105.728 72.229,106.072 71.419,106.384 70.573,106.664 69.694,106.908 68.788,107.118 67.859,107.29 66.911,107.425 65.948,107.522 64.977,107.581 64,107.6 63.023,107.581 62.052,107.522 61.089,107.425 60.141,107.29 59.212,107.118 58.306,106.908 57.427,106.664 56.581,106.384 55.771,106.072 55.001,105.728 54.275,105.355 53.596,104.953 52.968,104.525 52.393,104.074 51.876,103.6 51.417,103.107 51.019,102.597 50.685,102.072 50.416,101.535 50.213,100.989" fill="none" stroke="rgb(26,19,14)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+  </g>
+  <g transform="translate(512 0)">
+    <g id="bob-tailored-tq">
+      <polygon points="54.1,111.04 77.9,111.04 79.4,136 48.6,136" fill="rgb(181,137,104)" stroke="rgb(26,19,14)" stroke-width="1" />
+      <polyline points="56.48,113.04 51.064,130" fill="none" stroke="rgb(126,90,60)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="66" cy="52" rx="64" ry="51.52" fill="rgb(61,43,34)" stroke="rgb(26,19,14)" stroke-width="4" />
+      <ellipse cx="64" cy="64" rx="52" ry="56" fill="rgb(181,137,104)" stroke="rgb(26,19,14)" stroke-width="4" />
+      <ellipse cx="68" cy="102.08" rx="40.56" ry="16.8" fill="rgb(126,90,60)" />
+      <polygon points="20.32,10.24 57.76,12.48 53.6,39.36 28.64,43.84" fill="rgb(61,43,34)" stroke="rgb(26,19,14)" stroke-width="1" />
+      <polygon points="64,10.24 99.36,16.96 95.2,43.84 66.08,39.36" fill="rgb(61,43,34)" stroke="rgb(26,19,14)" stroke-width="1" />
+      <polyline points="53.6,52.8 70.24,50.56" fill="none" stroke="rgb(61,43,34)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="82.72,50.56 99.36,52.8" fill="none" stroke="rgb(61,43,34)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="68" cy="56" rx="6.8" ry="3.2" fill="rgb(251,240,220)" stroke="rgb(26,19,14)" stroke-width="3" />
+      <ellipse cx="69.6" cy="56" rx="2.4" ry="3.6" fill="rgb(26,19,14)" />
+      <ellipse cx="96" cy="55.2" rx="5.2" ry="2.8" fill="rgb(251,240,220)" stroke="rgb(26,19,14)" stroke-width="3" />
+      <ellipse cx="97.2" cy="55.2" rx="1.8" ry="2.8" fill="rgb(26,19,14)" />
+      <polyline points="78,70 84,78 78,82" fill="none" stroke="rgb(126,90,60)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="87.818,98.749 87.641,99.303 87.406,99.846 87.113,100.378 86.766,100.894 86.364,101.393 85.91,101.871 85.407,102.327 84.857,102.758 84.262,103.162 83.626,103.537 82.952,103.881 82.243,104.192 81.503,104.469 80.736,104.711 79.944,104.916 79.133,105.083 78.306,105.211 77.468,105.3 76.622,105.349 75.774,105.359 74.926,105.328 74.084,105.257 73.251,105.147 72.432,104.998 71.631,104.811 70.852,104.586 70.098,104.326 69.374,104.03 68.684,103.701 68.029,103.34 67.415,102.95 66.844,102.531 66.318,102.087 65.841,101.619 65.415,101.129 65.042,100.621 64.724,100.096" fill="none" stroke="rgb(26,19,14)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+  </g>
+  <g transform="translate(640 0)">
+    <g id="bob-tailored-side">
+      <polygon points="101.44,104.32 95.44,138 49.6,138 53.6,99.84" fill="rgb(181,137,104)" stroke="rgb(26,19,14)" stroke-width="1" />
+      <polyline points="55.6,103.84 51.6,134" fill="none" stroke="rgb(126,90,60)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="56" cy="52" rx="60" ry="48.16" fill="rgb(61,43,34)" stroke="rgb(26,19,14)" stroke-width="4" />
+      <polygon points="32.8,12.48 93.12,23.68 105.6,48.32 120.16,61.76 122.24,70.72 105.6,79.68 109.76,88.64 105.6,97.6 101.44,104.32 74.4,115.52 53.6,104.32 26.56,84.16 20.32,52.8" fill="rgb(181,137,104)" stroke="rgb(26,19,14)" stroke-width="1" />
+      <polygon points="28.64,75.2 105.6,81.92 109.76,93.12 101.44,104.32 74.4,113.28 53.6,102.08 28.64,86.4" fill="rgb(126,90,60)" />
+      <ellipse cx="41.12" cy="68.48" rx="6.8" ry="9.2" fill="rgb(181,137,104)" stroke="rgb(26,19,14)" stroke-width="3" />
+      <polyline points="43.12,62.48 39.12,74.48" fill="none" stroke="rgb(126,90,60)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="32.8,12.48 95.2,25.92 91.04,41.6 43.2,43.84" fill="rgb(61,43,34)" stroke="rgb(26,19,14)" stroke-width="1" />
+      <polyline points="76.48,48.32 97.28,50.56" fill="none" stroke="rgb(61,43,34)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="86.88" cy="57.28" rx="4" ry="2.8" fill="rgb(251,240,220)" stroke="rgb(26,19,14)" stroke-width="2" />
+      <ellipse cx="88.48" cy="57.28" rx="2" ry="2.4" fill="rgb(26,19,14)" />
+      <polyline points="99.36,90.88 107.68,90.88" fill="none" stroke="rgb(26,19,14)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+  </g>
+  <g transform="translate(384 128)">
+    <g id="bob-satchel-front">
+      <polygon points="73,102 75.071,102.273 77,103.072 78.657,104.343 79.928,106 80.727,107.929 81,110 81,124 80.727,126.071 79.928,128 78.657,129.657 77,130.928 75.071,131.727 73,132 55,132 52.929,131.727 51,130.928 49.343,129.657 48.072,128 47.273,126.071 47,124 47,110 47.273,107.929 48.072,106 49.343,104.343 51,103.072 52.929,102.273 55,102" fill="rgb(133,92,67)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <ellipse cx="64" cy="61" rx="51" ry="55" fill="rgb(185,138,104)" stroke="rgb(17,16,15)" stroke-width="4" />
+      <ellipse cx="18" cy="68" rx="8" ry="12" fill="rgb(133,92,67)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <ellipse cx="110" cy="68" rx="8" ry="12" fill="rgb(133,92,67)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <polygon points="16,56 22,28 42,10 64,6 90,12 110,32 112,56 90,42 72,50 56,38 36,50" fill="rgb(43,32,27)" />
+      <polyline points="16,56 22,28 42,10 64,6 90,12 110,32 112,56 90,42 72,50 56,38 36,50 16,56" fill="none" stroke="rgb(17,16,15)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="40,17 60,4 67,33" fill="rgb(73,53,43)" />
+      <polyline points="40,17 60,4 67,33 40,17" fill="none" stroke="rgb(17,16,15)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="67,8 91,15 78,36" fill="rgb(73,53,43)" />
+      <polyline points="67,8 91,15 78,36 67,8" fill="none" stroke="rgb(17,16,15)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="30,30 96,26" fill="none" stroke="rgb(59,37,24)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="51,20 52.553,20.204 54,20.804 55.243,21.757 56.196,23 56.796,24.447 57,26 57,33 56.796,34.553 56.196,36 55.243,37.243 54,38.196 52.553,38.796 51,39 42,39 40.447,38.796 39,38.196 37.757,37.243 36.804,36 36.204,34.553 36,33 36,26 36.204,24.447 36.804,23 37.757,21.757 39,20.804 40.447,20.204 42,20" fill="rgb(168,215,217)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <polyline points="42,23 52,33" fill="none" stroke="rgb(248,241,228)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="84,20 85.553,20.204 87,20.804 88.243,21.757 89.196,23 89.796,24.447 90,26 90,33 89.796,34.553 89.196,36 88.243,37.243 87,38.196 85.553,38.796 84,39 76,39 74.447,38.796 73,38.196 71.757,37.243 70.804,36 70.204,34.553 70,33 70,26 70.204,24.447 70.804,23 71.757,21.757 73,20.804 74.447,20.204 76,20" fill="rgb(168,215,217)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <polyline points="75,23 85,33" fill="none" stroke="rgb(248,241,228)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="35,54 55,52" fill="none" stroke="rgb(43,32,27)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="73,52 93,54" fill="none" stroke="rgb(43,32,27)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="46" cy="64" rx="6" ry="7" fill="rgb(248,241,228)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <ellipse cx="46.5" cy="64.5" rx="2.5" ry="3.5" fill="rgb(42,33,29)" />
+      <ellipse cx="82" cy="64" rx="6" ry="7" fill="rgb(248,241,228)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <ellipse cx="81.5" cy="64.5" rx="2.5" ry="3.5" fill="rgb(42,33,29)" />
+      <polyline points="64,67 69,76" fill="none" stroke="rgb(133,92,67)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="30,79 48,84 64,82 80,84 98,79 92,97 74,110 54,110 36,97" fill="rgb(74,51,41)" />
+      <polyline points="30,79 48,84 64,82 80,84 98,79" fill="none" stroke="rgb(42,29,25)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="49,90 79,90" fill="none" stroke="rgb(17,16,15)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+  </g>
+  <g transform="translate(512 128)">
+    <g id="bob-satchel-tq">
+      <polygon points="72,102 74.071,102.273 76,103.072 77.657,104.343 78.928,106 79.727,107.929 80,110 80,124 79.727,126.071 78.928,128 77.657,129.657 76,130.928 74.071,131.727 72,132 56,132 53.929,131.727 52,130.928 50.343,129.657 49.072,128 48.273,126.071 48,124 48,110 48.273,107.929 49.072,106 50.343,104.343 52,103.072 53.929,102.273 56,102" fill="rgb(133,92,67)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <ellipse cx="64" cy="61" rx="51" ry="55" fill="rgb(185,138,104)" stroke="rgb(17,16,15)" stroke-width="4" />
+      <ellipse cx="21" cy="68" rx="8" ry="12" fill="rgb(133,92,67)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <polygon points="17,56 22,28 42,10 72,7 100,22 108,48 88,40 72,49 56,37 37,49" fill="rgb(43,32,27)" />
+      <polyline points="17,56 22,28 42,10 72,7 100,22 108,48 88,40 72,49 56,37 37,49 17,56" fill="none" stroke="rgb(17,16,15)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="38,18 58,3 66,32" fill="rgb(73,53,43)" />
+      <polyline points="38,18 58,3 66,32 38,18" fill="none" stroke="rgb(17,16,15)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="66,9 90,15 77,36" fill="rgb(73,53,43)" />
+      <polyline points="66,9 90,15 77,36 66,9" fill="none" stroke="rgb(17,16,15)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="50,16 82,21" fill="none" stroke="rgb(118,84,69)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="30,30 96,26" fill="none" stroke="rgb(59,37,24)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="51,20 52.553,20.204 54,20.804 55.243,21.757 56.196,23 56.796,24.447 57,26 57,33 56.796,34.553 56.196,36 55.243,37.243 54,38.196 52.553,38.796 51,39 42,39 40.447,38.796 39,38.196 37.757,37.243 36.804,36 36.204,34.553 36,33 36,26 36.204,24.447 36.804,23 37.757,21.757 39,20.804 40.447,20.204 42,20" fill="rgb(168,215,217)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <polyline points="42,23 52,33" fill="none" stroke="rgb(248,241,228)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="84,20 85.553,20.204 87,20.804 88.243,21.757 89.196,23 89.796,24.447 90,26 90,33 89.796,34.553 89.196,36 88.243,37.243 87,38.196 85.553,38.796 84,39 76,39 74.447,38.796 73,38.196 71.757,37.243 70.804,36 70.204,34.553 70,33 70,26 70.204,24.447 70.804,23 71.757,21.757 73,20.804 74.447,20.204 76,20" fill="rgb(168,215,217)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <polyline points="75,23 85,33" fill="none" stroke="rgb(248,241,228)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="36,54 55,51" fill="none" stroke="rgb(43,32,27)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="73,50 94,56" fill="none" stroke="rgb(43,32,27)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="46" cy="64" rx="6" ry="7" fill="rgb(248,241,228)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <ellipse cx="48" cy="64.5" rx="3" ry="3.5" fill="rgb(42,33,29)" />
+      <ellipse cx="81" cy="65" rx="6" ry="7" fill="rgb(248,241,228)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <ellipse cx="83" cy="65.5" rx="3" ry="3.5" fill="rgb(42,33,29)" />
+      <polyline points="68,66 75,76" fill="none" stroke="rgb(133,92,67)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="30,78 48,85 70,82 94,79 91,96 72,110 50,108 34,97" fill="rgb(74,51,41)" />
+      <polyline points="30,78 48,85 70,82 94,79" fill="none" stroke="rgb(42,29,25)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="49,89 83,90" fill="none" stroke="rgb(17,16,15)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="57,102 74,102" fill="none" stroke="rgb(118,84,69)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+  </g>
+  <g transform="translate(640 128)">
+    <g id="bob-satchel-side">
+      <polygon points="70,102 72.071,102.273 74,103.072 75.657,104.343 76.928,106 77.727,107.929 78,110 78,124 77.727,126.071 76.928,128 75.657,129.657 74,130.928 72.071,131.727 70,132 58,132 55.929,131.727 54,130.928 52.343,129.657 51.072,128 50.273,126.071 50,124 50,110 50.273,107.929 51.072,106 52.343,104.343 54,103.072 55.929,102.273 58,102" fill="rgb(133,92,67)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <polygon points="22,86 19,54 30,26 52,9 78,11 94,27 87,40 70,35 56,43 41,54 39,87 30,100" fill="rgb(43,32,27)" />
+      <polyline points="22,86 19,54 30,26 52,9 78,11 94,27 87,40 70,35 56,43 41,54 39,87 30,100 22,86" fill="none" stroke="rgb(17,16,15)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="37,28 86,32 96,54 110,65 97,74 99,88 80,105 45,96 35,66" fill="rgb(185,138,104)" />
+      <polyline points="37,28 86,32 96,54 110,65 97,74 99,88 80,105 45,96 35,66 37,28" fill="none" stroke="rgb(17,16,15)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="42.5" cy="66.5" rx="7.5" ry="11.5" fill="rgb(133,92,67)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <polygon points="28,25 86,23 74,46 58,38 41,49" fill="rgb(43,32,27)" />
+      <polyline points="86,23 74,46 58,38 41,49" fill="none" stroke="rgb(17,16,15)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="46,17 66,6 70,31" fill="rgb(73,53,43)" />
+      <polyline points="46,17 66,6 70,31 46,17" fill="none" stroke="rgb(17,16,15)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="49,20 76,24" fill="none" stroke="rgb(118,84,69)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="36,35 84,33" fill="none" stroke="rgb(59,37,24)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="80,24 81.294,24.17 82.5,24.67 83.536,25.464 84.33,26.5 84.83,27.706 85,29 85,37 84.83,38.294 84.33,39.5 83.536,40.536 82.5,41.33 81.294,41.83 80,42 67,42 65.706,41.83 64.5,41.33 63.464,40.536 62.67,39.5 62.17,38.294 62,37 62,29 62.17,27.706 62.67,26.5 63.464,25.464 64.5,24.67 65.706,24.17 67,24" fill="rgb(168,215,217)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <polyline points="66,28 79,38" fill="none" stroke="rgb(248,241,228)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <polygon points="45,74 66,82 91,79 92,93 77,104 54,99 43,88" fill="rgb(74,51,41)" />
+      <polyline points="45,74 66,82 91,79" fill="none" stroke="rgb(42,29,25)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <ellipse cx="81" cy="61" rx="6" ry="7" fill="rgb(248,241,228)" stroke="rgb(17,16,15)" stroke-width="3" />
+      <ellipse cx="83" cy="60.5" rx="3" ry="3.5" fill="rgb(42,33,29)" />
+      <polyline points="71,51 88,53" fill="none" stroke="rgb(43,32,27)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline points="90,86 100,85" fill="none" stroke="rgb(17,16,15)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+  </g>
+</svg>

@@ -694,7 +694,7 @@ def _face_guide(doc: RigDocument, fig, head=None) -> FaceGuide:
                      source_width=float(doc.frame["width"]), source_height=float(doc.frame["height"]))
 
 
-def render_portraits(out_dir: Path, *, rigs: Optional[Dict[str, Path]] = None, **opts) -> List[Path]:
+def render_portraits(out_dir: Path, *, rigs: Optional[Dict[str, Path]] = None, target=TARGET_NAME, build_views=build, **opts) -> List[Path]:
     """Dialog portraits rerendered from her rigs at 4x, never the sheet: the
     resting, speaking and focused portraits face the viewer (focused: she
     reads her letter); the reactions are side on, as Bob's are."""
@@ -726,7 +726,7 @@ def render_portraits(out_dir: Path, *, rigs: Optional[Dict[str, Path]] = None, *
         if not rigs:
             out_dir.mkdir(parents=True, exist_ok=True)
             work = scratch.enter_context(TemporaryDirectory(prefix=".portrait-rigs-", dir=out_dir))
-            rigs = build(Path(work), clips_by_view=clips_by_view)
+            rigs = build_views(Path(work), clips_by_view=clips_by_view)
         docs = {view: RigDocument.load(rigs[view]) for view in clips_by_view}
         for name, (animation, view, index, duration_ms) in poses.items():
             doc = docs[view]
@@ -736,21 +736,21 @@ def render_portraits(out_dir: Path, *, rigs: Optional[Dict[str, Path]] = None, *
                 clips[name] = PortraitClip.loop(frames, duration_ms=duration_ms)
             else:
                 clips[name] = PortraitClip.still(frame(doc, animation, index, count))
-    return write_portrait_sheet(TARGET_NAME, clips, out_dir, still_clip="portrait")
+    return write_portrait_sheet(target, clips, out_dir, still_clip="portrait")
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
+def render(out_dir: str | Path, *, target=TARGET_NAME, actor=None, build_views=build, **opts) -> List[Path]:
     del opts
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    rigs = build(out_dir / "rig", rows=ROWS)
+    rigs = build_views(out_dir / "rig", rows=ROWS)
     sheet = AliceSheet(rigs)
     hits = attack_hitboxes(sheet)
-    meta = dict(ACTOR_METADATA, animation_bindings=_bindings(hits))
+    meta = dict(ACTOR_METADATA, actor=actor or ACTOR_METADATA["actor"], animation_bindings=_bindings(hits))
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
-        target=TARGET_NAME,
+        target=target,
         rows=sheet.rows(),
         render_fn=sheet.render_frame,
         out_dir=out_dir,
@@ -765,7 +765,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
     from ...chargen.sheets import gait_cycles
 
     travel = gait_cycles(sheet.names, lambda row: sheet.doc_of(row)[0])
-    parts = publish_rig_flipbook(TARGET_NAME, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir,
+    parts = publish_rig_flipbook(target, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir,
                                  gait_cycle_px=travel)
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
