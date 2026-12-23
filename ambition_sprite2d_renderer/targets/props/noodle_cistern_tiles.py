@@ -27,6 +27,31 @@ def masonry(c):
     c.line([(0,1),(w,1)],'#637d70',.6)
 
 
+def cloister(c):
+    """Lay staggered courses of limestone behind the chapel arches."""
+    w,h=c.size
+    rect(c,0,0,w,h,'#394254')
+    rng=Random(154)
+    for row in range(6):
+        y=row*48
+        for x in range(-64*(row%2),w,128):
+            shade=rng.choice(('#495367','#50596c','#4a5469','#465064'))
+            rect(c,x+1,y+1,x+127,y+47,shade)
+            c.line([(x+2,y+2),(x+125,y+2)],'#606779',1.5)
+            c.line([(x+2,y+45),(x+125,y+45)],'#41495e',2)
+            for _ in range(5):
+                a=x+rng.uniform(6,95)
+                b=y+rng.uniform(5,42)
+                c.line([(a,b),(a+rng.uniform(3,26),b-.6)],'#545e71',1)
+            if (row+x//64)%5==0 and 0<=x<w-64:
+                # A small rotella stamp on selected blocks.
+                cx,cy=x+64,y+24
+                c.disk((cx,cy),16,'#465064','#596478',2)
+                for dx,dy in ((0,10),(8,5),(8,-5),(0,-10),(-8,-5),(-8,5)):
+                    c.disk((cx+dx,cy+dy),3.5,'#566175',None)
+                c.disk((cx,cy),4,'#596478',None)
+
+
 def paving(c):
     """A plan view of pressed stone slabs with no projected sides."""
     w,h=c.size
@@ -202,7 +227,8 @@ def masonry_wear(c):
         c.disk((x,y),rng.uniform(.35,1.25),(126,149,130,rng.randrange(45,125)),None)
 
 
-PAINTERS={'noodle_cistern_masonry_tile': ((32,32),masonry),
+PAINTERS={'noodle_cistern_cloister_tile': ((512,288),cloister),
+          'noodle_cistern_masonry_tile': ((32,32),masonry),
           'noodle_cistern_coping_tile': ((32,16),coping),
           'noodle_cistern_paving_tile': ((32,32),paving),
           'noodle_cistern_entrance_pier': ((144,864),entrance_pier),
@@ -219,7 +245,7 @@ def _frame(name,density):
     size,draw=PAINTERS[name];c=Canvas(size,super_scale=3*density);draw(c)
     image=c.image.resize(tuple(n*density for n in size),Image.Resampling.LANCZOS)
     # Full coverage is intentional and required for repeated terrain cells.
-    if name in ('noodle_cistern_masonry_tile', 'noodle_cistern_coping_tile',
+    if name in ('noodle_cistern_cloister_tile', 'noodle_cistern_masonry_tile', 'noodle_cistern_coping_tile',
                 'noodle_cistern_paving_tile', 'noodle_cistern_entrance_pier',
                 'noodle_cistern_entrance_lintel'):
         image.putalpha(Image.new('L',image.size,255))
