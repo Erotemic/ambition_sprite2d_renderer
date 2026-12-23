@@ -79,12 +79,25 @@ def shift_colours(image: Image.Image, hue_degrees: float, saturation: float = 1.
     return Image.fromarray((rgba * 255.0 + 0.5).astype(np.uint8), "RGBA")
 
 
+#: The accepted products of the base target, when the publisher has them.
+_ACCEPTED: Dict[str, Path] = {}
+
+
+def use_accepted(base: str, directory: Path) -> None:
+    """Take the products of ``base`` from ``directory``, and do not draw them."""
+    _ACCEPTED[base] = directory
+
+
 #: The base products rendered in this process, by (base target, product kind).
 _RENDERED: Dict[tuple, Path] = {}
 _KEEP: List[TemporaryDirectory] = []
 
 
 def _base_products(base, kind: str, opts: dict) -> List[Path]:
+    if accepted := _ACCEPTED.get(base.TARGET_NAME):
+        portraits = f"{base.TARGET_NAME}_portraits."
+        return sorted(path for path in accepted.rglob("*") if path.is_file()
+                      and path.name.startswith(portraits) == (kind == "portraits"))
     key = (base.TARGET_NAME, kind)
     if key not in _RENDERED:
         temp = TemporaryDirectory(prefix=f"{base.TARGET_NAME}-{kind}-")
@@ -133,7 +146,7 @@ def _entry(look: str, base, display: str, hue: float, sat: float, val: float) ->
     def render_portraits(out_dir, **opts):
         return _recolour(base, look, "portraits", hue, sat, val, out_dir, opts)
 
-    return {"render": render, "render_portraits": render_portraits, "actor_metadata": metadata}
+    return {"recolor_of": base.TARGET_NAME, "render": render, "render_portraits": render_portraits, "actor_metadata": metadata}
 
 
 TARGETS: Dict[str, Dict[str, Callable]] = {

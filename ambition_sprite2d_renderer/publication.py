@@ -1,7 +1,7 @@
 """Plan, build, validate, and publish registered sprite bundles."""
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import contextmanager
 import importlib.metadata
 from itertools import islice
@@ -20,7 +20,7 @@ from .build_selection import BuildMode
 from .publication_budget import enter_budget
 from .publication_policy import policy, shared_part_owners, target_policy
 from .publication_receipt import BuildReceipt
-from .publication_worker import _worker, worker_spec, worker_recipe, validate_metadata
+from .publication_worker import _worker, base_products, worker_spec, worker_recipe, validate_metadata
 from .publication_store import Store, TIERS, MANAGED_ROOTS, copy_digest, digest, identity, relative, write_json
 
 RENDERER = Path(__file__).resolve().parents[1]
@@ -737,6 +737,13 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                     spec = worker_spec(target, snapshot, work, repo_root())
                     if companion := companions.get(name):
                         spec["companion"] = worker_spec(report.targets[companion], snapshot, work / "companion", repo_root())
+                    if base := getattr(target, "recolor_of", None):
+                        key = replacements.get("target:" + base)
+                        if key is None and (kept := selected["bundles"].get("target:" + base)):
+                            if recipe_state(store.bundle(kept)["recipe"], sources, chain, first_change=True)[0] == "current":
+                                key = kept
+                        if key is not None:
+                            spec["base"] = base_products(store, key, base)
                     if mode != BuildMode.FORCE:
                         reused = reusable_sheet(store, selected["bundles"].get("target:" + name),
                                                 spec, snapshot_sources, chain, original)
@@ -769,9 +776,28 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                     performance.event("coordinator.target", started, target=name)
                     return name, key, time.monotonic() - started
             with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
-                futures = {pool.submit(render, name): name for name in pending}
+                # A look is made from the products of its base, so its base is first.
+                waiting: dict[str, list] = {}
+                futures = {}
+                for name in pending:
+                    base = getattr(report.targets[name], "recolor_of", None)
+                    if base in pending:
+                        waiting.setdefault(base, []).append(name)
+                    else:
+                        futures[pool.submit(render, name)] = name
+
+                def completed():
+                    left = set(futures)
+                    while left:
+                        done, left = wait(left, return_when=FIRST_COMPLETED)
+                        for future in done:
+                            yield future
+                            for name in waiting.pop(futures[future], ()):
+                                follow = pool.submit(render, name)
+                                futures[follow] = name
+                                left.add(follow)
                 try:
-                    for index, future in enumerate(as_completed(futures), 1):
+                    for index, future in enumerate(completed(), 1):
                         try:
                             name, key, seconds = future.result()
                             replacements["target:" + name] = key
