@@ -768,7 +768,7 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                     performance.event("coordinator.accept", accept_started, target=name, files=len(result["files"]))
                     performance.event("coordinator.target", started, target=name)
                     return name, key, time.monotonic() - started
-            with ThreadPoolExecutor(max_workers=min(6, max(1, jobs))) as pool:
+            with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
                 futures = {pool.submit(render, name): name for name in pending}
                 try:
                     for index, future in enumerate(as_completed(futures), 1):
