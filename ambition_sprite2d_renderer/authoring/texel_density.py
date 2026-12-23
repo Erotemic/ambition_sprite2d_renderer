@@ -100,6 +100,29 @@ def prop_density(frame: tuple[float, float, float, float]) -> int:
     return max(2, min(math.ceil(TEXELS_PER_WORLD_UNIT), int(1536 / extent)))
 
 
+# A painted prop can use one 4096-wide page. Leave space for atlas padding.
+PROP_PAGE_SPAN = 4092
+PROP_SAMPLES = math.ceil(TEXELS_PER_WORLD_UNIT)
+
+
+def foreground_density(frame: tuple[float, float, float, float]) -> float:
+    """Use the camera budget on both axes. Keep whole raster dimensions."""
+    x0, y0, x1, y1 = frame
+    width, height = x1 - x0, y1 - y0
+    for half_steps in range(2 * PROP_SAMPLES, 4, -1):
+        px = half_steps / 2
+        if (max(width, height) * px <= PROP_PAGE_SPAN
+                and width * height * px**2 <= 4096 * 2048
+                and (width * px).is_integer() and (height * px).is_integer()):
+            return px
+    return 2
+
+
+def prop_tier_scale(source_density: float, fraction: float) -> float:
+    """Keep the samples a tier needs when the full canvas has a size limit."""
+    return min(1.0, max(fraction, PROP_SAMPLES * fraction / source_density))
+
+
 def panel_side(coverage: float, detail: float, source_side: int) -> int:
     """Use the visible fraction of the panel and the detail of its layer."""
     return min(source_side, math.ceil(REFERENCE_WIDTH * coverage * detail))

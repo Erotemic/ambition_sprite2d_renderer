@@ -87,5 +87,5 @@ def belfry(c, k):
     c.put(c.mask(lambda p:[p.ellipse(x,824,1.8) for x in range(442,650,19)]),GOLD)
 
 
-PIECES = {"noodly_belfry_fixtures": Piece((64, 208, 1120, 1376), belfry, px=1.5)}
+PIECES = {"noodly_belfry_fixtures": Piece.foreground((64, 208, 1120, 1376), belfry)}
 TARGETS = targets(PIECES, {"accent": CREAM})

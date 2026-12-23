@@ -105,5 +105,5 @@ def narthex(c, kit):
     ledge(c, 368, 528, 304)
 
 
-PIECES = {"noodly_narthex_fixtures": Piece((16, 44, 944, FLOOR), narthex, px=1.5)}
+PIECES = {"noodly_narthex_fixtures": Piece.foreground((16, 44, 944, FLOOR), narthex)}
 TARGETS = targets(PIECES, {"accent": GOLD})

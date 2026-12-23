@@ -92,5 +92,5 @@ def nave(c, kit):
     sign(c,1101,906,1096,1008,OFFERING,vessel)
 
 
-PIECES = {"noodly_nave_fixtures": Piece((16, 16, 1584, 1648), nave, px=1.25)}
+PIECES = {"noodly_nave_fixtures": Piece.foreground((16, 16, 1584, 1648), nave)}
 TARGETS = targets(PIECES, {"accent": GOLD})

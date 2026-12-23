@@ -113,5 +113,5 @@ def scullery(c, kit):
     stores(c)
 
 
-PIECES = {"noodly_scullery_fixtures": Piece((320, 176, 1392, FLOOR), scullery, px=1.5)}
+PIECES = {"noodly_scullery_fixtures": Piece.foreground((320, 176, 1392, FLOOR), scullery)}
 TARGETS = targets(PIECES, {"accent": GOLD})

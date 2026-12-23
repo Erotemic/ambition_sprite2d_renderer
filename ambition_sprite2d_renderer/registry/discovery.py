@@ -229,6 +229,7 @@ class Target:
         self.portrait_install_subdir = portrait_install_subdir
         self.kind = kind
         # Module-authored fields.
+        self.texels_per_unit: float | None = None
         self.module_path: Optional[str] = None
         self.data_sources: Tuple[Path, ...] = ()
         self._render_fn: Optional[Callable] = None
@@ -742,6 +743,7 @@ def _build_module_targets(
         built.data_sources = tuple(Path(path) for path in spec.get("data", ()))
         if callable(spec.get("actor_metadata")):
             built._actor_metadata = spec["actor_metadata"]
+        built.texels_per_unit = spec.get("texels_per_unit")
         built._inspection = spec.get("inspection")
         built.pose_preview = spec.get("pose_preview")
         results.append(built)

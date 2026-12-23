@@ -4,7 +4,7 @@ Unlike independent scenery silhouettes, these cover grid cells exactly. The
 scene composer can repeat the logical frame in either axis. No water physics.
 """
 from PIL import Image
-from functools import lru_cache
+from functools import lru_cache, partial
 from random import Random
 from math import hypot
 from ...authoring.common_draw import Canvas
@@ -319,4 +319,8 @@ def source_frame(target,row,index,density=1):
 
 ART={name:PropArt(size,lambda name=name:(_frame(name,1),),'stone') for name,(size,_) in PAINTERS.items()}
 ROLES={name:'middle' for name in ART}
-TARGETS=targets(ART)
+FOREGROUND = {name: partial(_frame, name) for name in (
+    'noodle_cistern_masonry_tile', 'noodle_cistern_coping_tile',
+    'noodle_cistern_mineral_edge', 'noodle_cistern_masonry_wear',
+)}
+TARGETS = targets(ART, foreground=FOREGROUND)

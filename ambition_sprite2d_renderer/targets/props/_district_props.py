@@ -22,7 +22,7 @@ from typing import Callable, Dict, List, Tuple
 from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
-from ...authoring.texel_density import prop_density
+from ...authoring.texel_density import foreground_density, prop_density
 from ._town_kit import Canvas, Kit
 
 
@@ -41,6 +41,11 @@ class Piece:
     #: Frames of `idle`. With more than one, `draw` takes the loop time, 0 to 1.
     frames: int = 1
     frame_ms: int = 400
+
+    @classmethod
+    def foreground(cls, frame, draw, **kwargs):
+        """Set the source resolution from the size of the prop in the room."""
+        return cls(frame, draw, px=foreground_density(frame), **kwargs)
 
     def __post_init__(self):
         if self.px is None:
@@ -144,7 +149,8 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
 
         return render
 
-    return {name: {"render": renderer(name, piece), "actor_metadata": _actor(name, piece)} for name, piece in pieces.items()}
+    return {name: {"render": renderer(name, piece), "actor_metadata": _actor(name, piece),
+                   "texels_per_unit": piece.px} for name, piece in pieces.items()}
 
 
 def preview(pieces: Dict[str, Piece], pal: dict, out: Path, names=None, bg=(150, 170, 190), scale: float = 0.5) -> Path:

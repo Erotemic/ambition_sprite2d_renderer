@@ -250,7 +250,8 @@ def _render_products(spec: dict, work: Path) -> tuple[dict, dict | None]:
                 for ron in sheets:
                     source_sheet = SheetSource.load(ron)
                     try:
-                        build_sheet_variant(source_sheet, dest / ron.relative_to(full), variant)
+                        build_sheet_variant(source_sheet, dest / ron.relative_to(full), variant,
+                                            texels_per_unit=target.texels_per_unit)
                     finally:
                         source_sheet.close()
             for ron in parts:

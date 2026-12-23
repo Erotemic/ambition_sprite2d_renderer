@@ -68,5 +68,5 @@ def reliquary(c, k):
     c.put(c.mask(lambda p:[p.ellipse(x,569,1.5) for x in (321,379)]),GOLD)
 
 
-PIECES = {"noodly_reliquary_fixtures": Piece((304, 280, 1240, FLOOR), reliquary, px=1.5)}
+PIECES = {"noodly_reliquary_fixtures": Piece.foreground((304, 280, 1240, FLOOR), reliquary)}
 TARGETS = targets(PIECES, {"accent": CREAM})

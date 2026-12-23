@@ -121,5 +121,5 @@ def sanctum(c, k):
         lantern_body(c,x,542,22,25,SHADOW,BRONZE,CREAM)
 
 
-PIECES = {"noodly_sanctum_fixtures": Piece((16, 64, 944, FLOOR), sanctum, px=1.5)}
+PIECES = {"noodly_sanctum_fixtures": Piece.foreground((16, 64, 944, FLOOR), sanctum)}
 TARGETS = targets(PIECES, {"accent": GOLD})

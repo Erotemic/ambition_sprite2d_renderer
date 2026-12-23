@@ -10,6 +10,7 @@ from typing import Callable
 from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
+from ...authoring.texel_density import foreground_density
 
 
 @dataclass(frozen=True)
@@ -28,11 +29,23 @@ class PropArt:
         return result
 
 
-def targets(art):
+def targets(art, *, foreground=None):
+    """Map each scalable foreground name to a painter that takes an integer density."""
     def recipe(name, spec):
+        paint = foreground.get(name) if foreground else None
+        density = int(foreground_density((0, 0, *spec.size))) if paint else 1
+        frame = tuple(n * density for n in spec.size)
+        if paint and spec.authored:
+            raise ValueError("A fracture sheet needs a painter for each layer")
+
         def render(out_dir, **_):
-            layers = spec.layers()
-            idle = spec.assemble(layers)
+            if paint:
+                idle = paint(density)
+                if idle.size != frame:
+                    raise ValueError(f"{name} needs a {frame} raster")
+            else:
+                layers = spec.layers()
+                idle = spec.assemble(layers)
             rows = [('idle', 1, 400)]
             # Authored presentation uses whole pieces rather than pixel cuts.
             # A quality tier may admit only a prefix, so show large pieces first.
@@ -42,14 +55,17 @@ def targets(art):
                                 enumerate(im.getchannel('A').histogram())))
                 rows.append(('fracture', len(debris), 100))
             def meta(*_):
-                w, h = spec.size
-                return {'anchors': {'foot': {'x': w/2, 'y': h-4.0}},
+                w, h = frame
+                return {'anchors': {'foot': {'x': w/2, 'y': h-4.0*density}},
                         'forward': {'x': 0.0, 'y': -1.0}, 'angle_deg': 0.0}
             out = build_sheet(target=name, rows=rows,
                               render_fn=lambda row,i,n: idle if row == 'idle' else debris[i],
-                              frame_meta_fn=meta, frame_size=spec.size,
+                              frame_meta_fn=meta, frame_size=frame,
                               out_dir=out_dir, auto_crop=False, trim=True)
             return [out[k] for k in ('canonical', 'canonical_transparent',
                     'spritesheet', 'yaml', 'ron', 'actor', 'preview')]
-        return {'render': render}
+        result = {'render': render}
+        if paint:
+            result['texels_per_unit'] = density
+        return result
     return {name: recipe(name, spec) for name,spec in art.items()}

@@ -774,7 +774,7 @@ def _frame_size(record: Struct) -> tuple[int, int]:
     return fw, fh
 
 
-def effective_scale(records: List_, variant: Variant) -> float:
+def effective_scale(records: List_, variant: Variant, texels_per_unit: float | None = None) -> float:
     """One factor per sheet: the nominal scale, raised so no frame in the sheet
     falls below `variant.min_frame_px`. Clamped to <= 1.0 (never upscale)."""
     smallest = min(
@@ -786,6 +786,9 @@ def effective_scale(records: List_, variant: Variant) -> float:
         default=0,
     )
     floored = variant.nominal_scale
+    if texels_per_unit is not None:
+        from .authoring.texel_density import prop_tier_scale
+        floored = prop_tier_scale(texels_per_unit, floored)
     if smallest > 0 and variant.min_frame_px > 0:
         floored = max(floored, variant.min_frame_px / smallest)
     return min(1.0, floored)
@@ -1147,14 +1150,15 @@ class SheetSource:
         self._pages = None
 
 
-def build_sheet_variant(source: SheetSource, ron_dst: Path, variant: Variant) -> int:
+def build_sheet_variant(source: SheetSource, ron_dst: Path, variant: Variant, *,
+                        texels_per_unit: float | None = None) -> int:
     """Publish one quality-tier `*_spritesheet.ron` + freshly packed page PNGs.
 
     Actor/character quality variants are generated from isolated source frames,
     never by resizing the already-packed atlas page.
     """
     records = source.records
-    scale = effective_scale(records, variant)
+    scale = effective_scale(records, variant, texels_per_unit)
     scaled = List_(
         [scale_record(r, scale) if isinstance(r, Struct) else r for r in records.items]
     )

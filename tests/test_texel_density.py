@@ -78,3 +78,19 @@ def test_catalog_sizes_parts_without_moving_the_body(tmp_path, monkeypatch):
         def read(tier, kind):
             return sheet if kind == "spritesheet" else book.to_ron()
         assert .85 < measure(read, "sample", height)["full"] < 1.15
+
+
+def test_large_foreground_keeps_medium_detail_without_upscaling():
+    from ambition_sprite2d_renderer.targets.props._district_props import Piece, targets
+    from ambition_sprite2d_renderer.quality import VARIANTS, List_, effective_scale
+
+    small = Piece.foreground((0, 0, 32, 32), None)
+    large = Piece.foreground((0, 0, 1568, 768), None)
+    assert large.px < small.px
+    specs = targets({"small": small, "large": large}, {})
+    for variant in VARIANTS[:2]:
+        for spec in specs.values():
+            density = spec["texels_per_unit"]
+            scale = effective_scale(List_([]), variant, density)
+            assert density * scale == small.px * variant.nominal_scale
+        assert effective_scale(List_([]), variant, 0.5) == 1
