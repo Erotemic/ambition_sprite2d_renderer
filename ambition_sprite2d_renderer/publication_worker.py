@@ -49,6 +49,10 @@ def worker_recipe(result, original, chain, name, spec):
     recipe = {"inputs": inputs, "listings": listings, "absent": result.get("absent", []),
             "policy": target_policy(name), "toolchain": chain, "quality": True,
             "tiers": spec["tiers"], "orchestration": orchestration}
+    if result.get("facts"):
+        recipe["facts"] = result["facts"]
+    if result.get("fonts") is not None:
+        recipe["fonts"] = result["fonts"]
     if "forms" in result:
         recipe["forms"] = result["forms"]
     if "sheet" in result:
@@ -60,14 +64,15 @@ def _input_record(root: Path) -> dict:
     from . import read_record
 
     return {"reads": [Path(path).relative_to(root).as_posix() for path in read_record.recorded() or ()],
-            "directories": read_record.directories(), "absent": read_record.absent()}
+            "directories": read_record.directories(), "absent": read_record.absent(),
+            "facts": read_record.facts(), "fonts": read_record.fonts()}
 
 
 def _merge_inputs(root: Path, record: dict) -> None:
     from . import read_record
 
     read_record.merge([str(root / path) for path in record["reads"]],
-                      record["directories"], record["absent"])
+                      record["directories"], record["absent"], record.get("facts"), record.get("fonts"))
 
 
 def _worker(spec: dict) -> int:

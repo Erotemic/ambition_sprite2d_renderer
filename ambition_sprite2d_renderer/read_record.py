@@ -38,6 +38,12 @@ _root = ""
 _excluded: tuple[str, ...] = ()
 _hooked = False
 _raw_lstat = os.lstat
+#: Values that the render took from a file which holds many unrelated ones.
+_facts: dict[str, Any] = {}
+#: Name of each font file the render asked for, with its digest (None: absent).
+_fonts: dict[str, str | None] = {}
+#: The render could use a font that no hook reports.
+_fonts_unknown = False
 #: Set while an observation resolves its path: `realpath` stats each part.
 _observing_now = threading.local()
 
@@ -69,6 +75,9 @@ def _from_the_import_system() -> bool:
 
 
 def _hook(event: str, args: tuple) -> None:
+    global _fonts_unknown
+    if event == "subprocess.Popen" and _files is not None:
+        _fonts_unknown = True
     if _files is None or _dirs is None or getattr(_observing_now, "busy", False):
         return
     _observing_now.busy = True
@@ -131,16 +140,82 @@ def _note(path, *, absent: bool) -> None:
 def start(root: Path, excluded: Iterable[Path]) -> None:
     """Record from now on, in this process. An audit hook cannot be removed,
     so a process records at most one target's render."""
-    global _files, _dirs, _absent, _root, _excluded, _hooked
+    global _files, _dirs, _absent, _root, _excluded, _hooked, _fonts_unknown
     _root = os.path.realpath(root)
     _excluded = tuple(os.path.realpath(path) for path in excluded)
     _files, _dirs, _absent = set(), set(), set()
     _opened.clear()
+    _facts.clear()
+    _fonts.clear()
+    _fonts_unknown = False
     if not _hooked:
+        _watch_fonts()
         sys.addaudithook(_hook)
         os.stat = _observing(os.stat)
         os.lstat = _observing(os.lstat)
         _hooked = True
+
+
+def _watch_fonts() -> None:
+    """Record the font files that Pillow opens (in C, so no audit event tells),
+    and an SVG with text that the system fonts can draw."""
+    from PIL import ImageFont
+
+    load = ImageFont.FreeTypeFont.__init__
+
+    def observed(self, font=None, *args, **kwargs):
+        name = None if font is None or hasattr(font, "read") else Path(os.fsdecode(font)).name
+        try:
+            load(self, font, *args, **kwargs)
+        except OSError:
+            if name:
+                _fonts.setdefault(name, None)
+            raise
+        if name:
+            from .publication_store import digest
+            _fonts[name] = digest(Path(os.fsdecode(self.path)))
+    ImageFont.FreeTypeFont.__init__ = observed
+
+    try:
+        import resvg_py
+    except ImportError:
+        return
+    draw = resvg_py.svg_to_bytes
+
+    def drawn(*args, **kwargs):
+        global _fonts_unknown
+        text = kwargs.get("svg_string") or (args[0] if args else None)
+        if not kwargs.get("skip_system_fonts") and (not isinstance(text, str) or "<text" in text):
+            _fonts_unknown = True
+        return draw(*args, **kwargs)
+    resvg_py.svg_to_bytes = drawn
+
+
+def fonts() -> dict[str, str | None] | None:
+    """The font files the render used, or None when it could use any."""
+    if _fonts_unknown or any(name in sys.modules for name in ("matplotlib.font_manager", "cairosvg", "cairo")):
+        return None
+    return dict(sorted(_fonts.items()))
+
+
+def facts() -> dict[str, Any]:
+    return dict(sorted(_facts.items()))
+
+
+def fact(name: str, read) -> Any:
+    """``read()``, recorded as this one value and not as the files it reads.
+
+    A catalog holds the values of a thousand characters: a new line of dialogue
+    for one of them must not make the art of the others stale."""
+    busy = getattr(_observing_now, "busy", False)
+    _observing_now.busy = True
+    try:
+        value = read()
+    finally:
+        _observing_now.busy = busy
+    if _files is not None:
+        _facts[name] = value
+    return value
 
 
 def _modules() -> set[str]:
@@ -199,10 +274,16 @@ def directories() -> list[dict]:
             for rel in sorted(_dirs or ()) if os.path.isdir(os.path.join(_root, rel))]
 
 
-def merge(files: list[str], directories: list[dict], absent: Iterable[str] = ()) -> None:
-    """Add the input observations of a rendering worker."""
+def merge(files: list[str], directories: list[dict], absent: Iterable[str] = (),
+          facts: dict | None = None, fonts: dict | None = None) -> None:
+    """Add the input observations of a rendering worker. Without ``fonts`` it
+    could have used any font."""
+    global _fonts_unknown
     if _files is None or _dirs is None or _absent is None:
         return
+    _facts.update(facts or {})
+    _fonts.update(fonts or {})
+    _fonts_unknown = _fonts_unknown or fonts is None
     _absent.update(absent)
     for path in files:
         rel = _relative(path)

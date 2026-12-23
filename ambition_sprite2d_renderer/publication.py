@@ -193,6 +193,25 @@ def _canonical_toolchain(chain: dict) -> dict:
     return {**chain, "packages": [list(entry) for entry in versions]}
 
 
+def toolchain_changed(recipe: dict, chain: dict) -> bool:
+    """Whether another toolchain drew this recipe. A recipe with `fonts` names
+    the font files its render used, so other installed fonts do not count: two
+    machines seldom have the same set."""
+    recorded = recipe["toolchain"]
+    if recorded == chain:
+        return False
+    recorded, chain = _canonical_toolchain(recorded), _canonical_toolchain(chain)
+    if "fonts" in recipe and "fonts" in recorded and "fonts" in chain:
+        installed: dict[str, set] = {}
+        for path, sha in chain["fonts"].items():
+            installed.setdefault(Path(path).name, set()).add(sha)
+        for name, sha in recipe["fonts"].items():
+            if sha not in installed.get(name, ()) if sha else name in installed:
+                return True
+        recorded, chain = ({k: v for k, v in one.items() if k != "fonts"} for one in (recorded, chain))
+    return recorded != chain
+
+
 def toolchain() -> dict:
     fonts = {}
     for directory in (Path("/usr/share/fonts"), Path("/usr/local/share/fonts"), Path.home() / ".fonts"):
@@ -258,8 +277,7 @@ def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashe
     if recipe is None:
         return "unknown", [{"code": "unknown-inputs", "scope": "direct"}]
     changed = []
-    recorded = recipe["toolchain"]
-    if recorded != chain and _canonical_toolchain(recorded) != _canonical_toolchain(chain):
+    if toolchain_changed(recipe, chain):
         changed.append({"code": "changed-toolchain", "scope": "shared"})
         if first_change:
             return "stale", changed
@@ -279,6 +297,13 @@ def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashe
         changed.append({"code": "changed-policy", "scope": "direct"})
         if first_change:
             return "stale", changed
+    for fact, expected in recipe.get("facts", {}).items():
+        from .authoring.texel_density import HEIGHT_FACT, catalog_heights
+        actual = catalog_heights().get(fact.removeprefix(HEIGHT_FACT)) if fact.startswith(HEIGHT_FACT) else None
+        if actual != expected:
+            changed.append({"code": "changed-fact", "path": fact, "scope": "direct"})
+            if first_change:
+                return "stale", changed
     for name in recipe.get("absent", ()):
         if name in files:
             changed.append({"code": "added-input", "path": name,
@@ -506,6 +531,8 @@ def select_reusable(store, selected, names, sources, chain, hashes, mode):
 
     Scan history at most once, only if a unit still needs a bundle. Keep one
     historical manifest at a time, even when no matching recipe exists.
+    With LOOSE, a unit with no current bundle gets the historical one with the
+    fewest changed inputs, if none of them is the unit's own.
     """
     stats = {"selected_checked": 0, "history_checked": 0, "history_unrelated": 0, "history_invalid": 0,
              "history_reused": 0, "history_seconds": 0.0}
@@ -517,6 +544,8 @@ def select_reusable(store, selected, names, sources, chain, hashes, mode):
     unresolved = {}
     kept_loose = 0
     checked = set()
+    older: dict[str, list] = {}
+    units_reading: dict[str, set] = {}
 
     def reuse(unit, key, manifest, state=None):
         nonlocal kept_loose
@@ -570,10 +599,37 @@ def select_reusable(store, selected, names, sources, chain, hashes, mode):
                 stats["history_invalid"] += 1
                 continue
             unit = manifest["unit"]
-            if unit in unresolved and reuse(unit, key, manifest):
+            if unit not in unresolved:
+                continue
+            state = None
+            if mode == BuildMode.LOOSE:
+                recipe = manifest["recipe"]
+                if recipe is None or recipe.get("quality") is not True:
+                    continue
+                for path in recipe.get("inputs", ()):
+                    units_reading.setdefault(path, set()).add(unit)
+                # The readers of each input are known after the scan.
+                state = recipe_state(recipe, sources, chain, hashes, unit=unit)
+                if state[0] != "current":
+                    older.setdefault(unit, []).append((len(state[1]), key, state[1]))
+                    continue
+            if reuse(unit, key, manifest, state):
                 del unresolved[unit]
                 stats["history_reused"] += 1
                 if not unresolved:
+                    break
+        reading = {path: len(units) for path, units in units_reading.items()}
+        for path, few in (count or {}).items():
+            reading[path] = max(few, reading.get(path, 0))
+        for unit in older.keys() & unresolved.keys():
+            for _changes, key, reasons in sorted(older[unit], key=lambda row: row[:2]):
+                if any(reason["scope"] == "direct" and (reason["code"] == "changed-policy" or reason["code"] == "changed-fact"
+                       or direct_input(unit, reason["path"], reading)) for reason in reasons):
+                    continue
+                shared = ("stale", [{**reason, "scope": "shared"} for reason in reasons])
+                if reuse(unit, key, store.bundle(key, cache=False), shared):
+                    del unresolved[unit]
+                    stats["history_reused"] += 1
                     break
         stats["history_seconds"] = time.monotonic() - started
     return replacements, list(unresolved.values()), kept_loose, stats
