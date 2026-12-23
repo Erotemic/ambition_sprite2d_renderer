@@ -98,6 +98,7 @@ from .animation_constraints import (
     pin_active,
     transform_pins,
 )
+from .canvas_detail import canvas_detail, detailed_size
 from .common_draw import draw_capsule
 from .rig import clamp, frame_phase, lerp, smoothstep
 from .scalar_tracks import Channel
@@ -1233,7 +1234,7 @@ class RigDocument:
         rs = max(1, rs)
         ss = max(1, int(supersample if supersample is not None else fr.get("supersample", 4)))
         if supersample is None and not raster_input:
-            ss = max(ss, part_supersample.get())
+            ss = max(ss, part_supersample.get(), canvas_detail.get())
         S = float(rs * ss)
         canvas_size = int(out_w * S), int(out_h * S)
         img = raster_input_canvas(canvas_size) if raster_input else Image.new("RGBA", canvas_size)
@@ -1592,6 +1593,7 @@ def downsampled_canvas(frame: Image.Image, size: Tuple[int, int], resample=None)
     Recorded, each part keeps its own raster, reduced by the same filter, at
     its exact (fractional) place: a supersampled rig is drawn at whole frame
     pixels by no part, so its flipbook places parts continuously."""
+    size = detailed_size(frame.size, size)
     if resample is not None:
         return frame.resize(size, resample)
     return resize_transparent_sprite(frame, size, reducing_gap=3.0)

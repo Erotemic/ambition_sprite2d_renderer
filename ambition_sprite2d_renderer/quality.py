@@ -1371,8 +1371,8 @@ def build_portrait_variant(ron_src: Path, png_src: Path, ron_dst: Path, variant:
     tier's frame size, and a manifest whose rects are that grid's.
 
     The frames of a portrait sheet are cells of a `frame_width` x
-    `frame_height` grid (each published sheet is; a frame off the grid is
-    refused). Returns the tier's frame size.
+    `frame_height` grid, or the top left part of one (a face); a frame off the
+    grid is refused. Returns the tier's frame size.
     """
     root = RonParser(ron_src.read_text()).parse()
     assert isinstance(root, Struct), f"{ron_src} is not a portrait manifest"
@@ -1391,9 +1391,9 @@ def build_portrait_variant(ron_src: Path, png_src: Path, ron_dst: Path, variant:
     for _, clip in root.get("clips").entries:
         for frame in clip.get("frames").items:
             x, y, w, h = (int(frame.get(key).raw) for key in "xywh")
-            if x % fw or y % fh or (w, h) != (fw, fh):
+            if x % fw or y % fh or w > fw or h > fh:
                 raise SystemExit(f"{ron_src}: frame ({x}, {y}, {w}, {h}) is not a cell of its {fw}x{fh} grid")
-            for key, value in (("x", x // fw * nfw), ("y", y // fh * nfh), ("w", nfw), ("h", nfh)):
+            for key, value in (("x", x // fw * nfw), ("y", y // fh * nfh), ("w", max(1, round(w * nfw / fw))), ("h", max(1, round(h * nfh / fh)))):
                 _set_num_field(frame, key, value)
     _set_num_field(root, "frame_width", nfw)
     _set_num_field(root, "frame_height", nfh)
