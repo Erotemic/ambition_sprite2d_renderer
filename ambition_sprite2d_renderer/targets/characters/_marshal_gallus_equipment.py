@@ -1,4 +1,4 @@
-"""Equipment geometry shared by the two Marshal Gallus looks."""
+"""Equipment geometry shared by the Marshal Gallus looks and by Rocq."""
 
 from contextlib import contextmanager
 from functools import lru_cache
@@ -77,13 +77,48 @@ def draw_flash(pen: OutlinedPen, at: Point, degrees: float, strength: float) -> 
     pen.line([at, along(at, degrees, size * 2.2)], (*WHITE_HOT[:3], int(255 * 0.8)), 1.6)
 
 
+class DyedPen(OutlinedPen):
+    """Paint with some of the colours exchanged for others.
+
+    ``dyes`` gives (colour, colour) pairs by RGB. The alpha of the drawn
+    colour stays. A colour that is not in ``dyes`` stays.
+    """
+
+    def __init__(self, image, scale, outline, *, replace_alpha=False, dyes=()):
+        super().__init__(image, scale, outline, replace_alpha=replace_alpha)
+        self._dyes = dict(dyes)
+
+    def _dyed(self, color):
+        if color is None:
+            return None
+        return (*self._dyes.get(tuple(color[:3]), color[:3]), color[3])
+
+    def poly(self, pts, fill, line=1.4, outline=None):
+        super().poly(pts, self._dyed(fill), line, self._dyed(outline))
+
+    def ellipse(self, center, rx, ry, fill, line=1.2, outline=None):
+        super().ellipse(center, rx, ry, self._dyed(fill), line, self._dyed(outline))
+
+    def line(self, pts, fill, width):
+        super().line(pts, self._dyed(fill), width)
+
+    def glow_ellipse(self, center, rx, ry, color, blur):
+        super().glow_ellipse(center, rx, ry, self._dyed(color), blur)
+
+
+def _pen(image, scale, outline, replace_alpha, dyes):
+    if dyes:
+        return DyedPen(image, scale, outline, replace_alpha=replace_alpha, dyes=dyes)
+    return OutlinedPen(image, scale, outline, replace_alpha=replace_alpha)
+
+
 @lru_cache(maxsize=32)
-def _local_part(paint, scale, outline, replace_alpha):
+def _local_part(paint, scale, outline, replace_alpha, dyes):
     extent = 144 * scale
     pivot = extent // 2
     image = Image.new("RGBA", (extent, extent))
     at = (pivot / scale, pivot / scale)
-    paint(OutlinedPen(image, scale, outline, replace_alpha=replace_alpha), PartPlacement("", at))
+    paint(_pen(image, scale, outline, replace_alpha, dyes), PartPlacement("", at))
     x, y, right, bottom = image.getbbox()
     assert x > 0 and y > 0 and right < extent and bottom < extent
     return image.crop((x, y, right, bottom)), (pivot - x, pivot - y)
@@ -92,10 +127,10 @@ def _local_part(paint, scale, outline, replace_alpha):
 class GallusPaint:
     """Paint the same ordered sections for direct art and the part clip."""
 
-    def __init__(self, image, scale, outline, *, replace_alpha=False, parts=False):
+    def __init__(self, image, scale, outline, *, replace_alpha=False, parts=False, dyes=()):
         self.image = image
-        self.settings = (scale, outline, replace_alpha)
-        self.pen = OutlinedPen(image, scale, outline, replace_alpha=replace_alpha)
+        self.settings = (scale, outline, replace_alpha, tuple(dyes))
+        self.pen = _pen(image, *self.settings)
         self.parts = parts
 
     @contextmanager
@@ -104,9 +139,9 @@ class GallusPaint:
         if not self.parts:
             yield self.pen
             return
-        scale, outline, replace_alpha = self.settings
+        scale = self.settings[0]
         temp = Image.new("RGBA", self.image.size)
-        yield OutlinedPen(temp, scale, outline, replace_alpha=replace_alpha)
+        yield _pen(temp, *self.settings)
         box = temp.getbbox()
         if box is not None:
             x, y, _, _ = box
