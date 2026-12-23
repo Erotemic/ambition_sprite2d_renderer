@@ -41,6 +41,7 @@ outfit:
   accessories: []
   accent_color: '#c9a24a'
 game:
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up, chair_bite, laugh]
   character_id: npc_science_coulomba
   description: Coulomba Tezla is Nicholas Tezla's wife, a pigeon-headed resident of the Science dimension. She
     is an invented character, not a person. Her name joins Columba (the genus of pigeons) and the coulomb (the unit of

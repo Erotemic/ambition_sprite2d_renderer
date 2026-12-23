@@ -24,6 +24,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from ...authoring.canvas_detail import cached_frames
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring import strike_axis, swing_effects
 from ...authoring.motion_ir import CharacterMotionBinding
@@ -120,7 +121,7 @@ class AuthoredSwingFighter:
             raster_input=raster_input,
         )
 
-    @lru_cache(maxsize=None)
+    @cached_frames
     def _clip_frames(self, animation: str, frame_count: int) -> tuple:
         spec = self.spec_for(animation)
         # The hatch masks the body at the floor; the compositor needs pixels
