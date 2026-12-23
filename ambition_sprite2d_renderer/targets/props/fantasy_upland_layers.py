@@ -531,4 +531,4 @@ ROLES={'fantasy_upland_'+name:role for name,size,paint,material,role in GROUPS}
 for name, radius in (("snow_massif", 23), ("snow_saddle", 21), ("snow_horn", 12), ("snow_spires", 12)):
     ART[f"fantasy_upland_{name}_soft"] = soft_art(ART["fantasy_upland_" + name], radius)
     ROLES[f"fantasy_upland_{name}_soft"] = "backdrop"
-TARGETS=targets(ART)
+TARGETS=targets(ART, near=[name for name, role in ROLES.items() if role == 'foreground'])

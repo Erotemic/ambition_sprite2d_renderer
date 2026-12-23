@@ -557,7 +557,7 @@ def _actor(name: str) -> dict:
     }
 
 
-TARGETS = {name: {"render": _renderer(name), "actor_metadata": _actor(name)} for name in PROPS}
+TARGETS = {name: {"render": _renderer(name), "actor_metadata": _actor(name), "texels_per_unit": PX} for name in PROPS}
 
 __all__ = ["PROPS", "PX", "TARGETS"]
 

@@ -35,8 +35,8 @@ Drawn in each room's coordinates (`_district_props`) on the numbers of
   writes the floor in it). Row ``open``: 8 frames, the leaves closed (0) to
   open (7), the cabin's warm light behind; the game shows the frame the
   lift's state asks for.
-- `math_hotel_lift_cabin`: the cabin (640 x 448, floor y 384): mahogany
-  panels, a brass handrail, a mirror, a ceiling lamp, the panel's plate.
+- `math_hotel_lift_cabin`: the cabin (384 wide in a room 640 x 448, floor y
+  384): mahogany panels, a brass handrail and two ceiling lamps. No window.
 
 Animations: ``idle``, 1 frame each (and the doors' ``open``). No drop shadows.
 """
@@ -192,8 +192,8 @@ def ballroom_entry(c, floor):
     lobby_plaque(c, 324, floor - 156, 104, "BALLROOM")
 
 
-# The spectral wing's arch in the lobby (its zone x 144..200).
-SPECTRAL_X0, SPECTRAL_X1 = 136, 208
+# The spectral wing's arch in the lobby (its zone x 980..1036).
+SPECTRAL_X0, SPECTRAL_X1 = 972, 1044
 HAUNT = (150, 170, 255)
 
 
@@ -322,9 +322,9 @@ def lobby_room(c, k):
     c.put(c.mask(lambda p: p.poly([(rx - 22, DESK_TOP - 2), (rx + 22, DESK_TOP - 2), (rx + 18, DESK_TOP - 8), (rx - 18, DESK_TOP - 8)])), PAPER)
     c.put(c.mask(lambda p: [p.rect(rx - 16, DESK_TOP - 7 + i * 1.4, rx + (8 if i % 2 else 14), DESK_TOP - 6.6 + i * 1.4) for i in range(4)]), (90, 80, 70))
     c.put(c.mask(lambda p: p.line([(rx + 10, DESK_TOP - 4), (rx + 26, DESK_TOP - 16)], 1.0)), (40, 40, 60))
-    c.put(c.mask(lambda p: p.arch(942, g - 128, 1018, g)), BRASS)
-    c.put(c.mask(lambda p: p.arch(950, g - 120, 1010, g)), WOOD_DARK)
-    lobby_plaque(c, 980, g - 152, 76, "STAFF")
+    c.put(c.mask(lambda p: p.arch(868, g - 128, 944, g)), BRASS)
+    c.put(c.mask(lambda p: p.arch(876, g - 120, 936, g)), WOOD_DARK)
+    lobby_plaque(c, 908, g - 152, 72, "STAFF")
     rooms_passage(c, g, x1)
     lobby_chandelier(c, 308, top + 68)
     lobby_chandelier(c, 980, top + 68)
@@ -762,19 +762,21 @@ def call_button_target() -> dict:
 
 
 # The cabin (640 x 448).
-CABIN_W, CABIN_H, CABIN_FLOOR, CABIN_CEILING = 640, 448, 384, 32
+CABIN_FLOOR, CABIN_CEILING = 384, 32
+#: The cabin's inside, in its room.
+CABIN_X0, CABIN_X1 = 128, 512
 
 
 def lift_cabin(c, k):
     """The cabin: mahogany panels to a brass rail, under two ceiling lamps.
     Its control panel is a prop of its own (`lift_panel`)."""
-    x0, x1, g = 16, CABIN_W - 16, CABIN_FLOOR
+    x0, x1, g = CABIN_X0, CABIN_X1, CABIN_FLOOR
     k.ground = g
     top = CABIN_CEILING
     wall = wash(c, (x0, top, x1, g), (74, 44, 42))
     c.tone(wall * (c.noise("cabin_grain", 32, 4, 3) - .5), .22)
     # Panels: raised squares above the rail, tall below it.
-    for px0 in range(40, x1 - 40, 96):
+    for px0 in range(x0 + 8, x1 - 40, 96):
         for (py0, py1) in ((top + 40, g - 170), (g - 150, g - 20)):
             c.put(c.mask(box(px0, py0, px0 + 80, py1)), MAHOGANY_DARK)
             wash(c, (px0 + 3, py0 + 3, px0 + 77, py1 - 3), (104, 58, 47))
@@ -784,7 +786,7 @@ def lift_cabin(c, k):
     # The rail.
     molding(c, x0, x1, g - 164, 8, BRASS)
     molding(c, x0, x1, top, 15, BRASS_DARK)
-    for x in (184, 457):
+    for x in (224, 416):
         c.put(c.mask(lambda p: p.ellipse(x, top + 19, 58, 9)), MAHOGANY_DARK)
         c.put(c.mask(lambda p: p.ellipse(x, top + 20, 52, 6)), (250, 225, 171))
         c.light(c.mask(lambda p: p.ellipse(x, top + 67, 93, 76), blur=32), AMBER, .34)
@@ -794,8 +796,7 @@ def lift_cabin(c, k):
 
 def lift_panel(c, _k):
     """The lift's control panel: a brass plate with screwed corners, the
-    floor window, and a keypad with one key lit. The room's switch stands
-    on it."""
+    floor window, and a keypad with one key lit."""
     w, h = 68, 110
     ink = (40, 24, 22)
     plate = c.mask(box(1, 1, w - 1, h - 1))
@@ -841,7 +842,7 @@ PIECES: Dict[str, Piece] = {
     "math_hotel_corridor_floor": Piece((0, CORR_FLOOR, CORR_W, CORR_H), corridor_floor),
     "math_hotel_floor_tile": Piece((0, 0, TILE_W, TILE_H), floor_tile),
     "math_hotel_lift_shaft": Piece((16, 0, SHAFT_W - 16, SHAFT_H), lift_shaft),
-    "math_hotel_lift_cabin": Piece((16, CABIN_CEILING, CABIN_W - 16, CABIN_FLOOR), lift_cabin),
+    "math_hotel_lift_cabin": Piece((CABIN_X0, CABIN_CEILING, CABIN_X1, CABIN_FLOOR), lift_cabin),
     "math_hotel_lift_panel": Piece((0, 0, 68, 110), lift_panel),
 }
 

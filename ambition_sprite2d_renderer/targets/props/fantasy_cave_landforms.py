@@ -352,8 +352,13 @@ EFFECTS={
     PREFIX+'water_great_cascade': ((300,760),partial(cascade,wide=True,k=2.5),12,90),
     PREFIX+'water_ribbon': ((44,160),partial(cascade,wide=False),12,90),
 }
-TARGETS=targets(ART)
-TARGETS.update({name:animated_target(name,size,painter,count,ms,top=True,trim=False)
+TARGETS=targets(ART, near=[PREFIX+'rimstone_terrace'])
+#: Samples per unit of the frame. Rooms draw the narrow falls up to 2.5 times
+#: their frame, close to the walk. The great fall keeps its full size at Medium.
+WATER_DENSITY={PREFIX+'water_ribbon': 3, PREFIX+'water_cascade': 2}
+TARGETS.update({name:animated_target(name,size,painter,count,ms,top=True,trim=False,
+                                     density=WATER_DENSITY.get(name,1),
+                                     texels=1.75 if name.startswith(PREFIX+'water_') else None)
                 for name,(size,painter,count,ms) in EFFECTS.items()})
 ROLES.update({name:'backdrop' for name in EFFECTS})
 SCENE_ASSETS={name:{'size':spec.size} for name,spec in ART.items()}
