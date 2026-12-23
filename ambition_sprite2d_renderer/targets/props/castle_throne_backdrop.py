@@ -176,8 +176,14 @@ def _banner(c, cx: float) -> None:
     cy, r = top + 118, 38
     c.put(c.mask(lambda p: p.ellipse(cx, cy, r)), DISC)
     c.put(c.mask(lambda p: p.poly(mark_points((cx, cy), r * 0.82))), MARK)
-    c.put(c.mask(lambda p: [p.rect(cx - w / 2 - 10, top - 7, cx + w / 2 + 10, top),
-                            p.line([(cx - w / 2, top - 4), (cx, 70), (cx + w / 2, top - 4)], 2.5)]), IRON)
+    # It hangs in loops from a rod that goes into the stone of the arch on
+    # each side (the arcade is painted over the rod's ends).
+    rod = c.mask(box(cx - BAY / 2, top - 22, cx + BAY / 2, top - 15))
+    c.put(rod, IRON)
+    _edge(c, rod, 0.0, 1.4, IRON_LIT, 0.8)
+    loops = c.mask(lambda p: [p.rect(cx + dx - 6, top - 26, cx + dx + 6, top + 2) for dx in (-44, -22, 0, 22, 44)])
+    c.put(loops, CLOTH_SHADE)
+    _edge(c, loops, 1.2, 0.0, CLOTH, 0.8)
 
 
 def _tank(c, cx: float, half: float, h: float) -> None:
@@ -221,7 +227,8 @@ def _coil(c, cx: float, h: float) -> None:
 def _cage(c, cx: float) -> None:
     top, foot, half = 210, 392, 46
     iron = c.mask(lambda p: [
-        p.line([(cx, 60), (cx, top - 34)], 4),
+        # From the crown of the arch (at 24): its end is behind the stone.
+        p.line([(cx, 4), (cx, top - 34)], 4),
         *[p.line([(cx + dx, foot), (cx + dx, top), (cx + dx * 0.55, top - 22), (cx, top - 36)], 3.4)
           for dx in (-half, -half * 0.5, 0, half * 0.5, half)],
         p.rect(cx - half - 4, foot - 4, cx + half + 4, foot + 6), p.rect(cx - half - 3, top - 3, cx + half + 3, top + 3),

@@ -123,6 +123,11 @@ def gate(c, k):
 def banner(c, k):
     """An embroidered occupation banner with weighted, forked ends."""
     x, t = BANNER_X, BANNER_TOP
+    # Two chains hold it from the vault, which is above the top of the room.
+    links = [(x+dx, y) for dx in (-40, 40) for y in range(-6, t-4, 12)]
+    c.put(c.mask(lambda p:[p.ellipse(u,v,4,7.5) for u,v in links]),IRON)
+    c.put(c.mask(lambda p:[p.ellipse(u-.8,v,2.6,6) for u,v in links]),IRON_LIGHT)
+    c.put(c.mask(lambda p:[p.ellipse(u,v,1.4,4.6) for u,v in links]),IRON)
     c.put(c.mask(box(x-54,t-6,x+54,t+2)),IRON)
     c.put(c.mask(lambda p:(p.rect(x-53,t-5,x+53,t-3),[p.ellipse(xx,t-2,6) for xx in (x-54,x+54)])),IRON_LIGHT)
     for dx in (-32,-16,0,16,32):
@@ -379,7 +384,7 @@ def round_corners(pts, amount=0.16):
 
 PIECES: Dict[str, Piece] = {
     "keep_gate": Piece((0, 150, 200, KEEP_FLOOR), gate),
-    "keep_banner": Piece((BANNER_X - 64, BANNER_TOP - 14, BANNER_X + 64, BANNER_TOP + 236), banner),
+    "keep_banner": Piece((BANNER_X - 64, 0, BANNER_X + 64, BANNER_TOP + 236), banner),
     "keep_star_statue": Piece((STATUE_X - 90, KEEP_FLOOR - 240, STATUE_X + 90, KEEP_FLOOR), star_statue),
     "keep_stair": Piece((STAIR_W[0] - 32, KEEP_FLOOR - 76, STAIR_W[1] + 32, KEEP_FLOOR), stair),
     "bridge_span": Piece((SPAN[0] - 10, BRIDGE_FLOOR - 70, SPAN[1] + 10, PIT_FLOOR + 8), span),
