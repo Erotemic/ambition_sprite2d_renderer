@@ -2068,7 +2068,7 @@ PIECES.update({
 
 PIECES.update({
     # intro_hobford: the boards for the smithy's goods and the inn's name
-    "hill_smithy_sign": _block_piece(164, 46, trade_sign, "smithy_sign"),
+    "hill_smithy_sign": _block_piece(164, 52, trade_sign, "smithy_sign"),
     "hill_inn_sign": _block_piece(168, 32, trade_sign, "inn_sign"),
 })
 

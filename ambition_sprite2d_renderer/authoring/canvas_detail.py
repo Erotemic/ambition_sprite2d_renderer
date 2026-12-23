@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from contextvars import ContextVar
+from functools import lru_cache, wraps
+from typing import Callable
 
 canvas_detail: ContextVar[int] = ContextVar("canvas_detail", default=1)
 
@@ -31,3 +33,18 @@ def detailed_size(raster: tuple[int, int], size: tuple[int, int]) -> tuple[int, 
         return size
     held = min(float(detail), raster[0] / size[0], raster[1] / size[1])
     return round(size[0] * held), round(size[1] * held)
+
+
+def cached_frames(render: Callable) -> Callable:
+    """Cache a clip's frames, for each detail apart. A plain cache gives a
+    portrait the frames the sheet was built from, at the sheet's size."""
+
+    @lru_cache(maxsize=None)
+    def at_detail(_detail: int, *args):
+        return render(*args)
+
+    @wraps(render)
+    def frames(*args):
+        return at_detail(canvas_detail.get(), *args)
+
+    return frames

@@ -29,6 +29,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from ambition_sprite2d_renderer.authoring.canvas_detail import cached_frames
 from ambition_sprite2d_renderer.authoring.part_flipbook import publish_rig_flipbook
 from ambition_sprite2d_renderer.authoring.motion_ir import CharacterMotionBinding, ClipDefinition, PreparedCharacterMotion
 from ambition_sprite2d_renderer.authoring import strike_axis, swing_effects
@@ -324,7 +325,7 @@ def _read_spec(prepared: PreparedCharacterMotion, animation: str) -> dict | None
     return spec
 
 
-@lru_cache(maxsize=None)
+@cached_frames
 def _clip_frames(animation: str, frame_count: int) -> tuple:
     """Every frame of one clip, with its authored effect composited on.
 
