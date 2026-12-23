@@ -1,17 +1,18 @@
 # Where each character's face is, for its portrait and for its `face` clip:
-# the square picture a select-screen cell and a match panel draw.
+# the picture that a select-screen cell and a match panel draw.
 #
-# `face: [x, y, side]` is a square: its centre as fractions of the picture's
-# width and height, its side as a fraction of the height. Take in the hair, the
-# hat or the ears: they are how a small picture is recognised. Give each square
-# the same share of head, so that no fighter looks nearer than the others.
+# `face: [x, y, height]` is a box a little wider than tall: its centre as
+# fractions of the picture's width and height, its height as a fraction of the
+# picture's height. The crown is just under the top edge and the chin just over
+# the foot. Leave out the end of a hat or an ear before the face gets small.
 #
 # `of: figure` (the default): fractions of the character's trimmed standing
-# picture. The portrait is then head and shoulders around that square, drawn
-# larger than the gameplay frame. `detail: 1` is for a painter that cannot
-# draw larger.
+# picture. The portrait is then head and shoulders around that box, drawn
+# larger than the gameplay frame.
 # `of: portrait`: fractions of the portrait's still, for a target that draws
-# its own portraits. The square is cut out of that still.
+# its own portraits. The box is cut out of a larger drawing of that still.
+#
+# `detail: 1` is for a painter that does not draw larger on request.
 #
 # See them: `python -m ambition_sprite2d_renderer.authoring.portrait_faces OUT.png`.
 
@@ -22,17 +23,17 @@ wren: {face: [0.50, 0.165, 0.32]}
 
 fia: {face: [0.59, 0.155, 0.28]}
 eve_sculpted: {face: [0.53, 0.130, 0.265]}
-gnu_ton_scholar_fighter: {face: [0.37, 0.150, 0.33]}
-wanda: {face: [0.41, 0.245, 0.44]}
+gnu_ton_scholar_fighter: {face: [0.37, 0.170, 0.37]}
+wanda: {face: [0.41, 0.260, 0.46]}
 mallory_analyst: {face: [0.45, 0.115, 0.25]}
-mallory_heart_of_gold: {face: [0.49, 0.190, 0.30]}
+mallory_heart_of_gold: {face: [0.50, 0.210, 0.26]}
 mallory_malice: {face: [0.48, 0.125, 0.28]}
 oiler_buff: {face: [0.50, 0.130, 0.28]}
 officer_buff: {face: [0.62, 0.140, 0.31]}
 ramen_nujan: {face: [0.68, 0.115, 0.25]}
-pointed_polygon: {face: [0.74, 0.225, 0.31]}
+pointed_polygon: {face: [0.74, 0.240, 0.27]}
 projectile_polygon: {face: [0.74, 0.210, 0.47]}
-pugnacious_polygon: {face: [0.31, 0.130, 0.33]}
+pugnacious_polygon: {face: [0.31, 0.130, 0.29]}
 george_booul: {face: [0.56, 0.220, 0.50]}
 avecicicic: {face: [0.55, 0.210, 0.46]}
 goblin: {face: [0.63, 0.250, 0.58]}
@@ -41,17 +42,17 @@ goblin_raider: {face: [0.63, 0.250, 0.58]}
 goblin_squat: {face: [0.62, 0.240, 0.58]}
 mary_o_v2_tall: {face: [0.55, 0.205, 0.44], detail: 1}
 
-director: {of: portrait, face: [0.50, 0.28, 0.51]}
+director: {of: portrait, face: [0.50, 0.355, 0.54]}
 medic: {of: portrait, face: [0.57, 0.27, 0.47]}
 alice_v2: {of: portrait, face: [0.535, 0.28, 0.52]}
 bob: {of: portrait, face: [0.55, 0.43, 0.57]}
 carl_stargan: {of: portrait, face: [0.635, 0.27, 0.38]}
 noether: {of: portrait, face: [0.40, 0.30, 0.42]}
-ninja_shadow_oni_leader: {of: portrait, face: [0.60, 0.35, 0.56]}
+ninja_shadow_oni_leader: {of: portrait, face: [0.565, 0.35, 0.56]}
 oiler: {of: portrait, face: [0.46, 0.27, 0.40]}
-pirate_admiral: {of: portrait, face: [0.52, 0.29, 0.54]}
-officer: {of: portrait, face: [0.49, 0.37, 0.45]}
-perfect_cellular_automaton: {of: portrait, face: [0.48, 0.45, 0.60]}
-performer: {of: portrait, face: [0.53, 0.31, 0.56]}
+pirate_admiral: {of: portrait, face: [0.55, 0.335, 0.42], detail: 1}
+officer: {of: portrait, face: [0.49, 0.375, 0.43]}
+perfect_cellular_automaton: {of: portrait, face: [0.48, 0.49, 0.52]}
+performer: {of: portrait, face: [0.53, 0.32, 0.60]}
 player_robot_v3: {of: portrait, face: [0.51, 0.475, 0.70]}
 patent_clerk: {of: portrait, face: [0.70, 0.33, 0.38]}
