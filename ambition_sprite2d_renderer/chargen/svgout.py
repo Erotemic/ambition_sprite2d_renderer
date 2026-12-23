@@ -32,6 +32,10 @@ OUTLINE = 0.6
 FINE = 0.28
 
 
+#: What a lit surface is mixed toward.
+LIGHT = "#fffaf0"
+
+
 def _rgb(h: str) -> Tuple[int, int, int]:
     return int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)
 
@@ -40,9 +44,41 @@ def _hex(c: Sequence[float]) -> str:
     return "#" + "".join(f"{max(0, min(255, int(round(v)))):02x}" for v in c)
 
 
+class Dye(str):
+    """A colour that knows which roles of the character it comes from
+    (``dye.Dyer``). A colour mixed from it is also a dye."""
+
+    roles: Tuple[str, ...]
+    #: The steps toward the light from the colour of the role, as ``light`` takes them.
+    lights: Tuple[float, ...]
+
+    def __new__(cls, color: str, roles: Sequence[str] = (), lights: Sequence[float] = ()):
+        self = super().__new__(cls, color)
+        self.roles, self.lights = tuple(roles), tuple(lights)
+        return self
+
+    def __getnewargs__(self):
+        return str(self), self.roles, self.lights
+
+    @property
+    def lit(self) -> bool:
+        return bool(self.lights)
+
+    def relit(self, color: str) -> str:
+        """``color`` with the light of this one."""
+        for k in self.lights:
+            color = light(color, k)
+        return str(color)
+
+
 def mix(a: str, b: str, t: float) -> str:
     ra, rb = _rgb(a), _rgb(b)
-    return _hex([x + (y - x) * t for x, y in zip(ra, rb)])
+    out = _hex([x + (y - x) * t for x, y in zip(ra, rb)])
+    if isinstance(a, Dye) or isinstance(b, Dye):
+        roles = tuple(sorted({role for color in (a, b) for role in getattr(color, "roles", ())}))
+        toward_light = isinstance(a, Dye) and not isinstance(b, Dye) and b == LIGHT
+        return Dye(out, roles, (*a.lights, t) if toward_light else ())
+    return out
 
 
 @dataclass(frozen=True)
@@ -95,11 +131,12 @@ def shade(c: str, k: float = 0.22) -> str:
     if st.shade_tint is not None:
         return mix(c, st.shade_tint, min(1.0, k * st.shade_mix))
     r, g, b = _rgb(c)
-    return _hex([r * (1 - k) - 4 * k, g * (1 - k * 1.12), b * (1 - k * 0.9)])
+    out = _hex([r * (1 - k) - 4 * k, g * (1 - k * 1.12), b * (1 - k * 0.9)])
+    return Dye(out, c.roles) if isinstance(c, Dye) else out
 
 
 def light(c: str, k: float = 0.2) -> str:
-    return mix(c, "#fffaf0", k)
+    return mix(c, LIGHT, k)
 
 
 def luminance(c: str) -> float:
@@ -284,5 +321,5 @@ def element_xml(el: El | SvgFragment, eid: str) -> str:
     return "<path " + " ".join(attrs) + "/>"
 
 
-__all__ = ["Canvas", "El", "SvgFragment", "FINE", "INK", "OUTLINE", "Paint", "STANDARD", "Style", "element_xml", "light", "luminance", "mix", "shade", "style",
+__all__ = ["Canvas", "Dye", "El", "SvgFragment", "FINE", "INK", "OUTLINE", "Paint", "STANDARD", "Style", "element_xml", "light", "luminance", "mix", "shade", "style",
            "using"]

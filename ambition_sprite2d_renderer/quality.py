@@ -1264,7 +1264,7 @@ def part_flipbook_claims(src: Path) -> dict[Path, list[Path]]:
     return claims
 
 
-def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant) -> int:
+def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant, *, sheet_ron: Path | None = None) -> int:
     """Publish one quality tier of a part flipbook: each part cropped from its
     page on its own, downsampled, and packed into fresh tier pages.
 
@@ -1272,9 +1272,10 @@ def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant) -> int:
     sheet frames of one tier have one texel density; it is written as
     `texel_scale`. Only `parts` change: the draws stay in full-resolution sheet
     pixels, which are gameplay coordinates and have no tier, so a tier table
-    publishes none (its `clips` are empty).
+    publishes none (its `clips` are empty). `sheet_ron` is that sibling when it
+    is not beside the table (`wardrobes`).
     """
-    sheet_ron = ron_src.with_name(ron_src.name.removesuffix("_parts.ron") + "_spritesheet.ron")
+    sheet_ron = sheet_ron or ron_src.with_name(ron_src.name.removesuffix("_parts.ron") + "_spritesheet.ron")
     if not sheet_ron.exists():
         return 0
     records = RonParser(sheet_ron.read_text()).parse()
@@ -1308,7 +1309,8 @@ def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant) -> int:
             ("pivot", Tuple_([Num(repr(float(pivot[0].raw) * nw / w)), Num(repr(float(pivot[1].raw) * nh / h))])),
         ):
             part.fields = [(k, value if k == key else v) for k, v in part.fields]
-    names = _page_image_names(page_names[0], len(packed.pages))
+    # A character can take all its pictures from its wardrobe.
+    names = _page_image_names(page_names[0], len(packed.pages)) if page_names else []
     _set_list_field(root, "pages", [Str(name) for name in names])
     root.fields = [(k, v) for k, v in root.fields if k != "texel_scale"]
     root.fields.insert(1, ("texel_scale", Num(repr(texel_scale * factor))))
@@ -1322,6 +1324,10 @@ def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant) -> int:
     if isinstance(over, Struct):
         # The paint order of a look is per draw, so it is in the full table alone.
         over.fields = [(k, Map_([]) if k == "after" else v) for k, v in over.fields]
+    worn = root.get("worn")
+    if isinstance(worn, Struct):
+        # What a character takes from its wardrobe is per draw too.
+        worn.fields = [(k, v) for k, v in worn.fields if k in ("base", "shift")]
     root.fields = [
         (k, Map_([]) if k == "clips" else v) for k, v in root.fields
         if k not in ("tracks", "track_parents", "pose_tracks", "baked_clips", "landmarks", "track_geometry")

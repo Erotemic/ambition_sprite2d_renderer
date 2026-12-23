@@ -1,0 +1,268 @@
+"""Draw the Frontier's passenger train and its station platform.
+
+The cars use the Number 9 freight's room coordinates (`frontier_slice_props`):
+the rail is at y 720, a car floor at y 608 and a car roof at y 480. Each car
+starts at x 0. The game draws a car on the moving platform that is its floor or
+its roof, so the walk lines here are the platforms in `generators/frontier/rail_line.py`.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from ._district_props import Piece, targets
+from ._town_kit import mix, scale
+from .frontier_slice_props import (
+    BOXCAR_BROWN, BRASS, GLOW, PAL, PLANK, PLANK_DARK, PLANK_LIGHT, RAIL, RAIL_CREAM, RAIL_EDGE, RAIL_INK,
+    RAIL_IRON, SLAG_GLOW, STEEL_LIGHT, UNDER, box, box_car, deck_edge, flat_car, freight_gangway, girder,
+    lamp_glow, planks, rail_bolts, rail_sill, rail_stencil, rail_truck, rail_wheel, wheels,
+)
+
+FLOOR = 608
+ROOF = 480
+COACH = 560
+#: The bridge plate from a car's floor to the next car.
+GANGWAY = 48
+LINE_GREEN = (52, 84, 72)
+LINE_CREAM = (214, 190, 148)
+LINER = (112, 74, 50)
+SEAT = (138, 52, 44)
+
+
+def _bench(c, x, facing):
+    """A slatted seat for two, seen from its side."""
+    back = x if facing > 0 else x + 40
+    c.put(c.mask(lambda p: [p.rect(xx, 588, xx + 4, FLOOR) for xx in (x + 5, x + 34)]), RAIL_INK)
+    c.put(c.mask(box(x, 580, x + 43, 590)), scale(SEAT, .62))
+    c.put(c.mask(box(x + 1, 578, x + 42, 586)), SEAT)
+    c.put(c.mask(lambda p: p.line([(back, 584), (back - 5 * facing, 548)], 8)), scale(SEAT, .62))
+    c.put(c.mask(lambda p: p.line([(back, 582), (back - 5 * facing, 549)], 5)), SEAT)
+    c.put(c.mask(lambda p: p.line([(back - 5 * facing, 547), (back - 5 * facing, 553)], 9)), BRASS)
+
+
+def coach(tag, number):
+    """A passenger coach with its near wall cut away: its seats, lamps and
+    windows are behind the people in it."""
+
+    def draw(c, k):
+        k.ground = RAIL
+        x0, x1 = 0, COACH
+        # The far wall: a paneled dado, and the sky through its windows.
+        planks(c, None, x0 + 6, ROOF + 18, x1 - 6, FLOOR, LINER, step=14, vertical=True, tag=(tag, "far wall"))
+        wall = c.mask(box(x0 + 6, ROOF + 18, x1 - 6, FLOOR))
+        c.tone(wall * np.clip((ROOF + 60 - c.y) / 42, 0, 1), -.28)
+        c.put(c.mask(box(x0 + 6, 568, x1 - 6, FLOOR)), scale(LINER, .74))
+        c.put(c.mask(box(x0 + 6, 566, x1 - 6, 570)), LINE_CREAM, .8)
+        c.put(c.mask(lambda p: [p.rect(x, 575, x + 30, 602) for x in range(20, x1 - 36, 40)]), scale(LINER, .64))
+        for x in range(70, x1 - 90, 86):
+            c.put(c.mask(box(x - 5, 507, x + 61, 563)), scale(LINER, .5))
+            c.put(c.mask(box(x - 2, 510, x + 58, 560)), LINE_CREAM)
+            glass = c.mask(box(x + 2, 514, x + 54, 556))
+            c.put(glass, (150, 186, 190))
+            c.tone(glass * np.clip((c.y - 514) / 42, 0, 1), .16)
+            c.put(c.mask(lambda p: p.poly([(x + 2, 548), (x + 20, 541), (x + 40, 547), (x + 54, 540),
+                                           (x + 54, 556), (x + 2, 556)])), (190, 142, 98))
+            c.put(c.mask(lambda p: p.poly([(x + 10, 514), (x + 20, 514), (x + 8, 540), (x + 2, 540)])), (214, 230, 224), .5)
+            c.put(c.mask(box(x + 26, 512, x + 29, 558)), LINE_CREAM)
+            # A blind, drawn part of the way on some windows.
+            if (x // 86) % 3 == number % 3:
+                c.put(c.mask(box(x + 2, 514, x + 54, 530)), (176, 150, 104))
+                c.put(c.mask(box(x + 2, 529, x + 54, 531)), scale(BRASS, .7))
+        # A luggage rack over the seats, with what people put on it.
+        c.put(c.mask(box(64, 502, x1 - 64, 504)), BRASS)
+        for x, w, h, colour in ((92, 34, 11, PLANK_DARK), (186, 26, 9, SEAT), (330, 40, 12, LINE_GREEN), (438, 28, 10, PLANK)):
+            c.put(c.mask(box(x, 502 - h, x + w, 502)), scale(colour, .55))
+            c.put(c.mask(box(x + 1.5, 503 - h, x + w - 1.5, 500)), colour)
+            c.put(c.mask(lambda p: [p.rect(xx, 502 - h, xx + 2, 502) for xx in (x + 7, x + w - 9)]), LINE_CREAM, .7)
+        for x in range(76, x1 - 130, 112):
+            _bench(c, x, 1)
+            _bench(c, x + 58, -1)
+        # The two ends: open doorways between the end posts.
+        for x in (x0, x1 - 10):
+            c.put(c.mask(box(x, ROOF + 12, x + 10, 526)), RAIL_INK)
+            c.put(c.mask(box(x + 2, ROOF + 12, x + 8, 524)), LINE_GREEN)
+        for x in (150, 280, 410):
+            c.put(c.mask(box(x - 1, ROOF + 16, x + 1, 496)), RAIL_INK)
+            lamp_glow(c, x, 499, 46, .34)
+        # The cut edge of the near wall, below the floor, and the roof.
+        c.put(c.mask(box(x0, FLOOR, x1, UNDER - 16)), scale(LINE_GREEN, .62))
+        c.put(c.mask(box(x0 + 2, FLOOR + 5, x1 - 2, UNDER - 18)), LINE_GREEN)
+        c.put(c.mask(box(x0 + 8, FLOOR + 14, x1 - 8, FLOOR + 16)), BRASS)
+        c.put(c.mask(box(x0 + 8, UNDER - 27, x1 - 8, UNDER - 25)), BRASS)
+        deck_edge(c, x0, x1, FLOOR, PLANK_LIGHT)
+        rail_stencil(c, x1 / 2 - 40, FLOOR + 22, f"N4-0{number}", 14, LINE_CREAM)
+        roof = c.mask(lambda p: p.poly([(x0 - 6, ROOF + 17), (x0 - 6, ROOF + 7), (x0 + 8, ROOF),
+                                        (x1 - 8, ROOF), (x1 + 6, ROOF + 7), (x1 + 6, ROOF + 17)]))
+        c.put(roof, RAIL_INK)
+        c.put(c.mask(box(x0 - 3, ROOF + 8, x1 + 3, ROOF + 15)), LINE_GREEN)
+        c.put(c.mask(box(x0 - 3, ROOF + 12, x1 + 3, ROOF + 14)), BRASS)
+        deck_edge(c, x0 + 6, x1 - 6, ROOF, mix(RAIL_EDGE, LINE_CREAM, .4))
+        rail_bolts(c, [(x, ROOF + 10) for x in range(x0 + 14, x1 - 6, 38)], 1.1)
+        rail_sill(c, x0, x1, UNDER - 16, UNDER)
+        wheels(c, x0, x1, tag=tag)
+        freight_gangway(c, x1, x1 + GANGWAY)
+
+    return draw
+
+
+def flat(c, k):
+    """The flat car with a stack to climb from its deck to the roofs."""
+    flat_car(0, 480, [(300, 364, 544), (364, 460, 544)], "line flat")(c, k)
+    freight_gangway(c, 480, 480 + GANGWAY)
+
+
+ENGINE = 760
+#: The engine's walk lines: the tender's hatch and coal, the cab roof, the boiler.
+TENDER, CAB, BOILER = 528, 448, 528
+
+
+def engine(c, k):
+    """The Number 4, a small ten-wheeler with its tender."""
+    k.ground = RAIL
+    black, green = (47, 46, 50), LINE_GREEN
+    # The tender.
+    c.put(c.mask(box(0, TENDER, 230, UNDER - 14)), scale(green, .55))
+    c.put(c.mask(box(4, TENDER + 6, 226, UNDER - 18)), green)
+    c.put(c.mask(lambda p: [p.rect(18, y, 212, y + 2) for y in (TENDER + 18, UNDER - 34)]), BRASS)
+    c.put(c.mask(lambda p: [p.rect(x, TENDER + 18, x + 2, UNDER - 32) for x in (18, 210)]), BRASS)
+    rail_bolts(c, [(x, y) for x in range(12, 226, 24) for y in (TENDER + 11, UNDER - 24)], 1.3)
+    rail_stencil(c, 86, TENDER + 44, "N4", 30, LINE_CREAM)
+    rng = c.rand("line coal")
+    coal = [[(x - 13, TENDER), (x - 8, TENDER - 8), (x + 2, TENDER - 11 - rng.uniform(0, 5)), (x + 11, TENDER - 7), (x + 14, TENDER)]
+            for x in range(22, 214, 21)]
+    c.put(c.mask(lambda p: [p.poly(points) for points in coal]), (36, 33, 37))
+    c.put(c.mask(lambda p: [p.line(points[1:4], 1.6) for points in coal]), (84, 77, 76))
+    deck_edge(c, 0, 230, TENDER, RAIL_EDGE)
+    rail_sill(c, 0, 230, UNDER - 16, UNDER)
+    for x in (62, 168):
+        rail_truck(c, x)
+    # The cab: a floor at the cars' height, an open side and a curved roof.
+    c.put(c.mask(box(246, CAB + 12, 384, UNDER - 14)), scale(green, .5))
+    c.put(c.mask(box(250, CAB + 16, 380, 560)), (62, 54, 52))
+    c.put(c.mask(box(250, 560, 380, UNDER - 18)), green)
+    c.put(c.mask(box(258, 568, 372, 570)), BRASS)
+    c.put(c.mask(box(258, 640, 372, 642)), BRASS)
+    c.put(c.mask(box(338, 506, 380, 558)), (44, 34, 34))
+    c.put(c.mask(lambda p: p.ellipse(360, 536, 13, 11)), (184, 82, 38))
+    c.put(c.mask(lambda p: p.ellipse(360, 538, 7, 6)), (255, 170, 74))
+    c.light(c.mask(lambda p: p.ellipse(352, 528, 42, 28), blur=13), SLAG_GLOW, .36)
+    for x in (290, 310, 330):
+        c.put(c.mask(lambda p: p.ellipse(x, 488, 6)), BRASS)
+        c.put(c.mask(lambda p: p.ellipse(x, 488, 3.4)), RAIL_CREAM)
+    for x in (246, 376):
+        girder(c, x, CAB + 12, 562, 7)
+    c.put(c.mask(lambda p: p.poly([(230, CAB + 14), (230, CAB + 8), (244, CAB), (386, CAB), (400, CAB + 8), (400, CAB + 14)])), RAIL_INK)
+    deck_edge(c, 240, 390, CAB, RAIL_EDGE)
+    # The boiler with its bands, domes, bell and stack.
+    barrel = c.mask(box(384, BOILER, 690, 636))
+    c.put(barrel, black)
+    c.tone(barrel * np.clip((c.y - 580) / 50, -1, 1), -.26)
+    c.light(barrel * np.clip(1 - np.abs(c.y - 546) / 9, 0, 1), (205, 208, 214), .28)
+    for x in (398, 474, 550, 626):
+        c.put(c.mask(box(x - 1.5, BOILER, x + 7.5, 636)), scale(BRASS, .55))
+        c.put(c.mask(box(x, BOILER, x + 6, 636)), BRASS)
+    c.put(c.mask(lambda p: p.line([(392, 590), (682, 590)], 2.6)), STEEL_LIGHT)
+    deck_edge(c, 384, 690, BOILER, (132, 131, 138))
+    for x, w, h in ((436, 46, 34), (520, 34, 26)):
+        c.put(c.mask(lambda p: (p.rect(x, BOILER - h + 8, x + w, BOILER), p.ellipse(x + w / 2, BOILER - h + 9, w / 2, 9))), BRASS)
+        c.light(c.mask(box(x + 6, BOILER - h + 8, x + 11, BOILER - 2)), (255, 244, 206), .5)
+    c.put(c.mask(lambda p: p.line([(590, BOILER), (590, BOILER - 24), (612, BOILER - 24), (612, BOILER)], 3)), RAIL_INK)
+    c.put(c.mask(lambda p: p.poly([(596, BOILER - 4), (598, BOILER - 18), (604, BOILER - 18), (606, BOILER - 4)])), BRASS)
+    c.put(c.mask(box(690, BOILER - 6, 716, 642)), (32, 31, 36))
+    rail_bolts(c, [(711, y) for y in range(BOILER + 2, 640, 18)], 1.4)
+    c.put(c.mask(lambda p: p.poly([(652, BOILER), (656, 462), (642, 432), (694, 432), (680, 462), (684, BOILER)])), (38, 37, 42))
+    c.put(c.mask(box(640, 428, 696, 436)), BRASS)
+    c.light(c.mask(box(659, 464, 663, BOILER - 4)), (190, 190, 200), .34)
+    puffs = [(660, 408, 17), (640, 390, 22), (612, 374, 26), (578, 362, 28), (538, 353, 28), (494, 347, 26)]
+    smoke = c.mask(lambda p: [p.ellipse(x, y, r * 1.25, r * .8) for x, y, r in puffs], blur=6)
+    c.put(smoke * np.clip((c.x - 450) / 220, 0, 1), (170, 163, 156), .62)
+    c.put(c.mask(box(700, 498, 734, 526)), RAIL_INK)
+    c.put(c.mask(box(703, 501, 731, 523)), BRASS)
+    c.put(c.mask(lambda p: p.ellipse(733, 512, 7, 10)), (255, 238, 176))
+    # The frame, cylinder, drivers and rods.
+    rail_sill(c, 240, 716, 636, 658)
+    for x in (300, 392, 484):
+        rail_wheel(c, x, RAIL, r=35, colour=(154, 52, 42), spokes=9)
+        c.put(c.mask(lambda p: p.ring(x, RAIL - 35, 28, 2)), (112, 42, 36))
+    rail_truck(c, 624)
+    c.put(c.mask(box(572, 640, 676, 674)), RAIL_INK)
+    c.put(c.mask(box(576, 644, 672, 670)), green)
+    c.put(c.mask(lambda p: [p.rect(x, 644, x + 4, 670) for x in (580, 664)]), BRASS)
+    c.put(c.mask(lambda p: p.line([(300, RAIL - 46), (484, RAIL - 46)], 9)), RAIL_INK)
+    c.put(c.mask(lambda p: p.line([(300, RAIL - 46), (484, RAIL - 46)], 5)), STEEL_LIGHT)
+    c.put(c.mask(lambda p: p.line([(484, RAIL - 46), (572, 658)], 5)), STEEL_LIGHT)
+    rail_bolts(c, [(x, RAIL - 46) for x in (300, 392, 484)], 3.4)
+    # The pilot.
+    c.put(c.mask(box(690, 642, 742, 668)), (154, 52, 42))
+    deck_edge(c, 690, 742, 642, (222, 128, 108))
+    c.put(c.mask(lambda p: [p.poly([(x, 668), (x + 7, 668), (x + 7 + (x - 684) * .32, RAIL - 2), (x + (x - 684) * .32, RAIL - 2)])
+                            for x in range(694, 742, 9)]), (206, 202, 192))
+
+
+def station_platform(width):
+    """A timber platform on iron legs, beside and just below the car floors."""
+
+    def draw(c, k):
+        top, foot = 620, 720
+        c.put(c.mask(box(0, top + 14, width, foot)), (52, 46, 46), .82)
+        for x in range(12, width - 12, 112):
+            c.put(c.mask(lambda p: p.line([(x + 8, foot - 6), (x + 104, top + 26)], 3)), RAIL_IRON)
+            c.put(c.mask(lambda p: p.line([(x + 104, foot - 6), (x + 8, top + 26)], 3)), RAIL_IRON)
+            girder(c, x, top + 16, foot, 9)
+        c.put(c.mask(box(0, foot - 8, width, foot)), RAIL_INK)
+        c.put(c.mask(box(0, foot - 7, width, foot - 4)), RAIL_IRON)
+        planks(c, None, 0, top, width, top + 18, PLANK, step=12, vertical=True, tag=("platform", width))
+        c.put(c.mask(box(0, top + 16, width, top + 21)), RAIL_INK)
+        c.put(c.mask(box(0, top + 17, width, top + 19)), BRASS, .8)
+        deck_edge(c, 0, width, top, PLANK_LIGHT)
+        rail_bolts(c, [(x, top + 9) for x in range(18, width, 28)], 1.1)
+
+    return draw
+
+
+def station_stair(c, _k):
+    """The stair from the platform (y 620) to the road (y 1408), 0.4 down for
+    each unit along."""
+    end, foot = 200 + 788 / .4, 788
+    c.put(c.mask(lambda p: p.poly([(0, 0), (200, 0), (end, foot), (end - 8, foot), (196, 14), (0, 14)])), RAIL_INK)
+    for x in np.arange(212, end - 14, 20):
+        y = (x - 200) * .4
+        c.put(c.mask(box(x, y, x + 21, y + 4)), PLANK)
+        c.put(c.mask(box(x, y, x + 21, y + 1.4)), PLANK_LIGHT)
+    c.put(c.mask(lambda p: p.line([(200, 12), (end - 24, foot - 2)], 7)), RAIL_IRON)
+    c.put(c.mask(lambda p: p.line([(200, 9), (end - 24, foot - 5)], 1.6)), RAIL_EDGE)
+    planks(c, None, 0, 0, 212, 14, PLANK, step=12, vertical=True, tag="stair landing")
+    deck_edge(c, 0, 206, 0, PLANK_LIGHT)
+    for x in range(180, int(end) - 100, 230):
+        y = max(0.0, (x - 200) * .4) + 14
+        girder(c, x, y, foot, 9)
+        c.put(c.mask(lambda p: p.line([(x + 8, min(y + 84, foot)), (x + 92, (x + 92 - 200) * .4 + 14)], 5)), RAIL_IRON)
+
+
+PIECES = {
+    "frontier_line_coach_1": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach("coach1", 1)),
+    "frontier_line_coach_2": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach("coach2", 2)),
+    "frontier_line_flat": Piece((-14, 536, 480 + GANGWAY + 6, 720), flat),
+    "frontier_line_box": Piece((-14, 472, 494, 720), box_car(0, 480, ROOF, BOXCAR_BROWN, "line box")),
+    "frontier_line_engine": Piece((-12, 328, ENGINE, 720), engine),
+    "frontier_line_platform": Piece((0, 612, 1380, 720), station_platform(1380)),
+    "frontier_line_halt": Piece((0, 612, 720, 720), station_platform(720)),
+    "frontier_line_stair": Piece((0, -8, 2178, 788), station_stair, px=1.0),
+}
+TARGETS = targets(PIECES, PAL)
+
+__all__ = ["PAL", "PIECES", "TARGETS"]
+
+
+# Source previews use the same coordinates as publication.
+from ._district_props import draw as _draw_piece, frame_size as _piece_size
+
+SCENE_ASSETS = {name: {"size": _piece_size(piece)} for name, piece in PIECES.items()}
+
+
+def source_frame(target, row, index, density=1):
+    from dataclasses import replace
+    if row != "idle" or index != 0 or density not in (1, 2, 3):
+        raise ValueError("Expected a district idle frame at density 1, 2 or 3")
+    piece = PIECES[target]
+    return _draw_piece(target, replace(piece, px=density), PAL), _piece_size(piece)

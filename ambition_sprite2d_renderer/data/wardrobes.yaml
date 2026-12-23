@@ -1,0 +1,181 @@
+# Bodies that several characters share.
+#
+# A resident file names one in `game.wardrobe`. The characters on one body have
+# one skeleton, so the publisher stores each picture and each movement that
+# they have in common once, in the part table `wardrobe_<name>`. A wardrobe
+# belongs to no room and no dimension.
+#
+# - base: the chargen base that the residents must have.
+# - world_height: the height in the game that the textures are made for: that of
+#   the tallest resident with this body, or near it.
+# - body: every body value but the age. A value left out would come from the
+#   seed of the resident, and the skeletons would differ. The age changes only
+#   the face, so each resident has its own.
+# - face: defaults. The resident file can change them.
+# - frame_bottom_padding: as in a resident file.
+# - cut: how a garment (`slot:kind`) is made on this body. A resident file that
+#   states the drape of the garment (`outer_drape: legged`) keeps its own cut,
+#   for an overlay that draws over the two halves of a robe.
+wardrobes:
+  average_male:
+    base: average_male
+    world_height: 70
+    family: crew_tailored
+    body:
+      height_cm: 178
+      head: 0.16
+      shoulders: 0.964
+      chest: 0.975
+      waist: 0.971
+      hips: 0.975
+      belly: 0.152
+      legs: 0.998
+      arms: 0.968
+      neck: 1.059
+      limbs: 0.972
+      limb_definition: 1.1
+      hold_trunk: true
+    face: &cartoon_face
+      construction: smooth
+      surface_model: calibrated_v2
+      expression_profile: cartoon
+      nose_ink_weight: 1.4
+      mouth_ink_weight: 1.6
+      mouth_acting: 1.4
+      contour_detail: 0.7
+      brow_weight: 1.7
+      lips: 1.0
+      cheekbones: 0.6
+    #: Canvas below the ground line, for a body that lies down.
+    frame_bottom_padding: 40
+    cut: &cut
+      outer:robe: {outer_open: false, outer_drape: hanging, outer_folds: 1.0, outer_hem_band: 0.07, robe_sleeve_reach: 0.9}
+  average_female:
+    base: average_female
+    world_height: 65
+    family: crew_tailored
+    body:
+      height_cm: 165
+      head: 0.166
+      shoulders: 0.963
+      chest: 0.982
+      waist: 1.036
+      hips: 0.983
+      belly: 0.1
+      bust: 0.873
+      legs: 0.988
+      arms: 1.029
+      neck: 0.963
+      limbs: 0.995
+      limb_definition: 1.1
+      hold_trunk: true
+    face: *cartoon_face
+    frame_bottom_padding: 40
+    cut: *cut
+  slim_male:
+    base: slim_male
+    world_height: 68
+    family: crew_tailored
+    body:
+      height_cm: 178
+      head: 0.155
+      shoulders: 0.914
+      chest: 0.92
+      waist: 0.926
+      hips: 0.949
+      belly: 0.015
+      legs: 1.016
+      arms: 1.03
+      neck: 0.958
+      limbs: 0.909
+      limb_definition: 1.1
+      hold_trunk: true
+    face: *cartoon_face
+    frame_bottom_padding: 40
+    cut: *cut
+  slim_female:
+    base: slim_female
+    world_height: 64
+    family: crew_tailored
+    body:
+      height_cm: 165
+      head: 0.157
+      shoulders: 0.894
+      chest: 0.921
+      waist: 0.892
+      hips: 0.96
+      belly: 0.113
+      bust: 0.593
+      legs: 0.964
+      arms: 1.005
+      neck: 0.984
+      limbs: 0.902
+      limb_definition: 1.1
+      hold_trunk: true
+    face: *cartoon_face
+    frame_bottom_padding: 40
+    cut: *cut
+  broad_male:
+    base: broad_male
+    world_height: 76
+    family: crew_tailored
+    body:
+      height_cm: 178
+      head: 0.164
+      shoulders: 1.086
+      chest: 1.078
+      waist: 0.99
+      hips: 0.994
+      belly: 0.078
+      legs: 1.03
+      arms: 1.009
+      neck: 0.988
+      limbs: 1.093
+      limb_definition: 1.1
+      hold_trunk: true
+    face: *cartoon_face
+    frame_bottom_padding: 40
+    cut: *cut
+  broad_female:
+    base: broad_female
+    world_height: 70
+    family: crew_tailored
+    body:
+      height_cm: 165
+      head: 0.163
+      shoulders: 1.082
+      chest: 1.079
+      waist: 0.985
+      hips: 1.037
+      belly: 0.191
+      bust: 0.814
+      legs: 0.961
+      arms: 1.03
+      neck: 0.966
+      limbs: 1.163
+      limb_definition: 1.1
+      hold_trunk: true
+    face: *cartoon_face
+    frame_bottom_padding: 40
+    cut: *cut
+  heavy_male:
+    base: heavy_male
+    world_height: 70
+    family: crew_tailored
+    body:
+      height_cm: 178
+      head: 0.162
+      shoulders: 1.09
+      chest: 1.121
+      waist: 1.251
+      hips: 1.232
+      belly: 0.584
+      legs: 0.961
+      arms: 0.961
+      neck: 0.913
+      limbs: 1.197
+      limb_definition: 1.1
+      hold_trunk: true
+    face: *cartoon_face
+    frame_bottom_padding: 40
+    cut: *cut
