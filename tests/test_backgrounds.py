@@ -28,6 +28,8 @@ def test_a_scene_has_an_opaque_sky_and_layers_the_sky_shows_through(theme: str) 
             assert alpha.max() == 0, "Forest mist is painted into the sky card"
         elif (theme, layer) == ("frontier_interior", "near_background"):
             assert alpha.max() == 0, "Frontier interiors place furnishings as props"
+        elif theme == "castle_godwin_throne":
+            assert alpha.max() == 0, "The hall is scenery cards, and only its air is a panel"
         elif (theme, layer) == ("skybridge", "foreground_atmosphere"):
             assert alpha.max() == 0, "Skybridge cloud shading is on the sky card"
         else:
