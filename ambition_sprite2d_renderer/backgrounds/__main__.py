@@ -58,6 +58,8 @@ def _render_all(themes: list[str], workers: int = MAX_JOBS) -> dict[str, dict[st
 
 def _drawn_by(theme: str, layer: str):
     """The callable that draws one layer of one scene (`scenes.render`)."""
+    if theme in scenes.ARCHIVE:
+        return scenes.ARCHIVE[theme]
     if theme in scenes.LAYER_SOURCES:
         return scenes.LAYER_SOURCES[theme][1]
     if layer == scenes.FOREGROUND:
