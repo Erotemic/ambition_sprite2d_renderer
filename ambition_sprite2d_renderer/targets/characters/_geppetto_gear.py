@@ -68,21 +68,14 @@ def hat():
         "M-26 -30 Q-23 -35 0 -33 Q21 -34 26 -30 L17 -28 Q0 -30 -17 -28Z", PLUM
     )
     crown += path("M-25 -30 Q0 -34 25 -30", "none", PINK, 1.15)
-    thread = path(
-        "M-13 -46 C-49 -43 -34 -30 -12 -37 M13 -44 C42 -49 39 -36 13 -36",
-        "none",
-        INK,
-        1.65,
-    )
-    thread += path(
-        "M-13 -46 C-49 -43 -34 -30 -12 -37 M13 -44 C42 -49 39 -36 13 -36",
-        "none",
-        ICE,
-        0.74,
-    )
-    for x, y in ((-30, -42), (-26, -36), (26, -45), (33, -41)):
-        thread += oval(x, y, 1.7, 1.7, ICE)
-    return group("rotate(-5 0 -29)", thread + crown)
+    # The front arc crosses the spool. Only the crown hides the rear arc.
+    def thread(arc, beads):
+        line = path(arc, "none", INK, 1.65) + path(arc, "none", ICE, 0.82)
+        return line + "".join(oval(x, y, 1.7, 1.7, ICE) for x, y in beads)
+
+    rear = thread("M-34 -41 C-34 -50 34 -50 34 -41", ((-28, -44.8), (24, -45.8)))
+    front = thread("M-34 -41 C-34 -32 34 -32 34 -41", ((-23, -35.9), (18, -35.2), (34, -41)))
+    return group("rotate(-5 0 -29)", group("translate(0 -3)", rear) + crown + group("translate(0 -3)", front))
 
 
 def hair(view):
@@ -221,6 +214,10 @@ def coat(view):
         edge = "M32 113 L14 98 L0 119 L-14 98 L-32 113"
     back = view.startswith("back")
     art = path(outline, PLUM if back else "#632455") + path(edge, "none", PINK, 1.7)
+    if view == "front_3q":
+        # The far flap and its trim pass behind both legs.
+        art += path("M16 12 L19 54 L23 104 L12 55Z", PLUM)
+        art += path("M16 13 L13 54 L22 102", "none", PINK, 1.6)
     if back:
         art += path("M-14 13 L0 49 L14 13 L0 18Z", LILAC)
         art += path(
@@ -258,9 +255,8 @@ def jacket(view):
         art += path("M-10 10 L14 9 Q20 38 12 58 L-31 111 Q-17 75 -11 48Z", PLUM)
         art += path("M14 12 Q20 38 12 58 L-30 109", "none", PINK, 1.7)
     else:
-        art += path("M16 12 L19 54 L23 104 L12 55Z", PLUM)
         art += path("M-16 12 L3 8 L6 53 L-34 112 Q-19 66 -15 47Z", PLUM)
-        art += path("M3 11 L6 53 L-33 110 M16 13 L13 54 L22 102", "none", PINK, 1.6)
+        art += path("M3 11 L6 53 L-33 110", "none", PINK, 1.6)
         art += path("M-14 20 L-7 49 L-20 78 L-11 49Z", "#514072", "none")
         art += oval(-15, 75, 2.2, 2.2, PINK)
     tip = "21 4" if side else "18 0"
