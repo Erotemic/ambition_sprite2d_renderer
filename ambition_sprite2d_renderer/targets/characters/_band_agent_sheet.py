@@ -28,7 +28,7 @@ from ...chargen.pose3d import ViewSolver
 from ...chargen.rig import PX_PER_CM, build_rigs, character_svg
 from ...chargen.sheets import COMPOSED, PUBLISH_ROWS, publish_look, publish_sheet
 from ...chargen.spec import CharacterSpec, complete
-from ._agent_moves import FIGHTER_ROWS, SIGNATURE_ROWS, SIGNATURES
+from ._agent_moves import FIGHTER_ROWS, SIGNATURE_ROWS, SIGNATURES, YIELD_ROWS, yield_clips
 from ._band_instruments import ROWS as BAND_ROWS
 from ._band_instruments import band_clips, instrument_parts
 
@@ -40,7 +40,7 @@ DATA = Path(__file__).resolve().parents[2] / "data" / "characters"
 #: (`request_actor_pose` in the game's animator), and an agent idles in the
 #: fight while it waits for its turn at the player.
 OFF_DUTY = ("sit_down", "sit_idle", "stand_up", "sleep")
-ROWS = tuple(dict.fromkeys(tuple(r for r in PUBLISH_ROWS if r not in OFF_DUTY) + FIGHTER_ROWS)) + BAND_ROWS
+ROWS = tuple(dict.fromkeys(tuple(r for r in PUBLISH_ROWS if r not in OFF_DUTY) + FIGHTER_ROWS)) + YIELD_ROWS + BAND_ROWS
 
 
 def rows_of(name: str) -> tuple:
@@ -65,6 +65,7 @@ def library(fig, grip: str, own_props: Dict[str, float], name: str = ""):
     (with the agent's own prop put away while it plays)."""
     lib = dict(build_library(fig, grip))
     lib.update(band_clips(fig, {prop: 0.0 for prop in own_props}))
+    lib.update(yield_clips(Kit(fig)))
     if name in SIGNATURES:
         lib.update(SIGNATURES[name](Kit(fig)))
     return lib

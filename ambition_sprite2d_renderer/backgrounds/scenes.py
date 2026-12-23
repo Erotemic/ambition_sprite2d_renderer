@@ -45,7 +45,7 @@ import numpy as np
 from PIL import Image
 from . import neural_cards
 
-from . import art_cards
+from . import art_cards, boss_backstage
 from . import arenas, art_dimension, authority, automaton, boss_stage, business, neural, unfinished, art_quarters, eureka, evil, foregrounds, frontier, frontier_slice, hobford, history_americas_pacific, history_atlantic, history_bengal, history_brazil, history_central_africa, history_east_asia_coast, history_eras, history_japan, history_oceania, history_origins, history_south_america, history_southeast_asia, interiors, math_town, military_tower, ninja_village, noodly, orbital, outdoors, pirate_port, room_look_sky
 from . import magical_cards
 from . import geology_cards
@@ -374,6 +374,8 @@ LAYER_SOURCES = {
     "capital_financial_towers": ("far_backplate", business_cards.capital_financial_towers),
     "capital_commercial_roofs": ("far_backplate", business_cards.capital_commercial_roofs),
     "capital_plaza_arcades": ("near_background", business_cards.capital_plaza_arcades),
+    # The Boss dimension's foyer and green room (`boss_backstage.py`).
+    **boss_backstage.CARDS,
     "capital_college_fronts": ("near_background", business_cards.capital_college_fronts),
     "capital_airport_terminals": ("near_background", business_cards.capital_airport_terminals),
     "records_panel_wall": ("sky", business_cards.records_panel_wall),

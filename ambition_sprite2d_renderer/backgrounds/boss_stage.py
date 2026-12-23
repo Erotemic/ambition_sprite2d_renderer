@@ -5,8 +5,8 @@
 the light rig cross over the smoke in the dark. Far off, the stands go up in
 tiers, full of people with their lights held up, and a wall of LEDs over the
 stage shows the show's meter. Near are the stage's scaffold towers with the speaker
-arrays hung on them and a truss of lamps across the top. The crowd's raised
-hands are in front (`foreground`).
+arrays hung on them and a truss of lamps across the top. Nothing is in
+front of the play.
 
 The colours are the show's: the black of the stage, the magenta and cyan of
 the lamps, and the red and gold of Full Stack, so the fight in front of it
@@ -151,9 +151,11 @@ def boss_stage(layer_key: str, art_: Art) -> np.ndarray:
         del rng_bars
         lit = a.mask_of(bars, blur=0.3)
         top = a.mask_of(hot, blur=0.3)
-        a.glow(layer, a.mask_of(bars, blur=4.0) * glass, p["magenta"], 0.35)
-        a.put(layer, lit, mix(p["magenta"], p["spot"], 0.2))
-        a.put(layer, top, p["amber"])
+        # Dim: the note highway and the fight are in front of it, and they
+        # are the bright things.
+        a.glow(layer, a.mask_of(bars, blur=4.0) * glass, p["magenta"], 0.16)
+        a.put(layer, lit, mix(p["magenta"], p["deep"], 0.58))
+        a.put(layer, top, mix(p["amber"], p["deep"], 0.50))
         a.put(layer, ((np.abs(a.v - (foot + 0.006)) < 0.0012) & (a.u > wall_u0 + 0.02) & (a.u < wall_u1 - 0.02)).astype(np.float32), p["gold"], 0.8)
         a.light(layer, a.rim(frame_mask, 0.0, 0.003, 0.5) * frame_mask, p["magenta"], 0.4)
         haze(a, layer, p["violet"], 0.16, HORIZON + 0.08)
@@ -226,27 +228,3 @@ def boss_stage(layer_key: str, art_: Art) -> np.ndarray:
     a.put(layer, fog(a, "stage smoke", 0.72, 0.12), p["violet"], 0.20)
     vignette(a, layer, p["near"], 0.38)
     return layer
-
-
-def crowd_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The crowd in front of the stage: heads, and hands held up, some with
-    a phone lit in them, standing from below. Nothing hangs from above: the
-    Boss is up there."""
-    rng = art_.rand("crowd foreground")
-    bottom = 0.628
-    u = -0.01
-    while u < 1.01:
-        w = rng.uniform(0.022, 0.034)
-        top = bottom + rng.uniform(0.020, 0.034)
-        pen.ellipse(u, top, w * 0.42, w * 0.5)
-        pen.rect(u - w * 0.6, top + w * 0.3, u + w * 0.6, 1.0)
-        if rng.random() < 0.28:
-            # A hand held up: an arm from the shoulder, and a phone in some.
-            side = rng.choice((-1.0, 1.0))
-            hand = (u + side * w * 0.5 + rng.uniform(-0.004, 0.004), bottom - rng.uniform(0.004, 0.016))
-            pen.line([(u + side * w * 0.45, top + w * 0.35), hand], 0.0042)
-            pen.ellipse(*hand, 0.0042)
-            if rng.random() < 0.6:
-                pen.rect(hand[0] - 0.0028, hand[1] - 0.012, hand[0] + 0.0028, hand[1] - 0.002)
-                layer_lights.append((hand[0], hand[1] - 0.007, 0.0026, SHOW["spot"]))
-        u += w * rng.uniform(0.9, 1.3)

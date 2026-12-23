@@ -20,6 +20,10 @@ What is here must not hide the play:
 A scene with no entry in `FOREGROUNDS` has no foreground: `draw` publishes an
 empty picture for it.
 
+The arena of the bossofthegame (`boss_stage`) has none: his notes come at the
+height of the player's knees and head, and the crowd's raised hands went over
+them (Jon, 2026-12-23).
+
 The scenes of Mary-O (`starlight`, `stardune`, `starless`, `void_castle`, `void`) have none. The
 first two each had one (strings of stars; chains with moons), and it went over
 the blocks and the coins of a room that has play at each height of the view
@@ -41,8 +45,6 @@ from .art_quarters import forge_foreground as _art_forge
 from .art_quarters import resonance_foreground as _art_resonance
 from .art_quarters import stacks_foreground as _art_stacks
 from .art_quarters import stage_foreground as _art_stage
-from .boss_stage import SHOW
-from .boss_stage import crowd_foreground as _boss_stage
 from .business import BUSINESS, OFFICE
 from .business import business_foreground as _business
 from .business import office_foreground as _business_office
@@ -298,7 +300,6 @@ FOREGROUNDS: dict[str, tuple[Callable[[Art, Pen, list], None], tuple[int, int, i
     "cove": (_cove, scale(COVE["rock"], 0.8)),
     "water": (_water, scale(WATER["kelp"], 0.6)),
     "boss": (_boss, scale(BOSS["rock"], 0.8)),
-    "boss_stage": (_boss_stage, scale(SHOW["crowd"], 0.9)),
     # The Business dimension: a clipped hedge and a lamp's arm; in Records,
     # stacks of files and a tube.
     "business": (_business, scale(BUSINESS["leaf_dark"], 0.8)),

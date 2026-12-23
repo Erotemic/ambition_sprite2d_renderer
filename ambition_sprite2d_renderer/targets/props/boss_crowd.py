@@ -43,8 +43,11 @@ PINK = ((255, 74, 164), (255, 196, 226))
 CYAN = ((52, 226, 255), (214, 252, 255))
 GOLD = ((255, 188, 64), (255, 240, 196))
 #: Back rows are lighter, as the haze of the show is between.
-BODIES = ((62, 34, 92), (42, 23, 68), (24, 13, 42))
-RIMS = ((148, 78, 176), (124, 62, 158), (96, 48, 134))
+BODIES = ((44, 25, 68), (32, 18, 53), (20, 11, 36))
+RIMS = ((86, 48, 112), (74, 40, 102), (60, 32, 88))
+#: How bright the light sticks are, at rest and when they jump. The fight is
+#: over their heads, and its notes must be the bright things.
+STICKS, STICKS_UP = 0.42, 0.80
 
 
 @dataclass(frozen=True)
@@ -69,7 +72,7 @@ def _fans() -> List[Fan]:
         for i in range(n):
             step = FRAME_SIZE[0] / n
             out.append(Fan(x=(i + 0.5) * step + rng.uniform(-0.22, 0.22) * step, row=row, height=base + rng.uniform(-6, 7), head=rng.uniform(7.6, 9.4),
-                           hair=rng.randrange(6), lead=rng.uniform(-0.05, 0.05), stick=rng.random() < 0.62, gold=rng.random() < 0.4, both=rng.random() < 0.3))
+                           hair=rng.randrange(6), lead=rng.uniform(-0.05, 0.05), stick=rng.random() < 0.40, gold=rng.random() < 0.4, both=rng.random() < 0.3))
     return out
 
 
@@ -123,7 +126,7 @@ def _balcony(out: Image.Image, s: int, t: float, yours: bool, hush: bool) -> Non
     lit = Image.new("RGBA", out.size)
     ld = ImageDraw.Draw(lit)
     for k in range(LAMPS):
-        on = 0.25 if hush else 0.35 + 0.65 * max(0.0, math.cos(math.tau * (2 * t - k / 4)))
+        on = 0.25 if hush else 0.15 + 0.35 * max(0.0, math.cos(math.tau * (2 * t - k / 4)))
         color = ((GOLD if k % 3 == 0 else CYAN) if yours else PINK)[0]
         x, y = (k + 0.5) * w / LAMPS, RAIL + 15
         ld.polygon([(px * s, py * s) for px, py in _tri(x, y, 4.2, math.pi)], fill=color + (int(255 * on),))
@@ -171,7 +174,7 @@ def render_frame(row: str, index: int, count: int) -> Image.Image:
                     core_color, pale = (GOLD if fan.gold else CYAN) if yours else PINK
                     turn = (lean * 0.05) + 0.12 * math.sin(beat)
                     tip = (hand[0] + math.sin(turn) * 11, hand[1] - math.cos(turn) * 11)
-                    dim = (0.62, 0.82, 1.0)[layer]
+                    dim = (0.62, 0.82, 1.0)[layer] * (STICKS_UP if jump else STICKS)
                     ld.line([(hand[0] * s, hand[1] * s), (tip[0] * s, tip[1] * s)], fill=core_color + (int(220 * dim),), width=round(1.8 * s))
                     ld.polygon([(px * s, py * s) for px, py in _tri(tip[0], tip[1], 6.4, turn)], fill=core_color + (int(255 * dim),))
                     ld.polygon([(px * s, py * s) for px, py in _tri(tip[0], tip[1], 3.4, turn)], fill=pale + (int(255 * dim),))
@@ -184,7 +187,7 @@ def render_frame(row: str, index: int, count: int) -> Image.Image:
         body.alpha_composite(light)
         out.alpha_composite(body)
     glow = lights.convert("RGBa").filter(ImageFilter.GaussianBlur(5 * s)).convert("RGBA")
-    glow.putalpha(glow.getchannel("A").point(lambda a: min(255, int(a * 1.7))))
+    glow.putalpha(glow.getchannel("A").point(lambda a: min(255, int(a * 1.1))))
     out.alpha_composite(glow)
     out.alpha_composite(lights)
     _balcony(out, s, t, yours, hush)

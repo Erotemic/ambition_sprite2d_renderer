@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Callable, Dict, List, Sequence, Tuple
 
+from ...chargen.ground_contact import kneeling_pose
 from ...chargen.motion import Clip, Kit
 from ...chargen.pose3d import Pose
 from ._clause_motion import clause_clips
@@ -70,6 +71,27 @@ def wren_clips(k: Kit) -> Dict[str, Clip]:
     )}
 
 
+#: The rows of an agent that is beaten and not dead: it goes down on one knee,
+#: and stays there to get its breath. The loop's middle is the end of
+#: ``kneel_down`` (`rhai/bossofthegame.rhai`, ``KNEEL_TICKS``).
+YIELD_ROWS: Tuple[str, ...] = ("kneel_down", "kneel_hurt")
+
+
+def yield_clips(k: Kit) -> Dict[str, Clip]:
+    ribs = k.hand(L, 0.16, 0.34, -0.16, pole=(0.8, 0.4, -0.2))
+
+    def knee(lean: float, nod: float, face: str = "pained") -> Pose:
+        return kneeling_pose(k, lean=lean, head=(nod, 0.0), face=face, rh=k.hand(R, 0.50, 0.50, 0.10, pole=(0.5, 0.6, 0.4)), lh=ribs)
+
+    struck = k.braced(front=0.18, rear=-0.30, weight=0.24, drop=0.05, lean=-16.0, head=(-10.0, 0.0), face="pained", rh=k.hand(R, 0.30, 0.20, 0.30), lh=ribs)
+    buckle = k.braced(front=0.34, rear=-0.34, weight=0.6, drop=0.20, lean=30.0, head=(14.0, 0.0), face="pained", rh=k.hand(R, 0.46, 0.56, 0.12), lh=ribs)
+    low, high = knee(30.0, 22.0), knee(21.0, 12.0)
+    return {c.name: c for c in (
+        _clip("kneel_down", 10, 56, [(0.0, struck), (0.22, struck), (0.52, buckle), (0.76, knee(38.0, 28.0)), (1.0, low)]),
+        _clip("kneel_hurt", 12, 93, [(0.0, high), (0.5, low), (1.0, high)], loop=True),
+    )}
+
+
 SIGNATURES: Dict[str, Callable[[Kit], Dict[str, Clip]]] = {"clause": clause_clips, "geppetto": geppetto_clips, "wren": wren_clips}
 
 #: The signature rows of each agent, in sheet order.
@@ -79,4 +101,4 @@ SIGNATURE_ROWS: Dict[str, Tuple[str, ...]] = {
     "wren": ("wren_overtighten", "wren_torque", "wren_quick_fix", "wren_percussive", "wren_updraft", "wren_toss"),
 }
 
-__all__ = ["FIGHTER_ROWS", "SIGNATURE_ROWS", "SIGNATURES"]
+__all__ = ["FIGHTER_ROWS", "SIGNATURE_ROWS", "SIGNATURES", "YIELD_ROWS", "yield_clips"]
