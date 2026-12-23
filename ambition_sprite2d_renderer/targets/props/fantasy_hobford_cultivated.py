@@ -169,4 +169,4 @@ GROUPS=(
 )
 ART={'fantasy_hobford_'+name:flat_art(size,paint,material) for name,size,paint,material in GROUPS}
 ROLES={name:'backdrop' for name in ART}
-TARGETS=targets(ART)
+TARGETS=targets(ART, near=['fantasy_hobford_' + name for name in ('apple_tree', 'orchard_tree', 'vegetable_strip')])

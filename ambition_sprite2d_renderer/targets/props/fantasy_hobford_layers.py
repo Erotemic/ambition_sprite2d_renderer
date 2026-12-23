@@ -98,8 +98,13 @@ def foreground_shelf(c, kind):
         if stone:
             return 64+5*sin(2*pi*u)+2.5*sin(5*pi*u)+27*end
         if kind=='slope':
-            return 77+26*sin(2*pi*u+.65)+12*sin(4*pi*u+.4)+35*end
-        return 72+9*sin(2*pi*u+.8)+6*sin(5*pi*u)+29*end
+            y=77+26*sin(2*pi*u+.65)+12*sin(4*pi*u+.4)
+        else:
+            y=72+9*sin(2*pi*u+.8)+6*sin(5*pi*u)
+        # Both ends run down into the ground. A straight side would show as
+        # a cut block of soil.
+        t=max(0,min(1,(abs(2*u-1)-.66)/.34))
+        return y+(h-22-y)*t*t*(3-2*t)
     xs=[16+(w-32)*i/180 for i in range(181)]
     crest=[(x,crown(x)) for x in xs]
     outline=crest+[(w-16,h-12),(16,h-12)]
@@ -207,4 +212,4 @@ GROUPS=(
 )
 ART={'fantasy_hobford_'+name:flat_art(size,paint,material) for name,size,paint,material,role in GROUPS}
 ROLES={'fantasy_hobford_'+name:role for name,size,paint,material,role in GROUPS}
-TARGETS=targets(ART)
+TARGETS=targets(ART, near=[name for name, role in ROLES.items() if role == 'foreground'])

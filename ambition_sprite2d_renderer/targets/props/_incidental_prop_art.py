@@ -29,11 +29,25 @@ class PropArt:
         return result
 
 
-def targets(art, *, foreground=None):
-    """Map each scalable foreground name to a painter that takes an integer density."""
+#: Samples per unit for scenery that stands close to the walk. The camera of
+#: Medium shows two samples per unit, and depth makes this art smaller.
+NEAR_DENSITY = 2
+
+
+def targets(art, *, foreground=None, near=()):
+    """Map each scalable foreground name to a painter that takes an integer density.
+
+    ``near`` names flat art that rooms place just behind or before the walk.
+    It is repainted at ``NEAR_DENSITY``, and Medium keeps those samples."""
+    unknown = set(near) - set(art)
+    if unknown:
+        raise ValueError(f"No near art with these names: {sorted(unknown)}")
+
     def recipe(name, spec):
         paint = foreground.get(name) if foreground else None
         density = int(foreground_density((0, 0, *spec.size))) if paint else 1
+        if not paint and name in near:
+            paint, density = spec.preview_frame, NEAR_DENSITY
         frame = tuple(n * density for n in spec.size)
         if paint and spec.authored:
             raise ValueError("A fracture sheet needs a painter for each layer")

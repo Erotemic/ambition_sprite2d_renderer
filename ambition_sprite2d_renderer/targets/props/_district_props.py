@@ -15,11 +15,13 @@ shadows: form shade on a thing's own faces only.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageFilter
 
 from ...authoring.sheet_build import build_sheet
 from ...authoring.texel_density import foreground_density, prop_density
@@ -41,15 +43,43 @@ class Piece:
     #: Frames of `idle`. With more than one, `draw` takes the loop time, 0 to 1.
     frames: int = 1
     frame_ms: int = 400
+    #: Width in world units of the dark contour inside the silhouette.
+    ink: float = 0.0
 
     @classmethod
-    def foreground(cls, frame, draw, **kwargs):
-        """Set the source resolution from the size of the prop in the room."""
-        return cls(frame, draw, px=foreground_density(frame), **kwargs)
+    def foreground(cls, frame, draw, *, enlarged=1.0, **kwargs):
+        """Set the source resolution from the size of the prop in the room.
+
+        ``enlarged`` is the largest scale at which a room draws the frame."""
+        return cls(frame, draw, px=foreground_density(frame, enlarged), **kwargs)
 
     def __post_init__(self):
         if self.px is None:
             object.__setattr__(self, "px", prop_density(self.frame))
+
+
+#: The mark of a foreground prop. The cast has a contour of about one unit.
+INK = 0.9
+
+
+def contour(image: Image.Image, width: float) -> Image.Image:
+    """Darken the inner edge of the silhouette. ``width`` is in pixels.
+
+    The contour stays inside the art, so the frame and the anchors do not
+    move. It keeps the hue of the material. An edge that touches the frame
+    gets no line: there the art meets the ground or its next copy.
+    """
+    pad = math.ceil(width * 3)
+    data = np.asarray(image, np.float32)
+    alpha = np.pad(data[..., 3], pad, mode="edge")
+    soft = Image.fromarray(alpha.astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(width * .7))
+    cover = np.asarray(soft, np.float32)[pad:-pad, pad:-pad] / 255.0
+    # A straight edge has cover 0.5. It is 0.92 at one contour width inside.
+    line = np.clip((0.95 - cover) / 0.12, 0, 1) * (data[..., 3] > 0)
+    ink = data[..., :3] * .30 + np.array((13, 10, 14), np.float32)
+    out = data.copy()
+    out[..., :3] = data[..., :3] * (1 - line[..., None] * .88) + ink * line[..., None] * .88
+    return Image.fromarray(np.rint(out).astype(np.uint8), "RGBA")
 
 
 def draw(name: str, piece: Piece, pal: dict, sun: float = -1.0, frame: int = 0) -> Image.Image:
@@ -57,7 +87,8 @@ def draw(name: str, piece: Piece, pal: dict, sun: float = -1.0, frame: int = 0) 
     c = Canvas(name, x1 - x0, y1 - y0, origin=(x0, y0), ppu=piece.px)
     k = Kit(c, pal, sun=sun)
     piece.draw(c, k, *([frame / piece.frames] if piece.frames > 1 else []))
-    return c.image()
+    image = c.image()
+    return contour(image, piece.ink * piece.px) if piece.ink else image
 
 
 def frame_size(piece: Piece) -> Tuple[int, int]:

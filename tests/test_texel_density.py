@@ -94,3 +94,43 @@ def test_large_foreground_keeps_medium_detail_without_upscaling():
             scale = effective_scale(List_([]), variant, density)
             assert density * scale == small.px * variant.nominal_scale
         assert effective_scale(List_([]), variant, 0.5) == 1
+
+
+def test_enlarged_foreground_keeps_the_samples_of_the_room():
+    from ambition_sprite2d_renderer.quality import VARIANTS, List_, effective_scale
+    from ambition_sprite2d_renderer.targets.props._district_props import Piece
+
+    half = next(v for v in VARIANTS if v.nominal_scale == 0.5)
+    piece = Piece.foreground((0, 0, 32, 32), None, enlarged=1.5)
+    # The room draws one unit of the frame over 1.5 of its own units.
+    assert piece.px * effective_scale(List_([]), half, piece.px) / 1.5 >= 2
+
+
+def test_contour_stays_inside_the_silhouette_and_skips_the_frame_edge():
+    import numpy as np
+    from PIL import Image
+    from ambition_sprite2d_renderer.targets.props._district_props import contour
+
+    image = Image.new("RGBA", (60, 60))
+    image.paste((200, 160, 90, 255), (20, 20, 40, 60))
+    before, after = np.asarray(image), np.asarray(contour(image, 3.0))
+    assert (before[..., 3] == after[..., 3]).all()
+    luma = after[..., :3].sum(axis=2)
+    assert luma[40, 20] < luma[40, 30] / 2, "the side has a line"
+    assert luma[59, 30] == luma[40, 30], "the edge on the frame has none"
+
+
+def test_near_scenery_keeps_its_samples_at_medium():
+    import pytest
+    from ambition_sprite2d_renderer.quality import VARIANTS, List_, effective_scale
+    from ambition_sprite2d_renderer.targets.props._flat_scenery_art import flat_art
+    from ambition_sprite2d_renderer.targets.props._incidental_prop_art import NEAR_DENSITY, targets
+
+    art = {"near": flat_art((20, 20), None), "far": flat_art((20, 20), None)}
+    specs = targets(art, near=["near"])
+    half = next(v for v in VARIANTS if v.nominal_scale == 0.5)
+    density = specs["near"]["texels_per_unit"]
+    assert density * effective_scale(List_([]), half, density) == NEAR_DENSITY
+    assert "texels_per_unit" not in specs["far"]
+    with pytest.raises(ValueError):
+        targets(art, near=["missing"])

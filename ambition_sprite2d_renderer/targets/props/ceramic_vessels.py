@@ -217,8 +217,11 @@ FRAGMENT_COUNTS = {
     'ceramic_porcelain_vase': 10, 'ceramic_lidded_crock': 10,
     'ceramic_red_slip_pot': 8, 'ceramic_green_stoneware_jar': 10,
 }
-TARGETS={name:partitioned_recipe(name,size,paint,edge,seed=701+i,
-                                 count=FRAGMENT_COUNTS[name])
+#: Rooms place these pots at about half their frame size. The publisher must
+#: know this, so that a reduced tier keeps the samples of the camera.
+SAMPLES = 2.0
+TARGETS={name:{**partitioned_recipe(name,size,paint,edge,seed=701+i,
+                                    count=FRAGMENT_COUNTS[name]), 'texels_per_unit': SAMPLES}
          for i,(name,(size,paint,edge)) in enumerate(SOURCES.items())}
 
 

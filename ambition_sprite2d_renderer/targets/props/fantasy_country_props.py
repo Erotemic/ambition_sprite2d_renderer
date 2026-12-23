@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
+from functools import partial
 
 from ._botanical_art import rye_parts, sedge_parts
 from ._severable_art import draw_layers, layer_anchors
-from ._district_props import Piece, targets
+from ._district_props import INK, Piece, targets
 from ._finish import rod
 from ._town_kit import box, scale
 from .castle_godwin import lettering
@@ -415,22 +417,29 @@ def wood_board(c, x0, y0, x1, y1, color=WOOD):
         line(c,[(sx,sy),(min(sx+rng.uniform(3,32),x1),sy-.3)],.48,scale(color,.84))
 
 
-def joinery_walk(c, _):
+def joinery_walk(c, _, *, width=192):
     """Paint deck boards and the beam under their edge."""
-    wood_board(c, 1, 0, 191, 6, (137, 95, 54))
-    wood_board(c, 1, 6, 191, 13, (101, 66, 41))
-    for x in (15, 58, 104, 151, 182):
+    wood_board(c, 1, 0, width - 1, 6, (137, 95, 54))
+    wood_board(c, 1, 6, width - 1, 13, (101, 66, 41))
+    for x in (*range(15, width - 20, 45), width - 10):
         line(c, [(x, 0), (x + 2, 5)], .8, (72, 49, 33))
         oval(c, x + 3, 5, 1.2, .9, IRON_BROWN)
-    for x in (10, 88, 172):
+    for x in (*range(10, width - 40, 80), width - 20):
         polygon(c, [(x, 11), (x+10, 11), (x+6, 18), (x+1, 18)], (112, 77, 45))
         line(c, [(x+1, 12), (x+2, 17)], .8, WOOD_LIGHT)
 
 
-def interior_bay(c, _, *, plaster=(161, 142, 114), dado=(100, 69, 48)):
+def interior_bay(c, _, *, plaster=(170, 154, 128), dado=(76, 58, 48)):
+    """Paint one bay of a timber wall. The panels are darker and less
+    saturated than the furniture that stands before them."""
     rect(c, 0, 0, 192, 304, plaster)
     field = c.mask(box(0, 0, 192, 304))
-    c.tone(field * (c.noise(("wall", "limewash"), 44, 36, 3) - .5), .15)
+    # Broad trowel strokes. Fine noise reads as a dirty or soft texture.
+    rng = c.rand("wall", "trowel")
+    for i in range(34):
+        x, y, w = rng.uniform(0, 170), rng.uniform(16, 214), rng.uniform(22, 64)
+        c.tone(c.mask(lambda p: p.poly([(x, y), (x + w * .5, y - 5), (x + w, y - 2), (x + w * .8, y + 7), (x + w * .2, y + 8)])) * field,
+               .035 if i % 2 else -.035)
     c.tone(field * (.5 - c.y / 304), .13)
     for x in range(0, 192, 24):
         wood_board(c, x, 228, x + 24, 304, scale(dado, .94 + (x % 13) * .012))
@@ -444,14 +453,17 @@ def interior_bay(c, _, *, plaster=(161, 142, 114), dado=(100, 69, 48)):
         oval(c, 4.7, y - .5, .6, .5, WOOD_LIGHT)
 
 
-def joinery_post(c, _):
-    wood_board(c, 0, 0, 14, 128, (109, 73, 48))
-    line(c, [(3, 1), (3, 126)], 1.0, (157, 107, 67))
-    line(c, [(11, 0), (11, 128)], 1.4, (73, 49, 34))
-    line(c, [(6, 8), (6, 38), (8, 44), (7, 86), (7, 112)], .75, (82, 54, 37))
-    for y in (4, 123):
-        wood_board(c, 0, y - 3, 14, y + 3, (85, 61, 48))
-        oval(c, 7, y, 1.5, 1.5, (51, 44, 39))
+def joinery_post(c, _, *, width=14, height=128):
+    """Paint one oak post. A tall post has scarf joints, not stretched grain."""
+    wood_board(c, 0, 0, width, height, (109, 73, 48))
+    line(c, [(3, 1), (3, height - 2)], 1.0, (157, 107, 67))
+    line(c, [(width - 3, 0), (width - 3, height)], 1.4, (73, 49, 34))
+    for top in range(0, height - 40, 128):
+        line(c, [(6, top + 8), (6, top + 38), (8, top + 44), (7, top + 86), (7, min(height, top + 112))], .75, (82, 54, 37))
+    joints = [4, height - 5] + [y for y in range(128, height - 60, 128)]
+    for y in joints:
+        wood_board(c, 0, y - 3, width, y + 3, (85, 61, 48))
+        oval(c, width / 2, y, 1.5, 1.5, (51, 44, 39))
 
 
 def joinery_knee(c, _):
@@ -639,9 +651,9 @@ def cottage_hearth(c, _):
     stone_face(c,[(9,159),(145,159),(154,165),(151,172),(4,172),(1,166)],(151,122,94),"fire curb",bevel=2)
 
 
-def hearth_flue(c, _):
-    rect(c, 0, 0, 46, 98, (78, 65, 54))
-    for j, y in enumerate(range(0, 98, 14)):
+def hearth_flue(c, _, *, height=98):
+    rect(c, 0, 0, 46, height, (78, 65, 54))
+    for j, y in enumerate(range(0, height, 14)):
         for i, x in enumerate(range(-10 * (j % 2), 46, 23)):
             left, right = max(0, x), min(46, x + 22)
             stone_face(c, [(left, y), (right, y), (right, y + 13), (left, y + 13)],
@@ -995,56 +1007,71 @@ def watch_tower(c, _):
 
 
 PIECES = {
-    "fantasy_slate_rim": Piece((0, 0, 512, 64), slate_rim, px=2),
-    "fantasy_workshop_roof": Piece((0, -96, 424, 144), workshop_roof, px=2),
-    "fantasy_turf_shelf": Piece((0, 0, 160, 48), turf_shelf, px=2),
-    "fantasy_fell_bank": Piece((0, 0, 768, 432), fell_bank, px=2),
-    "fantasy_watch_tower": Piece((0, 0, 136, 320), watch_tower, px=2),
-    "fantasy_tasting_sign": Piece((0, 0, 80, 84), tasting_sign, px=2),
-    "fantasy_workshop_barn_door": Piece((0, 0, 32, 112), barn_door, px=2),
-    "fantasy_workshop_barn_jamb": Piece((0, 0, 64, 128), barn_jamb, px=2),
-    "fantasy_workshop_yard_gate": Piece((0, 0, 44, 96), yard_gate, px=2),
-    "fantasy_rye_grass": Piece((0, 0, 48, 54), rye_grass, px=2, sever_parts=10, sever_anchors=layer_anchors(rye_parts)),
-    "fantasy_moor_sedge": Piece((0, 0, 56, 30), moor_sedge, px=2, sever_parts=14, sever_anchors=layer_anchors(sedge_parts)),
-    "fantasy_forest_crag": Piece((0, 0, 576, 608), forest_crag, px=2),
-    "fantasy_ridge_buttress": Piece((0, 0, 522, 464), ridge_buttress, px=2),
-    "fantasy_flagstone_ledge": Piece((0, 0, 146, 26), flagstone_ledge, px=2),
-    "fantasy_joinery_walk": Piece((0, 0, 192, 18), joinery_walk, px=2),
-    "fantasy_interior_bay": Piece((0, 0, 192, 304), interior_bay, px=1.5),
+    "fantasy_slate_rim": Piece((0, 0, 512, 64), slate_rim),
+    "fantasy_workshop_roof": Piece((0, -96, 424, 144), workshop_roof),
+    "fantasy_turf_shelf": Piece((0, 0, 160, 48), turf_shelf),
+    "fantasy_fell_bank": Piece((0, 0, 768, 432), fell_bank),
+    "fantasy_watch_tower": Piece((0, 0, 136, 320), watch_tower),
+    "fantasy_tasting_sign": Piece((0, 0, 80, 84), tasting_sign),
+    "fantasy_workshop_barn_door": Piece((0, 0, 32, 112), barn_door),
+    "fantasy_workshop_barn_jamb": Piece((0, 0, 64, 128), barn_jamb),
+    "fantasy_workshop_yard_gate": Piece((0, 0, 44, 96), yard_gate),
+    "fantasy_rye_grass": Piece((0, 0, 48, 54), rye_grass, px=4, sever_parts=10, sever_anchors=layer_anchors(rye_parts)),
+    "fantasy_moor_sedge": Piece((0, 0, 56, 30), moor_sedge, px=4, sever_parts=14, sever_anchors=layer_anchors(sedge_parts)),
+    "fantasy_forest_crag": Piece((0, 0, 576, 608), forest_crag),
+    "fantasy_ridge_buttress": Piece((0, 0, 522, 464), ridge_buttress),
+    "fantasy_flagstone_ledge": Piece((0, 0, 146, 26), flagstone_ledge),
+    "fantasy_joinery_walk": Piece((0, 0, 192, 18), joinery_walk),
+    "fantasy_interior_bay": Piece((0, 0, 192, 304), interior_bay),
     "fantasy_interior_bay_sage": Piece(
         (0, 0, 192, 304),
         lambda c, k: interior_bay(c, k, plaster=(131, 141, 120), dado=(81, 93, 68)),
-        px=1.5,
     ),
-    "fantasy_joinery_post": Piece((0, 0, 14, 128), joinery_post, px=2),
-    "fantasy_joinery_knee": Piece((0, 0, 28, 32), joinery_knee, px=2),
-    "fantasy_trestle": Piece((0, 0, 144, 58), trestle, px=2),
-    "fantasy_service_counter": Piece((0, 0, 192, 63), service_counter, px=2),
-    "fantasy_wall_chart": Piece((0, 0, 154, 95), wall_chart, px=2),
-    "fantasy_wall_textile": Piece((0, 0, 96, 112), wall_textile, px=2),
-    "fantasy_weather_dial": Piece((0, 0, 88, 73), weather_dial, px=2),
-    "fantasy_trade_tool_rack": Piece((0, 0, 144, 68), tool_rack, px=2),
-    "fantasy_cooper_tool_rack": Piece((0, 0, 144, 68), lambda c, k: tool_rack(c, k, cooperage=True), px=2),
-    "fantasy_cooper_hoops": Piece((0, 0, 53, 40), cooper_hoops, px=2),
-    "fantasy_textile_rack": Piece((0, 0, 192, 126), textile_rack, px=2),
-    "fantasy_interior_window": Piece((0, 0, 92, 116), interior_window, px=2),
-    "fantasy_cottage_hearth": Piece((0, 0, 156, 172), cottage_hearth, px=2),
-    "fantasy_hearth_flue": Piece((0, 0, 46, 98), hearth_flue, px=2),
-    "fantasy_shop_parts": Piece((0, 0, 328, 174), shop_parts, px=1.5),
-    "fantasy_millstones": Piece((0, 0, 360, 246), millstones, px=1.5),
-    "fantasy_cooper_facade": Piece((0, 0, 316, 204), cooper_facade, px=1.5),
-    "fantasy_loft_dormer": Piece((0, 0, 88, 86), loft_dormer, px=2),
-    "fantasy_market_canopy": Piece((0, 0, 148, 74), market_canopy, px=2),
-    "fantasy_burial_entry": Piece((0, 0, 328, 158), burial_entry, px=1.5),
-    "fantasy_barrow_embedded_portal": Piece((0, 0, 328, 158), burial_portal, px=1.5),
-    "fantasy_burial_bell": Piece((0, 0, 48, 46), burial_bell, px=2),
-    "fantasy_bell_frame": Piece((0, 0, 222, 212), bell_frame, px=1.5),
-    "fantasy_cistern_spout": Piece((0, 0, 148, 160), cistern_spout, px=1.5),
-    "fantasy_grave_niche": Piece((0, 0, 128, 112), grave_niche, px=1.5),
-    "fantasy_strata": Piece((0, 0, 144, 120), strata, px=1.5),
-    "fantasy_pines": Piece((0, 0, 146, 158), pines, px=1.5),
-    "fantasy_shelter_face": Piece((0, 0, 232, 132), shelter_face, px=1.5),
-    "fantasy_junk_heap": Piece((0, 0, 160, 100), junk_heap, px=1.5),
+    "fantasy_joinery_walk_long": Piece((0, 0, 500, 24), partial(joinery_walk, width=500)),
+    "fantasy_joinery_post": Piece((0, 0, 14, 128), joinery_post),
+    "fantasy_joinery_post_tall": Piece((0, 0, 18, 384), partial(joinery_post, width=18, height=384)),
+    "fantasy_joinery_knee": Piece((0, 0, 28, 32), joinery_knee),
+    "fantasy_trestle": Piece((0, 0, 144, 58), trestle),
+    "fantasy_service_counter": Piece((0, 0, 192, 63), service_counter),
+    "fantasy_wall_chart": Piece((0, 0, 154, 95), wall_chart),
+    "fantasy_wall_textile": Piece((0, 0, 96, 112), wall_textile),
+    "fantasy_weather_dial": Piece((0, 0, 88, 73), weather_dial),
+    "fantasy_trade_tool_rack": Piece((0, 0, 144, 68), tool_rack),
+    "fantasy_cooper_tool_rack": Piece((0, 0, 144, 68), lambda c, k: tool_rack(c, k, cooperage=True)),
+    "fantasy_cooper_hoops": Piece((0, 0, 53, 40), cooper_hoops),
+    "fantasy_textile_rack": Piece((0, 0, 192, 126), textile_rack),
+    "fantasy_interior_window": Piece((0, 0, 92, 116), interior_window),
+    "fantasy_cottage_hearth": Piece((0, 0, 156, 172), cottage_hearth),
+    "fantasy_hearth_flue": Piece((0, 0, 46, 98), hearth_flue),
+    "fantasy_hearth_flue_tall": Piece((0, 0, 46, 210), partial(hearth_flue, height=210)),
+    "fantasy_shop_parts": Piece((0, 0, 328, 174), shop_parts),
+    "fantasy_millstones": Piece((0, 0, 360, 246), millstones),
+    "fantasy_cooper_facade": Piece((0, 0, 316, 204), cooper_facade),
+    "fantasy_loft_dormer": Piece((0, 0, 88, 86), loft_dormer),
+    "fantasy_market_canopy": Piece((0, 0, 148, 74), market_canopy),
+    "fantasy_burial_entry": Piece((0, 0, 328, 158), burial_entry),
+    "fantasy_barrow_embedded_portal": Piece((0, 0, 328, 158), burial_portal),
+    "fantasy_burial_bell": Piece((0, 0, 48, 46), burial_bell),
+    "fantasy_bell_frame": Piece((0, 0, 222, 212), bell_frame),
+    "fantasy_cistern_spout": Piece((0, 0, 148, 160), cistern_spout),
+    "fantasy_grave_niche": Piece((0, 0, 128, 112), grave_niche),
+    "fantasy_strata": Piece((0, 0, 144, 120), strata),
+    "fantasy_pines": Piece((0, 0, 146, 158), pines),
+    "fantasy_shelter_face": Piece((0, 0, 232, 132), shelter_face),
+    "fantasy_junk_heap": Piece((0, 0, 160, 100), junk_heap),
+}
+
+#: Walls and land behind the walk. They have no contour.
+BACKDROPS = {"fantasy_fell_bank", "fantasy_strata", "fantasy_pines", "fantasy_interior_bay", "fantasy_interior_bay_sage",
+             "fantasy_grave_niche", "fantasy_shelter_face"}
+#: Art that rooms draw larger than its frame. The factor keeps its samples.
+ENLARGED = {"fantasy_joinery_post": 1.25, "fantasy_joinery_knee": 1.25, "fantasy_trestle": 1.5, "fantasy_service_counter": 1.25,
+            "fantasy_turf_shelf": 1.5, "fantasy_flagstone_ledge": 1.5, "fantasy_hearth_flue": 1.5}
+
+PIECES = {
+    name: p if p.sever_parts else Piece.foreground(
+        p.frame, p.draw, enlarged=ENLARGED.get(name, 1), ink=0.0 if name in BACKDROPS else INK)
+    for name, p in PIECES.items()
 }
 
 TARGETS = targets(PIECES, {})
@@ -1055,7 +1082,6 @@ SCENE_ASSETS = {name: {'size': (int(piece.frame[2]-piece.frame[0]), int(piece.fr
                 for name, piece in PIECES.items() if not piece.sever_parts}
 
 def source_frame(target, row, index, density=1):
-    from dataclasses import replace
     from ._district_props import draw
     if row != 'idle' or index != 0 or density not in (1,2,3):
         raise ValueError('Static district prop requires idle frame zero and density 1-3')

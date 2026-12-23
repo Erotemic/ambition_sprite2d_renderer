@@ -105,11 +105,14 @@ PROP_PAGE_SPAN = 4092
 PROP_SAMPLES = math.ceil(TEXELS_PER_WORLD_UNIT)
 
 
-def foreground_density(frame: tuple[float, float, float, float]) -> float:
-    """Use the camera budget on both axes. Keep whole raster dimensions."""
+def foreground_density(frame: tuple[float, float, float, float], enlarged: float = 1.0) -> float:
+    """Use the camera budget on both axes. Keep whole raster dimensions.
+
+    A room can draw the frame ``enlarged`` times. The result is in samples
+    per unit of the frame, so the samples per unit of the room stay the same."""
     x0, y0, x1, y1 = frame
     width, height = x1 - x0, y1 - y0
-    for half_steps in range(2 * PROP_SAMPLES, 4, -1):
+    for half_steps in range(math.ceil(2 * PROP_SAMPLES * enlarged), 4, -1):
         px = half_steps / 2
         if (max(width, height) * px <= PROP_PAGE_SPAN
                 and width * height * px**2 <= 4096 * 2048
