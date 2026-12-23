@@ -8,6 +8,8 @@ from functools import partial
 from math import sin, pi
 from random import Random
 
+from PIL import Image
+
 from ...authoring.common_draw import Canvas
 from ...backgrounds.fantasy_landscape import _leaf_mass
 from ._flat_scenery_art import flat_art
@@ -168,6 +170,11 @@ def foreground_shelf(c, kind):
             x=w*u; y=crown(x)+9; hh=rng.uniform(27,44)
             c.line([(x,y),(x-6,y-hh*.65)],'#5d543b',2.5)
             _leaf_mass(brush,rng,x/h,(y-hh*.61)/h,rng.uniform(25,37)/h,hh*.5/h,(66,94,49),(111,140,69),(45,68,39),2)
+    # The bank frames the view from in front of the walk. It is darker than
+    # the lit ground, so the eye goes to the street behind it.
+    r,g,b,alpha=c.image.split()
+    shade=lambda band,k: band.point([round(v*k) for v in range(256)])
+    c.image=Image.merge('RGBA',(shade(r,.60),shade(g,.68),shade(b,.70),alpha))
 
 
 def settlement_hillside(c):
