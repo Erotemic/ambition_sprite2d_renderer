@@ -188,6 +188,7 @@ def _watch_fonts() -> None:
         if not kwargs.get("skip_system_fonts") and (not isinstance(text, str) or "<text" in text):
             _fonts_unknown = True
         return draw(*args, **kwargs)
+    drawn.__wrapped__ = draw
     resvg_py.svg_to_bytes = drawn
 
 

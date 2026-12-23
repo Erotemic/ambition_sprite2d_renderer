@@ -94,6 +94,14 @@ read_record.fact("height", lambda: (root / "catalog.ron").read_text())
     assert facts == {"height": "48"} and files == []
 
 
+def test_the_recorded_renderer_still_draws_svg_parts(tmp_path):
+    fonts, *_ = observe(tmp_path, """
+from ambition_sprite2d_renderer.authoring.svg_parts import _svg_to_png_bytes
+assert _svg_to_png_bytes('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>', 96)
+""")
+    assert fonts == {}
+
+
 def test_text_in_an_svg_can_use_any_font(tmp_path):
     fonts, *_ = observe(tmp_path, """
 import resvg_py

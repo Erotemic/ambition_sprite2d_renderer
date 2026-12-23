@@ -82,7 +82,8 @@ _FALLBACK_WARNING_EMITTED = False
 def _native_resvg_callable(module: object):
     """Return the compiled resvg entry point, never a Python compatibility shim."""
     svg_to_bytes = getattr(module, "svg_to_bytes", None)
-    if callable(svg_to_bytes) and inspect.isbuiltin(svg_to_bytes):
+    # `read_record` wraps the compiled function to see which fonts it can use.
+    if callable(svg_to_bytes) and inspect.isbuiltin(inspect.unwrap(svg_to_bytes)):
         return svg_to_bytes
     return None
 
