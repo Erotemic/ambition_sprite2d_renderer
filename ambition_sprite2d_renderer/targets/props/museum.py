@@ -1,6 +1,7 @@
 """Publish the animated pictures in the Museum of Superseded Things."""
 
 from ...museum import EXHIBITS
+from ...museum.morning import EXHIBITS as MORNING
 from ...museum.procession import EXHIBITS as PROCESSION
 from .art_props import _publisher
 
@@ -15,5 +16,5 @@ TARGETS = {
         "Scenery",
         ["prop", "art", "museum"],
     )
-    for key, (title, count, ms, size, draw) in (EXHIBITS | PROCESSION).items()
+    for key, (title, count, ms, size, draw) in (EXHIBITS | PROCESSION | MORNING).items()
 }
