@@ -168,16 +168,90 @@ def sit_talk(b: Body) -> List[Key]:
 
 
 def sit_rise(b: Body) -> List[Key]:
-    """Up from the floor: a hand down behind him, a foot under him, a push off the
-    knee, and he stands."""
+    """Up from the floor, and it costs him: he lifts his head, puts a hand down
+    behind him, tucks a foot, rolls his weight over it onto one knee, rests
+    there with a hand on the raised thigh, pushes off it, and straightens his
+    back last."""
     return [
         _slumped(0.0),
-        Key(at=0.26, torso=-6.0, head=8.0, lunge=-10.0, drop=SIT_DROP - 4.0, near=(126.0, 112.0, 100.0), far=(58.0, 10.0, -6.0),
-            feet={"near": (14.0, 0.0, 0.0), "far": (22.0, 0.0, -10.0)}, ease="gather"),
-        Key(at=0.56, torso=38.0, head=24.0, lunge=2.0, drop=22.0, near=(72.0, 60.0, 70.0), far=(66.0, 20.0, 0.0),
-            feet={"near": (12.0, 0.0, 0.0), "far": (-10.0, 0.0, 28.0)}),
-        Key(at=0.80, torso=15.0, head=8.0, lunge=1.0, drop=7.0, near=(80.0, 58.0, 60.0), far=(84.0, 50.0, 30.0),
-            feet={"near": (7.0, 0.0, 0.0), "far": (-7.0, 0.0, 10.0)}),
+        # He looks at where he has to get to.
+        Key(at=0.10, torso=8.0, head=-4.0, lunge=-12.0, drop=SIT_DROP, near=(84.0, 60.0, 68.0), far=(66.0, 20.0, 4.0),
+            feet=SIT_FEET, ease="gather"),
+        # The hand goes down behind him and takes his weight; a foot comes in.
+        Key(at=0.24, torso=-20.0, head=2.0, lunge=-12.0, drop=SIT_DROP - 2.0, near=(128.0, 104.0, 60.0), far=(18.0, -8.0, -16.0),
+            feet={"near": (6.0, 0.0, 0.0), "far": (22.0, 0.0, -14.0)}),
+        # The arm drives him forward over that foot, the other leg folds under.
+        Key(at=0.38, torso=22.0, head=6.0, lunge=-2.0, drop=27.0, near=(110.0, 96.0, 84.0), far=(20.0, 10.0, 6.0),
+            feet={"near": (15.0, 0.0, 0.0), "far": (-20.0, 7.0, 74.0)}, ease="in"),
+        # On one knee, his hand on the raised thigh: one breath.
+        Key(at=0.48, torso=17.0, head=22.0, lunge=0.0, drop=22.0, near=(66.0, 26.0, 60.0), far=(74.0, 52.0, 40.0),
+            feet={"near": (16.0, 0.0, 0.0), "far": (-24.0, 7.0, 78.0)}, ease="out"),
+        Key(at=0.62, torso=21.0, head=26.0, lunge=0.0, drop=23.0, near=(68.0, 30.0, 64.0), far=(78.0, 56.0, 44.0),
+            feet={"near": (16.0, 0.0, 0.0), "far": (-24.0, 7.0, 78.0)}),
+        # He pushes off the thigh, back still bent.
+        Key(at=0.76, torso=36.0, head=14.0, lunge=6.0, drop=11.0, near=(82.0, 62.0, 78.0), far=(98.0, 70.0, 56.0),
+            feet={"near": (13.0, 0.0, 0.0), "far": (-15.0, 3.0, 36.0)}, ease="in"),
+        # Up, and a little too far: his back straightens last.
+        Key(at=0.88, torso=-7.0, head=-10.0, lunge=1.0, drop=1.0, near=(104.0, 84.0, 82.0), far=(100.0, 70.0, 56.0),
+            feet={"near": (6.0, 0.0, 0.0), "far": (-7.0, 0.0, 4.0)}, ease="out"),
+        b.rest_key(1.0, ease="smooth"),
+    ]
+
+
+def leap_ready(b: Body) -> List[Key]:
+    """Before the leap: he sinks over his feet with both arms swung back."""
+    return [
+        b.rest_key(0.0),
+        Key(at=0.7, torso=34.0, head=-10.0, lunge=2.0, drop=17.0, near=(150.0, 134.0, 128.0), far=(142.0, 124.0, 118.0),
+            feet={"near": (8.0, 0.0, 0.0), "far": (-9.0, 0.0, 6.0)}, ease="gather"),
+        Key(at=1.0, torso=38.0, head=-14.0, lunge=5.0, drop=19.0, near=(158.0, 142.0, 136.0), far=(150.0, 132.0, 126.0),
+            feet={"near": (8.0, 0.0, 0.0), "far": (-9.0, 3.0, 22.0)}),
+    ]
+
+
+def leap(b: Body) -> List[Key]:
+    """The leap of a man who has a crowd: he throws himself long, the microphone
+    straight up, and opens into a split with his back arched."""
+    del b
+    return [
+        # Off the back foot, stretched from it to the raised hand.
+        Key(at=0.0, air=True, torso=16.0, head=-14.0, drop=-2.0, near=(40.0, 10.0, 0.0), far=(-46.0, -64.0, -70.0),
+            feet={"near": (12.0, 13.0, 0.0), "far": (-17.0, 0.0, 48.0)}),
+        # The split: the lead leg out in front, the other bent up behind.
+        Key(at=0.4, air=True, torso=-12.0, head=-20.0, drop=-3.0, near=(148.0, 170.0, 176.0), far=(-74.0, -86.0, -92.0),
+            feet={"near": (35.0, 27.0, -20.0), "far": (-33.0, 24.0, 84.0)}, ease="out"),
+        Key(at=1.0, air=True, torso=-15.0, head=-16.0, drop=-2.0, near=(140.0, 162.0, 168.0), far=(-80.0, -92.0, -98.0),
+            feet={"near": (36.0, 24.0, -24.0), "far": (-34.0, 27.0, 90.0)}),
+    ]
+
+
+def leap_fall(b: Body) -> List[Key]:
+    """Coming down: the arms go wide to steady him and the legs reach for the
+    floor. It loops, a flutter of the arms."""
+    del b
+
+    def pose(turn: float) -> dict:
+        beat = math.sin(turn)
+        return dict(
+            air=True, torso=10.0, head=12.0, drop=0.0,
+            near=(-168.0 + 9.0 * beat, -152.0 + 13.0 * beat, -146.0), far=(-16.0 - 9.0 * beat, -34.0 - 13.0 * beat, -40.0),
+            feet={"near": (15.0, 9.0 + beat, -10.0), "far": (-8.0, 5.0 - beat, 16.0)},
+        )
+
+    return _beat(4, pose)
+
+
+def leap_land(b: Body) -> List[Key]:
+    """He lands deep, one hand down, and comes up out of it."""
+    return [
+        Key(at=0.0, torso=20.0, head=6.0, lunge=2.0, drop=10.0, near=(-176.0, -160.0, -154.0), far=(-10.0, -20.0, -24.0),
+            feet={"near": (14.0, 0.0, 0.0), "far": (-12.0, 0.0, 8.0)}),
+        Key(at=0.22, torso=48.0, head=2.0, lunge=5.0, drop=25.0, near=(74.0, 80.0, 70.0), far=(150.0, 168.0, 174.0),
+            feet={"near": (17.0, 0.0, 0.0), "far": (-15.0, 2.0, 30.0)}, ease="out"),
+        Key(at=0.46, torso=43.0, head=-6.0, lunge=4.0, drop=22.0, near=(78.0, 82.0, 74.0), far=(142.0, 158.0, 164.0),
+            feet={"near": (17.0, 0.0, 0.0), "far": (-15.0, 2.0, 26.0)}),
+        Key(at=0.80, torso=8.0, head=-4.0, lunge=1.0, drop=5.0, near=(96.0, 74.0, 70.0), far=(100.0, 74.0, 60.0),
+            feet={"near": (9.0, 0.0, 0.0), "far": (-8.0, 0.0, 4.0)}, ease="in"),
         b.rest_key(1.0, ease="smooth"),
     ]
 
@@ -191,7 +265,11 @@ ROWS: Dict[str, Row] = {
     "stage_stagger_fall": Row(stagger_fall, 14, 62, False),
     "stage_sit_slump": Row(sit_slump, 8, 150, True),
     "stage_sit_talk": Row(sit_talk, 8, 130, True),
-    "stage_sit_rise": Row(sit_rise, 11, 78, False),
+    "stage_sit_rise": Row(sit_rise, 22, 80, False),
+    "stage_leap_ready": Row(leap_ready, 5, 60, False),
+    "stage_leap": Row(leap, 6, 60, False),
+    "stage_leap_fall": Row(leap_fall, 4, 80, True),
+    "stage_leap_land": Row(leap_land, 8, 60, False),
 }
 
 

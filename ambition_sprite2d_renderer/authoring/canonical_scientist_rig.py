@@ -76,7 +76,7 @@ def _native_resvg_importable() -> bool:
     except (ImportError, ModuleNotFoundError):
         return False
     svg_to_bytes = getattr(resvg_py, "svg_to_bytes", None)
-    return callable(svg_to_bytes) and inspect.isbuiltin(svg_to_bytes)
+    return callable(svg_to_bytes) and inspect.isbuiltin(inspect.unwrap(svg_to_bytes))
 
 
 @lru_cache(maxsize=8)

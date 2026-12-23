@@ -28,9 +28,15 @@ def published_frame(frame: Tuple[int, int], body_px: float, world_height: float,
     return tuple(2 * int(math.ceil(v * f / 2.0)) for v in frame)  # type: ignore[return-value]
 
 
+#: A recipe records the one height that a sheet took from the catalogs.
+HEIGHT_FACT = "catalog-height:"
+
+
 def catalog_height(target: str) -> float | None:
     """Use the tallest standing body that draws this sheet."""
-    return catalog_heights().get(target)
+    from .. import read_record
+
+    return read_record.fact(HEIGHT_FACT + target, lambda: catalog_heights().get(target))
 
 
 def catalog_heights() -> dict[str, float | None]:

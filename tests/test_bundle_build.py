@@ -51,11 +51,11 @@ def render(out_dir, **opts):
     assert first["bundles"] == resolved["bundles"]
     second = publication.build(requested=["bundle_probe"])
     assert first["generation"] == second["generation"]
-    old_pixels = Store(tmp_path/'store').paths()["sprites/bundle_probe.png"]
+    old_pixels = Store(tmp_path/'store').paths()["sprites/full/bundle_probe.png"]
     ink.write_text("blue")
     changed = publication.build(requested=["bundle_probe"])
     assert changed["generation"] != first["generation"]
-    assert old_pixels.read_bytes() != Store(tmp_path/'store').paths()["sprites/bundle_probe.png"].read_bytes()
+    assert old_pixels.read_bytes() != Store(tmp_path/'store').paths()["sprites/full/bundle_probe.png"].read_bytes()
     accept = Store.accept
     def edit_during_accept(self,*args,**kwargs):
         result = accept(self,*args,**kwargs)
