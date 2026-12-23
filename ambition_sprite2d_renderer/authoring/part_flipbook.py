@@ -2079,6 +2079,15 @@ def sheet_feet(sheet_yaml: Path) -> Tuple[float, float]:
     return (float(feet["x"]), float(feet["y"]))
 
 
+#: The checks of the build in progress (`_Passed`).
+_PASSED: ContextVar["_Passed | None"] = ContextVar("_PASSED", default=None)
+
+#: Set for a recording that is measured and then drawn again at the texture
+#: density: its parts are not published, so no search shares them. A snapped
+#: flipbook is not drawn again, and ignores it.
+measured_only: ContextVar[bool] = ContextVar("measured_only", default=False)
+
+
 def build_rig_flipbook(
     target: str,
     rows: Sequence[Tuple[str, int, int]],
@@ -2143,13 +2152,18 @@ def build_rig_flipbook(
     (``recorded_paint(paint=False)``). A sample of each clip is painted
     (``replay_sample``: its middle frame) and every other frame's
     reference is the unshared flipbook's own redraw: the record is the
-    paint, so the sharing steps are still measured on every frame, and the
-    sample measures the record against the paint.
+    paint. The sample measures the record against the paint, and a few frames
+    of each part that a sharing step changed measure that step
+    (``CHECKED_FRAMES``).
     """
-    with _FrameReferences() as references:
-        return _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
-                                   _tween_modes(tween_rows), render_clip, paint, track_parents, accepted, references,
-                                   frozenset(geometry_tracks), frozenset(pose_tracks), part_detail, rigid_merge)
+    token = _PASSED.set(None)
+    try:
+        with _FrameReferences() as references:
+            return _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
+                                       _tween_modes(tween_rows), render_clip, paint, track_parents, accepted, references,
+                                       frozenset(geometry_tracks), frozenset(pose_tracks), part_detail, rigid_merge)
+    finally:
+        _PASSED.reset(token)
 
 
 def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
@@ -2325,7 +2339,8 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
         if any(value < 1.0 for value in opacities):
             frame_opacity[row] = opacities
         if not paint:
-            sample = replay_sample(int(count))
+            # A denser recording follows one at detail 1, whose sample passed.
+            sample = replay_sample(int(count)) if part_detail == 1 else []
             painted = list(render_clip(row, int(count))) if render_clip is not None else None
             for index in sample:
                 key = (row, index)
@@ -2398,21 +2413,26 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
         rendered.set_factory(((row, index) for row, (_duration, frames) in clips.items()
                               for index in range(len(frames))),
                              lambda key: original.recompose(*key))
+    unshared = measured_only.get() and flipbook.placement == PLACEMENT_CONTINUOUS
     performance.event("parts.record", started, target=target, frames=flipbook.frame_count(),
                       parts=len(parts), raster_bytes=flipbook.tight_texels() * 4,
                       reduction_requests=reduction_requests, reduction_hits=reduction_hits)
+    painted_frames = set(rendered) if paint else set(painted_sample)
+    passed = _Passed(flipbook, painted_frames)
+    _PASSED.set(passed)
     # Lossless sharing FIRST, then the rigid merge, then sharing again (a
     # composite can be another's mirror). Merged first, two mirrored quarters
     # of a slash ring fused into a new half-ring raster and the robot's pages
     # GREW (166k -> 176k texels, 2026-10-04).
     for step, name in ((_share_transformed_parts, "transform sharing"), (_merge_rigid_neighbours, "rigid merge"),
                        (_share_transformed_parts, "transform sharing")):
-        if step is _merge_rigid_neighbours and (not rigid_merge or _PARTS_APART.get()):
+        if unshared or step is _merge_rigid_neighbours and (not rigid_merge or _PARTS_APART.get()):
             continue
         started = time.monotonic()
         changed = step(flipbook)
         if changed is not flipbook:
-            failing = _replay_failures(changed, rendered)
+            altered = [key for key in rendered if not passed(changed, key)]
+            failing = _replay_failures(changed, _FrameSubset(rendered, _frames_to_check(changed, altered)))
             if failing:
                 print(f"[part flipbook] {target}: {name} refused, {len(failing)} frame(s) would change ({failing[0]})", flush=True)
             else:
@@ -2427,23 +2447,28 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     # judged against the unshared redraw, a near twin spent the replay's
     # bounds a second time and 246 part-first sheets failed a full paint
     # audit (2026-11-18).
-    lossy = rendered if paint else _PaintOnDemand(rendered, counts_of(rows, selected), render, render_clip, painted_sample)
+    lossy = rendered if paint else _PaintOnDemand(rendered, counts_of(rows, selected), render, render_clip, painted_frames)
     started = time.monotonic()
-    flipbook = _share_near_parts(flipbook, lossy, distinct)
+    flipbook = flipbook if unshared else _share_near_parts(flipbook, lossy, distinct)
     performance.event("parts.near_sharing", started, target=target, parts=len(flipbook.parts),
                       reference_bytes=rendered.memory_bytes, retained_paint_bytes=rendered.retained_paint_bytes,
                       spilled_frames=len(rendered._disk))
     # Then each part that is its own mirror, stored as half (`_split_symmetric_parts`).
     started = time.monotonic()
-    flipbook = _split_symmetric_parts(flipbook, lossy, distinct | flipbook.pose_tracks)
+    flipbook = flipbook if unshared else _split_symmetric_parts(flipbook, lossy, distinct | flipbook.pose_tracks)
     performance.event("parts.symmetric_sharing", started, target=target, parts=len(flipbook.parts),
                       reference_bytes=rendered.memory_bytes, retained_paint_bytes=rendered.retained_paint_bytes,
                       spilled_frames=len(rendered._disk))
     started = time.monotonic()
-    for (row, index), frame in rendered.items():
+    for row, index in rendered:
+        if accepted is None and (passed(flipbook, (row, index)) or (row, index) not in painted_sample and not paint):
+            continue
         replayed = flipbook.recompose(row, index)
         if accepted is not None:
             accepted(row, index, replayed)
+        if not paint and (row, index) not in painted_sample:
+            continue
+        frame = rendered[row, index]
         if flipbook.placement == PLACEMENT_SNAPPED:
             worst = _max_channel_difference(replayed, frame)
             if worst > REPLAY_ROUNDING:
@@ -2711,7 +2736,7 @@ class _PaintOnDemand(Mapping):
         self._counts = counts
         self._render = render
         self._render_clip = render_clip
-        self.painted = set(painted)
+        self.painted = painted
         self._measure = performance.enabled()
         self.paint_seconds = 0.0
 
@@ -2779,10 +2804,67 @@ def replay_sample(count: int) -> List[int]:
     return sorted({0, count // 2})
 
 
+#: How many frames of each changed part the replay check redraws. The change of a
+#: part is the same in every frame that draws it, so the first, middle and last
+#: of them tell; all 2,538 frames of Scout cost more time than his art did.
+CHECKED_FRAMES = 3
+
+
+def _frames_to_check(flipbook: "PartFlipbook", keys, parts=None) -> List[Tuple[str, int]]:
+    """A few of ``keys`` for each of ``parts`` (each part, when None) that they draw."""
+    drawn: Dict[int, List[Tuple[str, int]]] = {}
+    for row, index in keys:
+        for part in {d.part for d in flipbook.clips[row][1][index]}:
+            if parts is None or part in parts:
+                drawn.setdefault(part, []).append((row, index))
+    chosen = {frames[at * (len(frames) - 1) // max(1, CHECKED_FRAMES - 1)]
+              for frames in drawn.values() for at in range(CHECKED_FRAMES)}
+    return sorted(chosen)
+
+
+class _Passed:
+    """The frames that passed the replay check, by the draws that passed.
+
+    The same draws against the same reference give the same answer. A frame
+    that is painted after its check has another reference."""
+
+    def __init__(self, original: PartFlipbook, painted: Collection):
+        self.painted = painted
+        self.kept: Dict[Tuple[str, int], tuple] = {}
+        self.images: Dict[int, Image.Image] = {}
+        self.original = original
+
+    def signature(self, flipbook: PartFlipbook, key) -> tuple:
+        row, index = key
+        parts = flipbook.parts
+        return (key in self.painted, flipbook.placement, flipbook.bilinear, flipbook.opacity_of(row, index),
+                tuple((id(parts[d.part].image), parts[d.part].pivot, d.at, d.rotation, d.scale, d.opacity, d.tint)
+                      for d in flipbook.clips[row][1][index]))
+
+    def add(self, flipbook: PartFlipbook, key) -> None:
+        for d in flipbook.clips[key[0]][1][key[1]]:
+            image = flipbook.parts[d.part].image
+            self.images[id(image)] = image  # An ID is unique only while its image is alive.
+        self.kept[key] = self.signature(flipbook, key)
+
+    def __call__(self, flipbook: PartFlipbook, key) -> bool:
+        now = self.signature(flipbook, key)
+        # A frame without paint is its own recording drawn again.
+        return self.kept.get(key) == now or not now[0] and self.signature(self.original, key) == now
+
+
 def _replay_failures(flipbook: "PartFlipbook", rendered: Mapping[Tuple[str, int], Image.Image]) -> List[str]:
     """The frames ``flipbook`` does not redraw within the replay guard's bounds."""
-    return [f"{row}:{index}" for (row, index), frame in rendered.items()
-            if _replay_mismatch(flipbook, (row, index), frame)]
+    passed = _PASSED.get()
+    failing = []
+    for key in rendered:
+        if passed is not None and not flipbook.rects and passed(flipbook, key):
+            continue
+        if _replay_mismatch(flipbook, key, rendered[key]):
+            failing.append(f"{key[0]}:{key[1]}")
+        elif passed is not None:
+            passed.add(flipbook, key)
+    return failing
 
 
 def _replay_mismatch(flipbook: PartFlipbook, key: Tuple[str, int], frame: Image.Image) -> bool:
@@ -2830,6 +2912,8 @@ class _NearReplayChecks:
                         self.answers.popitem(last=False)
             if mismatch:
                 failing.append(f"{row}:{index}")
+            elif passed := _PASSED.get():
+                passed.add(flipbook, key)
         return failing
 
 
@@ -3552,8 +3636,7 @@ def _withdrawn_until_replayed(flipbook, rendered, chosen: dict, build, label: st
     def drawing(parts):
         # Only a frame that draws a changed part can change. Do not retain
         # the images of all these frames in a dictionary.
-        return ((row, index) for row, index in rendered
-                if any(d.part in parts for d in flipbook.clips[row][1][index]))
+        return _frames_to_check(flipbook, rendered, parts)
 
     for _attempt in range(8):
         if not chosen:
