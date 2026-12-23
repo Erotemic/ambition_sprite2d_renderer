@@ -16,6 +16,8 @@ that y. The numbers here are the generator's; change them together.
 - The Weights (floor y 1024): the logic gates over the spikes (y 928, 848);
   the classifier's board; the racks (y 896, 768) up to the deck (y 640).
 - The Echo Chamber (floor y 512): its ring of screens.
+- The Register (floor y 576): the eight cells over the fight, dark. The
+  boss's script (`rhai/overflow.rhai`) lights the ones that are set.
 
 Nothing here is writing: the words of the rooms are their signs.
 
@@ -408,6 +410,44 @@ def echo_monitor(direction):
     return draw
 
 
+#: The Register: the middle of each cell, which the script lights.
+REGISTER_CELLS = tuple(640 + (i - 3.5) * 76 for i in range(8))
+REGISTER_CELL_Y = 104
+
+
+def rounded(x0, y0, x1, y1, r):
+    """A box with corners cut round by `r`."""
+    corners = ((x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180))
+    pts = [(x + r * math.cos(math.radians(a + d)), y + r * math.sin(math.radians(a + d)))
+           for x, y, a in corners for d in range(0, 91, 15)]
+    return lambda p: p.poly(pts)
+
+
+def register_cells(c, k):
+    """A brass-framed bank of eight dark glass cells, hung from the ceiling."""
+    x0, x1, top, low = 304, 976, 58, 150
+    c.put(c.mask(lambda p: [p.rect(x - 7, 44, x + 7, top + 6) for x in (372, 564, 716, 908)]), PANEL)
+    c.put(c.mask(lambda p: [p.rect(x - 7, 44, x - 4, top + 6) for x in (372, 564, 716, 908)]), PANEL_LIGHT)
+    c.put(c.mask(rounded(x0, top, x1, low, 10)), FRAME_DARK)
+    c.put(c.mask(rounded(x0 + 2, top + 1, x1 - 2, low - 4, 9)), FRAME)
+    c.put(c.mask(rounded(x0 + 8, top + 7, x1 - 8, low - 9, 6)), PANEL)
+    c.put(c.mask(box(x0 + 12, top + 2, x1 - 12, top + 4)), (252, 222, 158))
+    # Cooling fins at the ends, and a bolt at each corner.
+    c.put(c.mask(lambda p: [p.rect(x, top + 14, x + 3, low - 16) for a in (314, 938) for x in range(a, a + 26, 6)]), PANEL_LIGHT)
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 2.4) for x in (x0 + 5, x1 - 5) for y in (top + 8, low - 11)]), FRAME_DARK)
+    # The bus that joins the cells, and its drops.
+    c.put(c.mask(box(344, low - 20, 936, low - 17)), TRACE, 0.55)
+    for x in REGISTER_CELLS:
+        y0, y1 = REGISTER_CELL_Y - 33, REGISTER_CELL_Y + 33
+        c.put(c.mask(rounded(x - 24, y0, x + 24, y1, 11)), (110, 130, 159))
+        glass = c.mask(rounded(x - 21, y0 + 3, x + 21, y1 - 3, 9))
+        c.paint(glass, c.ramp([(y0, (26, 36, 72)), (y1, (9, 13, 30))]))
+        # The dark filament, its two posts, and the shine of the glass.
+        c.put(c.mask(lambda p: p.line([(x, y0 + 12), (x, y1 - 12)], 4)), (62, 78, 118))
+        c.put(c.mask(lambda p: (p.rect(x - 8, y0 + 8, x + 8, y0 + 11), p.rect(x - 8, y1 - 11, x + 8, y1 - 8))), FRAME)
+        c.put(c.mask(lambda p: p.line([(x - 15, y0 + 13), (x - 15, y1 - 22)], 2.6)), (150, 190, 230), 0.55)
+
+
 #: Every piece: its frame in its room, and how it is drawn.
 PIECES: Dict[str, Piece] = {
     # neural_callosum
@@ -424,6 +464,8 @@ PIECES: Dict[str, Piece] = {
     "neural_echo_monitor_left": Piece((0, 0, 88, 82), echo_monitor(-1)),
     "neural_echo_monitor_right": Piece((0, 0, 88, 82), echo_monitor(1)),
     "neural_echo_screens": Piece((16, 32, 1264, 512), echo_screens),
+    # neural_register
+    "neural_register_cells": Piece((288, 44, 992, 158), register_cells),
 }
 
 TARGETS = targets(PIECES, PAL)
