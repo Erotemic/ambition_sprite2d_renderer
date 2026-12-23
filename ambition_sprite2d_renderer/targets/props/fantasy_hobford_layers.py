@@ -169,7 +169,7 @@ def foreground_shelf(c, kind):
         for u in (.13,.20,.72,.82,.91):
             x=w*u; y=crown(x)+9; hh=rng.uniform(27,44)
             c.line([(x,y),(x-6,y-hh*.65)],'#5d543b',2.5)
-            _leaf_mass(brush,rng,x/h,(y-hh*.61)/h,rng.uniform(25,37)/h,hh*.5/h,(66,94,49),(111,140,69),(45,68,39),2)
+            _leaf_mass(brush,rng,x/h,(y-hh*.61)/h,rng.uniform(25,37)/h,hh*.5/h,(78,108,56),(116,146,72),(66,94,50),2)
     # The bank frames the view from in front of the walk. It is darker than
     # the lit ground, so the eye goes to the street behind it.
     r,g,b,alpha=c.image.split()
