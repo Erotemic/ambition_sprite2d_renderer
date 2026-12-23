@@ -220,38 +220,42 @@ def test_named_geometry_survives_recording_budget_merge(monkeypatch, tmp_path):
     def render(row, index, count):
         canvas = Image.new("RGBA", (120, 96))
         if index < 2:
-            rigdoc.blit_rotated(canvas, socket, (6, 6), (pivot[0] + index * 6, pivot[1]), 0., part_name="hand")
+            rigdoc.blit_rotated(canvas, socket, (6, 6), (pivot[0] + index * 6, pivot[1]), 0., part_name="near_hand")
         rigdoc.blit_rotated(canvas, cover, (18, 18), (pivot[0] + min(index, 1) * 45, pivot[1]), 0.,
                             part_name="cover")
         return rigdoc.downsampled_canvas(canvas, size, Image.Resampling.LANCZOS)
 
     initial = build_rig_flipbook("joined", rows, render, None, feet, size)
     monkeypatch.setattr(part_flipbook, "REALIZE_MAX_DRAWS", 1)
-    joined = build_rig_flipbook("joined", rows, render, None, feet, size, geometry_tracks=("hand",))
+    joined = build_rig_flipbook("joined", rows, render, None, feet, size, geometry_tracks=("near_hand",))
     assert joined.draw_count() == initial.draw_count() - 1
-    assert "hand" not in {draw.track for draw in joined.clips["idle"][1][0]}
-    assert "hand" in {draw.track for draw in joined.clips["idle"][1][1]}
-    assert joined.track_geometry == {"idle": {"hand": part_flipbook.track_geometry(initial)["idle"]["hand"]}}
+    assert "near_hand" not in {draw.track for draw in joined.clips["idle"][1][0]}
+    assert "near_hand" in {draw.track for draw in joined.clips["idle"][1][1]}
+    assert joined.track_geometry == {"idle": {"near_hand": part_flipbook.track_geometry(initial)["idle"]["near_hand"]}}
     for index in range(3):
         assert joined.recompose("idle", index).tobytes() == initial.recompose("idle", index).tobytes()
     restored = PartFlipbook.from_published(joined.write(tmp_path)["ron"])
-    samples = restored.track_geometry["idle"]["hand"]
+    samples = restored.track_geometry["idle"]["near_hand"]
     assert samples[2] is None
-    for before, after in zip(joined.track_geometry["idle"]["hand"][:2], samples[:2]):
+    for before, after in zip(joined.track_geometry["idle"]["near_hand"][:2], samples[:2]):
         assert after[0] == pytest.approx(before[0], abs=0.0001)
         assert after[1] == pytest.approx(before[1], abs=0.0001)
 
+    with part_flipbook.parts_apart():
+        apart = build_rig_flipbook("joined", rows, render, None, feet, size, geometry_tracks=("near_hand",))
+    assert {draw.track for draw in apart.clips["idle"][1][0]} == {"near_hand", "cover"}, "each part keeps its track for its tint"
+
     moving = build_rig_flipbook(
         "joined", rows, render, None, feet, size, ["idle"],
-        geometry_tracks=("hand",), pose_tracks=("hand",),
+        geometry_tracks=("near_hand",), pose_tracks=("near_hand",),
     )
     assert moving.draw_count() == joined.draw_count()
-    assert moving.track_geometry["idle"]["hand"] == joined.track_geometry["idle"]["hand"]
+    assert moving.track_geometry["idle"]["near_hand"] == joined.track_geometry["idle"]["near_hand"]
     assert moving.recompose("idle", 0).tobytes() == joined.recompose("idle", 0).tobytes()
     moving = PartFlipbook.from_published(moving.write(tmp_path)["ron"])
-    start, end = (next(draw for draw in frame if draw.track == "hand") for frame in moving.clips["idle"][1][:2])
+    start, end = (next(draw for draw in frame if draw.track == "near_hand") for frame in moving.clips["idle"][1][:2])
     assert start.part != end.part
-    sample = next(draw for draw in tween_draws(moving, "idle", 0, 0.5) if draw.track == "hand")
+    sample = next(draw for draw in tween_draws(moving, "idle", 0, 0.5) if draw.track == "near_hand")
     assert sample.part == start.part
     assert sample.at == pytest.approx(tuple((a + b) * .5 for a, b in zip(start.at, end.at)))
 
