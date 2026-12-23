@@ -25,7 +25,7 @@ def test_full_stack_music_parts():
     for name in art.PICK_FINGER_BASES:
         assert parts[name]['bone'] == name
         assert doc.bone(name)['parent'] == 'near_hand'
-    assert {'idle', 'strum', 'riff', 'solo', 'outro', 'hurt', 'feedback',
+    assert {'idle', 'groove', 'strum', 'riff', 'solo', 'outro', 'hurt', 'feedback',
             'windmill', 'rock_salute', 'slap', 'pick'} <= set(doc.clips)
     assert len(doc.data['ik_chains']) == 2
     base_world, _ = doc.solve('idle', 0)
@@ -66,7 +66,7 @@ def test_playing_contacts_and_rare_windmill():
     dx, dy = art.BASS_NECK_DIRECTION
     length = math.hypot(dx,dy)
     ux,uy = dx/length,dy/length
-    for clip in ('idle','strum','riff','outro','hurt','feedback','pick','slap'):
+    for clip in ('groove','strum','riff','outro','hurt','feedback','pick','slap'):
         for i in range(101):
             params = doc.sample(clip,i/100)
             x = art.CENTER_X + params['near_hand_x'] - art.BASS_HEEL[0]
@@ -75,6 +75,12 @@ def test_playing_contacts_and_rare_windmill():
             assert x*ux+y*uy == pytest.approx(art.PICK_T,abs=1e-5)
             assert 25 < -x*uy+y*ux < 40
             assert abs(params['near_hand_pitch']) < 12
+    # With no song, the picking hand is off the instrument, at its side.
+    for i in range(101):
+        params = doc.sample('idle',i/100)
+        x = art.CENTER_X + params['near_hand_x'] - art.BASS_HEEL[0]
+        y = art.GROUND_Y + params['near_hand_y'] - art.BASS_HEEL[1]
+        assert abs(x*ux+y*uy - art.PICK_T) > 40
     solo = doc.clips['solo']
     assert solo['frames']*solo['duration_ms'] >= 5000
     normal = 0

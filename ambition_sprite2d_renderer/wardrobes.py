@@ -46,14 +46,15 @@ def is_member_table(logical: str, target: str) -> bool:
     return re.fullmatch(rf"{re.escape(target)}_parts(_\d+)?\.(ron|png)", Path(logical).name) is not None
 
 
-def build(store, bundles: dict, sources: dict, chain: dict, *, mode, state_of, hashes=None) -> dict:
-    """The bundle of each wardrobe, new or kept. ``state_of`` is
+def build(store, bundles: dict, sources: dict, chain: dict, *, mode, state_of, hashes=None) -> tuple[dict, dict]:
+    """``(bundles, failed)``: the bundle of each wardrobe, new or kept, and the
+    error of each wardrobe that could not be made. ``state_of`` is
     ``publication.recipe_state``."""
     from .publication import stale_scope
 
     inputs = {name: digest(path) for name, path in sources.items() if name.endswith(CODE)}
     recipe = {"inputs": inputs, "listings": {}, "toolchain": chain, "quality": True}
-    result = {}
+    result, failed = {}, {}
     for wardrobe, targets in members().items():
         unit = "wardrobe:" + wardrobe
         parents = {}
@@ -71,13 +72,17 @@ def build(store, bundles: dict, sources: dict, chain: dict, *, mode, state_of, h
                 result[unit] = key
                 continue
         with tempfile.TemporaryDirectory(prefix="ambition-art-wardrobe-") as temporary:
-            files = _products(store, target_name(wardrobe), parents, Path(temporary))
+            try:
+                files = _products(store, target_name(wardrobe), parents, Path(temporary))
+            except (ValueError, OSError) as error:
+                failed[wardrobe] = str(error)
+                continue
             result[unit] = store.accept(unit, files, recipe, parents=parents)
-    return result
+    return result, failed
 
 
 def _products(store, name: str, parents: dict, work: Path) -> dict:
-    from .authoring.part_flipbook import PartFlipbook
+    from .authoring.part_flipbook import REALIZE_PARTS, PartFlipbook
     from .authoring.part_wardrobe import share
     from .quality import VARIANTS, build_parts_variant
 
@@ -96,6 +101,9 @@ def _products(store, name: str, parents: dict, work: Path) -> dict:
             elif logical.startswith(full + "/") and Path(logical).name == f"{target}_spritesheet.ron":
                 sheets[target] = source
         tables[target] = PartFlipbook.from_published(given / f"{target}_parts.ron")
+        # Only a table drawn from parts can share them. A person a few draws
+        # over the budget for one body is still cheaper shared than painted.
+        tables[target].realize = REALIZE_PARTS
     if len(set(folder.values())) != 1:
         raise ValueError(f"{name}: its characters are published in different directories: {sorted(map(str, set(folder.values())))}")
     below = next(iter(folder.values())).relative_to(full)

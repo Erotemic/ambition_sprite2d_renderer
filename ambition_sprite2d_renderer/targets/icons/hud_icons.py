@@ -3,8 +3,9 @@
 Distinct from ``item_icons`` next door, which is ability/item art for review
 builds and is not consumed by the game.  Everything here IS consumed, by the
 declared-HUD renderer, so its filenames are a contract:
-``ambition_demo_smash::STOCK_ICON_ASSET`` names ``hud_stock_icon.png`` and the
-renderer loads it by path.
+``ambition_demo_smash::STOCK_ICON_ASSET`` names ``hud_stock_icon.png``, its
+``RANDOM_FIGHTER_ASSET`` names ``random_fighter.png``, and both are loaded by
+path.
 
 ⚠ **drawn white with a dark rim on purpose.**  One icon has to read against a
 bright stage and a dark one, and the panel around it is tinted by seat rather
@@ -22,7 +23,7 @@ from PIL import Image
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 TARGET_NAME = "hud_icons"
-SHEET_FILES = ("hud_stock_icon.png",)
+SHEET_FILES = ("hud_stock_icon.png", "random_fighter.png")
 
 #: Rendered big and drawn small — the HUD asks for ~14px, and a 14px source
 #: would alias the moment anything scaled it.
@@ -69,12 +70,28 @@ def render_stock_icon(size: Tuple[int, int] = ICON_SIZE) -> Image.Image:
     return image
 
 
+#: The size of a portrait's `face` clip, which it stands beside.
+RANDOM_FIGHTER_SIZE = 256
+
+
+def render_random_fighter() -> Image.Image:
+    """The random pick: the interrobang bonus block, painted at a portrait's
+    size. The world's own tile is 32 pixels and blurs when it is enlarged."""
+    from ambition_sprite2d_renderer.targets._bonus_block_art import paint_bonus_block
+
+    image = Image.new("RGBA", (RANDOM_FIGHTER_SIZE,) * 2)
+    paint_bonus_block(blending_draw(image), RANDOM_FIGHTER_SIZE / 32, spent=False)
+    return image
+
+
 def write_hud_icons(out_dir: str | Path, *, size: Tuple[int, int] = ICON_SIZE) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "hud_stock_icon.png"
     render_stock_icon(size).save(path)
-    return [path]
+    random = out_dir / "random_fighter.png"
+    render_random_fighter().save(random)
+    return [path, random]
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
