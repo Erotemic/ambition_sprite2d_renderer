@@ -18,7 +18,7 @@ from typing import Any, Mapping, Sequence
 
 from PIL import Image
 from ..profiling import profile
-from .portrait_faces import FACE_CLIP, face_square
+from .portrait_faces import FACE_CLIP, face_box, given_face, portrait_zoom
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
 DEFAULT_PORTRAIT_SIZE = (256, 320)
@@ -259,6 +259,7 @@ def render_framed_portrait(
     out_w, out_h = (int(output_size[0]), int(output_size[1]))
     if out_w <= 0 or out_h <= 0:
         raise ValueError(f"portrait output size must be positive, got {output_size!r}")
+    out_w, out_h = out_w * portrait_zoom.get(), out_h * portrait_zoom.get()
 
     logical_width = float(
         view_width
@@ -307,7 +308,7 @@ def render_generator_portraits(
         spec=spec,
         source_size=source_size,
     )
-    named = face_square(target)
+    named = face_box(target)
     face_picture: Image.Image | None = None
     # The first picture's extent frames them all, so an animated clip holds still.
     figure_box: tuple[int, int, int, int] | None = None
@@ -330,7 +331,7 @@ def render_generator_portraits(
                 figure_box = figure_box or source.convert("RGBA").getchannel("A").getbbox()
                 source = source.crop(figure_box)
                 frames.append(named.head_and_shoulders(source, output_size))
-                face_picture = face_picture or named.cut(source, min(output_size))
+                face_picture = face_picture or named.cut(source)
                 continue
             frames.append(
                 render_framed_portrait(source, face, output_size=output_size)
@@ -434,7 +435,7 @@ def write_default_portrait_from_canonical(
     """Publish a one-frame ``default`` clip from a fresh canonical render, and
     the face where the target's is known."""
 
-    named = face_square(target)
+    named = face_box(target)
     with Image.open(canonical_path) as source:
         if named is not None:
             figure = source.convert("RGBA")
@@ -443,7 +444,7 @@ def write_default_portrait_from_canonical(
                 target,
                 {"default": PortraitClip.still(named.head_and_shoulders(figure, output_size))},
                 out_dir,
-                face=named.cut(figure, min(output_size)),
+                face=named.cut(figure),
             )
         portrait = render_canonical_portrait(
             source, actor_metadata=actor_metadata, output_size=output_size
@@ -686,7 +687,7 @@ def write_portrait_sheet(
     frame is wherever the loop happens to start. Omitting it is fine, and means
     a still request falls through to ``default``'s first frame.
 
-    ``face`` is the square picture of the face alone (the ``face`` clip). A
+    ``face`` is the picture of the face alone (the ``face`` clip). A
     target that gives none, and whose face is known in its portrait, has it cut
     out of its still.
     """
@@ -730,11 +731,12 @@ def write_portrait_sheet(
         )
     assert frame_size is not None
 
-    named = face_square(target)
+    face = face or given_face.get()
+    named = face_box(target)
     if face is None and named is not None and not named.of_figure:
-        face = named.cut(normalized[still_clip or "default"].frames[0], min(frame_size))
+        face = named.cut(normalized[still_clip or "default"].frames[0])
     if face is not None:
-        # In a cell of the same grid, at its top left; its rect is the square.
+        # In a cell of the same grid, at its top left; its rect is the picture.
         cell = Image.new("RGBA", frame_size, (0, 0, 0, 0))
         cell.paste(face.convert("RGBA"), (0, 0))
         normalized[FACE_CLIP] = PortraitClip.still(cell)

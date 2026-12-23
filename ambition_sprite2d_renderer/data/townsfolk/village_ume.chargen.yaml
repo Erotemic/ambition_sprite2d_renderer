@@ -26,6 +26,7 @@ outfit:
   hat_color: '#3f5a6e'
   accessories: []
 game:
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up, chair_bite, laugh]
   character_id: npc_village_ume
   description: A resident of the Ninja Village (gate address SILENT), a mountain village of the ninja dimension. Generated
     by chargen; it parodies no one, and its look is everyday village dress, not a costume. She keeps the tea house on the

@@ -4803,6 +4803,7 @@ DECOR: dict[str, tuple[tuple[Draw, ...], dict]] = {
     "frontier_siding": ((barrel, cactus, tumbleweed, cow_skull, hitching_rail, crate), _palette((80, 44, 30), (200, 166, 132), (240, 226, 204), (140, 96, 60), (96, 90, 86), (104, 138, 78), (220, 130, 80), (255, 214, 150))),
     "frontier_rails": ((crate, coil, crate, oil_drum, crate, coil), _palette((30, 22, 20), (110, 84, 70), (170, 150, 130), (120, 80, 50), (100, 96, 92), (80, 110, 70), (214, 160, 80), (255, 200, 130))),
     "frontier_works": ((oil_drum, coil, crate, jerrycan, oil_drum, coil), _palette((20, 16, 18), (90, 82, 80), (150, 140, 134), (104, 72, 50), (100, 96, 96), (70, 96, 64), (255, 150, 70), (255, 190, 120))),
+    "frontier_dunes": ((barrel, cactus, tumbleweed, cow_skull, crate, tumbleweed), _palette((112, 76, 50), (214, 176, 130), (244, 232, 210), (150, 106, 66), (100, 92, 86), (112, 142, 86), (226, 138, 84), (255, 214, 150))),
     # The Business dimension: in the plaza, planters, benches, a briefcase
     # someone set down, a notice board; in Records, forms, water coolers.
     "business": ((planter, campus_bench, briefcase, gas_lamp, planter, notice_board), _palette((40, 34, 52), (196, 184, 176), (240, 230, 220), (110, 66, 44), (90, 92, 110), (70, 110, 84), (132, 36, 54), (238, 194, 96))),

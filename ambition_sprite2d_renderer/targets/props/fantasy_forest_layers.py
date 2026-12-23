@@ -400,4 +400,7 @@ for name, radius in (("irregular_stand_distant", 19), ("irregular_stand_soft", 1
     source = name.rsplit("_", 1)[0]
     ART["fantasy_forest_" + name] = soft_art(ART["fantasy_forest_" + source], radius)
     ROLES["fantasy_forest_" + name] = "backdrop"
-TARGETS=targets(ART)
+#: Single trees and undergrowth stand by the walk. Stands and floors are far.
+NEAR = [name for name, role in ROLES.items() if role == 'foreground'] + [
+    'fantasy_forest_' + name for name in ('oak', 'young_tree', 'leaning_oak', 'beech')]
+TARGETS=targets(ART, near=NEAR)

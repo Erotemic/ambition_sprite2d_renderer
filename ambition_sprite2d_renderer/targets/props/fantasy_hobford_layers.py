@@ -8,6 +8,8 @@ from functools import partial
 from math import sin, pi
 from random import Random
 
+from PIL import Image
+
 from ...authoring.common_draw import Canvas
 from ...backgrounds.fantasy_landscape import _leaf_mass
 from ._flat_scenery_art import flat_art
@@ -98,8 +100,13 @@ def foreground_shelf(c, kind):
         if stone:
             return 64+5*sin(2*pi*u)+2.5*sin(5*pi*u)+27*end
         if kind=='slope':
-            return 77+26*sin(2*pi*u+.65)+12*sin(4*pi*u+.4)+35*end
-        return 72+9*sin(2*pi*u+.8)+6*sin(5*pi*u)+29*end
+            y=77+26*sin(2*pi*u+.65)+12*sin(4*pi*u+.4)
+        else:
+            y=72+9*sin(2*pi*u+.8)+6*sin(5*pi*u)
+        # Both ends run down into the ground. A straight side would show as
+        # a cut block of soil.
+        t=max(0,min(1,(abs(2*u-1)-.66)/.34))
+        return y+(h-22-y)*t*t*(3-2*t)
     xs=[16+(w-32)*i/180 for i in range(181)]
     crest=[(x,crown(x)) for x in xs]
     outline=crest+[(w-16,h-12),(16,h-12)]
@@ -162,7 +169,12 @@ def foreground_shelf(c, kind):
         for u in (.13,.20,.72,.82,.91):
             x=w*u; y=crown(x)+9; hh=rng.uniform(27,44)
             c.line([(x,y),(x-6,y-hh*.65)],'#5d543b',2.5)
-            _leaf_mass(brush,rng,x/h,(y-hh*.61)/h,rng.uniform(25,37)/h,hh*.5/h,(66,94,49),(111,140,69),(45,68,39),2)
+            _leaf_mass(brush,rng,x/h,(y-hh*.61)/h,rng.uniform(25,37)/h,hh*.5/h,(78,108,56),(116,146,72),(66,94,50),2)
+    # The bank frames the view from in front of the walk. It is darker than
+    # the lit ground, so the eye goes to the street behind it.
+    r,g,b,alpha=c.image.split()
+    shade=lambda band,k: band.point([round(v*k) for v in range(256)])
+    c.image=Image.merge('RGBA',(shade(r,.60),shade(g,.68),shade(b,.70),alpha))
 
 
 def settlement_hillside(c):
@@ -207,4 +219,4 @@ GROUPS=(
 )
 ART={'fantasy_hobford_'+name:flat_art(size,paint,material) for name,size,paint,material,role in GROUPS}
 ROLES={'fantasy_hobford_'+name:role for name,size,paint,material,role in GROUPS}
-TARGETS=targets(ART)
+TARGETS=targets(ART, near=[name for name, role in ROLES.items() if role == 'foreground'])

@@ -2,7 +2,7 @@
 (``docs/planning/game/hylberts-hotel.md``, the rooms with a number to know).
 
 * the hitchhiker of room 42: a bath towel over one shoulder;
-* Prince Vegetal of room 9001: hair like a black flame with a widow's peak, and
+* Prince Fajita of room 9001: hair like a black flame with a widow's peak, and
   a breastplate with gold shoulders. His aura is an ignition look of the game
   (``ignition_looks.ron``), not art.
 
