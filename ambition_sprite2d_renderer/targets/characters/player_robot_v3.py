@@ -703,7 +703,8 @@ def _compose(
         empty = Image.new("RGBA", (int(size[0]*K), int(size[1]*K)))
         trail = swing_effects.draw_trail([empty, empty], axes=axes, window=1, inner=.32,
                                          alpha=128, blur=.55*K, core_alpha=0, edge_width=1.1*K,
-                                         taper=.65, body_rgb=(122, 217, 255), core_rgb=(238, 252, 255))[1]
+                                         taper=.65, body_rgb=(122, 217, 255), core_rgb=(238, 252, 255),
+                                         raster_input=True)[1]
         back.put((trail, (0, 0)), (0, 0), 0.0, "aerial_blade_trail")
 
     # The robot's fireball is the game's: the game draws its charge at the

@@ -744,6 +744,7 @@ def _build_module_targets(
             built._actor_metadata = spec["actor_metadata"]
         built._inspection = spec.get("inspection")
         built.pose_preview = spec.get("pose_preview")
+        built.recolor_of = spec.get("recolor_of")
         results.append(built)
     return results
 

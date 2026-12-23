@@ -172,7 +172,8 @@ def draw_ground(images, y: float, colour=(122, 112, 134)):
 def draw_trail(images, window: int = 3, subdiv: int = 5, inner: float = 0.58,
                alpha: int = 120, blur: float = 0.8, core_alpha: int = 150, active=None,
                body_rgb=None, core_rgb=None, falloff: float = 1.7, axes=None,
-               blade_width: float = 0.0, edge_width: float = 0.0, taper: float = 0.0):
+               blade_width: float = 0.0, edge_width: float = 0.0, taper: float = 0.0,
+               raster_input: bool = False):
     """`window`/`inner`/`alpha` are what separate a tilt from a smash: a smash
     wants a longer, wider, brighter ribbon so the commitment reads.
 
@@ -191,6 +192,9 @@ def draw_trail(images, window: int = 3, subdiv: int = 5, inner: float = 0.58,
     the ribbon and the hitbox describe one swing, so a charge frame that cannot
     hurt anyone must not sweep light either. Segments keep fading for `window`
     frames afterwards, so a recovery still trails off instead of snapping dark.
+
+    Set `raster_input` when the caller reads the pixels of the result as one
+    raster: a recording without paint leaves other composites blank.
     """
     live = None if active is None else set(active)
     body_rgb = tuple(body_rgb) if body_rgb else TRAIL_BODY
@@ -276,7 +280,7 @@ def draw_trail(images, window: int = 3, subdiv: int = 5, inner: float = 0.58,
         # PUBLISHED frame: the sheet crops to the union alpha, so an opaque
         # frame is a frame with no silhouette at all. The reviewer lays its own
         # background; the effect is art, not a backdrop.
-        comp = Image.new("RGBA", base.size, (0, 0, 0, 0))
+        comp = rigdoc.raster_input_canvas(base.size) if raster_input else Image.new("RGBA", base.size, (0, 0, 0, 0))
         rigdoc.composite_layer(comp, trail, name="swing")
         rigdoc.composite_canvas(comp, base)
         out.append(comp)

@@ -75,11 +75,44 @@ def _merge_inputs(root: Path, record: dict) -> None:
                       record["directories"], record["absent"], record.get("facts"), record.get("fonts"))
 
 
+def base_products(store, key: str, name: str) -> dict:
+    """The products of the accepted bundle that a recolored look is made from,
+    by the name its render gave them, and the inputs it was drawn from."""
+    manifest = store.bundle(key)
+    recipe = manifest["recipe"]
+    root = store.root.absolute() / "bundles" / key
+    files = {}
+    for logical, row in manifest["files"].items():
+        for prefix in (TIERS["full"] + "/", "review/"):
+            if logical.startswith(prefix):
+                files[logical.removeprefix(prefix)] = str(root / relative(row["path"]))
+    return {"name": name, "files": files, "reads": sorted(recipe["inputs"]),
+            "directories": sorted(recipe["listings"]), "absent": recipe.get("absent", []),
+            "facts": recipe.get("facts", {}), "fonts": recipe.get("fonts")}
+
+
+def _use_base(base: dict, root: Path, work: Path) -> None:
+    from . import read_record
+    from .targets.characters import recolored_looks
+
+    directory = work / "base"
+    for name, source in base["files"].items():
+        dest = directory / relative(name)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, dest)
+    recolored_looks.use_accepted(base["name"], directory)
+    # The look depends on all that its base was drawn from.
+    read_record.merge([str(root / path) for path in base["reads"] if (root / path).is_file()],
+                      [{"path": path} for path in base["directories"]], base["absent"], base["facts"], base["fonts"])
+
+
 def _worker(spec: dict) -> int:
     started = time.monotonic()
     from . import read_record
     root, work = Path(spec["root"]), Path(spec["work"])
     read_record.start(root, [work, root / "tools/ambition_sprite2d_renderer/generated"])
+    if base := spec.get("base"):
+        _use_base(base, root, work)
     files, sheet = _render_products(spec, work)
     forms = {}
     if companion := spec.get("companion"):

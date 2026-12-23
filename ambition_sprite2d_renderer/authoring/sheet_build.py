@@ -43,6 +43,7 @@ from typing import Any, Callable, Dict, List, Mapping, MutableMapping, Optional,
 from PIL import Image, ImageDraw, ImageFont
 
 from .actor_contract import write_actor_contract_for_tackon
+from .. import performance
 from ..profiling import profile, profile_checkpoint
 from .frame_source import CallableFrameSource, FrameSource
 from ..core.measure import measure_body_metrics, visible_bbox
@@ -1740,6 +1741,8 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
             book = build(False)
         except Exception as refused:
             # Some effects read the pixels of previous frames.
+            # A publish hides a worker's output: the timing report names it.
+            performance.event("parts.refused", time.monotonic(), target=source.target, error=str(refused)[:300])
             print(f"[sheet:{source.target}] recorded only, refused ({type(refused).__name__}: {str(refused)[:160]}): painting its frames", flush=True)
             replayed.clear()
             clipped_by_frame.clear()

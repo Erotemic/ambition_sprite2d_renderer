@@ -2329,8 +2329,17 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
             painted = list(render_clip(row, int(count))) if render_clip is not None else None
             for index in sample:
                 key = (row, index)
-                rendered.put(key, painted[index] if painted is not None else render(row, index, int(count)))
+                frame = painted[index] if painted is not None else render(row, index, int(count))
+                rendered.put(key, frame)
                 painted_sample.add(key)
+                # A recording that lost a paint fails here, and not after the
+                # searches for shared parts of the whole sheet.
+                trial = PartFlipbook(target, tuple(frame_size), tuple(feet), parts, clips, [],
+                                     placement=next(iter(placements), PLACEMENT_SNAPPED),
+                                     bilinear=next(iter(filters), False), frame_opacity=frame_opacity)
+                if len(placements) <= 1 and len(filters) <= 1 and _replay_mismatch(trial, key, frame):
+                    raise AssertionError(f"{target} {row}:{index}: the recorded draws do not reproduce the render: "
+                                         "something painted the frame outside rigdoc's seams")
             del painted
         # Do not keep the preceding clip's images during the next recording.
         del recorded
