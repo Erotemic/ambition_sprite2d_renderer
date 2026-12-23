@@ -55,3 +55,30 @@ def test_a_resident_file_names_its_wardrobe_in_its_game_section(tmp_path):
                                                   ("sprites/full/clerk_spritesheet.ron", False), ("sprites/full/old_clerk_parts.ron", False)])
 def test_only_the_part_table_and_its_pages_are_kept_for_the_wardrobe_stage(logical, member):
     assert wardrobes.is_member_table(logical, "clerk") is member
+
+
+def test_a_person_over_the_draw_budget_of_one_body_still_shares(tmp_path):
+    """``realize: baked`` is a cost decision for a table that stands alone."""
+    from types import SimpleNamespace
+
+    from ambition_sprite2d_renderer.publication_store import TIERS
+
+    people = {"a": _person("a", 0.0, "#dddddd", (1.0, 1.0, 1.0)), "b": _person("b", 0.0, "#dddddd", (1.0, 1.0, 1.0))}
+    people["b"].realize = "baked"
+    bundles = {}
+    for name, table in people.items():
+        home = tmp_path / "bundles" / name
+        home.mkdir(parents=True)
+        files = {f"{TIERS['full']}/{path.name}": {"path": path.name, "role": wardrobes.MEMBER_ROLE} for path in table.write(home).values()}
+        (home / "sheet.ron").write_text("()")
+        files[f"{TIERS['full']}/{name}_spritesheet.ron"] = {"path": "sheet.ron", "role": "runtime"}
+        bundles[name] = {"files": files}
+    store = SimpleNamespace(root=tmp_path, bundle=bundles.__getitem__)
+    work = tmp_path / "work"
+    work.mkdir()
+    import ambition_sprite2d_renderer.quality as quality
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(quality, "VARIANTS", ())
+        files = wardrobes._products(store, "wardrobe_x", {"target:a": "a", "target:b": "b"}, work)
+    assert {f"{TIERS['full']}/{name}_parts.ron" for name in ("a", "b", "wardrobe_x")} <= files.keys()
+    assert not any("baked" in path.read_text() for path, *_ in files.values() if path.suffix == ".ron")
