@@ -32,21 +32,24 @@ def painted_frame(size, painter, index, count, density):
     return c.image.resize(tuple(v*density for v in size),Image.Resampling.LANCZOS)
 
 
-def animated_target(name, size, painter, count, ms, *, top=False, trim=True):
-    """Publish the same frame and timing that the source preview uses."""
+def animated_target(name, size, painter, count, ms, *, top=False, trim=True, density=1, texels=None):
+    """Publish the same frame and timing that the source preview uses.
+
+    ``density`` is the samples per unit of the frame. ``texels`` tells the
+    publisher the samples per unit of the room, for its reduced tiers."""
     def render(out_dir, **_):
         Path(out_dir).mkdir(parents=True,exist_ok=True)
-        w,h=size
+        w,h=(n*density for n in size)
         def meta(*_):
-            anchors={'foot':{'x':w/2,'y':h-4.0}}
+            anchors={'foot':{'x':w/2,'y':h-4.0*density}}
             if top: anchors['attachment']={'x':w/2,'y':0.0}
             return {'anchors':anchors,'forward':{'x':0.,'y':-1.},'angle_deg':0.}
         out=build_sheet(target=name,rows=[('idle',count,ms)],
-                        render_fn=lambda row,i,n:painted_frame(size,painter,i,count,1),
-                        frame_size=size,frame_meta_fn=meta,out_dir=Path(out_dir),
+                        render_fn=lambda row,i,n:painted_frame(size,painter,i,count,density),
+                        frame_size=(w,h),frame_meta_fn=meta,out_dir=Path(out_dir),
                         auto_crop=False,trim=trim,row_looping={'idle':True})
         return [out[k] for k in ('canonical','canonical_transparent','spritesheet','yaml','ron','actor','preview')]
-    return {'render':render}
+    return {'render':render, **({'texels_per_unit':texels} if texels else {})}
 
 
 def stream(c, phase):

@@ -79,7 +79,7 @@ def adit_wall(c, _kit):
 
 def chute_wall(c, _kit):
     """The far wall of the chute from the mesa's top."""
-    wall, _ = _beds(c, 80, 144)
+    wall, _ = _beds(c, 80, 64)
     c.tone(wall, -.3)
 
 
@@ -94,7 +94,7 @@ def tunnel_rails(c, _kit):
 PIECES = {
     "frontier_red_mesa_mine": Piece((0, 0, 1872, 928), mine_wall, px=1.0),
     "frontier_red_mesa_adit": Piece((0, 0, 160, 160), adit_wall),
-    "frontier_red_mesa_chute": Piece((0, 0, 80, 144), chute_wall),
+    "frontier_red_mesa_chute": Piece((0, 0, 80, 64), chute_wall),
     "frontier_red_mesa_rails": Piece((0, 0, 512, 24), tunnel_rails),
 }
 TARGETS = targets(PIECES, PAL)

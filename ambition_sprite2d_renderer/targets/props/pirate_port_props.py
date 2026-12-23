@@ -921,10 +921,10 @@ PIECES: Dict[str, Piece] = {
     "port_tavern_bottle_case": Piece((698, 88, 992, 345), tavern_bottle_case),
     "port_tavern_counter": Piece((712, 342, 968, 384), tavern_counter),
     "port_tavern_table": Piece((0, 0, 80, 34), tavern_table),
-    "port_tavern_stool": Piece((0, 0, 20, TAVERN_STOOL_FLOOR), tavern_stool,
+    "port_tavern_stool": Piece.foreground((0, 0, 20, TAVERN_STOOL_FLOOR), tavern_stool, enlarged=1.75,
                              contacts=(("seat", TAVERN_STOOL_SEAT), ("approach", (10, TAVERN_STOOL_FLOOR)))),
-    "port_tavern_meal": Piece((486, 334, 543, 352), tavern_meal),
-    "port_tavern_mug": Piece((0, 0, 16, 16), tavern_mug),
+    "port_tavern_meal": Piece.foreground((486, 334, 543, 352), tavern_meal, enlarged=1.25),
+    "port_tavern_mug": Piece.foreground((0, 0, 16, 16), tavern_mug, enlarged=1.5),
     "port_tavern_chart": Piece((190, 60, 684, 220), lambda c, _: tavern_chart(c)),
     "port_tavern_room": Piece((16, 32, 1008, 384), tavern_room),
     # pirate_port_docks

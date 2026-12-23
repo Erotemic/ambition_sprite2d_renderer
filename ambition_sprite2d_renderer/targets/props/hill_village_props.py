@@ -69,7 +69,7 @@ import numpy as np
 
 from ._botanical_art import wild_parts
 from ._severable_art import draw_layers, layer_anchors
-from ._district_props import Piece, targets
+from ._district_props import INK, Piece, targets
 from ._finish import curve, smooth, solid
 from ._town_kit import box, mix, scale
 from ._workshop import PIECES as WORKSHOP_PIECES
@@ -2029,6 +2029,22 @@ SLATE = (40, 46, 44)
 CHALK = (214, 216, 206)
 
 
+def trade_sign(c, width, height, tag):
+    """A painted signboard in an oak frame. Two iron straps hold it. The room
+    writes the words over its dark field."""
+    _street_beam(c, (0, 3.2), (width, 3.2), 6.4, OAK_LIGHT)
+    c.put(c.mask(box(2, 5, width - 2, height)), scale(OAK, .62))
+    field = c.mask(box(5, 8, width - 5, height - 3))
+    c.put(field, (35, 60, 58))
+    c.tone(field * (c.noise((tag, "paint"), 26, 4, 3) - .5), .16)
+    gold = (196, 156, 84)
+    c.put(c.mask(lambda p: [p.line([(7.5, 10.5), (width - 7.5, 10.5)], .9), p.line([(7.5, height - 5.5), (width - 7.5, height - 5.5)], .9),
+                            p.line([(7.5, 10.5), (7.5, height - 5.5)], .9), p.line([(width - 7.5, 10.5), (width - 7.5, height - 5.5)], .9)]), gold)
+    for x in (13, width - 13):
+        c.put(c.mask(box(x - 2, 0, x + 2, 12)), IRON)
+        c.put(c.mask(lambda p: [p.ellipse(x, 3, .9), p.ellipse(x, 9, .9)]), (150, 154, 150))
+
+
 def chalk_slate(c, width, height, tag):
     """A slate in an oak frame, nailed to the workshop's wall, for a line of
     chalk (the room writes it over it): the old wiping shows as a haze."""
@@ -2047,6 +2063,13 @@ PIECES.update({
     **ADIT_PIECES,
     # The workshop's slates (intro_wake_room), one per width of words.
     **{f"workshop_slate_{w}": _block_piece(w, 32, chalk_slate, f"slate_{w}") for w in (96, 120, 180, 260, 300)},
+})
+
+
+PIECES.update({
+    # intro_hobford: the boards for the smithy's goods and the inn's name
+    "hill_smithy_sign": _block_piece(164, 46, trade_sign, "smithy_sign"),
+    "hill_inn_sign": _block_piece(168, 32, trade_sign, "inn_sign"),
 })
 
 
@@ -2367,32 +2390,113 @@ BUTTRESSES = (1440, 1740, 2040, 2340)
 TERRACE_STAIR = (1120, 1216, VG - 240)
 
 
+def _hedge(c, x, y, r, clip, tag):
+    """A rounded bush: a dark mass, a lit mass and loose leaves."""
+    rng = c.rand("hedge", tag)
+    lobes = [(x + rng.uniform(-r, r), y - rng.uniform(-.1, .45) * r, r * rng.uniform(.42, .66)) for _ in range(7)]
+    for shift, size, colour in ((0, 1.0, (44, 76, 42)), (-.10, .84, (66, 104, 50)), (-.24, .52, (92, 132, 60))):
+        c.put(c.mask(lambda p: [p.ellipse(lx + shift * r, ly + shift * r, lr * size, lr * size * .82) for lx, ly, lr in lobes]) * clip, colour)
+    leaves = [(rng.choice(lobes), rng.uniform(0, math.tau), rng.uniform(.3, 1.02)) for _ in range(int(r * 3))]
+    for colour, half in (((48, 82, 44), 0), ((122, 158, 74), 1)):
+        c.put(c.mask(lambda p: [p.ellipse(lx + math.cos(t) * lr * d, ly + math.sin(t) * lr * d * .8, 1.7, 1.0)
+                                for i, ((lx, ly, lr), t, d) in enumerate(leaves) if i % 2 == half]) * clip, colour)
+
+
 def terrace_bank(c, k):
     """The grass of the bank the upper town is built into, behind the upper
     street (VU), rising east: a field wall along it, bushes, and on the
-    street a lamp and two tubs of flowers."""
+    street a lamp and two tubs of flowers. It is a quiet, dusty green, so the
+    houses and the people in front of it stand out."""
     x0, x1 = TERRACE_X
     rng = c.rand("terrace", "bank")
     ridge = [(x0, VU), (x0 + 120, VU - 46), (1500, VU - 92), (1800, VU - 118), (2100, VU - 160), (x1, VU - 182), (x1, VU)]
-    bank = c.mask(lambda p: p.poly(ridge), blur=0.8)
-    c.put(bank, TURF)
-    c.tone(bank * (c.noise(("terrace", "turf"), 40, 8, 3) - 0.5), 0.22)
-    c.tone(bank * np.clip((c.y - (VU - 180)) / 180, 0, 1), -0.18)
+    rx, ry = [q[0] for q in ridge[:-1]], [q[1] for q in ridge[:-1]]
+
+    def crest(x):
+        return float(np.interp(x, rx, ry))
+
+    bank = c.mask(lambda p: p.poly(ridge))
+    turf = mix(TURF, (150, 164, 128), .30)
+    c.put(bank, turf)
+    # Broad mown swathes follow the slope.
+    for i, tone in enumerate((.10, -.07, .07, -.10)):
+        lo, hi = .14 + i * .22, .25 + i * .22
+        xs = np.linspace(x0, x1, 60)
+        band = [(x, crest(x) + (VU - crest(x)) * lo) for x in xs] + [(x, crest(x) + (VU - crest(x)) * hi) for x in xs[::-1]]
+        c.tone(c.mask(lambda p: p.poly(band)) * bank, tone)
+    blades = [(rng.uniform(x0 + 20, x1), rng.uniform(0, 1)) for _ in range(620)]
+    for colour, pick in ((scale(turf, .80), 0), (scale(turf, 1.17), 1)):
+        c.put(c.mask(lambda p: [p.line([(x, y), (x + d, y - 3.6)], .8) for i, (x, u) in enumerate(blades) if i % 2 == pick
+                                for y in (crest(x) + 4 + (VU - crest(x) - 4) * u,) for d in (-1.2, 1.0)]) * bank, colour)
+    c.put(c.mask(lambda p: p.line(ridge[:-1], 1.8)) * bank, scale(turf, 1.24))
+    # The field wall: laid stones under a row of upright copes.
     wall_line = [(x0 + 80, VU - 30), (1500, VU - 70), (1800, VU - 94), (2100, VU - 132), (x1, VU - 152)]
-    c.put(c.mask(lambda p: p.line(wall_line, 3.2), blur=0.4), STONE_GREY)
-    c.put(c.mask(lambda p: p.line(wall_line, 1.0)), mix(STONE_GREY, (255, 255, 240), 0.4))
-    for _ in range(9):
-        bx = rng.uniform(x0 + 100, x1 - 40)
-        top = np.interp(bx, [px for px, _ in ridge[:-1]], [py for _, py in ridge[:-1]])
-        bush = c.mask(lambda p: [p.ellipse(bx + rng.uniform(-12, 12), top + rng.uniform(0, 14), rng.uniform(8, 16), rng.uniform(6, 10)) for _ in range(4)], blur=1.0)
-        c.put(bush * bank, GORSE)
-        c.tone(bush * bank * np.clip((bx - c.x) / 16, -1, 1), 0.15)
+    wx, wy = [q[0] for q in wall_line], [q[1] for q in wall_line]
+    stone = mix(STONE_GREY, turf, .22)
+    c.put(c.mask(lambda p: p.poly(wall_line + [(x, y + 10) for x, y in wall_line[::-1]])), scale(stone, .58))
+    for row in range(3):
+        x = wx[0] - rng.uniform(0, 6)
+        while x < x1:
+            w = rng.uniform(6, 12) if row else rng.uniform(3.4, 5.4)
+            y = float(np.interp(x + w / 2, wx, wy)) + (-3.4 if not row else -.2 + (row - 1) * 5)
+            h = 4.4 if row else 4.2
+            tilt = (float(np.interp(x + w, wx, wy)) - float(np.interp(x, wx, wy))) / 2
+            quad = [(x + .4, y - tilt), (x + w - .4, y + tilt), (x + w - .5, y + h + tilt), (x + .5, y + h - tilt)]
+            c.put(c.mask(lambda p: p.poly(quad)), scale(stone, rng.uniform(.86, 1.14)))
+            c.put(c.mask(lambda p: p.line(quad[:2], .7)), scale(stone, 1.3))
+            x += w
+    for i in range(9):
+        bx = x0 + 150 + i * (x1 - x0 - 190) / 8 + rng.uniform(-30, 30)
+        _hedge(c, bx, crest(bx) + rng.uniform(4, 12), rng.uniform(13, 21), c.mask(lambda p: p.rect(x0, VU - 260, x1, VU)), i)
     k.ground = VU
     k.lamp(1470, h=58, lit=0.0, tag="terrace_lamp")
     for tx in (1880, 1930):
         tub = c.mask(lambda p: p.poly([(tx - 10, VU - 16), (tx + 10, VU - 16), (tx + 8, VU), (tx - 8, VU)]))
         c.put(tub, BOARD)
+        for hy in (VU - 13, VU - 5):
+            c.put(c.mask(box(tx - 10, hy, tx + 10, hy + 1.6)) * tub, IRON)
         k.flowerbox(tx - 10, tx + 10, VU - 18, (226, 86, 96), f"terrace_tub{tx}")
+
+
+#: The terrace is behind the lower street's houses. Its stone is cooler,
+#: darker and quieter than theirs.
+TERRACE_STONE = (118, 124, 127)
+#: Blind arches in the terrace wall: centre and half width.
+TERRACE_ARCHES = ((1330, 62), (1590, 78), (1890, 78), (2190, 78))
+
+
+def _blind_arch(c, cx, half, wall):
+    """A shallow bay: shaded stone under one ring of dressed blocks."""
+    spring, foot = VU + 40 + half, VG
+    inner = c.mask(lambda p: p.arch(cx - half, spring - half, cx + half, foot))
+    c.put(inner * wall, scale(TERRACE_STONE, .50))
+    bay = scale(TERRACE_STONE, .74)
+    rng = c.rand("terrace", "bay", cx)
+    y, row = foot, 0
+    while y > spring - half:
+        x = cx - half - (15 if row % 2 else 0)
+        while x < cx + half:
+            w = rng.uniform(22, 36)
+            c.put(c.mask(box(x + .6, y - 15.4, x + w - .6, y - .6)) * inner * wall, scale(bay, rng.uniform(.93, 1.05)))
+            x += w
+        y -= 16
+        row += 1
+    # The reveal shades the top of the bay and its sunny side.
+    c.tone(inner * wall * np.clip(1 - (c.y - spring + half) / 70, 0, 1), -.30)
+    c.tone(inner * wall * np.clip(1 - (c.x - cx + half) / 12, 0, 1), -.34)
+    ring = mix(TERRACE_STONE, LIMESTONE, .24)
+    blocks = 13
+    for i in range(blocks):
+        t0, t1 = math.pi * (i + .06) / blocks, math.pi * (i + .94) / blocks
+        r0, r1 = half, half + (15 if i == blocks // 2 else 12)
+        quad = [(cx - math.cos(t) * r, spring - math.sin(t) * r) for r, t in ((r0, t0), (r1, t0), (r1, t1), (r0, t1))]
+        c.put(c.mask(lambda p: p.poly(quad)) * wall, scale(ring, .93 + (i * 7 % 5) * .03))
+        c.put(c.mask(lambda p: p.line(quad[1:3], 1.0)) * wall, scale(ring, 1.18))
+    for side in (-1, 1):
+        for n in range(int((foot - spring) // 18) + 1):
+            x, y0 = cx + side * half, spring + n * 18
+            w = 13 if n % 2 else 9
+            c.put(c.mask(box(min(x, x + side * w), y0 + .6, max(x, x + side * w), min(foot, y0 + 17.4))) * wall, scale(ring, .95 + .06 * (n % 3)))
 
 
 def terrace_wall(sx0, sx1):
@@ -2405,8 +2509,20 @@ def terrace_wall(sx0, sx1):
     def draw(c, k):
         x0, x1 = max(TERRACE_X[0], sx0), sx1
         rng = c.rand("terrace", "wall", sx0)
-        stone=mix(LIMESTONE_WARM,STONE_GREY,.45)
+        stone = TERRACE_STONE
         wall=_street_stone(c,x0,VU+6,x1,VG,stone,("terrace_wall",sx0),course=16,span=33)
+        # The faces keep little contrast between them: this is a backdrop.
+        c.tint(wall, stone, .42)
+        for cx, half in TERRACE_ARCHES:
+            if sx0 <= cx < sx1:
+                _blind_arch(c, cx, half, wall)
+        # Moss at the foot, and a drip course under the coping.
+        rngm = c.rand("terrace", "moss", sx0)
+        moss = [(rngm.uniform(x0, x1), rngm.uniform(3, 15), rngm.uniform(5, 15)) for _ in range(int((x1 - x0) / 9))]
+        c.put(c.mask(lambda p: [p.ellipse(x, VG + 1, w, h) for x, h, w in moss]) * wall, (78, 94, 74), .8)
+        c.put(c.mask(box(x0, VU + 22, x1, VU + 28)), scale(stone, 1.10))
+        c.put(c.mask(box(x0, VU + 22, x1, VU + 23.2)), scale(stone, 1.34))
+        c.put(c.mask(box(x0, VU + 28, x1, VU + 30)), scale(stone, .60))
         if sx0 <= 1560 < sx1:
             spout = (1560, VU + 70)
             c.put(c.mask(box(spout[0] - 6, spout[1], spout[0] + 6, spout[1] + 8)), IRON)
@@ -2429,32 +2545,41 @@ def terrace_wall(sx0, sx1):
         c.put(c.mask(lambda p:[p.line(q,1.2) for q in vines])*wall,(72,83,46))
         for colour,polys in zip(((63,91,50),(83,117,62),(109,139,77)),leaves):
             c.put(c.mask(lambda p:[p.poly(q) for q in polys])*wall,colour)
-        coping=mix(STONE_GREY,LIMESTONE,.48)
+        coping = mix(STONE_GREY, LIMESTONE, .40)
         walk_edge(c,x0-4,x1,VU,coping)
         c.put(c.mask(lambda p:[p.rect(x,VU+2,x+.8,VU+6) for x in np.arange(x0+12,x1,26)]),scale(coping,.63))
         for bx in BUTTRESSES:
             if bx + 24 < sx0 or bx - 24 > sx1:
                 continue
             butt = c.mask(lambda p: p.poly([(bx - 22, VG), (bx - 14, VU + 30), (bx + 14, VU + 30), (bx + 22, VG)]))
-            c.put(butt,mix(LIMESTONE_WARM,STONE_GREY,.30))
+            c.put(butt, scale(stone, 1.06))
             c.put(c.mask(lambda p:p.poly([(bx+5,VU+30),(bx+14,VU+30),(bx+22,VG),(bx+9,VG)]))*butt,scale(stone,.80))
-            c.put(butt * c.mask(lambda p: [p.rect(bx - 24, y, bx + 24, y + 0.7) for y in np.arange(VU + 40, VG, 14)]), scale(STONE_GREY, 0.7), 0.6)
-            c.tone(butt * np.clip((bx - c.x) / 22, -1, 1), 0.22)
+            c.put(butt * c.mask(lambda p: [p.rect(bx - 24, y, bx + 24, y + 0.7) for y in np.arange(VU + 40, VG, 14)]), scale(stone, 0.6), 0.8)
+            c.tone(butt * np.clip((bx - c.x) / 22, -1, 1), 0.20)
             c.put(c.mask(lambda p:[p.rect(bx-24,y+.8,bx+24,y+1.7) for y in np.arange(VU+40,VG,14)])*butt,scale(stone,1.16),.8)
-            c.put(c.mask(lambda p: p.poly([(bx - 16, VU + 30), (bx, VU + 16), (bx + 16, VU + 30)])), STONE_GREY)
+            c.put(c.mask(lambda p: p.poly([(bx - 16, VU + 30), (bx, VU + 16), (bx + 16, VU + 30)])), scale(stone, 1.2))
         if sx0 <= TERRACE_STAIR[0]:
             lx0, lx1, ly = TERRACE_STAIR
             wx = TERRACE_X[0]
             _street_stone(c,wx-2,ly,wx+30,VG,mix(LIMESTONE_WARM,STONE_GREY,.3),"terrace_corbel_post",course=15,span=20)
-            corbel = c.mask(lambda p: p.poly([(lx0, ly + 10), (lx1, ly + 10), (lx1 - 20, ly + 34), (lx0 + 30, ly + 34)]))
-            c.put(corbel, STONE_GREY)
-            c.tone(corbel * np.clip((c.y - ly - 10) / 24, 0, 1), -0.25)
-            walk_edge(c, lx0, lx1, ly, mix(STONE_GREY, LIMESTONE, 0.4))
-            c.put(c.mask(box(lx0, ly + 6, lx1, ly + 10)), scale(STONE_GREY, 0.75))
+            # Three corbel courses carry the landing. Each one steps back.
+            block = mix(STONE_GREY, LIMESTONE, .28)
+            for n, inset in enumerate((6, 18, 32)):
+                y0 = ly + 9 + n * 11
+                _street_stone(c, lx0 + inset, y0, lx1 - inset * .4, y0 + 11, scale(block, .92 - n * .08), ("corbel", n), course=11, span=20)
+                c.put(c.mask(box(lx0 + inset, y0 + 9.4, lx1 - inset * .4, y0 + 11)), scale(block, .46))
+            c.put(c.mask(box(lx0, ly, lx1, ly + 9)), block)
+            c.put(c.mask(lambda p: [p.rect(x, ly + 2, x + .9, ly + 9) for x in range(lx0 + 24, lx1, 24)]), scale(block, .60))
+            c.put(c.mask(box(lx0, ly, lx1, ly + 1.8)), scale(block, 1.28))
+            c.put(c.mask(box(lx0, ly + 7.6, lx1, ly + 9.4)), scale(block, .50))
+            # The steps to the coping: a worn tread on a block with a dark foot.
             for n in range(4):
-                sy = ly - 16 * (n + 1)
-                c.put(c.mask(box(lx1 - 30 + n * 10, sy, lx1 + 10 + n * 10, sy + 16)), mix(STONE_GREY, LIMESTONE, 0.25 + 0.05 * n))
-                c.put(c.mask(box(lx1 - 30 + n * 10, sy, lx1 + 10 + n * 10, sy + 1.4)), mix(LIMESTONE, (255, 250, 230), 0.5))
+                sy, a, b = ly - 16 * (n + 1), lx1 - 30 + n * 10, lx1 + 10 + n * 10
+                c.put(c.mask(box(a, sy, b, sy + 16)), scale(block, .84 + .04 * n))
+                c.put(c.mask(box(a - 2, sy, b, sy + 4)), scale(block, 1.10))
+                c.put(c.mask(box(a - 2, sy, b, sy + 1.3)), scale(block, 1.34))
+                c.put(c.mask(box(a, sy + 4, b, sy + 6)), scale(block, .58))
+                c.put(c.mask(box(a - .4, sy + 4, a + .9, sy + 16)), scale(block, 1.12))
 
     return draw
 
@@ -2897,7 +3022,10 @@ PIECES.update({
     # intro_hobford, the hill room: the terrace wall under the upper street
     # and the bank behind it; the upper street's cottage, guild and tower.
     "hill_village_terrace_bank": Piece((1100, VU - 200, 2400, VU + 2), terrace_bank),
-    **{f"hill_village_terrace_wall_{n}": Piece((x0, VU - 8, x1, VG), terrace_wall(x0, x1))
+    # Each wall runs two units under the next one. A shared edge would show as
+    # a line, because both edges are soft in a reduced tier.
+    **{f"hill_village_terrace_wall_{n}": Piece((x0, VU - 8, x1 + (2 if x1 < 2400 else 0), VG),
+                                               terrace_wall(x0, x1 + (2 if x1 < 2400 else 0)))
        for n, (x0, x1) in enumerate(((1100, 1440), (1440, 1740), (1740, 2040), (2040, 2400)))},
     "hill_village_upper_cottage": Piece((1220, VU - 220, 1460, VU), upper_cottage),
     "hill_roof_satellite_dish": Piece((1373, VU - 198, 1417, VU - 142), satellite_dish),
@@ -2942,12 +3070,25 @@ def wild_grass(c, _, part=None):
     draw_layers(c, wild_parts, part)
 
 
-PIECES = {
-    name: replace(p, draw=_ground_at_the_floor(p.draw, UPPER if p.frame[3] == UPPER else G))
-    for name, p in PIECES.items()
-}
+#: Walls and rooms behind the houses. They have no contour.
+BACKDROPS = {name for name in PIECES if name.startswith((
+    "hill_village_terrace_", "hill_guild_trophy_room", "workshop_rear_wall", "hill_salt_"))}
+#: Art that rooms draw larger than its frame. The factor keeps its samples.
+ENLARGED = {"hill_oil_crate": 1.5, "hill_battery_crate": 1.5, "hill_mill_flour_sack": 1.75,
+            "hill_guild_cloud_jar": 1.5, "hill_guild_tankard": 1.25}
 
-PIECES["hill_wild_grass_tuft"] = Piece((0, 0, 44, 38), wild_grass, px=2, sever_parts=9, sever_anchors=layer_anchors(wild_parts))
+
+def _published(name, p):
+    drawn = _ground_at_the_floor(p.draw, UPPER if p.frame[3] == UPPER else G)
+    if p.sever_parts or p.frames > 1:
+        return replace(p, draw=drawn)
+    return Piece.foreground(p.frame, drawn, enlarged=ENLARGED.get(name, 1), ink=0.0 if name in BACKDROPS else INK,
+                            traits=p.traits, contacts=p.contacts)
+
+
+PIECES = {name: _published(name, p) for name, p in PIECES.items()}
+
+PIECES["hill_wild_grass_tuft"] = Piece((0, 0, 44, 38), wild_grass, px=4, sever_parts=9, sever_anchors=layer_anchors(wild_parts))
 
 TARGETS = targets(PIECES, PAL)
 
