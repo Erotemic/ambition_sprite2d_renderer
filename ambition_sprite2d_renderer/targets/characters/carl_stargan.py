@@ -15,6 +15,7 @@ from PIL import Image, ImageFont
 
 import json
 
+from ...authoring.canvas_detail import cached_frames
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring import shape_rig, strike_axis, swing_effects
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
@@ -598,7 +599,7 @@ def _raw_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Image:
     )
 
 
-@lru_cache(maxsize=None)
+@cached_frames
 def _clip_frames(animation: str, frame_count: int) -> tuple:
     """Every frame of one clip, with its authored swing composited on.
 
