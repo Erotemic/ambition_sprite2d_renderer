@@ -6,7 +6,7 @@ The source modules identify the commits in the Ambition history.
 
 from PIL import Image, ImageDraw
 
-from . import cart, creator, gnu_ton, puppy_slug
+from . import cart, creator, gnu_ton, pirates, puppy_slug, shark
 
 
 def picture(source, size, crop, lab=False):
@@ -109,3 +109,24 @@ EXHIBITS = {
         ),
     ),
 }
+
+
+def crew(left, right):
+    """Keep each portrait in its own half of the frame."""
+    def pair(i, n):
+        canvas = Image.new("RGBA", (256, 128))
+        for x, role in ((0, left), (128, right)):
+            canvas.alpha_composite(pirates.draw_character(role, i, n), (x, 8))
+        return canvas
+
+    return picture(pair, (280, 152), (0, 0, 256, 128))
+
+
+EXHIBITS.update({
+    "museum_shark": (
+        "Burning Flying Shark", 8, 90, (216, 152),
+        picture(shark.fly, (216, 152), (0, 0, 192, 128)),
+    ),
+    "museum_watch": ("The First Watch", 6, 120, (280, 152), crew("pirate_lookout", "pirate_navigator")),
+    "museum_command": ("Chain of Command", 6, 120, (280, 152), crew("pirate_admiral", "pirate_quartermaster")),
+})
