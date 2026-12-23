@@ -28,7 +28,7 @@ from .. import provenance
 if __name__ == "__main__":
     from .. import read_record
     read_record.start(provenance.repo_root(), [provenance.asset_root(), Path(__file__).resolve().parents[2] / ".cache"])
-from . import decor, doors, fixtures, hotel_roles, liquid_hazards, liquid_motion, motes, ornaments, shimmer, side_trim, skins, two_state, water_backdrops
+from . import decor, doors, first_morning, fixtures, hotel_roles, liquid_hazards, liquid_motion, motes, ornaments, shimmer, side_trim, skins, two_state, water_backdrops
 
 #: Each skin's art for the structural roles, by (skin, role).
 ROLE_PAINTERS = {**ornaments.PAINTERS, **hotel_roles.PAINTERS, **side_trim.PAINTERS}
@@ -39,6 +39,10 @@ Job = tuple[str, str, Callable, Callable[[], Image.Image]]
 
 _WATER = ("water_clear", "water_murky", "water_surface", "blink_soft", "blink_hard", "blink_edge")
 _HAZARDS = ("hazard_fill", "hazard_edge")
+
+
+# A partial skin publishes only its painted surfaces.
+PARTIAL_SKINS = {"museum_first_morning": {"fill": first_morning.fill, "oneway": first_morning.oneway}}
 
 
 def _skin_part(skin: skins.Skin, part: str) -> Job:
@@ -60,6 +64,8 @@ def jobs(names: list[str]) -> list[Job]:
     def keyed(table) -> list[str]:
         return [key for key in table if wanted is None or key in wanted]
 
+    for key in keyed(PARTIAL_SKINS):
+        out += [(key, part, paint, paint) for part, paint in PARTIAL_SKINS[key].items()]
     out += [(key, "motes", motes.strip, lambda key=key: motes.strip(key)) for key in keyed(motes.MOTES)]
     out += [(key, "shadow", motes.shadow, lambda key=key: motes.shadow(key)) for key in keyed(motes.SHADOWS)]
     for key in keyed(decor.DECOR):
@@ -109,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     known = {skin.key: skin for skin in skins.SKINS}
-    valid = known.keys() | doors.DOORS.keys() | {"liquid"} | liquid_hazards.THEMED_PAINTERS.keys() if args.command == "draw" else known.keys()
+    valid = known.keys() | PARTIAL_SKINS.keys() | doors.DOORS.keys() | {"liquid"} | liquid_hazards.THEMED_PAINTERS.keys() if args.command == "draw" else known.keys()
     unknown = [name for name in args.skins if name not in valid]
     if unknown:
         raise SystemExit(f"no product named {unknown}; available products are {sorted(valid)}")
