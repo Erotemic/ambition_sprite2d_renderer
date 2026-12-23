@@ -29,6 +29,7 @@ from . import _fantasy_gear as _fantasy
 from . import _authority_leadership as _leadership
 from . import _authority_gear as _authority
 from . import _quine_gear as _quine
+from . import _twin_primes_gear as _twin_primes
 
 Point = Tuple[float, float]
 
@@ -376,6 +377,7 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     **_leadership.GEAR,
     **_authority.GEAR,
     **_quine.GEAR,
+    **_twin_primes.GEAR,
     "wizard_hat": wizard_hat,
     "chef_toque": chef_toque,
     "apron_spoon": apron_spoon,

@@ -1,0 +1,59 @@
+schema: ambition-chargen-v1
+name: Perry Prime
+base: slim_male
+seed: 8675309
+family: crew_tailored
+body:
+  height_cm: 178
+  age: 0.32
+  head: 0.166
+  shoulders: 1.04
+  limb_definition: 1.1
+  rest_hand_style: graceful
+  open_hand_roll: natural
+face:
+  construction: smooth
+  surface_model: calibrated_v2
+  expression_profile: cartoon
+  nose_ink_weight: 1.4
+  mouth_ink_weight: 1.7
+  mouth_acting: 1.5
+  brow_acting: 1.3
+  contour_detail: 0.8
+  eye_shape: almond
+  eye_size: 0.9
+  brow: angled
+  brow_weight: 1.8
+  nose: straight
+  nose_size: 1.05
+  mouth: smirk
+  lips: 0.7
+  jaw: square
+  head_width: 0.9
+  chin: 1.1
+  cheekbones: 0.8
+hair:
+  style: pompadour
+  facial: none
+palette:
+  skin: '#c68b63'
+  hair: '#26201c'
+outfit:
+  top: 'shirt'
+  sleeves: 'long'
+  neckline: 'collar'
+  top_color: '#f4f1ea'
+  outer: 'jacket'
+  outer_open: true
+  outer_length: 'hip'
+  outer_color: '#1f8f8a'
+  bottom: 'trousers'
+  bottom_color: '#24222c'
+  shoes: 'shoes'
+  hat: 'none'
+  accessories: [belt]
+game:
+  character_id: npc_twin_perry_prime
+  description: The guitarist of The Twin Primes. Identical to his brother Terry, less two centimetres. Plays in room 8675309 of the hotel.
+  extra_rows: [band_guitar]
+  gear: [skinny_tie, twin_guitar]
