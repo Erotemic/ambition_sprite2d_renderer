@@ -40,7 +40,8 @@ TARGET_NAME = "bossofthegame_boss"
 #: The rows whose lowest part is on the floor in each frame. His fall is one:
 #: without this he sank into the stage.
 PLANTED = ("getup", *(f"stage_{row}" for row in (
-    "shred", "slide_tell", "knee_slide", "type_rage", "amp_smash", "stagger_fall", "sit_slump", "sit_talk", "sit_rise")))
+    "shred", "slide_tell", "knee_slide", "type_rage", "amp_smash", "stagger_fall", "sit_slump", "sit_talk", "sit_rise",
+    "leap_ready", "leap_land")))
 _FIGHTER = _Director("director_boss", planted_rows=PLANTED)
 
 #: Each boss slot and the Director's clip that plays it. He counts the band
@@ -76,6 +77,11 @@ BOSS_ROWS = (
     ("sit_slump", "stage_sit_slump"),
     ("sit_talk", "stage_sit_talk"),
     ("sit_rise", "stage_sit_rise"),
+    # His leap off the stage, and any jump or fall of his own.
+    ("jump_squat", "stage_leap_ready"),
+    ("jump", "stage_leap"),
+    ("fall", "stage_leap_fall"),
+    ("land_hard", "stage_leap_land"),
 )
 _CLIP_OF = dict(BOSS_ROWS)
 
