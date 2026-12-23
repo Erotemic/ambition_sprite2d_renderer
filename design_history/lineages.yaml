@@ -2583,3 +2583,17 @@ lineages:
         id: marshal_gallus
         label: "Rocq: the duster and the poncho"
         note: "Redrawn from Jon's second character sheet (2026-11-21): a stout man with a rooster's head in a riveted duster and red poncho, a brown hat with the comb out of its back, a plated machine arm. Current design."
+  peyote_lean:
+    character_id: npc_peyote_lean
+    ids: [peyote_lean, peyote_lean_v1]
+    paths: ['peyote_lean']
+    summary: "the outlaw who rides with Marshal Gallus: from a generated townsperson in western gear to the coyote of the character sheet"
+    eras:
+      - commit: "970f1dc"
+        id: peyote_lean_v1
+        label: "First draft: a generated resident"
+        note: "A chargen townsperson with a dog's head, a cowboy hat, a basket muzzle, a red poncho and a brown coat. Kept renderable as `peyote_lean_v1`."
+      - commit: "c0e8210"
+        id: peyote_lean
+        label: "The paper doll from the character sheet"
+        note: "Traced from Jon's sheet: a very tall, narrow coyote with his ears through a wide brim, a caged snout, a fringed cape over a tattered duster, and cloth that follows late. Current design."

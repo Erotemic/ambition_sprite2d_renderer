@@ -685,6 +685,22 @@ variants:
       name: marshal_gallus
     reference:
       commit: 015613c
+  peyote_lean.peyote_lean_v1:
+    lineage: peyote_lean
+    label: 'First draft: a generated resident'
+    source:
+      kind: target
+      name: peyote_lean_v1
+    reference:
+      commit: 970f1dc
+  peyote_lean.peyote_lean:
+    lineage: peyote_lean
+    label: 'The paper doll from the character sheet'
+    source:
+      kind: target
+      name: peyote_lean
+    reference:
+      commit: 'c0e8210'
   alice.toon_placeholder:
     lineage: alice
     label: Early toon placeholder, normalized
