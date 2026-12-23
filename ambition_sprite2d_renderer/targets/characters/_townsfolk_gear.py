@@ -330,6 +330,26 @@ def mayoral_chain(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     return [Part('mayoral_chain','torso',35.0,pt.els,'Mayoral chain of office')] if pt.els else []
 
 
+def sheriff_star(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
+    """A six-point star on the near breast of the coat, a ball on each point."""
+    fig = ctx.fig
+    if ctx.view.c <= 0.05:
+        return []
+    pt = ctx.new()
+    x, y, z = outer_shell(ctx).point(26.0, fig.y_sh + 0.24 * fig.T, 1.2 * fig.k)
+    r = 0.085 * fig.T
+
+    def at(angle: float, length: float) -> Point:
+        return ctx.p((x + length * math.cos(angle), y + length * math.sin(angle), z))
+
+    turns = [-math.pi / 2 + i * math.pi / 6 for i in range(12)]
+    pt.region([[at(a, r if i % 2 == 0 else 0.5 * r) for i, a in enumerate(turns)]], "#e2b64e", outline=FINE)
+    for a in turns[::2]:
+        pt.region([_circle(*at(a, r), 0.2 * r)], "#f2d27e", outline=FINE * 0.6)
+    pt.flat([_circle(*at(0.0, 0.0), 0.3 * r)], "#a5752c")
+    return [Part("sheriff_star", "torso", 35.0, pt.els, "Sheriff's star")]
+
+
 def band_guitar(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
     return guitar_parts(ctx)
 
@@ -346,6 +366,7 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "band_sticks": sticks_parts,
     "band_triangle": triangle_parts,
     "mayoral_chain": mayoral_chain,
+    "sheriff_star": sheriff_star,
     "workshop_wrench": workshop_wrench,
     "calculator": calculator,
     "authority_diagnostic_scanner": authority_diagnostic_scanner,
