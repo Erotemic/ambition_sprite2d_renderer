@@ -1752,7 +1752,18 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
             _audit_part_first(source.target, source.rows, book, padded, padded_clip)
         return book
 
-    logical = record(1, accepted)
+    from .part_flipbook import PLACEMENT_CONTINUOUS, measured_only
+    from .texel_density import catalog_height, part_density
+    # The parts are drawn again when the body needs a higher density. The art of
+    # one frame tells it before the recording: a wrong answer costs time only.
+    height = catalog_height(source.target)
+    drawn = source.render_fn(first_row, 0, first_count).convert("RGBA").getchannel("A").getbbox() if height else None
+    token = measured_only.set(bool(drawn) and part_density((drawn[3] - drawn[1]) * density, height) > 1)
+    try:
+        logical = record(1, accepted)
+        measured = measured_only.get() and logical.placement == PLACEMENT_CONTINUOUS
+    finally:
+        measured_only.reset(token)
     painted = {index: _pad_rgba_frame(source.render_fn(first_row, index, first_count).convert("RGBA"), frame_padding)
                for index in painted_indices}
 
@@ -1782,8 +1793,8 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
         height = catalog_height(source.target)
         pixels = body_height(metrics) * density
         if not height or not pixels:
-            return logical
-        return size_parts(logical, pixels, height, lambda detail: record(detail, None))
+            return record(1, None) if measured else logical
+        return size_parts(logical, pixels, height, lambda detail: record(detail, None), again=measured)
 
     return finish
 

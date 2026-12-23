@@ -5,8 +5,8 @@ own rig: the parts of the costume are pinned to his bones
 (``data/characters/player_robot_v3_svg/player-robot-v3-costumes.svg``, one
 group for each part in each view), and the shell can have other paint. So each
 row, each view and each effect of the robot is the robot's, and the costume
-moves with him. The products are renamed to the look, as a recoloured look's
-are (``recolored_looks``).
+moves with him. The products are renamed to the look. A look that is only
+other colours needs no art: its catalog row names a ``color_shift``.
 
 A new costume is its groups in the SVG (``data-costume``) and a row of
 ``COSTUMES``. The game then needs a catalog row for the look (``form_of``) and
@@ -30,7 +30,15 @@ from PIL import Image
 from ...authoring.rigdoc import RigDocument
 from ...authoring.svg_parts import INK_NS
 from . import player_robot_v3
-from .recolored_looks import TEXT_SUFFIXES, renamed
+
+TEXT_SUFFIXES = {".ron", ".yaml", ".yml", ".json", ".txt"}
+
+
+def renamed(text: str, base: str, look: str) -> str:
+    """``text`` (a file name or a product's text) with the base target's name
+    replaced by the look's."""
+    return re.sub(rf"\b{re.escape(base)}(?=[_.\"'/]|$)", look, text)
+
 
 COSTUME_SVG = (
     Path(__file__).resolve().parents[2]

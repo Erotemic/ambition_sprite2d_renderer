@@ -105,15 +105,17 @@ def panel_side(coverage: float, detail: float, source_side: int) -> int:
     return min(source_side, math.ceil(REFERENCE_WIDTH * coverage * detail))
 
 
-def size_parts(logical, pixels, height, render):
-    """Size the textures after measurement. Keep the original track geometry."""
+def size_parts(logical, pixels, height, render, again=False):
+    """Size the textures after measurement. Keep the original track geometry.
+
+    With ``again``, ``logical`` was only measured: draw it also at detail 1."""
     from . import rigdoc
     from .part_flipbook import PLACEMENT_CONTINUOUS, changed_tracks, track_geometry
 
     pixels, height = shared_body.get() or (pixels, height)
     detail = part_density(pixels, height)
     book = logical
-    if detail > 1 and logical.placement == PLACEMENT_CONTINUOUS:
+    if (detail > 1 or again) and logical.placement == PLACEMENT_CONTINUOUS:
         # Limit the extra working canvas to the standard rig supersampling.
         token = rigdoc.part_supersample.set(min(detail, 4))
         try:
