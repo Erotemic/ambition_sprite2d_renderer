@@ -57,22 +57,22 @@ outfit:
   top_fit: regular
   sleeves: rolled
   neckline: collar
-  top_color: '#d7d1b8'
+  top_color: '#ecdcb6'
   tucked: true
   outer: coat
   outer_cut: workwear
   outer_length: knee
-  outer_color: '#ac8e62'
+  outer_color: '#bb8c4f'
   outer_open: true
   outer_flare: 0.22
   bottom: trousers
-  bottom_color: '#3d4140'
+  bottom_color: '#45444a'
   shoes: boots
   shoe_style: chunky
   fit: baggy
   gloves: fingerless
   glove_color: '#3a2a22'
-  shoe_color: '#4a382d'
+  shoe_color: '#64412e'
   hat: none
   accessories: [belt]
   accent_color: '#a8322d'

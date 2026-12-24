@@ -26,6 +26,12 @@ TAIL_ROOT = {"front": (180, 77), "front_3q": (160, 89), "side": (160, 88),
              "back_3q": (190, 86), "back": (185, 86)}
 
 
+def left_side(view) -> str:
+    """The rig side (near or far) of her left arm: she faces the view's right,
+    so her left is the far side, and the near side on her mirrored figure."""
+    return "near" if view.mirrored else "far"
+
+
 @lru_cache(maxsize=32)
 def _source(look, view, mirrored):
     root = ET.fromstring(art.svg_document(art.draw_head(look, view, prefix="local", mirrored_figure=mirrored)))

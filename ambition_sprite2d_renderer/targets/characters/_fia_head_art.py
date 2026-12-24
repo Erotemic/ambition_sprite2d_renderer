@@ -8,6 +8,7 @@ separate so a later compositor can attach the head and ponytail independently.
 from __future__ import annotations
 
 import argparse
+import math
 from dataclasses import dataclass, replace
 from html import escape
 from pathlib import Path
@@ -26,12 +27,12 @@ class Palette:
     blush: str = '#cf8664'
     mouth: str = '#874839'
     lip: str = '#c4785d'
-    hair: str = '#4a2b20'
+    hair: str = '#54301f'
     hair_dark: str = '#2e1b18'
-    hair_mid: str = '#633a28'
+    hair_mid: str = '#6b3f2a'
     hair_light: str = '#855139'
-    lock: str = '#4a2b20'
-    lock_shade: str = '#633a28'
+    lock: str = '#54301f'
+    lock_shade: str = '#6b3f2a'
     cloth: str = '#a63d35'
     cloth_dark: str = '#702820'
     cloth_light: str = '#c75a47'
@@ -200,55 +201,226 @@ def ear(d: Drawing, p: Palette, outer: str, inner: str, fold: str) -> None:
     d.path(fold, stroke=p.deep, width=1.6)
 
 
-def void_ponytail(d: Drawing, p: Palette, view: str) -> None:
-    """One bound hair mass, five swept locks. Coordinates relative to the
-    existing ponytail root; the motion rig never needs a new attachment."""
-    roots = {'front': (180,77), 'front_3q': (160,89), 'side': (160,88),
-             'back_3q': (190,86), 'back': (185,86)}
-    x,y=roots[view]
-    wide = 0.84 if view in ('front','back') else 1.0
-    # Descent is a true visual variant, not a new skeleton. Lengthen the
-    # fan around its root while keeping the same attachment.
-    length = 1.30 if p.descent else 1.0
-    d.layer('ponytail')
-    d.group(f'translate({x} {y}) scale({wide*length} {length})')
-    locks = (
-      ('M10 10 C-13 4 -31 -21 -64 -43 C-91 -61 -117 -49 -148 -57 C-116 -66 -116 -95 -77 -96 C-36 -96 -5 -56 10 10 Z',
-       'M-145 -57 C-112 -78 -96 -90 -74 -87 C-37 -83 -15 -44 -2 -11 C-33 -54 -65 -76 -97 -67 Q-125 -55 -145 -57 Z'),
-      ('M10 6 C-10 -25 -15 -69 -39 -90 C-49 -100 -65 -103 -81 -108 C-42 -120 -12 -108 9 -86 C29 -61 21 -18 10 6 Z',
-       'M-75 -109 C-44 -116 -19 -99 -6 -81 C14 -48 10 -26 9 -13 C3 -48 -18 -98 -75 -109 Z'),
-      ('M9 9 C-14 -8 -42 -44 -80 -36 C-116 -29 -135 -5 -158 -12 C-127 -15 -124 -54 -91 -65 C-41 -80 -6 -39 9 9 Z',
-       'M-155 -12 C-130 -30 -123 -48 -90 -55 C-54 -63 -27 -36 -15 -15 C-58 -48 -83 -49 -115 -31 Q-135 -15 -155 -12 Z'),
-      ('M7 15 C-16 3 -45 -15 -69 2 C-91 20 -103 45 -136 49 C-113 36 -117 10 -97 -9 C-61 -45 -17 -30 7 15 Z',
-       'M-132 47 C-109 23 -103 3 -82 -9 C-46 -31 -16 -10 -4 5 C-38 -18 -63 -5 -89 14 Q-113 42 -132 47 Z'),
-      ('M14 9 C4 0 -10 -11 -32 2 C-52 14 -57 41 -82 62 C-70 37 -88 22 -69 -2 C-47 -29 -5 -24 14 9 Z',
-       'M-79 57 C-70 28 -60 9 -38 -2 C-18 -11 -3 -4 6 8 C-15 -5 -38 9 -48 27 Q-64 51 -79 57 Z'),
-    )
-    for n,(outer,highlight) in enumerate(locks):
-        shape(d,outer,p.hair if n%2==0 else p.hair_dark,'#eeeeee',2.25)
-        d.path(highlight, '#ffffff' if n in (1,2) or p.descent else '#666666')
-    # A long returning lock on Descent, connected to the same root.
+#: Her ponytail, per view, back to front, traced from the character sheets.
+#: Each clump is its tone and its outline: from the tie along the upper edge to
+#: the tip (marked "t"), and back along the lower edge; "c" marks any other corner.
+MANE = {
+    'front_3q': (
+        ('dark', ((118, 95.3), (86.8, 119.8), (66.8, 160.1), (61.2, 188.1), (78, 211.1, 't'), (82.8, 188.1), (96, 167.1), (120, 149.6))),
+        ('hair', ((120, 90), (86.8, 121.5), (60.4, 160.1), (29.2, 174.1), (18.8, 196.8), (25.2, 221.3), (47.2, 239.1, 't'), (37.2, 217.8), (42.8, 196.8), (62, 179.3), (84.4, 156.6), (120, 128.6))),
+        ('hair', ((142, 82.3), (96, 85.2), (58, 92.8), (35.6, 113.8), (29.2, 137.3), (26.8, 148.1), (14.8, 156.6), (0.8, 150.2, 't'), (11.6, 162.8), (30, 162.8), (50.8, 154.8), (74, 135.6), (98, 119.8), (138, 104))),
+        ('hair', ((154.8, 81.7), (130.8, 60.4), (98.8, 55.9), (62, 61.9), (35.6, 78.8), (20.4, 101.2), (18.8, 124.7, 't'), (28.4, 106.2), (45.2, 95), (66, 91.5), (98, 92.2), (144, 95.3))),
+        ('hair', ((170, 79.5), (173.2, 58.1), (158.8, 39.4), (134.8, 29.6), (106, 26.6), (79.6, 34.1), (63.6, 45.4), (55.6, 55.9, 't'), (78, 46.1), (100.4, 46.9), (122.8, 58.1), (150, 81.7))),
+        ('hair', ((185.2, 77.8), (191.6, 61.9), (187.6, 47.6), (174, 37.1), (156.4, 29.6), (135.6, 28.1, 't'), (151.6, 37.9), (160.4, 52.1), (161.2, 66.8), (160.4, 79.5))),
+    ),
+    'side': (
+        ('dark', ((132.1, 120.7), (106.9, 148.8), (100.5, 167.5), (118.3, 181.2, 't'), (124, 165), (132.9, 145.2))),
+        ('dark', ((130.1, 112.8), (93.1, 145.2), (70.4, 175.8), (59, 194.9), (79.3, 217.9, 't'), (93.1, 195.6), (98.8, 170.4), (130.1, 134.4))),
+        ('hair', ((132.1, 103.8), (89.5, 125.4), (59, 145.9), (39.6, 168.6), (26.6, 192), (28.2, 217.2), (55.4, 242.4, 't'), (48.5, 222.6), (53.4, 202.8), (72, 181.2), (96.4, 157.8), (130.1, 125.4))),
+        ('hair', ((142.3, 89.4), (96.4, 91.9), (59, 97), (31.4, 116.4), (12.8, 141.6), (9.5, 163.9), (22.9, 188, 't'), (26.6, 169.7), (40.4, 153.1), (63.1, 143.4), (96.4, 125.4), (138.2, 111))),
+        ('hair', ((150.4, 87.6), (124.8, 68.8), (94.8, 62.1), (71.2, 64.6), (42.8, 76.8), (20.9, 94.8), (9.9, 116.4), (12.3, 129.7, 't'), (23.3, 110.6), (42.8, 99.8), (63.1, 96.2), (96.4, 97), (142.3, 100.2))),
+        ('hair', ((162.6, 85.8), (157.3, 62.5), (135.4, 39.6), (107.8, 32.6), (85.4, 36.3), (63.1, 48), (45.6, 65.8, 't'), (67.2, 56.3), (89.9, 56.3), (109.8, 63.8), (140.2, 85.8))),
+        ('hair', ((174.3, 76.8), (172.7, 55.4), (158.9, 39.6), (143.5, 32.2), (126.8, 30.9, 't'), (142.7, 39.6), (153.2, 57.1), (155.7, 82.2))),
+    ),
+    'front': (
+        ('dark', ((168, 96), (124, 84), (90, 98), (70, 130), (66, 156), (48, 172, 't'), (82, 178), (106, 158), (126, 130), (172, 114))),
+        ('hair', ((176, 94), (146, 48), (110, 38), (76, 54), (52, 88), (42, 124, 't'), (68, 98), (96, 90), (132, 98), (172, 110))),
+        ('hair', ((204, 90), (228, 44), (248, 52), (258, 76), (256, 106, 't'), (242, 86), (230, 88), (206, 104))),
+        ('hair', ((198, 92), (204, 44), (184, 10), (146, -4), (106, 2), (74, 22), (54, 52, 't'), (92, 38), (126, 40), (156, 58), (174, 94))),
+        ('hair', ((208, 92), (228, 52), (216, 20), (188, 2), (158, -6, 't'), (184, 20), (194, 52), (190, 92))),
+    ),
+    'back_3q': (
+        ('dark', ((201.5, 88.7), (143, 112.2), (107.7, 141.6), (103.7, 165.1), (127.9, 190.9, 't'), (130.9, 169), (153.1, 143.5), (199.9, 106.3))),
+        ('hair', ((197.4, 84.8), (137.9, 104.4), (87.5, 121.2), (61.3, 137.7), (44.2, 164.3), (52.3, 201.5, 't'), (63.4, 181.5), (86.5, 167), (110.7, 155.3), (152.1, 125.9), (199.9, 100.5))),
+        ('hair', ((201.5, 82.9), (178.3, 59.4), (148, 50), (119.8, 53.5), (87.5, 72.7), (65.4, 89.1), (18, 96.9, 't'), (35.1, 115), (58.3, 126.7), (81.5, 126.7), (124.3, 116.1), (197.4, 96.6))),
+        ('hair', ((220.1, 84.8), (221.6, 63.3), (214.6, 41.4), (193.4, 26.5), (155.1, 21, 't'), (182.3, 33.5), (199.4, 52.3), (205.5, 84.8))),
+        ('hair', ((212.5, 86.8), (210.5, 54.7), (190.4, 30.4), (157.1, 21.8), (125.9, 21.8), (91.6, 32), (67.4, 49.2), (52.3, 65.6, 't'), (87.5, 56.2), (122.8, 54.7), (158.1, 53.9), (188.3, 65.6), (201.5, 88.7))),
+    ),
+    'back': (
+        ('dark', ((188, 96), (214, 46), (248, 38), (268, 62), (272, 104, 't'), (252, 80), (234, 84), (204, 110))),
+        ('dark', ((188.2, 86.7), (139.1, 110.2), (109.5, 139.6), (106.1, 163.1), (126.4, 188.9, 't'), (128.9, 167), (147.6, 141.5), (186.9, 104.3))),
+        ('hair', ((184.8, 82.8), (134.9, 102.4), (92.5, 119.2), (70.5, 135.7), (56.1, 162.3), (62.9, 199.5, 't'), (72.2, 179.5), (91.7, 165), (112, 153.3), (146.7, 123.9), (186.9, 98.5))),
+        ('hair', ((188.2, 80.9), (168.7, 57.4), (143.3, 48), (119.6, 51.5), (92.5, 70.7), (73.9, 87.1), (34.1, 94.9, 't'), (48.5, 113), (68, 124.7), (87.5, 124.7), (123.4, 114.1), (184.8, 94.6))),
+        ('hair', ((203.9, 82.8), (205.2, 61.3), (199.2, 39.4), (181.4, 24.5), (149.3, 19, 't'), (172.1, 31.5), (186.5, 50.3), (191.6, 82.8))),
+        ('hair', ((197.5, 84.8), (195.8, 52.7), (178.9, 28.4), (151, 19.8), (124.7, 19.8), (95.9, 30), (75.6, 47.2), (62.9, 63.6, 't'), (92.5, 54.2), (122.2, 52.7), (151.8, 51.9), (177.2, 63.6), (188.2, 86.7))),
+    ),
+}
+
+#: The long hair that streams behind the mane in Descent.
+DESCENT_MANE = {
+    view: tuple((tone, tuple((x+dx,*rest) for x,*rest in points)) for tone,points in (
+        ('dark', ((154,116),(116,144),(96,184),(66,204),(44,240),(4,250,'t'),(44,262),(82,232),(112,204),(142,160))),
+        ('hair', ((152,104),(100,106),(60,132),(20,126),(-14,146),(-52,138,'t'),(-22,164),(12,156),(50,164),(100,142),(152,126)))))
+    for view,dx in (('front_3q',0),('side',-4),('front',12),('back_3q',34),('back',20))
+}
+
+#: The loose locks that frame her face, under the wrap and over the ear's edge.
+SIDE_LOCKS = {
+    'front_3q': (((174,140),(162,166),(168,190),(186,208),19), ((250,136),(264,160),(264,182),(252,206),13)),
+    'front': (((138,142),(122,170),(128,196),(144,216),17), ((232,142),(248,170),(242,196),(226,216),17)),
+    'side': (((182,140),(168,166),(174,190),(194,208),19),),
+}
+
+
+def cubic(a, b, c, e, t: float) -> tuple[float,float]:
+    s=1-t
+    return tuple(s*s*s*a[k]+3*s*s*t*b[k]+3*s*t*t*c[k]+t*t*t*e[k] for k in (0,1))
+
+
+def tapered(a, b, c, e, width: float, *, start: float = 0., end: float = 1., low: float = -1., high: float = 1., samples: int = 14) -> str:
+    """The outline of a lock along a cubic: full near its root third, drawn out
+    to a point at its tip. ``low`` and ``high`` (-1 to 1 across the lock) and
+    ``start`` and ``end`` along it cut a highlight out of the same shape."""
+    left, right = [], []
+    for i in range(samples+1):
+        u=i/samples; t=start+(end-start)*u; s=1-t
+        x,y=cubic(a,b,c,e,t)
+        dx=3*s*s*(b[0]-a[0])+6*s*t*(c[0]-b[0])+3*t*t*(e[0]-c[0])
+        dy=3*s*s*(b[1]-a[1])+6*s*t*(c[1]-b[1])+3*t*t*(e[1]-c[1])
+        n=math.hypot(dx,dy) or 1.
+        half=width/2*min(1.,.50+1.3*t)*(1-t**2.2)
+        lo,hi=low,high
+        if (start,end)!=(0.,1.):
+            # A highlight closes to a point at both of its ends.
+            mid,open_=(low+high)/2,math.sin(math.pi*u)
+            lo,hi=mid+(low-mid)*open_,mid+(high-mid)*open_
+        left.append((x-dy/n*half*lo,y+dx/n*half*lo)); right.append((x-dy/n*half*hi,y+dx/n*half*hi))
+    pts=left+right[::-1]
+    return 'M'+' L'.join(f'{x:.1f} {y:.1f}' for x,y in pts)+' Z'
+
+
+def smooth(points, closed: bool = True, steps: int = 8) -> list[tuple[float,float]]:
+    """Points along a Catmull-Rom curve; it has a corner at a marked point."""
+    n=len(points); out=[]
+    for i in range(n if closed else n-1):
+        p0,p1,p2,p3=(points[(i+k)%n if closed else max(0,min(n-1,i+k))] for k in (-1,0,1,2))
+        if len(p1)>2: p0=p1
+        if len(p2)>2: p3=p2
+        for j in range(steps):
+            t=j/steps; t2,t3=t*t,t*t*t
+            out.append(tuple(.5*(2*p1[k]+(p2[k]-p0[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2
+                                 +(3*p1[k]-p0[k]-3*p2[k]+p3[k])*t3) for k in (0,1)))
+    if not closed: out.append(points[-1][:2])
+    return out
+
+
+def polyline(points, closed: bool = True) -> str:
+    return 'M'+' L'.join(f'{x:.1f} {y:.1f}' for x,y in points)+(' Z' if closed else '')
+
+
+def even(points, n: int = 24) -> list[tuple[float,float]]:
+    """``n`` + 1 points at equal distances along a polyline."""
+    run=[0.]
+    for a,b in zip(points,points[1:]): run.append(run[-1]+math.dist(a,b))
+    out=[]; i=0
+    for k in range(n+1):
+        goal=run[-1]*k/n
+        while i<len(run)-2 and run[i+1]<goal: i+=1
+        t=(goal-run[i])/((run[i+1]-run[i]) or 1.)
+        a,b=points[i],points[i+1]
+        out.append((a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))
+    return out
+
+
+class Clump:
+    """One clump of hair. ``at(t, f)`` is a point ``t`` of the way from the tie
+    to the tip and ``f`` of the way from the upper edge to the lower, so light,
+    shade and strands all follow the way the hair runs."""
+    def __init__(self, tone: str, points) -> None:
+        self.tone=tone
+        tip=next(i for i,q in enumerate(points) if len(q)>2)
+        self.outline=polyline(smooth(points))
+        self.upper=even(smooth(points[:tip+1],closed=False))
+        self.lower=even(smooth(points[tip:],closed=False)[::-1])
+
+    def at(self, t: float, f: float) -> tuple[float,float]:
+        i=min(23,int(t*24)); u=t*24-i
+        a,b=(tuple(e[i][k]+(e[i+1][k]-e[i][k])*u for k in (0,1)) for e in (self.upper,self.lower))
+        return a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f
+
+    def band(self, t0: float, t1: float, f: float, width: float, n: int = 14) -> str:
+        """A streak along the hair, drawn out to a point at both ends."""
+        ts=[t0+(t1-t0)*i/n for i in range(n+1)]
+        half=[width/2*math.sin(math.pi*i/n)**.7 if 0<i<n else 0. for i in range(n+1)]
+        return polyline([self.at(t,f-h) for t,h in zip(ts,half)]+[self.at(t,f+h) for t,h in zip(ts,half)][::-1])
+
+    def under(self, f: float, n: int = 16) -> str:
+        """The underside: from ``f`` across to the lower edge, thinning to the tip."""
+        ts=[i/n for i in range(n+1)]
+        return polyline([self.at(t,f+(1-f)*.25*(1-math.sin(math.pi*min(1.,t*1.2+.1)))) for t in ts]+[self.at(t,1.) for t in ts][::-1])
+
+
+def draw_clump(d: Drawing, p: Palette, clump: Clump, index: int) -> None:
+    back=clump.tone=='dark'
+    shape(d,clump.outline,p.hair_dark if back else p.hair,hair_ink(p),2.1)
     if p.descent:
-        shape(d,'M7 8 C-17 -6 -44 14 -44 39 C-47 62 -62 86 -95 91 C-75 72 -77 43 -62 18 C-43 -11 -14 -19 7 8 Z','#090909','#ffffff',2.3)
-        d.path('M-92 89 C-69 62 -66 43 -52 24 C-33 0 -10 -8 3 6 C-20 2 -42 26 -50 47 Q-60 82 -92 89 Z','#ffffff')
-    d.end(); d.end()
-
-
-def ponytail_3q(d: Drawing, p: Palette) -> None:
-    if p.void:
-        void_ponytail(d,p,'front_3q')
+        # The light has taken the hair; the black is left between its strands.
+        if not back:
+            d.path(clump.outline,p.hair_light,p.hair,2.1)
+            d.path(clump.under(.60),p.hair)
+            d.path(clump.band(.12,.88,.30,.10),p.hair)
+        else:
+            d.path(clump.band(.10,.94,.30,.34),p.hair_light)
         return
+    if p.void:
+        # Black hair with two white cuts in it, and faint lines along the rest.
+        if not back:
+            cut=index%3==1
+            d.path(clump.band(.14 if cut else .30,.90,.24,.30 if cut else .05),p.hair_light if cut else '#8c8c8c')
+        return
+    if back:
+        d.path(clump.band(.25,.85,.35,.22),p.hair)
+        return
+    d.path(clump.under(.71),p.hair_dark)
+    # A broad soft plane of light, and a brighter streak in it.
+    d.path(clump.band(.10,.92,.27,.36),p.hair_mid)
+    d.path(clump.band(.24,.62,.20,.13),p.hair_light)
+    for f,t0,t1 in ((.46,.05,.80),(.13,.45,.93)):
+        d.path(polyline([clump.at(t0+(t1-t0)*i/12,f) for i in range(13)],False),stroke=p.hair_dark,width=1.1)
+
+
+def mane(d: Drawing, p: Palette, view: str) -> None:
+    """The one tied mass of hair, on the ponytail bone in every form."""
+    clumps=[Clump(tone,points) for tone,points in (DESCENT_MANE[view] if p.descent else ())+MANE[view]]
     d.layer('ponytail')
-    # The silhouette comprises long, tapered, folded locks, not a spiky blob.
-    strand(d, 'M149 120 C112 133 89 163 59 156 C73 146 78 131 74 119 C48 128 29 124 17 112 C47 111 58 96 61 82 C36 87 20 89 9 82 C42 72 45 46 72 34 C94 23 114 25 130 39 C125 25 110 18 99 17 C126 9 148 24 159 43 C183 53 187 78 171 105 Z', p)
-    strand(d, 'M152 76 C136 32 91 22 61 46 C42 62 32 76 9 82 C41 87 67 72 84 58 C106 41 134 48 152 76 Z', p, p.hair_mid)
-    d.path('M48 60 C75 31 107 31 127 48 C96 39 73 50 48 60 Z', p.hair_light)
-    strand(d, 'M159 88 C132 54 99 57 76 77 C54 97 49 106 17 112 C49 125 79 106 96 90 C113 76 136 77 159 88 Z', p, p.hair)
-    d.path('M55 98 C91 62 117 59 139 76 C113 68 89 84 55 98 Z',p.hair_mid)
-    strand(d, 'M164 100 C136 82 112 89 94 109 C82 125 77 146 59 156 C97 157 113 134 125 118 C137 106 149 101 164 100 Z',p,p.hair_dark)
-    d.path('M82 142 C104 113 120 99 145 99 C121 104 109 133 82 142 Z',p.hair_mid)
-    d.path('M130 39 C147 56 153 70 151 83 M155 47 Q174 67 166 87', stroke=hair_ink(p), width=1.3)
+    # Fuller than the sheets draw it, as the comics do; fuller again in Descent.
+    x,y=clumps[-1].at(0.,.5)
+    d.group(f'translate({x:.1f} {y:.1f}) scale({1.25 if p.descent else 1.09}) translate({-x:.1f} {-y:.1f})')
+    for clump in clumps:
+        # The outer contour is heavier than the lines inside the mane.
+        d.path(clump.outline,p.hair,hair_ink(p),4.4)
+    for i,clump in enumerate(clumps):
+        draw_clump(d,p,clump,i)
+    if view.startswith('back'):
+        # The strand wound around the tie.
+        x,y=(202,88) if view=='back_3q' else (189,86)
+        shape(d,f'M{x-22} {y+16} Q{x+2} {y+16} {x+10} {y-8} Q{x+16} {y+4} {x+8} {y+14} Q{x-4} {y+26} {x-22} {y+16} Z',p.hair_mid,hair_ink(p),1.6)
     d.end()
+    d.end()
+
+
+#: The one lock the void turns white: rooted under the front of the wrap and
+#: swept back across her brow. Outlines as in :data:`MANE`.
+FORELOCK = {
+    'front_3q': ('hair', ((244,106),(224,116),(200,132),(176,148),(148,161,'t'),(172,163),(196,160),(188,173,'c'),(212,161),(234,146),(249,128))),
+    'front': ('hair', ((206,106),(188,116),(168,132),(150,147),(130,163,'t'),(150,165),(172,162),(164,175,'c'),(187,162),(208,147),(218,126))),
+    'side': ('hair', ((246,106),(224,114),(200,129),(178,144),(152,158,'t'),(176,160),(200,157),(193,169,'c'),(215,157),(235,142),(251,124))),
+}
+
+
+def forelock(d: Drawing, p: Palette, view: str) -> None:
+    lock=Clump(*FORELOCK[view])
+    d.layer('signature-lock')
+    shape(d,lock.outline,p.lock,hair_ink(p) if not p.void else p.hair,1.8)
+    d.path(lock.under(.66),p.lock_shade)
+    d.end()
+
+
+def side_locks(d: Drawing, p: Palette, view: str) -> None:
+    for *spine,width in SIDE_LOCKS[view]:
+        strand(d,tapered(*spine,width),p,p.hair)
+        if not p.void:
+            d.path(tapered(*spine,width,start=.12,end=.85,low=-.2,high=.6),p.hair_mid)
 
 
 def tie_3q(d: Drawing, p: Palette) -> None:
@@ -329,7 +501,7 @@ def face_3q(d: Drawing, p: Palette) -> None:
     d.end(); d.end()
 
 
-def cap_3q(d: Drawing, p: Palette, lock_visible: bool = True) -> None:
+def cap_3q(d: Drawing, p: Palette) -> None:
     ink = hair_ink(p)
     d.layer('hair-crown')
     shape(d,'M129 188 C111 174 107 148 113 124 C121 92 149 73 186 74 C226 73 257 99 264 131 Q270 153 259 176 Q260 146 244 134 C228 150 215 151 202 152 Q210 146 215 135 C191 154 173 158 158 157 Q149 170 158 193 Q147 190 144 179 C135 171 130 176 129 188 Z',p.hair,ink,2.8)
@@ -339,21 +511,9 @@ def cap_3q(d: Drawing, p: Palette, lock_visible: bool = True) -> None:
     strand(d,'M145 123 C162 90 200 83 229 99 C204 92 181 105 167 127 L158 157 Q138 155 145 123 Z',p,p.hair_mid)
     strand(d,'M212 96 C240 100 259 119 260 138 C254 132 248 131 244 134 Q226 151 202 152 C221 139 233 119 212 96 Z',p,p.hair)
     d.path('M237 108 Q254 124 255 137 Q247 122 234 119 Z',p.hair_light)
+    side_locks(d,p,'front_3q')
     d.end()
-    d.layer('signature-lock')
-    # A broad real lock passes under the wrap. Its root and tip are shared
-    # between looks; the touched version is pigment, not a new shape.
-    color=p.lock if lock_visible else p.hair
-    shade=p.lock_shade if lock_visible else p.hair_mid
-    strand(d,'M202 88 C219 107 215 123 200 138 C187 147 173 153 157 155 C175 143 177 134 179 121 C181 108 192 95 202 88 Z',p,color)
-    d.path('M202 96 C207 118 192 135 172 146 C185 131 186 111 202 96 Z',shade)
-    if not lock_visible and p.lock != p.hair:
-        # At the opposite 45-degree turn only the edge of the original
-        # anatomical lock is visible at the far temple. It is not recolored
-        # on the near side by mirroring.
-        strand(d,'M235 103 Q249 111 252 127 Q248 137 237 142 Q244 127 235 103 Z',p,p.lock)
-        d.path('M243 113 Q249 125 242 136',stroke=p.lock_shade,width=1.4)
-    d.end()
+    forelock(d,p,'front_3q')
     d.layer('headband')
     # Forehead end is high, rear end descends behind the ear.
     shape(d,'M120 151 C132 118 157 96 189 88 C218 81 247 92 258 112 L261 125 C241 106 220 103 196 108 C168 114 145 131 132 161 Q124 159 120 151 Z',p.cloth,ink,2.45)
@@ -364,27 +524,13 @@ def cap_3q(d: Drawing, p: Palette, lock_visible: bool = True) -> None:
     d.end()
 
 
-def draw_three_quarter(d: Drawing, p: Palette, *, lock_visible: bool = True) -> None:
-    ponytail_3q(d,p); tie_3q(d,p); face_3q(d,p); cap_3q(d,p,lock_visible)
+def draw_three_quarter(d: Drawing, p: Palette) -> None:
+    mane(d,p,'front_3q'); tie_3q(d,p); face_3q(d,p); cap_3q(d,p)
 
 
 def svg_document(fragment: str, width: int = ART_WIDTH, height: int = SIZE, scale: int = 1) -> str:
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width*scale}" '
             f'height="{height*scale}" viewBox="0 0 {width} {height}">\n{fragment}\n</svg>\n')
-
-
-def ponytail_front(d: Drawing, p: Palette) -> None:
-    if p.void:
-        void_ponytail(d,p,'front')
-        return
-    d.layer('ponytail')
-    strand(d,'M171 91 C140 103 114 99 94 115 C94 100 101 85 115 73 C91 79 78 88 69 91 C77 66 95 46 117 39 Q109 28 90 25 C120 13 147 21 166 36 C185 22 208 34 215 57 Q216 75 197 91 Z',p)
-    strand(d,'M177 71 C156 37 128 30 104 44 C84 57 76 75 69 91 C93 74 114 61 135 61 C156 60 166 63 177 71 Z',p,p.hair_mid)
-    d.path('M96 54 C121 27 151 43 164 56 C139 42 117 47 96 54 Z',p.hair_light)
-    strand(d,'M181 82 C154 58 129 66 113 83 Q103 95 94 115 C120 100 134 101 151 90 Q168 83 181 82 Z',p,p.hair_dark)
-    d.path('M111 96 Q143 67 168 80 Q145 80 111 96 Z',p.hair_mid)
-    d.path('M167 37 Q183 52 184 72 M191 40 Q207 55 201 73',stroke=hair_ink(p),width=1.3)
-    d.end()
 
 
 def tie_front(d: Drawing, p: Palette) -> None:
@@ -457,11 +603,9 @@ def cap_front(d: Drawing, p: Palette) -> None:
     strand(d,'M211 88 C244 94 253 113 253 140 Q245 160 241 190 C239 167 228 158 231 140 C229 118 220 102 211 88 Z',p,p.hair_dark)
     strand(d,'M220 104 Q239 115 235 139 C224 154 210 159 196 159 Q211 146 212 129 Z',p,p.hair)
     d.path('M166 96 Q195 83 213 93 Q185 90 166 103 Z',p.hair_light)
+    side_locks(d,p,'front')
     d.end()
-    d.layer('signature-lock')
-    strand(d,'M186 86 C204 102 200 124 185 141 C173 150 155 156 143 157 C162 145 164 133 165 119 C168 102 177 91 186 86 Z',p,p.lock)
-    d.path('M184 94 Q191 117 174 139 Q167 145 153 151 C170 136 171 112 184 94 Z',p.lock_shade)
-    d.end()
+    forelock(d,p,'front')
     d.layer('headband')
     shape(d,'M119 139 C131 113 155 98 184 95 C214 93 241 108 253 131 L255 144 C239 126 214 113 184 114 C156 114 134 130 124 150 Z',p.cloth,ink,2.4)
     d.path('M122 141 Q151 105 184 105 Q226 104 254 137 L255 144 C239 126 214 113 184 114 C156 114 134 130 124 150 Z',p.cloth_dark)
@@ -472,23 +616,7 @@ def cap_front(d: Drawing, p: Palette) -> None:
 
 
 def draw_front(d: Drawing,p: Palette) -> None:
-    ponytail_front(d,p); tie_front(d,p); face_front(d,p); cap_front(d,p)
-
-
-def ponytail_side(d: Drawing,p: Palette) -> None:
-    if p.void:
-        void_ponytail(d,p,'side')
-        return
-    d.layer('ponytail')
-    strand(d,'M151 112 C121 132 98 163 69 164 C81 148 87 135 88 121 C63 137 38 141 19 132 C43 124 51 114 58 96 Q26 104 12 92 C40 87 47 68 64 51 C87 26 115 23 137 40 Q129 25 112 18 C140 14 161 32 169 54 Q194 79 171 105 Z',p)
-    strand(d,'M155 79 C135 40 105 31 76 50 C51 65 41 88 12 92 C40 101 70 81 88 65 Q122 43 155 79 Z',p,p.hair_mid)
-    d.path('M59 68 Q100 24 138 51 Q98 40 59 68 Z',p.hair_light)
-    strand(d,'M158 91 C132 63 105 70 84 90 C65 110 52 126 19 132 C53 145 83 123 101 107 Q124 88 158 91 Z',p,p.hair)
-    d.path('M59 121 Q113 73 141 87 Q115 85 59 121 Z',p.hair_mid)
-    strand(d,'M163 100 C132 88 106 110 96 132 Q84 155 69 164 C104 159 120 135 135 120 Q148 107 163 100 Z',p,p.hair_dark)
-    d.path('M92 147 Q117 112 146 104 Q117 130 92 147 Z',p.hair_mid)
-    d.path('M137 40 Q156 61 157 81 M164 50 Q179 69 170 88',stroke=hair_ink(p),width=1.2)
-    d.end()
+    mane(d,p,'front'); tie_front(d,p); face_front(d,p); cap_front(d,p)
 
 
 def face_side(d: Drawing,p: Palette) -> None:
@@ -503,8 +631,8 @@ def face_side(d: Drawing,p: Palette) -> None:
     # rounded tip, lips and chin all follow the same forward facial plane.
     face=('M132 140 C135 113 167 94 195 99 C228 99 249 121 251 143 '
           'C252 151 254 159 252 165 C250 169 249 173 251 177 '
-          'C254 182 261.6 187.1 265.3 190.4 C267.8 192.7 267.7 194.6 264.5 196 '
-          'C262 198 258 197 255 200 Q253 204 257 207 '
+          'C253 182 257.2 186.4 260 189.2 C262.2 191.4 262 193.8 259.4 195.2 '
+          'C257.6 196.8 255.8 197.4 254.4 200 Q253 204 256.4 207 '
           'Q259 210 257 212 Q258 215 255 217 '
           'Q251 220 252 224 C253.5 232 249 238 242 240 '
           'C230 241 215 237 201 232 C179 226 160 216 150 206 '
@@ -518,7 +646,7 @@ def face_side(d: Drawing,p: Palette) -> None:
     # Side plane of the nose narrows at the root, widens over the ala and
     # joins the philtrum. The highlight follows the actual silhouette.
     d.path('M245 165 C246 175 248 181 251 186 C254 190 253 193 250 194 Q252 200 258 199 Q254 195 260 191 C253 185 251 178 250 173 Z',p.shade,extra='opacity="0.56"')
-    d.path('M251 176 C255 183 261 187 265 191.1 Q265.7 193.1 262.8 192.8 C258 188 254 184 251 176 Z',p.light,extra='opacity="0.80"')
+    d.path('M251 176 C253.4 182 257 186.4 259.8 190 Q260.4 192 258 191.8 C254.8 188 252.6 184 251 176 Z',p.light,extra='opacity="0.80"')
     d.path('M254 200 Q251 204 255 208 L252 210 Q249 204 252 201 Z',p.shade,extra='opacity="0.48"')
     d.path('M245 220 Q250 225 248 232 Q246 236 240 237 Q245 230 245 220 Z',p.light,extra='opacity="0.45"')
     d.end()
@@ -535,7 +663,7 @@ def face_side(d: Drawing,p: Palette) -> None:
     d.end(); d.end(); d.end()
     d.layer('nose-mouth')
     d.begin_clip(clip)
-    d.path('M250 193.5 Q254 191.5 258 193.5 Q254 193.5 252.5 195 Z',p.deep if not p.void else '#444444')
+    d.path('M248.5 193.5 Q252 191.5 255.5 193.3 Q252 193.5 250.6 195 Z',p.deep if not p.void else '#444444')
     d.layer('mouth')
     d.path('M235 213 Q241 212 247 210.9 Q252 209.6 256.5 210.5 L257 212 '
            'Q253 215 246 215.5 Q239 215.5 235 213 Z',p.lip,extra='opacity="0.7"')
@@ -546,7 +674,7 @@ def face_side(d: Drawing,p: Palette) -> None:
     d.end(); d.end()
 
 
-def cap_side(d: Drawing,p: Palette,lock_visible: bool) -> None:
+def cap_side(d: Drawing,p: Palette) -> None:
     ink=hair_ink(p)
     d.layer('hair-crown')
     shape(d,'M133 201 C116 184 111 155 118 128 C124 97 153 75 188 75 C222 73 249 93 257 120 Q265 146 249 173 Q251 150 240 137 C226 152 211 155 200 155 Q209 143 213 132 Q187 151 173 154 Q164 165 166 190 Q155 189 152 178 C143 169 136 176 137 193 Z',p.hair,ink,2.8)
@@ -554,11 +682,9 @@ def cap_side(d: Drawing,p: Palette,lock_visible: bool) -> None:
     strand(d,'M141 128 C157 94 187 80 218 91 C189 87 166 113 164 137 L151 176 Q133 153 141 128 Z',p,p.hair_mid)
     strand(d,'M211 91 Q250 102 254 134 Q242 152 200 155 C223 136 228 115 211 91 Z',p)
     d.path('M231 106 Q246 117 251 134 Q243 123 230 118 Z',p.hair_light)
+    side_locks(d,p,'side')
     d.end()
-    d.layer('signature-lock')
-    strand(d,'M198 86 C219 105 212 125 200 138 C185 151 171 156 158 158 Q175 145 178 126 C180 107 187 96 198 86 Z',p,p.lock if lock_visible else p.hair)
-    d.path('M198 96 Q205 120 181 144 L168 152 Q183 132 185 115 Z',p.lock_shade if lock_visible else p.hair_mid)
-    d.end()
+    forelock(d,p,'side')
     d.layer('headband')
     shape(d,'M124 151 C136 117 163 96 193 88 C222 81 243 92 253 111 L256 124 C237 107 218 104 198 108 Q153 118 135 161 Z',p.cloth,ink,2.45)
     d.path('M126 154 Q153 110 194 100 Q232 92 254 118 L256 124 C237 107 218 104 198 108 Q153 118 135 161 Z',p.cloth_dark)
@@ -568,8 +694,8 @@ def cap_side(d: Drawing,p: Palette,lock_visible: bool) -> None:
     d.end()
 
 
-def draw_side(d: Drawing,p: Palette, *, lock_visible: bool=True) -> None:
-    ponytail_side(d,p); tie_3q(d,p); face_side(d,p); cap_side(d,p,lock_visible)
+def draw_side(d: Drawing,p: Palette) -> None:
+    mane(d,p,'side'); tie_3q(d,p); face_side(d,p); cap_side(d,p)
 
 
 def rear_neck(d: Drawing,p: Palette,three_quarter: bool) -> None:
@@ -637,23 +763,7 @@ def draw_back(d: Drawing,p: Palette, *, three_quarter: bool=False) -> None:
     rear_tie(d,p,three_quarter)
     # Ponytail is in front of the crown when viewed from behind, and ends
     # above the lower tie. It is an independently paintable piece.
-    if p.void:
-        void_ponytail(d,p,'back_3q' if three_quarter else 'back')
-        return
-    d.layer('ponytail')
-    if three_quarter:
-        strand(d,'M182 85 C163 69 138 56 119 66 Q91 83 70 78 Q82 66 88 52 Q69 54 60 43 Q93 42 112 24 Q145 10 166 38 C169 24 166 16 158 10 Q198 14 200 54 C214 69 203 91 190 108 Q183 129 168 142 Q173 123 168 111 Q152 123 129 124 Q151 108 151 94 Q136 103 119 99 Q138 91 145 78 Z',p)
-        strand(d,'M184 83 C164 43 127 28 104 43 Q85 57 60 43 C87 68 113 49 134 55 Q165 64 184 83 Z',p,p.hair_mid)
-        strand(d,'M187 91 C160 61 136 74 119 99 Q148 102 164 89 Q178 88 187 91 Z',p,p.hair_dark)
-        strand(d,'M194 76 Q200 101 168 142 C180 116 165 106 178 90 Z',p,p.hair_mid)
-        d.path('M113 39 Q149 25 170 57 Q140 37 113 39 Z',p.hair_light)
-    else:
-        strand(d,'M185 86 C167 62 141 60 121 78 Q104 92 91 90 Q107 70 109 55 Q86 59 75 50 Q102 43 120 26 C144 11 164 24 177 40 Q183 22 178 11 C212 19 225 41 222 61 Q236 86 217 110 Q210 128 194 140 Q195 122 185 112 Q173 134 151 139 Q160 117 152 104 Q138 116 120 110 Q140 97 145 83 Z',p)
-        strand(d,'M182 84 C167 42 137 32 120 48 Q100 67 75 50 C98 76 125 59 144 63 Q166 68 182 84 Z',p,p.hair_mid)
-        strand(d,'M185 84 Q177 42 178 11 Q218 23 222 61 Q224 98 194 140 Q197 113 185 84 Z',p,p.hair)
-        strand(d,'M185 84 Q152 63 120 110 Q145 116 162 99 Q165 122 151 139 Q180 127 185 112 Q194 94 185 84 Z',p,p.hair_dark)
-        d.path('M187 30 Q213 50 210 78 Q207 51 187 30 Z',p.hair_light)
-    d.end()
+    mane(d,p,'back_3q' if three_quarter else 'back')
 
 
 VIEWS = ('front','front_3q','side','back_3q','back','back_3q_left','side_left','front_3q_left')
@@ -662,7 +772,8 @@ LABELS = ('Front','Three-quarter R','Right','Rear three-quarter R','Back','Rear 
 
 def draw_head(look: str='normal', view: str='front_3q', *, prefix: str='fia', mirrored_figure: bool=False) -> str:
     """Return a standalone SVG fragment. Left directions mirror symmetric
-    contours, but the signature lock is kept on one anatomical side.
+    contours; the signature lock falls over the middle of her brow, so it is
+    seen from either side.
     """
     if view not in VIEWS:
         raise ValueError(f'Unknown view: {view}')
@@ -675,9 +786,9 @@ def draw_head(look: str='normal', view: str='front_3q', *, prefix: str='fia', mi
     if base=='front':
         draw_front(d,p)
     elif base=='front_3q':
-        draw_three_quarter(d,p,lock_visible=not opposite)
+        draw_three_quarter(d,p)
     elif base=='side':
-        draw_side(d,p,lock_visible=not opposite)
+        draw_side(d,p)
     else:
         draw_back(d,p,three_quarter=base=='back_3q')
     if opposite and not mirrored_figure: d.end()
