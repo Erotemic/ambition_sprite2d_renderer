@@ -98,7 +98,8 @@ def _orbit(phase):
 
 
 def _dream(k):
-    return at(k,old._puff(2.,K=k),-13.,-21.)+at(k,old._puff(3.2,K=k),-19.,-28.)+at(k,old._bubble(1.12,K=k),-27.,-43.)
+    # The cloud stays under the top of the figure's drawing cell.
+    return at(k,old._puff(2.,K=k),-14.,-15.)+at(k,old._puff(3.2,K=k),-20.,-21.)+at(k,old._bubble(1.12,K=k),-28.,-35.)
 
 
 def _stream(reach,grow):
