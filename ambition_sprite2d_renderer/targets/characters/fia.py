@@ -583,10 +583,8 @@ class FiaSheet(FiaPoseSheet):
                 level, amount = dest, smoothstep_between(.68,1.,t)
             else:
                 level, amount = source+(dest-source)*smoothstep_between(.48,.91,t), 1.
-            back,front=void_fx.field(mask,t,level,amount=amount)
-            rigdoc.composite_layer(canvas_out,back,name='void_field_back')
-            rigdoc.composite_canvas(canvas_out,canvas)
-            rigdoc.composite_layer(canvas_out,front,name='void_field_front')
+            void_fx.surround(canvas_out, lambda under: rigdoc.composite_canvas(under, canvas),
+                             mask, t, level, amount=amount)
             canvas=canvas_out
         return rigdoc.mirrored_canvas(canvas) if mirrored else canvas
 
