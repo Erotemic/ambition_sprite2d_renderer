@@ -699,6 +699,55 @@ def treasury_seal(c, _k, t):
     motes(c, t, "seal", 8, 14, 82, 130, 60)
 
 
+# --- the lens of the crystals ---------------------------------------------------------
+
+
+def cut(x, y, w, h):
+    """The six sides of the wing's crystals (`_basis_crystal.py`)."""
+    return [(x + w * u, y + h * v) for u, v in ((0, -1), (.83, -.42), (1, .2), (0, 1), (-1, .2), (-.83, -.42))]
+
+
+def lens_socket(c):
+    """An iron ring with four claws round a dark glass. A crystal's shape is
+    cut in the glass, so a player knows what it waits for."""
+    x = y = 32
+    r = np.hypot(c.x - x, c.y - y)
+    for k in range(4):
+        a = math.tau * (k + 0.5) / 4
+        claw = [(x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a)) for u, v in ((30.5, 0), (24, 5.4), (15, 0), (24, -5.4))]
+        m = c.mask(lambda p, claw=claw: p.poly(claw))
+        contour(c, m, INK, 1.1)
+        solid(c, m, IRON[3], light=0.4, shade=0.3, lip=0.8, foot=0.8)
+    glass = c.mask(lambda p: p.ellipse(x, y, 20))
+    c.paint(glass, c.ramp([(10, (44, 34, 68)), (34, (22, 15, 38)), (54, (34, 26, 56))]))
+    ring = np.minimum(r - 18.5, 26 - r)
+    moulding(c, ring, ((0, 0), (1.4, 2.4), (2.6, 1.6), (3.8, 3.0)), IRON, ink=1.0)
+    c.put(c.mask(lambda p: p.poly(cut(x, y, 9.4, 14.6))), (12, 7, 24))
+    c.put(c.mask(lambda p: p.line(cut(x, y, 9.4, 14.6) + cut(x, y, 9.4, 14.6)[:1], 0.9)), (112, 100, 158))
+    c.put(c.mask(lambda p: p.line(ellipse(x, y, 16, 16, math.pi * 1.08, math.pi * 1.42, n=14), 1.3)), (150, 140, 196), 0.7)
+
+
+def basis_lens(c, _k):
+    lens_socket(c)
+
+
+def basis_lens_lit(c, _k, t):
+    x = y = 32
+    pulse = 0.85 + 0.15 * math.sin(math.tau * t)
+    c.still("socket", lens_socket)
+    c.put(c.mask(lambda p: p.ellipse(x, y, 18), blur=2.5), GHOST[1], 0.55 * pulse)
+    stone = cut(x, y, 9.4, 14.6)
+    core = [(x + (px - x) * .46, y + (py - y) * .46) for px, py in stone]
+    for i, tone in enumerate(((150, 214, 250), (96, 158, 224), (62, 104, 178), (96, 158, 224), (150, 214, 250), (214, 242, 255))):
+        j = (i + 1) % 6
+        c.put(c.mask(lambda p, i=i, j=j: p.poly([stone[i], stone[j], core[j], core[i]])), tone)
+    c.put(c.mask(lambda p: p.poly(core)), (244, 252, 255))
+    neon(c, [stone + stone[:1], ellipse(x, y, 18, 18, n=40)], 0.9, pulse)
+    # One glint goes round the ring in a loop.
+    a = math.tau * t
+    stars(c, [(x + 22 * math.cos(a), y + 22 * math.sin(a), 6, 0.25 - t)], t)
+
+
 _HOTEL = ("scenery", "hylberts_hotel", "math")
 PIECES: Dict[str, Piece] = {
     "hylbert_spectral_gap": Piece((0, 0, GAP_W, GAP_H), spectral_gap, px=2.5, traits=_HOTEL, frames=8, frame_ms=120),
@@ -706,6 +755,8 @@ PIECES: Dict[str, Piece] = {
     "hylbert_room_door": Piece((0, 0, 96, 168), room_door, px=2.5, traits=_HOTEL),
     "hylbert_lift_gate": Piece((0, 0, 96, 168), lift_gate, px=2.5, traits=_HOTEL),
     "hylbert_treasury_seal": Piece((0, 0, 96, 168), treasury_seal, px=2.5, traits=_HOTEL, frames=8, frame_ms=120),
+    "hylbert_basis_lens": Piece((0, 0, 64, 64), basis_lens, px=2.5, traits=_HOTEL),
+    "hylbert_basis_lens_lit": Piece((0, 0, 64, 64), basis_lens_lit, px=2.5, traits=_HOTEL, frames=8, frame_ms=120),
 }
 PAL: dict = {}
 TARGETS = targets(PIECES, PAL)
