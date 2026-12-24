@@ -714,6 +714,16 @@ def turn_still(view):
     return "idle_back" if view.startswith("back") else "idle"
 
 
+def fia_demand(rows, library, *, keep_idle=True):
+    """The clips that each view's rig must hold to draw ``rows``, with the
+    stills of her composed turns."""
+    demand = row_demand(rows, library, tuple(VIEW_BY_KEY), keep_idle=keep_idle)
+    for row in rows:
+        for view, _ in FIA_COMPOSED.get(row, ()):
+            demand.setdefault(view, set()).add(turn_still(view))
+    return demand
+
+
 # Grounded strikes retain the side-view stage's planted target positions;
 # the shoulders and face can still present three-quarter artwork.
 FIA_PLANTED_ROWS = frozenset({"fight_idle", "fight_walk", "jab", "smash_forward",
@@ -786,7 +796,7 @@ def _rigs(target: str, out_dir: Path) -> CharacterFiles:
             spec = load_spec(target)
             library = motion_library(target, build(check(spec)))
             files = write_character(spec, out_dir, clips=partial(fia_clips, library=library, target=target),
-                                    rows=_rows(target), library=library)
+                                    library=library, clips_by_view=fia_demand(_rows(target), library))
         _RIGS[key] = files
     return files
 
@@ -846,14 +856,9 @@ def prepare_pose(target: str, spec: CharacterSpec, row: str, out_dir: Path) -> R
     figure = build(check(spec))
     library = motion_library(target, figure)
     demand = ({TRANSFORM_VIEW: {TRANSFORM_POSE}} if base == "transform"
-              else row_demand((base,), library, tuple(VIEW_BY_KEY), keep_idle=False))
+              else fia_demand((base,), library, keep_idle=False))
     if base in GROUND_ROLL_ROWS:
         demand[library[base].view].add("idle")
-    # A Fia-specific pivot ends in three-quarter idle rather than the
-    # generic side-on idle. Demand the extra art for isolated row previews.
-    if base in FIA_COMPOSED:
-        for view, _ in FIA_COMPOSED[base]:
-            demand.setdefault(view, set()).add(turn_still(view))
     with using_art(target):
         files = write_character(spec, out_dir, clips=partial(fia_clips, library=library, target=target),
                                 library=library, clips_by_view=demand, include_mirror=row != base or base in COMPOSED)
