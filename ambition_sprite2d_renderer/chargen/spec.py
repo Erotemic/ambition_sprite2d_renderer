@@ -1165,9 +1165,9 @@ def validate(spec: CharacterSpec) -> List[str]:
     if spec.walk_view not in ("side", "front_3q"):
         errors.append(f"unknown walk_view {spec.walk_view!r}")
     if spec.overlay:
-        from .overlay import available
+        from .overlay import available, path_of as overlay_path
 
-        if spec.overlay not in available():
+        if not overlay_path(spec.overlay).exists():
             errors.append(f"overlay {spec.overlay!r} is not one of {available()}")
     if spec.face.expression_profile:
         from .face import expression_palette
