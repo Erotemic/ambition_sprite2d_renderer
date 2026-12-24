@@ -1,6 +1,6 @@
 """The power auras the game draws round a body: anime energy, not fire.
 
-Five styles, one loose texture each (``aura_<style>.png``), every one eight
+Seven styles, one loose texture each (``aura_<style>.png``), every one eight
 looping frames, four across and two down, drawn to be held about ten a second:
 
 - ``burst``: broad serrated spikes on a bowl round the body, clear inside it,
@@ -11,7 +11,12 @@ looping frames, four across and two down, drawn to be held about ten a second:
 - ``shroud``: a dark painted mass with a ragged edge, a bright inner cloud,
   and motes;
 - ``instinct``: a tall column close to the body, white at the skin, with wisps
-  that tear upward off it.
+  that tear upward off it;
+- ``drill``: a body that flies: a bow wave ahead of it, bands that turn about
+  the line of flight and throw spikes back, and a long tail. Up in its cell is
+  back along the flight;
+- ``null``: the same flight, with blocks that spin off and are flattened onto
+  its line, and broken rings about the fist.
 
 They are data for the ignition shader's ``Aura`` form
 (``crates/ambition_render/src/rendering/ignition.wgsl``), not pictures. Red,
@@ -253,7 +258,189 @@ def surge(i, H):
     return np.dstack([edge,mid,core,0*x])*np.clip(near/.10,0,1)[...,None]
 
 
-STYLES = {"burst": burst, "corona": corona, "surge": surge, "shroud": shroud, "instinct": instinct}
+#: The nose of the flight shell, ahead of the fist, and where its tail closes.
+NOSE, TAIL = -.17, 1.62
+
+
+def shell(y):
+    """Half the width of the flight shell at ``y`` body lengths behind the
+    fist: a blunt bow, widest at the shoulders, that closes into the tail."""
+    y = np.asarray(y, float)
+    bow = np.sqrt(np.clip(1 - ((.36 - np.clip(y, NOSE, .36)) / (.36 - NOSE)) ** 2, 0, 1))
+    close = 1 - _smooth(.36, TAIL, y) * .90
+    return .43 * np.where(y < NOSE, 0, np.where(y < .36, bow, close))
+
+
+def swept(phase, k, scale, seed):
+    """The shell and its spikes at ``phase`` (a loop). Each spike leaves the
+    shell and is laid back by the wind. It runs back and grows as it goes."""
+    ys = NOSE + (TAIL - NOSE) * np.linspace(0, 1, 160) ** 2
+    w = shell(ys) * scale
+    out = [np.vstack([np.c_[-w, ys], np.c_[w, ys][::-1]])]
+    for side in (-1, 1):
+        for i in range(k):
+            q = (i + phase + (.5 if side > 0 else 0)) / k % 1.0
+            # Uneven by place and not by spike, so that the loop closes.
+            odd = math.sin(2 * math.pi * 3 * q + seed + side)
+            y = .02 + 1.18 * q
+            size = (.16 + .62 * q ** .8) * (1 + .20 * odd) * (1 - _smooth(.90, 1.0, q))
+            lift = (.15 + .05 * odd) * math.sin(math.pi * min(1, .15 + .85 * q)) * scale
+            root, back = float(shell(y)) * scale, float(shell(y + .42 * size)) * scale
+            tip = np.array([float(shell(y + .5 * size)) * scale + lift, y + size])
+            outer = bez(np.array([root * .97, y]), np.array([root + lift * 1.15, y + .38 * size]), tip)
+            inner = bez(tip, np.array([back + lift * .25, y + .62 * size]), np.array([back * .86, y + .42 * size]))
+            pts = np.vstack([outer, inner, [[0, y + .3 * size], [0, y]]])
+            pts[:, 0] *= side
+            out.append(pts)
+    # The tail: one long point, with a shorter one to each side that leaps.
+    for x, end, wide in ((0, 2.02, .12), (-.07, 1.80, .08), (.08, 1.86, .08)):
+        end += .05 * math.sin(2 * math.pi * (phase + 3 * x))
+        out.append(np.array([[(x - wide) * scale, 1.05], [x * .5, end], [(x + wide) * scale, 1.05]]))
+    return out
+
+
+def stroke(polys, H, ss=2):
+    """Filled polygons, in body lengths, as one layer of ink."""
+    u = H / (Y1 - Y0); k = u * ss; w = round((X1 - X0) * u)
+    im = Image.new('L', (w * ss, H * ss)); d = ImageDraw.Draw(im)
+    for poly in polys: d.polygon([((x - X0) * k, (Y1 - y) * k) for x, y in poly], fill=255)
+    return A(im.resize((w, H), Image.LANCZOS))
+
+
+def ribbon(pts, width):
+    """A line with a width at each point, as a polygon."""
+    pts = np.asarray(pts, float); t = np.gradient(pts, axis=0)
+    t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-6)[:, None]
+    n = np.c_[-t[:, 1], t[:, 0]] * np.asarray(width, float).reshape(-1, 1) / 2
+    return np.vstack([pts + n, (pts - n)[::-1]])
+
+
+def broken_rings(p):
+    """Rings about the fist, cut into blocks, that turn against each other."""
+    out = []
+    for c, (r, n, wide) in enumerate(((.12, 3, .010), (.17, 6, .030), (.235, 4, .009), (.27, 8, .020))):
+        g = np.random.RandomState(40 * c + 9); spin = 2 * math.pi * p / n * (1 if c % 2 else -1)
+        a = np.linspace(spin, spin + 2 * math.pi / n * g.uniform(.45, .78), 16)
+        for j in range(n):
+            b = a + 2 * math.pi * j / n
+            out.append(ribbon(np.c_[r * np.cos(b), .06 + .62 * r * np.sin(b)], np.full(16, wide)))
+    return out
+
+
+#: The bands of the drill.
+BANDS = 5
+
+
+def wound(p):
+    """The drill: bands that wind back about the line of flight. Each starts
+    thin at the bow, swells, and leaves the shell as a point.
+
+    Returns polygons (far bands, far edges, near bands, near edges)."""
+    out = [[], [], [], []]; n = 90; t = np.linspace(0, 1, n)
+    y = NOSE + .05 + 1.50 * t ** 1.25
+    R = shell(y) * (.96 + .11 * t) + .13 * _smooth(.55, 1, t)
+    wide = _smooth(0, .22, t) * .150 * np.sin(math.pi * t ** .62) ** 1.1 * (1 - .25 * t)
+    for k in range(BANDS):
+        a = 2 * math.pi * ((k + p) / BANDS + .92 * t ** .9)
+        x = R * np.cos(a); at = y - .15 * np.sin(a) * (1 - .5 * t)
+        for j in range(n - 1):
+            side = 2 if math.sin(a[j]) > 0 else 0
+            e = min(j + 2, n - 1)
+            def strip(lo, hi):
+                return np.array([[x[j], at[j] + lo * wide[j]], [x[e], at[e] + lo * wide[e]],
+                                 [x[e], at[e] + hi * wide[e]], [x[j], at[j] + hi * wide[j]]])
+            out[side].append(strip(-1, 1)); out[side + 1] += [strip(-1, -.62), strip(.18, .30)]
+    return out
+
+
+def _flight(i, H):
+    """What each flight shares: (p, x, y, soft, core, middle, edge)."""
+    p = i / FRAMES; u = H / (Y1 - Y0)
+    ink = lambda f: Image.fromarray((np.clip(f, 0, 1) * 255).astype('uint8'))
+    soft = lambda f, r: A(blur(ink(f), u * r))
+    m = stroke(swept(p, 8, 1.0, 11), H, 3)
+    far, far_edge, near, near_edge = (stroke(f, H, 3) for f in wound(p))
+    yy, xx = np.mgrid[:H, :m.shape[1]]; x = X0 + (xx + .5) / u; y = Y1 - (yy + .5) / u
+    # Under the bow the bands stay inside the shell.
+    free = np.maximum(m, _smooth(.42, .70, y))
+    far, far_edge, near, near_edge = (f * free for f in (far, far_edge, near, near_edge))
+    inner = stroke(swept((p + .4) % 1, 7, .86, 53), H, 3) * m
+    seam = inner * np.clip(1 - np.clip((soft(inner, .016) - .5) * 2, 0, 1) * 1.7, 0, 1)
+    flame = m; m = np.maximum(m, np.maximum(near, far))
+    across = np.abs(x) / np.maximum(shell(y), 1e-3)
+    rim = flame * np.clip(1 - np.clip((soft(flame, .016) - .5) * 2, 0, 1) * 1.6, 0, 1)
+    # The bow wave: a bright thick cap that thins round the shoulders.
+    from_bow = np.hypot(x / .43, (y - .36) / (.36 - NOSE))
+    cap = flame * _smooth(.80, .98, from_bow) * (1 - _smooth(.02, .50, y))
+    # Thin about the body, so she shows, and full again behind her boots.
+    clear = (1 - _smooth(.40, .95, across)) * _smooth(NOSE + .05, .16, y) * (1 - _smooth(.85, 1.20, y))
+    # The tail: one long bright line that the drill leaves behind it.
+    beat = 1 + .16 * np.sin(2 * math.pi * (2 * y - p))
+    thin = .012 + .085 * np.exp(-((y - 1.32) / .30) ** 2)
+    tail = np.exp(-(x / (thin * beat)) ** 2) * _smooth(.82, 1.20, y) * (1 - _smooth(1.80, 2.04, y))
+    race = np.zeros_like(m)
+    for c in range(16):
+        r = np.random.RandomState(c + 230); a = (r.uniform() + p * (1 + c % 2)) % 1
+        cy = .25 + 1.65 * a; ln = r.uniform(.14, .34); wd = r.uniform(.004, .008); side = 1 if c % 2 else -1
+        line = side * (shell(np.clip(y, .2, 9)) * r.uniform(.7, 1.3) + .05)
+        race = np.maximum(race, np.clip(1.3 - np.abs(x - line) / wd, 0, 1) * np.clip(1.2 - np.abs(y - cy) / ln, 0, 1))
+    halo = np.clip(soft(m, .07), 0, 1) * (1 - m)
+    lines = np.maximum(near_edge, np.maximum(.45 * far_edge, .80 * seam) * (1 - near))
+    core = np.clip(np.maximum(cap, np.maximum(m * lines, tail)) + .6 * race * _smooth(.1, .3, y), 0, 1)
+    body = np.maximum(near, .55 * far)
+    mid = m * np.maximum((.88 - .30 * inner) * (1 - .93 * clear), body * (1 - .25 * clear))
+    edge = np.clip(m * (1 - body) * .40 * (1 - .9 * clear) + rim * .7 + .42 * halo, 0, 1)
+    return p, x, y, soft, core, mid, edge
+
+
+def _inks(x, y, edge, mid, core, spark):
+    """The four inks. Spark is over core, core over middle, middle over edge."""
+    core = core * (1 - spark); mid = mid * (1 - core) * (1 - spark); edge = edge * (1 - mid) * (1 - core) * (1 - spark)
+    near = np.minimum(np.minimum(x - X0, X1 - x), np.minimum(y - Y0, Y1 - y))
+    return np.dstack([edge, mid, core, spark]) * np.clip(near / .06, 0, 1)[..., None]
+
+
+def drill_flight(i, H):
+    """Power that flies as a rotation. ``y`` runs back from the leading end: a
+    bow wave, the turning drill with its swept spikes, and a long tail."""
+    p, x, y, soft, core, mid, edge = _flight(i, H)
+    motes = []
+    for c in range(20):
+        r = np.random.RandomState(c + 77); q = (c * .618 + p) % 1; a = r.uniform(0, 6.283) + 2 * math.pi * p
+        at = np.array([float(shell(min(.25 + 1.2 * q, 1.4))) * 1.25 * math.cos(a), .25 + 1.45 * q]); s = r.uniform(.012, .026) * math.sin(math.pi * q)
+        motes.append(np.array([at + (0, -2.6 * s), at + (.55 * s, 0), at + (0, 3.4 * s), at - (.55 * s, 0)]))
+    return _inks(x, y, edge, mid, core, stroke(motes, H, 3))
+
+
+def projected(p):
+    """Blocks that spin off the drill and fall into a null space: each turns
+    about the line of flight, loses its width, and ends as a line on it.
+    Returns (solid blocks, flat lines)."""
+    solid, flat = [], []
+    for c in range(40):
+        r = np.random.RandomState(c + 610); q = (c * .618 + p) % 1
+        y = .16 + 1.62 * q ** .9; a = r.uniform(0, 2 * math.pi) + 2 * math.pi * p
+        fall = float(_smooth(.45, .95, q))
+        x = float(shell(min(y, .75))) * r.uniform(.95, 1.45) * math.cos(a) * (1 - fall)
+        s = (.020 + .044 * r.uniform() ** 2) * float(_smooth(0, .12, q) * (1 - _smooth(.93, 1, q)))
+        if s < .004: continue
+        w = s * (.18 + .82 * abs(math.sin(a + 1.1))) * (1 - .93 * fall); h = s * (.9 + 2.6 * fall); slant = .45 * w * (1 if x > 0 else -1)
+        (flat if fall > .72 else solid).append(np.array([[x - w - slant, y - h], [x + w - slant, y - h * .8], [x + w + slant, y + h], [x - w + slant, y + h * .8]]))
+    return solid, flat
+
+
+def null_flight(i, H):
+    """The same rotation in the Void: blocks spin off it and are projected
+    onto the line of flight, and broken rings turn about the fist."""
+    p, x, y, soft, core, mid, edge = _flight(i, H)
+    solid, flat = projected(p); solid, flat = stroke(solid, H, 3), stroke(flat, H, 3)
+    rings = stroke(broken_rings(p), H)
+    line = np.clip(soft(solid, .006) * 2.4, 0, 1) * (1 - solid)
+    core = np.clip(np.maximum(core * (1 - solid), np.maximum(flat, .8 * line)), 0, 1)
+    return _inks(x, y, edge * (1 - solid), np.maximum(mid, solid), core, .9 * rings)
+
+
+STYLES = {"burst": burst, "corona": corona, "surge": surge, "shroud": shroud, "instinct": instinct, "drill": drill_flight, "null": null_flight}
 #: The preview's colours: edge, middle, core and spark, as light.
 PREVIEW = {
     "burst": [(.88, .50, .0), (1, .86, .04), (1, .98, .55), (.45, .95, 1.)],
@@ -261,6 +448,8 @@ PREVIEW = {
     "surge": [(1, .46, .02), (1, .76, .07), (1, .98, .74), (.45, .95, 1.)],
     "shroud": [(.20, .0, .045), (.27, .03, .62), (.95, .50, 1.), (1, 1, 1)],
     "instinct": [(.01, .04, .40), (.10, .52, 1.), (.88, .97, 1.), (1, 1, 1)],
+    "drill": [(.42, .0, .02), (1, .08, .06), (1, .80, .62), (1, .93, .85)],
+    "null": [(.92, .92, .95), (.004, .004, .006), (1, 1, 1), (1, 1, 1)],
 }
 SHEET_FILES = (*(f"aura_{style}.png" for style in STYLES), f"{TARGET_NAME}_preview.png", f"{TARGET_NAME}_manifest.yaml")
 
