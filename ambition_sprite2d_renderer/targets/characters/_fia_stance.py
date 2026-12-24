@@ -26,27 +26,63 @@ def clear_face(library):
             for name, clip in library.items()}
 
 
-#: Her upward strikes, and the steepest that the near arm goes in them (degrees
-#: above forward). A steeper arm goes behind her head, and the hand then seems
-#: to sit on her hair.
-UPWARD_ROWS = ("attack_up", "smash_up", "air_up", "fia_rising_palm")
-STEEPEST_REACH = 50.0
+#: Her upward strikes. The near fist goes ahead of her face.
+UPWARD_ROWS = frozenset({"attack_up", "smash_up", "air_up", "fia_rising_palm"})
+#: Rows in which she hangs, holds on or reels with a hand near her head. Both
+#: hands go ahead of her face, each with the elbow below it.
+RAISED_ROWS = frozenset({
+    "wall_slide", "ledge_hang", "ledge_grab", "ledge_getup", "ledge_roll", "ledge_attack", "grabbed",
+    "grabbed_pummel", "grab_escape", "dizzy", "tech", "wall_tech", "ceiling_tech", "throw_down", "shield_break_launch",
+})
+#: The steepest that a raised arm goes (degrees above forward), and how far
+#: forward it reaches at least (arm lengths). A steeper or shorter arm goes
+#: behind her head, and the hand then seems to come out of her face or hair.
+STEEPEST_REACH, FAR_STEEPEST_REACH, LEAST_REACH = 50.0, 58.0, 0.56
 
 
-def reach_ahead(library):
-    """Keep the near hand of each raised arm in front of her face."""
-    def ahead(pose):
-        hand = pose.hands["right"]
-        side, down, forward = hand.at
+def arms_in_view(library, kit):
+    """Keep her raised arms where their full shape shows."""
+    def ahead(pose, side, steepest, elbow_down):
+        hand = pose.hands[side]
+        out, down, forward = (value / kit.A for value in hand.at)
         steep = math.degrees(math.atan2(-down, forward)) - pose.lean
-        if down >= 0.0 or steep <= STEEPEST_REACH:
+        if elbow_down:
+            if down > 0.1:
+                return pose
+            hand = replace(hand, pole=(math.copysign(.3, out), .85, .15))
+        elif down >= 0.0 or steep <= steepest:
             return pose
-        reach, angle = math.hypot(down, forward), math.radians(STEEPEST_REACH + pose.lean)
-        hand = replace(hand, at=(side, -reach * math.sin(angle), reach * math.cos(angle)))
-        return replace(pose, hands={**pose.hands, "right": hand})
+        reach = math.hypot(down, forward)
+        angle = min(steep, steepest)
+        if elbow_down:
+            reach = min(1.0, max(reach, LEAST_REACH / math.cos(math.radians(angle))))
+            out = math.copysign(min(abs(out), .3), out)
+        angle = math.radians(angle + pose.lean)
+        hand = replace(hand, at=(out * kit.A, -reach * math.sin(angle) * kit.A, reach * math.cos(angle) * kit.A))
+        return replace(pose, hands={**pose.hands, side: hand})
 
-    return {name: replace(clip, keys=[(t, ahead(pose)) for t, pose in clip.keys]) if name in UPWARD_ROWS else clip
-            for name, clip in library.items()}
+    def raised(pose):
+        return ahead(ahead(pose, "right", STEEPEST_REACH, True), "left", FAR_STEEPEST_REACH, True)
+
+    def swaying(pose, t):
+        # Her arms are apart in front and behind, and they paddle in turn.
+        swing = math.sin(math.tau * t)
+        hands = {"right": kit.hand("right", -.42, .26 - .20 * swing, .40, pole=(.7, .5, -.5)),
+                 "left": kit.hand("left", .60, -.06 + .20 * swing, .34, pole=(.5, .7, -.2))}
+        return replace(pose, hands=hands, extra={**pose.extra, "open_right": 1.0, "open_left": 1.0})
+
+    out = dict(library)
+    for name, clip in library.items():
+        if name in UPWARD_ROWS:
+            keys = [(t, ahead(pose, "right", STEEPEST_REACH, False)) for t, pose in clip.keys]
+        elif name in RAISED_ROWS:
+            keys = [(t, raised(pose)) for t, pose in clip.keys]
+        elif name == "teeter":
+            keys = [(t, swaying(pose, t)) for t, pose in clip.keys]
+        else:
+            continue
+        out[name] = replace(clip, keys=keys)
+    return out
 
 
 def off_the_floor(library, fig):
@@ -169,5 +205,8 @@ def standing_rows(kit):
         return standing_pose(kit, *args, **kw)
 
     keys = _cycle([stand(), stand(0.7, sway=0.5), stand(1.0, look=(-1.5, 1.0), sway=1.0), stand(0.4, look=(-0.5, 0.5), sway=0.4)])
-    return {name: Clip(name, 8, 140, True, keys, view, "idle")
-            for name, view in (("idle", "front_3q"), ("idle_side", "side"), ("idle_back", "back_3q"))}
+    rows = {name: Clip(name, 8, 140, True, keys, view, "idle") for name, view in (("idle", "front_3q"), ("idle_side", "side"))}
+    # From behind, a hand on the hip puts that arm across her back.
+    loose = [(t, replace(pose, hands={**pose.hands, "right": kit.hand("right", 0.08, 0.93, 0.20, pole=(0.45, 0.2, -1.0))}))
+             for t, pose in keys]
+    return {**rows, "idle_back": Clip("idle_back", 8, 140, True, loose, "back_3q", "idle")}
