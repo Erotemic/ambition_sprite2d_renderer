@@ -3,7 +3,8 @@
 Each named group of the SVG is one piece, in the coordinates of his character
 sheet (``assets/concept_art/misc/Peyote Lean, the Coyote Outlaw.png``, 1086 x
 1448). The groups at their places in the file make his standing figure, so the
-file can be edited as one drawing. The paths hold straight segments only: a
+file can be edited as one drawing. ``authoring/trace_sheet.py`` made it from the
+sheet, one time. The paths hold straight segments only: a
 cloth piece is bent point by point before it is painted, and its ink keeps its
 width.
 
