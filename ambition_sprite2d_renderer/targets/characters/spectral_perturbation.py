@@ -39,7 +39,7 @@ from ...core.measure import body_metrics_for_box
 Point = Tuple[float, float]
 
 TARGET_NAME = "spectral_perturbation"
-FRAME_SIZE = (340, 244)
+FRAME_SIZE = (340, 268)
 #: Frame pixels in one unit of the pose table, and the place of its point (84, 74).
 Z = 1.36
 CX, CY = 168.0, 112.0
