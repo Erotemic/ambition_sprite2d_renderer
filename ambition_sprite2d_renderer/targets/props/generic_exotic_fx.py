@@ -497,7 +497,7 @@ def _smoke_puff(c: Effect, p: float, origin: Point) -> None:
                 opacity=.94*fade(p,.48),count=15,ground=y,detail=1.75)
     # A few detached puffs continue rising after the main volume spreads.
     lobes=[Billow((x+side*(9+27*q),y-12-26*q),4+6*q,4+5*q,.82) for side in (-1,1)]
-    c.cloud(lobes,SMOKE,phase=p*4,detail=.9,opacity=.62*fade(p,.43),threshold=.18)
+    c.cloud(lobes,SMOKE,phase=p*4,detail=.9,opacity=.62*fade(p,.43),threshold=.18,texture=.5)
 
 
 def _smoke_column(c: Effect, p: float, origin: Point) -> None:
@@ -511,7 +511,7 @@ def _smoke_column(c: Effect, p: float, origin: Point) -> None:
         sway=math.sin(age*5.8-phase)*age*8.0 + 7*age*age
         r=5+12*age
         lobes.append(Billow((x+sway,y-5-77*age),r,r*.87,weight))
-    c.cloud(lobes,SMOKE,phase=phase,detail=1.8,opacity=.83,threshold=.14)
+    c.cloud(lobes,SMOKE,phase=phase,detail=1.8,opacity=.83,threshold=.14,texture=.6)
 
 
 def _steam_vent(c: Effect, p: float, origin: Point) -> None:
@@ -583,7 +583,7 @@ def _liquid_pool(c: Effect, origin: Point, p: float, *, rx: float, alpha: float,
         lobes.append(Billow((x+u*rx*.78,y-2.0-1.6*math.sin(i*2.6)),
                             max(3,rx*.23),3.3+1.5*math.sin(i*1.2+.5),.88))
     c.cloud(lobes,POISON if bright else (GREEN,(87,170,72),LIME,MINT),phase=p*3,
-            detail=.8,opacity=alpha,threshold=.13,softness=.045,ground=y)
+            detail=.8,opacity=alpha,threshold=.13,softness=.045,ground=y,texture=0.)
     # Reflected light on the liquid surface belongs to the liquid itself.
     for i in range(3):
         x0=x-rx*.57+i*rx*.40
@@ -607,7 +607,7 @@ def _acid_sizzle(c: Effect,p: float,origin: Point) -> None:
                 _drop(c,(xx+side*(1+6*t),y-6-height-5*t),1.1+part.size*.48,-math.pi/2+side*.5,GREEN,ACID,opacity*fade(t,.3))
     lobes=[Billow((x+u*29+3*math.sin(p*4+i),y-12-21*q),5+5*q,7+5*q,.72)
            for i,u in enumerate((-.7,.0,.6))]
-    c.cloud(lobes,POISON,phase=p*3,detail=1.,opacity=.32*opacity,threshold=.15)
+    c.cloud(lobes,POISON,phase=p*3,detail=1.,opacity=.32*opacity,threshold=.15,texture=.4)
 
 
 def _slime_splat(c: Effect,p: float,origin: Point) -> None:
@@ -881,7 +881,7 @@ def _loot_burst(c: Effect,p: float,origin: Point) -> None:
 
 def _gear_scatter(c: Effect,p: float,origin: Point) -> None:
     q=_ease_out(p); a=fade(p,.60)
-    cloud_burst(c,origin,p,25,palette=SMOKE,seed=53,opacity=.48*fade(p,.35),count=8,detail=1.)
+    cloud_burst(c,origin,p,25,palette=SMOKE,seed=53,opacity=.48*fade(p,.35),count=8,detail=1.,texture=.4)
     for i,part in enumerate(particles(53,11)):
         pt=trajectory(origin,part,p+.06,93,gravity=12)
         r=4.1+2.4*part.size
