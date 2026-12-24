@@ -122,29 +122,6 @@ def rotate_transparent_sprite(
     return img.rotate(angle, **kwargs)
 
 
-def settle_faint_colours(img: Image.Image, faint: int = 12, reach: int = 2) -> Image.Image:
-    """`img` with a true colour in each pixel of alpha `faint` or less.
-
-    Eight bits of premultiplied colour cannot hold the hue of a pixel that is
-    nearly clear, so a resize leaves many of them white. The game blends a pixel
-    with its neighbours before it uses the alpha, so a white one beside a dark
-    outline shows as a light dot. A faint pixel takes the mean colour of the
-    firm ones within `reach`; one with no firm pixel near keeps its colour."""
-    import numpy as np
-
-    alpha = img.getchannel("A")
-    firm = alpha.point(lambda a: a if a > faint else 0)
-    held = Image.new("RGB", img.size)
-    held.paste(img.convert("RGB"), mask=firm)
-    blur = ImageFilter.BoxBlur(reach)
-    weight = np.asarray(firm.filter(blur), np.float32)
-    colour = np.asarray(held.filter(blur), np.float32)
-    out = np.array(img)
-    taken = (out[..., 3] <= faint) & (weight >= 1)
-    out[taken, :3] = np.clip(colour[taken] * 255 / weight[taken][:, None], 0, 255).round()
-    return Image.fromarray(out, "RGBA")
-
-
 def blur_transparent_sprite(img: Image.Image, radius: float, *, premultiplied: bool = True) -> Image.Image:
     """Blur an image with a radius in raster pixels.
 

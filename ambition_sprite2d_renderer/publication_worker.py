@@ -183,12 +183,18 @@ def _render_products(spec: dict, work: Path) -> tuple[dict, dict | None]:
     stage_started = time.monotonic()
     members = artifacts.collect(target, rendered)
     from PIL import Image
-    from .image_io import configure_generated_image_reads
+    from .image_io import configure_generated_image_reads, settle_png
+    from .quality import part_flipbook_claims, sheet_page_claims
     configure_generated_image_reads()
+    # The packer settles the edges of its own pages, one frame at a time.
+    packed = {page.resolve() for claims in (sheet_page_claims(rendered), part_flipbook_claims(rendered))
+              for pages in claims.values() for page in pages}
     for path in set(members.values()):
         if path.suffix == ".png":
             with Image.open(path) as image:
                 image.verify()
+            if path.resolve() not in packed:
+                settle_png(path)
     output_root = spec.get("output_root", "sprites")
     full_root = TIERS["full"] if output_root == "sprites" else output_root
     files = {full_root + "/" + name: [str(path), "runtime", "full"] for name, path in members.items()}
@@ -196,6 +202,7 @@ def _render_products(spec: dict, work: Path) -> tuple[dict, dict | None]:
         canonical = rendered / f"{target.name}_canonical_transparent.png"
         if not canonical.is_file():
             raise ValueError(f"Missing static prop product: {canonical}")
+        settle_png(canonical)
         files[f"{TIERS['full']}/props/{spec['static_prop']}.png"] = [str(canonical), "runtime", "full"]
     if spec.get("wardrobe_member"):
         # The wardrobe stage publishes the part table of this character.

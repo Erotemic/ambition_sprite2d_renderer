@@ -59,7 +59,7 @@ from PIL import Image, ImageChops, ImageDraw
 
 from ...authoring.rig import add, rotate_point, lerp_point as _mix, smoothstep
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay, resize_transparent_sprite, settle_faint_colours
+from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay, resize_transparent_sprite
 from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _a
 from ambition_sprite2d_renderer.core.slash_envelope import convex_hull
 
@@ -162,7 +162,7 @@ def _fill_gradient(layer: Image.Image, pts: List[Point], c0: RGBA, c1: RGBA, p0:
     if x1<=x0 or y1<=y0:
         return
     mask=Image.new("L",(x1-x0,y1-y0))
-    ImageDraw.Draw(mask).polygon([(x*SUPER-x0,y*SUPER-y0) for x,y in pts],fill=255)
+    ImageDraw.Draw(mask).polygon([(x*SUPER-x0,y*SUPER-y0) for x,y in pts],fill=255)  # raw-draw-ok: an L mask has no alpha to composite
     yy,xx=np.ogrid[y0:y1,x0:x1]
     dx,dy=p1[0]-p0[0],p1[1]-p0[1]
     t=np.clip(((xx/SUPER-p0[0])*dx+(yy/SUPER-p0[1])*dy)/max(1e-6,dx*dx+dy*dy),0,1)[...,None]
@@ -1370,7 +1370,7 @@ def _render_frame(animation: str, frame_index: int, nframes: int) -> Image.Image
     if animation == "death":
         fade = 1.0 - max(0.0, (frame_index / max(1, nframes - 1) - 0.7) / 0.3)
         img.putalpha(img.getchannel("A").point(lambda v: int(v * fade)))
-    return settle_faint_colours(resize_transparent_sprite(img, FRAME_SIZE))
+    return resize_transparent_sprite(img, FRAME_SIZE)
 
 
 ACTOR_METADATA = {
