@@ -35,7 +35,12 @@ def off_the_floor(library, fig):
     def raised(pose, name):
         turned = 0.5 if name == "crawl" else 1.0 - math.cos(math.radians(pose.spin))
         x, y, z = pose.root
-        return replace(pose, root=(x, y - lift * min(1.0, turned), z))
+        feet = pose.feet
+        if name in LYING_ROWS and pose.spin < -60.0:
+            # On her back, the legs rest on the floor under the coat. A shin
+            # above the hip would be painted over it.
+            feet = {side: replace(foot, at=(foot.at[0], foot.at[1], foot.at[2] - 0.065 * fig.H)) for side, foot in feet.items()}
+        return replace(pose, root=(x, y - lift * min(1.0, turned), z), feet=feet)
 
     return {name: replace(clip, keys=[(t, raised(pose, name)) for t, pose in clip.keys]) if name in rows else clip
             for name, clip in library.items()}
