@@ -3,13 +3,15 @@
 A respectful parody of Srinivasa Ramanujan, of the Flying Spaghetti Monster's
 faction. He is a person, not a food mascot: the noodles are in his clothes.
 
-The look (2026-10-12): a slight young man seen three quarters from the front,
-facing right, about five heads tall. Neat black hair with a side part, strong
-brows, small dark eyes, a full face. A long night-blue coat buttoned to the
-neck, with carrot buttons, a scallion-green lining and a few gold dots joined
-like a constellation; cream trousers; and a long noodle-coloured scarf whose
-two tails end in loose noodles and trail behind whatever he does. At rest he
-stands with his hands behind his back and looks up.
+The look: a slight young man, seen three quarters from the front, facing
+right. Neat black hair with a side part, strong brows, dark eyes under a heavy
+lid. A long indigo coat that closes at the side with carrot buttons, a
+scallion-green sash, a night sky at the hem with a constellation across it and
+a green lining; cream trousers; and a scarf of soft noodles that trail behind
+whatever he does. At rest he stands with
+his hands behind his back and looks up. The CharGen study
+(``experiments/ramen_nujan_chargen``) draws that; the drawing in this file
+keeps the plainer coat he had before.
 
 He is a grown man, not a mascot (Jon, 2026-10-12, of the draft before this
 one: "too cutsey", "too much like astro boy", and no lock of hair standing on
@@ -36,7 +38,6 @@ how he gets up, the teeter, the run's stop and the turn.
 
 from __future__ import annotations
 
-import argparse
 import math
 from pathlib import Path
 from typing import Callable, Dict, List, Tuple
@@ -664,14 +665,22 @@ def smash_charge(i: int, n: int) -> Pose:
     return charge(i, n)
 
 
+#: At the wheel of the cab: he sits upright, his feet on the boards.
+AT_THE_WHEEL = P(hip=(-3.0, 15.0), lean=4.0, head=(0.0, 0.0, -3.0), na=(21.0, 6.0), fa=(24.0, 4.0), nh="fist", fh="fist", nf=(12.0, -1.0, -8.0),
+                 ff=(16.0, -2.0, -8.0), mouth="open", brows=1.0, tail=186.0, wave=9.0, curl=1.0, hem=(1.0, 3.0))
+
+
 @row
 def special_side(i: int, n: int) -> Pose:
-    # 1729, the taxicab number: forward, and it is a sum of two cubes two ways.
-    coil = dict(GUARD, hip=(-4.0, 7.0), lean=-6.0, na=(-12.0, 12.0), fa=(-8.0, 14.0), tail=70.0)
-    first = dict(DASH, hip=(6.0, 5.0), lean=24.0, na=(27.0, -4.0), nh="fist", fa=(-14.0, 10.0), fh="fist", nf=(-13.0, -3.0, 30.0), ff=(11.0, 0.0, 0.0),
-                 mouth="big", tail=180.0)
-    second = dict(first, hip=(8.0, 5.0), lean=26.0, na=(-10.0, 12.0), fa=(27.0, -2.0))
-    return keys(_shot(i, n), [(0.0, GUARD), (0.18, coil), (0.4, first), (0.55, first), (0.7, second), (0.85, second), (1.0, HALF_UP)])
+    # 1729: he hails a cab, and the cab of that number comes. He drives it.
+    if i == 0:
+        return P(na=(9.0, -27.0), nh="point", fa=(-7.0, 22.0), lean=5.0, mouth="big", brows=1.0, tail=120.0)
+    jolt = (0.0, 0.0, 1.2, -0.6, 0.8, -0.4, 1.2, -0.6, 0.6, 0.0)[i]
+    pose = dict(AT_THE_WHEEL, hip=(-3.0, 15.0 + jolt), head=(0.0, -0.5 * jolt, -3.0 + jolt))
+    if i in (4, 5):
+        # The horn is a bulb: he squeezes it.
+        pose.update(na=(25.0, 13.0), eyes="happy", mouth="big")
+    return pose
 
 
 @row
@@ -1102,7 +1111,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("tilt_down", 7, 62),
     ("dash_attack", 7, 62),
     ("smash_charge", 8, 76),
-    ("special_side", 8, 66),
+    ("special_side", 10, 90),
     ("special_up", 8, 80),
     ("special_down", 8, 75),
     ("grab", 6, 60),
@@ -1147,6 +1156,9 @@ assert [name for name, _, _ in ROWS] == list(ROW_POSES), "every row has a pose, 
 
 
 # ---- The pieces --------------------------------------------------------------
+#
+# A painter that takes ``K`` paints through another kit with the same calls: his
+# CharGen study draws his face and his mathematics as vectors with it.
 
 
 def _bone(tag: str, length: float, w0: float, w1: float, colour: RGBA, dark: RGBA, edge: bool):
@@ -1310,7 +1322,7 @@ NEAR_EYE: Point = (0.6, 0.0)
 FAR_EYE: Point = (6.4, -0.2)
 
 
-def _head():
+def _head(*, K=K):
     """His head, from its middle: the skull, the jaw, the hair, an ear, a nose."""
 
     def shape(d) -> None:
@@ -1340,7 +1352,7 @@ def _head():
     return K.solid(("head",), shape, SKIN, detail, outline=1.3, rim=0.3, shade=0.35, shade_colour=SKIN_DEEP)
 
 
-def _eyes(mode: str):
+def _eyes(mode: str, *, K=K):
     def paint(d) -> None:
         for (ex, ey), rx, ry in ((NEAR_EYE, 2.1, 1.9), (FAR_EYE, 1.7, 1.8)):
             c = K.at(ex, ey)
@@ -1369,7 +1381,7 @@ def _eyes(mode: str):
     return K.piece(("eyes", mode), paint)
 
 
-def _brows(mood: int):
+def _brows(mood: int, *, K=K):
     """His brows: 0 level, 1 raised, -1 set."""
 
     def paint(d) -> None:
@@ -1381,7 +1393,7 @@ def _brows(mood: int):
     return K.piece(("brows", mood), paint)
 
 
-def _mouth(mode: str):
+def _mouth(mode: str, *, K=K):
     c = K.at(3.6, 6.6)
 
     def paint(d) -> None:
@@ -1405,29 +1417,29 @@ def _mouth(mode: str):
 # ---- His mathematics ---------------------------------------------------------
 
 
-def _chalk(key: tuple, shape: Callable, fill: RGBA = DREAM):
+def _chalk(key: tuple, shape: Callable, fill: RGBA = DREAM, *, K=K):
     return K.solid(("chalk",) + key, shape, fill, None, outline=1.1, rim=0.6, shade=0.5, shade_colour=DREAM_DARK)
 
 
-def _sigma(size: float):
+def _sigma(size: float, *, K=K):
     def shape(d) -> None:
         k = size / 5.0
         K.stroke(d, [K.at(4.0 * k, -5.0 * k), K.at(-4.0 * k, -5.0 * k), K.at(1.0 * k, 0.0), K.at(-4.0 * k, 5.0 * k), K.at(4.0 * k, 5.0 * k)], WHITE,
                  max(1.5, size * 0.36))
 
-    return _chalk(("sigma", size), shape)
+    return _chalk(("sigma", size), shape, K=K)
 
 
-def _bang(size: float):
+def _bang(size: float, *, K=K):
     def shape(d) -> None:
         k = size / 5.0
         K.poly(d, [K.at(-1.5 * k, -5.6 * k), K.at(1.5 * k, -5.6 * k), K.at(0.7 * k, 1.6 * k), K.at(-0.7 * k, 1.6 * k)], WHITE)
         K.oval(d, K.at(0.0, 4.4 * k), 1.3 * k, 1.3 * k, WHITE)
 
-    return _chalk(("bang", size), shape, mix(DREAM, CARROT, 0.35))
+    return _chalk(("bang", size), shape, mix(DREAM, CARROT, 0.35), K=K)
 
 
-def _burst(size: float):
+def _burst(size: float, *, K=K):
     """The lines that fly out of a factorial."""
 
     def shape(d) -> None:
@@ -1435,10 +1447,10 @@ def _burst(size: float):
             a = math.radians(k * 45.0 + 22.5)
             K.stroke(d, [K.at(math.cos(a) * size * 0.62, math.sin(a) * size * 0.62), K.at(math.cos(a) * size, math.sin(a) * size)], WHITE, 1.5)
 
-    return _chalk(("burst", size), shape, DREAM_PALE)
+    return _chalk(("burst", size), shape, DREAM_PALE, K=K)
 
 
-def _infinity(size: float):
+def _infinity(size: float, *, K=K):
     def shape(d) -> None:
         pts = []
         for k in range(33):
@@ -1447,20 +1459,20 @@ def _infinity(size: float):
             pts.append(K.at(size * math.cos(t) / den, size * 0.9 * math.sin(t) * math.cos(t) / den))
         K.stroke(d, pts, WHITE, max(1.4, size * 0.26))
 
-    return _chalk(("infinity", size), shape, mix(DREAM, LINING, 0.45))
+    return _chalk(("infinity", size), shape, mix(DREAM, LINING, 0.45), K=K)
 
 
-def _bracket(size: float):
+def _bracket(size: float, *, K=K):
     """The closing bracket he blocks with."""
 
     def shape(d) -> None:
         pts = [K.at(-size * 0.42 + size * 0.6 * math.cos(math.radians(a)), size * math.sin(math.radians(a))) for a in range(-66, 67, 6)]
         K.stroke(d, pts, WHITE, 3.2)
 
-    return _chalk(("bracket", size), shape)
+    return _chalk(("bracket", size), shape, K=K)
 
 
-def _partition():
+def _partition(*, K=K):
     """The dots of a partition: 4 + 3 + 1."""
 
     def shape(d) -> None:
@@ -1468,10 +1480,10 @@ def _partition():
             for c in range(count):
                 K.oval(d, K.at(c * 3.6, r * 3.6), 1.25, 1.25, WHITE)
 
-    return _chalk(("partition",), shape, mix(DREAM, LINING, 0.5))
+    return _chalk(("partition",), shape, mix(DREAM, LINING, 0.5), K=K)
 
 
-def _seal(radius: float):
+def _seal(radius: float, *, K=K):
     """The ``-1/12`` seal."""
     r = radius
 
@@ -1487,10 +1499,10 @@ def _seal(radius: float):
         K.stroke(d, [K.at(-0.1 * r, 0.22 * r), K.at(-0.1 * r, 0.66 * r)], WHITE, w)
         K.stroke(d, [K.at(0.12 * r, 0.3 * r), K.at(0.3 * r, 0.2 * r), K.at(0.46 * r, 0.32 * r), K.at(0.14 * r, 0.66 * r), K.at(0.5 * r, 0.66 * r)], WHITE, w)
 
-    return K.piece(("seal_disc", r), disc), _chalk(("seal", r), shape)
+    return K.piece(("seal_disc", r), disc), _chalk(("seal", r), shape, K=K)
 
 
-def _swoosh(radius: float, a0: int, a1: int, width: float):
+def _swoosh(radius: float, a0: int, a1: int, width: float, *, K=K):
     """The arc a sweep leaves, about ``home``: from ``a0``, where it is thin,
     to ``a1``, where it is ``width``."""
 
@@ -1504,19 +1516,19 @@ def _swoosh(radius: float, a0: int, a1: int, width: float):
             inner.append(K.at((radius - width * t) * math.cos(a), (radius - width * t) * math.sin(a)))
         K.poly(d, outer + inner[::-1], WHITE)
 
-    return _chalk(("swoosh", radius, a0, a1, width), shape, DREAM_PALE)
+    return _chalk(("swoosh", radius, a0, a1, width), shape, DREAM_PALE, K=K)
 
 
-def _noodle(length: int):
+def _noodle(length: int, *, K=K):
     """A line of chalk that is also a noodle, along +x."""
 
     def shape(d) -> None:
         K.stroke(d, [K.at(x, 2.2 * math.sin(x * 0.5)) for x in range(0, length + 1, 2)], WHITE, 2.4)
 
-    return _chalk(("noodle", length), shape, NOODLE)
+    return _chalk(("noodle", length), shape, NOODLE, K=K)
 
 
-def _sparkle(size: float):
+def _sparkle(size: float, *, K=K):
     def paint(d) -> None:
         K.star4(d, K.home, size, DREAM)
         K.star4(d, K.home, size * 0.45, DREAM_PALE, None, 0.0, 0.4)
@@ -1524,11 +1536,11 @@ def _sparkle(size: float):
     return K.piece(("sparkle", size), paint)
 
 
-def _tick(size: float):
-    return _chalk(("tick", size), lambda d: K.tick(d, K.home, size, WHITE, max(1.4, size * 0.4)), mix(DREAM, LINING, 0.55))
+def _tick(size: float, *, K=K):
+    return _chalk(("tick", size), lambda d: K.tick(d, K.home, size, WHITE, max(1.4, size * 0.4)), mix(DREAM, LINING, 0.55), K=K)
 
 
-def _bubble(size: float, glyph: bool = True):
+def _bubble(size: float, glyph: bool = True, *, K=K):
     """The cloud a theorem arrives in."""
     k = size
 
@@ -1544,7 +1556,7 @@ def _bubble(size: float, glyph: bool = True):
     return K.solid(("bubble", size, glyph), shape, CLOUD, detail, outline=1.1, rim=0.5, shade=0.5, shade_colour=CLOUD_DARK)
 
 
-def _puff(radius: float):
+def _puff(radius: float, *, K=K):
     return K.solid(("puff", radius), lambda d: K.oval(d, K.home, radius, radius, WHITE), CLOUD, None, outline=1.0, rim=0.4, shade=0.5,
                    shade_colour=CLOUD_DARK)
 
@@ -1585,11 +1597,6 @@ def _effects(anim: str, i: int, n: int, at: Dict[str, Point]) -> List[Stamp]:
         centre = (hand[0] + 13.0, hand[1] + 2.0)
         stamp(_burst(8.0 + (i - 2)), centre, "burst")
         stamp(_sigma(4.5), centre, "sigma")
-    elif anim == "special_side" and 3 <= i <= 6:
-        fist = hand if i <= 4 else far_hand
-        centre = (fist[0] + 14.0, fist[1])
-        stamp(_burst(9.0 + 2.0 * (i % 2)), centre, "burst")
-        stamp(_bang(6.0), centre, "bang")
     elif anim == "special_up" and i >= 1:
         stamp(_partition(), (hip[0] - 4.0, min(foot[1] + 10.0, GROUND - 10.0)), "partition")
         stamp(_sigma(5.0), (hand[0] + 1.0, hand[1] - 14.0), "sigma")
@@ -1830,18 +1837,47 @@ def _draw_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
 BODY_BOX = (CX - 14.0, GROUND - HEIGHT, CX + 15.0, GROUND)
 
 
+# The production sheet is drawn by his CharGen study
+# (`experiments/ramen_nujan_chargen`). The drawing above stays: the study
+# paints his face and his mathematics with it and hangs his scarf from its
+# poses, and the round preview uses it. The sheet keeps the rows the game reads.
+SHEET_ROWS = tuple(name for name, _frames, _ms in ROWS)
+
+
+def _study_write(out_dir, clips):
+    from ...experiments.ramen_nujan_chargen import __main__ as study
+    return study.write(out_dir, clips=tuple(clips))
+
+
 def render(out_dir: str | Path, **opts) -> List[Path]:
     del opts
-    return K.render(TARGET_NAME, ROWS, _render_frame, out_dir, ACTOR_METADATA, BODY_BOX)
+    from ...experiments.ramen_nujan_chargen import __main__ as study
+    from . import _chargen_study
+    return _chargen_study.publish(_study_write, study.character_spec(), target=TARGET_NAME,
+                                  metadata=_chargen_study.metadata(ACTOR_METADATA), rows=SHEET_ROWS, out_dir=Path(out_dir))
+
+
+def render_canonical(out_dir, **opts):
+    del opts
+    from . import _chargen_study
+    return _chargen_study.canonical(_study_write, target=TARGET_NAME, out_dir=out_dir)
+
+
+def render_portraits(out_dir, **opts):
+    """His portraits are frames of his sheet rows."""
+    del opts
+    from . import _chargen_study
+    return _chargen_study.portraits(_study_write, target=TARGET_NAME, out_dir=out_dir, clips={
+        "default": ("idle", 8, True),
+        "portrait": ("idle", 1, False),
+        "speaking": ("talk", 8, True),
+        "dreaming": ("charge", 8, True),
+    }, still="portrait")
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Render the Ramen-nujan spritesheet.")
-    parser.add_argument("--out-dir", type=Path, default=Path(__file__).resolve().parents[2] / "generated" / TARGET_NAME)
-    args = parser.parse_args(argv)
-    for path in render(args.out_dir):
-        print(path)
-    return 0
+    from . import _chargen_study
+    return _chargen_study.cli(render, TARGET_NAME, "Ramen-nujan")(argv)
 
 
 __getattr__ = round_preview(__package__, "ramen_nujan")
