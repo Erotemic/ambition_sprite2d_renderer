@@ -1,4 +1,4 @@
-# Gate Authority duty kit and rank are independent.
+# Gate Administration duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Diagnostic Operator
 base: average_male
