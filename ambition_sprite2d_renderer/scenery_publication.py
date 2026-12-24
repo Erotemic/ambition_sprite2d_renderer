@@ -58,10 +58,12 @@ def _draw(uid, plan, renderer, snapshot, work):
                    cwd=renderer, env=environment, check=True, stdout=sys.stderr)
     files = {}
     from PIL import Image
+    from .image_io import settle_png
     for relative in plan['required']:
         path = output / relative
         with Image.open(path) as image:
             image.verify()
+        settle_png(path)
         files[plan['root'] + '/' + relative] = (path, 'runtime', 'full')
     if plan['tiers']:
         from .quality import VARIANTS, resize_png, resampling_for_variant
