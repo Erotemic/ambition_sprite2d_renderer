@@ -825,17 +825,21 @@ INVENTORY_ICON_SPECS = [
     IconSpec("piratecostume", "inventory_costume_pirate.png", "costume", "Scout as a pirate", "#ffc933", "costume_pirate"),
     IconSpec("ninjacostume", "inventory_costume_ninja.png", "costume", "Scout as a ninja", "#e3263f", "costume_ninja"),
 ]
-INVENTORY_OBJECT_FILES = ("inventory_portal_gun.png", "inventory_gun_sword.png", "inventory_puppy_slug_gun.png")
+INVENTORY_OBJECT_FILES = ("inventory_portal_gun.png", "inventory_gun_sword.png", "inventory_puppy_slug_gun.png",
+                          "inventory_imagination_ship.png")
 
 
 def inventory_objects(size=(64, 64)):
     from ..props import _portal_gun_art as pg
     from ..props.lasersword_with_guns import render_frame
+    from ..props.scout_ship_of_the_imagination import render_frame as ship_frame
     portal = pg.draw_frame(0, 4, (150,205,255,255), (39,167,255,255), (46,174,255,255))
     return {
         "inventory_portal_gun.png": art.fit_object(portal, size, angle=27),
         "inventory_gun_sword.png": art.fit_object(render_frame("idle", 0, 8), size, angle=42),
         "inventory_puppy_slug_gun.png": art.fit_object(_puppy_slug_gun_picture(), size, angle=24),
+        # Scout's own ship, climbing.
+        "inventory_imagination_ship.png": art.fit_object(ship_frame("idle", 0, 8), size, angle=20),
     }
 
 
