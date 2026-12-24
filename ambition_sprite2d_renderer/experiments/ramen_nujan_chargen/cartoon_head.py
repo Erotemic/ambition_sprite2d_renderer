@@ -16,7 +16,7 @@ from ...targets.characters import _person_rig as R
 from ...targets.characters._ai_era_kit import mix
 
 #: His head against his original drawing, which stands 108 units high.
-SIZE=1.06
+SIZE=1.02
 JAW_LINE=mix(old.SKIN,old.SKIN_DEEP,.55)
 SHEEN=mix(old.HAIR,old.HAIR_LIGHT,.62)
 
@@ -26,7 +26,7 @@ class FaceKit(VectorKit):
 
     def solid(self,key,shape,fill,detail=None,*,rim=.3,shade=.35,light=(3.,-4.),dark=(-4.,5.5),outline=1.3,**kw):
         return super().solid(key,shape,fill,detail,rim=rim*.38,shade=shade*.62,light=(2.,-2.6),dark=(-3.2,4.2),
-                             outline=outline*.88,**kw)
+                             outline=outline*.66,**kw)
 
 
 def _lock(k,d,points,width=1.):

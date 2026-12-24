@@ -7,8 +7,8 @@ The look: a slight young man, seen three quarters from the front, facing
 right. Neat black hair with a side part, strong brows, dark eyes under a heavy
 lid. A long indigo coat that closes at the side with carrot buttons, a
 scallion-green sash, a night sky at the hem with a constellation across it and
-a green lining; cream trousers; and a scarf of noodles, pinned with a carrot
-flower, whose two tails trail behind whatever he does. At rest he stands with
+a green lining; cream trousers; and a scarf of soft noodles that trail behind
+whatever he does. At rest he stands with
 his hands behind his back and looks up. The CharGen study
 (``experiments/ramen_nujan_chargen``) draws that; the drawing in this file
 keeps the plainer coat he had before.

@@ -25,8 +25,7 @@ def test_his_own_face_and_his_noodles_are_in_every_view():
         parts={p.name:p for p in dv.parts}
         assert 'ramen-' in str(parts['head'].els), 'the generated face is not his'
         assert 'hair' not in parts
-        assert {'scarf_roll','scarf_a0_noodles','scarf_b0_noodles'}<=parts.keys()
-        assert ('scarf_sticks' in parts)==(not dv.view.key.startswith('back'))
+        assert {'scarf_roll','scarf_a0_noodles','scarf_c0_noodles'}<=parts.keys()
         if not dv.view.key.startswith('back'):
             for name in face.TALKING:
                 for vis in face.VISEMES:
@@ -34,10 +33,24 @@ def test_his_own_face_and_his_noodles_are_in_every_view():
 
 
 def test_a_noodle_runs_through_a_joint():
-    for x,_reach in scarf.STRANDS:
-        line=scarf._crimped(x,0.,scarf.LINK)
-        assert line[0]==pytest.approx((x,0.))
-        assert line[-1]==pytest.approx((x,scarf.LINK))
+    assert {name for name,*_ in scarf.TAILS}==scarf.STRANDS.keys()
+    for tail,links,_lead,_spread,_at in scarf.TAILS:
+        for x,swings,_reach,_fall in scarf.STRANDS[tail]:
+            assert len(swings)==links
+            # It bends through a joint: neighbouring links swing opposite ways.
+            assert all(a*b<0. for a,b in zip(swings,swings[1:]))
+            for swing in swings:
+                line=scarf._run(x,swing)
+                assert line[0]==pytest.approx((x,0.)) and line[-1]==pytest.approx((x,scarf.LINK))
+
+
+def test_the_noodles_are_not_one_stiff_ribbon():
+    for t in (0.,.3,.6):
+        strands=[scarf._bend('run',t,True,lead,spread,links) for _n,links,lead,spread,_at in scarf.TAILS]
+        for strand in strands:
+            assert abs(strand[-1][0]-strand[0][0])>20., 'a strand droops along its length'
+        ends=[strand[-1][0] for strand in strands]
+        assert max(ends)-min(ends)>8., 'the strands part'
 
 
 def test_the_study_animates_every_published_row():
@@ -63,5 +76,5 @@ def test_the_tails_do_not_go_through_the_floor(rigs,clip,view):
     data=rigs[view]; doc=RigDocument(data); ground=float(data['frame']['ground_y'])
     for i in range(9):
         world,_=doc.solve(clip,i/8.)
-        for tail,links,_lead,_spread in scarf.TAILS:
+        for tail,links,_lead,_spread,_at in scarf.TAILS:
             assert max(world[scarf.bone(tail,j)].origin[1] for j in range(1,links))<ground+4.
