@@ -17,7 +17,8 @@ from ._rat_parts import limb_segment
 from .troll import INK, line, shape
 
 TARGET_NAME = 'patent_troll'
-FRAME_SIZE, CX, GROUND = T.FRAME_SIZE, T.CX, T.GROUND
+FRAME_SIZE, BODY_BOX = T.FRAME_SIZE, T.BODY_BOX
+CX, GROUND = T.CX, T.GROUND
 ROWS, BASE_ROWS, MIRROR_OF = T.ROWS, T.BASE_ROWS, T.MIRROR_OF
 
 SUIT, SUIT_L, SUIT_D, STRIPE = '#46516f', '#5e6b8d', '#30384f', '#8f9cbd'
@@ -388,7 +389,7 @@ def render(out_dir, **opts):
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True); transform = {}
     out = build_sheet(target=TARGET_NAME, rows=ROWS, render_fn=render_frame, out_dir=out_dir, frame_size=FRAME_SIZE,
                       auto_crop=False, actor_metadata=ACTOR_METADATA,
-                      body_metrics_fn=lambda w, h: body_metrics_for_box(T.BODY_BOX, w, h),
+                      body_metrics_fn=lambda w, h: body_metrics_for_box(BODY_BOX, w, h),
                       animation_key_map={a: a for a, _, _ in BASE_ROWS}, mirror_of=MIRROR_OF,
                       attack_hitboxes={'attack_side': stamp_hitbox('attack_side', SWEEP_CONTACT),
                                        'slam': stamp_hitbox('slam', SLAM_CONTACT)},

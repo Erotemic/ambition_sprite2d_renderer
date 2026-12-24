@@ -39,3 +39,10 @@ def test_the_patents_spill_when_he_falls():
     assert sum(name.startswith('sheet_') for name in end) == 8
     # The rig of the bridge troll did not change.
     assert 'stamp' not in {op.name for op in T.scene('slam', 9, 16).ops}
+
+
+def test_both_sides_draw_in_the_frame():
+    for row, count, _ in P.ROWS:
+        for i in {0, count//2, count-1}:
+            box = P.render_frame(row, i, count).getchannel('A').getbbox()
+            assert box[0] > 0 and box[1] > 0 and box[2] < P.FRAME_SIZE[0] and box[3] < P.FRAME_SIZE[1], (row, i)

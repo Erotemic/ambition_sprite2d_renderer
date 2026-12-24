@@ -523,7 +523,7 @@ def scene(row,i,n,view='side',*,opposite=False,dress=BRIDGE):
         near=bool(j);physical_near=near!=opposite;name='near_arm' if physical_near else 'far_arm'
         if f: hand_goal=(64. if near else -64.,19.)
         elif q: hand_goal=(-37.,18.) if near else (42.,10.)
-        else: hand_goal=dress.near_rest if physical_near else (-19.,17.) if near else (43.,6.)
+        else: hand_goal=dress.near_rest if physical_near and near else (-19.,17.) if near else (43.,6.)
         hx,hy=hand_goal;gesture='relaxed';ha=None
         if moving:
             # Each arm swings against the leg on its side.
