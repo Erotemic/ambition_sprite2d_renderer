@@ -22,6 +22,9 @@ NS = "{http://www.w3.org/2000/svg}"
 # procedural landmarks are used to place the face, eyes or nose.
 HEAD_ANCHOR = (185.0, 230.0)
 HEAD_ART_HEIGHT = 154.0  # art crown-to-chin; uniform scale, not a view warp
+#: Her head against the generated one, about the neck: a cartoon's larger head,
+#: so that her face reads at the size of the game. The bones do not change.
+HEAD_SIZE = 1.10
 TAIL_ROOT = {"front": (180, 77), "front_3q": (160, 89), "side": (160, 88),
              "back_3q": (190, 86), "back": (185, 86)}
 
@@ -132,7 +135,7 @@ def _eyes(layers, expr, neutral, *, palette, blink=False):
     return node
 
 
-BROW_CENTERS = {"front": ((159,156), (210,156)), "front_3q": ((196,155), (240,156)), "side": ((230,157),)}
+BROW_CENTERS = {"front": ((159,151), (210,151)), "front_3q": ((198,151), (241,152)), "side": ((231,151),)}
 MOUTH = {"front": (185.5, 213, 16, 16), "front_3q": (226.5, 211, 14, 14),
          "side": (246, 213, 11, 11)}
 
@@ -162,7 +165,7 @@ def _mouth(layers, view, p, expr, neutral):
         # The visible corner moves along the cheek; the other corner turns
         # out of view at the lip silhouette, rather than expanding past it.
         # The caller clips the expression against the authored face.
-        rx = min(rx, 257.0)
+        rx = min(rx, 254.6)
         wr = rx-x
     smile = expr.smile - neutral.smile
     yl,yr = y - 4*smile + 1.5*expr.skew, y-1.3-4*smile-1.5*expr.skew
@@ -190,7 +193,7 @@ def fia_head_parts(ctx, parts, joints, *, look):
     p = art.LOOKS[look]
     defs, layers = _source(look, view.key, view.mirrored)
     neck = joints['neck']; ax, ay = canvas.xy(neck)
-    scale = fig.hh * canvas.unit / HEAD_ART_HEIGHT
+    scale = HEAD_SIZE * fig.hh * canvas.unit / HEAD_ART_HEIGHT
     flip = -1 if view.mirrored and view.key in ('front', 'back') else 1
     transform = f'translate({ax:.6f} {ay:.6f}) scale({scale*flip:.8f} {scale:.8f}) translate({-HEAD_ANCHOR[0]} {-HEAD_ANCHOR[1]})'
     # Retain the procedural neck sleeve (motion continuity) and replace
