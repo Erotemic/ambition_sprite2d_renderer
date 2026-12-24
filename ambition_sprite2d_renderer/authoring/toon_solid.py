@@ -208,14 +208,16 @@ def _march(solid, points, into, t, radius, reach, *, cone=False):
 
 def paint(solid: Field, box: tuple[float, float, float, float], *, yaw: float, tilt: float = 9.,
           tones: Tones, scale: int = 2, ink: Ink = Ink(), roll: float = 0.,
-          decal: Callable | None = None, behind: Field | None = None, reach: float = 170.) -> Image.Image:
+          decal: Callable | None = None, behind: Field | None = None, root: float = 0., reach: float = 170.) -> Image.Image:
     """Ray-march the solid in ``box`` (screen units) and return its raster.
 
     ``roll`` turns the light against the screen, for a part that the scene
     rotates later. ``decal(x, y, z, rgb)`` returns new colors for the surface
     points, after the paint and before the ink. ``behind`` is a solid that
     this part grows out of: the surface inside it stays unpainted, without an
-    ink line, so that the part joins the art below it.
+    ink line, so that the part joins the art below it. ``root`` is the radius
+    about the origin without an outline, for a soft limb that flows out of
+    the part below it.
     """
     a, e = math.radians(yaw), math.radians(tilt)
     right = np.array((math.cos(a), 0., math.sin(a)))
@@ -299,6 +301,9 @@ def paint(solid: Field, box: tuple[float, float, float, float], *, yaw: float, t
     outside = np.maximum(_grow(hit, ink.thin*scale/2), _shift(_grow(hit, ink.thin*scale/2), away_x, away_y))
     bare = ~hit
     inside = np.maximum(_grow(bare, ink.thin*scale/2), _shift(_grow(bare, ink.thin*scale/2), -away_x, -away_y))
+    if root:
+        open_ = np.clip((np.hypot(u, v)-root)*scale/2, 0, 1)
+        inside, outside = inside*open_, np.maximum(outside*open_, hit)
     core = (np.clip(1-inside, 0., 1.)*hit)[..., None]
     rgb = rgb*core+edge*(1-core)
     cover = outside

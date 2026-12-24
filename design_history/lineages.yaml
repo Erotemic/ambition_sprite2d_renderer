@@ -2611,3 +2611,33 @@ lineages:
         label: "Cast-metal beast"
         note: "One rounded casting with a human-like face in its front end and four padded limbs."
         review: "The body is a plain grey egg. The face is a dark visor with two slits."
+  salt_elemental:
+    character_id: salt_elemental
+    ids: [salt_elemental]
+    paths: ['characters/salt_elemental\.py']
+    summary: "from a stack of white cubes to an old sailor of rose halite"
+    eras:
+      - commit: "cfce5d92"
+        label: "Cube stack"
+        note: "White cuboids with two dark eyes and crown growths."
+        review: "A pile of white blocks with a small face on the top block."
+  sodium_elemental:
+    character_id: sodium_elemental
+    ids: [sodium_elemental]
+    paths: ['characters/sodium_elemental\.py']
+    summary: "from a grey boulder with limbs to a pat of soft metal with a cut face"
+    eras:
+      - commit: "8f171033"
+        label: "Silver boulder"
+        note: "A rounded silver body with thin limbs and a yellow flame drawn into its punch."
+        review: "A smooth grey boulder with yellow slit eyes."
+  chlorine_elemental:
+    character_id: chlorine_elemental
+    ids: [chlorine_elemental]
+    paths: ['characters/chlorine_elemental\.py']
+    summary: "from soft stacked vapor to a scalloped cartoon bank with eyes in its shadow"
+    eras:
+      - commit: "90c334b4"
+        label: "Soft vapor mound"
+        note: "Translucent green ellipses with a blurred dark patch and two eyes."
+        review: "A round mound of see-through ellipses with a soft edge."

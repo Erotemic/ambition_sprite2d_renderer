@@ -1,34 +1,41 @@
-"""Chlorine Elemental: a dense yellow-green cloud close to the ground.
+"""Chlorine, a low bank of cartoon gas with eyes in its shadow.
 
-Chlorine (Cl, 17) is a yellow-green gas at room temperature. Its greater
-density than air informs the low cloud. The face and combat poses are fiction.
+Chlorine (Cl, 17) is a yellow-green gas that is heavier than air, so it lies
+along the ground and pools. It has no mouth and no hands. Each layer is a flat,
+scalloped cloud: the union of rounds, with one ink outline, flat tones and a
+few drawn curls. The rounds have places in three dimensions, so the cloud
+turns with the view.
+
+The rounds churn in every frame, so this target publishes composed frames and
+not a rig: no part of the cloud keeps its shape.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw
 
-from ...authoring.common_draw import Canvas, lerp_color as _mix
-from ...authoring.rig import frame_phase as phase, smooth_track as track
-from ._elemental_enemy_family import shape
+from ...authoring.rig import frame_phase as phase, lerp, smooth_track as track, smoothstep
 from ...authoring.sheet_build import build_sheet
+from ...authoring.toon_rig import turn_yaw
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'chlorine_elemental'
 DISPLAY_NAME = 'Chlorine Elemental'
-FRAME_SIZE = (360, 264)
-BODY_BOX = (126, 76, 234, 239)
-CX, GROUND = (BODY_BOX[0] + BODY_BOX[2] - 1) / 2, 237.
-YAW = math.radians(46)
+FRAME_SIZE = (420, 200)
+CX, GROUND = 196., 176.
+BODY_BOX = (118, 78, 262, 178)
+YAW = 50.
+SCALE = 3
 WINDUP_S, ACTIVE_S, RECOVER_S = .66, .24, .78
 TOTAL_S = WINDUP_S + ACTIVE_S + RECOVER_S
 A, B = WINDUP_S / TOTAL_S, (WINDUP_S + ACTIVE_S) / TOTAL_S
-ROWS = [('idle', 24, 60), ('walk', 24, 50), ('run', 24, 36),
-        ('turnaround', 11, 20), ('notice', 9, 60), ('windup', 20, 33),
-        ('attack_side', 51, 33), ('hit', 9, 60), ('death', 26, 55),
+ROWS = [('idle', 24, 75), ('walk', 24, 50), ('run', 24, 36),
+        ('turnaround', 11, 30), ('notice', 9, 60), ('windup', 20, 33),
+        ('attack_side', 51, 33), ('hit', 9, 60), ('death', 40, 60),
         ('death_idle', 1, 200)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 TRAITS = ['enemy', 'science', 'elemental', 'chemical_element', 'chlorine',
@@ -44,6 +51,9 @@ ACTOR_METADATA = {
         'default': {'animation': 'idle', 'events': []},
         'locomotion.walk': {'animation': 'walk', 'events': []},
         'locomotion.run': {'animation': 'run', 'events': []},
+        'locomotion.turnaround': {'animation': 'turnaround', 'events': []},
+        'combat.notice': {'animation': 'notice', 'events': []},
+        'combat.windup': {'animation': 'windup', 'events': []},
         'combat.hurt': {'animation': 'hit', 'events': []},
         'combat.death': {'animation': 'death', 'events': []},
         'action.melee.primary': {'animation': 'attack_side', 'events': [
@@ -52,24 +62,33 @@ ACTOR_METADATA = {
         ]},
     },
     'tags': TRAITS,
-    'authoring_description': ('A fantasy elemental made of chlorine gas. Overlapping yellow-green '
-        'gas volumes form a low cloud with eyes in its dense center. Translucent '
-        'wisps spread close to the ground. It has no solid parts.'),
+    'authoring_description': ('A low bank of cartoon chlorine gas. Scalloped yellow-green '
+        'billows roll over each other, and two eyes look out of the shadow between them. It has no '
+        'mouth, hands or solid parts.'),
     'gameplay_description': ('A ground-based enemy that gathers its cloud before '
         'a forward surge. Its vapor disperses on defeat. The peripheral vapor '
         'is visual only and does not have a separate damage area.'),
 }
 
-DEEP = (43, 55, 22)
-SHADOW = (80, 99, 35)
-BASE = (138, 160, 55)
-MID = (181, 201, 77)
-LIGHT = (219, 232, 128)
+INK = (48, 58, 30)
+HOLLOW, HOLLOW_LIP = (40, 50, 28), (66, 82, 38)
+SHADE, BASE, LIGHT = (134, 156, 66), (186, 204, 92), (222, 232, 140)
+CURL = (112, 132, 54)
+EYE = (250, 252, 176)
+
+# The billows: (lateral, height, forward, radius). A layer paints as one cloud.
+HEAP = ((4,62,-10,25),(-26,55,-16,24),(30,54,-18,23),(-6,46,-44,29),(24,42,-52,23),(-30,36,-54,22),(4,34,-82,23),
+        (-20,25,-94,18),(22,24,-100,17),(0,18,-122,15),(-14,12,-140,11),(2,8,-156,7),(-46,40,-12,18),(48,40,-14,17))
+BROW = ((-4,72,12,18),(-24,67,8,17),(17,70,8,19),(-41,58,0,13),(37,62,0,15),(50,52,-6,9))
+SKIRT = ((-6,13,36,16),(-30,17,26,18),(20,16,32,18),(43,15,14,18),(-50,13,8,16),(-56,14,-24,15),(54,12,-22,14),
+         (-44,13,-58,16),(42,12,-64,15),(-28,10,-96,13),(26,9,-104,12),(-16,7,-132,9),(-20,8,50,11),(8,7,52,10),
+         (33,8,44,11),(-38,6,44,8),(-66,6,6,8),(64,6,12,8),(-12,4,64,6),(24,4,60,6))
+GAP = ((0,44,20,22),(-17,44,16,19),(18,45,16,19),(-32,42,8,14),(34,43,8,14))
 
 
 @dataclass(frozen=True)
 class Pose:
-    cycle: float = 0.
+    t: float = 0.
     move: float = 0.
     ready: float = 0.
     strike: float = 0.
@@ -77,334 +96,216 @@ class Pose:
     notice: float = 0.
     hurt: float = 0.
     death: float = 0.
-    yaw: float = YAW
-    mantle_yaw: float = YAW
+    # 1 is shut. Below 0 is wide.
+    lid: float = 0.
+    look: float = 0.
 
 
 def pose(anim, i, n):
     t = phase(i, n, anim in LOOPS)
-    p = math.tau * (t % 1.)
     if anim == 'idle':
-        return Pose(cycle=p)
+        # It watches: a slow look aside, and one blink on the way back.
+        return Pose(t, look=track(t, [(0,0),(.20,0),(.28,1),(.52,1),(.60,0),(1,0)]),
+                    lid=track(t, [(0,0),(.52,0),(.56,1),(.62,0),(1,0)]))
     if anim in ('walk', 'run'):
-        return Pose(cycle=p, move=.62 if anim == 'walk' else 1.)
+        return Pose(t, move=.62 if anim == 'walk' else 1., lid=.12)
     if anim == 'turnaround':
-        s = math.sin(math.pi*t) if 0 < t < 1 else 0.
-        return Pose(cycle=.7*s, yaw=YAW*(2*t-1),
-                    mantle_yaw=YAW*(2*t-1-.16*s))
+        return Pose()
     if anim == 'notice':
-        return Pose(cycle=p, notice=track(t, [(0,0),(.45,1),(1,.25)]))
-    if anim == 'windup':
-        return Pose(cycle=p, ready=track(t, [(0,0),(.78,1),(1,1)]))
-    if anim == 'attack_side':
-        flow = t/A if t <= A else 1 + (t-A)/(1-A)
-        return Pose(cycle=math.tau*(flow % 1.),
-                    ready=track(t, [(0,0),(.78*A,1),(A,1),(A+.045,0),(1,0)]),
-                    strike=track(t, [(0,0),(A,0),(A+.045,1),(B,1),(B+.15,.12),(1,0)]),
-                    recover=track(t, [(0,0),(B,0),(B+.17,1),(1,0)]))
+        k = track(t, [(0,0),(.45,1),(1,.5)])
+        return Pose(notice=k, lid=-k)
+    if anim in ('windup', 'attack_side'):
+        s = t*WINDUP_S*.97/TOTAL_S if anim == 'windup' else t
+        return Pose(t=s % 1., ready=track(s, [(0,0),(.74*A,1),(A-.03,1.05),(A+.02,0),(1,0)]),
+                    strike=track(s, [(0,0),(A-.03,0),(A+.02,1),(B,1),(B+.18,.30),(1,0)]),
+                    recover=track(s, [(0,0),(B,0),(B+.17,1),(1,0)]),
+                    lid=track(s, [(0,0),(.4*A,.32),(A-.03,.32),(A+.02,-1),(B,-.6),(B+.2,.3),(1,0)]))
     if anim == 'hit':
-        return Pose(cycle=p, hurt=math.sin(math.pi*t))
+        k = math.sin(math.pi*t)
+        return Pose(t, hurt=k, lid=k)
     if anim in ('death', 'death_idle'):
-        d = 1. if anim == 'death_idle' else track(t, [(0,0),(.15,.07),(.80,.85),(1,1)])
-        return Pose(death=d, cycle=p if anim == 'death' else 0.)
+        return Pose(t=.6*t if anim == 'death' else .6, death=1. if anim == 'death_idle' else t)
     raise ValueError(anim)
 
 
-def _clamp(x, lo=0., hi=1.):
-    return max(lo, min(hi, x))
-
-
-def _rgba(color, alpha):
-    return (*color, round(_clamp(alpha)*255))
-
-
-def _project(q, x, y, z):
-    """Project gas volumes. Low volumes spread along the ground."""
-    a, p, d = q.mantle_yaw, q.cycle, q.death
-    co, si = math.cos(a), math.sin(a)
-    u = _clamp(-y/155.)
-    # The upper cloud lags behind the front when it changes shape.
-    width = 1+.13*q.move-.12*q.ready+.10*q.recover+.16*d
-    height = (1-.16*q.move+.16*q.ready-.14*q.strike-.18*q.recover
-              +.07*q.notice-.16*q.hurt)*(1-.88*d)
-    direction = math.sin(q.yaw)/math.sin(YAW)
-    bend = direction*(19*q.move-20*q.ready+10*q.strike-12*q.hurt)*u
-    roll = (3.5+5*q.move)*math.sin(p-y*.043)*u*direction*(1-d)
-    return (CX+(co*x+si*z)*width+bend+roll,
-            GROUND+y*height,
-            -si*x+co*z)
-
-
-@dataclass(frozen=True)
-class Billow:
-    x: float
-    y: float
-    z: float
-    rx: float
-    ry: float
-    density: float
-    seed: float
-    travel: float = 0.
-
-
-# The cloud has three overlapping levels. The bottom level is broad and low.
-# The middle level hides parts of the top level as the cloud turns.
-# The x pairs have the same phase so the front view is continuous.
-BILLOWS = (
-    Billow(0,-109,-21,53,43,.86,0),
-    Billow(-35,-124,-16,40,32,.82,1), Billow(35,-124,-16,40,32,.82,1),
-    Billow(0,-136,-8,41,31,.83,2),
-    Billow(-49,-91,-22,47,41,.88,3), Billow(49,-91,-22,47,41,.88,3),
-    Billow(0,-95,7,56,50,.98,4),
-    Billow(-48,-72,18,39,34,.92,5,.20), Billow(48,-72,18,39,34,.92,5,.20),
-    Billow(-75,-40,-6,47,30,.88,6,.34), Billow(75,-40,-6,47,30,.88,6,.34),
-    Billow(0,-44,27,60,35,.96,7,.70),
-    Billow(-47,-30,39,51,27,.94,8,.80), Billow(47,-30,39,51,27,.94,8,.80),
-    Billow(-90,-14,13,39,14,.70,9,.35), Billow(90,-14,13,39,14,.70,9,.35),
-    Billow(0,-15,58,62,14,.92,10,.78),
-)
-
-
-def _billow(c, q, b, position, direction):
-    """Draw one rounded gas volume with broad, curved density bands."""
-    x,y,z = position
-    p,d = q.cycle,q.death
-    wave = math.sin(p+b.seed*1.9)
-    width = (1+.13*q.move-.13*q.ready+.14*q.recover+.10*d)
-    height = (1-.14*q.move+.13*q.ready-.12*q.strike-.17*q.recover)*(1-.88*d)
-    rx = b.rx*width*(1+.08*wave+.20*q.strike*b.travel)
-    ry = b.ry*height*(1+.08*math.cos(p+b.seed*1.3)+.24*q.strike*b.travel)
-    # The lower and more distant gas is more transparent.
-    fade = (1-d)**.82 * b.density
-    if fade < .01:
-        return
-    facing = _clamp((z+65)/125.)
-    low = _clamp((b.y+115)/95.)
-    bright = _clamp(.20+.38*facing+.38*low+.20*q.strike*b.travel)
-    mid = _mix(SHADOW, MID, .40+.60*bright)
-    shadow = _mix(SHADOW, BASE, .46+.44*bright)
-    light = _mix(BASE, LIGHT, .34+.66*bright)
-    side = -1 if b.x < 0 else 1 if b.x > 0 else 0
-    tilt = direction*(.09+.13*q.move+.15*q.strike*b.travel)
-    swell = .10*math.sin(p+b.seed*2.1)
-    # Composite each volume in a small local image. Overlapping volumes add
-    # density instead of replacing each other's alpha values.
-    margin = 4
-    x0=math.floor(x-1.45*rx-margin)
-    y0=math.floor(y-1.30*ry-margin)
-    x1=math.ceil(x+1.45*rx+margin)
-    y1=math.ceil(y+1.30*ry+margin)
-    lobe=Canvas((x1-x0,y1-y0),super_scale=c.s)
-    def T(u,v):
-        return x-x0+rx*(u+tilt*v), y-y0+ry*v
-    def C(u,v):
-        return T((side or 1)*u,v)
-    # A shared density color connects adjacent volumes. Only the internal
-    # folds have shading, not a dark outline around every lobe.
-    shape(lobe,C,(-1,.16),[((-1.08,-.36),(-.75,-.77),(-.46,-.76)),
-          ((-.36,-1.06),(.18,-1.17),(.48,-.86)),
-          ((.88,-.91),(1.13,-.40),(1.02,.13)),
-          ((1.06,.60),(.50,.92),(.03,.86)),
-          ((-.45,.95),(-.97,.64),(-1,.16))],_rgba(mid,fade*.96))
-    if b.seed in (0,2,3,5,7,8):
-        # The bright fold opens into the next cloud instead of closing around
-        # its center. Its end changes as the cloud rolls.
-        shape(lobe,C,(-.86,.10),[((-1.,-.39),(-.55,-.91),(-.10,-.89)),
-              ((.25,-1.04),(.66,-.78),(.82,-.29)),
-              ((.55,-.57),(.06,-.60),(-.24,-.40)),
-              ((-.55,-.17),(-.50,.20+swell),(-.23,.43)),
-              ((-.62,.36),(-.82,.29),(-.86,.10))],_rgba(light,fade*.94))
-        if b.seed in (2,7):
-            shape(lobe,C,(-.55,-.39),[((-.36,-.71),(-.02,-.85),(.30,-.73)),
-                  ((.48,-.68),(.60,-.51),(.62,-.40)),
-                  ((.24,-.62),(-.06,-.52),(-.30,-.33)),
-                  ((-.44,-.23),(-.51,-.28),(-.55,-.39))],
-                  _rgba(_mix(light,LIGHT,.65),fade*.80))
-    else:
-        # Smaller volumes have only a broad density crest.
-        shape(lobe,C,(-.86,-.12),[((-.78,-.59),(-.34,-.89),(-.04,-.83)),
-              ((.33,-.96),(.66,-.64),(.82,-.20)),
-              ((.52,-.43),(.12,-.47),(-.22,-.30)),
-              ((-.48,-.17),(-.70,.05),(-.86,-.12))],_rgba(light,fade*.86))
-    if b.seed in (0,3,4,5,6,8,10):
-        # Offset, open shadow regions describe the downward roll. No border.
-        shape(lobe,C,(-.91,.29),[((-.65,.06),(-.40,.14),(-.17,.42)),
-              ((.11,.10),(.64,.04),(.97,.34)),
-              ((.76,.68),(.35,.89),(.04,.77)),
-              ((-.36,.88),(-.71,.65),(-.91,.29))],_rgba(shadow,fade*.91))
-    # Fade only a narrow edge. Keep the broad density folds sharp at game scale.
-    image=lobe.image.filter(ImageFilter.GaussianBlur(.48*c.s))
-    c.image.alpha_composite(image,(x0*c.s,y0*c.s))
-
-
-def _positions(q):
-    """Sort the volumes by depth in the current view."""
-    p = q.cycle
+def billows(layer, p, seed):
+    """Move the rounds of one layer: churn, crawl, gather, break, and sink."""
     out = []
-    for b in BILLOWS:
-        sign = -1 if b.x < 0 else 1 if b.x > 0 else 0
-        wave = math.sin(p+b.seed*1.9)
-        x = b.x + sign*4*wave + sign*14*q.death
-        y = b.y + 3.8*math.cos(p+b.seed*1.3)
-        z = b.z + 5*wave
-        # The forward gas expands and rolls away from the head during attack.
-        z += b.travel*(68*q.strike-18*q.ready+18*q.recover)
-        x *= 1+.08*q.strike*b.travel
-        y -= 18*q.strike*b.travel
-        out.append((_project(q,x,y,z),b))
-    return sorted(out, key=lambda item: item[0][2])
+    w = math.tau*p.t
+    sink = smoothstep(p.death/.72)
+    for i, (x, h, z, r) in enumerate(layer):
+        a = 2.4*i+seed
+        tall = h/85.
+        # Each round goes about its place, so the outline boils slowly.
+        x += 1.7*math.sin(w+a)
+        h += 1.5*math.cos(w+1.7*a)
+        size = 1+.045*math.sin(w+.9*a)
+        if p.move:
+            # A swell goes from the tail to the front: that is the crawl.
+            swell = math.sin(w*(1 if p.move < .9 else 2)-z*.040)
+            h += p.move*(5.5*swell*(.35+tall)+2)
+            z += p.move*(5*math.cos(w*(1 if p.move < .9 else 2)-z*.040)+16*tall)
+        # Gather: the tail comes in and the mass piles up behind the eyes.
+        z = z*(1-.34*p.ready)-20*p.ready*tall
+        h *= 1+.30*p.ready
+        x *= 1-.16*p.ready
+        # Break: the crest goes over and runs out along the floor.
+        lead = max(0., min(1., (z+115)/125))
+        z += p.strike*lead*(52+44*tall)
+        h *= 1-.40*p.strike*tall
+        if seed == 1.:
+            # The crest lifts off the eyes as it goes over.
+            h += 15*p.strike
+        x *= 1+.10*p.strike
+        h *= (1+.13*p.notice)*(1-.13*p.recover)
+        z -= 16*p.hurt*tall
+        size *= 1+.10*p.hurt*math.sin(5*a)
+        x *= 1+.10*p.hurt+.05*p.recover
+        if sink:
+            h = h*(1-.86*sink)
+            x *= 1+.42*sink
+            z = (z+20)*(1+.26*sink)-20
+            size *= lerp(1., .50+.12*math.sin(3*a), sink)
+            # The thin cloud comes apart: some rounds are used up before others.
+            gone = smoothstep((p.death-.55-.018*((i*7) % 11))/.22)
+            stays = seed == 2. and i % 3 == 0
+            size *= 1-gone*(.12 if stays else 1.)
+            h = lerp(h, min(h, .35*r*size), sink)
+        if r*size > 1.2:
+            out.append((x, h, z, r*size, i, r))
+    return out
 
 
-def _wisp(c,q,x,y,z,rx,ry,alpha,phase_offset):
-    """Draw a tapered, translucent ribbon of gas."""
-    X,Y,_ = _project(q,x,y,z)
-    direction = math.sin(q.yaw)/math.sin(YAW)
-    # At the center of a turn the curl retains its volume.
-    a = direction
-    drift = math.sin(q.cycle+phase_offset)*.18
-    def T(u,v):
-        return X+rx*(u+(.25*a+drift)*v), Y+ry*v
-    shape(c,T,(-1,.42),[((-.76,.03),(-.43,-.23),(-.09,-.13)),
-          ((.34,.02),(.54,-.18),(.36,-.42)),
-          ((.14,-.70),(.34,-1.06),(.86,-1.13)),
-          ((.48,-.83),(.57,-.64),(.75,-.42)),
-          ((1.08,-.06),(.73,.43),(.26,.35)),
-          ((-.26,.24),(-.61,.28),(-1,.42))],_rgba(MID,alpha))
-    shape(c,T,(-.72,.18),[((-.39,-.16),(-.12,-.18),(.14,-.09)),
-          ((.53,.03),(.71,-.33),(.51,-.56)),
-          ((.81,-.27),(.66,.16),(.26,.20)),
-          ((-.07,.13),(-.39,.10),(-.72,.18))],_rgba(LIGHT,alpha*.61))
+class Page:
+    """Flat masks at the supersample scale, and the camera of one frame."""
+
+    def __init__(self, yaw):
+        self.size = tuple(v*SCALE for v in FRAME_SIZE)
+        self.image = Image.new('RGBA', self.size)
+        a = math.radians(yaw)
+        self.c, self.s = math.cos(a), math.sin(a)
+        # A flip turns the figure about the center of its box.
+        axis = (BODY_BOX[0]+BODY_BOX[2])/2
+        self.face = self.c, self.s, 0.
+        self.cx = axis+(CX-axis)*self.s/math.sin(math.radians(YAW))
+
+    def look_at(self, yaw):
+        """Turn the eyes apart from the cloud."""
+        a = math.radians(yaw)
+        self.face = math.cos(a), math.sin(a), 27*(self.s-math.sin(a))
+
+    def eye(self, x, h, z):
+        c, s, shift = self.face
+        near = z*c-x*s
+        return self.cx+x*c+z*s+shift, GROUND-h+.10*near
+
+    def at(self, x, h, z):
+        near = z*self.c-x*self.s
+        return self.cx+x*self.c+z*self.s, GROUND-h+.10*near, near
+
+    def mask(self, rounds, grow=0., dx=0., dy=0., floor=True):
+        out = Image.new('L', self.size)
+        d = ImageDraw.Draw(out)  # raw-draw-ok: paint one coverage mask.
+        k = SCALE
+        for x, y, r in rounds:
+            r += grow
+            if r > 0:
+                d.ellipse([(x+dx-r)*k, (y+dy-r*.94)*k, (x+dx+r)*k, (y+dy+r*.94)*k], fill=255)
+        if floor:
+            d.rectangle([0, (GROUND+grow*.7)*k, *self.size], fill=0)
+        return out
+
+    def flat(self, color, mask):
+        # A mask is hard here. The final reduction smooths it.
+        self.image.paste((*color, 255), mask=mask)
+
+    def cloud(self, rounds, ink=2.3):
+        if not rounds:
+            return
+        q = sorted((self.at(*v[:3])+(v[3], v[4], v[5]) for v in rounds), key=lambda v: v[2])
+        c = [(x, y, r) for x, y, _, r, _, _ in q]
+        # The outline is heavier on the lower right, away from the light.
+        self.flat(INK, ImageChops.lighter(self.mask(c, ink*.55), self.mask(c, ink*.75, .7, 1.)))
+        body = self.mask(c, -ink*.45)
+        self.flat(SHADE, body)
+        self.flat(BASE, ImageChops.multiply(body, self.mask([(x-r*.10, y-r*.26, r*.98) for x, y, r in c], -ink*.4)))
+        crown = [(x-r*.20, y-r*.34, r*.62) for x, y, _, r, _, r0 in q if r0 > 13]
+        self.flat(LIGHT, ImageChops.multiply(body, self.mask(crown)))
+        d = ImageDraw.Draw(self.image)  # raw-draw-ok: ink the tapered curls.
+        for x, y, _, r, i, r0 in q:
+            if r0 < 15.5 or i % 3 == 1 or r < 9 or y > GROUND-9:
+                continue
+            for t in np.linspace(0, 1, 40):
+                an = math.radians(20+37*i % 50+t*105)
+                px, py, w = x+.80*r*math.cos(an), y+.74*r*math.sin(an), 1.25*math.sin(math.pi*t)**.7+.1
+                if py < GROUND-3:
+                    d.ellipse([(px-w)*SCALE, (py-w)*SCALE, (px+w)*SCALE, (py+w)*SCALE], fill=CURL)
+
+    def eyes(self, p, gap, lift, push):
+        rounds = [self.at(*v[:3])[:2]+(v[3],) for v in gap]
+        opened = 1-smoothstep((p.death-.62)/.16)
+        if opened > .02:
+            self.flat(INK, self.mask(rounds, 1.))
+            self.flat(HOLLOW_LIP, self.mask(rounds, -1.2))
+            self.flat(HOLLOW, ImageChops.multiply(self.mask(rounds, -1.2),
+                                                  self.mask([(x, y-7, r) for x, y, r in rounds])))
+        d = ImageDraw.Draw(self.image)  # raw-draw-ok: paint the crisp eyes.
+        k = SCALE
+        shut = max(0., min(1., p.lid))
+        if p.death:
+            # The cloud goes first. The eyes stay, blink twice, and go out.
+            shut = track(p.death, [(0,0),(.55,0),(.60,1),(.65,0),(.74,0),(.78,1),(.82,.35),(.88,.35),(.92,1),(1,1)])
+            if p.death > .93:
+                return
+        wide = max(0., -p.lid)
+        middle = 43.6
+        for side in (-1, 1):
+            outline = [(4.5,42),(10,46),(17,51),(26,54.5),(26.5,48),(22,41),(14,37),(8,38)]
+            pts = []
+            for x, h in outline:
+                h = middle+(h-middle)*(1+.28*wide)*(1-.90*shut)-(.14*(x-15)*wide)
+                pts.append(self.eye(side*x, h+lift, push+26-.010*x*x))
+            if p.death:
+                # Without the cloud, the eyes need their own ink.
+                rim = [(q[0]*k, q[1]*k) for q in pts]
+                d.line(rim+rim[:2], fill=INK, width=round(3.2*k), joint='curve')
+            d.polygon([(x*k, y*k) for x, y in pts], fill=EYE)
+            if shut < .7:
+                q = self.eye(side*15.5+3.2*p.look, 43.6+lift, push+27)
+                rx, ry = 2.3*(1-.25*wide), 3.8*(1-.80*shut)*(1-.15*wide)
+                d.ellipse([(q[0]-rx)*k, (q[1]-ry)*k, (q[0]+rx)*k, (q[1]+ry)*k], fill=HOLLOW)
+
+    def finish(self):
+        # Keep the ink color in the clear pixels, or the edge gets a dark fringe.
+        clear = Image.new('RGBA', self.size, (*INK, 0))
+        clear.alpha_composite(self.image)
+        return clear.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
 
 
-def _wisps(c,q,front):
-    """Advect and fade the peripheral gas. It has no collision bounds."""
-    p,d=q.cycle,q.death
-    layer=Canvas(FRAME_SIZE,super_scale=c.s)
-    for j in range(10):
-        f=(p/math.tau+j/10)%1.
-        life=math.sin(math.pi*f)**.85
-        angle=math.tau*j/10+.32*math.sin(p+j)
-        rad=62+41*f+19*d
-        x=rad*math.sin(angle)
-        z=rad*.68*math.cos(angle)+45*q.strike*f
-        y=-13-23*(1-f)
-        x0,y0,depth=_project(q,x,y,z)
-        if (depth>=0)!=front: continue
-        if life<.025: continue
-        rx=(25+22*f)*life*(1+.16*q.strike)
-        ry=(8+9*(1-f))*life*(1-.60*d)
-        opacity=(.49 if front else .37)*life*(1-.84*d)
-        _wisp(layer,q,x,y,z,rx,ry,opacity,j)
-    # A few rising curls become faint well before they leave the dense cloud.
-    if not front:
-        for side in (-1,1):
-            for j in range(2):
-                f=(p/math.tau+j*.5+.17+(.24 if side>0 else 0.))%1.
-                life=math.sin(math.pi*f)**.8
-                x=side*(39+31*f)
-                y=-116-47*f
-                z=-18-15*f
-                _wisp(layer,q,x,y,z,(32+20*f)*life,30*life,
-                      .45*life*(1-d)**1.5,j+2.)
-        for side in (-1,1):
-            f=(p/math.tau+.27+(.5 if side>0 else 0.))%1.
-            life=math.sin(math.pi*f)**.8
-            _wisp(layer,q,side*(87+9*f),-43-15*f,-14,
-                  (36+10*f)*life,21*life,.39*life*(1-d),side)
-        for side in (-1,1):
-            f=(p/math.tau+.32+(.43 if side>0 else 0.))%1.
-            life=math.sin(math.pi*f)**.8
-            _wisp(layer,q,side*(95+7*f),-15,0,
-                  (42+12*f)*life,10*life,.43*life*(1-d),side+1.)
-    c.image.alpha_composite(layer.image)
-
-
-def _face(c,q):
-    """Put the eyes in an irregular region of dense gas."""
-    if q.death>=.72:
-        return
-    # The eyes are projected on a curved front surface. At no point is a
-    # flattened portrait stretched into a new view.
-    a=q.yaw
-    head_y=-106-5*q.notice-4*q.ready
-    # Use the same height and lean as the cloud, but the face leads the turn.
-    def F(angle,y):
-        theta=math.radians(angle)
-        x,z=63*math.sin(theta),42*math.cos(theta)
-        delta=a-q.mantle_yaw
-        xx=x*math.cos(delta)+z*math.sin(delta)
-        zz=-x*math.sin(delta)+z*math.cos(delta)
-        return _project(q,xx,y,zz)[:2]
-    # Layered, open density contours make the eye region part of the cloud.
-    # The lower contour breaks into the cheek folds, instead of a mask rim.
-    def D(u,v):return F(u,head_y+v)
-    opacity=(1-q.death)**1.2
-    shape(c,D,(-49,1),[((-54,-17),(-35,-27),(-15,-20)),
-          ((-4,-17),(8,-20),(23,-22)),
-          ((45,-24),(53,-9),(47,8)),
-          ((40,20),(27,22),(19,29)),
-          ((7,24),(1,16),(-10,21)),
-          ((-32,27),(-45,19),(-49,1))],_rgba(SHADOW,.70*opacity))
-    shape(c,D,(-40,-1),[((-39,-12),(-24,-17),(-10,-12)),
-          ((-2,-9),(7,-11),(17,-15)),
-          ((33,-19),(43,-10),(39,2)),
-          ((33,13),(19,17),(9,15)),
-          ((0,11),(-12,18),(-23,14)),
-          ((-34,11),(-38,7),(-40,-1))],_rgba(DEEP,.90*opacity))
-    # Blur only the density boundary. The eyes retain their crisp edges.
-    c.image = c.image.filter(ImageFilter.GaussianBlur(2.5*c.s))
-    c.d = ImageDraw.Draw(c.image)  # raw-draw-ok: Set eye opacity on the gas density layer.
-    h=10.5*(1-.78*q.hurt)*(1-.25*q.ready)
-    for side in (-1,1):
-        ang=side*21.
-        y=head_y-1+1.8*side*math.sin(a)
-        # Both eyelids angle down toward the center, not toward one side.
-        shape(c,F,(ang-15,y-4+side*4),[
-            ((ang-8,y-5+side*4),(ang+6,y-3-side*4),(ang+15,y-side*4)),
-            ((ang+8,y+h-side*2),(ang-6,y+h),(ang-15,y-4+side*4))],
-            _rgba((241,246,186),opacity))
-    if q.hurt>.40:
-        x,y=F(0,head_y+19)
-        c.oval((x,y),3.,4.,_rgba(DEEP,opacity),None)
-
-
-def _paint(c,q):
-    _wisps(c,q,False)
-    # Rear and middle clouds overlap to create a continuous density field.
-    direction=math.sin(q.yaw)/math.sin(YAW)
-    volumes=_positions(q)
-    body=Canvas(FRAME_SIZE,super_scale=c.s)
-    for position,b in volumes:
-        _billow(body,q,b,position,direction)
-    # Soften the cloud edge without making the internal geometry blurry.
-    halo=body.image.filter(ImageFilter.GaussianBlur(4.0*c.s))
-    halo.putalpha(halo.getchannel('A').point(lambda a:round(a*.43)))
-    c.image.alpha_composite(halo)
-    c.image.alpha_composite(body.image)
-    # The face sits in front of the upper mass. Low foreground gas does not
-    # obscure its eyes, even at the peak of a surge.
-    face=Canvas(FRAME_SIZE,super_scale=c.s)
-    _face(face,q)
-    c.image.alpha_composite(face.image)
-    _wisps(c,q,True)
-    # The last trace of a defeated elemental is a thin, low cloud.
-    if q.death>.65:
-        k=_clamp((q.death-.65)/.35)
-        layer=Canvas(FRAME_SIZE,super_scale=c.s)
-        for side in (-1,0,1):
-            _wisp(layer,q,side*55,-16,8,42+8*abs(side),9,
-                  .30*k,side*2.)
-        c.image.alpha_composite(layer.image)
-
-
-def _render_frame(anim,i,n):
-    # Match the runtime's mirrored idle at the start of a turn. Interior
-    # frames project the cloud at signed angles, including the front view.
-    if anim=='turnaround' and i==0:
-        return _render_frame('idle',0,24).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    c=Canvas(FRAME_SIZE,super_scale=2)
-    _paint(c,pose(anim,i,n))
-    return c.finish()
+def _render_frame(anim, i, n):
+    p = pose(anim, i, n)
+    page = Page(turn_yaw(YAW, i, n) if anim == 'turnaround' else YAW)
+    page.cloud(billows(HEAP, p, 0.))
+    gap = billows(GAP, replace(p, move=0.), 1.)
+    # The eyes ride on the middle of the hollow.
+    _, h0, z0, _ = GAP[0]
+    calm = billows((GAP[0],), replace(p, move=p.move), 1.)
+    lift, push = (calm[0][1]-h0, calm[0][2]-z0) if calm else (0., 0.)
+    if p.death:
+        sink = smoothstep(p.death/.72)
+        lift, push = lerp(lift, -17, sink), 0.
+        # The eyes turn to the viewer while the cloud goes down round them.
+        page.look_at(lerp(YAW, 8., smoothstep(p.death/.5)))
+    if p.move:
+        gap = [(x, h+lift, z+push, r, i, r0) for x, h, z, r, i, r0 in gap]
+    late = p.death > .40
+    if not late:
+        page.eyes(p, gap, lift, push)
+    page.cloud(billows(BROW, p, 1.))
+    page.cloud(billows(SKIRT, p, 2.))
+    if late:
+        page.eyes(p, [], lift, push)
+    return page.finish()
 
 
 def _body_metrics(w,h):

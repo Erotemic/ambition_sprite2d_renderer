@@ -18,14 +18,14 @@ from pathlib import Path
 import sys
 
 import numpy as np
-from PIL import Image
 
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene
-from ...authoring.rig import add, direction_degrees, frame_phase, lerp, rotate_point, smooth_track as track, smoothstep
+from ...authoring.rig import add, frame_phase, lerp, rotate_point, smooth_track as track, smoothstep
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
-from ...authoring.toon_solid import Ink, Tones, bar, blend, capsule, carve, ellipsoid, paint, planes
+from ...authoring.toon_rig import View, cast, hang, puffs, turn_yaw
+from ...authoring.toon_solid import Ink, Tones, bar, blend, capsule, carve, ellipsoid, planes
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'lead_elemental'
@@ -205,53 +205,19 @@ def face_marks(lid):
 
 # The scene.
 
-def look(yaw):
-    # The key light follows the view, so the last turn frame is the flip
-    # of the first one.
-    lx,ly,lz=INK.light
-    return replace(INK,light=(lx*math.sin(math.radians(yaw))/math.sin(math.radians(YAW)),ly,lz))
-
-
-def cast(c,name,field,box,at,degrees=0.,*,yaw,key,parent=None,decal=None,behind=None,tones=LEAD):
-    """Paint one solid as a track. The solid's origin is the track's pivot."""
-    with c.part(name,at=at,degrees=degrees,parent=parent,key=(*key,round(yaw,2))):
-        if c.cached: return
-        image=paint(field,box,yaw=yaw,tilt=TILT,scale=3,tones=tones,ink=look(yaw),decal=decal,behind=behind)
-        size=(round(image.width*c.s/3),round(image.height*c.s/3))
-        # The solid painter gives a finished local raster.
-        c.local.image.alpha_composite(image.resize(size,Image.Resampling.BICUBIC),
-            (round((c.center[0]+box[0])*c.s),round((c.center[1]+box[1])*c.s)))
-
-
-def camera(yaw):
-    a,e=math.radians(yaw),math.radians(TILT)
-    def P(x,y,z):
-        near=z*math.cos(a)-x*math.sin(a)
-        return (x*math.cos(a)+z*math.sin(a),y*math.cos(e)+near*math.sin(e))
-    return P
-
-
-def dust(c,at,k,spread):
-    if k<=.03: return
-    for i in range(8):
-        side=1 if i%2 else -1
-        out=1-k
-        p=(at[0]+side*(spread+i*4+34*out),GROUND-5-(6+i%3*6)*math.sin(math.pi*min(1.,out*1.3+.12)))
-        r=(4.5+i%3*2)*(.5+.5*k)
-        with c.part(f'dust_{i}',at=p,key=('dust',i%3,round(k*10))):
-            c.oval((0,0),r*1.6,r,(168,170,172,round(150*k)),None)
-
-
 def standing(p,yaw,*,drop=0.,splay=0.,buck=0.):
     c=PartScene(sys.modules[__name__],subpixel=True)
-    P=camera(yaw)
-    turn=math.sin(math.radians(yaw))/math.sin(math.radians(YAW))
+    view=View(yaw,INK,YAW,TILT)
+    P,turn=view.project,view.turn
+    # A flip turns the figure about the center of its box.
+    axis=(BODY_BOX[0]+BODY_BOX[2])/2
+    cx=axis+(CX-axis)*turn
     wave=math.tau*p.t
     gait,phases=(RUN,RUN_PHASE) if p.gait>.9 else (WALK,WALK_PHASE)
     # A step lands four times in a cycle and the mass drops on each one.
     heave=p.gait*(1.7*math.cos(4*wave) if p.gait<.9 else 2.8*math.cos(2*wave))
     pitch=-25*p.ready+3*p.strike-6*p.hurt-3*p.alert+14*buck+p.gait*1.6*math.sin(2*wave)
-    root=(CX+turn*(-15*p.ready+19*p.strike-9*p.hurt),
+    root=(cx+turn*(-15*p.ready+19*p.strike-9*p.hurt),
           GROUND-FLOOR_Y+drop-13*p.ready+4*p.strike+1.2*p.breath+heave+2*p.hurt+3*p.recover)
     def at(x,y,z): return add(root,rotate_point(P(x,y,z),turn*pitch))
 
@@ -262,7 +228,7 @@ def standing(p,yaw,*,drop=0.,splay=0.,buck=0.):
         dx,lift=gait.foot_offset(p.t,phases[name]) if p.gait else (0.,0.)
         sx,sy=P(x*(1+.55*splay),0,z+dx+splay*(20 if fore else -16))
         # The far pads stay close to the floor line of the near ones.
-        ground=(CX+sx,GROUND-3+.35*(sy-3)-lift)
+        ground=(cx+sx,GROUND-3+.35*(sy-3)-lift)
         tip=0.
         if fore:
             tuck=at(x,58,z+15)
@@ -273,22 +239,22 @@ def standing(p,yaw,*,drop=0.,splay=0.,buck=0.):
             ground=(ground[0]-turn*5*p.ready,ground[1])
         hip=at(x,24,z)
         ankle=add(ground,rotate_point((0,-18),tip))
-        cast(c,name+'_shank',lambda *q:shank(*q,r),(-26,-26,26,34),hip,direction_degrees(hip,ankle)-90,
-             yaw=yaw,key=('shank',r),parent='torso')
-        cast(c,name+'_foot',lambda *q:foot(*q,r),(-34,-48,34,14),ground,tip,yaw=yaw,key=('foot',r),parent=name+'_shank')
+        cast(c,view,name+'_shank',lambda *q:shank(*q,r),(-26,-26,26,34),hip,hang(hip,ankle),
+             tones=LEAD,key=('shank',r),parent='torso')
+        cast(c,view,name+'_foot',lambda *q:foot(*q,r),(-34,-48,34,14),ground,tip,tones=LEAD,key=('foot',r),parent=name+'_shank')
         return ground
     order=sorted(FEET,key=lambda n:P(FEET[n][0],0,FEET[n][1])[1])
     feet={name:leg(name) for name in order}
-    cast(c,'torso',torso,(-104,-104,104,72),root,turn*pitch,yaw=yaw,key=('torso',),decal=flank_marks)
+    cast(c,view,'torso',torso,(-104,-104,104,72),root,turn*pitch,tones=LEAD,key=('torso',),decal=flank_marks)
     nod=(-9*p.ready+3*p.strike-13*p.hurt-9*p.alert-20*buck+1.4*p.breath+7*p.recover
          +p.gait*2.4*math.sin(2*wave+.9))
     lid=round(2*min(1.,max(-1.,p.lid)))/2
     y,z=HEAD_AT
-    cast(c,'head',lambda a,b,d:head(a,b,d+NECK),(-92,-56,110,66),at(0,y,z+NECK),turn*(pitch*.55+nod),
-         yaw=yaw,key=('head',lid),parent='torso',
+    cast(c,view,'head',lambda a,b,d:head(a,b,d+NECK),(-92,-56,110,66),at(0,y,z+NECK),turn*(pitch*.55+nod),
+         tones=LEAD,key=('head',lid),parent='torso',
          behind=lambda a,b,d:torso(a,b+y,d+NECK+z)+4,
          decal=lambda a,b,d,rgb:face_marks(lid)(a,b,d+NECK,rgb))
-    if p.impact: dust(c,(feet['near_fore'][0]+turn*12,0),p.impact,26)
+    if p.impact: puffs(c,(feet['near_fore'][0]+turn*12,0),p.impact,26,GROUND)
     return c
 
 
@@ -355,12 +321,12 @@ def render_frame(row,i,n):
         m=smoothstep((t-THUD-.05)/(.92-THUD))
         c=PartScene(sys.modules[__name__],subpixel=True)
         field,marks=melted(m)
-        cast(c,'melt',field,(-168,-92,168,86),(CX,GROUND-FLOOR_Y-4),yaw=YAW,key=('melt',round(m,4)),decal=marks)
+        cast(c,View(YAW,INK,YAW,TILT),'melt',field,(-168,-92,168,86),(CX,GROUND-FLOOR_Y-4),tones=LEAD,key=('melt',round(m,4)),decal=marks)
         c.align_ground(SOLE)
-        dust(c,(CX+8,0),1-min(1.,(t-THUD)/.22),70)
+        puffs(c,(CX+8,0),1-min(1.,(t-THUD)/.22),70,GROUND)
         return c.finish()
     p=pose(row,i,n)
-    yaw=YAW*(1-2*i/(n-1)) if row=='turnaround' else YAW
+    yaw=turn_yaw(YAW,i,n) if row=='turnaround' else YAW
     return standing(p,yaw).finish()
 
 
