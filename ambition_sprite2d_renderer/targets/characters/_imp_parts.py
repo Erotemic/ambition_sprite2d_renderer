@@ -48,13 +48,17 @@ class ImpScene(PartScene):
 
 
 def bone(c, name, a, b, ra, rb, color, light, edge, *, bulk=1.,
-         reference_length=None, detail=None, detail_key=None):
+         reference_length=None, detail=None, detail_key=None, cap=False, overlap=.66):
     """Overlapping soft contours. A local-axis scale lands the distal joint.
 
     A clothing/armor painter may decorate the same local raster via
     ``detail(scene, reference_length)``. Give it a cache key containing its
     material and shape parameters. The default anatomy and cache keys are
     unchanged for callers without decoration.
+
+    ``cap`` rounds and inks the proximal end, for a joint whose outer side
+    shows when it bends. The segment above it must draw over this one, with
+    an ``overlap`` past the joint that is shorter than the cap.
     """
     dx,dy=sub(b,a)
     length=max(.5,math.hypot(dx,dy))
@@ -64,12 +68,17 @@ def bone(c, name, a, b, ra, rb, color, light, edge, *, bulk=1.,
     key=(ra,rb,color,light,bulk)
     if detail is not None or reference_length is not None:
         key=('decorated_bone',key,edge,L,detail_key)
+    if cap or overlap!=.66:
+        key=('jointed_bone',key,cap,overlap)
     with c.part(name,key=key,at=a,degrees=angle,scale_y=length/L):
         if c.cached:return
         # Slight overlap hides the joint end cap beneath the proximal piece.
-        top=-min(ra*.62,L*.19); bottom=L+min(rb*.66,L*.22)
+        top=-min(ra*.62,L*.19); bottom=L+min(rb*overlap,L*.22)
         left=bezier((-ra*.68,top),(-ra*bulk,L*.23),(-rb*1.03,L*.73),(-rb*.83,bottom),n=14)
         right=bezier((ra*.68,top),(ra*bulk,L*.23),(rb*1.03,L*.73),(rb*.83,bottom),n=14)
+        if cap:
+            ink=max(1.3,ra*.19)
+            c.disk((0,0),ra*.90+ink,edge,None);c.disk((0,0),ra*.90,color,None)
         c.poly(left+right[::-1],color,None,1.)
         c.line(left[1:-1],edge,max(1.3,ra*.19))
         c.line(right[1:-1],edge,max(1.3,ra*.19))
