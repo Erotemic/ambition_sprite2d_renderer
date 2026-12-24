@@ -231,7 +231,7 @@ def living(p,yaw):
         else:
             x+=5*p.load;y+=-7*p.load+2*p.strike;z+=16*p.load-16*p.strike
         goal=add(root,rotate_point(P(x,y,z),tilt*.4))
-        elbow,hand=two_bone_ik_points(shoulder,goal,UPPER,FORE,-side if abs(turn)<.4 else (1. if turn>0 else -1.),extension_margin=.03)
+        elbow,hand=two_bone_ik_points(shoulder,goal,UPPER,FORE,side if abs(turn)<.4 else (-1. if turn>0 else 1.),extension_margin=.03)
         n=f'arm_{side:+d}'
         put(c,view,n+'_upper','upper',shoulder,hang(shoulder,elbow),'torso')
         put(c,view,n+'_fore','fore',elbow,hang(elbow,hand),n+'_upper')
@@ -274,7 +274,7 @@ def living(p,yaw):
 
 
 # The heap: (lateral place, turn, when it lets go, how long it falls, rest above the floor).
-HEAP={'half-1':(-26,-90,.16,.17,0),'half+1':(17,90,.19,.17,0),'head':(3,10,.24,.20,22),'beard':(44,64,.21,.20,0),
+HEAP={'torso':(-26,-90,.16,.17,0),'half':(17,90,.19,.17,0),'head':(3,10,.24,.20,22),'beard':(44,64,.21,.20,0),
       'arm_-1_fist':(-58,-92,.10,.17,0),'arm_+1_fist':(62,86,.13,.18,0),'arm_-1_upper':(-44,88,.13,.18,0),'arm_+1_upper':(34,-86,.15,.19,0),
       'arm_-1_fore':(-70,-88,.11,.18,0),'arm_+1_fore':(76,95,.13,.20,0),'leg_-1_thigh':(-12,90,.17,.12,0),'leg_+1_thigh':(24,-90,.18,.12,0),
       'leg_-1_boot':(-19,0,.14,.05,0),'leg_+1_boot':(15,0,.14,.05,0),'hat':(6,-6,.26,.52,47)}
@@ -292,7 +292,9 @@ def falling(t,yaw):
     body=c.ops[k];at=(body.at[0]/c.s,body.at[1]/c.s)
     split=len(c.ops)
     for side in (-1,1):
-        put(c,view,f'half{side:+d}',f'half{side:+d}',add(at,rotate_point(view.project(side*13,14,0),body.degrees)),body.degrees)
+        # One half keeps the torso's track: the rig needs the root in each frame.
+        put(c,view,'torso' if side<0 else 'half',f'half{side:+d}',add(at,rotate_point(view.project(side*13,14,0),body.degrees)),
+            body.degrees,None if side<0 else 'torso')
     halves=c.ops[split:];c.ops=c.ops[:k]+halves+c.ops[k+1:split]
     out=[]
     for d in c.ops:
@@ -314,7 +316,7 @@ def falling(t,yaw):
         # One click against the floor.
         v=(t-start-span)/.09
         if 0<v<1 and d.name!='hat': y-=5.5*math.sin(math.pi*v);deg+=turn*5*math.sin(math.pi*v)
-        out.append(replace(d,at=(round(side*c.s),round(min(y,floor)*c.s)),degrees=deg,parent=None))
+        out.append(replace(d,at=(round(side*c.s),round(min(y,floor)*c.s)),degrees=deg))
     # The hat lies over the head, and the head over the halves.
     order={'head':1,'hat':2}
     c.ops=sorted(out,key=lambda d:order.get(d.name,0))
@@ -331,7 +333,7 @@ def render_frame(row,i,n):
     return living(pose(row,i,n),yaw).finish()
 
 
-TRACK_PARENTS={'head':'torso','beard':'head','hat':'head'}
+TRACK_PARENTS={'half':'torso','head':'torso','beard':'head','hat':'head'}
 for side in (-1,1):
     TRACK_PARENTS.update({f'leg_{side:+d}_thigh':'torso',f'leg_{side:+d}_boot':f'leg_{side:+d}_thigh',
                           f'arm_{side:+d}_upper':'torso',f'arm_{side:+d}_fore':f'arm_{side:+d}_upper',f'arm_{side:+d}_fist':f'arm_{side:+d}_fore'})

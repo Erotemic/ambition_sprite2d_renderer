@@ -192,7 +192,8 @@ def standing(p,yaw,*,dx=0.):
         else:
             x+=4*p.ready;y+=-26*p.ready-2*p.strike;z+=14*p.ready-26*p.strike
         goal=add(root,rotate_point(P(x,y*tall,z),lean*.5))
-        bend=-side if abs(turn)<.4 else (1. if turn>0 else -1.)
+        # The elbow points behind the body, and out from the front.
+        bend=side if abs(turn)<.4 else (-1. if turn>0 else 1.)
         elbow,hand=two_bone_ik_points(shoulder,goal,*ARM,bend,extension_margin=.03)
         n=f'arm_{side:+d}'
         if upper:cast(c,view,n+'_upper',arm_bar(ARM[0],10.,9.2),(-18,-18,18,44),shoulder,hang(shoulder,elbow),tones=SODIUM,key=('upper',),root=13.,parent='body',decal=skin('',0,False))
