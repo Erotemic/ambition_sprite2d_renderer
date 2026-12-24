@@ -793,23 +793,59 @@ def _mill_sack(c,x,foot,w,h,tag):
     c.put(c.mask(lambda p:p.line([(x-w*.30,y+h*.37),(x-w*.38,foot-4),(x-w*.18,foot-1)],.7))*sack,scale(linen,.67))
 
 
-def _mill_wheel(c):
-    """Two wooden rims, cross-paddles, a supported axle and a feed flume."""
+def _mill_wheel_seat(c):
+    """What holds the wheel and feeds it: the wheel wall, its bearing and the
+    flume. The wheel faces us, so its axle goes back into the wall behind it.
+    The wheel turns, so it is its own prop (`hill_mill_wheel`)."""
     wx,wy,r=1960,G-70,61
-    # The axle runs into the mill wall; the outer bearing stands on a trestle.
-    _street_beam(c,(1895,wy),(wx+12,wy),12,scale(BOARD,.75),pegs=True)
-    for a,b in (((wx+11,wy+1),(wx+33,G)),((wx+11,wy+1),(wx-7,G)),((wx-7,G-8),(wx+33,G-8))):
-        _street_beam(c,a,b,7.5,scale(BOARD,.83),pegs=True)
+    # The wheel wall stands out from the mill's east end.
+    top=G-118
+    wall=_street_stone(c,1896,top,2030,G,scale(LIMESTONE_WARM,.80),'wheel_wall',course=9,span=21)
+    c.tone(wall*np.clip((c.x-1896)/134,0,1),-.16)
+    c.put(c.mask(box(1893,top-5,2034,top+3)),scale(STONE_GREY,.92))
+    c.put(c.mask(box(1893,top-5,2034,top-3.2)),scale(LIMESTONE,1.08))
+    # The wall is wet and dark on the side where the water falls.
+    c.put(wall*c.mask(lambda p:p.poly([(1998,top),(2030,top),(2030,G),(1990,G)]),blur=5),(70,84,82),.42)
+    moss=[(1996+i*4.1,G-4-((i*37)%46),4+(i*7)%5) for i in range(9)]
+    c.put(c.mask(lambda p:[p.ellipse(x,y,w,w*.42) for x,y,w in moss])*wall,ALGAE,.8)
+    # The bearing block behind the hub.
+    _street_beam(c,(wx-21,wy+14),(wx+21,wy+14),9,scale(BOARD,.80),pegs=True)
+    c.put(c.mask(box(wx-17,wy-17,wx+17,wy+12)),scale(OAK,.60))
+    # The flume: from the mill's wall, over the top of the wheel.
+    x0,x1=1890,1970; fy=wy-r-23
+    for x in (1903,1938):
+        _street_beam(c,(x,fy+10),(x,top),6,pegs=True)
+    _street_beam(c,(1938,fy+32),(1962,fy+12),4.4,pegs=True)
+    c.put(c.mask(lambda p:p.poly([(x0,fy),(x1,fy+3),(x1,fy+14),(x0,fy+10)])),scale(BOARD,.72))
+    c.put(c.mask(lambda p:p.poly([(x0,fy-3),(x1,fy),(x1,fy+5),(x0,fy+2)])),(86,151,165))
+    c.put(c.mask(lambda p:p.line([(x0,fy+1),(x1,fy+4)],1.1)),(185,220,217))
+    _street_beam(c,(x0,fy+6),(x1,fy+9),6,BOARD)
+    for x in (1904,1930,1960):
+        c.put(c.mask(box(x,fy+4,x+2,fy+14)),IRON)
+
+
+MILL_WHEEL = (1880, 340, 2048, 512)
+MILL_WATER = (1954, 340, 2068, 512)
+
+
+def mill_wheel(c,_,t):
+    """Two wooden rims and cross-paddles, turned by the water from the flume.
+
+    An overshot wheel: the water (`hill_mill_wheel_water`) goes over the top
+    and falls on the east side, so that side goes down. One loop is one spoke of eight, so the last frame meets the
+    first."""
+    wx,wy,r=1960,G-70,61
+    turn=t*math.tau/8
     # Rear rim and spokes are offset to show the wheel's depth.
     def ring(x,y,r,w,colour):
         c.put(c.mask(lambda p:p.ring(x,y,r,w)),colour)
     ring(wx+7,wy-4,r,8,scale(OAK,.74))
     ring(wx+7,wy-4,r-20,4,scale(OAK,.80))
-    for a in np.arange(0,math.tau,math.tau/8):
+    for a in turn+np.arange(0,math.tau,math.tau/8):
         _street_beam(c,(wx+7,wy-4),(wx+7+(r-3)*math.cos(a),wy-4+(r-3)*math.sin(a)),5,scale(BOARD,.73))
     # Paddles bridge the front and back rim, with the outer edge of each blade
     # at radius 69. The lowest blade stays above the ground.
-    for a in np.arange(0,math.tau,math.tau/16):
+    for a in turn+np.arange(0,math.tau,math.tau/16):
         ux,uy=math.cos(a),math.sin(a)
         tx,ty=-uy,ux
         def pt(d,t,back=False):
@@ -817,14 +853,14 @@ def _mill_wheel(c):
         q=[pt(r-10,-3),pt(r+8,-3),pt(r+8,-3,True),pt(r-10,-3,True)]
         c.put(c.mask(lambda p:p.poly(q)),scale(BOARD,.86+.22*max(0,-ux)))
         c.put(c.mask(lambda p:p.line(q[1:3],1.0)),scale(BOARD,1.43))
-    for a in np.arange(0,math.tau,math.tau/8):
+    for a in turn+np.arange(0,math.tau,math.tau/8):
         _street_beam(c,(wx,wy),(wx+(r-3)*math.cos(a),wy+(r-3)*math.sin(a)),6.4,BOARD,pegs=True)
     ring(wx,wy,r,9,scale(OAK,.72))
     ring(wx,wy,r-1.5,5,BOARD)
     ring(wx,wy,r-.5,1.2,scale(BOARD,1.40))
     ring(wx,wy,r-20,4.5,scale(BOARD,.86))
     ring(wx,wy,r-20,1.1,scale(BOARD,1.36))
-    for a in np.arange(0,math.tau,math.tau/16):
+    for a in turn+np.arange(0,math.tau,math.tau/16):
         x,y=wx+(r-4)*math.cos(a),wy+(r-4)*math.sin(a)
         c.put(c.mask(lambda p:p.ellipse(x,y,1.35)),IRON)
         c.put(c.mask(lambda p:p.ellipse(x-.3,y-.4,.5)),(181,177,158))
@@ -832,19 +868,70 @@ def _mill_wheel(c):
     c.put(c.mask(lambda p:p.ellipse(wx,wy,10)),(107,112,111))
     c.put(c.mask(lambda p:p.ring(wx,wy,9,1.4)),(181,184,175))
     c.put(c.mask(lambda p:p.ellipse(wx,wy,4.7)),(50,54,56))
-    # Feed channel from the east wall to the wheel's upper left quadrant.
-    x0,x1=1890,1947; fy=wy-r-23
-    _street_beam(c,(1901,fy+10),(1901,G),6,pegs=True)
-    _street_beam(c,(1901,fy+39),(1936,fy+11),5,pegs=True)
-    c.put(c.mask(lambda p:p.poly([(x0,fy),(x1,fy+3),(x1,fy+14),(x0,fy+10)])),scale(BOARD,.72))
-    c.put(c.mask(lambda p:p.poly([(x0,fy-3),(x1,fy),(x1,fy+5),(x0,fy+2)])),(86,151,165))
-    c.put(c.mask(lambda p:p.line([(x0,fy+1),(x1,fy+4)],1.1)),(185,220,217))
-    _street_beam(c,(x0,fy+6),(x1,fy+9),6,BOARD)
-    for x in (1904,1926,1943):
-        c.put(c.mask(box(x,fy+4,x+2,fy+14)),IRON)
-    water=c.mask(lambda p:p.poly([(x1-4,fy+3),(x1+2,fy+3),(x1+5,wy-r+3),(x1-5,wy-r+5)]))
-    c.put(water,(105,174,185),.88)
-    c.put(c.mask(lambda p:p.line([(x1-2,fy+4),(x1-1,wy-r+2)],1.2))*water,(208,238,230),.85)
+
+
+def mill_wheel_water(c,_,t):
+    """The water on the wheel: from the flume, round the falling side with the
+    paddles, and down into the race. It has no contour, so it is apart from
+    the wheel."""
+    wx,wy,r=1960,G-70,61
+    path=[(1968,wy-r-19),(1974,wy-r-15)]
+    path+=[(wx+(r+7)*math.cos(a),wy+(r+7)*math.sin(a)) for a in np.linspace(math.radians(-72),math.radians(16),21)]
+    x,y=path[-1]
+    path+=[(x+.5*k,y+(G-4-y)*k/6) for k in range(1,7)]
+    lengths=np.concatenate([[0],np.cumsum([math.dist(p,q) for p,q in zip(path,path[1:])])]); total=lengths[-1]
+    def along(u):
+        d=min(max(u,0),1)*total
+        return float(np.interp(d,lengths,[p[0] for p in path])),float(np.interp(d,lengths,[p[1] for p in path]))
+    def ribbon(width,shift=0):
+        return c.mask(lambda p:[p.ellipse(along(i/240)[0]+shift,along(i/240)[1],width*(.7+.5*i/240)) for i in range(241)])
+    c.put(ribbon(5.4),(92,160,176),.72)
+    c.put(ribbon(3.4,1),(142,204,212),.7)
+    for i in range(11):
+        u=(t+i/11)%1
+        off=(i%3-1)*2.6
+        pts=[(along(u+d)[0]+off,along(u+d)[1]) for d in (0,.03,.06,.09)]
+        c.put(c.mask(lambda p:p.line(pts,1.8)),(232,248,246),.92)
+    # Drops go up from the race and fall back; the foam rolls.
+    foot=path[-1][0]
+    for i in range(12):
+        u=(t+i/12)%1
+        side=(i%5-2)*7
+        x=foot+side*u+(i%3-1)*3; y=G-6-(26+i%4*7)*4*u*(1-u)
+        c.put(c.mask(lambda p:p.ellipse(x,y,2.3-1.1*u)),(206,236,238),.92)
+    for i in range(8):
+        x=foot-20+i*6.2; w=6.4+2.2*math.sin(math.tau*(t+i*.37))
+        c.put(c.mask(lambda p:p.ellipse(x,G-2.5,w,3.8)),(178,220,224),.85)
+        c.put(c.mask(lambda p:p.ellipse(x-1,G-3.8,w*.7,2.2)),(236,249,247),.95)
+
+
+def chimney_smoke(c,_,t):
+    """Smoke from a cooking fire. It leaves the flue at (14, 108)."""
+    puffs=[((t+i/11)%1,i) for i in range(11)]
+    for back,(du,col,k,strength) in enumerate(((1.6,(146,148,156),1,.42),(0,(190,191,195),.9,.5),(-1.9,(222,222,222),.6,.5))):
+        for u,i in sorted(puffs,reverse=True):
+            x=16+26*u**1.35+2.8*math.sin(math.tau*(u*1.2+i*3/11))*u**.5; y=106-96*u
+            r=(3.4+11*u**.75)*(.88+.12*(i%3))
+            a=min(1,u*10)*(1-u)**.8*strength
+            c.put(c.mask(lambda p:p.ellipse(x+du*r/7,y+du*r/7,r*k,r*k*.88),blur=.5),col,a)
+
+
+def _cloth(points, t, *, sag=1.0):
+    """The y shift of a flag's edge at each x share: still at the pole."""
+    return [2.6*sag*u*math.sin(math.tau*(u*1.25-t)) for u in points]
+
+
+def tower_pennant(c,_,t):
+    """The red pennant on the watch tower. Its hoist is at x 2."""
+    us=[i/8 for i in range(9)]; dy=_cloth(us,t,sag=1.5)
+    top=[(2+34*u,5+4.5*u+d) for u,d in zip(us,dy)]; low=[(2+34*u,15-4.2*u+d) for u,d in zip(us,dy)]
+    flag=c.mask(lambda p:p.poly(top+low[::-1]))
+    c.put(flag,DOOR_RED)
+    c.put(flag*c.mask(lambda p:p.line([(x,y+2) for x,y in top],1.6)),scale(DOOR_RED,1.6))
+    for i in range(1,8):
+        if math.cos(math.tau*(us[i]*1.25-t))<-.2:
+            c.put(flag*c.mask(lambda p:p.poly([top[i],top[i+1],low[i+1],low[i]])),scale(DOOR_RED,.76),.6)
+
 
 
 def mill(c,k):
@@ -879,7 +966,7 @@ def mill(c,k):
     _street_porch(c,1520,1680,x0,"mill_porch")
     for i,(sx,sy) in enumerate(((1536,G),(1554,G),(1545,G-21))):
         _mill_sack(c,sx,sy,19,24,("mill_sack",i))
-    _mill_wheel(c)
+    _mill_wheel_seat(c)
 
 
 UPPER = 672
@@ -2499,6 +2586,72 @@ def _blind_arch(c, cx, half, wall):
             c.put(c.mask(box(min(x, x + side * w), y0 + .6, max(x, x + side * w), min(foot, y0 + 17.4))) * wall, scale(ring, .95 + .06 * (n % 3)))
 
 
+#: The gate road's viaduct over the west houses: its decks (x0, x1, y) from the
+#: outpost's meadow down to the upper street, each a hop from the next
+#: (`generators/intro/make_specs.py`: `GATE_ROAD_STEPS`), and its open arches
+#: (middle, half width, top). The fields show through them.
+VIADUCT_DECKS = ((0, 432, 8), (432, 592, 72), (592, 752, 136), (752, 912, 200), (912, 1088, 264), (1088, 1216, 312))
+VIADUCT_ARCHES = ((132, 90, 66), (340, 90, 66), (548, 88, 190), (752, 86, 254), (952, 84, 318))
+
+
+def gate_viaduct(c, k):
+    """The old stone viaduct that brings the gate's road down into Hobford, in
+    the stone of the terrace wall that it joins."""
+    g = 616
+    edge = [(0, 8)]
+    for (x0, x1, y), after in zip(VIADUCT_DECKS, [*VIADUCT_DECKS[1:], None]):
+        edge += [(x0, y), (x1, y)]
+        if after:
+            # A buttressed step: the wall goes down to the next deck.
+            edge += [(x1, after[2])]
+    body = c.mask(lambda p: p.poly([*edge, (1216, g), (0, g)]))
+    holes = c.mask(lambda p: [p.arch(x - h, top, x + h, g + 4) for x, h, top in VIADUCT_ARCHES])
+    keep = body * (1 - np.asarray(holes))
+    # Courses on their own canvas, cut to the viaduct's shape.
+    from ._town_kit import Canvas
+    face = Canvas(c.tag, 1216, g, origin=(0, 0), ppu=c.k / 2)
+    _street_stone(face, 0, 0, 1216, g, TERRACE_STONE, "viaduct", course=16, span=33)
+    face.tint(face.mask(box(0, 0, 1216, g)), TERRACE_STONE, .34)
+    c.paint(keep, face.rgb)
+    # The ring of each arch, and the dark of its thickness on the east side.
+    for x, h, top in VIADUCT_ARCHES:
+        spring = top + h
+        for i in range(15):
+            a, b = math.pi + i * math.pi / 15 + .012, math.pi + (i + 1) * math.pi / 15 - .012
+            q = [(x + r * math.cos(t), spring + r * math.sin(t)) for r, t in ((h, a), (h + 15, a), (h + 15, b), (h, b))]
+            c.put(c.mask(lambda p: p.poly(q)) * body, scale(TERRACE_STONE, 1.16 + .07 * (i % 2)))
+        inner = c.mask(lambda p: p.arch(x - h, top, x + h, g + 4)) * (1 - np.asarray(c.mask(lambda p: p.arch(x - h - 13, top + 9, x + h - 13, g + 4))))
+        c.put(inner, scale(TERRACE_STONE, .58))
+        c.put(inner * c.mask(lambda p: [p.rect(x, y, x + h, y + 1.2) for y in range(top + 20, g, 17)]), scale(TERRACE_STONE, .44))
+        for side in (-1, 1):
+            c.put(c.mask(box(x + side * (h + 8) - 13, spring - 5, x + side * (h + 8) + 13, spring + 6)) * keep, scale(TERRACE_STONE, 1.24))
+    # Piers carry most of the light on the west, as the terrace wall does.
+    rng = c.rand("viaduct", "life")
+    moss = [(rng.uniform(0, 1216), rng.uniform(3, 14), rng.uniform(6, 16)) for _ in range(90)]
+    c.put(c.mask(lambda p: [p.ellipse(x, g + 1, w, h) for x, h, w in moss]) * keep, (78, 94, 74), .8)
+    leaves = [[], [], []]
+    stems = []
+    for bx, top, foot in ((30, 60, 320), (236, 60, 250), (444, 130, 380), (650, 196, 420), (858, 260, 470), (1066, 330, 560), (1130, 340, 480)):
+        for i in range(3):
+            lean, phase = rng.uniform(-14, 14), rng.uniform(0, math.tau)
+            n = int((foot - top) / 9)
+            path = [(bx + (i - 1) * 7 + lean * j / n + 4 * math.sin(j * .6 + phase), top + (foot - top) * j / n * (.7 + .15 * i)) for j in range(n + 1)]
+            stems.append(path)
+            for j, (x, y) in enumerate(path[1:]):
+                side = (-1) ** j
+                leaves[(i + j) % 3].append([(x, y), (x + side * 4, y + 2), (x + side * 8, y - 2), (x + side * 4, y - 5)])
+    c.put(c.mask(lambda p: [p.line(q, 1.2) for q in stems]) * keep, (72, 83, 46))
+    for colour, polys in zip(((63, 91, 50), (83, 117, 62), (109, 139, 77)), leaves):
+        c.put(c.mask(lambda p: [p.poly(q) for q in polys]) * keep, colour)
+    # Each deck: a coping to walk on, with grass in its joints.
+    coping = mix(STONE_GREY, LIMESTONE, .40)
+    for x0, x1, y in VIADUCT_DECKS:
+        walk_edge(c, x0, x1 + (6 if x1 < 1216 else 0), y, coping)
+        c.put(c.mask(lambda p: [p.rect(x, y + 2, x + .8, y + 6) for x in np.arange(x0 + 12, x1, 26)]), scale(coping, .63))
+        c.put(c.mask(box(x0, y + 16, x1, y + 20)) * keep, scale(TERRACE_STONE, 1.2))
+        c.put(c.mask(lambda p: [p.poly([(x, y), (x + 2, y - rng.uniform(3, 8)), (x + 4, y)]) for x in np.arange(x0 + 6, x1 - 4, 19)]), (104, 134, 66))
+
+
 def terrace_wall(sx0, sx1):
     """The terrace wall from `sx0` to `sx1`: dressed stone from the lower
     street (VG) up to the upper street (VU), its coping the upper street's
@@ -2794,12 +2947,9 @@ def watch_tower(c,k):
     c.put(c.mask(lambda p:p.line([(2126,look-34),(2154,look-34)],1.3)),(219,173,86))
     c.put(c.mask(lambda p:p.line([(2140,look-34),(2140,look-27)],1.8)),IRON)
     c.put(c.mask(lambda p:p.ellipse(2140,look-27,3)),(126,91,46))
-    # The pennant is tied to a capped finial.
+    # The finial. The pennant on it is its own prop (`hill_tower_pennant`).
     c.put(c.mask(lambda p:p.line([(2140,look-128),(2140,look-158)],1.8)),IRON)
     c.put(c.mask(lambda p:p.ellipse(2140,look-158,2.4)),(186,151,85))
-    flag=c.mask(lambda p:p.poly([(2141,look-155),(2151,look-154),(2162,look-150),(2170,look-152),(2164,look-146),(2151,look-148),(2141,look-144)]))
-    c.put(flag,DOOR_RED)
-    c.put(c.mask(lambda p:p.line([(2143,look-153),(2153,look-151),(2163,look-150)],1.1))*flag,scale(DOOR_RED,1.65))
     # A metal floodlight on a bolted yoke. Cable follows the tower post.
     fx,fy=2222,look-34
     _street_beam(c,(fx-8,look-22),(fx-8,fy+9),3.0,IRON,pegs=True)
@@ -3024,6 +3174,7 @@ PIECES.update({
     "hill_village_terrace_bank": Piece((1100, VU - 200, 2400, VU + 2), terrace_bank),
     # Each wall runs two units under the next one. A shared edge would show as
     # a line, because both edges are soft in a reduced tier.
+    "hobford_gate_viaduct": Piece((0, 0, 1216, 616), gate_viaduct),
     **{f"hill_village_terrace_wall_{n}": Piece((x0, VU - 8, x1 + (2 if x1 < 2400 else 0), VG),
                                                terrace_wall(x0, x1 + (2 if x1 < 2400 else 0)))
        for n, (x0, x1) in enumerate(((1100, 1440), (1440, 1740), (1740, 2040), (2040, 2400)))},
@@ -3072,7 +3223,7 @@ def wild_grass(c, _, part=None):
 
 #: Walls and rooms behind the houses. They have no contour.
 BACKDROPS = {name for name in PIECES if name.startswith((
-    "hill_village_terrace_", "hill_guild_trophy_room", "workshop_rear_wall", "hill_salt_"))}
+    "hill_village_terrace_", "hobford_gate_viaduct", "hill_guild_trophy_room", "workshop_rear_wall", "hill_salt_"))}
 #: Art that rooms draw larger than its frame. The factor keeps its samples.
 ENLARGED = {"hill_oil_crate": 1.5, "hill_battery_crate": 1.5, "hill_mill_flour_sack": 1.75,
             "hill_guild_cloud_jar": 1.5, "hill_guild_tankard": 1.25}
@@ -3087,6 +3238,14 @@ def _published(name, p):
 
 
 PIECES = {name: _published(name, p) for name, p in PIECES.items()}
+
+# Things that move. Each is apart from the still art that it stands on.
+PIECES.update({
+    "hill_mill_wheel": Piece(MILL_WHEEL, mill_wheel, px=3, frames=12, frame_ms=95, ink=INK),
+    "hill_mill_wheel_water": Piece(MILL_WATER, mill_wheel_water, px=3, frames=12, frame_ms=95),
+    "hill_chimney_smoke": Piece((0, 0, 60, 110), chimney_smoke, px=2.5, frames=18, frame_ms=110),
+    "hill_tower_pennant": Piece((0, 0, 40, 24), tower_pennant, px=4, frames=10, frame_ms=90, ink=INK),
+})
 
 PIECES["hill_wild_grass_tuft"] = Piece((0, 0, 44, 38), wild_grass, px=4, sever_parts=9, sever_anchors=layer_anchors(wild_parts))
 

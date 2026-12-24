@@ -3,6 +3,7 @@ edges a colour that the game can filter."""
 from pathlib import Path
 
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 
 MAX_TEXTURE_SIDE = 16384
 
@@ -51,13 +52,31 @@ def settle_edge_colours(image: Image.Image) -> Image.Image:
     return Image.fromarray(pixels, "RGBA")
 
 
+#: The PNG text entry of a sheet whose four channels are data for a shader and
+#: not a colour with its cover.
+CHANNELS = "ambition:channels"
+
+
+def save_channels(image: Image.Image, path: Path) -> None:
+    """Save `image` as four channels of data. No later step reads its alpha as
+    cover, so a channel keeps its value where the alpha is 0."""
+    entry = PngInfo()
+    entry.add_text(CHANNELS, "data")
+    image.save(path, pnginfo=entry)
+
+
+def holds_channels(image: Image.Image) -> bool:
+    """Whether an opened PNG was saved by `save_channels`."""
+    return image.info.get(CHANNELS) == "data"
+
+
 def settle_png(path: Path) -> bool:
     """Settle the edges of an unpacked picture on disk. Return whether it changed.
 
     Do not use this on a packed page: the packer settles each frame on its own,
     so that no frame takes a colour from the next one."""
     with Image.open(path) as opened:
-        if opened.mode != "RGBA":
+        if opened.mode != "RGBA" or holds_channels(opened):
             return False
         image = opened.copy()
     settled = settle_edge_colours(image)

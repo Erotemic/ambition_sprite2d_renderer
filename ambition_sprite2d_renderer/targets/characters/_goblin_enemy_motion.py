@@ -197,8 +197,11 @@ def transitions(heavy, spear):
     """Use the same movement curves with the enemy's resting grip."""
     home=idle(0.,heavy,spear)
     names=('dash_startup','run_stop','walk_stop','jump_squat','jump','double_jump','land','land_hard')
-    return {name:M.keyed(M._snap(name,M.locomotion_keys(name,heavy=heavy,spear=spear,home=home)))
-            for name in names}
+    def keys(name):
+        track=M.locomotion_keys(name,heavy=heavy,spear=spear,home=home)
+        # The support hand stays on the haft, as it does in the gaits.
+        return [(key[0],{**key[1],'grip':1.0},*key[2:]) for key in track] if spear else track
+    return {name:M.keyed(M._snap(name,keys(name))) for name in names}
 
 
 def idle(t, heavy, spear=False):

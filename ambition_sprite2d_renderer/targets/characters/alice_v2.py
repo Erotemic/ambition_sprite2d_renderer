@@ -709,6 +709,7 @@ def render_portraits(out_dir: Path, *, rigs: Optional[Dict[str, Path]] = None, t
         "determined": ("smash_forward", "side", 2, 0),
         "hurt": ("hit", "side", 1, 0),
         "pleased": ("celebrate", "front_3q", 7, 0),
+        "sick": ("death", "front_3q", 2, 0),
     }
     clips_by_view: dict[str, set[str]] = {}
     for animation, view, _, _ in poses.values():

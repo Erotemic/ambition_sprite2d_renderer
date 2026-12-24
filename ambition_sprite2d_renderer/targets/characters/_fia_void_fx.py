@@ -212,11 +212,16 @@ def compose(body, phase, level, *, amount=1., mirrored=False, surge=0., mask=Non
 
 
 def row_amount(row, index, count):
+    if row=='fia_dragon_dash':
+        # An upright field does not suit a body that flies level. It sinks as
+        # she gathers and comes back as she brakes.
+        t=index/max(1,count-1)
+        return .4*max(1.-_smooth(t/.22),_smooth((t-.70)/.30))
     if row in {'death_idle','sleep'}:return 0.
     if row=='death':return 1.-_smooth(index/max(1,count-1))
     if row in {'jab','attack','attack_side','attack_up','attack_down','dash_attack',
                 'fia_set_pin','fia_rising_palm','air_neutral','air_forward','air_back','air_up','air_down',
-                'special','smash_forward','smash_up','smash_down','fia_lift','fia_body_drop','fia_collar','fia_dragon_dash'}:
+                'special','smash_forward','smash_up','smash_down','fia_lift','fia_body_drop','fia_collar'}:
         # The body field is supporting atmosphere during a strike, not
         # its impact cue. The explicit attack VFX must remain the brightest
         # moving thing; leave full-strength idle and social fields intact.

@@ -14,7 +14,7 @@ def test_staple_registry():
     registered = load_module_targets('props', 'noodle_staples')
     assert {target.name for target in registered} == set(props.ART)
     assert set(props.ART).isdisjoint(noodle_ingredients.ART | noodle_proteins.ART)
-    catalog = Path(__file__).resolve().parents[3] / 'game/ambition_content/assets/data/prop_sheets.ron'
+    catalog = Path(__file__).resolve().parents[3] / 'game/ambition_content/assets/data/prop_sheets/noodle.ron'
     if catalog.is_file():
         text = catalog.read_text()
         for name in (*noodle_ingredients.ART, *noodle_proteins.ART, *props.ART):

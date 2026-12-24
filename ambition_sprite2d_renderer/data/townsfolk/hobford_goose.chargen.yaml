@@ -33,6 +33,6 @@ outfit:
   accent_color: '#697358'
 game:
   character_id: npc_hobford_goose
-  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up, tend_fishing_line, band_bass]
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up, tend_fishing_line, band_bass, sleep_start, sleep, wake]
   gear: [band_bass]
   description: A retired adventurer in Hobford. He wears a worn travel coat, a faded green scarf, and sturdy boots. He plays the bass at the Drover's Rest in the evening.

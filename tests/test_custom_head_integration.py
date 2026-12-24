@@ -83,3 +83,15 @@ def test_custom_head_hybrid_scopes_clip_refs(tmp_path, view_key):
     assert len(before) == len(after) == 1
     assert before[0]['name'] == after[0]['name']
     assert before[0]['include'] != after[0]['include']
+
+
+def test_the_full_sheet_holds_each_still_of_fias_turns():
+    from ambition_sprite2d_renderer.chargen.body import build
+    from ambition_sprite2d_renderer.targets.characters import fia
+
+    target = "fia"
+    library = fia.motion_library(target, build(fia.check(fia.load_spec(target))))
+    demand = fia.fia_demand(fia._rows(target), library)
+    for row, stills in fia.FIA_COMPOSED.items():
+        for view, _ in stills:
+            assert fia.turn_still(view) in demand[view], (row, view)
