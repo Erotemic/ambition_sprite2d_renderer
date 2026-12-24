@@ -17,6 +17,7 @@ from PIL import Image
 from ...authoring import rigdoc
 from ...authoring.common_draw import Canvas, draw_curve, draw_star, stroke_curve
 from ...authoring.part_flipbook import keep_distinct, publish_rig_flipbook
+from ...authoring.portrait import PortraitClip, render_canonical_portrait, write_portrait_sheet
 from ...authoring.rig import frame_phase, smoothstep_between
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...core.measure import body_metrics_for_box
@@ -1023,11 +1024,17 @@ def render_canonical(out_dir,**opts):
     return _canonical(out_dir,target=TARGET_NAME,look=DEFAULT_LOOK,**opts)
 
 
+def render_look_portraits(out_dir,*,target,look,**opts):
+    portrait=render_canonical_portrait(render_frame('idle',0,1,look=look))
+    return write_portrait_sheet(target,{'default':PortraitClip.still(portrait)},out_dir)
+
+
 def _target_spec(suffix,look):
     target=TARGET_NAME+('_'+suffix if suffix else '')
     keep_distinct(target,*PARTS)
     return target,{'render':partial(render_look,target=target,look=look),
                    'render_canonical':partial(_canonical,target=target,look=look),
+                   'render_portraits':partial(render_look_portraits,target=target,look=look),
                    'actor_metadata':_metadata(target)}
 
 
