@@ -3,7 +3,7 @@
 Their sheets are published part-first (`build_sheet(parts=True)`): no page.
 Published with ``AMBITION_PART_FIRST_AUDIT``, every frame is painted and the
 flipbook's redraw held to the replay guard against it, by D6's bounds (the
-game repository's `docs/planning/engine/mary-o-part-realization.md`): at
+game repository's `docs/systems/rigged-sprites.md`): at
 most 1% of the drawn pixels wrong and no wrong blob over 6 pixels, at the
 continuous replay tolerance (`CONTINUOUS_REPLAY_PARITY`, `_BLOB`).
 
