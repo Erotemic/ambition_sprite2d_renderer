@@ -17,6 +17,13 @@ animations:
 - chair_sit_down
 - chair_sit_idle
 - chair_stand_up
+- launch_up
+- launch_down
+- tumble
+- knockdown
+- prone_face_up
+- prone_face_down
+- getup
 render:
   frame_width: 128
   frame_height: 128

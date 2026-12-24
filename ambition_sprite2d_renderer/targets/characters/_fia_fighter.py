@@ -28,28 +28,29 @@ GROUND_ROLL_ROWS = ("roll", "roll_back")
 
 def aerial_clips(kit):
     right, left = "right", "left"
+    # The far arm leads and the near arm trails, so no arm crosses her face.
     extension = kit.air(
         lean=6, head=(-12, 0), face="determined",
-        rh=kit.hand(right, .39, -.84, .18), lh=kit.hand(left, -.33, .67, .20),
+        rh=kit.hand(right, -.38, .66, .24), lh=kit.hand(left, .64, -.42, .20, pole=(.3, .8, .2)),
         rf=kit.bfoot(right, .12, .94, .06, toe=22),
         lf=kit.bfoot(left, -.32, .91, .07, toe=34),
     )
     drive = kit.air(
         lean=14, head=(-10, 0), face="determined",
-        rh=kit.hand(right, .60, -.20, .24), lh=kit.hand(left, -.21, .60, .32),
+        rh=kit.hand(right, -.46, .50, .32, pole=(.5, .3, -.8)), lh=kit.hand(left, .68, -.22, .24, pole=(.3, .8, .1)),
         rf=kit.bfoot(right, .48, .42, .08, toe=12),
         lf=kit.bfoot(left, -.32, .78, .08, toe=31),
     )
     balance = kit.air(
         lean=3, head=(3, 0), face="determined",
-        rh=kit.hand(right, .31, .58, .37), lh=kit.hand(left, -.17, .67, .40),
+        rh=kit.hand(right, -.34, .38, .44, pole=(.7, .5, -.5)), lh=kit.hand(left, .56, .10, .34, pole=(.6, .6, -.4)),
         rf=kit.bfoot(right, .24, .77, .07, toe=5),
         lf=kit.bfoot(left, -.13, .85, .09, toe=15),
         open_right=1., open_left=1.,
     )
     lift = kit.air(
         spin=12, lean=7, head=(-10, 0), face="determined",
-        rh=kit.hand(right, .36, -.38, .15), lh=kit.hand(left, .29, -.16, .16),
+        rh=kit.hand(right, -.34, .56, .24), lh=kit.hand(left, .62, -.28, .18, pole=(.3, .8, .2)),
         rf=kit.bfoot(right, .47, .35, .06, toe=12),
         lf=kit.bfoot(left, -.22, .84, .08, toe=26),
     )

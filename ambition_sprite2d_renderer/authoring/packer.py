@@ -30,8 +30,8 @@ import hashlib
 from dataclasses import dataclass
 from typing import Any, Dict, Hashable, List, Sequence, Tuple, TYPE_CHECKING
 
-from PIL import Image, ImageChops
-from ..image_io import MAX_TEXTURE_SIDE
+from PIL import Image
+from ..image_io import MAX_TEXTURE_SIDE, settle_edge_colours
 from ..profiling import profile
 from .rectangle_layout import _pack_near_square, _pack_rects_once, page_extents
 
@@ -94,34 +94,21 @@ def _trim(image: Image.Image, logical_size: Tuple[int, int], trim: bool):
 
 
 def prepare_frame_for_linear_sampling(page, rect, padding):
-    """Extend edge colour into alpha-zero texels within one frame's storage.
+    """Settle the edge colours within one frame's storage (`settle_edge_colours`).
 
     Linear filtering reads colour before alpha blending. A black transparent
-    texel can darken an overlapping part even when that part covers the cut.
-    Keep alpha and all covered texels unchanged. Do not cross frame gutters.
+    texel can darken an overlapping part even when that part covers the cut,
+    and a white one shows as a light dot. Do not cross frame gutters.
     """
     gutter = min(padding, 1)
     x, y, w, h = rect
     box = (max(0, x - gutter), max(0, y - gutter),
            min(page.width, x + w + gutter), min(page.height, y + h + gutter))
     region = page.crop(box)
-    alpha = region.getchannel("A")
-    if not alpha.getbbox() or alpha.getextrema()[0] > 0:
-        return
-    source = region.copy()
-    covered = alpha.point(lambda value: 255 if value else 0)
-    filled = covered.copy()
-    for offset in ((1, 0), (-1, 0), (0, 1), (0, -1),
-                   (1, 1), (-1, 1), (1, -1), (-1, -1)):
-        adjacent = Image.new("RGBA", region.size)
-        adjacent.paste(source, offset)
-        mask = Image.new("L", region.size)
-        mask.paste(covered, offset)
-        take = ImageChops.subtract(mask, filled)
-        region.paste(adjacent, (0, 0), take)
-        filled = ImageChops.lighter(filled, mask)
-    region.putalpha(alpha)
-    page.paste(region, box[:2])
+    settled = settle_edge_colours(region)
+    if settled is not region:
+        page.paste(settled, box[:2])
+
 
 @profile
 def pack_frames(

@@ -20,7 +20,7 @@ has no oracle, and its clips keep their defaults.
         prints the `tween_rows` entries of `sprites.yaml`
 
 Measured over every part-first target on 2026-11-19
-(`docs/tools/sprite-publication.md`, PF4).
+(`docs/tools/sprite-publication.md`).
 """
 
 from __future__ import annotations
