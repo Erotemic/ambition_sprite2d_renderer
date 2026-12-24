@@ -31,7 +31,9 @@ from ...core.measure import body_metrics_for_box
 TARGET_NAME = 'lead_elemental'
 FRAME_SIZE = (400, 264)
 CX, GROUND = 172., 236.
-BODY_BOX = (70, 84, 262, 237)
+# The heavy side of the ink ends here.
+SOLE = 240.
+BODY_BOX = (70, 87, 262, 240)
 YAW, TILT = 62., 9.
 WINDUP, ACTIVE, RECOVERY = .86, .20, 1.04
 TOTAL = WINDUP+ACTIVE+RECOVERY
@@ -348,13 +350,13 @@ def render_frame(row,i,n):
             c=standing(Pose(lid=-1 if k<.7 else .6),YAW,drop=(BELLY_DROP)*fall**1.6,splay=fall,
                        buck=track(k,[(0,0),(.32,-.9),(.72,.62),(1,0)]))
             # The belly lands on the floor. It does not go through it.
-            if c.visible_y_bounds()[1]>(GROUND+1)*c.s: c.align_ground(GROUND+1)
+            if c.visible_y_bounds()[1]>SOLE*c.s: c.align_ground(SOLE)
             return c.finish()
         m=smoothstep((t-THUD-.05)/(.92-THUD))
         c=PartScene(sys.modules[__name__],subpixel=True)
         field,marks=melted(m)
         cast(c,'melt',field,(-168,-92,168,86),(CX,GROUND-FLOOR_Y-4),yaw=YAW,key=('melt',round(m,4)),decal=marks)
-        c.align_ground(GROUND+1)
+        c.align_ground(SOLE)
         dust(c,(CX+8,0),1-min(1.,(t-THUD)/.22),70)
         return c.finish()
     p=pose(row,i,n)

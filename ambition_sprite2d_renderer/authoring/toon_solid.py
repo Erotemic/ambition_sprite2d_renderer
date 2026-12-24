@@ -132,15 +132,20 @@ def _wander(u, v, seed=0.):
             + np.sin(v*.117-1.3*np.sin(u*.057+2*seed)+3*seed)*.4)
 
 
-def _blur(a, mask, sigma):
-    """Smooth an array over the painted pixels only."""
-    n = math.ceil(2*sigma)
-    taps = np.exp(-.5*(np.arange(-n, n+1)/max(sigma, 1e-3))**2)
-    total, weight = a*mask[..., None], mask.astype(float)
+def _blur(a, mask, sigma, pool):
+    """Smooth an array over the painted pixels only, on a pooled grid."""
+    h, w = mask.shape
+    rows, cols = -(-h//pool), -(-w//pool)
+    small = np.zeros((rows*pool, cols*pool, a.shape[2]+1))
+    small[:h, :w] = np.dstack((a*mask[..., None], mask))
+    small = small.reshape(rows, pool, cols, pool, -1).mean(axis=(1, 3))
+    n = math.ceil(2*sigma/pool)
+    taps = np.exp(-.5*(np.arange(-n, n+1)*pool/max(sigma, 1e-3))**2)
     for axis in (0, 1):
-        total = sum(k*np.roll(total, i-n, axis) for i, k in enumerate(taps))
-        weight = sum(k*np.roll(weight, i-n, axis) for i, k in enumerate(taps))
-    return total/np.maximum(weight, 1e-6)[..., None]
+        small = sum(k*np.roll(small, i-n, axis) for i, k in enumerate(taps))
+    out = _sample(small, ((np.arange(w)+.5)/pool-.5)[None]+np.zeros((h, 1)),
+                  ((np.arange(h)+.5)/pool-.5)[:, None]+np.zeros((1, w)))
+    return out[..., :-1]/np.maximum(out[..., -1:], 1e-6)
 
 
 def _sample(a, px, py):
@@ -154,14 +159,22 @@ def _sample(a, px, py):
 
 def _grow(mask, radius):
     """Give the coverage of a mask after a round expansion."""
-    out = mask.astype(np.float32)
     n = math.ceil(radius)
-    for dy in range(-n, n+1):
-        for dx in range(-n, n+1):
-            weight = min(1., radius+.5-math.hypot(dx, dy))
-            if weight > 0:
-                out = np.maximum(out, weight*_shift(mask, dx, dy))
-    return out
+    far = np.float32(4*n+4)
+    # The distance along the row first, then the round distance down the column.
+    row = np.where(mask, np.float32(0), far)
+    for dx in range(1, n+1):
+        for side in (-dx, dx):
+            row = np.minimum(row, np.where(_shift(mask, side, 0) > .5, np.float32(dx), far))
+    square = row*row
+    best = square
+    for dy in range(1, n+1):
+        for side in (-dy, dy):
+            moved = np.full_like(square, far*far)
+            h = len(square)
+            moved[max(0, side):h+min(0, side)] = square[max(0, -side):h+min(0, -side)]
+            best = np.minimum(best, moved+dy*dy)
+    return np.maximum(np.clip(radius+.5-np.sqrt(best), 0, 1), mask.astype(np.float32))
 
 
 def _shift(a, dx, dy):
@@ -244,7 +257,7 @@ def paint(solid: Field, box: tuple[float, float, float, float], *, yaw: float, t
     rr = math.radians(roll)
     lx, ly, lz = ink.light
     key = _normalize((lx*math.cos(rr)+ly*math.sin(rr), -lx*math.sin(rr)+ly*math.cos(rr), lz))
-    broad = _blur(normal, hit, ink.simplify*scale)
+    broad = _blur(normal, hit, ink.simplify*scale, scale)
     broad /= np.maximum(np.linalg.norm(broad, axis=2, keepdims=True), 1e-6)
     lit = broad@key+.07*_wander(u, v)
     shadow, base, light = (np.asarray(c, float) for c in (tones.shadow, tones.base, tones.light))
