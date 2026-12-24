@@ -81,8 +81,13 @@ def gather_coat(clip, bones, body_height):
         channels[f"bone.{hem}.y"] = {"keys": [[t, (size - 1.0) * bones[hem]["offset"][1], "linear"] for t, size in keys]}
 
 
-def own_rows(fig):
-    """The rows that are hers alone: how she stands and how she falls."""
+#: The standing gestures that she makes from her own stance.
+SOCIAL_ROWS = ("talk", "happy", "wave", "interact")
+
+
+def own_rows(fig, library):
+    """The rows that are hers alone: how she stands and falls, and her stance
+    under the gestures of ``library``."""
     kit = Kit(fig)
     right, left = "right", "left"
 
@@ -94,23 +99,37 @@ def own_rows(fig):
                        rf=kit.bfoot(right, .26, .74, .07, toe=14), lf=kit.bfoot(left, -.20, .84, .09, toe=26),
                        open_right=1.0, open_left=1.0)
 
-    return {**standing_rows(fig), "fall": Clip("fall", 6, 90, True, _cycle([fall(0.0), fall(1.0)]), "side", "air")}
+    stance = standing_pose(kit)
+
+    def from_stance(pose):
+        # The gesture keeps its arm, its face and its nods. An arm at rest, the
+        # legs and the lean are hers.
+        hands = {side: stance.hands[side] if hand == kit.relax(side) else hand for side, hand in pose.hands.items()}
+        head = tuple(a + b for a, b in zip(stance.head, pose.head))
+        return replace(pose, root=stance.root, lean=stance.lean + pose.lean, side=stance.side, head=head,
+                       hands=hands, feet=stance.feet)
+
+    social = {name: replace(library[name], keys=[(t, from_stance(pose)) for t, pose in library[name].keys])
+              for name in SOCIAL_ROWS}
+    return {**standing_rows(kit), **social, "fall": Clip("fall", 6, 90, True, _cycle([fall(0.0), fall(1.0)]), "side", "air")}
 
 
-def standing_rows(fig):
-    """Her idle: the weight on one leg, a hand on her hip, the other arm loose.
-    She breathes, and she looks up at the player and away."""
-    kit = Kit(fig)
+def standing_pose(kit, breath=0.0, *, look=(0.0, 0.0), sway=0.0):
+    """The weight on one leg, a hand on her hip, the other arm loose."""
     right, left = "right", "left"
+    return kit.pose(
+        root=(-0.012 + 0.004 * sway, -0.012 - 0.004 * breath, 0.0), lean=-2.5 + 1.0 * breath, side=2.0 + 0.8 * sway,
+        head=(2.5 + look[0] - 0.8 * breath, -3.0 + look[1]),
+        rh=kit.hand(right, -0.02 + 0.01 * breath, 0.60 - 0.01 * breath, 0.30, pole=(0.95, 0.15, -0.75), wrist=8),
+        lh=kit.hand(left, 0.10 + 0.02 * breath, 0.93, 0.16, pole=(0.25, 0.2, -1.0)),
+        rf=kit.foot(right, 0.10, out=0.05, roll=1.0), lf=kit.foot(left, -0.07, out=0.03, roll=1.0),
+        relaxed_left=1.0)
 
-    def stand(breath=0.0, *, look=(0.0, 0.0), blink=0.0, sway=0.0):
-        return kit.pose(
-            root=(-0.012 + 0.004 * sway, -0.012 - 0.004 * breath, 0.0), lean=-2.5 + 1.0 * breath, side=2.0 + 0.8 * sway,
-            head=(2.5 + look[0] - 0.8 * breath, -3.0 + look[1]), blink=blink,
-            rh=kit.hand(right, -0.02 + 0.01 * breath, 0.60 - 0.01 * breath, 0.30, pole=(0.95, 0.15, -0.75), wrist=8),
-            lh=kit.hand(left, 0.10 + 0.02 * breath, 0.93, 0.16, pole=(0.25, 0.2, -1.0)),
-            rf=kit.foot(right, 0.10, out=0.05, roll=1.0), lf=kit.foot(left, -0.07, out=0.03, roll=1.0),
-            relaxed_left=1.0)
+
+def standing_rows(kit):
+    """Her idle: she breathes, and she looks up at the player and away."""
+    def stand(*args, **kw):
+        return standing_pose(kit, *args, **kw)
 
     keys = _cycle([stand(), stand(0.7, sway=0.5), stand(1.0, look=(-1.5, 1.0), sway=1.0), stand(0.4, look=(-0.5, 0.5), sway=0.4)])
     return {name: Clip(name, 8, 140, True, keys, view, "idle")

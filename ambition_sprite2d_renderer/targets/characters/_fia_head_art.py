@@ -38,7 +38,8 @@ class Palette:
     cloth_light: str = '#c75a47'
     stitch: str = '#e5a084'
     sclera: str = '#fff3dd'
-    iris: str = '#755039'
+    #: Warm enough to stay brown when the game draws the eye a few pixels wide.
+    iris: str = '#97581f'
     pupil: str = '#2b1b17'
     freckle: str = '#a26046'
     void: bool = False
@@ -187,10 +188,10 @@ def eye(d: Drawing, p: Palette, name: str, x: float, y: float, kind: str,
     d.begin_clip(key)
     ix, rx, ry = drawing.iris_x, drawing.iris_width, drawing.iris_height
     d.ellipse(ix, -1.0, rx, ry, p.iris, p.pupil, 1.3)
-    d.ellipse(ix, 4.2, rx * .72, ry * .46, '#b9783f')
-    d.ellipse(ix, -1.4, rx * .52, ry * .60, p.pupil)
+    d.ellipse(ix, 4.2, rx * .74, ry * .46, '#d8914a')
+    d.ellipse(ix, -1.4, rx * .47, ry * .56, p.pupil)
     # The shadow that the upper lid casts on the eyeball.
-    d.path('M-26 -20 L26 -20 L26 -2 Q0 -10.5 -26 -1.5 Z', '#3a2016', extra='opacity="0.30"')
+    d.path('M-26 -20 L26 -20 L26 -2 Q0 -10.5 -26 -1.5 Z', '#5a2c14', extra='opacity="0.22"')
     d.ellipse(ix - rx * .36 * mirror, -5.0, rx * .33, ry * .27, '#fffaf0')
     d.ellipse(ix + rx * .38 * mirror, 4.2, rx * .15, ry * .12, '#fbe3c0')
     d.end()
