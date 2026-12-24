@@ -38,17 +38,19 @@ PHASES = 8
 #: crouching, and lying or curled up.
 HEIGHTS = ((205, 240.), (160, 195.), (0, 130.))
 HALF_WIDTH = 56.
+#: Half the width of the soft light behind her body.
+BODY_LIGHT = 40
 #: From the middle of the painted field to its left and right edges, and from
 #: the ground to its bottom edge.
 REACH, BELOW = 136, 14
-#: The glow around her outline is painted this many times smaller.
-GLOW_SCALE = 3
 
 
 @lru_cache(maxsize=256)
 def drift(phase, level, H, amount, surge, mirrored):
     """The part of the field that floats around her: a glow with the blades,
-    shears and far fragments, and the near fragments. The ground is ``BELOW``
+    shears and far fragments, and the near fragments. The glow has a soft light
+    behind her body and not her outline: the game moves her limbs between two
+    frames but holds this picture, so an outline would trail behind them. The ground is ``BELOW``
     pixels above the bottom edge, and her middle is at ``REACH``."""
     w=2*REACH
     rise=(25. if level<1.2 else 55.)+22.*surge
@@ -159,6 +161,10 @@ def drift(phase, level, H, amount, surge, mirrored):
     front=front.resize(size,Image.Resampling.LANCZOS)
     # White bloom behind the crisp field, on pale as well as dark maps.
     blur=ImageChops.lighter(back.getchannel('A'),front.getchannel('A')).filter(ImageFilter.GaussianBlur(4.0+level))
+    halo=Image.new('L',size,0)
+    middle=REACH if not mirrored else w-1-REACH
+    ImageDraw.Draw(halo).ellipse((middle-BODY_LIGHT,ground-.98*H,middle+BODY_LIGHT,ground-.04*H),fill=150)
+    blur=ImageChops.add(blur,halo.filter(ImageFilter.GaussianBlur(15)))
     light=Image.new('RGBA',size,(255,255,255,0))
     light.putalpha(blur.point(lambda v:round(v*glow_strength(level,amount))))
     light.alpha_composite(back)
@@ -167,20 +173,6 @@ def drift(phase, level, H, amount, surge, mirrored):
 
 def glow_strength(level, amount):
     return (.43 if level<1.2 else .65)*min(1.,amount)
-
-
-def outline_glow(alpha, strength):
-    """The thin glow that follows her whole outline, painted small, and where
-    it goes. It is soft, so the small picture loses nothing."""
-    x0,y0,x1,y1=alpha.getbbox(); m=9; k=GLOW_SCALE
-    # Keep the glow inside the frame, and its size a multiple of the scale.
-    x0,y0=max(0,x0-m),max(0,y0-m)
-    wide,high=(min(limit-a,b+m-a)//k*k for a,b,limit in ((x0,x1,alpha.width),(y0,y1,alpha.height)))
-    body=alpha.crop((x0,y0,x0+wide,y0+high))
-    halo=ImageChops.subtract(body.filter(ImageFilter.MaxFilter(5)),body).filter(ImageFilter.GaussianBlur(2.4))
-    halo=halo.resize((wide//k,high//k),Image.Resampling.BOX).point(lambda v:round(v*strength))
-    glow=Image.new('RGBA',halo.size,(255,255,255,0));glow.putalpha(halo)
-    return glow,(x0,y0)
 
 
 def surround(canvas, paint_body, mask, phase, level, *, amount=1., mirrored=False, surge=0.):
@@ -197,8 +189,6 @@ def surround(canvas, paint_body, mask, phase, level, *, amount=1., mirrored=Fals
     height=next(size for least,size in HEIGHTS if box[3]-box[1]>=least)
     back,front=drift(round(phase*PHASES)%PHASES/PHASES,level,height,amount,surge,mirrored)
     at=(middle-REACH,min(mask.height-10,box[3]-3)-(back.height-BELOW))
-    glow,glow_at=outline_glow(alpha,glow_strength(level,amount))
-    rigdoc.composite_scaled_layer(canvas,glow,GLOW_SCALE,glow_at,name='void_outline_glow')
     _inside(canvas,back,at,'void_field_back')
     paint_body(canvas)
     _inside(canvas,front,at,'void_field_front')
