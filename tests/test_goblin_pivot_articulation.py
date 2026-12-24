@@ -57,7 +57,7 @@ def test_full_weapon_grip_keeps_bone_lengths_and_handle_contact(weapon, config, 
             shoulder,elbow,hand = lay[side+'_arm']
             assert dist(shoulder,elbow) == pytest.approx(spec.arm_upper*scale)
             assert dist(elbow,hand) == pytest.approx(spec.arm_lower*scale)
-        separation = gen.WEAPON_HAND_SPACING[weapon] * scale * (-1 if weapon in gen.SUPPORT_HAND_LEADS else 1)
+        separation = scale * (-gen.LEAD_HAND_SPACING if weapon in gen.SUPPORT_HAND_LEADS else gen.WEAPON_HAND_SPACING[weapon])
         assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2], vec(-separation, lay['wa'])))
         checked += 1
     assert checked > 0
@@ -91,7 +91,7 @@ def test_hammer_grip_elbow_branches_stay_consistent():
             s,e,h = lay[side+'_arm']
             cross=(h[0]-s[0])*(e[1]-s[1])-(h[1]-s[1])*(e[0]-s[0])
             assert sign*cross >= -1e-7
-        assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2],vec(7.5*lay['Sk'],lay['wa'])))
+        assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2],vec(11.*lay['Sk'],lay['wa'])))
 
 
 def test_arm_depth_layers(monkeypatch):

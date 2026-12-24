@@ -1183,7 +1183,9 @@ class BruteArt:
         elbow,wrist=(self.arm_joints(shoulder,goal,view,far,weapon)
                      if joint_pose is None else joint_pose[:2])
         fore_angle=direction_degrees(elbow,wrist)
-        mirrored=(identity=='left') != opposite
+        # From his right side we see the back of his right hand and the palm
+        # side of his left hand. The hand model is mirrored to get this.
+        mirrored=(identity=='left') == opposite
         geo,contact=self.hand_geometry(mirrored,weapon)
         # The club head exits the index/thumb end of a hammer grip. Keep
         # handed orientation stable within a view, including sampled variants.
@@ -1203,11 +1205,11 @@ class BruteArt:
                 elbow,wrist,palm_angle=joint_pose
             fore_angle=direction_degrees(elbow,wrist)
             # The camera's projected thumb is on the head side of the handle.
-            roll=12. if (mirrored==(head_side==1)) else 145.
+            roll=12. if (mirrored==(head_side==1)) else 168.
         else:
             palm_angle=fore_angle
             roll=150. if not far else 25.
-            if view=='front':roll=145. if identity=='right' else 35.
+            if view=='front':roll=145. if identity=='right' else 215.
         camera=HG.Camera(c.center,0,roll,scale=self.HAND_SCALE)
         # Fit the forearm and cuff to the projected heel of the same hand
         # model, rather than using an unrelated species-scaled wrist radius.
@@ -1487,5 +1489,6 @@ class BruteArt:
             pose_bodies='authored',sits_on_ground=True,parts=True,frame_transform_out=transform,
             track_parents=self.parents,tween_rows=self.TWEENS)
         parts=publish_rig_flipbook(self.TARGET_NAME,self.ROWS,self.render_frame,out,transform,out_dir,
-            tween_rows=self.TWEENS,track_parents=self.parents,require_parts=True)
+            tween_rows=self.TWEENS,track_parents=self.parents,require_parts=True,
+            gait_cycle_px={r+m:g.stride/g.stance for r,g in (('walk',self.WALK),('run',self.RUN)) for m in ('','~mirrored')})
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())

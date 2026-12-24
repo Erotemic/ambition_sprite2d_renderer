@@ -24,6 +24,7 @@ BODY_BOX = (159, 87, 274, 321)
 ARM_LENGTHS = (53., 58.)
 LEG_LENGTHS = (40., 42.)
 STANCE = .66
+STRIDE = {'walk': 24., 'run': 37.}  # half of one step, in frame pixels
 FIST_OUTLINE = [(-12,-6),(-17,4),(-17,15),(-10,25),(2,28),(13,25),(19,16),(18,5),(11,-3)]
 SWEEP_CONTACT = (5, 6, 7)
 SLAM_CONTACT = (9, 10)
@@ -36,6 +37,7 @@ BASE_ROWS = [('idle',12,125), ('walk',16,100), ('run',16,70),
 MIRROR_OF = {row+'~mirrored':row for row,_,_ in BASE_ROWS if row!='turnaround'}
 ROWS = BASE_ROWS + [(row+'~mirrored',n,ms) for row,n,ms in BASE_ROWS if row!='turnaround']
 LOOPS = {'idle','walk','run','talk','sit_idle','crouch','block','fall','death_idle'}
+GAIT_CYCLES = {row+side: 2.*STRIDE[row]/STANCE for row in STRIDE for side in ('','~mirrored')}
 TWEENS = [row for row,_,_ in ROWS if MIRROR_OF.get(row,row) not in ('turnaround','death_idle')]
 
 INK = '#303332'
@@ -383,7 +385,7 @@ def hand(c,name,at,angle,near,view,gesture,parent):
             line(c,[(7,3),(2,10),(8,14)],SKIN_DEEP,1.35)
 
 
-def arm_skin(c,name,a,b,near,view,upper,parent):
+def arm_skin(c,name,a,b,near,view,upper,parent,sleeve=None):
     """Paint the full muscle contour in a local bone frame."""
     col,light=(SKIN,SKIN_LIGHT) if near or view=='front' else (FAR,FAR_LIGHT)
     L=ARM_LENGTHS[0 if upper else 1]
@@ -413,25 +415,56 @@ def arm_skin(c,name,a,b,near,view,upper,parent):
             c.line([(-14,4),(-15,8),(-14,13)],FAR_LIGHT,1.3)
             c.line([(-14,8),(-11,9),(-10,12)],SKIN_SHADE,1.)
             line(c,[(-4,37),(-2,47),(-3,52)],SKIN_SHADE,1.15)
+        if sleeve is not None:
+            sleeve(c,upper,near,view,left,right,L)
 
 
-def arm(c,name,shoulder,target,near,view,gesture,hand_angle=None):
+def arm(c,name,shoulder,target,near,view,gesture,hand_angle=None,held=None,sleeve=None):
+    """``held(wrist, forearm angle)`` paints what the hand closes on, under it."""
     bend=-1. if view!='front' or not near else 1.
     elbow,wrist=two_bone_ik_points(shoulder,target,*ARM_LENGTHS,bend=bend,extension_margin=.12)
-    arm_skin(c,name+'_upper',shoulder,elbow,near,view,True,'torso')
-    arm_skin(c,name+'_lower',elbow,wrist,near,view,False,name+'_upper')
+    arm_skin(c,name+'_upper',shoulder,elbow,near,view,True,'torso',sleeve)
+    arm_skin(c,name+'_lower',elbow,wrist,near,view,False,name+'_upper',sleeve)
+    if held is not None:held(wrist,down_angle(elbow,wrist))
     hand(c,name+'_hand',wrist,down_angle(elbow,wrist) if hand_angle is None else hand_angle,near,view,gesture,name+'_lower')
 
 
-def scene(row,i,n,view='side',*,opposite=False):
+class Dress:
+    """What covers the rig, and what the hands hold. This one is the bridge
+    troll. Another resident of the same body overrides these painters."""
+    module = sys.modules[__name__]
+    #: The far fist joins the near one in the slam.
+    two_fists = True
+    #: The near hand's goal from the hip in the rest pose of the side view.
+    near_rest = (-19., 17.)
+    #: The near hand's goal at the end of the run attack.
+    sweep_to = (91., -39.)
+    #: The height of the wrists above the floor when the slam lands.
+    slam_height = 29.
+
+    def torso(self,c,root,pitch,view): torso(c,root,pitch,view)
+    def wrap(self,c,root,pitch,view,sway): wrap(c,root,pitch,view,sway)
+    def leg(self,c,name,hip,target,near,view,angle): return leg(c,name,hip,target,near,view,angle)
+    def head(self,c,at,angle,view,mouth,expression): head(c,at,angle,view,mouth,expression)
+    #: Paint over one arm segment, in its own frame: (scene, upper, near, view, left, right, length).
+    sleeve = None
+    def gesture(self,physical_near,gesture): return gesture
+    def held(self,c,physical_near,hand_at,forearm,pose): pass
+    def after(self,c,row,i,t,opposite): pass
+
+
+BRIDGE = Dress()
+
+
+def scene(row,i,n,view='side',*,opposite=False,dress=BRIDGE):
     t=frame_phase(i,n,row in LOOPS);w=math.tau*t
-    c=PartScene(sys.modules[__name__],subpixel=True)
+    c=PartScene(dress.module,subpixel=True)
     f=view=='front';q=view=='quarter'
     moving=row in ('walk','run');speed=1. if row=='walk' else 1.55
     bob=1.1*math.sin(w);pitch=7.+1.3*math.sin(w);nod=0.;mouth=0.;crouch=0.;dead=0.
     wind=0.;strike=0.;slam=0.;block=0.;dx=0.;expression='neutral'
     if moving:
-        bob=-2.1*abs(math.sin(w));pitch=7.+3.*speed;nod=-3.
+        bob=-1.6+1.6*speed*math.cos(2.*w-1.1);pitch=7.+3.*speed;nod=-3.
     elif row=='talk':
         mouth=2.+18.*max(0.,math.sin(2*w));nod=3.5*math.sin(w);expression='notice'
     elif row=='notice':
@@ -475,7 +508,7 @@ def scene(row,i,n,view='side',*,opposite=False):
         depth=0. if near or f else -6.
         x=feet[j];lift=0.;pa=0.
         if moving:
-            x,lift,pa=sample_step(t+(0 if near else .5),x,14.*speed,12.*speed,stance=STANCE,pitch_per_lift=.48)
+            x,lift,pa=sample_step(t+(0 if near else .5),x,STRIDE[row],12.*speed,stance=STANCE,pitch_per_lift=.48)
         if row in ('jump','fall'):
             lift=30. if near else 24.;x+=(12. if near else -12.);pa=11. if near else -10.
         if row in ('attack_side','slam'):
@@ -483,29 +516,31 @@ def scene(row,i,n,view='side',*,opposite=False):
         if row=='sit_idle':
             x+=(43. if near else 54.) if not f else (7. if near else -7.)
         if dead:x+=dead*(49. if near else 37.);pa=-12*dead
-        knees[j]=leg(c,name,B(*hips[j]),(CX+x,GROUND-14+depth-lift),near,view,pa)
+        knees[j]=dress.leg(c,name,B(*hips[j]),(CX+x,GROUND-14+depth-lift),near,view,pa)
 
     def draw_arm(j):
         near=bool(j);physical_near=near!=opposite;name='near_arm' if physical_near else 'far_arm'
         if f: hand_goal=(64. if near else -64.,19.)
         elif q: hand_goal=(-37.,18.) if near else (42.,10.)
-        else: hand_goal=(-19.,17.) if near else (43.,6.)
+        else: hand_goal=dress.near_rest if physical_near else (-19.,17.) if near else (43.,6.)
         hx,hy=hand_goal;gesture='relaxed';ha=None
         if moving:
-            swing=math.sin(w+(0. if near else math.pi))*20.*speed
+            # Each arm swings against the leg on its side.
+            swing=-math.cos(w+(0. if near else math.pi))*20.*speed
             hx+=swing;hy-=abs(swing)*.18
         if row=='talk' and physical_near:
             hx+=30.;hy-=26.+9.*math.sin(w);gesture='open';ha=-75.+9.*math.sin(w)
         if row=='sit_idle':
             hx+=22.;hy-=28.;gesture='relaxed';ha=-16.
         if row=='crouch':hy-=9.;hx+=12.
-        if wind and (physical_near or row=='slam'):
+        slams=physical_near or dress.two_fists
+        if wind and (physical_near or (row=='slam' and slams)):
             hx=(1.-wind)*hx+wind*(12. if physical_near else -17.)
             hy=(1.-wind)*hy+wind*(-150. if row=='slam' else -139.)
             gesture='fist'
         if strike and physical_near:
-            hx=(1.-strike)*hx+strike*91.;hy=(1.-strike)*hy+strike*(-39.);gesture='fist'
-        if slam:
+            hx=(1.-strike)*hx+strike*dress.sweep_to[0];hy=(1.-strike)*hy+strike*dress.sweep_to[1];gesture='fist'
+        if slam and slams:
             hx=(1.-slam)*hx+slam*(37. if physical_near else 14.)
             hy=(1.-slam)*hy+slam*24.;gesture='fist'
         if block:
@@ -517,16 +552,19 @@ def scene(row,i,n,view='side',*,opposite=False):
         if row=='sit_idle':
             target=add(knees[j],(-5.,-23.))
             ha=-16.
-        if slam:
-            floor=(CX+(57. if physical_near else 23.),GROUND-29.)
+        if slam and slams:
+            floor=(CX+(57. if physical_near else 23.),GROUND-dress.slam_height)
             target=tuple(a+(b-a)*slam for a,b in zip(target,floor))
             ha=down_angle(B(*shoulders[j]),target)*(1.-slam)
-        arm(c,name,B(*shoulders[j]),target,near,view,gesture,ha)
+        arm(c,name,B(*shoulders[j]),target,near,view,dress.gesture(physical_near,gesture),ha,
+                          lambda at,angle:dress.held(c,physical_near,at,angle,
+                              dict(row=row,view=view,near=near,wind=wind,strike=strike,slam=slam,dead=dead,t=t,opposite=opposite)),
+                          dress.sleeve)
 
     draw_leg(0);draw_arm(0)
-    torso(c,root,pitch,view)
+    dress.torso(c,root,pitch,view)
     draw_leg(1)
-    wrap(c,root,pitch,view,2.5*math.sin(w) if moving else 0.)
+    dress.wrap(c,root,pitch,view,2.5*math.sin(w) if moving else 0.)
     # The head sits forward of the hump; its pitch is independent of the body.
     neck=B(0,-98) if f else B(17 if q else 24,-99)
     with c.part('neck',at=neck,degrees=pitch,parent='torso',key=('neck',view)):
@@ -534,28 +572,29 @@ def scene(row,i,n,view='side',*,opposite=False):
         shape(c,[(1,-18),(12,-15),(16,-1),(12,11),(2,12),(-3,-2)],FACE,None)
     head_at=add(neck,rot((0,-15) if f else (9,-13),pitch))
     draw_arm(1)
-    head(c,head_at,pitch+nod,view,mouth,expression)
+    dress.head(c,head_at,pitch+nod,view,mouth,expression)
     if row == 'slam' and i in SLAM_CONTACT:
         at = (CX+40., GROUND-4.)
         with c.part('slam_dust', at=at, key=('slam_dust', i)):
             drift = (i-SLAM_CONTACT[0]+1)*9.
             for s in (-1, 1):
                 c.line([(s*14.,4.),(s*(21.+drift),-2.),(s*(33.+drift),-1.)], '#c8b293', 2.6)
+    dress.after(c,row,i,t,opposite)
     return c
 
 
-def pose(row,i,n,view='side',*,opposite=False):
-    return scene(row,i,n,view,opposite=opposite).finish(ground_lock=row in ('death','death_idle'))
+def pose(row,i,n,view='side',*,opposite=False,dress=BRIDGE):
+    return scene(row,i,n,view,opposite=opposite,dress=dress).finish(ground_lock=row in ('death','death_idle'))
 
 
-def render_frame(row,i,n):
-    module=sys.modules[__name__]
+def render_frame(row,i,n,dress=BRIDGE):
+    module=dress.module
     if row=='turnaround':
         view='front' if i==2 else 'quarter' if i in (1,3) else 'side'
-        im=pose('idle',0,12,view,opposite=i<2)
+        im=pose('idle',0,12,view,opposite=i<2,dress=dress)
         return reflect(module,im) if i<2 else im
     base=MIRROR_OF.get(row,row)
-    im=pose(base,i,n,opposite=row in MIRROR_OF)
+    im=pose(base,i,n,opposite=row in MIRROR_OF,dress=dress)
     return reflect(module,im) if row in MIRROR_OF else im
 
 
@@ -582,5 +621,5 @@ def render(out_dir,**opts):
                                      'slam': fist_hitbox('slam', SLAM_CONTACT, ('near_arm_hand','far_arm_hand'))},
                     pose_bodies='authored',parts=True,frame_transform_out=transform,tween_rows=TWEENS)
     parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,out,transform,out_dir,
-                               tween_rows=TWEENS,require_parts=True)
+                               tween_rows=TWEENS,require_parts=True,gait_cycle_px=GAIT_CYCLES)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())

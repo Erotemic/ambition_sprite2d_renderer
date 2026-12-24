@@ -56,6 +56,7 @@ def test_two_hand_grip_leads_with_the_far_hand():
     for i in range(8):
         lay = gen._layout(spec, gen.pose_for_animation('walk', i, 8), 1.)
         near, far, grip = lay['near_arm'][2], lay['far_arm'][2], lay['grip_at']
-        assert math.dist(near, grip) == pytest.approx(2*math.dist(far, grip))
+        # The fists are side by side, not one on the other.
+        assert math.dist(near, far) == pytest.approx(gen.LEAD_HAND_SPACING*lay['Sk'])
         assert near[0] < far[0] < grip[0]
         assert math.dist(near, grip) < -LOOK.HAFT_BUTT['maul']*lay['Sk']

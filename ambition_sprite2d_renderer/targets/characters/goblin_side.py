@@ -685,8 +685,7 @@ class SideGoblinGenerator(CharacterGenerator):
         """Use the same two-bone IK as the feet to grip one rigid handle.
 
         One hand is ``hand_spacing`` behind the weapon's grip point. The other
-        is at the point, or, if the support hand leads, one spacing farther
-        back."""
+        is at the point, or, if the support hand leads, farther back."""
         Sk=lay["Sk"]
         upper,lower=spec.arm_upper*Sk,spec.arm_lower*Sk
         radius=upper+lower-.05*Sk
@@ -695,7 +694,7 @@ class SideGoblinGenerator(CharacterGenerator):
         near,far=lay[primary+'_arm'],lay[support+'_arm']
         behind=vec(-hand_spacing*Sk,lay['wa'])
         support_leads=spec.held_item.lower() in self.SUPPORT_HAND_LEADS
-        near_at=(2*behind[0],2*behind[1]) if support_leads else (0.,0.)
+        near_at=vec(-(hand_spacing+self.LEAD_HAND_SPACING)*Sk,lay['wa']) if support_leads else (0.,0.)
         centers=[(arm[0][0]-at[0],arm[0][1]-at[1]) for arm,at in ((near,near_at),(far,behind))]
         target=self._project_grip((near[2][0],near[2][1]-lift),centers,radius,abs(upper-lower)+.01*Sk)
         weight=clamp(p.grip,0.,1.)
@@ -748,6 +747,8 @@ class SideGoblinGenerator(CharacterGenerator):
     #: units); ``_goblin_look`` draws each to it.
     WEAPON_REACH = {"spear": 29.0, "staff": 29.0, "sword": 25.0, "hammer": 26.0, "bow": 23.0, "dagger": 19.0}
     WEAPON_HAND_SPACING = {"hammer": 7.5, "spear": 14.0}
+    #: From the leading support hand back to the near hand: two fists wide.
+    LEAD_HAND_SPACING = 11.0
     #: Weapons that the support (far) hand holds nearer to the head. Its arm
     #: then comes round the front of the chest, and the near arm stays whole.
     SUPPORT_HAND_LEADS = frozenset({"hammer"})
@@ -1194,7 +1195,9 @@ class SideGoblinGenerator(CharacterGenerator):
                                   wraps="wraps" in look["gear"], sleeve=sleeve,
                                   root_join_radius=join)
             turn = lay["wa"] if ((side==weapon_side and p.wpn > .5) or (side==support_side and supporting)) else segments[-1][2]
-            piece = DIR.hand(painter,Sk,near,turn_yaw) if turn_yaw or other_side else painter.hand(Sk,near)
+            grips = supporting and item != "bow" and not turn_yaw
+            piece = (painter.grip_hand(Sk, near) if grips else
+                     DIR.hand(painter,Sk,near,turn_yaw) if turn_yaw or other_side else painter.hand(Sk,near))
             fist = (piece, hand, turn, f"{anatomical_side}_hand")
             return segments, fist
 

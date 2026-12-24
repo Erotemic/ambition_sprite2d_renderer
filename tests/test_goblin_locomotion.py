@@ -72,7 +72,7 @@ def test_movement_preserves_reach_and_grip(cfg, enemy, heavy, spear):
                     assert add(ankle,_rot(toe,heel)) == pytest.approx(add(flat,toe))
             if heavy:
                 assert p.grip == 1.
-                assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2],vec(7.5*k,lay['wa'])))
+                assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2],vec(11.*k,lay['wa'])))
     assert gen.pose_at('jump_squat',1.).by > gen.pose_at('jump_squat',0.).by
     assert gen.pose_at('jump',0.).nleg[0] == 'a'
     assert gen.pose_at('land',0.).nleg[0] == 'g'
