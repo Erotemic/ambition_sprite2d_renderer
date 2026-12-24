@@ -2601,3 +2601,13 @@ lineages:
         id: peyote_lean
         label: "The paper doll from the character sheet"
         note: "Traced from Jon's sheet: a very tall, narrow coyote with his ears through a wide brim, a caged snout, a fringed cape over a tattered duster, and cloth that follows late. Current design."
+  lead_elemental:
+    character_id: lead_elemental
+    ids: [lead_elemental]
+    paths: ['characters/lead_elemental\.py']
+    summary: "from a smooth grey casting on four limbs to a pig of lead, the foundry's word for an ingot"
+    eras:
+      - commit: "3890ea31"
+        label: "Cast-metal beast"
+        note: "One rounded casting with a human-like face in its front end and four padded limbs."
+        review: "The body is a plain grey egg. The face is a dark visor with two slits."
