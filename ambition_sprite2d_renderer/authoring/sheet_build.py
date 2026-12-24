@@ -1794,7 +1794,8 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
         pixels = body_height(metrics) * density
         if not height or not pixels:
             return record(1, None) if measured else logical
-        return size_parts(logical, pixels, height, lambda detail: record(detail, None), again=measured)
+        return size_parts(logical, pixels, height, lambda detail: record(detail, None), again=measured,
+                          frame_texels=sum(int(count) for _row, count, _ms in source.rows) * fw * fh)
 
     return finish
 

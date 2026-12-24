@@ -136,17 +136,26 @@ ANGLES=tuple(math.tau*(j+.5)/9 for j in range(9))
 LENGTHS=(69.,78.,90.,97.,93.,90.,97.,79.,68.)
 WIDTHS=(25.,30.,34.,35.,35.,35.,34.,30.,25.)
 
-def leaf_point(j,u,v,p,cloak=False):
-    a=ANGLES[j];front=max(0.,math.cos(a));back=max(0.,-math.cos(a))
-    phase=math.tau*p.cycle
+def step(v,size=.5):
+    """``v`` on steps of ``size``: art that moves by less keeps one raster."""
+    return round(v/size)*size
+
+def leaf_state(j,p):
+    """The bend of a leaf and its raise."""
+    a=ANGLES[j];phase=math.tau*p.cycle
     flex=(.6*math.sin(phase-.6-.4*math.sin(a))+
           p.stride*(2.2*math.sin(phase-1.1-.35*math.cos(a))+.9*math.sin(2*phase-.6)))
-    flare=p.alert*7
+    return step(flex),step(p.alert,.125)
+
+def leaf_point(j,u,v,p,cloak=False):
+    a=ANGLES[j];front=max(0.,math.cos(a));back=max(0.,-math.cos(a))
+    flex,alert=leaf_state(j,p)
+    flare=alert*7
     if cloak:
         root=-87.;tip=-23.+20*front;length=LENGTHS[j]*.90;width=WIDTHS[j]*.98;z=-9.
     else:
         root=HOOD_ROOT[1];tip=-121.-9*front+82*back-flare
-        length=LENGTHS[j]*.91+6*max(0,p.alert);width=WIDTHS[j]*1.10;z=HOOD_ROOT[2]
+        length=LENGTHS[j]*.91+6*max(0,alert);width=WIDTHS[j]*1.10;z=HOOD_ROOT[2]
     r=3.+length*math.sin(math.pi*v*.5)**.96
     # Broad basal shoulder, narrowing to an individual pointed leaf tip.
     w=width*max(0.,math.sin(math.pi*v)**.64)*(.88+.40*v)
@@ -177,7 +186,9 @@ def draw_leaf(c,p,yaw,Q,j,cloak=False):
     def P(u,v):return L(leaf_point(j,u,v,p,cloak))
     dot=math.cos(ANGLES[j]+math.radians(yaw))
     outer=dot>=-.25
-    with c.part(name,at=at,parent='body' if cloak else 'head'):
+    with c.part(name,at=at,parent='body' if cloak else 'head',
+                key=('leaf',cloak,j,yaw,leaf_state(j,p),round(p.dead,4))):
+        if c.cached:return
         c.poly([P(u,v) for u,v in OUTLINE],LEAF if outer else LEAF_DARK,INK,1.15)
         # Each half of the leaf has its own material value and a pale edge.
         c.poly([P(0,0)]+[P(u*.91,v) for u,v in OUTLINE[1:28]]+[P(0,1),P(0,.67),P(0,.32)],LEAF_LIGHT if outer else LEAF_MID,None)
@@ -216,7 +227,7 @@ def draw_leaf(c,p,yaw,Q,j,cloak=False):
 
 # Shared stem geometry; catkins and pods hang from points on this exact curve.
 def stem_points(p,branch=0):
-    sw=(1.1+2.8*p.stride)*math.sin(math.tau*p.cycle-.85)*(1-p.dead)
+    sw=step((1.1+2.8*p.stride)*math.sin(math.tau*p.cycle-.85)*(1-p.dead))
     # Lift the curling nettle stalk out of the same crown as the leaves.
     return [(HOOD_ROOT[0]+x,HOOD_ROOT[1]+y,HOOD_ROOT[2]+z) for x,y,z in
             ([(0,0,0),(-4,-19,1),(-18+sw*.35,-38,-2),
@@ -237,11 +248,14 @@ def draw_catkin(c,p,yaw,Q,j):
     branch,index=CATKIN_ANCHORS[j];root=stem_points(p,branch)[index];at=Q(root);L=local(Q,at)
     phase=math.tau*p.cycle
     # Bend from gravity; no free-floating endpoints or per-frame randomness.
-    swing=(.8+3.8*p.stride+2.3*max(0.,p.alert))*math.sin(phase-.95-j*.27)
+    swing=step((.8+3.8*p.stride+2.3*max(0.,p.alert))*math.sin(phase-.95-j*.27))
+    away=step(1.8*math.sin(phase-j*.4),.9)
     length=CATKIN_LENGTHS[j]
-    def W(t):return (root[0]+swing*t*t-1.5*t,root[1]+length*t,root[2]+1.8*math.sin(phase-j*.4)*t*t)
+    def W(t):return (root[0]+swing*t*t-1.5*t,root[1]+length*t,root[2]+away*t*t)
     pts=[L(W(i/8)) for i in range(9)]
-    with c.part(f'catkin_{j}',at=at,parent='stem' if branch==0 else 'stem_branch'):
+    with c.part(f'catkin_{j}',at=at,parent='stem' if branch==0 else 'stem_branch',
+                key=('catkin',j,yaw,swing,away,round(p.dead,4))):
+        if c.cached:return
         line(c,pts,STEM,1.25)
         for k in range(1,8):
             x,y=pts[k];s=-1 if k%2 else 1;r=2.35-.10*k
@@ -340,16 +354,16 @@ def draw_pouch(c,p,yaw,Q,depth):
     # A single physical pouch on the creature's left rear flank.
     root=(-33.,-50.,-18.);at=Q(root);L=local(Q,at)
     with c.part('pouch',at=at,parent='body',key=('pouch',yaw,round(p.dead,4))):
-        if c.cached:return
-        P,_=yaw_camera(yaw,0.,depth_to_y=.08)
-        facing=abs(math.cos(math.radians(yaw+55)))
-        w=8+8*facing
-        c.oval((0,0),w+2,17,FUR_DARK,INK,1.2,angle=-12)
-        c.oval((-1,-2),w,14,POD,INK,1.0,angle=-12)
-        c.oval((-2,-4),w*.79,11,'#bd9864',None,angle=-12)
-        for u,v,r in [(-.45,-.48,3.6),(.35,-.55,3.1),(-.12,-.04,4.),(.56,.07,2.9),(-.55,.36,3.),(.14,.57,3.4)]:
-            x,y=u*w,v*13;c.oval((x,y),r*facing+1,r,'#65472e',INK,.6)
-            c.oval((x-.35,y+.9),r*.65*facing+.6,r*.45,'#8a6541',None)
+        if not c.cached:
+            P,_=yaw_camera(yaw,0.,depth_to_y=.08)
+            facing=abs(math.cos(math.radians(yaw+55)))
+            w=8+8*facing
+            c.oval((0,0),w+2,17,FUR_DARK,INK,1.2,angle=-12)
+            c.oval((-1,-2),w,14,POD,INK,1.0,angle=-12)
+            c.oval((-2,-4),w*.79,11,'#bd9864',None,angle=-12)
+            for u,v,r in [(-.45,-.48,3.6),(.35,-.55,3.1),(-.12,-.04,4.),(.56,.07,2.9),(-.55,.36,3.),(.14,.57,3.4)]:
+                x,y=u*w,v*13;c.oval((x,y),r*facing+1,r,'#65472e',INK,.6)
+                c.oval((x-.35,y+.9),r*.65*facing+.6,r*.45,'#8a6541',None)
     start=Q((-16,-80,-5));end=at
     with c.part('pouch_strap',at=start,parent='body'):
         dx,dy=end[0]-start[0],end[1]-start[1]
@@ -421,10 +435,11 @@ def draw_whisker(c,p,yaw,Q,side,j):
     root=(side*(20.+j*.4),-87.8+j*3.6,25.-j*1.3)
     at=Q(root);L=local(Q,at)
     a=math.tau*p.cycle;length=30.+j*7
-    droop=4+j*10+1.1*math.sin(a-.7-j*.35)+p.stride*1.5*math.sin(a-1.)-p.alert*4
+    droop=step(4+j*10+1.1*math.sin(a-.7-j*.35)+p.stride*1.5*math.sin(a-1.)-p.alert*4)
     def W(t,u):
         return (root[0]+side*length*t,root[1]+droop*t*t+u*3.1*math.sin(math.pi*t),root[2]-(14.+4*j)*t)
-    with c.part(f'whisker_{side}_{j}',at=at,parent='head'):
+    with c.part(f'whisker_{side}_{j}',at=at,parent='head',key=('whisker',side,j,yaw,droop,round(p.dead,4))):
+        if c.cached:return
         l=[L(W(t,u)) for t,u in [(0,0),(.18,-.55),(.38,-1),(.62,-.72),(1,0),(.65,.65),(.38,1),(.18,.55)]]
         shape(c,l,LEAF_LIGHT,LEAF_DARK,.65)
         line(c,[L(W(t,0)) for t in (0,.32,.65,1)],RIM,.65)

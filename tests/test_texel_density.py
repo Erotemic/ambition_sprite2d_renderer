@@ -96,6 +96,47 @@ def test_large_foreground_keeps_medium_detail_without_upscaling():
         assert effective_scale(List_([]), variant, 0.5) == 1
 
 
+def _drawn_anew(count, side=16):
+    """A continuous book in which each frame has a picture of its own."""
+    def render(row, index, n):
+        canvas = Image.new("RGBA", (3 * side, 3 * side))
+        art = Image.new("RGBA", (3 * side - 12, 3 * side - 12), (40, 10 * index, 90, 255))
+        rigdoc.blit_rotated(canvas, art, (0, 0), (6, 6), 0, part_name="leaf")
+        return rigdoc.downsampled_canvas(canvas, (side, side))
+
+    return lambda detail: build_rig_flipbook("sample", [("idle", count, 100)], render, None, (0, side), (side, side), part_detail=detail)
+
+
+def test_a_body_drawn_anew_in_each_frame_keeps_the_logical_size():
+    """Larger parts would be refused, and the sheet painted at this size."""
+    from ambition_sprite2d_renderer.authoring.texel_density import size_parts
+
+    draw = _drawn_anew(6)
+    details = []
+
+    def render(detail):
+        details.append(detail)
+        return draw(detail)
+
+    logical = draw(1)
+    kept = size_parts(logical, 8, 8, render, frame_texels=6 * 16 * 16)
+    assert kept is logical and not details
+    larger = size_parts(logical, 8, 8, render, frame_texels=10 ** 9)
+    assert details == [part_density(8, 8)] and larger.tight_texels() > logical.tight_texels()
+
+
+def test_the_check_paints_a_frame_only_for_a_draw_it_has_not_checked():
+    from ambition_sprite2d_renderer.authoring.part_flipbook import PartDraw, replay_sample
+
+    body, flash, faded = PartDraw(0, (0, 0), track="body"), PartDraw(1, (0, 0), track="flash"), PartDraw(0, (0, 0), track="body", opacity=0.5)
+    seen = set()
+    assert replay_sample([[body]] * 4, [False] * 4, seen) == [2]
+    assert replay_sample([[body]] * 4, [False] * 4, seen) == []
+    assert replay_sample([[flash], [body], [body]], [False] * 3, seen) == [0]
+    assert replay_sample([[body], [body], [faded]], [False] * 3, seen) == [], "neither the middle nor the first is new"
+    assert replay_sample([[body]] * 3, [False, True, False], seen) == [1], "ink on a frame that is only recorded"
+
+
 def test_enlarged_foreground_keeps_the_samples_of_the_room():
     from ambition_sprite2d_renderer.quality import VARIANTS, List_, effective_scale
     from ambition_sprite2d_renderer.targets.props._district_props import Piece

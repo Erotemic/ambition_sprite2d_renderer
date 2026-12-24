@@ -1,0 +1,35 @@
+# Montgomery, of room 25519 of Hylbert's Hotel. The two have one cut of suit, with the colours changed over.
+schema: ambition-chargen-v1
+name: Montgomery
+base: slim_male
+seed: 25520
+family: crew
+body:
+  height_cm: 176
+  age: 0.45
+face:
+  brow: arched
+  mouth: neutral
+hair:
+  style: short
+  facial: stubble
+palette:
+  skin: '#a8714a'
+  hair: '#2a2020'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f0e4c8'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#2f5a6a'
+  bottom: trousers
+  bottom_color: '#7a2f3c'
+  shoes: shoes
+  hat: none
+  accessories: []
+  accent_color: '#e8c25a'
+game:
+  character_id: npc_hotel_montgomery
+  description: One of the two guests of room 25519 of Hylbert's Hotel, who share a secret. Named for a form of an elliptic curve; no real person.
