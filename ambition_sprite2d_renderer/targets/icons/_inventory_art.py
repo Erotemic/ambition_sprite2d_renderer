@@ -206,6 +206,29 @@ def powers():
             + spark(10,11,5,'#8ce7ff') + spark(54,10,5,'#8ce7ff'))
 
 
+def flight():
+    # Scout rising on two jets, with a clear arrow up.
+    return group(movement('hover'),'translate(-5 1) scale(.94)')+arrow('M50 40 V22 H44 L53 9 62 22 H56 V40Z')
+
+
+def roll():
+    # A tucked body inside its own turning path: one arrow goes round it.
+    return (line('M10 43 A24 24 0 1 1 48 50','#2a6f8a',9)+line('M10 43 A24 24 0 1 1 48 50','#72e7ff',5)
+            + arrow('M55 40 53 58 38 50Z')
+            + oval(31,35,14,13,STEEL)+path('M21 44 Q31 53 42 42 L36 35Z',DARK)
+            + group(helmet(),'translate(33 30) rotate(38) scale(.9)')
+            + line('M4 58 H34','#8fa3b2',2.6))
+
+
+def grab():
+    # A steel gauntlet closes on a caught core.
+    return (oval(40,29,11,11,ENERGY)+spark(40,29,6)
+            + path('M4 40 18 28 27 30 30 46 18 57 4 54Z',DARK)+path('M4 44 16 36 22 38 23 47 15 53 4 51Z',STEEL,INK,1.2)
+            + outlined('M25 32 Q27 14 41 12 Q50 12 54 20','#c9d8df',7)
+            + outlined('M28 43 Q37 50 47 46 Q54 43 56 36','#c9d8df',7)
+            + outlined('M27 38 Q31 38 33 36','#c9d8df',6))
+
+
 def bomb(faceted=False):
     body=('M32 17 48 25 54 39 46 53 29 58 13 48 10 31 19 21Z' if faceted else 'M32 17 C46 17 55 28 55 39 C55 52 45 60 31 59 C17 59 8 50 8 38 C8 26 18 17 32 17Z')
     return (path('M34 20 Q35 8 43 10 Q49 11 49 6','none',INK,5.4)+line('M34 20 Q35 8 43 10 Q49 11 49 6','#cfac68',2.7)
@@ -368,6 +391,7 @@ ART = {
     'block': shield, 'projectile': lambda: bolt(32,32,-24), 'charge': charge, 'stomp': stomp,
     'interact': interact, 'map': map_art, 'radio': radio, 'health': cell,
     'mana': lambda: cell(True), 'key': key, 'coin': coin, 'lantern': lantern, 'metal_detector': metal_detector, 'hanger': hanger, 'powers': powers, 'portal_edge': portal_edge,
+    'flight': flight, 'roll': roll, 'grab': grab,
     'shockwave': shockwave, 'volley': volley, 'beam': beam, 'vortex': vortex,
     'sentry': sentry, 'dive': dive, 'meteor': meteor, 'bomb': bomb,
     'gravity_grenade': gravity_grenade, 'mark_recall': recall, 'blink_crystal': crystal,

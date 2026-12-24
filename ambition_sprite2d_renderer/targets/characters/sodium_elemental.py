@@ -1,43 +1,56 @@
-"""A soft-solid alkali-metal creature, with a sodium-yellow reaction burst.
+"""Sodium, a pat of soft metal with one fresh cut.
 
-Silver cut surfaces and a dull oxidized skin are material motifs. The amber
-emission is a stylized reference to the Na I D doublet (588.995/589.592 nm),
-not the ambient color of sodium. No text, symbols, or costume. The engine
-owns the lunge and damage; all sparks and smoke here are decorative.
+Sodium is soft enough to cut with a knife. The cut face shines, and the rest
+has a pale crust, because the metal tarnishes in minutes. The body squashes
+and stretches as one soft lump.
+
+NO FIRE IS DRAWN HERE. The game lights the character during its burst and its
+death: see ``sodium_elemental`` in the content pack's ``ignition_looks``. On
+defeat the metal melts into a ball, skitters and spits as sodium does on
+water, shrinks, and pops. A dry crust is left.
 """
 from __future__ import annotations
+
 from dataclasses import dataclass
 import math
 from pathlib import Path
+import sys
 
-from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death
-from ...authoring.rig import (
-    add, sub, mul, lerp_tuple as mix, rotate_point as rot, unit, perp, vec as polar, frame_phase as phase, smooth_track as track,
-)
-from ...core.curves import bezier, bezier_segments
+import numpy as np
+
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_scene import PartScene
+from ...authoring.rig import add, frame_phase, lerp, rotate_point, smooth_track as track, smoothstep
+from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
-from ...authoring.sheet_build import build_sheet
+from ...authoring.toon_rig import View, cast, hang, puffs, turn_yaw
+from ...authoring.toon_solid import Ink, Tones, blend, capsule, carve, ellipsoid, planes
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'sodium_elemental'
-FRAME_SIZE = (352, 268)
-CX, FLOOR = 132., 236.
-ARMS, LEGS = (31., 31.), (28., 28.)
+FRAME_SIZE = (352, 236)
+CX, GROUND = 140., 204.
+# The heavy side of the ink ends here.
+SOLE = 206.
+BODY_BOX = (90, 86, 190, 206)
+YAW = 44.
 WINDUP, ACTIVE, RECOVERY = .44, .22, .78
 TOTAL = WINDUP+ACTIVE+RECOVERY
 A, B = WINDUP/TOTAL, (WINDUP+ACTIVE)/TOTAL
-# 30 ms attack samples span the 1.44 second action. The separate windup
-# ends at the same pose as the last pre-launch sample of the full action.
-ROWS = [('idle',24,65),('walk',24,50),('run',24,38),('notice',10,55),
+ROWS = [('idle',24,65),('walk',24,50),('run',24,38),('turnaround',13,35),('notice',10,55),
         ('windup',15,29),('attack_side',48,30),('hit',9,55),
-        ('death',24,55),('death_idle',1,200)]
+        ('death',44,50),('death_idle',1,200)]
 LOOPS = {'idle','walk','run','death_idle'}
-WALK = Gait(stride=31, stance=.68, lift=8)
-RUN = Gait(stride=42, stance=.60, lift=13)
-EDGE = '#252c34'; DULL = '#899497'; SHADE = '#54616b'; DARK = '#35434e'
-MID = '#aebbbd'; LIGHT = '#d7e0df'; WHITE = '#f6f7ef'; WARM = '#f3ad39'
-YELLOW = '#ffc329'; HOT = '#fff6ab'; AMBER = '#cf702a'; SOOT = '#7a7470'
+WALK = Gait(stride=28, stance=.66, lift=9)
+RUN = Gait(stride=40, stance=.56, lift=14)
+SODIUM = Tones(shadow=(146,134,150),base=(208,202,192),light=(238,234,220),stroke=(255,253,244))
+INK = Ink(edge=(40,32,42),crease=1.7)
+CUT, SHEEN, STREAK = (196,206,218), (236,242,246), (150,162,184)
+DARK, EYE, TOOTH = (50,32,40), (255,204,44), (250,241,208)
+# The ball leaves the floor of the frame at these phases of the death.
+SINK, POP = .30, .80
+
 
 @dataclass(frozen=True)
 class Pose:
@@ -46,378 +59,288 @@ class Pose:
     ready: float=0.
     strike: float=0.
     recover: float=0.
-    flash: float=0.
     alert: float=0.
     hurt: float=0.
-    death: float=0.
+    squash: float=0.
+    lid: float=0.
+    mouth: str='grin'
 
 
 def pose(anim,i,n):
-    t=phase(i,n,anim in LOOPS)
-    if anim in LOOPS and anim!='death_idle':
-        return Pose(t%1.,move={'idle':0.,'walk':.65,'run':1.}[anim])
-    if anim=='notice':return Pose(alert=track(t,[(0,0),(.45,1),(1,.5)]))
-    if anim=='windup':return Pose(ready=track(t,[(0,0),(.81,1),(1,1)]))
-    if anim=='attack_side':
-        launch=A-.075/TOTAL
-        return Pose(ready=track(t,[(0,0),(.81*launch,1),(launch,1),(A,0),(1,0)]),
-            strike=track(t,[(0,0),(launch,0),(A,1),(B,1),(B+.13,.28),(1,0)]),
-            recover=track(t,[(0,0),(B,0),(B+.15,1),(1,0)]),
-            flash=track(t,[(0,0),(launch,0),(A,1),(B,.86),(B+.24,0),(1,0)]),t=t%1.)
-    if anim=='hit':return Pose(hurt=math.sin(math.pi*t))
-    if anim in ('death','death_idle'):
-        return Pose(death=1. if anim=='death_idle' else t)
+    t=frame_phase(i,n,anim in LOOPS)
+    if anim=='idle':
+        # It cannot keep still: two quick breaths, then a glance.
+        return Pose(t,squash=.045*math.sin(2*math.tau*t),lid=track(t,[(0,0),(.55,0),(.61,1),(.67,0),(1,0)]))
+    if anim in ('walk','run'):
+        k=.65 if anim=='walk' else 1.
+        return Pose(t,move=k,squash=.075*k*math.cos(2*math.tau*t),mouth='grin' if k<1 else 'open')
+    if anim=='turnaround':return Pose()
+    if anim=='notice':
+        return Pose(alert=track(t,[(0,0),(.4,1),(1,.6)]),squash=track(t,[(0,0),(.22,.16),(.5,-.12),(.8,.03),(1,0)]),lid=-1,mouth='open')
+    if anim=='windup':
+        u=t*A*.94
+        return burst(u)
+    if anim=='attack_side':return burst(t)
+    if anim=='hit':
+        k=math.sin(math.pi*t);return Pose(hurt=k,lid=1,squash=.10*k,mouth='grit')
     raise ValueError(anim)
 
 
-def chain(root,goal,lengths,bend):
-    return root,*two_bone_ik_points(root,goal,*lengths,bend,extension_margin=.08)
+def burst(t):
+    launch=A-.075/TOTAL
+    return Pose(ready=track(t,[(0,0),(.78*launch,1),(launch,1),(A,0),(1,0)]),
+        strike=track(t,[(0,0),(launch,0),(A,1),(B,1),(B+.13,.3),(1,0)]),
+        recover=track(t,[(0,0),(B,0),(B+.15,1),(1,0)]),
+        squash=track(t,[(0,0),(.70*launch,.20),(launch,.23),(A,-.16),(B,-.06),(B+.12,.13),(B+.28,-.03),(1,0)]),
+        lid=0. if t<.02 else -1. if t<B+.1 else 1. if t<B+.22 else 0.,mouth='grit' if .02<t<launch else 'open' if t<B+.1 and t>=launch else 'grin')
 
 
-def death_rig(t):
-    """Articulated collapse. Only joint goals and body orientation are animated.
+# The metal. The floor is y = 0 of a foot, and y = 32 of the body.
 
-    The feet initially stay planted; the knees buckle, the near hand braces,
-    then the upper mass falls forwards. The body and limbs keep their geometry
-    at impact, with a slight rebound before the final settled posture.
-    """
-    k=lambda *keys:track(t,keys)
-    hip=(CX+k((0,0),(.13,-6),(.30,-9),(.49,-15),(.66,-24),(.76,-23),(.90,-25),(1,-25)),
-         FLOOR+k((0,-53),(.13,-54),(.31,-40),(.46,-32),(.63,-59),(.72,-56),(.83,-59),(1,-58)))
-    lean=k((0,5),(.13,-13),(.31,18),(.46,49),(.64,88),(.73,82),(.86,91),(1,91))
-    def P(x,y):return add(hip,rot((x,y),lean))
-    # Track the foot and wrist targets in world coordinates, not on a
-    # rotating bitmap. The resting legs trail the torso and the front hand
-    # catches the fall, then loses tension.
-    ff=(CX+k((0,-22),(.32,-22),(.62,-43),(.84,-55),(1,-55)),
-        FLOOR+k((0,-10),(.48,-10),(.66,-33),(1,-33)))
-    nf=(CX+k((0,22),(.32,22),(.62,-52),(.86,-76),(1,-76)),
-        FLOOR+k((0,-10),(.46,-10),(.60,-30),(.83,-26),(1,-26)))
-    fh=(CX+k((0,-65),(.14,-68),(.34,-35),(.58,27),(.85,43),(1,43)),
-        FLOOR+k((0,-65),(.16,-83),(.39,-59),(.63,-27),(.82,-25),(1,-25)))
-    nh=(CX+k((0,68),(.16,58),(.34,73),(.55,102),(.70,96),(.86,91),(1,91)),
-        FLOOR+k((0,-45),(.15,-65),(.34,-39),(.55,-24),(.73,-25),(.9,-24),(1,-24)))
-    return P,lean,{'far_leg':chain(P(-17,0),ff,LEGS,1.),
-                   'near_leg':chain(P(17,0),nf,LEGS,1.),
-                   'far_arm':chain(P(-39,-53),fh,ARMS,1.),
-                   'near_arm':chain(P(44,-39),nh,ARMS,1.)}
+def pat(x,y,z,mouth='grin'):
+    lump=1.5*np.sin(x*.16+1)*np.sin(y*.19)*np.sin(z*.17+2)
+    d=planes(x,y,z,[((0,-.22,1),25),((0,-1,-.30),40),((1,-.12,-.05),37),((-1,-.02,-.05),36),((0,1,.1),32),((0,-.1,-1),30),((-.8,-1,0),51)],9)+lump
+    d=carve(d,planes(x,y,z,[((0,.22,-1),-24.2)],1),1)
+    # A thumb was here.
+    return carve(d,ellipsoid(x,y,z,(38,-6,-8),(7,10,9)),5)
 
 
-def solve(q):
-    if q.death:return death_rig(q.death)
-    p=math.tau*q.t; r,h,z=q.ready,q.strike,q.hurt
-    # A compact, springy creature, not a tall rock golem. The hips sink
-    # before it throws its body into the engine-driven lunge.
-    lean=5+8*q.move-13*r+22*h-17*z+1.5*math.sin(p)*(1-r)*(1-h)*(1-q.move)
-    hip=(CX-6*r+9*h-5*z,FLOOR-53+7*r-2*h+3*q.recover+2*math.cos(2*p)*q.move+1.3*math.sin(p)*(1-r)*(1-h)*(1-q.move))
-    def P(x,y):return add(hip,rot((x,y),lean))
-    gait=RUN if q.move>.9 else WALK
-    def foot(side,off):
-        x,lift=gait.foot_offset(q.t,off) if q.move else (0.,0.)
-        return CX+side*22+x+side*3*h,FLOOR-10-lift
-    sw=math.sin(p)*q.move
-    def hand(side):
-        if side<0:
-            idle=(CX-65+10*sw,FLOOR-65)
-            ready=(CX-69,FLOOR-55)
-            hit=(CX+22,FLOOR-83)
+def smile(x,y,mouth):
+    """The mouth on the cut face: whether a point is in it, and its teeth."""
+    if mouth=='grin':
+        m=(np.abs(y-13+.012*x*x)<6.4-.018*x*x)&(np.abs(x)<18.5)
+        return m,m&(y-13+.012*x*x<-1.3)
+    if mouth=='open':
+        m=(x/13.)**2+((y-14)/9.5)**2<1
+        return m,m&(y<8.6+.01*x*x)
+    v=np.abs(y-13-.006*x*x)
+    return (np.abs(x)<17.5)&(v<5.4),(np.abs(x)<15.6)&(v<3.5)
+
+
+def skin(mouth,lid,cut_face=True):
+    def marks(x,y,z,rgb):
+        rgb=rgb.copy();X=np.abs(x)
+        def mix(k,color):
+            k=np.clip(k*1.,0,1)[:,None]
+            rgb[:]=rgb*(1-k)+np.asarray(color,float)*k
+        cut=(z*.976-.215*y>21.6)&(z>8)&(y<34)&(X<38)&cut_face
+        crust=np.sin(x*.31+2*np.sin(y*.17))+np.sin(y*.37+z*.29+1)+np.sin(z*.23-x*.19)
+        mix((~cut)&(np.abs(crust)<.10)&(np.sin(x*.09+y*.07+z*.05)>.1),SODIUM.shadow)
+        if not cut_face:return rgb
+        band=x*.8+y*.75
+        mix(cut,CUT);mix(cut&((band+12)%46<17),SHEEN);mix(cut&((band+40)%46<4),STREAK)
+        m,teeth=smile(x,y,mouth)
+        front=cut&(z>14)
+        mix(front&m,DARK);mix(front&teeth&(np.abs((X%7)-3.5)<3),TOOTH)
+        # Round eyes under a heavy lid that slopes to the middle.
+        u,v=X-14,y+10
+        ball=front&((u/9.2)**2+(v/8.6)**2<1)
+        mix(ball,DARK)
+        if lid<1:
+            inner=front&((u/7.4)**2+(v/6.8)**2<1)&(v>(-3+.32*-u if lid==0 else -6.2-.15*u))
+            mix(inner,EYE);mix(inner&(np.hypot(u+1.,v-(1.2 if lid==0 else 0))<(2.5 if lid==0 else 1.9)),DARK)
         else:
-            idle=(CX+68-10*sw,FLOOR-45)
-            ready=(CX+59,FLOOR-45)
-            hit=(CX+112,FLOOR-82)
-        return mix(mix(idle,ready,r),hit,h)
-    return P,lean,{'far_leg':chain(P(-17,0),foot(-1,.5),LEGS,1.),
-                   'near_leg':chain(P(17,0),foot(1,0.),LEGS,1.),
-                   'far_arm':chain(P(-39,-53),hand(-1),ARMS,1.),
-                   'near_arm':chain(P(44,-39),hand(1),ARMS,1.)}
+            mix(ball,CUT);mix(ball&(np.abs(v-1-.05*u*u)<1.5),DARK)
+        return rgb
+    return marks
 
 
-def path(start,*segments):
-    return bezier_segments(start, segments, samples=12)
+def arm_bar(length,r0,r1):
+    return lambda x,y,z:capsule(x,y,z,(0,0,0),(0,length,0),r0,r1)
 
 
-def shape(c,P,start,*segments,fill,edge=EDGE,width=1.8):
-    c.poly([P(*p) for p in path(start,*segments)],fill,edge,width)
+def mitt(x,y,z):
+    return blend(ellipsoid(x,y,z,(0,5,0),(14,13,14)),ellipsoid(x,y,z,(-3,-1,11),(6.5,8,6.5)),4)
 
 
-def line(c,P,pts,col,width=1.5):c.line([P(*p) for p in pts],col,width)
-def poly(c,P,pts,col,edge=None,width=1.5):c.poly([P(*p) for p in pts],col,edge,width)
+def foot(x,y,z):
+    d=blend(capsule(x,y,z,(0,-26,-3),(0,-9,-2),11.5,10.5),ellipsoid(x,y,z,(0,-6,4),(14.5,8.5,18)),5)
+    return np.maximum(d,y)
 
 
-def limb(c,chain,far=False,leg=False,foot_pitch=0.):
-    # Continuous metal contours around the solved links. Extend the upper
-    # thigh into the hip and incorporate the foot in the same outline: no
-    # ankle rings, detached shoe, or exposed flat joint caps.
-    a,b,e=chain
-    u=unit(sub(b,a));v=unit(sub(e,b));n=perp(u);m=perp(v)
-    mid=unit(add(n,m))
-    if leg:
-        a=sub(a,mul(u,10.))
-        r0,r1,r2=19.,14.5,11.5
-        # The foot has its own orientation. Align the ankle cross-section
-        # with it so the shin flows into the toe and heel without a seam.
-        m=rot((-1.,0.),foot_pitch)
-    else:r0,r1,r2=17.,14.,15.
-    A0=add(a,mul(n,-r0));A1=add(a,mul(n,r0))
-    B0=add(b,mul(mid,-r1));B1=add(b,mul(mid,r1))
-    E0=add(e,mul(m,-r2));E1=add(e,mul(m,r2))
-    tangent=unit(add(u,v))
-    def side_curve(a0,b0,e0):
-        return path(a0,(mix(a0,b0,.42),sub(b0,mul(tangent,10 if leg else 7)),b0),
-                    (add(b0,mul(tangent,10 if leg else 7)),mix(b0,e0,.74),e0))
-    top=side_curve(A0,B0,E0); bottom=side_curve(A1,B1,E1)
-    base=SHADE if far else DULL
-    light=DULL if far else LIGHT
-    if leg:
-        def F(x,y):return add(e,rot((x,y),foot_pitch))
-        cap=path(E0,(F(14,-1),F(22,-2),F(24,4)),
-                 (F(27,10),F(12,10),F(3,10)),
-                 (F(-9,10),F(-16,8),F(-14,3)),
-                 (F(-14,0),F(-12,-1),E1))
-        # Round the root inside the torso. Leave the root stroke off the
-        # near thigh: it emerges from the metal of the hip, not a socket.
-        root=bezier(A1,sub(A1,mul(u,8)),sub(A0,mul(u,8)),A0,n=12)
-        outline=top+cap[1:]+bottom[::-1]+root[1:]
-        c.poly(outline,base,None)
-        c.line(top+cap[1:]+bottom[::-1],EDGE,1.7)
-        def ridge(f):return side_curve(mix(A0,A1,f),mix(B0,B1,f),mix(E0,E1,f))
-        # Carry the reflection from the hip through the shin and into the
-        # foot. The broad tonal band, rather than a dark line, defines the
-        # bend at the ankle.
-        lo=path(ridge(.16)[-1],(F(14,1),F(21,1),F(21,4)),
-                (F(20,6),F(6,6),F(-8,4)),(F(-10,2),F(-9,1),ridge(.80)[-1]))
-        c.poly(ridge(.16)+lo[1:]+ridge(.80)[::-1],light,None)
-        c.line(ridge(.22)+[F(12,1),F(18,3)],MID if far else WHITE,1.7)
-        line(c,F,[(-10,7),(3,8),(17,7),(22,5)],DARK,1.15)
-        c.line(ridge(.86)[6:],DARK if far else '#77848b',1.1)
-    else:
-        cap=bezier(E0,add(E0,mul(v,7)),add(E1,mul(v,7)),E1,n=10)
-        pts=top+cap[1:]+bottom[::-1]
-        c.poly(pts,base,EDGE,1.7)
-        def ridge(t):return side_curve(mix(A0,A1,t),mix(B0,B1,t),mix(E0,E1,t))
-        c.poly(ridge(.22)+ridge(.70)[::-1],light,None)
-        c.line(ridge(.25),MID if far else WHITE,1.8)
-        c.line(ridge(.85),DARK if far else '#77848b',1.2)
-        # Broad fist with bent, malleable knuckles, oriented with the wrist.
-        angle=math.degrees(math.atan2(v[1],v[0]))
-        def F(x,y):return add(e,rot((x,y),angle))
-        shape(c,F,(-12,-14),((-2,-20),(15,-20),(23,-12)),((29,-5),(30,8),(21,15)),
-              ((13,20),(-2,20),(-12,14)),((-18,7),(-19,-6),(-12,-14)),fill=SHADE if far else MID)
-        shape(c,F,(-7,-13),((1,-17),(16,-17),(22,-9)),((27,-4),(27,3),(21,7)),
-              ((8,10),(1,5),(-10,4)),((-14,-2),(-11,-9),(-7,-13)),fill=DULL if far else LIGHT,edge=None)
-        line(c,F,[(-5,-10),(3,-12),(12,-11),(17,-7)],MID if far else WHITE,2.1)
-        for y in (-5,2,9):line(c,F,[(19,y),(14,y+1),(10,y+1)],SHADE,1.25)
-        line(c,F,[(-6,8),(2,10),(8,9)],DARK,1.35)
+ARM=(24.,22.)
 
 
-def body(c,P,q):
-    r,h,z=q.ready,q.strike,q.hurt
-    # The face is cut into a fresh surface of a single soft metal chunk.
-    # A rounded, dull, thicker crust wraps the bright oblique cut face.
-    dent=track(q.death,[(0,0),(.56,0),(.65,1),(.75,.32),(.88,.54),(1,.54)])
-    def T(x,y):
-        f=max(0.,min(1.,-y/118.))
-        # At impact the lower metal flank gives slightly. This is local
-        # material deformation; the limb rig and entire sprite are intact.
-        contact=max(0.,x)/58.
-        return P(x*(1+.10*r*f-.045*h*f+.018*math.sin(math.tau*q.t)*f*(1-q.move)*(1-r)*(1-h))
-                 -6.0*dent*contact*contact*f,
-                 y*(1-.14*r+.035*h+.025*dent*f))
-    shape(c,T,(-44,-26),((-57,-43),(-57,-75),(-44,-98)),
-          ((-40,-111),(-29,-118),(-15,-120)),((-3,-121),(32,-112),(46,-100)),
-          ((58,-89),(57,-71),(53,-57)),((59,-39),(48,-17),(32,-8)),
-          ((15,10),(-30,5),(-44,-26)),fill=DULL,width=2.3)
-    # Oxidized side and rear bevel: neutral gray, no crystal fragments.
-    shape(c,T,(-44,-96),((-55,-81),(-55,-49),(-43,-28)),
-          ((-35,-15),(-17,-5),(-4,-5)),((-19,-25),(-20,-50),(-19,-68)),
-          ((-23,-83),(-32,-90),(-44,-96)),fill=SHADE,edge=None)
-    shape(c,T,(-43,-98),((-28,-115),(-17,-116),(-8,-114)),
-          ((9,-116),(35,-109),(44,-100)),((48,-95),(49,-93),(51,-89)),
-          ((34,-97),(12,-94),(-8,-92)),((-23,-93),(-34,-94),(-43,-98)),fill=LIGHT,edge=None)
-    # Fresh cut is a single silvery plane with an oblique reflection, not
-    # a panel or visor. The two planes meet at a chamfer in the soft metal.
-    shape(c,T,(-20,-89),((-8,-94),(26,-98),(43,-88)),
-          ((50,-83),(50,-68),(47,-57)),((52,-42),(38,-25),(24,-19)),
-          ((11,-13),(-6,-14),(-15,-24)),((-25,-36),(-24,-65),(-20,-89)),fill='#bec9ca',edge=None)
-    shape(c,T,(-20,-89),((-8,-94),(26,-98),(43,-88)),
-          ((45,-84),(47,-81),(46,-77)),((31,-84),(15,-78),(4,-63)),
-          ((-8,-47),(-15,-39),(-20,-39)),((-24,-51),(-24,-70),(-20,-89)),fill='#e5ebe8',edge=None)
-    shape(c,T,(40,-87),((50,-80),(50,-64),(47,-57)),
-          ((52,-42),(38,-25),(24,-19)),((11,-13),(-6,-14),(-15,-24)),
-          ((2,-26),(17,-42),(25,-57)),((33,-73),(42,-76),(40,-87)),fill='#85959d',edge=None)
-    shape(c,T,(-13,-27),((5,-28),(21,-41),(33,-52)),
-          ((39,-58),(44,-67),(47,-73)),((48,-59),(49,-46),(42,-35)),
-          ((28,-21),(4,-15),(-13,-27)),fill='#abb9bc',edge=None)
-    # Distinct fresh cut edge and small irregular, soft dents.
-    line(c,T,[(-18,-85),(-9,-89),(8,-90),(23,-90),(37,-85)],WHITE,2.8)
-    line(c,T,[(-20,-61),(-20,-51),(-18,-38),(-12,-29),(0,-23)],'#e6ece7',1.6)
-    line(c,T,[(-47,-73),(-46,-55),(-41,-42)],MID,2.0)
-    line(c,T,[(-32,-103),(-22,-108),(-8,-110)],WHITE,1.7)
-    # Rounded bevel reflections give the freshly cut face a little depth.
-    shape(c,T,(-15,-85),((-3,-91),(20,-92),(35,-86)),
-          ((22,-88),(7,-86),(-3,-83)),((-9,-82),(-13,-83),(-15,-85)),fill=WHITE,edge=None)
-    shape(c,T,(-41,-78),((-44,-61),(-39,-41),(-29,-31)),
-          ((-36,-35),(-44,-44),(-47,-58)),((-48,-67),(-45,-75),(-41,-78)),fill='#a8b4b5',edge=None)
-    shape(c,T,(-11,-23),((0,-17),(18,-18),(30,-26)),
-          ((17,-15),(7,-13),(-4,-17)),((-8,-18),(-11,-20),(-11,-23)),fill=WHITE,edge=None)
-    # A face sculpted in the metal. The larger near eye and off-axis mouth
-    # convey the side view. Dark sockets, yellow light only inside the eyes.
-    f=3.5*r+2.2*h; blink=1-.73*z
-    if q.death:
-        blink=track(q.death,[(0,1),(.12,.35),(.28,.8),(.46,.18),(.62,.04),(1,.04)])
-    if q.move==0 and r+h==0 and q.hurt==0:
-        blink*=1-.88*max(0.,1-abs(q.t-.72)/.045)
-    for x,y,w,sl in [(-3,-76,10,1),(25,-78,13,-1)]:
-        s=(3.7+f)*(1-.54*track(q.death,[(0,0),(.4,0),(.65,1),(1,1)]))
-        # Dark dents in the metal, with a curved lip and reflected gold.
-        eyeh=4*(1-.69*track(q.death,[(0,0),(.32,0),(.59,1),(1,1)]))
-        a=(x-w-2,y-eyeh-sl*s); b=(x+w+1,y-eyeh+sl*s)
-        d=(x-w,y+5*blink-sl*s); e=(x+w-1,y+5*blink+sl*s)
-        shape(c,T,a,(mix(a,b,.36),mix(a,b,.76),b),
-              ((b[0]+1,b[1]+3),(e[0]+1,e[1]-1),e),
-              (mix(e,d,.27),mix(e,d,.70),d),((d[0]-2,d[1]-3),(a[0]-2,a[1]+2),a),fill=EDGE,edge=None)
-        if blink>.18 and q.death<.46:
-            col=HOT if r+h>.3 else YELLOW
-            if q.death:
-                glow=1-track(q.death,[(0,0),(.13,.34),(.29,.18),(.46,1),(1,1)])
-                col=tuple(round(v) for v in mix((37,44,52),(255,195,41),glow))
-            poly(c,T,[(x-w+2,y-1-sl*s),(x+w-2,y-1+sl*s),
-                      (x+w-3,y+2.5*blink+sl*s),(x-w+2,y+2.5*blink-sl*s)],col)
-        line(c,T,[(x-w+1,y+7*blink-sl*s),(x+w-2,y+7*blink+sl*s)],'#dce5df',1.3)
-    # A compressed ridge and a crooked smirk change into an open snarl.
-    poly(c,T,[(5,-57),(13,-65),(17,-54),(13,-51)],'#c0c9c9')
-    if q.death:
-        openness=track(q.death,[(0,0),(.13,1),(.28,.62),(.43,.25),(.58,0),(1,0)])
-        # Open briefly as balance is lost, then relax into a closed mouth.
-        y=-43+2*openness
-        if openness>.04:
-            shape(c,T,(6,y),((15,y-3),(28,y-5),(35,y-4)),
-                  ((34,y+9*openness),(22,y+12*openness),(15,y+9*openness)),
-                  ((8,y+5*openness),(6,y+2),(6,y)),fill=EDGE,edge=None)
+def standing(p,yaw,*,dx=0.):
+    c=PartScene(sys.modules[__name__],subpixel=True)
+    view=View(yaw,INK,YAW)
+    P,turn=view.project,view.turn
+    wave=math.tau*p.t
+    gait=RUN if p.move>.9 else WALK
+    tall=1-p.squash
+    lift=0.
+    if p.move:
+        # Both feet leave the floor in a run. It bounces more than it walks.
+        lift=p.move*3.4*max(0.,math.sin(2*wave+.6))
+    root=(CX+dx+turn*(-13*p.ready+20*p.strike-10*p.hurt+3*p.recover),GROUND-31-32*tall-lift-5*p.strike+3*p.ready)
+    lean=turn*(-12*p.ready+15*p.strike-13*p.hurt+5*p.move-3*p.alert)+p.move*3*math.sin(wave)
+    def at(x,y,z=0.):return add(root,rotate_point(P(x,y*tall,z),lean))
+    feet={}
+    for side in sorted((-1,1),key=lambda s:view.near(s,0)):
+        fx,fl=gait.foot_offset(p.t,0. if side<0 else .5) if p.move else (0.,0.)
+        stance=side*(20+3*p.ready+3*max(0.,p.squash)*10)
+        sx,sy=P(stance,0,-3+fx+side*-9*p.strike)
+        at_floor=(CX+dx+sx+turn*(5*p.strike-3*p.ready),GROUND-3+.35*sy-fl)
+        cast(c,view,f'leg_{side:+d}',foot,(-26,-44,26,16),at_floor,turn*(-fl*1.6),tones=SODIUM,key=('foot',),parent='body',decal=skin('',0,False))
+    def arm(side,upper=True,lower=True):
+        shoulder=at(side*33,-6)
+        x,y,z=side*51,24,14
+        z+=15*p.move*math.sin(wave+(math.pi if side<0 else 0));y-=4*p.move
+        y-=17*p.alert+8*p.hurt
+        if side>0:
+            x+=-4*p.ready-22*p.strike;y+=-22*p.ready-9*p.strike;z+=-34*p.ready+40*p.strike
         else:
-            line(c,T,[(6,y),(15,y+1),(26,y-1),(35,y-4)],EDGE,2.)
-    elif h>.1 or r>.5:
-        shape(c,T,(4,-43),((14,-48),(28,-49),(37,-51)),((37,-39),(29,-32),(16,-32)),
-              ((9,-33),(5,-39),(4,-43)),fill=EDGE,edge=None)
-        poly(c,T,[(9,-42),(18,-44),(32,-47),(29,-42),(17,-38)],WHITE)
-        line(c,T,[(13,-35),(23,-35),(29,-38)],AMBER,1.6)
-    else:
-        line(c,T,[(5,-43),(13,-41),(25,-44),(35,-48)],EDGE,2.2)
-        line(c,T,[(9,-39),(18,-38),(30,-43)],WHITE,1.2)
-    # Oxide gathers in the shallow pits of the back bevel. Keep detail
-    # sparse and irregular so the fresh surface stays clean and readable.
-    for x,y,rx,ry,ang in [(-42,-88,2.5,1.3,-60),(-45,-55,3.2,1.5,-65),(-34,-36,2.6,1.3,32),(-30,-105,3.1,1.0,-27),(-18,-111,1.5,.8,-15)]:
-        c.oval(T(x,y),rx,ry,'#64727a',None,angle=ang)
-        c.line([T(x-rx*.6,y+ry),T(x+rx*.6,y+ry)],'#bac4c3',.8)
-    # Sparse scuffed edges help distinguish soft cut metal from chrome liquid.
-    for x,y in [(-39,-85),(-36,-31),(37,-33)]:
-        line(c,T,[(x-3,y+2),(x,y),(x+4,y-1)],'#65747b',.9)
+            x+=4*p.ready;y+=-26*p.ready-2*p.strike;z+=14*p.ready-26*p.strike
+        goal=add(root,rotate_point(P(x,y*tall,z),lean*.5))
+        bend=-side if abs(turn)<.4 else (1. if turn>0 else -1.)
+        elbow,hand=two_bone_ik_points(shoulder,goal,*ARM,bend,extension_margin=.03)
+        n=f'arm_{side:+d}'
+        if upper:cast(c,view,n+'_upper',arm_bar(ARM[0],10.,9.2),(-18,-18,18,44),shoulder,hang(shoulder,elbow),tones=SODIUM,key=('upper',),root=13.,parent='body',decal=skin('',0,False))
+        if not lower:return hand
+        cast(c,view,n+'_fore',arm_bar(ARM[1],9.4,10.),(-18,-18,18,42),elbow,hang(elbow,hand),tones=SODIUM,key=('fore',),root=11.5,parent=n+'_upper',decal=skin('',0,False))
+        cast(c,view,n+'_mitt',mitt,(-24,-20,24,28),hand,hang(elbow,hand)*.8,tones=SODIUM,key=('mitt',),root=10.5,parent=n+'_fore',decal=skin('',0,False))
+        return hand
+    far=1 if yaw>=0 else -1
+    # In the punch the far arm comes round the body: only its fist is in front.
+    round_=far==1 and p.strike>.25
+    arm(far,lower=not round_)
+    lid=-1 if p.lid<-.5 else 1 if p.lid>.5 else 0
+    cast(c,view,'body',lambda *q:pat(*q),(-62,-60,62,48),root,lean,tones=SODIUM,key=('pat',p.mouth,lid),decal=skin(p.mouth,lid),scale_y=tall)
+    hands={-far:arm(-far)}
+    if far==1:hands[far]=arm(far,upper=False,lower=round_)
+    if p.strike>.3:
+        # The slap of soft metal. The fire of the burst is the game's.
+        hand=hands[1];k=min(1.,(p.strike-.3)/.5)
+        for j,a in enumerate((-58,-22,16,52)):
+            v=rotate_point((turn*(24+9*(j%2)),0),turn*a)
+            with c.part(f'snap_{j}',at=add(hand,v),degrees=turn*a+(180 if turn<0 else 0),key=('snap',round(k*6))):
+                c.poly([(-9*k,-1.7),(10*k,0),(-9*k,1.7)],'#fff6ce',None)
+    return c
 
 
-def sparks(c,center,q):
-    r,h,k=q.ready,q.strike,q.flash
-    if r>.03:
-        # Gather warm, compact motes around the striking hand. Avoid a
-        # full-screen flash or a persistent fire aura.
-        for j in range(7):
-            a=math.tau*(q.t*2+j/7); rr=22+7*(1-r)+4*math.sin(a*2)
-            p=add(center,(rr*math.cos(a),rr*math.sin(a)))
-            c.line([p,add(p,polar(3+5*r,math.degrees(a)))],YELLOW,1.1+1.0*r)
-            if j%3==0:c.disk(p,1.7*r,HOT,None)
-    if r<.03 and k<.03 and not q.move and not q.hurt:
-        u=(q.t+.38)%1.
-        life=math.sin(math.pi*min(1.,u*2.4))**2 if u<.42 else 0.
-        if life>.02:
-            p=add(center,(14+15*u,-9-28*u))
-            c.disk(p,1.6*life,YELLOW,None)
-    if k<=.025:return
-    # A short, rolling reaction plume. Gray vapor is behind the yellow
-    # flame tongues; the plume grows and dissipates during recovery. Use
-    # soft-edged lobes rather than a generic comic star.
-    x,y=center; origin=(x+17,y-3)
-    travel=max(0.,(q.t-A)/(1-A)); bloom=.65+.35*k
+def bead(m,wobble):
+    """The melted metal. m runs from the lump to a ball; wobble rings it."""
+    r=lerp(37.,29.,m)
+    def field(x,y,z):
+        ball=ellipsoid(x,y-lerp(0,63-r+0,1),z,(0,0,0),(r*(1+wobble),r*(1-wobble),r*(1+wobble)))
+        lump=pat(x,y-lerp(4,34,m),z)
+        legs=np.minimum(foot(np.abs(x)-24,y-63,z+3),1e3)
+        soft=blend(lump,legs,10+20*m)
+        d=soft*(1-m)+ball*m
+        return np.maximum(d,y-63)
+    def marks(x,y,z,rgb):
+        # Molten sodium is bright: the crust slides off as the ball forms.
+        dull=skin('open',-1)(x,y-lerp(4,34,m),z,rgb) if m<.45 else rgb
+        band=x*.8+y*.75
+        bright=rgb*.35+np.asarray(CUT,float)*.65
+        bright=np.where((((band+18)%60)<15)[:,None],np.asarray(SHEEN,float),bright)
+        # The melt line climbs from the floor. It is a clean cut.
+        line=lerp(70.,-30.,smoothstep(m/.45))+4*np.sin(x*.17+1)+2*np.sin(x*.41)
+        out=np.where((y>line)[:,None],bright,dull)
+        if m>=.24:
+            # The face slides down with the metal.
+            X=np.abs(x);cy=lerp(lerp(4,34,m)-8,63-r-3,smoothstep((m-.22)/.4))
+            on=z>r*.40
+            u,v=X-10.5,y-cy
+            ball_eye=on&((u/8.4)**2+(v/8.8)**2<1);white=on&((u/6.8)**2+(v/7.2)**2<1)
+            out[ball_eye]=DARK;out[white]=EYE;out[white&(np.hypot(u+.5,v)<2.)]=DARK
+            m_=on&((x/6.5)**2+((y-cy-15)/5.)**2<1);out[m_]=DARK
+        return out
+    return field,marks
+
+
+def crust(x,y,z):
+    """What is left: a broken dish of dry crust."""
+    lip=1+.10*np.sin(3*np.arctan2(z,x)+1)+.07*np.sin(8*np.arctan2(z,x))
+    d=ellipsoid(x,y,z,(0,0,0),(40,9,34))+(1-lip)*14
+    d=carve(d,ellipsoid(x,y,z,(3,-9,3),(27,9,22)),2)
+    for a,s,h in ((20,34,11),(95,30,8),(160,36,13),(230,31,9),(300,35,12)):
+        cx,cz=s*math.cos(math.radians(a)),s*.86*math.sin(math.radians(a))
+        d=blend(d,planes(x-cx,y,z-cz,[((1,-.4,0),6),((-1,-.3,.2),6),((0,-1,.25),h),((0,-.2,1),6),((0,-.2,-1),5),((0,1,0),4)],1.5),2)
+    return np.maximum(d,y)
+
+
+def dying(t):
+    view=View(YAW,INK,YAW)
+    if t<SINK*.45:
+        u=t/(SINK*.45)
+        # It feels the damp, looks up, and starts to shake.
+        shake=2.6*math.sin(u*math.tau*4.5)*u
+        return standing(Pose(alert=.8*smoothstep(u*1.6),squash=.05*math.sin(u*math.tau*3)+.10*u,lid=-1,mouth='open'),YAW,dx=shake)
+    c=PartScene(sys.modules[__name__],subpixel=True)
+    if t<POP:
+        m=smoothstep((t-SINK*.45)/(SINK*.75))
+        run=max(0.,(t-SINK)/(POP-SINK))
+        # It skitters on its own gas, a little farther each way, as it burns down.
+        x=CX+m*24*math.sin(run*math.tau*2.25)*(.55+.45*run)
+        size=lerp(1.,.42,run**1.3)
+        hop=abs(math.sin(run*math.tau*4.5))*9*(1-run)*m
+        ring=round(.10*math.sin(run*math.tau*9)*m*(1-.4*run),2)
+        field,marks=bead(m,ring)
+        spin=math.cos(run*math.tau*2.25)*9*m
+        # One raster, drawn small as the metal is used up.
+        with_size=(lambda x,y,z:field(x/size,63+y/size,z/size)*size)
+        cast(c,view,'bead',with_size,(-66*size-6,-122*size-6,66*size+6,14),(x,GROUND-hop),spin,tones=SODIUM,
+             key=('bead',round(t,4)),decal=lambda x,y,z,rgb:marks(x/size,63+y/size,z/size,rgb))
+        c.align_ground(SOLE-hop)
+        # White vapor, drawn as cartoon puffs behind the ball.
+        if m>.3:
+            trail=c.ops;c.ops=[]
+            for j in range(7):
+                f=(run*5+j/7)%1.
+                px=x-24*math.cos(run*math.tau*2.25)*f+((j*37)%29-14)*size
+                r=(3+7*math.sin(math.pi*f))*(.6+.4*size)
+                with c.part(f'vapor_{j}',at=(px,GROUND-10-34*size-46*f),key=('vapor',round(r))):
+                    r=round(r);c.oval((0,0),r,r*.92,'#f3efe6','#6b5f6e',1.5)
+            c.ops+=trail
+        return c
+    u=(t-POP)/(1-POP)
+    grow=smoothstep(min(1.,u/.25))
+    cast(c,view,'crust',crust,(-52,-24,52,14),(CX+13,GROUND),0.,tones=SODIUM,key=('crust',),decal=skin('',0,False),scale_y=max(.15,grow))
+    c.align_ground(SOLE)
+    if u<.42:
+        k=u/.42
+        # The pop: a cartoon star of white vapor.
+        r=16+34*smoothstep(k*1.5)
+        for j in range(9):
+            a=-90+(j-4)*27
+            v=rotate_point((r*(1+.18*(j%2)),0),a)
+            q=round(11*(1-k)**.7)
+            if q>1:
+                with c.part(f'vapor_{j}',at=add((CX+13,GROUND-14),v),key=('vapor',q)):
+                    c.oval((0,0),q,q*.92,'#f3efe6','#6b5f6e',1.5)
     for j in range(6):
-        a=-105+j*27
-        p=add(origin,polar((20+j%3*9+18*travel)*bloom,a))
-        radius=(8+3*(j%3)+10*travel)*k
-        if radius>1:
-            def Q(u,v):return add(p,rot((u*radius,v*radius),a))
-            shape(c,Q,(-1.,.20),((-1.20,-.4),(-.64,-.90),(-.28,-.74)),
-                  ((-.28,-1.26),(.48,-1.28),(.66,-.72)),((1.28,-.68),(1.28,.23),(.8,.48)),
-                  ((.69,1.02),(-.26,1.06),(-.50,.68)),((-1.06,.75),(-1.15,.42),(-1.,.20)),
-                  fill=(164,167,162,round(100*k)),edge=None)
-    # Two intertwined, asymmetrical flame tongues, yellow core rather than
-    # a sustained orange fire. Their tips move as the discharge decays.
-    def F(u,v):return origin[0]+u*bloom,origin[1]+v*bloom
-    flicker=math.sin(37*q.t)*4
-    shape(c,F,(-14,5),((-8,-15),(4,-18),(9,-37-flicker)),
-          ((18,-26),(16,-16),(19,-11)),((27,-20),(39,-24),(47,-23)),
-          ((35,-15),(34,-6),(39,0)),((29,14),(13,18),(-1,13)),
-          ((-11,11),(-15,10),(-14,5)),fill=(255,191,27,round(245*k)),edge=None)
-    shape(c,F,(-8,4),((-2,-8),(9,-9),(12,-23)),
-          ((15,-10),(20,-4),(31,-7)),((24,2),(19,9),(9,11)),
-          ((2,12),(-8,10),(-8,4)),fill=(255,249,174,round(255*k)),edge=None)
-    for j in range(8):
-        ang=-106+j*24+8*math.sin(j*7.1)
-        length=(19+13*(j%3)+7*math.sin(j*2.9))*(.65+.35*k)
-        a=add(origin,polar(15+8*travel,ang)); b=add(origin,polar(length+17+13*travel,ang))
-        n=polar(1.7*k,ang+90)
-        c.poly([add(a,n),b,sub(a,n)],(255,194,41,round(230*k)),None)
-        c.line([a,mix(a,b,.54)],(255,246,171,round(255*k)),.85+1.0*k)
-        if j%2==0:
-            p=add(origin,polar(length+24+12*travel,ang));c.disk(p,1.+1.1*k,(255,239,131,round(245*k)),None)
+        # Flakes of crust land about the dish.
+        a=min(1.,u/(.34+.05*j));side=1 if j%2 else -1
+        x=CX+13+side*(20+13*j)*a;y=GROUND-2-44*math.sin(math.pi*a)*(1-.1*j)*(a<1)
+        with c.part(f'flake_{j}',at=(x,y),degrees=(200+70*j)*a*side,key=('flake',j%3)):
+            s=3.2+j%3
+            c.poly([(-s,-1.4),(-.2*s,-2.6),(s,-.7),(.5*s,2.2),(-.8*s,1.8)],'#eeeadc','#3f3440',1.2)
+    return c
 
 
 def render_frame(anim,i,n):
-    q=pose(anim,i,n); c=Canvas(FRAME_SIZE)
-    P,lean,j=solve(q)
-    # Both upper thighs extend inside the lower body; paint the body last
-    # to keep the hip overlaps clean and avoid obscuring the face.
-    def foot_pitch(name):
-        if not q.death:return 0.
-        _,knee,foot=j[name]
-        dx,dy=sub(foot,knee)
-        angle=math.degrees(math.atan2(-dx,dy))
-        # The toes follow the shin once the foot leaves its support pose.
-        return angle*track(q.death,[(0,0),(.34,0),(.59,1),(1,1)])
-    fp,np=foot_pitch('far_leg'),foot_pitch('near_leg')
-    limb(c,j['far_leg'],True,True,fp);limb(c,j['far_arm'],True)
-    limb(c,j['near_leg'],False,True,np)
-    limb(c,j['near_arm'])
-    body(c,P,q)
-    if not q.death:
-        sparks(c,j['near_arm'][-1],q)
-        if q.hurt>.1:
-            for k in range(3):
-                c.line([P(-39-5*k,-89+6*k),P(-53-9*k,-100+5*k)],YELLOW,1+q.hurt)
-    elif .08<q.death<.57:
-        # A few last sparks escape the falling creature. They die away
-        # before contact; the resting body is a solid, recognizable corpse.
-        u=(q.death-.08)/.49; life=math.sin(math.pi*u)**2
-        for k in range(4):
-            a=add(P(19,-76),(-8+8*k+9*u,-9-14*u-5*(k%2)))
-            b=add(a,(-3+2*k,-3-5*life))
-            c.line([a,b],(255,195,41,round(210*life)),.7+life)
-    im=c.finish()
-    if q.death:
-        # Ground contact is a translation of the articulated pose, not a
-        # bitmap squash/rotation. Restrict early frames only if they
-        # penetrate; after impact keep the corpse in contact.
-        box=im.getchannel('A').point(lambda a:255 if a>=32 else 0).getbbox()
-        if box and (box[3]>FLOOR+1 or q.death>=.64):
-            im=anchored_death(im,FLOOR)
-    return im
+    if anim in ('death','death_idle'):
+        return dying(1. if anim=='death_idle' else frame_phase(i,n,False)).finish()
+    return standing(pose(anim,i,n),turn_yaw(YAW,i,n) if anim=='turnaround' else YAW).finish()
 
+
+TRACK_PARENTS={f'leg_{s:+d}':'body' for s in (-1,1)}
+for side in (-1,1):
+    n=f'arm_{side:+d}'
+    TRACK_PARENTS.update({n+'_upper':'body',n+'_fore':n+'_upper',n+'_mitt':n+'_fore'})
 TRAITS=['enemy','science','elemental','chemical_element','sodium','alkali_metal']
 ACTOR_METADATA={
     'actor':{'character_id':TARGET_NAME,'display_name':'Sodium Elemental'},
     'body':{'body_plan':'Biped','body_kind':'Standard','mass_class':'Light','locomotion_hint':'Walk','traits':TRAITS},
     'capabilities':{'traversal':{'walk':True}},'actions':{'default_preset':'sodium_elemental_burst'},
     'visual':{'default_pose':'idle','portrait':{'animation':'idle','frame':0}},'tags':TRAITS,
-    'authoring_description':'A compact, soft silver-metal creature with a dull outer skin, bright cut face, and stylized sodium-yellow emission.',
-    'gameplay_description':'A fast, light melee elemental. It compresses, gathers yellow sparks, and lunges forward in a brief reactive burst. The burst is cosmetic.',
+    'authoring_description':'A pat of soft sodium metal with one bright knife-cut face, a pale crust, mitts and a grin. It has no fire in its art.',
+    'gameplay_description':'A fast, light melee elemental. It squashes down, then lunges with one mitt. The game lights it yellow for the burst and for its death.',
     'animation_bindings':{'default':{'animation':'idle','events':[]},
         'locomotion.walk':{'animation':'walk','events':[]},'locomotion.run':{'animation':'run','events':[]},
+        'locomotion.turnaround':{'animation':'turnaround','events':[]},
+        'combat.notice':{'animation':'notice','events':[]},'combat.windup':{'animation':'windup','events':[]},
         'combat.hurt':{'animation':'hit','events':[]},'combat.death':{'animation':'death','events':[]},
         'action.melee.primary':{'animation':'attack_side','events':[
             {'t':A,'event':'hitbox_active_start','source':'sodium_elemental.burst'},
@@ -425,8 +348,18 @@ ACTOR_METADATA={
 
 
 def render(out_dir: str|Path,**opts):
-    outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=Path(out_dir),
+    out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True)
+    transforms={}
+    tweens=['idle','walk','run','notice','windup','attack_side','hit']
+    outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=out_dir,
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
-        body_metrics_fn=lambda w,h:body_metrics_for_box((76,62,191,238),w,h),
-        animation_key_map={a:a for a,_,_ in ROWS},sits_on_ground=True)
-    return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent')]
+        body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
+        animation_key_map={a:a for a,_,_ in ROWS},parts=True,frame_transform_out=transforms,
+        track_parents=TRACK_PARENTS,tween_rows=tweens)
+    parts=publish_rig_flipbook(TARGET_NAME,ROWS,render_frame,outputs,transforms,out_dir,
+        tween_rows=tweens,track_parents=TRACK_PARENTS,require_parts=True,
+        gait_cycle_px={'walk':WALK.stride/WALK.stance,'run':RUN.stride/RUN.stance})
+    return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
+
+
+TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}

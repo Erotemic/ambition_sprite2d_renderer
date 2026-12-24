@@ -11,7 +11,8 @@ from pathlib import Path
 from ...authoring.fx_motion import Effect, fade, particles, polar
 from ...authoring.rig import smoothstep
 from ...authoring.sheet_build import build_sheet
-from ._void_combat_art import WHITE, BLACK, blade, facet, broken_ring, compression, fragment_spray
+from ._void_combat_art import WHITE, BLACK, blade, facet, broken_ring, fragment_spray
+from .fia_strike_fx import orbit, projected
 
 TARGET_NAME='void_combat_fx'
 FRAME_SIZE=(160,160)
@@ -52,10 +53,17 @@ def render_frame(row,i,n):
         c.glint(ORIGIN,10.+4.*q,WHITE,a*.88,angle=.30+p*.6,aspect=.72,arms=4)
     elif row=='void_compression_burst':
         # An energy punch releases a compressed, directional spatial shell.
-        compression(c,ORIGIN,p,radius=36.,aspect=.82)
-        broken_ring(c,ORIGIN,22+34*q,18+23*q,p*.65,fade(p,.18,.90),
-                    angle=.24,width=2.9*(1-.67*p),segments=4)
-        fragment_spray(c,ORIGIN,p,radius=64.,count=16,seed=293)
+        # Three turns about one black point, as her red burst has; pieces of
+        # them fall flat onto the line of the blow.
+        a=fade(p,.20,.94); radius=27+27*q; hot=max(0.,1-p/.55)
+        c.glow(ORIGIN,radius*1.4,WHITE,.34*a)
+        c.ellipse(ORIGIN,18*hot+.5,18*hot+.5,WHITE,.9*hot)
+        c.ellipse(ORIGIN,15*hot+.5,15*hot+.5,BLACK,hot)
+        c.ellipse(ORIGIN,6*hot+.5,6*hot+.5,WHITE,hot)
+        for k in range(3):
+            orbit(c,ORIGIN,(radius*1.15,radius*.44),.15+math.pi/3*k+.5*p,2.1*k+5.2*q,
+                  4.4-1.6*p,7.6*(1-.6*p),a,red=False)
+        projected(c,p,x-44,x+44,32,line=y)
     elif row=='void_collapse_ring':
         # The ground slam spreads sideways, then fissures lift off the ring.
         a=fade(p,.23,.96)

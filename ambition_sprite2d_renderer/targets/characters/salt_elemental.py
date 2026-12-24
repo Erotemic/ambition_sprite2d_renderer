@@ -1,43 +1,53 @@
-"""A halite creature for Science and Noodle. Cubic crystal habit, not metal or ice."""
+"""Salt, an old salt: a halite sailor with one eye from each of its parents.
+
+An old salt is a sailor of long service. This one is a stack of intergrown
+halite cubes with a crystal beard and the brim of a sou'wester. Sodium gives
+it the yellow eye and chlorine the green one, so the figure is not symmetric
+and has its own art for each facing. The solids come from
+``authoring.toon_solid``. On defeat it splits along flat planes, as halite
+does, and the hat lands last.
+"""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 import sys
 
-from ...authoring.part_scene import PartScene
+import numpy as np
+
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_scene import PartScene
+from ...authoring.rig import add, frame_phase, lerp, rotate_point, smooth_track, smoothstep
 from ...authoring.sheet_build import build_sheet
-from ...authoring.rig import add, sub, rotate_point, frame_phase, smoothstep, smooth_track
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.surface_gait import Gait
-from ...core.measure import body_metrics_for_box
+from ...authoring.toon_rig import View, cast, hang, puffs, turn_yaw
+from ...authoring.toon_solid import Ink, Tones
+from ...core.measure import body_metrics_for_box, transformed_visible_y_bounds
 
 TARGET_NAME = 'salt_elemental'
 FRAME_SIZE = (320, 216)
 CX, GROUND = 160., 186.
-BODY_BOX = (112, 48, 208, 187)
-YAW = 39.
+# The heavy side of the ink ends here.
+SOLE = 188.
+BODY_BOX = (112, 52, 208, 188)
+YAW = 42.
 WINDUP, ACTIVE, RECOVERY = 480, 160, 640
 TOTAL = WINDUP + ACTIVE + RECOVERY
-BASE_ROWS = [('idle',16,80),('walk',16,75),('run',16,50),('turnaround',13,40),
+BASE_ROWS = [('idle',24,80),('walk',16,75),('run',16,50),('turnaround',13,40),
         ('notice',8,65),('windup',12,40),('attack_side',32,40),
-        ('hit',8,55),('season',24,55),('death',24,55),('death_idle',1,200)]
+        ('hit',8,55),('season',24,55),('death',36,50),('death_idle',1,200)]
 MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS if r!='turnaround'}
 ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS if r!='turnaround']
 LOOPS = {'idle','walk','run','death_idle'}
-WALK = Gait(stride=26.,stance=.68,lift=7.)
-RUN = Gait(stride=38.,stance=.60,lift=12.)
-EDGE = '#535c68'
-DEEP = '#667480'
-SHADE = '#a9b5b4'
-SIDE = '#cbd0ca'
-FRONT = '#eeebe0'
-TOP = '#faf8ef'
-GLINT = '#fffdf5'
-INNER = '#d5d9d1'
-EYE = '#30414b'
+WALK = Gait(stride=24.,stance=.68,lift=7.)
+RUN = Gait(stride=36.,stance=.60,lift=12.)
+SALT = Tones(shadow=(176,160,200),base=(232,222,232),light=(252,247,242),stroke=(255,255,255))
+# The body is rose halite, so that the beard, the hands and the hat stand out.
+ROSE = Tones(shadow=(164,134,182),base=(226,196,212),light=(247,224,226),stroke=(255,248,248))
+INK = Ink(edge=(66,58,90),crease=1.6,simplify=1.4,shade=.08)
+SOCKET, SODIUM_EYE, CHLORINE_EYE = (48,42,62), (255,196,44), (124,204,72)
 
 
 @dataclass(frozen=True)
@@ -49,198 +59,282 @@ class Pose:
     recoil: float = 0.
     alert: float = 0.
     hurt: float = 0.
-    death: float = 0.
-    blink: float = 0.
+    lid: float = 0.
     season: float = 0.
+    breath: float = 0.
 
 
 def attack(ms):
     # Complete the thrust at the active boundary. Both clips use this clock.
     load = smoothstep(ms/320.) * (1-smoothstep((ms-400.)/80.))
     strike = smoothstep((ms-400.)/80.) * (1-smoothstep((ms-WINDUP-ACTIVE)/RECOVERY))
-    return Pose(load=load,strike=strike,
+    return Pose(load=load,strike=strike,lid=-min(1.,load+strike),
                 recoil=smooth_track(ms/TOTAL,[(0,0),(.5,0),(.68,1),(1,0)]))
 
 
 def pose(row,i,n):
     t = frame_phase(i,n,row in LOOPS)
     if row=='idle':
-        return Pose(t=t,blink=smooth_track(t,[(0,0),(.65,0),(.71,1),(.77,0),(1,0)]))
-    if row in ('walk','run'):
-        return Pose(t=t,gait=.65 if row=='walk' else 1.)
+        return Pose(t=t,breath=math.sin(math.tau*t),lid=smooth_track(t,[(0,0),(.64,0),(.70,1),(.76,1),(.82,0),(1,0)]))
+    if row in ('walk','run'): return Pose(t=t,gait=.65 if row=='walk' else 1.)
     if row=='turnaround': return Pose()
-    if row=='notice': return Pose(alert=smoothstep(t))
+    if row=='notice': return Pose(alert=smooth_track(t,[(0,0),(.4,1),(.7,.75),(1,.8)]),lid=-1)
     if row in ('windup','attack_side'): return attack(i*40)
-    if row=='hit': return Pose(hurt=math.sin(math.pi*t))
+    if row=='hit': return Pose(hurt=math.sin(math.pi*t),lid=1.)
     if row=='season': return Pose(t=t,season=smooth_track(t,[(0,0),(.22,1),(.78,1),(1,0)]))
-    if row in ('death','death_idle'): return Pose(death=1. if row=='death_idle' else t)
     raise ValueError(row)
 
 
-def project(yaw):
-    a=math.radians(yaw); co,si=math.cos(a),math.sin(a)
-    return lambda x,y,z:(co*x+si*z,y+.28*(si*x-co*z))
+# The crystals. A block is (center, half size, turn), in coordinates of the
+# whole figure: lateral, down, forward. The floor is y = 63.
+
+def block(x,y,z,center,half,bevel=1.6,yaw=0.,pitch=0.,roll=0.):
+    x,y,z=x-center[0],y-center[1],z-center[2]
+    a=math.radians(yaw);x,z=x*math.cos(a)-z*math.sin(a),x*math.sin(a)+z*math.cos(a)
+    a=math.radians(pitch);y,z=y*math.cos(a)-z*math.sin(a),y*math.sin(a)+z*math.cos(a)
+    a=math.radians(roll);x,y=x*math.cos(a)-y*math.sin(a),x*math.sin(a)+y*math.cos(a)
+    q=[np.abs(v)-h+bevel for v,h in zip((x,y,z),half)]
+    return (np.sqrt(sum(np.maximum(v,0)**2 for v in q))
+            +np.minimum(np.maximum(np.maximum(q[0],q[1]),q[2]),0)-bevel)
 
 
-def block(c,yaw,rx,ry,rz,*,face=None,seed=0):
-    """Draw three exposed planes of a cuboid and its cleavage marks."""
-    P=project(yaw)
-    def quad(points,fill): c.poly([P(*p) for p in points],fill,EDGE,1.2)
-    x=-rx if yaw>=0 else rx
-    quad([(x,-ry,-rz),(x,-ry,rz),(x,ry,rz),(x,ry,-rz)],SIDE)
-    quad([(-rx,-ry,rz),(rx,-ry,rz),(rx,ry,rz),(-rx,ry,rz)],FRONT)
-    quad([(-rx,-ry,-rz),(rx,-ry,-rz),(rx,-ry,rz),(-rx,-ry,rz)],TOP)
-    # Translucent-looking interior bands follow the faces, not a radial glow.
-    def F(u,v): return P(rx*u,ry*v,rz)
-    def S(u,v): return P(x,ry*v,rz*u)
-    c.poly([F(-.95,.69),F(.95,.43),F(.95,.96),F(-.95,.96)],INNER,None)
-    c.poly([S(-.96,-.83),S(-.50,-.96),S(-.14,.96),S(-.96,.96)],SHADE,None)
-    c.line([P(-rx,-ry,rz),P(rx,-ry,rz)],GLINT,1.8)
-    c.line([P(x,-ry,-rz),P(x,-ry,rz)],GLINT,1.1)
-    c.line([F(-.92,-.85),F(-.92,.26)],GLINT,1.1)
-    if rx>=22:
-        c.line([S(-.73,-.75),S(.31,-.75),S(.31,-.49)],GLINT,1.2)
-        c.line([S(-.63,.39),S(-.14,.39),S(-.14,.78)],DEEP,.75)
-        c.line([P(-rx*.65,-ry,-rz*.65),P(rx*.55,-ry,-rz*.65),P(rx*.55,-ry,rz*.20)],'#d9ded6',1.1)
-    if rx>=9 and face is None:
-        q=.22 if seed%2 else -.48
-        c.line([F(q,-.91),F(q,-.58),F(q+.34,-.58)],'#b5c1c3',.8)
-    if face is not None:
-        ready,hurt,blink,alert=face
-        # The eyes lie on the front crystal plane. No detached mask.
-        for sign in (-1,1):
-            u=sign*.43
-            h=.22*(1-.84*max(hurt,blink))
-            slant=sign*(.06+.12*ready)
-            c.poly([F(u-.24,-.14+slant),F(u+.24,-.14-slant),
-                    F(u+.20,-.14-slant+h*2),F(u-.20,-.14+slant+h*2)],EYE,None)
-            if h>.10:
-                c.poly([F(u-.13,-.09+slant),F(u+.02,-.09+slant),
-                        F(u+.02,.04+slant),F(u-.13,.04+slant)],GLINT,None)
-        if alert>.5:
-            c.oval(F(0,.53),2.3,3.,EYE,None)
-        else:
-            c.line([F(-.21,.50),F(0,.57-.15*ready),F(.23,.46)],EYE,1.65)
+TORSO=(((0,14,0),(27,24,23),dict(yaw=8,roll=-3)),((23,3,12),(11,10,10),dict(yaw=30,roll=14)),
+       ((-20,-3,-20),(12,11,10),dict(yaw=20,roll=-14)),((-22,26,-10),(12,12,12),dict(yaw=-20,roll=12)))
+HEAD=(((0,-26,8),(22,18,18),dict(yaw=4)),((0,-18.5,28),(4.5,4.5,5),dict(yaw=20,roll=10)))
+BROWS=(((-11,-35,26),(8.5,2.4,3),dict(roll=14)),((11,-35,26),(8.5,2.4,3),dict(roll=-14)))
+# The brim slopes to the rear, as a sou'wester's does.
+HAT=(((0,-47,3),(15,10,14),dict(yaw=-10,roll=5)),((5,-58,-1),(8,6,8),dict(yaw=25,roll=12)),
+     ((0,-41.5,-5),(30,4.2,32),dict(pitch=-14)))
+BEARD=(((-11,-7,24),(8,9,7),dict(roll=8,pitch=-8)),((10,-7,25),(8,9,7),dict(roll=-10,yaw=14)),
+       ((0,-1,28),(9,11,7),dict(yaw=-9,roll=4)),((-7,9,28),(6,7,5),dict(roll=20)),((7,11,28),(6,8,5),dict(roll=-18)),
+       ((0,20,27),(5,7,5),dict(roll=30)),((-19,-11,18),(5,8,6),dict(roll=14)),((19,-11,18),(5,8,6),dict(roll=-14)))
+HAT_AT, HEAD_AT, BEARD_AT = (0.,-38.,2.), (0.,-10.,4.), (0.,-16.,20.)
+ROSY = ('torso','upper','fore','thigh','half')
+SHOULDER, HIP, ANKLE = (31.,-10.,1.), (14.,34.,0.), (15.,49.,2.)
+UPPER, FORE = 23., 25.
 
 
-def crystal(c,name,at,angle,yaw,size,*,parent=None,seed=0,face=None):
-    # Cache rigid crystal rasters. Only the face changes with expression.
-    with c.part(name,at=at,degrees=angle,parent=parent,
-                key=('crystal',size,round(yaw,3),seed,face)):
-        if not c.cached: block(c,yaw,*size,face=face,seed=seed)
+def cluster(blocks,origin=(0,0,0)):
+    def field(x,y,z):
+        out=None
+        for center,half,turn in blocks:
+            d=block(x+origin[0],y+origin[1],z+origin[2],center,half,**turn)
+            out=d if out is None else np.minimum(out,d)
+        return out
+    return field
 
 
-def chain(c,name,root,goal,lengths,bend,yaw,kind,parent):
-    elbow,end=two_bone_ik_points(root,goal,*lengths,bend,extension_margin=.04)
-    def angle(a,b):
-        x,y=sub(b,a)
-        return math.degrees(math.atan2(-x,y))
-    for j,(a,b) in enumerate(((root,elbow),(elbow,end))):
-        ang=angle(a,b)
-        size=(8.5 if kind=='arm' else 9.5,lengths[j]/2+2.,8.)
-        track=name+('_upper' if j==0 else '_lower')
-        # Paint about the anatomical joint, not the centre of the block.
-        with c.part(track,at=a,degrees=ang,parent=parent if j==0 else name+'_upper',
-                    key=('link',kind,j,round(yaw,3))):
-            if not c.cached:
-                # The local art is offset along the bone from its pivot.
-                class Offset:
-                    def poly(self,pts,*args): c.poly([add(pt,(0,lengths[j]/2)) for pt in pts],*args)
-                    def line(self,pts,*args): c.line([add(pt,(0,lengths[j]/2)) for pt in pts],*args)
-                block(Offset(),yaw,*size,seed=j)
-    if kind=='leg':
-        crystal(c,name+'_end',end,0.,yaw,(13.,8.,11.),parent=name+'_lower',seed=2)
-    else:
-        crystal(c,name+'_end',end,angle(elbow,end)*.32,yaw,(15.,14.,13.),parent=name+'_lower',seed=3)
-    return end
+def mix(rgb,k,color):
+    k=np.clip(k,0,1)[:,None]
+    rgb[:]=rgb*(1-k)+np.asarray(color,float)*k
 
 
-def living(p,yaw,*,blank_face=False):
+def veins(seed=0.):
+    """Rose and violet bands: the colors that halite takes in the ground."""
+    def marks(x,y,z,rgb):
+        rgb=rgb.copy()
+        k=np.sin(x*.12+y*.10+1+seed)+np.sin(z*.13-y*.08+2*seed)
+        mix(rgb,(k>.9)*.30,(236,170,176)); mix(rgb,(k<-1.05)*.28,(142,150,214))
+        return rgb
+    return marks
+
+
+def face(lid):
+    def marks(x,y,z,rgb):
+        rgb=veins()(x,y,z,rgb)
+        x,y,z=x+HEAD_AT[0],y+HEAD_AT[1],z+HEAD_AT[2]
+        front=(z>22)&(z<28)&(y<-18)&(y>-36)
+        for cx,color in ((-11,SODIUM_EYE),(11,CHLORINE_EYE)):
+            u,v=np.abs(x-cx),y+26.5
+            mix(rgb,front*((u<7.6)&(np.abs(v)<(5.8 if lid<=0 else 1.2))),SOCKET)
+            if lid<=0:
+                size=4.3 if lid==0 else 5.
+                mix(rgb,front*((np.abs(x-cx-.5)<size)&(np.abs(v-.4)<size)),color)
+                mix(rgb,front*((np.abs(x-cx-.8)<1.4)&(np.abs(v-.4)<2.)),SOCKET)
+        return rgb
+    return marks
+
+
+def limb(length,half):
+    return lambda x,y,z:block(x,y,z,(0,length/2,0),(half,length/2+3.,half),yaw=12)
+
+
+def fist(x,y,z):
+    return np.minimum(block(x,y,z,(0,4,0),(13.5,12.5,12.5),yaw=16,roll=-6),block(x,y,z,(6,-5,8),(6,6,6),yaw=30,roll=20))
+
+
+def boot(x,y,z):
+    return np.minimum(block(x,y,z,(0,-4,-2),(9.5,9,9.5)),block(x,y,z,(0,7,2),(13,7,15),yaw=6))
+
+
+def part_box(blocks,origin):
+    r=max(math.dist(c,origin)+math.hypot(*h) for c,h,_ in blocks)+4
+    return (-r,-r,r,r)
+
+
+# What each rigid part is made of, for the living figure and for the heap.
+SHAPES={
+    'torso':(cluster(TORSO),part_box(TORSO,(0,0,0)),('torso',),veins()),
+    'hat':(cluster(HAT,HAT_AT),part_box(HAT,HAT_AT),('hat',),veins(.6)),
+    'beard':(cluster(BEARD,BEARD_AT),part_box(BEARD,BEARD_AT),('beard',),veins(1.1)),
+    'fist':(fist,(-24,-24,24,24),('fist',),veins(1.9)),
+    'upper':(limb(UPPER,9.),(-18,-12,18,34),('upper',),veins(2.6)),
+    'fore':(limb(FORE,8.),(-18,-12,18,34),('fore',),veins(3.1)),
+    'thigh':(limb(15.,9.),(-18,-12,18,30),('thigh',),veins(.9)),
+    'boot':(boot,(-24,-24,24,22),('boot',),veins(2.2)),
+}
+for side in (-1,1):
+    # The heap splits the torso along one flat cleavage plane.
+    SHAPES[f'half{side:+d}']=(lambda x,y,z,s=side:np.maximum(cluster(TORSO)(x+s*13,y+14,z),-(s*(x+s*13)+.30*(y))),
+                             (-48,-48,48,48),('half',side),veins())
+for lid in (-1,0,1):
+    raised=tuple((( c[0],c[1]-(3 if lid<0 else -1.5 if lid>0 else 0),c[2]),h,r) for c,h,r in BROWS)
+    SHAPES[f'head{lid:+d}']=(cluster(HEAD+raised,HEAD_AT),part_box(HEAD,HEAD_AT),('head',lid),face(lid))
+
+
+def put(c,view,name,shape,at,degrees=0.,parent=None):
+    field,box,key,marks=SHAPES[shape]
+    cast(c,view,name,field,box,at,degrees,tones=ROSE if key[0] in ROSY else SALT,key=key,parent=parent,decal=marks)
+
+
+def living(p,yaw):
     c=PartScene(sys.modules[__name__],subpixel=True)
-    direction=math.sin(math.radians(yaw))/math.sin(math.radians(YAW))
-    cycle=math.tau*p.t
+    view=View(yaw,INK,YAW)
+    P,turn=view.project,view.turn
+    wave=math.tau*p.t
     gait=RUN if p.gait>.9 else WALK
-    bob=1.1*math.sin(cycle)*(1-p.gait)+1.8*p.gait*math.cos(2*cycle)
-    root=(CX+direction*(-6*p.load+10*p.strike-5*p.hurt),
-          GROUND-55+bob+5*p.load-4*p.strike+2*p.recoil-3*p.alert)
-    tilt=direction*(-10*p.load+13*p.strike-12*p.hurt+4*p.gait)
-    P=project(yaw)
+    # A sailor's roll: the weight goes over each foot in turn.
+    sway=p.gait*4.5*math.sin(wave)
+    root=(CX+turn*(-7*p.load+13*p.strike-7*p.hurt),
+          GROUND-61+.9*p.breath+1.8*p.gait*math.cos(2*wave)+4*p.load-1*p.strike+2*p.recoil-3*p.alert+2*p.hurt)
+    tilt=turn*(-9*p.load+12*p.strike-11*p.hurt+4*p.gait-4*p.alert)+sway
     def at(x,y,z=0.): return add(root,rotate_point(P(x,y,z),tilt))
-    near=-1 if yaw>=0 else 1
-    def limbs(side,kind):
-        if kind=='leg':
-            root_pt=at(side*23,13)
-            dx,lift=gait.foot_offset(p.t,0. if side==near else .5) if p.gait else (0.,0.)
-            goal=(CX+P(side*27,0,0)[0]+direction*dx,GROUND-12-lift)
-            chain(c,f'leg_{side:+d}',root_pt,goal,(21.,22.),direction or 1.,yaw,'leg','body')
+
+    def leg(side):
+        dx,lift=gait.foot_offset(p.t,0. if side<0 else .5) if p.gait else (0.,0.)
+        sx,sy=P(side*ANKLE[0],0,ANKLE[2]+dx)
+        ankle=(CX+sx+turn*4*p.strike*(1 if side<0 else -1),GROUND-17+.35*sy-lift)
+        hip=at(side*HIP[0],HIP[1],HIP[2])
+        put(c,view,f'leg_{side:+d}_thigh','thigh',hip,hang(hip,ankle),'torso')
+        put(c,view,f'leg_{side:+d}_boot','boot',ankle,-turn*lift*1.1,f'leg_{side:+d}_thigh')
+
+    # The fist that strikes is the right one in the world, at either facing.
+    def arm(side):
+        shoulder=at(side*SHOULDER[0],SHOULDER[1],SHOULDER[2])
+        x,y,z=side*41,22-1.2*p.breath,10
+        z+=11*p.gait*math.sin(wave+(math.pi if side<0 else 0))
+        y-=4*p.hurt+3*p.alert
+        if side>0:
+            x+=-6*p.load-26*p.strike;y+=-26*p.load-24*p.strike;z+=-30*p.load+40*p.strike
+            if p.season:
+                x+=(-8)*p.season;z+=16*p.season;y-=p.season*(38+5*math.sin(6*wave))
         else:
-            root_pt=at(side*38,-17)
-            forward=direction*(9+54*p.strike-20*p.load)
-            swing=direction*12*p.gait*math.sin(cycle+(0 if side==near else math.pi))
-            if side==near: forward*=1.-.60*p.strike
-            else: forward*=.25+.75*p.strike
-            hand=(root_pt[0]+side*math.cos(math.radians(yaw))*24+forward+swing,
-                  root_pt[1]+36-24*p.load-13*p.strike-5*p.alert)
-            if side==near and p.load>.1:
-                hand=(hand[0],hand[1]-10*p.load)
-            if side!=near and p.season:
-                hand=(hand[0]+direction*13*p.season,
-                      hand[1]-p.season*(40+5*math.sin(6*cycle)))
-            return chain(c,f'arm_{side:+d}',root_pt,hand,(27.,27.),-direction or -1.,yaw,'arm','body')
-    limbs(-near,'leg');season_hand=limbs(-near,'arm');limbs(near,'leg')
-    # Uneven intergrown cubes break the silhouette. All are rigid children.
-    crystal(c,'body',root,tilt,yaw,(37.,27.,27.))
-    for j,(x,y,z,s,ang) in enumerate(((-32,-17,-13,15,-9),(28,9,8,13,8),(-15,15,21,11,4))):
-        crystal(c,f'growth_{j}',at(x,y,z),tilt+ang,yaw,(s,s,s*.8),parent='body',seed=j)
-    head=at(0,-41,4)
-    crystal(c,'head',head,tilt*.65,yaw,(29.,23.,24.),parent='body',
-            face=None if blank_face else tuple(round(x*5)/5 for x in (p.load+p.strike,p.hurt,p.blink,p.alert)))
-    for j,(x,y,z,s,ang) in enumerate(((-22,-60,-13,14,-12),(18,-66,-5,11,9),(2,-69,-12,8,-3))):
-        crystal(c,f'crown_{j}',at(x,y,z),tilt*.65+ang,yaw,(s,s,s*.85),parent='head',seed=j)
-    limbs(near,'arm')
+            x+=5*p.load;y+=-7*p.load+2*p.strike;z+=16*p.load-16*p.strike
+        goal=add(root,rotate_point(P(x,y,z),tilt*.4))
+        elbow,hand=two_bone_ik_points(shoulder,goal,UPPER,FORE,-side if abs(turn)<.4 else (1. if turn>0 else -1.),extension_margin=.03)
+        n=f'arm_{side:+d}'
+        put(c,view,n+'_upper','upper',shoulder,hang(shoulder,elbow),'torso')
+        put(c,view,n+'_fore','fore',elbow,hang(elbow,hand),n+'_upper')
+        put(c,view,n+'_fist','fist',hand,hang(elbow,hand)*.35+turn*(10*p.strike-16*p.load),n+'_fore')
+        return hand
+
+    far=1 if yaw>=0 else -1
+    for side in sorted((-1,1),key=lambda s:view.near(s,0)): leg(side)
+    hands={}
+    # A thrust comes over the chest, so the striking arm paints last.
+    reach=p.strike>.25 or p.season>.25
+    hidden=[s for s in (far,) if not (reach and s==1)]
+    for side in hidden: hands[side]=arm(side)
+    put(c,view,'torso','torso',root,tilt)
+    nod=tilt*.45+turn*(-5*p.load+3*p.strike-9*p.hurt-6*p.alert+2*p.breath)-sway*.8
+    neck=at(*HEAD_AT)
+    lid=-1 if p.lid<-.5 else 1 if p.lid>.5 else 0
+    def on_head(pt):
+        d=P(*(a-b for a,b in zip(pt,HEAD_AT)))
+        return add(neck,rotate_point(d,nod))
+    put(c,view,'head',f'head{lid:+d}',neck,nod,'torso')
+    # The beard and the hat are loose. They answer the head a moment late.
+    late=math.sin(wave-1.1)
+    put(c,view,'beard','beard',on_head(BEARD_AT),nod*.4+turn*(5*p.load-9*p.strike+10*p.hurt)+1.6*late*(p.gait*2+.7*(1-p.gait)),'head')
+    pop=7*p.alert*(1 if p.alert<1.01 else 1)+4*p.hurt+3*p.recoil
+    hat=on_head(HAT_AT)
+    put(c,view,'hat','hat',(hat[0],hat[1]-pop+.8*p.gait*math.cos(2*wave+.8)),nod*1.15-turn*(6*p.alert+7*p.hurt)+p.gait*1.6*late,'head')
+    for side in (-far,far):
+        if side not in hands: hands[side]=arm(side)
     if p.season>.15:
         # The grains are a visual cue. The game owns the seasoning effect.
-        for j in range(7):
-            f=(p.t*3+j/7)%1.
-            if f>.85 or f<.05: continue
-            point=(season_hand[0]+direction*(15+8*f)+((j%3)-1)*5,
-                   season_hand[1]+9+40*f*f)
-            crystal(c,f'grain_{j}',point,35*j+90*f,yaw,(1.8,1.8,1.8),seed=j)
+        hand=hands[1]
+        for j in range(8):
+            f=(p.t*3+j/8)%1.
+            if .05<f<.88:
+                cast(c,view,f'grain_{j}',lambda x,y,z:block(x,y,z,(0,0,0),(2.4,2.4,2.4),.6),(-7,-7,7,7),
+                     (hand[0]+turn*(6+9*f)+((j%3)-1)*6,hand[1]+13+46*f*f),35*j+140*f,tones=SALT,key=('grain',),parent=None)
+    if p.recoil and p.strike>.6: puffs(c,(hands[1][0]+turn*8,0),0.,12,GROUND)
+    return c
+
+
+# The heap: (lateral place, turn, when it lets go, how long it falls, rest above the floor).
+HEAP={'half-1':(-26,-90,.16,.17,0),'half+1':(17,90,.19,.17,0),'head':(3,10,.24,.20,22),'beard':(44,64,.21,.20,0),
+      'arm_-1_fist':(-58,-92,.10,.17,0),'arm_+1_fist':(62,86,.13,.18,0),'arm_-1_upper':(-44,88,.13,.18,0),'arm_+1_upper':(34,-86,.15,.19,0),
+      'arm_-1_fore':(-70,-88,.11,.18,0),'arm_+1_fore':(76,95,.13,.20,0),'leg_-1_thigh':(-12,90,.17,.12,0),'leg_+1_thigh':(24,-90,.18,.12,0),
+      'leg_-1_boot':(-19,0,.14,.05,0),'leg_+1_boot':(15,0,.14,.05,0),'hat':(6,-6,.26,.52,47)}
+
+
+def falling(t,yaw):
+    """Every crystal lets go, falls, clicks once, and lies still. The hat drifts."""
+    shock=min(1.,t/.10)
+    c=living(Pose(hurt=smoothstep(shock),lid=-1 if t<.5 else 1),yaw)
+    if t<.10: return c
+    turn=View(yaw,INK,YAW).turn
+    view=View(yaw,INK,YAW)
+    # The cleavage: two halves take the place of the torso.
+    k=next(i for i,d in enumerate(c.ops) if d.name=='torso')
+    body=c.ops[k];at=(body.at[0]/c.s,body.at[1]/c.s)
+    split=len(c.ops)
+    for side in (-1,1):
+        put(c,view,f'half{side:+d}',f'half{side:+d}',add(at,rotate_point(view.project(side*13,14,0),body.degrees)),body.degrees)
+    halves=c.ops[split:];c.ops=c.ops[:k]+halves+c.ops[k+1:split]
+    out=[]
+    for d in c.ops:
+        x,spin,start,span,rest=HEAP[d.name]
+        u=max(0.,min(1.,(t-start)/span))
+        x0,y0=d.at[0]/c.s,d.at[1]/c.s
+        end=turn*spin
+        side=lerp(x0,CX+turn*x,u if d.name!='hat' else smoothstep(u))
+        if d.name=='hat':
+            # A flat plate rides the air: it swings as it comes down.
+            hang_=(1-u)*math.sin(u*math.pi*3.2)
+            deg=lerp(d.degrees,end,u)+20*hang_;side+=turn*15*hang_;fall=u**1.25
+            y0-=16*math.sin(math.pi*min(1.,u*2.2))*(u<.4545)
+        else:
+            deg=lerp(d.degrees,end,smoothstep(u));fall=u*u
+        bottom=transformed_visible_y_bounds(d.image,d.pivot,deg,1.)[1]/c.s
+        floor=SOLE-rest-bottom-1/c.s
+        y=lerp(y0,floor,fall)
+        # One click against the floor.
+        v=(t-start-span)/.09
+        if 0<v<1 and d.name!='hat': y-=5.5*math.sin(math.pi*v);deg+=turn*5*math.sin(math.pi*v)
+        out.append(replace(d,at=(round(side*c.s),round(min(y,floor)*c.s)),degrees=deg,parent=None))
+    # The hat lies over the head, and the head over the halves.
+    order={'head':1,'hat':2}
+    c.ops=sorted(out,key=lambda d:order.get(d.name,0))
+    puffs(c,(CX,0),1-min(1.,max(0.,(t-.33)/.24)) if t>.33 else 0.,34,GROUND,color=(236,230,236))
     return c
 
 
 def render_frame(row,i,n):
     mirrored=row in MIRROR_OF
     row=MIRROR_OF.get(row,row)
-    p=pose(row,i,n)
-    yaw=(-YAW+2*YAW*i/max(1,n-1)) if row=='turnaround' else -YAW if mirrored else YAW
-    if p.death:
-        # The same crystals settle into a pile. No separate corpse painting.
-        from dataclasses import replace
-        c=living(Pose(hurt=min(1.,4*p.death)),yaw,blank_face=p.death>.38)
-        t=smoothstep(p.death)
-        ops=[]
-        for j,d in enumerate(c.ops):
-            a=(d.at[0]/c.s,d.at[1]/c.s)
-            x=CX+(a[0]-CX)*1.20+((j%3)-1)*7
-            bottom=d.image.getbbox()[3]-d.pivot[1]
-            y=GROUND-bottom/c.s-((j*7)%12)
-            end=(a[0]+(x-a[0])*t,a[1]+(y-a[1])*t)
-            ops.append(replace(d,at=tuple(round(v*c.s) for v in end),
-                               degrees=d.degrees+((j%5)-2)*16*t))
-        c.ops=ops
-        c.align_ground(GROUND+1,weight=t)
-    else:
-        c=living(p,yaw)
-    return c.finish()
+    yaw=turn_yaw(YAW,i,n) if row=='turnaround' else -YAW if mirrored else YAW
+    if row in ('death','death_idle'):
+        return falling(1. if row=='death_idle' else frame_phase(i,n,False),yaw).finish()
+    return living(pose(row,i,n),yaw).finish()
 
 
-TRACK_PARENTS={'head':'body',**{f'growth_{i}':'body' for i in range(3)},
-               **{f'crown_{i}':'head' for i in range(3)}}
+TRACK_PARENTS={'head':'torso','beard':'head','hat':'head'}
 for side in (-1,1):
-    for kind in ('arm','leg'):
-        name=f'{kind}_{side:+d}'
-        TRACK_PARENTS.update({name+'_upper':'body',name+'_lower':name+'_upper',name+'_end':name+'_lower'})
+    TRACK_PARENTS.update({f'leg_{side:+d}_thigh':'torso',f'leg_{side:+d}_boot':f'leg_{side:+d}_thigh',
+                          f'arm_{side:+d}_upper':'torso',f'arm_{side:+d}_fore':f'arm_{side:+d}_upper',f'arm_{side:+d}_fist':f'arm_{side:+d}_fore'})
 
 TRAITS=['enemy','elemental','science','noodle','mineral','salt','halite','crystal']
 ACTOR_METADATA={
@@ -250,7 +344,7 @@ ACTOR_METADATA={
     'actions':{'default_preset':'salt_elemental_strike'},
     'visual':{'default_pose':'idle','portrait':{'animation':'idle','frame':0}},
     'tags':TRAITS,
-    'authoring_description':'A living cluster of pale cubic halite crystals. Sodium and chlorine elementals can combine to form it.',
+    'authoring_description':'An old sailor of intergrown halite cubes, with a crystal beard and hat, a yellow eye from sodium and a green eye from chlorine. Sodium and chlorine elementals can combine to form it.',
     'gameplay_description':'A mineral deposit enemy in Science and a source of seasoning in Noodle. It strikes with a crystal fist and breaks into a pile on defeat.',
     'animation_bindings':{
         'default':{'animation':'idle','events':[]},
