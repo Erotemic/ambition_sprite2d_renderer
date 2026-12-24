@@ -36,6 +36,8 @@ import numpy as np
 import yaml
 from PIL import Image, ImageDraw, ImageFilter
 
+from ...image_io import save_channels
+
 TARGET_NAME = "power_aura"
 INSTALL_SUBDIR = "entities"
 FRAMES = 8
@@ -483,7 +485,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
     sheets = {style: render_sheet(style) for style in STYLES}
     paths = [out_dir / name for name in SHEET_FILES]
     for path, sheet in zip(paths, sheets.values()):
-        sheet.save(path)
+        save_channels(sheet, path)
     preview(sheets).save(paths[-2])
     paths[-1].write_text(yaml.safe_dump({
         "generated_by": "ambition_sprite2d_renderer.targets.props.power_aura",
