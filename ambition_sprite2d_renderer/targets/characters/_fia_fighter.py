@@ -410,7 +410,7 @@ def fighter_library(fig):
             drop=drop, lean=lean, side=turn, head=(-.65*lean, 0),
             front_toe=8, rear_toe=rear_toe, rear_lift=rear_lift,
             rh=kit.hand(right, reach, down, depth, pole=(.62,.53,-.39), wrist=-14),
-            lh=kit.hand(left, .64-weight, .12, .26, pole=(.60,.60,-.43)),
+            lh=kit.hand(left, .48, .50, .14, pole=(.10,1.,-.50)),
             open_right=1., face='determined')
 
     sweep_load = sweep(.27, .13, -10, -13, -.27, .20, .25, -19, 0.)

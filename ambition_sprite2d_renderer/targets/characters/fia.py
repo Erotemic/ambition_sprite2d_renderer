@@ -70,7 +70,7 @@ from ...authoring.secondary_motion import lagged_rotation_track
 from ...chargen import extras
 from ...chargen.body import Figure, build
 from ...chargen.geometry import VIEW_BY_KEY
-from ...chargen.motion import Clip, build_library, library_clips, three_quarter_grounded
+from ...chargen.motion import Clip, Kit, build_library, library_clips, three_quarter_grounded
 from ...chargen.overlay import path_of as overlay_path
 from ...chargen.face import expression_profile_path
 from ...chargen.preview import PosePreview
@@ -84,7 +84,7 @@ from ...chargen.svgout import El, SvgFragment
 from . import _fia_void_fx as void_fx
 from . import _fia_attack_motion_fx as attack_motion_fx
 from ._fia_head import fia_head_parts, left_side
-from ._fia_stance import GROUNDED_ROWS, LYING_ROWS, WHOLE_ROWS, clear_face, gather_coat, lie_down, off_the_floor, own_rows, reach_ahead
+from ._fia_stance import GROUNDED_ROWS, LYING_ROWS, WHOLE_ROWS, arms_in_view, clear_face, gather_coat, lie_down, off_the_floor, own_rows
 from ._fia_fighter import FIGHTER_ROWS, GROUND_ROLL_ROWS, fighter_library
 from ._fia_void_motion import VOID_ROWS, void_library
 from ambition_sprite2d_renderer.authoring.rig import smoothstep_between
@@ -461,7 +461,8 @@ class FiaPoseSheet(RiggedCharacter):
                        else (self.docs, self.mirrored_docs or self.docs))
         view, left = cycle[int(frame_idx) % len(cycle)]
         doc = (other if left else docs)[view]
-        im = doc.render_frame("idle", 0, int(doc.clips["idle"]["frames"]), raster_input=raster_input)
+        still = turn_still(view)
+        im = doc.render_frame(still, 0, int(doc.clips[still]["frames"]), raster_input=raster_input)
         return rigdoc.mirrored_canvas(im) if left else im
 
     def body_frame(self, animation, frame_idx, frame_count, *, raster_input=False):
@@ -706,6 +707,13 @@ FIA_COMPOSED = {
     "turn_away": (("front_3q",True),("back_3q",True),("back",False),
                   ("back_3q",False),("front_3q",False)),
 }
+
+
+def turn_still(view):
+    """The row whose first frame is the still of ``view`` in a composed turn."""
+    return "idle_back" if view.startswith("back") else "idle"
+
+
 # Grounded strikes retain the side-view stage's planted target positions;
 # the shoulders and face can still present three-quarter artwork.
 FIA_PLANTED_ROWS = frozenset({"fight_idle", "fight_walk", "jab", "smash_forward",
@@ -743,9 +751,12 @@ def normalize_fia_facing(library):
 
 
 def motion_library(target, figure):
+    def in_view(library):
+        return clear_face(off_the_floor(normalize_fia_facing(arms_in_view(library, Kit(figure))), figure))
+
     # Standing, walking and the grounded actions in 3/4 on every look;
     # attacks, dash and air side-on (chargen.motion.THREE_QUARTER_GROUNDED).
-    fighter = reach_ahead(three_quarter_grounded(fighter_library(figure)))
+    fighter = three_quarter_grounded(fighter_library(figure))
     own = own_rows(figure, fighter)
     if target in void_fx.VOID_LEVELS:
         # Only the full void changes how she stands. The powered look is
@@ -753,7 +764,7 @@ def motion_library(target, figure):
         own = {"fall": own["fall"]}
     fighter.update(own)
     if target == "fia":
-        return clear_face(off_the_floor(normalize_fia_facing(fighter), figure))
+        return in_view(fighter)
     # All looks use the same attack and travel choreography. Retain their
     # authored idle, speech and non-contact power displays.
     library = (void_library(figure, descent=target == "fia_descent_void")
@@ -764,7 +775,7 @@ def motion_library(target, figure):
         rows.discard("taunt")  # keep the powered display pose
     rows |= set(own)
     library.update({name: fighter[name] for name in rows})
-    return clear_face(off_the_floor(normalize_fia_facing(three_quarter_grounded(library)), figure))
+    return in_view(three_quarter_grounded(library))
 
 
 def _rigs(target: str, out_dir: Path) -> CharacterFiles:
@@ -842,7 +853,7 @@ def prepare_pose(target: str, spec: CharacterSpec, row: str, out_dir: Path) -> R
     # generic side-on idle. Demand the extra art for isolated row previews.
     if base in FIA_COMPOSED:
         for view, _ in FIA_COMPOSED[base]:
-            demand.setdefault(view, set()).add("idle")
+            demand.setdefault(view, set()).add(turn_still(view))
     with using_art(target):
         files = write_character(spec, out_dir, clips=partial(fia_clips, library=library, target=target),
                                 library=library, clips_by_view=demand, include_mirror=row != base or base in COMPOSED)
