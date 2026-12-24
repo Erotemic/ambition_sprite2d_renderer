@@ -266,7 +266,10 @@ class Kit:
     # -- pieces ----------------------------------------------------------------
 
     def scratch(self, fill: RGBA = TRANSPARENT) -> Image.Image:
-        return Image.new("RGBA", (self.canvas[0] * 2, self.canvas[1] * 2), fill)
+        """A canvas to paint a piece on, and cut it out of."""
+        canvas = Image.new("RGBA", (self.canvas[0] * 2, self.canvas[1] * 2), fill)
+        canvas.is_piece_canvas = True  # type: ignore[attr-defined]
+        return canvas
 
     def _cut(self, canvas: Image.Image) -> Optional[Part]:
         box = canvas.getchannel("A").getbbox()

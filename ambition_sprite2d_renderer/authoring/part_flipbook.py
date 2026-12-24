@@ -1601,7 +1601,9 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
         any alpha: its stroke may be clear, its fill translucent. Given the
         canvas ``before`` it, the pixels it changed are cut out of every shape
         and are the new shape, as they now are."""
-        if id(image) in raster_inputs:
+        # What is painted on a piece's canvas is cut out as one raster, and
+        # recorded where that raster is placed.
+        if id(image) in raster_inputs or getattr(image, "is_piece_canvas", False):
             return
         ops = record._list(image)
         core_draw.SHAPE_RECORDER = None
