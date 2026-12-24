@@ -166,7 +166,30 @@ def tar_surface() -> Image.Image:
     return tile.publish()
 
 
+def brine_body() -> Image.Image:
+    """The brine of a salt pan: rosy, from what lives in it."""
+    tile = Tile(WATER, True, True, "water", "brine")
+    tile.put(np.ones_like(tile.alpha), (226, 104, 122), 0.46)
+    streaks = tile.noise(2, 9, 3)
+    tile.put(np.clip((streaks - 0.55) * 3.0, 0.0, 1.0), (255, 208, 200), 0.16)
+    tile.put(np.clip((0.44 - streaks) * 3.0, 0.0, 1.0), (128, 40, 84), 0.14)
+    return tile.publish()
+
+
+def brine_surface() -> Image.Image:
+    """The top of the brine, with rafts of white crust on it."""
+    tile = Tile(SURFACE, True, False, "water", "brine_surface")
+    wave = 3.0 + 0.5 * np.sin(tile.x / 64.0 * math.tau * 3.0) + 0.3 * np.sin(tile.x / 64.0 * math.tau * 5.0 + 1.0)
+    tile.put((tile.y > wave) * (1.0 - np.clip((tile.y - wave) / 4.5, 0.0, 1.0)), (255, 176, 178), 0.55)
+    tile.put(np.clip(1.0 - np.abs(tile.y - wave) / 0.7, 0.0, 1.0), (255, 236, 230), 0.95)
+    rafts = [(tile.rng.uniform(0, 64), tile.rng.uniform(3.0, 7.0)) for _ in range(6)]
+    tile.put(tile.mask(lambda p, dx, dy: [_box(p, dx, dy, x, 2.4, x + w, 3.8) for x, w in rafts]), (252, 248, 244), 0.95)
+    return tile.publish()
+
+
 PAINTERS = {
+    ("frontier_salt", "water_clear"): brine_body,
+    ("frontier_salt", "water_surface"): brine_surface,
     ("primeval", "water_murky"): tar_body,
     ("primeval", "water_surface"): tar_surface,
 }

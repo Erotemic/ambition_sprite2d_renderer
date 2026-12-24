@@ -238,6 +238,8 @@ SKINS: tuple[Skin, ...] = (
     Skin("frontier_works", "rock", (64, 58, 60), (26, 24, 26), (108, 98, 98), (255, 150, 70), "packed_earth", (120, 112, 108), "pipes", "catwalk"),
     # The dunes east of the capital: drifted sand in slanted beds.
     Skin("frontier_dunes", "drift_sand", (206, 160, 108), (142, 98, 64), (236, 200, 148), (240, 206, 150), "sand", (240, 208, 154), "lip", "plank_walk"),
+    # The salt plains: rock salt in rosy beds, under a white crust.
+    Skin("frontier_salt", "halite", (158, 118, 122), (88, 60, 74), (214, 182, 178), (255, 246, 238), "snow", (244, 240, 236), "lip", "plank_walk"),
     # The Workshop Deeps: bricks fired in a kiln, a few of them glazed and
     # some scorched, under a plate of copper; a workbench is the platform.
     Skin("art_forge", "fired", (112, 54, 40), (40, 18, 14), (146, 80, 56), (255, 140, 50), "copper", (204, 116, 66), "bolts", "bench"),
@@ -1495,6 +1497,23 @@ def fill(skin: Skin) -> Image.Image:
         grains = [(rng.uniform(0, 64), rng.uniform(0, 64), rng.uniform(0.18, 0.42)) for _ in range(130)]
         tile.put(tile.mask(lambda p, dx, dy: [_dot(p, dx, dy, x, y, r) for x, y, r in grains[::2]]), skin.dark, 0.40)
         tile.put(tile.mask(lambda p, dx, dy: [_dot(p, dx, dy, x, y, r) for x, y, r in grains[1::2]]), skin.light, 0.70)
+    elif skin.material == "halite":
+        # Rock salt, cut: folded beds, rosy and grey, with the square faces of
+        # crystals in them.
+        tile.put(np.ones_like(tile.alpha), skin.base)
+        fold = 3.0 * np.sin(tile.x * math.tau / 64.0) + 1.4 * np.sin(tile.x * math.tau / 32.0 + 1.2)
+        for y0, height, colour, strength in ((4.0, 9.0, skin.light, 0.34), (17.0, 5.0, skin.dark, 0.30), (27.0, 12.0, skin.light, 0.22), (44.0, 4.0, skin.dark, 0.34), (52.0, 7.0, skin.light, 0.30)):
+            down = (tile.y - y0 - fold) % 64.0
+            tile.put(np.clip(down / 0.8, 0.0, 1.0) * np.clip((height - down) / 1.6, 0.0, 1.0), colour, strength)
+        tile.tone((tile.noise(5, 9, 3) - 0.5) * 0.18)
+        cubes = [(rng.uniform(0, 64), rng.uniform(0, 64), rng.uniform(1.0, 2.6), rng.uniform(-0.5, 0.5)) for _ in range(26)]
+
+        def face(x, y, r, a, k=1.0):
+            return [(x + r * k * math.cos(a + n * math.pi / 2), y + r * k * math.sin(a + n * math.pi / 2)) for n in range(4)]
+
+        tile.put(tile.mask(lambda p, dx, dy: [_poly(p, dx, dy, face(x, y, r, a, 1.25)) for x, y, r, a in cubes]), skin.dark, 0.42)
+        tile.put(tile.mask(lambda p, dx, dy: [_poly(p, dx, dy, face(x, y, r, a)) for x, y, r, a in cubes]), skin.light, 0.50)
+        tile.put(tile.mask(lambda p, dx, dy: [_poly(p, dx, dy, [face(x, y, r, a)[2], face(x, y, r, a)[3], (x, y)]) for x, y, r, a in cubes]), skin.accent, 0.50)
     elif skin.material == "drystone":
         # A wall of stones laid dry, with no mortar, as the terraces of the
         # highlands: each stone of its own shape and tone, fitted close,

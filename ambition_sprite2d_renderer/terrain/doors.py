@@ -2983,6 +2983,7 @@ DOORS: dict[str, tuple[Draw, dict]] = {
     "frontier_rails": (bulkhead, _colours((110, 60, 44), (132, 80, 60), (36, 22, 18), (232, 160, 60), (255, 190, 110))),
     "frontier_works": (bulkhead, _colours((80, 74, 74), (112, 104, 100), (28, 24, 24), (255, 150, 70), (255, 190, 120))),
     "frontier_dunes": (plank, _colours((156, 106, 70), (134, 92, 58), (56, 36, 24), (226, 170, 72), (255, 214, 150))),
+    "frontier_salt": (plank, _colours((170, 146, 130), (146, 118, 102), (62, 44, 50), (214, 170, 96), (255, 220, 170))),
     "pirate_port": (cabin, _colours((76, 54, 38), (132, 96, 64), (34, 24, 18), (214, 176, 108), (255, 214, 150))),
     # The village: sliding paper screens in a frame of dark cedar.
     "ninja_village": (shoji, _colours((52, 36, 30), (226, 216, 190), (24, 18, 16), (176, 60, 44), (255, 214, 160))),
