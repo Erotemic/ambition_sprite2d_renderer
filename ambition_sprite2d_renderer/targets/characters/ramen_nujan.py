@@ -664,14 +664,22 @@ def smash_charge(i: int, n: int) -> Pose:
     return charge(i, n)
 
 
+#: At the wheel of the cab: he sits upright, his feet on the boards.
+AT_THE_WHEEL = P(hip=(-3.0, 15.0), lean=4.0, head=(0.0, 0.0, -3.0), na=(21.0, 6.0), fa=(24.0, 4.0), nh="fist", fh="fist", nf=(12.0, -1.0, -8.0),
+                 ff=(16.0, -2.0, -8.0), mouth="open", brows=1.0, tail=186.0, wave=9.0, curl=1.0, hem=(1.0, 3.0))
+
+
 @row
 def special_side(i: int, n: int) -> Pose:
-    # 1729, the taxicab number: forward, and it is a sum of two cubes two ways.
-    coil = dict(GUARD, hip=(-4.0, 7.0), lean=-6.0, na=(-12.0, 12.0), fa=(-8.0, 14.0), tail=70.0)
-    first = dict(DASH, hip=(6.0, 5.0), lean=24.0, na=(27.0, -4.0), nh="fist", fa=(-14.0, 10.0), fh="fist", nf=(-13.0, -3.0, 30.0), ff=(11.0, 0.0, 0.0),
-                 mouth="big", tail=180.0)
-    second = dict(first, hip=(8.0, 5.0), lean=26.0, na=(-10.0, 12.0), fa=(27.0, -2.0))
-    return keys(_shot(i, n), [(0.0, GUARD), (0.18, coil), (0.4, first), (0.55, first), (0.7, second), (0.85, second), (1.0, HALF_UP)])
+    # 1729: he hails a cab, and the cab of that number comes. He drives it.
+    if i == 0:
+        return P(na=(9.0, -27.0), nh="point", fa=(-7.0, 22.0), lean=5.0, mouth="big", brows=1.0, tail=120.0)
+    jolt = (0.0, 0.0, 1.2, -0.6, 0.8, -0.4, 1.2, -0.6, 0.6, 0.0)[i]
+    pose = dict(AT_THE_WHEEL, hip=(-3.0, 15.0 + jolt), head=(0.0, -0.5 * jolt, -3.0 + jolt))
+    if i in (4, 5):
+        # The horn is a bulb: he squeezes it.
+        pose.update(na=(25.0, 13.0), eyes="happy", mouth="big")
+    return pose
 
 
 @row
@@ -1102,7 +1110,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("tilt_down", 7, 62),
     ("dash_attack", 7, 62),
     ("smash_charge", 8, 76),
-    ("special_side", 8, 66),
+    ("special_side", 10, 90),
     ("special_up", 8, 80),
     ("special_down", 8, 75),
     ("grab", 6, 60),
@@ -1585,11 +1593,6 @@ def _effects(anim: str, i: int, n: int, at: Dict[str, Point]) -> List[Stamp]:
         centre = (hand[0] + 13.0, hand[1] + 2.0)
         stamp(_burst(8.0 + (i - 2)), centre, "burst")
         stamp(_sigma(4.5), centre, "sigma")
-    elif anim == "special_side" and 3 <= i <= 6:
-        fist = hand if i <= 4 else far_hand
-        centre = (fist[0] + 14.0, fist[1])
-        stamp(_burst(9.0 + 2.0 * (i % 2)), centre, "burst")
-        stamp(_bang(6.0), centre, "bang")
     elif anim == "special_up" and i >= 1:
         stamp(_partition(), (hip[0] - 4.0, min(foot[1] + 10.0, GROUND - 10.0)), "partition")
         stamp(_sigma(5.0), (hand[0] + 1.0, hand[1] - 14.0), "sigma")
