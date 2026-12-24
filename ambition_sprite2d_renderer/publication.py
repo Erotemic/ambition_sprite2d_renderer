@@ -559,6 +559,10 @@ def select_reusable(store, selected, names, sources, chain, hashes, mode):
         recipe = manifest["recipe"]
         if manifest["unit"] != unit or recipe is None or recipe.get("quality") is not True:
             return False
+        # Art accepted before the tier directories has paths that no reader opens.
+        if any(path.startswith("sprites") and not path.startswith(tuple(root + "/" for root in TIERS.values()))
+               for path in manifest["files"]):
+            return False
         if state is None:
             state = recipe_state(recipe, sources, chain, hashes, unit=unit, count=count,
                                  first_change=mode != BuildMode.LOOSE)

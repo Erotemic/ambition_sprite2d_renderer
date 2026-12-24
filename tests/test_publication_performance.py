@@ -14,10 +14,10 @@ def recipe(chain=None, **extra):
     return {"inputs": {}, "listings": {}, "toolchain": chain or {}, "quality": True, **extra}
 
 
-def accept(store, tmp_path, name, value, rec):
+def accept(store, tmp_path, name, value, rec, root="sprites/full"):
     source = tmp_path / "payload"
     source.write_bytes(value)
-    return store.accept("target:" + name, {f"sprites/{name}.png": (source, "runtime", "full")}, rec)
+    return store.accept("target:" + name, {f"{root}/{name}.png": (source, "runtime", "full")}, rec)
 
 
 def select(store, selected, mode=BuildMode.DEFAULT, names=("one",), chain=None):
@@ -49,7 +49,7 @@ def test_portrait_edit_can_restore_an_accepted_sheet(tmp_path):
     inputs = {name: publication.digest(path) for name, path in files.items()}
     record = recipe(
         inputs=inputs, absent=["overlay.svg"],
-        sheet={"job": "same sheet job", "config": "one.yaml", "members": {"one.png": "sprites/one.png"}},
+        sheet={"job": "same sheet job", "config": "one.yaml", "members": {"one.png": "sprites/full/one.png"}},
     )
     spec = {"target": {"name": "one", "config_path": str(config)}, "root": str(root)}
     store = Store(tmp_path / "store")
@@ -82,7 +82,7 @@ def test_history_reuse_is_deterministic_and_checks_payloads(tmp_path):
     stale = accept(store, tmp_path, "one", b"stale", recipe({"python": "old"}))
     selected = store.publish({"target:one": stale}, None)
     # A damaged first candidate cannot hide another valid historical bundle.
-    first = store.bundle(current[0])["files"]["sprites/one.png"]["path"]
+    first = store.bundle(current[0])["files"]["sprites/full/one.png"]["path"]
     (store.root / "bundles" / current[0] / first).write_bytes(b"damaged")
     bad = store.root / "bundles" / ("0" * 64)
     bad.mkdir()
@@ -107,6 +107,14 @@ def test_history_reads_other_layouts_and_skips_unrelated_units(tmp_path):
     reused, pending, _, stats = select(Store(store.root), store.selected(), names=("one", "missing"))
     assert reused == {"target:one": match} and pending == ["missing"]
     assert stats["history_reused"] == 1 and stats["history_unrelated"] == 1
+
+
+@pytest.mark.parametrize("mode", [BuildMode.DEFAULT, BuildMode.LOOSE])
+def test_history_without_a_tier_directory_is_not_reused(tmp_path, mode):
+    store = Store(tmp_path / "store")
+    accept(store, tmp_path, "one", b"old", recipe(), root="sprites")
+    reused, pending, _, _ = select(store, store.selected(), mode)
+    assert not reused and pending == ["one"]
 
 
 def test_loose_and_possibly_stale_modes(tmp_path):

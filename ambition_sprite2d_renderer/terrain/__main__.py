@@ -5,7 +5,8 @@
 
 `draw` publishes `<skin>_<part>.png` for each part of each skin (and its
 art for the structural roles when it has some: `ornaments.py` for the hub,
-`hotel_roles.py` for the haunted hotel), and the mote
+`hotel_roles.py` for the haunted hotel, `buried.py` for what lies in soil
+and rock), and the mote
 picture, the decor picture and the door of each biome (`<biome>_motes.png`,
 `<biome>_decor.png`, `<biome>_decor_glow.png`, `<biome>_door.png`, and its
 opening `<biome>_door_opening.png`), and the
@@ -29,10 +30,10 @@ from ..image_io import settle_edge_colours
 if __name__ == "__main__":
     from .. import read_record
     read_record.start(provenance.repo_root(), [provenance.asset_root(), Path(__file__).resolve().parents[2] / ".cache"])
-from . import decor, doors, first_morning, fixtures, hotel_roles, liquid_hazards, liquid_motion, motes, ornaments, shimmer, side_trim, skins, two_state, water_backdrops
+from . import buried, decor, doors, first_morning, fixtures, hotel_roles, liquid_hazards, liquid_motion, motes, ornaments, shimmer, side_trim, skins, two_state, water_backdrops
 
 #: Each skin's art for the structural roles, by (skin, role).
-ROLE_PAINTERS = {**ornaments.PAINTERS, **hotel_roles.PAINTERS, **side_trim.PAINTERS}
+ROLE_PAINTERS = {**ornaments.PAINTERS, **hotel_roles.PAINTERS, **side_trim.PAINTERS, **buried.PAINTERS}
 
 #: One published file: its skin or biome, its name, the callable that draws
 #: it (for the provenance record) and the call that draws it.
