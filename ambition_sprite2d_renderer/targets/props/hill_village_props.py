@@ -794,37 +794,48 @@ def _mill_sack(c,x,foot,w,h,tag):
 
 
 def _mill_wheel_seat(c):
-    """What holds the wheel and feeds it: the axle, its trestle and the flume.
+    """What holds the wheel and feeds it: the wheel wall, its bearing and the
+    flume. The wheel faces us, so its axle goes back into the wall behind it.
     The wheel turns, so it is its own prop (`hill_mill_wheel`)."""
     wx,wy,r=1960,G-70,61
-    # The axle runs into the mill wall; the outer bearing stands on a trestle.
-    _street_beam(c,(1895,wy),(wx+12,wy),12,scale(BOARD,.75),pegs=True)
-    for a,b in (((wx+11,wy+1),(wx+33,G)),((wx+11,wy+1),(wx-7,G)),((wx-7,G-8),(wx+33,G-8))):
-        _street_beam(c,a,b,7.5,scale(BOARD,.83),pegs=True)
-    # Feed channel from the east wall to the wheel's upper left quadrant.
-    x0,x1=1890,1947; fy=wy-r-23
-    _street_beam(c,(1901,fy+10),(1901,G),6,pegs=True)
-    _street_beam(c,(1901,fy+39),(1936,fy+11),5,pegs=True)
+    # The wheel wall stands out from the mill's east end.
+    top=G-118
+    wall=_street_stone(c,1896,top,2030,G,scale(LIMESTONE_WARM,.80),'wheel_wall',course=9,span=21)
+    c.tone(wall*np.clip((c.x-1896)/134,0,1),-.16)
+    c.put(c.mask(box(1893,top-5,2034,top+3)),scale(STONE_GREY,.92))
+    c.put(c.mask(box(1893,top-5,2034,top-3.2)),scale(LIMESTONE,1.08))
+    # The wall is wet and dark on the side where the water falls.
+    c.put(wall*c.mask(lambda p:p.poly([(1998,top),(2030,top),(2030,G),(1990,G)]),blur=5),(70,84,82),.42)
+    moss=[(1996+i*4.1,G-4-((i*37)%46),4+(i*7)%5) for i in range(9)]
+    c.put(c.mask(lambda p:[p.ellipse(x,y,w,w*.42) for x,y,w in moss])*wall,ALGAE,.8)
+    # The bearing block behind the hub.
+    _street_beam(c,(wx-21,wy+14),(wx+21,wy+14),9,scale(BOARD,.80),pegs=True)
+    c.put(c.mask(box(wx-17,wy-17,wx+17,wy+12)),scale(OAK,.60))
+    # The flume: from the mill's wall, over the top of the wheel.
+    x0,x1=1890,1970; fy=wy-r-23
+    for x in (1903,1938):
+        _street_beam(c,(x,fy+10),(x,top),6,pegs=True)
+    _street_beam(c,(1938,fy+32),(1962,fy+12),4.4,pegs=True)
     c.put(c.mask(lambda p:p.poly([(x0,fy),(x1,fy+3),(x1,fy+14),(x0,fy+10)])),scale(BOARD,.72))
     c.put(c.mask(lambda p:p.poly([(x0,fy-3),(x1,fy),(x1,fy+5),(x0,fy+2)])),(86,151,165))
     c.put(c.mask(lambda p:p.line([(x0,fy+1),(x1,fy+4)],1.1)),(185,220,217))
     _street_beam(c,(x0,fy+6),(x1,fy+9),6,BOARD)
-    for x in (1904,1926,1943):
+    for x in (1904,1930,1960):
         c.put(c.mask(box(x,fy+4,x+2,fy+14)),IRON)
 
 
 MILL_WHEEL = (1880, 340, 2048, 512)
-MILL_WATER = (1852, 340, 1964, 512)
+MILL_WATER = (1954, 340, 2068, 512)
 
 
 def mill_wheel(c,_,t):
     """Two wooden rims and cross-paddles, turned by the water from the flume.
 
-    The water (`hill_mill_wheel_water`) falls on the west side, so that side
-    goes down. One loop is one spoke of eight, so the last frame meets the
+    An overshot wheel: the water (`hill_mill_wheel_water`) goes over the top
+    and falls on the east side, so that side goes down. One loop is one spoke of eight, so the last frame meets the
     first."""
     wx,wy,r=1960,G-70,61
-    turn=-t*math.tau/8
+    turn=t*math.tau/8
     # Rear rim and spokes are offset to show the wheel's depth.
     def ring(x,y,r,w,colour):
         c.put(c.mask(lambda p:p.ring(x,y,r,w)),colour)
@@ -864,10 +875,10 @@ def mill_wheel_water(c,_,t):
     paddles, and down into the race. It has no contour, so it is apart from
     the wheel."""
     wx,wy,r=1960,G-70,61
-    path=[(1948,wy-r-20),(1947,wy-r-12)]
-    path+=[(wx+(r+7)*math.cos(a),wy+(r+7)*math.sin(a)) for a in np.linspace(math.radians(-103),math.radians(-196),22)]
+    path=[(1968,wy-r-19),(1974,wy-r-15)]
+    path+=[(wx+(r+7)*math.cos(a),wy+(r+7)*math.sin(a)) for a in np.linspace(math.radians(-72),math.radians(16),21)]
     x,y=path[-1]
-    path+=[(x-.5*k,y+(G-4-y)*k/6) for k in range(1,7)]
+    path+=[(x+.5*k,y+(G-4-y)*k/6) for k in range(1,7)]
     lengths=np.concatenate([[0],np.cumsum([math.dist(p,q) for p,q in zip(path,path[1:])])]); total=lengths[-1]
     def along(u):
         d=min(max(u,0),1)*total
@@ -875,7 +886,7 @@ def mill_wheel_water(c,_,t):
     def ribbon(width,shift=0):
         return c.mask(lambda p:[p.ellipse(along(i/240)[0]+shift,along(i/240)[1],width*(.7+.5*i/240)) for i in range(241)])
     c.put(ribbon(5.4),(92,160,176),.72)
-    c.put(ribbon(3.4,-1),(142,204,212),.7)
+    c.put(ribbon(3.4,1),(142,204,212),.7)
     for i in range(11):
         u=(t+i/11)%1
         off=(i%3-1)*2.6
