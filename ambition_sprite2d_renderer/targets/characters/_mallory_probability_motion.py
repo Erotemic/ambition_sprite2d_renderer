@@ -6,8 +6,6 @@ The body and local hand/field cues are authored; the held seed, flight,
 branching and ward lifecycle are external presentation, not rig particles.
 """
 from ...chargen.motion import Clip, Kit
-from . import _mallory_power_fx as fx
-import numpy as np
 
 ROWS = ('probability_seed_cast', 'probability_seed_hold',
         'probability_ward_cast', 'probability_field_cast')
@@ -98,17 +96,6 @@ def animate(compiled, doc, look):
             put(stem+'_sheath_vis',[(t,.60*v) for t,v in active])
             put(stem+'_charge_b_vis',[(t,.28*v) for t,v in active])
             put(stem+'_residue_vis',[(t,.58*v) for t,v in release])
-        axis='low' if name==ROWS[3] else 'forward'
-        put(f'{look.key}_field_{axis}_gather_vis',[(t,.74*v) for t,v in active])
-        put(f'{look.key}_field_{axis}_release_vis',[(t,.88*v) for t,v in release])
-        # Suppress persistent front loops to make the hands and seed readable.
-        for key in [f'{look.key}_rear_glow',f'{look.key}_front_glow',
-                    *(f'{look.key}_energy_phase_{i}' for i in range(fx.PHASES))]:
-            old=ch.get(key,{}).get('keys')
-            if not old: continue
-            def sample(seq,t): return float(np.interp(t,[p[0] for p in seq],[p[1] for p in seq]))
-            times=sorted({p[0] for p in old}|{t for t,_ in active}|{t for t,_ in release})
-            ch[key]={'keys':[[t,sample(old,t)*(1-min(.78,.64*sample(active,t)+.58*sample(release,t))),'linear'] for t in times]}
         if look.gold:
             put('heart_core_brightness',[(t,.63+.37*v) for t,v in active])
     return compiled

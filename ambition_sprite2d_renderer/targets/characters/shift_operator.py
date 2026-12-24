@@ -1,56 +1,46 @@
 """The Shift Operator: a ghostly housekeeper of the haunted floors of
-Hylbert's Hotel (the Math dimension; Jon, 2026-10-31: "build another enemy
-for the region, your choice"). When a new guest arrives at the full hotel,
-every guest moves from room n to room n + 1: she is the one who moves them.
-Her attack is the SHIFT, a shove that pushes you one room along.
+Hylbert's Hotel (the Math dimension). When a new guest arrives at the full
+hotel, every guest moves from room n to room n + 1: she is the one who moves
+them. Her attack is the SHIFT, a shove that pushes you one room along.
 
-A PAPER DOLL, posed from one joint table (``Pose``) per frame. Parts, back
-to front:
-- the PLAQUE TRAIL: her hem is not a hem but an endless column of little
-  brass room plaques (1, 2, 3, ...) trailing down and away, fading;
-- the DRESS: a translucent bell of spectral cloth, shaded from a pale lit
-  bodice to a cold teal-violet hem, a rim of light down its back;
-- the APRON: a paler panel over it, a "+1" stitched on it in light;
-- the FAR ARM, a wisp of sleeve;
-- the HEAD: a veiled mob-cap ghost, two hollow eyes glaring under a
-  scowling brow, a cold point of light in each;
-- the NEAR ARM and the KEY: a great brass skeleton key, its bow a ring
-  round an infinity, its bit a staircase of steps; she turns it to shift;
-- effects: the SHIFT WAVE (a rank of chevrons, >>>, pushing out ahead of
-  the key), motes, an aura.
+Each part is painted in code about its joint, and one ``Pose`` puts the parts
+in place, back to front: the PLAQUE TRAIL (she has no feet: a chain of brass
+room plaques, 1, 2, 3, ..., swings out under her hem), the far arm, the SKIRT
+and its APRON with "+1" on it, the BODICE, the HEAD (a stern face under a mob
+cap), the KEY (a skeleton key as long as her arm, with an infinity in its bow
+and stairs for its bit), the near arm, and the SHIFT WAVE (>>>).
 
-Rows: ``idle`` 8 (she drifts, the plaques sway), ``walk`` 8 (she glides,
-leaning), ``attack_side`` 12 (the key raised and turned (0-5), the shove and
-its wave (6-8), a slow recovery, open (9-11)), ``hurt`` 3, ``death`` 8 (the
-plaques scatter up, she unravels into "+1" motes).
-
-Facing right; she floats, her trail's last plaque near the canvas foot. No
-drop shadow.
+Rows: ``idle`` 8 and ``walk`` 8 (she drifts and the chain sways),
+``attack_side`` 12 (the key goes up (0-5), the shove and its wave (6-8), a slow
+recovery (9-11)), ``hurt`` 3, ``death`` 8 (the plaques scatter up and she fades).
+She faces right and floats. No drop shadow.
 """
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, replace
 from functools import partial
+import math
 from pathlib import Path
+import sys
 from typing import List, Tuple
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_ink import faded, fill, shape as inked_shape, smooth, soften, stroke
+from ...authoring.part_scene import PartScene
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay
-from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _a
+from ...core.measure import body_metrics_for_box
 
-RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
 
 TARGET_NAME = "shift_operator"
-FRAME_SIZE = (236, 236)
-SUPER = 4
+FRAME_SIZE = (340, 352)
+#: Frame pixels in one unit of the pose table, and where its origin is.
+Z, ORIGIN = 1.36, (6.0, 4.0)
+BODY_BOX = (90, 38, 221, 310)
 WAVE_START, WAVE_END = 6, 9
-_glow = partial(paint_blurred_overlay, scale=SUPER, premultiplied=False)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 110),
@@ -59,40 +49,32 @@ ROWS: List[Tuple[str, int, int]] = [
     ("death", 8, 110),
 ]
 
-OUTLINE: RGBA = (22, 18, 40, 255)
-BRASS: RGBA = (214, 168, 84, 255)
-BRASS_DARK: RGBA = (130, 92, 40, 255)
-TEAL: RGBA = (110, 236, 214, 255)
-TEAL_CORE: RGBA = (220, 255, 246, 255)
-VIOLET: RGBA = (150, 110, 220, 255)
-SOCKET: RGBA = (14, 10, 30, 255)
+
+INK = "#1a1635"
+DRESS, DRESS_DARK, DRESS_LIGHT = "#4a5896", "#2b2d62", "#7f97d2"
+LINEN, LINEN_SHADE = "#f0f5fb", "#aebfe0"
+GHOST, GHOST_SHADE = "#cbe8ea", "#82aec6"
+HAIR = "#53407f"
+BRASS, BRASS_DARK, BRASS_LIGHT = "#d9a650", "#85592f", "#ffe3a0"
+TEAL, TEAL_CORE, HOLLOW = "#6eecd6", "#e4fff8", "#110d26"
+shape = partial(inked_shape, edge=INK, w=1.5, unit=Z)
 
 
-def _s(p: Point) -> Tuple[float, float]:
-    return (p[0] * SUPER, p[1] * SUPER)
+def _frame(p: Point) -> Point:
+    """A point of the pose table in the frame."""
+    return (p[0] * Z + ORIGIN[0], p[1] * Z + ORIGIN[1])
 
 
-_GRID = {}
+def _near(value: float, step: float) -> float:
+    return round(value / step) * step
 
 
-def _grid(size):
-    if size not in _GRID:
-        ys, xs = np.mgrid[0 : size[1], 0 : size[0]].astype(np.float32)
-        _GRID[size] = (xs / SUPER, ys / SUPER)
-    return _GRID[size]
+def _line(c, points, color, width) -> None:
+    c.line([(x * Z, y * Z) for x, y in points], color, width * Z)
 
 
-def _fill_gradient(layer: Image.Image, pts: List[Point], c0: RGBA, c1: RGBA, p0: Point, p1: Point) -> None:
-    """Fill a polygon with a linear gradient from ``c0`` at ``p0`` to ``c1``
-    at ``p1``, each colour's alpha its own (translucent cloth)."""
-    xs, ys = _grid(layer.size)
-    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
-    t = np.clip(((xs - p0[0]) * dx + (ys - p0[1]) * dy) / max(1e-6, dx * dx + dy * dy), 0.0, 1.0)[..., None]
-    c = np.asarray(c0, np.float32) * (1 - t) + np.asarray(c1, np.float32) * t
-    m = Image.new("L", layer.size, 0)
-    ImageDraw.Draw(m).polygon([_s(p) for p in pts], fill=255)  # raw-draw-ok: an L mask has no alpha to composite
-    a = np.asarray(m, np.float32) / 255.0 * c[..., 3]
-    layer.alpha_composite(Image.fromarray(np.dstack([c[..., :3], a]).astype(np.uint8), "RGBA"))
+def _disk(c, at, r, color, edge=None, w=0.8) -> None:
+    c.disk((at[0] * Z, at[1] * Z), r * Z, color, edge, w * Z)
 
 
 @dataclass(frozen=True)
@@ -118,111 +100,6 @@ def _along(p: Point, deg: float, length: float) -> Point:
     return (p[0] + math.sin(a) * length, p[1] + math.cos(a) * length)
 
 
-# --- parts ------------------------------------------------------------------------
-
-
-def draw_plaque_trail(layer: Image.Image, pose: Pose, phase: float) -> None:
-    """The PLAQUE TRAIL: her hem trails down into an endless column of small
-    brass room plaques, 1, 2, 3, ..., each a little smaller and fainter,
-    swaying out of step; in death they scatter upward."""
-    font = ImageFont.load_default()
-    c = pose.centre
-    blending_draw(layer).line([_s((c[0] - 4, c[1] + 48)), _s((c[0] - 4, c[1] + 58))], fill=_a(TEAL, 0.6 * pose.fade), width=int(0.6 * SUPER))
-    count = 6
-    spacing = min(17.0, (FRAME_SIZE[1] - c[1] - 69.0) / (count - 1))
-    for k in range(count):
-        t = k / (count - 1)
-        x = c[0] - 4 + 9 * math.sin(phase + k * 0.9) * t + pose.sway * t * 8
-        y = c[1] + 62 + k * spacing - pose.scatter * (20 + 14 * k)
-        x += pose.scatter * (20 * math.sin(k * 2.1))
-        w, h = 18.0 * (1 - 0.4 * t), 11.0 * (1 - 0.4 * t)
-        alpha = (1.0 - 0.75 * t) * pose.fade * (1.0 - pose.scatter * 0.6)
-        tilt = 8 * math.sin(phase * 1.3 + k)
-        plate = Image.new("RGBA", (int(w * SUPER * 2), int(h * SUPER * 2)), (0, 0, 0, 0))
-        pd = blending_draw(plate)
-        pw, ph = plate.size
-        pd.rectangle((pw * 0.25, ph * 0.25, pw * 0.75, ph * 0.75), fill=_a(BRASS, alpha), outline=_a(BRASS_DARK, alpha), width=SUPER)
-        # Lit along its top, shadowed along its foot; a nail head each side.
-        pd.line([(pw * 0.27, ph * 0.28), (pw * 0.73, ph * 0.28)], fill=_a((255, 232, 170, 255), alpha), width=max(1, SUPER // 2))
-        pd.rectangle((pw * 0.27, ph * 0.66, pw * 0.73, ph * 0.73), fill=_a(BRASS_DARK, 0.6 * alpha))
-        for nx in (0.31, 0.69):
-            pd.ellipse((pw * nx - 2, ph * 0.5 - 2, pw * nx + 2, ph * 0.5 + 2), fill=_a(BRASS_DARK, alpha))
-        label = Image.new("L", (24, 12), 0)
-        ImageDraw.Draw(label).text((3, 0), str(k + 1), fill=255, font=font)  # raw-draw-ok: an L mask has no alpha to composite
-        label = label.resize((int(pw * 0.36), int(ph * 0.42)), Image.Resampling.LANCZOS)
-        ink = Image.new("RGBA", label.size, _a(SOCKET, alpha)[:3] + (0,))
-        ink.putalpha(label.point(lambda v: int(v * alpha)))
-        plate.alpha_composite(ink, (int(pw * 0.36), int(ph * 0.3)))
-        plate = plate.rotate(tilt, resample=Image.Resampling.BICUBIC, expand=False)
-        layer.alpha_composite(plate, (int(x * SUPER - pw / 2), int(y * SUPER - ph / 2)))
-        # A thread of light ties each plaque to the one above.
-        if k < count - 1:
-            d = blending_draw(layer)
-            d.line([_s((x, y + h * 0.4)), _s((x + 9 * math.sin(phase + (k + 1) * 0.9) / (count - 1), y + 18 - h * 0.4))],
-                   fill=_a(TEAL, 0.5 * alpha), width=int(0.6 * SUPER))
-
-
-def draw_dress(layer: Image.Image, pose: Pose, phase: float) -> None:
-    """The DRESS: a translucent bell of spectral cloth, lit at the bodice and
-    cold at the hem, a rim of light down its back; the APRON over it with a
-    "+1" stitched in light."""
-    c = pose.centre
-    lean = math.radians(pose.lean)
-    top = (c[0] + 18 * math.sin(lean), c[1] - 22)
-    bell = [(top[0] - 9, top[1]), (top[0] + 9, top[1]), (c[0] + 16, c[1] + 10)]
-    for k in range(9):
-        t = k / 8.0
-        x = c[0] + 26 - 52 * t + 2 * math.sin(phase * 2 + k)
-        bell.append((x + pose.sway * 4, c[1] + 50 + (5 if k % 2 else 0) + 2 * math.sin(phase + k)))
-    bell.append((c[0] - 18, c[1] + 10))
-    _fill_gradient(layer, bell, (232, 244, 250, int(230 * pose.fade)), (90, 120, 170, int(150 * pose.fade)), top, (c[0], c[1] + 56))
-    d = blending_draw(layer)
-    d.line([_s(p) for p in bell + [bell[0]]], fill=_a(OUTLINE, pose.fade), width=int(1.2 * SUPER), joint="curve")
-    back = [bell[0]] + [bell[-1]] + [bell[-2]]
-    d.line([_s(p) for p in back], fill=_a(TEAL_CORE, 0.7 * pose.fade), width=int(0.9 * SUPER), joint="curve")
-    # Folds of cloth falling to the hem.
-    for k in range(3):
-        x0 = c[0] - 8 + k * 9
-        d.line([_s((x0 + 2, c[1] + 8)), _s((x0 - 2 + k * 2, c[1] + 46))], fill=(60, 80, 130, int(110 * pose.fade)), width=int(1.0 * SUPER))
-    # A scalloped LACE HEM along the bell's foot.
-    hem = bell[3:-1]
-    for p0, p1 in zip(hem, hem[1:]):
-        mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + 1.5)
-        r = max(1.5, abs(p1[0] - p0[0]) / 2)
-        d.arc((*_s((mid[0] - r, mid[1] - r * 0.8)), *_s((mid[0] + r, mid[1] + r * 0.8))), 0, 180, fill=(246, 252, 255, int(220 * pose.fade)), width=int(0.9 * SUPER))
-        d.ellipse((*_s((mid[0] - 0.6, mid[1] + 0.2)), *_s((mid[0] + 0.6, mid[1] + 1.4))), fill=(246, 252, 255, int(200 * pose.fade)))
-    # The apron, and its +1.
-    apron = [(c[0] - 6, c[1] - 6), (c[0] + 12, c[1] - 6), (c[0] + 16, c[1] + 38), (c[0] - 8, c[1] + 40)]
-    _fill_gradient(layer, apron, (250, 252, 255, int(235 * pose.fade)), (170, 200, 220, int(200 * pose.fade)), (c[0], c[1] - 6), (c[0], c[1] + 40))
-    d = blending_draw(layer)
-    d.polygon([_s(p) for p in apron], outline=_a(OUTLINE, pose.fade))
-    m = (c[0] + 4, c[1] + 14)
-    plus = lambda g: [g.line([_s((m[0] - 5, m[1])), _s((m[0] - 1, m[1]))], fill=_a(TEAL, pose.fade), width=int(1.2 * SUPER)),
-                      g.line([_s((m[0] - 3, m[1] - 2)), _s((m[0] - 3, m[1] + 2))], fill=_a(TEAL, pose.fade), width=int(1.2 * SUPER)),
-                      g.line([_s((m[0] + 2, m[1] - 3)), _s((m[0] + 4, m[1] - 4)), _s((m[0] + 4, m[1] + 4))], fill=_a(TEAL, pose.fade), width=int(1.2 * SUPER))]
-    _glow(layer, plus, 1.0)
-    plus(blending_draw(layer))
-    d = blending_draw(layer)
-    # The BELT at her waist, and its CHATELAINE: a ring of little keys
-    # dangling, jangling with her drift (n, n+1, n+2).
-    belt_y = c[1] - 6
-    d.rectangle((*_s((c[0] - 14, belt_y - 2.2)), *_s((c[0] + 16, belt_y + 1.6))), fill=(70, 90, 140, int(230 * pose.fade)), outline=_a(OUTLINE, pose.fade))
-    ring = (c[0] - 11, belt_y + 3)
-    d.ellipse((*_s((ring[0] - 2.4, ring[1] - 2.4)), *_s((ring[0] + 2.4, ring[1] + 2.4))), outline=_a(BRASS, pose.fade), width=int(0.9 * SUPER))
-    for k in range(3):
-        a = math.radians(-20 + k * 22 + 8 * math.sin(phase * 2 + k))
-        top = (ring[0] + math.sin(a) * 2.4, ring[1] + math.cos(a) * 2.4)
-        end = (top[0] + math.sin(a) * (6 + k), top[1] + math.cos(a) * (6 + k))
-        d.line([_s(top), _s(end)], fill=_a(BRASS, pose.fade), width=int(0.9 * SUPER))
-        d.ellipse((*_s((top[0] - 1, top[1] - 1)), *_s((top[0] + 1, top[1] + 1))), outline=_a(BRASS_DARK, pose.fade), width=int(0.5 * SUPER))
-        d.line([_s(end), _s((end[0] + 1.4, end[1]))], fill=_a(BRASS, pose.fade), width=int(0.9 * SUPER))
-    # A ruffled COLLAR at the neck.
-    neck = (top_x := c[0] + 18 * math.sin(lean), c[1] - 22)
-    for k in range(5):
-        x = neck[0] - 7 + k * 3.5
-        d.ellipse((*_s((x - 2, neck[1] - 1.6)), *_s((x + 2, neck[1] + 2.0))), fill=(250, 252, 255, int(235 * pose.fade)), outline=(150, 170, 200, int(180 * pose.fade)))
-
-
 def _shoulder(pose: Pose, near: bool) -> Point:
     c = pose.centre
     lean = math.radians(pose.lean)
@@ -236,95 +113,12 @@ def _arm_points(pose: Pose, near: bool) -> Tuple[Point, Point, Point]:
     return shoulder, elbow, _along(elbow, upper + lower, 14.0)
 
 
-def draw_arm(layer: Image.Image, pose: Pose, near: bool) -> Point:
-    """An ARM: a wisp of translucent sleeve tapering to a pale ghostly hand.
-    Returns the hand."""
-    sh, elbow, hand = _arm_points(pose, near)
-    angles = pose.near_arm if near else pose.far_arm
-    d = blending_draw(layer)
-    for colour, w in ((_a(OUTLINE, pose.fade), 6.4), ((214, 232, 244, int(220 * pose.fade)), 4.6)):
-        d.line([_s(sh), _s(elbow), _s(hand)], fill=colour, width=int(w * SUPER), joint="curve")
-    # A ruffled CUFF at the wrist.
-    cuff = _along(elbow, angles[0] + angles[1], 10.5)
-    for k in range(3):
-        q = _along(cuff, angles[0] + angles[1] + 90, (k - 1) * 2.2)
-        d.ellipse((*_s((q[0] - 1.6, q[1] - 1.6)), *_s((q[0] + 1.6, q[1] + 1.6))), fill=(250, 252, 255, int(235 * pose.fade)), outline=(150, 170, 200, int(160 * pose.fade)))
-    d.ellipse((*_s((hand[0] - 2.6, hand[1] - 2.6)), *_s((hand[0] + 2.6, hand[1] + 2.6))), fill=(236, 246, 252, int(240 * pose.fade)), outline=_a(OUTLINE, pose.fade))
-    # WISPS trailing off the sleeve.
-    _glow(layer, lambda g: g.line([_s(elbow), _s(_along(elbow, angles[0] - 70, 8)), _s(_along(elbow, angles[0] - 95, 15))],
-                                  fill=(200, 236, 240, int(120 * pose.fade)), width=int(2.4 * SUPER), joint="curve"), 1.2)
-    return hand
-
-
-def draw_head(layer: Image.Image, pose: Pose) -> None:
-    """The HEAD: a veiled mob-cap ghost, a frill round the cap, the veil
-    falling behind; two hollow eyes glaring under a scowl, a cold point of
-    light in each."""
-    c = pose.centre
-    lean = math.radians(pose.lean)
-    h = (c[0] + 22 * math.sin(lean) + 2, c[1] - 34)
-    d = blending_draw(layer)
-    veil = [(h[0] - 10, h[1] - 6), (h[0] - 16, h[1] + 12), (h[0] - 8, h[1] + 10), (h[0] - 2, h[1] + 4)]
-    d.polygon([_s(p) for p in veil], fill=(190, 210, 236, int(170 * pose.fade)), outline=_a(OUTLINE, pose.fade))
-    d.ellipse((*_s((h[0] - 10, h[1] - 10)), *_s((h[0] + 10, h[1] + 10))), fill=(236, 246, 252, int(245 * pose.fade)), outline=_a(OUTLINE, pose.fade), width=int(1.2 * SUPER))
-    cap = [(h[0] - 12, h[1] - 6)] + [(h[0] - 12 + 24 * k / 8, h[1] - 9 - 5 * math.sin(math.pi * k / 8) - (1.2 if k % 2 else 0)) for k in range(9)] + [(h[0] + 12, h[1] - 6)]
-    d.polygon([_s(p) for p in cap], fill=(250, 252, 255, int(250 * pose.fade)), outline=_a(OUTLINE, pose.fade))
-    # A cold HALO round her head, and hollow shadow round the eyes.
-    _glow(layer, lambda g: g.ellipse((*_s((h[0] - 14, h[1] - 14)), *_s((h[0] + 14, h[1] + 14))), outline=_a(TEAL, 0.35 * pose.fade), width=int(2 * SUPER)), 2.5)
-    d = blending_draw(layer)
-    d.ellipse((*_s((h[0] - 5, h[1] - 2.5)), *_s((h[0] + 10.5, h[1] + 5.5))), fill=(140, 170, 210, int(110 * pose.fade)))
-    for side, ex in ((-1, h[0] - 0.5), (1, h[0] + 6.0)):
-        ey = h[1] + 1.0
-        inward = 1.0 if side < 0 else -1.0
-        open_ = 1.0 - pose.squint
-        eye = [(ex + inward * 3.0, ey + 0.8), (ex - inward * 3.2, ey - 2.2 * open_ - 0.3), (ex - inward * 2.2, ey + 1.8 * open_), (ex, ey + 2.8 * open_ + 0.2)]
-        d.polygon([_s(p) for p in eye], fill=_a(SOCKET, pose.fade))
-        g = (ex - inward * 0.3, ey + 0.6 * open_)
-        _glow(layer, lambda gg, g=g: gg.ellipse((*_s((g[0] - 2.2, g[1] - 1.6)), *_s((g[0] + 2.2, g[1] + 1.6))), fill=_a(TEAL, pose.glow * pose.fade)), 1.0)
-        d = blending_draw(layer)
-        d.ellipse((*_s((g[0] - 0.8, g[1] - 0.6)), *_s((g[0] + 0.8, g[1] + 0.6))), fill=_a(TEAL_CORE, pose.fade))
-
-
 def _key_axis(pose: Pose, hand: Point) -> Tuple[Point, Point, Point]:
     turn = math.radians(10 + pose.key_turn)
     direction = (math.cos(turn), math.sin(turn))
     bow = (hand[0] - direction[0] * 6, hand[1] - direction[1] * 6)
     tip = (hand[0] + direction[0] * 30, hand[1] + direction[1] * 30)
     return bow, tip, direction
-
-
-def draw_key(layer: Image.Image, pose: Pose, hand: Point) -> Point:
-    """The KEY: a great brass skeleton key in her hand, held forward: its bow
-    a ring round an infinity, its bit a staircase of steps (each room one
-    higher). ``key_turn`` turns it (the shift). Returns its tip."""
-    bow, tip, fwd = _key_axis(pose, hand)
-    perp = (-fwd[1], fwd[0])
-    d = blending_draw(layer)
-    for colour, w in ((_a(OUTLINE, pose.fade), 3.6), (_a(BRASS, pose.fade), 2.2)):
-        d.line([_s(bow), _s(tip)], fill=colour, width=int(w * SUPER))
-    d.ellipse((*_s((bow[0] - 6, bow[1] - 6)), *_s((bow[0] + 6, bow[1] + 6))), outline=_a(OUTLINE, pose.fade), width=int(3.4 * SUPER))
-    d.ellipse((*_s((bow[0] - 6, bow[1] - 6)), *_s((bow[0] + 6, bow[1] + 6))), outline=_a(BRASS, pose.fade), width=int(2.0 * SUPER))
-    for sx in (-1, 1):  # the infinity in the bow
-        d.ellipse((*_s((bow[0] + sx * 1.8 - 1.8, bow[1] - 1.4)), *_s((bow[0] + sx * 1.8 + 1.8, bow[1] + 1.4))), outline=_a(BRASS_DARK, pose.fade), width=int(0.7 * SUPER))
-    # The bit: a staircase of steps down from the tip.
-    steps = [tip]
-    for k in range(3):
-        a = (tip[0] - fwd[0] * (k * 3.0), tip[1] - fwd[1] * (k * 3.0))
-        steps.append((a[0] + perp[0] * (2 + k * 2.2), a[1] + perp[1] * (2 + k * 2.2)))
-        steps.append((a[0] - fwd[0] * 3.0 + perp[0] * (2 + k * 2.2), a[1] - fwd[1] * 3.0 + perp[1] * (2 + k * 2.2)))
-    steps.append((tip[0] - fwd[0] * 9, tip[1] - fwd[1] * 9))
-    d.polygon([_s(p) for p in steps], fill=_a(BRASS, pose.fade), outline=_a(OUTLINE, pose.fade))
-    d.line([_s((bow[0] + fwd[0] * 4 - perp[0] * 0.6, bow[1] + fwd[1] * 4 - perp[1] * 0.6)), _s((tip[0] - perp[0] * 0.6, tip[1] - perp[1] * 0.6))],
-           fill=_a((250, 220, 150, 255), 0.8 * pose.fade), width=int(0.6 * SUPER))
-    # As she winds up, light gathers in the key, and sparks off its bit.
-    charge = max(0.0, (pose.glow - 0.75) / 0.25)
-    if charge > 0:
-        _glow(layer, lambda g: g.line([_s(bow), _s(tip)], fill=_a(TEAL, 0.8 * charge * pose.fade), width=int(5 * SUPER)), 2.0)
-        for k in range(4):
-            a = k * 1.7 + pose.key_turn * 0.05
-            sp = (tip[0] + math.cos(a) * 5, tip[1] + math.sin(a) * 5)
-            blending_draw(layer).ellipse((*_s((sp[0] - 0.8, sp[1] - 0.8)), *_s((sp[0] + 0.8, sp[1] + 0.8))), fill=_a(TEAL_CORE, charge * pose.fade))
-    return tip
 
 
 def _wave_paths(tip: Point, phase: float):
@@ -335,46 +129,198 @@ def _wave_paths(tip: Point, phase: float):
         yield [(x - 4, y - height), (x + 3, y), (x - 4, y + height)]
 
 
-def draw_shift_wave(layer: Image.Image, tip: Point, u: float) -> None:
-    """The SHIFT WAVE: a rank of chevrons (>>>) pushing out ahead of the key,
-    each a room further on, glowing teal."""
-    if u < 0:
-        return
-    for k, pts in enumerate(_wave_paths(tip, u)):
-        a = (1.0 - u * 0.22) * (1.0 - k * 0.15)
-        _glow(layer, lambda g, pts=pts, a=a: g.line([_s(p) for p in pts], fill=_a(TEAL, a), width=int(4 * SUPER), joint="curve"), 1.6)
-        blending_draw(layer).line([_s(p) for p in pts], fill=_a(TEAL_CORE, a), width=2 * SUPER, joint="curve")
+# --- parts: units of the pose table, about the joint of the part ------------------
+
+#: Strokes of the digits on her plaques, in a box 4 wide and 6 high.
+_DIGITS = {
+    1: [(1, 1), (2.4, 0), (2.4, 6)], 2: [(0, 1), (2, 0), (4, 1.5), (0, 6), (4, 6)], 3: [(0, 0), (4, 0), (1.8, 2.6), (4, 4.2), (2, 6), (0, 5.4)],
+    4: [(3, 6), (3, 0), (0, 4), (4, 4)], 5: [(4, 0), (0.4, 0), (0, 2.6), (3, 2.4), (4, 4.2), (2, 6), (0, 5.4)], 6: [(3.4, 0), (0.4, 3), (0.4, 5), (2, 6), (3.8, 4.6), (2, 3.2), (0.4, 4.2)],
+}
+
+
+def plaque(c, number: int) -> None:
+    """Room ``number``. Each one down the chain is a little smaller."""
+    k = 1.25 - 0.09 * number
+    def at(points):
+        return [(x * k, y * k) for x, y in points]
+    shape(c, at([(-9, -6), (9, -6), (11, -3), (11, 4), (9, 7), (-9, 7), (-11, 4), (-11, -3)]), BRASS, [
+        fill(at([(-14, 3), (14, 2), (14, 9), (-14, 9)]), BRASS_DARK), ("line", at([(-9, -4.6), (9, -4.6)]), BRASS_LIGHT, 1.3)], w=1.3)
+    _line(c, at([(x - 2, y - 2.6) for x, y in _DIGITS[number]]), INK, 1.4)
+    for x in (-7.6, 7.6):
+        _disk(c, (x * k, 0.6 * k), 1.0, BRASS_DARK)
+
+
+def skirt(c, sway: float, phase: float) -> None:
+    """The bell of her dress, torn to mist at its hem, and the apron over it."""
+    def hung(points):
+        return [(x + sway * 7.0 * (max(0.0, y) / 54.0) ** 1.5, y) for x, y in points]
+    wave = [1.8 * math.sin(phase + 1.3 * k) for k in range(5)]
+    teeth = [(33, 46), (27 + wave[0], 60), (21, 50), (13 + wave[1], 63), (6, 52), (-3 + wave[2], 65), (-10, 52), (-19 + wave[3], 62), (-24, 49), (-35 + wave[4], 56), (-31, 42)]
+    shape(c, hung([(-28, 40), (28, 40), (20, 54), (-22, 54)]), "#1b1b45", w=1.0)
+    outline = smooth([(-9, -3), (-15, 6), (-25, 22), (-31, 42)], closed=False)[::-1]
+    shape(c, hung(smooth([(9, -3), (17, 8), (26, 24), (33, 46)], closed=False) + teeth[1:-1] + outline), DRESS, [
+        fill(hung([(-12, -6), (-6, 6), (-12, 30), (-14, 66), (-44, 66), (-36, 20)]), DRESS_DARK),
+        fill(hung([(14, 4), (24, 20), (31, 44), (25, 46), (18, 22)]), DRESS_LIGHT),
+        stroke(hung([(-17, 14), (-22, 34), (-22, 52)]), INK, 0.9), stroke(hung([(20, 16), (24, 34), (22, 50)]), DRESS_DARK, 1.2),
+        ("line", hung(teeth), TEAL, 1.8)])
+    shape(c, hung(smooth([(-6, -3), (10, -3), (16, 12), (20, 34), (14, 44), (4, 47), (-6, 45), (-11, 34), (-9, 12)])), LINEN, [
+        fill(hung([(-14, -4), (-3, 0), (-5, 24), (0, 50), (-16, 50)]), LINEN_SHADE), stroke(hung([(11, 4), (13, 22), (11, 40)]), LINEN_SHADE, 1.2),
+        stroke(hung([(-10, 35), (-2, 41), (8, 42), (18, 34)]), LINEN_SHADE, 1.3)], w=1.2)
+    for color, w in (("#1f8f92", 2.6), (TEAL, 1.5)):
+        _line(c, hung([(-1, 20), (6, 20)]), color, w)
+        _line(c, hung([(2.5, 16.5), (2.5, 23.5)]), color, w)
+        _line(c, hung([(9, 16.5), (11.5, 14.5), (11.5, 25)]), color, w)
+
+
+def bodice(c) -> None:
+    shape(c, smooth([(-7, -25), (7, -25), (14, -18), (12, -6), (9, 2), (-9, 2), (-12, -6), (-14, -18)]), DRESS, [
+        fill([(-18, -26), (-6, -24), (-7, -6), (-6, 4), (-18, 4)], DRESS_DARK), fill([(7, -23), (13, -17), (11, -8), (7, -12)], DRESS_LIGHT)])
+    # The bib of the apron, the high collar, and the belt with its little keys.
+    shape(c, smooth([(-3, -19), (9, -19), (9, 0), (-5, 0)]), LINEN, [fill([(-8, -20), (0, -19), (-1, 2), (-8, 2)], LINEN_SHADE)], w=1.0)
+    shape(c, smooth([(-6, -27), (7, -28), (8, -22), (1, -19), (-7, -22)]), LINEN, [fill([(-9, -28), (-2, -27), (-2, -19), (-9, -20)], LINEN_SHADE)], w=1.0)
+    shape(c, [(-10, -3), (11, -3), (11, 1.6), (-10, 1.6)], HAIR, w=1.1)
+    shape(c, [(1, -3.6), (6, -3.6), (6, 2.2), (1, 2.2)], BRASS, w=0.8)
+
+
+def chatelaine(c) -> None:
+    for color, w in ((INK, 2.6), (BRASS, 1.2)):
+        c.disk((0, 3 * Z), 3.2 * Z, (0, 0, 0, 0), color, w * Z)
+        for x in (-4, 0, 4):
+            _line(c, [(x * 0.4, 6), (x, 16)], color, w)
+            _line(c, [(x, 15), (x + 2.6, 15)], color, w)
+
+
+def head(c, squint: float) -> None:
+    """She has moved an infinite number of guests today and it shows."""
+    shape(c, smooth([(-15, -6), (-8, -9), (-6, 4), (-10, 9), (-17, 5)]), HAIR, [stroke([(-15, 2), (-11, -4), (-8, -5)], "#7c66ac", 1.3)])
+    shape(c, smooth([(-9, -8), (2, -11), (12, -8), (13.5, 0), (12, 7), (6, 13), (0, 12.5), (-7, 6)]), GHOST, [
+        fill([(-12, -10), (-3, -8), (-3, 4), (3, 14), (-12, 12)], GHOST_SHADE), fill([(5, 8), (11, 6), (8, 13), (3, 13)], GHOST_SHADE)])
+    open_ = 1.0 - squint
+    for x, side in ((2.0, -1), (9.8, 1)):
+        c.oval((x * Z, 1.0 * Z), (3.0 if side < 0 else 2.4) * Z, (0.9 + 2.6 * open_) * Z, HOLLOW, None)
+        _disk(c, (x + 0.6, 1.2), 0.9 + 0.5 * open_, TEAL)
+        _disk(c, (x + 0.6, 1.2), 0.6, TEAL_CORE)
+        _line(c, [(x + side * 3.6, -4.8), (x - side * 2.6, -1.9 - 0.8 * open_)], INK, 1.5)
+    _line(c, [(7.6, 2), (9, 5), (7.2, 5.4)], GHOST_SHADE, 1.0)
+    _line(c, [(3.6, 9.2), (6.6, 8.2), (9.6, 9.0)], INK, 1.2)
+    # The mob cap: a puff of linen, a ribbon, a frill round her brow.
+    shape(c, smooth([(-13, -8), (-15, -17), (-7, -25), (4, -26), (13, -20), (14, -9), (0, -7)]), LINEN, [
+        fill([(-18, -8), (-13, -22), (-5, -24), (-7, -12), (-4, -6)], LINEN_SHADE), stroke([(3, -24), (5, -18), (3, -11)], LINEN_SHADE, 1.2),
+        stroke([(9, -21), (10, -16), (8, -11)], LINEN_SHADE, 1.0), stroke([(-14, -10), (0, -9.5), (15, -11)], TEAL, 2.4)])
+    frill = [(-17 + k * 2.2, -5.2 + (1.6 if k % 2 else -0.8) - 1.8 * math.sin(math.pi * k / 15)) for k in range(16)]
+    shape(c, smooth([(-16, -9), (0, -11.5), (16, -10)], closed=False) + smooth(frill[::-1], closed=False), LINEN, [
+        stroke([(-17, -5), (-9, -7.4), (-4, -7.6)], LINEN_SHADE, 3.0),
+        *[("line", [(x, y), (x * 0.97, y - 3.0)], LINEN_SHADE, 0.7) for x, y in frill[::2]]], w=1.1)
+
+
+def upper_arm(c, near: bool) -> None:
+    """A puffed sleeve."""
+    base, dark, light = (DRESS, DRESS_DARK, DRESS_LIGHT) if near else (DRESS_DARK, INK, DRESS)
+    shape(c, smooth([(-6, -3), (0, -6), (7, -3), (8, 5), (5, 12), (4, 16), (-4, 16), (-6, 11), (-8, 4)]), base, [
+        fill([(-10, -4), (-3, -4), (-4, 8), (-2, 18), (-10, 18)], dark), stroke([(3, -3), (5, 4), (3, 9)], light, 2.0)], w=1.3)
+
+
+def lower_arm(c, near: bool) -> None:
+    """A thin spectral forearm, a frilled cuff, and long fingers that close."""
+    skin, dark = (GHOST, GHOST_SHADE) if near else (GHOST_SHADE, "#5b7fa4")
+    shape(c, smooth([(-3, -2), (3, -2), (2.6, 8), (3, 13), (4.6, 18), (3, 22), (-1, 23), (-4, 20), (-3.6, 14), (-2.8, 8)]), skin, [
+        fill([(-6, -2), (-0.6, -2), (-1, 12), (-1, 24), (-7, 24)], dark)], w=1.2)
+    for x in (-2.0, 0.6, 3.0):
+        _line(c, [(x, 17), (x + 0.8, 22)], INK, 0.7)
+    for x in (-3.4, 0, 3.4):
+        _disk(c, (x, 0.5), 2.4, LINEN if near else LINEN_SHADE, INK, 0.8)
+
+
+def key(c, charge: float) -> None:
+    """The master key, along +x from her fist. It lights up as she winds it."""
+    if charge > 0:
+        _line(c, [(-8, 0), (32, 0)], TEAL + f"{int(210 * charge):02x}", 11)
+        soften(c, 3.2 * Z)
+    for color, w in ((INK, 5.4), (BRASS, 3.0)):
+        c.disk((-12 * Z, 0), 7.6 * Z, (0, 0, 0, 0), color, w * Z)
+        for x in (-14.6, -9.4):
+            c.disk((x * Z, 0), 2.3 * Z, (0, 0, 0, 0), color, (w - 1.6) * 0.7 * Z)
+    shape(c, [(-5, -2.2), (30, -2.2), (30, 2.0), (28, 2.0), (28, 6), (25, 6), (25, 9), (21.5, 9), (21.5, 12), (17, 12), (17, 2.0), (-5, 2.0)], BRASS, [
+        ("line", [(-5, -1.1), (30, -1.1)], BRASS_LIGHT, 1.2), fill([(16, 6), (29, 5), (29, 13), (16, 13)], BRASS_DARK)], w=1.2)
+    for x in (-3.5, 0.5):
+        shape(c, [(x - 1.2, -3.6), (x + 1.2, -3.6), (x + 1.2, 3.4), (x - 1.2, 3.4)], BRASS_LIGHT, w=0.9)
+
+
+def chevron(c, points, strength: float) -> None:
+    alpha = f"{int(255 * strength):02x}"
+    _line(c, points, TEAL + alpha, 4.0)
+    soften(c, 1.8 * Z)
+    _line(c, points, "#1f8f92" + alpha, 2.8)
+    _line(c, points, TEAL + alpha, 2.0)
+    _line(c, points, TEAL_CORE + alpha, 0.9)
+
+
+def aura(c) -> None:
+    c.oval((0, 0), 34 * Z, 56 * Z, TEAL + "34", None)
+    soften(c, 9.0 * Z)
+
+
+def plus(c) -> None:
+    for color, w in (("#1f8f92", 2.0), (TEAL_CORE, 1.0)):
+        _line(c, [(-2.4, 0), (2.4, 0)], color, w)
+        _line(c, [(0, -2.4), (0, 2.4)], color, w)
 
 
 # --- assembly ---------------------------------------------------------------------
 
 
 def draw_operator(pose: Pose, phase: float) -> Image.Image:
-    img = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
-    c = pose.centre
-    # Her AURA.
-    _glow(img, lambda g: g.ellipse((*_s((c[0] - 34, c[1] - 50)), *_s((c[0] + 34, c[1] + 60))), fill=_a(TEAL, 0.18 * pose.fade)), 10.0)
-    draw_plaque_trail(img, pose, phase)
+    c = PartScene(sys.modules[__name__], subpixel=True)
+    cx, cy = pose.centre
+    lean = math.radians(pose.lean)
+
+    def put(name: str, at: Point, degrees: float, paint, *args) -> None:
+        with c.part(name, at=_frame(at), degrees=degrees, key=(name, *args)):
+            paint(c, *args)
+
+    def arm(near: bool) -> Point:
+        side = "near" if near else "far"
+        shoulder, elbow, hand = _arm_points(pose, near)
+        upper, lower = pose.near_arm if near else pose.far_arm
+        put(f"{side}_forearm", elbow, -(upper + lower), lower_arm, near)
+        put(f"{side}_sleeve", shoulder, -upper, upper_arm, near)
+        return hand
+
     if pose.fade > 0.02:
-        draw_arm(img, pose, near=False)
-        draw_dress(img, pose, phase)
-        draw_head(img, pose)
-        hand = draw_arm(img, pose, near=True)
-        tip = draw_key(img, pose, hand)
-        draw_shift_wave(img, tip, pose.wave)
-    # Motes: in death, "+1"s drifting up.
-    rng = np.random.default_rng(3)
-    d = blending_draw(img)
-    for _ in range(10 + int(14 * pose.scatter)):
-        x, y, ph = c[0] - 40 + rng.random() * 80, c[1] - 20 + rng.random() * 110, rng.random()
-        yy = y - ((phase / math.tau + ph) % 1.0) * 16 - pose.scatter * 16
-        a = 0.6 * (0.4 + 0.6 * pose.fade) if pose.scatter <= 0 else 0.8 * (1 - pose.scatter * 0.7)
-        if pose.scatter > 0:
-            d.line([_s((x - 1.5, yy)), _s((x + 1.5, yy))], fill=_a(TEAL_CORE, a), width=int(0.6 * SUPER))
-            d.line([_s((x, yy - 1.5)), _s((x, yy + 1.5))], fill=_a(TEAL_CORE, a), width=int(0.6 * SUPER))
-        else:
-            d.ellipse((*_s((x - 0.8, yy - 0.8)), *_s((x + 0.8, yy + 0.8))), fill=_a(TEAL_CORE, a))
-    return img
+        put("aura", (cx, cy + 6), 0.0, aura)
+        # The chain: each plaque hangs from the one above and swings after it.
+        x, y = cx - 6.0 + pose.sway * 6.0, cy + 60.0
+        for number in range(1, 7):
+            swing = 0.30 * math.sin(phase - number * 0.75) - 0.16 + 0.22 * pose.sway
+            px, py = x, y
+            if pose.scatter > 0:
+                px += pose.scatter * 26 * math.sin(number * 2.1)
+                py -= pose.scatter * (14 + 13 * number)
+            put(f"plaque_{number}", (px, py), math.degrees(swing) + 80 * pose.scatter * math.sin(number * 1.7), plaque, number)
+            gap = 19.0 - 0.9 * number
+            x, y = x + math.sin(swing) * gap, y + math.cos(swing) * gap
+        waist = (cx + 4 * math.sin(lean), cy - 4)
+        hand = _arm_points(pose, True)[2]
+        arm(False)
+        put("skirt", waist, pose.lean * 0.25, skirt, _near(pose.sway, 0.2), round(phase / math.tau * 8) % 8 * math.tau / 8)
+        put("chatelaine", (waist[0] - 9, waist[1]), -8 * pose.sway + 6 * math.sin(phase * 2), chatelaine)
+        put("bodice", waist, pose.lean, bodice)
+        put("head", (cx + 24 * math.sin(lean) + 1, cy - 38), pose.lean * 0.35, head, _near(pose.squint, 0.1))
+        _bow, tip, way = _key_axis(pose, hand)
+        put("key", hand, math.degrees(math.atan2(way[1], way[0])), key, _near(max(0.0, (pose.glow - 0.75) / 0.25), 0.25))
+        arm(True)
+        if pose.wave >= 0.0:
+            for k, points in enumerate(_wave_paths(tip, pose.wave)):
+                at = points[1]
+                put(f"shift_{k}", at, 0.0, chevron, tuple((round(x - at[0], 2), round(y - at[1], 2)) for x, y in points),
+                    _near((1.0 - pose.wave * 0.22) * (1.0 - k * 0.13), 0.05))
+    if pose.scatter > 0:
+        fade = _near(pose.fade, 0.125)
+        c.ops = [replace(d, image=faded(d.image, fade), raster_key=(d.raster_key, fade)) for d in c.ops] if fade < 1.0 else c.ops
+        for k in range(12):
+            rise = pose.scatter * (24 + (k * 13) % 34)
+            put(f"plus_{k}", (cx - 34 + (k * 29) % 70, cy + 74 - (k * 37) % 90 - rise), 0.0, plus)
+    return c.finish()
 
 
 def _pose_for(animation: str, i: int, n: int) -> Tuple[Pose, float]:
@@ -410,9 +356,8 @@ def _pose_for(animation: str, i: int, n: int) -> Tuple[Pose, float]:
     raise ValueError(f"{TARGET_NAME}: no row {animation!r}")
 
 
-def _render_frame(animation: str, frame_index: int, nframes: int) -> Image.Image:
-    pose, phase = _pose_for(animation, frame_index, nframes)
-    return draw_operator(pose, phase).resize(FRAME_SIZE, Image.Resampling.LANCZOS)
+def render_frame(animation: str, frame_index: int, nframes: int) -> Image.Image:
+    return draw_operator(*_pose_for(animation, frame_index, nframes))
 
 
 ACTOR_METADATA = {
@@ -446,27 +391,26 @@ def _wave_hitbox():
                 (first[0][0] - 3, first[0][1] - 4), (last[1][0] + 3, last[0][1] - 4),
                 (last[1][0] + 3, last[2][1] + 4), (first[2][0] - 3, first[2][1] + 4),
             ]
-        frames.append({"poly": polygon})
+        frames.append({"poly": [_frame(p) for p in polygon]})
     xs, ys = zip(*(point for frame in frames for point in frame["poly"]))
     return {"frames": frames, "poly": [(min(xs), min(ys)), (max(xs), min(ys)),
                                        (max(xs), max(ys)), (min(xs), max(ys))]}
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
+def render(out_dir: str | Path, **_opts) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    transform: dict = {}
+    tweens = ("idle", "walk")
     outputs = build_sheet(
-        target=TARGET_NAME,
-        rows=ROWS,
-        render_fn=_render_frame,
-        out_dir=out_dir,
-        frame_size=opts.get("frame_size", FRAME_SIZE),
-        auto_crop=False,
-        actor_metadata=ACTOR_METADATA,
-        animation_key_map={name: name for name, _frames, _duration in ROWS},
-        attack_hitboxes={"attack_side": _wave_hitbox()},
+        target=TARGET_NAME, rows=ROWS, render_fn=render_frame, out_dir=out_dir, frame_size=FRAME_SIZE, auto_crop=False,
+        actor_metadata=ACTOR_METADATA, body_metrics_fn=lambda w, h: body_metrics_for_box(BODY_BOX, w, h), pose_bodies="authored",
+        animation_key_map={name: name for name, _frames, _duration in ROWS}, attack_hitboxes={"attack_side": _wave_hitbox()},
+        parts=True, frame_transform_out=transform, tween_rows=tweens,
     )
-    return [outputs[k] for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")]
+    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, transform, out_dir, tween_rows=tweens)
+    return [Path(outputs[k]) for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
+            if outputs.get(k)] + list(parts.values())
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}

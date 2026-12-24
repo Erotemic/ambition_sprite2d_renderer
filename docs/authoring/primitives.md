@@ -193,6 +193,12 @@ Publish reusable furnishings as separate props. Give each movable object
 its own source and place it with a room entity. The Wet Whistle piano uses
 this placement.
 
+Use `authoring.part_ink.shape` in a `PartScene` part for a cel-shaded
+shape. It fills an outline, keeps the shade and light marks inside it,
+and inks the edge last. Make the marks with `fill` and `stroke`. Give
+`unit` to draw in the units of the figure. Use `soften` for a glow. The
+Decomposing Specter and the Spectral Perturbation use these.
+
 Use `core.curves.catmull_rom_path` for a spline through its knots. Set
 `steps` for each segment. Set `closed=False` to keep the ends open.
 Use `authoring.common_draw.OutlinedPen` for Pillow ellipses, outlined

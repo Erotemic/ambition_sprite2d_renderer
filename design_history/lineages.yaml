@@ -1514,12 +1514,16 @@ lineages:
   fia:
     character_id: npc_fia
     ids: [fia]
-    paths: ['characters/fia/', 'characters/fia\.py', 'overlays/fia(_touched|_void)?\.overlay\.svg', 'scripts/draw_fia_overlays\.py']
+    paths: ['characters/fia/', 'characters/fia\.py', 'overlays/fia(_touched|_void|_descent_void)?\.overlay\.svg', '_fia_head(_art)?\.py', 'scripts/draw_fia_overlays\.py']
     summary: "mechanic under Oiler; normal, Void-touched, and Void-embraced looks on one chargen body"
     forms:
       touched: [fia_touched]
       void: [fia_void]
-    eras: []
+    eras:
+      - commit: "fb5aa56b"
+        label: "Generated clothes under an authored head"
+        note: "The last look before the 2026-12-24 sprite pass, which Jon asked to keep as the before image."
+        review: "The coat has a round neck and no collar, the skirt is a narrow striped tube, the boots are wedges, and the ponytail is a few thin blades."
 
   # ---- every character with art has a lineage (2026-10-25) ----
   # `eras: []` until a survey shows the looks.

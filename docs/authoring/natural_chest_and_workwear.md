@@ -32,9 +32,11 @@ projected seams and topstitching, a front patch pocket, and a rear yoke. If a
 belt is present, it is drawn around the outer garment and attached to the torso.
 The workwear cut does not change the sleeve or skirt articulation scheme.
 
-Fia's additional tool pouch is drawn at an anatomical surface angle on the
-belt, with visibility evaluated per camera. It is not duplicated on her other
-side. The bespoke coat panels reuse the same shell's waist dimensions.
+Fia's coat, collar, belt, sleeve rolls and boots are hand-placed art for each
+view in `scripts/draw_fia_overlays.py` (`COAT`, `COLLAR`, `SKIRT`). They replace
+the generated clothes on the same parts and bones. The generated shoe still
+gives the sole line, so the planted-foot poses keep their contact. In the
+touched form the void has her left hand only (`left_side`).
 
 ## Regeneration
 

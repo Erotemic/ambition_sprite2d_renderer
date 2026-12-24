@@ -1,9 +1,8 @@
 # Fia touched by the void: its first traces (the "Touched" stage of
 # assets/concept_art/character-concepts/Fia/Fia's Void Embrace Progression.png).
-# The same body and clothes as fia.chargen.yaml; her gloves and hands gone
-# black, and her overlay (data/overlays/fia_touched.overlay.svg, drawn by
-# scripts/draw_fia_overlays.py) adds the white streak in her hair, the black
-# creeping up her forearms. The target is
+# The same body and clothes as fia.chargen.yaml; her target paints
+# her left hand black, and her overlay (data/overlays/fia_touched.overlay.svg,
+# drawn by scripts/draw_fia_overlays.py) adds the black cracking up that forearm. Her head art has the white forelock. The target is
 # targets/characters/fia.py.
 schema: ambition-chargen-v1
 name: Fia (touched)
@@ -54,22 +53,22 @@ outfit:
   top_fit: regular
   sleeves: rolled
   neckline: collar
-  top_color: '#d7d1b8'
+  top_color: '#ecdcb6'
   tucked: true
   outer: coat
   outer_cut: workwear
   outer_length: knee
-  outer_color: '#ac8e62'
+  outer_color: '#bb8c4f'
   outer_open: true
   outer_flare: 0.22
   bottom: trousers
-  bottom_color: '#3d4140'
+  bottom_color: '#45444a'
   shoes: boots
   shoe_style: chunky
   fit: baggy
-  gloves: full
-  glove_color: '#232327'
-  shoe_color: '#4a382d'
+  gloves: fingerless
+  glove_color: '#3a2a22'
+  shoe_color: '#64412e'
   hat: none
   accessories: [belt]
   accent_color: '#a8322d'

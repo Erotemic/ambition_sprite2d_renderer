@@ -125,7 +125,7 @@ def _bubble(c: Effect, center: Point, r: float, m: SodaMaterial, opacity: float)
 def _froth(c: Effect, lobes: list[Billow], m: SodaMaterial, time: float, opacity: float) -> None:
     """Connected froth shaded as bubbly liquid, not an emissive smoke cloud."""
     c.cloud(lobes,(m.deep,m.body,m.light,m.foam,m.foam),phase=time*5.5,
-            detail=.72,opacity=opacity,threshold=.14,softness=.07)
+            detail=.72,opacity=opacity,threshold=.14,softness=.07,texture=0.)
     # Small trapped cells make the foam read as carbonation even at rest.
     for i,b in enumerate(lobes):
         r = min(b.rx,b.ry)
@@ -289,7 +289,7 @@ def paint_soda_geyser(c: Effect, p: float, origin: Point, *, material: SodaMater
             centerline.append(pt); widths.append(r)
             lobes.append(Billow(pt,r,r*.72,.88))
         c.cloud(lobes,(m.deep,m.body,m.rim,m.rim,m.light),phase=time*9.,detail=.80,
-                opacity=strength*.99,threshold=.18,softness=.07,ground=oy+1)
+                opacity=strength*.99,threshold=.18,softness=.07,ground=oy+1,texture=0.)
         # Wet specular folds inside the main column. These share its
         # centerline and stay within the silhouette, rather than tracing
         # separate tubes all the way from the nozzle to the crown.

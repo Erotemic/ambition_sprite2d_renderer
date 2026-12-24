@@ -38,19 +38,19 @@ def test_all_views_and_looks():
 def test_svg_only_exports(tmp_path):
     svg, png = art.write_outputs(tmp_path)
     assert png is None
-    assert len(list(tmp_path.glob('*.svg'))) == 27
+    assert len(list(tmp_path.glob('*.svg'))) == 3 + len(art.LOOKS) * len(art.VIEWS)
     assert len(list(tmp_path.glob('*.png'))) == 0
     for path in tmp_path.glob('*.svg'):
         ET.parse(path)
     assert svg.read_text() == art.sheet()
 
 
-def test_palettes_and_asymmetric_lock():
+def test_the_forelock_is_seen_from_both_sides():
     assert art.TOUCHED.lock != art.TOUCHED.hair
     assert art.VOID.skin != art.VOID.hair
-    assert art.VOID.lock == art.VOID.hair
+    assert art.VOID.lock != art.VOID.hair
     assert art.TOUCHED.lock in art.draw_head('touched', 'side')
-    assert art.TOUCHED.lock not in art.draw_head('touched', 'side_left')
+    assert art.TOUCHED.lock in art.draw_head('touched', 'side_left')
     assert art.TOUCHED.lock in art.draw_head('touched', 'front_3q_left')
 
 

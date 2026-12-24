@@ -6,7 +6,7 @@ the target is ``targets/characters/fia.py``).
 
 The SVG files are generated: edit the shapes here and run it again::
 
-    python scripts/draw_fia_overlays.py            # all three looks
+    python scripts/draw_fia_overlays.py            # every look
     python scripts/draw_fia_overlays.py fia_void   # one
 
 Every shape is in a group's own units: its anchor joint (the neck for the head,
@@ -125,10 +125,11 @@ from ambition_sprite2d_renderer.chargen.drawkit import make_ctx  # noqa: E402
 from ambition_sprite2d_renderer.chargen.garment import outer_shell  # noqa: E402
 from ambition_sprite2d_renderer.chargen.wear import skirt_loft  # noqa: E402
 from ambition_sprite2d_renderer.chargen.geometry import VIEWS as CAMERAS, View, _front_arc, hull, lerp as scalar_lerp  # noqa: E402
-from ambition_sprite2d_renderer.chargen.overlay import MEASURES, OVERLAYS  # noqa: E402
+from ambition_sprite2d_renderer.chargen.overlay import MEASURES, OVERLAYS, parse_d  # noqa: E402
 from ambition_sprite2d_renderer.chargen.rig import CELL_H, CELL_W, GROUND, UNIT, draw_views, mirrored_views  # noqa: E402
 from ambition_sprite2d_renderer.chargen.spec import complete  # noqa: E402
 from ambition_sprite2d_renderer.chargen.svgout import Canvas  # noqa: E402
+from ambition_sprite2d_renderer.targets.characters._fia_head import left_side  # noqa: E402
 
 DATA = Path(__file__).resolve().parents[1] / "ambition_sprite2d_renderer" / "data" / "characters" / "fia"
 
@@ -138,8 +139,9 @@ LOOKS = {
         band="#a8322d", band_dark="#741d1a", band_light="#cf5b50", freckle="#a35d3d",
         cuff="#8c6c44", cuff_dark="#5e4428", leather="#4a3123", leather_dark="#2e1d14", leather_light="#6e4c35", brass="#c99a45",
         steel="#9aa0a6", steel_dark="#5d6268", steel_light="#d6dade", lining="#8e2a28",
-        outer="#ac8e62", outer_dark="#8b7148", outer_light="#c1a372", seam="#715a37",
-        shirt="#d7d1b8", shirt_dark="#bcb49e", shirt_light="#f2ecdb",
+        outer="#bb8c4f", outer_dark="#94693a", outer_light="#d3a768", seam="#6d4b28", coat_lining="#5d4028",
+        skin="#d9a17b", shirt="#ecdcb6", shirt_dark="#cbb78c", shirt_light="#f8efd6",
+        boot="#64412e", boot_dark="#472c1f", boot_light="#825941", sole="#2b1b14",
         # Her own hair has no white in it: the streak is the void's first mark.
         streaked=False,
     ),
@@ -159,147 +161,365 @@ def outline_ink(c) -> str:
 
 # ---- the body: belt over the coat, pouch, rolled sleeves, wrist cuffs -------------------------------
 
-#: Per view: the belt's span across the coat (x0, x1, rel. the waist) and where its
-#: buckle is (None: not seen), and the side of the hip the pouch hangs on.
-BELT = {"front": (-45, 45, 0), "front_3q": (-33, 47, 18), "side": (-31, 29, 25), "back_3q": (-33, 47, None), "back": (-45, 45, None)}
-POUCH_X = {"front": -12, "front_3q": -6, "side": 2, "back_3q": 2, "back": 10}
+#: The collar stands in front of the neck and under the head and hair; its far
+#: side is behind the neck.
+COLLAR_Z = 34.6
+COLLAR_BACK_Z = 25.9
+
+
+def turned(points, degrees):
+    """``points`` turned about the anchor, so a cuff sits square on its limb."""
+    k, n = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return [(p[0] * k - p[1] * n, p[0] * n + p[1] * k, *p[2:]) for p in points]
+
+
+def _ginked(d, fill, c, w=W):
+    return inked(d, fill, outline_ink(c), w)
+
+
+def line(points, color, width=FINE, opacity=1.0):
+    return el(path(points, closed=False), "none", color, width, opacity)
+
+
+#: The belt across the coat, per view: left end, right end, and the buckle (None: not seen).
+BELT = {"front": (-39, 39, 0), "front_3q": (-37, 37, 22), "side": (-31, 30, None), "back_3q": (-37, 37, None), "back": (-39, 39, None)}
+POUCH_X = {"front": -30, "front_3q": -24, "side": -8, "back_3q": 26, "back": 30}
 
 
 def belt(c, view):
     x0, x1, buckle = BELT[view]
-    sag = 2.5 if view in ("front", "front_3q") else (-1.5 if view.startswith("back") else 0.0)
-    mid = buckle if buckle is not None else (x0 + x1) / 2
-    spine = [(x0, 21), (mid, 22 + sag), (x1, 21)]
-    out = inked(path(band(spine, 7.5), closed=True), c["leather"], c["ink"], W * 0.7)
-    out.append(el(path([(x0 + 2, 18.6), (mid, 19.6 + sag), (x1 - 2, 18.6)], closed=False), "none", c["leather_light"], 1.0))
-    for k in range(5):
-        x = x0 + (x1 - x0) * (k + 0.5) / 5
-        if buckle is None or abs(x - buckle) > 8:
-            out.append(el(ellipse(x, 21.5 + sag * (1 - abs(x - mid) / max(1, (x1 - x0) / 2)), 0.9, 0.9), c["brass"]))
+    sag = {"front": 2.0, "front_3q": 2.5, "side": 1.0, "back_3q": -1.5, "back": -1.5}[view]
+    mid = (x0 + x1) / 2
+    top, bottom = [(x0, 15), (mid, 15 + sag), (x1, 15)], [(x1, 27), (mid, 27 + sag), (x0, 27)]
+    def corners(run):
+        return [(*run[0], "c"), run[1], (*run[2], "c")]
+    out = _ginked(path(corners(top) + corners(bottom)), c["leather"], c)
+    out.append(line([(x0 + 2, 17.6), (mid, 17.6 + sag), (x1 - 2, 17.6)], c["leather_light"], 1.8))
     if buckle is not None:
-        out += inked(rect(buckle, 22 + sag, 9, 9.5), c["brass"], c["ink"], 1.4)
-        out.append(el(rect(buckle, 22 + sag, 4.6, 5.2), c["leather_dark"]))
-        out.append(el(path([(buckle - 1.5, 19.5 + sag), (buckle - 1.5, 24.5 + sag)], closed=False), "none", c["steel_light"], 1.0))
+        y = 21.2 + sag * (1 - ((buckle - mid) / (x1 - mid)) ** 2)
+        wide = 8.5 if view == "front" else 7.5
+        out += _ginked(rect(buckle, y, wide * 2, 15), c["brass"], c, 2.2)
+        out += _ginked(rect(buckle, y, wide * 2 - 7, 7.5), c["leather_dark"], c, 1.2)
+        out.append(line([(buckle - 1, y), (buckle + wide - 2, y)], c["brass"], 2.0))
     return out
 
 
-def pouch(c, view, at=(0.0, 0.0)):
-    """Draw the tool pouch at the near hip, relative to the group's anchor."""
-    x = POUCH_X[view] + at[0]
-    top = -24 + at[1]
-    # tools out of the top: a screwdriver and a pencil
-    out = inked(rect(x - 3, top - 4, 2.6, 9, -8), c["band"], c["ink"], 1.1)
-    out += inked(rect(x + 3, top - 3, 2.2, 8, 6), c["brass"], c["ink"], 1.1)
-    body = path([(x - 8, top, "c"), (x + 8, top, "c"), (x + 8.5, top + 17), (x + 6, top + 20, "c"), (x - 6, top + 20, "c"), (x - 8.5, top + 17)])
-    out += inked(body, c["leather_light"], c["ink"], W * 0.6)
-    flap = path([(x - 8.6, top - 1, "c"), (x + 8.6, top - 1, "c"), (x + 8, top + 8), (x, top + 10), (x - 8, top + 8)])
-    out += inked(flap, c["leather"], c["ink"], 1.3)
-    out.append(el(ellipse(x, top + 7.5, 1.3, 1.3), c["brass"]))
-    out.append(el(path([(x - 6, top + 16), (x + 6, top + 16)], closed=False), "none", c["leather"], 0.9))
+def pouch(c, view):
+    """The tool pouch on the belt at her near hip."""
+    x, half = POUCH_X[view], 9.5
+    body = path([(x - half, 19, "c"), (x + half, 19, "c"), (x + half + .5, 38), (x + half - 3, 42), (x - half + 3, 42), (x - half - .5, 38)])
+    flap = path([(x - half - 1, 17, "c"), (x + half + 1, 17, "c"), (x + half, 28), (x, 31), (x - half, 28)])
+    out = _ginked(body, c["leather"], c, 2.4) + _ginked(flap, c["leather_light"], c, 2.0)
+    out.append(el(ellipse(x, 27, 1.7, 1.7), c["brass"]))
     return out
 
 
+#: The coat above the belt, per view, in waist units. ``panels``: the cloth, as
+#: closed contours, far to near. ``shade`` / ``light``: cel planes inside it.
+#: ``lapels``: turned facings with their notch. ``seams``: sewn lines.
+COAT = {
+    "front": dict(
+        panels=[[(-17, -92, "c"), (-31, -84), (-43, -70), (-44, -54), (-40, -28), (-37, 0), (-39, 25, "c"), (-13, 26, "c"), (-12, -10), (-11, -50), (-10, -80)],
+                [(17, -92, "c"), (31, -84), (43, -70), (44, -54), (40, -28), (37, 0), (39, 25, "c"), (13, 26, "c"), (12, -10), (11, -50), (10, -80)]],
+        shade=[[(-44, -56), (-34, -40), (-30, -12), (-31, 25, "c"), (-39, 25, "c"), (-37, 0)],
+               [(-13, 2), (-23, 6), (-30, 14), (-20, 11), (-13, 12)],
+               [(44, -56), (31, -44), (25, -20), (25, 25, "c"), (39, 25, "c"), (37, 0)],
+               [(-13, -32), (-22, -30), (-31, -37), (-23, -23), (-13, -23)], [(13, -32), (22, -30), (31, -37), (23, -23), (13, -23)]],
+        light=[],
+        lapels=[[(-13, -91, "c"), (-28, -73, "c"), (-22, -69, "c"), (-29, -62, "c"), (-12, -28, "c"), (-9, -60)],
+                [(13, -91, "c"), (28, -73, "c"), (22, -69, "c"), (29, -62, "c"), (12, -28, "c"), (9, -60)]],
+        seams=[]),
+    "front_3q": dict(
+        panels=[[(15, -89, "c"), (28, -82), (37, -70), (38, -56), (42, -38), (40, -18), (36, 4), (37, 25, "c"), (31, 26, "c"), (31, 0), (34, -30), (27, -62)],
+                [(-20, -92, "c"), (-30, -82), (-38, -68), (-40, -52), (-37, -24), (-35, 0), (-38, 25, "c"), (13, 27, "c"), (13, 0), (16, -30), (9, -60), (-1, -86)]],
+        shade=[[(-40, -54), (-29, -42), (-22, -14), (-24, 25, "c"), (-38, 25, "c"), (-35, 0)],
+               [(15, -27), (2, -21), (-12, -29), (-1, -11), (14, -12)],
+               [(13, 6), (0, 9), (-10, 17), (2, 14), (13, 14)]],
+        light=[],
+        lapels=[[(17, -88, "c"), (31, -70, "c"), (28, -66, "c"), (35, -60, "c"), (35, -30, "c"), (28, -62)],
+                [(-3, -89, "c"), (-15, -69, "c"), (-8, -65, "c"), (-13, -57, "c"), (15, -24, "c"), (9, -60)]],
+        seams=[]),
+    "side": dict(
+        panels=[[(-22, -92, "c"), (-28, -72), (-30, -46), (-29, -18), (-29, 6), (-31, 25, "c"), (30, 26, "c"), (30, 4), (35, -20), (37, -40), (30, -62), (17, -84), (6, -92, "c")]],
+        shade=[[(-30, -48), (-18, -38), (-12, -10), (-15, 25, "c"), (-31, 25, "c"), (-29, 4)],
+               [(35, -24), (22, -18), (10, -24), (20, -6), (31, -2)]],
+        light=[],
+        lapels=[[(13, -87, "c"), (9, -70, "c"), (16, -68, "c"), (15, -59, "c"), (36, -31, "c"), (30, -62), (20, -81)]],
+        seams=[[(28, -10), (25, 24)]]),
+    "back_3q": dict(
+        panels=[[(-20, -92, "c"), (-33, -82), (-40, -66), (-39, -48), (-37, -20), (-35, 4), (-38, 25, "c"), (38, 25, "c"), (36, 4), (39, -18), (41, -42), (38, -66), (27, -84), (16, -92, "c")]],
+        shade=[[(-40, -58), (-28, -44), (-24, -12), (-27, 25, "c"), (-38, 25, "c"), (-35, 4)],
+               [(-6, 8), (6, 4), (18, 8), (8, 14), (-4, 25), (-10, 25)]],
+        light=[],
+        lapels=[],
+        seams=[[(-39, -59), (0, -53), (39, -58)], [(1, -53), (3, -20), (1, 15)]]),
+    "back": dict(
+        panels=[[(-18, -92, "c"), (-33, -84), (-43, -70), (-44, -54), (-41, -26), (-37, 2), (-39, 25, "c"), (39, 25, "c"), (37, 2), (41, -26), (44, -54), (43, -70), (33, -84), (18, -92, "c")]],
+        shade=[[(-44, -56), (-32, -42), (-27, -12), (-29, 25, "c"), (-39, 25, "c"), (-37, 2)],
+               [(-14, 7), (0, 3), (14, 7), (6, 14), (0, 25), (-6, 14)]],
+        light=[],
+        lapels=[],
+        seams=[[(-43, -59), (0, -53), (43, -59)], [(0, -53), (0, 15)]]),
+}
 
 
-def _ginked(d, fill, c, w):
-    return inked(d, fill, outline_ink(c), w)
-
-
-def _coat_lapels_front(c):
-    left = path([(-11, -75, "c"), (-1, -63), (-7, -36), (-17, -46)])
-    right = path([(11, -75, "c"), (1, -63), (7, -36), (17, -46)])
-    out = _ginked(left, c["outer_light"], c, W * 0.5) + _ginked(right, c["outer_light"], c, W * 0.5)
-    out += _ginked(poly([(-8, -76), (-1, -69), (-7, -58), (-14, -65)]), c["shirt"], c, 1.0)
-    out += _ginked(poly([(8, -76), (1, -69), (7, -58), (14, -65)]), c["shirt"], c, 1.0)
+def coat_body(c, view):
+    art = COAT[view]
+    out = []
+    for contour in art["panels"]:
+        out += _ginked(path(contour), c["outer"], c)
+    out += [el(path(p), c["outer_dark"]) for p in art["shade"]]
+    # The coat's own outline again, over the shade that meets it.
+    out += [el(path(p), "none", outline_ink(c), W * .55) for p in art["panels"]]
+    out += [line(p, c["seam"], 1.8) for p in art["seams"]]
+    for lapel in art["lapels"]:
+        out += _ginked(path(lapel, tension=.35), c["outer_light"], c, 2.4)
     return out
 
 
-def workwear_front(c):
-    body = path([(-40, 22), (-40, -54), (-34, -71), (-18, -77), (18, -77), (34, -71), (40, -54), (40, 22), (22, 25), (-22, 25)])
-    out = _ginked(body, c["outer"], c, W)
-    out += _coat_lapels_front(c)
-    out.append(el(path([(-28, -73), (-24, -38), (-24, 18)], closed=False), "none", c["outer_light"], 1.2))
-    out.append(el(path([(28, -73), (24, -38), (24, 18)], closed=False), "none", c["outer_light"], 1.2))
-    out.append(el(path([(-10, -73), (-8, -48), (-8, 19)], closed=False), "none", c["seam"], 1.7))
-    out.append(el(path([(10, -73), (8, -48), (8, 19)], closed=False), "none", c["seam"], 1.7))
-    out.append(el(path([(-15, -15), (-22, -15), (-24, -4), (-14, -4)], closed=False), "none", c["outer_dark"], 1.0))
-    out.append(el(path([(15, -15), (22, -15), (24, -4), (14, -4)], closed=False), "none", c["outer_dark"], 1.0))
+#: The stand collar: the wings in front of the neck, and the band behind it.
+COLLAR = {
+    "front": ([[(-17, -106, "c"), (-27, -91, "c"), (-23, -78, "c"), (-9, -86, "c"), (-13, -96)],
+               [(17, -106, "c"), (27, -91, "c"), (23, -78, "c"), (9, -86, "c"), (13, -96)]],
+              [(-17, -106, "c"), (0, -109), (17, -106, "c"), (20, -86, "c"), (-20, -86, "c")]),
+    "front_3q": ([[(14, -105, "c"), (24, -89, "c"), (29, -75, "c"), (17, -84, "c"), (12, -95)],
+                  [(-24, -108, "c"), (-29, -90, "c"), (-14, -75, "c"), (-1, -85, "c"), (-9, -95)]],
+                 [(-24, -108, "c"), (-6, -109), (14, -105, "c"), (18, -86, "c"), (-24, -88, "c")]),
+    "side": ([[(-21, -104, "c"), (-25, -97), (-27, -89, "c"), (-8, -85), (8, -75, "c"), (17, -85, "c"), (12, -97, "c"), (-4, -100)]],
+             [(-21, -104, "c"), (-8, -107), (12, -98, "c"), (10, -88, "c"), (-22, -88, "c")]),
+    "back_3q": ([[(-18, -99, "c"), (-25, -93), (-33, -85, "c"), (-20, -84), (-3, -87), (14, -83), (27, -83, "c"), (21, -93), (14, -101, "c"), (-3, -97)]],
+                [(-18, -99, "c"), (-3, -104), (14, -101, "c"), (13, -90, "c"), (-17, -90, "c")]),
+    "back": ([[(-16, -100, "c"), (-23, -94), (-32, -86, "c"), (-18, -84), (0, -87.5), (18, -84), (32, -86, "c"), (23, -94), (16, -100, "c"), (0, -96.5)]],
+             [(-16, -100, "c"), (0, -104), (16, -100, "c"), (15, -90, "c"), (-15, -90, "c")]),
+}
+
+#: Her shirt at the throat, open one button: the bare V, and the two points of
+#: the shirt collar.
+THROAT = {
+    "front": ([(-10, -92, "c"), (0, -96), (10, -92, "c"), (0, -70, "c")],
+              [[(-11, -96, "c"), (-13, -84, "c"), (-7, -74, "c"), (0, -70, "c"), (-5, -84)],
+               [(11, -96, "c"), (13, -84, "c"), (7, -74, "c"), (0, -70, "c"), (5, -84)]]),
+    "front_3q": ([(-6, -92, "c"), (4, -96), (15, -92, "c"), (12, -70, "c")],
+                 [[(16, -95, "c"), (21, -84, "c"), (18, -75, "c"), (12, -70, "c"), (12, -84)],
+                  [(-7, -95, "c"), (-4, -82, "c"), (3, -73, "c"), (12, -70, "c"), (3, -84)]]),
+}
+
+
+def collar_front(c, view):
+    out = []
+    if view in THROAT:
+        bare, points = THROAT[view]
+        out.append(el(path(bare), c["skin"]))
+        for point in points:
+            out += _ginked(path(point, tension=.35), c["shirt_light"], c, 1.8)
+    for i, wing in enumerate(COLLAR[view][0]):
+        far = view == "front_3q" and i == 0
+        out += _ginked(path(wing, tension=.35), c["outer"] if far else c["outer_light"], c, 2.6)
     return out
 
 
-def workwear_front_3q(c):
-    body = path([(-34, 22), (-34, -57), (-28, -73), (-11, -79), (16, -78), (30, -72), (38, -60), (40, -40), (39, -12), (38, 21), (20, 25), (-18, 24)])
-    out = _ginked(body, c["outer"], c, W)
-    near_lapel = path([(10, -76, "c"), (22, -65), (18, -34), (9, -41)])
-    far_lapel = path([(-2, -78, "c"), (7, -66), (4, -39), (-4, -46)])
-    out += _ginked(far_lapel, c["outer_light"], c, W * 0.45)
-    out += _ginked(near_lapel, c["outer_light"], c, W * 0.45)
-    out += _ginked(poly([(8, -77), (14, -70), (9, -60), (2, -67)]), c["shirt"], c, 1.0)
-    out.append(el(path([(-24, -74), (-22, -38), (-21, 17)], closed=False), "none", c["outer_light"], 1.2))
-    out.append(el(path([(9, -74), (16, -52), (17, 19)], closed=False), "none", c["seam"], 1.7))
-    out.append(el(path([(24, -72), (28, -42), (28, 18)], closed=False), "none", c["outer_dark"], 1.0))
-    out.append(el(path([(-7, -10), (-13, -10), (-14, 1), (-5, 1), (-5, -10)], closed=False), "none", c["outer_dark"], 1.0))
+def collar_back(c, view):
+    return _ginked(path(COLLAR[view][1], tension=.35), c["coat_lining"], c, 2.6)
+
+
+def sleeve_roll(c, degrees):
+    """The bunched coat sleeve and the shirt sleeve rolled over it at the elbow."""
+    def at(points):
+        return path(turned(points, degrees))
+    out = _ginked(at([(-14, -15), (0, -18), (14, -15), (16, -8), (15, -1), (0, 1), (-15, -1), (-16, -8)]), c["outer"], c, 2.6)
+    out.append(el(at([(-15, -7), (-4, -4), (15, -7), (15, -1), (0, 1), (-15, -1)]), c["outer_dark"]))
+    out += _ginked(at([(-16, -3), (0, -1), (16, -3), (18, 4), (15, 12), (0, 14), (-15, 12), (-18, 4)]), c["shirt"], c, 2.6)
+    out.append(el(at([(-17, 5), (-4, 8), (15, 7), (14, 11.5), (0, 13.4), (-14.5, 11.5)]), c["shirt_dark"]))
+    out.append(line(turned([(-9, 1), (-2, 3), (6, 2)], degrees), c["seam"], 1.1))
     return out
 
 
-def workwear_side(c):
-    body = path([(-32, 22), (-33, -56), (-30, -73), (-8, -76), (8, -74), (14, -61), (17, -42), (17, -18), (16, 4), (17, 22)])
-    out = _ginked(body, c["outer"], c, W)
-    collar = path([(6, -75, "c"), (15, -68), (13, -57), (4, -63)])
-    out += _ginked(collar, c["outer_light"], c, W * 0.45)
-    out += _ginked(poly([(4, -74), (10, -68), (7, -60), (1, -66)]), c["shirt"], c, 0.9)
-    out.append(el(path([(-24, -72), (-22, -28), (-22, 18)], closed=False), "none", c["outer_light"], 1.1))
-    out.append(el(path([(8, -72), (11, -55), (11, 18)], closed=False), "none", c["seam"], 1.6))
-    out.append(el(path([(12, -54), (16, -46), (15, -34)], closed=False), "none", c["outer_dark"], 1.0))
+def glove_cuff(c, degrees):
+    """The flared top of her glove at the wrist."""
+    out = _ginked(path(turned([(-12, -15, "c"), (0, -13), (12, -15, "c"), (9, 0), (0, 2), (-9, 0)], degrees)), c["leather"], c, 2.6)
+    out.append(line(turned([(-10, -11), (0, -9), (10, -11)], degrees), c["leather_light"], 1.5))
     return out
 
 
-def workwear_back_3q(c):
-    body = path([(-34, 22), (-35, -56), (-28, -73), (-12, -78), (17, -77), (30, -70), (37, -59), (39, -40), (39, 22), (20, 25), (-19, 25)])
-    out = _ginked(body, c["outer"], c, W)
-    out.append(el(path([(-19, -55), (4, -60), (29, -54)], closed=False), "none", c["outer_dark"], 1.5))
-    out.append(el(path([(-21, -73), (-23, -40), (-22, 18)], closed=False), "none", c["outer_light"], 1.1))
-    out.append(el(path([(27, -71), (24, -38), (24, 18)], closed=False), "none", c["outer_light"], 1.1))
+#: Each boot's shaft around the ankle: the left and right edges by height.
+SHAFT = {"front": (0, 0), "front_3q": (-1, 1), "side": (-2, 1), "back_3q": (0, 1), "back": (0, 0)}
+
+
+def sole_line(dv, side):
+    """The lowest line of the generated shoe in this view: the drawn sole
+    stands on it, so the planted-foot poses keep their contact."""
+    part = next(p for p in dv.parts if p.name == f"{side}_foot__footwear")
+    ys = [y for e in part.els if e.d for _, pts in parse_d(e.d) for _, y in pts]
+    return max(ys)
+
+
+def boot_shaft(c, view):
+    lean, _ = SHAFT[view]
+    shaft = [(-16 + lean, -52, "c"), (16 + lean, -52, "c"), (15, -24), (13, -4), (14, 6), (0, 11), (-14, 6), (-13, -4), (-15 + lean, -24)]
+    out = _ginked(path(shaft), c["boot"], c)
+    out.append(el(path([(-14.5 + lean, -46), (-6, -44), (-6, -18), (-3, 2), (-12, 6), (-12, -4), (-14, -24)]), c["boot_dark"]))
+    # Two creases where the ankle bends.
+    out.append(line([(-3, -5), (5, -2), (12, -5)], c["boot_dark"], 1.8))
+    out.append(line([(0, 2), (7, 4), (13, 1)], c["boot_dark"], 1.8))
+    cuff = [(-20 + lean, -66, "c"), (0, -64), (20 + lean, -66, "c"), (19 + lean, -45, "c"), (0, -42), (-19 + lean, -45, "c")]
+    out += _ginked(path(cuff), c["boot_light"], c)
+    out.append(el(path([(-18.6 + lean, -64), (-9, -63), (-9, -43.4), (-17.8 + lean, -45)]), c["boot"]))
     return out
 
 
-def workwear_back(c):
-    body = path([(-40, 22), (-40, -54), (-33, -71), (-16, -77), (16, -77), (33, -71), (40, -54), (40, 22), (22, 25), (-22, 25)])
-    out = _ginked(body, c["outer"], c, W)
-    out.append(el(path([(-24, -56), (0, -61), (24, -56)], closed=False), "none", c["outer_dark"], 1.5))
-    out.append(el(path([(-26, -73), (-24, -39), (-24, 18)], closed=False), "none", c["outer_light"], 1.1))
-    out.append(el(path([(26, -73), (24, -39), (24, 18)], closed=False), "none", c["outer_light"], 1.1))
+def boot_foot(c, view, ground):
+    """The foot of the boot; ``ground``: the sole's height below the ankle."""
+    g = ground
+    if view in ("front", "back"):
+        toe = 0 if view == "back" else 1
+        upper = [(-12, -3), (0, -6), (12, -3), (14, g - 9), (14, g - 4, "c"), (-14, g - 4, "c"), (-14, g - 9)]
+        sole = [(-14.5, g - 6, "c"), (14.5, g - 6, "c"), (15, g, "c"), (-15, g, "c")]
+        out = _ginked(path(upper), c["boot"], c) + _ginked(path(sole), c["sole"], c, 2.0)
+        if toe:
+            out.append(line([(-13, g - 10), (0, g - 17), (13, g - 10)], c["boot_dark"], 2.0))
+            out.append(el(path([(-5, g - 11), (1, g - 13.5), (7, g - 11), (1, g - 9.5)]), c["boot_light"]))
+        else:
+            out.append(line([(0, -2), (0, g - 8)], c["boot_dark"], 1.8))
+        return out
+    # Side-on the foot is at its longest; a quarter view foreshortens it.
+    tip = 50 if view == "side" else 40
+    heel = -15
+    upper = [(heel + 1, 2), (-12, -5), (2, -7), (13, -3), (24, 5), (tip - 9, 9), (tip - 1, g - 9), (tip, g - 4, "c"), (heel, g - 4, "c"), (heel - 1, g - 12)]
+    out = _ginked(path(upper), c["boot"], c)
+    out.append(el(path([(heel + 1, 4), (-6, 6), (2, g - 10), (18, g - 5, "c"), (heel, g - 5, "c")]), c["boot_dark"]))
+    # The toe cap, and light on top of it.
+    out.append(line([(tip - 20, 6), (tip - 17, g - 11), (tip - 20, g - 5)], c["boot_dark"], 1.8))
+    out.append(el(path([(tip - 14, 11), (tip - 8, 11.5), (tip - 4, g - 11), (tip - 11, g - 12.5)]), c["boot_light"]))
+    # A heel block, a notch at the arch, and the forefoot.
+    sole = [(heel - 1, g - 6, "c"), (tip + 1, g - 6, "c"), (tip, g, "c"), (9, g, "c"), (6, g - 2.4, "c"), (0, g - 2.4, "c"), (-1, g, "c"), (heel - 1, g, "c")]
+    out += _ginked(path(sole), c["sole"], c, 2.0)
     return out
 
 
-def workwear_torso(c, view):
-    return {
-        "front": workwear_front,
-        "front_3q": workwear_front_3q,
-        "side": workwear_side,
-        "back_3q": workwear_back_3q,
-        "back": workwear_back,
-    }[view](c)
+#: The skirt of the duster below the belt: per view and side, its left and
+#: right edges at a few heights. An A-line that swings back behind her.
+SKIRT = {
+    ("front", "near"): [(18, -38, -11), (50, -46, -12), (90, -53, -14), (131, -60, -13)],
+    ("front", "far"): [(18, 11, 38), (50, 12, 46), (90, 14, 53), (131, 13, 60)],
+    ("front_3q", "near"): [(18, -37, 14), (50, -45, 13), (90, -56, 10), (131, -68, 5)],
+    ("front_3q", "far"): [(18, -20, 36), (50, -20, 42), (90, -20, 49), (133, -20, 57)],
+    ("side", "near"): [(18, -31, 29), (50, -40, 31), (90, -51, 32), (131, -63, 31)],
+    ("side", "far"): [(18, -24, 30), (50, -30, 34), (90, -36, 38), (129, -42, 41)],
+    ("back_3q", "near"): [(18, -10, 37), (50, -11, 45), (90, -13, 53), (131, -14, 61)],
+    ("back_3q", "far"): [(18, -37, 2), (50, -43, 0), (90, -49, -4), (129, -56, -6)],
+    ("back", "near"): [(18, -2, 38), (50, -1, 46), (90, 0, 53), (131, 2, 60)],
+    ("back", "far"): [(18, -38, 2), (50, -46, 1), (90, -53, 0), (131, -60, -2)],
+}
 
 
-def coat_cuff(c, view):
-    """The coat's sleeve rolled up to the elbow (anchored at the elbow)."""
-    out = inked(path(band([(-12, -3), (0, -2), (12, -3)], [9, 10, 9])), c["cuff"], c["ink"], W * 0.7)
-    out.append(el(path([(-10, -5), (0, -4.5), (10, -5)], closed=False), "none", c["cuff_dark"], 1.1))
-    return out
+#: Descent's wind on each piece: how far the hem is carried, in overlay units.
+#: It blows from her front, so the cloth trails behind her as her hair does.
+WIND = {
+    ("front", "near"): -46, ("front", "far"): 22, ("front_3q", "near"): -66, ("front_3q", "far"): -6,
+    ("side", "near"): -72, ("side", "far"): -44, ("back_3q", "near"): -24, ("back_3q", "far"): -66,
+    ("back", "near"): 22, ("back", "far"): -46,
+}
+
+#: The hem in the void: across the panel, how far it hangs past the cloth's
+#: hem, and its drift.
+VOID_HEM = [(0, 6, -4, "c"), (.09, 4, -2), (.24, 34, -10, "c"), (.36, 8, -2), (.50, 2, 0), (.62, 12, 2),
+            (.76, 26, 6, "c"), (.86, 6, 2), (1, 12, 4, "c")]
 
 
-def wrist_cuff(c, view):
-    """A leather cuff at the wrist (anchored at the wrist)."""
-    out = inked(path(band([(-8, -4), (0, -3.5), (8, -4)], 6.5)), c["leather"], c["ink"], 1.6)
-    out.append(el(ellipse(0, -3.8, 1.0, 1.0), c["brass"]))
+def duster_panel(c, view, side, lower):
+    """One piece of the skirt: the upper hangs from the belt, the lower from the
+    upper, and the lower's top is under it so the two bend as one cloth."""
+    rows = SKIRT[view, side]
+    top, hem = rows[0][0], rows[-1][0]
+    ink = outline_ink(c)
+    void = c.get("void", False)
+
+    def p(u, x):
+        y = top + (hem - top) * u
+        for (y0, a0, b0), (y1, a1, b1) in zip(rows, rows[1:]):
+            if y <= y1 or y1 == hem:
+                t = (y - y0) / (y1 - y0)
+                a, b = a0 + (a1 - a0) * t, b0 + (b1 - b0) * t
+                spread = 1 + c.get("stream", 0) * u * u
+                blown = WIND[view, side] * c.get("stream", 0) / .42 * u ** 2.1
+                return ((a + (b - a) * x) * spread + blown, y - .10 * abs(blown))
+
+    start, end = (.43, 1.0) if lower else (0.0, .65)
+    steps = [start + (end - start) * i / 5 for i in range(6)]
+    # The far side of the open coat shows its lining behind her legs, and only
+    # its front edge from outside.
+    inside = side == "far" and view in ("front_3q", "side")
+    left, right = [p(u, 0) for u in steps], [p(u, 1) for u in steps]
+    bow = 5 if lower else 0
+    bottom = [(*p(end, 0), "c")] + [(p(end, x)[0], p(end, x)[1] + bow * math.sin(math.pi * x)) for x in (.25, .5, .75)] + [(*p(end, 1), "c")]
+    if void and lower:
+        # The void takes the hem apart in curved tongues of unequal length.
+        # Each one runs on in the direction of the cloth above it.
+        def tongue(x, extra, drift):
+            (x0, y0), (x1, y1) = p(end - .06, x), p(end, x)
+            lean = max(-1.1, min(1.1, (x1 - x0) / (y1 - y0))) if c.get("stream") else 0.0
+            extra *= 1 + c.get("stream", 0)
+            return x1 + drift + lean * extra, y1 + extra
+        bottom = [(*tongue(x, extra, drift), *corner) for x, extra, drift, *corner in VOID_HEM]
+    # The hidden top of the lower piece is narrower, so it stays under the
+    # upper piece when the hem swings.
+    tuck = [(p(start, .05), p(start, .95)) if lower else (left[0], right[0])][0]
+    contour = [(*tuck[0], "c")] + left[1:-1] + bottom + right[1:-1][::-1] + [(*tuck[1], "c")]
+    out = [el(path(contour), c["coat_lining"] if inside else c["outer"])]
+
+    def strip(points):
+        """Paint inside this piece only: a shape by (u, x), cut at its ends."""
+        return path([p(max(start, min(end, u)), x) for u, x in points])
+
+    if inside:
+        edge = .80 if view == "front_3q" else .86
+        flap = [p(u, edge) for u in steps] + [(p(end, .9)[0], p(end, .9)[1] + 1.5)] * lower + right[::-1]
+        out.append(el(path(flap), c["outer"]))
+        out.append(line([p(u, edge) for u in steps], ink, 2.2))
+    else:
+        # Two folds that open toward the hem, and the turned front edge.
+        away = 1 if view.startswith("back") and side == "near" else 0
+        for base, wide in ((.16, .15), (.52, .11)):
+            x = 1 - base if away else base
+            fold = [(u, x - wide * max(0, u - .12)) for u in steps] + [(u, x + wide * .55 * max(0, u - .12)) for u in reversed(steps)]
+            if void:
+                # A ribbon of white light runs down the cloth and out into a
+                # tongue of the hem; the lower piece carries it to its point.
+                swell = wide * (1 + 1.2 * c.get("stream", 0))
+                tip, first = (1.04, .22) if base < .3 else (.98, .34)
+                def ribbon(u, sign, x=x, swell=swell, tip=tip, first=first):
+                    t = max(0.0, min(1.0, (u - first) / (tip - first)))
+                    return p(u, x + .10 * (u - .5) + sign * swell * .62 * math.sin(math.pi * t ** 1.35))
+                down = [start + ((tip if lower else end + .015) - start) * i / 12 for i in range(13)]
+                down = [u for u in down if u >= first]
+                if len(down) > 2:
+                    # Square where the other piece carries it on.
+                    edges = [[(*ribbon(u, sign), *("c" if u in (down[0], down[-1]) else "")) for u in down] for sign in (-1, 1)]
+                    out.append(el(path(edges[0] + edges[1][::-1]), "#f4f4f4"))
+                continue
+            out.append(el(strip(fold), c["outer_dark"]))
+        front = {("front", "near"): .93, ("front", "far"): .07, ("front_3q", "near"): .95, ("side", "near"): .95}.get((view, side))
+        if front is not None:
+            out.append(line([p(u, front) for u in steps], c["outer_light"], 2.2))
+    if lower:
+        hem_line = [(p(.94, x)[0], p(.94, x)[1] + bow * .8 * math.sin(math.pi * x)) for x in (.05, .3, .55, .95)]
+        if not inside and not void:
+            out.append(line(hem_line, c["seam"], 1.3, .75))
+        out.append(el(path(left[1:-1] + bottom + right[1:-1][::-1], closed=False), "none", ink, W))
+        return out
+    out += [line(edge, ink, W) for edge in (left, right)]
+    if not inside and not view.startswith("back"):
+        x, y = p(.36, {"front": .47, "front_3q": .40, "side": .62}[view])
+        w, h = (9.5 if view == "front" else 12.0), 12.5
+        out += inked(path([(x - w, y - h, "c"), (x + w, y - h, "c"), (x + w, y + h - 2), (x + w - 3, y + h), (x - w + 3, y + h), (x - w, y + h - 2)]), c["outer"], c["seam"], 3.0)
+        out += inked(path([(x - w - 1.5, y - h - 2, "c"), (x + w + 1.5, y - h - 2, "c"), (x + w + 1, y - 3), (x, y), (x - w - 1, y - 3)]), c["outer_light"], c["seam"], 3.0)
     return out
 
 
 # ---- the void: Fia embraced ---------------------------------------------------------------------------
 
-#: Touched by the void: its first traces. A white streak in her hair, her
-#: hands gone black and the black creeping up her forearms from the wrists.
+#: Touched by the void: its first traces. A white forelock, her left hand gone
+#: black and the black cracking up that forearm.
 LOOKS["fia_touched"] = dict(LOOKS["fia"], streaked=True, touched=True, creep="#16171b", creep_edge="#f4f4f4", white="#f6f6f6")
 
 LOOKS["fia_void"] = dict(
@@ -307,7 +527,12 @@ LOOKS["fia_void"] = dict(
     streak_shade="#a0a0a0", cuff="#0b0b0b", cuff_dark="#3a3a3a", leather="#0b0b0b", leather_dark="#000000", leather_light="#262626",
     brass="#f4f4f4", steel="#e6e6e6", steel_dark="#8a8a8a", steel_light="#ffffff", band="#0b0b0b",
     band_dark="#000000", band_light="#8e8e8e", white="#f6f6f6",
+    outer="#0d0d0d", outer_dark="#050505", outer_light="#2b2b2b", seam="#6a6a6a", coat_lining="#050505",
+    skin="#0b0b0b", shirt="#f1f1f1", shirt_dark="#a9a9a9", shirt_light="#ffffff",
+    boot="#0d0d0d", boot_dark="#050505", boot_light="#2b2b2b", sole="#050505",
 )
+#: Descent: the coat streams wider and the light in it takes over.
+LOOKS["fia_descent_void"] = dict(LOOKS["fia_void"], stream=.42)
 #: The void's outline on its black pieces: white, as the family's ink.
 
 
@@ -319,7 +544,7 @@ def _vinked(d, fill, c, w):
 def creep(c, elbow, arm_r):
     """The void creeping up a forearm from the wrist (anchored at the wrist;
     ``elbow`` is the elbow from it, ``arm_r`` the arm's radii in cm): black
-    to a little past halfway, its top edge in flames, a vein or two above. In
+    to past halfway with a jagged top edge, and white cracks through it. In
     the touched stage the void manifestation gets the family's white edging so
     the transformation reads more clearly at game size."""
     ex, ey = elbow
@@ -333,12 +558,13 @@ def creep(c, elbow, arm_r):
         return (ux * L * t + nx * r, uy * L * t + ny * r)
 
     pts = [at(-0.04, -1.0), at(-0.04, 1.0)]
-    for t, k in ((0.38, 1.0), (0.5, 0.75), (0.44, 0.45), (0.6, 0.15), (0.47, -0.15), (0.54, -0.5), (0.4, -0.8), (0.36, -1.0)):
-        pts.append(at(t, k) + (("c",) if abs(k) < 0.9 and t > 0.45 else ()))
+    for t, k in ((0.52, 1.0), (0.68, 0.75), (0.58, 0.45), (0.80, 0.15), (0.62, -0.15), (0.72, -0.5), (0.54, -0.8), (0.50, -1.0)):
+        pts.append((*at(t, k), "c"))
     outline = VOID_INK if c.get("touched") or c.get("void") else c["ink"]
     out = [el(path(pts), c["creep"], outline, 1.6)]
-    for t0, t1, k in ((0.5, 0.68, 0.3), (0.52, 0.64, -0.55)):
-        out.append(el(path([at(t0, k), at((t0 + t1) / 2, k + 0.12), at(t1, k - 0.05)], closed=False), "none", c["creep_edge"], 1.2))
+    # White cracks through the black.
+    for crack in ([(0.0, -0.5), (0.18, 0.1), (0.36, -0.3), (0.62, 0.15)], [(0.18, 0.1), (0.30, 0.7)], [(0.36, -0.3), (0.46, -0.8)]):
+        out.append(line([(*at(t, k), "c") for t, k in crack], c["creep_edge"], 1.6))
     return out
 
 
@@ -595,38 +821,6 @@ def ponytail_pivot(fig, view, neck):
 
 
 
-def mechanic_coat(c, view):
-    """Lapel, reinforced seams and pockets on the torso part, in waist units."""
-    seam, light, dark = '#67523d', '#c6aa7d', '#786044'
-    out = []
-    if view in ('front','front_3q'):
-        # A folded facing and a small breast tool pocket. Coordinates are
-        # independently selected in each view, never scaled from a full sprite.
-        if view == 'front':
-            panels = [(-1,0),(1,0)]
-        else:
-            panels = [(-1,3)]
-        for s,dx in panels:
-            q = [(dx+s*x,y) for x,y in [(13,-83),(25,-72),(21,-57),(13,-60),(19,-49),(9,-30),(10,-56)]]
-            out += inked(path(q),dark,seam,1.6)
-            out.append(el(path([(dx+s*14,-81),(dx+s*22,-72),(dx+s*18,-59)],closed=False),'none',light,1.3))
-        x = -25 if view == 'front' else -18
-        out += inked(path([(x-7,-37),(x+7,-37),(x+6,-21),(x,-18),(x-6,-21)]),dark,seam,1.3)
-        out += inked(path([(x-8,-38),(x+8,-38),(x+6,-32),(x,-31),(x-6,-32)]),light,seam,1.2)
-        out.append(el(ellipse(x,-33,1.2,1.2),c['brass']))
-        out.append(el(path([(x+3,-38),(x+5,-49)],closed=False),'none',c['steel'],2.3))
-    elif view.startswith('back'):
-        left,right = (-31,31) if view=='back' else (-27,31)
-        out.append(el(path([(left,-64),(left*.6,-53),(0,-50),(right*.6,-53),(right,-64)],closed=False),'none',seam,2.1))
-        out.append(el(path([(left,-60),(left*.6,-49),(0,-46),(right*.6,-49),(right,-60)],closed=False),'none',light,1.0))
-        out.append(el(path([(0,-49),(-1,-19),(1,15)],closed=False),'none',seam,1.5))
-        # A sewn-on rectangular repair patch, kept in subdued canvas tones.
-        out += inked(path([(-16,-30),(-3,-32),(-2,-17),(-14,-15)]),dark,seam,1.1)
-        for y in (-28,-24,-20):
-            out.append(el(path([(-15,y),(-13,y+1)],closed=False),'none',light,1.0))
-    return out
-
-
 def coat_sections(fig, view, waist, side):
     """Project the same split canvas duster in every view.
 
@@ -661,89 +855,6 @@ def coat_sections(fig, view, waist, side):
     return at, root, knee
 
 
-def coat_panel_art(c, at, view, side, lower):
-    """Draw one piece of cloth with continuous vertical folds and a soft hem.
-
-    The lower piece underlaps the upper by ~16% of the length. There is no
-    outlined horizontal hinge; the separate pieces read as one cloth panel.
-    """
-    void = c.get('void', False)
-    ink = outline_ink(c)
-    base = ('#101010' if side == 'near' else '#090909') if void else ('#ae9064' if side == 'near' else '#9b7d55')
-    shadow = '#292929' if void else ('#866b49' if side == 'near' else '#755c40')
-    light = '#555555' if void else '#d0b386'
-    seam = '#777777' if void else '#69523a'
-    start, end = (.43, 1.0) if lower else (0.0, .65)
-    steps = [scalar_lerp(start, end, i / 5) for i in range(6)]
-    # Taper the concealed overlap: the edge does not jut out when bending.
-    def p(u, x):
-        inset = .06 * max(0, 1 - (u - start) / .17) if lower else 0
-        q=at(u, scalar_lerp(inset, 1-inset, x))
-        if void:
-            # Retain the belt and articulated hem pivot. Broaden the lower
-            # skirt around the original loft so both sides read as a duster
-            # caught in a rising field, rather than trousers with thin tabs.
-            center=at(u,.5)
-            widen=1+.43*u*u
-            q=(center[0]+(q[0]-center[0])*widen,q[1])
-        return q
-    left = [p(u, 0) for u in steps]
-    right = [p(u, 1) for u in steps]
-    if lower and void:
-        # Curved tongues with varied lengths and directions, instead of
-        # attaching a second strip of regular triangles to a finished hem.
-        hem = []
-        for frac, extra, drift in ((0,0,0),(.09,15,-5),(.22,48,-14),(.37,21,-6),(.46,4,0),(.58,18,2),(.71,37,8),(.83,21,6),(.93,5,2),(1,0,0)):
-            x, y = p(end, frac)
-            hem.append((x+drift,y+extra) + (('c',) if frac in (.22,.71) else ()))
-    elif lower:
-        hem = [p(end,0), tuple(v+d for v,d in zip(p(end,.26),(0,2))),
-               tuple(v+d for v,d in zip(p(end,.70),(0,3))),p(end,1)]
-    else:
-        hem = [p(end,0),p(end,.5),p(end,1)]
-    contour = left[:-1] + hem + list(reversed(right[:-1]))
-    out = [el(path(contour), base)]
-    # Long soft folds share their positions at the hinge in both pieces.
-    out.append(el(path([p(u,.08) for u in steps] + [p(u,.28) for u in reversed(steps)]), shadow))
-    out.append(el(path([p(u,.67) for u in steps] + [p(u,.78) for u in reversed(steps)]), light, opacity=.40))
-    if void:
-        # A bright tapered flow line follows each actual coat panel; it is
-        # not a frame-space sticker. The upper and lower sections overlap.
-        if lower:
-            for u,x,wide in ((.49,.18,.16),(.56,.64,.095)):
-                q = p(1.,x+.10)
-                ribbon = [p(u,x),p(.73,x-.035),p(.88,x+.015),
-                          (q[0]-3,q[1]+17,'c'),p(.90,x+.10),p(.74,x+wide),p(u,x+wide)]
-                out.append(el(path(ribbon), '#f1f1f1'))
-        else:
-            out.append(el(path([p(.08,.16),p(.27,.12),p(.46,.23),p(.63,.25),
-                                p(.48,.32),p(.24,.22)], tension=.32),'#bcbcbc'))
-    # Draw exterior edge lines but not the top/bottom articulation seam.
-    if lower:
-        out.append(el(path(left[:-1]+hem+list(reversed(right[:-1])), closed=False), 'none', ink, W))
-        if not void:
-            out.append(el(path([p(.955, .08),p(.97,.50),p(.955,.92)], closed=False), 'none', seam, 1.1))
-            out.append(el(path([p(.935,.08),p(.95,.50),p(.935,.92)], closed=False), 'none', light, 1.1))
-    else:
-        out += [el(path(edge, closed=False), 'none', ink, W) for edge in (left,right)]
-        # A canvas patch pocket has a folded flap and two reinforced corners.
-        # Its entire drawing lives on the upper panel, not on the hem.
-        pocket = not view.startswith('back') and (side == 'near' or view == 'front')
-        if pocket:
-            x,y = p(.37,.50)
-            a,b = p(.37,0),p(.37,1)
-            w = min(12.0, max(6.0, (b[0]-a[0])*.31))
-            h = 12.0
-            pocket_fill = '#171717' if void else '#987b54'
-            pocket_ink = ink if void else seam
-            out += inked(path([(x-w,y-h),(x+w,y-h),(x+w,y+6),(x+w*.65,y+h),(x-w*.65,y+h),(x-w,y+6)]),pocket_fill,pocket_ink,1.5)
-            out += inked(path([(x-w-1,y-h-1),(x+w+1,y-h-1),(x+w,y-h+6),(x,y-h+9),(x-w,y-h+6)]),base,pocket_ink,1.4)
-            out.append(el(ellipse(x,y-h+4,1.3,1.3),c['brass']))
-            out.append(el(path([(x-w+3,y-h+10),(x-w+3,y+5),(x-w*.55,y+h-3)],closed=False),'none',light,1.0))
-    out.append(el(path([p(u,.91) for u in steps], closed=False), 'none', light, 1.4))
-    return out
-
-
 @lru_cache(maxsize=1)
 def shared_coat_pivots():
     """The normal Fia overlay is the shared garment-rig reference.
@@ -767,7 +878,7 @@ def coat_groups(c, fig, dv, J):
     # Always replace the generated halves and the opaque thigh backings.
     # Keep part names stable for the three-form transformation contract.
     for side in ('far','near'):
-        at, root, hem = coat_sections(fig, view, dv.joints['waist'], side)
+        _, root, hem = coat_sections(fig, view, dv.joints['waist'], side)
         name = f'{side}_skirt__outer'
         bone = f'{side}_coat'
         if c.get('void') or c.get('touched'):
@@ -777,9 +888,9 @@ def coat_groups(c, fig, dv, J):
         z = 32.5 if side == 'near' else (5.4 if abs(view.s) > .5 and view.c >= 0 else 32.0)
         groups += [
             group(name,'replace','waist','trunk trunk',J['waist'],
-                  coat_panel_art(c, at, view.key, side, False), bone=bone, parent='torso',pivot=root,z=z),
+                  duster_panel(c, view.key, side, False), bone=bone, parent='torso',pivot=root,z=z),
             group(name,'over','waist','trunk trunk',J['waist'],
-                  coat_panel_art(c, at, view.key, side, True), bone=f'{bone}_hem',parent=bone,pivot=hem,z=z-.05),
+                  duster_panel(c, view.key, side, True), bone=f'{bone}_hem',parent=bone,pivot=hem,z=z-.05),
         ]
     for part in dv.parts:
         if part.name.endswith('__outer_drape') or ('_skirt_lower__outer' in part.name):
@@ -831,20 +942,30 @@ def write(look: str) -> Path:
         marks = projected_face_marks(c, fig, dv.view, dv.joints["neck"])
         if marks:
             gs.append(group("head", "over", "neck", "head head", J["neck"], marks))
-        # The pouch hangs from the belt, so it is drawn with it, over the coat.
-        hip_at = tuple(J["near_hip"][k] - J["waist"][k] for k in range(2))
-        coat_detail = [] if c.get("void") else mechanic_coat(c, key)
-        coat_detail += belt(c, key) + pouch(c, key, hip_at)
-        gs.append(group("torso__outer", "over", "waist", "trunk trunk", J["waist"], coat_detail))
+        W0 = J["waist"]
+        gs += [
+            group("torso__outer", "replace", "waist", "trunk trunk", W0, coat_body(c, key)),
+            group("torso__outer", "over", "waist", "trunk trunk", W0, collar_front(c, key), z=COLLAR_Z),
+            group("torso__top", "over", "waist", "trunk trunk", W0, collar_back(c, key), z=COLLAR_BACK_Z),
+            group("torso__belt", "replace", "waist", "trunk trunk", W0, belt(c, key) + pouch(c, key)),
+        ]
         gs += coat_groups(c, fig, dv, J)
-        if c.get("touched"):
-            for side in ("near", "far"):
-                e = (J[f"{side}_elbow"][0] - J[f"{side}_wrist"][0], J[f"{side}_elbow"][1] - J[f"{side}_wrist"][1])
-                gs.append(group(f"{side}_arm_l", "over", f"{side}_wrist", "trunk trunk", J[f"{side}_wrist"], creep(c, e, fig.arm_r)))
         for side in ("near", "far"):
+            S, E, R, A = (J[f"{side}_{j}"] for j in ("shoulder", "elbow", "wrist", "ankle"))
+            upper = math.degrees(math.atan2(S[0] - E[0], E[1] - S[1]))
+            fore = math.degrees(math.atan2(E[0] - R[0], R[1] - E[1]))
+            # The void has her left hand; the other keeps its glove.
+            taken = c.get("touched") and side == left_side(dv.view)
+            wrist = creep(c, (E[0] - R[0], E[1] - R[1]), fig.arm_r) if taken else glove_cuff(c, fore)
             gs += [
-                group(f"{side}_arm_l__outer", "replace", f"{side}_elbow", "trunk trunk", J[f"{side}_elbow"], []),
-                group(f"{side}_arm_u__outer", "over", f"{side}_elbow", "trunk trunk", J[f"{side}_elbow"], coat_cuff(c, key)),
+                group(f"{side}_arm_l", "over", f"{side}_wrist", "trunk trunk", R, wrist),
+                group(f"{side}_arm_l__top", "replace", f"{side}_elbow", "trunk trunk", E, []),
+                group(f"{side}_arm_l__outer", "replace", f"{side}_elbow", "trunk trunk", E, []),
+                group(f"{side}_arm_u__outer", "over", f"{side}_elbow", "trunk trunk", E, sleeve_roll(c, upper)),
+                group(f"{side}_leg_l__footwear", "replace", f"{side}_ankle", "leg leg", A, boot_shaft(c, key)),
+                group(f"{side}_foot", "replace", f"{side}_ankle", "leg leg", A, []),
+                group(f"{side}_foot__footwear", "replace", f"{side}_ankle", "leg leg", A,
+                      boot_foot(c, key, sole_line(dv, side) - A[1])),
             ]
         figure = ' data-figure="mirrored"' if dv.view.mirrored else ""
         cells.append(f'<g data-view="{key}"{figure}>\n' + "\n".join(gs) + "\n</g>")

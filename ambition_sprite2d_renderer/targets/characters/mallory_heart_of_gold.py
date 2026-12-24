@@ -423,11 +423,15 @@ def _base_aura_parts(ctx,zmap):
 
 
 def aura_parts(ctx,zmap):
-    return power_fx.add_energy(ctx,_base_aura_parts(ctx,zmap),power_fx.HEART,malice.lorenz_path())
+    return power_fx.reveal_parts(ctx,power_fx.HEART)
 
 
-def using_art():
-    return extras.using(coat_panels,tailoring,aura_parts,lambda ctx,z: combat.strike_parts(ctx,z,power_fx.HEART),head=head_parts)
+def still_aura_parts(ctx,zmap):
+    return power_fx.still_field(ctx,_base_aura_parts(ctx,zmap),power_fx.HEART,malice.lorenz_path())
+
+
+def using_art(aura=aura_parts):
+    return extras.using(coat_panels,tailoring,aura,lambda ctx,z: combat.strike_parts(ctx,z,power_fx.HEART),head=head_parts)
 
 
 def motion_library(spec):
@@ -452,20 +456,7 @@ def write(out_dir,*,rows=ROWS,clips_by_view=None):
     spec=character_spec();library=motion_library(spec)
     def clips(fig,view,doc,names=None):
         compiled=library_clips(fig,view,doc,names,library=library)
-        for name,clip in compiled.items():
-            if clip.get('loop',False):
-                for bone,amp in (('heart_field_rear',1.3),('heart_field_front',-1.6)):
-                    clip['channels'][bone]={'keys':[[0,-amp,'linear'],[.5,amp,'linear'],[1,-amp,'linear']]}
-                for channel,low in (('heart_rear_glow',.80),('heart_front_glow',.72),('heart_core_brightness',.68)):
-                    if channel=='heart_core_brightness' and not any('heart_core_glow'==p.get('name') for p in doc.get('parts',[])):continue
-                    clip['channels'][channel]={'keys':[[0,low,'linear'],[.5,1.,'linear'],[1,low,'linear']]}
-            elif name=='heart_invocation':
-                for bone,amp in (('heart_field_rear',2.6),('heart_field_front',-2.6)):
-                    clip['channels'][bone]={'keys':[[0,-amp,'linear'],[.6,amp,'linear'],[1,0,'linear']]}
-                for channel in ('heart_rear_glow','heart_front_glow','heart_core_brightness'):
-                    if channel=='heart_core_brightness' and not any('heart_core_glow'==p.get('name') for p in doc.get('parts',[])):continue
-                    clip['channels'][channel]={'keys':[[0,.48,'linear'],[.60,1.,'linear'],[1,1.,'linear']]}
-        return probability.animate(combat.animate(power_fx.animate(compiled,doc,power_fx.HEART,'heart_invocation'),doc,power_fx.HEART),doc,power_fx.HEART)
+        return probability.animate(combat.animate(power_fx.animate(compiled,doc,power_fx.HEART),doc,power_fx.HEART),doc,power_fx.HEART)
     with using_art():
         return rig.write_character(spec,Path(out_dir),rows=rows if clips_by_view is None else None,library=library,clips=clips,mirror_clips=clips,clips_by_view=clips_by_view)
 
@@ -479,5 +470,5 @@ def render(out_dir,**opts):
 
 def render_canonical(out_dir,**opts):
     del opts
-    with using_art():
+    with using_art(still_aura_parts):
         return sheets.write_idle_canonical(TARGET_NAME,character_spec(),Path(out_dir))

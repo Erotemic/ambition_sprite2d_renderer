@@ -1,8 +1,9 @@
 """Authored, layered energy motion for Mallory's two chaos forms.
 
-The geometry uses body-height units. The phase bank is a sprite authoring
-product, not a simulation clock. A runtime effect can use the same curves
-without putting its state in character animation or collision geometry.
+The field about her body is drawn live by the game (`power_fields` in
+`game/ambition_content/assets/data/ambition_rules.ron`), so a sheet holds only
+what touches her: the reveal, and the strikes on her limbs. A still picture
+has no game behind it, and draws one moment of the field itself.
 """
 from __future__ import annotations
 
@@ -35,7 +36,6 @@ MALICE = FieldLook('malice', 'malice:chaos_aura', '#211121', '#94102f',
                    '#f12e4b', '#ff8694', '#fff2dc', .31, 1., .85)
 HEART = FieldLook('heart', 'heart_of_gold:aura', '#491e35', '#c43c37',
                   '#ff9a30', '#ffdf75', '#fffbe0', .345, .46, .89, True)
-PHASES = 8
 TAU = math.tau
 
 
@@ -245,71 +245,46 @@ def settle_clip(lib, kit):
                 view='front_3q',category='social')
 
 
-def add_energy(ctx, base_parts, look, trajectory):
-    """Keep the authored attractor/crown; add animated rear and front art."""
-    out=[]
-    for part in base_parts:
-        out.append(replace(part, els=[replace(e, opacity=e.opacity*look.base_strength)
-                          if isinstance(e,El) else e for e in part.els]))
-    for i in range(PHASES):
-        rear=[];front=[];phase=i/PHASES
-        _wisps(ctx,look,phase,rear)
-        _packets(ctx,look,phase,trajectory,rear)
-        _wave(ctx,look,phase,rear,front)
-        _sparks(ctx,look,phase,rear,front)
-        channel=f'{look.key}_energy_phase_{i}'
-        for layer,art,z in (('rear',rear,.65),('front',front,89.)):
-            out.append(Part(f'{channel}_{layer}','torso',z,art,
-                            f'{look.key} energy {layer} phase {i}',channel,
-                            int(i==0),feature=look.feature,depth_layer='fixed'))
-    out.extend(_release_art(ctx,look))
-    from . import _mallory_field_response as response
-    out.extend(response.parts(ctx,look,trajectory))
+def reveal_parts(ctx, look):
+    """What a sheet draws of the energy: the light of the transformation."""
+    return list(_release_art(ctx,look))
+
+
+def still_field(ctx, base_parts, look, trajectory):
+    """One moment of the whole field, for a still picture."""
+    out=[replace(part, els=[replace(e, opacity=e.opacity*look.base_strength)
+                            if isinstance(e,El) else e for e in part.els]) for part in base_parts]
+    rear=[];front=[]
+    _wisps(ctx,look,0.,rear)
+    _packets(ctx,look,0.,trajectory,rear)
+    _wave(ctx,look,0.,rear,front)
+    _sparks(ctx,look,0.,rear,front)
+    for layer,art,z in (('rear',rear,.65),('front',front,89.)):
+        out.append(Part(f'{look.key}_energy_{layer}','torso',z,art,f'{look.key} energy {layer}',
+                        feature=look.feature,depth_layer='fixed'))
     return out
 
 
-def animate(compiled, doc, look, invocation):
-    """Sample one periodic phase bank on each clip's available frame clock.
-
-    The authoring product has no separate elapsed-time channel. Use integral
-    cycles on looping clips to avoid a seam, and do not claim independent
-    runtime timing. Every clip has a field; invocation ramps its intensity.
-    """
+def animate(compiled, doc, look):
+    """The pulse of the heart on her chest, and the light of the reveal."""
     opacity_channels={p.get('opacity_channel') for p in doc.get('parts',[])}
     release=.52 if look.gold else .42
+    core=f'{look.key}_core_brightness'
     for name,clip in compiled.items():
         ch=clip['channels']
         seconds=clip['frames']*clip['duration_ms']/1000.
-        cycles=max(1,round(seconds/(1.25 if look.gold else .82)))
-        # Never use more cycles than the row can show. A single-frame row
-        # still has a readable field through the part defaults.
-        cycles=min(cycles,max(1,clip['frames']//4))
-        n=PHASES*cycles*2
-        samples=[]
-        for k in range(n+1):
-            t=k/n; u=(t*cycles)%1.
-            strength=(.48+.52*min(1.,t/.65)) if name==invocation else 1.
-            if name=='transform':
-                strength=.24+.76*min(1.,max(0.,(t-release+.18)/.28))
-            a=u*PHASES; j=int(a)%PHASES; w=a-math.floor(a)
-            weights=[0.]*PHASES;weights[j]=strength*(1-w);weights[(j+1)%PHASES]=strength*w
-            samples.append((t,u,strength,weights))
-        for i in range(PHASES):
-            key=f'{look.key}_energy_phase_{i}'
-            if key in opacity_channels:
-                ch[key]={'keys':[[t,weights[i],'linear'] for t,_,_,weights in samples]}
-        # The existing static field and the actual heart are correlated with
-        # the outgoing wave. Malice deliberately has a less regular pulse.
-        for suffix,low in (('rear_glow',.77),('front_glow',.73),('core_brightness',.58)):
-            key=f'{look.key}_{suffix}'
-            if key not in opacity_channels:continue
-            def amplitude(t,u):
+        # Whole cycles, so a loop has no seam, and no more than the row can show.
+        cycles=min(max(1,round(seconds/(1.25 if look.gold else .82))),max(1,clip['frames']//4))
+        if core in opacity_channels:
+            keys=[]
+            n=16*cycles
+            for k in range(n+1):
+                t=k/n; u=(t*cycles)%1.
                 level=pulse(u) if look.gold else .52+.28*math.sin(TAU*u)+.18*math.sin(3*TAU*u+1.2)
                 if name=='transform':
                     level=max(level,math.exp(-((t-release)/.075)**2))
-                return level
-            ch[key]={'keys':[[t,strength*(low+(1-low)*amplitude(t,u)),'linear']
-                             for t,u,strength,_ in samples]}
+                keys.append([t,.58+.42*level,'linear'])
+            ch[core]={'keys':keys}
         if name=='transform':
             ch[f'{look.key}_reveal_light_vis']={'keys':[[0,0,'linear'],[release-.15,.04,'linear'],[release,1.,'linear'],[release+.08,.45,'linear'],[release+.23,0.,'linear'],[1,0.,'linear']]}
             for i in range(5):

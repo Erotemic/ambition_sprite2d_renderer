@@ -19,9 +19,23 @@ The script writes the 24 transparent head SVGs and the review sheets. PNG
 previews optionally use CairoSVG. The front and three-quarter neutral contours are the same as the
 approved review; the profile has separately authored brow, nasal root, tip,
 cheek, lip and chin contours. Nested brow and mouth groups expose independently paintable
-features without redrawing the neutral face. The touched white lock stays on
-its anatomical side; opposite-facing artwork is handled before the runtime
-mirror. The Void head uses black skin and white hair with no decorative
+features without redrawing the neutral face. The touched form turns one lock
+white (`FORELOCK`). It is rooted under the front of the wrap and sweeps back
+across her brow, so it is seen from both sides.
+
+The ponytail is made in code from a few unequal locks (`MANE`). A `Lock` has a
+heading at the tie, a heading near its tip, a length, a width, a side spread and
+a flick at the end. `spine` turns it about the tie for each view, so all the
+views show the same hair. Ink runs around the whole mass, and only soft lines
+part the locks inside it. Do not make the locks equal or part them near the tie:
+the mane then reads as spikes. Descent adds `STREAMERS` behind the same locks.
+
+`EYE_SHAPES` holds the eyes and `EYE_SIZE` scales all of them. The upper lid
+rests on the iris: white above the iris makes a stare. The fringe and
+`FORELOCK` stay above the eyes in each view. `HEAD_SIZE` in `_fia_head.py` makes
+the head larger than the generated one, about the neck; the bones do not change.
+
+The Void head uses black skin and white hair with no decorative
 diamonds or cheek bandage.
 
 ## Composition into the body rig

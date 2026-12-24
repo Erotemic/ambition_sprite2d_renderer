@@ -65,9 +65,11 @@ def test_custom_head_hybrid_scopes_clip_refs(tmp_path, view_key):
     doc['clips'] = fia_clips(dst_fig, view, doc, names=['idle'])
     rig_path = tmp_path/'destination.rig.json'
     rig_path.write_text(json.dumps(doc))
-    hybrid = hybrid_rig(src, src_fig, src_view, rig_path, tmp_path/'hybrid')
+    hybrid = hybrid_rig(src, src_fig, src_view, rig_path, tmp_path/'hybrid',
+                        source_target='fia_touched', target='fia_void')
     data = json.loads(hybrid.read_text())
-    assert data['clips'] == doc['clips']
+    # The hybrid adds clips of its own (the stance change); hers stay as they were.
+    assert {name: data['clips'][name] for name in doc['clips']} == doc['clips']
     assert data['svg_source']['origin'] == [dst_view.cell_x, 0]
     root = ET.parse(hybrid.parent/data['svg_source']['path']).getroot()
     assert_refs(root)

@@ -20,7 +20,7 @@ conversation).
   ``_fia_head.py`` places that art on the existing head and ponytail
   bones. Her body overlays (``scripts/draw_fia_overlays.py``) supply the belt,
   pouch, rolled sleeves and articulated coat. The touched look adds
-  black forearms and a white hair lock; the Void look keeps the same head
+  a black left hand and forearm and a white forelock; the Void look keeps the same head
   silhouette in black and white and the disintegrating coat hem.
 
 Each look's sheet has a ``transform`` row: the change INTO that look (the
@@ -83,7 +83,7 @@ from ...core.measure import body_metrics_for_box
 from ...chargen.svgout import El, SvgFragment
 from . import _fia_void_fx as void_fx
 from . import _fia_attack_motion_fx as attack_motion_fx
-from ._fia_head import fia_head_parts
+from ._fia_head import fia_head_parts, left_side
 from ._fia_fighter import FIGHTER_ROWS, GROUND_ROLL_ROWS, fighter_library
 from ._fia_void_motion import VOID_ROWS, void_library
 from ambition_sprite2d_renderer.authoring.rig import smoothstep_between
@@ -146,8 +146,26 @@ def _neutral_color(color):
     return color
 
 
+def _void_hand(part):
+    """The hand the void took: the same fingers, black with white contours."""
+    def paint(el):
+        if not isinstance(el, El):
+            return el
+        fill = el.fill
+        if re.fullmatch(r'#[0-9a-fA-F]{6}', fill):
+            r, g, b = (int(fill[i:i+2], 16) for i in (1, 3, 5))
+            v = round(14 + .10 * (.2126*r + .7152*g + .0722*b))
+            fill = f'#{v:02x}{v:02x}{v+3:02x}'
+        stroke = el.stroke if el.stroke == 'none' else '#f4f4f4'
+        return replace(el, fill=fill, stroke=stroke, width=el.width * .6)
+    return replace(part, els=[paint(el) for el in part.els])
+
+
 def _look_parts(ctx, parts, joints, *, look):
     out=fia_head_parts(ctx,parts,joints,look=look)
+    if look == 'touched':
+        hand = f"{left_side(ctx.view)}_hand"
+        return [_void_hand(part) if part.name.startswith(hand) else part for part in out]
     if look not in ('void','descent'):return out
     # Change paint colors, never SVG IDs or coordinates. This includes the
     # authored overlay fragments and all the shared clothing/skin parts.
@@ -608,8 +626,9 @@ DESCRIPTIONS = {
             "rolled to the elbow and its skirt flaring, a belt over it with a tool pouch, "
             "fingerless leather gloves, baggy trousers into chunky work boots. No goggles. One of the first people to "
             "treat the player with kindness."),
-    "fia_touched": ("Fia with the void's first traces on her: a white streak in her hair, her hands gone black and the "
-                    "black creeping up her forearms with white edging. More power, subtle changes."),
+    "fia_touched": ("Fia with the void's first traces on her: a white forelock, her left hand gone black with white "
+                    "contours and the black creeping up that forearm. Her right hand "
+                    "keeps its glove. More power, subtle changes."),
     "fia_partial_void": ("Touched Fia drawing on the void: the same woman, clothes and face as her touched look, "
                          "with the void's geometric field rising around her, fainter than in her full void form."),
     "fia_descent_void": "Fia in Descent Void: a stronger luminous monochrome field, expanded swept hair and spatial-collapse rings. An optional visual form; story and combat integration are separate.",

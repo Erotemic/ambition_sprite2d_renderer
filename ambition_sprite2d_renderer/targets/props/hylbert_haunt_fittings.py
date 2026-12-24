@@ -7,8 +7,7 @@
 - ``hylbert_luggage_cart``: the bellhop's brass cart, empty. What stands on
   it is placed on its deck (`CART_DECK` from its foot).
 - ``hylbert_case_trunk``, ``hylbert_case_valise``, ``hylbert_case_open``: the
-  guests' luggage, each a prop a room can stack, break or haunt. In the open
-  one something looks out; ``idle`` 8.
+  guests' luggage, each a prop a room can stack or break.
 - ``hylbert_floor_strip``: checkered marble that tiles end to end. Its cracks
   are ``hylbert_floor_crack``, laid over it.
 
@@ -77,12 +76,25 @@ def wall_sconce(c, _k, t):
     spectral(c, np.maximum(plate, cup), fx, fy, 34, 0.3 + 0.05 * math.sin(math.tau * t))
 
 
+CUPS = [(80 + u, 74 + v) for u, v in ((-54, 0), (-28, 5), (0, 7), (28, 5), (54, 0))]
+
+
 def chandelier(c, _k, t):
-    x, ring_y = 80, 80
-    cups = [(x + u, ring_y - 6 + v) for u, v in ((-54, 0), (-28, 5), (0, 7), (28, 5), (54, 0))]
+    x = 80
     glow(c, x, 58, 70, GHOST[1], 0.16, t)
-    for i, (px, py) in enumerate(cups):
+    for i, (px, py) in enumerate(CUPS):
         glow(c, px, py - 19, 17, GHOST[1], 0.34, t + i * 0.2)
+    c.still("metal", chandelier_metal)
+    flames(c, [(px, py - 11.5, 17, 3.6, i * 1.9) for i, (px, py) in enumerate(CUPS)], t, GHOST)
+    # Two long threads of web sway.
+    for i, wx in enumerate((x - 52, x + 42)):
+        sway = 2.6 * math.sin(math.tau * t + i * 2)
+        c.put(c.mask(lambda p, wx=wx, sway=sway: p.line(curve([(wx, 80), (wx + sway * 0.4, 98), (wx + sway, 118 - 6 * i)], closed=False), 0.6)), WEB, 0.6)
+
+
+def chandelier_metal(c):
+    """The chain, the ring, the candles and the webs between the arms."""
+    x, ring_y, cups = 80, 80, CUPS
     for y in range(3, 34, 7):  # the chain
         c.put(c.mask(lambda p, y=y: p.ellipse(x, y, 2.6, 4.6)), INK)
         link = np.clip(c.mask(lambda p, y=y: p.ellipse(x, y, 2.0, 4.0)) - c.mask(lambda p, y=y: p.ellipse(x, y, 0.7, 2.5)), 0, 1)
@@ -102,77 +114,52 @@ def chandelier(c, _k, t):
     relief(c, cover, body, BRASS)
     near = [(x + 54 * math.cos(a), ring_y - 6 + 13 * math.sin(a)) for a in np.linspace(0, math.pi, 50)]
     rod(c, near, 3.4, TUBE, ink=INK)
-    for i, (px, py) in enumerate(cups):
+    for px, py in cups:
         drop = c.mask(lambda p, px=px, py=py: p.poly([(px, py + 9), (px + 2.6, py + 14), (px, py + 22), (px - 2.6, py + 14)]))
         solid(c, drop, (126, 206, 204), ink=INK, ink_width=0.4, light=0.6, shade=0.45, lip=0)
         c.put(c.mask(lambda p, px=px, py=py: p.poly([(px, py + 10), (px - 1.8, py + 14), (px, py + 18)])), (232, 255, 250), 0.75)
         solid(c, c.mask(lambda p, px=px, py=py: p.poly([(px - 7, py - 2), (px + 7, py - 2), (px + 3, py + 3), (px - 3, py + 3)])), TUBE, ink=INK, light=0.4, shade=0.45, lip=0.9)
         wax = c.mask(lambda p, px=px, py=py: (p.rect(px - 2.8, py - 12, px + 2.8, py - 2), p.ellipse(px + 2.2, py - 7, 1.4, 3.4)))
         solid(c, wax, WAX, ink=INK, ink_width=0.5, light=0.25, shade=0.3)
-        flames(c, [(px, py - 11.5, 17, 3.6, i * 1.9)], t, GHOST)
-    # Cobwebs between the arms, with one long thread that sways.
+    # Cobwebs between the arms.
     for (ax, ay), (bx, by) in zip(cups, cups[1:]):
         for sag in (6, 11, 17):
             c.put(c.mask(lambda p, a=(ax, ay + 3), b=(bx, by + 3), sag=sag: p.line(curve([a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + sag), b], closed=False), 0.45)), WEB, 0.5)
         for u in (0.3, 0.5, 0.7):
             wx = ax + (bx - ax) * u
             c.put(c.mask(lambda p, wx=wx, ay=ay: p.line([(wx, ay + 6), (wx, ay + 18)], 0.35)), WEB, 0.4)
-    for i, wx in enumerate((x - 52, x + 42)):
-        sway = 2.6 * math.sin(math.tau * t + i * 2)
-        c.put(c.mask(lambda p, wx=wx, sway=sway: p.line(curve([(wx, 80), (wx + sway * 0.4, 98), (wx + sway, 118 - 6 * i)], closed=False), 0.6)), WEB, 0.6)
 
 
 def luggage_cart(c, _k):
+    """The cart from its side: one hoop, the deck, two wheels."""
     deck = 120 - CART_DECK
-    # The far hoop, then the deck, then the near hoop.
-    def hoop(x0, x1, top, width, tone):
-        r = 22
-        path = [(x0, deck)] + [(x0 + r - r * math.cos(a), top + r - r * math.sin(a)) for a in np.linspace(0, math.pi / 2, 14)]
-        path += [(x1 - r + r * math.sin(a), top + r - r * math.cos(a)) for a in np.linspace(0, math.pi / 2, 14)] + [(x1, deck)]
-        rod(c, path, width, tone, ink=INK)
-
-    hoop(20, 118, 5, 3.4, scale(TUBE, 0.72))
-    rod(c, [(20, 47), (118, 47)], 2.2, scale(TUBE, 0.66), ink=INK)
-    for x, near in ((30, False), (112, False), (17, True), (101, True)):
-        tone = 1.0 if near else 0.7
-        solid(c, c.mask(lambda p, x=x: p.poly([(x - 4, 102), (x + 4, 102), (x + 2.4, 112), (x - 2.4, 112)])), scale(TUBE, tone * 0.9), ink=INK)
-        wheel = c.mask(lambda p, x=x: p.ellipse(x, 113.4, 6.3))
-        c.put(c.mask(lambda p, x=x: p.ellipse(x, 113.4, 6.6)), INK)
-        c.put(wheel, scale((66, 58, 70), tone))
-        c.put(c.mask(lambda p, x=x: p.ellipse(x - 0.6, 112.6, 4.9)), scale((86, 76, 90), tone))
-        hub = bump(c, x, 113.4, 3.0, height=2.4)
+    for x in (24, 104):
+        solid(c, c.mask(lambda p, x=x: p.poly([(x - 6, 103), (x + 6, 103), (x + 3, 113), (x - 3, 113)])), scale(TUBE, 0.8), ink=INK)
+        c.put(c.mask(lambda p, x=x: p.ellipse(x, 112.4, 7.6)), INK)
+        c.put(c.mask(lambda p, x=x: p.ellipse(x, 112.4, 6.7)), (70, 60, 76))
+        c.put(c.mask(lambda p, x=x: p.ring(x, 112.4, 5.4, 1.2)), (112, 98, 118))
+        hub = bump(c, x, 112.4, 2.8, height=2.4)
         relief(c, np.clip(hub * 2, 0, 1), hub, BRASS)
-    top = c.mask(lambda p: p.poly([(9, deck + 3), (113, deck + 3), (121, deck - 3), (18, deck - 3)]))
-    contour(c, top, INK, 0.8)
-    c.paint(top, c.ramp([(deck - 3, (128, 44, 58)), (deck + 3, (166, 62, 72))]))
-    pile = np.sin(c.noise("carpet", 60, 6, 2) * 30) * 0.5
-    c.tone(top * pile, 0.12)
-    side = c.mask(lambda p: p.poly([(9, deck + 3), (113, deck + 3), (121, deck - 3), (121, deck + 4), (113, 105), (9, 105)]))
-    contour(c, side, INK, 0.6)
-    lit = np.clip(1 - np.abs(c.y - deck - 6) / 6, 0, 1) * 1.6
-    relief(c, side, lit, BRASS)
+    r, top, x0, x1 = 30, 11, 9, 119
+    hoop = [(x0, deck)] + [(x0 + r - r * math.cos(a), top + r - r * math.sin(a)) for a in np.linspace(0, math.pi / 2, 16)]
+    hoop += [(x1 - r + r * math.sin(a), top + r - r * math.cos(a)) for a in np.linspace(0, math.pi / 2, 16)] + [(x1, deck)]
+    rod(c, [(x0, 48), (x1, 48)], 2.6, scale(TUBE, 0.85), ink=INK)
+    rod(c, hoop, 4.6, TUBE, ink=INK)
+    for x in (44, 84):
+        rod(c, curve([(x, 13), (x, 19), (x + 3, 22), (x + 5, 19)], closed=False), 1.4, TUBE, ink=INK)
+    for x, y, rx, ry in ((x0, 48, 3.8, 3.2), (x1, 48, 3.8, 3.2), (x0, deck - 3, 4.2, 3.4), (x1, deck - 3, 4.2, 3.4), (64, 9, 6, 5)):
+        knob = bump(c, x, y, rx, ry, height=3.4)
+        contour(c, np.clip(knob * 2, 0, 1), INK, 0.6)
+        relief(c, np.clip(knob * 2, 0, 1), knob, BRASS)
+    side = c.mask(box(3, deck + 1, 125, 105))
+    contour(c, side, INK, 0.8)
+    relief(c, side, np.interp(c.y, [deck + 1, deck + 2.6, 103, 105], [0, 2, 2, 0]).astype(np.float32), BRASS)
     beads = np.zeros_like(c.x)
-    for x in np.arange(13, 111, 4.9):
-        beads = np.maximum(beads, bump(c, x, deck + 6.6, 1.25, height=1.4))
+    for x in np.arange(9, 122, 5.0):
+        beads = np.maximum(beads, bump(c, x, deck + 5.6, 1.3, height=1.4))
     relief(c, np.clip(beads * 3, 0, 1), beads, GILT)
-    rod(c, [(121, deck + 1), (125, deck - 6), (125, 58), (116, 52)], 2.8, TUBE, ink=INK)  # the push bar
-    hoop(11, 109, 10, 4.4, TUBE)
-    rod(c, [(11, 52), (109, 52)], 2.6, TUBE, ink=INK)
-    for x in (11, 109):
-        for y in (52, deck - 2):
-            knob = bump(c, x, y, 4.0, 3.0, height=3.0)
-            m = np.clip(knob * 2, 0, 1)
-            contour(c, m, INK, 0.5)
-            relief(c, m, knob, BRASS)
-    ball = bump(c, 60, 9, 5, 4.4, height=4.4)
-    contour(c, np.clip(ball * 2, 0, 1), INK, 0.6)
-    relief(c, np.clip(ball * 2, 0, 1), ball, GILT)
-    # Two hooks for hangers, and the web of the years.
-    for x in (42, 78):
-        rod(c, curve([(x, 11), (x, 17), (x + 3, 20), (x + 5, 17)], closed=False), 1.4, TUBE, ink=INK)
-    for r in (7, 12, 17):
-        c.put(c.mask(lambda p, r=r: p.line(curve([(13, 52 - r), (13 + r * 0.55, 52 - r * 0.55), (13 + r, 52)], closed=False), 0.4)), WEB, 0.55)
-    c.put(c.mask(lambda p: p.line([(13, 52), (26, 39)], 0.4)), WEB, 0.55)
+    carpet = c.mask(box(5, deck - 0.6, 123, deck + 2.2))
+    solid(c, carpet, (158, 56, 68), ink=INK, ink_width=0.6, light=0.3, shade=0.3, lip=0.6)
 
 
 def case_body(c, x0, y0, x1, y1, colour, tag, *, straps=(), seam=0.3, bound=True):
@@ -233,34 +220,20 @@ def case_valise(c, _k):
     tag(c, 18, 7, 1.2)
 
 
-def case_open(c, _k, t):
+def case_open(c, _k):
+    """A guest's case, left open: the shirts still folded in it."""
     mouth = 32
-    glow(c, 28, mouth - 2, 25, GHOST[1], 0.34, t)
-    # The lid stands up behind, its lining showing.
-    lid = c.mask(lambda p: p.poly([(6, mouth), (3.5, 10), (6, 7), (50, 4.5), (53, 7), (52, mouth)]))
+    lid = c.mask(lambda p: p.poly([(5, mouth), (5, 9), (8, 6), (49, 6), (52, 9), (52, mouth)]))
     solid(c, lid, TAN, ink=INK, ink_width=0.8, light=0.25, shade=0.35)
-    lining = c.mask(lambda p: p.poly([(9.5, mouth), (7.4, 12), (49, 9.4), (48.6, mouth)]))
-    c.paint(lining, c.ramp([(9, (116, 46, 66)), (mouth, (40, 22, 40))]))
+    lining = c.mask(box(9, 10, 48, mouth))
+    c.paint(lining, c.ramp([(9, (116, 46, 66)), (mouth, (62, 28, 48))]))
     for u in range(5):
         for v in range(3):
-            c.put(c.mask(lambda p, u=u, v=v: p.ellipse(13.5 + u * 7.6 + (v % 2) * 3.6, 14.5 + v * 5.6 - u * 0.4, 0.7)) * lining, (206, 160, 96), 0.8)
-    c.put(lining * np.clip(1 - (mouth - c.y) / 20, 0, 1), GHOST[1], 0.35)
-    # Something looks out of it.
-    y = mouth - 3.2 + 1.1 * math.sin(math.tau * t)
-    head = smooth(c, [(17, mouth + 4), (16, y - 2), (20, y - 9), (28, y - 12), (36, y - 9), (40, y - 2), (39, mouth + 4)])
-    c.paint(head * 0.86, c.ramp([(y - 12, (196, 250, 238)), (mouth + 3, (44, 150, 156))]))
-    shut = 0.75 < t < 0.87
-    for ex in (24, 32):
-        eye = c.mask(lambda p, ex=ex: p.ellipse(ex, y - 3.6, 2.0, 0.5 if shut else 2.6))
-        c.put(eye, INK)
-        if not shut:
-            c.put(c.mask(lambda p, ex=ex: p.ellipse(ex - 0.5, y - 4.6, 0.6)), (240, 255, 250))
+            c.put(c.mask(lambda p, u=u, v=v: p.ellipse(13 + u * 7.4 + (v % 2) * 3.6, 14 + v * 5.6, 0.7)) * lining, (206, 160, 96), 0.8)
+    for x0, x1, y, tone in ((10, 33, 26, (188, 180, 196)), (25, 47, 24, (84, 112, 128)), (13, 44, 29, (150, 82, 96))):
+        fold = smooth(c, [(x0, mouth + 3), (x0, mouth + 3), (x0 + 0.6, y + 1.4), (x0 + 3, y), (x1 - 3, y), (x1 - 0.6, y + 1.4), (x1, mouth + 3), (x1, mouth + 3)])
+        solid(c, fold, tone, ink=INK, ink_width=0.6, light=0.25, shade=0.3, lip=0.7)
     case_body(c, 4, mouth, 53, 53, TAN, "open", straps=(13, 44), seam=0.0)
-    for x in (20, 36):  # its fingers on the edge
-        for i in range(3):
-            f = c.mask(lambda p, x=x, i=i: p.ellipse(x - 2.6 + i * 2.6, mouth + 1.2, 1.25, 2.5))
-            contour(c, f, (24, 84, 96), 0.35)
-            c.put(f, (170, 244, 232))
     glint = bump(c, 28.5, mouth + 5, 2.6, 2.2, height=2)
     relief(c, np.clip(glint * 3, 0, 1), glint, BRASS)
 
@@ -314,7 +287,7 @@ PIECES: Dict[str, Piece] = {
     "hylbert_luggage_cart": Piece((0, 0, 128, 120), luggage_cart, traits=_HOTEL),
     "hylbert_case_trunk": Piece((0, 0, 62, 34), case_trunk, traits=_HOTEL),
     "hylbert_case_valise": Piece((0, 0, 36, 49), case_valise, traits=_HOTEL),
-    "hylbert_case_open": Piece((0, 0, 57, 54), case_open, px=3, traits=_HOTEL, frames=8, frame_ms=160),
+    "hylbert_case_open": Piece((0, 0, 57, 54), case_open, px=3, traits=_HOTEL),
     "hylbert_floor_strip": Piece((0, 0, 128, 32), floor_strip, px=2, traits=_HOTEL),
     "hylbert_floor_crack": Piece((0, 0, 40, 32), floor_crack, px=3, traits=_HOTEL, frames=8, frame_ms=160),
 }

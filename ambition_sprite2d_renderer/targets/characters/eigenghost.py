@@ -1,46 +1,47 @@
-"""The Eigenghost: a generic spectral enemy of the haunted floors of
-Hylbert's Hotel (the Math dimension). Jon, 2026-10-31: "spectral enemies
-... playing on things like spectral graph theory, eigenvectors, basically
-spooky things with math puns".
+"""The Eigenghost: a spectral guest of the haunted floors of Hylbert's Hotel
+(the Math dimension). Jon, 2026-10-31: "spectral enemies ... playing on things
+like spectral graph theory, eigenvectors, basically spooky things with math
+puns".
 
-A ghost that is its own covariance: a pale sheet shaped like an ellipse
-(its SHROUD), its two EIGENVECTOR ARMS glowing along its principal axes (the
-long one, lambda-1, is the one it strikes with), a hem that hangs in a
-SPECTRUM of decaying ripples, and two hollow EYES. It only ever stretches
-along its eigenvectors, never turns: transformation, not rotation.
+A haunted bed sheet of graph paper. It only stretches along its two
+EIGENVECTORS and never turns: an arrow of light leaves its crown and one leaves
+its sleeve, and each arrow is as long as the cloth is stretched that way. It
+strikes with the one in front.
 
-Rows: ``idle`` (it bobs and breathes along its axes), ``walk`` (it drifts,
-its hem rippling), ``attack_side`` (it winds up, then its major axis lances
-out: lambda-1 grows), ``hurt`` (its eigenvalues jolt apart), ``block`` (it rears along its
-vertical eigenvector, the larger eigenvalue, to wall off a jump over it,
-widening a little along the horizontal one, then settles) and ``death``
-(rank collapse: it flattens to a line, then to a point, then nothing).
+Each part is painted in code. The two eigenvalues move the points of the
+drawing, not its picture, so the ink keeps its width when the sheet stretches.
 
-Drawn on a fixed canvas facing right, its hem's lowest point near the
-canvas foot. No drop shadow.
+Rows: ``idle``, ``walk`` and ``fly`` (it drifts and breathes along its axes),
+``brain_windup`` and ``attack_side`` (it draws in, then the front eigenvalue
+grows), ``hurt`` (the eigenvalues jolt apart), ``block`` (it rears to three times
+its height to wall off a jump) and ``death`` (rank collapse: a line, then a
+point). It faces right. No drop shadow.
 """
 
 from __future__ import annotations
 
-import math
 from functools import partial
+import math
 from pathlib import Path
+import sys
 from typing import List, Tuple
 
-import numpy as np
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image
 
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_ink import fill, shape as inked_shape, smooth, soften, stroke
+from ...authoring.part_scene import PartScene
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay
-from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _with_alpha
+from ...core.measure import body_metrics_for_box
 
-RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
 
 TARGET_NAME = "eigenghost"
-FRAME_SIZE = (184, 288)
-SUPER = 4
-_glow = partial(paint_blurred_overlay, scale=SUPER, premultiplied=False)
+FRAME_SIZE = (440, 540)
+#: Frame pixels in a unit of the drawing, and the foot of the hem in the frame.
+Z = 2.0
+FOOT = (208.0, 500.0)
+BODY_BOX = (158, 348, 294, 501)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 100),
@@ -52,25 +53,14 @@ ROWS: List[Tuple[str, int, int]] = [
     ("death", 7, 110),
 ]
 
-# A haunted palette: a cold pale sheet, its axes lit a spectral green.
-SHROUD: RGBA = (214, 232, 240, 235)
-SHROUD_SHADE: RGBA = (150, 176, 196, 235)
-OUTLINE: RGBA = (36, 44, 66, 255)
-EYE: RGBA = (20, 18, 40, 255)
-AXIS_CORE: RGBA = (226, 255, 236, 255)
-AXIS_GLOW: RGBA = (90, 255, 170, 255)
-GRID: RGBA = (120, 150, 190, 120)
 
-#: The centre of the shroud at rest, and its semi-axes (frame pixels).
-CENTRE = (76.0, 218.0)
-MAJOR = 24.0
-MINOR = 19.0
-#: The length of an eigenvector arm at eigenvalue 1 (the unit axes it was
-#: drawn on: at rest both eigenvalues are 1, both arms this long).
+SHEET, SHADE, DEEP, LIGHT, INK = "#cfdcee", "#94a3d2", "#5a5c9e", "#f6fbff", "#1c1938"
+LATTICE, HOLLOW = "#7fb9cf", "#130f28"
+AXIS, AXIS_CORE, AXIS_INK = "#4ff0a0", "#e6fff0", "#0f5a4a"
+
+#: Where each arrow leaves the cloth, and how long it is at eigenvalue 1.
+SIDE_ROOT, CROWN_ROOT = (27.0, -22.0), (-3.0, -58.0)
 UNIT_ARM = 13.0
-#: The hem: how far below the centre it hangs, and its spectrum of ripples.
-HEM_DROP = 44.0
-HEM_MODES = ((1.0, 3.2), (2.0, 1.7), (3.0, 0.9), (5.0, 0.45))
 
 ACTOR_METADATA = {
     "actor": {"character_id": TARGET_NAME, "display_name": "Eigenghost"},
@@ -93,244 +83,160 @@ ACTOR_METADATA = {
 }
 
 
-def _s(p: Point) -> Point:
-    return (p[0] * SUPER, p[1] * SUPER)
+
+def _near(value: float, step: float) -> float:
+    return round(value / step) * step
 
 
-def _shroud_outline(cx: float, cy: float, lam1: float, lam2: float, hem: float, phase: float) -> List[Point]:
-    """The SHROUD: the upper half of its covariance ellipse (semi-axes
-    ``lam1`` across, ``lam2`` up), then sides falling to a HEM whose edge is a
-    sum of decaying sine modes (its spectrum), ``hem`` below the centre."""
-    pts: List[Point] = []
-    for k in range(0, 41):
-        a = math.pi + math.pi * k / 40.0  # left, over the top, to the right
-        pts.append((cx + math.cos(a) * lam1, cy + math.sin(a) * lam2))
-    # Down the right side, narrowing a little toward the hem.
-    for k in range(1, 9):
-        t = k / 8.0
-        pts.append((cx + lam1 * (1.0 - 0.18 * t), cy + hem * t * 0.82))
-    # The hem, right to left: its ripples are its spectrum.
-    for k in range(0, 49):
-        u = 1.0 - k / 48.0
-        x = cx + lam1 * 0.82 * (2.0 * u - 1.0)
-        ripple = sum(amp * math.sin(mode * (u * math.tau) + phase * mode) for mode, amp in HEM_MODES)
-        pts.append((x, cy + hem * 0.82 + ripple + 3.0 * math.sin(u * math.pi)))
-    for k in range(1, 8):
-        t = 1.0 - k / 8.0
-        pts.append((cx - lam1 * (1.0 - 0.18 * t), cy + hem * t * 0.82))
-    return pts
+class Scene(PartScene):
+    """Room for the sheet at three times its height, over its foot."""
+    local_size = (420, 560)
+    center = (190, 470)
 
 
-_GRID_XY = {}
+def _warp(ex: float, ey: float):
+    return lambda points: [(x * ex, y * ey) for x, y in points]
 
 
-def _grid_xy(size):
-    if size not in _GRID_XY:
-        ys, xs = np.mgrid[0 : size[1], 0 : size[0]].astype(np.float32)
-        _GRID_XY[size] = (xs / SUPER, ys / SUPER)
-    return _GRID_XY[size]
+def sheet(c, ex: float, ey: float, phase: float, drift: float) -> None:
+    """The cloth: a hood, folds that fall from it, a torn hem, and the grid that
+    was printed on it."""
+    warp = _warp(ex, ey)
+    shape = partial(inked_shape, edge=INK, unit=Z)
+    ripple = [2.2 * math.sin(phase + k * 1.5) for k in range(6)]
+    def low(x: float, y: float, k: int) -> Point:
+        return (x - drift * (y + 26.0) / 26.0 + ripple[k], y + 0.6 * ripple[(k + 2) % 6])
+    sides = [(24.5, -22), (24, -38), (17, -53), (2, -62), (-13, -57), (-22, -42), (-25, -24)]
+    teeth = [low(-34, -1, 0), low(-22, -10, 1), low(-19, 3, 2), low(-10, -8, 3), low(-5, 4, 4), low(2, -8, 5),
+             low(8, 3, 0), low(13, -9, 1), low(20, 1, 2)]
+    # The inside of the sheet, seen through the tears.
+    shape(c, warp([(-23, -26), (22, -26), (17, -5), (-20, -5)]), DEEP, w=1.0)
+    shape(c, warp(smooth(sides, closed=False) + teeth), SHEET, [
+        fill(warp([(-30, -40), (-19, -56), (-8, -61), (-14, -40), (-12, -18), (-16, 6), (-40, 4)]), SHADE),
+        fill(warp([(-36, -14), (-14, -12), (10, -13), (30, -14), (24, 8), (-36, 8)]), SHADE),
+        fill(warp([(-36, -5), (-10, -4), (24, -5), (22, 8), (-36, 8)]), DEEP),
+        fill(warp([(4, -61), (16, -53), (22, -40), (17, -38), (11, -48), (0, -54)]), LIGHT),
+        *[stroke(warp([(x * 0.55, -58), (x, -40), (x * 1.08, -20), (x * 1.0, -6)]), LATTICE, 0.7) for x in (-18, -10, -2, 6, 14, 21)],
+        *[stroke(warp([(-26, y + 3), (-8, y), (10, y), (26, y + 3)]), LATTICE, 0.7) for y in (-50, -41, -32, -23, -14)],
+        stroke(warp([(-9, -30), (-12, -18), (-10, -4)]), DEEP, 1.4), stroke(warp([(3, -24), (2, -14), (4, -2)]), DEEP, 1.2),
+        stroke(warp([(15, -25), (17, -14), (14, -4)]), DEEP, 1.2), ("line", warp(teeth), LIGHT, 1.3)], w=1.7)
 
 
-def _draw_eigen_grid(layer: Image.Image, cx: float, cy: float, lam1: float, lam2: float, alpha: float) -> None:
-    """The LATTICE inside the shroud: the unit grid it has transformed, its
-    lines evenly spaced along its two axes and stretched by them (a haunting
-    of graph paper), faint, with a node at each crossing near its heart."""
-    d = blending_draw(layer)
-    xs = [cx + k * lam1 * 0.3 for k in (-2, -1, 0, 1, 2)]
-    ys = [cy - lam2 * 0.35 + k * lam2 * 0.35 for k in (0, 1, 2, 3)]
-    for x in xs:
-        d.line([_s((x, ys[0] - 4)), _s((x, ys[-1] + 4))], fill=_with_alpha(GRID, alpha), width=int(0.7 * SUPER))
-    for y in ys:
-        d.line([_s((xs[0] - 4, y)), _s((xs[-1] + 4, y))], fill=_with_alpha(GRID, alpha), width=int(0.7 * SUPER))
-    for x in xs[1:4]:
-        for y in ys[1:3]:
-            d.ellipse((*_s((x - 0.9, y - 0.9)), *_s((x + 0.9, y + 0.9))), fill=_with_alpha((170, 230, 220, 255), 0.6 * alpha))
+def face(c, ex: float, ey: float, squint: float, gape: float) -> None:
+    """Two hollows under a scowl, a cold light in each, and a torn mouth."""
+    warp = _warp(ex, ey)
+    shape = partial(inked_shape, edge=INK, w=0.6, unit=Z)
+    open_ = 1.0 - squint
+    for x, side in ((2.0, -1), (15.5, 1)):
+        # The brow comes down to the nose.
+        shape(c, warp(smooth([(x + side * 5.4, -49.5 * 1.0 + 2 * squint), (x - side * 4.4, -45.0 + squint), (x - side * 4.2, -43 + 2.5 * open_),
+                              (x, -41.5 + 3.8 * open_), (x + side * 5.0, -42.5 + 2 * open_)])), HOLLOW)
+        for r, color in ((2.5, AXIS_INK), (1.7, AXIS), (0.8, AXIS_CORE)):
+            x0, y0 = warp([(x + 0.6, -43.5 + 1.2 * open_)])[0]
+            c.oval((x0 * Z, y0 * Z), r * min(1.3, ex) * Z, r * max(0.3, min(1.3, ey)) * (0.45 + 0.55 * open_) * Z, color, None)
+    top, drop = -34.0, 3.0 + 9.0 * gape
+    shape(c, warp([(2, top + 1), (5, top - 1.4), (8, top + 0.8), (11, top - 1.6), (14, top + 0.6), (17, top - 0.8), (15.5, top + drop * 0.7),
+                   (12.5, top + drop * 0.85), (10, top + drop * 1.15), (7, top + drop * 0.8), (4, top + drop * 0.75)]), HOLLOW)
 
 
-def _draw_eigen_arm(layer: Image.Image, start: Point, end: Point, glow: float) -> None:
-    """One EIGENVECTOR ARM: a beam of green light from the shroud along its
-    axis, a soft halo round a white-hot core, its head a sharp triangle with
-    a flare."""
-    _glow(layer, lambda g: g.line([_s(start), _s(end)], fill=_with_alpha(AXIS_GLOW, 0.7 * glow), width=int(6 * SUPER)), 2.4)
-    d = blending_draw(layer)
-    d.line([_s(start), _s(end)], fill=AXIS_CORE, width=int(1.6 * SUPER))
-    ang = math.atan2(end[1] - start[1], end[0] - start[0])
-    size = 6.0
-    tip = (end[0] + math.cos(ang) * size, end[1] + math.sin(ang) * size)
-    left = (end[0] + math.cos(ang + 2.4) * size * 0.8, end[1] + math.sin(ang + 2.4) * size * 0.8)
-    right = (end[0] + math.cos(ang - 2.4) * size * 0.8, end[1] + math.sin(ang - 2.4) * size * 0.8)
-    _glow(layer, lambda g: g.polygon([_s(tip), _s(left), _s(right)], fill=_with_alpha(AXIS_GLOW, glow)), 1.4)
-    blending_draw(layer).polygon([_s(tip), _s(left), _s(right)], fill=AXIS_CORE)
-    _glow(layer, lambda g: g.ellipse((*_s((tip[0] - 2, tip[1] - 2)), *_s((tip[0] + 2, tip[1] + 2))), fill=_with_alpha(AXIS_CORE, glow)), 1.0)
+def sleeve(c, ex: float, ey: float) -> None:
+    """The fold of the sheet that a hand pushes out."""
+    warp = _warp(ex, ey)
+    inked_shape(c, warp([*smooth([(9, -21), (15, -25), (24, -27), (30, -25), (31, -20)], closed=False), (28, -13), (25, -17), (22, -9), (18, -14), (14, -8), (11, -14)]), SHEET, [
+        fill(warp([(8, -18), (18, -20), (32, -20), (28, -8), (10, -6)]), SHADE),
+        stroke(warp([(14, -22.5), (22, -25), (28, -23.5)]), LIGHT, 1.3)], edge=INK, w=1.5, unit=Z)
 
 
-def _draw_eyes(layer: Image.Image, cx: float, cy: float, lam1: float, lam2: float, squint: float) -> None:
-    """Two EYES in the shroud: deep hollows, inner corners dipping under a
-    scowl, a cold green point of light in each (it is watching you)."""
-    d = blending_draw(layer)
-    for side, dx in ((-1, 0.04), (1, 0.5)):
-        ex, ey = cx + lam1 * dx, cy - lam2 * 0.22
-        inward = 1.0 if side < 0 else -1.0  # toward the other eye
-        open_ = 1.0 - squint
-        # A slanted shard: its inner corner dips, its outer corner rises (a
-        # scowl), its lower edge a curve.
-        shard = [(ex + inward * 3.6, ey + 0.6), (ex - inward * 3.8, ey - 2.4 * open_ - 0.4), (ex - inward * 2.6, ey + 1.6 * open_),
-                 (ex, ey + 2.8 * open_ + 0.3), (ex + inward * 2.2, ey + 2.0 * open_)]
-        d.polygon([_s(p) for p in shard], fill=EYE)
-        g = (ex - inward * 0.4, ey + 0.6 * open_)
-        _glow(layer, lambda gg, g=g: gg.ellipse((*_s((g[0] - 2.2, g[1] - 1.4)), *_s((g[0] + 2.2, g[1] + 1.4))), fill=_with_alpha(AXIS_GLOW, 0.9 * (1 - squint * 0.6))), 1.2)
-        d = blending_draw(layer)
-        d.ellipse((*_s((g[0] - 0.9, g[1] - 0.7)), *_s((g[0] + 0.9, g[1] + 0.7))), fill=_with_alpha(AXIS_CORE, 1 - squint * 0.5))
+def arrow(c, length: float, glow: float) -> None:
+    """An eigenvector: it points along +x, and its head keeps its size."""
+    outline = [(-3, -1.5), (length, -1.5), (length - 1.5, -5.2), (length + 9, 0), (length - 1.5, 5.2), (length, 1.5), (-3, 1.5)]
+    c.poly([(x * Z, y * Z) for x, y in outline], AXIS + f"{int(200 * glow):02x}", AXIS + f"{int(150 * glow):02x}", 6.0 * Z)
+    soften(c, 2.4 * Z)
+    inked_shape(c, outline, AXIS, [("line", [(-3, 0), (length + 5, 0)], AXIS_CORE, 1.5)], edge=AXIS_INK, w=0.9, unit=Z)
 
 
-def _draw_ghost(cx: float, cy: float, lam1: float, lam2: float, hem: float, phase: float,
-                arm1: float, arm2: float, glow: float, squint: float, alpha: float,
-                eig_x: float = 1.0, eig_y: float = 1.0) -> Image.Image:
-    """The whole ghost. Its body is drawn at rest, then WARPED by its
-    eigenvalues (``eig_x`` across, ``eig_y`` up) about the foot of its hem,
-    and each eigenvector arm drawn at its root in the warped body, its
-    length its eigenvalue times the unit: the arms and the shape always
-    agree (the axes of the unit square under the same stretch)."""
-    img = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
-    if alpha <= 0.0:
-        return img
-    # Its AURA: a cold green-blue bloom.
-    # (warped as its body is, about its foot)
-    fy = cy + hem * 0.95
-    ax0, ax1 = cx - (lam1 + 8) * eig_x, cx + (lam1 + 8) * eig_x
-    ay0, ay1 = fy - (fy - (cy - lam2 - 8)) * eig_y, fy + 4
-    _glow(img, lambda g: g.ellipse((*_s((ax0, ay0)), *_s((ax1, ay1))), fill=_with_alpha((120, 220, 210, 255), 0.22 * alpha * min(1.0, eig_x * eig_y * 3))), 7.0)
-    body = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    outline = _shroud_outline(cx, cy, lam1, lam2, hem, phase)
-    # The SHROUD: translucent cloth shaded from a pale lit crown to a cold
-    # blue-violet at the hem, lit along its left rim.
-    xs, ys = _grid_xy(img.size)
-    m = Image.new("L", img.size, 0)
-    ImageDraw.Draw(m).polygon([_s(p) for p in outline], fill=255)  # raw-draw-ok: an L mask has no alpha to composite
-    t = np.clip((ys - (cy - lam2)) / (lam2 + hem), 0, 1)[..., None]
-    top, bottom = np.array([236, 246, 250], np.float32), np.array([96, 110, 168], np.float32)
-    rgb = top * (1 - t) + bottom * t
-    side = np.clip((xs - cx) / (lam1 * 1.2), -1, 1)[..., None]
-    rgb = rgb * (1.0 - 0.18 * np.clip(side, 0, 1))
-    a = np.asarray(m, np.float32) * (0.92 - 0.25 * t[..., 0])
-    body.alpha_composite(Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a]).astype(np.uint8), "RGBA"))
-    _draw_eigen_grid(body, cx, cy, lam1, lam2, 0.9)
-    d = blending_draw(body)
-    d.line([_s(p) for p in outline + [outline[0]]], fill=OUTLINE, width=int(1.4 * SUPER), joint="curve")
-    d.line([_s(p) for p in outline[3:22]], fill=(250, 255, 255, 230), width=int(0.8 * SUPER), joint="curve")
-    _draw_eyes(body, cx, cy, lam1, lam2, squint)
-    # The hem dissolves into mist.
-    fade = np.clip(1.0 - (ys - (cy + hem * 0.55)) / (hem * 0.45), 0.15, 1.0)
-    body.putalpha(Image.fromarray((np.asarray(body.getchannel("A"), np.float32) * fade).astype(np.uint8)))
-    def mist(g):
-        for k in range(5):
-            x = cx - lam1 * 0.7 + k * lam1 * 0.35 + 2 * math.sin(phase + k)
-            g.line([_s((x + 2 * math.sin(j + phase + k), cy + hem * 0.6 + j * 4)) for j in range(5)], fill=_with_alpha((170, 220, 230, 255), 0.35), width=int(4 * SUPER), joint="curve")
-    _glow(body, mist, 2.0)
-    # The WARP: stretch the body by its eigenvalues about its foot.
-    foot = (cx, cy + hem * 0.95)
-
-    def warp(p: Point) -> Point:
-        return (foot[0] + (p[0] - foot[0]) * eig_x, foot[1] + (p[1] - foot[1]) * eig_y)
-
-    if eig_x != 1.0 or eig_y != 1.0:
-        W, H = body.size
-        scaled = body.resize((max(1, int(W * eig_x)), max(1, int(H * eig_y))), Image.Resampling.LANCZOS)
-        fx, fy = foot[0] * SUPER, foot[1] * SUPER
-        warped = Image.new("RGBA", body.size, (0, 0, 0, 0))
-        warped.paste(scaled, (int(round(fx - fx * eig_x)), int(round(fy - fy * eig_y))), scaled)
-        body = warped
-    up_root = warp((cx - lam1 * 0.15, cy - lam2 * 0.75))
-    side_root = warp((cx + lam1 * 0.9, cy + lam2 * 0.35))
-    if arm2 > 0.0:
-        _draw_eigen_arm(body, up_root, (up_root[0], up_root[1] - arm2 * eig_y), glow)
-    if arm1 > 0.0:
-        _draw_eigen_arm(body, side_root, (side_root[0] + arm1 * eig_x, side_root[1]), glow)
-    # The arms light the shroud near their roots.
-    px = np.asarray(body, np.float32)
-    for (lx, ly) in (side_root, up_root):
-        f = np.exp(-((xs - lx) ** 2 + (ys - ly) ** 2) / (12.0 ** 2)) * 0.35 * glow
-        px[..., :3] = np.clip(px[..., :3] + f[..., None] * np.array(AXIS_GLOW[:3], np.float32) * (px[..., 3:] / 255.0), 0, 255)
-    body = Image.fromarray(px.astype(np.uint8), "RGBA")
-    # Motes drifting up off it.
-    rng = np.random.default_rng(2)
-    d = blending_draw(body)
-    for _ in range(8):
-        x, y, ph = cx - lam1 + rng.random() * lam1 * 2, cy - lam2 + rng.random() * (lam2 + hem), rng.random()
-        yy = y - ((phase / math.tau + ph) % 1.0) * 14
-        d.ellipse((*_s((x - 0.8, yy - 0.8)), *_s((x + 0.8, yy + 0.8))), fill=(220, 255, 240, 200))
-    if alpha < 1.0:
-        body.putalpha(body.getchannel("A").point(lambda v: int(v * alpha)))
-    img.alpha_composite(body)
-    return img
+def aura(c, ex: float, ey: float) -> None:
+    c.oval((0, -33 * ey * Z), 31 * ex * Z, 34 * ey * Z, "#5fd8c840", None)
+    soften(c, 6.0 * Z)
 
 
-def _render_frame(animation: str, frame_index: int, nframes: int) -> Image.Image:
-    t = frame_index / max(1, nframes)
-    u = frame_index / max(1, nframes - 1)
-    cx, cy = CENTRE
-    bob = math.sin(t * math.tau) * 2.0
-    breathe = math.sin(t * math.tau)
-    # Every row is the same body under a different WARP: its two
-    # eigenvalues (across, up), 1 and 1 at rest; the arms are the unit axes
-    # under the same warp, so they always agree with the shape.
-    args = dict(cx=cx, cy=cy + bob, lam1=MAJOR, lam2=MINOR, hem=HEM_DROP, phase=t * math.tau, arm1=UNIT_ARM, arm2=UNIT_ARM,
-                glow=0.7 + 0.3 * breathe, squint=0.0, alpha=1.0, eig_x=1.0 + 0.04 * breathe, eig_y=1.0 - 0.04 * breathe)
+def motes(c, ex: float, ey: float, phase: float) -> None:
+    for k in range(7):
+        rise = (phase / math.tau + k * 0.37) % 1.0
+        x, y = (-26 + (k * 23) % 54) * ex, (-8 - (k * 17) % 46) * ey - 16 * rise
+        c.disk((x * Z, y * Z), (0.6 + 0.5 * math.sin(math.pi * rise)) * Z, AXIS_CORE if k % 2 else AXIS, None)
+
+
+def _pose(animation: str, index: int, count: int) -> dict:
+    """The two eigenvalues (``ex`` forward, ``ey`` up) and the face of a frame."""
+    t, u = index / max(1, count), index / max(1, count - 1)
+    breath = math.sin(t * math.tau)
+    pose = dict(x=0.0, y=2.0 * breath, ex=1.0 + 0.04 * breath, ey=1.0 - 0.04 * breath, phase=t * math.tau, drift=2.0,
+                glow=0.75 + 0.25 * breath, squint=0.0, gape=0.15, alpha=1.0)
     if animation in ("walk", "fly"):
-        args.update(cx=cx + 1.5 * math.sin(t * math.tau), phase=t * math.tau * 2.0, eig_x=1.08 + 0.04 * breathe, eig_y=0.95)
+        pose.update(x=1.5 * breath, phase=t * math.tau * 2.0, ex=1.08 + 0.04 * breath, ey=0.95, drift=9.0)
     elif animation == "brain_windup":
-        args.update(eig_x=0.82 + 0.025 * breathe, eig_y=1.14, glow=0.87 + 0.10 * breathe, squint=0.36)
+        pose.update(ex=0.82 + 0.025 * breath, ey=1.14, squint=0.35, glow=0.9)
     elif animation == "attack_side":
-        if frame_index < 4:
-            k = frame_index / 3.0
-            args.update(eig_x=1.0 - 0.25 * k, eig_y=1.0 + 0.2 * k, glow=0.75 + 0.25 * k, squint=0.5 * k)
-        elif frame_index < 6:
-            args.update(eig_x=(1.88, 2.15)[frame_index - 4], eig_y=0.72, glow=1.0, squint=0.5)
+        if index < 4:
+            k = index / 3.0
+            pose.update(ex=1.0 - 0.25 * k, ey=1.0 + 0.2 * k, glow=0.75 + 0.25 * k, squint=0.5 * k, drift=2.0 - 8.0 * k)
+        elif index < 6:
+            pose.update(ex=(1.88, 2.15)[index - 4], ey=0.72, glow=1.0, squint=0.3, gape=1.0, drift=9.0)
         else:
-            k = 1.0 - (frame_index - 6) / 3.0
-            args.update(eig_x=1.0 + 0.56 * k, eig_y=1.0 - 0.22 * k, glow=0.7 - 0.2 * k, squint=0.3 * k)
+            k = 1.0 - (index - 6) / 3.0
+            pose.update(ex=1.0 + 0.56 * k, ey=1.0 - 0.22 * k, glow=0.7 - 0.2 * k, squint=0.3 * k, gape=0.15 + 0.4 * k)
     elif animation == "hurt":
-        jolt = (1.0 - u)
-        args.update(eig_x=1.0 + 0.3 * jolt, eig_y=1.0 - 0.3 * jolt, cx=cx - 3.0 * jolt, squint=0.9, glow=0.4)
+        jolt = 1.0 - u
+        pose.update(ex=1.0 + 0.3 * jolt, ey=1.0 - 0.3 * jolt, x=-3.0 * jolt, squint=0.85, gape=0.8, glow=0.4, drift=-6.0 * jolt)
     elif animation == "block":
-        # It rears along its vertical eigenvector to wall off a jump: up to
-        # three times as tall (the larger eigenvalue), a little wider; it
-        # holds, quivering, then settles.
-        if u <= 0.35:
-            k = math.sin(u / 0.35 * math.pi * 0.5)
-        elif u <= 0.7:
-            k = 1.0
-        else:
-            k = 1.0 - (u - 0.7) / 0.3
-        quiver = 0.04 * math.sin(frame_index * 2.9) * (1.0 if 0.35 < u <= 0.7 else 0.0)
-        args.update(eig_y=1.0 + 2.0 * k + quiver, eig_x=1.0 + 0.2 * k, glow=0.7 + 0.3 * k, squint=0.15, cy=cy)
+        k = math.sin(u / 0.35 * math.pi * 0.5) if u <= 0.35 else 1.0 if u <= 0.7 else 1.0 - (u - 0.7) / 0.3
+        quiver = 0.04 * math.sin(index * 2.9) if 0.35 < u <= 0.7 else 0.0
+        pose.update(ey=1.0 + 2.0 * k + quiver, ex=1.0 + 0.2 * k, glow=0.7 + 0.3 * k, squint=0.15, gape=0.15 + 0.6 * k, y=0.0)
     elif animation == "death":
-        # Rank collapse: the vertical eigenvalue goes to zero (a line), then
-        # the horizontal one (a point).
-        k2 = min(1.0, u / 0.5)
-        k1 = max(0.0, (u - 0.5) / 0.5)
-        args.update(eig_y=max(0.03, 1.0 - k2), eig_x=max(0.03, 1.0 - k1), squint=1.0, glow=1.0 - k1, cy=cy,
+        flat, short = min(1.0, u / 0.5), max(0.0, (u - 0.5) / 0.5)
+        pose.update(ey=max(0.03, 1.0 - flat), ex=max(0.05, 1.0 - short), squint=0.9, gape=0.9, glow=1.0 - short, y=0.0,
                     alpha=1.0 - max(0.0, (u - 0.85) / 0.15))
-    return _draw_ghost(**args).resize(FRAME_SIZE, Image.Resampling.LANCZOS)
+    return pose
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
+def render_frame(animation: str, index: int, count: int) -> Image.Image:
+    p = _pose(animation, index, count)
+    c = Scene(sys.modules[__name__], subpixel=True)
+    ex, ey = _near(p["ex"], 0.02), _near(p["ey"], 0.02)
+    phase = round(p["phase"] / math.tau * 8) % 8 * math.tau / 8
+    foot = (FOOT[0] + p["x"] * Z, FOOT[1] + p["y"] * Z)
+
+    def put(name: str, at: Point, degrees: float, paint, *args) -> None:
+        with c.part(name, at=(foot[0] + at[0] * Z, foot[1] + at[1] * Z), degrees=degrees, key=(name, *args)):
+            paint(c, *args)
+
+    if p["alpha"] > 0.0:
+        glow = _near(p["glow"], 0.25)
+        put("aura", (0, 0), 0.0, aura, ex, ey)
+        put("vector_up", (CROWN_ROOT[0] * ex, CROWN_ROOT[1] * ey), -90.0, arrow, _near(UNIT_ARM * ey, 0.5), glow)
+        put("sheet", (0, 0), 0.0, sheet, ex, ey, phase, _near(p["drift"], 1.0))
+        if ey > 0.3:
+            put("face", (0, 0), 0.0, face, ex, ey, _near(p["squint"], 0.1), _near(p["gape"], 0.1))
+        put("vector_front", (SIDE_ROOT[0] * ex, SIDE_ROOT[1] * ey), 0.0, arrow, _near(UNIT_ARM * ex, 0.5), glow)
+        if ey > 0.3:
+            put("sleeve", (0, 0), 0.0, sleeve, ex, ey)
+        put("motes", (0, 0), 0.0, motes, ex, max(0.4, ey), phase)
+    return c.finish()
+
+
+def render(out_dir: str | Path, **_opts) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    transform: dict = {}
     outputs = build_sheet(
-        target=TARGET_NAME,
-        rows=ROWS,
-        render_fn=_render_frame,
-        out_dir=out_dir,
-        frame_size=opts.get("frame_size", FRAME_SIZE),
-        auto_crop=False,
-        actor_metadata=ACTOR_METADATA,
-        animation_key_map={name: name for name, _frames, _duration in ROWS},
+        target=TARGET_NAME, rows=ROWS, render_fn=render_frame, out_dir=out_dir, frame_size=FRAME_SIZE, auto_crop=False,
+        actor_metadata=ACTOR_METADATA, body_metrics_fn=lambda w, h: body_metrics_for_box(BODY_BOX, w, h), pose_bodies="authored",
+        animation_key_map={name: name for name, _frames, _duration in ROWS}, parts=True, frame_transform_out=transform,
     )
-    return [
-        outputs[key]
-        for key in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
-    ]
+    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, transform, out_dir)
+    return [Path(outputs[k]) for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
+            if outputs.get(k)] + list(parts.values())
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}

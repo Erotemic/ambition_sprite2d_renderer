@@ -1064,14 +1064,6 @@ def assay_front(c, k):
 # ---------------------------------------------------------------------------
 
 
-def upright_piano(c, _):
-    c.put(c.mask(box(1100, 384, 1190, 464)), (48, 30, 24))
-    c.put(c.mask(box(1100, 420, 1190, 428)), (236, 230, 216))
-    c.put(c.mask(lambda p: [p.rect(x, 420, x + 1.6, 425) for x in np.arange(1103, 1190, 5)]), (20, 20, 20))
-    c.put(c.mask(lambda p: [p.ellipse(x, 448, 3) for x in (1112, 1178)]), (200, 160, 80), 0.7)
-    c.put(c.mask(lambda p: p.ellipse(1176, 400, 2.4)), (190, 150, 100))
-
-
 def saloon_room(c, k):
     """The saloon inside: the back bar, the balcony (y 352, x 240..688) on
     posts, the stair landing (y 432, x 672..784), the stage (x 1008..1264,
@@ -1589,7 +1581,6 @@ PIECES: Dict[str, Piece] = {
     "frontier_assay_front": Piece((2140, 200, 2660, 608), assay_front),
     # frontier_wet_whistle
     "frontier_saloon_room": Piece((16, 32, 1264, 512), saloon_room),
-    "frontier_upright_piano": Piece((1098, 382, 1192, 466), upright_piano),
     # frontier_livery
     "frontier_livery_room": Piece((16, 32, 1104, 512), livery_room),
     # frontier_refinery
