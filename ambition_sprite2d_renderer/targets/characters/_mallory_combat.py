@@ -6,7 +6,6 @@ from dataclasses import replace
 from ...chargen.motion import Kit, Clip, strike_keys
 from ...chargen.sheets import FIGHTER_REACTION_ROWS
 from . import _mallory_limb_fx as limb_fx
-from . import _mallory_field_response as field_response
 
 # First active, last active, total frames at 60 Hz. Also checked against the
 # authored moveset clocks. One choreography for all three forms.
@@ -211,4 +210,4 @@ def animate(compiled,doc,look):
                 if channel in channels:clip['channels'][channel]={'keys':keys}
         if look.gold and 'heart_core_brightness' in channels:
             clip['channels']['heart_core_brightness']={'keys':heart}
-    return field_response.animate(compiled,doc,look,CLOCKS)
+    return compiled

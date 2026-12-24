@@ -310,11 +310,15 @@ def _base_aura_parts(ctx,zmap):
 
 
 def aura_parts(ctx,zmap):
-    return power_fx.add_energy(ctx,_base_aura_parts(ctx,zmap),power_fx.MALICE,lorenz_path())
+    return power_fx.reveal_parts(ctx,power_fx.MALICE)
 
 
-def using_art():
-    return extras.using(tailoring,aura_parts,lambda ctx,z: combat.strike_parts(ctx,z,power_fx.MALICE),head=head_parts)
+def still_aura_parts(ctx,zmap):
+    return power_fx.still_field(ctx,_base_aura_parts(ctx,zmap),power_fx.MALICE,lorenz_path())
+
+
+def using_art(aura=aura_parts):
+    return extras.using(tailoring,aura,lambda ctx,z: combat.strike_parts(ctx,z,power_fx.MALICE),head=head_parts)
 
 
 def motion_library(spec):
@@ -347,18 +351,7 @@ def write(out_dir,*,rows=ROWS,clips_by_view=None):
     spec=character_spec();library=motion_library(spec)
     def clips(fig,view,doc,names=None):
         compiled=library_clips(fig,view,doc,names,library=library)
-        for name,clip in compiled.items():
-            if clip.get('loop',False):
-                clip['channels']['malice_field_rear']={'keys':[[0,-2,'linear'],[.5,2,'linear'],[1,-2,'linear']]}
-                clip['channels']['malice_field_front']={'keys':[[0,2,'linear'],[.5,-2,'linear'],[1,2,'linear']]}
-                clip['channels']['malice_rear_glow']={'keys':[[0,.8,'linear'],[.5,1.,'linear'],[1,.8,'linear']]}
-                clip['channels']['malice_front_glow']={'keys':[[0,1.,'linear'],[.5,.72,'linear'],[1,1.,'linear']]}
-            elif name=='chaos_invocation':
-                clip['channels']['malice_field_rear']={'keys':[[0,-4,'linear'],[.6,4,'linear'],[1,0,'linear']]}
-                clip['channels']['malice_field_front']={'keys':[[0,4,'linear'],[.6,-4,'linear'],[1,0,'linear']]}
-                for channel in ('malice_rear_glow','malice_front_glow'):
-                    clip['channels'][channel]={'keys':[[0,.45,'linear'],[.6,1.,'linear'],[1,1.,'linear']]}
-        return probability.animate(combat.animate(power_fx.animate(compiled,doc,power_fx.MALICE,'chaos_invocation'),doc,power_fx.MALICE),doc,power_fx.MALICE)
+        return probability.animate(combat.animate(power_fx.animate(compiled,doc,power_fx.MALICE),doc,power_fx.MALICE),doc,power_fx.MALICE)
     with using_art():
         return rig.write_character(spec,Path(out_dir),rows=rows if clips_by_view is None else None,library=library,clips=clips,mirror_clips=clips,clips_by_view=clips_by_view)
 
@@ -372,5 +365,5 @@ def render(out_dir,**opts):
 
 def render_canonical(out_dir,**opts):
     del opts
-    with using_art():
+    with using_art(still_aura_parts):
         return sheets.write_idle_canonical(TARGET_NAME,character_spec(),Path(out_dir))

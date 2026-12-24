@@ -15,7 +15,7 @@ import numpy as np
 from ...chargen.draw import grip_point
 from ...chargen.drawkit import Part, SIDES
 from ...chargen.svgout import El
-from ._mallory_power_fx import _filament, _taper, _line
+from ._mallory_power_fx import _filament, _taper
 
 TAU = math.tau
 
