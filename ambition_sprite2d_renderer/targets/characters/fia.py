@@ -78,7 +78,7 @@ from ...chargen.rig import PX_PER_CM, CharacterFiles, DrawnView, character_svg, 
 from ...authoring.facing_rows import MIRRORED_ROW
 from ...chargen.sheets import COMPOSED, FIGHTER_REACTION_ROWS, PUBLISH_ROWS, RiggedCharacter, actor_metadata, row_demand, write_idle_canonical
 from ...chargen.spec import CharacterSpec, check, complete
-from ...core.draw import blending_draw
+from ...core.draw import blending_draw, settle_faint_colours
 from ...core.measure import body_metrics_for_box
 from ...chargen.svgout import El, SvgFragment
 from . import _fia_void_fx as void_fx
@@ -446,11 +446,28 @@ def shroud(sil: Silhouette, frame: Image.Image, filled: float, amount: float) ->
     return out
 
 
+class FiaRig(rigdoc.RigDocument):
+    """A rig whose part pictures have a true colour in their faint pixels. The
+    game blends each pixel with its neighbours, so the odd hues that a resize
+    leaves there show as bright dots along her outline."""
+
+    def sprite_raster(self, part, S):
+        raster = super().sprite_raster(part, S)
+        if raster is None or raster.cache_key[-1] == "settled":
+            return raster
+        image, padded = (settle_faint_colours(im) for im in (raster.image, raster.padded))
+        settled = replace(raster, image=image, padded=padded, cache_key=(*raster.cache_key, "settled"))
+        self._sprite_cache[raster.cache_key] = settled
+        return settled
+
+
 class FiaPoseSheet(RiggedCharacter):
     """Use the same Void field for pose previews and published frames."""
     def __init__(self, rigs, rows, mirrored=None, *, target):
         super().__init__(rigs, rows, mirrored)
         self.target=target
+        for docs in (self.docs, self.mirrored_docs):
+            docs.update({view: FiaRig(doc.data, source_path=doc.source_path) for view, doc in docs.items()})
 
     def _frame(self, animation, frame_idx, frame_count, *, figure_mirrored, raster_input=False):
         cycle = FIA_COMPOSED.get(animation)
@@ -500,10 +517,8 @@ class FiaSheet(FiaPoseSheet):
                  target: str = "fia_void", *, mirrored: Optional[Dict[str, Path]] = None,
                  mirrored_transform: Optional[Path] = None) -> None:
         super().__init__(rigs, rows, mirrored, target=target)
-        from ...authoring.rigdoc import RigDocument
-
-        self.transform = RigDocument.load(transform_rig)
-        self.mirrored_transform = RigDocument.load(mirrored_transform) if mirrored_transform else None
+        self.transform = FiaRig.load(transform_rig)
+        self.mirrored_transform = FiaRig.load(mirrored_transform) if mirrored_transform else None
         if bool(self.mirrored_docs) != bool(self.mirrored_transform):
             raise ValueError("Fia needs both the mirrored body and transformation rigs")
         self.order = tuple(order)
@@ -583,10 +598,8 @@ class FiaSheet(FiaPoseSheet):
                 level, amount = dest, smoothstep_between(.68,1.,t)
             else:
                 level, amount = source+(dest-source)*smoothstep_between(.48,.91,t), 1.
-            back,front=void_fx.field(mask,t,level,amount=amount)
-            rigdoc.composite_layer(canvas_out,back,name='void_field_back')
-            rigdoc.composite_canvas(canvas_out,canvas)
-            rigdoc.composite_layer(canvas_out,front,name='void_field_front')
+            void_fx.surround(canvas_out, lambda under: rigdoc.composite_canvas(under, canvas),
+                             mask, t, level, amount=amount)
             canvas=canvas_out
         return rigdoc.mirrored_canvas(canvas) if mirrored else canvas
 
@@ -745,7 +758,7 @@ def motion_library(target, figure):
     # Standing, walking and the grounded actions in 3/4 on every look;
     # attacks, dash and air side-on (chargen.motion.THREE_QUARTER_GROUNDED).
     fighter = three_quarter_grounded(fighter_library(figure))
-    own = own_rows(figure)
+    own = own_rows(figure, fighter)
     if target in void_fx.VOID_LEVELS:
         # Only the full void changes how she stands. The powered look is
         # touched Fia with the void's field, and she stands as herself.
