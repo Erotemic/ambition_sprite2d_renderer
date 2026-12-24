@@ -931,6 +931,7 @@ MOTES = {
     "frontier_rails": (_dot, (236, 200, 150)),
     "frontier_works": (_glow, (255, 150, 70)),
     "frontier_dunes": (_dot, (246, 218, 168)),
+    "frontier_salt": (_dot, (255, 250, 244)),
     # Maple leaves that fall in the village.
     "ninja_village": (_petal, (214, 84, 52)),
     # Seeds and pollen over the fields of Hobford.
@@ -1125,6 +1126,7 @@ SHADOWS = {
     "frontier_rails": (40, 26, 22),
     "frontier_works": (20, 16, 18),
     "frontier_dunes": (112, 76, 50),
+    "frontier_salt": (88, 60, 74),
     "cave": (8, 6, 22),
     "eclipse": (2, 4, 18),
     "forest": (10, 18, 12),
