@@ -150,7 +150,7 @@ and future catalogs do not have to recover design intent from filenames.
 Each publish records which generator made which file (`provenance.py`). A
 target install, a `backgrounds draw` / `parts` and a `terrain draw` write one
 JSON record per unit (target, theme, skin) into
-`crates/ambition_platformer2d_actor_monolith/asset_provenance/<root>/`, beside
+`game/ambition_content_library/generated/asset_provenance/<root>/`, beside
 the runtime asset root and never in it. A record names the generator (source
 file, module, command), each output with its sha256 (and, for backgrounds and
 terrain, the callable that drew it) and the inputs the render read. A module
@@ -200,8 +200,7 @@ uv run ambition-sprite2d-renderer list                    # every registered tar
 uv run ambition-sprite2d-renderer canonical [<target>]    # one canonical, or the full gallery
 uv run ambition-sprite2d-renderer sheet     [<target>]    # gameplay sheet only
 uv run ambition-sprite2d-renderer portraits [<target>]    # native portrait product for supported characters
-uv run ambition-sprite2d-renderer install   [<target>]    # install rendered products
-uv run ambition-sprite2d-renderer publish   [<target>]    # gameplay sheet + portraits + install
+uv run ambition-sprite2d-renderer publish   [<target>]    # build and publish one target bundle
 uv run ambition-sprite2d-renderer gifs      [<target>]    # per-animation GIF previews
 uv run ambition-sprite2d-renderer debug-hitboxes <target> # hitbox/hurtbox overlay strips
 uv run ambition-sprite2d-renderer audit-poses <target>     # geometry-only rig pose diagnostics
@@ -227,10 +226,9 @@ uv run ambition-sprite2d-renderer draw-all                 # render every config
 uv run ambition-sprite2d-renderer draw-review              # render every config in configs/review/
 uv run ambition-sprite2d-renderer draw-character <cfg>     # one config: canonical + spritesheet + YAML
 uv run ambition-sprite2d-renderer draw-factions            # music-faction lineup review render
-uv run ambition-sprite2d-renderer draw-runtime-npcs        # render+install the curated runtime-NPC subset
 uv run ambition-sprite2d-renderer spritesheet <cfg> <out>  # one config's sheet to a specific path
 uv run ambition-sprite2d-renderer single <source> <out>    # one frame from a config or rig document
-uv run ambition-sprite2d-renderer regenerate-all           # draw-all + publish + draw-runtime-npcs
+uv run ambition-sprite2d-renderer regenerate-all           # publish the runtime collection as one selection
 ```
 
 ## Profiling regeneration
@@ -338,16 +336,15 @@ python -m ambition_sprite2d_renderer ldtk-manifest --out <f> # LDtk visual manif
 ```
 
 `sheet` and `portraits` write their products to
-`tools/ambition_sprite2d_renderer/generated/<target>/`. `install` copies every
-declared product into `crates/ambition_actors/assets/sprites/`. `publish`
-renders the gameplay sheet, renders portraits when supported, and installs the
-complete bundle. `publish-many` performs the same operation for an explicit
+`tools/ambition_sprite2d_renderer/generated/<target>/`. `publish` renders the
+gameplay sheet, renders portraits when supported, and publishes the complete
+bundle to the game's content library. `publish-many` performs the same operation for an explicit
 list while loading the target registry once; regeneration uses it after its
 per-target cache has selected the stale subset.
 
-The bulk forms of `sheet` / `install` / `publish` are scoped to the tack-on
-surface (characters/props/tiles/icons); main YAML configs and review NPCs
-have their own bulk paths (`draw-all` / `draw-runtime-npcs`).
+The bulk forms of `sheet` / `publish` are scoped to the tack-on
+surface (characters/props/tiles/icons); main YAML configs and review
+configs have their own bulk paths (`draw-all` / `draw-review`).
 
 ## Adding a new sprite
 
@@ -473,7 +470,7 @@ Each entry becomes its own registry key.
 ### Custom install (optional)
 
 The default installer copies every declared gameplay and portrait product
-from `generated/<name>/` into `crates/ambition_actors/assets/sprites/`. If your
+from `generated/<name>/` into the destination that publication gives it. If your
 target ships a subdirectory of part files (or otherwise needs non-flat gameplay
 installation), expose `install(render_dir, dest_root) -> Iterable[Path]`. The
 common target installer still adds declared portrait files afterward.
@@ -1086,8 +1083,8 @@ chargen tests (the audit must stay clean in every view).
 - Targets must be deterministic for a given input (same code → same bytes).
 - The publishing contract is shared; the internal authoring representation is
   not. Do not require rigs, bones, or a universal pose model from every target.
-- Runtime assets are written only by explicit `install` / `publish` /
-  `regenerate-all` / `draw-runtime-npcs` (or `draw-all` with an explicit
+- Runtime assets are written only by explicit `publish` / `publish-many` /
+  `regenerate-all` (or `draw-all` with an explicit
   `--out-dir` for generator targets).
 - Do not commit `.png`, `.yaml`, etc., from `generated/`.
 
