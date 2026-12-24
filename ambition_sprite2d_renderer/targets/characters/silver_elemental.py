@@ -87,7 +87,7 @@ for s in (-1,1):
     BONES[f'thigh_{s:+d}']=Bone((s*20,28,-36),'torso',limb([(s*20,28,-36,15),(s*27,46,-24,12)]),(-34,-24,36,42),tarnish,layer=g,root=15,varies=True)
     BONES[f'shank_{s:+d}']=Bone((s*27,46,-24),f'thigh_{s:+d}',limb([(s*27,46,-24,12),(s*27,55,-28,10)]),(-24,-22,26,28),tarnish,layer=g+1,root=12,varies=True)
     BONES[f'foot_{s:+d}']=Bone((s*27,55,-27),f'shank_{s:+d}',lambda tar,x,y,z,s=s:np.maximum(blend(ellipsoid(x,y,z,(s*28,57,-20),(12,7.4,17)),ellipsoid(x,y,z,(s*27,54,-28),(10,9,10)),3),y-FLOOR),(-28,-18,34,18),tarnish,layer=g+2,root=8,varies=True)
-PUPPET = Puppet(TARGET_NAME,SILVER,INK,BONES,home=YAW,center=CX,ground=GROUND,box=BODY_BOX)
+PUPPET = Puppet(TARGET_NAME,SILVER,INK,BONES,home=YAW,center=CX,ground=GROUND,box=BODY_BOX,sink=4)
 # A knuckle walk: the arm swings with the leg of the other side.
 WALKS = {'foot_-1':0.,'fist_+1':.08,'foot_+1':.5,'fist_-1':.58}
 RUNS = {'foot_-1':0.,'foot_+1':.10,'fist_-1':.48,'fist_+1':.58}
@@ -164,7 +164,7 @@ def standing(p,yaw=YAW):
     if p.impact:
         at=lerp_tuple(world['fist_-1'][0],world['fist_+1'][0],.5)
         puffs(c,(at[0],0),p.impact,34,GROUND)
-        if p.impact>.6:star(c,'blow',(at[0]+turn*20,GROUND-12),44*(p.impact-.25),'#f4f8ff',9)
+        if p.impact>.6:star(c,'blow',(at[0]+turn*20,GROUND-30),44*(p.impact-.25),'#f4f8ff',9)
     if p.beat:
         for s in (-1,1):
             a=p.beat*3*math.pi+(0 if s<0 else math.pi/2)

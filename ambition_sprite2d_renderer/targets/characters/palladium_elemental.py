@@ -109,7 +109,7 @@ BONES = {
 for side in (-1,1):
     BONES[f'wing_{side:+d}']=Bone((side*36,-6,-2),'body',wing(side),(-40,-20,40,66),wing_marks,layer=8 if side<0 else 0)
     BONES[f'foot_{side:+d}']=Bone((side*17,54,14),None,foot(side),(-26,-20,32,18),orange,layer=-46)
-PUPPET = Puppet(TARGET_NAME,PALLADIUM,INK,BONES,home=YAW,center=CX,ground=GROUND,box=BODY_BOX)
+PUPPET = Puppet(TARGET_NAME,PALLADIUM,INK,BONES,home=YAW,center=CX,ground=GROUND,box=BODY_BOX,sink=2)
 
 
 @dataclass(frozen=True)
@@ -240,7 +240,8 @@ def dying(t):
     ring=max(0.,1-(u-.30)/.34)*(u>.30)
     turn_=-250*f-0+13*ring*math.sin(u*52)
     helm=PUPPET.bones['helmet']
-    cast(c,view,'helmet',lambda a,b,d:helmet(a,b-34,d+2),helm.box,(x+hx,by+hy-5*abs(ring*math.sin(u*26))),turn_*1.0 if f<1 else -14+13*ring*math.sin(u*52),
+    # A helmet with no head under it is a track of its own.
+    cast(c,view,'lost_helmet',lambda a,b,d:helmet(a,b-34,d+2),helm.box,(x+hx,by+hy-5*abs(ring*math.sin(u*26))),turn_*1.0 if f<1 else -14+13*ring*math.sin(u*52),
          tones=BRONZE,key=('helmet',),decal=lambda a,b,d,rgb:helmet_marks(a,b-34,d+2,rgb))
     if .30<u<.42:star(c,'ring',(x+hx+16,GROUND-46),16*(1-(u-.30)/.12),'#ffe9b8',7)
     return c

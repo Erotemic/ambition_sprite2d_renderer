@@ -111,9 +111,11 @@ class Bone:
 
 
 class Puppet:
-    def __init__(self, target, tones: Tones, ink: Ink, bones: dict[str, Bone], *, home, center, ground, box, tilt=9.):
+    def __init__(self, target, tones: Tones, ink: Ink, bones: dict[str, Bone], *, home, center, ground, box, tilt=9., sink=0.):
         self.target, self.tones, self.ink, self.bones = target, tones, ink, bones
         self.home, self.center, self.ground, self.box, self.tilt = home, center, ground, box, tilt
+        # How far the closest sole goes below the floor line without a correction.
+        self.sink = sink
         self.parents = {name: bone.parent for name, bone in bones.items() if bone.parent}
 
     def view(self, yaw=None):
@@ -123,7 +125,7 @@ class Puppet:
         """The figure's origin on the screen when it stands at rest."""
         # A flip turns the figure about the center of its box.
         axis = (self.box[0]+self.box[2])/2
-        return axis+(self.center-axis)*view.turn, self.ground-FLOOR*math.cos(math.radians(self.tilt))
+        return axis+(self.center-axis)*view.turn, self.ground-self.sink-FLOOR*math.cos(math.radians(self.tilt))
 
     def step(self, view, name, gait=None, t=0., phase=0., *, out=0., ahead=0.):
         """The planted place of an end bone, with an optional gait."""

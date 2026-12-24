@@ -140,7 +140,7 @@ for s in (-1,1):
     BONES[f'thigh_{s:+d}']=Bone((s*21,16,0),'torso',lambda x,y,z,s=s:blend(ellipsoid(x,y,z,(s*21,24,0),(11,20,19)),capsule(x,y,z,(s*22,30,-6),(s*23,38,-12),9,8),3),(-32,-22,32,46),shade,layer=g,root=13)
     BONES[f'shin_{s:+d}']=Bone((s*23,38,-12),f'thigh_{s:+d}',lambda x,y,z,s=s:tube(x,y,z,[(s*23,38,-12,8),(s*23,54,-10,6)]),(-20,-16,22,30),shade,layer=g-1,root=9)
     BONES[f'foot_{s:+d}']=Bone((s*23,55,-9),f'shin_{s:+d}',lambda x,y,z,s=s:np.maximum(blend(ellipsoid(x,y,z,(s*23,57,12),(7.6,5.6,27)),ellipsoid(x,y,z,(s*23,55,-9),(6,6,6)),3),y-FLOOR),(-22,-16,50,16),shade,layer=g-2,root=6)
-PUPPET = Puppet(TARGET_NAME,RUTHENIUM,INK,BONES,home=YAW,center=CX,ground=GROUND,box=BODY_BOX)
+PUPPET = Puppet(TARGET_NAME,RUTHENIUM,INK,BONES,home=YAW,center=CX,ground=GROUND,box=BODY_BOX,sink=2)
 
 
 @dataclass(frozen=True)
@@ -271,8 +271,9 @@ def dying(t):
         throw=smoothstep((v-.58)/.07)*(1-smoothstep((v-.72)/.12))
         # One hop for each number, with a glove up.
         y=GROUND-31*math.cos(math.radians(PUPPET.tilt))-(34*math.sin(math.pi*jump) if jump<1 else 9*abs(beat))
-        cast(c,view,'cub',lambda a,b_,d:cub(0,a,b_,d+16),(-34,-34,34,40),(x,y),-7*throw+3*beat,tones=RUTHENIUM,
-             key=('cub',1 if v>.86 else 0),decal=lambda a,b_,d,rgb:joey_marks(1 if v>.86 else 0,a,b_,d+16,rgb))
+        # It keeps the track of the joey, which owns the small gloves.
+        cast(c,view,'joey',lambda a,b_,d:cub(0,a,b_,d+16),(-34,-34,34,40),(x,y),-7*throw+3*beat,tones=RUTHENIUM,
+             key=('cub',1 if v>.86 else 0),parent='torso',decal=lambda a,b_,d,rgb:joey_marks(1 if v>.86 else 0,a,b_,d+16,rgb))
         for s in (-1,1):
             up=abs(beat)*30 if s<0 else 0.
             PUPPET.piece(c,view,f'mitt_{s:+d}',(x+(6 if s<0 else 13)+(15*throw if s<0 else 5*throw),y+13-up-22*throw*(s<0)),-40*(up>8)-50*throw*(s<0))

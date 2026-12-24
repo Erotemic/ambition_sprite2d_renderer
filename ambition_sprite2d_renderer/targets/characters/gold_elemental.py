@@ -124,7 +124,7 @@ for side in (-1,1):
             lambda x,y,z,s=side,b=z1,m=zm:tube(x,y,z,[(s*50,16,m,5.8),(s*54,40,b,4.4)]),(-26,-14,26,40),root=8,layer=-30 if side>0 else 15)
         BONES[n+'_claw']=Bone((side*54,40,z1),n+'_tibia',
             lambda x,y,z,s=side,b=z1:np.maximum(tube(x,y,z,[(s*54,40,b,4.8),(s*60,60,b+4,3.4)]),y-FLOOR),(-20,-12,24,30),root=6,layer=-30 if side>0 else 16)
-PUPPET = Puppet(TARGET_NAME,GOLD,INK,BONES,home=YAW,center=CX,ground=GROUND,box=BODY_BOX)
+PUPPET = Puppet(TARGET_NAME,GOLD,INK,BONES,home=YAW,center=CX,ground=GROUND,box=BODY_BOX,sink=11)
 # Three legs hold the floor at all times.
 PHASE = {'fore_-1':0.,'mid_+1':.04,'rear_-1':.08,'fore_+1':.5,'mid_-1':.54,'rear_+1':.58}
 
