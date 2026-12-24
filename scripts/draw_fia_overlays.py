@@ -322,16 +322,145 @@ def collar_back(c, view):
     return _ginked(path(COLLAR[view][1], tension=.35), c["coat_lining"], c, 2.6)
 
 
-def sleeve_roll(c, degrees):
-    """The bunched coat sleeve and the shirt sleeve rolled over it at the elbow."""
-    def at(points):
-        return path(turned(points, degrees))
-    out = _ginked(at([(-14, -15), (0, -18), (14, -15), (16, -8), (15, -1), (0, 1), (-15, -1), (-16, -8)]), c["outer"], c, 2.6)
-    out.append(el(at([(-15, -7), (-4, -4), (15, -7), (15, -1), (0, 1), (-15, -1)]), c["outer_dark"]))
-    out += _ginked(at([(-16, -3), (0, -1), (16, -3), (18, 4), (15, 12), (0, 14), (-15, 12), (-18, 4)]), c["shirt"], c, 2.6)
-    out.append(el(at([(-17, 5), (-4, 8), (15, 7), (14, 11.5), (0, 13.4), (-14.5, 11.5)]), c["shirt_dark"]))
-    out.append(line(turned([(-9, 1), (-2, 3), (6, 2)], degrees), c["seam"], 1.1))
+# Her joints are round shapes that overlap, so they hold at any bend: each limb
+# piece ends in the same circle about the joint, and a cap at the joint paints
+# over both pieces. Points are along the limb: x across it, y from its root.
+
+SLEEVE = 15.6  # half the sleeve's width at the shoulder
+KNEE = 18.6    # half the trouser leg's width at the knee
+
+
+def along(points, degrees):
+    return [tuple(q) for q in turned(points, degrees)]
+
+
+def tapered_edge(points, w=W * 1.85, ends=(.10, .10)):
+    """The ink along an edge, thin where the edge runs into a joint. It goes
+    under the fill, which covers its inner half."""
+    pts = [q[:2] for q in smooth_points(points)]
+    n = len(pts) - 1
+    return el(path(band(pts, [w * min(1.0, i / n / ends[0], (n - i) / n / ends[1]) + .1 for i in range(n + 1)])), "INK")
+
+
+def smooth_points(points, steps=6):
+    """Points along the open Catmull-Rom curve through ``points``."""
+    out = []
+    n = len(points)
+    for i in range(n - 1):
+        p0, p1, p2, p3 = (points[max(0, min(n - 1, i + k))] for k in (-1, 0, 1, 2))
+        for j in range(steps):
+            t = j / steps
+            out.append(tuple(.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t
+                                   + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t ** 3) for k in (0, 1)))
+    return out + [tuple(points[-1][:2])]
+
+
+def limb_piece(c, degrees, sides, contour, fill, *, whole=False, ends=(.10, .10)):
+    """A limb piece: its ink under its fill. ``whole`` inks all of it, for a
+    limb with no backing behind the trunk."""
+    ink = outline_ink(c)
+    if whole:
+        return inked(path(along(contour, degrees)), fill, ink, W)
+    return [tapered_edge(along(side, degrees), ends=ends).replace("INK", ink) for side in sides] + [el(path(along(contour, degrees)), fill)]
+
+
+def sleeve(c, degrees, length, *, whole):
+    """The coat sleeve from a round shoulder to the elbow."""
+    r, L = SLEEVE, length
+    left = [(-r, 0), (-r - .4, .25 * L), (-r + 1.0, .6 * L), (-14.5, L)]
+    right = [(-x, y) for x, y in left]
+    cap = [(r * .72, -r * .72), (0, -r), (-r * .72, -r * .72)]
+    contour = left + [(0, L + 8)] + right[::-1] + cap
+    out = limb_piece(c, degrees, ([(-r, 6), *left[1:]], [(r, 10), *right[1:]]), contour, c["outer"], whole=whole, ends=(.34, .02))
+    out.append(el(path(along([(-r + .6, 2), (-r + .2, .3 * L), (-14, L), (-7, L), (-9.5, .5 * L), (-12, .15 * L)], degrees)), c["outer_dark"]))
+    # The armhole seam, and the pull of the cloth toward it.
+    out.append(line(along([(-r + 3, -4), (-7, -r + 3.6), (7, -r + 3.6), (r - 3, -4)], degrees), c["seam"], 1.2, .55))
+    out.append(line(along([(r - 4, .30 * L), (3, .38 * L), (-3, .36 * L)], degrees), c["seam"], 1.2, .6))
     return out
+
+
+def sleeve_backing(c, degrees, length):
+    """The sleeve's whole outline, behind the trunk: seen where it is clear."""
+    r, L = SLEEVE, length
+    contour = [(-r, 0), (-r - .4, .25 * L), (-r + 1, .6 * L), (-14.5, L), (0, L + 8), (14.5, L), (r - 1, .6 * L), (r + .4, .25 * L), (r, 0),
+               (r * .72, -r * .72), (0, -r), (-r * .72, -r * .72)]
+    return inked(path(along(contour, degrees)), c["outer"], outline_ink(c), W)
+
+
+def sleeve_bunch(c, degrees):
+    """The coat sleeve pushed up above the elbow. It has no line across its top,
+    where it is one cloth with the sleeve; its end is round, so the shirt roll
+    turns out from under it."""
+    edge = [(-14.9, -22), (-15.6, -12), (-16.4, -4), (-12, 2.6), (0, 4.8), (12, 2.6), (16.4, -4), (15.6, -12), (14.9, -22)]
+    out = [tapered_edge(along(edge, degrees), 5.4, ends=(.16, .16)).replace("INK", outline_ink(c)),
+           el(path(along(edge + [(0, -22)], degrees)), c["outer"])]
+    out.append(el(path(along([(-15.6, -4.4), (-8, -.6), (8, -.6), (15.6, -4.4), (11.6, 2), (0, 4.2), (-11.6, 2)], degrees)), c["outer_dark"]))
+    # Creases that wrap the arm, deeper on the inside of the bend.
+    for fold in ([(-15.4, -14), (-5, -10.6), (4, -12)], [(15.4, -9), (6, -6.4), (-2, -7.6)]):
+        out.append(el(path(band(along(fold, degrees), [.4, 2.0, .4])), c["outer_dark"]))
+    return out
+
+
+def shirt_roll(c, degrees):
+    """The shirt sleeve rolled at the elbow. It is on the forearm, which comes
+    out of it, and it covers the forearm's round end."""
+    out = _ginked(path(along([(-14, -11), (0, -15), (14, -11), (17, -2), (17.2, 6), (15.4, 12.5), (0, 15), (-15.4, 12.5), (-17.2, 6), (-17, -2)], degrees)), c["shirt"], c, 2.6)
+    out.append(el(path(along([(-16.4, 6), (-5, 9.4), (15.8, 7.6), (14.6, 11.8), (0, 14.3), (-14.6, 11.8)], degrees)), c["shirt_dark"]))
+    out.append(line(along([(-11, 4), (-3, 7), (6, 6)], degrees), c["seam"], 1.1))
+    return out
+
+
+def arm_shadow(c, degrees):
+    """The shadow that the roll casts on her forearm."""
+    return el(path(along([(-11.5, 8), (11.5, 8), (11, 16.5), (0, 19.5), (-11, 16.5)], degrees)), "#000000", opacity=.20)
+
+
+def thigh(c, cloth, degrees, length):
+    """A trouser leg from the hip to a round knee."""
+    L, k = length, KNEE
+    left = [(-18, -16), (-21.5, 4), (-23, .28 * L), (-21, .66 * L), (-k, L), (-k * .80, L + k * .60)]
+    right = [(-x, y) for x, y in left]
+    contour = [(-15, -20)] + left + [(0, L + k)] + right[::-1] + [(15, -20)]
+    out = limb_piece(c, degrees, (left, right), contour, cloth[0])
+    out.append(el(path(along([(-20.6, 2), (-22, .3 * L), (-k + .6, L), (-9, L + 6), (-10, .6 * L), (-15, .2 * L)], degrees)), cloth[1]))
+    # Folds that pull to the knee.
+    for fold in ([(k - 2, L - 10), (6, L - 5), (-3, L - 7)], [(k - 1, L + 1), (7, L + 5), (-1, L + 4)]):
+        out.append(el(path(band(along(fold, degrees), [0.4, 1.9, 0.4])), cloth[1]))
+    return out
+
+
+def shin(c, cloth, degrees):
+    """The trouser leg from the round knee into the boot, full above its cuff."""
+    k = KNEE
+    left = [(-k, 0), (-k - .8, 9), (-k + .8, 18), (-14, 28), (-12, 44)]
+    right = [(-x, y) for x, y in left]
+    contour = [(-k * .72, -k * .72)] + left + right[::-1] + [(k * .72, -k * .72), (0, -k)]
+    out = limb_piece(c, degrees, ([(-k * .8, -k * .6), *left], [(k * .8, -k * .6), *right]), contour, cloth[0])
+    out.append(el(path(along([(-k + .4, -2), (-k - .4, 9), (-k + 1.4, 18), (-13, 28), (-8, 34), (-10, 12)], degrees)), cloth[1]))
+    for fold in ([(k, 14), (8, 18), (0, 15)], [(-k + 2, 19), (-8, 22), (-2, 20)]):
+        out.append(el(path(band(along(fold, degrees), [0.4, 2.0, 0.4])), cloth[1]))
+    return out
+
+
+def hip_edge(c, dv, waist):
+    """The outline of her far hip, where it is in front of the far arm: the
+    generated one is behind that arm."""
+    part = next(p for p in dv.parts if p.name == "pelvis__legwear")
+    rows = {}
+    for e in part.els:
+        if e.fill == "none":
+            continue
+        for _, pts in parse_d(e.d):
+            for x, y in pts:
+                key = round((y - waist[1]) / 7)
+                rows[key] = max(rows.get(key, -1e9), x - waist[0])
+    edge = [(rows[k], 7.0 * k) for k in sorted(rows) if 17 <= 7 * k <= 60]
+    return [tapered_edge(edge, ends=(.05, .5)).replace("INK", outline_ink(c))]
+
+
+def knee_backing(c, cloth):
+    """The knee's round outline, behind both pieces of the leg."""
+    return inked(ellipse(0, 0, KNEE, KNEE), cloth[0], outline_ink(c), W)
 
 
 def glove_cuff(c, degrees):
@@ -450,8 +579,13 @@ def duster_panel(c, view, side, lower):
     # its front edge from outside.
     inside = side == "far" and view in ("front_3q", "side")
     left, right = [p(u, 0) for u in steps], [p(u, 1) for u in steps]
+    if not lower:
+        # The end of the upper piece draws in, so it stays inside the lower
+        # piece when that swings on its hinge.
+        left = [p(u, .16 * max(0.0, (u - .50) / .15) ** 1.5) for u in steps]
+        right = [p(u, 1 - .16 * max(0.0, (u - .50) / .15) ** 1.5) for u in steps]
     bow = 5 if lower else 0
-    bottom = [(*p(end, 0), "c")] + [(p(end, x)[0], p(end, x)[1] + bow * math.sin(math.pi * x)) for x in (.25, .5, .75)] + [(*p(end, 1), "c")]
+    bottom = [(*left[-1], "c")] + [(p(end, x)[0], p(end, x)[1] + bow * math.sin(math.pi * x)) for x in (.25, .5, .75)] + [(*right[-1], "c")]
     if void and lower:
         # The void takes the hem apart in curved tongues of unequal length.
         # Each one runs on in the direction of the cloth above it.
@@ -463,7 +597,7 @@ def duster_panel(c, view, side, lower):
         bottom = [(*tongue(x, extra, drift), *corner) for x, extra, drift, *corner in VOID_HEM]
     # The hidden top of the lower piece is narrower, so it stays under the
     # upper piece when the hem swings.
-    tuck = [(p(start, .05), p(start, .95)) if lower else (left[0], right[0])][0]
+    tuck = [(p(start, .02), p(start, .98)) if lower else (left[0], right[0])][0]
     contour = [(*tuck[0], "c")] + left[1:-1] + bottom + right[1:-1][::-1] + [(*tuck[1], "c")]
     out = [el(path(contour), c["coat_lining"] if inside else c["outer"])]
 
@@ -505,9 +639,9 @@ def duster_panel(c, view, side, lower):
         hem_line = [(p(.94, x)[0], p(.94, x)[1] + bow * .8 * math.sin(math.pi * x)) for x in (.05, .3, .55, .95)]
         if not inside and not void:
             out.append(line(hem_line, c["seam"], 1.3, .75))
-        out.append(el(path(left[1:-1] + bottom + right[1:-1][::-1], closed=False), "none", ink, W))
+        out.append(el(path([p(start + .03, .01)] + left[1:-1] + bottom + right[1:-1][::-1] + [p(start + .03, .99)], closed=False), "none", ink, W))
         return out
-    out += [line(edge, ink, W) for edge in (left, right)]
+    out += [line(edge[:5], ink, W) for edge in (left, right)]
     if not inside and not view.startswith("back"):
         x, y = p(.36, {"front": .47, "front_3q": .40, "side": .62}[view])
         w, h = (9.5 if view == "front" else 12.0), 12.5
@@ -557,13 +691,16 @@ def creep(c, elbow, arm_r):
         r = (rw + (re - rw) * t) * k + 0.4
         return (ux * L * t + nx * r, uy * L * t + ny * r)
 
-    pts = [at(-0.04, -1.0), at(-0.04, 1.0)]
-    for t, k in ((0.52, 1.0), (0.68, 0.75), (0.58, 0.45), (0.80, 0.15), (0.62, -0.15), (0.72, -0.5), (0.54, -0.8), (0.50, -1.0)):
+    # It runs down over the wrist into the black hand, with no line across the
+    # joint: the arm and the hand are one void.
+    pts = [at(-0.17, 1.22), at(-0.06, 1.22), at(0.10, 1.08)]
+    for t, k in ((0.40, 1.06), (0.53, 0.75), (0.45, 0.45), (0.62, 0.15), (0.48, -0.15), (0.56, -0.5), (0.42, -0.8), (0.38, -1.06)):
         pts.append((*at(t, k), "c"))
+    pts += [at(0.10, -1.08), at(-0.06, -1.22), at(-0.17, -1.22)]
     outline = VOID_INK if c.get("touched") or c.get("void") else c["ink"]
-    out = [el(path(pts), c["creep"], outline, 1.6)]
+    out = [el(path(pts, closed=False), "none", outline, 4.2), el(path(pts + [at(-0.24, 0.0)]), c["creep"])]
     # White cracks through the black.
-    for crack in ([(0.0, -0.5), (0.18, 0.1), (0.36, -0.3), (0.62, 0.15)], [(0.18, 0.1), (0.30, 0.7)], [(0.36, -0.3), (0.46, -0.8)]):
+    for crack in ([(-0.02, -0.5), (0.13, 0.1), (0.27, -0.3), (0.48, 0.15)], [(0.13, 0.1), (0.23, 0.7)], [(0.27, -0.3), (0.35, -0.8)]):
         out.append(line([(*at(t, k), "c") for t, k in crack], c["creep_edge"], 1.6))
     return out
 
@@ -900,7 +1037,7 @@ def coat_groups(c, fig, dv, J):
 
 # ---- the document -------------------------------------------------------------------------------------
 
-def group(part, mode, anchor, scale, at, els, gear=False, *, bone=None, pivot=None, z=None, parent=None):
+def group(part, mode, anchor, scale, at, els, gear=False, *, bone=None, pivot=None, z=None, parent=None, depth=None):
     g = f'  <g data-overlay-part="{part}" data-overlay-mode="{mode}" data-overlay-anchor="{anchor}" data-overlay-scale="{scale}"'
     if gear:
         g += ' data-overlay-gear="true"'
@@ -910,6 +1047,8 @@ def group(part, mode, anchor, scale, at, els, gear=False, *, bone=None, pivot=No
         g += f' data-overlay-parent="{parent}"'
     if z is not None:
         g += f' data-overlay-z="{z:g}"'
+    if depth is not None:
+        g += f' data-overlay-depth="{depth}"'
     g += f' transform="translate({at[0]:.2f},{at[1]:.2f})">'
     return "\n".join([g] + ["    " + e for e in els] + ["  </g>"])
 
@@ -950,22 +1089,38 @@ def write(look: str) -> Path:
             group("torso__belt", "replace", "waist", "trunk trunk", W0, belt(c, key) + pouch(c, key)),
         ]
         gs += coat_groups(c, fig, dv, J)
+        drawn_z = {p.name: p.z for p in dv.parts}
+        if key == "front_3q":
+            gs.append(group("pelvis__legwear", "over", "waist", "trunk trunk", W0, hip_edge(c, dv, W0), z=drawn_z["pelvis__legwear"] - .05))
         for side in ("near", "far"):
-            S, E, R, A = (J[f"{side}_{j}"] for j in ("shoulder", "elbow", "wrist", "ankle"))
-            upper = math.degrees(math.atan2(S[0] - E[0], E[1] - S[1]))
-            fore = math.degrees(math.atan2(E[0] - R[0], R[1] - E[1]))
+            S, E, R, H, K, A = (J[f"{side}_{j}"] for j in ("shoulder", "elbow", "wrist", "hip", "knee", "ankle"))
+            def lean(a, b):
+                return math.degrees(math.atan2(a[0] - b[0], b[1] - a[1]))
+            upper, fore = lean(S, E), lean(E, R)
             # The void has her left hand; the other keeps its glove.
             taken = c.get("touched") and side == left_side(dv.view)
             wrist = creep(c, (E[0] - R[0], E[1] - R[1]), fig.arm_r) if taken else glove_cuff(c, fore)
+            legwear = next(p for p in dv.parts if p.name == f"{side}_leg_u__legwear")
+            fills = [e.fill for e in legwear.els if e.fill != "none"]
+            cloth = (fills[0], c["outer_dark"] if c.get("void") else fills[-1])
+            arm_z, backed = drawn_z[f"{side}_arm_l"], f"{side}_arm_u__outer_backing" in drawn_z
+            if backed:
+                gs.append(group(f"{side}_arm_u__outer_backing", "replace", f"{side}_shoulder", "trunk trunk", S, sleeve_backing(c, upper, math.dist(S, E))))
             gs += [
-                group(f"{side}_arm_l", "over", f"{side}_wrist", "trunk trunk", R, wrist),
-                group(f"{side}_arm_l__top", "replace", f"{side}_elbow", "trunk trunk", E, []),
-                group(f"{side}_arm_l__outer", "replace", f"{side}_elbow", "trunk trunk", E, []),
-                group(f"{side}_arm_u__outer", "over", f"{side}_elbow", "trunk trunk", E, sleeve_roll(c, upper)),
+                group(f"{side}_arm_l", "over", f"{side}_wrist", "trunk trunk", R, wrist, z=arm_z + .94, depth="joint_end"),
+                group(f"{side}_arm_l__top", "replace", f"{side}_elbow", "trunk trunk", E, [arm_shadow(c, fore)]),
+                group(f"{side}_arm_l__outer", "replace", f"{side}_elbow", "trunk trunk", E, shirt_roll(c, fore), z=arm_z + .90, depth="joint"),
+                group(f"{side}_arm_u", "replace", f"{side}_shoulder", "trunk trunk", S, []),
+                group(f"{side}_arm_u__top", "replace", f"{side}_shoulder", "trunk trunk", S, []),
+                group(f"{side}_arm_u__outer", "replace", f"{side}_shoulder", "trunk trunk", S, sleeve(c, upper, math.dist(S, E), whole=not backed)),
+                group(f"{side}_arm_u__outer", "over", f"{side}_elbow", "trunk trunk", E, sleeve_bunch(c, upper), z=arm_z + .92, depth="joint_end"),
+                group(f"{side}_leg_u__legwear", "replace", f"{side}_hip", "leg leg", H, thigh(c, cloth, lean(H, K), math.dist(H, K))),
+                group(f"{side}_leg_l__legwear", "replace", f"{side}_knee", "leg leg", K, shin(c, cloth, lean(K, A))),
+                group(f"{side}_leg_l__legwear_joint_backing", "replace", f"{side}_knee", "leg leg", K, knee_backing(c, cloth)),
                 group(f"{side}_leg_l__footwear", "replace", f"{side}_ankle", "leg leg", A, boot_shaft(c, key)),
                 group(f"{side}_foot", "replace", f"{side}_ankle", "leg leg", A, []),
                 group(f"{side}_foot__footwear", "replace", f"{side}_ankle", "leg leg", A,
-                      boot_foot(c, key, sole_line(dv, side) - A[1])),
+                      boot_foot(c, key, sole_line(dv, side) - A[1]), depth="joint"),
             ]
         figure = ' data-figure="mirrored"' if dv.view.mirrored else ""
         cells.append(f'<g data-view="{key}"{figure}>\n' + "\n".join(gs) + "\n</g>")

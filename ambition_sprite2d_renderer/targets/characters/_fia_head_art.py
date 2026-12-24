@@ -450,21 +450,54 @@ def mane(d: Drawing, p: Palette, view: str) -> None:
     d.end()
 
 
-#: The one lock the void turns white: rooted under the front of the wrap and
-#: swept back across her brow. Outlines as in
-#: :meth:`Clump.drawn`.
+#: Her fringe, per view, back to front: locks rooted under the front of the wrap
+#: and swept across her brow. Each is a curve from root to tip and a width. They
+#: end above the eyes.
+FRINGE = {
+    'front': (((204,102),(178,107),(147,128),(131,160),31), ((230,113),(239,121),(243,136),(238,156),18),
+              ((219,107),(216,121),(208,137),(191,150),21)),
+    'front_3q': (((222,100),(198,106),(167,126),(149,155),31), ((254,118),(259,127),(261,140),(257,154),11),
+                 ((243,108),(239,121),(227,137),(206,149),21)),
+    'side': (((222,100),(199,105),(169,124),(152,153),31), ((245,110),(242,121),(231,136),(210,147),20)),
+}
+#: The one lock of the fringe that the void turns white, over the others.
 FORELOCK = {
-    'front_3q': ((248,103),(228,108),(204,118),(180,131),(148,152,'t'),(174,149),(200,143),(192,152,'c'),(216,143),(238,131),(252,116)),
-    'front': ((212,105),(192,110),(168,120),(148,134),(125,156,'t'),(146,152),(168,146),(161,155,'c'),(186,146),(208,135),(221,119)),
-    'side': ((249,103),(229,107),(205,116),(181,129),(151,149,'t'),(176,147),(202,141),(194,150,'c'),(218,141),(239,129),(253,115)),
+    'front': ((210,103),(198,116),(174,133),(151,155),27),
+    'front_3q': ((233,103),(220,116),(196,133),(170,154),27),
+    'side': ((236,103),(223,115),(200,131),(174,152),27),
 }
 
 
+def swept(a, b, c, e, width: float) -> Clump:
+    """A lock along a cubic curve, full near its middle."""
+    upper, lower = [], []
+    for i in range(25):
+        t=i/24; s=1-t
+        x,y=cubic(a,b,c,e,t)
+        dx=3*s*s*(b[0]-a[0])+6*s*t*(c[0]-b[0])+3*t*t*(e[0]-c[0])
+        dy=3*s*s*(b[1]-a[1])+6*s*t*(c[1]-b[1])+3*t*t*(e[1]-c[1])
+        m=math.hypot(dx,dy) or 1.
+        half=width/2*min(1.,.55+1.2*t)*(1-t**2.4)
+        upper.append((x+dy/m*half,y-dx/m*half)); lower.append((x-dy/m*half,y+dx/m*half))
+    if upper[12][1]>lower[12][1]: upper,lower=lower,upper
+    return Clump(upper,lower)
+
+
+def fringe(d: Drawing, p: Palette, view: str) -> None:
+    for lock in FRINGE[view]:
+        draw_clump(d,p,swept(*lock))
+
+
 def forelock(d: Drawing, p: Palette, view: str) -> None:
-    lock=Clump.drawn(FORELOCK[view])
+    lock=swept(*FORELOCK[view])
     d.layer('signature-lock')
-    shape(d,lock.outline,p.lock,hair_ink(p) if not p.void else p.hair,1.8)
-    d.path(lock.under(.66),p.lock_shade)
+    if p.lock==p.hair:
+        draw_clump(d,p,lock)
+    else:
+        shape(d,lock.outline,p.lock,p.hair if p.void else hair_ink(p),2.0)
+        d.path(lock.under(.64),p.lock_shade)
+        for f,t0,t1 in ((.30,.10,.80),(.52,.25,.93)):
+            d.path(polyline([lock.at(t0+(t1-t0)*i/12,f) for i in range(13)],False),stroke=p.lock_shade,width=1.2)
     d.end()
 
 
@@ -545,14 +578,11 @@ def face_3q(d: Drawing, p: Palette) -> None:
 def cap_3q(d: Drawing, p: Palette) -> None:
     ink = hair_ink(p)
     d.layer('hair-crown')
-    shape(d,'M129 188 C111 174 107 148 113 124 C121 92 149 73 186 74 C226 73 257 99 264 131 Q270 153 259 176 Q261 146 248 127 C235 140 220 143 205 143 Q213 136 217 127 C195 143 176 148 159 150 Q149 168 158 193 Q147 190 144 179 C135 171 130 176 129 188 Z',p.hair,ink,2.8)
+    shape(d,'M129 188 C111 174 107 148 113 124 C121 92 149 73 186 74 C226 73 257 99 264 131 Q270 153 259 176 Q261 146 250 126 C236 122 216 124 202 128 C184 132 168 142 160 156 Q153 172 158 193 Q147 190 144 179 C135 171 130 176 129 188 Z',p.hair,ink,2.8)
     d.path('M115 137 C118 105 141 85 172 80 Q141 94 136 129 L127 163 Q117 154 115 137 Z',p.hair_dark)
     d.path('M142 105 C158 83 193 77 221 90 C186 83 159 96 142 105 Z',p.hair_light)
-    # Crown locks lead into the fringe, with internal tapered highlight shapes.
-    strand(d,'M145 123 C162 90 200 83 229 99 C204 92 181 105 167 127 L158 151 Q138 151 145 123 Z',p,p.hair_mid)
-    strand(d,'M212 96 C240 100 259 119 260 138 C255 128 251 125 247 128 Q229 143 205 143 C222 132 231 116 212 96 Z',p,p.hair)
-    d.path('M237 108 Q254 124 255 137 Q247 122 234 119 Z',p.hair_light)
     side_locks(d,p,'front_3q')
+    fringe(d,p,'front_3q')
     d.end()
     forelock(d,p,'front_3q')
     d.layer('headband')
@@ -636,13 +666,12 @@ def face_front(d: Drawing, p: Palette) -> None:
 def cap_front(d: Drawing, p: Palette) -> None:
     ink=hair_ink(p)
     d.layer('hair-crown')
-    shape(d,'M127 189 C111 164 111 136 122 111 C133 87 159 75 185 75 C215 75 243 90 254 117 C265 143 255 168 241 190 Q246 166 237 140 Q227 145 214 145 L217 135 C202 146 180 147 164 145 Q152 147 140 156 L146 141 Q134 156 137 186 Q130 193 127 189 Z',p.hair,ink,2.8)
+    shape(d,'M127 189 C111 164 111 136 122 111 C133 87 159 75 185 75 C215 75 243 90 254 117 C265 143 255 168 241 190 Q246 166 238 138 C224 128 200 126 184 128 C164 130 148 142 141 158 Q135 168 137 186 Q130 193 127 189 Z',p.hair,ink,2.8)
     d.path('M125 118 Q139 90 163 83 C143 100 133 121 135 154 L128 180 Q116 149 125 118 Z',p.hair_dark)
-    strand(d,'M155 114 C171 84 200 79 222 93 C199 89 184 106 174 126 Q165 141 143 150 C151 139 150 131 155 114 Z',p,p.hair_mid)
     strand(d,'M211 88 C244 94 253 113 253 140 Q245 160 241 190 C239 167 228 158 231 140 C229 118 220 102 211 88 Z',p,p.hair_dark)
-    strand(d,'M220 104 Q239 113 236 134 C225 144 212 147 198 147 Q211 138 212 126 Z',p,p.hair)
     d.path('M166 96 Q195 83 213 93 Q185 90 166 103 Z',p.hair_light)
     side_locks(d,p,'front')
+    fringe(d,p,'front')
     d.end()
     forelock(d,p,'front')
     d.layer('headband')
@@ -712,12 +741,10 @@ def face_side(d: Drawing,p: Palette) -> None:
 def cap_side(d: Drawing,p: Palette) -> None:
     ink=hair_ink(p)
     d.layer('hair-crown')
-    shape(d,'M133 201 C116 184 111 155 118 128 C124 97 153 75 188 75 C222 73 249 93 257 120 Q265 146 249 173 Q252 147 245 130 C232 141 215 145 204 145 Q212 136 215 127 Q190 144 173 150 Q164 163 166 190 Q155 189 152 178 C143 169 136 176 137 193 Z',p.hair,ink,2.8)
+    shape(d,'M133 201 C116 184 111 155 118 128 C124 97 153 75 188 75 C222 73 249 93 257 120 Q265 146 249 173 Q252 147 247 126 C234 121 214 123 202 127 C186 131 174 142 168 156 Q164 170 166 190 Q155 189 152 178 C143 169 136 176 137 193 Z',p.hair,ink,2.8)
     d.path('M120 131 Q136 86 175 79 Q139 99 141 130 L135 183 Q115 160 120 131 Z',p.hair_dark)
-    strand(d,'M141 128 C157 94 187 80 218 91 C189 87 166 113 164 137 L151 176 Q133 153 141 128 Z',p,p.hair_mid)
-    strand(d,'M211 91 Q250 102 253 128 Q240 143 204 145 C223 130 228 113 211 91 Z',p)
-    d.path('M231 106 Q246 117 251 134 Q243 123 230 118 Z',p.hair_light)
     side_locks(d,p,'side')
+    fringe(d,p,'side')
     d.end()
     forelock(d,p,'side')
     d.layer('headband')

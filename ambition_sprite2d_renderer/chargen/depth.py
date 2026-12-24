@@ -24,6 +24,11 @@ LIMBS = tuple(f"{side}_{segment}" for side in SIDES for segment in
               ("arm_u", "arm_l", "grip", "leg_u", "leg_l", "leg_foot"))
 
 
+#: The segment that starts where each limb segment ends.
+NEXT_SEGMENT = {f"{side}_{a}": f"{side}_{b}" for side in SIDES for a, b in
+                (("arm_u", "arm_l"), ("arm_l", "grip"), ("leg_u", "leg_l"), ("leg_l", "leg_foot"))}
+
+
 def channel(group: str) -> str:
     return f"{CHANNEL_PREFIX}{group}.z"
 
@@ -154,8 +159,9 @@ class DepthSample:
 def bind_depth_groups(parts, doc: dict) -> None:
     """Attach groups to emitted rig bindings, preserving authored static z.
 
-    Use ``joint`` on a cap at the root of a limb segment. The cap uses the
-    higher paint order of that segment and its parent.
+    Use ``joint`` on a cap at the root of a limb segment, and ``joint_end`` on
+    a cap at its far end. The cap uses the higher paint order of the two
+    segments that meet there.
 
     A custom part can set ``Part.depth_layer`` to a named garment layer, or
     ``fixed`` to retain its authored z. Auxiliary bones inherit the group of
@@ -180,6 +186,8 @@ def bind_depth_groups(parts, doc: dict) -> None:
         if bone is None or bone not in LIMBS:
             continue
         layer = part.depth_layer
+        if layer == "joint_end":
+            bone, layer = NEXT_SEGMENT[bone], "joint"
         binding["depth_group"] = bone if layer is None else f"{bone}:{layer}"
     for binding in doc["parts"]:
         parent = authored[binding["name"]].backing_for
@@ -229,8 +237,8 @@ class DepthSorter:
         for p in doc["parts"]:
             group = p.get("depth_group")
             if group and group.endswith(":joint"):
-                bone = p["bone"]
-                parent = next(b["parent"] for b in doc["bones"] if b["name"] == bone)
+                bone = group.partition(":")[0]
+                parent = next(a for a, b in NEXT_SEGMENT.items() if b == bone)
                 self.joints[channel(group)] = (channel(bone), channel(parent))
                 continue
             if group:
