@@ -51,11 +51,19 @@ def test_goblin_keeps_its_legacy_rows_and_their_timing():
 
 def test_every_goblin_row_has_a_pose():
     assert len(ROW_NAMES) == len(set(ROW_NAMES))
-    assert set(moves.CLIPS) == set(ROW_NAMES)
+    # The chair rows move between each goblin's own rest and its seat, so the
+    # generator poses them.
+    seated = {"chair_sit_down", "chair_sit_idle", "chair_stand_up"}
+    assert set(moves.CLIPS) | seated == set(ROW_NAMES)
+    gen = get_generator("goblin")
     assert GOBLIN_LOOPS <= set(ROW_NAMES)
     for name, frames, _ms in GOBLIN_ROWS:
         for i in range(frames):
-            pose = moves.pose(name, moves.clip_time(name, i, frames))
+            if name in seated:
+                drawn = gen.pose_for_animation(name, i, frames)
+                pose = {"nleg": drawn.nleg, "fleg": drawn.fleg}
+            else:
+                pose = moves.pose(name, moves.clip_time(name, i, frames))
             for leg in ("nleg", "fleg"):
                 assert pose[leg][0] in ("g", "a", "mix"), (name, i, leg)
 
