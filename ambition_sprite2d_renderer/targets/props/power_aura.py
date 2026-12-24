@@ -97,6 +97,12 @@ def burst(i, H, calm=False):
             d.polygon([Q(lo),Q(tip),Q(hi)],fill=MAIN)
             d.polygon([Q(lo+(hi-lo)*.16),Q(tip),Q(lo+(hi-lo)*.30)],fill=DARK)
             d.polygon([Q(lo+(hi-lo)*.55),Q(lo+(tip-lo)*.86),Q(lo+(hi-lo)*.74)],fill=LIGHT)
+            # Dry brush: the paint runs thin along the stroke and splits at the tip.
+            if not calm:
+                for k in range(7):
+                    g=r.uniform(.04,.96); st=r.uniform(.15,.60); en=min(1.0,st+r.uniform(.30,.55)); w=r.uniform(.012,.035)
+                    at=lambda e,g: (lo+(hi-lo)*g)*(1-e)+tip*e
+                    d.polygon([Q(at(st,g)),Q(at((st+en)/2,g+w/(.3+L))),Q(at(en,g)),Q(at((st+en)/2,g-w/(.3+L)))],fill=(8,70+int(r.uniform(0,60)),0))
     # The crown: the tallest points, where the two sides meet.
     r=np.random.RandomState(700+key)
     for cx,top,w in ((-.17,1.80,.10),(.18,1.78,.10),(-.05,1.86,.11),(.07,1.93,.12)):
