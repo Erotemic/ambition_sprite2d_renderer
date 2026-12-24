@@ -6,7 +6,7 @@ a crow sits on its arm. A fish leaps in the pond now and then.
 
 Each piece is drawn from its own top left and stands on the bottom of its
 frame. The boards a body stands on are at the heights that the room uses
-(`generators/intro/make_specs.py`: `PUMP_BOARDS`, `WAGON_TOP`). No drop shadows.
+(`generators/intro/make_specs.py`: `PUMP_BOARDS`, `WAGON_TOP`, `BARN_*`). No drop shadows.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import numpy as np
 
 from ._district_props import INK, Piece, targets
 from ._town_kit import box, mix, scale
+from .hill_village_props import _street_stone, _street_thatch
 
 OAK = (142, 98, 60)
 OAK_DARK = (98, 66, 42)
@@ -131,6 +132,139 @@ def hay_wagon(c, k):
         c.put(c.mask(lambda p: p.ellipse(x, y, 4)), IRON)
     # The shafts rest on the grass.
     beam(c, (8, bed + 7), (0, g - 3), 4)
+
+
+#: The hay barn on the pond's west bank. Its walls are x 16..240 of the frame.
+#: Heights over the bank: the two stacks a body climbs, the loft and the eave.
+BARN_W, BARN_H = 256, 300
+BARN_STACKS = ((176, 232, 64), (112, 168, 128))
+BARN_LOFT, BARN_EAVE = 176, 240
+BARN_RED = (150, 66, 50)
+BARN_INSIDE = (66, 46, 38)
+
+
+def _bale(c, x, y, w, h, rng):
+    m = c.mask(box(x, y, x + w, y + h))
+    c.put(m, HAY)
+    c.tone(m * np.clip((c.y - y) / h, 0, 1), -.26)
+    c.put(m * c.mask(lambda p: [p.line([(a, b), (a + rng.uniform(4, 10), b + rng.uniform(-1.4, 1.4))], .8)
+                                for a, b in ((rng.uniform(x, x + w), rng.uniform(y, y + h)) for _ in range(int(w * h / 34)))]), HAY_DARK, .8)
+    c.put(c.mask(box(x, y, x + w, y + 1.5)), STRAW)
+    c.put(c.mask(lambda p: [p.line([(x + w * u, y), (x + w * u, y + h)], 1.6) for u in (.28, .7)]), OAK_DARK)
+    c.put(c.mask(lambda p: [p.line([(x + .5, y + h), (x + w - .5, y + h)], 1.2), p.line([(x + w - .5, y), (x + w - .5, y + h)], 1)]), scale(HAY_DARK, .7))
+
+
+def hay_barn(c, k):
+    """An open barn: a stone foot, a loft full of hay, a thatched roof. The
+    front is open, so what is in it is seen, and a body goes through."""
+    g, x0, x1 = BARN_H, 16, 240
+    loft, eave = g - BARN_LOFT, g - BARN_EAVE
+    rng = c.rand("barn")
+    # The back wall, inside: dark boards with light between some of them.
+    c.put(c.mask(box(x0, eave, x1, g)), BARN_INSIDE)
+    edges = list(np.arange(x0, x1, 11.2))
+    c.put(c.mask(lambda p: [p.line([(x, eave), (x, g)], 1.3) for x in edges]), scale(BARN_INSIDE, .58))
+    for x in edges:
+        c.tone(c.mask(box(x + 1, eave, x + 10.4, g)), rng.uniform(-.12, .16))
+    slits = [(x, y, rng.uniform(16, 40)) for x in edges[1::3] for y in (eave + rng.uniform(8, 20), loft + rng.uniform(20, 70))]
+    c.put(c.mask(lambda p: [p.line([(x, y), (x, min(y + h, g - 24))], 1.1) for x, y, h in slits]), (236, 206, 140), .8)
+    c.put(c.mask(lambda p: [p.poly([(x, y), (x, y + h), (x - 30, y + h + 34), (x - 24, y + 30)]) for x, y, h in slits], blur=2.4)
+          * c.mask(box(x0, eave, x1, g)), (236, 206, 140), .1)
+    c.tone(c.mask(box(x0, eave, x1, eave + 26), blur=6) * c.mask(box(x0, eave, x1, g)), -.5)
+    c.tone(c.mask(box(x0, loft, x1, loft + 30), blur=7) * c.mask(box(x0, loft, x1, g)), -.45)
+    # Tools on the wall below: a fork, a rake and a lantern.
+    beam(c, (52, g - 104), (46, g - 34), 2.6)
+    c.put(c.mask(lambda p: [p.line([(46 + d, g - 34), (45 + d * 1.2, g - 18)], 1.3) for d in (-5, 0, 5)] + [p.line([(40.4, g - 34), (52, g - 33)], 1.4)]), IRON)
+    beam(c, (74, g - 108), (76, g - 30), 2.6)
+    c.put(c.mask(lambda p: [p.line([(66, g - 30), (86, g - 29)], 2.4)] + [p.line([(x, g - 30), (x, g - 23)], 1.2) for x in range(67, 87, 4)]), OAK_DARK)
+    # Hay at the back of the loft, in a heap under the roof.
+    heap = [(x0 + 8, loft), (x0 + 14, loft - 24), (x0 + 40, loft - 40), (x0 + 76, loft - 34), (x0 + 104, loft - 14), (x0 + 118, loft)]
+    m = c.mask(lambda p: p.poly(heap))
+    c.put(m, scale(HAY, .74))
+    c.put(m * c.mask(lambda p: [p.line([(a, b), (a + rng.uniform(-7, 7), b + rng.uniform(2, 7))], 1) for a, b in
+                                ((rng.uniform(x0 + 8, x0 + 118), rng.uniform(loft - 42, loft)) for _ in range(150))]), scale(HAY_DARK, .8), .85)
+    for x, y in ((166, loft - 24), (202, loft - 24), (184, loft - 48)):
+        _bale(c, x, y, 34, 24, rng)
+    # The two stacks: whole bales to the ground, in shade under the upper one.
+    for a, b, up in BARN_STACKS:
+        for row in range(up // 32):
+            shift = 0 if row % 2 else 28
+            y = g - up + row * 32
+            for x in np.arange(a - shift, b, 56):
+                lo, hi = max(a, x), min(b, x + 56)
+                if hi - lo > 6:
+                    _bale(c, lo, y, hi - lo, 32, rng)
+        c.put(c.mask(lambda p: [p.line([(x, g - up + .5), (x + rng.uniform(-5, 5), g - up - rng.uniform(1.5, 4))], .9) for x in range(int(a) + 3, int(b), 5)]), STRAW)
+    # The loft's floor and the frame. The side posts have boards on them.
+    c.put(c.mask(box(x0, loft, x1, loft + 9)), OAK_DARK)
+    c.put(c.mask(box(x0, loft, x1, loft + 6)), OAK)
+    c.put(c.mask(box(x0, loft, x1, loft + 1.7)), mix(OAK, (255, 255, 255), .34))
+    c.put(c.mask(lambda p: [p.line([(x, loft + 1.8), (x, loft + 6)], .9) for x in range(x0 + 12, x1, 24)]), OAK_DARK)
+    for a, b in ((x0, x0 + 13), (x1 - 13, x1)):
+        # Each wall stops at the loft: the way through is open there.
+        for lo, hi in ((loft + 9, g - 26),):
+            side = c.mask(box(a, lo, b, hi))
+            c.put(side, BARN_RED)
+            c.tone(side * (c.noise(("side", a), 14, 40, 3) - .5), .34)
+            c.put(c.mask(lambda p: p.line([((a + b) / 2, lo), ((a + b) / 2, hi)], 1.1)), scale(BARN_RED, .55))
+            c.put(c.mask(box(a, lo, a + 1.4, hi)), mix(BARN_RED, (255, 226, 190), .4))
+    for x in (x0 + 5, 104, x1 - 5):
+        beam(c, (x, g), (x, eave + 2), 7.4)
+        beam(c, (x + (15 if x < 200 else -15), loft - 1), (x, loft - 22), 3.6, OAK_DARK)
+        beam(c, (x + (17 if x < 200 else -17), loft + 9), (x, loft + 28), 4, OAK_DARK)
+    beam(c, (x0, eave + 7), (x1, eave + 7), 7)
+    # The low red doors stand open against the ends.
+    for a, b, d in ((x0 - 14, x0 + 1, 1), (x1 - 1, x1 + 14, -1)):
+        top = loft + 34
+        leaf = c.mask(lambda p: p.poly([(a, top + (5 if d > 0 else 0)), (b, top + (0 if d > 0 else 5)), (b, g - 2), (a, g - 2)]))
+        c.put(leaf, scale(BARN_RED, 1.08))
+        c.put(leaf * c.mask(lambda p: [p.line([(a + (b - a) * u, top), (a + (b - a) * u, g)], .9) for u in (.33, .66)]), scale(BARN_RED, .6))
+        for y in (top + 14, g - 20):
+            c.put(leaf * c.mask(box(a, y, b, y + 4.4)), (222, 206, 176))
+        c.put(leaf * c.mask(lambda p: p.line([(a, g - 20), (b, top + 18)], 3)), (222, 206, 176))
+    for a, b in ((x0 - 2, x0 + 15), (x1 - 15, x1 + 2)):
+        _street_stone(c, a, g - 26, b, g, LIMESTONE, ("barn foot", a), course=9, span=13)
+    _street_thatch(c, x0 + 4, x1 - 4, eave, 8, "barn thatch")
+    # A round owl hole in the thatch.
+    c.put(c.mask(lambda p: p.ellipse(128, eave - 20, 9, 8)), scale(HAY_DARK, .6))
+    c.put(c.mask(lambda p: p.ellipse(128, eave - 19.4, 7, 6.2)), (36, 26, 24))
+
+
+#: The hay sling and the rope it runs on, over the pond: the rope goes from
+#: the barn's roof to the top of the wind pump.
+SLING_W, SLING_H, SLING_TOP = 128, 124, 84
+ROPE_W, ROPE_H = 424, 40
+
+
+def hay_sling(c, k):
+    """Two bales on a plank bed under a pulley. The bed's hay is the floor."""
+    rng = c.rand("sling")
+    x0, x1, y = 16, 112, SLING_TOP
+    for x in (x0 + 4, x1 - 4):
+        c.put(c.mask(lambda p: p.line([(64, 15), (x, y + 24)], 2.2)), scale(STRAW, .5))
+        c.put(c.mask(lambda p: p.line([(64, 15), (x, y + 24)], 1.2)), STRAW)
+    c.put(c.mask(lambda p: p.ring(64, 8, 7, 3)), IRON)
+    c.put(c.mask(lambda p: p.ellipse(64, 8, 2.4)), mix(IRON, (255, 255, 255), .4))
+    c.put(c.mask(box(61.6, 8, 66.4, 19)), IRON)
+    for x in (x0, 64):
+        _bale(c, x, y, 48, 23, rng)
+    c.put(c.mask(lambda p: [p.line([(x, y + .5), (x + rng.uniform(-5, 5), y - rng.uniform(1, 3.4))], .9) for x in range(x0 + 2, x1, 4)]), STRAW)
+    c.put(c.mask(box(x0 - 3, y + 23, x1 + 3, y + 30)), OAK_DARK)
+    c.put(c.mask(box(x0 - 3, y + 23, x1 + 3, y + 27.6)), OAK)
+    c.put(c.mask(lambda p: [p.line([(x, y + 30), (x + d, y + 30 + h)], .9) for x, d, h in ((26, -2, 6), (41, 1, 8), (70, 2, 5), (88, -1, 9), (101, 2, 6))]), STRAW)
+
+
+def sling_rope(c, k):
+    """The rope is straight: the sling keeps one height."""
+    y = 30
+    beam(c, (0, 18), (18, y - 2), 5)
+    beam(c, (2, 38), (16, y), 4, OAK_DARK)
+    beam(c, (ROPE_W - 5, ROPE_H), (ROPE_W - 5, 14), 6)
+    beam(c, (ROPE_W - 24, ROPE_H), (ROPE_W - 6, 22), 3.6, OAK_DARK)
+    c.put(c.mask(lambda p: p.line([(12, y), (ROPE_W - 5, y)], 2.6)), scale(STRAW, .46))
+    c.put(c.mask(lambda p: p.line([(12, y - .4), (ROPE_W - 5, y - .4)], 1.4)), STRAW)
+    for x in (14, ROPE_W - 6):
+        c.put(c.mask(lambda p: p.ring(x, y, 5, 2.4)), IRON)
 
 
 def scarecrow(c, k, t):
@@ -302,6 +436,9 @@ PIECES: Dict[str, Piece] = {
     "farm_pump_tower": Piece.foreground((0, 0, PUMP_W, PUMP_H), pump_tower, ink=INK),
     "farm_pump_wheel": Piece((0, 0, 150, 128), pump_wheel, px=3, frames=10, frame_ms=70, ink=INK),
     "farm_hay_wagon": Piece.foreground((0, 0, WAGON_W, WAGON_H), hay_wagon, ink=INK),
+    "farm_hay_barn": Piece.foreground((0, 0, BARN_W, BARN_H), hay_barn, ink=INK),
+    "farm_hay_sling": Piece((0, 0, SLING_W, SLING_H), hay_sling, px=4, ink=INK),
+    "farm_sling_rope": Piece.foreground((0, 0, ROPE_W, ROPE_H), sling_rope, ink=INK),
     "farm_scarecrow": Piece((0, 0, 102, 118), scarecrow, px=3, frames=14, frame_ms=150, ink=INK),
     "farm_fish_leap": Piece((0, 0, 104, 70), fish_leap, px=3, frames=36, frame_ms=85),
 }

@@ -5,9 +5,9 @@ fence posts. Each big piece has their grin in red daub, as the freight crate
 that they stole has (`hill_goblins_crate`).
 
 Each piece is drawn about its own origin with its ground at the bottom of its
-frame. A tent has a walk line for the room to put a ledge on:
+frame. The ridge of a tent is level, so a room can put a ledge on it:
 
-- `goblin_war_tent`: 224 by 144, its ridge x 72..152 at y 20.
+- `goblin_war_tent`: 224 by 144, its ridge x 72..152 at y 16.
 - `goblin_tent`: 128 by 80, its ridge x 40..88 at y 16.
 - `goblin_war_banner`: 56 by 152, 12 frames. The cloth moves in the wind.
 - `goblin_stakes`: 96 by 44.
@@ -156,7 +156,7 @@ def _skull(c, x, y, s=1.0):
 
 
 def war_tent(c, _):
-    g, y = 144, 20
+    g, y = 144, 16
     for a, b in (((62, 4), (30, g)), ((162, 4), (196, g))):
         _pole(c, a, b, 5.0)
     _guy(c, (72, y + 6), (5, g))
