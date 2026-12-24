@@ -19,9 +19,16 @@ The script writes the 24 transparent head SVGs and the review sheets. PNG
 previews optionally use CairoSVG. The front and three-quarter neutral contours are the same as the
 approved review; the profile has separately authored brow, nasal root, tip,
 cheek, lip and chin contours. Nested brow and mouth groups expose independently paintable
-features without redrawing the neutral face. The touched white lock stays on
-its anatomical side; opposite-facing artwork is handled before the runtime
-mirror. The Void head uses black skin and white hair with no decorative
+features without redrawing the neutral face. The touched form turns one lock
+white (`FORELOCK`). It is rooted under the front of the wrap and sweeps back
+across her brow, so it is seen from both sides.
+
+The ponytail is a small number of unequal clumps (`MANE`), traced from the
+character sheets. Each clump is one outline from the tie to its tip and back.
+`Clump.at` gives a point along the hair and across it, and the light, the shade
+and the strand lines follow it. Do not draw the mane as equal wedges around one
+point: it then reads as spikes. Descent adds `DESCENT_MANE` behind the same
+clumps. The Void head uses black skin and white hair with no decorative
 diamonds or cheek bandage.
 
 ## Composition into the body rig

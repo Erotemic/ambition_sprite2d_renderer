@@ -11,7 +11,7 @@ name: Fia (Descent Void)
 base: average_female
 seed: 1931
 family: void
-overlay: fia_void
+overlay: fia_descent_void
 body:
   height_cm: 166
   head: 0.16
