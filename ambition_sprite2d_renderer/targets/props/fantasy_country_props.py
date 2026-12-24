@@ -608,21 +608,20 @@ def home_bed(c, _, *, quilt=(164, 74, 58), patch=(214, 158, 88)):
 
     The head is at the left. The mattress top is 22 units over the floor."""
     pale = (176, 124, 76)
-    # The headboard: two posts with knobs, and boards between them.
-    wood_board(c, 3, 8, 13, 42, scale(pale, .92))
-    wood_board(c, 1, 5, 6, 50, pale)
-    oval(c, 3.5, 4, 3.2, 3.4, pale)
-    oval(c, 2.8, 3.2, 1.3, 1.2, scale(pale, 1.3))
+    # A straight side view: the headboard is edge on, so only its post shows.
+    wood_board(c, 1, 8, 7, 50, pale)
+    oval(c, 4, 7, 3.4, 3.5, pale)
+    oval(c, 3.2, 6.1, 1.3, 1.2, scale(pale, 1.3))
     # The deep side rail holds the mattress. It meets the mattress along its
     # full length: a dark strip there reads as a hole.
     wood_board(c, 6, 34, 99, 45.5, scale(pale, .86))
     # The mattress, the sheet, and a plump pillow.
-    polygon(c, [(8, 29), (98, 29), (99, 36), (7, 36)], (226, 218, 198))
-    polygon(c, [(8, 33.5), (99, 33.5), (99, 36), (7, 36)], (186, 176, 158))
-    pillow = [(9, 29), (8, 25), (11, 21.5), (19, 20.4), (28, 21.6), (31, 25), (29.5, 29)]
+    polygon(c, [(7, 29), (98, 29), (98, 36), (7, 36)], (226, 218, 198))
+    polygon(c, [(7, 33.5), (98, 33.5), (98, 36), (7, 36)], (186, 176, 158))
+    pillow = [(10, 29), (8.6, 25.4), (11, 21.8), (20, 20.4), (29, 21.8), (31.6, 25.4), (30.2, 29)]
     polygon(c, pillow, (198, 194, 188))
-    polygon(c, [(10, 27.6), (9.4, 25), (12, 22.6), (19, 21.6), (27, 22.7), (29.6, 25), (28.4, 27.6)], (244, 240, 230))
-    line(c, [(13, 26.6), (17, 25.2), (22, 26.4)], .7, (204, 198, 188))
+    polygon(c, [(11, 27.8), (9.8, 25.4), (12, 22.9), (20, 21.6), (28, 22.9), (30.2, 25.4), (29, 27.8)], (244, 240, 230))
+    line(c, [(14, 26.7), (18, 25.3), (23, 26.5)], .7, (204, 198, 188))
     # A patchwork quilt, turned back at the top, hangs over the side rail.
     drape = [(33, 26.6), (60, 25.2), (97, 26.4), (100, 29), (100, 39.6), (92, 41), (84, 39.6), (74, 41), (62, 39.6),
              (51, 41), (41, 39.6), (33, 40.6)]
