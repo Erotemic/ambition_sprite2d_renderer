@@ -498,6 +498,8 @@ def _draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
                           skip_parts=frozenset({"head", "hair", "hair_back"}) if authored_head is not None else frozenset())
     if authored_head is not None:
         parts = authored_head(ctx, parts, joints)
+    if extras.dress_parts() is not None:
+        parts = extras.dress_parts()(ctx, parts)
     parts += extras.extra_parts(ctx, zmap, post_head=True)
     for item in fig.spec.outfit.wardrobe:
         slot, _, kind = item.partition(":")
