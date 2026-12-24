@@ -6,8 +6,9 @@ Art published before the packer settled faint pixels (`image_io.FAINT`) has
 light dots along its outlines. This applies the same step to the published
 pages, one frame at a time, and publishes the result. It draws nothing.
 
-A full-size page becomes what a new render makes. A reduced page can differ
-from one by a colour level in its softest pixels.
+A full-size page becomes what a new render makes. A reduced page was made from
+the unsettled one, so its softest pixels can differ from a new render by a few
+levels of 255.
 
 A bundle that was current stays current: its recipe names the new versions of
 the files in `CHANGED`, and only where it named the old ones. A bundle that is
@@ -39,7 +40,7 @@ CHANGED: dict[str, tuple[str, str]] = {
         "4f4d9a2c2421ccace9f83edd58a7431041e167e5ec242e24918927c048a43396"),
     "tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/image_io.py": (
         "f89f9389d211f49b5cd11abbea8c562a9122a11a78f7548d1c1d182988cdb8f3",
-        "5d5f60e919fe053ea554e08e8d6f511425154a2687154c9e4836ccefe2682625"),
+        "a029becbe1ec92d1d66b980594b82f1bc4ba9b2d56541463e2a6b9dd32262780"),
     "tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/publication_worker.py": (
         "9a095ee49d42615ca019272fbf1630e05affbac0edd51633e718436f37ef8082",
         "b8bff32fc39cfd74c9643f97c36c2db63af95b928570e7fb584ab64eda72a0f9"),

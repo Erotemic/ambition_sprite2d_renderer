@@ -162,7 +162,7 @@ def _fill_gradient(layer: Image.Image, pts: List[Point], c0: RGBA, c1: RGBA, p0:
     if x1<=x0 or y1<=y0:
         return
     mask=Image.new("L",(x1-x0,y1-y0))
-    ImageDraw.Draw(mask).polygon([(x*SUPER-x0,y*SUPER-y0) for x,y in pts],fill=255)
+    ImageDraw.Draw(mask).polygon([(x*SUPER-x0,y*SUPER-y0) for x,y in pts],fill=255)  # raw-draw-ok: an L mask has no alpha to composite
     yy,xx=np.ogrid[y0:y1,x0:x1]
     dx,dy=p1[0]-p0[0],p1[1]-p0[1]
     t=np.clip(((xx/SUPER-p0[0])*dx+(yy/SUPER-p0[1])*dy)/max(1e-6,dx*dx+dy*dy),0,1)[...,None]

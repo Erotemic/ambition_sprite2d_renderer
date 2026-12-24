@@ -72,3 +72,9 @@ def test_the_repair_of_published_art_settles_each_frame_and_only_marks_what_it_k
     # A later version of the file can draw something else: the art stays stale.
     assert repair.settled_recipe(recipe, {path: "later"}) == recipe
     assert repair.settled_recipe({"inputs": {path: "older"}}, {path: after})["inputs"] == {path: "older"}
+
+
+def test_a_clear_pixel_that_touches_nothing_firm_is_black():
+    image = edge()
+    image.putpixel((6, 2), (255, 255, 255, 0))
+    assert settle_edge_colours(image).getpixel((6, 2)) == (0, 0, 0, 0)

@@ -14,8 +14,10 @@ def configure_generated_image_reads() -> None:
 
 #: The highest alpha at which a pixel's stored colour is not reliable. Eight
 #: bits of premultiplied colour cannot hold the hue of a pixel this clear, so
-#: a resize leaves white or a random hue in it.
-FAINT = 12
+#: a resize leaves white or a random hue in it. The value is the best of 0 to 96
+#: on published pages, against a blend in premultiplied colour: a lower one
+#: leaves more light dots, and a higher one darkens the glows.
+FAINT = 24
 
 
 def settle_edge_colours(image: Image.Image) -> Image.Image:
@@ -24,9 +26,10 @@ def settle_edge_colours(image: Image.Image) -> Image.Image:
     The game filters a texture before it applies the alpha, so the colour of a
     clear pixel shows on the edge beside it: a white one makes a light dot and
     a black one makes a dark line. Each pixel of alpha `FAINT` or less takes
-    the mean colour of the firmer pixels that touch it, weighted by alpha. A
-    pixel that touches none keeps its colour. The alpha and all firmer pixels
-    do not change, so a second call changes nothing."""
+    the mean colour of the firmer pixels that touch it, weighted by alpha. Where
+    none touches it, a faint pixel keeps its colour and a clear one is black.
+    The alpha and all firmer pixels do not change, so a second call changes
+    nothing."""
     import numpy as np
 
     if image.mode != "RGBA" or image.getchannel("A").getextrema()[0] > FAINT:
@@ -44,6 +47,7 @@ def settle_edge_colours(image: Image.Image) -> Image.Image:
     taken = (alpha <= FAINT) & (summed[..., 3] > 0)
     weight = summed[taken][:, 3:]
     pixels[taken, :3] = (summed[taken][:, :3] + weight // 2) // weight
+    pixels[(alpha == 0) & ~taken] = 0
     return Image.fromarray(pixels, "RGBA")
 
 
