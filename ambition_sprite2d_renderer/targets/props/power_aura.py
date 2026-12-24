@@ -42,8 +42,13 @@ SS = 3
 def _down(im,w,h): return np.asarray(im.resize((w,h),Image.LANCZOS),float)/255
 def _smooth(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def bowl(q):
-    """The curve the spikes stand on: out from the feet, then up past the head."""
-    q=np.asarray(q,float); x=.14+.36*np.sin(math.pi/2*np.clip(q/.42,0,1))**.9-.10*np.clip((q-.55)/.45,0,1)**1.6; return x,-.04+1.44*q**1.12
+    """The curve the spikes stand on, one side of it: out from the feet, up
+    past the arms, and in to close over the head."""
+    q = np.clip(np.asarray(q, float), 0, 1)
+    turn = math.pi * q ** .92
+    return .50 * np.sin(turn) ** .78 + .13 * (1 - q) ** 3, -.04 + .74 * (1 - np.cos(turn))
+
+
 def _spark(d,P,rnd,start,n,step,turn,width):
     """One forked arc: a jagged walk that turns back on itself."""
     pts=[np.array(start,float)]; a=rnd.uniform(0,2*math.pi)
@@ -57,29 +62,21 @@ def burst(i,H):
     p=i/FRAMES; u=H*SS/(Y1-Y0); W=round((X1-X0)*H/(Y1-Y0)); key=i%4
     im=Image.new('RGB',(W*SS,H*SS)); d=ImageDraw.Draw(im); P=lambda x,y:((x-X0)*u,(Y1-y)*u)
     DARK,MAIN,LIGHT=(200,55,0),(10,235,10),(0,130,125)
-    q=np.linspace(0,1,40); bx,by=bowl(q)
+    q=np.linspace(0,1,64); bx,by=bowl(q)
+    # The inside is all filled; the fade below clears it round the body.
+    d.polygon([P(x+.01,y) for x,y in zip(bx,by)]+[P(-x-.01,y) for x,y in zip(bx[::-1],by[::-1])],fill=MAIN)
     for side in (-1,1):
-        d.polygon([P(side*(x-.30*(1-g**5)),y) for x,y,g in zip(bx,by,q)]+[P(side*(x+.015),y) for x,y in zip(bx[::-1],by[::-1])]+[],fill=MAIN)
         spikes=[]
-        N=8
+        N=10
         for c in range(N):
             r=np.random.RandomState(97*key+13*c+(5 if side>0 else 0))
             f=(c+.5+r.uniform(-.28,.28))/N; x,y=map(float,bowl(f)); x2,y2=map(float,bowl(min(f+.02,1.02)))
             off=math.atan2(x2-x,y2-y)                        # the bowl's slope off vertical
-            a=max(off,0)*.50+math.radians(27-13*f+r.uniform(-7,8)); L=(.26+.36*math.sin(math.pi*min(1,.16+.66*f)))*r.uniform(.70,1.30)
+            a=off*.50+math.radians(25+r.uniform(-7,8)); L=(.25+.34*math.sin(math.pi*min(1,.14+.62*f)))*r.uniform(.72,1.28)
             spikes.append((f,x,y,off,a,L,r))
-        # The wall ends in two tall points of its own, not in a cut edge.
-        r=np.random.RandomState(700+key+(5 if side>0 else 0))
-        for low,high,lean,tall in ((.60,.90,.05,1.86),(.42,.74,-.07,1.60)):
-            (x0,y0),(x1,y1)=bowl(low),bowl(high); tall+=r.uniform(-.09,.07); tipx=float(x1)+lean+r.uniform(-.03,.03)
-            inner=bez(np.array([float(x0)-.16,float(y0)-.10]),np.array([float(x1)-.17,float(y1)+.02]),np.array([tipx,tall]))
-            outer=bez(np.array([tipx,tall]),np.array([float(x1)+.10,float(y1)+.12]),np.array([float(x0)+.05,float(y0)]))
-            d.polygon([P(side*a,b) for a,b in np.vstack([inner,outer])],fill=MAIN)
-            d.polygon([P(side*(a-.045*math.sin(math.pi*k/13)),b) for k,(a,b) in enumerate(outer[:14])]+[P(side*a,b) for a,b in outer[:14][::-1]],fill=DARK)
-            d.polygon([P(side*(a+.05*math.sin(math.pi*k/17)),b) for k,(a,b) in enumerate(inner)]+[P(side*(a+.09*math.sin(math.pi*k/17)),b) for k,(a,b) in reversed(list(enumerate(inner)))],fill=LIGHT)
         for f,x,y,off,a,L,r in sorted(spikes,key=lambda t:-t[0]):   # a low spike overlaps the next
             t=np.array([math.sin(off),math.cos(off)]); v=np.array([math.sin(a),math.cos(a)]); o=np.array([x,y])-.035*np.array([t[1],-t[0]])
-            wd=.105+.17*L; lo,hi,tip=o-t*wd,o+t*wd*(1-.85*f**2),o+v*L
+            wd=.105+.17*L; lo,hi,tip=o-t*wd,o+t*wd,o+v*L
             Q=lambda z:P(side*z[0],z[1])
             # Teeth down its outer edge, each a splinter that points the same way.
             for k in range(6):
@@ -90,10 +87,18 @@ def burst(i,H):
             d.polygon([Q(lo),Q(tip),Q(hi)],fill=MAIN)
             d.polygon([Q(lo+(hi-lo)*.16),Q(tip),Q(lo+(hi-lo)*.30)],fill=DARK)
             d.polygon([Q(lo+(hi-lo)*.55),Q(lo+(tip-lo)*.86),Q(lo+(hi-lo)*.74)],fill=LIGHT)
+    # The crown: the tallest points, where the two sides meet.
+    r=np.random.RandomState(700+key)
+    for cx,top,w in ((-.17,1.80,.10),(.18,1.78,.10),(-.05,1.86,.11),(.07,1.93,.12)):
+        tip=(cx*1.12+r.uniform(-.03,.03),top+r.uniform(-.09,.05)); base=1.40-.5*abs(cx)
+        d.polygon([P(cx-w,base-.10),P(*tip),P(cx+w,base-.10)],fill=MAIN)
+        d.polygon([P(cx+w*.42,base-.06),P(*tip),P(cx+w*.80,base-.08)],fill=DARK); d.polygon([P(cx-w*.45,base-.06),P(tip[0]-.004,tip[1]-.10),P(cx-w*.10,base-.06)],fill=LIGHT)
     art=_down(im,W,H)
     yy,xx=np.mgrid[:H,:W]; x=X0+(xx+.5)*(X1-X0)/W; y=Y1-(yy+.5)*(Y1-Y0)/H
     # A soft light inside the bowl, gone before it reaches the body.
-    wall=np.interp(y,by,bx); top=np.clip((y-1.02)/.40,0,1); inward=(np.abs(x)-(wall-.25)*(1-.25*top))/(.25*(1-.35*top)); fade=_smooth(0,1,inward)**1.35
+    wall=np.where((y>by[0])&(y<by[-1]),np.interp(y,by,bx),0); within=np.abs(x)<wall; near=np.full(x.shape,9.)
+    for px,py in zip(bx,by): near=np.minimum(near,np.hypot(np.abs(x)-px,y-py))
+    fade=np.where(within,1-_smooth(.0,.24,near),1.)**1.2
     art*=fade[...,None]
     cover=np.clip(art.sum(2),0,1); glow=np.asarray(Image.fromarray((cover*255).astype('uint8')).filter(ImageFilter.GaussianBlur(H*.020)),float)/255
     art[...,0]+=.10*glow*(1-cover); art[...,1]+=.24*glow*(1-cover)
