@@ -355,8 +355,9 @@ def wound(p):
     return out
 
 
-def _flight(i, H):
-    """What each flight shares: (p, x, y, soft, core, middle, edge)."""
+def _flight(i, H, room=.25):
+    """What each flight shares: (p, x, y, soft, core, middle, edge). ``room`` is
+    how much the bands thin about the body."""
     p = i / FRAMES; u = H / (Y1 - Y0)
     ink = lambda f: Image.fromarray((np.clip(f, 0, 1) * 255).astype('uint8'))
     soft = lambda f, r: A(blur(ink(f), u * r))
@@ -388,9 +389,10 @@ def _flight(i, H):
         race = np.maximum(race, np.clip(1.3 - np.abs(x - line) / wd, 0, 1) * np.clip(1.2 - np.abs(y - cy) / ln, 0, 1))
     halo = np.clip(soft(m, .07), 0, 1) * (1 - m)
     lines = np.maximum(near_edge, np.maximum(.45 * far_edge, .80 * seam) * (1 - near))
+    lines = lines * (1 - max(0, room - .25) * clear)
     core = np.clip(np.maximum(cap, np.maximum(m * lines, tail)) + .6 * race * _smooth(.1, .3, y), 0, 1)
     body = np.maximum(near, .55 * far)
-    mid = m * np.maximum((.88 - .30 * inner) * (1 - .93 * clear), body * (1 - .25 * clear))
+    mid = m * np.maximum((.88 - .30 * inner) * (1 - .93 * clear), body * (1 - room * clear))
     edge = np.clip(m * (1 - body) * .40 * (1 - .9 * clear) + rim * .7 + .42 * halo, 0, 1)
     return p, x, y, soft, core, mid, edge
 
@@ -434,7 +436,7 @@ def projected(p):
 def null_flight(i, H):
     """The same rotation in the Void: blocks spin off it and are projected
     onto the line of flight, and broken rings turn about the fist."""
-    p, x, y, soft, core, mid, edge = _flight(i, H)
+    p, x, y, soft, core, mid, edge = _flight(i, H, room=.92)
     solid, flat = projected(p); solid, flat = stroke(solid, H, 3), stroke(flat, H, 3)
     rings = stroke(broken_rings(p), H)
     line = np.clip(soft(solid, .006) * 2.4, 0, 1) * (1 - solid)
