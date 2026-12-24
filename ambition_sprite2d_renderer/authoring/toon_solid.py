@@ -78,27 +78,40 @@ def carve(a, b, k):
 
 @dataclass(frozen=True)
 class Tones:
-    """The flat tones of a material, from its lower planes to its upper planes."""
+    """The flat paint of a material."""
 
     shadow: Color
-    dark: Color
     base: Color
-    mid: Color
     light: Color
-    # The polish of a convex worn edge and the core of a highlight.
-    worn: Color
+    # The brush strokes on the lit edges.
+    stroke: Color
 
 
 @dataclass(frozen=True)
 class Ink:
+    """How the hand draws. Widths are in frame pixels."""
+
     edge: Color = (25, 29, 38)
-    width: float = 2.2
-    crease: float = 1.25
-    # The levels of light at which the tone changes.
-    steps: tuple[float, float, float, float] = (-.36, .02, .40, .74)
-    glint: float = .965
-    # The convex curvature, per pixel, that shows bare metal.
-    wear: float = .15
+    # The outline swells from the lit side to the shaded side.
+    thin: float = 1.3
+    heavy: float = 3.4
+    # The inner lines taper and break. None uses the edge color.
+    crease: float = 1.5
+    inner: Color | None = None
+    # The depth between two overlapped surfaces that draws an inner line.
+    gap: float = 9.
+    # The concave curvature, per pixel, that draws a fold.
+    fold: float = .17
+    # The levels of light where the shadow ends and the light shape starts.
+    shade: float = -.02
+    lit: float = .62
+    # The paint follows the large forms. This is the blur of the small ones.
+    simplify: float = 2.6
+    # The convex curvature, per pixel, that can take a brush stroke.
+    stroke: float = .12
+    stroke_width: float = 1.5
+    # The unsteadiness of the line.
+    wobble: float = .9
     light: tuple[float, float, float] = (-.42, -.80, .43)
 
 
@@ -107,8 +120,36 @@ def _normalize(v):
     return v/np.linalg.norm(v)
 
 
-def _ramp(v, at, soft=.035):
-    return np.clip((v-at)/soft+.5, 0., 1.)[..., None]
+def _cut(v, at):
+    """A clean paint edge, one pixel soft, where the field passes a level."""
+    gy, gx = np.gradient(v)
+    return np.clip((v-at)/np.clip(1.4*np.hypot(gx, gy), 1e-3, .2)+.5, 0., 1.)[..., None]
+
+
+def _wander(u, v, seed=0.):
+    """A slow, smooth field from -1 to 1 for the unsteady hand."""
+    return (np.sin(u*.083+1.7*np.sin(v*.041+seed)+seed)*.6
+            + np.sin(v*.117-1.3*np.sin(u*.057+2*seed)+3*seed)*.4)
+
+
+def _blur(a, mask, sigma):
+    """Smooth an array over the painted pixels only."""
+    n = math.ceil(2*sigma)
+    taps = np.exp(-.5*(np.arange(-n, n+1)/max(sigma, 1e-3))**2)
+    total, weight = a*mask[..., None], mask.astype(float)
+    for axis in (0, 1):
+        total = sum(k*np.roll(total, i-n, axis) for i, k in enumerate(taps))
+        weight = sum(k*np.roll(weight, i-n, axis) for i, k in enumerate(taps))
+    return total/np.maximum(weight, 1e-6)[..., None]
+
+
+def _sample(a, px, py):
+    """Read an image at fractional pixels."""
+    h, w = a.shape[:2]
+    px, py = np.clip(px, 0, w-1.001), np.clip(py, 0, h-1.001)
+    i, j = px.astype(int), py.astype(int)
+    f, g = (px-i)[..., None], (py-j)[..., None]
+    return ((a[j, i]*(1-f)+a[j, i+1]*f)*(1-g)+(a[j+1, i]*(1-f)+a[j+1, i+1]*f)*g)
 
 
 def _grow(mask, radius):
@@ -159,7 +200,7 @@ def paint(solid: Field, box: tuple[float, float, float, float], *, yaw: float, t
 
     ``roll`` turns the light against the screen, for a part that the scene
     rotates later. ``decal(x, y, z, rgb)`` returns new colors for the surface
-    points, after the tones and before the ink. ``behind`` is a solid that
+    points, after the paint and before the ink. ``behind`` is a solid that
     this part grows out of: the surface inside it stays unpainted, without an
     ink line, so that the part joins the art below it.
     """
@@ -203,48 +244,63 @@ def paint(solid: Field, box: tuple[float, float, float, float], *, yaw: float, t
     rr = math.radians(roll)
     lx, ly, lz = ink.light
     key = _normalize((lx*math.cos(rr)+ly*math.sin(rr), -lx*math.sin(rr)+ly*math.cos(rr), lz))
-    lit = normal@key
-    half = _normalize(key+np.array((0., 0., 1.)))
-    colors = [np.asarray(c, float) for c in (tones.shadow, tones.dark, tones.base, tones.mid, tones.light)]
-    rgb = np.broadcast_to(colors[0], (h, w, 3)).copy()
-    for level, color in zip(ink.steps, colors[1:]):
-        k = _ramp(lit, level)
-        rgb = rgb*(1-k)+color*k
-    k = _ramp(normal@half, ink.glint, .012)
-    rgb = rgb*(1-k)+np.asarray(tones.worn, float)*k
+    broad = _blur(normal, hit, ink.simplify*scale)
+    broad /= np.maximum(np.linalg.norm(broad, axis=2, keepdims=True), 1e-6)
+    lit = broad@key+.07*_wander(u, v)
+    shadow, base, light = (np.asarray(c, float) for c in (tones.shadow, tones.base, tones.light))
+    k = _cut(lit, ink.shade)
+    rgb = shadow*(1-k)+base*k
+    k = _cut(lit, ink.lit)
+    rgb = rgb*(1-k)+light*k
 
-    # Curvature from the screen normals: worn convex edges, dark concave folds.
-    nx, ny = normal[..., 0], normal[..., 1]
+    # Lines come from the drawn forms: overlaps, folds, and lit edges.
     inner = hit & (_grow(~hit, 2.) < .5)
     gap = np.zeros((h, w))
     curve = np.zeros((h, w))
     for dx, dy in ((1, 0), (0, 1)):
         f, b = np.roll(depth, (-dy, -dx), (0, 1)), np.roll(depth, (dy, dx), (0, 1))
         gap = np.maximum(gap, np.maximum(np.abs(f-depth), np.abs(b-depth)))
-        n = nx if dx else ny
+        n = normal[..., 0 if dx else 1]
         curve += (np.roll(n, (-dy, -dx), (0, 1))-np.roll(n, (dy, dx), (0, 1)))*scale/2
-    step = inner & (gap*scale > 9.)
+    step = inner & (gap*scale > ink.gap)
     smooth = inner & ~(_grow(step, 2.) > .3)
-    k = (np.clip((curve-ink.wear)/.07, 0., 1.)*smooth*np.clip(lit+.55, 0., 1.))[..., None]
-    rgb = rgb*(1-k)+np.asarray(tones.worn, float)*k
-    k = (np.clip((-curve-.13)/.10, 0., 1.)*smooth*.85)[..., None]
-    rgb = rgb*(1-k)+np.asarray(tones.shadow, float)*k
+    press = .5+.5*_wander(u*2.1, v*2.1, 2.)
+    brush = smooth & (curve > ink.stroke) & (normal@key > .30) & (press > .42)
+    k = _grow(brush, max(0., (ink.stroke_width*scale-1)/2))[..., None]*hit[..., None]
+    rgb = rgb*(1-k)+np.asarray(tones.stroke, float)*k
     if decal is not None:
         rgb[at] = decal(p[:, 0], p[:, 1], p[:, 2], rgb[at])
 
     edge = np.asarray(ink.edge, float)
-    k = _grow(step, ink.crease*scale/2-.5)[..., None]
-    rgb = rgb*(1-k)+edge*k
-    solid_mask = hit.astype(np.float32)
-    cover = _grow(hit, ink.width*scale/2)
-    core = 1-_grow(~hit, ink.width*scale/2)
-    core = np.clip(core, 0., 1.)[..., None]*solid_mask[..., None]
+    line = edge if ink.inner is None else np.asarray(ink.inner, float)
+    fold = smooth & (-curve > ink.fold*(1.5-press))
+    for mask, width in ((fold, ink.crease*.7), (step, ink.crease)):
+        # Press harder in the shade.
+        soft = _grow(mask, max(0., (width*scale-1)/2))
+        bold = _grow(mask, width*scale/2+.5)
+        k = np.where(lit < .25, bold, soft)[..., None]
+        rgb = rgb*(1-k)+line*k
+    # The heavy side of the outline is the shape, moved away from the light.
+    slip = (ink.heavy-ink.thin)*scale/2
+    away_x, away_y = (round(-c*slip/max(math.hypot(key[0], key[1]), 1e-6)) for c in key[:2])
+    outside = np.maximum(_grow(hit, ink.thin*scale/2), _shift(_grow(hit, ink.thin*scale/2), away_x, away_y))
+    bare = ~hit
+    inside = np.maximum(_grow(bare, ink.thin*scale/2), _shift(_grow(bare, ink.thin*scale/2), -away_x, -away_y))
+    core = (np.clip(1-inside, 0., 1.)*hit)[..., None]
     rgb = rgb*core+edge*(1-core)
+    cover = outside
     if behind is not None:
         buried = np.zeros((h, w), bool)
         buried[at] = behind(*p.T) < 0
         # Take the ink next to the buried surface with it.
-        near = _grow(buried, ink.width*scale/2+1) > .5
+        near = _grow(buried, ink.heavy*scale/2+1) > .5
         cover = cover*(1-(buried | (near & ~hit)))
-    out = np.dstack((np.clip(rgb, 0, 255), cover*255)).round().astype(np.uint8)
-    return Image.fromarray(out, 'RGBA')
+    out = np.dstack((np.clip(rgb, 0, 255), cover*255))
+    if ink.wobble:
+        # Weigh the paint by its coverage, then move the drawing by hand.
+        a = out[..., 3:]/255
+        moved = _sample(np.dstack((out[..., :3]*a, out[..., 3:])),
+                        np.arange(w)[None]+ink.wobble*scale*_wander(u*2.6, v*2.6, 1.),
+                        np.arange(h)[:, None]+ink.wobble*scale*_wander(u*2.6, v*2.6, 4.))
+        out = np.dstack((moved[..., :3]/np.maximum(moved[..., 3:]/255, 1e-3), moved[..., 3]))
+    return Image.fromarray(np.clip(out, 0, 255).round().astype(np.uint8), 'RGBA')

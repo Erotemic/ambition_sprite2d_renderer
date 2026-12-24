@@ -52,8 +52,8 @@ FEET = {'far_rear':(26.,-50.),'far_fore':(29.,40.),'near_rear':(-26.,-50.),'near
 WALK_PHASE = {'near_rear':0.,'near_fore':.25,'far_rear':.5,'far_fore':.75}
 RUN_PHASE = {'near_rear':0.,'far_fore':.08,'far_rear':.5,'near_fore':.58}
 
-LEAD = Tones(shadow=(43,46,62),dark=(64,70,89),base=(91,101,121),mid=(122,135,154),light=(168,180,193),worn=(222,230,235))
-INK = Ink(glint=.996,wear=.13,steps=(-.40,-.02,.36,.72))
+LEAD = Tones(shadow=(70,74,104),base=(116,128,156),light=(164,180,200),stroke=(226,236,242))
+INK = Ink(edge=(26,26,40))
 SOCKET, EYE, EYE_HOT = (36,27,34), (255,176,84), (255,226,150)
 
 
@@ -99,8 +99,14 @@ def pose(row,i,n):
 
 # The casting.
 
+def bent(x,y,z):
+    """No edge of a soft casting stays straight."""
+    return (x+1.5*np.sin(y*.071+z*.045),y+2.6*np.sin(z*.052+.5)+1.2*np.sin(z*.13+x*.05),
+            z+2.2*np.sin(y*.062+.8))
+
+
 def torso(x,y,z):
-    x=np.abs(x)
+    x,y,z=bent(np.abs(x),y,z)
     d=planes(x,y,z,[((0,-1,-.30),45),((1,-.24,-.10),40),((0,-.30,1),66),((0,-.30,-1),78),((0,1,0),30),((.8,-1,-.30),62)],5)
     d=blend(d,ellipsoid(x,y,z,(0,24,2),(47,22,70)),16)
     # The shoulder and the haunch keep the flat faces of the mould.
@@ -169,7 +175,7 @@ def flank_marks(x,y,z,rgb):
     rgb=rgb.copy()
     side=(z<62)&(y>-60)&(np.abs(x)>30)
     grime=np.sin(z*.11+1.3*np.sin(y*.13))*.5+np.sin(z*.27+y*.19+2)*.3+np.sin(np.abs(x)*.21-y*.1)*.3
-    mix(rgb,np.clip((72-z+6*grime)/12,0,1)*np.clip((y-2+9*grime)/3,0,1)*.6,LEAD.dark)
+    mix(rgb,((z<70+9*grime)&(y>2-9*grime))*.55,LEAD.shadow)
     for y0,wave in ((-14,3.),(6,2.4),(21,2.)):
         w=y0+wave*np.sin(z*.09+y0)+1.4*np.sin(z*.23)-.16*z*(1 if y0<0 else .4)
         gate=side*np.clip((np.sin(z*.061+y0*1.7)+.55)*3,0,1)
@@ -208,8 +214,8 @@ def cast(c,name,field,box,at,degrees=0.,*,yaw,key,parent=None,decal=None,behind=
     """Paint one solid as a track. The solid's origin is the track's pivot."""
     with c.part(name,at=at,degrees=degrees,parent=parent,key=(*key,round(yaw,2))):
         if c.cached: return
-        image=paint(field,box,yaw=yaw,tilt=TILT,tones=tones,ink=look(yaw),decal=decal,behind=behind)
-        size=(round(image.width*c.s/2),round(image.height*c.s/2))
+        image=paint(field,box,yaw=yaw,tilt=TILT,scale=3,tones=tones,ink=look(yaw),decal=decal,behind=behind)
+        size=(round(image.width*c.s/3),round(image.height*c.s/3))
         # The solid painter gives a finished local raster.
         c.local.image.alpha_composite(image.resize(size,Image.Resampling.BICUBIC),
             (round((c.center[0]+box[0])*c.s),round((c.center[1]+box[1])*c.s)))
@@ -324,9 +330,9 @@ def melted(m):
         bright=math.sin(math.pi*min(1.,m*1.05))**.7
         rise=lerp(0.,46.,m)
         ripple=3*np.sin(z*.13+m*9)+2*np.sin(z*.31-m*7)
-        k=np.clip((y-(FLOOR_Y-rise)+ripple)/5,0,1)*bright
+        k=(y>FLOOR_Y-rise-ripple)*bright
         tone=rgb.mean(axis=1)
-        mix(rgb,k*np.clip((tone-70)/40,0,1)*.62,LEAD.worn)
+        mix(rgb,k*np.clip((tone-70)/40,0,1)*.62,LEAD.stroke)
         # The cold skin is dull again.
         mix(rgb,np.clip((tone-70)/40,0,1)*.38*max(0.,(m-.75)/.25),LEAD.base)
         return rgb
