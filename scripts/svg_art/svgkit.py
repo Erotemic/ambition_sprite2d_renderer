@@ -110,15 +110,15 @@ def poly(points):
     return "M" + " L".join(pt(p) for p in pts) + " Z"
 
 
-def capsule(a, b, r0, r1):
-    """A tapered capsule from design point a to b, round at both ends."""
+def capsule(a, b, r0, r1, steps=10):
+    """A tapered capsule from design point a to b, round at both ends. Each
+    end has ``steps`` edges: a large body needs more."""
     ax, ay = a
     bx, by = b
     d = math.hypot(bx - ax, by - ay)
     ux, uy = (bx - ax) / d, (by - ay) / d
     nx, ny = -uy, ux
     pts = []
-    steps = 10
     for i in range(steps + 1):
         th = math.pi / 2 + math.pi * i / steps
         lx, ly = math.cos(th) * r0, math.sin(th) * r0

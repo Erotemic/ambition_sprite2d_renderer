@@ -41,7 +41,13 @@ from typing import Dict, Tuple
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import _cel_profile_kit as K  # noqa: E402
-from _cel_profile_kit import capsule, cel, ellipse, line, path, smooth  # noqa: E402
+from _cel_profile_kit import cel, ellipse, line, path, smooth  # noqa: E402
+
+
+def capsule(a, b, r0, r1):
+    """The kit's capsule, with ends that are round at the size of a giant."""
+    return K.capsule(a, b, r0, r1, steps=32)
+
 
 ROOT = HERE.parents[1]
 OUT = ROOT / "ambition_sprite2d_renderer" / "data" / "characters" / "full_stack" / "full_stack.svg"
