@@ -548,7 +548,7 @@ def face_3q(d: Drawing, p: Palette) -> None:
     d.layer('eyes')
     d.begin_clip(clip)
     eye(d,p,'eye-near',200,173.5,'near')
-    eye(d,p,'eye-far',240.5,173.5,'far',nose=-1)
+    eye(d,p,'eye-far',238.6,173.5,'far',nose=-1)
     d.layer("brows")
     # Tapered brow silhouettes, with the far brow foreshortened by the turn.
     brow = p.hair_dark if not p.void else p.deep
@@ -558,11 +558,16 @@ def face_3q(d: Drawing, p: Palette) -> None:
     d.end(); d.end(); d.end()
     d.layer('nose-mouth')
     d.begin_clip(clip)
-    # A small turned-up nose in one line, clear of the far eye, with its shadow.
-    d.path('M234.6 191 Q240 193.2 245.6 190 Q244.6 194.8 239.8 195.2 Q235.6 194.8 234.6 191 Z',
+    # The nose is on the line from the gap of the brows to the middle of the
+    # mouth and the chin, and its tip is a little past that line. The bridge
+    # stands in front of the inner corner of the far eye.
+    line = p.deep if not p.void else '#555555'
+    d.path('M229.6 158 Q227.6 166 229.4 173 Q231.6 181 235.6 186 L228 190 Q222 176 225 160 Z',p.skin)
+    d.path('M229.2 168 Q229.2 172 230.4 175.4 Q232.2 180.6 234.8 184.4 Q231 180.4 229.6 175.6 Q228.6 172 229.2 168 Z',
+           line,line,width=.7)
+    d.path('M223.6 191 Q229.4 193.8 235.8 190.4 Q234.4 195.6 229.4 195.8 Q224.8 195.2 223.6 191 Z',
            p.shade,extra='opacity="0.85"')
-    d.path('M241 183 Q242.4 185.8 245 187.6 Q246.8 189.4 244.8 190.8 Q242 192.2 238.6 191.2',
-           stroke=p.deep if not p.void else '#555555',width=1.7)
+    d.path('M234.8 184.4 Q237.4 187 236.4 189.4 Q234.6 191.8 230.6 191.2',stroke=line,width=1.7)
     d.layer('mouth')
     # At rest the mouth wraps across the facial midline; the short far
     # half turns away and ends well inside the cheek silhouette.
