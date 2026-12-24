@@ -60,7 +60,7 @@ def test_movement_attack_geometry(cfg,enemy,heavy,spear):
                 assert math.dist(elbow,hand)/k==pytest.approx(spec.arm_lower,abs=.002)
             if heavy:
                 assert p.grip==1.
-                assert lay['far_arm'][2]==pytest.approx(add(lay['near_arm'][2],vec(-7.5*k,p.wa)))
+                assert lay['far_arm'][2]==pytest.approx(add(lay['near_arm'][2],vec(7.5*k,lay['wa'])))
             if name in ('running_cut','retreating_slash','landing_strike'):
                 assert max(y for _,y in gen._strike_points(spec,name,p,1.))<=lay['ground']+1.0
             else:

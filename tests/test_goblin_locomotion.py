@@ -64,14 +64,15 @@ def test_movement_preserves_reach_and_grip(cfg, enemy, heavy, spear):
                 assert math.dist(knee,ankle)/k == pytest.approx(spec.leg_lower,abs=.002), (clip,i,side)
                 heel = lay[side+'_heel']
                 leg = p.nleg if side=='near' else p.fleg
-                if leg[0]=='g':
+                kneels = knee[1] > lay['ground']-1.95*LOOK.LOOKS[spec.look]['limb']*k
+                if leg[0]=='g' and not kneels:
                     origin=gen._figure(spec,1.)[1]
                     flat,_=gen._ankle_for(spec,hip,leg,k,*origin)
                     toe=(16.8*(1+.3*(LOOK.LOOKS[spec.look]['limb']-1))*k,3.6*k)
                     assert add(ankle,_rot(toe,heel)) == pytest.approx(add(flat,toe))
             if heavy:
                 assert p.grip == 1.
-                assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2],vec(-7.5*k,p.wa)))
+                assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2],vec(7.5*k,lay['wa'])))
     assert gen.pose_at('jump_squat',1.).by > gen.pose_at('jump_squat',0.).by
     assert gen.pose_at('jump',0.).nleg[0] == 'a'
     assert gen.pose_at('land',0.).nleg[0] == 'g'

@@ -34,6 +34,8 @@ Nothing here draws.
                      from the frame's centre line, ``lift`` off the ground
                      (the knee found by IK), or ``("a", upper, lower)``
                      thigh and shin world angles (tucked in the air)
+``floor``            above 0 the body lies on the floor, so its weapon stays above it.
+                     A planted foot has the same effect
 ``blink``, ``squint``, ``dead``, ``mouth`` (0 shut .. 1 gaping)
 ``fx.*``             effect strengths (``trail``, ``spark``, ``dust``,
                      ``shock``, ``speed``, ``shield``, ``hit``, ``stars``,
@@ -83,7 +85,7 @@ STANCE: Pose = {
     "spine": 0.0, "twist": 0.0, "hips": 0.0, "yaw": 0.0, "head_yaw": 0.0, "turn_mirror": False, "turn_pose": False, "nheel": 0.0, "fheel": 0.0, "grip": 0.0,
     "nu": 22.0, "nl": -8.0, "wa": -38.0, "wpn": 1.0, "fu": 118.0, "fl": 64.0,
     "nleg": g(14.0), "fleg": g(-9.0),
-    "blink": False, "squint": 0.12, "dead": False, "mouth": 0.0, "arrow_nocked": False,
+    "blink": False, "squint": 0.12, "dead": False, "mouth": 0.0, "arrow_nocked": False, "floor": 0.0,
     **{f"fx.{k}": 0.0 for k in FX},
 }
 
@@ -102,10 +104,10 @@ AIR = S(y=-4.0, by=0.0, tilt=4.0, head=0.0, nleg=a(10.0, 100.0), fleg=a(40.0, 13
         fu=150.0, fl=110.0)
 #: Flat on its back (head toward -x).
 ON_BACK = S(x=6.0, y=20.0, spin=-90.0, by=0.0, tilt=0.0, head=-80.0, hx=0.0, hy=0.0, nu=40.0, nl=30.0, wa=10.0,
-            fu=20.0, fl=10.0, nleg=a(-10.0, 0.0), fleg=a(-20.0, -6.0), squint=0.6, mouth=0.6)
+            fu=20.0, fl=10.0, nleg=a(-10.0, 0.0), fleg=a(-20.0, -6.0), squint=0.6, mouth=0.6, floor=1.0)
 #: Flat on its face (head toward +x).
 ON_FRONT = S(x=-8.0, y=6.0, spin=90.0, by=0.0, tilt=0.0, head=70.0, nu=110.0, nl=40.0, wa=10.0, fu=150.0,
-             fl=140.0, nleg=a(170.0, 180.0), fleg=a(160.0, 170.0), squint=0.7, mouth=0.4)
+             fl=140.0, nleg=a(170.0, 180.0), fleg=a(160.0, 170.0), squint=0.7, mouth=0.4, floor=1.0)
 #: Hanging off a ledge up ahead by both hands, weapon in its teeth... in its fist.
 HANG = S(x=-6.0, y=8.0, by=0.0, tilt=-6.0, head=-10.0, nu=-70.0, nl=-60.0, wa=-10.0, fu=-80.0, fl=-70.0,
          nleg=a(100.0, 90.0), fleg=a(80.0, 100.0))
@@ -272,7 +274,7 @@ def gait(t, kind, *, heavy=False, spear=False):
             tilt=lean+3.*sink,
             spine=(7. if dashing else 0.)-3.5*lag,twist=-.42*lag,hips=.45*reach,
             hx=.6*sink,hy=.9*nod,head=1.+4.*nod+1.5*lag,grip=1,
-            nu=103+6*lag+3*nod,nl=27+5*lag+4*nod,wa=17+5*lag+3*nod,
+            nu=80+6*lag+3*nod,nl=20+5*lag+4*nod,wa=17+5*lag+3*nod,
             fu=108,fl=75,squint=.25,mouth=.12)
     else:
         lean=12. if not running else 34. if dashing else 24.
@@ -530,7 +532,7 @@ def locomotion_keys(name, *, heavy=False, spear=False, home=None):
         if heavy:
             # Keep the hammer on a rigid two-hand grip while the legs and
             # torso load, extend and settle underneath it.
-            p.update(grip=1,nu=103+fields.get('spine',0.)*.4,nl=26,
+            p.update(grip=1,nu=80+fields.get('spine',0.)*.4,nl=19,
                      wa=24,fu=110,fl=75,twist=.12*fields.get('twist',0.))
         elif spear:
             p.update(nu=35,nl=8,wa=-16)
@@ -1631,6 +1633,10 @@ CLIPS: Dict[str, Callable[[float], Pose]] = {**LOOPS, **MOVES}
 FRAMES: Dict[str, int] = {name: n for name, n, _ms in GOBLIN_ROWS}
 
 
+#: The rows that stay on the floor while both feet leave it.
+FLOOR_ROWS = frozenset({"roll", "roll_back", "getup_roll", "tech_roll", "dash_attack", "headlong_charge"})
+
+
 def clip_time(animation: str, frame_index: int, frame_count: int) -> float:
     """Loops sample ``i / n``; one-shots ``i / (n - 1)``."""
     n = max(1, frame_count)
@@ -1641,7 +1647,10 @@ def clip_time(animation: str, frame_index: int, frame_count: int) -> float:
 
 @lru_cache(maxsize=4096)
 def _cached(animation: str, t: float) -> Tuple[Tuple[str, Value], ...]:
-    return tuple(CLIPS[animation](t).items())
+    p = CLIPS[animation](t)
+    if animation in FLOOR_ROWS:
+        p = {**p, "floor": 1.0}
+    return tuple(p.items())
 
 
 def pose(animation: str, t: float) -> Pose:

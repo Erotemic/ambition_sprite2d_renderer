@@ -23,6 +23,7 @@ chieftain; ``bard`` is a goblin of his band.
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 from typing import Callable, Dict, List, Optional, Tuple
 
 from PIL import Image, ImageChops, ImageDraw
@@ -399,6 +400,9 @@ def hammer_head(kind):
 SPEAR_HEAD = [(21.5, -1.7), (24.5, -3.1), (29.5, 0, True),
               (24.5, 3.1), (21.5, 1.7)]
 SPEAR_BUTT = [(-27, -0.9), (-24, -1), (-24, 1), (-27, 0.9)]
+#: Where the haft ends. The two-hand weapons have room for both fists
+#: behind the grip point.
+HAFT_BUTT = {"maul": -19.0, "club": -19.0, "gavel": -10.5}
 SHOULDER_PAD = [(-7, -2), (-1, -6.5), (6, -4.5), (8.5, 1.5, True),
                 (4, 3.5), (-2.5, 3), (-6.5, 1)]
 
@@ -412,6 +416,38 @@ def weapon_contact_outline(look, item):
     if item == 'spear':
         return smooth(SPEAR_HEAD, 3)
     return None
+
+
+def weapon_extent(look, item):
+    """The points that bound the drawn weapon, in grip coordinates."""
+    outline = weapon_contact_outline(look, item)
+    if item == "hammer":
+        return [*outline, (HAFT_BUTT[look["hammer"]], 0.)]
+    if item == "spear":
+        return [*outline, *SPEAR_BUTT]
+    if item == "staff":
+        return [(-10., 1.1), (-10., -1.1), (27., 3.), (27., -3.), (30., 0.)]
+    return [*(outline or ()), (-5., 0.)]
+
+
+@lru_cache(maxsize=None)
+def body_outline(look_name):
+    """The outer points of the drawn torso, and of the head with its ears, about
+    their own pivots in figure units."""
+    from . import _goblin_direction as direction
+    painter, scale = Painter(look_name), 2.
+    def outline(*parts):
+        points = []
+        for image, pivot in parts:
+            alpha = image.getchannel("A").point(lambda a: 255 * (a > 60))
+            for y in range(alpha.height):
+                box = alpha.crop((0, y, alpha.width, y + 1)).getbbox()
+                if box:
+                    points += [((x - pivot[0]) / scale, (y - pivot[1]) / scale) for x in (box[0], box[2])]
+        turns = [math.radians(a) for a in range(0, 360, 10)]
+        return tuple({max(points, key=lambda q: q[0]*math.cos(a) + q[1]*math.sin(a)) for a in turns})
+    return (outline(direction.torso(painter, scale, 0.)),
+            outline(painter.head(scale, False, 0., False, 0.), painter.far_ear(scale)))
 
 
 class Painter:
@@ -870,8 +906,10 @@ class Painter:
         else:  # hammer: a maul, a club or a tavern gavel on a haft
             kind = self.L["hammer"]
             n = {"maul": 21.0, "club": 19.0, "gavel": 19.0}[kind]
-            p.shape([(-10.5, -1.5), (n, -1.7), (n, 1.7), (-10.5, 1.5)], pal["wood"], ink, OW * 0.8, shade=pal["wood_sh"], d=(0, 1.0), corner_n=1)
-            for x in (-9., -7., -5., -3.0, -1.0, 1.0):
+            butt = HAFT_BUTT[kind]
+            wrap = 6 if kind == "gavel" else 9
+            p.shape([(butt, -1.5), (n, -1.7), (n, 1.7), (butt, 1.5)], pal["wood"], ink, OW * 0.8, shade=pal["wood_sh"], d=(0, 1.0), corner_n=1)
+            for x in (butt + 1.5 + 2.0 * i for i in range(wrap)):
                 p.line([(x, -1.4), (x + 0.9, 1.4)], pal["leather"], 0.5)
             if kind == "maul":
                 head = hammer_head(kind)

@@ -19,7 +19,7 @@ def ready(M, t, *, heavy=False, spear=False):
     if heavy:
         return M.S(by=9.0+.65*s, bx=-.7+.6*c, tilt=12+1.5*s,
                    spine=-3+1.5*s, twist=-.28+.12*s, hips=-.2+.08*s,
-                   nu=100+3*s, nl=27+2*c, wa=17+2*c, fu=108, fl=75,
+                   nu=78+3*s, nl=20+2*c, wa=17+2*c, fu=108, fl=75,
                    grip=1., nleg=M.g(13), fleg=M.g(-12), head=-2-2*s,
                    hx=.2, hy=-.3, squint=.23, blink=.75 <= t%1 < .875)
     if spear:

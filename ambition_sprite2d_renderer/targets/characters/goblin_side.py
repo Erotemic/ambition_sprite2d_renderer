@@ -155,6 +155,7 @@ class GoblinPose:
     nheel: float = 0.0
     fheel: float = 0.0
     grip: float = 0.0
+    floor: float = 0.0
     arrow_nocked: bool = False
     bow_pull: float = 0.0
     hx: float = 0.0
@@ -513,6 +514,16 @@ class SideGoblinGenerator(CharacterGenerator):
         head_place = p.head_yaw if p.paired_turn else head_yaw
         head_x = head_at[0]*(1.-head_place) + chest["neck_shift"]*(1.-head_place) + p.hx
         out["head"] = at((head_x, head_at[1] + p.hy))
+        if self._on_floor(p):
+            # The torso and the head rest on the floor, not in it. A planted
+            # foot stays, so its leg extends.
+            torso, head = LOOK.body_outline(spec.look)
+            low = max(
+                max(_rot((x*Sk, y*Sk), turn)[1] for x, y in points) + center[1]
+                for points, center, turn in ((torso, body, out["torso_angle"]), (head, out["head"], p.head + p.spin)))
+            sink = (low - ground) / Sk - 1.
+            if sink > .01:
+                return self._layout(spec, replace(p, y=p.y - sink), S, other_side=other_side)
         for side, leg, heel in legs:
             upper = bones[side + "_upper"]
             lower = bones[side + "_lower"]
@@ -526,8 +537,7 @@ class SideGoblinGenerator(CharacterGenerator):
         hand_spacing = self.WEAPON_HAND_SPACING.get(spec.held_item.lower())
         if spec.held_item.lower() == "bow" and p.bow_pull > 0.0:
             hand_spacing = p.bow_pull
-        if hand_spacing is not None and p.wpn > .5 and p.grip > 0.:
-            self._two_hand_grip(spec, p, out, hand_spacing)
+        self._hold_weapon(spec, p, out, hand_spacing if p.grip > 0. else None)
         out["other_side"] = other_side
         if other_side:
             # Keep the solved points in the facing frame. Change the camera
@@ -538,6 +548,19 @@ class SideGoblinGenerator(CharacterGenerator):
             out["weapon_side"], out["support_side"] = support_side, weapon_side
             out["chest"] = DIR.swap_chest_depth(chest)
         return out
+
+    def _foot_tilt(self, spec, p, lay, side):
+        """The angle of the foot. In the air it follows its shin. Near the
+        floor it turns flat, so that the toe stays above the floor."""
+        _hip, knee, ankle, planted = lay[side + "_leg"]
+        if planted:
+            return lay[side + "_heel"]
+        tilt = (math.degrees(math.atan2(ankle[1] - knee[1], ankle[0] - knee[0])) - 90.) * .6
+        if self._on_floor(p):
+            Sk, k = lay["Sk"], 1. + .3*(LOOK.LOOKS[spec.look]["limb"] - 1.)
+            while tilt > 0. and ankle[1] + _rot((16.8*k*Sk, 3.6*Sk), tilt)[1] > lay["ground"] + Sk:
+                tilt -= 1.
+        return tilt
 
     @staticmethod
     def _heel_offset(spec, Sk, angle):
@@ -589,17 +612,92 @@ class SideGoblinGenerator(CharacterGenerator):
             return point  # No common grip for this geometry.
         return min(candidates,key=lambda q:math.dist(q,point))
 
-    def _two_hand_grip(self, spec, p, lay, hand_spacing):
-        """Use the same two-bone IK as the feet to grip one rigid handle."""
+    @staticmethod
+    def _on_floor(p) -> bool:
+        """A foot is planted, or the body lies or rolls on the floor."""
+        return p.floor > 0. or any(
+            "g" in (leg[0], *(q[0] for q in leg[1:3] if isinstance(q, tuple))) for leg in (p.nleg, p.fleg))
+
+    #: The most that the arms lift a weapon to clear the floor, in figure units.
+    FLOOR_LIFT = 9.0
+
+    def _hold_weapon(self, spec, p, lay, hand_spacing):
+        """Put the weapon in the hands. Keep it above the floor.
+
+        A planted or lying goblin first lifts a weapon that would go into the
+        floor. If the arms cannot lift it enough, the weapon turns to the
+        nearest angle that clears. A goblin in the air can strike below its
+        feet. ``wa`` is the weapon's angle and ``grip_at`` its grip point."""
+        Sk = lay["Sk"]
+        arms = {side: lay[side + "_arm"] for side in ("near", "far")}
+        primary = lay["weapon_side"]
+
+        def raised(arm, lift):
+            """Raise the hand. The elbow stays on its side of the arm."""
+            shoulder, elbow, hand = arm
+            bend = (hand[0]-shoulder[0])*(elbow[1]-shoulder[1]) - (hand[1]-shoulder[1])*(elbow[0]-shoulder[0])
+            return (shoulder, *two_bone_ik_points(
+                shoulder, (hand[0], hand[1] - lift), spec.arm_upper*Sk, spec.arm_lower*Sk,
+                bend=-1. if bend >= 0. else 1., fold_margin=.01*Sk, extension_margin=.01*Sk))
+
+        def hold(wa, lift):
+            lay.update({side + "_arm": arm for side, arm in arms.items()}, wa=wa)
+            if hand_spacing is not None:
+                self._two_hand_grip(spec, p, lay, hand_spacing, lift)
+                return
+            if lift:
+                lay[primary + "_arm"] = raised(arms[primary], lift)
+            lay["grip_at"] = lay[primary + "_arm"][2]
+
+        if p.wpn <= .5:
+            hand_spacing = None
+        on_floor = self._on_floor(p)
+        if on_floor:
+            # An empty fist rests on the floor.
+            rest = lay["ground"] - (spec.hand_r*(1.+.3*(LOOK.LOOKS[spec.look]["limb"]-1.)) + .8)*Sk
+            for side, arm in arms.items():
+                if arm[2][1] > rest and (side != primary or p.wpn <= .5):
+                    arms[side] = raised(arm, arm[2][1] - rest)
+        hold(p.wa, 0.)
+        item = spec.held_item.lower()
+        if p.wpn <= .5 or item == "bow" or not on_floor:
+            return
+        outline = LOOK.weapon_extent(LOOK.LOOKS[spec.look], item)
+
+        def depth():
+            """How far the weapon goes below the floor."""
+            return lay["grip_at"][1] + max(_rot((x*Sk, y*Sk), lay["wa"])[1] for x, y in outline) - lay["ground"]
+
+        lift = min(depth(), self.FLOOR_LIFT*Sk)
+        if lift <= .05*Sk:
+            return
+        hold(p.wa, lift)
+        # The arms can be at their limit, so measure what is left.
+        for turn in range(2, 182, 2):
+            if depth() <= .1*Sk:
+                return
+            for signed in (turn, -turn):
+                hold(p.wa + signed, lift)
+                if depth() <= .1*Sk:
+                    return
+
+    def _two_hand_grip(self, spec, p, lay, hand_spacing, lift=0.):
+        """Use the same two-bone IK as the feet to grip one rigid handle.
+
+        One hand is ``hand_spacing`` behind the weapon's grip point. The other
+        is at the point, or, if the support hand leads, one spacing farther
+        back."""
         Sk=lay["Sk"]
         upper,lower=spec.arm_upper*Sk,spec.arm_lower*Sk
         radius=upper+lower-.05*Sk
         primary=lay['weapon_side']
         support=lay['support_side']
         near,far=lay[primary+'_arm'],lay[support+'_arm']
-        offset=vec(-hand_spacing*Sk,p.wa)
-        c2=(far[0][0]-offset[0],far[0][1]-offset[1])
-        target=self._project_grip(near[2],(near[0],c2),radius,abs(upper-lower)+.01*Sk)
+        behind=vec(-hand_spacing*Sk,lay['wa'])
+        support_leads=spec.held_item.lower() in self.SUPPORT_HAND_LEADS
+        near_at=(2*behind[0],2*behind[1]) if support_leads else (0.,0.)
+        centers=[(arm[0][0]-at[0],arm[0][1]-at[1]) for arm,at in ((near,near_at),(far,behind))]
+        target=self._project_grip((near[2][0],near[2][1]-lift),centers,radius,abs(upper-lower)+.01*Sk)
         weight=clamp(p.grip,0.,1.)
         def mix(a,b):return (a[0]+(b[0]-a[0])*weight,a[1]+(b[1]-a[1])*weight)
         def solve(chain, end, bend_sign):
@@ -610,8 +708,9 @@ class SideGoblinGenerator(CharacterGenerator):
                 fold_margin=.01*Sk, extension_margin=.05*Sk,
             )
             return shoulder, mid, tip
-        near=solve(near,mix(near[2],target),-1.)
-        far=solve(far,mix(far[2],add(near[2],offset)),1.)
+        near=solve(near,mix(near[2],add(target,near_at)),-1.)
+        lay["grip_at"]=(near[2][0]-near_at[0]*weight,near[2][1]-near_at[1]*weight)
+        far=solve(far,mix(far[2],add(lay["grip_at"],behind)),1.)
         lay[primary+"_arm"],lay[support+"_arm"]=near,far
 
     def _ankle_for(self, spec: GoblinSpec, hip: Point, leg, Sk: float, fx0: float, ground: float) -> Tuple[Point, bool]:
@@ -635,13 +734,23 @@ class SideGoblinGenerator(CharacterGenerator):
         ankle, planted = self._ankle_for(spec, hip, leg, Sk, fx0, ground)
         if leg[0] == "g" and heel:
             ankle = add(ankle, self._heel_offset(spec, Sk, heel))
-        knee = two_bone_knee(hip, ankle, spec.leg_upper * Sk, spec.leg_lower * Sk, bend=bend_sign)
+        thigh, shin = spec.leg_upper * Sk, spec.leg_lower * Sk
+        knee = two_bone_knee(hip, ankle, thigh, shin, bend=bend_sign)
+        # A deep crouch puts the knee on the floor, not through it. The foot
+        # then slides back to keep the length of the shin.
+        rest = ground - 1.9 * LOOK.LOOKS[spec.look]["limb"] * Sk
+        if planted and knee[1] > rest and abs(rest - hip[1]) < thigh and abs(ankle[1] - rest) < shin:
+            knee = (hip[0] + math.sqrt(thigh ** 2 - (rest - hip[1]) ** 2), rest)
+            ankle = (knee[0] - math.sqrt(shin ** 2 - (ankle[1] - rest) ** 2), ankle[1])
         return knee, ankle, planted
 
     #: How far each held item reaches from the fist (the figure's 128-frame
     #: units); ``_goblin_look`` draws each to it.
     WEAPON_REACH = {"spear": 29.0, "staff": 29.0, "sword": 25.0, "hammer": 26.0, "bow": 23.0, "dagger": 19.0}
     WEAPON_HAND_SPACING = {"hammer": 7.5, "spear": 14.0}
+    #: Weapons that the support (far) hand holds nearer to the head. Its arm
+    #: then comes round the front of the chest, and the near arm stays whole.
+    SUPPORT_HAND_LEADS = frozenset({"hammer"})
 
     def _weapon_reach(self, spec: GoblinSpec) -> float:
         """How far the held item reaches from the fist, in canvas units."""
@@ -654,7 +763,7 @@ class SideGoblinGenerator(CharacterGenerator):
         if animation in self.KICKS:
             side = "far" if lay["other_side"] else "near"
             _hip, knee, ankle, planted = lay[side + "_leg"]
-            tilt = lay[side + '_heel'] if planted else (math.degrees(math.atan2(ankle[1]-knee[1],ankle[0]-knee[0]))-90.)*.6
+            tilt = self._foot_tilt(spec, p, lay, side)
             at = (ankle[0], min(ankle[1],lay['ground']-3.6*Sk)) if planted else ankle
             k = 1.+.3*(LOOK.LOOKS[spec.look]['limb']-1.)
             return [add(at,_rot((x*Sk,y*Sk),tilt)) for x,y in LOOK.scaled([(-4.6,1.2),(1.5,-3.2),(16.5,2.2),(18.,2.9),(12.5,3.6),(-3.,3.6)],k,(0.,3.6))]
@@ -668,13 +777,13 @@ class SideGoblinGenerator(CharacterGenerator):
             shoulder = lay[lay["weapon_side"] + "_arm"][0]
             return [add(shoulder, _rot((x * Sk, y * Sk), lay["torso_angle"]))
                     for x, y, *_ in LOOK.SHOULDER_PAD]
-        hand = lay[lay['weapon_side']+'_arm'][2]
+        hand = lay["grip_at"]
         outline = (LOOK.SPEAR_BUTT if animation == "spear_butt" else
                    LOOK.weapon_contact_outline(LOOK.LOOKS[spec.look], spec.held_item.lower()))
         if outline is not None:
-            return [add(hand, _rot((x*Sk,y*Sk),p.wa)) for x,y in outline]
+            return [add(hand, _rot((x*Sk,y*Sk),lay["wa"])) for x,y in outline]
         reach = self._weapon_reach(spec) * S
-        return [add(hand, vec(reach * k, p.wa)) for k in (0.3, 0.65, 1.0)]
+        return [add(hand, vec(reach * k, lay["wa"])) for k in (0.3, 0.65, 1.0)]
 
     # --- effects ------------------------------------------------------------------------
 
@@ -712,9 +821,9 @@ class SideGoblinGenerator(CharacterGenerator):
         for k in range(6, -1, -1):
             q = self.pose_at(animation, max(0.0, t - dt * k / 6.0))
             layout = self._layout(spec, q, S)
-            hand = layout[layout["weapon_side"] + "_arm"][2]
-            outer.append(add(hand, vec(reach, q.wa)))
-            inner.append(add(hand, vec(reach * 0.45, q.wa)))
+            hand = layout["grip_at"]
+            outer.append(add(hand, vec(reach, layout["wa"])))
+            inner.append(add(hand, vec(reach * 0.45, layout["wa"])))
         span = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(outer, outer[1:]))
         if span < 6 * S:
             return
@@ -752,8 +861,8 @@ class SideGoblinGenerator(CharacterGenerator):
                        22.5 * (frame_index % 2), spark, "spark")
         charge = fx.get("charge", 0.0)
         if charge > 0.02 and p.wpn > 0.5:
-            hand = lay[lay["weapon_side"] + "_arm"][2]
-            at = add(hand, vec(self._weapon_reach(spec) * S, p.wa))
+            hand = lay["grip_at"]
+            at = add(hand, vec(self._weapon_reach(spec) * S, lay["wa"]))
             r = 7 * S
             self._blit(img, ("goblin_fx_charge", pal["eye"], S), (2 * r + 4, 2 * r + 4), (r + 2, r + 2),
                        lambda d: (d.ellipse((2, 2, 2 * r + 2, 2 * r + 2), outline=with_alpha(pal["eye"], 255), width=max(1, int(1.6 * S))),
@@ -1050,8 +1159,8 @@ class SideGoblinGenerator(CharacterGenerator):
             anatomical_side = limb_side(side)
             items = limb_items(hip, knee, ankle, spec.leg_upper, spec.leg_lower, (2.7, 1.9, 1.6), *tones(near), f"{anatomical_side}_leg")
             # A planted foot lies flat on the ground; one in the air follows its shin.
-            tilt = lay[f"{side}_heel"] if planted else (math.degrees(math.atan2(ankle[1] - knee[1], ankle[0] - knee[0])) - 90.0) * 0.6
-            at = (ankle[0], min(ankle[1], ground_y - 3.6 * Sk)) if planted else ankle
+            tilt = self._foot_tilt(spec, p, lay, side)
+            at = (ankle[0], min(ankle[1], ground_y - 3.6 * Sk)) if planted or self._on_floor(p) else ankle
             foot = DIR.foot(painter,Sk,near,turn_yaw) if turn_yaw else painter.foot(Sk,near)
             items.append((foot, at, tilt, f"{anatomical_side}_foot"))
             group(items)
@@ -1059,6 +1168,8 @@ class SideGoblinGenerator(CharacterGenerator):
         item = spec.held_item.lower()
         supporting = (item in self.WEAPON_HAND_SPACING or item == "bow") and p.wpn > .5 and p.grip > .01
         other_side = lay["other_side"]
+        # A bow's draw arm comes across the front of the chest.
+        behind_chest = supporting and item != "bow"
         cross = (p.fz >= .5 and (not other_side or support_side == "far")) or supporting
 
         chest = lay['chest']
@@ -1082,7 +1193,7 @@ class SideGoblinGenerator(CharacterGenerator):
                                   (2.3, 1.7, 1.5), *tones(near), f"{anatomical_side}_arm",
                                   wraps="wraps" in look["gear"], sleeve=sleeve,
                                   root_join_radius=join)
-            turn = p.wa if ((side==weapon_side and p.wpn > .5) or (side==support_side and supporting)) else segments[-1][2]
+            turn = lay["wa"] if ((side==weapon_side and p.wpn > .5) or (side==support_side and supporting)) else segments[-1][2]
             piece = DIR.hand(painter,Sk,near,turn_yaw) if turn_yaw or other_side else painter.hand(Sk,near)
             fist = (piece, hand, turn, f"{anatomical_side}_hand")
             return segments, fist
@@ -1096,20 +1207,22 @@ class SideGoblinGenerator(CharacterGenerator):
         weapon_behind = weapon_side == 'far' and not front and not cross
         def weapon():
             if p.wpn > .5:
-                grip = lay[weapon_side + "_arm"][2]
+                grip = lay["grip_at"]
                 if item == "bow" and p.arrow_nocked:
                     draw_hand = lay[support_side + "_arm"][2]
                     nock = _rot(((draw_hand[0] - grip[0]) / Sk,
-                                 (draw_hand[1] - grip[1]) / Sk), -p.wa)
+                                 (draw_hand[1] - grip[1]) / Sk), -lay["wa"])
                     part = painter.bow(Sk, nock, True)
                 else:
                     part = painter.weapon(Sk, item)
-                group([(part, grip, p.wa, "weapon")])
+                group([(part, grip, lay["wa"], "weapon")])
         def pauldron(side):
             if 'pauldron' in look['gear'] and side == weapon_side:
                 group([(painter.pauldron(Sk),lay[side+'_arm'][0],lay['torso_angle'],'pauldron')])
         if not front:
-            group(far[:1] if cross else far)
+            # A chest seen from the side hides the far arm. The forearm
+            # appears again only past the chest's outline.
+            group(far if behind_chest or not cross else far[:1])
             pauldron('far')
             if not cross:
                 if weapon_behind:weapon()
@@ -1131,7 +1244,8 @@ class SideGoblinGenerator(CharacterGenerator):
         torso = DIR.torso(painter, Sk, yaw, opposite=weapon_side == 'far', swapped_depth=other_side)
         group([(torso, body, lay["torso_angle"], "torso")])
         if front or cross:
-            group(far if front else far[1:])
+            if front or not behind_chest:
+                group(far if front else far[1:])
             if front:pauldron('far')
             if not supporting and weapon_side!='far':
                 group([far_hand])

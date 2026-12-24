@@ -60,7 +60,7 @@ def test_ready_and_reaction_geometry(cfg,enemy,heavy,spear):
                     assert math.dist(a,b)/k==pytest.approx(length,abs=.002),(cfg,clip,i,side)
             if heavy:
                 assert p.grip==1.
-                assert lay['far_arm'][2]==pytest.approx(add(lay['near_arm'][2],vec(-7.5*k,p.wa)))
+                assert lay['far_arm'][2]==pytest.approx(add(lay['near_arm'][2],vec(7.5*k,lay['wa'])))
     # A reaction is not a strike. The generic reaction timing is unchanged.
     assert gen.animations()['hit']=={'frames':5,'duration_ms':90}
 

@@ -31,10 +31,10 @@ def test_ground_attack_contact(heavy,spear,cfg):
     assert [e['t'] for e in events]==pytest.approx([a/n,(a+b)/n])
     pose=gen.pose_for_animation('attack_side',a,n)
     lay=gen._layout(spec,pose,1.)
-    sk=lay['Sk']; hand=lay[lay['weapon_side']+'_arm'][2]
+    sk=lay['Sk']; hand=lay['grip_at']
     outline=look.weapon_contact_outline(look.LOOKS[spec.look],spec.held_item)
     assert gen._strike_points(spec,'attack_side',pose,1.)==[
-        add(hand,_rot((x*sk,y*sk),pose.wa)) for x,y in outline]
+        add(hand,_rot((x*sk,y*sk),lay['wa'])) for x,y in outline]
     xs=[x for x,y in hit['poly']];ys=[y for x,y in hit['poly']]
     assert min(xs)>lay['root'][0]
     if spear:

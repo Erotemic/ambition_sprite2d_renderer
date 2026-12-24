@@ -57,8 +57,8 @@ def test_full_weapon_grip_keeps_bone_lengths_and_handle_contact(weapon, config, 
             shoulder,elbow,hand = lay[side+'_arm']
             assert dist(shoulder,elbow) == pytest.approx(spec.arm_upper*scale)
             assert dist(elbow,hand) == pytest.approx(spec.arm_lower*scale)
-        separation = gen.WEAPON_HAND_SPACING[weapon] * scale
-        assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2], vec(-separation, p.wa)))
+        separation = gen.WEAPON_HAND_SPACING[weapon] * scale * (-1 if weapon in gen.SUPPORT_HAND_LEADS else 1)
+        assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2], vec(-separation, lay['wa'])))
         checked += 1
     assert checked > 0
 
@@ -91,7 +91,7 @@ def test_hammer_grip_elbow_branches_stay_consistent():
             s,e,h = lay[side+'_arm']
             cross=(h[0]-s[0])*(e[1]-s[1])-(h[1]-s[1])*(e[0]-s[0])
             assert sign*cross >= -1e-7
-        assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2],vec(-7.5*lay['Sk'],p.wa)))
+        assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2],vec(7.5*lay['Sk'],lay['wa'])))
 
 
 def test_arm_depth_layers(monkeypatch):
@@ -111,7 +111,9 @@ def test_arm_depth_layers(monkeypatch):
             gen._draw_goblin(Image.new('RGBA',(176,176)),spec,painter,p,lay)
             assert len(draws)==len(set(draws))
             assert draws.index('far_arm_upper') < draws.index('torso') < draws.index('near_arm_upper')
-            if p.grip > .99 or p.fz>=.5:
+            # The chest hides the far arm of a two-hand grip. A free far
+            # forearm can cross the front of the chest.
+            if p.grip <= .99 and p.fz>=.5:
                 assert draws.index('torso') < draws.index('far_arm_lower') < draws.index('near_arm_upper')
             else:
                 assert draws.index('far_arm_lower') < draws.index('torso')
