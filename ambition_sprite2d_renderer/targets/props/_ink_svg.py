@@ -112,14 +112,15 @@ class InkPen:
 
 
 def ink_targets(pieces: Dict[str, tuple], tags: Sequence[str] = ("prop", "scenery")) -> Dict[str, dict]:
-    """``pieces``: name -> (display name, width, height, draw(pen)[, scale])."""
-    def one(name, display, w, h, draw, scale=3.0):
+    """``pieces``: name -> (display name, width, height, draw(pen)[, scale[, contacts]]).
+    ``contacts`` are the places a body uses (a bed's pillow), in world units."""
+    def one(name, display, w, h, draw, scale=3.0, contacts=()):
         def render(*_):
             pen = InkPen(w, h, scale)
             draw(pen)
             return pen.image()
         frame = (round(w * scale), round(h * scale))
-        return _publisher(name, display, [("idle", 1, 1000)], frame, render, {"foot": (frame[0] / 2.0, float(frame[1]))},
+        return _publisher(name, display, [("idle", 1, 1000)], frame, render, {"foot": (frame[0] / 2.0, float(frame[1])), **{key: (x * scale, y * scale) for key, (x, y) in contacts}},
                           "Scenery", list(tags))
     return {name: one(name, *row) for name, row in pieces.items()}
 
