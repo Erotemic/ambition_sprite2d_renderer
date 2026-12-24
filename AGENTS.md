@@ -85,6 +85,28 @@ sprite sheets; drive the actual rolling rotation through the engine's pose and
 interpolation when that behavior is integrated. Sprite generators do not
 implement gameplay motion themselves.
 
+## Sprite art rules: what moves is never painted still
+
+If a thing moves in the world, it must move in the game. This is a rule of the
+maintainer (2026-12-23), because agents painted a mill's water wheel and flags
+into still scenery.
+
+- Before you draw a prop, list the parts that move: wheels, flags, washing,
+  smoke, falling or running water, flames, ropes with a load, pendulums,
+  fans, needles, blinking lamps, screens.
+- Draw each moving part as its own target, apart from the still art. A still
+  building with one animated layer over it costs less memory than an animated
+  building.
+- Give that target a looping `idle` row. In a district module, set
+  `Piece(..., frames=N, frame_ms=M)`; `draw` then gets the loop time, 0 to 1.
+  The last frame must meet the first. `hill_village_props.mill_wheel` and
+  `gate_outpost_props.flag` are examples.
+- Or use an engine effect where one exists: fire is `ignition_looks.ron`, water
+  volumes are the game's, and a thing that carries a body is a moving platform.
+- A thing that travels (a lift car, a cart) is not painted at half way. Leave
+  it out, or let the engine move it.
+- If you see old art that breaks this rule, fix it in the same change.
+
 ## Optional profiling instrumentation
 
 Expensive shared render-spine functions and representative generator-family
