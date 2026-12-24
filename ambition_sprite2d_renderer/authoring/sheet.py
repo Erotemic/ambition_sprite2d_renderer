@@ -462,6 +462,7 @@ def build_spritesheet(
             flipbook = _rebased_flipbook(flipbook, (fw, fh), (crop_min_x, crop_min_y), (float(feet["x"]), float(feet["y"])))
             flipbook.landmarks.update(_pose_contacts(flipbook, generator, spec, (src_fw, src_fh),
                                                      {"dx": -crop_min_x, "dy": -crop_min_y}))
+            flipbook.gait_cycle_px.update(_gait_travel(generator, spec, (src_fw, src_fh), publication))
             realize, reason = _part_realization(flipbook, rendered_rows, fw, fh)
             refused = None if realize == "parts" else reason
         if refused is not None:
@@ -635,7 +636,15 @@ def publish_generator_flipbook(
     return publish_rig_flipbook(
         name, rows, render, {"yaml": str(manifest_out)}, offset, Path(out_dir), tween_rows=tween_rows,
         landmarks=lambda flipbook: _pose_contacts(flipbook, generator, spec, size, offset),
+        gait_cycle_px=_gait_travel(generator, spec, size, publication),
     )
+
+
+def _gait_travel(generator, spec, size, publication) -> Dict[str, float]:
+    """The ground travel of each published gait row, on both sides."""
+    travel = generator.gait_cycles(spec, size)
+    return {row: travel[source] for row in publication.animations
+            if (source := publication.mirror_of.get(row, row)) in travel}
 
 
 def _pose_contacts(flipbook, generator, spec, size, transform):

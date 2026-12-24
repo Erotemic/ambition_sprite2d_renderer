@@ -24,6 +24,18 @@ CASES = [('goblin.yaml', False, False, False),
          ('review/goblin_brute_hammer.yaml', True, True, False)]
 
 
+def assert_same_pose(left, right):
+    """A key pose passes through interpolation, so compare with a tolerance."""
+    left, right = vars(left), vars(right)
+    assert left.keys() == right.keys()
+    for name, value in left.items():
+        if isinstance(value, tuple):
+            assert value[0] == right[name][0]
+            assert value[1:] == pytest.approx(right[name][1:]), name
+        else:
+            assert value == pytest.approx(right[name]), name
+
+
 def test_stride_has_rearward_support_and_forward_swing():
     for duty in (.41, .44, .64):
         def foot(t):
@@ -64,8 +76,42 @@ def test_movement_preserves_reach_and_grip(cfg, enemy, heavy, spear):
     assert gen.pose_at('jump',0.).nleg[0] == 'a'
     assert gen.pose_at('land',0.).nleg[0] == 'g'
     assert gen.pose_at('land_hard',.4).by > gen.pose_at('land_hard',1.).by
-    assert gen.pose_at('dash_startup',1.) == gen.pose_at('dash',0.)
-    assert gen.pose_at('run_stop',0.) == gen.pose_at('run',0.)
+    assert_same_pose(gen.pose_at('dash_startup',1.), gen.pose_at('dash',0.))
+    assert_same_pose(gen.pose_at('run_stop',0.), gen.pose_at('run',0.))
+
+
+@pytest.mark.parametrize('cfg,enemy,heavy,spear', CASES)
+def test_gait_travel_holds_the_sole_on_the_ground(cfg, enemy, heavy, spear):
+    """The game moves the clip by ``gait_cycles``. The support toe must then
+    stay at one place on the ground."""
+    gen = GoblinEnemyGenerator(heavy,spear) if enemy else SideGoblinGenerator()
+    spec = gen.sample_spec(CharacterJob.load(CONFIG/cfg))
+    canvas = LOOK.LOOKS[spec.look]['canvas']
+    travel = gen.gait_cycles(spec, (128*canvas,128*canvas))
+    for row in ('walk','run'):
+        duty = M.GAITS[heavy,row][0]
+        for side, phase in (('near',0.),('far',.5)):
+            places = []
+            for i in range(33):
+                t = duty*.999*i/32-phase
+                lay = gen._layout(spec,gen.pose_at(row,t),1.)
+                toe = _rot((16.8*(1+.3*(LOOK.LOOKS[spec.look]['limb']-1))*lay['Sk'],3.6*lay['Sk']),lay[side+'_heel'])
+                x, y = add(lay[side+'_leg'][2],toe)
+                places.append((x+travel[row]*t, y))
+            assert all(place == pytest.approx(places[0],abs=.01) for place in places), (row,side)
+
+
+def test_walk_carries_the_arms_against_the_legs():
+    """At each contact the arm of the forward leg is behind the other arm.
+    The body is lowest after the contact and highest before the next one."""
+    for heavy in (False, True):
+        near, far = M.gait(0.,'walk',heavy=heavy), M.gait(.5,'walk',heavy=heavy)
+        assert near['nleg'][1] > near['fleg'][1] and far['nleg'][1] < far['fleg'][1]
+        assert near['nu'] > far['nu']
+        assert near['hips'] > 0. > near['twist']
+        height = [M.gait(i/32,'walk',heavy=heavy)['by'] for i in range(16)]
+        assert height.index(max(height)) == 4
+        assert height.index(min(height)) == 12
 
 
 def test_selected_movement_rows_pack_as_parts():

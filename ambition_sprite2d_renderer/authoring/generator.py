@@ -75,6 +75,11 @@ class CharacterGenerator:
         """Get the fixed contact of a pose in source frame pixels."""
         return {}
 
+    def gait_cycles(self, spec: Any, size: Tuple[int, int]) -> dict:
+        """Get the ground travel of one cycle of each gait row, in source
+        frame pixels. The game advances such a row by distance."""
+        return {}
+
     #: True only if the generator can render every selected row for the other
     #: side, with the same frame clock and a reflected full-frame anchor.
     publishes_alternate_facing: bool = False

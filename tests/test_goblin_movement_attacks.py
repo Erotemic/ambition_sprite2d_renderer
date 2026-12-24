@@ -14,6 +14,8 @@ from ambition_sprite2d_renderer.targets.characters.goblin_side import (
     GoblinEnemyGenerator, SideGoblinGenerator,
 )
 
+from test_goblin_locomotion import assert_same_pose
+
 CONFIG = Path(__file__).resolve().parents[1]/'ambition_sprite2d_renderer/configs'
 CASES = [
     ('goblin.yaml',False,False,False),
@@ -70,8 +72,8 @@ def test_movement_attack_geometry(cfg,enemy,heavy,spear):
             _,_,_,h=hits[name]['bbox']
             assert h<18
     if not enemy:
-        assert gen.pose_at('running_cut',0.)==gen.pose_at('run',0.)
-        assert gen.pose_at('running_cut',1.)==gen.pose_at('run',0.)
+        assert_same_pose(gen.pose_at('running_cut',0.),gen.pose_at('run',0.))
+        assert_same_pose(gen.pose_at('running_cut',1.),gen.pose_at('run',0.))
         chop = hits['air_forward']
         assert chop['active_frames'] == [2, 3]
         high, low = chop['frames'][2:4]

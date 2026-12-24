@@ -278,6 +278,13 @@ class SideGoblinGenerator(CharacterGenerator):
         x, y = layout["pelvis"]
         return {row: ("seat", (x - 2.0 * layout["Sk"], y + 4.0 * layout["Sk"]))}
 
+    def gait_cycles(self, spec, size):
+        """Get the ground travel of the walk and run cycles."""
+        look = LOOK.LOOKS[spec.look]
+        unit = look["k"] * size[0] / (128.0 * look["canvas"])
+        heavy = getattr(self, "heavy", False)
+        return {row: MOVES.gait_travel(row, heavy=heavy) * unit for row in ("walk", "run")}
+
     def pose_for_animation(self, animation: str, frame_index: int, frame_count: int) -> GoblinPose:
         return self.pose_at(animation, MOVES.clip_time(animation, frame_index, frame_count))
 

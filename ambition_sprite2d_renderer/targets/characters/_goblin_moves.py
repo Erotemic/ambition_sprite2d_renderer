@@ -211,11 +211,12 @@ def idle(t: float) -> Pose:
     return REACTIONS.ready(_sys.modules[__name__],t)
 
 
-def stride_foot(t, centre, stride, lift, duty, heel_max):
+def stride_foot(t, centre, stride, lift, duty, heel_max, toe_up=0.):
     """Return an ankle target and toe pivot for one complete stride.
 
     The support foot moves back at constant speed. During swing it returns
     forward on an elevated path. The toe pivot is continuous at both edges.
+    ``toe_up`` raises the toe as the swing foot reaches out for the contact.
     """
     f=t%1.
     if f<duty:
@@ -226,49 +227,72 @@ def stride_foot(t, centre, stride, lift, duty, heel_max):
     # Bring the knee and ankle forward early, reach out before contact.
     travel=u*u*(3-2*u)
     return (g(centre+stride*(2*travel-1),lift*math.sin(math.pi*u)**1.55),
-            heel_max*(1-u)**3)
+            heel_max*(1-u)**3-toe_up*math.sin(math.pi*u**1.4)**2)
+
+
+#: Each gait: support fraction, half stride, swing lift, push-off heel angle.
+#: Half stride and support fraction give the ground travel of one cycle.
+GAITS = {
+    (False, 'walk'): (.56, 14., 8.5, 30.),
+    (False, 'run'): (.44, 15., 10., 24.),
+    (False, 'dash'): (.41, 16., 9.5, 26.),
+    (True, 'walk'): (.60, 12.5, 7., 26.),
+    (True, 'run'): (.52, 12., 7., 26.),
+    (True, 'dash'): (.48, 14., 8., 30.),
+}
+
+
+def gait_travel(kind, *, heavy=False):
+    """Ground travel of one cycle, in frame units of the figure.
+
+    A support foot covers its full stride in the support fraction. The game
+    advances the clip by this distance, so the sole does not slide."""
+    duty, stride, _, _ = GAITS[heavy, kind]
+    return 2.*stride/duty
 
 
 def gait(t, kind, *, heavy=False, spear=False):
-    """Shared gait vocabulary. Heavies keep the hammer in a rigid grip."""
+    """Shared gait vocabulary. Heavies keep the hammer in a rigid grip.
+
+    The near foot lands at t=0 and the far foot at t=.5. ``reach`` is 1 when
+    the near foot is in front. The hips turn with it. The chest and the arms
+    turn against it, a little later. ``sink`` is 1 at the lowest body point:
+    after the contact in a walk, at middle support in a run."""
     running=kind!='walk'; dashing=kind=='dash'; w=W*t
+    duty,stride,lift,heel=GAITS[heavy,kind]
+    reach=math.cos(w); lag=math.cos(w-.35)
+    low=.20 if running else .125
+    sink=math.cos(2*(w-W*low)); nod=math.cos(2*(w-W*(low+.06)))
     if heavy:
-        duty=.64 if not running else .48 if dashing else .52
-        stride=8.5 if not running else 14. if dashing else 12.
-        lift=4.5 if not running else 8. if dashing else 7.
-        heel=18. if not running else 30. if dashing else 26.
-        lean=12. if not running else 27. if dashing else 19.
-        p=S(by=8.5+2.5*math.cos(2*w),bx=.7*math.sin(w),tilt=lean,
-            spine=(7. if dashing else 0.)+3*math.sin(w),twist=.30*math.sin(w),hips=-.3*math.sin(w),
-            head=4-3*math.cos(2*w)-2*math.sin(w),grip=1,
-            nu=103+5*math.sin(w),nl=27+5*math.sin(w),wa=22+5*math.sin(w),
+        lean=11. if not running else 27. if dashing else 19.
+        # The mass falls onto each step. The shoulders roll over the support
+        # leg, and the hammer arrives after them.
+        p=S(by=(4.6 if not running else 7.0)+(2.8 if not running else 2.5)*sink,
+            bx=(0. if not running else .7)-1.1*math.cos(2*(w-W*.03)),
+            tilt=lean+3.*sink,
+            spine=(7. if dashing else 0.)-3.5*lag,twist=-.42*lag,hips=.45*reach,
+            hx=.6*sink,hy=.9*nod,head=1.+4.*nod+1.5*lag,grip=1,
+            nu=103+6*lag+3*nod,nl=27+5*lag+4*nod,wa=17+5*lag+3*nod,
             fu=108,fl=75,squint=.25,mouth=.12)
     else:
-        duty=.65 if not running else .41 if dashing else .44
-        stride=10. if not running else 17. if dashing else 14.
-        lift=6. if not running else 10.5 if dashing else 11.5
-        heel=19. if not running else 24. if dashing else 22.
-        lean=10. if not running else 34. if dashing else 24.
-        # Lower the pelvis at foot contact and rise during the flight phase.
+        lean=12. if not running else 34. if dashing else 24.
         # The simulation moves the root; the rig only changes body posture.
-        p=S(by=(7.5 if not running else 8.5)+2.0*math.cos(2*w),
-            bx=(1.5 if running else 0.)+1.2*math.sin(w),tilt=lean,
-            spine=(2.5 if not running else 14. if dashing else 8.)+3.5*math.sin(w),
-            twist=(.42 if not running else .56 if dashing else .50)*math.sin(w),hips=-.40*math.sin(w),
-            hx=1.,head=2-4*math.cos(2*w)-3*math.sin(w),
-            nu=(35 if not running else 128)+18*math.sin(w),
-            nl=(1 if not running else 160)+11*math.sin(w),
-            wa=(-25 if not running else 174)+9*math.sin(w),
-            fu=92-36*math.sin(w),fl=24-32*math.sin(w),
+        p=S(by=(4.6 if not running else 7.4 if dashing else 6.2)+2.4*sink,
+            bx=(1.5 if running else 0.)-.8*math.cos(2*(w-W*.03)),tilt=lean+2.*sink,
+            spine=(2. if not running else 14. if dashing else 8.)-3.*lag,
+            twist=-(.46 if not running else .56 if dashing else .50)*lag,hips=.45*reach,
+            hx=1.+.5*sink,hy=.7*nod,head=-2.+4*nod+2*lag,
+            nu=(52 if not running else 128)+22*lag,
+            nl=(4 if not running else 160)+16*lag,
+            wa=(-22 if not running else 174)+12*lag,
+            fu=98-44*lag,fl=38-46*lag,
             squint=.22 if not running else .36,mouth=.3 if dashing else .1)
         if spear:
-            p.update(nu=36+8*math.sin(w),nl=10+6*math.sin(w),
-                     wa=-14+7*math.sin(w),fu=128-25*math.sin(w),fl=76-22*math.sin(w))
-    # Counter-rotate the rib cage against the pelvis. Its painted surface
-    # and both shoulder sockets are projected by the same directional rig.
-    p['nleg'],p['nheel']=stride_foot(t,5.,stride,lift,duty,heel)
-    p['fleg'],p['fheel']=stride_foot(t+.5,-3.,stride,lift,duty,heel)
-    # A little more forward lean reads better than detached speed lines.
+            p.update(nu=36+8*lag,nl=10+6*lag,
+                     wa=-14+7*lag,fu=128-25*lag,fl=76-22*lag)
+    toe_up=0. if running else 10. if heavy else 14.
+    p['nleg'],p['nheel']=stride_foot(t,6.,stride,lift,duty,heel,toe_up)
+    p['fleg'],p['fheel']=stride_foot(t+.5,-5.,stride,lift,duty,heel,toe_up)
     return p
 
 
