@@ -49,6 +49,8 @@ STYLES = {
     "circular_saw_automaton": Saw(16, .82, "fine", (34, 27, 53), (125, 115, 157), (57, 48, 85), (229, 219, 252), (255, 114, 68), "circuit"),
     "circular_saw_science": Saw(18, .85, "facet", (28, 48, 65), (100, 160, 183), (48, 88, 115), (225, 253, 255), (72, 231, 238), "lab"),
     "circular_saw_math": Saw(12, .76, "facet", (30, 35, 74), (79, 120, 194), (40, 63, 130), (221, 249, 255), (124, 210, 255), "polygon"),
+    # The saw of Smash's sawmill stage, in the steel and the amber of its drift platform.
+    "smash_saw": Saw(16, .80, "hook", (40, 40, 58), (150, 154, 178), (86, 90, 114), (238, 240, 250), (255, 186, 72), "steel"),
     "circular_saw_void": Saw(10, .70, "hook", (10, 10, 12), (31, 31, 34), (6, 6, 8), (240, 240, 240), (178, 178, 178), "void"),
 }
 
