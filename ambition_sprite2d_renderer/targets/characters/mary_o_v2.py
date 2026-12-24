@@ -299,7 +299,7 @@ def _actor_metadata(form: FormSpec, *, image_y_offset: int = 0) -> dict:
 
 #: The clips her flipbook tweens: the locomotion loops. Transitions and
 #: one-frame rows step, so their flashes and swaps stay discrete (decision D3 of
-#: `docs/planning/engine/mary-o-part-realization.md`). Her rig is one level --
+#: `docs/systems/rigged-sprites.md`). Her rig is one level --
 #: every limb a rigid shape turning about its joint on a torso that only
 #: translates -- so a linear tween of each part IS the in-between pose.
 TWEENED_ROWS = ("walk", "crouch_walk", "climb", "swim")
@@ -415,7 +415,7 @@ def _render_form_with_products(form: FormSpec, out_dir: str | Path):
     body_rig = write_body_rig(ASSET_PATH, form, out_dir)
     # Her transform flipbook, recorded from the same render: EVERY row from
     # parts, the transitions' recolours and effect layers included
-    # (`docs/planning/engine/mary-o-part-realization.md`). The recorder refuses a
+    # (`docs/systems/rigged-sprites.md`). The recorder refuses a
     # frame its draws do not reproduce exactly.
     from ...authoring.part_flipbook import build_rig_flipbook, write_part_first
 

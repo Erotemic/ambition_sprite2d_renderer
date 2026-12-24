@@ -870,7 +870,7 @@ def build_sheet(
     """Build one module target's sheet from a frame callable + rows.
 
     ``parts`` publishes the sheet part-first (``part_flipbook``,
-    `docs/planning/engine/part-first-publication.md`): its frames are recorded,
+    `docs/tools/sprite-publication.md`): its frames are recorded,
     not painted, the record states ``drawn_from_parts`` and no page is
     written. The returned ``flipbook`` holds the recording for
     ``publish_rig_flipbook``. If the cost check selects a baked sheet,

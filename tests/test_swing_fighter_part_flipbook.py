@@ -1,5 +1,5 @@
 """The swing fighters are drawn from parts (the game repository's
-`docs/planning/engine/mary-o-part-realization.md`).
+`docs/systems/rigged-sprites.md`).
 
 Eight characters (the three polygons, carl_stargan, director, officer,
 performer, medic) composite their authored strike effects with

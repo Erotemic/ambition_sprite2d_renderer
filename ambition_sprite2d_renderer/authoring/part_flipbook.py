@@ -1825,7 +1825,7 @@ def _snapped_blit(
 
 #: The rows a character's flipbook tweens when its target does not say:
 #: locomotion loops (decision D3 of the game's
-#: `docs/planning/engine/mary-o-part-realization.md`). Every other clip steps.
+#: `docs/systems/rigged-sprites.md`). Every other clip steps.
 LOCOMOTION_LOOPS = ("walk", "run", "crouch_walk", "climb", "swim")
 
 
