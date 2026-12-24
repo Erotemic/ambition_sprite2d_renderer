@@ -192,7 +192,7 @@ ART={
 }
 for w in (100,120,180,200,240,300,360,440,480,540,580,620,680,760,840,1200):
     ART[f'frontier_life_rail_{w}']=flat_art((w+24,112),partial(rail,length=w),'metal')
-for h in (282,514,746,978,880,920):
+for h in (282,345,437,514,746,978,880,920):
     ART[f'frontier_life_ladder_{h}']=flat_art((64,h+24),partial(ladder,height=h),'metal')
 for n in (400,440):
     for up in (True,False):
