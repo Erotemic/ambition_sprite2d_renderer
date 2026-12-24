@@ -68,9 +68,18 @@ def burst(i,H):
             off=math.atan2(x2-x,y2-y)                        # the bowl's slope off vertical
             a=max(off,0)*.50+math.radians(27-13*f+r.uniform(-7,8)); L=(.26+.36*math.sin(math.pi*min(1,.16+.66*f)))*r.uniform(.70,1.30)
             spikes.append((f,x,y,off,a,L,r))
+        # The wall ends in two tall points of its own, not in a cut edge.
+        r=np.random.RandomState(700+key+(5 if side>0 else 0))
+        for low,high,lean,tall in ((.60,.90,.05,1.86),(.42,.74,-.07,1.60)):
+            (x0,y0),(x1,y1)=bowl(low),bowl(high); tall+=r.uniform(-.09,.07); tipx=float(x1)+lean+r.uniform(-.03,.03)
+            inner=bez(np.array([float(x0)-.16,float(y0)-.10]),np.array([float(x1)-.17,float(y1)+.02]),np.array([tipx,tall]))
+            outer=bez(np.array([tipx,tall]),np.array([float(x1)+.10,float(y1)+.12]),np.array([float(x0)+.05,float(y0)]))
+            d.polygon([P(side*a,b) for a,b in np.vstack([inner,outer])],fill=MAIN)
+            d.polygon([P(side*(a-.045*math.sin(math.pi*k/13)),b) for k,(a,b) in enumerate(outer[:14])]+[P(side*a,b) for a,b in outer[:14][::-1]],fill=DARK)
+            d.polygon([P(side*(a+.05*math.sin(math.pi*k/17)),b) for k,(a,b) in enumerate(inner)]+[P(side*(a+.09*math.sin(math.pi*k/17)),b) for k,(a,b) in reversed(list(enumerate(inner)))],fill=LIGHT)
         for f,x,y,off,a,L,r in sorted(spikes,key=lambda t:-t[0]):   # a low spike overlaps the next
             t=np.array([math.sin(off),math.cos(off)]); v=np.array([math.sin(a),math.cos(a)]); o=np.array([x,y])-.035*np.array([t[1],-t[0]])
-            wd=.105+.17*L; lo,hi,tip=o-t*wd,o+t*wd,o+v*L
+            wd=.105+.17*L; lo,hi,tip=o-t*wd,o+t*wd*(1-.85*f**2),o+v*L
             Q=lambda z:P(side*z[0],z[1])
             # Teeth down its outer edge, each a splinter that points the same way.
             for k in range(6):
