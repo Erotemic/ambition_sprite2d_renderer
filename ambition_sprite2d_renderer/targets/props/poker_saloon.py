@@ -19,7 +19,7 @@ import urllib.request
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 from ambition_sprite2d_renderer.core.draw import blending_draw
 
@@ -30,7 +30,7 @@ PUBLICATION_TIERS = ["full"]
 SHEET_FILES = [
     "cards.png", "card_back.png",
     "chip_1.png", "chip_5.png", "chip_25.png", "chip_100.png", "chip_500.png", "chip_1000.png",
-    "table.png", "rail_front.png", "room.png", "dealer_button.png",
+    "table.png", "rail_front.png", "room.png", "room_inn.png", "dealer_button.png",
 ]
 
 
@@ -794,6 +794,132 @@ def backdrop(seed: int) -> Image.Image:
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
+def inn_backdrop(seed: int) -> Image.Image:
+    """The common room of a valley inn: plaster between timbers, a window onto
+    the hills, a shelf of mugs, and a hearth that lights the table."""
+    W, H = ROOM_W, ROOM_H
+    random.seed(seed)
+    img = Image.new("RGBA", (W, H), (178, 152, 112, 255))
+    d = blending_draw(img)
+    wood, wood_dark, wood_light = (92, 60, 38), (58, 36, 24), (128, 88, 54)
+    # The plaster is laid by hand.
+    for _ in range(260):
+        x, y, r = random.uniform(0, W), random.uniform(90, 600), random.uniform(20, 90)
+        c = random.choice([(190, 164, 122), (166, 140, 102), (184, 156, 114)])
+        d.ellipse([x - r, y - r * 0.4, x + r, y + r * 0.4], fill=c + (70,))
+
+    def beam(x0, y0, x1, y1):
+        d.rectangle([x0, y0, x1, y1], fill=wood + (255,), outline=wood_dark + (255,), width=4)
+        long_x = x1 - x0 > y1 - y0
+        for _ in range(5):
+            t = random.uniform(0.2, 0.8)
+            if long_x:
+                y = y0 + (y1 - y0) * t
+                d.line([(x0 + 6, y), (x1 - 6, y + random.uniform(-3, 3))], fill=random.choice([wood_dark, wood_light]) + (150,), width=2)
+            else:
+                x = x0 + (x1 - x0) * t
+                d.line([(x, y0 + 6), (x + random.uniform(-3, 3), y1 - 6)], fill=random.choice([wood_dark, wood_light]) + (150,), width=2)
+
+    # Boards on the lower wall.
+    for i in range(W // 74 + 1):
+        c = mix(wood, wood_dark, random.uniform(0.1, 0.5))
+        d.rectangle([i * 74, 590, (i + 1) * 74, H], fill=c + (255,), outline=wood_dark + (255,), width=3)
+
+    # Left: a round-headed window; evening over green hills.
+    wx0, wy0, wx1, wy1 = 120, 170, 390, 540
+    mid, rad = (wx0 + wx1) / 2, (wx1 - wx0) / 2
+    pane = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    p = blending_draw(pane)
+    for y in range(wy0, wy1):
+        p.line([(wx0, y), (wx1, y)], fill=mix((96, 128, 164), (240, 190, 130), ((y - wy0) / (wy1 - wy0)) ** 1.3) + (255,))
+    p.polygon([(wx0, 430), (170, 390), (225, 418), (290, 372), (345, 404), (wx1, 384), (wx1, wy1), (wx0, wy1)], fill=(92, 118, 104, 255))
+    p.polygon([(wx0, 470), (200, 446), (280, 470), (wx1, 440), (wx1, wy1), (wx0, wy1)], fill=(78, 112, 62, 255))
+    p.polygon([(wx0, 512), (240, 488), (wx1, 506), (wx1, wy1), (wx0, wy1)], fill=(58, 88, 48, 255))
+    p.rectangle([268, 436, 300, 462], fill=(206, 188, 150, 255))
+    p.polygon([(262, 438), (284, 416), (306, 438)], fill=(130, 84, 52, 255))
+    shape = Image.new("L", (W, H), 0)
+    m = ImageDraw.Draw(shape)
+    m.ellipse([wx0, wy0, wx1, wy0 + 2 * rad], fill=255)
+    m.rectangle([wx0, wy0 + rad, wx1, wy1], fill=255)
+    d.ellipse([wx0 - 20, wy0 - 20, wx1 + 20, wy0 + 2 * rad + 20], fill=wood_dark + (255,))
+    d.rectangle([wx0 - 20, wy0 + rad, wx1 + 20, wy1 + 20], fill=wood_dark + (255,))
+    img.paste(pane, (0, 0), shape)
+    d = blending_draw(img)
+    d.rectangle([mid - 5, wy0, mid + 5, wy1], fill=wood_dark + (255,))
+    for y in (wy0 + rad, wy0 + rad + 118):
+        d.rectangle([wx0, y - 5, wx1, y + 5], fill=wood_dark + (255,))
+    beam(wx0 - 40, wy1 + 14, wx1 + 40, wy1 + 40)
+
+    # Centre: a shelf of mugs and plates, and herbs that dry above it.
+    beam(560, 330, 1030, 350)
+    x = 580
+    while x < 1000:
+        if random.random() < 0.6:
+            c = random.choice([(150, 112, 70), (120, 128, 126), (142, 82, 58)])
+            d.arc([x + 22, 296, x + 44, 322], -90, 90, fill=c + (255,), width=5)
+            d.rectangle([x, 288, x + 32, 330], fill=c + (255,), outline=wood_dark + (255,), width=3)
+            d.rectangle([x + 4, 292, x + 9, 324], fill=mix(c, (255, 240, 210), 0.35) + (255,))
+            x += 58
+        else:
+            c = random.choice([(196, 184, 160), (112, 134, 140)])
+            d.ellipse([x, 270, x + 60, 330], fill=c + (255,), outline=wood_dark + (255,), width=3)
+            d.ellipse([x + 12, 282, x + 48, 318], outline=mix(c, wood_dark, 0.4) + (255,), width=3)
+            x += 74
+    for x in (640, 720, 800, 880, 960):
+        d.line([(x, 104), (x, 150)], fill=wood_dark + (255,), width=3)
+        for _ in range(16):
+            a = random.uniform(-0.5, 0.5)
+            n = random.uniform(40, 74)
+            c = random.choice([(94, 112, 60), (122, 128, 74), (136, 98, 118)])
+            d.line([(x, 146), (x + n * math.sin(a), 146 + n * math.cos(a))], fill=c + (255,), width=5)
+
+    # Right: the hearth, its fire lit.
+    d.polygon([(1180, 90), (1500, 90), (1560, 330), (1120, 330)], fill=(132, 122, 110, 255))
+    d.rectangle([1120, 330, 1560, H], fill=(122, 112, 102, 255))
+    for row in range(14):
+        y = 330 + row * 42
+        for col in range(-1, 8):
+            x0 = max(1120, 1120 + col * 66 + (row % 2) * 33)
+            x1 = min(1560, 1120 + (col + 1) * 66 + (row % 2) * 33)
+            if x1 - x0 > 8:
+                g = random.randint(-14, 12)
+                d.rounded_rectangle([x0 + 2, y + 2, x1 - 2, y + 40], radius=8, fill=(134 + g, 122 + g, 110 + g, 255), outline=(82, 72, 64, 255), width=3)
+    d.ellipse([1200, 400, 1480, 640], fill=(34, 22, 18, 255))
+    d.rectangle([1200, 520, 1480, H], fill=(34, 22, 18, 255))
+    for size, c in ((1.0, (196, 72, 26)), (0.72, (238, 138, 40)), (0.44, (255, 214, 110))):
+        for x, h in ((1270, 110), (1325, 160), (1360, 128), (1412, 96)):
+            w = 46 * size
+            tip = h * size
+            d.polygon([(x - w, 640), (x - w * 0.7, 640 - tip * 0.5), (x + w * 0.1, 640 - tip), (x + w * 0.6, 640 - tip * 0.45), (x + w, 640)], fill=c + (255,))
+    for x0, y0, x1, y1 in ((1236, 634, 1420, 662), (1276, 622, 1452, 650)):
+        d.rounded_rectangle([x0, y0, x1, y1], radius=12, fill=(70, 42, 28, 255), outline=(38, 24, 18, 255), width=3)
+        d.ellipse([x1 - 20, y0, x1, y1], fill=(150, 108, 68, 255), outline=(38, 24, 18, 255), width=3)
+    d.rectangle([1170, 660, 1510, H], fill=(128, 116, 104, 255), outline=(82, 72, 64, 255), width=4)
+    beam(1090, 318, 1590, 350)
+
+    # The frame of the building, over all of it.
+    beam(-10, 0, W + 10, 44)
+    beam(-10, 78, W + 10, 104)
+    beam(-10, 574, 1118, 604)
+    for x in (24, 452, 1060):
+        beam(x, 100, x + 40, 580)
+    for x, side in ((492, 1), (1060, -1)):
+        d.polygon([(x, 104), (x + 78 * side, 104), (x, 188)], fill=wood + (255,), outline=wood_dark + (255,))
+
+    img = img.filter(ImageFilter.GaussianBlur(2.2))
+    a = np.asarray(img).astype(np.float32)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    lamp = np.exp(-(((xx - W / 2) / (W * 0.4)) ** 2 + ((yy - H * 0.42) / (H * 0.55)) ** 2))
+    fire = np.exp(-(((xx - 1340) / 300.0) ** 2 + ((yy - 580) / 260.0) ** 2))
+    day = np.exp(-(((xx - mid) / 210.0) ** 2 + ((yy - 360) / 230.0) ** 2))
+    warm = np.stack([0.34 + 0.44 * lamp + 0.62 * fire + 0.36 * day,
+                     0.32 + 0.41 * lamp + 0.38 * fire + 0.38 * day,
+                     0.31 + 0.36 * lamp + 0.16 * fire + 0.42 * day], axis=-1)
+    vign = np.clip(1.0 - 0.6 * (((xx - W / 2) / (W * 0.62)) ** 2 + ((yy - H * 0.45) / (H * 0.75)) ** 2), 0.25, 1.0)
+    a[..., :3] = np.clip(a[..., :3] * warm * vign[..., None], 0, 255)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
 # --------------------------------------------------------------------------
 # the dealer button
 
@@ -833,5 +959,6 @@ def render(out_dir, **opts):
     table.save(out / "table.png", optimize=True)
     front.save(out / "rail_front.png", optimize=True)
     backdrop(5).convert("RGB").save(out / "room.png", optimize=True)
+    inn_backdrop(9).convert("RGB").save(out / "room_inn.png", optimize=True)
     dealer_button().save(out / "dealer_button.png", optimize=True)
     return [out / name for name in SHEET_FILES]
