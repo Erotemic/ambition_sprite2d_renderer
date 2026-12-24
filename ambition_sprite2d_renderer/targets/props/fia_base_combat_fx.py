@@ -1,10 +1,11 @@
 """Draw base-form effects for Fia's three special moves."""
+import math
 from pathlib import Path
 
 from ...authoring.fx_motion import Effect, fade
 from ...authoring.rig import smoothstep
 from ...authoring.sheet_build import build_sheet
-from .fia_strike_fx import HOT_RED, RED, pressure_ring
+from .fia_strike_fx import BLOOD_RED, HOT_RED, WHITE_HOT, orbit
 from .void_combat_fx import FRAME_SIZE, ORIGIN, ROWS as VOID_ROWS, _frame_meta
 
 TARGET_NAME = "fia_base_combat_fx"
@@ -24,21 +25,29 @@ def render_frame(row, index, count):
     p = smoothstep(t)
     alpha = fade(t, .20, .94)
     if row == "fia_pressure_burst":
-        radius = 17 + 31 * p
-        canvas.glow(ORIGIN, radius * 1.24, RED, .45 * alpha)
-        pressure_ring(canvas, ORIGIN, radius, .28 + 1.9 * t, alpha, aspect=.78)
-        canvas.glint(ORIGIN, 19 * (1 - p), HOT_RED, fade(t, .05, .60), aspect=.7)
+        radius = 27 + 27 * p
+        hot = max(0., 1 - t / .55)
+        canvas.glow(ORIGIN, radius * 1.5, BLOOD_RED, .50 * alpha)
+        canvas.ellipse(ORIGIN, 17 * hot + .5, 17 * hot + .5, HOT_RED, .6 * hot)
+        canvas.ellipse(ORIGIN, 10 * hot + .5, 10 * hot + .5, WHITE_HOT, hot)
+        # Three turns about one point, in three planes: a ball of rotation.
+        for k, tilt in enumerate((.15, .15 + math.pi / 3, .15 + 2 * math.pi / 3)):
+            orbit(canvas, ORIGIN, (radius * 1.15, radius * .44), tilt + .5 * t, 2.1 * k + 5.2 * p,
+                  4.4 - 1.6 * t, 7.6 * (1 - .6 * t), alpha)
     elif row == "fia_ground_pulse":
-        radius = 16 + 45 * p
-        canvas.glow(ORIGIN, radius, RED, .29 * alpha, aspect=.28)
-        pressure_ring(canvas, ORIGIN, radius, .12 + .85 * t, alpha, aspect=.27)
+        radius = 24 + 40 * p
+        canvas.glow(ORIGIN, radius * 1.2, BLOOD_RED, .40 * alpha, aspect=.30)
+        for k in range(3):
+            orbit(canvas, ORIGIN, (radius * (1.08 - .26 * k), radius * (.36 - .08 * k)), 0.,
+                  2.1 * k + 4.6 * p, 3.6 - 1.2 * t, (7.0 - 1.4 * k) * (1 - .6 * t), alpha)
     elif row == "fia_lift_pulse":
         x, y = ORIGIN
         foot = (x - 4 * p, y + 16 * p)
-        canvas.glow(foot, 24, RED, .39 * alpha)
-        pressure_ring(canvas, foot, 14 + 18 * p, .65 + 1.5 * t, alpha, aspect=.42)
-        canvas.ribbon([(x + 1, y - 6), (x - 2, y + 15), (x - 10, y + 30 + 28 * p)],
-                      [.35, 5.2 * (1 - .6 * p), .10], RED, alpha, core=HOT_RED)
+        canvas.glow(foot, 30, BLOOD_RED, .45 * alpha)
+        # A spring under her feet: it opens as she leaves it.
+        for k in range(4):
+            orbit(canvas, (foot[0] - 2.2 * k, foot[1] - 8 + (7 + 7 * p) * k), (12 + 3.5 * k + 9 * p, 4 + 1.2 * k + 3 * p),
+                  -.12, 1.4 * k + 5.0 * p, 4.6 - 1.4 * t, 5.6 * (1 - .55 * t), alpha)
     else:
         raise ValueError(row)
     return canvas.finish()
