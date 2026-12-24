@@ -59,7 +59,7 @@ from PIL import Image, ImageChops, ImageDraw
 
 from ...authoring.rig import add, rotate_point, lerp_point as _mix, smoothstep
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay, resize_transparent_sprite
+from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay, resize_transparent_sprite, settle_faint_colours
 from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _a
 from ambition_sprite2d_renderer.core.slash_envelope import convex_hull
 
@@ -1370,7 +1370,7 @@ def _render_frame(animation: str, frame_index: int, nframes: int) -> Image.Image
     if animation == "death":
         fade = 1.0 - max(0.0, (frame_index / max(1, nframes - 1) - 0.7) / 0.3)
         img.putalpha(img.getchannel("A").point(lambda v: int(v * fade)))
-    return resize_transparent_sprite(img, FRAME_SIZE)
+    return settle_faint_colours(resize_transparent_sprite(img, FRAME_SIZE))
 
 
 ACTOR_METADATA = {
