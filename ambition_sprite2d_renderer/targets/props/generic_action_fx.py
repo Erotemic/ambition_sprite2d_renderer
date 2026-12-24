@@ -406,9 +406,10 @@ def _dust(c: Effect, p: float, origin: Point, kind: str) -> None:
             if kind == "skid_puff":
                 dist *= 1.28
             x = ox + side*dist
-            r = (5.5 + 4.2*q) * part.size
-            y = oy - r*(.48+.46*q) - 2.4*math.sin(i*2.2)*q
-            lobes.append(Billow((x,y),r*(1.1+.3*q),r*.89, .75+.25*part.tone))
+            # Every second billow curls up; the ones between hold the ground.
+            r = (5.2 + 4.6*q) * part.size
+            y = oy - r*(.48+.40*q) - (6.5*q*part.tone if i % 2 else 0.)
+            lobes.append(Billow((x,y),r*(1.0+.2*q),r*(.95+.15*q), .75+.25*part.tone))
         for i, part in enumerate(particles(32+side,7, -math.pi/2+side*1.02,1.0)):
             a = p + .025
             x,y = trajectory(origin,part,a,85,gravity=19)
@@ -707,8 +708,9 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
         out_dir=out_dir,
         frame_size=FRAME_SIZE,
         frame_meta_fn=_frame_meta,
-        auto_crop=True,
-        crop_margin=5,
+        # The game draws every effect as the same square. A crop to the widest
+        # effect would stretch them all whenever one of them changes shape.
+        auto_crop=False,
         actor_metadata=ACTOR_METADATA,
     )
     authoring = write_authoring_sidecar(out_dir)

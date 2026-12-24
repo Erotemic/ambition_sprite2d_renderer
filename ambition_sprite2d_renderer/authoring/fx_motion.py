@@ -90,6 +90,43 @@ def density(size: tuple[int, int], scale: int, billows: list[Billow], phase: flo
     return .87 * peak**.25 + .13 * mass
 
 
+@lru_cache(maxsize=1)
+def _noise_tile(cells: int = 32):
+    """One fixed lattice of random heights that repeats at its edges."""
+    return np.random.default_rng(7919).random((cells, cells), dtype=np.float32)
+
+
+def _value_noise(u, v):
+    tile = _noise_tile()
+    n = tile.shape[0]
+    iu, iv = np.floor(u).astype(np.intp), np.floor(v).astype(np.intp)
+    fu, fv = u - iu, v - iv
+    fu, fv = fu * fu * (3 - 2 * fu), fv * fv * (3 - 2 * fv)
+    at = lambda a, b: tile[b % n, a % n]
+    top = at(iu, iv) * (1 - fu) + at(iu + 1, iv) * fu
+    low = at(iu, iv + 1) * (1 - fu) + at(iu + 1, iv + 1) * fu
+    return top * (1 - fv) + low * fv
+
+
+def folds(x, y, cell: float, phase: float, octaves: int = 3):
+    """Rounded billows with creases between them, in ``0..1``.
+
+    The field is fixed and only rolls around a small circle with ``phase``
+    (radians), so a clip shows one volume turning over and a loop closes.
+    ``cell`` is the size of the largest fold.
+    """
+    total = np.zeros_like(x)
+    weight = 0.
+    for octave, share in enumerate((.50, .30, .20)[:octaves]):
+        step = 2.05**octave / max(.8, cell)
+        reach = .26 + .10 * octave
+        n = _value_noise(x * step + 5.3 * octave + reach * math.cos(phase + octave),
+                         y * step + 2.7 * octave + reach * math.sin(phase + octave))
+        total += share * (1 - np.abs(2 * n - 1))
+        weight += share
+    return total / weight
+
+
 def _palette(values, colors: tuple[RGB, ...]):
     """Paint broad material bands with a narrow transition between bands."""
     bands = np.clip(values, 0, 1) * (len(colors) - 1)
@@ -128,33 +165,54 @@ class Effect:
         self.image.alpha_composite(Image.fromarray(pixels))
 
     def cloud(self, billows: list[Billow], palette=SMOKE, *, phase=0., detail=1.8,
-              opacity=1., threshold=.15, softness=.10, ground=None, heat=None):
+              opacity=1., threshold=.15, softness=.10, ground=None, heat=None, texture=1.):
         """Shade the front surface of a density field.
 
         `heat` selects an emissive palette instead of incident light. `ground`
         constrains actual dust or liquid to the surface. No contact shadow is
-        generated. Return the density so a caller can inspect the same field.
+        generated. `texture` is how much the billows break up the surface: 0 is
+        a smooth liquid. Return the density so a caller can inspect the same
+        field.
         """
         if not billows or opacity <= .003:
             return None
         m = density(self.size, self.scale, billows, phase, detail)
         x, y = _grid(self.size, self.scale)
+        smooth_mass = lit = m
+        if texture > 0:
+            size = sum(min(b.rx, b.ry) for b in billows) / len(billows)
+            curl = folds(x, y, 1.15 * size, phase)
+            # Light the large billows only: the fine folds tear the rim, and
+            # shaded they turn smoke into rock.
+            lit = m * (1 + .55 * texture * (folds(x, y, 1.5 * size, phase, 1) - .5))
+            # The thin rim breaks up most; a dense middle only creases.
+            thin = 1 - array_smooth(threshold, threshold + .55, m)
+            m = m * (1 + texture * (.85 + .75 * thin) * (curl - .56))
+            if heat is None:
+                # Smoke thins into the air: it tears open along its creases as
+                # it fades, and its rim lets the background through.
+                torn = texture * (1 - clamp(opacity))
+                threshold += .34 * torn
+                softness += .26 * texture
+                opacity = opacity ** (1 - .45 * texture)
+            else:
+                softness += .04 * texture
         alpha = array_smooth(threshold, threshold + softness, m) * opacity
         if ground is not None:
             alpha *= 1 - array_smooth(ground - 1.2, ground + .2, y)
         # The gradient approximates the normal of the visible density surface.
-        dy, dx = np.gradient(m)
-        normal = np.sqrt(dx * dx + dy * dy + .0010 / self.scale**2)
+        dy, dx = np.gradient(lit)
+        normal = np.sqrt(dx * dx + dy * dy + (.0010 + .0030 * texture) / self.scale**2)
         light = np.clip(.55 + .43 * (dx * .48 + dy * .88) / normal, 0, 1)
         if heat is None:
-            value = .43 * light + .57 * np.clip(m * 1.05, 0, 1)
+            value = .43 * light + .57 * np.clip((.7 * lit + .3 * m) * 1.05, 0, 1)
             # Darker material at the thin boundary, not a separate outline.
             value *= .76 + .24 * array_smooth(threshold, threshold + .14, m)
         else:
-            folds = .10 * np.sin(x * .22 + y * .18 + phase) + .055 * np.sin(y * .37 - x * .30 - phase)
-            value = np.clip((m - threshold) * 1.24 + heat + folds + .12 * light, 0, 1)
+            waves = .10 * np.sin(x * .22 + y * .18 + phase) + .055 * np.sin(y * .37 - x * .30 - phase)
+            value = np.clip((m - threshold) * 1.24 + heat + waves + .12 * light, 0, 1)
         self.field(_palette(value, palette), alpha)
-        return m
+        return smooth_mass
 
     def glow(self, center: Point, radius, color: RGB, alpha=.3, aspect=1.):
         if alpha <= .003 or radius <= 0:
@@ -268,7 +326,7 @@ def sparks(c: Effect, origin: Point, t: float, *, seed=0, count=12, speed=90., a
 def cloud_burst(c: Effect, origin: Point, t: float, radius: float, *, palette=SMOKE,
                 seed=0, rise=0., aspect=1., opacity=.9, heat=None, count=13,
                 angle=0., spread=math.tau, ground=None, detail=1.6,
-                core_life=.65, lift_bias=0.):
+                core_life=.65, lift_bias=0., texture=1.):
     """Expand one connected volume, then separate its billows as it cools."""
     q = 1 - (1-clamp(t))**1.8
     lobes = []
@@ -286,4 +344,4 @@ def cloud_burst(c: Effect, origin: Point, t: float, radius: float, *, palette=SM
     # A hot or dusty interior persists during expansion, then hollows out.
     lobes.append(Billow((origin[0],origin[1]-rise*q),radius*(.24+.15*q),radius*(.22+.14*q)*aspect,fade(t,.16,core_life)))
     c.cloud(lobes,palette,phase=t*2.4,detail=detail*(.45+.55*q),opacity=opacity,
-            threshold=.15+.035*q,ground=ground,heat=heat)
+            threshold=.15+.035*q,ground=ground,heat=heat,texture=texture)

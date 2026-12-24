@@ -96,7 +96,7 @@ def storm_front(p:float, snow:bool=False):
             yy=y+3*math.sin(a+j*1.9)-.12*(x-96)
             lobes.append(Billow((x,yy),rx,ry,w*envelope))
         c.cloud(lobes,palette,phase=a+depth*.8,detail=3.0,opacity=.47 if depth==0 else .62,
-                threshold=.15,softness=.22)
+                threshold=.15,softness=.22,texture=.5)
     for j,(phase,y,length,r,speed,tone) in enumerate(grains):
         u=(phase+speed*p)%1.
         x=12+168*u; yy=y+2.5*math.sin(TAU*u+j*1.1)

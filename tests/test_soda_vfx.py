@@ -78,14 +78,14 @@ def test_published_soda_frames_and_anchors(tmp_path: Path, frames):
     fx.render(tmp_path)
     manifest = safe_load((tmp_path / "generic_action_fx_spritesheet.yaml").read_text())
     sidecar = safe_load((tmp_path / fx.AUTHORING_FILE).read_text())
-    assert (manifest["frame_width"], manifest["frame_height"]) == (128, 126)
+    assert (manifest["frame_width"], manifest["frame_height"]) == (128, 128)
     atlas = Image.open(tmp_path / manifest["image"]).convert("RGBA")
     for name, count, ms in ROWS:
         row = next(row for row in manifest["rows"] if row["animation"] == name)
         assert row["duration_ms"] == ms and len(row["rects"]) == count
         assert sidecar["animations"][name]["total_duration_ms"] == count*ms
         for i, (rect, im) in enumerate(zip(row["rects"], frames[name], strict=True)):
-            origin = {"x": 64., "y": 108. if name == "soda_geyser" else 62.}
+            origin = {"x": 64., "y": 110. if name == "soda_geyser" else 64.}
             assert rect["anchors"]["origin"] == origin
             if name == "soda_geyser":
                 assert rect["anchors"]["contact"] == origin
