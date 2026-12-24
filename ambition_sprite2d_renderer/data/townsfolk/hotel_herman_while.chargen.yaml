@@ -1,0 +1,35 @@
+# Herman While, of room 57 of Hylbert's Hotel: he printed that 57 is prime. A parody of Hermann Weyl.
+schema: ambition-chargen-v1
+name: Herman While
+base: slim_male
+seed: 57
+family: crew
+body:
+  height_cm: 178
+  age: 0.7
+face:
+  brow: arched
+  mouth: neutral
+hair:
+  style: short
+  facial: none
+palette:
+  skin: '#e8bd98'
+  hair: '#8a8078'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f2f0ea'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#4a4a52'
+  bottom: trousers
+  bottom_color: '#3a3a42'
+  shoes: shoes
+  hat: none
+  accessories: [round_glasses]
+  accent_color: '#e8c25a'
+game:
+  character_id: npc_hotel_herman_while
+  description: A guest of room 57 of Hylbert's Hotel, in a grey suit and round glasses. He printed that 57 is prime. A parody of Hermann Weyl.
