@@ -150,7 +150,7 @@ and future catalogs do not have to recover design intent from filenames.
 Each publish records which generator made which file (`provenance.py`). A
 target install, a `backgrounds draw` / `parts` and a `terrain draw` write one
 JSON record per unit (target, theme, skin) into
-`crates/ambition_platformer2d_actor_monolith/asset_provenance/<root>/`, beside
+`game/ambition_content_library/generated/asset_provenance/<root>/`, beside
 the runtime asset root and never in it. A record names the generator (source
 file, module, command), each output with its sha256 (and, for backgrounds and
 terrain, the callable that drew it) and the inputs the render read. A module
