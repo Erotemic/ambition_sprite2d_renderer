@@ -322,16 +322,145 @@ def collar_back(c, view):
     return _ginked(path(COLLAR[view][1], tension=.35), c["coat_lining"], c, 2.6)
 
 
-def sleeve_roll(c, degrees):
-    """The bunched coat sleeve and the shirt sleeve rolled over it at the elbow."""
-    def at(points):
-        return path(turned(points, degrees))
-    out = _ginked(at([(-14, -15), (0, -18), (14, -15), (16, -8), (15, -1), (0, 1), (-15, -1), (-16, -8)]), c["outer"], c, 2.6)
-    out.append(el(at([(-15, -7), (-4, -4), (15, -7), (15, -1), (0, 1), (-15, -1)]), c["outer_dark"]))
-    out += _ginked(at([(-16, -3), (0, -1), (16, -3), (18, 4), (15, 12), (0, 14), (-15, 12), (-18, 4)]), c["shirt"], c, 2.6)
-    out.append(el(at([(-17, 5), (-4, 8), (15, 7), (14, 11.5), (0, 13.4), (-14.5, 11.5)]), c["shirt_dark"]))
-    out.append(line(turned([(-9, 1), (-2, 3), (6, 2)], degrees), c["seam"], 1.1))
+# Her joints are round shapes that overlap, so they hold at any bend: each limb
+# piece ends in the same circle about the joint, and a cap at the joint paints
+# over both pieces. Points are along the limb: x across it, y from its root.
+
+SLEEVE = 15.6  # half the sleeve's width at the shoulder
+KNEE = 18.6    # half the trouser leg's width at the knee
+
+
+def along(points, degrees):
+    return [tuple(q) for q in turned(points, degrees)]
+
+
+def tapered_edge(points, w=W * 1.85, ends=(.10, .10)):
+    """The ink along an edge, thin where the edge runs into a joint. It goes
+    under the fill, which covers its inner half."""
+    pts = [q[:2] for q in smooth_points(points)]
+    n = len(pts) - 1
+    return el(path(band(pts, [w * min(1.0, i / n / ends[0], (n - i) / n / ends[1]) + .1 for i in range(n + 1)])), "INK")
+
+
+def smooth_points(points, steps=6):
+    """Points along the open Catmull-Rom curve through ``points``."""
+    out = []
+    n = len(points)
+    for i in range(n - 1):
+        p0, p1, p2, p3 = (points[max(0, min(n - 1, i + k))] for k in (-1, 0, 1, 2))
+        for j in range(steps):
+            t = j / steps
+            out.append(tuple(.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t
+                                   + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t ** 3) for k in (0, 1)))
+    return out + [tuple(points[-1][:2])]
+
+
+def limb_piece(c, degrees, sides, contour, fill, *, whole=False, ends=(.10, .10)):
+    """A limb piece: its ink under its fill. ``whole`` inks all of it, for a
+    limb with no backing behind the trunk."""
+    ink = outline_ink(c)
+    if whole:
+        return inked(path(along(contour, degrees)), fill, ink, W)
+    return [tapered_edge(along(side, degrees), ends=ends).replace("INK", ink) for side in sides] + [el(path(along(contour, degrees)), fill)]
+
+
+def sleeve(c, degrees, length, *, whole):
+    """The coat sleeve from a round shoulder to the elbow."""
+    r, L = SLEEVE, length
+    left = [(-r, 0), (-r - .4, .25 * L), (-r + 1.0, .6 * L), (-14.5, L)]
+    right = [(-x, y) for x, y in left]
+    cap = [(r * .72, -r * .72), (0, -r), (-r * .72, -r * .72)]
+    contour = left + [(0, L + 8)] + right[::-1] + cap
+    out = limb_piece(c, degrees, ([(-r, 6), *left[1:]], [(r, 10), *right[1:]]), contour, c["outer"], whole=whole, ends=(.34, .02))
+    out.append(el(path(along([(-r + .6, 2), (-r + .2, .3 * L), (-14, L), (-7, L), (-9.5, .5 * L), (-12, .15 * L)], degrees)), c["outer_dark"]))
+    # The armhole seam, and the pull of the cloth toward it.
+    out.append(line(along([(-r + 3, -4), (-7, -r + 3.6), (7, -r + 3.6), (r - 3, -4)], degrees), c["seam"], 1.2, .55))
+    out.append(line(along([(r - 4, .30 * L), (3, .38 * L), (-3, .36 * L)], degrees), c["seam"], 1.2, .6))
     return out
+
+
+def sleeve_backing(c, degrees, length):
+    """The sleeve's whole outline, behind the trunk: seen where it is clear."""
+    r, L = SLEEVE, length
+    contour = [(-r, 0), (-r - .4, .25 * L), (-r + 1, .6 * L), (-14.5, L), (0, L + 8), (14.5, L), (r - 1, .6 * L), (r + .4, .25 * L), (r, 0),
+               (r * .72, -r * .72), (0, -r), (-r * .72, -r * .72)]
+    return inked(path(along(contour, degrees)), c["outer"], outline_ink(c), W)
+
+
+def sleeve_bunch(c, degrees):
+    """The coat sleeve pushed up above the elbow. It has no line across its top,
+    where it is one cloth with the sleeve; its end is round, so the shirt roll
+    turns out from under it."""
+    edge = [(-14.9, -22), (-15.6, -12), (-16.4, -4), (-12, 2.6), (0, 4.8), (12, 2.6), (16.4, -4), (15.6, -12), (14.9, -22)]
+    out = [tapered_edge(along(edge, degrees), 5.4, ends=(.16, .16)).replace("INK", outline_ink(c)),
+           el(path(along(edge + [(0, -22)], degrees)), c["outer"])]
+    out.append(el(path(along([(-15.6, -4.4), (-8, -.6), (8, -.6), (15.6, -4.4), (11.6, 2), (0, 4.2), (-11.6, 2)], degrees)), c["outer_dark"]))
+    # Creases that wrap the arm, deeper on the inside of the bend.
+    for fold in ([(-15.4, -14), (-5, -10.6), (4, -12)], [(15.4, -9), (6, -6.4), (-2, -7.6)]):
+        out.append(el(path(band(along(fold, degrees), [.4, 2.0, .4])), c["outer_dark"]))
+    return out
+
+
+def shirt_roll(c, degrees):
+    """The shirt sleeve rolled at the elbow. It is on the forearm, which comes
+    out of it, and it covers the forearm's round end."""
+    out = _ginked(path(along([(-14, -11), (0, -15), (14, -11), (17, -2), (17.2, 6), (15.4, 12.5), (0, 15), (-15.4, 12.5), (-17.2, 6), (-17, -2)], degrees)), c["shirt"], c, 2.6)
+    out.append(el(path(along([(-16.4, 6), (-5, 9.4), (15.8, 7.6), (14.6, 11.8), (0, 14.3), (-14.6, 11.8)], degrees)), c["shirt_dark"]))
+    out.append(line(along([(-11, 4), (-3, 7), (6, 6)], degrees), c["seam"], 1.1))
+    return out
+
+
+def arm_shadow(c, degrees):
+    """The shadow that the roll casts on her forearm."""
+    return el(path(along([(-11.5, 8), (11.5, 8), (11, 16.5), (0, 19.5), (-11, 16.5)], degrees)), "#000000", opacity=.20)
+
+
+def thigh(c, cloth, degrees, length):
+    """A trouser leg from the hip to a round knee."""
+    L, k = length, KNEE
+    left = [(-18, -16), (-21.5, 4), (-23, .28 * L), (-21, .66 * L), (-k, L), (-k * .80, L + k * .60)]
+    right = [(-x, y) for x, y in left]
+    contour = [(-15, -20)] + left + [(0, L + k)] + right[::-1] + [(15, -20)]
+    out = limb_piece(c, degrees, (left, right), contour, cloth[0])
+    out.append(el(path(along([(-20.6, 2), (-22, .3 * L), (-k + .6, L), (-9, L + 6), (-10, .6 * L), (-15, .2 * L)], degrees)), cloth[1]))
+    # Folds that pull to the knee.
+    for fold in ([(k - 2, L - 10), (6, L - 5), (-3, L - 7)], [(k - 1, L + 1), (7, L + 5), (-1, L + 4)]):
+        out.append(el(path(band(along(fold, degrees), [0.4, 1.9, 0.4])), cloth[1]))
+    return out
+
+
+def shin(c, cloth, degrees):
+    """The trouser leg from the round knee into the boot, full above its cuff."""
+    k = KNEE
+    left = [(-k, 0), (-k - .8, 9), (-k + .8, 18), (-14, 28), (-12, 44)]
+    right = [(-x, y) for x, y in left]
+    contour = [(-k * .72, -k * .72)] + left + right[::-1] + [(k * .72, -k * .72), (0, -k)]
+    out = limb_piece(c, degrees, ([(-k * .8, -k * .6), *left], [(k * .8, -k * .6), *right]), contour, cloth[0])
+    out.append(el(path(along([(-k + .4, -2), (-k - .4, 9), (-k + 1.4, 18), (-13, 28), (-8, 34), (-10, 12)], degrees)), cloth[1]))
+    for fold in ([(k, 14), (8, 18), (0, 15)], [(-k + 2, 19), (-8, 22), (-2, 20)]):
+        out.append(el(path(band(along(fold, degrees), [0.4, 2.0, 0.4])), cloth[1]))
+    return out
+
+
+def hip_edge(c, dv, waist):
+    """The outline of her far hip, where it is in front of the far arm: the
+    generated one is behind that arm."""
+    part = next(p for p in dv.parts if p.name == "pelvis__legwear")
+    rows = {}
+    for e in part.els:
+        if e.fill == "none":
+            continue
+        for _, pts in parse_d(e.d):
+            for x, y in pts:
+                key = round((y - waist[1]) / 7)
+                rows[key] = max(rows.get(key, -1e9), x - waist[0])
+    edge = [(rows[k], 7.0 * k) for k in sorted(rows) if 17 <= 7 * k <= 60]
+    return [tapered_edge(edge, ends=(.05, .5)).replace("INK", outline_ink(c))]
+
+
+def knee_backing(c, cloth):
+    """The knee's round outline, behind both pieces of the leg."""
+    return inked(ellipse(0, 0, KNEE, KNEE), cloth[0], outline_ink(c), W)
 
 
 def glove_cuff(c, degrees):
@@ -450,8 +579,13 @@ def duster_panel(c, view, side, lower):
     # its front edge from outside.
     inside = side == "far" and view in ("front_3q", "side")
     left, right = [p(u, 0) for u in steps], [p(u, 1) for u in steps]
+    if not lower:
+        # The end of the upper piece draws in, so it stays inside the lower
+        # piece when that swings on its hinge.
+        left = [p(u, .16 * max(0.0, (u - .50) / .15) ** 1.5) for u in steps]
+        right = [p(u, 1 - .16 * max(0.0, (u - .50) / .15) ** 1.5) for u in steps]
     bow = 5 if lower else 0
-    bottom = [(*p(end, 0), "c")] + [(p(end, x)[0], p(end, x)[1] + bow * math.sin(math.pi * x)) for x in (.25, .5, .75)] + [(*p(end, 1), "c")]
+    bottom = [(*left[-1], "c")] + [(p(end, x)[0], p(end, x)[1] + bow * math.sin(math.pi * x)) for x in (.25, .5, .75)] + [(*right[-1], "c")]
     if void and lower:
         # The void takes the hem apart in curved tongues of unequal length.
         # Each one runs on in the direction of the cloth above it.
@@ -463,7 +597,7 @@ def duster_panel(c, view, side, lower):
         bottom = [(*tongue(x, extra, drift), *corner) for x, extra, drift, *corner in VOID_HEM]
     # The hidden top of the lower piece is narrower, so it stays under the
     # upper piece when the hem swings.
-    tuck = [(p(start, .05), p(start, .95)) if lower else (left[0], right[0])][0]
+    tuck = [(p(start, .02), p(start, .98)) if lower else (left[0], right[0])][0]
     contour = [(*tuck[0], "c")] + left[1:-1] + bottom + right[1:-1][::-1] + [(*tuck[1], "c")]
     out = [el(path(contour), c["coat_lining"] if inside else c["outer"])]
 
@@ -505,9 +639,9 @@ def duster_panel(c, view, side, lower):
         hem_line = [(p(.94, x)[0], p(.94, x)[1] + bow * .8 * math.sin(math.pi * x)) for x in (.05, .3, .55, .95)]
         if not inside and not void:
             out.append(line(hem_line, c["seam"], 1.3, .75))
-        out.append(el(path(left[1:-1] + bottom + right[1:-1][::-1], closed=False), "none", ink, W))
+        out.append(el(path([p(start + .03, .01)] + left[1:-1] + bottom + right[1:-1][::-1] + [p(start + .03, .99)], closed=False), "none", ink, W))
         return out
-    out += [line(edge, ink, W) for edge in (left, right)]
+    out += [line(edge[:5], ink, W) for edge in (left, right)]
     if not inside and not view.startswith("back"):
         x, y = p(.36, {"front": .47, "front_3q": .40, "side": .62}[view])
         w, h = (9.5 if view == "front" else 12.0), 12.5
@@ -520,7 +654,7 @@ def duster_panel(c, view, side, lower):
 
 #: Touched by the void: its first traces. A white forelock, her left hand gone
 #: black and the black cracking up that forearm.
-LOOKS["fia_touched"] = dict(LOOKS["fia"], streaked=True, touched=True, creep="#16171b", creep_edge="#f4f4f4", white="#f6f6f6")
+LOOKS["fia_touched"] = dict(LOOKS["fia"], streaked=True, touched=True, creep="#0e0f13", creep_edge="#f4f4f4", white="#f6f6f6")
 
 LOOKS["fia_void"] = dict(
     LOOKS["fia"], void=True, streaked=True, ink="#050505", hair="#f2f2f2", hair_dark="#9a9a9a", hair_light="#ffffff", streak="#ffffff",
@@ -541,32 +675,143 @@ def _vinked(d, fill, c, w):
     return inked(d, fill, VOID_INK if c.get("void") else c["ink"], w)
 
 
-def creep(c, elbow, arm_r):
-    """The void creeping up a forearm from the wrist (anchored at the wrist;
-    ``elbow`` is the elbow from it, ``arm_r`` the arm's radii in cm): black
-    to past halfway with a jagged top edge, and white cracks through it. In
-    the touched stage the void manifestation gets the family's white edging so
-    the transformation reads more clearly at game size."""
-    ex, ey = elbow
-    L = math.hypot(ex, ey) or 1.0
-    ux, uy = ex / L, ey / L
-    nx, ny = -uy, ux
-    _rs, re, rw = (r * UNIT for r in arm_r)
+def crack(points, width, color, degrees):
+    """A crack: a line that thins to nothing at both ends."""
+    run = smooth_points(along(points, degrees))
+    n = len(run) - 1
+    return el(path(band(run, [.3 + width * math.sin(math.pi * (i / n) ** .7) for i in range(n + 1)])), color)
 
-    def at(t, k):
-        r = (rw + (re - rw) * t) * k + 0.4
-        return (ux * L * t + nx * r, uy * L * t + ny * r)
 
-    pts = [at(-0.04, -1.0), at(-0.04, 1.0)]
-    for t, k in ((0.52, 1.0), (0.68, 0.75), (0.58, 0.45), (0.80, 0.15), (0.62, -0.15), (0.72, -0.5), (0.54, -0.8), (0.50, -1.0)):
-        pts.append((*at(t, k), "c"))
-    outline = VOID_INK if c.get("touched") or c.get("void") else c["ink"]
-    out = [el(path(pts), c["creep"], outline, 1.6)]
-    # White cracks through the black.
-    for crack in ([(0.0, -0.5), (0.18, 0.1), (0.36, -0.3), (0.62, 0.15)], [(0.18, 0.1), (0.30, 0.7)], [(0.36, -0.3), (0.46, -0.8)]):
-        out.append(line([(*at(t, k), "c") for t, k in crack], c["creep_edge"], 1.6))
+def creep(c, degrees, length):
+    """The void on her left forearm, from the wrist to a little way up it. It
+    is one shape with the hand: its end is the round of the wrist, and only its
+    sides have the white rim. Its top breaks into curling tongues."""
+    L, r = length, WRIST
+    left = [(-r, 0), (-r - .6, -.12 * L), (-r - 2.2, -.30 * L)]
+    top = [(-r - 1.9, -.44 * L), (-r + 2.6, -.60 * L, "c"), (-r + 1.9, -.47 * L), (-r + 3.4, -.38 * L), (-4.0, -.42 * L), (-2.6, -.57 * L),
+           (3.8, -.76 * L, "c"), (2.0, -.60 * L), (2.6, -.45 * L), (5.0, -.37 * L), (7.0, -.42 * L), (r + 1.4, -.56 * L, "c"), (r + 1.2, -.42 * L)]
+    right = [(r + 1.6, -.24 * L), (r + .5, -.10 * L), (r, 0)]
+    edge = left + top + right
+    end = [(r * .7, r * .7), (0, r), (-r * .7, r * .7)]
+    out = [el(path(along(edge, degrees), closed=False), "none", VOID_INK, 3.8), el(path(along(edge + end, degrees)), c["creep"])]
+    # Flecks of it that have left the arm.
+    for x, t, size in ((-3.4, .72, 1.7), (7.6, .69, 1.3)):
+        y = -t * L
+        out += inked(path(along([(x, y - size * 1.7, "c"), (x + size, y, "c"), (x, y + size * 1.3, "c"), (x - size, y, "c")], degrees)), c["creep"], VOID_INK, 1.1)
+    # The void shows as fine cracks of light that run out of the hand.
+    out.append(crack([(-1, 9), (-3.0, -.04 * L), (1.0, -.15 * L), (-1.4, -.27 * L), (.4, -.40 * L)], 1.7, c["creep_edge"], degrees))
+    out.append(crack([(.8, -.14 * L), (4.8, -.20 * L), (5.4, -.30 * L)], 1.3, c["creep_edge"], degrees))
+    out.append(crack([(-1.8, -.06 * L), (-6, -.13 * L), (-6.4, -.24 * L)], 1.2, c["creep_edge"], degrees))
     return out
 
+
+# ---- the hands ------------------------------------------------------------------------------------------
+
+#: Half the width of the wrist. The hand and the arm both end in its circle.
+WRIST = 9.4
+
+
+def digit(spine, widths, point=0.0):
+    """A finger along ``spine``: a round tip, or a tapered one with ``point``."""
+    run = smooth_points(spine, 4)
+    n = len(run) - 1
+    ws = []
+    for i in range(n + 1):
+        u = i / n * (len(widths) - 1)
+        j = min(len(widths) - 2, int(u))
+        ws.append(widths[j] + (widths[j + 1] - widths[j]) * (u - j))
+    sides = band(run, ws)
+    left, right = sides[:n + 1], sides[n + 1:]
+    (x0, y0), (x1, y1) = run[-2], run[-1]
+    m = math.hypot(x1 - x0, y1 - y0) or 1.0
+    ux, uy, r = (x1 - x0) / m, (y1 - y0) / m, ws[-1] / 2
+    # The tip is a half circle, drawn out along the finger by ``point``.
+    tip = [(x1 + ux * r * math.sin(t) * (1 + point) + uy * r * math.cos(t), y1 + uy * r * math.sin(t) * (1 + point) - ux * r * math.cos(t))
+           for t in (math.pi * k / 6 for k in range(1, 6))]
+    if math.dist(tip[0], left[-1]) > math.dist(tip[-1], left[-1]):
+        tip.reverse()
+    return left + tip + right
+
+
+def fist_shapes(side):
+    """A closed hand that hangs from the wrist, y toward the knuckles, x toward
+    the thumb. ``side``: what of it is seen, its "back" or its "palm"."""
+    if side == "back":
+        fingers = [digit([(x * .8, 13), (x * 1.04, 21), (x * .97, y)], (7.2, 7.6, 6.4))
+                   for x, y in ((-8.9, 26.0), (-3.1, 28.6), (2.9, 28.4), (8.6, 25.8))]
+        palm = [(-WRIST, 0), (-11.2, 7), (-12.8, 15), (-12.4, 20.5), (-8.9, 22.6), (-6, 21.4), (-3.1, 24.2), (-.1, 22.6), (2.9, 24), (5.8, 21.6),
+                (8.6, 22.2), (12.2, 19), (12.2, 11), (WRIST, 0), (0, -WRIST)]
+        thumb = digit([(4.6, 4), (14.2, 10.5), (13.6, 17.5), (10.0, 22.5)], (7.4, 7.6, 6.6, 5.6))
+        sheath = digit([(4.6, 3.4), (13.0, 9), (14.2, 13.6)], (8.2, 9.0, 8.4), -.3)
+        lines = [[(-6, 14.5), (-6.1, 21)], [(-.1, 15), (-.1, 22.4)], [(5.8, 14.5), (5.9, 21)]]
+    else:
+        fingers = [digit([(x * .7, 9), (x * 1.05, 20), (x, y)], (6.6, 7.4, 6.6))
+                   for x, y in ((-8.7, 25.6), (-3.0, 28.2), (2.9, 28.0), (8.5, 25.4))]
+        palm = [(-WRIST, 0), (-11.8, 7), (-12.2, 12.5), (-6, 13.6), (0, 14.2), (7, 13), (12.2, 11), (WRIST, 0), (0, -WRIST)]
+        thumb = digit([(5.0, 4), (13.0, 11), (7.6, 17.4), (-.8, 18.6)], (7.4, 8.0, 7.2, 5.8))
+        sheath = digit([(5.0, 3.4), (12.8, 8.4), (11.4, 14.0)], (8.2, 9.2, 8.6), -.3)
+        lines = []
+    return fingers, palm, thumb, sheath, lines
+
+
+def open_shapes(side):
+    """An open hand, its fingers a little spread and curved."""
+    fingers = [digit([(x0 * .8, 13), (x1, 26), (x2, y)], (7.2, 6.6, 4.6), .15)
+               for x0, x1, x2, y in ((-8.2, -11.4, -12.0, 34.5), (-2.9, -4.0, -3.4, 40.5), (2.7, 3.6, 5.2, 41.0), (7.9, 10.6, 13.6, 36.5))]
+    palm = [(-WRIST, 0), (-11.0, 8), (-12.4, 16), (-12.6, 21.4), (-7.4, 21.6), (-6.2, 19.4), (-5.2, 24.2), (-.6, 24.4), (0, 21), (1.0, 24.4), (6.0, 23.6),
+            (6.6, 20), (8.4, 22.4), (13.2, 20.4), (12.4, 12), (WRIST, 0), (0, -WRIST)]
+    thumb = digit([(4.4, 3), (15.6, 11), (20.6, 19), (22.0, 25)], (8.4, 7.8, 6.4, 4.8), .1)
+    sheath = digit([(4.4, 2.6), (14.6, 9.6), (17.8, 14.2)], (9.4, 9.2, 8.2), -.3)
+    lines = [[(-7, 12), (-1, 15), (6, 11)]] if side == "palm" else [[(-5.6, 11), (-6.0, 17)], [(-.2, 11.5), (-.2, 18)], [(5.2, 11), (5.6, 16.6)]]
+    return fingers, palm, thumb, sheath, lines
+
+
+def hand(c, degrees, side, *, spread=False, flip=1, narrow=1.0, thumb_first=False, bare=False):
+    """Her hand in its fingerless glove; ``bare``: the hand that the void has.
+    All of it has one outline, and thin lines part the fingers."""
+    fingers, palm, thumb, sheath, lines = (open_shapes if spread else fist_shapes)(side)
+
+    def at(points):
+        return along([(q[0] * flip * narrow, *q[1:]) for q in points], degrees)
+
+    void = bare or c.get("void")
+    glove, dark, light = ("#402a20", c["leather_dark"], "#6d4a35")
+    skin = "#0e0f13" if void else c["skin"]
+    rim, part = (VOID_INK, "#5b5c66") if void else (c["ink"], c["ink"])
+    order = [("thumb", thumb)] * thumb_first + [("finger", q) for q in fingers] + [("palm", palm)] + [("thumb", thumb)] * (not thumb_first)
+    outline = path(at(palm)), *(path(at(q)) for q in (*fingers, thumb))
+    out = [el(d, rim, rim, 4.2 if void else 5.4) for d in outline]
+    for name, shape in order:
+        d = path(at(shape))
+        if name == "palm" and void:
+            # No glove: the back of the hand flows into the fingers.
+            out.append(el(d, skin))
+            continue
+        out.append(el(d, glove if name == "palm" else skin, part, 1.0 if void else 1.5))
+        if name == "finger" and not void:
+            # The side of each finger turns from the light.
+            run = [((a[0] + b[0]) / 2 - 1.7, (a[1] + b[1]) / 2) for a, b in zip(shape[:len(shape) // 2], shape[::-1])]
+            out.append(el(path(at(band(run, [2.6] * len(run)))), "#b97f5b"))
+        if name == "thumb" and not void:
+            out.append(el(path(at(sheath)), glove, part, 1.5))
+    if void:
+        # Light along the fingers, and the knuckles by three short glints.
+        for run in lines:
+            out.append(crack([(x * flip * narrow, y) for x, y in run], 1.3, "#b9bac2", degrees))
+    else:
+        out.append(el(path(at([(-10.6, 4), (-11.8, 13), (-11.2, 19), (-7.4, 19.6), (-7.6, 9)] if side == "back" else [(-10.6, 3), (-11, 11), (-6, 11.8), (-7, 4)])), dark))
+        for run in lines:
+            out.append(line(at(run), light, 1.7))
+    return out
+
+
+def hands(c, dv, side, degrees, *, bare):
+    """The fist and the open hand of one side, as this view sees them."""
+    key, near = dv.view.key, side == "near"
+    look = dict(front=dict(side="back", narrow=.86, flip=1 if near else -1), back=dict(side="back", narrow=.86, flip=-1 if near else 1, thumb_first=True),
+                front_3q=dict(side="back" if near else "palm"), side=dict(side="back" if near else "palm"),
+                back_3q=dict(side="back" if near else "palm", thumb_first=near))[key]
+    return hand(c, degrees, bare=bare, **look), hand(c, degrees, spread=True, bare=bare, **look)
 
 
 # ---- Fia's hair and facial identity --------------------------------------------------
@@ -900,7 +1145,7 @@ def coat_groups(c, fig, dv, J):
 
 # ---- the document -------------------------------------------------------------------------------------
 
-def group(part, mode, anchor, scale, at, els, gear=False, *, bone=None, pivot=None, z=None, parent=None):
+def group(part, mode, anchor, scale, at, els, gear=False, *, bone=None, pivot=None, z=None, parent=None, depth=None):
     g = f'  <g data-overlay-part="{part}" data-overlay-mode="{mode}" data-overlay-anchor="{anchor}" data-overlay-scale="{scale}"'
     if gear:
         g += ' data-overlay-gear="true"'
@@ -910,6 +1155,8 @@ def group(part, mode, anchor, scale, at, els, gear=False, *, bone=None, pivot=No
         g += f' data-overlay-parent="{parent}"'
     if z is not None:
         g += f' data-overlay-z="{z:g}"'
+    if depth is not None:
+        g += f' data-overlay-depth="{depth}"'
     g += f' transform="translate({at[0]:.2f},{at[1]:.2f})">'
     return "\n".join([g] + ["    " + e for e in els] + ["  </g>"])
 
@@ -950,22 +1197,41 @@ def write(look: str) -> Path:
             group("torso__belt", "replace", "waist", "trunk trunk", W0, belt(c, key) + pouch(c, key)),
         ]
         gs += coat_groups(c, fig, dv, J)
+        drawn_z = {p.name: p.z for p in dv.parts}
+        if key == "front_3q":
+            gs.append(group("pelvis__legwear", "over", "waist", "trunk trunk", W0, hip_edge(c, dv, W0), z=drawn_z["pelvis__legwear"] - .05))
         for side in ("near", "far"):
-            S, E, R, A = (J[f"{side}_{j}"] for j in ("shoulder", "elbow", "wrist", "ankle"))
-            upper = math.degrees(math.atan2(S[0] - E[0], E[1] - S[1]))
-            fore = math.degrees(math.atan2(E[0] - R[0], R[1] - E[1]))
+            S, E, R, H, K, A = (J[f"{side}_{j}"] for j in ("shoulder", "elbow", "wrist", "hip", "knee", "ankle"))
+            def lean(a, b):
+                return math.degrees(math.atan2(a[0] - b[0], b[1] - a[1]))
+            upper, fore = lean(S, E), lean(E, R)
             # The void has her left hand; the other keeps its glove.
             taken = c.get("touched") and side == left_side(dv.view)
-            wrist = creep(c, (E[0] - R[0], E[1] - R[1]), fig.arm_r) if taken else glove_cuff(c, fore)
+            wrist = creep(c, fore, math.dist(E, R)) if taken else glove_cuff(c, fore)
+            fist, spread = hands(c, dv, side, fore, bare=taken)
+            legwear = next(p for p in dv.parts if p.name == f"{side}_leg_u__legwear")
+            fills = [e.fill for e in legwear.els if e.fill != "none"]
+            cloth = (fills[0], c["outer_dark"] if c.get("void") else fills[-1])
+            arm_z, backed = drawn_z[f"{side}_arm_l"], f"{side}_arm_u__outer_backing" in drawn_z
+            if backed:
+                gs.append(group(f"{side}_arm_u__outer_backing", "replace", f"{side}_shoulder", "trunk trunk", S, sleeve_backing(c, upper, math.dist(S, E))))
             gs += [
-                group(f"{side}_arm_l", "over", f"{side}_wrist", "trunk trunk", R, wrist),
-                group(f"{side}_arm_l__top", "replace", f"{side}_elbow", "trunk trunk", E, []),
-                group(f"{side}_arm_l__outer", "replace", f"{side}_elbow", "trunk trunk", E, []),
-                group(f"{side}_arm_u__outer", "over", f"{side}_elbow", "trunk trunk", E, sleeve_roll(c, upper)),
+                group(f"{side}_arm_l", "over", f"{side}_wrist", "trunk trunk", R, wrist, z=arm_z + .94, depth="joint_end"),
+                group(f"{side}_hand", "replace", f"{side}_wrist", "trunk trunk", R, fist),
+                group(f"{side}_hand_open", "replace", f"{side}_wrist", "trunk trunk", R, spread),
+                group(f"{side}_arm_l__top", "replace", f"{side}_elbow", "trunk trunk", E, [arm_shadow(c, fore)]),
+                group(f"{side}_arm_l__outer", "replace", f"{side}_elbow", "trunk trunk", E, shirt_roll(c, fore), z=arm_z + .90, depth="joint"),
+                group(f"{side}_arm_u", "replace", f"{side}_shoulder", "trunk trunk", S, []),
+                group(f"{side}_arm_u__top", "replace", f"{side}_shoulder", "trunk trunk", S, []),
+                group(f"{side}_arm_u__outer", "replace", f"{side}_shoulder", "trunk trunk", S, sleeve(c, upper, math.dist(S, E), whole=not backed)),
+                group(f"{side}_arm_u__outer", "over", f"{side}_elbow", "trunk trunk", E, sleeve_bunch(c, upper), z=arm_z + .92, depth="joint_end"),
+                group(f"{side}_leg_u__legwear", "replace", f"{side}_hip", "leg leg", H, thigh(c, cloth, lean(H, K), math.dist(H, K))),
+                group(f"{side}_leg_l__legwear", "replace", f"{side}_knee", "leg leg", K, shin(c, cloth, lean(K, A))),
+                group(f"{side}_leg_l__legwear_joint_backing", "replace", f"{side}_knee", "leg leg", K, knee_backing(c, cloth)),
                 group(f"{side}_leg_l__footwear", "replace", f"{side}_ankle", "leg leg", A, boot_shaft(c, key)),
                 group(f"{side}_foot", "replace", f"{side}_ankle", "leg leg", A, []),
                 group(f"{side}_foot__footwear", "replace", f"{side}_ankle", "leg leg", A,
-                      boot_foot(c, key, sole_line(dv, side) - A[1])),
+                      boot_foot(c, key, sole_line(dv, side) - A[1]), depth="joint"),
             ]
         figure = ' data-figure="mirrored"' if dv.view.mirrored else ""
         cells.append(f'<g data-view="{key}"{figure}>\n' + "\n".join(gs) + "\n</g>")

@@ -515,7 +515,9 @@ def _draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
     # attached to its bone, such as sleeves or held props) is sorted in
     # front of or behind the trunk from the solved 3D pose, while keeping
     # its own internal paint order.
-    parts = pose_dependent_arm_depth(parts, fig, view)
+    caps = [p for p in parts if p.depth_layer in ("joint", "joint_end") and p.bone in _ARM_FRONT_Z]
+    parts = pose_dependent_arm_depth([p for p in parts if p not in caps], fig, view)
+    parts += _place_joint_caps(caps, parts)
     parts.sort(key=lambda p: p.z)
     return parts
 
@@ -610,6 +612,21 @@ def pose_dependent_arm_depth(parts: List[Part], fig: Figure, view: View) -> List
         offset = max(0.0, max(head) + 1.0 - min(front_parts))
         if offset > 0.0:
             out = [replace(p, z=p.z + offset) if p.backing_for is None and p.bone in front_bones else p for p in out]
+    return out
+
+
+def _place_joint_caps(caps: List[Part], parts: List[Part]) -> List[Part]:
+    """Each arm cap just above the two segments that meet at its joint. Caps at
+    one joint keep their authored order."""
+    from .depth import NEXT_SEGMENT
+
+    out = []
+    for parent, child in NEXT_SEGMENT.items():
+        here = [p for p in caps if p.bone == (child if p.depth_layer == "joint" else parent)]
+        if not here:
+            continue
+        top = max((p.z for p in parts if p.bone in (parent, child) and p.backing_for is None), default=0.0)
+        out += [replace(p, z=top + 0.02 * i) for i, p in enumerate(sorted(here, key=lambda p: p.z), 1)]
     return out
 
 

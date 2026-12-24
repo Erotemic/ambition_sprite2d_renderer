@@ -31,6 +31,10 @@ one rig part of that view::
   optionally bind the artwork to a new auxiliary bone parented to the original
   part's bone (or the explicit ``data-overlay-parent`` bone). Motion uses the new bone's existing rotation channel. ``data-overlay-z``
   optionally sets the layer independently of the parent, including in previews.
+* ``data-overlay-depth``: ``joint`` or ``joint_end``. The art is a cap at the
+  root or at the far end of its limb segment, and paints over both segments
+  that meet there in every pose (``depth.bind_depth_groups``). Its z orders it
+  against the other parts of the two segments.
 * ``data-overlay-gear="true"``: the part is one of a target's own gear
   (``extras``), not the generator's. The group is drawn when the gear is
   (inside ``extras.using``) and skipped when the spec is drawn alone (the
@@ -69,6 +73,7 @@ from .svgout import Canvas, El
 OVERLAYS = Path(__file__).resolve().parents[1] / "data" / "overlays"
 SUFFIX = ".overlay.svg"
 MODES = ("replace", "over")
+DEPTHS = ("joint", "joint_end")
 #: A cell's figure: the character as specified, or its mirror image.
 FIGURES = ("plain", "mirrored")
 MIRRORED_CELL = "~mirrored"
@@ -113,9 +118,10 @@ class Group:
     """One group of a cell: the art of one part in one view."""
 
     def __init__(self, part: str, mode: str, anchor: str, scale: Tuple[str, str], els: List[Tuple[List, dict]], gear: bool = False,
-                 *, bone: Optional[str] = None, pivot: Optional[Point] = None, z: Optional[float] = None, parent: Optional[str] = None) -> None:
+                 *, bone: Optional[str] = None, pivot: Optional[Point] = None, z: Optional[float] = None, parent: Optional[str] = None,
+                 depth: Optional[str] = None) -> None:
         self.part, self.mode, self.anchor, self.scale, self.els, self.gear = part, mode, anchor, scale, els, gear
-        self.bone, self.pivot, self.z, self.parent = bone, pivot, z, parent
+        self.bone, self.pivot, self.z, self.parent, self.depth = bone, pivot, z, parent, depth
 
 
 class Overlay:
@@ -202,7 +208,10 @@ def parse(text: str, name: str = "overlay") -> Overlay:
             z = float(g.attrib["data-overlay-z"]) if "data-overlay-z" in g.attrib else None
             if z is not None and not math.isfinite(z):
                 raise ValueError(f"{where}: z must be finite")
-            groups.append(Group(part, mode, anchor, scale, els, gear == "true", bone=bone, pivot=pivot, z=z, parent=parent))
+            depth = g.attrib.get("data-overlay-depth")
+            if depth is not None and depth not in DEPTHS:
+                raise ValueError(f"{where}: data-overlay-depth {depth!r} is not one of {DEPTHS}")
+            groups.append(Group(part, mode, anchor, scale, els, gear == "true", bone=bone, pivot=pivot, z=z, parent=parent, depth=depth))
         cells[view] = groups
     return Overlay(name, ref, cells)
 
@@ -380,6 +389,8 @@ def apply(fig: Figure, view: View, canvas: Canvas, parts: Sequence[Part], joints
             pivot = (anchor[0] + g.pivot[0] * sx / canvas.unit,
                      anchor[1] + g.pivot[1] * sy / canvas.unit)
             binding.update(bone=g.bone, attachment=(g.parent or target.bone, pivot))
+        if g.depth is not None:
+            binding.update(depth_layer=g.depth)
         z = g.z if g.z is not None else target.z + (0.01 if g.mode == "over" else 0.0)
         if g.mode == "replace":
             out[i] = replace(target, els=els, z=z, **binding)
@@ -387,8 +398,9 @@ def apply(fig: Figure, view: View, canvas: Canvas, parts: Sequence[Part], joints
         else:
             out.append(replace(target, name=f"{target.name}__overlay", z=z, els=els, label=f"{target.label} (overlay)", **binding))
     # A complete replacement owns the silhouette as well as its foreground
-    # fill. Do not leave a procedurally generated backing under that artwork.
-    return [p for p in out if p.backing_for not in replaced]
+    # fill. Do not leave a procedurally generated backing under that artwork;
+    # a backing that the overlay draws too stays with it.
+    return [p for p in out if p.backing_for not in replaced or p.name in replaced]
 
 
 __all__ = ["FIGURES", "MEASURES", "MODES", "OVERLAYS", "Overlay", "apply", "available", "cell_key", "load", "one_sided", "parse", "parse_d", "path_of"]

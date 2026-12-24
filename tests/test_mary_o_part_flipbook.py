@@ -1,6 +1,6 @@
 """Mary-O is drawn entirely from parts: every row of every form, the
 transitions' recolours and effect layers included
-(`docs/planning/engine/mary-o-part-realization.md` in the game repository).
+(`docs/systems/rigged-sprites.md` in the game repository).
 
 Her ``RigDocument`` paints every body pixel as a rigid part, and her effects go
 through ``rigdoc``'s compositing seams, so the flipbook is recorded from the

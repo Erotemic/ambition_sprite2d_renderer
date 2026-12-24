@@ -1825,7 +1825,7 @@ def _snapped_blit(
 
 #: The rows a character's flipbook tweens when its target does not say:
 #: locomotion loops (decision D3 of the game's
-#: `docs/planning/engine/mary-o-part-realization.md`). Every other clip steps.
+#: `docs/systems/rigged-sprites.md`). Every other clip steps.
 LOCOMOTION_LOOPS = ("walk", "run", "crouch_walk", "climb", "swim")
 
 
@@ -3466,32 +3466,38 @@ def _near_sources(flipbook: "PartFlipbook", distinct=frozenset()) -> Dict[int, t
     found: Dict[int, tuple] = {}
 
     def compare(src: int, op, ra):
-        """(dx, dy, tint, score) of the best alignment, or None."""
+        """(dx, dy, tint, score) of the best alignment, or None.
+
+        Alpha decides nearly every alignment, so it is compared alone, in
+        bytes. The colours are laid out only for an alignment that passes."""
         p = crops[src] if op is None else crops[src].transpose(op)
-        pa = np.asarray(p, dtype=np.float32)
-        h, w = max(pa.shape[0], ra.shape[0]) + 2, max(pa.shape[1], ra.shape[1]) + 2
-        r_canvas = np.zeros((h, w, 4), np.float32)
-        r_canvas[1:1 + ra.shape[0], 1:1 + ra.shape[1]] = ra
+        pa8 = np.asarray(p)
+        (ph, pw), (rh, rw) = pa8.shape[:2], ra.shape[:2]
+        h, w = max(ph, rh) + 2, max(pw, rw) + 2
+        r_alpha, p_alpha = np.zeros((h, w), np.int16), np.zeros((h, w), np.int16)
+        r_alpha[1:1 + rh, 1:1 + rw] = ra[..., 3]
+        r_solid = r_alpha > 0
         best = None
-        p_canvas = np.zeros((h, w, 4), np.float32)
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
-                p_canvas.fill(0)
                 y0, x0 = 1 - dy, 1 - dx
-                if y0 + pa.shape[0] > h or x0 + pa.shape[1] > w:
+                if y0 + ph > h or x0 + pw > w:
                     continue
-                p_canvas[y0:y0 + pa.shape[0], x0:x0 + pa.shape[1]] = pa
-                covered = (p_canvas[..., 3] > 0) | (r_canvas[..., 3] > 0)
-                count = int(covered.sum())
+                p_alpha.fill(0)
+                p_alpha[y0:y0 + ph, x0:x0 + pw] = pa8[..., 3]
+                count = int(np.count_nonzero((p_alpha > 0) | r_solid))
                 if count < 16:
                     continue
-                mismatch = float((np.abs(p_canvas[..., 3] - r_canvas[..., 3]) > 48)[covered].mean())
+                # A pixel that differs by more than 48 is covered by one of them.
+                mismatch = int(np.count_nonzero(np.abs(p_alpha - r_alpha) > 48)) / count
                 if mismatch > NEAR_ALPHA_MISMATCH:
                     continue
-                both = (p_canvas[..., 3] > 200) & (r_canvas[..., 3] > 200)
+                both = (p_alpha > 200) & (r_alpha > 200)
                 if both.sum() < 8:
                     continue
-                s, t_ = p_canvas[..., :3][both], r_canvas[..., :3][both]
+                ys, xs = np.nonzero(both)
+                s = pa8[ys - y0, xs - x0, :3].astype(np.float32)
+                t_ = ra[ys - 1, xs - 1, :3]
                 ident = np.abs(t_ - s)
                 if np.sqrt((ident ** 2).mean()) <= NEAR_RMS and np.percentile(ident, 99) <= NEAR_P99:
                     tint = (1.0, 1.0, 1.0)

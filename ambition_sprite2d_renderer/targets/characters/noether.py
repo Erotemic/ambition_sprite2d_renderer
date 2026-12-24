@@ -280,7 +280,7 @@ def render_portraits(out_dir: str | Path, **opts):
 
 
 #: Locomotion loops, published as tweened clips; every other clip steps
-#: (decision D3 of `docs/planning/engine/mary-o-part-realization.md`).
+#: (decision D3 of `docs/systems/rigged-sprites.md`).
 TWEENED_ROWS = tuple(name for name in ("walk", "run", "crouch_walk", "climb", "swim") if name in {r[0] for r in ROWS})
 
 

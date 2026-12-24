@@ -658,9 +658,10 @@ class ViewSolver:
             out[f"{fpre}_lift"] = (gy - ankle_h) - tgt[1]
             out[f"{fpre}_bend"] = bend
             out[f"{fpre}_pitch"] = pitch
-        out.update(self.depth_sorter.resolve(samples))
-        out.update(pose.face)
         extra = dict(pose.extra)
+        clear_face = extra.pop("clear_face", 0.) >= .5
+        out.update(self.depth_sorter.resolve(samples, clear_face=clear_face))
+        out.update(pose.face)
         for depth, side in SIDES:
             # A hand shape (``open_<side>``, 0 a fist, 1 open) shows the
             # hand's open alternate where the rig has one (``draw.hand_parts``).
