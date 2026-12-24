@@ -1064,68 +1064,6 @@ def assay_front(c, k):
 # ---------------------------------------------------------------------------
 
 
-def saloon_room(c, k):
-    """The saloon inside: the back bar, the balcony (y 352, x 240..688) on
-    posts, the stair landing (y 432, x 672..784), the stage (x 1008..1264,
-    top 464), and the chalk board (y 120)."""
-    x0, x1, top, g = 16, 1264, 32, 512
-    k.ground = g
-    wall = c.mask(box(x0, top, x1, g))
-    c.put(wall, (122, 70, 52))
-    stripe = ((c.x // 12) % 2).astype(np.float32)
-    c.put(wall * stripe * c.mask(box(x0, top, x1, 380)), (132, 78, 58))
-    planks(c, None, x0, 380, x1, g, PLANK_DARK, step=6.0, tag="wainscot")
-    c.put(c.mask(box(x0, 376, x1, 382)), TIMBER)
-    c.tone(wall * np.clip(1 - (c.y - top) / 60, 0, 1), -0.25)
-    # The chalk board of prices (the label is its words).
-    board = c.mask(box(110, 108, 770, 152))
-    c.put(board, (40, 46, 42))
-    c.put(c.mask(lambda p: (p.rect(106, 104, 774, 108), p.rect(106, 152, 774, 156))), TIMBER)
-    # The back bar: shelves of bottles under a mirror.
-    c.put(c.mask(box(780, 300, 1000, 420)), (70, 44, 30))
-    mirror = c.mask(box(800, 196, 980, 290))
-    k.glass(mirror, 0.3, 196, 290, "mirror")
-    c.put(c.mask(lambda p: (p.rect(794, 190, 986, 196), p.rect(794, 290, 986, 296), p.rect(794, 190, 800, 296), p.rect(980, 190, 986, 296))), (200, 160, 80))
-    rng = c.rand("bottles")
-    for shelf in (330, 372, 414):
-        c.put(c.mask(box(784, shelf, 996, shelf + 3)), PLANK_LIGHT)
-        for x in np.arange(792, 990, 11):
-            col = rng.choice([(70, 120, 70), (140, 90, 40), (180, 180, 170), (110, 40, 40), (90, 230, 220)])
-            h = rng.uniform(16, 26)
-            c.put(c.mask(lambda p: (p.rect(x, shelf - h, x + 6, shelf), p.rect(x + 2, shelf - h - 6, x + 4, shelf - h))), col, 0.95)
-    # The counter.
-    counter = c.mask(box(770, 440, 1000, g))
-    planks(c, None, 770, 440, 1000, g, (98, 60, 38), step=8.0, vertical=True, tag="counter")
-    c.put(c.mask(box(764, 434, 1006, 442)), (150, 104, 64))
-    c.put(c.mask(box(764, 434, 1006, 436)), (210, 170, 110))
-    c.put(c.mask(box(770, g - 8, 1000, g - 4)) * counter, (200, 160, 80))
-    # The balcony on posts, its rail; the stair landing.
-    for x in (248, 460, 680):
-        post(c, x, 352, g, 6)
-    k.balcony(240, 688, 352, PLANK, rail=TIMBER)
-    for x in (680, 776):
-        post(c, x, 432, g, 5)
-    deck_edge(c, 672, 784, 432, PLANK_LIGHT)
-    c.put(c.mask(lambda p: [p.rect(784 - i * 16, g - 16 - i * 16, 800 - i * 16, g - 12 - i * 16) for i in range(4)]), PLANK, 0.5)
-    # Put the curtains behind the stage.
-    c.put(c.mask(lambda p: p.poly([(1008, 200), (1060, 200), (1040, 464), (1008, 464)])), CLOTH_RED)
-    c.put(c.mask(lambda p: p.poly([(1264, 200), (1210, 200), (1232, 464), (1264, 464)])), CLOTH_RED)
-    c.put(c.mask(box(1004, 190, 1264, 206)), scale(CLOTH_RED, 0.7))
-    # Lamps hung from the ceiling, a slow fan.
-    for x in (180, 560, 900):
-        c.put(c.mask(lambda p: p.rect(x - 0.6, top, x + 0.6, 90)), PAL["iron"])
-        c.put(c.mask(lambda p: p.ellipse(x, 94, 6, 4)), GLOW)
-        c.light(c.mask(lambda p: p.ellipse(x, 100, 90, 70), blur=20), GLOW, 0.22)
-    c.put(c.mask(lambda p: (p.rect(659, top, 661, 70), p.ellipse(660, 72, 40, 3))), (60, 50, 44))
-    # A screen of departures by the door (a spaceport's saloon).
-    scr = c.mask(box(120, 200, 200, 250))
-    c.put(scr, (20, 30, 36))
-    c.put(c.mask(lambda p: [p.rect(128, y, 128 + w, y + 2) for y, w in zip(range(208, 246, 8), (50, 40, 58, 30, 46))]), NEON_TEAL, 0.8)
-    # Tables.
-    for x in (330, 560):
-        c.put(c.mask(lambda p: (p.ellipse(x, g - 34, 34, 5), p.rect(x - 3, g - 34, x + 3, g), p.rect(x - 16, g - 4, x + 16, g))), (88, 56, 36))
-
-
 def livery_room(c, k):
     """Draw the stalls, hayloft, and hay steps in Bell's Livery."""
     x0, x1, top, g = 16, 1104, 32, 512
@@ -1579,8 +1517,6 @@ PIECES: Dict[str, Piece] = {
     "frontier_water_tower": Piece((1040, 200, 1640, 640), water_tower),
     "frontier_livery_front": Piece((1600, 160, 2150, 608), livery_front),
     "frontier_assay_front": Piece((2140, 200, 2660, 608), assay_front),
-    # frontier_wet_whistle
-    "frontier_saloon_room": Piece((16, 32, 1264, 512), saloon_room),
     # frontier_livery
     "frontier_livery_room": Piece((16, 32, 1104, 512), livery_room),
     # frontier_refinery

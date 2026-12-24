@@ -11,7 +11,7 @@ from ambition_sprite2d_renderer.targets.props import noodle_kitchenware as props
 
 
 CATALOG_FILES = (
-    'game/ambition_content/assets/data/prop_sheets.ron',
+    'game/ambition_content/assets/data/prop_sheets/noodle.ron',
     'game/ambition_demo_mary_o/assets/data/prop_sheets.ron',
     'game/ambition_demo_sanic/assets/data/prop_sheets.ron',
 )
@@ -28,7 +28,7 @@ def test_kitchenware_registry():
         text = path.read_text()
         for name in props.ART:
             occurrences = text.count(f'"{name}"')
-            if path.name == 'prop_sheets.ron' and 'ambition_content' in str(path):
+            if path.name == 'noodle.ron':
                 assert occurrences == 1
             else:
                 assert occurrences in {0, 1}

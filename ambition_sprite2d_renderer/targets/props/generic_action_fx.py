@@ -361,8 +361,9 @@ def _impact(c: Effect, p: float, origin: Point, kind: str) -> None:
         return
     if kind == "hit_metal":
         # Bright short tungsten-white core, then hot metal fragments.
-        c.glow(origin, 20, CYAN, .30*flash)
-        c.glint(origin, 31*(1-.60*q), CYAN, flash, angle=-.36, aspect=.63)
+        c.glow(origin, 40, CYAN, .42*flash)
+        c.starburst(origin, 46*(.72+.28*q), (BLUE,CYAN,WHITE,WHITE), seed=64, rays=11,
+                    opened=smoothstep((p-.08)/.55), axis=0., reach=.70)
         for a in (-2.85,.31):
             c.arc(origin, 10+31*q, a, 1.05, 1.8*(1-.6*q), (173,205,224), .8*fade(p,.3), core=WHITE)
         sparks(c,origin,p+.04,seed=64,count=22,speed=122,angle=-.75,spread=2.6,
@@ -371,18 +372,19 @@ def _impact(c: Effect, p: float, origin: Point, kind: str) -> None:
                gravity=9,colors=(WHITE,CREAM,GOLD),length=19,size=1.1)
         return
     hard = kind == "hit_hard"
-    radius = (44 if hard else 26)*(.66+.34*q)
-    c.glow(origin, radius*.72, GOLD if hard else CREAM, .38*flash)
-    # Irregular widening crescents cross at the contact. Use fewer, broader
-    # blades for a soft hit; the hard hit has a strong diagonal axis.
-    for i, a in enumerate((-.55,2.59,1.10,4.03,5.0) if hard else (-.35,2.2,4.1)):
-        r = radius*(1 if i<2 else .64+.08*math.sin(i))
-        path = [origin,polar(origin,a-.22,r*.26),polar(origin,a-.12,r*.60),polar(origin,a+.16,r)]
-        width = (7.6 if hard else 6.1)*(1-.6*q)*(1 if i<2 else .76)
-        c.ribbon(path,[width*.80,width,width*.47,.05],ORANGE if hard else (230,142,88),flash,core=CREAM,core_ratio=.58)
-    c.glint(origin, radius*.50, GOLD if hard else CREAM, flash, angle=-.55, aspect=.50)
-    sparks(c,origin,p+.025,seed=17 if hard else 18,count=15 if hard else 7,
-           speed=111 if hard else 70,gravity=8,colors=(GOLD,CREAM,ORANGE),length=14 if hard else 7,size=1.5 if hard else 1.1)
+    # The game turns the mark along the launch, so the long axis is the blow's.
+    radius = (60 if hard else 43)*(.72+.28*_ease_out(min(1.,p*1.8)))
+    opened = smoothstep((p-.10)/.70)
+    colors = (ORANGE,GOLD,CREAM,WHITE) if hard else ((240,140,74),GOLD,CREAM,WHITE)
+    c.glow(origin, radius*.95, ORANGE if hard else GOLD, .50*flash)
+    c.starburst(origin, radius, colors, seed=17 if hard else 18, rays=13 if hard else 9,
+                opened=opened, axis=0., reach=.62 if hard else .48)
+    if p < .30:
+        c.glow(origin, radius*.42, WHITE, .95*(1-p/.30))
+    if hard:
+        c.pressure_wave(origin, 14+44*q, 3.4*(1-.7*q), GOLD, .75*fade(p,.14,.72))
+    sparks(c,origin,p+.025,seed=17 if hard else 18,count=17 if hard else 9,
+           speed=122 if hard else 86,gravity=8,colors=(GOLD,CREAM,ORANGE),length=19 if hard else 11,size=1.6 if hard else 1.3)
 
 
 def _dust(c: Effect, p: float, origin: Point, kind: str) -> None:

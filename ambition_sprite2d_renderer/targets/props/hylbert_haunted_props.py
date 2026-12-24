@@ -6,17 +6,18 @@ Each prop is its own target, with its feet on the lower edge of its frame:
   turning. Two strings of light cross it, the eigenvalues at the edges of the
   gap, each in its own standing wave. Over the hole an armillary turns round a
   level ring that does not tilt. ``idle`` 8 frames.
-- ``hylbert_wallpaper_panel``: the wall of the wing: damask of the hotel's
-  mark, lancet windows, carved panels below. Each quarter of it repeats, and
-  the openings of its windows are almost clear.
-- ``hylbert_room_door``: a guest room. The guest looks out through the
-  coloured glass. ``idle`` 8.
+- ``hylbert_wallpaper_panel``: the wall of the wing, a section of four bays:
+  pictures, a worn mirror, a tall window, a tapestry. The section repeats, and
+  the opening of its window is almost clear. Its height is the height of the
+  room, and its trim is sized to a door of 126 units.
+- ``hylbert_room_door``: the door of a guest room, cut from the same stone as
+  the trim of the wall.
 - ``hylbert_lift_gate``: the service lift's scissor gate, shut and chained,
-  with its floor dial and an OUT OF ORDER card. ``idle`` 8.
-- ``hylbert_treasury_seal``: the bars of the vault, the hoard behind them, and
-  a lock of light. The barrier that the Gram Reaper's fall takes away.
+  with its floor dial and an OUT OF ORDER card.
+- ``hylbert_treasury_seal``: the bars of the vault, and a lock of light. The barrier that the Gram Reaper's fall takes away.
   ``idle`` 8.
 
+A prop is an object: no living thing and no reward is painted in one.
 What does not move is a ``still`` layer, painted one time for all frames. No
 drop shadows.
 """
@@ -27,6 +28,7 @@ import math
 from typing import Dict
 
 import numpy as np
+from PIL import Image
 
 from ._district_props import Piece, targets
 from ._finish import bump, contour, curve, relief, rod, smooth, solid
@@ -34,14 +36,14 @@ from ._flame import GHOST, glow
 from ._town_kit import Canvas, box, mix, scale
 
 INK = (24, 14, 34)
-WINE = (104, 36, 56)
+WINE = (92, 36, 54)
 TUBE = (184, 136, 72)
 WEB = (206, 214, 222)
 CARD = (226, 212, 176)
 ROSE = (226, 92, 206)
 #: Five tones each, from the hollow to the glint (`_finish.relief`).
 BRASS = ((44, 26, 32), (104, 68, 44), (178, 128, 66), (228, 186, 106), (255, 240, 190))
-STONE = ((26, 16, 38), (58, 40, 76), (98, 74, 120), (150, 122, 170), (222, 200, 226))
+STONE = ((24, 15, 34), (46, 31, 58), (72, 51, 86), (104, 78, 116), (152, 122, 156))
 IRON = ((14, 12, 24), (38, 36, 54), (76, 74, 98), (130, 130, 156), (214, 220, 238))
 #: The wall stands behind everything, so its tones stay close together.
 WALL = ((22, 14, 32), (40, 27, 52), (60, 42, 74), (84, 62, 98), (120, 94, 128))
@@ -119,39 +121,6 @@ def motes(c, t, tag, n, x0, x1, foot, rise):
         c.put(c.mask(lambda p: p.ellipse(*at, r)), GHOST[2], 0.9 * math.sin(math.pi * life))
 
 
-def ghost_hand(c, x, foot, h, lean, amount, side=1):
-    """A long thin hand that reaches up, its fingers hooked. `side` puts the
-    thumb right (1) or left (-1)."""
-    up = math.radians(lean * 1.6)
-    wrist = (x + lean * 0.6, foot - h * 0.50)
-    def at(u, v):
-        """A point of the hand: `u` across the palm, `v` up from the wrist."""
-        u *= side
-        return (wrist[0] + h * (u * math.cos(up) + v * math.sin(up)), wrist[1] + h * (u * math.sin(up) - v * math.cos(up)))
-    fingers = [curve([at(*p) for p in pts], closed=False, n=5) for pts in (
-        ((-0.055, 0.13), (-0.105, 0.24), (-0.125, 0.33), (-0.095, 0.38)), ((-0.02, 0.15), (-0.045, 0.30), (-0.050, 0.42), (-0.015, 0.47)),
-        ((0.02, 0.15), (0.025, 0.31), (0.035, 0.43), (0.070, 0.47)), ((0.055, 0.12), (0.085, 0.25), (0.110, 0.34), (0.145, 0.36)),
-        ((0.05, 0.03), (0.120, 0.09), (0.165, 0.16), (0.170, 0.22)))]
-    palm = curve([(x - side * h * 0.10, foot), (x + lean * 0.3 - side * h * 0.05, foot - h * 0.3), at(-0.04, 0.0), at(-0.08, 0.09), at(-0.07, 0.17), at(0.0, 0.185),
-                  at(0.07, 0.155), at(0.08, 0.07), at(0.04, 0.0), (x + lean * 0.3 + side * h * 0.05, foot - h * 0.3), (x + side * h * 0.10, foot)], n=4)
-
-    def pen(grow):
-        def go(p):
-            p.poly(palm)
-            if grow:
-                p.line([*palm, palm[0]], grow * 2)
-            for f in fingers:  # thin toward the tip, with a knuckle
-                for i, q in enumerate(f):
-                    p.ellipse(*q, h * (0.031 - 0.017 * i / len(f)) + grow)
-        return go
-    fade = np.clip((foot - c.y) / (h * 0.6), 0.0, 1.0)
-    c.put(c.mask(pen(1.2), blur=2.0), GHOST[1], 0.55 * amount)
-    c.put(c.mask(pen(0.7)) * fade, (10, 50, 74), 0.8 * amount)
-    body = c.mask(pen(0.0))
-    c.put(body * fade, (60, 186, 184), 0.9 * amount)
-    c.put(body * np.clip((wrist[1] - c.y) / (h * 0.40), 0.0, 1.0), GHOST[2], amount)
-
-
 # --- the spectral gap ---------------------------------------------------------------
 
 #: The gap is this wide, and its lip is this far below the top of its frame.
@@ -214,11 +183,6 @@ def debris(c):
         tile = [(x + ca * u - sa * v, y + (sa * u + ca * v) * 0.6) for u, v in ((-7, -6), (6, -7), (7, 2), (3, 7), (-6, 6))]
         c.put(c.mask(lambda p, tile=tile: p.poly([(a, b + 2.6) for a, b in tile])), INK)
         solid(c, c.mask(lambda p, tile=tile: p.poly(tile)), tone, ink=INK, ink_width=0.7, light=0.3, shade=0.3, lip=0.8)
-    # A room key, with its fob.
-    ring = np.clip(c.mask(lambda p: p.ellipse(152, 122, 5)) - c.mask(lambda p: p.ellipse(152, 122, 2.6)), 0, 1)
-    key = np.maximum(ring, c.mask(lambda p: (p.rect(145, 121, 131, 123.2), p.rect(131, 122, 133, 127), p.rect(135, 122, 137, 126))))
-    contour(c, key, INK, 0.8)
-    relief(c, key, np.clip(c.soften(key, 0.6) * 2.2, 0, 2), BRASS)
 
 
 def string_of(t, y, half, n, swing, turn=0.0):
@@ -234,8 +198,6 @@ def spectral_gap(c, _k, t):
     beam = np.clip(1.0 - np.abs(c.x - x) / (5 + np.clip(c.y - level, 0, 200) * 0.24), 0, 1) * np.clip((c.y - level - 8) / 20, 0, 1) * np.clip((GAP_H - c.y) / 150, 0, 1)
     c.put(beam ** 1.3, GHOST[1], 0.34 + 0.05 * math.sin(math.tau * t))
     c.still("debris", debris)
-    for i, (hx, h) in enumerate(((60, 62), (124, 50), (198, 72))):
-        ghost_hand(c, hx, GAP_H, h + 4 * math.sin(math.tau * t + i * 2), 5 * math.sin(math.tau * t + i * 2.4), 0.75 + 0.2 * math.sin(math.tau * t + i), 1 if i % 2 else -1)
     for y, half, n, swing, tone, heart in ((LIP + 26, 104, 2, 6.5, ROSE, (255, 232, 252)), (LIP + 100, 107, 3, 6.0, GHOST[1], GHOST[2])):
         # The track of the string: where it was, and where it goes.
         tracks = [string_of(0, y, half, n, swing * k) for k in (1.0, 0.5, -0.5, -1.0)]
@@ -262,7 +224,7 @@ def gap_pins(c):
 
 def armillary(c, x, y, r, t):
     """Rings that turn about a level ring. The level ring holds still."""
-    glow(c, x, y, r * 1.9, GHOST[1], 0.42, t)
+    glow(c, x, y, y, GHOST[1], 0.5, t)
     near, far = [], []
     for k, (size, tilt) in enumerate(((1.0, 0.5), (0.82, -0.6), (0.64, 1.2))):
         # Half a turn brings a ring back to itself, so one loop is one half turn.
@@ -293,89 +255,227 @@ def armillary(c, x, y, r, t):
 
 # --- the wall -----------------------------------------------------------------------
 
-BAY = 96
+#: The wall is four bays of this width. A unit of it is 1.375 of the room's.
+BAY, WALL_H = 288, 512
+#: The top of the panelling, and of the skirting. A door's head is at 420.
+DADO, SKIRT = 468, 499
+PAPER = (66, 46, 82)
+FADED = (92, 66, 104)
 
 
-def wall_bay(c):
-    """One quarter of the wall. Its left and right edges are the middle of one
-    pilaster, and each field here is the same at both."""
-    c.paint(np.ones_like(c.x), c.ramp([(0, (36, 24, 50)), (210, (58, 40, 74)), (380, (44, 30, 56))]))
-    grime = c.noise("grime", 5, 16, 4)
-    grime = (grime + grime[:, ::-1]) / 2
-    # The damask: an ogee net, and the hotel's mark in each of its cells.
-    net = []
-    for row in range(8):
-        for col in (0, 1, 2):
-            x, y = 24 + col * 24, 22 + row * 44 + (col % 2) * 22
-            net += [curve([(x, y), (x + s * 11, y + 12), (x + s * 12, y + 22), (x + s * 11, y + 32), (x, y + 44)], closed=False) for s in (-1, 1)]
-            net.append(loop(x, y + 22, 7))
-            net.append(ellipse(x, y + 22, 1.2, 9))
-    c.put(c.mask(lambda p: [p.line(path, 1.0) for path in net]) * (c.y < 372) * (0.42 + 0.2 * grime), (104, 74, 116))
-    c.tone(grime - 0.5, 0.30)
-    # The window. The night outside is another layer of the room.
-    d = lancet(c, 18, 92, 78, 336)
-    moulding(c, d, ((0, 0), (1.5, 2.4), (3.5, 2.4), (4.5, 0.9), (6.5, 0.9), (8.5, 3.0), (10, 0)), WALL, ink=1.0)
-    glass = cover(c, d - 9.5)
-    bars = [[(48, 144), (48, 340)], [(20, 226), (76, 226)], [(20, 290), (76, 290)], ellipse(48, 134, 9.5, 9.5)]
-    bars += [curve([(27, 190), (29, 172), (37.5, 154), (37.5, 154), (46, 172), (48, 190)], closed=False), curve([(48, 190), (50, 172), (58.5, 154), (58.5, 154), (67, 172), (69, 190)], closed=False)]
-    frame = c.mask(lambda p: [p.line(b, 3.0) for b in bars])
-    clear = glass * (1.0 - frame)
-    relief(c, glass * frame, np.clip(c.soften(frame, 0.7) * 2.2, 0, 2), WALL)
+def area(c, x0, y0, x1, y1, draw, dx=0, dy=0):
+    """Paint one part of the wall on a canvas of its own size. The part is
+    drawn at these bounds and hung (dx, dy) from there."""
+    part = Canvas(c.tag, x1 - x0, y1 - y0, (float(x0), float(y0)), c.k / 2)
+    at = (slice(int((y0 + dy - c.o[1]) * c.k), int((y1 + dy - c.o[1]) * c.k)), slice(int((x0 + dx - c.o[0]) * c.k), int((x1 + dx - c.o[0]) * c.k)))
+    part.rgb[:], part.alpha[:] = c.rgb[at], c.alpha[at]
+    draw(part)
+    c.rgb[at], c.alpha[at] = part.rgb, part.alpha
+
+
+def band(c, y0, y1, profile, metal=WALL):
+    """A moulding that runs the length of the wall."""
+    m = cover(c, np.minimum(c.y - y0, y1 - c.y))
+    contour(c, m, INK, 0.8)
+    relief(c, m, np.interp(c.y, *zip(*profile)).astype(np.float32), metal)
+
+
+def wall_common(c):
+    """What each bay has: striped paper, the panelling, the trim, a pilaster
+    whose middle is the edge of the bay."""
+    c.paint(np.ones_like(c.x), c.ramp([(0, scale(PAPER, 0.62)), (300, PAPER), (DADO, scale(PAPER, 0.92))]))
+    c.tone(np.where(np.floor(c.x / 12) % 2 == 0, 1.0, -1.0), 0.035)
+    sprigs = []
+    for row in range(10):
+        for col in range(12):
+            x, y = 12 + col * 24, 46 + row * 44 + (col % 2) * 22
+            sprigs += [loop(x, y, 4.2, n=20), [(x, y - 9), (x, y + 9)]]
+    c.put(c.mask(lambda p: [p.line(path, 0.8) for path in sprigs]), FADED, 0.55)
+
+    def dado(d):
+        d.paint(np.ones_like(d.x), d.ramp([(DADO, (62, 40, 60)), (WALL_H, (36, 23, 42))]))
+        for k in range(4):
+            x = 14 + k * 66
+            moulding(d, inside(d, x, DADO + 9, x + 62, SKIRT - 3), ((0, 0), (1.2, 1.6), (2.4, 0.3), (4.4, 0.3), (6.4, 1.6)), WALL, ink=0.6)
+        band(d, DADO, DADO + 6, ((DADO, 0), (DADO + 1.5, 2.2), (DADO + 3.5, 2.2), (DADO + 6, 0)))
+        d.put(cover(d, 0.45 - np.abs(d.y - DADO - 0.9)), (178, 136, 120), 0.6)
+        band(d, SKIRT, WALL_H + 4, ((SKIRT, 0), (SKIRT + 2, 1.8), (SKIRT + 4, 0.8), (WALL_H + 4, 0.8)))
+    area(c, 0, DADO - 2, BAY, WALL_H, dado)
+    area(c, 0, 0, BAY, 40, lambda d: (band(d, -4, 34, ((-4, 4), (8, 4), (10, 1), (17, 1), (21, 4), (28, 4), (34, 0))),
+                                      [relief(d, t, np.clip(d.soften(t, 0.8) * 2.4, 0, 2), WALL) for t in [d.mask(lambda p: [p.rect(x + 2, 11, x + 8, 17) for x in range(0, BAY, 12)])]]))
+
+    def pilaster(side):
+        def go(d):
+            u = d.x if side == 0 else BAY - d.x
+            post = cover(d, 10.0 - u)
+            contour(d, post, INK, 0.8)
+            flute = 1.0 * np.clip(np.cos(u * math.tau / 5.0), 0, 1) * (u < 8) * (d.y > 74) * (d.y < DADO - 22)
+            relief(d, post, (np.interp(10.0 - u, [0, 1.4, 2.6], [0, 2.0, 2.0]) - flute).astype(np.float32), WALL)
+            for y0, y1, wide in ((34, 48, 15), (48, 66, 12.5), (DADO - 16, DADO + 7, 13), (SKIRT - 4, WALL_H + 6, 14)):
+                moulding(d, np.minimum(wide - u, np.minimum(d.y - y0, y1 - d.y)), ((0, 0), (2, 2.4), (4, 2.4), (5, 1.2)), WALL)
+        return go
+    area(c, 0, 30, 20, WALL_H, pilaster(0))
+    area(c, BAY - 20, 30, BAY, WALL_H, pilaster(1))
+
+
+def curtain(c, x, way):
+    """A heavy curtain, tied back: `way` is the side it is drawn to."""
+    def at(u, y):
+        return (x + way * u, y)
+    for pts in (((0, 138), (0, 138), (-34, 138), (-34, 138), (-27, 250), (-9, 356), (-9, 356), (6, 356), (6, 356), (5, 250)),
+                ((6, 356), (6, 356), (-9, 356), (-9, 356), (-18, 410), (-20, DADO - 1), (-20, DADO - 1), (7, DADO - 1), (7, DADO - 1), (9, 410))):
+        m = smooth(c, [at(*q) for q in pts])
+        solid(c, m, (98, 40, 72), ink=INK, light=0.08, shade=0.45, lip=0)
+        pull = np.clip((356 - c.y) / 218, 0, 1) if pts[0][1] < 300 else np.clip((c.y - 356) / 112, 0, 1) * 0.5
+        c.tone(m * np.sin((c.x - x) * way / (1.3 + 1.9 * pull) + 2.0 * pull), 0.30)
+    tie = c.mask(lambda p: p.poly([at(-10, 351), at(7, 354), at(7, 361), at(-10, 359)]))
+    solid(c, tie, (170, 122, 84), ink=INK, ink_width=0.6)
+    solid(c, c.mask(lambda p: p.poly([at(3, 360), at(8, 360), at(9, 374), at(2, 374)])), (150, 104, 76), ink=INK, ink_width=0.6)
+
+
+def wall_window(c):
+    x = 144
+    d = lancet(c, 86, 128, 202, 452)
+    c.put(np.clip(1 - np.abs(d) / 34, 0, 1) ** 2, (84, 120, 150), 0.20)
+    moulding(c, d, ((0, 0), (1.5, 2.4), (4, 2.4), (5, 0.9), (8, 0.9), (10, 3.0), (12, 0)), WALL, ink=1.0)
+    glass = cover(c, d - 11.5)
+    bars = [[(x, 214), (x, 460)], [(90, 330), (198, 330)], [(90, 396), (198, 396)], ellipse(x, 194, 17, 17)]
+    bars += [curve([(x0, 286), (x0 + 3, 262), (x0 + 23, 226), (x0 + 23, 226), (x0 + 43, 262), (x0 + 46, 286)], closed=False) for x0 in (98, 144)]
+    frame = c.mask(lambda p: [p.line(b, 4.0) for b in bars])
+    lead = c.mask(lambda p: [p.line([(u, 215), (u, 460)], 0.8) for u in (121, 167)] + [p.line([(90, v), (198, v)], 0.8) for v in (297, 363, 424)] + [p.line(loop(x, 194, 12), 1.8)])
+    clear = glass * (1.0 - frame) * (1.0 - lead)
+    c.put(glass, INK)
+    relief(c, glass * frame, np.clip(c.soften(frame, 0.9) * 2.4, 0, 2.2), WALL)
     c.alpha *= 1.0 - 0.9 * clear
-    c.put(clear, GHOST[1], 0.045)
-    c.put(c.mask(lambda p: p.line(loop(48, 134, 7), 1.3)) * glass, (150, 214, 220), 0.55)
-    # The night's light on the reveal of the stone.
-    c.light(np.clip(1 - np.abs(d - 9) / 3, 0, 1) * (c.x > 48) * (1 - clear), (90, 190, 210), 0.24)
-    sill = inside(c, 11, 334, 85, 345)
-    moulding(c, sill, ((0, 0), (2, 2.6), (4, 2.6), (5.5, 3.2)), WALL)
-    for x in (24, 72):
-        scroll = bump(c, x, 349, 4.4, 6.0, height=3.4)
-        relief(c, np.clip(scroll * 2, 0, 1), scroll, WALL)
-    # A torn curtain, pushed to one side.
-    cloth = c.mask(lambda p: p.poly([(20, 112), (40, 104), (38, 140), (33, 176), (35, 206), (30, 232), (29, 268), (25, 250), (22, 296), (18, 262), (17, 200)]))
-    c.paint(cloth, c.ramp([(104, (88, 40, 74)), (290, (50, 26, 60))]))
-    c.tone(cloth * np.sin((c.x + 4 * np.sin(c.y / 34.0)) * 1.25), 0.24)
-    rod(c, [(12, 108), (84, 108)], 2.4, (112, 80, 74), ink=INK)
-    for x in (12, 84):
-        knob = bump(c, x, 108, 3.6, height=3)
+    c.light(np.clip(1 - np.abs(d - 11) / 3, 0, 1) * (c.x > x) * (1 - clear), (100, 170, 200), 0.26)
+    moulding(c, inside(c, 78, 450, 210, 461), ((0, 0), (2, 2.6), (4, 2.6), (5.5, 3.2)), WALL)
+    curtain(c, 72, -1)
+    curtain(c, 216, 1)
+    # The pelmet, with a scalloped edge.
+    pelmet = c.mask(lambda p: p.poly([(38, 122), (250, 122), (250, 141)] + [(250 - k * 212 / 64, 141 + 9 * abs(math.sin(k * math.pi / 8))) for k in range(65)]))
+    solid(c, pelmet, (110, 44, 78), ink=INK, light=0.12, shade=0.4, lip=0)
+    c.tone(pelmet * np.sin(c.x * math.tau / 26.5), 0.16)
+    c.put(np.clip(pelmet - np.roll(pelmet, -int(2.0 * c.k), axis=0), 0, 1), (176, 128, 88), 0.8)
+    moulding(c, inside(c, 34, 114, 254, 124), ((0, 0), (1.6, 2.2), (3.4, 1.2), (5, 2.2)), BRASS)
+    c.tint(cover(c, inside(c, 34, 114, 254, 124)), scale(PAPER, 0.7), 0.45)
+
+
+def picture(c, x0, y0, x1, y1, paint, wire=True):
+    """A framed picture; `paint(c, m)` fills its canvas."""
+    if wire:
+        c.put(c.mask(lambda p: p.line([(x0 + 6, y0 + 2), ((x0 + x1) / 2, y0 - 12), (x1 - 6, y0 + 2)], 0.7)), scale(PAPER, 0.4))
+    d = inside(c, x0, y0, x1, y1)
+    m = cover(c, d)
+    contour(c, m, INK, 1.0)
+    relief(c, m, np.interp(d, [0, 1.6, 3.2, 4.4, 6.6], [0, 2.6, 2.6, 0.8, 1.4]).astype(np.float32), BRASS)
+    c.tint(m, scale(PAPER, 0.7), 0.35)
+    c.put(cover(c, d - 6.4), INK)
+    paint(c, cover(c, d - 7.2))
+
+
+def night_hill(x, y, r):
+    """The hotel on its hill, under a moon."""
+    def paint(c, m):
+        c.paint(m, c.ramp([(y - r, (44, 48, 84)), (y + r * 0.4, (112, 92, 128)), (y + r, (60, 48, 78))]))
+        c.put(m * c.mask(lambda p: p.ellipse(x + r * 0.45, y - r * 0.4, r * 0.2)), (214, 204, 200), 0.85)
+        c.put(m * smooth(c, [(x - r * 2, y + r * 1.3), (x - r * 1.6, y + r * 0.5), (x - r * 0.3, y + r * 0.12), (x + r * 1.0, y + r * 0.55), (x + r * 2, y + r * 1.3)]), (40, 32, 56))
+        c.put(m * c.mask(lambda p: (p.rect(x - r * 0.55, y - r * 0.2, x - r * 0.05, y + r * 0.25), p.poly([(x - r * 0.62, y - r * 0.2), (x - r * 0.3, y - r * 0.55), (x + r * 0.02, y - r * 0.2)]), p.rect(x - r * 0.05, y, x + r * 0.2, y + r * 0.3))), (40, 32, 56))
+        c.put(m * c.mask(lambda p: [p.rect(x - r * 0.42 + u * r * 0.2, y - r * 0.06, x - r * 0.35 + u * r * 0.2, y + r * 0.05) for u in (0, 1)]), (226, 178, 112), 0.8)
+    return paint
+
+
+def figure(x, y, r):
+    """An old plate of geometry: a circle, its axes and its infinity."""
+    def paint(c, m):
+        c.paint(m, c.ramp([(y - r, (164, 144, 134)), (y + r, (126, 106, 110))]))
+        lines = [ellipse(x, y, r * 0.62, r * 0.62), ellipse(x, y, r * 0.62, r * 0.24), [(x - r * 0.8, y), (x + r * 0.8, y)], [(x, y - r * 0.8), (x, y + r * 0.8)]]
+        c.put(m * c.mask(lambda p: [p.line(q, 0.8) for q in lines]), (74, 48, 70), 0.9)
+    return paint
+
+
+def wall_pictures(c):
+    picture(c, 92, 246, 196, 330, night_hill(144, 288, 38))
+    picture(c, 58, 382, 100, 436, figure(79, 409, 16))
+    picture(c, 116, 392, 166, 430, night_hill(141, 411, 16))
+    # One is gone: its nail, and the paper it kept from the light.
+    c.put(cover(c, inside(c, 186, 384, 228, 440)), mix(PAPER, (150, 104, 146), 0.30), 0.8)
+    c.put(c.mask(lambda p: p.ellipse(207, 379, 1.6)), (190, 160, 130))
+
+
+def wall_tapestry(c):
+    x, top, foot = 144, 172, 424
+    cloth = c.mask(lambda p: p.poly([(94, top), (194, top), (194, foot - 26), (x + 25, foot - 13), (x, foot), (x - 25, foot - 13), (94, foot - 26)]))
+    solid(c, cloth, (52, 66, 98), ink=INK, light=0.1, shade=0.42, lip=0)
+    hem = c.mask(lambda p: [p.line(q, 3.0) for q in ([(101, top), (101, foot - 34), (x, foot - 10), (187, foot - 34), (187, top)], [(101, top + 26), (187, top + 26)], [(101, foot - 66), (187, foot - 66)])])
+    c.put(hem * cloth, (160, 118, 92), 0.85)
+    c.put(c.mask(lambda p: [p.line(q, 2.0) for q in (ellipse(x, 278, 34, 34), ellipse(x, 278, 34, 13), ellipse(x, 278, 13, 34))]), (142, 106, 104), 0.7)
+    c.put(c.mask(lambda p: p.line(loop(x, 278, 22, 1.1), 5.0)), (198, 158, 112), 0.9)
+    c.put(c.mask(lambda p: [p.poly([(u, top + 6), (u + 6, top + 13), (u, top + 20), (u - 6, top + 13)]) for u in range(114, 180, 15)]), (142, 106, 104), 0.7)
+    c.tone(cloth * np.sin(c.x / 5.2 + 1.2 * np.sin(c.y / 60.0)), 0.13)
+    c.tone(cloth * np.sin(c.x * 3.6) * np.sin(c.y * 3.6), 0.06)
+    rod(c, [(84, top - 2), (204, top - 2)], 4.0, (138, 100, 74), ink=INK)
+    for u in (84, 204):
+        knob = bump(c, u, top - 2, 5, height=4)
+        contour(c, np.clip(knob * 2, 0, 1), INK, 0.7)
         relief(c, np.clip(knob * 2, 0, 1), knob, BRASS)
-        c.tint(np.clip(knob * 2, 0, 1), (60, 42, 74), 0.35)
-    # The panels below.
-    c.paint(cover(c, c.y - 372), c.ramp([(372, (54, 34, 56)), (GAP_H * 2 + 64, (30, 19, 38))]))
-    panel = inside(c, 17, 394, 79, 484)
-    moulding(c, panel, ((0, 0), (1.5, 2.2), (3.5, 2.2), (5, 0), (8, 0), (12, 2.4)), WALL)
-    medal = 1 - np.hypot((c.x - 48) / 18, (c.y - 439) / 27)
-    relief(c, cover(c, medal * 18), np.interp(medal, [0, 0.10, 0.2, 0.26], [0, 2.2, 0.4, 1.4]).astype(np.float32), WALL)
-    c.put(c.mask(lambda p: p.line(loop(48, 439, 11), 1.8)), (142, 106, 104), 0.8)
-    c.tone(cover(c, c.y - 384) * np.sin(c.noise("grain", 3, 40, 3) * 26) * (cover(c, panel - 4)), 0.10)
-    # The pilasters, the cornice, the rail and the skirting.
-    side = np.minimum(c.x, BAY - c.x)
-    post = cover(c, 9.0 - side)
-    contour(c, post, INK, 0.9)
-    flutes = np.interp(9.0 - side, [0, 1.2, 2.4], [0, 1.8, 1.8]) - 1.1 * np.clip(np.cos(side * math.tau / 4.4), 0, 1) * (side < 7) * (c.y > 58) * (c.y < 358)
-    relief(c, post, flutes.astype(np.float32), WALL)
-    for y0, y1, wide in ((28, 54, 13), (354, 368, 12)):
-        cap = np.minimum(wide - side, np.minimum(c.y - y0, y1 - c.y))
-        moulding(c, cap, ((0, 0), (2, 2.4), (4, 2.4), (5, 1.2)), WALL)
-    for y0, y1, profile in ((-4, 28, ((-4, 3), (6, 3), (8, 0.6), (14, 0.6), (18, 3.6), (24, 3.6), (28, 0))),
-                            (366, 384, ((366, 0), (368, 2.6), (373, 2.6), (375, 1.0), (380, 1.6), (384, 0))),
-                            (492, 516, ((492, 0), (495, 2.4), (499, 1.0), (516, 1.0)))):
-        m = cover(c, np.minimum(c.y - y0, y1 - c.y))
-        contour(c, m, INK, 0.9)
-        relief(c, m, np.interp(c.y, *zip(*profile)).astype(np.float32), WALL)
-    teeth = c.mask(lambda p: [p.rect(x + 1.5, 9, x + 6.5, 15) for x in range(0, BAY, 8)])
-    relief(c, teeth, np.clip(c.soften(teeth, 0.8) * 2.4, 0, 2), WALL)
-    # The rail's edge is the one bright line of the wall.
-    c.put(cover(c, 0.7 - np.abs(c.y - 368.4)), (190, 146, 118), 0.55)
-    c.tone(np.clip(1 - c.y / 120, 0, 1), -0.38)
-    c.tone(np.clip((c.y - 430) / 82, 0, 1), -0.30)
+    for u, v in ((x, foot), (94, foot - 26), (194, foot - 26)):
+        solid(c, c.mask(lambda p: p.poly([(u - 2.4, v), (u + 2.4, v), (u + 3.6, v + 13), (u - 3.6, v + 13)])), (150, 108, 84), ink=INK, ink_width=0.6)
+
+
+def wall_torn(c):
+    # Paper that came away from the wall, and the plaster behind it.
+    torn = [(212, 216), (221, 210), (229, 214), (243, 208), (247, 226), (243, 239), (250, 256), (243, 275), (246, 290), (237, 301), (222, 296), (216, 279), (219, 262), (210, 247), (214, 232)]
+    patch = c.mask(lambda p: p.poly(torn))
+    c.put(c.mask(lambda p: p.poly([(u + (u - 230) * 0.06, v + (v - 255) * 0.04) for u, v in torn])), (122, 96, 128), 0.8)
+    c.paint(patch, c.ramp([(208, (84, 68, 90)), (301, (72, 58, 80))]))
+    c.put(c.mask(lambda p: [p.line(q, 0.8) for q in ([(220, 216), (228, 236), (224, 250), (234, 268)], [(228, 236), (242, 244)])]) * patch, (44, 32, 52), 0.9)
+    flap = c.mask(lambda p: p.poly([(222, 296), (237, 301), (241, 316), (234, 324), (226, 316), (220, 304)]))
+    solid(c, flap, (128, 102, 132), ink=INK, ink_width=0.7, light=0.15, shade=0.35)
+
+
+def wall_mirror(c):
+    # The mirror: an oval, its silver gone at the edge, a crack across it.
+    e = (1 - np.hypot((c.x - 118) / 48, (c.y - 366) / 74)) * 56
+    m = cover(c, e)
+    leaf = np.maximum(np.maximum(bump(c, 118, 290, 17, 9, height=5), bump(c, 100, 297, 13, 5, 3.4, -0.45)), bump(c, 136, 297, 13, 5, 3.4, 0.45))
+    whole = np.maximum(m, np.clip(leaf * 2, 0, 1))
+    contour(c, whole, INK, 1.0)
+    relief(c, whole, np.maximum(np.interp(e, [0, 2, 5, 7, 9], [0, 3.2, 3.2, 1, 1.8]), leaf).astype(np.float32), BRASS)
+    c.tint(whole, scale(PAPER, 0.7), 0.35)
+    c.put(cover(c, e - 9), INK)
+    glass = cover(c, e - 10)
+    c.paint(glass, c.ramp([(300, (96, 104, 132)), (430, (56, 54, 84))]))
+    c.put(glass * (np.abs((c.x - 118) + (c.y - 366) * 0.6 + 14) < 7), (150, 160, 186), 0.28)
+    c.put(glass * (np.abs((c.x - 118) + (c.y - 366) * 0.6 - 4) < 2), (150, 160, 186), 0.28)
+    c.put(glass * np.clip(1 - (e - 10) / 9, 0, 1) ** 1.5, (46, 34, 52), 0.75)
+    crack = [[(86, 398), (106, 380), (112, 384), (130, 356), (150, 344)], [(112, 384), (116, 404), (126, 416)], [(130, 356), (128, 338)]]
+    c.put(c.mask(lambda p: [p.line(q, 0.9) for q in crack]) * glass, (196, 204, 222), 0.7)
 
 
 def wallpaper_panel(c, _k):
-    bay = Canvas(c.tag, BAY, 512, (0.0, 0.0), c.k / 2)
-    wall_bay(bay)
-    c.rgb[:] = np.tile(bay.rgb, (1, 4, 1))
-    c.alpha[:] = np.tile(bay.alpha, (1, 4))
+    common = Canvas("wall", BAY, WALL_H, (0.0, 0.0), c.k / 2)
+    wall_common(common)
+    # Each bay, and where its parts hang. A door can stand at the left of a
+    # bay, so only the window comes lower than a door's head there.
+    bays = (((wall_pictures, (52, 230, 236, 444), 0, -44),),
+            ((wall_torn, (200, 200, 260, 330), -166, -112), (wall_mirror, (60, 276, 176, 446), 56, -46)),
+            ((wall_window, (28, 104, 260, 470), 0, 0),),
+            ((wall_tapestry, (76, 160, 212, 444), 14, -34),))
+    for i, parts in enumerate(bays):
+        at = slice(int(i * BAY * c.k), int((i + 1) * BAY * c.k))
+        c.rgb[:, at], c.alpha[:, at] = common.rgb, common.alpha
+        bay = Canvas("wall", BAY, 2, (0.0, 0.0), c.k / 2)
+        bay.H, bay.rgb, bay.alpha = c.H, c.rgb[:, at], c.alpha[:, at]
+        for draw, bounds, dx, dy in parts:
+            area(bay, *bounds, draw, dx, dy)
+    # Damp and age, on a field that meets itself at the ends of the section.
+    rng = np.random.default_rng(11)
+    age = np.zeros((c.H, c.W), np.float32)
+    for rows, cols, weight in ((4, 9, 0.55), (9, 22, 0.30), (20, 46, 0.15)):
+        grid = np.tile((rng.random((rows, cols)) * 255).astype(np.uint8), (1, 3))
+        age += weight * np.asarray(Image.fromarray(grid).resize((c.W * 3 // 4, c.H // 4), Image.BICUBIC).crop((c.W // 4, 0, c.W // 2, c.H // 4)).resize((c.W, c.H), Image.BILINEAR), np.float32) / 255.0
+    down = np.interp(np.arange(c.H) / c.k, [0, 90, 260, 440, WALL_H], [0.52, 0.66, 0.92, 1.0, 0.80]).astype(np.float32)[:, None]
+    c.rgb *= ((0.80 + 0.36 * age) * down)[:, :, None]
 
 
 # --- the door -----------------------------------------------------------------------
@@ -397,6 +497,7 @@ def door_body(c):
     m = np.clip(crest * 1.6, 0, 1)
     contour(c, m, INK, 0.8)
     relief(c, m, crest, BRASS)
+    c.tint(m, STONE[1], 0.22)
     c.put(c.mask(lambda p: p.line(loop(48, 11, 9.5), 3.0)), INK)
     leaf = inside(c, 16, 23, 80, 172)
     wood = cover(c, leaf)
@@ -429,39 +530,14 @@ def door_leads(c):
     relief(c, np.clip(knob * 2, 0, 1), knob, BRASS)
 
 
-def room_door(c, _k, t):
-    turn = math.tau * t
-    flicker = 0.82 + 0.12 * math.sin(turn) + 0.06 * math.sin(3 * turn)
-    c.still("body", door_body)
+def room_door(c, _k):
+    door_body(c)
     glass = door_glass(c)
-    c.paint(glass, c.ramp([(36, (18, 96, 116)), (72, (66, 206, 196)), (100, (196, 255, 240))]), flicker)
-    c.put(glass * np.clip(1 - np.hypot(c.x - 48, c.y - 56) / 8, 0, 1) ** 0.4, (255, 120, 220), 0.9)
-    # The guest: a dark shape with bright eyes, and a hand on the glass.
-    gx, gy = 47 + 4.5 * math.sin(turn), 71 + 1.2 * math.sin(2 * turn)
-    shape = smooth(c, [(gx - 15, 104), (gx - 13, gy + 14), (gx - 9, gy + 7), (gx - 9, gy - 4), (gx, gy - 11), (gx + 9, gy - 4), (gx + 9, gy + 7), (gx + 13, gy + 14), (gx + 15, 104)])
-    c.put(shape * glass, (12, 40, 62), 0.86)
-    shut = 0.7 < t < 0.8
-    c.put(c.mask(lambda p: [p.ellipse(gx + s * 3.7, gy - 1, 1.9, 0.4 if shut else 2.5) for s in (-1, 1)]) * glass, (240, 255, 250))
-    if not shut:
-        c.put(c.mask(lambda p: p.ellipse(gx, gy + 5.5, 1.5, 2.2)) * glass, (96, 216, 206), 0.8)
-    hand = [(61, 90), (57.6, 86.5), (59.2, 83.2), (61.6, 82.6), (64, 84.4)]
-    c.put(c.mask(lambda p: [p.ellipse(61, 91, 2.8, 3.0)] + [p.line([(61, 91), f], 1.5) for f in hand[1:]]) * glass, (12, 40, 62), 0.92)
-    c.still("leads", door_leads)
-    c.light(np.clip(1 - np.abs(lancet(c, 28, 36, 68, 100) + 2) / 8, 0, 1) * (1 - glass) * c.alpha, GHOST[1], 0.20 * flicker)
-    # Its light comes under the door and through the keyhole.
-    neon(c, [[(17, 167.4), (79, 167.4)]], 1.7, flicker)
-    c.put(np.clip(1 - (168 - c.y) / 26, 0, 1) ** 2 * cover(c, inside(c, 16, 100, 80, 180)), GHOST[1], 0.42 * flicker)
-    neon(c, [[(73, 115.6), (73, 117.6)]], 1.0, flicker)
-    # DO NOT DISTURB, on the knob.
-    swing = 0.16 * math.sin(turn)
-    ca, sa = math.cos(swing), math.sin(swing)
-    def hang(pts):
-        return [(73 + u * ca - v * sa, 109 + u * sa + v * ca) for u, v in pts]
-    tag = np.clip(c.mask(lambda p: p.poly(hang([(-4.6, -1), (-3, -5.4), (3, -5.4), (4.6, -1), (4.6, 23), (-4.6, 23)]))) - c.mask(lambda p: p.ellipse(*hang([(0, -0.4)])[0], 3.0)), 0, 1)
-    solid(c, tag, CARD, ink=INK, ink_width=0.6, light=0.25, shade=0.2, lip=0)
-    c.put(c.mask(lambda p: p.poly(hang([(-2.8, 14), (-2.8, 8.4), (-1.6, 6.2), (0, 5.4), (1.6, 6.2), (2.8, 8.4), (2.8, 14), (1.4, 12.6), (0, 14), (-1.4, 12.6)]))), (150, 44, 62))
-    c.put(c.mask(lambda p: [p.ellipse(*q, 0.55) for q in hang([(-1.1, 9), (1.1, 9)])]), CARD)
-    c.put(c.mask(lambda p: [p.line(hang([(-2.8, v), (2.8, v)]), 0.7) for v in (17, 19.4)]), (150, 44, 62), 0.8)
+    c.paint(glass, c.ramp([(36, (30, 44, 74)), (76, (58, 104, 124)), (100, (112, 152, 150))]))
+    c.put(glass * (np.abs((c.x - 48) + (c.y - 70) * 0.7 + 6) < 3.4), (190, 220, 220), 0.22)
+    c.put(glass * cover(c, 7.5 - np.hypot(c.x - 48, c.y - 56)), (168, 78, 130), 0.85)
+    door_leads(c)
+    c.put(np.clip(1 - np.abs(c.y - 167) / 1.4, 0, 1) * cover(c, inside(c, 17, 100, 79, 180)), (150, 206, 196), 0.6)
 
 
 # --- the lift -----------------------------------------------------------------------
@@ -539,25 +615,17 @@ def lift_chain(c):
     moulding(c, lock, ((0, 0), (1.8, 2.4), (3.6, 2.4), (4.6, 1.4)), BRASS, ink=0.9)
 
 
-def lift_gate(c, _k, t):
-    turn = math.tau * t
-    c.still("shaft", lift_shaft)
-    # Something rides the dead lift: its eyes, and the light that comes up.
-    motes(c, t, "shaft", 9, 16, 80, 160, 70)
-    ey, shut = 62 + 2.0 * math.sin(turn), 0.5 < t < 0.6
-    c.put(c.mask(lambda p: [p.ellipse(48 + s * 9, ey, 3.4, 0.6 if shut else 4.2) for s in (-1, 1)], blur=1.5), GHOST[1], 0.8)
-    c.put(c.mask(lambda p: [p.ellipse(48 + s * 9, ey, 2.4, 0.4 if shut else 3.2) for s in (-1, 1)]), GHOST[2])
-    c.still("gate", lambda s: (scissors(s), lift_portal(s), lift_chain(s)))
-    # The hand of the dial shakes at the last floor.
-    a = math.radians(-30 + 5 * math.sin(2 * turn) + 3 * math.sin(3 * turn))
+def lift_gate(c, _k):
+    lift_shaft(c)
+    scissors(c)
+    lift_portal(c)
+    lift_chain(c)
+    a = math.radians(-32)
     c.put(c.mask(lambda p: p.line([(48, 30), (48 + 17 * math.cos(a), 30 + 17 * math.sin(a))], 2.0)), (150, 40, 58))
     c.put(c.mask(lambda p: p.ellipse(48, 30, 3.0)), INK)
-    pulse = 0.75 + 0.25 * math.sin(turn)
-    c.put(c.mask(lambda p: p.ellipse(48, 108, 6), blur=2.5), GHOST[1], 0.6 * pulse)
     c.put(c.mask(lambda p: (p.ellipse(48, 106.4, 2.6), p.poly([(47, 107), (49, 107), (50.2, 113.6), (45.8, 113.6)]))), INK)
-    c.put(c.mask(lambda p: (p.ellipse(48, 106.4, 1.6), p.poly([(47.4, 107), (48.6, 107), (49.3, 112.8), (46.7, 112.8)]))), GHOST[2], pulse)
-    # The card swings from one corner of the lock.
-    swing = 0.07 * math.sin(turn) - 0.05
+    # The card hangs a little crooked.
+    swing = -0.05
     ca, sa = math.cos(swing), math.sin(swing)
     def hang(pts):
         return [(48 + u * ca - v * sa, 119 + u * sa + v * ca) for u, v in pts]
@@ -574,32 +642,9 @@ def lift_gate(c, _k, t):
 # --- the treasury -------------------------------------------------------------------
 
 
-def hoard(c):
-    """The gold in the dark behind the bars."""
-    c.paint(cover(c, inside(c, -4, -4, 100, 172)), c.ramp([(0, (18, 11, 30)), (92, (34, 20, 44)), (168, (92, 50, 44))]))
-    glow(c, 48, 150, 62, (255, 176, 72), 0.36)
-    rng = c.rand("coins")
-    coins = []
-    for row in range(9):
-        y = 133 + row * 5
-        half = 8 + row * 7.5
-        coins += [(48 + u + rng.uniform(-2, 2), y + rng.uniform(-1.5, 1.5)) for u in np.arange(-half, half + 1, 7.0)]
-    for x, y in coins:
-        c.put(c.mask(lambda p: p.ellipse(x, y, 5.0, 3.4)), INK)
-        c.put(c.mask(lambda p: p.ellipse(x, y, 4.3, 2.7)), (150, 92, 44))
-        c.put(c.mask(lambda p: p.ellipse(x, y - 0.7, 4.0, 2.1)), scale((232, 178, 84), rng.uniform(0.82, 1.08)))
-        c.put(c.mask(lambda p: p.ellipse(x - 1, y - 1.2, 1.9, 0.8)), (255, 238, 178), 0.8)
-    # A crown on the top of it, and gems in it.
-    crown = c.mask(lambda p: p.poly([(36, 144), (33.5, 128), (41, 135), (48, 124), (55, 135), (62.5, 128), (60, 144)]))
-    contour(c, crown, INK, 0.9)
-    relief(c, crown, np.clip(c.soften(crown, 1.0) * 2.6, 0, 2.4), BRASS)
-    c.put(c.mask(lambda p: [p.ellipse(x, y, 2.4) for x, y in ((33.5, 127), (48, 123), (62.5, 127))]), INK)
-    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.7) for x, y in ((33.5, 127), (48, 123), (62.5, 127))]), (255, 226, 150))
-    for x, y, tone in ((48, 138.5, ROSE), (40.5, 139.5, GHOST[1]), (55.5, 139.5, GHOST[1]), (20, 153, ROSE), (74, 147, GHOST[1]), (70, 163, (150, 90, 230))):
-        gem = [(x, y - 3.2), (x + 2.9, y), (x, y + 3.2), (x - 2.9, y)]
-        c.put(c.mask(lambda p: p.poly([(x + (u - x) * 1.35, y + (v - y) * 1.35) for u, v in gem])), INK)
-        c.put(c.mask(lambda p: p.poly(gem)), tone)
-        c.put(c.mask(lambda p: p.poly([gem[0], gem[3], (x, y)])), (255, 250, 255), 0.6)
+def vault_dark(c):
+    """The dark behind the bars. It does not show what the vault holds."""
+    c.paint(cover(c, inside(c, -4, -4, 100, 172)), c.ramp([(0, (18, 11, 30)), (84, (26, 18, 44)), (168, (12, 8, 22))]))
 
 
 def bars(c):
@@ -624,8 +669,7 @@ def bars(c):
 def treasury_seal(c, _k, t):
     x, y, turn = 48, 84, math.tau * t
     pulse = 0.85 + 0.15 * math.sin(turn)
-    c.still("hoard", hoard)
-    stars(c, [(30, 146, 7, 0.1), (62, 127, 8, 0.45), (58, 150, 6, 0.75), (78, 156, 7, 0.3), (18, 160, 6, 0.6)], t, (255, 246, 206))
+    c.still("dark", vault_dark)
     c.still("bars", bars)
     # Bolts of light from the corners hold the lock.
     bolts = []
@@ -655,13 +699,64 @@ def treasury_seal(c, _k, t):
     motes(c, t, "seal", 8, 14, 82, 130, 60)
 
 
+# --- the lens of the crystals ---------------------------------------------------------
+
+
+def cut(x, y, w, h):
+    """The six sides of the wing's crystals (`_basis_crystal.py`)."""
+    return [(x + w * u, y + h * v) for u, v in ((0, -1), (.83, -.42), (1, .2), (0, 1), (-1, .2), (-.83, -.42))]
+
+
+def lens_socket(c):
+    """An iron ring with four claws round a dark glass. A crystal's shape is
+    cut in the glass, so a player knows what it waits for."""
+    x = y = 32
+    r = np.hypot(c.x - x, c.y - y)
+    for k in range(4):
+        a = math.tau * (k + 0.5) / 4
+        claw = [(x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a)) for u, v in ((30.5, 0), (24, 5.4), (15, 0), (24, -5.4))]
+        m = c.mask(lambda p, claw=claw: p.poly(claw))
+        contour(c, m, INK, 1.1)
+        solid(c, m, IRON[3], light=0.4, shade=0.3, lip=0.8, foot=0.8)
+    glass = c.mask(lambda p: p.ellipse(x, y, 20))
+    c.paint(glass, c.ramp([(10, (44, 34, 68)), (34, (22, 15, 38)), (54, (34, 26, 56))]))
+    ring = np.minimum(r - 18.5, 26 - r)
+    moulding(c, ring, ((0, 0), (1.4, 2.4), (2.6, 1.6), (3.8, 3.0)), IRON, ink=1.0)
+    c.put(c.mask(lambda p: p.poly(cut(x, y, 9.4, 14.6))), (12, 7, 24))
+    c.put(c.mask(lambda p: p.line(cut(x, y, 9.4, 14.6) + cut(x, y, 9.4, 14.6)[:1], 0.9)), (112, 100, 158))
+    c.put(c.mask(lambda p: p.line(ellipse(x, y, 16, 16, math.pi * 1.08, math.pi * 1.42, n=14), 1.3)), (150, 140, 196), 0.7)
+
+
+def basis_lens(c, _k):
+    lens_socket(c)
+
+
+def basis_lens_lit(c, _k, t):
+    x = y = 32
+    pulse = 0.85 + 0.15 * math.sin(math.tau * t)
+    c.still("socket", lens_socket)
+    c.put(c.mask(lambda p: p.ellipse(x, y, 18), blur=2.5), GHOST[1], 0.55 * pulse)
+    stone = cut(x, y, 9.4, 14.6)
+    core = [(x + (px - x) * .46, y + (py - y) * .46) for px, py in stone]
+    for i, tone in enumerate(((150, 214, 250), (96, 158, 224), (62, 104, 178), (96, 158, 224), (150, 214, 250), (214, 242, 255))):
+        j = (i + 1) % 6
+        c.put(c.mask(lambda p, i=i, j=j: p.poly([stone[i], stone[j], core[j], core[i]])), tone)
+    c.put(c.mask(lambda p: p.poly(core)), (244, 252, 255))
+    neon(c, [stone + stone[:1], ellipse(x, y, 18, 18, n=40)], 0.9, pulse)
+    # One glint goes round the ring in a loop.
+    a = math.tau * t
+    stars(c, [(x + 22 * math.cos(a), y + 22 * math.sin(a), 6, 0.25 - t)], t)
+
+
 _HOTEL = ("scenery", "hylberts_hotel", "math")
 PIECES: Dict[str, Piece] = {
     "hylbert_spectral_gap": Piece((0, 0, GAP_W, GAP_H), spectral_gap, px=2.5, traits=_HOTEL, frames=8, frame_ms=120),
-    "hylbert_wallpaper_panel": Piece((0, 0, BAY * 4, 512), wallpaper_panel, px=2, traits=_HOTEL),
-    "hylbert_room_door": Piece((0, 0, 96, 168), room_door, px=2.5, traits=_HOTEL, frames=8, frame_ms=150),
-    "hylbert_lift_gate": Piece((0, 0, 96, 168), lift_gate, px=2.5, traits=_HOTEL, frames=8, frame_ms=140),
+    "hylbert_wallpaper_panel": Piece((0, 0, BAY * 4, WALL_H), wallpaper_panel, px=2, traits=_HOTEL),
+    "hylbert_room_door": Piece((0, 0, 96, 168), room_door, px=2.5, traits=_HOTEL),
+    "hylbert_lift_gate": Piece((0, 0, 96, 168), lift_gate, px=2.5, traits=_HOTEL),
     "hylbert_treasury_seal": Piece((0, 0, 96, 168), treasury_seal, px=2.5, traits=_HOTEL, frames=8, frame_ms=120),
+    "hylbert_basis_lens": Piece((0, 0, 64, 64), basis_lens, px=2.5, traits=_HOTEL),
+    "hylbert_basis_lens_lit": Piece((0, 0, 64, 64), basis_lens_lit, px=2.5, traits=_HOTEL, frames=8, frame_ms=120),
 }
 PAL: dict = {}
 TARGETS = targets(PIECES, PAL)

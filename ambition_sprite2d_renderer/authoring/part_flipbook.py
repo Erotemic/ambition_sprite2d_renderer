@@ -1601,7 +1601,9 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
         any alpha: its stroke may be clear, its fill translucent. Given the
         canvas ``before`` it, the pixels it changed are cut out of every shape
         and are the new shape, as they now are."""
-        if id(image) in raster_inputs:
+        # What is painted on a piece's canvas is cut out as one raster, and
+        # recorded where that raster is placed.
+        if id(image) in raster_inputs or getattr(image, "is_piece_canvas", False):
             return
         ops = record._list(image)
         core_draw.SHAPE_RECORDER = None
@@ -1825,7 +1827,7 @@ def _snapped_blit(
 
 #: The rows a character's flipbook tweens when its target does not say:
 #: locomotion loops (decision D3 of the game's
-#: `docs/planning/engine/mary-o-part-realization.md`). Every other clip steps.
+#: `docs/systems/rigged-sprites.md`). Every other clip steps.
 LOCOMOTION_LOOPS = ("walk", "run", "crouch_walk", "climb", "swim")
 
 
@@ -3361,6 +3363,8 @@ NEAR_RMS = 10.0
 NEAR_P99 = 32.0
 #: A tint brighter than this is not a tint: the source is the brighter twin.
 NEAR_MAX_TINT = 1.02
+#: Pixels that are looked at before a large pair is compared whole.
+NEAR_SAMPLE = 2048
 
 #: target -> track names whose parts are never drawn from a near twin: the
 #: author's way to keep two parts apart that the tolerance would join (a left
@@ -3466,32 +3470,69 @@ def _near_sources(flipbook: "PartFlipbook", distinct=frozenset()) -> Dict[int, t
     found: Dict[int, tuple] = {}
 
     def compare(src: int, op, ra):
-        """(dx, dy, tint, score) of the best alignment, or None."""
+        """(dx, dy, tint, score) of the best alignment, or None.
+
+        Alpha decides nearly every alignment, so it is compared alone, in
+        bytes. The colours are laid out only for an alignment that passes."""
         p = crops[src] if op is None else crops[src].transpose(op)
-        pa = np.asarray(p, dtype=np.float32)
-        h, w = max(pa.shape[0], ra.shape[0]) + 2, max(pa.shape[1], ra.shape[1]) + 2
-        r_canvas = np.zeros((h, w, 4), np.float32)
-        r_canvas[1:1 + ra.shape[0], 1:1 + ra.shape[1]] = ra
+        pa8 = np.asarray(p)
+        (ph, pw), (rh, rw) = pa8.shape[:2], ra.shape[:2]
+        h, w = max(ph, rh) + 2, max(pw, rw) + 2
+        r_alpha, p_alpha = np.zeros((h, w), np.int16), np.zeros((h, w), np.int16)
+        r_alpha[1:1 + rh, 1:1 + rw] = ra[..., 3]
+        r_solid = r_alpha > 0
+        # A few pixels show that most alignments are hopeless. A match has at
+        # most `NEAR_ALPHA_MISMATCH` of its pixels wrong, and a colour error of
+        # `NEAR_RMS`; one refused here is over six deviations past them.
+        sampled = h * w > 4 * NEAR_SAMPLE
+        if sampled:
+            spots = np.random.default_rng(h * 65536 + w).integers(0, h * w, NEAR_SAMPLE)
+            ys_s, xs_s = np.divmod(spots, w)
+            r_near = r_alpha[ys_s, xs_s]
+            p_padded = np.zeros((h + 2, w + 2, 4), np.uint8)
+            p_padded[2:2 + ph, 2:2 + pw] = pa8
+
+        def hopeless(dy, dx):
+            near = p_padded[ys_s + 1 + dy, xs_s + 1 + dx]
+            alpha = near[:, 3].astype(np.int16)
+            count = int(np.count_nonzero((alpha > 0) | (r_near > 0)))
+            likely = NEAR_ALPHA_MISMATCH * count
+            if np.count_nonzero(np.abs(alpha - r_near) > 48) > likely + 6.0 * likely ** 0.5 + 6.0:
+                return True
+            both = (alpha > 200) & (r_near > 200)
+            n = int(both.sum())
+            if n < 256:
+                return False
+            s = near[both, :3].astype(np.float32)
+            t_ = ra[ys_s[both] - 1, xs_s[both] - 1, :3]
+            # The tint that fits these pixels best errs least on them.
+            k = (s * t_).sum(0) / np.maximum((s * s).sum(0), 1e-6)
+            square = float(((t_ - s * k) ** 2).mean())
+            return square > NEAR_RMS ** 2 + 6.0 * (NEAR_RMS ** 2 * 255.0 ** 2 / n) ** 0.5
+
         best = None
-        p_canvas = np.zeros((h, w, 4), np.float32)
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
-                p_canvas.fill(0)
                 y0, x0 = 1 - dy, 1 - dx
-                if y0 + pa.shape[0] > h or x0 + pa.shape[1] > w:
+                if y0 + ph > h or x0 + pw > w:
                     continue
-                p_canvas[y0:y0 + pa.shape[0], x0:x0 + pa.shape[1]] = pa
-                covered = (p_canvas[..., 3] > 0) | (r_canvas[..., 3] > 0)
-                count = int(covered.sum())
+                if sampled and hopeless(dy, dx):
+                    continue
+                p_alpha.fill(0)
+                p_alpha[y0:y0 + ph, x0:x0 + pw] = pa8[..., 3]
+                count = int(np.count_nonzero((p_alpha > 0) | r_solid))
                 if count < 16:
                     continue
-                mismatch = float((np.abs(p_canvas[..., 3] - r_canvas[..., 3]) > 48)[covered].mean())
+                # A pixel that differs by more than 48 is covered by one of them.
+                mismatch = int(np.count_nonzero(np.abs(p_alpha - r_alpha) > 48)) / count
                 if mismatch > NEAR_ALPHA_MISMATCH:
                     continue
-                both = (p_canvas[..., 3] > 200) & (r_canvas[..., 3] > 200)
+                both = (p_alpha > 200) & (r_alpha > 200)
                 if both.sum() < 8:
                     continue
-                s, t_ = p_canvas[..., :3][both], r_canvas[..., :3][both]
+                ys, xs = np.nonzero(both)
+                s = pa8[ys - y0, xs - x0, :3].astype(np.float32)
+                t_ = ra[ys - 1, xs - 1, :3]
                 ident = np.abs(t_ - s)
                 if np.sqrt((ident ** 2).mean()) <= NEAR_RMS and np.percentile(ident, 99) <= NEAR_P99:
                     tint = (1.0, 1.0, 1.0)

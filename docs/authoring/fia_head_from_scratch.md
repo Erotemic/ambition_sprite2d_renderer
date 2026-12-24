@@ -20,7 +20,7 @@ previews optionally use CairoSVG. The front and three-quarter neutral contours a
 approved review; the profile has separately authored brow, nasal root, tip,
 cheek, lip and chin contours. Nested brow and mouth groups expose independently paintable
 features without redrawing the neutral face. The touched form turns one lock
-white (`FORELOCK`). It is rooted under the front of the wrap and sweeps back
+white (`FORELOCK`). It is one lock of her fringe (`FRINGE`), rooted under the front of the wrap, and it sweeps back
 across her brow, so it is seen from both sides.
 
 The ponytail is made in code from a few unequal locks (`MANE`). A `Lock` has a

@@ -66,7 +66,7 @@ from PIL import Image
 
 SPRITE_RENDERER_ROOT = Path(__file__).resolve().parents[1]
 
-from ambition_sprite2d_renderer.image_io import configure_generated_image_reads
+from ambition_sprite2d_renderer.image_io import configure_generated_image_reads, holds_channels, save_channels, settle_edge_colours
 configure_generated_image_reads()
 
 from ambition_sprite2d_renderer.authoring.packer import FrameInput, pack_frames  # noqa: E402
@@ -816,10 +816,14 @@ def resize_png(
     with Image.open(src) as image:
         width = max(min_px, round(image.width * scale))
         height = max(min_px, round(image.height * scale))
-        resized = image.resize((width, height), resampling)
         dst.parent.mkdir(parents=True, exist_ok=True)
         break_symlink_before_write(dst)
-        resized.save(dst)
+        if holds_channels(image):
+            # A resize of RGBA weights each colour by the alpha.
+            bands = [band.resize((width, height), resampling) for band in image.split()]
+            save_channels(Image.merge(image.mode, bands), dst)
+        else:
+            settle_edge_colours(image.resize((width, height), resampling)).save(dst)
 
 
 def break_symlink_before_write(path: Path) -> None:
@@ -1387,7 +1391,7 @@ def build_portrait_variant(ron_src: Path, png_src: Path, ron_dst: Path, variant:
     for row in range(rows):
         for col in range(cols):
             cell = source.crop((col * fw, row * fh, (col + 1) * fw, (row + 1) * fh))
-            out.paste(cell.resize((nfw, nfh), resampling), (col * nfw, row * nfh))
+            out.paste(settle_edge_colours(cell.resize((nfw, nfh), resampling)), (col * nfw, row * nfh))
     for _, clip in root.get("clips").entries:
         for frame in clip.get("frames").items:
             x, y, w, h = (int(frame.get(key).raw) for key in "xywh")

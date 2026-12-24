@@ -392,7 +392,7 @@ fallback, and the `sprites_0_5x` bake) or wire the script into
   the Rust loaders; tier names agree; regen's tier-coverage postcondition
   mirrors the Rust test. (Note `sprites/entities/*.png` are `include_bytes!`
   — regen must precede first build on a fresh clone.)
-- **Sprite-renderer refactor plan** (docs/planning/engine/sprite-renderer.md):
+- **Sprite-renderer refactor plan** (docs/tools/generated-visual-tools.md):
   pillars 1–3 (reorg / minimal-dep core / plural authoring) are genuinely
   done; pillar 4 (melee) is open and blocked on a spec (see §2.11).
 - **CLI wiring**: every subcommand has a handler, exit codes propagate,

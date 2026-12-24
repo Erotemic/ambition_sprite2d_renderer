@@ -145,7 +145,7 @@ help select previews for review.
 ## From a character to its lineage (`characters.py`)
 
 A character has three names: a lineage (here), a renderer target, and a
-catalog id (a row of a game's `character_catalog.ron`, or `boss:<key>` of
+catalog id (a row of a game's cast, or `boss:<key>` of
 `boss_art_keys.ron`). A lineage claims the targets in its `ids` and in the
 `id` of each era. A catalog row names its sheet; the sheet's provenance record
 names its target; a row with `form_of` is a look of another row and finds that

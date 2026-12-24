@@ -7,7 +7,10 @@ liquid, or random state is used. Each looping row is periodic in its phase.
 """
 from __future__ import annotations
 
+from functools import lru_cache
 import math
+
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from ...authoring import rigdoc
 from ...core.measure import visible_bbox
@@ -28,36 +31,45 @@ def _arc(a,b,c,d,n=24):
                   for k in range(2)) for t in (j/n for j in range(n+1))]
 
 
-def field(body, phase, level, *, amount=1., mirrored=False, surge=0.):
-    """Return back glow and front fragments at this phase.
+#: The field is painted once for each step of its clock, its size and its
+#: strength, and every frame that shows that step uses the same picture.
+PHASES = 8
+#: A body at least this tall (pixels) gets the field of this height: standing,
+#: crouching, and lying or curled up.
+HEIGHTS = ((205, 240.), (160, 195.), (0, 130.))
+HALF_WIDTH = 56.
+#: Half the width of the soft light behind her body.
+BODY_LIGHT = 40
+#: From the middle of the painted field to its left and right edges, and from
+#: the ground to its bottom edge.
+REACH, BELOW = 136, 14
 
-    The frame bounds are deliberate safety limits, not clipping planes for
-    the artwork. Near an edge the particle's own travel range is shortened.
-    """
-    w,h=body.size
-    box=visible_bbox(body)
-    empty=lambda:Image.new('RGBA',body.size)
-    if box is None or amount <= .001 or level <= 0:
-        return empty(),empty()
-    x0,y0,x1,y1=box
-    cx=(x0+x1)*.5
-    ground=min(h-10.,y1-3.)
-    H=max(110., min(245.,y1-y0))
-    top=max(12.,y0-(25. if level<1.2 else 55.)-22.*surge)
-    half=max(27.,min(59.,(x1-x0)*.5))
+
+@lru_cache(maxsize=256)
+def drift(phase, level, H, amount, surge, mirrored):
+    """The part of the field that floats around her: a glow with the blades,
+    shears and far fragments, and the near fragments. The glow has a soft light
+    behind her body and not her outline: the game moves her limbs between two
+    frames but holds this picture, so an outline would trail behind them. The ground is ``BELOW``
+    pixels above the bottom edge, and her middle is at ``REACH``."""
+    w=2*REACH
+    rise=(25. if level<1.2 else 55.)+22.*surge
+    h=round(H+rise)+24+BELOW
+    size=(w,h)
+    cx=REACH if not mirrored else w-1-REACH
+    ground=h-BELOW
+    top=ground-H-rise
+    half=HALF_WIDTH
     K=2
     back=Image.new('RGBA',(w*K,h*K));front=Image.new('RGBA',back.size)
     bd=ImageDraw.Draw(back);fd=ImageDraw.Draw(front)
     def point(x,y):
         return (round((w-1-x if mirrored else x)*K),round(y*K))
-    # Generate in the unreflected coordinate system so the aura follows the
-    # mirrored body, rather than reflecting it about the wrong origin.
-    if mirrored:cx=w-1-cx
     def color(v,a):return (v,v,v,round(max(0,min(255,a*amount))))
     def poly(draw,pts,v,a):draw.polygon([point(*p) for p in pts],fill=color(v,a))
     def line(draw,pts,v,a,width=1.):
         draw.line([point(*p) for p in pts],fill=color(v,a),width=max(1,round(K*width)),joint='curve')
-    def bound(x):return min(w-12.,max(12.,x))
+    def bound(x):return min(w-6.,max(6.,x))
     # Swept, asymmetrical energy blades. Broad luminous interiors and
     # intermittent dark fissures are more legible than a bundle of lines.
     # Geometry is sampled at the same phase across all facing views.
@@ -131,52 +143,80 @@ def field(body, phase, level, *, amount=1., mirrored=False, surge=0.):
     if level>1.2:
         theta=math.tau*phase
         for r in range(2):
-            ry=max(12.,top+12+r*15+2.5*math.sin(theta+r))
-            rx=min(half+25-r*12,w/2-abs(cx-w/2)-14)
+            ry=top+12+r*15+2.5*math.sin(theta+r)
+            rx=half+25-r*12
             for draw,start,end in ((bd,math.pi,math.tau),(fd,0,math.pi)):
                 pts=[(cx+rx*math.cos(a),ry+(8+r*2)*math.sin(a)+(4 if r==0 else -4)*math.cos(a))
                      for a in (start+(end-start)*j/40 for j in range(41))]
                 line(draw,pts,255,205,2.0)
                 line(draw,[(x,y+1.4) for x,y in pts],5,230,1.)
         for r in range(2):
-            rx=min(half+20+r*12,w/2-abs(cx-w/2)-14)
+            rx=half+20+r*12
             ry=ground-4-r*7
             for draw,start,end in ((bd,math.pi,math.tau),(fd,0,math.pi)):
                 pts=[(cx+rx*math.cos(a),ry+4.8*math.sin(a))
                      for a in (start+(end-start)*j/40 for j in range(41))]
                 line(draw,pts,255,170,1.4)
-    back=back.resize(body.size,Image.Resampling.LANCZOS)
-    front=front.resize(body.size,Image.Resampling.LANCZOS)
-    # White bloom behind the crisp field, plus a thin contour halo following
-    # the whole character. Preserve the shape on pale as well as dark maps.
-    halo=ImageChops.subtract(body.getchannel('A').filter(ImageFilter.MaxFilter(5)),body.getchannel('A'))
+    back=back.resize(size,Image.Resampling.LANCZOS)
+    front=front.resize(size,Image.Resampling.LANCZOS)
+    # White bloom behind the crisp field, on pale as well as dark maps.
     blur=ImageChops.lighter(back.getchannel('A'),front.getchannel('A')).filter(ImageFilter.GaussianBlur(4.0+level))
-    blur=ImageChops.lighter(blur,halo.filter(ImageFilter.GaussianBlur(2.4)))
-    light=Image.new('RGBA',body.size,(255,255,255,0))
-    light.putalpha(blur.point(lambda v:round(v*(.43 if level<1.2 else .65)*min(1.,amount))))
+    halo=Image.new('L',size,0)
+    middle=REACH if not mirrored else w-1-REACH
+    ImageDraw.Draw(halo).ellipse((middle-BODY_LIGHT,ground-.98*H,middle+BODY_LIGHT,ground-.04*H),fill=150)
+    blur=ImageChops.add(blur,halo.filter(ImageFilter.GaussianBlur(15)))
+    light=Image.new('RGBA',size,(255,255,255,0))
+    light.putalpha(blur.point(lambda v:round(v*glow_strength(level,amount))))
     light.alpha_composite(back)
-    # Keep the glowing eye/face and all authored limb art fully readable.
-    # Only particles clear of the body may render in front.
-    front.putalpha(ImageChops.multiply(front.getchannel('A'),ImageChops.invert(body.getchannel('A').filter(ImageFilter.MaxFilter(5)))))
-    # Reserve a small transparent frame margin even in extreme air poses.
-    # This crops the *effect* only, not the rigged character or its bones.
-    m=Image.new('L',body.size);ImageDraw.Draw(m).rectangle((4,4,w-5,h-5),fill=255)
-    for im in (light,front):im.putalpha(ImageChops.multiply(im.getchannel('A'),m))
     return light,front
+
+
+def glow_strength(level, amount):
+    return (.43 if level<1.2 else .65)*min(1.,amount)
+
+
+def surround(canvas, paint_body, mask, phase, level, *, amount=1., mirrored=False, surge=0.):
+    """Paint the field behind her, her body with ``paint_body(canvas)``, and the
+    near fragments. ``mask`` is a picture of the body: it gives the outline,
+    the middle of her mass, and the ground."""
+    alpha=mask.getchannel('A'); box=visible_bbox(mask)
+    # Round everything that would make a new picture for a change nobody sees.
+    amount=round(amount*8)/8; surge=round(surge*2)/2; level=round(level*20)/20
+    if box is None or amount<=0. or level<=0.:
+        paint_body(canvas); return
+    column=np.asarray(alpha,dtype=float).sum(axis=0)
+    middle=round(float((column*np.arange(len(column))).sum()/column.sum()))
+    height=next(size for least,size in HEIGHTS if box[3]-box[1]>=least)
+    back,front=drift(round(phase*PHASES)%PHASES/PHASES,level,height,amount,surge,mirrored)
+    at=(middle-REACH,min(mask.height-10,box[3]-3)-(back.height-BELOW))
+    _inside(canvas,back,at,'void_field_back')
+    paint_body(canvas)
+    _inside(canvas,front,at,'void_field_front')
+
+
+def _inside(canvas, layer, at, name):
+    """Composite the part of ``layer`` that is on the canvas."""
+    x,y=at; w,h=canvas.size
+    cut=(max(0,-x),max(0,-y),min(layer.width,w-x),min(layer.height,h-y))
+    if cut!=(0,0,*layer.size):
+        layer=layer.crop(cut)
+    rigdoc.composite_layer(canvas,layer,(max(0,x),max(0,y)),name=name)
 
 
 def compose(body, phase, level, *, amount=1., mirrored=False, surge=0., mask=None):
     if level<=0 or amount<=.001:return body
-    back,front=field(body if mask is None else mask,phase,level,amount=amount+.12*surge,
-                    mirrored=mirrored,surge=surge)
     canvas=Image.new('RGBA',body.size)
-    rigdoc.composite_layer(canvas,back,name='void_field_back')
-    rigdoc.composite_canvas(canvas,body)
-    rigdoc.composite_layer(canvas,front,name='void_field_front')
+    surround(canvas,lambda under:rigdoc.composite_canvas(under,body),body if mask is None else mask,
+             phase,level,amount=amount+.12*surge,mirrored=mirrored,surge=surge)
     return canvas
 
 
 def row_amount(row, index, count):
+    if row=='fia_dragon_dash':
+        # An upright field does not suit a body that flies level. It sinks as
+        # she gathers and comes back as she brakes.
+        t=index/max(1,count-1)
+        return .4*max(1.-_smooth(t/.22),_smooth((t-.70)/.30))
     if row in {'death_idle','sleep'}:return 0.
     if row=='death':return 1.-_smooth(index/max(1,count-1))
     if row in {'jab','attack','attack_side','attack_up','attack_down','dash_attack',

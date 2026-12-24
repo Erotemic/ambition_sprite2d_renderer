@@ -370,8 +370,8 @@ Save only needed geometry instead of retaining every joined track by default.
 A selected pose track (such as a foot) can tween through a texture change;
 the source raster stays until the next key. Existing targets without these
 policies retain their behavior. See the parent
-[semantic part contract](../../../docs/planning/engine/semantic-part-rendering-and-ragdolls.md)
-and [publication protocol](../../../docs/planning/engine/part-first-publication.md).
+[semantic part contract](../../../docs/systems/rigged-sprites.md)
+and [publication protocol](../../../docs/tools/sprite-publication.md).
 
 ### Pose evaluation and motion composition
 

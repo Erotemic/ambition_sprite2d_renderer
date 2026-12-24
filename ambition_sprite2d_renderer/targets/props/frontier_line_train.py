@@ -435,6 +435,48 @@ def tipped_wagon(c, k):
     _coal(c, 52, 236, RAIL, 684, "spill front")
 
 
+RUST, RUST_DARK, RUST_LIGHT = (164, 82, 44), (98, 48, 34), (214, 132, 76)
+
+
+def _damper(c, top):
+    """The damper of a truck: a pot of oil with a brass pin that slides in it.
+    `top` is how high the pin's head stands."""
+    c.put(c.mask(box(12, 694, 40, 720)), RAIL_INK)
+    c.put(c.mask(box(14, 696, 38, 718)), RAIL_IRON)
+    c.put(c.mask(box(16, 697, 20, 717)), RAIL_EDGE)
+    c.put(c.mask(box(10, 690, 42, 697)), RAIL_INK)
+    c.put(c.mask(box(12, 692, 40, 695)), RAIL_EDGE)
+    c.put(c.mask(box(20, top, 32, 692)), RAIL_INK)
+    c.put(c.mask(box(22, top + 2, 30, 692)), BRASS)
+    c.put(c.mask(box(23, top + 2, 25, 692)), scale(BRASS, 1.35))
+    c.put(c.mask(box(14, top - 5, 38, top + 4)), RAIL_INK)
+    c.put(c.mask(box(16, top - 3, 36, top + 2)), scale(BRASS, 1.1))
+
+
+def damper_pin(c, k):
+    """The pin home in its pot."""
+    k.ground = RAIL
+    _damper(c, 684)
+
+
+def rust_collar(c, k):
+    """The pin stuck up in the air, in a collar of rust as thick as a loaf."""
+    k.ground = RAIL
+    _damper(c, 646)
+    rng = c.rand("rust collar")
+    turns = np.linspace(0, 2 * np.pi, 15, endpoint=False)
+    lump = [(26 + np.cos(a) * (21 + rng.uniform(-3, 4)), 672 + np.sin(a) * (17 + rng.uniform(-3, 3))) for a in turns]
+    c.put(c.mask(lambda p: p.poly([(26 + (x - 26) * 1.12, 672 + (y - 672) * 1.12) for x, y in lump])), RAIL_INK)
+    c.put(c.mask(lambda p: p.poly(lump)), RUST)
+    c.put(c.mask(lambda p: p.poly([(x, y) if y > 672 else (x, 676) for x, y in lump])), RUST_DARK, .8)
+    for _ in range(16):
+        a, r = rng.uniform(0, 2 * np.pi), rng.uniform(2, 15)
+        x, y, size = 26 + np.cos(a) * r * 1.2, 672 + np.sin(a) * r * .9, rng.uniform(1.2, 3.4)
+        c.put(c.mask(lambda p: p.ellipse(x, y, size, size * .8)), RUST_LIGHT if y < 671 else scale(RUST_DARK, .7), .9)
+    # Flakes on the sleeper under it.
+    c.put(c.mask(lambda p: [p.ellipse(x, 717, 2.4, 1.4) for x in (4, 9, 46, 50)]), RUST)
+
+
 PIECES = {
     "frontier_line_coach_1": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach("coach1", 1)),
     "frontier_line_coach_2": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach("coach2", 2)),
@@ -450,6 +492,8 @@ PIECES = {
     "frontier_line_notice": Piece((0, 512, 216, 620), line_notice),
     "frontier_line_tipped_wagon": Piece((0, 584, 340, 720), tipped_wagon),
     **{f"frontier_line_coal_heap_{n}": Piece((0, 652, 96, 720), coal_heap(n)) for n in (1, 2, 3)},
+    "frontier_line_damper_pin": Piece((0, 636, 54, 720), damper_pin),
+    "frontier_line_rust_collar": Piece((0, 636, 54, 720), rust_collar),
     "frontier_line_stair": Piece((0, -8, 2178, 788), station_stair, px=1.0),
 }
 TARGETS = targets(PIECES, PAL)

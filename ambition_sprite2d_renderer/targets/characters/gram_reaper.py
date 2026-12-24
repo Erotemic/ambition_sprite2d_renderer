@@ -55,7 +55,7 @@ from pathlib import Path
 from typing import List, Tuple
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 from ...authoring.rig import add, rotate_point, lerp_point as _mix, smoothstep
 from ...authoring.sheet_build import build_sheet
@@ -68,7 +68,7 @@ Point = Tuple[float, float]
 
 TARGET_NAME = "gram_reaper"
 FRAME_SIZE = (352, 352)
-SUPER = 4
+SUPER = 3
 _glow = partial(paint_blurred_overlay, scale=SUPER, premultiplied=True)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
@@ -90,10 +90,15 @@ ROWS: List[Tuple[str, int, int]] = [
 
 OUTLINE: RGBA = (12, 8, 28, 255)
 VOID: RGBA = (6, 2, 14, 255)
-CLOAK: RGBA = (63, 43, 105, 255)
-CLOAK_DARK: RGBA = (29, 20, 55, 255)
-CLOAK_LIGHT: RGBA = (126, 99, 191, 255)
-TRIM: RGBA = (183, 174, 241, 255)
+# His cloth, from the deep of a fold to the edge that takes the light. No gold
+# is in it: gold is the sign of his open core.
+DEEP: RGBA = (22, 13, 44, 255)
+FOLD: RGBA = (43, 27, 82, 255)
+CLOAK_DARK: RGBA = (58, 38, 108, 255)
+CLOAK: RGBA = (87, 60, 150, 255)
+CLOAK_LIGHT: RGBA = (128, 97, 200, 255)
+RIM: RGBA = (178, 150, 240, 255)
+TRIM: RGBA = (214, 206, 244, 255)
 GLOW: RGBA = (151, 113, 255, 255)
 NODE: RGBA = (225, 228, 255, 255)
 EYE: RGBA = (203, 226, 255, 255)
@@ -157,7 +162,7 @@ def _fill_gradient(layer: Image.Image, pts: List[Point], c0: RGBA, c1: RGBA, p0:
     if x1<=x0 or y1<=y0:
         return
     mask=Image.new("L",(x1-x0,y1-y0))
-    ImageDraw.Draw(mask).polygon([(x*SUPER-x0,y*SUPER-y0) for x,y in pts],fill=255)
+    ImageDraw.Draw(mask).polygon([(x*SUPER-x0,y*SUPER-y0) for x,y in pts],fill=255)  # raw-draw-ok: an L mask has no alpha to composite
     yy,xx=np.ogrid[y0:y1,x0:x1]
     dx,dy=p1[0]-p0[0],p1[1]-p0[1]
     t=np.clip(((xx/SUPER-p0[0])*dx+(yy/SUPER-p0[1])*dy)/max(1e-6,dx*dx+dy*dy),0,1)[...,None]
@@ -165,27 +170,35 @@ def _fill_gradient(layer: Image.Image, pts: List[Point], c0: RGBA, c1: RGBA, p0:
     a=np.asarray(mask)*alpha
     layer.alpha_composite(Image.fromarray(np.dstack([rgb,a]).astype(np.uint8),"RGBA"),(x0,y0))
 
-def _fade_below(layer: Image.Image, y0: float, y1: float, floor: float = 0.0) -> None:
-    """Fade a layer's alpha out from ``y0`` down to ``y1`` (to ``floor``):
-    cloth dissolving into mist."""
-    _, ys = _grid(layer.size)
-    k = np.clip(1.0 - (ys - y0) / max(1e-6, y1 - y0), floor, 1.0)
-    a = np.asarray(layer.getchannel("A"), np.float32) * k
-    layer.putalpha(Image.fromarray(a.astype(np.uint8)))
+def _scaled_alpha(layer: Image.Image, scale_of) -> None:
+    """Scale the alpha of what is painted. ``scale_of(xs, ys)`` gives the
+    factor at each point, in frame pixels."""
+    box = layer.getbbox()
+    if box is None:
+        return
+    part = layer.crop(box)
+    ys, xs = np.ogrid[box[1]:box[3], box[0]:box[2]]
+    k = np.clip(scale_of(xs / SUPER, ys / SUPER), 0.0, 1.0)
+    part.putalpha(Image.fromarray((np.asarray(part.getchannel("A"), np.float32) * k).astype(np.uint8)))
+    layer.paste(part, box[:2])
 
 
 def _light_pass(img: Image.Image, lights: List[Tuple[Point, float, RGBA, float]]) -> None:
     """POINT LIGHTS on what is drawn: each (position, radius, colour,
     strength) brightens and tints the pixels near it (the orb lights the
     blade and the cowl, the eyes the hood's dark). Alpha is kept."""
-    px = np.asarray(img, np.float32)
-    xs, ys = _grid(img.size)
-    glow_rgb = np.zeros(px.shape[:2] + (3,), np.float32)
     for (lx, ly), r, colour, k in lights:
-        f = np.exp(-((xs - lx) ** 2 + (ys - ly) ** 2) / (r * r)) * k
-        glow_rgb += f[..., None] * np.asarray(colour[:3], np.float32)
-    px[..., :3] = np.clip(px[..., :3] + glow_rgb * (px[..., 3:] / 255.0), 0, 255)
-    img.paste(Image.fromarray(px.astype(np.uint8), "RGBA"))
+        # Past this distance the light is less than one step of a channel.
+        reach = r * 2.4
+        x0, y0 = max(0, int((lx - reach) * SUPER)), max(0, int((ly - reach) * SUPER))
+        x1, y1 = min(img.width, int((lx + reach) * SUPER)), min(img.height, int((ly + reach) * SUPER))
+        if x1 <= x0 or y1 <= y0:
+            continue
+        ys, xs = np.ogrid[y0:y1, x0:x1]
+        light = np.exp(-((xs / SUPER - lx) ** 2 + (ys / SUPER - ly) ** 2) / (r * r)) * k
+        px = np.asarray(img.crop((x0, y0, x1, y1)), np.float32).copy()
+        px[..., :3] = np.clip(px[..., :3] + light[..., None] * np.asarray(colour[:3], np.float32) * (px[..., 3:] / 255.0), 0, 255)
+        img.paste(Image.fromarray(px.astype(np.uint8), "RGBA"), (x0, y0))
 
 
 @dataclass(frozen=True)
@@ -263,9 +276,63 @@ def _curve(points: List[Point], steps: int = 7) -> List[Point]:
     return out + [points[-1]]
 
 
+def _window(points, margin: float, size) -> tuple[int, int, int, int] | None:
+    """The raster box that holds these points and a margin round them."""
+    x0 = max(0, math.floor((min(x for x, _ in points) - margin) * SUPER))
+    y0 = max(0, math.floor((min(y for _, y in points) - margin) * SUPER))
+    x1 = min(size[0], math.ceil((max(x for x, _ in points) + margin) * SUPER) + 1)
+    y1 = min(size[1], math.ceil((max(y for _, y in points) + margin) * SUPER) + 1)
+    return (x0, y0, x1, y1) if x1 > x0 and y1 > y0 else None
+
+
 def _contour(layer, pts, color, width=1.4):
-    blending_draw(layer).line([_s(p) for p in pts], fill=color,
-                              width=max(1, int(width * SUPER)), joint="curve")
+    wide = max(1, int(width * SUPER))
+    if color[3] == 255:
+        blending_draw(layer).line([_s(p) for p in pts], fill=color, width=wide, joint="curve")
+        return
+    box = _window(pts, width, layer.size)
+    if box is None or color[3] == 0:
+        return
+    # A translucent line blends from a layer of its own size.
+    part = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]))
+    blending_draw(part).line([(x * SUPER - box[0], y * SUPER - box[1]) for x, y in pts], fill=(*color[:3], 255), width=wide, joint="curve")
+    part.putalpha(part.getchannel("A").point(lambda a: a * color[3] // 255))
+    layer.alpha_composite(part, box[:2])
+
+
+def _cloth(layer, pts, color, marks=(), alpha=1.0, edge=OUTLINE, width=1.9):
+    """A piece of cloth: its colour, the marks that stay inside its outline,
+    then the ink of its edge. A mark is (points, colour, line width), or a
+    width of 0 for an area."""
+    box = _window(pts, width + 1, layer.size)
+    if box is None or alpha <= 0:
+        return
+    def local(points):
+        return [(x * SUPER - box[0], y * SUPER - box[1]) for x, y in points]
+    part = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]))
+    d = blending_draw(part)
+    d.polygon(local(pts), fill=color)
+    inside = part.getchannel("A")
+    for points, ink, line in marks:
+        if line:
+            d.line(local(points), fill=ink, width=max(1, int(line * SUPER)), joint="curve")
+        else:
+            d.polygon(local(points), fill=ink)
+    part.putalpha(ImageChops.multiply(part.getchannel("A"), inside))
+    if edge:
+        d.line(local([*pts, pts[0], pts[1]]), fill=edge, width=max(1, int(width * SUPER)), joint="curve")
+    if alpha < 1:
+        part.putalpha(part.getchannel("A").point(lambda a: int(a * alpha)))
+    layer.alpha_composite(part, box[:2])
+
+
+def _emblem(layer, at, size: float, alpha: float) -> None:
+    """The mark on his cloth: three nodes, each linked to the others."""
+    nodes = [at(0, -size), at(size * .9, size * .6), at(-size * .9, size * .6)]
+    _contour(layer, nodes + nodes[:1], _a(TRIM, alpha), .9)
+    d = blending_draw(layer)
+    for x, y in nodes:
+        d.ellipse((*_s((x - 1.35, y - 1.35)), *_s((x + 1.35, y + 1.35))), fill=_a(TRIM, alpha))
 
 
 def _graph_points(pose: Pose) -> List[Point]:
@@ -375,24 +442,52 @@ def _body_space(pose, x, y):
     return (sh[0]+px,sh[1]+py)
 
 
+#: The trains of the cloak, back to front: root in the body's frame, length,
+#: width, how steeply it hangs, and its colours (cloth, fold, light).
+_TRAINS = (
+    (-20, 60, 92, 24, .98, (FOLD, DEEP, CLOAK_DARK)),
+    (-24, 4, 104, 26, .40, (FOLD, DEEP, CLOAK_DARK)),
+    (-27, 44, 96, 27, .74, (CLOAK_DARK, FOLD, CLOAK)),
+    (-24, 14, 98, 30, .56, (CLOAK, CLOAK_DARK, CLOAK_LIGHT)),
+)
+
+
 def draw_cloak_ribbons(layer: Image.Image, pose: Pose) -> None:
-    """Three broad trains with long folds and gently bending free ends."""
-    for k,(rx,ry,l,w) in enumerate(((-23,7,91,28),(-28,32,80,24),(-30,61,64,19))):
+    """The torn trains of the cloak. Each waves along its length, its lower
+    edge is ragged, and it thins out into nothing."""
+    for k,(rx,ry,length,wide,hang,(cloth,fold,light)) in enumerate(_TRAINS):
         start=_body_space(pose,rx,ry)
-        flow=(.76+.28*pose.cloak_back+.12*pose.flare)*(.48+.52*pose.view)
-        dx=-l*flow; dy=l*(.54-.25*pose.cloak_back)
-        wave=7*math.sin(pose.cloak_phase+k*1.8)
-        def at(t,off): return (start[0]+dx*t,start[1]+dy*t+wave*t*t+off*w*(1-t))
-        top=_curve([at(0,-.5),at(.33,-.58),at(.68,-.52),at(1,0)],steps=5)
-        bottom=_curve([top[-1],at(.81,.28),at(.53,.46),at(.24,.52),at(0,.5)],steps=5)
-        poly=top+bottom[1:]
+        flow=(.72+.30*pose.cloak_back+.16*pose.flare)*(.45+.55*pose.view)
+        dx=-length*flow; dy=length*(hang-.27*pose.cloak_back)
+        reach=math.hypot(dx,dy) or 1.
+        nx,ny=-dy/reach,dx/reach  # to the upper side of the train
+        n=13
+        spine=[]
+        for j in range(n):
+            t=j/(n-1)
+            sway=(5.+9.*t)*t*math.sin(pose.cloak_phase-3.4*t+k*1.5)+15.*math.sin(math.pi*t)*(.5 if k%2 else -.4)
+            spine.append((start[0]+dx*t+nx*sway,start[1]+dy*t+ny*sway))
+        def width(t): return wide*.5*(1-t)**.72*(1+.35*math.sin(math.pi*min(1,t*1.5)))
+        upper,lower=[],[]
+        for j,(x,y) in enumerate(spine):
+            t=j/(n-1); w=width(t)
+            upper.append((x+nx*w,y+ny*w))
+            # Long rags with a nick between them.
+            rag=(1.0,1.5,.62)[(j+k)%3] if 1<j<n-1 else 1.0
+            back=6*(1-t) if rag>1 else 0
+            lower.append((x-nx*w*rag+dx/reach*back,y-ny*w*rag+dy/reach*back))
+        top=_curve(upper,steps=3)
+        ragged=[p for a,b in zip(lower,lower[1:]) for p in (a,_mix(a,b,.55))]+[lower[-1]]
+        mid=[_mix(a,b,.42) for a,b in zip(upper,lower)]
+        low=[_mix(a,b,.72) for a,b in zip(upper,lower)]
         ribbon=Image.new("RGBA",layer.size)
-        _panel(ribbon,poly,(99,67,161,255),(25,15,54,255),start,top[-1],edge=OUTLINE,width=1.5)
-        _panel(ribbon,top+[at(.48,.02),at(0,.02)],(141,105,198,255),(33,20,74,255),start,top[-1],.55)
-        _contour(ribbon,top,(166,135,224,180),1.3)
-        xx,_=_grid(layer.size)
-        fray=np.clip((xx-top[-1][0])/max(1.,start[0]-top[-1][0])*5,0,1)
-        ribbon.putalpha(Image.fromarray((np.asarray(ribbon.getchannel("A"),np.float32)*fray*pose.fade).astype(np.uint8)))
+        _cloth(ribbon,top+ragged[::-1],cloth,[
+            (_curve(mid,steps=3)+ragged[::-1],fold,0),
+            (_curve([_mix(a,b,.10) for a,b in zip(upper,mid)],steps=3)+_curve(mid,steps=3)[::-1],light,0),
+            (_curve(low[:-2],steps=3),_a(OUTLINE,.55),1.2),
+            (top,RIM,1.5)],width=1.6)
+        far=spine[-1]
+        _scaled_alpha(ribbon,lambda xs,ys:pose.fade*((far[0]-xs)*dx+(far[1]-ys)*dy)/(reach*reach)*3.2)
         layer.alpha_composite(ribbon)
 
 
@@ -402,29 +497,36 @@ def draw_robe(layer: Image.Image, pose: Pose) -> None:
     def q(x,y): return _body_space(pose,x,y)
     phase=pose.cloak_phase; fl=pose.flare; e=pose.exposed
     drift=9*pose.cloak_back+3*math.sin(phase)
-    # Broad shoulders, a long uninterrupted flare, and pointed asymmetric tatters.
-    left=[q(-28,1),q(-34,23),q(-40,61),q(-57-drift,116),q(-59-drift,139)]
-    right=[q(28,1),q(34,26),q(38,62),q(47+5*fl,111),q(43+5*fl,137)]
-    hem=[right[-1],q(31,114),q(19+3*fl,143+3*math.sin(phase+1)),q(6,117),q(-7,146+3*math.sin(phase+2)),q(-18,120),q(-37-drift*.4,142+3*math.sin(phase+3)),q(-42-drift*.6,118),left[-1]]
-    body=left+hem[::-1][1:]+right[::-1][1:]
+    # Broad shoulders and a long flare. The hem is rags of many lengths.
+    left=_curve([q(-28,1),q(-35,23),q(-41,61),q(-56-drift,112)],steps=4)
+    right=_curve([q(28,1),q(35,26),q(40,62),q(49+5*fl,108)],steps=4)
+    hem=[]
+    for k in range(17):
+        u=k/16
+        x=49+5*fl-(105+5*fl+drift)*u
+        deep=(150,121,138,114,146,125,156,118,141)[k%9]
+        hem.append(q(x+(2.5 if k%2 else -2.5),deep+4*math.sin(phase+k*1.3) if k not in (0,16) else 118))
     robe=Image.new("RGBA",layer.size)
-    _panel(robe,body,(113,80,169,255),(41,24,78,255),q(10,0),q(-24,144),edge=OUTLINE,width=2.1)
+    folds=[]
+    for side,x0,x1 in ((-1,25,46),(-1,33,57),(1,26,37),(1,34,49)):
+        slip=-drift if side<0 else 5*fl
+        folds.append((_curve([q(side*x0,8),q(side*(x0+4),50),q(side*(x1-2)+slip*.6,100),q(side*x1+slip,146)],steps=4),_a(DEEP,.9),2.6))
+    _cloth(robe,left+hem[::-1]+right[::-1],CLOAK_DARK,[
+        (_curve([q(-20,0),q(-31,30),q(-34,66),q(-45-drift*.7,150)],steps=4)+[q(-24,150),q(-18,70),q(-16,0)],CLOAK,0),
+        (_curve([q(20,0),q(31,30),q(33,66),q(42+4*fl,150)],steps=4)+[q(24,150),q(18,70),q(16,0)],CLOAK,0),
+        *folds,
+        (_curve([q(-27,4),q(-33,34),q(-37,70),q(-50-drift*.9,140)],steps=4),RIM,1.2),
+        (_curve([q(29,4),q(35,34),q(38,70),q(47+4*fl,140)],steps=4),CLOAK_LIGHT,1.5),
+        (left,RIM,1.6)],width=2.1)
     # The aperture is wide over the thorax, converges at the waist, then parts again.
-    lip_l=[q(-14,2),q(-23,25),q(-24,47),q(-17,74),q(-25-drift*.32,111),q(-35-drift*.4,138)]
-    lip_r=[q(14,2),q(24,25),q(25,47),q(17,74),q(26,110),q(27+fl*4,138)]
-    inner=lip_l+lip_r[::-1]
-    _panel(robe,inner,(26,14,49,255),(5,4,15,255),q(0,4),q(0,139))
-    # A small number of large planes, rather than many parallel curved stripes.
-    for side in (-1,1):
-        offset=-drift*.38 if side<0 else fl*4
-        root=q(side*23,3); a=q(side*31,28); b=q(side*33,62); tip=q(side*45+offset,130)
-        ridge=[root,a,b,tip]
-        _panel(robe,ridge+[q(side*36+offset,128),q(side*24,72),q(side*23,30)],(153,111,213,255),(65,39,117,255),root,tip,.8)
-        _contour(robe,[q(side*29,9),q(side*34,35),q(side*37,72),q(side*49+offset,126)],(15,8,36,190),3.3)
-        _contour(robe,ridge,(190,156,239,128),1.25)
-    for lip in (lip_l,lip_r):
-        _contour(robe,lip,(31,13,57,255),4.1)
-        _contour(robe,lip,(190,157,235,230),1.8)
+    lip_l=_curve([q(-14,2),q(-23,25),q(-24,47),q(-17,74),q(-25-drift*.32,111),q(-35-drift*.4,140)],steps=4)
+    lip_r=_curve([q(14,2),q(24,25),q(25,47),q(17,74),q(26,110),q(27+fl*4,140)],steps=4)
+    inner=lip_l+[q(-20,122),q(-9,146+3*math.sin(phase)),q(-1,126),q(10,150+3*math.sin(phase+2)),q(17,124)]+lip_r[::-1]
+    _panel(robe,inner,(30,17,58,255),(7,4,20,255),q(0,4),q(0,139))
+    for lip,out in ((lip_l,-1),(lip_r,1)):
+        _contour(robe,lip,OUTLINE,5.2)
+        _contour(robe,lip,CLOAK_LIGHT,3.2)
+        _contour(robe,lip,TRIM,1.2)
     # The bones sit behind the lapels, in the same leaning body frame.
     # Vertebral column, paired rib arches, and a shorter sternum in front.
     def bone_path(points,width=3.5,far=False,shadow=False):
@@ -461,7 +563,8 @@ def draw_robe(layer: Image.Image, pose: Pose) -> None:
         bone_path(_curve([(side*2,65),(side*8,66),(side*12,70),(side*8,75)],steps=4),2.1,True)
     draw_core(robe, pose)
     # Fade the tatters into the apparition, not a baked floor shadow.
-    _fade_below(robe,sh[1]+107,sh[1]+151+9*pose.stretch,0.0)
+    foot=sh[1]+154+9*pose.stretch
+    _scaled_alpha(robe,lambda xs,ys:(foot-ys)/40)
     if pose.fade<1: robe.putalpha(robe.getchannel("A").point(lambda a:int(a*pose.fade)))
     layer.alpha_composite(robe)
 
@@ -514,22 +617,29 @@ def draw_core(layer: Image.Image, pose: Pose) -> None:
 
 
 def draw_shoulder_flaps(layer: Image.Image, pose: Pose) -> None:
-    """A single folded mantle over each shoulder socket, with angular collar."""
+    """A stiff pointed flap over each shoulder socket, with a band of trim and
+    his mark, and a high collar."""
     sh=_shoulder(pose)
     for side in (-1,1):
         near=side==1
         root,elbow,_,_=_arm_joints(pose,near)
         def q(x,y): return add(sh,rotate_point((side*x,y),pose.lean))
         # Follow the upper arm just enough that it emerges from beneath the cloth.
-        tip=_mix(q(36,12),_mix(root,elbow,.38),.24)
-        poly=[q(5,-10),q(19,-8),q(29,-1),tip,q(28,20),q(15,13),q(4,4)]
-        _panel(layer,poly,(131,100,190,255) if near else (88,60,147,255),(43,24,79,255),q(14,-9),q(26,20),pose.fade,OUTLINE,2.0)
-        _panel(layer,[poly[0],poly[1],poly[2],poly[3],q(23,8),q(10,1)],(165,128,218,255),(73,44,132,255),q(12,-8),tip,.68*pose.fade)
-        _contour(layer,poly[:4],_a(CLOAK_LIGHT,pose.fade),1.6)
-        _contour(layer,poly[3:],_a(TRIM,.78*pose.fade),1.3)
-        collar=[q(5,-18),q(16,-16),q(20,-6),q(12,5),q(5,2)]
-        _panel(layer,collar,(145,111,199,255),(43,24,79,255),q(10,-18),q(17,4),pose.fade,OUTLINE,1.5)
-        _contour(layer,collar[:3],_a(TRIM,.82*pose.fade),1.2)
+        tip=_mix(q(47,13),_mix(root,elbow,.62),.30)
+        low=_mix(q(27,24),_mix(root,elbow,.5),.18)
+        outline=_curve([q(4,-9),q(17,-13),q(31,-7),tip],steps=5)+_curve([tip,_mix(tip,low,.5),low],steps=4)[1:]+[q(19,16),q(12,20),q(5,7)]
+        def shrink(points,k):
+            m=q(20,3)
+            return [_mix(v,m,k) for v in points]
+        cloth,light,fold=(CLOAK,CLOAK_LIGHT,CLOAK_DARK) if near else (CLOAK_DARK,CLOAK,FOLD)
+        _cloth(layer,outline,cloth,[
+            ([low,tip,q(30,8),q(6,8),q(5,20)],fold,0),
+            (_curve([q(4,-9),q(17,-13),q(31,-7),tip],steps=5)+[q(28,1),q(8,-2)],light,0),
+            (shrink(outline+outline[:1],.17),OUTLINE,2.6),
+            (shrink(outline+outline[:1],.17),TRIM if near else RIM,1.2)],pose.fade,width=2.1)
+        _emblem(layer,lambda x,y:add(q(20,2),rotate_point((x,y),pose.lean)),4.6,pose.fade*(1. if near else .6))
+        collar=[q(2,3),q(5,-19),q(12,-15),q(19,-21),q(20,-7),q(13,5)]
+        _cloth(layer,collar,CLOAK_DARK,[([q(2,3),q(5,-19),q(12,-15),q(10,3)],CLOAK,0),(collar[1:4],RIM,1.4)],pose.fade,width=1.7)
 
 
 def draw_hood(layer: Image.Image, pose: Pose) -> None:
@@ -539,27 +649,35 @@ def draw_hood(layer: Image.Image, pose: Pose) -> None:
     v=pose.view
     h=add(sh,rotate_point((5*v,-20),tilt))
     def q(x,y): return add(h,rotate_point((x*.79,y*.80),tilt))
-    outer=[q(-32,24),q(-38,4),q(-34,-24),q(-25-8*v,-44),q(-3-8*v,-40)] + _curve([q(16,-35),q(31,-19),q(34,-2),q(29,17),q(19,29)],steps=5)
-    base=_curve([outer[-1],q(6,34),q(-13,32),outer[0]])
-    cowl=outer+base[1:]
+    # The peak of the hood trails behind his head and lags as he moves.
+    lag=5*pose.cloak_back+2.5*math.sin(pose.cloak_phase+1.1)
+    peak=q(-33*v-13-lag,-57+3*math.sin(pose.cloak_phase))
+    outer=_curve([q(-31,27),q(-40,6),q(-38,-20),q(-34-4*v,-40),peak],steps=4)+_curve([peak,q(-8-6*v,-46),q(12,-41),q(30,-23),q(35,-3),q(30,17),q(19,30)],steps=5)[1:]
+    base=[outer[-1],q(11,31),q(8,38),q(0,33),q(-7,40),q(-15,32),q(-24,37),outer[0]]
+    cowl=outer+base[1:-1]
     hood=Image.new("RGBA",layer.size)
-    _panel(hood,cowl,(131,102,192,255),(31,19,62,255),q(-27,-45),q(25,29),edge=OUTLINE,width=2.2)
-    # Crown seam and a broad shadowed side panel for the turned head.
-    crown=[q(-25-8*v,-44),q(-12-7*v,-29),q(-22,-8),q(-24,12),q(-13,29)]
-    shadow=crown+_curve([crown[-1],q(-33,22),q(-39,0),q(-34,-24),crown[0]])[1:]
-    _panel(hood,shadow,(86,64,145,255),(31,21,63,255),q(-30,-42),q(-22,26),.83)
-    _contour(hood,crown,(188,159,237,160),1.45)
-    _contour(hood,outer[:len(outer)*3//4],(186,161,235,223),1.8)
+    # A crown seam, and the shaded side of the turned head.
+    crown=_curve([peak,q(-16-8*v,-30),q(-24,-8),q(-26,12),q(-16,33)],steps=5)
+    _cloth(hood,cowl,CLOAK,[
+        (crown+[q(-24,40),q(-45,24),q(-46,-20),peak],CLOAK_DARK,0),
+        (_curve([q(-38,16),q(-36,-6),q(-33,-28),peak],steps=4)+[q(-50,-30),q(-50,20)],FOLD,0),
+        (_curve([peak,q(-6-6*v,-41),q(12,-36),q(26,-19),q(31,-2)],steps=5)+_curve([q(24,-10),q(10,-29),q(-8,-33),peak],steps=5),CLOAK_LIGHT,0),
+        (crown,OUTLINE,2.4),([(x+.8,y) for x,y in crown],RIM,1.1),
+        (_curve([q(-31,22),q(-31,2),q(-29,-16)],steps=4),_a(DEEP,.8),1.8),
+        (outer,RIM,1.8)],width=2.3)
     # Recessed face with a pointed, uneven lower rim, keeping it faceless.
     shift=5*v
     opening=_curve([q(-20+shift,19),q(-25+shift,-4),q(-19+shift,-22),q(-4+shift,-30),
                     q(14+shift,-23),q(24+shift,-6),q(23+shift,14),q(12+shift,26)])
     lip=opening+_curve([opening[-1],q(0+shift,30),opening[0]])[1:]
     _panel(hood,lip,(25,14,48,255),(3,3,13,255),q(12,-23),q(-7,20),edge=(24,12,47,255),width=3.4)
-    _contour(hood,opening,(83,55,139,255),3.3)
-    _contour(hood,opening[:len(opening)//2],(207,185,250,223),1.3)
+    rim=opening+_curve([opening[-1],q(0+shift,30),opening[0]])[1:]
+    _contour(hood,rim,OUTLINE,5.4)
+    _contour(hood,rim,CLOAK_LIGHT,3.5)
+    _contour(hood,opening,TRIM,1.3)
+    _emblem(hood,lambda x,y:q(8*v+x*1.25,-35+y*1.25),4.0,.95)
     # A small overlapping inner fold makes the cavity read as recessed, not a mask.
-    _contour(hood,_curve([q(-20+shift,19),q(-9+shift,25),q(1+shift,30)]),(111,78,164,190),2.2)
+    _contour(hood,_curve([q(-15+shift,15),q(-20+shift,-3),q(-14+shift,-18)]),(58,38,108,200),1.6)
     if pose.fade<1: hood.putalpha(hood.getchannel("A").point(lambda a:int(a*pose.fade)))
     layer.alpha_composite(hood)
     draw_face(layer,pose,h,tilt)
@@ -649,16 +767,17 @@ def draw_arm(layer: Image.Image, pose: Pose, near: bool, part: str = "all") -> N
             for side in (-1,1):
                 x,y=at(point,angle,side*2.0,0)
                 d.ellipse((*_s((x-2,y-2)),*_s((x+2,y+2))),fill=_a(bone,alpha),outline=_a(OUTLINE,alpha),width=max(1,int(.75*SUPER)))
-        # Short, folded cloth sleeve ends just beyond the elbow.
-        cuff=_mix(elbow,wrist,.23)
-        left=[at(root,a,-8,-3),at(_mix(root,elbow,.48),a,-9,0),at(elbow,(a+b)/2,-8,0),at(cuff,b,-7,0)]
-        right=[at(root,a,8,-3),at(_mix(root,elbow,.48),a,10,0),at(elbow,(a+b)/2,11,0),at(cuff,b,8,0)]
-        end=[left[-1],at(cuff,b,-3,4),at(cuff,b,1,-1),at(cuff,b,5,3),right[-1]]
-        sleeve=left+end[1:]+right[::-1]
-        _panel(layer,sleeve,(124,91,184,255) if near else (78,50,131,255),(37,19,74,255),at(root,a,-8,0),at(cuff,b,9,0),alpha,OUTLINE,1.9)
-        _contour(layer,left,_a(TRIM,.65*alpha),1.4)
-        _contour(layer,[at(root,a,2,1),at(elbow,(a+b)/2,5,-3),at(cuff,b,5,-3)],_a((24,12,49,255),.7*alpha),2.2)
-        _contour(layer,end,_a(CLOAK_LIGHT,.86*alpha),1.5)
+        # A wide sleeve, torn at its end, past the elbow.
+        cuff=_mix(elbow,wrist,.34)
+        left=_curve([at(root,a,-8,-3),at(_mix(root,elbow,.48),a,-10,0),at(elbow,(a+b)/2,-10,0),at(cuff,b,-11,1)],steps=4)
+        right=_curve([at(root,a,8,-3),at(_mix(root,elbow,.48),a,10,0),at(elbow,(a+b)/2,12,0),at(cuff,b,11,0)],steps=4)
+        end=[at(cuff,b,-9,8),at(cuff,b,-5,2),at(cuff,b,-2,10),at(cuff,b,2,3),at(cuff,b,6,9),at(cuff,b,8,2)]
+        cloth,light,fold=(CLOAK,CLOAK_LIGHT,CLOAK_DARK) if near else (CLOAK_DARK,CLOAK,FOLD)
+        _cloth(layer,left+end+right[::-1],cloth,[
+            ([at(root,a,3,-4),at(elbow,(a+b)/2,3,0),at(cuff,b,2,12),at(cuff,b,16,12),at(elbow,(a+b)/2,18,0),at(root,a,14,-4)],fold,0),
+            (_curve([at(root,a,-4,0),at(elbow,(a+b)/2,-5,0),at(cuff,b,-6,9)],steps=4),light,3.2),
+            (_curve([at(root,a,1,2),at(elbow,(a+b)/2,2,-2),at(cuff,b,1,6)],steps=4),_a(DEEP,.9),1.6),
+            (left,RIM,1.6),([left[-1]]+end+[right[-1]],TRIM if near else RIM,1.7)],alpha,width=1.9)
     if part == "limb":
         return
     # A palm with knuckles; grip the actual scythe shaft.
@@ -679,13 +798,16 @@ def draw_arm(layer: Image.Image, pose: Pose, near: bool, part: str = "all") -> N
         def h(x,y): return at(wrist,b,x,y)
         palm=_curve([h(-4,-4),h(-5,2),h(-3,6),h(4,5),h(5,0),h(3,-4),h(-4,-4)])
         _panel(layer,palm,bone,(105,96,145,255),h(-4,1),h(5,3),alpha,OUTLINE,1.5)
-        for k,(dx,l) in enumerate(((-3,9),(-1,12),(2,11),(4,8))):
+        for k,(dx,l) in enumerate(((-3.5,12),(-1,16),(2,15),(4.5,11))):
             start=h(dx,4)
             spread=(-21+14*k)*(.55+.45*pose.charge)
             mid=_along(start,b+spread,l*.58)
             tip=_along(mid,b+spread+10+42*pose.exposed,l*.42)
-            _contour(layer,[start,mid,tip],_a(OUTLINE,alpha),3.2)
-            _contour(layer,[start,mid,tip],_a(bone,alpha),1.9)
+            claw=_mix(mid,tip,.72)
+            _contour(layer,[start,mid,claw],_a(OUTLINE,alpha),3.4)
+            _contour(layer,[claw,tip],_a(OUTLINE,alpha),2.0)
+            _contour(layer,[start,mid,claw],_a(bone,alpha),2.0)
+            _contour(layer,[claw,tip],_a(WHITE_HOT,alpha),.8)
         _contour(layer,[h(-4,0),h(-8,4),h(-7,8)],_a(OUTLINE,alpha),3.4)
         _contour(layer,[h(-4,0),h(-8,4),h(-7,8)],_a(bone,alpha),1.9)
 
@@ -704,37 +826,50 @@ def draw_scythe(layer: Image.Image, pose: Pose) -> None:
     top=_scythe_top(pose); alpha=pose.fade
     def q(x,y): return add(top,(.93*(fwd[0]*x-up[0]*y),.93*(fwd[1]*x-up[1]*y)))
     butt=add(hand,(-up[0]*59,-up[1]*59))
-    for color,w in ((OUTLINE,8.0),((77,56,119,255),5.3),((150,132,194,255),1.5)):
-        offset=-1.2 if w<2 else 0
-        _contour(layer,[add(butt,(fwd[0]*offset,fwd[1]*offset)),add(top,(fwd[0]*offset,fwd[1]*offset))],_a(color,alpha),w)
-    for k in range(7):
-        t=.08+k*.135
-        p=_mix(butt,top,t)
-        _contour(layer,[add(p,(-fwd[0]*3.2,-fwd[1]*3.2)),add(p,(fwd[0]*3.2,fwd[1]*3.2))],_a(TRIM if k%2 else METAL,alpha),2.0)
-    d=blending_draw(layer)
-    d.polygon([_s(add(butt,(fwd[0]*x-up[0]*y,fwd[1]*x-up[1]*y))) for x,y in ((-4,-1),(4,-1),(5,4),(0,12),(-5,4))],fill=_a(METAL,alpha),outline=_a(OUTLINE,alpha))
-    # Long, swept blade, with its tip hooked back toward the shaft.
+    def along(t,x): return add(_mix(butt,top,t),(fwd[0]*x,fwd[1]*x))
+    # A shaft of old wood, a little crooked, bound with bands.
+    crook=[along(t,1.3*math.sin(t*7.5)*math.sin(math.pi*t)) for t in np.linspace(0,1,15)]
+    _contour(layer,crook,_a(OUTLINE,alpha),8.2)
+    _contour(layer,crook,_a((72,50,108,255),alpha),5.4)
+    _contour(layer,[add(p,(-fwd[0]*1.3,-fwd[1]*1.3)) for p in crook],_a((138,112,184,255),alpha),1.5)
+    for t in (.06,.10,.36,.40,.78,.82,.86):
+        _contour(layer,[along(t,-3.4),along(t+.012,3.4)],_a(OUTLINE,alpha),3.6)
+        _contour(layer,[along(t,-3.2),along(t+.012,3.2)],_a(TRIM if t in (.10,.36,.82) else METAL,alpha),1.9)
+    def foot(x,y): return add(butt,(fwd[0]*x-up[0]*y,fwd[1]*x-up[1]*y))
+    _cloth(layer,[foot(-4.6,-2),foot(4.6,-2),foot(5.4,4),foot(0,15),foot(-5.4,4)],METAL,[
+        ([foot(0,-3),foot(6,-3),foot(6,5),foot(0,15)],METAL_DARK,0),([foot(-3,-1),foot(-3.4,4),foot(-.6,11)],TRIM,1.1)],alpha,width=1.7)
+    # The blade is a crystal: night at its back, light at its cutting edge.
+    # Its outline is his hit shape (`_attack_hitboxes`).
     outer=_blade_outer(pose)
     inner=_blade_edge(pose)
     blade=outer+inner[1:]
-    _glow(layer,lambda g:g.line([_s(v) for v in inner],fill=_a(GLOW,.85*alpha),width=int(6*SUPER),joint="curve"),2.8)
-    _panel(layer,blade,(162,161,210,255),(50,34,103,255),q(42,-10),q(19,24),alpha,OUTLINE,2.0)
-    # Bright inner bevel with a narrow white cutting lip; steel remains dark.
-    bevel=_curve([q(-1,5),q(15,5),q(35,8),q(57,22),q(71,43),outer[-1]],steps=8)
-    _panel(layer,bevel+inner[1:],(184,179,246,255),(247,245,255,255),q(7,6),q(70,51),alpha)
-    _contour(layer,inner,_a((246,242,255,255),alpha),1.9+pose.charge*.6)
-    _contour(layer,outer,_a((190,174,235,255),.8*alpha),1.2)
-    # A sparse geometric engraving inset into the dark part of the blade.
-    for k in range(4):
-        x=16+k*10; y=-3+.009*(x-15)**2
-        _contour(layer,[q(x,y),q(x+4,y+2),q(x+3,y+5)],_a((64,42,122,255),alpha),1.25)
-    _contour(layer,[q(21,-2),q(21,5),q(28,5)],_a((55,39,110,255),alpha),1.1)
-    # An octagonal metal ferrule enclosing the luminous point at its head.
-    gem=[q(8*math.sin(k*math.tau/8),8*math.cos(k*math.tau/8)) for k in range(8)]
-    _panel(layer,gem,(168,149,216,255),(55,36,107,255),q(-6,-7),q(5,6),alpha,OUTLINE,1.9)
-    _glow(layer,lambda g:g.ellipse((*_s(add(top,(-8,-8))),*_s(add(top,(8,8)))),fill=_a(GLOW,.75*alpha)),3.0)
+    _glow(layer,lambda g:g.line([_s(v) for v in inner],fill=_a((164,128,255,255),.95*alpha),width=int(8*SUPER),joint="curve"),3.6)
+    _glow(layer,lambda g:g.line([_s(v) for v in outer],fill=_a(GLOW,.5*alpha),width=int(4*SUPER),joint="curve"),2.4)
+    ridge=_curve([q(-2,3),q(15,2),q(35,4),q(56,17),q(70,40),outer[-1]],steps=8)
+    bevel=_curve([q(-1,9),q(15,9),q(34,12),q(54,24),q(68,44),outer[-1]],steps=8)
+    nodes=[q(9,-3),q(24,-5),q(33,3),q(47,3),q(56,14),q(68,22),q(72,38)]
+    links=((0,1),(1,2),(1,3),(2,3),(3,4),(3,5),(4,5),(4,6),(5,6))
+    _cloth(layer,blade,(74,48,150,255),[
+        (outer+ridge[::-1],(52,32,112,255),0),
+        (ridge+bevel[::-1],(118,86,214,255),0),
+        (bevel+inner[1:],(206,190,255,255),0),
+        (ridge,(166,138,244,255),1.2),
+        *[([nodes[i],nodes[j]],(156,146,240,220),1.0) for i,j in links],
+        (outer,(150,124,226,255),2.2)],alpha,width=2.1)
     d=blending_draw(layer)
-    d.polygon([_s(q(x,y)) for x,y in ((0,-5),(5,0),(0,5),(-5,0))],fill=_a(NODE,alpha))
+    for k,(x,y) in enumerate(nodes):
+        r=1.9 if k in (1,3,5) else 1.35
+        d.ellipse((*_s((x-r,y-r)),*_s((x+r,y+r))),fill=_a((236,240,255,255),alpha))
+    _contour(layer,inner,_a((250,248,255,255),alpha),2.2+pose.charge*.8)
+    # The head: a hook at the back, a ring, and the star that it holds.
+    spur=_curve([q(-5,-6),q(-15,-9),q(-22,-2),q(-24,8)],steps=4)+_curve([q(-24,8),q(-17,2),q(-10,2),q(-6,6)],steps=4)[1:]
+    _cloth(layer,spur,(98,72,176,255),[(spur[:len(spur)//2],(190,170,250,255),2.0)],alpha,width=1.8)
+    ring=[q(9.5*math.sin(k*math.tau/10),9.5*math.cos(k*math.tau/10)) for k in range(10)]
+    _cloth(layer,ring,METAL,[([q(-10,0),q(10,0),q(10,12),q(-10,12)],METAL_DARK,0),(ring+ring[:1],TRIM,1.8)],alpha,width=1.8)
+    _glow(layer,lambda g:g.ellipse((*_s(add(top,(-9,-9))),*_s(add(top,(9,9)))),fill=_a((176,146,255,255),.9*alpha)),3.4)
+    d=blending_draw(layer)
+    d.ellipse((*_s(add(top,(-5.6,-5.6))),*_s(add(top,(5.6,5.6)))),fill=_a((40,22,88,255),alpha))
+    d.polygon([_s(q(x,y)) for x,y in ((0,-6.4),(1.7,-1.7),(6.4,0),(1.7,1.7),(0,6.4),(-1.7,1.7),(-6.4,0),(-1.7,-1.7))],fill=_a(WHITE_HOT,alpha))
 
 
 def _blade_point(pose: Pose, x: float, y: float) -> Point:
@@ -755,23 +890,38 @@ def _blade_edge(pose: Pose) -> List[Point]:
 
 
 def draw_graph_cut_slash(layer: Image.Image, pose: Pose) -> None:
-    """A swept surface between previous and current positions of the cutting edge.
-
-    The bright weapon is not duplicated by a generic independently-centred crescent.
-    """
+    """The crescent that the blade leaves behind it: its own reach, turned
+    back about the grip as far as it has swept. It is behind the weapon, and
+    the hit shape is the blade's alone."""
     if not pose.blade_history: return
-    # The sword trail is a series of curved surfaces, strongest at the leading edge.
-    curves=[_blade_edge(p) for p in pose.blade_history]+[_blade_edge(pose)]
-    for k,(prev,cur) in enumerate(zip(curves,curves[1:])):
-        power=(k+1)/(len(curves)-1)
-        alpha=.08+.22*power
-        _panel(layer,prev+cur[::-1],(137,91,253,255),(221,225,255,255),prev[0],cur[0],alpha)
-        _contour(layer,cur[:len(cur)//2],_a(NODE,.27+.35*power),1.1+power)
-    # Leave visible fragments along the swept region rather than another solid blade.
-    for k,p in enumerate(curves[-2][::8]):
-        delta=(p[0]-curves[-1][min(k*8,len(curves[-1])-1)][0],p[1]-curves[-1][min(k*8,len(curves[-1])-1)][1])
-        q=add(p,(delta[0]*.20,delta[1]*.20))
-        _contour(layer,[p,q],_a(NODE,.6),1.2)
+    hand=_hand(pose,True)
+    outer=_blade_outer(pose)
+    far=max(outer,key=lambda v:math.dist(v,hand))
+    near=_mix(_scythe_top(pose),hand,.12)
+    begun=pose.blade_history[0].scythe
+    swept=max(28.,min(92.,(pose.scythe-begun)*1.7))
+    n=22
+    def back(point,t):
+        """``point`` where it was, ``t`` of the way back along the sweep."""
+        return add(hand,rotate_point((point[0]-hand[0],point[1]-hand[1]),-swept*t))
+    rim=[back(far,k/n) for k in range(n+1)]
+    # The crescent closes on its outer edge toward its tail.
+    root=[_mix(back(near,k/n),rim[k],(k/n)**.8) for k in range(n+1)]
+    _glow(layer,lambda g:g.line([_s(v) for v in rim[:n*3//4]],fill=_a(GLOW,.95),width=int(7*SUPER),joint="curve"),3.)
+    for k in range(n):
+        power=(1-k/n)**1.2
+        body=[_mix(a,b,.42) for a,b in ((rim[k],root[k]),(rim[k+1],root[k+1]))]
+        _panel(layer,[rim[k],rim[k+1],root[k+1],root[k]],(118,76,232,255),(118,76,232,255),rim[k],root[k],.62*power)
+        _panel(layer,[rim[k],rim[k+1],body[1],body[0]],(206,184,255,255),(150,112,250,255),rim[k],body[0],.80*power)
+    for a,b,wide in ((0,8,2.8),(8,14,1.8),(14,20,.9)):
+        _contour(layer,rim[a:b+1],_a(WHITE_HOT,.95-.03*a),wide)
+    # What it cut: short links of the graph, thrown off outside the crescent.
+    for k in range(3,n-2,3):
+        way=rim[k]; far_=math.dist(way,hand)
+        grow=1+(5+(k%2)*4)/far_
+        a,b=(add(hand,((v[0]-hand[0])*grow,(v[1]-hand[1])*grow)) for v in (way,_mix(way,rim[k+1],.62)))
+        if all(5<v<FRAME_SIZE[0]-5 for v in (*a,*b)):
+            _contour(layer,[a,b],_a(NODE,.9*(1-k/n)+.1),2.)
 
 
 def draw_orthogonal_slash(layer: Image.Image, pose: Pose) -> None:
@@ -784,12 +934,18 @@ def draw_orthogonal_slash(layer: Image.Image, pose: Pose) -> None:
             continue
         fade = 1.0 - max(0.0, (u - 0.7) / 0.3)
         span = 90.0 * min(1.0, u * 1.6)
-        if horizontal:
-            band = [(cross[0] - 70, cross[1] - 4), (cross[0] - 70 + span, cross[1] - 6), (cross[0] - 70 + span + 8, cross[1]), (cross[0] - 70 + span, cross[1] + 5), (cross[0] - 70, cross[1] + 3)]
-        else:
-            band = [(cross[0] - 4, cross[1] - 60), (cross[0] - 6, cross[1] - 60 + span), (cross[0], cross[1] - 60 + span + 8), (cross[0] + 5, cross[1] - 60 + span), (cross[0] + 3, cross[1] - 60)]
-        _glow(layer, lambda g, band=band, fade=fade: g.polygon([_s(p) for p in band], fill=_a(GLOW, 0.9 * fade)), 2.2)
-        blending_draw(layer).polygon([_s(p) for p in band], fill=_a(NODE, 0.8 * fade))
+        def lens(half):
+            """A stroke that is thin at both ends and bends a little."""
+            pts = []
+            for way in (1, -1):
+                for k in range(13)[::way]:
+                    t = k / 12
+                    along = -70 + (span + 8) * t
+                    across = 5.0 * math.sin(math.pi * t) - 2.5 + way * half * math.sin(math.pi * t ** .7)
+                    pts.append(add(cross, (along, across) if horizontal else (-across, along + 10)))
+            return pts
+        _glow(layer, lambda g: g.polygon([_s(p) for p in lens(8.0)], fill=_a(GLOW, fade)), 3.0)
+        _cloth(layer, lens(5.6), (150, 112, 255, 255), [(lens(3.4), (214, 196, 255, 255), 0), (lens(1.5), WHITE_HOT, 0)], fade, edge=None)
     if pose.ortho_cut > 0.3:
         m = 7.0
         blending_draw(layer).line([_s((cross[0] + m, cross[1])), _s((cross[0] + m, cross[1] - m)), _s((cross[0], cross[1] - m))],
@@ -973,7 +1129,7 @@ _PHASE_SHIFT = dict(
     eye_glow=[(0, 0.6), (1, 1.0), (5, 1.3), (9, 0.8), (11, 0.6)],
     graph_rot=[(0, 0.0), (5, -10.0), (9, 4.0), (11, 0.0)],
     reform=[(0, 0.0), (1, 0.7), (3, 1.0), (8, 1.0), (11, 0.0)],
-    graph_spread=[(0, 0.95), (2, 0.7), (5, 1.4), (8, 1.28), (11, 1.2)],
+    graph_spread=[(0, 0.95), (2, 0.7), (5, 1.33), (8, 1.28), (11, 1.2)],
     relink=[(0, 0.3), (2, 1.0), (3, 0.9), (7, 0.0)],
     charge=[(0, 0.0), (5, 1.0), (8, 0.3), (11, 0.0)],
 )

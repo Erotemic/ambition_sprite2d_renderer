@@ -70,11 +70,11 @@ from ...authoring.secondary_motion import lagged_rotation_track
 from ...chargen import extras
 from ...chargen.body import Figure, build
 from ...chargen.geometry import VIEW_BY_KEY
-from ...chargen.motion import Clip, build_library, library_clips, three_quarter_grounded
+from ...chargen.motion import Clip, Kit, build_library, library_clips, three_quarter_grounded
 from ...chargen.overlay import path_of as overlay_path
 from ...chargen.face import expression_profile_path
 from ...chargen.preview import PosePreview
-from ...chargen.rig import CharacterFiles, DrawnView, character_svg, draw_views, mirrored_views, one_sided, view_document, write_character
+from ...chargen.rig import PX_PER_CM, CharacterFiles, DrawnView, character_svg, draw_views, mirrored_views, one_sided, view_document, write_character
 from ...authoring.facing_rows import MIRRORED_ROW
 from ...chargen.sheets import COMPOSED, FIGHTER_REACTION_ROWS, PUBLISH_ROWS, RiggedCharacter, actor_metadata, row_demand, write_idle_canonical
 from ...chargen.spec import CharacterSpec, check, complete
@@ -84,6 +84,7 @@ from ...chargen.svgout import El, SvgFragment
 from . import _fia_void_fx as void_fx
 from . import _fia_attack_motion_fx as attack_motion_fx
 from ._fia_head import fia_head_parts, left_side
+from ._fia_stance import GROUNDED_ROWS, LYING_ROWS, WHOLE_ROWS, arms_in_view, clear_face, gather_coat, lie_down, off_the_floor, own_rows
 from ._fia_fighter import FIGHTER_ROWS, GROUND_ROLL_ROWS, fighter_library
 from ._fia_void_motion import VOID_ROWS, void_library
 from ambition_sprite2d_renderer.authoring.rig import smoothstep_between
@@ -146,26 +147,8 @@ def _neutral_color(color):
     return color
 
 
-def _void_hand(part):
-    """The hand the void took: the same fingers, black with white contours."""
-    def paint(el):
-        if not isinstance(el, El):
-            return el
-        fill = el.fill
-        if re.fullmatch(r'#[0-9a-fA-F]{6}', fill):
-            r, g, b = (int(fill[i:i+2], 16) for i in (1, 3, 5))
-            v = round(14 + .10 * (.2126*r + .7152*g + .0722*b))
-            fill = f'#{v:02x}{v:02x}{v+3:02x}'
-        stroke = el.stroke if el.stroke == 'none' else '#f4f4f4'
-        return replace(el, fill=fill, stroke=stroke, width=el.width * .6)
-    return replace(part, els=[paint(el) for el in part.els])
-
-
 def _look_parts(ctx, parts, joints, *, look):
     out=fia_head_parts(ctx,parts,joints,look=look)
-    if look == 'touched':
-        hand = f"{left_side(ctx.view)}_hand"
-        return [_void_hand(part) if part.name.startswith(hand) else part for part in out]
     if look not in ('void','descent'):return out
     # Change paint colors, never SVG IDs or coordinates. This includes the
     # authored overlay fragments and all the shared clothing/skin parts.
@@ -478,7 +461,8 @@ class FiaPoseSheet(RiggedCharacter):
                        else (self.docs, self.mirrored_docs or self.docs))
         view, left = cycle[int(frame_idx) % len(cycle)]
         doc = (other if left else docs)[view]
-        im = doc.render_frame("idle", 0, int(doc.clips["idle"]["frames"]), raster_input=raster_input)
+        still = turn_still(view)
+        im = doc.render_frame(still, 0, int(doc.clips[still]["frames"]), raster_input=raster_input)
         return rigdoc.mirrored_canvas(im) if left else im
 
     def body_frame(self, animation, frame_idx, frame_count, *, raster_input=False):
@@ -517,10 +501,8 @@ class FiaSheet(FiaPoseSheet):
                  target: str = "fia_void", *, mirrored: Optional[Dict[str, Path]] = None,
                  mirrored_transform: Optional[Path] = None) -> None:
         super().__init__(rigs, rows, mirrored, target=target)
-        from ...authoring.rigdoc import RigDocument
-
-        self.transform = RigDocument.load(transform_rig)
-        self.mirrored_transform = RigDocument.load(mirrored_transform) if mirrored_transform else None
+        self.transform = rigdoc.RigDocument.load(transform_rig)
+        self.mirrored_transform = rigdoc.RigDocument.load(mirrored_transform) if mirrored_transform else None
         if bool(self.mirrored_docs) != bool(self.mirrored_transform):
             raise ValueError("Fia needs both the mirrored body and transformation rigs")
         self.order = tuple(order)
@@ -600,10 +582,8 @@ class FiaSheet(FiaPoseSheet):
                 level, amount = dest, smoothstep_between(.68,1.,t)
             else:
                 level, amount = source+(dest-source)*smoothstep_between(.48,.91,t), 1.
-            back,front=void_fx.field(mask,t,level,amount=amount)
-            rigdoc.composite_layer(canvas_out,back,name='void_field_back')
-            rigdoc.composite_canvas(canvas_out,canvas)
-            rigdoc.composite_layer(canvas_out,front,name='void_field_front')
+            void_fx.surround(canvas_out, lambda under: rigdoc.composite_canvas(under, canvas),
+                             mask, t, level, amount=amount)
             canvas=canvas_out
         return rigdoc.mirrored_canvas(canvas) if mirrored else canvas
 
@@ -650,16 +630,18 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
     """
     clips = library_clips(fig, view, doc, names=names, library=library)
     doc["frame"].setdefault("plant", {}).update(
-        {row: "each" for row in GROUND_ROLL_ROWS if row in clips}
+        {row: "each" for row in (*GROUND_ROLL_ROWS, *GROUNDED_ROWS) if row in clips}
     )
-    if not any(b["name"] == "ponytail" for b in doc["bones"]):
+    doc["frame"]["plant"].update({row: "row" for row in WHOLE_ROWS if row in clips})
+    bones = {b["name"]: b for b in doc["bones"]}
+    if "ponytail" not in bones:
         raise ValueError("Fia needs her authored ponytail attachment")
     strength = 0.30 + 0.70 * abs(view.s)
     for name, clip in clips.items():
         # Movement poses already carry torso/head lean and root bob. The hair
         # follows those rather than the limbs. A small trailing bias during
         # locomotion represents the direction of travel not in a local clip.
-        bias = -4.5 if name in {"run", "dash"} else -2.0 if name in {"walk", "fight_walk"} else 0.0
+        bias = 20.0 if name == "fall" else -4.5 if name in {"run", "dash"} else -2.0 if name in {"walk", "fight_walk"} else 0.0
         clip["channels"]["ponytail"] = lagged_rotation_track(
             clip, {"head": strength, "torso": strength, "pelvis": strength,
                    "root_y": 4.5 * strength}, response_seconds=0.12,
@@ -667,13 +649,21 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
             settle_end=name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"})
         if name in {"jab", "smash_forward", "air_neutral", "special", "fia_rising_palm",
                     "air_up", "air_back", "air_down", "fia_body_drop", "fia_lift",
-                    "fia_collar", "attack_down", "smash_down", "dash_attack", "air_forward", "fia_set_pin"}:
+                    "fia_collar", "fia_dragon_dash", "attack_down", "smash_down", "dash_attack", "air_forward", "fia_set_pin"}:
             # Hair lags the actual load/drive/recovery, not an arbitrary
             # effect timeline. Fast punches settle more quickly.
             clip["channels"]["ponytail"] = lagged_rotation_track(
                 clip, {"head":strength,"torso":strength,"pelvis":strength,"root_y":4.5*strength},
                 response_seconds=.065 if name=="jab" else .105,
                 limit=(19. if name=="jab" else 28.)*strength, settle_end=True)
+        if name == "fia_dragon_dash":
+            # The hair streams behind her while she flies level.
+            clip["channels"]["ponytail"] = lagged_rotation_track(
+                clip, {"head": strength, "torso": strength}, response_seconds=.07, limit=18.0 * strength,
+                rest_drivers={"pelvis": -.55 * strength}, rest_limit=40.0)
+        if name in LYING_ROWS:
+            lie_down(clip)
+        gather_coat(clip, bones, fig.H * PX_PER_CM)
         if target in void_fx.VOID_LEVELS and name in {"idle", "idle_side", "idle_back", "walk", "walk_away", "walk_toward", "taunt"}:
             # Persistent upward field gently lifts the existing hair and
             # coat tracks. No new bones, preserving all form hybrids.
@@ -688,11 +678,11 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
 # by a quarter turn. These are art choices, not changes to actor facing.
 FIA_DEFAULT_VIEW = "front_3q"
 FIA_PROFILE_ROWS = frozenset({
-    "idle_side", "run", "run_stop", "dash", "dash_startup", "skid", "slide",
+    "idle_side", "fia_dragon_dash", "run", "run_stop", "dash", "dash_startup", "skid", "slide",
     "wall_slide", "wall_jump", "wall_cling", "ledge_hang", "ledge_climb",
     "ledge_roll", "ledge_attack", "crawl", "tumble", "roll", "roll_back", "double_jump",
     "prone_face_up", "prone_face_down", "sleep", "getup_roll",
-    "knockdown", "tech", "tech_roll", "wall_tech", "ceiling_tech", "teeter",
+    "death", "death_idle", "getup", "getup_attack", "knockdown", "tech", "tech_roll", "wall_tech", "ceiling_tech", "teeter",
     "ledge_grab", "ledge_getup", "grabbed", "grabbed_pummel", "grab_release", "grab_escape",
     "shield_break_launch", "shield_break_fall", "shield_break_collapse", "shield_break_recover",
 })
@@ -717,6 +707,23 @@ FIA_COMPOSED = {
     "turn_away": (("front_3q",True),("back_3q",True),("back",False),
                   ("back_3q",False),("front_3q",False)),
 }
+
+
+def turn_still(view):
+    """The row whose first frame is the still of ``view`` in a composed turn."""
+    return "idle_back" if view.startswith("back") else "idle"
+
+
+def fia_demand(rows, library, *, keep_idle=True):
+    """The clips that each view's rig must hold to draw ``rows``, with the
+    stills of her composed turns."""
+    demand = row_demand(rows, library, tuple(VIEW_BY_KEY), keep_idle=keep_idle)
+    for row in rows:
+        for view, _ in FIA_COMPOSED.get(row, ()):
+            demand.setdefault(view, set()).add(turn_still(view))
+    return demand
+
+
 # Grounded strikes retain the side-view stage's planted target positions;
 # the shoulders and face can still present three-quarter artwork.
 FIA_PLANTED_ROWS = frozenset({"fight_idle", "fight_walk", "jab", "smash_forward",
@@ -754,23 +761,31 @@ def normalize_fia_facing(library):
 
 
 def motion_library(target, figure):
+    def in_view(library):
+        return clear_face(off_the_floor(normalize_fia_facing(arms_in_view(library, Kit(figure))), figure))
+
     # Standing, walking and the grounded actions in 3/4 on every look;
     # attacks, dash and air side-on (chargen.motion.THREE_QUARTER_GROUNDED).
     fighter = three_quarter_grounded(fighter_library(figure))
+    own = own_rows(figure, fighter)
+    if target in void_fx.VOID_LEVELS:
+        # Only the full void changes how she stands. The powered look is
+        # touched Fia with the void's field, and she stands as herself.
+        own = {"fall": own["fall"]}
+    fighter.update(own)
     if target == "fia":
-        return normalize_fia_facing(fighter)
+        return in_view(fighter)
     # All looks use the same attack and travel choreography. Retain their
     # authored idle, speech and non-contact power displays.
-    # The powered look is touched Fia with the void's field: her touched
-    # poses, not the void's (`VOID_LEVELS` gives it the field).
     library = (void_library(figure, descent=target == "fia_descent_void")
                if target in void_fx.VOID_LEVELS else build_library(figure))
     rows = set(FIGHTER_ROWS) | FIA_TRAVEL_ROWS | {"jump", "attack", "attack_side", "jab", "attack_up",
                                 "attack_down", "air_neutral", "special"}
     if target in void_fx.VOID_LEVELS:
         rows.discard("taunt")  # keep the powered display pose
+    rows |= set(own)
     library.update({name: fighter[name] for name in rows})
-    return normalize_fia_facing(three_quarter_grounded(library))
+    return in_view(three_quarter_grounded(library))
 
 
 def _rigs(target: str, out_dir: Path) -> CharacterFiles:
@@ -781,7 +796,7 @@ def _rigs(target: str, out_dir: Path) -> CharacterFiles:
             spec = load_spec(target)
             library = motion_library(target, build(check(spec)))
             files = write_character(spec, out_dir, clips=partial(fia_clips, library=library, target=target),
-                                    rows=_rows(target), library=library)
+                                    library=library, clips_by_view=fia_demand(_rows(target), library))
         _RIGS[key] = files
     return files
 
@@ -841,14 +856,9 @@ def prepare_pose(target: str, spec: CharacterSpec, row: str, out_dir: Path) -> R
     figure = build(check(spec))
     library = motion_library(target, figure)
     demand = ({TRANSFORM_VIEW: {TRANSFORM_POSE}} if base == "transform"
-              else row_demand((base,), library, tuple(VIEW_BY_KEY), keep_idle=False))
+              else fia_demand((base,), library, keep_idle=False))
     if base in GROUND_ROLL_ROWS:
         demand[library[base].view].add("idle")
-    # A Fia-specific pivot ends in three-quarter idle rather than the
-    # generic side-on idle. Demand the extra art for isolated row previews.
-    if base in FIA_COMPOSED:
-        for view, _ in FIA_COMPOSED[base]:
-            demand.setdefault(view, set()).add("idle")
     with using_art(target):
         files = write_character(spec, out_dir, clips=partial(fia_clips, library=library, target=target),
                                 library=library, clips_by_view=demand, include_mirror=row != base or base in COMPOSED)

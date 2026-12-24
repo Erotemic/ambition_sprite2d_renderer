@@ -38,7 +38,8 @@ class Palette:
     cloth_light: str = '#c75a47'
     stitch: str = '#e5a084'
     sclera: str = '#fff3dd'
-    iris: str = '#755039'
+    #: Warm enough to stay brown when the game draws the eye a few pixels wide.
+    iris: str = '#97581f'
     pupil: str = '#2b1b17'
     freckle: str = '#a26046'
     void: bool = False
@@ -187,10 +188,10 @@ def eye(d: Drawing, p: Palette, name: str, x: float, y: float, kind: str,
     d.begin_clip(key)
     ix, rx, ry = drawing.iris_x, drawing.iris_width, drawing.iris_height
     d.ellipse(ix, -1.0, rx, ry, p.iris, p.pupil, 1.3)
-    d.ellipse(ix, 4.2, rx * .72, ry * .46, '#b9783f')
-    d.ellipse(ix, -1.4, rx * .52, ry * .60, p.pupil)
+    d.ellipse(ix, 4.2, rx * .74, ry * .46, '#d8914a')
+    d.ellipse(ix, -1.4, rx * .47, ry * .56, p.pupil)
     # The shadow that the upper lid casts on the eyeball.
-    d.path('M-26 -20 L26 -20 L26 -2 Q0 -10.5 -26 -1.5 Z', '#3a2016', extra='opacity="0.30"')
+    d.path('M-26 -20 L26 -20 L26 -2 Q0 -10.5 -26 -1.5 Z', '#5a2c14', extra='opacity="0.22"')
     d.ellipse(ix - rx * .36 * mirror, -5.0, rx * .33, ry * .27, '#fffaf0')
     d.ellipse(ix + rx * .38 * mirror, 4.2, rx * .15, ry * .12, '#fbe3c0')
     d.end()
@@ -260,7 +261,7 @@ MANE_VIEW = {
     'front_3q': ((158,88),50,1.),
     'side': ((150,90),88,1.),
     'back_3q': ((204,84),114,1.),
-    'back': ((188,84),170,1.22),
+    'back': ((186,84),130,1.),
 }
 
 
@@ -450,21 +451,54 @@ def mane(d: Drawing, p: Palette, view: str) -> None:
     d.end()
 
 
-#: The one lock the void turns white: rooted under the front of the wrap and
-#: swept back across her brow. Outlines as in
-#: :meth:`Clump.drawn`.
+#: Her fringe, per view, back to front: locks rooted under the front of the wrap
+#: and swept across her brow. Each is a curve from root to tip and a width. They
+#: end above the eyes.
+FRINGE = {
+    'front': (((204,102),(178,107),(147,128),(131,160),31), ((230,113),(239,121),(243,136),(238,156),18),
+              ((219,107),(216,121),(208,137),(191,150),21)),
+    'front_3q': (((222,100),(198,106),(167,126),(149,155),31), ((254,118),(259,127),(261,140),(257,154),11),
+                 ((243,108),(239,121),(227,137),(206,149),21)),
+    'side': (((222,100),(199,105),(169,124),(152,153),31), ((245,110),(242,121),(231,136),(210,147),20)),
+}
+#: The one lock of the fringe that the void turns white, over the others.
 FORELOCK = {
-    'front_3q': ((248,103),(228,108),(204,118),(180,131),(148,152,'t'),(174,149),(200,143),(192,152,'c'),(216,143),(238,131),(252,116)),
-    'front': ((212,105),(192,110),(168,120),(148,134),(125,156,'t'),(146,152),(168,146),(161,155,'c'),(186,146),(208,135),(221,119)),
-    'side': ((249,103),(229,107),(205,116),(181,129),(151,149,'t'),(176,147),(202,141),(194,150,'c'),(218,141),(239,129),(253,115)),
+    'front': ((210,103),(198,116),(174,133),(151,155),27),
+    'front_3q': ((233,103),(220,116),(196,133),(170,154),27),
+    'side': ((236,103),(223,115),(200,131),(174,152),27),
 }
 
 
+def swept(a, b, c, e, width: float) -> Clump:
+    """A lock along a cubic curve, full near its middle."""
+    upper, lower = [], []
+    for i in range(25):
+        t=i/24; s=1-t
+        x,y=cubic(a,b,c,e,t)
+        dx=3*s*s*(b[0]-a[0])+6*s*t*(c[0]-b[0])+3*t*t*(e[0]-c[0])
+        dy=3*s*s*(b[1]-a[1])+6*s*t*(c[1]-b[1])+3*t*t*(e[1]-c[1])
+        m=math.hypot(dx,dy) or 1.
+        half=width/2*min(1.,.55+1.2*t)*(1-t**2.4)
+        upper.append((x+dy/m*half,y-dx/m*half)); lower.append((x-dy/m*half,y+dx/m*half))
+    if upper[12][1]>lower[12][1]: upper,lower=lower,upper
+    return Clump(upper,lower)
+
+
+def fringe(d: Drawing, p: Palette, view: str) -> None:
+    for lock in FRINGE[view]:
+        draw_clump(d,p,swept(*lock))
+
+
 def forelock(d: Drawing, p: Palette, view: str) -> None:
-    lock=Clump.drawn(FORELOCK[view])
+    lock=swept(*FORELOCK[view])
     d.layer('signature-lock')
-    shape(d,lock.outline,p.lock,hair_ink(p) if not p.void else p.hair,1.8)
-    d.path(lock.under(.66),p.lock_shade)
+    if p.lock==p.hair:
+        draw_clump(d,p,lock)
+    else:
+        shape(d,lock.outline,p.lock,p.hair if p.void else hair_ink(p),2.0)
+        d.path(lock.under(.64),p.lock_shade)
+        for f,t0,t1 in ((.30,.10,.80),(.52,.25,.93)):
+            d.path(polyline([lock.at(t0+(t1-t0)*i/12,f) for i in range(13)],False),stroke=p.lock_shade,width=1.2)
     d.end()
 
 
@@ -514,21 +548,26 @@ def face_3q(d: Drawing, p: Palette) -> None:
     d.layer('eyes')
     d.begin_clip(clip)
     eye(d,p,'eye-near',200,173.5,'near')
-    eye(d,p,'eye-far',240.5,173.5,'far',nose=-1)
+    eye(d,p,'eye-far',238.6,173.5,'far',nose=-1)
     d.layer("brows")
     # Tapered brow silhouettes, with the far brow foreshortened by the turn.
     brow = p.hair_dark if not p.void else p.deep
-    d.path('M177 154 C185 145.5 196 145 206 149 Q214 152.5 219 159 L216 164 '
-           'C206 156.5 193 152 177 154 Z',brow)
-    d.path('M229 159 C234 151.5 243 146.5 253 149 L254 153 Q242 153.5 232 163.5 Z',brow)
+    d.path('M177 154.5 C184 146.8 194 144.8 204 147.4 Q212.5 150 218 155.6 L215.6 160 '
+           'C206 153.8 193 151 177 154.5 Z',brow)
+    d.path('M229.6 155.6 C234 148.2 243 143.6 252.6 146.6 L253.6 150 Q242 149.4 232 159.6 Z',brow)
     d.end(); d.end(); d.end()
     d.layer('nose-mouth')
     d.begin_clip(clip)
-    # A small turned-up nose in one line, clear of the far eye, with its shadow.
-    d.path('M234.6 191 Q240 193.2 245.6 190 Q244.6 194.8 239.8 195.2 Q235.6 194.8 234.6 191 Z',
+    # The nose is on the line from the gap of the brows to the middle of the
+    # mouth and the chin, and its tip is a little past that line. The bridge
+    # stands in front of the inner corner of the far eye.
+    line = p.deep if not p.void else '#555555'
+    d.path('M229.6 158 Q227.6 166 229.4 173 Q231.6 181 235.6 186 L228 190 Q222 176 225 160 Z',p.skin)
+    d.path('M229.2 168 Q229.2 172 230.4 175.4 Q232.2 180.6 234.8 184.4 Q231 180.4 229.6 175.6 Q228.6 172 229.2 168 Z',
+           line,line,width=.7)
+    d.path('M223.6 191 Q229.4 193.8 235.8 190.4 Q234.4 195.6 229.4 195.8 Q224.8 195.2 223.6 191 Z',
            p.shade,extra='opacity="0.85"')
-    d.path('M241 183 Q242.4 185.8 245 187.6 Q246.8 189.4 244.8 190.8 Q242 192.2 238.6 191.2',
-           stroke=p.deep if not p.void else '#555555',width=1.7)
+    d.path('M234.8 184.4 Q237.4 187 236.4 189.4 Q234.6 191.8 230.6 191.2',stroke=line,width=1.7)
     d.layer('mouth')
     # At rest the mouth wraps across the facial midline; the short far
     # half turns away and ends well inside the cheek silhouette.
@@ -545,14 +584,11 @@ def face_3q(d: Drawing, p: Palette) -> None:
 def cap_3q(d: Drawing, p: Palette) -> None:
     ink = hair_ink(p)
     d.layer('hair-crown')
-    shape(d,'M129 188 C111 174 107 148 113 124 C121 92 149 73 186 74 C226 73 257 99 264 131 Q270 153 259 176 Q261 146 248 127 C235 140 220 143 205 143 Q213 136 217 127 C195 143 176 148 159 150 Q149 168 158 193 Q147 190 144 179 C135 171 130 176 129 188 Z',p.hair,ink,2.8)
+    shape(d,'M129 188 C111 174 107 148 113 124 C121 92 149 73 186 74 C226 73 257 99 264 131 Q270 153 259 176 Q261 146 250 126 C236 122 216 124 202 128 C184 132 168 142 160 156 Q153 172 158 193 Q147 190 144 179 C135 171 130 176 129 188 Z',p.hair,ink,2.8)
     d.path('M115 137 C118 105 141 85 172 80 Q141 94 136 129 L127 163 Q117 154 115 137 Z',p.hair_dark)
     d.path('M142 105 C158 83 193 77 221 90 C186 83 159 96 142 105 Z',p.hair_light)
-    # Crown locks lead into the fringe, with internal tapered highlight shapes.
-    strand(d,'M145 123 C162 90 200 83 229 99 C204 92 181 105 167 127 L158 151 Q138 151 145 123 Z',p,p.hair_mid)
-    strand(d,'M212 96 C240 100 259 119 260 138 C255 128 251 125 247 128 Q229 143 205 143 C222 132 231 116 212 96 Z',p,p.hair)
-    d.path('M237 108 Q254 124 255 137 Q247 122 234 119 Z',p.hair_light)
     side_locks(d,p,'front_3q')
+    fringe(d,p,'front_3q')
     d.end()
     forelock(d,p,'front_3q')
     d.layer('headband')
@@ -603,6 +639,10 @@ def face_front(d: Drawing, p: Palette) -> None:
     d.begin_clip(d.clip('face',face))
     d.path('M129 129 Q148 141 145 172 C141 193 150 212 166 225 Q179 235 195 240 L185 250 L128 239 Z',p.shade)
     d.path('M239 149 Q227 171 233 190 Q225 216 208 232 Q220 217 222 202 Q229 174 225 155 Z',p.shade,extra='opacity="0.55"')
+    # The brow and the bridge of the nose turn from the light on one side.
+    d.path('M176 160 Q181 166 180.4 176 Q179.6 185 178.6 191 Q183 193 185 190 Q186.6 178 186 168 Q185 160 181 156 Z',p.shade,extra='opacity="0.34"')
+    # The hair throws a soft shadow on her forehead.
+    d.path('M128 128 L244 128 Q240 146 226 144 Q206 140 190 149 Q166 150 150 163 Q140 160 130 170 Z',p.shade,extra='opacity="0.42"')
     d.path('M149 193 Q165 185 176 192 Q168 200 153 200 Z',p.light,extra='opacity="0.35"')
     d.path('M194 191 Q206 186 221 194 Q216 201 201 199 Z',p.light,extra='opacity="0.35"')
     d.end(); d.end()
@@ -611,10 +651,10 @@ def face_front(d: Drawing, p: Palette) -> None:
     eye(d,p,'eye-right',209,174,'front',mirror=-1)
     d.layer('brows')
     b=p.hair_dark if not p.void else p.deep
-    d.path('M137 155 C145 146.5 156 145.5 166 149.5 Q174 153 179 159.5 L176 164.5 '
-           'C166 157 153 152.5 137 155 Z',b)
-    d.path('M232 155 C224 146.5 213 145.5 203 149.5 Q195 153 190 159.5 L193 164.5 '
-           'C203 157 216 152.5 232 155 Z',b)
+    d.path('M137.5 155.5 C145 147.4 155 145.2 165 148 Q173.4 150.8 178.6 156.4 L175.8 161 '
+           'C166 154.6 153 151.6 137.5 155.5 Z',b)
+    d.path('M231.5 153 C224 144.4 214 142 204 145 Q195.6 148 190.4 154.4 L193.2 159 '
+           'C203 152 216 148.8 231.5 153 Z',b)
     d.end(); d.end()
     d.layer('nose-mouth')
     # A small nose: the shadow below its tip, and one short line for its side.
@@ -636,13 +676,12 @@ def face_front(d: Drawing, p: Palette) -> None:
 def cap_front(d: Drawing, p: Palette) -> None:
     ink=hair_ink(p)
     d.layer('hair-crown')
-    shape(d,'M127 189 C111 164 111 136 122 111 C133 87 159 75 185 75 C215 75 243 90 254 117 C265 143 255 168 241 190 Q246 166 237 140 Q227 145 214 145 L217 135 C202 146 180 147 164 145 Q152 147 140 156 L146 141 Q134 156 137 186 Q130 193 127 189 Z',p.hair,ink,2.8)
+    shape(d,'M127 189 C111 164 111 136 122 111 C133 87 159 75 185 75 C215 75 243 90 254 117 C265 143 255 168 241 190 Q246 166 238 138 C224 128 200 126 184 128 C164 130 148 142 141 158 Q135 168 137 186 Q130 193 127 189 Z',p.hair,ink,2.8)
     d.path('M125 118 Q139 90 163 83 C143 100 133 121 135 154 L128 180 Q116 149 125 118 Z',p.hair_dark)
-    strand(d,'M155 114 C171 84 200 79 222 93 C199 89 184 106 174 126 Q165 141 143 150 C151 139 150 131 155 114 Z',p,p.hair_mid)
     strand(d,'M211 88 C244 94 253 113 253 140 Q245 160 241 190 C239 167 228 158 231 140 C229 118 220 102 211 88 Z',p,p.hair_dark)
-    strand(d,'M220 104 Q239 113 236 134 C225 144 212 147 198 147 Q211 138 212 126 Z',p,p.hair)
     d.path('M166 96 Q195 83 213 93 Q185 90 166 103 Z',p.hair_light)
     side_locks(d,p,'front')
+    fringe(d,p,'front')
     d.end()
     forelock(d,p,'front')
     d.layer('headband')
@@ -671,10 +710,9 @@ def face_side(d: Drawing,p: Palette) -> None:
     face=('M132 140 C135 113 167 94 195 99 C228 99 248 118 251 140 '
           'C252 148 252.6 154 251 160 Q249.4 165.5 250.6 170 '
           'C251.8 176 254.6 181 259.4 184.4 Q263 187.2 261 190.6 '
-          'Q258.4 193.8 253.8 195.6 Q252.4 199.6 253.6 203.2 '
-          'Q255.8 205.8 254.8 208.6 Q253.8 210.4 254 212 '
-          'Q254.8 214.4 252.8 216.8 Q250.8 219.4 251.2 222.4 '
-          'C252 229.6 249.4 236.2 242 238.4 '
+          'Q258.6 193.6 253.6 195.2 C252.4 199 253 202.4 254.6 205.6 '
+          'Q255.8 208.4 253.4 210.6 Q254.4 214 252.2 216.6 '
+          'C250.2 220 251.4 223 251.6 226 C251.8 232.8 248.4 237.4 242 238.6 '
           'C230 240 214 236.4 200 230.6 C179 223 160 214 150 204 '
           'Q137 188 133 168 Q130 153 132 140 Z')
     shape(d,face,p.skin,p.ink,2.8)
@@ -692,8 +730,8 @@ def face_side(d: Drawing,p: Palette) -> None:
     d.begin_clip(clip)
     eye(d,p,'eye',230,173,'side')
     d.layer('brows')
-    d.path('M212 154 C221 145.5 233 146 242 151 Q247 154 249 159 L245.5 163 '
-           'C236 155.5 226 152 212 154 Z',p.hair_dark if not p.void else p.deep)
+    d.path('M212 153.6 C220.6 145.4 232 144.6 241 148.4 Q246.4 151 248.8 155.4 L245.6 159.4 '
+           'C236 153 226 150.6 212 153.6 Z',p.hair_dark if not p.void else p.deep)
     d.end(); d.end(); d.end()
     d.layer('nose-mouth')
     d.begin_clip(clip)
@@ -712,12 +750,10 @@ def face_side(d: Drawing,p: Palette) -> None:
 def cap_side(d: Drawing,p: Palette) -> None:
     ink=hair_ink(p)
     d.layer('hair-crown')
-    shape(d,'M133 201 C116 184 111 155 118 128 C124 97 153 75 188 75 C222 73 249 93 257 120 Q265 146 249 173 Q252 147 245 130 C232 141 215 145 204 145 Q212 136 215 127 Q190 144 173 150 Q164 163 166 190 Q155 189 152 178 C143 169 136 176 137 193 Z',p.hair,ink,2.8)
+    shape(d,'M133 201 C116 184 111 155 118 128 C124 97 153 75 188 75 C222 73 249 93 257 120 Q265 146 249 173 Q252 147 247 126 C234 121 214 123 202 127 C186 131 174 142 168 156 Q164 170 166 190 Q155 189 152 178 C143 169 136 176 137 193 Z',p.hair,ink,2.8)
     d.path('M120 131 Q136 86 175 79 Q139 99 141 130 L135 183 Q115 160 120 131 Z',p.hair_dark)
-    strand(d,'M141 128 C157 94 187 80 218 91 C189 87 166 113 164 137 L151 176 Q133 153 141 128 Z',p,p.hair_mid)
-    strand(d,'M211 91 Q250 102 253 128 Q240 143 204 145 C223 130 228 113 211 91 Z',p)
-    d.path('M231 106 Q246 117 251 134 Q243 123 230 118 Z',p.hair_light)
     side_locks(d,p,'side')
+    fringe(d,p,'side')
     d.end()
     forelock(d,p,'side')
     d.layer('headband')

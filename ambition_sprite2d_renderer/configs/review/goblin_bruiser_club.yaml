@@ -14,6 +14,13 @@ animations:
 - hit
 - death
 - dash
+- launch_up
+- launch_down
+- tumble
+- knockdown
+- prone_face_up
+- prone_face_down
+- getup
 render:
   # The heavy is drawn 1.32x the goblin on a canvas 1.375x its frame
   # (`_goblin_look` LOOKS["bruiser"]): 176 = 128 * 1.375.

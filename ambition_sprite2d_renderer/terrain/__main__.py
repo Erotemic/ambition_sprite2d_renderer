@@ -25,6 +25,7 @@ from typing import Callable
 from PIL import Image
 
 from .. import provenance
+from ..image_io import settle_edge_colours
 if __name__ == "__main__":
     from .. import read_record
     read_record.start(provenance.repo_root(), [provenance.asset_root(), Path(__file__).resolve().parents[2] / ".cache"])
@@ -123,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
         args.out_dir.mkdir(parents=True, exist_ok=True)
         for unit, part, _fn, draw_one in jobs(args.skins):
             path = args.out_dir / f"{unit}_{part}.png"
-            draw_one().save(path)
+            settle_edge_colours(draw_one()).save(path)
             print(path)
         plan(args.out_dir, args.skins).write()
         return 0

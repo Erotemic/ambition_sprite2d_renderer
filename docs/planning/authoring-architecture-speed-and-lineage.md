@@ -121,7 +121,7 @@ Android tier set still need product choices. See
   measurements put the remaining saving within run variation. Do not
   schedule Goblin-specific tuning or a persistent cache without evidence
   of a meaningful cost. See the
-  [generation receipts](../../../../docs/planning/engine/sprite-generation-and-iteration.md)
+  [generation receipts](../../../../docs/tools/sprite-publication.md)
   and [publication workflow](../../../../docs/tools/sprite-publication.md).
   Use the [benchmark protocol](../design.md#benchmark-protocol-and-proposed-budgets)
   to set the acceptance target and retain the results under `dev/ambition_dev_measurements`.
@@ -140,13 +140,13 @@ Android tier set still need product choices. See
   selecting batching, instance buffers, palette work or wider raster
   changes. See the
   [runtime protocol](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md)
-  and [Mary-O parity contract](../../../../docs/planning/engine/mary-o-part-realization.md).
+  and [Mary-O parity contract](../../../../docs/systems/rigged-sprites.md).
 - **Body-rig admission.** Body-rig admission stays off
   until Jon approves the changed hurt geometry and the app suite passes
   with it on. Convert more pirate limb or neck rasters only if a current
   measurement improves on the historical 38% saving. A bounds consumer
   needs its own landmark witness. See the
-  [semantic part contract](../../../../docs/planning/engine/semantic-part-rendering-and-ragdolls.md#pose-authority-attachments-and-future-physics).
+  [semantic part contract](../../../../docs/planning/engine/runtime-rigged-sprite-animation.md#prove-a-physical-pose).
 - **Effects and held items.** Settle the melee agreement workflow with Jon
   before changing its geometry authority. Keep headless builds valid.
   Keep
@@ -155,7 +155,7 @@ Android tier set still need product choices. See
   a second group effect needs it or current art exceeds the barrier limits.
   Compare hit-flash changes and other composition work against the measured
   material path. An optional physical pose provider needs a real mechanic.
-  See the [effect and lifecycle contract](../../../../docs/planning/engine/semantic-part-rendering-and-ragdolls.md#part-group-geometry-and-barrier-lifecycle).
+  See the [effect and lifecycle contract](../../../../docs/systems/rigged-sprites.md#read-a-part).
 - **Conditional compatibility and density.** Investigate a visible
   difference when the selected art still ships that fallback. Director,
   Officer and Medic publish part-only products. Cosmic Mary-O still bakes
