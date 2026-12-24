@@ -17,6 +17,9 @@ from typing import Tuple
 TEXELS_PER_WORLD_UNIT = 3.4
 REFERENCE_WIDTH = 1920
 CLOSE_ZOOM = 1.5
+#: The most samples a body has from its head to its feet. A close view cannot
+#: hold a giant: the camera opens to show it, so more samples are not seen.
+BODY_TEXELS = 1360
 
 
 def published_frame(frame: Tuple[int, int], body_px: float, world_height: float, density: float = TEXELS_PER_WORLD_UNIT) -> Tuple[int, int]:
@@ -88,9 +91,14 @@ def body_height(metrics: dict) -> float:
     return box["h"] if box else 0
 
 
+def part_ratio(body_px: float, world_height: float) -> float:
+    """Samples per sheet pixel for a close view of the body."""
+    return min(TEXELS_PER_WORLD_UNIT * CLOSE_ZOOM * world_height, BODY_TEXELS) / body_px
+
+
 def part_density(body_px: float, world_height: float) -> int:
     """Retain source samples for a close view of the body."""
-    return max(1, math.ceil(TEXELS_PER_WORLD_UNIT * CLOSE_ZOOM * world_height / body_px))
+    return max(1, math.ceil(part_ratio(body_px, world_height)))
 
 
 def prop_density(frame: tuple[float, float, float, float]) -> int:
@@ -146,7 +154,7 @@ def size_parts(logical, pixels, height, render, again=False, frame_texels=0):
     pixels, height = shared_body.get() or (pixels, height)
     detail = part_density(pixels, height)
     book = logical
-    ratio = TEXELS_PER_WORLD_UNIT * CLOSE_ZOOM * height / pixels
+    ratio = part_ratio(pixels, height)
     if (detail > 1 and frame_texels and shared_body.get() is None and logical.placement == PLACEMENT_CONTINUOUS
             and logical.tight_texels() * ratio ** 2 > frame_texels):
         # The measured parts are not shared yet, and sharing can make them fit.

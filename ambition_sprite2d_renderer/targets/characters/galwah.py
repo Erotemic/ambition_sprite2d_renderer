@@ -429,8 +429,9 @@ _render_frame = X.render_frame
 # The production sheet is drawn by his CharGen study
 # (`experiments/galwah_chargen`, accepted 2026-12-17). The drawing above stays:
 # the study paints his head and his props with it. The sheet keeps the rows
-# the game has read, and adds the talk and use rows his bindings name.
-SHEET_ROWS = tuple(name for name, _frames, _ms in X.rows) + ("talk", "interact")
+# the game has read, and adds the talk and use rows his bindings name, and the
+# draw with no shot that a scene holds.
+SHEET_ROWS = tuple(name for name, _frames, _ms in X.rows) + ("talk", "interact", "draw")
 
 
 def _study_write(out_dir, clips):
