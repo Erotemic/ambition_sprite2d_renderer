@@ -2,7 +2,7 @@
 from PIL import Image
 
 from ambition_sprite2d_renderer.authoring.packer import prepare_frame_for_linear_sampling
-from ambition_sprite2d_renderer.image_io import FAINT, settle_edge_colours, settle_png
+from ambition_sprite2d_renderer.image_io import FAINT, save_channels, settle_edge_colours, settle_png
 
 
 def edge(faint=FAINT):
@@ -78,3 +78,18 @@ def test_a_clear_pixel_that_touches_nothing_firm_is_black():
     image = edge()
     image.putpixel((6, 2), (255, 255, 255, 0))
     assert settle_edge_colours(image).getpixel((6, 2)) == (0, 0, 0, 0)
+
+
+def test_a_sheet_of_channels_keeps_each_channel_where_the_alpha_is_clear(tmp_path):
+    from ambition_sprite2d_renderer.quality import resize_png
+
+    sheet = Image.new("RGBA", (16, 16), (90, 160, 40, 0))
+    sheet.putpixel((3, 3), (0, 0, 0, 255))
+    full, half = tmp_path / "full.png", tmp_path / "half.png"
+    save_channels(sheet, full)
+    assert not settle_png(full)
+    resize_png(full, half, 0.5)
+    assert not settle_png(half)
+    with Image.open(full) as kept, Image.open(half) as small:
+        assert kept.tobytes() == sheet.tobytes()
+        assert small.size == (8, 8) and small.getpixel((7, 7)) == (90, 160, 40, 0)
