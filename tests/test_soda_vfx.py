@@ -91,8 +91,8 @@ def test_published_soda_frames_and_anchors(tmp_path: Path, frames):
                 assert rect["anchors"]["contact"] == origin
             assert rect["effect"]["clear_frame"] == (i == count-1)
             x,y,w,h = (rect[k] for k in ("x","y","w","h"))
-            restored = Image.new("RGBA", (128,126))
+            restored = Image.new("RGBA", (128,128))
             restored.paste(atlas.crop((x,y,x+w,y+h)), tuple(rect.get("off", (0,0))))
-            a,b = np.asarray(restored), np.asarray(im.crop((0,2,128,128)))
+            a,b = np.asarray(restored), np.asarray(im)
             assert np.array_equal(a[...,3], b[...,3]), (name,i)
             assert np.array_equal(a[a[...,3] > 0], b[b[...,3] > 0]), (name,i)
