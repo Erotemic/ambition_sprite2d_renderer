@@ -420,12 +420,13 @@ def arm_skin(c,name,a,b,near,view,upper,parent,sleeve=None):
 
 
 def arm(c,name,shoulder,target,near,view,gesture,hand_angle=None,held=None,sleeve=None):
-    """``held(wrist, forearm angle)`` paints what the hand closes on, under it."""
+    """``held(wrist, forearm angle, name)`` paints the hand and what it holds.
+    It returns False to keep the bare hand of the rig."""
     bend=-1. if view!='front' or not near else 1.
     elbow,wrist=two_bone_ik_points(shoulder,target,*ARM_LENGTHS,bend=bend,extension_margin=.12)
     arm_skin(c,name+'_upper',shoulder,elbow,near,view,True,'torso',sleeve)
     arm_skin(c,name+'_lower',elbow,wrist,near,view,False,name+'_upper',sleeve)
-    if held is not None:held(wrist,down_angle(elbow,wrist))
+    if held is not None and held(wrist,down_angle(elbow,wrist),name):return
     hand(c,name+'_hand',wrist,down_angle(elbow,wrist) if hand_angle is None else hand_angle,near,view,gesture,name+'_lower')
 
 
@@ -448,8 +449,8 @@ class Dress:
     def head(self,c,at,angle,view,mouth,expression): head(c,at,angle,view,mouth,expression)
     #: Paint over one arm segment, in its own frame: (scene, upper, near, view, left, right, length).
     sleeve = None
-    def gesture(self,physical_near,gesture): return gesture
-    def held(self,c,physical_near,hand_at,forearm,pose): pass
+    #: See ``arm``.
+    def held(self,c,physical_near,wrist,forearm,name,pose): return False
     def after(self,c,row,i,t,opposite): pass
 
 
@@ -556,8 +557,8 @@ def scene(row,i,n,view='side',*,opposite=False,dress=BRIDGE):
             floor=(CX+(57. if physical_near else 23.),GROUND-dress.slam_height)
             target=tuple(a+(b-a)*slam for a,b in zip(target,floor))
             ha=down_angle(B(*shoulders[j]),target)*(1.-slam)
-        arm(c,name,B(*shoulders[j]),target,near,view,dress.gesture(physical_near,gesture),ha,
-                          lambda at,angle:dress.held(c,physical_near,at,angle,
+        arm(c,name,B(*shoulders[j]),target,near,view,gesture,ha,
+                          lambda at,angle,arm_name:dress.held(c,physical_near,at,angle,arm_name,
                               dict(row=row,view=view,near=near,wind=wind,strike=strike,slam=slam,dead=dead,t=t,opposite=opposite)),
                           dress.sleeve)
 
