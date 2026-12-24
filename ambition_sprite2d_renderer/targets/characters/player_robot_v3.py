@@ -1157,7 +1157,7 @@ def body_metrics(fw: int, fh: int):
 
 
 #: Locomotion loops, published as tweened clips (both sides); every other clip
-#: steps (decision D3 of `docs/systems/rigged-sprites.md`).
+#: steps (see `docs/systems/rigged-sprites.md`).
 TWEENED_ROWS = tuple(
     name
     for row in ("walk", "run", "crouch_walk", "climb", "wall_climb", "walk_away", "swim")
