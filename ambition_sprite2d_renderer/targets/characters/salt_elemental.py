@@ -231,7 +231,7 @@ def living(p,yaw):
         else:
             x+=5*p.load;y+=-7*p.load+2*p.strike;z+=16*p.load-16*p.strike
         goal=add(root,rotate_point(P(x,y,z),tilt*.4))
-        elbow,hand=two_bone_ik_points(shoulder,goal,UPPER,FORE,-side if abs(turn)<.4 else (1. if turn>0 else -1.),extension_margin=.03)
+        elbow,hand=two_bone_ik_points(shoulder,goal,UPPER,FORE,side if abs(turn)<.4 else (-1. if turn>0 else 1.),extension_margin=.03)
         n=f'arm_{side:+d}'
         put(c,view,n+'_upper','upper',shoulder,hang(shoulder,elbow),'torso')
         put(c,view,n+'_fore','fore',elbow,hang(elbow,hand),n+'_upper')
