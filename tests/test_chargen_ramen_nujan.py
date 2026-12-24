@@ -25,7 +25,7 @@ def test_his_own_face_and_his_noodles_are_in_every_view():
         parts={p.name:p for p in dv.parts}
         assert 'ramen-' in str(parts['head'].els), 'the generated face is not his'
         assert 'hair' not in parts
-        assert {'scarf_roll','scarf_a0_noodles','scarf_c0_noodles'}<=parts.keys()
+        assert {'scarf_behind_neck','scarf_under_chin','scarf_on_shoulders','scarf_a0_noodles','scarf_c0_noodles'}<=parts.keys()
         if not dv.view.key.startswith('back'):
             for name in face.TALKING:
                 for vis in face.VISEMES:
@@ -78,3 +78,14 @@ def test_the_tails_do_not_go_through_the_floor(rigs,clip,view):
         world,_=doc.solve(clip,i/8.)
         for tail,links,_lead,_spread,_at in scarf.TAILS:
             assert max(world[scarf.bone(tail,j)].origin[1] for j in range(1,links))<ground+4.
+
+
+def test_the_scarf_goes_round_his_neck(rigs):
+    for name,data in rigs.items():
+        z={p['name']:p['z'] for p in data['parts']}
+        assert z['scarf_behind_neck']<z['neck']<z['scarf_under_chin']<z['head']<z['scarf_on_shoulders'],name
+    clips=rigs['front_3q']['clips']
+    for clip in clips.values():
+        track=clip['channels']['depth_group.near_arm_u.z']
+        heights=[track['const']] if 'const' in track else [key[1] for key in track['keys']]
+        assert max(heights)<scarf.ON_SHOULDERS, 'his shoulder is under the scarf'

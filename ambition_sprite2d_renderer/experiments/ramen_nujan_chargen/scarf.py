@@ -1,4 +1,4 @@
-"""His scarf, which is ramen: a loose nest of noodles round his neck, and
+"""His scarf, which is ramen: noodles wound round his neck, and
 strands of them that flop behind him.
 
 The noodles are soft. No two swing together: each strand is a chain of links
@@ -24,10 +24,10 @@ from ...targets.characters import ramen_nujan as old
 LINK=8.
 SPAN=LINK/old.LINK
 #: Each strand: its name, its links, its lead in the wave, its spread
-#: (degrees), and where it leaves the nest.
+#: (degrees), and where it leaves the wrap.
 TAILS=(('a',5,0.,-7.,(-1.6,-.6)),('b',4,1.9,9.,(1.4,.8)),('c',5,3.7,22.,(-.2,2.2)))
-#: The back of the nest from the base of his neck, in design units, by view.
-KNOTS={'front':(-3.,.5),'front_3q':(-6.4,2.2),'side':(-6.4,2.2),'back_3q':(-2.4,2.4),'back':(-1.6,2.4)}
+#: The back of the wrap from the base of his neck, in design units, by view.
+KNOTS={'front':(-3.,.5),'front_3q':(-6.4,2.2),'side':(-6.4,2.2),'back_3q':(-2.4,-6.),'back':(-1.6,-6.)}
 #: The scarf's size against his original drawing, which stands 108 units high.
 SIZE=.9
 ROWS={name:n for name,n,_ms in old.ROWS}
@@ -65,48 +65,90 @@ def _end(x,swing,reach,fall):
     return out
 
 
-def _noodle(k,d,points,width=WIDE,*,joints=(0,0)):
+def _noodle(k,d,points,width=WIDE,*,joints=(0,0),light=0):
     """One noodle: dark broth round it, the noodle, and the light on it. The
-    broth stops short of its ``joints``, so it does not ring the next link."""
+    broth stops short of its ``joints``, so it does not ring the next link, and
+    the light stops ``light`` points short of each end."""
     k.stroke(d,points[joints[0]:len(points)-joints[1]],BROTH,width+.95)
     k.stroke(d,points,NOODLE,width)
-    k.stroke(d,[(x-.45,y-.4) for x,y in points],SHINE,width*.3)
+    k.stroke(d,[(x-.45,y-.4) for x,y in points[light:len(points)-light]],SHINE,width*.3)
 
 
-def _through(points,n=10):
-    """A smooth curve through a few points (Catmull-Rom)."""
-    p=[points[0],*points,points[-1]]; out=[]
-    for a,b,c,e in zip(p,p[1:],p[2:],p[3:]):
-        for i in range(n):
-            t=i/n
-            out.append(tuple(.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-e[j])*t*t+(3*b[j]-a[j]-3*c[j]+e[j])*t**3) for j in (0,1)))
-    return out+[points[-1]]
+#: The noodles that go round his neck, top to bottom. Each is a closed turn:
+#: its height, its radius, and how it wanders as it goes round (two waves, as
+#: size, turns and lead), all in design units. The lower ones rest wider, on
+#: his shoulders.
+TURNS=((-2.6,7.7,(.8,2,.4),(.4,3,1.)),
+       (-.2,9.0,(1.5,4,2.2),(.7,3,.3)),
+       (1.5,9.7,(1.7,5,3.9),(.7,2,2.)),
+       (3.0,10.3,(1.6,4,5.2),(.6,3,4.)))
+#: How open the turns look from a little above, and how far the wrap leans
+#: down to his throat from the nape of his neck (degrees), by view.
+OPEN=3.1
+LEAN={'front':0.,'front_3q':7.,'side':11.,'back_3q':6.,'back':0.}
+#: Noodles that have slipped down over his coat, from turn to turn: the angle
+#: round his neck where each starts and stops (90 is nearest the eye), and how
+#: far it hangs.
+SLIPS=((128.,84.,6.4),(82.,48.,3.6))
+#: The depth of the turns that lie over his shoulders.
+ON_SHOULDERS=70.
+FAR=((205,148,70,255),(222,170,92,255))
 
 
-#: The noodles of the nest, back to front, on a nest one unit wide each way.
-#: They sag and cross, and two of them have slipped down over his coat.
-NEST=(((-.96,-.5),(-.5,-2.9),(.1,-3.6),(.6,-2.8),(.98,-.4)),
-      ((-.9,-1.6),(-.45,.4),(.15,.9),(.6,.2),(.92,-1.4)),
-      ((-1.0,.2),(-.6,2.4),(0.,1.9),(.5,2.8),(1.0,.4)),
-      ((-.98,1.8),(-.5,2.2),(.1,4.2),(.62,3.4),(1.0,1.4)),
-      ((-.92,3.2),(-.62,5.4),(-.1,5.0),(.4,6.2),(.94,3.0)),
-      ((-.8,4.4),(-.66,8.6),(-.36,10.2),(-.12,7.8),(-.02,4.2)),
-      ((.12,4.6),(.24,6.8),(.42,7.4),(.58,6.2),(.72,3.6)),
-      ((-.98,2.4),(-.4,4.4),(.2,3.4),(.7,4.8),(.98,2.2)))
+def _turn(turn,start,stop,view):
+    """A noodle round his neck from one angle to another. 0 is at the right,
+    90 nearest the eye and 270 behind his neck."""
+    height,radius,*waves=turn; lean=math.tan(math.radians(LEAN[view]))
+    n=max(8,int(abs(stop-start)/6.)); out=[]
+    for i in range(n+1):
+        a=math.radians(start+(stop-start)*i/n)
+        x=radius*math.cos(a); y=height+OPEN*math.sin(a)
+        out.append((x,y+x*lean+sum(size*math.sin(turns*a+lead) for size,turns,lead in waves)))
+    return out
 
 
-def _roll(k,view):
-    axial=view in ('front','back')
-    w=10.6 if axial else 9.8
-    lines=[_through([(x*w,y) for x,y in turn]) for turn in NEST]
-    def ground(d):
-        for line in lines:
+def _slip(start,stop,hang,view):
+    """A noodle that hangs in a loop from the lowest turn."""
+    top=_turn(TURNS[-1],start,stop,view); n=len(top)-1
+    return [(x,y+hang*math.sin(math.pi*i/n)**.7) for i,(x,y) in enumerate(top)]
+
+
+def _wrap(k,view):
+    """The wrap round his neck in three pieces: the half behind his neck, in
+    the shade; the top turn before it, under his chin; and the lower turns,
+    which lie over his shoulders. A noodle goes round from the near half to
+    the far half with no end: its light fades into the shade past the corner."""
+    far=[_turn(t,170.,370.,view) for t in TURNS]
+    near=[_turn(t,-2.,182.,view) for t in TURNS]
+    slips=[_slip(*slip,view) for slip in SLIPS]
+    def shaded(d,line):
+        k.stroke(d,line,FAR[0],WIDE)
+        k.stroke(d,[(x,y-.4) for x,y in line],FAR[1],WIDE*.3)
+    def behind(d):
+        for line in far:
             k.stroke(d,line,old.OUTLINE,WIDE+2.5)
-        k.oval(d,(0.,1.2),w*.9,4.2,BROTH)
-    def nest(d):
-        for line in lines:
-            _noodle(k,d,line)
-    return k.piece(('ground',),ground)+k.piece(('nest',),nest)
+        for line in far:
+            k.stroke(d,line,BROTH,WIDE+.95)
+            shaded(d,line)
+    def corners(d,turn):
+        for i in range(18,0,-1):
+            u=i/18.; colour=tuple(round(m+(n-m)*u) for m,n in zip(NOODLE,FAR[0]))
+            for edge,way in ((-2.,-1.),(182.,1.)):
+                k.stroke(d,_turn(turn,edge,edge+way*2.4*i,view),colour,WIDE)
+    def before(turns,loops):
+        def paint(d):
+            for line in turns+loops:
+                k.stroke(d,line,old.OUTLINE,WIDE+2.5)
+            for line in turns:
+                k.stroke(d,line,BROTH,WIDE+1.6)
+            for line in loops:
+                _noodle(k,d,line)
+            for line in reversed(turns):
+                corners(d,TURNS[near.index(line)])
+                _noodle(k,d,line,joints=(1,1),light=3)
+        return paint
+    return (k.piece(('behind',),behind),k.piece(('under_chin',),before(near[:1],[])),
+            k.piece(('on_shoulders',),before(near[1:],slips)))
 
 
 def scarf_art(ctx,zmap):
@@ -118,10 +160,12 @@ def scarf_art(ctx,zmap):
     def fragment(xml,x,y):
         sx,sy=ctx.cv.xy((x,y)); s=design*ctx.cv.unit
         return SvgFragment(xml,f'translate({sx:.6f} {sy:.6f}) scale({s*flip:.8f} {s:.8f})')
-    parts=[Part('scarf_roll','torso',70.,[fragment(_roll(k,view),nx,ny)],'Scarf - nest',depth_layer='fixed')]
-    # Behind him from the front; over his back from behind; else over the
-    # coat and under the near arm and the head.
-    z=min(zmap.values())-3. if view=='front' else 37. if not view.startswith('back') else 44.
+    # His neck comes up through the wrap, and his chin is over its top turn.
+    parts=[Part(f'scarf_{name}','torso',at,[fragment(xml,nx,ny)],'Scarf - '+name.replace('_',' '),depth_layer='fixed')
+           for name,at,xml in zip(('behind_neck','under_chin','on_shoulders'),(zmap['neck']-1.,49.,ON_SHOULDERS),_wrap(k,view))]
+    # Behind him from the front; from behind, over the top turn, under the
+    # others and down his back; else over the coat, under the near arm.
+    z=min(zmap.values())-3. if view=='front' else 37. if not view.startswith('back') else 49.6
     for t,(tail,links,_lead,_spread,(ox,oy)) in enumerate(TAILS):
         kx=nx+(KNOTS[view][0]+ox)*design*flip; ky=ny+(KNOTS[view][1]+oy)*design
         for i in range(links):
@@ -155,7 +199,7 @@ def _row_hang(row,phase,loop):
 
 
 def _bend(row,t,loop,lead,spread,links):
-    """The world angle of each link of a strand: it leaves the nest where the
+    """The world angle of each link of a strand: it leaves the wrap where the
     row sends it, each link follows later than the one before, and its weight
     turns it down along its length. A thrown scarf is taut."""
     out=[]
@@ -175,6 +219,19 @@ def _bend(row,t,loop,lead,spread,links):
     return out
 
 
+def _under_scarf(channels):
+    """Keep his upper arms under the turns that lie on his shoulders. His
+    forearms and hands can still cross them."""
+    def cap(z):
+        return min(float(z),ON_SHOULDERS-1.)
+    for side in ('near','far'):
+        track=channels.get(f'depth_group.{side}_arm_u.z')
+        if track and 'const' in track:
+            track['const']=cap(track['const'])
+        elif track:
+            track['keys']=[[key[0],cap(key[1]),*key[2:]] for key in track['keys']]
+
+
 def tails(compiled,doc,view,*,upright=()):
     """Add the strands' channels to compiled clips. Each ``(bone, parent)`` of
     ``upright`` is held level in the world by the same solve."""
@@ -189,6 +246,7 @@ def tails(compiled,doc,view,*,upright=()):
     # The floor for the middle of a strand, which is half its width above it.
     floor=float(doc['frame']['ground_y'])-unit*.5
     for name,clip in compiled.items():
+        _under_scarf(clip['channels'])
         row=name if name in ROWS else 'talk' if name.startswith('front_talk') else 'idle'
         loop=clip['loop']; n=max(clip['frames'],2)
         if not loop and n<16:

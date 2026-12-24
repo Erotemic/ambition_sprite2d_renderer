@@ -13,6 +13,8 @@ This study draws the production sheet of Ramen-nujan
 
 - **Face.** Keep his original face. Do not use the generated CharGen face for him.
 - **Scarf.** It must read as ramen at game size, and the noodles must be soft.
+  It goes round his neck: one half is behind the neck, and the other half is
+  below the chin and over the shoulders.
   Draw each noodle separately, with a dark line round it. Do not lock the
   noodles into one ribbon. Do not add
   chopsticks or small toppings: they do not read at game size.
