@@ -249,6 +249,11 @@ KITS: Dict[str, Tuple[str, Kit]] = {
         shell=(150, 92, 48, 255), head=(232, 214, 178, 255), bass_head=(226, 205, 164, 255), metal=(222, 184, 104, 255),
         metal_dark=(138, 98, 44, 255), bass_radius=36.0, toms=((104.0, 95.0, 16.0, 19.0),),
         cymbals=((138.0, 132.0, 25.0, 12.0),), floor_tom=False)),
+    # High Hattie's, at the Wet Whistle.
+    "saloon_drum_kit": ("Saloon Drum Kit", Kit(
+        shell=(38, 104, 106, 255), head=(238, 226, 200, 255), bass_head=(240, 214, 164, 255), maker="HATTIE", ink=(140, 40, 44, 255),
+        metal=(222, 184, 104, 255), metal_dark=(138, 98, 44, 255), bass_radius=40.0, toms=((104.0, 99.0, 16.0, 19.0),),
+        cymbals=((138.0, 136.0, 25.0, 12.0),), floor_tom=False)),
     "quine_drum_kit": ("Maclaurin Drum Kit", Kit(
         shell=(38, 128, 140, 255), bass_head=(244, 238, 224, 255), maker="MACLAURIN", bass_radius=43.0)),
     "twin_primes_drum_kit": ("Composite Drum Kit", Kit(

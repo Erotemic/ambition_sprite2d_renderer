@@ -1,5 +1,5 @@
-"""The upright piano of the Drover's Rest, drawn by hand in the cast's ink
-style.
+"""The upright pianos of the Drover's Rest and the Wet Whistle, drawn by hand
+in the cast's ink style.
 
 The piano is seen from its end, with the player on the right. The keyboard is
 tipped up a little so that the keys show, as in a storybook drawing. Clip
@@ -12,6 +12,7 @@ and ``y`` up. No drop shadow: the game draws it.
 
 from __future__ import annotations
 
+import re
 from typing import Dict, List, Sequence, Tuple
 
 from ...authoring.draw_recorder import rasterize_svg
@@ -213,17 +214,39 @@ def _bench(p: _Pen) -> None:
         p.line(f"M {x + 5.4 * i},29 L {x + 5.4 * i},28.8", BRASS_LIT, 1.7)
 
 
-def _draw():
+#: The Wet Whistle's piano: the same maker, in black walnut, and shot.
+SALOON_INKS = {
+    WOOD: "#5d3a33", WOOD_LIT: "#865448", WOOD_SHADE: "#452a28", WOOD_DEEP: "#2f1c1e", GRAIN: "#4d2f2b",
+    PLUSH: "#2f7f7c", PLUSH_LIT: "#56aaa2", PLUSH_SHADE: "#1f5a5c",
+}
+#: Where somebody did not read the sign.
+BULLET_HOLES = ((25.0, 72.0), (42.0, 66.0), (8.0, 140.0), (66.0, 43.0))
+
+
+def _bullet_holes(p: _Pen) -> None:
+    for x, y in BULLET_HOLES:
+        for dx, dy in ((4.6, 2.0), (-3.8, 3.4), (-3.0, -4.2), (3.4, -3.6)):
+            p.line(f"M {x},{y} L {x + dx},{y + dy}", WOOD_LIT, 1.0)
+        p.fill(f"M {x - 2.5},{y} C {x - 2.4},{y + 3.2} {x + 2.4},{y + 3.2} {x + 2.5},{y} C {x + 2.4},{y - 3.2} {x - 2.4},{y - 3.2} {x - 2.5},{y} Z",
+               INK, 0.8)
+
+
+def _draw(saloon: bool = False):
     p = _Pen()
     _desk(p)
     _case(p)
+    if saloon:
+        _bullet_holes(p)
     _keys(p)
     _lid(p)
     _base(p)
     _on_the_lid(p)
     _bench(p)
+    body = "".join(p.out)
+    if saloon:
+        body = re.sub("|".join(SALOON_INKS), lambda found: SALOON_INKS[found.group()], body)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{FRAME[0]}" height="{FRAME[1]}" viewBox="0 0 {WIDTH} {HEIGHT}">'
-           + "".join(p.out) + "</svg>")
+           + body + "</svg>")
     return rasterize_svg(svg, FRAME)
 
 
@@ -231,12 +254,17 @@ def _at(point: Point) -> Point:
     return ((LEFT + point[0]) / WIDTH, (HEIGHT - 1.0 - point[1]) / HEIGHT)
 
 
-TARGETS: Dict[str, dict] = {
-    "tavern_upright_piano": _publisher(
-        "tavern_upright_piano", "Tavern Piano", [("idle", 1, 1000)], FRAME, lambda *_: _draw(),
+def _piano(name: str, display: str, saloon: bool) -> dict:
+    return _publisher(
+        name, display, [("idle", 1, 1000)], FRAME, lambda *_: _draw(saloon),
         {"foot": (FRAME[0] / 2.0, float(FRAME[1])), "contact:approach": _at((SEAT[0], -1.0)), "contact:seat": _at(SEAT),
          "contact:play": _at((78.0, 80.0)), "contact:hands": _at(HANDS)},
-        "Scenery", ["prop", "scenery", "instrument"]),
+        "Scenery", ["prop", "scenery", "instrument"])
+
+
+TARGETS: Dict[str, dict] = {
+    "tavern_upright_piano": _piano("tavern_upright_piano", "Tavern Piano", False),
+    "saloon_upright_piano": _piano("saloon_upright_piano", "Saloon Piano", True),
 }
 
 __all__ = ["TARGETS"]
