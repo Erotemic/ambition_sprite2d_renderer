@@ -285,12 +285,12 @@ COLLAR = {
     "front_3q": ([[(14, -105, "c"), (24, -89, "c"), (29, -75, "c"), (17, -84, "c"), (12, -95)],
                   [(-24, -108, "c"), (-29, -90, "c"), (-14, -75, "c"), (-1, -85, "c"), (-9, -95)]],
                  [(-24, -108, "c"), (-6, -109), (14, -105, "c"), (18, -86, "c"), (-24, -88, "c")]),
-    "side": ([[(-24, -108, "c"), (-27, -98), (-27, -87, "c"), (-6, -83), (9, -74, "c"), (17, -85, "c"), (12, -98, "c"), (-6, -101)]],
-             [(-24, -108, "c"), (-8, -109), (12, -99, "c"), (10, -88, "c"), (-24, -88, "c")]),
-    "back_3q": ([[(-21, -100, "c"), (-25, -93), (-28, -84, "c"), (-4, -78), (23, -83, "c"), (19, -93), (16, -102, "c"), (-4, -97)]],
-                [(-21, -100, "c"), (-4, -106), (16, -102, "c"), (14, -90, "c"), (-20, -90, "c")]),
-    "back": ([[(-18, -101, "c"), (-22, -93), (-26, -84, "c"), (0, -78), (26, -84, "c"), (22, -93), (18, -101, "c"), (0, -97)]],
-             [(-18, -101, "c"), (0, -106), (18, -101, "c"), (18, -90, "c"), (-18, -90, "c")]),
+    "side": ([[(-21, -104, "c"), (-25, -97), (-27, -89, "c"), (-8, -85), (8, -75, "c"), (17, -85, "c"), (12, -97, "c"), (-4, -100)]],
+             [(-21, -104, "c"), (-8, -107), (12, -98, "c"), (10, -88, "c"), (-22, -88, "c")]),
+    "back_3q": ([[(-18, -99, "c"), (-25, -93), (-33, -85, "c"), (-20, -84), (-3, -87), (14, -83), (27, -83, "c"), (21, -93), (14, -101, "c"), (-3, -97)]],
+                [(-18, -99, "c"), (-3, -104), (14, -101, "c"), (13, -90, "c"), (-17, -90, "c")]),
+    "back": ([[(-16, -100, "c"), (-23, -94), (-32, -86, "c"), (-18, -84), (0, -87.5), (18, -84), (32, -86, "c"), (23, -94), (16, -100, "c"), (0, -96.5)]],
+             [(-16, -100, "c"), (0, -104), (16, -100, "c"), (15, -90, "c"), (-15, -90, "c")]),
 }
 
 #: Her shirt at the throat, open one button: the bare V, and the two points of
@@ -412,6 +412,14 @@ SKIRT = {
 }
 
 
+#: Descent's wind on each piece: how far the hem is carried, in overlay units.
+#: It blows from her front, so the cloth trails behind her as her hair does.
+WIND = {
+    ("front", "near"): -46, ("front", "far"): 22, ("front_3q", "near"): -66, ("front_3q", "far"): -6,
+    ("side", "near"): -72, ("side", "far"): -44, ("back_3q", "near"): -24, ("back_3q", "far"): -66,
+    ("back", "near"): 22, ("back", "far"): -46,
+}
+
 #: The hem in the void: across the panel, how far it hangs past the cloth's
 #: hem, and its drift.
 VOID_HEM = [(0, 6, -4, "c"), (.09, 4, -2), (.24, 34, -10, "c"), (.36, 8, -2), (.50, 2, 0), (.62, 12, 2),
@@ -433,7 +441,8 @@ def duster_panel(c, view, side, lower):
                 t = (y - y0) / (y1 - y0)
                 a, b = a0 + (a1 - a0) * t, b0 + (b1 - b0) * t
                 spread = 1 + c.get("stream", 0) * u * u
-                return ((a + (b - a) * x) * spread, y)
+                blown = WIND[view, side] * c.get("stream", 0) / .42 * u ** 2.1
+                return ((a + (b - a) * x) * spread + blown, y - .10 * abs(blown))
 
     start, end = (.43, 1.0) if lower else (0.0, .65)
     steps = [start + (end - start) * i / 5 for i in range(6)]
@@ -445,8 +454,13 @@ def duster_panel(c, view, side, lower):
     bottom = [(*p(end, 0), "c")] + [(p(end, x)[0], p(end, x)[1] + bow * math.sin(math.pi * x)) for x in (.25, .5, .75)] + [(*p(end, 1), "c")]
     if void and lower:
         # The void takes the hem apart in curved tongues of unequal length.
-        bottom = [(p(end, x)[0] + drift, p(end, x)[1] + extra * (1 + c.get("stream", 0)), *corner)
-                  for x, extra, drift, *corner in VOID_HEM]
+        # Each one runs on in the direction of the cloth above it.
+        def tongue(x, extra, drift):
+            (x0, y0), (x1, y1) = p(end - .06, x), p(end, x)
+            lean = max(-1.1, min(1.1, (x1 - x0) / (y1 - y0))) if c.get("stream") else 0.0
+            extra *= 1 + c.get("stream", 0)
+            return x1 + drift + lean * extra, y1 + extra
+        bottom = [(*tongue(x, extra, drift), *corner) for x, extra, drift, *corner in VOID_HEM]
     # The hidden top of the lower piece is narrower, so it stays under the
     # upper piece when the hem swings.
     tuck = [(p(start, .05), p(start, .95)) if lower else (left[0], right[0])][0]
@@ -469,11 +483,19 @@ def duster_panel(c, view, side, lower):
             x = 1 - base if away else base
             fold = [(u, x - wide * max(0, u - .12)) for u in steps] + [(u, x + wide * .55 * max(0, u - .12)) for u in reversed(steps)]
             if void:
-                wide *= 1 + 2 * c.get("stream", 0)
-                # White light between the folds, widest where the cloth ends.
-                fold = [(u, x - wide * .9 * max(0, u - .30) ** 1.3) for u in steps] + [(u, x + wide * .8 * max(0, u - .30) ** 1.3) for u in reversed(steps)]
-                if lower or base < .3:
-                    out.append(el(strip(fold), "#f4f4f4"))
+                # A ribbon of white light runs down the cloth and out into a
+                # tongue of the hem; the lower piece carries it to its point.
+                swell = wide * (1 + 1.2 * c.get("stream", 0))
+                tip, first = (1.04, .22) if base < .3 else (.98, .34)
+                def ribbon(u, sign, x=x, swell=swell, tip=tip, first=first):
+                    t = max(0.0, min(1.0, (u - first) / (tip - first)))
+                    return p(u, x + .10 * (u - .5) + sign * swell * .62 * math.sin(math.pi * t ** 1.35))
+                down = [start + ((tip if lower else end + .015) - start) * i / 12 for i in range(13)]
+                down = [u for u in down if u >= first]
+                if len(down) > 2:
+                    # Square where the other piece carries it on.
+                    edges = [[(*ribbon(u, sign), *("c" if u in (down[0], down[-1]) else "")) for u in down] for sign in (-1, 1)]
+                    out.append(el(path(edges[0] + edges[1][::-1]), "#f4f4f4"))
                 continue
             out.append(el(strip(fold), c["outer_dark"]))
         front = {("front", "near"): .93, ("front", "far"): .07, ("front_3q", "near"): .95, ("side", "near"): .95}.get((view, side))
