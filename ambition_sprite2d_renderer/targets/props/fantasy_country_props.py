@@ -603,6 +603,50 @@ def textile_rack(c, _):
         line(c, [(x + 1, 98), (x + 24, 98)], 1, scale(color, 1.22))
 
 
+def home_bed(c, _, *, quilt=(164, 74, 58), patch=(214, 158, 88)):
+    """Paint a wooden bed in side view. All four feet stand on the floor.
+
+    The head is at the left. The mattress top is 22 units over the floor."""
+    pale = (176, 124, 76)
+    # A straight side view: the headboard is edge on, so only its post shows.
+    wood_board(c, 1, 8, 7, 50, pale)
+    oval(c, 4, 7, 3.4, 3.5, pale)
+    oval(c, 3.2, 6.1, 1.3, 1.2, scale(pale, 1.3))
+    # The deep side rail holds the mattress. It meets the mattress along its
+    # full length: a dark strip there reads as a hole.
+    wood_board(c, 6, 34, 99, 45.5, scale(pale, .86))
+    # The mattress, the sheet, and a plump pillow.
+    polygon(c, [(7, 29), (98, 29), (98, 36), (7, 36)], (226, 218, 198))
+    polygon(c, [(7, 33.5), (98, 33.5), (98, 36), (7, 36)], (186, 176, 158))
+    pillow = [(10, 29), (8.6, 25.4), (11, 21.8), (20, 20.4), (29, 21.8), (31.6, 25.4), (30.2, 29)]
+    polygon(c, pillow, (198, 194, 188))
+    polygon(c, [(11, 27.8), (9.8, 25.4), (12, 22.9), (20, 21.6), (28, 22.9), (30.2, 25.4), (29, 27.8)], (244, 240, 230))
+    line(c, [(14, 26.7), (18, 25.3), (23, 26.5)], .7, (204, 198, 188))
+    # A patchwork quilt, turned back at the top, hangs over the side rail.
+    drape = [(33, 26.6), (60, 25.2), (97, 26.4), (100, 29), (100, 39.6), (92, 41), (84, 39.6), (74, 41), (62, 39.6),
+             (51, 41), (41, 39.6), (33, 40.6)]
+    cloth = c.mask(lambda p: p.poly(drape))
+    c.put(cloth, quilt)
+    for i in range(6):
+        for j in range(2):
+            if (i + j) % 2:
+                c.put(c.mask(box(33 + i * 11.4, 24 + j * 9.2, 44.4 + i * 11.4, 33.2 + j * 9.2)) * cloth, patch)
+    seams = [[(33 + i * 11.4, 24), (33 + i * 11.4, 43)] for i in range(1, 6)] + [[(33, 33.2), (100, 33.2)]]
+    c.put(c.mask(lambda p: [p.line(q, .7) for q in seams]) * cloth, scale(quilt, .62))
+    c.tone(cloth * (c.y > 37.4), -.14)
+    c.put(c.mask(lambda p: p.line([(33, 27.2), (60, 25.9), (97, 27)], 1.0)) * cloth, scale(patch, 1.14))
+    polygon(c, [(32, 26.4), (39, 26), (39.6, 39.8), (32.4, 40.4)], (238, 230, 212))
+    line(c, [(39.4, 26.4), (39.9, 39.8)], .8, (190, 178, 158))
+    # The footboard is low.
+    wood_board(c, 97, 21, 103, 50, pale)
+    oval(c, 100, 20, 3.0, 3.1, pale)
+    oval(c, 99.3, 19.2, 1.2, 1.1, scale(pale, 1.3))
+
+
+#: Where a sleeper stands, puts its head, and points its feet.
+BED_CONTACTS = (("approach", (52, 50)), ("pillow", (20, 21)), ("foot", (92, 24)))
+
+
 def interior_window(c, _):
     outer=[(6,111),(6,39),(12,21),(26,10),(46,4),(64,10),(80,24),(86,39),(86,111)]
     inner=[(13,103),(13,40),(21,23),(33,15),(46,11),(60,16),(72,26),(79,39),(79,103)]
@@ -1040,6 +1084,9 @@ PIECES = {
     "fantasy_cooper_tool_rack": Piece((0, 0, 144, 68), lambda c, k: tool_rack(c, k, cooperage=True)),
     "fantasy_cooper_hoops": Piece((0, 0, 53, 40), cooper_hoops),
     "fantasy_textile_rack": Piece((0, 0, 192, 126), textile_rack),
+    "fantasy_home_bed_red": Piece((0, 0, 104, 50), home_bed, contacts=BED_CONTACTS),
+    "fantasy_home_bed_blue": Piece((0, 0, 104, 50), partial(home_bed, quilt=(66, 96, 134), patch=(206, 196, 160)), contacts=BED_CONTACTS),
+    "fantasy_home_bed_green": Piece((0, 0, 104, 50), partial(home_bed, quilt=(82, 112, 72), patch=(212, 176, 96)), contacts=BED_CONTACTS),
     "fantasy_interior_window": Piece((0, 0, 92, 116), interior_window),
     "fantasy_cottage_hearth": Piece((0, 0, 156, 172), cottage_hearth),
     "fantasy_hearth_flue": Piece((0, 0, 46, 98), hearth_flue),
@@ -1070,7 +1117,8 @@ ENLARGED = {"fantasy_joinery_post": 1.25, "fantasy_joinery_knee": 1.25, "fantasy
 
 PIECES = {
     name: p if p.sever_parts else Piece.foreground(
-        p.frame, p.draw, enlarged=ENLARGED.get(name, 1), ink=0.0 if name in BACKDROPS else INK)
+        p.frame, p.draw, enlarged=ENLARGED.get(name, 1), ink=0.0 if name in BACKDROPS else INK,
+        contacts=p.contacts)
     for name, p in PIECES.items()
 }
 

@@ -37,5 +37,5 @@ outfit:
   hat: none
 game:
   character_id: npc_hobford_anvil
-  extra_rows: [tend_fishing_line]
+  extra_rows: [tend_fishing_line, sleep_start, sleep, wake]
   description: Anvil is a retired smith. He wears a moss-colored vest and a linen shirt with rolled sleeves.

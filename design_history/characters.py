@@ -7,7 +7,7 @@ A character has three names, and each names it in a different place:
 * a **renderer target** (`alice`, `paul_diracula_v2`): the generator of one
   sheet. A lineage claims the targets in its `ids` and in the `id` of each era;
 * a **catalog id** (`npc_paul_diracula`, `stochastic_parrot`): a row of a game's
-  `character_catalog.ron`, or a boss key of `boss_art_keys.ron`. A row names
+  cast, or a boss key of `boss_art_keys.ron`. A row names
   the sheet it draws, and the actor sidecar of a sheet names its catalog id.
 
 This module joins the three. It reads the tracked game data and the published
@@ -120,10 +120,12 @@ class CatalogRow:
 
 
 def catalog_rows(repo: Path) -> dict[str, CatalogRow]:
-    """The rows of every game's `character_catalog.ron` and the boss keys of
+    """The rows of every game's cast (`character_catalog.ron`, and a file for
+    each character in `characters/`) and the boss keys of
     `boss_art_keys.ron`, each with the sheets it names."""
     rows: dict[str, CatalogRow] = {}
-    for path in sorted(repo.glob("game/*/assets/data/character_catalog.ron")):
+    for path in sorted([*repo.glob("game/*/assets/data/character_catalog.ron"),
+                        *repo.glob("game/*/assets/data/characters/*.ron")]):
         rel = path.relative_to(repo).as_posix()
         inside, row = False, None
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):

@@ -50,8 +50,10 @@ def catalog_heights() -> dict[str, float | None]:
     if not content_library.manifest_path().is_file():
         return {}
     sprites = content_library.read()["producers"]["sprites"]
-    paths = (content_library.repo_root() / relative(name)
+    # A name can be a folder with a file for each character.
+    named = (content_library.repo_root() / relative(name)
              for name in sprites.get("character_catalogs", ()))
+    paths = (path for name in named for path in (sorted(name.glob("*.ron")) if name.is_dir() else [name]))
     versions = tuple((path, path.stat().st_mtime_ns) for path in paths)
     return _standing_heights(versions, tuple(sprites.get("encounter_heights", {}).items()))
 
@@ -63,7 +65,7 @@ def _standing_heights(versions: tuple[tuple[Path, int], ...], encounters) -> dic
 
     heights = dict(encounters)
     for path, _ in versions:
-        for row in parse_ron(path.read_text())["characters"].values():
+        for row in parse_ron(path.read_text()).get("characters", {}).values():
             name = Path(row.get("manifest", "")).name
             if not name.endswith("_spritesheet.ron"):
                 continue

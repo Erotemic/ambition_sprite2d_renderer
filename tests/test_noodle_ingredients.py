@@ -13,7 +13,7 @@ from ambition_sprite2d_renderer.targets.props import noodle_ingredients as props
 def test_ingredient_registry():
     registered = load_module_targets('props', 'noodle_ingredients')
     assert {target.name for target in registered} == set(props.ART)
-    catalog = Path(__file__).resolve().parents[3] / 'game/ambition_content/assets/data/prop_sheets.ron'
+    catalog = Path(__file__).resolve().parents[3] / 'game/ambition_content/assets/data/prop_sheets/noodle.ron'
     if catalog.is_file():
         text = catalog.read_text()
         for name in props.ART:

@@ -205,7 +205,8 @@ PIECES: Dict[str, Piece] = {
     "ranger_station_fern_jar": Piece((0, 0, 24, 36), specimen_jar(0)),
     "ranger_station_egg_jar": Piece((0, 0, 24, 36), specimen_jar(1)),
     "ranger_station_lizard_jar": Piece((0, 0, 24, 36), specimen_jar(2)),
-    "ranger_station_cot": Piece((117, 400, 304, 451), cot, contacts=(
+    # The frame ends at the feet, so the cot stands on the floor of its box.
+    "ranger_station_cot": Piece((117, 400, 304, FLOOR), cot, contacts=(
         ("approach", (210, FLOOR)), ("pillow", (144, FLOOR - 41)), ("foot", (289, FLOOR - 37)),
     )),
     "ranger_station_lost_property": Piece((917, 341, 1010, 449), lost_property),

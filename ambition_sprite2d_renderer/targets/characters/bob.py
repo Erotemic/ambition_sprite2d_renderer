@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import math
 from functools import lru_cache, partial
+from dataclasses import replace
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
 
@@ -904,6 +905,18 @@ def render_portraits(out_dir: Path, *, target=TARGET_NAME, view_doc=_view, **opt
         return render_framed_portrait(source, FACE_FRONT if front else FACE, view_width=78.0,
                                       center_y=125.0 if front else 124.0)
 
+    def slumped(animation: str, index: int, count: int) -> Image.Image:
+        # The head is far from its place in the talk row: follow it.
+        def head(row: str, t: float):
+            return view_doc(row).solve(row, t)[0]["head"].origin
+
+        doc = view_doc(animation)
+        t = doc.frame_time(animation, index, count)
+        (x, y), (rest_x, rest_y) = head(animation, t), head("talk", 0.0)
+        face = replace(FACE, center_x=FACE.center_x + x - rest_x, center_y=FACE.center_y + y - rest_y)
+        source = doc.render_at(animation, t, supersample=2, scale=4)
+        return render_framed_portrait(source, face, view_width=78.0, center_y=124.0 + y - rest_y)
+
     clips = {
         "default": PortraitClip.loop(tuple(frame("idle_front", i, 8) for i in range(8)), duration_ms=150),
         "portrait": PortraitClip.still(frame("idle_front", 4, 8)),
@@ -912,6 +925,7 @@ def render_portraits(out_dir: Path, *, target=TARGET_NAME, view_doc=_view, **opt
         "verifying": PortraitClip.still(frame("receive", 4, 10)),
         "hurt": PortraitClip.still(frame("hit", 1, 5)),
         "pleased": PortraitClip.still(frame("victory_hold", 0, 8)),
+        "sick": PortraitClip.still(slumped("shield_break_recover", 3, 8)),
     }
     return write_portrait_sheet(target, clips, Path(out_dir), still_clip="portrait")
 
