@@ -648,13 +648,18 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
             settle_end=name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"})
         if name in {"jab", "smash_forward", "air_neutral", "special", "fia_rising_palm",
                     "air_up", "air_back", "air_down", "fia_body_drop", "fia_lift",
-                    "fia_collar", "attack_down", "smash_down", "dash_attack", "air_forward", "fia_set_pin"}:
+                    "fia_collar", "fia_dragon_dash", "attack_down", "smash_down", "dash_attack", "air_forward", "fia_set_pin"}:
             # Hair lags the actual load/drive/recovery, not an arbitrary
             # effect timeline. Fast punches settle more quickly.
             clip["channels"]["ponytail"] = lagged_rotation_track(
                 clip, {"head":strength,"torso":strength,"pelvis":strength,"root_y":4.5*strength},
                 response_seconds=.065 if name=="jab" else .105,
                 limit=(19. if name=="jab" else 28.)*strength, settle_end=True)
+        if name == "fia_dragon_dash":
+            # The hair streams behind her while she flies level.
+            clip["channels"]["ponytail"] = lagged_rotation_track(
+                clip, {"head": strength, "torso": strength}, response_seconds=.07, limit=18.0 * strength,
+                rest_drivers={"pelvis": -.55 * strength}, rest_limit=40.0)
         if name in LYING_ROWS:
             lie_down(clip)
         gather_coat(clip, bones, fig.H * PX_PER_CM)
@@ -672,7 +677,7 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
 # by a quarter turn. These are art choices, not changes to actor facing.
 FIA_DEFAULT_VIEW = "front_3q"
 FIA_PROFILE_ROWS = frozenset({
-    "idle_side", "run", "run_stop", "dash", "dash_startup", "skid", "slide",
+    "idle_side", "fia_dragon_dash", "run", "run_stop", "dash", "dash_startup", "skid", "slide",
     "wall_slide", "wall_jump", "wall_cling", "ledge_hang", "ledge_climb",
     "ledge_roll", "ledge_attack", "crawl", "tumble", "roll", "roll_back", "double_jump",
     "prone_face_up", "prone_face_down", "sleep", "getup_roll",
