@@ -5,7 +5,7 @@ A procedural painter that draws its limbs straight into the frame (a capsule
 between two joints, a polygon already turned) makes every pose a new picture,
 so a part flipbook recorded from it stores a limb at every angle: the
 goblins took 130-140 draws a frame and more texels than their own sheet
-(`docs/planning/engine/mary-o-part-realization.md`, 2026-10-03). Drawn
+(`docs/systems/rigged-sprites.md`, 2026-10-03). Drawn
 through this module instead, a piece is painted ONCE in a local raster (cached
 by what it looks like) and placed with ``rigdoc.blit_rotated``: the sheet is
 composed from those pieces, and the recorder sees one part turned per frame —

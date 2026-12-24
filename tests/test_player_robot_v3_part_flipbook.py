@@ -1,5 +1,5 @@
 """Player robot v3 is drawn from parts (the plan is
-`docs/planning/engine/mary-o-part-realization.md` in the game repository; the
+`docs/systems/rigged-sprites.md` in the game repository; the
 robot is its second character).
 
 The robot exercises what Mary-O does not:

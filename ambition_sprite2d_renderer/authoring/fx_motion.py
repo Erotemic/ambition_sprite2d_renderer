@@ -222,6 +222,39 @@ class Effect:
         a = np.maximum(0, np.exp(-4.5*d2)-math.exp(-4.5)) * alpha
         self.field(color, a)
 
+    def starburst(self, origin: Point, radius: float, colors: tuple[RGB, ...], *, seed=0,
+                  rays=9, opened=0., alpha=1., axis: float | None = None, reach=.6):
+        """A flash of uneven rays, hot in the middle and coloured at the tips.
+
+        `opened` (0..1) empties it from the middle outward, so it goes out as
+        thinning streaks and never as a dimmed copy of itself. `axis` makes the
+        rays along one line longer by `reach`. `colors` run from tip to core.
+        """
+        if alpha <= .003 or radius <= .5 or opened >= 1:
+            return
+        x, y = _grid(self.size, self.scale)
+        xx, yy = x - origin[0], y - origin[1]
+        d = np.hypot(xx, yy)
+        a = np.arctan2(yy, xx)
+        length = np.zeros_like(x)
+        for i, ray in enumerate(particles(seed, rays)):
+            off = np.abs((a - ray.angle + math.pi) % math.tau - math.pi)
+            tall = (.45 + .55 * ray.tone) * (1. if i % 2 else .72)
+            if axis is not None:
+                tall *= 1 - reach + reach * abs(math.cos(ray.angle - axis)) ** 1.5 * 1.35
+            half = .20 + .11 * ray.size
+            # A curved flank, wide at the root and drawn out to a point.
+            length = np.maximum(length, tall * np.maximum(0, 1 - off / half) ** 1.7)
+        edge = radius * (.20 + .80 * length)
+        u = d / np.maximum(edge, .1)
+        body = 1 - array_smooth(.72, 1., u)
+        if opened > 0:
+            # By distance, not by ray: only the tips of the long rays are left.
+            hole = radius * opened * .92
+            body = body * array_smooth(hole - radius * .30, hole + radius * .04, d)
+        heat = np.clip(1.12 - .95 * u - .55 * opened, 0, 1)
+        self.field(_palette(heat, colors), body * alpha)
+
     def pressure_wave(self, origin: Point, radius: float, thickness: float,
                       color: RGB, alpha: float, *, aspect=1., phase=0.):
         """Draw a continuous moving wave front with a soft trailing side."""

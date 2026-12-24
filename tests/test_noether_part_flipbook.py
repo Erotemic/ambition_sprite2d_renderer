@@ -1,4 +1,4 @@
-"""Noether is drawn from parts (`docs/planning/engine/mary-o-part-realization.md`
+"""Noether is drawn from parts (`docs/systems/rigged-sprites.md`
 in the game repository).
 
 Her rig is supersampled (2x at render scale 2), so her flipbook is continuous,

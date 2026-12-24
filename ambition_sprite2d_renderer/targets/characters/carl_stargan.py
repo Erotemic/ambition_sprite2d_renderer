@@ -199,7 +199,7 @@ def _doc() -> RigDocument:
 #
 # A shape that a half turn maps onto itself (an ellipse, a ring) is painted as
 # its TOP HALF and placed twice, turned 0 and 180 degrees: a half turn costs
-# nothing on a part page (`docs/planning/engine/mary-o-part-realization.md`).
+# nothing on a part page (`docs/systems/rigged-sprites.md`).
 
 #: Transparent canvas pixels round a glyph's drawn extent.
 GLYPH_PAD = 4
