@@ -21,6 +21,7 @@ FIGHTER_ROWS = (
     "land_recovery", "air_dodge", "spot_dodge", "roll", "roll_back",
     "prone_face_up", "prone_face_down", "getup", "getup_roll", "getup_attack",
     "fia_lift", "fia_set_pin", "fia_rising_palm", "fia_body_drop", "fia_collar",
+    "fia_dragon_dash",
 )
 
 GROUND_ROLL_ROWS = ("roll", "roll_back")
@@ -87,6 +88,43 @@ def aerial_clips(kit):
             (9, replace(balance, spin=360)),
         ], category="air"),
     }
+
+
+def dragon_dash(kit):
+    """She hangs in the air and gathers, flies level behind her far fist, and
+    swings upright to stop. The flight is frames 4 to 10 (200 to 500 ms)."""
+    right, left = "right", "left"
+    gather = kit.air(
+        spin=-8, lean=16, head=(-10, 0), face="determined",
+        rh=kit.hand(right, -.42, .46, .30, pole=(.6, .3, -.8)), lh=kit.hand(left, .46, .16, .20, pole=(.5, .6, -.3)),
+        rf=kit.bfoot(right, .34, .40, .07, toe=16), lf=kit.bfoot(left, .02, .62, .09, toe=26),
+    )
+
+    def flight(reach, trail):
+        return kit.air(
+            spin=66, lean=8, head=(-58, 0), face="angry", vis="e",
+            lh=kit.hand(left, .30 * reach, -.93 * reach, .12, pole=(.4, .3, .6)),
+            rh=kit.hand(right, -.16, .82, .20, pole=(.5, .2, -.8)),
+            rf=kit.bfoot(right, -.04 - .05 * trail, .97, .05, toe=46),
+            lf=kit.bfoot(left, .26 - .08 * trail, .74, .07, toe=40),
+        )
+
+    brake = kit.air(
+        spin=-14, lean=-6, head=(10, 0), face="determined",
+        rh=kit.hand(right, -.34, .36, .44, pole=(.7, .5, -.5)), lh=kit.hand(left, .50, .02, .34, pole=(.6, .6, -.4)),
+        rf=kit.bfoot(right, .44, .62, .07, toe=8), lf=kit.bfoot(left, .10, .76, .09, toe=12),
+        open_right=1., open_left=1.,
+    )
+    hang = kit.air(
+        lean=3, head=(3, 0), face="determined",
+        rh=kit.hand(right, -.34, .38, .44, pole=(.7, .5, -.5)), lh=kit.hand(left, .56, .10, .34, pole=(.6, .6, -.4)),
+        rf=kit.bfoot(right, .24, .77, .07, toe=5), lf=kit.bfoot(left, -.13, .85, .09, toe=15),
+        open_right=1., open_left=1.,
+    )
+    return attack_clip("fia_dragon_dash", 17, 50, [
+        (0, hang), (1, gather), (3, gather), (4, flight(.9, 0.)), (5, flight(1., 1.)), (7, flight(1., 0.)),
+        (9, flight(1., 1.)), (10, flight(1., 0.)), (12, brake), (13, brake), (16, hang),
+    ], "aerial")
 
 
 def ground_roll(kit, name, direction):
@@ -372,7 +410,7 @@ def fighter_library(fig):
             drop=drop, lean=lean, side=turn, head=(-.65*lean, 0),
             front_toe=8, rear_toe=rear_toe, rear_lift=rear_lift,
             rh=kit.hand(right, reach, down, depth, pole=(.62,.53,-.39), wrist=-14),
-            lh=kit.hand(left, .64-weight, .12, .26, pole=(.60,.60,-.43)),
+            lh=kit.hand(left, .48, .50, .14, pole=(.10,1.,-.50)),
             open_right=1., face='determined')
 
     sweep_load = sweep(.27, .13, -10, -13, -.27, .20, .25, -19, 0.)
@@ -388,6 +426,7 @@ def fighter_library(fig):
 
     clips['fia_collar']=attack_clip('fia_collar',16,33,
         [(0,down_ready),(1,down_load),(3,down_hit),(5,down_hit),(7,down_follow),(10,down_follow),(15,down_end)],'special')
+    clips["fia_dragon_dash"] = dragon_dash(kit)
     # Kickstand: the existing double-handed slam must reach its low
     # release before the 200 ms ground-collapse event.
     ready,load,hit,follow,end = [p for _,p in clips['smash_down'].keys]

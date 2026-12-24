@@ -258,6 +258,11 @@ def direct_input(unit: str, path: str, count: dict[str, int] | None) -> bool:
     return False
 
 
+#: Folders that a render listed only to check a name. The file that it used is
+#: one of its `inputs`, so another file in the folder does not change it.
+NAME_CHECK_LISTINGS = ("/data/overlays",)
+
+
 def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashes=None, *,
                  unit: str = "", count: dict[str, int] | None = None, first_change: bool = False) -> tuple[str, list[dict]]:
     """`current` only when every recorded input is unchanged: the strict guarantee.
@@ -288,6 +293,8 @@ def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashe
                 return "stale", changed
     else:
         for directory, expected in recipe["listings"].items():
+            if directory.endswith(NAME_CHECK_LISTINGS):
+                continue
             if identity(listing(files, directory)) != expected:
                 changed.append({"code": "changed-listing", "path": directory,
                                 "scope": "direct" if direct_input(unit, directory, count) else "shared"})

@@ -50,6 +50,7 @@ CONTACTS = {
     'air_down': Contact(17,5,10,(5,7),('near_leg_foot',),((0.,1.),),1.,'boot'),
     'fia_body_drop': Contact(20,4,10,(4,5),('near_leg_foot',),((0.,1.),),1.15,'boot',1.3),
     'fia_lift': Contact(16,3,6,(3,),('near_leg_foot','far_leg_foot'),((-.185,1.),(-.185,1.)),.86,'boot',1.1),
+    'fia_dragon_dash': Contact(17,4,10,(4,6,8),('far_grip',),((1.,0.),),1.2,'punch',1.5),
     'air_neutral': Contact(16,2,11,(2,5),('near_leg_foot','far_leg_foot'),((1.,0.),(-1.,0.)),.85,'boot',.80),
 }
 
