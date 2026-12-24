@@ -23,21 +23,26 @@ from .geometry import Point
 
 ExtraParts = Callable[[Ctx, Dict[str, float]], List[Part]]
 HeadParts = Callable[[Ctx, List[Part], Mapping[str, Point]], List[Part]]
+DressParts = Callable[[Ctx, List[Part]], List[Part]]
 
-_ART: contextvars.ContextVar[Tuple[Tuple[ExtraParts, ...], Optional[HeadParts], Tuple[ExtraParts, ...]]] = (
-    contextvars.ContextVar("chargen_target_art", default=((), None, ()))
+_ART: contextvars.ContextVar[Tuple[Tuple[ExtraParts, ...], Optional[HeadParts], Tuple[ExtraParts, ...], Optional[DressParts]]] = (
+    contextvars.ContextVar("chargen_target_art", default=((), None, (), None))
 )
 
 
 @contextlib.contextmanager
-def using(*fns: ExtraParts, head: Optional[HeadParts] = None, post_head: Tuple[ExtraParts, ...] = ()) -> Iterator[None]:
+def using(*fns: ExtraParts, head: Optional[HeadParts] = None, post_head: Tuple[ExtraParts, ...] = (),
+          dress: Optional[DressParts] = None) -> Iterator[None]:
     """Apply target art in the block.
 
     ``post_head`` adds attachments after the custom head replacement, so a
     head-bound effect cannot be mistaken for the generic head it replaces.
+    ``dress`` repaints the generated parts (a coat's own trim) and keeps the
+    generated head.
     """
-    gear, current_head, late = _ART.get()
-    token = _ART.set((gear + fns, head if head is not None else current_head, late + tuple(post_head)))
+    gear, current_head, late, current_dress = _ART.get()
+    token = _ART.set((gear + fns, head if head is not None else current_head, late + tuple(post_head),
+                      dress if dress is not None else current_dress))
     try:
         yield
     finally:
@@ -57,9 +62,14 @@ def head_parts() -> Optional[HeadParts]:
     return _ART.get()[1]
 
 
+def dress_parts() -> Optional[DressParts]:
+    """Get the target's repaint of the generated parts, if supplied."""
+    return _ART.get()[3]
+
+
 def active() -> bool:
     """Whether a target's gear is drawn (inside a ``using`` block)."""
     return bool(_ART.get()[0] or _ART.get()[2])
 
 
-__all__ = ["ExtraParts", "HeadParts", "active", "extra_parts", "head_parts", "using"]
+__all__ = ["DressParts", "ExtraParts", "HeadParts", "active", "dress_parts", "extra_parts", "head_parts", "using"]
