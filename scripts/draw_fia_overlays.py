@@ -654,7 +654,7 @@ def duster_panel(c, view, side, lower):
 
 #: Touched by the void: its first traces. A white forelock, her left hand gone
 #: black and the black cracking up that forearm.
-LOOKS["fia_touched"] = dict(LOOKS["fia"], streaked=True, touched=True, creep="#16171b", creep_edge="#f4f4f4", white="#f6f6f6")
+LOOKS["fia_touched"] = dict(LOOKS["fia"], streaked=True, touched=True, creep="#0e0f13", creep_edge="#f4f4f4", white="#f6f6f6")
 
 LOOKS["fia_void"] = dict(
     LOOKS["fia"], void=True, streaked=True, ink="#050505", hair="#f2f2f2", hair_dark="#9a9a9a", hair_light="#ffffff", streak="#ffffff",
@@ -675,35 +675,143 @@ def _vinked(d, fill, c, w):
     return inked(d, fill, VOID_INK if c.get("void") else c["ink"], w)
 
 
-def creep(c, elbow, arm_r):
-    """The void creeping up a forearm from the wrist (anchored at the wrist;
-    ``elbow`` is the elbow from it, ``arm_r`` the arm's radii in cm): black
-    to past halfway with a jagged top edge, and white cracks through it. In
-    the touched stage the void manifestation gets the family's white edging so
-    the transformation reads more clearly at game size."""
-    ex, ey = elbow
-    L = math.hypot(ex, ey) or 1.0
-    ux, uy = ex / L, ey / L
-    nx, ny = -uy, ux
-    _rs, re, rw = (r * UNIT for r in arm_r)
+def crack(points, width, color, degrees):
+    """A crack: a line that thins to nothing at both ends."""
+    run = smooth_points(along(points, degrees))
+    n = len(run) - 1
+    return el(path(band(run, [.3 + width * math.sin(math.pi * (i / n) ** .7) for i in range(n + 1)])), color)
 
-    def at(t, k):
-        r = (rw + (re - rw) * t) * k + 0.4
-        return (ux * L * t + nx * r, uy * L * t + ny * r)
 
-    # It runs down over the wrist into the black hand, with no line across the
-    # joint: the arm and the hand are one void.
-    pts = [at(-0.17, 1.22), at(-0.06, 1.22), at(0.10, 1.08)]
-    for t, k in ((0.40, 1.06), (0.53, 0.75), (0.45, 0.45), (0.62, 0.15), (0.48, -0.15), (0.56, -0.5), (0.42, -0.8), (0.38, -1.06)):
-        pts.append((*at(t, k), "c"))
-    pts += [at(0.10, -1.08), at(-0.06, -1.22), at(-0.17, -1.22)]
-    outline = VOID_INK if c.get("touched") or c.get("void") else c["ink"]
-    out = [el(path(pts, closed=False), "none", outline, 4.2), el(path(pts + [at(-0.24, 0.0)]), c["creep"])]
-    # White cracks through the black.
-    for crack in ([(-0.02, -0.5), (0.13, 0.1), (0.27, -0.3), (0.48, 0.15)], [(0.13, 0.1), (0.23, 0.7)], [(0.27, -0.3), (0.35, -0.8)]):
-        out.append(line([(*at(t, k), "c") for t, k in crack], c["creep_edge"], 1.6))
+def creep(c, degrees, length):
+    """The void on her left forearm, from the wrist to a little way up it. It
+    is one shape with the hand: its end is the round of the wrist, and only its
+    sides have the white rim. Its top breaks into curling tongues."""
+    L, r = length, WRIST
+    left = [(-r, 0), (-r - .6, -.12 * L), (-r - 2.2, -.30 * L)]
+    top = [(-r - 1.9, -.44 * L), (-r + 2.6, -.60 * L, "c"), (-r + 1.9, -.47 * L), (-r + 3.4, -.38 * L), (-4.0, -.42 * L), (-2.6, -.57 * L),
+           (3.8, -.76 * L, "c"), (2.0, -.60 * L), (2.6, -.45 * L), (5.0, -.37 * L), (7.0, -.42 * L), (r + 1.4, -.56 * L, "c"), (r + 1.2, -.42 * L)]
+    right = [(r + 1.6, -.24 * L), (r + .5, -.10 * L), (r, 0)]
+    edge = left + top + right
+    end = [(r * .7, r * .7), (0, r), (-r * .7, r * .7)]
+    out = [el(path(along(edge, degrees), closed=False), "none", VOID_INK, 3.8), el(path(along(edge + end, degrees)), c["creep"])]
+    # Flecks of it that have left the arm.
+    for x, t, size in ((-3.4, .72, 1.7), (7.6, .69, 1.3)):
+        y = -t * L
+        out += inked(path(along([(x, y - size * 1.7, "c"), (x + size, y, "c"), (x, y + size * 1.3, "c"), (x - size, y, "c")], degrees)), c["creep"], VOID_INK, 1.1)
+    # The void shows as fine cracks of light that run out of the hand.
+    out.append(crack([(-1, 9), (-3.0, -.04 * L), (1.0, -.15 * L), (-1.4, -.27 * L), (.4, -.40 * L)], 1.7, c["creep_edge"], degrees))
+    out.append(crack([(.8, -.14 * L), (4.8, -.20 * L), (5.4, -.30 * L)], 1.3, c["creep_edge"], degrees))
+    out.append(crack([(-1.8, -.06 * L), (-6, -.13 * L), (-6.4, -.24 * L)], 1.2, c["creep_edge"], degrees))
     return out
 
+
+# ---- the hands ------------------------------------------------------------------------------------------
+
+#: Half the width of the wrist. The hand and the arm both end in its circle.
+WRIST = 9.4
+
+
+def digit(spine, widths, point=0.0):
+    """A finger along ``spine``: a round tip, or a tapered one with ``point``."""
+    run = smooth_points(spine, 4)
+    n = len(run) - 1
+    ws = []
+    for i in range(n + 1):
+        u = i / n * (len(widths) - 1)
+        j = min(len(widths) - 2, int(u))
+        ws.append(widths[j] + (widths[j + 1] - widths[j]) * (u - j))
+    sides = band(run, ws)
+    left, right = sides[:n + 1], sides[n + 1:]
+    (x0, y0), (x1, y1) = run[-2], run[-1]
+    m = math.hypot(x1 - x0, y1 - y0) or 1.0
+    ux, uy, r = (x1 - x0) / m, (y1 - y0) / m, ws[-1] / 2
+    # The tip is a half circle, drawn out along the finger by ``point``.
+    tip = [(x1 + ux * r * math.sin(t) * (1 + point) + uy * r * math.cos(t), y1 + uy * r * math.sin(t) * (1 + point) - ux * r * math.cos(t))
+           for t in (math.pi * k / 6 for k in range(1, 6))]
+    if math.dist(tip[0], left[-1]) > math.dist(tip[-1], left[-1]):
+        tip.reverse()
+    return left + tip + right
+
+
+def fist_shapes(side):
+    """A closed hand that hangs from the wrist, y toward the knuckles, x toward
+    the thumb. ``side``: what of it is seen, its "back" or its "palm"."""
+    if side == "back":
+        fingers = [digit([(x * .8, 13), (x * 1.04, 21), (x * .97, y)], (7.2, 7.6, 6.4))
+                   for x, y in ((-8.9, 26.0), (-3.1, 28.6), (2.9, 28.4), (8.6, 25.8))]
+        palm = [(-WRIST, 0), (-11.2, 7), (-12.8, 15), (-12.4, 20.5), (-8.9, 22.6), (-6, 21.4), (-3.1, 24.2), (-.1, 22.6), (2.9, 24), (5.8, 21.6),
+                (8.6, 22.2), (12.2, 19), (12.2, 11), (WRIST, 0), (0, -WRIST)]
+        thumb = digit([(4.6, 4), (14.2, 10.5), (13.6, 17.5), (10.0, 22.5)], (7.4, 7.6, 6.6, 5.6))
+        sheath = digit([(4.6, 3.4), (13.0, 9), (14.2, 13.6)], (8.2, 9.0, 8.4), -.3)
+        lines = [[(-6, 14.5), (-6.1, 21)], [(-.1, 15), (-.1, 22.4)], [(5.8, 14.5), (5.9, 21)]]
+    else:
+        fingers = [digit([(x * .7, 9), (x * 1.05, 20), (x, y)], (6.6, 7.4, 6.6))
+                   for x, y in ((-8.7, 25.6), (-3.0, 28.2), (2.9, 28.0), (8.5, 25.4))]
+        palm = [(-WRIST, 0), (-11.8, 7), (-12.2, 12.5), (-6, 13.6), (0, 14.2), (7, 13), (12.2, 11), (WRIST, 0), (0, -WRIST)]
+        thumb = digit([(5.0, 4), (13.0, 11), (7.6, 17.4), (-.8, 18.6)], (7.4, 8.0, 7.2, 5.8))
+        sheath = digit([(5.0, 3.4), (12.8, 8.4), (11.4, 14.0)], (8.2, 9.2, 8.6), -.3)
+        lines = []
+    return fingers, palm, thumb, sheath, lines
+
+
+def open_shapes(side):
+    """An open hand, its fingers a little spread and curved."""
+    fingers = [digit([(x0 * .8, 13), (x1, 26), (x2, y)], (7.2, 6.6, 4.6), .15)
+               for x0, x1, x2, y in ((-8.2, -11.4, -12.0, 34.5), (-2.9, -4.0, -3.4, 40.5), (2.7, 3.6, 5.2, 41.0), (7.9, 10.6, 13.6, 36.5))]
+    palm = [(-WRIST, 0), (-11.0, 8), (-12.4, 16), (-12.6, 21.4), (-7.4, 21.6), (-6.2, 19.4), (-5.2, 24.2), (-.6, 24.4), (0, 21), (1.0, 24.4), (6.0, 23.6),
+            (6.6, 20), (8.4, 22.4), (13.2, 20.4), (12.4, 12), (WRIST, 0), (0, -WRIST)]
+    thumb = digit([(4.4, 3), (15.6, 11), (20.6, 19), (22.0, 25)], (8.4, 7.8, 6.4, 4.8), .1)
+    sheath = digit([(4.4, 2.6), (14.6, 9.6), (17.8, 14.2)], (9.4, 9.2, 8.2), -.3)
+    lines = [[(-7, 12), (-1, 15), (6, 11)]] if side == "palm" else [[(-5.6, 11), (-6.0, 17)], [(-.2, 11.5), (-.2, 18)], [(5.2, 11), (5.6, 16.6)]]
+    return fingers, palm, thumb, sheath, lines
+
+
+def hand(c, degrees, side, *, spread=False, flip=1, narrow=1.0, thumb_first=False, bare=False):
+    """Her hand in its fingerless glove; ``bare``: the hand that the void has.
+    All of it has one outline, and thin lines part the fingers."""
+    fingers, palm, thumb, sheath, lines = (open_shapes if spread else fist_shapes)(side)
+
+    def at(points):
+        return along([(q[0] * flip * narrow, *q[1:]) for q in points], degrees)
+
+    void = bare or c.get("void")
+    glove, dark, light = ("#402a20", c["leather_dark"], "#6d4a35")
+    skin = "#0e0f13" if void else c["skin"]
+    rim, part = (VOID_INK, "#5b5c66") if void else (c["ink"], c["ink"])
+    order = [("thumb", thumb)] * thumb_first + [("finger", q) for q in fingers] + [("palm", palm)] + [("thumb", thumb)] * (not thumb_first)
+    outline = path(at(palm)), *(path(at(q)) for q in (*fingers, thumb))
+    out = [el(d, rim, rim, 4.2 if void else 5.4) for d in outline]
+    for name, shape in order:
+        d = path(at(shape))
+        if name == "palm" and void:
+            # No glove: the back of the hand flows into the fingers.
+            out.append(el(d, skin))
+            continue
+        out.append(el(d, glove if name == "palm" else skin, part, 1.0 if void else 1.5))
+        if name == "finger" and not void:
+            # The side of each finger turns from the light.
+            run = [((a[0] + b[0]) / 2 - 1.7, (a[1] + b[1]) / 2) for a, b in zip(shape[:len(shape) // 2], shape[::-1])]
+            out.append(el(path(at(band(run, [2.6] * len(run)))), "#b97f5b"))
+        if name == "thumb" and not void:
+            out.append(el(path(at(sheath)), glove, part, 1.5))
+    if void:
+        # Light along the fingers, and the knuckles by three short glints.
+        for run in lines:
+            out.append(crack([(x * flip * narrow, y) for x, y in run], 1.3, "#b9bac2", degrees))
+    else:
+        out.append(el(path(at([(-10.6, 4), (-11.8, 13), (-11.2, 19), (-7.4, 19.6), (-7.6, 9)] if side == "back" else [(-10.6, 3), (-11, 11), (-6, 11.8), (-7, 4)])), dark))
+        for run in lines:
+            out.append(line(at(run), light, 1.7))
+    return out
+
+
+def hands(c, dv, side, degrees, *, bare):
+    """The fist and the open hand of one side, as this view sees them."""
+    key, near = dv.view.key, side == "near"
+    look = dict(front=dict(side="back", narrow=.86, flip=1 if near else -1), back=dict(side="back", narrow=.86, flip=-1 if near else 1, thumb_first=True),
+                front_3q=dict(side="back" if near else "palm"), side=dict(side="back" if near else "palm"),
+                back_3q=dict(side="back" if near else "palm", thumb_first=near))[key]
+    return hand(c, degrees, bare=bare, **look), hand(c, degrees, spread=True, bare=bare, **look)
 
 
 # ---- Fia's hair and facial identity --------------------------------------------------
@@ -1099,7 +1207,8 @@ def write(look: str) -> Path:
             upper, fore = lean(S, E), lean(E, R)
             # The void has her left hand; the other keeps its glove.
             taken = c.get("touched") and side == left_side(dv.view)
-            wrist = creep(c, (E[0] - R[0], E[1] - R[1]), fig.arm_r) if taken else glove_cuff(c, fore)
+            wrist = creep(c, fore, math.dist(E, R)) if taken else glove_cuff(c, fore)
+            fist, spread = hands(c, dv, side, fore, bare=taken)
             legwear = next(p for p in dv.parts if p.name == f"{side}_leg_u__legwear")
             fills = [e.fill for e in legwear.els if e.fill != "none"]
             cloth = (fills[0], c["outer_dark"] if c.get("void") else fills[-1])
@@ -1108,6 +1217,8 @@ def write(look: str) -> Path:
                 gs.append(group(f"{side}_arm_u__outer_backing", "replace", f"{side}_shoulder", "trunk trunk", S, sleeve_backing(c, upper, math.dist(S, E))))
             gs += [
                 group(f"{side}_arm_l", "over", f"{side}_wrist", "trunk trunk", R, wrist, z=arm_z + .94, depth="joint_end"),
+                group(f"{side}_hand", "replace", f"{side}_wrist", "trunk trunk", R, fist),
+                group(f"{side}_hand_open", "replace", f"{side}_wrist", "trunk trunk", R, spread),
                 group(f"{side}_arm_l__top", "replace", f"{side}_elbow", "trunk trunk", E, [arm_shadow(c, fore)]),
                 group(f"{side}_arm_l__outer", "replace", f"{side}_elbow", "trunk trunk", E, shirt_roll(c, fore), z=arm_z + .90, depth="joint"),
                 group(f"{side}_arm_u", "replace", f"{side}_shoulder", "trunk trunk", S, []),

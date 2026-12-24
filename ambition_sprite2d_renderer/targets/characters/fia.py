@@ -146,26 +146,8 @@ def _neutral_color(color):
     return color
 
 
-def _void_hand(part):
-    """The hand the void took: the same fingers, black with white contours."""
-    def paint(el):
-        if not isinstance(el, El):
-            return el
-        fill = el.fill
-        if re.fullmatch(r'#[0-9a-fA-F]{6}', fill):
-            r, g, b = (int(fill[i:i+2], 16) for i in (1, 3, 5))
-            v = round(14 + .10 * (.2126*r + .7152*g + .0722*b))
-            fill = f'#{v:02x}{v:02x}{v+3:02x}'
-        stroke = el.stroke if el.stroke == 'none' else '#f4f4f4'
-        return replace(el, fill=fill, stroke=stroke, width=el.width * .6)
-    return replace(part, els=[paint(el) for el in part.els])
-
-
 def _look_parts(ctx, parts, joints, *, look):
     out=fia_head_parts(ctx,parts,joints,look=look)
-    if look == 'touched':
-        hand = f"{left_side(ctx.view)}_hand"
-        return [_void_hand(part) if part.name.startswith(hand) else part for part in out]
     if look not in ('void','descent'):return out
     # Change paint colors, never SVG IDs or coordinates. This includes the
     # authored overlay fragments and all the shared clothing/skin parts.
