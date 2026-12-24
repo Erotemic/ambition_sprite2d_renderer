@@ -77,12 +77,25 @@ def wall_sconce(c, _k, t):
     spectral(c, np.maximum(plate, cup), fx, fy, 34, 0.3 + 0.05 * math.sin(math.tau * t))
 
 
+CUPS = [(80 + u, 74 + v) for u, v in ((-54, 0), (-28, 5), (0, 7), (28, 5), (54, 0))]
+
+
 def chandelier(c, _k, t):
-    x, ring_y = 80, 80
-    cups = [(x + u, ring_y - 6 + v) for u, v in ((-54, 0), (-28, 5), (0, 7), (28, 5), (54, 0))]
+    x = 80
     glow(c, x, 58, 70, GHOST[1], 0.16, t)
-    for i, (px, py) in enumerate(cups):
+    for i, (px, py) in enumerate(CUPS):
         glow(c, px, py - 19, 17, GHOST[1], 0.34, t + i * 0.2)
+    c.still("metal", chandelier_metal)
+    flames(c, [(px, py - 11.5, 17, 3.6, i * 1.9) for i, (px, py) in enumerate(CUPS)], t, GHOST)
+    # Two long threads of web sway.
+    for i, wx in enumerate((x - 52, x + 42)):
+        sway = 2.6 * math.sin(math.tau * t + i * 2)
+        c.put(c.mask(lambda p, wx=wx, sway=sway: p.line(curve([(wx, 80), (wx + sway * 0.4, 98), (wx + sway, 118 - 6 * i)], closed=False), 0.6)), WEB, 0.6)
+
+
+def chandelier_metal(c):
+    """The chain, the ring, the candles and the webs between the arms."""
+    x, ring_y, cups = 80, 80, CUPS
     for y in range(3, 34, 7):  # the chain
         c.put(c.mask(lambda p, y=y: p.ellipse(x, y, 2.6, 4.6)), INK)
         link = np.clip(c.mask(lambda p, y=y: p.ellipse(x, y, 2.0, 4.0)) - c.mask(lambda p, y=y: p.ellipse(x, y, 0.7, 2.5)), 0, 1)
@@ -102,24 +115,20 @@ def chandelier(c, _k, t):
     relief(c, cover, body, BRASS)
     near = [(x + 54 * math.cos(a), ring_y - 6 + 13 * math.sin(a)) for a in np.linspace(0, math.pi, 50)]
     rod(c, near, 3.4, TUBE, ink=INK)
-    for i, (px, py) in enumerate(cups):
+    for px, py in cups:
         drop = c.mask(lambda p, px=px, py=py: p.poly([(px, py + 9), (px + 2.6, py + 14), (px, py + 22), (px - 2.6, py + 14)]))
         solid(c, drop, (126, 206, 204), ink=INK, ink_width=0.4, light=0.6, shade=0.45, lip=0)
         c.put(c.mask(lambda p, px=px, py=py: p.poly([(px, py + 10), (px - 1.8, py + 14), (px, py + 18)])), (232, 255, 250), 0.75)
         solid(c, c.mask(lambda p, px=px, py=py: p.poly([(px - 7, py - 2), (px + 7, py - 2), (px + 3, py + 3), (px - 3, py + 3)])), TUBE, ink=INK, light=0.4, shade=0.45, lip=0.9)
         wax = c.mask(lambda p, px=px, py=py: (p.rect(px - 2.8, py - 12, px + 2.8, py - 2), p.ellipse(px + 2.2, py - 7, 1.4, 3.4)))
         solid(c, wax, WAX, ink=INK, ink_width=0.5, light=0.25, shade=0.3)
-        flames(c, [(px, py - 11.5, 17, 3.6, i * 1.9)], t, GHOST)
-    # Cobwebs between the arms, with one long thread that sways.
+    # Cobwebs between the arms.
     for (ax, ay), (bx, by) in zip(cups, cups[1:]):
         for sag in (6, 11, 17):
             c.put(c.mask(lambda p, a=(ax, ay + 3), b=(bx, by + 3), sag=sag: p.line(curve([a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + sag), b], closed=False), 0.45)), WEB, 0.5)
         for u in (0.3, 0.5, 0.7):
             wx = ax + (bx - ax) * u
             c.put(c.mask(lambda p, wx=wx, ay=ay: p.line([(wx, ay + 6), (wx, ay + 18)], 0.35)), WEB, 0.4)
-    for i, wx in enumerate((x - 52, x + 42)):
-        sway = 2.6 * math.sin(math.tau * t + i * 2)
-        c.put(c.mask(lambda p, wx=wx, sway=sway: p.line(curve([(wx, 80), (wx + sway * 0.4, 98), (wx + sway, 118 - 6 * i)], closed=False), 0.6)), WEB, 0.6)
 
 
 def luggage_cart(c, _k):

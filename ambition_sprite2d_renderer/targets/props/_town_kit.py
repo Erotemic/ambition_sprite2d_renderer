@@ -264,6 +264,26 @@ class Canvas:
         kk = np.clip(m[sl] * k, 0, 1)[:, :, None]
         self.rgb[sl] = self.rgb[sl] * (1 - kk) + np.asarray(colour, np.float32) * kk
 
+    #: The still layers of the prop that is drawn now: (its tag, the layers).
+    _still: tuple = (None, {})
+
+    def still(self, name, draw):
+        """Lay on what `draw(canvas)` paints, which is the same in each frame.
+
+        The layer is painted one time for all frames of a prop. Give a part
+        that does not move to this, and paint only the moving parts again."""
+        tag = (self.tag, self.W, self.H, self.o)
+        if Canvas._still[0] != tag:
+            Canvas._still = (tag, {})
+        layers = Canvas._still[1]
+        if name not in layers:
+            layer = Canvas(self.tag, self.W / self.k, self.H / self.k, self.o, self.k / S)
+            draw(layer)
+            _, box = self._box(layer.alpha)
+            layers[name] = (Mask.of(layer.alpha, box), layer.rgb) if box else None
+        if layers[name]:
+            self.paint(*layers[name])
+
     def ramp(self, stops):
         vs = np.array([s[0] for s in stops], np.float32)
         out = np.zeros((self.H, self.W, 3), np.float32)
