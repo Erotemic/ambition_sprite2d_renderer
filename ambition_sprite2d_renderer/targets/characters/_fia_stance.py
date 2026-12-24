@@ -26,6 +26,29 @@ def clear_face(library):
             for name, clip in library.items()}
 
 
+#: Her upward strikes, and the steepest that the near arm goes in them (degrees
+#: above forward). A steeper arm goes behind her head, and the hand then seems
+#: to sit on her hair.
+UPWARD_ROWS = ("attack_up", "smash_up", "air_up", "fia_rising_palm")
+STEEPEST_REACH = 50.0
+
+
+def reach_ahead(library):
+    """Keep the near hand of each raised arm in front of her face."""
+    def ahead(pose):
+        hand = pose.hands["right"]
+        side, down, forward = hand.at
+        steep = math.degrees(math.atan2(-down, forward)) - pose.lean
+        if down >= 0.0 or steep <= STEEPEST_REACH:
+            return pose
+        reach, angle = math.hypot(down, forward), math.radians(STEEPEST_REACH + pose.lean)
+        hand = replace(hand, at=(side, -reach * math.sin(angle), reach * math.cos(angle)))
+        return replace(pose, hands={**pose.hands, "right": hand})
+
+    return {name: replace(clip, keys=[(t, ahead(pose)) for t, pose in clip.keys]) if name in UPWARD_ROWS else clip
+            for name, clip in library.items()}
+
+
 def off_the_floor(library, fig):
     """Raise the poses that lie or tumble. The sheet cuts what is below the
     floor before it puts the row on the ground, so these must start above it."""
@@ -87,7 +110,7 @@ def gather_coat(clip, bones, body_height):
 
 
 #: The standing gestures that she makes from her own stance.
-SOCIAL_ROWS = ("talk", "happy", "wave", "interact")
+SOCIAL_ROWS = ("talk", "happy", "interact")
 
 
 def own_rows(fig, library):
@@ -116,6 +139,15 @@ def own_rows(fig, library):
 
     social = {name: replace(library[name], keys=[(t, from_stance(pose)) for t, pose in library[name].keys])
               for name in SOCIAL_ROWS}
+
+    def waving(swing):
+        # The far arm waves, clear of her face. The near hand stays on her hip.
+        pose = standing_pose(kit, .5 + .5 * swing, look=(-3.0, 2.0 * swing), sway=.5 * swing)
+        hand = kit.hand(left, .50 + .13 * swing, -.52 + .04 * abs(swing), .22, pole=(.35, .9, .1))
+        return replace(pose, hands={**pose.hands, left: hand}, face=library["wave"].keys[0][1].face,
+                       extra={**pose.extra, "relaxed_left": 0.0, "open_left": 1.0})
+
+    social["wave"] = replace(library["wave"], keys=_cycle([waving(-1.0), waving(0.0), waving(1.0), waving(0.0)]))
     return {**standing_rows(kit), **social, "fall": Clip("fall", 6, 90, True, _cycle([fall(0.0), fall(1.0)]), "side", "air")}
 
 

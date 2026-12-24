@@ -84,7 +84,7 @@ from ...chargen.svgout import El, SvgFragment
 from . import _fia_void_fx as void_fx
 from . import _fia_attack_motion_fx as attack_motion_fx
 from ._fia_head import fia_head_parts, left_side
-from ._fia_stance import GROUNDED_ROWS, LYING_ROWS, WHOLE_ROWS, clear_face, gather_coat, lie_down, off_the_floor, own_rows
+from ._fia_stance import GROUNDED_ROWS, LYING_ROWS, WHOLE_ROWS, clear_face, gather_coat, lie_down, off_the_floor, own_rows, reach_ahead
 from ._fia_fighter import FIGHTER_ROWS, GROUND_ROLL_ROWS, fighter_library
 from ._fia_void_motion import VOID_ROWS, void_library
 from ambition_sprite2d_renderer.authoring.rig import smoothstep_between
@@ -740,7 +740,7 @@ def normalize_fia_facing(library):
 def motion_library(target, figure):
     # Standing, walking and the grounded actions in 3/4 on every look;
     # attacks, dash and air side-on (chargen.motion.THREE_QUARTER_GROUNDED).
-    fighter = three_quarter_grounded(fighter_library(figure))
+    fighter = reach_ahead(three_quarter_grounded(fighter_library(figure)))
     own = own_rows(figure, fighter)
     if target in void_fx.VOID_LEVELS:
         # Only the full void changes how she stands. The powered look is
