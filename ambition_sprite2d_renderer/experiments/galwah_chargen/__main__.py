@@ -19,7 +19,7 @@ from .coat import dress, sweep_pose, cut_tracks
 
 REVIEW_CLIPS = ('idle', 'walk', 'talk', 'think', 'interact', 'run', 'crouch', 'jump')
 
-SPECIAL_CLIPS = ('pocket_watch', 'theorem', 'duel', 'death', 'hair_rake', 'coat_reveal')
+SPECIAL_CLIPS = ('pocket_watch', 'theorem', 'duel', 'draw', 'death', 'hair_rake', 'coat_reveal')
 ALIASES = ('rest','front','front_talk')
 SHARED_CLIPS = ('attack_side','fight_idle','fight_walk','hit')
 REVIEW_CLIPS += SPECIAL_CLIPS + ALIASES + SHARED_CLIPS
@@ -123,6 +123,9 @@ def motion_library(fig, *, mirrored=False):
     clips['duel']=Clip('duel',20,43,False,[(0.,duel_rest),(.08,sweep_pose(duel_rest,1)),(.16,reach),(.24,reach),(.30,draw),(.41,aim),
         (.54,aim),(.58,kick),(.68,replace(kick,extra={**kick.extra,'ability_muzzle_flash_vis':0.})),
         (.81,lower),(.91,draw),(.95,reach),(.98,sweep_pose(duel_rest,1)),(1.,duel_rest)],'side','attack')
+    # The same draw with no shot: he holds his aim at the end.
+    clips['draw']=Clip('draw',12,43,False,[(0.,duel_rest),(.14,sweep_pose(duel_rest,1)),(.30,reach),(.46,reach),(.60,draw),(.82,aim),
+        (1.,aim)],'side','attack')
     # An idle adjustment of the coat, not a second weapon draw.
     hands={shooting:k.hand(shooting,.12,.58,.40,pole=(.55,.3,-.78)),
            other:k.hand(other,.03,.81,.17)}

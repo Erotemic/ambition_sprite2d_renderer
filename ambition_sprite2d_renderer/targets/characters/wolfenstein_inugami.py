@@ -171,6 +171,15 @@ def _tongue_of_fire(length: float, width: float, bend: float):
     return K.piece(("fire", length, width, bend), paint)
 
 
+def _flame(img: Image.Image, length: float, width: float, bend: float, at: Point, name: str, degrees: float,
+           shape: Tuple[float, float] = (128.0, 36.0)) -> None:
+    """Draw a tongue of ghost fire at ``at``: one shape in a few bends,
+    stretched to its size, so its flicker costs no pictures. ``shape`` is the
+    painted length and width, near the largest it is drawn."""
+    painted = _tongue_of_fire(*shape, _r(bend / max(width, 1.0) * shape[1], shape[1] / 9.0))
+    K.place(img, painted, at, name, degrees, round(width / shape[1], 3), scale_x=round(length / shape[0], 3))
+
+
 def _wisp(size: float, flick: int = 0):
     """A ball of blue ghost fire (an onibi): a round white heart, and its flame
     licking up from it in three tongues. ``flick`` (0-2) bends the tongues."""
@@ -592,7 +601,7 @@ def _fire(img: Image.Image, pose: Pose, i: int) -> None:
         f = _flicker(i, k)
         length = (66.0 + 12.0 * f) * size * flame
         width = (34.0 + 4.0 * f) * size * min(1.0, 0.4 + flame * 0.6)
-        K.place(img, _tongue_of_fire(length, width, 8.0 * f), root, f"fire_{k}", trail + spread + 6.0 * f)
+        _flame(img, length, width, 8.0 * f, root, f"fire_{k}", trail + spread + 6.0 * f)
 
 
 def _licks(img: Image.Image, pose: Pose, i: int) -> None:
@@ -602,8 +611,8 @@ def _licks(img: Image.Image, pose: Pose, i: int) -> None:
         return
     for k, p in enumerate(((-12.0, 10.0), (4.0, 15.0))):
         f = _flicker(i, k + 5)
-        K.place(img, _tongue_of_fire((16.0 + 4.0 * f) * flame, 9.0, 4.0 * f), _head_point(pose, p), f"lick_{k}",
-                float(pose["trail"]) + 30.0 * (1 if k else -1) + 8.0 * f)  # type: ignore[arg-type]
+        _flame(img, (16.0 + 4.0 * f) * flame, 9.0, 4.0 * f, _head_point(pose, p), f"lick_{k}",
+               float(pose["trail"]) + 30.0 * (1 if k else -1) + 8.0 * f, (32.0, 9.0))  # type: ignore[arg-type]
 
 
 def _spirits(img: Image.Image, anim: str, i: int, behind: bool) -> None:
@@ -1060,7 +1069,8 @@ def _hellfire(frame_idx: int, nframes: int) -> Image.Image:
     centre = _head_point(pose, (2.0, -10.0))
     ignite = smoothstep((u - 0.06) / 0.16)
     # The head and its own fire, painted apart, to be burnt from below.
-    head = K.new_frame()
+    # The burn reads its pixels, so a recording paints it.
+    head = rigdoc.raster_input_canvas(K.new_frame().size) if burnt > 0.0 else K.new_frame()
     _fire(head, pose, i)
     turn, sq = float(pose["rot"]), float(pose["sq"])  # type: ignore[arg-type]
     at = _head_point(pose, (0.0, 0.0))
