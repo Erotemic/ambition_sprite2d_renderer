@@ -987,48 +987,6 @@ def slate_rim(c, _):
     turf(c, 512, 5, 11, "rim")
 
 
-#: The terraces of the bank over Hobford's west houses (x0, x1, y): the gate's
-#: road, then each step down to the upper street
-#: (`generators/intro/make_specs.py`: `GATE_ROAD_STEPS`).
-TOWN_BANK = ((0, 440, 8), (460, 596, 72), (620, 756, 136), (780, 916, 200), (956, 1092, 264), (1160, 1216, 312))
-
-
-def town_bank(c, _):
-    """The meadow's edge over the village: grass terraces on beds of slate."""
-    rng = c.rand("town bank")
-    crest = [(0, 8)]
-    for (x0, x1, y), after in zip(TOWN_BANK, [*TOWN_BANK[1:], None]):
-        crest += [(x0, y), (x1, y)]
-        if after:
-            crest += [(x1 + 9, y + 21), (after[0] - 13, after[2] - 24)]
-    outline = [*crest, (1216, 616), (0, 616)]
-    m = rock_surface(c, outline, [
-        ([(0, 8), (440, 8), (330, 330), (0, 420)], 1.08),
-        ([(440, 8), (620, 136), (560, 420), (330, 330)], .86),
-        ([(620, 136), (916, 200), (840, 470), (560, 420)], 1.04),
-        ([(916, 200), (1216, 312), (1216, 616), (840, 470)], .84),
-        ([(0, 420), (330, 330), (840, 470), (1216, 616), (0, 616)], .78),
-    ], (106, 118, 96), "town bank face")
-    for row in range(17):
-        y = 26 + 36 * row
-        for x in range(-60 + int(rng.uniform(-60, 0)), 1216, 132):
-            dy = rng.uniform(-10, 10)
-            face = [(x, y + dy), (x + 46, y - 6), (x + 128, y + dy - 8), (x + 116, y + dy + 18), (x + 70, y + 24), (x + 14, y + dy + 23)]
-            c.put(c.mask(lambda p: p.poly(face)) * m, (80, 90, 80), .30)
-            c.put(c.mask(lambda p: p.line(face[:3], 2.6)) * m, (172, 168, 134), .32)
-            crack(c, [(x + 16, y), (x + 11, y + 13), (x + 17, y + 24)], m, (68, 80, 70), 1.3)
-    # Grass hangs over each terrace and catches on the beds below.
-    for _n in range(46):
-        x, y = rng.uniform(10, 1200), rng.uniform(70, 600)
-        r = rng.uniform(9, 22)
-        c.put(c.mask(lambda p: [p.ellipse(x + dx * r, y + abs(dx) * 3, r * .6, r * .34) for dx in (-.8, -.2, .4, 1)]) * m, (98, 124, 68), .8)
-        c.put(c.mask(lambda p: [p.ellipse(x + dx * r, y + abs(dx) * 3 - 2, r * .45, r * .2) for dx in (-.8, -.2, .4, 1)]) * m, (134, 156, 80), .8)
-    for d, w, col in ((9, 20, (68, 87, 52)), (4, 14, (100, 131, 64)), (0, 6, (150, 166, 82))):
-        c.put(c.mask(lambda p: p.line([(x, y + d) for x, y in crest], w)) * m, col)
-    # The foot is in the shade of the houses in front of it.
-    c.tone(m * ((c.y - 200) / 416).clip(0, 1), -.18)
-
-
 def fell_bank(c, _):
     """Draw a bank with a grassy crest and exposed beds of slate."""
     rng = c.rand("fell", "strata")
@@ -1097,7 +1055,6 @@ PIECES = {
     "fantasy_workshop_roof": Piece((0, -96, 424, 144), workshop_roof),
     "fantasy_turf_shelf": Piece((0, 0, 160, 48), turf_shelf),
     "fantasy_fell_bank": Piece((0, 0, 768, 432), fell_bank),
-    "fantasy_town_bank": Piece((0, 0, 1216, 616), town_bank, px=2),
     "fantasy_watch_tower": Piece((0, 0, 136, 320), watch_tower),
     "fantasy_tasting_sign": Piece((0, 0, 80, 84), tasting_sign),
     "fantasy_workshop_barn_door": Piece((0, 0, 32, 112), barn_door),
@@ -1152,7 +1109,7 @@ PIECES = {
 }
 
 #: Walls and land behind the walk. They have no contour.
-BACKDROPS = {"fantasy_fell_bank", "fantasy_town_bank", "fantasy_strata", "fantasy_pines", "fantasy_interior_bay", "fantasy_interior_bay_sage",
+BACKDROPS = {"fantasy_fell_bank", "fantasy_strata", "fantasy_pines", "fantasy_interior_bay", "fantasy_interior_bay_sage",
              "fantasy_grave_niche", "fantasy_shelter_face"}
 #: Art that rooms draw larger than its frame. The factor keeps its samples.
 ENLARGED = {"fantasy_joinery_post": 1.25, "fantasy_joinery_knee": 1.25, "fantasy_trestle": 1.5, "fantasy_service_counter": 1.25,

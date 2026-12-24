@@ -2575,6 +2575,72 @@ def _blind_arch(c, cx, half, wall):
             c.put(c.mask(box(min(x, x + side * w), y0 + .6, max(x, x + side * w), min(foot, y0 + 17.4))) * wall, scale(ring, .95 + .06 * (n % 3)))
 
 
+#: The gate road's viaduct over the west houses: its decks (x0, x1, y) from the
+#: outpost's meadow down to the upper street, each a hop from the next
+#: (`generators/intro/make_specs.py`: `GATE_ROAD_STEPS`), and its open arches
+#: (middle, half width, top). The fields show through them.
+VIADUCT_DECKS = ((0, 432, 8), (432, 592, 72), (592, 752, 136), (752, 912, 200), (912, 1088, 264), (1088, 1216, 312))
+VIADUCT_ARCHES = ((132, 90, 66), (340, 90, 66), (548, 88, 190), (752, 86, 254), (952, 84, 318))
+
+
+def gate_viaduct(c, k):
+    """The old stone viaduct that brings the gate's road down into Hobford, in
+    the stone of the terrace wall that it joins."""
+    g = 616
+    edge = [(0, 8)]
+    for (x0, x1, y), after in zip(VIADUCT_DECKS, [*VIADUCT_DECKS[1:], None]):
+        edge += [(x0, y), (x1, y)]
+        if after:
+            # A buttressed step: the wall goes down to the next deck.
+            edge += [(x1, after[2])]
+    body = c.mask(lambda p: p.poly([*edge, (1216, g), (0, g)]))
+    holes = c.mask(lambda p: [p.arch(x - h, top, x + h, g + 4) for x, h, top in VIADUCT_ARCHES])
+    keep = body * (1 - np.asarray(holes))
+    # Courses on their own canvas, cut to the viaduct's shape.
+    from ._town_kit import Canvas
+    face = Canvas(c.tag, 1216, g, origin=(0, 0), ppu=c.k / 2)
+    _street_stone(face, 0, 0, 1216, g, TERRACE_STONE, "viaduct", course=16, span=33)
+    face.tint(face.mask(box(0, 0, 1216, g)), TERRACE_STONE, .34)
+    c.paint(keep, face.rgb)
+    # The ring of each arch, and the dark of its thickness on the east side.
+    for x, h, top in VIADUCT_ARCHES:
+        spring = top + h
+        for i in range(15):
+            a, b = math.pi + i * math.pi / 15 + .012, math.pi + (i + 1) * math.pi / 15 - .012
+            q = [(x + r * math.cos(t), spring + r * math.sin(t)) for r, t in ((h, a), (h + 15, a), (h + 15, b), (h, b))]
+            c.put(c.mask(lambda p: p.poly(q)) * body, scale(TERRACE_STONE, 1.16 + .07 * (i % 2)))
+        inner = c.mask(lambda p: p.arch(x - h, top, x + h, g + 4)) * (1 - np.asarray(c.mask(lambda p: p.arch(x - h - 13, top + 9, x + h - 13, g + 4))))
+        c.put(inner, scale(TERRACE_STONE, .58))
+        c.put(inner * c.mask(lambda p: [p.rect(x, y, x + h, y + 1.2) for y in range(top + 20, g, 17)]), scale(TERRACE_STONE, .44))
+        for side in (-1, 1):
+            c.put(c.mask(box(x + side * (h + 8) - 13, spring - 5, x + side * (h + 8) + 13, spring + 6)) * keep, scale(TERRACE_STONE, 1.24))
+    # Piers carry most of the light on the west, as the terrace wall does.
+    rng = c.rand("viaduct", "life")
+    moss = [(rng.uniform(0, 1216), rng.uniform(3, 14), rng.uniform(6, 16)) for _ in range(90)]
+    c.put(c.mask(lambda p: [p.ellipse(x, g + 1, w, h) for x, h, w in moss]) * keep, (78, 94, 74), .8)
+    leaves = [[], [], []]
+    stems = []
+    for bx, top, foot in ((30, 60, 320), (236, 60, 250), (444, 130, 380), (650, 196, 420), (858, 260, 470), (1066, 330, 560), (1130, 340, 480)):
+        for i in range(3):
+            lean, phase = rng.uniform(-14, 14), rng.uniform(0, math.tau)
+            n = int((foot - top) / 9)
+            path = [(bx + (i - 1) * 7 + lean * j / n + 4 * math.sin(j * .6 + phase), top + (foot - top) * j / n * (.7 + .15 * i)) for j in range(n + 1)]
+            stems.append(path)
+            for j, (x, y) in enumerate(path[1:]):
+                side = (-1) ** j
+                leaves[(i + j) % 3].append([(x, y), (x + side * 4, y + 2), (x + side * 8, y - 2), (x + side * 4, y - 5)])
+    c.put(c.mask(lambda p: [p.line(q, 1.2) for q in stems]) * keep, (72, 83, 46))
+    for colour, polys in zip(((63, 91, 50), (83, 117, 62), (109, 139, 77)), leaves):
+        c.put(c.mask(lambda p: [p.poly(q) for q in polys]) * keep, colour)
+    # Each deck: a coping to walk on, with grass in its joints.
+    coping = mix(STONE_GREY, LIMESTONE, .40)
+    for x0, x1, y in VIADUCT_DECKS:
+        walk_edge(c, x0, x1 + (6 if x1 < 1216 else 0), y, coping)
+        c.put(c.mask(lambda p: [p.rect(x, y + 2, x + .8, y + 6) for x in np.arange(x0 + 12, x1, 26)]), scale(coping, .63))
+        c.put(c.mask(box(x0, y + 16, x1, y + 20)) * keep, scale(TERRACE_STONE, 1.2))
+        c.put(c.mask(lambda p: [p.poly([(x, y), (x + 2, y - rng.uniform(3, 8)), (x + 4, y)]) for x in np.arange(x0 + 6, x1 - 4, 19)]), (104, 134, 66))
+
+
 def terrace_wall(sx0, sx1):
     """The terrace wall from `sx0` to `sx1`: dressed stone from the lower
     street (VG) up to the upper street (VU), its coping the upper street's
@@ -3097,6 +3163,7 @@ PIECES.update({
     "hill_village_terrace_bank": Piece((1100, VU - 200, 2400, VU + 2), terrace_bank),
     # Each wall runs two units under the next one. A shared edge would show as
     # a line, because both edges are soft in a reduced tier.
+    "hobford_gate_viaduct": Piece((0, 0, 1216, 616), gate_viaduct),
     **{f"hill_village_terrace_wall_{n}": Piece((x0, VU - 8, x1 + (2 if x1 < 2400 else 0), VG),
                                                terrace_wall(x0, x1 + (2 if x1 < 2400 else 0)))
        for n, (x0, x1) in enumerate(((1100, 1440), (1440, 1740), (1740, 2040), (2040, 2400)))},
@@ -3145,7 +3212,7 @@ def wild_grass(c, _, part=None):
 
 #: Walls and rooms behind the houses. They have no contour.
 BACKDROPS = {name for name in PIECES if name.startswith((
-    "hill_village_terrace_", "hill_guild_trophy_room", "workshop_rear_wall", "hill_salt_"))}
+    "hill_village_terrace_", "hobford_gate_viaduct", "hill_guild_trophy_room", "workshop_rear_wall", "hill_salt_"))}
 #: Art that rooms draw larger than its frame. The factor keeps its samples.
 ENLARGED = {"hill_oil_crate": 1.5, "hill_battery_crate": 1.5, "hill_mill_flour_sack": 1.75,
             "hill_guild_cloud_jar": 1.5, "hill_guild_tankard": 1.25}
