@@ -608,13 +608,14 @@ def home_bed(c, _, *, quilt=(164, 74, 58), patch=(214, 158, 88)):
 
     The head is at the left. The mattress top is 22 units over the floor."""
     pale = (176, 124, 76)
-    # The far rail and the space under the bed.
-    rect(c, 8, 34, 98, 43, scale(WOOD, .62))
     # The headboard: two posts with knobs, and boards between them.
     wood_board(c, 3, 8, 13, 42, scale(pale, .92))
     wood_board(c, 1, 5, 6, 50, pale)
     oval(c, 3.5, 4, 3.2, 3.4, pale)
     oval(c, 2.8, 3.2, 1.3, 1.2, scale(pale, 1.3))
+    # The deep side rail holds the mattress. It meets the mattress along its
+    # full length: a dark strip there reads as a hole.
+    wood_board(c, 6, 34, 99, 45.5, scale(pale, .86))
     # The mattress, the sheet, and a plump pillow.
     polygon(c, [(8, 29), (98, 29), (99, 36), (7, 36)], (226, 218, 198))
     polygon(c, [(8, 33.5), (99, 33.5), (99, 36), (7, 36)], (186, 176, 158))
@@ -623,8 +624,8 @@ def home_bed(c, _, *, quilt=(164, 74, 58), patch=(214, 158, 88)):
     polygon(c, [(10, 27.6), (9.4, 25), (12, 22.6), (19, 21.6), (27, 22.7), (29.6, 25), (28.4, 27.6)], (244, 240, 230))
     line(c, [(13, 26.6), (17, 25.2), (22, 26.4)], .7, (204, 198, 188))
     # A patchwork quilt, turned back at the top, hangs over the side rail.
-    drape = [(33, 26.6), (60, 25.2), (97, 26.4), (100, 29), (100, 41.6), (92, 43), (84, 41.6), (74, 43), (62, 41.6),
-             (51, 43), (41, 41.6), (33, 42.6)]
+    drape = [(33, 26.6), (60, 25.2), (97, 26.4), (100, 29), (100, 39.6), (92, 41), (84, 39.6), (74, 41), (62, 39.6),
+             (51, 41), (41, 39.6), (33, 40.6)]
     cloth = c.mask(lambda p: p.poly(drape))
     c.put(cloth, quilt)
     for i in range(6):
@@ -633,12 +634,11 @@ def home_bed(c, _, *, quilt=(164, 74, 58), patch=(214, 158, 88)):
                 c.put(c.mask(box(33 + i * 11.4, 24 + j * 9.2, 44.4 + i * 11.4, 33.2 + j * 9.2)) * cloth, patch)
     seams = [[(33 + i * 11.4, 24), (33 + i * 11.4, 43)] for i in range(1, 6)] + [[(33, 33.2), (100, 33.2)]]
     c.put(c.mask(lambda p: [p.line(q, .7) for q in seams]) * cloth, scale(quilt, .62))
-    c.tone(cloth * (c.y > 38), -.18)
+    c.tone(cloth * (c.y > 37.4), -.14)
     c.put(c.mask(lambda p: p.line([(33, 27.2), (60, 25.9), (97, 27)], 1.0)) * cloth, scale(patch, 1.14))
-    polygon(c, [(32, 26.4), (39, 26), (39.6, 41), (32.4, 41.8)], (238, 230, 212))
-    line(c, [(39.4, 26.4), (39.9, 41)], .8, (190, 178, 158))
-    # The side rail shows under the quilt. The footboard is low.
-    wood_board(c, 6, 41, 99, 45.5, scale(pale, .86))
+    polygon(c, [(32, 26.4), (39, 26), (39.6, 39.8), (32.4, 40.4)], (238, 230, 212))
+    line(c, [(39.4, 26.4), (39.9, 39.8)], .8, (190, 178, 158))
+    # The footboard is low.
     wood_board(c, 97, 21, 103, 50, pale)
     oval(c, 100, 20, 3.0, 3.1, pale)
     oval(c, 99.3, 19.2, 1.2, 1.1, scale(pale, 1.3))
