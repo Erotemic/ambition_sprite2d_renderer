@@ -976,7 +976,7 @@ def _cmd_audit_poses(args: argparse.Namespace) -> int:
 # Tack-on categories that bulk operations scope to. The adapter
 # surface (`characters` includes both tack-on and main-config targets;
 # `review_npcs` is its own thing) has its own bulk paths via
-# `draw-all` / `draw-runtime-npcs`.
+# `draw-all` / `draw-review`.
 _TACKON_CATEGORIES = frozenset({"characters", "props", "tiles", "icons"})
 
 
