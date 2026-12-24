@@ -1,10 +1,12 @@
 """The power auras the game draws round a body: anime energy, not fire.
 
-Four styles, one loose texture each (``aura_<style>.png``), every one eight
+Five styles, one loose texture each (``aura_<style>.png``), every one eight
 looping frames, four across and two down, drawn to be held about ten a second:
 
 - ``burst``: broad serrated spikes on a bowl round the body, clear inside it,
   with upright dashes and arcs of lightning before the body;
+- ``corona``: the same ring at rest: plain even spikes in one flat colour, and
+  light inside that is white at the rim and clears toward the body;
 - ``surge``: one teardrop of large curved spikes, clear in its middle;
 - ``shroud``: a dark painted mass with a ragged edge, a bright inner cloud,
   and motes;
@@ -49,6 +51,10 @@ def bowl(q):
     return .50 * np.sin(turn) ** .78 + .13 * (1 - q) ** 3, -.04 + .74 * (1 - np.cos(turn))
 
 
+def corona(i, H):
+    """Steady power: the calm ring (:func:`burst`)."""
+    art=burst(i,H,calm=True)
+    return art
 def _spark(d,P,rnd,start,n,step,turn,width):
     """One forked arc: a jagged walk that turns back on itself."""
     pts=[np.array(start,float)]; a=rnd.uniform(0,2*math.pi)
@@ -57,29 +63,33 @@ def _spark(d,P,rnd,start,n,step,turn,width):
         if k==n//2 and width>1.4: _spark(d,P,rnd,pts[-1],n//3,step*.8,turn,width*.6)
     for k in range(len(pts)-1):
         w=width*(1-.75*k/len(pts)); d.line([P(*pts[k]),P(*pts[k+1])],fill=255,width=max(1,round(w)))
-def burst(i,H):
-    """Broad serrated spikes on a bowl round the body, clear inside it, with dashes and arcs before the body."""
+def burst(i, H, calm=False):
+    """Broad serrated spikes on a bowl round the body, clear inside it, with dashes and arcs before the body.
+
+    ``calm`` is the corona: plain even spikes in one flat colour, white light
+    inside them that is faint at the feet, and no arcs."""
     p=i/FRAMES; u=H*SS/(Y1-Y0); W=round((X1-X0)*H/(Y1-Y0)); key=i%4
     im=Image.new('RGB',(W*SS,H*SS)); d=ImageDraw.Draw(im); P=lambda x,y:((x-X0)*u,(Y1-y)*u)
-    DARK,MAIN,LIGHT=(200,55,0),(10,235,10),(0,130,125)
+    DARK,MAIN,LIGHT=((0,255,0),(0,255,0),(0,255,0)) if calm else ((200,55,0),(10,235,10),(0,130,125))
     q=np.linspace(0,1,64); bx,by=bowl(q)
     # The inside is all filled; the fade below clears it round the body.
     d.polygon([P(x+.01,y) for x,y in zip(bx,by)]+[P(-x-.01,y) for x,y in zip(bx[::-1],by[::-1])],fill=MAIN)
     for side in (-1,1):
         spikes=[]
-        N=10
+        N=13 if calm else 10
         for c in range(N):
             r=np.random.RandomState(97*key+13*c+(5 if side>0 else 0))
-            f=(c+.5+r.uniform(-.28,.28))/N; x,y=map(float,bowl(f)); x2,y2=map(float,bowl(min(f+.02,1.02)))
+            f=(c+.5+r.uniform(-.28,.28)*(.55 if calm else 1))/N; x,y=map(float,bowl(f)); x2,y2=map(float,bowl(min(f+.02,1.02)))
             off=math.atan2(x2-x,y2-y)                        # the bowl's slope off vertical
             a=off*.50+math.radians(25+r.uniform(-7,8)); L=(.25+.34*math.sin(math.pi*min(1,.14+.62*f)))*r.uniform(.72,1.28)
+            if calm: a=off*.56+math.radians(33+r.uniform(-4,4)); L=(.23+(.13 if (c+key)%3==1 else 0))*r.uniform(.82,1.18)*(1 if f>.10 else .6)
             spikes.append((f,x,y,off,a,L,r))
         for f,x,y,off,a,L,r in sorted(spikes,key=lambda t:-t[0]):   # a low spike overlaps the next
             t=np.array([math.sin(off),math.cos(off)]); v=np.array([math.sin(a),math.cos(a)]); o=np.array([x,y])-.035*np.array([t[1],-t[0]])
-            wd=.105+.17*L; lo,hi,tip=o-t*wd,o+t*wd,o+v*L
+            wd=.062+.10*L if calm else .105+.17*L; lo,hi,tip=o-t*wd,o+t*wd,o+v*L
             Q=lambda z:P(side*z[0],z[1])
             # Teeth down its outer edge, each a splinter that points the same way.
-            for k in range(6):
+            for k in range(1 if calm else 6):
                 g=k/6; root=lo+(tip-lo)*(g*.78); va=a+math.radians(9+r.uniform(-3,5)); tv=np.array([math.sin(va),math.cos(va)])
                 l=L*(.52-.34*g)*r.uniform(.75,1.2); back=root-(tip-lo)*.10
                 d.polygon([Q(back-t*.004),Q(root+tv*l),Q(root+(tip-lo)*.14),Q(root+(hi-lo)*.35)],fill=MAIN)
@@ -90,7 +100,7 @@ def burst(i,H):
     # The crown: the tallest points, where the two sides meet.
     r=np.random.RandomState(700+key)
     for cx,top,w in ((-.17,1.80,.10),(.18,1.78,.10),(-.05,1.86,.11),(.07,1.93,.12)):
-        tip=(cx*1.12+r.uniform(-.03,.03),top+r.uniform(-.09,.05)); base=1.40-.5*abs(cx)
+        tip=(cx*1.12+r.uniform(-.03,.03),top-.14+r.uniform(-.07,.08) if calm else top+r.uniform(-.09,.05)); base=1.40-.5*abs(cx)
         d.polygon([P(cx-w,base-.10),P(*tip),P(cx+w,base-.10)],fill=MAIN)
         d.polygon([P(cx+w*.42,base-.06),P(*tip),P(cx+w*.80,base-.08)],fill=DARK); d.polygon([P(cx-w*.45,base-.06),P(tip[0]-.004,tip[1]-.10),P(cx-w*.10,base-.06)],fill=LIGHT)
     art=_down(im,W,H)
@@ -99,21 +109,27 @@ def burst(i,H):
     wall=np.where((y>by[0])&(y<by[-1]),np.interp(y,by,bx),0); within=np.abs(x)<wall; near=np.full(x.shape,9.)
     for px,py in zip(bx,by): near=np.minimum(near,np.hypot(np.abs(x)-px,y-py))
     fade=np.where(within,1-_smooth(.0,.24,near),1.)**1.2
+    foot=.12+.88*_smooth(-.02,.45,y)
+    if calm: fade=np.where(within,1-_smooth(.0,.20,near),1.)
     art*=fade[...,None]
     cover=np.clip(art.sum(2),0,1); glow=np.asarray(Image.fromarray((cover*255).astype('uint8')).filter(ImageFilter.GaussianBlur(H*.020)),float)/255
     art[...,0]+=.10*glow*(1-cover); art[...,1]+=.24*glow*(1-cover)
+    if calm:
+        # Light: white where the colour ends, and clearing toward the body.
+        light=np.where(within,_smooth(.02,.17,near)*(1-.72*_smooth(.17,.52,near)),0.)*foot
+        art[...,2]+=.80*light*(1-np.clip(art.sum(2),0,1)*.6)
     ground=_smooth(-.085,-.035,y); art*=ground[...,None]
     # Dashes in bunches of close upright strokes, before the body too.
     dash=Image.new('L',(W*SS,H*SS)); dd=ImageDraw.Draw(dash)
-    for c in range(8):
-        r=np.random.RandomState(c+61); g=(r.uniform()+p*(2 if c%3==0 else 1))%1; cx=(-1 if c%2 else 1)*r.uniform(.05,.44); cy=-.02+1.25*g; b=int(255*min(1,4*g,4*(1-g)))
+    for c in range(5 if calm else 8):
+        r=np.random.RandomState(c+61); g=(r.uniform()+p*(2 if c%3==0 else 1))%1; cx=(-1 if c%2 else 1)*r.uniform(.05,.44); cy=-.02+(.30 if calm else 1.25)*g; b=int(255*min(1,4*g,4*(1-g)))
         for k in range(r.randint(5,9)):
             l=r.uniform(.07,.21)*(1-abs(k-3)*.12); ox=cx+.0135*(k-3); oy=cy+r.uniform(-.05,.05); w=.0052
             dd.polygon([P(ox-w,oy),P(ox,oy-.02),P(ox+w,oy),P(ox+w*.3,oy+l),P(ox-w*.3,oy+l)],fill=b)
     dash=_down(dash,W,H); art*=(1-dash)[...,None]; art[...,1]+=.72*dash; art[...,2]+=.28*dash
     # Arcs live for two frames and are gone for two.
     arc=Image.new('L',(W*SS,H*SS)); da=ImageDraw.Draw(arc)
-    if i%4<2:
+    if i%4<2 and not calm:
         r=np.random.RandomState(500+i)
         for c in range(4): _spark(da,P,r,((-1 if c%2 else 1)*r.uniform(.12,.34),r.uniform(.18,1.0)),13,.055,.85,H*SS*.0075)
     core=_down(arc,W,H); halo=np.asarray(Image.fromarray((core*255).astype('uint8')).filter(ImageFilter.GaussianBlur(H*.008)),float)/255
@@ -231,10 +247,11 @@ def surge(i, H):
     return np.dstack([edge,mid,core,0*x])*np.clip(near/.10,0,1)[...,None]
 
 
-STYLES = {"burst": burst, "surge": surge, "shroud": shroud, "instinct": instinct}
+STYLES = {"burst": burst, "corona": corona, "surge": surge, "shroud": shroud, "instinct": instinct}
 #: The preview's colours: edge, middle, core and spark, as light.
 PREVIEW = {
     "burst": [(.88, .50, .0), (1, .86, .04), (1, .98, .55), (.45, .95, 1.)],
+    "corona": [(1, .70, .0), (1, .82, .02), (1, .99, .80), (.45, .95, 1.)],
     "surge": [(1, .46, .02), (1, .76, .07), (1, .98, .74), (.45, .95, 1.)],
     "shroud": [(.20, .0, .045), (.27, .03, .62), (.95, .50, 1.), (1, 1, 1)],
     "instinct": [(.01, .04, .40), (.10, .52, 1.), (.88, .97, 1.), (1, 1, 1)],
