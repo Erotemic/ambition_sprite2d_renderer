@@ -74,7 +74,7 @@ from ...chargen.motion import Clip, build_library, library_clips, three_quarter_
 from ...chargen.overlay import path_of as overlay_path
 from ...chargen.face import expression_profile_path
 from ...chargen.preview import PosePreview
-from ...chargen.rig import CharacterFiles, DrawnView, character_svg, draw_views, mirrored_views, one_sided, view_document, write_character
+from ...chargen.rig import PX_PER_CM, CharacterFiles, DrawnView, character_svg, draw_views, mirrored_views, one_sided, view_document, write_character
 from ...authoring.facing_rows import MIRRORED_ROW
 from ...chargen.sheets import COMPOSED, FIGHTER_REACTION_ROWS, PUBLISH_ROWS, RiggedCharacter, actor_metadata, row_demand, write_idle_canonical
 from ...chargen.spec import CharacterSpec, check, complete
@@ -84,6 +84,7 @@ from ...chargen.svgout import El, SvgFragment
 from . import _fia_void_fx as void_fx
 from . import _fia_attack_motion_fx as attack_motion_fx
 from ._fia_head import fia_head_parts, left_side
+from ._fia_stance import GROUNDED_ROWS, LYING_ROWS, WHOLE_ROWS, clear_face, gather_coat, lie_down, off_the_floor, own_rows
 from ._fia_fighter import FIGHTER_ROWS, GROUND_ROLL_ROWS, fighter_library
 from ._fia_void_motion import VOID_ROWS, void_library
 from ambition_sprite2d_renderer.authoring.rig import smoothstep_between
@@ -632,16 +633,18 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
     """
     clips = library_clips(fig, view, doc, names=names, library=library)
     doc["frame"].setdefault("plant", {}).update(
-        {row: "each" for row in GROUND_ROLL_ROWS if row in clips}
+        {row: "each" for row in (*GROUND_ROLL_ROWS, *GROUNDED_ROWS) if row in clips}
     )
-    if not any(b["name"] == "ponytail" for b in doc["bones"]):
+    doc["frame"]["plant"].update({row: "row" for row in WHOLE_ROWS if row in clips})
+    bones = {b["name"]: b for b in doc["bones"]}
+    if "ponytail" not in bones:
         raise ValueError("Fia needs her authored ponytail attachment")
     strength = 0.30 + 0.70 * abs(view.s)
     for name, clip in clips.items():
         # Movement poses already carry torso/head lean and root bob. The hair
         # follows those rather than the limbs. A small trailing bias during
         # locomotion represents the direction of travel not in a local clip.
-        bias = -4.5 if name in {"run", "dash"} else -2.0 if name in {"walk", "fight_walk"} else 0.0
+        bias = 20.0 if name == "fall" else -4.5 if name in {"run", "dash"} else -2.0 if name in {"walk", "fight_walk"} else 0.0
         clip["channels"]["ponytail"] = lagged_rotation_track(
             clip, {"head": strength, "torso": strength, "pelvis": strength,
                    "root_y": 4.5 * strength}, response_seconds=0.12,
@@ -656,6 +659,9 @@ def fia_clips(fig, view, doc, names=None, *, library=None, target="fia"):
                 clip, {"head":strength,"torso":strength,"pelvis":strength,"root_y":4.5*strength},
                 response_seconds=.065 if name=="jab" else .105,
                 limit=(19. if name=="jab" else 28.)*strength, settle_end=True)
+        if name in LYING_ROWS:
+            lie_down(clip)
+        gather_coat(clip, bones, fig.H * PX_PER_CM)
         if target in void_fx.VOID_LEVELS and name in {"idle", "idle_side", "idle_back", "walk", "walk_away", "walk_toward", "taunt"}:
             # Persistent upward field gently lifts the existing hair and
             # coat tracks. No new bones, preserving all form hybrids.
@@ -674,7 +680,7 @@ FIA_PROFILE_ROWS = frozenset({
     "wall_slide", "wall_jump", "wall_cling", "ledge_hang", "ledge_climb",
     "ledge_roll", "ledge_attack", "crawl", "tumble", "roll", "roll_back", "double_jump",
     "prone_face_up", "prone_face_down", "sleep", "getup_roll",
-    "knockdown", "tech", "tech_roll", "wall_tech", "ceiling_tech", "teeter",
+    "death", "death_idle", "getup", "getup_attack", "knockdown", "tech", "tech_roll", "wall_tech", "ceiling_tech", "teeter",
     "ledge_grab", "ledge_getup", "grabbed", "grabbed_pummel", "grab_release", "grab_escape",
     "shield_break_launch", "shield_break_fall", "shield_break_collapse", "shield_break_recover",
 })
@@ -739,20 +745,25 @@ def motion_library(target, figure):
     # Standing, walking and the grounded actions in 3/4 on every look;
     # attacks, dash and air side-on (chargen.motion.THREE_QUARTER_GROUNDED).
     fighter = three_quarter_grounded(fighter_library(figure))
+    own = own_rows(figure)
+    if target in void_fx.VOID_LEVELS:
+        # Only the full void changes how she stands. The powered look is
+        # touched Fia with the void's field, and she stands as herself.
+        own = {"fall": own["fall"]}
+    fighter.update(own)
     if target == "fia":
-        return normalize_fia_facing(fighter)
+        return clear_face(off_the_floor(normalize_fia_facing(fighter), figure))
     # All looks use the same attack and travel choreography. Retain their
     # authored idle, speech and non-contact power displays.
-    # The powered look is touched Fia with the void's field: her touched
-    # poses, not the void's (`VOID_LEVELS` gives it the field).
     library = (void_library(figure, descent=target == "fia_descent_void")
                if target in void_fx.VOID_LEVELS else build_library(figure))
     rows = set(FIGHTER_ROWS) | FIA_TRAVEL_ROWS | {"jump", "attack", "attack_side", "jab", "attack_up",
                                 "attack_down", "air_neutral", "special"}
     if target in void_fx.VOID_LEVELS:
         rows.discard("taunt")  # keep the powered display pose
+    rows |= set(own)
     library.update({name: fighter[name] for name in rows})
-    return normalize_fia_facing(three_quarter_grounded(library))
+    return clear_face(off_the_floor(normalize_fia_facing(three_quarter_grounded(library)), figure))
 
 
 def _rigs(target: str, out_dir: Path) -> CharacterFiles:

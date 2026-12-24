@@ -309,7 +309,9 @@ class DepthSorter:
             return True
         return None
 
-    def resolve(self, samples: Mapping[str, DepthSample], *, geometric_arms=False) -> dict[str,float]:
+    def resolve(self, samples: Mapping[str, DepthSample], *, geometric_arms=False, clear_face=False) -> dict[str,float]:
+        """The paint order of each limb group. ``clear_face`` keeps the arms
+        below the head, so that a raised arm does not cover the face."""
         lanes: dict[str,dict[str,float]] = {}
         for group in self.order:
             bone = group.partition(":")[0]
@@ -343,7 +345,8 @@ class DepthSorter:
                         self.ahead_head[group] = True
                     elif sample.head_relative < -self.epsilon:
                         self.ahead_head[group] = False
-                    lane = "middle" if not self.ahead_head[group] and "middle" in self.bounds else "front"
+                    under = clear_face and arm or not self.ahead_head[group]
+                    lane = "middle" if under and "middle" in self.bounds else "front"
                     if 'under_mantle' in self.bounds:
                         if bone.endswith('_arm_u'):
                             lane = 'under_mantle'

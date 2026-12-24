@@ -260,7 +260,7 @@ MANE_VIEW = {
     'front_3q': ((158,88),50,1.),
     'side': ((150,90),88,1.),
     'back_3q': ((204,84),114,1.),
-    'back': ((188,84),170,1.22),
+    'back': ((186,84),130,1.),
 }
 
 
@@ -551,9 +551,9 @@ def face_3q(d: Drawing, p: Palette) -> None:
     d.layer("brows")
     # Tapered brow silhouettes, with the far brow foreshortened by the turn.
     brow = p.hair_dark if not p.void else p.deep
-    d.path('M177 154 C185 145.5 196 145 206 149 Q214 152.5 219 159 L216 164 '
-           'C206 156.5 193 152 177 154 Z',brow)
-    d.path('M229 159 C234 151.5 243 146.5 253 149 L254 153 Q242 153.5 232 163.5 Z',brow)
+    d.path('M177 154.5 C184 146.8 194 144.8 204 147.4 Q212.5 150 218 155.6 L215.6 160 '
+           'C206 153.8 193 151 177 154.5 Z',brow)
+    d.path('M229.6 155.6 C234 148.2 243 143.6 252.6 146.6 L253.6 150 Q242 149.4 232 159.6 Z',brow)
     d.end(); d.end(); d.end()
     d.layer('nose-mouth')
     d.begin_clip(clip)
@@ -633,6 +633,10 @@ def face_front(d: Drawing, p: Palette) -> None:
     d.begin_clip(d.clip('face',face))
     d.path('M129 129 Q148 141 145 172 C141 193 150 212 166 225 Q179 235 195 240 L185 250 L128 239 Z',p.shade)
     d.path('M239 149 Q227 171 233 190 Q225 216 208 232 Q220 217 222 202 Q229 174 225 155 Z',p.shade,extra='opacity="0.55"')
+    # The brow and the bridge of the nose turn from the light on one side.
+    d.path('M176 160 Q181 166 180.4 176 Q179.6 185 178.6 191 Q183 193 185 190 Q186.6 178 186 168 Q185 160 181 156 Z',p.shade,extra='opacity="0.34"')
+    # The hair throws a soft shadow on her forehead.
+    d.path('M128 128 L244 128 Q240 146 226 144 Q206 140 190 149 Q166 150 150 163 Q140 160 130 170 Z',p.shade,extra='opacity="0.42"')
     d.path('M149 193 Q165 185 176 192 Q168 200 153 200 Z',p.light,extra='opacity="0.35"')
     d.path('M194 191 Q206 186 221 194 Q216 201 201 199 Z',p.light,extra='opacity="0.35"')
     d.end(); d.end()
@@ -641,10 +645,10 @@ def face_front(d: Drawing, p: Palette) -> None:
     eye(d,p,'eye-right',209,174,'front',mirror=-1)
     d.layer('brows')
     b=p.hair_dark if not p.void else p.deep
-    d.path('M137 155 C145 146.5 156 145.5 166 149.5 Q174 153 179 159.5 L176 164.5 '
-           'C166 157 153 152.5 137 155 Z',b)
-    d.path('M232 155 C224 146.5 213 145.5 203 149.5 Q195 153 190 159.5 L193 164.5 '
-           'C203 157 216 152.5 232 155 Z',b)
+    d.path('M137.5 155.5 C145 147.4 155 145.2 165 148 Q173.4 150.8 178.6 156.4 L175.8 161 '
+           'C166 154.6 153 151.6 137.5 155.5 Z',b)
+    d.path('M231.5 153 C224 144.4 214 142 204 145 Q195.6 148 190.4 154.4 L193.2 159 '
+           'C203 152 216 148.8 231.5 153 Z',b)
     d.end(); d.end()
     d.layer('nose-mouth')
     # A small nose: the shadow below its tip, and one short line for its side.
@@ -700,10 +704,9 @@ def face_side(d: Drawing,p: Palette) -> None:
     face=('M132 140 C135 113 167 94 195 99 C228 99 248 118 251 140 '
           'C252 148 252.6 154 251 160 Q249.4 165.5 250.6 170 '
           'C251.8 176 254.6 181 259.4 184.4 Q263 187.2 261 190.6 '
-          'Q258.4 193.8 253.8 195.6 Q252.4 199.6 253.6 203.2 '
-          'Q255.8 205.8 254.8 208.6 Q253.8 210.4 254 212 '
-          'Q254.8 214.4 252.8 216.8 Q250.8 219.4 251.2 222.4 '
-          'C252 229.6 249.4 236.2 242 238.4 '
+          'Q258.6 193.6 253.6 195.2 C252.4 199 253 202.4 254.6 205.6 '
+          'Q255.8 208.4 253.4 210.6 Q254.4 214 252.2 216.6 '
+          'C250.2 220 251.4 223 251.6 226 C251.8 232.8 248.4 237.4 242 238.6 '
           'C230 240 214 236.4 200 230.6 C179 223 160 214 150 204 '
           'Q137 188 133 168 Q130 153 132 140 Z')
     shape(d,face,p.skin,p.ink,2.8)
@@ -721,8 +724,8 @@ def face_side(d: Drawing,p: Palette) -> None:
     d.begin_clip(clip)
     eye(d,p,'eye',230,173,'side')
     d.layer('brows')
-    d.path('M212 154 C221 145.5 233 146 242 151 Q247 154 249 159 L245.5 163 '
-           'C236 155.5 226 152 212 154 Z',p.hair_dark if not p.void else p.deep)
+    d.path('M212 153.6 C220.6 145.4 232 144.6 241 148.4 Q246.4 151 248.8 155.4 L245.6 159.4 '
+           'C236 153 226 150.6 212 153.6 Z',p.hair_dark if not p.void else p.deep)
     d.end(); d.end(); d.end()
     d.layer('nose-mouth')
     d.begin_clip(clip)

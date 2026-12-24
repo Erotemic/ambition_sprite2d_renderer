@@ -298,8 +298,9 @@ class ProjectedSolver(ViewSolver):
             out[f'bone.{name}.x'],out[f'bone.{name}.y']=offset
             out[name]=rest.angle-parent.angle-bone.rest_angle
         out.update(self.projected_depth.resolve(samples, geometric_arms=
-                                              pose.extra.get('geometric_arm_depth',0.)>=.5))
-        out.pop('geometric_arm_depth',None)
+                                              pose.extra.get('geometric_arm_depth',0.)>=.5,
+                                              clear_face=pose.extra.get('clear_face',0.)>=.5))
+        out.pop('geometric_arm_depth',None);out.pop('clear_face',None)
         if not defer_cloth:self.finish_projected_cloth(out)
         return out
 

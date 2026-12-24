@@ -213,9 +213,9 @@ def fighter_library(fig):
                       rh=kit.hand(right,.48,.22,.12,pole=(.5,.7,-.35)),lh=kit.hand(left,.20,-.07,.23),face='angry')
     bench_hit=heavy(weight=.80,drop=.15,lean=25,side=5,head=(-14,0),
                     rh=kit.hand(right,.93,-.04,.035,pole=(.3,.8,-.2),wrist=3),
-                    lh=kit.hand(left,-.15,.19,.24,pole=(.65,.45,-.4)),face='angry',vis='a')
+                    lh=kit.hand(left,.02,.55,.26,pole=(.5,.75,-.5)),face='angry',vis='a')
     bench_follow=heavy(weight=.82,drop=.16,lean=28,side=4,head=(-16,0),
-                       rh=kit.hand(right,.91,.04,.04),lh=kit.hand(left,-.20,.23,.27),face='angry',vis='e')
+                       rh=kit.hand(right,.91,.04,.04),lh=kit.hand(left,-.02,.58,.27,pole=(.5,.75,-.5)),face='angry',vis='e')
     bench_recover=heavy(weight=.62,drop=.13,lean=15,head=(-8,0),
                         rh=kit.hand(right,.50,.24,.17),lh=rear_guard,face='determined')
     clips['special']=attack_clip('special',20,33,
@@ -276,7 +276,7 @@ def fighter_library(fig):
     split=kit.air(lean=-4,head=(1,0),rh=kit.hand(right,.62,-.20,.28,pole=(.5,.4,-.6)),
                   lh=kit.hand(left,-.55,.16,.30,pole=(.55,.4,-.6)),
                   rf=kit.bfoot(right,.96,.22,toe=-12),lf=kit.bfoot(left,-.94,.25,toe=18),face='angry',vis='e')
-    hold=kit.air(lean=1,head=(-4,0),rh=kit.hand(right,.47,-.05,.30),lh=kit.hand(left,-.45,.22,.30),
+    hold=kit.air(lean=1,head=(-4,0),rh=kit.hand(right,.47,-.05,.30),lh=kit.hand(left,-.42,.50,.30,pole=(.55,.75,-.4)),
                  rf=kit.bfoot(right,.87,.27,toe=-9),lf=kit.bfoot(left,-.83,.30,toe=20),face='determined')
     fold=kit.air(lean=9,head=(-4,0),rh=kit.hand(right,.30,.18,.24),lh=rear_guard,
                  rf=kit.bfoot(right,.35,.44),lf=kit.bfoot(left,-.22,.56))

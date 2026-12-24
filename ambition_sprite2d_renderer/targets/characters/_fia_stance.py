@@ -1,0 +1,117 @@
+"""How Fia holds herself: her standing poses, and what must stay in view."""
+from __future__ import annotations
+
+from dataclasses import replace
+import math
+
+from ...authoring.secondary_motion import lagged_rotation_track, sample_channel_spec
+from ...chargen.motion import Clip, Kit, _cycle
+
+#: Rows in which she lies on the ground, or falls to it, or gets up from it.
+LYING_ROWS = frozenset({
+    "death", "death_idle", "sleep", "knockdown", "prone_face_up", "prone_face_down", "getup", "getup_attack",
+})
+#: The lowest point of each frame of these rows is on the ground: her head and
+#: coat do not go through the floor.
+GROUNDED_ROWS = LYING_ROWS | {"getup_roll", "tech_roll"}
+#: Rows that move onto the ground as one, so she does not bob: a spin in the air,
+#: and a crawl on hands and knees.
+WHOLE_ROWS = frozenset({"tumble", "crawl"})
+
+
+def clear_face(library):
+    """Paint her arms below her face in every row. A raised arm goes behind the
+    head and in front of the hair and the coat."""
+    return {name: replace(clip, keys=[(t, replace(pose, extra={**pose.extra, "clear_face": 1.0})) for t, pose in clip.keys])
+            for name, clip in library.items()}
+
+
+def off_the_floor(library, fig):
+    """Raise the poses that lie or tumble. The sheet cuts what is below the
+    floor before it puts the row on the ground, so these must start above it."""
+    rows = GROUNDED_ROWS | WHOLE_ROWS
+    lift = 0.26 * fig.H
+
+    def raised(pose, name):
+        turned = 0.5 if name == "crawl" else 1.0 - math.cos(math.radians(pose.spin))
+        x, y, z = pose.root
+        return replace(pose, root=(x, y - lift * min(1.0, turned), z))
+
+    return {name: replace(clip, keys=[(t, raised(pose, name)) for t, pose in clip.keys]) if name in rows else clip
+            for name, clip in library.items()}
+
+
+def lie_down(clip):
+    """Lay the hair and the coat along the floor with the body."""
+    channels = clip["channels"]
+    channels["ponytail"] = lagged_rotation_track(
+        clip, {"head": .5}, response_seconds=.12, limit=240.0, rest_drivers={"pelvis": -1.25}, rest_limit=240.0)
+    for side in ("near", "far"):
+        if f"{side}_coat" in channels:
+            channels[f"{side}_coat"] = lagged_rotation_track(
+                clip, {"torso": .3}, response_seconds=.16, limit=14.0, rest_drivers={"pelvis": .07}, rest_limit=10.0)
+
+
+def gather_coat(clip, bones, body_height):
+    """Shorten the coat when she goes low, so that its hem stays on the floor.
+
+    ``body_height`` is in the units of ``root_y``. The coat is about a quarter
+    of it long, and its hem hangs about a quarter of it above the floor. The
+    hem is a part of its own: it moves up by what the panel above it loses."""
+    length = clearance = 0.257 * body_height
+    channels = clip["channels"]
+    loop = bool(clip.get("loop", True))
+    count = 2 * max(1, int(clip["frames"]))
+    drop, spin = (channels.get(name, {"const": 0.0}) for name in ("root_y", "pelvis"))
+    for side, margin in (("near", 0.04), ("far", 0.07)):
+        if f"{side}_coat" not in channels:
+            continue
+        keys = []
+        for i in range(count + 1):
+            t = i / count
+            room = clearance + length - sample_channel_spec(drop, t, loop) - margin * body_height
+            short = 1.0 - max(.55, min(1.0, room / length))
+            upright = max(0.0, math.cos(math.radians(sample_channel_spec(spin, t, loop))))
+            keys.append((t, 1.0 - short * upright))
+        if min(size for _, size in keys) > 0.995:
+            continue
+        hem = f"{side}_coat_hem"
+        for bone in (f"{side}_coat", hem):
+            channels[f"bone.{bone}.scale_y"] = {"keys": [[t, size, "linear"] for t, size in keys]}
+        channels[f"bone.{hem}.y"] = {"keys": [[t, (size - 1.0) * bones[hem]["offset"][1], "linear"] for t, size in keys]}
+
+
+def own_rows(fig):
+    """The rows that are hers alone: how she stands and how she falls."""
+    kit = Kit(fig)
+    right, left = "right", "left"
+
+    def fall(breath):
+        # The arms are apart, so that each hand has its own outline.
+        return kit.air(lean=3.0 + breath, head=(4.0, 0.0), face="determined",
+                       rh=kit.hand(right, -.30, .34 - .05 * breath, .46, pole=(.7, .5, -.5)),
+                       lh=kit.hand(left, .52, .12 - .05 * breath, .34, pole=(.6, .6, -.4)),
+                       rf=kit.bfoot(right, .26, .74, .07, toe=14), lf=kit.bfoot(left, -.20, .84, .09, toe=26),
+                       open_right=1.0, open_left=1.0)
+
+    return {**standing_rows(fig), "fall": Clip("fall", 6, 90, True, _cycle([fall(0.0), fall(1.0)]), "side", "air")}
+
+
+def standing_rows(fig):
+    """Her idle: the weight on one leg, a hand on her hip, the other arm loose.
+    She breathes, and she looks up at the player and away."""
+    kit = Kit(fig)
+    right, left = "right", "left"
+
+    def stand(breath=0.0, *, look=(0.0, 0.0), blink=0.0, sway=0.0):
+        return kit.pose(
+            root=(-0.012 + 0.004 * sway, -0.012 - 0.004 * breath, 0.0), lean=-2.5 + 1.0 * breath, side=2.0 + 0.8 * sway,
+            head=(2.5 + look[0] - 0.8 * breath, -3.0 + look[1]), blink=blink,
+            rh=kit.hand(right, -0.02 + 0.01 * breath, 0.60 - 0.01 * breath, 0.30, pole=(0.95, 0.15, -0.75), wrist=8),
+            lh=kit.hand(left, 0.10 + 0.02 * breath, 0.93, 0.16, pole=(0.25, 0.2, -1.0)),
+            rf=kit.foot(right, 0.10, out=0.05, roll=1.0), lf=kit.foot(left, -0.07, out=0.03, roll=1.0),
+            relaxed_left=1.0)
+
+    keys = _cycle([stand(), stand(0.7, sway=0.5), stand(1.0, look=(-1.5, 1.0), sway=1.0), stand(0.4, look=(-0.5, 0.5), sway=0.4)])
+    return {name: Clip(name, 8, 140, True, keys, view, "idle")
+            for name, view in (("idle", "front_3q"), ("idle_side", "side"), ("idle_back", "back_3q"))}
