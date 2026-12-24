@@ -1,58 +1,49 @@
 """The Spectral Perturbation: a floating spectral creature of the haunted
-floors of Hylbert's Hotel (the Math dimension), Jon, 2026-10-31, with a
-concept sheet. An orchid, a manta and a jellyfish at once: a violet-cyan
-CORE among four articulated EIGEN-SHARDS (blade-like petals), a tilted,
-turning HALO, a DORSAL CREST, SHELL PLATES and flowing RIBBON tendrils. Its
-nearly degenerate modes make it unstable: a small disturbance and it
-reconfigures, all at once and committed.
+floors of Hylbert's Hotel (the Math dimension). It is an orchid, a manta and a
+jellyfish at once: a gem CORE in a cowl of SHELL, four EIGEN-SHARDS (broad
+petals that droop to a point), a DORSAL CREST, a tilted HALO that turns, and
+RIBBON tails. The design follows Jon's concept sheets (2026-10-31).
 
-A PAPER DOLL: every part is its own drawing, posed from one joint table
-(``Pose``) per frame. Layering, back to front: ribbons and stabilizer fins,
-the halo's far half, the rear shell plate, the lower shards, the core, the
-upper shards, the front shell plate, the dorsal crest, the halo's near half,
-then effects (lunge streaks, the split's second lobe, decoherence motes).
+Each part is painted in code about its joint, and one ``Pose`` puts the parts
+in place. Its modes are nearly degenerate, so it is not stable: each shard
+trembles out of phase with the others, and cyan and magenta echoes split off a
+shard that trembles hard. The tremble is low at rest and high in the telegraph,
+the recovery, hurt and death.
 
-Rows: ``idle`` 8 (it hovers, the halo turns); ``walk`` 8 (a drifting bank);
-``attack_side`` 14, the core lunge (telegraph 0-4: the ring tilts, the
-shards draw in, the core flares; active 5-8: it stretches into a committed
-dart, streaking forward; recovery 9-13: overextended, shards splayed, the
-ring misaligned: the punish window); ``split`` 10, the mode split (the core
-flares double-lobed, then two lobes diverge up and down); ``hurt`` 3;
-``death`` 10 (eigenmode decoherence: the ring cracks, the shards decouple
-and drift, it dissolves into fading contours and motes).
-
-It TREMBLES (its perturbation made visible, with no shader): each shard's
-tip jitters fast and out of phase with the others, cyan and magenta
-vibration echoes split off its shards and its halo, and a shimmer sweeps
-along each shard. The vibration is low at rest and peaks in the telegraph,
-the recovery wobble, hurt and death.
-
-Facing right; it floats, its lowest ribbon tip near the canvas foot. No drop
-shadow.
+Rows: ``attack_side`` 14 is the core lunge (telegraph 0-4, a committed dart
+5-8, recovery 9-13: the shards are splayed and the ring is askew, so the player
+can hit it); ``split`` 10 is the mode split (two lobes leave up and down);
+``death`` 10 is decoherence (the ring breaks, the parts drift off, and contour
+lines and motes fade). It faces right and floats. No drop shadow.
 """
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, replace
 from functools import partial
+import math
 from pathlib import Path
+import sys
 from typing import List, Tuple
 
-import numpy as np
 from PIL import Image
 
+from ...authoring.common_draw import lerp_color
+from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_ink import faded, fill, shape as inked_shape, smooth, soften, stroke
+from ...authoring.part_scene import PartScene
 from ...authoring.sheet_build import build_sheet
-from ambition_sprite2d_renderer.core.draw import blending_draw, paint_blurred_overlay
-from ambition_sprite2d_renderer.authoring.common_draw import scale_alpha_down as _a
+from ...core.draw import hex_rgba
+from ...core.measure import body_metrics_for_box
 
-RGBA = Tuple[int, int, int, int]
 Point = Tuple[float, float]
 
 TARGET_NAME = "spectral_perturbation"
-FRAME_SIZE = (176, 176)
-SUPER = 4
-_glow = partial(paint_blurred_overlay, scale=SUPER, premultiplied=False)
+FRAME_SIZE = (340, 244)
+#: Frame pixels in one unit of the pose table, and the place of its point (84, 74).
+Z = 1.36
+CX, CY = 168.0, 112.0
+BODY_BOX = (95, 41, 241, 222)
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
     ("walk", 8, 110),
@@ -64,24 +55,178 @@ ROWS: List[Tuple[str, int, int]] = [
     ("death", 10, 110),
 ]
 
-OUTLINE: RGBA = (26, 12, 42, 255)
-PALE: RGBA = (226, 214, 246, 225)
-PALE_SHADE: RGBA = (168, 146, 208, 225)
-VIOLET: RGBA = (150, 70, 224, 255)
-MAGENTA: RGBA = (226, 92, 206, 255)
-CYAN: RGBA = (112, 242, 240, 255)
-WHITE: RGBA = (246, 250, 255, 255)
-CORE_DARK: RGBA = (70, 24, 120, 255)
 
 
-def _s(p: Point) -> Tuple[float, float]:
-    return (p[0] * SUPER, p[1] * SUPER)
+INK = "#170c2a"
+CREAM, PALE, LILAC = "#f1e4ee", "#cdb6dc", "#9a7fc4"
+BLUE, TEAL, INDIGO, DEEP = "#6c86cf", "#58b4cc", "#4b3d94", "#2b1a55"
+VIOLET, MAGENTA, CYAN, WHITE = "#8f45dd", "#e25cce", "#74f0ec", "#fbffff"
+shape = partial(inked_shape, edge=INK, w=1.5, unit=Z)
 
 
-def _polar(c: Point, deg: float, r: float) -> Point:
-    a = math.radians(deg)
-    return (c[0] + math.cos(a) * r, c[1] + math.sin(a) * r)
+def _near(value: float, step: float) -> float:
+    return round(value / step) * step
 
+
+def _line(c, points, color, width) -> None:
+    c.line([(x * Z, y * Z) for x, y in points], color, width * Z)
+
+
+# --- parts: units of the pose table, about the joint of the part ------------------
+
+
+def _petal(size: float, flip: bool):
+    """Maps a petal that points to +x; ``flip`` turns it over for the other side."""
+    k = -1.0 if flip else 1.0
+    return lambda points: [(x * size, y * size * k) for x, y in points]
+
+
+#: A petal: its back from the joint to the tip, and its belly home again.
+_BACK = [(0, 2), (5, -9), (17, -19), (32, -18), (45, -7), (56, 13)]
+_BELLY = [(56, 13), (43, 7), (30, 11), (14, 11), (0, 2)]
+
+
+def eigen_shard(c, size: float, flip: bool, dim: bool) -> None:
+    """A pale rim round a cool blade, with the rings of its mode on it."""
+    at = _petal(size, flip)
+    rim, blade, light, root = (PALE, INDIGO, BLUE, DEEP) if dim else (CREAM, BLUE, TEAL, INDIGO)
+    shape(c, smooth(at(_BACK), closed=False) + smooth(at(_BELLY), closed=False), rim, [
+        fill(at([(0, 3), (12, 6), (28, 6), (42, 3), (53, 11), (30, 16), (8, 16)]), PALE if not dim else LILAC),
+        fill(at([(3, 0), (9, -8), (19, -13), (31, -12), (41, -4), (48, 6), (36, 3), (24, 6), (12, 6)]), blade),
+        fill(at([(16, -11), (30, -11), (41, -3), (46, 4), (34, 0), (24, -2)]), light),
+        fill(at([(-2, 0), (8, -7), (15, -6), (17, 2), (10, 7)]), root),
+        fill(at([(0, 0), (6, -4), (10, -1), (6, 4)]), VIOLET),
+        stroke(at([(4, 0), (20, -4), (36, -3), (52, 10)]), rim, 0.9),
+        stroke(at([(16, -3), (20, -10)]), rim, 0.6), stroke(at([(33, -3), (30, 4)]), rim, 0.6)])
+    if not dim and not c.cached:
+        x, y = at([(27, -4)])[0]
+        for r in (6.6, 4.4, 2.2):
+            c.oval((x * Z, y * Z), r * size * 1.1 * Z, r * size * Z, (0, 0, 0, 0) if r > 3 else CYAN, "#c9f4f4", 0.7 * Z)
+
+
+def shard_echo(c, size: float, flip: bool, color: str) -> None:
+    at = _petal(size, flip)
+    _line(c, smooth(at(_BACK), closed=False) + smooth(at(_BELLY), closed=False), color + "9c", 1.0)
+
+
+def dorsal_crest(c) -> None:
+    left, right = [(0, 6), (-9, -8), (-8, -22), (1, -46)], [(1, -46), (5, -28), (13, -16), (0, 6)]
+    shape(c, smooth(left, closed=False) + smooth(right, closed=False), CREAM, [
+        ("fill", smooth(left, closed=False) + [(1, -20)], INDIGO, 0), fill([(-6, -10), (-4, -26), (0, -36), (0, -16)], BLUE),
+        fill([(-1, 4), (-5, -6), (1, -12), (5, -4)], VIOLET),
+        stroke([(0, 4), (2, -20), (1, -44)], PALE, 1.0)])
+
+
+def cowl(c, side: int, rear: bool) -> None:
+    """Half of the shell round the core: a flared horn that runs down to a point."""
+    def at(points):
+        return [(x * side, y) for x, y in points]
+    if rear:
+        shape(c, smooth(at([(0, -20), (13, -17), (19, -2), (13, 14), (0, 22), (-3, 0)])), DEEP, [fill(at([(6, -14), (16, -6), (14, 8), (8, 2)]), INDIGO)])
+        return
+    top, outer, inner = [(1, -11), (10, -17), (26, -29)], [(26, -29), (21, -9), (13, 8), (1, 31)], [(1, 31), (5, 14), (11, 1), (8, -7), (1, -11)]
+    shape(c, smooth(at(top), closed=False) + smooth(at(outer), closed=False) + smooth(at(inner), closed=False), CREAM, [
+        fill(at([(2, -10), (10, -15), (20, -23), (16, -8), (9, 6), (4, 18), (9, 0)]), LILAC),
+        fill(at([(4, -10), (12, -14), (17, -18), (13, -7), (10, -2)]), INDIGO),
+        stroke(at([(22, -23), (16, -5), (9, 10), (2, 27)]), PALE, 1.2)])
+
+
+def feelers(c) -> None:
+    for side in (-1, 1):
+        for color, w in ((INK, 2.6), (LILAC, 1.2)):
+            _line(c, smooth([(side * 2, 0), (side * 6, -11), (side * 12, -15), (side * 14, -10), (side * 10, -9)], closed=False), color, w)
+
+
+def core(c, size: float) -> None:
+    """A gem with a slit of light in it."""
+    shape(c, smooth([(0, -16 * size), (9 * size, -9 * size), (12 * size, 0), (9 * size, 9 * size), (0, 16 * size), (-9 * size, 9 * size), (-12 * size, 0), (-9 * size, -9 * size)]),
+          "#6a2bb4", [
+        fill([(-12 * size, -4 * size), (0, -16 * size), (6 * size, -10 * size), (-4 * size, 0)], "#b565ee"),
+        fill([(2 * size, 14 * size), (11 * size, 2 * size), (12 * size, 12 * size)], DEEP),
+        fill([(0, -13 * size), (6 * size, 0), (0, 13 * size), (-6 * size, 0)], MAGENTA)])
+    for w, h, color in ((4.2, 12.5, CYAN), (2.0, 9.0, WHITE)):
+        shape(c, [(0, -h * size), (w * size, 0), (0, h * size), (-w * size, 0)], color, edge=None)
+
+
+def light(c, rx: float, ry: float, color: str, alpha: float) -> None:
+    c.oval((0, 0), rx * Z, ry * Z, color + f"{int(255 * alpha):02x}", None)
+    soften(c, min(rx, ry) * 0.45 * Z)
+
+
+def drop(c) -> None:
+    _line(c, [(0, -14), (0, -4)], PALE, 0.8)
+    shape(c, [(0, -6), (3.6, 0), (0, 9), (-3.6, 0)], LILAC, [("fill", [(0, -6), (3.6, 0), (0, 9)], CREAM, 0)])
+
+
+def ribbon(c, k: int, phase: float, back: float) -> None:
+    """A wide tail that narrows to a thread, violet at the root and bright at its end."""
+    lean, length, width, tint = ((-15, 50, 5.2, CYAN), (-7, 70, 6.6, MAGENTA), (3, 58, 4.6, CYAN), (9, 72, 6.8, MAGENTA), (17, 48, 5.0, CYAN))[k]
+    n = 15
+    spine = []
+    for j in range(n):
+        t = j / (n - 1)
+        spine.append((lean * t * (1 - back) + 10 * math.sin(t * 5 + phase + k * 1.7) * t - back * 74 * t ** 1.15,
+                      length * t * (1 - 0.72 * back)))
+    sides = ([], [])
+    for j, (x, y) in enumerate(spine):
+        t = j / (n - 1)
+        (x0, y0), (x1, y1) = spine[max(0, j - 1)], spine[min(n - 1, j + 1)]
+        d = math.hypot(x1 - x0, y1 - y0) or 1.0
+        # The strip turns over as it waves, so its width comes and goes.
+        w = width * math.sin(math.pi * min(1.0, 0.10 + 0.90 * t)) ** 0.8 * (0.62 + 0.38 * math.cos(t * 6 + phase + k)) + 0.4
+        nx, ny = -(y1 - y0) / d * w, (x1 - x0) / d * w
+        sides[0].append((x + nx, y + ny)); sides[1].append((x - nx, y - ny))
+    root, end = hex_rgba(INDIGO), hex_rgba(tint)
+    marks = [("fill", [sides[0][j], sides[0][j + 1], sides[1][j + 1], sides[1][j]], lerp_color(root, end, min(1.0, 1.5 * j / (n - 1))), 0) for j in range(n - 1)]
+    marks.append(("line", [((a[0] * 3 + b[0]) / 4, (a[1] * 3 + b[1]) / 4) for a, b in zip(*sides)], PALE + "b0", 0.8))
+    shape(c, sides[0] + sides[1][::-1], INDIGO, marks, w=1.0)
+
+
+def halo(c, near: bool, spin: float, crack: float) -> None:
+    """Half of the ring. Dashes run round it with its spin; a crack opens gaps."""
+    rx, ry, n = 54.0, 12.5, 72
+    def at(k: float, grow: float = 0.0) -> Point:
+        a = math.tau * k / n
+        return (math.cos(a) * (rx + grow), math.sin(a) * (ry + grow * 0.6))
+    ks = range(0, n // 2) if near else range(n // 2, n)
+    whole = [k for k in ks if not (crack > 0 and k % 9 < crack * 6)]
+    for color, w in ((CYAN + "60", 6.0),):
+        for k in whole:
+            _line(c, [at(k), at(k + 1)], color, w)
+    soften(c, 1.6 * Z)
+    shades = (CREAM, PALE, CYAN) if near else (LILAC, INDIGO, "#4a9fae")
+    for color, w, grow in ((INK, 4.4, 0.0), (shades[1], 2.9, 0.0), (shades[0], 1.1, -0.8)):
+        for k in whole:
+            _line(c, [at(k, grow), at(k + 1, grow)], color, w)
+    for k in whole:
+        beat = (k + int(round(spin * n))) % 18
+        if beat in (0, 1, 2, 7):
+            _line(c, [at(k), at(k + 1)], MAGENTA if beat == 7 else shades[2], 2.7)
+        if beat in (4, 11):
+            _line(c, [at(k, 4.0), at(k + 1.4, 4.0)], (MAGENTA if beat == 4 else CYAN) + ("ff" if near else "90"), 1.0)
+
+
+def comet(c) -> None:
+    """The dart's wake: one bright point, and the way it came."""
+    for reach, half, color in ((96, 17, VIOLET + "8c"), (76, 10, MAGENTA + "a0"), (58, 5, CYAN + "e0")):
+        c.poly([(x * Z, y * Z) for x, y in smooth([(34, 0), (10, -half), (-reach, 0), (10, half)])], color, None)
+    soften(c, 2.2 * Z)
+    for y, a, b in ((-13, -30, -84), (12, -22, -74), (-4, -60, -104)):
+        _line(c, [(a, y), (b, y)], CYAN + "d0", 1.0)
+
+
+def contours(c, amount: float) -> None:
+    """What is left of it: level lines and motes."""
+    fade = f"{int(235 * math.sin(math.pi * min(1.0, 0.15 + 0.85 * amount)) ** 0.7):02x}"
+    for k, color in enumerate((CYAN, VIOLET, MAGENTA, CYAN)):
+        grow = 18 + 9 * k + 18 * amount
+        _line(c, [(math.cos(t * math.tau / 40 + k) * grow * 1.15, math.sin(2 * t * math.tau / 40 + k * 1.9 + amount) * grow * 0.55) for t in range(33 - 3 * k)], color + fade, 0.9)
+    for k in range(26):
+        a, r = k * 2.399, (8 + 2.0 * k) * (0.6 + 0.6 * amount)
+        c.disk((math.cos(a) * r * Z, (math.sin(a) * r * 0.75 - 10 * amount) * Z), (0.7 + 0.35 * (k % 3)) * Z, (WHITE if k % 2 else CYAN) + fade, None)
+
+
+# --- assembly ---------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class Pose:
@@ -98,266 +243,15 @@ class Pose:
     crest: float = -90.0
     core_glow: float = 0.7
     core_lobes: float = 0.0
-    stretch: float = 1.0  # along its facing (the lunge's dart)
     ribbon_phase: float = 0.0
     ribbon_back: float = 0.0  # ribbons swept back
     streak: float = 0.0
     split: float = 0.0
     decohere: float = 0.0
-    alpha: float = 1.0
     #: How hard it trembles (0..1): its perturbation made visible.
     vibration: float = 0.35
     #: The frame's place in its row's cycle (drives tremble and shimmer).
     phase: float = 0.0
-
-
-def _xf(pose: Pose, p: Point) -> Point:
-    """Stretch a point about the centre along its facing (the dart)."""
-    c = pose.centre
-    return (c[0] + (p[0] - c[0]) * pose.stretch, c[1] + (p[1] - c[1]) / math.sqrt(pose.stretch))
-
-
-# --- parts ------------------------------------------------------------------------
-
-
-def draw_ribbon_tails(layer: Image.Image, pose: Pose) -> None:
-    """RIBBON TAILS: four long translucent tendrils flowing down and back,
-    waving out of phase, magenta fading to cyan."""
-    c = pose.centre
-    d = blending_draw(layer)
-    for k, (dx, length, colour) in enumerate(((-10, 58, MAGENTA), (-3, 70, CYAN), (4, 64, MAGENTA), (11, 50, VIOLET))):
-        pts = []
-        for j in range(16):
-            t = j / 15.0
-            sweep = -pose.ribbon_back * 40.0 * t * t
-            x = c[0] + dx + 7.0 * math.sin(t * 4.0 + pose.ribbon_phase + k * 1.4) * t + sweep
-            y = c[1] + 10 + length * t * (1.0 - 0.4 * pose.ribbon_back)
-            pts.append(_xf(pose, (x, y)))
-        _glow(layer, lambda g, pts=pts, colour=colour: g.line([_s(p) for p in pts], fill=_a(colour, 0.6), width=int(4 * SUPER), joint="curve"), 1.2)
-        d.line([_s(p) for p in pts], fill=_a(colour, 0.85), width=int(1.6 * SUPER), joint="curve")
-    # The STABILIZER FINS: two small slivers either side of the tails.
-    for side in (-1, 1):
-        base = (c[0] + side * 6, c[1] + 14)
-        fin = [base, (base[0] + side * 8, base[1] + 14), (base[0] + side * 2, base[1] + 26)]
-        d.polygon([_s(_xf(pose, p)) for p in fin], fill=_a(PALE_SHADE, 0.8), outline=OUTLINE)
-
-
-def _halo_points(pose: Pose, near: bool) -> List[List[Point]]:
-    """The HALO's ellipse, tilted, as runs of points on its near or far half
-    (a crack opens gaps in it)."""
-    c = (pose.centre[0] - 2, pose.centre[1] - 12)
-    rx, ry = 54.0, 13.0
-    tilt = math.radians(pose.halo_tilt)
-    runs: List[List[Point]] = []
-    run: List[Point] = []
-    for k in range(73):
-        a = math.radians(k * 5.0)
-        front = math.sin(a) > 0
-        gap = pose.halo_crack > 0 and (k % 12) < int(pose.halo_crack * 6)
-        if front != near or gap:
-            if run:
-                runs.append(run)
-                run = []
-            continue
-        x, y = math.cos(a) * rx, math.sin(a) * ry
-        run.append((c[0] + x * math.cos(tilt) - y * math.sin(tilt), c[1] + x * math.sin(tilt) + y * math.cos(tilt)))
-    if run:
-        runs.append(run)
-    return runs
-
-
-def draw_halo(layer: Image.Image, pose: Pose, near: bool) -> None:
-    """The HALO RING (its near or far half): a cyan band with magenta glitch
-    dashes, a bright spark running round it with its spin."""
-    alpha = 1.0 if near else 0.6
-    runs = [[_xf(pose, p) for p in run] for run in _halo_points(pose, near)]
-    # The ring trembles too: echoes split above and below it.
-    shake = 2.0 * _tremble(pose, 9)
-    for run in runs:
-        if len(run) > 2 and abs(shake) > 0.2:
-            for colour, sign in ((CYAN, 1.0), (MAGENTA, -1.0)):
-                blending_draw(layer).line([_s((x, y + shake * sign)) for x, y in run], fill=_a(colour, 0.35 * alpha), width=int(0.9 * SUPER), joint="curve")
-    for run in runs:
-        if len(run) < 2:
-            continue
-        _glow(layer, lambda g, run=run: g.line([_s(p) for p in run], fill=_a(CYAN, 0.6 * alpha), width=int(4 * SUPER), joint="curve"), 1.4)
-        blending_draw(layer).line([_s(p) for p in run], fill=_a(WHITE, 0.9 * alpha), width=int(1.2 * SUPER), joint="curve")
-    d = blending_draw(layer)
-    flat = [p for run in runs for p in run]
-    for k in range(0, len(flat), 7):
-        p = flat[k]
-        d.line([_s(p), _s((p[0] + 5, p[1] - 1))], fill=_a(MAGENTA, 0.8 * alpha), width=int(1.4 * SUPER))
-    if near and flat:
-        spark = flat[int((pose.halo_spin % 1.0) * (len(flat) - 1))]
-        _glow(layer, lambda g: g.ellipse((*_s((spark[0] - 3, spark[1] - 3)), *_s((spark[0] + 3, spark[1] + 3))), fill=WHITE), 1.0)
-
-
-def _blade(base: Point, deg: float, length: float, width: float) -> List[Point]:
-    """A curved blade: a lens from its base to its tip, its far edge bowed."""
-    pts = []
-    for k in range(13):
-        t = k / 12.0
-        p = _polar(base, deg, length * t)
-        pts.append(_polar(p, deg - 90, width * math.sin(t * math.pi) * (1.1 - 0.5 * t)))
-    for k in range(12, -1, -1):
-        t = k / 12.0
-        p = _polar(base, deg + 8.0 * t, length * t)
-        pts.append(_polar(p, deg + 90, width * 0.45 * math.sin(t * math.pi)))
-    return pts
-
-
-def _tremble(pose: Pose, idx: int) -> float:
-    """A part's TREMBLE this frame: a fast, part-own oscillation (several
-    cycles per row loop, out of phase between parts), scaled by the pose's
-    vibration."""
-    return pose.vibration * math.sin(pose.phase * math.tau * 5.0 + idx * 2.4)
-
-
-def draw_vibration_echoes(layer: Image.Image, pts: List[Point], amount: float, along: float) -> None:
-    """VIBRATION ECHOES: two faint copies of an outline, cyan one way and
-    magenta the other, split across ``along`` (degrees) by ``amount`` pixels:
-    a part caught mid-tremble, readable in a still frame."""
-    if abs(amount) < 0.2:
-        return
-    for colour, sign in ((CYAN, 1.0), (MAGENTA, -1.0)):
-        off = _polar((0.0, 0.0), along, amount * sign)
-        moved = [(x + off[0], y + off[1]) for x, y in pts]
-        blending_draw(layer).line([_s(p) for p in moved + [moved[0]]], fill=_a(colour, 0.45), width=int(1.0 * SUPER), joint="curve")
-
-
-def draw_shimmer(layer: Image.Image, pose: Pose, base: Point, deg: float, length: float, idx: int) -> None:
-    """SHIMMER: a bright band sweeping along a shard from its base to its
-    tip, each shard on its own clock."""
-    t = (pose.phase * 2.0 + idx * 0.27) % 1.0
-    if t > 0.9:
-        return
-    mid = _polar(base, deg, length * (0.1 + 0.8 * t))
-    half = length * 0.3 * math.sin((0.1 + 0.8 * t) * math.pi)
-    a, b = _xf(pose, _polar(mid, deg - 90, half)), _xf(pose, _polar(mid, deg + 90, half * 0.45))
-    _glow(layer, lambda g: g.line([_s(a), _s(b)], fill=_a(WHITE, 0.55 * pose.alpha), width=int(2.4 * SUPER)), 0.8)
-    blending_draw(layer).line([_s(a), _s(b)], fill=_a(WHITE, 0.8 * pose.alpha), width=int(0.7 * SUPER))
-
-
-def draw_eigen_shard(layer: Image.Image, pose: Pose, deg: float, length: float, drift: Point = (0.0, 0.0), idx: int = 0) -> None:
-    """An EIGEN-SHARD: a translucent pale blade with a cyan edge, a violet
-    vein and a small spiral of rings (its mode) on it; it trembles (its tip
-    jitters, echoes split off it) and a shimmer sweeps along it."""
-    base = (pose.centre[0] + drift[0], pose.centre[1] + drift[1])
-    shake = _tremble(pose, idx)
-    deg = deg + 4.0 * shake
-    pts = [_xf(pose, p) for p in _blade(_polar(base, deg, 6.0), deg, length, length * 0.32)]
-    draw_vibration_echoes(layer, pts, 2.2 * shake, deg + 90.0)
-    d = blending_draw(layer)
-    alpha = pose.alpha
-    d.polygon([_s(p) for p in pts], fill=_a(PALE, alpha))
-    # The far half shaded, the edge lit cyan, the vein violet.
-    half = pts[: len(pts) // 2]
-    d.line([_s(p) for p in half], fill=_a(CYAN, 0.9 * alpha), width=int(1.4 * SUPER), joint="curve")
-    d.line([_s(p) for p in pts + [pts[0]]], fill=_a(OUTLINE, alpha), width=int(1.0 * SUPER), joint="curve")
-    vein = [_xf(pose, _polar(base, deg, length * t)) for t in (0.2, 0.9)]
-    d.line([_s(p) for p in vein], fill=_a(VIOLET, 0.8 * alpha), width=int(0.8 * SUPER))
-    mid = _xf(pose, _polar(_polar(base, deg, length * 0.5), deg - 90, length * 0.08))
-    for r in (2.0, 3.6, 5.2):
-        d.ellipse((*_s((mid[0] - r, mid[1] - r)), *_s((mid[0] + r, mid[1] + r))), outline=_a(VIOLET, 0.6 * alpha), width=int(0.6 * SUPER))
-    draw_shimmer(layer, pose, _polar(base, deg, 6.0), deg, length, idx)
-
-
-def draw_shell_plate(layer: Image.Image, pose: Pose, front: bool) -> None:
-    """A SHELL PLATE: a small curved carapace over (front) or behind (rear)
-    the core, its two horns swept back."""
-    c = pose.centre
-    sx = 1.0 if front else -1.0
-    pts = [(c[0] + sx * 4, c[1] - 12), (c[0] + sx * 16, c[1] - 4), (c[0] + sx * 20, c[1] + 10), (c[0] + sx * 10, c[1] + 4), (c[0] + sx * 6, c[1] + 12)]
-    d = blending_draw(layer)
-    d.polygon([_s(_xf(pose, p)) for p in pts], fill=_a(PALE_SHADE if not front else PALE, pose.alpha), outline=_a(OUTLINE, pose.alpha))
-
-
-def draw_core(layer: Image.Image, pose: Pose, offset: Point = (0.0, 0.0), scale: float = 1.0) -> None:
-    """The CORE: a violet lens with a white-cyan slit of light, its glow
-    pulsing; a split shows two close lobes (near-degenerate modes)."""
-    c = (pose.centre[0] + offset[0], pose.centre[1] + offset[1])
-    h, w = 18.0 * scale, 10.0 * scale
-    lobes = [(0.0, 0.0)] if pose.core_lobes <= 0 else [(0.0, -4.0 * pose.core_lobes), (0.0, 4.0 * pose.core_lobes)]
-    for lx, ly in lobes:
-        cc = (c[0] + lx, c[1] + ly)
-        lens = [_xf(pose, p) for p in ((cc[0], cc[1] - h), (cc[0] + w, cc[1]), (cc[0], cc[1] + h), (cc[0] - w, cc[1]))]
-        _glow(layer, lambda g, lens=lens: g.polygon([_s(p) for p in lens], fill=_a(VIOLET, 0.9 * pose.core_glow * pose.alpha)), 4.0 * scale)
-        d = blending_draw(layer)
-        d.polygon([_s(p) for p in lens], fill=_a(CORE_DARK, pose.alpha), outline=_a(OUTLINE, pose.alpha))
-        inner = [_xf(pose, p) for p in ((cc[0], cc[1] - h * 0.7), (cc[0] + w * 0.4, cc[1]), (cc[0], cc[1] + h * 0.7), (cc[0] - w * 0.4, cc[1]))]
-        _glow(layer, lambda g, inner=inner: g.polygon([_s(p) for p in inner], fill=_a(CYAN, pose.core_glow * pose.alpha)), 1.5)
-        blending_draw(layer).polygon([_s(p) for p in inner], fill=_a(WHITE, (0.5 + 0.5 * pose.core_glow) * pose.alpha))
-
-
-def draw_dorsal_crest(layer: Image.Image, pose: Pose) -> None:
-    """The DORSAL CREST: a tall pale blade rising from the core (the
-    silhouette's mark), a thin sliver beside it."""
-    base = (pose.centre[0], pose.centre[1] - 12)
-    draw_eigen_shard(layer, replace(pose, centre=base), pose.crest, 34.0, idx=4)
-    draw_eigen_shard(layer, replace(pose, centre=base), pose.crest + 22.0, 16.0, idx=5)
-
-
-def draw_lunge_streaks(layer: Image.Image, pose: Pose) -> None:
-    """The LUNGE STREAKS: violet-cyan speed lines trailing the dart."""
-    if pose.streak <= 0:
-        return
-    c = pose.centre
-    for k, dy in enumerate((-10, -3, 4, 11)):
-        length = (40 + 12 * (k % 2)) * pose.streak
-        _glow(layer, lambda g, dy=dy, length=length, k=k: g.line([_s((c[0] - 18, c[1] + dy)), _s((c[0] - 18 - length, c[1] + dy))],
-                                                              fill=_a(CYAN if k % 2 else VIOLET, 0.8), width=int(2.6 * SUPER)), 1.0)
-
-
-def draw_decoherence(layer: Image.Image, pose: Pose) -> None:
-    """DECOHERENCE: fading contour loops and spectral motes where it was."""
-    if pose.decohere <= 0:
-        return
-    c = pose.centre
-    rng = np.random.default_rng(3)
-    d = blending_draw(layer)
-    for k in range(4):
-        r = 14 + k * 9 + pose.decohere * 14
-        a = (1.0 - pose.decohere) * 0.7 * (1 - k * 0.15)
-        _glow(layer, lambda g, r=r, a=a, k=k: g.arc((*_s((c[0] - r, c[1] - r * 0.6)), *_s((c[0] + r, c[1] + r * 0.6))), 20 + k * 40, 220 + k * 40,
-                                                   fill=_a(VIOLET if k % 2 else CYAN, a), width=int(1.4 * SUPER)), 0.8)
-    for _ in range(24):
-        ang, rad = rng.random() * math.tau, 10 + rng.random() * 50 * (0.4 + pose.decohere)
-        p = (c[0] + math.cos(ang) * rad, c[1] + math.sin(ang) * rad * 0.7 - pose.decohere * 10)
-        d.ellipse((*_s((p[0] - 1, p[1] - 1)), *_s((p[0] + 1, p[1] + 1))), fill=_a(WHITE, 0.8 * (1.0 - pose.decohere * 0.8)))
-
-
-# --- assembly ---------------------------------------------------------------------
-
-
-def draw_perturbation(pose: Pose) -> Image.Image:
-    img = Image.new("RGBA", (FRAME_SIZE[0] * SUPER, FRAME_SIZE[1] * SUPER), (0, 0, 0, 0))
-    drift = pose.decohere * 18.0
-    if pose.alpha > 0.02:
-        # Its AURA: a soft violet-magenta bloom it floats in.
-        c = pose.centre
-        _glow(img, lambda g: g.ellipse((*_s((c[0] - 44 * pose.stretch, c[1] - 30)), *_s((c[0] + 44 * pose.stretch, c[1] + 26))),
-                                       fill=_a(VIOLET, 0.28 * pose.alpha * (0.6 + 0.4 * pose.core_glow))), 10.0)
-        draw_lunge_streaks(img, pose)
-        draw_ribbon_tails(img, pose)
-        draw_halo(img, pose, near=False)
-        draw_shell_plate(img, pose, front=False)
-        draw_eigen_shard(img, pose, pose.lower[0], pose.shard_len[2], (drift, drift), idx=2)
-        draw_eigen_shard(img, pose, pose.lower[1], pose.shard_len[3], (-drift, drift), idx=3)
-        draw_eigen_shard(img, pose, pose.upper[0], pose.shard_len[0], (drift, -drift), idx=0)
-        draw_eigen_shard(img, pose, pose.upper[1], pose.shard_len[1], (-drift, -drift), idx=1)
-        draw_dorsal_crest(img, pose)
-        draw_shell_plate(img, pose, front=True)
-        draw_core(img, pose)
-        draw_halo(img, pose, near=True)
-    if pose.split > 0:
-        # The mode split: the core's second lobe peels away down and forward.
-        draw_core(img, pose, offset=(30 * pose.split, 22 * pose.split), scale=0.8)
-        draw_core(img, pose, offset=(30 * pose.split, -22 * pose.split), scale=0.8)
-    draw_decoherence(img, pose)
-    if pose.alpha < 1.0:
-        a = np.asarray(img.getchannel("A"), np.float32) * max(0.0, pose.alpha) ** 0.5 if pose.decohere <= 0 else np.asarray(img.getchannel("A"), np.float32)
-        img.putalpha(Image.fromarray(a.astype(np.uint8)))
-    return img
 
 
 def _pose_for(animation: str, i: int, n: int) -> Pose:
@@ -381,10 +275,10 @@ def _pose_for(animation: str, i: int, n: int) -> Pose:
                            shard_len=(40 - 6 * k, 40 - 6 * k, 30 - 4 * k, 30 - 4 * k), core_glow=0.7 + 0.3 * k, vibration=0.4 + 0.6 * k)
         if i <= 8:  # active: a committed dart, shards swept back, streaking
             k = (i - 5) / 3.0
-            return replace(base, centre=(80.0 + 14 * k, 74.0), stretch=1.55, upper=(-160.0, -170.0), lower=(160.0, 170.0),
+            return replace(base, centre=(94.0 + 14 * k, 76.0), upper=(-160.0, -170.0), lower=(160.0, 170.0),
                            shard_len=(44, 40, 36, 32), crest=-150.0, halo_tilt=-6.0, ribbon_back=1.0, streak=1.0, core_glow=1.0, vibration=0.2)
         k = (i - 9) / 4.0  # recovery: overextended, splayed, the ring askew
-        return replace(base, centre=(94.0 - 10 * k, 76.0), upper=(-10.0 - 28 * k, -170.0 + 28 * k), lower=(70.0 - 30 * k, 110.0 + 30 * k),
+        return replace(base, centre=(104.0 - 20 * k, 76.0), upper=(-10.0 - 28 * k, -170.0 + 28 * k), lower=(70.0 - 30 * k, 110.0 + 30 * k),
                        halo_tilt=26.0 - 40 * k, crest=-60.0 - 30 * k, core_glow=0.4 + 0.3 * k, ribbon_back=0.6 * (1 - k), vibration=1.0 - 0.5 * k)
     if animation == "split":
         if i <= 3:  # the telegraph: a double-lobed flare
@@ -399,13 +293,85 @@ def _pose_for(animation: str, i: int, n: int) -> Pose:
     if animation == "death":
         crack = min(1.0, u / 0.3)
         dec = max(0.0, (u - 0.25) / 0.75)
-        return replace(base, halo_crack=crack, decohere=dec, alpha=1.0 - dec, vibration=1.0, core_glow=1.0 - dec * 0.8,
+        return replace(base, halo_crack=crack, decohere=dec, vibration=1.0, core_glow=1.0 - dec * 0.8,
                        upper=(-38.0 - 30 * dec, -142.0 + 30 * dec), lower=(40.0 + 30 * dec, 140.0 - 30 * dec))
     raise ValueError(f"{TARGET_NAME}: no row {animation!r}")
 
 
-def _render_frame(animation: str, frame_index: int, nframes: int) -> Image.Image:
-    return draw_perturbation(_pose_for(animation, frame_index, nframes)).resize(FRAME_SIZE, Image.Resampling.LANCZOS)
+def _tremble(pose: Pose, index: int) -> float:
+    """A shard's own fast swing, out of phase with the others."""
+    return pose.vibration * math.sin(pose.phase * math.tau * 5.0 + index * 2.4)
+
+
+def draw_perturbation(pose: Pose) -> Image.Image:
+    c = PartScene(sys.modules[__name__], subpixel=True)
+    x0, y0 = pose.centre
+    apart = pose.decohere
+    visible = _near(max(0.0, 1.0 - 1.35 * apart), 0.2)
+
+    def put(name: str, at: Point, degrees: float, paint, *args) -> None:
+        frame = (CX + (at[0] - 84.0) * Z, CY + (at[1] - 74.0) * Z)
+        with c.part(name, at=frame, degrees=degrees, key=(name, *args)):
+            paint(c, *args)
+
+    def shard(name: str, index: int, degrees: float, length: float, dim: bool) -> None:
+        shake = _tremble(pose, index)
+        r = math.radians(degrees)
+        root = (x0 + math.cos(r) * (6.0 + 26.0 * apart), y0 + math.sin(r) * (6.0 + 26.0 * apart))
+        # A petal droops: on the left it is the other face of the same drawing.
+        flip = math.cos(r) < 0.0
+        size = _near(length / 48.0, 0.05)
+        turn = degrees + 3.0 * shake + (70.0 * apart if flip else -70.0 * apart)
+        if abs(shake) > 0.45:
+            for k, color in ((1.0, CYAN), (-1.0, MAGENTA)):
+                off = k * 2.2 * shake
+                put(f"{name}_echo_{'cyan' if k > 0 else 'magenta'}", (root[0] - math.sin(r) * off, root[1] + math.cos(r) * off), turn, shard_echo, size, flip, color)
+        put(name, root, turn, eigen_shard, size, flip, dim)
+
+    if visible > 0.0:
+        dart = pose.streak > 0.0
+        # In the dart the point of the cowl leads.
+        face = -90.0 if dart else 0.0
+        glow = _near(pose.core_glow, 0.25)
+        if dart:
+            put("comet", (x0, y0), 0.0, comet)
+        put("aura", (x0, y0), 0.0, light, 40.0, 30.0, VIOLET, 0.30)
+        step = round(pose.ribbon_phase / math.tau * 8) % 8 * math.tau / 8
+        for k in (0, 4, 1, 3, 2):
+            put(f"ribbon_{k}", (x0 + (k - 2) * 3.0 * (1 + 3 * apart), y0 + 13.0 + 22.0 * apart), 0.0, ribbon, k, step, _near(pose.ribbon_back, 0.25))
+        ring = (x0 - 2.0 - (14.0 if dart else 0.0), y0 - (3.0 if dart else 25.0) - 20.0 * apart)
+        spin, crack = _near(pose.halo_spin % 1.0, 0.125) % 1.0, _near(pose.halo_crack, 0.25)
+        put("halo_far", ring, pose.halo_tilt, halo, False, spin, crack)
+        put("cowl_rear_left", (x0, y0), face, cowl, -1, True)
+        put("cowl_rear_right", (x0, y0), face, cowl, 1, True)
+        put("feelers", (x0 - 14.0, y0) if dart else (x0, y0 - 14.0), face, feelers)
+        put("crest", (x0 - (10.0 if dart else 0.0), y0 - 13.0 - 30.0 * apart), pose.crest + 90.0 + 2.0 * _tremble(pose, 4), dorsal_crest)
+        shard("shard_lower_right", 2, pose.lower[0], pose.shard_len[2] * 1.12, True)
+        shard("shard_lower_left", 3, pose.lower[1], pose.shard_len[3] * 1.12, True)
+        shard("shard_upper_right", 0, pose.upper[0], pose.shard_len[0], False)
+        shard("shard_upper_left", 1, pose.upper[1], pose.shard_len[1], False)
+        put("drop", (x0 - 26.0 * pose.ribbon_back * 0.5, y0 + 42.0 - 14.0 * pose.ribbon_back + 24.0 * apart), 28.0 * pose.ribbon_back, drop)
+        put("core_light", (x0, y0), 0.0, light, 15.0 + 9.0 * glow, 18.0 + 9.0 * glow, MAGENTA, 0.30 + 0.45 * glow)
+        lobes = ((-7.0, 0.8), (7.0, 0.8)) if pose.core_lobes > 0.5 and pose.split <= 0.0 else ((0.0, 1.0),)
+        for k, (dy, size) in enumerate(lobes):
+            put("core" if k == 0 else "core_lobe", (x0, y0 + dy * pose.core_lobes), face, core, size)
+        put("cowl_left", (x0 - 14.0 * apart, y0), face - 14.0 * apart, cowl, -1, False)
+        put("cowl_right", (x0 + 14.0 * apart, y0), face + 14.0 * apart, cowl, 1, False)
+        put("halo_near", ring, pose.halo_tilt, halo, True, spin, crack)
+        if visible < 1.0:
+            c.ops = [replace(d, image=faded(d.image, visible), raster_key=(d.raster_key, visible)) for d in c.ops]
+    if pose.split > 0.0:
+        for name, way in (("up", -1.0), ("down", 1.0)):
+            at = (x0 + 34.0 * pose.split, y0 + way * 25.0 * pose.split)
+            put(f"mode_{name}_light", at, 0.0, light, 18.0, 20.0, CYAN, 0.55)
+            put(f"mode_{name}", at, way * 40.0, core, 0.8)
+    if apart > 0.0:
+        put("contours", (x0, y0), 0.0, contours, _near(apart, 0.05))
+    return c.finish()
+
+
+def render_frame(animation: str, frame_index: int, nframes: int) -> Image.Image:
+    return draw_perturbation(_pose_for(animation, frame_index, nframes))
 
 
 ACTOR_METADATA = {
@@ -429,20 +395,19 @@ ACTOR_METADATA = {
 }
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
+def render(out_dir: str | Path, **_opts) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    transform: dict = {}
+    tweens = ("idle", "walk", "fly")
     outputs = build_sheet(
-        target=TARGET_NAME,
-        rows=ROWS,
-        render_fn=_render_frame,
-        out_dir=out_dir,
-        frame_size=opts.get("frame_size", FRAME_SIZE),
-        auto_crop=False,
-        actor_metadata=ACTOR_METADATA,
-        animation_key_map={name: name for name, _frames, _duration in ROWS},
+        target=TARGET_NAME, rows=ROWS, render_fn=render_frame, out_dir=out_dir, frame_size=FRAME_SIZE, auto_crop=False,
+        actor_metadata=ACTOR_METADATA, body_metrics_fn=lambda w, h: body_metrics_for_box(BODY_BOX, w, h), pose_bodies="authored",
+        animation_key_map={name: name for name, _frames, _duration in ROWS}, parts=True, frame_transform_out=transform, tween_rows=tweens,
     )
-    return [outputs[k] for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")]
+    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, transform, out_dir, tween_rows=tweens)
+    return [Path(outputs[k]) for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
+            if outputs.get(k)] + list(parts.values())
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
