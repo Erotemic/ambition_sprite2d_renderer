@@ -28,8 +28,9 @@ ROWS = [('idle', 8, 125), ('flight', 12, 80), ('summon', 21, 65),
         ('dismiss', 21, 65), ('hatch_open', 9, 65), ('hatch_close', 9, 65)]
 LOOPS = {'idle', 'flight'}
 TWEEN_ROWS = ['idle', 'flight', 'hatch_open', 'hatch_close']
-# Pressure hull only: no fins, feet, antenna, or magical exhaust in the box.
-BODY_BOX = (76, 64, 266, 148)
+# The pressure hull, down to the soles of the landing gear so that it stands on
+# them: no fins, antenna, or magical exhaust in the box.
+BODY_BOX = (76, 64, 266, 168)
 S = 3
 CENTER = (169., 106.)
 NOZZLE = (78., 106.)
