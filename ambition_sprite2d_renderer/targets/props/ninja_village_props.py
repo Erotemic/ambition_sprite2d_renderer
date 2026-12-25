@@ -1,7 +1,7 @@
 """Scenery of the Ninja Village (gate address SILENT): a Japanese mountain village.
 
 The rooms are `ninja_village_gate_shrine`, `ninja_village_street`,
-`ninja_village_dojo` and `ninja_village_forest`
+and `ninja_village_forest`
 (`tools/ambition_ldtk_tools/specs/ninja_village/make_specs.py`). Each piece
 is drawn in its room's coordinates (`_district_props`): where the room places
 a walk line, the piece draws the light top edge of what is walked on there.
@@ -16,8 +16,7 @@ a walk line, the piece draws the light top edge of what is walked on there.
 - The forest: cedars whose low boughs are the room's branches (each 64
   lower than the one before, from y 384), and the gatehouse of the Shadow
   Clan's hall round its door.
-- The dojo: its plank walls, the alcove and its scroll, a rack of wooden
-  swords, the rank board of name plaques, the exam beam (y 400).
+- The dojo inside is in `ninja_interior_props.py`.
 
 Everyday architecture, drawn with care: no costume and no joke at the
 culture's cost. The scroll is brush strokes, not writing. No rings and no
@@ -639,103 +638,6 @@ def clan_gatehouse(c, k):
     stone_lantern(c, 2620, g, 50)
 
 
-# ---------------------------------------------------------------------------
-# The dojo
-# ---------------------------------------------------------------------------
-
-DOJO_FLOOR, DOJO_CEILING = 512, 32
-
-
-def dojo_wall(c, x0, x1, tag):
-    g = DOJO_FLOOR
-    wall = c.mask(box(x0, DOJO_CEILING, x1, g))
-    c.put(wall, (176, 134, 92))
-    c.put(c.mask(lambda p: [p.rect(x, DOJO_CEILING, x + 0.7, g) for x in np.arange(x0, x1, 9)]) * wall, (140, 100, 66), 0.8)
-    c.tone(wall * (c.noise((tag, "grain"), 30, 8, 2) - 0.5), 0.15)
-    c.put(c.mask(box(x0, g - 60, x1, g)), (120, 84, 56))
-    c.put(c.mask(box(x0, g - 62, x1, g - 58)), TIMBER)
-    c.put(c.mask(box(x0, DOJO_CEILING, x1, DOJO_CEILING + 18)), TIMBER)
-    for x in np.arange(x0 + 2, x1, 160):
-        post(c, x, DOJO_CEILING, g, 10, scale(CEDAR, 0.7))
-    # High window slits under the ceiling.
-    for x in np.arange(x0 + 40, x1 - 60, 160):
-        c.put(c.mask(box(x, DOJO_CEILING + 40, x + 80, DOJO_CEILING + 70)), SHOJI)
-        c.put(c.mask(lambda p: [p.rect(xx, DOJO_CEILING + 40, xx + 2, DOJO_CEILING + 70) for xx in np.arange(x, x + 80, 8)]), TIMBER)
-        c.light(c.mask(box(x, DOJO_CEILING + 40, x + 80, DOJO_CEILING + 70), blur=6), (255, 236, 200), 0.3)
-
-
-def dojo_entry(c, k):
-    """The teacher's end of the dojo: the alcove and its scroll of brush
-    strokes, a shelf with a vase, a rack of wooden swords by the bell."""
-    dojo_wall(c, 16, 528, "dojo_entry")
-    g = DOJO_FLOOR
-    c.put(c.mask(box(170, 120, 330, g - 62)), (196, 168, 120))
-    c.put(c.mask(box(170, 112, 330, 122)), TIMBER)
-    scroll = c.mask(box(226, 140, 274, 330))
-    c.put(scroll, (240, 234, 216))
-    c.put(c.mask(lambda p: (p.rect(222, 136, 278, 142), p.rect(222, 328, 278, 334))), (60, 44, 36))
-    c.put(c.mask(lambda p: (p.line([(250, 160), (246, 210), (254, 250)], 5), p.line([(238, 260), (262, 270)], 4), p.line([(244, 286), (258, 312)], 3.4))), (24, 22, 24))
-    c.put(c.mask(lambda p: p.ellipse(268, 318, 3.4)), (190, 50, 40))
-    c.put(c.mask(box(180, g - 100, 320, g - 92)), CEDAR)
-    c.put(c.mask(lambda p: (p.ellipse(296, g - 110, 8, 10), p.rect(293, g - 126, 299, g - 116))), (90, 110, 120))
-    c.put(c.mask(lambda p: [p.line([(296, g - 124), (296 + dx, g - 150)], 1.0) for dx in (-6, 0, 7)]), (80, 110, 60))
-    c.put(c.mask(box(34, g - 104, 94, g)), TIMBER)
-    c.put(c.mask(box(40, g - 96, 88, g)), scale(CEDAR, 0.55))
-    # The sword rack.
-    c.put(c.mask(lambda p: (p.rect(400, g - 150, 404, g - 62), p.rect(470, g - 150, 474, g - 62), p.rect(396, g - 150, 478, g - 144), p.rect(396, g - 100, 478, g - 96))), TIMBER)
-    for j, x in enumerate(np.arange(412, 466, 9)):
-        c.put(c.mask(lambda p: p.line([(x, g - 152), (x + 2, g - 66)], 3.2)), (200, 170, 120) if j % 2 else (150, 112, 74))
-
-
-def dojo_exam(c, k):
-    """The exam floor's end: the rank board of hanging name plaques, a drum,
-    and the exam beam on its posts (its top the walk line, y 400,
-    x 1040..1280)."""
-    dojo_wall(c, 528, 1584, "dojo_exam")
-    g = DOJO_FLOOR
-    # The rank board: plaques on hooks, a gap where the next name goes.
-    c.put(c.mask(box(720, 120, 1000, 128)), TIMBER)
-    rng = c.rand("plaques")
-    for j, x in enumerate(np.arange(730, 990, 18)):
-        if j == 9:
-            c.put(c.mask(lambda p: p.ellipse(x + 6, 132, 1.6)), (30, 26, 24))
-            continue
-        h = rng.uniform(70, 90)
-        c.put(c.mask(box(x, 132, x + 12, 132 + h)), (230, 212, 172))
-        c.put(c.mask(box(x, 132 + h - 1.2, x + 12, 132 + h)), (150, 116, 80))
-        c.put(c.mask(lambda p: [p.line([(x + 6, yy), (x + 6 + rng.uniform(-2, 2), yy + 6)], 1.6) for yy in np.arange(140, 128 + h, 12)]), (40, 32, 28))
-    # The beam: its top is the room's ledge.
-    for x in (1050, 1270):
-        post(c, x, 400, g, 10, CEDAR)
-    walk_edge(c, 1040, 1280, 400, CEDAR_LIGHT)
-    c.put(c.mask(box(1040, 404, 1280, 412)), CEDAR)
-    # A drum on its stand at the far end.
-    c.put(c.mask(lambda p: (p.line([(1460, g - 62), (1480, g - 120)], 4), p.line([(1520, g - 62), (1500, g - 120)], 4))), TIMBER)
-    c.put(c.mask(lambda p: p.ellipse(1490, g - 130, 34, 30)), (150, 60, 40))
-    c.put(c.mask(lambda p: p.ellipse(1490, g - 130, 26, 23)), (228, 212, 172))
-
-
-def dojo_exam_markers(c, k):
-    """Draw the exam notice, threshold, and steps to the beam."""
-    g = DOJO_FLOOR
-    c.put(c.mask(box(502, 344, 710, 406)), TIMBER)
-    c.put(c.mask(box(506, 346, 706, 349)), CEDAR_LIGHT)
-    c.put(c.mask(box(518, 373, 694, 374)), CEDAR)
-    c.put(c.mask(box(640, g - 6, 704, g)), VERMILION)
-    for x in (640, 704):
-        c.put(c.mask(box(x - 2, g - 45, x + 2, g)), CEDAR)
-        c.put(c.mask(box(x - 2, g - 45, x + 2, g - 41)), PAPER)
-    c.put(c.mask(box(422, g - 100, 466, g - 39)), TIMBER)
-    c.put(c.mask(lambda p: p.poly([(429, g - 53), (434, g - 84), (452, g - 84), (460, g - 53)])), PAL["brass"])
-    c.put(c.mask(lambda p: p.line([(444, g - 84), (444, g - 95)], 3)), CEDAR_LIGHT)
-    for left, right in ((912, 1008), (1312, 1392)):
-        for x in (left + 10, right - 10):
-            post(c, x, 448, g, 8, CEDAR)
-        c.put(c.mask(lambda p: p.line([(left + 10, g - 8), (right - 10, 457)], 4)), TIMBER)
-        c.put(c.mask(box(left, 448, right, 458)), CEDAR)
-        walk_edge(c, left, right, 448, CEDAR_LIGHT)
-
-
 #: Every piece: its frame in its room, and how it is drawn.
 PIECES: Dict[str, Piece] = {
     # ninja_village_gate_shrine
@@ -758,10 +660,6 @@ PIECES: Dict[str, Piece] = {
     "village_cedar_5": Piece((1880, 468, 2584, FOREST_FLOOR), cedar(5)),
     "forest_fallen_cedar": Piece((824, 576, 1472, FOREST_FLOOR), fallen_cedar),
     "village_clan_gatehouse": Piece((2590, 590, 2816, 832), clan_gatehouse),
-    # ninja_village_dojo
-    "village_dojo_entry": Piece((16, 32, 528, 512), dojo_entry),
-    "village_dojo_exam": Piece((528, 32, 1584, 512), dojo_exam),
-    "village_dojo_exam_markers": Piece((408, 336, 1400, 512), dojo_exam_markers),
 }
 
 TARGETS = targets(PIECES, PAL)
