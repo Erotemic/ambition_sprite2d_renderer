@@ -71,6 +71,29 @@ def test_a_grounded_pose_stands_its_soles_on_its_body_bottom(monkeypatch, tmp_pa
     assert not off, f"{target}: px from the lowest drawn sole down to the floor: {off}"
 
 
+FORMS = [("sanic", sanic.NORMAL), ("super_sanic", sanic.SUPER_SKIN),
+         ("rindle", sanic.RINDLE), ("storm_rindle", sanic.STORM_RINDLE),
+         ("avecicicic", sanic.AVECICICIC), ("charged_avecicicic", sanic.CHARGED_AVECICICIC)]
+
+
+@pytest.mark.parametrize("target, skin", FORMS)
+def test_a_row_without_a_body_of_its_own_stands_on_the_floor(monkeypatch, tmp_path, target, skin):
+    """Regression: a row outside the animation key map was first measured while
+    its parts were recorded, on a canvas with no paint. It was drawn 400 px
+    under the floor, so a struck fighter went out of sight."""
+    rows = [row for row in sanic.ROWS if row[0] in ("idle", "hit_high", "prone")]
+    monkeypatch.setattr(sanic, "ROWS", rows)
+    monkeypatch.setattr(sanic, "ANIMATION_KEY_MAP", {"idle": "idle"})
+    sanic._row_poses_of.cache_clear()
+    sanic._render_form(target, skin, sanic.TARGETS[target]["actor_metadata"], tmp_path)
+    product = load_render(tmp_path)
+    assert not product.parse_errors
+    sheet = product.sheets[target]
+    floor = sanic._floor_line(skin)
+    for row in ("hit_high", "prone"):
+        assert abs(_lowest_sole(sheet, row) - floor) <= 2, row
+
+
 @pytest.mark.parametrize("name, skin", [("sanic", sanic.NORMAL), ("super_sanic", sanic.SUPER_SKIN)])
 def test_canonical_preview_paints_just_the_selected_frame(monkeypatch, tmp_path, name, skin):
     target = Target.from_module(

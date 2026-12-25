@@ -706,9 +706,14 @@ SOLID_ALPHA = 192
 
 
 def _lowest_paint(img: Image.Image) -> int:
-    """One past the lowest frame row with solid paint."""
+    """One past the lowest frame row with solid paint.
+
+    A picture with no paint has no floor. The part recorder draws without
+    paint, so a pose must be measured before it runs (:func:`_render_form`)."""
     rows = np.nonzero((np.asarray(img.getchannel("A")) >= SOLID_ALPHA).any(axis=1))[0]
-    return int(rows.max()) + 1 if len(rows) else 0
+    if not len(rows):
+        raise ValueError("no paint to stand on the floor: the pose was measured on a canvas that is not painted")
+    return int(rows.max()) + 1
 
 
 @lru_cache(maxsize=None)
@@ -2030,6 +2035,10 @@ def _render_form(target_name: str, skin: Skin, actor_metadata: dict, out_dir: st
     if rendering_canonical_only():
         return [write_canonical(target_name, ROWS, render_frame, out_dir, auto_crop=False)]
 
+    # Stand every pose on the floor now. The recording of the parts does not
+    # paint, so a pose cannot be measured there.
+    for row, count, _ms in ROWS:
+        _row_poses(row, count, skin)
     bodies = _pose_bodies(skin)
 
     frame_transform: dict = {}
