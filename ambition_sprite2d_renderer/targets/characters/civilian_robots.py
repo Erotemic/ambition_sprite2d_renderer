@@ -1,25 +1,24 @@
-"""Public-facing civilian robots, drawn as curved 2D paper-doll shells.
+"""Public-facing civilian robots, drawn from the side.
 
-The four product designs share an articulated biped rig, not Scout's art.
+Usher is a concierge in a cap and tails, Index a tall clerk with a tablet,
+Crema a stout barista with a boiler on the back, and Caliper a fitter in a
+hard hat. The four share a jointed biped rig, not Scout's art. A turn is a
+cut-out turn (`_side_view`).
 Objective descriptions are character concepts, not implemented AI policies.
-Yaw controls the stylized painted views and the joint projection; no extruded
-prisms or shaded mesh faces are used. PartScene publishes the same parts used
-for previews.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 from types import SimpleNamespace
 
-from ...authoring.part_scene import PartScene
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
-from ...chargen.geometry import View
 from ...core.measure import body_metrics_for_box
 from ._robot_defense import ATTACK_ROW, defense_preset, melee_binding, strike_pose
+from ._side_view import SideScene, fill, ink, limb, paper_turn, stroke
 
 INK = '#252b3d'
 JOINT = '#42485b'
@@ -49,8 +48,6 @@ class Civilian:
     gleam: str
     accent: str
     eye: str
-    head: tuple[float, float]
-    torso: tuple[float, float]
     leg: float
     arm: float
     style: str
@@ -64,28 +61,20 @@ ROBOTS = (
     Civilian('robot_usher', 'Usher', 'Concierge',
              'Guide visitors to their requested destination and make authorized arrangements.',
              '#eee6cf', '#b8a98e', '#fff9e9', '#3b8f88', '#a1ffe1',
-             (45, 27), (38, 45), 43., 35., 'concierge'),
+             40., 35., 'concierge'),
     Civilian('robot_index', 'Index', 'Administrative analyst',
              'Maintain accurate records and produce requested analyses.',
              '#c2cced', '#808fbc', '#edf3ff', '#6a61a9', '#adf2ff',
-             (28, 39), (27, 48), 49., 35., 'analyst'),
+             46., 36., 'analyst'),
     Civilian('robot_crema', 'Crema', 'Barista',
              'Prepare requested refreshments safely and deliver the correct order.',
              '#f2c7a0', '#c5816e', '#fff0d2', '#b85b50', '#ffe0a3',
-             (37, 34), (44, 41), 35., 31., 'barista'),
+             31., 31., 'barista'),
     Civilian('robot_caliper', 'Caliper', 'Service technician',
              'Diagnose and repair assigned machinery within operating specifications.',
              '#a7c8bc', '#648e87', '#e6f6db', '#cf843c', '#dcffd1',
-             (39, 27), (40, 45), 45., 38., 'technician'),
+             40., 38., 'technician'),
 )
-
-
-def smooth(c, points, fill, edge=INK, width=1.35):
-    c.spline_polygon(points, fill, edge, width, steps=9)
-
-
-def curve(c, points, color, width=1.1):
-    c.spline_line(points, color, width, steps=8)
 
 
 def lit(color, power):
@@ -93,283 +82,250 @@ def lit(color, power):
     return '#'+''.join(f'{round(x*(.26+.74*power)):02x}' for x in rgb)
 
 
-def mapped(points, sx, sy, dx=0., dy=0.):
-    return [(x*sx+dx, y*sy+dy) for x,y in points]
+def dim(color, factor):
+    rgb = bytes.fromhex(color[1:])
+    return '#'+''.join(f'{round(x*factor):02x}' for x in rgb)
 
 
-def head_art(c, r, v, blink, talking, power, strain):
-    # Hand-designed silhouettes. Proportions and the swept face panel turn
-    # continuously; the panel is hidden on the back, not pasted on the camera.
-    w,h=r.head; rx=w/2*(.82+.18*abs(v.c)); ry=h/2
-    style=r.style
-    if style=='analyst':
-        outline=[(-.69,-.73),(-.26,-1),(.24,-.97),(.69,-.81),(.95,-.22),(.86,.40),(.41,.90),(-.16,1),(-.66,.76),(-.94,.18)]
-    elif style=='technician':
-        outline=[(-.90,-.54),(-.49,-.90),(.22,-.96),(.73,-.72),(1,-.18),(.86,.48),(.32,.90),(-.35,.95),(-.85,.55),(-1,.02)]
-    elif style=='barista':
-        outline=[(-.75,-.68),(-.18,-1),(.41,-.94),(.84,-.56),(1,.08),(.84,.66),(.30,.97),(-.34,.93),(-.84,.58),(-1,.04),(-.94,-.28)]
+def far_side(r):
+    """The colours of what is on the far side of the body."""
+    return replace(r, shell=r.shadow, shadow=dim(r.shadow, .8), gleam=r.shadow, accent=dim(r.accent, .72))
+
+
+def eye(c, r, x, y, w, h, power, blink, square=False):
+    lamp = lit(r.eye, power)
+    if blink or power < .14:
+        c.spline_line([(x-w, y), (x, y+1.6), (x+w, y)], lamp, 1.6, steps=5)
+        return
+    if square:
+        c.poly([(x-w, y-h), (x+w, y-h), (x+w, y+h), (x-w, y+h)], lamp, None)
     else:
-        outline=[(-.93,-.46),(-.55,-.84),(0,-1),(.62,-.84),(.97,-.35),(.95,.24),(.67,.68),(.20,.95),(-.22,.96),(-.68,.70),(-.96,.24)]
-    smooth(c,mapped(outline,rx,ry),r.shell)
-    # A small, graphic lower-shell cel shadow; no bevels or extruded polygons.
-    smooth(c,mapped([(-.83,.26),(-.45,.69),(.28,.74),(.82,.30),(.72,.68),(.18,.88),(-.45,.83),(-.84,.52)],rx,ry),r.shadow,None)
-    if style=='concierge':
-        curve(c,mapped([(-.55,-.58),(-.12,-.86),(.36,-.82),(.66,-.55)],rx,ry),r.gleam,1.7)
-    elif style=='analyst':
-        curve(c,mapped([(-.48,-.72),(-.10,-.92),(.22,-.88)],rx,ry),r.gleam,1.35)
-    elif style=='barista':
-        curve(c,mapped([(-.62,-.56),(-.26,-.79),(.14,-.82)],rx,ry),r.gleam,1.45)
+        c.oval((x, y), w, h, lamp, None)
+    if power > .5:
+        c.disk((x-w*.25, y-h*.4), w*.42, '#ffffff', None)
+
+
+def mouth(c, r, points, talking, power):
+    x, y = points[len(points)//2]
+    if talking > .1:
+        c.oval((x, y), 1.8, .7+1.9*talking, lit(r.eye, power), None)
     else:
-        curve(c,mapped([(-.64,-.52),(-.24,-.79),(.16,-.80),(.52,-.58)],rx,ry),r.gleam,1.5)
-    if style=='analyst':
-        # Painted cranial band, not an antenna or a separate Scout-like ear.
-        curve(c,mapped([(-.70,-.59),(-.33,-.84),(.17,-.86),(.56,-.66)],rx,ry),r.accent,2.1)
-        curve(c,mapped([(.16,-.92),(.46,-1.02),(.70,-.86)],rx,ry),r.accent,2.2)
-    if v.c > -.18:
-        # Graphic foreshortening keeps the eye display legible at 3/4 yaw.
-        face_w=rx*(.76*max(.06,v.c)+.15)
-        center=v.s*rx*.57
-        fy=ry*.04
-        if style=='concierge':
-            mask=[(-1,-.36),(-.58,-.60),(.62,-.58),(1,-.28),(.94,.34),(.38,.56),(-.63,.54),(-.98,.18)]
-        elif style=='analyst':
-            mask=[(-1,-.30),(-.62,-.44),(.70,-.44),(1,-.13),(.90,.22),(.48,.42),(-.62,.40),(-.98,.12)]
-        elif style=='technician':
-            mask=[(-1,-.28),(-.63,-.44),(.68,-.45),(1,-.21),(.90,.14),(.42,.30),(-.46,.31),(-.92,.18)]
-        else:
-            mask=[(-1,-.18),(-.70,-.50),(.40,-.56),(.90,-.26),(1,.18),(.58,.56),(-.46,.60),(-.90,.30)]
-        smooth(c,mapped(mask,face_w,ry,center,fy),FACE,INK,.95)
-        # Eye shapes are 2D, not reflections on a 3D screen.
-        lamp=lit(r.eye,power)
-        if face_w>2.8:
-            for sign in (-1,1):
-                x=center+sign*face_w*.46
-                y=fy-ry*.09
-                ew=max(.5,face_w*.19)
-                if blink or power<.14:
-                    curve(c,[(x-ew,y),(x,y+.25),(x+ew,y)],lamp,1.05)
-                elif style=='analyst':
-                    smooth(c,[(x-ew,y-1.9),(x+ew,y-1.9+strain),(x+ew,y+1.9),(x-ew,y+1.9)],lamp,None)
-                elif style=='technician':
-                    # Diagnostic indicator apertures are narrow with squared ends.
-                    smooth(c,[(x-ew,y-1.2),(x+ew,y-1.2),(x+ew,y+1.2),(x-ew,y+1.2)],lamp,None)
-                elif style=='concierge':
-                    c.oval((x,y),ew*1.04,2.55,lamp,None)
-                    if power>.5:
-                        c.disk((x-.18*ew,y-.45),max(.28,ew*.26),'#ffffff',None)
-                else:
-                    c.oval((x,y),ew,3.0 if style=='barista' else 2.15,lamp,None)
-                    if power>.5:
-                        c.oval((x-.25*ew,y-.65),max(.35,ew*.35),.65,'#ffffff',None)
-            # A tiny status/speech line; role personalities read through eyes.
-            mouth_y=fy+ry*.30
-            if talking>.1:
-                c.oval((center,mouth_y),max(.6,face_w*.13),.45+1.25*talking,lamp,None)
-            elif style=='concierge':
-                curve(c,[(center-face_w*.21,mouth_y-.25),(center,mouth_y+.55),(center+face_w*.21,mouth_y-.25)],lamp,1.0)
-            elif style=='barista':
-                curve(c,[(center-face_w*.17,mouth_y-.4),(center,mouth_y+.45),(center+face_w*.17,mouth_y-.4)],lamp,.9)
-        # Small side sensor placed on the visible side. Paired, no asymmetry.
-        if abs(v.s)>.33:
-            x=-math.copysign(rx*.82,v.s)
-            c.oval((x,1),rx*.16,ry*.30,r.shadow,INK,.9)
-            c.oval((x,1),rx*.075,ry*.17,r.accent,None)
+        c.spline_line(points, lit(r.eye, power), 1.3, steps=5)
+
+
+# Heads: the origin is the middle of the head.
+
+def usher_head(c, r, blink, talking, power):
+    ink(c, [(-15, 1), (-13, -9), (-3, -13), (9, -11), (15, -3), (15, 5), (10, 12), (0, 14), (-10, 11)], r.shell, (
+        fill([(-20, 4), (0, 7), (20, 4), (20, 20), (-20, 20)], r.shadow),
+    ), INK, 1.7)
+    ink(c, [(2, -6), (12, -7), (16, -1), (15, 6), (8, 9), (1, 6), (0, 0)], FACE, w=1.4)
+    eye(c, r, 9.5, -.8, 2.5, 3.7, power, blink)
+    mouth(c, r, [(7, 5), (10, 6.2), (13, 4.4)], talking, power)
+    c.disk((-6, 1), 4.2, r.gleam, INK, 1.3); c.disk((-6, 1), 1.9, r.accent, None)
+    # A bellhop's cap, a little forward, with a gold band and a button.
+    ink(c, [(-11, -8), (-9, -20), (-1, -22), (9, -20), (11, -8), (0, -6.5)], r.accent, (
+        fill([(-14, -26), (-4, -26), (-5, -4), (-14, -4)], dim(r.accent, .75)),
+        stroke([(1, -18.5), (6, -17.5)], '#8fd9cb', 1.8),
+    ), INK, 1.6)
+    c.spline_line([(-10.5, -9.5), (0, -8), (10.8, -9.5)], INK, 4.4, steps=5)
+    c.spline_line([(-10.5, -9.5), (0, -8), (10.8, -9.5)], '#f3c75f', 2.5, steps=5)
+    c.disk((0, -22), 2., '#f3c75f', INK, 1.)
+
+
+def index_head(c, r, blink, talking, power):
+    ink(c, [(-10, 6), (-13, -6), (-9, -17), (1, -20), (10, -14), (13, -3), (12, 8), (6, 17), (-2, 18), (-8, 13)], r.shell, (
+        fill([(-18, 6), (0, 9), (18, 5), (18, 24), (-18, 24)], r.shadow),
+        stroke([(-6, -13), (1, -16), (6, -13)], r.gleam, 1.9),
+    ), INK, 1.7)
+    ink(c, [(1, -7), (10, -8), (14, -2), (13, 5), (6, 7), (0, 4)], FACE, w=1.4)
+    eye(c, r, 8, -1.4, 2.5, 2.9, power, blink, square=True)
+    mouth(c, r, [(6, 11), (9, 11.3), (11, 10.8)], talking, power) if talking > .1 else c.line([(6, 11.5), (11, 11)], INK, 1.3)
+    # Reading glasses: a square frame, with an arm to the ear.
+    c.line([(2.5, -5.5), (13.5, -6), (13.5, 3.5), (3, 3.5), (2.5, -5.5)], r.gleam, 1.5)
+    c.line([(2.5, -3), (-6, -2)], r.gleam, 1.5)
+    c.disk((-6, -1), 3.2, r.accent, INK, 1.2)
+    # A crest swept to the back, as hair that is always in order.
+    ink(c, [(8, -17), (0, -23), (-10, -20), (-17, -10), (-15, -4), (-10, -13), (-1, -17.5)], r.accent, (
+        stroke([(3, -19.5), (-5, -19), (-12, -13)], dim(r.gleam, .85), 1.4),), INK, 1.5)
+
+
+def crema_head(c, r, blink, talking, power):
+    ink(c, [(-16, 2), (-15, -9), (-6, -16), (6, -16), (15, -8), (17, 2), (13, 11), (3, 15), (-9, 13)], r.shell, (
+        fill([(-22, 5), (0, 8), (22, 5), (22, 22), (-22, 22)], r.shadow),
+        stroke([(-9, -10), (-2, -13), (6, -12.5)], r.gleam, 2.),
+    ), INK, 1.8)
+    ink(c, [(2, -8), (12, -8.5), (17, -1), (15, 7), (7, 9.5), (0, 5), (-1, -2)], FACE, w=1.4)
+    eye(c, r, 9.5, -2, 2.9, 4., power, blink)
+    mouth(c, r, [(6.5, 4.6), (10, 6.4), (13.5, 4)], talking, power)
+    c.oval((3.5, 3.6), 2.2, 1.3, r.accent, None)
+    # A headband with a coffee bean, tied at the back.
+    c.spline_line([(-14.5, -7), (-3, -10.5), (13, -9.5)], INK, 6., steps=6)
+    c.spline_line([(-14.5, -7), (-3, -10.5), (13, -9.5)], r.accent, 3.8, steps=6)
+    ink(c, [(-14, -7), (-21, -12), (-23, -6), (-17, -4), (-21, 1), (-15, 2)], r.accent, w=1.3)
+    c.oval((6, -10.8), 3.4, 2.4, '#6b4034', INK, 1., -12)
+    c.line([(3.8, -10.2), (8.2, -11.4)], '#e8c9a0', .9)
+
+
+def caliper_head(c, r, blink, talking, power):
+    ink(c, [(-14, 1), (-13, -8), (-2, -13), (9, -11), (14, -3), (15, 6), (12, 12), (3, 13), (-9, 10)], r.shell, (
+        fill([(-20, 4), (0, 6), (20, 3), (20, 20), (-20, 20)], r.shadow),
+    ), INK, 1.7)
+    # A heavy jaw plate, with a bolt.
+    ink(c, [(-6, 6), (3, 8), (14, 6.5), (14, 11), (9, 15), (-1, 14), (-7, 11)], RIM, w=1.4)
+    c.disk((-2, 10), 1.5, r.gleam, INK, .9)
+    if talking > .1:
+        c.oval((9, 7.6), 3., .6+1.5*talking, FACE, None)
+    ink(c, [(0, -5), (11, -6), (15, -1), (14, 4), (6, 5.5), (-1, 2)], FACE, w=1.4)
+    eye(c, r, 8.5, -.4, 3.3, 2.1, power, blink, square=True)
+    c.disk((-7, 0), 4.2, JOINT, INK, 1.2); c.disk((-7, 0), 1.9, r.accent, None)
+    # A hard hat with a brim before and a lamp on it.
+    ink(c, [(-15, -6), (-13, -15), (-3, -20), (8, -17), (13, -8), (0, -5.5)], r.accent, (
+        fill([(-18, -9), (0, -8), (16, -11), (16, 0), (-18, 0)], dim(r.accent, .78)),
+        stroke([(-9, -14), (-2, -17), (5, -15)], '#ffd59a', 2.),
+    ), INK, 1.7)
+    c.spline_line([(-16, -5.4), (0, -5.2), (21, -7)], INK, 4.4, steps=6)
+    c.spline_line([(-15, -5.4), (0, -5.2), (20, -7)], r.accent, 2.4, steps=6)
+    c.disk((11.5, -13), 3.6, JOINT, INK, 1.2); c.disk((12.5, -13), 2., lit('#fff0b0', power), None)
+
+
+# Bodies: the origin is the middle of the hips, and the body stands on it.
+
+def usher_body(c, r):
+    # The tails of the coat hang behind.
+    ink(c, [(-9, -20), (3, -18), (2, 0), (-7, 15), (-13, 13), (-12, -4)], dim(r.accent, .78), w=1.6)
+    ink(c, [(-8, -43), (2, -45), (9, -39), (13, -28), (10, -14), (7, -1), (-6, -1), (-9, -14), (-11, -31)], r.shell, (
+        fill([(-16, -12), (16, -12), (16, 4), (-16, 4)], r.shadow),
+    ), INK, 1.7)
+    ink(c, [(-9, -43), (0, -45), (4, -40), (7, -28), (2, -14), (-1, -3), (-7, -3), (-10, -16), (-12, -31)], r.accent, (
+        fill([(-16, -46), (-7, -46), (-5, -24), (-6, 0), (-16, 0)], dim(r.accent, .78)),
+        stroke([(1, -40), (4, -29)], '#8fd9cb', 1.8),
+    ), INK, 1.6)
+    for y in (-30, -23, -16):
+        c.disk((8.6-(y+30)*-.12, y), 1.5, '#f3c75f', INK, .8)
+    # A bow tie.
+    c.poly([(5, -44), (11, -47), (12, -39), (6, -41)], '#d6455a', INK, 1.2)
+
+
+def index_body(c, r):
+    ink(c, [(-6, -46), (2, -47), (8, -41), (10, -31), (7, -18), (7, -1), (-6, -1), (-6, -18), (-9, -32)], r.shell, (
+        fill([(-14, -14), (14, -14), (14, 4), (-14, 4)], r.shadow),
+        stroke([(-5, -41), (-6, -31)], r.gleam, 1.6),
+    ), INK, 1.7)
+    # A long waistcoat with a pen in its pocket.
+    ink(c, [(-5, -44), (3, -45), (6, -34), (9, -24), (8, -8), (1, -5), (-7, -8), (-7, -20), (-9, -32)], r.accent, (
+        fill([(-14, -46), (-4, -46), (-3, -24), (-3, 0), (-14, 0)], dim(r.accent, .78)),
+    ), INK, 1.5)
+    c.spline_line([(3, -45), (6, -35), (8.6, -25)], r.gleam, 1.7, steps=5)
+    c.poly([(1, -31), (6.5, -31), (6.5, -28.6), (1, -28.6)], r.gleam, INK, .9)
+    c.line([(3.2, -31), (3.2, -36)], '#f3c75f', 1.8)
+
+
+def crema_body(c, r):
+    ink(c, [(-9, -41), (3, -43), (12, -37), (18, -24), (17, -9), (9, 1), (-9, 1), (-15, -9), (-15, -27)], r.shell, (
+        fill([(-22, -10), (0, -8), (24, -12), (24, 6), (-22, 6)], r.shadow),
+        stroke([(-6, -37), (2, -39), (8, -35)], r.gleam, 2.),
+    ), INK, 1.8)
+    # An apron over the belly, its strap and its pocket.
+    ink(c, [(5, -38), (12, -36), (18.6, -24), (18, -8), (12, 5), (1, 5), (-1, -8), (0, -23)], r.accent, (
+        fill([(-4, -9), (22, -12), (22, 9), (-4, 9)], dim(r.accent, .8)),
+    ), INK, 1.6)
+    c.spline_line([(0, -22), (-8, -20), (-15, -21)], INK, 4., steps=5)
+    c.spline_line([(0, -22), (-8, -20), (-15, -21)], r.accent, 2.2, steps=5)
+    c.poly([(5, -17), (14, -17.5), (13.5, -8), (5.5, -7.5)], '#fff0d2', INK, 1.2)
+
+
+def crema_boiler(c, r, work):
+    """The coffee boiler on the back, with a gauge, a tap and a steam pipe."""
+    ink(c, [(-9, -17), (-4, -20), (6, -20), (9, -16), (9, 13), (5, 17), (-5, 17), (-9, 13)], '#c98f55', (
+        fill([(-12, -22), (-4, -22), (-4, 20), (-12, 20)], '#99663a'),
+        stroke([(3, -15), (3, 11)], '#f2cf9a', 2.),
+    ), INK, 1.7)
+    for y in (-11, 11):
+        c.line([(-9, y), (9, y)], INK, 3.4); c.line([(-8, y), (8, y)], '#e6b67a', 1.6)
+    c.disk((-1, 0), 5., '#fff0d2', INK, 1.4)
+    turn = -.9+2.2*work
+    c.line([(-1, 0), (-1+3.4*math.sin(turn), -3.4*math.cos(turn))], '#c0392f', 1.4)
+    c.spline_line([(-2, -20), (-2, -26), (-7, -27)], INK, 4.4, steps=5)
+    c.spline_line([(-2, -20), (-2, -26), (-7, -27)], '#e6b67a', 2.4, steps=5)
+    if work > .2:
+        for k, (x, y) in enumerate([(-11, -29), (-14, -34), (-11, -39)]):
+            c.disk((x, y), (3.4-.5*k)*work, '#f4f1ea', None)
+
+
+def caliper_body(c, r):
+    ink(c, [(-10, -43), (3, -45), (12, -38), (15, -27), (10, -14), (9, -1), (-8, -1), (-9, -14), (-14, -30)], r.shell, (
+        fill([(-20, -14), (20, -15), (20, 4), (-20, 4)], r.shadow),
+        stroke([(-8, -39), (1, -41), (7, -37)], r.gleam, 2.),
+    ), INK, 1.8)
+    ink(c, [(3, -41), (11, -36), (15.4, -27), (11, -18), (3, -20), (0, -31)], r.accent, (
+        fill([(-2, -27), (20, -28), (20, -14), (-2, -14)], dim(r.accent, .78)),), INK, 1.5)
+    for y in (-34, -28.5, -23):
+        c.line([(6, y), (11, y+.4)], INK, 1.5)
+    # The tool belt.
+    c.poly([(-10, -8), (11, -9), (11, -3), (-10, -2)], '#7a5138', INK, 1.4)
+    c.poly([(8, -10), (13, -10), (13, -2), (8, -2)], '#f3c75f', INK, 1.2)
+    ink(c, [(-9, -4), (0, -4), (0, 9), (-4, 11), (-9, 9)], '#96653f', (
+        stroke([(-7, 0), (-2, 0)], '#c9935f', 1.4),), INK, 1.4)
+    for x, col in ((-7, '#d6455a'), (-3, '#b3c6c5')):
+        c.line([(x, -4), (x-.6, -13)], INK, 3.6); c.line([(x, -4), (x-.6, -12.4)], col, 1.8)
+
+
+ART = {
+    'concierge': SimpleNamespace(head=usher_head, body=usher_body, neck=(1, -44), up=14, shoulder=(-2, -36), limb=(4.0, 3.5)),
+    'analyst': SimpleNamespace(head=index_head, body=index_body, neck=(0, -46), up=19, shoulder=(-1, -39), limb=(3.1, 2.8)),
+    'barista': SimpleNamespace(head=crema_head, body=crema_body, neck=(2, -42), up=15, shoulder=(-1, -32), limb=(4.1, 3.7)),
+    'technician': SimpleNamespace(head=caliper_head, body=caliper_body, neck=(2, -44), up=14, shoulder=(-2, -36), limb=(4.7, 4.6)),
+}
+
+
+def sleeve(c, r, length, width, *, cuff=None):
+    """One limb shell, with a joint at its root and a cuff at its end."""
+    w = width
+    c.line([(0, 0), (0, length)], INK, w*1.1)
+    ink(c, [(-w*.9, 1), (0, -w*.7), (w*.9, 1), (w, length*.35), (w*.72, length*.88), (-w*.72, length*.88), (-w, length*.35)],
+        r.shell, (
+            fill([(-w*1.6, 0), (-w*.15, 0), (-w*.15, length), (-w*1.6, length)], r.shadow),
+            stroke([(w*.42, length*.14), (w*.42, length*.62)], r.gleam, 1.3),
+        ), INK, 1.5)
+    if cuff:
+        c.poly([(-w*.95, length*.66), (w*.95, length*.66), (w*.85, length*.86), (-w*.85, length*.86)], cuff, INK, 1.1)
+
+
+def shoe(c, r):
+    ink(c, [(-7, 5), (-7.5, -2), (-3, -5), (4, -4), (11, 0), (12.5, 5)], r.shell, (
+        fill([(-10, 1), (4, 1.5), (16, 3), (16, 9), (-10, 9)], r.shadow),), INK, 1.5)
+    c.line([(-7.4, 5), (12.6, 5)], INK, 3.2); c.line([(-6.4, 5), (11.6, 5)], r.accent, 1.5)
+
+
+def hand_art(c, r, opened):
+    # A mitten with a thumb. Open, it is a flat palm turned up.
+    glove = '#ffffff' if r.style == 'concierge' and r.shell != r.shadow else r.shell
+    if opened:
+        ink(c, [(-3.6, -3), (3, -4), (5, 1), (5, 7), (2, 11), (-1.5, 10), (-3.8, 4)], glove, w=1.4)
+        ink(c, [(3, -1), (8, 0), (9, 3.5), (5, 4.5)], glove, w=1.3)
     else:
-        smooth(c,mapped([(-.40,-.38),(.40,-.38),(.47,.28),(0,.48),(-.47,.28)],rx,ry),r.shadow,INK,.8)
-        for y in (-.16,.0,.16):
-            curve(c,mapped([(-.23,y),(0,y+.025),(.23,y)],rx,ry),JOINT,.8)
-    if style=='barista':
-        # Warm red forehead badge: a small coffee bean emblem, no generic hat.
-        x=v.s*rx*.32 if v.c>0 else 0
-        if v.c>.25:
-            c.oval((x,-ry*.76),3.2,1.9,r.accent,None,angle=-22)
-            curve(c,[(x-1.3,-ry*.81),(x,-ry*.76),(x+1.3,-ry*.71)],r.gleam,.6)
-            for dx in (-3.4, 3.4):
-                c.oval((x+dx,-ry*.62),1.15,2.0,r.accent,None)
-    if style=='technician' and v.c>.12:
-        curve(c,mapped([(-.44,-.70),(0,-.80),(.44,-.69)],rx,ry),r.accent,2.0)
-        # Narrow chin seam gives the lower shell a distinct mechanical jaw.
-        curve(c,mapped([(-.36,.63),(0,.73),(.36,.63)],rx,ry),JOINT,.85)
-    if style=='concierge' and v.c>.18:
-        # Gentle earcap ring, more public-facing than Scout's sensor dots.
-        for sign in (-1,1):
-            x=sign*rx*.77
-            c.oval((x,-ry*.08),rx*.09,ry*.18,r.gleam,INK,.7)
-            c.oval((x,-ry*.08),rx*.05,ry*.10,r.accent,None)
+        ink(c, [(-4, -3), (3, -4), (5, 0), (4.6, 5), (1, 7.5), (-3.6, 5.5)], glove, w=1.4)
+        c.line([(1, 2), (4, 2.4)], INK, 1.1)
 
 
-def torso_art(c,r,v):
-    w,h=r.torso; rx=w/2*(.80+.20*abs(v.c)); ry=h/2
-    style=r.style
-    # Distinct sculpted outer shells, each narrowing to an actual pelvis.
-    if style=='concierge':
-        contour=[(-.54,-.98),(.56,-.98),(.98,-.66),(.86,-.12),(.56,.42),(.61,.80),(0,1),(-.61,.80),(-.56,.42),(-.86,-.12),(-.98,-.66)]
-    elif style=='analyst':
-        contour=[(-.36,-1),(.36,-1),(.84,-.76),(.84,-.32),(.44,.22),(.37,.70),(0,1),(-.37,.70),(-.44,.22),(-.84,-.32),(-.84,-.76)]
-    elif style=='barista':
-        contour=[(-.50,-.94),(.50,-.94),(.88,-.64),(1,.10),(.86,.67),(.46,.97),(-.46,.97),(-.86,.67),(-1,.10),(-.88,-.64)]
+def gear_art(c, r, work):
+    if r.style == 'analyst':
+        # A tablet, seen nearly from its edge, with the page lit.
+        c.poly([(-6, -11), (6, -13), (9, 6), (-3, 8)], JOINT, INK, 1.6)
+        c.poly([(-4, -9), (4.6, -10.4), (7, 4), (-1.6, 5.4)], '#a8d8ea', None)
+        c.spline_line([(-1, 2), (1, -2), (3, 0), (4, -6)], '#304d80', 1.5, steps=4)
+    elif r.style == 'barista':
+        c.oval((8, -2), 4., 4.4, None, INK, 2.6); c.oval((8, -2), 4., 4.4, None, '#fff0d2', 1.2)
+        ink(c, [(-7, -8), (7, -8), (6, 2), (3, 6), (-3, 6), (-6, 2)], '#fff0d2', (
+            fill([(-9, -1), (9, -1), (9, 2.4), (-9, 2.4)], r.accent),), INK, 1.5)
+        c.oval((0, -8), 7, 1.9, '#724d42', INK, 1.2)
+        if work > .25:
+            for x in (-2.5, 2.5):
+                c.spline_line([(x, -11), (x-2, -15), (x+1, -19)], '#ffffff', 1.6, steps=5)
     else:
-        contour=[(-.52,-1),(.52,-1),(.97,-.72),(.97,-.28),(.67,.19),(.62,.68),(.24,.94),(-.24,.94),(-.62,.68),(-.67,.19),(-.97,-.28),(-.97,-.72)]
-    smooth(c,mapped(contour,rx,ry),r.shell)
-    smooth(c,mapped([(-.65,.10),(-.34,.57),(0,.73),(.48,.47),(.69,.15),(.54,.71),(0,.88),(-.54,.71)],rx,ry),r.shadow,None)
-    if v.c>.13:
-        dx=v.s*rx*.35
-        fx=rx*(.70*v.c+.17)
-        def p(points):return mapped(points,fx,ry,dx)
-        if style=='concierge':
-            # Sculpted teal uniform panels and small wayfinding badge.
-            smooth(c,p([(-.92,-.68),(-.42,-.69),(-.16,-.04),(-.08,.70),(-.61,.68),(-.80,.02)]),r.accent,INK,.65)
-            smooth(c,p([(.92,-.68),(.42,-.69),(.16,-.04),(.08,.70),(.61,.68),(.80,.02)]),r.accent,INK,.65)
-            curve(c,p([(-.05,-.78),(-.04,-.30),(-.02,.22)]),r.gleam,1.0)
-            x,y=p([(.48,-.38)])[0]
-            c.disk((x,y),2.6,'#f8db90',INK,.6)
-            curve(c,[(x-1,y),(x,y-1),(x+1,y)],'#76582d',.65)
-        elif style=='analyst':
-            smooth(c,p([(-.88,-.68),(-.44,-.81),(0,-.23),(.44,-.81),(.88,-.68),(.57,.58),(0,.74),(-.57,.58)]),r.accent,INK,.65)
-            curve(c,p([(0,-.22),(0,.24),(0,.61)]),r.gleam,.8)
-            smooth(c,p([(-.16,-.62),(.16,-.62),(.28,.46),(-.28,.46)]),r.gleam,INK,.35)
-            x,y=p([(.48,-.45)])[0]
-            c.oval((x,y),2.2,3.3,r.gleam,INK,.5)
-        elif style=='barista':
-            # Apron-like warm red fitted front shell, cream pocket.
-            smooth(c,p([(-.58,-.69),(.58,-.69),(.69,-.15),(.91,.61),(.39,.83),(-.39,.83),(-.91,.61),(-.69,-.15)]),r.accent,INK,.7)
-            curve(c,p([(-.35,.21),(0,.26),(.35,.21)]),r.gleam,1.25)
-            curve(c,p([(-.33,-.69),(-.59,-.94)]),r.accent,2.)
-            curve(c,p([(.33,-.69),(.59,-.94)]),r.accent,2.)
-            smooth(c,p([(-.17,.18),(.17,.18),(.17,.42),(-.17,.42)]),'#fff0d2',INK,.35)
-        else:
-            smooth(c,p([(-.70,-.72),(.70,-.72),(.77,-.23),(.47,.04),(-.47,.04),(-.77,-.23)]),r.accent,INK,.7)
-            for i in (-1,0,1):
-                x,y=p([(i*.23,-.38)])[0]
-                c.disk((x,y),1.4,r.gleam,INK,.5)
-            curve(c,p([(-.52,.33),(0,.40),(.52,.33)]),JOINT,1.4)
-            curve(c,p([(-.48,-.02),(-.08,.24),(.31,.12)]),r.gleam,1.0)
-        curve(c,p([(-.45,.90),(0,.94),(.45,.90)]),JOINT,.9)
-    elif v.c<-.15:
-        smooth(c,mapped([(-.43,-.59),(.43,-.59),(.54,.1),(0,.42),(-.54,.1)],rx,ry),r.shadow,INK,.85)
-        for y in (-.36,-.16,.04):
-            curve(c,mapped([(-.25,y),(0,y+.025),(.25,y)],rx,ry),JOINT,.9)
-    curve(c,mapped([(-.75,-.66),(-.59,-.81),(-.37,-.85)],rx,ry),r.gleam,1.3)
-
-
-def socket(c, name, at, radius, r, cap=False):
-    with c.part(name, at=at, key=('socket',radius,cap)):
-        c.disk((0,0),radius,JOINT,INK,.9)
-        c.disk((0,0),radius*.66,r.accent if cap else RIM,INK,.6)
-        if cap: c.oval((-radius*.15,-radius*.18),radius*.22,radius*.13,r.gleam,None)
-
-
-def shell_segment(c,name,a,b,width,r,kind):
-    """A tapered 2D shell around the projected segment, with a dark joint gap."""
-    length=max(.8,math.hypot(b[0]-a[0],b[1]-a[1])); q=length/2
-    theta=math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))
-    with c.part(name,at=((a[0]+b[0])/2,(a[1]+b[1])/2),degrees=theta,
-                key=('shell',kind,round(length,3),width)):
-        c.poly([(-q,-width*.48),(q,-width*.43),(q,width*.43),(-q,width*.48)],JOINT,INK,.75)
-        x=q*.82
-        taper=.88 if kind in ('shin','forearm') else .65
-        smooth(c,[(-x,-width*.73),(-x*.42,-width),(x*.52,-width*taper),(x,-width*.51),
-                  (x,width*.51),(x*.50,width*taper),(-x*.42,width),(-x,width*.73)],r.shell,INK,1.0)
-        curve(c,[(-x*.69,width*.52),(0,width*.70*taper),(x*.65,width*.41)],r.shadow,1.2)
-        curve(c,[(-x*.60,-width*.61),(0,-width*.68),(x*.44,-width*.51)],r.gleam,.9)
-        if kind=='forearm' and r.style=='technician':
-            curve(c,[(x*.27,-width*.74),(x*.35,0),(x*.27,width*.72)],r.accent,1.6)
-
-
-def foot_art(c,r,v):
-    # Rounded shoe-like foot shell; front toe shifts with facing.
-    toe=5.8*v.s; rx=6.5+2.1*abs(v.s)
-    smooth(c,[(-rx*.69,-2.5),(toe*.4,-4.8),(toe+rx*.63,-1.8),
-              (toe+rx*.74,3.9),(toe*.35,5.7),(-rx*.82,4.7),(-rx,1.5)],r.shell,INK,1.05)
-    curve(c,[(-rx*.75,3.6),(toe*.25,4.5),(toe+rx*.56,3.3)],r.accent,1.9)
-
-
-def hand_art(c,r,opened):
-    # Rounded mitten-gripper with thumb and one flexible finger seam.
-    if r.style=='concierge':
-        smooth(c,[(-2.8,-4.6),(2.4,-4.2),(4.1,-.9),(4.2,3.0),(2.0,5.8),(-1.2,6.1),(-4.0,3.5),(-4.2,-.2)],r.shell,INK,.95)
-        if opened:
-            smooth(c,[(-2.8,-1.0),(-6.5,-1.4),(-7.0,1.1),(-3.7,3.7),(-2.0,1.8)],r.shell,INK,.8)
-    elif r.style=='analyst':
-        smooth(c,[(-2.0,-4.0),(2.2,-4.0),(4.0,-1.0),(4.0,3.0),(1.2,5.4),(-2.0,5.0),(-4.0,2.2),(-3.8,-.5)],r.shell,INK,.9)
-    elif r.style=='barista':
-        smooth(c,[(-2.8,-4.6),(2.8,-4.1),(4.5,-.8),(4.7,4.0),(1.8,6.3),(-2.6,5.6),(-4.6,2.8),(-4.0,-.2)],r.shell,INK,.95)
-    else:
-        smooth(c,[(-2.4,-4.0),(2.6,-4.0),(4.4,-1.0),(4.4,3.7),(1.8,6.2),(-2.6,5.4),(-4.7,2.8),(-4.2,-.3)],r.shell,INK,.95)
-        if opened:
-            smooth(c,[(-2.4,-1.0),(-5.0,-1.2),(-5.4,1.0),(-3.2,3.0),(-1.8,1.5)],r.shell,INK,.75)
-    curve(c,[(-2.1,2),(0,2.5),(2.3,2)],r.shadow,.85)
-
-
-def gear_art(c,r,v,work):
-    if r.style=='analyst':
-        # Handheld tablet, softly rounded and graphic, not a body block.
-        smooth(c,[(-7,-10),(5,-11),(8,-8),(8,7),(5,10),(-6,10),(-8,7),(-8,-7)],JOINT,INK,1.0)
-        smooth(c,[(-5,-7),(5,-7),(5,6),(-5,6)],'#8eb7ce',None)
-        curve(c,[(-3,3),(-1,0),(1,1),(4,-4)],'#304d80',1.15)
-        c.disk((0,8),.8,r.gleam,None)
-    elif r.style=='barista':
-        # Cup plus handle and a little rising steam during service.
-        c.oval((5,-1),3.8,4.1,r.gleam,INK,.85)
-        c.oval((5,-1),1.75,2.1,JOINT,None)
-        smooth(c,[(-6,-6),(5,-6),(4,4),(1,6),(-3,5),(-5,2)],'#fff0d2',INK,.9)
-        c.oval((-.5,-5.9),5.7,1.9,'#724d42',INK,.7)
-        curve(c,[(-4.4,-1),(-.3,0),(4.0,-1)],r.accent,1.6)
-        if work>.25:
-            curve(c,[(-2,-8),(-3,-10),(-1,-13)],r.gleam,1.)
-            curve(c,[(2,-8),(3,-11),(2,-15)],r.gleam,.9)
-    else:
-        # Compact open-ended spanner with rounded outline.
-        smooth(c,[(-2,10),(-3,6),(-2,-5),(-6,-9),(-5,-13),(-2,-10),(2,-10),(5,-13),(6,-9),(2,-5),(3,6),(2,10)],'#b3c6c5',INK,.9)
-        c.disk((0,7),1.2,JOINT,None)
-
-
-def shoulder_radius(r):
-    if r.style=='analyst': return 4.3
-    if r.style=='concierge': return 5.8
-    if r.style=='barista': return 5.0
-    return 5.6
-
-
-def arm_widths(r):
-    if r.style=='analyst': return (3.5, 3.35)
-    if r.style=='concierge': return (4.7, 4.15)
-    if r.style=='barista': return (4.2, 3.95)
-    return (4.9, 4.45)
-
-
-def arm_pose(r, sign, a, walk, gesture, dead):
-    """Cleaner, less cross-body civilian arm pose."""
-    has_gear = sign < 0 and r.style != 'concierge'
-    g = gesture if has_gear else .28 * gesture
-    side = -1 if sign < 0 else 1
-    swing = math.sin(a + (math.pi if sign < 0 else 0)) if walk else 0.
-    rest_side = 3.2 if r.style == 'analyst' else 3.6 if r.style == 'barista' else 3.9 if r.style == 'concierge' else 4.2
-    work_side = 5.3 if r.style == 'analyst' else 5.7 if r.style == 'barista' else 6.0
-    lateral = side * (work_side if has_gear else rest_side) + (2.1 if has_gear else 1.2) * side * g
-    # Keep the work hand forward, but not so much that it slices across the torso.
-    forward = (10.0 if has_gear else 4.0) + (8.6 if has_gear else 3.0) * g + (4.0 if has_gear else 3.0) * swing
-    drop = r.arm * (.90 if has_gear else .97) - r.arm * (.34 if has_gear else .18) * g
-    if walk:
-        drop -= 1.1 * max(0., swing)
-    if dead:
-        drop += 2 * dead
-    return has_gear, g, lateral, drop, forward
-
-
-def arm_depth_key(v, shoulder, elbow, hand, gear=None):
-    """Sort by articulated depth rather than only by shoulder side."""
-    values = [v.depth(shoulder), v.depth(elbow), v.depth(hand)]
-    if gear is not None:
-        values.append(v.depth(gear))
-    return sum(values) / len(values)
-
-
-def leg_widths(r):
-    if r.style=='analyst': return (4.0, 3.55)
-    if r.style=='concierge': return (4.8, 4.15)
-    if r.style=='barista': return (4.4, 3.95)
-    return (5.15, 4.45)
+        c.poly([(-2, 0), (2, 0), (2, 13), (6, 17), (5, 24), (2, 21.5), (2, 18.5), (-2, 18.5), (-2, 21.5), (-5, 24),
+                (-6, 17), (-2, 13)], '#c5d6d4', INK, 1.4)
 
 
 def metadata(r):
@@ -385,105 +341,132 @@ def metadata(r):
                 ('interaction.talk','talk'),('interaction.use','interact'),('combat.hurt','hit'),('combat.death','death'))}}}
 
 
-TRACK_PARENTS={'head':'neck','neck':'torso','pelvis':'torso','equipment':'right_hand'}
-for label in ('left','right'):
-    for upper,j,lower,end,parent in [('upper_arm','elbow','forearm','hand','shoulder'),
-                                     ('thigh','knee','shin','foot','hip')]:
-        TRACK_PARENTS.update({f'{label}_{upper}':f'{label}_{parent}',f'{label}_{j}':f'{label}_{upper}',
-                              f'{label}_{lower}':f'{label}_{j}',f'{label}_{end}':f'{label}_{lower}'})
-    TRACK_PARENTS[label+'_shoulder']='torso'
-    TRACK_PARENTS[label+'_hip']='pelvis'
+def track_parents(r):
+    """The joint tree of one robot: only the parts that it draws."""
+    out = {'neck': 'torso', 'head': 'neck'}
+    for label in ('left', 'right'):
+        out.update({label+'_shoulder': 'torso', label+'_upper_arm': 'torso', label+'_forearm': label+'_upper_arm',
+                    label+'_hand': label+'_forearm', label+'_thigh': 'torso', label+'_shin': label+'_thigh',
+                    label+'_foot': label+'_shin'})
+    if r.style != 'concierge':
+        out['equipment'] = 'right_hand'
+    if r.style == 'barista':
+        out['boiler'] = 'torso'
+    return out
 
 
-def view_frame(r,row='idle',i=0,n=8,yaw=0.):
-    t=i/max(1,n if row in LOOPS else n-1)
-    a=math.tau*t
-    strike=strike_pose(row,t)
-    walk=row=='walk'; talk=row=='talk'; use=row=='interact'
-    work=math.sin(math.pi*t)**2 if use else 0.
-    gesture=work if use else (.27+.24*math.sin(a)) if talk else 0.
-    hit=math.sin(math.pi*t) if row=='hit' else 0.
-    dead=t*t*(3-2*t) if row=='death' else 0.
-    power=max(0.,1-.72*hit-dead)
-    blink=(row=='idle' and i==5) or hit>.50 or dead>.65
-    bob=-1.6*abs(math.sin(a)) if walk else .55*math.sin(a) if row=='idle' else 0.
-    tilt=1.7*math.sin(a) if walk else -12*hit+19*dead
-    tilt+=math.sin(math.radians(yaw))*(9*strike.extension-5*strike.windup)
-    v=View('civilian_2d',yaw,'Civilian robot',pitch=4.)
-    c=PartScene(r.context,subpixel=True)
-    w,h=r.torso; hw,hh=r.head
-    rad=math.radians(tilt)
-    center=(FRAME_SIZE[0]/2,GROUND-(h/2+r.leg+7)+bob+7*dead)
-    def body(q):
-        x,y=v.project(q)
-        return (center[0]+x*math.cos(rad)-y*math.sin(rad),center[1]+x*math.sin(rad)+y*math.cos(rad))
-    key=round(yaw,3)
-    def part(name,point,draw,cache,angle=None):
-        with c.part(name,at=body(point),degrees=tilt if angle is None else angle,key=cache):
-            if not c.cached: draw(c)
-    def chain(root,offset,lengths,bend):
-        lateral,drop,forward=offset
-        reach=max(.001,math.hypot(lateral,forward))
-        j,e=two_bone_ik_points((0.,0.),(reach,drop),*lengths,bend=bend,fold_margin=.35,extension_margin=.6)
-        def q(p):return (root[0]+p[0]*lateral/reach,root[1]+p[1],root[2]+p[0]*forward/reach)
-        return q(j),q(e)
-    def leg(sign):
-        label='left' if sign>0 else 'right'
-        a2=a+(math.pi if sign>0 else 0)
-        step=math.sin(a2)*10 if walk else 0.
-        lift=max(0.,math.cos(a2))*8 if walk else 0.
-        hip=(sign*w*.17,h/2-2,0.)
-        knee,ankle=chain(hip,(sign*2.3,r.leg-lift-bob-7*dead,3+step),(r.leg*.54,r.leg*.53),1.)
-        p,q,s=map(body,(hip,knee,ankle))
-        thigh_w, shin_w = leg_widths(r)
-        socket(c,label+'_hip',p,4.2,r)
-        shell_segment(c,label+'_thigh',p,q,thigh_w,r,'thigh')
-        socket(c,label+'_knee',q,3.4,r)
-        shell_segment(c,label+'_shin',q,s,shin_w,r,'shin')
-        part(label+'_foot',(ankle[0],ankle[1]+2.5,ankle[2]+3),lambda c:foot_art(c,r,v),('foot',key))
-    def arm_geometry(sign):
-        label='left' if sign>0 else 'right'
-        shoulder=(sign*w*.45,-h*.34,0.)
-        has_gear, g, lateral, drop, forward = arm_pose(r, sign, a, walk, gesture, dead)
-        active_sign=-1 if r.style=='concierge' else 1
-        if row==ATTACK_ROW[0] and sign==active_sign:
-            lateral=sign*(4+3*strike.windup-2*strike.extension)
-            drop=r.arm*(.97-.70*strike.extension-.55*strike.windup)
-            forward=4+r.arm*(.86*strike.extension-.36*strike.windup)
-            g=0. # Closed gripper on the strike, no cup/tablet as a weapon.
-        elbow,hand=chain(shoulder,(lateral,drop,forward),(r.arm*.53,r.arm*.54),-1.)
-        gear=None
-        if has_gear:
-            hx,hy,hz=hand
-            offset=(0., -1.6 if r.style=='barista' else -2.3 if r.style=='analyst' else 5.2, 2.6)
-            gear=(hx+offset[0],hy+offset[1],hz+offset[2])
-        return {'label':label,'shoulder':shoulder,'elbow':elbow,'hand':hand,'gear':gear,
-                'g':g,'has_gear':has_gear,'depth':arm_depth_key(v, shoulder, elbow, hand, gear)}
+def view_frame(r, row='idle', i=0, n=8, yaw=0.):
+    t = i/max(1, n if row in LOOPS else n-1)
+    a = math.tau*t
+    strike = strike_pose(row, t)
+    walk = row == 'walk'; talk = row == 'talk'
+    work = math.sin(math.pi*t)**2 if row == 'interact' else 0.
+    gesture = work if work else (.27+.24*math.sin(a)) if talk else 0.
+    hit = math.sin(math.pi*t) if row == 'hit' else 0.
+    dead = t*t*(3-2*t) if row == 'death' else 0.
+    power = max(0., 1-.72*hit-dead)
+    blink = (row == 'idle' and i == 5) or hit > .5 or dead > .65
+    bob = -1.8*abs(math.sin(a)) if walk else .7*math.sin(a) if row == 'idle' else 0.
+    lean = (3 if walk else 0.)-10*hit+17*dead+9*strike.extension-5*strike.windup+3*work
+    art = ART[r.style]
+    facing, width = paper_turn(yaw, YAW)
+    turn = facing*max(.3, width); head_turn = facing*max(.55, width)
+    c = SideScene(r.context, subpixel=True)
+    hips = (FRAME_SIZE[0]/2-3*facing, GROUND-r.leg-7+bob+8*dead)
+    rad = math.radians(lean)
 
-    def draw_arm(info):
-        label=info['label']
-        p,q,s=map(body,(info['shoulder'],info['elbow'],info['hand']))
-        upper_w, fore_w = arm_widths(r)
-        socket(c,label+'_shoulder',p,shoulder_radius(r),r,cap=True)
-        shell_segment(c,label+'_upper_arm',p,q,upper_w,r,'upper_arm')
-        socket(c,label+'_elbow',q,3.1,r)
-        shell_segment(c,label+'_forearm',q,s,fore_w,r,'forearm')
-        part(label+'_hand',info['hand'],lambda c:hand_art(c,r,info['g']>.16),('hand',info['g']>.16))
-        if info['has_gear'] and info['gear'] is not None:
-            # Gear is anchored to the hand, including during the work gesture.
-            part('equipment',info['gear'],
-                 lambda c:gear_art(c,r,v,work),('gear',key,work>.25),angle=tilt+(-9 if r.style=='analyst' else 0))
-    signs=sorted((-1,1),key=lambda s:v.depth((s,0,0)))
-    leg(signs[0]);leg(signs[1])
-    arms=sorted((arm_geometry(-1), arm_geometry(1)), key=lambda info: info['depth'])
-    draw_arm(arms[0])
-    part('pelvis',(0,h/2-1,0),lambda c:c.oval((0,0),w*.24,6,JOINT,INK,1.),('pelvis',key))
-    part('torso',(0,0,0),lambda c:torso_art(c,r,v),('torso',key))
-    part('neck',(0,-h/2-2,0),lambda c:c.oval((0,0),6,5,JOINT,INK,1.),('neck',key))
-    part('head',(0,-h/2-hh/2-3,1.5),
-         lambda c:head_art(c,r,v,blink,abs(math.sin(2*a)) if talk else 0.,power,hit),
-         ('head',key,blink,round(power,3),round(abs(math.sin(2*a)),3) if talk else 0.,round(hit,3)))
-    draw_arm(arms[1])
+    def P(x, y):
+        """A point of the body on the screen."""
+        return (hips[0]+turn*(x*math.cos(rad)-y*math.sin(rad)), hips[1]+x*math.sin(rad)+y*math.cos(rad))
+
+    def part(name, at, key, draw, *, angle=0., wide=None):
+        c.turn = turn if wide is None else wide
+        with c.part(name, at=at, key=(key, round(c.turn, 3)), degrees=angle*facing):
+            if not c.cached:
+                draw(c)
+
+    def chain(root, target, lengths, side):
+        """A chain in the plane of the side view, in unturned units from the hips."""
+        joint, end = two_bone_ik_points((0., 0.), (target[0]-root[0], target[1]-root[1]), *lengths,
+                                        bend=side, fold_margin=.35, extension_margin=.6)
+        return tuple((hips[0]+turn*(root[0]+p[0]), root[1]+p[1]) for p in ((0., 0.), joint, end))
+
+    def leg(near):
+        label = 'right' if near else 'left'
+        look = r if near else far_side(r)
+        b = a+(0. if near else math.pi)
+        step = math.sin(b) if walk else 0.
+        # A foot goes back while it is down and forward while it is up.
+        lift = 8*max(0., math.cos(b)) if walk else 0.
+        hip = (-1.5 if near else 2., hips[1]-1)
+        ankle = ((-5 if near else 5)*(1-abs(step))+12*step+4*dead*(1 if near else -1), GROUND-5-lift)
+        lengths = (r.leg*.53, r.leg*.53)
+        p, q, s = chain(hip, ankle, lengths, 1.)
+        upper, lower = art.limb
+        c.turn = facing
+        limb(c, label+'_shin', q, s, lengths[1], ('shin', near, facing), lambda c: sleeve(c, look, lengths[1], lower+.3))
+        limb(c, label+'_thigh', p, q, lengths[0], ('thigh', near, facing), lambda c: sleeve(c, look, lengths[0], upper+.6))
+        part(label+'_foot', s, ('shoe', near), lambda c: shoe(c, look), angle=-22*max(0., -step)*bool(lift))
+
+    def arm(near):
+        label = 'right' if near else 'left'
+        look = r if near else far_side(r)
+        holds = near and r.style != 'concierge'
+        swing = 8*math.sin(a+(math.pi if near else 0.)) if walk else 0.
+        g = gesture if near else .35*gesture
+        # Usher keeps the far hand behind the back. A hand that holds
+        # something stays up in front.
+        up = {'analyst': .42, 'barista': .40, 'technician': .10}.get(r.style, 0.) if holds else 0.
+        x = 4+swing*(.35 if up > .2 else 1.)+r.arm*(.52*up+.62*g*(1-.4*up))
+        y = r.arm*(.97-.62*up-.42*g*(1-up))-abs(swing)*.12
+        if r.style == 'concierge' and not near and not walk:
+            x, y = -9, r.arm*.78
+        striking = row == ATTACK_ROW[0] and near is (r.style == 'concierge')
+        if striking:
+            # The free hand strikes, not the one with the cup or the tablet.
+            x = 4+r.arm*(.88*strike.extension-.36*strike.windup)
+            y = r.arm*(.97-.78*strike.extension-.5*strike.windup)
+        sx, sy = art.shoulder[0]+(0 if near else 4), art.shoulder[1]
+        root = P(sx, sy); root = ((root[0]-hips[0])/turn, root[1])
+        lengths = (r.arm*.53, r.arm*.53)
+        p, q, s = chain(root, (root[0]+x, root[1]+y), lengths, -1.)
+        aim = math.degrees(math.atan2(-(s[0]-q[0]), s[1]-q[1]))*facing
+        opened = r.style == 'concierge' and near and g > .16
+
+        def hold():
+            if holds:
+                at, angle = {'analyst': ((4, -4), 6-10*work), 'barista': ((5, -3), 0.),
+                             'technician': ((0, 0), aim*.8)}[r.style]
+                part('equipment', (s[0]+turn*at[0], s[1]+at[1]), ('gear', round(work, 2)),
+                     lambda c: gear_art(c, r, work), angle=angle)
+        c.turn = facing
+        upper, lower = art.limb
+        if not (holds and r.style == 'technician'):
+            hold()
+        limb(c, label+'_upper_arm', p, q, lengths[0], ('upper', near, facing),
+             lambda c: sleeve(c, replace(look, shell=look.accent, shadow=dim(look.accent, .78), gleam=look.accent)
+                              if r.style == 'concierge' else look, lengths[0], upper))
+        limb(c, label+'_forearm', q, s, lengths[1], ('forearm', near, facing),
+             lambda c: sleeve(c, look, lengths[1], lower, cuff=look.accent if r.style != 'analyst' else None))
+        if holds and r.style == 'technician':
+            hold()
+        part(label+'_hand', s, ('hand', near, opened), lambda c: hand_art(c, look, opened), angle=aim)
+        part(label+'_shoulder', p, ('shoulder', near),
+             lambda c: (c.disk((0, 0), upper+1.4, look.shell if r.style != 'concierge' else look.accent, INK, 1.5),
+                        c.disk((0, 0), 1.8, look.gleam, INK, .9)))
+
+    arm(False)
+    leg(False); leg(True)
+    if r.style == 'barista':
+        part('boiler', P(-21, -20), ('boiler', round(work, 2)), lambda c: crema_boiler(c, r, work), angle=lean)
+    nod = lean*.4+(4*math.sin(2*a) if talk else 0.)+5*work+15*dead-6*hit+(1.2*math.sin(a) if row == 'idle' else 0.)
+    part('neck', P(*art.neck), 'neck', lambda c: (c.poly([(-4, 5), (4, 5), (3.6, -7), (-3.6, -7)], JOINT, INK, 1.4),
+                                                  c.line([(-3.4, -2), (3.4, -2)], RIM, 1.3)), angle=lean)
+    part('torso', P(0, 0), 'torso', lambda c: art.body(c, r), angle=lean)
+    talking = abs(math.sin(2*a)) if talk else 0.
+    part('head', P(art.neck[0]+2+2*work, art.neck[1]-art.up+3*dead), ('head', blink, round(power, 3), round(talking, 3)),
+         lambda c: art.head(c, r, blink, talking, power), angle=nod, wide=head_turn)
+    arm(True)
     return c.finish(ground_lock=True)
 
 
@@ -498,7 +481,7 @@ def render_robot(r,out_dir,**opts):
     transform={}
     def frame(row,i,n):return _render_frame(r,row,i,n)
     box=view_frame(r,yaw=YAW).getbbox()
-    parents={k:v for k,v in TRACK_PARENTS.items() if k!='equipment' or r.style!='concierge'}
+    parents=track_parents(r)
     outputs=build_sheet(target=r.target,rows=ROWS,render_fn=frame,out_dir=out_dir,
         frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=metadata(r),sits_on_ground=True,
         body_metrics_fn=lambda w,h:body_metrics_for_box(box,w,h),
