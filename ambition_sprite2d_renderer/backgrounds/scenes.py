@@ -46,7 +46,7 @@ from PIL import Image
 from . import neural_cards
 
 from . import art_cards, boss_backstage
-from . import arenas, art_dimension, authority, automaton, boss_stage, business, neural, unfinished, art_quarters, eureka, evil, foregrounds, frontier, frontier_slice, hobford, history_americas_pacific, history_atlantic, history_bengal, history_brazil, history_central_africa, history_east_asia_coast, history_eras, history_japan, history_oceania, history_origins, history_south_america, history_southeast_asia, interiors, math_town, military_tower, ninja_village, noodly, orbital, outdoors, pirate_port, room_look_sky
+from . import arenas, art_dimension, authority, automaton, boss_stage, business, neural, springtime, unfinished, art_quarters, eureka, evil, foregrounds, frontier, frontier_slice, hobford, history_americas_pacific, history_atlantic, history_bengal, history_brazil, history_central_africa, history_east_asia_coast, history_eras, history_japan, history_oceania, history_origins, history_south_america, history_southeast_asia, interiors, math_town, military_tower, ninja_village, noodly, orbital, outdoors, pirate_port, room_look_sky
 from . import magical_cards
 from . import geology_cards
 from . import abstract_cards
@@ -148,6 +148,8 @@ SCENES: dict[str, Scene] = {
     "math_interior": math_town.interior,
     "eclipse": arenas.eclipse,
     "evil_forest": evil.evil_forest,
+    # The capital of the Evil dimension (`springtime.py`).
+    "springtime": springtime.springtime,
     "castle_godwin": evil.castle_godwin,
     "castle_godwin_lab": evil.castle_godwin_lab,
     "castle_godwin_throne": evil.castle_godwin_throne,
