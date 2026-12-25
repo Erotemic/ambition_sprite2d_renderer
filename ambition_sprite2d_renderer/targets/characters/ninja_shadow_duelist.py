@@ -54,6 +54,7 @@ from ._ai_era_kit import OUTLINE, WHITE, RGBA, pin, turned
 from . import _person_rig as R
 from ._person_rig import Build, Person, Stamp, loop, shot
 from ._round_looks import RoundLooks, round_preview
+from ..projectiles import shuriken
 from ...authoring.canonical import rig_review_hooks
 from ambition_sprite2d_renderer.authoring.rig import lerp as lerp_
 
@@ -64,6 +65,9 @@ GUARD_CUT_FRAMES, GUARD_CUT_FRAME_MS = 18, 55
 RUNNING_THRUST_FRAMES, RUNNING_THRUST_FRAME_MS = 17, 50
 GUARD_CUT_CONTACT = range(6, 8)
 RUNNING_THRUST_CONTACT = range(5, 7)
+SHURIKEN_FRAMES, SHURIKEN_FRAME_MS = 17, 55
+#: The first frame after each star leaves his hand.
+SHURIKEN_RELEASES = (6, 9)
 
 ACTOR_METADATA = {
     "actor": {"character_id": "npc_ninja_shadow_duelist", "display_name": "Shadow Duelist"},
@@ -614,10 +618,26 @@ def _make(look: Look) -> SimpleNamespace:
         return X.keys(i, [(0, run(0, 8)), (3, point_low), (4, point_low),
                           (5, thrust), (6, thrust), (8, retract), (11, retract), (n-1, P())])
 
+    @X.row
+    def shuriken_throw(i: int, n: int):
+        # The sword goes back in his near hand. His far hand takes the stars
+        # from his sash, goes up by his temple, and snaps out flat, twice. The
+        # hand is in front of him all the way, so the star can be seen in it.
+        away = dict(na=(-14.0, 11.0), nab=1.0, nh="fist", blade=BEHIND)
+        reach = P(hip=(-1.0, 4.0), lean=2.0, fa=(9.0, 17.0), fh="fist", nf=(-11.0, 0.0, 0.0), ff=(9.0, 0.0, 0.0), **away)
+        cross = P(hip=(-3.0, 5.0), lean=-6.0, head=(0.0, 0.0, 4.0), fa=(9.0, -15.0), fh="fist", nf=(-12.0, 0.0, 0.0), ff=(10.0, 0.0, 0.0), eyes="wide", **away)
+        flick = P(hip=(4.0, 6.0), lean=13.0, head=(1.0, 0.0, -6.0), fa=(23.0, -1.0), fh="flat", nf=(-13.0, 0.0, 10.0), ff=(13.0, 0.0, 0.0), eyes="wide",
+                  hem=(4.0, 1.0), **away)
+        again = P(hip=(2.0, 6.0), lean=6.0, fa=(12.0, -13.0), fh="fist", nf=(-13.0, 0.0, 6.0), ff=(13.0, 0.0, 0.0), eyes="wide", hem=(2.0, 1.0), **away)
+        first, second = SHURIKEN_RELEASES
+        return X.keys(i, [(0, P()), (2, reach), (4, cross), (first - 1, cross), (first, flick), (first + 1, flick), (second - 1, again),
+                          (second, flick), (second + 3, flick), (n - 1, P())])
+
     X.rows = [("idle", 8, 120), ("walk", 8, 95), ("run", 8, 75), ("jump", 6, 95), ("fall", 6, 95), ("slash", 8, 68), ("hit", 5, 90), ("death", 8, 110),
               ("blink_out", 6, 62), ("blink_in", 6, 62), ("dash", 6, 58), ("notice", 3, 110),
               ("guard_cut", GUARD_CUT_FRAMES, GUARD_CUT_FRAME_MS),
-              ("running_thrust", RUNNING_THRUST_FRAMES, RUNNING_THRUST_FRAME_MS)]
+              ("running_thrust", RUNNING_THRUST_FRAMES, RUNNING_THRUST_FRAME_MS),
+              ("shuriken_throw", SHURIKEN_FRAMES, SHURIKEN_FRAME_MS)]
 
     if look.target == "ninja_shadow_duelist_blue_scarf":
         seated = P(hip=(-7.0, 24.0), lean=3.0, na=(15.0, 24.0), fa=(14.0, 25.0),
@@ -700,8 +720,16 @@ def _make(look: Look) -> SimpleNamespace:
 
         return K.aligned(("duelist_cut", pts), paint)
 
+    def _star(d) -> None:
+        points = [K.at(0.44 * x, 0.44 * y) for x, y in shuriken.star(0.35)]
+        K.poly(d, points, STEEL, OUTLINE, 0.9)
+        K.oval(d, K.at(0.0, 0.0), 1.3, 1.3, INK)
+
     def _effects(ctx) -> List[Stamp]:
         out: List[Stamp] = []
+        if ctx.anim == "shuriken_throw" and 2 <= ctx.i < SHURIKEN_RELEASES[-1] and ctx.i not in (SHURIKEN_RELEASES[0], SHURIKEN_RELEASES[0] + 1):
+            # The star is between his fingers until he lets it go.
+            out.append((K.piece(("duelist_star",), _star), (ctx.far_hand[0] + 2.6, ctx.far_hand[1] - 4.4), "star", 0.0))
         if (ctx.anim == "slash" and ctx.i > 0) or (ctx.anim == "guard_cut" and ctx.i in GUARD_CUT_CONTACT):
             trail = _trail(ctx)
             if trail is not None:
