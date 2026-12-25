@@ -1,0 +1,34 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+# Warden Mara, who wards the gate, and an engineer.
+# Mara Town is the one place where this name, this face and these trades are
+# correct. Do not copy them to another town.
+schema: ambition-chargen-v1
+name: Warden Mara
+base: slim_female
+seed: 2605
+body:
+  height_cm: 170
+  age: 0.45
+hair:
+  style: ponytail
+palette:
+  skin: '#c99a78'
+  hair: '#4a3a34'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#d8cfbc'
+  outer: coat
+  outer_length: knee
+  outer_color: '#45505c'
+  bottom: trousers
+  bottom_color: '#4b4640'
+  shoes: boots
+  hat: peaked_cap
+  hat_color: '#45505c'
+  accessories:
+  - belt
+game:
+  character_id: npc_mara_warden
+  description: 'Warden Mara, who wards the gate of Mara Town, in the Unfinished dimension. She is an engineer.'

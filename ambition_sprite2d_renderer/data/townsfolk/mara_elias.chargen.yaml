@@ -1,0 +1,36 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+# Elias, who keeps the lighthouse of Mara Town.
+# Mara Town is the one place where this name, this face and these trades are
+# correct. Do not copy them to another town.
+schema: ambition-chargen-v1
+name: Elias
+base: average_male
+seed: 2605
+body:
+  height_cm: 180
+  age: 0.8
+hair:
+  style: short
+  facial: full_beard
+palette:
+  skin: '#c99a78'
+  hair: '#b9b4ab'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#d8cfbc'
+  outer: coat
+  outer_length: knee
+  outer_color: '#3d4653'
+  bottom: trousers
+  bottom_color: '#4b4640'
+  shoes: boots
+  hat: beanie
+  hat_color: '#5b4a3e'
+  accessories:
+  - belt
+  - scarf
+game:
+  character_id: npc_mara_elias
+  description: 'Elias, who keeps the lighthouse of Mara Town, in the Unfinished dimension. There is no sea. He is an engineer.'

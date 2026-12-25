@@ -559,33 +559,42 @@ def court_bench(p,g):
                         (x+14,656),(x+15,663),(x+9,672)],Q_METAL,2.8)
 
 
-def court(c,k):
+def court_arcade(c,k):
+    """The arcade under the court's upper walk, open for the busker."""
     g=COURT_FLOOR
-    local(c,(632,537,776,g),lambda p:founders_bulb(p,704,g))
-    local(c,(858,640,1022,g),lambda p:court_bench(p,g))
-    for lx in (560,1040):
-        local(c,(lx-10,g-159,lx+10,g),lambda p:court_lamp(p,lx,g))
-    for a,b,y in ((1080,1176,640),(1160,1256,576)):
-        stone_step(c,a,b,y,g)
     ashlar(c,1232,COURT_WALK,1600,g,SANDSTONE,course=14,block=32,tag='court_arcade',vary=.045)
     def arcade(p):
-        # The arcade's middle bay remains a recess for the theremin busker.
         for x in range(1280,1560,120):
             cx=x+40; top=COURT_WALK+50
             p.poly(arch_points(cx,top-4,44,g),Q_SHADE,None)
             p.poly(arch_points(cx,top-1,41,g),Q_STONE,Q_INK,.8)
             p.poly(arch_points(cx,top+4,36,g),(67,85,85),None)
+            # The arch's own shade falls on the back wall.
+            p.poly([*arch_points(cx,top+4,36,top+44),*arch_points(cx+5,top+13,31,top+44)[::-1]],(46,62,66),None)
             for a in np.linspace(0,math.pi,10):
                 p.line([(cx+40*math.cos(a),top+40-40*math.sin(a)),(cx+36*math.cos(a),top+40-36*math.sin(a))],Q_SHADE,.8)
             p.poly([(cx-4,top-5),(cx+4,top-5),(cx+3,top+4),(cx-3,top+4)],Q_LIGHT,Q_SHADE,.6)
             p.line([(cx-35,top+40),(cx-35,g-1)],(113,139,127),1.3)
-            # Recess brickwork is muted so the NPC and equipment stand out.
-            for yy in range(int(top+42),g,18):
+            # Recess brickwork is muted so the busker stands out.
+            for n,yy in enumerate(range(int(top+42),g,18)):
                 p.line([(cx-34,yy),(cx+34,yy)],(78,95,92),.55)
+                for xx in range(int(cx)-26+n%2*13,int(cx)+34,26):
+                    p.line([(xx,yy),(xx,min(yy+18,g))],(78,95,92),.45)
+            # Imposts, where the round starts.
+            for side in (-1,1):
+                xx=cx+side*41
+                obs_rect(p,xx-5,top+37,xx+5,top+42,Q_LIGHT,Q_SHADE,.7)
+            obs_rect(p,cx-46,g-9,cx-36,g,Q_SHADE); obs_rect(p,cx+36,g-9,cx+46,g,Q_SHADE)
         masonry_deck(p,1232,1600,COURT_WALK,10)
         obs_rect(p,1232,COURT_WALK+10,1600,COURT_WALK+15,Q_SHADE)
+        # Dentils under the cornice.
+        for x in range(1236,1598,12): obs_rect(p,x,COURT_WALK+15,x+6,COURT_WALK+19,Q_STONE,Q_SHADE,.5)
     local(c,(1232,COURT_WALK,1600,g),arcade)
-    balustrade(c,1232,1600,COURT_WALK)
+
+
+def court_steps(x0,x1,y):
+    def draw(c,k): stone_step(c,x0,x1,y,COURT_FLOOR)
+    return draw
 
 
 def busker(c,k):
@@ -628,7 +637,16 @@ def busker(c,k):
 
 
 PIECES: Dict[str, Piece] = {
-    "court_furniture": Piece((520, 470, 1600, COURT_FLOOR), court),
+    "court_lamp": Piece((548, COURT_FLOOR - 162, 572, COURT_FLOOR),
+                        lambda c, k: local(c, (550, COURT_FLOOR - 159, 570, COURT_FLOOR), lambda p: court_lamp(p, 560, COURT_FLOOR))),
+    "court_founders_bulb": Piece((628, 534, 780, COURT_FLOOR),
+                                 lambda c, k: local(c, (632, 537, 776, COURT_FLOOR), lambda p: founders_bulb(p, 704, COURT_FLOOR))),
+    "court_bench": Piece((856, 636, 1024, COURT_FLOOR),
+                         lambda c, k: local(c, (858, 640, 1022, COURT_FLOOR), lambda p: court_bench(p, COURT_FLOOR))),
+    "court_step_low": Piece((1080, 640, 1176, COURT_FLOOR), court_steps(1080, 1176, 640)),
+    "court_step_high": Piece((1160, 576, 1256, COURT_FLOOR), court_steps(1160, 1256, 576)),
+    "court_arcade": Piece((1232, COURT_WALK, 1600, COURT_FLOOR), court_arcade),
+    "court_balustrade": Piece((1232, COURT_WALK - 32, 1600, COURT_WALK), lambda c, k: balustrade(c, 1232, 1600, COURT_WALK)),
     "court_busker": Piece((1380, COURT_FLOOR - 104, 1500, COURT_FLOOR), busker),
     "quad_raised_walk": Piece((16, WALK - 40, 680, STREET), raised_walk),
     "quad_cafe": Piece((990, 480, 1300, STREET), cafe),
