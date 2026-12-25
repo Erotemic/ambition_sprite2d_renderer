@@ -19,7 +19,7 @@ from .pose_core import Body, Key
 
 CLIP = "guitar_solo"
 DURATION_S = 1.70
-NOTES_S = (0.36, 0.58, 0.80, 1.02, 1.34)
+NOTES_S = (0.36, 0.557, 0.755, 1.15, 1.347)
 #: The pen is away between these seconds.
 OUT_S = (0.0, 1.70)
 FRAMES = 34
