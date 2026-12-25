@@ -66,7 +66,7 @@ from .artkit import Art, Pen, mix, polar, scale, smoothstep
 from .history_americas_pacific import _coconut_palm, _outrigger, _pandanus, _voyaging_canoe
 from .history_central_africa import _person
 from .history_east_asia_coast import _bank, _grass_blades, _reflected
-from .history_eras import REST_BOTTOM, _air, _heaps, _plume, _sun, _tall_ship, _textbook
+from .history_eras import _air, _heaps, _plume, _sun, _tall_ship, _textbook
 from .history_origins import _arch, _gum, _land, _leaf, _tree_fern
 from .parts import HORIZON, cloud_mask, fog, haze, shafts, solid
 
@@ -361,26 +361,6 @@ def history_willandra(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def willandra_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Twigs of saltbush, thick with small round grey leaves, stand from
-    below at one place, and tufts of dry grass at two others."""
-    del layer_lights
-    rng = art_.rand("willandra foreground")
-    u = rng.uniform(0.14, 0.26)
-    top = REST_BOTTOM - 0.006
-    for k in range(11):
-        t = (k - 5) / 5.0
-        tip = (u + t * 0.075 + rng.uniform(-0.006, 0.006), top + 0.040 * t * t + rng.uniform(0.0, 0.010))
-        twig = _arch((u + t * 0.008, 1.0), (u + t * 0.030, tip[1] + 0.10), tip, 12)
-        pen.line(twig, 0.0016)
-        for i, (x0, y0) in enumerate(twig[5:]):
-            for side in (-1.0, 1.0):
-                pen.ellipse(x0 + side * 0.007, y0 + 0.003 + (i % 2) * 0.004, 0.0065, 0.0040)
-    for k in range(2):
-        u = 0.48 + k * 0.30 + rng.uniform(-0.04, 0.04)
-        _grass_blades(pen, rng, u, 1.0, 1.0 - REST_BOTTOM + 0.006 - k * 0.012, 18, 0.0014, 0.05)
-
-
 # ---------------------------------------------------------------------------
 # Aotearoa: the coast of the North Island, about 1400
 # ---------------------------------------------------------------------------
@@ -664,49 +644,6 @@ def history_aotearoa(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def _fern_frond(pen: Pen, rib, width: float) -> None:
-    """A fern frond along `rib`: a thin stem with pairs of leaflets that
-    get smaller to its tip."""
-    pen.line(rib, width)
-    n = len(rib)
-    for i in range(1, n - 1):
-        (x0, y0), (x1, y1) = rib[i], rib[i + 1]
-        d = math.hypot(x1 - x0, y1 - y0) or 1.0
-        nx, ny = -(y1 - y0) / d, (x1 - x0) / d
-        size = width * 9.0 * (1.0 - i / n) + width
-        for side in (-1.0, 1.0):
-            pen.line([(x0, y0), (x0 + nx * side * size + (x1 - x0) * 0.8, y0 + ny * side * size + (y1 - y0) * 0.8)], width * 0.8)
-
-
-def aotearoa_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """A branch of pōhutukawa hangs into the top of the view at one place,
-    with clusters of its leaves and flowers. Fern fronds arch up from below
-    at one place."""
-    del layer_lights
-    rng = art_.rand("aotearoa foreground")
-    u0 = rng.uniform(0.10, 0.28)
-    branch = _arch((u0 - 0.06, 0.0), (u0 + 0.12, 0.16), (u0 + 0.30, 0.300), 16)
-    for i in range(len(branch) - 1):
-        pen.line([branch[i], branch[i + 1]], 0.010 * (1.0 - 0.6 * i / 16.0))
-    for i in range(5, 17, 3):
-        x, y = branch[i]
-        for _ in range(6):
-            cx, cy = x + rng.uniform(-0.025, 0.025), min(0.370, y + rng.uniform(0.0, 0.050))
-            pen.ellipse(cx, cy, rng.uniform(0.008, 0.013), rng.uniform(0.005, 0.008))
-        for _ in range(4):
-            cx, cy = x + rng.uniform(-0.02, 0.02), min(0.374, y + rng.uniform(0.02, 0.06))
-            for k in range(7):
-                pen.line([(cx, cy), polar(cx, cy, 0.008, -170.0 + k * 26.0)], 0.0009)
-    u = rng.uniform(0.58, 0.70)
-    top = REST_BOTTOM - 0.004
-    for k in range(5):
-        ang = -90.0 + (k - 2) * 24.0 + rng.uniform(-5.0, 5.0)
-        length = rng.uniform(0.16, 0.20)
-        tip = polar(u, 1.0, length, ang)
-        tip = (tip[0] + (k - 2) * 0.02, max(top + abs(k - 2) * 0.012, tip[1] - 0.20))
-        _fern_frond(pen, _arch((u, 1.0), (u + (k - 2) * 0.01, tip[1] + 0.06), tip, 14), 0.0022)
-
-
 # ---------------------------------------------------------------------------
 # Tonga: Tongatapu, about 1200
 # ---------------------------------------------------------------------------
@@ -926,26 +863,6 @@ def history_tonga(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "tonga sea haze", p["low"], 0.20, scale(p["near"], 0.9), 0.12)
     a.put(layer, shafts(a, "tonga shafts", 4, 0.10, 0.0, 0.85, 0.05), p["glow"], 0.07)
     return layer
-
-
-def tonga_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The fronds of a coconut palm hang into the top of the view at two
-    places, seen from under the crown: each a long arched rib with its
-    narrow leaflets that hang down from it."""
-    del layer_lights
-    rng = art_.rand("tonga foreground")
-    for k in range(2):
-        u0 = 0.10 + (k + rng.uniform(0.2, 0.8)) * 0.40
-        for j in range(4):
-            start = (u0 + (j - 1.5) * 0.03, 0.0)
-            end = (start[0] + (j - 1.5) * 0.10 + rng.uniform(-0.02, 0.02), 0.330 - rng.uniform(0.0, 0.030))
-            rib = _arch(start, ((start[0] + end[0]) * 0.5 + (j - 1.5) * 0.04, 0.10), end, 22)
-            pen.line(rib, 0.0034)
-            for i, (x, y) in enumerate(rib[1:], 1):
-                side = 0.050 * (1.0 - i / 22.0 * 0.55)
-                side = max(0.0, min(side, 0.378 - y))
-                pen.line([(x, y), (x + side * 0.22, y + side)], 0.0018)
-                pen.line([(x, y), (x - side * 0.22, y + side)], 0.0018)
 
 
 # ---------------------------------------------------------------------------
@@ -1237,22 +1154,6 @@ def history_waitangi(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "waitangi summer haze", p["low"], 0.22, scale(p["near"], 0.9), 0.14)
     a.put(layer, shafts(a, "waitangi shafts", 4, 0.10, 0.0, 0.85, 0.05), p["glow"], 0.06)
     return layer
-
-
-def waitangi_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Long blades of flax stand from below at one place, their tips bent
-    over, and tufts of long grass at another."""
-    del layer_lights
-    rng = art_.rand("waitangi foreground")
-    u = rng.uniform(0.18, 0.30)
-    top = REST_BOTTOM - 0.004
-    for k in range(9):
-        lean = (k - 4) * 0.022 + rng.uniform(-0.006, 0.006)
-        tip = (u + lean * 1.6, top + abs(k - 4) * 0.010 + rng.uniform(0.0, 0.008))
-        rib = _arch((u + (k - 4) * 0.004, 1.0), (u + lean * 0.4, tip[1] - 0.02), tip, 12)
-        _leaf(pen, rib + [(tip[0] + lean * 0.4, tip[1] + 0.03)], 0.0055, 0.3)
-    u = rng.uniform(0.62, 0.74)
-    _grass_blades(pen, rng, u, 1.0, 1.0 - REST_BOTTOM + 0.004, 22, 0.0016, 0.05)
 
 
 # ---------------------------------------------------------------------------
@@ -1547,27 +1448,3 @@ def history_sydney_cove(layer_key: str, art_: Art) -> np.ndarray:
         return layer
     layer = _air(a, p, "sydney evening haze", p["low"], 0.30, scale(p["near"], 0.8), 0.18)
     return layer
-
-
-def sydney_cove_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """A branch of a gum hangs into the top of the view at one place, with
-    long narrow leaves that hang down from its twigs. A few tufts of grass
-    stand from below at one place."""
-    del layer_lights
-    rng = art_.rand("sydney foreground")
-    u0 = rng.uniform(0.56, 0.72)
-    branch = _arch((u0 + 0.28, 0.0), (u0 + 0.10, 0.12), (u0 - 0.10, 0.22), 16)
-    for i in range(len(branch) - 1):
-        pen.line([branch[i], branch[i + 1]], 0.008 * (1.0 - 0.6 * i / 16.0))
-    for i in range(3, 17, 2):
-        x, y = branch[i]
-        twig_end = (x + rng.uniform(-0.03, 0.03), min(0.33, y + rng.uniform(0.04, 0.07)))
-        pen.line([(x, y), twig_end], 0.0014)
-        for _ in range(4):
-            sx = x + (twig_end[0] - x) * rng.uniform(0.3, 1.0)
-            sy = y + (twig_end[1] - y) * rng.uniform(0.3, 1.0)
-            length = rng.uniform(0.035, 0.050)
-            tip = (sx + rng.uniform(-0.012, 0.012), min(0.376, sy + length))
-            _leaf(pen, _arch((sx, sy), (sx + (tip[0] - sx) * 0.2 + 0.006, (sy + tip[1]) * 0.5), tip, 8), 0.0042, 0.5)
-    u = rng.uniform(0.18, 0.30)
-    _grass_blades(pen, rng, u, 1.0, 1.0 - REST_BOTTOM + 0.004, 18, 0.0015, 0.05)

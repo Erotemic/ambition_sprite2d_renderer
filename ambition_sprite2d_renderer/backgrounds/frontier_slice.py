@@ -167,30 +167,3 @@ def frontier_works(layer_key: str, art: Art) -> np.ndarray:
 # ---------------------------------------------------------------------------
 # Foregrounds
 # ---------------------------------------------------------------------------
-
-
-def siding_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A telegraph wire across the top, a fence post and dry grass below."""
-    for a, b, sag in ((-0.1, 0.5, 0.03), (0.5, 1.1, 0.03)):
-        pen.curve((a, 0.37), (b, 0.37), sag, 0.0016)
-    rng = art.rand("siding grass")
-    for u in (0.3, 0.8):
-        pen.rect(u, 0.61, u + 0.008, 0.70)
-    for _ in range(12):
-        u = rng.random()
-        h = rng.uniform(0.012, 0.03)
-        for k in range(3):
-            lean = rng.uniform(-0.008, 0.008)
-            pen.poly([(u + k * 0.003, 0.70), (u + k * 0.003 + 0.0015, 0.70), (u + k * 0.003 + lean, 0.70 - h)])
-
-
-def rails_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    from .frontier_railway import foreground
-
-    foreground(art, pen)
-
-
-def works_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    from .frontier_smelter import foreground
-
-    foreground(art, pen)

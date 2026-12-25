@@ -50,7 +50,7 @@ import numpy as np
 
 from .artkit import Art, Pen, mix, scale, smoothstep
 from .history_americas_pacific import _canopy, _coconut_palm, _fronds, _royal_palm
-from .history_eras import REST_BOTTOM, _air, _at, _heaps, _outline, _plume, _sun, _textbook
+from .history_eras import _air, _at, _heaps, _outline, _plume, _sun, _textbook
 from .history_origins import _arch, _banana, _cane, _land, _leaf
 from .parts import HORIZON, fog, haze, shafts, solid
 
@@ -349,34 +349,6 @@ def history_benin(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def benin_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The tips of oil palm fronds that hang into the top of the view at two
-    places, and a clump of grass that stands from below at one place."""
-    del layer_lights
-    rng = art_.rand("benin foreground")
-    for k in range(2):
-        u0 = (k + rng.uniform(0.15, 0.85)) / 2.0
-        for j in range(2):
-            start = (u0 + (j - 0.5) * 0.05, 0.0)
-            end = (start[0] + (0.07 if j else -0.07) + rng.uniform(-0.02, 0.02), 0.386 - rng.uniform(0.0, 0.01))
-            ctrl = ((start[0] + end[0]) * 0.5 + (0.03 if j else -0.03), 0.22)
-            rib = _arch(start, ctrl, end, 20)
-            pen.line(rib, 0.0026)
-            for i, (x, y) in enumerate(rib[1:], 1):
-                t = i / 20.0
-                side = 0.030 * (1.0 - t * 0.6)
-                if y + side > 0.392:
-                    side = max(0.0, 0.392 - y)
-                pen.line([(x, y), (x + side * 0.30, y + side)], 0.0014)
-                pen.line([(x, y), (x - side * 0.30, y + side)], 0.0014)
-    u0 = rng.uniform(0.35, 0.65)
-    for _ in range(8):
-        u = u0 + rng.uniform(-0.02, 0.02)
-        top = REST_BOTTOM - rng.uniform(-0.004, 0.012)
-        bend = rng.uniform(-0.02, 0.02)
-        pen.line(_arch((u, 1.0), (u + bend * 0.2, top + 0.05), (u + bend, top), 8), 0.0018)
-
-
 # ---------------------------------------------------------------------------
 # Saint-Domingue: the north plain in 1791, under the mornes
 # ---------------------------------------------------------------------------
@@ -648,35 +620,6 @@ def history_saint_domingue(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def saint_domingue_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The tips of royal palm fronds that hang into the top of the view at
-    two places, and a few long leaves of cane that stand from below at one
-    place."""
-    del layer_lights
-    rng = art_.rand("saint domingue foreground")
-    for k in range(2):
-        u0 = (k + rng.uniform(0.15, 0.85)) / 2.0
-        for j in range(2):
-            start = (u0 + (j - 0.5) * 0.05, 0.0)
-            end = (start[0] + (0.08 if j else -0.08) + rng.uniform(-0.02, 0.02), 0.384 - rng.uniform(0.0, 0.01))
-            ctrl = ((start[0] + end[0]) * 0.5 + (0.03 if j else -0.03), 0.20)
-            rib = _arch(start, ctrl, end, 20)
-            pen.line(rib, 0.0026)
-            for i, (x, y) in enumerate(rib[1:], 1):
-                t = i / 20.0
-                side = 0.032 * (1.0 - t * 0.6)
-                if y + side > 0.392:
-                    side = max(0.0, 0.392 - y)
-                pen.line([(x, y), (x + side * 0.25, y + side)], 0.0013)
-                pen.line([(x, y), (x - side * 0.25, y + side)], 0.0013)
-    u0 = rng.uniform(0.35, 0.65)
-    for _ in range(6):
-        u = u0 + rng.uniform(-0.015, 0.015)
-        top = REST_BOTTOM - rng.uniform(-0.004, 0.010)
-        bend = rng.uniform(-0.05, 0.05)
-        _leaf(pen, _arch((u, 1.0), (u + bend * 0.2, top + 0.08), (u + bend, top), 10), 0.004, 0.6)
-
-
 # ---------------------------------------------------------------------------
 # The Gold Coast: a fort of the trading companies over the sea, in the 1700s
 # ---------------------------------------------------------------------------
@@ -929,26 +872,3 @@ def history_gold_coast(layer_key: str, art_: Art) -> np.ndarray:
         haze(a, layer, p["low"], 0.08, None)
         return layer
     return _air(a, p, "gold coast salt air", p["low"], 0.22, p["near"], 0.14)
-
-
-def gold_coast_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Coconut palm fronds that reach into the top of the view from its two
-    upper corners: each a long rib that arches in and down, with dense
-    leaflets along it. They stay at the sides, so the middle is open."""
-    del layer_lights
-    rng = art_.rand("gold coast foreground")
-    for side in (-1.0, 1.0):
-        root = (0.5 + side * 0.52, -0.02)
-        for j in range(3):
-            reach = 0.20 + 0.06 * j + rng.uniform(-0.02, 0.02)
-            end = (root[0] - side * reach, 0.12 + 0.07 * j + rng.uniform(-0.01, 0.01))
-            ctrl = ((root[0] + end[0]) * 0.5, root[1] + 0.01 * j)
-            rib = _arch(root, ctrl, end, 24)
-            pen.line(rib, 0.0028)
-            for i, (x, y) in enumerate(rib[2:], 2):
-                t = i / 24.0
-                leaf = 0.034 * (1.0 - t * 0.6)
-                for lean in (-1.0, 1.0):
-                    tip = (x - side * leaf * 0.35 + lean * leaf * 0.12, y + leaf * (0.75 + 0.15 * lean))
-                    if tip[1] < 0.39:
-                        pen.line([(x, y), tip], 0.0016)

@@ -54,7 +54,7 @@ import math
 import numpy as np
 
 from .artkit import Art, Pen, mix, polar, scale, smoothstep
-from .history_eras import REST_BOTTOM, _air, _at, _date_palm, _heaps, _plume, _reeds, _sun, _textbook
+from .history_eras import _air, _at, _date_palm, _heaps, _plume, _reeds, _sun, _textbook
 from .parts import HORIZON, cloud_mask, fog, haze, pine, shafts, solid, stars, vignette
 
 SAVANNA = {
@@ -808,20 +808,6 @@ def history_savanna(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def savanna_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Heads of tall grass that stand from below at a few places."""
-    del layer_lights
-    rng = art_.rand("savanna foreground")
-    for k in range(4):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 4.0
-        for _ in range(8):
-            u = u0 + rng.uniform(-0.03, 0.03)
-            top = REST_BOTTOM - rng.uniform(0.0, 0.014)
-            lean = rng.uniform(-0.012, 0.012)
-            pen.line([(u, 1.0), (u + lean * 0.5, top + 0.02), (u + lean, top)], 0.0016)
-            pen.ellipse(u + lean, top + 0.006, 0.0022, 0.008)
-
-
 # ---------------------------------------------------------------------------
 # 2. The Green Sahara: lakes and herds where the desert is now
 # ---------------------------------------------------------------------------
@@ -912,19 +898,6 @@ def history_green_sahara(layer_key: str, art_: Art) -> np.ndarray:
         haze(a, layer, p["far"], 0.08, 0.73)
         return layer
     return _air(a, p, "sahara air", p["low"], 0.14, p["near"], 0.20)
-
-
-def green_sahara_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Grass that stands from below, in tufts, with seed heads."""
-    del layer_lights
-    rng = art_.rand("sahara foreground")
-    for k in range(5):
-        u0 = (k + rng.uniform(0.15, 0.85)) / 5.0
-        for _ in range(10):
-            u = u0 + rng.uniform(-0.025, 0.025)
-            h = rng.uniform(0.004, 0.020)
-            lean = rng.uniform(-0.014, 0.014)
-            pen.poly([(u - 0.0022, 1.0), (u + 0.0022, 1.0), (u + lean * 0.5 + 0.001, REST_BOTTOM - h * 0.4), (u + lean, REST_BOTTOM - h)])
 
 
 # ---------------------------------------------------------------------------
@@ -1219,23 +1192,6 @@ def history_northwoods(layer_key: str, art_: Art) -> np.ndarray:
     return _air(a, p, "north mist", p["low"], 0.26, p["near"], 0.26)
 
 
-def northwoods_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Boughs of pine that hang from above at two places."""
-    del layer_lights
-    rng = art_.rand("north foreground")
-    for k in range(2):
-        u0 = (k + rng.uniform(0.25, 0.75)) / 2.0
-        end = (u0 + rng.uniform(0.08, 0.12) * (1 if k else -1), 0.385)
-        start = (u0, 0.0)
-        pen.line([start, ((start[0] + end[0]) * 0.5, 0.30), end], 0.004)
-        for i in range(24):
-            t = i / 24.0
-            x = start[0] + (end[0] - start[0]) * t
-            y = 0.30 * t / 0.5 if t < 0.5 else 0.30 + (end[1] - 0.30) * (t - 0.5) / 0.5
-            for side in (-1.0, 1.0):
-                pen.line([(x, y), (x + side * 0.010, y + 0.016)], 0.0013)
-
-
 # ---------------------------------------------------------------------------
 # 6. The plains of South Asia: a brick city under the monsoon
 # ---------------------------------------------------------------------------
@@ -1426,21 +1382,6 @@ def history_yellow_river(layer_key: str, art_: Art) -> np.ndarray:
     return _air(a, p, "loess haze", p["low"], 0.24, p["near"], 0.22)
 
 
-def yellow_river_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Heads of millet that stand from below and bend."""
-    del layer_lights
-    rng = art_.rand("yellow foreground")
-    for k in range(4):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 4.0
-        for _ in range(6):
-            u = u0 + rng.uniform(-0.025, 0.025)
-            top = REST_BOTTOM - rng.uniform(0.0, 0.012)
-            lean = rng.uniform(-0.006, 0.010)
-            tip = (u + lean, top)
-            pen.line([(u, 1.0), (u + lean * 0.5, top + 0.03), tip], 0.0018)
-            pen.line([tip, (tip[0] + 0.006, tip[1] + 0.004), (tip[0] + 0.010, tip[1] + 0.020)], 0.0042)
-
-
 # ---------------------------------------------------------------------------
 # 8. The first maize: a volcano over the highland fields
 # ---------------------------------------------------------------------------
@@ -1623,19 +1564,6 @@ def history_sahul(layer_key: str, art_: Art) -> np.ndarray:
     return _air(a, p, "sahul dusk", mix(p["mid"], p["low"], 0.3), 0.14, p["near"], 0.26)
 
 
-def sahul_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Tufts of spinifex that stand from below: round mounds of stiff,
-    spiky blades."""
-    del layer_lights
-    rng = art_.rand("sahul foreground")
-    for k in range(4):
-        u = (k + rng.uniform(0.2, 0.8)) / 4.0
-        for j in range(15):
-            ang = -90.0 + (j - 7) * 11.0 + rng.uniform(-4.0, 4.0)
-            tip = polar(u, REST_BOTTOM + 0.05, rng.uniform(0.04, 0.06), ang)
-            pen.line([(u, 1.0), (u, REST_BOTTOM + 0.05), tip], 0.0016)
-
-
 # ---------------------------------------------------------------------------
 # 10. The New Guinea highlands: gardens in the swamp under cloud
 # ---------------------------------------------------------------------------
@@ -1726,27 +1654,6 @@ def history_highlands(layer_key: str, art_: Art) -> np.ndarray:
         haze(a, layer, p["far"], 0.10, 0.73)
         return layer
     return _air(a, p, "highland cloud", p["cloud"], 0.28, p["near"], 0.24)
-
-
-def highlands_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Fronds of fern that hang from above at two places, each with its
-    leaflets."""
-    del layer_lights
-    rng = art_.rand("highland foreground")
-    for k in range(2):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 2.0
-        for j in range(2):
-            start = (u0 + j * 0.03, 0.0)
-            end = (start[0] + rng.uniform(-0.06, 0.06), 0.39 - rng.uniform(0.0, 0.01))
-            prev = start
-            for i in range(1, 21):
-                t = i / 20.0
-                pt = (start[0] + (end[0] - start[0]) * t * t, start[1] + (end[1] - start[1]) * t)
-                pen.line([prev, pt], 0.0024)
-                side = 0.016 * (1.0 - t * 0.6)
-                pen.line([pt, (pt[0] + side, pt[1] - side * 0.3)], 0.0016)
-                pen.line([pt, (pt[0] - side, pt[1] - side * 0.3)], 0.0016)
-                prev = pt
 
 
 # ---------------------------------------------------------------------------
@@ -1855,17 +1762,3 @@ def history_painted_cave(layer_key: str, art_: Art) -> np.ndarray:
     a.put(layer, fog(a, "cave smoke", 0.42, 0.20), p["mid"], 0.16)
     vignette(a, layer, p["top"], 0.40)
     return layer
-
-
-def painted_cave_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Stalactites that hang from above at a few places, with a drop of
-    water at the tip of the long ones."""
-    del layer_lights
-    rng = art_.rand("cave foreground")
-    for k in range(4):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 4.0
-        for j in range(3):
-            u = u0 + (j - 1) * 0.012 + rng.uniform(-0.004, 0.004)
-            end = 0.385 - rng.uniform(0.0, 0.03) - (0.0 if j == 1 else 0.02)
-            w = rng.uniform(0.004, 0.007)
-            pen.poly([(u - w, 0.0), (u + w, 0.0), (u + w * 0.3, end - 0.01), (u, end), (u - w * 0.3, end - 0.01)])

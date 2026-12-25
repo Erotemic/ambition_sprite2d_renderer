@@ -910,23 +910,6 @@ def history_crescent(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def crescent_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Wheat that stands from below at a few places, each stalk with its
-    ear. Nothing hangs."""
-    del layer_lights
-    rng = art_.rand("crescent foreground")
-    for k in range(4):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 4.0
-        for _ in range(9):
-            u = u0 + rng.uniform(-0.03, 0.03)
-            top = REST_BOTTOM - rng.uniform(0.0, 0.016)
-            lean = rng.uniform(-0.01, 0.01)
-            pen.line([(u, 1.0), (u + lean * 0.5, top + 0.02), (u + lean, top)], 0.0018)
-            for j in range(4):
-                y = top + j * 0.005
-                pen.ellipse(u + lean + (0.002 if j % 2 else -0.002), y, 0.0018, 0.003)
-
-
 # ---------------------------------------------------------------------------
 # 2. The Nile: a red sun over the pyramids
 # ---------------------------------------------------------------------------
@@ -1008,21 +991,6 @@ def history_nile(layer_key: str, art_: Art) -> np.ndarray:
         haze(a, layer, p["far"], 0.08, 0.73)
         return layer
     return _air(a, p, "dust", p["low"], 0.26, p["near"], 0.28)
-
-
-def nile_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Heads of papyrus that stand from below at a few places."""
-    del layer_lights
-    rng = art_.rand("nile foreground")
-    for k in range(3):
-        u = (k + rng.uniform(0.2, 0.8)) / 3.0
-        for _ in range(4):
-            x = u + rng.uniform(-0.02, 0.02)
-            top = REST_BOTTOM - rng.uniform(0.0, 0.012)
-            pen.line([(x, 1.0), (x + rng.uniform(-0.006, 0.006), top)], 0.0026)
-            for j in range(9):
-                end = polar(x, top, 0.016, -160.0 + j * 17.5)
-                pen.line([(x, top), end], 0.0013)
 
 
 # ---------------------------------------------------------------------------
@@ -1233,24 +1201,6 @@ def history_silk(layer_key: str, art_: Art) -> np.ndarray:
     return _air(a, p, "heat haze", p["low"], 0.26, p["near"], 0.24)
 
 
-def silk_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Strings of paper lanterns that sag across the top of the view, and a
-    tassel under each lantern. Nothing stands from below."""
-    for a_, b_, sag in ((-0.06, 0.30, 0.040), (0.70, 1.06, 0.040)):
-        base = 0.33
-        pen.curve((a_, base), (b_, base), sag, 0.0018)
-        for k in range(1, 6):
-            t = k / 6.0
-            u = a_ + (b_ - a_) * t
-            v = base + sag * 4.0 * t * (1.0 - t)
-            pen.line([(u, v), (u, v + 0.006)], 0.0012)
-            pen.ellipse(u, v + 0.016, 0.008, 0.011)
-            pen.rect(u - 0.005, v + 0.004, u + 0.005, v + 0.007)
-            pen.line([(u, v + 0.027), (u, v + 0.036)], 0.0012)
-            layer_lights.append((u, v + 0.016, 0.004, SILK["saffron"]))
-    del art_
-
-
 # ---------------------------------------------------------------------------
 # 5. The Mongol Steppe: grass to the end of the world
 # ---------------------------------------------------------------------------
@@ -1341,19 +1291,6 @@ def history_steppe(layer_key: str, art_: Art) -> np.ndarray:
         haze(a, layer, p["far"], 0.08, 0.73)
         return layer
     return _air(a, p, "steppe air", p["low"], 0.16, p["near"], 0.20)
-
-
-def steppe_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Grass that stands from below, in tufts. Nothing hangs."""
-    del layer_lights
-    rng = art_.rand("steppe foreground")
-    for k in range(6):
-        u0 = (k + rng.uniform(0.15, 0.85)) / 6.0
-        for _ in range(14):
-            u = u0 + rng.uniform(-0.025, 0.025)
-            h = rng.uniform(0.004, 0.022)
-            lean = rng.uniform(-0.014, 0.014)
-            pen.poly([(u - 0.0022, 1.0), (u + 0.0022, 1.0), (u + lean * 0.5 + 0.001, REST_BOTTOM - h * 0.4), (u + lean, REST_BOTTOM - h)])
 
 
 # ---------------------------------------------------------------------------
@@ -1605,21 +1542,6 @@ def history_sail(layer_key: str, art_: Art) -> np.ndarray:
     return _air(a, p, "harbour mist", p["canvas"], 0.22, p["near"], 0.24)
 
 
-def sail_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Ropes that sag across the top of the view, and a block and tackle
-    that hangs on one. Nothing stands from below."""
-    del layer_lights
-    rng = art_.rand("sail foreground")
-    for k in range(3):
-        a_ = k * 0.36 + rng.uniform(-0.04, 0.04)
-        pen.curve((a_, 0.33), (a_ + rng.uniform(0.24, 0.30), 0.33), rng.uniform(0.045, 0.055), 0.0026)
-    for u in (0.30, 0.71):
-        end = rng.uniform(0.375, 0.385)
-        pen.line([(u, 0.0), (u, end - 0.012)], 0.0020)
-        pen.ellipse(u, end - 0.006, 0.0045, 0.007)
-        pen.arc(u, end + 0.005, 0.0045, 0, 200, 0.0024)
-
-
 # ---------------------------------------------------------------------------
 # 8. The Industrial Age: a smoky dusk over the mills
 # ---------------------------------------------------------------------------
@@ -1705,20 +1627,3 @@ def history_industrial(layer_key: str, art_: Art) -> np.ndarray:
         return layer
     layer = _air(a, p, "soot", p["smoke"], 0.32, p["near"], 0.30)
     return layer
-
-
-def industrial_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Wires that sag from above, and chains with hooks from a crane. Nothing
-    stands from below."""
-    del layer_lights
-    rng = art_.rand("industrial foreground")
-    for k in range(3):
-        a_ = k * 0.34 + rng.uniform(-0.03, 0.03)
-        pen.curve((a_, 0.34), (a_ + rng.uniform(0.28, 0.34), 0.34), rng.uniform(0.04, 0.05), 0.0018)
-    for u in (0.22, 0.63):
-        end = rng.uniform(0.38, 0.395)
-        v = 0.0
-        while v < end:
-            pen.ellipse(u, v, 0.0036, 0.006)
-            v += 0.0102
-        pen.arc(u + 0.004, end + 0.009, 0.009, 0, 200, 0.0036)

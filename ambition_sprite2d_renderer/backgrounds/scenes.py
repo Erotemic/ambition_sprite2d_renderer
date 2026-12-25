@@ -727,7 +727,8 @@ LAYER_DETAIL = {
     "far_backplate": 0.55,
     "near_background": 0.7,
     "foreground_atmosphere": 0.25,
-    FOREGROUND: 0.35,
+    # Ink lines nearer than the play: they are not soft.
+    FOREGROUND: 0.8,
 }
 
 

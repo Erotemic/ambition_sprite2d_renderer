@@ -637,23 +637,3 @@ def scale_rgb(c, k):
 # ---------------------------------------------------------------------------
 # Foregrounds
 # ---------------------------------------------------------------------------
-
-
-def automaton_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A gear's edge from below, and a lamp post."""
-    gear(pen, 0.12, 0.74, 0.07, 14, hole=0.5)
-    pen.rect(0.86, 0.50, 0.866, 0.72)
-    pen.rect(0.85, 0.48, 0.876, 0.505)
-
-
-def life_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """Cubes from below, a cell's corner."""
-    for k in range(3):
-        pen.rect(0.80 + k * 0.05, 0.70 - (k % 2) * 0.03, 0.845 + k * 0.05, 0.75)
-    pen.rect(0.06, 0.32, 0.10, 0.36)
-
-
-def tower_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A gear's teeth from below, and a hanging chain's end."""
-    gear(pen, 0.9, 0.76, 0.08, 16, hole=0.4)
-    pen.rect(0.06, 0.0, 0.066, 0.3)

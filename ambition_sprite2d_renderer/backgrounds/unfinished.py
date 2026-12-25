@@ -299,18 +299,3 @@ def unfinished_void(layer_key: str, art: Art) -> np.ndarray:
 # ---------------------------------------------------------------------------
 # Foregrounds
 # ---------------------------------------------------------------------------
-
-
-def unfinished_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A strip of barrier tape on two posts, from below, and the end of a
-    crane's cable across the top of the view."""
-    for u in (0.08, 0.30):
-        pen.rect(u - 0.003, 0.65, u + 0.003, 0.70)
-    pen.rect(0.08, 0.656, 0.30, 0.664)
-    pen.rect(0.72, 0.33, 0.724, 0.40)
-
-
-def void_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A slab's corner from below, and a loose cable."""
-    pen.poly([(0.84, 0.70), (0.98, 0.70), (0.98, 0.675), (0.86, 0.68)])
-    pen.curve((0.10, 0.33), (0.20, 0.40), 0.02, 0.002)

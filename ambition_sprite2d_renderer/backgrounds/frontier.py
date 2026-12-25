@@ -23,7 +23,7 @@ import math
 
 import numpy as np
 
-from .artkit import Art, Pen, mix, scale, smoothstep
+from .artkit import Art, Pen, mix, smoothstep
 from .parts import HORIZON, cloud_mask, fog, haze, solid
 
 FRONTIER = {
@@ -307,31 +307,3 @@ def frontier_interior(layer_key: str, art: Art) -> np.ndarray:
     layer = art.blank()
     art.put(layer, fog(art, "pipe smoke", 0.42, 0.10, cells=2.5), (230, 210, 180), 0.12)
     return layer
-
-
-def frontier_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A telegraph wire across the top of the view, and from below a fence
-    post and dry grass."""
-    for a, b, sag in ((-0.1, 0.42, 0.03), (0.42, 0.95, 0.035)):
-        pen.curve((a, 0.372), (b, 0.372), sag, 0.0016)
-    rng = art.rand("frontier grass")
-    for u in (0.18, 0.66):
-        pen.rect(u, 0.60, u + 0.008, 0.70)
-        pen.rect(u - 0.002, 0.60, u + 0.010, 0.604)
-    for _ in range(14):
-        u = rng.random()
-        h = rng.uniform(0.012, 0.03)
-        for k in range(3):
-            lean = rng.uniform(-0.008, 0.008)
-            pen.poly([(u + k * 0.003, 0.70), (u + k * 0.003 + 0.0015, 0.70), (u + k * 0.003 + lean, 0.70 - h)])
-
-
-def refinery_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A big pipe across the top of the view on its hangers, and a valve
-    wheel on a riser from below."""
-    pen.rect(-0.02, 0.36, 1.02, 0.375)
-    for u in (0.1, 0.4, 0.7):
-        pen.rect(u, 0.33, u + 0.004, 0.36)
-    for u in (0.28, 0.82):
-        pen.rect(u, 0.61, u + 0.012, 0.70)
-        pen.ring(u + 0.006, 0.612, 0.016, 0.003)

@@ -35,8 +35,8 @@ import numpy as np
 
 from .artkit import Art, Pen, mix, scale, smoothstep
 from .history_east_asia_coast import _bank, _grass_blades, _reflected
-from .history_eras import REST_BOTTOM, _air, _plume, _reeds, _sun, _textbook
-from .history_origins import _arch, _gum, _land, _leaf
+from .history_eras import _air, _plume, _reeds, _sun, _textbook
+from .history_origins import _gum, _land
 from .parts import HORIZON, cloud_mask, fog, haze, solid
 
 BUDJ_BIM = {
@@ -408,25 +408,3 @@ def history_budj_bim(layer_key: str, art_: Art) -> np.ndarray:
         return layer
     layer = _air(a, p, "budj bim wetland mist", p["low"], 0.30, scale(p["near"], 0.8), 0.16)
     return layer
-
-
-def budj_bim_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Sedges stand from below at one place, long blades that arch out, with
-    a few tall reeds and their brown heads; a tuft of grass stands at
-    another place."""
-    del layer_lights
-    rng = art_.rand("budj bim foreground")
-    u = rng.uniform(0.12, 0.24)
-    top = REST_BOTTOM - 0.004
-    for k in range(14):
-        t = (k - 6.5) / 6.5
-        tip = (u + t * 0.09 + rng.uniform(-0.008, 0.008), top + 0.050 * t * t + rng.uniform(0.0, 0.012))
-        blade = _arch((u + t * 0.010, 1.0), (u + t * 0.030, tip[1] + 0.09), tip, 12)
-        _leaf(pen, blade, 0.0028, 0.25)
-    for k in range(3):
-        x = u + (k - 1) * 0.020 + rng.uniform(-0.006, 0.006)
-        head = top - 0.030 - k * 0.012
-        pen.line([(x, 1.0), (x + 0.004, head)], 0.0020)
-        pen.ellipse(x + 0.004, head - 0.014, 0.0040, 0.016)
-    u2 = 0.70 + rng.uniform(-0.04, 0.04)
-    _grass_blades(pen, rng, u2, 1.0, 1.0 - REST_BOTTOM - 0.006, 18, 0.0014, 0.05)

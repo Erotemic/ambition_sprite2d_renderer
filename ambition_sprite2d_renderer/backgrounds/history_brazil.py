@@ -51,7 +51,7 @@ from .artkit import Art, Pen, mix, polar, scale, smoothstep
 from .history_americas_pacific import _canopy, _fronds, _royal_palm
 from .history_bengal import _banana, _palm
 from .history_east_asia_coast import _bank, _grass_blades, _lumpy_crown, _reflected
-from .history_eras import REST_BOTTOM, _air, _at, _heaps, _plume, _sun, _textbook
+from .history_eras import _air, _at, _heaps, _plume, _sun, _textbook
 from .history_origins import _arch, _land, _leaf
 from .parts import HORIZON, cloud_mask, fog, haze, shafts, solid
 
@@ -410,37 +410,6 @@ def history_marajo(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def marajo_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The tips of palm fronds hang into the top of the view at two places.
-    A heliconia with its chain of bracts stands from below at one place."""
-    del layer_lights
-    rng = art_.rand("marajo foreground")
-    for k in range(2):
-        u0 = 0.08 + (k + rng.uniform(0.2, 0.8)) * 0.42
-        for j in range(2):
-            start = (u0 + (j - 0.5) * 0.05, 0.0)
-            end = (start[0] + (0.08 if j else -0.08) + rng.uniform(-0.02, 0.02), 0.380 - rng.uniform(0.0, 0.01))
-            ctrl = ((start[0] + end[0]) * 0.5 + (0.03 if j else -0.03), 0.20)
-            rib = _arch(start, ctrl, end, 20)
-            pen.line(rib, 0.0026)
-            for i, (x, y) in enumerate(rib[1:], 1):
-                side = 0.030 * (1.0 - i / 20.0 * 0.6)
-                side = max(0.0, min(side, 0.390 - y))
-                pen.line([(x, y), (x + side * 0.25, y + side)], 0.0013)
-                pen.line([(x, y), (x - side * 0.25, y + side)], 0.0013)
-    u = rng.uniform(0.44, 0.56)
-    top = REST_BOTTOM - 0.004
-    pen.line(_arch((u, 1.0), (u + 0.004, top + 0.08), (u + 0.010, top), 10), 0.0022)
-    y = top
-    for i in range(5):
-        side = 1.0 if i % 2 == 0 else -1.0
-        size = 0.012 - i * 0.001
-        pen.poly([(u + 0.010, y), (u + 0.010 + side * size * 1.2, y - size * 0.3), (u + 0.010 + side * size * 1.3, y + size * 0.2), (u + 0.010, y + size * 0.6)])
-        y += size * 0.65
-    for s in (-1.0, 1.0):
-        _leaf(pen, _arch((u, 1.0), (u + s * 0.02, top + 0.06), (u + s * 0.05, top + 0.012), 10), 0.009, 0.7)
-
-
 # ---------------------------------------------------------------------------
 # Palmares: Serra da Barriga, about 1680
 # ---------------------------------------------------------------------------
@@ -693,34 +662,6 @@ def history_palmares(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "palmares warm haze", p["low"], 0.26, p["near"], 0.20)
     a.put(layer, shafts(a, "palmares shafts", 4, -0.18, 0.0, 0.85, 0.05), p["glow"], 0.08)
     return layer
-
-
-def palmares_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The tips of palm fronds hang into the top of the view at two places.
-    A stalk of maize with its long leaves stands from below at one place."""
-    del layer_lights
-    rng = art_.rand("palmares foreground")
-    for k in range(2):
-        u0 = 0.10 + (k + rng.uniform(0.2, 0.8)) * 0.40
-        for j in range(3):
-            start = (u0 + (j - 1) * 0.04, 0.0)
-            end = (start[0] + (j - 1) * 0.07 + rng.uniform(-0.02, 0.02), 0.378 - rng.uniform(0.0, 0.012))
-            ctrl = ((start[0] + end[0]) * 0.5 + (j - 1) * 0.03, 0.18)
-            rib = _arch(start, ctrl, end, 20)
-            pen.line(rib, 0.0024)
-            for i, (x, y) in enumerate(rib[1:], 1):
-                side = 0.034 * (1.0 - i / 20.0 * 0.6)
-                side = max(0.0, min(side, 0.390 - y))
-                pen.line([(x, y), (x + side * 0.30, y + side)], 0.0012)
-                pen.line([(x, y), (x - side * 0.30, y + side)], 0.0012)
-    u = rng.uniform(0.44, 0.56)
-    top = REST_BOTTOM - 0.006
-    pen.line([(u, 1.0), (u + 0.002, top)], 0.0030)
-    for k in range(5):
-        y = top + 0.010 + k * 0.016
-        side = 1.0 if k % 2 else -1.0
-        _leaf(pen, _arch((u, y + 0.010), (u + side * 0.020, y - 0.010), (u + side * 0.050, y + 0.008), 10), 0.0045, 0.5)
-    pen.ellipse(u + 0.004, top + 0.040, 0.0040, 0.012)
 
 
 # ---------------------------------------------------------------------------
@@ -1058,34 +999,3 @@ def history_rio_1888(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "rio sea haze", p["low"], 0.22, p["near"], 0.16)
     a.put(layer, shafts(a, "rio shafts", 4, 0.16, 0.0, 0.85, 0.05), p["glow"], 0.06)
     return layer
-
-
-def rio_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The tips of royal palm fronds hang into the top of the view at two
-    places. A few stems of a flowering bush stand from below at one
-    place."""
-    del layer_lights
-    rng = art_.rand("rio foreground")
-    for k in range(2):
-        u0 = 0.10 + (k + rng.uniform(0.2, 0.8)) * 0.40
-        for j in range(2):
-            start = (u0 + (j - 0.5) * 0.05, 0.0)
-            end = (start[0] + (0.09 if j else -0.09) + rng.uniform(-0.02, 0.02), 0.380 - rng.uniform(0.0, 0.010))
-            ctrl = ((start[0] + end[0]) * 0.5 + (0.03 if j else -0.03), 0.20)
-            rib = _arch(start, ctrl, end, 20)
-            pen.line(rib, 0.0026)
-            for i, (x, y) in enumerate(rib[1:], 1):
-                side = 0.032 * (1.0 - i / 20.0 * 0.6)
-                side = max(0.0, min(side, 0.390 - y))
-                pen.line([(x, y), (x + side * 0.20, y + side)], 0.0013)
-                pen.line([(x, y), (x - side * 0.20, y + side)], 0.0013)
-    u = rng.uniform(0.44, 0.56)
-    for j in range(4):
-        x = u + (j - 1.5) * 0.014
-        top = (x + rng.uniform(-0.006, 0.006), REST_BOTTOM - 0.002 - (j % 2) * 0.006)
-        stem = _arch((x, 1.0), (x, top[1] + 0.10), top, 10)
-        pen.line(stem, 0.0018)
-        for i in (2, 4, 6, 8, 10):
-            sx, sy = stem[i]
-            for s in (-1.0, 1.0):
-                pen.ellipse(sx + s * 0.005, sy + 0.002, 0.0045, 0.0035)

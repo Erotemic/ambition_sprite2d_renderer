@@ -75,7 +75,7 @@ import numpy as np
 
 from .artkit import Art, Pen, mix, polar, scale, smoothstep
 from .history_americas_pacific import _canopy, _pandanus
-from .history_eras import REST_BOTTOM, _air, _at, _heaps, _plume, _sun, _textbook
+from .history_eras import _air, _at, _heaps, _plume, _sun, _textbook
 from .history_origins import _arch, _land, _leaf
 from .history_southeast_asia import _fern, _reflect, _ripple
 from .parts import HORIZON, fog, haze, shafts, solid
@@ -457,45 +457,6 @@ def history_jomon(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def jomon_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Bracken stands from below at two places, and a twig of chestnut with
-    long toothed leaves and two spiny burrs hangs from above at one place."""
-    del layer_lights
-    rng = art_.rand("jomon foreground")
-    for k in range(2):
-        u0 = 0.12 + (k + rng.uniform(0.2, 0.8)) * 0.38
-        for j in range(5):
-            t = j / 4.0 - 0.5
-            ang = -90.0 + t * 80.0
-            length = rng.uniform(0.10, 0.13) * (1.0 - abs(t) * 0.4)
-            base = (u0 + t * 0.01, REST_BOTTOM + 0.10)
-            tip = polar(*base, length, ang)
-            tip = (tip[0] + t * 0.04, max(tip[1] + length * 0.18, REST_BOTTOM - 0.012))
-            rib = _arch(base, polar(*base, length * 0.7, ang), tip, 12)
-            pen.line([(base[0], 1.0)] + rib, 0.0022)
-            for i in range(1, len(rib) - 1):
-                x, y = rib[i]
-                side = 0.012 * (1.0 - i / len(rib))
-                for s in (-1.0, 1.0):
-                    pen.line([(x, y), (x + s * side, max(y - side * 0.3, REST_BOTTOM - 0.010))], 0.0014)
-    u = rng.uniform(0.40, 0.60)
-    twig = _arch((u - 0.06, 0.0), (u - 0.01, 0.22), (u + 0.09, 0.33), 14)
-    pen.line(twig, 0.0028)
-    for i, (x, y) in enumerate(twig[4:], 4):
-        s = 1.0 if i % 2 else -1.0
-        length = rng.uniform(0.040, 0.055)
-        tip = (x + s * length * 0.35, min(0.386, y + length))
-        rib = [(x, y), ((x + tip[0]) * 0.5 + s * 0.004, (y + tip[1]) * 0.5), tip]
-        _leaf(pen, rib, 0.0045, 0.8)
-    for bx, by in (twig[9], twig[13]):
-        cy = min(by + 0.020, 0.372)
-        pen.line([(bx, by), (bx, cy)], 0.0016)
-        pen.ellipse(bx, cy, 0.0075)
-        for j in range(14):
-            end = polar(bx, cy, 0.0120, j * (360.0 / 14.0))
-            pen.line([(bx, cy), (end[0], min(end[1], 0.388))], 0.0010)
-
-
 # ---------------------------------------------------------------------------
 # Taiwan: the east coast in the morning
 # ---------------------------------------------------------------------------
@@ -807,37 +768,6 @@ def history_taiwan(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "taiwan sea air", p["low"], 0.16, scale(p["top"], 0.4), 0.18)
     a.put(layer, shafts(a, "taiwan shafts", 3, 0.16, 0.0, 0.80, 0.04), p["glow"], 0.07)
     return layer
-
-
-def taiwan_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Silvergrass with plumes stands from below at two places, and the
-    long strap leaves of a pandanus hang from above at one place."""
-    del layer_lights
-    rng = art_.rand("taiwan foreground")
-    for k in range(2):
-        u0 = 0.12 + (k + rng.uniform(0.2, 0.8)) * 0.38
-        for _ in range(10):
-            u = u0 + rng.uniform(-0.012, 0.012)
-            top = REST_BOTTOM - rng.uniform(-0.004, 0.010)
-            lean = rng.uniform(-0.04, 0.04)
-            pen.line(_arch((u, 1.0), (u + lean * 0.3, top + 0.10), (u + lean, top), 10), 0.0015)
-        for j in range(2):
-            u = u0 + (j - 0.5) * 0.016
-            top = (u + 0.006, REST_BOTTOM - 0.014)
-            pen.line(_arch((u, 1.0), (u, top[1] + 0.12), top, 10), 0.0014)
-            for i in range(6):
-                end = polar(*top, rng.uniform(0.014, 0.020), -60.0 + i * 10.0)
-                pen.line([top, (end[0], end[1] + 0.008)], 0.0016)
-    u = rng.uniform(0.40, 0.60)
-    stem = _arch((u - 0.03, 0.0), (u, 0.16), (u + 0.02, 0.26), 10)
-    pen.line(stem, 0.0040)
-    cx, cy = stem[-1]
-    for j in range(9):
-        ang = 15.0 + j * 150.0 / 8.0 + rng.uniform(-5.0, 5.0)
-        length = rng.uniform(0.09, 0.13)
-        tip = polar(cx, cy, length, ang)
-        tip = (tip[0], min(0.386, tip[1] + length * 0.25))
-        _leaf(pen, _arch((cx, cy), polar(cx, cy, length * 0.5, ang - 15.0), tip, 8), 0.0042, 0.4)
 
 
 # ---------------------------------------------------------------------------
@@ -1177,39 +1107,6 @@ def history_gyeongju(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "gyeongju autumn air", p["low"], 0.22, scale(p["near"], 0.8), 0.20)
     a.put(layer, shafts(a, "gyeongju shafts", 4, -0.16, 0.0, 0.85, 0.05), p["glow"], 0.09)
     return layer
-
-
-def gyeongju_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Grass stands from below at two places. A spray of pine needles hangs
-    from above at one place, and a twig of maple at another."""
-    del layer_lights
-    rng = art_.rand("gyeongju foreground")
-    for k in range(2):
-        u0 = 0.12 + (k + rng.uniform(0.2, 0.8)) * 0.38
-        for _ in range(11):
-            u = u0 + rng.uniform(-0.012, 0.012)
-            top = REST_BOTTOM - rng.uniform(-0.004, 0.010)
-            lean = rng.uniform(-0.04, 0.04)
-            pen.line(_arch((u, 1.0), (u + lean * 0.3, top + 0.10), (u + lean, top), 10), 0.0015)
-    # The pine: a bough that comes down from above, with tufts of long
-    # needles along it.
-    u = rng.uniform(0.22, 0.34)
-    bough = _arch((u - 0.05, 0.0), (u, 0.20), (u + 0.10, 0.31), 12)
-    pen.line(bough, 0.0032)
-    for x, y in bough[4::2]:
-        for j in range(9):
-            end = polar(x, y, 0.028, 40.0 + j * 12.0 + rng.uniform(-4.0, 4.0))
-            pen.line([(x, y), (end[0], min(end[1], 0.384))], 0.0011)
-    # The maple: a thin twig with five leaves that hang from it.
-    u = rng.uniform(0.66, 0.78)
-    twig = _arch((u + 0.03, 0.0), (u, 0.20), (u - 0.05, 0.30), 10)
-    pen.line(twig, 0.0020)
-    for i in (5, 7, 8, 9, 10):
-        x, y = twig[i]
-        s = 0.016
-        cy = min(y + s * 0.9, 0.384 - s)
-        pen.line([(x, y), (x, cy + s * 0.5)], 0.0010)
-        _maple_leaf(pen, x, cy, s, 180.0 + rng.uniform(-25.0, 25.0))
 
 
 # ---------------------------------------------------------------------------
@@ -1730,32 +1627,6 @@ def history_hangzhou(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def hangzhou_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Willow fronds hang from above at two places, each a twig with long
-    thin strands. Lotus leaves on tall stalks stand from below at one place."""
-    del layer_lights
-    rng = art_.rand("hangzhou foreground")
-    for k in range(2):
-        u0 = 0.14 + (k + rng.uniform(0.2, 0.8)) * 0.36
-        twig = _arch((u0 - 0.04, 0.0), (u0, 0.20), (u0 + 0.05, 0.26), 10)
-        pen.line(twig, 0.0024)
-        for x, y in twig[3:]:
-            for _ in range(2):
-                x0 = x + rng.uniform(-0.006, 0.006)
-                end = min(0.388, y + rng.uniform(0.06, 0.14))
-                drift = rng.uniform(-0.006, 0.006)
-                strand = _arch((x0, y), (x0 + drift * 0.3, (y + end) * 0.5), (x0 + drift, end), 8)
-                pen.line(strand, 0.0010)
-                for sx, sy in strand[2::2]:
-                    _leaf(pen, [(sx, sy), (sx + 0.002, sy + 0.005), (sx + 0.001, sy + 0.010)], 0.0016, 0.6)
-    u = rng.uniform(0.50, 0.62)
-    for j, (du, h, r) in enumerate(((-0.015, 0.012, 0.020), (0.012, 0.004, 0.026), (0.032, 0.016, 0.016))):
-        x = u + du
-        top = (x + rng.uniform(-0.006, 0.006), REST_BOTTOM - h + 0.010)
-        pen.line(_arch((x, 1.0), (x, top[1] + 0.12), top, 10), 0.0022)
-        pen.ellipse(top[0], top[1] + 0.003, r, r * 0.28)
-
-
 # ---------------------------------------------------------------------------
 # Heian-kyo: the garden of a mansion in autumn
 # ---------------------------------------------------------------------------
@@ -2171,36 +2042,6 @@ def history_heian(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def heian_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Pampas grass with plumes stands from below at two places, and a branch
-    of maple with leaves hangs from above at one place."""
-    del layer_lights
-    rng = art_.rand("heian foreground")
-    for k in range(2):
-        u0 = 0.12 + (k + rng.uniform(0.2, 0.8)) * 0.38
-        for _ in range(9):
-            u = u0 + rng.uniform(-0.012, 0.012)
-            top = REST_BOTTOM - rng.uniform(-0.004, 0.008)
-            lean = rng.uniform(-0.04, 0.04)
-            pen.line(_arch((u, 1.0), (u + lean * 0.3, top + 0.10), (u + lean, top), 10), 0.0015)
-        for j in range(3):
-            u = u0 + (j - 1) * 0.012
-            top = (u + 0.008, REST_BOTTOM - 0.014 + j % 2 * 0.004)
-            pen.line(_arch((u, 1.0), (u, top[1] + 0.12), top, 10), 0.0014)
-            for i in range(7):
-                end = polar(*top, rng.uniform(0.014, 0.022), -50.0 + i * 9.0)
-                pen.line(_arch(top, polar(*top, 0.008, -50.0 + i * 9.0), (end[0], end[1] + 0.010), 5), 0.0015)
-    u = rng.uniform(0.40, 0.60)
-    branch = _arch((u - 0.07, 0.0), (u - 0.01, 0.24), (u + 0.08, 0.345), 14)
-    pen.line(branch, 0.0030)
-    for i in range(6, 15):
-        x, y = branch[i]
-        s = rng.uniform(0.012, 0.016)
-        cy = min(y + s * 1.2, 0.384 - s * 0.7)
-        pen.line([(x, y), (x + rng.uniform(-0.004, 0.004), cy + s * 0.5)], 0.0010)
-        _maple_leaf(pen, x, cy, s, 180.0 + rng.uniform(-30.0, 30.0))
-
-
 # ---------------------------------------------------------------------------
 # Hanyang: Gyeongbokgung under Bugaksan in early summer
 # ---------------------------------------------------------------------------
@@ -2574,33 +2415,3 @@ def history_hanyang(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "hanyang summer air", p["low"], 0.18, scale(p["near"], 0.8), 0.18)
     a.put(layer, shafts(a, "hanyang shafts", 4, 0.14, 0.0, 0.85, 0.05), p["glow"], 0.07)
     return layer
-
-
-def hanyang_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Peonies on tall stalks stand from below at two places, each a few
-    round flowers and cut leaves. A bough of pine with tufts of long
-    needles hangs from above at one place."""
-    del layer_lights
-    rng = art_.rand("hanyang foreground")
-    for k in range(2):
-        u0 = 0.12 + (k + rng.uniform(0.2, 0.8)) * 0.38
-        for j in range(3):
-            u = u0 + (j - 1) * 0.016
-            top = (u + rng.uniform(-0.006, 0.006), REST_BOTTOM - 0.004 - (j % 2) * 0.006)
-            pen.line(_arch((u, 1.0), (u, top[1] + 0.10), top, 10), 0.0018)
-            r = 0.008 + (j % 2) * 0.002
-            for i in range(5):
-                pu, pv = polar(top[0], top[1], r * 0.55, -90.0 + (i - 2) * 34.0)
-                pen.ellipse(pu, pv, r * 0.50, r * 0.40)
-            pen.ellipse(top[0], top[1] + r * 0.2, r * 0.70, r * 0.45)
-            lv = top[1] + 0.030
-            for s in (-1.0, 1.0):
-                tip = (u + s * 0.018, lv - 0.004)
-                _leaf(pen, [(u, lv + 0.004), (u + s * 0.010, lv - 0.006), tip], 0.0040, 0.6)
-    u = rng.uniform(0.40, 0.60)
-    bough = _arch((u - 0.05, 0.0), (u, 0.22), (u + 0.10, 0.345), 12)
-    pen.line(bough, 0.0032)
-    for x, y in bough[4::2]:
-        for j in range(9):
-            end = polar(x, y, 0.028, 40.0 + j * 12.0 + rng.uniform(-4.0, 4.0))
-            pen.line([(x, y), (end[0], min(end[1], 0.384))], 0.0011)

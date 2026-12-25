@@ -44,7 +44,7 @@ import math
 import numpy as np
 
 from .artkit import Art, Pen, mix, polar, scale, smoothstep
-from .history_eras import REST_BOTTOM, _air, _at, _heaps, _plume, _reeds, _sun, _textbook
+from .history_eras import _air, _at, _heaps, _plume, _reeds, _sun, _textbook
 from .history_origins import _arch, _banana, _land, _leaf
 from .parts import HORIZON, cloud_mask, fog, haze, shafts, solid, stars, vignette
 
@@ -468,23 +468,6 @@ def history_olmec(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def olmec_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Cattails of the swamp that stand from below at a few places."""
-    del layer_lights
-    rng = art_.rand("olmec foreground")
-    for k in range(3):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 3.0
-        for _ in range(7):
-            u = u0 + rng.uniform(-0.025, 0.025)
-            top = REST_BOTTOM - rng.uniform(-0.01, 0.012)
-            lean = rng.uniform(-0.01, 0.01)
-            pen.line([(u, 1.0), (u + lean, top)], 0.0018)
-            if rng.random() < 0.6:
-                pen.ellipse(u + lean, top + 0.022, 0.0032, 0.014)
-            else:
-                pen.line(_arch((u, 0.9), (u + lean, top), (u + rng.choice([-1.0, 1.0]) * 0.03, top + 0.04), 8), 0.0016)
-
-
 # ---------------------------------------------------------------------------
 # 2. The Maya city: temples over the rainforest in the morning mist
 # ---------------------------------------------------------------------------
@@ -663,27 +646,6 @@ def history_maya(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def maya_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Lianas that sag across the top of the view at two places, with leaves
-    in the shape of a heart that hang from them."""
-    del layer_lights
-    rng = art_.rand("maya foreground")
-    for k in range(2):
-        u0 = k * 0.5 + rng.uniform(0.04, 0.16)
-        u1 = u0 + rng.uniform(0.22, 0.30)
-        sag = rng.uniform(0.030, 0.040)
-        pen.curve((u0, 0.33), (u1, 0.335), sag, 0.0026)
-        for j in range(7):
-            t = (j + 0.5) / 7.0
-            x = u0 + (u1 - u0) * t
-            y = 0.33 + 0.005 * t + sag * 4.0 * t * (1.0 - t)
-            drop = rng.uniform(0.004, 0.012)
-            if y + drop > 0.392:
-                drop = max(0.0, 0.392 - y - 0.006)
-            pen.line([(x, y), (x, y + drop)], 0.0012)
-            pen.ellipse(x, y + drop + 0.004, 0.0040, 0.0050)
-
-
 # ---------------------------------------------------------------------------
 # 3. The Taino islands: a bright noon on the Caribbean
 # ---------------------------------------------------------------------------
@@ -801,28 +763,6 @@ def history_caribbean(layer_key: str, art_: Art) -> np.ndarray:
         haze(a, layer, p["far"], 0.08, 0.73)
         return layer
     return _air(a, p, "taino salt air", p["low"], 0.18, p["near"], 0.18)
-
-
-def caribbean_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The tips of palm fronds that hang into the top of the view at two
-    places, each with its leaflets."""
-    del layer_lights
-    rng = art_.rand("taino foreground")
-    for k in range(2):
-        u0 = (k + rng.uniform(0.15, 0.85)) / 2.0
-        for j in range(2):
-            start = (u0 + (j - 0.5) * 0.05, 0.0)
-            end = (start[0] + (0.08 if j else -0.08) + rng.uniform(-0.02, 0.02), 0.388 - rng.uniform(0.0, 0.01))
-            ctrl = ((start[0] + end[0]) * 0.5 + (0.04 if j else -0.04), 0.20)
-            rib = _arch(start, ctrl, end, 20)
-            pen.line(rib, 0.0026)
-            for i, (x, y) in enumerate(rib[1:], 1):
-                t = i / 20.0
-                side = 0.026 * (1.0 - t * 0.5)
-                if y + side * 0.9 > 0.392:
-                    side = max(0.0, (0.392 - y) / 0.9)
-                pen.line([(x, y), (x + side * 0.45, y + side * 0.9)], 0.0015)
-                pen.line([(x, y), (x - side * 0.45, y + side * 0.9)], 0.0015)
 
 
 # ---------------------------------------------------------------------------
@@ -987,22 +927,6 @@ def history_lapita(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def lapita_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Tufts of the long leaves of a pandanus that stand from below at a few
-    places, each leaf bent over at its end."""
-    del layer_lights
-    rng = art_.rand("lapita foreground")
-    for k in range(3):
-        u = (k + rng.uniform(0.2, 0.8)) / 3.0
-        for j in range(9):
-            ang = -90.0 + (j - 4) * 14.0 + rng.uniform(-4.0, 4.0)
-            length = rng.uniform(0.10, 0.14)
-            tip = polar(u, REST_BOTTOM + 0.10, length, ang)
-            tip = (tip[0], max(tip[1], REST_BOTTOM - 0.012))
-            ctrl = polar(u, REST_BOTTOM + 0.10, length * 0.7, ang + (8.0 if ang > -90.0 else -8.0))
-            _leaf(pen, [(u, 1.0)] + _arch((u, REST_BOTTOM + 0.10), ctrl, tip, 8), 0.0030, 0.3)
-
-
 # ---------------------------------------------------------------------------
 # 5. The wayfinders: dusk on the open Pacific
 # ---------------------------------------------------------------------------
@@ -1098,20 +1022,6 @@ def history_open_ocean(layer_key: str, art_: Art) -> np.ndarray:
         return layer
     layer = _air(a, p, "ocean spray", mix(p["foam"], p["mid"], 0.5), 0.22, p["near"], 0.26)
     return layer
-
-
-def open_ocean_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Crests of waves that rise from below at a few places, each with a long
-    back and a lip that curls over at its front."""
-    del layer_lights
-    rng = art_.rand("ocean foreground")
-    for k in range(3):
-        u = (k + rng.uniform(0.2, 0.8)) / 3.0
-        w = rng.uniform(0.09, 0.12)
-        top = REST_BOTTOM - rng.uniform(0.004, 0.010)
-        back = [(u - w + 2.0 * w * 0.7 * t, top + 0.08 * (1.0 - math.sin(t * math.pi * 0.5)) ** 1.4) for t in np.linspace(0.0, 1.0, 10)]
-        lip = [(u + w * 0.46, top + 0.004), (u + w * 0.54, top + 0.012), (u + w * 0.50, top + 0.022), (u + w * 0.56, top + 0.05), (u + w * 0.70, top + 0.09)]
-        pen.poly([(u - w, 1.0)] + back + lip + [(u + w * 0.70, 1.0)])
 
 
 # ---------------------------------------------------------------------------
@@ -1274,17 +1184,3 @@ def history_rapa_nui(layer_key: str, art_: Art) -> np.ndarray:
         haze(a, layer, p["far"], 0.08, 0.73)
         return layer
     return _air(a, p, "rapa wind", p["low"], 0.16, p["near"], 0.20)
-
-
-def rapa_nui_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Blades of grass that stand from below and lean hard in the wind."""
-    del layer_lights
-    rng = art_.rand("rapa foreground")
-    for k in range(4):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 4.0
-        for _ in range(9):
-            u = u0 + rng.uniform(-0.025, 0.025)
-            top = REST_BOTTOM - rng.uniform(-0.004, 0.012)
-            bend = rng.uniform(0.02, 0.04)
-            pen.line(_arch((u, 1.0), (u + bend * 0.2, top + 0.05), (u + bend, top), 8), 0.0018)
-

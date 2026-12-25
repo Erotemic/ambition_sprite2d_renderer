@@ -143,14 +143,3 @@ def springtime(layer_key: str, art: Art) -> np.ndarray:
     art.put(layer, fog(art, "rose fog", .72, .10), p["blossom"], .14)
     vignette(art, layer, (70, 90, 120), .16)
     return layer
-
-
-def springtime_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A clipped hedge at the foot, and one branch, wired."""
-    for k in range(22):
-        pen.ellipse(k / 21, .995, .035, .03)
-    pen.curve((0, .04), (.20, .075), .02, .006)
-    rng = art.rand("near bloom")
-    for _ in range(26):
-        t = rng.random()
-        pen.ellipse(.2 * t, .05 + .03 * t + rng.uniform(-.015, .025), rng.uniform(.006, .013))

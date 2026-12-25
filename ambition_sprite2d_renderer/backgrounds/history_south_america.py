@@ -40,7 +40,7 @@ from __future__ import annotations
 import numpy as np
 
 from .artkit import Art, Pen, mix, scale, smoothstep
-from .history_eras import REST_BOTTOM, _air, _at, _heaps, _plume, _sun, _textbook
+from .history_eras import _air, _at, _heaps, _plume, _sun, _textbook
 from .history_origins import _arch, _land
 from .parts import HORIZON, fog, haze, shafts, solid
 
@@ -297,22 +297,6 @@ def history_andes(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "andes cold air", p["low"], 0.16, scale(p["top"], 0.4), 0.20)
     a.put(layer, shafts(a, "andes shafts", 3, 0.16, 0.0, 0.80, 0.04), p["glow"], 0.06)
     return layer
-
-
-def andes_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Tussocks of ichu grass that stand from below at two places: thin
-    stiff blades that fan out."""
-    del layer_lights
-    rng = art_.rand("andes foreground")
-    for k in range(2):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 2.0
-        for j in range(22):
-            t = j / 21.0 - 0.5
-            u = u0 + t * 0.02
-            reach = rng.uniform(0.8, 1.0) * (1.0 - abs(t) * 0.6)
-            top = REST_BOTTOM - rng.uniform(-0.004, 0.010) + (1.0 - reach) * 0.08
-            lean = t * 0.16 + rng.uniform(-0.01, 0.01)
-            pen.line(_arch((u, 1.0), (u + lean * 0.3, top + 0.12), (u + lean, top), 12), 0.0014)
 
 
 # ---------------------------------------------------------------------------
@@ -589,34 +573,3 @@ def history_supe(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "supe dusty haze", p["low"], 0.26, p["near"], 0.20)
     a.put(layer, shafts(a, "supe shafts", 3, -0.14, 0.0, 0.85, 0.06), p["glow"], 0.06)
     return layer
-
-
-def supe_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """A branch of a huarango that hangs into the top of the view at one
-    place, with clumps of small leaves, and dry twigs of scrub that stand
-    from below at another place."""
-    del layer_lights
-    rng = art_.rand("supe foreground")
-    u0 = rng.uniform(0.10, 0.30)
-    branch = _arch((u0 - 0.06, 0.0), (u0 + 0.02, 0.20), (u0 + 0.16, 0.33), 16)
-    pen.line(branch, 0.0040)
-    # Twigs along the branch, each with a feathery leaf: a stalk with small
-    # leaflets in pairs.
-    for i, (x, y) in enumerate(branch[2:], 2):
-        side = 1.0 if i % 2 else -1.0
-        tip = (x + side * 0.035, min(0.384, y + 0.040))
-        pen.line([(x, y), tip], 0.0014)
-        for j in range(1, 7):
-            t = j / 7.0
-            cx, cy = x + (tip[0] - x) * t, y + (tip[1] - y) * t
-            for flip in (-1.0, 1.0):
-                pen.line([(cx, cy), (cx + 0.006 * flip, min(0.388, cy + 0.006))], 0.0010)
-    u1 = rng.uniform(0.65, 0.85)
-    for _ in range(10):
-        u = u1 + rng.uniform(-0.015, 0.015)
-        top = REST_BOTTOM - rng.uniform(-0.004, 0.012)
-        lean = rng.uniform(-0.06, 0.06)
-        twig = _arch((u, 1.0), (u + lean * 0.3, top + 0.08), (u + lean, top), 8)
-        pen.line(twig, 0.0018)
-        x, y = twig[-1]
-        pen.line([(x, y + 0.02), (x + lean * 0.4 + 0.01, y + 0.008)], 0.0012)

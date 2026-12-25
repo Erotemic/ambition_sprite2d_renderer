@@ -71,7 +71,7 @@ import numpy as np
 from .artkit import Art, Pen, mix, polar, scale, smoothstep
 from .history_americas_pacific import _coconut_palm, _frigatebird, _mangrove, _pandanus
 from .history_east_asia_coast import _bank, _grass_blades, _reflected
-from .history_eras import REST_BOTTOM, _air, _heaps, _sun, _textbook
+from .history_eras import _air, _heaps, _sun, _textbook
 from .history_origins import _arch, _land, _leaf
 from .history_southeast_asia import _canoe_ashore
 from .parts import HORIZON, cloud_mask, fog, haze, shafts, solid
@@ -182,22 +182,6 @@ def _hanging_bat(pen: Pen, u: float, v: float, s: float) -> None:
     pen.line([(u, v), (u, v + s * 0.20)], s * 0.08)
     pen.ellipse(u, v + s * 0.55, s * 0.20, s * 0.40)
     pen.ellipse(u, v + s * 0.98, s * 0.11, s * 0.10)
-
-
-def _frond_from_above(pen: Pen, rng, u0: float, count: int, low: float) -> None:
-    """The fronds of a coconut palm that hang into the top of the view, seen
-    from under the crown: each a long arched rib with narrow leaflets that
-    hang down from it. Nothing comes lower than `low`."""
-    for j in range(count):
-        start = (u0 + (j - (count - 1) * 0.5) * 0.03, 0.0)
-        end = (start[0] + (j - (count - 1) * 0.5) * 0.10 + rng.uniform(-0.02, 0.02), low - 0.050 - rng.uniform(0.0, 0.030))
-        rib = _arch(start, ((start[0] + end[0]) * 0.5 + (j - (count - 1) * 0.5) * 0.04, 0.10), end, 22)
-        pen.line(rib, 0.0034)
-        for i, (x, y) in enumerate(rib[1:], 1):
-            side = 0.050 * (1.0 - i / 22.0 * 0.55)
-            side = max(0.0, min(side, low - y))
-            pen.line([(x, y), (x + side * 0.22, y + side)], 0.0018)
-            pen.line([(x, y), (x - side * 0.22, y + side)], 0.0018)
 
 
 def _near_paint(a: Art, layer: np.ndarray, bank_mask: np.ndarray, earth: np.ndarray, glow, strength: float) -> None:
@@ -469,24 +453,6 @@ def history_marianas(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def marianas_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Big lobed leaves of a breadfruit hang into the top of the view at one
-    place from a branch, and the fronds of a coconut palm hang at another."""
-    del layer_lights
-    rng = art_.rand("marianas foreground")
-    u0 = rng.uniform(0.08, 0.22)
-    branch = _arch((u0 - 0.08, 0.0), (u0 + 0.06, 0.10), (u0 + 0.20, 0.17), 12)
-    for i in range(len(branch) - 1):
-        pen.line([branch[i], branch[i + 1]], 0.010 * (1.0 - 0.5 * i / 12.0))
-    for i in range(3, 13, 2):
-        x, y = branch[i]
-        ang = rng.uniform(60.0, 120.0)
-        length = rng.uniform(0.12, 0.16)
-        length = min(length, (REST_TOP - 0.004 - y) / max(math.sin(math.radians(ang)), 0.3))
-        _lobed_leaf(pen, (x, y), ang, length)
-    _frond_from_above(pen, rng, rng.uniform(0.64, 0.80), 4, REST_TOP + 0.004)
-
-
 # ---------------------------------------------------------------------------
 # The Marshalls: an atoll, about 1500-1900
 # ---------------------------------------------------------------------------
@@ -682,24 +648,6 @@ def history_marshalls(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "marshalls sea haze", p["low"], 0.18, scale(p["near"], 0.9), 0.10)
     a.put(layer, shafts(a, "marshalls shafts", 4, -0.08, 0.0, 0.85, 0.05), p["glow"], 0.06)
     return layer
-
-
-def marshalls_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The long leaves of a pandanus hang into the top of the view at one
-    place, like straps that bend down from a tuft; the fronds of a coconut
-    palm hang at another place."""
-    del layer_lights
-    rng = art_.rand("marshalls foreground")
-    u0 = rng.uniform(0.10, 0.24)
-    stem = (u0, 0.06)
-    pen.line([(u0 - 0.05, 0.0), stem], 0.012)
-    for k in range(13):
-        ang = 10.0 + k * 12.5 + rng.uniform(-4.0, 4.0)
-        length = rng.uniform(0.18, 0.26)
-        tip = polar(*stem, length, ang)
-        tip = (tip[0], min(REST_TOP - 0.004, tip[1] + length * 0.25))
-        _leaf(pen, _arch(stem, polar(*stem, length * 0.55, ang - 25.0), tip, 12), 0.0050, 0.35)
-    _frond_from_above(pen, rng, rng.uniform(0.62, 0.78), 4, REST_TOP + 0.004)
 
 
 # ---------------------------------------------------------------------------
@@ -927,40 +875,6 @@ def history_nan_madol(layer_key: str, art_: Art) -> np.ndarray:
         return layer
     layer = _air(a, p, "nan madol dusk mist", p["mist"], 0.34, scale(p["near"], 0.8), 0.20)
     return layer
-
-
-def nan_madol_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """A branch of a mangrove hangs into the top of the view at one place,
-    with its thick oval leaves in pairs; the fronds of a tree fern stand
-    from below at another place."""
-    del layer_lights
-    rng = art_.rand("nan madol foreground")
-    u0 = rng.uniform(0.60, 0.76)
-    branch = _arch((u0 + 0.30, 0.0), (u0 + 0.12, 0.12), (u0 - 0.06, 0.20), 14)
-    for i in range(len(branch) - 1):
-        pen.line([branch[i], branch[i + 1]], 0.008 * (1.0 - 0.5 * i / 14.0))
-    for i in range(2, 15, 2):
-        x, y = branch[i]
-        for side in (-1.0, 1.0):
-            ang = 90.0 + side * rng.uniform(30.0, 60.0)
-            length = rng.uniform(0.040, 0.055)
-            tip = polar(x, y, length, ang)
-            tip = (tip[0], min(REST_TOP - 0.004, tip[1]))
-            _leaf(pen, [(x, y), ((x + tip[0]) * 0.5, (y + tip[1]) * 0.5), tip], 0.010, 0.8)
-    u = rng.uniform(0.16, 0.28)
-    top = REST_BOTTOM + 0.006
-    for k in range(5):
-        ang = -90.0 + (k - 2) * 26.0 + rng.uniform(-5.0, 5.0)
-        length = rng.uniform(0.16, 0.20)
-        tip = polar(u, 1.0, length, ang)
-        tip = (tip[0] + (k - 2) * 0.02, max(top + abs(k - 2) * 0.012, tip[1] - 0.20))
-        rib = _arch((u, 1.0), (u + (k - 2) * 0.01, tip[1] + 0.06), tip, 14)
-        pen.line(rib, 0.0024)
-        for i in range(1, len(rib) - 1):
-            x, y = rib[i]
-            size = 0.020 * (1.0 - i / len(rib) * 0.7)
-            for side in (-1.0, 1.0):
-                pen.line([(x, y), (x + side * size, y + size * 0.25)], 0.0020)
 
 
 # ---------------------------------------------------------------------------
@@ -1214,22 +1128,6 @@ def history_yap(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "yap warm haze", p["low"], 0.22, scale(p["near"], 0.85), 0.14)
     a.put(layer, shafts(a, "yap shafts", 4, 0.12, 0.0, 0.85, 0.05), p["glow"], 0.08)
     return layer
-
-
-def yap_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The fronds of a betel palm hang into the top of the view at one place;
-    the broad leaves of a croton stand from below at another place."""
-    del layer_lights
-    rng = art_.rand("yap foreground")
-    _frond_from_above(pen, rng, rng.uniform(0.14, 0.28), 3, REST_TOP + 0.004)
-    u = rng.uniform(0.66, 0.78)
-    for k in range(11):
-        base = (u + rng.uniform(-0.02, 0.02), 1.0)
-        ang = -90.0 + (k - 5) * 13.0 + rng.uniform(-5.0, 5.0)
-        length = rng.uniform(0.18, 0.30)
-        tip = polar(*base, length, ang)
-        tip = (tip[0], max(REST_BOTTOM + 0.006 + abs(k - 5) * 0.008, tip[1]))
-        _leaf(pen, _arch(base, polar(*base, length * 0.5, ang + rng.uniform(-6.0, 6.0)), tip, 10), 0.012, 0.55)
 
 
 # ---------------------------------------------------------------------------
@@ -1504,27 +1402,6 @@ def history_nauru(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def nauru_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Dry scrub stands from below at one place, thin twigs with small
-    leaves; the fronds of a coconut palm hang into the top of the view at
-    another place."""
-    del layer_lights
-    rng = art_.rand("nauru foreground")
-    u = rng.uniform(0.16, 0.30)
-    top = REST_BOTTOM + 0.004
-    for k in range(9):
-        base = (u + rng.uniform(-0.01, 0.01), 1.0)
-        ang = -90.0 + (k - 4) * 14.0 + rng.uniform(-6.0, 6.0)
-        length = rng.uniform(0.20, 0.32)
-        tip = polar(*base, length, ang)
-        tip = (tip[0], max(top + abs(k - 4) * 0.010, tip[1]))
-        twig = _arch(base, polar(*base, length * 0.5, ang + rng.uniform(-10.0, 10.0)), tip, 8)
-        pen.line(twig, 0.0022)
-        for x, y in twig[3::2]:
-            pen.ellipse(x + rng.uniform(-0.006, 0.006), y, 0.0050, 0.0030)
-    _frond_from_above(pen, rng, rng.uniform(0.66, 0.80), 3, REST_TOP + 0.004)
-
-
 # ---------------------------------------------------------------------------
 # Bikini: the atoll in 1946, sober
 # ---------------------------------------------------------------------------
@@ -1724,13 +1601,3 @@ def history_bikini(layer_key: str, art_: Art) -> np.ndarray:
         return layer
     layer = _air(a, p, "bikini still haze", p["low"], 0.24, scale(p["near"], 0.85), 0.12)
     return layer
-
-
-def bikini_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The fronds of coconut palms hang into the top of the view at two
-    places, still, in muted grey-green."""
-    del layer_lights
-    rng = art_.rand("bikini foreground")
-    for k in range(2):
-        _frond_from_above(pen, rng, 0.10 + (k + rng.uniform(0.2, 0.8)) * 0.40, 4, REST_TOP + 0.004)
-

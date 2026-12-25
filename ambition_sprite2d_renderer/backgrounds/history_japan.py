@@ -46,7 +46,7 @@ import numpy as np
 
 from .artkit import Art, Pen, mix, scale, smoothstep
 from .history_east_asia_coast import _bank, _grass_blades, _lumpy_crown, _red_pine, _reflected
-from .history_eras import REST_BOTTOM, _air, _gas_lamp, _heaps, _plume, _sun, _textbook, _train
+from .history_eras import _air, _gas_lamp, _heaps, _plume, _sun, _textbook, _train
 from .history_origins import _arch, _rain
 from .parts import HORIZON, cloud_mask, fog, haze, shafts, solid
 
@@ -405,57 +405,6 @@ def history_kamakura(layer_key: str, art_: Art) -> np.ndarray:
     a.tint(layer, smoothstep(0.55, 1.0, a.u) * smoothstep(0.6, 0.0, a.v), p["storm_dark"], 0.12)
     a.put(layer, shafts(a, "kamakura shafts", 3, 0.16, 0.0, 0.85, 0.05) * smoothstep(0.55, 0.20, a.u), p["glow"], 0.08)
     return layer
-
-
-def _needle_tuft(pen: Pen, rng, x: float, y: float, reach: float, end_v: float) -> None:
-    """A tuft of long pine needles that fans out from the tip of a twig, the
-    longest at the middle of the fan. No needle goes lower than `end_v`."""
-    for k in range(19):
-        a = math.radians(-190.0 + k * 11.1 + rng.uniform(-4.0, 4.0))
-        r = reach * (0.55 + 0.45 * math.sin(math.pi * k / 18.0)) * rng.uniform(0.85, 1.1)
-        tip = (x + math.cos(a) * r, min(end_v, y - math.sin(a) * r * 0.80))
-        pen.line([(x, y), tip], 0.0014)
-
-
-def _pine_bough(pen: Pen, rng, start: tuple[float, float], end: tuple[float, float], bend: float, end_v: float) -> None:
-    """A bough of black pine that hangs into the view: a crooked branch with
-    short twigs, and on the end of each twig a dense tuft of long needles.
-    No needle goes lower than `end_v`."""
-    ctrl = ((start[0] + end[0]) * 0.5 + bend, (start[1] + end[1]) * 0.5 - 0.05)
-    rib = _arch(start, ctrl, end, 16)
-    for i in range(len(rib) - 1):
-        pen.line([rib[i], rib[i + 1]], 0.0048 - 0.0026 * i / 16.0)
-    side = 1.0
-    for i in range(5, 17, 2):
-        x, y = rib[i]
-        side = -side
-        twig = (x + side * rng.uniform(0.020, 0.034), min(end_v - 0.030, y + rng.uniform(0.004, 0.018)))
-        pen.line([(x, y), twig], 0.0020)
-        _needle_tuft(pen, rng, twig[0], twig[1], 0.036, end_v)
-    _needle_tuft(pen, rng, end[0], end[1], 0.044, end_v)
-
-
-def kamakura_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Boughs of black pine hang into the top of the view at two places.
-    A tuft of beach grass and a pine seedling stand from below at one
-    place."""
-    del layer_lights
-    rng = art_.rand("kamakura foreground")
-    for k in range(2):
-        u0 = 0.08 + (k + rng.uniform(0.2, 0.8)) * 0.42
-        side = -1.0 if k % 2 == 0 else 1.0
-        _pine_bough(pen, rng, (u0, 0.0), (u0 + side * 0.11, 0.340), side * 0.06, 0.384)
-    u = rng.uniform(0.44, 0.56)
-    top = REST_BOTTOM - 0.004
-    _grass_blades(pen, rng, u, 1.0, 1.0 - top, 20, 0.0016, 0.045)
-    # The seedling: a short stem with two whorls of needles that stand up.
-    x = u + 0.040
-    tip = (x + 0.003, top + 0.026)
-    pen.line([(x, 1.0), tip], 0.0028)
-    for y, reach in ((tip[1], 0.020), (tip[1] + 0.020, 0.026)):
-        for k in range(13):
-            a = math.radians(20.0 + k * 11.7)
-            pen.line([(x + 0.002, y), (x + 0.002 + math.cos(a) * reach, y - math.sin(a) * reach * 0.8)], 0.0014)
 
 
 # ---------------------------------------------------------------------------
@@ -861,26 +810,3 @@ def history_meiji(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "meiji morning haze", p["low"], 0.22, p["near"], 0.16)
     a.put(layer, shafts(a, "meiji shafts", 4, 0.16, 0.0, 0.85, 0.05), p["glow"], 0.06)
     return layer
-
-
-def meiji_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Strands of a willow hang into the top of the view at two places. A
-    few blades of grass stand from below at one place."""
-    del layer_lights
-    rng = art_.rand("meiji foreground")
-    for k in range(2):
-        u0 = 0.10 + (k + rng.uniform(0.2, 0.8)) * 0.40
-        pen.line(_arch((u0 - 0.05, 0.0), (u0, 0.03), (u0 + 0.05, 0.02), 10), 0.0028)
-        for j in range(11):
-            x = u0 - 0.050 + j * 0.010 + rng.uniform(-0.003, 0.003)
-            length = rng.uniform(0.22, 0.36)
-            sway = rng.uniform(0.006, 0.016) * (1.0 if j % 2 else -1.0)
-            strand = [(x + sway * t * t + 0.003 * math.sin(t * 5.0 + j), 0.02 + t * length) for t in np.linspace(0.0, 1.0, 16)]
-            pen.line(strand, 0.0013)
-            for i, (sx, sy) in enumerate(strand[2:], 2):
-                if sy > 0.380:
-                    break
-                side = 1.0 if i % 2 else -1.0
-                pen.poly([(sx, sy - 0.006), (sx + side * 0.0034, sy + 0.002), (sx, sy + 0.008)])
-    u = rng.uniform(0.44, 0.56)
-    _grass_blades(pen, rng, u, 1.0, 1.0 - (REST_BOTTOM - 0.002), 16, 0.0016, 0.040)

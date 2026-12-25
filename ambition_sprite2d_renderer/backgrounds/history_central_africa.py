@@ -62,7 +62,7 @@ from .history_americas_pacific import _canopy
 from .history_atlantic import _oil_palm
 from .history_brazil import _stakes, _thatch_house
 from .history_east_asia_coast import _bank, _grass_blades, _lumpy_crown, _reflected
-from .history_eras import REST_BOTTOM, _air, _at, _heaps, _papyrus, _plume, _reeds, _sun, _textbook
+from .history_eras import _air, _at, _heaps, _papyrus, _plume, _reeds, _sun, _textbook
 from .history_origins import _acacia, _arch, _hippo, _land, _leaf
 from .history_southeast_asia import _hanging_vine
 from .parts import HORIZON, cloud_mask, fog, haze, shafts, solid
@@ -405,38 +405,6 @@ def history_ishango(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def _papyrus_head(pen: Pen, rng, head: tuple[float, float], r: float, low: float) -> None:
-    """The head of a papyrus stem seen from below and near: a burst of
-    fine threads that spread out and droop. No thread goes higher than
-    `low` (a `v`), so the head stays out of the middle of the view."""
-    for k in range(17):
-        angle = -170.0 + k * 10.0 + rng.uniform(-3.0, 3.0)
-        end = polar(head[0], head[1], r * rng.uniform(0.8, 1.1), angle)
-        end = (end[0], max(low, end[1] + r * 0.30 * abs(math.cos(math.radians(angle)))))
-        pen.line([head, ((head[0] + end[0]) * 0.5, min(head[1], end[1]) - r * 0.10), end], 0.0016)
-
-
-def ishango_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Stems of papyrus stand from below at two places, each with its head
-    of fine threads at the bottom of the view. A few reeds stand from
-    below beside one of them."""
-    del layer_lights
-    rng = art_.rand("ishango foreground")
-    top = REST_BOTTOM - 0.002
-    for k in range(2):
-        u0 = 0.16 + (k + rng.uniform(0.2, 0.8)) * 0.34
-        for j in range(3):
-            x = u0 + (j - 1) * 0.020 + rng.uniform(-0.004, 0.004)
-            head = (x + (j - 1) * 0.010, top + 0.018 + j % 2 * 0.012)
-            pen.line(_arch((x, 1.0), (x, head[1] + 0.06), head, 8), 0.0026)
-            _papyrus_head(pen, rng, head, 0.034, top)
-    u = rng.uniform(0.44, 0.56)
-    for _ in range(7):
-        x = u + rng.uniform(-0.016, 0.016)
-        tip = (x + rng.uniform(-0.008, 0.008), top + rng.uniform(0.000, 0.016))
-        pen.line(_arch((x, 1.0), (x, tip[1] + 0.05), tip, 8), 0.0016)
-
-
 # ---------------------------------------------------------------------------
 # Mbanza Kongo: the capital of the kingdom of Kongo, about 1520
 # ---------------------------------------------------------------------------
@@ -730,32 +698,6 @@ def history_mbanza_kongo(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def mbanza_kongo_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The tips of oil-palm fronds hang into the top of the view at two
-    places. A clump of grass stands from below at one place."""
-    del layer_lights
-    rng = art_.rand("kongo foreground")
-    for k in range(2):
-        u0 = 0.08 + (k + rng.uniform(0.2, 0.8)) * 0.42
-        for j in range(3):
-            start = (u0 + (j - 1) * 0.045, 0.0)
-            end = (start[0] + (j - 1) * 0.08 + rng.uniform(-0.02, 0.02), 0.380 - rng.uniform(0.0, 0.012))
-            ctrl = ((start[0] + end[0]) * 0.5 + (j - 1) * 0.03, 0.20)
-            rib = _arch(start, ctrl, end, 20)
-            pen.line(rib, 0.0026)
-            for i, (x, y) in enumerate(rib[1:], 1):
-                side = 0.036 * (1.0 - i / 20.0 * 0.6)
-                side = max(0.0, min(side, 0.390 - y))
-                pen.line([(x, y), (x + side * 0.30, y + side)], 0.0013)
-                pen.line([(x, y), (x - side * 0.30, y + side)], 0.0013)
-    u0 = rng.uniform(0.40, 0.60)
-    for _ in range(9):
-        u = u0 + rng.uniform(-0.02, 0.02)
-        top = REST_BOTTOM - rng.uniform(-0.004, 0.012)
-        bend = rng.uniform(-0.02, 0.02)
-        pen.line(_arch((u, 1.0), (u + bend * 0.2, top + 0.05), (u + bend, top), 8), 0.0018)
-
-
 # ---------------------------------------------------------------------------
 # Matamba: the Kwanza valley, about 1630
 # ---------------------------------------------------------------------------
@@ -984,32 +926,6 @@ def history_matamba(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "matamba dry haze", p["low"], 0.36, p["near"], 0.18)
     a.put(layer, shafts(a, "matamba shafts", 4, 0.10, 0.0, 0.85, 0.06), p["glow"], 0.08)
     return layer
-
-
-def matamba_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """A bare crooked branch of a baobab reaches into the top of the view
-    at one place, with a few small twigs and a hanging fruit. Tufts of dry
-    grass stand from below at one place."""
-    del layer_lights
-    rng = art_.rand("matamba foreground")
-    u0 = rng.uniform(0.10, 0.30)
-    for k, (start, end, w) in enumerate((((u0 - 0.04, 0.0), (u0 + 0.30, 0.300), 0.012), ((u0 + 0.12, 0.110), (u0 + 0.10, 0.330), 0.006), ((u0 + 0.22, 0.220), (u0 + 0.36, 0.250), 0.005))):
-        ctrl = ((start[0] + end[0]) * 0.5 + 0.02, (start[1] + end[1]) * 0.5 - 0.06 * (k == 0))
-        rib = _arch(start, ctrl, end, 14)
-        for i in range(len(rib) - 1):
-            pen.line([rib[i], rib[i + 1]], w * (1.0 - 0.6 * i / 14.0))
-        for i in range(4, 14, 3):
-            x, y = rib[i]
-            side = 1.0 if i % 2 else -1.0
-            tip = (x + side * rng.uniform(0.010, 0.022), min(0.380, y + rng.uniform(0.010, 0.030)))
-            pen.line([(x, y), tip], 0.0018)
-    # A baobab fruit on a long stalk.
-    x, y = _arch((u0 - 0.04, 0.0), (u0 + 0.15, 0.09), (u0 + 0.30, 0.300), 14)[9]
-    pen.line([(x, y), (x + 0.004, y + 0.040)], 0.0012)
-    pen.ellipse(x + 0.004, y + 0.052, 0.006, 0.013)
-    u = rng.uniform(0.62, 0.74)
-    _grass_blades(pen, rng, u, 1.0, 1.0 - REST_BOTTOM + 0.004, 22, 0.0016, 0.05)
-    _grass_blades(pen, rng, u + 0.05, 1.0, 1.0 - REST_BOTTOM - 0.012, 14, 0.0014, 0.04)
 
 
 # ---------------------------------------------------------------------------
@@ -1327,30 +1243,3 @@ def history_congo_river_1900(layer_key: str, art_: Art) -> np.ndarray:
         return layer
     layer = _air(a, p, "congo river mist", p["low"], 0.40, scale(p["near"], 0.8), 0.18)
     return layer
-
-
-def congo_river_1900_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Broad leaves of the rainforest hang into the top of the view at two
-    places, and a vine hangs down beside one of them. A few broad leaves
-    stand from below at one place."""
-    del layer_lights
-    rng = art_.rand("congo foreground")
-    for k in range(2):
-        u0 = 0.08 + (k + rng.uniform(0.2, 0.8)) * 0.42
-        stem = _arch((u0, 0.0), (u0 + 0.03, 0.12), (u0 + 0.05, 0.24), 12)
-        pen.line(stem, 0.0024)
-        for n, i in enumerate((4, 7, 10, 12)):
-            x, y = stem[i]
-            side = 1.0 if n % 2 else -1.0
-            tip = (x + side * rng.uniform(0.03, 0.05), min(0.378, y + rng.uniform(0.09, 0.13)))
-            rib = _arch((x, y), (x + side * 0.03, y + 0.01), tip, 10)
-            _leaf(pen, rib, 0.016, 0.55)
-        if k == 0:
-            _hanging_vine(pen, rng, u0 + 0.09, 0.0, 0.380, 0.0016)
-    u = rng.uniform(0.44, 0.56)
-    for j in range(3):
-        base = (u + (j - 1) * 0.02, 1.0)
-        tip = (u + (j - 1) * 0.05, REST_BOTTOM - 0.002 + j % 2 * 0.010)
-        rib = _arch(base, (base[0], tip[1] + 0.06), tip, 10)
-        pen.line(rib[:6], 0.0020)
-        _leaf(pen, rib[4:], 0.014, 0.6)

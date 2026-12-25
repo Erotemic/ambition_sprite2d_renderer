@@ -516,17 +516,6 @@ def art_stacks(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def stacks_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Bookmark ribbons that hang from above, each with a cut in its end."""
-    del layer_lights
-    rng = art_.rand("stacks foreground")
-    for k in range(4):
-        u = (k + rng.uniform(0.2, 0.8)) / 4.0
-        end = rng.uniform(0.385, 0.405)
-        w = rng.choice([0.004, 0.005])
-        pen.poly([(u - w, 0.0), (u + w, 0.0), (u + w, end), (u, end - w * 1.4), (u - w, end)])
-
-
 # ---------------------------------------------------------------------------
 # Music: the Resonant Reach
 # ---------------------------------------------------------------------------
@@ -661,23 +650,6 @@ def art_resonance(layer_key: str, art_: Art) -> np.ndarray:
     a.put(layer, fog(a, "high mist", 0.30, 0.10, cells=3.0), p["cyan"], 0.05)
     vignette(a, layer, p["top"], 0.40)
     return layer
-
-
-def resonance_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Wind chimes that hang from above: a bar, and tubes of each length on
-    threads under it. Nothing stands from below."""
-    rng = art_.rand("resonance foreground")
-    for k in range(3):
-        u = (k + rng.uniform(0.25, 0.75)) / 3.0
-        bar = rng.uniform(0.30, 0.33)
-        pen.rect(u - 0.0008, 0.0, u + 0.0008, bar)
-        pen.rect(u - 0.014, bar, u + 0.014, bar + 0.003)
-        for t in range(5):
-            x = u - 0.011 + t * 0.0055
-            end = rng.uniform(0.375, 0.40)
-            pen.rect(x - 0.0004, bar, x + 0.0004, bar + 0.012)
-            pen.rect(x - 0.0016, bar + 0.012, x + 0.0016, end)
-        layer_lights.append((u, bar + 0.004, 0.0012, RESONANCE["cyan"]))
 
 
 # ---------------------------------------------------------------------------
@@ -856,23 +828,6 @@ def art_stage(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def stage_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The valance over the stage: swags of velvet that hang from above, a
-    tassel between each two. Nothing stands from below."""
-    del layer_lights
-    rng = art_.rand("stage foreground")
-    pen.rect(0.0, 0.0, 1.0, 0.33)
-    u = -0.02
-    while u < 1.02:
-        w = rng.uniform(0.09, 0.12)
-        sag = rng.uniform(0.036, 0.046)
-        pts = [(u + w * t, 0.33 + sag * math.sin(math.pi * t)) for t in np.linspace(0.0, 1.0, 17)]
-        pen.poly([(u, 0.32), *pts, (u + w, 0.32)])
-        pen.line([(u + w, 0.33), (u + w, 0.362)], 0.0014)
-        pen.ellipse(u + w, 0.369, 0.0028, 0.006)
-        u += w
-
-
 # ---------------------------------------------------------------------------
 # Teknis: the Workshop Deeps
 # ---------------------------------------------------------------------------
@@ -1015,23 +970,3 @@ def art_forge(layer_key: str, art_: Art) -> np.ndarray:
     a.put(layer, a.band(0.76, 0.10) * (0.6 + 0.4 * a.noise("embers", cells=4.0)), p["kiln"], 0.10)
     vignette(a, layer, p["top"], 0.42)
     return layer
-
-
-def forge_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Chains with hooks and threads from the looms, from above. Nothing
-    stands from below."""
-    rng = art_.rand("forge foreground")
-    for k in range(5):
-        u = (k + rng.uniform(0.2, 0.8)) / 5.0
-        end = rng.uniform(0.38, 0.40)
-        if k % 2 == 0:
-            v = 0.0
-            while v < end - 0.012:
-                pen.ellipse(u, v, 0.0034, 0.0060)
-                v += 0.0098
-            pen.arc(u, end - 0.002, 0.009, 0.0, 200.0, 0.0035)
-        else:
-            for du in (-0.006, 0.0, 0.006):
-                pen.line([(u + du, 0.0), (u + du * 0.4, end - 0.02)], 0.0014)
-            pen.ellipse(u, end - 0.02, 0.006, 0.009)
-            layer_lights.append((u, end - 0.004, 0.0014, FORGE["ember"]))

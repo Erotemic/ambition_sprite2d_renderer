@@ -327,19 +327,6 @@ def art(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def art_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Brushes that lean in from below at the edges, and a crayon. Nothing hangs."""
-    del layer_lights
-    rng = art_.rand("art foreground")
-    for k in range(5):
-        u = (k + rng.uniform(0.15, 0.85)) / 5.0
-        top = rng.uniform(0.66, 0.70)
-        w = rng.choice([0.006, 0.008])
-        lean = rng.uniform(-0.02, 0.02)
-        pen.poly([(u - w, 1.0), (u + w, 1.0), (u + lean + w * 0.7, top + 0.03), (u + lean - w * 0.7, top + 0.03)])
-        pen.poly([(u + lean - w, top + 0.034), (u + lean + w, top + 0.034), (u + lean, top)])
-
-
 # ---------------------------------------------------------------------------
 # The sky: the Sketchbook Cliffs
 # ---------------------------------------------------------------------------

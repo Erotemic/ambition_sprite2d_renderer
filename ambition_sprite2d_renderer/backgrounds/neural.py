@@ -304,22 +304,3 @@ def neural_circuit(layer_key: str, art: Art) -> np.ndarray:
     layer = art.blank()
     art.put(layer, fog(art, "circuit glow", 0.84, 0.08, cells=3.0), p["violet"], 0.2)
     return layer
-
-
-def neural_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A dendrite reaching in from the top of the view, and two synapse bulbs
-    rising from below."""
-    pen.curve((0.70, 0.33), (0.95, 0.38), 0.02, 0.006)
-    pen.curve((0.82, 0.345), (0.86, 0.40), -0.01, 0.003)
-    for u in (0.12, 0.30):
-        pen.rect(u - 0.003, 0.66, u + 0.003, 0.70)
-        pen.ellipse(u, 0.658, 0.009, 0.007)
-
-
-def circuit_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A cable tray across the top of the view, and the corner of a rack from
-    below."""
-    pen.rect(-0.02, 0.35, 1.02, 0.362)
-    for u in np.arange(0.0, 1.0, 0.1):
-        pen.rect(float(u), 0.346, float(u) + 0.004, 0.366)
-    pen.rect(0.86, 0.66, 0.96, 0.70)

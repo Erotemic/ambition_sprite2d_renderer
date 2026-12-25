@@ -64,7 +64,7 @@ import numpy as np
 
 from .artkit import Art, Pen, mix, polar, scale, smoothstep
 from .history_americas_pacific import _canopy, _coconut_palm, _dugout, _fronds, _pandanus, _turn
-from .history_eras import REST_BOTTOM, _air, _at, _heaps, _plume, _sun, _textbook
+from .history_eras import _air, _at, _heaps, _plume, _sun, _textbook
 from .history_origins import _arch, _banana, _land, _leaf
 from .parts import HORIZON, fog, haze, shafts, solid
 
@@ -434,32 +434,6 @@ def history_wallacea(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def wallacea_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Ferns that stand from below at two places, and a liana that hangs
-    from above at one place."""
-    del layer_lights
-    rng = art_.rand("wallacea foreground")
-    for k in range(2):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 2.0
-        for j in range(5):
-            t = j / 4.0 - 0.5
-            ang = -90.0 + t * 70.0
-            length = rng.uniform(0.10, 0.13) * (1.0 - abs(t) * 0.4)
-            base = (u0 + t * 0.01, REST_BOTTOM + 0.10)
-            tip = polar(*base, length, ang)
-            tip = (tip[0] + t * 0.04, max(tip[1] + length * 0.18, REST_BOTTOM - 0.012))
-            rib = _arch(base, polar(*base, length * 0.7, ang), tip, 12)
-            pen.line([(base[0], 1.0)] + rib, 0.0022)
-            for i in range(1, len(rib) - 1):
-                x, y = rib[i]
-                side = 0.012 * (1.0 - i / len(rib))
-                for s in (-1.0, 1.0):
-                    end = (x + s * side, max(y - side * 0.3, REST_BOTTOM - 0.010))
-                    pen.line([(x, y), end], 0.0014)
-    u = rng.uniform(0.35, 0.65)
-    _hanging_vine(pen, rng, u, 0.0, 0.378, 0.0022)
-
-
 # ---------------------------------------------------------------------------
 # Austronesia: a lagoon of the islands, about 2000 BCE
 # ---------------------------------------------------------------------------
@@ -655,35 +629,6 @@ def history_austronesia(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "austronesia sea air", p["low"], 0.16, scale(p["top"], 0.4), 0.18)
     a.put(layer, shafts(a, "austronesia shafts", 3, 0.16, 0.0, 0.80, 0.04), p["glow"], 0.07)
     return layer
-
-
-def austronesia_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The fronds of a coconut palm that hang into the top of the view at
-    one place, and blades of beach grass that stand from below at two
-    places."""
-    del layer_lights
-    rng = art_.rand("austronesia foreground")
-    u0 = rng.uniform(0.15, 0.35)
-    for j in range(3):
-        start = (u0 + (j - 1) * 0.03, 0.0)
-        end = (start[0] + (j - 1) * 0.09 + rng.uniform(-0.02, 0.02), 0.386 - rng.uniform(0.0, 0.01))
-        ctrl = ((start[0] + end[0]) * 0.5 + (j - 1) * 0.04, 0.20)
-        rib = _arch(start, ctrl, end, 20)
-        pen.line(rib, 0.0026)
-        for i, (x, y) in enumerate(rib[1:], 1):
-            t = i / 20.0
-            side = 0.026 * (1.0 - t * 0.5)
-            if y + side * 0.9 > 0.392:
-                side = max(0.0, (0.392 - y) / 0.9)
-            pen.line([(x, y), (x + side * 0.45, y + side * 0.9)], 0.0015)
-            pen.line([(x, y), (x - side * 0.45, y + side * 0.9)], 0.0015)
-    for k in range(2):
-        u1 = rng.uniform(0.55, 0.95) if k else rng.uniform(0.40, 0.50)
-        for _ in range(9):
-            u = u1 + rng.uniform(-0.012, 0.012)
-            top = REST_BOTTOM - rng.uniform(-0.004, 0.010)
-            lean = rng.uniform(-0.05, 0.05)
-            pen.line(_arch((u, 1.0), (u + lean * 0.3, top + 0.10), (u + lean, top), 10), 0.0016)
 
 
 # ---------------------------------------------------------------------------
@@ -935,35 +880,6 @@ def history_red_river(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "red river mist", p["mist"], 0.30, p["near"], 0.18)
     a.put(layer, shafts(a, "red river shafts", 3, -0.12, 0.0, 0.85, 0.06), p["glow"], 0.06)
     return layer
-
-
-def red_river_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Stalks of rice with heavy heads that bend over stand from below at
-    two places, and a spray of bamboo leaves hangs from above at one place."""
-    del layer_lights
-    rng = art_.rand("red river foreground")
-    for k in range(2):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 2.0
-        for _ in range(12):
-            u = u0 + rng.uniform(-0.014, 0.014)
-            top = REST_BOTTOM - rng.uniform(-0.004, 0.010)
-            lean = rng.uniform(-0.03, 0.03)
-            stalk = _arch((u, 1.0), (u + lean * 0.3, top + 0.10), (u + lean, top), 10)
-            pen.line(stalk, 0.0014)
-            x, y = stalk[-1]
-            droop = 1.0 if lean >= 0 else -1.0
-            head = _arch((x, y), (x + droop * 0.012, y - 0.004), (x + droop * 0.020, y + 0.012), 6)
-            pen.line(head, 0.0018)
-            for hx, hy in head[1:]:
-                pen.ellipse(hx, hy, 0.0016, 0.0024)
-    u = rng.uniform(0.30, 0.60)
-    culm = _arch((u - 0.05, 0.0), (u, 0.18), (u + 0.08, 0.30), 12)
-    pen.line(culm, 0.0028)
-    for i, (x, y) in enumerate(culm[3:], 3):
-        for s in (-1.0, 1.0):
-            length = rng.uniform(0.030, 0.045)
-            tip = (x + s * length * 0.6, min(0.384, y + length))
-            _leaf(pen, [(x, y), ((x + tip[0]) * 0.5 + s * 0.004, (y + tip[1]) * 0.5), tip], 0.0035, 0.5)
 
 
 # ---------------------------------------------------------------------------
@@ -1309,31 +1225,6 @@ def history_strait(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def strait_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """The fronds of nipa palms that stand from below at two places, and a
-    loop of mooring line that hangs from above at one place."""
-    del layer_lights
-    rng = art_.rand("strait foreground")
-    for k in range(2):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 2.0
-        for j in range(4):
-            t = j / 3.0 - 0.5
-            base = (u0 + t * 0.012, REST_BOTTOM + 0.10)
-            length = rng.uniform(0.11, 0.14) * (1.0 - abs(t) * 0.3)
-            tip = polar(*base, length, -90.0 + t * 60.0)
-            tip = (tip[0] + t * 0.03, max(tip[1], REST_BOTTOM - 0.014))
-            rib = _arch(base, polar(*base, length * 0.6, -90.0 + t * 40.0), tip, 12)
-            pen.line([(base[0], 1.0)] + rib, 0.0022)
-            for i in range(2, len(rib) - 1):
-                x, y = rib[i]
-                side = 0.016 * (1.0 - i / len(rib)) ** 0.6
-                for s in (-1.0, 1.0):
-                    end = (x + s * side * 0.8, max(y - side * 0.9, REST_BOTTOM - 0.012))
-                    pen.line([(x, y), end], 0.0013)
-    u = rng.uniform(0.30, 0.55)
-    pen.curve((u, 0.0), (u + 0.09, 0.0), 0.384, 0.0030)
-
-
 # ---------------------------------------------------------------------------
 # Borobudur: the Kedu plain of central Java
 # ---------------------------------------------------------------------------
@@ -1605,39 +1496,6 @@ def history_borobudur(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "borobudur morning mist", p["mist"], 0.34, scale(p["near"], 0.8), 0.16)
     a.put(layer, shafts(a, "borobudur shafts", 4, -0.16, 0.0, 0.85, 0.05), p["glow"], 0.09)
     return layer
-
-
-def borobudur_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Ferns that stand from below at two places, and the frond of a
-    coconut palm that hangs from above at one place."""
-    del layer_lights
-    rng = art_.rand("borobudur foreground")
-    for k in range(2):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 2.0
-        for j in range(5):
-            t = j / 4.0 - 0.5
-            ang = -90.0 + t * 80.0
-            length = rng.uniform(0.10, 0.13) * (1.0 - abs(t) * 0.4)
-            base = (u0 + t * 0.01, REST_BOTTOM + 0.10)
-            tip = polar(*base, length, ang)
-            tip = (tip[0] + t * 0.04, max(tip[1] + length * 0.18, REST_BOTTOM - 0.012))
-            rib = _arch(base, polar(*base, length * 0.7, ang), tip, 12)
-            pen.line([(base[0], 1.0)] + rib, 0.0022)
-            for i in range(1, len(rib) - 1):
-                x, y = rib[i]
-                side = 0.012 * (1.0 - i / len(rib))
-                for s in (-1.0, 1.0):
-                    pen.line([(x, y), (x + s * side, max(y - side * 0.3, REST_BOTTOM - 0.010))], 0.0014)
-    u0 = rng.uniform(0.25, 0.45)
-    end = (u0 + 0.12, 0.384)
-    rib = _arch((u0 - 0.02, 0.0), (u0 + 0.02, 0.22), end, 20)
-    pen.line(rib, 0.0026)
-    for i, (x, y) in enumerate(rib[1:], 1):
-        side = 0.026 * (1.0 - i / 40.0)
-        if y + side * 0.9 > 0.392:
-            side = max(0.0, (0.392 - y) / 0.9)
-        pen.line([(x, y), (x + side * 0.45, y + side * 0.9)], 0.0015)
-        pen.line([(x, y), (x - side * 0.45, y + side * 0.9)], 0.0015)
 
 
 # ---------------------------------------------------------------------------
@@ -1918,33 +1776,3 @@ def history_angkor(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "angkor gold air", p["low"], 0.22, scale(p["near"], 0.8), 0.18)
     a.put(layer, shafts(a, "angkor shafts", 3, -0.18, 0.0, 0.85, 0.05), p["glow"], 0.10)
     return layer
-
-
-def angkor_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Lotus on its stalks stands from below at two places: a leaf like
-    a shallow cup and a bud. A fan leaf of a sugar palm hangs from above at
-    one place."""
-    del layer_lights
-    rng = art_.rand("angkor foreground")
-    for k in range(2):
-        u0 = (k + rng.uniform(0.2, 0.8)) / 2.0
-        for j in range(3):
-            u = u0 + (j - 1) * 0.018
-            top = REST_BOTTOM - rng.uniform(-0.002, 0.010)
-            lean = rng.uniform(-0.02, 0.02)
-            stalk = _arch((u, 1.0), (u + lean * 0.3, top + 0.10), (u + lean, top), 10)
-            pen.line(stalk, 0.0018)
-            x, y = stalk[-1]
-            if j == 1:
-                pen.poly([(x - 0.006, y + 0.004), (x, y - 0.014), (x + 0.006, y + 0.004), (x, y + 0.008)])
-            else:
-                pen.poly([(x - 0.020, y - 0.004), (x, y + 0.004), (x + 0.020, y - 0.004), (x + 0.012, y + 0.002), (x - 0.012, y + 0.002)])
-    u = rng.uniform(0.30, 0.55)
-    stalk = _arch((u - 0.04, 0.0), (u, 0.20), (u + 0.02, 0.33), 12)
-    pen.line(stalk, 0.0026)
-    cx, cy = stalk[-1]
-    for j in range(13):
-        ang = 20.0 + j * 140.0 / 12.0
-        tip = polar(cx, cy, 0.05, ang)
-        tip = (tip[0], min(tip[1], 0.386))
-        pen.line([(cx, cy), tip], 0.0022)

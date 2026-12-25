@@ -45,7 +45,7 @@ import numpy as np
 
 from .artkit import Art, Pen, mix, polar, scale, smoothstep
 from .history_east_asia_coast import _bank, _grass_blades, _lumpy_crown, _reflected
-from .history_eras import REST_BOTTOM, _air, _at, _sun, _textbook
+from .history_eras import _air, _at, _sun, _textbook
 from .history_origins import _arch, _land, _leaf, _rain
 from .parts import HORIZON, cloud_mask, fog, haze, shafts, solid
 
@@ -469,30 +469,6 @@ def history_dhaka_river(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def dhaka_river_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Tall river grass stands from below at two places. A torn leaf of a
-    banana hangs from above at one place."""
-    del layer_lights
-    rng = art_.rand("dhaka river foreground")
-    for k in range(2):
-        u0 = 0.10 + (k + rng.uniform(0.2, 0.8)) * 0.40
-        for _ in range(12):
-            u = u0 + rng.uniform(-0.014, 0.014)
-            top = REST_BOTTOM - rng.uniform(-0.004, 0.012)
-            lean = rng.uniform(-0.05, 0.05)
-            pen.line(_arch((u, 1.0), (u + lean * 0.3, top + 0.10), (u + lean, top), 10), 0.0016)
-    # The banana leaf: a stalk that comes down from above, and the broad
-    # blade that hangs from it, cut into strips by the wind.
-    u = rng.uniform(0.44, 0.56)
-    rib = _arch((u - 0.06, 0.0), (u + 0.02, 0.16), (u + 0.05, 0.372), 16)
-    pen.line(rib[:5], 0.0040)
-    _leaf(pen, rib[3:], 0.024, 0.8)
-    for i in range(6, 16, 2):
-        x, y = rib[i]
-        for side in (-1.0, 1.0):
-            pen.line([(x + side * 0.004, y), (x + side * 0.030, y + 0.010)], 0.0016, value=0)
-
-
 # ---------------------------------------------------------------------------
 # Calcutta on the Hooghly: the monsoon, about 1800 to 1850
 # ---------------------------------------------------------------------------
@@ -897,32 +873,6 @@ def history_calcutta(layer_key: str, art_: Art) -> np.ndarray:
     return layer
 
 
-def calcutta_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """Aerial roots of a banyan hang from above at two places, a few thin
-    strands each from a limb out of view. A clump of indigo stands from
-    below at one place."""
-    del layer_lights
-    rng = art_.rand("calcutta foreground")
-    for k in range(2):
-        u0 = 0.12 + (k + rng.uniform(0.2, 0.8)) * 0.38
-        pen.line(_arch((u0 - 0.08, 0.0), (u0, 0.04), (u0 + 0.08, 0.02), 10), 0.006)
-        for _ in range(6):
-            x = u0 + rng.uniform(-0.05, 0.05)
-            end = rng.uniform(0.30, 0.385)
-            drift = rng.uniform(-0.008, 0.008)
-            pen.line(_arch((x, 0.02), (x + drift * 0.3, end * 0.5), (x + drift, end), 10), rng.uniform(0.0012, 0.0026))
-            pen.ellipse(x + drift, end, 0.0018, 0.003)
-    u = rng.uniform(0.44, 0.56)
-    for _ in range(9):
-        x = u + rng.uniform(-0.016, 0.016)
-        tip = (x + rng.uniform(-0.01, 0.01), REST_BOTTOM - rng.uniform(-0.004, 0.010))
-        stem = _arch((x, 1.0), (x, tip[1] + 0.10), tip, 10)
-        pen.line(stem, 0.0016)
-        for sx, sy in stem[6:]:
-            pen.ellipse(sx - 0.004, sy, 0.004, 0.0018)
-            pen.ellipse(sx + 0.004, sy - 0.001, 0.004, 0.0018)
-
-
 # ---------------------------------------------------------------------------
 # Dhaka in spring: the university quarter in February
 # ---------------------------------------------------------------------------
@@ -1230,32 +1180,3 @@ def history_dhaka_spring(layer_key: str, art_: Art) -> np.ndarray:
     layer = _air(a, p, "spring haze", p["low"], 0.20, scale(p["near"], 0.8), 0.12)
     a.put(layer, shafts(a, "spring shafts", 4, 0.12, 0.0, 0.85, 0.05), p["glow"], 0.08)
     return layer
-
-
-def dhaka_spring_foreground(art_: Art, pen: Pen, layer_lights: list) -> None:
-    """A twig of shimul with its red flowers hangs from above at two places.
-    Marigolds on their stems stand from below at one place."""
-    del layer_lights
-    rng = art_.rand("dhaka spring foreground")
-    for k in range(2):
-        u0 = 0.12 + (k + rng.uniform(0.2, 0.8)) * 0.38
-        twig = _arch((u0 - 0.06, 0.0), (u0, 0.22), (u0 + 0.07, 0.30), 12)
-        pen.line(twig, 0.0034)
-        for i in (5, 7, 9, 11):
-            x, y = twig[i]
-            end = (x + rng.uniform(-0.010, 0.020), min(0.372, y + rng.uniform(0.020, 0.060)))
-            pen.line([(x, y), end], 0.0018)
-            r = 0.010
-            cy = min(end[1], 0.384 - r * 1.4)
-            for j in range(5):
-                pu, pv = polar(end[0], cy, r * 0.55, 90.0 + (j - 2) * 34.0)
-                pen.ellipse(pu, pv, r * 0.45, r * 0.55)
-    u = rng.uniform(0.44, 0.56)
-    for j in range(5):
-        x = u + (j - 2) * 0.012
-        top = (x + rng.uniform(-0.005, 0.005), REST_BOTTOM - 0.002 - (j % 2) * 0.006)
-        pen.line(_arch((x, 1.0), (x, top[1] + 0.10), top, 10), 0.0018)
-        pen.ellipse(top[0], top[1] + 0.004, 0.009, 0.008)
-        lv = top[1] + 0.036
-        for s in (-1.0, 1.0):
-            _leaf(pen, [(x, lv + 0.004), (x + s * 0.010, lv - 0.004), (x + s * 0.018, lv - 0.002)], 0.0040, 0.6)

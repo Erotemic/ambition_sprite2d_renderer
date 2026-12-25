@@ -23,7 +23,7 @@ import math
 
 import numpy as np
 
-from .artkit import Art, Pen, mix, scale, smoothstep
+from .artkit import Art, Pen, mix, smoothstep
 from .parts import HORIZON, cloud_mask, cumulus, fog, haze, lamps, solid, window_grid
 
 BUSINESS = {
@@ -440,29 +440,3 @@ def business_office(layer_key: str, art: Art) -> np.ndarray:
 # ---------------------------------------------------------------------------
 # Foregrounds
 # ---------------------------------------------------------------------------
-
-
-def business_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """The top of a clipped hedge and the urn of a planter from below, and
-    the arm of a lamp post across the top of the view."""
-    rng = art.rand("business hedge")
-    for u0, u1 in ((0.02, 0.24), (0.70, 0.95)):
-        pen.rect(u0, 0.668, u1, 0.70)
-        for k in range(int((u1 - u0) / 0.01)):
-            pen.ellipse(u0 + k * 0.01 + 0.005, 0.668, 0.007, 0.005 + rng.uniform(0, 0.002))
-    pen.poly([(0.47, 0.70), (0.53, 0.70), (0.545, 0.672), (0.455, 0.672)])
-    pen.rect(0.45, 0.666, 0.55, 0.674)
-    pen.rect(0.88, 0.33, 0.886, 0.40)
-    pen.curve((0.886, 0.338), (0.95, 0.338), -0.01, 0.0025)
-
-
-def office_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A stack of files at each side, from below, and the pipe of a tube
-    across the top of the view."""
-    for u0, u1, h in ((0.04, 0.10, 0.03), (0.11, 0.155, 0.02), (0.84, 0.91, 0.035)):
-        for k in range(int(h / 0.005)):
-            v = 0.70 - k * 0.005
-            pen.rect(u0 + (k % 2) * 0.002, v - 0.004, u1 - ((k + 1) % 2) * 0.002, v)
-    pen.rect(-0.02, 0.352, 1.02, 0.366)
-    for u in (0.2, 0.6):
-        pen.rect(u, 0.348, u + 0.01, 0.370)

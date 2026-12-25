@@ -251,12 +251,30 @@ def noodly(layer_key: str, art: Art) -> np.ndarray:
     return layer
 
 
-def foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """Noodles that hang from above, apart. Nothing stands from below."""
-    del layer_lights
+def foreground(art: Art):
+    """Noodles that hang from above, apart: an ink line, the noodle, and the
+    light on it. Nothing stands from below."""
+    from .fantasy_landscape import LandscapeBrush
+
+    brush = LandscapeBrush(art)
     rng = art.rand("noodly foreground")
+
+    class _Capture:
+        """Takes the points `_strand` draws."""
+
+        def line(self, points, width):
+            strands.append((list(points), width))
+
+    strands: list = []
     for k in range(7):
         u = (k + rng.uniform(0.2, 0.8)) / 7.0
         for _ in range(rng.choice([1, 2, 2, 3])):
-            end = rng.uniform(0.375, 0.415)
-            _strand(pen, rng, u + rng.uniform(-0.014, 0.014), 0.0, end, rng.choice([0.0050, 0.0062]), 0.006)
+            end = rng.uniform(0.378, 0.402)
+            _strand(_Capture(), rng, u + rng.uniform(-0.016, 0.016), 0.0, end, rng.choice([0.0052, 0.0064]), 0.006)
+    for points, width in strands:
+        brush.line(points, width + 0.0026, (74, 40, 22))
+        brush.line(points, width, NOODLY["noodle"])
+        brush.line([(u - width * 0.18, v - width * 0.18) for u, v in points], width * 0.30, (255, 236, 184))
+    pixels = np.asarray(brush.image, dtype=np.float32).copy()
+    pixels[:, :, 3] /= 255.0
+    return pixels

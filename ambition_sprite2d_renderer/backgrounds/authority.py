@@ -321,25 +321,3 @@ def authority_hall(layer_key: str, art: Art) -> np.ndarray:
 # ---------------------------------------------------------------------------
 # Foregrounds
 # ---------------------------------------------------------------------------
-
-
-def authority_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """The tops of two clipped hedges from below, and the arm of a lamp post
-    across the top of the view."""
-    rng = art.rand("authority hedge")
-    for u0, u1 in ((0.03, 0.20), (0.76, 0.94)):
-        pen.rect(u0, 0.668, u1, 0.70)
-        for k in range(int((u1 - u0) / 0.01)):
-            pen.ellipse(u0 + k * 0.01 + 0.005, 0.668, 0.007, 0.005 + rng.uniform(0, 0.002))
-    pen.rect(0.10, 0.33, 0.106, 0.40)
-    pen.curve((0.106, 0.338), (0.17, 0.338), -0.01, 0.0025)
-
-
-def hall_foreground(art: Art, pen: Pen, layer_lights: list) -> None:
-    """A brass rope barrier on two posts, from below, and a lamp rod across
-    the top of the view."""
-    for u in (0.06, 0.20):
-        pen.rect(u - 0.004, 0.64, u + 0.004, 0.70)
-        pen.ellipse(u, 0.64, 0.007, 0.006)
-    pen.curve((0.06, 0.646), (0.20, 0.646), 0.02, 0.003)
-    pen.rect(-0.02, 0.352, 1.02, 0.360)
