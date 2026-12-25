@@ -1028,106 +1028,128 @@ def empty_engine_bay(c, k):
     c.put(c.mask(lambda p: p.line([(92, 153), (104, 149), (112, 155), (126, 150)], 2)), (150, 48, 44))
 
 
-def trestle(c, k):
-    """Heavy timber road bridge with visible inspection access and rail below."""
-    k.ground = 1536
-    floor = 1500
-    ink = (55, 40, 33)
-    wood = (116, 80, 52)
-    edge = (174, 132, 87)
-    iron = (73, 73, 70)
-    xs = list(range(100, 2400, 200))
-    # Each bent is a tapered, cross-braced timber tower. Horizontal ties
-    # connect the bents along the bridge, and all legs bear on footings.
-    def legs_at(x, y):
-        spread = 22 + 38 * (y - DECK - 32) / (floor - DECK - 32)
-        return x - spread, x + spread
-    tiers = [DECK + 48, 862, 1074, 1286, floor - 18]
-    braces = []
-    ties = []
-    joints = []
-    for x in xs:
-        for ya, yb in zip(tiers, tiers[1:]):
-            la, ra = legs_at(x, ya); lb, rb = legs_at(x, yb)
-            braces.extend([[(la, ya), (rb, yb)], [(ra, ya), (lb, yb)]])
-            ties.append([(la-7, ya), (ra+7, ya)])
-            joints.extend([(la,ya),(ra,ya)])
-    # Longitudinal bracing is on the rear of the bents, not a new walkable deck.
-    long_braces = [[(a+35, ya), (b-35, yb)] if i % 2 == 0 else [(a+35,yb),(b-35,ya)]
-                   for i,(a,b) in enumerate(zip(xs,xs[1:])) for ya,yb in zip(tiers[1:],tiers[2:])]
-    c.put(c.mask(lambda p: [p.line(q, 8) for q in long_braces]), (95,70,52))
-    c.put(c.mask(lambda p: [p.line(q, 3) for q in long_braces]), (133,101,69))
-    c.put(c.mask(lambda p: [p.line(q, 10) for q in braces]), ink)
-    c.put(c.mask(lambda p: [p.line(q, 6) for q in braces]), wood)
-    c.put(c.mask(lambda p: [p.line(q, 13) for q in ties]), ink)
-    c.put(c.mask(lambda p: [p.line(q, 8) for q in ties]), wood)
-    leg_paths = [[(a,DECK+32),(b,floor-10)] for x in xs for a,b in zip(legs_at(x,DECK+32),legs_at(x,floor-10))]
-    c.put(c.mask(lambda p: [p.line(q, 19) for q in leg_paths]), ink)
-    c.put(c.mask(lambda p: [p.line(q, 14) for q in leg_paths]), wood)
-    c.put(c.mask(lambda p: [p.line([(a-4,y) for a,y in q], 3) for q in leg_paths]), edge)
-    feet=[(b,floor) for q in leg_paths for b,y in q[-1:]]
-    c.put(c.mask(lambda p: [p.rect(x-19,y-19,x+19,y) for x,y in feet]), (85,75,64))
-    c.put(c.mask(lambda p: [p.rect(x-17,y-19,x+17,y-15) for x,y in feet]), (149,132,107))
-    c.put(c.mask(lambda p: [p.rect(x-10,y-28,x+10,y-17) for x,y in feet]), iron)
-    c.put(c.mask(lambda p: [p.rect(x-9,y-8,x+9,y+8) for x,y in joints]), iron)
-    rail_bolts(c, [(x+dx,y+dy) for x,y in joints for dx,dy in ((-5,-4),(5,4))], 1.3)
-    # Road deck: exposed joists and a deep continuous fascia under each span.
-    spans=((0,WEST_HATCH),(WEST_HATCH+HATCH_WIDTH,PLANKS_X0),
-           (PLANKS_X1,EAST_HATCH),(EAST_HATCH+HATCH_WIDTH,2400))
-    for a,b in spans:
-        c.put(c.mask(box(a,DECK+24,b,DECK+49)),ink)
-        planks(c,None,a,DECK,b,DECK+32,PLANK,step=9,vertical=True,tag=('deck',a))
-        c.put(c.mask(box(a,DECK+31,b,DECK+45)),wood)
-        c.put(c.mask(box(a,DECK+31,b,DECK+34)),edge)
-        c.put(c.mask(lambda p:[p.rect(x,DECK+36,x+7,DECK+48) for x in np.arange(a+12,b-5,38)]),iron)
-        rail_bolts(c,[(x+3,DECK+39) for x in np.arange(a+12,b-5,38)],1.1)
-        deck_edge(c,a,b,DECK,PLANK_LIGHT)
-    # Fixed grating and mounts at the inspection hatches.
-    for hatch in (WEST_HATCH,EAST_HATCH):
-        grating(c,hatch,hatch+HATCH_WIDTH,DECK,rail=False)
-        for x in (hatch+3,hatch+HATCH_WIDTH-3):
-            c.put(c.mask(box(x-4,DECK-27,x+4,DECK)),ink)
-        rail_bolts(c,[(hatch+19,DECK+4),(hatch+45,DECK+4)],1.4)
-    # The suspended inspection walks use their existing solid ledges.
-    for a,b,hangers in ((WEST_HATCH-16,PLANKS_X0+16,(535,704,896,1088)),
-                        (PLANKS_X1-16,EAST_HATCH+HATCH_WIDTH+16,(1306,1472,1664,1862))):
-        for x in hangers:
-            girder(c,x,DECK+44,INSPECTION_WALK,7)
-            c.put(c.mask(box(x-8,DECK+45,x+8,DECK+53)),iron)
-            c.put(c.mask(box(x-8,INSPECTION_WALK-6,x+8,INSPECTION_WALK)),iron)
-        c.put(c.mask(box(a,INSPECTION_WALK+6,b,INSPECTION_WALK+16)),STEEL_DARK)
-        c.put(c.mask(box(a,INSPECTION_WALK+8,b,INSPECTION_WALK+10)),STEEL)
-        grating(c,a,b,INSPECTION_WALK)
-    rails=((0,WEST_HATCH),(WEST_HATCH+HATCH_WIDTH,PLANKS_X0-20),
-           (PLANKS_X1+40,EAST_HATCH),(EAST_HATCH+HATCH_WIDTH,2400))
-    for a,b in rails:
-        posts=list(np.arange(a+8,b-2,40))
-        c.put(c.mask(lambda p:[p.rect(x-3,DECK-43,x+4,DECK+2) for x in posts]),ink)
-        c.put(c.mask(lambda p:[p.rect(x-2,DECK-42,x+1,DECK) for x in posts]),edge)
-        for yy in (DECK-38,DECK-20):
-            c.put(c.mask(box(a,yy,b,yy+5)),ink)
-            c.put(c.mask(box(a,yy,b,yy+2)),wood)
-        rail_bolts(c,[(x,DECK-36) for x in posts],1)
-    c.put(c.mask(lambda p:p.line([(PLANKS_X0-20,DECK-36),(PLANKS_X0+6,DECK-6)],5)),ink)
-    c.put(c.mask(lambda p:p.line([(PLANKS_X0-20,DECK-37),(PLANKS_X0+5,DECK-7)],2)),edge)
-    # Rails and ballast at the bottom are visual only; preserve the fall exit.
-    c.put(c.mask(box(0,floor,2400,1536)),(120,76,54))
-    c.put(c.mask(lambda p:[p.poly([(x,floor),(x+9,floor-5),(x+18,floor),(x+12,floor+4)]) for x in range(0,2400,20)]),(104,82,64))
-    c.put(c.mask(lambda p:[p.rect(x,floor-7,x+16,floor) for x in range(0,2400,26)]),(79,57,43))
-    c.put(c.mask(lambda p:(p.rect(0,floor-10,2400,floor-6),p.rect(0,floor-3,2400,floor))),iron)
-    c.put(c.mask(lambda p:(p.rect(0,floor-10,2400,floor-9),p.rect(0,floor-3,2400,floor-2))),STEEL_LIGHT)
-    # Stop semaphore, retained horizontal, with operating rod and spectacle.
+# The trestle is built from pieces that repeat: one bent, one sway brace, two
+# deck spans, one hatch, one hung walk and a length of track. Each is drawn
+# where its first copy stands; the room's list says where the others are.
+TRESTLE_INK=(55,40,33)
+TRESTLE_WOOD=(116,80,52)
+TRESTLE_EDGE=(174,132,87)
+TRESTLE_IRON=(73,73,70)
+GULCH_FLOOR=1500
+TRESTLE_TIERS=(DECK+48,862,1074,1286,GULCH_FLOOR-18)
+
+
+def trestle_bent(c, k):
+    """One tapered, cross-braced timber tower on its two footings."""
+    k.ground=GULCH_FLOOR; floor=GULCH_FLOOR; x=100
+    def legs_at(y):
+        spread=22+38*(y-DECK-32)/(floor-DECK-32)
+        return x-spread,x+spread
+    braces=[]; ties=[]; joints=[]
+    for ya,yb in zip(TRESTLE_TIERS,TRESTLE_TIERS[1:]):
+        la,ra=legs_at(ya); lb,rb=legs_at(yb)
+        braces.extend([[(la,ya),(rb,yb)],[(ra,ya),(lb,yb)]])
+        ties.append([(la-7,ya),(ra+7,ya)])
+        joints.extend([(la,ya),(ra,ya)])
+    for lines,wide,thin in ((braces,10,6),(ties,13,8)):
+        c.put(c.mask(lambda p:[p.line(q,wide) for q in lines]),TRESTLE_INK)
+        c.put(c.mask(lambda p:[p.line(q,thin) for q in lines]),TRESTLE_WOOD)
+    legs=[[(a,DECK+32),(b,floor-10)] for a,b in zip(legs_at(DECK+32),legs_at(floor-10))]
+    c.put(c.mask(lambda p:[p.line(q,19) for q in legs]),TRESTLE_INK)
+    c.put(c.mask(lambda p:[p.line(q,14) for q in legs]),TRESTLE_WOOD)
+    c.put(c.mask(lambda p:[p.line([(a-4,y) for a,y in q],3) for q in legs]),TRESTLE_EDGE)
+    feet=[q[-1][0] for q in legs]
+    c.put(c.mask(lambda p:[p.rect(x-19,floor-19,x+19,floor) for x in feet]),(85,75,64))
+    c.put(c.mask(lambda p:[p.rect(x-17,floor-19,x+17,floor-15) for x in feet]),(149,132,107))
+    c.put(c.mask(lambda p:[p.rect(x-10,floor-28,x+10,floor-17) for x in feet]),TRESTLE_IRON)
+    c.put(c.mask(lambda p:[p.rect(x-9,y-8,x+9,y+8) for x,y in joints]),TRESTLE_IRON)
+    rail_bolts(c,[(x+dx,y+dy) for x,y in joints for dx,dy in ((-5,-4),(5,4))],1.3)
+
+
+def trestle_sway_brace(c, k):
+    """The long braces behind two bents, falling to the right. Each second bay
+    is the same piece turned round."""
+    lines=[[(135,ya),(265,yb)] for ya,yb in zip(TRESTLE_TIERS[1:],TRESTLE_TIERS[2:])]
+    c.put(c.mask(lambda p:[p.line(q,8) for q in lines]),(95,70,52))
+    c.put(c.mask(lambda p:[p.line(q,3) for q in lines]),(133,101,69))
+
+
+def _trestle_deck(c, a, b, rail_end):
+    """Road deck: exposed joists, a deep fascia, and the handrail."""
+    c.put(c.mask(box(a,DECK+24,b,DECK+49)),TRESTLE_INK)
+    planks(c,None,a,DECK,b,DECK+32,PLANK,step=9,vertical=True,tag=('deck',a))
+    c.put(c.mask(box(a,DECK+31,b,DECK+45)),TRESTLE_WOOD)
+    c.put(c.mask(box(a,DECK+31,b,DECK+34)),TRESTLE_EDGE)
+    c.put(c.mask(lambda p:[p.rect(x,DECK+36,x+7,DECK+48) for x in np.arange(a+12,b-5,38)]),TRESTLE_IRON)
+    rail_bolts(c,[(x+3,DECK+39) for x in np.arange(a+12,b-5,38)],1.1)
+    deck_edge(c,a,b,DECK,PLANK_LIGHT)
+    posts=list(np.arange(a+8,rail_end-2,40))
+    c.put(c.mask(lambda p:[p.rect(x-3,DECK-43,x+4,DECK+2) for x in posts]),TRESTLE_INK)
+    c.put(c.mask(lambda p:[p.rect(x-2,DECK-42,x+1,DECK) for x in posts]),TRESTLE_EDGE)
+    for yy in (DECK-38,DECK-20):
+        c.put(c.mask(box(a,yy,rail_end,yy+5)),TRESTLE_INK)
+        c.put(c.mask(box(a,yy,rail_end,yy+2)),TRESTLE_WOOD)
+    rail_bolts(c,[(x,DECK-36) for x in posts],1)
+
+
+def trestle_deck_end(c, k):
+    """The span from the gulch's edge to a hatch."""
+    _trestle_deck(c,0,WEST_HATCH,WEST_HATCH)
+
+
+def trestle_deck_broken(c, k):
+    """The span from a hatch to the broken middle: its rail has fallen in."""
+    a,b=WEST_HATCH+HATCH_WIDTH,PLANKS_X0
+    _trestle_deck(c,a,b,b-20)
+    c.put(c.mask(lambda p:p.line([(b-20,DECK-36),(b+6,DECK-6)],5)),TRESTLE_INK)
+    c.put(c.mask(lambda p:p.line([(b-20,DECK-37),(b+5,DECK-7)],2)),TRESTLE_EDGE)
+
+
+def trestle_hatch(c, k):
+    """Fixed grating and mounts at an inspection hatch."""
+    hatch=WEST_HATCH
+    grating(c,hatch,hatch+HATCH_WIDTH,DECK,rail=False)
+    for x in (hatch+3,hatch+HATCH_WIDTH-3):
+        c.put(c.mask(box(x-4,DECK-27,x+4,DECK)),TRESTLE_INK)
+    rail_bolts(c,[(hatch+19,DECK+4),(hatch+45,DECK+4)],1.4)
+
+
+def trestle_inspection_walk(c, k):
+    """The walk hung under the deck: its top is the room's ledge."""
+    a,b=WEST_HATCH-16,PLANKS_X0+16
+    for x in (535,704,896,1088):
+        girder(c,x,DECK+44,INSPECTION_WALK,7)
+        c.put(c.mask(box(x-8,DECK+45,x+8,DECK+53)),TRESTLE_IRON)
+        c.put(c.mask(box(x-8,INSPECTION_WALK-6,x+8,INSPECTION_WALK)),TRESTLE_IRON)
+    c.put(c.mask(box(a,INSPECTION_WALK+6,b,INSPECTION_WALK+16)),STEEL_DARK)
+    c.put(c.mask(box(a,INSPECTION_WALK+8,b,INSPECTION_WALK+10)),STEEL)
+    grating(c,a,b,INSPECTION_WALK)
+
+
+def gulch_track(c, k):
+    """A length of the freight line on the gulch's floor. It tiles: ties each
+    25 and stones each 20 meet at its ends."""
+    floor,w=GULCH_FLOOR,800
+    c.put(c.mask(box(0,floor,w,1536)),(120,76,54))
+    c.put(c.mask(lambda p:[p.poly([(x,floor),(x+9,floor-5),(x+18,floor),(x+12,floor+4)]) for x in range(0,w,20)]),(104,82,64))
+    c.put(c.mask(lambda p:[p.rect(x,floor-7,x+16,floor) for x in range(0,w,25)]),(79,57,43))
+    c.put(c.mask(lambda p:(p.rect(0,floor-10,w,floor-6),p.rect(0,floor-3,w,floor))),TRESTLE_IRON)
+    c.put(c.mask(lambda p:(p.rect(0,floor-10,w,floor-9),p.rect(0,floor-3,w,floor-2))),STEEL_LIGHT)
+
+
+def trestle_stop_signal(c, k):
+    """The stop semaphore over the bridge, with its rod and its lamp."""
     x=2000; top=400
     girder(c,x,top,DECK,10)
-    c.put(c.mask(box(x-11,DECK-8,x+11,DECK)),ink)
-    c.put(c.mask(lambda p:p.poly([(x,416),(2070,413),(2070,429),(x,432)])),ink)
+    c.put(c.mask(box(x-11,DECK-8,x+11,DECK)),TRESTLE_INK)
+    c.put(c.mask(lambda p:p.poly([(x,416),(2070,413),(2070,429),(x,432)])),TRESTLE_INK)
     c.put(c.mask(lambda p:p.poly([(x+3,418),(2068,415),(2068,427),(x+3,430)])),(181,53,39))
     c.put(c.mask(box(2050,415,2057,428)),RAIL_CREAM)
-    c.put(c.mask(lambda p:p.ellipse(x,424,10)),ink)
+    c.put(c.mask(lambda p:p.ellipse(x,424,10)),TRESTLE_INK)
     c.put(c.mask(lambda p:p.ellipse(x,424,6)),(230,76,44))
     c.put(c.mask(lambda p:p.ellipse(x-1,423,2)),(255,213,129))
-    c.put(c.mask(lambda p:p.line([(x+6,429),(x+10,450),(x+10,DECK-32)],2)),iron)
-    c.put(c.mask(lambda p:p.ellipse(x+10,DECK-32,4)),iron)
+    c.put(c.mask(lambda p:p.line([(x+6,429),(x+10,450),(x+10,DECK-32)],2)),TRESTLE_IRON)
+    c.put(c.mask(lambda p:p.ellipse(x+10,DECK-32,4)),TRESTLE_IRON)
     rail_bolts(c,[(x,DECK-4),(x,top+5)],1.4)
 
 
@@ -2288,75 +2310,72 @@ def works_crane(c, k):
         c.put(c.mask(lambda p:p.ellipse(x,428,2.8)),col)
 
 
-def row_shacks(x_spans, stand, notice, tag):
-    """Reclaimed-material workers' homes; roofs retain their walk edges."""
+def shack(x0, x1, roof, colour, tag, *, stove=True, curtains=False):
+    """A worker's home of reclaimed boards and tin. The roof's top is a walk."""
     def draw(c,k):
         g=RIM; k.ground=g
-        for i,(x0,x1,roof) in enumerate(x_spans):
-            colour=((136,106,82),(105,116,111)) if tag=='row_w' else ((128,116,97),(136,91,69))
-            colour=colour[i]
-            xa,xb=x0+8,x1-8
-            c.put(c.mask(box(xa,roof+10,xb,g)),WORK_INK)
-            # Separate vertical reclaimed boards from corrugated metal repairs.
-            planks(c,None,xa+2,roof+13,xb-2,g-5,colour,step=12,vertical=True,tag=(tag,i,'wall'))
-            rng=c.rand(tag,i,'wall_patches')
-            for x in (xa+14,xb-53):
-                patch_y=roof+17+rng.uniform(0,10)
-                tin_roof(c,x,patch_y,x+34,patch_y+26,(tag,i,x),(119,120,113))
-                c.put(c.mask(box(x,patch_y,x+34,patch_y+1)),WORK_INK)
-                rail_bolts(c,[(x+dx,patch_y+dy) for dx in (3,31) for dy in (3,23)],.9)
-            for x in (xa,xb-7):
-                c.put(c.mask(box(x,roof+11,x+7,g)),PLANK_DARK)
-                c.put(c.mask(box(x+1,roof+12,x+3,g-4)),PLANK_LIGHT)
-            c.put(c.mask(box(xa,g-10,xb,g)),PLANK_DARK)
-            # Reclaimed tin fascia: not a projected roof plane. Exact walk line.
-            tin_roof(c,x0-6,roof,x1+6,roof+12,(tag,i,'roof'),(109,105,96))
-            c.put(c.mask(box(x0-6,roof+10,x1+6,roof+14)),WORK_INK)
-            rail_bolts(c,[(x,roof+6) for x in np.arange(x0+8,x1,24)],.9)
-            deck_edge(c,x0,x1,roof,(184,171,149))
-            cx=(x0+x1)/2
-            dh=min(80,g-roof-17)
-            _siding_door(c,cx-21,cx+21,g,dh,scale(colour,.73),(151,128,100),glass=False)
-            wx=cx+62 if x1-x0>260 else cx-67
-            shop_window(c,k,wx,roof+27,33,30,(tag,i,'w'),trim=(176,153,123),lit=.26)
-            # Curtain or shutter distinguishes residences without implying shops.
-            if tag=='row_e' and i==0:
-                c.put(c.mask(lambda p:p.poly([(wx-14,roof+30),(wx-5,roof+30),(wx-10,roof+53),(wx-14,roof+53)])),(197,183,153),.9)
-                c.put(c.mask(lambda p:p.poly([(wx+14,roof+30),(wx+5,roof+30),(wx+10,roof+53),(wx+14,roof+53)])),(197,183,153),.9)
-            else:
-                for sx in (wx-27,wx+19):
-                    c.put(c.mask(box(sx,roof+26,sx+8,roof+59)),PLANK_DARK)
-                    c.put(c.mask(lambda p:[p.rect(sx+1,y,sx+7,y+1.3) for y in range(roof+29,roof+58,5)]),PLANK_LIGHT)
-            # Small stove stack, rain cap and flashing.
+        xa,xb=x0+8,x1-8
+        c.put(c.mask(box(xa,roof+10,xb,g)),WORK_INK)
+        # Separate vertical reclaimed boards from corrugated metal repairs.
+        planks(c,None,xa+2,roof+13,xb-2,g-5,colour,step=12,vertical=True,tag=(tag,'wall'))
+        window=(x0+x1)/2+(62 if x1-x0>260 else -67)
+        rng=c.rand(tag,'wall_patches')
+        for x in (xa+14,xb-53):
+            if x+34>window-30 and x<window+30:
+                continue  # The window is there.
+            patch_y=roof+17+rng.uniform(0,10)
+            tin_roof(c,x,patch_y,x+34,patch_y+26,(tag,x),(119,120,113))
+            c.put(c.mask(box(x,patch_y,x+34,patch_y+1)),WORK_INK)
+            rail_bolts(c,[(x+dx,patch_y+dy) for dx in (3,31) for dy in (3,23)],.9)
+        for x in (xa,xb-7):
+            c.put(c.mask(box(x,roof+11,x+7,g)),PLANK_DARK)
+            c.put(c.mask(box(x+1,roof+12,x+3,g-4)),PLANK_LIGHT)
+        c.put(c.mask(box(xa,g-10,xb,g)),PLANK_DARK)
+        # Reclaimed tin fascia: not a projected roof plane. Exact walk line.
+        tin_roof(c,x0-6,roof,x1+6,roof+12,(tag,'roof'),(109,105,96))
+        c.put(c.mask(box(x0-6,roof+10,x1+6,roof+14)),WORK_INK)
+        rail_bolts(c,[(x,roof+6) for x in np.arange(x0+8,x1,24)],.9)
+        deck_edge(c,x0,x1,roof,(184,171,149))
+        cx=(x0+x1)/2
+        dh=min(80,g-roof-17)
+        _siding_door(c,cx-21,cx+21,g,dh,scale(colour,.73),(151,128,100),glass=False)
+        wx=window
+        shop_window(c,k,wx,roof+27,33,30,(tag,'w'),trim=(176,153,123),lit=.26)
+        # Curtain or shutter distinguishes residences without implying shops.
+        if curtains:
+            c.put(c.mask(lambda p:p.poly([(wx-14,roof+30),(wx-5,roof+30),(wx-10,roof+53),(wx-14,roof+53)])),(197,183,153),.9)
+            c.put(c.mask(lambda p:p.poly([(wx+14,roof+30),(wx+5,roof+30),(wx+10,roof+53),(wx+14,roof+53)])),(197,183,153),.9)
+        else:
+            for sx in (wx-27,wx+19):
+                c.put(c.mask(box(sx,roof+26,sx+8,roof+59)),PLANK_DARK)
+                c.put(c.mask(lambda p:[p.rect(sx+1,y,sx+7,y+1.3) for y in range(roof+29,roof+58,5)]),PLANK_LIGHT)
+        if stove:
             x=x0+30
             c.put(c.mask(box(x,roof-38,x+9,roof)),WORK_INK)
             c.put(c.mask(box(x+2,roof-37,x+4,roof-2)),WORK_EDGE)
             c.put(c.mask(box(x-4,roof-41,x+13,roof-37)),WORK_INK)
             c.put(c.mask(box(x-3,roof-6,x+12,roof)),WORK_OXIDE)
-            # Modest lived-in objects at ground level, clear of the doorway.
-            if i==0:
-                bx=x0+66
-                barrel(c,bx,g,13,24)
-            else:
-                cargo_crate(c,x1-70,g-30,x1-28,g,PLANK_LIGHT,stencil=False)
-        x0,x1=stand
-        for x in (x0+8,x1-8): post(c,x,580,g,7)
-        planks(c,k,x0,576,x1,587,PLANK,tag=(tag,'wash_stand'))
-        deck_edge(c,x0,x1,576,PLANK_LIGHT)
-        cx=(x0+x1)/2
-        c.put(c.mask(lambda p:p.poly([(cx-20,561),(cx+20,561),(cx+15,574),(cx-15,574)])),WORK_INK)
-        c.put(c.mask(lambda p:p.poly([(cx-18,563),(cx+18,563),(cx+13,572),(cx-13,572)])),(147,157,153))
-        c.put(c.mask(box(cx-21,560,cx+21,563)),WORK_EDGE)
-        c.put(c.mask(box(cx+22,566,cx+32,576)),(189,171,132))
-        # Existing game labels are placed over these boards; do not bake text.
-        first_left,first_right,roof=x_spans[0]
-        notice_width,notice_top=notice
-        center=(first_left+first_right)/2
-        width=max(notice_width,156 if tag=='row_w' else 274)
-        left,right=center-width/2,center+width/2
-        for x in (left+8,right-8): post(c,x,notice_top+8,roof,6)
-        bottom=min(roof-2,525 if tag=='row_e' else 523)
-        signboard(c,left,notice_top,right,bottom,(68,57,47),(168,145,112),(tag,'notice'),accent=None)
+    return draw
+
+
+def wash_stand(c, k):
+    """A plank stand with an enamel basin and a cake of soap."""
+    g=RIM; k.ground=g; x0,x1=144,224
+    for x in (x0+8,x1-8): post(c,x,580,g,7)
+    planks(c,k,x0,576,x1,587,PLANK,tag='wash_stand')
+    deck_edge(c,x0,x1,576,PLANK_LIGHT)
+    cx=(x0+x1)/2
+    c.put(c.mask(lambda p:p.poly([(cx-20,561),(cx+20,561),(cx+15,574),(cx-15,574)])),WORK_INK)
+    c.put(c.mask(lambda p:p.poly([(cx-18,563),(cx+18,563),(cx+13,572),(cx-13,572)])),(147,157,153))
+    c.put(c.mask(box(cx-21,560,cx+21,563)),WORK_EDGE)
+    c.put(c.mask(box(cx+22,566,cx+32,576)),(189,171,132))
+
+
+def shack_board(x0, x1, top, bottom, roof):
+    """A blank board on a shack's roof. The words are the room's label."""
+    def draw(c,k):
+        for x in (x0+8,x1-8): post(c,x,top+8,roof,6)
+        signboard(c,x0,top,x1,bottom,(68,57,47),(168,145,112),('shack_board',x1-x0),accent=None)
     return draw
 
 
@@ -2593,7 +2612,14 @@ PIECES: Dict[str, Piece] = {
     # frontier_siding_trestle
     "frontier_trestle_planks": Piece((PLANKS_X0, DECK, PLANKS_X1, DECK + 20), trestle_planks),
     "frontier_empty_engine_bay": Piece((0, 0, 448, 208), empty_engine_bay),
-    "frontier_siding_trestle": Piece((0, 380, 2400, 1536), trestle, px=1.0),
+    "frontier_trestle_bent": Piece((16, 664, 184, 1504), trestle_bent),
+    "frontier_trestle_sway_brace": Piece((126, 852, 274, 1492), trestle_sway_brace),
+    "frontier_trestle_deck_end": Piece((0, 592, 544, 692), trestle_deck_end),
+    "frontier_trestle_deck_broken": Piece((604, 592, 1128, 692), trestle_deck_broken),
+    "frontier_trestle_hatch": Piece((536, 610, 616, 660), trestle_hatch),
+    "frontier_trestle_inspection_walk": Piece((524, 680, 1140, 870), trestle_inspection_walk),
+    "frontier_gulch_track": Piece((0, 1486, 800, 1536), gulch_track),
+    "frontier_trestle_stop_signal": Piece((1980, 392, 2080, 642), trestle_stop_signal),
     # frontier_sprocket_row
     "frontier_sprocket_arch": Piece((40, 360, 440, 640), sprocket_arch),
     "frontier_hettie_garage": Piece((470, 200, 1210, 640), hettie_garage),
@@ -2627,9 +2653,16 @@ PIECES: Dict[str, Piece] = {
     "frontier_slag_pots": Piece((670, 530, 1544, 640), slag_pots),
     "frontier_works_crane": Piece((598, 280, 1730, 640), works_crane),
     # frontier_clinker_row
-    "frontier_row_shacks_west": Piece((132, 470, 860, 640), row_shacks([(240, 560, 528), (600, 840, 544)], (144, 224), (122, 475), "row_w")),
+    "frontier_shack_brown": Piece((228, 482, 572, 640), shack(240, 560, 528, (136,106,82), "shack_brown")),
+    "frontier_shack_teal": Piece((588, 498, 852, 640), shack(600, 840, 544, (105,116,111), "shack_teal")),
+    "frontier_shack_drab": Piece((1588, 482, 1892, 640), shack(1600, 1880, 528, (128,116,97), "shack_drab", stove=False, curtains=True)),
+    "frontier_shack_red": Piece((1948, 498, 2252, 640), shack(1960, 2240, 544, (136,91,69), "shack_red")),
+    "frontier_shack_board": Piece((316, 470, 484, 532), shack_board(322, 478, 475, 523, 528)),
+    "frontier_shack_board_long": Piece((1596, 450, 1884, 532), shack_board(1603, 1877, 455, 525, 528)),
+    "frontier_wash_stand": Piece((136, 554, 232, 642), wash_stand),
+    "frontier_row_barrel": Piece((294, 612, 318, 642), lambda c,k: barrel(c,306,640,13,24)),
+    "frontier_row_crate": Piece((764, 604, 818, 642), lambda c,k: cargo_crate(c,770,610,812,640,PLANK_LIGHT,stencil=False)),
     "frontier_row_pump": Piece((850, 408, 1580, 640), row_pump),
-    "frontier_row_shacks_east": Piece((1580, 450, 2356, 640), row_shacks([(1600, 1880, 528), (1960, 2240, 544)], (2264, 2344), (244, 455), "row_e")),
     # frontier_clinker_railhead
     "frontier_railhead_notice": Piece((280, 612, 520, 782), railhead_notice),
     "frontier_railhead_signal": Piece((1402, 994, 1464, 1124), railhead_signal),
