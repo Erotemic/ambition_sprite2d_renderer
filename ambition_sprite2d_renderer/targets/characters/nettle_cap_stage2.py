@@ -17,6 +17,7 @@ from PIL import Image
 from ...authoring import rigdoc
 from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ._grotesque_great_scene import great_density, held, turn
 from ._grotesque_growth_scene import GrowthScene as PartScene, SCALE
 from ...authoring.rig import frame_phase, smoothstep, smooth_track, yaw_camera
 from ...authoring.skeleton import two_bone_ik_spatial
@@ -140,16 +141,21 @@ def step(v,size=.5):
     """``v`` on steps of ``size``: art that moves by less keeps one raster."""
     return round(v/size)*size
 
-def leaf_state(j,p):
+def leaf_bend(j,p):
     """The bend of a leaf and its raise."""
     a=ANGLES[j];phase=math.tau*p.cycle
     flex=(.6*math.sin(phase-.6-.4*math.sin(a))+
           p.stride*(2.2*math.sin(phase-1.1-.35*math.cos(a))+.9*math.sin(2*phase-.6)))
-    return step(flex),step(p.alert,.125)
+    return flex,p.alert
 
-def leaf_point(j,u,v,p,cloak=False):
+def leaf_state(j,p):
+    """The bend and raise that a leaf is drawn at; ``draw_leaf`` turns it by the rest."""
+    flex,alert=leaf_bend(j,p)
+    return held(flex,2.),held(alert,.25)
+
+def leaf_point(j,u,v,p,cloak=False,state=leaf_state):
     a=ANGLES[j];front=max(0.,math.cos(a));back=max(0.,-math.cos(a))
-    flex,alert=leaf_state(j,p)
+    flex,alert=state(j,p)
     flare=alert*7
     if cloak:
         root=-87.;tip=-23.+20*front;length=LENGTHS[j]*.90;width=WIDTHS[j]*.98;z=-9.
@@ -186,7 +192,9 @@ def draw_leaf(c,p,yaw,Q,j,cloak=False):
     def P(u,v):return L(leaf_point(j,u,v,p,cloak))
     dot=math.cos(ANGLES[j]+math.radians(yaw))
     outer=dot>=-.25
-    with c.part(name,at=at,parent='body' if cloak else 'head',
+    root,tip=(Q(leaf_point(j,0,v,p,cloak,leaf_bend)) for v in (0,.85));drawn=P(0,.85)
+    degrees=turn(root,tip,(root[0]+drawn[0],root[1]+drawn[1]))
+    with c.part(name,at=root,degrees=degrees,parent='body' if cloak else 'head',
                 key=('leaf',cloak,j,yaw,leaf_state(j,p),round(p.dead,4))):
         if c.cached:return
         c.poly([P(u,v) for u,v in OUTLINE],LEAF if outer else LEAF_DARK,INK,1.15)
@@ -226,8 +234,10 @@ def draw_leaf(c,p,yaw,Q,j,cloak=False):
                     if ll>.4:c.line([q,(q[0]+2.8*dx/ll,q[1]+2.8*dy/ll-1.)],STEM_LIGHT,.85)
 
 # Shared stem geometry; catkins and pods hang from points on this exact curve.
+def stem_sway(p):return step((1.1+2.8*p.stride)*math.sin(math.tau*p.cycle-.85)*(1-p.dead))
+
 def stem_points(p,branch=0):
-    sw=step((1.1+2.8*p.stride)*math.sin(math.tau*p.cycle-.85)*(1-p.dead))
+    sw=stem_sway(p)
     # Lift the curling nettle stalk out of the same crown as the leaves.
     return [(HOOD_ROOT[0]+x,HOOD_ROOT[1]+y,HOOD_ROOT[2]+z) for x,y,z in
             ([(0,0,0),(-4,-19,1),(-18+sw*.35,-38,-2),
@@ -236,7 +246,9 @@ def stem_points(p,branch=0):
 
 def draw_stem(c,p,yaw,Q,branch=0):
     world=stem_points(p,branch);at=Q(world[0]);L=local(Q,at)
-    with c.part('stem' if branch==0 else 'stem_branch',at=at,parent='head'):
+    with c.part('stem' if branch==0 else 'stem_branch',at=at,parent='head',
+                key=('stem',branch,yaw,stem_sway(p),round(p.dead,4))):
+        if c.cached:return
         q=list(map(L,world));line(c,q,INK,4.5);line(c,q,STEM,3.2)
         line(c,[(x-.7,y-.6) for x,y in q],STEM_LIGHT,1.)
         for k in range(1,len(q)-1):
@@ -248,12 +260,14 @@ def draw_catkin(c,p,yaw,Q,j):
     branch,index=CATKIN_ANCHORS[j];root=stem_points(p,branch)[index];at=Q(root);L=local(Q,at)
     phase=math.tau*p.cycle
     # Bend from gravity; no free-floating endpoints or per-frame randomness.
-    swing=step((.8+3.8*p.stride+2.3*max(0.,p.alert))*math.sin(phase-.95-j*.27))
+    moving=(.8+3.8*p.stride+2.3*max(0.,p.alert))*math.sin(phase-.95-j*.27);swing=held(moving,2.)
     away=step(1.8*math.sin(phase-j*.4),.9)
     length=CATKIN_LENGTHS[j]
     def W(t):return (root[0]+swing*t*t-1.5*t,root[1]+length*t,root[2]+away*t*t)
     pts=[L(W(i/8)) for i in range(9)]
-    with c.part(f'catkin_{j}',at=at,parent='stem' if branch==0 else 'stem_branch',
+    drawn=W(1.)
+    degrees=turn(at,Q((drawn[0]+moving-swing,*drawn[1:])),Q(drawn))
+    with c.part(f'catkin_{j}',at=at,degrees=degrees,parent='stem' if branch==0 else 'stem_branch',
                 key=('catkin',j,yaw,swing,away,round(p.dead,4))):
         if c.cached:return
         line(c,pts,STEM,1.25)
@@ -467,9 +481,11 @@ def draw_mantle(c,p,yaw,Q,depth):
         a=math.tau*j/7
         if depth(radial(a,24,-78,z=5))<0:continue
         root=radial(a,18,-85,z=5);at=Q(root);L=local(Q,at)
-        sway=math.sin(math.tau*p.cycle-.75-j*.21)*1.5*p.stride-p.alert*4
+        moving=math.sin(math.tau*p.cycle-.75-j*.21)*1.5*p.stride-p.alert*4;sway=held(moving,1.)
         def P(r,y,u):return L(radial(a,r,y,u,z=5))
-        with c.part(f'mantle_{j}',at=at,parent='body'):
+        degrees=turn(at,*(Q(radial(a,49,-39+s,z=5)) for s in (moving,sway)))
+        with c.part(f'mantle_{j}',at=at,degrees=degrees,parent='body',key=('mantle',j,yaw,sway,round(p.dead,4))):
+            if c.cached:continue
             pts=[P(18,-85,0),P(24,-82,-6),P(28,-80,-10),P(29,-75,-7),P(34,-73,-12),P(34,-67,-8),P(39,-64,-9),P(49,-39+sway,0),P(37,-66,8),P(34,-67,6),P(32,-75,11),P(28,-76,6),P(25,-82,8)]
             c.poly(pts,LEAF,INK,.95)
             line(c,[P(19,-84,0),P(30,-75,0),P(49,-39+sway,0)],VEIN,1.)
@@ -546,6 +562,7 @@ for side in ('left','right'):
         track=f'{side}_{name}';TRACK_PARENTS.update({track:'body',track+'_'+tip:track})
 
 
+@great_density()
 def render(out_dir,**opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transforms={}
     out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,

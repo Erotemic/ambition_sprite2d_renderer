@@ -16,6 +16,7 @@ from PIL import Image
 
 from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ._grotesque_great_scene import great_density, held, turn
 from ._grotesque_growth_scene import GrowthScene as PartScene, SCALE
 from ...authoring.rig import frame_phase, smoothstep, smooth_track, yaw_camera, two_bone_ik_spatial
 from ...authoring.sheet_build import build_sheet
@@ -168,14 +169,14 @@ def petal_point(j,u,v,flare,flex):
 
 def petal_params(j,p):
     phase=math.tau*p.cycle;a=ANGLES[j]
-    flare=round(p.alert*24)/24
+    flare=p.alert
     # A shared delayed flex travelling around the cap, with small distal
     # bends rather than rigid flapping at the flower's centre.
     flex=(.35*math.sin(phase-.55-.24*math.cos(a))
           +p.stride*(1.65*math.sin(2*phase-.85-.35*math.cos(a))
                      +.85*math.sin(phase-.75-.25*math.sin(a)))
           +p.ring*1.3*math.sin(2*phase-1.05-.38*math.cos(a)))
-    return flare,round(flex*4)/4
+    return flare,flex
 
 
 def _rgb(hex_color):
@@ -183,10 +184,13 @@ def _rgb(hex_color):
 
 
 def draw_petal(c,p,yaw,Q,j):
-    flare,flex=petal_params(j,p);at=Q(petal_point(j,0,0,flare,flex));a=ANGLES[j]
+    moving=petal_params(j,p);at=Q(petal_point(j,0,0,*moving));a=ANGLES[j]
+    # Drawn at a held flare and flex, and turned by the rest.
+    flare,flex=held(moving[0],.25),held(moving[1],2.)
+    degrees=turn(at,Q(petal_point(j,0,.9,*moving)),Q(petal_point(j,0,.9,flare,flex)))
     # Keep the material and paint order stable throughout a gait cycle.
     dot=math.cos(a+math.radians(yaw));outer=dot>=-.16
-    with c.part(f'petal_{j:02d}',at=at,parent='head',key=('petal',j,yaw,flare,flex,round(p.dead,3))):
+    with c.part(f'petal_{j:02d}',at=at,degrees=degrees,parent='head',key=('petal',j,yaw,flare,flex,round(p.dead,3))):
         if c.cached:return
         L=local(Q,at)
         def P(u,v):return L(petal_point(j,u,v,flare,flex))
@@ -489,9 +493,12 @@ def draw_head(c,p,yaw,Q):
 def draw_second_stem(c,p,yaw,Q):
     root=(0,-137,-3);at=Q(root);L=local(Q,at)
     sw=math.sin(math.tau*p.cycle-.85)*(.7+1.6*p.stride)*(1-p.dead)
+    drawn=held(sw,1.)
+    degrees=turn(at,Q((34+sw,-178,-8)),Q((34+drawn,-178,-8)));sw=drawn
     bud=(34+sw,-178,-8)
     q=list(map(L,[root,(4,-154,-5),(17+sw*.4,-181,-9),(28+sw*.8,-185,-9),bud]))
-    with c.part('second_stem',at=at,parent='head'):
+    with c.part('second_stem',at=at,degrees=degrees,parent='head',key=('second_stem',yaw,sw,round(p.dead,3))):
+        if c.cached:return
         c.spline_line(q,INK,6.4,steps=6);c.spline_line(q,LEAF_DARK,4.9,steps=6)
         c.spline_line([(x-.6,y-.7) for x,y in q],LEAF_LIGHT,1.0,steps=5)
         # Pendant flower bud on the curved vine, with petals pointing
@@ -511,9 +518,12 @@ def draw_leaf_ruff(c,p,yaw,Q,depth):
         root=radial(a,19,-82)
         at=Q(root);L=local(Q,at)
         droop=4*math.sin(aphase-.9-j*.13)*p.stride-5*p.alert
-        tip=-25+droop
+        drawn=held(droop,2.)
+        degrees=turn(at,Q(radial(a,55,-17+droop)),Q(radial(a,55,-17+drawn)))
+        tip=-25+drawn
         def P(r,y,u):return L(radial(a,r,y,u))
-        with c.part(f'ruff_{j}',at=at,parent='body'):
+        with c.part(f'ruff_{j}',at=at,degrees=degrees,parent='body',key=('ruff',j,yaw,drawn,round(p.dead,3))):
+            if c.cached:continue
             q=[P(19,-80,0),P(31,-73,-10),P(44,-63,-16),P(43,-55,-11),P(52,-47,-14),P(49,tip,-5),P(55,tip+8,0),P(49,tip,5),P(52,-47,14),P(43,-55,11),P(44,-63,16),P(31,-73,10)]
             shape(c,q,LEAF_DARK if depth(radial(a,30,-74))<0 else LEAF,INK,1.)
             shape(c,[P(19,-80,0),P(31,-73,-10),P(44,-63,-16),P(43,-55,-11),P(52,-47,-14),P(49,tip,-5),P(55,tip+8,0),P(43,-52,0)],LEAF_DARK,None)
@@ -564,6 +574,7 @@ for side in ('left','right'):
         TRACK_PARENTS.update({name:'body',name+'_'+tip:name})
 
 
+@great_density()
 def render(out_dir,**opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transforms={}
     out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,

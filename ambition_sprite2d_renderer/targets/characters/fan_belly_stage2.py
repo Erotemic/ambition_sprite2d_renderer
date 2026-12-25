@@ -16,6 +16,7 @@ from PIL import Image
 
 from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ._grotesque_great_scene import great_density, held, turn
 from ._grotesque_growth_scene import GrowthScene as PartScene, SCALE
 from ...authoring.rig import frame_phase, smoothstep, smooth_track, yaw_camera, two_bone_ik_spatial
 from ...authoring.sheet_build import build_sheet
@@ -189,9 +190,9 @@ def fan_root(j,p):
 def draw_fan(c,p,yaw,Q,depth,back=False,indices=range(13)):
     # A coherent, lagged wave through the flexible distal tips. The
     # roots stay attached and the overlap order is fixed for each view.
-    # Quarter-degree buckets keep flipbook reuse without visible 2-degree
-    # steps. No independent per-frame noise or depth-sort popping.
-    spread=round(p.spread*24)/24
+    # Each lobe is drawn at a held spread and flex, and turned by the rest.
+    # No independent per-frame noise or depth-sort popping.
+    spread=held(p.spread,.25)
     a=math.tau*p.cycle
     flexes=[]
     for j in range(len(FAN_ANGLES)):
@@ -199,17 +200,22 @@ def draw_fan(c,p,yaw,Q,depth,back=False,indices=range(13)):
         wave=(.40*math.sin(a-.55)+p.stride*(1.55*math.sin(a-.65-.30*d)
               +.65*math.sin(2*a-.85-abs(d)*.55)))
         wave+=p.spread*.55*d*math.sin(a-.35)
-        flexes.append(round(wave*4)/4)
+        flexes.append(wave)
+    def moving(j,u,v):
+        x,y,z=fan_point(j,u,v,p.spread,flexes[j]);hx,hy,hz=fan_root(j,p);return (hx+x,hy+y,hz+z)
     def world(j,u,v):
-        x,y,z=fan_point(j,u,v,spread,flexes[j]);hx,hy,hz=fan_root(j,p);return (hx+x,hy+y,hz+z)
+        x,y,z=fan_point(j,u,v,spread,held(flexes[j],2.));hx,hy,hz=fan_root(j,p);return (hx+x,hy+y,hz+z)
     def rest_depth(j):
         x,y,z=fan_point(j,0,.65,0.,0.);hx,hy,hz=fan_root(j,Pose())
         return depth((hx+x,hy+y,hz+z))
     order=sorted(indices,key=rest_depth)
     for j in order:
         at=Q(world(j,0,0));name=f'fan_lobe_{j:02d}'
-        key=('lobe',j,yaw,spread,flexes[j],round(p.dead,3),back)
-        with c.part(name,at=at,parent='head' if j<13 else 'body',key=key):
+        key=('lobe',j,yaw,spread,held(flexes[j],2.),round(p.dead,3),back)
+        root=Q(moving(j,0,0))
+        tip,drawn=Q(moving(j,0,.85)),Q(world(j,0,.85))
+        degrees=turn(root,tip,(drawn[0]-at[0]+root[0],drawn[1]-at[1]+root[1]))
+        with c.part(name,at=root,degrees=degrees,parent='head' if j<13 else 'body',key=key):
             if c.cached:continue
             # Stable paint handedness across the flex cycle.
             def rest(u,v):return Q(fan_point(j,u,v,0.,0.))
@@ -585,6 +591,7 @@ for side in ('left','right'):
     TRACK_PARENTS.update({name+'_upper':'body',name+'_lower':name+'_upper',name+'_foot':name+'_lower'})
 
 
+@great_density()
 def render(out_dir,**opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transforms={}
     out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,
