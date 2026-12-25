@@ -1075,13 +1075,18 @@ def _chunks(img: Image.Image, course_px: int, tag: str):
 
 def _break_frame(name: str, frame: int, n: int, course_world: float) -> Image.Image:
     """Frame `frame` of the `break` row of the cracked look `name`."""
+    return break_frame(draw(name, 0), name, frame, n, int(round(course_world * PX)))
+
+
+def break_frame(whole: Image.Image, name: str, frame: int, n: int, course_px: int) -> Image.Image:
+    """Frame `frame` of `n` as the picture `whole` breaks into blocks
+    `course_px` high and falls to the foot of its frame."""
     import random as _random
 
-    whole = draw(name, 0)
     w, h = whole.size
     out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     rng = _random.Random(f"{name}:break")
-    pieces = _chunks(whole, int(round(course_world * PX)), name)
+    pieces = _chunks(whole, course_px, name)
     t = frame * BREAK_MS / 1000.0
     fade_from = (n - BREAK_FADE) * BREAK_MS / 1000.0
     alpha = 1.0 if t < fade_from else max(0.0, 1.0 - (t - fade_from) / (BREAK_FADE * BREAK_MS / 1000.0))

@@ -1584,13 +1584,13 @@ def caboose(c, k):
     freight_gangway(c, 480, 544)
 
 
-def box_car(x0, x1, top, colour, tag, wheeled=True):
+def box_car(x0, x1, top, colour, tag, wheeled=True, number="N9-04"):
     def draw(c, k):
         k.ground = RAIL
         car_body(c, x0, x1, top, colour, tag)
         mid = (x0 + x1) / 2
         sliding_door(c, mid - 50, mid + 50, top + 20, UNDER - 10, colour)
-        car_lettering(c, x0 + 40, top + 30, "N9-04")
+        car_lettering(c, x0 + 40, top + 30, number)
         c.put(c.mask(box(x0 + 40, top + 47, x0 + 95, top + 49)), RAIL_CREAM, 0.6)
         c.put(c.mask(lambda p: [p.rect(x, top + 6, x + 2, top + 10) for x in np.arange(x0 + 20, x1 - 20, 40)]), scale(colour, 0.5), 0.7)
         wheels(c, x0, x1, tag=tag, wheeled=wheeled)
@@ -2647,6 +2647,7 @@ PIECES: Dict[str, Piece] = {
     # The loose crates (moving platforms' pictures).
     "frontier_loose_crate": Piece((0, 0, 64, 64), loose_crate),
     # frontier_clinker_yard
+    "frontier_box_car_5": Piece((350, 470, 858, 720), box_car(364, 844, 480, BOXCAR_BROWN, "box5", number="N9-05")),
     "frontier_yard_tracks": Piece((0, 1240, 2400, 1420), yard_tracks, px=1.0),
     "frontier_tipple_shed": Piece((2120, 334, 2404, 1410), tipple_shed, px=1.0),
     # frontier_clinker_works
