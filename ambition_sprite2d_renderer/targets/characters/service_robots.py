@@ -49,8 +49,6 @@ class Robot:
     shade: str
     highlight: str
     lamp: str
-    body: tuple[float, float, float]
-    head: tuple[float, float, float]
     base: str
     feature: str
 
@@ -61,13 +59,13 @@ class Robot:
 
 ROBOTS = (
     Robot('robot_tally', 'Tally', 'Shopkeeper', 'Complete accurate, authorized transactions and maintain stock records.',
-          '#d4b795', '#92775c', '#fff0cb', '#a8f4a5', (45, 34, 33), (41, 24, 29), 'feet', 'register'),
+          '#d4b795', '#92775c', '#fff0cb', '#a8f4a5', 'feet', 'register'),
     Robot('robot_dispatch', 'Dispatch', 'Courier', 'Deliver assigned consignments to their designated recipients.',
-          '#df8b36', '#94532b', '#ffca72', '#a6f1f8', (33, 45, 31), (27, 22, 24), 'feet', 'parcel'),
+          '#df8b36', '#94532b', '#ffca72', '#a6f1f8', 'feet', 'parcel'),
     Robot('robot_patch', 'Patch', 'Maintenance', 'Restore designated equipment to operational tolerances.',
-          '#6f9d75', '#41684f', '#b9d7a5', '#ffc75d', (43, 32, 34), (30, 29, 30), 'tracks', 'repair'),
+          '#6f9d75', '#41684f', '#b9d7a5', '#ffc75d', 'tracks', 'repair'),
     Robot('robot_sweep', 'Sweep', 'Sanitation', 'Remove debris from assigned public surfaces and deposit it at collection points.',
-          '#57aab5', '#326a80', '#b2e5e3', '#f9da85', (54, 32, 40), (40, 16, 29), 'wheels', 'brush'),
+          '#57aab5', '#326a80', '#b2e5e3', '#f9da85', 'wheels', 'brush'),
 )
 
 
