@@ -6,7 +6,7 @@ The source modules identify the commits in the Ambition history.
 
 from PIL import Image, ImageDraw
 
-from . import cart, creator, gnu_ton, pirates, puppy_slug, shark
+from . import cart, creator, galwah, gnu_ton, pirates, puppy_slug, shark
 
 
 def picture(source, size, crop, lab=False):
@@ -123,6 +123,10 @@ def crew(left, right):
 
 
 EXHIBITS.update({
+    "museum_galwah": (
+        "Galwah at the Lectern", 8, 110, (96, 120),
+        picture(galwah.theorem, (96, 120), (12, 0, 84, 96)),
+    ),
     "museum_shark": (
         "Burning Flying Shark", 8, 90, (216, 152),
         picture(shark.fly, (216, 152), (0, 0, 192, 128)),
