@@ -1,4 +1,4 @@
-"""Two rows of walk studies. Only the last pair moves.
+"""Show each old drawing beside a walk in the same costume.
 
 The first three pairs are editable SVG drawings from the original painters.
 The fourth pair uses the white coat and the first fighter's wrench.
@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 from ...authoring.draw_recorder import rasterize_svg
 
-SIZE = (400, 496)
+SIZE = (512, 496)
 STUDIES = (
     ("puppets", "Jointed puppets", "alice_puppet", "bob_puppet"),
     ("tailors", "Coat and tool belt", "alice_tailored", "bob_tailored"),
@@ -22,6 +22,7 @@ STUDIES = (
 )
 
 
+@lru_cache(maxsize=8)
 def study(name, height):
     svg = Path(__file__).with_name(name + ".svg").read_text()
     size = (720, 640) if name == "bob_wrench" else (512, 512)
@@ -32,22 +33,37 @@ def study(name, height):
     )
 
 
-@lru_cache(maxsize=1)
-def walking_pair():
+@lru_cache(maxsize=len(STUDIES))
+def walking_pair(alice_style, bob_style):
     """Use one fixed window per actor to keep the foot motion in the frame."""
-    from ...targets.characters import alice_v2, bob
+    from ...targets.characters import alice_v2, bob, procession_looks
 
     with TemporaryDirectory() as tmp:
-        alice = alice_v2.AliceSheet(
-            alice_v2.build(Path(tmp), preview_rows=["walk"]), rows=["walk"]
-        )
+        root = Path(tmp)
+        rigs = alice_v2.build(root / "base", preview_rows=["walk"])
+        bob_options = {}
+        if alice_style:
+            # Each rig writes its own side.svg.
+            (root / "alice").mkdir()
+            (root / "bob").mkdir()
+            rigs = procession_looks.dress_alice(alice_style, root / "alice", rigs)
+            bob_options["view_doc"] = procession_looks.dress_bob(bob_style, root / "bob")
+        alice = alice_v2.AliceSheet(rigs, rows=["walk"])
         return [
             (
-                alice.render_frame("walk", i, 8).crop((260, 352, 408, 576)),
-                bob.render_frame("walk", i, 8).crop((88, 72, 248, 288)),
+                alice.render_frame("walk", i, 8).crop((260, 346, 408, 576)),
+                bob.render_frame("walk", i, 8, **bob_options).crop((88, 72, 248, 288)),
             )
             for i in range(8)
         ]
+
+
+def medallion(image, pen, x, baseline, ink, ground, portrait):
+    cy = baseline - 110
+    for radius, fill in ((110, "#352744"), (105, ink), (103, "#352744"), (98, ground)):
+        pen.ellipse((x - radius, cy - radius, x + radius, cy + radius), fill)
+    pen.ellipse((x - 75, baseline - 7, x + 75, baseline + 6), "#171326")
+    image.alpha_composite(portrait, (x - portrait.width // 2, baseline - portrait.height))
 
 
 def panel(index, alice, bob):
@@ -60,40 +76,15 @@ def panel(index, alice, bob):
                 ("#301831", "#8a4d34", "#ffd68b", "#c78440", "#75402f")
             ):
                 pen.rectangle((0, y + 2 * offset, w, y + 2 * offset + 1), color)
-        height = 126 + 20 * index
-        pair = (
-            (study(alice, height), study(bob, height)) if alice else walking_pair()[i]
-        )
-        for baseline, ink, ground, portrait in zip(
-            (230, 476), ("#5bccca", "#ecad54"), ("#648397", "#936659"), pair
+        pair = walking_pair(alice, bob)[i]
+        for baseline, ink, ground, name, walker in zip(
+            (230, 476), ("#5bccca", "#ecad54"), ("#648397", "#936659"), (alice, bob), pair
         ):
-            # A brass line links the five panels at foot level.
-            for radius, fill in (
-                (110, "#352744"),
-                (105, ink),
-                (103, "#352744"),
-                (98, ground),
-            ):
-                cy = baseline - 110
-                pen.ellipse(
-                    (200 - radius, cy - radius, 200 + radius, cy + radius), fill
-                )
             pen.line((0, baseline, w, baseline), ink, 3)
-            pen.ellipse((125, baseline - 7, 275, baseline + 6), "#171326")
-            if index < len(STUDIES) - 1:
-                for x in (344, 364):
-                    pen.line(
-                        [
-                            (x, baseline - 104),
-                            (x + 12, baseline - 92),
-                            (x, baseline - 80),
-                        ],
-                        ink,
-                        4,
-                    )
-            image.alpha_composite(
-                portrait, ((w - portrait.width) // 2, baseline - portrait.height)
-            )
+            if name:
+                medallion(image, pen, w // 4, baseline, ink, ground, study(name, 190))
+            x = 3 * w // 4 if name else w // 2
+            medallion(image, pen, x, baseline, ink, ground, walker)
         if index in (0, len(STUDIES) - 1):
             x = 0 if index == 0 else w - 7
             pen.rectangle((x, 0, x + 6, h), "#cc8741")
@@ -105,8 +96,8 @@ def panel(index, alice, bob):
 EXHIBITS = {
     f"museum_{key}": (
         title,
-        8 if alice is None else 1,
-        100 if alice is None else 1000,
+        8,
+        100,
         SIZE,
         panel(i, alice, bob),
     )
