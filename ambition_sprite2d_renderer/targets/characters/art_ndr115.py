@@ -229,6 +229,109 @@ def reach(pose, near):
     return .18+.10*g-.1*pose.hit, .92-.08*g
 
 
+def front_face(c, look, pose, *, paint=None, hat=None):
+    talking = pose.talking
+    pencil_line(c, (-23, 7), (-12, -17))
+    for x in (-16.4, 16.4):
+        c.oval((x, 0), 3.6, 5.4, BRASS, INK, 1.8)
+    ink(c, [(0, -25), (12, -21), (16, -8), (14.4, 6), (8.6, 16.6), (0, 20.4), (-8.6, 16.6), (-14.4, 6), (-16, -8), (-12, -21)], look.shell, (
+        fill([(-24, 10), (0, 15), (24, 10), (24, 30), (-24, 30)], look.shadow),
+        fill([(-24, -30), (-12.6, -30), (-12, 12), (-24, 12)], look.shadow)), INK, 2.2)
+    if paint:
+        paint(c)
+    for s in (-1, 1):
+        # The seams of the face plate.
+        c.spline_line([(10.6*s, -20), (12.6*s, -6), (10.4*s, 6), (5*s, 17.6)], dim(look.shadow, .92), 1.3, steps=6)
+        x = 6.5*s
+        if pose.blink:
+            c.spline_line([(x-4, -3.5), (x, -1.4), (x+4, -3.5)], INK, 2., steps=5)
+        else:
+            c.oval((x, -4), 4.2, 4.8, '#fffdf8', INK, 1.4)
+            c.oval((x-.3*s, -4), 3.1, 4, '#e08a2c', None); c.oval((x-.3*s, -3.9), 1.7, 2.3, INK, None)
+            c.disk((x-1.2, -5.4), .95, '#ffffff', None)
+            c.spline_line([(x-2.8*s, -8), (x, -8.9), (x+4.9*s, -5)], INK, 2.4, steps=5)
+        c.spline_line([(3*s, -15.4-talking), (7*s, -15-talking), (11.2*s, -11.4-talking)], dim(look.shadow, .72), 1.9, steps=5)
+        if not paint:
+            c.oval((9.4*s, 4.6), 2.6, 1.7, '#e2b295', None)
+    c.spline_line([(.6, -1), (2.6, 3.4), (-.8, 4.4)], dim(look.shadow, .7), 1.6, steps=5)
+    if talking > .12:
+        c.oval((0, 10.4), 3.6, 1.+2.4*talking, '#6b3640', INK, 1.2)
+    else:
+        c.spline_line([(-5.4, 8.8), (0, 11.4), (5.4, 8.8)], INK, 1.7, steps=5)
+    ink(c, [(-15.6, -4), (-20, -13), (-19, -25), (-10, -31), (-3, -30), (5, -35), (15, -32), (20, -23), (19, -12), (15.6, -4), (13.6, -14),
+            (6, -19), (-3, -16.4), (-11, -18), (-14, -13)], look.accent, (
+        fill([(-28, -40), (-13, -40), (-15, 4), (-28, 4)], dim(look.accent, .74)),
+        stroke([(-9, -26), (-2, -25), (6, -29.6), (13, -27)], '#f3d49c', 2.4),
+        stroke([(-6, -20.4), (3, -21.4), (10, -20), (15.6, -14)], dim(look.accent, .6), 1.5)), INK, 2.)
+    if hat:
+        hat(c)
+
+
+def front_body(c, look):
+    ink(c, [(-9, -40), (9, -40), (8, -26), (10, -10), (-10, -10), (-8, -26)], look.joint, w=2.)
+    for y in (-34, -27, -20):
+        c.line([(-7.6, y), (7.6, y)], BRASS, 2.1)
+    ink(c, [(-12, -17), (12, -17), (16, -4), (14, 4), (4, 9), (-4, 9), (-14, 4), (-16, -4)], look.shell, (
+        fill([(-22, -2), (0, 3), (22, -2), (22, 14), (-22, 14)], look.shadow),
+        stroke([(-7, -13.4), (7, -13.4)], look.gleam, 2.2)), INK, 2.1)
+    ink(c, [(-20, -64), (-11, -75), (11, -75), (20, -64), (18, -48), (11, -37), (-11, -37), (-18, -48)], look.shell, (
+        fill([(-26, -46), (26, -46), (26, -30), (-26, -30)], look.shadow),), INK, 2.2)
+    c.line([(0, -72), (0, -39)], dim(look.shadow, .92), 1.4)
+    for s in (-1, 1):
+        ink(c, [(8*s, -75), (19*s, -66), (18.6*s, -46), (13.6*s, -29), (4*s, -27), (6*s, -40), (8.6*s, -56)], WAISTCOAT, (
+            fill([(14*s, -80), (28*s, -80), (28*s, -20), (12*s, -20)], WAISTCOAT_DARK),
+            stroke([(9*s, -70), (10*s, -54), (7.4*s, -38)], WAISTCOAT_LIGHT, 2.)), INK, 2.)
+    c.spline_line([(9, -40), (12, -38.5), (14.6, -41)], PAPER, 2., steps=5)
+    c.spline_line([(2, -72), (6, -64), (4, -57)], INK, 4.6, steps=5); c.spline_line([(2, -72), (6, -64), (4, -58)], TIE, 2.4, steps=5)
+    for s in (-1, 1):
+        ink(c, [(0, -73.6), (10*s, -79.4), (12*s, -73), (9.4*s, -67.4)], TIE, w=1.6)
+    c.disk((0, -73.4), 2.7, '#4f93b4', INK, 1.4)
+    # The strap goes across, to the satchel on the hip.
+    c.spline_line([(15, -70), (0, -44), (-18, -14)], INK, 6., steps=6)
+    c.spline_line([(15, -70), (0, -44), (-18, -14)], CANVAS, 3.6, steps=6)
+    for x0, y0, x1, y1 in ((-26, -8, -34, -34), (-21, -8, -26, -40)):
+        c.line([(x0, y0), (x1, y1)], INK, 9.4); c.line([(x0, y0), (x1, y1)], PAPER, 6.4)
+        c.oval((x1, y1), 3.8, 2.2, '#e4d9c4', INK, 1.4); c.oval((x1, y1), 1.6, .9, INK, None)
+    ink(c, [(-34, -14), (-17, -16), (-13, 5), (-16, 11), (-30, 12), (-36, 6)], CANVAS, (
+        fill([(-42, -20), (-30, -20), (-31, 18), (-42, 18)], CANVAS_DARK),), INK, 2.1)
+    ink(c, [(-35, -15), (-16, -17), (-14.6, -4), (-23, 0), (-35, -2)], '#a78359', (
+        stroke([(-31, -11), (-20, -12)], '#c9a679', 1.9),), INK, 1.8)
+    c.disk((-23, -2.6), 2.4, BRASS, INK, 1.3)
+
+
+def front_foot(c, look):
+    ink(c, [(-9, 10), (-9.6, 2), (-5, -5), (5, -5), (9.6, 2), (9, 10)], look.shell, (
+        fill([(-14, 5), (14, 5), (14, 15), (-14, 15)], look.shadow),
+        stroke([(-4, -1.4), (4, -1.4)], look.gleam, 2.)), INK, 2.)
+    c.line([(-9.4, 10), (9.4, 10)], INK, 3.4)
+
+
+def book_cover(c):
+    """The sketchbook from its back: he holds it toward himself."""
+    c.poly([(-13, -19), (14, -21), (16, 13), (-11, 15)], PAPER, INK, 1.6)
+    c.poly([(-15, -18), (12, -20), (14, 14), (-13, 16)], '#7a3f4c', INK, 1.9)
+    c.line([(-11, -17), (-9, 15)], dim('#7a3f4c', .7), 2.)
+    c.poly([(-5, -11), (7, -12), (7.6, -4), (-4.4, -3)], PAPER, INK, 1.2)
+    c.spline_line([(-2, -6), (1, -8.6), (3, -6), (5.6, -9)], CHARCOAL, 1.4, steps=4)
+
+
+def front_hand(c, part, pose, look, near, at, wide):
+    if near:
+        part('right_hand', at, 'hand', open_hand, angle=-24., wide=-wide)
+        return
+    part('sketchbook', (at[0]-wide*7, at[1]-9), 'book', book_cover, angle=-5+1.5*math.sin(pose.a), wide=wide)
+    part('left_hand', at, 'metal', lambda c: metal_hand(c, look), wide=-wide)
+
+
+def front_reach(pose, near):
+    if not near:
+        return (.17, .47), (-.17, .60+.02*math.sin(pose.a))
+    if pose.row == 'talk':
+        g = .5+.5*math.sin(pose.a)
+        return (.12+.04*g, .46), (.20+.10*g, .86-.44*g)
+    return (.13, .48), (.15, .93)
+
+
 ACTOR_METADATA = metadata(
     TARGET_NAME, 'npc_art_ndr115', 'Drew', ['robot', 'android', 'artist', 'becoming_human'],
     'Drew, a household android (model NDR-115) of the Picture Palace in the Art dimension, drawn from the side: a slim body of warm '
@@ -239,6 +342,8 @@ ACTOR_METADATA = metadata(
 ROBOT = Robot(
     target=TARGET_NAME, look=LOOK, leg=74., arm=62., shoulder=(-3., -63.), neck=(3., -78.), head=(5., -102.), stoop=1.5, step=22.,
     art=SimpleNamespace(head=head, neck=neck, body=body, thigh=thigh, shin=shin, foot=foot, upper=upper, fore=fore, hand=hand),
-    reach=reach, metadata=ACTOR_METADATA, parents={'sketchbook': 'left_hand'})
+    reach=reach, metadata=ACTOR_METADATA, parents={'sketchbook': 'left_hand'},
+    front=SimpleNamespace(face=front_face, body=front_body, foot=front_foot, hand=front_hand, reach=front_reach,
+                          shoulder=21., hip=8.4, stance=11.5, head=-102.))
 
 TARGETS = targets(ROBOT)
