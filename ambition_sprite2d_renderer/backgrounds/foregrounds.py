@@ -54,6 +54,7 @@ from .neural import neural_foreground as _neural
 from .authority import HALL, PLAZA
 from .authority import authority_foreground as _authority
 from .authority import hall_foreground as _authority_hall
+from .springtime import SPRING, springtime_foreground
 from .unfinished import SITE, VOID
 from .unfinished import unfinished_foreground as _unfinished
 from .unfinished import void_foreground as _unfinished_void
@@ -315,6 +316,8 @@ FOREGROUNDS: dict[str, tuple[Callable[[Art, Pen, list], None], tuple[int, int, i
     # The Unfinished dimension: barrier tape and a crane's cable; a slab's
     # corner and a loose cable in the Void.
     "unfinished": (_unfinished, scale(SITE["steel"], 0.8)),
+    # Springtime: a clipped hedge and a branch of wired blossom.
+    "springtime": (springtime_foreground, scale(SPRING["hedge_dark"], 0.7)),
     "unfinished_void": (_unfinished_void, scale(VOID["slab"], 0.5)),
     "automaton": (_automaton, scale(WORKS["brass_dark"], 0.6)),
     "automaton_life": (_automaton_life, scale(LIFE["cube"], 0.6)),

@@ -143,6 +143,7 @@ SKINS: tuple[Skin, ...] = (
     Skin("noodly", "noodle", (160, 116, 58), (64, 34, 20), (226, 184, 106), (255, 222, 140), "sauce", (172, 44, 32), "noodles", "lasagne"),
     # The forest of the Evil dimension: black earth with dead grass on it,
     # and the red of the sky in its cracks.
+    Skin("springtime", "block", (206, 194, 188), (128, 108, 110), (240, 232, 224), (158, 22, 30), "edge", (250, 244, 236), "lip", "slab"),
     Skin("evil_forest", "earth", (46, 32, 32), (16, 10, 12), (86, 58, 52), (230, 70, 44), "grass", (74, 56, 40), "roots", "plank"),
     # The port of the pirate dimension: boards of weathered timber laid
     # flat, under the edge of a plank deck, with weed under a pier.

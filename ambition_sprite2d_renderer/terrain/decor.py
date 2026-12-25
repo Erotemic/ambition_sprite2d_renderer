@@ -5068,6 +5068,8 @@ DECOR: dict[str, tuple[tuple[Draw, ...], dict]] = {
     # The workshop: crates, a barrel, an oil can, gears, rolled drawings, an anvil.
     "creator_workshop": ((crate, barrel, oil_can, gear_wheel, blueprint_rolls, anvil), _palette((30, 22, 16), (120, 110, 98), (180, 170, 150), (130, 94, 60), (110, 112, 116), (90, 120, 70), (200, 90, 60), (255, 210, 140))),
     "ninja_village": ((toro, maple_shrub, water_bucket, sandal_rack, maple_shrub, bamboo_fence), _palette((30, 24, 30), (132, 128, 122), (190, 186, 176), (110, 76, 52), (70, 66, 64), (138, 150, 92), (206, 70, 48), (255, 186, 110))),
+    # Springtime: urns, planters and lamps, and each flower in its place.
+    "springtime": ((amphora, planter, lamp_post, flowers, planter, bush), _palette((62, 40, 48), (206, 194, 188), (246, 238, 230), (120, 78, 70), (74, 66, 72), (70, 104, 78), (240, 140, 170), (255, 224, 170))),
     "evil_forest": ((bones, bush, rock, grass_tuft, brazier, rock), _palette((8, 4, 6), (60, 50, 52), (110, 92, 90), (60, 36, 30), (50, 44, 48), (54, 44, 34), (200, 40, 32), (255, 110, 60))),
     # Castle Godwin: braziers, crates of the regime, anvils of its forge.
     "castle_godwin": ((brazier, crate, barrel, anvil, brazier, crate), _palette((10, 10, 16), (82, 92, 112), (134, 146, 168), (84, 54, 40), (46, 50, 62), (60, 60, 50), (200, 40, 32), (255, 132, 48))),

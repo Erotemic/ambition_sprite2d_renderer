@@ -2999,6 +2999,7 @@ DOORS: dict[str, tuple[Draw, dict]] = {
     "barrow_vault": (barrow_plank, _colours((60, 48, 38), (92, 73, 51), (31, 30, 27), (145, 121, 76), (234, 178, 101))),
     # The barn: a door of red-painted boards.
     "creator_workshop": (plank, _colours((92, 64, 44), (150, 58, 44), (34, 22, 16), (220, 186, 120), (255, 222, 160))),
+    "springtime": (stone, _colours((228, 218, 210), (150, 30, 40), (60, 24, 32), (212, 170, 96), (255, 222, 170))),
     "evil_forest": (iron, _colours((40, 30, 32), (70, 24, 26), (10, 4, 6), (220, 50, 36), (255, 110, 60))),
     "castle_godwin": (iron, _colours((82, 92, 112), (40, 44, 56), (10, 10, 16), (200, 40, 32), (255, 132, 48))),
     "castle_godwin_lab": (iron, _colours((70, 88, 86), (40, 52, 50), (8, 12, 10), (120, 255, 150), (190, 230, 255))),
