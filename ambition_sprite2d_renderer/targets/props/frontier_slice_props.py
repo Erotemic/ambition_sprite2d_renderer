@@ -643,8 +643,9 @@ def siding_windmill(c, k):
     rail_bolts(c,[polar(i*math.tau/6,8) for i in range(6)],1)
 
 
-def telegraph_front(c, k, *, direction_signs=True):
-    """Telegraph office, with cable spools, working-looking wire and equipment."""
+def telegraph_office(c, k):
+    """The telegraph office alone: its false front, its porch, and the counter
+    with the key, the sounder and the battery cells behind the glass."""
     x0,x1,top,g=1444,1796,300,WALK
     k.ground=g
     trim,ink,red=(225,211,176),(66,43,37),(144,71,55)
@@ -684,7 +685,13 @@ def telegraph_front(c, k, *, direction_signs=True):
     c.put(c.mask(lambda p:[p.rect(x,524,x+2,584) for x in (1683,1716)]),trim)
     wall_lantern(c,1559,541)
     porch(c,k,1460,1780,PORCH,g,[1466,1620,1774],"telegraph")
-    # Distribution pole: tapered upright, reinforced foot and glass insulators.
+
+
+def telegraph_pole(c, k):
+    """The distribution pole: tapered, its foot shod in steel, glass insulators,
+    and the two service wires that drop to the office's terminal at its left."""
+    g=WALK
+    ink=(66,43,37)
     c.put(c.mask(lambda p:p.poly([(1828,g),(1831,180),(1837,180),(1841,g)])),ink)
     c.put(c.mask(lambda p:p.poly([(1830,g-2),(1832,182),(1835,182),(1838,g-2)])),(133,94,62))
     c.put(c.mask(box(1802,196,1866,204)),ink)
@@ -700,32 +707,79 @@ def telegraph_front(c, k, *, direction_signs=True):
         c.put(c.mask(lambda p:p.line(list(zip(xx,yy)),1.2)),(45,40,36))
     c.put(c.mask(box(1827,g-31,1842,g)),STEEL_DARK)
     rail_bolts(c,[(1834,g-26),(1834,g-6)],1.3)
-    # Existing service walk and wire-reel jumping step.
+
+
+def telegraph_landing(c, k):
+    """The grated service landing at the office's side, on two posts."""
+    g=WALK
     post(c,1402,502,623,6,TIMBER)
     post(c,1450,502,g,6,TIMBER)
     grating(c,1392,1456,PORCH)
-    for x in (1424,1456):
-        c.put(c.mask(lambda p:p.ellipse(x,589,15,25)),ink)
-        c.put(c.mask(lambda p:p.ellipse(x,589,12.5,23)),(148,111,69))
-        c.put(c.mask(lambda p:(p.ring(x,589,9,2),p.ellipse(x,589,3,4))),STEEL_DARK)
-        c.put(c.mask(lambda p:p.line([(x-7,570),(x-7,608)],2)),(185,125,78))
-        rail_bolts(c,[(x,570),(x,608)],1)
+
+
+def telegraph_wire_reel(c, k):
+    """A big reel of copper line wire on its side, with a plank across the
+    flanges: a step up from the street (its top is the walk line)."""
+    ink=(66,43,37)
+    y,ry=588,22
+    # The wound wire between the flanges: light over the top, turns side by side.
+    c.put(c.mask(box(1416,y-17,1464,y+17)),ink)
+    for row,(top,bottom,col) in enumerate(((y-15.5,y-8,(212,146,92)),(y-8,y+4,(184,118,72)),(y+4,y+15.5,(138,84,54)))):
+        c.put(c.mask(lambda p:p.rect(1417,top,1463,bottom)),col)
+    c.put(c.mask(lambda p:[p.line([(x,y-15.5),(x+1.5,y+15.5)],.8) for x in range(1420,1463,4)]),(110,66,45))
+    for x in (1414,1466):
+        c.put(c.mask(lambda p:p.ellipse(x,y,6.5,ry+1)),ink)
+        c.put(c.mask(lambda p:p.ellipse(x,y,5,ry-.8)),(148,111,69))
+        c.put(c.mask(lambda p:p.ellipse(x-1,y,3,ry-4)),(170,130,83))
+        c.put(c.mask(lambda p:p.ellipse(x,y,2.6,6)),STEEL_DARK)
+        c.put(c.mask(lambda p:p.ellipse(x,y,1.2,3)),(176,180,178))
+        rail_bolts(c,[(x,y-15),(x,y+15)],.9)
+    # A block under the flange that is over the ramp, so that it lies level.
+    c.put(c.mask(box(1405,608,1423,622)),TIMBER)
+    c.put(c.mask(box(1405,608,1423,610)),PLANK_LIGHT)
     c.put(c.mask(box(1408,560,1472,565)),PLANK_DARK)
     deck_edge(c,1408,1472,560,PLANK_LIGHT)
+
+
+def telegraph_boardwalk(c, k):
+    """The boardwalk before the office, with a ramp at each end."""
+    g=WALK
     boardwalk(c,1440,2160,g,RIM)
     boardwalk_ramp(c,1360,RIM,1440,g,RIM)
     boardwalk_ramp(c,2160,g,2240,RIM,RIM)
-    if not direction_signs:
-        return
-    # Road signs are widened to match the text extents in the room. Keep
-    # their centers and y positions; text remains authored in make_specs.
-    for x,bottom in ((1900,g),(2136,g)):
-        post(c,x,430,bottom,6,TIMBER)
-    for x0,x1,y in ((1800,2240,440),(1830,2210,468)):
+
+
+#: How far right of its first place the road sign stands: clear of the pole.
+SIGN_SHIFT = 44
+
+
+def street_direction_signs(c, k):
+    """Two arrow boards bolted to a pair of posts. The words are the room's
+    `DebugLabel`s (`make_specs.py`): move them with the boards."""
+    ink,trim=(66,43,37),(225,211,176)
+    d=SIGN_SHIFT
+    # The second stands on the ramp, eight lower than the deck.
+    for x,foot in ((1900+d,WALK),(2136+d,WALK+8)):
+        post(c,x,412,foot,8,TIMBER)
+        c.put(c.mask(lambda p:p.poly([(x-6,412),(x,405),(x+6,412)])),ink)
+    for x0,x1,y in ((1800+d,2240+d,440),(1830+d,2210+d,470)):
         pts=[(x0,y-14),(x1-16,y-14),(x1,y),(x1-16,y+14),(x0,y+14)]
         c.put(c.mask(lambda p:p.poly(pts)),ink)
         c.put(c.mask(lambda p:p.poly([(x0+3,y-11),(x1-17,y-11),(x1-4,y),(x1-17,y+11),(x0+3,y+11)])),(129,101,65))
+        # The grain, and the shade along the lower edge.
+        c.put(c.mask(lambda p:[p.line([(x0+8,y+dy),(x1-24,y+dy+.8)],.8) for dy in (-6,5)]),(112,86,55))
+        c.put(c.mask(lambda p:p.rect(x0+3,y+9,x1-18,y+11)),(98,74,48))
         c.put(c.mask(lambda p:p.line([(x0+3,y-11),(x1-17,y-11),(x1-4,y)],1.5)),trim)
+        rail_bolts(c,[(x,y-7) for x in (1900+d,2136+d)]+[(x,y+7) for x in (1900+d,2136+d)],1.4)
+
+
+def telegraph_front(c, k, *, direction_signs=True):
+    """The whole corner in one picture, for the editor's town studies. The
+    street stands the pieces themselves."""
+    telegraph_office(c,k); telegraph_pole(c,k); telegraph_landing(c,k)
+    telegraph_wire_reel(c,k); telegraph_boardwalk(c,k)
+    if direction_signs:
+        street_direction_signs(c,k)
 
 
 # ---------------------------------------------------------------------------
@@ -2525,7 +2579,13 @@ PIECES: Dict[str, Piece] = {
     "frontier_lie_down_inn_front": Piece((72, 160, 690, 640), inn_front),
     "frontier_mercantile_front": Piece((670, 220, 1176, 640), mercantile_front),
     "frontier_siding_windmill": Piece((1100, 200, 1420, 640), siding_windmill),
-    "frontier_telegraph_front": Piece((1352, 170, 2248, 640), telegraph_front),
+    "frontier_telegraph_office": Piece((1432, 260, 1808, 612), telegraph_office),
+    "frontier_telegraph_pole": Piece((1768, 170, 1876, 612), telegraph_pole),
+    "frontier_telegraph_landing": Piece((1384, 460, 1464, 628), telegraph_landing),
+    "frontier_telegraph_wire_reel": Piece((1400, 548, 1480, 624), telegraph_wire_reel),
+    "frontier_telegraph_boardwalk": Piece((1352, 600, 2248, 640), telegraph_boardwalk),
+    "frontier_street_direction_signs": Piece((1836, 396, 2296, 626), street_direction_signs),
+    "frontier_telegraph_front": Piece((1352, 170, 2296, 640), telegraph_front),
     "frontier_telegraph_front_without_direction_signs": Piece(
         (1352, 170, 2248, 640), lambda c, k: telegraph_front(c, k, direction_signs=False)),
     # frontier_lie_down_inn
