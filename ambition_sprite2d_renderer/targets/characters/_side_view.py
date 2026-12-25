@@ -36,14 +36,14 @@ def ink(c, outline, *args, **kwargs):
     shape(c, smooth(outline), *args, **kwargs)
 
 
-def lens(c, p, radius, r, *, blink, lit=True):
+def lens(c, p, radius, r, *, blink, lit=True, lid=None, lash=INK):
     """One big round eye: a dark rim, a lamp and a highlight."""
     x, y = p
     c.disk(p, radius, '#17242c', INK, 1.4)
     if blink:
-        # A lid of the shell comes down: a closed eye is content, not a visor.
-        c.disk(p, radius*.86, r.shell, None)
-        c.spline_line([(x - radius*.58, y - radius*.02), (x, y + radius*.38), (x + radius*.58, y - radius*.02)], INK, 1.9, steps=6)
+        # A lid comes down: a closed eye is content, not a visor.
+        c.disk(p, radius*.86, lid or r.shell, None)
+        c.spline_line([(x - radius*.58, y - radius*.02), (x, y + radius*.38), (x + radius*.58, y - radius*.02)], lash, 1.9, steps=6)
         return
     c.disk((x + radius*.08, y), radius*.70, r.lamp if lit else DARK, None)
     if lit:
