@@ -1,7 +1,9 @@
 """The rig of the two robots of the Picture Palace, drawn from the side.
 
-T-71 (`art_t71`) and Drew (`art_ndr115`) share the joints and the rows. Each
-has its own art and its own poses. A turn is a cut-out turn (`_side_view`).
+T-71 (`art_t71`), Drew (`art_ndr115`) and Drew in disguise
+(`art_drew_disguised`) share the joints and the rows. Each has its own art and
+its own poses. Each can defend itself (`attack_side`, on the clock of
+`_robot_defense`). A turn is a cut-out turn (`_side_view`).
 """
 from __future__ import annotations
 
@@ -16,14 +18,15 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.measure import body_metrics_for_box
 from . import _picture_palace_kit as M
+from ._robot_defense import ATTACK_ROW, melee_binding, strike_pose
 from ._side_view import SideScene, fill, ink, limb, paper_turn, stroke
 
-FRAME_SIZE = (208, 248)
+FRAME_SIZE = (240, 248)
 GROUND = 241.
 INK = '#231d2e'
 YAW = 42.
 TURN_YAWS = (42., 31.5, 21., 10.5, 0., -10.5, -21., -31.5, -42.)
-BASE_ROWS = [('idle', 10, 150), ('walk', 12, 95), ('talk', 8, 120), ('interact', 14, 100),
+BASE_ROWS = [('idle', 10, 150), ('walk', 12, 95), ('talk', 8, 120), ('interact', 14, 100), ATTACK_ROW,
              ('hit', 5, 85), ('death', 8, 125), ('turnaround', len(TURN_YAWS), 50)]
 MIRROR_OF = {row+'~mirrored': row for row, _, _ in BASE_ROWS}
 ROWS = BASE_ROWS + [(row+'~mirrored', n, ms) for row, n, ms in BASE_ROWS]
@@ -78,10 +81,12 @@ def far_side(look):
     return Look(look.shadow, dim(look.shadow, .78), look.shadow, dim(look.joint, .8), dim(look.accent, .75))
 
 
-def metadata(character_id, name, traits, description):
+def metadata(target, character_id, name, traits, description, preset):
     data = M.machine_metadata(character_id, name, 'HumanoidBiped', 'Standard', traits, description)
     data['visual']['portrait'] = {'animation': 'idle', 'frame': 0}
+    data['actions'] = {'default_preset': preset}
     data['animation_bindings'].update({
+        'action.melee.primary': melee_binding(target),
         'locomotion.turnaround': {'animation': 'turnaround', 'events': []},
         'interaction.talk': {'animation': 'talk', 'events': []},
         'interaction.use': {'animation': 'interact', 'events': []}})
@@ -104,11 +109,12 @@ def view_frame(r, row='idle', i=0, n=10, yaw=YAW):
     dead = t*t*(3-2*t) if row == 'death' else 0.
     work = math.sin(math.pi*t)**.6 if row == 'interact' and t > 0 else 0.
     talking = abs(math.sin(2*a)) if row == 'talk' else 0.
-    pose = SimpleNamespace(row=row, t=t, a=a, hit=hit, dead=dead, work=work, talking=talking,
+    strike = strike_pose(row, t)
+    pose = SimpleNamespace(windup=strike.windup, strike=strike.extension, row=row, t=t, a=a, hit=hit, dead=dead, work=work, talking=talking,
                            power=max(0., 1-.6*hit-1.05*dead),
                            blink=(row == 'idle' and i == n-3) or hit > .5 or dead > .6)
     bob = -2.6*abs(math.sin(a)) if walk else .9*math.sin(a) if row == 'idle' else 0.
-    lean = r.stoop+(3. if walk else 0.)-10*hit+16*dead+2.5*work
+    lean = r.stoop+(3. if walk else 0.)-10*hit+16*dead+2.5*work+9*strike.extension-6*strike.windup
     facing, width = paper_turn(yaw, YAW)
     turn = facing*max(.3, width); head_turn = facing*max(.55, width)
     c = SideScene(r.context, subpixel=True)
@@ -164,8 +170,6 @@ def view_frame(r, row='idle', i=0, n=10, yaw=YAW):
         limb(c, side+'_forearm', q, s, length, ('fore', near, facing), lambda c: r.art.fore(c, look, length, near))
         r.art.hand(c, part, pose, look, near, s, aim)
 
-    if hasattr(r.art, 'behind'):
-        r.art.behind(c, part, pose, r.look, P, lean)
     arm(False)
     leg(False); leg(True)
     nod = lean*.35+(3.5*math.sin(2*a) if row == 'talk' else 0.)+9*work+20*dead-9*hit+(1.4*math.sin(a) if row == 'idle' else 0.)
@@ -174,6 +178,8 @@ def view_frame(r, row='idle', i=0, n=10, yaw=YAW):
     part('head', P(r.head[0]+2*work, r.head[1]+2*work+5*dead),
          ('head', pose.blink, round(pose.power, 3), round(talking, 3), round(work, 2)),
          lambda c: r.art.head(c, r.look, pose), angle=nod, wide=head_turn)
+    if hasattr(r.art, 'before_arm'):
+        r.art.before_arm(c, part, pose, r.look, P, lean)
     arm(True)
     if hasattr(r.art, 'over'):
         r.art.over(c, part, pose, r.look, P, lean)

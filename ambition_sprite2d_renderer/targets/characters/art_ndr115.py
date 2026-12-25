@@ -6,8 +6,9 @@ satchel of rolled drawings. One hand is a real hand of skin; he draws with
 it. The other holds a sketchbook.
 
 A parody of the film android who wanted for two hundred years to be a man
-(an original drawing, no likeness). He talks; he does not fight. In
-``interact`` he draws.
+(an original drawing, no likeness). He is peaceful; in ``attack_side`` he
+swats an attacker with the sketchbook. In ``interact`` he draws. His other form
+is `art_drew_disguised`.
 """
 from __future__ import annotations
 
@@ -33,7 +34,9 @@ def pencil_line(c, a, b):
     c.line([a, b], INK, 4.4); c.line([a, m], '#f2b83a', 2.4); c.line([m, b], '#f3dcb4', 2.)
 
 
-def head(c, look, pose):
+def head(c, look, pose, *, paint=None, hat=None):
+    """``paint`` draws on the bare face, before the seam and the eye, and
+    ``hat`` on the hair."""
     talking, power = pose.talking, pose.power
     # A sculpted face in profile: a brow, a small nose, lips and a chin.
     ink(c, [(-17, 0), (-18, -12), (-11, -22), (2, -25), (13, -19), (16.5, -10), (16, -6), (21, 1), (17.5, 4), (18, 7.5), (16.5, 11),
@@ -41,6 +44,8 @@ def head(c, look, pose):
         fill([(-30, 4), (-7, 4), (0, 12), (10, 17), (30, 17), (30, 30), (-30, 30)], look.shadow),
         fill([(-30, -30), (-13, -30), (-13, 14), (-30, 14)], look.shadow),
         stroke([(-7, -18), (1, -21), (9, -17)], look.gleam, 2.8)), INK, 2.2)
+    if paint:
+        paint(c)
     # The seam of the face plate.
     c.spline_line([(3, -24), (0, -12), (1, 2), (6, 12), (8, 20)], dim(look.shadow, .92), 1.4, steps=6)
     # The eye: a lid, and an iris with a light behind it.
@@ -68,6 +73,8 @@ def head(c, look, pose):
         stroke([(16, -27), (8, -28.5), (0, -25), (-9, -27)], '#f3d49c', 2.4),
         stroke([(12, -20.5), (3, -20), (-6, -21), (-14, -15), (-18, -7)], dim(look.accent, .6), 1.6),
         stroke([(-13, -25), (-17, -20)], dim(look.accent, .6), 1.5)), INK, 2.)
+    if hat:
+        hat(c)
     # The ear is a brass disc, with a pencil behind it.
     pencil_line(c, (-19, 7), (5, -11.5))
     c.disk((-6, 0), 5.4, BRASS, INK, 1.8); c.disk((-6, 0), 2.3, dim(BRASS, .62), None)
@@ -197,12 +204,15 @@ def hand(c, part, pose, look, near, at, aim):
         part('right_hand', at, ('hand', draws), drawing_hand if draws else open_hand, angle=0. if draws else aim*.5, wide=wide)
         return
     page = pose.t if pose.row == 'interact' else 1.
-    part('sketchbook', (at[0]+wide*7, at[1]-6), ('book', page > .5), lambda c: sketchbook(c, page), angle=6*pose.work+30*pose.dead, wide=wide)
+    part('sketchbook', (at[0]+wide*7, at[1]-6), ('book', page > .5), lambda c: sketchbook(c, page),
+         angle=6*pose.work+30*pose.dead-70*pose.windup+48*pose.strike, wide=wide)
     part('left_hand', at, 'metal', lambda c: metal_hand(c, look), angle=aim*.5, wide=wide)
 
 
 def reach(pose, near):
     s = math.sin(pose.a+(math.pi if near else 0.))
+    if not near and pose.row == 'attack_side':
+        return .52-.34*pose.windup+.44*pose.strike, .52-.66*pose.windup-.30*pose.strike
     if not near:
         # The book stays up before him, and comes nearer when he draws.
         return .52+.05*pose.work-.18*pose.dead+(.04*s if pose.row == 'walk' else 0.), .52-.12*pose.work+.40*pose.dead+.02*math.sin(pose.a)
@@ -220,11 +230,11 @@ def reach(pose, near):
 
 
 ACTOR_METADATA = metadata(
-    'npc_art_ndr115', 'Drew', ['robot', 'android', 'artist', 'becoming_human'],
+    TARGET_NAME, 'npc_art_ndr115', 'Drew', ['robot', 'android', 'artist', 'becoming_human'],
     'Drew, a household android (model NDR-115) of the Picture Palace in the Art dimension, drawn from the side: a slim body of warm '
     'pale metal on brass joints, a quiet sculpted face, a loose bow tie, a pencil behind the ear, a satchel of rolled drawings and a '
     'sketchbook. One hand is a real hand of skin, and he draws with it. A parody of the android of the films who wanted to be a man; '
-    'an original drawing.')
+    'an original drawing.', 'civic_robot_tool_shove')
 
 ROBOT = Robot(
     target=TARGET_NAME, look=LOOK, leg=74., arm=62., shoulder=(-3., -63.), neck=(3., -78.), head=(5., -102.), stoop=1.5, step=22.,
