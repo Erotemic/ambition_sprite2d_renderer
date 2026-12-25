@@ -77,8 +77,7 @@ def test_attack_window_and_emission(monkeypatch,v,yaw):
 
 def test_prop_targets():
     for name in ('household_refrigerator','household_refrigerator_open','household_microwave'):
-        for suffix in ('','_left'):
-            assert TARGETS[name+suffix]['actor_metadata']['body']['body_kind']=='Scenery'
+        assert TARGETS[name]['actor_metadata']['body']['body_kind']=='Scenery'
 
 
 @pytest.mark.parametrize('yaw',(b.FRIDGE.side_yaw,180-b.FRIDGE.side_yaw))

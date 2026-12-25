@@ -43,10 +43,8 @@ def test_turnaround_views():
     for i in range(len(s.TURN_YAWS)):
         n=len(s.TURN_YAWS)
         assert s._render_frame('turnaround',i,n).tobytes()==s._render_frame('turnaround~mirrored',n-1-i,n).tobytes()
-    for side in (-1,1):
-        for j in (0,1):
-            knees=[s.leg_points(s.Pose(),yaw,j,side)[1] for yaw in s.TURN_YAWS]
-            assert max(math.dist(a,b) for a,b in zip(knees,knees[1:]))<12.
+    # He crouches and flips: no frame shows him from the front.
+    assert set(s.TURN_YAWS)=={s.SIDE_YAW,180.-s.SIDE_YAW}
     assert s._render_frame('turnaround',10,11).tobytes()==s._render_frame('idle',0,8).tobytes()
     assert s._render_frame('turnaround',0,11).tobytes()==s._render_frame('idle~mirrored',0,8).tobytes()
 

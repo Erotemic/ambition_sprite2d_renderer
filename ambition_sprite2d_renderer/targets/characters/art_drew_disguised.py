@@ -134,6 +134,63 @@ def coat_skirt(c, part, pose, look, P, lean):
     part('skirt', P(0, 0), 'skirt', skirt, angle=lean*.3+sway-8*pose.dead)
 
 
+def front_paint(c):
+    ink(c, [(-10, -15), (0, -17), (10, -16), (12, -7), (10.6, 2), (11, 7), (5, 12), (1, 10.6), (-4, 13), (-10, 8), (-9, 2), (-12.4, -5)],
+        SKIN, (), None, 0.)
+    for a, b in (((10, -10), (14, -11)), ((-9, 5), (-13, 6.4)), ((-3, 11), (-4, 16)), ((4, 11), (4.6, 14.6)), ((9, 5), (12.6, 6))):
+        c.line([a, b], SKIN, 2.4)
+
+
+def front_cap(c):
+    ink(c, [(-20, -20), (-18, -32), (-7, -39), (7, -39), (18, -32), (20, -20), (0, -22)], CAP, (
+        fill([(-30, -44), (-12, -44), (-13, -10), (-30, -10)], CAP_DARK),
+        stroke([(-4, -34), (5, -34.4), (12, -30)], CAP_LIGHT, 2.4)), INK, 2.)
+    ink(c, [(-17, -21), (0, -25), (17, -21), (18.6, -15.6), (9, -17), (0, -17.6), (-9, -17), (-18.6, -15.6)], CAP_DARK, w=1.8)
+    c.oval((0, -39.4), 2.6, 1.7, CAP_DARK, INK, 1.2)
+
+
+def front_face(c, look, pose):
+    drew.front_face(c, look, pose, paint=front_paint, hat=front_cap)
+    # One side of the drawn moustache is higher than the other.
+    lift = 1.2*pose.talking
+    for pts in (((0, 6.2), (-5, 8.4), (-11, 4.8)), ((0, 6.2), (5, 7.4), (11.4, 3)), ((-1, 7.4), (-6, 8.8), (-10, 6.6)),
+                ((1, 7.2), (6, 7.6), (10.4, 5))):
+        c.spline_line([(x, y-lift) for x, y in pts], drew.CHARCOAL, 1.7, steps=5)
+
+
+def front_body(c, look):
+    ink(c, [(-22, -62), (-10, -76), (10, -76), (22, -62), (22, -34), (21, -3), (-21, -3), (-22, -34)], COAT, (
+        fill([(-34, -84), (-13, -84), (-13, 6), (-34, 6)], COAT_DARK),
+        stroke([(14, -62), (15.6, -36)], COAT_LIGHT, 2.6)), INK, 2.2)
+    c.spline_line([(3, -70), (3, -40), (3, -3)], INK, 1.8, steps=6)
+    for y in (-46, -33, -20):
+        c.disk((-2.4, y), 2.3, '#e9d7ae', INK, 1.3)
+    ink(c, [(-14, -72), (-13, -80), (0, -84), (13, -80), (14, -72), (0, -65)], SCARF, (
+        fill([(-20, -74), (0, -69), (20, -74), (20, -60), (-20, -60)], dim(SCARF, .76)),
+        stroke([(-6, -86), (-5, -64)], SCARF_STRIPE, 2.6), stroke([(6, -86), (5, -64)], SCARF_STRIPE, 2.6)), INK, 2.)
+    ink(c, [(4, -71), (12.6, -71), (15, -54), (14, -42), (5.6, -42), (6, -56)], SCARF, (
+        stroke([(0, -56), (20, -57)], SCARF_STRIPE, 2.6), stroke([(0, -48), (20, -49)], SCARF_STRIPE, 2.6)), INK, 1.9)
+
+
+def front_skirt(c):
+    ink(c, [(-21, -5), (21, -5), (24, 12), (25, 27), (0, 30), (-25, 27), (-24, 12)], COAT, (
+        fill([(-36, -10), (-14, -10), (-16, 40), (-36, 40)], COAT_DARK),
+        stroke([(16, 0), (18, 19)], COAT_LIGHT, 2.4)), INK, 2.2)
+    c.line([(3, -5), (3, 29)], INK, 1.8)
+    c.line([(-13, 10), (-17, -11)], INK, 9.); c.line([(-13, 10), (-17, -11)], drew.PAPER, 6.)
+    c.oval((-17, -11), 3.6, 2.1, '#e4d9c4', INK, 1.3)
+    for s in (-1, 1):
+        ink(c, [(7*s, 4), (20*s, 5), (21*s, 17), (14*s, 20), (7*s, 17)], COAT if s > 0 else COAT_DARK, (
+            stroke([(10*s, 7.8), (17.6*s, 8.4)], COAT_LIGHT, 1.8),), INK, 1.8)
+
+
+def front_foot(c, look):
+    ink(c, [(-10, 10), (-10.6, 2), (-5.4, -5), (5.4, -5), (10.6, 2), (10, 10)], SHOE, (
+        fill([(-16, 5), (16, 5), (16, 16), (-16, 16)], SHOE_DARK),), INK, 2.)
+    c.line([(-10, 10), (10, 10)], INK, 3.6)
+    c.line([(-3, -2), (3, 1)], SCARF_STRIPE, 1.5); c.line([(3, -2), (-3, 1)], SCARF_STRIPE, 1.5)
+
+
 ACTOR_METADATA = metadata(
     TARGET_NAME, 'npc_art_drew_disguised', 'Drew (in disguise)', ['robot', 'android', 'artist', 'disguise'],
     'Drew, the android artist of the Picture Palace, in a disguise that deceives nobody: a face half painted by hand, a moustache in '
@@ -144,6 +201,9 @@ ROBOT = Robot(
     target=TARGET_NAME, look=drew.LOOK, leg=74., arm=62., shoulder=(-3., -63.), neck=(3., -78.), head=(5., -103.), stoop=1.5, step=22.,
     art=SimpleNamespace(head=head, neck=neck, body=body, thigh=thigh, shin=shin, foot=foot, upper=upper, fore=fore, hand=drew.hand,
                         before_arm=coat_skirt),
-    reach=drew.reach, metadata=ACTOR_METADATA, parents={'sketchbook': 'left_hand', 'skirt': 'torso'})
+    reach=drew.reach, metadata=ACTOR_METADATA, parents={'sketchbook': 'left_hand', 'skirt': 'torso'},
+    front=SimpleNamespace(face=front_face, body=front_body, foot=front_foot, hand=drew.front_hand, reach=drew.front_reach,
+                          over=lambda c, part, pose, P: part('skirt', P(0, 0), 'skirt', front_skirt, angle=.8*math.sin(pose.a)),
+                          shoulder=20., hip=8.4, stance=11.5, head=-103.))
 
 TARGETS = targets(ROBOT)

@@ -530,6 +530,7 @@ def bricked_door(c,k):
 
 
 def first_lab(c,k):
+    """The cellar: its plaster, the old wiring on it and the way back east."""
     p=canvas(c); g=LAB_FLOOR
     # An old plastered cellar, with the earlier generation of wiring still
     # attached to its wall. Keep the chest and the authored sign areas clear.
@@ -556,11 +557,27 @@ def first_lab(c,k):
         p.line(pts,(164,146,116),.85)
     p.line([(320,48),(320,57),(410,57),(410,82)],IRON_D,2)
     p.box((410,85),6,5,IRON,INK,.8,r=1)
+    # East passage, exactly where it was before.
+    rect(p,580,g-108,LAB_W-16,g,OAK_DARK,INK,1.5)
+    rect(p,588,g-100,LAB_W-16,g,(57,49,44))
+    p.line([(583,g),(583,g-104),(LAB_W-16,g-104)],(173,131,86),1.5)
+    commit(c,p)
+
+
+def lab_bulb(c,k):
+    """The bare lamp, the cellar's only light fitting."""
+    p=canvas(c); g=LAB_FLOOR
     # The bare lamp is still the original cellar's only light fitting.
     p.line([(320,LAB_CEIL),(320,137)],IRON_D,2)
     p.box((320,139),6,7,BRASS,INK,1,r=2)
     p.oval((320,152),8,12,(255,239,181),BRASS,1)
     p.line([(317,145),(317,158)],(255,250,221),1.7)
+    commit(c,p)
+
+
+def lab_chalkboard(c,k):
+    """The two coils of the first experiment, one with an iron core."""
+    p=canvas(c); g=LAB_FLOOR
     # Chalkboard: the two historical coil diagrams, with core and annotations.
     rect(p,80,150,300,290,OAK_DARK,INK,2)
     rect(p,86,156,294,284,OAK,INK,1)
@@ -583,15 +600,33 @@ def first_lab(c,k):
     rect(p,84,283,296,290,OAK,INK,1.0)
     p.line([(250,285),(261,285)],CHALK,2)
     p.box((274,285),9,2.8,(145,116,77),INK,.7,r=1)
-    # Original hand-lettered notice; a few tacked experiment sheets.
+    commit(c,p)
+
+
+def lab_notice(c,k):
+    """The hand-lettered notice."""
+    p=canvas(c); g=LAB_FLOOR
+    # Original hand-lettered notice.
     rect(p,400,200,560,240,PAPER,(126,104,76),1.3)
     bolts(p,[(407,207),(553,207)],1.3)
     label(p,'DO NOT THROW AWAY',480,215,10,RED,True)
-    for xx,yy in ((358,273),(426,278),(501,273)):
+    commit(c,p)
+
+
+def lab_sheet(c,k):
+    """A tacked experiment sheet, placed three times."""
+    p=canvas(c); g=LAB_FLOOR
+    for xx,yy in ((358,273),):
         p.poly([(xx,yy),(xx+53,yy+2),(xx+51,yy+48),(xx-1,yy+46)],(221,208,170),(155,131,92),1.0)
         p.disk((xx+25,yy+3),1.5,RED,None)
         for j in range(3): p.line([(xx+5,yy+9+j*5),(xx+44-j*3,yy+9+j*5)],(128,121,98),.8)
         p.line([(xx+7,yy+36),(xx+15,yy+30),(xx+23,yy+34),(xx+35,yy+21),(xx+43,yy+28)],(110,126,115),1.1)
+    commit(c,p)
+
+
+def lab_camp_bed(c,k):
+    """The camp bed (walk surface y 480)."""
+    p=canvas(c); g=LAB_FLOOR
     # Original camp bed (walk surface y=480): pillow and rolled blanket
     # sit at or below that surface, so its collision stays intuitive.
     a,b,top=64,224,480
@@ -604,6 +639,12 @@ def first_lab(c,k):
     p.box((a+28,top-3),24,4,(233,219,182),OAK_DARK,1,r=3)
     p.box((b-24,top-3),19,4,(111,142,118),INK,.8,r=2)
     for xx in (a+15,b-15): p.bolt((xx,top+5),1.7,ALLOY)
+    commit(c,p)
+
+
+def lab_cabinet(c,k):
+    """The sample cabinet; the grant chest stands on it (walk surface y 416)."""
+    p=canvas(c); g=LAB_FLOOR
     # The sample cabinet. No clutter on its top, which holds the grant chest.
     a,b,top=240,336,416
     rect(p,a,top,b,g,OAK_DARK,INK,1.6)
@@ -616,6 +657,12 @@ def first_lab(c,k):
         label(p,'0'+str(j+1),(a+b)/2,y+5,4,INK,True)
         p.line([(a+40,y+14),(b-40,y+14)],BRASS_L,2.5)
         for x in (a+39,b-39): p.disk((x,y+14),2,BRASS,INK,.6)
+    commit(c,p)
+
+
+def lab_workbench(c,k):
+    """The kitchen table the work was done on (walk surface y 448)."""
+    p=canvas(c); g=LAB_FLOOR
     # Original kitchen workbench. The top remains y=448.
     a,b,top=352,560,448
     for x in (a+12,b-16):
@@ -625,6 +672,13 @@ def first_lab(c,k):
     rect(p,a,top,b,top+8,OAK,INK,1.4)
     rect(p,a+1,top,b-1,top+2,(194,151,99))
     for xx in (a+16,b-16): p.bolt((xx,top+5),1.3,BRASS)
+    commit(c,p)
+
+
+def lab_kettle(c,k):
+    """The kettle."""
+    p=canvas(c); g=LAB_FLOOR
+    top=448
     # Kettle: spout, lid, separate handle and a curved enamel body.
     x=386
     p.line(bezier((x-12,top-22),(x-23,top-46),(x+21,top-46),(x+13,top-22),n=24),IRON_D,4.3)
@@ -634,6 +688,13 @@ def first_lab(c,k):
     p.oval((x,top-30),10,3,IRON,INK,.9)
     p.box((x,top-34),3,2,IRON_D,INK,.7,r=1)
     p.line([(x-14,top-8),(x-16,top-16),(x-11,top-23)],ALLOY,1.4)
+    commit(c,p)
+
+
+def lab_coil_jar(c,k):
+    """The first coil in a jam jar, wired to its two terminals."""
+    p=canvas(c); g=LAB_FLOOR
+    top=448
     # First coil in a jam jar. Clear glass, copper winding and binding posts.
     x=480; jtop=top-46
     p.box((x,top-22),18,21,(183,194,176),IRON,1.1,r=5)
@@ -652,14 +713,17 @@ def first_lab(c,k):
     p.line(bezier((x+8,jtop-4),(x+32,jtop-20),(532,top-22),(532,top-8),n=20),IRON_D,1.7)
     p.box((442,top-7),8,6,IRON_D,INK,.8,r=1)
     p.box((532,top-6),9,5,BRASS,INK,.8,r=1)
+    commit(c,p)
+
+
+def lab_notebook(c,k):
+    """A notebook with its pencil."""
+    p=canvas(c); g=LAB_FLOOR
+    top=448
     # A notebook and loose pencil on the same bench.
     p.poly([(411,top-2),(432,top-2),(437,top-8),(415,top-8)],PAPER,OAK_DARK,.8)
     p.line([(423,top-6),(423,top-2)],OAK_DARK,.7)
     p.line([(412,top-9),(431,top-10)],BRASS,1.4)
-    # East passage, exactly where it was before.
-    rect(p,580,g-108,LAB_W-16,g,OAK_DARK,INK,1.5)
-    rect(p,588,g-100,LAB_W-16,g,(57,49,44))
-    p.line([(583,g),(583,g-104),(LAB_W-16,g-104)],(173,131,86),1.5)
     commit(c,p)
 
 
@@ -669,6 +733,16 @@ PIECES: Dict[str, Piece] = {
     'plant_east': Piece((1200,16,W-16,FLOOR),plant),
     'plant_bricked_door': Piece((DOOR[0],DOOR[2],DOOR[1],FLOOR),bricked_door),
     'first_lab_room': Piece((16,16,LAB_W-16,LAB_FLOOR),first_lab),
+    'first_lab_bulb': Piece((308,48,332,168),lab_bulb),
+    'first_lab_chalkboard': Piece((76,146,304,294),lab_chalkboard),
+    'first_lab_notice': Piece((396,196,564,244),lab_notice),
+    'first_lab_sheet': Piece((354,270,414,324),lab_sheet),
+    'first_lab_camp_bed': Piece((60,470,228,LAB_FLOOR),lab_camp_bed),
+    'first_lab_cabinet': Piece((236,412,340,LAB_FLOOR),lab_cabinet),
+    'first_lab_workbench': Piece((348,444,564,LAB_FLOOR),lab_workbench),
+    'first_lab_kettle': Piece((354,398,422,450),lab_kettle),
+    'first_lab_coil_jar': Piece((432,392,546,450),lab_coil_jar),
+    'first_lab_notebook': Piece((408,434,440,450),lab_notebook),
 }
 TARGETS=targets(PIECES,PAL)
 __all__=['PIECES','TARGETS']

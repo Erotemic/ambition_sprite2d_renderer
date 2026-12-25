@@ -1,6 +1,6 @@
 # CRT screen anchors
 
-`household_crt_tv`, `household_crt_tv_left` and `household_crt_tv_front` use one cabinet and one screen definition. The front view has a 4:3 picture area. The two angled views project that area onto the cabinet front. The normal prop is switched off.
+`household_crt_tv` and `household_crt_tv_front` use one cabinet and one screen definition. The front view has a 4:3 picture area. The angled view projects that area onto the cabinet front. The normal prop is switched off.
 
 The idle frame in each published `*_spritesheet.ron` has these anchors in logical frame pixels, with +x right and +y down:
 

@@ -12,7 +12,7 @@ def test_prize_and_ordinary_prop():
     assert math_show_prizes.car_at_rest is car.car_at_rest
     assert car.TARGET_NAME not in math_show_prizes.TARGETS
     pics=[]
-    for name,draw in [('prize',props.car),('plain',props.car_plain)]:
+    for name,draw in [('prize',props.car),('plain',lambda c,k:car.car_at_rest(c,89.2,gift=False))]:
         c=Canvas(name,210,90,(0,0),2)
         draw(c,None)
         im=c.image(); box=visible_bbox(im)

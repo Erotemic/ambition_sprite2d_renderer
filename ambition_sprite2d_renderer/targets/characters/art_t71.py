@@ -238,6 +238,117 @@ def over(c, part, pose, look, P, lean):
     part('sleeve', P(-12, -72), 'sleeve', empty_sleeve, angle=4+sway*1.6-14*pose.hit)
 
 
+def front_face(c, look, pose):
+    talking = pose.talking
+    drop = 4.*talking
+    for x in (-21.5, 21.5):
+        bolt(c, (x, 1), 5.4, look)
+    ink(c, [(-13, 5), (13, 5), (15, 14+drop), (9, 23+drop), (-9, 23+drop), (-15, 14+drop)], look.shell, (
+        fill([(-24, 17+drop), (24, 17+drop), (24, 32+drop), (-24, 32+drop)], look.shadow),), INK, 2.1)
+    if drop > .4:
+        c.poly([(-11, 8), (11, 8), (10, 12+drop), (-10, 12+drop)], INK, None)
+    c.poly([(-10.5, 10+drop), (10.5, 10+drop), (9, 15+drop), (-9, 15+drop)], '#f6f1e2', INK, 1.2)
+    ink(c, [(-22, -5), (-21, -18), (-11, -26), (11, -26), (21, -18), (22, -5), (18, 2), (14, 8), (-14, 8), (-18, 2)], look.shell, (
+        fill([(-30, 0), (0, 3), (30, 0), (30, 14), (-30, 14)], look.shadow),
+        stroke([(-12, -21), (0, -23), (12, -21)], look.gleam, 2.8)), INK, 2.3)
+    c.line([(0, -25), (0, -15)], look.joint, 1.3)
+    c.poly([(-11.5, 5.4), (11.5, 5.4), (10.5, 10), (-10.5, 10)], '#f6f1e2', INK, 1.2)
+    for x in (-6.6, -2.2, 2.2, 6.6):
+        c.line([(x, 6), (x, 9.6)], INK, 1.); c.line([(x*.92, 10.6+drop), (x*.88, 14.4+drop)], INK, 1.)
+    c.poly([(0, -1), (3, 3.6), (-3, 3.6)], '#191420', None)
+    for s in (-1, 1):
+        c.oval((9.4*s, -5.5), 7.4, 6.6, '#191420', INK, 1.4)
+        if pose.blink:
+            c.spline_line([(4.4*s, -5), (9.4*s, -2.8), (14.4*s, -5)], '#ff4a3d', 2.2, steps=5)
+        else:
+            c.disk((9*s, -5), 4.7, '#c22a30', None); c.disk((9*s, -5), 3.2, '#ff4a3d', None)
+            c.disk((9*s-1.4, -6.6), 1.3, '#ffe3d2', None)
+        # The brows go up in the middle: a worried look.
+        up = 1.5*talking
+        ink(c, [(2.4*s, -18-up), (10*s, -15.5-up*.5), (18.5*s, -10), (18*s, -6.6), (10*s, -11-up*.5), (2.6*s, -13-up)], look.shell, (
+            stroke([(4.6*s, -16-up), (15.4*s, -10.8)], look.gleam, 1.7),), INK, 1.8)
+
+
+def front_body(c, look):
+    for x in (-13, 13):
+        piston(c, (x, -4), (x*1.15, -44), 5., look)
+    for k in range(5):
+        y = -8-8*k
+        ink(c, [(-8, y-4), (8, y-4), (9.6, y), (7, y+3), (-7, y+3), (-9.6, y)], look.shell if k % 2 else look.shadow, w=1.7)
+    ink(c, [(-21, -9), (21, -9), (24, -1), (12, 10), (-12, 10), (-24, -1)], look.accent, (
+        fill([(-28, 0), (28, 0), (28, 14), (-28, 14)], look.joint),
+        stroke([(-14, -6), (14, -6)], look.shell, 2.2)), INK, 2.2)
+    ink(c, [(-41, -72), (-31, -88), (0, -94), (31, -88), (41, -72), (35, -51), (19, -38), (-19, -38), (-35, -51)], look.accent, (
+        fill([(-46, -56), (46, -56), (46, -30), (-46, -30)], look.joint),), INK, 2.4)
+    for k, x in enumerate((33, 28, 21)):
+        y = -60+7*k
+        for s in (-1, 1):
+            c.spline_line([(3*s, y+3.4), (x*.6*s, y+2.6), (x*s, y-1.4)], INK, 6.6, steps=5)
+            c.spline_line([(3*s, y+3.4), (x*.6*s, y+2.6), (x*s, y-1.4)], look.shell, 3.9, steps=5)
+    c.line([(0, -60), (0, -42)], INK, 7.); c.line([(0, -60), (0, -42)], look.shadow, 4.)
+    for s in (-1, 1):
+        ink(c, [(1*s, -90), (16*s, -91), (31*s, -85), (39*s, -72), (34*s, -64), (16*s, -60), (1.4*s, -64)], look.shell, (
+            fill([(-2*s, -70), (20*s, -67), (46*s, -72), (46*s, -52), (-2*s, -52)], look.shadow),
+            stroke([(9*s, -86), (21*s, -84), (30*s, -76)], look.gleam, 3.)), INK, 2.1)
+        c.disk((29*s, -71), 1.8, look.joint, None)
+    c.spline_line([(8, -76), (14, -74.5), (20, -77)], STORM, 3.2, steps=5)
+
+
+def front_foot(c, look):
+    ink(c, [(-13, 10), (-13.6, 1), (-7, -8), (7, -8), (13.6, 1), (13, 10)], look.accent, (
+        fill([(-18, 4), (18, 4), (18, 16), (-18, 16)], look.joint),
+        stroke([(-6, -4), (6, -4)], look.shell, 2.4)), INK, 2.2)
+    c.line([(-4.4, 1), (-4.8, 9)], INK, 1.7); c.line([(4.4, 1), (4.8, 9)], INK, 1.7)
+    bolt(c, (0, -6), 4.6, look)
+
+
+def front_hand(c, part, pose, look, near, at, wide):
+    if near:
+        part('brush', at, 'brush', brush, angle=-14+4*math.sin(pose.a), wide=wide)
+    opened = not near and pose.row == 'talk'
+    part(('right' if near else 'left')+'_hand', at, ('hand', near, opened),
+         lambda c: open_palm(c, look) if opened else hand_art(c, look, near), angle=0. if near or opened else 20., wide=-wide if near else wide)
+
+
+def front_reach(pose, near):
+    if near:
+        # The brush is up before the chest.
+        return (.06, .47), (-.24, .60+.02*math.sin(pose.a))
+    if pose.row == 'talk':
+        g = .5-.5*math.cos(pose.a)
+        return (.10+.03*g, .46), (.12+.10*g, .92-.52*g)
+    return (.07, .48), (.02, .94)
+
+
+def coat_back(c):
+    ink(c, [(-40, -84), (0, -92), (40, -84), (46, -30), (46, 14), (0, 18), (-46, 14), (-46, -30)], LINING, (
+        fill([(-60, -30), (60, -30), (60, 24), (-60, 24)], dim(LINING, .72)),), INK, 2.2)
+
+
+def coat_panel(c):
+    """One half of the open jacket, on the right of the picture."""
+    ink(c, [(12, -98), (30, -94), (47, -83), (53, -60), (52, -20), (54, 14), (40, 19), (33, 14), (35, -24), (33, -56), (20, -76)], LEATHER, (
+        fill([(44, -100), (70, -100), (70, 30), (43, 30), (46, -20)], LEATHER_DARK),
+        fill([(20, 9), (70, 9), (70, 30), (20, 30)], LEATHER_DARK),
+        stroke([(27, -88), (39, -82), (44, -70)], LEATHER_LIGHT, 3.)), INK, 2.3)
+    c.spline_line([(20, -77), (32.6, -56), (34.6, -24), (32.6, 13)], '#d7dbe4', 1.8, steps=6)
+    ink(c, [(9, -99), (19, -106), (30, -96), (31, -82), (24, -72), (17, -80)], LEATHER, (
+        stroke([(18, -101), (26, -93), (26, -83)], LEATHER_LIGHT, 2.),), INK, 2.)
+
+
+def front_over(c, part, pose, P):
+    sway = 1.2*math.sin(pose.a)
+    for name, s in (('jacket', -1.), ('jacket_far', 1.)):
+        part(name, P(0, 0), 'panel', coat_panel, wide=s*c_side(c, P))
+        part('sleeve' if s < 0 else 'sleeve_far', P(47*s, -72), 'sleeve', empty_sleeve, angle=-s*(4+sway), wide=-s*c_side(c, P))
+    part('holster', P(-13, -1), 'holster', holster)
+
+
+def c_side(c, P):
+    """The side and the width of the front view."""
+    return P(1, 0)[0]-P(0, 0)[0]
+
+
 ACTOR_METADATA = metadata(
     TARGET_NAME, 'npc_art_t71', 'T-71', ['robot', 'endoskeleton', 'jacket', 'painter'],
     'A heavy gunmetal-and-chrome endoskeleton robot of the Picture Palace in the Art dimension, drawn from the side: a square skull '
@@ -248,6 +359,10 @@ ACTOR_METADATA = metadata(
 ROBOT = Robot(
     target=TARGET_NAME, look=LOOK, leg=76., arm=68., shoulder=(3., -74.), neck=(20., -91.), head=(29., -116.), stoop=5., step=25.,
     art=SimpleNamespace(head=head, neck=neck, body=body, thigh=thigh, shin=shin, foot=foot, upper=upper, fore=fore, hand=hand, over=over),
-    reach=reach, metadata=ACTOR_METADATA, parents={'brush': 'right_hand', 'jacket': 'torso', 'sleeve': 'jacket', 'holster': 'torso'})
+    reach=reach, metadata=ACTOR_METADATA, parents={'brush': 'right_hand', 'jacket': 'torso', 'sleeve': 'jacket', 'holster': 'torso',
+                                                                  'lining': 'torso', 'jacket_far': 'torso', 'sleeve_far': 'jacket_far'},
+    front=SimpleNamespace(face=front_face, body=front_body, foot=front_foot, hand=front_hand, reach=front_reach, over=front_over,
+                          behind=lambda c, part, pose, P: part('lining', P(0, 0), 'lining', coat_back),
+                          shoulder=36., hip=13., stance=19., head=-117.))
 
 TARGETS = targets(ROBOT)

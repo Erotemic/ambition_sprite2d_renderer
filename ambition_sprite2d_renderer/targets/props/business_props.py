@@ -42,6 +42,7 @@ import numpy as np
 from ...authoring.sheet_build import build_sheet
 from ..characters import _art_cast_kit as K
 from ._district_props import Piece, draw, frame_size, targets
+from ._finish import solid
 from ._town_kit import Canvas, box, mix, scale
 from .art_props import STILL, _publisher
 
@@ -910,18 +911,46 @@ def shredder(c, k):
 
 
 def records_desk(c, k):
-    """The clerk's paneled desk, banker lamp and pneumatic post terminal."""
+    """The clerk's pedestal desk: two banks of drawers either side of a
+    knee hole, a leather writing top and a brass rail at its feet."""
     g = DESK_WALK
-    # Keep the desk top and the bottom of its two cabinets fixed.
-    c.put(c.mask(box(566, g - 32, 754, g)), WOOD_DARK)
-    c.put(c.mask(lambda p: (p.rect(570, g - 30, 622, g - 3), p.rect(698, g - 30, 750, g - 3))), WOOD)
-    c.put(c.mask(lambda p: [p.rect(x, g - 29, x + 46, g - 18) for x in (573, 701)]), WOOD_LIGHT)
-    c.put(c.mask(lambda p: [p.rect(x, g - 15, x + 46, g - 5) for x in (573, 701)]), WOOD_LIGHT)
-    c.put(c.mask(lambda p: [p.rect(x, y, x + 11, y + 2) for x in (591, 719) for y in (g - 25, g - 11)]), GOLD_DARK)
-    c.put(c.mask(box(626, g - 29, 694, g - 9)), (80, 48, 35))
-    c.put(c.mask(box(630, g - 25, 690, g - 12)), WOOD)
-    c.put(c.mask(box(560, g - 38, 760, g - 32)), WOOD_LIGHT)
-    c.put(c.mask(box(560, g - 35, 760, g - 32)), WOOD)
+    ink = scale(WOOD_DARK, 0.5)
+
+    def grain(x0, y0, x1, y1, tag):
+        rng = c.rand("desk", tag)
+        for _ in range(max(2, int((y1 - y0) / 2.5))):
+            y = rng.uniform(y0 + 1, y1 - 1)
+            a = rng.uniform(x0, x1 - 8)
+            b_ = min(x1, a + rng.uniform(8, 30))
+            c.put(c.mask(lambda p: p.line([(a, y), ((a + b_) / 2, y + rng.uniform(-.6, .6)), (b_, y)], 0.6)), WOOD_DARK, 0.4)
+
+    # The back panel in the knee hole, and the modesty board's two fields.
+    solid(c, c.mask(box(618, g - 32, 702, g - 7)), scale(WOOD_DARK, 0.75), ink=ink)
+    for x in (624, 662):
+        solid(c, c.mask(box(x, g - 27, x + 34, g - 11)), scale(WOOD, 0.72), ink=ink, ink_width=0.5)
+        grain(x + 2, g - 26, x + 32, g - 12, f"panel{x}")
+    for n, x0 in enumerate((568, 698)):
+        x1 = x0 + 54
+        solid(c, c.mask(box(x0, g - 32, x1, g - 3)), WOOD, ink=ink)
+        # A deep drawer under a shallow one, each with a cock bead and a pull.
+        for y0, y1 in ((g - 30, g - 20), (g - 18, g - 5)):
+            solid(c, c.mask(box(x0 + 4, y0, x1 - 4, y1)), WOOD_LIGHT, ink=ink, ink_width=0.6, light=0.18, shade=0.3)
+            grain(x0 + 6, y0 + 1, x1 - 6, y1 - 1, f"drawer{x0}{y0}")
+            mx, my = (x0 + x1) / 2, (y0 + y1) / 2 - 1
+            c.put(c.mask(lambda p: [p.ellipse(mx + s * 7, my, 1.8, 1.8) for s in (-1, 1)]), GOLD_DARK)
+            c.put(c.mask(lambda p: p.line([(mx - 7, my), (mx - 5, my + 3), (mx + 5, my + 3), (mx + 7, my)], 1.8)), GOLD_DARK)
+            c.put(c.mask(lambda p: p.line([(mx - 5, my + 2.4), (mx + 5, my + 2.4)], 0.8)), GOLD_LIGHT)
+        # The keyhole of the drawer that is always locked.
+        c.put(c.mask(lambda p: p.ellipse(x1 - 9, g - 26, 1.2, 1.6)), GOLD_LIGHT)
+        c.put(c.mask(box(x1 - 9.4, g - 26, x1 - 8.6, g - 24)), ink)
+        # Bracket feet.
+        for s, fx in ((1, x0 - 1), (-1, x1 + 1)):
+            solid(c, c.mask(lambda p: p.poly([(fx, g - 5), (fx + s * 13, g - 5), (fx + s * 8, g - 2.5), (fx + s * 6, g), (fx, g)])), WOOD_DARK, ink=ink, ink_width=0.5)
+    # The top: a moulded edge, tooled green leather let into it.
+    solid(c, c.mask(box(560, g - 38, 760, g - 32)), WOOD_LIGHT, ink=ink)
+    c.put(c.mask(box(562, g - 34, 758, g - 33)), WOOD_DARK, 0.6)
+    c.put(c.mask(box(592, g - 38, 728, g - 36.4)), (46, 92, 70))
+    c.put(c.mask(lambda p: [p.rect(x, g - 38, x + 1.5, g - 36.4) for x in (592, 726.5)]), GOLD_LIGHT)
 
 
 def records_lamp(c, _k):

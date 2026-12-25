@@ -2,8 +2,8 @@
 
 The character modules own the appliance geometry and normal/resting pose.
 These are single-frame static prop sheets, intentionally baked: the prop
-renderer samples sheet pages and there is no movement to interpolate. Each
-opposite view is rendered from the object-space geometry, not a reflected PNG.
+renderer samples sheet pages and there is no movement to interpolate. A room
+turns one round with the prop's `flip_x`.
 """
 from pathlib import Path
 
@@ -11,7 +11,7 @@ from ...authoring.sheet_build import build_sheet
 from ..characters import barrow_minions, barrow_vacuum, barrow_blender, barrow_hair_dryer, barrow_sewing_machine, barrow_table_lamp, barrow_floor_lamp, barrow_washing_machine, barrow_kitchen_cabinets, barrow_crt_tv
 
 
-def appliance_target(name, title, source, *, left=False, yaw=None):
+def appliance_target(name, title, source, *, yaw=None):
     metadata = {
         'actor': {'character_id': f'prop_{name}', 'display_name': title},
         'body': {'body_plan': 'Prop', 'body_kind': 'Scenery',
@@ -23,7 +23,7 @@ def appliance_target(name, title, source, *, left=False, yaw=None):
         'tags': ['prop', 'scenery', 'household', 'appliance'],
     }
     if yaw is None:
-        yaw = 180-source.SIDE_YAW if left else source.SIDE_YAW
+        yaw = source.SIDE_YAW
     prop_metadata = getattr(source, "prop_metadata", None)
 
     def frame(row, i, n):
@@ -64,7 +64,6 @@ for kind, title, source in (
     ('household_crt_tv', 'CRT Television', barrow_crt_tv),
 ):
     TARGETS[kind] = appliance_target(kind, title, source)
-    TARGETS[kind + '_left'] = appliance_target(kind + '_left', title, source, left=True)
 
 # An undistorted 4:3 picture for televisions placed head-on.
 TARGETS["household_crt_tv_front"] = appliance_target(

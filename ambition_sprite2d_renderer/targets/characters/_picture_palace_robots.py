@@ -3,7 +3,9 @@
 T-71 (`art_t71`), Drew (`art_ndr115`) and Drew in disguise
 (`art_drew_disguised`) share the joints and the rows. Each has its own art and
 its own poses. Each can defend itself (`attack_side`, on the clock of
-`_robot_defense`). A turn is a cut-out turn (`_side_view`).
+`_robot_defense`). A turn is a cut-out turn (`_side_view`) that goes through a
+drawn front view. ``idle_front`` and ``talk_front`` are that front view, and
+the dialogue portrait is its first frame.
 """
 from __future__ import annotations
 
@@ -13,7 +15,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable
 
+from ...authoring.canvas_detail import detailed_canvas
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.portrait import DEFAULT_PORTRAIT_SIZE, PortraitClip, write_portrait_sheet
+from ...authoring.portrait_faces import face_box
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.measure import body_metrics_for_box
@@ -27,10 +32,13 @@ INK = '#231d2e'
 YAW = 42.
 TURN_YAWS = (42., 31.5, 21., 10.5, 0., -10.5, -21., -31.5, -42.)
 BASE_ROWS = [('idle', 10, 150), ('walk', 12, 95), ('talk', 8, 120), ('interact', 14, 100), ATTACK_ROW,
-             ('hit', 5, 85), ('death', 8, 125), ('turnaround', len(TURN_YAWS), 50)]
+             ('hit', 5, 85), ('death', 8, 125), ('turnaround', len(TURN_YAWS), 50),
+             ('idle_front', 10, 150), ('talk_front', 8, 120)]
+#: Nearer to the front than this, a turn shows the front view.
+FRONT_YAW = 15.
 MIRROR_OF = {row+'~mirrored': row for row, _, _ in BASE_ROWS}
 ROWS = BASE_ROWS + [(row+'~mirrored', n, ms) for row, n, ms in BASE_ROWS]
-LOOPS = {'idle', 'walk', 'talk', 'interact'}
+LOOPS = {'idle', 'walk', 'talk', 'interact', 'idle_front', 'talk_front'}
 TWEENS = [row for row, _, _ in ROWS if MIRROR_OF.get(row, row) in LOOPS]
 
 
@@ -59,6 +67,8 @@ class Robot:
     art: SimpleNamespace
     #: ``reach(row, t, near) -> (x, y)``: the wrist from the shoulder, in arm lengths.
     reach: Callable
+    #: The front view: the art, and the width of the shoulders, hips and feet.
+    front: SimpleNamespace
     metadata: dict
     parents: dict = field(default_factory=dict)
 
@@ -83,7 +93,7 @@ def far_side(look):
 
 def metadata(target, character_id, name, traits, description, preset):
     data = M.machine_metadata(character_id, name, 'HumanoidBiped', 'Standard', traits, description)
-    data['visual']['portrait'] = {'animation': 'idle', 'frame': 0}
+    data['visual']['portrait'] = {'animation': 'idle_front', 'frame': 0}
     data['actions'] = {'default_preset': preset}
     data['animation_bindings'].update({
         'action.melee.primary': melee_binding(target),
@@ -101,7 +111,90 @@ def track_parents(r):
     return {**out, **r.parents}
 
 
+class PortraitScene(SideScene):
+    """The scene on a finer canvas, for a picture of the head."""
+    s = 6
+
+
+def front_frame(r, row='idle_front', i=0, n=10, side=1., width=1., *, portrait=False):
+    """The view from the front. The hand that draws or paints is on the left of
+    the picture where ``side`` is 1. ``width`` is less than 1 in a turn."""
+    row = row.removesuffix('_front')
+    t = i/max(1, n)
+    a = math.tau*t
+    talking = abs(math.sin(2*a)) if row == 'talk' else 0.
+    pose = SimpleNamespace(row=row, t=t, a=a, hit=0., dead=0., work=0., windup=0., strike=0., talking=talking,
+                           power=1., blink=row == 'idle' and i == n-3)
+    f = r.front
+    context = r.context
+    if portrait:
+        # The painted parts are kept by this name, and these are larger.
+        context.TARGET_NAME += '.portrait'
+    c = (PortraitScene if portrait else SideScene)(context, subpixel=True)
+    c.pose = pose
+    hips = (FRAME_SIZE[0]/2, GROUND-r.leg-9+.9*math.sin(a))
+    turn = side*width
+
+    def P(x, y):
+        return hips[0]+turn*x, hips[1]+y
+
+    def part(name, at, key, draw, *, angle=0., wide=None):
+        c.turn = turn if wide is None else wide
+        with c.part(name, at=at, key=('front', key, round(c.turn, 3)), degrees=angle*side):
+            if not c.cached:
+                draw(c)
+
+    def leg(near):
+        name, s = ('right', -1.) if near else ('left', 1.)
+        length = r.leg*.505
+        down = GROUND-10-hips[1]
+        # A knee that bends toward the viewer stays on the line of the leg.
+        p, q, e = P(s*f.hip, 0.), P(s*(f.hip+.65*(f.stance-f.hip)), down*.5), P(s*f.stance, down)
+        c.turn = s*turn
+        limb(c, name+'_shin', q, e, length, ('front', 'shin', s*turn), lambda c: r.art.shin(c, r.look, length))
+        limb(c, name+'_thigh', p, q, length, ('front', 'thigh', s*turn), lambda c: r.art.thigh(c, r.look, length, near))
+        part(name+'_foot', e, 'foot', lambda c: f.foot(c, r.look), wide=s*turn)
+
+    arms = {}
+
+    def upper_arm(near):
+        name, s = ('right', -1.) if near else ('left', 1.)
+        length = r.arm*.53
+        # The elbow and the wrist, from the shoulder: an arm that comes toward
+        # the viewer is short.
+        (ex, ey), (x, y) = f.reach(pose, near)
+        p, q, e = (P(s*(f.shoulder+dx*r.arm), r.shoulder[1]+dy*r.arm) for dx, dy in ((0., 0.), (ex, ey), (x, y)))
+        arms[near] = q, e
+        c.turn = s*turn
+        limb(c, name+'_upper_arm', p, q, length, ('front', 'upper', s*turn), lambda c: r.art.upper(c, r.look, length))
+
+    def forearm(near):
+        name, s = ('right', -1.) if near else ('left', 1.)
+        length = r.arm*.53
+        q, e = arms[near]
+        c.turn = s*turn
+        limb(c, name+'_forearm', q, e, length, ('front', 'fore', near, s*turn), lambda c: r.art.fore(c, r.look, length, near))
+        f.hand(c, part, pose, r.look, near, e, s*turn)
+
+    if hasattr(f, 'behind'):
+        f.behind(c, part, pose, P)
+    leg(False); leg(True)
+    part('neck', P(0, r.neck[1]), 'neck', lambda c: r.art.neck(c, r.look))
+    part('torso', P(0, 0), 'torso', lambda c: f.body(c, r.look))
+    upper_arm(False); upper_arm(True)
+    if hasattr(f, 'over'):
+        f.over(c, part, pose, P)
+    tilt = 2.5*math.sin(a) if row == 'talk' else 1.2*math.sin(a)
+    part('head', P(0, f.head), ('head', pose.blink, round(talking, 3)), lambda c: f.face(c, r.look, pose), angle=tilt)
+    forearm(False); forearm(True)
+    return c.finish(ground_lock=True)
+
+
 def view_frame(r, row='idle', i=0, n=10, yaw=YAW):
+    if row.endswith('_front'):
+        return front_frame(r, row, i, n, 1. if yaw >= 0 else -1.)
+    if abs(yaw) < FRONT_YAW:
+        return front_frame(r, side=1. if yaw >= 0 else -1., width=1.-.012*abs(yaw))
     t = i/max(1, n if row in LOOPS else n-1)
     a = math.tau*t
     walk = row == 'walk'
@@ -212,4 +305,13 @@ def targets(r):
                                      tween_rows=TWEENS, track_parents=parents)
         return [Path(outputs[k]) for k in ('spritesheet', 'yaml', 'ron', 'actor', 'preview', 'canonical',
                                            'canonical_transparent') if outputs.get(k)]+list(parts.values())
-    return {r.target: {'render': render, 'actor_metadata': r.metadata}}
+
+    def render_portraits(out_dir, **opts):
+        """The front view, from the head to the shoulders."""
+        named = face_box(r.target)
+        with detailed_canvas(PortraitScene.s):
+            figure = front_frame(r, portrait=True)
+        figure = figure.crop(figure.getchannel('A').getbbox())
+        still = PortraitClip.still(named.head_and_shoulders(figure, DEFAULT_PORTRAIT_SIZE))
+        return write_portrait_sheet(r.target, {'default': still}, out_dir, face=named.cut(figure))
+    return {r.target: {'render': render, 'render_portraits': render_portraits, 'actor_metadata': r.metadata}}

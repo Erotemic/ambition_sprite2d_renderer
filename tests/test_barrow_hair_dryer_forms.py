@@ -55,5 +55,5 @@ def test_heat_stream_follows_muzzle_and_facing(monkeypatch,yaw):
 def test_attack_window_and_prop_targets():
     assert all(b.pose('attack_side',i,24).blast==1 for i in range(8,16))
     assert all(b.pose('attack_side',i,24).blast==0 for i in list(range(8))+list(range(16,24)))
-    for name in ('household_hair_dryer','household_hair_dryer_left'):
+    for name in ('household_hair_dryer',):
         assert TARGETS[name]['actor_metadata']['body']['body_kind']=='Scenery'

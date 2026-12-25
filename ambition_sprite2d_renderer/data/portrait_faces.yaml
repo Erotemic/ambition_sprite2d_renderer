@@ -56,3 +56,7 @@ perfect_cellular_automaton: {of: portrait, face: [0.48, 0.49, 0.52]}
 performer: {of: portrait, face: [0.53, 0.32, 0.60]}
 player_robot_v3: {of: portrait, face: [0.51, 0.475, 0.70]}
 patent_clerk: {of: portrait, face: [0.70, 0.33, 0.38]}
+# These three draw their portrait from the front view themselves.
+art_t71: {face: [0.500, 0.125, 0.245]}
+art_ndr115: {face: [0.525, 0.145, 0.265]}
+art_drew_disguised: {face: [0.483, 0.155, 0.285]}

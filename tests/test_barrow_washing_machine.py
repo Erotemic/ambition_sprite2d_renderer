@@ -46,5 +46,4 @@ def test_attack_effect_window_and_props(monkeypatch):
         assert ('shock_1' in ops)==('shock_-1' in ops)==(10<=i<14)
         if 10<=i<14:
             assert ops['shock_1']==ops['shock_-1']==(b.CENTER_X,b.GROUND-5)
-    for suffix in ('','_left'):
-        assert TARGETS['household_washing_machine'+suffix]['actor_metadata']['body']['body_kind']=='Scenery'
+    assert TARGETS['household_washing_machine']['actor_metadata']['body']['body_kind']=='Scenery'
