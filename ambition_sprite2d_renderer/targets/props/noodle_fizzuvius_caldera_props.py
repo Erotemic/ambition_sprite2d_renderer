@@ -1,8 +1,9 @@
-"""Draw the Caldera rock, corks, and bubble lift."""
+"""Draw the vent, signs, corks and bubble lift of the Caldera. Its rocks and
+its fizz are those of the slopes (`noodle_fizzuvius_slopes_props`)."""
 
 from ._district_props import Piece, targets
 from ._town_kit import box
-from ._fizzuvius_detail import candy_rock, soda_bubbles, sign_trim
+from ._fizzuvius_detail import soda_bubbles, sign_trim
 
 SHADE = (62, 43, 55)
 ROCK = (119, 70, 81)
@@ -12,28 +13,6 @@ BRASS = (239, 177, 107)
 SODA = (109, 187, 177)
 FOAM = (205, 234, 198)
 CORK = (176, 105, 65)
-
-
-def crust(c, left, right, top, depth):
-    """Rock-candy crust beneath the original walk edge."""
-    width=right-left
-    outline=[(left,top),(right,top),(right-8,top+14),
-             (left+width*.74,top+depth*.68),
-             (left+width*.42,top+depth),(left+13,top+20)]
-    candy_rock(c,outline,left,right,top,depth,CREST)
-
-
-def mark_exit(c, floor, color):
-    """Show the opening in the west wall."""
-    outline=[(16,floor-96),(47,floor-88),(79,floor-50),(88,floor),
-             (72,floor),(65,floor-44),(37,floor-76),(16,floor-81)]
-    c.put(c.mask(lambda p:p.poly(outline)),SHADE)
-    c.put(c.mask(lambda p:p.poly([(16,floor-93),(45,floor-85),(76,floor-48),(84,floor-2),
-        (76,floor-2),(70,floor-46),(39,floor-80),(16,floor-85)])),ROCK)
-    c.put(c.mask(lambda p:[p.line(pts,1.6) for pts in (
-        [(42,floor-85),(40,floor-79)],[(61,floor-65),(55,floor-60)],
-        [(79,floor-28),(72,floor-25)])]),SHADE)
-    c.put(c.mask(lambda p:p.line([(18,floor-83),(42,floor-77),(67,floor-46),(75,floor-3)],3)),color)
 
 
 def marker(c, left, right, top, bottom, post_floor, color):
@@ -70,29 +49,8 @@ def bubble_shaft(c):
     c.put(c.mask(lambda p:[p.rect(x,836,x+2,839) for x in range(1574,1662,9)]),ROCK)
 
 
-def caldera(c, kit):
-    for left, right, top, depth in (
-        (408, 568, 320, 52), (656, 816, 352, 44), (904, 1064, 320, 60),
-        (1152, 1312, 352, 47), (1400, 1560, 320, 59),
-        (688, 752, 800, 66), (1040, 1104, 784, 81),
-        (1680, 1904, 320, 75),
-    ):
-        crust(c, left, right, top, depth)
-    rng=c.rand("caldera carbonation")
-    bubbles=[(x+rng.uniform(-4,4),840-(n*7)%26,2+n%4)
-             for n,x in enumerate(range(414,1520,22))]
-    soda_bubbles(c,bubbles,.72)
-    foam=[(x+rng.uniform(-3,3),845+rng.uniform(-2,1),rng.uniform(3,9))
-          for x in range(417,1510,17)]
-    c.put(c.mask(lambda p:[p.line([(x,y),(x+w*.45,y-1),(x+w,y)],1.2)
-                           for x,y,w in foam]),FOAM,.65)
-    for x in (384, 1520):
-        c.put(c.mask(box(x, 832, x + 16, 856)), ROCK)
-        c.put(c.mask(box(x, 832, x + 16, 836)), CREST)
-    bubble_shaft(c)
-    marker(c, 104, 376, 726, 756, 832, BRASS)
-    marker(c, 1514, 1886, 708, 738, 832, SODA)
-    marker(c, 1628, 1892, 183, 235, 320, BRASS)
+def mint_vent(c, _k):
+    """The vent that the Mint plugged, with its empty socket."""
     c.put(c.mask(lambda p: p.poly([
         (1726, 320), (1736, 266), (1761, 244), (1808, 236),
         (1854, 244), (1880, 266), (1890, 320),
@@ -112,8 +70,6 @@ def caldera(c, kit):
     c.put(c.mask(lambda p:p.ellipse(1808,263,10,10)),SHADE)
     c.put(c.mask(lambda p:p.ring(1808,263,10,2)),SODA)
     c.put(c.mask(lambda p:p.line([(1800,259),(1804,255),(1809,254)],1.4)),FOAM,.8)
-    mark_exit(c, 320, BRASS)
-    mark_exit(c, 832, SODA)
 
 
 def cork(c, kit):
@@ -154,7 +110,11 @@ def bubble_car(c, kit):
 
 
 PIECES = {
-    "noodle_fizzuvius_caldera_fixtures": Piece((16, 160, 1904, 896), caldera, px=1.25),
+    "noodle_bubble_lift_shaft": Piece.foreground((1550, 252, 1682, 844), lambda c, k: bubble_shaft(c)),
+    "noodle_mint_vent": Piece.foreground((1722, 232, 1894, 320), mint_vent),
+    "noodle_caldera_lake_sign": Piece.foreground((100, 722, 380, 832), lambda c, k: marker(c, 104, 376, 726, 756, 832, BRASS)),
+    "noodle_caldera_lift_sign": Piece.foreground((1510, 704, 1890, 832), lambda c, k: marker(c, 1514, 1886, 708, 738, 832, SODA)),
+    "noodle_caldera_mint_sign": Piece.foreground((1624, 179, 1896, 320), lambda c, k: marker(c, 1628, 1892, 183, 235, 320, BRASS)),
     "noodle_caldera_cork": Piece((0, 0, 112, 44), cork, px=2.0),
     "noodle_caldera_bubble_car": Piece((0, 0, 112, 44), bubble_car, px=2.0),
 }
