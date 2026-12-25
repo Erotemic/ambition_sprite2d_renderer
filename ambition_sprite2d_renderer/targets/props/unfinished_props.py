@@ -256,30 +256,85 @@ def spill(c, k):
     c.put(c.mask(lambda p: [p.ellipse(620 + rng.uniform(-30, 30), VOID_TOP - rng.uniform(0, 40), 2) for _ in range(20)]), WATER_LIGHT, .7)
 
 
-def cranes(c, k):
-    """Suspension cables and rigging on already authored structure cells."""
-    p0, p1, ptop = PAINTER
-    # The five slab cables retain their attachment coordinates and top endpoints.
-    c.put(c.mask(lambda p: ([p.line([(x, 32), (x, top)], 1.6) for x0, x1, top in SLABS for x in (x0 + 16, x1 - 16)], [p.line([(x, 32), (x, ptop - 34)], 1.6) for x in (p0 + 10, p1 - 10)])), STEEL_LIGHT)
-    c.put(c.mask(lambda p: [p.line([(x0 + 16, top - 40), ((x0 + x1) / 2, top - 70), (x1 - 16, top - 40)], 1.6) for x0, x1, top in SLABS]), STEEL_LIGHT)
-    c.put(c.mask(lambda p: [p.rect((x0 + x1) / 2 - 6, top - 80, (x0 + x1) / 2 + 6, top - 64) for x0, x1, top in SLABS]), HAT)
-    # Rigging connections, cable ferrules, spreader beams and fastening shoes.
-    c.put(c.mask(lambda p: [(p.rect(x0 + 16, top - 43, x1 - 16, top - 37), p.rect(x0 + 16, top - 9, x0 + 23, top), p.rect(x1 - 23, top - 9, x1 - 16, top), p.rect((x0+x1)/2 - 5, top - 79, (x0+x1)/2 + 5, top - 76)) for x0, x1, top in SLABS]), STEEL_DARK)
-    c.put(c.mask(lambda p: [(p.rect(x0 + 17, top - 43, x1 - 17, top - 41), p.ellipse(x0 + 20, top - 40, 2), p.ellipse(x1 - 20, top - 40, 2), p.ellipse((x0+x1)/2, top - 70, 2.5)) for x0, x1, top in SLABS]), STEEL_LIGHT)
-    c.put(c.mask(lambda p: [(p.rect(x0 + 17, top - 11, x0 + 22, top - 8), p.rect(x1 - 22, top - 11, x1 - 17, top - 8)) for x0, x1, top in SLABS]), HAT)
-    # The walk deck itself belongs to the solid platform, not this dressing.
-    c.put(c.mask(lambda p: ([p.rect(x, ptop - 34, x + 3, ptop) for x in (p0 + 8, (p0+p1)/2, p1 - 11)], p.rect(p0 + 8, ptop - 36, p1 - 8, ptop - 32))), STEEL_LIGHT)
-    c.put(c.mask(lambda p: ([p.rect(x, ptop - 31, x + 1, ptop) for x in (p0 + 10, (p0+p1)/2 + 2, p1 - 9)], p.rect(p0 + 8, ptop - 33, p1 - 8, ptop - 32))), STEEL_DARK)
-    stripes(c, p0, ptop + 18, p1, ptop + 26)
-    c.put(c.mask(lambda p: (p.rect(p0, ptop + 18, p1, ptop + 19), p.rect(p0, ptop + 25, p1, ptop + 26))), STEEL_LIGHT)
-    for x, colour in ((p0 + 30, (150, 176, 210)), (p0 + 52, (230, 232, 236))):
-        c.put(c.mask(box(x, ptop - 18, x + 16, ptop)), STEEL_DARK)
-        c.put(c.mask(box(x + 1, ptop - 17, x + 15, ptop - 2)), colour)
-        c.put(c.mask(lambda p: (p.rect(x, ptop - 18, x + 16, ptop - 15), p.rect(x, ptop - 2, x + 16, ptop))), STEEL_LIGHT)
-        c.put(c.mask(lambda p: p.line([(x + 2, ptop - 15), (x + 3, ptop - 6), (x + 8, ptop - 4), (x + 13, ptop - 6), (x + 14, ptop - 15)], 1)), STEEL_DARK)
-    for x0, x1, y in UNBUILT:
-        wire_box(c, x0, y, x1, y + 24)
-        c.put(c.mask(lambda p: (p.line([(x0 + 2, y + 22), (x1 - 2, y + 2)], .7), p.line([(x0 + 2, y + 2), (x1 - 2, y + 22)], .7))), INK, .5)
+# The rig of one slab is a trolley on the ceiling, a cable of any length (the
+# room stretches it) and the rigging, which is drawn over the slab's middle
+# with the slab's top at y = 0.
+def crane_trolley(c, _k):
+    c.put(c.mask(box(0, 0, 44, 5)), STEEL_DARK)
+    c.put(c.mask(box(1, 1, 43, 2.4)), STEEL_LIGHT)
+    c.put(c.mask(lambda p: p.poly([(8, 5), (36, 5), (31, 17), (13, 17)])), STEEL_DARK)
+    c.put(c.mask(lambda p: p.poly([(10.5, 6), (33.5, 6), (29.5, 15.5), (14.5, 15.5)])), HAT)
+    c.put(c.mask(lambda p: [p.ellipse(x, 5, 4) for x in (12, 32)]), STEEL_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, 5, 2) for x in (12, 32)]), STEEL_LIGHT)
+    c.put(c.mask(lambda p: p.ellipse(22, 12.5, 4.5)), STEEL_DARK)
+    c.put(c.mask(lambda p: p.ring(22, 12.5, 3.4, 1.2)), STEEL_LIGHT)
+
+
+def crane_cable(c, _k):
+    """Uniform along its length, so that a prop can stretch it."""
+    c.put(c.mask(box(0, 0, 3, 64)), STEEL_DARK)
+    c.put(c.mask(box(.5, 0, 1.8, 64)), STEEL_LIGHT)
+
+
+def slab_rigging(c, _k):
+    # The bridle, from the hook to the ends of the spreader bar.
+    c.put(c.mask(lambda p: p.line([(-62, -42), (0, -66), (62, -42)], 2.6)), STEEL_DARK)
+    c.put(c.mask(lambda p: p.line([(-62, -42), (0, -66), (62, -42)], 1.2)), STEEL_LIGHT)
+    # The two drops from the bar to the slab, and their shoes.
+    for x in (-60.5, 60.5):
+        c.put(c.mask(box(x - 1.4, -38, x + 1.4, -8)), STEEL_DARK)
+        c.put(c.mask(box(x - .7, -38, x + .5, -8)), STEEL_LIGHT)
+        c.put(c.mask(lambda p: p.poly([(x - 5, 0), (x - 3.5, -10), (x + 3.5, -10), (x + 5, 0)])), STEEL_DARK)
+        c.put(c.mask(lambda p: p.poly([(x - 3.6, -1.2), (x - 2.4, -8.6), (x + 2.4, -8.6), (x + 3.6, -1.2)])), HAT)
+        c.put(c.mask(lambda p: p.ellipse(x, -4, 1.4)), STEEL_DARK)
+    c.put(c.mask(box(-66, -44, 66, -36)), STEEL_DARK)
+    c.put(c.mask(box(-65, -43, 65, -41.4)), STEEL_LIGHT)
+    c.put(c.mask(box(-65, -41.4, 65, -37)), mix(STEEL_DARK, STEEL_LIGHT, .35))
+    stripes(c, -16, -41.4, 16, -37)
+    c.put(c.mask(lambda p: [p.ellipse(x, -40, 2) for x in (-60.5, -30, 30, 60.5)]), STEEL_LIGHT)
+    # The hook block.
+    c.put(c.mask(lambda p: p.ring(0, -64, 4.6, 2.2)), STEEL_DARK)
+    c.put(c.mask(lambda p: p.poly([(-9, -88), (9, -88), (10, -84), (7, -69), (-7, -69), (-10, -84)])), STEEL_DARK)
+    c.put(c.mask(lambda p: p.poly([(-7.6, -86.6), (7.6, -86.6), (8.4, -84), (5.8, -70.4), (-5.8, -70.4), (-8.4, -84)])), HAT)
+    c.put(c.mask(lambda p: p.ellipse(0, -79, 4.6)), STEEL_DARK)
+    c.put(c.mask(lambda p: p.ring(0, -79, 3.6, 1.2)), STEEL_LIGHT)
+
+
+def painter_cradle(c, _k):
+    """The rail and the edge of the painter's platform. Its walk is y = 0."""
+    w = PAINTER[1] - PAINTER[0]
+    posts = (8, w / 2, w - 11)
+    c.put(c.mask(lambda p: ([p.rect(x, -36, x + 3.4, 0) for x in posts], p.rect(6, -37, w - 6, -32), p.rect(8, -20, w - 8, -17))), STEEL_DARK)
+    c.put(c.mask(lambda p: ([p.rect(x + .5, -35, x + 1.8, 0) for x in posts], p.rect(7, -36, w - 7, -34.4), p.rect(9, -19.6, w - 9, -18.6))), STEEL_LIGHT)
+    # The winch at each end, where the cable comes in.
+    for x in (10, w - 10):
+        c.put(c.mask(box(x - 6, -42, x + 6, -30)), STEEL_DARK)
+        c.put(c.mask(box(x - 4.8, -40.8, x + 4.8, -31.2)), HAT)
+        c.put(c.mask(lambda p: p.ellipse(x, -36, 3)), STEEL_DARK)
+        c.put(c.mask(lambda p: p.ellipse(x, -36, 1.4)), STEEL_LIGHT)
+    stripes(c, 0, 18, w, 26)
+    c.put(c.mask(lambda p: (p.rect(0, 18, w, 19), p.rect(0, 25, w, 26))), STEEL_LIGHT)
+
+
+def paint_can(colour):
+    def draw(c, _k):
+        c.put(c.mask(lambda p: p.line([(2, 8), (3.4, 1.4), (9, .8), (14.6, 1.4), (16, 8)], 1.1)), STEEL_LIGHT)
+        c.put(c.mask(box(1, 5, 17, 23)), STEEL_DARK)
+        c.put(c.mask(box(2, 8, 16, 21.4)), mix(STEEL_DARK, STEEL_LIGHT, .55))
+        c.put(c.mask(box(2, 11, 16, 18)), colour)
+        c.put(c.mask(box(3, 8, 4.6, 21.4)), (240, 242, 246), .5)
+        c.put(c.mask(lambda p: (p.rect(0, 5, 18, 8), p.rect(1, 21, 17, 23))), STEEL_LIGHT)
+        # What ran down the side.
+        c.put(c.mask(lambda p: (p.rect(1, 4.4, 17, 6), [(p.rect(x, 5, x + 2, y), p.ellipse(x + 1, y, 1)) for x, y in ((5, 13), (8.4, 9), (12, 16))])), colour)
+    return draw
+
+
+def platform_outline(c, _k):
+    """A platform that is only drawn so far."""
+    wire_box(c, 0, 0, 80, 24)
+    c.put(c.mask(lambda p: (p.line([(2, 22), (78, 2)], .7), p.line([(2, 2), (78, 22)], .7))), INK, .5)
+    c.put(c.mask(lambda p: [p.line(pts, 2.2) for pts in (
+        [(0, 7), (0, 0), (7, 0)], [(73, 0), (80, 0), (80, 7)], [(0, 17), (0, 24), (7, 24)], [(73, 24), (80, 24), (80, 17)])]), INK_LIGHT)
 
 
 # ---------------------------------------------------------------------------
@@ -447,7 +502,13 @@ PIECES: Dict[str, Piece] = {
     "unfinished_half_trees": Piece((1170, 330, 1700, 640), half_trees),
     # The Draft.
     "unfinished_spill": Piece((540, 590, 700, 1136), spill),
-    "unfinished_cranes": Piece((680, 24, 2180, 800), cranes),
+    "unfinished_crane_trolley": Piece((0, 0, 44, 18), crane_trolley, px=2.5),
+    "unfinished_crane_cable": Piece((0, 0, 3, 64), crane_cable, px=2.0),
+    "unfinished_slab_rigging": Piece((-68, -90, 68, 0), slab_rigging, px=2.5),
+    "unfinished_painter_cradle": Piece((-2, -44, PAINTER[1] - PAINTER[0] + 2, 28), painter_cradle, px=2.5),
+    "unfinished_paint_can_blue": Piece((0, 0, 18, 24), paint_can((126, 158, 204)), px=2.5),
+    "unfinished_paint_can_white": Piece((0, 0, 18, 24), paint_can((232, 234, 238)), px=2.5),
+    "unfinished_platform_outline": Piece((-2, -2, 82, 26), platform_outline, px=2.5),
     # The Site Office.
     "unfinished_office_wall": Piece((0, 0, 1280, 512), office_wall),
     "unfinished_gauges": Piece((180, 32, 900, 512), gauges),

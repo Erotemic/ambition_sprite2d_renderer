@@ -1,4 +1,5 @@
-"""Draw the rock-candy outcrops and trail fixtures of the Fizzuvius Slopes."""
+"""Draw the rock candy, the soda banks and the signs of the Slopes and the
+Caldera of Fizzuvius. The two rooms place the same rocks."""
 
 from ._district_props import Piece, targets
 from ._town_kit import box
@@ -11,6 +12,7 @@ CREST = (214, 148, 112)
 WOOD = (111, 75, 61)
 BRASS = (238, 179, 106)
 TUBE = (115, 189, 183)
+FOAM = (205, 234, 198)
 
 
 def outcrop(c, left, right, top, depth):
@@ -26,17 +28,29 @@ def slope_step(c, _k):
     outcrop(c, 0, 96, 0, 27)
 
 
-def channel(c, left, right, west, east):
-    """Crystallized banks and fizz at the original soda surface."""
-    for x0, x1, y, h in ((left-14,left,west,19),(right,right+14,east,28)):
-        c.put(c.mask(box(x0,y,x1,y+h)), SHADE)
-        c.put(c.mask(lambda p:p.poly([(x0+2,y+4),(x1-2,y+4),(x1-2,y+h-4),(x0+3,y+h-2)])), ROCK)
-        c.put(c.mask(lambda p:p.line([(x0+3,y+7),(x1-4,y+11),(x0+4,y+h-4)],2)), FACET)
-        c.put(c.mask(box(x0,y,x1,y+3)), CREST)
-    c.put(c.mask(box(left,west+15,right,west+18)), TUBE)
-    c.put(c.mask(lambda p:[p.line([(x,west+15),(min(x+9,right-1),west+15)],1.2) for x in range(left+4,right-4,15)]),(205,234,198),.85)
-    bubbles=[(x,west+8-(i*7)%18,2.2+(i%3)*1.15) for i,x in enumerate(range(left+10,right-9,14))]
-    soda_bubbles(c,bubbles)
+def rock(width, depth, seed):
+    """A shelf of rock candy. `seed` moves the drawing on its canvas, and
+    with that the crystals, which grow from their place."""
+    left, top = 0, seed * 8
+    return Piece((left, top, width, top + depth + 2), lambda c, k: outcrop(c, left, width, top, depth), px=2.0)
+
+
+def bank(c, _k):
+    """The crystallized stone at the edge of a soda channel."""
+    c.put(c.mask(box(0, 0, 14, 28)), SHADE)
+    c.put(c.mask(lambda p: p.poly([(2, 4), (12, 4), (12, 24), (3, 26)])), ROCK)
+    c.put(c.mask(lambda p: p.line([(3, 7), (10, 11), (4, 24)], 2)), FACET)
+    c.put(c.mask(lambda p: p.poly([(8, 19), (10.5, 13), (12, 19), (10.5, 23)])), CREST, .8)
+    c.put(c.mask(box(0, 0, 14, 3)), CREST)
+
+
+def fizz(c, _k):
+    """The fizz of one length of soda. Its surface is y = 28."""
+    c.put(c.mask(box(0, 28, 128, 31)), TUBE)
+    c.put(c.mask(lambda p: [p.line([(x, 28.5), (x + w, 28.5)], 1.3) for x, w in
+                            ((2, 9), (18, 14), (39, 6), (52, 11), (70, 15), (92, 7), (106, 12))]), FOAM, .9)
+    rng = c.rand("fizz")
+    soda_bubbles(c, [(x + rng.uniform(-3, 3), 24 - (n * 7) % 19, 1.9 + n % 4 * .8) for n, x in enumerate(range(6, 124, 11))])
 
 
 def signboard(c, left, right, top, post_floor=None):
@@ -63,26 +77,30 @@ def exit_frame(c, floor, color):
     c.put(c.mask(lambda p:p.line([(1853,floor-4),(1865,floor-50),(1884,floor-77),(1903,floor-82)],3)),color)
 
 
-def slopes(c, kit):
-    channel(c, 576, 704, 1152, 1088)
-    channel(c, 1216, 1344, 1024, 960)
-    for left, right, top, depth in (
-        (768, 912, 704, 45), (912, 1040, 640, 29),
-        (1600, 1760, 768, 47), (1408, 1568, 704, 38), (1216, 1376, 640, 44),
-        (1024, 1184, 576, 48), (1216, 1376, 512, 40), (1408, 1568, 448, 31),
-        (1600, 1760, 384, 43),
-    ):
-        outcrop(c, left, right, top, depth)
-    signboard(c, 340, 564, 1061, 1152)
+def ledge_sign(c, _k):
+    """The long board over the thermos ledge."""
     for x in (1034, 1170):
         c.put(c.mask(box(x, 465, x + 4, 576)), SHADE)
+        c.put(c.mask(box(x + 1, 475, x + 2, 576)), WOOD)
     signboard(c, 842, 1366, 445)
-    exit_frame(c, 320, BRASS)
-    exit_frame(c, 832, TUBE)
 
 
 PIECES = {
-    "noodle_fizzuvius_slopes_fixtures": Piece((336, 208, 1904, 1184), slopes, px=1.25),
+    # The shelves, by width. The rooms turn some round, so that a row of the
+    # same width does not repeat one rock.
+    "noodle_candy_rock_224": rock(224, 75, 0),
+    "noodle_candy_rock_160_a": rock(160, 56, 1),
+    "noodle_candy_rock_160_b": rock(160, 45, 2),
+    "noodle_candy_rock_160_c": rock(160, 36, 3),
+    "noodle_candy_rock_144": rock(144, 45, 4),
+    "noodle_candy_rock_128": rock(128, 31, 5),
+    "noodle_candy_rock_64": rock(64, 74, 6),
+    "noodle_soda_bank": Piece((0, 0, 14, 28), bank, px=2.5),
+    "noodle_soda_fizz": Piece((0, 0, 128, 32), fizz, px=2.0),
+    "noodle_slopes_trail_sign": Piece.foreground((336, 1056, 568, 1152), lambda c, k: signboard(c, 340, 564, 1061, 1152)),
+    "noodle_slopes_ledge_sign": Piece.foreground((838, 440, 1370, 576), ledge_sign),
+    "noodle_rim_arch": Piece.foreground((1836, 220, 1904, 320), lambda c, k: exit_frame(c, 320, BRASS)),
+    "noodle_tube_arch": Piece.foreground((1836, 220, 1904, 320), lambda c, k: exit_frame(c, 320, TUBE)),
     "noodle_fizzuvius_slope_step": Piece((0, 0, 96, 32), slope_step, px=1.25),
 }
 TARGETS = targets(PIECES, {"accent": BRASS})

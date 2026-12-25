@@ -1,202 +1,234 @@
-"""NDR-115: the household android of the Picture Palace.
+"""Drew: the android of the Picture Palace who draws. His model is NDR-115.
 
-A gentle android of smooth white plates on grey joints, slim, upright, a
-butler's black bow tie at its throat. Its head is round and white, with a
-dark face plate where a kind face is drawn in simple lights: two round eyes
-and a smile of dots. It is slowly becoming more human: one hand is already
-a real hand of skin, and it holds that hand up a little, as a thing it is
-still getting used to.
+A slim household android of warm pale metal, with a quiet sculpted face, a
+loose bow tie from his years as a butler, a pencil behind his ear and a
+satchel of rolled drawings. One hand is a real hand of skin; he draws with
+it. The other holds a sketchbook.
 
 A parody of the film android who wanted for two hundred years to be a man
-(an original drawing, no likeness). It talks; it does not fight.
-
-Rows: ``idle`` (it looks at its hand; it blinks), ``walk``, ``talk`` (the
-smile of lights moves; the hand of skin makes a small gesture), ``hit`` and
-``death`` (it kneels, its head bows, and its lights go out).
+(an original drawing, no likeness). He talks; he does not fight. In
+``interact`` he draws.
 """
-
 from __future__ import annotations
 
 import math
-from pathlib import Path
-from typing import List, Tuple
+from types import SimpleNamespace
 
-from . import _art_cast_kit as K
-from . import _picture_palace_kit as M
+from ._picture_palace_robots import INK, Look, Robot, blend, dim, metadata, targets
+from ._side_view import fill, ink, stroke
 
-TARGET_NAME = "art_ndr115"
-FRAME_SIZE = (160, 224)
-GROUND = 219.0
-ROWS: List[Tuple[str, int, int]] = M.ROWS
-LOOPS = M.LOOPS
-
-ACTOR_METADATA = M.machine_metadata(
-    "npc_art_ndr115", "NDR-115", "Biped", "Standard", ["robot", "android", "butler", "becoming_human"],
-    "A gentle household android of the Picture Palace in the Art dimension: smooth white plates on grey joints, a round head "
-    "with a kind face of simple lights, a butler's bow tie, and one hand that is already a real hand of skin. It wants to be "
-    "human and has two hundred years to work on it. A parody of the android of the films about one; an original drawing.",
-)
-
-PLATE = (242, 244, 248, 255)
-PLATE_SHADE = (190, 196, 210, 255)
-JOINT = (128, 134, 150, 255)
-JOINT_DARK = (88, 92, 106, 255)
-VISOR = (48, 54, 70, 255)
-LIGHT = (130, 226, 255, 255)
-LIGHT_HOT = (230, 252, 255, 255)
-SKIN = (234, 180, 148, 255)
-SKIN_SHADE = (196, 136, 108, 255)
-TIE = (24, 22, 30, 255)
-
-THIGH, SHIN = 33.5, 34.0
+TARGET_NAME = 'art_ndr115'
+LOOK = Look('#efe6d6', '#bba893', '#fffdf6', '#6d6570', '#c9954f')
+BRASS = '#d9a75e'
+SKIN, SKIN_SHADE = '#e3a582', '#b9755a'
+TIE = '#2f6f8f'
+CANVAS, CANVAS_DARK = '#8a6a48', '#624a34'
+PAPER = '#fffaf0'
+CHARCOAL = '#3b3a45'
+WAISTCOAT, WAISTCOAT_DARK, WAISTCOAT_LIGHT = '#4d6a80', '#344b60', '#7f9db0'
 
 
-def _render_frame(anim: str, i: int, n: int):
-    t = K.phase(i, n, anim in LOOPS)
-    cyc = math.tau * t
-    f = K.Frame(FRAME_SIZE)
-    cx = 74.0
-    bob, lean, nod, look, smile, light, stride, sink, swing, gesture, blink = 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, False
-    if anim == "idle":
-        look = 0.5 + 0.5 * math.sin(cyc)
-        nod = 2.0 * look
-        blink = i == 4
-        bob = 0.6 * math.sin(cyc)
-    elif anim == "walk":
-        stride = math.sin(cyc)
-        bob = -1.5 * abs(math.cos(cyc))
-        swing = -10.0 * stride
-        lean = 1.5
-    elif anim == "talk":
-        smile = 0.5 + 0.5 * math.sin(cyc * 2.0)
-        gesture = math.sin(cyc)
-        nod = 1.0 * math.sin(cyc * 2.0)
-    elif anim == "hit":
-        lean, nod, light = -8.0 + 3.0 * t, -2.0, (0.3 if i == 1 else 1.0)
-    elif anim == "death":
-        sink = 30.0 * min(1.0, t * 1.3)
-        lean = 10.0 * t
-        nod = 10.0 * t
-        light = max(0.0, 1.0 - t * 1.2)
-        swing = 8.0 * t
+def pencil_line(c, a, b):
+    m = (a[0]+(b[0]-a[0])*.84, a[1]+(b[1]-a[1])*.84)
+    c.line([a, b], INK, 4.4); c.line([a, m], '#f2b83a', 2.4); c.line([m, b], '#f3dcb4', 2.)
 
-    hip = (cx, 134.0 + bob + sink)
 
-    def U(dx: float, dy: float):
-        return K.turn([(hip[0] + dx, hip[1] + dy)], hip[0], hip[1], lean)[0]
+def head(c, look, pose):
+    talking, power = pose.talking, pose.power
+    # A sculpted face in profile: a brow, a small nose, lips and a chin.
+    ink(c, [(-17, 0), (-18, -12), (-11, -22), (2, -25), (13, -19), (16.5, -10), (16, -6), (21, 1), (17.5, 4), (18, 7.5), (16.5, 11),
+            (16, 17), (9, 21), (1, 18), (-6, 13), (-13, 10)], look.shell, (
+        fill([(-30, 4), (-7, 4), (0, 12), (10, 17), (30, 17), (30, 30), (-30, 30)], look.shadow),
+        fill([(-30, -30), (-13, -30), (-13, 14), (-30, 14)], look.shadow),
+        stroke([(-7, -18), (1, -21), (9, -17)], look.gleam, 2.8)), INK, 2.2)
+    # The seam of the face plate.
+    c.spline_line([(3, -24), (0, -12), (1, 2), (6, 12), (8, 20)], dim(look.shadow, .92), 1.4, steps=6)
+    # The eye: a lid, and an iris with a light behind it.
+    lamp = blend('#5b4a44', '#e08a2c', power)
+    if pose.blink or power < .15:
+        c.spline_line([(7, -3.5), (11, -1.6), (15, -3.5)], INK, 2., steps=5)
+    else:
+        c.oval((11.2, -4), 4.4, 4.8, '#fffdf8', INK, 1.4)
+        look_down = 1.5*pose.work
+        c.oval((12.4, -3.6+look_down), 2.5, 3.3, lamp, None)
+        c.oval((12.8, -3.4+look_down), 1.3, 1.9, INK, None)
+        c.disk((11.6, -5.4+look_down), .95, '#ffffff', None)
+        c.spline_line([(6.4, -6.5+look_down), (11, -9+look_down), (15.8, -6.8+look_down)], INK, 1.9, steps=5)
+    c.spline_line([(6, -12.5-talking), (10.5, -14.8-talking), (15, -13-talking)], dim(look.shadow, .72), 1.9, steps=5)
+    # A small smile, and warmth in the cheek.
+    if talking > .12:
+        c.oval((14, 10), 2.8, 1.+2.2*talking, '#6b3640', INK, 1.2)
+    else:
+        c.spline_line([(9, 8.6), (12.5, 10.6), (17, 9)], INK, 1.7, steps=5)
+    c.oval((6.6, 5), 2.8, 1.8, '#e2b295', None)
+    # Sculpted hair: waves of brass, combed back from a quiff.
+    ink(c, [(13, -16), (21, -21), (20, -30), (10, -33), (1, -30), (-7, -33), (-17, -28), (-19, -20), (-26, -15), (-23, -7), (-26, 0),
+            (-17, 5), (-12, 0), (-10, -8), (-5, -14), (4, -15)], look.accent, (
+        fill([(-34, -14), (-17, -17), (-11, -8), (-10, 12), (-34, 12)], dim(look.accent, .74)),
+        stroke([(16, -27), (8, -28.5), (0, -25), (-9, -27)], '#f3d49c', 2.4),
+        stroke([(12, -20.5), (3, -20), (-6, -21), (-14, -15), (-18, -7)], dim(look.accent, .6), 1.6),
+        stroke([(-13, -25), (-17, -20)], dim(look.accent, .6), 1.5)), INK, 2.)
+    # The ear is a brass disc, with a pencil behind it.
+    pencil_line(c, (-19, 7), (5, -11.5))
+    c.disk((-6, 0), 5.4, BRASS, INK, 1.8); c.disk((-6, 0), 2.3, dim(BRASS, .62), None)
 
-    def Us(points):
-        return [U(x, y) for x, y in points]
 
-    # -- legs ---------------------------------------------------------------------
-    for side, colour, dx, phase in ((1.0, PLATE_SHADE, 6.0, -1.0), (-1.0, PLATE, -5.0, 1.0)):
-        h = (hip[0] + dx, hip[1] + 5.0)
-        step = stride * phase
-        ax = cx + dx * 1.1 + 12.0 * step + (12.0 * t if anim == "death" else 0.0) * (1 if side < 0 else 0.4)
-        lift = 5.0 * max(0.0, math.cos(cyc)) * (1 if step > 0 else 0) if anim == "walk" else 0.0
-        ankle = (ax, GROUND - 11.0 - lift)
-        kn = M.knee(h, ankle, THIGH, SHIN, 1.0)
-        M.rod(f, [h, kn], 4.0, JOINT_DARK)
-        M.rod(f, [h, (h[0] + (kn[0] - h[0]) * 0.82, h[1] + (kn[1] - h[1]) * 0.82)], 10.0, colour)
-        M.rod(f, [kn, ankle], 4.0, JOINT_DARK)
-        M.rod(f, [(kn[0] + (ankle[0] - kn[0]) * 0.15, kn[1] + (ankle[1] - kn[1]) * 0.15), (ankle[0], ankle[1] - 3.0)], 9.0, colour)
-        M.disc(f, kn[0], kn[1], 4.6, 4.6, JOINT)
-        fy = ankle[1]
-        M.plate(f, [(ax - 6.0, fy - 1.0), (ax + 6.0, fy - 1.0), (ax + 14.0, fy + 6.0), (ax + 14.0, fy + 11.0), (ax - 7.0, fy + 11.0), (ax - 8.0, fy + 5.0)], colour)
-        f.ink([(ax - 6.0, fy + 8.0), (ax + 12.0, fy + 8.0)], 0.8, JOINT)
+def neck(c, look):
+    c.poly([(-5, 10), (6, 9), (5, -12), (-4, -12)], look.joint, INK, 1.9)
+    for y in (-6, -1, 4):
+        c.line([(-3.8, y), (4.6, y-.4)], BRASS, 1.7)
 
-    # -- the far arm: held behind the back, as a butler stands -------------------
-    sh_f = U(14.0, -60.0)
-    el_f = K.turn([U(10.0, -34.0)], sh_f[0], sh_f[1], swing)[0]
-    wr_f = K.turn([U(-6.0, -20.0)], sh_f[0], sh_f[1], swing * 0.5)[0]
-    M.rod(f, [sh_f, el_f], 8.0, PLATE_SHADE)
-    M.rod(f, [el_f, wr_f], 7.0, PLATE_SHADE)
-    M.disc(f, el_f[0], el_f[1], 3.6, 3.6, JOINT_DARK)
 
-    # -- pelvis, waist, chest -----------------------------------------------------
-    M.plate(f, Us([(-15.0, -8.0), (15.0, -8.0), (13.0, 4.0), (6.0, 9.0), (-6.0, 9.0), (-13.0, 4.0)]), PLATE)
-    f.poly(Us([(-15.0, -8.0), (-6.0, -8.0), (-6.0, 9.0), (-13.0, 4.0)]), PLATE_SHADE, body=False)
+def body(c, look):
+    # Bellows at the waist.
+    ink(c, [(-9, -40), (9, -41), (8, -26), (10, -10), (-10, -10), (-8, -26)], look.joint, w=2.)
+    for y in (-34, -27, -20):
+        c.line([(-7.4, y), (8, y-.5)], BRASS, 2.1)
+    ink(c, [(-13, -17), (11, -18), (14, -6), (8, 7), (-6, 8), (-15, -2)], look.shell, (
+        fill([(-20, -5), (20, -6), (20, 12), (-20, 12)], look.shadow),
+        stroke([(-7, -13.5), (7, -14)], look.gleam, 2.2)), INK, 2.1)
+    ink(c, [(-14, -64), (-7, -74), (4, -77), (14, -70), (18, -57), (15, -43), (8, -37), (-8, -37), (-15, -48)], look.shell, (
+        fill([(-24, -80), (-9, -80), (-8, -50), (-4, -30), (-24, -30)], look.shadow),
+        fill([(-24, -45), (24, -46), (24, -30), (-24, -30)], look.shadow),
+        stroke([(5, -72), (12, -66), (14.5, -57)], look.gleam, 2.6)), INK, 2.2)
+    c.spline_line([(3, -75), (5, -58), (4, -38)], dim(look.shadow, .92), 1.4, steps=6)
+    # A waistcoat, open, with chalk on it.
+    ink(c, [(2, -74), (-8, -73), (-15, -62), (-15, -46), (-12, -29), (3, -27), (8, -36), (5, -52), (7, -66)], WAISTCOAT, (
+        fill([(-24, -80), (-9, -80), (-8, -20), (-24, -20)], WAISTCOAT_DARK),
+        stroke([(4, -70), (2, -54), (5, -38)], WAISTCOAT_LIGHT, 2.2)), INK, 2.)
+    c.spline_line([(-3, -36), (0, -34.5), (3, -36.5)], PAPER, 2., steps=5)
+    # The bow tie, loose, with one end down.
+    c.spline_line([(9, -73), (13, -66), (12, -59)], INK, 4.6, steps=5); c.spline_line([(9, -73), (13, -66), (12, -60)], TIE, 2.4, steps=5)
+    ink(c, [(8, -75), (0, -81), (-2, -73), (1, -69)], TIE, w=1.6)
+    ink(c, [(8, -75), (17, -80), (19, -73), (15, -69)], TIE, w=1.6)
+    c.disk((8.4, -74.6), 2.6, '#4f93b4', INK, 1.4)
+    # The strap of the satchel, and the satchel with its rolls of paper.
+    c.spline_line([(6, -72), (-1, -50), (-13, -16)], INK, 6., steps=6)
+    c.spline_line([(6, -72), (-1, -50), (-13, -16)], CANVAS, 3.6, steps=6)
+    for x0, y0, x1, y1 in ((-19, -8, -27, -40), (-14, -8, -18, -46)):
+        c.line([(x0, y0), (x1, y1)], INK, 9.4); c.line([(x0, y0), (x1, y1)], PAPER, 6.4)
+        c.oval((x1, y1), 3.8, 2.2, '#e4d9c4', INK, 1.4); c.oval((x1, y1), 1.6, .9, INK, None)
+    ink(c, [(-29, -16), (-6, -18), (-4, 6), (-8, 11), (-26, 12), (-31, 6)], CANVAS, (
+        fill([(-36, -20), (-24, -20), (-24, 18), (-36, 18)], CANVAS_DARK),), INK, 2.1)
+    ink(c, [(-30, -17), (-5, -19), (-5, -5), (-16, 0), (-29, -3)], '#a78359', (
+        stroke([(-25, -13), (-10, -14)], '#c9a679', 1.9),), INK, 1.8)
+    c.disk((-16, -2.6), 2.4, BRASS, INK, 1.3)
+
+
+def shell_limb(c, look, length, w, *, end=.9):
+    """A tapered shell on a slim rod."""
+    c.line([(0, 0), (0, length)], INK, w*.8+3); c.line([(0, 0), (0, length)], look.joint, w*.8)
+    ink(c, [(-w*.9, 3), (0, -w*.45), (w*.9, 3), (w*1.02, length*.32), (w*.66, length*end), (-w*.66, length*end), (-w, length*.36)], look.shell, (
+        fill([(-w*2, -9), (-w*.2, -9), (-w*.1, length), (-w*2, length)], look.shadow),
+        stroke([(w*.42, length*.16), (w*.45, length*.6)], look.gleam, 1.9)), INK, 2.)
+
+
+def joint(c, look, r):
+    c.disk((0, 0), r, look.accent, INK, 1.8); c.disk((0, 0), r*.4, dim(look.accent, .6), None)
+
+
+def thigh(c, look, length, near):
+    shell_limb(c, look, length, 8.2)
+
+
+def shin(c, look, length):
+    shell_limb(c, look, length, 7.)
+    joint(c, look, 5.2)
+
+
+def foot(c, look):
+    ink(c, [(-9, 10), (-10, 0), (-4, -6), (6, -4), (17, 3), (20, 10)], look.shell, (
+        fill([(-14, 4), (6, 5), (26, 7), (26, 15), (-14, 15)], look.shadow),
+        stroke([(-2, -2), (6, -.5), (12, 3)], look.gleam, 2.)), INK, 2.)
+    c.line([(-9, 10), (20, 10)], INK, 3.4)
+
+
+def upper(c, look, length):
+    shell_limb(c, look, length, 6.2)
+    joint(c, look, 7.)
+
+
+def fore(c, look, length, near):
+    shell_limb(c, look, length, 5.6, end=.84)
+    joint(c, look, 4.6)
+    if near:
+        # A brass cuff, where the metal stops and the skin starts.
+        c.line([(-5, length*.88), (5, length*.88)], INK, 6.4); c.line([(-4.4, length*.88), (4.4, length*.88)], BRASS, 3.6)
+
+
+def drawing_hand(c):
+    # Skin, with a pencil between the finger and the thumb.
+    pencil_line(c, (-9, -9), (13, 13))
+    ink(c, [(-5, -5), (2, -6), (6, -2), (11, 4), (9, 7.5), (4, 7), (1, 9), (-4, 7), (-6, 1)], SKIN, (
+        fill([(-10, 2), (3, 4), (12, 9), (12, 14), (-10, 14)], SKIN_SHADE),), INK, 1.8)
+    c.spline_line([(1, -2), (5, 2), (9, 5)], INK, 1.2, steps=5)
+    # Charcoal on the side of the hand.
+    c.spline_line([(-3, 6), (0, 7.4), (3, 6)], CHARCOAL, 1.8, steps=5)
+
+
+def open_hand(c):
+    pencil_line(c, (-8, 7), (9, -7))
+    ink(c, [(-5, -5), (2, -6), (6, -1), (5, 6), (1, 9), (-5, 6)], SKIN, (
+        fill([(-10, 2), (12, 3), (12, 14), (-10, 14)], SKIN_SHADE),), INK, 1.8)
     for k in range(3):
-        y = -12.0 - k * 5.0
-        M.plate(f, Us([(-10.0 + k, y - 2.6), (10.0 - k, y - 2.6), (10.0 - k, y + 2.6), (-10.0 + k, y + 2.6)]), JOINT, edge=0.7)
-    chest = [(-19.0, -62.0), (-6.0, -66.0), (10.0, -65.0), (19.0, -58.0), (18.0, -40.0), (12.0, -28.0), (-12.0, -28.0), (-18.0, -40.0)]
-    M.plate(f, Us(chest), PLATE)
-    f.poly(Us([(-19.0, -62.0), (-6.0, -66.0), (-6.0, -28.0), (-12.0, -28.0), (-18.0, -40.0)]), PLATE_SHADE, body=False)
-    f.ink(Us([(-2.0, -62.0), (0.0, -32.0)]), 0.9, PLATE_SHADE)
-    f.ink(Us([(-14.0, -44.0), (14.0, -44.0)]), 0.8, PLATE_SHADE)
-    f.ink(Us([(8.0, -60.0), (16.0, -54.0)]), 1.2, K.WHITE)
-
-    # -- neck, bow tie, head ------------------------------------------------------
-    M.rod(f, Us([(3.0, -64.0), (3.0, -72.0)]), 7.0, JOINT)
-    # The butler's bow tie at the throat.
-    bx, by = U(10.0, -65.0)
-    M.plate(f, [(bx - 6.0, by - 4.0), (bx, by - 0.5), (bx - 6.0, by + 3.5)], TIE, edge=0.6)
-    M.plate(f, [(bx + 6.0, by - 4.0), (bx, by - 0.5), (bx + 6.0, by + 3.5)], TIE, edge=0.6)
-    f.dot(bx, by - 0.3, 1.6, (60, 58, 70, 255))
-    hc = U(4.0, -86.0 + nod * 0.3)
-    hrot = lean * 0.3 + nod * 1.5
-
-    def H(dx: float, dy: float):
-        return K.turn([(hc[0] + dx, hc[1] + dy)], hc[0], hc[1], hrot)[0]
-
-    def Hs(points):
-        return [H(x, y) for x, y in points]
-
-    M.plate(f, Hs(K.ellipse_points(0.0, 0.0, 14.0, 15.0, 30)), PLATE)
-    # The back of the head in shade: half of the round, to a line behind the ear.
-    back = [(-14.0 * math.cos(a), 15.0 * math.sin(a)) for a in [-math.pi / 2 + k * math.pi / 12 for k in range(13)]]
-    f.poly(Hs(back + [(-6.0, 14.0), (-6.0, -14.0)]), PLATE_SHADE, body=False)
-    # The ear: a grey disc at the side of the head.
-    M.disc(f, *H(-5.0, 1.0), 4.0, 4.6, JOINT, body=False)
-    f.dot(*H(-5.0, 1.0), 1.4, JOINT_DARK)
-    # The face plate, and the kind face of lights on it.
-    face = [(1.0, -8.0), (8.0, -10.0), (13.0, -6.0), (14.4, 1.0), (12.0, 8.0), (6.0, 10.0), (2.0, 7.0), (0.0, 0.0)]
-    M.plate(f, Hs(face), VISOR, edge=0.7, body=False)
-    for ex in (5.0, 11.0):
-        exx, eyy = H(ex, -2.0)
-        if blink:
-            f.ink([(exx - 1.6, eyy), (exx + 1.6, eyy)], 0.9, K.alpha(LIGHT, light))
-        else:
-            f.dot(exx, eyy, 1.7, K.alpha(LIGHT, light))
-            f.dot(exx + 0.4, eyy - 0.4, 0.6, K.alpha(LIGHT_HOT, light))
-            f.glow(exx, eyy, 3.2, K.alpha(LIGHT, 0.4 * light))
-    for k in range(5):
-        u = (k - 2) / 2.0
-        mx, my = H(8.0 + 2.2 * (k - 2), 4.5 + 1.2 * (1.0 - u * u) * (1.0 + 0.6 * smile) - (0.8 * smile if k in (1, 3) else 0.0))
-        f.dot(mx, my, 0.75, K.alpha(LIGHT, light))
-        f.glow(mx, my, 1.6, K.alpha(LIGHT, 0.3 * light))
-    f.ink(Hs([(-6.0, -11.0), (2.0, -13.5)]), 1.2, K.WHITE)
-
-    # -- the near arm, with its hand of skin ---------------------------------------
-    sh_n = U(-14.0, -58.0)
-    M.disc(f, sh_n[0], sh_n[1], 6.0, 6.0, PLATE)
-    raise_ = 0.6 * look + 2.0 * gesture
-    el_n = U(-16.0, -32.0)
-    wr_n = U(6.0, -40.0 - 3.0 * raise_)
-    M.rod(f, [sh_n, el_n], 8.0, PLATE)
-    M.disc(f, el_n[0], el_n[1], 3.8, 3.8, JOINT)
-    M.rod(f, [el_n, wr_n], 7.0, PLATE)
-    # A white cuff where the plates stop and the skin begins.
-    M.rod(f, [(wr_n[0] - 2.0, wr_n[1] + 0.6), (wr_n[0] + 0.5, wr_n[1])], 8.4, K.WHITE, edge=0.8)
-    # The hand: an open palm, fingers up, a thumb toward the face.
-    px, py = wr_n[0] + 5.0, wr_n[1] - 3.0
-    tilt = -10.0 * gesture
-    palm = K.turn(K.ellipse_points(px, py, 4.0, 4.6, 16), px, py + 4.0, tilt)
-    for k in range(4):
-        fx = px - 3.0 + k * 2.1
-        fl = (6.0, 7.0, 6.6, 5.4)[k]
-        tip = K.turn([(fx + 0.6, py - 3.0 - fl)], px, py + 4.0, tilt)[0]
-        base = K.turn([(fx, py - 2.0)], px, py + 4.0, tilt)[0]
-        M.rod(f, [base, tip], 1.9, SKIN, edge=0.7)
-    thumb = K.turn([(px + 3.0, py + 1.0), (px + 7.0, py - 2.5)], px, py + 4.0, tilt)
-    M.rod(f, thumb, 2.2, SKIN, edge=0.7)
-    M.plate(f, palm, SKIN, edge=0.7)
-    f.ink(K.turn([(px - 2.0, py + 1.0), (px + 1.0, py + 2.0)], px, py + 4.0, tilt), 0.6, SKIN_SHADE)
-    return f.finish(width=1.6)
+        c.line([(2, 1+3*k), (8-.7*k, 2+3*k)], INK, 4.6); c.line([(2, 1+3*k), (8-.7*k, 2+3*k)], SKIN, 2.4)
+    c.line([(0, -3), (6, -7)], INK, 4.6); c.line([(0, -3), (6, -7)], SKIN, 2.4)
 
 
-def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+def sketchbook(c, page):
+    """Seen from its side and a little from above, open toward him."""
+    c.poly([(-13, 9), (17, -13), (21, -8), (-9, 14)], '#7a3f4c', INK, 1.9)
+    c.poly([(-15, 5), (15, -17), (18, -12), (-12, 10)], PAPER, INK, 1.5)
+    c.spline_line([(-9, 4), (-4, -1), (0, 0), (5, -7), (10, -9)], CHARCOAL, 1.8, steps=5)
+    if page > .5:
+        c.spline_line([(-5, 4), (1, 1), (7, -4)], TIE, 1.6, steps=5)
 
 
-TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
+def metal_hand(c, look):
+    ink(c, [(-5, -4), (3, -5), (7, 0), (6, 6), (0, 9), (-5, 6)], look.shell, (
+        fill([(-10, 2), (12, 3), (12, 14), (-10, 14)], look.shadow),), INK, 1.8)
+    c.line([(0, 2), (6, 1.4)], INK, 1.3)
+
+
+def hand(c, part, pose, look, near, at, aim):
+    wide = 1. if c.turn > 0 else -1.
+    if near:
+        draws = pose.work > .3
+        part('right_hand', at, ('hand', draws), drawing_hand if draws else open_hand, angle=0. if draws else aim*.5, wide=wide)
+        return
+    page = pose.t if pose.row == 'interact' else 1.
+    part('sketchbook', (at[0]+wide*7, at[1]-6), ('book', page > .5), lambda c: sketchbook(c, page), angle=6*pose.work+30*pose.dead, wide=wide)
+    part('left_hand', at, 'metal', lambda c: metal_hand(c, look), angle=aim*.5, wide=wide)
+
+
+def reach(pose, near):
+    s = math.sin(pose.a+(math.pi if near else 0.))
+    if not near:
+        # The book stays up before him, and comes nearer when he draws.
+        return .52+.05*pose.work-.18*pose.dead+(.04*s if pose.row == 'walk' else 0.), .52-.12*pose.work+.40*pose.dead+.02*math.sin(pose.a)
+    if pose.row == 'walk':
+        return .10+.40*s, .93-.10*abs(s)
+    if pose.row == 'interact':
+        w = pose.work
+        return .20+w*(.36+.10*math.sin(4*pose.a)), .90-w*(.55+.07*math.sin(3*pose.a))
+    if pose.row == 'talk':
+        g = .55+.35*math.sin(pose.a)
+        return .22+.48*g, .92-.56*g
+    # At rest he looks at the hand, a little raised.
+    g = .5+.5*math.sin(pose.a) if pose.row == 'idle' else 0.
+    return .18+.10*g-.1*pose.hit, .92-.08*g
+
+
+ACTOR_METADATA = metadata(
+    'npc_art_ndr115', 'Drew', ['robot', 'android', 'artist', 'becoming_human'],
+    'Drew, a household android (model NDR-115) of the Picture Palace in the Art dimension, drawn from the side: a slim body of warm '
+    'pale metal on brass joints, a quiet sculpted face, a loose bow tie, a pencil behind the ear, a satchel of rolled drawings and a '
+    'sketchbook. One hand is a real hand of skin, and he draws with it. A parody of the android of the films who wanted to be a man; '
+    'an original drawing.')
+
+ROBOT = Robot(
+    target=TARGET_NAME, look=LOOK, leg=74., arm=62., shoulder=(-3., -63.), neck=(3., -78.), head=(5., -102.), stoop=1.5, step=22.,
+    art=SimpleNamespace(head=head, neck=neck, body=body, thigh=thigh, shin=shin, foot=foot, upper=upper, fore=fore, hand=hand),
+    reach=reach, metadata=ACTOR_METADATA, parents={'sketchbook': 'left_hand'})
+
+TARGETS = targets(ROBOT)

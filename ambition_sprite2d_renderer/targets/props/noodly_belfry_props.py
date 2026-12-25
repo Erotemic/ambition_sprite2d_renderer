@@ -52,40 +52,45 @@ def bell(c, x, y, lever_x, floor, number):
     plaque(c,x,y+21,number)
 
 
-def hazard_rails(c):
-    """Mark the full travel of each moving hazard."""
-    for x in (840, 930, 1010):
-        c.put(c.mask(box(x - 7, 660, x + 7, 790)), TIMBER, 0.85)
-        c.put(c.mask(box(x - 3, 665, x + 3, 788)), IRON)
-        for y in (660, 790):
-            c.put(c.mask(box(x - 15, y - 3, x + 15, y + 3)), IRON)
-            c.put(c.mask(lambda p: [p.ellipse(px, y, 2) for px in (x - 11, x + 11)]), STEEL)
-    c.put(c.mask(lambda p:[p.rect(x-6,664,x-3,786) for x in (840,930,1010)]),STEEL,.85)
-    c.put(c.mask(lambda p:[p.rect(x+3,664,x+6,786) for x in (840,930,1010)]),STEEL,.55)
-    c.put(c.mask(lambda p:[p.rect(x-16,y-4,x+16,y+4) for x in (840,930,1010) for y in (660,790)]),IRON)
-    c.put(c.mask(lambda p:[p.ellipse(xx,y,2.5) for x in (840,930,1010) for xx in (x-11,x+11) for y in (660,790)]),STEEL)
+def saw_rail(c, _k):
+    """The rail of a ravioli saw's whole travel, centred on x = 0."""
+    c.put(c.mask(box(-7, 660, 7, 790)), TIMBER, 0.85)
+    c.put(c.mask(box(-3, 665, 3, 788)), IRON)
+    c.put(c.mask(box(-6, 664, -3, 786)), STEEL, .85)
+    c.put(c.mask(box(3, 664, 6, 786)), STEEL, .55)
+    c.put(c.mask(lambda p: [p.rect(-6, y, 6, y + 2) for y in range(684, 780, 20)]), mix(IRON, TIMBER, .5))
+    # Filling that the saw left on its rail.
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.6, h) for x, y, h in ((-1, 700, 7), (1.2, 738, 10), (-.6, 768, 5))]),
+          (151, 60, 44), .9)
+    c.put(c.mask(lambda p: [p.rect(-16, y - 4, 16, y + 4) for y in (660, 790)]), IRON)
+    c.put(c.mask(lambda p: [p.rect(-16, y - 4, 16, y - 2.4) for y in (660, 790)]), STEEL, .7)
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 2.5) for x in (-11, 11) for y in (660, 790)]), STEEL)
 
 
-def belfry(c, k):
-    bell(c, 168, 1137, 102, 1216, 1)
-    bell(c, 1080, 706, 1092, 800, 2)
-    bell(c, 168, 401, 102, 480, 3)
-    hazard_rails(c)
-    for number, x in enumerate((736, 832, 928), start=1):
-        plaque(c, x, 247, number)
+def ladder_end(c, _k):
+    """The bronze plate that holds a ladder's end to the stone."""
+    c.put(c.mask(box(0, 0, 44, 13)), TIMBER)
+    c.put(c.mask(box(1, 0, 43, 3)), BRONZE)
+    c.put(c.mask(box(1, 0, 43, 1)), GOLD, .7)
+    c.put(c.mask(lambda p: [p.ellipse(x, 7, 2) for x in (5, 39)]), STEEL)
 
-    for x, low, high in ((640, 1376, 688), (528, 816, 224)):
-        c.put(c.mask(box(x - 22, high - 8, x + 22, high + 5)), TIMBER)
-        c.put(c.mask(box(x - 22, low - 7, x + 22, low)), TIMBER)
-        c.put(c.mask(lambda p: [p.ellipse(px, high - 3, 2) for px in (x - 18, x + 18)]), STEEL)
+
+def gallery_lip(c, _k):
+    """The riveted edge of the gallery under the high ladder."""
     c.put(c.mask(box(432, 816, 656, 821)), mix(GOLD, TIMBER, 0.26))
     c.put(c.mask(box(432, 821, 656, 831)), TIMBER)
-    # Existing lift stop plates and gallery lip; no baked-in ladder or shaft.
-    c.put(c.mask(lambda p:[p.rect(x-21,yy,x+21,yy+2) for x,low,high in ((640,1376,688),(528,816,224)) for yy in (high-8,low-7)]),BRONZE)
-    c.put(c.mask(lambda p:[p.ellipse(xx,yy,1.8) for x,low,high in ((640,1376,688),(528,816,224)) for xx in (x-17,x+17) for yy in (high-2,low-3)]),STEEL)
-    c.put(c.mask(box(432,827,656,831)),IRON)
-    c.put(c.mask(lambda p:[p.ellipse(x,824,1.8) for x in range(442,650,19)]),GOLD)
+    c.put(c.mask(box(432, 827, 656, 831)), IRON)
+    c.put(c.mask(lambda p: [p.ellipse(x, 824, 1.8) for x in range(442, 650, 19)]), GOLD)
 
 
-PIECES = {"noodly_belfry_fixtures": Piece.foreground((64, 208, 1120, 1376), belfry)}
+PIECES = {
+    # Each bell with its yoke, and the cord from its clapper to its lever.
+    "noodly_bell_1": Piece.foreground((92, 1108, 208, 1200), lambda c, k: bell(c, 168, 1137, 102, 1216, 1)),
+    "noodly_bell_2": Piece.foreground((1036, 676, 1120, 784), lambda c, k: bell(c, 1080, 706, 1092, 800, 2)),
+    "noodly_bell_3": Piece.foreground((92, 372, 208, 464), lambda c, k: bell(c, 168, 401, 102, 480, 3)),
+    **{f"noodly_seal_plaque_{n}": Piece((0, 0, 32, 24), lambda c, k, n=n: plaque(c, 16, 12, n), px=2.5) for n in (1, 2, 3)},
+    "noodly_saw_rail": Piece.foreground((-20, 652, 20, 798), saw_rail),
+    "noodly_ladder_end": Piece((0, 0, 44, 14), ladder_end, px=2.5),
+    "noodly_gallery_lip": Piece.foreground((428, 812, 660, 834), gallery_lip),
+}
 TARGETS = targets(PIECES, {"accent": CREAM})
