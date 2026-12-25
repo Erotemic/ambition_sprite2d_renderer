@@ -131,7 +131,7 @@ def front(c, k, windows, door=True, parapet=True):
 
 def ministry(c, k):
     """The Ministry of Seasons."""
-    front(c, k, (-228, -140, 140, 228))
+    front(c, k, (-228, -140, 140, 228), door=False)
     carved(c, -210, -CORNICE - 62, 210, -CORNICE - 16)
     wreath(c, 0, -ROOF + 74, 38)
     mark(c, 0, -ROOF + 74, 25)
@@ -531,6 +531,70 @@ def works_wall(c, k):
         c.put(c.mask(lambda p: p.ellipse(x, 280, 7)), DARK)
 
 
+def ministry_wall(c, k):
+    """One bay of the Ministry of Seasons: green paper, and doors to the
+    departments that are not needed now."""
+    w, g = 800, 640
+    k.wall(0, 0, w, g, (176, 190, 176), "plain", "office")
+    c.put(c.mask(lambda p: [p.rect(x, 48, x + 2, 520) for x in range(20, w, 40)]), (160, 174, 160))
+    c.put(c.mask(box(0, 520, w, g)), (112, 84, 74))
+    slab(c, 0, 510, w, 524)
+    slab(c, 0, 32, w, 48)
+    for x in (0, 780):
+        c.put(c.mask(box(x, 48, x + 20, g)), MARBLE_DARK)
+    # Two office doors, each with a plank nailed over it.
+    for x in (250, 560):
+        c.put(c.mask(box(x - 40, 512, x + 40, g)), (92, 66, 58))
+        c.put(c.mask(box(x - 34, 520, x + 34, g)), (124, 90, 74))
+        c.put(c.mask(box(x - 24, 532, x + 24, 572)), (214, 224, 220))
+        c.put(c.mask(lambda p: p.line([(x - 52, 612), (x + 52, 582)], 12)), WOOD)
+        c.put(c.mask(lambda p: [p.ellipse(x + s * 40, 597 - s * 11, 2.4) for s in (-1, 1)]), IRON)
+    # A lamp on a rod for each door.
+    for x in (250, 560):
+        c.put(c.mask(lambda p: p.rect(x - 1, 48, x + 1, 150)), IRON)
+        c.put(c.mask(lambda p: p.poly([(x - 26, 168), (x + 26, 168), (x + 12, 150), (x - 12, 150)])), LEAF_DARK)
+        c.light(c.mask(lambda p: p.poly([(x - 24, 168), (x + 24, 168), (x + 110, 620), (x - 110, 620)]), blur=9), (255, 246, 214), .16)
+
+
+def cabinet(c, k):
+    """A filing cabinet for weather. It is as wide as what it hides."""
+    c.put(c.mask(box(-32, -96, 32, 0)), (104, 122, 112))
+    c.put(c.mask(box(-32, -96, 32, -91)), (170, 188, 176))
+    for i, colour in enumerate((PINK, (244, 206, 90), (206, 112, 56), (170, 200, 224))):
+        y = -86 + i * 21
+        c.put(c.mask(box(-27, y, 27, y + 18)), (132, 150, 140))
+        c.put(c.mask(box(-10, y + 4, 10, y + 11)), MARBLE)
+        c.put(c.mask(box(-10, y + 4, -4, y + 11)), colour)
+        c.put(c.mask(box(-7, y + 13, 7, y + 15)), IRON)
+
+
+def season_dial(c, k):
+    """The dial of the year. Its hand is nailed down."""
+    r = 92
+    c.put(c.mask(lambda p: p.ellipse(0, 0, r + 10)), GOLD_DARK)
+    c.put(c.mask(lambda p: p.ellipse(0, 0, r + 6)), GOLD)
+    for i, colour in enumerate((PINK, (240, 206, 96), (198, 104, 52), (186, 208, 226))):
+        a0 = -math.pi * .75 + i * math.pi / 2
+        c.put(c.mask(lambda p: p.poly([(0, 0)] + [(math.cos(a) * r, math.sin(a) * r) for a in np.linspace(a0, a0 + math.pi / 2, 16)])), colour)
+    # Summer, autumn and winter are crossed out.
+    for x, y in ((56, 0), (0, 56), (-56, 0)):
+        c.put(c.mask(lambda p: [p.line([(x - 20, y - 20 * s), (x + 20, y + 20 * s)], 7) for s in (-1, 1)]), RED_DARK)
+    flower(c, 0, -58, 18, PINK_LIGHT)
+    c.put(c.mask(lambda p: p.poly([(-7, 0), (7, 0), (0, -46)])), DARK)
+    c.put(c.mask(lambda p: p.ellipse(0, 0, 11)), DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, -24, 3.4) for x in (-3, 5)]), (210, 210, 220))
+
+
+def leaf_case(c, k):
+    """The evidence: one brown leaf, under glass."""
+    c.put(c.mask(box(-34, -40, 34, 0)), RED_DARK)
+    c.put(c.mask(box(-38, -46, 38, -38)), GOLD)
+    c.put(c.mask(lambda p: (p.rect(-26, -92, 26, -46), p.ellipse(0, -92, 26, 18))), (214, 232, 236), .55)
+    c.put(c.mask(lambda p: p.poly([(0, -92), (15, -76), (8, -58), (0, -54), (-9, -60), (-14, -76)])), (186, 98, 44))
+    c.put(c.mask(lambda p: ([p.line([(0, -88), (0, -48)], 2)], [p.line([(0, y), (s * 9, y - 7)], 1.6) for y in (-62, -70) for s in (-1, 1)])), (116, 58, 30))
+    c.put(c.mask(lambda p: p.line([(-16, -96), (-18, -62)], 3)), (255, 255, 255), .7)
+
+
 def flower_belt(c, k, t):
     """The belt that carries spring upstairs. Its top is walked on."""
     c.put(c.mask(lambda p: [p.rect(x, -46, x + 12, 0) for x in (-206, -72, 62, 194)]), scale(IRON, .8))
@@ -653,6 +717,10 @@ PIECES: Dict[str, Piece] = {
     "springtime_gallery_wall": Piece((0, 0, 1600, INTERIOR_FLOOR), gallery_wall),
     "springtime_cellar_wall": Piece((0, 0, 1600, INTERIOR_FLOOR), cellar_wall),
     "springtime_works_wall": Piece((0, 0, 700, INTERIOR_FLOOR), works_wall),
+    "springtime_ministry_wall": Piece((0, 0, 800, 640), ministry_wall),
+    "springtime_cabinet": fg((-36, -100, 36, 0), cabinet),
+    "springtime_dial": fg((-106, -106, 106, 106), season_dial),
+    "springtime_leaf": fg((-42, -114, 42, 0), leaf_case),
     "springtime_belt": Piece((-232, -104, 232, 0), flower_belt, frames=8, frame_ms=110, ink=INK),
     "springtime_robot": Piece((-60, -160, 132, 0), painting_robot, frames=16, frame_ms=140, ink=INK),
     "springtime_robot_astray": Piece((-60, -160, 132, 0), lambda c, k, t: painting_robot(c, k, t, one_weed), frames=16, frame_ms=140, ink=INK),
