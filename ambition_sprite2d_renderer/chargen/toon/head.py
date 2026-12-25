@@ -20,13 +20,14 @@ from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, rgb, vivid
 
 FRONT = ((0, 0), (.25, .035), (.40, .17), (.435, .38), (.42, .58), (.375, .76), (.235, .94), (0, 1.0),
          (-.235, .94), (-.375, .76), (-.42, .58), (-.435, .38), (-.40, .17), (-.25, .035))
-SIDE = ((-.02, 0), (.21, .04), (.36, .17), (.40, .36), (.375, .50), (.40, .72), (.37, .93), (.20, 1.0),
-        (.0, .93), (-.13, .80), (-.26, .72), (-.43, .56), (-.47, .30), (-.29, .07))
+SIDE = ((-.02, 0), (.20, .035), (.335, .15), (.365, .31), (.345, .46), (.36, .70), (.335, .92), (.18, .985),
+        (.0, .92), (-.13, .79), (-.25, .71), (-.43, .56), (-.48, .30), (-.30, .07))
 #: What a jaw does to (the cheek, the corner, the chin): wider or narrower.
 JAWS = {"round": (1.0, 1.0, 0.0), "square": (1.07, 1.24, 0.0), "pointed": (.93, .74, .03), "long": (.93, .90, .09), "wide": (1.14, 1.20, -.02)}
-#: (length out of the face, height, width, how far the tip hangs)
-NOSES = {"straight": (.19, .22, .078, .02), "broad": (.17, .20, .125, .01), "long": (.27, .25, .078, .03), "hooked": (.24, .25, .085, .075),
-         "button": (.12, .14, .095, -.01), "upturned": (.18, .17, .08, -.055)}
+#: (length out of the face, height, width, how far the tip hangs, the hump of
+#: its bridge, how round its tip is)
+NOSES = {"straight": (.19, .22, .078, .02, .0, .6), "broad": (.17, .20, .125, .01, .0, 1.0), "long": (.27, .25, .078, .03, .006, .5), "hooked": (.24, .25, .085, .075, .030, .6),
+         "button": (.12, .14, .095, -.01, -.016, .9), "upturned": (.18, .17, .08, -.055, -.020, .7)}
 #: The neutral brow of a person: (raise, inner end, outer end, weight).
 BROWS = {"straight": (0, 0, 0, 1.0), "arched": (.45, -.1, -.15, .85), "angled": (-.1, -.55, .3, 1.05), "soft": (.15, .4, -.25, .9), "heavy": (-.3, -.12, 0, 1.6)}
 MOUTHS = {"neutral": (0.0, 0.0), "smile": (.62, 0.0), "frown": (-.62, 0.0), "smirk": (.30, .75)}
@@ -57,6 +58,33 @@ class Head:
                 y += chin * f.chin
             points.append((x * self.wide, y))
         self.points = points
+        self.heavy, self.jaw = heavy, JAWS[f.jaw]
+
+    def nose(self):
+        """(length, height, width, hang, hump, roundness) of this nose."""
+        f = self.st.spec.face
+        long, tall, wide, hang, hump, tip = NOSES[f.nose]
+        size = f.nose_size
+        return long * size * f.nose_projection_scale, tall * size * f.nose_length_scale, wide * size * f.nose_width_scale, hang * size, hump * size, tip
+
+    def profile(self):
+        """The outline from the side: one line over the forehead, the nose,
+        the lips and the chin, and back under the jaw."""
+        f, (cheek, corner, drop) = self.st.spec.face, self.jaw
+        long, tall, wide, hang, hump, tip = self.nose()
+        lip = .5 + .5 * f.lips
+        chin_x, chin_y = .325 + .16 * (corner - 1) + .035 * (f.chin - 1), .915 + drop * f.chin
+        root_y, base_y = .665 - tall, .665
+        x = .350 + long * .68
+        r = .030 + wide * .30 * (.5 + tip)
+        y = min(base_y - .012, base_y - .045 + hang)
+        nose = [(.338, root_y), (lerp(.338, x, .48) + hump, lerp(root_y, y - r, .52) - hump * .5), (x - r * .25, y - r * .95), (x + r * .45, y - r * .10), (x - r * .15, y + r * .72), (.352, base_y)]
+        mouth = [(.352 + .034 * lip, .722), (.340, .757), (.348 + .020 * lip, .797), (.318, .842)]
+        jaw = [(chin_x + .012, chin_y - .035), (chin_x - .010, chin_y + .050), (chin_x - .11, chin_y + .072 + .05 * self.heavy), (.06, .915 + drop * .7 + .10 * self.heavy),
+               (-.11 - .04 * (corner - 1), .80 + drop * .6 + .06 * (corner - 1) + .05 * self.heavy), (-.245, .71)]
+        skull = [(-.43, .56), (-.48, .30), (-.30, .07), (-.02, 0), (.20, .035), (.325, .14), (.358, .28)]
+        self.lips = self.at(mouth[1][0] * self.wide, mouth[1][1])
+        return [self.at(a * self.wide, b) for a, b in [*skull, *nose, *mouth, *jaw]]
 
     def at(self, x: float, y: float):
         """A place in head heights, on the screen (cm)."""
@@ -78,8 +106,12 @@ class Head:
     def on(self, alpha: float, v: float, out: float = 0.0):
         """A place on the face: ``alpha`` degrees to the character's left, at
         the height ``v``, ``out`` head heights off the skin."""
-        a = math.radians(alpha + 0.0)
-        l, z = (.40 + out) * self.wide * math.sin(a), (.385 + out) * math.cos(a)
+        a = math.radians(alpha)
+        # A face is flatter than an egg: its eyes and the corners of its mouth
+        # are well behind the root of the nose. Its far side is drawn rounder,
+        # or the far brow has no length.
+        flat = lerp(1.25 if alpha > 0 and .1 < self.st.turn < .9 else 2.4, 1.0, max(0.0, min(1.0, (abs(alpha) - 45) / 45)))
+        l, z = (.40 + out) * self.wide * math.sin(a), (.385 + out) * (1 - (1 - math.cos(a)) * flat)
         return self.at(l * self.st.view.c + z * self.st.view.s, v)
 
     def seen(self, alpha: float) -> float:
@@ -101,8 +133,8 @@ def draw(st: Stage) -> None:
     def ear(p, alpha):
         if h.seen(alpha) < .1 and st.turn > .1:
             return
-        x, y = h.on(alpha, .50, .015)
-        w, t = hh * .072 * f.ears * lerp(.8, 1.15, st.turn), hh * .115 * f.ears
+        x, y = h.on(alpha, .50, .015) if st.turn < .9 else h.at(-.075, .50)
+        w, t = hh * .072 * f.ears * lerp(.8, 1.0, st.turn), hh * .105 * f.ears
         p.shape(oval(x, y, w, t), skin, OUT * .85, 0, 0)
         p.line(f"M {x + w * .1},{y - t * .5} q {-w * .75},{t * .45} 0,{t * .95}", FINE, line)
 
@@ -130,7 +162,14 @@ def draw(st: Stage) -> None:
                 p.line(f"M {a[0]},{a[1]} Q {(a[0] + b[0]) / 2},{a[1] + hh * .045} {b[0]},{b[1]}", FINE, line)
             if st.spec.hair.facial == "stubble":
                 p.fill(path([h.on(-88, .60), h.on(-50, .70), h.on(-22, .70), h.on(0, .685), h.on(22, .70), h.on(50, .70), h.on(88, .60), h.at(.5, 1.2), h.at(-.5, 1.2)]) + " Z", mix(skin, st.spec.palette.hair, .42), .8)
-        p.shape(path(h.outline(), True), skin, OUT, (-hh * .13, 0), LIT, marks)
+        side = st.front and st.turn > .9
+
+        def lips():
+            marks()
+            if side and st.fig.female:
+                x, y = h.lips
+                p.fill(oval(x + hh * .02, y, hh * .052, hh * .056), mix(skin, (196, 40, 70), .62))
+        p.shape(path(h.profile() if side else h.outline(), True), skin, OUT, (-hh * .13, 0), LIT, lips)
         if st.turn > .1:
             ear(p, -90 if st.turn > .9 else -86)
     st.part("head", "head", 50.0, head)
@@ -141,9 +180,13 @@ def draw(st: Stage) -> None:
 
 def nose(p, h: Head, skin, line) -> None:
     f, hh, st = h.st.spec.face, h.hh, h.st
-    long, tall, wide, hang = NOSES[f.nose]
-    long, tall, wide = long * f.nose_size, tall * f.nose_size, wide * f.nose_size
-    root, out = h.on(0, .665 - tall, -.02), long * st.view.s * lerp(1.0, .80, h.t)
+    long, tall, wide, hang, hump, _ = h.nose()
+    if st.turn > .9:
+        # The nose is in the profile. Its wing and a little colour are here.
+        x, y = h.at((.350 + wide * .10) * h.wide, .650)
+        p.line(f"M {x - hh * .012},{y - hh * .062} C {x - hh * .062},{y - hh * .045} {x - hh * .058},{y + hh * .012} {x - hh * .006},{y + hh * .002}", IN * .9)
+        return
+    root, out = h.on(0, .665 - tall, -.02), long * st.view.s
     x, y = root
     base = h.on(0, .665)
     w = wide * lerp(1.0, .72, st.turn)
@@ -156,7 +199,7 @@ def nose(p, h: Head, skin, line) -> None:
         p.line(path([(x + w * .62 * hh, base[1] - hh * .085), (x + w * 1.12 * hh, base[1] - hh * .02), (x + w * .5 * hh, base[1] + hh * (.022 + hang * .5)), (x - w * .5 * hh, base[1] + hh * (.022 + hang * .5)),
                      (x - w * 1.12 * hh, base[1] - hh * .02), (x - w * .62 * hh, base[1] - hh * .085)]), IN)
         return
-    bridge = (lerp(x, tip[0], .50), lerp(y, tip[1], .46) - hh * (.02 if f.nose == "hooked" else -.012 if f.nose in ("upturned", "button") else 0))
+    bridge = (lerp(x, tip[0], .50), lerp(y, tip[1], .46) - hh * hump * .8)
     r = wide * hh * .62
     ridge = [(x - hh * .015, y), bridge, (tip[0] - r * .1, tip[1] - r * .85), (tip[0] + r * .62, tip[1]), (tip[0] - r * .2, tip[1] + r * .82)]
     foot = (base[0] - w * .55 * hh, base[1] + hh * .018)
@@ -244,15 +287,15 @@ def blink(p, h: Head, skin) -> None:
 
 
 def brows(p, h: Head, e, colour, weight) -> None:
-    hh = h.hh
+    hh, f = h.hh, h.st.spec.face
     for s in (-1, 1):
         inner, outer = s * 11, s * 44
         if h.seen(s * 24) < .2:
             continue
         skew = e.skew * .02 if s > 0 else 0
-        y = .335 - e.brow_raise * .050 - skew
+        y = .335 - f.brow_height - e.brow_raise * .050 - skew
         a, b, c = h.on(inner, y - e.brow_inner * .052, .012), h.on(s * 28, y - .028, .012), h.on(outer, y + .012 - e.brow_outer * .045, .012)
-        t = hh * .027 * weight * h.st.spec.face.brow_weight
+        t = hh * .027 * weight * f.brow_weight
         d = path([(a[0], a[1] - t), (b[0], b[1] - t * 1.05), (c[0], c[1] - t * .1), (b[0], b[1] + t), (a[0], a[1] + t * 1.1)], True)
         p.shape(d, colour, FINE * .8, 0, 0)
 
@@ -264,20 +307,29 @@ def mouth(p, h: Head, e, skin, line) -> None:
     left, right = h.on(-span, v - e.smile * .030), h.on(span, v - e.smile * .030 - e.skew * .038)
     mid = h.on(0, v + e.smile * .026)
     yaw = h.st.view.yaw
-    if span + yaw > 88:
-        # The far corner is round the face: stop at the edge of the lips.
-        right = h.on(max(2.0, 86 - yaw), v)
-        mid = ((left[0] + right[0]) / 2, mid[1])
+    if yaw > 80:
+        # From the side the mouth goes from between the lips to one corner.
+        right = (h.lips[0] - OUT * .3, h.lips[1])
+        left = (right[0] - hh * .135 * f.mouth_width * (1 + e.wide) * (1 - .4 * e.round), right[1] - e.smile * hh * .042 + hh * .004)
+        mid = ((left[0] + right[0]) / 2, right[1] + e.smile * hh * .012)
     gap = e.open * hh * .150
     if gap < hh * .012:
         p.line(f"M {left[0]},{left[1]} Q {mid[0]},{2 * mid[1] - (left[1] + right[1]) / 2} {right[0]},{right[1]}", IN * 1.25, INK)
+        if yaw > 80:
+            return
         if h.st.fig.female:
             # The lower lip.
-            p.line(f"M {lerp(left[0], right[0], .3)},{mid[1] + hh * .036} Q {mid[0]},{mid[1] + hh * .052} {lerp(left[0], right[0], .7)},{mid[1] + hh * .036}", IN, mix(skin, (196, 40, 70), .55))
+            p.line(f"M {lerp(left[0], right[0], .3)},{mid[1] + hh * .036} Q {mid[0]},{mid[1] + hh * .052} {lerp(left[0], right[0], .7)},{mid[1] + hh * .036}", IN * f.lips, mix(skin, (196, 40, 70), .55))
         elif f.lips:
-            p.line(f"M {lerp(left[0], right[0], .34)},{mid[1] + hh * .046} L {lerp(left[0], right[0], .66)},{mid[1] + hh * .046}", FINE, line, .6)
+            p.line(f"M {lerp(left[0], right[0], .34)},{mid[1] + hh * .046} L {lerp(left[0], right[0], .66)},{mid[1] + hh * .046}", FINE * (.4 + .6 * f.lips), line, .6)
         return
     top = f"M {left[0]},{left[1]} Q {mid[0]},{mid[1] - gap * .30} {right[0]},{right[1]}"
+    if yaw > 80:
+        # Open from the side: a wedge that is widest at the lips.
+        gap *= .72
+        d = f"M {left[0]},{left[1]} Q {mid[0]},{mid[1] - gap * .5} {right[0]},{right[1] - gap * .42} L {right[0]},{right[1] + gap * .62} Q {mid[0]},{mid[1] + gap * .85} {left[0]},{left[1]} Z"
+        p.shape(d, (112, 26, 44), IN, 0, 0, lambda: p.fill(poly([(left[0], left[1] - gap), (right[0] + 2, right[1] - gap), (right[0] + 2, right[1] - gap * .16), (left[0], left[1])]), (255, 252, 240)) if e.teeth > .2 else None)
+        return
     d = f"{top} C {right[0]},{right[1] + gap * .85} {lerp(mid[0], right[0], .5)},{mid[1] + gap} {mid[0]},{mid[1] + gap} C {lerp(mid[0], left[0], .5)},{mid[1] + gap} {left[0]},{left[1] + gap * .85} {left[0]},{left[1]} Z"
 
     def inside():

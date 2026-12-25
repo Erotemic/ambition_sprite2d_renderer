@@ -14,15 +14,18 @@ from ...authoring.toon_pen import box, oval, path, poly
 from ..drape import PANEL_BONES, SKIRT_BONE
 from ..draw import grip_point, zmap_for
 from ..drawkit import SIDES
-from .stage import FINE, IN, LIT, OUT, Stage, lerp, mix, rgb, shade_of, vivid
+from .library import add, get, part
+from .stage import FINE, IN, LIT, OUT, Stage, lerp, mix, shade_of, vivid
 
 #: How far down a coat goes, between the hip joint (0) and the ground (1).
 LENGTHS = {"waist": -0.05, "hip": 0.10, "knee": 0.52, "midcalf": 0.72, "ankle": 0.90}
-TOPS = ("shirt", "blouse", "tshirt", "tunic", "sweater")
-OUTERS = ("none", "coat", "jacket", "vest", "apron", "robe", "cardigan", "field_jacket")
-BOTTOMS = ("trousers", "shorts", "skirt", "long_skirt")
-SHOES = ("shoes", "boots")
-SHOE, BOOT = "#5a3428", "#4a2c26"
+# Facts of the garments. ``placket``: a row of buttons. ``full``: a wide sleeve.
+for _name, _facts in {"shirt": dict(placket=True), "blouse": dict(placket=True, full=True), "tshirt": {}, "tunic": dict(hem=.16), "sweater": dict(ribs=True)}.items():
+    add("top", _name, **_facts)
+for _name, _facts in {"trousers": {}, "shorts": dict(bare=True), "skirt": dict(bare=True, hang=.46), "long_skirt": dict(bare=True, hang=.86)}.items():
+    add("bottom", _name, **_facts)
+add("shoes", "shoes", laces=True)
+add("shoes", "boots", shaft=True)
 
 
 class Clothes:
@@ -30,18 +33,23 @@ class Clothes:
 
     def __init__(self, st: Stage):
         o = st.spec.outfit
-        for value, known, what in ((o.top, TOPS, "top"), (o.outer, OUTERS, "outer"), (o.bottom, BOTTOMS, "bottom"), (o.shoes, SHOES, "shoes")):
-            if value not in known:
-                raise ValueError(f"{st.spec.name}: the toon look has no {what} {value!r}; it has {', '.join(known)}")
-        self.o, self.kind = o, o.outer
+        who = st.spec.name
+        self.o = o
+        #: The parts that this character is assembled from.
+        self.shirt, self.coat = get("top", o.top, who), get("outer", o.outer, who)
+        self.legs, self.feet = get("bottom", o.bottom, who), get("shoes", o.shoes, who)
+        self.worn = [get("accessory", a, who) for a in o.accessories]
         self.skin = vivid(st.spec.palette.skin, 1.12)
         self.top, self.outer, self.bottom = vivid(o.top_color), vivid(o.outer_color), vivid(o.bottom_color)
         self.accent = vivid(o.accent_color)
-        self.over = self.kind in ("coat", "jacket", "robe", "cardigan", "field_jacket")
-        self.shoe = vivid(o.shoes_color if getattr(o, "shoes_color", "") else (BOOT if o.shoes == "boots" else SHOE))
+        self.over = bool(self.coat.sleeves)
+        self.shoe = vivid(o.shoe_color)
+        self.is_open = bool(o.outer_open and not self.coat.closed)
         self.sleeve = self.outer if self.over else self.top
         #: The end of the sleeve on the upper arm and on the forearm.
         long = self.over or o.sleeves == "long"
+        #: The parts that a scarf covers.
+        self.muffled = any(a.muffles for a in self.worn)
         self.upper, self.lower = (1.0, 0.94) if long else (1.0, 0.16) if o.sleeves == "rolled" else (0.62, 0.0)
 
 
@@ -78,21 +86,21 @@ def arms(st: Stage, w: Clothes, z) -> None:
     for depth, side, _ in SIDES:
         S, E, W = (st.joint(f"{side}_{n}") for n in ("shoulder", "elbow", "wrist"))
         tone = w.sleeve if depth == "near" or st.turn < .5 else mix(w.sleeve, (84, 40, 104), .18)
-        full = w.o.top == "blouse" and not w.over
+        full = (w.coat if w.over else w.shirt).full
 
         def upper(p, S=S, E=E, tone=tone):
             if w.upper < 1:
                 p.shape(limb(st, S, E, (rs * .9, rs * .9, re)), w.skin, OUT, shade_of(rs * 2), LIT)
             sleeve = (rs * 1.12 + ease, rs * 1.10 + ease, (re + rs) / 2 + ease, re + ease)
             p.shape(limb(st, S, E, sleeve, end=w.upper, round_end=w.upper == 1), tone, OUT, shade_of(rs * 2), LIT)
-            if depth == "near" and w.kind != "vest" and st.turn > .5:
+            if depth == "near" and not w.coat.armholes and st.turn > .5:
                 # The cloth of the shoulder runs into the arm.
                 p.shape(limb(st, (S[0] + rs * .1, S[1] - rs * .1), E, (rs * .98, rs * .8, rs * .2), start=0, end=.30, round_end=True), tone, 0, 0, 0)
 
         def lower(p, E=E, W=W, tone=tone):
             p.shape(limb(st, E, W, (re, re * 1.06, rw * 1.05)), w.skin, OUT, shade_of(re * 2), LIT)
             if w.lower > .5:
-                wide = rw + ease * (2.4 if full or w.kind == "robe" else 1.5)
+                wide = rw + ease * (2.4 if full else 1.5)
                 p.shape(limb(st, E, W, (re + ease, re + ease * 1.2, wide), end=w.lower, round_end=False), tone, OUT, shade_of(re * 2), LIT)
                 cuff = w.top if w.over else mix(tone, (255, 250, 234), .3)
                 p.shape(limb(st, E, W, (wide * .98, wide * .98), start=w.lower - .07, end=w.lower + .04, round_end=False, round_start=False), cuff, IN, (-1.4, 0), 0)
@@ -151,8 +159,8 @@ def hand(st: Stage, w: Clothes, depth: str, side: str, z: float) -> None:
 def legs(st: Stage, w: Clothes, z) -> None:
     fig = st.fig
     rt, rk, rc, ra = fig.leg_r
-    bare = w.o.bottom != "trousers"
-    boots = w.o.shoes == "boots"
+    bare = bool(w.legs.bare)
+    boots = bool(w.feet.shaft)
     for depth, side, _ in SIDES:
         H, K, A = (st.joint(f"{side}_{n}") for n in ("hip", "knee", "ankle"))
         tone = w.skin if bare else w.bottom
@@ -162,7 +170,7 @@ def legs(st: Stage, w: Clothes, z) -> None:
 
         def thigh(p, H=H, K=K, tone=tone):
             p.shape(limb(st, H, K, (rt + e, rt * .96 + e, rk * 1.12 + e, rk * 1.05 + e)), tone, OUT, shade_of(rt * 2), LIT)
-            if w.o.bottom == "shorts":
+            if w.legs.bare and not w.legs.hang:
                 p.shape(limb(st, H, K, (rt + 1.6, rt + 1.6, rk + 3), end=.82, round_end=False), w.bottom, OUT, shade_of(rt * 2), LIT)
 
         def shin(p, K=K, A=A, tone=tone):
@@ -196,7 +204,7 @@ def foot(st: Stage, w: Clothes, depth: str, side: str, z: float) -> None:
                 f"L {x1 - 2},{ground} Q {x1 + .6},{ground} {x1 + .4},{ground - nose * .42} C {x1},{ground - nose} {x1 - 5},{ground - nose * 1.02} {lerp(x1 - 5, A[0] + half * .9, .55)},{ground - nose * 1.02} "
                 f"C {A[0] + half * .9},{top + drop * .35} {A[0] + half * .8},{top + 1} {A[0] + half * .72},{top} Z")
         p.shape(body, tone, OUT, (-2.4, 0), LIT, lambda: p.fill(box(x0 - 3, ground - 2.6 * st.k, x1 + 3, ground + 2), mix(tone, (42, 20, 40), .5)))
-        if st.turn > .5 and w.o.shoes == "shoes":
+        if st.turn > .5 and w.feet.laces:
             for i in range(2):
                 a = A[0] + half * .75 + i * 2.6
                 p.line(f"M {a},{ground - nose * 1.15 + i * 1.2} l 2.4,2.6", FINE, mix(tone, (255, 250, 234), .55))
@@ -255,7 +263,7 @@ def trunk(st: Stage, w: Clothes, z) -> None:
             deep = {"v": 9.0, "scoop": 6.0, "crew": 2.0}.get(o.neckline, 2.0) * k
             y = fig.y_nb - 2 * k
             p.shape(path([st.at(-52, y), st.at(-24, y + deep * (.75 if o.neckline != "v" else .5)), st.at(0, y + deep + 2 * k), st.at(24, y + deep * (.75 if o.neckline != "v" else .5)), st.at(52, y), (st.at(0, y)[0], y - 6 * k)], True), w.skin, IN, 0, 0)
-        elif st.sees(0) and o.top in ("shirt", "blouse"):
+        elif st.sees(0) and w.shirt.placket:
             x = lambda y: st.at(0, y)[0]
             p.line(path([(x(y), y) for y in (fig.y_nb + 3 * k, fig.y_chest, fig.y_waist, belt + 6)]), FINE, mix(shirt, (42, 20, 40), .4))
             _buttons(st, p, x, fig.y_chest - 2 * k, belt, 3, mix(shirt, (42, 20, 40), .35))
@@ -263,20 +271,19 @@ def trunk(st: Stage, w: Clothes, z) -> None:
     def body(p):
         top_ends = belt + 5 * k
         p.shape(trunk_outline(st, top_ends, 1.0 * k), shirt, OUT, shade_of(20 * k), LIT, lambda: shirt_marks(p))
-        if w.kind == "vest":
-            _vest(st, p, w, top_ends)
-        elif w.kind == "apron":
-            _bib(st, p, w)
-        elif w.over:
-            _coat(st, p, w, top_ends)
-        if "suspenders" in o.accessories and not w.over and w.kind == "none":
-            for s in (-1, 1):
-                pts = [st.at(s * (28 if st.front else 150 * 1), y, 1.4) for y in (fig.y_sh, fig.y_chest, belt)]
-                if st.sees(s * 28 if st.front else s * 150):
-                    p.line(path(pts), 4.6 * k)
-                    p.line(path(pts), 2.6 * k, w.accent)
-        if "belt" in o.accessories and w.kind not in ("apron", "vest"):
-            _belt(st, p, w, belt + 1.5 * k, 2.6 * k if w.over else 1.6 * k)
+        if w.shirt.ribs and not w.over:
+            tone = mix(shirt, (42, 20, 40), .28)
+            for y in (top_ends - 4.2 * k,):
+                a, b = st.span(y, 1.0 * k)
+                p.line(f"M {a},{y} Q {(a + b) / 2},{y + 1.6 * k} {b},{y}", IN, tone)
+                for i in range(1, 9):
+                    x = lerp(a, b, i / 9)
+                    p.line(f"M {x},{y + 1.4 * k} V {top_ends - .6 * k}", FINE, tone)
+        if w.coat.draw:
+            w.coat.draw(st, p, w, top_ends)
+        for a in w.worn:
+            if a.trunk:
+                a.trunk(st, p, w)
 
     st.part("torso", "torso", z["torso"], body)
 
@@ -308,7 +315,7 @@ def trunk(st: Stage, w: Clothes, z) -> None:
         p.shape(d, tone, 0, shade_of(20 * k), 0)
         for one in ([(t0, belt - 3 * k), (a, fig.y_hipw), (l, low - 1 * k)], [(t1, belt - 3 * k), (b, fig.y_hipw), (r, low - 1 * k)]):
             p.line(path(one), OUT)
-    if o.bottom in ("trousers", "shorts"):
+    if not w.legs.hang:
         # Under the thighs the seat keeps its contour; over them it is only cloth.
         st.part("pelvis", "pelvis", z["pelvis"] if st.turn > .5 else z["far_leg_l"] - .5, hips)
         if st.turn <= .5:
@@ -324,7 +331,22 @@ def st_neck(st: Stage, y: float):
     return mid - math.hypot(r.rx * c, r.rzb * s) * k, mid + math.hypot(r.rx * c, r.rzf * s) * k
 
 
-def _belt(st, p, w, y, h):
+def _suspenders(st, p, w):
+    k, fig = st.k, st.fig
+    if w.coat.draw:
+        return
+    for s in (-1, 1):
+        a = s * (28 if st.front else 150)
+        if st.sees(a):
+            pts = path([st.at(a, y, 1.4) for y in (fig.y_sh, fig.y_chest, fig.y_belt)])
+            p.line(pts, 4.6 * k)
+            p.line(pts, 2.6 * k, w.accent)
+
+
+def _belt(st, p, w):
+    if w.coat.hides_belt:
+        return
+    y, h = st.fig.y_belt + 1.5 * st.k, (2.6 if w.over else 1.6) * st.k
     a, b = st.span(y, 2.2 * st.k)
     tone = mix(w.accent, (74, 40, 34), .72)
     m = lerp(a, b, .5)
@@ -340,11 +362,12 @@ def _front_edges(st, y, half, ease):
 
 
 def _coat(st: Stage, p, w: Clothes, bottom: float) -> None:
-    """A coat or a jacket: its body, what shows in its opening, its lapels."""
+    """A garment with sleeves over the shirt: its body, what shows in its
+    opening, and its lapels, by the facts of the part."""
     fig, k, tone = st.fig, st.k, w.outer
     ease = 2.2 * k
     button = lerp(fig.y_under, fig.y_waist, .7)
-    is_open = w.o.outer_open and w.kind != "robe"
+    is_open = w.is_open
 
     def opening():
         if not st.front:
@@ -362,7 +385,7 @@ def _coat(st: Stage, p, w: Clothes, bottom: float) -> None:
         if not is_open:
             p.line(path([(st.at(4, y, ease)[0], y) for y in (button, bottom + 3)]), IN)
             _buttons(st, p, lambda y: st.at(12, y, ease)[0], button, bottom + 2 * k, 2, (240, 190, 84))
-        if w.kind == "robe":
+        if not w.coat.lapels:
             return
         # The lapels: large, and lighter than the coat, so they read.
         flap = mix(tone, (255, 250, 234), .20)
@@ -373,7 +396,7 @@ def _coat(st: Stage, p, w: Clothes, bottom: float) -> None:
             notch, tip = st.at(s * 60, fig.y_sh + 5.5 * k, ease + .4), st.at(s * 47, fig.y_chest + 1.5 * k, ease + .4)
             p.shape(f"M {a[0][0]},{a[0][1]} L {st.at(s * 62, fig.y_nb + 1 * k, ease)[0]},{fig.y_nb + 1 * k} L {notch[0]},{notch[1]} L {st.at(s * 45, fig.y_sh + 6.4 * k, ease)[0]},{fig.y_sh + 6.4 * k} "
                     f"L {tip[0]},{tip[1]} L {a[3][0]},{a[3][1]} L {a[2][0]},{a[2][1]} L {a[1][0]},{a[1][1]} Z", flap, IN, 0, 0)
-        if w.kind in ("field_jacket", "jacket"):
+        if w.coat.pocket:
             y = fig.y_chest + 6 * k
             if st.sees(-52):
                 q = st.at(-52, y, ease)
@@ -381,6 +404,15 @@ def _coat(st: Stage, p, w: Clothes, bottom: float) -> None:
     p.shape(trunk_outline(st, bottom, ease, 1.2 * k), tone, OUT, shade_of(26 * k), LIT, opening)
 
 
+for _name, _facts in {
+    "coat": dict(lapels=True), "jacket": dict(lapels=True, pocket=True), "field_jacket": dict(lapels=True, pocket=True), "cardigan": dict(),
+    "robe": dict(closed=True, full=True),
+}.items():
+    add("outer", _name, _coat, sleeves=True, tail=True, **_facts)
+add("outer", "none")
+
+
+@part("outer", "vest", armholes=True, hides_belt=True)
 def _vest(st, p, w, bottom):
     fig, k, tone = st.fig, st.k, w.outer
     ease, button = 1.8 * k, fig.y_under
@@ -403,7 +435,8 @@ def _vest(st, p, w, bottom):
     p.shape(path(left[::-1]) + " L " + path(right)[2:] + " Z", tone, OUT, shade_of(24 * k), LIT, marks)
 
 
-def _bib(st, p, w):
+@part("outer", "apron", hides_belt=True, skirt=True)
+def _bib(st, p, w, bottom):
     """The upper half of an apron, and its straps."""
     fig, k, tone = st.fig, st.k, w.outer
     if st.back:
@@ -462,11 +495,15 @@ def hanging(st: Stage, w: Clothes, z) -> None:
             a, b = (lerp(left[2][0], right[2][0], t), lerp(left[2][1], left[3][1], .4)), (lerp(left[-1][0], right[-1][0], t + (t - .5) * .1), left[-1][1] - 1)
             p.line(f"M {a[0]},{a[1]} Q {a[0]},{lerp(a[1], b[1], .5)} {b[0]},{b[1]}", FINE, d)
 
-    if o.bottom in ("skirt", "long_skirt"):
-        end = fig.y_hip + leg * (.46 if o.bottom == "skirt" else .86)
+    if w.legs.hang:
+        end = fig.y_hip + leg * w.legs.hang
         left, right = _hem(st, fig.y_belt - 2 * k, end, *wide, 9.0 * k, 1.4 * k)
         st.part("skirt", SKIRT_BONE, 20.0, lambda p: p.shape(_cloth(left, right, 2.6 * k, 4), w.bottom, OUT, shade_of(34 * k), LIT, lambda: creases(p, left, right, w.bottom, 4)), attachment=pivot())
-    if w.kind == "apron" and not st.back:
+    if w.shirt.hem and not w.over:
+        # A tunic goes past the belt.
+        left, right = _hem(st, fig.y_belt - 2 * k, fig.y_hip + leg * w.shirt.hem, *wide, 3.6 * k, 1.6 * k)
+        st.part("tunic", "pelvis", 21.0, lambda p: p.shape(_cloth(left, right, 1.6 * k, 3), w.top, OUT, shade_of(28 * k), LIT, lambda: creases(p, left, right, w.top, 3)))
+    if w.coat.skirt and not st.back:
         end = fig.y_hip + leg * LENGTHS["knee"]
         left, right = _hem(st, fig.y_belt - 1 * k, end, -74, 74, 3.4 * k, 3.0 * k)
 
@@ -480,15 +517,15 @@ def hanging(st: Stage, w: Clothes, z) -> None:
             p.shape(_cloth(left, right, 2.0 * k, 2), w.outer, OUT, (-4, 0), LIT, pocket)
             a, b = st.span(fig.y_belt, 3.0 * k)
             p.shape(box(a, fig.y_belt - 2.2 * k, b, fig.y_belt + 2.0 * k, 1.6), mix(w.outer, (42, 20, 40), .22), IN, 0, 0)
-        st.part("apron_skirt", SKIRT_BONE if o.bottom in ("skirt", "long_skirt") else "pelvis", 22.0, skirt, attachment=pivot() if o.bottom in ("skirt", "long_skirt") else None)
-    if not w.over:
+        st.part("apron_skirt", SKIRT_BONE if w.legs.hang else "pelvis", 22.0, skirt, attachment=pivot() if w.legs.hang else None)
+    if not w.coat.tail:
         return
     end = fig.y_hip + leg * LENGTHS[o.outer_length]
     tone = w.outer
     short = o.outer_length in ("hip", "waist")
     flare = (3.0 if short else 11.0) * k
     start = fig.y_belt - 2.5 * k
-    is_open = o.outer_open and w.kind != "robe"
+    is_open = w.is_open
     if short:
         left, right = _hem(st, start, end, *wide, flare, 2.4 * k)
 
@@ -527,34 +564,58 @@ def hanging(st: Stage, w: Clothes, z) -> None:
     st.part("coat_front", PANEL_BONES[0], 24.0, fronts, attachment=pivot())
 
 
+def _scarf(st, p, w):
+    fig, k = st.fig, st.k
+    y = fig.y_nb - .5 * k
+    a, b = st.span(y, 3.4 * k)
+    if st.front:
+        x, yy = st.at(-16, y + 4 * k, 3)
+        tail = [(x - 3.4 * k, yy), (x - 6.4 * k, yy + 24 * k), (x + 1.2 * k, yy + 26 * k), (x + 3.6 * k, yy)]
+        p.shape(path(tail) + " Z", w.accent, OUT * .8, (-2.2, 0), 0, lambda: [p.line(f"M {x - 9 * k},{yy + d * k} h {16 * k}", 1.8 * k, mix(w.accent, (255, 250, 234), .55)) for d in (17, 20.5)])
+    m = lerp(a, b, .5)
+    p.shape(path([(a - .6 * k, y - 2.8 * k), (m, y - 1.0 * k), (b + .6 * k, y - 2.8 * k), (b + 1.6 * k, y + 2 * k), (m, y + 7.0 * k), (a - 1.6 * k, y + 2 * k)], True), w.accent, OUT * .9, (-3, 0), LIT,
+            lambda: p.line(f"M {lerp(a, b, .2)},{y + 1.6 * k} Q {m},{y + 4.6 * k} {lerp(a, b, .84)},{y + 1.2 * k}", FINE, mix(w.accent, (42, 20, 40), .4)))
+
+
+def _bow_tie(st, p, w):
+    if not st.sees(0):
+        return
+    k = st.k
+    x, y = st.at(0, st.fig.y_nb + 3 * k, 2)
+    h = 6.6 * k * max(.62, st.view.c)
+    for s in (-1, 1):
+        p.shape(path([(x, y), (x + s * h * .55, y - 3.6 * k), (x + s * h, y - 3.4 * k), (x + s * h * 1.02, y + 3.4 * k), (x + s * h * .55, y + 3.4 * k)], True), w.accent, IN, (-1.4, 0), 0)
+    p.shape(oval(x, y, 1.9 * k, 2.3 * k), w.accent, IN * .9, 0, 0)
+
+
+def _necklace(st, p, w):
+    if st.front:
+        pts = [st.at(a, st.fig.y_nb + d * st.k, 1.6) for a, d in ((-44, 2), (-22, 6), (0, 8), (22, 6), (44, 2))]
+        p.puffs([(x, y, 1.5 * st.k) for x, y in pts], w.accent, 1.2, 0)
+
+
+# ``neck`` is drawn over the collar and ``trunk`` on the trunk.
+add("accessory", "scarf", neck=_scarf, muffles=True)
+add("accessory", "bow_tie", neck=_bow_tie)
+add("accessory", "necklace", neck=_necklace)
+add("accessory", "belt", trunk=_belt)
+add("accessory", "suspenders", trunk=_suspenders)
+
+
 def neckwear(st: Stage, w: Clothes) -> None:
-    fig, k, o = st.fig, st.k, w.o
-    collar = w.top if w.kind != "robe" else w.outer
+    fig, k = st.fig, st.k
+    tone = mix(w.outer if w.coat.closed else w.top, (255, 250, 234), .25)
 
     def draw(p):
-        if o.neckline == "collar" and st.front and "scarf" not in o.accessories:
-            _collar(st, p, mix(collar, (255, 250, 234), .25))
-        elif o.neckline == "collar" and "scarf" not in o.accessories:
-            a, b = st.span(fig.y_nb, .8 * k)
-            p.shape(box(a, fig.y_nb - 3.4 * k, b, fig.y_nb + 2.4 * k, 2.4), mix(collar, (255, 250, 234), .25), IN, (-2, 0), 0)
-        if "bow_tie" in o.accessories and st.sees(0):
-            x, y = st.at(0, fig.y_nb + 3 * k, 2)
-            h = 6.6 * k * max(.62, st.view.c)
-            for s in (-1, 1):
-                p.shape(path([(x, y), (x + s * h * .55, y - 3.6 * k), (x + s * h, y - 3.4 * k), (x + s * h * 1.02, y + 3.4 * k), (x + s * h * .55, y + 3.4 * k)], True), w.accent, IN, (-1.4, 0), 0)
-            p.shape(oval(x, y, 1.9 * k, 2.3 * k), w.accent, IN * .9, 0, 0)
-        if "scarf" in o.accessories:
-            y = fig.y_nb - .5 * k
-            a, b = st.span(y, 3.4 * k)
+        if w.o.neckline == "collar" and not w.muffled:
             if st.front:
-                x, yy = st.at(-16, y + 4 * k, 3)
-                tail = [(x - 3.4 * k, yy), (x - 6.4 * k, yy + 24 * k), (x + 1.2 * k, yy + 26 * k), (x + 3.6 * k, yy)]
-                p.shape(path(tail) + " Z", w.accent, OUT * .8, (-2.2, 0), 0, lambda: [p.line(f"M {x - 9 * k},{yy + d * k} h {16 * k}", 1.8 * k, mix(w.accent, (255, 250, 234), .55)) for d in (17, 20.5)])
-            p.shape(path([(a - .6 * k, y - 2.8 * k), (lerp(a, b, .5), y - 1.0 * k), (b + .6 * k, y - 2.8 * k), (b + 1.6 * k, y + 2 * k), (lerp(a, b, .5), y + 7.0 * k), (a - 1.6 * k, y + 2 * k)], True), w.accent, OUT * .9, (-3, 0), LIT,
-                    lambda: p.line(f"M {lerp(a, b, .2)},{y + 1.6 * k} Q {lerp(a, b, .5)},{y + 4.6 * k} {lerp(a, b, .84)},{y + 1.2 * k}", FINE, mix(w.accent, (42, 20, 40), .4)))
-        if "necklace" in o.accessories and st.front:
-            pts = [st.at(a, fig.y_nb + d * k, 1.6) for a, d in ((-44, 2), (-22, 6), (0, 8), (22, 6), (44, 2))]
-            p.puffs([(x, y, 1.5 * k) for x, y in pts], w.accent, 1.2, 0)
+                _collar(st, p, tone)
+            else:
+                a, b = st.span(fig.y_nb, .8 * k)
+                p.shape(box(a, fig.y_nb - 3.4 * k, b, fig.y_nb + 2.4 * k, 2.4), tone, IN, (-2, 0), 0)
+        for a in w.worn:
+            if a.neck:
+                a.neck(st, p, w)
     st.part("neckwear", "torso", 35.0, draw)
 
 
@@ -566,6 +627,7 @@ def draw(st: Stage) -> None:
     hanging(st, w, z)
     arms(st, w, z)
     neckwear(st, w)
+    st.clothes = w
 
 
-__all__ = ["BOTTOMS", "Clothes", "LENGTHS", "OUTERS", "SHOES", "TOPS", "draw", "rgb"]
+__all__ = ["Clothes", "LENGTHS", "draw"]

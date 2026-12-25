@@ -12,6 +12,7 @@ import math
 
 from ...authoring.toon_pen import oval, path
 from .head import Head
+from .library import add, get, part
 from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, vivid
 
 # The outer edge from the front of the face over the crown to the other side,
@@ -41,21 +42,28 @@ FRINGE = {
     "side": ((.04, .54), (.04, .40), (-.08, .30), (-.24, .24), (-.40, .20), (-.52, .34), (-.42, .68), (-.26, .72), (-.15, .62), (-.12, .50), (-.03, .56)),
     "back": ((.46, .62), (.485, .34), (.38, .33), (.0, .43), (-.38, .33), (-.485, .34), (-.46, .62), (-.37, .80), (-.12, .87), (.12, .87), (.37, .80)),
 }
-STYLES = {"short": SHORT, "side_part": SHORT, "buzz": SHORT, "curly": SHORT, "bun": SWEPT, "ponytail": SWEPT, "bob": BOB, "balding": FRINGE, "bald": None}
-#: Where the band of a hat goes round the head: its height at the back and at
-#: the forehead. A headscarf has its own edge.
-BANDS = {"peaked_cap": (.235, .205), "beret": (.275, .165)}
-BEARDS = ("none", "stubble", "mustache", "goatee", "full_beard")
-HATS = ("none", "peaked_cap", "beret", "headscarf")
+for _name, _facts in {
+    "bald": {}, "short": dict(cut=SHORT), "side_part": dict(cut=SHORT, wave=True), "buzz": dict(cut=SHORT, close=.955), "curly": dict(cut=SHORT, curls=True),
+    "bun": dict(cut=SWEPT, tail="bun"), "ponytail": dict(cut=SWEPT, tail="ponytail"), "bob": dict(cut=BOB, fringe=True, behind=True),
+    "balding": dict(cut=FRINGE, tufts=True),
+}.items():
+    add("hair", _name, **_facts)
+for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "goatee": dict(lip=True, chin=True), "full_beard": dict(lip=True, jaw=True)}.items():
+    add("beard", _name, **_facts)
+add("hat", "none")
 
 
 def _outline(st: Stage, h: Head, cut) -> list:
-    """The points of a cut in this view. A cut whose front and side do not
-    match has its own three-quarter outline."""
+    """The points of a cut in this view, with the record's ``volume`` (how far
+    the hair stands off the skull). A cut whose front and side do not match
+    has its own three-quarter outline."""
     if st.front and .1 < st.turn < .9 and "front_3q" in cut:
-        return [(x * h.wide, y) for x, y in cut["front_3q"]]
-    a, b, t = (cut["front"], cut["side"], h.t) if st.front else (cut["back"], cut["side"], h.t)
-    return [(lerp(p[0], q[0], t) * h.wide, lerp(p[1], q[1], t)) for p, q in zip(a, b)]
+        points = [(x * h.wide, y) for x, y in cut["front_3q"]]
+    else:
+        a, b, t = (cut["front"], cut["side"], h.t) if st.front else (cut["back"], cut["side"], h.t)
+        points = [(lerp(p[0], q[0], t) * h.wide, lerp(p[1], q[1], t)) for p, q in zip(a, b)]
+    full = 1 + .13 * (st.spec.hair.volume - .5)
+    return [(x * full, .45 + (y - .45) * full) if 0 < i < 6 else (x, y) for i, (x, y) in enumerate(points)]
 
 
 def _cap_path(h: Head, points) -> str:
@@ -66,9 +74,10 @@ def _cap_path(h: Head, points) -> str:
 def seat(st: Stage, h: Head, hat: str):
     """The two ends of the lower edge of a hat, in head heights, or None. They
     are on the outline of this head, so a hat fits each head in each view."""
-    if hat not in BANDS:
+    band = get("hat", hat).band
+    if band is None:
         return None
-    back, front = BANDS[hat]
+    back, front = band
     if st.turn < .1:
         # From the front the tilt goes to one side, and from the back to the other.
         mid, tilt = (back + front) / 2, (back - front) * .25 * (-1 if st.back else 1)
@@ -89,29 +98,27 @@ def _strands(p, h: Head, points, tone, n=4):
 
 def draw(st: Stage) -> None:
     h, spec = st.head, st.spec
-    style, facial, hat = spec.hair.style, spec.hair.facial, spec.outfit.hat
-    for value, known, what in ((style, STYLES, "haircut"), (facial, BEARDS, "beard"), (hat, HATS, "hat")):
-        if value not in known:
-            raise ValueError(f"{spec.name}: the toon look has no {what} {value!r}; it has {', '.join(known)}")
+    style, beard = get("hair", spec.hair.style, spec.name), get("beard", spec.hair.facial, spec.name)
+    hat = get("hat", spec.outfit.hat, spec.name)
     tone = vivid(spec.palette.hair, 1.15)
-    cut = STYLES[style]
-    if hat != "headscarf" and cut:
-        _haircut(st, h, style, cut, tone)
-    if style == "bun":
-        _bun(st, h, tone, hat)
-    if st.front and facial not in ("none", "stubble"):
-        _beard(st, h, facial, tone)
-    if any("glasses" in a for a in spec.outfit.accessories) and st.front:
-        st.part("glasses", "head", 55.6, lambda p: _glasses(p, st, h))
-    if hat != "none":
-        st.part("hat", "head", 57.0, lambda p: {"peaked_cap": _peaked_cap, "beret": _beret, "headscarf": _headscarf}[hat](p, st, h, vivid(spec.outfit.hat_color), vivid(spec.outfit.accent_color)))
+    if style.cut and not hat.hides_hair:
+        _haircut(st, h, style, tone)
+    if style.tail:
+        _TAILS[style.tail](st, h, tone, hat)
+    if st.front and beard.facts:
+        _beard(st, h, beard, tone)
+    if hat.draw:
+        st.part("hat", "head", 57.0, lambda p: hat.draw(p, st, h, vivid(spec.outfit.hat_color), vivid(spec.outfit.accent_color)))
 
 
-def _haircut(st, h, style, cut, tone):
-    points = _outline(st, h, cut)
-    if style == "buzz":
-        points = [(x * .955, .45 + (y - .45) * .955) for x, y in points[:7]] + points[7:]
-
+def _haircut(st, h, style, tone):
+    points = _outline(st, h, style.cut)
+    if style.close:
+        points = [(x * style.close, .45 + (y - .45) * style.close) for x, y in points[:7]] + points[7:]
+    if style.fringe:
+        # The record's ``length``: from the ear to under the jaw.
+        drop = .22 * (st.spec.hair.length - .5)
+        points = [(x, y + drop * max(0.0, (y - .5) / .4)) for x, y in points]
     band = seat(st, h, st.spec.outfit.hat)
 
     def under(x, y):
@@ -127,11 +134,11 @@ def _haircut(st, h, style, cut, tone):
         points = [(x, y) if under(x, y) else (max(x0 + .035, min(x1 - .035, x)), lerp(y0, y1, max(0.0, min(1.0, (x - x0) / (x1 - x0)))) - .05) for x, y in points[:7]] + points[7:]
 
     def cap(p):
-        if style == "balding" and st.turn < .1 and st.front:
+        if style.tufts and st.turn < .1 and st.front:
             for s in (-1, 1):
                 p.shape(path([h.at(s * x * h.wide, y) for x, y in ((.40, .30), (.47, .30), (.52, .44), (.49, .60), (.42, .62), (.415, .46))], True), tone, OUT * .85, 0, 0)
             return
-        if style == "curly":
+        if style.curls:
             rng = [(.0, 0), (.02, -.02), (-.02, .01), (.01, .02), (-.01, -.015)]
             ring = points[:7]
             dense = [((a[0] * (1 - t) + b[0] * t), (a[1] * (1 - t) + b[1] * t)) for a, b in zip(ring, ring[1:]) for t in (0, .5)] + [ring[-1]]
@@ -148,7 +155,7 @@ def _haircut(st, h, style, cut, tone):
             return
         def combed():
             _strands(p, h, points, tone)
-            if style == "bob" and st.front:
+            if style.fringe and st.front:
                 # The fringe is cut straight, in locks.
                 d = mix(tone, INK, .40)
                 for i in range(1, 6):
@@ -157,45 +164,78 @@ def _haircut(st, h, style, cut, tone):
                     q, w = h.at(x, y - .01), h.at(x * .92, y - (.17 if i % 2 else .10))
                     p.line(f"M {q[0]},{q[1]} L {w[0]},{w[1]}", FINE, d)
         p.shape(_cap_path(h, points), tone, OUT, (-h.hh * .10, 0), LIT, combed)
-        if style == "side_part" and st.front and st.turn < .9:
+        if style.wave and st.front and st.turn < .9:
             # A wave over the brow, from the part.
             a, b, c = h.on(24, .155, .03), h.on(-14, .07, .06), h.on(-58, .27, .05)
             p.shape(path([a, (lerp(a[0], b[0], .5), b[1] - h.hh * .05), b, c, h.on(-38, .285, .02), h.on(-4, .235, .02)], True), tone, IN, 0, LIT)
     st.part("hair", "head", 52.0, cap)
-    if style == "bob" and st.front:
+    if style.behind and st.front:
         # The far side of a bob is behind the face.
         back = [(x * 1.02, y) for x, y in _outline(st, h, {"front": BOB["back"], "side": BOB["side"], "back": BOB["back"]})]
         st.part("hair_back", "head", 28.0, lambda p: p.shape(_cap_path(h, back), mix(tone, INK, .35), OUT, 0, 0))
 
 
 def _bun(st, h, tone, hat):
+    worn = hat.draw is not None
     x, y = lerp(0, -.56, h.t), lerp(-.10, .20, h.t)
     if st.back:
-        x, y = lerp(0, -.56, h.t), .24 if hat == "none" else .42
-    if hat != "none" and st.front and st.turn < .1:
+        y = .42 if worn else .24
+    if worn and st.front and st.turn < .1:
         return
-    r = h.hh * (.17 if hat == "none" else .14)
-    a, b = h.at(x * h.wide, y + (.10 if hat != "none" else 0))
-    z = 60.0 if st.back else 49.0
-    st.part("hair_bun", "head", z, lambda p: (p.shape(oval(a, b, r, r * .94), tone, OUT, (-r * .35, 0), LIT),
-                                              p.line(f"M {a - r * .5},{b - r * .2} q {r * .5},{-r * .6} {r},{r * .1} M {a - r * .4},{b + r * .4} q {r * .5},{r * .2} {r * .8},{-r * .2}", FINE, mix(tone, INK, .4))))
+    r = h.hh * (.14 if worn else .17) * (1 + .3 * (st.spec.hair.volume - .5))
+    a, b = h.at(x * h.wide, y + (.10 if worn else 0))
+    st.part("hair_bun", "head", 60.0 if st.back else 49.0, lambda p: (
+        p.shape(oval(a, b, r, r * .94), tone, OUT, (-r * .35, 0), LIT),
+        p.line(f"M {a - r * .5},{b - r * .2} q {r * .5},{-r * .6} {r},{r * .1} M {a - r * .4},{b + r * .4} q {r * .5},{r * .2} {r * .8},{-r * .2}", FINE, mix(tone, INK, .4))))
+
+
+def _ponytail(st, h, tone, hat):
+    """Tied high at the back; ``length`` is how far it hangs."""
+    if st.front and st.turn < .1:
+        return
+    hh = h.hh
+    x, y = h.at(lerp(0, -.46, h.t) * h.wide, .30 if hat.draw is None else .40)
+    long, fat = hh * (.55 + .75 * st.spec.hair.length), hh * (.13 + .06 * st.spec.hair.volume)
+    out = -hh * .30 * h.t
+
+    def draw_(p):
+        p.shape(path([(x, y - fat * .5), (x + out * .8 - fat * .5, y - fat * .1), (x + out - fat * .9, y + long * .45), (x + out * .8, y + long), (x + out * .75 + fat * .9, y + long * .5), (x + fat * .5, y + fat * .8)], True),
+                tone, OUT, (-fat * .55, 0), LIT, lambda: p.line(f"M {x + out * .5},{y + fat * .2} Q {x + out},{y + long * .4} {x + out * .82},{y + long * .82}", FINE, mix(tone, INK, .4)))
+        p.shape(oval(x + out * .10, y + fat * .15, fat * .42, fat * .62), vivid(st.spec.outfit.accent_color), IN, 0, 0)
+    st.part("hair_tail", "head", 60.0 if st.back else 28.0, draw_)
+
+
+_TAILS = {"bun": _bun, "ponytail": _ponytail}
 
 
 def _beard(st, h, kind, tone):
-    hh = h.hh
+    hh, hair = h.hh, st.spec.hair
+    full, side = hair.beard_width, st.turn > .9
     tip = min(86 - st.view.yaw, 40)
 
     def draw_(p):
-        if kind == "full_beard":
+        if kind.jaw:
             pts = [h.on(-88, .50), h.on(-62, .66), h.on(-26, .725), h.on(0, .735), h.on(min(26, tip), .725)]
             if st.turn < .9:
                 pts += [h.on(62, .66), h.on(88, .50)]
-            low = [h.outline(.045)[i] for i in ((5, 6, 7, 8, 9) if st.turn < .9 else (5, 6, 7, 8))]
-            p.shape(path(pts) + " L " + path([(x, y + hh * .03) for x, y in low])[2:] + " Z", tone, OUT * .9, (-hh * .08, 0), LIT)
-        if kind == "goatee":
+            low = [h.outline(.045 * full)[i] for i in ((5, 6, 7, 8, 9) if st.turn < .9 else (5, 6, 7, 8))]
+            if side:
+                # In front of the chin from the side, and up to the ear.
+                pts = [h.at(-.10, .50), h.at(-.02, .60), h.at(.12, .70), h.at(.30, .715), h.at(.385 * h.wide, .73)]
+                low = [h.at(.44 * h.wide, .86), h.at(.36 * h.wide, 1.03), h.at(.12, 1.04), h.at(-.12, .86)]
+            # ``beard_length`` pulls the middle of it down.
+            low = [(x, y + hh * (.03 + .55 * hair.beard_length * (1 if 0 < i < len(low) - 1 else .25))) for i, (x, y) in enumerate(low)]
+            p.shape(path(pts) + " L " + path(low)[2:] + " Z", tone, OUT * .9, (-hh * .08, 0), LIT)
+        if kind.chin:
             # On the chin, which is in front of the face from the side.
             x, half = lerp(0, .335, h.t) * h.wide, lerp(.10, .075, h.t)
             p.shape(path([h.at(x + dx * half, y) for dx, y in ((-1, .885), (0, .868), (1, .885), (.62, 1.0), (.1, 1.085), (-.62, 1.0))], True), tone, IN, (-1.6, 0), LIT)
+        if not kind.lip:
+            return
+        if side:
+            # One half, from under the nose to the corner of the mouth.
+            p.shape(path([h.at(.375 * h.wide, .690), h.at(.405 * h.wide, .735), h.at(.30 * h.wide, .765), h.at(.17 * h.wide, .785), h.at(.24 * h.wide, .715)], True), tone, IN, 0, LIT)
+            return
         # A moustache of two halves that sweep out and down.
         m = h.on(0, .715, .02)
         for s in (-1, 1):
@@ -206,7 +246,16 @@ def _beard(st, h, kind, tone):
     st.part("facial_hair", "head", 54.6, draw_)
 
 
-def _glasses(p, st, h):
+def _glasses(st, w):
+    if st.front:
+        st.part("glasses", "head", 55.6, lambda p: _lenses(p, st, st.head))
+
+
+for _name in ("glasses", "round_glasses"):
+    add("accessory", _name, _glasses)
+
+
+def _lenses(p, st, h):
     from .head import _sockets
     ends = []
     for s, x, y, w, t in _sockets(h):
@@ -236,6 +285,7 @@ def _bow(a, b, sag) -> str:
     return f"M {a[0]},{a[1]} Q {(a[0] + b[0]) / 2},{(a[1] + b[1]) / 2 + sag} {b[0]},{b[1]}"
 
 
+@part("hat", "peaked_cap", band=(.235, .205))
 def _peaked_cap(p, st, h, tone, accent):
     """An officer's cap: a crown that is too large, a band and a peak."""
     hh, dark, q = h.hh, mix(tone, INK, .50), _on_seat(h, seat(st, h, "peaked_cap"))
@@ -258,6 +308,7 @@ def _peaked_cap(p, st, h, tone, accent):
     p.line(_bow((e[0] + 1, e[1]), (f[0] - 1, f[1]), sag), IN, accent)
 
 
+@part("hat", "beret", band=(.275, .165))
 def _beret(p, st, h, tone, accent):
     """Pulled over to one side, and larger than it needs to be."""
     hh, q, k = h.hh, _on_seat(h, seat(st, h, "beret")), -1 if st.back and st.turn < .1 else 1
@@ -271,6 +322,7 @@ def _beret(p, st, h, tone, accent):
     p.line(f"M {x},{y} q {-hh * .02},{-hh * .06} {hh * .03},{-hh * .09}", IN * 1.6)
 
 
+@part("hat", "headscarf", hides_hair=True)
 def _headscarf(p, st, h, tone, accent):
     """Tied behind, with the ends of the knot in the air."""
     hh = h.hh
@@ -295,4 +347,4 @@ def _headscarf(p, st, h, tone, accent):
         p.shape(oval(x, y, hh * .06), tone, IN, 0, 0)
 
 
-__all__ = ["BEARDS", "HATS", "STYLES", "draw"]
+__all__ = ["draw", "seat"]
