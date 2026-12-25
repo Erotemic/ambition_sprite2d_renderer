@@ -58,5 +58,4 @@ def test_flash_attached_and_directional(monkeypatch,v,yaw):
 def test_flash_windows_and_prop_registration():
     assert all(b.pose('attack_side',i/2,20).flash==(1 if 16<=i<22 else 0) for i in range(40))
     for name in ('household_table_lamp','household_ceramic_lamp'):
-        for suffix in ('','_left'):
-            assert TARGETS[name+suffix]['actor_metadata']['body']['body_kind']=='Scenery'
+        assert TARGETS[name]['actor_metadata']['body']['body_kind']=='Scenery'

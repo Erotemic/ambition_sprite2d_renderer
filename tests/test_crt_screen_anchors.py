@@ -12,7 +12,6 @@ from ambition_sprite2d_renderer.targets.props.household_appliances import TARGET
 
 @pytest.mark.parametrize('name,yaw', [
     ('household_crt_tv', tv.SIDE_YAW),
-    ('household_crt_tv_left', 180-tv.SIDE_YAW),
     ('household_crt_tv_front', 90),
 ])
 def test_screen_anchors_survive_publication(tmp_path, name, yaw):

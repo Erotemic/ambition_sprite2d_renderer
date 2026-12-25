@@ -235,8 +235,8 @@ def apple_tree(name):
 
     def draw(c,k):
         island(c,cx,top,half,name,variant)
-        # The canopy retains its room-space centre; keep permanent fruit
-        # above the separate GroundItem apples. The middle tree's original
+        # The canopy retains its room-space centre. It bears no fruit of its
+        # own: the apples are the room's `GroundItem`s. The middle tree's original
         # circular crown clipped against the frame's top; the new outline
         # meets it tangentially instead of extending outside the frame.
         cy=top-TRUNK-crown_ry*.55
@@ -244,7 +244,7 @@ def apple_tree(name):
         ry=crown_ry*1.03
         crown_tip=top+_PLACED_EXTREMA[variant][1]
         paint_apple_tree(c,False,(cx-rx,cx+rx,crown_tip,cy+ry,top-3),name,
-                         root_x=cx,fruit=((23,27),(43,18),(63,29),(78,36)),
+                         root_x=cx,fruit=(),
                          alternate_profile=variant==1,mirror=variant==2)
 
     return draw

@@ -333,6 +333,10 @@ def uniform_details(ctx, zmap):
     return out
 
 
+#: How much farther forward (cm) the far hand rests.
+FAR_HAND_CLEARANCE = 6.5
+
+
 def motion_library(spec):
     clips=build_library(build(spec))
     # Reduce the broad social gestures. He still speaks and uses his hands,
@@ -347,6 +351,16 @@ def motion_library(spec):
             rest=clip.keys[0][1].hands['right']
             hands['right']=replace(hand,at=tuple(.48*a+.52*b for a,b in zip(hand.at,rest.at)))
             keys.append((t,replace(p,hands=hands,lean=p.lean*.65)))
+        clips[name]=replace(clip,keys=keys)
+    # His trousers are baggy: at rest the far hand hangs clear in front of
+    # them, not half inside the cloth.
+    for name in ('idle','idle_side'):
+        clip=clips[name]
+        keys=[]
+        for t,p in clip.keys:
+            hands=dict(p.hands); hand=hands['left']; x,down,fwd=hand.at
+            hands['left']=replace(hand,at=(x,down*.985,fwd+FAR_HAND_CLEARANCE))
+            keys.append((t,replace(p,hands=hands)))
         clips[name]=replace(clip,keys=keys)
     return clips
 

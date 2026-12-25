@@ -7,7 +7,7 @@ swap in SMB1-like pickups / scenery without touching runtime code first.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import cos, pi, sin
+from math import atan2, cos, pi, sin
 from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
@@ -272,9 +272,11 @@ def _star_wand_frame(animation: str, frame_idx: int, nframes: int) -> Image.Imag
             poly([(s*.9,4.5),(s*3.35,3.9),(s*2.4,5.25),(s*1.55,5.2)],WAND_PINK)
             line([(s*1.3,4.55),(s*2.9,4.15)],pink_hi,.32)
         # A bevel follows the star itself; highlight planes are fixed to it.
-        star=_star_points(cx,cy,5.6,2.7)
+        # Its lead point carries the shaft's line on.
+        lean=atan2(-.85,.53)
+        star=_star_points(cx,cy,5.6,2.7,rotation=lean)
         px.polygon(star,fill=gold_dark,outline=OUTLINE,width=.55)
-        px.polygon(_star_points(cx,cy,4.8,2.35),fill=gold)
+        px.polygon(_star_points(cx,cy,4.8,2.35,rotation=lean),fill=gold)
         for i in range(5):
             tip=star[2*i]
             inner=star[(2*i-1)%10]

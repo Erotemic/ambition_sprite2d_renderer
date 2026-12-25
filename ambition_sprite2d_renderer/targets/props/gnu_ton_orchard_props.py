@@ -10,13 +10,12 @@ chasm (x 896..1568), the swinging field's track (its centre 2176, 256 each
 way, 224 wide), the middle bank (x 1504..1888).
 
 - `orchard_rising_tree`: an apple tree in a planter on the floor, in the
-  first field: a flared trunk, limbs into a full crown, a few apples
-  ripening on it. The apples that come off it are things of the world (the
+  first field: a flared trunk, limbs into a full crown. The
+  apples on it are things of the world (the
   `apple` held item, grown in its crown by the room's `GroundItem`s), and
   they fall UP in its field, to the vault's underside.
-- `orchard_hanging_tree`: over the first chasm, a tree that grows down
-  from a planter in the vault (up is down for it). Its apples drop the way
-  it grows, onto the ceiling a body walks.
+  The tree that grows down from the vault over the first chasm is this one
+  with `flip_y` (up is down for it).
 - `orchard_swing_rail`: the swinging field's track, a rail under the vault
   with its end stops, and the hooks a tree hung from once.
 - `orchard_crates`: on the middle bank, crates of picked apples, stencilled
@@ -295,19 +294,12 @@ def planter(c, x0, x1, y_open, depth):
 
 # Preserve the centers and half-extents used by the world generator.
 RISING_CROWN = ((FIRST[0] + FIRST[1]) / 2, FLOOR - 262, 98, 70)
-HANGING_CROWN = ((BRIDGE[0] + BRIDGE[1]) / 2, VAULT + 236, 118, 74)
 
 
 def rising_tree(c,k):
     cx,_,_,_=RISING_CROWN
-    paint_apple_tree(c,False,(359.5,573.75,360.5,535,FLOOR-14),'rising',root_x=cx)
+    paint_apple_tree(c,False,(359.5,573.75,360.5,535,FLOOR-14),'rising',root_x=cx,fruit=())
     planter(c,cx-56,cx+56,FLOOR-14,14)
-
-
-def hanging_tree(c,k):
-    cx,_,_,_=HANGING_CROWN
-    paint_apple_tree(c,True,(1107,1361.75,398.75,238,VAULT+12),'hanging',root_x=cx)
-    planter(c,cx-64,cx+64,VAULT+12,-12)
 
 
 def swing_rail(c,k):
@@ -377,7 +369,6 @@ def crates(c,k):
 
 PIECES: Dict[str, Piece] = {
     "orchard_rising_tree": Piece((FIRST[0], VAULT, FIRST[1], FLOOR), rising_tree),
-    "orchard_hanging_tree": Piece((BRIDGE[0] + 60, VAULT, BRIDGE[1] - 60, VAULT + 340), hanging_tree),
     "orchard_swing_rail": Piece((SWING_CENTRE - SWING_REACH - SWING_W / 2, VAULT, SWING_CENTRE + SWING_REACH + SWING_W / 2, VAULT + 28), swing_rail),
     "orchard_crates": Piece((MIDDLE_BANK[0] + 90, FLOOR - 80, MIDDLE_BANK[0] + 220, FLOOR), crates),
 }
