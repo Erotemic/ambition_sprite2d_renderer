@@ -56,7 +56,7 @@ def test_chest_joints_share_anatomical_landmarks(heavy):
         for i in range(71):
             p=gen.pose_at('attack_side',i/70)
             lay=gen._layout(spec,p,1.)
-            assert lay['far_arm'][2]==pytest.approx(add(lay['near_arm'][2],vec(7.5*lay['Sk'],lay['wa'])))
+            assert lay['far_arm'][2]==pytest.approx(add(lay['near_arm'][2],vec(11.*lay['Sk'],lay['wa'])))
 
 
 @pytest.mark.parametrize('target,cfg', [('smash','goblin.yaml'),('raider','goblin_intro_raider.yaml'),('brute','review/goblin_brute_hammer.yaml')])
@@ -302,7 +302,7 @@ def test_turn_weapon_hand_and_lateral_arms(monkeypatch,heavy):
         assert len(tracks)==len(calls)
         assert tracks['weapon'][0]==pytest.approx(lay['grip_at'])
         assert tracks[primary+'_hand'][0]==pytest.approx(lay[primary+'_arm'][2])
-        behind=15*p.grip*lay['Sk'] if heavy else 0.
+        behind=18.5*p.grip*lay['Sk'] if heavy else 0.
         assert lay['grip_at']==pytest.approx(add(lay[primary+'_arm'][2],vec(behind,lay['wa'])))
         assert [name for name,*_ in calls].index('weapon') < [name for name,*_ in calls].index(primary+'_hand')
         if 'pauldron' in painter.L['gear']:
@@ -329,4 +329,4 @@ def test_turn_weapon_hand_and_lateral_arms(monkeypatch,heavy):
                     assert dist(elbow,hand)==pytest.approx(spec.arm_lower*lay['Sk'])
                 if heavy:assert p.grip==0.
         if heavy and p.grip:
-            assert lay[support+'_arm'][2]==pytest.approx(add(lay[primary+'_arm'][2],vec(7.5*lay['Sk'],lay['wa'])))
+            assert lay[support+'_arm'][2]==pytest.approx(add(lay[primary+'_arm'][2],vec(11.*lay['Sk'],lay['wa'])))

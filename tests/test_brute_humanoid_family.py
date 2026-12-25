@@ -246,3 +246,17 @@ def test_relaxed_hand_curl_preserves_weapon_grip():
     a,_=art.hand_geometry(False,False)
     b,_=flat.hand_geometry(False,False)
     assert a.pose.curls!=b.pose.curls
+
+
+@pytest.mark.parametrize('opposite',[False,True])
+def test_near_hand_shows_its_back_and_far_hand_its_palm(monkeypatch,opposite):
+    from ambition_sprite2d_renderer.targets.characters import _brute_humanoid as family
+    seen=[]
+    real=family.HG.paint_hand
+    def record(geo,camera,*args,**kw):
+        seen.append((geo.spec.handedness,camera.palm_faces_us()))
+        return real(geo,camera,*args,**kw)
+    monkeypatch.setattr(family.HG,'paint_hand',record)
+    BruteArt(ONI_GREEN).pose_scene('side','idle',0.,opposite)
+    # The far arm draws first. The model's left hand is a right hand on screen.
+    assert seen==[('right',True),('left',False)]

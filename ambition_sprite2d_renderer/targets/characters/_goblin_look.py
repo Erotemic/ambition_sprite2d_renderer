@@ -402,7 +402,7 @@ SPEAR_HEAD = [(21.5, -1.7), (24.5, -3.1), (29.5, 0, True),
 SPEAR_BUTT = [(-27, -0.9), (-24, -1), (-24, 1), (-27, 0.9)]
 #: Where the haft ends. The two-hand weapons have room for both fists
 #: behind the grip point.
-HAFT_BUTT = {"maul": -19.0, "club": -19.0, "gavel": -10.5}
+HAFT_BUTT = {"maul": -28.0, "club": -28.0, "gavel": -10.5}
 SHOULDER_PAD = [(-7, -2), (-1, -6.5), (6, -4.5), (8.5, 1.5, True),
                 (4, 3.5), (-2.5, 3), (-6.5, 1)]
 
@@ -812,6 +812,44 @@ class Painter:
 
         return piece(self.key("hand", near), 10, S, paint)
 
+    def grip_hand(self, S, near: bool):
+        """A fist closed on a haft that runs along +x, thumb to the head side.
+
+        The near hand shows its back: the knuckles, then the first finger
+        bones as they go over the haft. The far hand shows the fingertips that
+        come round the haft, and its thumb."""
+        pal = self.pal
+        fill, sh = (pal["skin"], pal["skin_sh"]) if near else (pal["skin_far"], pal["skin_far_sh"])
+        lit = blend(fill, pal['skin_lt'], .5 if near else .2)
+        k = 1.0 + 0.45 * (self.L["limb"] - 1.0)
+
+        def paint(p: Part):
+            def finger(x, top, bottom, w=1.12):
+                outline = scaled([(x-w,top+.5),(x-w*.5,top-.35),(x+w*.5,top-.35),(x+w,top+.5),
+                                  (x+w,bottom-.7),(x+w*.5,bottom+.1),(x-w*.5,bottom+.1),(x-w,bottom-.7)],k)
+                p.shape(outline, fill, pal['ink'], OW*.62, shade=sh, d=(.35,.5))
+                p.line(scaled([(x-w*.35,top+.7),(x-w*.35,top+1.8)],k), lit, .5*k)
+            if near:
+                thumb = scaled([(2.6,-2.6),(4.4,-2.5),(5.5,-1.5),(5.2,-.4),(3.2,-.3)],k)
+                p.shape(thumb, fill, pal['ink'], OW*.8, shade=sh, d=(.4,.5))
+                for i in range(4):
+                    finger(-3.05+2.05*i, -.3, 3.3-.35*abs(i-1.6))
+                back = scaled([(-4.3,-2.2),(-3.1,-3.7),(.3,-4.1),(3.2,-3.4),(4.2,-1.6),(4.1,.5),
+                               (3.0,1.0),(2.05,.55),(1.0,1.05),(0,.6),(-1.05,1.05),(-2.05,.6),(-3.1,1.0),(-4.2,.4)],k)
+                p.shape(back, fill, pal['ink'], OW, shade=sh, d=(.8,.9))
+                p.inner(scaled([(-3.3,-2.2),(-.3,-3.3),(2.4,-2.7),(2.4,-1.3),(-3.1,-.9)],k), lit, clip=back)
+                for x in (-1.05, 1.0, 3.0):
+                    p.line(scaled([(x,.8),(x-.1,-.4)],k), sh, .5*k)
+            else:
+                palm = scaled([(-4.2,-1.4),(-3.2,-3.2),(.2,-3.7),(3.2,-3.1),(4.2,-1.2),(4.1,1.6),
+                               (2.6,3.1),(-2.6,3.1),(-4.1,1.6)],k)
+                p.shape(palm, fill, pal['ink'], OW, shade=sh, d=(.8,.9))
+                for i in range(4):
+                    finger(-3.05+2.05*i, -1.5+.25*abs(i-1.6), 2.9)
+                    p.inner(scaled([(-3.6+2.05*i,-1.3),(-2.6+2.05*i,-1.3),(-2.8+2.05*i,-.5),(-3.4+2.05*i,-.5)],k), pal['nail'])
+
+        return piece(self.key("grip_hand", near), 13, S, paint)
+
     def foot(self, S, near: bool):
         """A long clawed foot; its pivot is the ankle, its sole 3.6 below."""
         pal = self.pal
@@ -907,7 +945,7 @@ class Painter:
             kind = self.L["hammer"]
             n = {"maul": 21.0, "club": 19.0, "gavel": 19.0}[kind]
             butt = HAFT_BUTT[kind]
-            wrap = 6 if kind == "gavel" else 9
+            wrap = 6 if kind == "gavel" else 12
             p.shape([(butt, -1.5), (n, -1.7), (n, 1.7), (butt, 1.5)], pal["wood"], ink, OW * 0.8, shade=pal["wood_sh"], d=(0, 1.0), corner_n=1)
             for x in (butt + 1.5 + 2.0 * i for i in range(wrap)):
                 p.line([(x, -1.4), (x + 0.9, 1.4)], pal["leather"], 0.5)

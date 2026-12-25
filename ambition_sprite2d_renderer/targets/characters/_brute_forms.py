@@ -389,15 +389,20 @@ def paint_muscle_segment(art,c,name,a,b,ra,rb,color,light,far,kind,bulk):
         'calf': ((.76,-.13),(.93,.07),(1.04,.31),(.88,.53),(.67,.78),(.57,.94)),
     }
     contour=profiles[kind]
+    lower=kind in ('forearm','calf')
     # The last two points land on the same endpoint radius as the other
     # segment, including when the body has independently sized muscles.
-    left=[(-wide*x,L*y) for x,y in contour[:-1]]+[(-rb*.95,L*.94),(-rb*.83,L+rb*.38)]
-    right=[(wide*x*(.88 if kind in ('upper_arm','thigh') else .94),L*y) for x,y in contour[:-1]]+[(rb*.95,L*.94),(rb*.83,L+rb*.38)]
+    left=[(-wide*x,L*y) for x,y in contour[:-1]]+[(-rb*.95,L*.94),(-rb*.80,L+rb*(.38 if lower else .28))]
+    right=[(wide*x*(.88 if kind in ('upper_arm','thigh') else .94),L*y) for x,y in contour[:-1]]+[(rb*.95,L*.94),(rb*.80,L+rb*(.38 if lower else .28))]
     shade=art.spec.skin.far_shade if far else art.SHADE
     with c.part(name,at=a,degrees=direction_degrees(a,b)-90,
                 scale_y=math.dist(a,b)/L,key=('muscle',kind,ra,rb,bulk,color,light,far)):
         def patch(points,fill):
             c.poly(catmull_rom_path(points,steps=8),fill,None)
+        if lower:
+            # The upper segment covers this end. Its outer side shows as the
+            # elbow or the kneecap.
+            c.disk((0,0),ra*.96+2.,INK,None);c.disk((0,0),ra*.96,color,None)
         c.poly(catmull_rom_path(left+right[::-1],steps=8),color,None)
         # Soft inner muscle planes, tapering into the distal joint.
         patch([(-ra*.45,-.10*L),(-wide*.76,.12*L),(-wide*.73,.30*L),

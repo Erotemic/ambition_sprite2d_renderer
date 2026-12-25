@@ -68,8 +68,8 @@ class Skin:
         return HG.HandStyle(flesh=rgba(self.far if far else self.base),
             shade=rgba(self.far_shade if far else self.dark),
             highlight=rgba(self.far_light if far else self.light),
-            seam=rgba(self.far_seam if far else self.seam), ink=rgba(INK),
-            nail=rgba(self.nail), ink_width=1., palm_lines=False)
+            seam=rgba(INK), seam_width=1.5, ink=rgba(INK),
+            nail=rgba(self.nail), ink_width=2.1, palm_lines=False, light_strength=0.)
 
 
 RED = Skin('#b95848','#e18b69','#893c38','#98443c','#bb6a55','#c26651',
@@ -970,8 +970,8 @@ class BruteArt:
                 line([(-r+2,y-1),(r*.25,y-3)],WRAP_L,1.1)
 
 
-    def foot(self,c,name,ankle,view,far,lift,dead):
-        with c.part(name,ankle,key=(view,far),degrees=-c.pitch*(1-dead)-min(12,lift)):
+    def foot(self,c,name,ankle,view,far,lift,tip):
+        with c.part(name,ankle,key=(view,far),degrees=-c.pitch+tip-min(12,lift)):
             shape,poly,line,oval=scaled_local(c,ankle,self.spec.body.foot_width,1.)
             s=self.SKIN if not far else self.FAR
             if self.spec.outfit.barefoot:
@@ -1060,7 +1060,8 @@ class BruteArt:
 
     def limb_segment(self,c,name,a,b,ra,rb,color,light,far,kind,*,bulk):
         if self.spec.body.limb_form == 'smooth':
-            bone(c,name,a,b,ra,rb,color,light,INK,bulk=bulk)
+            bone(c,name,a,b,ra,rb,color,light,INK,bulk=bulk,
+                 cap=kind in ('forearm','calf'),overlap=.66 if kind in ('forearm','calf') else .28)
         else:
             forms.paint_muscle_segment(self,c,name,a,b,ra,rb,color,light,far,kind,bulk)
 
@@ -1182,7 +1183,9 @@ class BruteArt:
         elbow,wrist=(self.arm_joints(shoulder,goal,view,far,weapon)
                      if joint_pose is None else joint_pose[:2])
         fore_angle=direction_degrees(elbow,wrist)
-        mirrored=(identity=='left') != opposite
+        # From his right side we see the back of his right hand and the palm
+        # side of his left hand. The hand model is mirrored to get this.
+        mirrored=(identity=='left') == opposite
         geo,contact=self.hand_geometry(mirrored,weapon)
         # The club head exits the index/thumb end of a hammer grip. Keep
         # handed orientation stable within a view, including sampled variants.
@@ -1202,11 +1205,11 @@ class BruteArt:
                 elbow,wrist,palm_angle=joint_pose
             fore_angle=direction_degrees(elbow,wrist)
             # The camera's projected thumb is on the head side of the handle.
-            roll=12. if (mirrored==(head_side==1)) else 145.
+            roll=12. if (mirrored==(head_side==1)) else 168.
         else:
             palm_angle=fore_angle
             roll=150. if not far else 25.
-            if view=='front':roll=145. if identity=='right' else 35.
+            if view=='front':roll=145. if identity=='right' else 215.
         camera=HG.Camera(c.center,0,roll,scale=self.HAND_SCALE)
         # Fit the forearm and cuff to the projected heel of the same hand
         # model, rather than using an unrelated species-scaled wrist radius.
@@ -1252,7 +1255,8 @@ class BruteArt:
                 c.local.image.alpha_composite(drawing.image)
 
 
-    def leg(self,c,identity,hip,goal,view,far,lift,dead):
+    def leg(self,c,identity,hip,goal,view,far,lift,tip):
+        """``tip`` is the angle of the foot in the world (positive: heel up)."""
         label=identity+'_leg'
         knee,ankle=two_bone_ik_points(hip,goal,*self.LEGS,bend=(-1 if identity=='right' else 1) if view=='front' else 1,extension_margin=.15)
         b=self.spec.body
@@ -1265,10 +1269,10 @@ class BruteArt:
         if self.spec.outfit.bare_thighs:
             self.limb_segment(c,label+'_upper',hip,knee,23.*upper,16.*knee_bulk,thigh_color,thigh_light,far,'thigh',bulk=1.25)
         else:
-            bone(c,label+'_upper',hip,knee,23.*upper,16.*knee_bulk,thigh_color,thigh_light,INK,bulk=1.25)
+            bone(c,label+'_upper',hip,knee,23.*upper,16.*knee_bulk,thigh_color,thigh_light,INK,bulk=1.25,overlap=.28)
         if self.spec.outfit.wraps:
             self.wrapped(c,label+'_wrap',ankle,direction_degrees(knee,ankle)-90,15.*r,12.*r,25.*self.spec.body.leg_length)
-        self.foot(c,label+'_foot',ankle,view,far,lift,dead)
+        self.foot(c,label+'_foot',ankle,view,far,lift,tip)
 
 
     def rest_arm(self,view,j,shoulder_x,weapon):
@@ -1304,12 +1308,19 @@ class BruteArt:
         strike=track(t,[(0,0),(.105,1),(.20,1),(.42,.70),(1,0)]) if anim=='attack_side' else 0.
         hurt=math.sin(math.pi*t) if anim=='hit' else 0.
         notice=math.sin(math.pi*t*.8) if anim=='notice' else 0.
-        dead=1. if anim=='death_idle' else track(t,[(0,0),(.4,.3),(.9,1),(1,1)]) if anim=='death' else 0.
+        # He staggers, his knees give way, and then he falls on his front.
+        dying=anim in ('death','death_idle');fall_t=1. if anim=='death_idle' else t
+        kneel=track(fall_t,[(0,0),(.12,0),(.42,1),(1,1)]) if dying else 0.
+        dead=track(fall_t,[(0,0),(.44,0),(.68,1),(.76,.95),(.84,1),(1,1)]) if dying else 0.
         pitch=(9 if anim=='run' else 3 if gait else 0)-10*load+17*strike-16*hurt+83*dead
+        if dying:pitch+=track(fall_t,[(0,0),(.12,-15),(.42,10),(.68,0),(1,0)])
         if anim=='attack_side':pitch=track(t,[(0,-10),(.105,17),(.20,20),(.42,23),(1,0)])
         if view=='side':pitch+=self.spec.body.stoop*(1.-dead)
         else:pitch=0.
-        bob=(1.7*self.spec.motion.bob*math.cos(2*cyc) if gait else 1.0*math.sin(cyc))+7*load+6*strike+25*dead
+        # The body is lowest just after a foot lands.
+        bob=(1.7*self.spec.motion.bob*math.cos(2*cyc-1.25) if gait else 1.0*math.sin(cyc))+7*load+6*strike
+        LL=self.spec.body.leg_length
+        bob+=40*LL*kneel+(96*LL-66*LL+9)*dead
         if anim=='attack_side':bob=track(t,[(0,7),(.105,6),(.20,6),(1,0)])
         unarmed_strike = self.spec.unarmed_strike
         if unarmed_strike == 'low_punch':
@@ -1344,9 +1355,11 @@ class BruteArt:
             x,y=feet[j]; lift=0.
             if gait:
                 dx,lift=gait.foot_offset(t,j*.5);x+=dx;y-=lift
-            if dead:x+=22*dead*(1 if j else -1);y-=8*dead
-            else:x,y=rot((x,y-bob),-pitch)
-            self.leg(c,ids[j],hips[j],(x,y),view,j==0 and view!='front',lift,dead)
+            # The shins lie back along the floor as he kneels and falls.
+            x-=(50 if j else 34)*LL*kneel+(38 if j else 48)*LL*dead
+            y-=5*kneel
+            x,y=rot((x,y-bob),-pitch)
+            self.leg(c,ids[j],hips[j],(x,y),view,j==0 and view!='front',lift,64*kneel+18*dead)
         def draw_arm(j):
             identity=ids[j];action_arm=identity==self.spec.weapon_hand;weapon=action_arm and self.spec.equipment!='none';sx,sy=shoulders[j]
             gx,gy,a=self.rest_arm(view,j,sx/width,weapon)
@@ -1360,7 +1373,8 @@ class BruteArt:
                 self.arm(c,identity,(sx,sy),rest_goal,view,j==0,opposite,True,a,joint_pose=pose)
                 return
             if view=='side':
-                if gait and not weapon:gx+=18*self.spec.motion.swing*math.sin(cyc+j*math.pi)
+                # Each arm swings against the leg on its side.
+                if gait and not weapon:gx-=18*self.spec.motion.swing*math.cos(cyc+j*math.pi)
                 if (not action_arm and self.spec.equipment!='none'
                         and self.spec.carry!='trailing' and anim in ('windup','attack_side')):
                     # The free arm counterbalances the club while remaining
@@ -1409,7 +1423,7 @@ class BruteArt:
             arm_reach=sum(self.ARMS)/80.
             gy=sy+(gy-base_sy)*arm_reach
             gx=sx+(gx-sx)*arm_reach
-            gx-=9*hurt;gy+=12*dead
+            gx-=9*hurt
             if anim=='talk' and not weapon:
                 gx+=12*math.sin(cyc);gy-=14*max(0,math.sin(cyc))
             if anim=='windup':a=rest_angle+(-149-rest_angle)*load
@@ -1418,7 +1432,15 @@ class BruteArt:
                 a=track(t,[(0,-149),(.055,-82),(.105,a0),(.20,a1),(.42,a2),(1,rest_angle)])
                 if weapon:
                     gy-=self.spec.motion.strike_lift*strike
-            if dead:a+=65*dead
+            if dying:
+                # The arms go loose. One hand lands past the head, and the
+                # other lands beside the chest. A held club lies on the floor.
+                gx+=track(fall_t,[(0,0),(.12,20),(.42,8),(1,0)])
+                gy+=track(fall_t,[(0,0),(.12,-22),(.42,4),(1,0)])
+                sx_w,_=rot((sx,sy),pitch)
+                land=rot((sx_w+(.66 if j else -.30)*sum(self.ARMS),96*LL-2-bob),-pitch)
+                gx+=(land[0]-gx)*dead;gy+=(land[1]-gy)*dead
+                a+=((4.-pitch-a+180.)%360.-180.)*dead
             self.arm(c,identity,(sx,sy),(gx,gy),view,j==0 and view!='front',opposite,weapon,a)
         draw_leg(0);draw_leg(1)
         if view!='front':draw_arm(0)
@@ -1431,9 +1453,9 @@ class BruteArt:
         if view=='front' and foreground!=0:draw_arm(0)
         if foreground!=1:draw_arm(1)
         expression='closed' if hurt>.5 or dead>.5 or (anim=='idle' and .7<t<.87) else 'angry' if load>.3 or strike>.3 else 'talk' if anim=='talk' and math.sin(cyc*2)>0 else 'neutral'
-        self.head(c,((5 if view=='side' else 2 if view=='quarter' else 0)*width + body.head_forward*(1. if view=='side' else .7 if view=='quarter' else 0.),-107*body.torso_height+body.head_drop),view,-5*notice+6*strike-10*hurt,expression,opposite)
+        self.head(c,((5 if view=='side' else 2 if view=='quarter' else 0)*width + body.head_forward*(1. if view=='side' else .7 if view=='quarter' else 0.),-107*body.torso_height+body.head_drop),view,-5*notice+6*strike-10*hurt+track(fall_t,[(0,0),(.12,-12),(.42,16),(.68,-24),(1,-18)])*dying,expression,opposite)
         if foreground is not None:draw_arm(foreground)
-        return c,dead
+        return c,1. if dying else 0.
 
     def paint(self,view,anim,t,opposite=False):
         c,dead=self.pose_scene(view,anim,t,opposite)
@@ -1467,5 +1489,6 @@ class BruteArt:
             pose_bodies='authored',sits_on_ground=True,parts=True,frame_transform_out=transform,
             track_parents=self.parents,tween_rows=self.TWEENS)
         parts=publish_rig_flipbook(self.TARGET_NAME,self.ROWS,self.render_frame,out,transform,out_dir,
-            tween_rows=self.TWEENS,track_parents=self.parents,require_parts=True)
+            tween_rows=self.TWEENS,track_parents=self.parents,require_parts=True,
+            gait_cycle_px={r+m:g.stride/g.stance for r,g in (('walk',self.WALK),('run',self.RUN)) for m in ('','~mirrored')})
         return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())

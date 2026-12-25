@@ -54,7 +54,7 @@ def test_defense_contact_contract(name, enemy, heavy, spear):
                 assert p.nleg[0] == p.fleg[0] == 'a'
             if heavy:
                 assert p.grip == 1.
-                assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2], vec(7.5*k, lay['wa'])))
+                assert lay['far_arm'][2] == pytest.approx(add(lay['near_arm'][2], vec(11.*k, lay['wa'])))
 
 
 def test_defense_part_recording():
