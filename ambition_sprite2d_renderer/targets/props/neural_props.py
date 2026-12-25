@@ -290,17 +290,16 @@ def gate_shape(c,x0,x1,top,kind):
     c.put(c.mask(lambda p:p.line([(x0+w*.76,cy),(x1+30,cy)],1.8)),TRACE)
     # A smaller recognizable gate diagram on the face.
     if kind=='and':
-        sym=[(x0+30,cy-14),(x0+52,cy-14),(x0+65,cy-10),(x0+72,cy),(x0+65,cy+10),(x0+52,cy+14),(x0+30,cy+14),(x0+30,cy-14)]
+        bow=[(x0+52+16*math.cos(a),cy+14*math.sin(a)) for a in np.linspace(-math.pi/2,math.pi/2,17)]
+        sym=[(x0+30,cy+14),(x0+30,cy-14),*bow,(x0+30,cy+14)]
     else:
-        sym=[(x0+25,cy-14),(x0+47,cy-12),(x0+63,cy-7),(x0+77,cy),(x0+63,cy+7),(x0+47,cy+12),(x0+25,cy+14),(x0+33,cy),(x0+25,cy-14)]
+        t=np.linspace(0,1,13)
+        upper=[(x0+25+52*u,cy-14*(1-u**2.4)) for u in t]
+        hollow=[(x0+25+8*math.sin(math.pi*u),cy+14-28*u) for u in t]
+        sym=[*upper,*[(x,2*cy-y) for x,y in reversed(upper)],*hollow]
     c.put(c.mask(lambda p:p.line(sym,2)),NODE)
     c.put(c.mask(lambda p:[p.ellipse(x0+22,y,2.3) for y in (cy-9,cy+9)]),TRACE)
     glow_bulb(c,x1+30,cy,3,NODE,.6)
-
-
-def logic_gates(c, k):
-    for x0, x1, top, kind in GATES:
-        gate_shape(c, x0, x1, top, kind)
 
 
 def red_herring_board(c,k):
@@ -457,7 +456,8 @@ PIECES: Dict[str, Piece] = {
     "neural_memory_frames": Piece((620, 290, 1240, 500), memory_frames),
     "neural_dendrite_tree": Piece((1260, 590, 1800, 1024), dendrite_tree),
     # neural_weights
-    "neural_logic_gates": Piece((1040, 830, 1400, 990), logic_gates),
+    **{f"neural_{kind}_gate": Piece((x0 - 40, top - 8, x1 + 40, top + 60),
+                                    lambda c, k, gate=(x0, x1, top, kind): gate_shape(c, *gate)) for x0, x1, top, kind in GATES},
     "neural_red_herring_board": Piece((1540, 580, 1920, 840), red_herring_board),
     "neural_weights_racks": Piece((1950, 600, 2384, 1024), weights_racks),
     # neural_echo_chamber

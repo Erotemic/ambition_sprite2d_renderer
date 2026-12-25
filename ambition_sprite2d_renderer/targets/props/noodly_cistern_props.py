@@ -236,12 +236,10 @@ PIECES = {
     "noodly_pool_tiles": part((64, 80), pool_tiles(64)),
     "noodly_pesto_niche": Piece((140, 160, 308, 314), niche, px=2.5),
 }
-TARGETS = targets(PIECES, {"accent": CREAM})
-
-
 # The scene editor's study of this room shows the whole of the plumbing as
-# one picture. The game does not publish it.
+# one picture. No room places it.
 SCENE_PIECES = {"noodly_cistern_plumbing": Piece.foreground((16, 96, 1584, 864), cistern)}
+TARGETS = targets({**PIECES, **SCENE_PIECES}, {"accent": CREAM})
 SCENE_ASSETS = {name: {'size': (int(piece.frame[2]-piece.frame[0]), int(piece.frame[3]-piece.frame[1]))}
                 for name, piece in SCENE_PIECES.items()}
 

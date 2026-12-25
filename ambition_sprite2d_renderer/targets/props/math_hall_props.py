@@ -13,9 +13,8 @@ cradle in the middle (x 560..1040), and the ladder to town (x 1536..1568).
 - `math_hall_east`: the departures board over the east gallery, every
   destination a glyph and the infinity service cancelled in red; a porter's
   cart of trunks by the ladder (a hatbox strapped with a Moebius band).
-- `math_hall_lamps`: lamps under the vault: polyhedra (a cube, an
-  octahedron, an icosahedron) on chains, and banners of pi, sigma and
-  infinity between them.
+- `math_*_lamp`: lamps under the vault: a cube, an octahedron and an
+  icosahedron on chains. `math_*_banner`: banners of pi, sigma and infinity.
 
 Animations: ``idle``, 1 frame each. No drop shadows.
 """
@@ -142,71 +141,119 @@ def east(c, k):
     c.put(c.mask(lambda p: p.line(band, 2.4)), CLARET)
 
 
-def lamps(c, k):
-    def chain(x, y1):
-        c.put(c.mask(box(x - 0.8, VAULT, x + 0.8, y1)), IRON)
+# The lamps under the vault: three solids of the Greeks, in glass and brass.
+GOLDEN = (1 + 5 ** 0.5) / 2
+SOLIDS = {
+    # name: (corners, half height of the drawing, y of the middle)
+    "cube": ([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], 14, 150),
+    "octahedron": ([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], 24, 190),
+    "icosahedron": ([v for a in (-1, 1) for b in (-GOLDEN, GOLDEN) for v in ((0, a, b), (a, b, 0), (b, 0, a))], 13, 190),
+}
 
-    def lit(x, y, r):
-        c.light(c.mask(lambda p: p.ellipse(x, y, r * 3), blur=14), LAMP, 0.3)
 
-    def shape(pts, edges, colour=BRASS):
-        c.put(c.mask(lambda p: p.poly([pts[i] for i in hull(pts)])), mix(LAMP, (255, 255, 255), 0.2))
-        c.put(c.mask(lambda p: [p.line([pts[a], pts[b]], 1.6) for a, b in edges]), colour)
+def solid_faces(corners):
+    """The flat faces of a convex solid: (corner indices in order, normal)."""
+    points, faces = np.array(corners, float), {}
+    n = len(points)
+    for i in range(n):
+        for j in range(i + 1, n):
+            for m in range(j + 1, n):
+                normal = np.cross(points[j] - points[i], points[m] - points[i])
+                length = np.linalg.norm(normal)
+                if length < 1e-9:
+                    continue
+                normal = normal / length
+                off = points @ normal - points[i] @ normal
+                if off.max() > 1e-9:
+                    normal, off = -normal, -off
+                if off.max() > 1e-9:
+                    continue
+                face = tuple(np.flatnonzero(np.abs(off) < 1e-9))
+                centre = points[list(face)].mean(0)
+                u = points[face[0]] - centre
+                v = np.cross(normal, u)
+                order = sorted(face, key=lambda q: math.atan2((points[q] - centre) @ v, (points[q] - centre) @ u))
+                faces[face] = (order, normal)
+    return list(faces.values())
 
-    def hull(pts):
-        idx = sorted(range(len(pts)), key=lambda i: pts[i])
-        def turn(o, a, b):
-            return (pts[a][0] - pts[o][0]) * (pts[b][1] - pts[o][1]) - (pts[a][1] - pts[o][1]) * (pts[b][0] - pts[o][0])
-        lower, upper = [], []
-        for i in idx:
-            while len(lower) >= 2 and turn(lower[-2], lower[-1], i) <= 0:
-                lower.pop()
-            lower.append(i)
-        for i in reversed(idx):
-            while len(upper) >= 2 and turn(upper[-2], upper[-1], i) <= 0:
-                upper.pop()
-            upper.append(i)
-        return lower[:-1] + upper[:-1]
 
-    def project(verts, cx, cy, s, rot=0.5):
-        out = []
-        for x, y, z in verts:
-            x, z = x * math.cos(rot) - z * math.sin(rot), x * math.sin(rot) + z * math.cos(rot)
-            y, z = y * math.cos(0.4) - z * math.sin(0.4), y * math.sin(0.4) + z * math.cos(0.4)
-            out.append((cx + s * x, cy + s * y))
-        return out
+def lamp(name):
+    corners, size, drop = SOLIDS[name]
 
-    cube = [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
-    cube_e = [(a, b) for a in range(8) for b in range(a + 1, 8) if sum(u != v for u, v in zip(cube[a], cube[b])) == 1]
-    octa = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
-    octa_e = [(a, b) for a in range(6) for b in range(a + 1, 6) if a // 2 != b // 2]
-    ph = (1 + 5 ** 0.5) / 2
-    ico = [v for a in (-1, 1) for b in (-ph, ph) for v in ((0, a, b), (a, b, 0), (b, 0, a))]
-    ico_e = [(a, b) for a in range(12) for b in range(a + 1, 12) if abs(sum((u - v) ** 2 for u, v in zip(ico[a], ico[b])) - 4) < 1e-6]
-    for x, (verts, edges, s), drop in ((200, (cube, cube_e, 14), 150), (480, (octa, octa_e, 20), 190), (1120, (ico, ico_e, 12), 190), (1400, (cube, cube_e, 14), 150)):
-        chain(x, drop - 20)
-        lit(x, drop, 18)
-        shape(project(verts, x, drop, s), edges)
-    # Banners between the lamps: pi, sigma, infinity on claret.
-    for bx, glyph in ((340, "pi"), (1260, "sigma"), (800, "inf")):
-        top = VAULT + 4
-        m = c.mask(lambda p: p.poly([(bx - 34, top), (bx + 34, top), (bx + 34, top + 150), (bx, top + 170), (bx - 34, top + 150)]))
-        c.put(m, CLARET if glyph != "inf" else GREEN)
-        c.put(c.mask(box(bx - 34, top, bx + 34, top + 6)), BRASS)
-        gy = top + 80
+    def turn(v):
+        x, y, z = v
+        x, z = x * math.cos(0.5) - z * math.sin(0.5), x * math.sin(0.5) + z * math.cos(0.5)
+        return x, y * math.cos(0.4) - z * math.sin(0.4), y * math.sin(0.4) + z * math.cos(0.4)
+
+    def draw(c, _k):
+        at = [(size * turn(v)[0], drop + size * turn(v)[1]) for v in corners]
+        top, foot = min(y for _, y in at), max(y for _, y in at)
+        c.light(c.mask(lambda p: p.ellipse(0, drop, 46), blur=14), LAMP, 0.34)
+        # The rose on the vault, the chain's links, and the cap that holds the glass.
+        c.put(c.mask(lambda p: p.poly([(-9, VAULT), (9, VAULT), (5, VAULT + 6), (-5, VAULT + 6)])), IRON)
+        c.put(c.mask(box(-7, VAULT, 7, VAULT + 1.6)), BRASS)
+        links = np.arange(VAULT + 6, top - 5, 5.0)
+        c.put(c.mask(lambda p: [p.ring(0, y + 2.5, 2.3, 1.1) for y in links[::2]]), IRON)
+        c.put(c.mask(lambda p: [p.rect(-.8, y, .8, y + 5.4) for y in links[1::2]]), mix(IRON, BRASS, .45))
+        c.put(c.mask(lambda p: p.poly([(-3, top - 5), (3, top - 5), (7, top + 1), (-7, top + 1)])), BRASS)
+        faces = sorted(solid_faces(corners), key=lambda f: turn(f[1])[2])
+        hidden = [f for f in faces if turn(f[1])[2] <= 0]
+        shown = [f for f in faces if turn(f[1])[2] > 0]
+        # The glass is brightest where the face looks at the reader.
+        for order, normal in shown:
+            nx, ny, nz = turn(normal)
+            glow = max(0.0, min(1.0, .25 + .75 * nz - .12 * nx - .1 * ny))
+            c.put(c.mask(lambda p: p.poly([at[i] for i in order])), mix((226, 158, 84), (255, 246, 214), glow))
+        edges = lambda group: [[at[a], at[b]] for order, _ in group for a, b in zip(order, order[1:] + order[:1])]
+        c.put(c.mask(lambda p: [p.line(e, .7) for e in edges(hidden)]), (214, 150, 84), .5)
+        c.light(c.mask(lambda p: p.ellipse(0, drop, size * .5), blur=3), (255, 255, 240), .5)
+        c.put(c.mask(lambda p: [p.line(e, 2.2) for e in edges(shown)]), scale(BRASS, .62))
+        c.put(c.mask(lambda p: [p.line(e, 1.0) for e in edges(shown)]), mix(BRASS, CREAM, .3))
+        c.put(c.mask(lambda p: [p.ellipse(*at[i], 1.7) for i in sorted({i for order, _ in shown for i in order})]), GOLD)
+        c.put(c.mask(lambda p: (p.ellipse(0, foot + 2.5, 2.2), p.rect(-.7, foot + 3, .7, foot + 8))), BRASS)
+    return Piece((-64, VAULT, 64, drop + 56), draw)
+
+
+def banner(glyph):
+    """A guild banner on its own rod, hung from two hooks in the vault."""
+    top = VAULT + 9
+    cloth = GREEN if glyph == "infinity" else CLARET
+
+    def draw(c, _k):
+        c.put(c.mask(lambda p: [p.rect(x - 1, VAULT, x + 1, top) for x in (-28, 28)]), IRON)
+        c.put(c.mask(lambda p: [p.rect(x - 4, VAULT, x + 4, VAULT + 2) for x in (-28, 28)]), IRON)
+        shape = [(-34, top), (34, top), (34, top + 142), (0, top + 162), (-34, top + 142)]
+        m = c.mask(lambda p: p.poly(shape))
+        c.put(m, cloth)
+        # Soft folds, deeper to the foot, and the shade under the rod.
+        for x, w, shade in ((-24, 7, .74), (-6, 5, .84), (13, 7, .78), (29, 5, .7)):
+            c.put(m * c.mask(lambda p: p.poly([(x - 1, top), (x + 1, top), (x + w, top + 164), (x - w, top + 164)]), blur=1.5), scale(cloth, shade), .8)
+        c.put(m * c.mask(lambda p: p.poly([(-17, top), (-15, top), (-11, top + 164), (-20, top + 164)]), blur=1.5), mix(cloth, CREAM, .18), .8)
+        c.put(m * c.mask(box(-34, top, 34, top + 9)), scale(cloth, .6), .7)
+        hem = [(-31, top), (-31, top + 140), (0, top + 158), (31, top + 140), (31, top)]
+        c.put(m * c.mask(lambda p: p.line(hem, 1.6)), GOLD)
+        c.put(m * c.mask(lambda p: p.line([(-34, top + 141), (0, top + 161), (34, top + 141)], 3)), BRASS)
+        c.put(c.mask(lambda p: [p.rect(x - .7, y, x + .7, y + 7) for x, y in ((-33, top + 142), (-22, top + 149), (-11, top + 155), (0, top + 162), (11, top + 155), (22, top + 149), (33, top + 142))]), GOLD)
+        c.put(c.mask(box(-39, top - 2, 39, top + 3)), WOOD_DARK)
+        c.put(c.mask(box(-39, top - 2, 39, top - .4)), BRASS)
+        c.put(c.mask(lambda p: [p.ellipse(x, top + .5, 3.4) for x in (-40, 40)]), BRASS)
+        gy = top + 76
+        c.put(c.mask(lambda p: p.ring(0, gy, 28, 1.2)), GOLD, .75)
         if glyph == "pi":
-            c.put(c.mask(lambda p: (p.line([(bx - 20, gy - 16), (bx + 20, gy - 18)], 4), p.line([(bx - 8, gy - 16), (bx - 12, gy + 20)], 4),
-                                    p.line([(bx + 8, gy - 17), (bx + 10, gy + 16), (bx + 16, gy + 20)], 4))), GOLD)
+            c.put(c.mask(lambda p: (p.line([(-20, gy - 16), (20, gy - 18)], 4), p.line([(-8, gy - 16), (-12, gy + 20)], 4),
+                                    p.line([(8, gy - 17), (10, gy + 16), (16, gy + 20)], 4))), GOLD)
         elif glyph == "sigma":
-            c.put(c.mask(lambda p: p.line([(bx + 18, gy - 20), (bx - 16, gy - 20), (bx + 4, gy), (bx - 16, gy + 20), (bx + 18, gy + 20)], 4)), GOLD)
+            c.put(c.mask(lambda p: p.line([(16, gy - 18), (-14, gy - 18), (3, gy), (-14, gy + 18), (16, gy + 18)], 4)), GOLD)
         else:
-            infinity(c, bx, gy, 22, GOLD, width=3.5)
+            infinity(c, 0, gy, 20, GOLD, width=3.5)
+    return Piece((-46, VAULT, 46, top + 174), draw)
 
 
 PIECES: Dict[str, Piece] = {
     "math_hall_west": Piece((16, 300, 460, FLOOR), west),
     "math_hall_east": Piece((1150, 300, 1590, FLOOR), east),
-    "math_hall_lamps": Piece((0, VAULT, W, 240), lamps),
+    **{f"math_{name}_lamp": lamp(name) for name in SOLIDS},
+    **{f"math_{glyph}_banner": banner(glyph) for glyph in ("pi", "sigma", "infinity")},
 }
 
 TARGETS = targets(PIECES, PAL)

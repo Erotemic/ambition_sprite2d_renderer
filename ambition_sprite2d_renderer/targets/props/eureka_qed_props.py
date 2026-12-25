@@ -497,77 +497,130 @@ def van_de_graaff(c,x,g):
     stroke(c,[(x+30,g-166),(x+40,g-164),(x+45,g-172)],.7,(193,225,250))
 
 
-def studio(c,k):
+# The parts of the studio. Each is drawn at the place that it has in the room.
+
+def studio_wall(c,k):
+    """The studio's back wall: sound absorbers, conduits and the floor line."""
     x0,x1=PARTITION_STUDIO,PARTITION
-    rect(c,x0,CEILING,x1,FLOOR,(40,45,56))
-    rect(c,x0,CEILING,x1,CEILING+12,(67,75,87))
-    # Architectural wall bays and sound absorbers; quiet enough for gameplay.
+    c.paint(c.mask(box(x0,CEILING,x1,FLOOR)),c.ramp([(CEILING,(34,38,49)),(GRID[2],(43,49,60)),(FLOOR,(38,42,53))]))
+    rect(c,x0,CEILING,x1,CEILING+12,(67,75,87)); rect(c,x0,CEILING+10,x1,CEILING+12,DARK)
     for x in range(x0+18,x1-40,82):
         panel(c,x,55,x+64,150,(49,55,67),(65,72,83),r=3,edge=3)
         c.put(c.mask(lambda p:[p.rect(x+7+i*6,61,x+9+i*6,144) for i in range(9)]),(38,43,54))
+        c.put(c.mask(lambda p:[p.rect(x+9+i*6,61,x+9.8+i*6,144) for i in range(9)]),(61,68,80))
     for x in (620,1000,1380,1580):
         rect(c,x-2,CEILING,x+2,GRID[2],(71,80,93)); rect(c,x-1,CEILING,x,GRID[2],METAL_LT,.36)
-    # A high control booth window, with diffuse glass and equipment silhouettes.
+        c.put(c.mask(lambda p:[p.rect(x-4,y,x+4,y+4) for y in (166,252,322)]),(88,98,111))
+    # Joints of the wall boards under the grid, and the skirting.
+    c.put(c.mask(lambda p:[p.rect(x,GRID[2]+20,x+1.4,FLOOR-14) for x in range(x0+100,x1,125)]),(30,34,44))
+    rect(c,x0,FLOOR-14,x1,FLOOR-2,(31,35,45)); rect(c,x0,FLOOR-14,x1,FLOOR-12.6,(67,75,87))
+    rect(c,x0,FLOOR-2,x1,FLOOR,(30,33,40))
+
+
+def control_booth(c,k):
+    """The booth's window, with its engineers' screens behind the glass."""
     panel(c,1036,177,1512,287,(24,47,64),METAL,r=3,edge=5)
-    for x in (1048,1162,1276,1390):
-        rect(c,x,189,x+108,275,(49,78,95))
+    shows=((71,117,122),(96,104,140),(71,117,122),(136,110,78))
+    for n,x in enumerate((1048,1162,1276,1390)):
+        rect(c,x,189,x+108,275,(49,78,95)); rect(c,x,189,x+108,203,(38,62,79))
         rect(c,x+5,248,x+102,272,DARK)
-        for dx in (16,49,81):
-            rect(c,x+dx,222,x+dx+20,246,METAL); rect(c,x+dx+2,224,x+dx+18,239,(71,117,122))
+        c.put(c.mask(lambda p:[p.rect(x+12+i*9,254,x+16+i*9,256) for i in range(9)]),(118,150,150))
+        c.put(c.mask(lambda p:[p.rect(x+12+i*9,260,x+14+i*9,266) for i in range(9)]),METAL)
+        for i,dx in enumerate((16,49,81)):
+            rect(c,x+dx,222,x+dx+20,246,METAL); rect(c,x+dx+2,224,x+dx+18,239,shows[(n+i)%4])
+            c.put(c.mask(lambda p:p.line([(x+dx+4,235-(n+i)%3*2),(x+dx+9,229),(x+dx+13,233),(x+dx+16,227)],1)),PAPER,.6)
         poly(c,[(x+3,191),(x+14,191),(x+54,272),(x+43,272)],(125,158,174),.13)
+    # One engineer, at a console.
+    oval(c,1330,226,8,9.5,(28,34,45)); poly(c,[(1312,252),(1316,240),(1326,235),(1334,235),(1344,240),(1348,252)],(28,34,45))
+    c.put(c.mask(lambda p:p.line([(1321,224),(1322,217),(1330,214),(1338,217),(1339,224)],2)),METAL_LT)
     panel(c,1207,158,1341,175,DARK,METAL,r=2)
     label(c,"CONTROL BOOTH",1274,162,8,PAPER,120)
-    # Upper station identity balances the booth and leaves the catwalk clear.
+
+
+def studio_sign(c,k):
     panel(c,669,186,976,280,(52,61,73),METAL,r=5,edge=3)
     magnet(c,713,223,19)
     label(c,"QED",837,201,38,PAPER,162,width=1.2)
     label(c,"STUDIO A",837,250,12,GOLD,162)
-    # The existing lighting grid stays at its walkable height.
+    screws(c,[(679,196),(966,196),(679,270),(966,270)])
+
+
+def lighting_grid(c,k):
+    """The walkable truss, on its hangers."""
     g0,g1,gy=GRID
     for x in (g0+36,g0+418,g1-20):
         stroke(c,[(x,CEILING),(x,gy)],2.4,DARK)
         stroke(c,[(x,CEILING),(x,gy)],.9,METAL_LT)
+        rect(c,x-6,gy-7,x+6,gy,METAL); rect(c,x-6,CEILING,x+6,CEILING+5,METAL)
     truss(c,g0,g1,gy)
-    # ON AIR remains at its old hanging position.
+
+
+def on_air_sign(c,k):
     for x in (856,904): stroke(c,[(x,CEILING),(x,92)],1.4,METAL_LT)
     on_air(c,880,104,w=70,h=24)
-    # News backdrop and side column frames. Desk is at y=584 as before.
+
+
+def news_backdrop(c,k):
     s0,s1,sy0,sy1=680,1080,372,584
     panel(c,s0-5,sy0-5,s1+5,sy1+3,DARK,BRASS,r=4,edge=3)
     skyline(c,s0,sy0,s1,sy1)
     qed_sign(c,760,sy0+15,1000,sy0+67)
     rect(c,s0+7,sy0+78,s1-40,sy0+98,(34,45,72),.86)
     label(c,"THE EVENING NEWS",880,sy0+81,12,PAPER,340,width=1)
+    # Its two feet: the flat stands on the floor behind the desk.
+    for x in (s0+18,s1-26):
+        rect(c,x,sy1+3,x+8,FLOOR,DARK); rect(c,x+1,sy1+3,x+3,FLOOR,METAL)
+        poly(c,[(x-10,FLOOR),(x-6,FLOOR-5),(x+14,FLOOR-5),(x+18,FLOOR)],DARK)
+
+
+def anchor_desk(c,k):
     a0,a1,ay=ANCHOR_DESK
     rect(c,a0-60,FLOOR-10,a1+60,FLOOR,BURGUNDY_DARK)
     rect(c,a0-60,FLOOR-10,a1+60,FLOOR-8,BRASS)
     poly(c,[(a0,ay),(a1,ay),(a1-10,FLOOR-10),(a0+10,FLOOR-10)],DARK)
     poly(c,[(a0+3,ay+5),(a1-3,ay+5),(a1-12,FLOOR-12),(a0+12,FLOOR-12)],WALNUT)
-    rect(c,a0-6,ay,a1+6,ay+7,DARK); rect(c,a0-5,ay+1,a1+5,ay+5,CHROME)
+    c.put(c.mask(lambda p:[p.line([(x,ay+8),(x+(a0+90-x)*.09,FLOOR-13)],.8) for x in (a0+9,a0+15,a1-15,a1-9)]),(70,44,30))
+    rect(c,a0-6,ay,a1+6,ay+7,DARK); rect(c,a0-5,ay+1,a1+5,ay+5,CHROME); rect(c,a0-5,ay+1,a1+5,ay+2.2,(232,238,242))
     panel(c,a0+23,ay+12,a1-23,FLOOR-15,BURGUNDY_DARK,BRASS,r=4,edge=2)
     magnet(c,840,ay+25,10); label(c,"QED-TV",900,ay+22,9,PAPER,76)
+    # The script, a pencil on it, a mug and the microphone.
     rect(c,a0+34,ay-3,a0+67,ay,PAPER); stroke(c,[(a0+42,ay-5),(a0+59,ay-7)],1.3,INK)
+    rect(c,a0+76,ay-11,a0+84,ay,DARK); rect(c,a0+77,ay-10,a0+83,ay-1,RED); stroke(c,[(a0+84,ay-9),(a0+88,ay-6),(a0+84,ay-3)],1.4,DARK)
     rect(c,a1-55,ay-2,a1-37,ay,DARK); stroke(c,[(a1-46,ay-2),(a1-46,ay-15),(a1-39,ay-21)],2.4,METAL_LT); oval(c,a1-38,ay-22,3.5,5,INK)
-    # Fixtures in front of the scenic backdrop, not occluded by it.
-    for lx in (720,820,1000,1380,1480):
-        fresnel(c,lx,gy+17)
-    camera(c,670,1); camera(c,1180,-1)
-    # Demonstration equipment and safety zone.
-    c.put(c.mask(lambda p:[p.rect(x,FLOOR-3,x+12,FLOOR-1) for x in range(1220,1580,20)]),MUSTARD)
-    van_de_graaff(c,GENERATOR,FLOOR)
+
+
+def floor_tape(c,k):
+    """Hazard tape: keep this far from the generator."""
+    c.put(c.mask(box(0,0,60,4)),DARK)
+    c.put(c.mask(lambda p:[p.poly([(x,4),(x+6,4),(x+10,0),(x+4,0)]) for x in range(-5,60,10)]),MUSTARD)
+
+
+def formula_board(c,k):
     panel(c,1478,372,1590,440,(42,65,58),OAK_LIGHT,r=2,edge=4)
     label(c,"1 HP = 746 W",1534,384,11,PAPER,96)
     label(c,"F = MA",1534,408,10,PAPER,90)
-    # The house band's corner: a program that prints itself, a rug under the kit.
+    stroke(c,[(1512,424),(1534,426),(1556,423)],1.1,GOLD)
+    rect(c,1486,433,1582,436,OAK_DARK); rect(c,1500,431.6,1508,433,PAPER)
+
+
+def quine_board(c,k):
+    """The house band's board: a program that prints itself."""
     bx0,by0,bx1,by1=QUINE_BOARD
     panel(c,bx0,by0,bx1,by1,(42,65,58),OAK_LIGHT,r=2,edge=4)
+    smears=c.rand("chalk dust")
+    c.put(c.mask(lambda p:[p.ellipse(smears.uniform(bx0+30,bx1-30),smears.uniform(by0+20,by1-20),26,5) for _ in range(9)],blur=5),PAPER,.05)
     label(c,"QUINE",(bx0+bx1)/2,by0+14,38,PAPER,220,width=1.0)
     for i,line in enumerate(SELF_PRINTING):
         chalk_code(c,line,bx0+13,by0+72+20*i,9.6,GOLD if i else PAPER)
     rect(c,bx0+10,by1-7,bx1-10,by1-4,OAK_DARK)
+    for x,colour in ((bx0+40,PAPER),(bx0+54,GOLD)): rect(c,x,by1-9,x+9,by1-7,colour)
+    rect(c,bx1-60,by1-12,bx1-38,by1-7,WALNUT); rect(c,bx1-60,by1-8.6,bx1-38,by1-7,METAL_LT)
+
+
+def band_rug(c,k):
     r0,r1=BAND_RUG
     rect(c,r0,FLOOR-5,r1,FLOOR,BURGUNDY_DARK); rect(c,r0,FLOOR-5,r1,FLOOR-3.5,BRASS)
-    rect(c,x0,FLOOR-2,x1,FLOOR,(30,33,40))
+    c.put(c.mask(lambda p:[p.poly([(x,FLOOR-1.8),(x+4,FLOOR-3.3),(x+8,FLOOR-1.8),(x+4,FLOOR-.4)]) for x in range(r0+8,r1-8,16)]),GOLD,.7)
 
 
 def monitor(c,x,y,w,h,show):
@@ -696,7 +749,22 @@ PARTITION_STUDIO = 600
 PIECES: Dict[str, Piece] = {
     "quad_qed_front": Piece((1600, 10, 2040, TERRACE), front),
     "qed_reception": Piece((16, CEILING, PARTITION_STUDIO, FLOOR), reception),
-    "qed_studio": Piece((PARTITION_STUDIO, CEILING, PARTITION, FLOOR), studio),
+    "qed_studio_wall": Piece((PARTITION_STUDIO, CEILING, PARTITION, FLOOR), studio_wall),
+    "qed_control_booth": Piece((1032, 154, 1516, 292), control_booth),
+    "qed_studio_sign": Piece((664, 182, 980, 284), studio_sign),
+    "qed_lighting_grid": Piece((600, CEILING, 1600, 364), lighting_grid),
+    "qed_on_air_sign": Piece((824, CEILING, 936, 140), on_air_sign),
+    "qed_news_backdrop": Piece((672, 364, 1088, FLOOR), news_backdrop),
+    "qed_anchor_desk": Piece((716, 552, 1024, FLOOR), anchor_desk),
+    "qed_studio_light": Piece((-24, GRID[2] + 8, 24, GRID[2] + 64), lambda c, k: fresnel(c, 0, GRID[2] + 17)),
+    # Two drawings, not one turned round: the station's name is on the side.
+    "qed_studio_camera_east": Piece((624, 480, 736, FLOOR), lambda c, k: camera(c, 670, 1)),
+    "qed_studio_camera_west": Piece((1114, 480, 1226, FLOOR), lambda c, k: camera(c, 1180, -1)),
+    "qed_van_de_graaff": Piece((1512, 444, 1600, FLOOR), lambda c, k: van_de_graaff(c, GENERATOR, FLOOR)),
+    "qed_floor_tape": Piece((0, 0, 60, 4), floor_tape, px=2.0),
+    "qed_formula_board": Piece((1474, 368, 1594, 444), formula_board),
+    "qed_quine_board": Piece((QUINE_BOARD[0] - 4, QUINE_BOARD[1] - 4, QUINE_BOARD[2] + 4, QUINE_BOARD[3] + 4), quine_board),
+    "qed_band_rug": Piece((BAND_RUG[0], FLOOR - 6, BAND_RUG[1], FLOOR), band_rug),
     "qed_production": Piece((PARTITION, CEILING, 2224, FLOOR), production),
 }
 
