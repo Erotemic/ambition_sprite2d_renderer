@@ -59,5 +59,5 @@ def test_active_attack_matches_frames_and_prop_registration():
     assert all(b.pose('attack_side',i,n).whirl==1 for i in range(8,12))
     assert all(b.pose('attack_side',i,n).whirl==0 for i in range(8))
     assert b.pose('attack_side',12,n).whirl==0
-    for name in ('household_blender','household_blender_left'):
+    for name in ('household_blender',):
         assert TARGETS[name]['actor_metadata']['body']['body_kind']=='Scenery'

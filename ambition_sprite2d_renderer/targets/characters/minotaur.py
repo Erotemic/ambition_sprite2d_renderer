@@ -61,27 +61,50 @@ def torso(c,s,p,view,angle):
             shape((-x+4,-67),((-x+15,-76),(x-10,-73),(x-5,-58)),((x-9,-43),(9,-40),(-4,-44)),
                   ((-x+8,-46),(-x+3,-55),(-x+4,-67)),fill=s.light,edge=None)
             line([(x-7,-58),(x-15,-42),(x-9,-36)],s.shade,2.)
-        shape((-18,-29),((-10,-34),(9,-34),(18,-29)),((26,-14),(17,5),(9,7)),
-              ((-5,12),(-21,7),(-23,-7)),((-25,-16),(-23,-23),(-18,-29)),fill=s.light,edge=None)
-        line([(-18,-20),(-3,-16),(14,-19)],s.shade,1.8)
-        line([(-14,-8),(-2,-4),(10,-7)],s.shade,1.6)
+        if view=='side':
+            # In profile the belly is his front: it follows the contour he leads with.
+            shape((4,-34),((12,-37),(20,-36),(x-3,-34)),((x+2,-24),(x+1,-12),(x-4,1)),
+                  ((x-12,6),(6,4),(3,-6)),((0,-16),(0,-27),(4,-34)),fill=s.light,edge=None)
+            line([(5,-23),(14,-20),(x-2,-22)],s.shade,1.8)
+            line([(6,-10),(14,-7),(x-3,-9)],s.shade,1.6)
+        else:
+            shape((-18,-29),((-10,-34),(9,-34),(18,-29)),((26,-14),(17,5),(9,7)),
+                  ((-5,12),(-21,7),(-23,-7)),((-25,-16),(-23,-23),(-18,-29)),fill=s.light,edge=None)
+            line([(-18,-20),(-3,-16),(14,-19)],s.shade,1.8)
+            line([(-14,-8),(-2,-4),(10,-7)],s.shade,1.6)
         # Neck ruff is grown from the shoulders, not a helmet border.
         poly([(-x,-66),(-x+6,-77),(-x+14,-85),(-7,-79),(8,-85),(22,-77),(x,-65),
               (x-8,-52),(x-14,-58),(13,-44),(7,-54),(-6,-40),(-13,-52),(-25,-45),(-27,-57)],s.mane,INK,1.6)
         line([(-x+9,-65),(-18,-59),(-9,-48)],s.mane_light,1.9)
         line([(10,-70),(15,-60),(12,-51)],s.mane_light,1.7)
-        # Leather harness and practical waist wrap.
+        # Leather harness.
         line([(-x+5,-64),(-8,-37),(19,-10)],LEATHER_D,9.)
         line([(-x+5,-64),(-8,-37),(19,-10)],LEATHER_L,5.)
         oval(-8,-37,4,4,GOLD,LEATHER_D,1.)
-        poly([(-x+7,-2),(x-7,-2),(x+1,23),(17,34),(2,31),(-15,34),(-x-3,24)],s.cloth,INK,1.9)
-        poly([(-x+7,0),(x-7,0),(x-4,10),(-x+4,10)],LEATHER,INK,1.8)
-        oval(1 if view!='side' else 12,5,7,5,GOLD,LEATHER_D,1.3)
-        oval(1 if view!='side' else 12,5,3.8,2.4,LEATHER,None)
-        line([(-x+2,23),(-14,28),(0,25),(18,29),(x-1,22)],s.cloth_light,2.2)
-        line([(-12,11),(-15,28)],s.cloth_light,1.5);line([(15,11),(18,28)],s.cloth_light,1.5)
+
+
+def kilt(c,s,p,view,angle):
+    """The waist wrap: over both thighs, under the belt. It hangs, so it
+    turns less than the body it is tied to."""
+    w=s.body_width; x=37*w if view!='side' else 27*w
+    with c.part('kilt',p,key=view,degrees=angle*.55):
+        shape,poly,line,oval=local(c,p)
+        back=-x-9 if view=='side' else -x-6
+        front=x+7 if view=='side' else x+6
+        poly([(-x+3,0),(x-3,0),(x+2,12),(front,34),(front-9,43),(front-21,38),(3,45),(-13,39),(back+10,44),(back,35),(-x-2,13)],s.cloth,INK,1.9)
+        # Pleats fall from the belt; a woven band runs along the hem.
+        for k in range(5):
+            u=k/4; top=-x+8+(2*x-16)*u; foot=back+9+(front-back-18)*u
+            line([(top,9),((top+foot)/2+1,22),(foot,34)],s.cloth_light if k%2 else INK,1.5 if k%2 else 1.1)
+        line([(back+3,33),(back+11,38),(-13,34),(3,39),(front-21,33),(front-10,37),(front-3,31)],s.cloth_light,2.2)
         if s.ornament>.5:
-            poly([(-5,17),(0,12),(5,17),(0,22)],GOLD,None)
+            poly([(-5,23),(0,17),(5,23),(0,29)],GOLD,None)
+    with c.part('belt',p,key=view,degrees=angle):
+        shape,poly,line,oval=local(c,p)
+        poly([(-x+5,-1),(x-5,-1),(x-2,10),(-x+2,10)],LEATHER,INK,1.8)
+        line([(-x+6,1),(x-6,1)],LEATHER_L,1.2)
+        oval(1 if view!='side' else 15,5,7,5,GOLD,LEATHER_D,1.3)
+        oval(1 if view!='side' else 15,5,3.8,2.4,LEATHER,None)
 
 
 def head(c,s,p,view,pitch,hurt=False):
@@ -233,7 +256,7 @@ def _render(s,anim,i,n,view='side'):
         hand(c,name+'_hand',tip,s.fur,s.light,math.degrees(math.atan2(tip[1]-mid[1],tip[0]-mid[0])),True,1.32)
     leg(False);arm(False)
     torso(c,s,hip,view,pitch)
-    leg(True);arm(True)
+    leg(True);kilt(c,s,hip,view,pitch);arm(True)
     hp=T(2,-91)
     head(c,s,hp,view,(pitch+22*load+34*rush-7*notice+8*hurt-5*dead) if view=='side' else 0.,hurt>.6 or dead>.5)
     return finish(c,ORIGIN[1]+1,dead)
@@ -244,7 +267,7 @@ def _render_frame(anim,i,n,style=BROWN):
         return turn_frame(i,n,lambda:_render(style,'idle',0,8),lambda:_render(style,'idle',0,8,'front'),lambda:_render(style,'idle',0,8,'quarter'),BODY_BOX)
     return _render(style,anim,i,n)
 
-PARENTS={'head':'torso','far_horn':'head','near_horn':'head','tail':'torso'}
+PARENTS={'head':'torso','far_horn':'head','near_horn':'head','tail':'torso','kilt':'torso','belt':'torso'}
 for side in ('near','far'):
     name=side+'_leg';PARENTS.update({name+'_upper':'torso',name+'_lower':name+'_upper',name+'_cannon':name+'_lower',name+'_hoof':name+'_cannon'})
     name=side+'_arm';PARENTS.update({name+'_upper':'torso',name+'_lower':name+'_upper',name+'_cuff':name+'_lower',name+'_hand':name+'_lower'})

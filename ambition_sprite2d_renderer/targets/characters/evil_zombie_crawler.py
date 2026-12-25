@@ -17,6 +17,8 @@ How he fights, as Hollow Knight's enemies do (notice, space, telegraph,
 attack):
 
 * ``notice``: he pushes his head and chest up on his arms and looks.
+* ``fight_idle``, ``fight_walk``: with a foe in reach, his chest up off the
+  floor on one arm and the other hand at them.
 * ``windup``: he rears back on his far arm, his near arm up and back, his jaw
   open. This is the tell, and it is long.
 * ``attack_side``: he throws himself forward along the floor, both arms out
@@ -244,6 +246,26 @@ REARED = _reared()
 
 
 @X.row
+def fight_idle(i: int, n: int):
+    # With a foe in reach he holds himself up off the floor on his far arm,
+    # sways, and opens and shuts his near hand at them.
+    _, s, c = loop(i, n)
+    return lying(0.62 + 0.05 * s, near=(27.0 + 3.0 * c, 15.0 + 3.0 * s, False), far=(9.0, 3.0, True), head=(0.0, 0.0, -66.0 + 4.0 * c),
+                 nh="open" if i % 4 < 2 else "flat", eyes="wide", mouth="open" if i % 4 < 2 else "big")
+
+
+@X.row
+def fight_walk(i: int, n: int):
+    # The crawl with his chest up: shorter, faster pulls, his eyes on you.
+    ph, s, c = loop(i, n)
+    pose = lying(0.42 + 0.08 * abs(s), slide=1.5 * c, near=_pull(ph, 17.0), far=_pull(ph + math.pi, 15.0), head=(0.0, 0.0, -72.0 + 3.0 * s),
+                 eyes="wide", mouth="big" if i in (1, 2, 5, 6) else "open")
+    pose["nh"] = "flat" if _pull(ph, 0.0)[2] else "open"
+    pose["fh"] = "flat" if _pull(ph + math.pi, 0.0)[2] else "open"
+    return pose
+
+
+@X.row
 def windup(i: int, n: int):
     # The tell: he rears back on his far arm and lifts his near arm high. It
     # shakes as he holds it.
@@ -292,7 +314,7 @@ def death_idle(i: int, n: int):
 
 
 X.rows = [("idle", 8, 170), ("walk", 10, 120), ("run", 10, 90), ("notice", 8, 90), ("windup", 6, 90), ("attack_side", 12, 80), ("hit", 5, 100),
-          ("death", 8, 130), ("death_idle", 8, 220)]
+          ("death", 8, 130), ("death_idle", 8, 220), ("fight_idle", 8, 110), ("fight_walk", 8, 95)]
 
 # ---- What his blows do -------------------------------------------------------
 

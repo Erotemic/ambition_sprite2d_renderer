@@ -172,10 +172,22 @@ def arm_segment(c, length, upper, far):
     tip = 16 if upper else 10
     col = BLACK if not far else INK
     edge = EDGE if not far else '#777777'
-    C(c, [(-r,3),(-r,-14),(r,-16),(r,4),
+    if upper:
+        # A round shoulder: the arm grows out of the mass, and its outline
+        # runs over the top of it.
+        top=[(-r,3),(-r-3,-9),(-r+3,-22),(-4,-25),(9,-27),(r+1,-17),(r,4)]
+    else:
+        top=[(-r,3),(-r,-10),(r,-11),(r,4)]
+    C(c, [*top,(r+2,length*.26),(tip+4,length*.64),(tip,length),
+          (tip,length+8),(-tip,length+8),(-tip,length),
+          (-tip-2,length*.65),(-r-1,length*.27),(-r,3)] if upper else
+         [(-r,3),(-r,-14),(r,-16),(r,4),
           (r+2,length*.26),(tip+4,length*.64),(tip,length),
           (tip,length+8),(-tip,length+8),(-tip,length),
           (-tip-2,length*.65),(-r-1,length*.27),(-r,3)],col)
+    if upper and not far:
+        c.line(bezier((-r,1),(-r-3,-19),(-r+7,-25),(0,-25)),edge,1.5)
+        c.line(bezier((0,-25),(r-6,-26),(r+3,-15),(r,1)),edge,1.5)
     # Open outline runs: the neighboring segment covers the ends.
     c.line(bezier((-r,0),(-r-1,length*.29),(-tip-2,length*.66),(-tip,length-1)),edge,1.5)
     c.line(bezier((r,0),(r+2,length*.26),(tip+4,length*.64),(tip,length-1)),edge,1.5)
@@ -298,27 +310,33 @@ def aperture(c, yaw, opening, pulse):
     if opening < .18:
         c.line([P(.14,.50),P(.48,.58),P(.86,.44)],'#9e9e9e',1.3)
         return
-    # Receding, skewed frames form a folded tunnel. Leave the mouth edge dark.
-    # All coordinates lie within the aperture; no external glow obscures its form.
-    center=(.58+.035*(pulse-1),.51)
+    # A passage of doorways, one inside the next, each lit by the one behind
+    # it. At its end a door stands open on the light. All of it is inside the
+    # opening; the edge of the mouth stays dark.
+    center=(.57+.02*(pulse-1),.55)
     def inner(u,v,k):return P(center[0]+(u-center[0])*k,center[1]+(v-center[1])*k)
-    base=[(.12,.12),(.91,.12),(.87,.86),(.15,.87)]
-    for j,k in enumerate((1.,.73,.49,.28,.13)):
-        pts=[inner(u,v,k) for u,v in base]
-        c.poly(pts,('#353535','#484848','#696969','#a8a8a8','#eeeeee')[j],None)
-        if j==4:break
-        nxt=[inner(u,v,(.73,.49,.28,.13)[j]) for u,v in base]
-        c.poly([pts[0],pts[1],nxt[1],nxt[0]],('#797979','#9e9e9e','#c3c3c3','#ededed')[j],None)
-        c.poly([pts[1],pts[2],nxt[2],nxt[1]],('#555555','#777777','#9f9f9f','#d5d5d5')[j],None)
-        c.line([pts[0],pts[1],pts[2]],'#eeeeee',1.0 if j else 1.7)
-        c.line([pts[2],nxt[2]],'#bbbbbb',1.1)
-    # A continuous path of offset stairs crosses the lower fold.
-    steps=[]
-    for j in range(7):
-        u=.12+.052*j; v=.83-.048*j
-        steps.extend([P(u,v),P(u+.052,v),P(u+.052,v-.048)])
-    c.line(steps,WHITE,1.7)
-    c.line([P(.78,.15),P(.68,.31),P(.73,.37),P(.60,.51)],'#d5d5d5',1.5)
+    base=[(.10,.10),(.92,.10),(.90,.92),(.13,.92)]
+    depths=(1.,.72,.51,.35)
+    walls=('#2b2b2b','#4c4c4c','#757575','#a6a6a6')
+    for j,k in enumerate(depths):
+        a4=[inner(u,v,k) for u,v in base]
+        b4=[inner(u,v,depths[j+1] if j+1<len(depths) else .25) for u,v in base]
+        tone=walls[j]
+        c.poly(a4,tone,None)
+        # Ceiling in shade, floor lit, and the jamb that catches the light.
+        c.poly([a4[0],a4[1],b4[1],b4[0]],('#1c1c1c','#383838','#5c5c5c','#888888')[j],None)
+        c.poly([a4[3],a4[2],b4[2],b4[3]],('#5e5e5e','#8c8c8c','#b8b8b8','#dedede')[j],None)
+        for u in (.3,.5,.7):
+            c.line([mix(a4[3],a4[2],u),mix(b4[3],b4[2],u)],tone,.8)
+        c.line([a4[3],a4[0],a4[1],a4[2]],('#8a8a8a','#b0b0b0','#d2d2d2','#f2f2f2')[j],(1.9,1.5,1.2,1.)[j])
+    lit=[inner(u,v,.25) for u,v in base]
+    c.poly(lit,WHITE,None)
+    if opening>.55:
+        # The door itself, swung in toward the viewer, with its handle.
+        hinge0,hinge1=lit[0],lit[3]
+        lip0,lip1=inner(-.02,.02,.42),inner(.02,1.02,.42)
+        c.poly([hinge0,lip0,lip1,hinge1],'#141414','#d8d8d8',1.)
+        c.disk(mix(mix(hinge0,lip0,.8),mix(hinge1,lip1,.8),.55),1.3,WHITE,None)
 
 
 def arm_geometry(p,yaw,side):
@@ -382,11 +400,12 @@ def view_frame(p,yaw):
     h_at=(neck_at[0]+direction*8*abs(yaw),neck_at[1]-33)
     tilt=-direction*p.lean*.33
     with c.part('neck',key=('neck',yaw),at=neck_at,degrees=tilt,parent='torso'):neck(c,yaw)
+    # The head hangs forward of the near shoulder, so nothing covers the door.
+    draw_arm(c,p,yaw,-far,False)
     with c.part('head',key=('head',yaw,gape),at=h_at,degrees=tilt,parent='torso'):head(c,yaw,gape)
     with c.part('eyes',key=('eyes',yaw,p.blink),at=h_at,degrees=tilt,parent='head'):face(c,yaw,p.blink)
     with c.part('aperture',key=('aperture',yaw,gape,p.pulse if gape>=.2 else 0),at=h_at,degrees=tilt,parent='head'):
         aperture(c,yaw,gape,p.pulse)
-    draw_arm(c,p,yaw,-far,False)
     if p.collapse:
         # Move all part pivots toward the attachment plane. Compress the
         # local Y axis; the root rotation is still supplied by the actor.

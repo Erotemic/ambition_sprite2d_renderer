@@ -19,6 +19,9 @@ the garden, drawn in the cel style of the dimension's cast
   ``visual`` it is): a painter's palette seen from its edge, with blobs of
   paint on its top. Its top surface is row ``PALETTE_TOP`` of the frame
   (`data/platform_looks.ron`).
+- ``art_easel_fruit``, ``art_easel_fruit_begun``, ``art_easel_block``,
+  ``art_fruit_stand``: a still-life class, its sitter, and one pupil from the
+  Life field.
 - ``art_easel``, ``art_giant_crayon``, ``art_paint_pots``: scenery (a
   `Prop`): an easel with a canvas on it that somebody has started, a crayon
   as tall as a door, a heap of pots of paint with paint run out of them.
@@ -195,17 +198,8 @@ def _draw_palette():
     return f.finish(width=1.4)
 
 
-def _draw_easel():
-    w, h = EASEL_FRAME
-    f = K.Frame(EASEL_FRAME)
-    foot = h - 6.0
-    # The three legs and the ledge the canvas stands on.
-    f.limb([(30.0, foot), (62.0, 14.0)], 5.0, K.WOOD)
-    f.limb([(98.0, foot), (66.0, 14.0)], 5.0, K.WOOD)
-    f.limb([(64.0, 14.0), (78.0, foot - 4.0)], 4.0, K.WOOD_DARK)
-    f.limb([(30.0, 112.0), (98.0, 112.0)], 4.0, K.WOOD)
-    # The canvas: a picture that somebody started, of the plaza's portal.
-    f.poly([(26.0, 24.0), (102.0, 24.0), (102.0, 110.0), (26.0, 110.0)], K.PAPER)
+def _picture_portal(f):
+    """A picture that somebody started, of the plaza's portal."""
     f.poly([(26.0, 74.0), (102.0, 74.0), (102.0, 110.0), (26.0, 110.0)], K.alpha((180, 220, 240, 255), 1.0), body=False)
     f.ellipse(64.0, 62.0, 18.0, 22.0, K.MAGENTA_LIGHT, body=False)
     f.ellipse(64.0, 62.0, 11.0, 14.0, K.CYAN_LIGHT, body=False)
@@ -214,6 +208,110 @@ def _draw_easel():
     # Unfinished: a corner of the canvas is still pencil.
     for k in range(4):
         f.ink([(80.0 + k * 5.0, 28.0), (100.0, 46.0 - k * 4.0)], 0.6, K.alpha(K.INK, 0.4))
+
+
+#: The fruit in the bowl: (x, y, radius, colour), from the bowl's middle.
+FRUIT = ((-15.0, -9.0, 8.5, (206, 58, 52, 255)), (14.0, -9.0, 8.5, (232, 142, 40, 255)), (0.0, -10.0, 9.0, (120, 168, 62, 255)),
+         (-7.0, -20.0, 7.5, (238, 196, 66, 255)))
+
+
+def _fruit_bowl(f, cx, cy, s, bowl):
+    """A bowl of fruit, its rim's middle at (cx, cy)."""
+    at = lambda x, y: (cx + x * s, cy + y * s)
+    # A bunch of grapes over the edge, behind the apples.
+    for x, y in ((17.0, -17.0), (22.0, -12.0), (24.0, -5.0), (18.0, -9.0), (12.0, -20.0)):
+        f.ellipse(*at(x, y), 4.2 * s, 4.2 * s, (112, 62, 142, 255), body=False)
+        f.ellipse(*at(x - 1.2, y - 1.4), 1.3 * s, 1.3 * s, (176, 130, 204, 255), body=False)
+    for x, y, r, col in FRUIT:
+        f.ellipse(*at(x, y), r * s, r * s, K.shade(col, 0.72), body=False)
+        f.ellipse(*at(x - 0.8, y - 0.9), r * 0.86 * s, r * 0.86 * s, col, body=False)
+        f.ellipse(*at(x - r * 0.35, y - r * 0.4), r * 0.26 * s, r * 0.2 * s, K.shade(col, 1.45), body=False)
+        f.ink([at(x, y - r * 0.8), at(x + 1.5, y - r - 3.0)], 1.1 * s, K.WOOD_DARK)
+    f.poly([at(-28, -2), at(28, -2), at(21, 12), at(9, 18), at(-9, 18), at(-21, 12)], bowl, body=False)
+    f.poly([at(6, -2), at(28, -2), at(21, 12), at(9, 18), at(2, 18)], K.shade(bowl, 0.78), body=False)
+    f.poly([at(-12, 18), at(12, 18), at(15, 23), at(-15, 23)], K.shade(bowl, 0.86), body=False)
+    f.limb([at(-28, -2), at(28, -2)], 3.0 * s, K.shade(bowl, 1.2), body=False)
+
+
+def _picture_ground(f, wall, cloth):
+    f.poly([(26.0, 24.0), (102.0, 24.0), (102.0, 110.0), (26.0, 110.0)], wall, body=False)
+    f.poly([(26.0, 86.0), (102.0, 82.0), (102.0, 110.0), (26.0, 110.0)], cloth, body=False)
+    # The weight of a hand in the paint.
+    for k in range(5):
+        f.ink([(30.0 + k * 14.0, 34.0 + (k % 3) * 9.0), (39.0 + k * 13.0, 31.0 + (k % 3) * 9.0)], 1.6, K.alpha(K.shade(wall, 1.12), 0.8))
+        f.ink([(30.0 + k * 14.0, 104.0 - (k % 2) * 6.0), (42.0 + k * 13.0, 102.0 - (k % 2) * 6.0)], 1.4, K.alpha(K.shade(cloth, 1.14), 0.8))
+
+
+def _picture_fruit(f):
+    """A still life: the bowl of fruit, as it is."""
+    _picture_ground(f, (112, 92, 84, 255), (196, 176, 146, 255))
+    _fruit_bowl(f, 64.0, 74.0, 1.05, (86, 122, 158, 255))
+
+
+def _picture_fruit_begun(f):
+    """The same bowl by a slower hand: its outline, and one apple done."""
+    x, y, s = 62.0, 72.0, 1.15
+    at = lambda u, v: (x + u * s, y + v * s)
+    for u, v, r, col in FRUIT:
+        ring = K.ellipse_points(*at(u, v), r * s, r * s, 24)
+        f.ink([*ring, ring[0]], 0.9, K.alpha(K.INK, 0.55))
+    u, v, r, col = FRUIT[0]
+    f.ellipse(*at(u, v), r * s, r * s, col, body=False)
+    f.ink([at(-28, -2), at(28, -2), at(21, 12), at(9, 18), at(-9, 18), at(-21, 12), at(-28, -2)], 1.0, K.alpha(K.INK, 0.6))
+    f.ink([(28.0, 98.0), (100.0, 95.0)], 0.8, K.alpha(K.INK, 0.4))
+
+
+def _picture_block(f):
+    """A still life: the block of the Life field, two cells by two."""
+    _picture_ground(f, (34, 40, 58, 255), (62, 70, 92, 255))
+    for k in range(1, 6):
+        f.ink([(26.0 + 12.7 * k, 24.0), (26.0 + 12.7 * k, 110.0)], 0.5, K.alpha((120, 140, 170, 255), 0.35))
+        f.ink([(26.0, 24.0 + 14.3 * k), (102.0, 24.0 + 14.3 * k)], 0.5, K.alpha((120, 140, 170, 255), 0.35))
+    for i in (0, 1):
+        for j in (0, 1):
+            x0, y0 = 43.0 + 22.0 * i, 45.0 + 22.0 * j
+            f.poly([(x0, y0), (x0 + 20.0, y0), (x0 + 20.0, y0 + 20.0), (x0, y0 + 20.0)], (121, 220, 255, 255), body=False)
+            f.poly([(x0 + 14.0, y0), (x0 + 20.0, y0), (x0 + 20.0, y0 + 20.0), (x0, y0 + 20.0), (x0, y0 + 15.0), (x0 + 14.0, y0 + 15.0)],
+                   (78, 160, 196, 255), body=False)
+            f.ink([(x0 + 3.0, y0 + 4.0), (x0 + 11.0, y0 + 3.0)], 1.6, (226, 250, 255, 255))
+            f.poly([(x0 + 6.0, y0 + 6.5), (x0 + 13.0, y0 + 6.5), (x0 + 13.0, y0 + 13.5), (x0 + 6.0, y0 + 13.5)], (30, 32, 64, 255), body=False)
+
+
+BOWL_FRAME = (96, 160)
+
+
+def _draw_fruit_stand():
+    """The sitter: a bowl of fruit on a stand under a cloth."""
+    w, h = BOWL_FRAME
+    f = K.Frame(BOWL_FRAME)
+    foot = h - 5.0
+    for x in (20.0, 76.0):
+        f.limb([(x, foot), (x + (6.0 if x < 48 else -6.0), 84.0)], 5.0, K.WOOD_DARK)
+    cloth = [(12.0, 72.0), (84.0, 72.0), (88.0, 116.0), (78.0, 108.0), (68.0, 122.0), (56.0, 110.0), (44.0, 126.0), (32.0, 110.0), (20.0, 120.0), (8.0, 108.0)]
+    f.poly(cloth, K.PAPER)
+    for x, y in ((24.0, 112.0), (44.0, 120.0), (62.0, 113.0), (76.0, 106.0)):
+        f.ink([(x, 76.0), (x + 1.5, y)], 1.6, K.PAPER_SHADE)
+    f.poly([(12.0, 72.0), (84.0, 72.0), (85.0, 78.0), (11.0, 78.0)], K.WHITE, body=False)
+    f.poly([(20.0, 46.0), (76.0, 46.0), (66.0, 66.0), (62.0, 71.0), (34.0, 71.0), (30.0, 66.0)], (86, 122, 158, 255))
+    for x, y, r, _col in FRUIT:
+        f.ellipse(48.0 + x, 48.0 + y, r, r, _col)
+    _fruit_bowl(f, 48.0, 48.0, 1.0, (86, 122, 158, 255))
+    return f.finish(width=1.6)
+
+
+def _draw_easel(picture=_picture_portal):
+    w, h = EASEL_FRAME
+    f = K.Frame(EASEL_FRAME)
+    foot = h - 6.0
+    # The three legs and the ledge the canvas stands on.
+    f.limb([(30.0, foot), (62.0, 14.0)], 5.0, K.WOOD)
+    f.limb([(98.0, foot), (66.0, 14.0)], 5.0, K.WOOD)
+    f.limb([(64.0, 14.0), (78.0, foot - 4.0)], 4.0, K.WOOD_DARK)
+    f.limb([(30.0, 112.0), (98.0, 112.0)], 4.0, K.WOOD)
+    # The canvas and the picture on it.
+    f.poly([(26.0, 24.0), (102.0, 24.0), (102.0, 110.0), (26.0, 110.0)], K.PAPER)
+    picture(f)
+    f.ink([(26.0, 24.0), (102.0, 24.0), (102.0, 110.0), (26.0, 110.0), (26.0, 24.0)], 1.4, K.PAPER_SHADE)
     # A brush on the ledge.
     f.limb([(70.0, 108.0), (96.0, 104.0)], 2.2, K.WOOD_DARK)
     f.ellipse(98.0, 104.0, 3.0, 2.0, K.MAGENTA)
@@ -376,6 +474,10 @@ for _colour in PRIMARIES:
 TARGETS["art_drain_grate"] = _publisher("art_drain_grate", "Drain Grate", STILL, GRATE_FRAME, lambda anim, i, n: _draw_grate(), {"foot": (96.0, 192.0)}, "Door", ["prop", "door", "grate", "art"], forward=(0.0, -1.0))
 TARGETS["art_palette_lift"] = _publisher("art_palette_lift", "Palette Lift", STILL, PALETTE_FRAME, lambda anim, i, n: _draw_palette(), {"top": (96.0, PALETTE_TOP)}, "Scenery", ["prop", "platform", "art"])
 TARGETS["art_easel"] = _publisher("art_easel", "Easel", STILL, EASEL_FRAME, lambda anim, i, n: _draw_easel(), {"foot": (64.0, 176.0)}, "Scenery", ["prop", "scenery", "art"])
+for _name, _title, _picture in (("fruit", "Easel: Still Life with Fruit", _picture_fruit), ("fruit_begun", "Easel: Fruit, Begun", _picture_fruit_begun),
+                                ("block", "Easel: Still Life", _picture_block)):
+    TARGETS[f"art_easel_{_name}"] = _publisher(f"art_easel_{_name}", _title, STILL, EASEL_FRAME, lambda anim, i, n, p=_picture: _draw_easel(p), {"foot": (64.0, 176.0)}, "Scenery", ["prop", "scenery", "art"])
+TARGETS["art_fruit_stand"] = _publisher("art_fruit_stand", "Bowl of Fruit", STILL, BOWL_FRAME, lambda anim, i, n: _draw_fruit_stand(), {"foot": (48.0, 160.0)}, "Scenery", ["prop", "scenery", "art"])
 TARGETS["art_giant_crayon"] = _publisher("art_giant_crayon", "Giant Crayon", STILL, CRAYON_FRAME, lambda anim, i, n: _draw_crayon(), {"foot": (32.0, 256.0)}, "Scenery", ["prop", "scenery", "art"])
 TARGETS["art_paint_pots"] = _publisher("art_paint_pots", "Paint Pots", STILL, POTS_FRAME, lambda anim, i, n: _draw_pots(), {"foot": (72.0, 96.0)}, "Scenery", ["prop", "scenery", "art"])
 TARGETS.update(targets({

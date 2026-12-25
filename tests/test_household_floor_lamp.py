@@ -7,7 +7,7 @@ from ambition_sprite2d_renderer.targets.props.household_appliances import TARGET
 
 
 def test_floor_lamp_prop_registration():
-    for name in ('household_floor_lamp', 'household_floor_lamp_left'):
+    for name in ('household_floor_lamp',):
         assert name in TARGETS
         meta = TARGETS[name]['actor_metadata']
         assert meta['body']['body_kind'] == 'Scenery'

@@ -183,9 +183,16 @@ def draw_goat(c, *, legs, sink: float, bob: float, dip: float, chew: float, tail
     def at(x: float, h: float) -> Point:
         return (x, g - h + by)
 
+    def udder() -> None:
+        """Between her hind legs: over the far one, behind the near one."""
+        um = c.mask(lambda p: (p.ellipse(*at(33.0, 26.6), 4.2, 3.6), p.ellipse(*at(31.6, 23.2), 0.9, 1.5), p.ellipse(*at(35.0, 23.4), 0.9, 1.5)))
+        _inked(c, um, UDDER, 0.5)
+
     # The legs first: the body covers their tops.
     hips = [(27.0, True), (24.0, False), (61.0, True), (64.0, False)]
     for (x, is_far), (swing, lift), hind in sorted(zip(hips, legs, (True, True, False, False)), key=lambda e: not e[0][1]):
+        if hind and not is_far and sink < 0.5:
+            udder()
         colour = _shade(COAT, far_tone) if is_far else COAT
         tuck = sink * (7.0 if hind else -7.0)
         foot = (x + 1.0 + swing + tuck, g - lift)
@@ -258,9 +265,6 @@ def draw_goat(c, *, legs, sink: float, bob: float, dip: float, chew: float, tail
     # The haunch's line and the shoulder's.
     c.put(c.mask(lambda p: p.line([at(30, 47), at(33.5, 42), at(34, 36), at(31.5, 31)], 0.45)), _shade(COAT, 0.72))
     c.put(c.mask(lambda p: p.line([at(57.5, 48), at(55.5, 43), at(55.5, 37), at(58, 32)], 0.45)), _shade(COAT, 0.72))
-    if sink < 0.5:
-        um = c.mask(lambda p: (p.ellipse(*at(33.5, 27.0), 3.4, 2.4), p.ellipse(*at(32.5, 25.2), 0.8, 1.2), p.ellipse(*at(35.0, 25.2), 0.8, 1.2)))
-        _inked(c, um, UDDER, 0.5)
 
     # The head.
     hm = c.mask(lambda p: p.poly([hp(q) for q in HEAD]))

@@ -22,6 +22,7 @@ import numpy as np
 from ._botanical_art import fern_clump_parts
 from ._severable_art import draw_layers, layer_anchors
 from ._district_props import Piece, targets
+from ._finish import curve, solid
 from ._town_kit import box, scale
 from .primeval_props import BONE, MOSS, PAL, TEMPLE_LIGHT, fern
 
@@ -109,38 +110,132 @@ def idol_head(c, k):
     fern(c, 120, g - 88, 27, "idol_fern")
 
 
+def _rib(root, belly, tip, n=26):
+    """The line of a rib: out from the spine, round the flank, in to its tip."""
+    (x0, y0), (x1, y1), (x2, y2) = root, belly, tip
+    return [((1 - t) ** 2 * x0 + 2 * t * (1 - t) * x1 + t * t * x2, (1 - t) ** 2 * y0 + 2 * t * (1 - t) * y1 + t * t * y2)
+            for t in np.linspace(0, 1, n)]
+
+
+def _bone(c, pts, r0, r1, colour, ink):
+    """A tapered, rounded bone along `pts`: ink, shade, body, lit edge."""
+    n = len(pts) - 1
+
+    def shaft(k, grow=0.0, dx=0.0, dy=0.0):
+        sides = [], []
+        for i, (x, y) in enumerate(pts):
+            (ax, ay), (bx, by) = pts[max(0, i - 1)], pts[min(n, i + 1)]
+            d = math.hypot(bx - ax, by - ay) or 1.0
+            r = (r0 + (r1 - r0) * i / n) * k + grow
+            nx, ny = -(by - ay) / d * r, (bx - ax) / d * r
+            sides[0].append((x + dx + nx, y + dy + ny))
+            sides[1].append((x + dx - nx, y + dy - ny))
+        return c.mask(lambda p: p.poly(sides[0] + sides[1][::-1]))
+
+    whole = shaft(1)
+    c.put(shaft(1, .9), ink)
+    c.put(whole, scale(colour, .70))
+    c.put(whole * shaft(.76, 0, r0 * .16, -r0 * .2), colour)
+    c.put(whole * shaft(.24, 0, r0 * .40, -r0 * .40), scale(colour, 1.13))
+
+
 def ribcage(c, k):
+    """Something very big that lay down here: its spine arched out of the
+    soil, the near ribs whole but one, the far ones in shade between them, a
+    long skull at rest on its jaw, and what has grown on it since."""
     g = 120
-    dark = scale(BONE, .60)
-    # Both sides of the skeleton share the same vertebral ridge.
-    spine = [(23, 115), (64, 88), (108, 78), (156, 73), (204, 80), (249, 91), (285, 99)]
-    for far in (True, False):
-        for i, (x, y) in enumerate(spine[1:-1]):
-            length = 86 + 32 * math.sin(i * math.pi / 4)
-            width = 27 - i * 1.8
-            points = [(x + (4 if far else 0) + width * (1 - math.cos(a)) - 8 * math.sin(a),
-                       y - length * .64 * math.sin(a) + (g - y - 7) * (a / math.pi)**2)
-                      for a in np.linspace(0, math.pi, 25)]
-            # A thicker root, rounded shaft, tapered end.
-            c.put(c.mask(lambda p: [p.line(points[j:j + 2], 7.5 - j * .18) for j in range(24)]), dark if far else scale(BONE, .85))
-            if not far:
-                c.put(c.mask(lambda p: p.line([(px - 1.1, py - .9) for px, py in points[:-2]], 1.8)), BONE)
-    c.put(c.mask(lambda p: p.line(spine, 8)), dark)
-    c.put(c.mask(lambda p: p.line(spine, 4.8)), BONE)
-    verts = [(x, y) for (x0, y0), (x1, y1) in zip(spine, spine[1:]) for x, y in [(x0 + t * (x1 - x0), y0 + t * (y1 - y0)) for t in np.linspace(.05, .9, 4)]]
-    c.put(c.mask(lambda p: [p.ellipse(x, y, 5.1, 4) for x, y in verts]), scale(BONE, .78))
-    c.put(c.mask(lambda p: [p.ellipse(x - .6, y - .8, 3.9, 2.7) for x, y in verts]), BONE)
-    # A worn reptilian skull and detached lower jaw, joined at the hinge.
-    skull = [(270, 87), (276, 73), (290, 68), (301, 70), (317, 82), (318, 91), (303, 95), (290, 91), (280, 101)]
-    c.put(c.mask(lambda p: p.poly(skull)), dark)
-    c.put(c.mask(lambda p: p.poly([(273, 86), (278, 75), (290, 70), (300, 73), (316, 83), (315, 89), (302, 92), (290, 88), (280, 98)])), BONE)
-    c.put(c.mask(lambda p: p.ellipse(285, 81, 5, 4)), (66, 58, 43))
-    c.put(c.mask(lambda p: p.poly([(295, 80), (305, 82), (303, 87), (294, 86)])), (89, 76, 57))
-    c.put(c.mask(lambda p: p.ellipse(312, 85, 2, 1.5)), (76, 65, 48))
-    c.put(c.mask(lambda p: p.poly([(278, 98), (288, 101), (314, 95), (316, 99), (291, 108), (280, 104)])), scale(BONE, .83))
-    c.put(c.mask(lambda p: [p.poly([(x, 91), (x + 3, 92), (x + 1.6, 96)]) for x in (296, 301, 306, 311)]), BONE)
+    ink = (58, 47, 38)
+    far_bone, near_bone = scale(BONE, .56), scale(BONE, .97)
+    spine = curve([(6, 116), (30, 98), (66, 70), (110, 48), (156, 42), (202, 50), (236, 66), (258, 78)], closed=False, n=10)
+    length = len(spine) - 1
+    at = lambda t: spine[int(round(t * length))]
+
+    # The far ribs, in the shade of the near ones.
+    for i, t in enumerate(np.linspace(.24, .84, 7)):
+        x, y = at(t)
+        _bone(c, _rib((x + 7, y), (x + 34 - 2 * i, y + 18), (x + 16, g + 4)), 2.8, 1.7, far_bone, scale(ink, .8))
+    # The pelvis at the tail end, half sunk, with its socket.
+    hip = curve([(28, 118), (32, 100), (44, 90), (60, 92), (68, 102), (62, 112), (66, 120), (40, 121)])
+    solid(c, c.mask(lambda p: p.poly(hip)), near_bone, ink=ink, ink_width=1.0)
+    c.put(c.mask(lambda p: p.ellipse(52, 106, 6, 7)), scale(BONE, .42))
+    c.put(c.mask(lambda p: p.ellipse(53, 108, 4.2, 4.6)), (52, 43, 35))
+
+    # The vertebrae: a spool each, its fin above, smaller towards the tail.
+    joints = [t for t in np.linspace(.03, .985, 23)]
+    for t in joints:
+        x, y = at(t)
+        u = at(min(1, t + .02)); v = at(max(0, t - .02))
+        a = math.atan2(u[1] - v[1], u[0] - v[0]); s = .55 + .6 * math.sin(math.pi * min(1, t * .95 + .06))
+        ca, sa = math.cos(a), math.sin(a)
+        w = lambda q: [(x + (px * ca - py * sa) * s, y + (px * sa + py * ca) * s) for px, py in q]
+        fin = w([(-3.4, -2), (-5.2, -13), (-3.0, -16), (.4, -14.5), (2.8, -2)])
+        solid(c, c.mask(lambda p: p.poly(fin)), scale(near_bone, .92), ink=ink, ink_width=.8)
+    for t in joints:
+        x, y = at(t)
+        u = at(min(1, t + .02)); v = at(max(0, t - .02))
+        a = math.atan2(u[1] - v[1], u[0] - v[0]); s = .55 + .6 * math.sin(math.pi * min(1, t * .95 + .06))
+        ca, sa = math.cos(a), math.sin(a)
+        w = lambda q: [(x + (px * ca - py * sa) * s, y + (px * sa + py * ca) * s) for px, py in q]
+        spool = curve(w([(-5, -4.6), (-2.4, -3), (2.4, -3), (5, -4.6), (5.4, 0), (5, 4.6), (2.4, 3.2), (-2.4, 3.2), (-5, 4.6), (-5.4, 0)]), n=4)
+        solid(c, c.mask(lambda p: p.poly(spool)), near_bone, ink=ink, ink_width=.8)
+
+    # The near ribs. The fourth broke long ago, and its end lies below it.
+    for i, t in enumerate(np.linspace(.27, .88, 7)):
+        x, y = at(t)
+        pts = _rib((x, y + 2), (x + 40 - 3 * i, y + 26), (x + 6 - i, g + 5))
+        if i == 3:
+            pts = pts[:13]
+        _bone(c, pts, 4.0, 2.3, near_bone, ink)
+        c.put(c.mask(lambda p: p.ellipse(x, y + 2, 4.3, 3.8)), ink)
+        c.put(c.mask(lambda p: p.ellipse(x, y + 2, 3.5, 3.0)), near_bone)
+        c.put(c.mask(lambda p: p.ellipse(x - .9, y + 1.2, 1.5, 1.1)), scale(near_bone, 1.13))
+        if i == 3:
+            ex, ey = pts[-1]
+            c.put(c.mask(lambda p: p.poly([(ex - 3.6, ey - 1.5), (ex + 3.2, ey - 2), (ex + 2.2, ey + 4), (ex + .4, ey + 1), (ex - 1.4, ey + 5)])), scale(BONE, .5))
+            _bone(c, [(150, 113), (163, 109), (177, 110), (188, 115)], 2.8, 1.8, near_bone, ink)
+        # Hairline cracks across the shafts.
+        for j in (8, 17):
+            if j < len(pts) - 1:
+                qx, qy = pts[j]
+                c.put(c.mask(lambda p: p.line([(qx - 2.6, qy - 1), (qx + .3, qy + .6), (qx + 2.2, qy - .4)], .7)), scale(BONE, .45))
+
+    # The skull: a long snout, a crest behind the eye, teeth over the jaw.
+    jaw = curve([(256, 100), (256, 100), (270, 104), (292, 108), (312, 107), (318, 110), (314, 116), (290, 118), (266, 114), (256, 108)])
+    solid(c, c.mask(lambda p: p.poly(jaw)), scale(near_bone, .9), ink=ink, ink_width=1.0)
+    c.put(c.mask(lambda p: [p.poly([(x, 107), (x + 3.4, 107.4), (x + 1.8, 101.5)]) for x in (279, 286, 293, 300, 307)]), scale(BONE, 1.05))
+    skull = curve([(250, 88), (250, 76), (258, 65), (270, 62), (281, 67), (294, 74), (309, 80), (318, 88), (317, 97), (306, 100), (288, 99), (276, 101), (266, 106), (256, 101)])
+    head = c.mask(lambda p: p.poly(skull))
+    solid(c, head, near_bone, ink=ink, ink_width=1.1)
+    c.tone(head * (c.noise("skull_wear", 9, 7, 3) - .5), .22)
+    crest = curve([(252, 74), (242, 66), (236, 56), (238, 55), (250, 62), (262, 64)])
+    solid(c, c.mask(lambda p: p.poly(crest)), scale(near_bone, .95), ink=ink, ink_width=.9)
+    for cx, cy, rx, ry in ((273, 79, 6.2, 5.6), (258, 86, 3.6, 5.4)):
+        c.put(c.mask(lambda p: p.ellipse(cx, cy, rx, ry)), scale(BONE, .48))
+        c.put(c.mask(lambda p: p.ellipse(cx + .7, cy + .8, rx - 1.6, ry - 1.5)), (40, 33, 29))
+    c.put(c.mask(lambda p: p.line([(266, 72.5), (273, 71), (281, 74)], 1.6)), scale(near_bone, 1.14))
+    hole = c.mask(lambda p: p.poly(curve([(286, 82), (296, 82), (301, 87), (292, 90), (285, 87)])))
+    c.put(hole, (72, 59, 47))
+    c.put(c.mask(lambda p: p.ellipse(311, 87, 2.2, 1.6)), (52, 43, 35))
+    c.put(c.mask(lambda p: p.line([(279, 93), (292, 95), (312, 93)], .8)), scale(BONE, .5))
+    c.put(c.mask(lambda p: [p.poly([(x - .5, 98), (x + 4.3, 98), (x + 2.1, 105.5)]) for x in (282, 289.5, 297, 304.5, 311)]), ink)
+    c.put(c.mask(lambda p: [p.poly([(x + .3, 98), (x + 3.5, 98), (x + 2.0, 104)]) for x in (282, 289.5, 297, 304.5, 311)]), scale(BONE, 1.1))
+
+    # What has grown here since: moss along the top of the spine and the
+    # skull, a vine over two ribs, ferns, and the soil the ends stand in.
+    top = c.mask(lambda p: [p.ellipse(*[(at(t)[0]), (at(t)[1] - 5)], 9, 5) for t in (.2, .3, .47, .53, .72)])
+    bones = (c.alpha > .5).astype(np.float32)
+    c.put(np.clip((c.noise("rib_moss", 6, 5, 3) - .45) * 14, 0, 1) * top * bones, MOSS, .9)
+    vine = curve([(122, 46), (132, 58), (128, 72), (137, 84), (131, 98), (139, 112)], closed=False)
+    c.put(c.mask(lambda p: p.line(vine, 1.8)), (54, 78, 40))
+    c.put(c.mask(lambda p: [p.poly([(x, y), (x + s * 4, y - 3.4), (x + s * 7.5, y - .6), (x + s * 4, y + 1.8)])
+                            for n, (x, y) in enumerate(vine[4::6]) for s in ((1,) if n % 2 else (-1,))]), (98, 142, 62))
+    fern(c, 214, g - 2, 24, "rib_fern_a")
+    fern(c, 88, g - 2, 17, "rib_fern_b")
     rng = c.rand("buried")
-    c.put(c.mask(lambda p: [p.ellipse(x, g - rng.uniform(2, 5), rng.uniform(6, 18), rng.uniform(2, 5)) for x in range(10, 316, 15)]), (73, 94, 48))
+    heaps = [(x, rng.uniform(2, 5), rng.uniform(8, 17), rng.uniform(3, 6)) for x in range(8, 318, 13)]
+    c.put(c.mask(lambda p: [p.ellipse(x, g, rx, ry + 1) for x, _d, rx, ry in heaps]), (62, 70, 40))
+    c.put(c.mask(lambda p: [p.ellipse(x - 1, g + .6, rx - 1.5, ry - .3) for x, _d, rx, ry in heaps]), (92, 112, 56))
+    c.put(c.mask(lambda p: [p.line([(x + d, g - 1), (x + d * 1.7, g - ry - 5)], 1.1) for x, _d, rx, ry in heaps for d in (-3, 0.6, 3.4)]), (120, 146, 68))
 
 
 def ranger_hut(c, k):
