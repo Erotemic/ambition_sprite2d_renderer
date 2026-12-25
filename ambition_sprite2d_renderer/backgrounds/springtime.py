@@ -3,8 +3,12 @@
 Over the rest of the dimension the sky is old blood under a lid of ash. Here it
 is a fine spring morning, pale blue and peach, and it always is: the Ministry
 of Seasons sees to it. The city is white and clean and in full bloom, and each
-line in it goes to one dome. It must be pretty; that is what is wrong with it.
-The blossom is the only soft thing, and it is wired on.
+line in it goes to one dome: the rays of the sky are those of a poster. It
+must be pretty; that is what is wrong with it.
+
+It is a cartoon, as the street is (`authoring.toon_pen`): ink, flat colour and
+a hard shade. The ink is paler the farther a thing is, so the street is seen
+first.
 
 A satire of a regime that is proud of its taste. The marks are the invented
 ones of `evil_faction_mark`; no real symbol is drawn here.
@@ -12,134 +16,177 @@ ones of `evil_faction_mark`; no real symbol is drawn here.
 
 from __future__ import annotations
 
+import math
+import random
+
 import numpy as np
 
-from .artkit import Art, Pen, mix, smoothstep
-from .evil import emblem
-from .parts import HORIZON, cloud_mask, fog, haze, solid, vignette
+from ..authoring.toon_pen import Toon, blend, box, oval, path, poly
+from ..evil_faction_mark import mark_points
+from .artkit import Art
+from .parts import HORIZON, fog, vignette
 
-SPRING = {
-    "sky_top": (104, 160, 204), "sky_mid": (164, 204, 224), "sky_low": (252, 220, 200), "glow": (255, 244, 220),
-    "cloud": (250, 240, 240), "cloud_lit": (255, 214, 214), "ground": (150, 166, 140),
-    "marble": (232, 222, 214), "marble_dark": (176, 160, 166), "far": (206, 200, 212), "far_dark": (142, 130, 148),
-    "blossom": (244, 172, 190), "blossom_dark": (206, 112, 142), "bark": (96, 70, 70),
-    "hedge": (96, 132, 96), "hedge_dark": (52, 82, 66), "window": (255, 214, 150), "red": (158, 22, 30),
-}
+#: The pen's units across the panel.
+N = 1000.0
+BASE = HORIZON * N
+
+SKY = ((96, 176, 222), (150, 208, 232), (206, 230, 232), (255, 232, 206))
+CLOUD = (255, 246, 240)
+FAR = (226, 212, 228)
+NEAR = (250, 236, 222)
+ROOF = (214, 128, 142)
+RED = (196, 34, 44)
+GOLD = (240, 186, 78)
+PINK = (250, 158, 188)
+HEDGE = (104, 164, 118)
+WINDOW = (255, 214, 150)
 
 
-def _columns(pen: Pen, u0, u1, top, foot, n, w):
-    for k in range(n):
-        u = u0 + (u1 - u0) * k / (n - 1)
-        pen.rect(u - w / 2, top, u + w / 2, foot)
+def _layer(art: Art, pen: Toon) -> np.ndarray:
+    layer = np.asarray(pen.image(0, 0, N, N, (art.n, art.n)), np.float32).copy()
+    layer[:, :, 3] /= 255.0
+    return layer
 
 
-def _dome(pen: Pen, cu, base, s):
+def _cloud(pen: Toon, x, y, s, tag):
+    rng = random.Random(f"cloud {tag}")
+    row = [(x + (i - 3) * 15 * s, y - (3 - abs(i - 3)) * rng.uniform(3, 6) * s, rng.uniform(9, 13) * s + (3 - abs(i - 3)) * 2 * s) for i in range(7)]
+    key = pen._key()
+    pen.out.append(f'<clipPath id="{key}"><path d="{box(x - 130 * s, y - 90 * s, x + 130 * s, y + 4 * s)}"/></clipPath><g clip-path="url(#{key})">')
+    pen.puffs(row, CLOUD, 1.5, 1.2)
+    pen.out.append("</g>")
+    pen.line(f"M {row[0][0] - 9 * s},{y + 4 * s} H {row[-1][0] + 9 * s}", 1.8)
+
+
+def _dome(pen: Toon, x, base, s):
     """The Hall of the People: a dome too large for the people."""
-    pen.rect(cu - s * .62, base - s * .16, cu + s * .62, base + .02)
-    pen.rect(cu - s * .40, base - s * .34, cu + s * .40, base)
-    pen.rect(cu - s * .34, base - s * .42, cu + s * .34, base)
-    pen.poly([(cu + s * .33 * np.cos(a), base - s * .40 - s * .36 * np.sin(a)) for a in np.linspace(0, np.pi, 40)])
-    pen.rect(cu - s * .035, base - s * .86, cu + s * .035, base - s * .72)
-    pen.poly([(cu - s * .045, base - s * .85), (cu + s * .045, base - s * .85), (cu, base - s * 1.0)])
+    pen.shape(box(x - s * .64, base - s * .17, x + s * .64, base + 24, 1), FAR, 1.7, s * .05, 1.2)
+    for i in range(-9, 10):
+        if abs(i) > 5:
+            pen.fill(box(x + i * s * .066 - s * .012, base - s * .12, x + i * s * .066 + s * .012, base - s * .02), blend(FAR, pen.ink, .45))
+    pen.shape(box(x - s * .42, base - s * .36, x + s * .42, base, 1), FAR, 1.7, s * .06, 1.2)
+    for i in range(-5, 6):
+        pen.shape(box(x + i * s * .074 - s * .016, base - s * .31, x + i * s * .074 + s * .016, base - s * .02, 1), blend(FAR, (255, 255, 250), .4), 1, 1, 0)
+    pen.shape(box(x - s * .46, base - s * .40, x + s * .46, base - s * .34, 2), FAR, 1.7, 1.4, 1)
+    dome = f"M {x - s * .37},{base - s * .40} C {x - s * .39},{base - s * .62} {x - s * .22},{base - s * .80} {x},{base - s * .81} C {x + s * .22},{base - s * .80} {x + s * .39},{base - s * .62} {x + s * .37},{base - s * .40} Z"
+    def ribs():
+        for k in (-.7, -.36, 0, .36, .7):
+            pen.line(f"M {x + k * s * .37},{base - s * .40} Q {x + k * s * .36},{base - s * .66} {x},{base - s * .82}", 1.2, blend(ROOF, pen.ink, .5))
+    pen.shape(dome, blend(ROOF, FAR, .25), 1.9, (s * .09, 0), 1.6, ribs)
+    pen.shape(box(x - s * .05, base - s * .90, x + s * .05, base - s * .79, 1), FAR, 1.5, 1.6, .8)
+    pen.shape(f"M {x - s * .065},{base - s * .89} Q {x - s * .03},{base - s * .97} {x},{base - s * 1.04} Q {x + s * .03},{base - s * .97} {x + s * .065},{base - s * .89} Z", GOLD, 1.5, 1.6, .8)
 
 
-def _tree(wood: Pen, bloom: Pen, lit: Pen, rng, u, foot, h):
-    wood.poly([(u - h * .035, foot), (u + h * .035, foot), (u + h * .015, foot - h * .55), (u - h * .015, foot - h * .55)])
-    for side in (-1, 1):
-        wood.line([(u, foot - h * .38), (u + side * h * .2, foot - h * .66)], h * .022)
-    for _ in range(15):
-        a, r = rng.uniform(0, 6.283), rng.uniform(0, .26) * h
-        cu, cv, size = u + np.cos(a) * r, foot - h * .72 + np.sin(a) * r * .62, h * rng.uniform(.09, .15)
-        bloom.ellipse(cu, cv, size)
-        # Each puff has its light on top.
-        lit.ellipse(cu - size * .15, cv - size * .32, size * .66, size * .5)
+def _house(pen: Toon, x, base, w, h, tag, tone=FAR, roof=ROOF, ink=1.5):
+    """A house of the far city: a front, a roof and lit windows."""
+    rng = random.Random(f"house {tag}")
+    pen.shape(box(x, base - h, x + w, base + 20, 1), blend(tone, (255, 222, 206), rng.uniform(0, .5)), ink, w * .16, 1)
+    kind = rng.random()
+    if kind < .5:
+        pen.shape(poly([(x - 2, base - h), (x + w * .5, base - h - w * .42), (x + w + 2, base - h)]), roof, ink, w * .1, 1)
+    elif kind < .8:
+        pen.shape(poly([(x - 2, base - h), (x + w * .18, base - h - w * .3), (x + w * .82, base - h - w * .3), (x + w + 2, base - h)]), roof, ink, w * .1, 1)
+    else:
+        pen.shape(box(x - 2, base - h - 3, x + w + 2, base - h + 2, 1), tone, ink, 1, .8)
+    step = w / 3
+    for j in range(max(1, int(h / 11))):
+        for i in range(2):
+            pen.fill(box(x + step * (i + .7), base - h + 5 + j * 10, x + step * (i + .7) + step * .5, base - h + 10 + j * 10), WINDOW if rng.random() < .7 else blend(tone, pen.ink, .4))
+
+
+def _sky(art: Art) -> np.ndarray:
+    pen = Toon((148, 118, 160), (150, 130, 184), (255, 255, 250))
+    top = pen.fall(*SKY)
+    pen.fill(box(0, 0, N, BASE + 4), top)
+    # The rays of a poster stand on the dome.
+    for i in range(-9, 10):
+        a = i * math.pi / 19
+        for k, tone in ((.034, .20), (.017, .16)):
+            p0, p1 = a - k, a + k
+            pen.fill(poly([(500, BASE)] + [(500 + math.sin(p) * 1100, BASE - math.cos(p) * 1100) for p in (p0, p1)]), (255, 252, 232), tone)
+    for x, y, s, tag in ((120, 236, 1.0, 1), (322, 172, .8, 2), (706, 196, 1.05, 3), (892, 270, .85, 4), (246, 356, .7, 5), (782, 372, .66, 6), (520, 108, .6, 7), (60, 420, .5, 8), (944, 432, .5, 9)):
+        _cloud(pen, x, y, s, tag)
+    # The far city steps up to the dome.
+    rng = random.Random("springtime city")
+    for depth, tone in ((0, blend(FAR, SKY[2], .5)), (1, FAR)):
+        for side in (-1, 1):
+            u = 62.0 if depth else 84.0
+            while u < 520:
+                w = rng.uniform(15, 27)
+                h = 14 + (18 if depth else 34) * max(0.0, 1 - u / 470) + rng.uniform(0, 13) + (0 if depth else 9)
+                _house(pen, 500 + side * u - (w if side < 0 else 0), BASE + 6, w, h, (depth, side, round(u)), tone, blend(ROOF, tone, .25 if depth else .55), 1.4 if depth else 1.1)
+                u += w + rng.uniform(1, 5)
+    _dome(pen, 500, BASE + 6, 150)
+    pen.puffs([(x, BASE + 9 + (i % 3), 7.5) for i, x in enumerate(range(-6, 1010, 10))], blend(PINK, FAR, .25), 1.4, 0)
+    pen.fill(box(0, BASE + 11, N, N), pen.fall(blend(HEDGE, FAR, .45), blend(HEDGE, (40, 80, 80), .5)))
+    layer = _layer(art, pen)
+    layer[:, :, 3] = 1.0
+    return layer
+
+
+def _colonnades(art: Art) -> np.ndarray:
+    """Two long colonnades with red banners. The middle is open to the dome."""
+    pen = Toon((112, 72, 116), (150, 118, 170), (255, 253, 244))
+    foot, top = 690.0, 612.0
+    for u0, u1 in ((4, 120), (150, 270), (300, 420), (580, 700), (730, 850), (880, 996)):
+        # Trees look over the roof.
+        for i, x in enumerate(np.linspace(u0 + 14, u1 - 14, 5)):
+            pen.puffs([(x + dx, top - 18 - dy, r) for dx, dy, r in ((-8, 0, 7.5), (8, 0, 7.5), (0, 6, 8.5))], blend(PINK, FAR, .2), 1.5, 0)
+        pen.shape(box(u0 + 4, top, u1 - 4, foot + 46), (186, 142, 170), 1.7, 0, 0, lambda: pen.fill(box(u0, top - 2, u1, top + 13), (120, 82, 126)))
+        xs = np.linspace(u0 + 8, u1 - 8, 9)
+        for k in (1, 3, 5, 7):
+            x = (xs[k] + xs[k - 1]) / 2
+            cloth = poly([(x - 5, top + 4), (x + 5, top + 4), (x + 5.4, top + 50), (x, top + 45), (x - 5.4, top + 50)])
+            pen.shape(cloth, RED, 1.3, 1.8, .8)
+            pen.shape(oval(x, top + 22, 3.7), NEAR, .9, 0, 0)
+            pen.fill(poly(mark_points((x, top + 22), 2.9)), (40, 20, 36))
+        for x in xs:
+            pen.shape(f"M {x - 2.6},{top} C {x - 3.8},{top + 40} {x - 3.4},{foot - 18} {x - 3},{foot - 3} L {x + 3},{foot - 3} C {x + 3.4},{foot - 18} {x + 3.8},{top + 40} {x + 2.6},{top} Z", NEAR, 1.4, 2, .8)
+            pen.shape(box(x - 4.6, top - 1, x + 4.6, top + 4, 1.4), NEAR, 1.2, 1, .6)
+            pen.shape(box(x - 4.8, foot - 6, x + 4.8, foot, 1.4), NEAR, 1.2, 1, .6)
+        pen.shape(box(u0 - 1, top - 10, u1 + 1, top + .5, 1.6), NEAR, 1.7, 2, 1.2)
+        pen.shape(box(u0 - 4, top - 16, u1 + 4, top - 8.6, 2.6), NEAR, 1.7, 2, 1.2)
+        pen.shape(box(u0 - 3, foot - 1, u1 + 3, foot + 50, 1), blend(NEAR, FAR, .5), 1.7, 3, 1.2)
+        pen.line(f"M {u0},{foot + 9} H {u1}", 1.2)
+    return _layer(art, pen)
+
+
+def _parade(art: Art) -> np.ndarray:
+    """Clipped trees in a rank, all the same, and a clipped hedge."""
+    pen = Toon((84, 40, 78), (128, 84, 146), (255, 252, 240))
+    for k in range(20):
+        x = 12 + k * 51.4
+        # The rank opens in the middle, for the dome.
+        if abs(x - 500) <= 120:
+            continue
+        pen.shape(f"M {x - 4.4},736 C {x - 2.4},716 {x - 2.4},700 {x - 1.8},680 L {x + 1.8},680 C {x + 2.4},700 {x + 2.4},716 {x + 4.4},736 Z", (150, 98, 104), 1.7, 1.4, .8)
+        for y in (716, 709, 702):
+            pen.line(f"M {x - 2.6},{y} l 5.2,-2", 1.2, (238, 236, 244))
+        pen.puffs([(x + dx, 670 - dy, r) for dx, dy, r in ((-13, -4, 9), (13, -4, 9), (-9, 9, 10.5), (9, 9, 10.5), (0, 18, 10), (0, 0, 12))], PINK, 1.9, 1.3)
+    rng = random.Random("parade hedge")
+    pen.shape(box(-20, 727, 1020, 1020, 3), HEDGE, 2, 0, 3)
+    for k in range(20):
+        x = 37.7 + k * 51.4
+        pen.shape(oval(x, 723, 9), HEDGE, 1.9, 3, 1.4)
+        pen.fill(oval(x - 2, 720, 1.6), (255, 226, 236))
+        pen.fill(oval(x + 3, 724, 1.6), (255, 226, 236))
+    for _ in range(260):
+        x, y = rng.uniform(4, 990), rng.uniform(738, 830)
+        pen.line(f"M {x:.1f},{y:.1f} q 2.4,-3.4 4.8,0", 1.2, blend(HEDGE, (40, 84, 84), .5) if rng.random() < .7 else blend(HEDGE, (255, 255, 230), .35))
+    pen.fill(box(0, 830, N, N), blend(HEDGE, (40, 84, 84), .4))
+    return _layer(art, pen)
 
 
 def springtime(layer_key: str, art: Art) -> np.ndarray:
-    p = SPRING
     if layer_key == "sky":
-        layer = art.opaque(art.ramp([(0.0, p["sky_top"]), (.26, p["sky_mid"]), (HORIZON - .02, p["sky_low"]), (HORIZON + .06, p["ground"]), (1.0, p["hedge_dark"])]))
-        art.light(layer, art.spot(.5, HORIZON, .5, 1.7, squash=1.9), p["glow"], .55)
-        clouds = cloud_mask(art, "spring cloud", .20, .15, cells=4.0, cover=.50, soft=.10, stretch=2.6)
-        art.tint(layer, clouds, p["cloud"], .85)
-        art.light(layer, clouds * smoothstep(.08, .34, art.v), p["cloud_lit"], .15)
-        # Beams stand straight up round the dome, like columns of a hall.
-        beams, pen = art.drawing()
-        for k in range(-5, 6):
-            u = .5 + k * .062
-            pen.poly([(u - .004, HORIZON), (u + .004, HORIZON), (u + .009 + k * .003, 0), (u - .009 + k * .003, 0)])
-        art.light(layer, art.mask_of(beams, blur=2.0) * smoothstep(0, .3, art.v), (255, 255, 250), .16)
-        city, pen = art.drawing()
-        # Small on the panel: a wide room makes the panel large.
-        _dome(pen, .5, HORIZON + .02, .17)
-        rng = art.rand("far city")
-        for side in (-1, 1):
-            u = .11
-            while u < .52:
-                w = rng.uniform(.016, .03)
-                h = .025 + .03 * (u - .11) / .41 + rng.uniform(0, .012)
-                x0, x1 = sorted((.5 + side * u, .5 + side * (u + w)))
-                pen.rect(x0, HORIZON - h, x1, HORIZON + .03)
-                pen.rect(x0 - .003, HORIZON - h - .004, x1 + .003, HORIZON - h + .003)
-                u += w
-        body = art.mask_of(city, blur=.3)
-        art.tint(layer, body, p["far"], .96)
-        art.shade(layer, body * smoothstep(.45, .75, art.u) * .8, .28)
-        art.tint(layer, fog(art, "city haze", HORIZON + .04, .04), p["sky_low"], .5)
-        art.grain(layer, "grain")
-        return layer
+        return _sky(art)
     if layer_key == "far_backplate":
-        # Two long colonnades with red banners. The middle is open to the dome.
-        image, pen = art.drawing()
-        dark, dpen = art.drawing()
-        reds, rpen = art.drawing()
-        discs, disc = art.drawing()
-        marks, mark = art.drawing()
-        foot, top = .69, .615
-        for u0, u1 in ((.0, .12), (.15, .27), (.30, .42), (.58, .70), (.73, .85), (.88, 1.0)):
-            pen.rect(u0, top - .013, u1, top)
-            pen.rect(u0 - .003, top - .017, u1 + .003, top - .013)
-            pen.rect(u0, foot - .008, u1, foot + .05)
-            dpen.rect(u0, top, u1, foot - .008)
-            _columns(pen, u0 + .005, u1 - .005, top, foot, 9, .0052)
-            for k in (1, 3, 5, 7):
-                cu = u0 + .005 + (u1 - u0 - .010) * (k + .5) / 8
-                rpen.poly([(cu - .0045, top + .004), (cu + .0045, top + .004), (cu + .0045, top + .046), (cu, top + .042), (cu - .0045, top + .046)])
-                emblem(disc, mark, cu, top + .021, .0034)
-        body, back = art.mask_of(image), art.mask_of(dark)
-        layer = solid(art, np.maximum(body, back), p["far_dark"], mix(p["far_dark"], (60, 50, 70), .3), .3, .72, "stone", .04)
-        layer = art.over(layer, solid(art, body, mix(p["marble"], p["far"], .35), p["marble_dark"], .32, .74, "stone", .04))
-        art.light(layer, art.rim(body, .0015, -.002, .3) * body, p["glow"], .4)
-        art.put(layer, art.mask_of(reds), p["red"])
-        art.put(layer, art.mask_of(discs), p["marble"])
-        art.put(layer, art.mask_of(marks), (18, 12, 14))
-        haze(art, layer, p["sky_low"], .16, HORIZON + .1)
-        return layer
+        return _colonnades(art)
     if layer_key == "near_background":
-        # Clipped trees in a rank, all the same height, and a clipped hedge.
-        rng = art.rand("parade trees")
-        wood, wpen = art.drawing()
-        bloom, bpen = art.drawing()
-        light, lpen = art.drawing()
-        hedge, hpen = art.drawing()
-        # The rank opens in the middle, for the dome.
-        # They are small: a wide room makes this layer large.
-        for k in range(20):
-            u = .012 + k * .0514
-            if abs(u - .5) > .12:
-                _tree(wpen, bpen, lpen, rng, u, .735, .105)
-        hpen.rect(0, .725, 1, 1)
-        for k in range(41):
-            hpen.ellipse(k / 40, .727, .006)
-        green, pink, bark = art.mask_of(hedge), art.mask_of(bloom), art.mask_of(wood)
-        layer = art.blank()
-        art.put(layer, bark, p["bark"])
-        art.put(layer, pink, mix(p["blossom_dark"], p["blossom"], .3))
-        art.put(layer, art.mask_of(light) * pink, p["blossom"], .8)
-        layer = art.over(layer, solid(art, green, p["hedge"], p["hedge_dark"], .72, .86, "leaf", .10))
-        haze(art, layer, p["sky_low"], .10, .8)
-        return layer
+        return _parade(art)
+    # The air: a faint rose haze over the lawn. The petals are motes of the
+    # engine.
     layer = art.blank()
-    art.put(layer, fog(art, "rose fog", .72, .10), p["blossom"], .14)
-    vignette(art, layer, (70, 90, 120), .16)
+    art.put(layer, fog(art, "rose haze", .72, .10), PINK, .12)
+    vignette(art, layer, (110, 90, 150), .10)
     return layer

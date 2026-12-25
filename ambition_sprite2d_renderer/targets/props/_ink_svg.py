@@ -8,38 +8,15 @@ of the picture. No drop shadow: the game draws it.
 from __future__ import annotations
 
 from contextlib import contextmanager
-from typing import Dict, Iterable, List, Sequence, Tuple
+from typing import Dict, List, Sequence, Tuple
 
 from PIL import ImageChops
 
 from ...authoring.draw_recorder import rasterize_svg
+from ...authoring.toon_pen import arch, box, oval, poly
 from .art_props import _publisher
 
-Point = Tuple[float, float]
 INK = "#2b1a17"
-
-
-def poly(points: Iterable[Point]) -> str:
-    return "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in points) + " Z"
-
-
-def box(x0: float, y0: float, x1: float, y1: float, r: float = 0.0) -> str:
-    if not r:
-        return poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
-    return (f"M {x0 + r},{y0} L {x1 - r},{y0} Q {x1},{y0} {x1},{y0 + r} L {x1},{y1 - r} Q {x1},{y1} {x1 - r},{y1} "
-            f"L {x0 + r},{y1} Q {x0},{y1} {x0},{y1 - r} L {x0},{y0 + r} Q {x0},{y0} {x0 + r},{y0} Z")
-
-
-def oval(x: float, y: float, rx: float, ry: float | None = None) -> str:
-    ry = rx if ry is None else ry
-    return f"M {x - rx},{y} A {rx},{ry} 0 1 1 {x + rx},{y} A {rx},{ry} 0 1 1 {x - rx},{y} Z"
-
-
-def arch(x0: float, x1: float, spring: float, bottom: float, rise: float) -> str:
-    """An opening with a round top: its sides start to curve at ``spring``."""
-    mid = (x0 + x1) / 2
-    return (f"M {x0},{bottom} L {x0},{spring} C {x0},{spring - rise * .75} {mid - (mid - x0) * .55},{spring - rise} {mid},{spring - rise} "
-            f"C {mid + (x1 - mid) * .55},{spring - rise} {x1},{spring - rise * .75} {x1},{spring} L {x1},{bottom} Z")
 
 
 class InkPen:
