@@ -446,12 +446,17 @@ def parts_shelf(p: InkPen) -> None:
     p.line("M 77,151 C 80,145.6 85,144 90,144.8", IRON_LIT, 1.6)
 
 
+#: How large the stove and the range are of their first drawing: a hob is as
+#: high as the hip of who cooks on it (`docs/authoring/level-design-guide.md`, Scale).
+STOVE, RANGE = .62, .555
+
+
 def shop_stove(p: InkPen) -> None:
-    """64 x 526: the pot stove, its pipe up to the loft, and the kettle."""
-    p.out.append('<g transform="translate(0 326)">')
-    p.fill(box(26, -326, 38, 126), p.fall(STEEL_SHADE, IRON_DEEP, across=True), 1.5)
-    p.line("M 29,-324 L 29,118", STEEL, 1.4, 0.8)
-    for y in (-250, -110, 30, 92):
+    """40 x 526: the pot stove, its pipe up to the loft, and the kettle."""
+    p.out.append(f'<g transform="translate(0 {526 - 200 * STOVE}) scale({STOVE})">')
+    p.fill(box(26, -660, 38, 126), p.fall(STEEL_SHADE, IRON_DEEP, across=True), 1.5)
+    p.line("M 29,-660 L 29,118", STEEL, 1.4, 0.8)
+    for y in (-570, -410, -250, -90, 40, 92):
         p.fill(box(24, y, 40, y + 5, 1), STEEL_SHADE, 1.2)
     body = "M 10,136 C 6,152 6,168 12,182 L 52,182 C 58,168 58,152 54,136 Z"
     p.fill(body, p.fall("#4c4a4e", "#2b2a30", across=True), 1.8)
@@ -526,11 +531,11 @@ def bay_door(p: InkPen) -> None:
 # The family's things.
 
 def kitchen_range(p: InkPen) -> None:
-    """108 x 496: the range and its pipe up to the roof, with supper on it."""
-    p.out.append('<g transform="translate(0 280)">')
-    p.fill(box(68, -280, 82, 118), p.fall(STEEL_SHADE, IRON_DEEP, across=True), 1.5)
-    p.line("M 71.6,-278 L 71.6,112", STEEL, 1.3, 0.8)
-    for y in (-190, -60, 60):
+    """60 x 496: the range and its pipe up to the roof, with supper on it."""
+    p.out.append(f'<g transform="translate(0 {496 - 216 * RANGE}) scale({RANGE})">')
+    p.fill(box(68, -700, 82, 118), p.fall(STEEL_SHADE, IRON_DEEP, across=True), 1.5)
+    p.line("M 71.6,-700 L 71.6,112", STEEL, 1.3, 0.8)
+    for y in (-600, -430, -260, -90, 60):
         p.fill(box(66, y, 84, y + 5, 1), STEEL_SHADE, 1.2)
     p.fill(box(3, 142, 105, 212, 2), p.fall("#494a50", "#2d2d34"), 1.8)
     p.fill(box(1, 136, 107, 145, 2), "#5a5b61", 1.7)
@@ -600,15 +605,14 @@ def mugs(p: InkPen) -> None:
 
 
 def supper_table(p: InkPen) -> None:
-    """168 x 44: the long table under a runner of cloth."""
-    for path in ("M 18,14 L 14,43", "M 34,14 L 34,43", "M 134,14 L 134,43", "M 150,14 L 154,43"):
-        _bar(p, path, OAK_SHADE, 4.4, OAK)
-    p.fill(box(10, 11, 158, 18), OAK_SHADE, 1.4)
-    p.fill(box(1, 3, 167, 12, 2), OAK, 1.7)
-    p.line("M 4,5.4 L 164,5.4", OAK_LIT, 1.5)
-    p.fill("M 48,2.4 L 120,2.4 L 122,17 L 116,21 L 110,17 L 104,21 L 98,17 L 92,21 L 86,17 L 80,21 L 74,17 L 68,21 L 62,17 L 56,21 L 46,17 Z", CREAM, 1.4)
-    p.line("M 47.4,13 L 121,13", RED, 1.8)
-    p.line("M 49,5 L 118,5", "#ffffff", 1.2, 0.8)
+    """92 x 30: a table for four, under a runner of cloth."""
+    for path in ("M 12,9 L 9,29", "M 22,9 L 22,29", "M 70,9 L 70,29", "M 80,9 L 83,29"):
+        _bar(p, path, OAK_SHADE, 2.8, OAK, 1.1)
+    p.fill(box(7, 7, 85, 11.5), OAK_SHADE, 1.1)
+    p.fill(box(1, 2, 91, 7.6, 1.4), OAK, 1.3)
+    p.line("M 3,3.6 L 89,3.6", OAK_LIT, 1.0)
+    p.fill("M 27,1.6 L 65,1.6 L 66,11 L 62,13.6 L 58,11 L 54,13.6 L 50,11 L 46,13.6 L 42,11 L 38,13.6 L 34,11 L 30,13.6 L 26,11 Z", CREAM, 1.1)
+    p.line("M 26.6,8.4 L 65.6,8.4", RED, 1.2)
 
 
 def supper(p: InkPen) -> None:
@@ -792,15 +796,15 @@ TARGETS = ink_targets({
     "workshop_tools_fia": ("Tools", 112, 72, tool_wall((3, 0, 0, 1), True)),
     "workshop_hoist_pump": ("Carriage Pump", 96, 286, hoist_pump),
     "workshop_parts_shelf": ("Parts Shelf", 128, 176, parts_shelf),
-    "workshop_stove": ("Workshop Stove", 64, 526, shop_stove),
+    "workshop_stove": ("Workshop Stove", 40, 526, shop_stove, 4.0),
     "workshop_pendant_lamp": ("Workshop Lamp", 56, 240, pendant_lamp),
     "workshop_street_door": ("Workshop Door", 96, 132, street_door),
     "workshop_bay_door": ("Loading Bay", 116, 140, bay_door),
-    "workshop_range": ("Kitchen Range", 108, 496, kitchen_range),
+    "workshop_range": ("Kitchen Range", 60, 496, kitchen_range, 4.0),
     "workshop_dresser": ("Dresser", 104, 164, dresser),
     "workshop_plates": ("Plates", 84, 27, plates),
     "workshop_mugs": ("Mugs", 84, 24, mugs),
-    "workshop_supper_table": ("Supper Table", 168, 44, supper_table),
+    "workshop_supper_table": ("Supper Table", 92, 30, supper_table),
     "workshop_supper": ("Supper", 120, 26, supper),
     "workshop_bed_fia": ("Fia's Bed", 108, 54, bed_fia, 3.0, BED),
     "workshop_bed_oiler": ("Oiler's Bed", 108, 54, bed_oiler, 3.0, BED),

@@ -377,6 +377,23 @@ def post(p: InkPen) -> None:
     p.fill(oval(23, 8, 3.4), IRON_LIT, 1)
 
 
+def lagoon(width: int):
+    """The far side of the brine, under its surface: what is behind the room
+    does not show in it. The surface is 16 down."""
+    def draw(p: InkPen) -> None:
+        p.fill(box(0, 14, width, 128), p.fall("#7fb9b4", "#35606c", middle="#4d8790"))
+        p.fill(box(0, 14, width, 18), "#dff4ea")
+        for n in range(width // 40):
+            x, y = (n * 173) % width, 30 + (n * 37) % 58
+            p.line(f"M {x},{y} q 16,-5 32,0 t 32,0", "#a6d6cc", 1.8, .45)
+        # Salt that grew on the bed.
+        for n in range(width // 56):
+            x, high = 20 + (n * 97) % (width - 40), 10 + (n * 13) % 20
+            p.fill(poly([(x - 12, 128), (x - 5, 128 - high * .7), (x, 128 - high), (x + 7, 128 - high * .5), (x + 13, 128)]), SALT_SHADE, 1.2, .8)
+            p.fill(poly([(x - 9, 128), (x - 4, 128 - high * .6), (x, 128 - high * .9), (x, 128)]), SALT, opacity=.8)
+    return draw
+
+
 def shaft(p: InkPen) -> None:
     """The way up from the salt cellar."""
     p.fill(box(0, 0, 80, 272), "#8e7a68")
@@ -407,6 +424,8 @@ TARGETS = ink_targets({
     "frontier_mill_stone": ("A millstone", 68, 68, millstone, 2.0),
     "frontier_mill_raft": ("A salt raft", 176, 68, raft, 2.0),
     "frontier_mill_post": ("A post of the ropeway", 48, 92, post, 2.0),
+    "frontier_mill_lagoon_1120": ("The west lagoon", 1120, 128, lagoon(1120), 1.5),
+    "frontier_mill_lagoon_800": ("The east lagoon", 800, 128, lagoon(800), 1.5),
     "frontier_mill_shaft": ("The cellar's shaft", 80, 272, shaft, 2.0),
     "frontier_mill_cellar": ("The salt cellar", 768, 176, cellar, 2.0),
 })
