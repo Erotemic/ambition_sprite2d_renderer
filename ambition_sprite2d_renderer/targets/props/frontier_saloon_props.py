@@ -216,26 +216,26 @@ def bottles(seed: int, coolant: bool = False):
 
 
 def bar_counter(p: InkPen) -> None:
-    """216 x 80: a long top, carved brackets, panels and a brass foot rail."""
-    w, h = 216, 80
+    """216 x 48: a long top, carved brackets, panels and a brass foot rail."""
+    w, h = 216, 48
     body = box(6, 10, w - 6, h - 1)
     p.fill(body, WALNUT, 1.8)
     with p.inside(body, 1.8):
-        p.fill(box(0, 10, w, 18), WALNUT_DEEP)
-        p.fill(box(0, 70, w, h), WALNUT_SHADE)
+        p.fill(box(0, 10, w, 15), WALNUT_DEEP)
+        p.fill(box(0, 40, w, h), WALNUT_SHADE)
     for i in range(4):
         x = 16 + i * 48
-        _panel(p, x, 24, x + 38, 66, WALNUT_SHADE, WALNUT_LIT, WALNUT_DEEP, 3)
+        _panel(p, x, 17, x + 38, 37, WALNUT_SHADE, WALNUT_LIT, WALNUT_DEEP, 3)
         mid = x + 19
-        p.fill(poly([(mid, 32), (mid + 9, 45), (mid, 58), (mid - 9, 45)]), WALNUT, 1.0)
-        p.line(f"M {mid},33 L {mid - 8},45", WALNUT_LIT, 1.0)
-        p.fill(oval(mid, 45, 2.3), BRASS, 0.8)
+        p.fill(poly([(mid, 20.6), (mid + 9, 27), (mid, 33.4), (mid - 9, 27)]), WALNUT, 1.0)
+        p.line(f"M {mid},21.6 L {mid - 8},27", WALNUT_LIT, 1.0)
+        p.fill(oval(mid, 27, 2), BRASS, 0.8)
     for i in range(5):
         x = 11 + i * 48.5
-        bracket = f"M {x - 4},14 L {x + 4},14 C {x + 5},24 {x + 2.6},28 {x + 2.6},36 L {x + 2.6},70 L {x - 2.6},70 L {x - 2.6},36 C {x - 2.6},28 {x - 5},24 {x - 4},14 Z"
+        bracket = f"M {x - 4},14 L {x + 4},14 C {x + 5},20 {x + 2.6},22 {x + 2.6},26 L {x + 2.6},41 L {x - 2.6},41 L {x - 2.6},26 C {x - 2.6},22 {x - 5},20 {x - 4},14 Z"
         p.fill(bracket, WALNUT_LIT, 1.2)
-        p.line(f"M {x},38 L {x},68", WALNUT, 1.6)
-        p.line(f"M {x - 1.4},18 C {x + 2.4},20 {x + 1.4},25 {x - 1.2},24", WALNUT_DEEP, 1.0)
+        p.line(f"M {x},27 L {x},39", WALNUT, 1.6)
+        p.line(f"M {x - 1.4},16 C {x + 2.4},17 {x + 1.4},21 {x - 1.2},20.6", WALNUT_DEEP, 1.0)
     top = box(1, 1, w - 1, 11, 3)
     p.fill(top, OAK, 1.8)
     with p.inside(top, 1.8):
@@ -243,11 +243,11 @@ def bar_counter(p: InkPen) -> None:
         p.fill(box(0, 8.6, w, 12), OAK_SHADE)
         for x in (24, 70, 128, 176):
             p.line(f"M {x},6.6 C {x + 9},5.6 {x + 18},7.4 {x + 28},6.4", OAK_SHADE, 0.8)
-    p.line(f"M 6,68 L {w - 6},68", INK, 4.6)
-    p.line(f"M 6,68 L {w - 6},68", BRASS, 2.8)
-    p.line(f"M 8,67.2 L {w - 8},67.2", BRASS_LIT, 0.9)
+    p.line(f"M 6,41 L {w - 6},41", INK, 4.6)
+    p.line(f"M 6,41 L {w - 6},41", BRASS, 2.8)
+    p.line(f"M 8,40.2 L {w - 8},40.2", BRASS_LIT, 0.9)
     for x in (30, 108, 186):
-        p.fill(box(x - 2.4, 65, x + 2.4, 79, 1), BRASS_SHADE, 1.0)
+        p.fill(box(x - 2.4, 38.6, x + 2.4, 47.4, 1), BRASS_SHADE, 1.0)
 
 
 def beer_tap(p: InkPen) -> None:
@@ -537,7 +537,7 @@ TARGETS = ink_targets({
     "saloon_wall_window_bay": ("Saloon Wall with a Window", 192, 480, wall_window_bay, 2.0),
     "saloon_pilaster": ("Saloon Pilaster", 26, 480, pilaster, 2.0),
     "saloon_back_bar": ("Saloon Back Bar", 232, 262, back_bar),
-    "saloon_bar_counter": ("Saloon Bar", 216, 80, bar_counter),
+    "saloon_bar_counter": ("Saloon Bar", 216, 48, bar_counter),
     "saloon_till": ("Till", 32, 32, till),
     "saloon_mirror": ("Saloon Mirror", 92, 128, mirror),
     "saloon_bottles_rye": ("Bottles", 40, 34, bottles(1872)),
