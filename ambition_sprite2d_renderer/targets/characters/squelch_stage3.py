@@ -13,6 +13,7 @@ from pathlib import Path
 import sys
 from PIL import Image, ImageFilter
 
+from ._grotesque_great_scene import great_density
 from ...authoring import rigdoc
 from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -443,6 +444,7 @@ for side in ('left','right'):
         TRACK_PARENTS.update({n+'_upper':'torso',n+'_lower':n+'_upper',n+'_paw':n+'_lower'})
 
 
+@great_density()
 def render(out_dir,**opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transforms={}
     out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,
