@@ -1258,8 +1258,18 @@ DOCK = 512
 CATWALK = 384
 
 
-def corral_side(c, k, x0, x1, dock_x0, dock_x1, flip):
-    """Mirrored ore loading bays, with a chute mounted to the catwalk."""
+# The corral's west loading bay, as pieces. The east bay is the same pieces
+# turned round.
+BAY_X0,BAY_X1=96,352
+BAY_DOCK_X0,BAY_DOCK_X1=16,240
+HOPPER_X=BAY_DOCK_X0+120
+CART_X=HOPPER_X+34
+
+
+def corral_loading_stage(c, k):
+    """The steel stage: braced legs, on the dock and on the yard, and the
+    catwalk, whose top is a walk."""
+    x0,x1,dock_x0,dock_x1=BAY_X0,BAY_X1,BAY_DOCK_X0,BAY_DOCK_X1
     support=[x0+8,(x0+x1)/2,x1-8]
     feet=[DOCK if dock_x0<=x<=dock_x1 else CORRAL_FLOOR for x in support]
     for x,foot in zip(support,feet):
@@ -1271,9 +1281,17 @@ def corral_side(c, k, x0, x1, dock_x0, dock_x1, flip):
         machine_panel(c,x-10,CATWALK+6,x+10,CATWALK+24,(86,92,88))
         c.put(c.mask(box(x-12,foot-7,x+12,foot-4)),MACHINE_EDGE)
         machine_bolts(c,[(x-6,foot-5),(x+6,foot-5)],1.3)
-    sign=-1 if flip else 1
-    cx=dock_x0+120 if not flip else dock_x1-120
-    kx=cx+34*sign
+    # The catwalk's top remains y=384, with a deep steel fascia below it.
+    c.put(c.mask(box(x0,CATWALK+5,x1,CATWALK+15)),MACHINE_INK)
+    c.put(c.mask(box(x0,CATWALK+7,x1,CATWALK+10)),STEEL)
+    machine_bolts(c,[(x,CATWALK+10) for x in range(x0+9,x1-4,20)],1.05)
+    grating(c,x0,x1,CATWALK)
+
+
+def corral_ore_hopper(c, k):
+    """The hopper over the catwalk, its slide gate, and the chute down to the
+    cart. It stands behind the stage."""
+    cx,kx,sign=HOPPER_X,CART_X,1
     # A continuous, correctly mirrored chute from hopper to the cart.
     pts=[(cx-13,CATWALK-22),(cx+13,CATWALK-22),(cx+34*sign+10,DOCK-55),(cx+34*sign-10,DOCK-55)]
     c.put(c.mask(lambda p:p.poly(pts)),MACHINE_INK)
@@ -1298,22 +1316,26 @@ def corral_side(c, k, x0, x1, dock_x0, dock_x1, flip):
         xx=cx+(kx-cx)*t; yy=(CATWALK-22)+(DOCK-55-(CATWALK-22))*t
         c.put(c.mask(lambda p:p.line([(xx-12,yy),(xx+12,yy)],4)),STEEL_DARK)
         machine_bolts(c,[(xx-8,yy),(xx+8,yy)],1)
-    # The catwalk's top remains y=384, with a deep steel fascia below it.
-    c.put(c.mask(box(x0,CATWALK+5,x1,CATWALK+15)),MACHINE_INK)
-    c.put(c.mask(box(x0,CATWALK+7,x1,CATWALK+10)),STEEL)
-    machine_bolts(c,[(x,CATWALK+10) for x in range(x0+9,x1-4,20)],1.05)
-    grating(c,x0,x1,CATWALK)
-    # Rails, carriage frame and heavy cast wheels.
+
+
+def corral_cart_track(c, k):
+    """The dock's rail and its ties."""
+    dock_x0,dock_x1=BAY_DOCK_X0,BAY_DOCK_X1
     rx0,rx1=dock_x0+6,dock_x1-6
     c.put(c.mask(lambda p:[p.rect(x,DOCK-5,x+9,DOCK) for x in np.arange(rx0,rx1-8,18)]),PLANK_DARK)
     c.put(c.mask(box(rx0,DOCK-4,rx1,DOCK-2)),STEEL_LIGHT)
+
+
+def corral_ore_cart(c, k):
+    """A laden ore cart on cast wheels, with its brake lever."""
+    kx,sign=CART_X,1
     c.put(c.mask(box(kx-31,DOCK-19,kx+31,DOCK-10)),MACHINE_INK)
     for x in (kx-22,kx+22):
         c.put(c.mask(lambda p:p.ellipse(x,DOCK-12,10)),MACHINE_INK)
         c.put(c.mask(lambda p:p.ring(x,DOCK-12,7.5,1.8)),MACHINE_EDGE)
         c.put(c.mask(lambda p:p.ellipse(x,DOCK-12,3.5)),STEEL_DARK)
     # Angular ore, not a pile of smooth balls.
-    rng=c.rand("ore",flip)
+    rng=c.rand("ore",False)
     rocks=[]
     for i,x in enumerate(np.linspace(kx-26,kx+26,8)):
         y=DOCK-44-rng.uniform(2,10); r=rng.uniform(5,9)
@@ -1339,62 +1361,60 @@ def corral_side(c, k, x0, x1, dock_x0, dock_x1, flip):
     c.put(c.mask(lambda p:p.ellipse(end+sign*7,DOCK-35,2)),PAL['brass'])
 
 
-def corral_west(c, k):
-    corral_side(c, k, 96, 352, 16, 240, False)
-
-
-def corral_east(c, k):
-    corral_side(c, k, 1248, 1504, 1360, 1584, True)
-
-
-def corral_fence(c, k):
-    """The Marshal's yard fence with braced posts and caged work lamps."""
+def corral_fence_span(c, k):
+    """Five bays of the yard fence, a post at each end: two spans share one."""
     y0,g=480,CORRAL_FLOOR
-    xs=list(range(300,1301,100))
+    xs=list(range(300,801,100))
     for x in xs:
         post(c,x,y0,g,13,TIMBER)
         c.put(c.mask(box(x-5,y0+2,x-2,g-4)),PLANK_LIGHT)
         c.put(c.mask(box(x-8,g-7,x+8,g)),STEEL_DARK)
         c.put(c.mask(lambda p:p.poly([(x-7,y0),(x,y0-7),(x+7,y0),(x+7,y0+3),(x-7,y0+3)])),PLANK_LIGHT)
     for y in (490,520,550):
-        c.put(c.mask(box(300,y,1300,y+10)),PLANK_DARK)
-        c.put(c.mask(box(300,y,1300,y+7)),PLANK)
-        c.put(c.mask(box(300,y,1300,y+1.1)),PLANK_LIGHT)
-    c.put(c.mask(lambda p:[p.line([(x,550),(x+100,490)],7) for x in (300,700,1100)]),PLANK_DARK)
+        c.put(c.mask(box(300,y,800,y+10)),PLANK_DARK)
+        c.put(c.mask(box(300,y,800,y+7)),PLANK)
+        c.put(c.mask(box(300,y,800,y+1.1)),PLANK_LIGHT)
+    c.put(c.mask(lambda p:[p.line([(x,550),(x+100,490)],7) for x in (300,700)]),PLANK_DARK)
     for y in (490,520,550):
         rng=c.rand('corral_rail',y)
         knots=[(x+float(rng.uniform(15,70)),y+float(rng.uniform(3,6))) for x in xs[:-1]]
         c.put(c.mask(lambda p:[p.ellipse(x,yy,4,1.1) for x,yy in knots]),PLANK_DARK,.7)
         c.put(c.mask(lambda p:[p.line([(x+6,yy),(x+22,yy-.5)],.8) for x,yy in knots]),PLANK_LIGHT,.7)
     machine_bolts(c,[(x,y+4) for x in xs for y in (490,520,550)],1.35)
+
+
+def corral_notice(c, k):
+    """A weathered notice with the Marshal's star, on its board."""
     c.put(c.mask(box(873,481,938,546)),TIMBER)
     c.put(c.mask(box(876,484,935,543)),PLANK)
-    # A weathered posted notice with a Marshal star and printed rules.
     c.put(c.mask(lambda p:p.poly([(879,487),(931,485),(932,539),(881,541)])),(230,216,182))
     star=[(906+9*(1 if i%2==0 else .48)*math.cos(a-math.pi/2),501+9*(1 if i%2==0 else .48)*math.sin(a-math.pi/2)) for i,a in enumerate(np.linspace(0,math.tau,10,endpoint=False))]
     c.put(c.mask(lambda p:p.poly(star)),(107,77,48))
     c.put(c.mask(lambda p:[p.rect(888,y,924-(y%3)*3,y+1.4) for y in (516,521,526,531)]),(93,72,51),.85)
     machine_bolts(c,[(884,490),(927,489)],1.05)
-    # Twin floodlights with a supported crossarm and caged lenses.
-    for x in (420,1180):
-        girder(c,x,300,g,12,(76,82,80))
-        c.put(c.mask(box(x-12,g-9,x+12,g)),MACHINE_INK)
-        c.put(c.mask(box(x-10,g-9,x+10,g-6)),MACHINE_EDGE)
-        for yy in (342,450,540):
-            c.put(c.mask(box(x-8,yy,x+8,yy+5)),STEEL_DARK)
-            machine_bolts(c,[(x,yy+2)],1.2)
-        c.put(c.mask(box(x-32,298,x+32,306)),MACHINE_INK)
-        c.put(c.mask(box(x-30,299,x+30,302)),STEEL)
-        for dx in (-22,22):
-            xx=x+dx
-            c.put(c.mask(lambda p:p.line([(x,316),(xx,306)],4)),STEEL_DARK)
-            c.put(c.mask(lambda p:p.poly([(xx-14,304),(xx+14,304),(xx+18,313),(xx+13,328),(xx-13,328),(xx-18,313)])),MACHINE_INK)
-            c.put(c.mask(lambda p:p.poly([(xx-13,306),(xx+13,306),(xx+15,313),(xx+12,315),(xx-12,315),(xx-15,313)])),STEEL)
-            c.put(c.mask(box(xx-11,315,xx+11,325)),(226,180,100))
-            c.put(c.mask(box(xx-9,316,xx+9,318)),(255,221,147))
-            c.put(c.mask(lambda p:[p.rect(xx+d,314,xx+d+1.6,327) for d in (-10,-4,3,9)]),STEEL_DARK)
-            c.put(c.mask(box(xx-13,325,xx+13,328)),MACHINE_INK)
-        machine_bolts(c,[(x,302),(x-7,g-5),(x+7,g-5)],1.3)
+
+
+def corral_floodlight(c, k):
+    """Twin floodlights on a mast, with a supported crossarm and caged lenses."""
+    x,g=420,CORRAL_FLOOR
+    girder(c,x,300,g,12,(76,82,80))
+    c.put(c.mask(box(x-12,g-9,x+12,g)),MACHINE_INK)
+    c.put(c.mask(box(x-10,g-9,x+10,g-6)),MACHINE_EDGE)
+    for yy in (342,450,540):
+        c.put(c.mask(box(x-8,yy,x+8,yy+5)),STEEL_DARK)
+        machine_bolts(c,[(x,yy+2)],1.2)
+    c.put(c.mask(box(x-32,298,x+32,306)),MACHINE_INK)
+    c.put(c.mask(box(x-30,299,x+30,302)),STEEL)
+    for dx in (-22,22):
+        xx=x+dx
+        c.put(c.mask(lambda p:p.line([(x,316),(xx,306)],4)),STEEL_DARK)
+        c.put(c.mask(lambda p:p.poly([(xx-14,304),(xx+14,304),(xx+18,313),(xx+13,328),(xx-13,328),(xx-18,313)])),MACHINE_INK)
+        c.put(c.mask(lambda p:p.poly([(xx-13,306),(xx+13,306),(xx+15,313),(xx+12,315),(xx-12,315),(xx-15,313)])),STEEL)
+        c.put(c.mask(box(xx-11,315,xx+11,325)),(226,180,100))
+        c.put(c.mask(box(xx-9,316,xx+9,318)),(255,221,147))
+        c.put(c.mask(lambda p:[p.rect(xx+d,314,xx+d+1.6,327) for d in (-10,-4,3,9)]),STEEL_DARK)
+        c.put(c.mask(box(xx-13,325,xx+13,328)),MACHINE_INK)
+    machine_bolts(c,[(x,302),(x-7,g-5),(x+7,g-5)],1.3)
 
 
 def lookout_summit(c, k):
@@ -1524,9 +1544,13 @@ PIECES: Dict[str, Piece] = {
     "frontier_refinery_tanks": Piece((780, 420, 1600, 704), refinery_tanks),
     "frontier_cracking_tower": Piece((1660, 0, 2040, 576), cracking_tower),
     # frontier_ore_corral (and the hall's copy)
-    "frontier_corral_west": Piece((16, 300, 400, 576), corral_west),
-    "frontier_corral_east": Piece((1200, 300, 1584, 576), corral_east),
-    "frontier_corral_fence": Piece((280, 280, 1320, 576), corral_fence),
+    "frontier_corral_loading_stage": Piece((80, 340, 368, 578), corral_loading_stage),
+    "frontier_corral_ore_hopper": Piece((78, 296, 198, 462), corral_ore_hopper),
+    "frontier_corral_cart_track": Piece((16, 504, 240, 514), corral_cart_track),
+    "frontier_corral_ore_cart": Piece((126, 444, 214, 514), corral_ore_cart),
+    "frontier_corral_fence_span": Piece((288, 468, 812, 578), corral_fence_span),
+    "frontier_corral_notice": Piece((868, 476, 944, 550), corral_notice),
+    "frontier_corral_floodlight": Piece((376, 292, 464, 578), corral_floodlight),
     # frontier_saddle_lookout
     "frontier_lookout_summit": Piece((950, 194, 1552, 388), lookout_summit),
 }
