@@ -13,7 +13,7 @@ bottom of its frame, and the room places them (`make_specs.py`, `house`):
 - her work: `morinu_talisman_desk`, `morinu_ofuda_line`, `morinu_arms_rack`.
 - the hint of the wood: `morinu_herbs`, `morinu_oak_pot`.
 - the dogs: `morinu_dog_bed`, `morinu_dog_bowls`, `morinu_robot_dock`, and
-  `morinu_bootie_shelf` by the door.
+  `morinu_door_shelf` of sandals and toys.
 - `morinu_step_chest`, a stair of drawers to the loft, and `morinu_futon`.
 
 Animations: ``idle``, 1 frame. No drop shadows.
@@ -339,26 +339,28 @@ def robot_dock(c, _k):
         c.put(c.mask(lambda p: (p.ellipse(x - 13, 46.5, 1.4), p.ellipse(x + 13, 46.5, 1.4))), CYAN)
 
 
-def bootie_shelf(c, _k):
-    """The shelf by the door: her sandals, and the booties of the dogs, in
-    fours. 96 x 52."""
+def door_shelf(c, _k):
+    """The shelf by the door: her sandals and split-toed socks, a ball, a rope
+    to pull, and folded cloths for wet paws. 96 x 52."""
     for x in (0, 90):
         board(c, x, 6, x + 6, 52, TIMBER, "side")
     for y in (22, 46):
         board(c, 4, y, 92, y + 5, CEDAR, "shelf")
     board(c, 0, 0, 96, 6, CEDAR, "top")
-    for y, (left, right) in ((22, ((206, 74, 70), (240, 196, 76))), (46, (None, (92, 158, 196)))):
-        for x0, colour in ((9, left), (50, right)):
-            for k in range(4):
-                x = x0 + k * 9.6
-                if colour is None:
-                    if k < 2:
-                        c.put(c.mask(box(x + k * 8, y - 3, x + 15 + k * 8, y)), STRAW)
-                        c.put(c.mask(lambda p: p.line([(x + 3 + k * 8, y - 3), (x + 9 + k * 8, y - 8), (x + 12 + k * 8, y - 3)], 1.4)), RED)
-                    continue
-                c.put(c.mask(lambda p: (p.rect(x, y - 11, x + 5, y), p.ellipse(x + 4.4, y - 2.8, 4, 2.8))), colour)
-                c.put(c.mask(box(x - .4, y - 11, x + 5.4, y - 8.6)), mix(colour, (255, 255, 255), .6))
-                c.put(c.mask(box(x, y - 1.2, x + 8, y)), scale(colour, .55))
+    # The dogs' things: a ball, a knotted rope, the cloths.
+    c.put(c.mask(lambda p: p.ellipse(16, 16, 6, 6)), RED)
+    c.put(c.mask(lambda p: (p.line([(11, 14), (16, 16.6), (21.4, 14)], 1.3), p.ellipse(14, 12.6, 1.4))), (240, 150, 130))
+    c.put(c.mask(lambda p: (p.line([(30, 19), (38, 16.6), (48, 19)], 3.6), p.ellipse(31, 18.4, 3.4), p.ellipse(47, 18.4, 3.4))), STRAW)
+    c.put(c.mask(lambda p: [p.line([(x, 15.6), (x + 2, 20)], 1) for x in (35, 38.4, 42)]), STRAW_DARK)
+    for k, colour in enumerate((INDIGO, PAPER, INDIGO_LIGHT)):
+        cushion(c, 58, 86, 18 - k * 4, 22 - k * 4, colour)
+    # Her sandals, and her split-toed socks.
+    for x in (9, 25):
+        c.put(c.mask(box(x, 43, x + 15, 46)), STRAW)
+        c.put(c.mask(lambda p: p.line([(x + 3, 43), (x + 9, 38), (x + 12, 43)], 1.4)), RED)
+    for x in (52, 70):
+        c.put(c.mask(lambda p: (p.rect(x, 35, x + 7, 45), p.ellipse(x + 8, 43, 5, 2.8))), PAPER)
+        c.put(c.mask(lambda p: (p.line([(x + 9.4, 41), (x + 9.4, 45)], .9), p.line([(x, 38), (x + 7, 38)], .8))), scale(PAPER, .66))
 
 
 #: The step chest's treads, from its left: (x0, x1, top), of 128 x 96.
@@ -432,7 +434,7 @@ PIECES: Dict[str, Piece] = {
     "morinu_dog_bed": thing(92, 26, dog_bed),
     "morinu_dog_bowls": thing(104, 20, dog_bowls),
     "morinu_robot_dock": thing(168, 58, robot_dock),
-    "morinu_bootie_shelf": thing(96, 52, bootie_shelf),
+    "morinu_door_shelf": thing(96, 52, door_shelf),
     "morinu_step_chest": thing(128, 96, step_chest),
     "morinu_futon": thing(148, 28, futon),
     "morinu_oak_pot": thing(72, 104, oak_pot),
