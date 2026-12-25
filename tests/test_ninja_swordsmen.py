@@ -80,3 +80,18 @@ def test_a_duelist_throws_from_an_open_hand_in_front_of_him() -> None:
     for i in who.SHURIKEN_RELEASES:
         ctx = who.X.frame_context("shuriken_throw", i, count)
         assert ctx.far_hand[0] - ctx.hip[0] > 35
+
+
+def test_the_leader_throws_his_star_from_the_hand_that_catches_it() -> None:
+    """The star is behind his closed hand but for its flight, and the hand is
+    where the star comes back to."""
+    who = ninja_shadow_oni_leader
+    count, a, b = who.WINDMILL_FRAMES, who.WINDMILL_RELEASE, who.WINDMILL_CATCH
+    hands = {}
+    for i in range(count):
+        ctx = who.X.frame_context("windmill_throw", i, count)
+        hands[i] = ctx.far_hand
+        stars = who._windmill_in_hand(ctx)
+        assert bool(stars) == (3 <= i < a or b <= i <= b + 4), i
+        assert all(at == ctx.far_hand for _part, at, *_ in stars)
+    assert abs(hands[a][0] - hands[b][0]) < 6 and abs(hands[a][1] - hands[b][1]) < 6
