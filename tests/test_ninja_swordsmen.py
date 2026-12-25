@@ -62,3 +62,21 @@ def test_a_ninja_of_the_dojo_shows_no_skin_and_his_eyes_are_red(who) -> None:
     # His eyes are in his head: the top quarter of him (the leader's horns are over his head).
     eye_rows = {y for y in range(int(box[1] + (box[3] - box[1]) * 0.25)) for x in range(width) if is_eye(pixels[x, y])}
     assert eye_rows
+
+
+def test_a_duelist_throws_from_an_open_hand_in_front_of_him() -> None:
+    """The star is in his far hand, clear of his body, until each release."""
+    who = ninja_shadow_duelist
+    count = who.SHURIKEN_FRAMES
+    for i in range(count):
+        ctx = who.X.frame_context("shuriken_throw", i, count)
+        stars = [stamp for stamp in who.X.effects(ctx) if stamp[2] == "star"]
+        thrown = who.SHURIKEN_RELEASES[0] <= i < who.SHURIKEN_RELEASES[0] + 2 or i >= who.SHURIKEN_RELEASES[1]
+        assert bool(stars) == (i >= 2 and not thrown), i
+        if stars:
+            x, y = stars[0][1]
+            assert abs(x - ctx.far_hand[0]) < 5 and abs(y - ctx.far_hand[1]) < 6
+            assert ctx.far_hand[0] > ctx.neck[0]
+    for i in who.SHURIKEN_RELEASES:
+        ctx = who.X.frame_context("shuriken_throw", i, count)
+        assert ctx.far_hand[0] - ctx.hip[0] > 35
