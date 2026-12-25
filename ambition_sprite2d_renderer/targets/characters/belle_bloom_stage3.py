@@ -15,7 +15,7 @@ from PIL import Image
 
 from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ._grotesque_great_scene import GrowthScene as PartScene, SCALE
+from ._grotesque_great_scene import GrowthScene as PartScene, SCALE, great_density, held, turn
 from ...authoring.rig import frame_phase, smoothstep, smooth_track, yaw_camera, two_bone_ik_spatial
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
@@ -173,14 +173,14 @@ def petal_point(j,u,v,flare,flex):
 
 def petal_params(j,p):
     phase=math.tau*p.cycle;a=ANGLES[j]
-    flare=round(p.alert*24)/24
+    flare=p.alert
     # A shared delayed flex travelling around the cap, with small distal
     # bends rather than rigid flapping at the flower's centre.
     flex=(.35*math.sin(phase-.55-.24*math.cos(a))
           +p.stride*(1.65*math.sin(2*phase-.85-.35*math.cos(a))
                      +.85*math.sin(phase-.75-.25*math.sin(a)))
           +p.ring*1.3*math.sin(2*phase-1.05-.38*math.cos(a)))
-    return flare,round(flex*4)/4
+    return flare,flex
 
 
 def _rgb(hex_color):
@@ -188,10 +188,13 @@ def _rgb(hex_color):
 
 
 def draw_petal(c,p,yaw,Q,j):
-    flare,flex=petal_params(j,p);at=Q(petal_point(j,0,0,flare,flex));a=ANGLES[j]
+    moving=petal_params(j,p);at=Q(petal_point(j,0,0,*moving));a=ANGLES[j]
+    # Drawn at a held flare and flex, and turned by the rest.
+    flare,flex=held(moving[0],.25),held(moving[1],2.)
+    degrees=turn(at,Q(petal_point(j,0,.9,*moving)),Q(petal_point(j,0,.9,flare,flex)))
     # Keep the material and paint order stable throughout a gait cycle.
     dot=math.cos(a+math.radians(yaw));outer=dot>=-.16
-    with c.part(f'petal_{j:02d}',at=at,parent='head',key=('petal',j,yaw,flare,flex,round(p.dead,3))):
+    with c.part(f'petal_{j:02d}',at=at,degrees=degrees,parent='head',key=('petal',j,yaw,flare,flex,round(p.dead,3))):
         if c.cached:return
         L=local(Q,at)
         def P(u,v):return L(petal_point(j,u,v,flare,flex))
@@ -494,9 +497,12 @@ def draw_head(c,p,yaw,Q):
 def draw_second_stem(c,p,yaw,Q):
     root=(0,-137,-3);at=Q(root);L=local(Q,at)
     sw=math.sin(math.tau*p.cycle-.85)*(.7+1.6*p.stride)*(1-p.dead)
+    drawn=held(sw,1.)
+    degrees=turn(at,Q((34+sw,-178,-8)),Q((34+drawn,-178,-8)));sw=drawn
     bud=(34+sw,-178,-8)
     q=list(map(L,[root,(4,-154,-5),(17+sw*.4,-181,-9),(28+sw*.8,-185,-9),bud]))
-    with c.part('second_stem',at=at,parent='head'):
+    with c.part('second_stem',at=at,degrees=degrees,parent='head',key=('second_stem',yaw,sw,round(p.dead,3))):
+        if c.cached:return
         c.spline_line(q,INK,6.4,steps=6);c.spline_line(q,LEAF_DARK,4.9,steps=6)
         c.spline_line([(x-.6,y-.7) for x,y in q],LEAF_LIGHT,1.0,steps=5)
         # Pendant flower bud on the curved vine, with petals pointing
@@ -516,9 +522,12 @@ def draw_leaf_ruff(c,p,yaw,Q,depth):
         root=radial(a,19,-82)
         at=Q(root);L=local(Q,at)
         droop=4*math.sin(aphase-.9-j*.13)*p.stride-5*p.alert
-        tip=-18+droop
+        drawn=held(droop,2.)
+        degrees=turn(at,Q(radial(a,55*1.28,-10+droop)),Q(radial(a,55*1.28,-10+drawn)))
+        tip=-18+drawn
         def P(r,y,u):return L(radial(a,r*1.28,y,u*1.14))
-        with c.part(f'ruff_{j}',at=at,parent='body'):
+        with c.part(f'ruff_{j}',at=at,degrees=degrees,parent='body',key=('ruff',j,yaw,drawn,round(p.dead,3))):
+            if c.cached:continue
             q=[P(19,-80,0),P(31,-73,-10),P(44,-63,-16),P(43,-55,-11),P(52,-47,-14),P(49,tip,-5),P(55,tip+8,0),P(49,tip,5),P(52,-47,14),P(43,-55,11),P(44,-63,16),P(31,-73,10)]
             shape(c,q,LEAF_DARK if depth(radial(a,30,-74))<0 else LEAF,INK,1.)
             shape(c,[P(19,-80,0),P(31,-73,-10),P(44,-63,-16),P(43,-55,-11),P(52,-47,-14),P(49,tip,-5),P(55,tip+8,0),P(43,-52,0)],LEAF_DARK,None)
@@ -529,10 +538,12 @@ def draw_crown(c,p,yaw,Q,depth):
     phase=math.tau*p.cycle
     for j in sorted(range(7),key=lambda j:depth(radial(math.tau*j/7,20,-199))):
         a=math.tau*j/7;root=radial(a,7,-166);at=Q(root);L=local(Q,at)
-        sw=2.*math.sin(phase-.6+j*.3)*p.stride
-        tip=radial(a,26.+j%2*6,-207.-j%3*5+sw)
+        moving=2.*math.sin(phase-.6+j*.3)*p.stride;sw=held(moving,1.)
+        def end(sway):return radial(a,26.+j%2*6,-207.-j%3*5+sway)
+        tip=end(sw);degrees=turn(at,Q(end(moving)),Q(tip))
         mid=radial(a,17.,-190.+sw*.5)
-        with c.part(f'crown_anther_{j}',at=at,parent='head'):
+        with c.part(f'crown_anther_{j}',at=at,degrees=degrees,parent='head',key=('crown_anther',j,yaw,sw,round(p.dead,3))):
+            if c.cached:continue
             q=L(tip);c.spline_line([(0,0),L(mid),q],INK,3.1,steps=6)
             c.spline_line([(0,0),L(mid),q],GOLD,1.8,steps=6)
             c.oval(q,4.5,6.3,GOLD,INK,.8,angle=math.degrees(math.sin(a)*.4))
@@ -545,14 +556,17 @@ def draw_side_blossoms(c,p,yaw,Q,depth):
         sw=(.7+2.*p.stride)*math.sin(phase-.7+side*.4)
         root=(side*15.,-149.,-11.);center=(side*(86.+sw),-163.+side*5.,-22.)
         at=Q(root);L=local(Q,at);middle=(side*51.,-183.,-20.)
-        with c.part(f'flower_vine_{side}',at=at,parent='head'):
-            q=[(0,0),L((side*36.,-173.,-15.)),L(middle),L((side*75.,-180.,-23.)),L(center)]
+        drawn=(side*(86.+held(sw,1.)),*center[1:])
+        with c.part(f'flower_vine_{side}',at=at,degrees=turn(at,Q(center),Q(drawn)),parent='head',
+                    key=('flower_vine',side,yaw,held(sw,1.),round(p.dead,3))):
+            q=[(0,0),L((side*36.,-173.,-15.)),L(middle),L((side*75.,-180.,-23.)),L(drawn)]
             c.spline_line(q,INK,6.,steps=6);c.spline_line(q,LEAF_DARK,4.6,steps=6)
             c.spline_line([(a-.5,b-.7) for a,b in q],LEAF_LIGHT,1.0,steps=5)
         at=Q(center);L=local(Q,at)
         # A downward-facing trumpet has six fleshy lobes with curved
         # cream rims. The root is at the exact end of the flowering vine.
-        with c.part(f'side_flower_{side}',at=at,parent=f'flower_vine_{side}'):
+        with c.part(f'side_flower_{side}',at=at,parent=f'flower_vine_{side}',key=('side_flower',side,yaw,round(p.dead,3))):
+            if c.cached:continue
             for j in sorted(range(6),key=lambda j:depth(radial(math.tau*j/6,13,0))):
                 a=math.tau*j/6
                 def P(r,y,u):
@@ -610,6 +624,7 @@ for side in ('left','right'):
         TRACK_PARENTS.update({name:'body',name+'_'+tip:name})
 
 
+@great_density()
 def render(out_dir,**opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transforms={}
     out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,
