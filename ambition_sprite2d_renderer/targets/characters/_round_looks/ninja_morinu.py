@@ -19,7 +19,7 @@ from ..ninja_morinu import (
 # Her own idle frame is her three-quarter view, all of it (her blade, her
 # scarf, her talismans, the coil of her line). The other views are 3D: her
 # head from the side and from the front drawn as the cast draws a head (the
-# hood, the slit, the red eyes; she has no front rows), her jacket and sash
+# hood, the slit, the green eyes; she has no front rows), her jacket and sash
 # from the numbers of her makers, her blade low in front of her, the white
 # ends of her scarf and the tail of her hair behind, the talismans at her
 # near hip and the coil at her far hip. Her rows do not use this.
@@ -47,7 +47,7 @@ _side_head = R.make_head(K, ("morinu_side",), SLIT, SLIT, SLIT, skull=(0.0, -2.4
 
 
 def _side_eyes(mode: str):
-    """Her near eye from the side: a red light in the slit, and its lash."""
+    """Her near eye from the side: green in the slit, and its lash."""
 
     def paint(d) -> None:
         ex, ey = 6.6, -1.4

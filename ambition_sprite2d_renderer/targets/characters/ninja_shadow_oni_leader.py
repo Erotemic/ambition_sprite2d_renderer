@@ -52,6 +52,7 @@ from PIL import Image
 
 from ambition_sprite2d_renderer.authoring.rig import lerp as lerp_
 from ...authoring import rigdoc
+from ..projectiles import windmill_shuriken
 
 from ._ai_era_kit import OUTLINE, WHITE, RGBA, pin
 from . import _person_rig as R
@@ -767,6 +768,62 @@ def draw_cut(i: int, n: int):
 
 
 X.rows += [(row, frames, frame_ms) for row, frames, frame_ms, _ in ROOM_STRIKES]
+
+# ---- The windmill star -------------------------------------------------------
+#
+# A star as wide as his arm, from behind his back. He spins it over his head,
+# throws it flat, stands with his hand out while it flies, and takes it out of
+# the air when it comes home. The game flies it (`windmill_shuriken`): it is in
+# his hand up to the release and again from the catch.
+
+WINDMILL_FRAMES, WINDMILL_FRAME_MS = 40, 60
+#: The frame the star leaves his hand on, and the frame it is in it again.
+WINDMILL_RELEASE, WINDMILL_CATCH = 11, 34
+#: The star's radius in his hand, in the units of this figure.
+WINDMILL_RADIUS = 32.0
+
+
+@X.row
+def windmill_throw(i: int, n: int):
+    away = dict(na=(-14.0, 14.0), nab=1.0, nh="fist", blade=164.0)
+    ready = X.full(P())
+    behind = P(hip=(-1.0, 3.0), lean=4.0, fa=(-16.0, 2.0), fab=-1.0, fh="fist", nf=(-11.0, 0.0, 0.0), ff=(9.0, 0.0, 0.0), **away)
+    over = P(hip=(-3.0, 4.0), lean=-7.0, head=(0.0, 0.0, 4.0), fa=(4.0, -30.0), fab=-1.0, fh="fist", nf=(-13.0, 0.0, 0.0), ff=(11.0, 0.0, 0.0), eyes="wide", **away)
+    coil = dict(over, hip=(-6.0, 7.0), lean=-14.0, fa=(-3.0, -29.0), nf=(-15.0, 0.0, 0.0), ff=(13.0, 0.0, 0.0))
+    loose = P(hip=(9.0, 15.0), lean=22.0, head=(1.0, 0.0, -12.0), fa=(26.0, 13.0), fh="flat", nf=(-19.0, 0.0, 14.0), ff=(19.0, 0.0, 0.0), eyes="wide",
+              hem=(6.0, 1.0), **away)
+    # His hand stays out for it: the star comes back to where it left.
+    wait = P(hip=(8.0, 13.0), lean=17.0, head=(0.8, 0.0, -9.0), fa=(27.0, 13.5), fh="open", nf=(-17.0, 0.0, 8.0), ff=(17.0, 0.0, 0.0), hem=(2.0, 2.0), **away)
+    settle = dict(wait, hip=(7.4, 13.8), lean=16.0)
+    taken = P(hip=(-5.0, 9.0), lean=-9.0, head=(0.0, 0.0, 4.0), fa=(15.0, 7.0), fh="fist", nf=(-17.0, 0.0, 0.0), ff=(15.0, 2.0, 0.0), eyes="wide",
+              hem=(1.0, 4.0), **away)
+    a, b = WINDMILL_RELEASE, WINDMILL_CATCH
+    return X.keys(i, [(0, ready), (2, behind), (3, behind), (5, over), (8, over), (a - 1, coil), (a, loose), (a + 3, loose), (a + 7, wait), (a + 13, settle),
+                      (b - 3, wait), (b, wait), (b + 1, taken), (b + 2, taken), (b + 4, behind), (n - 1, ready)])
+
+
+def _windmill_in_hand(ctx) -> List[Stamp]:
+    """The star behind him, and his hand closed on its ring."""
+    if ctx.anim != "windmill_throw":
+        return []
+    out_at, home_at = 3, WINDMILL_CATCH + 4
+    if not (out_at <= ctx.i < WINDMILL_RELEASE or WINDMILL_CATCH <= ctx.i <= home_at):
+        return []
+    # It comes from behind his back, and goes there again, edge first.
+    wide = 0.3 if ctx.i in (out_at, home_at) else 0.75 if ctx.i in (out_at + 1, home_at - 1) else 1.0
+    turn = 0.35 + (0.62 * (ctx.i - out_at) if ctx.i < WINDMILL_RELEASE else 0.5 * max(0, 2 - (ctx.i - WINDMILL_CATCH)))
+    spun = 5 <= ctx.i < WINDMILL_RELEASE
+    turn = round(turn % (math.tau / 4), 2)
+    scale = WINDMILL_RADIUS / windmill_shuriken.TIP
+
+    def paint(d) -> None:
+        windmill_shuriken.paint(d, (K.home[0] * K.scale, K.home[1] * K.scale), turn, scale * K.scale, streak=spun, wide=wide)
+
+    return [(K.piece(("oni_leader_windmill", turn, wide, spun), paint), ctx.far_hand, "windmill", 0.0)]
+
+
+X.layers["back"].append(_windmill_in_hand)
+X.rows.append(("windmill_throw", WINDMILL_FRAMES, WINDMILL_FRAME_MS))
 
 
 def _blade_hitbox(row, count, active):

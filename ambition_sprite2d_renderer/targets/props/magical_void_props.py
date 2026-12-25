@@ -12,8 +12,8 @@ Drawn in room coordinates (`_district_props`) on the numbers of
   rail round a stair's hole (once at each).
 - `magical_void_bridge` (floor y 576 at each end, the bridge x 760..1800 at y
   576 over the pit, its bottom y 632): `bridge_span`, the bridge's chains and
-  posts (the lava in the pit is the room's animated lava tiles); `bridge_switch`, the switch at its
-  east end that drops it (the Void Lizard would rather you did not);
+  posts (the lava in the pit is the room's animated lava tiles); the switch at its
+  east end is Mary-O's (`super_mary_o_switch`);
   `bridge_tea_table`, the lizard's table on its bridge: a cup, a pot, a book.
 
 The void is a body with no light in it and a white edge, as the lizard is.
@@ -232,30 +232,6 @@ def span(c,k):
         c.put(c.mask(lambda p:[p.line([(x-3,y),(x+3,y)],1.7) for x,y in pts[2:-1:2]]),IRON_LIGHT,.7)
 
 
-def switch(c,k):
-    x,f=SWITCH_X,BRIDGE_FLOOR
-    # The cable ends in a metal gland rather than passing through the case.
-    cable=[(x-100,f-2),(x-70,f-4),(x-42,f-5),(x-29,f-9)]
-    c.put(c.mask(lambda p:p.line(cable,4)),IRON)
-    c.put(c.mask(lambda p:p.line(cable,1.4)),LAVA_DEEP)
-    c.put(c.mask(box(x-33,f-14,x-25,f-4)),IRON_LIGHT)
-    c.put(c.mask(box(x-29,f-40,x+29,f)),STONE_DARK)
-    c.put(c.mask(box(x-25,f-37,x+25,f-5)),STONE)
-    c.put(c.mask(box(x-27,f-40,x+27,f-35)),STONE_LIGHT)
-    c.put(c.mask(box(x-29,f-5,x+29,f)),IRON)
-    # Recessed front plate, warning star and fastening screws.
-    c.put(c.mask(box(x-19,f-30,x+19,f-9)),IRON)
-    c.put(c.mask(box(x-16,f-27,x+16,f-12)),STONE_DARK)
-    star(c,x,f-20,8,GOLD)
-    c.put(c.mask(lambda p:[p.ellipse(x+dx,f+dy,1.4) for dx in (-16,16) for dy in (-27,-12)]),IRON_LIGHT)
-    # Low raised button with a dark collar and a bright pink cap.
-    c.put(c.mask(lambda p:p.ellipse(x,f-40,26,10)),IRON)
-    c.put(c.mask(lambda p:p.ellipse(x,f-42,23,9)),IRON_LIGHT)
-    c.put(c.mask(lambda p:p.ellipse(x,f-48,21,12)),PINK_DARK)
-    c.put(c.mask(lambda p:p.ellipse(x,f-51,20,9)),PINK)
-    c.put(c.mask(lambda p:p.ellipse(x-7,f-54,8,2.8)),PINK_LIGHT)
-
-
 def tea_table(c, _kit):
     x, f = TABLE_X, BRIDGE_FLOOR
     ink = (53, 35, 39)
@@ -388,7 +364,6 @@ PIECES: Dict[str, Piece] = {
     "keep_star_statue": Piece((STATUE_X - 90, KEEP_FLOOR - 240, STATUE_X + 90, KEEP_FLOOR), star_statue),
     "keep_stair": Piece((STAIR_W[0] - 32, KEEP_FLOOR - 76, STAIR_W[1] + 32, KEEP_FLOOR), stair),
     "bridge_span": Piece((SPAN[0] - 10, BRIDGE_FLOOR - 70, SPAN[1] + 10, PIT_FLOOR + 8), span),
-    "bridge_switch": Piece((SWITCH_X - 110, BRIDGE_FLOOR - 64, SWITCH_X + 36, BRIDGE_FLOOR), switch),
     "bridge_tea_table": Piece((TABLE_X - 48, BRIDGE_FLOOR - 70, TABLE_X + 48, BRIDGE_FLOOR), tea_table),
 }
 

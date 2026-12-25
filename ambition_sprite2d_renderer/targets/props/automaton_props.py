@@ -345,20 +345,32 @@ def tower_cable_hooks(c, _kit):
 
 
 def still_life(c, k):
-    """The block: the smallest still life, two by two cells, on a plinth.
-    Each of its cells has three live neighbours, so none of them dies."""
+    """The block: the smallest still life, two by two cells, posed on a
+    gallery plinth. Each of its cells has three live neighbours, so none of
+    them dies."""
     x0, x1 = BLOCK_AT
     g = FIELD_FLOOR
-    c.put(c.mask(box(x0, g - 24, x1, g)), CUBE_LIGHT)
-    c.put(c.mask(box(x0, g - 24, x1, g - 21)), AMBER)
+    ink = scale(CUBE, 0.55)
+    # The plinth: a foot, a die with a sunk panel, a cap with an amber lip.
+    solid(c, c.mask(box(x0 + 4, g - 5, x1 - 4, g)), CUBE_LIGHT, ink=ink)
+    solid(c, c.mask(box(x0 + 9, g - 19, x1 - 9, g - 5)), CUBE_LIGHT, ink=ink)
+    c.put(c.mask(box(x0 + 16, g - 16, x1 - 16, g - 8)), scale(CUBE_LIGHT, 0.7))
+    # The gallery's label: a brass plate with two lines of small print.
+    mid = (x0 + x1) / 2
+    solid(c, c.mask(box(mid - 13, g - 16, mid + 13, g - 8)), AMBER, ink=ink, ink_width=0.6)
+    c.put(c.mask(lambda p: [p.line([(mid - w, y), (mid + w, y)], 1) for w, y in ((9, g - 13.5), (6, g - 10.5))]), ink)
+    solid(c, c.mask(box(x0, g - 24, x1, g - 19)), CUBE_LIGHT, ink=ink)
+    c.put(c.mask(box(x0 + 1, g - 24, x1 - 1, g - 22.5)), AMBER)
     s = (x1 - x0 - 10) / 2.0
     for i in range(2):
         for j in range(2):
             cx, cy = x0 + 5 + j * s, g - 24 - (2 - i) * s
-            m = c.mask(box(cx + 3, cy + 3, cx + s - 3, cy + s - 3))
-            c.put(m, CELL)
-            c.put(c.mask(box(cx + 12, cy + 12, cx + s - 12, cy + s - 12)), scale(CUBE, 1.0))
+            m = c.mask(box(cx + 2, cy + 2, cx + s - 2, cy + s - 1))
             c.light(c.soften(m, 10), CELL, 0.4)
+            solid(c, m, CELL, ink=ink, light=0.35, shade=0.3)
+            # A lit cell: a dark core behind its glass, and a glint.
+            solid(c, c.mask(box(cx + 12, cy + 12, cx + s - 12, cy + s - 11)), CUBE, light=0.1, shade=0.2)
+            c.put(c.mask(lambda p: p.line([(cx + 6, cy + s * 0.42), (cx + 6, cy + 6), (cx + s * 0.42, cy + 6)], 2)), mix(CELL, (255, 255, 255), 0.7))
 
 
 def sierpinski_panel(c, k):

@@ -3,7 +3,9 @@
 Four IK walking legs support a narrow raised prothorax. Its two raptorial
 arms open during the tell, strike together, then briefly jam. The lock is
 an artistic recovery pose, not a new grab or immobilization mechanic.
-The missing-texture plates are projected from material-space geometry.
+He is seen from the side, as the world is: the far limbs stand a little
+behind the near ones on one ground line, and he turns by a crouch and a flip,
+never through a view from the front.
 """
 from __future__ import annotations
 
@@ -19,7 +21,7 @@ from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
 from ...core.measure import body_metrics_for_box
-from ._appliance_art import projection, depth
+from ._appliance_art import depth
 from ...authoring.rig import (
     add, sub, rotate_point as rot, norm, smoothstep as smooth, smooth_track as track, frame_phase as phase, lerp_tuple as mix,
 )
@@ -31,8 +33,9 @@ TARGET_NAME = 'deadlock'
 FRAME_SIZE = (192, 168)
 CX, GROUND = 95.5, 140.
 BODY_BOX = (67, 43, 125, 141)
-SIDE_YAW = 18.
-TURN_YAWS = tuple(162.-144.*i/10 for i in range(11))
+#: Just enough to set the far limbs apart from the near ones.
+SIDE_YAW = 9.
+TURN_YAWS = (180.-SIDE_YAW,)*5+(SIDE_YAW,)*6
 WINDUP_MS, ACTIVE_MS, RECOVER_MS = 600, 200, 700
 MOVE_MS = WINDUP_MS + ACTIVE_MS + RECOVER_MS
 SAMPLE_MS = 50
@@ -65,6 +68,13 @@ class Pose:
     dead: float = 0.
 
 
+def projection(yaw):
+    """A flat side view: depth moves a point along the ground, never up it."""
+    a = math.radians(yaw)
+    co,si = math.cos(a),math.sin(a)
+    return lambda x,z,y: (x*co-z*si,y)
+
+
 def attack_pose(ms):
     if ms < WINDUP_MS:
         u = ms/WINDUP_MS
@@ -83,7 +93,9 @@ def pose(row,i,n):
     t = phase(i,n,row in LOOPS)
     if row in LOOPS:
         return Pose(gait=t,stride=0. if row=='idle' else .7 if row=='walk' else 1.)
-    if row=='turnaround': return Pose()
+    if row=='turnaround':
+        dip = math.sin(math.pi*i/(n-1)) if 0<i<n-1 else 0.
+        return Pose(load=.55*dip,gait=min(i,n-1-i)/n,stride=.8*dip)
     if row=='notice': return Pose(load=.35*math.sin(math.pi*t),warning=.55*math.sin(math.pi*t))
     if row=='windup': return attack_pose(i*SAMPLE_MS)
     if row=='attack_side': return attack_pose(i*SAMPLE_MS)
@@ -189,7 +201,7 @@ def shell(c,yaw,stations,angle,kind,hot):
             # Outward normal of the radial face, under the oblique camera.
             q=math.tau*(j+.5)/N
             normal=(-si*math.sin(q),math.cos(q),co*math.sin(q))
-            eye=(math.sin(math.radians(yaw)),math.cos(math.radians(yaw)),-.35)
+            eye=(math.sin(math.radians(yaw)),math.cos(math.radians(yaw)),0.)
             if sum(a*b for a,b in zip(normal,eye))<=0:continue
             shade=normal[2]
             col=RIDGE if shade<-.62 else MID if shade<-.15 else SHELL if shade<.3 else DARK
@@ -197,9 +209,9 @@ def shell(c,yaw,stations,angle,kind,hot):
                 col=(PINK if hot else MAGENTA) if shade<.5 else '#67445f'
             if kind=='thorax' and i==2 and shade<.25:
                 col=PINK if hot else MAGENTA
-            faces.append((sum(depth(v,yaw)-.35*v[2] for v in pts)/4,pts,col))
+            faces.append((sum(depth(v,yaw) for v in pts)/4,pts,col))
     for ring in (rings[0],rings[-1]):
-        faces.append((sum(depth(v,yaw)-.35*v[2] for v in ring)/N,ring,DARK))
+        faces.append((sum(depth(v,yaw) for v in ring)/N,ring,DARK))
     for _,pts,col in sorted(faces,key=lambda v:v[0]):
         c.poly([P(*v) for v in pts],col,INK,.52)
 

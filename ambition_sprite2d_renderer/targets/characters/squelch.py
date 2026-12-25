@@ -54,6 +54,9 @@ FACE = '#aa8763'; FACE_DARK = '#765137'; FACE_LIGHT = '#d5b88c'
 EAR = '#d5cfb7'; EAR_SHADE = '#9e9985'; EAR_LIGHT = '#f0e6ce'
 SPOT = '#675c4b'; MOUTH = '#34241f'; LIP = '#dbbd9b'
 EYE = '#211c1c'
+#: The ambassador's sash: paper, a red edge, and a box of crayons.
+SASH = '#f6efdc'; SASH_TRIM = '#c8453f'
+CRAYON = ('#3c5fb4','#2f8a4e','#8a3c9c','#c2571f')
 TOOTH = '#e7d4b2'; TOOTH_LIGHT = '#fff0d5'; TOOTH_SHADE = '#bfa588'
 # Only a palette and digit proportions; no parallel anatomy generator.
 PROFILE = replace(RHESUS, fur=SKIN, dark=SKIN_DARK, light=SKIN_LIGHT,
@@ -429,7 +432,51 @@ def draw_head(c,p,yaw):
                 oval(x,yy,1.1,1.7,EAR_LIGHT,None)
 
 
-def view_frame(p,yaw):
+def draw_sash(c,p,yaw,P):
+    """The ambassador's sash: paper, from one shoulder to the other hip, its
+    title in crayon and a rosette where it is pinned."""
+    from ..props.math_town_interiors import LETTERS
+
+    hip,sh,_=anchors(p)
+    a,b=P(hip),P(sh)
+    length=math.dist(a,b)
+    angle=math.degrees(math.atan2(b[0]-a[0],a[1]-b[1]))
+    width=math.hypot(28*math.cos(math.radians(yaw)),25*math.sin(math.radians(yaw)))
+    s=1 if yaw>=0 else -1
+    with c.part('sash',at=a,degrees=angle,scale_y=max(.35,length/36.),parent='torso',key=('sash',yaw)):
+        if c.cached:return
+        w=width
+        top,bottom=(-s*w*.66,-37.),(s*w*.93,-1.)
+        d=sub(bottom,top); span=math.hypot(*d); ux,uy=d[0]/span,d[1]/span
+        nx,ny=-uy,ux
+        def at(u,v,bow=3.):
+            sag=bow*math.sin(math.pi*u)*(1 if ny>0 else -1)
+            return (top[0]+d[0]*u+nx*(v+sag),top[1]+d[1]*u+ny*(v+sag))
+        H=6.
+        edge=[at(i/12,-H) for i in range(13)]; foot=[at(i/12,H) for i in range(13)]
+        c.poly(edge+foot[::-1],SASH,INK,1.5)
+        c.line([at(i/12,-H+1.1) for i in range(13)],SASH_TRIM,1.)
+        c.line([at(i/12,H-1.1) for i in range(13)],SASH_TRIM,1.)
+        # The title reads left to right whichever way they face.
+        word='AMBASSADOR'; step=.92/len(word)
+        for n,ch in enumerate(word):
+            u0=.05+n*step
+            def ink(px,py):
+                q=(px/6.)*step*1.02
+                return at(u0+q,(py/6.-.5)*5.6) if s>0 else at(1-u0-q,-(py/6.-.5)*5.6)
+            for path in LETTERS.get(ch,()):
+                c.line([ink(*q) for q in path],CRAYON[n%len(CRAYON)],1.15)
+        # The rosette on the hip, its two tails, and a button for a jewel.
+        rx,ry=at(.97,0.,0.)
+        for t in (-1,1):
+            c.poly([(rx-2.2+t*2,ry+2),(rx+2.2+t*2,ry+2),(rx+3.2+t*4,ry+14),(rx+t*4,ry+11.5),(rx-2.6+t*4,ry+14)],SASH_TRIM,INK,1.)
+        for k in range(8):
+            q=math.tau*k/8
+            c.disk((rx+4.6*math.cos(q),ry+4.6*math.sin(q)),2.7,SASH_TRIM,INK,.8)
+        c.disk((rx,ry),4.7,SASH,INK,.8);c.disk((rx,ry),2.,'#e0b13e',INK,.6)
+
+
+def view_frame(p,yaw,ambassador=False):
     P,depth=camera(yaw)
     c=PartScene(sys.modules[__name__],subpixel=True)
     hip,sh,_=anchors(p)
@@ -446,6 +493,7 @@ def view_frame(p,yaw):
     if not far_in_front:draw_limb(c,p,far,True,yaw,P,shade_far)
     draw_torso(c,p,yaw,P)
     draw_limb(c,p,near,False,yaw,P,False)
+    if ambassador:draw_sash(c,p,yaw,P)
     if far_in_front:draw_limb(c,p,far,True,yaw,P,shade_far)
     draw_limb(c,p,near,True,yaw,P,False)
     # The chin overlaps the shoulder; the arm no longer covers the face.
@@ -455,30 +503,34 @@ def view_frame(p,yaw):
     return rigdoc.faded_canvas(im,max(0.,p.opacity)) if p.opacity<.999 else im
 
 
-def _render_frame(row,i,n):
+def _render_frame(row,i,n,ambassador=False):
     left=row in MIRROR_OF
     row=MIRROR_OF.get(row,row)
     yaw=TURN_YAWS[n-1-i if left else i] if row=='turnaround' else -SIDE_YAW if left else SIDE_YAW
-    return view_frame(pose(row,i,n),yaw)
+    return view_frame(pose(row,i,n),yaw,ambassador)
 
 
-TRACK_PARENTS={'head':'torso','ear_left':'head','ear_right':'head'}
+TRACK_PARENTS={'sash':'torso','head':'torso','ear_left':'head','ear_right':'head'}
 for side in ('left','right'):
     for limb in ('arm','leg'):
         name=side+'_'+limb
         TRACK_PARENTS.update({name+'_upper':'torso',name+'_lower':name+'_upper',name+'_digits':name+'_lower'})
 
 
-def render(out_dir,**opts):
+def render_look(target,frame,metadata,out_dir):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transforms={}
-    out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,
-        frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
+    out=build_sheet(target=target,rows=ROWS,render_fn=frame,out_dir=out_dir,
+        frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=metadata,
         body_metrics_fn=lambda w,h:body_metrics_for_box(BODY_BOX,w,h),pose_bodies='authored',
         animation_key_map={r:r for r,_,_ in BASE_ROWS},mirror_of=MIRROR_OF,parts=True,
         frame_transform_out=transforms,track_parents=TRACK_PARENTS,tween_rows=TWEENS)
-    parts=publish_rig_flipbook(TARGET_NAME,ROWS,_render_frame,out,transforms,out_dir,
+    parts=publish_rig_flipbook(target,ROWS,frame,out,transforms,out_dir,
         tween_rows=TWEENS,track_parents=TRACK_PARENTS,require_parts=True)
     return [out[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if out.get(k)]+list(parts.values())
+
+
+def render(out_dir,**opts):
+    return render_look(TARGET_NAME,_render_frame,ACTOR_METADATA,out_dir)
 
 
 TARGETS={TARGET_NAME:{'render':render,'actor_metadata':ACTOR_METADATA}}

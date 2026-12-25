@@ -14,6 +14,7 @@ from typing import Callable, Dict, Iterable, List, Tuple
 import yaml
 from PIL import Image, ImageDraw
 from . import _inventory_art as art
+from ..projectiles import shuriken
 from ambition_sprite2d_renderer.core.draw import (
     rgba, with_alpha, bbox, resize_transparent_sprite, rotate_transparent_sprite,
 )
@@ -417,6 +418,10 @@ ABILITY_ITEM_ICON_SPECS: List[IconSpec] = [
         "lightning", "ability_lightning.png", "ability",
         "branching cone of electricity", "#72CFFF", "ability_lightning",
     ),
+    IconSpec(
+        "shuriken", "ability_shuriken.png", "ability",
+        "two thrown steel stars", "#C9D4EC", "ability_shuriken",
+    ),
 ]
 
 
@@ -562,6 +567,17 @@ def icon_ability_eye_laser(d: ImageDraw.ImageDraw, s: float, accent: Color) -> N
         d.ellipse(bbox(cx, cy, 2*r*s, 2*r*s), fill=color)
 
 
+def icon_ability_shuriken(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
+    # Two stars in flight, one ahead of the other, each with the path of its
+    # throw behind it. The stars are the ones the game throws.
+    for (x, y), size, lines in (((22, 43), 0.62, ((-4, 9), (3, 13))), ((41, 24), 1.02, ((-8, 15), (0, 21), (8, 15)))):
+        for across, long in lines:
+            tail = [(x - 8 * size, y + across - 1.5), (x - 8 * size, y + across + 1.5), (x - 14 * size - long, y + across)]
+            d.polygon(_ability_points(tail, s), fill=with_alpha(accent, 150))
+        cx, cy = _ability_points([(x, y)], s)[0]
+        shuriken.paint(d, (cx, cy), 0.45, size * s * 0.94, streak=False)
+
+
 def icon_ability_lightning(d: ImageDraw.ImageDraw, s: float, accent: Color) -> None:
     # A broad central bolt and narrow forks that share the same junctions.
     # Draw the dark rim of every strand before the bright interiors.
@@ -692,6 +708,7 @@ DRAWERS: Dict[str, Callable[[ImageDraw.ImageDraw, float, Color], None]] = {
     "ability_fireball": icon_ability_fireball,
     "ability_eye_laser": icon_ability_eye_laser,
     "ability_lightning": icon_ability_lightning,
+    "ability_shuriken": icon_ability_shuriken,
 }
 
 
