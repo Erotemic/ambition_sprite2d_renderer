@@ -7,17 +7,19 @@ different ninja"): a slight woman of 165 cm, seen three quarters from the
 front, facing right. She comes out of nowhere, cuts three times and is gone up
 her line.
 
-She is black from her head to her feet, as the ninjas of the game are (Jon,
-2026-10-13: the ninjas are black, with red eyes in a dark slit, and show no
-skin). Her eyes are not theirs: they are calm and a forest green (Jon,
-2026-12-18: she should lose the villainous eyes, and read as "95% ninja 5%
-druid"). The twentieth part of her is the wood: a sprig of oak in the cord of
-her hair, and a bear's head carved in cherry that holds her talismans to her
-sash. What makes her not one of the dojo: the WHITE of a spirit hunter where
-the dojo has red. Her long scarf is white, and so are the paper talismans
-(ofuda) that hang from her sash, each with a red seal. Her hair comes out of
-the back of her hood in a long tail tied with red cord. At her far hip she
-carries the coil of her line and its iron hook: the line she leaves on. Her
+She is black from her head to her feet, as the ninjas of the game are, but
+she is not one of the dojo: her hood leaves a band of her skin and two
+ordinary, level green eyes, where theirs are red lights in a dark slit (Jon,
+2026-12-25: "She should just look mostly like a ninja with maybe a hint of
+druid. Regular eyes, you can probably see a bit of her skin"). She has the
+WHITE of a spirit hunter: a long scarf, and the paper talismans (ofuda) that
+hang from her belt, each with a red seal. Her hair comes out of the back of
+her hood in a long tail tied with red cord. On her far hand she has iron
+claws; at her far hip, the coil of her line and its hook: the line she leaves
+on. The hint of the wood: an oak leaf in the cord of her hair, a belt of
+twisted straw, moss green under her skirts, an acorn for a toggle, and oak
+leaves in her smoke. There is no bear in how she looks: the moon bear is a
+spirit, and it stands up behind her only in her great seal. Her
 blade is short and straight. There is no drop shadow.
 
 The rows are the ones her visit plays: ``idle``, ``jump``, ``fall``,
@@ -128,14 +130,21 @@ WRAP: RGBA = (50, 53, 72, 255)
 WRAP_DARK: RGBA = (29, 31, 45, 255)
 HAIR: RGBA = (20, 18, 26, 255)
 HAIR_LIGHT: RGBA = (58, 56, 80, 255)
-#: The slit of her hood is in shadow; her eyes are a forest green in it.
-SLIT: RGBA = (8, 7, 12, 255)
-EYE: RGBA = (116, 178, 104, 255)
-EYE_HOT: RGBA = (226, 246, 206, 255)
-EYE_WHITE: RGBA = (222, 226, 216, 255)
-#: The druid in her: oak leaves and carved cherry wood.
+#: What her hood leaves open: a band of skin, and her eyes, a soft green.
+SKIN: RGBA = (226, 178, 142, 255)
+SKIN_SHADE: RGBA = (190, 138, 110, 255)
+SKIN_DEEP: RGBA = (142, 94, 80, 255)
+INK: RGBA = (30, 22, 30, 255)
+EYE: RGBA = (74, 124, 82, 255)
+EYE_HOT: RGBA = (255, 255, 250, 255)
+EYE_WHITE: RGBA = (248, 244, 236, 255)
+#: The druid in her: oak leaves, moss under her skirts, a rope of straw.
 LEAF: RGBA = (104, 150, 74, 255)
 LEAF_LIGHT: RGBA = (164, 200, 112, 255)
+LEAF_DARK: RGBA = (58, 92, 52, 255)
+MOSS: RGBA = (62, 92, 62, 255)
+STRAW: RGBA = (214, 184, 122, 255)
+STRAW_DARK: RGBA = (146, 112, 66, 255)
 CHERRY: RGBA = (150, 88, 58, 255)
 CHERRY_DARK: RGBA = (84, 46, 34, 255)
 #: The white of a spirit hunter: her scarf and her talismans.
@@ -175,87 +184,104 @@ TOP = -36.6
 
 
 def _front(d, hb: float, hf: float) -> None:
-    """The cross of her jacket, her sash of black and its white knot, the
-    folds of her short skirt."""
+    """The cross of her jacket, her rope of straw, and her skirts: split at
+    the front, with moss green under them."""
     K.poly(d, [K.at(-2.2, TOP), K.at(0.2, TOP - 0.6), K.at(7.0, -18.6), K.at(5.0, -18.0)], GI_LIGHT)
-    K.line(d, [K.at(6.0, TOP + 2.4), K.at(4.4, -25.6)], GI_LIGHT, 0.8)
-    # The sash: narrow, close at her waist.
-    K.poly(d, [K.at(-30.0, -15.4), K.at(30.0, -14.4), K.at(30.0, -10.2), K.at(-30.0, -11.2)], HOOD_DARK)
-    K.line(d, [K.at(-30.0, -13.2), K.at(30.0, -12.2)], SCARF_DARK, 0.6)
-    K.oval(d, K.at(-2.6, -12.6), 2.0, 1.8, SCARF, OUTLINE, 0.5)
-    K.line(d, [K.at(-5.0, -26.0), K.at(-3.6, -16.4)], GI_DARK, 0.6)
-    K.line(d, [K.at(3.6, -8.0), K.at(4.4 + hf * 0.5, 4.0)], GI_DARK, 0.6)
-    K.line(d, [K.at(-3.0, -8.0), K.at(-3.6 - hb * 0.5, 4.6)], GI_DARK, 0.6)
+    # The split of her skirts, and the green that shows in it.
+    K.poly(d, [K.at(2.2, -8.0), K.at(4.0, -8.0), K.at(7.4 + hf, 16.0), K.at(0.6, 16.0)], MOSS)
+    K.line(d, [K.at(2.2, -8.0), K.at(0.6, 16.0)], GI_LIGHT, 0.8)
+    K.line(d, [K.at(4.0, -8.0), K.at(7.4 + hf, 16.0)], HOOD_DARK, 0.7)
+    K.line(d, [K.at(-4.0, -7.0), K.at(-6.0 - hb * 0.5, 12.0)], GI_DARK, 0.7)
+    # The rope: thick, twisted, close at her waist.
+    K.poly(d, [K.at(-30.0, -15.6), K.at(30.0, -14.6), K.at(30.0, -9.8), K.at(-30.0, -10.8)], STRAW)
+    for k in range(-6, 7):
+        K.line(d, [K.at(k * 2.6 - 1.4, -9.8), K.at(k * 2.6 + 1.2, -15.6)], STRAW_DARK, 0.8)
+    K.line(d, [K.at(-30.0, -10.6), K.at(30.0, -9.6)], OUTLINE, 0.7)
+    K.line(d, [K.at(-30.0, -15.8), K.at(30.0, -14.8)], OUTLINE, 0.7)
 
 
-X.torso = R.make_figure(K, ("morinu",), GI, GI_DARK, back=(6.6, 7.0, 5.4, 7.6, 8.6), front=(5.8, 8.2, 5.6, 8.0, 8.8), hem_y=6.0, top=TOP,
+X.torso = R.make_figure(K, ("morinu",), GI, GI_DARK, back=(6.6, 7.0, 5.4, 8.2, 11.6), front=(5.8, 8.2, 5.6, 8.4, 11.4), hem_y=11.5, top=TOP,
                         shoulders=((-4.4, -30.0), (4.6, -29.8)), shoulder_r=(4.2, 3.6), shade_from=6.2, detail=_front)
 
-NEAR_EYE = (1.8, -0.8)
-FAR_EYE = (6.6, -1.0)
+NEAR_EYE = (2.0, -1.6)
+FAR_EYE = (7.0, -1.8)
 
 
 def _hood_shape(d) -> None:
     # The hood is close on her head; the tail of her hair comes out at the
     # back of it.
-    K.oval(d, K.at(-0.4, -2.6), 8.4, 9.2, WHITE)
+    K.oval(d, K.at(-0.4, -2.6), 8.6, 9.3, WHITE)
     K.oval(d, K.at(2.2, 3.8), 5.6, 7.0, WHITE)
     K.oval(d, K.at(-7.6, -4.6), 3.0, 2.6, WHITE)
 
 
 def _hood(d) -> None:
-    K.poly(d, [K.at(-30.0, -30.0), K.at(30.0, -30.0), K.at(30.0, -4.6), K.at(9.0, -4.6), K.at(3.6, -5.0), K.at(-0.6, -4.0), K.at(-1.6, -1.0), K.at(-1.0, 1.4),
-               K.at(3.6, 1.8), K.at(10.0, 1.4), K.at(30.0, 1.4), K.at(30.0, 30.0), K.at(-30.0, 30.0)], HOOD)
-    K.line(d, [K.at(9.0, -4.6), K.at(3.6, -5.0), K.at(-0.6, -4.0), K.at(-1.6, -1.0), K.at(-1.0, 1.4), K.at(3.6, 1.8), K.at(10.0, 1.4)], HOOD_DARK, 0.7)
-    K.line(d, [K.at(-5.4, -9.0), K.at(-7.0, -1.0), K.at(-5.6, 6.6)], HOOD_DARK, 0.6)
-    K.line(d, [K.at(0.2, 4.2), K.at(3.6, 6.4), K.at(7.4, 5.4)], HOOD_DARK, 0.6)
-    K.line(d, [K.at(-2.0, -8.8), K.at(3.8, -10.0), K.at(8.0, -8.6)], GI_LIGHT, 0.5)
+    # Her hair comes from under the hood over her brow.
+    K.poly(d, [K.at(-3.4, -9.0), K.at(30.0, -9.0), K.at(30.0, -5.6), K.at(8.0, -5.4), K.at(6.0, -4.4), K.at(4.4, -5.6), K.at(1.4, -4.6), K.at(-0.6, -2.4),
+               K.at(-1.6, 1.0), K.at(-3.4, 1.0)], HAIR)
+    K.poly(d, [K.at(-30.0, -30.0), K.at(30.0, -30.0), K.at(30.0, -6.4), K.at(9.0, -6.4), K.at(3.0, -6.6), K.at(-1.4, -5.0), K.at(-2.6, -1.6), K.at(-1.6, 1.8),
+               K.at(3.6, 2.6), K.at(10.0, 1.8), K.at(30.0, 1.8), K.at(30.0, 30.0), K.at(-30.0, 30.0)], HOOD)
+    # The hood is one long cloth, wound: its folds go round from the slit.
+    K.line(d, [K.at(9.0, -6.4), K.at(3.0, -6.6), K.at(-1.4, -5.0), K.at(-2.6, -1.6), K.at(-1.6, 1.8)], GI_LIGHT, 0.7)
+    K.line(d, [K.at(-1.6, 1.8), K.at(3.6, 2.6), K.at(10.0, 1.8)], GI_LIGHT, 0.7)
+    K.line(d, [K.at(8.0, -9.0), K.at(1.0, -9.4), K.at(-5.0, -6.0)], HOOD_DARK, 0.7)
+    K.line(d, [K.at(-3.0, -0.4), K.at(-7.4, 0.8)], HOOD_DARK, 0.7)
+    K.line(d, [K.at(-2.6, 1.4), K.at(-5.6, 5.0)], HOOD_DARK, 0.7)
+    K.line(d, [K.at(0.2, 5.4), K.at(3.6, 7.0), K.at(7.4, 6.0)], HOOD_DARK, 0.6)
     # The red cord where her hair is tied, at the back of the hood.
-    K.oval(d, K.at(-7.6, -4.6), 2.6, 2.2, HAIR)
-    K.line(d, [K.at(-8.6, -6.6), K.at(-7.0, -2.8)], CORD, 1.0)
+    K.oval(d, K.at(-7.8, -4.6), 2.6, 2.2, HAIR)
+    K.line(d, [K.at(-8.4, -6.8), K.at(-7.0, -2.6)], CORD, 1.3)
 
 
-_head = R.make_head(K, ("morinu",), SLIT, SLIT, SLIT, skull=(0.0, -2.4, 7.4, 8.4), jaw=(2.2, 3.6, 5.0, 6.6),
+_head = R.make_head(K, ("morinu",), SKIN, SKIN_SHADE, HOOD_DARK, skull=(0.0, -2.4, 7.4, 8.4), jaw=(2.2, 3.6, 5.0, 6.6),
                     nose=((6.4, -0.8), (8.6, 2.6), (8.0, 3.8), (6.4, 4.2)), ear=None, shape=_hood_shape, under=_hood)
 
 
 def _eyes(mode: str):
-    """Her eyes: level and clear, a green iris under a straight upper lid,
-    and one short lash. Shut, each is a soft downward curve; struck, wide."""
+    """Her eyes: level and calm, white with a soft green iris under a dark
+    upper lid, and a straight brow. Shut, each is a soft downward curve;
+    struck, wide."""
 
     def paint(d) -> None:
-        for (ex, ey), k in ((NEAR_EYE, 1.0), (FAR_EYE, 0.8)):
+        for (ex, ey), k in ((NEAR_EYE, 1.0), (FAR_EYE, 0.72)):
+            up = 0.6 if mode == "wide" else 0.0
+            K.line(d, [K.at(ex - 2.0 * k, ey - 2.7 - up), K.at(ex + 0.4 * k, ey - 3.2 - up), K.at(ex + 2.2 * k, ey - 2.6 - up)], INK, 0.7)
             if mode in ("closed", "wince", "happy"):
-                K.line(d, [K.at(ex - 1.9 * k, ey), K.at(ex, ey + 0.8), K.at(ex + 1.9 * k, ey)], EYE_WHITE, 0.6)
+                K.line(d, [K.at(ex - 2.1 * k, ey - 0.2), K.at(ex, ey + 0.8), K.at(ex + 2.1 * k, ey - 0.1)], INK, 0.9)
                 continue
-            tall = 2.1 if mode == "wide" else 1.6
-            K.poly(d, [K.at(ex - 2.3 * k, ey - tall * 0.35), K.at(ex - 1.2 * k, ey - tall * 0.8), K.at(ex + 1.3 * k, ey - tall * 0.8), K.at(ex + 2.4 * k, ey - tall * 0.3),
-                       K.at(ex + 1.4 * k, ey + tall * 0.8), K.at(ex - 1.3 * k, ey + tall * 0.8)], EYE_WHITE)
-            K.oval(d, K.at(ex + 0.4 * k, ey), 1.35 * k, tall * 0.82, EYE)
-            K.oval(d, K.at(ex + 0.5 * k, ey + 0.1), 0.6 * k, tall * 0.42, SLIT)
-            K.oval(d, K.at(ex, ey - tall * 0.35), 0.4 * k, 0.4, EYE_HOT)
+            tall = 1.9 if mode == "wide" else 1.5
+            K.oval(d, K.at(ex, ey), 2.1 * k, tall, EYE_WHITE)
+            K.oval(d, K.at(ex + 0.4 * k, ey), 1.25 * k, tall * 0.92, EYE)
+            K.oval(d, K.at(ex + 0.5 * k, ey), 0.65 * k, tall * 0.5, INK)
+            K.oval(d, K.at(ex + 0.1 * k, ey - 0.5), 0.35 * k, 0.35, EYE_HOT)
+            K.line(d, [K.at(ex - 2.5 * k, ey + 0.1), K.at(ex - 1.2 * k, ey - tall * 0.85), K.at(ex + 0.8 * k, ey - tall), K.at(ex + 2.2 * k, ey - tall * 0.4)], INK, 0.9)
 
     return K.piece(("morinu_eyes", mode), paint)
 
 
 X.head_layers = lambda pose: [(_head(), "head"), (_eyes(str(pose["eyes"])), "eyes")]
 X.neck = R.make_neck(K, HOOD_DARK, 5.2)
-X.upper_arm = lambda near: [(0.0, 1.0, 7.6, 6.4, SLEEVE if near else SLEEVE_DARK)]
-X.forearm = lambda near: [(0.0, 1.0, 6.2, 4.8, SLEEVE if near else SLEEVE_DARK), (0.3, 0.94, 6.6, 5.4, WRAP if near else WRAP_DARK)]
-X.thigh = lambda near: [(0.0, 1.0, 10.0, 8.2, GI if near else GI_DARK)]
-X.shin = lambda near: [(0.0, 0.34, 8.6, 7.8, GI if near else GI_DARK), (0.3, 1.0, 6.8, 5.2, WRAP if near else WRAP_DARK)]
+X.upper_arm = lambda near: [(0.0, 1.0, 8.2, 8.0, SLEEVE if near else SLEEVE_DARK)]
+# Her sleeve is loose to the elbow; a guard of iron over a wrap is on her
+# forearm.
+X.forearm = lambda near: [(0.0, 0.42, 8.2, 7.2, SLEEVE if near else SLEEVE_DARK), (0.36, 1.0, 6.4, 5.2, IRON if near else WRAP)]
+# Full in the thigh, gathered under the knee, and bound in pale cloth to the
+# ankle.
+X.thigh = lambda near: [(0.0, 1.0, 10.4, 10.6, GI if near else GI_DARK)]
+X.shin = lambda near: [(0.32, 1.0, 7.0, 5.0, SCARF_DARK if near else SMOKE_DARK), (0.0, 0.36, 10.6, 9.2, GI if near else GI_DARK)]
 X.hand = R.make_hand(K, GLOVE, GLOVE_DARK, GLOVE_DARK, size=0.92)
 X.shoe = R.make_shoe(K, HOOD, HOOD_DARK, BUILD.ankle_up, long=0.92, sole=HOOD_DARK)
 
 
 def _scarf_wrap():
-    """The white scarf round her neck, over her collar."""
+    """The white scarf, wound twice and loose about her neck."""
 
     def shape(d) -> None:
-        K.poly(d, [K.at(-6.0, -3.2), K.at(0.0, -4.6), K.at(6.2, -3.4), K.at(7.0, 0.6), K.at(2.0, 3.2), K.at(-5.2, 2.0), K.at(-7.0, -0.6)], WHITE)
+        K.poly(d, [K.at(-6.4, -4.0), K.at(0.0, -5.4), K.at(6.6, -4.2), K.at(8.6, -0.6), K.at(7.2, 3.6), K.at(2.4, 6.4), K.at(-3.6, 5.4), K.at(-8.4, 2.4), K.at(-8.8, -1.6)], WHITE)
 
     def detail(d) -> None:
-        K.line(d, [K.at(-5.6, -1.0), K.at(0.0, 0.6), K.at(6.6, -1.4)], SCARF_DARK, 0.7)
+        K.line(d, [K.at(-7.6, -1.8), K.at(-1.0, 1.0), K.at(7.8, -1.8)], SCARF_DARK, 0.8)
+        K.line(d, [K.at(-7.0, 1.6), K.at(0.0, 4.0), K.at(6.8, 1.2)], SCARF_DARK, 0.7)
 
     return K.solid(("morinu_scarf",), shape, SCARF, detail, outline=1.1, rim=0.25, shade=0.3, shade_colour=SCARF_DARK)
 
@@ -283,9 +309,9 @@ def _tails(ctx) -> List[Stamp]:
     at = pin(root)
     heading, wave = _flow(ctx)
     phase = ctx.phase if ctx.anim in ("idle", "fall", "dash", "hang") else math.tau * ctx.u
-    chains = [R.chain((root[0] - at[0], root[1] - at[1] + dy), 8 - k, 4.6, heading + spread, wave=wave, curl=-2.0, phase=phase, lead=lead)
-              for k, (dy, spread, lead) in enumerate(((0.0, 0.0, 0.0), (1.4, 12.0, 1.3)))]
-    return [(R.ribbon(K, ("morinu_tails",), chains, 2.8, SCARF, SCARF_DARK, taper=0.5), at, "scarf_tails", 0.0)]
+    chains = [R.chain((root[0] - at[0], root[1] - at[1] + dy), 9 - 3 * k, 5.0, heading + spread, wave=wave * 2.4, curl=-3.0, phase=phase, lead=lead)
+              for k, (dy, spread, lead) in enumerate(((0.0, 0.0, 0.0), (1.4, 20.0, 1.8)))]
+    return [(R.ribbon(K, ("morinu_tails",), chains, 5.6, SCARF, SCARF_DARK, taper=0.6), at, "scarf_tails", 0.0)]
 
 
 def _hair(ctx) -> List[Stamp]:
@@ -295,54 +321,46 @@ def _hair(ctx) -> List[Stamp]:
     at = pin(root)
     heading, wave = _flow(ctx)
     heading = lerp_(heading, 100.0, 0.25)
-    chains = [R.chain((root[0] - at[0], root[1] - at[1]), 6, 4.2, heading, wave=wave * 0.8, curl=-3.0, phase=ctx.phase + 0.6)]
-    return [(R.ribbon(K, ("morinu_hair",), chains, 3.4, HAIR, HAIR_LIGHT, taper=0.35), at, "hair", 0.0)]
+    chains = [R.chain((root[0] - at[0], root[1] - at[1]), 8, 4.4, heading, wave=wave * 0.8, curl=-3.0, phase=ctx.phase + 0.6)]
+    return [(R.ribbon(K, ("morinu_hair",), chains, 6.0, HAIR, HAIR_LIGHT, taper=0.2), at, "hair", 0.0)]
 
 
-def _sprig_part():
-    """A sprig of oak: three lobed leaves and an acorn, along +x."""
-    leaves = ((0.6, -26.0, 6.4), (1.2, 34.0, 5.6), (2.4, 2.0, 7.0))
-
-    def lobes(x0: float, a: float, long: float):
-        c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
-        side = ((0.0, 0.3), (0.2, 1.3), (0.34, 0.9), (0.52, 1.8), (0.66, 1.2), (0.84, 1.4), (1.0, 0.0))
-        pts = [(u * long, w) for u, w in side] + [(u * long, -w) for u, w in side[::-1]]
-        return [K.at(x0 + x * c - y * s_, x * s_ + y * c) for x, y in pts], K.at(x0, 0.0), K.at(x0 + long * 0.85 * c, long * 0.85 * s_)
-
-    def shape(d) -> None:
-        for leaf in leaves:
-            K.poly(d, lobes(*leaf)[0], WHITE)
-        K.oval(d, K.at(1.4, 3.6), 1.2, 1.5, WHITE)
-
-    def detail(d) -> None:
-        for leaf in leaves:
-            _pts, root, tip = lobes(*leaf)
-            K.line(d, [root, tip], LEAF_LIGHT, 0.5)
-        K.oval(d, K.at(1.4, 3.9), 1.1, 1.2, CHERRY)
-        K.oval(d, K.at(1.4, 2.8), 1.2, 0.6, CHERRY_DARK)
-
-    return K.solid(("morinu_sprig",), shape, LEAF, detail, outline=0.7, rim=0.0, shade=0.15, shade_colour=GI_DARK)
+#: An oak leaf along +x, 1 long: how wide it is on the way (its lobes).
+LOBES = ((0.0, 0.05), (0.14, 0.12), (0.26, 0.3), (0.38, 0.18), (0.52, 0.38), (0.64, 0.22), (0.78, 0.3), (0.9, 0.16), (1.0, 0.0))
 
 
-def _sprig(ctx) -> List[Stamp]:
-    """The sprig, tucked in the cord where her hair is tied."""
+def _leaf(long: float, alpha: int = 255, flat: float = 1.0):
+    """One oak leaf along +x from its stalk. ``flat``: how much of its width
+    shows, as it turns over in the air."""
+    pts = [(u * long, w * long * flat) for u, w in LOBES] + [(u * long, -w * long * flat) for u, w in LOBES[::-1]]
+
+    def paint(d) -> None:
+        K.line(d, [K.at(-long * 0.22, 0.0), K.at(0.0, 0.0)], LEAF_DARK[:3] + (alpha,), 0.8)
+        K.poly(d, [K.at(*q) for q in pts], LEAF[:3] + (alpha,), OUTLINE[:3] + (alpha,), 0.7)
+        K.line(d, [K.at(0.0, 0.0), K.at(long * 0.86, 0.0)], LEAF_LIGHT[:3] + (alpha,), 0.7)
+
+    return K.piece(("morinu_leaf", long, alpha, flat), paint)
+
+
+def _hair_leaf(ctx) -> List[Stamp]:
+    """One oak leaf, tucked in the cord where her hair is tied."""
     a = math.radians(ctx.turn)
-    at = (ctx.head[0] - 7.2 * math.cos(a) + 5.4 * math.sin(a), ctx.head[1] - 7.2 * math.sin(a) - 5.4 * math.cos(a))
-    return [(_sprig_part(), at, "sprig", ctx.turn - 142.0)]
+    at = (ctx.head[0] - 8.0 * math.cos(a) + 5.0 * math.sin(a), ctx.head[1] - 8.0 * math.sin(a) - 5.0 * math.cos(a))
+    return [(_leaf(9.0), at, "leaf", ctx.turn - 152.0)]
 
 
 X.layers["back"].append(_tails)
 X.layers["back"].append(_hair)
-X.layers["front"].append(_sprig)
+X.layers["front"].append(_hair_leaf)
 
 # ---- What she carries ------------------------------------------------------
 
 
 def _ofuda(spread: int):
-    """Three paper talismans from one knot: long white slips, each with a red
+    """Two paper talismans from one knot: long white slips, each with a red
     seal, fanned by ``spread`` degrees. They are one piece: drawn apart, the
-    three small slips over each other did not replay."""
-    slips = [(-2.6, -spread), (0.0, 0.0), (2.6, spread)]
+    small slips over each other did not replay."""
+    slips = [(-3.0, spread, 10.0), (2.6, -spread * 0.6, 14.0)]
 
     def slip(dx: float, a: float):
         r = math.radians(a)
@@ -350,34 +368,31 @@ def _ofuda(spread: int):
         return lambda x, y: K.at(dx + x * c - y * s_, x * s_ + y * c)
 
     def shape(d) -> None:
-        for dx, a in slips:
+        for dx, a, long in slips:
             at = slip(dx, a)
-            K.poly(d, [at(-1.6, 0.0), at(1.6, 0.0), at(1.6, 9.0), at(-1.6, 9.0)], WHITE)
+            K.poly(d, [at(-2.0, 0.0), at(2.0, 0.0), at(2.0, long), at(-2.0, long)], WHITE)
 
     def detail(d) -> None:
-        for dx, a in slips:
+        for dx, a, long in slips:
             at = slip(dx, a)
-            K.line(d, [at(0.0, 1.4), at(0.0, 4.4)], SEAL, 0.8)
-            K.oval(d, at(0.0, 6.2), 0.9, 0.9, SEAL)
+            K.line(d, [at(-2.0, 0.0), at(-2.0, long)], PAPER_DARK, 0.5)
+            K.line(d, [at(0.0, 2.4), at(0.0, long - 5.4)], SEAL, 0.9)
+            K.oval(d, at(0.0, long - 2.8), 1.2, 1.2, SEAL)
 
     return K.solid(("morinu_ofuda", spread), shape, PAPER, detail, outline=0.8, rim=0.0, shade=0.0, shade_colour=PAPER_DARK)
 
 
-def _bear_part():
-    """A bear's head carved in cherry wood, the toggle of her talismans."""
+def _toggle_part():
+    """The toggle of her talismans: an acorn of cherry wood."""
 
     def shape(d) -> None:
-        K.oval(d, K.at(0.0, 0.0), 2.6, 2.3, WHITE)
-        for x in (-1.9, 1.9):
-            K.oval(d, K.at(x, -1.9), 1.0, 1.0, WHITE)
+        K.oval(d, K.at(0.0, 0.8), 2.0, 2.6, WHITE)
+        K.oval(d, K.at(0.0, -1.0), 2.5, 1.5, WHITE)
 
     def detail(d) -> None:
-        K.oval(d, K.at(0.0, 0.8), 1.2, 0.9, (196, 138, 96, 255))
-        K.oval(d, K.at(0.0, 0.4), 0.5, 0.4, CHERRY_DARK)
-        for x in (-1.0, 1.0):
-            K.oval(d, K.at(x, -0.5), 0.35, 0.35, CHERRY_DARK)
+        K.oval(d, K.at(0.0, -1.0), 2.5, 1.4, CHERRY_DARK)
 
-    return K.solid(("morinu_bear",), shape, CHERRY, detail, outline=0.7, rim=0.2, shade=0.2, shade_colour=CHERRY_DARK)
+    return K.solid(("morinu_toggle",), shape, CHERRY, detail, outline=0.7, rim=0.2, shade=0.2, shade_colour=CHERRY_DARK)
 
 
 def _talismans(ctx) -> List[Stamp]:
@@ -386,8 +401,8 @@ def _talismans(ctx) -> List[Stamp]:
     heading, _wave = _flow(ctx)
     swing = max(-50.0, min(50.0, (heading - 100.0) * 0.45))
     spread = int(round(6.0 + abs(swing) * 0.2))
-    return [(_ofuda(spread), ctx.trunk(-4.0, -10.6), "ofuda", ctx.lean + swing + 3.0 * math.sin(ctx.phase)),
-            (_bear_part(), ctx.trunk(-4.0, -10.6), "bear", ctx.lean)]
+    return [(_ofuda(spread), ctx.trunk(-4.6, -10.6), "ofuda", ctx.lean + swing + 3.0 * math.sin(ctx.phase)),
+            (_toggle_part(), ctx.trunk(-4.6, -10.6), "toggle", ctx.lean)]
 
 
 def _coil_part():
@@ -413,6 +428,25 @@ def _coil(ctx) -> List[Stamp]:
     return [(_coil_part(), ctx.trunk(5.0, -8.6), "coil", 70.0 + ctx.lean)]
 
 
+def _claws_part():
+    """The iron claws on the back of her far hand (tekko-kagi), along +x from
+    her wrist: a band, and three hooks past her fingers."""
+    hooks = ((-3.2, -5.6, -2.4), (-0.6, -1.6, 1.4), (2.0, 2.4, 5.2))
+
+    def paint(d) -> None:
+        for width, colour in ((3.0, OUTLINE), (1.7, IRON_LIGHT)):
+            for y0, y1, y2 in hooks:
+                K.stroke(d, [K.at(1.0, y0), K.at(9.0, y1)], colour, width)
+                K.stroke(d, [K.at(9.0, y1), K.at(14.6, y2)], colour, width * 0.8)
+
+    return K.piece(("morinu_claws",), paint)
+
+
+def _claws(ctx) -> List[Stamp]:
+    return [(_claws_part(), ctx.far_grip.at, "claws", ctx.far_grip.degrees)]
+
+
+X.layers["back"].append(_claws)
 X.layers["back"].append(_coil)
 X.layers["over_torso"].append(_talismans)
 
@@ -624,6 +658,9 @@ X.rows = [("idle", 8, 120), ("jump", 6, 95), ("fall", 6, 95), ("dash", 4, 60), (
 
 # ---- What the blade does, and her smoke --------------------------------------
 
+#: How many oak leaves are in her smoke.
+LEAVES = 9
+
 #: The rows that cut.
 CUTS = ("slash", "slash_up", "cleave")
 
@@ -817,8 +854,75 @@ def _great_throw(ctx) -> List[Stamp]:
     return out
 
 
-# The seal is the furthest back of all.
+#: The light the spirit of the bear is made of.
+SPIRIT: RGBA = (206, 236, 214, 255)
+SPIRIT_DEEP: RGBA = (74, 128, 104, 255)
+SPIRIT_HOT: RGBA = (252, 255, 246, 255)
+
+
+def _bear_spirit(reach: float, roar: float, alpha: int):
+    """The moon bear, reared up behind her, from the middle of its chest: all
+    light. ``reach`` 0 to 1: its paws from its sides to over its head.
+    ``roar`` 0 to 1: its jaws. The crescent on it is the brightest thing."""
+    reach, roar, alpha = round(reach * 6) / 6.0, round(roar * 3) / 3.0, int(round(alpha / 24.0) * 24)
+
+    def tone(c: RGBA, part: float) -> RGBA:
+        return c[:3] + (max(0, min(255, int(alpha * part))),)
+
+    def paint(d) -> None:
+        for grow, colour in ((2.6, tone(SPIRIT, 1.0)), (0.0, tone(SPIRIT_DEEP, 1.0))):
+            # Its body and its head, then its arms.
+            K.oval(d, K.at(0.0, 26.0), 36.0 + grow, 46.0 + grow, colour)
+            K.oval(d, K.at(0.0, -2.0), 33.0 + grow, 22.0 + grow, colour)
+            for sx in (-1.0, 1.0):
+                K.oval(d, K.at(15.5 * sx, -48.0), 7.5 + grow, 7.5 + grow, colour)
+            K.oval(d, K.at(0.0, -33.0), 21.0 + grow, 19.0 + grow, colour)
+            for sx in (-1.0, 1.0):
+                elbow = (lerp_(42.0, 50.0, reach) * sx, lerp_(16.0, -16.0, reach))
+                paw = (lerp_(40.0, 44.0, reach) * sx, lerp_(36.0, -46.0, reach))
+                K.stroke(d, [K.at(27.0 * sx, -4.0), K.at(*elbow)], colour, 24.0 + 2.0 * grow)
+                K.stroke(d, [K.at(*elbow), K.at(*paw)], colour, 20.0 + 2.0 * grow)
+                K.oval(d, K.at(*paw), 12.0 + grow, 11.0 + grow, colour)
+        up = -1.0 if reach > 0.5 else 1.0
+        for sx in (-1.0, 1.0):
+            paw = (lerp_(40.0, 44.0, reach) * sx, lerp_(36.0, -46.0, reach))
+            for k in (-1.5, -0.5, 0.5, 1.5):
+                x = paw[0] + k * 5.6
+                K.poly(d, [K.at(x - 1.8, paw[1] + 8.0 * up), K.at(x + 1.8, paw[1] + 8.0 * up), K.at(x - 1.6 * sx, paw[1] + 19.0 * up)], tone(SPIRIT_HOT, 1.0))
+            K.oval(d, K.at(15.5 * sx, -47.5), 3.8, 3.8, tone(SPIRIT, 0.6))
+            K.poly(d, [K.at(12.0 * sx, -40.0), K.at(4.6 * sx, -36.4), K.at(11.0 * sx, -34.6)], tone(SPIRIT_HOT, 1.0))
+        # Its muzzle and its jaws.
+        K.oval(d, K.at(0.0, -26.0), 10.0, 8.0, tone(SPIRIT, 0.75))
+        K.oval(d, K.at(0.0, -30.4), 3.8, 2.6, tone(INK, 1.0))
+        if roar > 0.0:
+            K.oval(d, K.at(0.0, -20.6 + 1.5 * roar), 7.4, 2.0 + 6.0 * roar, tone(INK, 1.0))
+            for sx in (-1.0, 1.0):
+                K.poly(d, [K.at(5.6 * sx, -23.4), K.at(2.6 * sx, -23.8), K.at(4.0 * sx, -17.6)], tone(SPIRIT_HOT, 1.0))
+        # The crescent.
+        K.poly(d, [K.at(-28.0, -12.0), K.at(-16.0, -1.0), K.at(0.0, 4.0), K.at(16.0, -1.0), K.at(28.0, -12.0), K.at(20.0, 7.0), K.at(0.0, 16.0), K.at(-20.0, 7.0)],
+               tone(SPIRIT_HOT, 1.0))
+
+    return K.piece(("morinu_bear_spirit", reach, roar, alpha), paint)
+
+
+def _great_bear(ctx) -> List[Stamp]:
+    """The bear stands up in her seal as she gathers it, roars as her arms go
+    up, and is gone with her talismans."""
+    if ctx.anim != "great_seal":
+        return []
+    u = ctx.u
+    alpha = 210.0 * smoothstep((u - 0.24) / 0.2) * (1.0 - smoothstep((u - 0.76) / 0.16))
+    if alpha < 12.0:
+        return []
+    reach = smoothstep((u - 0.42) / 0.14) * (1.0 - smoothstep((u - 0.68) / 0.08))
+    roar = smoothstep((u - 0.46) / 0.08)
+    centre = _great_centre(ctx)
+    return [(_bear_spirit(reach, roar, int(alpha)), (centre[0], centre[1] - 36.0 - 8.0 * smoothstep((u - 0.24) / 0.3)), "great_bear", 0.0)]
+
+
+# The seal is the furthest back of all, and the bear stands in it.
 X.layers["back"].insert(0, _great_back)
+X.layers["back"].insert(1, _great_bear)
 
 
 def _effects(ctx) -> List[Stamp]:
@@ -840,6 +944,15 @@ def _effects(ctx) -> List[Stamp]:
             for k, (dx, dy, r) in enumerate(((-16.0, -10.0, 12.0), (14.0, -22.0, 10.0), (-4.0, -40.0, 13.0), (10.0, -4.0, 9.0), (-14.0, -32.0, 8.0))):
                 grow = 1.0 + 0.5 * u
                 out.append((_smoke(r * grow, alpha), (ctx.hip[0] + dx * grow, ctx.hip[1] + dy), f"smoke_{k}", 0.0))
+        # Oak leaves go round where she stood, and blow out from it.
+        for k in range(LEAVES):
+            a = math.tau * k / LEAVES + 2.4 * u
+            r = 12.0 + 30.0 * u + 5.0 * (k % 3)
+            fade = int(round(255 * max(0.0, 1.0 - u * 0.95) / 32.0) * 32) - 1
+            if fade < 40:
+                continue
+            flat = (1.0, 0.55, 0.8)[(k + ctx.i) % 3]
+            out.append((_leaf(8.0 + (k % 3), fade, flat), (ctx.hip[0] + r * math.cos(a), ctx.hip[1] - 14.0 + r * 1.05 * math.sin(a)), f"leaf_{k}", math.degrees(a) + 70.0))
     return out
 
 
