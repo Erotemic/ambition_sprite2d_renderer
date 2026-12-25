@@ -7,7 +7,8 @@ and the fingers have blue paint on them. A leather jacket hangs from the
 shoulders with its sleeves empty, because T-71 does not understand sleeves.
 
 A parody of the film robot from the future (an original drawing, no
-likeness). It talks; it does not fight. In ``interact`` it paints.
+likeness). It is peaceful; in ``attack_side`` it pushes an attacker away with
+an open hand. In ``interact`` it paints.
 """
 from __future__ import annotations
 
@@ -158,15 +159,28 @@ def hand_art(c, look, near):
         c.line([(8, -.6), (10, -.6)], STORM, 2.8); c.line([(7.6, 6.6), (9.6, 6.6)], OCHRE, 2.6)
 
 
+def open_palm(c, look):
+    # Flat, with the fingers up: a push, not a punch.
+    for k, y in enumerate((-16, -18, -16)):
+        c.line([(1+3.*k, -2), (2+3.4*k, y)], INK, 6.4); c.line([(1+3.*k, -2), (2+3.4*k, y)], look.shell, 3.6)
+    ink(c, [(-6, -5), (8, -6), (11, 1), (8, 10), (-3, 10), (-7, 4)], look.shell, (
+        fill([(-12, 3), (14, 4), (14, 16), (-12, 16)], look.shadow),), INK, 2.)
+    c.line([(0, 3), (-6, -8)], INK, 6.); c.line([(0, 3), (-6, -8)], look.shell, 3.2)
+
+
 def hand(c, part, pose, look, near, at, aim):
     if near:
         sweep = 26*math.sin(2*pose.a)*pose.work if pose.row == 'interact' else 4*math.sin(pose.a)
         part('brush', at, 'brush', brush, angle=38+sweep+60*pose.dead, wide=1. if c.turn > 0 else -1.)
-    part(('right' if near else 'left')+'_hand', at, ('hand', near), lambda c: hand_art(c, look, near), angle=aim*.6,
+    push = pose.windup+pose.strike > .35 and not near
+    part(('right' if near else 'left')+'_hand', at, ('hand', near, push),
+         lambda c: open_palm(c, look) if push else hand_art(c, look, near), angle=0. if push else aim*.6,
          wide=1. if c.turn > 0 else -1.)
 
 
 def reach(pose, near):
+    if pose.row == 'attack_side' and not near:
+        return .16-.42*pose.windup+.83*pose.strike, .94-.46*pose.windup-.84*pose.strike
     s = math.sin(pose.a+(math.pi if near else 0.))
     if pose.row == 'walk':
         return (.34+.20*s, .74-.06*abs(s)) if near else (.12+.36*s, .93-.08*abs(s))
@@ -225,11 +239,11 @@ def over(c, part, pose, look, P, lean):
 
 
 ACTOR_METADATA = metadata(
-    'npc_art_t71', 'T-71', ['robot', 'endoskeleton', 'jacket', 'painter'],
+    TARGET_NAME, 'npc_art_t71', 'T-71', ['robot', 'endoskeleton', 'jacket', 'painter'],
     'A heavy gunmetal-and-chrome endoskeleton robot of the Picture Palace in the Art dimension, drawn from the side: a square skull '
     'with a worried brow and a red eye, a deep chest, and a stoop. It paints storms: brushes in a thigh holster, paint on the fingers. '
     'A leather jacket hangs from its shoulders with the sleeves empty. A parody of the old-model robot from the future of the action '
-    'films; an original drawing.')
+    'films; an original drawing.', 'studio_robot_shove')
 
 ROBOT = Robot(
     target=TARGET_NAME, look=LOOK, leg=76., arm=68., shoulder=(3., -74.), neck=(20., -91.), head=(29., -116.), stoop=5., step=25.,

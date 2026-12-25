@@ -623,10 +623,11 @@ def _make(look: Look) -> SimpleNamespace:
         # The sword goes back in his near hand. His far hand takes the stars
         # from his sash, goes up by his temple, and snaps out flat, twice. The
         # hand is in front of him all the way, so the star can be seen in it.
+        # He sinks into the throw: Scout is short, and the star flies level.
         away = dict(na=(-14.0, 11.0), nab=1.0, nh="fist", blade=BEHIND)
         reach = P(hip=(-1.0, 4.0), lean=2.0, fa=(9.0, 17.0), fh="fist", nf=(-11.0, 0.0, 0.0), ff=(9.0, 0.0, 0.0), **away)
         cross = P(hip=(-3.0, 5.0), lean=-6.0, head=(0.0, 0.0, 4.0), fa=(9.0, -15.0), fh="fist", nf=(-12.0, 0.0, 0.0), ff=(10.0, 0.0, 0.0), eyes="wide", **away)
-        flick = P(hip=(4.0, 6.0), lean=13.0, head=(1.0, 0.0, -6.0), fa=(23.0, -1.0), fh="flat", nf=(-13.0, 0.0, 10.0), ff=(13.0, 0.0, 0.0), eyes="wide",
+        flick = P(hip=(5.0, 11.0), lean=17.0, head=(1.0, 0.0, -10.0), fa=(23.0, 6.0), fh="flat", nf=(-13.0, 0.0, 10.0), ff=(13.0, 0.0, 0.0), eyes="wide",
                   hem=(4.0, 1.0), **away)
         again = P(hip=(2.0, 6.0), lean=6.0, fa=(12.0, -13.0), fh="fist", nf=(-13.0, 0.0, 6.0), ff=(13.0, 0.0, 0.0), eyes="wide", hem=(2.0, 1.0), **away)
         first, second = SHURIKEN_RELEASES
