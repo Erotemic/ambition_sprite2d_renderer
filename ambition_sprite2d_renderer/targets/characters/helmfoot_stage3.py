@@ -16,7 +16,7 @@ from PIL import Image
 
 from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ._grotesque_great_scene import GrowthScene as PartScene, SCALE
+from ._grotesque_great_scene import GrowthScene as PartScene, SCALE, great_density
 from ...authoring.rig import frame_phase, smoothstep, smooth_track, yaw_camera, two_bone_ik_spatial
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
@@ -524,6 +524,7 @@ for side in ('left','right'):
     TRACK_PARENTS.update({name:'body',name+'_foot':name,name+'_socket':'body'})
 
 
+@great_density()
 def render(out_dir,**opts):
     out_dir=Path(out_dir);out_dir.mkdir(parents=True,exist_ok=True);transforms={}
     out=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,out_dir=out_dir,
