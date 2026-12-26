@@ -217,6 +217,16 @@ FAMILIES["crew_tailored"] = replace(
                  hand=.98, hand_length=1.04, foot=(.86,.92,.90), leg_r=(.80,.98,.92,.98)),
 )
 
+# A mountain of a person in the crew's ink: short legs set wide, forearms and
+# fists as thick as another person's calf.
+FAMILIES["crew_giant"] = replace(
+    FAMILIES["crew"], key="crew_giant",
+    description="Crew ink on a barrel of a body: a thick neck, very heavy forearms and fists, short legs set wide.",
+    body=replace(FAMILIES["crew"].body, hip=.41, belt=.76, neck_base=.12, shoulder_drop=.36, neck_r=1.55, shoulders=1.12,
+                 torso=1.12, torso_depth=1.15, hip_spread=1.55, arm_r=(1.25, 1.62, 1.62), arms=1.0, arm_splay=13.0, limb_form=.9,
+                 hand=1.46, foot=(1.12, 1.55, 1.3)),
+)
+
 # The cartoon look, drawn by its own package (``toon``): adults of about five
 # heads, with builds that differ at a glance.
 FAMILIES["toon"] = Family(
