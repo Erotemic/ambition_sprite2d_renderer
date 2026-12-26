@@ -232,13 +232,12 @@ def bog(c, k):
     c.put(c.mask(lambda p: (p.ring(860, top + 4, 24, 3), [p.line([(860, top + 4), (860 + 24 * math.cos(a), top + 4 + 24 * math.sin(a))], 1.6) for a in np.linspace(math.pi, 2 * math.pi, 5)])) * (c.y < top + 8), TIMBER)
     c.put(c.mask(lambda p: p.line([(900, top + 6), (960, top - 30)], 4)), TIMBER)
     # The water, murky (the room's water is the murky kind, and has no
-    # picture of its own): brown-green, scum on it, a bubble or two.
+    # picture of its own): brown-green, scum on it.
     water = c.mask(box(x0, top, x1, 720))
     c.put(water, (44, 40, 26), 0.88)
     c.tone(water * np.clip((c.y - top) / 60, 0, 1), -0.4)
     edge_line(c, x0, x1, top, (96, 96, 60), 2)
     c.put(c.mask(lambda p: [p.ellipse(rng.uniform(x0 + 20, x1 - 20), top + 2, rng.uniform(10, 30), 2.5) for _ in range(9)]), (80, 96, 44), 0.8)
-    c.put(c.mask(lambda p: [p.ring(x, top - 2, 3, 0.8) for x in (700, 1010, 1040)]), (120, 120, 80), 0.8)
     for _ in range(10):
         fx, fw = rng.uniform(x0, x1), rng.uniform(40, 120)
         c.put(c.mask(lambda p: p.ellipse(fx, top - 4, fw, 10), blur=8), (150, 140, 150), 0.14)

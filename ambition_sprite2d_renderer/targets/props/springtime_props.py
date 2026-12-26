@@ -547,7 +547,7 @@ def street_lamp(p):
 
 def statue(p):
     """The Leader, larger than life, with a cloth over the head: the likeness
-    is being improved. A pigeon does not know that it is not permitted."""
+    is being improved."""
     STONE = (206, 200, 214)
     slab(p, -92, -14, 92, 0, ink=2.8)
     slab(p, -84, -28, 84, -12, ink=2.8)
@@ -585,12 +585,6 @@ def statue(p):
     p.shape(sheet, WARM, 3, 13, 0, lambda: [p.line(f"M {x * .32},-330 C {x * .5},-312 {x * .8},-296 {x},-272", 3, (214, 196, 210)) for x in (-42, -18, 10, 34)])
     p.line("M -31,-326 C -14,-316 14,-316 31,-326", 5.4)
     p.line("M -31,-326 C -14,-316 14,-316 31,-326", 2.6, WOOD)
-    # The pigeon.
-    p.line("M -84,-274 v 9 M -78,-274 v 9", 2, GOLD_DARK)
-    p.shape("M -92,-276 C -100,-296 -78,-304 -68,-294 L -50,-292 L -62,-282 C -68,-272 -84,-270 -92,-276 Z", (160, 170, 196), 2.2, 4, 1.4)
-    p.shape(oval(-91, -299, 7), (128, 140, 172), 2, 1.6, 1)
-    p.fill(oval(-93, -300, 1.7), DARK)
-    p.shape(poly([(-97, -301), (-106, -297), (-97, -295)]), GOLD, 1.4, 0, 0)
 
 
 def fountain(p, t):
@@ -1062,7 +1056,7 @@ def cellar_wall(p):
         _quiet(p, d, (150, 84, 88), 0, 0, brick)
         p.line(d, 2.4, blend(WALL, WARM, .35))
     p.fill(box(0, 462, w, g), blend(WALL, CONTOUR, .45))
-    # Pipes, with collars, a valve and a drip.
+    # Pipes, with their collars.
     for y, r, tone in ((64, 11, (112, 156, 148)), (92, 6, (186, 118, 84))):
         p.fill(box(0, y - r - 2, w, y + r + 2), CONTOUR)
         p.fill(box(0, y - r, w, y + r), tone)

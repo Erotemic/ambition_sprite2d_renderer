@@ -46,6 +46,10 @@ class Piece:
     frame_ms: int = 400
     #: Width in world units of the dark contour inside the silhouette.
     ink: float = 0.0
+    #: The body box of the sheet in room coordinates (x0, y0, x1, y1). The
+    #: rooms place a prop by it. Leave it out to measure the art. State it when
+    #: a moving part goes to its own piece, so that the placement stays.
+    body: Tuple[float, float, float, float] | None = None
 
     @classmethod
     def foreground(cls, frame, draw, *, enlarged=1.0, **kwargs):
@@ -107,6 +111,16 @@ def draw(name: str, piece: Piece, pal: dict, sun: float = -1.0, frame: int = 0) 
 def frame_size(piece: Piece) -> Tuple[int, int]:
     x0, y0, x1, y1 = piece.frame
     return int(round((x1 - x0) * piece.px)), int(round((y1 - y0) * piece.px))
+
+
+def body_metrics(piece: Piece) -> dict:
+    """The metrics of `Piece.body`, as `alpha_bbox_metrics` states them."""
+    fw, fh = frame_size(piece)
+    x0, y0, x1, y1 = (int(round((v - piece.frame[i % 2]) * piece.px)) for i, v in enumerate(piece.body))
+    feet = (x0 + x1 - 1) / 2.0, y1 - 1.0
+    return {"body_pixel_bbox": {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0},
+            "feet_pixel": {"x": round(feet[0], 3), "y": round(feet[1], 3)},
+            "feet_anchor_norm": {"x": round(feet[0] / fw - 0.5, 6), "y": round(0.5 - feet[1] / fh, 6)}}
 
 
 def _actor(name: str, piece: Piece) -> dict:
@@ -190,6 +204,7 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
                 auto_crop=False,
                 trim=True if piece.sever_parts else None,
                 actor_metadata=_actor(name, piece),
+                body_metrics_fn=(lambda fw, fh: body_metrics(piece)) if piece.body else None,
             )
             return [outputs[key] for key in ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")]
 

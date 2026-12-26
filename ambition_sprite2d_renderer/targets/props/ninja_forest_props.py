@@ -5,13 +5,14 @@ Drawn in room coordinates (`_district_props`) on the numbers of
 `ninja_village_props` (the forest's floor, y 832; cedar 0's trunk at x 312,
 cedar 1's at x 680).
 
-- `forest_kiln_camp`: an earth kiln smoking at its vents, its stoking mouth
+- `forest_kiln_smoke`: the smoke of the kiln's three vents, over the camp.
+- `forest_kiln_camp`: an earth kiln, its stoking mouth
   glowing; cedar billets stacked to season; a lean-to of bark and poles
   against cedar 1, a straw mat and a kettle on a little fire in it; bales of
   charcoal in straw (tawara) by the door; an axe in a stump.
 
 Everyday mountain things, drawn with care: no costume and no joke at the
-culture's cost. Animations: ``idle``, 1 frame each. No drop shadows.
+culture's cost. Animations: ``idle``, 1 frame, and the smoke's loop. No drop shadows.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .eureka_props import Batch
@@ -31,12 +33,19 @@ EARTH_DARK = (84, 64, 50)
 STRAW = (196, 170, 108)
 STRAW_DARK = (150, 124, 74)
 EMBER = (255, 140, 60)
-SMOKE = (150, 146, 140)
+#: The kiln's vents.
+VENTS = ((384, G - 52), (430, G - 74), (468, G - 50))
+
+
+def kiln_smoke(pen, t):
+    """Wood smoke from the three vents, the wind from the west."""
+    for n, (x, y) in enumerate(VENTS):
+        TL.smoke(pen, (t + n * .29) % 1, (x, y + 1), (30, -(92 - n % 2 * 16)), (5.5, 11), count=7, look=TL.WOOD, ink=1.4, seed=20 + n, wobble=.08)
 
 
 def camp(c, k):
-    rng = c.rand("kiln_camp")
-    # The kiln: an earth dome, its vents smoking, its mouth glowing.
+    # The kiln: an earth dome, its mouth glowing. The smoke of its vents
+    # moves: `forest_kiln_smoke`.
     kx = 424
     dome = c.mask(lambda p: (p.ellipse(kx, G, 74, 78), p.rect(kx - 74, G - 10, kx + 74, G)))
     c.put(dome * (c.y <= G), EARTH)
@@ -49,11 +58,8 @@ def camp(c, k):
     c.put(c.mask(lambda p: [p.ellipse(kx - 31 + i * 2.8, G - 2.6 - (i * 5 % 3) * 0.9, 2.3, 1.7) for i in range(9)]), (92, 44, 32))
     c.put(c.mask(lambda p: [p.ellipse(kx - 30 + i * 4.2, G - 3.4, 1.7, 1.1) for i in range(6)]), EMBER)
     c.light(c.mask(lambda p: p.ellipse(kx - 20, G - 10, 40, 24), blur=10), EMBER, 0.35)
-    vents = [(kx - 40, G - 52), (kx + 6, G - 74), (kx + 44, G - 50)]
+    vents = VENTS
     c.put(c.mask(lambda p: [p.ellipse(x, y, 5, 3) for x, y in vents]), (36, 26, 20))
-    for vx, vy in vents:
-        for i in range(5):
-            c.put(c.mask(lambda p: p.ellipse(vx + i * 5 + rng.uniform(-3, 3), vy - 14 - i * 18, 6 + i * 3, 5 + i * 2), blur=4), SMOKE, 0.4 - i * 0.06)
     # Cedar billets stacked to season, ends out.
     b = Batch(c)
     for row in range(4):
@@ -93,7 +99,8 @@ def camp(c, k):
 
 
 PIECES: Dict[str, Piece] = {
-    "forest_kiln_camp": Piece((330, G - 200, 740, G), camp),
+    "forest_kiln_camp": Piece((330, G - 200, 740, G), camp, body=(350, 662.333, 735.333, 832)),
+    "forest_kiln_smoke": TL.body((364, 654, 524, 788), TL.loop(kiln_smoke), px=3, frames=16, frame_ms=120),
 }
 
 TARGETS = targets(PIECES, PAL)

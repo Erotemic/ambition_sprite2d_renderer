@@ -9,7 +9,7 @@ Use the room dimensions in `evil_moor/make_specs.py`.
 - `hill_west`: the hill's turf over rock; wind-bent trees; the paupers'
   graves, crooked boards in a row; the top of the bell tower coming up
   through the hill, its hatch.
-- `hill_east`: the gibbet (empty; a notice on it, a crow on its arm); the
+- `hill_east`: the gibbet (empty; a notice on it); the
   founder's billboard, his face pasted over twice; a dry-stone wall; the
   path on east to the ridge.
 
@@ -182,11 +182,6 @@ def hill_east(c, k):
     c.put(c.mask(lambda p: p.ring(gx + 80, HILL_G - 112, 8, 1.6)), (120, 100, 70))
     c.put(c.mask(lambda p: (p.rect(gx + 1, HILL_G - 199, gx + 4, HILL_G), p.rect(gx, HILL_G - 199, gx + 89, HILL_G - 196))), (122, 78, 55))
     c.put(c.mask(lambda p: (p.rect(gx - 2, HILL_G - 190, gx + 12, HILL_G - 183), p.ellipse(gx + 6, HILL_G - 193, 2.1), p.ellipse(gx + 46, HILL_G - 193, 2.1))), (103, 88, 81))
-    # A crow on its arm.
-    c.put(c.mask(lambda p: (p.ellipse(gx + 40, HILL_G - 210, 10, 7), p.ellipse(gx + 50, HILL_G - 216, 5, 5),
-                            p.poly([(gx + 54, HILL_G - 217), (gx + 62, HILL_G - 215), (gx + 54, HILL_G - 213)]),
-                            p.poly([(gx + 32, HILL_G - 210), (gx + 20, HILL_G - 204), (gx + 30, HILL_G - 206)]))), NEAR_BLACK)
-    c.put(c.mask(lambda p: [p.line([(gx + dx, HILL_G - 204), (gx + dx - 1, HILL_G - 200), (gx + dx + 3, HILL_G - 200)], 1.4) for dx in (38, 44)]), NEAR_BLACK)
     notice(c, 1618, 1926, 294, 332)
     # The founder's billboard, his face pasted over twice.
     bx0, bx1 = 2200, 2460

@@ -1,6 +1,8 @@
 """Draw the rock candy, the soda banks and the signs of the Slopes and the
 Caldera of Fizzuvius. The two rooms place the same rocks."""
 
+import math
+
 from ._district_props import Piece, targets
 from ._town_kit import box
 from ._fizzuvius_detail import candy_rock, soda_bubbles, sign_trim
@@ -44,13 +46,18 @@ def bank(c, _k):
     c.put(c.mask(box(0, 0, 14, 3)), CREST)
 
 
-def fizz(c, _k):
+def fizz(c, _k, t):
     """The fizz of one length of soda. Its surface is y = 28."""
     c.put(c.mask(box(0, 28, 128, 31)), TUBE)
-    c.put(c.mask(lambda p: [p.line([(x, 28.5), (x + w, 28.5)], 1.3) for x, w in
+    c.put(c.mask(lambda p: [p.line([(x + 1.6 * math.sin(math.tau * t + x), 28.5), (x + w + 1.6 * math.sin(math.tau * t + x), 28.5)], 1.3) for x, w in
                             ((2, 9), (18, 14), (39, 6), (52, 11), (70, 15), (92, 7), (106, 12))]), FOAM, .9)
-    rng = c.rand("fizz")
-    soda_bubbles(c, [(x + rng.uniform(-3, 3), 24 - (n * 7) % 19, 1.9 + n % 4 * .8) for n, x in enumerate(range(6, 124, 11))])
+    # Each bubble grows at the surface, goes up and bursts.
+    bubbles = []
+    for n, x in enumerate(range(6, 124, 11)):
+        u = (t + n * .37) % 1
+        if u < .86:
+            bubbles.append((x + 1.8 * math.sin(math.tau * u + n), 27 - 22 * u, (1.5 + n % 4 * .7) * min(1, .4 + u * 2.4)))
+    soda_bubbles(c, bubbles)
 
 
 def signboard(c, left, right, top, post_floor=None):
@@ -96,7 +103,7 @@ PIECES = {
     "noodle_candy_rock_128": rock(128, 31, 5),
     "noodle_candy_rock_64": rock(64, 74, 6),
     "noodle_soda_bank": Piece((0, 0, 14, 28), bank, px=2.5),
-    "noodle_soda_fizz": Piece((0, 0, 128, 32), fizz, px=2.0),
+    "noodle_soda_fizz": Piece((0, 0, 128, 32), fizz, px=2.0, frames=16, frame_ms=90, body=(0, 4, 128, 31)),
     "noodle_slopes_trail_sign": Piece.foreground((336, 1056, 568, 1152), lambda c, k: signboard(c, 340, 564, 1061, 1152)),
     "noodle_slopes_ledge_sign": Piece.foreground((838, 440, 1370, 576), ledge_sign),
     "noodle_rim_arch": Piece.foreground((1836, 220, 1904, 320), lambda c, k: exit_frame(c, 320, BRASS)),

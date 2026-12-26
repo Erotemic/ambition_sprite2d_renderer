@@ -8,6 +8,7 @@ the red and the gold of a stage.
 
 import math
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box
 
@@ -230,7 +231,7 @@ def lamp(c, kit):
     c.put(c.mask(box(17, 37, 31, 41)), RED)
 
 
-def bowl(c, kit):
+def bowl(c, kit, t):
     """The dish: a bowl of udon, with steam."""
     c.put(c.mask(lambda p: p.poly([(4, 22), (44, 22), (38, 35), (32, 40), (16, 40), (10, 35)])), WALNUT)
     c.put(c.mask(lambda p: p.poly([(7, 24), (41, 24), (36, 34), (31, 38), (17, 38), (12, 34)])), RED)
@@ -239,7 +240,12 @@ def bowl(c, kit):
     for x in (13, 20, 27, 34):
         c.put(c.mask(lambda p: p.line([(x - 5, 22), (x - 1, 18), (x + 3, 22)], 2.6)), PALE)
     c.put(c.mask(lambda p: p.ellipse(31, 19, 5, 3.4)), (236, 120, 120))
-    c.put(c.mask(lambda p: (p.line([(17, 13), (20, 9), (17, 5)], 1.6), p.line([(27, 13), (30, 8), (27, 3)], 1.6))), PALE, 0.7)
+
+    def steam(pen, t):
+        for x, start in ((17, 0.0), (28, .43)):
+            TL.smoke(pen, (t + start) % 1, (x, 16), (2.5, -14), (1.4, 2.6), count=4, look=((150, 126, 112), PALE), ink=.7, seed=int(x), wobble=.18)
+
+    TL.loop(steam)(c, kit, t)
 
 
 def entrance(c, kit):
@@ -268,7 +274,7 @@ PIECES = {
     "noodle_arena_timer": Piece((0, 0, 20, 240), timer, px=2.0),
     "noodle_arena_timer_box": Piece((0, 0, 60, 36), timer_box, px=2.0),
     "noodle_arena_lamp": Piece((0, 0, 48, 52), lamp, px=2.0),
-    "noodle_arena_bowl": Piece((0, 0, 48, 42), bowl, px=2.0),
+    "noodle_arena_bowl": Piece((0, 0, 48, 42), bowl, px=2.0, frames=14, frame_ms=110, body=(4, 2.5, 44.5, 40.5)),
     "noodle_arena_entrance": Piece((0, 0, 160, 224), entrance, px=2.0),
 }
 TARGETS = targets(PIECES, {"accent": GOLD})

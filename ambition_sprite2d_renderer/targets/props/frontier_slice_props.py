@@ -39,6 +39,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .frontier_props import (
@@ -259,7 +260,6 @@ def sliding_door(c, x0, x1, top, bottom, colour):
     c.put(c.mask(box(x1 - 19, y - 9, x1 - 8, y + 9)), RAIL_INK)
     c.put(c.mask(lambda p: p.line([(x1 - 14, y - 5), (x1 - 14, y + 5)], 2.5)), RAIL_EDGE)
     rail_bolts(c, [(x, yy) for x in (x0 + 3, x1 - 3) for yy in (top + 7, bottom - 8)], 1.2)
-
 
 
 def cargo_crate(c, x0, y0, x1, y1, colour=PLANK, stencil=True):
@@ -1887,8 +1887,7 @@ def rustler(c, k):
     c.put(c.mask(box(2033, 499, 2107, 511)), (85, 75, 67))
     rail_bolts(c, [(x, 506) for x in (2040, 2058, 2082, 2100)], 1.6)
     deck_edge(c, 2030, 2110, 384, (110, 108, 112))
-    smoke = c.mask(lambda p: [p.ellipse(2070 - i * 70, 360 - i * 10 - (i % 2) * 8, 30 + i * 10, 18 + i * 5) for i in range(10)], blur=6)
-    c.put(smoke * np.clip((c.x - 1320) / 480.0, 0, 1), (90, 86, 86), 0.7)
+    # Its smoke moves: `frontier_rustler_smoke`.
     # The smokebox front: a headlamp like an eye, a bandana of red paint.
     c.put(c.mask(box(2100, 512, 2160, UNDER - 20)), (30, 30, 34))
     c.put(c.mask(lambda p: p.poly([(2060, 530), (2160, 530), (2160, 556), (2110, 548), (2060, 552)])), RUSTLER_RED)
@@ -2126,15 +2125,31 @@ def tipple_shed(c, k):
     c.put(c.mask(box(2130,LOW-208,2160,LOW-205)),WORK_EDGE)
 
 
+def rustler_smoke(pen, t):
+    """Coal smoke from the Rustler's stack, (2070, 384)."""
+    TL.smoke(pen, t, (2070, 386), (-330, -132), (15, 40), count=11, ink=3.2, seed=5, wobble=.05, curve=1.25)
+
+
+def furnace_smoke(pen, t):
+    """Smoke from the smelter's stack, (550, 113)."""
+    TL.smoke(pen, t, (550, 114), (196, -82), (11, 23), count=10, ink=2.2, seed=8, wobble=.06, curve=1.35)
+
+
+def furnace_fire(pen, t):
+    """The flames in the firebox, behind its grate."""
+    TL.fire(pen, t, [(321, 627, 29, 9, .3), (341, 627, 41, 13, 2.1), (361, 627, 32, 12, 4.0), (381, 627, 42, 13, 5.4), (400, 627, 28, 8.5, 1.2)], ink=1.8, sparks=2)
+    for x in range(320, 412, 16):
+        pen.fill(f"M {x},566 h 4 v 74 h -4 Z", WORK_INK)
+        pen.fill(f"M {x},566 h 1.2 v 74 h -1.2 Z", WORK_EDGE)
+    for y in (586, 610):
+        pen.fill(f"M 308,{y} h 104 v 5 h -104 Z", WORK_INK)
+
+
 def furnace_house(c, k):
     """A brick smelter, with a refractory firebox and a serviced stack."""
     g=HIGH; k.ground=g
-    # Individual smoke wisps, varying their density as they disperse.
-    for i,(x,y,rx,ry,alpha) in enumerate([(560,101,25,15,.70),(585,92,30,18,.52),
-            (619,79,34,20,.44),(654,64,43,24,.35),(700,48,48,26,.25),
-            (746,37,52,28,.19),(798,31,46,23,.11)]):
-        m=c.mask(lambda p:p.ellipse(x,y,rx,ry),blur=5+i*.7)
-        c.put(m*np.clip((849-c.x)/45,0,1)*np.clip(c.y/13,0,1),(76,72,70),alpha)
+    # The smoke and the flames move: `frontier_furnace_smoke` and
+    # `frontier_furnace_fire`.
     # Banded brick stack with a cap, cleanout and roof flashing.
     _works_brick(c,520,120,580,305,'works_stack',(116,69,53),course=9)
     c.put(c.mask(box(520,120,525,305)),WORK_INK,.65)
@@ -2180,13 +2195,11 @@ def furnace_house(c, k):
         c.put(stone*c.mask(lambda p:p.line([(291,y),(429,y)],1.8)),(97,72,54))
     c.put(c.mask(lambda p:p.arch(301,523,419,g)),WORK_INK)
     c.paint(hot,c.ramp([(530,(148,65,37)),(565,(248,143,62)),(610,(255,213,123)),(640,(245,101,36))]))
-    # Distinct coal bed and tongues of flame inside the firebox, not a flat gradient.
+    # Distinct coal bed inside the firebox, not a flat gradient.
     rng=c.rand('furnace','coal')
     coal=[(x,628-rng.uniform(0,5),rng.uniform(5,10)) for x in range(310,415,9)]
     c.put(hot*c.mask(lambda p:[p.ellipse(x,y,r,r*.48) for x,y,r in coal]),(105,45,29))
     c.put(hot*c.mask(lambda p:[p.line([(x-2,y-1),(x+2,y-2)],1.5) for x,y,r in coal]),(255,165,57))
-    for x,h in ((322,23),(340,40),(360,31),(378,45),(396,28)):
-        c.put(hot*c.mask(lambda p:p.poly([(x-8,626),(x-5,626-h*.58),(x+1,626-h),(x+2,626-h*.62),(x+8,626-h*.3),(x+7,626)])),(255,222,139),.8)
     c.light(hot,SLAG_GLOW,.35)
     c.put(hot*c.mask(lambda p:([p.rect(x,570,x+4,g) for x in range(320,412,16)],p.rect(308,586,412,591),p.rect(308,610,412,615))),WORK_INK)
     c.put(hot*c.mask(lambda p:[p.rect(x,570,x+1,g) for x in range(320,412,16)]),WORK_EDGE,.65)
@@ -2644,7 +2657,8 @@ PIECES: Dict[str, Piece] = {
     "frontier_freight_track_head": Piece((0, 700, 2400, 752), lambda c, k: track(c, 2400), px=1.0),
     "frontier_flat_car_2_end": Piece((0, 530, 320, 720), flat_car(0, 300, [(180, 260, 544)], "flat2e", open_west=True)),
     "frontier_box_car_4": Piece((350, 470, 858, 720), box_car(364, 844, 480, BOXCAR_RED, "box4")),
-    "frontier_rustler": Piece((720, 168, 2400, 720), rustler, px=1.0),
+    "frontier_rustler": Piece((720, 168, 2400, 720), rustler, px=1.0, body=(744, 202, 2400, 720)),
+    "frontier_rustler_smoke": TL.body((1690, 206, 2100, 412), TL.loop(rustler_smoke), px=1.5, frames=16, frame_ms=110),
     # The loose crates (moving platforms' pictures).
     "frontier_loose_crate": Piece((0, 0, 64, 64), loose_crate),
     # frontier_clinker_yard
@@ -2652,7 +2666,9 @@ PIECES: Dict[str, Piece] = {
     "frontier_yard_tracks": Piece((0, 1240, 2400, 1420), yard_tracks, px=1.0),
     "frontier_tipple_shed": Piece((2120, 334, 2404, 1410), tipple_shed, px=1.0),
     # frontier_clinker_works
-    "frontier_furnace_house": Piece((90, 0, 856, 640), furnace_house),
+    "frontier_furnace_house": Piece((90, 0, 856, 640), furnace_house, body=(100, 12, 806, 640)),
+    "frontier_furnace_smoke": TL.body((530, 4, 790, 132), TL.loop(furnace_smoke), px=2, frames=16, frame_ms=120),
+    "frontier_furnace_fire": TL.body((308, 566, 412, 640), TL.loop(furnace_fire, TL.FIRE[0]), px=3, frames=12, frame_ms=80),
     "frontier_slag_pots": Piece((670, 530, 1544, 640), slag_pots),
     "frontier_works_crane": Piece((598, 280, 1730, 640), works_crane),
     # frontier_clinker_row

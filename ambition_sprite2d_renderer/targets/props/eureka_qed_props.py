@@ -33,6 +33,8 @@ from __future__ import annotations
 
 from typing import Dict
 
+import math
+
 import numpy as np
 
 from ._district_props import Piece, targets
@@ -517,22 +519,28 @@ def studio_wall(c,k):
     rect(c,x0,FLOOR-2,x1,FLOOR,(30,33,40))
 
 
-def control_booth(c,k):
-    """The booth's window, with its engineers' screens behind the glass."""
-    panel(c,1036,177,1512,287,(24,47,64),METAL,r=3,edge=5)
+def booth_screens(c,k,t):
+    """The traces that run over the screens in the control booth."""
     shows=((71,117,122),(96,104,140),(71,117,122),(136,110,78))
+    for n,x in enumerate((1048,1162,1276,1390)):
+        for i,dx in enumerate((16,49,81)):
+            rect(c,x+dx+2,224,x+dx+18,239,shows[(n+i)%4])
+            pts=[(x+dx+3+u,231.5+3.6*math.sin(math.tau*(u/14*(1+(n+i)%2)-t)+n*2+i)) for u in np.linspace(0,14,18)]
+            c.put(c.mask(lambda p:p.line(pts,1)),PAPER,.75)
+
+
+def control_booth(c,k):
+    """The booth's window. The pictures on its screens move:
+    `qed_booth_screens`."""
+    panel(c,1036,177,1512,287,(24,47,64),METAL,r=3,edge=5)
     for n,x in enumerate((1048,1162,1276,1390)):
         rect(c,x,189,x+108,275,(49,78,95)); rect(c,x,189,x+108,203,(38,62,79))
         rect(c,x+5,248,x+102,272,DARK)
         c.put(c.mask(lambda p:[p.rect(x+12+i*9,254,x+16+i*9,256) for i in range(9)]),(118,150,150))
         c.put(c.mask(lambda p:[p.rect(x+12+i*9,260,x+14+i*9,266) for i in range(9)]),METAL)
         for i,dx in enumerate((16,49,81)):
-            rect(c,x+dx,222,x+dx+20,246,METAL); rect(c,x+dx+2,224,x+dx+18,239,shows[(n+i)%4])
-            c.put(c.mask(lambda p:p.line([(x+dx+4,235-(n+i)%3*2),(x+dx+9,229),(x+dx+13,233),(x+dx+16,227)],1)),PAPER,.6)
+            rect(c,x+dx,222,x+dx+20,246,METAL); rect(c,x+dx+2,224,x+dx+18,239,DARK)
         poly(c,[(x+3,191),(x+14,191),(x+54,272),(x+43,272)],(125,158,174),.13)
-    # One engineer, at a console.
-    oval(c,1330,226,8,9.5,(28,34,45)); poly(c,[(1312,252),(1316,240),(1326,235),(1334,235),(1344,240),(1348,252)],(28,34,45))
-    c.put(c.mask(lambda p:p.line([(1321,224),(1322,217),(1330,214),(1338,217),(1339,224)],2)),METAL_LT)
     panel(c,1207,158,1341,175,DARK,METAL,r=2)
     label(c,"CONTROL BOOTH",1274,162,8,PAPER,120)
 
@@ -623,7 +631,17 @@ def band_rug(c,k):
     c.put(c.mask(lambda p:[p.poly([(x,FLOOR-1.8),(x+4,FLOOR-3.3),(x+8,FLOOR-1.8),(x+4,FLOOR-.4)]) for x in range(r0+8,r1-8,16)]),GOLD,.7)
 
 
-def monitor(c,x,y,w,h,show):
+#: What each screen of the rack in the production room shows.
+FEEDS=(("anchor","logo","bars","station"),("weather","anchor","station","bars"),("logo","bars","anchor","weather"))
+
+
+def monitor_rack(c,k,t):
+    """The twelve screens of the rack, on the air."""
+    for r,row in enumerate(FEEDS):
+        for i,show in enumerate(row): monitor(c,1660+i*74,220+r*58,64,43,show,(t+r*.31+i*.17)%1)
+
+
+def monitor(c,x,y,w,h,show,t=0.0):
     # Rounded CRT face, casing with speaker and tally strip below. The screen
     # artwork is bounded to its active rectangle, not the equipment casing.
     panel(c,x-4,y-4,x+w+4,y+h+5,(58,67,74),METAL_LT,r=4,edge=2)
@@ -637,9 +655,10 @@ def monitor(c,x,y,w,h,show):
             rect(c,sx+i*sw/5,sy+sh*.73,sx+(i+1)*sw/5,sy+sh,col)
     elif show=='anchor':
         rect(c,sx,sy,sx+sw,sy+sh,NAVY)
-        anchor_bust(c,sx+sw*.14,sy+1,sw*.72,sh-7)
+        anchor_bust(c,sx+sw*.14,sy+1+.5*(1+math.sin(math.tau*2*t)),sw*.72,sh-7)
         rect(c,sx,sy+sh-7,sx+sw,sy+sh,BURGUNDY)
-        label(c,"WILL FORCE",sx+sw/2,sy+sh-5.5,3.8,PAPER,sw-4)
+        for n in range(5):
+            u=(n/5-t)%1; rect(c,max(sx,sx-9+u*(sw+9)),sy+sh-4.4,min(sx+sw,sx+u*(sw+9)),sy+sh-2.6,PAPER)
     elif show=='logo':
         rect(c,sx,sy,sx+sw,sy+sh,BURGUNDY_DARK)
         magnet(c,sx+sw/2,sy+sh*.31,sh*.18)
@@ -648,13 +667,13 @@ def monitor(c,x,y,w,h,show):
         rect(c,sx,sy,sx+sw,sy+sh,(44,86,115))
         poly(c,[(sx+1,sy+sh*.45),(sx+sw*.22,sy+sh*.13),(sx+sw*.44,sy+sh*.28),(sx+sw*.51,sy+sh*.64),(sx+sw*.73,sy+sh*.46),(sx+sw-1,sy+sh*.80),(sx+sw-1,sy+sh-1),(sx+1,sy+sh-1)],(94,140,99))
         oval(c,sx+sw*.73,sy+sh*.25,sh*.13,sh*.13,(244,204,90))
-        for a,b in ((.18,.4),(.31,.46),(.43,.4)): oval(c,sx+sw*a,sy+sh*b,sw*.115,sh*.10,(223,232,223))
+        for a,b in ((.18,.4),(.31,.46),(.43,.4)): oval(c,sx+sw*(a+.09*math.sin(math.tau*t)),sy+sh*b,sw*.115,sh*.10,(223,232,223))
         stroke(c,[(sx+sw*.12,sy+sh*.65),(sx+sw*.4,sy+sh*.58),(sx+sw*.59,sy+sh*.82)],1.1,(210,234,241))
     elif show=='station':
         rect(c,sx,sy,sx+sw,sy+sh,(18,44,65))
         cx,cy=sx+sw*.5,sy+sh*.48
         c.put(c.mask(lambda p:(p.ring(cx,cy,sh*.29,1),p.ring(cx,cy,sh*.18,.65),p.line([(cx-sh*.36,cy),(cx+sh*.36,cy)],.65),p.line([(cx,cy-sh*.36),(cx,cy+sh*.36)],.65))),TEAL)
-        stroke(c,[(cx,cy),(cx+sh*.22,cy-sh*.2)],1.4,PAPER)
+        a=math.tau*(t-.12); stroke(c,[(cx,cy),(cx+sh*.3*math.cos(a),cy+sh*.3*math.sin(a))],1.4,PAPER)
         oval(c,cx+sh*.18,cy-sh*.12,1.5,1.5,GOLD)
     # Fine scanlines stay inside the glass. The casing has its own labels.
     c.put(c.mask(lambda p:[p.rect(sx,yy,sx+sw,yy+.35) for yy in range(int(sy)+2,int(sy+sh),3)]),INK,.16)
@@ -682,11 +701,11 @@ def production(c,k):
     on_air(c,1900,150,w=56,h=18)
     # Twelve CRTs mounted in a real rack, with top feed labels.
     panel(c,1648,203,1960,394,DARK,METAL,r=3,edge=4)
-    shows=(("anchor","logo","bars","station"),("weather","anchor","station","bars"),("logo","bars","anchor","weather"))
-    for r,row in enumerate(shows):
+    # Their pictures move: `qed_monitor_rack`. Here they are dark.
+    for r,row in enumerate(FEEDS):
         for i,show in enumerate(row):
             xx,yy=1660+i*74,220+r*58
-            monitor(c,xx,yy,64,43,show)
+            monitor(c,xx,yy,64,43,"off")
             label(c,{"anchor":"CAM 1", "logo":"QED", "bars":"TEST", "station":"FEED", "weather":"WX"}[show],xx+32,yy-11,5,PAPER,62)
     left,right,top=PRODUCTION_WALK
     truss(c,left,right,top,depth=12)
@@ -727,7 +746,8 @@ def production(c,k):
     rect(c,2003,630,2207,634,(35,120,61))
     panel(c,2032,242,2178,265,DARK,METAL,r=3)
     label(c,"WEATHER CENTRE",2105,248,10,PAPER,130)
-    monitor(c,2150,205,52,34,"weather")
+    # A test card is a still picture.
+    monitor(c,2150,205,52,34,"bars")
     # A studio key light on a stand, with barn-door silhouette.
     rect(c,2010,FLOOR-151,2014,FLOOR-6,METAL_LT)
     stroke(c,[(1999,FLOOR-2),(2012,FLOOR-12),(2025,FLOOR-2)],3,DARK)
@@ -751,6 +771,7 @@ PIECES: Dict[str, Piece] = {
     "qed_reception": Piece((16, CEILING, PARTITION_STUDIO, FLOOR), reception),
     "qed_studio_wall": Piece((PARTITION_STUDIO, CEILING, PARTITION, FLOOR), studio_wall),
     "qed_control_booth": Piece((1032, 154, 1516, 292), control_booth),
+    "qed_booth_screens": Piece((1060, 220, 1496, 244), booth_screens, frames=12, frame_ms=110, body=(1060, 220, 1496, 244)),
     "qed_studio_sign": Piece((664, 182, 980, 284), studio_sign),
     "qed_lighting_grid": Piece((600, CEILING, 1600, 364), lighting_grid),
     "qed_on_air_sign": Piece((824, CEILING, 936, 140), on_air_sign),
@@ -766,6 +787,7 @@ PIECES: Dict[str, Piece] = {
     "qed_quine_board": Piece((QUINE_BOARD[0] - 4, QUINE_BOARD[1] - 4, QUINE_BOARD[2] + 4, QUINE_BOARD[3] + 4), quine_board),
     "qed_band_rug": Piece((BAND_RUG[0], FLOOR - 6, BAND_RUG[1], FLOOR), band_rug),
     "qed_production": Piece((PARTITION, CEILING, 2224, FLOOR), production),
+    "qed_monitor_rack": Piece((1652, 212, 1954, 390), monitor_rack, px=2.0, frames=16, frame_ms=130, body=(1652, 212, 1954, 390)),
 }
 
 TARGETS = targets(PIECES, PAL)

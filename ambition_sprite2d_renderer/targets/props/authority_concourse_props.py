@@ -273,7 +273,7 @@ PIECES: dict[str, Piece] = {
     "authority_baggage_umbrella": Piece((0, 0, 45, 46), art.umbrella),
     "authority_baggage_lantern": Piece((0, 0, 26, 37), art.lantern),
     "authority_baggage_scabbard": Piece((0, 0, 118, 42), art.scabbard),
-    "authority_baggage_cloud": Piece((0, 0, 72, 35), art.cloud),
+    "authority_baggage_cloud": Piece((0, 0, 72, 35), art.bedroll),
     "authority_baggage_shelf": Piece(BAGGAGE_SHELF_FRAME, art.shelf, traits=("furniture", "shelf")),
     "authority_baggage_counter": Piece(BAGGAGE_COUNTER_FRAME, art.counter, traits=("furniture", "counter")),
     "authority_baggage_bell": Piece(BAGGAGE_BELL_FRAME, art.bell, traits=("fixture", "bell")),
