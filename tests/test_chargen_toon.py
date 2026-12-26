@@ -249,3 +249,20 @@ def test_from_the_side_a_thigh_is_as_wide_as_the_seat(base):
         xs = [float(x) for el in part.els for d in re.findall(r'<path d="([^"]*)" fill="none"', el.xml) for x in re.findall(r"(-?[\d.]+),-?[\d.]+", d)]
         return max(xs) - min(xs)
     assert wide(drawn["near_leg_u"]) > .9 * wide(drawn["pelvis"])
+
+
+@pytest.mark.parametrize("base", ["slim_female", "average_female", "heavy_female"])
+def test_a_chest_is_the_same_on_both_sides_and_only_a_woman_has_one(base):
+    from ambition_sprite2d_renderer.chargen.toon.stage import Stage
+
+    def stage(base, key, bust):
+        return Stage(build(specs.check(person(base, body={"bust": bust}))), VIEW_BY_KEY[key], Canvas(2.5, (160.0, 580.0)))
+    front, side = stage(base, "front", .6), stage(base, "side", .6)
+    fig = front.fig
+    y = (fig.y_chest + fig.y_under) / 2
+    for a in (13, 32, 52, 66):
+        assert front.at(-a, y)[0] == pytest.approx(-front.at(a, y)[0], abs=.01)
+    assert side.span(y)[1] > stage(base, "side", 0.0).span(y)[1] + 1
+    man = stage("heavy_male", "side", 1.0)
+    assert man.bust((man.fig.y_chest + man.fig.y_under) / 2) == 0
+    assert picture(person(base, body={"bust": .2}), "front_3q") != picture(person(base, body={"bust": .9}), "front_3q")

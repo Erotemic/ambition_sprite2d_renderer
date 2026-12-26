@@ -281,7 +281,7 @@ def trunk_outline(st: Stage, bottom: float, ease: float, flare: float = 0.0, top
     """The outline of a garment on the trunk, from the neck to ``bottom``."""
     fig = st.fig
     y0 = fig.y_nb if top is None else top
-    ys = [y0, fig.y_sh + .4 * st.k, fig.y_sh + 4.5 * st.k, fig.y_chest, fig.y_under, fig.y_waist, lerp(fig.y_waist, bottom, .55), bottom]
+    ys = [y0, fig.y_sh + .4 * st.k, fig.y_sh + 4.5 * st.k, fig.y_chest, lerp(fig.y_chest, fig.y_under, .5), fig.y_under, lerp(fig.y_under, fig.y_waist, .35), fig.y_waist, lerp(fig.y_waist, bottom, .55), bottom]
     ys = [y for i, y in enumerate(ys) if y >= y0 and y <= bottom and (i == 0 or y > ys[i - 1])]
     es = [0.6 * st.k if y <= fig.y_nb else ease + flare * max(0.0, (y - fig.y_waist) / max(1e-6, bottom - fig.y_waist)) for y in ys]
     left, right = _sides(st, ys, es)
@@ -292,6 +292,21 @@ def trunk_outline(st: Stage, bottom: float, ease: float, flare: float = 0.0, top
         dip = y0 + (3.2 if st.front else 1.2) * st.k
         return path(left[::-1]) + f" Q {(left[0][0] + right[0][0]) / 2},{dip} {right[0][0]},{right[0][1]} " + path(right)[path(right).index("C"):] + " Z"
     return path(left[::-1]) + " L " + path(right)[2:] + " Z"
+
+
+def _chest(st: Stage, p, tone, ease: float = 1.0) -> None:
+    """The shade under a woman's chest: one soft fold of the cloth, the same on
+    both sides. It has no ink: a line there is a drawing of the body, and two
+    lines that do not match are worse."""
+    fig = st.fig
+    if not st.front or not fig.female or not st.spec.body.bust:
+        return
+    size = .55 + .45 * st.spec.body.bust
+    y, deep = lerp(fig.y_chest, fig.y_under, .88), 2.7 * st.k * size
+    at = lambda a, v: st.at(a, y + v * deep, ease)
+    over = [at(-66, -1.5), at(-52, -.45), at(-32, 0), at(-13, -.40), at(0, -.72), at(13, -.40), at(32, 0), at(52, -.45), at(66, -1.5)]
+    under = [at(54, .70), at(33, 1.45), at(14, .95), at(0, .45), at(-14, .95), at(-33, 1.45), at(-54, .70)]
+    p.fill(path([*over, *under], True), mix(tone, (84, 40, 104), .26))
 
 
 def _collar(st: Stage, p, tone, wide=26.0, long=6.5) -> None:
@@ -317,13 +332,18 @@ def trunk(st: Stage, w: Clothes, z) -> None:
     shirt = w.top
 
     def folds(p, tone):
+        if st.spec.body.belly > .5:
+            return
+        # At the waist and at the edge, and the same on both sides: a curve in
+        # the middle of a shirt is read as a chest.
         a, b = st.span(fig.y_waist, .5)
         d = mix(tone, (42, 20, 40), .30)
-        p.line(f"M {lerp(a, b, .16)},{fig.y_waist - 5 * k} q {4 * k},{4 * k} {9 * k},{3.4 * k}", FINE, d)
-        p.line(f"M {lerp(a, b, .84)},{fig.y_waist - 1 * k} q {-3 * k},{4 * k} {-8 * k},{4.4 * k}", FINE, d)
+        for x, s in ((a, 1), (b, -1)):
+            p.line(f"M {x},{fig.y_waist + 1.5 * k} q {s * 2.6 * k},{-.2 * k} {s * 5.2 * k},{-2.2 * k}", FINE, d)
 
     def shirt_marks(p):
         folds(p, shirt)
+        _chest(st, p, shirt)
         if st.front and o.neckline != "collar":
             deep = {"v": 9.0, "scoop": 6.0, "crew": 2.0}.get(o.neckline, 2.0) * k
             y = fig.y_nb - 2 * k
@@ -442,6 +462,7 @@ def _coat(st: Stage, p, w: Clothes, bottom: float) -> None:
         if not st.front:
             p.line(path([(st.at(180, y)[0], y) for y in (fig.y_sh + 4 * k, fig.y_waist, bottom)]), FINE, mix(tone, (42, 20, 40), .35))
             return
+        _chest(st, p, tone, ease)
         y0 = fig.y_nb - 3 * k
         low = bottom + 3 if is_open else button
         ys = [y0, fig.y_sh + 4 * k, fig.y_chest, button] + ([bottom + 3] if is_open else [])
@@ -489,6 +510,7 @@ def _vest(st, p, w, bottom):
     def marks():
         if not st.front:
             return
+        _chest(st, p, tone, ease)
         a = [st.at(-h, y, ease) for h, y in ((36, fig.y_nb - 2 * k), (24, fig.y_sh + 6 * k), (2, button))]
         b = [st.at(h, y, ease) for h, y in ((36, fig.y_nb - 2 * k), (24, fig.y_sh + 6 * k), (2, button))]
         p.shape(path(a) + " L " + path(b[::-1])[2:] + " Z", w.top, IN, (-2, 0), 0)
@@ -518,7 +540,7 @@ def _bib(st, p, w, bottom):
             p.line(q, 2.6 * k, tone)
     ys = (y0, lerp(y0, y1, .5), y1)
     left, right = [st.at(-a, y, 1.8 * k) for a, y in zip((38, 46, 70), ys)], [st.at(a, y, 1.8 * k) for a, y in zip((38, 46, 70), ys)]
-    p.shape(path(left[::-1]) + " L " + path(right)[2:] + " Z", tone, OUT * .9, (-3, 0), LIT)
+    p.shape(path(left[::-1]) + " L " + path(right)[2:] + " Z", tone, OUT * .9, (-3, 0), LIT, lambda: _chest(st, p, tone, 1.8 * k))
 
 
 # What hangs from the waist.
