@@ -46,11 +46,12 @@ CONTACT_START = .41 / TOTAL
 # The visual reveal outlasts the damage window, without extending recovery.
 REVEAL_HOLD_S = .30
 HOLD_END = B + REVEAL_HOLD_S / TOTAL
-# `fight_idle` is the row for a body near its foe, and `fly` for one that moves.
-ROWS = [('idle', 44, 70), ('fight_idle', 20, 65), ('fly', 20, 50), ('walk', 20, 50), ('run', 20, 40),
+# `perch` is the row for a flyer that keeps still, and `fly` for one that moves.
+# `fight_idle` is the row for a body near its foe.
+ROWS = [('idle', 44, 70), ('perch', 44, 70), ('fight_idle', 20, 65), ('fly', 20, 50), ('walk', 20, 50), ('run', 20, 40),
         ('notice', 13, 40), ('windup', 13, 34), ('attack_side', 41, 33),
         ('hit', 9, 55), ('death', 34, 55), ('death_idle', 1, 200)]
-LOOPS = {'idle', 'fight_idle', 'fly', 'walk', 'run'}
+LOOPS = {'idle', 'perch', 'fight_idle', 'fly', 'walk', 'run'}
 TRAITS = ['enemy', 'art', 'elemental', 'paper', 'surprise', 'floating']
 ACTOR_METADATA = K.enemy_metadata(TARGET_NAME, 'Surprise Elemental', 'Floating',
     'Floating', 'Light', 'Fly', TRAITS,
@@ -105,11 +106,11 @@ def pose(anim, i, n, boxed=False):
     t = phase(i, n, anim in LOOPS)
     p = math.tau * (t % 1.)
     k = lambda *keys: track(t, list(keys))
-    if anim == 'idle' and boxed:
+    if anim in ('idle', 'perch') and boxed:
         # Nothing at all, and then two eyes under the lid.
         up = k((0,0),(.50,0),(.57,1),(.80,1),(.85,0),(1,0))
         return Pose(p, size=0., box=1., lid=.30*up, peek=up, shake=.35*math.sin(math.pi*min(1.,max(0.,(t-.44)/.06))))
-    if anim == 'idle': return Pose(p, open=.03, size=QUIET, ink=.26)
+    if anim in ('idle', 'perch'): return Pose(p, open=.03, size=QUIET, ink=.26)
     if anim == 'fight_idle': return Pose(p, open=.22+.05*math.sin(p))
     if anim in ('fly', 'walk', 'run'): return Pose(p, open=.12, move=1. if anim == 'run' else .65, size=.58, ink=.70)
     if anim == 'notice' and boxed:
