@@ -44,7 +44,7 @@ class Head:
     #: (cloth, band) of a cap with a peak, or none.
     cap: tuple | None = None
     rings: bool = True
-    #: A gold band over the hair, with the sockets of the cables.
+    #: A gold band on the forehead, with lit cells.
     circlet: bool = False
     moustache: bool = False
 
@@ -200,28 +200,43 @@ def _mouth_mode(e):
 CELL = (150, 246, 224, 255)
 
 
-def circlet(k, view, look):
-    """A gold band over her hair and forehead, with lit cells in it. The cables
-    of the tank go into the hair behind it."""
-    x0, _y, rx, _ry = ball_of(look, view)
-    half, mid = rx + .2, {"front": 0., "back": 0., "front_3q": 4.6, "back_3q": -4.6, "side": 9.}[view]
+#: Where the band crosses her forehead, from end to end, and its cells.
+BAND = {"front": (((-7.4, -4.6), (-5.0, -6.3), (0., -7.0), (5.0, -6.3), (7.4, -4.6)), ((0., -7.0, 1.75), (-5.4, -6.0, 1.15), (5.4, -6.0, 1.15))),
+        "front_3q": (((-2.2, -3.8), (.6, -6.0), (4.6, -6.9), (8.4, -6.4)), ((5.2, -6.9, 1.7), (.7, -6.0, 1.2))),
+        "side": (((.2, -3.8), (3.2, -5.9), (6.4, -6.8), (8.9, -6.4)), ((8.2, -6.6, 1.5), (3.4, -6.0, 1.25)))}
+
+
+def circlet(k, view):
+    """A gold band on her head: it lies on her forehead and goes in under her
+    hair, with lit cells in it."""
+    points, cells = BAND[view]
 
     def paint(d):
-        band = [(x0 - half, -8.2), (x0 - half * .55, -10.2), (x0, -10.8), (x0 + half * .55, -10.2), (x0 + half, -8.2)]
-        for wide, tone in ((3.6, INK), (2.3, GOLD_DARK), (1.5, GOLD)):
-            k.stroke(d, [k.at(*q) for q in band], tone, wide)
-        for x, y, r in ((mid, -10.6, 2.0), (x0 - half, -7.6, 2.3), (x0 + half, -7.6, 2.3), (mid - 6.4, -10.0, 1.2), (mid + 6.4, -10.0, 1.2)):
-            if abs(x - x0) <= half + .1:
-                k.oval(d, k.at(x, y), r + .75, r + .75, INK)
-                k.oval(d, k.at(x, y), r + .1, r + .1, GOLD)
-                k.oval(d, k.at(x, y), r * .66, r * .66, CELL)
-                k.oval(d, k.at(x - r * .2, y - r * .24), r * .22, r * .22, WHITE)
+        for wide, tone in ((2.7, INK), (1.65, GOLD_DARK), (.95, GOLD)):
+            k.stroke(d, [k.at(*q) for q in points], tone, wide)
+        for x, y, r in cells:
+            k.oval(d, k.at(x, y), r + .55, r + .55, INK)
+            k.oval(d, k.at(x, y), r, r, GOLD)
+            k.oval(d, k.at(x, y), r * .64, r * .64, CELL)
+            k.oval(d, k.at(x - r * .2, y - r * .24), r * .22, r * .22, WHITE)
     return k.piece(("circlet",), paint)
 
 
+def temples(k, view, look):
+    """The curls over the two ends of the band."""
+    ends = {"front": ((-7.9, -4.4), (7.9, -4.4)), "front_3q": ((-2.9, -3.6),), "side": ((-.5, -3.6),)}[view]
+
+    def paint(d):
+        for x, y in ends:
+            for dx, dy, r in ((0., -1.6, 1.5), (0., .1, 1.35), (0., 1.6, 1.2)):
+                k.oval(d, k.at(x + dx, y + dy), r, r, look.hair[0])
+    return k.piece(("temples",), paint)
+
+
 def _on_top(add, k, view, look):
-    if look.circlet:
-        add("circlet", 56.2, circlet(k, view, look))
+    if look.circlet and view in BAND:
+        add("circlet", 54.9, circlet(k, view))
+        add("temples", 55.0, temples(k, view, look))
     if look.hat:
         add("hat", 56., brimmed_hat(k, view, look.hat))
     if look.cap:
