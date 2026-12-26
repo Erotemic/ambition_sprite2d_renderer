@@ -364,7 +364,7 @@ def rail(p):
 
 PIECES: Dict[str, Piece] = {
     "voyage_rival_legs": Piece((300, 896, 1770, 1064), art(legs)),
-    "voyage_rival_tail": Piece((-40, 60, 420, 640), art(tail)),
+    "voyage_rival_tail": Piece((0, 60, 420, 640), art(tail)),
     "voyage_rival_rig": Piece((680, 30, 1580, 630), art(rig)),
     "voyage_rival_pot": Piece((-12, -10, 262, 232), art(pot)),
     "voyage_rival_hull_aft": Piece((0, 512, 640, 960), art(hull_aft)),
