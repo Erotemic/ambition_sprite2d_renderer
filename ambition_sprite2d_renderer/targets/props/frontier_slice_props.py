@@ -1287,7 +1287,7 @@ def hettie_garage(c, k):
     c.put(c.mask(lambda p: p.ring(790,317,7,3)),ROW_EDGE)
     c.put(c.mask(lambda p: p.line([(823,275),(824,267),(833,266)],4)),ROW_EDGE)
     # The left workbench and slotted tool board. Tools remain behind the
-    # traversable worktop at y=576.
+    # traversable worktop at y=592.
     machine_panel(c,548,432,658,546,(103,83,62),bolts=True)
     c.put(c.mask(lambda p: [p.ellipse(x,y,.8) for x in range(557,651,9) for y in range(441,543,9)]), (67,55,44),.8)
     # Spanners with open jaws, a mallet, a screwdriver and a hacksaw.
@@ -1302,19 +1302,19 @@ def hettie_garage(c, k):
     c.put(c.mask(lambda p: p.line([(636,521),(648,521),(648,489),(637,489),(637,518)],2.7)),ROW_EDGE)
     c.put(c.mask(lambda p: p.line([(637,489),(637,518)],1.2)),ROW_INK)
     # Small cabinets, oil tins and vice; no change to the workbench ledge.
-    for x in (550,650): _row_column(c,x,584,g,10)
-    machine_panel(c,558,588,641,631,ROW_PAINT)
-    for y in (599,612,624):
+    for x in (550,650): _row_column(c,x,600,g,10)
+    machine_panel(c,558,604,641,632,ROW_PAINT)
+    for y in (613,624):
         c.put(c.mask(box(563,y,636,y+1)),ROW_INK)
         c.put(c.mask(box(590,y-4,608,y-2)),ROW_EDGE)
-    _row_beam(c,544,656,576,10,(123,90,57),walk=True)
-    c.put(c.mask(box(558,563,582,576)),ROW_INK)
-    c.put(c.mask(box(554,557,565,569)),ROW_EDGE)
-    c.put(c.mask(box(576,557,586,569)),ROW_EDGE)
-    c.put(c.mask(lambda p: p.line([(565,567),(591,567)],3)),ROW_COPPER)
-    c.put(c.mask(lambda p: p.line([(589,561),(589,573)],2)),ROW_EDGE)
-    c.put(c.mask(box(615,559,631,575)),ROW_RED)
-    c.put(c.mask(lambda p: p.line([(620,559),(623,552),(633,550)],2.5)),BRASS)
+    _row_beam(c,544,656,592,10,(123,90,57),walk=True)
+    c.put(c.mask(box(558,579,582,592)),ROW_INK)
+    c.put(c.mask(box(554,573,565,585)),ROW_EDGE)
+    c.put(c.mask(box(576,573,586,585)),ROW_EDGE)
+    c.put(c.mask(lambda p: p.line([(565,583),(591,583)],3)),ROW_COPPER)
+    c.put(c.mask(lambda p: p.line([(589,577),(589,589)],2)),ROW_EDGE)
+    c.put(c.mask(box(615,575,631,591)),ROW_RED)
+    c.put(c.mask(lambda p: p.line([(620,575),(623,568),(633,566)],2.5)),BRASS)
     # A proper steel A-frame hoist. Both the beam's top and the catwalk
     # remain on the map's y=512 and y=496 walk lines.
     for x in (690,950):
@@ -1360,13 +1360,13 @@ def hettie_garage(c, k):
     for x in (1008,1176): _row_column(c,x,502,g,12)
     grating(c,992,1200,496)
     _row_beam(c,992,1200,496,8,ROW_IRON,walk=True)
-    # trolley remains at the original walk line y=576
+    # The top of the trolley is the walk line y=592.
     for x in (954,1014):
-        girder(c,x,582,g-13,6,ROW_IRON)
+        girder(c,x,598,g-13,6,ROW_IRON)
         rail_wheel(c,x,g,8,ROW_IRON,spokes=4)
-    _row_beam(c,944,1024,576,8,ROW_IRON,walk=True)
-    c.put(c.mask(lambda p: p.line([(957,588),(1011,620)],3)),ROW_PAINT)
-    c.put(c.mask(lambda p: p.line([(1011,588),(957,620)],3)),ROW_PAINT)
+    _row_beam(c,944,1024,592,8,ROW_IRON,walk=True)
+    c.put(c.mask(lambda p: p.line([(957,603),(1011,624)],3)),ROW_PAINT)
+    c.put(c.mask(lambda p: p.line([(1011,603),(957,624)],3)),ROW_PAINT)
     _row_sprocket(c,1040,609,24,14,(139,106,57),spokes=5)
     # Surface-mounted power supply, conduits and two illuminated work lamps.
     pipe(c,[(548,420),(548,425),(658,425),(658,445)],2.2,ROW_COPPER)

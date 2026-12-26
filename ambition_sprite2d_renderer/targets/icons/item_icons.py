@@ -838,6 +838,8 @@ INVENTORY_ICON_SPECS = [
     IconSpec("portaledge", "inventory_portal_edge.png", "ability", "blade that cuts portals", "#3fb4ff", "portal_edge"),
     IconSpec("powers", "inventory_powers.png", "ability", "the box of powers", "#ffb52e", "powers"),
     IconSpec("flight", "inventory_flight.png", "ability", "take off and fly", "#72e7ff", "flight"),
+    IconSpec("doublejump", "inventory_air_jump.png", "ability", "a second jump in the air", "#72e7ff", "double_jump"),
+    IconSpec("aura", "inventory_aura.png", "ability", "harder hits, softer hurts", "#ffb52e", "aura"),
     IconSpec("shield", "inventory_shield.png", "ability", "bubble that stops attacks", "#72e7ff", "block"),
     IconSpec("roll", "inventory_roll.png", "ability", "roll through an attack", "#72e7ff", "roll"),
     IconSpec("grab", "inventory_grab.png", "ability", "hold and throw", "#ffb15e", "grab"),
