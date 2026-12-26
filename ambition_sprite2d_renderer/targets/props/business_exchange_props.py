@@ -211,7 +211,11 @@ def stage(b):
     b.block(0, 212, 640, 256, WOOD, 5); b.rects([(x, 226, x + 56, 250) for x in range(12, 620, 72)], WOOD_DARK); b.block(-0, 204, 640, 216, WOOD_LIGHT, 3)
     b.block(150, 0, 490, 176, NAVY_D, 6); b.rect(162, 12, 474, 162, (228, 238, 250)); b.rects([(300, 176, 308, 206), (334, 176, 342, 206)], INKY)
     for x, col in ((60, ROSE), (560, MOSS)):
-        b.rect(x, 40, x + 5, 206, INKY); b.poly([(x + 5, 44), (x + 54, 52), (x + 46, 120), (x + 5, 128)], INKY); b.poly([(x + 6, 47), (x + 50, 54), (x + 43, 117), (x + 6, 125)], col); b.oval(x + 26, 86, 11, 11, GOLD); b.oval(x + 2.5, 38, 5, 5, GOLD)
+        # Indoors there is no wind: the cloth hangs down its pole in folds.
+        b.rect(x, 40, x + 5, 206, INKY); b.poly([(x + 3, 42), (x + 14, 47), (x + 24, 66), (x + 30, 120), (x + 26, 140), (x + 16, 134), (x + 8, 144), (x + 3, 136)], INKY)
+        b.poly([(x + 5, 46), (x + 13, 50), (x + 21, 67), (x + 27, 119), (x + 24, 135), (x + 16, 130), (x + 8, 139), (x + 5, 134)], col)
+        b.poly([(x + 11, 52), (x + 14, 54), (x + 17, 128), (x + 13, 132)], scale(col, .68)); b.poly([(x + 20, 72), (x + 22, 74), (x + 26, 122), (x + 23, 131)], scale(col, .68))
+        b.poly([(x + 5, 122), (x + 27, 114), (x + 27, 119), (x + 5, 128)], GOLD); b.oval(x + 2.5, 38, 5, 5, GOLD)
 
 
 def slide(b, t):

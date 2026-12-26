@@ -33,6 +33,7 @@ import numpy as np
 
 from ...authoring.sheet_build import build_sheet
 from ._district_props import Piece, draw, frame_size, targets
+from ._toon_pen import path, poly, toon
 from ._town_kit import Canvas, box, mix, scale
 from .eureka_props import Batch, edge_line
 from .ninja_village_props import MOSS, PAL, STONE, TIMBER, VERMILION
@@ -117,6 +118,26 @@ def bridge(c, k):
     c.put(c.mask(lambda p: p.poly([(920, 781), (934, 781), (927, 791)])), ROPE)
 
 
+def signal_conch(pen):
+    """The watch's conch, which hangs on its cord from a peg in the post."""
+    x, y = LOOKOUT[0] + 16, LOOKOUT[2][1] - 46
+    shell = (236, 214, 190)
+    for d in (f"M {x},{y} L {x + 9},{y + 21}", f"M {x},{y} L {x + 25},{y + 19}"):
+        pen.line(d, 2.6)
+        pen.line(d, 1.2, (176, 58, 48))
+    pen.shape(f"M {x - 10},{y - 1.6} h 15 v 3.4 h -15 Z", (120, 84, 54), ink=1.2, shade=0, lit=0)
+    # The whorls run to a point at the left, with the brass mouthpiece on it.
+    body = path([(x - 1, y + 27), (x + 8, y + 19), (x + 20, y + 15), (x + 31, y + 18), (x + 34, y + 27), (x + 27, y + 36), (x + 15, y + 36), (x + 6, y + 31)], close=True)
+
+    def whorls():
+        for q in (7, 14):
+            pen.line(path([(x + q + 2, y + 17), (x + q - 2, y + 26), (x + q + 3, y + 36)]), 1.2, (168, 124, 104))
+
+    pen.shape(body, shell, ink=1.8, shade=(2.5, 3), lit=1.2, marks=whorls)
+    pen.shape(path([(x + 31, y + 21), (x + 28, y + 30), (x + 18, y + 33), (x + 23, y + 25)], close=True), (214, 138, 122), ink=1.2, shade=0, lit=0)
+    pen.shape(poly([(x - 6, y + 25), (x + 1, y + 24.6), (x + 2, y + 29.4), (x - 6, y + 29)]), (214, 168, 74), ink=1.2, shade=0, lit=0)
+
+
 def lookout(c, k):
     x0, x1, (low, high) = LOOKOUT
     b = Batch(c)
@@ -129,9 +150,7 @@ def lookout(c, k):
         edge_line(c, x0, x1, y, BAMBOO[1], 3)
         c.put(c.mask(lambda p: [p.line([(x, y + 8), (x + 6, y + 14)], 1.4) for x in (x0 + 6, x1 - 12)]), ROPE)
     c.put(c.mask(lambda p: (p.line([(x0 + 10, FLOOR), (x1 - 14, low + 8)], 2.4), p.line([(x1 - 14, FLOOR), (x0 + 10, low + 8)], 2.4))), BAMBOO[2])
-    c.put(c.mask(lambda p: p.ellipse(x0 + 30, high - 22, 10, 7)), (236, 214, 200))
-    c.put(c.mask(lambda p: p.poly([(x0 + 38, high - 26), (x0 + 50, high - 30), (x0 + 46, high - 18)])), (236, 214, 200))
-    c.put(c.mask(lambda p: p.ellipse(x0 + 30, high - 22, 4, 3)), (200, 140, 130))
+    toon(signal_conch, (38, 26, 34), (70, 54, 96), (255, 250, 236))(c, k)
 
 
 FALLS_ROWS = [("idle", 12, 90)]

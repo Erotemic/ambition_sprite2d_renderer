@@ -60,7 +60,7 @@ def room(c, k):
     c.put(wall * c.mask(lambda p: [p.rect(18, y + 2, W - 18, y + 3) for y in range(CEILING, g, 24)]), (120, 110, 106), .24)
     c.put(c.mask(box(16, 48, W - 16, 62)), STONE_DARK)
     c.put(c.mask(box(16, 59, W - 16, 63)), (90, 84, 85))
-    # Candles in the wall niches, their light.
+    # Candles in the wall niches, their light. Each flame is a `candle_flame`.
     for x in (120, 420, 720):
         niche = c.mask(lambda p: p.arch(x - 23, 165, x + 23, 234))
         c.put(niche, (100, 90, 85))
@@ -69,8 +69,6 @@ def room(c, k):
         c.put(c.mask(box(x - 27, 230, x + 27, 235)), (116, 103, 96))
         c.put(c.mask(lambda p: (p.ellipse(x, 227, 8, 2), p.rect(x - 3, 208, x + 3, 226))), (210, 188, 142))
         c.put(c.mask(lambda p: p.line([(x, 206), (x, 209)], 1)), (60, 42, 36))
-        c.put(c.mask(lambda p: p.poly([(x, 195), (x + 3.4, 203), (x + 1.5, 207), (x - 2.5, 206), (x - 3, 202)])), (255, 170, 66))
-        c.put(c.mask(lambda p: p.ellipse(x, 203, 1.5, 3)), (255, 237, 179))
         c.light(c.mask(lambda p: p.ellipse(x, 210, 110, 90), blur=20), CANDLE, 0.25)
     # The banner: a ladle and a spanner crossed, on green.
     bx = 520

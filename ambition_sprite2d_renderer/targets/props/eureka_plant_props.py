@@ -15,11 +15,11 @@ import numpy as np
 from ...authoring.common_draw import Canvas as Paint
 from ...core.curves import bezier
 from ...authoring.rig import add, mul, perp, sub, unit
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .eureka_props import BOARD, CHALK, OAK, OAK_DARK, PAL, PAPER
 from .math_town_interiors import LETTERS
-from PIL import ImageFilter
 
 STREET, QUAD_H = 768, 896
 MANHOLE = (880, 944)
@@ -371,17 +371,14 @@ def boiler(p,x0,x1,top,red):
         bolts(p,[(x,y+5) for x in range(x0+13,x1-6,18)],1.8)
     rect(p,x0,top,x1,top+10,IRON,INK,1.3)
     rect(p,x0+1,top,x1-1,top+2,ALLOY)
-    # Front fire door with a recessed firebox opening and curved flames.
+    # Front fire door with a recessed firebox opening and its coals.
     fy=FLOOR-48
     p.box((cx,fy),48,37,IRON_D,INK,2.5,r=10)
     p.box((cx,fy-1),38,26,(45,32,28),BRASS,1.8,r=6)
-    for i in range(5):
-        x=cx-28+i*14
-        h=12+(i*7)%20
-        # Each flame has a curved, tapered tip and a hot inner core.
-        flame=bezier((x-9,fy+23),(x-14,fy+2),(x+8,fy+7),(x+2,fy+18-h),n=14)+bezier((x+2,fy+18-h),(x+22,fy+12),(x+10,fy+22),(x+8,fy+23),n=14)
-        p.poly(flame,FIRE,None)
-        p.poly([(x-3,fy+22),(x+1,fy+9),(x+5,fy+22)],(255,215,111),None)
+    for i in range(7):
+        p.oval((cx-27+i*9,fy+21),6,3,(150,58,32),None)
+        p.oval((cx-27+i*9,fy+20),3.4,1.5,FIRE,None)
+    # The flames move: `eureka_boiler_fire`, behind its own copy of the bars.
     for xx in (cx-27,cx-9,cx+9,cx+27):
         p.line([(xx,fy-23),(xx,fy+23)],IRON_D,3)
         p.line([(xx-1,fy-22),(xx-1,fy+22)],IRON,1)
@@ -435,20 +432,8 @@ def east_equipment(p):
     for xx in (2170,2310): collar(p,xx,700,14)
     # Leave the actual climbable region's ladder to the engine. Its access
     # opening is retained at x2104..2152 in the lower railing.
-    # A leaking small branch and its pail, the original scene's visual joke.
+    # A small open branch and the pail under it.
     pipe(p,[(1460,240),(1460,270)],4,BRASS)
-    # The leak is a static visual hint, rendered as soft translucent vapour
-    # rather than a row of opaque discs. Draw only a small local raster.
-    ox,oy=1435,264
-    local=Paint((100,105),super_scale=p.s,transform=lambda q:(q[0]-ox,q[1]-oy))
-    for i in range(6):
-        x=1460+5*i; y=275+11*i
-        local.oval((x,y),4+i*1.8,5+i*2.1,(216,226,211,max(20,120-i*17)),None)
-    px,py=p.transform((ox,oy))
-    dest=(round(px*p.s),round(py*p.s))
-    if dest[0]<p.image.width and dest[0]+local.image.width>0:
-        vapour=local.image.filter(ImageFilter.GaussianBlur(2*p.s))
-        p.image.alpha_composite(vapour,dest=dest)
     p.poly([(1444,FLOOR-29),(1476,FLOOR-29),(1472,FLOOR-1),(1448,FLOOR-1)],IRON,INK,1.6)
     p.oval((1460,FLOOR-29),17,5,IRON_L,INK,1.1)
     p.oval((1460,FLOOR-29),13,3,(70,105,108),None)
@@ -460,6 +445,15 @@ def east_equipment(p):
         collar(p,x,580,8,horizontal=False)
         p.box((x,730),17,15,PATINA,INK,1.2,r=4)
         wheel(p,x,730,12,RED)
+
+
+def boiler_fire(pen, t):
+    """The flames in a boiler's fire door and the bars over them. (0, 0) is
+    the middle of the door, 48 above the floor."""
+    TL.fire(pen, t, [(-27, 21, 25, 9, .3), (-13, 21, 36, 10, 2.2), (1, 21, 28, 10, 4.1), (15, 21, 37, 10, 5.5), (28, 21, 24, 8, 1.2)], ink=1.7)
+    for x in (-27, -9, 9, 27):
+        pen.line(f"M {x},-23 V 23", 3, IRON_D)
+        pen.line(f"M {x - 1},-22 V 22", 1, IRON)
 
 
 def plant(c, k):
@@ -731,6 +725,7 @@ PIECES: Dict[str, Piece] = {
     'quad_manhole': Piece((MANHOLE[0]-10,STREET-40,MANHOLE[1]+36,QUAD_H),manhole),
     'plant_west': Piece((16,16,1200,FLOOR),plant),
     'plant_east': Piece((1200,16,W-16,FLOOR),plant),
+    'eureka_boiler_fire': TL.body((-38, -26, 38, 26), TL.loop(boiler_fire, TL.FIRE[0]), px=4, frames=12, frame_ms=80),
     'plant_bricked_door': Piece((DOOR[0],DOOR[2],DOOR[1],FLOOR),bricked_door),
     'first_lab_room': Piece((16,16,LAB_W-16,LAB_FLOOR),first_lab),
     'first_lab_bulb': Piece((308,48,332,168),lab_bulb),

@@ -13,7 +13,7 @@ from typing import Dict, List, Sequence, Tuple
 from PIL import ImageChops
 
 from ...authoring.draw_recorder import rasterize_svg
-from ...authoring.toon_pen import arch, box, oval, poly
+from ...authoring.toon_pen import Toon, arch, box, oval, poly
 from .art_props import _publisher
 
 INK = "#2b1a17"
@@ -65,6 +65,12 @@ class InkPen:
         self.out.append(f'<path d="{path}" fill="none" stroke="{color}" stroke-width="{width}" opacity="{opacity}" '
                         'stroke-linejoin="round" stroke-linecap="round"/>')
 
+    def toon(self, draw) -> None:
+        """Draw `draw(pen)` with the cartoon pen, for the loops of `_toon_loops`."""
+        pen = Toon((43, 26, 23), (58, 48, 84), (255, 250, 236), name=self._key() + "t")
+        draw(pen)
+        self.out += pen.out
+
     @contextmanager
     def moved(self, x: float, y: float):
         """Draw what is inside at an offset."""
@@ -96,16 +102,19 @@ class InkPen:
 
 
 def ink_targets(pieces: Dict[str, tuple], tags: Sequence[str] = ("prop", "scenery")) -> Dict[str, dict]:
-    """``pieces``: name -> (display name, width, height, draw(pen)[, scale[, contacts]]).
-    ``contacts`` are the places a body uses (a bed's pillow), in world units."""
-    def one(name, display, w, h, draw, scale=3.0, contacts=()):
-        def render(*_):
+    """``pieces``: name -> (display name, width, height, draw(pen)[, scale[, contacts[, loop[, body]]]]).
+    ``contacts`` are the places a body uses (a bed's pillow), in world units.
+    With ``loop`` = (frames, ms of each) the row moves, and it is
+    ``draw(pen, t)`` with the loop time, 0 to 1. ``body`` is the body box
+    (x, y, w, h) in pixels, when the art of the first frame does not measure it."""
+    def one(name, display, w, h, draw, scale=3.0, contacts=(), loop=(1, 1000), body=None):
+        def render(_anim, i, n):
             pen = InkPen(w, h, scale)
-            draw(pen)
+            draw(pen, *([i / n] if n > 1 else []))
             return pen.image()
         frame = (round(w * scale), round(h * scale))
-        return _publisher(name, display, [("idle", 1, 1000)], frame, render, {"foot": (frame[0] / 2.0, float(frame[1])), **{key: (x * scale, y * scale) for key, (x, y) in contacts}},
-                          "Scenery", list(tags))
+        return _publisher(name, display, [("idle", *loop)], frame, render, {"foot": (frame[0] / 2.0, float(frame[1])), **{key: (x * scale, y * scale) for key, (x, y) in contacts}},
+                          "Scenery", list(tags), body=body)
     return {name: one(name, *row) for name, row in pieces.items()}
 
 

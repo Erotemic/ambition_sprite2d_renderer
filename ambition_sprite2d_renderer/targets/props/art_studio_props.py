@@ -109,7 +109,7 @@ def _draw_eraser():
     w, h = ERASER_FRAME
     f = K.Frame(ERASER_FRAME)
     foot = h - 6.0
-    # The stand, and the eraser on top of it, with crumbs of rubber.
+    # The stand, and the eraser on top of it, with no crumbs in the air.
     f.limb([(64.0, foot), (64.0, 70.0)], 6.0, K.WOOD_DARK)
     f.poly([(40.0, foot), (88.0, foot), (82.0, foot - 8.0), (46.0, foot - 8.0)], K.WOOD)
     block = [(22.0, 70.0), (100.0, 62.0), (108.0, 30.0), (30.0, 38.0)]
@@ -118,8 +118,6 @@ def _draw_eraser():
     f.poly([(30.0, 38.0), (108.0, 30.0), (104.0, 26.0), (34.0, 34.0)], K.shade(ERASER_PINK, 1.12), body=False)
     # A band of card round its middle.
     f.poly([(56.0, 35.0), (76.0, 33.0), (72.0, 66.0), (52.0, 68.0)], K.CYAN, body=False)
-    for x, y in ((16.0, 84.0), (26.0, 90.0), (108.0, 80.0)):
-        f.ellipse(x, y, 2.4, 1.6, K.shade(ERASER_PINK, 0.85))
     return f.finish(width=1.6)
 
 
@@ -170,7 +168,7 @@ TARGETS = {
     "art_scribble_wall": _publisher("art_scribble_wall", "Scribble Wall", STILL, SCRIBBLE_FRAME, lambda anim, i, n: _draw_scribble(),
                                     {"foot": (48.0, 384.0)}, "Door", ["prop", "door", "lock", "art"], forward=(0.0, -1.0)),
     "art_eraser": _publisher("art_eraser", "Eraser", STILL, ERASER_FRAME, lambda anim, i, n: _draw_eraser(),
-                             {"foot": (64.0, 128.0)}, "Scenery", ["prop", "scenery", "art"]),
+                             {"foot": (64.0, 128.0)}, "Scenery", ["prop", "scenery", "art"], body=(12, 26, 100, 101)),
 }
 
 TARGETS.update(targets(

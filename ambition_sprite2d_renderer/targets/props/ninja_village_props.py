@@ -293,9 +293,7 @@ def baker(c, k):
     x0, x1, ridge = ROOFS["baker"]
     minka(c, k, x0, x1, ridge, STREET, "baker", front="lattice")
     noren(c, 150, 230, STREET - 120, 40, (120, 74, 48))
-    # Steam from the ovens, and the ladder up the wall (x 400..432).
-    for i in range(6):
-        c.put(c.mask(lambda p: p.ellipse(110 + i * 3, ridge - 14 - i * 9, 6 + i * 1.5, 4 + i), blur=1.2), (236, 236, 236), 0.12)
+    # The ladder up the wall (x 400..432).
     rails = c.mask(lambda p: (p.rect(402, ridge - 10, 406, STREET), p.rect(426, ridge - 10, 430, STREET)))
     c.put(rails, (150, 140, 90))
     c.put(c.mask(lambda p: [p.rect(402, y, 430, y + 2.4) for y in np.arange(ridge, STREET, 14)]), (170, 158, 104))
@@ -647,7 +645,7 @@ PIECES: Dict[str, Piece] = {
     "village_shrine_hall": Piece((1330, 280, 1600, 448), shrine_hall),
     "village_shrine_small_things": Piece((530, 540, 940, 704), shrine_small_things),
     # ninja_village_street
-    "village_house_baker": Piece((0, 470, 520, 768), baker),
+    "village_house_baker": Piece((0, 470, 520, 768), baker, body=(0, 470, 520, 768)),
     "village_house_weaver": Piece((520, 440, 1040, 768), weaver),
     "village_tea_house": Piece((1040, 500, 1520, 768), tea_house),
     "village_dojo_front": Piece((1520, 404, 2000, 768), dojo_front),

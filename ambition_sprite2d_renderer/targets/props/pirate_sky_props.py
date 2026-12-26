@@ -9,7 +9,8 @@ crow's nest (x 960..1152, y 384), the companionway down to the cove (its door
 x 592..688).
 
 - `sky_lookout_deck`: the deck, planked, its rail on stanchions; the mast up
-  through the crow's nest, the Jolly Roger at its head; the captain's perch on
+  through the crow's nest (the Jolly Roger at its head moves:
+  `sky_lookout_flag`); the captain's perch on
   braces, the ship's wheel on it (steering nothing); the companionway's
   little house round the door; a hitching rail for the sharks with its fire
   bucket; a spyglass on a tripod; an anti-shark cannon pointed up; barrels.
@@ -24,6 +25,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .eureka_props import Batch, edge_line
@@ -65,6 +67,24 @@ def rigging_walk(c):
     )), ROPE)
 
 
+def jolly_roger(pen, t):
+    """The black flag at the mast's head. Its hoist is at the mast."""
+    cloth = TL.Cloth(t, MAST_X + 9, 214, 112, 66, wave=8.5, waves=1.15, droop=5)
+
+    def marks(f):
+        oval = lambda u, v, ru, rv: [(u + ru * math.cos(a), v + rv * math.sin(a)) for a in np.linspace(0, math.tau, 24, endpoint=False)]
+        for (a, b), (d, e) in (((.29, .82), (.63, .62)), ((.29, .62), (.63, .82))):
+            pen.line(TL.path([f.at(a + (d - a) * k, b + (e - b) * k) for k in (0, .5, 1)]), 4.4, SAIL)
+        pen.fill(f.area(oval(.46, .38, .115, .185)), SAIL)
+        pen.fill(f.area([(.395, .5), (.525, .5), (.515, .66), (.405, .66)]), SAIL)
+        for u in (.415, .505):
+            pen.fill(f.area(oval(u, .39, .030, .058)), (24, 22, 24))
+        for u in (.435, .46, .485):
+            pen.line(TL.path([f.at(u, .57), f.at(u, .655)]), 1.2, (24, 22, 24))
+
+    cloth.draw(pen, [(0, 0), (1, 0), (.9, .5), (1, 1), (0, 1)], (52, 46, 56), ink=2.4, marks=marks)
+
+
 def deck(c, k):
     g = DECK
     # The deck's side under the walked edge: a hull band, gunports.
@@ -76,12 +96,7 @@ def deck(c, k):
     c.put(c.mask(box(MAST_X - 9, 200, MAST_X + 9, g)), TIMBER)
     c.put(c.mask(box(MAST_X - 9, 200, MAST_X - 6, g)), PLANK_LIGHT)
     c.put(c.mask(lambda p: [p.line([(MAST_X, 220), (x, g)], 1.6) for x in (900, 1220)]), ROPE)
-    flag = [(MAST_X + 9, 214), (MAST_X + 120, 222), (MAST_X + 112, 254), (MAST_X + 122, 286), (MAST_X + 9, 280)]
-    c.put(c.mask(lambda p: p.poly(flag)), (24, 22, 24))
-    fx, fy = MAST_X + 60, 246
-    c.put(c.mask(lambda p: (p.ellipse(fx, fy - 4, 12, 11), p.rect(fx - 7, fy + 2, fx + 7, fy + 10))), SAIL)
-    c.put(c.mask(lambda p: (p.ellipse(fx - 5, fy - 4, 3.2), p.ellipse(fx + 5, fy - 4, 3.2), p.rect(fx - 4, fy + 6, fx + 4, fy + 7))), (24, 22, 24))
-    c.put(c.mask(lambda p: (p.line([(fx - 20, fy + 20), (fx + 20, fy + 10)], 4), p.line([(fx - 20, fy + 10), (fx + 20, fy + 20)], 4))), SAIL)
+    # The flag moves: `sky_lookout_flag`.
     # The crow's nest: its floor is the ledge, its basket under it, a rail over.
     x0, x1, y = NEST
     basket = c.mask(lambda p: p.poly([(x0, y), (x1, y), (x1 - 20, y + 54), (x0 + 20, y + 54)]))
@@ -166,6 +181,7 @@ def shore_mooring(c, k):
 
 PIECES: Dict[str, Piece] = {
     "sky_lookout_deck": Piece((0, 190, W, 768), deck),
+    "sky_lookout_flag": TL.body((MAST_X + 7, 196, MAST_X + 134, 302), TL.loop(jolly_roger, (20, 16, 24)), px=3, frames=14, frame_ms=90),
     "mockingbird_shore_mooring": Piece((568, 648, 752, SHORE_FLOOR), shore_mooring),
 }
 

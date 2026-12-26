@@ -225,8 +225,27 @@ def half_trees(c, k):
 # ---------------------------------------------------------------------------
 
 
-def spill(c, k):
-    """A stream at the world's unfinished edge, surrounded by loose voxels."""
+def spill(c, k, t):
+    """The stream runs off the world's unfinished edge."""
+    g = FLOOR
+    c.still("edge", lambda q: spill_edge(q, k))
+    fall = c.mask(box(604, g - 6, 636, VOID_TOP))
+    rng = c.rand("flow streaks")
+    high = VOID_TOP - g
+    lines = []
+    for _ in range(48):
+        x, y, n, w = rng.uniform(606, 632), rng.uniform(0, high), rng.uniform(16, 48), rng.uniform(.8, 1.8)
+        top = g - 6 + (y + t * high) % high
+        lines += [(x, top, n, w), (x, top - high, n, w)]
+    c.put(c.mask(lambda p: [p.line([(x, y), (x + .8, y + n * .4), (x - .4, y + n)], w) for x, y, n, w in lines]) * fall, WATER_LIGHT, .7)
+    c.put(c.mask(lambda p: [p.line([(573 + (x + t * 9), g - 5), (580 + (x + t * 9), g - 3)], .9) for x in range(0, 54, 9)]), WATER_LIGHT, .7)
+    rng = c.rand("spray")
+    drops = [((t + rng.random()) % 1, rng.uniform(-30, 30), rng.uniform(16, 44)) for _ in range(20)]
+    c.put(c.mask(lambda p: [p.ellipse(620 + dx * (.3 + .7 * u), VOID_TOP - 4 * high_ * u * (1 - u), 2.3 * (1 - .6 * u)) for u, dx, high_ in drops]), WATER_LIGHT, .8)
+
+
+def spill_edge(c, k):
+    """The body of the water and the loose voxels round it."""
     g = FLOOR
     rng = c.rand("edge cubes")
     solid = []
@@ -247,13 +266,7 @@ def spill(c, k):
     fall = c.mask(box(604, g - 6, 636, VOID_TOP))
     c.paint(fall, c.ramp([(g, WATER_LIGHT), (g + 130, WATER), (VOID_TOP, mix(WATER, (40, 42, 64), .6))]))
     c.put(fall * ((np.sin(c.x * .74 + np.sin(c.y * .031) * .8) > .72).astype(np.float32)), WATER_LIGHT, .43)
-    rng = c.rand("flow streaks")
-    streaks = [(rng.uniform(606, 632), rng.uniform(g + 6, VOID_TOP - 34), rng.uniform(12, 44)) for _ in range(48)]
-    c.put(c.mask(lambda p: [p.line([(x, y), (x + .8, y + n * .4), (x - .4, y + n)], rng.uniform(.6, 1.6)) for x, y, n in streaks]) * fall, WATER_LIGHT, .55)
     c.put(c.mask(box(570, g - 6, 640, g)), WATER, .9)
-    c.put(c.mask(lambda p: [p.line([(x, g - 5), (x + 7, g - 3)], .9) for x in range(573, 630, 9)]), WATER_LIGHT, .7)
-    rng = c.rand("spray")
-    c.put(c.mask(lambda p: [p.ellipse(620 + rng.uniform(-30, 30), VOID_TOP - rng.uniform(0, 40), 2) for _ in range(20)]), WATER_LIGHT, .7)
 
 
 # The rig of one slab is a trolley on the ceiling, a cable of any length (the
@@ -501,7 +514,7 @@ PIECES: Dict[str, Piece] = {
     "unfinished_survey_post": Piece((920, 520, 1140, 640), survey_post),
     "unfinished_half_trees": Piece((1170, 330, 1700, 640), half_trees),
     # The Draft.
-    "unfinished_spill": Piece((540, 590, 700, 1136), spill),
+    "unfinished_spill": Piece((540, 590, 700, 1136), spill, px=2.0, frames=12, frame_ms=90, body=(567.5, 634, 669.5, 1121.5)),
     "unfinished_crane_trolley": Piece((0, 0, 44, 18), crane_trolley, px=2.5),
     "unfinished_crane_cable": Piece((0, 0, 3, 64), crane_cable, px=2.0),
     "unfinished_slab_rigging": Piece((-68, -90, 68, 0), slab_rigging, px=2.5),

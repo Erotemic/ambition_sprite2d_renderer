@@ -15,7 +15,7 @@ gallery), its stair landings inside (LANDINGS: x0, x1, y), the gallery (x
   chimney, a lit window, a garden of cabbages behind a wall, a rowing boat
   upturned on trestles, a bench facing the sea.
 
-Animations: ``idle``, 1 frame each. No drop shadows.
+Animations: ``idle``, 1 frame each, and more for the parts that move. No drop shadows.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .eureka_props import edge_line
@@ -112,6 +113,11 @@ def lighthouse(c, k):
     watch_deck(c)
 
 
+def cottage_smoke(pen, t):
+    """The smoke of the cottage. (0, 0) is the middle of the chimney's mouth."""
+    TL.smoke(pen, t, (0, 3), (46, -78), (6, 15), count=9, look=TL.WOOD, ink=1.8, seed=11)
+
+
 def cottage(c, k):
     x0, x1, ridge = 480, 760, G - 160
     walls = c.mask(box(x0, G - 110, x1, G))
@@ -120,8 +126,6 @@ def cottage(c, k):
     c.put(c.mask(lambda p: p.poly([(x0 - 16, G - 110), (x1 + 16, G - 110), ((x0 + x1) / 2, ridge)])), SLATE)
     c.put(c.mask(lambda p: [p.line([(x0 - 8 + i * 12, G - 112), ((x0 + x1) / 2 - 2 + i * 0.4, ridge + 4)], 0.6) for i in range(26)]), scale(SLATE, 0.8))
     c.put(c.mask(box(x1 - 70, ridge - 10, x1 - 46, G - 120)), WHITE)
-    for i in range(4):
-        c.put(c.mask(lambda p: p.ellipse(x1 - 58 + i * 7, ridge - 24 - i * 18, 7 + i * 3, 5 + i * 2), blur=4), (210, 210, 214), 0.35)
     c.put(c.mask(box(x0 + 40, G - 80, x0 + 80, G - 46)), LAMP)
     c.put(c.mask(lambda p: (p.rect(x0 + 59, G - 80, x0 + 61, G - 46), p.rect(x0 + 40, G - 64, x0 + 80, G - 62))), TIMBER)
     c.put(c.mask(box(x0 + 140, G - 70, x0 + 176, G)), (40, 70, 90))
@@ -135,7 +139,8 @@ def cottage(c, k):
 
 PIECES: Dict[str, Piece] = {
     "point_lighthouse": Piece((420, 200, 1580, G), lighthouse),
-    "point_cottage": Piece((290, 760, 1300, G), cottage),
+    "point_cottage": Piece((290, 760, 1300, G), cottage, body=(300, 760, 1290, 960)),
+    "point_cottage_smoke": TL.body((-22, -104, 76, 6), TL.loop(cottage_smoke), px=3, frames=16, frame_ms=110),
 }
 
 TARGETS = targets(PIECES, PAL)
