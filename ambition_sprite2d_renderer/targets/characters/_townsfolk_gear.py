@@ -145,40 +145,6 @@ def gnome_cap(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
     return _gnome.cap(ctx, zmap)
 
 
-def chef_toque(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
-    """A brimless linen toque with a folded band and a pleated crown."""
-    fig = ctx.fig
-    hh = fig.hh
-    sit = fig.crown + 0.24 * hh
-    base = fig.skull.section(sit)
-    padding = 0.065 * hh
-    rx, front, back = base.rx + padding, base.rzf + padding, base.rzb + padding
-
-    def ring(height: float, width: float, rake: float = 0.0) -> RingKey:
-        return RingKey(sit - height * hh, rx * width, front * width, back * width,
-                       base.cl, base.cz - rake * hh)
-
-    def pleat(angle: float, y: float) -> float:
-        strength = min(1.0, max(0.0, (sit - y - 0.13 * hh) / (0.28 * hh)))
-        return 0.055 * hh * strength * (0.5 + 0.5 * math.cos(math.radians(8 * angle))) ** 2
-
-    crown = Loft([ring(0.81, 0.20, 0.05), ring(0.77, 0.68, 0.05), ring(0.66, 1.10, 0.05),
-                  ring(0.37, 1.08, 0.025), ring(0.14, 0.98), ring(0.0, 1.0)], [pleat])
-    pt = ctx.new()
-    linen = "#f4e9d0"
-    shaded_region(ctx, pt, crown, crown.top, crown.bottom, linen, lit=True)
-    for angle in range(-158, 180, 45):
-        fold = [(angle, sit - height * hh) for height in (0.21, 0.35, 0.50, 0.62)]
-        for run in surface_line(ctx, crown, fold, out=0.05, thresh=0.24):
-            pt.line(run, "#b1a58f", FINE * 0.85, smooth=True)
-
-    band = Loft([ring(0.16, 1.018), ring(0.03, 1.025), ring(-0.01, 0.993)])
-    shaded_region(ctx, pt, band, band.top, band.bottom, "#ded2b9", lit=True)
-    for run in surface_line(ctx, band, [(a, sit - 0.045 * hh) for a in range(-180, 181, 10)], out=0.05):
-        pt.line(run, "#f8eed9", FINE * 0.75, smooth=True)
-    return [Part("chef_toque", "head", 58.0, pt.els, "Pleated chef's toque")]
-
-
 def apron_spoon(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
     """A canvas patch pocket with a tasting spoon tucked inside."""
     fig = ctx.fig
@@ -381,7 +347,6 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     **_twin_primes.GEAR,
     **_hotel.GEAR,
     "wizard_hat": wizard_hat,
-    "chef_toque": chef_toque,
     "apron_spoon": apron_spoon,
     "head_torch": head_torch,
     "cowboy_hat": _western.cowboy_hat,

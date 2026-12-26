@@ -24,6 +24,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from ...authoring.sheet_build import build_sheet
+from ...authoring.western_toon import grade
 from ...authoring.texel_density import foreground_density, prop_density
 from ._town_kit import Canvas, Kit
 
@@ -58,6 +59,13 @@ class Piece:
             object.__setattr__(self, "px", prop_density(self.frame))
 
 
+#: A palette with `"look": "western"` gives its pieces the colours of
+#: `authoring.western_toon` in this part, and a line of at least this width.
+#: The trains keep their own paint.
+WESTERN_GRADE, WESTERN_INK = 0.7, 1.3
+WESTERN_TRAIN = ("coach", "belt_passenger", "belt_luggage", "belt_observation", "_car_", "tank_car", "caboose", "engine", "rustler", "line_box", "line_flat", "line_driver",
+                 "line_truck", "line_side_rod", "line_main_rod", "hulk", "sled", "tipped_wagon")
+
 #: The mark of a foreground prop. The cast has a contour of about one unit.
 INK = 0.9
 
@@ -88,6 +96,11 @@ def draw(name: str, piece: Piece, pal: dict, sun: float = -1.0, frame: int = 0) 
     k = Kit(c, pal, sun=sun)
     piece.draw(c, k, *([frame / piece.frames] if piece.frames > 1 else []))
     image = c.image()
+    if pal.get("look") == "western" and not any(part in name for part in WESTERN_TRAIN):
+        data = np.asarray(image.convert("RGBA"), np.float32).copy()
+        data[..., :3] += (grade(data[..., :3]) - data[..., :3]) * WESTERN_GRADE
+        image = Image.fromarray(np.rint(data).astype(np.uint8), "RGBA")
+        return contour(image, max(piece.ink, WESTERN_INK) * piece.px)
     return contour(image, piece.ink * piece.px) if piece.ink else image
 
 

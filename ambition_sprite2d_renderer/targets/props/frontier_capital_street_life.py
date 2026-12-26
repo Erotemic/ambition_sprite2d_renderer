@@ -7,7 +7,7 @@ separate cards; incidental props do not imply collision.
 from functools import partial
 from math import sin, cos, pi
 from random import Random
-from ._flat_scenery_art import flat_art
+from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
 from .frontier_desert_biomes import rect
 from .frontier_capital_layers import INK, GOLD, CREAM, IRON
