@@ -53,7 +53,9 @@ CLOCK_TOP = 560
 LIGHT_GALLERY = 832
 #: The tavern.
 TAVERN_FLOOR = 512
-BAR_TOP = 432
+BAR_TOP = 464
+#: The top of the machine on the bar.
+MACHINE_TOP = 282
 
 
 def gear_shape(x, y, r, teeth, turn):
@@ -115,7 +117,8 @@ def house(c, k):
     c.put(c.mask(box(-h - 8, -SHOP_H, h + 8, -SHOP_H + 9)), WOOD)
     c.put(c.mask(box(-h - 8, -SHOP_H, h + 8, -SHOP_H + 2.5)), mix(WOOD, (255, 236, 200), .5))
     c.put(c.mask(lambda p: [p.poly([(x, -SHOP_H + 9), (x + 12, -SHOP_H + 9), (x + 6, -SHOP_H + 24)]) for x in range(-h, h - 6, 54)]), WOOD_DARK)
-    k.door(-92, 46, 86, TEAL, glass_lit=.9)
+    # The leaf is 92 high and 42 wide, and the fanlight ends under the balcony.
+    k.door(-92, 42, 115, TEAL, glass_lit=.9)
     # The shop window has gears in it.
     k.window(56, -104, 150, 70, "rect", lit=.75, bars=False, tag="shopwin")
     for x, y, r, teeth in ((18, -62, 25, 14), (58, -72, 19, 12), (92, -56, 23, 14)):
@@ -268,29 +271,32 @@ def tavern_bar(c, k):
     front = c.mask(box(760, y, 1200, g))
     c.put(front, WOOD)
     c.tone(front * (c.noise("bar", 30, 5, 2) - .5), .3)
-    c.put(c.mask(lambda p: [p.rect(x, y + 20, x + 3, g - 8) for x in range(780, 1200, 60)]), WOOD_DARK)
-    c.put(c.mask(box(748, y, 1212, y + 12)), COPPER)
+    c.put(c.mask(lambda p: [p.rect(x, y + 16, x + 3, g - 6) for x in range(780, 1200, 60)]), WOOD_DARK)
+    c.put(c.mask(box(748, y, 1212, y + 10)), COPPER)
     c.put(c.mask(box(748, y, 1212, y + 3)), COPPER_LIGHT)
     # The machine.
-    c.put(c.mask(box(1056, y - 150, 1184, y)), COPPER_DARK)
-    c.put(c.mask(box(1062, y - 144, 1178, y - 6)), scale(COPPER, .8))
-    for x, yy, r, teeth in ((1090, y - 112, 24, 14), (1132, y - 118, 18, 12), (1156, y - 86, 20, 12), (1104, y - 66, 20, 12)):
+    top = MACHINE_TOP
+    c.put(c.mask(box(1056, top, 1184, y)), COPPER_DARK)
+    c.put(c.mask(box(1062, top + 6, 1178, y - 6)), scale(COPPER, .8))
+    for x, yy, r, teeth in ((1090, top + 38, 24, 14), (1132, top + 32, 18, 12), (1156, top + 64, 20, 12), (1104, top + 84, 20, 12),
+                            (1142, top + 102, 19, 12), (1084, top + 121, 18, 12), (1118, top + 134, 18, 12), (1156, top + 139, 19, 12), (1088, top + 158, 15, 10)):
         gear(c, x, yy, r, teeth, .1, BRASS)
-    c.put(c.mask(lambda p: p.line([(1070, y - 36), (1040, y - 36), (1040, y - 24)], 6)), BRASS)
-    c.put(c.mask(box(1031, y - 17, 1049, y)), WHITE)
-    c.put(c.mask(lambda p: p.ring(1052, y - 9, 6, 2)), WHITE)
+    c.put(c.mask(lambda p: p.line([(1062, y - 24), (1040, y - 24), (1040, y - 14)], 4)), BRASS)
+    c.put(c.mask(box(1036, y - 9, 1045, y)), WHITE)
+    c.put(c.mask(lambda p: p.ring(1046, y - 5, 3, 1)), WHITE)
     # The other mugs are the same mug.
     for x in range(784, 1000, 36):
-        c.put(c.mask(box(x, y - 17, x + 18, y)), WHITE)
-        c.put(c.mask(lambda p: p.ring(x + 21, y - 9, 6, 2)), WHITE)
+        c.put(c.mask(box(x, y - 9, x + 9, y)), WHITE)
+        c.put(c.mask(lambda p: p.ring(x + 10, y - 5, 3, 1)), WHITE)
 
 
 def tavern_table(c, k):
-    c.put(c.mask(box(-70, -64, 70, -54)), WOOD)
-    c.put(c.mask(box(-70, -64, 70, -61)), mix(WOOD, WHITE, .4))
-    c.put(c.mask(lambda p: (p.rect(-7, -54, 7, -6), p.poly([(-34, 0), (-8, -14), (8, -14), (34, 0)]))), WOOD_DARK)
-    c.put(c.mask(box(-26, -80, -10, -64)), WHITE)
-    gear(c, 26, -72, 9, 8, 0, BRASS)
+    c.put(c.mask(box(-70, -48, 70, -39)), WOOD)
+    c.put(c.mask(box(-70, -48, 70, -45)), mix(WOOD, WHITE, .4))
+    c.put(c.mask(lambda p: (p.rect(-6, -39, 6, -6), p.poly([(-34, 0), (-8, -14), (8, -14), (34, 0)]))), WOOD_DARK)
+    c.put(c.mask(box(-22, -57, -13, -48)), WHITE)
+    c.put(c.mask(lambda p: p.ring(-12, -53, 3, 1)), WHITE)
+    gear(c, 22, -53, 5, 8, 0, BRASS)
 
 
 def works_board(c, k):
@@ -310,7 +316,7 @@ PIECES: Dict[str, Piece] = {
     "mara_light_beam": Piece((-700, -92, 700, 92), beam, px=.5, frames=24, frame_ms=170),
     "mara_rowboat": Piece.foreground((-116, -106, 116, 0), rowboat, ink=INK),
     "mara_tavern_wall": Piece((0, 0, 1280, TAVERN_FLOOR), tavern_wall),
-    "mara_tavern_bar": Piece.foreground((744, BAR_TOP - 156, 1216, TAVERN_FLOOR), tavern_bar, ink=INK),
+    "mara_tavern_bar": Piece.foreground((744, MACHINE_TOP - 6, 1216, TAVERN_FLOOR), tavern_bar, ink=INK),
     "mara_tavern_table": Piece.foreground((-76, -88, 76, 0), tavern_table, ink=INK),
 }
 
