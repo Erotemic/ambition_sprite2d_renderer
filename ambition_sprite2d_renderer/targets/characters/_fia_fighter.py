@@ -21,7 +21,7 @@ FIGHTER_ROWS = (
     "land_recovery", "air_dodge", "spot_dodge", "roll", "roll_back",
     "prone_face_up", "prone_face_down", "getup", "getup_roll", "getup_attack",
     "fia_lift", "fia_set_pin", "fia_rising_palm", "fia_body_drop", "fia_collar",
-    "fia_dragon_dash",
+    "fia_dragon_dash", "fia_redirect", "fia_turn_throw",
 )
 
 GROUND_ROLL_ROWS = ("roll", "roll_back")
@@ -125,6 +125,42 @@ def dragon_dash(kit):
         (0, hang), (1, gather), (3, gather), (4, flight(.9, 0.)), (5, flight(1., 1.)), (7, flight(1., 0.)),
         (9, flight(1., 1.)), (10, flight(1., 0.)), (12, brake), (13, brake), (16, hang),
     ], "aerial")
+
+
+def turning_techniques(kit):
+    """The two techniques that send a body behind her. In each, the lead foot is
+    planted, the hips and shoulders turn over it, and the hands follow last.
+
+    ``fia_redirect`` takes an incoming limb on the lead palm (40 to 220 ms) and
+    leads it past her. ``fia_turn_throw`` draws a held foe close to her hip,
+    turns under it, and lets go behind her at 264 ms."""
+    right, left = "right", "left"
+
+    def stand(weight, drop, lean, turn, rh, lh, *, rear_toe=-9., rear_lift=0., **kw):
+        return kit.braced(front=.30, rear=-.30, spread=.09, weight=weight, drop=drop, lean=lean, side=turn,
+                          head=(-.6 * lean, 0), front_toe=6, rear_toe=rear_toe, rear_lift=rear_lift,
+                          rh=kit.hand(right, *rh, pole=(.5, .7, -.4)), lh=kit.hand(left, *lh, pole=(.5, .7, -.4)), **kw)
+
+    guard = stand(.46, .085, 7, 0, (.40, .02, .17), (.20, -.15, .23))
+    # The lead palm is out and open, and the rear one waits under it.
+    meet = stand(.36, .11, -3, -6, (.80, -.22, .08), (.46, .24, .10), open_right=1., open_left=1.)
+    take = stand(.44, .13, 1, -2, (.66, -.10, .10), (.56, .12, .06), open_right=1., open_left=1.)
+    lead = stand(.60, .145, 4, 10, (.18, .12, .34), (.34, .10, .22), rear_toe=4., rear_lift=.03, open_right=1., open_left=1.)
+    past = stand(.66, .13, -5, 16, (-.72, .04, .30), (-.46, .18, .36), rear_toe=14., rear_lift=.045,
+                 open_right=1., open_left=1., vis="e")
+    settle = stand(.55, .10, 3, 5, (.10, .18, .30), (.06, .10, .30), rear_toe=0., rear_lift=.012)
+
+    hold = stand(.50, .09, 9, 0, (.72, .20, .10), (.68, .26, .02))
+    draw = stand(.36, .15, -6, -9, (.34, .30, .18), (.30, .36, .14), rear_toe=-16.)
+    under = stand(.62, .19, 12, 8, (.20, -.06, .36), (.26, .02, .30), rear_toe=8., rear_lift=.035, face="angry")
+    cast = stand(.70, .12, -14, 18, (-.86, -.20, .22), (-.74, -.06, .34), rear_toe=18., rear_lift=.05, face="angry", vis="a")
+    spent = stand(.68, .14, -9, 15, (-.60, .34, .30), (-.50, .40, .36), rear_toe=14., rear_lift=.04)
+    return {
+        "fia_redirect": attack_clip("fia_redirect", 14, 40, [
+            (0, guard), (1, meet), (4, take), (6, lead), (8, past), (9, past), (11, settle), (13, guard)], "special"),
+        "fia_turn_throw": attack_clip("fia_turn_throw", 14, 33, [
+            (0, hold), (3, draw), (4, draw), (6, under), (8, cast), (9, cast), (10, spent), (12, settle), (13, guard)], "grab"),
+    }
 
 
 def ground_roll(kit, name, direction):
@@ -427,6 +463,7 @@ def fighter_library(fig):
     clips['fia_collar']=attack_clip('fia_collar',16,33,
         [(0,down_ready),(1,down_load),(3,down_hit),(5,down_hit),(7,down_follow),(10,down_follow),(15,down_end)],'special')
     clips["fia_dragon_dash"] = dragon_dash(kit)
+    clips.update(turning_techniques(kit))
     # Kickstand: the existing double-handed slam must reach its low
     # release before the 200 ms ground-collapse event.
     ready,load,hit,follow,end = [p for _,p in clips['smash_down'].keys]
