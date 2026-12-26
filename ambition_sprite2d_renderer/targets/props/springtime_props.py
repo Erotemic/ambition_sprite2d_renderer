@@ -1136,7 +1136,7 @@ def ministry_wall(p):
         p.shape(oval(x + 30, 588, 4), GOLD, 1.6, 1.4, 1)
         plank(p, x - 58, 614, x + 58, 580, 14)
         plank(p, x - 56, 552, x + 56, 566, 13)
-    # Rain water in a jar, a brass sun off its rod, a shut umbrella: put away.
+    # Water in a jar, a brass sun off its rod, a shut umbrella: put away.
     p.out.append('<g transform="translate(-236,-140)">')
     p.shape(box(364, 452, 446, 461, 3), WOOD_DARK, 2.2, 3, 2)
     p.line("M 376,461 v 10 M 434,461 v 10", 4)

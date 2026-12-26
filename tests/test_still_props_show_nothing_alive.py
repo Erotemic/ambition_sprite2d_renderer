@@ -217,7 +217,6 @@ REVIEWED: dict[str, str] = {
     "springtime_props.academy": "smoke: the colour of the easels in the windows",
     "springtime_props.city_gate": "pennant: a heavy banner that hangs on a stone gate",
     "springtime_props.joints": "eye: the reader's eye",
-    "springtime_props.ministry_wall": "cloud, rain: a paper cloud on a string",
     "springtime_props.pennant": "pennant: a heavy banner that hangs on stone",
     "springtime_props.pic_faces": "eye: a painting",
     "springtime_props.pic_storm": "eyes: a painting",
