@@ -798,7 +798,7 @@ def tank_front(q, _k):
     """Before her: the shine of the glass, the lid and the foot."""
     x0, y0, x1, y1 = WATER
     q.put(q.mask(lambda p: (p.poly([(x0 + 5, y0 + 12), (x0 + 13, y0 + 13), (x0 + 11, y1 - 26), (x0 + 5, y1 - 24)]), p.poly([(x0 + 16, y0 + 13), (x0 + 19, y0 + 14), (x0 + 17, y1 - 70), (x0 + 15, y1 - 70)]),
-                            p.poly([(x1 - 8, y0 + 26), (x1 - 5, y0 + 26), (x1 - 5, y1 - 16), (x1 - 8, y1 - 16)]))), (236, 255, 250), 0.6)
+                            p.poly([(x1 - 8, y0 + 26), (x1 - 5, y0 + 26), (x1 - 5, y1 - 16), (x1 - 8, y1 - 16)]))), (222, 252, 244))
     # The lid: a stepped cap with a lit slot.
     q.put(q.mask(lambda p: p.poly([(80, 6), (140, 6), (150, 20), (166, 24), (170, 40), (50, 40), (54, 24), (70, 20)])), PLUM_DEEP)
     q.put(q.mask(lambda p: p.poly([(82, 8.5), (138, 8.5), (147, 22), (164, 26), (167, 38), (53, 38), (56, 26), (73, 22)])), PLUM)
