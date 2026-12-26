@@ -7,7 +7,7 @@ coordinates. Skyline elevations have windows but no painted entrance.
 from functools import partial
 from random import Random
 from math import sin, cos, pi
-from ._flat_scenery_art import flat_art
+from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
 from .frontier_desert_biomes import rect
 from .frontier_capital_layers import block, window, INK, TEAL_D, GOLD, CREAM, IRON
@@ -36,6 +36,11 @@ FRONTAGES = {
     'courtyard_shop': (420, 336, 2, 1),
     'artisan_workshop': (620, 568, 3, 2),
 }
+
+
+def tone_of(a, b, t):
+    """The colour `t` of the way from `a` to `b`."""
+    return '#'+''.join(f'{round(int(a[i:i+2],16)*(1-t)+int(b[i:i+2],16)*t):02x}' for i in (1,3,5))
 
 
 def door_spec(name):
@@ -86,7 +91,7 @@ def facade(c,name):
         for x in range(x0+13+(j%2)*20,x1-7,42):
             c.line([(x,y-15),(x,y)],shadow,.65)
             if rng.random()<.13 and x+35<x1:
-                col=(227,188,148,42) if rng.random()<.65 else (83,52,41,38)
+                col=tone_of(wall,'#f0c8a0',.30) if rng.random()<.65 else tone_of(wall,'#5a3430',.22)
                 rect(c,x+2,y-13,x+35,y-2,col,None)
     # Rusticated corner masonry and layered trim, all in XY.
     for x in (x0+2,x1-20):

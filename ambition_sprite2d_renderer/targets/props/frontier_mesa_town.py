@@ -7,10 +7,8 @@ from functools import partial
 from math import sin, pi
 from random import Random
 
-from PIL import ImageFilter
-
 from ...authoring.common_draw import Canvas
-from ._flat_scenery_art import flat_art
+from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import clipped, contour_mask
 from .frontier_desert_biomes import rect, steel_beam, rock_face, SANDSTONE
@@ -31,38 +29,7 @@ PROFILE=[(15,850),(34,780),(29,716),(50,650),(43,585),(63,537),
 
 
 def plateau(c):
-    w,h=c.size
     rock_face(c,PROFILE,1379,SANDSTONE)
-    shape=PROFILE+[(PROFILE[-1][0],h-14),(PROFILE[0][0],h-14)]
-    d=Canvas(c.size,super_scale=c.s); rng=Random(203)
-    # Persistent mineral beds, overhangs and granular caprock, not cuboid faces.
-    for j,(y,thick,col) in enumerate(((78,17,'#d6a16b'),(124,12,'#92513f'),
-            (228,9,'#edbd86'),(313,17,'#8f5041'),(427,21,'#d29d6a'),
-            (556,13,'#874c3a'),(694,16,'#dbac78'))):
-        p=[(13+i*(w-26)/110,y+3*sin(i*.22+j)+2*sin(i*.73+j)) for i in range(111)]
-        d.poly(p+[(x,yy+thick+2*sin(i*.3)) for i,(x,yy) in reversed(list(enumerate(p)))],col,None)
-        d.line(p,'#e0b27e',.8)
-    # Broken vertical erosion scars; concentrated at the exposed rim.
-    for j in range(17):
-        x=rng.uniform(100,w-45); y=rng.uniform(82,420); drift=rng.uniform(-42,42)
-        p=[(x+drift*t+7*sin(t*9+j),y+(h-20-y)*t) for t in (i/28 for i in range(29))]
-        d.line(p,(93,51,37,90),rng.uniform(1.8,5)); d.line([(a+3,b) for a,b in p],(240,183,119,70),1.7)
-        for k in (7,15,22):
-            a,b=p[k]; d.line([(a,b),(a-8,b+12),(a-12,b+22)],'#986047',1.1)
-    # Broad broken weathering patches and shorter branching fracture systems.
-    wash=Canvas(c.size,super_scale=c.s)
-    for k in range(48):
-        x=rng.uniform(45,w-30);y=rng.uniform(80,h-30)
-        wash.oval((x,y),rng.uniform(22,105),rng.uniform(12,44),rng.choice(((85,45,37,30),(243,187,120,27),(109,60,43,24))),None,angle=rng.uniform(-18,18))
-    wash.image=wash.image.filter(ImageFilter.GaussianBlur(6*c.s))
-    d.image.alpha_composite(wash.image)
-    for k in range(75):
-        x=rng.uniform(95,w-30);y=rng.uniform(105,h-70); span=rng.uniform(9,57)
-        q=[(x,y),(x+3,y+span*.27),(x-4,y+span*.53),(x+5,y+span)]
-        d.line(q,'#84543f',rng.uniform(.7,1.6));d.line([(a+1.8,b) for a,b in q],'#d8a878',.7)
-    for x in range(104,1580,19):
-        y=74+rng.uniform(0,5); d.line([(x,y),(x+3,y+6),(x+1,y+10)],'#9a6246',.8)
-    clipped(c,d,contour_mask(c,shape)); c.line([(100,70),(1580,70)],'#edc18b',2)
 
 
 def text(c,label,cx,y,width,unit=3):

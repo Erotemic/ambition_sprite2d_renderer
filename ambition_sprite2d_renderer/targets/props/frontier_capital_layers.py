@@ -7,11 +7,11 @@ from functools import partial
 from math import sin, pi, cos
 from random import Random
 
-from ...authoring.common_draw import Canvas
-from ._flat_scenery_art import flat_art
+from ...authoring import western_toon as west
+from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import clipped, contour_mask
-from .frontier_desert_biomes import rock_face, rect, steel_beam
+from .frontier_desert_biomes import rock_face, rect, steel_beam, SANDSTONE
 
 INK='#383a3b'; TEAL='#517772'; TEAL_D='#354f50'; GOLD='#d4ab72'
 CREAM='#efd4a6'; BRICK='#a66b55'; STONE='#b89975'; IRON='#454c50'
@@ -28,30 +28,11 @@ PLATEAU_PROFILE=[(18,514),(29,467),(21,424),(39,389),(35,345),
 
 
 def plateau(c):
-    palette=('#98654f','#b77a55','#d19a69','#c58a61','#ad6f51','#e0b183','#ae785b')
-    rock_face(c,PLATEAU_PROFILE,7191,palette)
-    d=Canvas(c.size,super_scale=c.s); rng=Random(612)
-    # Recognizable beds extend the entire bluff, but weathering differs
-    # along its length. These are thin painted ledges, not extruded slabs.
-    for j,(y,t,col) in enumerate(((32,7,'#d7ab79'),(74,9,'#995d46'),(127,11,'#c18a5e'),(203,8,'#86523f'),(288,12,'#e0b07b'),(383,8,'#925b48'),(454,8,'#d2a172'))):
-        p=[(12+i*1976/130,y+2.4*sin(i*.16+j)+1.2*sin(i*.83+j)) for i in range(131)]
-        d.poly(p+[(x,v+t+1.5*sin(i*.4)) for i,(x,v) in reversed(list(enumerate(p)))],col,None)
-        d.line(p,'#e7ba88',.75)
-    for x in (180,355,633,920,1190,1450,1732,1855):
-        y=rng.uniform(44,142); dx=rng.uniform(-30,36)
-        p=[(x+dx*t+5*sin(t*12+x),y+(514-y)*t) for t in (i/32 for i in range(33))]
-        a=[(u-(5+13*t/32),v) for t,(u,v) in enumerate(p)]
-        b=[(u+5,v) for u,v in p]
-        d.poly(a+b[::-1],(74,43,37,66),None);d.line(p,'#885640',1.3)
-        for k in (7,19,26):
-            u,v=p[k];d.line([(u,v),(u+10,v+9),(u+16,v+17)],'#8a5946',.9)
-    shape=PLATEAU_PROFILE+[(1982,c.size[1]-14),(18,c.size[1]-14)]
-    clipped(c,d,contour_mask(c,shape))
-    c.line([(101,26),(1895,26)],'#edc490',1.8)
+    rock_face(c,PLATEAU_PROFILE,7191,SANDSTONE)
 
 
 def retaining(c,kind=0):
-    """A continuous retaining front with deep arch-shaped recesses."""
+    """A continuous retaining front with blind arches. They are masonry, not ways in."""
     w,h=c.size; x0,x1=8,w-8; y0=18; base=h-12
     pal=('#b5a083','#a49380','#a68a71')
     body=pal[kind%3]
@@ -64,11 +45,11 @@ def retaining(c,kind=0):
     for x in range(70,w-35,116):
         r=36; bottom=base-7; arch_y=53
         rim=[(x+r*cos(pi+i*pi/22),arch_y+r*sin(pi+i*pi/22)) for i in range(23)]
-        c.poly([(x-r,bottom),*rim,(x+r,bottom)],'#76695c',None)
+        c.poly([(x-r,bottom),*rim,(x+r,bottom)],'#c6ab84',None)
         r=29; rim=[(x+r*cos(pi+i*pi/22),arch_y+4+r*sin(pi+i*pi/22)) for i in range(23)]
-        c.poly([(x-r,bottom),*rim,(x+r,bottom)],'#555952',None)
+        c.poly([(x-r,bottom),*rim,(x+r,bottom)],'#96805f',None)
         c.line([(x-r+2,bottom),(x-r+2,arch_y+8)],'#ad987b',2.5)
-        c.line([(x+r-2,bottom),(x+r-2,arch_y+8)],'#383e3f',2)
+        c.line([(x+r-2,bottom),(x+r-2,arch_y+8)],'#7c6850',2)
         for k in range(4):
             t=pi+k*pi/4;c.line([(x+32*cos(t),arch_y+32*sin(t)),(x+39*cos(t),arch_y+39*sin(t))],'#6b6156',.8)
     rect(c,x0,12,x1,24,'#d7bc93','#756655',1.5)
@@ -206,20 +187,13 @@ def cliff_dwelling(c,kind):
 
 
 def rock_shelf(c,kind):
-    w,h=c.size; top=14; rng=Random(619+kind)
+    w,h=c.size; top=14
     # Broad natural bench with a short eroded toe, cut from horizontal beds.
     outline=[(12,top+4),(22,top),(w-28,top),(w-13,top+4),
              (w-20,top+17),(w*.80,top+24),(w*.72,h-17),
              (w*.43,h-10),(w*.29,h-20),(w*.15,top+30),(19,top+22)]
     if kind: outline=[(w-x,y) for x,y in reversed(outline)]
-    c.poly(outline,'#aa7151','#76503e',1.2)
-    layer=Canvas(c.size,super_scale=c.s)
-    for k,(y,col) in enumerate(((top+5,'#e4bc87'),(top+13,'#c88b5d'),(top+26,'#9e6047'),(top+36,'#d4a16b'))):
-        p=[(10+i*(w-20)/60,y+1.8*sin(i*.42+k)) for i in range(61)]
-        layer.poly(p+[(x,v+8) for x,v in reversed(p)],col,None)
-    for x in range(34,w-22,35):
-        layer.line([(x,top+4),(x+rng.randrange(-8,9),top+19),(x-4,top+35)],'#80503d',1.1)
-    clipped(c,layer,contour_mask(c,outline));c.line([(22,top),(w-28,top)],CREAM,1.2)
+    west.paint(c, lambda pen: west.slab(pen,outline,619+kind))
 
 
 def street_lamp(c):
