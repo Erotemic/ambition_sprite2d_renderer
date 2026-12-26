@@ -26,9 +26,21 @@ def _dyed(els, suit, whole=False):
         h, l, s = colorsys.rgb_to_hls(*(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))
         if l < .17 or not (whole or h <= .14):
             return c  # ink
-        rgb = colorsys.hls_to_rgb(base[0], max(0., min(1., base[1] * (l / (.68 if whole else .33)) ** 1.15)), base[2])
+        rgb = colorsys.hls_to_rgb(base[0], max(0., min(1., base[1] * (l / (.80 if whole else .37)) ** 1.15)), base[2])
         return "#" + "".join(f"{round(v * 255):02x}" for v in rgb)
     return [replace(el, fill=dye(el.fill), stroke=dye(el.stroke)) if hasattr(el, "fill") else el for el in els]
+
+
+def strip(ctx, pt, profile, a, b, u0, u1, colour, outline=0.):
+    """A stripe along a limb from ``a`` to ``b``, between two places across it
+    (0 and 1 are its two edges)."""
+    ends = [profile.outline(ctx.view, lerp(a, b, i / 9), lerp(a, b, i / 9) + .012, round_a=False, round_b=False).start_cap for i in range(10)]
+    across = lambda cap, u: (lerp(cap[0][0], cap[-1][0], u), lerp(cap[0][1], cap[-1][1], u))
+    points = [across(cap, u0) for cap in ends] + [across(cap, u1) for cap in reversed(ends)]
+    if outline:
+        pt.region([points], colour, outline=outline)
+    else:
+        pt.flat([points], colour)
 
 
 def suit_up(ctx, parts):
@@ -39,7 +51,7 @@ def suit_up(ctx, parts):
     out = []
     for p in parts:
         side = "right" if p.name.startswith("near") else "left"
-        if p.bone == "head" or p.name == "neck" or "hand" in p.name or p.name.endswith("_foot"):
+        if p.bone == "head" or p.name == "neck" or "hand" in p.name:
             out.append(p)
         elif p.name == "torso__top":
             pt = ctx.new()
@@ -67,23 +79,24 @@ def suit_up(ctx, parts):
             col.region(loft_region(ctx.view, ring, y0, y1), suit)
             surface_polyline(ctx, col, ring, [(a, y0 + .018 * T) for a in range(-180, 181, 15)], gold, FINE * 1.8)
             out.append(Part("wetsuit_collar", "torso", 34.4, col.els, "Collar"))
-        elif p.feature and p.feature.startswith("top:"):
-            continue  # no loose sleeves
         else:
             pt = ctx.new()
             pt.els = _dyed(p.els, suit, whole=p.name.startswith("pelvis"))
-
-            def band(profile, a, b, colour):
-                if profile is not None:
-                    pt.region([profile.shell(.30 * k, .30 * k).outline(ctx.view, a, b, round_a=False, round_b=False).polygon], colour, outline=FINE * 1.1)
-            if p.name.endswith("_arm_u"):
-                band(arm_profile(fig, side, True), .30, .62, violet)
-            elif p.name.endswith("_arm_l"):
-                band(arm_profile(fig, side, False), .84, 1., gold)
-            elif p.name.endswith("_leg_u"):
-                band(thigh_profile(fig, side), .50, .60, violet)
-            elif p.name.endswith("_leg_l"):
-                band(calf_profile(fig, side), .12, .30, violet)
-                band(calf_profile(fig, side), .90, 1., gold)
+            arm, leg = "_arm_" in p.name, "_leg_" in p.name
+            if (arm and not p.name.endswith("__top")) or not (arm or leg):
+                out.append(replace(p, els=pt.els))
+                continue
+            upper = "_u" in p.name
+            profile = arm_profile(fig, side, upper) if arm else thigh_profile(fig, side) if upper else calf_profile(fig, side)
+            if profile is not None and "backing" not in p.name:
+                # One long stripe down the outside of each limb, with a gold edge.
+                out_at = 1. if (side == "right") != (ctx.view.c >= 0.) else 0.
+                u = (lambda v: 1. - v) if out_at else (lambda v: v)
+                a, b = (.16, 1.) if arm and upper else (-.05, .84) if arm else (.10, 1.) if upper else (-.05, .90)
+                strip(ctx, pt, profile, a, b, u(.13), u(.40), violet)
+                strip(ctx, pt, profile, a, b, u(.40), u(.46), gold)
+                if not upper:
+                    band = profile.shell(.45 * k, .45 * k).outline(ctx.view, .86 if arm else .90, 1., round_a=False, round_b=False)
+                    pt.region([band.polygon], gold, outline=FINE * 1.1)
             out.append(replace(p, els=pt.els))
     return out

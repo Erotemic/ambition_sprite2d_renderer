@@ -11,9 +11,11 @@ from dataclasses import replace
 
 from ...chargen.drawkit import FINE, Part, shaded_region, surface_polyline, visible
 from ...chargen.garment import outer_shell
+from ...chargen.limbs import calf_profile, thigh_profile
 from ...chargen.geometry import lerp, loft_region, wrap180
 from ...chargen.svgout import light, shade
 from ...chargen.wear import outer_sleeve_profile
+from .wetsuit import strip
 
 
 def tailor(ctx, parts):
@@ -60,6 +62,16 @@ def tailor(ctx, parts):
             cuff = outer_sleeve_profile(ctx, "right" if p.name.startswith("near") else "left", False).shell(.55 * k, .95 * k).outline(ctx.view, .73, 1., round_a=False, round_b=False)
             pt.region([cuff.polygon], gold)
             pt.line(cuff.start_cap, shade(gold, .34), FINE * 1.4, smooth=False)
+            out.append(replace(p, els=pt.els))
+        elif p.name in ("near_leg_u__legwear", "far_leg_u__legwear", "near_leg_l__legwear", "far_leg_l__legwear"):
+            # The pressed crease of good trousers.
+            side, upper = "right" if p.name.startswith("near") else "left", "_leg_u" in p.name
+            profile = thigh_profile(fig, side) if upper else calf_profile(fig, side)
+            pt = ctx.new()
+            pt.els = list(p.els)
+            if profile is not None and ctx.view.c > -.2:
+                strip(ctx, pt, profile, .12 if upper else .0, 1. if upper else .94, .56, .60, shade(o.bottom_color, .34))
+                strip(ctx, pt, profile, .12 if upper else .0, 1. if upper else .94, .60, .72, light(o.bottom_color, .12))
             out.append(replace(p, els=pt.els))
         else:
             out.append(p)

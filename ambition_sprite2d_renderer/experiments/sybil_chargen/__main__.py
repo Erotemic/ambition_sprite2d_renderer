@@ -24,7 +24,7 @@ SHARED_CLIPS = ("hit", "death", "attack_side", "fight_idle", "fight_walk", "fron
 
 
 OWN = dict(top="shirt", top_fit="fitted", neckline="crew", outer="jacket", outer_length="waist", outer_open=False, outer_finish="tailored",
-           bottom="trousers", shoes="shoes", sleeve_joint_ink="continuous")
+           bottom="trousers", shoes="shoes", shoe_style="tailored", sleeve_joint_ink="continuous")
 
 
 def her_top(cloth, trousers, shoes="#f2b43c", accent="#fcc440", **more):
@@ -74,8 +74,8 @@ LOOKS = {
     "sybil_red": Look(her_top("#a8342e", "#7c2630", shoes="#c98a3c"), Head(size=.94)),
     "sybil_green": Look(her_top("#5c7c34", "#43602c", shoes="#b98a3c"), Head(hat=((112, 124, 62, 255), (70, 64, 40, 255)))),
     # The main one, who rests in the tank.
-    "sybil_tank": Look(dict(top="tshirt", top_fit="fitted", neckline="crew", sleeves="long", top_color="#33264f", outer="none", outer_color="#8a44b8", bottom="none", shoes="none",
-                            accent_color="#fcc440", sleeve_joint_ink="continuous"), Head(size=1.10), dress=suit_up, afloat=True),
+    "sybil_tank": Look(dict(top="tshirt", top_fit="fitted", neckline="crew", sleeves="long", top_color="#3f2d72", outer="none", outer_color="#a452d6", bottom="none", shoes="none",
+                            accent_color="#fcc440", sleeve_joint_ink="continuous"), Head(size=1.12, circlet=True), dress=suit_up, afloat=True),
     "sybil_rose": Look(her_top("#e2649c", "#c84c88", shoes="#8a3a4c", accent="#fbe3c0"), Head(size=1.03)),
 }
 
@@ -88,7 +88,7 @@ def character_spec(look="sybil"):
                   open_hand_roll="natural", rest_hand_style="graceful"),
         face=Face(eye_shape="round", jaw="long", jaw_width=.90, head_width=.94, construction="smooth"),
         hair=Hair(style="afro", volume=.5),
-        palette=Palette(skin="#704a38", hair="#261d26", eyes="#b0742e"),
+        palette=Palette(skin="#86563e", hair="#261d26", eyes="#b0742e"),
         outfit=Outfit(**worn.outfit)))
 
 

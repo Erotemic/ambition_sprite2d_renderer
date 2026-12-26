@@ -20,8 +20,8 @@ from ...chargen.svgout import SvgFragment
 from ...targets.characters import _person_rig as R
 from ...targets.characters._ai_era_kit import WHITE, mix
 
-SKIN, SKIN_SHADE, SKIN_DEEP = (112, 74, 56, 255), (86, 54, 44, 255), (58, 34, 32, 255)
-HAIR, HAIR_MID, HAIR_LIGHT = (46, 26, 40, 255), (72, 42, 62, 255), (134, 78, 98, 255)
+SKIN, SKIN_SHADE, SKIN_DEEP = (134, 86, 62, 255), (106, 64, 50, 255), (70, 40, 38, 255)
+HAIR, HAIR_MID, HAIR_LIGHT = (42, 23, 36, 255), (78, 44, 60, 255), (150, 90, 98, 255)
 IRIS, LIPS, MOUTH = (176, 116, 46, 255), (172, 64, 96, 255), (96, 30, 60, 255)
 GOLD, GOLD_DARK, INK = (252, 206, 72, 255), (206, 136, 40, 255), (26, 22, 30, 255)
 
@@ -44,6 +44,8 @@ class Head:
     #: (cloth, band) of a cap with a peak, or none.
     cap: tuple | None = None
     rings: bool = True
+    #: A gold band over the hair, with the sockets of the cables.
+    circlet: bool = False
     moustache: bool = False
 
 
@@ -69,19 +71,31 @@ def ball_edge(k, d, view, look):
 
 
 def curls(k, d, view, look, keep=lambda x, y: True):
-    """Round tufts, each with a light at its upper left: the most light is at
-    the top of the ball."""
+    """Round tufts, one over the other, each with a light at its upper left.
+    The most light is at the top of the ball."""
     x, y, rx, ry = ball_of(look, view)
-    for row, (n, at) in enumerate(((1, 0.), (6, .36), (11, .66), (15, .92))):
+    dark, mid, top = look.hair
+    tufts = []
+    for row, (n, at) in enumerate(((15, .93), (12, .68), (7, .38), (1, 0.))):
         for i in range(n):
             a = math.tau * (i + .5 * (row % 2)) / n + .2
-            cx, cy, r = x + rx * at * math.cos(a), y + ry * at * math.sin(a), (2.5, 2.1, 2.3)[(i + row) % 3]
-            if not keep(cx, cy):
-                continue
-            up = max(0., min(1., .30 - (cy - y) / (1.5 * ry) - (cx - x) / (3. * rx)))
-            arc = lambda size, ts: [k.at(cx + r * size * math.cos(t), cy + r * size * math.sin(t)) for t in ts]
-            turn = (.0, .5, -.4, .9)[(i * 3 + row) % 4]
-            k.stroke(d, arc(.78, [t + turn for t in (2.7, 3.3, 3.9, 4.5)]), mix(look.hair[1], look.hair[2], up), .7 + .6 * up)
+            tufts.append((x + rx * at * math.cos(a), y + ry * at * math.sin(a), (3.1, 2.6, 2.9)[(i + row) % 3] * rx / 13.4))
+    # From the bottom to the top, so that each lies on the one under it.
+    for cx, cy, r in sorted(tufts, key=lambda t: -t[1]):
+        if not keep(cx, cy):
+            continue
+        up = max(0., min(1., .36 - (cy - y) / (1.7 * ry) - (cx - x) / (3.4 * rx)))
+        k.oval(d, k.at(cx, cy), r, r, mix(dark, INK, .25))
+        k.oval(d, k.at(cx - r * .08, cy - r * .10), r * .86, r * .86, mix(dark, mid, .25 + .75 * up))
+        arc = [k.at(cx + r * .58 * math.cos(t), cy + r * .58 * math.sin(t)) for t in (2.9, 3.5, 4.1, 4.7)]
+        k.stroke(d, arc, mix(mid, top, up), .5 + .75 * up)
+
+
+def hairline(k, d, look, points):
+    """Small curls on the edge of the hair, so that it is not cut with a knife."""
+    for n, (x, y) in enumerate(points):
+        r = (1.35, 1.05, 1.2)[n % 3]
+        k.oval(d, k.at(x, y), r, r, look.hair[0])
 
 
 def ring(k, d, x, y, rx=2.5):
@@ -104,8 +118,9 @@ def front_painters(k, look):
         k.poly(d, [k.at(-30, -30), k.at(30, -30), k.at(30, -2), k.at(7., -2.), k.at(6.5, -5.2), k.at(5.0, -7.4), k.at(2.6, -8.5), k.at(0., -8.8), k.at(-2.6, -8.5),
                    k.at(-5.0, -7.4), k.at(-6.5, -5.2), k.at(-7., -2.), k.at(-30, -2)], look.hair[0])
         for s in (-1., 1.):
-            k.poly(d, [k.at(7. * s, -2.), k.at(6.9 * s, 2.8), k.at(6.2 * s, 3.4), k.at(30 * s, 3.4), k.at(30 * s, -2.)], look.hair[0])
-        curls(k, d, "front", look, lambda x, y: y < -10.8 or abs(x) > 9.2)
+            k.poly(d, [k.at(7. * s, -2.), k.at(6.9 * s, 2.8), k.at(6.6 * s, 3.4), k.at(30 * s, 3.4), k.at(30 * s, -2.)], look.hair[0])
+        curls(k, d, "front", look, lambda x, y: y < -11.2 or abs(x) > 9.8)
+        hairline(k, d, look, [(s * x, y) for s in (-1., 1.) for x, y in ((.6, -9.3), (2.4, -9.0), (4.2, -8.2), (5.7, -6.8), (6.8, -4.9), (7.4, -2.9), (7.6, -.9), (7.5, 1.1), (7.2, 2.9))])
 
     def marks(d):
         for s in (-1., 1.):
@@ -122,14 +137,15 @@ def oblique_painters(k, look):
     def under(d):
         k.poly(d, [k.at(20, -7.6), k.at(8.6, -7.6), k.at(5., -8.5), k.at(1.6, -7.2), k.at(-1.2, -4.6), k.at(-2.4, -1.), k.at(-4.4, 1.6), k.at(-5.8, 5.6),
                    k.at(-30, 5.6), k.at(-30, -30), k.at(20, -30)], look.hair[0])
-        curls(k, d, "front_3q", look, lambda x, y: x < -6.8 or y < -10.6 or (x < -3.6 and y < -6.4))
+        curls(k, d, "front_3q", look, lambda x, y: x < -7.4 or y < -11.0 or (x < -4.4 and y < -6.8))
+        hairline(k, d, look, ((8.6, -8.4), (6.8, -8.9), (5.0, -9.2), (3.3, -8.5), (1.6, -7.5), (.2, -6.1), (-1.3, -4.6), (-2.2, -2.9), (-2.8, -1.1), (-4.2, .4), (-6.6, 3.0), (-6.6, 5.0)))
 
     def over(d):
         look.rings and ring(k, d, -4.6, 6.6)
 
     head = R.make_head(k, ("sybil",), SKIN, SKIN_SHADE, SKIN_DEEP, skull=(0., -2.2, 7.8, 8.8), jaw=(2.6, 3.8, 5.4, 7.0),
                        nose=((7.4, .6), (9.4, 3.), (9.2, 4.), (7.4, 4.2)), ear=(-4.6, 1.2, 1.9, 2.6),
-                       shape=lambda d: (ball_edge(k, d, "front_3q", look), look.rings and k.oval(d, k.at(-4.6, 6.6), 2.9, 3.1, WHITE)), under=under, over=over)
+                       shape=lambda d: (ball_edge(k, d, "front_3q", look), look.rings and k.oval(d, k.at(-4.6, 6.6), 2.9, 3.1, WHITE)), under=under, over=over, far_shade=False)
     return (head, R.make_eyes(k, (2., -.4), (7.4, -.6), ink=INK, iris=IRIS, size=1.06, lash=.9),
             R.make_brows(k, [(-.2, -4.), (2., -4.8), (4.4, -4.)], [(5.8, -4.2), (7.4, -4.8), (8.8, -4.2)], look.hair[0], 1.),
             R.make_mouth(k, (5.8, 7.4), MOUTH, wide=.9, lips=LIPS), ((2., -.4), (7.4, -.6)))
@@ -139,7 +155,8 @@ def profile_painters(k, look):
     def under(d):
         k.poly(d, [k.at(20, -7.6), k.at(9.2, -7.6), k.at(5.8, -8.4), k.at(2.4, -7.), k.at(.8, -4.6), k.at(.6, -1.), k.at(-1.4, 1.6), k.at(-3., 5.6),
                    k.at(-30, 5.6), k.at(-30, -30), k.at(20, -30)], look.hair[0])
-        curls(k, d, "side", look, lambda x, y: (x < -2.6 and y < 0) or x < -4.6 or y < -10.6)
+        curls(k, d, "side", look, lambda x, y: (x < -3.0 and y < -1.) or x < -5.4 or y < -11.0)
+        hairline(k, d, look, ((9.2, -8.3), (7.6, -8.9), (5.8, -9.1), (4.1, -8.3), (2.4, -7.4), (1.2, -5.9), (.5, -4.2), (.3, -2.2), (.1, -.6), (-3.6, 3.2), (-3.4, 5.0)))
 
     def over(d):
         look.rings and ring(k, d, -1.4, 6.6)
@@ -180,7 +197,31 @@ def _mouth_mode(e):
     return "o" if e.round > .45 else "grit" if e.teeth > .6 else "big" if e.open > .65 else "open"
 
 
+CELL = (150, 246, 224, 255)
+
+
+def circlet(k, view, look):
+    """A gold band over her hair and forehead, with lit cells in it. The cables
+    of the tank go into the hair behind it."""
+    x0, _y, rx, _ry = ball_of(look, view)
+    half, mid = rx + .2, {"front": 0., "back": 0., "front_3q": 4.6, "back_3q": -4.6, "side": 9.}[view]
+
+    def paint(d):
+        band = [(x0 - half, -8.2), (x0 - half * .55, -10.2), (x0, -10.8), (x0 + half * .55, -10.2), (x0 + half, -8.2)]
+        for wide, tone in ((3.6, INK), (2.3, GOLD_DARK), (1.5, GOLD)):
+            k.stroke(d, [k.at(*q) for q in band], tone, wide)
+        for x, y, r in ((mid, -10.6, 2.0), (x0 - half, -7.6, 2.3), (x0 + half, -7.6, 2.3), (mid - 6.4, -10.0, 1.2), (mid + 6.4, -10.0, 1.2)):
+            if abs(x - x0) <= half + .1:
+                k.oval(d, k.at(x, y), r + .75, r + .75, INK)
+                k.oval(d, k.at(x, y), r + .1, r + .1, GOLD)
+                k.oval(d, k.at(x, y), r * .66, r * .66, CELL)
+                k.oval(d, k.at(x - r * .2, y - r * .24), r * .22, r * .22, WHITE)
+    return k.piece(("circlet",), paint)
+
+
 def _on_top(add, k, view, look):
+    if look.circlet:
+        add("circlet", 56.2, circlet(k, view, look))
     if look.hat:
         add("hat", 56., brimmed_hat(k, view, look.hat))
     if look.cap:
@@ -192,7 +233,7 @@ class _Kit(VectorKit):
     on dark skin."""
 
     def solid(self, *args, rim=.36, shade=.34, **kw):
-        return super().solid(*args, rim=min(rim, .08), shade=min(shade, .22), **kw)
+        return super().solid(*args, rim=0., shade=min(shade, .16), **kw)
 
 
 def spectacles(k, view, sockets, colour):

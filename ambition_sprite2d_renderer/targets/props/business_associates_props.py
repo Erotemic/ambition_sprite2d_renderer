@@ -22,7 +22,7 @@ import numpy as np
 
 from ..characters import _art_cast_kit as K
 from ._district_props import INK, Piece, targets
-from ._town_kit import box, scale
+from ._town_kit import box, mix, scale
 from .art_props import STILL, _publisher
 from .business_props import (CREAM, GLASS_DARK, GOLD, GOLD_DARK, GOLD_LIGHT, LAMP, LEAF, LEAF_DARK, PAL, PAPER, PAPER_SHADE, RED, STEEL,
                              STEEL_DARK, STEEL_LIGHT, STONE, STONE_DARK, STONE_LIGHT, WOOD, WOOD_DARK, WOOD_LIGHT, cornice, railing, stack_of_paper,
@@ -642,73 +642,156 @@ def bookcase(c, _k):
     c.put(c.mask(box(0, 0, w, 4)), WOOD_LIGHT)
 
 
-#: The tank of the private room: its water, in its frame. There is one tank in
-#: the game. Who floats in it is a character (`npc_sybil_tank`), so the tank is
-#: two pieces: what is behind her, and the water and the glass before her.
-TANK = (184, 248)
-WATER = (30, 36, 154, 204)
-WATER_LIGHT, WATER_MID, WATER_DEEP = (150, 232, 214), (64, 158, 160), (30, 78, 106)
+#: The tank of the private room, in its frame: its water, and where the cables
+#: go into her hair. There is one tank in the game. Who floats in it is a
+#: character (`npc_sybil_tank`), so the tank is what is behind her, the cables
+#: (behind her too: they end in her hair), and the glass before her.
+TANK_BACK, TANK_FRONT = (-34, -122, 254, 230), (38, 4, 182, 230)
+WATER = (50, 46, 170, 180)
+CROWN = (110, 80)
+WATER_LIGHT, WATER_MID, WATER_DEEP = (186, 250, 232), (84, 188, 188), (38, 104, 136)
+CELL = (150, 246, 224)
 
 
-def _tank_rim(q, top, h):
-    """A gold ring round the glass, with its bolts."""
-    x0, _y0, x1, _y1 = WATER
-    q.put(q.mask(box(x0 - 14, top, x1 + 14, top + h)), PLUM_DEEP)
-    q.put(q.mask(box(x0 - 11, top + 3, x1 + 11, top + h - 3)), GOLD)
-    q.put(q.mask(box(x0 - 11, top + 3, x1 + 11, top + 7)), GOLD_LIGHT)
-    q.put(q.mask(box(x0 - 11, top + h - 7, x1 + 11, top + h - 3)), GOLD_DARK)
-    q.put(q.mask(lambda p: [p.ellipse(x, top + h / 2, 1.9) for x in range(x0 - 4, x1 + 6, 22)]), GOLD_DARK)
+def _arc(x0, x1, y, sag, n=16):
+    """The near edge of a ring round the glass."""
+    return [(x0 + (x1 - x0) * i / n, y + sag * math.sin(math.pi * i / n)) for i in range(n + 1)]
+
+
+def _hoop(q, x0, x1, y, h, sag, tones=(GOLD_LIGHT, GOLD, GOLD_DARK)):
+    """A ring of metal round a cylinder, `h` high."""
+    band = lambda a, b, e=0: [*_arc(x0 + e, x1 - e, y + a, sag), *reversed(_arc(x0 + e, x1 - e, y + b, sag))]
+    q.put(q.mask(lambda p: p.poly(band(-2.4, h + 2.4, -2.4))), PLUM_DEEP)
+    q.put(q.mask(lambda p: p.poly(band(0, h))), tones[1])
+    q.put(q.mask(lambda p: p.poly(band(0, h * 0.26))), tones[0])
+    q.put(q.mask(lambda p: p.poly(band(h * 0.74, h))), tones[2])
+
+
+def _cable(q, points, wide, tone):
+    q.put(q.mask(lambda p: p.line(points, wide + 3.2)), PLUM_DEEP)
+    q.put(q.mask(lambda p: p.line(points, wide)), tone)
+    q.put(q.mask(lambda p: p.line([(x - wide * 0.22, y) for x, y in points], wide * 0.26)), mix(tone, CREAM, 0.55))
+
+
+def _bend(a, b, c, d, n=18):
+    """A curve from `a` to `d` that `b` and `c` pull."""
+    at = lambda u, k: (1 - u) ** 3 * a[k] + 3 * u * (1 - u) ** 2 * b[k] + 3 * u * u * (1 - u) * c[k] + u ** 3 * d[k]
+    return [(at(i / n, 0), at(i / n, 1)) for i in range(n + 1)]
 
 
 def tank_back(c, _k):
-    """Behind her: the water with light from above, two hoses and the foot."""
+    """Behind her: a round of light on the wall, the cables to the ceiling and
+    the water, brightest in the middle."""
     x0, y0, x1, y1 = WATER
-    w, h = TANK
-    for x, t in ((58, 9), (128, 7)):
-        c.put(c.mask(box(x - t / 2 - 2, 0, x + t / 2 + 2, 20)), PLUM_DEEP)
-        c.put(c.mask(box(x - t / 2, 0, x + t / 2, 20)), GOLD_DARK)
-        c.put(c.mask(box(x - t / 2 + 1, 0, x - t / 2 + 3, 20)), GOLD_LIGHT)
-    glass = c.mask(box(x0, y0, x1, y1))
-    c.put(c.mask(box(x0 - 5, y0, x1 + 5, y1)), PLUM_DEEP)
+    for r, tone in ((136, (72, 46, 82)), (113, (84, 56, 96)), (90, (100, 70, 114))):
+        c.put(c.mask(lambda p: p.ellipse(110, 106, r)), tone)
+    top = TANK_BACK[1]
+    for a, b, wide, tone in ((58, 92, 6, GOLD_DARK), (84, 102, 5, PLUM_LIGHT), (110, 110, 9, GOLD), (138, 119, 5, PLUM_LIGHT), (166, 128, 6, GOLD_DARK)):
+        _cable(c, _bend((a, top), (a, top + 60), (b, -40), (b, 14)), wide, tone)
+    c.put(c.mask(box(98, top + 34, 122, top + 42)), PLUM_DEEP)
+    c.put(c.mask(box(100, top + 36, 120, top + 40)), GOLD_LIGHT)
+    glass = c.mask(box(x0, y0 - 6, x1, y1 + 6))
+    c.put(c.mask(box(x0 - 5, y0 - 6, x1 + 5, y1 + 6)), PLUM_DEEP)
     c.put(glass, WATER_MID)
-    c.put(c.mask(box(x0, y1 - 52, x1, y1)), WATER_DEEP)
-    c.put(c.mask(box(x0, y1 - 84, x1, y1 - 52)), WATER_DEEP, 0.45)
-    # Light falls from the lamps in the lid.
-    for a, b, d, e in ((50, 72, 30, 78), (96, 112, 92, 134)):
-        c.put(glass * c.mask(lambda p: p.poly([(a, y0), (b, y0), (e, y1 - 30), (d, y1 - 30)])), WATER_LIGHT, 0.34)
-    c.put(c.mask(box(x0, y0, x1, y0 + 8)), WATER_LIGHT)
-    # The foot, with a plate and two lamps.
-    c.put(c.mask(lambda p: p.poly([(x0 - 14, 222), (x1 + 14, 222), (x1 + 22, h), (x0 - 22, h)])), PLUM_DEEP)
-    c.put(c.mask(lambda p: p.poly([(x0 - 11, 224), (x1 + 11, 224), (x1 + 17, h - 3), (x0 - 17, h - 3)])), PLUM)
-    c.put(c.mask(box(x0 - 11, 224, x1 + 11, 228)), PLUM_LIGHT)
-    mark(c, w / 2, 236, 7)
-    for x in (52, 132):
-        c.put(c.mask(lambda p: p.ellipse(x, 236, 4)), PLUM_DEEP)
-        c.put(c.mask(lambda p: p.ellipse(x, 236, 2.8)), WATER_LIGHT)
+    c.put(glass * c.mask(lambda p: p.ellipse(110, 110, 47, 74)), mix(WATER_MID, WATER_LIGHT, 0.34))
+    c.put(glass * c.mask(lambda p: p.ellipse(110, 104, 31, 54)), mix(WATER_MID, WATER_LIGHT, 0.62))
+    for a, b, d, e in ((74, 88, 60, 92), (130, 144, 126, 160)):
+        c.put(glass * c.mask(lambda p: p.poly([(a, y0), (b, y0), (e, y1 - 18), (d, y1 - 18)])), WATER_LIGHT, 0.28)
+    c.put(glass * c.mask(lambda p: p.poly([*_arc(x0, x1, y1 - 26, 7), (x1, y1 + 8), (x0, y1 + 8)])), WATER_DEEP, 0.55)
+    c.put(glass * c.mask(lambda p: p.poly([*_arc(x0, x1, y1 - 11, 7), (x1, y1 + 8), (x0, y1 + 8)])), WATER_DEEP)
+    for x in (x0, x1 - 9):
+        c.put(c.mask(box(x, y0, x + 9, y1)), WATER_DEEP, 0.35)
+
+
+def tank_wires(c, _k, t):
+    """The cables from the lid into her hair, and two from the foot to her
+    back. They sway a little, and lights run along them to her."""
+    turn = 2 * math.pi * t
+    hx, hy = CROWN
+    x0, _y0, x1, y1 = WATER
+    ways = [(_bend((a, 40), (a + 1.5 * math.sin(turn + j), 58), (hx + (b - hx) * 2.3 + 2.4 * math.sin(turn + j * 1.3), hy - 26), (b, hy)), w, tone)
+            for j, (a, b, w, tone) in enumerate(((62, 101, 3.0, (150, 92, 190)), (80, 104, 2.4, GOLD), (97, 108, 3.4, (112, 70, 160)), (123, 112, 3.4, (112, 70, 160)), (140, 116, 2.4, GOLD), (158, 119, 3.0, (150, 92, 190))))]
+    ways += [(_bend((a, y1 + 4), (a + 3 * math.sin(turn + j), y1 - 34), (hx + s * 30, 150), (hx + s * 5, 132)), 2.8, (112, 70, 160)) for j, (a, s) in enumerate(((x0 + 14, -1), (x1 - 14, 1)))]
+    for points, wide, tone in ways:
+        _cable(c, points, wide, tone)
+    for j, (points, wide, _tone) in enumerate(ways):
+        for lag in (0.0, 0.5):
+            u = (t + lag + j * 0.37) % 1.0
+            for back, r, bright in ((0.10, 0.7, CELL), (0.05, 1.0, CELL), (0.0, 1.5, (240, 255, 250))):
+                if u - back >= 0:
+                    x, y = points[min(len(points) - 1, int((u - back) * len(points)))]
+                    c.put(c.mask(lambda p: p.ellipse(x, y, r + 0.7)), (70, 170, 176))
+                    c.put(c.mask(lambda p: p.ellipse(x, y, r)), bright)
 
 
 def tank_front(c, _k, t):
-    """Before her: a tint of the water, bubbles that rise, the shine of the
-    glass and the two gold rings."""
+    """Before her: bubbles, the shine of the glass, the lid and the foot, with
+    lamps that go round."""
     x0, y0, x1, y1 = WATER
-    glass = c.mask(box(x0, y0, x1, y1))
-    c.still("tint", lambda q: q.put(q.mask(box(x0, y0, x1, y1)), WATER_MID, 0.20))
+    glass = c.mask(box(x0, y0, x1, y1 + 4))
     turn = 2 * math.pi * t
-    # Two strings of bubbles from the floor, and a few that come up alone.
-    for j, (x, start) in enumerate(((46, .00), (49, .22), (44, .41), (48, .63), (45, .86), (131, .10), (134, .35), (129, .52), (133, .78), (70, .47), (112, .92), (92, .15), (84, .69))):
+    for j, (x, start) in enumerate(((61, .00), (64, .22), (59, .41), (63, .63), (60, .86), (156, .10), (159, .35), (154, .52), (158, .78), (74, .47), (146, .92), (149, .69))):
         rise = (t + start) % 1.0
-        r = 1.6 + (j % 3) * 0.9
-        bx, by = x + 2.4 * math.sin(turn + j * 1.7), y1 - 4 - (y1 - y0 - 12) * rise
-        c.put(glass * c.mask(lambda p: p.ellipse(bx, by, r + 1.0)), WATER_DEEP)
-        c.put(glass * c.mask(lambda p: p.ellipse(bx, by, r)), (206, 250, 236))
+        r = 1.5 + (j % 3) * 0.8
+        bx, by = x + 2.2 * math.sin(turn + j * 1.7), y1 - (y1 - y0) * rise
+        c.put(glass * c.mask(lambda p: p.ellipse(bx, by, r + 0.9)), WATER_DEEP)
+        c.put(glass * c.mask(lambda p: p.ellipse(bx, by, r)), (214, 252, 240))
         c.put(glass * c.mask(lambda p: p.ellipse(bx + r * 0.25, by + r * 0.25, r * 0.55)), WATER_LIGHT)
 
     def front(q):
-        q.put(q.mask(lambda p: (p.poly([(x0 + 6, y0 + 10), (x0 + 16, y0 + 10), (x0 + 12, y1 - 24), (x0 + 6, y1 - 24)]), p.poly([(x0 + 20, y0 + 10), (x0 + 23, y0 + 10), (x0 + 19, y1 - 60), (x0 + 16, y1 - 60)]),
-                                p.poly([(x1 - 9, y0 + 30), (x1 - 6, y0 + 30), (x1 - 6, y1 - 20), (x1 - 9, y1 - 20)]))), (232, 255, 248), 0.55)
-        _tank_rim(q, 16, 24)
-        _tank_rim(q, 200, 24)
+        q.put(q.mask(lambda p: (p.poly([(x0 + 5, y0 + 12), (x0 + 13, y0 + 13), (x0 + 11, y1 - 26), (x0 + 5, y1 - 24)]), p.poly([(x0 + 16, y0 + 13), (x0 + 19, y0 + 14), (x0 + 17, y1 - 70), (x0 + 15, y1 - 70)]),
+                                p.poly([(x1 - 8, y0 + 26), (x1 - 5, y0 + 26), (x1 - 5, y1 - 16), (x1 - 8, y1 - 16)]))), (236, 255, 250), 0.6)
+        # The lid: a stepped cap with a lit slot.
+        q.put(q.mask(lambda p: p.poly([(80, 6), (140, 6), (150, 20), (166, 24), (170, 40), (50, 40), (54, 24), (70, 20)])), PLUM_DEEP)
+        q.put(q.mask(lambda p: p.poly([(82, 8.5), (138, 8.5), (147, 22), (164, 26), (167, 38), (53, 38), (56, 26), (73, 22)])), PLUM)
+        q.put(q.mask(lambda p: p.poly([(82, 8.5), (100, 8.5), (90, 22), (76, 26), (72, 38), (53, 38), (56, 26), (73, 22)])), PLUM_LIGHT)
+        q.put(q.mask(box(92, 13, 128, 19, )), PLUM_DEEP)
+        q.put(q.mask(box(94, 14.5, 126, 17.5)), CELL)
+        _hoop(q, 42, 178, 31, 13, 5)
+        # The foot: two steps, a grille on each side and the firm's mark.
+        q.put(q.mask(lambda p: p.poly([(46, 190), (174, 190), (182, 230), (38, 230)])), PLUM_DEEP)
+        q.put(q.mask(lambda p: p.poly([(49, 192), (171, 192), (178, 227.5), (42, 227.5)])), PLUM)
+        q.put(q.mask(lambda p: p.poly([(49, 192), (66, 192), (60, 227.5), (42, 227.5)])), PLUM_LIGHT, 0.6)
+        q.put(q.mask(lambda p: [p.rect(x, y, x + 24, y + 2.6) for x in (62, 134) for y in (213, 218, 223)]), PLUM_DEEP)
+        _hoop(q, 42, 178, 179, 14, 6)
+        mark(q, 110, 215, 9)
     c.still("front", front)
+    # Six lamps along the lower ring; the lit one goes round.
+    lit = int(t * 6) % 6
+    for n in range(6):
+        x = 59 + n * 20.4
+        y = 186 + 6 * math.sin(math.pi * (x - 42) / 136)
+        c.put(c.mask(lambda p: p.ellipse(x, y, 3.4)), PLUM_DEEP)
+        c.put(c.mask(lambda p: p.ellipse(x, y, 2.3)), (244, 255, 250) if n == lit else CELL if (n + 1) % 6 == lit or (n - 1) % 6 == lit else (72, 140, 146))
+
+
+def readout(c, _k, t):
+    """A stand with a screen: one large trace, and under it a small one for
+    each of her other bodies. They all beat at the same time."""
+    def beat(u):
+        u %= 1.0
+        return 1.0 if 0.44 < u < 0.48 else -0.45 if 0.48 <= u < 0.52 else 0.22 if 0.60 < u < 0.68 else 0.0
+
+    def still(q):
+        q.put(q.mask(lambda p: (p.rect(37, 70, 47, 116), p.poly([(18, 126), (24, 112), (60, 112), (66, 126)]))), PLUM_DEEP)
+        q.put(q.mask(lambda p: (p.rect(39.5, 72, 44.5, 114), p.poly([(21.5, 124), (26, 114.5), (58, 114.5), (62.5, 124)]))), GOLD)
+        q.put(q.mask(lambda p: p.poly([(21.5, 124), (22.6, 121), (61.4, 121), (62.5, 124)])), GOLD_DARK)
+        q.put(q.mask(box(0, 0, 84, 78)), PLUM_DEEP)
+        q.put(q.mask(box(2.5, 2.5, 81.5, 75.5)), GOLD)
+        q.put(q.mask(box(2.5, 71, 81.5, 75.5)), GOLD_DARK)
+        q.put(q.mask(box(7, 7, 77, 69)), (34, 30, 58))
+        q.put(q.mask(lambda p: [p.rect(9 + 17.2 * i, 40 + 9.6 * j, 24.2 + 17.2 * i, 47.6 + 9.6 * j) for i in range(4) for j in range(3) if i + 4 * j < 11]), (52, 48, 86))
+    c.still("stand", still)
+
+    def trace(x, y, w, h, n, wide):
+        now = int(t * n)
+        points = [(x + w * i / n, y - h * beat(i / n)) for i in range(n + 1)]
+        c.put(c.mask(lambda p: p.line(points, wide)), (58, 128, 140))
+        c.put(c.mask(lambda p: p.line(points[max(0, now - n // 3):now + 2], wide * 1.25)), CELL)
+        c.put(c.mask(lambda p: p.ellipse(*points[min(n, now + 1)], wide * 1.1)), (244, 255, 250))
+    trace(10, 27, 64, 15, 48, 1.7)
+    for n in range(11):
+        trace(10 + 17.2 * (n % 4), 45 + 9.6 * (n // 4), 13.2, 3.6, 24, 0.9)
 
 
 PIECES: Dict[str, Piece] = {
@@ -733,8 +816,10 @@ THINGS = (("reception", 220, 76, reception), ("sofa", 132, 44, sofa), ("plant", 
           ("counter_window", 120, 132, queue_window), ("rope", 80, 42, rope), ("dinner", 190, 58, dinner), ("home_flat", 260, 176, home_flat), ("desk", 170, 72, owner_desk),
           ("microphone", 84, 74, microphone), ("water_cooler", 34, 84, water_cooler), ("bookcase", 32, 112, bookcase), ("print", 80, 74, print_of_mark))
 PIECES.update({f"business_associates_{name}": Piece((0, 0, w, h), draw, px=4, ink=INK) for name, w, h, draw in THINGS})
-PIECES["business_associates_tank_back"] = Piece((0, 0, *TANK), tank_back, px=4, ink=INK)
-PIECES["business_associates_tank_front"] = Piece((0, 0, *TANK), tank_front, px=4, frames=12, frame_ms=190)
+PIECES["business_associates_tank_back"] = Piece(TANK_BACK, tank_back, px=4, ink=INK)
+PIECES["business_associates_tank_wires"] = Piece((50, 40, 170, 184), tank_wires, px=4, frames=12, frame_ms=130)
+PIECES["business_associates_tank_front"] = Piece(TANK_FRONT, tank_front, px=4, frames=12, frame_ms=190)
+PIECES["business_associates_readout"] = Piece((0, 0, 84, 126), readout, px=4, frames=12, frame_ms=130)
 
 TARGETS = targets(PIECES, PAL)
 
