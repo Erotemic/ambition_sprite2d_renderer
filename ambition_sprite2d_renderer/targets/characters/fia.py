@@ -697,6 +697,8 @@ FIA_PIVOTS = {
     "air_neutral": ((0.,45.),(.06,45.),(.13,90.),(.32,90.),(.45,45.),(1.,45.)),
     "air_back": ((0.,45.),(.22,45.),(.33,90.),(.65,90.),(.84,45.),(1.,45.)),
     "throw_back": ((0.,45.),(.28,45.),(.44,90.),(.62,90.),(.84,45.),(1.,45.)),
+    "fia_redirect": ((0.,45.),(.30,45.),(.42,90.),(.54,135.),(.76,135.),(.88,90.),(1.,45.)),
+    "fia_turn_throw": ((0.,45.),(.30,45.),(.42,90.),(.52,135.),(.80,135.),(.90,90.),(1.,45.)),
     "item_swing_back": ((0.,45.),(.28,45.),(.44,90.),(.62,90.),(.84,45.),(1.,45.)),
 }
 # The walking pivot starts/ends at the default visible stance. Keep the
@@ -727,7 +729,7 @@ def fia_demand(rows, library, *, keep_idle=True):
 # Grounded strikes retain the side-view stage's planted target positions;
 # the shoulders and face can still present three-quarter artwork.
 FIA_PLANTED_ROWS = frozenset({"fight_idle", "fight_walk", "jab", "smash_forward",
-    "special", "fia_set_pin", "fia_rising_palm", "attack_down", "fia_collar",
+    "special", "fia_set_pin", "fia_rising_palm", "attack_down", "fia_collar", "fia_redirect", "fia_turn_throw",
     "smash_down", "grab", "pummel", "throw_forward", "throw_up", "throw_down"})
 FIA_TRAVEL_ROWS = frozenset({"walk", "walk_away", "walk_toward", "walk_stop",
     "run", "run_stop", "dash", "dash_startup", "skid", "fight_idle", "fight_walk"})
