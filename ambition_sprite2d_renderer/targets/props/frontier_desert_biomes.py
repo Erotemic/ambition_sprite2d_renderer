@@ -7,10 +7,9 @@ from functools import partial
 from math import cos, pi, sin
 from random import Random
 
-from ...authoring.common_draw import Canvas
-from ._flat_scenery_art import flat_art
+from ...authoring import western_toon as west
+from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
-from ._scenery_surface_art import clipped, contour_mask
 
 INK = '#47352f'
 WOOD = '#79543b'
@@ -24,48 +23,13 @@ def rect(c, x0, y0, x1, y1, color, edge=None, width=1):
     c.poly([(x0,y0),(x1,y0),(x1,y1),(x0,y1)],color,edge,width)
 
 
-def rock_face(c, profile, seed, palette):
-    """Clipped bedding and erosion ink inside an irregular front elevation."""
-    w,h=c.size; rng=Random(seed); bottom=h-14
-    shape=profile+[(profile[-1][0],bottom),(profile[0][0],bottom)]
-    c.poly(shape,palette[2],None)
-    d=Canvas(c.size,super_scale=c.s)
-    y=12; j=0
-    while y<bottom:
-        thick=rng.uniform(13,54); phase=rng.uniform(0,6)
-        p=[(8+i*(w-16)/80,y+3.3*sin(i*.17+phase)+1.4*sin(i*.59+phase)) for i in range(81)]
-        q=[(x,yy+thick+2*sin(i*.31+phase)) for i,(x,yy) in enumerate(p)]
-        d.poly(p+q[::-1],palette[j%len(palette)],None)
-        d.line(p,palette[0],.8)
-        for _ in range(max(3,int(w/125))):
-            x=rng.uniform(15,w-40); yy=y+rng.uniform(4,thick); span=rng.uniform(8,55)
-            d.line([(x+span*i/6,yy+sin(i*.84+phase)*.8) for i in range(7)],rng.choice(palette),.9)
-        y+=thick; j+=1
-    # Fissure networks and broad rain-cut channels: no side faces.
-    for j in range(max(3,w//145)):
-        x=rng.uniform(25,w-25); y=rng.uniform(55,h*.62)
-        path=[]; drift=rng.uniform(-35,35)
-        for k in range(18):
-            t=k/17; path.append((x+drift*t+7*sin(t*8+j)+2*sin(t*23),y+(bottom-y)*t))
-        width=rng.uniform(10,33)
-        a=[(x-width*(.2+.8*i/17),y) for i,(x,y) in enumerate(path)]
-        b=[(x+width*.26*(.4+.6*i/17),y) for i,(x,y) in enumerate(path)]
-        d.poly(a+b[::-1],(74,40,35,44),None)
-        d.line(path,(92,54,42,100),1.7)
-        for k in (4,9,13):
-            x,y=path[k]; dx=rng.choice((-1,1))*rng.uniform(10,30)
-            d.line([(x,y),(x+dx*.45,y+7),(x+dx*.7,y+22),(x+dx,y+30)],(95,57,42,120),1.25)
-    # Tiny pits and bedding flakes, not uniform repeated tile borders.
-    for _ in range(w*h//380):
-        x=rng.uniform(15,w-15); y=rng.uniform(15,bottom-3)
-        length=rng.uniform(1.2,6.5)
-        d.line([(x,y),(x+length,y+rng.uniform(-.6,.7))],rng.choice(palette),rng.uniform(.6,1.25))
-    clipped(c,d,contour_mask(c,shape))
-    c.line(profile,palette[-1],1.4)
+SANDSTONE,PALE=west.SANDSTONE,west.PALE
 
 
-SANDSTONE=('#87513f','#b77150','#c68a5b','#daa16d','#ad644b','#e5ba85','#bb8059')
-PALE=('#97745c','#c1a07a','#d2ad81','#e2c499','#b38e69','#ecd1a5','#c9a579')
+def rock_face(c, profile, seed, beds):
+    """A cliff under `profile`, down to 14 units above the edge of the art."""
+    west.paint(c, lambda p: west.rock(p,profile,c.size[1]-14,seed,beds,5.0))
+
 
 # Plateau summit y=90, with explicit flat walk segment from x=36 to x=780.
 # The steep edge has secondary ledges cut by erosion, not a series of steps.
@@ -80,218 +44,123 @@ def plateau(c, reverse=False, pale=False):
     w,h=c.size
     profile=PLATEAU_PROFILE
     if reverse: profile=[(w-x,y) for x,y in reversed(profile)]
-    rock_face(c,profile,142 if not pale else 306,PALE if pale else SANDSTONE)
-    # Resistant caprock lip, at the same elevation as the settlement.
-    x0,x1=(w-780,w-36) if reverse else (36,780)
-    c.line([(x0,90),(x1,90)],'#f0c99b',2)
-    rng=Random(255)
-    for _ in range(34):
-        x=rng.uniform(x0+3,x1-4); y=94+rng.uniform(0,4)
-        c.line([(x,y),(x-2,y+5),(x+3,y+9)],'#8e5e44',.9)
+    west.paint(c, lambda p: west.rock(p,profile,h-14,142 if not pale else 306,west.PALE if pale else west.SANDSTONE,6.0))
+
+
+LOW_GROUND={
+    'hardpan': ([(12,35),(140,35),(230,33),(355,35),(560,35),(675,32),(824,35),(988,35)],west.PALE),
+    'wash': ([(12,25),(167,25),(226,45),(260,77),(307,89),(430,89),(484,76),(527,45),(590,31),(720,31)],west.EARTH),
+    'oasis': ([(12,30),(190,30),(245,38),(290,67),(332,100),(690,100),(730,72),(762,43),(820,30)],west.EARTH),
+    'dune': ([(12,83),(92,64),(184,49),(260,37),(332,42),(450,28),(580,46),(695,66)],west.PALE),
+}
 
 
 def low_ground(c, kind):
-    w,h=c.size; rng=Random(772+len(kind));
-    if kind=='hardpan':
-        top=[(12,35),(140,35),(230,33),(355,35),(560,35),(675,32),(824,35),(988,35),(w-12,35)]
-        pal=('#9a795c','#b89168','#c9aa7c','#d5b789','#a78a68','#dec497','#bfa078')
-    elif kind=='wash':
-        top=[(12,25),(167,25),(226,45),(260,77),(307,89),(430,89),
-             (484,76),(527,45),(590,31),(720,31),(w-12,31)]
-        pal=('#8c644a','#bc956d','#c6a279','#d5b68a','#ac845e','#e2c399','#b98c65')
-    elif kind=='oasis':
-        top=[(12,30),(190,30),(245,38),(290,67),(332,100),(690,100),
-             (730,72),(762,43),(820,30),(w-12,30)]
-        pal=('#8e7457','#b09a70','#c1ac82','#d0bc8e','#9d9065','#e0cda0','#b0a07b')
-    else:
-        top=[(12,83),(92,64),(184,49),(260,37),(332,42),(450,28),(580,46),(695,66),(w-12,82)]
-        pal=('#76533f','#966c4c','#b3875d','#c09665','#926748','#d0ab77','#ac7f56')
-    rock_face(c,top,551+len(kind),pal)
-    # Frontal dried mud crust / small embedded stones at the walk line.
-    for (a,y),(b,v) in zip(top,top[1:]):
-        for k in range(max(1,int((b-a)//20))):
-            t=rng.random(); x=a+(b-a)*t; yy=y+(v-y)*t
-            r=rng.uniform(2,7)
-            c.poly([(x-r,yy+6),(x,yy+2),(x+r,yy+5),(x+r*.8,yy+9),(x-r*.5,yy+9)],rng.choice(pal),None)
-    if kind=='hardpan':
-        for x in range(35,w-25,29):
-            y=35+rng.uniform(5,13)
-            c.line([(x-8,y),(x,y+3),(x+4,y+10),(x+14,y+13)],'#8f775c',.8)
-    if kind=='oasis':
-        c.line([(290,67),(332,100),(690,100),(730,72)],'#6f7654',4)
-        c.line([(292,70),(332,103),(690,103),(728,75)],'#8a8661',2)
+    w,h=c.size; top,beds=LOW_GROUND[kind]
+    end=82 if kind=='dune' else {'hardpan':35,'wash':31,'oasis':30}[kind]
+    west.paint(c, lambda p: west.ground(p,top+[(w-12,end)],h-14,551+len(kind),beds))
 
 
 def boulder(c, kind):
-    w,h=c.size; rng=Random(371+kind)
-    shapes=(
-        [(12,h-14),(21,h*.60),(50,h*.30),(91,h*.18),(134,h*.24),(159,h*.44),(175,h*.72),(w-13,h-14)],
-        [(12,h-14),(29,h*.70),(70,h*.63),(86,h*.24),(116,h*.20),(144,h*.35),(161,h*.70),(w-13,h-14)],
-        [(12,h-14),(32,h*.44),(82,h*.48),(110,h*.32),(144,h*.40),(177,h*.78),(w-13,h-14)],
-    )
-    rock_face(c,shapes[kind],98+kind, SANDSTONE if kind!=1 else PALE)
-    for _ in range(19):
-        x=rng.uniform(17,w-18); y=h-17; r=rng.uniform(1.4,4)
-        c.poly([(x-r,y),(x,y-r),(x+r,y),(x+r*.4,y+2)],'#b48c61',None)
+    w,h=c.size; y=h-14
+    spots=(((70,y,56,h*.66),(150,y,46,h*.42)),((60,y,46,h*.36),(128,y,62,h*.70)),((58,y,44,h*.46),(118,y,50,h*.56),(172,y,24,h*.28)))[kind]
+    tone=(west.CORAL,west.SAND,west.ROSE)[kind]
+    west.paint(c, lambda p: west.boulders(p,spots,tone))
 
 
 def shrub(c, kind):
-    w,h=c.size; rng=Random(271+kind); base=h-12
-    center=w*.5
-    colors=('#566b58','#74866a','#a4ac7c','#394f45')
-    if kind==0:  # cholla, branches with pale needles
-        stems=[[(center,base),(center-6,base-32),(center+3,base-72),(center-2,base-104)],
-               [(center-5,base-34),(center-30,base-56),(center-40,base-82)],
-               [(center+1,base-62),(center+25,base-74),(center+37,base-105)],
-               [(center-3,base-18),(center+24,base-32),(center+30,base-51)]]
-        for path in stems:
-            c.line(path,'#5b6550',11);c.line([(x-1,y) for x,y in path],'#a1aa76',5)
-            for (a,b),(x,y) in zip(path,path[1:]):
-                for k in range(1,5):
-                    t=k/5; px=a+(x-a)*t;py=b+(y-b)*t
-                    for dx in (-1,1): c.line([(px,py),(px+dx*7,py-3)],'#dbcc99',.7)
-    elif kind==1:  # prickly pear, overlapping paddle silhouettes
-        pads=[(center-19,base-17,16,25,-28),(center+6,base-30,18,32,10),
-              (center+30,base-27,15,24,35),(center-34,base-49,14,24,-28),
-              (center+11,base-70,17,27,12),(center+39,base-56,13,22,30),
-              (center-3,base-8,19,10,0)]
-        for x,y,rx,ry,a in pads:
-            c.oval((x,y),rx,ry,rng.choice(colors[:3]),colors[3],1.5,angle=a)
-            c.line([(x-rx*.35,y+ry*.3),(x-rx*.25,y-ry*.45)],'#a4b589',1.1)
-            for _ in range(16):
-                px=x+rng.uniform(-rx*.6,rx*.6);py=y+rng.uniform(-ry*.65,ry*.65)
-                c.disk((px,py),.9,'#d4cb9d',None)
-        for x,y in ((center+10,base-95),(center-38,base-69)):
-            c.oval((x,y),5,7,'#b76352','#6c5849',.8)
-    elif kind==2: # ocotillo, thin red-tipped stems
-        for i in range(13):
-            dx=rng.uniform(-w*.38,w*.38); length=rng.uniform(h*.45,h*.85)
-            p=[(center+rng.uniform(-4,4),base),(center+dx*.5,base-length*.48),(center+dx,base-length)]
-            c.line(p,'#68563e',1.8)
-            for k in range(1,12):
-                t=k/13;x=center+dx*t;y=base-length*t
-                c.line([(x,y),(x+(-1)**k*3.6,y-3.4)],'#83916b',1.1)
-            x,y=p[-1];c.oval((x,y-3),2.6,5.3,'#c66d50',None)
-    elif kind==3: # low desert bush, woody branches under leaf clusters
-        for i in range(22):
-            x=center+rng.uniform(-w*.37,w*.37);y=base-rng.uniform(h*.18,h*.69)
-            c.line([(center,base),(center+(x-center)*.5,y+12),(x,y)],'#63533d',rng.uniform(1,2.2))
-            for k in range(7):
-                px=x+rng.uniform(-8,8);py=y+rng.uniform(-7,6)
-                c.oval((px,py),rng.uniform(2,5.7),rng.uniform(1.6,3.3),rng.choice(colors),None,angle=rng.uniform(-40,40))
-    elif kind==4: # dry grass, heterogeneous stalks
-        for i in range(33):
-            x=center+rng.uniform(-w*.40,w*.40);y=base-rng.uniform(h*.18,h*.76)
-            start=(center+rng.uniform(-9,9),base)
-            c.line([start,((x+start[0])*.5,y+14),(x,y)],rng.choice(('#b99b65','#d1b27b','#846f4b','#e0c18b')),rng.uniform(.8,1.8))
-            if i%3==0:c.oval((x,y),1.8,4.4,'#b99259',None,angle=25)
-    elif kind==5: # tangled dead brush, roots and broken branches
-        for i in range(17):
-            x=center+rng.uniform(-w*.38,w*.38);y=base-rng.uniform(h*.16,h*.74)
-            mid=(center+(x-center)*.58,(base+y)*.5)
-            c.line([(center+rng.uniform(-8,8),base),mid,(x,y)],rng.choice(('#7b6349','#9d805d','#be9c6c')),rng.uniform(1,2.7))
-            c.line([mid,(x+rng.uniform(-9,9),y+7)],'#b59a75',.9)
-    else: # barrel cactus
-        x=center;y=base-28
-        c.oval((x,y),w*.27,31,'#70845f','#405746',1.5)
-        for i in range(-3,4):
-            xx=x+i*w*.065
-            c.line([(x+i*2,y-30),(xx,y-15),(xx,y+14),(x+i*2,y+30)],'#415d4b',1.7)
-            for k in range(5):
-                yy=y-16+k*9;c.line([(xx-3,yy-2),(xx+3,yy+2)],'#c3c79a',.8)
-        for i in range(5):c.oval((x-9+i*4,y-31),3.2,4.2,'#d5ae56',None)
+    w,h=c.size; base=h-12; x=w*.5
+    def draw(p):
+        if kind==0:  # cholla: short fat branches
+            west.cactus(p,x,base,h*.78,9,271,((-1,.30,.34),(1,.46,.30),(1,.16,.22)),3.6)
+        elif kind==1:  # prickly pear: round pads
+            for k,(dx,dy,rx,ry,a) in enumerate(((0,18,19,24,0),(-24,42,17,23,-24),(22,44,18,24,22),(-2,66,17,22,4),(34,74,13,17,26))):
+                turn=f' transform="rotate({a} {x+dx} {base-dy})"'
+                p.out.append(f'<g{turn}>')
+                p.shape(west.oval(x+dx,base-dy,rx,ry),west.blend(west.LEAF,west.WARM,.08*k),3.6,(6,0),2)
+                for u,v in ((-.35,-.3),(.2,.1),(-.2,.45),(.3,-.45)):
+                    p.line(f"M {x+dx+rx*u},{base-dy+ry*v} l 3,-3",1.6,west.WARM)
+                p.out.append('</g>')
+            for dx,dy in ((-34,64),(-2,90),(42,92)):
+                p.shape(west.oval(x+dx,base-dy,6,7),west.FLOWER,2.6,0,0)
+        elif kind==2:  # ocotillo: a few long whips with red ends
+            west.blades(p,x,base,w*.72,h*.80,273,west.LEAF_DARK,7,3.0,west.FLOWER)
+        elif kind==3:  # brittlebush, in flower
+            west.bush(p,x,base,w*.78,h*.74,274,west.LEAF,3.4,west.GOLD)
+        elif kind==4:  # dry grass
+            west.blades(p,x,base,w*.78,h*.76,275,west.GOLD,9,2.6)
+        elif kind==5:  # dead brush
+            for a,b,f in ((-.34,.62,.5),(-.14,.80,.55),(.12,.72,.5),(.36,.55,.6)):
+                d=west.path([(x,base-4),(x+a*w*.4,base-4-b*h*.8*f),(x+a*w,base-4-b*h*.8)])
+                twig=f" M {x+a*w*.5},{base-b*h*.5} l {(-1 if a>0 else 1)*7},{-h*.13}"
+                p.line(d+twig,8.4,west.INK); p.line(d+twig,3.6,west.blend(west.WOOD,west.SAND,.45))
+        else:  # barrel cactus
+            r=w*.25
+            def ribs():
+                for t in (-.6,-.2,.2,.6):
+                    p.line(f"M {x+t*8},{base-62} Q {x+t*r*1.5},{base-30} {x+t*8},{base}",2.4,west.LEAF_DARK)
+            p.shape(west.oval(x,base-31,r,31),west.LEAF,4.2,(9,0),3,ribs)
+            for dx in (-10,0,10): p.shape(west.oval(x+dx,base-62,5,6),west.GOLD,2.4,0,0)
+    west.paint(c, draw)
 
 
 def saguaro(c):
-    """Tall segmented cactus with asymmetric arms and rib highlights."""
-    w,h=c.size;x=w*.52;base=h-21
-    branches=[([(x,base),(x-2,base-104),(x+2,28)],27),
-              ([(x-5,base-75),(x-30,base-90),(x-32,base-144)],18),
-              ([(x+5,base-112),(x+28,base-129),(x+29,base-168)],16)]
-    for pts,width in branches:
-        c.line(pts,'#405548',width+3);c.line(pts,'#758967',width)
-        c.line([(a-width*.18,b) for a,b in pts],'#a0ac79',max(2,width*.19))
-        c.line([(a+width*.24,b) for a,b in pts],'#526c54',max(2,width*.14))
-        for a,b in zip(pts,pts[1:]):
-            for j in range(1,8):
-                t=j/8;px=a[0]+t*(b[0]-a[0]);py=a[1]+t*(b[1]-a[1]);c.line([(px+width*.25,py),(px+width*.46,py-2)],'#c6c49a',.8)
-    for i in range(4):c.disk((x-7+i*4,28+rng_offset(i)),3,'#c9b26b',None)
-
-
-def rng_offset(i):
-    return (0,2,-1,1)[i%4]
+    w,h=c.size
+    west.paint(c, lambda p: west.cactus(p,w*.5,h-16,h*.88,15,5))
 
 
 def tumbleweed(c):
-    w,h=c.size;cx=w*.5;cy=h*.48;rng=Random(335)
-    for i in range(40):
-        a=rng.uniform(0,2*pi);b=a+rng.uniform(.75,2.3)
-        rx=rng.uniform(22,37);ry=rng.uniform(18,27)
-        p=[(cx+rx*cos(a),cy+ry*sin(a)),(cx+rng.uniform(-15,15),cy+rng.uniform(-10,10)),(cx+rx*cos(b),cy+ry*sin(b))]
-        c.line(p,rng.choice(('#846c4d','#b79864','#d0b380','#a08859')),rng.uniform(.8,1.8))
-    c.line([(cx-15,cy+24),(cx,cy+30),(cx+13,cy+24)],'#846b4e',1.3)
+    w,h=c.size; x,y,r=w*.5,h*.5,h*.38
+    def draw(p):
+        straw=west.blend(west.WOOD,west.SAND,.6)
+        p.shape(west.oval(x,y,r*1.12,r),west.blend(west.WOOD,west.SAND,.35),4.0,(8,0),0)
+        for k in range(3):
+            p.line(west.spiral(x+(k-1)*r*.3,y+(k%2)*6,r*(.78-.12*k),1.7,1 if k%2 else -1,k*2.0),2.8,straw if k%2 else west.INK)
+    west.paint(c, draw)
 
 
 def palm(c, kind):
-    w,h=c.size;rng=Random(655+kind);base=h-14
-    x=w*.5; top=52 if kind==0 else 64; lean=(-21 if kind==0 else 24)
-    trunk=[(x,base),(x+lean*.26,base*.72),(x+lean*.72,base*.4),(x+lean,top+14)]
-    c.line(trunk,'#705b43',16);c.line([(a-3,b) for a,b in trunk],'#b09767',6)
-    for y in range(top+23,base-6,12):
-        t=(base-y)/(base-top-14);xx=x+lean*t
-        c.line([(xx-7,y+3),(xx+6,y-2)],'#66563e',1.6)
-    cx=x+lean;cy=top+10
-    # Broad curved fronds with irregular paired leaflets. Keep the silhouette
-    # leafy rather than reducing the crown to two thin fans.
-    for i in range(15):
-        side=-1 if i%2 else 1;length=rng.uniform(w*.22,w*.32)
-        rise=rng.uniform(-35,28);droop=rng.uniform(12,45)
-        pts=[]
-        for j in range(19):
-            t=j/18;pts.append((cx+side*length*t,cy+rise*t-24*sin(pi*t)+droop*t*t))
-        c.line(pts,'#4c694c',3)
-        for j in range(2,17):
-            t=j/18;px,py=pts[j];spread=sin(pi*t)**.58*rng.uniform(11,21)
-            for sign in (-1,1):
-                end=(px+side*(7+spread*.45),py+sign*spread)
-                c.poly([(px-side*3,py),(px+side*3,py+sign*3),end,(px+side*6,py+sign*spread*.35)],rng.choice(('#486647','#657f50','#82995c','#9baa70','#3d6048')),None)
-        c.line(pts,'#80935f',1.05)
-    for dx in (-9,0,9):c.disk((cx+dx,cy+13),5,'#8d7043',None)
+    w,h=c.size; base=h-14; x=w*.5; lean=(-21 if kind==0 else 24); top=(74 if kind==0 else 80)
+    def draw(p):
+        trunk=west.path([(x,base-13),(x+lean*.24,base-(base-top)*.35),(x+lean*.7,base-(base-top)*.72),(x+lean,top)])
+        p.line(trunk,25,west.INK); p.line(trunk,17,west.WOOD)
+        for k in range(1,9):
+            t=k/9; u=x+lean*t; v=base-(base-top)*t
+            p.line(f"M {u-8},{v+3} q 8,5 16,-2",2.4,west.INK)
+        cx,cy=x+lean,top-4
+        for k,(a,length,drop) in enumerate(((-1.0,.34,58),(1.0,.34,58),(-.86,.33,20),(.86,.33,20),(-.5,.30,-14),(.5,.30,-14))):
+            ex,ey=max(16,min(w-16,cx+a*w*length)),max(14,cy+drop)
+            mx,my=(cx+ex)/2,min(cy,ey)-26
+            frond=f"M {cx},{cy} Q {mx},{my-12} {ex},{ey} Q {mx},{my+20} {cx},{cy+7} Z"
+            p.shape(frond,west.LEAF if k%2 else west.blend(west.LEAF,west.LEAF_DARK,.5),3.8,(0,7),2)
+        for dx in (-9,7): p.shape(west.oval(cx+dx,cy+13,7.5),west.GOLD,3.0,2,1)
+    west.paint(c, draw)
 
 
 def reeds(c):
-    w,h=c.size;rng=Random(923);base=h-12
-    for i in range(27):
-        x=rng.uniform(15,w-15); y=base-rng.uniform(h*.25,h*.77);b=w*.5+(x-w*.5)*.6
-        c.line([(b,base),((x+b)*.5,y+17),(x,y)],rng.choice(('#536d4e','#81965d','#a1b47a')),rng.uniform(1.2,2.8))
-        if i%4==0:c.oval((x,y),2.7,8.2,'#826846',None,angle=rng.uniform(-15,15))
+    w,h=c.size
+    west.paint(c, lambda p: west.blades(p,w*.5,h-12,w*.74,h*.74,923,west.LEAF,11,2.8,west.WOOD))
 
 
 def pool(c):
-    """Water exactly follows the oasis bank notch, with no projected top."""
-    top=64;bottom=100
-    left=245+45*(top-38)/29;right=762-32*(top-43)/29
-    shape=[(left,top),(right,top),(730,72),(690,100),(332,100),(290,67)]
-    c.poly(shape,'#397f85',None);d=Canvas(c.size,super_scale=c.s)
-    rng=Random(81)
-    for j in range(8):
-        y=top+j*(bottom-top)/8
-        pts=[(left+i*(right-left)/64,y+.8*sin(i*.33+j)) for i in range(65)]
-        d.poly(pts+[(x,y+3) for x,y in pts[::-1]],('#4f9c9c','#3b898f','#337680','#64b1ad')[j%4],None)
-    for _ in range(55):
-        x=rng.uniform(left+6,right-16);y=rng.uniform(top+2,bottom-2);l=rng.uniform(5,36)
-        d.line([(x,y),(min(right-2,x+l),y+.25*sin(x))],rng.choice(('#76b7ad','#3e8a8a','#a0cfc3')),rng.uniform(.7,1.4))
-    clipped(c,d,contour_mask(c,shape));c.line([(left+1,top+.8),(right-1,top+.8)],'#b3dfc9',1.5)
+    """The water of the oasis bank's hollow."""
+    shape=[(267,64),(737,64),(730,72),(690,100),(332,100),(290,67)]
+    def draw(p):
+        def glints():
+            for u,v,n in ((330,74,70),(470,82,110),(610,73,60),(400,92,60),(560,93,70)):
+                p.line(f"M {u},{v} h {n}",3.2,west.blend(west.TURQUOISE,west.WARM,.65))
+        p.shape(west.poly(shape),west.TURQUOISE,0,0,0,glints)
+        p.line("M 268,65 H 736",3.6,west.INK)
+    west.paint(c, draw)
 
 
 def spring_rock(c):
-    w,h=c.size
-    rock_face(c,[(12,h-14),(28,h*.53),(61,h*.31),(124,h*.27),(166,h*.18),(224,h*.22),
-                 (270,h*.35),(284,h*.62),(w-12,h-14)],700,PALE)
-    # A damp fissure and narrow seep. This is a front-facing water ribbon.
-    c.line([(202,90),(187,120),(192,150),(184,183),(187,h-17)],'#7c8163',13)
-    c.line([(202,90),(187,120),(192,150),(184,183),(187,h-17)],'#5f9e9b',5.5)
-    c.line([(200,91),(185,120),(190,150),(182,183),(185,h-17)],'#bad9bf',1.5)
+    w,h=c.size; y=h-14
+    def draw(p):
+        west.boulders(p,((92,y,78,h*.60),(204,y,92,h*.72)),west.SAND,4.6)
+        run=f"M 196,{y-h*.70} q -14,40 2,78 t -4,{h*.70-78}"
+        p.line(run,17,west.INK); p.line(run,10,west.TURQUOISE); p.line(run,3,west.WARM)
+    west.paint(c, draw)
 
 
 def shack(c, kind):

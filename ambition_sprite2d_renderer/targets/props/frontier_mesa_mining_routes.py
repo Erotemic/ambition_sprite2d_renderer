@@ -4,7 +4,7 @@ from __future__ import annotations
 from math import sin, cos, pi
 
 from ...authoring.common_draw import Canvas
-from ._flat_scenery_art import flat_art
+from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
 
 WOOD = '#6e4c36'
