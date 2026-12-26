@@ -4,6 +4,8 @@ from ._district_props import Piece, targets
 from ._town_kit import box
 
 FLOOR = 448
+#: The room has a one-way platform on the counter.
+COUNTER_TOP = 400
 WOOD = (145, 91, 59)
 WALNUT = (75, 50, 49)
 BRICK = (152, 84, 65)
@@ -47,10 +49,10 @@ def stove(c):
     for x in (586, 627):
         c.put(c.mask(lambda p: p.line([(x, 179), (x, 200)], 2)), COPPER)
         c.put(c.mask(lambda p: p.ellipse(x, 209, 7, 11)), COPPER)
-    c.put(c.mask(box(525, 393, 755, FLOOR)), WOOD)
+    c.put(c.mask(box(525, COUNTER_TOP + 9, 755, FLOOR)), WOOD)
     for x in (539, 723):
-        c.put(c.mask(box(x, 397, x + 16, FLOOR)), WALNUT)
-    cap(c, 520, 760, 384)
+        c.put(c.mask(box(x, COUNTER_TOP + 13, x + 16, FLOOR)), WALNUT)
+    cap(c, 520, 760, COUNTER_TOP)
 
 
 def cap(c, left, right, top):

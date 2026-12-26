@@ -85,7 +85,7 @@ HELMET_VARIANTS = ("sallet", "hard_hat", "kettle_helm", "great_helm", "authority
                    "authority_ops_helmet", "authority_suppression_helmet")
 #: ``helmet`` retains the generic military steel shell.
 HATS = ("none", "cap", "flat_cap", "brimmed", "beanie", "headscarf", "top_hat", "bowler", "helmet", "beret", "garrison_cap", "peaked_cap",
-        "campaign", "authority_command_cap") + HELMET_VARIANTS
+        "campaign", "authority_command_cap", "toque") + HELMET_VARIANTS
 #: ``obi``: the wide sash of a kimono, knotted at the back (``outfit.obi_knot``).
 # The eyewear styles have their own wardrobe feature keys. Only one may be
 # worn in the default outfit; additional pairs can be hidden alternates.

@@ -371,6 +371,27 @@ def _peaked_cap(p, st, h, tone, accent):
     p.line(_bow((e[0] + 1, e[1]), (f[0] - 1, f[1]), sag), IN, accent)
 
 
+@part("hat", "toque", band=(.225, .195))
+def _toque(p, st, h, tone, accent):
+    """A cook's hat: a straight band, and a puff of linen that leans back."""
+    hh, dark, q = h.hh, mix(tone, INK, .30), _on_seat(h, seat(st, h, "toque"))
+    lean = 0 if st.front and st.turn < .1 else -.10
+    def u(x, v):
+        return q(x + lean * -v / .4, v)
+    puff = [u(x, v) for x, v in ((-.96, -.16), (-1.26, -.34), (-1.20, -.55), (-.78, -.64), (-.34, -.71), (.16, -.72),
+                                 (.66, -.66), (1.10, -.56), (1.24, -.35), (.96, -.16))]
+    def folds():
+        for x, top in ((-.62, -.50), (-.12, -.56), (.40, -.52), (.80, -.42)):
+            a, b = u(x * .92, -.17), u(x * 1.12, top)
+            p.line(f"M {a[0]},{a[1]} Q {(a[0] + b[0]) / 2 - hh * .02},{(a[1] + b[1]) / 2} {b[0]},{b[1]}", FINE * 1.2, dark)
+    p.shape(path(puff) + " Z", tone, OUT, (-hh * .12, 0), LIT, folds)
+    a, b, c, d = q(-1, -.17), q(1, -.17), q(1, 0), q(-1, 0)
+    sag = hh * (.05 if st.front else .02)
+    p.shape(_bow(a, b, sag * .8) + f" L {c[0]},{c[1]} Q {(c[0] + d[0]) / 2},{(c[1] + d[1]) / 2 + sag} {d[0]},{d[1]} Z", tone, OUT * .9, 0, 0)
+    e, f = q(-1, -.05), q(1, -.05)
+    p.line(_bow((e[0] + 1, e[1]), (f[0] - 1, f[1]), sag), hh * .055, accent)
+
+
 @part("hat", "beret", band=(.275, .165))
 def _beret(p, st, h, tone, accent):
     """Pulled over to one side, and larger than it needs to be."""

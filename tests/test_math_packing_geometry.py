@@ -50,10 +50,14 @@ def test_ground_anchor_and_closed_opacity(name):
     assert np.array_equal(np.array(draw(name, closed, {})), np.array(draw(name, empty, {})))
 
 
-def test_level_projection():
-    # A horizontal surface stays horizontal at all depths and on both sides.
-    for y in (0., m.SIDE, m.FEET_BOTTOM):
-        for x in (0., m.SIDE):
-            for z in (-m.DEPTH, 0., m.LID_DEPTH):
-                assert m.project(x, y, z)[1] == m.BASE_Y + y
-    assert m.project(0., m.FEET_BOTTOM, 0.)[1] == m.FOOT - .5
+@pytest.mark.parametrize('name', list(m.CASES))
+def test_the_tray_keeps_the_squares_square_and_inside(name):
+    packing, _ = m.CASES[name]
+    place = m.tray_place(packing)
+    x0, y0, x1, y1 = m.TRAY
+    for square in packing.squares:
+        points = np.asarray([place(*q) for q in square.corners()])
+        sides = np.linalg.norm(np.roll(points, -1, axis=0) - points, axis=1)
+        assert np.allclose(sides, sides[0])
+        assert points[:, 0].min() >= x0 - 1e-9 and points[:, 0].max() <= x1 + 1e-9
+        assert points[:, 1].min() >= y0 - 1e-9 and points[:, 1].max() <= y1 + 1e-9
