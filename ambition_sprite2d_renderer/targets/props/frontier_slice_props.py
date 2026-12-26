@@ -39,6 +39,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .frontier_props import (
@@ -259,7 +260,6 @@ def sliding_door(c, x0, x1, top, bottom, colour):
     c.put(c.mask(box(x1 - 19, y - 9, x1 - 8, y + 9)), RAIL_INK)
     c.put(c.mask(lambda p: p.line([(x1 - 14, y - 5), (x1 - 14, y + 5)], 2.5)), RAIL_EDGE)
     rail_bolts(c, [(x, yy) for x in (x0 + 3, x1 - 3) for yy in (top + 7, bottom - 8)], 1.2)
-
 
 
 def cargo_crate(c, x0, y0, x1, y1, colour=PLANK, stencil=True):
@@ -1906,8 +1906,7 @@ def rustler(c, k):
     c.put(c.mask(box(2033, 499, 2107, 511)), (85, 75, 67))
     rail_bolts(c, [(x, 506) for x in (2040, 2058, 2082, 2100)], 1.6)
     deck_edge(c, 2030, 2110, 384, (110, 108, 112))
-    smoke = c.mask(lambda p: [p.ellipse(2070 - i * 70, 360 - i * 10 - (i % 2) * 8, 30 + i * 10, 18 + i * 5) for i in range(10)], blur=6)
-    c.put(smoke * np.clip((c.x - 1320) / 480.0, 0, 1), (90, 86, 86), 0.7)
+    # Its smoke moves: `frontier_rustler_smoke`.
     # The smokebox front: a headlamp like an eye, a bandana of red paint.
     c.put(c.mask(box(2100, 512, 2160, UNDER - 20)), (30, 30, 34))
     c.put(c.mask(lambda p: p.poly([(2060, 530), (2160, 530), (2160, 556), (2110, 548), (2060, 552)])), RUSTLER_RED)
@@ -2145,15 +2144,31 @@ def tipple_shed(c, k):
     c.put(c.mask(box(2130,LOW-208,2160,LOW-205)),WORK_EDGE)
 
 
+def rustler_smoke(pen, t):
+    """Coal smoke from the Rustler's stack, (2070, 384)."""
+    TL.smoke(pen, t, (2070, 386), (-330, -132), (15, 40), count=11, ink=3.2, seed=5, wobble=.05, curve=1.25)
+
+
+def furnace_smoke(pen, t):
+    """Smoke from the smelter's stack, (550, 113)."""
+    TL.smoke(pen, t, (550, 114), (196, -82), (11, 23), count=10, ink=2.2, seed=8, wobble=.06, curve=1.35)
+
+
+def furnace_fire(pen, t):
+    """The flames in the firebox, behind its grate."""
+    TL.fire(pen, t, [(321, 627, 29, 9, .3), (341, 627, 41, 13, 2.1), (361, 627, 32, 12, 4.0), (381, 627, 42, 13, 5.4), (400, 627, 28, 8.5, 1.2)], ink=1.8, sparks=2)
+    for x in range(320, 412, 16):
+        pen.fill(f"M {x},566 h 4 v 74 h -4 Z", WORK_INK)
+        pen.fill(f"M {x},566 h 1.2 v 74 h -1.2 Z", WORK_EDGE)
+    for y in (586, 610):
+        pen.fill(f"M 308,{y} h 104 v 5 h -104 Z", WORK_INK)
+
+
 def furnace_house(c, k):
     """A brick smelter, with a refractory firebox and a serviced stack."""
     g=HIGH; k.ground=g
-    # Individual smoke wisps, varying their density as they disperse.
-    for i,(x,y,rx,ry,alpha) in enumerate([(560,101,25,15,.70),(585,92,30,18,.52),
-            (619,79,34,20,.44),(654,64,43,24,.35),(700,48,48,26,.25),
-            (746,37,52,28,.19),(798,31,46,23,.11)]):
-        m=c.mask(lambda p:p.ellipse(x,y,rx,ry),blur=5+i*.7)
-        c.put(m*np.clip((849-c.x)/45,0,1)*np.clip(c.y/13,0,1),(76,72,70),alpha)
+    # The smoke and the flames move: `frontier_furnace_smoke` and
+    # `frontier_furnace_fire`.
     # Banded brick stack with a cap, cleanout and roof flashing.
     _works_brick(c,520,120,580,305,'works_stack',(116,69,53),course=9)
     c.put(c.mask(box(520,120,525,305)),WORK_INK,.65)
@@ -2199,13 +2214,11 @@ def furnace_house(c, k):
         c.put(stone*c.mask(lambda p:p.line([(291,y),(429,y)],1.8)),(97,72,54))
     c.put(c.mask(lambda p:p.arch(301,523,419,g)),WORK_INK)
     c.paint(hot,c.ramp([(530,(148,65,37)),(565,(248,143,62)),(610,(255,213,123)),(640,(245,101,36))]))
-    # Distinct coal bed and tongues of flame inside the firebox, not a flat gradient.
+    # Distinct coal bed inside the firebox, not a flat gradient.
     rng=c.rand('furnace','coal')
     coal=[(x,628-rng.uniform(0,5),rng.uniform(5,10)) for x in range(310,415,9)]
     c.put(hot*c.mask(lambda p:[p.ellipse(x,y,r,r*.48) for x,y,r in coal]),(105,45,29))
     c.put(hot*c.mask(lambda p:[p.line([(x-2,y-1),(x+2,y-2)],1.5) for x,y,r in coal]),(255,165,57))
-    for x,h in ((322,23),(340,40),(360,31),(378,45),(396,28)):
-        c.put(hot*c.mask(lambda p:p.poly([(x-8,626),(x-5,626-h*.58),(x+1,626-h),(x+2,626-h*.62),(x+8,626-h*.3),(x+7,626)])),(255,222,139),.8)
     c.light(hot,SLAG_GLOW,.35)
     c.put(hot*c.mask(lambda p:([p.rect(x,570,x+4,g) for x in range(320,412,16)],p.rect(308,586,412,591),p.rect(308,610,412,615))),WORK_INK)
     c.put(hot*c.mask(lambda p:[p.rect(x,570,x+1,g) for x in range(320,412,16)]),WORK_EDGE,.65)
@@ -2400,6 +2413,38 @@ def shack_board(x0, x1, top, bottom, roof):
     return draw
 
 
+def row_washing(pen, t):
+    """Five garments on the line of the pump row."""
+    def dense(points):
+        """More points on the long sides, so that the cloth can bend."""
+        out = []
+        for (a, b), (c, d) in zip(points, [*points[1:], points[0]]):
+            n = max(1, int(abs(d - b) / 8))
+            out += [(a + (c - a) * i / n, b + (d - b) * i / n) for i in range(n)]
+        return out
+
+    garments = (
+        ((206, 198, 176), [(-22, 0), (22, 0), (22, 39), (-22, 39)], [[(-17, 4), (-17, 35)], [(17, 4), (17, 35)]]),
+        ((104, 150, 172), [(-21, 8), (-10, 0), (0, 4), (10, 0), (21, 8), (16, 18), (10, 14), (11, 38), (-11, 38), (-10, 14), (-16, 18)], [[(0, 8), (0, 34)]]),
+        ((176, 108, 66), [(-15, 0), (15, 0), (17, 18), (13, 43), (3, 43), (0, 21), (-3, 43), (-13, 43), (-17, 18)], [[(-14, 5), (14, 5)], [(0, 7), (0, 19)]]),
+        ((222, 190, 122), [(-18, 0), (18, 0), (20, 32), (-20, 32)], [[(-17, 26), (17, 26)]]),
+        ((100, 134, 96), [(-21, 8), (-8, 0), (0, 4), (8, 0), (21, 8), (19, 22), (13, 21), (12, 15), (12, 40), (-12, 40), (-12, 15), (-13, 21), (-19, 22)], [[(0, 8), (0, 36)]]),
+    )
+    for n, (colour, outline, seams) in enumerate(garments):
+        x = 1086 + n * 57
+        y = 450 - 13 * abs(x - 1200) / 148
+        at = TL.hanging(t, n * 1.4, x, y, 4.6, 40)
+
+        def marks():
+            for seam in seams:
+                pen.line(TL.path([at(a, b) for a, b in dense(seam)[:-1] + [seam[-1]]]), 1.2, scale(colour, .66))
+
+        pen.shape(TL.poly([at(a, b) for a, b in dense(outline)]), colour, ink=1.7, shade=(5, 2), lit=0, marks=marks)
+        for clip in (-9, 9):
+            px, py = at(clip, 0)
+            pen.shape(f"M {px - 1.6:.2f},{py - 3:.2f} h 3.2 v 8 h -3.2 Z", PLANK_LIGHT, ink=.9, shade=0, lit=0)
+
+
 def row_pump(c, k):
     """Cast-iron hand pump, fitted wash equipment and the three drying walks."""
     g=RIM
@@ -2431,26 +2476,7 @@ def row_pump(c, k):
         c.put(c.mask(lambda p:p.ellipse(x,437,3.5)),WORK_INK)
         rail_bolts(c,[(x,437)],1.3)
     rope_line(c,[(1052,437),(1200,450),(1348,437)])
-    # Distinct garments rather than five copies of one tee shirt.
-    # Local coordinates relative to each pegged cloth's top center.
-    garments=[
-        ((195,188,167),[(-22,0),(22,0),(22,39),(-22,39)],[[(-17,4),(-17,35)],[(17,4),(17,35)], [(-20,34),(20,34)]]),
-        ((110,143,160),[(-21,8),(-10,0),(10,0),(21,8),(16,18),(10,14),(11,38),(-11,38),(-10,14),(-16,18)],[[(-8,1),(0,6),(8,1)],[(0,6),(0,37)],[(5,14),(9,14),(9,21),(5,21)]]),
-        ((155,105,73),[(-15,0),(15,0),(17,18),(13,43),(3,43),(0,21),(-3,43),(-13,43),(-17,18)],[[(-14,5),(14,5)],[(0,7),(0,21)],[(-11,7),(-6,14)],[(11,7),(6,14)]]),
-        ((208,184,134),[(-18,0),(18,0),(20,32),(-20,32)],[[(-17,26),(17,26)], [(-17,29),(17,29)], [(-12,3),(-12,25)]]),
-        ((105,125,99),[(-21,8),(-8,0),(8,0),(21,8),(19,22),(13,21),(12,15),(12,40),(-12,40),(-12,15),(-13,21),(-19,22)],[[(-6,1),(0,6),(6,1)],[(0,6),(0,39)],[(7,13),(11,13),(11,21),(7,21)]]),
-    ]
-    for x,(colour,outline,seams) in zip(range(1080,1337,57),garments,strict=True):
-        y=450-13*abs(x-1200)/148
-        pts=[(x+dx,y+dy+2) for dx,dy in outline]
-        m=c.mask(lambda p:p.poly(pts))
-        c.put(m,scale(colour,.58))
-        c.put(m*c.mask(lambda p:p.poly([(x+dx*.92,y+dy*.94+3) for dx,dy in outline])),colour)
-        c.tone(m*np.sin((c.x-x)*.31)*.5,.19)
-        c.put(c.mask(lambda p:[p.line([(x+dx,y+dy+2) for dx,dy in seam],.9) for seam in seams])*m,scale(colour,.63))
-        for clip_x in (x-9,x+9):
-            c.put(c.mask(box(clip_x-1,y-3,clip_x+2,y+6)),TIMBER)
-            c.put(c.mask(box(clip_x-1,y-3,clip_x,y+5)),PLANK_LIGHT)
+    # The garments on the line move: `frontier_row_washing`.
     # Cast pump body with a flange, plunger and lever pivot. The footing
     # remains on the cinder hump at y=576. Spout ends over the bucket.
     x=1252
@@ -2666,7 +2692,8 @@ PIECES: Dict[str, Piece] = {
     "frontier_box_car_2_outside": Piece((1074, 470, 1656, 720), loading_car_outside(1088, 1568, BOXCAR_BROWN, "box2")),
     "frontier_box_car_3_outside": Piece((1490, 486, 2088, 720), loading_car_outside(1504, 2000, OCHRE_CAR, "box3", roof=496)),
     "frontier_box_car_4": Piece((350, 470, 858, 720), box_car(364, 844, 480, BOXCAR_RED, "box4")),
-    "frontier_rustler": Piece((720, 168, 2400, 720), rustler, px=1.0),
+    "frontier_rustler": Piece((720, 168, 2400, 720), rustler, px=1.0, body=(744, 202, 2400, 720)),
+    "frontier_rustler_smoke": TL.body((1690, 206, 2100, 412), TL.loop(rustler_smoke), px=1.5, frames=16, frame_ms=110),
     # The loose crates (moving platforms' pictures).
     "frontier_loose_crate": Piece((0, 0, 64, 64), loose_crate),
     # frontier_clinker_yard
@@ -2674,7 +2701,9 @@ PIECES: Dict[str, Piece] = {
     "frontier_yard_tracks": Piece((0, 1240, 2400, 1420), yard_tracks, px=1.0),
     "frontier_tipple_shed": Piece((2120, 334, 2404, 1410), tipple_shed, px=1.0),
     # frontier_clinker_works
-    "frontier_furnace_house": Piece((90, 0, 856, 640), furnace_house),
+    "frontier_furnace_house": Piece((90, 0, 856, 640), furnace_house, body=(100, 12, 806, 640)),
+    "frontier_furnace_smoke": TL.body((530, 4, 790, 132), TL.loop(furnace_smoke), px=2, frames=16, frame_ms=120),
+    "frontier_furnace_fire": TL.body((308, 566, 412, 640), TL.loop(furnace_fire, TL.FIRE[0]), px=3, frames=12, frame_ms=80),
     "frontier_slag_pots": Piece((670, 530, 1544, 640), slag_pots),
     "frontier_works_crane": Piece((598, 280, 1730, 640), works_crane),
     # frontier_clinker_row
@@ -2688,6 +2717,7 @@ PIECES: Dict[str, Piece] = {
     "frontier_row_barrel": Piece((294, 612, 318, 642), lambda c,k: barrel(c,306,640,13,24)),
     "frontier_row_crate": Piece((764, 604, 818, 642), lambda c,k: cargo_crate(c,770,610,812,640,PLANK_LIGHT,stencil=False)),
     "frontier_row_pump": Piece((850, 408, 1580, 640), row_pump),
+    "frontier_row_washing": TL.body((1056, 430, 1344, 496), TL.loop(row_washing), px=3, frames=14, frame_ms=110),
     # frontier_clinker_railhead
     "frontier_railhead_notice": Piece((280, 612, 520, 782), railhead_notice),
     "frontier_railhead_signal": Piece((1402, 994, 1464, 1124), railhead_signal),

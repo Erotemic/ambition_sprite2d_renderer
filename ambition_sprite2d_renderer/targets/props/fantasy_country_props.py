@@ -1021,10 +1021,9 @@ def fell_bank(c, _):
 
 
 def watch_tower(c, _):
-    """Build a stone gate tower with a copper roof and a survey pennant."""
+    """Build a stone gate tower with a copper roof and a flagpole. The
+    pennant moves: use `hill_tower_pennant`, its hoist at (70, 8)."""
     rect(c,66,4,70,90,(66,55,46))
-    polygon(c,[(70,8),(125,16),(105,25),(124,37),(70,32)],(145,64,40))
-    line(c,[(78,25),(85,14),(92,26),(78,25)],2,(249,217,134))
     rect(c,15,98,121,320,(56,59,55))
     for row in range(11):
         y=101+20*row

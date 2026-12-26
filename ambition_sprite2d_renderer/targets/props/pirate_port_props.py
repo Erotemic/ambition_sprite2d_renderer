@@ -31,6 +31,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._finish import contour, curve, rod, smooth, solid
 from ._town_kit import box, mix, scale
@@ -167,6 +168,45 @@ def painted_board(c, x0, y0, x1, y1, colour, emblem="anchor"):
 PLAZA_FLOOR, BALCONY = 704, 448
 
 
+def _pennants(pen, t, spots, half, high, colours, ink):
+    """Small three-sided flags that hang from a line."""
+    for i, (x, y) in enumerate(spots):
+        at = TL.hanging(t, i * .9, x, y, high * .34, high)
+        pen.shape(TL.poly([at(-half, 0), at(half, 0), at(half * .5, high * .5), at(0, high), at(-half * .5, high * .5)]), colours[i % len(colours)], ink=ink, shade=(half * .5, 0), lit=0)
+
+
+def harbour_bunting(pen, t):
+    """The port's flags, on the line of the harbour balcony."""
+    spots = sag((1240, BALCONY - 40), (1590, BALCONY - 40), 14)[1:-1:2]
+    _pennants(pen, t, spots, 4.6, 11, [RED_PAINT, (230, 200, 90), NAVY, (240, 236, 220)], .9)
+
+
+def brig_pennants(pen, t):
+    """The pennants under the brig's signal rope."""
+    spots = [(x, RIGGING_ROPE + 2.5) for x in np.arange(1530, 2170, 34)]
+    _pennants(pen, t, spots, 7, 15.5, [RED_PAINT, (234, 200, 80), NAVY, SAIL, SEA_GREEN], 1.2)
+
+
+def brig_flag(pen, t):
+    """The flag at the main truck: black, with a white compass star."""
+    cloth = TL.Cloth(t, MAINMAST + 3, 206, 43, 25, wave=3.6, droop=2)
+
+    def marks(f):
+        star = [(.46 + .21 * math.cos(a) * (1 if i % 2 == 0 else .3), .5 + .36 * math.sin(a) * (1 if i % 2 == 0 else .3)) for i, a in enumerate(np.linspace(0, math.tau, 8, endpoint=False) + .4)]
+        pen.fill(f.area(star), (236, 232, 220))
+
+    cloth.draw(pen, [(0, 0), (1, 0), (.86, .5), (1, 1), (0, 1)], (54, 48, 58), ink=1.4, marks=marks)
+
+
+def laundry(pen, t):
+    """The washing over the street, on the line of the west gallery."""
+    for i, (x, y) in enumerate(sag((40, GALLERY - 70), (270, GALLERY - 70), 10)[2:-2:4]):
+        at = TL.hanging(t, i * 1.7, x - 6, y, 3.4, 16)
+        shirt = [(-3, 1), (4, 0), (8, 0), (15, 1), (15.5, 6), (12, 6), (12, 16), (0, 16), (0, 6), (-3.5, 6)]
+        towel = [(0, 0), (12, 0), (12, 8), (12, 16), (0, 16), (0, 8)]
+        pen.shape(TL.poly([at(a, b) for a, b in (shirt if i % 2 else towel)]), [(226, 226, 214), (176, 62, 52), (92, 124, 168)][i % 3], ink=1, shade=(2.4, .8), lit=0)
+
+
 def harbour_house(c, k):
     """The harbour house over the east of the plaza, its balcony (y 448) the
     harbour balcony, and the stone stair up to it (treads 640, 576, 512)."""
@@ -178,7 +218,7 @@ def harbour_house(c, k):
     k.timber(x0, BALCONY + 6, x1, g, TIMBER, posts=5, braces=False, tag="hh_low")
     k.eave_shade(x0, x1, eave, 6)
     k.hipped(x0, x1, eave, 70, ROOF_SLATE, tiles="slate", overhang=10, tag="hh_roof")
-    k.chimney(x0 + 60, eave - 40, 16, 36, PAL["stone"], smoke=(200, 200, 205), tag="hh_ch")
+    k.chimney(x0 + 60, eave - 40, 16, 36, PAL["stone"], tag="hh_ch")
     for cx in (x0 + 70, x0 + 170, x0 + 270):
         k.window(cx, eave + 40, 26, 40, "rect", shutters=NAVY, lit=0.15, tag=("hhw", cx))
         k.window(cx, eave + 128, 26, 40, "rect", shutters=NAVY, tag=("hhw2", cx))
@@ -236,12 +276,8 @@ def harbour_house(c, k):
     c.put(c.mask(lambda p: [p.rect(x - 0.7, top - 30, x + 0.7, top) for x, top in posts]), iron, 0.9)
     c.put(c.mask(lambda p: p.line([(1008, 610), (1088, 546), (1168, 482), (1220, 470), (1232, BALCONY - 13)], 1.4)), iron, 0.9)
     c.put(c.mask(lambda p: p.ellipse(1008, 609, 2.0, 2.0)), iron)
-    # Flags on the balcony rail: the port's bunting.
-    pts = sag((1240, BALCONY - 40), (1590, BALCONY - 40), 14)
-    rope_line(c, pts, 0.6, (60, 50, 40))
-    cols = [RED_PAINT, (230, 200, 90), NAVY, (240, 236, 220)]
-    for i, (x, y) in enumerate(pts[1:-1:2]):
-        c.put(c.mask(lambda p: p.poly([(x - 4, y), (x + 4, y), (x, y + 9)])), cols[i % 4])
+    # The line on the balcony rail; its flags move: `port_harbour_bunting`.
+    rope_line(c, sag((1240, BALCONY - 40), (1590, BALCONY - 40), 14), 0.6, (60, 50, 40))
 
 
 def freight_booth(c, k):
@@ -321,11 +357,10 @@ def waterfront_west(c, k):
     town_house(c, k, 16, 290, PLASTER_OCHRE, ROOF_RED, 250, 70, "wf_a", shutters=SEA_GREEN)
     town_house(c, k, 290, 560, PLASTER, ROOF_OCHRE, 290, 60, "wf_b", shutters=NAVY)
     gallery_run(c, k, 16, 560)
-    # Laundry across the street side of the gallery.
+    # A line across the street side of the gallery. What hangs on it moves:
+    # `port_waterfront_laundry`.
     pts = sag((40, GALLERY - 70), (270, GALLERY - 70), 10)
     rope_line(c, pts, 0.6, (90, 80, 70))
-    for i, (x, y) in enumerate(pts[2:-2:4]):
-        c.put(c.mask(box(x - 5, y, x + 5, y + 14)), [(220, 220, 210), (170, 60, 50), (90, 120, 160)][i % 3])
 
 
 def waterfront_middle(c, k):
@@ -680,12 +715,10 @@ def brig(c, k):
     are drawn at their walk lines, the crow's nest's floor is y 304, and the
     signal rope runs from the main upper yard to the warehouse roof (y 416).
     Furled sails hang under the yards, clear of the walk lines."""
-    # The signal rope, behind the rigging, with pennants under it.
+    # The signal rope, behind the rigging.
     c.put(c.mask(lambda p: p.line([(1500, RIGGING_ROPE + 1.5), (2180, RIGGING_ROPE + 1.5)], 3.0)), ROPE)
     c.put(c.mask(lambda p: p.line([(1500, RIGGING_ROPE), (2180, RIGGING_ROPE)], 1.0)), mix(ROPE, (255, 240, 200), 0.5))
-    cols = [RED_PAINT, (234, 200, 80), NAVY, SAIL, SEA_GREEN]
-    for i, x in enumerate(np.arange(1530, 2170, 34)):
-        c.put(c.mask(lambda p: p.poly([(x - 7, RIGGING_ROPE + 3), (x + 7, RIGGING_ROPE + 3), (x, RIGGING_ROPE + 18)])), cols[i % 5])
+    # Its pennants move: `port_brig_pennants`.
     # Masts.
     for mx, top in ((FOREMAST, 380), (MAINMAST, 236)):
         c.put(c.mask(box(mx - 6, top, mx + 6, SHIP_DECK)), (112, 80, 52))
@@ -723,11 +756,8 @@ def brig(c, k):
     c.put(c.mask(lambda p: [p.rect(2214, y, 2298, y + 1.4) for y in (312, 322)]), PLANK_DARK)
     deck_edge(c, 2216, 2296, 304, PLANK_LIGHT)
     c.put(c.mask(lambda p: (p.rect(2216, 284, 2219, 304), p.rect(2293, 284, 2296, 304), p.rect(2216, 284, 2296, 286))), TIMBER)
-    # The flag at the main truck: a black flag with a white compass star.
-    flag = c.mask(lambda p: p.poly([(MAINMAST + 4, 206), (MAINMAST + 46, 210), (MAINMAST + 40, 222), (MAINMAST + 46, 234), (MAINMAST + 4, 230)]))
+    # The pole of the flag at the main truck. The flag moves: `port_brig_flag`.
     c.put(c.mask(box(MAINMAST - 2, 200, MAINMAST + 2, 236)), TIMBER)
-    c.put(flag, (24, 22, 24))
-    c.put(c.mask(lambda p: [p.line([(MAINMAST + 24, 220), (MAINMAST + 24 + 8 * math.cos(a), 220 + 8 * math.sin(a))], 1.6) for a in np.linspace(0, math.tau, 5)[:-1] + 0.4]), (236, 232, 220))
     # The hull: a gun deck of wales and ports, a stern castle, the bow.
     hull = c.mask(lambda p: p.poly([(HULL_X0 - 20, SHIP_DECK - 30), (HULL_X0 + 70, SHIP_DECK - 30), (HULL_X0 + 80, SHIP_DECK),
                                      (HULL_X1 - 30, SHIP_DECK), (HULL_X1 + 40, SHIP_DECK - 26), (HULL_X1 + 30, 700),
@@ -909,6 +939,10 @@ PIECES: Dict[str, Piece] = {
     "port_plaza_cargo_sling": Piece((0, 0, 112, 44), plaza_cargo_sling),
     "port_lamp_post": Piece((0, 600, 32, 704), lamp_post),
     # pirate_port_waterfront
+    "port_harbour_bunting": TL.body((1238, BALCONY - 42, 1592, BALCONY - 10), TL.loop(harbour_bunting), px=3, frames=12, frame_ms=100),
+    "port_waterfront_laundry": TL.body((44, GALLERY - 70, 266, GALLERY - 38), TL.loop(laundry), px=3, frames=14, frame_ms=110),
+    "port_brig_pennants": TL.body((1518, RIGGING_ROPE, 2162, RIGGING_ROPE + 22), TL.loop(brig_pennants), px=3, frames=12, frame_ms=100),
+    "port_brig_flag": TL.body((MAINMAST + 1, 198, MAINMAST + 53, 240), TL.loop(brig_flag, (20, 16, 24)), px=4, frames=14, frame_ms=85),
     "port_waterfront_west": Piece((0, 160, 580, 768), waterfront_west),
     "port_waterfront_middle": Piece((540, 140, 1120, 768), waterfront_middle),
     "port_tavern_front": Piece((1080, 160, 1620, 768), tavern_front),

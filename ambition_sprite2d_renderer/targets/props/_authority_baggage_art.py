@@ -184,7 +184,7 @@ def scabbard(p):
     tag(p, 55, 20, 57, 23.4, -5, .95)
 
 
-def cloud(p):
+def bedroll(p):
     """A bedroll: a quilt rolled up, two straps and a tag. (The target keeps its old name.)"""
     quilt, stripe = (112, 160, 134), (232, 216, 170)
     p.shape(box(11, 6.4, 67, 32.6, 9), quilt, 1.8, (2, 3), 1.4)
@@ -522,5 +522,5 @@ def counter(p):
         p.line("M 12,9.9 H 296", 1.7, BRASS)
 
 
-hat, noodle_jar, umbrella, lantern, scabbard, cloud, bell, nest, freight_case, conveyor, cart, claw, ceiling_lamp, shelf, counter = (
-    T(one) for one in (hat, noodle_jar, umbrella, lantern, scabbard, cloud, bell, nest, freight_case, conveyor, cart, claw, ceiling_lamp, shelf, counter))
+hat, noodle_jar, umbrella, lantern, scabbard, bedroll, bell, nest, freight_case, conveyor, cart, claw, ceiling_lamp, shelf, counter = (
+    T(one) for one in (hat, noodle_jar, umbrella, lantern, scabbard, bedroll, bell, nest, freight_case, conveyor, cart, claw, ceiling_lamp, shelf, counter))

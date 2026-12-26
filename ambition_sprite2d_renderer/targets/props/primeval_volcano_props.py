@@ -9,8 +9,8 @@ x1, the lava's top, the bed), the crater's lava (CRATER), the room's floor
 
 - `volcano_west`, `volcano_east`: one drawing in two frames (a frame is at
   most a sheet's page wide). Basalt in layers, each shelf's top a lit edge,
-  ferns clinging; lava glowing in the pits and in the crater, its plume of
-  smoke; on the rim a deckchair and a telescope pointed at the sky, for the
+  ferns clinging; lava glowing in the pits and in the crater (its smoke
+  moves: `volcano_plume`); on the rim a deckchair and a telescope pointed at the sky, for the
   meteor watch.
 
 Animations: ``idle``, 1 frame each. No drop shadows.
@@ -22,6 +22,7 @@ import math
 import random
 from typing import Dict
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box
 from .primeval_props import BONE, PAL, fern
@@ -59,6 +60,11 @@ def basalt_foothold(c):
         (left + 20, 924), (right - 8, 911), (right, 931), (right, 944), (left, 944)])), (134, 68, 43), .55)
     c.put(c.mask(box(left, top, right, top + 5)), BASALT_LIGHT)
     c.put(c.mask(box(left, top, right, top + 1.5)), (164, 142, 123))
+
+
+def plume(pen, t):
+    """The crater's smoke, in heavy billows. It stands on the lava."""
+    TL.smoke(pen, t, (2292, 444), (-170, -500), (66, 100), count=11, look=((44, 36, 42), (118, 102, 102)), ink=4.0, seed=12, wobble=.03, curve=1.7, fade=.86)
 
 
 def volcano(c, k):
@@ -158,19 +164,6 @@ def volcano(c, k):
                              for x0, x1, top, bed in lava_ranges], blur=23), LAVA, .36)
     if c.o[0] < FOOTHOLD[0]:
         basalt_foothold(c)
-    # A tapered column of smoke, with irregular billows rather than a stack
-    # of identical ovals. All parts are on the east tile, clear of the seam.
-    if c.o[0] > 0:
-        plumes = [(2292, 420, 28, 38), (2292, 385, 48, 45), (2281, 336, 52, 48), (2263, 287, 60, 47),
-                  (2234, 239, 68, 51), (2202, 186, 83, 61), (2175, 130, 100, 65),
-                  (2130, 68, 126, 78), (2115, 8, 144, 75)]
-        c.put(c.mask(lambda p: [p.ellipse(x, y, rx, ry) for x,y,rx,ry in plumes], blur=11), (77, 68, 73), .64)
-        c.put(c.mask(lambda p: [p.ellipse(x-rx*.15, y-ry*.14, rx*.72, ry*.72)
-                                for x,y,rx,ry in plumes], blur=14), (139, 124, 120), .34)
-        c.put(c.mask(lambda p: [p.ellipse(x+rx*.12, y+ry*.23, rx*.54, ry*.37)
-                                for x,y,rx,ry in plumes], blur=8), (94, 82, 83), .29)
-        sparks = [(rng.uniform(1860,2380), rng.uniform(40,410), rng.uniform(.7,2.2)) for _ in range(40)]
-        c.put(c.mask(lambda p: [p.ellipse(x,y,r) for x,y,r in sparks]), (255, 158, 72), .8)
     # Draw only the ferns visible in this tile. Their anchors are well outside
     # the overlap, so the existing fern routine remains the source of truth.
     for x0, x1, top in SHELVES[:5]:
@@ -208,7 +201,8 @@ PIECES: Dict[str, Piece] = {
     # through it; overlapped, the later frame's soft edge lies on the
     # earlier frame's same pixels.
     "volcano_west": Piece((0, 300, 1208, H), volcano),
-    "volcano_east": Piece((1192, 0, 2400, H), volcano),
+    "volcano_east": Piece((1192, 0, 2400, H), volcano, body=(1192, 0, 2400, 960)),
+    "volcano_plume": TL.body((1996, 0, 2384, 512), TL.loop(plume), px=1.25, frames=16, frame_ms=140),
 }
 
 TARGETS = targets(PIECES, PAL)

@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 import random
 
+from . import _toon_loops as TL
 from ._ink_svg import INK, InkPen, arch, box, ink_targets, oval, poly
 
 # Walnut, brass, plaster red, velvet, and the coolant's blue.
@@ -382,7 +383,7 @@ def footlight(p: InkPen) -> None:
         p.line(f"M 8,11 L {x},3", BRASS_SHADE, 0.8)
 
 
-def wheel_lamp(p: InkPen) -> None:
+def wheel_lamp(p: InkPen, t: float) -> None:
     """160 x 108: a wagon wheel on chains with oil lamps on its rim."""
     mid = 80
     p.line("M 80,0 L 80,24", INK, 3.4)
@@ -398,12 +399,12 @@ def wheel_lamp(p: InkPen) -> None:
         p.line(f"M {x0},{y0} L {mid},64", WALNUT, 2.0)
     p.fill(oval(mid, 64, 8, 4), WALNUT_LIT, 1.4)
     p.line("M 27,67 C 42,75.6 118,75.6 133,67", WALNUT_LIT, 1.3)
-    for x, y in ((29, 64), (55, 71), (105, 71), (131, 64)):
+    for n, (x, y) in enumerate(((29, 64), (55, 71), (105, 71), (131, 64))):
         p.glow(x, y - 12, 27, GLOW, 0.6, 26)
         p.fill(box(x - 5, y - 4, x + 5, y + 2, 1), BRASS, 1.1)
         chimney = f"M {x - 3},{y - 4} C {x - 7},{y - 11} {x - 3},{y - 15} {x - 2.6},{y - 21} L {x + 2.6},{y - 21} C {x + 3},{y - 15} {x + 7},{y - 11} {x + 3},{y - 4} Z"
         p.fill(chimney, "#fff0c4", 1.0, 0.95)
-        p.fill(f"M {x},{y - 15} C {x + 3},{y - 10} {x + 2.4},{y - 6} {x},{y - 5} C {x - 2.4},{y - 6} {x - 3},{y - 10} {x},{y - 15} Z", "#f2963c")
+        p.toon(lambda pen: TL.fire(pen, t, [(x, y - 4.6, 11.5, 2.5, n * 1.7)], look=TL.LAMP_FIRE, ink=.45))
 
 
 def price_board(p: InkPen) -> None:
@@ -553,7 +554,7 @@ TARGETS = ink_targets({
     "saloon_valance": ("Saloon Stage Pelmet", 264, 66, valance),
     "saloon_stage_front": ("Saloon Stage", 264, 50, stage_front),
     "saloon_footlight": ("Saloon Footlight", 16, 12, footlight),
-    "saloon_wheel_lamp": ("Wagon Wheel Lamp", 160, 108, wheel_lamp),
+    "saloon_wheel_lamp": ("Wagon Wheel Lamp", 160, 108, wheel_lamp, 3.0, (), (10, 90), (23, 0, 434, 239)),
     "saloon_price_board": ("Saloon Price Board", 660, 44, price_board, 2.0),
     "saloon_notice": ("Saloon Notice", 248, 30, notice),
     "saloon_departures": ("Saloon Departures", 88, 62, departures),

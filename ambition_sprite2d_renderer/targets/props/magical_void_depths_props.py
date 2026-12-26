@@ -289,7 +289,8 @@ def black_star(c,k, *, moving=True):
                 c.put(c.mask(lambda p:p.ellipse(sx,sy,rng.uniform(0.9,1.8))),GREY,.65)
 
 
-def cradles(c,k):
+def cradles(c,k,t):
+    """Three rocker cradles. The star in each breathes in its sleep."""
     f=FLOOR; mid=(117,117,117); thread=(182,182,182)
     for i,x in enumerate((140,320,500)):
         rim=f-53; h=(66,78,60)[i]
@@ -306,7 +307,8 @@ def cradles(c,k):
             c.put(c.mask(lambda p:p.poly(round_corners(drape,.1))),(30,30,30))
             c.put(c.mask(lambda p:p.line(drape[:5],1.6)),mid)
         # A sleeping star sits above the crescent's front lip.
-        cy=rim-12; pts=rounded_star(x,cy,27,.52,.14*(i-1),.19)
+        breath=math.sin(math.tau*t+i*1.9)
+        cy=rim-12-.8*breath; pts=rounded_star(x,cy,27+1.1*breath,.52,.14*(i-1),.19)
         c.put(c.mask(lambda p:p.poly(pts)),VOID)
         c.put(c.mask(lambda p:p.line(pts+[pts[0]],1.8)),EDGE)
         c.put(c.mask(lambda p:[p.line([(x+e-4,cy-2),(x+e,cy+1),(x+e+4,cy-2)],1.2) for e in (-7,7)]),EDGE)
@@ -371,7 +373,7 @@ PIECES: Dict[str, Piece] = {
     "gallery_exhibits": Piece((500, 200, 1740, FLOOR), exhibits),
     "falls_cascade": Piece((540, ROOF, 760, FALLS_FLOOR), cascade),
     "heart_black_star": Piece((420, ROOF, 980, FLOOR), black_star),
-    "nursery_cradles": Piece((60, ROOF, 580, FLOOR), cradles),
+    "nursery_cradles": Piece((60, ROOF, 580, FLOOR), cradles, px=2.0, frames=6, frame_ms=380),
     "rift_pool": Piece((POOL[0] - 4, FLOOR, POOL[1] + 4, FLOOR + 64), pool),
     "rift_shard": Piece((0, 0, 60, 16), shard),
     "void_crack_wall": Piece((0, 0, 32, 96), crack_wall),

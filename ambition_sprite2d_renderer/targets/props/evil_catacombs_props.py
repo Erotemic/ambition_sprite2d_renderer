@@ -353,7 +353,8 @@ def shrine_walk(c):
     c.put(c.mask(box(1488,384,1728,387)),(151,105,69))
     c.put(c.mask(lambda p: [p.line([(x,388),(x,396)],1.1) for x in range(1504,1728,28)]),(49,36,31))
     c.put(c.mask(lambda p: [p.ellipse(x,390,1.8,1.8) for x in range(1500,1728,28)]),(137,129,115))
-    # A nameless shrine. Recessed stone tablet, wax drips and one low flame.
+    # A nameless shrine. Recessed stone tablet, wax drips and
+    # one low candle; its flame is a `candle_flame`.
     c.put(c.mask(box(1808,291,1871,349)),(58,46,45))
     c.put(c.mask(box(1812,295,1867,345)),(91,73,61))
     c.put(c.mask(lambda p: [p.line([(1818,y),(1859,y)],1.6) for y in (307,316,327,335)]),(56,44,40),.65)
@@ -365,8 +366,6 @@ def shrine_walk(c):
                            p.rect(1840,366,1843,375),p.rect(1855,369,1861,379))), (201,179,141))
     c.put(c.mask(box(1833,361,1836,377)),(243,220,178))
     c.put(c.mask(lambda p: p.line([(1837,360),(1837,355)],1.5)),(66,43,32))
-    c.put(c.mask(lambda p: p.poly([(1837,347),(1840,353),(1839,359),(1834,359),(1833,355)])),(255,177,77))
-    c.put(c.mask(lambda p: p.ellipse(1837,355,1.7,3.5)),(255,243,188))
 
 
 def east(c,k):

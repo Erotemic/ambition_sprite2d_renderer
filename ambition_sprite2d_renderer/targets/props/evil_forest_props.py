@@ -8,7 +8,7 @@ here is near-black with a red rim on the side the sky lights.
 
 - `evil_forest_roadside`: a graveyard behind a broken iron fence, its
   headstones leaning and one mausoleum with its door ajar (between the first
-  thorns and the second); a dead oak with crows on it and a ring of chain
+  thorns and the second); a dead oak and a ring of chain
   (between the road sign and the third thorns); a coach's broken wheel by
   the castle's wall; low fog along the road. It is added after the room's
   other props, so it draws over them: it keeps out of their places.
@@ -150,12 +150,6 @@ def roadside(c, k):
         else:
             c.put(c.mask(lambda p:p.line([(cx,y-3),(cx,y+3)],1.4)),(89,75,75))
     c.put(c.mask(lambda p:p.ring(tx+123,g-160,9,1.8)),(107,87,84))
-    # Birds' feet meet the actual branch surfaces.
-    for bx,by,d in ((tx-137,g-259,1),(tx-69,g-241,-1),(tx+77,g-236,1),(tx+140,g-248,-1),(tx+46,g-335,1)):
-        c.put(c.mask(lambda p:(p.line([(bx-2,by-5),(bx-2,by),(bx+2,by)],1),p.line([(bx+2,by-5),(bx+2,by)],1))), (38,28,29))
-        c.put(c.mask(lambda p:(p.ellipse(bx,by-7,7.5,6),p.ellipse(bx+6*d,by-13,4),p.poly([(bx+9*d,by-14),(bx+15*d,by-12),(bx+9*d,by-11)]),p.poly([(bx-6*d,by-6),(bx-17*d,by-2),(bx-6*d,by-1)]))),(13,10,14))
-        c.put(c.mask(lambda p:p.ellipse(bx-2*d,by-7,4.5,3.3)),(43,29,33))
-        c.put(c.mask(lambda p:p.ellipse(bx+7*d,by-14,.8)),RIM)
     # Broken wheel and lantern retain their original locations.
     wx,wy,r=1316,g-22,22
     c.put(c.mask(lambda p:(p.ring(wx,wy,r,3.8),[p.line([(wx,wy),(wx+r*math.cos(a),wy+r*math.sin(a))],2.7) for a in np.linspace(.3,math.tau-.6,7)],p.ellipse(wx,wy,5))),(57,38,35))
@@ -172,7 +166,7 @@ def roadside(c, k):
 
 
 PIECES: Dict[str, Piece] = {
-    "evil_forest_roadside": Piece((X0, TOP, X1, FLOOR), roadside),
+    "evil_forest_roadside": Piece((X0, TOP, X1, FLOOR), roadside, body=(430, 304, 1400, 656)),
 }
 
 TARGETS = targets(PIECES, PAL)

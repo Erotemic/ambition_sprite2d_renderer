@@ -408,7 +408,6 @@ def checkpoint(p):
     p.line("M 42,-54 L 42,-92", 5, (232, 60, 60))
     for y in (-62, -72, -82, -92):
         p.line(f"M 50,{y} l 5,0", 1.4)
-    p.shape("M 58,-94 C 54,-86 53,-82 58,-80 C 63,-82 62,-86 58,-94 Z", (150, 214, 240), 1.4, 0, 1)
     # The pole.
     p.shape(box(74, -54, 91, 0, 4), IRON, 2.6, 4, 2)
     bar = "M 78,-52 L 84,-44 L 180,-114 L 175,-122 Z"
@@ -547,7 +546,7 @@ def street_lamp(p):
 
 def statue(p):
     """The Leader, larger than life, with a cloth over the head: the likeness
-    is being improved. A pigeon does not know that it is not permitted."""
+    is being improved."""
     STONE = (206, 200, 214)
     slab(p, -92, -14, 92, 0, ink=2.8)
     slab(p, -84, -28, 84, -12, ink=2.8)
@@ -585,12 +584,6 @@ def statue(p):
     p.shape(sheet, WARM, 3, 13, 0, lambda: [p.line(f"M {x * .32},-330 C {x * .5},-312 {x * .8},-296 {x},-272", 3, (214, 196, 210)) for x in (-42, -18, 10, 34)])
     p.line("M -31,-326 C -14,-316 14,-316 31,-326", 5.4)
     p.line("M -31,-326 C -14,-316 14,-316 31,-326", 2.6, WOOD)
-    # The pigeon.
-    p.line("M -84,-274 v 9 M -78,-274 v 9", 2, GOLD_DARK)
-    p.shape("M -92,-276 C -100,-296 -78,-304 -68,-294 L -50,-292 L -62,-282 C -68,-272 -84,-270 -92,-276 Z", (160, 170, 196), 2.2, 4, 1.4)
-    p.shape(oval(-91, -299, 7), (128, 140, 172), 2, 1.6, 1)
-    p.fill(oval(-93, -300, 1.7), DARK)
-    p.shape(poly([(-97, -301), (-106, -297), (-97, -295)]), GOLD, 1.4, 0, 0)
 
 
 def fountain(p, t):
@@ -1062,7 +1055,7 @@ def cellar_wall(p):
         _quiet(p, d, (150, 84, 88), 0, 0, brick)
         p.line(d, 2.4, blend(WALL, WARM, .35))
     p.fill(box(0, 462, w, g), blend(WALL, CONTOUR, .45))
-    # Pipes, with collars, a valve and a drip.
+    # Pipes, with their collars.
     for y, r, tone in ((64, 11, (112, 156, 148)), (92, 6, (186, 118, 84))):
         p.fill(box(0, y - r - 2, w, y + r + 2), CONTOUR)
         p.fill(box(0, y - r, w, y + r), tone)
@@ -1143,20 +1136,19 @@ def ministry_wall(p):
         p.shape(oval(x + 30, 588, 4), GOLD, 1.6, 1.4, 1)
         plank(p, x - 58, 614, x + 58, 580, 14)
         plank(p, x - 56, 552, x + 56, 566, 13)
-    # Rain in a jar, a cloud on a string, a sun in disgrace: put away.
+    # Water in a jar, a brass sun off its rod, a shut umbrella: put away.
     p.out.append('<g transform="translate(-236,-140)">')
     p.shape(box(364, 452, 446, 461, 3), WOOD_DARK, 2.2, 3, 2)
     p.line("M 376,461 v 10 M 434,461 v 10", 4)
-    p.shape("M 372,452 L 372,424 Q 372,418 378,418 L 390,418 Q 396,418 396,424 L 396,452 Z", (170, 210, 234), 2.2, 4, 2, lambda: p.line("M 379,428 v 7 M 386,434 v 7 M 390,426 v 6", 2, (70, 120, 180)))
+    p.shape("M 372,452 L 372,424 Q 372,418 378,418 L 390,418 Q 396,418 396,424 L 396,452 Z", (170, 210, 234), 2.2, 4, 2, lambda: p.fill(box(371, 436, 397, 453), (104, 160, 204)))
     p.shape(box(376, 412, 392, 419, 2), WOOD, 2, 2, 1)
     p.shape(oval(422, 436, 14), (255, 206, 90), 2.2, 4, 2)
-    p.line("M 415,434 h 4 M 425,434 h 4 M 417,442 q 5,-4 10,0", 1.8)
     p.out.append("</g>")
     p.line("M 700,60 V 236", 2)
-    p.puffs([(676, 256, 14), (694, 246, 18), (714, 248, 17), (730, 258, 12), (704, 262, 15)], (214, 224, 238), 2.4, 1.8)
-    for x in (682, 704, 726):
-        p.line(f"M {x},274 v 14", 1.6)
-        p.shape(f"M {x},284 C {x - 7},296 {x - 6},302 {x},302 C {x + 6},302 {x + 7},296 {x},284 Z", (120, 176, 220), 1.8, 0, 1.4)
+    p.shape("M 700,240 L 710,250 L 704,308 L 700,314 L 696,308 L 690,250 Z", (92, 116, 168), 2.4, 4, 2)
+    p.line("M 698,248 L 699,304 M 703,248 L 701,304", 1.6)
+    p.line("M 700,314 V 322", 2.4)
+    p.shape(box(691, 268, 709, 273, 1.6), (164, 44, 72), 1.6, 0, 0)
     _cornice(p, w, (226, 216, 200), RED)
     for x in (-4, 804):
         _pilaster(p, x, 47, g, 40, (226, 216, 200))

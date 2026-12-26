@@ -3,7 +3,8 @@
 The balloon, Karman marker and two satellites retain their established room
 windows and placement bounds. Sunlight is from upper left, with cooler earth
 light on the shaded metal. The loose glove and wrench remain scenic debris.
-Each piece is a static idle frame; there are no baked contact shadows.
+The balloon drifts; each other piece is a static idle frame. There are no
+baked contact shadows.
 """
 from __future__ import annotations
 
@@ -43,9 +44,12 @@ def _ellipse(c, x, y, rx, ry, color):
     c.put(c.mask(lambda p: p.ellipse(x, y, rx, ry)), color)
 
 
-def balloon(c, _):
-    """Expanded translucent latex envelope, reflector and radiosonde."""
-    bx, by = 450, 2700
+def balloon(c, _, t):
+    """Expanded translucent latex envelope, reflector and radiosonde. The
+    envelope drifts from side to side, and what hangs from it follows late."""
+    drift = lambda late: 3.4 * math.sin(math.tau * (t - late))
+    by = 2700 + .9 * math.sin(math.tau * 2 * t)
+    bx = 450 + drift(0)
     # Keep the existing envelope extent. The lit hemisphere and slightly
     # bluish transmitted light give the thin latex a convincing volume.
     body = c.mask(lambda p: p.ellipse(bx, by, 46, 52))
@@ -67,10 +71,11 @@ def balloon(c, _):
               (bx+3,by+58),(bx-3,by+58),(bx-5,by+54)], (191,204,213))
     _rect(c,bx-4,by+54,bx+4,by+57,STEEL_DARK)
     # Suspension line actually connects neck, radar reflector and instrument.
-    line=[(bx,by+58),(bx-2,by+82),(bx+3,by+105),(bx+4,by+150)]
+    neck, bx, reflector = bx, 450 + drift(.18), 450 + drift(.09)
+    line=[(neck,by+58),(reflector-2,by+82),(reflector+3,by+105),(bx+4,by+150)]
     _line(c,line,1.3,STEEL_DARK)
     _line(c,line,.55,(223,230,235))
-    rx, ry = bx+3,by+103
+    rx, ry = reflector+3,by+103
     top,left,right,base=(rx,ry-15),(rx-14,ry),(rx+15,ry-2),(rx+1,ry+14)
     middle=(rx+2,ry-1)
     for pts,col in (([top,left,middle],HULL_LIGHT),([top,middle,right],STEEL_LIGHT),
@@ -86,7 +91,7 @@ def balloon(c, _):
     _poly(c,[(x0+1,y0+1),(x1-1,y0+1),(x1-5,y0+5),(x0+1,y0+5)],(250,189,102))
     _rect(c,x1-5,y0+5,x1-1,y1-1,(164,79,34))
     _rect(c,x0+4,y0+6,x1-8,y0+11,INK)
-    c.put(c.mask(lambda p: [p.rect(x,y0+7,x+.65,y0+10) for x in range(x0+5,x1-8,2)]),STEEL_LIGHT)
+    c.put(c.mask(lambda p: [p.rect(x,y0+7,x+.65,y0+10) for x in np.arange(x0+5,x1-8,2)]),STEEL_LIGHT)
     _rect(c,x0+3,y1-4,x0+10,y1-2,HULL_LIGHT)
     _line(c,[(x1-4,y0+5),(x1-2,y0-7),(x1-8,y0-14)],.85,STEEL_DARK)
     lamp(c,x1-7,y1-4,CYAN,r=1.1,glow=2.6)
@@ -271,7 +276,7 @@ def navsat(c, _):
 
 
 PIECES: Dict[str, Piece] = {
-    'climb_balloon': Piece((390,2630,510,2880),balloon),
+    'climb_balloon': Piece((390,2630,510,2880),balloon,px=3,frames=12,frame_ms=190,body=(404,2648,496.25,2868)),
     'climb_karman': Piece((36,2220,1244,2260),karman),
     'climb_satellite': Piece((320,1320,920,1550),satellite),
     'climb_navsat': Piece((760,576,900,640),navsat),

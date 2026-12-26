@@ -16,7 +16,7 @@ deck gives access to the skull.
   written back in, crossed out, written back in; the shaft down, daylight
   in it (its ladder is the engine's, as the sinkhole's).
 
-Animations: ``idle``, 1 frame. No drop shadows.
+Animations: ``idle``, 1 frame, and more for the parts that move. No drop shadows.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .pirate_port_props import post
@@ -51,6 +52,11 @@ CANVAS = (214, 196, 150)
 WOOD = (130, 96, 60)
 
 
+def seep_pennant(pen, t):
+    """The pennant at the head of the lookout's post."""
+    TL.Cloth(t, 2907, 340, 25, 11, wave=2.2).draw(pen, [(0, 0), (1, .5), (0, 1)], STRING, ink=1.4)
+
+
 def seep_lookout(c, _kit):
     """Support the lookout from the east bank of the seep."""
     post(c, 2904, 340, RIDGE_ROAD, 8, WOOD)
@@ -61,8 +67,7 @@ def seep_lookout(c, _kit):
     c.put(c.mask(lambda p: [p.rect(2899,y,2909,y+5) for y in (359,401,460)]), (96,88,74))
     c.put(c.mask(lambda p: [p.ellipse(2904,y,1.5) for y in (361,403,462)]), (205,187,146))
     c.put(c.mask(lambda p: p.line([(2902, 372), (2902, 395), (2903, 430), (2902, 477)], .8)), scale(WOOD,0.67))
-    c.put(c.mask(lambda p: p.poly([(2904,341),(2922,345),(2914,348),(2904,350)])), STRING)
-    c.put(c.mask(lambda p: p.line([(2905,342),(2916,345),(2910,346)],.8)), scale(STRING,1.3))
+    # Its pennant moves: `ridge_seep_pennant`.
 
 
 def sinkhole(c, k):
@@ -297,7 +302,8 @@ def beds(c, k):
 
 PIECES: Dict[str, Piece] = {
     "ridge_sinkhole": Piece((SINKHOLE[0] - 20, RIDGE_ROAD - 70, SINKHOLE[1] + 20, RIDGE_ROAD + 32), sinkhole),
-    "ridge_seep_lookout": Piece((2858, 336, 2924, RIDGE_ROAD), seep_lookout),
+    "ridge_seep_lookout": Piece((2858, 336, 2924, RIDGE_ROAD), seep_lookout, body=(2861.5, 340, 2922.25, RIDGE_ROAD)),
+    "ridge_seep_pennant": TL.body((2904, 334, 2936, 358), TL.loop(seep_pennant), px=4, frames=12, frame_ms=90),
     "fossil_beds": Piece((16, 16, W - 16, FLOOR), beds),
 }
 

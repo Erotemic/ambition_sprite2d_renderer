@@ -24,6 +24,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._finish import contour, curve, rod, solid
 from ._town_kit import box, mix, scale
@@ -277,16 +278,21 @@ def _bakery_sign(c, k):
     _loaf(c, sx, sy, 18, 10)
 
 
-def _washing(c, k):
-    # A sagging clothesline and distinct garments with folds and clothespins.
+def _washing(c, k, t):
+    """A sagging clothes line; two shirts and a cloth swing on it."""
     _line(c, [(300, G - 103), (324, G - 98), (348, G - 98), (380, G - 105)], 1.25, TIMBER)
-    for x, col, is_shirt in ((316, (177, 157, 135), True), (345, (106, 67, 61), True), (367, (142, 132, 114), False)):
-        y = G - 100
-        pts = [(x - 5, y), (x + 5, y), (x + 10, y + 5), (x + 6, y + 10), (x + 5, y + 7),
-               (x + 5, y + 19), (x - 5, y + 20), (x - 5, y + 7), (x - 7, y + 10), (x - 11, y + 5)] if is_shirt else [(x - 7, y), (x + 7, y), (x + 6, y + 20), (x - 7, y + 19)]
-        _poly(c, pts, col)
-        _line(c, [(x - 3, y + 5), (x - 4, y + 17)], 1, scale(col, .69))
-        _rect(c, x - 4, y - 2, x - 2.5, y + 2, EDGE)
+
+    def garments(pen, t):
+        for n, (x, col, is_shirt) in enumerate(((316, (177, 157, 135), True), (345, (106, 67, 61), True), (367, (142, 132, 114), False))):
+            at = TL.hanging(t, n * 1.8, x, G - 100, 3.4, 20)
+            shape = [(-5, 0), (0, 1.4), (5, 0), (10, 5), (6, 10), (5, 7), (5, 13), (5, 19), (-5, 20), (-5, 13), (-5, 7), (-7, 10), (-11, 5)] if is_shirt else [(-7, 0), (7, 0), (7, 10), (6, 20), (-7, 19), (-7, 10)]
+            pen.shape(TL.poly([at(a, b) for a, b in shape]), col, ink=1.1, shade=(2.2, .6), lit=0,
+                      marks=lambda: pen.line(TL.path([at(-2, 5), at(-2.4, 11), at(-2, 17)]), .9, scale(col, .69)))
+            for a in (-4, 3):
+                px, py = at(a, 0)
+                pen.fill(f"M {px},{py - 2} h 1.7 v 4 h -1.7 Z", EDGE)
+
+    TL.loop(garments)(c, k, t)
 
 
 def _town_notice(c, k):
@@ -528,7 +534,7 @@ MODULAR_PIECES: Dict[str, Piece] = {
     "hamlet_bakery": Piece((678, 450, 942, 656), _bakery),
     "hamlet_bakery_door": Piece((829, 594, 870, 656), _bakery_door),
     "hamlet_bakery_hanging_sign": Piece((911, 520, 962, 553), _bakery_sign),
-    "hamlet_washing_line": Piece((297, 549, 383, 580), _washing),
+    "hamlet_washing_line": Piece((297, 549, 383, 580), _washing, frames=14, frame_ms=110, body=(299.75, 550.5, 380.25, 576.25)),
     "hamlet_town_notice": Piece((238, 389, 562, 552), _town_notice),
     "hamlet_flour_bin": Piece((543, 608, 626, 656), _flour_bin),
     "hamlet_flour_rack": Piece((606, 544, 706, 656), _flour_rack),
@@ -556,14 +562,17 @@ EAST_NAMES = tuple(MODULAR_PIECES)[12:]
 
 # Keep the legacy targets for maps that have not yet migrated. Their composites
 # are built from the same object functions, never a second copy of the art.
+# What moves (`hamlet_washing_line`) is not in them: a map places it.
 def west(c, k):
     for name in WEST_NAMES:
-        MODULAR_PIECES[name].draw(c, k)
+        if MODULAR_PIECES[name].frames == 1:
+            MODULAR_PIECES[name].draw(c, k)
 
 
 def east(c, k):
     for name in EAST_NAMES:
-        MODULAR_PIECES[name].draw(c, k)
+        if MODULAR_PIECES[name].frames == 1:
+            MODULAR_PIECES[name].draw(c, k)
 
 
 PIECES = {
