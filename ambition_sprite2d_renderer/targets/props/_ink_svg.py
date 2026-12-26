@@ -66,6 +66,13 @@ class InkPen:
                         'stroke-linejoin="round" stroke-linecap="round"/>')
 
     @contextmanager
+    def moved(self, x: float, y: float):
+        """Draw what is inside at an offset."""
+        self.out.append(f'<g transform="translate({x},{y})">')
+        yield self
+        self.out.append("</g>")
+
+    @contextmanager
     def inside(self, path: str, ink: float = 0.0):
         """Marks kept inside ``path``, and then its contour over them."""
         key = self._key()
