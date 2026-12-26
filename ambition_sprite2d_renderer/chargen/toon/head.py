@@ -88,6 +88,12 @@ class Head:
     def turned(self, l: float, z: float) -> float:
         return (l * self.c + z * self.s) * self.wide
 
+    def off(self, l: float, z: float) -> float:
+        """As ``turned``, for a nose: what stands off the face is turned more
+        in the three-quarter view, or a long nose there has no length."""
+        face = min(z, .35)
+        return self.turned(l, face) + (z - face) * self.wide * (.88 if .1 < abs(self.s) < .9 and self.st.front else self.s)
+
     def rim(self, v: float, grow: float = 1.0, level=None):
         """The two edges of the head at a level: (x, y, angle), back and front."""
         found = [(*self.ring(a, v, grow, level), a) for a in range(-180, 180, 6)]
@@ -229,7 +235,7 @@ def nose(p, h: Head, skin, line) -> None:
         x, y = h.at((.350 + wide * .10) * h.wide, .650)
         p.line(f"M {x - hh * .012},{y - hh * .062} C {x - hh * .062},{y - hh * .045} {x - hh * .058},{y + hh * .012} {x - hh * .006},{y + hh * .002}", IN * .9)
         return
-    put = lambda l, z, v: h.at(h.turned(l, z), v)
+    put = lambda l, z, v: h.at(h.off(l, z), v)
     ridge = h.ridge()
     under = ridge[4][1] + .012
     near = [put(-wide * .38, .352, max(.672, under)), put(-wide * .98, .335, .650), put(-wide * .80, .345, .598)]

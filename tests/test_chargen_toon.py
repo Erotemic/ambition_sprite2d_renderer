@@ -211,3 +211,28 @@ def test_the_three_views_of_a_nose_are_one_nose(nose):
     z, v, _ = side.ridge()[3]
     assert side.profile()[10] == pytest.approx(side.at(side.turned(0, z), v))
     assert front.turned(0, z) < turned.turned(0, z) < side.turned(0, z)
+
+
+@pytest.mark.parametrize("outer", ["none", "coat"])
+def test_a_shoulder_is_on_the_trunk_and_just_over_its_arm(outer):
+    """It covers the contour of the arm, but not the hand or the forearm of an
+    arm in front of the chest."""
+    for view in VIEWS:
+        drawn = {p.name: p for p in parts(person("average_male", outfit={"outer": outer}), view)}
+        cover, arm = drawn["near_shoulder"], drawn["near_arm_u"]
+        assert cover.bone == "torso"
+        assert max(arm.z, drawn["torso"].z) < cover.z
+        if arm.z > drawn["torso"].z:
+            assert cover.z < drawn["near_hand"].z
+
+
+@pytest.mark.parametrize("style", ["short", "bun", "bob"])
+def test_the_hair_has_no_barb_at_the_forehead(style):
+    """The two lines of a haircut start at one point."""
+    from ambition_sprite2d_renderer.chargen.toon.stage import Stage
+
+    piece, fig = library.get("hair", style), build(specs.check(person()))
+    for key in ("front_3q", "side", "back_3q"):
+        shell = hair.Shell(head.Head(Stage(fig, VIEW_BY_KEY[key], Canvas(2.5, (160.0, 580.0)))), piece.cut, piece.stand, hangs=bool(piece.hangs))
+        for top, low in shell.edges():
+            assert top[0] == low[-1]
