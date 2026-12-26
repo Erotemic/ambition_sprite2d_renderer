@@ -37,7 +37,6 @@ LILAC_DARK = (182, 160, 186)
 MARI = (240, 168, 48)
 MARI_LIGHT = (255, 214, 124)
 MARI_DARK = (170, 100, 30)
-SKIN = (107, 69, 48)
 
 #: The lane (`associates.py`): its paving, the roofs and the walks.
 LANE = 1344
@@ -116,15 +115,6 @@ def mark(c, x, y, r):
     mask_face(c, x - r * 0.95, y + r * 0.12, r * 0.86, MARI, -0.28)
     mask_face(c, x + r * 0.95, y + r * 0.12, r * 0.86, PLUM_LIGHT, 0.28)
     mask_face(c, x, y, r, CREAM)
-
-
-def portrait_head(c, x, sill, colour, s=1.0):
-    """A head and shoulders in a framed picture: many braids, tied up. For
-    pictures only; a person in a room or at a window is a character."""
-    y = sill
-    c.put(c.mask(lambda p: (p.poly([(x - 13 * s, y), (x - 11 * s, y - 14 * s), (x - 4 * s, y - 19 * s), (x + 4 * s, y - 19 * s), (x + 11 * s, y - 14 * s), (x + 13 * s, y)]),
-                            p.rect(x - 2.6 * s, y - 23 * s, x + 2.6 * s, y - 17 * s), p.ellipse(x, y - 28 * s, 6.4 * s, 7.6 * s),
-                            p.ellipse(x - 1 * s, y - 37 * s, 5.4 * s, 4.4 * s), p.ellipse(x - 6.4 * s, y - 26 * s, 2.4 * s, 8 * s), p.ellipse(x + 6.4 * s, y - 26 * s, 2.4 * s, 8 * s))), colour)
 
 
 # ---------------------------------------------------------------------------
@@ -562,11 +552,10 @@ def home_flat(c, _k):
     c.put(c.mask(box(14, 119, 246, 123)), CREAM)
     window(c, 40, 26, 96, 92, lit=False)
     c.put(c.mask(lambda p: (p.poly([(34, 20), (56, 20), (44, 96), (34, 96)]), p.poly([(102, 20), (80, 20), (92, 96), (102, 96)]))), RED)
-    # The family's portrait: one face three times.
+    # Where the family's portrait hangs, the firm's mark.
     c.put(c.mask(box(140, 26, 222, 92)), WOOD_DARK)
     c.put(c.mask(box(145, 31, 217, 87)), (196, 214, 214))
-    for x, s in ((160, 0.8), (182, 0.95), (203, 0.72)):
-        portrait_head(c, x, 87, SKIN, s)
+    mark(c, 181, 60, 17)
 
 
 def set_flats(c, _k):
