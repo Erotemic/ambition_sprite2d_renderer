@@ -269,5 +269,87 @@ def _bellows() -> dict:
     return {"render": render, "actor_metadata": metadata}
 
 
+def _pan_art(jolt: float):
+    """A pan of oil on its own burner. A blow tips it."""
+    def paint(c, _kit):
+        iron, light, dark, gold = (92, 100, 110), (150, 160, 170), (52, 56, 66), (233, 181, 104)
+        # The burner.
+        c.put(c.mask(lambda p: p.poly([(14, 40), (58, 40), (64, 64), (8, 64)])), dark)
+        c.put(c.mask(lambda p: p.poly([(18, 43), (54, 43), (58, 61), (14, 61)])), (145, 91, 59))
+        for x in (24, 36, 48):
+            c.put(c.mask(lambda p: p.poly([(x - 5, 60), (x, 47), (x + 5, 60)])), (244, 138, 48))
+            c.put(c.mask(lambda p: p.poly([(x - 2.6, 60), (x, 53), (x + 2.6, 60)])), (255, 220, 120))
+        # The pan, its handle to the east.
+        dy = -7 * jolt
+        lean = 6 * jolt
+        c.put(c.mask(lambda p: p.line([(62, 30 + dy - lean), (90, 24 + dy - lean * 1.8)], 6)), dark)
+        c.put(c.mask(lambda p: p.line([(64, 29 + dy - lean), (89, 23.4 + dy - lean * 1.8)], 2.6)), (150, 62, 52))
+        c.put(c.mask(lambda p: p.poly([(4, 24 + dy + lean), (68, 24 + dy - lean), (58, 41 + dy), (14, 41 + dy)])), iron)
+        c.put(c.mask(lambda p: p.poly([(9, 27 + dy + lean), (63, 27 + dy - lean), (60, 32 + dy), (12, 32 + dy)])), (240, 178, 70))
+        c.put(c.mask(lambda p: p.line([(3, 24 + dy + lean), (69, 24 + dy - lean)], 3.4)), light)
+        c.put(c.mask(lambda p: p.line([(18, 38 + dy), (54, 38 + dy)], 1.8)), gold)
+        for x, r in ((20, 2.0), (33, 1.5), (45, 2.2)):
+            c.put(c.mask(lambda p: p.ellipse(x, 28.5 + dy, r, r * 0.7)), (255, 232, 170))
+    return paint
+
+
+def _bell_art(swing: float):
+    """The bell of the pass: a cook strikes it when a dish is ready."""
+    def paint(c, _kit):
+        brass, light, dark, wood = (226, 168, 46), (255, 224, 130), (146, 92, 34), (75, 50, 49)
+        c.put(c.mask(box(10, 58, 54, 64)), wood)
+        c.put(c.mask(box(10, 58, 54, 60)), brass)
+        for x in (12, 48):
+            c.put(c.mask(box(x, 6, x + 4, 60)), wood)
+        c.put(c.mask(box(10, 4, 54, 10)), wood)
+        a = math.radians(26 * swing)
+
+        def at(x, y):
+            return 32 + x * math.cos(a) - y * math.sin(a), 10 + x * math.sin(a) + y * math.cos(a)
+
+        c.put(c.mask(lambda p: p.ellipse(*at(0, 37), 4.4, 4.4)), dark)
+        body = [(-4, 1), (4, 1), (9, 8), (11, 22), (16, 33), (-16, 33), (-11, 22), (-9, 8)]
+        c.put(c.mask(lambda p: p.poly([at(x * 1.1, y) for x, y in body])), dark)
+        c.put(c.mask(lambda p: p.poly([at(x * 0.92, y + (1 if y < 20 else -2)) for x, y in body])), brass)
+        c.put(c.mask(lambda p: p.line([at(-4, 8), at(-6, 22), at(-9, 29)], 3)), light)
+    return paint
+
+
+class Fitting(NamedTuple):
+    """A thing of the arena that a cook strikes, and that no blow breaks."""
+    name: str
+    about: str
+    size: Tuple[float, float, float, float]
+    frame: Tuple[int, int]
+    art: object
+
+
+FITTINGS = {
+    **{f"arena_pan_{n}": Fitting("Pan of Oil", "A pan of oil of the Kitchen Arena. Strike it and the fritter comes out.",
+                                 (-2, 0, 94, 64), (192, 128), _pan_art) for n in (1, 2, 3)},
+    "arena_bell": Fitting("Bell of the Pass", "The bell of the pass of the Kitchen Arena. Strike it and a layer of cake drops.",
+                          (0, 0, 64, 64), (128, 128), _bell_art),
+}
+
+
+def _fitting(target: str) -> dict:
+    fitting = FITTINGS[target]
+    metadata = K.enemy_metadata(target, fitting.name, "Blob", "Small", "Heavy", "Static", ["noodle", "furniture"], fitting.about)
+    metadata["tags"] = ["noodle", "furniture"]
+    metadata["animation_bindings"].pop("locomotion.walk")
+    rows = [("idle", 6, 160), ("hit", 8, 45), ("death", 2, 100)]
+
+    def frame(anim: str, index: int, count: int) -> Image.Image:
+        t = index / max(1, count - 1)
+        blow = math.sin(math.tau * 1.5 * t) * (1 - t) if anim == "hit" else 0.03 * math.sin(math.tau * index / count)
+        return draw_piece(target, Piece(fitting.size, fitting.art(blow), px=2.0), {"accent": (233, 181, 104)})
+
+    def render(out_dir: str | Path, **opts) -> List[Path]:
+        return K.render_target(target, rows, frame, fitting.frame, metadata, out_dir, **opts)
+
+    return {"render": render, "actor_metadata": metadata}
+
+
 TARGETS = {target: _target(target) for target in FOODS}
 TARGETS["arena_bellows"] = _bellows()
+TARGETS.update({target: _fitting(target) for target in FITTINGS})
