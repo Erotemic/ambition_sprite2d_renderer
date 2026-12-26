@@ -255,7 +255,34 @@ def pawn_clock(b, t):
         b.line([(x, y), (x + r * .42 * math.cos(c), y + r * .42 * math.sin(c))], 3, INKY); b.line([(x, y), (x + r * .66 * math.cos(a), y + r * .66 * math.sin(a))], 2, RED if j % 2 else INKY); b.oval(x, y, 2, 2, INKY)
 
 
+def undercity(b, n=0):
+    """The far side of the quarter: the piers that hold the city up, the backs
+    of the houses between them, and pipes. Above is the floor of the street."""
+    w, h = 640, 992
+    far, mid, near = (58, 48, 86), (74, 60, 104), (92, 76, 122)
+    b.rect(0, 0, w, h, far)
+    rng = b.c.rand("undercity", n)
+    # Two rows of houses, the farther one paler in its light.
+    for row, (col, light, low, high) in enumerate((((66, 54, 96), (150, 122, 120), 420, 640), (mid, (232, 178, 112), 220, 400))):
+        x = -20
+        while x < w:
+            q, top = rng.choice((90, 110, 140)), h - rng.randint(low, high)
+            b.rect(x, top, x + q - 6, h, col); b.rect(x - 4, top, x + q - 2, top + 8, scale(col, 1.18))
+            b.rects([(x + 14 + 26 * i, y, x + 26 + 26 * i, y + 17) for i in range((q - 20) // 26) for y in range(top + 26, h - 60, 44) if rng.random() < .42], light)
+            x += q
+    # The piers and the arch between them.
+    for x in (0, 320):
+        b.rect(x, 0, x + 54, h, INKY); b.rect(x + 4, 0, x + 50, h, near); b.rect(x + 38, 0, x + 50, h, scale(near, .78)); b.rects([(x + 4, y, x + 50, y + 3) for y in range(150, h, 70)], scale(near, .7))
+        b.block(x - 8, 118, x + 62, 138, near, 4)
+        pts = [(x + 54 + 133 - 133 * math.cos(math.pi * k / 20), 132 - 92 * math.sin(math.pi * k / 20)) for k in range(21)]
+        b.poly([(x + 50, 0), (x + 324, 0), (x + 324, 132)] + pts[::-1] + [(x + 50, 132)], INKY); b.poly([(x + 50, 0), (x + 324, 0), (x + 324, 126)] + [(a, c - 5) for a, c in pts[::-1]] + [(x + 50, 126)], near)
+        b.line([(a, c - 12) for a, c in pts], 4, scale(near, 1.25))
+    for y, col in ((176, RUST_D), (196, MOULD_D)):
+        b.rect(0, y - 2, w, y + 12, INKY); b.rect(0, y, w, y + 10, col); b.rect(0, y + 1.4, w, y + 3.8, scale(col, 1.4)); b.rects([(x, y - 4, x + 8, y + 14) for x in (150, 470)], INKY)
+
+
 PIECES = {
+    "business_slum_back": thing(640, 992, undercity, px=1.5, ink=0),
     "business_slum_west": place((108, 362, 492, 1024), tenement_west, px=2.5), "business_slum_east": place((1688, 326, 2272, 1024), tenement_east, px=2.5),
     "business_pawn_front": place((548, 636, 1092, 1024), pawn_front, px=3), "business_pawn_sign": Piece((-10, 0, 84, 104), pen(three_balls), px=3, frames=16, frame_ms=110),
     "business_slum_linen": Piece((-10, 0, 430, 112), pen(linen), px=2, frames=20, frame_ms=100), "business_slum_drip": thing(80, 196, drip, px=2.5, ink=0, frames=24, frame_ms=80),
