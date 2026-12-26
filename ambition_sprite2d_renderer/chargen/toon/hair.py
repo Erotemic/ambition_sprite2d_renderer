@@ -1,9 +1,9 @@
 """Haircuts, beards, glasses and hats.
 
-A haircut is a cap (what is on the skull, with its hairline) and, for some,
-a mass behind the head. A cap has a front, a side and a back outline of the
-same points; the views between are between them. Points are in head heights,
-as the head's are (``head``).
+A haircut is a shell over the head (``Shell``) with one edge round it: the
+hairline, the sideburns and the nape. Each view shows the part of that edge
+that faces it, so no view has a haircut of its own. Heights are in head heights
+from the crown, as the head's are (``head``).
 """
 
 from __future__ import annotations
@@ -15,37 +15,21 @@ from .head import Head
 from .library import add, get, part
 from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, vivid
 
-# The outer edge from the front of the face over the crown to the other side,
-# and then the hairline back to the start.
-#            face side      temple        crown                                          other side      | hairline
-SHORT = {
-    "front": ((.43, .46), (.475, .26), (.36, .05), (.02, -.055), (-.34, .04), (-.475, .26), (-.43, .46), (-.36, .30), (-.20, .20), (.10, .165), (.33, .27)),
-    "side": ((.33, .20), (.36, .10), (.20, -.03), (-.04, -.055), (-.34, .03), (-.53, .30), (-.40, .66), (-.24, .68), (-.13, .50), (.02, .54), (.10, .28)),
-    "back": ((.43, .52), (.475, .26), (.36, .05), (.02, -.055), (-.34, .04), (-.475, .26), (-.43, .52), (-.33, .74), (-.10, .79), (.10, .79), (.33, .74)),
-}
+# A cut is its edge: (degrees round the head, height), from the forehead (0)
+# past the ear (90) to the nape (180). Both sides are the same. ``stand`` is how
+# far the hair is off the skull. One edge gives all the views.
+SHORT = ((0, .165), (22, .195), (45, .265), (64, .30), (70, .50), (78, .52), (84, .42), (100, .40), (109, .52), (120, .66), (150, .73), (180, .76))
 #: Pulled back from the face.
-SWEPT = {
-    "front": ((.43, .40), (.455, .24), (.34, .03), (.0, -.05), (-.34, .03), (-.455, .24), (-.43, .40), (-.37, .24), (-.19, .125), (.19, .125), (.37, .24)),
-    "side": ((.30, .13), (.27, .05), (.12, -.03), (-.08, -.05), (-.34, .03), (-.52, .28), (-.42, .60), (-.28, .66), (-.16, .50), (-.02, .44), (.13, .22)),
-    "back": SHORT["back"],
-}
+SWEPT = ((0, .125), (22, .13), (45, .20), (66, .28), (84, .40), (100, .41), (110, .53), (124, .65), (150, .72), (180, .76))
 #: To the jaw, with a straight fringe.
-BOB = {
-    "front": ((.50, .86), (.58, .42), (.42, .03), (.0, -.085), (-.42, .03), (-.58, .42), (-.50, .86), (-.36, .84), (-.345, .33), (.05, .285), (.345, .33)),
-    "side": ((.385, .30), (.40, .10), (.20, -.055), (-.06, -.085), (-.42, .03), (-.64, .42), (-.55, .88), (-.20, .92), (.05, .86), (.10, .55), (.16, .34)),
-    "back": ((.50, .86), (.58, .42), (.42, .03), (.0, -.085), (-.42, .03), (-.58, .42), (-.50, .86), (-.30, .93), (-.08, .90), (.08, .90), (.30, .93)),
-}
-#: Round the back only.
-FRINGE = {
-    "front": ((.47, .58), (.50, .46), (.46, .32), (.42, .30), (.42, .32), (.42, .46), (.43, .58), (.44, .60), (.45, .60), (.46, .60), (.465, .60)),
-    "front_3q": ((-.20, .56), (-.20, .42), (-.28, .33), (-.36, .27), (-.44, .28), (-.50, .40), (-.44, .64), (-.37, .68), (-.32, .60), (-.30, .52), (-.24, .56)),
-    "side": ((.04, .54), (.04, .40), (-.08, .30), (-.24, .24), (-.40, .20), (-.52, .34), (-.42, .68), (-.26, .72), (-.15, .62), (-.12, .50), (-.03, .56)),
-    "back": ((.46, .62), (.485, .34), (.38, .33), (.0, .43), (-.38, .33), (-.485, .34), (-.46, .62), (-.37, .80), (-.12, .87), (.12, .87), (.37, .80)),
-}
+BOB = ((0, .275), (25, .280), (48, .305), (67, .42), (72, .80), (77, .86), (90, .88), (130, .90), (180, .91))
+#: Round the back only: its upper edge and its lower edge.
+OVER = ((66, .41), (82, .33), (100, .27), (130, .27), (180, .37))
+FRINGE = ((66, .49), (77, .51), (84, .42), (100, .40), (109, .52), (120, .68), (150, .77), (180, .80))
 for _name, _facts in {
-    "bald": {}, "short": dict(cut=SHORT), "side_part": dict(cut=SHORT, wave=True), "buzz": dict(cut=SHORT, close=.955), "curly": dict(cut=SHORT, curls=True),
-    "bun": dict(cut=SWEPT, tail="bun"), "ponytail": dict(cut=SWEPT, tail="ponytail"), "bob": dict(cut=BOB, fringe=True, behind=True),
-    "balding": dict(cut=FRINGE, tufts=True),
+    "bald": {}, "short": dict(cut=SHORT, stand=.115), "side_part": dict(cut=SHORT, stand=.115, wave=True), "buzz": dict(cut=SHORT, stand=.045), "curly": dict(cut=SHORT, stand=.10, curls=True),
+    "bun": dict(cut=SWEPT, stand=.09, tail="bun"), "ponytail": dict(cut=SWEPT, stand=.09, tail="ponytail"), "bob": dict(cut=BOB, stand=.25, fringe=True, hangs=True),
+    "balding": dict(cut=FRINGE, over=OVER, stand=.10),
 }.items():
     add("hair", _name, **_facts)
 for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "goatee": dict(lip=True, chin=True), "full_beard": dict(lip=True, jaw=True)}.items():
@@ -53,22 +37,73 @@ for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "go
 add("hat", "none")
 
 
-def _outline(st: Stage, h: Head, cut) -> list:
-    """The points of a cut in this view, with the record's ``volume`` (how far
-    the hair stands off the skull). A cut whose front and side do not match
-    has its own three-quarter outline."""
-    if st.front and .1 < st.turn < .9 and "front_3q" in cut:
-        points = [(x * h.wide, y) for x, y in cut["front_3q"]]
-    else:
-        a, b, t = (cut["front"], cut["side"], h.t) if st.front else (cut["back"], cut["side"], h.t)
-        points = [(lerp(p[0], q[0], t) * h.wide, lerp(p[1], q[1], t)) for p, q in zip(a, b)]
-    full = 1 + .13 * (st.spec.hair.volume - .5)
-    return [(x * full, .45 + (y - .45) * full) if 0 < i < 6 else (x, y) for i, (x, y) in enumerate(points)]
+class Shell:
+    """What is over a part of the head: hair, or a scarf. It is over the skull
+    from the edge ``low`` up to ``over``, or to the crown."""
+
+    def __init__(self, h: Head, low, stand: float, over=None, hangs=False):
+        self.h, self.low, self.over, self.stand, self.hangs = h, low, over, stand, hangs
+        front = -h.yaw
+        (_, _, a), (_, _, b) = h.rim(.30)
+        #: The angles that show, from the back edge of the picture to its front.
+        self.a0, self.a1 = front - (front - a) % 360, front + (b - front) % 360
+
+    def read(self, table, a: float) -> float:
+        a = abs((a + 180) % 360 - 180)
+        for p, q in zip(table, table[1:]):
+            if a <= q[0]:
+                return lerp(p[1], q[1], max(0.0, (a - p[0]) / (q[0] - p[0])))
+        return table[-1][1]
+
+    def how(self, v: float):
+        """(the section, how much it grows, the height) of the shell at ``v``."""
+        if self.hangs and v > .42:
+            # It goes out over the ears and in again at its hem.
+            return .42, (1 + self.stand) * (1 + .05 * math.sin((v - .42) * 6.0)), v
+        less = max(.30, min(1.0, 1 - (v - .32) / .26))
+        grow = 1 + self.stand * (1.0 if self.over or self.hangs else less)
+        return v, grow, .45 + (v - .45) * grow
+
+    def at(self, a: float, v: float):
+        return self.h.ring(a, *self.how(v))
+
+    def rim(self, v: float, side: int):
+        return self.h.rim(*self.how(v))[side][:2]
+
+    def spans(self):
+        """The runs of angles where there is something, from front to back."""
+        # From behind, a cut that hangs starts at its long part.
+        first = self.low[5][0] if self.hangs and self.h.st.back else self.low[0][0]
+        angles = [self.a1 + (self.a0 - self.a1) * i / 44 for i in range(45)]
+        runs, run = [], []
+        for a in angles:
+            if abs((a + 180) % 360 - 180) >= first - .01:
+                run.append(a)
+            elif run:
+                runs, run = [*runs, run], []
+        return [r for r in [*runs, run] if len(r) > 2]
+
+    def edges(self):
+        """(the upper line, the lower line) of each piece that shows."""
+        for run in self.spans():
+            low = [self.at(a, self.read(self.low, a)) for a in reversed(run)]
+            if self.over:
+                # Flat to the skull at its upper edge, and full under it.
+                high = [self.h.ring(a, self.read(self.over, a), 1.02) for a in run]
+                ends = [self.at(a, lerp(self.read(self.over, a), self.read(self.low, a), .5)) for a in (run[0], run[-1])]
+                yield [ends[0], *high, ends[1]], low
+                continue
+            v1, v0 = self.read(self.low, run[0]), self.read(self.low, run[-1])
+            levels = (.80, .66, .54, .42, .30, .18, .08, .02)
+            # At the forehead the edge lies on the skin.
+            flat = v1 < .4 and not self.hangs
+            up = [self.h.ring(run[0], v1, 1.025) if flat else self.rim(v1, 1), *[self.rim(v, 1) for v in levels if v < v1 - (.02 if flat else .05)]]
+            down = [self.rim(v, 0) for v in (*[v for v in reversed(levels) if v < v0 - .05], v0)]
+            yield [*up, self.at(0, 0), *down], low
 
 
-def _cap_path(h: Head, points) -> str:
-    outer, line = [h.at(*q) for q in points[:7]], [h.at(*q) for q in points[6:]] + [h.at(*points[0])]
-    return path(outer) + " L " + path(line)[2:] + " Z"
+def _closed(h: Head, top, low) -> str:
+    return path([h.at(*q) for q in top]) + " L " + path([h.at(*q) for q in low])[2:] + " Z"
 
 
 def seat(st: Stage, h: Head, hat: str):
@@ -83,17 +118,6 @@ def seat(st: Stage, h: Head, hat: str):
         mid, tilt = (back + front) / 2, (back - front) * .25 * (-1 if st.back else 1)
         back, front = mid + tilt, mid - tilt
     return (h.edge(back)[0] - .022, back), (h.edge(front)[1] + .022, front)
-
-
-def _strands(p, h: Head, points, tone, n=4):
-    """Lines from the crown to the edge: which way the hair is combed."""
-    d = mix(tone, INK, .40)
-    x0, y0 = h.at(points[3][0] * .4 + .02, .03)
-    for i in range(n):
-        q = points[1 + i] if i < 2 else points[3 + i]
-        a, b = h.at(lerp(points[3][0], q[0], .45), lerp(.03, q[1], .30)), h.at(q[0] * .84, lerp(.05, q[1], .92))
-        p.line(f"M {a[0]},{a[1]} Q {lerp(a[0], b[0], .8)},{lerp(a[1], b[1], .35)} {b[0]},{b[1]}", FINE, d)
-    del x0, y0
 
 
 def draw(st: Stage) -> None:
@@ -112,78 +136,88 @@ def draw(st: Stage) -> None:
 
 
 def _haircut(st, h, style, tone):
-    points = _outline(st, h, style.cut)
-    if style.close:
-        points = [(x * style.close, .45 + (y - .45) * style.close) for x, y in points[:7]] + points[7:]
-    if style.fringe:
+    cut, hair = style.cut, st.spec.hair
+    if style.hangs:
         # The record's ``length``: from the ear to under the jaw.
-        drop = .22 * (st.spec.hair.length - .5)
-        points = [(x, y + drop * max(0.0, (y - .5) / .4)) for x, y in points]
-    band = seat(st, h, st.spec.outfit.hat)
+        cut = tuple((a, v + .22 * (hair.length - .5) * max(0.0, (v - .5) / .4)) for a, v in cut)
+    shell = Shell(h, cut, style.stand + .13 * (hair.volume - .5), style.over, style.hangs)
+    band, dark = seat(st, h, st.spec.outfit.hat), mix(tone, INK, .40)
 
-    def under(x, y):
-        """Whether a place is below the band of the hat, or there is no hat."""
+    def held(x, y):
+        """The band of a hat holds the hair in: what would be over it goes under the hat."""
         if band is None:
-            return True
+            return x, y
         (x0, y0), (x1, y1) = band
-        return y > y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+        t = (x - x0) / (x1 - x0)
+        if y > lerp(y0, y1, t):
+            return x, y
+        return max(x0 + .035, min(x1 - .035, x)), lerp(y0, y1, max(0.0, min(1.0, t))) - .05
 
-    if band is not None:
-        # The band holds the hair in: what would be over it goes under the hat.
-        (x0, y0), (x1, y1) = band
-        points = [(x, y) if under(x, y) else (max(x0 + .035, min(x1 - .035, x)), lerp(y0, y1, max(0.0, min(1.0, (x - x0) / (x1 - x0)))) - .05) for x, y in points[:7]] + points[7:]
+    def facing(a):
+        return math.cos(math.radians(a + h.yaw))
+
+    def locks():
+        # Lines from the crown to the edge: which way the hair falls.
+        for a in range(-165, 180, 30):
+            edge = shell.read(cut, a)
+            if facing(a) > .30 and edge > .2 and abs(a) >= cut[0][0]:
+                top = shell.read(style.over, a) if style.over else .06
+                p_ = [h.at(*held(*shell.at(a, lerp(top, edge, k)))) for k in (.30, .58, .84)]
+                pen.line(path(p_), FINE, dark)
+        if style.fringe and st.front:
+            for i, a in enumerate((-42, -28, -10, 8, 26, 42)):
+                if facing(a) > .30 and band is None:
+                    pen.line(path([h.at(*shell.at(a, shell.read(cut, a) - d)) for d in (.012, .16 if i % 2 else .09)]), FINE, dark)
 
     def cap(p):
-        if style.tufts and st.turn < .1 and st.front:
-            for s in (-1, 1):
-                p.shape(path([h.at(s * x * h.wide, y) for x, y in ((.40, .30), (.47, .30), (.52, .44), (.49, .60), (.42, .62), (.415, .46))], True), tone, OUT * .85, 0, 0)
-            return
+        nonlocal pen
+        pen = p
         if style.curls:
-            rng = [(.0, 0), (.02, -.02), (-.02, .01), (.01, .02), (-.01, -.015)]
-            ring = points[:7]
-            dense = [((a[0] * (1 - t) + b[0] * t), (a[1] * (1 - t) + b[1] * t)) for a, b in zip(ring, ring[1:]) for t in (0, .5)] + [ring[-1]]
-            spots = [(*h.at(x * .95 + rng[i % 5][0], y * .97 + rng[i % 5][1]), h.hh * (.105 + .012 * (i % 3))) for i, (x, y) in enumerate(dense)]
-            inner = [(*h.at(lerp(points[3][0], x, .55), lerp(.10, y, .55)), h.hh * .12) for x, y in ring[1:6]]
-            # A tuft keeps its size, so it must be its own radius under the band.
-            inner = [t for t in inner if band is None or t[1] - t[2] > h.at(0, band[0][1] - .10)[1]]
-            spots = [t for t in spots if band is None or t[1] - t[2] > h.at(0, min(band[0][1], band[1][1]) - .06)[1]]
-            if st.back:
-                # The back of the head is all curls.
-                n, first = 5, .22 if band is None else .10 + max(band[0][1], band[1][1])
-                inner += [(*h.at(lerp(-.40, .40 - .30 * h.t, i / (n - 1)) * h.wide, first + .13 * j + .06 * (i % 2)), h.hh * .125) for j in range(4) for i in range(n)]
-            p.puffs(spots + inner, tone, OUT * .5, FINE, shine=.22)
+            tufts = []
+            for j, v in enumerate((-.01, .09, .20, .32, .44, .56, .67)):
+                n = 6 if j == 0 else 14
+                for i in range(n):
+                    a = (i + .5 * (j % 2)) * 360 / n - 180
+                    if facing(a) < -.12 or v > shell.read(cut, a) - (.12 if 50 < abs(a) < 80 else .055 if abs(a) < 112 else -.03):
+                        continue
+                    x, y = shell.at(a, max(0.0, v))
+                    # The two sides of a head are the same.
+                    k = min(i, (n - i - j % 2) % n)
+                    x, y = h.at(x, y + (.012 if k % 2 else -.010))
+                    r = h.hh * (.108 + .012 * ((k + j) % 3))
+                    if band is None or y - r > max(h.at(0, b[1])[1] for b in band) - h.hh * .05:
+                        tufts.append((x, y, r))
+            if tufts:
+                p.puffs(tufts, tone, OUT * .5, FINE, shine=.22)
             return
-        def combed():
-            _strands(p, h, points, tone)
-            if style.fringe and st.front:
-                # The fringe is cut straight, in locks.
-                d = mix(tone, INK, .40)
-                for i in range(1, 6):
-                    a, b = points[8], points[10]
-                    x, y = lerp(a[0], b[0], i / 6), lerp(a[1], b[1], i / 6)
-                    q, w = h.at(x, y - .01), h.at(x * .92, y - (.17 if i % 2 else .10))
-                    p.line(f"M {q[0]},{q[1]} L {w[0]},{w[1]}", FINE, d)
-        p.shape(_cap_path(h, points), tone, OUT, (-h.hh * .10, 0), LIT, combed)
-        if style.wave and st.front and st.turn < .9:
+        for top, low in shell.edges():
+            p.shape(_closed(h, [held(*q) for q in top], [held(*q) for q in low]), tone, OUT, (-h.hh * .10, 0), LIT, locks)
+        if style.wave and st.front and st.turn < .9 and band is None:
             # A wave over the brow, from the part.
             a, b, c = h.on(24, .155, .03), h.on(-14, .07, .06), h.on(-58, .27, .05)
             p.shape(path([a, (lerp(a[0], b[0], .5), b[1] - h.hh * .05), b, c, h.on(-38, .285, .02), h.on(-4, .235, .02)], True), tone, IN, 0, LIT)
-    st.part("hair", "head", 52.0, cap)
-    if style.behind and st.front:
-        # The far side of a bob is behind the face.
-        back = [(x * 1.02, y) for x, y in _outline(st, h, {"front": BOB["back"], "side": BOB["side"], "back": BOB["back"]})]
-        st.part("hair_back", "head", 28.0, lambda p: p.shape(_cap_path(h, back), mix(tone, INK, .35), OUT, 0, 0))
+    pen = None
+    # Over the brows: a brow never shows through the hair.
+    st.part("hair", "head", 55.5, cap)
+    if style.hangs and st.front:
+        # The far side is behind the face.
+        hem = cut[-1][1]
+        levels = (hem, .72, .66, .54, .42, .30, .18, .08, .02)
+
+        def front(v):
+            # Only where there is hair at this height: not before the chin.
+            return max(shell.at(a, v) for a in range(-180, 180, 6) if shell.read(cut, a) >= v - .001)
+        ring = [held(*front(v)) for v in (cut[5][1], *levels[1:])] + [held(*shell.rim(v, 0)) for v in reversed(levels)]
+        st.part("hair_back", "head", 28.0, lambda p: p.shape(path([h.at(*q) for q in ring]) + " Z", mix(tone, INK, .35), OUT, 0, 0))
 
 
 def _bun(st, h, tone, hat):
+    """High on the back of the head, or under the back of a hat."""
     worn = hat.draw is not None
-    x, y = lerp(0, -.56, h.t), lerp(-.10, .20, h.t)
-    if st.back:
-        y = .42 if worn else .24
     if worn and st.front and st.turn < .1:
         return
-    r = h.hh * (.14 if worn else .17) * (1 + .3 * (st.spec.hair.volume - .5))
-    a, b = h.at(x * h.wide, y + (.10 if worn else 0))
+    r = h.hh * (.14 if worn else .165) * (1 + .3 * (st.spec.hair.volume - .5))
+    a, b = h.at(h.turned(0, -.56 if worn else -.44), .46 if worn else -.03)
     st.part("hair_bun", "head", 60.0 if st.back else 49.0, lambda p: (
         p.shape(oval(a, b, r, r * .94), tone, OUT, (-r * .35, 0), LIT),
         p.line(f"M {a - r * .5},{b - r * .2} q {r * .5},{-r * .6} {r},{r * .1} M {a - r * .4},{b + r * .4} q {r * .5},{r * .2} {r * .8},{-r * .2}", FINE, mix(tone, INK, .4))))
@@ -194,9 +228,9 @@ def _ponytail(st, h, tone, hat):
     if st.front and st.turn < .1:
         return
     hh = h.hh
-    x, y = h.at(lerp(0, -.46, h.t) * h.wide, .30 if hat.draw is None else .40)
+    x, y = h.at(h.turned(0, -.48), .30 if hat.draw is None else .42)
     long, fat = hh * (.55 + .75 * st.spec.hair.length), hh * (.13 + .06 * st.spec.hair.volume)
-    out = -hh * .30 * h.t
+    out = -hh * .30 * h.s
 
     def draw_(p):
         p.shape(path([(x, y - fat * .5), (x + out * .8 - fat * .5, y - fat * .1), (x + out - fat * .9, y + long * .45), (x + out * .8, y + long), (x + out * .75 + fat * .9, y + long * .5), (x + fat * .5, y + fat * .8)], True),
@@ -211,24 +245,28 @@ _TAILS = {"bun": _bun, "ponytail": _ponytail}
 def _beard(st, h, kind, tone):
     hh, hair = h.hh, st.spec.hair
     full, side = hair.beard_width, st.turn > .9
-    tip = min(86 - st.view.yaw, 40)
 
     def draw_(p):
         if kind.jaw:
-            pts = [h.on(-88, .50), h.on(-62, .66), h.on(-26, .725), h.on(0, .735), h.on(min(26, tip), .725)]
-            if st.turn < .9:
-                pts += [h.on(62, .66), h.on(88, .50)]
-            low = [h.outline(.045 * full)[i] for i in ((5, 6, 7, 8, 9) if st.turn < .9 else (5, 6, 7, 8))]
-            if side:
-                # In front of the chin from the side, and up to the ear.
-                pts = [h.at(-.10, .50), h.at(-.02, .60), h.at(.12, .70), h.at(.30, .715), h.at(.385 * h.wide, .73)]
-                low = [h.at(.44 * h.wide, .86), h.at(.36 * h.wide, 1.03), h.at(.12, 1.04), h.at(-.12, .86)]
-            # ``beard_length`` pulls the middle of it down.
-            low = [(x, y + hh * (.03 + .55 * hair.beard_length * (1 if 0 < i < len(low) - 1 else .25))) for i, (x, y) in enumerate(low)]
-            p.shape(path(pts) + " L " + path(low)[2:] + " Z", tone, OUT * .9, (-hh * .08, 0), LIT)
+            # From the edge under the cheeks to the outline of the jaw.
+            edge = ((0, .735), (24, .722), (50, .68), (72, .60), (86, .48))
+            shell = Shell(h, edge, .06 * full)
+            ends = max(shell.a0, -86.0), min(shell.a1, 86.0)
+            top = [shell.at(a, shell.read(edge, a)) for a in (lerp(*ends, i / 16) for i in range(17))]
+            grow = lambda v: 1 + .11 * full * max(.2, min(1.0, (v - .50) / .28))
+            down = lambda v: hair.beard_length * .45 * max(0.0, (v - .72) / .28) ** 1.4
+            levels = [.62, .74, .84 + h.drop * .5, .93 + h.drop, .98 + h.drop]
+            # Its back end is at the ear, which is inside the picture from the side.
+            back = []
+            for i, v in enumerate(levels):
+                (x0, y0, _), x1 = h.rim(v, grow(v))[0], h.ring(-86, v, grow(v))[0]
+                back.append((x0 if shell.a0 > -86 else max(x0, lerp(x1, x0, min(1, i / 2))), y0))
+            low = [h.rim(v, grow(v))[1][:2] for v in levels] + [h.ring(0, h.low, grow(1))] + list(reversed(back))
+            low = [(x, y + down(v)) for (x, y), v in zip(low, [*levels, h.low, *reversed(levels)])]
+            p.shape(path([h.at(*q) for q in top]) + " L " + path([h.at(*q) for q in low])[2:] + " Z", tone, OUT * .9, (-hh * .08, 0), LIT)
         if kind.chin:
             # On the chin, which is in front of the face from the side.
-            x, half = lerp(0, .335, h.t) * h.wide, lerp(.10, .075, h.t)
+            x, half = h.turned(0, .335), lerp(.10, .075, h.t)
             p.shape(path([h.at(x + dx * half, y) for dx, y in ((-1, .885), (0, .868), (1, .885), (.62, 1.0), (.1, 1.085), (-.62, 1.0))], True), tone, IN, (-1.6, 0), LIT)
         if not kind.lip:
             return
@@ -239,7 +277,7 @@ def _beard(st, h, kind, tone):
         # A moustache of two halves that sweep out and down.
         m = h.on(0, .715, .02)
         for s in (-1, 1):
-            end = h.on(s * 36 if s < 0 else min(36, tip), .765, .015)
+            end = h.on(s * 36, .765, .015)
             if abs(end[0] - m[0]) < hh * .05:
                 continue
             p.shape(path([(m[0], m[1] - hh * .022), (lerp(m[0], end[0], .5), m[1] - hh * .030), end, (lerp(m[0], end[0], .5), m[1] + hh * .062), (m[0], m[1] + hh * .036)], True), tone, IN, 0, LIT)
@@ -268,7 +306,7 @@ def _lenses(p, st, h):
     ends.sort()
     if len(ends) == 2:
         p.line(f"M {ends[0][1]},{ends[0][2]} q {(ends[1][0] - ends[0][1]) / 2},{-h.hh * .04} {ends[1][0] - ends[0][1]},0", IN)
-    ear = h.on(-88, .455)
+    ear = h.at(h.turned(-h.section(.455)[0], -.02), .455)
     p.line(f"M {ends[0][0]},{ends[0][2]} L {ear[0] + (0 if st.turn > .1 else 2)},{ear[1]}", IN)
 
 
@@ -326,24 +364,27 @@ def _beret(p, st, h, tone, accent):
 def _headscarf(p, st, h, tone, accent):
     """Tied behind, with the ends of the knot in the air."""
     hh = h.hh
-    points = _outline(st, h, {"front": ((.445, .37), (.49, .22), (.36, .0), (.0, -.09), (-.36, .0), (-.49, .22), (-.445, .37), (-.38, .29), (-.18, .225), (.18, .225), (.38, .29)),
-                              "side": ((.375, .22), (.37, .08), (.18, -.06), (-.06, -.09), (-.37, .0), (-.55, .28), (-.46, .56), (-.36, .56), (-.18, .40), (.03, .315), (.22, .26)),
-                              "back": ((.445, .44), (.49, .22), (.36, .0), (.0, -.09), (-.36, .0), (-.49, .22), (-.445, .44), (-.30, .60), (-.09, .66), (.09, .66), (.30, .60))})
+    shell = Shell(h, ((0, .225), (22, .228), (45, .265), (68, .31), (88, .385), (112, .50), (145, .59), (180, .63)), .15)
+    (top, low), = shell.edges()
     if st.turn > .1 or st.back:
-        x, y = h.at(lerp(0, -.52, h.t) * h.wide, .52)
+        x, y = h.at(h.turned(0, -.52), .55)
         for dx, dy in ((-.20, .10), (-.13, .26)):
             p.shape(path([(x, y - hh * .03), (x + hh * dx * .6, y + hh * (dy * .3 - .05)), (x + hh * dx * 1.25, y + hh * dy), (x + hh * dx * .5, y + hh * (dy + .03)), (x + hh * .02, y + hh * .05)], True), tone, IN * 1.1, 0, 0)
 
     def dots():
-        for i, (u, v) in enumerate(((-.36, .16), (-.18, .02), (.02, .13), (.17, -.01), (.30, .16), (-.08, .27), (-.30, .36), (.12, .36))):
-            x, y = h.at(u * h.wide - .04 * h.t, v)
-            p.fill(oval(x, y, hh * .032), mix(tone, (255, 250, 234), .72))
-    p.shape(_cap_path(h, points), tone, OUT, (-hh * .12, 0), LIT, dots)
-    line = [h.at(*q) for q in points[6:]] + [h.at(*points[0])]
+        # On the cloth, so they turn with it.
+        for i in range(24):
+            a, v = i * 45 % 360 - 180 + 22 * (i // 8 % 2), (.06, .19, .34)[i // 8]
+            see = math.cos(math.radians(a + h.yaw))
+            if see > .25 and v < shell.read(shell.low, a) - .04:
+                x, y = h.at(*shell.at(a, v))
+                p.fill(oval(x, y, hh * .032 * lerp(.6, 1, see), hh * .032), mix(tone, (255, 250, 234), .72))
+    p.shape(_closed(h, top, low), tone, OUT, (-hh * .12, 0), LIT, dots)
+    line = [h.at(*q) for q in low]
     p.line(path(line), hh * .03 + 2.0)
     p.line(path(line), hh * .03, mix(tone, INK, .22))
     if st.turn > .1 or st.back:
-        x, y = h.at(lerp(0, -.52, h.t) * h.wide, .52)
+        x, y = h.at(h.turned(0, -.52), .55)
         p.shape(oval(x, y, hh * .06), tone, IN, 0, 0)
 
 

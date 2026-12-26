@@ -173,3 +173,41 @@ def test_one_part_is_the_same_drawing_for_two_people():
     assert a["head"] != b["head"] or a["nose"] != b["nose"]
     for name in ("torso", "near_arm_u", "near_leg_u", "near_foot", "near_hand"):
         assert a[name] == b[name]
+
+
+def reach(part):
+    """The highest and the lowest y of a part's points."""
+    import re
+
+    ys = [float(y) for el in part.els for d in re.findall(r' d="([^"]*)"', el.xml) for y in re.findall(r"-?[\d.]+,(-?[\d.]+)", d)]
+    return min(ys), max(ys)
+
+
+@pytest.mark.parametrize("base, jaw", [("slim_female", "long"), ("heavy_male", "wide"), ("average_male", "square")])
+def test_the_views_are_of_one_head(base, jaw):
+    """A thing on the head is at one height in all the views."""
+    spec = person(base, face={"jaw": jaw, "nose": "long"}, hair={"style": "bun"})
+    fig = build(specs.check(spec))
+    seen = {}
+    for view in VIEWS:
+        for part in parts(spec, view):
+            if part.name in ("head", "hair", "hair_bun"):
+                seen.setdefault(part.name, []).append(reach(part))
+    assert len(seen["hair_bun"]) == len(VIEWS)
+    for name, spans in seen.items():
+        # The nape does not show from the front, so only the top of the hair is one height.
+        for side in (0,) if name == "hair" else (0, 1):
+            ends = [s[side] for s in spans]
+            assert max(ends) - min(ends) < .09 * fig.hh, f"{name}: {ends}"
+
+
+@pytest.mark.parametrize("nose", head.NOSES)
+def test_the_three_views_of_a_nose_are_one_nose(nose):
+    from ambition_sprite2d_renderer.chargen.toon.stage import Stage
+
+    fig = build(specs.check(person("average_male", face={"nose": nose})))
+    front, turned, side = (head.Head(Stage(fig, VIEW_BY_KEY[k], Canvas(2.5, (160.0, 580.0)))) for k in ("front", "front_3q", "side"))
+    assert front.ridge() == turned.ridge() == side.ridge()
+    z, v, _ = side.ridge()[3]
+    assert side.profile()[10] == pytest.approx(side.at(side.turned(0, z), v))
+    assert front.turned(0, z) < turned.turned(0, z) < side.turned(0, z)
