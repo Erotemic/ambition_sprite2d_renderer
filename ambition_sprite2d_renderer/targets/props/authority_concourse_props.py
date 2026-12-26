@@ -22,45 +22,45 @@ def info_booth(c, k):
     """Enamel-and-bronze information kiosk, open at the attendant's window."""
     # Tinted panes behind the window surround, not an opaque wall hiding the
     # attendant. Illumination belongs to the room, not a halo on the sprite.
-    c.put(c.mask(box(650, 522, 870, 576)), (163, 196, 214), .36)
+    c.put(c.mask(box(650, 522, 870, 596)), (163, 196, 214), .36)
 
     def draw(p):
         x0, x1, cx, g = 640, 880, 760, FLOOR
         ink = PLAZA_INK
         # Rear mullions and the open service window.
         for x in (650, 870):
-            p.rect(x-4, 520, x+4, 576, STEEL_DARK)
-            p.rect(x-2, 523, x, 576, BRONZE)
+            p.rect(x-4, 520, x+4, 596, STEEL_DARK)
+            p.rect(x-2, 523, x, 596, BRONZE)
         for x in (680, 840):
-            p.line([(x,529),(x,574)],1.4,(130,156,182))
+            p.line([(x,529),(x,594)],1.4,(130,156,182))
         # Reflections confined to the two side panes, outside the open hatch.
         for x in (659, 851):
             p.line([(x,533),(x+8,543)],1.4,(204,224,235))
             p.line([(x,540),(x+5,546)],.8,(204,224,235))
         # The counter base has recessed enamel panels in a stone surround.
-        outline(p,[(x0,576),(x1,576),(x1,634),(x1-6,g-1),(x0+6,g-1),(x0,634)],STONE_MID,ink,1.8)
-        p.rect(x0+2,581,x0+12,634,STONE_LIGHT)
-        p.rect(x1-12,581,x1-2,634,STONE_SHADE)
+        outline(p,[(x0,596),(x1,596),(x1,634),(x1-6,g-1),(x0+6,g-1),(x0,634)],STONE_MID,ink,1.8)
+        p.rect(x0+2,601,x0+12,634,STONE_LIGHT)
+        p.rect(x1-12,601,x1-2,634,STONE_SHADE)
         for a,b in ((654,718),(726,794),(802,866)):
-            p.rect(a,585,b,630,STONE_SHADE)
-            p.rect(a+2,587,b-2,628,NAVY)
-            p.rect(a+4,589,b-4,592,NAVY_LIGHT)
-            p.rect(a+4,625,b-4,628,STEEL_DARK)
-            p.line([(a+3,625),(a+3,591),(b-3,591)],.8,BRONZE)
-        p.ring(cx,607,13,1.4,GOLD)
-        triangle(p,cx,607,9,GOLD_LIGHT)
+            p.rect(a,604,b,631,STONE_SHADE)
+            p.rect(a+2,606,b-2,629,NAVY)
+            p.rect(a+4,608,b-4,610,NAVY_LIGHT)
+            p.rect(a+4,627,b-4,629,STEEL_DARK)
+            p.line([(a+3,626),(a+3,609.5),(b-3,609.5)],.8,BRONZE)
+        p.ring(cx,618,9.5,1.2,GOLD)
+        triangle(p,cx,618,6.4,GOLD_LIGHT)
         p.rect(x0+6,634,x1-6,g,STONE_SHADE)
         # Rounded hardwood service counter, with a brass inlay.
-        outline(p,[(634,572),(886,572),(890,576),(885,583),(635,583),(630,578)],WOOD,ink,1.6)
-        p.rect(635,573,885,576,(182,130,89))
-        p.line([(635,579),(885,579)],1.6,BRONZE)
+        outline(p,[(634,592),(886,592),(890,596),(885,603),(635,603),(630,598)],WOOD,ink,1.6)
+        p.rect(635,593,885,596,(182,130,89))
+        p.line([(635,599),(885,599)],1.6,BRONZE)
         # A compact built-in terminal angled toward its attendant.
-        outline(p,[(808,541),(851,538),(855,565),(810,567)],STEEL_DARK,ink,1.3)
-        p.poly([(813,545),(846,542),(849,560),(815,562)],SCREEN)
-        for y,w in ((548,23),(552,18),(556,25)):
+        outline(p,[(808,561),(851,558),(855,585),(810,587)],STEEL_DARK,ink,1.3)
+        p.poly([(813,565),(846,562),(849,580),(815,582)],SCREEN)
+        for y,w in ((568,23),(572,18),(576,25)):
             p.rect(818,y,818+w,y+1.2,SCREEN_LIGHT)
-        p.rect(828,566,835,572,STEEL)
-        p.rect(820,570,843,573,STEEL_DARK)
+        p.rect(828,586,835,592,STEEL)
+        p.rect(820,590,843,593,STEEL_DARK)
         # A ribbed segmented dome, preserving the old clearance and footprint.
         def roof(u):
             return 520 - 63*math.sqrt(max(0.,1-u*u))
