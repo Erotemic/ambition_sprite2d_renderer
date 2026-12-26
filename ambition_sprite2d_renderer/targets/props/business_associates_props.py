@@ -629,7 +629,7 @@ def water_cooler(c, _k, t):
         q.put(q.mask(lambda p: [p.rect(x, 41, x + 4, 48) for x in (10, 20)]), RED)
     c.still("cooler", still)
     for x, start, r in ((20, 0.0, 2.6), (23, 0.12, 1.6), (18, 0.2, 1.2)):
-        u = (t + start) * 2.4
+        u = ((t - start) % 1.0) * 2.4
         if 0 <= u < 1:
             c.put(c.mask(lambda p: p.ellipse(x + math.sin(u * 9), 30 - 24 * u, r)), (226, 246, 255))
 
@@ -835,7 +835,8 @@ def readout(c, _k, t):
         now = int(t * n)
         points = [(x + w * i / n, y - h * beat(i / n)) for i in range(n + 1)]
         c.put(c.mask(lambda p: p.line(points, wide)), (58, 128, 140))
-        c.put(c.mask(lambda p: p.line(points[max(0, now - n // 3):now + 2], wide * 1.25)), CELL)
+        # The bright part goes off one end and comes in at the other.
+        c.put(c.mask(lambda p: [p.line([points[m % n], points[m % n + 1]], wide * 1.25) for m in range(now - n // 3, now + 1)]), CELL)
         c.put(c.mask(lambda p: p.ellipse(*points[min(n, now + 1)], wide * 1.1)), (244, 255, 250))
     trace(10, 27, 64, 15, 48, 1.7)
     for n in range(11):
