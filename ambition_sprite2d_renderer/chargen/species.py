@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Tuple
 
 from .family import face_construction, family_of
-from .nasal import NasalForm
+from .nasal import CartoonNose, NasalForm, tip_roundness
 from .geometry import Loft, RingKey, gauss, lerp, interp_knots, smoothstep, wrap180
 from .spec import SPECIES
 
@@ -353,8 +353,13 @@ def _human_bumps(fig, a: Dict[str, float]) -> tuple[list, list]:
         extent = min(.185, extent)
         width = min(1.75, (1.+.55*(width / F.nose_width-1.))*family_width*s.face.nose_width_scale)
         a['nose_width'] = width
-        nasal = NasalForm(nose, a['brow_f'], tip_f, width, extent, s.face.nose_tip_roundness)
+        nasal = NasalForm(nose, a['brow_f'], tip_f, width, extent, tip_roundness(s.face))
         a['nose_projection'] = extent
+
+    # A caricature family that does not model the face gets a cartoon nose.
+    cartoon = CartoonNose(nose, a['brow_f'], tip_f, .5 + .5 * width, .74 * length) if F.cartoon and not anatomical else None
+    if cartoon is not None:
+        a['nose_projection'] = cartoon.projection
 
     def f_of(y: float) -> float:
         return (y - fig.crown) / hh
@@ -372,6 +377,8 @@ def _human_bumps(fig, a: Dict[str, float]) -> tuple[list, list]:
             return hh * gate * .047 * gauss(f, tip_f-.072, .075) * gauss(al, 0., 7.5)
         if smooth:
             return hh * nasal.relief(al, f)
+        if cartoon is not None:
+            return hh * cartoon.relief(al, f)
         if anatomical:
             start = bridge_f - .045
             if abs(al) > 40 or not start < f < base_f + .018:
