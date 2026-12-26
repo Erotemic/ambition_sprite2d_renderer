@@ -2,6 +2,9 @@
 
 A bold contour, flat colours and a hard shade (`_toon_pen`). Each lost thing
 has one small joke, and a tag with a question mark: nobody knows whose it is.
+The joke is in the thing itself: a dent, a patch, a sticker. These are still
+pictures, so they show nothing that lives or moves: no creature, no eye, no
+flame, no falling water, no signal on a screen.
 
 Each drawing is in the units of its own frame, from its top left. `props.py`
 of the room places a thing by the body box that its sheet publishes, so the
@@ -22,7 +25,7 @@ WINE, WINE_LIGHT = (164, 44, 72), (212, 92, 108)
 STEEL, STEEL_DARK = (132, 148, 186), (70, 82, 118)
 WOOD, WOOD_DARK, WOOD_LIGHT = (184, 122, 74), (118, 72, 52), (216, 158, 100)
 PAPER, RUBBER = (248, 236, 208), (52, 52, 74)
-SCREEN, CYAN = (28, 40, 72), (112, 232, 255)
+CYAN = (112, 232, 255)
 
 
 def T(draw):
@@ -81,63 +84,63 @@ def hat(p):
 
 
 def noodle_jar(p):
-    """Noodles. They have been here for so long that they can see."""
+    """Noodles, from long ago. The lid does not fit any more."""
     glass = "M 7,10 L 28,10 C 32,12 32.9,14 32.9,17 L 32.9,31 Q 32.9,35.6 28,35.6 L 8,35.6 Q 3.4,35.6 3.4,31 L 3.4,17 C 3.4,14 4,12 7,10 Z"
     def inside():
-        p.fill(box(0, 15.4, 36, 38), (238, 186, 84))
-        p.fill("M 0,17 Q 5,13.4 10,16 Q 16,19 21,15.4 Q 28,12.6 36,17 L 36,20 L 0,20 Z", (238, 186, 84))
+        p.fill("M 0,17 Q 5,14.4 10,16 Q 16,18 21,16 Q 28,14 36,17 L 36,38 L 0,38 Z", (238, 186, 84))
         for y, s in ((19.4, 1), (23.6, -1), (27.8, 1), (32, -1)):
             d = path([(x, y + s * (1.5 if i % 2 else -1.5)) for i, x in enumerate(range(0, 40, 6))])
             p.line(d, 3.0, (176, 104, 50))
             p.line(d, 1.5, (255, 226, 132))
-        p.fill(" ".join(oval(x, y, r) for x, y, r in ((26.5, 17, 3.6), (30.5, 19.5, 3.4), (23, 15.6, 2.2), (31, 23.6, 2))), (112, 176, 92), turn=' fill-rule="nonzero"')
+        p.fill(" ".join(oval(x, y, r) for x, y, r in ((26.5, 17.4, 3), (30.5, 19.5, 3.2), (23.4, 16.8, 1.8))), (112, 176, 92), turn=' fill-rule="nonzero"')
     p.shape(glass, (154, 214, 214), 1.7, (3, 1.2), 1.3, inside)
-    p.line("M 29.8,26 L 29.8,31", 1.4, WARM)
-    for x in (14.6, 22.2):
-        p.fill(oval(x, 23.4, 3.5), INK)
-        p.fill(oval(x, 23.4, 2.6), WARM)
-        p.fill(oval(x + .9, 23.8, 1.3), INK)
-    # The lid does not close any more, and one noodle is on its way out.
-    for w, c in ((4.4, INK), (2.4, (255, 214, 112))):
-        p.line("M 9.4,11 C 6.4,8.6 4.9,10 5.2,13 C 5.6,17 8.6,18 7.6,21.6 C 7,24 5.4,24.4 5.6,26.6", w, c)
+    p.line("M 6.8,15 L 6.8,20", 1.5, WARM)
+    # An old label, with one corner loose.
+    with placed(p, 17.4, 26.4, -4):
+        p.shape(poly([(-7.6, -5.4), (7.6, -5.4), (7.6, 2.6), (4.6, 5.4), (-7.6, 5.4)]), PAPER, 1.3, 0, 0)
+        p.fill(poly([(7.6, 2.6), (4.6, 5.4), (4.4, 2.4)]), BRASS_DARK)
+        with placed(p, -.4, -5, 0, .92):
+            p.line("M -1.7,4.2 C -1.7,1.9 2,2 1.9,4.2 C 1.8,5.6 0,5.4 0,7.2", 1.5, WINE)
+            p.fill(oval(0, 9.2, .95), WINE)
     with placed(p, 18.4, 7.4, 8):
         p.shape(box(-11.6, -3, 11.8, 3, 1.6), BRASS, 1.6, (2, 1.8), 1)
         p.line("M -6,-1.2 V 1.2 M 0,-1.2 V 1.2 M 6,-1.2 V 1.2", 1, BRASS_DARK)
 
 
 def umbrella(p):
-    """An umbrella that keeps the rain in."""
+    """An open umbrella in an iron foot. It has a patch."""
     p.line("M 23,8 V 38", 3.8)
     p.line("M 23,8 V 38", 1.7, BRASS)
-    for x, y in ((13, 25), (31.5, 23.4), (17.6, 31.4), (29, 31)):
-        p.shape(f"M {x},{y - 3} C {x - 2.6},{y + .4} {x - 1.8},{y + 2} {x},{y + 2} C {x + 1.8},{y + 2} {x + 2.6},{y + .4} {x},{y - 3} Z", CYAN, 1, 0, 0)
     dome = "M 3.45,20.6 C 4.1,10 13,4.4 23,4.4 C 33,4.4 41.9,10 42.55,20.6 Q 38.6,17 34.4,20.6 Q 28.6,16.4 23,20.6 Q 17.4,16.4 11.6,20.6 Q 7.4,17 3.45,20.6 Z"
     def panels():
         p.fill("M 23,4.4 C 15,8 11.6,14 11.6,22 L 23,22 Z", WINE_LIGHT)
         p.fill("M 23,4.4 C 31,8 34.4,14 34.4,22 L 44,22 L 44,4 Z", blend(WINE, COOL, .35))
     p.shape(dome, WINE, 1.7, 0, 0, panels)
     p.line("M 23,4.4 C 15,8 11.6,14 11.6,20 M 23,4.4 V 20 M 23,4.4 C 31,8 34.4,14 34.4,20", 1.1)
+    with placed(p, 17.6, 13, -14):
+        p.shape(box(-3, -2.8, 3, 2.8, .5), BRASS, 1.1, 0, 0)
+        p.line("M -1.2,-2.8 v -1.2 M 1.2,-2.8 v -1.2 M -1.2,2.8 v 1.2 M 1.2,2.8 v 1.2", .9)
     p.shape(box(21.4, 2.3, 24.6, 6, 1.4), BRASS, 1.5, 0, 0)
-    p.shape("M 14.6,35.2 L 31.4,35.2 L 29.4,44.2 L 16.6,44.2 Z", STEEL, 1.6, (3.4, 0), 1.2)
-    p.shape(box(13.2, 33.4, 32.8, 36.8, 1.4), STEEL, 1.5, (1.6, 1), .8)
-    p.line("M 15.4,35.6 C 17,42.6 29,42.6 30.6,35.6", 1.3)
+    p.shape(box(20.2, 30, 25.8, 39, 1), STEEL, 1.5, (1.8, 0), .8)
+    p.shape("M 11.4,44.2 C 11.4,39.6 16,37.6 23,37.6 C 30,37.6 34.6,39.6 34.6,44.2 Z", STEEL, 1.6, (3.4, 1), 1.2)
 
 
 def lantern(p):
-    """Still lit. Nobody has paid for the oil in years, and a moth lives here."""
+    """A brass lantern. The oil is gone, and the wick is black."""
     p.line("M 6,12 C 5.4,-.3 20.6,-.3 20,12", 3.6)
     p.line("M 6,12 C 5.4,-.3 20.6,-.3 20,12", 1.4, BRASS)
     p.shape("M 5.6,13.6 C 6.4,8.4 10,7 13,7 C 16,7 19.6,8.4 20.4,13.6 Z", BRASS, 1.5, (2.4, 1), 1)
-    p.shape("M 6.4,14.8 C 3.6,19 3.6,25 6.6,29 L 19.4,29 C 22.4,25 22.4,19 19.6,14.8 Z", (255, 214, 112), 1.5, 0, 0,
-            lambda: (p.fill(oval(13, 23.4, 6.4, 7), (255, 238, 172)), p.fill("M 13,15.6 C 18.4,22 17,28 13,28 C 9,28 7.6,22 13,15.6 Z", (246, 138, 52)),
-                     p.fill("M 13,20.4 C 16,24 15.4,28 13,28 C 10.6,28 10,24 13,20.4 Z", WARM)))
-    p.line("M 7.6,17 Q 6,21 7.4,25.4", 1.2, WARM)
+    def wick():
+        p.line("M 13,29 V 22.6", 1.9)
+        p.shape(box(10, 25.6, 16, 30, .8), BRASS, 1.2, 1, 0)
+    p.shape("M 6.4,14.8 C 3.6,19 3.6,25 6.6,29 L 19.4,29 C 22.4,25 22.4,19 19.6,14.8 Z", (150, 190, 206), 1.5, (2.6, 0), 0, wick)
+    p.fill(poly([(8.4, 16.4), (11.4, 16.4), (8.6, 25.6), (6.9, 23)]), (226, 244, 246))
     p.shape(box(4.6, 12.4, 21.4, 15.6, 1.3), BRASS, 1.4, (1.4, 1), .8)
     p.shape(box(3.3, 29, 22.7, 35, 1.8), BRASS, 1.5, (2, 1.8), 1)
 
 
 #: The middle line of the scabbard and half of its width there.
-SABRE = ((9.4, 23.4, 3.6), (22, 30, 4.6), (42, 33.7, 5.2), (64, 30.7, 5.5), (84, 22, 5.6), (100, 12.2, 5.6))
+SABRE = ((9.4, 23.4, 3.6), (22, 30, 4.6), (42, 33.7, 5.2), (65, 30.7, 5.5), (87, 22, 5.6), (107.4, 11.9, 5.6))
 
 
 def _sabre(first, last):
@@ -154,9 +157,9 @@ def _sabre(first, last):
 
 
 def scabbard(p):
-    """The sheath of a curved sword, and no sword. A spider has the room."""
+    """The sheath of a curved sword, and no sword."""
     # Two ledgers of the office hold the high end.
-    for y, x0, x1, colour in ((35.6, 72, 96, (104, 156, 118)), (30.4, 75, 94, NAVY)):
+    for y, x0, x1, colour in ((35.6, 75, 99, (104, 156, 118)), (30.4, 78, 97, NAVY)):
         p.shape(box(x0, y, x1, y + 4.6, 1), colour, 1.5, (0, 1.4), 0)
         p.fill(box(x1 - 4, y + 1.2, x1 - .7, y + 3.4), PAPER)
     belt = "M 45,34 C 46,20 58,17 63,22 C 66,25 68,27 69,31"
@@ -164,30 +167,24 @@ def scabbard(p):
     p.line(belt, 2.1, WOOD_LIGHT)
     whole = _sabre(0, 5)
     p.shape(whole, WINE, 1.8, (.6, 3.4), (.4, 1.8))
-    for x, y in ((55, 33.4), (76, 27)):
+    for x, y in ((34, 32.8), (78, 26.4)):
         p.shape(poly([(x - 3.4, y), (x, y - 2.8), (x + 3.4, y), (x, y + 2.8)]), WINE_LIGHT, 1.1, 0, 0)
     p.shape(_sabre(0, 1), BRASS, 1.6, (.6, 2.8), 1, form=whole)
     p.shape(oval(8, 22.6, 3.2), BRASS, 1.6, 1, .7)
     for x, y, turn in ((45, 33.6, 1), (68.6, 29.2, -19)):
         with placed(p, x, y, turn):
             p.shape(box(-2, -6.6, 2, 6.6, .9), BRASS, 1.4, (.8, 2), .7)
-    with placed(p, 97.6, 13.6, -31):
+    with placed(p, 104.8, 13.4, -29):
         p.shape(box(-6, -6.2, 5.4, 6.2, 1.2), BRASS, 1.6, (1, 2.6), 1)
         mark(p, -1.4, .7, 2.7, WINE, 1.3)
         # The mouth: one narrow slot, for a blade.
         p.shape(oval(5.4, 0, 2.2, 6), BRASS_DARK, 1.4, 0, 0)
         p.fill(oval(5.7, 0, 1, 4), INK)
-    # The spider, on its thread.
-    p.line("M 106.6,16 V 25", .8, PAPER)
-    p.line(" ".join(f"M 106.6,{y} L {106.6 + s * 3.9},{y - 3} L {106.6 + s * 6.4},{y + 2.4}" for y in (26, 28, 30) for s in (-1, 1)), 1.1)
-    p.fill(oval(106.6, 28, 3.6, 3.9), INK)
-    for x in (105.3, 107.9):
-        p.fill(oval(x, 27.4, 1.1), WARM)
-    tag(p, 46, 27, 36, 21, 0, .95)
+    tag(p, 55, 20, 57, 23.4, -5, .95)
 
 
 def cloud(p):
-    """A small cloud, held down with a strap. It is not happy about it."""
+    """A small cloud. It is luggage: it has a strap, a sticker and a tag."""
     spots = [(13.4, 22.6, 8.6), (26, 14.9, 11), (43, 13.9, 10), (56, 20.6, 9.6), (22, 23.6, 7.4), (35, 22.8, 8.4), (47, 23.6, 7.6), (61, 26, 5.4)]
     p.puffs(spots, (222, 230, 250), 1.8, 1.2, .8)
     # The strap goes over it and pulls it in.
@@ -195,14 +192,10 @@ def cloud(p):
     p.shape(strap, WINE, 1.5, (1.6, 0), 1)
     p.shape(box(41, 17, 51, 24.4, 1.4), BRASS, 1.5, 1.2, .8)
     p.shape(box(43.6, 19, 48.4, 22.4, .6), WINE, 1.1, 0, 0)
-    # The face.
-    p.line("M 15.4,14.6 L 20.6,17 M 32,14.6 L 27,17", 1.7)
-    for x in (18.4, 29):
-        p.fill(oval(x, 19.4, 1.6, 2), INK)
-    p.line("M 20.6,26 Q 23.6,22.6 26.8,26", 1.6)
-    for x in (14.4, 33):
-        p.fill(oval(x, 23.4, 2.4, 1.4), (240, 158, 178))
-    tag(p, 51, 21, 57.6, 18.4, -9, .95)
+    with placed(p, 21.6, 17.4, -10):
+        p.shape(oval(0, 0, 6), (244, 196, 92), 1.3, 0, 0)
+        mark(p, 0, .8, 3.3, WINE, 1.5)
+    tag(p, 51, 18.6, 57.6, 20, -6, .95)
 
 
 def bell(p):
@@ -216,7 +209,7 @@ def bell(p):
 # What the animals left, and what the passengers left.
 
 def nest(p):
-    """Somebody checked in an egg. It is almost ready."""
+    """Somebody checked in an egg. It got a crack on the way, and a plaster."""
     straw, light, dark = (206, 152, 78), (246, 206, 122), (134, 86, 54)
     p.shape(oval(40, 33.6, 34, 8.4), dark, 1.8, 0, 0)
     egg = "M 42,4.9 C 50,4.9 56.4,17 56.4,27 C 56.4,36 50,41 42,41 C 34,41 27.6,36 27.6,27 C 27.6,17 34,4.9 42,4.9 Z"
@@ -224,12 +217,10 @@ def nest(p):
         for x, y, r in ((35, 13.4, 2.6), (47.6, 10.4, 2), (31.6, 30, 2.6), (52.6, 29.6, 3)):
             p.fill(oval(x, y, r, r * 1.15), (112, 168, 130))
     p.shape(egg, (246, 238, 204), 1.8, (4, 1.6), 1.6, spots)
-    # The hole in the shell, and the one who looks out.
-    p.fill(poly([(35, 20), (38.6, 17.4), (41, 19.8), (44.6, 16.6), (47, 19.6), (51.4, 19), (50, 23), (51.6, 26.6), (46.6, 27), (43.4, 29.4), (40.6, 26.8), (36.6, 27.6), (37, 23.6)]), INK)
-    p.line("M 35,20 L 31.6,18.4 L 30.4,20.6 M 51.4,19 L 53.6,16.4", 1.2)
-    for x in (40.6, 46.8):
-        p.fill(oval(x, 23, 2.4, 2.7), (255, 220, 96))
-        p.fill(oval(x + .5, 23.2, .9, 2.1), INK)
+    p.line("M 36.4,17 L 39.4,20.4 L 37.8,23.6 L 42.6,25 L 41.4,28.4 L 46.6,29.6 L 48.6,33", 1.5)
+    for turn in (42, -48):
+        with placed(p, 41.4, 24.4, turn):
+            p.shape(box(-7.6, -2.3, 7.6, 2.3, 1.8), (240, 176, 136), 1.3, 0, 0)
     # The front of the nest: thick straws, each with its line.
     p.shape("M 4.2,31.6 C 10,36.6 24,37.6 40,37.6 C 56,37.6 70,36.6 75.6,31.6 C 76,41 63,47.2 40,47.2 C 17,47.2 4.2,41 4.2,31.6 Z", straw, 1.8, (4, 4), 0)
     weave = ((8, 35, 26, 45.4), (17, 38, 36, 46), (43, 46.2, 62, 38.4), (54, 44.8, 72, 35.4), (28, 39, 44, 45), (36, 44, 53, 38.4), (12, 41, 24, 37.8), (58, 38, 67, 42))
@@ -310,15 +301,16 @@ def luggage(style, w, h):
             p.line("M -5,-2 h -1.6 M -5,2 h -1.6 M 5,-2 h 1.6 M 5,2 h 1.6 M -2,-4 v -1.6 M 2,-4 v -1.6 M -2,4 v 1.6 M 2,4 v 1.6", 1)
 
     def tech_case(p):
-        """A case with a small mind. It sleeps."""
+        """Nobody remembers the number of its lock."""
         _handle(p, cx, 8, y + 1, 5.5, STEEL)
         p.shape(box(a, y, b, g, 4), (92, 102, 136), 1.8, (5, 3.4), 1.8)
         p.line(f"M {a + 1},{y + 5} H {b - 1} M {a + 1},{g - 5.6} H {b - 1}", 1.4)
         for x in (a + 8, b - 8):
             p.shape(box(x - 3, y + 2.6, x + 3, y + 8.6, 1), BRASS, 1.2, 1, .7)
-        p.shape(box(cx - 13, y + 7.4, cx + 13, y + 19.4, 2.4), SCREEN, 1.5, 0, 0)
-        p.line(f"M {cx - 8.6},{y + 12} q 2.6,2.8 5.2,0 M {cx + 3.4},{y + 12} q 2.6,2.8 5.2,0", 1.7, CYAN)
-        p.line(f"M {cx - 1.6},{y + 16} h 3.2", 1.5, CYAN)
+        p.shape(box(cx - 13, y + 7.4, cx + 13, y + 19.4, 2.4), STEEL_DARK, 1.5, 0, 0)
+        for x in (cx - 7.6, cx, cx + 7.6):
+            p.shape(box(x - 3, y + 9.6, x + 3, y + 17.2, .8), PAPER, 1.1, 0, 0)
+            p.line(oval(x, y + 13.4, 1.2, 2.1), 1.2, WINE)
 
     draw = {"valise": valise, "roller": roller, "trunk": trunk, "canvas_case": canvas_case, "tech_case": tech_case}[style]
 
@@ -332,40 +324,33 @@ def luggage(style, w, h):
 # Freight.
 
 def crate(w, h, joke):
-    """A crate, `w` by `h`. The large one is upside down. The small one looks at you."""
+    """A crate, `w` by `h`. With "arrows" its arrows point down; with "patch" one board is from another crate."""
     a, y, b, g = 4.15, 4.15, 3.85 + w, 3.1 + h
 
     def draw(p):
         n = 4
         p.shape(box(a, y, b, g, 1), WOOD, 1.8, 0, 0)
-        gap = joke == "eyes"
         x0, x1 = a + 6, b - 6
-        if gap:
-            p.fill(box(x0, y + 7, x1, g - 7), INK)
         step = (x1 - x0) / n
         for i in range(n):
-            tone = blend(WOOD, WOOD_DARK, (.0, .22, .08, .3)[i])
             r = x0 + (i + 1) * step
-            if gap and i in (1, 2):
-                # Two short boards: it broke them, and it looks out.
-                cut = y + h * .33
-                p.fill(poly([(r - step, y + 6), (r, y + 6), (r, cut + (2 if i == 1 else -1)), (r - step / 2, cut - 2.4), (r - step, cut + 1.4)]), tone)
-                cut = y + h * .67
-                p.fill(poly([(r - step, g - 6), (r, g - 6), (r, cut + 1), (r - step * .4, cut + 2.4), (r - step, cut - 1.4)]), tone)
-            else:
-                p.fill(box(r - step, y + 6, r, g - 6), tone)
-                p.line(f"M {r - step + 2.4},{y + 11} V {y + h * .5}", 1, WOOD_LIGHT)
-            p.line(f"M {r},{y + 7} V {g - 7}" if not (gap and i in (0, 1, 2)) else f"M {r},{y + 7} V {y + h * .33} M {r},{g - 7} V {y + h * .67}", 1.3)
-        if gap:
-            for s in (-1, 1):
-                x, v = a + w / 2 + s * 4.4, y + h * .5
-                p.fill(oval(x, v, 3.2, 3.6), (255, 236, 140))
-                p.fill(oval(x + .8, v + .3, 1.4, 1.9), INK)
+            p.fill(box(r - step, y + 6, r, g - 6), blend(WOOD, WOOD_DARK, (.0, .22, .08, .3)[i]))
+            p.line(f"M {r - step + 2.4},{y + 11} V {y + h * .5}", 1, WOOD_LIGHT)
+            p.line(f"M {r},{y + 7} V {g - 7}", 1.3)
+        mx, my = a + w / 2, y + h / 2
+        if joke == "patch":
+            # The hole is dark behind the short board that is nailed over it.
+            p.fill(poly([(mx - 9, my - 7), (mx - 3, my - 10), (mx + 1, my - 7.6), (mx + 8, my - 10), (mx + 10, my + 5), (mx + 4, my + 9), (mx - 1, my + 7), (mx - 8, my + 10)]), INK)
+            with placed(p, mx, my, -14):
+                p.shape(box(-15, -5, 15, 5, .8), (104, 156, 118), 1.6, (0, 2), 1.1)
+                mark(p, 0, .8, 3.2, PAPER, 1.4)
+                for x in (-11.4, 11.4):
+                    bolt(p, x, 0, 1, STEEL)
         else:
             for s in (-1, 1):
-                x, v = a + w / 2 + s * 8.6, y + h / 2
+                x, v = mx + s * 8.6, my
                 p.fill(poly([(x, v + 11), (x - 6.6, v + 3), (x - 2.4, v + 3), (x - 2.4, v - 9), (x + 2.4, v - 9), (x + 2.4, v + 3), (x + 6.6, v + 3)]), WINE)
-            p.fill(box(a + w / 2 - 15, y + h / 2 - 13, a + w / 2 + 15, y + h / 2 - 10.6), WINE)
+            p.fill(box(mx - 15, my - 13, mx + 15, my - 10.6), WINE)
         for k in (y, g - 7):
             p.shape(box(a, k, b, k + 7, 1), WOOD_LIGHT, 1.6, (0, 2.4), 1.2)
         for k in (a, b - 7):
@@ -377,15 +362,19 @@ def crate(w, h, joke):
 
 
 def freight_case(p):
-    """An instrument, alive in there."""
+    """An instrument. Its needle is at nothing."""
     p.shape(box(4.9, 4.9, 63.1, 47.1, 3.4), NAVY, 1.8, (5, 3.4), 1.8)
     p.line("M 5,11.4 H 63 M 5,40.6 H 63", 1.4)
     for x in (12, 56):
         p.shape(box(x - 3, 5.2, x + 3, 46.8, .5), BRASS, 1.3, (1.8, 0), 1)
         bolt(p, x, 8.4, 1, STEEL)
         bolt(p, x, 43.8, 1, STEEL)
-    p.shape(box(19, 15, 49, 33, 2.4), SCREEN, 1.6, 0, 0)
-    p.line("M 21.6,25 H 27 L 30,18.6 L 34.4,30 L 37.6,22.6 L 39,25 H 46.4", 1.8, CYAN)
+    p.shape("M 21,33 V 27 C 21,10.6 47,10.6 47,27 V 33 Z", PAPER, 1.7, (2, 0), 0)
+    for turn in (-60, -30, 0, 30, 60):
+        q = math.radians(turn)
+        p.line(f"M {34 + math.sin(q) * 8.4},{28 - math.cos(q) * 8.4} L {34 + math.sin(q) * 10.4},{28 - math.cos(q) * 10.4}", 1.2, WINE if turn == 60 else INK)
+    p.line("M 34,28.6 L 26.4,24.4", 1.7, WINE)
+    p.fill(oval(34, 28.8, 2.2), INK)
     p.shape(box(24, 36, 30, 39, 1.2), WINE_LIGHT, 1.1, 0, 0)
     p.shape(box(33, 36, 44, 39, 1.2), BRASS, 1.1, 0, 0)
 

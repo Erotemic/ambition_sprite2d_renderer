@@ -282,7 +282,7 @@ PIECES: dict[str, Piece] = {
     "authority_baggage_lift_shaft": Piece((1100, 598, 1300, 1016), baggage_lift_shaft),
     "authority_baggage_lift": Piece((0, 0, 176, 52), baggage_lift),
     "authority_freight_crate": Piece(FREIGHT_CRATE_FRAME, art.crate(60, 56, "arrows"), traits=("cargo", "crate")),
-    "authority_freight_crate_small": Piece(FREIGHT_SMALL_FRAME, art.crate(48, 40, "eyes"), traits=("cargo", "crate")),
+    "authority_freight_crate_small": Piece(FREIGHT_SMALL_FRAME, art.crate(48, 40, "patch"), traits=("cargo", "crate")),
     "authority_freight_case": Piece(FREIGHT_CASE_FRAME, art.freight_case, traits=("cargo", "case")),
 }
 
