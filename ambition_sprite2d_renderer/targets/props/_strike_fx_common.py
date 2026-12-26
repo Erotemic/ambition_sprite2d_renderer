@@ -321,11 +321,12 @@ StrikeDetail = Callable[[Effect, Path_, Palette, float], None]
 
 
 def draw_frame(style: str, palette: Palette, mote: str, animation: str, frame_idx: int,
-               frame_count: int, *, detail: StrikeDetail | None = None) -> Image.Image:
+               frame_count: int, *, detail: StrikeDetail | None = None, surface: bool = True) -> Image.Image:
     """Draw one frame in swing space. The last frame is clear.
 
     An optional detail painter replaces the standard contact flash. It uses
-    the same path and phase as the surface and debris.
+    the same path and phase as the surface and debris. With no `surface` it is
+    the whole blow: jaws and claws are not one sheet of air.
     """
     if style not in STYLES:
         raise ValueError(f'unknown strike style {style!r}')
@@ -334,12 +335,14 @@ def draw_frame(style: str, palette: Palette, mote: str, animation: str, frame_id
     if p >= 1.:
         return c.finish()
     path = PATHS[animation]
-    _surface(c,path,palette,p,style)
+    if surface:
+        _surface(c,path,palette,p,style)
     if detail is not None:
         detail(c, path, palette, p)
     elif style=='impact':
         _impact_contact(c,path,palette,p)
-    _shed(c,path,palette,p,style,mote)
+    if surface:
+        _shed(c,path,palette,p,style,mote)
     # Feather only the very edge of the logical canvas: a rotated hit volume
     # must not expose a hard rectangular cutoff on its sides.
     arr=np.array(c.image)
@@ -395,14 +398,14 @@ def actor_metadata(target: str, display_name: str) -> dict:
 
 
 def renderer(target: str, style: str, palette: Palette, display_name: str, mote: str = "dot",
-             *, detail: StrikeDetail | None = None):
+             *, detail: StrikeDetail | None = None, surface: bool = True):
     """The `render(out_dir, **opts)` of one fighter's strike sheet."""
     if style not in STYLES:
         raise ValueError(f"unknown strike style {style!r}")
     metadata = actor_metadata(target, display_name)
 
     def render_frame(animation: str, i: int, n: int) -> Image.Image:
-        return draw_frame(style, palette, mote, animation, i, n, detail=detail)
+        return draw_frame(style, palette, mote, animation, i, n, detail=detail, surface=surface)
 
     def render(out_dir: str | Path, **opts) -> List[Path]:
         out_dir = Path(out_dir)
