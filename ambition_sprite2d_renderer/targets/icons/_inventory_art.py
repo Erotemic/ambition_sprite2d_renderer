@@ -211,6 +211,13 @@ def flight():
     return group(movement('hover'),'translate(-5 1) scale(.94)')+arrow('M50 40 V22 H44 L53 9 62 22 H56 V40Z')
 
 
+def aura():
+    # Scout braced inside a burning aura: a bold outer flame and a pale inner one.
+    return (path('M32 1 Q36 9 43 5 Q42 14 52 13 Q48 21 59 26 Q52 31 60 41 Q52 43 55 55 Q45 52 42 62 H22 Q19 52 9 55 Q12 43 4 41 Q12 31 5 26 Q16 21 12 13 Q22 14 21 5 Q28 9 32 1Z',ENERGY,INK,1.6)
+            + path('M32 9 Q36 17 43 16 Q42 24 50 28 Q45 33 50 41 Q43 43 43 54 H21 Q21 43 14 41 Q19 33 14 28 Q22 24 21 16 Q28 17 32 9Z','#fff3c4','none')
+            + group(scout((32,18),(32,32),[[(26,29),(18,33),(21,41)],[(38,29),(46,33),(43,41)]], [[(29,38),(24,46),(23,56)],[(35,38),(40,46),(41,56)]]),'translate(4 5) scale(.88)'))
+
+
 def roll():
     # A tucked body inside its own turning path: one arrow goes round it.
     return (line('M10 43 A24 24 0 1 1 48 50','#2a6f8a',9)+line('M10 43 A24 24 0 1 1 48 50','#72e7ff',5)
@@ -391,7 +398,7 @@ ART = {
     'block': shield, 'projectile': lambda: bolt(32,32,-24), 'charge': charge, 'stomp': stomp,
     'interact': interact, 'map': map_art, 'radio': radio, 'health': cell,
     'mana': lambda: cell(True), 'key': key, 'coin': coin, 'lantern': lantern, 'metal_detector': metal_detector, 'hanger': hanger, 'powers': powers, 'portal_edge': portal_edge,
-    'flight': flight, 'roll': roll, 'grab': grab,
+    'flight': flight, 'aura': aura, 'roll': roll, 'grab': grab,
     'shockwave': shockwave, 'volley': volley, 'beam': beam, 'vortex': vortex,
     'sentry': sentry, 'dive': dive, 'meteor': meteor, 'bomb': bomb,
     'gravity_grenade': gravity_grenade, 'mark_recall': recall, 'blink_crystal': crystal,
