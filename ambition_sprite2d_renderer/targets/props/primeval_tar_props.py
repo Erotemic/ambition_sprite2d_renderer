@@ -261,6 +261,8 @@ def scattered_bones(c, k):
 PIECES: Dict[str, Piece] = {
     "tar_pits_pools": Piece((500, 440, 1720, 640), pools, body=(500, 496, 1720, 624.5)),
     "tar_pits_bubble": TL.body((-22, -30, 22, 4), TL.loop(tar_bubble, (14, 12, 14)), px=4, frames=16, frame_ms=110),
+    # The same bubble half a loop later: props of one kind start together.
+    "tar_pits_bubble_late": TL.body((-22, -30, 22, 4), TL.loop(lambda pen, t: tar_bubble(pen, (t + .5) % 1), (14, 12, 14)), px=4, frames=16, frame_ms=110),
     "tar_pits_mammoth": Piece((380, 410, 860, 600), mammoth),
     "tar_pits_dig_camp": Piece((1730, 360, 2380, FLOOR + 4), dig_camp),
     "tar_pits_bones": Piece((120, 500, 520, 600), scattered_bones),
