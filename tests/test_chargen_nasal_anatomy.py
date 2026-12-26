@@ -48,7 +48,7 @@ def test_nose_relief_is_local_continuous_and_bilateral(kind):
             assert d == pytest.approx(form.relief(-a,f))
             if a >= 45.:
                 assert d == 0.
-            assert fig.head.bumps[0](a,fig.fy(f))/fig.hh == pytest.approx(d, abs=1e-8)
+            assert fig.head.forward_bumps[0](a,fig.fy(f))/fig.hh == pytest.approx(d, abs=1e-8)
     a0,f0,rx,ry = form.opening
     assert 0. < rx < a0 and ry > 0.
     assert form.aperture_distance(a0,f0,1.) == pytest.approx(0.)
