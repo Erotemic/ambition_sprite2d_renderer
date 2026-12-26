@@ -769,8 +769,8 @@ lineages:
   sybil:
     character_id: npc_sybil
     ids: [sybil]
-    paths: ['crypto_crew', '_person_rig']
-    summary: "a jointed-puppet placeholder, then a person of the shared rig with a look of their own"
+    paths: ['crypto_crew', '_person_rig', 'sybil']
+    summary: "a jointed-puppet placeholder, a person of the shared rig, then her own drawn face on the CharGen rig"
     eras:
       - commit: "aaa2d8a"
         label: "The puppet of the crew"
@@ -778,6 +778,10 @@ lineages:
       - commit: "d37754c"
         label: "A person of the shared rig"
         note: "One of eleven, each with a build, a face and clothes of their own. Jon: the women need to read as women, and not all look the same. Claude Opus 5.5 declared."
+      - commit: "c104d1ae"
+        label: "Her own face on the CharGen rig"
+        note: "Drawn to the maintainer's concept sheets of 2026-12-26 (design A), with ten associates who are her in other clothes. Claude Opus 5.6 declared."
+        review: "Full curls with lights replace the plain round of hair; a high collar, one gold stripe and gold cuffs replace the open jacket and lapels. The colours, the gold at her ears and her face carry over."
   trent:
     character_id: npc_trent
     art_origin: "5d206dc8bd74caa30fb6e3ec15b0ff3b49a533a4"
