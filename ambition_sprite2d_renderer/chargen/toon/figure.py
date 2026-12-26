@@ -54,15 +54,19 @@ class Clothes:
         self.upper, self.lower = (1.0, 0.94) if long else (1.0, 0.16) if o.sleeves == "rolled" else (0.62, 0.0)
 
 
-def limb(st: Stage, a, b, radii, *, start: float = 0.0, end: float = 1.0, round_end: bool = True, round_start: bool = True) -> str:
-    """The outline of a limb from ``a`` to ``b``. ``radii`` are along it."""
+def limb(st: Stage, a, b, radii, *, other=None, start: float = 0.0, end: float = 1.0, round_end: bool = True, round_start: bool = True) -> str:
+    """The outline of a limb from ``a`` to ``b``. ``radii`` are along it. For a
+    limb that hangs, they are of its left side on the screen, and ``other`` of
+    its right side when that is different."""
+    other = other or radii
     dx, dy = b[0] - a[0], b[1] - a[1]
     n = max(1e-6, math.hypot(dx, dy))
     ux, uy = dx / n, dy / n
     ts = [start + (end - start) * i / (len(radii) - 1) for i in range(len(radii))]
     at = lambda t, r, side: (a[0] + dx * t - uy * r * side, a[1] + dy * t + ux * r * side)
-    one, two = [at(t, r, 1) for t, r in zip(ts, radii)], [at(t, r, -1) for t, r in zip(ts, radii)]
-    cap0 = (a[0] + dx * start - ux * radii[0] * .86, a[1] + dy * start - uy * radii[0] * .86)
+    one, two = [at(t, r, 1) for t, r in zip(ts, radii)], [at(t, r, -1) for t, r in zip(ts, other)]
+    r0 = min(radii[0], other[0]) * .86
+    cap0 = ((one[0][0] + two[0][0]) / 2 - ux * r0, (one[0][1] + two[0][1]) / 2 - uy * r0)
     if round_end:
         cap1 = (a[0] + dx * end + ux * radii[-1] * .86, a[1] + dy * end + uy * radii[-1] * .86)
         return path([cap0, *one, cap1, *two[::-1]], True)
@@ -222,26 +226,40 @@ def legs(st: Stage, w: Clothes, z) -> None:
         if depth == "far" and st.turn > .5:
             tone = mix(tone, (84, 40, 104), .22)
         e = 0 if bare else 1.2 * st.k
-        # From the side a thigh starts as wide as the seat, or wide hips stand
-        # on thin legs.
+        # A thigh starts at the edge of the seat, or wide hips stand on thin
+        # legs. A bare leg goes in at the knee and out at the calf. Cloth only
+        # gets narrower: with a calf in it, trousers are tights.
         a, b = st.span(fig.y_hipw, 1.4 * st.k)
-        seat = max(rt, (b - a) / 2 - e if st.turn > .9 else 0.0)
+        mid, whole = (a + b) / 2, st.turn > .9
+        knee = rk * (.98 if bare else 1.05) + e
+
+        def thigh_sides(more=0.0, H=H):
+            tops = (max(rt + e, H[0] - a), max(rt + e, b - H[0]))
+            form = lambda top: (top + more, lerp(top, rt + e, .48) + more, lerp(rt, rk, .55) + e + more, knee + more)
+            inner = form(rt + e)
+            left, right = H[0] < mid or whole, H[0] >= mid or whole
+            return form(tops[0]) if left else inner, form(tops[1]) if right else inner
 
         def thigh(p, H=H, K=K, tone=tone):
-            p.shape(limb(st, H, K, (seat + e, lerp(seat, rt, .55) * .98 + e, lerp(rt, rk, .72) + e, rk * 1.05 + e)), tone, OUT, shade_of(rt * 2), LIT)
+            left, right = thigh_sides(H=H)
+            p.shape(limb(st, H, K, left, other=right), tone, OUT, shade_of(rt * 2), LIT)
             if w.legs.bare and not w.legs.hang:
-                p.shape(limb(st, H, K, (rt + 1.6, rt + 1.6, rk + 3), end=.82, round_end=False), w.bottom, OUT, shade_of(rt * 2), LIT)
+                left, right = thigh_sides(1.6, H=H)
+                p.shape(limb(st, H, K, (*left[:2], left[2] + 2.0), other=(*right[:2], right[2] + 2.0), end=.82, round_end=False), w.bottom, OUT, shade_of(rt * 2), LIT)
 
         def shin(p, K=K, A=A, tone=tone):
-            hem = 1.6 * st.k if not bare and not boots else 0
-            p.shape(limb(st, K, A, (rk * 1.05 + e, max(rk, rc) * 1.02 + e, ra + e + hem), end=1.02, round_end=False), tone, OUT, shade_of(rc * 2), LIT)
+            hem = 1.0 * st.k if not bare and not boots else 0
+            calf = lambda k: (knee, rc * k + e, lerp(rc, ra, .55) + e, ra * .96 + e + hem) if bare else (knee, lerp(knee, ra + e + hem, .30), lerp(knee, ra + e + hem, .68), ra + e + hem)
+            # The calf is on the outside, and from the side at the back.
+            left, right = (calf(1.10), calf(1.0)) if whole or K[0] < mid else (calf(1.0), calf(1.10))
+            p.shape(limb(st, K, A, left, other=right, end=1.02, round_end=False), tone, OUT, shade_of(rc * 2), LIT)
             if boots:
                 b = ra + 2.4 * st.k
                 p.shape(limb(st, K, A, (rc + 1.6 * st.k, rc + 1.0 * st.k, b), start=.36, end=1.06, round_end=False, round_start=False), w.shoe, OUT, shade_of(b * 2), LIT)
                 p.shape(limb(st, K, A, (rc + 2.4 * st.k,) * 2, start=.34, end=.42, round_end=False, round_start=False), mix(w.shoe, (255, 250, 234), .22), IN, (-1.6, 0), 0)
         st.part(f"{depth}_leg_u", f"{depth}_leg_u", z[f"{depth}_leg_u"], thigh)
         st.part(f"{depth}_leg_l", f"{depth}_leg_l", z[f"{depth}_leg_l"], shin)
-        _joint_cap(st, f"{depth}_knee", f"{depth}_leg_l", z[f"{depth}_leg_u"] + .2, K, A, rk * 1.05 + e, rc * 2, tone, arm=False)
+        _joint_cap(st, f"{depth}_knee", f"{depth}_leg_l", z[f"{depth}_leg_u"] + .2, K, A, knee, rc * 2, tone, arm=False)
         foot(st, w, depth, side, z[f"{depth}_leg_foot"])
 
 
@@ -400,10 +418,9 @@ def trunk(st: Stage, w: Clothes, z) -> None:
             return
         # Over the legs: a line at the back and at the front, and none across.
         p.shape(d, tone, 0, shade_of(20 * k), 0)
-        # From the side the thigh is as wide as the seat and goes on from it.
-        end = 2 if st.turn > .9 else 3
-        for one in ([(t0, belt - 3 * k), (a, fig.y_hipw), (l, low - 1 * k)], [(t1, belt - 3 * k), (b, fig.y_hipw), (r, low - 1 * k)]):
-            p.line(path(one[:end]), OUT)
+        # The thigh is as wide as the seat and goes on from it.
+        for one in ([(t0, belt - 3 * k), (a, fig.y_hipw)], [(t1, belt - 3 * k), (b, fig.y_hipw)]):
+            p.line(path(one), OUT)
     if not w.legs.hang:
         # Under the thighs the seat keeps its contour; over them it is only cloth.
         st.part("pelvis", "pelvis", z["pelvis"] if st.turn > .5 else z["far_leg_l"] - .5, hips)

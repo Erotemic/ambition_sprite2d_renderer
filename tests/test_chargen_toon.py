@@ -238,17 +238,33 @@ def test_the_hair_has_no_barb_at_the_forehead(style):
             assert top[0] == low[-1]
 
 
-@pytest.mark.parametrize("base", BASES)
-def test_from_the_side_a_thigh_is_as_wide_as_the_seat(base):
-    """Wide hips on thin legs are a nappy."""
+def inked(part):
+    """The left and the right end of the contours of a part, on the curves."""
     import re
 
-    drawn = {p.name: p for p in parts(person(base), VIEW_BY_KEY["side"])}
+    xs = []
+    for d in re.findall(r'<path d="([^"]*)" fill="none"', "".join(el.xml for el in part.els)):
+        last = None
+        for kind, numbers in re.findall(r"([MLC])([^MLCZ]*)", d):
+            points = [float(x) for x in re.findall(r"(-?[\d.]+),-?[\d.]+", numbers)]
+            if kind == "C":
+                for c1, c2, end in zip(*[iter(points)] * 3):
+                    xs += [(1 - t) ** 3 * last + 3 * t * (1 - t) ** 2 * c1 + 3 * t * t * (1 - t) * c2 + t ** 3 * end for t in (i / 8 for i in range(9))]
+                    last = end
+            else:
+                xs += points
+                last = points[-1]
+    return min(xs), max(xs)
 
-    def wide(part):
-        xs = [float(x) for el in part.els for d in re.findall(r'<path d="([^"]*)" fill="none"', el.xml) for x in re.findall(r"(-?[\d.]+),-?[\d.]+", d)]
-        return max(xs) - min(xs)
-    assert wide(drawn["near_leg_u"]) > .9 * wide(drawn["pelvis"])
+
+@pytest.mark.parametrize("base", BASES)
+def test_the_thighs_are_as_wide_as_the_seat(base):
+    """Wide hips on thin legs are a nappy."""
+    for view in VIEWS:
+        drawn = {p.name: p for p in parts(person(base), view)}
+        near, far, seat = (inked(drawn[n]) for n in ("near_leg_u", "far_leg_u", "pelvis"))
+        assert min(near[0], far[0]) == pytest.approx(seat[0], rel=.08), view.key
+        assert max(near[1], far[1]) == pytest.approx(seat[1], rel=.08), view.key
 
 
 @pytest.mark.parametrize("base", ["slim_female", "average_female", "heavy_female"])

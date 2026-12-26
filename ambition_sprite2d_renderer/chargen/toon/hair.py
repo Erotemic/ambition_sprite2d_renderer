@@ -207,6 +207,9 @@ def _haircut(st, h, style, tone):
                     k = min(i, (n - i - j % 2) % n)
                     x, y = h.at(x, y + (.012 if k % 2 else -.010))
                     r = h.hh * (.108 + .012 * ((k + j) % 3))
+                    if facing(a) > .4 and .1 < v < shell.read(cut, a) - .10:
+                        # In the middle of the mass a tuft closes the holes.
+                        r *= 1.30
                     if band is None or y - r > max(h.at(0, b[1])[1] for b in band) - h.hh * .05:
                         tufts.append((x, y, r))
             if tufts:
