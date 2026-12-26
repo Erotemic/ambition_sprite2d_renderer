@@ -44,8 +44,9 @@ GROUND, SMALL_DOOR = 480, 812
 KITCHEN, CEILING, FLOOR = (2112, 576), 32, 512
 #: The two rooms past it, and the height of the arches: she walks through them.
 ROOM, ARCH = 1600, 112
-#: How far to the east the pictures, the table and the stove stand.
-PICTURES, TABLE, STOVE = 200, 370, 350
+#: How far to the east the pictures, the table and the stove stand. The pictures
+#: hang over the table, where her head does not cover them.
+PICTURES, TABLE, STOVE = 370, 370, 350
 #: The shelf that was Garrett's room: left, right and top.
 SHELF = (400, 640, 320)
 SHELF_STEPS = (("stool", 262, 334, 448), ("drawers", 330, 414, 384))
