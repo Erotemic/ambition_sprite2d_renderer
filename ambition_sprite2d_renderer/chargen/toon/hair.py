@@ -174,13 +174,17 @@ def _haircut(st, h, style, tone):
         pen = p
         if style.curls:
             tufts = []
-            for j, v in enumerate((-.01, .09, .20, .32, .44, .56, .67)):
+            for j, v in enumerate((-.01, .07, .15, .26, .37, .48, .59, .69)):
                 n = 6 if j == 0 else 14
                 for i in range(n):
                     a = (i + .5 * (j % 2)) * 360 / n - 180
-                    if facing(a) < -.12 or v > shell.read(cut, a) - (.12 if 50 < abs(a) < 80 else .055 if abs(a) < 112 else -.03):
+                    if facing(a) < -.12 or v > shell.read(cut, a) - (.012 if abs(a) <= 50 else .12 if abs(a) < 80 else .055 if abs(a) < 112 else -.03):
                         continue
                     x, y = shell.at(a, max(0.0, v))
+                    if abs(a) <= 60 and j:
+                        # A fringe lies on the forehead. If it stands off it, it is
+                        # a quiff from the side that the front does not show.
+                        x = h.ring(a, v, .90)[0]
                     # The two sides of a head are the same.
                     k = min(i, (n - i - j % 2) % n)
                     x, y = h.at(x, y + (.012 if k % 2 else -.010))
