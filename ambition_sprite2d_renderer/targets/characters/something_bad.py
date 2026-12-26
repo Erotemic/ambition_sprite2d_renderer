@@ -105,7 +105,7 @@ BONES = {
     'cuff': Bone((0, -40, -26), 'foot', cloak, (-44, -36, 44, 70), cloak_marks, layer=34, tones=CLOAK),
     'cap': Bone((0, -48, -26), 'cuff', hood, (-50, -64, 40, 30), hood_marks, layer=40, tones=CLOAK, varies=True),
 }
-PUPPET = Puppet(TARGET_NAME, SKIN, INK, BONES, home=YAW, center=CX, ground=GROUND, box=BODY_BOX, sink=4)
+PUPPET = Puppet(TARGET_NAME, SKIN, INK, BONES, home=YAW, center=CX, ground=GROUND, box=BODY_BOX, sink=4, tilt=5.)
 
 
 def render_frame(row, i, n):

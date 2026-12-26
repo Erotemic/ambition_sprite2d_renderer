@@ -177,7 +177,7 @@ BONES = {
     'cap': Bone((0, -72, -27), 'cuff', cap, (-48, -36, 48, 16), layer=9, tones=CLOTH),
     'tassel': Bone((0, -93, -27), 'cap', tassel, (-40, -14, 40, 44), layer=30, tones=Tones(shadow=(150, 100, 30), base=GOLD, light=(255, 222, 130), stroke=(255, 246, 206))),
 }
-PUPPET = Puppet(TARGET_NAME, SKIN, INK, BONES, home=YAW, center=CX, ground=GROUND, box=BODY_BOX, sink=4)
+PUPPET = Puppet(TARGET_NAME, SKIN, INK, BONES, home=YAW, center=CX, ground=GROUND, box=BODY_BOX, sink=4, tilt=5.)
 HOP, BOUND = Gait(stride=44., stance=.40, lift=20.), Gait(stride=70., stance=.32, lift=30.)
 
 
@@ -271,12 +271,14 @@ def standing(p, yaw=YAW, *, held=None, puppet=None, module=None):
     bx, by = puppet.base(view)
     turn = view.turn
     # The lean is about the heel or the toes, so the sole stays on the floor.
-    pivot = view.project(0, FLOOR, -46 if p.lean > 0 else 56)
+    pivot = view.project(0, FLOOR, -46 if p.lean > 0 else 74)
     joint = view.project(*BONES['foot'].at)
     arm = joint[0]-pivot[0], joint[1]-pivot[1]
     deg = -p.lean*(1 if turn >= 0 else -1)
     spun = rotate_point(arm, deg)
     at = (bx+pivot[0]+spun[0]+turn*p.ahead, by+pivot[1]+spun[1]-p.up)
+    # Toes that curl under push the foot up: they do not go into the floor.
+    at = at[0], at[1]-max(0., 30*math.sin(math.radians(-p.toe)))
     world = {'foot': (at, deg)}
     sign = 1 if turn >= 0 else -1
 
