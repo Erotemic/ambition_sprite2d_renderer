@@ -556,7 +556,7 @@ PIECES: Dict[str, Piece] = {
     "voyage_ship_stays": Piece((520, 430, 1680, 690), art(stays)),
     "voyage_ship_cabin": Piece((0, 684, 712, 832), art(cabin)),
     "voyage_ship_quarterdeck": Piece((14, 552, 704, 690), art(quarterdeck_dressing)),
-    "voyage_ship_hull_aft": Piece((0, 730, 760, 1080), art(hull_aft)),
+    "voyage_ship_hull_aft": Piece((0, 730, 760, 1071), art(hull_aft)),
     "voyage_ship_hull_mid": Piece((760, 826, 1520, 1080), art(_hull)),
     "voyage_ship_hull_bow": Piece((1520, 660, 2424, 1080), art(hull_bow)),
     "voyage_ship_deck": Piece((680, 684, 2280, 844), art(deck_dressing)),
