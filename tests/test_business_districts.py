@@ -7,9 +7,9 @@ import pytest
 
 from ambition_sprite2d_renderer.targets.props import _district_props as D
 
-MODULES = ('business_props', 'business_supply_props', 'business_slop_props', 'business_exchange_props', 'business_write_off_props')
+MODULES = ('business_props', 'business_supply_props', 'business_slop_props', 'business_exchange_props', 'business_write_off_props', 'business_floor_props')
 #: These change by a step, as a number, a slide or a bad light does.
-STEPS = {'business_pawn_sign', 'business_patent_queue', 'business_summit_slide'}
+STEPS = {'business_floor_board', 'business_pawn_sign', 'business_patent_queue', 'business_summit_slide'}
 
 
 def moving():
@@ -33,7 +33,7 @@ def test_a_moving_piece_moves_and_its_loop_has_no_jump(module, piece):
         assert float(np.abs(draw(n - 1) - draw(0)).mean()) <= 1.6 * max(steps)
 
 
-@pytest.mark.parametrize('name', ('the_footnote', 'sasquatch', 'iomal_underfoot', 'vig'))
+@pytest.mark.parametrize('name', ('the_footnote', 'sasquatch', 'iomal_underfoot', 'vig', 'hostile_takeover'))
 def test_the_feet_stay_on_the_floor(name):
     module = importlib.import_module(f'ambition_sprite2d_renderer.targets.characters.{name}')
     rows = {row: n for row, n, _ in module.ROWS}
@@ -42,7 +42,7 @@ def test_the_feet_stay_on_the_floor(name):
         alpha = np.asarray(module.render_frame(row, i, rows[row]).convert('RGBA'))[..., 3]
         return int(np.nonzero(alpha.max(1) > 128)[0].max())
     rest = foot('idle', 0)
-    for row in ('idle', 'talk'):
+    for row in ('idle', *(r for r in ('talk',) if r in rows)):
         for i in (rows[row] // 3,):
             assert abs(foot(row, i) - rest) <= 5, (row, i)
 
