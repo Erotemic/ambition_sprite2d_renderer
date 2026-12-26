@@ -43,6 +43,24 @@ def strip(ctx, pt, profile, a, b, u0, u1, colour, outline=0.):
         pt.flat([points], colour)
 
 
+def _pointed_foot(ctx, side, suit, violet, gold):
+    """A foot that hangs in water, from the front or the back: the instep and
+    the toes point down. The generator's foot stands on a floor, and from the
+    front that is a stub."""
+    k, pt = ctx.fig.k, ctx.new()
+    x, y = ctx.p(ctx.fig.joints[f"{side}_ankle"])
+    out = 1. if x > 0 else -1.
+    # The canvas of a view ends 8 cm under the floor, so the foot is as long as fits.
+    at = lambda u, v: (x + out * u * .88 * k, y + v * .70 * k)
+    sole = [at(*q) for q in ((-3.7, .8), (3.7, .8), (4.5, 2.6), (5.0, 6.5), (4.7, 11.), (3.3, 15.5), (1.2, 17.6), (-1.2, 16.6), (-3.2, 12.), (-4.1, 6.5), (-4.0, 2.))]
+    pt.region([sole], suit)
+    pt.flat([[at(*q) for q in ((-4.0, 2.), (-1.8, 2.), (-1.6, 9.), (-.6, 16.2), (-1.2, 16.6), (-3.2, 12.), (-4.1, 6.5))]], shade(suit, .22))
+    pt.flat([[at(*q) for q in ((-3.1, 11.4), (.4, 9.6), (4.7, 11.), (3.3, 15.5), (1.2, 17.6), (-1.2, 16.6))]], violet)
+    pt.line([at(-3.2, 11.4), at(.4, 9.5), at(4.7, 11.)], gold, FINE * 1.5, smooth=False)
+    pt.flat([[at(*q) for q in ((2.6, .5), (3.7, 2.), (4.1, 6.), (3.3, 6.2))]], light(suit, .22))
+    return pt.els
+
+
 def suit_up(ctx, parts):
     fig, o = ctx.fig, ctx.fig.spec.outfit
     k, T = fig.k, fig.T
@@ -79,6 +97,8 @@ def suit_up(ctx, parts):
             col.region(loft_region(ctx.view, ring, y0, y1), suit)
             surface_polyline(ctx, col, ring, [(a, y0 + .018 * T) for a in range(-180, 181, 15)], gold, FINE * 1.8)
             out.append(Part("wetsuit_collar", "torso", 34.4, col.els, "Collar"))
+        elif p.name in ("near_foot", "far_foot") and ctx.view.key in ("front", "back"):
+            out.append(replace(p, els=_pointed_foot(ctx, side, suit, violet, gold)))
         else:
             pt = ctx.new()
             pt.els = _dyed(p.els, suit, whole=p.name.startswith("pelvis"))

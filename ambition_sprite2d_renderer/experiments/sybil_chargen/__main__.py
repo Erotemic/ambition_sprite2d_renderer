@@ -146,7 +146,7 @@ def _afloat(k, clips):
         return k.pose(root=(0., .085 + .012 * wave(0.), 0.), lean=-3. + 1.5 * wave(.1), side=1.6 * wave(.30), head=(3. - 2.5 * wave(.18), 0.),
                       rh=k.hand("right", .10 + .03 * wave(.25), .74 + .05 * wave(.2), .46 + .05 * wave(.15), pole=(.75, .25, -.55), wrist=-8.),
                       lh=k.hand("left", .14 + .03 * wave(.35), .70 + .05 * wave(.3), .50 + .05 * wave(.25), pole=(.75, .25, -.55), wrist=-8.),
-                      rf=k.bfoot("right", -.16 + .03 * wave(.4), .92 + .01 * wave(.12), .07, 48.), lf=k.bfoot("left", .20 + .03 * wave(.5), .84 + .015 * wave(.2), .10 + .015 * wave(.35), 40.),
+                      rf=k.bfoot("right", -.16 + .03 * wave(.4), .92 + .01 * wave(.12), .07), lf=k.bfoot("left", .20 + .03 * wave(.5), .84 + .015 * wave(.2), .10 + .015 * wave(.35)),
                       blink=blink, face="happy" if blink else "neutral", relaxed_right=1., relaxed_left=1., geometric_arm_depth=1., **kw)
     asleep = [(i / 12, at(i / 12)) for i in range(13)]
     awake = [(i / 12, at(i / 12, blink=float(i in (0, 1, 11, 12)))) for i in range(13)]
@@ -176,7 +176,7 @@ def write(out_dir, *, look="sybil", views=VIEWS, clips=REVIEW_CLIPS):
     library = motion_library(build(spec), worn.afloat)
     callback = partial(limb_projection.compile_clips, mode="readable", library=library, authored_clips=SHARED_CLIPS)
     with extras.using(head=partial(head_parts, look=worn.head), dress=worn.dress, post_head=(props,)):
-        files = rig.write_character(spec, Path(out_dir), clips=callback, library=library, clips_by_view={v.key: tuple(clips) for v in views})
+        files = rig.write_character(spec, Path(out_dir), frame_bottom_padding=18 if worn.afloat else 0, clips=callback, library=library, clips_by_view={v.key: tuple(clips) for v in views})
     limb_projection.prepare_art(files.svg_path, files.rigs, mode="readable")
     return files
 
