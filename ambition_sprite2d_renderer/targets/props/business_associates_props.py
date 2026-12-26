@@ -8,8 +8,8 @@ coordinates of `business_arms_length_lane`, over its walk lines. The indoor
 pieces are single things in frames of their own: the floor is the bottom of
 the frame, and the rooms place each one as often as they need it.
 
-The firm's colours are plum and marigold. Its mark is three masks of one
-face. The billboard is the one piece here with writing. No piece has a person
+The firm's colours are plum and marigold. Its mark is a cut stone of
+gold. The billboard is the one piece here with writing. No piece has a person
 in it: the firm's people are characters, placed in the rooms.
 """
 
@@ -66,17 +66,23 @@ GLYPHS = {
     "C": [[(4, 1.1), (3, 0), (1, 0), (0, 1.1), (0, 4.9), (1, 6), (3, 6), (4, 4.9)]],
     "D": [[(0, 0), (0, 6), (2.6, 6), (4, 4.6), (4, 1.4), (2.6, 0), (0, 0)]],
     "E": [[(4, 0), (0, 0), (0, 6), (4, 6)], [(0, 3), (3, 3)]],
+    "F": [[(4, 0), (0, 0), (0, 6)], [(0, 3), (3, 3)]],
+    "G": [[(4, 1.1), (3, 0), (1, 0), (0, 1.1), (0, 4.9), (1, 6), (3, 6), (4, 4.9), (4, 3.3), (2.4, 3.3)]],
     "I": [[(2, 0), (2, 6)]],
     "L": [[(0, 0), (0, 6), (4, 6)]],
+    "N": [[(0, 6), (0, 0), (4, 6), (4, 0)]],
     "O": [[(1, 0), (3, 0), (4, 1.1), (4, 4.9), (3, 6), (1, 6), (0, 4.9), (0, 1.1), (1, 0)]],
+    "P": [[(0, 6), (0, 0), (2.8, 0), (4, 0.9), (4, 2.5), (2.8, 3.4), (0, 3.4)]],
     "R": [[(0, 6), (0, 0), (2.8, 0), (4, 0.9), (4, 2.3), (2.8, 3.2), (0, 3.2)], [(2, 3.2), (4, 6)]],
     "S": [[(4, 1), (3, 0), (1, 0), (0, 1), (0, 2.1), (1, 3), (3, 3), (4, 3.9), (4, 5), (3, 6), (1, 6), (0, 5)]],
     "T": [[(0, 0), (4, 0)], [(2, 0), (2, 6)]],
+    "U": [[(0, 0), (0, 4.9), (1, 6), (3, 6), (4, 4.9), (4, 0)]],
     "V": [[(0, 0), (2, 6), (4, 0)]],
     "Y": [[(0, 0), (2, 3), (4, 0)], [(2, 3), (2, 6)]],
     "&": [[(4, 6), (0.7, 1.9), (0.7, 0.8), (1.5, 0), (2.5, 0), (3.1, 0.8), (3.1, 1.6), (0, 4.1), (0, 5.2), (1, 6), (2.4, 6), (4, 3.9)]],
 }
-NARROW = {"I": 0.3, " ": 0.62}
+GLYPHS["."] = [[(1.5, 3), (1.6, 3)]]
+NARROW = {"I": 0.3, " ": 0.62, ".": 0.75}
 
 
 def lettering(c, text, cx, top, h, ink, weight=1.0, gap=1.55, under=None):
@@ -97,24 +103,19 @@ def lettering(c, text, cx, top, h, ink, weight=1.0, gap=1.55, under=None):
     c.put(c.mask(lambda p: round_ends(p, 0, 0)), ink)
 
 
-def mask_face(c, x, y, r, colour, tilt=0.0):
-    """One mask of the mark: an almond face with two eye holes and a smile."""
-    cs, sn = math.cos(tilt), math.sin(tilt)
-    at = lambda u, v: (x + r * (u * cs - v * sn), y + r * (u * sn + v * cs))
-    outline = [(-0.78, -0.72), (-0.3, -0.9), (0.3, -0.9), (0.78, -0.72), (0.74, 0.1), (0.42, 0.78), (0.0, 1.05), (-0.42, 0.78), (-0.74, 0.1)]
-    c.put(c.mask(lambda p: p.poly([at(1.13 * u, 1.11 * v) for u, v in outline])), PLUM_DEEP)
-    c.put(c.mask(lambda p: p.poly([at(u, v) for u, v in outline])), colour)
-    c.put(c.mask(lambda p: p.poly([at(u, v) for u, v in ((0.05, -0.88), (0.3, -0.9), (0.78, -0.72), (0.74, 0.1), (0.42, 0.78), (0.05, 1.03))])), scale(colour, 0.84))
-    for side in (-1, 1):
-        c.put(c.mask(lambda p: p.poly([at(side * 0.16, -0.2), at(side * 0.36, -0.36), at(side * 0.6, -0.26), at(side * 0.4, -0.1)])), PLUM_DEEP)
-    c.put(c.mask(lambda p: p.line([at(-0.32, 0.36), at(-0.14, 0.52), at(0.14, 0.52), at(0.32, 0.36)], max(1.0, r * 0.12))), PLUM_DEEP)
-
-
 def mark(c, x, y, r):
-    """The firm's mark: one face, three times."""
-    mask_face(c, x - r * 0.95, y + r * 0.12, r * 0.86, MARI, -0.28)
-    mask_face(c, x + r * 0.95, y + r * 0.12, r * 0.86, PLUM_LIGHT, 0.28)
-    mask_face(c, x, y, r, CREAM)
+    """The firm's mark: a cut stone of gold, one face in many facets."""
+    edge = [(0.0, -1.3), (0.42, -0.62), (0.86, 0.0), (0.42, 0.62), (0.0, 1.3), (-0.42, 0.62), (-0.86, 0.0), (-0.42, -0.62)]
+    at = lambda u, v, k=1.0: (x + r * u * k, y + r * v * k)
+    line = max(1.0, r * 0.055)
+    c.put(c.mask(lambda p: p.poly([at(u, v, 1.17) for u, v in edge[::2]])), PLUM_DEEP)
+    c.put(c.mask(lambda p: p.poly([at(u, v, 1.08) for u, v in edge[::2]])), MARI)
+    c.put(c.mask(lambda p: p.poly([at(u, v, 0.93) for u, v in edge[::2]])), PLUM_DEEP)
+    core = (0.0, -0.16)
+    for n, tone in enumerate((MARI_LIGHT, MARI, MARI_DARK, MARI, MARI_DARK, MARI, CREAM, MARI_LIGHT)):
+        a, b = edge[n], edge[(n + 1) % 8]
+        c.put(c.mask(lambda p: p.poly([at(*a, 0.86), at(*b, 0.86), at(*core)])), tone)
+    c.put(c.mask(lambda p: [p.line([at(*q, 0.86), at(*core)], line) for q in edge]), PLUM_DEEP)
 
 
 # ---------------------------------------------------------------------------
@@ -206,8 +207,8 @@ def associates_hut(c, _k):
 
 
 def associates_billboard(c, _k):
-    """The billboard: SYBIL & ASSOCIATES, DISCRETE SERVICES. The words stand
-    on a row of dots, each as far from the next as the last."""
+    """The billboard: SYBIL & ASSOCIATES, and what they do. The words stand on
+    a row of dots, each as far from the next as the last."""
     x0, y0, x1, y1 = BOARD
     # Its frame on the roof, with the walk along the foot of the board.
     legs = (1000, 1140, 1304, 1468, 1608)
@@ -220,11 +221,12 @@ def associates_billboard(c, _k):
     c.put(c.mask(box(x0, y0 + 8, x1, y1)), MARI)
     c.put(c.mask(box(x0 + 7, y0 + 15, x1 - 7, y1 - 7)), PLUM_DARK)
     c.put(c.mask(lambda p: p.poly([(x0 + 7, y0 + 15), (x0 + 300, y0 + 15), (x0 + 120, y1 - 7), (x0 + 7, y1 - 7)])), PLUM, 0.6)
-    mark(c, x0 + 96, y0 + 122, 44)
+    mark(c, x0 + 100, y0 + 126, 66)
     lettering(c, "SYBIL &", 1384, y0 + 29, 54, CREAM, 1.12, under=PLUM_DEEP)
     lettering(c, "ASSOCIATES", 1384, y0 + 100, 54, CREAM, 1.12, gap=1.45, under=PLUM_DEEP)
     c.put(c.mask(lambda p: [p.ellipse(1158 + 22.6 * j, y0 + 176, 3.6) for j in range(21)]), MARI)
-    lettering(c, "DISCRETE SERVICES", 1384, y0 + 194, 29, MARI_LIGHT, 1.15, gap=1.7)
+    lettering(c, "CONSULTING . REPRESENTATION", 1384, y0 + 190, 17, MARI_LIGHT, 1.1, gap=1.6)
+    lettering(c, "INFLUENCE . DISCRETE OPERATIONS", 1384, y0 + 216, 17, MARI_LIGHT, 1.1, gap=1.6)
     # The lamps along the walk look up at it.
     c.put(c.mask(box(944, CATWALK, 1664, CATWALK + 3)), STEEL_LIGHT)
     c.put(c.mask(box(944, CATWALK + 3, 1664, CATWALK + 9)), STEEL_DARK)

@@ -4,7 +4,7 @@ import pytest
 
 from ambition_sprite2d_renderer.targets.characters import crypto_crew
 
-CREW = ("craig", "eve", "judy", "mallory", "olivia", "peggy", "sybil", "trent", "trudy", "victor", "walter")
+CREW = ("craig", "eve", "judy", "mallory", "olivia", "peggy", "trent", "trudy", "victor", "walter")
 
 
 def test_the_module_publishes_each_of_the_crew():

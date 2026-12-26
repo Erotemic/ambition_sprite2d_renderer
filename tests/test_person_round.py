@@ -17,7 +17,7 @@ from ambition_sprite2d_renderer.targets.characters import _person_round as O
 
 PEOPLE = ("anne_druid", "davy_hylbert", "erdish", "galwah", "jeff_hinter", "joseph_furrier", "leib_knives", "m_leblanc", "mami_marzakhani", "marie_curry",
           "neil_ongras_turfson", "paradox_barber", "pipi_tau", "python_goras", "ramen_nujan") + tuple(
-    f"crypto_crew:{who}" for who in ("craig", "eve", "judy", "mallory", "olivia", "peggy", "sybil", "trent", "trudy", "victor", "walter")) + (
+    f"crypto_crew:{who}" for who in ("craig", "eve", "judy", "mallory", "olivia", "peggy", "trent", "trudy", "victor", "walter")) + (
     "admiral_grass_hopper", "data_lovelace", "evil_failed_prototype", "evil_heavy", "evil_zombie", "fascist_enforcer", "georg_canter", "girdle",
     "jeff_hinter_armored", "ninja_heavy", "ninja_heavy:ninja_heavy_eye_band", "ninja_heavy:ninja_heavy_bare_arms", "ninja_morinu",
     "ninja_shadow_duelist", "ninja_shadow_duelist:ninja_shadow_duelist_eye_band", "ninja_shadow_duelist:ninja_shadow_duelist_blue_scarf",

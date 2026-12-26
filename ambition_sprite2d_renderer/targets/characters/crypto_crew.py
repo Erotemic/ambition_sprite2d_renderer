@@ -15,7 +15,8 @@ no big heads, no big eyes. There is no drop shadow, and nobody holds a thing
 at rest (the runtime held-item system is authoritative); what a role is known
 by is drawn over its hand in the rows that are its own.
 
-One module, eleven sheets: ``TARGETS`` names each.
+One module, ten sheets: ``TARGETS`` names each. Sybil is one of the crew and is
+drawn on the CharGen rig (``targets/characters/sybil.py``).
 """
 
 from __future__ import annotations
@@ -1681,209 +1682,6 @@ def _peggy():
 
 
 # =============================================================================
-# Sybil: one who is many. How many of her did you count?
-# =============================================================================
-
-
-def _sybil():
-    # A long-legged woman who stands square, in a short jacket and high trousers.
-    p = _person("sybil", 170.0, woman=True, legs=3.0)
-    K, P = p.K, p.P
-    skin = DEEP
-    JACKET, JACKET_DARK, JACKET_LIGHT = (124, 70, 170, 255), (82, 42, 122, 255), (170, 118, 214, 255)
-    SHIRT, TROUSER, TROUSER_DARK, HAIR, HAIR_LIGHT = (250, 206, 96, 255), (60, 48, 84, 255), (40, 30, 60, 255), (30, 24, 30, 255), (74, 62, 78, 255)
-    MASK_A, MASK_B = (250, 244, 232, 255), (160, 226, 214, 255)
-    top = p.b.neck[1] - 2.0
-
-    def front(d, hb, hf) -> None:
-        K.poly(d, [K.at(2.0, top), K.at(12.0, top), K.at(12.4, -12.0), K.at(3.6, -12.0)], SHIRT)
-        K.poly(d, [K.at(8.4, top), K.at(13.0, top), K.at(13.2, -12.0), K.at(9.2, -12.0)], JACKET_DARK)
-        K.poly(d, [K.at(-0.6, top + 1.0), K.at(2.8, top), K.at(3.8, -16.0), K.at(0.2, -24.0)], JACKET_LIGHT)
-        # Her jacket stops at her waist; under it her trousers come up high.
-        K.poly(d, [K.at(-20.0, -12.0), K.at(20.0, -12.0), K.at(20.0, 12.0), K.at(-20.0, 12.0)], TROUSER)
-        K.poly(d, [K.at(6.8, -12.0), K.at(20.0, -12.0), K.at(20.0, 12.0), K.at(7.8, 12.0)], TROUSER_DARK)
-        K.poly(d, [K.at(-20.0, -12.0), K.at(20.0, -12.0), K.at(20.0, -9.6), K.at(-20.0, -9.6)], SHIRT)
-        # Two more of her faces hang at her belt.
-        K.oval(d, K.at(-5.6, 4.0), 2.6, 3.2, MASK_A, OUTLINE, 0.5)
-        K.oval(d, K.at(-1.6, 5.0), 2.4, 3.0, MASK_B, OUTLINE, 0.5)
-        for x, y in ((-6.4, 3.4), (-4.8, 3.4), (-2.4, 4.4), (-0.8, 4.4)):
-            K.oval(d, K.at(x, y), 0.5, 0.6, INK)
-
-    p.torso = R.make_figure(K, ("sybil",), JACKET, JACKET_DARK, back=(7.8, 8.0, 6.4, 8.4, 8.6), front=(7.0, 9.4, 6.8, 8.8, 9.0), hem_y=4.0, top=top,
-                            shoulders=((-5.0, p.b.near_shoulder[1] + 0.6), (5.8, p.b.far_shoulder[1] + 0.4)), shoulder_r=(4.8, 4.4), shade_from=40.0,
-                            detail=front)
-    _dress(p, skin, JACKET, JACKET_DARK, TROUSER, TROUSER_DARK, (232, 180, 80, 255), (160, 110, 50, 255), cuff=SHIRT, arm=(6.0, 5.2, 4.6), legs=(7.8, 6.2, 5.0),
-           hand=0.9, neck=4.0)
-
-    def hair_shape(d) -> None:
-        # A full round of hair, larger than her head.
-        K.oval(d, K.at(-1.6, -6.0), 12.4, 11.6, WHITE)
-
-    def hair(d) -> None:
-        K.poly(d, [K.at(20.0, -7.6), K.at(8.6, -7.6), K.at(5.0, -8.4), K.at(1.6, -7.0), K.at(-1.2, -4.6), K.at(-2.4, -1.0), K.at(-4.6, 2.0), K.at(-5.6, 6.0),
-                   K.at(-30.0, 6.0), K.at(-30.0, -30.0), K.at(20.0, -30.0)], HAIR)
-        for k in range(14):
-            a = math.radians(150.0 + k * 17.0)
-            K.oval(d, K.at(-1.6 + 8.6 * math.cos(a) * (0.7 + 0.3 * (k % 2)), -7.0 + 8.0 * math.sin(a) * (0.7 + 0.3 * (k % 2))), 0.9, 0.7, HAIR_LIGHT)
-
-    def hoop(d) -> None:
-        K.oval(d, K.at(-4.4, 5.4), 1.9, 2.3, None, GOLD, 0.7)  # type: ignore[arg-type]
-
-    head = R.make_head(K, ("sybil",), *skin, skull=(0.0, -2.2, 7.8, 8.8), jaw=(2.6, 3.8, 5.4, 7.0), nose=((7.4, 0.6), (9.4, 3.0), (9.2, 4.0), (7.4, 4.2)),
-                       ear=(-4.6, 1.2, 1.9, 2.6), shape=hair_shape, under=hair, over=hoop)
-    eyes = R.make_eyes(K, (2.0, -0.4), (7.4, -0.6), ink=INK, iris=(170, 110, 44, 255), size=0.95, lash=0.8)
-    _face(p, head, eyes,
-          R.make_brows(K, [(-0.2, -4.0), (2.0, -4.8), (4.4, -4.0)], [(5.8, -4.2), (7.4, -4.8), (8.8, -4.2)], HAIR, 1.0),
-          R.make_mouth(K, (5.8, 7.4), (96, 30, 60, 255), wide=0.9, lips=(150, 60, 110, 255)))
-
-    # ---- From the front: her jacket open on her shirt, her trousers high,
-    # two of her faces at her belt; the round of her hair, a hoop at each ear.
-    sy = p.b.near_shoulder[1] + 0.6
-
-    def front_jacket(d) -> None:
-        K.poly(d, [K.at(-3.8, top), K.at(3.8, top), K.at(4.6, -12.0), K.at(-4.6, -12.0)], SHIRT)
-        for sx in (-1.0, 1.0):
-            K.poly(d, [K.at(3.8 * sx, top), K.at(6.4 * sx, top + 1.0), K.at(4.4 * sx, -18.0)], JACKET_LIGHT)
-        K.poly(d, [K.at(-20.0, -12.0), K.at(20.0, -12.0), K.at(20.0, 12.0), K.at(-20.0, 12.0)], TROUSER)
-        K.poly(d, [K.at(-20.0, -12.0), K.at(20.0, -12.0), K.at(20.0, -9.6), K.at(-20.0, -9.6)], SHIRT)
-        K.line(d, [K.at(0.0, -9.6), K.at(0.0, 12.0)], TROUSER_DARK, 0.7)
-        K.oval(d, K.at(-5.6, -3.8), 2.2, 2.8, MASK_A, OUTLINE, 0.5)
-        K.oval(d, K.at(-2.2, -3.0), 2.0, 2.6, MASK_B, OUTLINE, 0.5)
-        for x, y in ((-6.3, -4.4), (-4.9, -4.4), (-2.9, -3.6), (-1.5, -3.6)):
-            K.oval(d, K.at(x, y), 0.45, 0.55, INK)
-
-    def front_hair_shape(d) -> None:
-        K.oval(d, K.at(0.0, -6.4), 12.4, 11.6, WHITE)
-        for sx in (-1.0, 1.0):
-            K.oval(d, K.at(7.6 * sx, 5.6), 2.4, 2.8, WHITE)
-
-    def front_hair(d) -> None:
-        K.poly(d, [K.at(-30.0, -30.0), K.at(30.0, -30.0), K.at(30.0, -2.0), K.at(7.0, -2.0), K.at(6.2, -6.4), K.at(3.0, -8.2), K.at(0.0, -8.6), K.at(-3.0, -8.2),
-                   K.at(-6.2, -6.4), K.at(-7.0, -2.0), K.at(-30.0, -2.0)], HAIR)
-        for sx in (-1.0, 1.0):
-            K.poly(d, [K.at(7.0 * sx, -2.0), K.at(6.8 * sx, 3.0), K.at(6.0 * sx, 9.0), K.at(30.0 * sx, 9.0), K.at(30.0 * sx, -2.0)], HAIR)
-        for k in range(16):
-            a = math.radians(170.0 + k * 13.4)
-            K.oval(d, K.at(9.6 * math.cos(a) * (0.72 + 0.28 * (k % 2)), -6.6 + 9.0 * math.sin(a) * (0.72 + 0.28 * (k % 2))), 0.9, 0.7, HAIR_LIGHT)
-
-    def front_hoops(d) -> None:
-        K.line(d, [K.at(-0.2, 0.8), K.at(-0.9, 3.4), K.at(0.0, 4.2), K.at(0.9, 3.4)], skin[2], 0.5)
-        for sx in (-1.0, 1.0):
-            K.oval(d, K.at(7.6 * sx, 5.6), 1.6, 2.0, None, GOLD, 0.7)  # type: ignore[arg-type]
-
-    p.front_torso = R.make_front_torso(K, ("sybil",), JACKET, JACKET_DARK, [(top, 3.4), (top + 3.6, 7.2), (top + 12.5, 8.2), (-13.0, 6.4), (0.0, 8.4), (4.0, 8.6)],
-                                       shoulder=(5.8, sy, 4.4, 4.6), detail=front_jacket)
-    p.front_head_layers = R.front_face(
-        R.make_front_head(K, ("sybil",), skin[0], skin[2], wide=7.4, jaw=5.8, chin=3.4, shape=front_hair_shape, hair=front_hair, face=front_hoops),
-        R.make_front_eyes(K, ("sybil",), ink=INK, iris=(170, 110, 44, 255), spread=3.2, y=-0.4, size=0.95, lash=0.5),
-        R.make_front_brows(K, ("sybil",), HAIR, spread=3.2, y=-4.0, width=1.0),
-        R.make_front_mouth(K, ("sybil",), y=7.4, colour=(96, 30, 60, 255), lips=(150, 60, 110, 255), wide=0.85))
-    p.front_shoe = R.make_front_shoe(K, (232, 180, 80, 255), (160, 110, 50, 255), p.b.ankle_up, wide=0.9)
-    p.front_span = (7.0, 4.4)
-    R.add_front_rows(p, hands="sides")
-
-    p.set_rest(na=(-3.0, 25.0), fa=(3.0, 24.5), mouth="smile")
-
-    @p.row
-    def idle(i: int, n: int):
-        # She puts a face on, and takes it off, and it is still her.
-        _, s, c = loop(i, n)
-        on = i in (3, 4, 5)
-        return P(hip=(0.0, 0.3 + 0.3 * s), head=(0.0, 0.0, 3.0 * c), na=(9.5, -7.0) if on else (9.0, 10.0), nh="fist", eyes="closed" if i == n - 2 else "open",
-                 brows=1.0 if on else 0.0)
-
-    _walk(p, (-3.0, 25.0), (3.0, 24.5), reach=8.4, lean=2.0, swing=7.0)
-
-    @p.row
-    def talk(i: int, n: int):
-        _, s, c = loop(i, n)
-        return P(hip=(0.0, 0.4 * s), head=(0.3, 0.0, 3.0 * s), na=(14.0 + 3.0 * c, 5.0 - 5.0 * max(0.0, s)), nh="open", fa=(17.0 - 3.0 * c, 8.0), fh="open",
-                 mouth=("open", "smile", "big", "smile")[i % 4], brows=1.0 if s > 0.3 else 0.0)
-
-    @p.row
-    def interact(i: int, n: int):
-        # One vote each. She brought a great many votes.
-        cast_ = P(hip=(1.0, 1.0), lean=6.0, na=(24.0, 2.0), nh="flat", mouth="big", brows=1.0)
-        return p.keys(shot(i, n), [(0.0, P()), (0.3, cast_), (0.5, dict(cast_, na=(22.0, 6.0))), (0.7, cast_), (0.9, dict(cast_, na=(22.0, 6.0))), (1.0, P())])
-
-    def effects(ctx) -> List[Stamp]:
-        out: List[Stamp] = []
-        if ctx.anim == "idle" and ctx.i in (3, 4, 5):
-            out.append((_mask(K, MASK_A, PAPER_DARK, True), (ctx.head[0] + 4.6, ctx.head[1] + 1.4), "mask", ctx.turn))
-        elif ctx.anim == "talk":
-            # The others of her, a little behind her and a little faint.
-            for k, (dx, fill) in enumerate(((-22.0, MASK_B), (-34.0, MASK_A))):
-                out.append((_mask(K, fill, PAPER_DARK, k == 0, 0.8), (ctx.head[0] + dx, ctx.head[1] + 3.0 * math.sin(ctx.phase + k * 2.0)), f"mask_{k}", 0.0))
-        elif ctx.anim == "interact" and 0.25 <= ctx.u <= 0.95:
-            count = 1 + int((ctx.u - 0.25) / 0.24)
-            for k in range(min(3, count)):
-                out.append((_letter(K, None, 0.7, "tick"), (ctx.hand[0] + 14.0 + 5.0 * k, ctx.hand[1] + 4.0 - 7.0 * k), f"vote_{k}", -10.0))
-        return out
-
-    p.effects = effects
-
-    def build_round():
-        import numpy as np
-
-        from . import _person_round as O
-        from . import _round_cast as C
-        from . import _round_wear as W
-
-        # ---- In the round: her head from the side, drawn by the cast's makers in
-        # the numbers of a profile (the full round of her hair, a hoop under her
-        # ear); 3D for the views her art does not draw.
-
-        def side_hair_shape(d) -> None:
-            K.oval(d, K.at(-2.6, -6.0), 12.4, 11.6, WHITE)
-
-        def side_hair(d) -> None:
-            K.poly(d, [K.at(20.0, -7.6), K.at(9.4, -7.6), K.at(5.8, -8.4), K.at(2.4, -7.0), K.at(0.8, -4.6), K.at(0.6, -1.0), K.at(-1.6, 2.0), K.at(-2.8, 6.0),
-                       K.at(-30.0, 6.0), K.at(-30.0, -30.0), K.at(20.0, -30.0)], HAIR)
-            for k in range(14):
-                a = math.radians(150.0 + k * 17.0)
-                K.oval(d, K.at(-2.6 + 8.6 * math.cos(a) * (0.7 + 0.3 * (k % 2)), -7.0 + 8.0 * math.sin(a) * (0.7 + 0.3 * (k % 2))), 0.9, 0.7, HAIR_LIGHT)
-
-        def side_hoop(d) -> None:
-            K.oval(d, K.at(-1.4, 5.6), 1.9, 2.3, None, GOLD, 0.7)  # type: ignore[arg-type]
-
-        side_head = R.make_head(K, ("sybil_side",), *skin, skull=(0.0, -2.2, 8.8, 8.8), jaw=(3.4, 3.8, 6.0, 7.0),
-                                nose=((8.2, 0.6), (10.2, 3.0), (10.0, 4.0), (8.2, 4.2)), ear=(-1.6, 1.2, 1.9, 2.6), shape=side_hair_shape, under=side_hair,
-                                over=side_hoop, far_shade=False)
-        side_eyes = R.make_eyes(K, (6.6, -0.4), None, ink=INK, iris=(170, 110, 44, 255), size=0.95, lash=0.8)
-        side_brows = R.make_brows(K, [(4.4, -4.0), (6.6, -4.8), (8.8, -4.2)], None, HAIR, 1.0)
-        side_mouth = R.make_mouth(K, (8.2, 7.4), (96, 30, 60, 255), wide=0.6, lips=(150, 60, 110, 255))
-        afro = ((0.0, -6.0, -3.6), (12.0, 11.6, 10.4))
-        return C.Round(
-            "Sybil", C.PersonBody(p, heads={"side": lambda pose: [(side_head(), "head"), (side_eyes(str(pose["eyes"])), "eyes"),
-                                                                  (side_brows(R.brow_mood(pose)), "brows"), (side_mouth(str(pose["mouth"])), "mouth")]}),
-            C.Look(
-                # The full round of her hair, larger than her head, with its light;
-                # a gold hoop at each ear.
-                C.auto_head(p, head, eyes, hair=lambda u, v: (v < -7.0 + 1.4 * np.clip(np.abs(u) / 60.0, 0.0, 1.0)) | (np.abs(u) > 60.0),
-                            hair_colour=HAIR, hair_shade=mix(HAIR, INK, 0.4), volumes=[afro],
-                            lines=[O.circle(*O.on_ellipsoid(*afro, u, v, 0.2), 0.8, None, fill=HAIR_LIGHT, slack=1.0)
-                                   for u in range(-165, 180, 30) for v in (-14.0, -8.0, -2.0)]
-                            + [O.circle((7.2 * sx, 5.6, 0.2), (sx, 0.0, 0.2), 2.0, GOLD, 0.7, slack=1.2) for sx in (-1.0, 1.0)]),
-                # Her short jacket open on her shirt; under it her trousers come
-                # up high; two more of her faces at her belt.
-                C.auto_trunk(p, [W.Opening(24.0, SHIRT, top=top, bottom=-12.0), W.Lapels(24.0, top, -16.0, 12.0, JACKET_LIGHT),
-                                 W.Band(-12.0, 6.0, TROUSER), W.Band(-12.0, -9.6, SHIRT), W.Down(0.0, -9.6, 6.0, TROUSER_DARK),
-                                 W.Dot(-34.0, 4.0, 2.8, MASK_A), W.Dot(-12.0, 5.0, 2.6, MASK_B),
-                                 W.Dot(-38.0, 3.4, 0.5, INK), W.Dot(-30.0, 3.4, 0.5, INK), W.Dot(-16.0, 4.4, 0.5, INK), W.Dot(-8.0, 4.4, 0.5, INK)])),
-            # She stands square, her arms down at her sides.
-            C.Stance(hands={"r": C.Hand(l=-7.4, pole=(-0.4, 0.0, -1.0)), "l": C.Hand(l=7.4, pole=(0.4, 0.0, -1.0))}, stagger=1.8))
-    _meta("sybil", "Sybil", ["hub", "peaceful", "cryptography_crew", "many_identities"],
-          "Sybil personifies a Sybil attack: one actor presenting many apparently independent identities to overwhelm systems that count "
-          "participants rather than establishing who they are. The name comes from the established security term, itself derived from the famous "
-          "multiple-personality case and book.",
-          "Use as a crowd impostor, vote manipulator, clone enemy, or identity-system tutorial. She should multiply faces cheaply, exploit "
-          "one-entity-one-vote assumptions, and become weaker when identities require costly proof or persistent history.",
-          ["How many of me did you count?", "One vote each. I brought a great many votes.", "Wrong is the entire trick."])
-
-    return build_round
-
-
-# =============================================================================
 # Trent: the trusted third party. Everyone trusts him. That is the wound.
 # =============================================================================
 
@@ -2721,7 +2519,6 @@ ROUNDS = RoundLooks({
     "mallory": _mallory(),
     "olivia": _olivia(),
     "peggy": _peggy(),
-    "sybil": _sybil(),
     "trent": _trent(),
     "trudy": _trudy(),
     "victor": _victor(),
