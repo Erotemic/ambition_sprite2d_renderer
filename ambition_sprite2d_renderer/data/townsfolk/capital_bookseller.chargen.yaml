@@ -1,0 +1,30 @@
+# A shopkeeper of the capital of the West; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: Margin Page
+base: average_female
+seed: 1876
+body:
+  height_cm: 164
+  age: 0.6
+head:
+  species: owl
+palette:
+  skin: '#9a8468'
+  hair: '#e6dcc4'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#efe6d2'
+  outer: vest
+  outer_length: hip
+  outer_color: '#7a3038'
+  bottom: long_skirt
+  bottom_color: '#2f3f4f'
+  shoes: shoes
+  hat: none
+  hat_color: '#3a322c'
+  accessories: [glasses]
+game:
+  character_id: npc_capital_bookseller
+  description: Margin Page, an owl, sells books and papers on the High Terrace.

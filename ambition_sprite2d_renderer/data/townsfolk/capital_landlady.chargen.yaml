@@ -1,0 +1,30 @@
+# A shopkeeper of the capital of the West; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: Mrs. Quill
+base: broad_female
+seed: 1874
+body:
+  height_cm: 162
+  age: 0.75
+head:
+  species: goose
+palette:
+  skin: '#eee9dd'
+  hair: '#b8ae9e'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#e9dcc6'
+  outer: cardigan
+  outer_length: hip
+  outer_color: '#6d4a78'
+  bottom: long_skirt
+  bottom_color: '#3f3a4a'
+  shoes: shoes
+  hat: headscarf
+  hat_color: '#c9a24a'
+  accessories: [necklace]
+game:
+  character_id: npc_capital_landlady
+  description: Mrs. Quill, a goose, lets the rooms of her lodging house in the arcade.

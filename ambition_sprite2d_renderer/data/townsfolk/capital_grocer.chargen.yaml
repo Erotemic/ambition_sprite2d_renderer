@@ -1,0 +1,32 @@
+# A shopkeeper of the capital of the West; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: Tilly Tare
+base: average_female
+seed: 1870
+body:
+  height_cm: 158
+  age: 0.3
+head:
+  species: rabbit
+  ear_length: 1.0
+  ear_lop: 0.4
+palette:
+  skin: '#c9a57f'
+  hair: '#7a5236'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: collar
+  top_color: '#f0e6cc'
+  outer: apron
+  outer_length: knee
+  outer_color: '#5f8a56'
+  bottom: long_skirt
+  bottom_color: '#6b4a3a'
+  shoes: boots
+  hat: headscarf
+  hat_color: '#c8553d'
+  accessories: []
+game:
+  character_id: npc_capital_grocer
+  description: Tilly Tare, a rabbit, weighs out the groceries of Tare and Daughter. She is the daughter.

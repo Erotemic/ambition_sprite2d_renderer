@@ -1,0 +1,30 @@
+# A shopkeeper of the capital of the West; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: Otis Bend
+base: average_male
+seed: 1873
+body:
+  height_cm: 170
+  age: 0.65
+head:
+  species: dog
+palette:
+  skin: '#d3b083'
+  hair: '#6b4a30'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#e8dcc0'
+  outer: cardigan
+  outer_length: hip
+  outer_color: '#3f6f73'
+  bottom: trousers
+  bottom_color: '#5a4a3a'
+  shoes: shoes
+  hat: flat_cap
+  hat_color: '#7a4a32'
+  accessories: [suspenders]
+game:
+  character_id: npc_capital_shopkeeper
+  description: Otis Bend, a dog, keeps the Corner Store, which is not on a corner.
