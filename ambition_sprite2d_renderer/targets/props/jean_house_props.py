@@ -14,7 +14,11 @@ of a room has no contour, so that what stands before it is seen first.
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Dict
+
+import numpy as np
+from PIL import Image
 
 from ._district_props import Piece, targets
 from ._toon_pen import blend, box, oval, path, poly, toon
@@ -276,17 +280,87 @@ def drawers(p):
     p.shape(box(a-5, y, b+5, y+12, 4), WOOD_LIGHT, ink=4, shade=(0, 5), lit=0, dark=WOOD)
 
 
+#: Garrett's portrait inside its frame: x0, y0, x1, y1.
+PORTRAIT = (772+PICTURES, 98, 870+PICTURES, 210)
+
+
+def frame(p, x0, y0, x1, y1, rail, mat):
+    """A gilt frame with a mat. The picture goes inside the mat."""
+    p.shape(box(x0-rail, y0-rail, x1+rail, y1+rail, 5), GOLD, ink=4, shade=(5, 5), lit=0)
+    p.shape(box(x0, y0, x1, y1, 2), mat, ink=2.6, shade=0, lit=0)
+
+
 def pictures(p):
-    """Her son, at each age. The same coat gets a little less too large."""
-    for i, (x, y, w, h) in enumerate(((694, 92, 62, 78), (772, 76, 74, 92), (862, 90, 66, 80))):
-        x += PICTURES
-        p.shape(box(x, y, x+w, y+h, 4), GOLD, ink=3.8, shade=(4, 4), lit=0)
-        p.shape(box(x+8, y+8, x+w-8, y+h-8), (180, 208, 216), ink=2.4, shade=0, lit=0)
-        c, foot, k = x+w/2, y+h-9, .62+.17*i
-        p.shape(path([(c-15*k, foot), (c-14*k, foot-24*k), (c, foot-32*k), (c+14*k, foot-24*k), (c+15*k, foot)], close=False)+" Z", (52, 76, 128), ink=2.4, shade=0, lit=0)
-        p.shape(oval(c, foot-41*k, 12*k, 12*k), (150, 96, 74), ink=2.4, shade=0, lit=0)
-        p.fill(poly([(c+9*k, foot-44*k), (c+19*k, foot-39*k), (c+9*k, foot-36*k)]), GOLD)
-        p.fill(oval(c+4*k, foot-43*k, 2.2), CONTOUR)
+    """The wall of her son: his portrait, a leaf he pressed for her, and a
+    drawing he made when he was small, of a robot and of her."""
+    q = PICTURES
+    # The leaf, on its cord.
+    p.line(path([(692+q+14, 128), (692+q+29, 112), (692+q+44, 128)], close=False), 2.6, WOOD_DARK)
+    frame(p, 698+q, 134, 740+q, 190, 6, LINEN)
+    p.line(f"M {719+q},184 L {719+q},146", 2.6, LEAF_DARK)
+    for k in range(4):
+        for side in (-1, 1):
+            leaf(p, 719+q, 176-k*9, -90+side*58, 16-2.4*k, 6.5, LEAF if side < 0 else LEAF_DARK)
+    leaf(p, 719+q, 148, -90, 10, 6, LEAF)
+    # The great frame: a leaf crest at the top, and a plum mat.
+    x0, y0, x1, y1 = PORTRAIT
+    frame(p, x0-7, y0-7, x1+7, y1+7, 9, PLUM)
+    p.shape(box(x0, y0, x1, y1), (164, 200, 206), ink=2.6, shade=0, lit=0)
+    p.fill(oval((x0+x1)/2, y0+46, 42, 40), (198, 222, 218))
+    for turn, k in ((-62, .8), (62, .8), (0, 1.)):
+        c, w = (x0+x1)/2, 21*k
+        a = math.radians(turn-90)
+        tip = (c+w*math.cos(a), y0-12+w*math.sin(a))
+        nx, ny = -math.sin(a)*w*.3, math.cos(a)*w*.3
+        m = ((c+tip[0])/2, (y0-12+tip[1])/2)
+        p.shape(path([(c, y0-10), (m[0]+nx, m[1]+ny), tip, (m[0]-nx, m[1]-ny)], close=True), GOLD, ink=3, shade=0, lit=0)
+    # The drawing, pinned at one corner and a little crooked.
+    q += 14
+    p.shape(poly([(882+q, 124), (930+q, 119), (934+q, 178), (886+q, 183)]), (255, 250, 238), ink=3, shade=0, lit=0)
+    blue, red = (70, 110, 180), (200, 74, 70)
+    p.line(f"M {889+q},173 Q {908+q},169 {928+q},170", 2.4, LEAF)
+    p.line(box(891+q, 153, 901+q, 164), 2.2, blue)
+    p.line(box(892+q, 143, 900+q, 151), 2.2, blue)
+    p.line(f"M {896+q},143 L {897+q},137 M {893+q},164 L {893+q},171 M {899+q},164 L {899+q},171 M {901+q},157 L {906+q},154", 2.2, blue)
+    p.line(f"M {907+q},150 L {911+q},135 L {907+q},133 M {911+q},136 Q {912+q},152 {920+q},153 Q {926+q},155 {930+q},166 M {913+q},154 L {913+q},170 M {921+q},155 L {921+q},170", 2.4, red)
+    p.fill(oval(906+q, 124, 3.6), PLUM)
+
+
+def garrett():
+    """Garrett as he is now, head and shoulders. The picture is drawn from his
+    own character at each publish, so publish this prop again when his art
+    changes."""
+    import yaml
+
+    from ...chargen.body import build
+    from ...chargen.face import face_channels
+    from ...chargen.geometry import VIEW_BY_KEY
+    from ...chargen.rig import CELL_W, GROUND as SOLE, UNIT
+    from ...chargen.sheets import render_view
+    from ...chargen.spec import CharacterSpec
+
+    data = yaml.safe_load((Path(__file__).parents[2] / "data/townsfolk/dennis_finch.chargen.yaml").read_text())
+    data.pop("game", None)
+    spec, view, px = CharacterSpec.from_dict(data), VIEW_BY_KEY["front_3q"], 14.0
+    fig = build(spec)
+    image = render_view(spec, view, px, state=face_channels("happy"))
+    k = px / UNIT
+    x = (CELL_W/2 + view.project(fig.joints["neck"])[0]*UNIT)*k
+    top = (SOLE + (fig.crown - .22*fig.hh)*UNIT)*k
+    height = 1.95*fig.hh*UNIT*k
+    width = height*(PORTRAIT[2]-PORTRAIT[0])/(PORTRAIT[3]-PORTRAIT[1])
+    return image.crop((round(x-width*.47), round(top), round(x+width*.53), round(top+height)))
+
+
+def draw_pictures(c, kit):
+    """The wall, then the portrait inside its mat."""
+    T(pictures)(c, kit)
+    x0, y0, x1, y1 = (v+d for v, d in zip(PORTRAIT, (1.4, 1.4, -1.4, -1.4)))
+    a, b = round((x0-c.o[0])*c.k), round((y0-c.o[1])*c.k)
+    size = (round((x1-x0)*c.k), round((y1-y0)*c.k))
+    data = np.zeros((c.H, c.W, 4), np.float32)
+    data[b:b+size[1], a:a+size[0]] = np.asarray(garrett().resize(size, Image.LANCZOS), np.float32)
+    c.paint(data[..., 3]/255., data[..., :3])
 
 
 def range_(p):
@@ -553,7 +627,7 @@ PIECES: Dict[str, Piece] = {
     "jean_kitchen_stool": Piece((256, 442, 340, FLOOR+2), T(stool)),
     "jean_kitchen_drawers": Piece((320, 374, 424, FLOOR+2), T(drawers)),
     "jean_kitchen_shelf": Piece((384, 248, 656, 390), T(garrett_shelf)),
-    "jean_kitchen_pictures": Piece((688+PICTURES, 70, 934+PICTURES, 176), T(pictures)),
+    "jean_kitchen_pictures": Piece((688+PICTURES, 60, 956+PICTURES, 232), draw_pictures),
     "jean_kitchen_range": Piece((1032+STOVE, 58, 1314+STOVE, FLOOR+2), T(range_)),
     "jean_kitchen_table": Piece((686+TABLE, 334, 1014+TABLE, FLOOR+2), T(table)),
     "jean_kitchen_dresser": Piece((1724, 148, 1946, FLOOR+2), T(dresser)),

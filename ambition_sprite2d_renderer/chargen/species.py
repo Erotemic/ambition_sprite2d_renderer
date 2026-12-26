@@ -74,7 +74,9 @@ class HeadModel:
     species: str
     keys: List[RingKey]
     bumps: list
-    #: Where the face's parts sit (see the module doc).
+    #: Where the face's parts sit (see the module doc). ``eye_open``: the
+    #: height of an animal's eye for its width; such an eye has a full contour,
+    #: and ``iris`` is the part of it that the iris fills.
     layout: Dict[str, float] = field(default_factory=dict)
     #: The ear: ``human``, ``horse``, ``dog_floppy``, ``dog_pointed``, ``cat``,
     #: ``flap`` (a small rolled ear flap), ``none``.
@@ -521,7 +523,7 @@ def _horse(fig) -> HeadModel:
         (1.00, 0.17, 0.28 + 0.05 * m, 0.11, 0.25 * m, 2.1),
     ]
     layout = {
-        "eye_f": 0.36, "brow_f": 0.29, "eye_alpha": 44.0, "eye_w": 0.155, "iris": 0.62, "nose_tip_f": 0.9, "mouth_f": 0.975,
+        "eye_f": 0.36, "brow_f": 0.26, "eye_alpha": 44.0, "eye_w": 0.19, "eye_open": 0.6, "iris": 0.72, "nose_tip_f": 0.9, "mouth_f": 0.975,
         "mouth_alpha": 34.0, "nose": "horse", "pupil": "round",
     }
     muzzle_f = 0.78
@@ -593,7 +595,7 @@ def _dog(fig) -> HeadModel:
     rows = [(f, rx * (1.0 + sk * (1.0 - 0.75 * smoothstep(0.42, 0.74, f))), rzf, rzb * (1.0 + 0.4 * sk * (1.0 - smoothstep(0.4, 0.7, f))),
              cz, sq) for f, rx, rzf, rzb, cz, sq in rows]
     layout = {
-        "eye_f": 0.395, "brow_f": 0.315, "eye_alpha": 31.0, "eye_w": 0.13, "iris": 0.78, "nose_tip_f": 0.535, "mouth_f": 0.705,
+        "eye_f": 0.385, "brow_f": 0.265, "eye_alpha": 31.0, "eye_w": 0.175, "eye_open": 0.82, "iris": 0.76, "nose_tip_f": 0.535, "mouth_f": 0.705,
         "mouth_alpha": 62.0, "nose": "dog", "pupil": "round",
     }
 
@@ -616,22 +618,25 @@ def _dog(fig) -> HeadModel:
 
 
 def _cat(fig) -> HeadModel:
-    """A round head, a short muzzle with a small nose, full cheeks,
-    triangular ears; eyes with slit pupils."""
+    """A round head, wider than it is deep, with full cheeks that end in tufts
+    of fur; a short muzzle of two pale pads under a small nose; large
+    triangular ears; large slanted eyes with slit pupils. No hair, as on a
+    dog: the hair colour is in its stripes and its ears."""
     hh = fig.hh
     m = fig.spec.head.muzzle
     rows = [
         (0.00, 0.0, 0.0, 0.0, -0.04, 2.0),
-        (0.14, 0.37, 0.38, 0.42, -0.04, 2.0),
-        (0.3, 0.42, 0.42, 0.45, -0.02, 2.0),
-        (0.48, 0.43, 0.43 + 0.03 * m, 0.4, 0.0, 2.1),
-        (0.64, 0.42, 0.44 + 0.05 * m, 0.33, 0.02, 2.2),
-        (0.78, 0.33, 0.4 + 0.04 * m, 0.27, 0.03, 2.1),
-        (0.9, 0.22, 0.33, 0.22, 0.03, 2.0),
-        (1.00, 0.08, 0.26, 0.16, 0.03, 2.0),
+        (0.05, 0.22, 0.22, 0.25, -0.04, 2.0),
+        (0.14, 0.36, 0.36, 0.40, -0.04, 2.0),
+        (0.3, 0.46, 0.42, 0.46, -0.02, 2.0),
+        (0.48, 0.50, 0.43 + 0.03 * m, 0.45, 0.0, 2.0),
+        (0.64, 0.49, 0.44 + 0.07 * m, 0.39, 0.02, 2.0),
+        (0.78, 0.42, 0.41 + 0.07 * m, 0.32, 0.03, 2.0),
+        (0.9, 0.30, 0.34 + 0.03 * m, 0.26, 0.03, 2.0),
+        (1.00, 0.13, 0.22, 0.18, 0.03, 2.0),
     ]
     layout = {
-        "eye_f": 0.46, "brow_f": 0.37, "eye_alpha": 26.0, "eye_w": 0.13, "iris": 0.85, "nose_tip_f": 0.62, "mouth_f": 0.73,
+        "eye_f": 0.46, "brow_f": 0.31, "eye_alpha": 27.0, "eye_w": 0.235, "eye_open": 0.68, "iris": 1.0, "nose_tip_f": 0.62, "mouth_f": 0.73,
         "mouth_alpha": 15.0, "nose": "cat", "pupil": "slit",
     }
 
@@ -646,7 +651,7 @@ def _cat(fig) -> HeadModel:
             v += 0.06 * fluff * gauss(f, 0.72, 0.09) * (gauss(al, 78.0, 20.0) + gauss(al, -78.0, 20.0))
         return hh * v
 
-    return HeadModel("cat", _rows(fig.fy, hh, rows), [relief], layout, ears="cat", hair="tuft", muzzle_f=0.6, neck_f=0.72)
+    return HeadModel("cat", _rows(fig.fy, hh, rows), [relief], layout, ears="cat", hair="none", muzzle_f=0.6, neck_f=0.72)
 
 
 # ---- bird -----------------------------------------------------------------------------------
@@ -684,8 +689,9 @@ def _pigeon(fig) -> HeadModel:
     h = fig.spec.head
     rows = [
         (0.00, 0.0, 0.0, 0.0, 0.0, 2.0),
-        (0.08, 0.28, 0.3, 0.32, 0.0, 2.0),
-        (0.22, 0.4, 0.43, 0.43, 0.0, 2.0),
+        (0.04, 0.20, 0.21, 0.23, 0.0, 2.0),
+        (0.11, 0.31, 0.33, 0.34, 0.0, 2.0),
+        (0.22, 0.40, 0.43, 0.42, 0.0, 2.0),
         (0.38, 0.44, 0.48, 0.45, 0.02, 2.0),
         (0.54, 0.42, 0.46, 0.42, 0.02, 2.0),
         (0.68, 0.34, 0.37, 0.36, 0.0, 2.0),
@@ -694,8 +700,8 @@ def _pigeon(fig) -> HeadModel:
         (1.00, 0.27, 0.27, 0.32, -0.03, 2.0),
     ]
     layout = {
-        "eye_f": 0.36, "brow_f": 0.28, "eye_alpha": 50.0, "eye_w": 0.135, "iris": 0.95, "nose_tip_f": 0.46, "mouth_f": 0.48,
-        "mouth_alpha": 0.0, "nose": "pigeon", "pupil": "round", "beak": 0.23 * h.muzzle, "beak_w": 0.6, "beak_h": 0.85,
+        "eye_f": 0.35, "brow_f": 0.21, "eye_alpha": 46.0, "eye_w": 0.17, "eye_open": 0.98, "iris": 0.96, "hat_flat": 0.0, "nose_tip_f": 0.46, "mouth_f": 0.49,
+        "mouth_alpha": 0.0, "nose": "pigeon", "pupil": "round", "beak": 0.27 * h.muzzle, "beak_w": 0.78, "beak_h": 0.95,
         "beak_col": "#3e3a3e", "cere": h.cere, "beak_droop": 0.035 * h.beak_curve, "eye_ring": h.eye_ring,
     }
     return HeadModel("pigeon", _rows(fig.fy, hh, rows), [], layout, ears="none", hair="none", neck_f=0.7, sheen=0.6 if h.sheen > 0.0 else 0.0,
@@ -714,8 +720,8 @@ def _goose(fig) -> HeadModel:
         (1.00, 0.22, 0.23, 0.26, -0.09, 2.0),
     ]
     layout = {
-        "eye_f": 0.40, "brow_f": 0.29, "eye_alpha": 52.0, "eye_w": 0.13,
-        "iris": 0.96, "nose_tip_f": 0.59, "mouth_f": 0.64, "mouth_alpha": 0.0,
+        "eye_f": 0.38, "brow_f": 0.24, "eye_alpha": 50.0, "eye_w": 0.145,
+        "eye_open": 0.95, "iris": 0.95, "nose_tip_f": 0.59, "mouth_f": 0.64, "mouth_alpha": 0.0,
         "nose": "goose", "pupil": "round", "beak": 0.58 * fig.spec.head.muzzle,
         "beak_w": 1.0, "beak_h": 1.0, "beak_col": "#d18036",
         # Distance from the root, half width, upper and lower depth, seam height.
@@ -927,16 +933,17 @@ def _rabbit(fig) -> HeadModel:
     m = fig.spec.head.muzzle
     rows = [
         (0.00, 0.0, 0.0, 0.0, -0.04, 2.0),
-        (0.14, 0.33, 0.36, 0.40, -0.04, 2.0),
-        (0.30, 0.39, 0.42, 0.44, -0.03, 2.0),
-        (0.48, 0.41, 0.45 + 0.03 * m, 0.41, -0.01, 2.1),
-        (0.62, 0.41, 0.48 + 0.05 * m, 0.35, 0.0, 2.2),
-        (0.76, 0.34, 0.45 + 0.05 * m, 0.29, 0.01, 2.1),
-        (0.88, 0.24, 0.36, 0.23, 0.01, 2.0),
-        (1.00, 0.10, 0.26, 0.17, 0.01, 2.0),
+        (0.05, 0.20, 0.21, 0.24, -0.04, 2.0),
+        (0.14, 0.32, 0.34, 0.39, -0.04, 2.0),
+        (0.30, 0.40, 0.42, 0.45, -0.03, 2.0),
+        (0.48, 0.44, 0.46 + 0.04 * m, 0.44, -0.01, 2.0),
+        (0.64, 0.46, 0.49 + 0.08 * m, 0.39, 0.0, 2.0),
+        (0.78, 0.40, 0.46 + 0.08 * m, 0.32, 0.01, 2.0),
+        (0.90, 0.28, 0.37 + 0.03 * m, 0.25, 0.01, 2.0),
+        (1.00, 0.12, 0.24, 0.17, 0.01, 2.0),
     ]
     layout = {
-        "eye_f": 0.43, "brow_f": 0.35, "eye_alpha": 40.0, "eye_w": 0.15, "iris": 0.95, "nose_tip_f": 0.6, "mouth_f": 0.72,
+        "eye_f": 0.43, "brow_f": 0.27, "eye_alpha": 38.0, "eye_w": 0.19, "eye_open": 0.98, "iris": 0.92, "nose_tip_f": 0.6, "mouth_f": 0.72,
         "mouth_alpha": 11.0, "nose": "rabbit", "pupil": "round",
     }
 
@@ -949,7 +956,7 @@ def _rabbit(fig) -> HeadModel:
         return hh * v
 
     ears = "rabbit_lop" if fig.spec.head.ear_lop >= 0.5 else "rabbit"
-    return HeadModel("rabbit", _rows(fig.fy, hh, rows), [relief], layout, ears=ears, hair="tuft", muzzle_f=0.58, muzzle_alpha=58.0,
+    return HeadModel("rabbit", _rows(fig.fy, hh, rows), [relief], layout, ears=ears, hair="none", muzzle_f=0.58, muzzle_alpha=58.0,
                      neck_f=0.72)
 
 
@@ -1017,7 +1024,7 @@ def _ram(fig) -> HeadModel:
         (1.00, 0.15, 0.30 + 0.05 * m, 0.12, 0.18 * m, 2.1),
     ]
     layout = {
-        "eye_f": 0.36, "brow_f": 0.29, "eye_alpha": 48.0, "eye_w": 0.14, "iris": 0.95, "nose_tip_f": 0.86, "mouth_f": 0.95,
+        "eye_f": 0.38, "brow_f": 0.28, "eye_alpha": 46.0, "eye_w": 0.18, "eye_open": 0.62, "iris": 0.95, "nose_tip_f": 0.86, "mouth_f": 0.95,
         "mouth_alpha": 24.0, "nose": "ram", "pupil": "bar",
     }
 
@@ -1046,8 +1053,9 @@ def _owl(fig) -> HeadModel:
     h = fig.spec.head
     rows = [
         (0.00, 0.0, 0.0, 0.0, -0.02, 2.0),
-        (0.12, 0.36, 0.30, 0.40, -0.04, 2.0),
-        (0.28, 0.46, 0.34, 0.47, -0.05, 2.2),
+        (0.05, 0.24, 0.20, 0.26, -0.03, 2.0),
+        (0.13, 0.38, 0.29, 0.41, -0.04, 2.0),
+        (0.28, 0.48, 0.34, 0.48, -0.05, 2.1),
         (0.45, 0.49, 0.36, 0.48, -0.05, 2.3),
         (0.62, 0.47, 0.35, 0.45, -0.05, 2.3),
         (0.78, 0.40, 0.33, 0.40, -0.04, 2.2),
@@ -1055,8 +1063,8 @@ def _owl(fig) -> HeadModel:
         (1.00, 0.29, 0.27, 0.33, -0.03, 2.0),
     ]
     layout = {
-        "eye_f": 0.44, "brow_f": 0.33, "eye_alpha": 25.0, "eye_w": 0.18, "iris": 0.96, "nose_tip_f": 0.54, "mouth_f": 0.58,
-        "mouth_alpha": 0.0, "nose": "owl", "pupil": "round", "beak": 0.11 * h.muzzle, "beak_w": 0.55, "beak_h": 1.15,
+        "eye_f": 0.43, "brow_f": 0.24, "eye_alpha": 27.0, "eye_w": 0.29, "eye_open": 0.98, "iris": 0.94, "nose_tip_f": 0.56, "mouth_f": 0.62,
+        "mouth_alpha": 0.0, "nose": "owl", "pupil": "round", "beak": 0.15 * h.muzzle, "beak_w": 0.72, "beak_h": 1.35,
         "beak_col": "#d6c49a", "beak_droop": 0.06, "disc": h.disc,
     }
     ears = "tufts" if h.ear_tufts > 0.0 else "none"

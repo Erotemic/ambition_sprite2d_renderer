@@ -52,7 +52,7 @@ def test_finch_head_uses_shared_size_controls_and_neck_socket():
 @pytest.mark.parametrize("eye_size,eye_spacing", [(.75,.85),(1.,1.),(1.2,1.15)])
 def test_finch_spectacles_fit_and_share_attachments(eye_size, eye_spacing):
     from ambition_sprite2d_renderer.chargen.headdraw import (
-        _eye_geometry, _finch_spectacle_geometry, glasses_parts)
+        _eye_geometry, _finch_spectacle_geometry, _inside_head, glasses_parts)
     spec = finch()
     spec.face.eye_size = eye_size
     spec.face.eye_spacing = eye_spacing
@@ -66,10 +66,18 @@ def test_finch_spectacles_fit_and_share_attachments(eye_size, eye_spacing):
         assert lens["inner"] in lens["ring"]
         assert lens["outer"] in lens["ring"]
         assert lens["temple"][0] == lens["outer"]
-        # Rim surrounds its own eye and never reaches the opposite socket.
-        assert all(sign * a > 0 for a, _, _ in lens["ring"])
-        assert min(sign*a for a,_,_ in lens["ring"]) < min(sign*eyes[sign][k][0] for k in ("inner","outer"))
-        assert max(sign*a for a,_,_ in lens["ring"]) > max(sign*eyes[sign][k][0] for k in ("inner","outer"))
+        ring = lens["ring"]
+        # The lens is flat: every point of the rim is in one plane.
+        a, b, c = ring[0], ring[21], ring[42]
+        u, w = ([m-n for m, n in zip(q, a)] for q in (b, c))
+        n = (u[1]*w[2]-u[2]*w[1], u[2]*w[0]-u[0]*w[2], u[0]*w[1]-u[1]*w[0])
+        size = sum(k*k for k in n)**.5
+        assert all(abs(sum(k*(m-o) for k, m, o in zip(n, q, a)))/size < 1e-6 for q in ring)
+        # It is clear of the feathers, on its own side, and round its eye.
+        assert not any(_inside_head(fig, q) for q in ring)
+        assert all(sign*q[0] > 0 for q in ring)
+        eye = [sign*fig.head.point(*eyes[sign][k], 0.)[0] for k in ("inner", "outer")]
+        assert min(sign*q[0] for q in ring) < min(eye) and max(eye) < max(sign*q[0] for q in ring)
     for v in VIEWS:
         ctx = make_ctx(fig, v, Canvas(2.5, (160.,580.)))
         parts = glasses_parts(ctx)

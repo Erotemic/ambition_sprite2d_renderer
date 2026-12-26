@@ -144,6 +144,17 @@ def _leaf(base: Vec3, axis: Vec3, across: Vec3, length: float, width: float, n: 
     return pts
 
 
+def _triangle(base: Vec3, axis: Vec3, across: Vec3, length: float, width: float, n: int = 5) -> List[Vec3]:
+    """A pointed ear, widest at its root, with sides that bow out a little."""
+    pts = []
+    for side in (1.0, -1.0):
+        for i in range(n + 1):
+            s = i / n if side > 0 else 1.0 - i / n
+            w = width * 0.5 * ((1.0 - s) + 0.35 * s * (1.0 - s))
+            pts.append(add3(add3(base, scale3(axis, length * s)), scale3(across, side * w)))
+    return pts
+
+
 def _brow_of_coat(coat: str) -> str:
     """An animal's brow: darker than a light coat, lighter than a dark one,
     so it reads against the head either way."""
@@ -203,25 +214,29 @@ def _animal_ears(fig: Figure, kind: str, sgn: float) -> Tuple[List[Vec3], List[V
         return outer, inner, sgn * 40.0
     if kind == "cat":
         size = fig.spec.head.ear_size
-        base = sk.point(sgn * 40.0, fig.fy(0.06), 0.0)
-        axis = norm3((sgn * 0.35, -1.0, 0.1))
-        across = norm3((1.0, 0.25 * sgn, -sgn * 0.45))
-        outer = _cupped(_leaf(base, axis, across, 0.26 * hh * size, 0.24 * hh * size, n=6), (sgn * 0.4, 0.0, 0.92), 0.06 * hh * size)
-        inner = _leaf(add3(base, (0.0, -0.015 * hh, 0.012 * hh)), axis, across, 0.17 * hh * size, 0.12 * hh * size, n=6)
+        base = sk.point(sgn * 56.0, fig.fy(0.14), 0.0)
+        axis = norm3((sgn * 0.36, -1.0, 0.06))
+        across = norm3((1.0, 0.42 * sgn, -sgn * 0.55))
+        base = add3(base, scale3(axis, -0.07 * hh))
+        outer = _cupped(_triangle(base, axis, across, 0.45 * hh * size, 0.34 * hh * size), (sgn * 0.45, 0.0, 0.9), 0.07 * hh * size)
+        inner = _triangle(add3(base, scale3(axis, 0.07 * hh * size)), axis, across, 0.3 * hh * size, 0.18 * hh * size)
         return outer, inner, sgn * 40.0
     if kind in ("rabbit", "rabbit_lop"):
         # Long ears from the crown: upright, a little apart and raked back;
         # lopped, they turn out and hang down beside the face.
         h = fig.spec.head
         ln, lop = h.ear_length, h.ear_lop
-        base = sk.point(sgn * (26.0 + 40.0 * lop), fig.fy(0.05 + 0.07 * lop), 0.0)
+        # Under the half, the lop only leans the ears apart.
+        if lop < 0.5:
+            lop *= 0.3
+        base = sk.point(sgn * (36.0 + 30.0 * lop), fig.fy(0.05 + 0.07 * lop), 0.0)
         axis = norm3(add3(scale3((sgn * 0.16, -1.0, -0.14), 1.0 - lop), scale3((sgn * 0.42, 1.0, 0.12), lop)))
         across = norm3((1.0, 0.2 * sgn, -sgn * 0.5)) if lop < 0.5 else norm3((sgn * 0.2, 0.0, 1.0))
         droop = (0.0, 0.0, -0.05 * hh * (1.0 - lop))
-        w = 0.19 * hh * (0.8 + 0.2 * ln)
+        w = 0.27 * hh * (0.8 + 0.2 * ln)
         cup = (sgn * 0.42, 0.0, 0.9) if lop < 0.5 else (sgn * 1.0, 0.0, 0.1)
-        outer = _cupped(_leaf(base, axis, across, 0.6 * hh * ln, w, droop=droop), cup, 0.06 * hh)
-        inner = _leaf(add3(base, scale3(axis, 0.04 * hh)), axis, across, 0.46 * hh * ln, 0.5 * w, droop=scale3(droop, 0.6))
+        outer = _cupped(_leaf(base, axis, across, 0.82 * hh * ln, w, droop=droop), cup, 0.06 * hh)
+        inner = _leaf(add3(base, scale3(axis, 0.04 * hh)), axis, across, 0.66 * hh * ln, 0.5 * w, droop=scale3(droop, 0.6))
         return outer, inner, sgn * (40.0 + 50.0 * lop)
     if kind == "round":
         # A bear's: small and round, high at the corners of the skull.
@@ -244,11 +259,13 @@ def _animal_ears(fig: Figure, kind: str, sgn: float) -> Tuple[List[Vec3], List[V
     if kind == "tufts":
         # An owl's feather tufts: narrow points up and out from the brow.
         t = fig.spec.head.ear_tufts
-        base = sk.point(sgn * 30.0, fig.fy(0.1), 0.02 * hh)
-        axis = norm3((sgn * 0.5, -1.0, 0.08))
-        across = norm3((1.0, 0.3 * sgn, -sgn * 0.4))
-        outer = _cupped(_leaf(base, axis, across, 0.24 * hh * t, 0.11 * hh, n=6), (sgn * 0.3, 0.0, 0.95), 0.03 * hh)
-        return outer, [], sgn * 30.0
+        base = sk.point(sgn * 44.0, fig.fy(0.13), 0.0)
+        axis = norm3((sgn * 0.75, -1.0, -0.05))
+        across = norm3((1.0, 0.75 * sgn, -sgn * 0.5))
+        base = add3(base, scale3(axis, -0.06 * hh))
+        outer = _cupped(_triangle(base, axis, across, 0.36 * hh * t, 0.22 * hh), (sgn * 0.3, 0.0, 0.95), 0.04 * hh)
+        inner = _triangle(add3(base, scale3(axis, 0.06 * hh)), axis, across, 0.26 * hh * t, 0.11 * hh)
+        return outer, inner, sgn * 30.0
     if kind == "flap":
         # A small rolled flap low behind the eye, laid back along the head.
         base = sk.point(sgn * 102.0, fig.fy(0.4), 0.0)
@@ -1211,6 +1228,7 @@ def head_parts(ctx: Ctx) -> List[Part]:
         if not near:
             _paint_smooth_ear(ctx, pt, ear, skin, False)
     hd = fig.head
+    _cheek_tufts(ctx, pt)
     _finch_crown_feathers(ctx, pt, foreground=False)
     if fig.species == "human" and face_construction(fig.spec) == "smooth":
         _smooth_head_surface(ctx, pt, skin)
@@ -1225,7 +1243,13 @@ def head_parts(ctx: Ctx) -> List[Part]:
 
         def muzzle_m(a: float, y: float) -> float:
             f = (y - fig.crown) / hh
-            return min(f - mf, (model.muzzle_alpha - abs(wrap180(a))) * 0.01)
+            al = abs(wrap180(a))
+            if fig.species in ("cat", "rabbit"):
+                # Two pads that meet under the nose, and the chin.
+                pads = 1.0 - ((al - 13.0) / 25.0) ** 2 - ((f - mf - 0.09) / 0.13) ** 2
+                chin = 1.0 - (al / 34.0) ** 2 - ((f - 0.9) / 0.16) ** 2
+                return max(pads, chin) * 0.1
+            return min(f - mf, (model.muzzle_alpha - al) * 0.01)
 
         pt.flat(loft_region(ctx.view, hd.shell(0.02), fig.fy(mf), hd.bottom, muzzle_m), muzzle)
     if model.sheen:
@@ -1244,6 +1268,7 @@ def head_parts(ctx: Ctx) -> List[Part]:
     _face_mark(ctx, pt)
     _finch_plumage(ctx, pt)
     _finch_crown_feathers(ctx, pt, foreground=True)
+    _plumage_marks(ctx, pt)
     _owl_disc(ctx, pt)
     _eye_rings(ctx, pt)
     if painted(ctx):
@@ -1269,7 +1294,7 @@ def head_parts(ctx: Ctx) -> List[Part]:
         if upright:
             top_ears.region([hull(ctx.p(q) for q in outer)], up_col, smooth=True)
             if inner and front:
-                top_ears.flat([hull(ctx.p(q) for q in inner)], inner_col, smooth=True)
+                top_ears.flat([hull(ctx.p(q) for q in inner)], mix(up_col, "#f4ece0", 0.3) if model.ears == "tufts" else inner_col, smooth=True)
     # The near horn is over the head and a hat; the far one is behind.
     for near, polys in horns:
         if near:
@@ -1324,7 +1349,7 @@ def _species_features(ctx: Ctx, pt: Paint, behind: Paint) -> None:
             pt.line(run, shade(ctx.skin, 0.45), FINE)
     elif kind == "cat":
         c = hd.point(0.0, fig.fy(lay["nose_tip_f"]), 0.01 * hh)
-        tri = [add3(c, d) for d in ((-0.04 * hh, -0.02 * hh, 0.0), (0.04 * hh, -0.02 * hh, 0.0), (0.0, 0.025 * hh, 0.01 * hh))]
+        tri = [add3(c, d) for d in ((-0.06 * hh, -0.03 * hh, 0.0), (0.06 * hh, -0.03 * hh, 0.0), (0.0, 0.035 * hh, 0.01 * hh))]
         if visible(ctx, 0.0, 0.05):
             pt.region([[ctx.p(q) for q in tri]], "#d98a8a", outline=FINE * 0.6)
         for sgn in (-1.0, 1.0):
@@ -1362,7 +1387,7 @@ def _rabbit_nose(ctx: Ctx, pt: Paint) -> None:
     lay = fig.face
     tip = lay["nose_tip_f"]
     c = hd.point(0.0, fig.fy(tip), 0.015 * hh)
-    tri = [add3(c, d) for d in ((-0.035 * hh, -0.018 * hh, 0.0), (0.035 * hh, -0.018 * hh, 0.0), (0.0, 0.022 * hh, 0.008 * hh))]
+    tri = [add3(c, d) for d in ((-0.055 * hh, -0.028 * hh, 0.0), (0.055 * hh, -0.028 * hh, 0.0), (0.0, 0.032 * hh, 0.008 * hh))]
     if visible(ctx, 0.0, 0.05):
         pt.region([[ctx.p(q) for q in tri]], "#d98a94", outline=FINE * 0.6)
     line = shade(ctx.skin, 0.45)
@@ -1441,7 +1466,8 @@ def _horns(ctx: Ctx) -> List[Tuple[bool, List[Tuple[List[Point], Point, Point]]]
     n = 22
     for _n, _side, sgn in SIDES:
         if h.horn_style == "curl":
-            root = sk.point(sgn * 52.0, fig.fy(0.13), 0.0)
+            # Far enough back that the curl frames the eye and does not cover it.
+            root = sk.point(sgn * 84.0, fig.fy(0.1), 0.0)
             r0 = 0.19 * hh * size
             up, back = (0.0, -1.0, 0.0), (0.0, 0.0, -1.0)
             centre = add3(root, scale3(up, -r0))
@@ -1499,14 +1525,54 @@ def _owl_disc(ctx: Ctx, pt: Paint) -> None:
         def m(a: float, y: float) -> float:
             f = (y - fig.crown) / hh
             al = wrap180(a)
-            return max(1.0 - ((al - s_ * ea) / (31.0 * scale)) ** 2 - ((f - ef - 0.03) / (0.2 * scale)) ** 2 for s_ in (-1.0, 1.0))
+            return max(1.0 - ((al - s_ * ea) / (36.0 * scale)) ** 2 - ((f - ef - 0.04) / (0.29 * scale)) ** 2 for s_ in (-1.0, 1.0))
         return m
 
     shell = fig.head.shell(0.02)
-    lo, hi = fig.fy(max(0.0, ef - 0.3)), fig.fy(min(1.0, ef + 0.36))
+    lo, hi = fig.fy(max(0.02, ef - 0.4)), fig.fy(min(1.0, ef + 0.46))
     if rim > 0.0:
         pt.flat(loft_region(ctx.view, shell, lo, hi, dish(1.0 + rim)), shade(ctx.skin, 0.4))
     pt.flat(loft_region(ctx.view, shell, lo, hi, dish(1.0)), mix(ctx.skin, "#f4ece0", 0.55))
+
+
+def _plumage_marks(ctx: Ctx, pt: Paint) -> None:
+    """The feathers of an owl and a pigeon: rows of short curved marks, each
+    row between those of the row above. None is on the face."""
+    fig = ctx.fig
+    if fig.species not in ("owl", "pigeon"):
+        return
+    owl = fig.species == "owl"
+    lay = fig.face
+    col = mix(ctx.skin, shade(ctx.skin, 0.5), 0.75)
+    first, last, step = (0.12, 0.92, 0.135) if owl else (0.62, 0.98, 0.11)
+    for row in range(int((last - first) / step) + 1):
+        f = first + row * step
+        n = 8 if f < 0.2 else 12
+        for k in range(n):
+            a = wrap180((k + 0.5 * (row % 2)) * 360.0 / n)
+            if owl and abs(a) < 72.0 and lay["eye_f"] - 0.4 < f < lay["eye_f"] + 0.42:
+                continue
+            w = 7.0 if f < 0.2 else 6.0
+            pts = [(a - w, fig.fy(f - 0.02)), (a - 0.6 * w, fig.fy(f + 0.012)), (a, fig.fy(f + 0.026)),
+                   (a + 0.6 * w, fig.fy(f + 0.012)), (a + w, fig.fy(f - 0.02))]
+            for run in surface_line(ctx, fig.head, pts, out=0.03, thresh=0.3):
+                if len(run) > 3:
+                    pt.line(run, col, FINE * 1.1)
+
+
+def _cheek_tufts(ctx: Ctx, pt: Paint) -> None:
+    """The fur at the corners of a cat's jaw: two points a side, under the head."""
+    fig = ctx.fig
+    if fig.species != "cat":
+        return
+    hh = fig.hh
+    k = 0.75 + 0.5 * fig.spec.head.cheek_fluff
+    for _n, _s, sgn in SIDES:
+        for f, length, down in ((0.6, 0.2, 0.35), (0.72, 0.2, 0.75)):
+            axis = norm3((sgn, down, -0.25))
+            across = norm3((-down * sgn, 1.0, 0.1))
+            base = add3(fig.head.point(sgn * 78.0, fig.fy(f), 0.0), scale3(axis, -0.08 * hh))
+            pt.region([hull(ctx.p(q) for q in _triangle(base, axis, across, length * hh * k, 0.19 * hh))], ctx.skin)
 
 
 def _face_paint(ctx: Ctx, pt: Paint) -> None:
@@ -2737,6 +2803,7 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
         ratio = .88
     if fig.species == "walrus":
         ratio = .72
+    ratio = lay.get("eye_open", ratio)
     eh = ew * ratio
     ac = sgn * lay["eye_alpha"]
     ye = fig.fy(lay["eye_f"])
@@ -3027,6 +3094,16 @@ def _eye_shapes(ctx: Ctx, g: Dict[str, object]) -> Optional[Dict[str, List[Point
         lim = 78.0
         g = dict(g, **{k: (max(-lim, min(lim, wrap180(g[k][0] + ctx.view.yaw))) - ctx.view.yaw, g[k][1]) for k in ("inner", "outer", "top", "bottom")})
     P = {k: ctx.p(_wrapped(ctx, g, _eye_point(ctx.fig, g, *g[k], 0.06))) for k in ("inner", "outer", "top", "bottom")}
+    if "eye_open" in ctx.fig.face and g["shape"] == "round":
+        # An open round eye is an oval through the four points, not a lozenge.
+        def lid(a: Point, m: Point, b: Point) -> List[Point]:
+            mid = ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0)
+            q = [math.pi * i / 12.0 for i in range(13)]
+            return [(mid[0] + (a[0] - mid[0]) * math.cos(t) + (m[0] - mid[0]) * math.sin(t),
+                     mid[1] + (a[1] - mid[1]) * math.cos(t) + (m[1] - mid[1]) * math.sin(t)) for t in q]
+
+        top, bot = lid(P["inner"], P["top"], P["outer"]), lid(P["outer"], P["bottom"], P["inner"])
+        return {"top": top, "bottom": bot, "shape": top + bot[1:-1]}
     top = _quad_curve(P["inner"], P["top"], P["outer"])
     bot = _quad_curve(P["outer"], P["bottom"], P["inner"])
     return {"top": top, "bottom": bot, "shape": top + bot[1:-1]}
@@ -3237,6 +3314,11 @@ def _smooth_eye_paint(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression, 
             _tapered_contour(pt,run,shade(lid_skin,.15+.20*cheek_act),.15+.36*cheek_act,root=.02,tip=.02)
 
 
+def gaze_x(ctx: Ctx, e: Expression) -> float:
+    """A look to the character's left, on the screen of this view."""
+    return e.gaze[0] * ctx.view.c
+
+
 def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
     fig = ctx.fig
     outlined = fig.species == "human" and family_of(fig.spec).face.eye_style == "outlined"
@@ -3313,6 +3395,15 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
             left = ctx.p(_eye_point(fig, g, a-da, y))
             right = ctx.p(_eye_point(fig, g, a+da, y))
             rx = max(.08, abs(right[0]-left[0])*.5)
+        if "eye_open" in fig.face:
+            # A large animal eye: the iris fills the open eye as the view
+            # shows it, and a lid covers it; it does not shrink it.
+            rest = _eye_shapes(ctx, _eye_geometry(fig, 1.0 if g["alpha"] > 0 else -1.0, Expression())) or sh
+            xs, ys = zip(*rest["shape"])
+            hx, hy = (max(xs) - min(xs)) / 2.0, (max(ys) - min(ys)) / 2.0
+            rx, ry = hx * iris_frac, hy * iris_frac
+            cx = (max(xs) + min(xs)) / 2.0 + 0.5 * hx * gaze_x(ctx, e)
+            cy = (max(ys) + min(ys)) / 2.0 - 0.4 * hy * e.gaze[1]
         iris = [(cx + rx * math.cos(a), cy + ry * math.sin(a)) for a in (2 * math.pi * i / 16 for i in range(16))]
         clip = hull(eye)
         cut = clip_convex(iris, clip)
@@ -3364,6 +3455,11 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
         return
     if outlined and not shut:
         pt.line(eye + eye[:1], INK, 0.36 * lash)
+        return
+    if "eye_open" in fig.face and not shut:
+        # A large animal eye is a whole shape: its contour goes all round.
+        pt.line(eye + eye[:1], INK, 0.3)
+        pt.line(sh["top"], INK, 0.5)
         return
     pt.line(sh["top"], INK, (0.44 if not fig.female else 0.5) * lash)
     if fig.female and fig.species == "human" and not shut:
@@ -3548,6 +3644,9 @@ def _brow(ctx: Ctx, pt: Paint, g: Dict[str, object], sgn: float, e: Expression) 
                 _tapered_contour(pt,run,mix(shade(ctx.skin,.38),INK,.15),.46*folds,root=.06,tip=.02)
         return
     for run in _eye_runs(ctx, g, pts, 0.08, 0.12):
+        if fig.species == "finch" and math.dist(run[0], run[-1]) < .09 * hh:
+            # The tip of the far brow alone is a stray dot at the edge.
+            continue
         left, right = [], []
         for i, q in enumerate(run):
             a = run[max(0, i - 1)]
@@ -4442,102 +4541,139 @@ def face_parts(ctx: Ctx) -> List[Part]:
     return out
 
 
-def _finch_spectacle_geometry(fig: Figure, eyes):
-    """Continuous curved rims fitted over the eyes on the same skull loft.
+#: How far a finch's lenses turn out from straight ahead (degrees).
+LENS_TURN = 32.0
 
-    Landmarks are (azimuth, height, clearance) triples in head space. The
-    lenses wrap modestly around the bird's lateral eye sockets; this avoids
-    a floating far lens when the character turns. Bridge and temple endpoints
-    are shared exactly with the rims, independent of facial expressions.
+
+def _finch_spectacle_geometry(fig: Figure, eyes):
+    """Rigid spectacles in head space (centimetres).
+
+    Each lens is a flat circle that stands clear of the feathers before its
+    eye. It is never wrapped on the head, so a turn of the head only makes it
+    narrower. The bridge and the temples start exactly on the rims.
     """
     hh, hd = fig.hh, fig.head
     lenses = {}
     for sign, g in eyes.items():
-        alpha = abs(g["alpha"])
-        y = g["y"]-.010*hh
-        radius = hd.section(y).rx
-        da = min(alpha-9., math.degrees(.70*g["ew"]/radius))
-        ry = max(.128*hh,.68*g["eh"])
-        def rim(t, sign=sign, alpha=alpha, da=da, y=y, ry=ry):
-            return (sign*(alpha+da*math.cos(t)),y+ry*math.sin(t),.023*hh)
-        # Include the exact attachment samples in the wire contour.
-        nasal_t, temporal_t = math.pi+.48, math.tau-.12
-        ring = [rim(t) for t in sorted({i*math.tau/64 for i in range(64)} | {nasal_t, temporal_t})]
-        # High nasal attachment avoids obscuring the beak commissure.
+        y = g["y"] - .010 * hh
+        r = max(.135 * hh, .60 * g["ew"])
+        q = math.radians(LENS_TURN)
+        across, normal = (sign * math.cos(q), 0., -math.sin(q)), (sign * math.sin(q), 0., math.cos(q))
+        eye = hd.point(g["alpha"], y, 0.)
+        # Out along the normal until no part of the rim is in the head.
+        def clear(d):
+            return all(not _inside_head(fig, add3(add3(eye, scale3(normal, d)), (across[0] * r * math.cos(t), r * math.sin(t), across[2] * r * math.cos(t))))
+                       for t in (i * math.tau / 24 for i in range(24)))
+        d = .03 * hh
+        while d < .16 * hh and not clear(d):
+            d += .005 * hh
+        # The two rims leave room between them for the bridge.
+        c = add3(eye, scale3(normal, d))
+        c = (sign * max(abs(c[0]), abs(across[0]) * r + .035 * hh), y, c[2])
+
+        def rim(t, c=c, across=across, r=r):
+            return add3(c, (across[0] * r * math.cos(t), r * math.sin(t), across[2] * r * math.cos(t)))
+
+        nasal_t, temporal_t = math.pi + .45, math.tau - .30
+        ring = [rim(t) for t in sorted({i * math.tau / 64 for i in range(64)} | {nasal_t, temporal_t})]
         inner, outer = rim(nasal_t), rim(temporal_t)
-        temple = [outer]+[(sign*a,y+dy*hh,off*hh)
-                          for a,dy,off in ((alpha+da+8.,-.015,.024),(94.,-.008,.020),
-                                           (110.,.012,.013),(122.,.030,-.008))]
+        # A straight arm to over the ear, held off the feathers.
+        end = hd.point(sign * 108., y - .03 * hh, .01 * hh)
+        temple = [outer]
+        for k in range(1, 13):
+            u = k / 12.
+            a = tuple(lerp(m, n, u) for m, n in zip(outer, end))
+            while _inside_head(fig, a):
+                a = (a[0] + sign * .01 * hh, a[1], a[2])
+            temple.append(a)
         lenses[sign] = dict(ring=ring, inner=inner, outer=outer, temple=temple)
-    left,right = (lenses[k]["inner"] for k in (-1.,1.))
-    y = min(left[1],right[1])-.028*hh
-    # Saddle follows the crown of the beak root and does not cross the eyes.
-    bridge = [left,(-10.,y,.037*hh),(-5.,y-.012*hh,.047*hh),
-              (0.,y-.016*hh,.05*hh),(5.,y-.012*hh,.047*hh),
-              (10.,y,.037*hh),right]
-    return lenses,bridge
+    left, right = (lenses[k]["inner"] for k in (-1., 1.))
+    # The bridge arches over the root of the beak.
+    top = min(left[1], right[1]) - .030 * hh
+    front = max(max(left[2], right[2]) + .02 * hh, hd.point(0., top, .03 * hh)[2])
+    bridge = [left]
+    for k in range(1, 12):
+        u = k / 12.
+        bell = math.sin(math.pi * u)
+        bridge.append((lerp(left[0], right[0], u), lerp(left[1], right[1], u) + (top - left[1]) * bell,
+                       lerp(left[2], right[2], u) + (front - left[2]) * bell))
+    return lenses, bridge + [right]
+
+
+def _inside_head(fig: Figure, q: Vec3) -> bool:
+    if not fig.head.top < q[1] < fig.head.bottom:
+        return False
+    s = fig.head.section(q[1])
+    z = q[2] - s.cz
+    return (q[0] / max(1e-6, s.rx)) ** 2 + (z / max(1e-6, s.rzf if z > 0. else s.rzb)) ** 2 < 1.
+
+
+def _behind_finch_head(ctx: Ctx, q: Vec3) -> bool:
+    """Whether the head or the closed beak is between ``q`` and the camera."""
+    fig, hh = ctx.fig, ctx.fig.hh
+    cam = (-ctx.view.s, 0., ctx.view.c)
+    lay = fig.face
+    yb = fig.fy(lay["mouth_f"])
+    root = fig.head.point(0., yb, 0.)[2]
+    length = lay["beak"] * hh
+    for k in range(1, 56):
+        a = add3(q, scale3(cam, .02 * hh * k))
+        if _inside_head(fig, a):
+            return True
+        u = (a[2] - root) / length
+        if 0. <= u < 1.:
+            w, h = .20 * hh * lay["beak_w"] * (1. - u), .13 * hh * lay["beak_h"] * (1. - u)
+            if (a[0] / w) ** 2 + ((a[1] - yb) / h) ** 2 < 1.:
+                return True
+    return False
 
 
 def _finch_spectacles(ctx: Ctx, eyes) -> List[Part]:
     fig, view = ctx.fig, ctx.view
-    hh, hd = fig.hh, fig.head
+    hh = fig.hh
     pt = ctx.new()
-    lenses,bridge = _finch_spectacle_geometry(fig,eyes)
+    lenses, bridge = _finch_spectacle_geometry(fig, eyes)
     dark, metal, glint = "#382b2c", "#a38360", "#e9d2a8"
 
-    def project(q):
-        return ctx.p(hd.point(*q))
+    def wire(points, width, closed=False):
+        """The runs of a wire that the head and the beak do not hide."""
+        shown = [not _behind_finch_head(ctx, q) for q in points]
+        if closed and all(shown):
+            runs = [list(points) + [points[0]]]
+        else:
+            if closed:
+                k = shown.index(False)
+                points, shown = points[k:] + points[:k], shown[k:] + shown[:k]
+            runs, run = [], []
+            for q, on in zip(points, shown):
+                if on:
+                    run.append(q)
+                elif run:
+                    runs.append(run)
+                    run = []
+            runs.append(run)
+        for run in runs:
+            if len(run) > 1:
+                path = [ctx.p(q) for q in run]
+                pt.line(path, dark, width, smooth=False, fixed=True)
+                pt.line(path, metal, width * .42, smooth=False, fixed=True)
 
-    def wire(points, width):
-        if len(points)<2:
-            return
-        path = [project(q) for q in points]
-        pt.line(path,dark,width,smooth=False,fixed=True)
-        pt.line(path,metal,width*.42,smooth=False,fixed=True)
-
-    def visible_wire(points,width):
-        # Clip the curves against the view-facing hemisphere. Interpolate
-        # the actual crossing, so at grazing angles there is no detached ring.
-        run=[]
-        for a,b in zip(points,points[1:]):
-            va,vb = (view.facing(q[0]) > .045 for q in (a,b))
-            if va and not run:
-                run=[a]
-            if va != vb:
-                lo,hi=0.,1.
-                for _ in range(12):
-                    m=(lo+hi)*.5
-                    if (view.facing(lerp(a[0],b[0],m)) > .045)==va:
-                        lo=m
-                    else:
-                        hi=m
-                q=tuple(lerp(x,y,(lo+hi)*.5) for x,y in zip(a,b))
-                if va:
-                    run.append(q);wire(run,width);run=[]
-                else:
-                    run=[q]
-            if vb:
-                run.append(b)
-        wire(run,width)
-
-    # Draw temples first. Their back ends stop in the feathers.
-    for sign,g in lenses.items():
-        visible_wire(g["temple"],.36)
-    for sign,g in lenses.items():
-        ring=g["ring"]
-        if all(view.facing(q[0]) > .12 for q in ring):
+    # Temples first. Their back ends stop in the feathers.
+    for g in lenses.values():
+        wire(g["temple"], .36)
+    for g in lenses.values():
+        ring = g["ring"]
+        if not any(_behind_finch_head(ctx, q) for q in ring):
             # Almost clear glass: preserve the avian pupil and eyelid acting.
-            pt.flat([[project(q) for q in ring]],"#d8ebeb",opacity=.035)
-        visible_wire(ring+[ring[0]],.66)
-        upper = [q for q in ring if q[1] < min(p[1] for p in ring)+.024*hh
-                 and view.facing(q[0]) > .50]
-        if len(upper)>2:
-            pt.line([project(q) for q in upper],glint,.17,smooth=False,fixed=True)
-        if view.facing(g["outer"][0]) > .12:
-            pt.dot(project(g["outer"]),.013*hh,metal)
-            pt.dot(project(g["outer"]),.0055*hh,glint)
-    visible_wire(bridge,.58)
-    return [Part("face_glasses","head",56.5,pt.els,"Glasses",feature="acc:glasses")] if pt.els else []
+            pt.flat([[ctx.p(q) for q in ring]], "#d8ebeb", opacity=.035)
+            upper = [q for q in ring if q[1] < min(p[1] for p in ring) + .024 * hh]
+            pt.line([ctx.p(q) for q in upper], glint, .17, smooth=False, fixed=True)
+        wire(ring, .66, closed=True)
+        if not _behind_finch_head(ctx, g["outer"]):
+            pt.dot(ctx.p(g["outer"]), .013 * hh, metal)
+            pt.dot(ctx.p(g["outer"]), .0055 * hh, glint)
+    wire(bridge, .58)
+    return [Part("face_glasses", "head", 56.5, pt.els, "Glasses", feature="acc:glasses")] if pt.els else []
 
 
 def glasses_parts(ctx: Ctx) -> List[Part]:
@@ -4563,7 +4699,7 @@ def glasses_parts(ctx: Ctx) -> List[Part]:
         r = g["ew"] * 0.62
         if ctx.view.facing(g["alpha"]) > 0.1:
             rim = [ctx.p(add3(c, (r * math.cos(t), 0.85 * r * math.sin(t), 0.0))) for t in (2 * math.pi * i / 18 for i in range(18))]
-            pt.flat([rim], "#dfe8ea", opacity=0.35)
+            pt.flat([rim], "#dfe8ea", opacity=0.12 if "eye_open" in fig.face else 0.35)
             pt.line(rim + [rim[0]], frame, 0.32)
         a0 = g["alpha"] - (-sgn) * 18.0
         pts = [(lerp(a0, sgn * 92.0, t), g["y"] - 0.01 * fig.hh) for t in (0.0, 0.3, 0.6, 1.0)]
@@ -4627,7 +4763,9 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
     front, back = _BANDS[hat]
     # The band sits as far above the brows as on a human head, so a hat
     # never hides an animal's higher-set eyes.
-    lift = max(0.0, front - (fig.face["brow_f"] - 0.145))
+    face = fig.face
+    brow = face["eye_f"] - 0.5 * face["eye_w"] * face["eye_open"] if "eye_open" in face else face["brow_f"]
+    lift = max(0.0, front - (brow - 0.145))
     # A head whose eyes sit on bumps at its very top (an alligator's) wears
     # the band level with the tops of the bumps, behind them, so that no
     # brim comes down over the eyes.
