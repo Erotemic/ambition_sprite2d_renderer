@@ -3,8 +3,8 @@
 The face is her face of the cryptography crew: long, with arched brows, gold
 eyes, violet lips and gold at each ear. It is painted by the cast's makers
 (``_person_rig``) through the vector backend. The maintainer's concept sheets
-(2026-12-26) add the full curls with their lights, the thick rings, and the
-lids that are half down.
+(2026-12-26) add the full curls with their lights and the thick rings. Her
+eyes are open and bright: half-closed lids looked sleepy to the maintainer.
 
 Coordinates are the makers': the middle of the head is 0, x is forward.
 """
@@ -22,7 +22,6 @@ from ...targets.characters._ai_era_kit import WHITE, mix
 
 SKIN, SKIN_SHADE, SKIN_DEEP = (112, 74, 56, 255), (86, 54, 44, 255), (58, 34, 32, 255)
 HAIR, HAIR_MID, HAIR_LIGHT = (46, 26, 40, 255), (72, 42, 62, 255), (134, 78, 98, 255)
-LID = (140, 90, 70, 255)
 IRIS, LIPS, MOUTH = (176, 116, 46, 255), (172, 64, 96, 255), (96, 30, 60, 255)
 GOLD, GOLD_DARK, INK = (252, 206, 72, 255), (206, 136, 40, 255), (26, 22, 30, 255)
 
@@ -94,17 +93,6 @@ def ring(k, d, x, y, rx=2.5):
     k.oval(d, k.at(x - rx * .50, y - 1.5), .5, .42, WHITE)
 
 
-def heavy(eyes, k, sockets, size=.98):
-    """Her eyes, with the lids half down when they are open."""
-    def lids(d):
-        for n, (cx, cy) in enumerate(sockets):
-            rx, ry = 2.25 * size * (.85 if n and cx * sockets[0][0] > 0 else 1.), 2.05 * size
-            arc = [k.at(cx + rx * math.cos(t), cy + ry * math.sin(t)) for t in (math.pi + math.radians(22 + 136 * i / 10) for i in range(11))]
-            k.poly(d, arc, LID)
-            k.stroke(d, [arc[0], k.at(cx, cy - .85), arc[-1]], INK, .9)
-    return lambda mode: eyes(mode) + (k.piece(("heavy",), lids) if mode == "open" else "")
-
-
 def front_painters(k, look):
     def shape(d):
         ball_edge(k, d, "front", look)
@@ -125,7 +113,7 @@ def front_painters(k, look):
         k.stroke(d, [k.at(-1.3, 3.2), k.at(-.9, 4.2), k.at(0., 4.5), k.at(.9, 4.2), k.at(1.3, 3.2)], SKIN_DEEP, .6)
 
     head = R.make_front_head(k, ("sybil",), SKIN, SKIN_DEEP, wide=7.4, jaw=5.8, chin=3.4, shape=shape, hair=hair, face=marks)
-    return (head, R.make_front_eyes(k, ("sybil",), ink=INK, iris=IRIS, spread=3.2, y=-.4, size=.98, lash=.55),
+    return (head, R.make_front_eyes(k, ("sybil",), ink=INK, iris=IRIS, spread=3.2, y=-.4, size=1.06, lash=.75),
             R.make_front_brows(k, ("sybil",), look.hair[0], spread=3.2, y=-4.0, width=1.0),
             R.make_front_mouth(k, ("sybil",), y=7.4, colour=MOUTH, lips=LIPS, wide=.9), ((-3.2, -.4), (3.2, -.4)))
 
@@ -142,7 +130,7 @@ def oblique_painters(k, look):
     head = R.make_head(k, ("sybil",), SKIN, SKIN_SHADE, SKIN_DEEP, skull=(0., -2.2, 7.8, 8.8), jaw=(2.6, 3.8, 5.4, 7.0),
                        nose=((7.4, .6), (9.4, 3.), (9.2, 4.), (7.4, 4.2)), ear=(-4.6, 1.2, 1.9, 2.6),
                        shape=lambda d: (ball_edge(k, d, "front_3q", look), look.rings and k.oval(d, k.at(-4.6, 6.6), 2.9, 3.1, WHITE)), under=under, over=over)
-    return (head, R.make_eyes(k, (2., -.4), (7.4, -.6), ink=INK, iris=IRIS, size=.98, lash=.8),
+    return (head, R.make_eyes(k, (2., -.4), (7.4, -.6), ink=INK, iris=IRIS, size=1.06, lash=.9),
             R.make_brows(k, [(-.2, -4.), (2., -4.8), (4.4, -4.)], [(5.8, -4.2), (7.4, -4.8), (8.8, -4.2)], look.hair[0], 1.),
             R.make_mouth(k, (5.8, 7.4), MOUTH, wide=.9, lips=LIPS), ((2., -.4), (7.4, -.6)))
 
@@ -159,7 +147,7 @@ def profile_painters(k, look):
     head = R.make_head(k, ("sybil_side",), SKIN, SKIN_SHADE, SKIN_DEEP, skull=(0., -2.2, 8.6, 8.8), jaw=(3.4, 3.8, 5.8, 7.0),
                        nose=((8.2, .6), (10.2, 3.), (10., 4.), (8.2, 4.2)), ear=(-1.6, 1.2, 1.9, 2.6),
                        shape=lambda d: (ball_edge(k, d, "side", look), look.rings and k.oval(d, k.at(-1.4, 6.6), 2.9, 3.1, WHITE)), under=under, over=over, far_shade=False)
-    return (head, R.make_eyes(k, (6.6, -.4), None, ink=INK, iris=IRIS, size=.98, lash=.8),
+    return (head, R.make_eyes(k, (6.6, -.4), None, ink=INK, iris=IRIS, size=1.06, lash=.9),
             R.make_brows(k, [(4.4, -4.), (6.6, -4.8), (8.8, -4.2)], None, look.hair[0], 1.),
             R.make_mouth(k, (8.2, 7.4), MOUTH, wide=.6, lips=LIPS), ((6.6, -.4),))
 
@@ -285,7 +273,6 @@ def head_parts(ctx, parts, joints, look=Head()):
         _on_top(add, k, view, look)
         return out
     head, eyes, brows, mouth, sockets = {"front": front_painters, "front_3q": oblique_painters, "side": profile_painters}[view](k, look)
-    eyes = heavy(eyes, k, sockets)
     add("head", 50, head())
     expressions = face.expression_palette(ctx.fig.spec.face.expression_profile)
     for name, e in expressions.items():
