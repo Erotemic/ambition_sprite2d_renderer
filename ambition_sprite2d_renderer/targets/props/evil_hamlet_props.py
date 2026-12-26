@@ -562,14 +562,17 @@ EAST_NAMES = tuple(MODULAR_PIECES)[12:]
 
 # Keep the legacy targets for maps that have not yet migrated. Their composites
 # are built from the same object functions, never a second copy of the art.
+# What moves (`hamlet_washing_line`) is not in them: a map places it.
 def west(c, k):
     for name in WEST_NAMES:
-        MODULAR_PIECES[name].draw(c, k)
+        if MODULAR_PIECES[name].frames == 1:
+            MODULAR_PIECES[name].draw(c, k)
 
 
 def east(c, k):
     for name in EAST_NAMES:
-        MODULAR_PIECES[name].draw(c, k)
+        if MODULAR_PIECES[name].frames == 1:
+            MODULAR_PIECES[name].draw(c, k)
 
 
 PIECES = {

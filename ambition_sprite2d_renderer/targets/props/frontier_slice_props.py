@@ -2394,6 +2394,38 @@ def shack_board(x0, x1, top, bottom, roof):
     return draw
 
 
+def row_washing(pen, t):
+    """Five garments on the line of the pump row."""
+    def dense(points):
+        """More points on the long sides, so that the cloth can bend."""
+        out = []
+        for (a, b), (c, d) in zip(points, [*points[1:], points[0]]):
+            n = max(1, int(abs(d - b) / 8))
+            out += [(a + (c - a) * i / n, b + (d - b) * i / n) for i in range(n)]
+        return out
+
+    garments = (
+        ((206, 198, 176), [(-22, 0), (22, 0), (22, 39), (-22, 39)], [[(-17, 4), (-17, 35)], [(17, 4), (17, 35)]]),
+        ((104, 150, 172), [(-21, 8), (-10, 0), (0, 4), (10, 0), (21, 8), (16, 18), (10, 14), (11, 38), (-11, 38), (-10, 14), (-16, 18)], [[(0, 8), (0, 34)]]),
+        ((176, 108, 66), [(-15, 0), (15, 0), (17, 18), (13, 43), (3, 43), (0, 21), (-3, 43), (-13, 43), (-17, 18)], [[(-14, 5), (14, 5)], [(0, 7), (0, 19)]]),
+        ((222, 190, 122), [(-18, 0), (18, 0), (20, 32), (-20, 32)], [[(-17, 26), (17, 26)]]),
+        ((100, 134, 96), [(-21, 8), (-8, 0), (0, 4), (8, 0), (21, 8), (19, 22), (13, 21), (12, 15), (12, 40), (-12, 40), (-12, 15), (-13, 21), (-19, 22)], [[(0, 8), (0, 36)]]),
+    )
+    for n, (colour, outline, seams) in enumerate(garments):
+        x = 1086 + n * 57
+        y = 450 - 13 * abs(x - 1200) / 148
+        at = TL.hanging(t, n * 1.4, x, y, 4.6, 40)
+
+        def marks():
+            for seam in seams:
+                pen.line(TL.path([at(a, b) for a, b in dense(seam)[:-1] + [seam[-1]]]), 1.2, scale(colour, .66))
+
+        pen.shape(TL.poly([at(a, b) for a, b in dense(outline)]), colour, ink=1.7, shade=(5, 2), lit=0, marks=marks)
+        for clip in (-9, 9):
+            px, py = at(clip, 0)
+            pen.shape(f"M {px - 1.6:.2f},{py - 3:.2f} h 3.2 v 8 h -3.2 Z", PLANK_LIGHT, ink=.9, shade=0, lit=0)
+
+
 def row_pump(c, k):
     """Cast-iron hand pump, fitted wash equipment and the three drying walks."""
     g=RIM
@@ -2425,26 +2457,7 @@ def row_pump(c, k):
         c.put(c.mask(lambda p:p.ellipse(x,437,3.5)),WORK_INK)
         rail_bolts(c,[(x,437)],1.3)
     rope_line(c,[(1052,437),(1200,450),(1348,437)])
-    # Distinct garments rather than five copies of one tee shirt.
-    # Local coordinates relative to each pegged cloth's top center.
-    garments=[
-        ((195,188,167),[(-22,0),(22,0),(22,39),(-22,39)],[[(-17,4),(-17,35)],[(17,4),(17,35)], [(-20,34),(20,34)]]),
-        ((110,143,160),[(-21,8),(-10,0),(10,0),(21,8),(16,18),(10,14),(11,38),(-11,38),(-10,14),(-16,18)],[[(-8,1),(0,6),(8,1)],[(0,6),(0,37)],[(5,14),(9,14),(9,21),(5,21)]]),
-        ((155,105,73),[(-15,0),(15,0),(17,18),(13,43),(3,43),(0,21),(-3,43),(-13,43),(-17,18)],[[(-14,5),(14,5)],[(0,7),(0,21)],[(-11,7),(-6,14)],[(11,7),(6,14)]]),
-        ((208,184,134),[(-18,0),(18,0),(20,32),(-20,32)],[[(-17,26),(17,26)], [(-17,29),(17,29)], [(-12,3),(-12,25)]]),
-        ((105,125,99),[(-21,8),(-8,0),(8,0),(21,8),(19,22),(13,21),(12,15),(12,40),(-12,40),(-12,15),(-13,21),(-19,22)],[[(-6,1),(0,6),(6,1)],[(0,6),(0,39)],[(7,13),(11,13),(11,21),(7,21)]]),
-    ]
-    for x,(colour,outline,seams) in zip(range(1080,1337,57),garments,strict=True):
-        y=450-13*abs(x-1200)/148
-        pts=[(x+dx,y+dy+2) for dx,dy in outline]
-        m=c.mask(lambda p:p.poly(pts))
-        c.put(m,scale(colour,.58))
-        c.put(m*c.mask(lambda p:p.poly([(x+dx*.92,y+dy*.94+3) for dx,dy in outline])),colour)
-        c.tone(m*np.sin((c.x-x)*.31)*.5,.19)
-        c.put(c.mask(lambda p:[p.line([(x+dx,y+dy+2) for dx,dy in seam],.9) for seam in seams])*m,scale(colour,.63))
-        for clip_x in (x-9,x+9):
-            c.put(c.mask(box(clip_x-1,y-3,clip_x+2,y+6)),TIMBER)
-            c.put(c.mask(box(clip_x-1,y-3,clip_x,y+5)),PLANK_LIGHT)
+    # The garments on the line move: `frontier_row_washing`.
     # Cast pump body with a flange, plunger and lever pivot. The footing
     # remains on the cinder hump at y=576. Spout ends over the bucket.
     x=1252
@@ -2682,6 +2695,7 @@ PIECES: Dict[str, Piece] = {
     "frontier_row_barrel": Piece((294, 612, 318, 642), lambda c,k: barrel(c,306,640,13,24)),
     "frontier_row_crate": Piece((764, 604, 818, 642), lambda c,k: cargo_crate(c,770,610,812,640,PLANK_LIGHT,stencil=False)),
     "frontier_row_pump": Piece((850, 408, 1580, 640), row_pump),
+    "frontier_row_washing": TL.body((1056, 430, 1344, 496), TL.loop(row_washing), px=3, frames=14, frame_ms=110),
     # frontier_clinker_railhead
     "frontier_railhead_notice": Piece((280, 612, 520, 782), railhead_notice),
     "frontier_railhead_signal": Piece((1402, 994, 1464, 1124), railhead_signal),

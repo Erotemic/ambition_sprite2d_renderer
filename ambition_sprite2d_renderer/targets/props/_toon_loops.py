@@ -13,6 +13,8 @@ import math
 import random
 from typing import Callable, Sequence, Tuple
 
+from PIL import Image
+
 from ...authoring.toon_pen import RGB, Toon, blend, oval, path, poly
 from ._toon_pen import toon
 
@@ -21,6 +23,8 @@ TAU = math.tau
 
 #: Ink, body, middle and core of a fire.
 FIRE = ((74, 26, 24), (232, 92, 34), (255, 176, 54), (255, 240, 176))
+#: The same for the small flame behind the glass of a lamp.
+LAMP_FIRE = ((176, 84, 34), (242, 138, 52), (255, 184, 74), (255, 238, 176))
 #: Ink and body of coal smoke, of wood smoke and of steam.
 COAL = ((40, 34, 40), (112, 102, 106))
 WOOD = ((58, 50, 54), (176, 168, 164))
@@ -30,6 +34,16 @@ STEAM = ((86, 98, 116), (232, 238, 242))
 def loop(draw: Callable, ink: RGB = (40, 34, 40)):
     """A `Piece.draw` from `draw(pen, t)`."""
     return toon(draw, ink, (58, 48, 84), (255, 250, 236))
+
+
+def over(image, draw: Callable, t: float, *, scale: float = 1.0, ink: RGB = (40, 34, 40)):
+    """`image` with `draw(pen, t)` on top. The units of `draw` are pixels of
+    the image over `scale`, from its top left. For a prop of another kit that
+    moves as one piece."""
+    pen = Toon(ink, (58, 48, 84), (255, 250, 236))
+    draw(pen, t)
+    layer = pen.image(0, 0, image.width / scale, image.height / scale, image.size)
+    return Image.alpha_composite(image.convert("RGBA"), layer)
 
 
 def body(frame, draw, *, frames: int, frame_ms: int, **kwargs):
@@ -196,4 +210,4 @@ def bolt(pen: Toon, t: float, a: Point, b: Point, *, frames: int, jag: float, wi
             pen.line("M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in pts), width * wide * k, colour)
 
 
-__all__ = ["COAL", "Cloth", "FIRE", "STEAM", "WOOD", "body", "bolt", "fire", "hanging", "loop", "smoke"]
+__all__ = ["COAL", "Cloth", "FIRE", "LAMP_FIRE", "STEAM", "WOOD", "body", "bolt", "fire", "hanging", "loop", "over", "smoke"]

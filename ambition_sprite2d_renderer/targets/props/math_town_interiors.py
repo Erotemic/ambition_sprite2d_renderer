@@ -37,6 +37,7 @@ import numpy as np
 from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._finish import contour, curve, gloss, rod, smooth, solid
 from ._town_kit import Canvas, Kit, box, mix, scale
@@ -191,6 +192,11 @@ def night_view(c: Canvas, m: np.ndarray, x0, y0, x1, y1) -> None:
 # ---- The café ----------------------------------------------------------------------
 
 
+def cafe_steam(pen, t: float) -> None:
+    """The steam of the espresso machine, in the units of the counter."""
+    TL.smoke(pen, t, (220 * 0.62, 112 - COUNTER_H - 45), (7, -27), (1.7, 4.2), count=6, look=TL.STEAM, ink=.9, seed=7, wobble=.2)
+
+
 def cafe_counter(c: Canvas, k: Kit, w: float, h: float) -> None:
     """The counter: a marble top over a front of blue tiles, the brass
     espresso machine and a row of cups on it. Its top is at `TOP`."""
@@ -214,8 +220,6 @@ def cafe_counter(c: Canvas, k: Kit, w: float, h: float) -> None:
     c.put(c.mask(lambda p: p.ellipse(mx, top - 40, 6, 6)), BRASS)
     c.put(c.mask(lambda p: p.rect(mx - 22, top - 18, mx - 14, top - 14)), IRON)
     c.put(c.mask(lambda p: p.rect(mx + 14, top - 18, mx + 22, top - 14)), IRON)
-    # Steam.
-    c.put(c.mask(lambda p: p.line([(mx, top - 46), (mx - 4, top - 54), (mx + 2, top - 62), (mx - 2, top - 70)], 2.0), blur=1.2), (255, 255, 255), 0.45)
     # Cups, stacked and set out.
     for i, cx in enumerate(np.arange(16, w * 0.45, 14)):
         cup = c.mask(lambda p: p.poly([(cx - 4, top - 7), (cx + 4, top - 7), (cx + 3, top), (cx - 3, top)]))
@@ -623,21 +627,37 @@ def _frame_size(name: str) -> Tuple[int, int]:
     return (int((w + 2 * MARGIN) * PX), int((h + 2 * MARGIN) * PX))
 
 
-def _draw(name: str) -> Image.Image:
+#: What moves on a piece: how it is drawn over the piece, frames, ms of each.
+MOVING: Dict[str, Tuple[Callable, int, int]] = {"math_cafe_counter": (cafe_steam, 14, 110)}
+#: The body boxes (pixels) of the pieces whose first frame does not measure it.
+BODIES = {"math_cafe_counter": (8, 15, 448, 222)}
+
+
+def _body(name: str):
+    if name not in BODIES:
+        return None
+    x, y, w, h = BODIES[name]
+    feet = x + (w - 1) / 2.0, y + h - 1.0
+    return lambda fw, fh: {"body_pixel_bbox": {"x": x, "y": y, "w": w, "h": h}, "feet_pixel": {"x": feet[0], "y": feet[1]},
+                           "feet_anchor_norm": {"x": round(feet[0] / fw - 0.5, 6), "y": round(0.5 - feet[1] / fh, 6)}}
+
+
+def _draw(name: str, t: float = 0.0) -> Image.Image:
     w, h, draw = PIECES[name]
     c = Canvas(name, w + 2 * MARGIN, h + 2 * MARGIN, origin=(-MARGIN, -MARGIN), ppu=PX)
     k = Kit(c, PAL, sun=-1)
     k.ground = h
     draw(c, k, w, h)
+    if name in MOVING:
+        TL.loop(MOVING[name][0])(c, k, t)
     return c.image()
 
 
 def _renderer(name: str):
     def render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
-        del frame_idx, nframes
         if anim != "idle":
             raise ValueError(f"unknown animation: {anim}")
-        return _draw(name)
+        return _draw(name, frame_idx / nframes)
 
     def frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
         del anim, frame_idx, nframes
@@ -650,13 +670,14 @@ def _renderer(name: str):
         out_dir.mkdir(parents=True, exist_ok=True)
         outputs = build_sheet(
             target=name,
-            rows=[("idle", 1, 400)],
+            rows=[("idle", *(MOVING[name][1:] if name in MOVING else (1, 400)))],
             render_fn=render_frame,
             out_dir=out_dir,
             frame_size=_frame_size(name),
             frame_meta_fn=frame_meta,
             auto_crop=False,
             actor_metadata=_actor(name),
+            body_metrics_fn=_body(name),
         )
         return [outputs[key] for key in ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")]
 

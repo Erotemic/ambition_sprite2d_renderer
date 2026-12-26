@@ -21,6 +21,7 @@ from typing import Dict
 import numpy as np
 
 from ..characters import _art_cast_kit as K
+from . import _toon_loops as TL
 from ._district_props import INK, Piece, targets
 from ._town_kit import box, mix, scale
 from .art_props import STILL, _publisher
@@ -523,8 +524,14 @@ def rope(c, _k):
         c.put(c.mask(lambda p: (p.rect(x - 1.8, 6, x + 1.8, h - 3), p.ellipse(x, 5, 4), p.rect(x - 7, h - 4, x + 7, h))), GOLD)
 
 
-def dinner(c, _k):
-    """Sunday dinner, laid for a family: a table, a joint, four plates."""
+def dinner(c, _k, t):
+    """Sunday dinner, laid for a family: a table, a joint, four plates and
+    two candles that burn."""
+    c.still("table", laid_table)
+    TL.loop(lambda pen, u: TL.fire(pen, u, [(52, 11.6, 9, 1.9, .3), (140, 11.6, 9, 1.9, 2.7)], look=TL.LAMP_FIRE, ink=.7))(c, _k, t)
+
+
+def laid_table(c):
     w, h = 190, 58
     c.put(c.mask(lambda p: [p.rect(x, 34, x + 6, h) for x in (20, 164)]), WOOD_DARK)
     for x in (8, 170):
@@ -535,7 +542,6 @@ def dinner(c, _k):
     c.put(c.mask(lambda p: (p.ellipse(96, 24, 20, 3), p.ellipse(96, 17, 13, 8))), (160, 88, 52))
     c.put(c.mask(lambda p: p.ellipse(92, 14, 7, 3)), (206, 134, 84))
     c.put(c.mask(lambda p: [p.rect(x - 1.3, 12, x + 1.3, 25) for x in (52, 140)]), CREAM)
-    c.put(c.mask(lambda p: [p.ellipse(x, 9, 1.8, 3.2) for x in (52, 140)]), MARI)
 
 
 def home_flat(c, _k):
@@ -865,6 +871,7 @@ THINGS = (("reception", 220, 76, reception), ("sofa", 132, 44, sofa), ("plant", 
           ("counter_window", 120, 132, queue_window), ("rope", 80, 42, rope), ("dinner", 190, 58, dinner), ("home_flat", 260, 176, home_flat), ("desk", 170, 72, owner_desk),
           ("microphone", 84, 74, microphone), ("water_cooler", 34, 84, water_cooler), ("bookcase", 32, 112, bookcase), ("print", 80, 74, print_of_mark))
 PIECES.update({f"business_associates_{name}": Piece((0, 0, w, h), draw, px=4, ink=INK) for name, w, h, draw in THINGS})
+PIECES["business_associates_dinner"] = Piece((0, 0, 190, 58), dinner, px=4, ink=INK, frames=8, frame_ms=95, body=(8, 5.75, 184, 58))
 PIECES["business_associates_water_cooler"] = Piece((0, 0, 34, 84), water_cooler, px=4, frames=24, frame_ms=110)
 PIECES["business_associates_tank_back"] = Piece(TANK_BACK, tank_back, px=4, ink=INK)
 PIECES["business_associates_tank_front"] = Piece(TANK_FRONT, tank_front, px=4, ink=INK)

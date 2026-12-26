@@ -35,6 +35,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 
@@ -1038,14 +1039,16 @@ def patent_cabinets(p):
     obs_rect(p,x0+2,g-6,x1-2,g,PO_INK)
 
 
-def patent_clock(p):
+def patent_clock(p, t):
+    """The long clock of the office. Its pendulum swings."""
     cx,cy=316,118
+    swing=4.2*math.sin(math.tau*t); drop=69-.4*math.sin(math.tau*t)**2
     p.box((cx,cy+42),14,44,PO_WALNUT,PO_INK,.8,r=2.0)
     p.box((cx,cy+53),10,31,(65,77,71),PO_HONEY,.9,r=1.2)
     p.line([(cx-7,cy+26),(cx-7,cy+78)],(134,159,148),.8)
-    p.line([(cx,cy+25),(cx+4,cy+69)],PO_GILT,1.4)
-    p.disk((cx+4,cy+69),5,PO_BRONZE,PO_INK,.8)
-    p.disk((cx+3,cy+68),3.3,PO_GILT,None)
+    p.line([(cx,cy+25),(cx+swing,cy+drop)],PO_GILT,1.4)
+    p.disk((cx+swing,cy+drop),5,PO_BRONZE,PO_INK,.8)
+    p.disk((cx+swing-1,cy+drop-1),3.3,PO_GILT,None)
     p.disk((cx,cy),18.4,PO_WALNUT,PO_INK,.8)
     p.disk((cx,cy),15.3,PO_IVORY,PO_BRONZE,.9)
     for a in np.linspace(0,math.tau,12,endpoint=False):
@@ -1701,6 +1704,8 @@ ROCKET_X = 960
 BUNKER = (1696, 1968, 576)
 BUNKER_STEPS = ((1568, 1680), (1984, 2096))
 TOWER = ((2280, 2400, 560), (2320, 2440, 416))
+#: The hoop of the windsock on the roof of the cab: its top.
+SOCK = (TOWER[1][1] - 20, TOWER[1][2] - 130)
 CONCRETE = (176, 172, 160)
 HAZARD = (236, 190, 40)
 WHITE = (240, 240, 236)
@@ -1945,9 +1950,16 @@ def range_field(c,k):
     for x,r in ((520,60),(1460,80)): range_crater(c,x,r)
 
 
+def range_windsock(pen,t):
+    """The sock on the mast of the observation tower."""
+    x,y=SOCK
+    cloth=TL.Cloth(t,x+1,y,42,10,wave=2.6,waves=.9,droop=6,taper=.4)
+    stripes=lambda f: [pen.fill(f.area([(a,0),(a+.17,0),(a+.17,1),(a,1)]),RANGE_CREAM) for a in (.26,.6)]
+    cloth.draw(pen,[(0,0),(1,0),(1,1),(0,1)],(226,112,46),ink=1.6,marks=stripes)
+
+
 def range_tower(c,k):
-    """Steel observation tower: rear wall and windows, cab and wind sock."""
-    from ...core.curves import bezier
+    """Steel observation tower: rear wall and windows, cab and the mast of the wind sock."""
     g=RANGE_FLOOR; (a0,a1,ay),(b0,b1,by)=TOWER
     # Ladder and steel bracing: both cross-braces meet the upright joints.
     ys=[by,by+57,by+114,by+171,by+228,g-4]
@@ -1996,14 +2008,10 @@ def range_tower(c,k):
     range_shape(c,roof,RANGE_INK)
     range_shape(c,[(b0+4,by-72),(b1-4,by-72),(b1-21,by-82),(b0+21,by-82)],RANGE_STEEL)
     range_rect(c,b0,by-72,b1,by-69,RANGE_ALLOY)
-    # A real tapered windsock, attached to its rotating mast at the inlet.
-    mx=b1-20; yy=by-130
+    # The mast and the hoop of the windsock. The sock is `eureka_range_windsock`.
+    mx,yy=SOCK
     range_stroke(c,[(mx,by-84),(mx,yy)],1.6,RANGE_INK)
     range_stroke(c,[(mx+.5,by-85),(mx+.5,yy)],.6,RANGE_ALLOY)
-    top=bezier((mx,yy),(mx+11,yy),(mx+24,yy+4),(mx+40,yy+6),n=20)
-    bottom=bezier((mx+38,yy+14),(mx+26,yy+10),(mx+12,yy+15),(mx,yy+10),n=20)
-    m=c.mask(lambda p:p.poly(top+bottom)); c.put(m,(218,110,46))
-    c.put(m*c.mask(lambda p:[p.rect(x,yy,x+5,yy+15) for x in (mx+12,mx+25)]),RANGE_CREAM)
     range_stroke(c,[(mx,yy),(mx,yy+10)],1.5,RANGE_STEEL)
     for x in (2000,2600):range_warning_post(c,x)
     range_crater(c,2150,50)
@@ -2013,7 +2021,8 @@ PIECES: Dict[str, Piece] = {
     "eureka_patent_front": Piece((PO_X0 - 14, PO_CORNICE - 100, PO_X1 + 14, STREET), patent_front),
     "eureka_observatory_front": Piece((OB_X0 - 36, OB_DRUM - OB_DOME_R - 60, OB_X1 + 10, TERRACE), observatory_front),
     # Inside.
-    "eureka_patent_clock": patent_piece((295, 97, 338, 201), patent_clock),
+    "eureka_patent_clock": Piece((295, 97, 338, 201), lambda c, _k, t: obs_paint(c, (295, 97, 338, 201), lambda p: patent_clock(p, t)),
+                                 frames=16, frame_ms=110, body=(297, 99.25, 335, 201)),
     "eureka_patent_chalkboard": Piece((334, 204, 476, 328), patent_chalkboard),
     "eureka_patent_diagram_prints": patent_piece((38, 152, 128, 308), patent_diagram_prints),
     "eureka_patent_room": Piece((16, PO_CEILING, 1008, PO_FLOOR), patent_room),
@@ -2040,7 +2049,8 @@ PIECES: Dict[str, Piece] = {
     "eureka_range_rocket": Piece((660, 140, 1100, RANGE_FLOOR), range_rocket),
     "eureka_range_bunker": Piece((1552, 560, 2112, RANGE_FLOOR), range_bunker),
     # Two separate windows of the range, keeping their established frames.
-    "eureka_range_tower": Piece((1960, 270, 2700, RANGE_FLOOR), range_tower),
+    "eureka_range_tower": Piece((1960, 270, 2700, RANGE_FLOOR), range_tower, body=(1986, 286, 2614.5, 704)),
+    "eureka_range_windsock": TL.body((2416, 276, 2470, 316), TL.loop(range_windsock), px=4, frames=14, frame_ms=85),
     "eureka_range_field": Piece((200, 560, 1660, RANGE_FLOOR), range_field),
 }
 

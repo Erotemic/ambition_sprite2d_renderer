@@ -7,7 +7,7 @@ parchment, leather browns, ink black and gold leaf.
 
 - ``art_book_tower``: scenery (a `Prop`). A teetering stack of giant books,
   some with the spine to you and some with the page edges, and a candle
-  stub on the top book.
+  stub on the top book (``idle``: six frames, the flame moves).
 - ``art_lectern``: scenery. A wooden lectern with an open book on it. The
   pages glow, and letters rise off them (``idle``: six frames).
 - ``art_quill_lamp``: scenery. A street lamp: its post is a quill pen that
@@ -30,6 +30,7 @@ import random
 from typing import Dict, List, Tuple
 
 from ..characters import _art_cast_kit as K
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box
 from .art_props import _publisher
@@ -106,7 +107,7 @@ def _book(f: K.Frame, cx: float, cy: float, w: float, h: float, colour: K.RGBA, 
         f.ink(K.turn([(x, cy - 1.5), (x + 3.0, cy - 1.5)], cx, cy, tilt), 1.4, K.GOLD)
 
 
-def _draw_tower():
+def _draw_tower(t: float):
     w, h = TOWER_FRAME
     f = K.Frame(TOWER_FRAME)
     rng = random.Random("book_tower")
@@ -123,7 +124,6 @@ def _draw_tower():
     f.ellipse(cx, top[1] - 22.0, 7.0, 2.4, K.WHITE, body=False)
     f.limb([(cx - 3.0, top[1] - 22.0), (cx - 3.0, top[1] - 12.0)], 2.6, K.WHITE, body=False)
     f.ink([(cx, top[1] - 23.0), (cx, top[1] - 27.0)], 1.0, K.INK)
-    f.poly([(cx - 3.0, top[1] - 28.0), (cx, top[1] - 40.0), (cx + 3.0, top[1] - 28.0), (cx, top[1] - 25.0)], FLAME, body=False)
     f.glow(cx, top[1] - 31.0, 9.0, K.alpha(FLAME, 0.45))
     # An ink pot and a quill beside the candle.
     px = top[0] + 34.0
@@ -133,7 +133,8 @@ def _draw_tower():
     f.limb([(px + 1.0, top[1] - 20.0), (px + 14.0, top[1] - 52.0)], 1.8, PARCHMENT_SHADE)
     vane = [(px + 5.0, top[1] - 30.0), (px + 6.0, top[1] - 44.0), (px + 15.0, top[1] - 56.0), (px + 16.0, top[1] - 44.0), (px + 10.0, top[1] - 32.0)]
     f.poly(vane, K.WHITE)
-    return f.finish(width=1.6, glow_blur=2.0)
+    image = f.finish(width=1.6, glow_blur=2.0)
+    return TL.over(image, lambda pen, u: TL.fire(pen, u, [(cx, top[1] - 25.0, 16.0, 3.4, 0.5)], look=TL.LAMP_FIRE, ink=0.9), t)
 
 
 # ---------------------------------------------------------------------------
@@ -421,8 +422,8 @@ def _library_endings(c, _kit):
 # ---------------------------------------------------------------------------
 
 TARGETS: Dict[str, dict] = {
-    "art_book_tower": _publisher("art_book_tower", "Book Tower", STILL, TOWER_FRAME, lambda anim, i, n: _draw_tower(),
-                                 {"foot": (96.0, 384.0)}, "Scenery", ["prop", "scenery", "art", "stacks"]),
+    "art_book_tower": _publisher("art_book_tower", "Book Tower", GLOW_ROWS, TOWER_FRAME, lambda anim, i, n: _draw_tower(i / n),
+                                 {"foot": (96.0, 384.0)}, "Scenery", ["prop", "scenery", "art", "stacks"], body=(8, 53, 177, 329)),
     "art_lectern": _publisher("art_lectern", "Lectern", GLOW_ROWS, LECTERN_FRAME, lambda anim, i, n: _draw_lectern(i, n),
                               {"foot": (64.0, 176.0)}, "Scenery", ["prop", "scenery", "art", "stacks"]),
     "art_quill_lamp": _publisher("art_quill_lamp", "Quill Lamp", GLOW_ROWS, LAMP_FRAME, lambda anim, i, n: _draw_lamp(i, n),
