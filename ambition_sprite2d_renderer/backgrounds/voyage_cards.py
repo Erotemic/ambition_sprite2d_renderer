@@ -54,6 +54,9 @@ def _heap(p, x, y, w, seed, ink=2.0, tone=CLOUD, tall=1.0):
     p.out.append(f'<clipPath id="{key}"><path d="{poly([(x - w, y - w * 1.4), (x + w, y - w * 1.4), (x + w, y), (x - w, y)])}"/></clipPath><g clip-path="url(#{key})">')
     p.puffs(tufts, tone, ink, 0, .5)
     p.out.append("</g>")
+    # The line goes round the foot, so that a cloud alone in the sky is whole.
+    (x0, _, r0), (x1, _, r1) = tufts[0], tufts[n - 1]
+    p.line(f"M {x0 - .84 * r0},{y - ink * .3} H {x1 + .84 * r1}", ink)
 
 
 def voyage_high_sky(art):

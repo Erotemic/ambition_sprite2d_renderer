@@ -357,7 +357,8 @@ def wreck(p):
         p.line(f"M {a + 8},{y - 26} L {(a + b) / 2 - 20},{y - 25} M {(a + b) / 2 + 26},{y - 24} L {b - 10},{y - 28}", 8)
         p.line(f"M {a + 8},{y - 26} L {(a + b) / 2 - 20},{y - 25} M {(a + b) / 2 + 26},{y - 24} L {b - 10},{y - 28}", 3.6, OLD_LIGHT)
         p.shape(box(a - 6, y, b + 6, y + 13, 3), OLD_LIGHT, 3.2, (0, 5), (0, 3))
-    # The steps: a fallen hatch, a sea chest, a keg.
+    # The steps: a chest on the deck, a fallen hatch, a keg.
+    p.shape(box(406, WRECK_DECK[2], 492, WRECK_DECK[2] + 13, 3), OLD_LIGHT, 3.2, (0, 5), (0, 3))
     p.shape(box(416, 896, 482, 960, 2), STICK, 3.2, (0, 8), 3, lambda: p.line("M 416,918 H 482 M 416,940 H 482", 2, STICK_DARK))
     p.shape(box(608, 1008, 690, 1020, 3), OLD_LIGHT, 3.0, (0, 5), (0, 3))
     p.shape(box(688, 1056, 770, 1069, 3), OLD_LIGHT, 3.0, (0, 5), (0, 3))
@@ -466,8 +467,8 @@ PIECES: Dict[str, Piece] = {
     "voyage_isle_wreck_vine": Piece((590, 630, 890, 790), art(wreck_vine)),
     "voyage_isle_ground_0": Piece((0, 800, 960, H), art(_ground)),
     "voyage_isle_ground_1": Piece((960, 800, 1536, H), art(_ground)),
-    "voyage_isle_ground_2": Piece((1536, 740, 2144, H), art(_ground)),
-    "voyage_isle_ground_3": Piece((2144, 520, W, H), art(_ground)),
+    "voyage_isle_ground_2": Piece((1536, 740, 2128, H), art(_ground)),
+    "voyage_isle_ground_3": Piece((2128, 520, W, H), art(_ground)),
     "voyage_isle_store_face": Piece((-2, 0, 68, 144), art(store_face)),
     "voyage_isle_fern": Piece((-4, 0, 124, 82), art(fern)),
     "voyage_isle_blooms": Piece((0, -4, 92, 78), art(blooms)),
