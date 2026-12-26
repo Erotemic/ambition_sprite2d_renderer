@@ -2,7 +2,7 @@
 afoot, and they are right.
 
 It is the villain of the kind of the Footnote (``the_footnote``, whose poses it
-has): a long foot of a bad colour, with a corn, a plaster, hair on its toes and
+has): a long foot of a bad colour, with a corn, a plaster and
 nails that nobody has cut. A torn cloak hangs over the leg. In the hood there
 are only two eyes.
 """
@@ -17,52 +17,48 @@ from ...authoring.toon_rig import turn_yaw
 from ...authoring.toon_solid import Tones, bar, blend, capsule, carve, ellipsoid
 from ._precious_metals import DARK, Bone, Puppet, clock, eyes, mix, publish
 from . import the_footnote as F
-from .the_footnote import ACTIVE, CX, FRAME_SIZE, GROUND, TOTAL, WINDUP, YAW, A, B, BALL, TOES
+from .the_footnote import ACTIVE, CX, FRAME_SIZE, GROUND, TOTAL, WINDUP, YAW, A, B, TOES
 
 TARGET_NAME = 'something_bad'
 BODY_BOX = (98, 146, 246, 298)
 ROWS = [row for row in F.ROWS if row[0] not in ('talk', 'dagger_throw')]
 SKIN = Tones(shadow=(74, 84, 82), base=(128, 146, 116), light=(170, 184, 140), stroke=(196, 206, 166))
 CLOAK = Tones(shadow=(18, 14, 28), base=(42, 34, 58), light=(74, 60, 96), stroke=(122, 100, 150))
-NAIL, HAIR, GLOW, WART = (226, 196, 92), (38, 32, 38), (255, 214, 74), (150, 92, 104)
+NAIL, GLOW, WART = (226, 196, 92), (255, 214, 74), (150, 92, 104)
 INK = F.INK
 
 
-def foot_marks(lid, x, y, z, rgb):
-    F.skin_marks(x, y, z, rgb, SKIN.shadow)
+def foot_marks(look, x, y, z, rgb):
     # A plaster on the instep, a scar with its stitches, and a corn.
-    u, v = (z-24)*.8+(y-28)*.6, x+9
-    mix(rgb, (y < 48) & (np.abs(u) < 5.4) & (np.abs(v) < 9.5), F.INK.edge)
-    mix(rgb, (y < 48) & (np.abs(u) < 4.2) & (np.abs(v) < 8.3), (222, 178, 140))
-    mix(rgb, (y < 48) & (np.abs(u) < 2.0) & (np.abs(v) < 2.6), (240, 214, 184))
+    u, v = z-28+.35*x, x+1
+    top = (y < 46) & (z > 0)
+    for wide, long, color in ((5.6, 11.4, F.INK.edge), (4.4, 10.2, (222, 178, 140)), (4.4, 3.2, (240, 214, 184))):
+        mix(rgb, top & (np.abs(u) < wide) & (np.abs(v) < long), color)
     s = z+30-(y-36)*.3
     mix(rgb, (x < -8) & (np.abs(s) < .9) & (y > 28) & (y < 54), (78, 40, 52))
     mix(rgb, (x < -8) & (np.abs(s) < 3.6) & (y > 29) & (y < 53) & (np.abs((y-29) % 6-3) < .7), (78, 40, 52))
     r = np.hypot(z-43, y-46)
     mix(rgb, (x < -20) & (r < 4.4), WART)
     mix(rgb, (x < -20) & (r < 2.0), (206, 150, 140))
-    return rgb
+    return toe_marks(look[1], x, y, z, rgb)
 
 
-def toes(x, y, z):
-    """The toes of the Footnote, and nails that go on over the tips."""
-    d = F.toes(x, y, z)
+def foot(look, x, y, z):
+    """The foot of the Footnote, and nails that go on over the tips."""
+    d = F.foot(look, x, y, z)
+    y, z = F.toe_space(look[1], y, z)
     for rx, tx, tz, r in TOES:
         ty = F.FLOOR-r
-        d = np.minimum(d, capsule(x, y, z, (tx, ty-r*.62, tz+r*.1), (tx, ty-r*.10, tz+r*1.45), r*.50, r*.14))
-    return np.maximum(d, y-F.FLOOR)
+        d = np.minimum(d, capsule(x, y, z, (tx, ty-r*.60, tz+r*.1), (tx, ty-r*.10, tz+r*1.45), r*.50, r*.16))
+    return d
 
 
-def toe_marks(x, y, z, rgb):
-    for k, (rx, tx, tz, r) in enumerate(TOES):
+def toe_marks(bend, x, y, z, rgb):
+    y, z = F.toe_space(bend, y, z)
+    for rx, tx, tz, r in TOES:
         ty = F.FLOOR-r
         nail = (np.abs(x-tx) < r*.62) & (z > tz+r*.05) & (y < ty-r*.10+(z-tz)*.2)
-        mix(rgb, nail | ((np.abs(x-tx) < r*.5) & (z > tz+r*.78)), NAIL)
-        mix(rgb, nail & (np.abs(x-tx-r*.2) < .5), (150, 118, 48))
-        # Three hairs on each toe.
-        for q in (-.35, 0., .35):
-            h = z-(tz-r*1.7)
-            mix(rgb, (y < ty) & (np.abs(x-tx-q*r-h*.12) < .7) & (np.abs(h) < 3.2), HAIR)
+        mix(rgb, nail | ((np.abs(x-tx) < r*.5) & (z > tz+r*.92)), NAIL)
     return rgb
 
 
@@ -84,7 +80,7 @@ def cloak_marks(x, y, z, rgb):
     return rgb
 
 
-def hood(lid, x, y, z):
+def hood(look, x, y, z):
     """A hood with its point at the back. Its front is open."""
     d = ellipsoid(x, y, z, (0, -64, -25), (26, 27, 27))
     d = blend(d, capsule(x, y, z, (0, -80, -34), (3, -96, -54), 11, 2.6), 12)
@@ -92,16 +88,15 @@ def hood(lid, x, y, z):
     return carve(d, hole, 3)
 
 
-def hood_marks(lid, x, y, z, rgb):
+def hood_marks(look, x, y, z, rgb):
     inside = ((x/18.5)**2+((y+61)/20)**2 < 1) & (z > -40)
     mix(rgb, inside, (12, 8, 18))
-    eyes(rgb, inside, x, y+62, (7.8, 0.), (6.8, 6.2), GLOW, lid, slope=.34, cover=-1.8, pupil=.26, look=.5)
+    eyes(rgb, inside, x, y+62, (7.8, 0.), (6.8, 6.2), GLOW, look[0], slope=.34, cover=-1.8, pupil=.26, look=.5)
     return rgb
 
 
 BONES = {
-    'foot': Bone((0, 40, -30), None, lambda x, y, z: F.foot(0, x, y, z), (-36, -104, 96, 30), lambda x, y, z, rgb: foot_marks(0, x, y, z, rgb)),
-    'toes': Bone(BALL, 'foot', toes, (-44, -26, 72, 36), toe_marks, layer=30, root=16),
+    'foot': Bone((0, 40, -30), None, foot, (-40, -104, 124, 38), foot_marks, varies=True),
     'cuff': Bone((0, -40, -26), 'foot', cloak, (-44, -36, 44, 70), cloak_marks, layer=34, tones=CLOAK),
     'cap': Bone((0, -48, -26), 'cuff', hood, (-50, -64, 40, 30), hood_marks, layer=40, tones=CLOAK, varies=True),
 }
