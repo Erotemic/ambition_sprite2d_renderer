@@ -4582,10 +4582,39 @@ def glasses_parts(ctx: Ctx) -> List[Part]:
 _BANDS = {"cap": (0.25, 0.36), "flat_cap": (0.26, 0.33), "beanie": (0.27, 0.34), "headscarf": (0.24, 0.5), "top_hat": (0.24, 0.3),
           "bowler": (0.24, 0.3), "brimmed": (0.23, 0.29), "campaign": (0.23, 0.29), "helmet": (0.22, 0.46), "beret": (0.2, 0.3),
           "garrison_cap": (0.17, 0.24), "peaked_cap": (0.24, 0.28),
-          "authority_command_cap": (0.24, 0.28)}
+          "authority_command_cap": (0.24, 0.28), "toque": (0.24, 0.24)}
 _BANDS.update({kind: _BANDS["helmet"] for kind in HELMET_VARIANTS})
 #: The military hats: drawn by ``_military_hat``.
 _MILITARY = ("helmet", "beret", "garrison_cap", "peaked_cap", "authority_command_cap")
+
+
+def _toque(ctx: Ctx, pt: Paint, col: str, sit: float) -> None:
+    """A cook's hat: brimless linen, a folded band and a pleated crown.
+    ``sit`` is the height of its lower edge."""
+    fig = ctx.fig
+    hh = fig.hh
+    base = fig.skull.section(sit)
+    padding = 0.065 * hh
+    rx, front, back = base.rx + padding, base.rzf + padding, base.rzb + padding
+
+    def ring(height: float, width: float, rake: float = 0.0) -> RingKey:
+        return RingKey(sit - height * hh, rx * width, front * width, back * width, base.cl, base.cz - rake * hh)
+
+    def pleat(angle: float, y: float) -> float:
+        strength = min(1.0, max(0.0, (sit - y - 0.13 * hh) / (0.28 * hh)))
+        return 0.055 * hh * strength * (0.5 + 0.5 * math.cos(math.radians(8 * angle))) ** 2
+
+    crown = Loft([ring(0.81, 0.20, 0.05), ring(0.77, 0.68, 0.05), ring(0.66, 1.10, 0.05),
+                  ring(0.37, 1.08, 0.025), ring(0.14, 0.98), ring(0.0, 1.0)], [pleat])
+    shaded_region(ctx, pt, crown, crown.top, crown.bottom, col, lit=True)
+    for angle in range(-158, 180, 45):
+        fold = [(angle, sit - height * hh) for height in (0.21, 0.35, 0.50, 0.62)]
+        for run in surface_line(ctx, crown, fold, out=0.05, thresh=0.24):
+            pt.line(run, shade(col, 0.28), FINE * 0.85, smooth=True)
+    band = Loft([ring(0.16, 1.018), ring(0.03, 1.025), ring(-0.01, 0.993)])
+    shaded_region(ctx, pt, band, band.top, band.bottom, shade(col, 0.09), lit=True)
+    for run in surface_line(ctx, band, [(a, sit - 0.045 * hh) for a in range(-180, 181, 10)], out=0.05):
+        pt.line(run, light(col, 0.2), FINE * 0.75, smooth=True)
 
 
 def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
@@ -4633,6 +4662,8 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
             _military_hat(ctx, pt, "helmet", col, t, band, lift)
     elif hat in ("beanie", "helmet") and headwear.supports(fig, hair_choices):
         headwear.paint(ctx, pt, hat, col, hair_choices)
+    elif hat == "toque":
+        _toque(ctx, pt, col, fig.fy(front))
     elif hat in ("cap", "flat_cap", "beanie"):
         shell = sk.shell(t + (0.04 * hh if hat == "beanie" else 0.0))
         if hat == "flat_cap":

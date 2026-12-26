@@ -253,6 +253,24 @@ def pegboard(b):
                 b.block(x, y, x + 22, y + 13, ((236, 170, 90), (130, 190, 180), (226, 120, 110))[(r + k) % 3], 1.4)
 
 
+def dock_door(b):
+    """A roller door of the loading dock, 232 wide, with its rubber bumpers
+    and a lamp. The trucks are on the other side."""
+    w, h = 232, 264
+    b.block(0, 0, w, 34, TEAL_D, 4)
+    b.rects([(x, 10, x + 20, 24) for x in range(12, w - 20, 34)], TEAL)
+    b.block(8, 34, 26, h, STEEL_DARK, 3); b.block(w - 26, 34, w - 8, h, STEEL_DARK, 3)
+    b.rect(26, 34, w - 26, h, INKY)
+    b.rects([(29, y, w - 29, y + 15) for y in range(38, h - 22, 18)], (206, 148, 74))
+    b.rects([(29, y + 11, w - 29, y + 15) for y in range(38, h - 22, 18)], (162, 104, 52))
+    b.block(26, h - 20, w - 26, h, ORANGE_D, 3)
+    b.polys([[(x, h - 3), (x + 9, h - 3), (x + 19, h - 17), (x + 10, h - 17)] for x in range(32, w - 48, 26)], GOLD)
+    b.block(w / 2 - 20, h - 36, w / 2 + 20, h - 27, STEEL, 2)
+    for x in (0, w - 22):
+        b.block(x, h - 76, x + 22, h - 14, (52, 48, 62), 3); b.rects([(x + 5, h - 70, x + 9, h - 20)], (92, 88, 104))
+    b.oval(w / 2, 17, 11, 11, INKY); b.oval(w / 2, 17, 8, 8, RED); b.oval(w / 2 - 2.4, 14, 2.6, 2.6, CREAM)
+
+
 PIECES = {
     "business_supply_crates": place((190, 890, 630, 1088), crates), "business_supply_crane": place((116, 664, 812, 1088), crane),
     "business_supply_front": place((808, 464, 1972, 1088), front),
@@ -262,6 +280,7 @@ PIECES = {
     "business_supply_shelves": thing(240, 176, shelves), "business_supply_counter": thing(210, 78, counter), "business_supply_janet_desk": thing(170, 74, janet_desk),
     "business_supply_rack": thing(288, 384, rack, px=3), "business_supply_closet_wall": thing(608, 368, closet_wall, px=2, ink=0),
     "business_supply_bunting": thing(300, 52, bunting), "business_supply_rota": thing(120, 84, pegboard),
+    "business_supply_dock_door": thing(232, 264, dock_door),
 }
 TARGETS = targets(PIECES, PAL)
 
