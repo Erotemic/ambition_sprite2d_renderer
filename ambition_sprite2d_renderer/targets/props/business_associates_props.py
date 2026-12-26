@@ -733,9 +733,12 @@ def tank_feed(c, _k, t):
 
 
 def tank_bubbles(c, _k, t):
-    """Two strings of bubbles from the floor, and a few that come up alone."""
+    """The shine of the glass, two strings of bubbles from the floor, and a
+    few that come up alone."""
     x0, y0, x1, y1 = WATER
     glass = c.mask(box(x0, y0, x1, y1 + 2))
+    # The shine of the glass: thin, so that it does not hide the water.
+    c.put(c.mask(lambda p: [p.poly([(x, y0 + 10), (x + w, y0 + 11), (x + w - 1, low), (x, low)]) for x, w, low in ((x0 + 5, 3.4, y1 - 40), (x0 + 11, 1.4, y1 - 78), (x1 - 7, 1.8, y1 - 22))]), (206, 250, 238))
     for j, (x, start) in enumerate(((61, .00), (64, .22), (59, .41), (63, .63), (60, .86), (156, .10), (159, .35), (154, .52), (158, .78), (74, .47), (146, .92), (149, .69))):
         rise = (t + start) % 1.0
         # A bubble grows as it comes up.
@@ -785,7 +788,7 @@ def tank_wires(c, _k, t):
     hx, hy = CROWN
     x0, _y0, x1, y1 = WATER
     ways = [(_bend((a, 40), (a + 1.5 * math.sin(turn + j), 58), (hx + (b - hx) * 2.3 + 2.4 * math.sin(turn + j * 1.3), hy - 26), (b, hy)), w, tone)
-            for j, (a, b, w, tone) in enumerate(((62, 101, 3.0, (150, 92, 190)), (80, 104, 2.4, GOLD), (97, 108, 3.4, (112, 70, 160)), (123, 112, 3.4, (112, 70, 160)), (140, 116, 2.4, GOLD), (158, 119, 3.0, (150, 92, 190))))]
+            for j, (a, b, w, tone) in enumerate(((62, 106, 3.0, (150, 92, 190)), (80, 107, 2.4, GOLD), (97, 109, 3.4, (112, 70, 160)), (123, 111, 3.4, (112, 70, 160)), (140, 113, 2.4, GOLD), (158, 114, 3.0, (150, 92, 190))))]
     ways += [(_bend((a, y1 + 4), (a + 3 * math.sin(turn + j), y1 - 34), (hx + s * 30, 150), (hx + s * 5, 132)), 2.8, (112, 70, 160)) for j, (a, s) in enumerate(((x0 + 14, -1), (x1 - 14, 1)))]
     for points, wide, tone in ways:
         _cable(c, points, wide, tone)
@@ -795,10 +798,7 @@ def tank_wires(c, _k, t):
 
 
 def tank_front(q, _k):
-    """Before her: the shine of the glass, the lid and the foot."""
-    x0, y0, x1, y1 = WATER
-    q.put(q.mask(lambda p: (p.poly([(x0 + 5, y0 + 12), (x0 + 13, y0 + 13), (x0 + 11, y1 - 26), (x0 + 5, y1 - 24)]), p.poly([(x0 + 16, y0 + 13), (x0 + 19, y0 + 14), (x0 + 17, y1 - 70), (x0 + 15, y1 - 70)]),
-                            p.poly([(x1 - 8, y0 + 26), (x1 - 5, y0 + 26), (x1 - 5, y1 - 16), (x1 - 8, y1 - 16)]))), (222, 252, 244))
+    """Before her: the lid and the foot."""
     # The lid: a stepped cap with a lit slot.
     q.put(q.mask(lambda p: p.poly([(80, 6), (140, 6), (150, 20), (166, 24), (170, 40), (50, 40), (54, 24), (70, 20)])), PLUM_DEEP)
     q.put(q.mask(lambda p: p.poly([(82, 8.5), (138, 8.5), (147, 22), (164, 26), (167, 38), (53, 38), (56, 26), (73, 22)])), PLUM)
