@@ -1,17 +1,12 @@
-"""Front elevations of Western rock formations and their walking ledges."""
+"""Front elevations of Western rock formations (`authoring.western_toon`)."""
 from functools import partial
-from math import sin, pi
-from random import Random
 
-from PIL import ImageFilter
-
-from ...authoring.common_draw import Canvas
+from ...authoring import western_toon
+from ...authoring.western_toon import EARTH, SANDSTONE, rock
 from ._flat_scenery_art import flat_art
 from ._incidental_prop_art import targets
-from ._scenery_surface_art import clipped, contour_mask
 
-# The profile defines the upper edge. Horizontal segments are ledge candidates.
-# All layers use the height above the base, not the height below each summit.
+# The profile is the upper edge, from left to right.
 PROFILES = {
     'stair_mesa': ((880, 720), (
         (12,665),(48,649),(85,612),(121,585),(152,535),(166,514),
@@ -76,57 +71,6 @@ PROFILES = {
         (488,294),(515,330),(548,352))),
 }
 
-# Major beds of sandstone and siltstone. Heights are measured from the base.
-BEDS = (
-    (0, '#a55b40'), (25, '#bb7850'), (71, '#b66b47'),
-    (114, '#904e3f'), (130, '#d59160'), (178, '#c68152'),
-    (232, '#ae5e45'), (264, '#e1b17c'), (278, '#c58c5b'),
-    (300, '#ab6147'), (361, '#c27a50'), (390, '#894a40'),
-    (403, '#d59c69'), (427, '#e0b480'), (445, '#b9704c'),
-    (510, '#a25943'), (545, '#d19360'), (592, '#bf7951'),
-    (640, '#e4b786'), (659, '#bd8155'), (728, '#a45b42'),
-    (762, '#d69c69'), (805, '#b47750'), (900, '#e2b581'),
-)
-
-
-def ledges(name):
-    """Return the exact horizontal segments of the upper edge."""
-    _, profile = PROFILES[name]
-    return tuple((a, b, y) for (a, y), (b, v) in zip(profile, profile[1:])
-                 if y == v and b-a >= 40)
-
-
-# Independent one-way platform candidates on the face of each formation.
-# Each triple is (left, right, height measured down from the canvas top).
-# The rock below the lip tapers into the host cliff. These are not outer
-# silhouette segments: the collision author can elect to make them traversable
-# from below without turning the entire illustrated rock face into a solid.
-FACE_SHELVES = {
-    'stair_mesa': (
-        (215, 356, 586), (416, 568, 607), (645, 795, 582),
-        (350, 492, 488), (526, 682, 518), (655, 794, 465),
-        (466, 599, 379), (629, 755, 353), (589, 731, 259),
-    ),
-    'rim_mesa': (
-        (180, 312, 711), (361, 521, 747), (626, 784, 749),
-        (286, 432, 601), (478, 621, 635), (730, 907, 636),
-        (440, 584, 508), (601, 739, 530), (760, 894, 489),
-        (550, 688, 386), (711, 873, 366), (630, 792, 279),
-        (783, 866, 250),
-    ),
-    'arch_mesa': (
-        (154, 240, 464), (506, 608, 469),
-        (185, 282, 365), (482, 566, 362),
-        (218, 342, 258), (390, 505, 248),
-    ),
-}
-
-
-def face_shelves(name):
-    """Return separately authored platform candidates on the cliff face."""
-    return FACE_SHELVES.get(name, ())
-
-
 def contour(name):
     """Return the solid silhouette, including the opening of the arch."""
     (w, h), profile = PROFILES[name]
@@ -140,235 +84,18 @@ def contour(name):
         (222,552),(214,bottom),(12,bottom)]
 
 
-def band_edge(w, y, phase):
-    return [(9+(w-18)*i/96,
-             y+2.6*sin(i*.09+phase)+1.9*sin(i*.24+phase*.7)
-             +.7*sin(i*.81+phase)) for i in range(97)]
-
-
-def band(c, w, top, bottom, color, phase):
-    p=band_edge(w,top,phase)
-    q=band_edge(w,bottom,phase+.45)
-    c.poly(p+q[::-1],color,None)
-    return p
-
-
-def paint_basin(c, profile, rng):
-    w,h=c.size; bottom=h-10
-    shape=list(profile)+[(w-12,bottom),(12,bottom)]
-    c.poly(shape,'#ad7d61',None)
-    d=Canvas(c.size,super_scale=c.s)
-    for j in range(7):
-        pts=[(x,y+12+j*33+4*sin(i*.8+j)) for i,(x,y) in enumerate(profile)]
-        d.poly(pts+[(x,y+9+j%3) for x,y in reversed(pts)],
-               ('#b98968','#a57458','#c49773')[j%3],None)
-    for _ in range(480):
-        x=rng.uniform(13,w-13); y=rng.uniform(145,bottom-3)
-        d.line([(x,y),(x+rng.uniform(2,9),y+.4)],'#a4775d',.8)
-    clipped(c,d,contour_mask(c,shape))
-    c.line(profile,'#c39775',1.7)
-
-
-def paint_face_shelf(d, x0, x1, y, bottom, rng):
-    """Front elevation of a resistant rock bed exposed by erosion."""
-    width=x1-x0
-    h=rng.uniform(21,49)
-    # Different weathering profiles. Avoid regularly spaced triangular
-    # brackets: resistant beds split into flakes, slabs, and eroded wedges.
-    mode=rng.randrange(3)
-    if mode==0:
-        fractions=((1,0),(.99,.30),(.88,.43),(.85,.67),(.69,.74),
-                   (.61,1),(.39,.91),(.32,.68),(.16,.57),(.05,.37),(0,.22))
-    elif mode==1:
-        fractions=((1,0),(.98,.23),(.90,.35),(.82,.52),(.58,.53),
-                   (.44,.86),(.28,.98),(.19,.76),(.11,.48),(0,.28))
-    else:
-        fractions=((1,0),(.97,.26),(.82,.36),(.76,.61),(.61,.57),
-                   (.48,.70),(.32,.61),(.19,.45),(.07,.48),(0,.30))
-    apron=[(x0,y)]+[(x0+width*f,y+h*v) for f,v in fractions]
-    # A short, broken contact shadow follows the irregular apron. Its
-    # silhouette differs between shelves and is not a projected side face.
-    underside=[(x,y0+min(9,3+6*sin(pi*i/(len(apron)-1))))
-               for i,(x,y0) in enumerate(apron)]
-    d.poly(apron+underside[::-1],'#89523c',None)
-    m=contour_mask(d,apron)
-    face=Canvas(d.size,super_scale=d.s)
-    elevation=bottom-y
-    palette=(('#c28a59','#e3b27a','#995a3e'),
-             ('#b87a52','#d6a06d','#8d503b'),
-             ('#c88c5d','#e4b781','#9d5c42'))
-    stone,cap,deep=palette[(int(elevation/90)+mode)%len(palette)]
-    face.poly(apron,stone,None)
-    q=[(x0+width*i/20,y+6.5+2.1*sin(i*.77+mode)+1.1*sin(i*1.7)) for i in range(21)]
-    face.poly([(x0,y),(x1,y)]+q[::-1],cap,None)
-    face.line(q,deep,1.35)
-    for k in (13,22,31,39):
-        pts=[(x0+width*i/20,y+k+2.3*sin(i*.50+k)+.6*sin(i*1.7)) for i in range(21)]
-        face.line(pts,deep if k in (13,31) else cap,1.2)
-    for _ in range(25):
-        x=rng.uniform(x0+3,x1-3); yy=rng.uniform(y+5,y+h)
-        face.line([(x,yy),(x+rng.uniform(3,11),yy+.4)],
-                  rng.choice((deep,cap,stone)),.8)
-    for f in (.18,.49,.78):
-        x=x0+f*width+rng.uniform(-6,6)
-        face.line([(x,y+3),(x-2,y+9),(x+3,y+15),(x+1,y+23)],deep,1.05)
-    clipped(d,face,m)
-    d.line(apron[1:],'#955c40',1.0)
-    d.line([(x0+1,y+.8),(x1-1,y+.8)],'#efbf85',1.4)
-
-
-def paint_rock_recess(d, x, y, width, height):
-    """A small dark weathered alcove, not a walkable cave declaration."""
-    pts=[(x-width*.5,y),(x-width*.49,y-height*.4),(x-width*.40,y-height*.73),
-        (x-width*.18,y-height*.92),(x+width*.06,y-height),
-        (x+width*.30,y-height*.86),(x+width*.47,y-height*.57),
-        (x+width*.50,y),(x+width*.15,y+2),(x-width*.18,y+1)]
-    d.poly(pts,'#895139',None)
-    inner=[(x+(a-x)*.83,y+(b-y)*.85) for a,b in pts]
-    d.poly(inner,'#513c35',None)
-    d.line(pts[1:8],'#c2895b',2.2)
-    d.line([(x-width*.40,y+.8),(x+width*.41,y+.8)],'#d3a16f',1.4)
+# How the pen draws a formation: its beds and the weight of its contour. The
+# far ones have a lighter contour, because their cards are large.
+LOOK={'basin_fill': (EARTH, 6.0), 'escarpment': (SANDSTONE, 6.5), 'hoodoo_ridge': (SANDSTONE, 6.0)}
 
 
 def paint(c,name):
-    w,h=c.size; _,profile=PROFILES[name]; bottom=h-10
-    rng=Random(1743+list(PROFILES).index(name)*101)
-    if name=='basin_fill':
-        paint_basin(c,profile,rng)
-        return
-    shape=contour(name); mask=contour_mask(c,shape)
-    c.poly(shape,'#aa6246',None)
-    d=Canvas(c.size,super_scale=c.s)
-    # Continuous beds, with thin laminae and variations in bed thickness.
-    for j,((low,col),(high,_)) in enumerate(zip(BEDS,BEDS[1:])):
-        top=bottom-high; base=bottom-low
-        if base<5 or top>bottom: continue
-        pts=band(d,w,top,base,col,j*.39)
-        d.line(pts,'#80473a',1.0 if j%3 else 1.8)
-        d.line([(x,y+2.2) for x,y in pts],'#d4a175',.55)
-        for k in range(max(1,int((high-low)/13))):
-            y=top+5+k*12+rng.uniform(-2,2)
-            if y>base-3: continue
-            for _ in range(max(3,w//105)):
-                x=rng.uniform(12,w-13); span=rng.uniform(12,86)
-                p=[(x+span*i/8,y+1.1*sin(i*.65+j)+.7*sin(x*.02+i*.33)) for i in range(9)]
-                d.line(p,rng.choice(('#986047','#d49b69','#bc8258')),rng.uniform(.6,1.25))
-    # Broad mottling, not projected faces. Each patch has a feathered edge.
-    wash=Canvas(c.size,super_scale=c.s)
-    for _ in range(36):
-        x=rng.uniform(12,w-12);y=rng.uniform(70,bottom)
-        rx=rng.uniform(18,90);ry=rng.uniform(10,65)
-        wash.oval((x,y),rx,ry,rng.choice(((100,56,44,22),(239,185,122,20),
-                  (125,63,49,18),(226,137,82,16))),None,angle=rng.uniform(-15,15))
-    wash.image=wash.image.filter(ImageFilter.GaussianBlur(8*c.s))
-    d.image.alpha_composite(wash.image)
-    # Broken crust at exposed ledges. Draw only the frontal rock below them.
-    for x0,x1,y in ledges(name):
-        pts=[(x0+(x1-x0)*i/12,y+5+1.4*sin(i*.9)) for i in range(13)]
-        underside=[(x,y+8+rng.uniform(0,5)) for x,y in pts]
-        d.poly(pts+underside[::-1],'#b97f52',None)
-        d.line(pts,'#efc395',1.6)
-        d.line(underside,'#92543d',1.4)
-        for _ in range(max(1,int((x1-x0)/26))):
-            x=rng.uniform(x0+5,x1-5)
-            d.line([(x,y+4),(x-2,y+9),(x+2,y+14)],'#96563e',1.2)
-    # Weathering follows softer beds and gullies. Transparent ink retains
-    # the sediment layers beneath it. The edges do not depict side faces.
-    shade=Canvas(c.size,super_scale=c.s)
-    if name == 'arch_mesa':
-        channels=[(.24,.63),(.79,.63),(.16,.80),(.87,.84)]
-    elif name == 'split_butte':
-        channels=[(.47,.32),(.67,.62),(.31,.67)]
-    elif name == 'escarpment':
-        channels=[(.34,.23),(.51,.33),(.66,.22),(.79,.53),(.87,.70)]
-    elif name == 'hoodoo_ridge':
-        channels=[(.17,.52),(.32,.38),(.56,.32),(.72,.55)]
-    else:
-        channels=[(.23,.68),(.43,.56),(.60,.43),(.76,.29),(.84,.57)]
-    for j,(u,v) in enumerate(channels):
-        x=w*u; y=bottom*v
-        length=(bottom-y)*rng.uniform(.68,.94)
-        drift=rng.uniform(-.065,.075)*w
-        width=rng.uniform(14,29)
-        pts=[]; left=[]; right=[]
-        for i in range(25):
-            t=i/24
-            xx=x+drift*t+sin(t*9+j)*6+sin(t*21+j)*2.5
-            yy=y+length*t
-            r=width*(.15+.85*t)*sin(3.14159*t)**.34
-            pts.append((xx,yy));left.append((xx-r,yy));right.append((xx+r,yy))
-        shade.poly(left+right[::-1],(93,47,37,66),None)
-        shade.line(pts,(99,52,41,82),2.8)
-        shade.line([(a+width*.40,b) for a,b in pts[4:-4]],(242,180,120,44),4.5)
-        # The channel splits into smaller surface cracks.
-        for k in (9,15):
-            a,b=pts[k]; d.line([(a,b),(a+width*.8,b+8),
-                (a+width*1.2,b+23),(a+width*1.7,b+29)],'#93553d',1.3)
-    shade.image=shade.image.filter(ImageFilter.GaussianBlur(2.2*c.s))
-    d.image.alpha_composite(shade.image)
-    # Weathered bedding forms short overhang shadows. They vary by location.
-    for j,(e,_) in enumerate(BEDS[2:-2]):
-        if bottom-e<30: continue
-        y=bottom-e
-        for k in range(3):
-            x=rng.uniform(15,w-20); length=rng.uniform(w*.06,w*.19)
-            pts=[(x+length*i/14,y+2.4*sin((x+length*i/14)*.036+j)+
-                1.4*sin(i*.88+j)) for i in range(15)]
-            dark=[(a,b+1+6*sin(3.14159*i/14)**.6) for i,(a,b) in enumerate(pts)]
-            d.poly(pts+dark[::-1],'#9b5841',None)
-            d.line(pts,'#e5b07c',1.25)
-    # Short irregular fissures terminate inside a bed or branch at a joint.
-    for _ in range(max(10,w//22)):
-        x=rng.uniform(20,w-20); y=rng.uniform(125,bottom-40)
-        length=rng.uniform(14,95); n=max(4,int(length/9))
-        p=[(x,y)]
-        for j in range(n):
-            x+=rng.uniform(-6,6); y+=length/n
-            p.append((x,y))
-        d.line(p,'#784938',rng.uniform(.8,2))
-        d.line([(x+1.8,y) for x,y in p],'#d79a69',.65)
-        if rng.random()<.45:
-            a,b=p[n//2]; d.line([(a,b),(a-7,b+9),(a-4,b+20)],'#86513c',.9)
-    # Talus is accumulated below eroded walls, not on every vertical joint.
-    for _ in range(max(3,w//150)):
-        x=rng.uniform(35,w-35); height=rng.uniform(33,85); width=rng.uniform(48,104)
-        top=bottom-height
-        p=[(x-width,bottom),(x-width*.73,bottom-height*.22),
-           (x-width*.35,bottom-height*.58),(x-9,top+5),(x+4,top),
-           (x+width*.23,top+height*.40),(x+width*.65,bottom-height*.17),
-           (x+width,bottom)]
-        d.poly(p,rng.choice(('#b67b50','#bf8559','#a96947')),None)
-        for _ in range(34):
-            u=x+rng.uniform(-width*.72,width*.72)
-            v=bottom-rng.uniform(3,height*.36)
-            r=rng.uniform(1.3,4.9)
-            d.poly([(u-r,v),(u-r*.15,v-r*.64),(u+r*.62,v-r*.25),
-                    (u+r,v+r*.55),(u-r*.25,v+r*.75)],
-                   rng.choice(('#8c553d','#d49a66','#a76845','#b9784d')),None)
-    for _ in range(int(w*h/520)):
-        x=rng.uniform(13,w-13);y=rng.uniform(13,bottom-3)
-        length=rng.uniform(1.5,7)
-        d.line([(x,y),(x+length,y+rng.uniform(-1,1))],
-               rng.choice(('#d09b70','#9f664a','#b77b51','#c89165')),rng.uniform(.55,1.1))
-    # Eroded cavities and resistant shelf lips read against the softer strata.
-    # They are part of the face art; only FACE_SHELVES carries platform metadata.
-    for x,y,rw,rh in {
-        'stair_mesa': ((568,514,73,47),(691,349,59,42)),
-        'rim_mesa': ((558,632,79,55),(825,485,63,46),(680,277,58,42)),
-        'arch_mesa': ((277,257,51,38),),
-    }.get(name,()):
-        paint_rock_recess(d,x,y,rw,rh)
-    for x0,x1,y in face_shelves(name):
-        paint_face_shelf(d,x0,x1,y,bottom,rng)
-    clipped(c,d,mask)
-    c.line(profile,'#86533e',1.8)
-    if name=='arch_mesa':
-        # Follow the eroded inner edge. Do not fill the opening.
-        aperture=shape[len(profile)+1:-1]
-        c.line(aperture,'#86533e',1.5)
-    # A thin light edge identifies the actual horizontal walking line.
-    for x0,x1,y in ledges(name):
-        c.line([(x0+2,y+1.6),(x1-2,y+1.6)],'#e6b985',1.25)
+    (w,h),profile=PROFILES[name]
+    beds,ink=LOOK.get(name,(SANDSTONE,6.0))
+    hole=contour(name)[len(profile)+1:-1] if name=='arch_mesa' else None
+    seed=1743+list(PROFILES).index(name)
+    joints=0 if name=='basin_fill' else None
+    western_toon.paint(c, lambda p: rock(p,profile,h-10,seed,beds,ink,hole,joints))
 
 
 ART={f'frontier_terrain_{name}':flat_art(size,partial(paint,name=name),'stone')

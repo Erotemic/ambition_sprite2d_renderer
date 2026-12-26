@@ -9,7 +9,7 @@ collision; the scene card IDs are stable references for future authoring.
 from functools import partial
 from random import Random
 
-from ._flat_scenery_art import flat_art
+from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
 from .frontier_desert_biomes import rect
 from .frontier_capital_story_sites import plaque
