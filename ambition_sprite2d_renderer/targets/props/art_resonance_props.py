@@ -129,9 +129,6 @@ def _draw_chime():
     f.limb([(post_x + 9.0, hook_y + 12.0), (post_x + 9.0, hook_y + 42.0)], 3.0, EBONY_LIGHT)
     f.poly([(post_x + 2.0, hook_y + 42.0), (post_x + 16.0, hook_y + 42.0), (post_x + 16.0, hook_y + 54.0), (post_x + 2.0, hook_y + 54.0)], K.WOOD_DARK)
     f.ink([(post_x + 3.0, hook_y + 44.0), (post_x + 15.0, hook_y + 44.0)], 0.8, K.WOOD)
-    # A ring of sound that has not quite died away.
-    for k, r in enumerate((14.0, 22.0)):
-        f.glow_line(_arc(tube_x, 130.0, r, r * 1.8, -40.0, 40.0, 10), 1.2, K.alpha(SOUND, 0.45 - 0.15 * k))
     return f.finish(width=1.6, glow_blur=2.0)
 
 

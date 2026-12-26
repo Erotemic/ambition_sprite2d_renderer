@@ -1202,6 +1202,7 @@ def _draw_phosphate_cantilever(anim: str, i: int, n: int):
     w, h = CANTILEVER_FRAME
     f = K.Frame(CANTILEVER_FRAME)
     rng = random.Random("history_phosphate_cantilever")
+    t = i / float(max(1, n))
     top = CANTILEVER_TOP
     x0, x1 = CANTILEVER_SPAN
     bottom = top + 24.0
@@ -1209,7 +1210,7 @@ def _draw_phosphate_cantilever(anim: str, i: int, n: int):
     # The sea and the reef rock under the tower, with surf at its edge.
     _water(f, 150.0, w - 8.0, sea - 4.0, sea + 36.0, SEA)
     _water(f, 170.0, w - 16.0, sea + 4.0, sea + 34.0, SEA_DEEP)
-    _ripples(f, 220.0, w - 24.0, sea + 8.0, 0.0, SEA_LIGHT, 3, 7.0, "history_phosphate_cantilever ripples")
+    _ripples(f, 220.0, w - 24.0, sea + 8.0, t, SEA_LIGHT, 3, 7.0, "history_phosphate_cantilever ripples")
     rock = [(8.0, sea + 36.0), (10.0, 300.0), (24.0, 286.0), (52.0, 282.0), (150.0, 280.0), (186.0, 288.0), (206.0, 300.0), (222.0, 318.0),
             (228.0, sea + 36.0)]
     f.poly(rock, REEF)
@@ -1219,8 +1220,9 @@ def _draw_phosphate_cantilever(anim: str, i: int, n: int):
         f.ellipse(rng.uniform(16.0, 210.0), rng.uniform(292.0, sea + 30.0), rng.uniform(0.8, 2.0), rng.uniform(0.6, 1.4), REEF_SHADE, body=False)
     for k in range(7):
         x = 200.0 + k * 6.0
-        f.ellipse(x, sea + rng.uniform(-2.0, 6.0), rng.uniform(4.0, 7.0), rng.uniform(2.0, 3.4), FOAM, body=False)
-    f.ink([(232.0, sea + 2.0), (262.0, sea + 2.0)], 1.2, FOAM)
+        swell = 1.0 + 0.32 * math.sin(2.0 * math.pi * (t - k * 0.13))
+        f.ellipse(x, sea + rng.uniform(-2.0, 6.0) - 2.0 * (swell - 1.0), rng.uniform(4.0, 7.0) * swell, rng.uniform(2.0, 3.4) * swell, FOAM, body=False)
+    f.ink([(232.0, sea + 2.0), (250.0 + 12.0 * math.sin(2.0 * math.pi * (t - 0.9)), sea + 2.0)], 1.2, FOAM)
     # The concrete footing on the rock.
     f.poly([(44.0, 286.0), (52.0, 258.0), (148.0, 258.0), (156.0, 286.0)], CONCRETE)
     f.poly([(112.0, 258.0), (148.0, 258.0), (156.0, 286.0), (118.0, 286.0)], CONCRETE_SHADE, body=False)
@@ -1357,6 +1359,7 @@ def _draw_target_ship(anim: str, i: int, n: int):
     w, h = TARGET_SHIP_FRAME
     f = K.Frame(TARGET_SHIP_FRAME)
     rng = random.Random("history_target_ship")
+    t = i / float(max(1, n))
     wl = 164.0
     stern, bow = 22.0, 492.0
 
@@ -1422,7 +1425,7 @@ def _draw_target_ship(anim: str, i: int, n: int):
     # The calm lagoon over its foot.
     _water(f, 8.0, w - 8.0, wl - 2.0, wl + 22.0, LAGOON)
     _water(f, 20.0, w - 20.0, wl + 4.0, wl + 20.0, LAGOON_DEEP)
-    _ripples(f, 30.0, w - 30.0, wl + 6.0, 0.0, LAGOON_LIGHT, 2, 6.0, "history_target_ship ripples")
+    _ripples(f, 30.0, w - 30.0, wl + 6.0, t, LAGOON_LIGHT, 2, 6.0, "history_target_ship ripples")
     del rng, h
     return A.finish(f, width=1.2)
 
@@ -1570,6 +1573,8 @@ ROOMS = {
     "history_empty_house": "bikini",
 }
 ROWS: Dict[str, List[Tuple[str, int, int]]] = {
+    "history_phosphate_cantilever": LOOP,
+    "history_target_ship": LOOP,
     "history_sakman": LOOP,
 }
 

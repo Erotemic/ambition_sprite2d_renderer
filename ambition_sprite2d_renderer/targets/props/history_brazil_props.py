@@ -50,9 +50,9 @@ made them. No script is drawn: writing is lines of short strokes.
 - ``history_lei_aurea``: scenery, a writing table with a green cloth, a
   writing slope with a parchment (lines of short strokes and a small
   seal on a ribbon), and a gold pen in an inkstand.
-- ``history_bonde``: scenery, a mule-drawn tram car (bonde) of Rio in the
+- ``history_bonde``: scenery, a tram car (bonde) of Rio in the
   1880s: open sides, cross benches, a roof on thin posts, a running
-  board, on rails, with one mule in harness in front.
+  board, on rails, its traces down on the rail. The room puts a mule there.
 
 The numbers are frame pixels; the game shows each prop at half its frame.
 No drop shadows: the game draws them.
@@ -217,10 +217,6 @@ WHEEL_LIGHT = (122, 120, 128, 255)
 RAIL = (150, 152, 160, 255)
 COBBLE = (150, 138, 120, 255)
 COBBLE_SHADE = (112, 102, 88, 255)
-MULE = (124, 100, 82, 255)
-MULE_LIGHT = (160, 136, 114, 255)
-MULE_SHADE = (90, 70, 58, 255)
-MULE_MUZZLE = (196, 178, 156, 255)
 HARNESS = (62, 42, 32, 255)
 HARNESS_LIGHT = (104, 74, 54, 255)
 BRASS = (214, 170, 70, 255)
@@ -684,6 +680,7 @@ def _draw_teso_house(anim: str, i: int, n: int):
     w, h = TESO_HOUSE_FRAME
     f = K.Frame(TESO_HOUSE_FRAME)
     rng = random.Random("history_teso_house")
+    t = i / float(max(1, n))
     water = 132.0
     # The açaí palm behind the house: a thin trunk, a crown of fronds, and
     # bunches of dark purple fruit.
@@ -768,7 +765,7 @@ def _draw_teso_house(anim: str, i: int, n: int):
     f.ellipse(122.0, floor - 9.6, 3.4, 1.2, POT_INSIDE)
     # The floodwater round the foot of the mound. It has no outline.
     _water(f, 4.0, w - 4.0, water - 2.0, h - 6.0, FLOOD)
-    _ripples(f, 14.0, w - 14.0, water + 6.0, 0.0, FLOOD_LIGHT, 3, 5.0, "history_teso_house ripples")
+    _ripples(f, 14.0, w - 14.0, water + 6.0, t, FLOOD_LIGHT, 3, 5.0, "history_teso_house ripples")
     f.ink([(x, water - 0.4) for x in mxs if abs(x - mcx) < mhw - 6.0], 1.0, FLOOD_LIGHT)
     # A dugout canoe at the foot of the mound, with its paddle laid in it.
     cy = water + 7.0
@@ -1067,7 +1064,7 @@ def _draw_lei_aurea(anim: str, i: int, n: int):
 
 
 # ---------------------------------------------------------------------------
-# The bonde: a mule-drawn tram of Rio.
+# The bonde: a tram of Rio for a mule, which is a character.
 # ---------------------------------------------------------------------------
 
 
@@ -1080,60 +1077,6 @@ def _wheel(f: K.Frame, cx: float, cy: float, r: float) -> None:
         f.ink([(cx + math.cos(a) * 2.4, cy + math.sin(a) * 2.4), (cx + math.cos(a) * (r - 2.4), cy + math.sin(a) * (r - 2.4))], 0.8, WHEEL_LIGHT)
     f.ellipse(cx, cy, 2.6, 2.6, WHEEL_LIGHT)
 
-
-def _mule(f: K.Frame, ground: float) -> None:
-    """A mule in harness, facing right: long ears, a short mane, a collar
-    and hames, a back pad and a belly band, and a bridle with blinkers."""
-    # The far legs, a shade darker.
-    f.limb([(202.0, 116.0), (200.0, 132.0), (204.0, ground - 2.0)], 3.8, MULE_SHADE)
-    f.limb([(226.0, 118.0), (228.0, ground - 2.0)], 3.8, MULE_SHADE)
-    for x in (204.0, 228.0):
-        f.poly(_rect(x - 2.4, ground - 3.0, x + 2.6, ground), HARNESS)
-    # The tail.
-    f.limb([(191.0, 102.0), (187.0, 112.0), (187.0, 120.0)], 2.2, MULE_SHADE)
-    f.poly([(185.6, 118.0), (188.6, 118.0), (190.0, 126.0), (188.6, 132.0), (186.6, 128.0), (185.0, 132.0), (184.0, 125.0)], HARNESS)
-    # The body.
-    body = [(192.0, 100.0), (200.0, 96.0), (214.0, 98.0), (226.0, 96.0), (234.0, 98.0), (238.0, 106.0), (236.0, 114.0), (228.0, 120.0),
-            (210.0, 121.0), (198.0, 119.0), (191.0, 112.0)]
-    f.poly(body, MULE)
-    f.ellipse(198.0, 106.0, 8.0, 9.0, MULE)
-    f.ellipse(230.0, 107.0, 8.0, 9.0, MULE)
-    f.poly([(198.0, 116.0), (228.0, 116.0), (228.0, 120.0), (210.0, 121.0), (198.0, 119.0)], MULE_LIGHT, body=False)
-    f.ink([(196.0, 99.0), (212.0, 99.4)], 0.8, MULE_LIGHT)
-    # The near hind leg: a strong thigh, a hock, a thin cannon.
-    f.poly([(192.0, 104.0), (204.0, 104.0), (204.0, 118.0), (200.0, 128.0), (197.0, 128.0), (193.0, 116.0)], MULE)
-    f.limb([(198.6, 127.0), (196.0, 136.0), (198.0, ground - 2.0)], 4.0, MULE)
-    # The near foreleg.
-    f.poly([(228.0, 108.0), (236.0, 108.0), (236.0, 126.0), (232.0, 128.0)], MULE)
-    f.limb([(234.0, 124.0), (234.0, ground - 2.0)], 4.0, MULE)
-    for x in (198.0, 234.0):
-        f.poly(_rect(x - 2.6, ground - 3.0, x + 2.6, ground), HARNESS)
-    # The neck and the head: long, a little low, with long ears.
-    f.poly([(226.0, 98.0), (234.0, 84.0), (240.0, 78.0), (245.0, 80.0), (240.0, 92.0), (238.0, 104.0)], MULE)
-    f.poly([(239.0, 77.0), (244.0, 76.0), (250.0, 90.0), (250.0, 95.0), (246.0, 97.0), (242.0, 94.0), (239.0, 84.0)], MULE)
-    f.poly([(246.0, 88.0), (250.0, 90.0), (250.0, 95.0), (246.0, 97.0), (243.0, 94.0)], MULE_MUZZLE, body=False)
-    f.dot(248.0, 91.0, 0.7, HARNESS)
-    # The long ears: the far one laid back, the near one up.
-    f.poly([(238.0, 79.0), (231.0, 68.0), (229.0, 62.0), (232.0, 63.0), (240.0, 75.0)], MULE_SHADE)
-    f.poly([(240.0, 78.0), (240.0, 66.0), (242.0, 59.0), (244.6, 62.0), (244.0, 77.0)], MULE)
-    f.ink([(241.6, 64.0), (242.0, 74.0)], 1.0, MULE_LIGHT)
-    # A short upright mane along the neck.
-    f.ink([(227.0, 96.0), (233.0, 85.0), (239.0, 78.0)], 1.8, HARNESS)
-    # The bridle, the blinker and the reins that go back to the tram.
-    f.ink([(242.0, 77.0), (245.0, 92.0)], 0.9, HARNESS)
-    f.ink([(241.0, 89.0), (249.0, 89.0)], 0.9, HARNESS)
-    f.poly(_rect(240.0, 81.0, 245.0, 86.0), HARNESS)
-    f.dot(247.0, 92.0, 0.9, BRASS)
-    f.ink([(246.0, 92.0), (232.0, 96.0), (210.0, 92.0), (176.0, 96.0)], 0.7, HARNESS_LIGHT)
-    # The collar and the hames round the neck, with brass knobs.
-    f.limb([(230.0, 92.0), (236.0, 100.0), (238.0, 108.0)], 4.2, HARNESS)
-    f.limb([(231.0, 90.0), (233.0, 87.0)], 1.6, BRASS)
-    f.dot(236.4, 100.0, 1.0, BRASS)
-    # The back pad and the belly band.
-    f.poly(_rect(208.0, 96.0, 216.0, 106.0), HARNESS_LIGHT)
-    f.limb([(212.0, 104.0), (212.0, 121.0)], 1.8, HARNESS)
-    # The traces: from the collar back to the swingletree on the tram.
-    f.limb([(236.0, 106.0), (210.0, 110.0), (180.0, 118.0)], 1.4, HARNESS)
 
 
 def _draw_bonde(anim: str, i: int, n: int):
@@ -1204,7 +1147,11 @@ def _draw_bonde(anim: str, i: int, n: int):
     # A lamp on the front of the roof.
     f.poly(_rect(x1 - 1.0, roof_y + 12.0, x1 + 5.0, roof_y + 20.0), BRASS)
     f.poly(_rect(x1, roof_y + 14.0, x1 + 4.0, roof_y + 18.0), (252, 236, 170, 255), body=False)
-    _mule(f, ground)
+    # The traces, unhitched: they hang from the swingletree to the rail. A real
+    # mule stands in front of them.
+    f.limb([(x1 + 6.0, floor - 4.0), (x1 + 9.0, floor + 12.0), (x1 + 14.0, ground - 1.6), (x1 + 34.0, ground - 1.4)], 1.4, HARNESS)
+    f.limb([(x1 + 6.0, floor - 4.0), (x1 + 7.0, floor + 15.0), (x1 + 11.0, ground - 1.0), (x1 + 24.0, ground - 1.0)], 1.4, HARNESS_LIGHT)
+    f.ellipse(x1 + 36.0, ground - 1.8, 2.2, 1.6, IRON_LIGHT)
     return A.finish(f, width=1.3)
 
 
@@ -1255,6 +1202,7 @@ ROOMS = {
 }
 ROWS: Dict[str, List[Tuple[str, int, int]]] = {
     "history_victoria_lily": LOOP,
+    "history_teso_house": LOOP,
     "history_jangada": LOOP,
     "history_village_forge": LOOP,
 }
@@ -1275,5 +1223,6 @@ TAGS["history_victoria_lily"] = ["prop", "platform", "history", ROOMS["history_v
 TAGS["history_jangada"] = ["prop", "platform", "history", ROOMS["history_jangada"]]
 
 TARGETS: Dict[str, dict] = {
-    name: _publisher(name, DISPLAY[name], ROWS.get(name, STILL), FRAMES[name], DRAW[name], ANCHORS[name], "Scenery", TAGS[name]) for name in DISPLAY
+    name: _publisher(name, DISPLAY[name], ROWS.get(name, STILL), FRAMES[name], DRAW[name], ANCHORS[name], "Scenery", TAGS[name],
+                     body=(3, 32, 250, 125) if name == "history_bonde" else None) for name in DISPLAY
 }

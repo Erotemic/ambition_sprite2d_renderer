@@ -26,7 +26,7 @@ walk lines that the room places:
 - `qed_production`: the monitor wall and its service walk, the vision mixer
   (y 600, x 1700..1940), and the weather centre's green wall.
 
-Animations: ``idle``, 1 frame each. No drop shadows.
+Animations: ``idle``, 1 frame each, and more for the parts that move. No drop shadows.
 """
 
 from __future__ import annotations
@@ -37,6 +37,7 @@ import math
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box
 from .eureka_props import BRASS, GOLD, NAVY, OAK_DARK, OAK_LIGHT, PAL, pendant
@@ -217,9 +218,6 @@ def front(c,k):
     oval(c,mx,38,4.5,5,RED); oval(c,mx-1,36,2,2,(255,193,138))
     stroke(c,[(mx,33),(mx,12)],1.6,METAL_LT)
     oval(c,mx,11.5,1.6,1.5,CHROME)
-    for r in (13,20,26):
-        ring=c.mask(lambda p: p.ring(mx,38,r,1))
-        c.put(ring*(np.abs(c.x-mx)>r*.62)*(c.y<46),GOLD,.48)
     # Flat elevation: framed bays and limestone panels, not an extruded box.
     rect(c,x0,top,x1,g,DARK)
     rect(c,x0+2,top+2,x1-2,g,CREAM)
@@ -477,6 +475,11 @@ def skyline(c,x0,y0,x1,y1):
     c.put(c.mask(lambda p:[p.ellipse(x,y,1) for x,y in ((x0+20,y0+20),(x0+58,y0+53),(x0+335,y0+21),(x1-13,y0+30))]),PAPER)
 
 
+def generator_arc(pen,t):
+    """The arc that leaves the ball of the generator. (0, 0) is where it starts."""
+    TL.bolt(pen,t,(0,0),(21,-27),frames=10,jag=4.5,width=1.2,seed=17)
+
+
 def van_de_graaff(c,x,g):
     panel(c,x-22,g-18,x+22,g,(92,113,121),METAL_LT,r=4,edge=2)
     rect(c,x-17,g-8,x+17,g-3,DARK); oval(c,x+13,g-12,2,2,ON_AIR)
@@ -492,11 +495,7 @@ def van_de_graaff(c,x,g):
     c.put(m*np.clip((g-135-c.y)/28,0,1),(245,246,233),.72)
     c.put(m*np.clip((c.y-(g-132))/16,0,1),(105,126,145),.68)
     oval(c,x-10,g-151,8,4,(249,251,242),.7)
-    # A static discharge is the original one-frame contract. Branches originate
-    # on the sphere, with a small pickup electrode rather than disconnected lines.
-    stroke(c,[(x+20,g-156),(x+30,g-166),(x+27,g-172),(x+41,g-181),(x+48,g-187)],2,(119,165,218))
-    stroke(c,[(x+20,g-156),(x+30,g-166),(x+27,g-172),(x+41,g-181),(x+48,g-187)],.85,(237,247,255))
-    stroke(c,[(x+30,g-166),(x+40,g-164),(x+45,g-172)],.7,(193,225,250))
+    # The arc from the ball moves: `qed_van_de_graaff_arc`.
 
 
 # The parts of the studio. Each is drawn at the place that it has in the room.
@@ -781,7 +780,8 @@ PIECES: Dict[str, Piece] = {
     # Two drawings, not one turned round: the station's name is on the side.
     "qed_studio_camera_east": Piece((624, 480, 736, FLOOR), lambda c, k: camera(c, 670, 1)),
     "qed_studio_camera_west": Piece((1114, 480, 1226, FLOOR), lambda c, k: camera(c, 1180, -1)),
-    "qed_van_de_graaff": Piece((1512, 444, 1600, FLOOR), lambda c, k: van_de_graaff(c, GENERATOR, FLOOR)),
+    "qed_van_de_graaff": Piece((1512, 444, 1600, FLOOR), lambda c, k: van_de_graaff(c, GENERATOR, FLOOR), body=(1525, 452.25, 1600, FLOOR)),
+    "qed_van_de_graaff_arc": TL.body((-5, -36, 32, 5), TL.loop(generator_arc), px=4, frames=10, frame_ms=70),
     "qed_floor_tape": Piece((0, 0, 60, 4), floor_tape, px=2.0),
     "qed_formula_board": Piece((1474, 368, 1594, 444), formula_board),
     "qed_quine_board": Piece((QUINE_BOARD[0] - 4, QUINE_BOARD[1] - 4, QUINE_BOARD[2] + 4, QUINE_BOARD[3] + 4), quine_board),

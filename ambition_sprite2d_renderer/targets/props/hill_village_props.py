@@ -69,6 +69,7 @@ import numpy as np
 
 from ._botanical_art import wild_parts
 from ._severable_art import draw_layers, layer_anchors
+from . import _toon_loops as TL
 from ._district_props import INK, Piece, targets
 from ._finish import curve, smooth, solid
 from ._town_kit import box, mix, scale
@@ -3123,7 +3124,25 @@ def trophy_ceiling_table(c, _k):
     c.put(c.mask(box(770,ceil+46,926,ceil+48)),scale(OAK_LIGHT,1.35))
 
 
-def trophy_chandelier(c, _k):
+def trophy_chandelier(c, k, t):
+    """It hangs from the floor: here down is up, for its flames too."""
+    c.still("chandelier", chandelier_frame)
+    low = 2 * TROPHY_FLOOR
+
+    def lit(pen, u):
+        pen.out.append(f'<g transform="matrix(1 0 0 -1 0 {low})">')
+        for n, (x, y) in enumerate(CHANDELIER_WICKS):
+            TL.fire(pen, u, [(x, low - y, 9.5, 2.1, n * 1.6)], look=TL.LAMP_FIRE, ink=.7)
+        pen.out.append("</g>")
+
+    TL.loop(lit)(c, k, t)
+
+
+#: The end of each wick of the chandelier.
+CHANDELIER_WICKS = tuple((640 + dx, TROPHY_FLOOR - 66 + (2 if abs(dx) < 25 else 0)) for dx in (-30, -15, 0, 15, 30))
+
+
+def chandelier_frame(c):
     f = TROPHY_FLOOR
     chx=640
     c.put(c.mask(lambda p:p.ellipse(chx,f-9,10,3)),(109,91,53))
@@ -3137,8 +3156,6 @@ def trophy_chandelier(c, _k):
         x=chx+dx;y=f-78+(2 if abs(dx)<25 else 0)
         c.put(c.mask(lambda p:p.ellipse(x,y,4,1.9)),(177,139,69))
         c.put(c.mask(box(x-2,y,x+2,y+12)),(224,210,166))
-        c.put(c.mask(lambda p:p.poly([(x-2.4,y+12),(x+2.4,y+12),(x+1.4,y+17),(x,y+20),(x-1.6,y+17)])),(255,185,78))
-        c.put(c.mask(lambda p:p.ellipse(x,y+15,1.1,2.4)),(255,238,169))
         c.light(c.mask(lambda p:p.ellipse(x,y+15,7),blur=4),(255,189,89),.28)
 
 
@@ -3155,12 +3172,24 @@ def trophy_helmet_display(c, _k):
     _civic_fasteners(c,[(x-11,y+9),(x+11,y+9)],1.3)
 
 
-def trophy_cloud_jar(c, _k):
+def trophy_cloud_jar(c, k, t):
+    """A cloud in a jar. It turns over slowly."""
+    c.still("jar", cloud_jar_glass)
+    x, y = 930, TROPHY_FLOOR - 126
+
+    def cloud(pen, u):
+        spots = [(x + 4.2 * math.cos(a) * (1 + .1 * math.sin(math.tau * u + n)), y + 4.6 * math.sin(a), 4.5 + .6 * math.sin(math.tau * u + n * 2.1))
+                 for n, a in enumerate(math.tau * (q / 5 + u / 5) for q in range(5))]
+        pen.puffs([(x, y, 6), *spots], (222, 230, 228), ink=.9, curls=0)
+        pen.line(f"M {x - 10},{y - 7} L {x - 10},{y + 16} L {x - 6},{y + 20}", 1.5, (211, 241, 231))
+
+    TL.loop(cloud, (58, 74, 88))(c, k, t)
+
+
+def cloud_jar_glass(c):
     x, y = 930, TROPHY_FLOOR - 120
     jar=c.mask(lambda p:p.poly([(x-7,y+17),(x-12,y+12),(x-13,y-13),(x-9,y-18),(x+9,y-18),(x+13,y-13),(x+12,y+12),(x+7,y+17)]))
     c.put(jar,(113,157,164));c.put(c.mask(lambda p:p.ellipse(x,y-5,10,10))*jar,(169,199,200))
-    c.put(c.mask(lambda p:[p.ellipse(x+dx,y+dy,r) for dx,dy,r in ((-4,-5,5),(3,-5,6),(0,-10,5),(-1,1,6))])*jar,(237,239,226))
-    c.put(c.mask(lambda p:p.line([(x-10,y-13),(x-10,y+10),(x-6,y+14)],1.5))*jar,(211,241,231),.84)
     c.put(c.mask(box(x-9,y+16,x+9,y+21)),(157,121,61))
     c.put(c.mask(box(x-9,y+16,x+9,y+17.2)),(224,191,113))
     c.put(c.mask(box(x-7,y+18,x+7,y+19)),(101,81,48))
@@ -3197,9 +3226,10 @@ PIECES.update({
     "hill_guild_ceiling_rug": Piece((698, 64, 1003, 74), trophy_ceiling_rug),
     "hill_guild_tankard": Piece((835, 111, 860, 130), trophy_tankard),
     "hill_guild_ceiling_table": Piece((768, 67, 928, 114), trophy_ceiling_table),
-    "hill_guild_chandelier": Piece((603, 300, 678, 381), trophy_chandelier),
+    "hill_guild_chandelier": Piece((603, 300, 678, 381), trophy_chandelier, px=4, frames=10, frame_ms=90, ink=INK,
+                                   body=(605, 300, 675.25, 378.25)),
     "hill_guild_helmet_display": Piece((732, 234, 787, 292), trophy_helmet_display),
-    "hill_guild_cloud_jar": Piece((915, 244, 945, 287), trophy_cloud_jar),
+    "hill_guild_cloud_jar": Piece((915, 244, 945, 287), trophy_cloud_jar, px=6, frames=16, frame_ms=140, ink=INK),
     "hill_guild_chair": Piece((0, 0, 33, 62), guild_chair),
     "hill_guild_trophy_room": Piece((32, TROPHY_CEILING, 1248, TROPHY_FLOOR), trophy_room),
 })
@@ -3208,9 +3238,9 @@ PIECES.update({
 def _ground_at_the_floor(draw, ground):
     """A piece stands on its room's ground: doors and lamps on it."""
 
-    def drawn(c, k):
+    def drawn(c, k, *t):
         k.ground = ground
-        draw(c, k)
+        draw(c, k, *t)
 
     return drawn
 

@@ -13,6 +13,7 @@ import math
 import random
 
 from ._ink_svg import INK, InkPen, arch, box, ink_targets, oval, poly
+from . import _toon_loops as TL
 from .frontier_workshop_props import (
     BLUE, BLUE_LIT, BLUE_SHADE, BRASS, BRASS_LIT, BRASS_SHADE, CREAM, CREAM_SHADE, GLOW, IRON, IRON_DEEP, IRON_LIT,
     IRON_SHADE, OAK, OAK_DEEP, OAK_LIT, OAK_SHADE, RED, RED_LIT, RED_SHADE, SAGE, SAGE_LIT, SAGE_SHADE, STEEL,
@@ -286,7 +287,7 @@ def keys(p: InkPen) -> None:
         p.line(f"M {x},{y + 4.4} L {x},{y + 9} L {x + 2.2},{y + 9} M {x},{y + 7} L {x + 1.8},{y + 7}", BRASS, 1.2)
 
 
-def tall_clock(p: InkPen) -> None:
+def tall_clock(p: InkPen, t: float) -> None:
     """28 x 92: a long clock. It is right, which is rare on this line."""
     p.fill(box(4, 26, 24, 80), OAK, 1.4)
     p.fill(box(1, 78, 27, 91.4, 1), OAK_SHADE, 1.4)
@@ -295,8 +296,9 @@ def tall_clock(p: InkPen) -> None:
     p.fill(oval(14, 16, 8.6), CREAM, 1.2)
     p.line("M 14,16 L 14,10 M 14,16 L 18,18", INK, 1.2)
     p.fill(box(8, 34, 20, 73, 1), "#33231d", 1.1)
-    p.line("M 14,34 L 15.6,62", BRASS, 1.1)
-    p.fill(oval(15.8, 64, 3.6), BRASS, 1.0)
+    x, y = 14 + 2.6 * math.sin(math.tau * t), 64 - .3 * math.sin(math.tau * t) ** 2
+    p.line(f"M 14,34 L {x:.2f},{y:.2f}", BRASS, 1.1)
+    p.fill(oval(round(x, 2), round(y, 2), 3.6), BRASS, 1.0)
     p.line("M 9.8,71 L 9.8,36", "#ffffff", 0.9, 0.3)
 
 
@@ -816,20 +818,30 @@ def wheel(p: InkPen) -> None:
 
 # The courtyard.
 
-def laundry(p: InkPen) -> None:
-    """176 x 74: the washing of four families on one line."""
+def laundry(p: InkPen, t: float) -> None:
+    """176 x 74: the washing of four families on one line. It swings."""
     p.line("M 0,3 C 44,12 132,12 176,3", INK, 2.0)
     p.line("M 0,3 C 44,12 132,12 176,3", CREAM_SHADE, 1.0)
-    p.fill("M 14,6 L 48,9 L 47,58 C 38,55 26,60 13,56 Z", LINEN, 1.3)
-    p.line("M 24,8 C 22,26 26,40 23,56 M 37,9 C 39,26 35,40 37,55", CREAM_SHADE, 1.2)
-    p.fill("M 58,9 L 70,10 L 82,9.6 L 90,18 L 85,23 L 81,20 L 82,44 L 59,44 L 60,20 L 56,23 L 51,18 Z", BLUE, 1.3)
-    p.line("M 62,13 L 62,41", BLUE_LIT, 1.3)
-    p.fill("M 98,10 L 118,9.6 L 120,48 L 110,48 L 108,24 L 106,48 L 96,48 Z", RED, 1.3)
-    p.line("M 100.4,13 L 98.6,45", RED_LIT, 1.3)
-    for x in (127, 137):
-        p.fill(f"M {x},9 L {x + 7},8.6 L {x + 7},22 C {x + 11},25 {x + 9},29 {x + 5},28 L {x},25 Z", STRAW, 1.0)
-    p.fill("M 149,7 L 168,4.6 L 169,34 L 149,36 Z", SAGE_LIT, 1.3)
-    p.line("M 149,14 L 168.4,12 M 149,28 L 169,26", LINEN, 1.8)
+
+    def swung(n: int, points, sway: float, high: float) -> str:
+        at = TL.hanging(t, n * 1.3, 0, 8, sway, high)
+        return poly([at(x, y - 8) for x, y in points])
+
+    def seam(n: int, points, sway: float, high: float) -> str:
+        return swung(n, points, sway, high)[:-2]
+
+    p.fill(swung(0, [(14, 6), (48, 9), (48, 26), (47.6, 42), (47, 58), (30, 57), (13, 56), (13.4, 40), (13.8, 22)], 3.4, 50), LINEN, 1.3)
+    for x in (24, 37):
+        p.line(seam(0, [(x, 9), (x - 1, 26), (x + 1, 40), (x, 55)], 3.4, 50), CREAM_SHADE, 1.2)
+    p.fill(swung(1, [(58, 9), (70, 10), (82, 9.6), (90, 18), (85, 23), (81, 20), (81.4, 32), (82, 44), (59, 44), (59.6, 32), (60, 20), (56, 23), (51, 18)], 2.8, 36), BLUE, 1.3)
+    p.line(seam(1, [(62, 13), (62, 28), (62, 41)], 2.8, 36), BLUE_LIT, 1.3)
+    p.fill(swung(2, [(98, 10), (118, 9.6), (119, 28), (120, 48), (110, 48), (109, 36), (108, 24), (107, 36), (106, 48), (96, 48), (97, 28)], 3, 40), RED, 1.3)
+    p.line(seam(2, [(100.4, 13), (99.4, 30), (98.6, 45)], 3, 40), RED_LIT, 1.3)
+    for n, x in ((3, 127), (4, 137)):
+        p.fill(swung(n, [(x, 9), (x + 7, 8.6), (x + 7, 22), (x + 9.6, 25), (x + 8.4, 28.2), (x + 5, 28), (x, 25), (x, 16)], 2, 20), STRAW, 1.0)
+    p.fill(swung(5, [(149, 7), (168, 4.6), (168.6, 20), (169, 34), (149, 36), (149, 20)], 2.4, 28), SAGE_LIT, 1.3)
+    for y in (14, 28):
+        p.line(seam(5, [(149.4, y), (168.4, y - 2)], 2.4, 28), LINEN, 1.8)
     for x, y in ((16, 6), (46, 9), (60, 9.6), (80, 10), (100, 10), (116, 9.6), (130, 9), (140, 8.6), (151, 7), (166, 4.8)):
         p.fill(box(x - 1, y - 4, x + 1, y + 3), OAK_LIT, 0.7)
 
@@ -948,24 +960,28 @@ def stall(p: InkPen) -> None:
     p.fill(box(8, 1, 97, 5.4, 1), OAK_SHADE, 1.2)
 
 
-def mule(coat: str, lit: str, shade: str):
+def collar_post(leather: str, lit: str, cloth: str):
     def draw(p: InkPen) -> None:
-        """54 x 66: a mule that looks over its half door. The door hides the rest."""
-        p.fill("M 20,65 C 18,50 24,36 32,26 L 48,30 C 53,42 53,54 52,65 Z", coat, 1.5)
-        for x, d in ((30, -3), (40, 3)):
-            p.fill(f"M {x},20 C {x - 5 + d},12 {x - 3 + d},3 {x + d},1 C {x + 5 + d},5 {x + 5 + d},13 {x + 6},21 Z", coat, 1.4)
-            p.line(f"M {x + 1},17 C {x - 1 + d},11 {x + d},7 {x + d},5", "#d7a08a", 1.8)
-        p.fill("M 26,20 C 34,14 46,18 46,28 C 46,36 36,37 30,42 C 24,48 20,54 12,54 C 5,54 1,49 4,43 C 8,36 18,28 26,20 Z", coat, 1.6)
-        p.fill("M 4,43 C 8,38 15,39 18,44 C 19,50 16,54 12,54 C 5,54 1,49 4,43 Z", "#e6d6bf", 1.1)
-        p.line("M 18,33 C 23,27 28,23 34,21", lit, 2.2)
-        p.fill(oval(28, 28, 3, 3.4), "#f7efdf", 1.0)
-        p.fill(oval(27.4, 28.8, 1.9, 2.3), INK)
-        p.line("M 23.6,25.6 C 26,23.4 30,23.4 32,25.4", INK, 2.0)
-        p.fill(oval(7.6, 45, 1.2, 1.7), INK)
-        p.line("M 5.6,50 C 9,51.6 12,51 15,48.6", INK, 1.2)
-        p.fill("M 37,17 C 46,20 52,30 53,42 C 48,40 45,32 43,28 C 41,24 38,22 37,17 Z", shade, 1.1)
-        p.line("M 22,25 L 31,40 M 31,40 C 37,38 42,36 45,30", INK, 3.2)
-        p.line("M 22,25 L 31,40 M 31,40 C 37,38 42,36 45,30", RED, 1.6)
+        """54 x 66: a collar and a bridle on a post behind the half door of a
+        stall. The door hides its foot. No animal: a real one stands there."""
+        p.fill(box(24, 4, 31, 65, 1.4), OAK, 1.4)
+        p.line("M 26,8 L 26,63", OAK_LIT, 1.2)
+        _bar(p, "M 14,12 L 44,8", OAK_SHADE, 3.4, OAK, 1.1)
+        # The collar: thick leather, its cloth lining and two brass hames.
+        ring = "M 20,16 C 8,24 5,42 13,52 C 18,57 25,57 29,52 C 37,42 33,24 22,16 Z"
+        p.line(ring, INK, 11.6)
+        p.line(ring, leather, 8.8)
+        p.line("M 17,21 C 9,29 8,42 14,50", lit, 1.8)
+        p.line("M 21,22 C 14,28 11,41 17,48 C 20,51 23,51 25,48 C 31,40 28,28 21,22 Z", INK, 2.6)
+        p.line("M 21,22 C 14,28 11,41 17,48 C 20,51 23,51 25,48 C 31,40 28,28 21,22 Z", cloth, 1.4)
+        for x in (13, 29):
+            p.fill(oval(x, 17, 2.2), BRASS, 1.0)
+        # The bridle on the other end of the arm.
+        for path in ("M 41,9 C 36,22 37,34 42,44 C 47,34 48,22 43,9", "M 38,26 L 46,26", "M 42,44 C 40,52 46,58 50,63"):
+            p.line(path, INK, 3.6)
+            p.line(path, leather, 1.9)
+        p.line(oval(42, 45, 3), BRASS, 1.4)
+        p.fill(oval(38.4, 26, 1.5), BRASS, .7)
     return draw
 
 
@@ -1030,13 +1046,13 @@ def trough(p: InkPen) -> None:
         p.fill(box(x, 23, x + 8, 27.4), OAK_DEEP, 1.1)
 
 
-def lantern(p: InkPen) -> None:
+def lantern(p: InkPen, t: float) -> None:
     """20 x 40: a lantern on a hook."""
     p.glow(10, 28, 10, GLOW, 0.8)
     p.line("M 10,0 L 10,12", INK, 1.6)
     p.line("M 5,18 C 5,10 15,10 15,18", STEEL_SHADE, 1.3)
     p.fill(box(5.4, 20, 14.6, 34, 2), "#ffe2a0", 1.1)
-    p.fill("M 8.6,33 C 7,29 10,28 10,24 C 13,28 13,30 11.6,33 Z", "#f0813a")
+    p.toon(lambda pen: TL.fire(pen, t, [(10, 33.2, 8.4, 2.2, .4)], look=TL.LAMP_FIRE, ink=.45))
     p.fill(poly([(4, 20), (7, 16), (13, 16), (16, 20)]), IRON, 1.1)
     p.fill(box(3.6, 33.4, 16.4, 37, 1), IRON, 1.1)
     p.line("M 10,20 L 10,34", IRON_DEEP, 0.9)
@@ -1081,7 +1097,7 @@ TARGETS = ink_targets({
     "western_desk": ("Desk", 128, 44, desk),
     "western_desk_things": ("Lamp, Book and Bell", 52, 26, desk_things, 4.0),
     "western_keys": ("Keys", 72, 54, keys),
-    "western_tall_clock": ("Clock", 28, 92, tall_clock),
+    "western_tall_clock": ("Clock", 28, 92, tall_clock, 3.0, (), (16, 110), (0, 9, 84, 267)),
     "western_notices": ("Notices", 72, 50, notices),
     "western_palm": ("Palm", 44, 84, palm),
     "western_umbrellas": ("Umbrellas", 24, 46, umbrellas, 4.0),
@@ -1115,7 +1131,7 @@ TARGETS = ink_targets({
     "western_work_bench": ("Work Bench", 112, 44, work_bench),
     "western_pots": ("Pots", 96, 100, pots),
     "western_wheel": ("Potter's Wheel", 50, 46, wheel),
-    "western_laundry": ("Laundry", 176, 74, laundry),
+    "western_laundry": ("Laundry", 176, 74, laundry, 3.0, (), (14, 110), (0, 1, 528, 175)),
     "western_wash_tub": ("Wash Tub", 52, 40, wash_tub),
     "western_hand_pump": ("Pump", 36, 66, hand_pump),
     "western_cot_blue": ("Cot", 108, 54, inn_cot((BLUE, BLUE_LIT, BLUE_SHADE)), 3.0, BED),
@@ -1126,14 +1142,14 @@ TARGETS = ink_targets({
     "western_linen_chest": ("Linen Press", 80, 64, linen_chest),
     "western_towels": ("Towels", 84, 34, towels),
     "western_stall": ("Stall", 104, 92, stall),
-    "western_mule_brown": ("Mule", 54, 66, mule("#8a6248", "#c0967a", "#4d3428")),
-    "western_mule_grey": ("Mule", 54, 66, mule("#8d8a8c", "#c4c0c0", "#4c494f")),
+    "western_mule_brown": ("Collar on its Post", 54, 66, collar_post("#7a4630", "#b87a55", RED), 3.0, (), (1, 1000), (6, 1, 155, 197)),
+    "western_mule_grey": ("Collar on its Post", 54, 66, collar_post("#4c494f", "#8d8a8c", BLUE), 3.0, (), (1, 1000), (6, 1, 155, 197)),
     "western_bale": ("Hay Bale", 48, 32, bale),
     "western_hay": ("Hay", 72, 14, loose_hay),
     "western_harness": ("Harness", 60, 66, harness),
     "western_saddle": ("Pack Saddle", 52, 44, saddle),
     "western_trough": ("Trough", 84, 28, trough),
-    "western_lantern": ("Lantern", 20, 40, lantern, 4.0),
+    "western_lantern": ("Lantern", 20, 40, lantern, 4.0, (), (10, 90), (6, 0, 68, 151)),
     "western_tack_box": ("Tack Boxes", 48, 64, tack_box),
 })
 

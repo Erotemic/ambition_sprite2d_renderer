@@ -1,5 +1,6 @@
 """Draw Marie Curry's kitchen, service steps, and bowl of udon."""
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box
 
@@ -94,15 +95,20 @@ def kitchen(c, kit):
     shelves(c)
 
 
-def udon(c, kit):
+def udon(c, kit, t):
+    """A bowl of curry udon that steams."""
+    c.still("bowl", bowl)
+    TL.loop(lambda pen, u: TL.smoke(pen, u, (24, 19), (3, -15), (1.5, 3.0), count=5, look=TL.STEAM, ink=.9, seed=3, wobble=.2))(c, kit, t)
+
+
+def bowl(c):
     c.put(c.mask(lambda p: p.poly([(6, 21), (42, 21), (37, 34), (31, 39),
                                   (17, 39), (11, 34)])), WALNUT)
     c.put(c.mask(lambda p: p.poly([(8, 23), (40, 23), (35, 33), (30, 37),
                                   (18, 37), (13, 33)])), TEAL)
     c.put(c.mask(lambda p: p.ellipse(24, 21, 18, 7)), COPPER)
     c.put(c.mask(lambda p: p.ellipse(24, 20, 15, 4)), WOOD)
-    c.put(c.mask(lambda p: (p.line([(14, 21), (19, 18), (23, 21), (28, 17), (33, 20)], 2.2),
-                            p.line([(22, 13), (26, 10), (22, 6)], 1.4))), CREAM)
+    c.put(c.mask(lambda p: (p.line([(14, 21), (19, 18), (23, 21), (28, 17), (33, 20)], 2.2))), CREAM)
 
 
 PIECES = {
@@ -112,6 +118,6 @@ PIECES = {
     "noodle_spice_jar_gold": Piece((0, 0, 24, 32), spice_jar(GOLD), px=1.5),
     "noodle_spice_jar_red": Piece((0, 0, 24, 32), spice_jar(BRICK), px=1.5),
     "noodle_curry_house_fixtures": Piece((16, 32, 1008, FLOOR), kitchen, px=1.5),
-    "noodle_curry_udon_pickup": Piece((0, 0, 48, 48), udon, px=2.0),
+    "noodle_curry_udon_pickup": Piece((0, 0, 48, 48), udon, px=2.0, frames=12, frame_ms=110, body=(6, 5.5, 42.5, 39.5)),
 }
 TARGETS = targets(PIECES, {"accent": GOLD})

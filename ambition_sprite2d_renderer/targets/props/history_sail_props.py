@@ -10,7 +10,7 @@ bold warm outline.
   The top of the furled sail is the platform (`platform_looks.ron`:
   `BOOM_SPAN`, `BOOM_TOP`). It turns on the iron band at its middle.
 - ``history_mast``: scenery, a mast with two yards, furled sails, a top,
-  the shrouds with their ratlines, and a pennant.
+  the shrouds with their ratlines, and a pennant that moves.
 - ``history_cargo_crates``: scenery, the Columbian exchange in crates:
   potatoes, tomatoes, maize, and a basket of cocoa pods.
 - ``history_astrolabe``: scenery, a big brass astrolabe on a wooden stand.
@@ -29,6 +29,7 @@ from typing import Dict, List, Tuple
 
 from ..characters import _art_cast_kit as K
 from ..characters import _history_modern_kit as H
+from . import _toon_loops as TL
 from .art_props import STILL, _publisher
 
 BOOM_FRAME = (384, 64)
@@ -90,7 +91,7 @@ def _draw_boom():
     return H.finish(f, width=1.4)
 
 
-def _draw_mast():
+def _draw_mast(t: float):
     w, h = MAST_FRAME
     f = K.Frame(MAST_FRAME)
     rng = random.Random("history_mast")
@@ -141,11 +142,14 @@ def _draw_mast():
     f.ink([(cx - 26.0, top_y - 10.0), (cx + 26.0, top_y - 10.0)], 1.4, H.OAK_DARK)
     # The truck at the masthead and a long pennant in the wind.
     f.ellipse(cx, 26.0, 5.0, 3.0, H.OAK_DARK)
-    pen = [(cx + 3.0, 18.0), (cx + 70.0, 22.0), (cx + 50.0, 25.0), (cx + 76.0, 30.0), (cx + 3.0, 26.0)]
-    f.poly(pen, H.COAT_RED)
-    f.poly([(cx + 3.0, 23.0), (cx + 60.0, 25.6), (cx + 76.0, 30.0), (cx + 3.0, 26.0)], H.COAT_RED_DARK, body=False)
     f.ink([(cx, 28.0), (cx, 12.0)], 1.6, H.OAK_DARK)
-    return H.finish(f, width=1.6)
+    image = H.finish(f, width=1.6)
+
+    def pennant(pen, u):
+        TL.Cloth(u, cx + 1.5, 14.0, 80.0, 11.0, wave=3.6, waves=1.5, droop=4.0, taper=0.35).draw(
+            pen, [(0, 0), (1, 0), (0.74, 0.5), (1, 1), (0, 1)], H.COAT_RED[:3], ink=1.5)
+
+    return TL.over(image, pennant, t)
 
 
 def _potato(f, x, y, r, rng):
@@ -340,7 +344,8 @@ def _draw_lighthouse(i: int, n: int):
 TARGETS: Dict[str, dict] = {
     "history_ship_boom": _publisher("history_ship_boom", "Ship's Boom", STILL, BOOM_FRAME, lambda anim, i, n: _draw_boom(),
                                     {"top": ((BOOM_SPAN[0] + BOOM_SPAN[1]) / 2.0, BOOM_TOP)}, "Scenery", ["prop", "platform", "history"]),
-    "history_mast": _publisher("history_mast", "Mast", STILL, MAST_FRAME, lambda anim, i, n: _draw_mast(), {"foot": (96.0, 512.0)}, "Scenery", SCENERY),
+    "history_mast": _publisher("history_mast", "Mast", [("idle", 12, 90)], MAST_FRAME, lambda anim, i, n: _draw_mast(i / n), {"foot": (96.0, 512.0)}, "Scenery", SCENERY,
+                               body=(12, 12, 171, 498)),
     "history_cargo_crates": _publisher("history_cargo_crates", "Cargo Crates", STILL, CRATES_FRAME, lambda anim, i, n: _draw_crates(),
                                        {"foot": (96.0, 128.0)}, "Scenery", SCENERY),
     "history_astrolabe": _publisher("history_astrolabe", "Astrolabe", STILL, ASTROLABE_FRAME, lambda anim, i, n: _draw_astrolabe(),
@@ -352,7 +357,7 @@ TARGETS: Dict[str, dict] = {
 #: The drawing of each target, by its row (for previews).
 DRAW = {
     "history_ship_boom": lambda anim, i, n: _draw_boom(),
-    "history_mast": lambda anim, i, n: _draw_mast(),
+    "history_mast": lambda anim, i, n: _draw_mast(i / n),
     "history_cargo_crates": lambda anim, i, n: _draw_crates(),
     "history_astrolabe": lambda anim, i, n: _draw_astrolabe(),
     "history_lighthouse": lambda anim, i, n: _draw_lighthouse(i, n),

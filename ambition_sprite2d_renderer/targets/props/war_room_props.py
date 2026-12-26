@@ -3,7 +3,11 @@ Structure cells."""
 
 from __future__ import annotations
 
+import math
+
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
+from ._toon_pen import oval
 from ._town_kit import box
 from .evil_forest_props import PAL
 
@@ -21,10 +25,7 @@ def relay(c, x):
     c.put(c.mask(box(x - 80, 424, x + 80, 638)), (34, 42, 46))
     c.put(c.mask(box(x - 69, 450, x + 69, 516)), SEAM)
     c.put(c.mask(box(x - 62, 457, x + 62, 509)), (46, 67, 64))
-    c.put(c.mask(lambda p: p.line([
-        (x - 52, 497), (x - 37, 478), (x - 24, 486), (x - 7, 470),
-        (x + 10, 488), (x + 31, 476), (x + 52, 476),
-    ], 2)), (83, 119, 107))
+    # The signal on the screen moves: `war_room_relay_trace`.
     c.put(c.mask(lambda p: [p.rect(x - 61, y, x + 61, y + 3)
                             for y in range(554, 614, 11)]), SEAM)
     c.put(c.mask(lambda p: [p.rect(x + dx, 529, x + dx + 10, 534)
@@ -34,6 +35,16 @@ def relay(c, x):
     c.put(c.mask(box(x - 58, 682, x + 58, 702)), (42, 44, 46))
     c.put(c.mask(lambda p: [p.line([(x + dx, 700), (x + dx + 8, 685)], 2)
                             for dx in range(-53, 48, 13)]), (93, 83, 62))
+
+
+def relay_trace(pen, t):
+    """The signal on the screen of a relay bay. (0, 0) is the screen's corner."""
+    for x in range(16, 120, 18):
+        pen.line(f"M {x},4 V 48", .8, (60, 84, 80))
+    level = lambda x: 26 + 7 * math.sin(math.tau * (x / 104 - t)) + 5 * math.sin(math.tau * (3 * x / 104 - 2 * t) + 1.1)
+    points = [(10 + x, level(x)) for x in range(0, 105, 2)]
+    pen.line("M " + " L ".join(f"{x},{y:.2f}" for x, y in points), 2.4, (104, 158, 138))
+    pen.fill(oval(114, level(104), 3), (190, 226, 200))
 
 
 def command_map(c):
@@ -83,6 +94,9 @@ def deck(c, left, right, top, depth):
                             for x in range(left + 9, right - 5, 19)]), BOLT)
 
 
-TARGETS = targets({
+PIECES = {
     "war_room_command_wall": Piece((16, 32, 1904, FLOOR), command_wall, px=1),
-}, PAL)
+    "war_room_relay_trace": TL.body((0, 0, 124, 52), TL.loop(relay_trace), px=2, frames=16, frame_ms=100),
+}
+
+TARGETS = targets(PIECES, PAL)

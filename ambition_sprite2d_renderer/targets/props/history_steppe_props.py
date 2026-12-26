@@ -16,7 +16,7 @@ and gold, sky blue, felt white and saddle red.
   units, drawn at 2 to 1 (as ``art_bridge_planks``). A plank on a frame of
   bamboo poles, tied with rope. Genghis Can't builds it.
 - ``history_great_wall``: scenery. A stretch of the Wall that steps over a
-  hill, and a watchtower with a red pennant.
+  hill, and a watchtower with a red pennant that moves.
 - ``history_ovoo``: scenery. A cairn of stones with a pole, branches and
   blue silk scarves. Its ``idle`` row moves the scarves in the wind.
 - ``history_horse_standard``: scenery. A tug: a pole with a trident at its
@@ -34,6 +34,7 @@ import random
 from typing import Dict, List, Tuple
 
 from ..characters import _art_cast_kit as K
+from . import _toon_loops as TL
 from .art_props import STILL, _publisher
 from ...authoring.rig import frame_phase, lerp_point as _lerp
 
@@ -354,8 +355,6 @@ def _draw_great_wall(anim: str, i: int, n: int):
     f.limb([(346.0, 44.0), (394.0, 44.0)], 3.0, TILE_DARK)
     # The pennant on its pole, over the ridge.
     f.limb([(370.0, 44.0), (370.0, 16.0)], 2.6, K.WOOD_DARK)
-    f.poly([(371.0, 17.0), (408.0, 25.0), (371.0, 35.0)], SADDLE_RED)
-    f.poly([(371.0, 28.0), (408.0, 25.0), (371.0, 35.0)], SADDLE_RED_DARK, body=False)
     f.dot(370.0, 15.0, 2.2, STEPPE_GOLD)
     tower = [(296.0, foot), (444.0, foot), (438.0, 110.0), (302.0, 110.0)]
     f.poly(tower, STONE)
@@ -393,7 +392,8 @@ def _draw_great_wall(anim: str, i: int, n: int):
         y = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) + 6.0 + rng.uniform(0.0, 4.0)
         for d in (-3.0, 0.0, 3.0):
             f.ink([(x, y + 4.0), (x + d * 1.4, y - 6.0 + abs(d))], 1.2, STEPPE_GREEN_DARK if d else STEPPE_GOLD)
-    return f.finish(outline=OUTLINE, width=1.8)
+    image = f.finish(outline=OUTLINE, width=1.8)
+    return TL.over(image, lambda pen, t: TL.Cloth(t, 371.0, 17.0, 38.0, 18.0, wave=3.4).draw(pen, [(0, 0), (1, 0.5), (0, 1)], SADDLE_RED[:3], ink=1.8), i / n)
 
 
 # ---------------------------------------------------------------------------
@@ -554,8 +554,8 @@ TARGETS: Dict[str, dict] = {
                                           {"foot": (48.0, 384.0)}, "Door", DOOR, forward=(0.0, -1.0)),
     "history_scaffold_plank": _publisher("history_scaffold_plank", "Scaffold Plank", STILL, SCAFFOLD_FRAME, _draw_scaffold,
                                          {"foot": (160.0, 48.0)}, "Door", DOOR + ["bridge"], forward=(0.0, -1.0)),
-    "history_great_wall": _publisher("history_great_wall", "Great Wall", STILL, WALL_FRAME, _draw_great_wall, {"foot": (256.0, float(WALL_FRAME[1]))},
-                                     "Scenery", SCENERY),
+    "history_great_wall": _publisher("history_great_wall", "Great Wall", [("idle", 12, 90)], WALL_FRAME, _draw_great_wall, {"foot": (256.0, float(WALL_FRAME[1]))},
+                                     "Scenery", SCENERY, body=(4, 12, 504, 368)),
     "history_ovoo": _publisher("history_ovoo", "Ovoo", LOOP, OVOO_FRAME, _draw_ovoo, {"foot": (64.0, float(OVOO_FRAME[1]))}, "Scenery", SCENERY),
     "history_horse_standard": _publisher("history_horse_standard", "Horse Standard", LOOP, STANDARD_FRAME, _draw_standard,
                                          {"foot": (32.0, float(STANDARD_FRAME[1]))}, "Scenery", SCENERY),

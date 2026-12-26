@@ -229,6 +229,14 @@ def tower(c, _kit):
     # The flag moves: `frontier_salt_flag`.
 
 
+def stand_bunting(pen, t):
+    """The flags on the line of the grandstand. The hat hides one place."""
+    for n in (0, 2, 3, 4):
+        x, y = 184 + n * 24, 32 - n * 4.4
+        at = TL.hanging(t, n * 1.1, x, y, 4.4, 14)
+        pen.shape(TL.poly([at(0, 0), at(15, -2.8), at(12, 5), at(9, 13), at(4.4, 6)]), RED if n % 2 else CREAM, ink=1.5, shade=(3, 1), lit=0)
+
+
 def stand(c, _kit):
     """A grandstand in four steps, with nobody on it but a hat."""
     w, h = 320, 128
@@ -240,9 +248,7 @@ def stand(c, _kit):
             c.put(c.mask(lambda p: [p.rect(k, y + 9, k + 3, y + 32) for k in range(x + 12, w, 34)]), INK)
             c.put(c.mask(box(x + 1, y + 1.4, w - 1, y + 9)), PLANK)
     c.put(c.mask(lambda p: [p.line([(300, 34), (300, 6)], 4), p.line([(170, 34), (300, 10)], 2)]), INK)
-    for n in range(5):
-        x, y = 184 + n * 24, 32 - n * 4.4
-        c.put(c.mask(lambda p: p.poly([(x, y), (x + 15, y - 3), (x + 9, y + 13)])), RED if n % 2 else CREAM)
+    # The flags on the line move: `frontier_salt_bunting`.
     c.put(c.mask(lambda p: [p.ellipse(216, 30, 17, 4), p.poly([(207, 29), (209, 17), (223, 17), (225, 29)])]), INK)
 
 
@@ -286,7 +292,8 @@ PIECES = {
     **{f"frontier_salt_beam_{n}": Piece((0, 0, *size), beam(n)) for n, (size, _, _) in BEAMS.items()},
     "frontier_salt_tower": Piece((0, 0, 208, 664), tower),
     "frontier_salt_flag": TL.body((140, -6, 198, 42), TL.loop(salt_flag), px=4, frames=14, frame_ms=80),
-    "frontier_salt_stand": Piece((0, 0, 320, 128), stand),
+    "frontier_salt_stand": Piece((0, 0, 320, 128), stand, body=(0, 6, 320, 128)),
+    "frontier_salt_bunting": TL.body((178, 6, 306, 52), TL.loop(stand_bunting), px=4, frames=14, frame_ms=100),
     "frontier_salt_hermitage": Piece((0, 0, 192, 112), hermitage),
 }
 TARGETS = targets(PIECES, PAL)
