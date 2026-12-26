@@ -11,7 +11,7 @@ on it, and the beach (y 1120) with the wreck.
   great nest are the walks of the room. `voyage_isle_palm` has a platform of
   woven sticks for a crown.
 - `voyage_isle_wreck`: an old hull that the birds have made a town of.
-- `voyage_isle_store_face` is the cracked rock over the birds' store.
+- `voyage_isle_store_face` is the cracked rock that shuts the birds' store.
 - `voyage_isle_grove` and the small plants fill the land.
 
 No bird is drawn here: the birds of the island are real ones. No drop shadows.
@@ -142,6 +142,7 @@ def _ground(p):
     _store(p)
     p.line(f"M {s0},{roof} H {s1} V {BEACH}", 4)
     grass_edge(p, 954, 1350, CLIFF, "cliff", 28)
+    _buried(p)
     # The beach, and the rock at the end of it.
     p.shape(f"M -20,{BEACH} H 1222 V {H + 9} H -20 Z", SAND, 4.0, 0, (0, 6), lambda: (
         p.fill(f"M -20,{BEACH + 58} Q 300,{BEACH + 36} 640,{BEACH + 62} T 1230,{BEACH + 56} V {H + 9} H -20 Z", WET),
@@ -149,6 +150,29 @@ def _ground(p):
         [p.shape(oval(x, y, r, r * .7), ROCK_LIGHT, 2, 2, 1) for x, y, r in ((330, 1190, 9), (700, 1196, 12), (1010, 1204, 8), (1130, 1186, 11))]))
     rock_mass(p, f"M -20,{H} V 896 H 40 L 52,940 L 46,1010 L 60,1070 L 66,{BEACH + 8} L 40,{BEACH + 30} L -20,{BEACH + 30} Z", "sea rock", -20, 60, 896, BEACH + 30, blend(ROCK, COOL, .16))
     grass_edge(p, -20, 44, 896, "sea rock", 18)
+
+
+def _buried(p):
+    """Old things in the rock: big shells, a fish of stone, a lost anchor."""
+    bone = (232, 208, 176)
+    for x, y, r in ((1424, 1070, 30), (1986, 1090, 38), (2068, 1196, 24), (2300, 900, 34), (2230, 1110, 26), (2610, 800, 30), (2560, 1070, 40), (1290, 1200, 28)):
+        p.shape(oval(x, y, r, r * .92), blend(bone, ROCK, .35), 3, 5, 3)
+        p.line(spiral(x, y, r * .78, 2.2), 2.6, ROCK_DARK)
+    # A fish, in a bed that is lighter than the rock.
+    x, y = 2330, 1030
+    p.fill(oval(x, y, 122, 44), ROCK_LIGHT, .5)
+    p.line(f"M {x - 60},{y} H {x + 74}", 4.4, bone)
+    for k in range(9):
+        u, n = x - 46 + k * 13, 26 - abs(k - 3) * 3
+        p.line(f"M {u},{y} l 9,{-n} M {u},{y} l 9,{n}", 3.2, bone)
+    p.shape(path([(x - 60, y - 24), (x - 100, y + 2), (x - 60, y + 24), (x - 50, y)], True), bone, 2.4, 4, 2)
+    p.shape(oval(x - 74, y - 5, 4.4), ROCK_DARK, 0, 0, 0)
+    p.shape(poly([(x + 72, y), (x + 104, y - 26), (x + 96, y), (x + 104, y + 26)]), bone, 2.4, 3, 2)
+    # Somebody else's ship came here first.
+    for w, tone in ((13, INK), (7, (132, 116, 124))):
+        p.line("M 1660,1140 L 1690,1230 M 1636,1168 L 1690,1150 M 1640,1214 Q 1668,1252 1694,1236 Q 1732,1222 1736,1182", w, tone)
+    p.shape(oval(1656, 1130, 11), (132, 116, 124), 3, 3, 2)
+    p.shape(oval(1656, 1130, 4.5), ROCK, 2, 0, 0)
 
 
 def _store(p):
@@ -176,17 +200,14 @@ def _store(p):
 
 
 def store_face(p):
-    """0..256 by 0..144: rock with a crack in it, and feathers in the crack."""
-    p.shape(box(-6, -6, 262, 150), ROCK, 0, 0, 0, lambda: (
-        p.fill("M -6,40 Q 130,22 262,44 V 70 H -6 Z", ROCK_LIGHT, .22), p.fill("M -6,96 Q 130,112 262,92 V 122 H -6 Z", ROCK_DARK, .22),
-        [p.line(d, 2.6, ROCK_DARK) for d in ("M 40,30 l 44,3 l 6,18", "M 190,82 l 38,-4 l 9,16", "M 60,112 l 30,2 l 5,12", "M 214,24 l 26,2")]))
-    p.line("M -4,0 V 144", 5)
-    crack = "M 118,2 L 104,34 L 124,60 L 100,92 L 116,118 L 108,144"
-    p.line(crack, 10)
-    p.line("M 124,60 L 158,74 L 170,98 M 104,34 L 74,44 L 62,66 M 100,92 L 78,104", 5.5)
-    p.line("M 122,60 L 156,73", 2, GOLD)
-    for x, y, a, tone in ((112, 78, -60, CORAL), (106, 60, -150, SKY), (112, 122, -20, GOLD)):
-        feather(p, x, y, 34, a, tone)
+    """0..64 by 0..144: rock with a crack in it, and feathers in the crack."""
+    p.shape(path([(0, -4), (64, -4), (60, 30), (66, 62), (58, 104), (64, 148), (0, 148)], True), ROCK, 3.6, (8, 0), 3, lambda: (
+        p.fill("M -6,40 Q 30,26 70,44 V 66 H -6 Z", ROCK_LIGHT, .22), p.fill("M -6,96 Q 30,110 70,92 V 120 H -6 Z", ROCK_DARK, .22),
+        p.line("M 8,24 l 18,2 l 4,12", 2.4, ROCK_DARK), p.line("M 40,122 l 14,-2 l 4,10", 2.4, ROCK_DARK)))
+    p.line("M 34,-2 L 22,30 L 42,56 L 20,88 L 36,116 L 28,146", 7)
+    p.line("M 42,56 L 58,64 M 22,30 L 6,40 L 2,56 M 20,88 L 4,98", 4.4)
+    for x, y, a, tone in ((32, 76, -58, CORAL), (26, 56, -140, SKY), (32, 120, -24, GOLD)):
+        feather(p, x, y, 28, a, tone)
 
 
 # --- the great tree ---------------------------------------------------------
@@ -447,7 +468,7 @@ PIECES: Dict[str, Piece] = {
     "voyage_isle_ground_1": Piece((960, 800, 1536, H), art(_ground)),
     "voyage_isle_ground_2": Piece((1536, 740, 2144, H), art(_ground)),
     "voyage_isle_ground_3": Piece((2144, 520, W, H), art(_ground)),
-    "voyage_isle_store_face": Piece((0, 0, 256, 144), art(store_face)),
+    "voyage_isle_store_face": Piece((-2, 0, 68, 144), art(store_face)),
     "voyage_isle_fern": Piece((-4, 0, 124, 82), art(fern)),
     "voyage_isle_blooms": Piece((0, -4, 92, 78), art(blooms)),
     "voyage_isle_lilies": Piece((0, 0, 250, 44), art(lilies)),

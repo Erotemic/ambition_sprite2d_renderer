@@ -26,7 +26,12 @@ from typing import Dict
 
 from ._district_props import Piece, targets
 from ._toon_pen import arch, blend, box, oval, path, poly, spiral, toon
+from .castle_godwin import GLYPHS
 from .pirate_port_props import PAL
+
+#: What the board on her bow says. The name can change: it is only here and
+#: on the area card (`area_cards.ron`), and no id holds it.
+SHIP_NAME = "THE THRASHER"
 
 INK, COOL, WARM = (42, 24, 32), (78, 44, 96), (255, 236, 176)
 OAK, OAK_DARK, OAK_LIGHT = (168, 98, 56), (112, 62, 44), (214, 146, 84)
@@ -156,6 +161,19 @@ def hull_aft(p):
     p.shape(box(-4, 842, 224, 853, 3), RED, 2.4, (0, 4), 2)
 
 
+def name_board(p, cx, y, h=17):
+    """A gold board with the ship's name in its middle."""
+    unit = h / 6
+    steps = [unit * 5.6 for ch in SHIP_NAME]
+    half = sum(steps) / 2
+    p.shape(box(cx - half - 12, y - 7, cx + half + 10, y + h + 7, 5), GOLD, 3.0, (0, 5), 2.4)
+    x = cx - half
+    for ch, step in zip(SHIP_NAME, steps):
+        for stroke in (GLYPHS[ch] if ch != " " else ()):
+            p.line("M " + " L ".join(f"{x + a * unit:.2f},{y + b * unit:.2f}" for a, b in stroke), 2.9, INK)
+        x += step
+
+
 def hull_bow(p):
     # Her figurehead is a carved flame, on the beakhead behind the ladder.
     p.shape(path([(2236, 764), (2290, 776), (2352, 754), (2392, 716), (2372, 776), (2316, 822), (2250, 846)]) + " Z", OAK_LIGHT, 3.2, (0, 9), 2.4)
@@ -164,6 +182,7 @@ def hull_bow(p):
                 (GOLD, EMBER, GOLD)[i], 2.8, 5 * r, 2.4)
         p.line(spiral(x + 2 * r, y + 6 * r, 9 * r, 1.5), 2.2, RED)
     _hull(p)
+    name_board(p, 2126, 768)
     # Her anchor hangs at the bow.
     p.line("M 2170,790 V 836", 5.0)
     p.line("M 2170,790 V 836", 2.0, ROPE)

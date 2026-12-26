@@ -161,7 +161,7 @@ def hull_bow(p):
 
 def tail(p):
     """The tail curls up over the stern, and its fan is the ship's rudder."""
-    spine = [(262, 566), (222, 474), (170, 398), (124, 318), (112, 236)]
+    spine = [(270, 566), (242, 474), (208, 396), (182, 316), (180, 236)]
     for i, (a, b) in reversed(list(enumerate(zip(spine, spine[1:])))):
         w = 92 - i * 13
         ang = math.atan2(b[1] - a[1], b[0] - a[0])
