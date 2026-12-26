@@ -59,10 +59,27 @@ class Shell:
         """(the section, how much it grows, the height) of the shell at ``v``."""
         if self.hangs and v > .42:
             # It goes out over the ears and in again at its hem.
-            return .42, (1 + self.stand) * (1 + .05 * math.sin((v - .42) * 6.0)), v
+            t = (v - .42) / .49
+            return .42, (1 + self.stand) * (1 + .05 * math.sin(t * math.pi) - .11 * t * t), v
         less = max(.30, min(1.0, 1 - (v - .32) / .26))
         grow = 1 + self.stand * (1.0 if self.over or self.hangs else less)
-        return v, grow, .45 + (v - .45) * grow
+        dome = .035 * (1 - v / .42) if self.hangs else 0.0
+        return v, grow, .45 + (v - .45) * grow - dome
+
+    def hem(self, a: float):
+        """The lower edge at an angle."""
+        v = self.read(self.low, a)
+        if self.hangs:
+            x, y = self.at(a, v)
+            if v > .6:
+                # Round, as a hem round a head is, and cut in locks.
+                y += .045 * math.cos(math.radians(a + self.h.yaw)) - .022 * abs(math.sin(math.radians(a * 4.5)))
+            return x, y
+        # Over the forehead the hair comes down to the skin.
+        section, grow, y = self.how(v)
+        near = max(0.0, min(1.0, (abs((a + 180) % 360 - 180) - 15) / 50))
+        grow = lerp(1.02, grow, near)
+        return self.h.ring(a, section, grow)
 
     def at(self, a: float, v: float):
         return self.h.ring(a, *self.how(v))
@@ -86,7 +103,7 @@ class Shell:
     def edges(self):
         """(the upper line, the lower line) of each piece that shows."""
         for run in self.spans():
-            low = [self.at(a, self.read(self.low, a)) for a in reversed(run)]
+            low = [self.hem(a) for a in reversed(run)]
             if self.over:
                 # Flat to the skull at its upper edge, and full under it.
                 high = [self.h.ring(a, self.read(self.over, a), 1.02) for a in run]
@@ -95,9 +112,9 @@ class Shell:
                 continue
             v1, v0 = self.read(self.low, run[0]), self.read(self.low, run[-1])
             levels = (.80, .66, .54, .42, .30, .18, .08, .02)
-            # At the forehead the edge lies on the skin.
+            # Both lines start at one point: two would make a barb.
             flat = v1 < .4 and not self.hangs
-            up = [self.h.ring(run[0], v1, 1.025) if flat else self.rim(v1, 1), *[self.rim(v, 1) for v in levels if v < v1 - (.02 if flat else .05)]]
+            up = [low[-1], *[self.rim(v, 1) for v in levels if v < v1 - (.02 if flat else .05)]]
             down = [self.rim(v, 0) for v in (*[v for v in reversed(levels) if v < v0 - .05], v0)]
             yield [*up, self.at(0, 0), *down], low
 
@@ -162,7 +179,7 @@ def _haircut(st, h, style, tone):
             edge = shell.read(cut, a)
             if facing(a) > .30 and edge > .2 and abs(a) >= cut[0][0]:
                 top = shell.read(style.over, a) if style.over else .06
-                p_ = [h.at(*held(*shell.at(a, lerp(top, edge, k)))) for k in (.30, .58, .84)]
+                p_ = [h.at(*held(*shell.at(a, lerp(top, edge, k)))) for k in ((.10, .36, .64, .90) if style.hangs else (.30, .58, .84))]
                 pen.line(path(p_), FINE, dark)
         if style.fringe and st.front:
             for i, a in enumerate((-42, -28, -10, 8, 26, 42)):

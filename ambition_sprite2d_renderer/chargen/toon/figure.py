@@ -9,6 +9,7 @@ skirt on the drape bones that ``drape`` swings.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 from ...authoring.toon_pen import box, oval, path, poly
 from ..drape import PANEL_BONES, SKIRT_BONE
@@ -93,9 +94,6 @@ def arms(st: Stage, w: Clothes, z) -> None:
                 p.shape(limb(st, S, E, (rs * .9, rs * .9, re)), w.skin, OUT, shade_of(rs * 2), LIT)
             sleeve = (rs * 1.12 + ease, rs * 1.10 + ease, (re + rs) / 2 + ease, re + ease)
             p.shape(limb(st, S, E, sleeve, end=w.upper, round_end=w.upper == 1), tone, OUT, shade_of(rs * 2), LIT)
-            if depth == "near" and not w.coat.armholes and st.turn > .5:
-                # The cloth of the shoulder runs into the arm.
-                p.shape(limb(st, (S[0] + rs * .1, S[1] - rs * .1), E, (rs * .98, rs * .8, rs * .2), start=0, end=.30, round_end=True), tone, 0, 0, 0)
 
         def lower(p, E=E, W=W, tone=tone):
             p.shape(limb(st, E, W, (re, re * 1.06, rw * 1.05)), w.skin, OUT, shade_of(re * 2), LIT)
@@ -114,7 +112,52 @@ def arms(st: Stage, w: Clothes, z) -> None:
             _joint_cap(st, f"{depth}_elbow", f"{depth}_arm_l", 0, E, W, re + ease, re * 2, tone)
         elif w.upper < 1:
             _joint_cap(st, f"{depth}_elbow", f"{depth}_arm_l", 0, E, W, re, re * 2, w.skin)
+        if not w.coat.armholes and (depth == "near" or st.turn < .1):
+            _shoulder(st, w, depth, S, rs * 1.12 + ease, z["torso"] + .5)
         hand(st, w, depth, side, z[f"{depth}_arm_hand"])
+
+
+def _shoulder(st: Stage, w: Clothes, depth: str, S, r: float, z: float) -> None:
+    """The cloth from the neck to the sleeve: one line, and no contour where
+    the arm and the trunk overlap. Both parts are on the trunk, so an arm that
+    turns under them opens no gap. The cover goes just over the arm
+    (``over_the_arms``), and the slope stays under a scarf."""
+    k, y0 = st.k, st.fig.y_nb
+    inner = OUT * .5 + .5
+    if st.turn > .9:
+        # From the side only the top of the arm runs into the trunk.
+        top = max(y0 + (8.0 if w.muffled else 2.5) * k, S[1] - r - inner)
+        st.part(f"{depth}_shoulder", "torso", z, lambda p: p.fill(path(
+            [(S[0] - r * .92, S[1] + r * .30), (S[0] - r * .95, lerp(S[1], top, .55)), (S[0], top), (S[0] + r * .95, lerp(S[1], top, .55)), (S[0] + r * .92, S[1] + r * .30)]) + " Z", w.sleeve))
+        return
+    a, b = st_neck(st, y0)
+    out = 1 if S[0] > (a + b) / 2 else -1
+    neck = (max(st.span(y0, .6 * k)[1], b + .3 * k) if out > 0 else min(st.span(y0, .6 * k)[0], a - .3 * k), y0)
+    top = (S[0] + out * r * .12, S[1] - r * .90)
+    bend = (lerp(neck[0], top[0], .5), lerp(neck[1], top[1], .72))
+    slope = [tuple((1 - t) ** 2 * p + 2 * t * (1 - t) * q + t * t * s for p, q, s in zip(neck, bend, top)) for t in (i / 12 for i in range(13))]
+    # The inner contour of the arm, and the place where the crease starts.
+    edge, crease = S[0] - out * (r + inner + (2.4 if st.turn > .1 else 1.2)), S[1] + r * .62
+    on_arm = [q for q in slope if (q[0] - edge) * out > 0]
+    round_ = [(S[0] + out * r * .50, S[1] - r * .74), (S[0] + out * r * .80, S[1] - r * .42)]
+
+    def ground(p):
+        p.fill(path(slope) + f" L {top[0]:.2f},{crease:.2f} L {neck[0]:.2f},{neck[1] + 2.0 * k:.2f} Z", w.sleeve)
+        p.line(path(slope), OUT)
+
+    def cover(p):
+        line = path([*on_arm, *round_])
+        p.fill(line + f" L {S[0] + out * r * .3:.2f},{S[1] + r * .2:.2f} L {S[0] - out * (r - inner - .6):.2f},{crease + r * .12:.2f} L {edge:.2f},{crease:.2f} Z", w.sleeve)
+        p.line(line, OUT)
+    if st.front:
+        st.part(f"{depth}_shoulder_slope", "torso", 30.4, ground)
+    st.part(f"{depth}_shoulder", "torso", z, cover)
+
+
+def over_the_arms(parts: list) -> list:
+    """The covers of the shoulders, just over the arms where the pose put them."""
+    depth = {p.name: p.z for p in parts}
+    return [replace(p, z=max(depth["torso"] + .5, depth[p.name.replace("shoulder", "arm_u")] + .05)) if p.name.endswith("_shoulder") else p for p in parts]
 
 
 def hand(st: Stage, w: Clothes, depth: str, side: str, z: float) -> None:
@@ -226,6 +269,12 @@ def trunk_outline(st: Stage, bottom: float, ease: float, flare: float = 0.0, top
     ys = [y for i, y in enumerate(ys) if y >= y0 and y <= bottom and (i == 0 or y > ys[i - 1])]
     es = [0.6 * st.k if y <= fig.y_nb else ease + flare * max(0.0, (y - fig.y_waist) / max(1e-6, bottom - fig.y_waist)) for y in ys]
     left, right = _sides(st, ys, es)
+    if top is None:
+        # The neck of a garment goes round the neck, and lower at the front.
+        a, b = st_neck(st, y0)
+        left[0], right[0] = (min(left[0][0], a - .3 * st.k), y0), (max(right[0][0], b + .3 * st.k), y0)
+        dip = y0 + (3.2 if st.front else 1.2) * st.k
+        return path(left[::-1]) + f" Q {(left[0][0] + right[0][0]) / 2},{dip} {right[0][0]},{right[0][1]} " + path(right)[path(right).index("C"):] + " Z"
     return path(left[::-1]) + " L " + path(right)[2:] + " Z"
 
 
@@ -291,7 +340,9 @@ def trunk(st: Stage, w: Clothes, z) -> None:
         nk = fig.neck
         r = lambda y: st_neck(st, y)
         ys = [fig.chin - .34 * fig.hh, fig.chin, fig.y_nb + 2 * k]
-        l, rr = [(r(y)[0], y) for y in ys], [(r(y)[1], y) for y in ys]
+        # It ends inside the garment, so its corners do not show at the collar.
+        inside = (0, 0, 2.2 * k)
+        l, rr = [(r(y)[0] + i, y) for y, i in zip(ys, inside)], [(r(y)[1] - i, y) for y, i in zip(ys, inside)]
         p.shape(path(l[::-1]) + " L " + path(rr)[2:] + " Z", w.skin, OUT, shade_of(14 * k), 0,
                 lambda: p.fill(box(-60, fig.chin - 40, 60, fig.chin + .10 * fig.hh), mix(w.skin, (84, 40, 104), .34)))
         del nk
