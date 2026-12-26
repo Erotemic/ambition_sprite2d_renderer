@@ -1,0 +1,30 @@
+# The doctor of the capital of the West; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: Dr. Willow Barker
+base: average_female
+seed: 1847
+body:
+  height_cm: 167
+  age: 0.62
+head:
+  species: dog
+palette:
+  skin: '#c9b08a'
+  hair: '#8a7358'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: collar
+  top_color: '#f0ebdc'
+  outer: vest
+  outer_length: hip
+  outer_color: '#4c6660'
+  bottom: long_skirt
+  bottom_color: '#3a3f4c'
+  shoes: boots
+  hat: none
+  hat_color: '#3a322c'
+  accessories: [glasses]
+game:
+  character_id: npc_capital_doctor
+  description: Dr. Willow Barker, a hound, is the doctor of the capital of the West.

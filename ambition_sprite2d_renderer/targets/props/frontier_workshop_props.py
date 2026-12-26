@@ -661,6 +661,69 @@ def bed_fia(p: InkPen) -> None:
     _bed(p, (BLUE, BLUE_LIT, BLUE_SHADE), (OAK, OAK_LIT, OAK_SHADE), True)
 
 
+def bed_galwah(p: InkPen) -> None:
+    """108 x 74: Fia's bed, with Galwah in it. His coat is over the foot."""
+    with p.moved(0, 20):
+        bed_fia(p)
+    skin, shade, hair = "#e9c3a4", "#cf9f82", "#2c2126"
+    p.fill("M 11,41 C 9,35 14,30 24,30.6 C 34,31 36,37 34,43 C 26,47 16,46 11,41 Z", CREAM, 1.5)
+    p.fill("M 14,40 C 10,34 14,27 21,27.6 L 19,24.6 L 25,27 L 28,23.6 L 30,28 C 35,29 35,34 33,37 L 26,42 Z", hair, 1.4)
+    p.fill("M 20,41 C 18,35 22,31.6 28,32 C 32,32.4 34,34.6 34,37 L 38,39 L 34.4,41 C 33,45 24,46 20,41 Z", skin, 1.3)
+    p.fill("M 20,41 C 23,44 30,45 34,41 L 33,43.6 C 29,46.4 22,45 20,41 Z", shade)
+    p.line("M 28.4,36.6 C 29.6,37.6 31,37.6 32,36.8", INK, 1.1)
+    p.line("M 27.6,34.4 L 32,34", hair, 1.2)
+    p.fill("M 33,53 C 30,45 38,41 48,41 L 88,44 C 99,45 103,50 103,57 L 33,58 Z", BLUE, 1.7)
+    p.fill("M 34,50 C 34,45 39,42.4 48,42.6 L 60,43.4 L 58,49 C 50,47 42,47 34,50 Z", CREAM, 1.2)
+    p.line("M 62,45.6 C 74,46 88,47 97,50", BLUE_LIT, 1.6)
+    p.line("M 64,56 C 72,52 80,54 88,51", BLUE_SHADE, 1.3)
+    p.fill("M 48,47 C 52,44.6 60,45 62,47.6 C 60,50 52,50 48,47 Z", skin, 1.1)
+    p.fill("M 82,44 C 90,42 101,45 104,51 L 105,66 L 95,68 L 91,52 L 82,49 Z", "#2c5446", 1.5)
+    p.line("M 88,46 C 94,47 99,51 100,64", "#4a7d68", 1.4)
+    for y in (53, 59):
+        p.fill(oval(96, y, 1.2), BRASS_LIT)
+
+
+def doctor_case(p: InkPen) -> None:
+    """44 x 32: the doctor's case: URGENT is on each side of it."""
+    p.line("M 15,8 C 15,1.6 29,1.6 29,8", INK, 4.4)
+    p.line("M 15,8 C 15,1.6 29,1.6 29,8", STEEL_LIT, 1.9)
+    p.fill(box(2, 7, 42, 31, 3), "#f4f1e8", 1.6)
+    p.fill(box(3, 24, 41, 30, 2), "#cfd0c6")
+    p.line("M 3,13 L 41,13", "#b9bcb4", 1.2)
+    p.fill(box(19.6, 14.6, 24.4, 27.4), "#3f7d5c")
+    p.fill(box(15.6, 18.6, 28.4, 23.4), "#3f7d5c")
+    p.fill(box(30.6, 15, 39, 22, 1), "#e4c56a", 0.9)
+    p.line("M 32,17.4 L 37.4,17.4 M 32,19.8 L 36,19.8", INK, 0.8)
+    for x in (9, 35):
+        p.fill(box(x - 2.4, 11, x + 2.4, 15, 1), STEEL, 0.9)
+
+
+def declaration(p: InkPen) -> None:
+    """64 x 52: two pages and nine names, copied and put up on a wall."""
+    for path, tone in (("M 4,8 L 30,5 L 32,45 L 6,48 Z", CREAM), ("M 34,6 L 60,9 L 57,49 L 31,46 Z", "#f7ecd0")):
+        p.fill(path, tone, 1.5)
+    p.line("M 9,14 L 26,12", INK, 1.8)
+    p.line("M 39,13 L 55,15", INK, 1.4)
+    for i in range(7):
+        p.line(f"M 9,{19 + i * 3.6} L {27 - i % 3 * 4},{17 + i * 3.6}", "#6b5a4c", 0.8)
+    for i in range(4):
+        for x in (38, 48):
+            y = 21 + i * 6.4 + (x - 38) * .1
+            p.line(f"M {x},{y} c 1.6,-3 2.4,2 4,-0.6 c 1.4,-2 2,1.6 3,0.4", ("#33465f", INK, "#6b3a34")[(i + x) % 3], 1.0)
+    p.line("M 42,46 c 2,-3 3,2 5,-0.6", "#8b8378", 1.0)
+    for x, y in ((17, 7), (47, 8.4)):
+        p.fill(oval(x, y, 2), BRASS, 0.9)
+
+
+def keep_declaration(p: InkPen) -> None:
+    """24 x 26: the first copy, folded. It has a boot mark on it."""
+    p.fill("M 4,3 L 20,2 L 21.4,24 L 3,24.4 Z", CREAM, 1.3)
+    p.line("M 3.6,13.4 L 20.8,12.8", CREAM_SHADE, 1.2)
+    p.line("M 7,6.6 L 17,6", INK, 1.4)
+    p.line("M 7,10 L 16,9.6 M 7,17 L 17,16.6 M 7,20 L 14,19.8", "#6b5a4c", 0.8)
+    p.fill("M 12,13 C 16,11 20,15 19,20 C 16,22 12,19 12,13 Z", "#8b7a66", opacity=0.45)
+
+
 def bed_oiler(p: InkPen) -> None:
     _bed(p, (SAGE, SAGE_LIT, SAGE_SHADE), (IRON, IRON_LIT, IRON_SHADE), False)
 
@@ -816,6 +879,10 @@ TARGETS = ink_targets({
     "workshop_keep_coal": ("Coal from Cinder Reach", 22, 18, keep_coal),
     "workshop_keep_star": ("Tin Star", 20, 22, keep_star),
     "workshop_keep_card": ("Card from the Whistle", 20, 24, keep_card),
+    "workshop_keep_declaration": ("Galwah's Declaration", 24, 26, keep_declaration),
+    "workshop_bed_galwah": ("Galwah in Bed", 108, 74, bed_galwah),
+    "workshop_doctor_case": ("The Doctor's Case", 44, 32, doctor_case),
+    "frontier_declaration": ("Copies of the Declaration", 64, 52, declaration),
     "workshop_keep_damper": ("Damper Pin", 24, 20, keep_damper),
 })
 
