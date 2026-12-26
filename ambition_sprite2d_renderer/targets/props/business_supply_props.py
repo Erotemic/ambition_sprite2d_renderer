@@ -151,10 +151,12 @@ def shop_wall(b):
     b.glass(72, 60, 184, 130, True, (3, 1), TEAL_D); b.rect(0, 0, w, 12, ORANGE_D); b.rect(0, 12, w, 15, INKY)
 
 
-def ware_wall(b):
+def ware_wall(b, dado=True):
     """One bay of the warehouse: brick, an iron post, a strip of light."""
     w, h = 256, 528
-    b.bricks(0, 0, w, h, scale(BRICK, .80)); b.rect(0, h - 120, w, h, scale(TEAL_D, .95)); b.rect(0, h - 124, w, h - 120, ORANGE)
+    b.bricks(0, 0, w, h, scale(BRICK, .80))
+    if dado:
+        b.rect(0, h - 120, w, h, scale(TEAL_D, .95)); b.rect(0, h - 124, w, h - 120, ORANGE)
     b.block(0, 0, 18, h, STEEL_DARK, 4); b.ovals([(9, y, 2.4, 2.4) for y in range(16, h, 40)], STEEL_LIGHT)
     b.glass(64, 40, 212, 92, False, (4, 0), INKY)
 
@@ -256,7 +258,7 @@ PIECES = {
     "business_supply_front": place((808, 464, 1972, 1088), front),
     "business_supply_sign_box": thing(340, 228, sign_box), "business_supply_sign_goods": thing(340, 200, sign_goods, px=3, frames=24, frame_ms=90),
     "business_supply_forklift": thing(150, 80, forklift), "business_street_lamp": thing(44, 136, street_lamp),
-    "business_supply_shop_wall": thing(256, 420, shop_wall, px=2, ink=0), "business_supply_ware_wall": thing(256, 528, ware_wall, px=2, ink=0),
+    "business_supply_shop_wall": thing(256, 420, shop_wall, px=2, ink=0), "business_supply_ware_wall": thing(256, 528, ware_wall, px=2, ink=0), "business_supply_ware_high": thing(256, 528, lambda b: ware_wall(b, False), px=2, ink=0),
     "business_supply_shelves": thing(240, 176, shelves), "business_supply_counter": thing(210, 78, counter), "business_supply_janet_desk": thing(170, 74, janet_desk),
     "business_supply_rack": thing(288, 384, rack, px=3), "business_supply_closet_wall": thing(608, 368, closet_wall, px=2, ink=0),
     "business_supply_bunting": thing(300, 52, bunting), "business_supply_rota": thing(120, 84, pegboard),

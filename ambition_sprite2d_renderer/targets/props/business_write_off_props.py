@@ -217,6 +217,23 @@ def pawn_shelves(b):
     b.rects([(x, y, x + 9, y + 12) for x, y in ((40, 62), (134, 60), (216, 62), (60, 130), (138, 134), (220, 140), (44, 208), (208, 206), (262, 214))], INKY); b.rects([(x + 1.2, y + 1.2, x + 7.8, y + 10.8) for x, y in ((40, 62), (134, 60), (216, 62), (60, 130), (138, 134), (220, 140), (44, 208), (208, 206), (262, 214))], (250, 222, 130))
 
 
+def pawn_wall_goods(b):
+    """What hangs behind the counter: a bicycle, two guitars, a picture of
+    someone's hero, and a fish that won something."""
+    def guitar(x, y, col):
+        body = [(x - 6, y + 72), (x - 19, y + 60), (x - 16, y + 45), (x - 10, y + 39), (x - 14, y + 29), (x - 7, y + 21), (x + 7, y + 21), (x + 14, y + 29), (x + 10, y + 39), (x + 16, y + 45), (x + 19, y + 60), (x + 6, y + 72)]
+        b.poly(body, INKY); b.poly([(x + (a - x) * .84, y + 47 + (c - y - 47) * .88) for a, c in body], col); b.rect(x - 4, y - 24, x + 4, y + 26, INKY); b.rect(x - 2, y - 22, x + 2, y + 26, WOOD_LIGHT); b.block(x - 6, y - 34, x + 6, y - 22, WOOD_DARK, 1.4); b.oval(x, y + 42, 6.4, 6.4, INKY); b.rect(x - 8, y + 58, x + 8, y + 62, INKY)
+    b.rect(20, 6, 300, 12, INKY); b.rect(20, 7.4, 300, 10.6, GOLD)
+    guitar(210, 48, RUST_L); guitar(262, 60, (70, 130, 142)); b.lines([[(210, 11), (210, 16)], [(262, 11), (262, 28)]], 2.4, INKY)
+    # The bicycle.
+    for x in (52, 146):
+        b.oval(x, 78, 34, 34, INKY); b.oval(x, 78, 29, 29, (52, 98, 92)); b.lines([[(x - 28 * math.cos(a), 78 - 28 * math.sin(a)), (x + 28 * math.cos(a), 78 + 28 * math.sin(a))] for a in (0.2, .99, 1.78, 2.56)], 1.2, STEEL_LIGHT); b.oval(x, 78, 5, 5, INKY)
+    frame = [[(52, 78), (76, 38), (128, 38), (96, 80), (52, 78)], [(76, 38), (96, 80)], [(146, 78), (126, 28)]]
+    b.lines(frame, 8, INKY); b.lines(frame, 4.6, RED); b.line([(66, 28), (88, 28)], 8, INKY); b.line([(76, 30), (76, 38)], 4, INKY); b.line([(126, 28), (112, 22)], 6, INKY); b.oval(96, 80, 8, 8, INKY); b.oval(96, 80, 4.6, 4.6, STEEL_LIGHT); b.lines([[(74, 12), (80, 40)], [(126, 12), (124, 40)]], 2, INKY)
+    # The fish, on its board.
+    b.block(24, 142, 156, 192, WOOD, 3); b.poly([(38, 168), (58, 152), (104, 152), (124, 164), (142, 150), (140, 186), (124, 172), (104, 184), (58, 184)], INKY); b.poly([(42, 168), (60, 155), (103, 155), (125, 167), (139, 156), (137, 180), (125, 170), (103, 181), (60, 181)], (110, 164, 176)); b.poly([(48, 172), (60, 181), (103, 181), (122, 171)], (222, 232, 220)); b.oval(60, 165, 4.4, 4.4, CREAM); b.oval(59, 165, 2.2, 2.2, INKY)
+
+
 NAVYISH = (40, 52, 88)
 
 
@@ -245,7 +262,7 @@ PIECES = {
     "business_slum_shack": Piece((-4, 16, 224, 176), pen(shack), px=4, ink=INK), "business_slum_rubbish": thing(192, 60, rubbish),
     "business_trail_wall": thing(320, 416, tunnel_wall, px=2, ink=0), "business_trail_tubes": thing(640, 56, tubes, px=2, ink=0, frames=24, frame_ms=70),
     "business_trail_shreds": thing(200, 352, shreds, px=1.5, ink=0, frames=20, frame_ms=80), "business_trail_heap": thing(300, 104, shred_heap, px=3), "business_trail_cart": thing(186, 72, handcart),
-    "business_pawn_wall": thing(288, 496, pawn_wall, px=2, ink=0), "business_pawn_shelves": thing(300, 236, pawn_shelves), "business_pawn_counter": thing(300, 80, pawn_counter), "business_pawn_clocks": thing(154, 108, pawn_clock, px=3, ink=0, frames=24, frame_ms=250),
+    "business_pawn_wall": thing(288, 496, pawn_wall, px=2, ink=0), "business_pawn_shelves": thing(300, 236, pawn_shelves), "business_pawn_wall_goods": thing(304, 200, pawn_wall_goods), "business_pawn_counter": thing(300, 80, pawn_counter), "business_pawn_clocks": thing(154, 108, pawn_clock, px=3, ink=0, frames=24, frame_ms=250),
 }
 TARGETS = targets(PIECES, PAL)
 
