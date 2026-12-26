@@ -1,10 +1,12 @@
 """The Element of Surprise: a living piece of folded comic-book art.
 
-It hides as a thing that nobody looks at twice: a carton, a present or a cake
-(one target each). Its lid goes up now and then, and two eyes look out. When it
-sees somebody it jumps out, small and in full color. Its strike is the surprise:
-the folds go tight and pale, and then it is almost twice as large. On defeat it
-folds itself back into its box and puts up a flag.
+It floats about, small and pale, and is easy to miss. When it sees somebody the
+color comes into it. Its strike is the surprise: the folds go tight, and then it
+is almost twice as large. On defeat it folds itself into a note that flutters to
+the floor.
+
+`surprise_elemental_box` is the same one in a carton, for a second meeting: its
+lid goes up now and then, and two eyes look out.
 
 An asymmetric origami trickster. Its accordion folds and ribbon limbs change
 shape; they are not rigid bones. The burst is art, not a new hitbox.
@@ -31,11 +33,12 @@ from ...core.measure import body_metrics_for_box
 TARGET_NAME = 'surprise_elemental'
 FRAME_SIZE = (390, 320)
 CX, CY = 165., 160.
-#: The box of the body, about the creature that floats. A thing it hides as
-#: stands on the bottom of it.
+#: The box of the body, about the creature that floats. Its carton stands
+#: on the bottom of it.
 BODY_BOX = (CX-42, CY-42, CX+42, CY+52)
-#: The creature's size when it floats, when it is tight, and when it strikes.
-SMALL, TIGHT, BIG = .64, .50, 1.10
+#: The creature's size when nobody is there, near its foe, when it is tight, and
+#: when it strikes.
+QUIET, SMALL, TIGHT, BIG = .52, .64, .50, 1.10
 WINDUP, ACTIVE, RECOVER = .38, .19, .76
 TOTAL = WINDUP + ACTIVE + RECOVER
 A, B = WINDUP / TOTAL, (WINDUP + ACTIVE) / TOTAL
@@ -43,18 +46,18 @@ CONTACT_START = .41 / TOTAL
 # The visual reveal outlasts the damage window, without extending recovery.
 REVEAL_HOLD_S = .30
 HOLD_END = B + REVEAL_HOLD_S / TOTAL
-# `idle` is the hiding place. `fight_idle` is the row for a body near its foe.
-ROWS = [('idle', 44, 70), ('fight_idle', 20, 65), ('walk', 20, 50), ('run', 20, 40),
+# `fight_idle` is the row for a body near its foe, and `fly` for one that moves.
+ROWS = [('idle', 44, 70), ('fight_idle', 20, 65), ('fly', 20, 50), ('walk', 20, 50), ('run', 20, 40),
         ('notice', 13, 40), ('windup', 13, 34), ('attack_side', 41, 33),
         ('hit', 9, 55), ('death', 34, 55), ('death_idle', 1, 200)]
-LOOPS = {'idle', 'fight_idle', 'walk', 'run'}
+LOOPS = {'idle', 'fight_idle', 'fly', 'walk', 'run'}
 TRAITS = ['enemy', 'art', 'elemental', 'paper', 'surprise', 'floating']
 ACTOR_METADATA = K.enemy_metadata(TARGET_NAME, 'Surprise Elemental', 'Floating',
     'Floating', 'Light', 'Fly', TRAITS,
-    'A folded paper trickster in loud printed colors. It hides as an ordinary box, a present or a cake, jumps out small, and swells into a theatrical pop-up creature when it strikes.')
+    'A folded paper trickster in loud printed colors. It floats about small and pale, and swells into a theatrical pop-up creature when it strikes.')
 ACTOR_METADATA['tags'] = TRAITS
 ACTOR_METADATA['actions'] = {'default_preset': 'surprise_elemental_pop'}
-ACTOR_METADATA['gameplay_description'] = 'Hides as a thing on the shelf. It jumps out, draws its folds tight and pale, then unfolds to almost twice its size with a diving swipe. Confetti is visual only.'
+ACTOR_METADATA['gameplay_description'] = 'Floats about, easy to miss. It draws its folds tight and pale, then unfolds to almost twice its size with a diving swipe. Confetti is visual only.'
 ACTOR_METADATA['animation_bindings'].update({
     'locomotion.run': {'animation': 'run', 'events': []},
     'action.melee.primary': {'animation': 'attack_side', 'events': [
@@ -89,28 +92,36 @@ class Pose:
     shake: float = 0.
     hop: float = 0.
     flag: float = 0.
+    #: The note it ends as, and how far the note is on its way to the floor.
+    note: float = 0.
+    fall: float = 0.
     ink: float = .92
     turn: float = 0.
     #: How far the creature is down in its box: 1 is all of it.
     down: float = 0.
 
 
-def pose(anim, i, n):
+def pose(anim, i, n, boxed=False):
     t = phase(i, n, anim in LOOPS)
     p = math.tau * (t % 1.)
     k = lambda *keys: track(t, list(keys))
-    if anim == 'idle':
+    if anim == 'idle' and boxed:
         # Nothing at all, and then two eyes under the lid.
         up = k((0,0),(.50,0),(.57,1),(.80,1),(.85,0),(1,0))
         return Pose(p, size=0., box=1., lid=.30*up, peek=up, shake=.35*math.sin(math.pi*min(1.,max(0.,(t-.44)/.06))))
+    if anim == 'idle': return Pose(p, open=.03, size=QUIET, ink=.26)
     if anim == 'fight_idle': return Pose(p, open=.22+.05*math.sin(p))
-    if anim in ('walk', 'run'): return Pose(p, open=.14, move=.65 if anim == 'walk' else 1.)
-    if anim == 'notice':
+    if anim in ('fly', 'walk', 'run'): return Pose(p, open=.12, move=1. if anim == 'run' else .65, size=.58, ink=.70)
+    if anim == 'notice' and boxed:
         # The box jumps, the lid flies off, and it is out.
         return Pose(p, size=k((0,0),(.28,.12),(.55,.92),(.75,.60),(1,SMALL)), open=k((0,0),(.3,0),(.55,.9),(.8,.15),(1,.22)),
                     alarm=k((0,1),(.7,1),(1,.3)), down=k((0,1),(.28,.9),(.6,0),(1,0)),
                     box=k((0,1),(.62,1),(.86,0),(1,0)), lid=k((0,0),(.2,.1),(.36,1),(1,1)), shake=max(0.,1-t/.3), hop=16*math.sin(math.pi*min(1.,t/.34)),
                     scatter=k((0,0),(.3,0),(1,1)))
+    if anim == 'notice':
+        # It sees you: every fold stands up, and the color comes in.
+        return Pose(p, size=k((0,QUIET),(.35,.80),(.7,.60),(1,SMALL)), open=k((0,.03),(.35,.62),(.75,.12),(1,.22)),
+                    alarm=k((0,0),(.25,1),(.7,1),(1,.2)), ink=k((0,.26),(.4,1),(1,.92)))
     if anim == 'windup':
         c = k((0,0),(.8,1),(1,1))
         return Pose(coil=c, alarm=.12*t, open=.22*(1-c), size=SMALL+(TIGHT-SMALL)*c, ink=.92-.70*c)
@@ -130,6 +141,11 @@ def pose(anim, i, n):
         return Pose(p, open=.22+.35*h, hurt=h, size=SMALL-.08*h)
     if anim in ('death', 'death_idle'):
         if anim == 'death_idle': t = 1.
+        if not boxed:
+            # One more surprise, for itself. It goes round and round, and is a
+            # note that comes down from side to side.
+            return Pose(size=k((0,SMALL),(.09,.98),(.18,.84),(.42,.12),(.45,0),(1,0)), open=k((0,.2),(.09,1),(.2,.9),(.42,0),(1,0)),
+                        alarm=1., turn=640*k((0,0),(.16,0),(.42,1),(1,1))**2, scatter=k((0,0),(.05,.05),(.6,1),(1,1)), note=smoothstep((t-.38)/.06), fall=max(0.,min(1.,(t-.44)/.42)))
         # One more surprise, for itself. It goes round and down into its box,
         # the lid shuts, and a flag comes out.
         gone = k((0,0),(.16,0),(.46,1),(1,1))
@@ -303,8 +319,8 @@ def _face(f,P,q):
             _fill(f,H,_path((x-rx*.51,y+ry*.70),[((x-rx*.30,y+ry*.27),(x+rx*.35,y+ry*.22),(x+rx*.53,y+ry*.69)),((x+rx*.15,y+ry*.91),(x-rx*.24,y+ry*.91),(x-rx*.51,y+ry*.70))]),CORAL,None)
 
 
-# The hiding places. Each is drawn about the middle of its foot. The dark in
-# it is on `back`, behind the creature.
+# The carton. It is drawn about the middle of its foot. The dark in it is on
+# `back`, behind the creature.
 
 CARD, CARD_D, CARD_L = (204,158,98,255), (160,112,66,255), (232,196,140,255)
 GAP = (30,22,38,255)
@@ -357,70 +373,36 @@ def _carton(f, back, X, q):
     _flag(f,X,-h,q.flag)
 
 
-def _bow(f, X, y, tilt=0.):
-    for side in (-1,1):
-        f.poly([X(0,y),X(side*9,y-15),X(side*24,y-16+tilt*side),X(side*21,y-3),X(side*8,y+1)],ROSE,INK,2.2)
-        f.poly([X(side*4,y-2),X(side*12,y-10),X(side*18,y-10),X(side*15,y-4)],BERRY,None)
-    f.oval(X(0,y-3),5.6,5.2,ROSE,INK,2.)
+def _note(f, q):
+    """The folded note. It rocks as it falls, and lies flat."""
+    u=q.fall
+    swing=math.sin(u*math.tau*1.5)*(1-u)
+    at=(CX+30*swing, CY+(BODY_BOX[3]-5-CY)*u)
+    flat=1-.72*smoothstep((u-.86)/.14)
+    def X(x,y):
+        a,b=rot((x*q.note,y*q.note*flat),-26*swing); return at[0]+a,at[1]+b
+    f.poly([X(-15,-11),X(15,-11),X(15,11),X(-15,11)],IVORY,INK,2.2)
+    f.poly([X(-15,-11),X(0,2),X(15,-11)],SUN,INK,1.8)
+    f.poly([X(7,11),X(15,3),X(15,11)],ROSE,INK,1.4)
 
 
-def _present(f, back, X, q):
-    """A present in spotted paper. Its lid goes up in one piece."""
-    w,h,l=37,50,q.lid
-    _quad(f,X,-w,-h,w,0,TEAL)
-    _quad(f,X,w-12,-h+1.4,w-1.4,-1.4,NAVY,None)
-    for x,y in ((-27,-36),(-18,-14),(14,-32),(-26,-20),(15,-10)): f.oval(X(x,y),3.2,3.2,SUN,None)
-    _quad(f,X,-6,-h,6,0,ROSE,None); f.line([X(-6,-h),X(-6,0)],BERRY,1.6); f.line([X(6,-h),X(6,0)],BERRY,1.6)
-    rise=l*46
-    if l > .02:
-        _quad(back,X,-w+2,-h-min(rise,17),w-2,-h+1,GAP); _peep(back,X,0,-h-min(rise,17)*.5,q)
-    def L(x,y):
-        u,v=rot((x,y),-26*max(0.,l-.35)); return X(u-58*max(0.,l-.35),v-h-rise)
-    _quad(f,L,-w-4,-14,w+4,0,CYAN); _quad(f,L,-6,-13,6,-1,ROSE,None); _bow(f,L,-14)
-    _flag(f,X,-h,q.flag)
-
-
-def _cake(f, back, X, q):
-    """A birthday cake with one candle. The top layer goes up."""
-    w,l=36,q.lid
-    f.poly([X(-w-8,-5),X(w+8,-5),X(w+2,0),X(-w-2,0)],WHITE,INK,2.2)
-    _quad(f,X,-w,-32,w,-5,(236,178,120,255))
-    _quad(f,X,-w,-20,w,-15,CORAL,None)
-    rise=l*40
-    if l > .02:
-        _quad(back,X,-w+3,-32-min(rise,17),w-3,-31,GAP); _peep(back,X,0,-32-min(rise,17)*.5,q)
-    def L(x,y):
-        u,v=rot((x,y),24*max(0.,l-.35)); return X(u+58*max(0.,l-.35),v-32-rise)
-    _quad(f,L,-w,-22,w,0,(236,178,120,255))
-    icing=[(-w-2,-28),(w+2,-28),(w+2,-13),(w-7,-8),(w-14,-15),(w-23,-7),(w-33,-14),(-1,-6),(-11,-14),(-20,-8),(-28,-14),(-w-2,-10)]
-    f.poly([L(*p) for p in icing],IVORY,INK,2.2)
-    for j,x in enumerate((-26,-14,14,26)): f.oval(L(x,-29),4.,4.,(ROSE,SUN)[j%2],INK,1.6)
-    _quad(f,L,-3,-50,3,-28,CYAN); f.line([L(-3,-36),L(3,-41)],WHITE,2.)
-    # The flame moves all the time, also when nobody looks.
-    s=q.cycle*6
-    dx,dy=1.8*math.sin(s),1.6*math.sin(s*1.0+1.1)
-    f.poly([L(-4.5,-54),L(dx,-67-dy),L(4.5,-54),L(0,-50)],SUN,INK,1.8); f.poly([L(-2,-54),L(dx*.6,-60-dy),L(2,-54),L(0,-51.5)],WHITE,None)
-    _flag(f,X,-32,q.flag)
-
-
-FORMS = {'carton': _carton, 'present': _present, 'cake': _cake}
-
-
-def _hide(f, back, q, form):
+def _hide(f, back, q):
     foot=BODY_BOX[3]-q.hop
     tilt=7*q.shake*math.sin(q.cycle*9+.6)
     grow=min(1.,q.box)
     def X(x,y):
         u,v=rot((x*grow,y*grow),tilt); return CX+u,foot+v
-    FORMS[form](f,back,X,q)
+    _carton(f,back,X,q)
 
 
-def render_frame(anim, i, n, form='carton'):
-    """The dark of the hiding place, the creature, and the front of the place."""
-    q=pose(anim,i,n)
+def render_frame(anim, i, n, boxed=False):
+    """The dark in the carton, the creature, and the front of the carton."""
+    q=pose(anim,i,n,boxed)
     f,back=Canvas(FRAME_SIZE),Canvas(FRAME_SIZE)
     if q.box > .02:
-        _hide(f,back,q,form)
+        _hide(f,back,q)
+    if q.note > .02:
+        _note(f,q)
     im=back.finish()
     if q.size > .03:
         im.alpha_composite(_creature(anim,q))
@@ -535,12 +517,12 @@ def _body_metrics(w,h):
     return body_metrics_for_box(BODY_BOX,w,h)
 
 
-def _target(name, form, title):
+def _target(name, boxed, title):
     meta=copy.deepcopy(ACTOR_METADATA)
     meta['actor'].update(character_id=name, display_name=title)
 
     def render(out_dir: str | Path, **opts):
-        outputs=build_sheet(target=name,rows=ROWS,render_fn=lambda anim,i,n: render_frame(anim,i,n,form),
+        outputs=build_sheet(target=name,rows=ROWS,render_fn=lambda anim,i,n: render_frame(anim,i,n,boxed),
             out_dir=Path(out_dir),frame_size=FRAME_SIZE,auto_crop=False,
             actor_metadata=meta,body_metrics_fn=_body_metrics,
             animation_key_map={row:row for row,_,_ in ROWS})
@@ -548,9 +530,7 @@ def _target(name, form, title):
     return {'render': render, 'actor_metadata': meta}
 
 
-#: One target for each thing that it hides as.
 TARGETS = {
-    TARGET_NAME: _target(TARGET_NAME, 'carton', 'Surprise Elemental'),
-    'surprise_elemental_present': _target('surprise_elemental_present', 'present', 'Surprise Elemental'),
-    'surprise_elemental_cake': _target('surprise_elemental_cake', 'cake', 'Surprise Elemental'),
+    TARGET_NAME: _target(TARGET_NAME, False, 'Surprise Elemental'),
+    'surprise_elemental_box': _target('surprise_elemental_box', True, 'A Box'),
 }
