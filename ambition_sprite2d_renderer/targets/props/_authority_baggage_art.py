@@ -1,8 +1,9 @@
 """The things of the Gate Authority's baggage hall, drawn with the cartoon pen.
 
-A bold contour, flat colours and a hard shade (`_toon_pen`). Each lost thing
-has one small joke, and a tag with a question mark: nobody knows whose it is.
-The joke is in the thing itself: a dent, a patch, a sticker. These are still
+A bold contour, flat colours and a hard shade (`_toon_pen`). A lost thing that
+the hall shows once can have one small joke and a tag with a question mark.
+The luggage and the crates are used many times, so they have no joke: a detail
+that a player remembers looks wrong the second time. All of these are still
 pictures, so they show nothing that lives or moves: no creature, no eye, no
 flame, no falling water, no signal on a screen.
 
@@ -184,18 +185,18 @@ def scabbard(p):
 
 
 def cloud(p):
-    """A small cloud. It is luggage: it has a strap, a sticker and a tag."""
-    spots = [(13.4, 22.6, 8.6), (26, 14.9, 11), (43, 13.9, 10), (56, 20.6, 9.6), (22, 23.6, 7.4), (35, 22.8, 8.4), (47, 23.6, 7.6), (61, 26, 5.4)]
-    p.puffs(spots, (222, 230, 250), 1.8, 1.2, .8)
-    # The strap goes over it and pulls it in.
-    strap = "M 46.4,3.6 C 49.6,11 49.8,22 47.6,31.8 L 41.6,31.8 C 43.6,22 43.4,12 40.6,3.6 Z"
-    p.shape(strap, WINE, 1.5, (1.6, 0), 1)
-    p.shape(box(41, 17, 51, 24.4, 1.4), BRASS, 1.5, 1.2, .8)
-    p.shape(box(43.6, 19, 48.4, 22.4, .6), WINE, 1.1, 0, 0)
-    with placed(p, 21.6, 17.4, -10):
-        p.shape(oval(0, 0, 6), (244, 196, 92), 1.3, 0, 0)
-        mark(p, 0, .8, 3.3, WINE, 1.5)
-    tag(p, 51, 18.6, 57.6, 20, -6, .95)
+    """A bedroll: a quilt rolled up, two straps and a tag. (The target keeps its old name.)"""
+    quilt, stripe = (112, 160, 134), (232, 216, 170)
+    p.shape(box(11, 6.4, 67, 32.6, 9), quilt, 1.8, (2, 3), 1.4)
+    for x in (20.5, 34, 58.6):
+        p.fill(box(x, 7.6, x + 3.4, 31.4, .6), stripe)
+    # The rolled end.
+    p.shape(oval(13.6, 19.5, 9.4, 13), stripe, 1.8, (1.6, 1.4), 1)
+    p.line("M 13.8,19.8 C 15.6,17.4 11,15.8 9.8,19.8 C 8.8,24.6 15.6,26.4 17.8,21.4 C 19.8,15.6 15,10.6 10.6,11.6", 1.3)
+    for x in (27, 48):
+        p.shape(box(x, 5.2, x + 5, 33.4, 1), WINE, 1.4, (1.2, 0), .8)
+        p.shape(box(x - 1.4, 15, x + 6.4, 21.4, 1.2), BRASS, 1.3, 1, .7)
+    tag(p, 53.4, 16.6, 60, 19, -6, .95)
 
 
 def bell(p):
@@ -248,18 +249,16 @@ def luggage(style, w, h):
         p.shape(box(x - 3, at, x + 3, at + 5.4, 1), BRASS, 1.2, 1, .7)
 
     def valise(p):
-        """Packed in a hurry: a sock is in the lid."""
+        """A soft bag with two straps."""
         _handle(p, cx, 8, y + 1, 5.5, BRASS)
         p.shape(f"M {a + 1},{g} C {a - 1.2},{y + 14} {a + .6},{y + 1} {a + 7},{y} H {b - 7} C {b - .6},{y + 1} {b + 1.3},{y + 14} {b - 1},{g} Z", WINE, 1.8, (5, 3.4), 1.8)
         p.line(f"M {a + 1},{y + 11.6} H {b - 1}", 1.6)
         for x in (a + 10.4, b - 10.4):
             p.shape(box(x - 2.4, y + .4, x + 2.4, g - .4, .4), WOOD_LIGHT, 1.2, (1.4, 0), 0)
             buckle(p, x, y + 9)
-        sock = f"M {cx - 5},{y + 11.6} H {cx + 1.4} V {y + 18} L {cx + 6},{y + 20.6} Q {cx + 7.6},{y + 25} {cx + 3},{y + 25} Q {cx - 5},{y + 24.6} {cx - 5},{y + 18} Z"
-        p.shape(sock, (240, 236, 222), 1.3, 1.2, 0, lambda: p.fill(box(cx - 6, y + 13.4, cx + 2, y + 15.8) + " " + box(cx - 6, y + 17.6, cx + 2, y + 19.6), NAVY_LIGHT))
 
     def roller(p):
-        """It has been to more places than the clerk."""
+        """A hard case on wheels."""
         _handle(p, cx, 6.4, y + 1, 5.5, STEEL)
         for x in (a + 7, b - 7):
             p.fill(oval(x, g - 3, 3.7), INK)
@@ -268,12 +267,6 @@ def luggage(style, w, h):
         p.shape(box(a, y, b, f, 6), NAVY, 1.8, (5, 3.4), 1.8)
         for x in (a + 9, a + 17.6, b - 17.6, b - 9):
             p.line(f"M {x:.2f},{y + 4} V {f - 4}", 1.5, NAVY_DARK)
-        with placed(p, a + 12, y + 11.4, -12):
-            p.shape(oval(0, 0, 6), (244, 196, 92), 1.2, 0, 0)
-            mark(p, 0, .8, 3.3, WINE, 1.5)
-        with placed(p, b - 12.4, y + 23.6, 9):
-            p.shape(box(-7, -4, 7, 4, .8), (112, 190, 160), 1.2, 0, 0)
-            p.fill(poly([(-5, 2.6), (-1, -2.2), (1, .4), (2.6, -1), (5, 2.6)]), WARM)
 
     def trunk(p):
         _handle(p, cx, 8, y + 1, 5.5, WINE)
@@ -289,16 +282,13 @@ def luggage(style, w, h):
         p.fill(oval(cx, y + 10.4, 1.1) + " " + poly([(cx - .7, y + 10.6), (cx + .7, y + 10.6), (cx + 1, y + 13.4), (cx - 1, y + 13.4)]), INK, turn=' fill-rule="nonzero"')
 
     def canvas_case(p):
-        """Mended more than once, and too full."""
+        """A full canvas bag with a pocket."""
         green = (104, 156, 118)
         _handle(p, cx, 7, y + 1, 5.5, WOOD_LIGHT)
         p.shape(f"M {a + 2.6},{g} C {a - 1.3},{y + 22} {a - 1.3},{y + 6} {a + 7},{y + 1} Q {cx},{y - 1} {b - 7},{y + 1} C {b + 1.2},{y + 6} {b + 1.2},{y + 22} {b - 2.6},{g} Z", green, 1.8, (5, 3.4), 1.8)
         p.line(f"M {a + 1.6},{y + 9.4} Q {cx},{y + 12.4} {b - 1.6},{y + 9.4}", 1.6)
         p.shape(box(a + 7, y + 15, b - 7, g - 3.4, 2.4), blend(green, WARM, .22), 1.4, (2, 1.6), 0)
         p.line(f"M {a + 9.6},{y + 18} H {b - 9.6}", 1, INK)
-        with placed(p, a + 14.6, y + 25, -10):
-            p.shape(box(-5, -4, 5, 4, .6), WINE_LIGHT, 1.1, 0, 0)
-            p.line("M -5,-2 h -1.6 M -5,2 h -1.6 M 5,-2 h 1.6 M 5,2 h 1.6 M -2,-4 v -1.6 M 2,-4 v -1.6 M -2,4 v 1.6 M 2,4 v 1.6", 1)
 
     def tech_case(p):
         """Nobody remembers the number of its lock."""
@@ -434,7 +424,7 @@ def cart(p):
 
 
 def claw(p):
-    """The claw of the belt. It caught a sock in the year the hall opened."""
+    """The claw of the belt. It is open and empty."""
     p.shape(box(5, 5, 403, 17.4, 2), STEEL_DARK, 2, (0, 4), 2)
     for x in range(23, 400, 40):
         bolt(p, x, 10.6, 1.8)
@@ -467,9 +457,6 @@ def claw(p):
     for (x, y), r in zip(joints, (10.6, 9.8, 8.6)):
         p.shape(oval(x, y, r), NAVY, 2, 2.4, 1.6)
         p.shape(oval(x, y, r * .42), BRASS, 1.4, 1, .7)
-    # The sock is behind the near finger.
-    sock = "M 215.6,160 H 229 V 172 L 236,176.4 Q 239.4,185.8 230,185.8 Q 215.6,185.6 215.6,174 Z"
-    p.shape(sock, WINE_LIGHT, 1.8, (2.6, 2), 1.2, lambda: p.fill(box(210, 166, 234, 169.6), WARM))
     p.shape(box(211, 141, 233, 151, 2.4), NAVY, 2, (3, 2), 1.4)
     p.fill(box(216, 144, 228, 147.6, 1.4), CYAN)
     for s in (-1, 1):
