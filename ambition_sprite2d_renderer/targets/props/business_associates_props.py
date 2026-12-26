@@ -66,8 +66,6 @@ GLYPHS = {
     "C": [[(4, 1.1), (3, 0), (1, 0), (0, 1.1), (0, 4.9), (1, 6), (3, 6), (4, 4.9)]],
     "D": [[(0, 0), (0, 6), (2.6, 6), (4, 4.6), (4, 1.4), (2.6, 0), (0, 0)]],
     "E": [[(4, 0), (0, 0), (0, 6), (4, 6)], [(0, 3), (3, 3)]],
-    "F": [[(4, 0), (0, 0), (0, 6)], [(0, 3), (3, 3)]],
-    "G": [[(4, 1.1), (3, 0), (1, 0), (0, 1.1), (0, 4.9), (1, 6), (3, 6), (4, 4.9), (4, 3.3), (2.4, 3.3)]],
     "I": [[(2, 0), (2, 6)]],
     "L": [[(0, 0), (0, 6), (4, 6)]],
     "N": [[(0, 6), (0, 0), (4, 6), (4, 0)]],
@@ -76,13 +74,11 @@ GLYPHS = {
     "R": [[(0, 6), (0, 0), (2.8, 0), (4, 0.9), (4, 2.3), (2.8, 3.2), (0, 3.2)], [(2, 3.2), (4, 6)]],
     "S": [[(4, 1), (3, 0), (1, 0), (0, 1), (0, 2.1), (1, 3), (3, 3), (4, 3.9), (4, 5), (3, 6), (1, 6), (0, 5)]],
     "T": [[(0, 0), (4, 0)], [(2, 0), (2, 6)]],
-    "U": [[(0, 0), (0, 4.9), (1, 6), (3, 6), (4, 4.9), (4, 0)]],
     "V": [[(0, 0), (2, 6), (4, 0)]],
     "Y": [[(0, 0), (2, 3), (4, 0)], [(2, 3), (2, 6)]],
     "&": [[(4, 6), (0.7, 1.9), (0.7, 0.8), (1.5, 0), (2.5, 0), (3.1, 0.8), (3.1, 1.6), (0, 4.1), (0, 5.2), (1, 6), (2.4, 6), (4, 3.9)]],
 }
-GLYPHS["."] = [[(1.5, 3), (1.6, 3)]]
-NARROW = {"I": 0.3, " ": 0.62, ".": 0.75}
+NARROW = {"I": 0.3, " ": 0.62}
 
 
 def lettering(c, text, cx, top, h, ink, weight=1.0, gap=1.55, under=None):
@@ -207,8 +203,8 @@ def associates_hut(c, _k):
 
 
 def associates_billboard(c, _k):
-    """The billboard: SYBIL & ASSOCIATES, and what they do. The words stand on
-    a row of dots, each as far from the next as the last."""
+    """The billboard: SYBIL & ASSOCIATES, DISCRETE OPERATIONS. The words stand
+    on a row of dots, each as far from the next as the last."""
     x0, y0, x1, y1 = BOARD
     # Its frame on the roof, with the walk along the foot of the board.
     legs = (1000, 1140, 1304, 1468, 1608)
@@ -225,8 +221,7 @@ def associates_billboard(c, _k):
     lettering(c, "SYBIL &", 1384, y0 + 29, 54, CREAM, 1.12, under=PLUM_DEEP)
     lettering(c, "ASSOCIATES", 1384, y0 + 100, 54, CREAM, 1.12, gap=1.45, under=PLUM_DEEP)
     c.put(c.mask(lambda p: [p.ellipse(1158 + 22.6 * j, y0 + 176, 3.6) for j in range(21)]), MARI)
-    lettering(c, "CONSULTING . REPRESENTATION", 1384, y0 + 190, 17, MARI_LIGHT, 1.1, gap=1.6)
-    lettering(c, "INFLUENCE . DISCRETE OPERATIONS", 1384, y0 + 216, 17, MARI_LIGHT, 1.1, gap=1.6)
+    lettering(c, "DISCRETE OPERATIONS", 1384, y0 + 194, 27, MARI_LIGHT, 1.15, gap=1.6)
     # The lamps along the walk look up at it.
     c.put(c.mask(box(944, CATWALK, 1664, CATWALK + 3)), STEEL_LIGHT)
     c.put(c.mask(box(944, CATWALK + 3, 1664, CATWALK + 9)), STEEL_DARK)
