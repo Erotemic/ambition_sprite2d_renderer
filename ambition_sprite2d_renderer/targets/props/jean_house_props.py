@@ -258,7 +258,8 @@ def pictures(p):
 
 
 def range_(p):
-    """The stove, her soup pot, and the hood. There is no steam in the art."""
+    """The stove, her pot, and the hood. What is in the pot is not said. There is
+    no steam in the art."""
     a, b, top = 1046+STOVE, 1300+STOVE, 372
     p.shape(poly([(a+50, 64), (b-50, 64), (b-10, 178), (a+10, 178)]), COPPER, ink=4.4, shade=(12, 0), lit=0)
     p.shape(box(a, 172, b, 192, 5), COPPER, ink=4, shade=(0, 6), lit=0)
@@ -285,7 +286,8 @@ def table(p):
     for x in (a+60, (a+b)/2, b-60):
         spray(p, x, top+38, 17, MAUVE)
     p.shape(box(a-8, top, b+8, top+16, 6), LINEN, ink=4.2, shade=(0, 5), lit=0, dark=LINEN_DARK)
-    # The card with a boat on it, a jar of brushes, and a plate of seed biscuits.
+    # The card with a boat on it, a jar of brushes, and a peanut butter sandwich
+    # that is cut for a small guest.
     p.shape(poly([(a+52, top), (a+60, top-52), (a+134, top-52), (a+126, top)]), (255, 250, 238), ink=3.4, shade=0, lit=0)
     p.fill(poly([(a+74, top-17), (a+112, top-17), (a+105, top-8), (a+80, top-8)]), PLUM)
     p.fill(poly([(a+93, top-44), (a+93, top-20), (a+110, top-20)]), GOLD)
@@ -294,8 +296,11 @@ def table(p):
         p.line(f"M {a+194},{top-20} L {x},{y}", 3.4, WOOD_LIGHT)
     p.shape(poly([(a+180, top-34), (a+208, top-34), (a+205, top), (a+183, top)]), (62, 92, 156), ink=3.4, shade=(4, 0), lit=0)
     p.shape(oval(a+262, top-5, 30, 6), LINEN, ink=3, shade=0, lit=0)
-    for x, y in ((a+248, top-12), (a+264, top-13), (a+278, top-12), (a+256, top-21), (a+271, top-21)):
-        p.shape(oval(x, y, 9, 5), WOOD_LIGHT, ink=2.4, shade=0, lit=0)
+    for x, turn in ((a+240, 1), (a+284, -1)):
+        half = lambda y, h: poly([(x, y), (x+turn*36, y), (x+turn*30, y-h), (x+turn*3, y-h)])
+        p.shape(half(top-7, 9), (238, 206, 150), ink=2.6, shade=0, lit=0)
+        p.fill(poly([(x-turn*1, top-20), (x+turn*35, top-20), (x+turn*34, top-14), (x+turn*28, top-12), (x+turn*20, top-15), (x+turn*8, top-12), (x, top-14)]), (164, 98, 46))
+        p.shape(half(top-19, 9), (238, 206, 150), ink=2.6, shade=0, lit=0)
 
 
 #: The tops of the cabbages: the x of the middle, the width and the height.

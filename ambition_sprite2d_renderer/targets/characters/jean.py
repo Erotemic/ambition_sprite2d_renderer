@@ -5,7 +5,9 @@ even contour, flat colour, one hard shade. The maintainer's rulings
 (2026-12-26): she must look like the rest of the game, so keep large calm
 areas and few marks, no traced or unsteady lines, and no bow on her back. Her
 far legs have the colour of her near legs. An open mouth has lips all round it:
-it is never a gap with only its far side drawn. Her
+it is never a gap with only its far side drawn. She
+lost her son: her resting face is soft, not a grin, and she has a forlorn face
+for when he is spoken of and a tender one for his child. Her
 size in the game is open, and it is a number of the catalog.
 
 Each ``Piece`` is drawn once, in the coordinates of the standing figure, and
@@ -18,12 +20,14 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 import math
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable
 
 from PIL import Image
 
 from ...authoring.part_scene import PartScene
+from ...authoring.portrait import PortraitClip, write_portrait_sheet
 from ...authoring.rig import add, rotate_point, sub
 from ...authoring.surface_gait import Gait
 from ...authoring.toon_pen import Toon, oval, path, poly
@@ -37,6 +41,7 @@ BODY_BOX = (190, 84, 530, 612)
 MIDDLE = (BODY_BOX[0]+BODY_BOX[2])/2
 ROWS = [('idle', 32, 90), ('walk', 28, 62), ('turnaround', 9, 60), ('talk', 20, 80), ('talk_happy', 20, 80), ('notice', 12, 70),
         ('celebrate', 26, 70), ('concerned', 24, 90), ('disapprove', 24, 90), ('affection', 30, 90), ('hit', 8, 70),
+        ('forlorn', 36, 100), ('talk_sad', 24, 100), ('tender', 32, 90), ('talk_tender', 20, 90),
         ('front', 32, 90), ('idle_back', 32, 90), ('walk_toward', 28, 62), ('walk_away', 28, 62)]
 STROLL = Gait(stride=52., stance=.66, lift=15., swing='smoothstep_sine')
 
@@ -225,14 +230,17 @@ def neck(bend):
 
 @dataclass(frozen=True)
 class Face:
-    #: shut: closed and glad. gentle: closed and fond. open, worry, stern: awake.
-    eye: str = 'shut'
-    #: smile, grin, flat or frown. The jaw goes down for a word.
-    mouth: str = 'smile'
+    #: shut: closed and glad. gentle: closed and fond. soft: awake and at rest.
+    #: open, worry, stern: awake. sad: the lid hangs, and she looks down.
+    eye: str = 'soft'
+    #: soft, smile, grin, flat, frown or sad. The jaw goes down for a word.
+    mouth: str = 'soft'
     jaw: int = 0
 
 
-PROUD, GLAD, WARM, FOND = Face(), Face('shut', 'grin'), Face('open', 'smile'), Face('gentle', 'smile')
+SOFT, PROUD, GLAD, WARM, FOND = Face(), Face('shut', 'smile'), Face('shut', 'grin'), Face('open', 'smile'), Face('gentle', 'smile')
+#: Grief: with her eyes open, and closed. Tender is a small smile under a sad brow.
+SAD, GRIEF, TENDER = Face('sad', 'sad'), Face('gentle', 'sad'), Face('tender', 'soft')
 JAW = (482., 124.)
 CROWN = [(440, 30), (480, 34), (512, 49), (545, 49), (580, 54), (603, 75), (606, 100)]
 CHIN = [(590, 126), (552, 138), (520, 148), (486, 164), (440, 166), (410, 140)]
@@ -248,21 +256,24 @@ def head(face):
             t.fill(runs([(400, 140), (462, 112), (480, 126), (520, 127), (570, 111), (620, 96)], [(620, 200), (400, 200)]), CREAM)
             if not face.jaw:
                 t.fill(runs([(522, 152), (560, 125), (620, 96)], [(620, 200), (500, 200)]), CREAM_D)
-            t.fill(oval(500, 107, 13, 8.5), BLUSH)
+            t.fill(oval(500, 107, 13, 8.5), (196, 142, 146) if face.mouth == 'sad' else BLUSH)
             for x, y, r in ((542, 66, 2.7), (552, 76, 2.3), (531, 74, 2.3)):
                 t.fill(oval(x, y, r), SPOT)
         t.shape(ring([*CROWN, *chin]), SKIN, ink=W, shade=0, lit=(0, 8), light=SKIN_L, marks=marks)
         t.fill(ring([(568, 69), (576, 62), (587, 64), (585, 70), (576, 71)]), INK)
-        eye(t, face.eye)
+        eye(t, face.eye, face.mouth == 'sad')
         if face.jaw:
-            open_mouth(t, face.jaw)
+            if face.mouth in ('smile', 'grin'):
+                open_mouth(t, face.jaw)
+            else:
+                low_mouth(t, face.jaw, face.mouth == 'sad')
         else:
             mouth(t, face.mouth)
         scarf(t)
     return draw
 
 
-def eye(t, kind):
+def eye(t, kind, sorry=False):
     if kind in ('shut', 'gentle'):
         if kind == 'shut':
             t.fill(runs([(493, 85), (501, 68), (516, 65), (533, 83)], [(533, 83), (513, 75), (493, 85)]), LID)
@@ -272,26 +283,31 @@ def eye(t, kind):
             t.fill(runs([(493, 82), (501, 68), (516, 65), (533, 80)], [(533, 80), (524, 90), (513, 93), (501, 90), (493, 82)]), LID)
             line(t, [(493, 82), (501, 90), (513, 93.4), (525, 90), (533, 81)], 5)
             lash = ((495, 85), (486, 88)), ((501, 90), (494, 96))
-        line(t, [(498, 59), (511, 53), (526, 56)], 3.6, BROW)
+        line(t, [(498, 59), (511, 53), (526, 56)] if not sorry else [(496, 64), (510, 56), (526, 50)], 3.8, BROW)
     else:
         t.shape(ring([(494, 86), (501, 75), (514, 71), (527, 76), (532, 86), (524, 94), (510, 96), (499, 93)]), (255, 250, 238), ink=2.4, shade=0, lit=0)
-        x, y = {'open': (518, 84), 'worry': (519, 82), 'stern': (519, 87)}[kind]
+        x, y = {'open': (518, 84), 'soft': (518, 85), 'worry': (519, 82), 'stern': (519, 87), 'sad': (518, 89), 'tender': (518, 87)}[kind]
         t.fill(oval(x, y, 9), (214, 136, 36))
         t.fill(oval(x, y, 4.6), INK)
         t.fill(oval(x+3, y-3.6, 2.3), (255, 255, 255))
-        lid = {'open': [(490, 85), (500, 74), (514, 70), (528, 75), (535, 85)], 'worry': [(490, 88), (500, 77), (514, 71), (528, 73), (535, 82)], 'stern': [(490, 79), (502, 77), (516, 79), (528, 83), (536, 89)]}[kind]
+        lid = {'open': [(490, 85), (500, 74), (514, 70), (528, 75), (535, 85)], 'soft': [(490, 86), (500, 78.5), (514, 75.5), (527, 78), (535, 86)],
+               'sad': [(489, 90), (499, 84), (512, 80), (526, 78), (535, 82)], 'tender': [(489, 88), (499, 80.5), (513, 76.5), (527, 76), (535, 83)], 'worry': [(490, 88), (500, 77), (514, 71), (528, 73), (535, 82)], 'stern': [(490, 79), (502, 77), (516, 79), (528, 83), (536, 89)]}[kind]
         if kind != 'open':
-            t.fill(runs(lid, [(533, 68), (514, 62), (494, 68)]), LID if kind == 'stern' else SKIN)
+            t.fill(runs(lid, [(533, 68), (514, 62), (494, 68)]), SKIN if kind == 'worry' else LID)
         line(t, lid, 5)
         a, b = lid[0]
         lash = ((a+1, b), (a-8, b+1)), ((a+4, b-4), (a-4, b-9))
-        line(t, {'open': [(497, 58), (511, 51), (527, 54)], 'worry': [(496, 64), (511, 55), (527, 51)], 'stern': [(496, 61), (513, 65), (532, 75)]}[kind], 4.4, BROW)
+        line(t, {'open': [(497, 58), (511, 51), (527, 54)], 'soft': [(497, 60), (511, 54), (527, 56)], 'sad': [(495, 67), (510, 57), (526, 49)], 'tender': [(496, 64), (510, 55), (526, 50)], 'worry': [(496, 64), (511, 55), (527, 51)], 'stern': [(496, 61), (513, 65), (532, 75)]}[kind], 4.4, BROW)
     for a, b in lash:
         line(t, [a, b], 3.4)
 
 
 def mouth(t, kind):
-    if kind == 'smile':
+    if kind == 'soft':
+        line(t, [(494, 121), (500, 125.5), (522, 130), (552, 123), (582, 111.5), (604, 103)], 4)
+    elif kind == 'sad':
+        line(t, [(508, 136), (517, 129), (534, 124.5), (558, 120), (584, 112.5), (604, 104)], 4)
+    elif kind == 'smile':
         line(t, [(483, 113), (485, 121), (497, 131), (520, 136), (552, 128), (582, 114), (604, 104)], 4)
     elif kind == 'grin':
         t.shape(runs([(486, 118), (504, 124), (530, 124), (562, 115), (602, 99)], [(602, 107), (566, 126), (532, 138), (506, 136), (486, 118)]), (255, 249, 234), ink=4, shade=0, lit=0)
@@ -311,6 +327,19 @@ def open_mouth(t, jaw):
         t.shape(runs([(480, 112), (512, 120), (540, 118), (568, 110), (600, 94)], [(600, 105), (568, 121), (540, 129), (512, 130), (480, 122)]), (255, 249, 234), ink=2.4, shade=0, lit=0)
     t.shape(shape, (104, 26, 44), ink=4, shade=0, lit=0, marks=marks)
     line(t, [(482, 111), (484, 116), (489, 120)], 4)
+
+
+def low_mouth(t, jaw, sad):
+    """A word said quietly: a small mouth, and it is not a grin."""
+    k = jaw/24
+    if sad:
+        shape = runs([(516, 133), (528, 125), (548, 120), (574, 115)], [(574, 115), (574, 119+10*k), (554, 127+18*k), (532, 132+13*k), (516, 133)])
+        line(t, [(507, 140), (510, 136), (517, 133)], 3.6)
+    else:
+        shape = runs([(504, 125), (526, 127.5), (552, 121.5), (582, 111)], [(582, 111), (580, 116+10*k), (556, 128+20*k), (528, 132+15*k), (504, 125)])
+        line(t, [(494, 121), (498, 124), (505, 125.4)], 3.6)
+    t.shape(shape, (104, 26, 44), ink=4, shade=0, lit=0, marks=lambda: t.fill(oval(548, 138+22*k, 18, 9+4*k), (226, 104, 102)))
+    line(t, [(574 if sad else 582, 115 if sad else 111), (604, 103.5)], 4)
 
 
 def scarf(t):
@@ -486,11 +515,17 @@ def front_head(t):
     t.shape(ring([(0, 42), (36, 48), (49, 70), (47, 100), (42, 124), (44, 146), (26, 166), (0, 170), (-26, 166), (-44, 146), (-42, 124), (-47, 100), (-49, 70), (-36, 48)]), SKIN, ink=W, shade=0, lit=(0, 7), light=SKIN_L, marks=marks)
     for k in (-1, 1):
         q = lambda pts: [(k*x, y) for x, y in pts]
-        t.fill(runs(q([(11, 80), (18, 64), (30, 62), (42, 78)]), q([(42, 78), (27, 70), (11, 80)])), LID)
-        line(t, q([(11, 86), (18, 77), (27, 74), (36, 78), (41, 86)]), 5)
-        line(t, q([(14, 57), (25, 53), (35, 58)]), 3.6, BROW)
+        lid = q([(11, 85), (18, 79), (27, 76.5), (36, 79), (42, 86)])
+        t.shape(ring(q([(12, 86), (19, 77), (29, 76), (40, 84), (35, 92), (24, 95), (15, 92)])), (255, 250, 238), ink=2.2, shade=0, lit=0)
+        t.fill(oval(k*26, 86, 7.6), (214, 136, 36))
+        t.fill(oval(k*26, 86, 3.9), INK)
+        t.fill(oval(k*26+2.4, 83, 1.9), (255, 255, 255))
+        t.fill(runs(lid, q([(40, 72), (27, 66), (13, 74)])), LID)
+        line(t, lid, 4.6)
+        line(t, q([(42, 86), (48, 84)]), 3)
+        line(t, q([(14, 58), (25, 54), (36, 59)]), 3.6, BROW)
         t.fill(ring(q([(9, 116), (15, 110), (22, 113), (20, 118), (14, 118)])), INK)
-    line(t, [(-41, 126), (-30, 139), (0, 146), (30, 139), (41, 126)], 4)
+    line(t, [(-34, 133), (-24, 139), (0, 143), (24, 139), (34, 133)], 4)
 
 
 def back_head(t):
@@ -575,7 +610,7 @@ class Pose:
     #: The cloth, the scarf and the hoops follow the body late.
     swing: float = 0.
     tail: float = 0.
-    face: Face = PROUD
+    face: Face = SOFT
 
 
 def side(p, gait_t=None):
@@ -663,12 +698,17 @@ def three_quarter_head(t):
     t.shape(ring([(48, 40), (82, 46), (100, 66), (118, 84), (124, 108), (116, 136), (90, 158), (56, 166), (26, 158), (14, 132), (12, 96), (18, 62)]), SKIN, ink=W, shade=0, lit=(0, 7), light=SKIN_L, marks=marks)
     for x, k in ((38, 1.), (88, .74)):
         q = lambda pts: [(x+k*a, b) for a, b in pts]
-        t.fill(runs(q([(-15, 80), (-8, 64), (5, 62), (17, 78)]), q([(17, 78), (2, 70), (-15, 80)])), LID)
-        line(t, q([(-15, 86), (-8, 77), (1, 74), (10, 78), (15, 86)]), 5)
-        line(t, q([(-12, 57), (0, 52), (11, 56)]), 3.6, BROW)
+        t.shape(ring(q([(-14, 86), (-7, 77), (4, 76), (15, 84), (10, 92), (-1, 95), (-10, 92)])), (255, 250, 238), ink=2.2, shade=0, lit=0)
+        t.fill(oval(x+4*k, 86, 7.6*k, 7.6), (214, 136, 36))
+        t.fill(oval(x+4*k, 86, 3.9*k, 3.9), INK)
+        t.fill(oval(x+6*k, 83, 1.9), (255, 255, 255))
+        lid = q([(-15, 86), (-8, 79), (2, 76.5), (11, 79), (17, 86)])
+        t.fill(runs(lid, q([(15, 72), (2, 66), (-13, 73)])), LID)
+        line(t, lid, 4.6)
+        line(t, q([(-12, 58), (0, 53), (11, 57)]), 3.6, BROW)
     t.fill(ring([(94, 106), (100, 101), (107, 104), (105, 109), (98, 109)]), INK)
     t.fill(ring([(113, 98), (117, 95), (121, 99), (119, 103)]), INK)
-    line(t, [(26, 118), (32, 132), (54, 142), (84, 139), (108, 126), (122, 111)], 4)
+    line(t, [(34, 129), (42, 136), (60, 140), (86, 136), (108, 125), (122, 111)], 4)
 
 
 def quarter_leg(x, foot, front=True):
@@ -790,7 +830,7 @@ def drawing(which):
     if which == 'side':
         whole = {**SIDE}
         order = [n for n in whole if n not in ('collar', 'knot', 'hoop_near', 'hoop_far', 'scarf_end', 'loop')]
-        whole.update(neck=Piece(ROOT, (330, 90, 640, 350), neck(0)), head=Piece(NAPE, (380, 4, 640, 260), head(PROUD)))
+        whole.update(neck=Piece(ROOT, (330, 90, 640, 350), neck(0)), head=Piece(NAPE, (380, 4, 640, 260), head(SOFT)))
         return {n: whole[n] for n in (*order, 'neck', 'collar')}, {n: whole[n] for n in HEADS['side'][0]}
     pieces = QUARTER if which == 'quarter' else FRONT
     heads = HEADS[which][0]
@@ -842,25 +882,40 @@ def pose(row, i, n):
     # She breathes from the whole body. The neck follows it, then the cloth.
     calm = Pose(up=1.8*math.sin(w), neck=1.2*math.sin(w-.5), nod=1.2*math.sin(w-1.), swing=2.2*math.sin(w-1.4), tail=1.0*math.sin(w-.6))
     if row == 'idle':
-        # Now and then she looks out to see who comes, and is pleased.
-        look = track(t, [(0, 0), (.50, 0), (.60, 1), (.76, 1), (.88, 0), (1, 0)])
-        return replace(calm, neck=calm.neck+2*look, nod=calm.nod+5*look, face=WARM if .56 < t < .80 else PROUD)
+        # She is a little far away. She comes back, and it warms her face.
+        look = track(t, [(0, 0), (.50, 0), (.60, 1), (.80, 1), (.92, 0), (1, 0)])
+        face = FOND if .30 < t < .36 or .56 < t < .59 else WARM if .59 <= t < .82 else SOFT
+        return replace(calm, neck=calm.neck+2*look, nod=calm.nod+3-1*look, face=face)
+    if row == 'forlorn':
+        # Her head hangs. She looks at the floor, shuts her eyes, and breathes out.
+        sigh = track(t, [(0, 0), (.45, 0), (.58, 1), (.70, -.6), (.86, 0), (1, 0)])
+        return Pose(up=1.1*math.sin(w)+2*sigh, neck=6+.8*math.sin(w-.5), bend=32, nod=7-3*sigh+.8*math.sin(w-1.), swing=1.4*math.sin(w-1.4), tail=.5*math.sin(w), face=GRIEF if .46 < t < .84 else SAD)
+    if row == 'talk_sad':
+        # Few words, and low.
+        face = says(t, (8, 0, 12, 8, 0, 0, 10, 0, 0, 0, 0, 0), SAD if t < .72 else GRIEF)
+        return Pose(up=1.1*math.sin(w), neck=4+math.sin(w-.4), bend=20, nod=7+1.6*math.sin(w-.8), swing=1.6*math.sin(w-1.4), tail=.5*math.sin(w), face=face)
+    if row == 'tender':
+        # She looks down at the small one in front of her.
+        return replace(calm, neck=5+calm.neck, bend=36, nod=5+calm.nod, face=FOND if .62 < t < .74 else TENDER)
+    if row == 'talk_tender':
+        face = says(t, (10, 16, 8, 0, 12, 16, 0, 10, 0, 0), TENDER if t < .8 else FOND)
+        return replace(calm, neck=5+calm.neck, bend=32, nod=5+2.5*math.sin(2*w), swing=2.5*math.sin(2*w-.9), face=face)
     if row == 'walk':
         return Pose(up=2.4*math.sin(2*w)-1., neck=2.2*math.sin(2*w-.9), nod=-2.4*math.sin(2*w-1.4), swing=5*math.sin(2*w-1.6), tail=1.8*math.sin(w-.8))
     if row == 'talk':
-        face = says(t, (12, 22, 12, 0, 12, 22, 0, 12, 22, 12), PROUD if t < .55 else WARM)
+        face = says(t, (12, 22, 12, 0, 12, 22, 0, 12, 22, 12), SOFT if t < .55 else WARM)
         return replace(calm, neck=2.*math.sin(w), nod=4*math.sin(2*w), swing=4*math.sin(2*w-.9), face=face)
     if row == 'talk_happy':
         face = says(t, (22, 12, 22, 30, 12, 22, 30, 22, 12, 0), GLAD)
         return replace(calm, up=2.5*abs(math.sin(2*w)), neck=-2+3*math.sin(w), nod=-5+6*math.sin(2*w), swing=6*math.sin(2*w-.9), tail=2*math.sin(2*w), face=face)
     if row == 'notice':
         k = track(t, [(0, 0), (.30, -1), (.62, 1.1), (1, 1)])
-        return Pose(up=2*k, neck=-4*k, nod=5*k, swing=8*math.sin(math.pi*t), face=PROUD if t < .22 else WARM)
+        return Pose(up=2*k, neck=-4*k, nod=5*k, swing=8*math.sin(math.pi*t), face=SOFT if t < .22 else WARM)
     if row == 'celebrate':
         # The head goes back, and she laughs from the belly.
         k = track(t, [(0, 0), (.14, -.4), (.30, 1), (.80, 1), (1, 0)])
         ha = math.sin(math.tau*t*6)*min(1., max(0., k))
-        face = PROUD if t < .16 or t > .92 else GLAD if t > .82 else replace(GLAD, jaw=30 if ha > -.3 else 22)
+        face = WARM if t < .16 or t > .92 else GLAD if t > .82 else replace(GLAD, jaw=30 if ha > -.3 else 22)
         return Pose(up=3*ha, neck=-6*k, nod=-14*k+2.5*ha, swing=7*ha+3*k, tail=2.4*math.sin(math.tau*t*3)*k, face=face)
     if row == 'concerned':
         return replace(calm, neck=5+1.2*math.sin(w), bend=8, nod=8+3*math.sin(w-.8), face=Face('worry', 'frown'))
@@ -869,7 +924,7 @@ def pose(row, i, n):
         return replace(calm, neck=-5+math.sin(w), nod=9+1.5*math.sin(w-.8), face=Face('stern', 'frown' if t < .7 else 'flat'))
     if row == 'affection':
         k = track(t, [(0, 0), (.30, 1), (.74, 1), (1, 0)])
-        return replace(calm, neck=8*k, bend=56*k, nod=2.5*math.sin(2*w)*k, swing=5*math.sin(w), face=FOND if .10 < t < .92 else PROUD)
+        return replace(calm, neck=8*k, bend=56*k, nod=2.5*math.sin(2*w)*k, swing=5*math.sin(w), face=FOND if .10 < t < .92 else TENDER)
     if row == 'hit':
         k = math.sin(math.pi*t)
         return Pose(neck=-7*k, nod=-6*k, swing=12*k, tail=3*k, face=Face('stern', 'frown'))
@@ -890,8 +945,8 @@ ACTOR_METADATA = {
     'body': {'body_plan': 'Quadruped', 'body_kind': 'Wide', 'mass_class': 'Heavy', 'locomotion_hint': 'Walk', 'traits': TRAITS},
     'capabilities': {'traversal': {'walk': True}}, 'actions': {'default_preset': 'peaceful'},
     'visual': {'default_pose': 'idle', 'portrait': {'animation': 'idle', 'frame': 0}}, 'tags': TRAITS,
-    'authoring_description': "Garrett's mother: an enormous sauropod with a closed-eye smile, a flowered plum headscarf, gold hoops, a fringed shawl and a white apron.",
-    'gameplay_description': 'She talks, laughs with her head back, worries, disapproves, and bends her long neck down to someone she is fond of. She does not fight.',
+    'authoring_description': "Garrett's mother: an enormous sauropod with a soft, tired face, a flowered plum headscarf, gold hoops, a fringed shawl and a white apron.",
+    'gameplay_description': 'She talks, grieves with her head low, laughs with it back, worries, disapproves, and bends her long neck down to someone she is fond of. She does not fight.',
     'animation_bindings': {key: {'animation': row, 'events': []} for key, row in (
         ('default', 'idle'), ('locomotion.walk', 'walk'), ('locomotion.turnaround', 'turnaround'), ('interaction.talk', 'talk'),
         ('combat.notice', 'notice'), ('combat.hurt', 'hit'))}}
@@ -903,4 +958,29 @@ def render(out_dir, **opts):
     return publish(figure, ROWS, render_frame, out_dir, ACTOR_METADATA, frame_size=FRAME_SIZE, gaits={'walk': STROLL})
 
 
-TARGETS = {TARGET_NAME: {'render': render, 'actor_metadata': ACTOR_METADATA}}
+#: A portrait: the row, the frame, and what part of the frame it shows.
+PORTRAITS = {'default': ('idle', (0, 9, 18, 25)), 'speaking': ('talk', range(0, 20, 2)), 'glad': ('celebrate', (9, 11, 13, 15)), 'fond': ('affection', (15,)),
+             'sad': ('forlorn', (2, 10, 18, 24, 28, 33)), 'sad_speaking': ('talk_sad', range(0, 24, 2)), 'tender': ('tender', (2, 10, 21, 28)), 'tender_speaking': ('talk_tender', range(0, 20, 2)),
+             'worried': ('concerned', (3,)), 'stern': ('disapprove', (3,))}
+
+
+def portrait(row, i):
+    """Her head and the top of her neck, wherever the pose has them."""
+    n = next(n for name, n, _ in ROWS if name == row)
+    p = pose(row, i, n)
+    top, _, _ = neck_spine(BENDS*round(p.bend/BENDS))[-1]
+    x, y = add((ROOT[0], ROOT[1]+DROP-p.up), rotate_point(sub(top, ROOT), p.neck))
+    half, at = 150, (x+36, y-14 if p.bend < 10 else y+14)
+    frame = Image.new('RGBA', (2*half, 2*half))
+    frame.alpha_composite(side(p).finish(), (0, 0), (round(at[0])-half, max(0, round(at[1])-half), min(FRAME_SIZE[0], round(at[0])+half), min(FRAME_SIZE[1], round(at[1])+half)))
+    return frame
+
+
+def render_portraits(out_dir, **opts):
+    clips = {name: PortraitClip(tuple(portrait(row, i) for i in frames), duration_ms=130 if 'speaking' in name else 700) if len(frames) > 1 else PortraitClip.still(portrait(row, frames[0]))
+             for name, (row, frames) in PORTRAITS.items()}
+    clips['still'] = PortraitClip.still(portrait('idle', 0))
+    return write_portrait_sheet(TARGET_NAME, clips, Path(out_dir), still_clip='still')
+
+
+TARGETS = {TARGET_NAME: {'render': render, 'render_portraits': render_portraits, 'actor_metadata': ACTOR_METADATA}}
