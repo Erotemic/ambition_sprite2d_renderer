@@ -264,6 +264,143 @@ def entrance(c, kit):
     c.put(c.mask(lambda p: (p.line([(76, 81), (84, 68)], 2), p.line([(81, 81), (89, 69)], 2))), PALE)
 
 
+def fritter(state):
+    """A falafel in the oil: raw, golden, or burnt. The state has to read from
+    across the room, so the golden one has a ring of light."""
+    crust, light, dark = {"raw": ((196, 184, 128), (222, 212, 160), (150, 140, 92)),
+                          "gold": ((226, 150, 46), (255, 208, 96), (160, 92, 34)),
+                          "burnt": ((62, 46, 44), (96, 76, 70), (34, 26, 28))}[state]
+
+    def draw(c, kit):
+        if state == "gold":
+            c.put(c.mask(lambda p: p.ellipse(24, 25, 21, 18.5)) * (1 - c.mask(lambda p: p.ellipse(24, 25, 18.4, 16.2))), PALE)
+        c.put(c.mask(lambda p: p.ellipse(24, 26, 15, 14)), dark)
+        c.put(c.mask(lambda p: p.ellipse(24, 25, 13.5, 12.5)), crust)
+        for x, y, r in ((18, 20, 3.4), (27, 18, 2.6), (31, 25, 3.0), (22, 28, 2.8), (29, 33, 2.2), (16, 29, 2.0)):
+            c.put(c.mask(lambda p: p.ellipse(x, y, r, r * 0.8)), light)
+            c.put(c.mask(lambda p: p.ellipse(x + 1, y + 1.6, r * 0.7, r * 0.4)), dark)
+        if state == "burnt":
+            for x, h in ((17, 0), (25, 3), (32, 1)):
+                c.put(c.mask(lambda p: p.line([(x, 11 - h), (x + 3, 7 - h), (x, 3)], 2.2)), (110, 104, 108), 0.85)
+    return draw
+
+
+def gold_leaf(c, kit):
+    """A leaf of gold, curled as it falls."""
+    c.put(c.mask(lambda p: p.poly([(3, 12), (12, 3), (25, 6), (29, 16), (19, 25), (7, 22)])), (150, 92, 30))
+    c.put(c.mask(lambda p: p.poly([(5, 12), (13, 5), (24, 8), (26, 16), (18, 22), (8, 20)])), (246, 194, 62))
+    c.put(c.mask(lambda p: p.poly([(8, 12), (14, 7), (22, 9), (13, 17)])), (255, 236, 150))
+    c.put(c.mask(lambda p: p.line([(11, 19), (17, 14), (24, 13)], 1.4)), (190, 128, 36))
+
+
+def soot(c, kit):
+    """A flake of burnt crust: it has a red edge, so it does not look like gold."""
+    c.put(c.mask(lambda p: p.poly([(4, 10), (11, 3), (17, 7), (26, 5), (28, 15), (22, 25), (13, 21), (6, 24)])), (206, 62, 44))
+    c.put(c.mask(lambda p: p.poly([(6, 11), (12, 6), (17, 10), (24, 8), (25, 15), (21, 22), (13, 18), (8, 21)])), (40, 32, 36))
+    c.put(c.mask(lambda p: p.line([(10, 12), (15, 14), (21, 12)], 1.6)), (92, 78, 80))
+
+
+def post(c, kit):
+    """A post for pulled noodles, with a peg on each side."""
+    c.put(c.mask(box(16, 8, 28, 176)), WALNUT)
+    c.put(c.mask(box(18, 8, 23, 176)), WOOD)
+    c.put(c.mask(box(4, 168, 40, 180)), WALNUT)
+    c.put(c.mask(box(4, 168, 40, 171)), GOLD)
+    c.put(c.mask(lambda p: p.ellipse(22, 9, 9, 8)), GOLD)
+    c.put(c.mask(lambda p: p.ellipse(20, 7, 3.4, 3)), PALE)
+    c.put(c.mask(box(6, 60, 38, 66)), WALNUT)
+    c.put(c.mask(box(6, 60, 38, 62)), GOLD)
+
+
+#: The noodle posts: their middles. The strands hang from peg to peg.
+POSTS = (470, 1000)
+
+
+def strands(first, count):
+    """Some of the strands between the posts. Each drawing adds to the last."""
+    def draw(c, kit):
+        width = POSTS[1] - POSTS[0]
+        for k in range(first, first + count):
+            # The strands fan down from the peg, and each sags a little more.
+            y0, sag = 6 + (k * 7) % 41, 16 + (k * 5) % 23
+            pts = [(width * i / 40, y0 + sag * 4 * (i / 40) * (1 - i / 40) + 1.2 * math.sin(i * 0.9 + k)) for i in range(41)]
+            c.put(c.mask(lambda p: p.line(pts, 4.4)), (176, 128, 70))
+            c.put(c.mask(lambda p: p.line(pts, 2.8)), CREAM if k % 2 else PALE)
+    return draw
+
+
+def skein(c, kit):
+    """The end of the noodle that the cook carries: a loop of dough."""
+    for r, w, color in ((13, 8, (176, 128, 70)), (13, 5.4, CREAM), (12, 1.6, PALE)):
+        c.put(c.mask(lambda p: p.line([(20 + r * math.cos(a / 20 * math.tau), 18 + r * 0.8 * math.sin(a / 20 * math.tau)) for a in range(21)], w)), color)
+
+
+def cheese(c, kit):
+    """A wheel of hard cheese, on its edge: it rolls along the floor."""
+    c.put(c.mask(lambda p: p.ellipse(24, 24, 22, 22)), (120, 74, 34))
+    c.put(c.mask(lambda p: p.ellipse(24, 24, 20, 20)), (214, 148, 54))
+    c.put(c.mask(lambda p: p.ellipse(24, 24, 16, 16)), (246, 208, 118))
+    c.put(c.mask(lambda p: p.poly([(24, 24), (40, 17), (40, 31)])), (120, 74, 34))
+    c.put(c.mask(lambda p: p.poly([(28, 24), (39, 19), (39, 29)])), (255, 234, 170))
+    for x, y in ((17, 16), (14, 28), (24, 34), (25, 13)):
+        c.put(c.mask(lambda p: p.ellipse(x, y, 2.6, 2.2)), (214, 148, 54))
+
+
+#: The cake: how wide and how high a layer is.
+LAYER = (116, 24)
+
+
+def layer(kind):
+    """A layer of the cake: sponge in coffee, cream, or cocoa."""
+    def draw(c, kit):
+        w, h = LAYER
+        base, top, low = {"sponge": ((196, 138, 84), (224, 174, 116), (138, 88, 56)),
+                          "cream": ((250, 238, 208), (255, 250, 234), (214, 192, 152)),
+                          "cocoa": ((112, 66, 48), (150, 94, 66), (72, 42, 38))}[kind]
+        c.put(c.mask(lambda p: p.poly([(3, 1), (w - 3, 1), (w, 5), (w, h - 4), (w - 3, h), (3, h), (0, h - 4), (0, 5)])), low)
+        c.put(c.mask(box(2, 3, w - 2, h - 4)), base)
+        c.put(c.mask(box(2, 2, w - 2, 7)), top)
+        if kind == "sponge":
+            for i in range(11):
+                c.put(c.mask(lambda p: p.ellipse(9 + i * 10, 13 + (i * 5) % 5, 1.8, 1.4)), low)
+        elif kind == "cream":
+            for i in range(6):
+                c.put(c.mask(lambda p: p.ellipse(12 + i * 18.5, h - 4, 7, 4.4)), base)
+        else:
+            for i in range(17):
+                c.put(c.mask(lambda p: p.ellipse(6 + i * 6.5, 9 + (i * 7) % 9, 1.3, 1.1)), top)
+        # A mark in the middle, to line it up.
+        c.put(c.mask(lambda p: p.poly([(w / 2 - 4, 2), (w / 2 + 4, 2), (w / 2, 9)])), RED)
+    return draw
+
+
+def cake_stand(c, kit):
+    """The stand under the cake, with the same mark in the middle."""
+    c.put(c.mask(lambda p: p.poly([(58, 12), (82, 12), (92, 30), (48, 30)])), STEEL_DARK)
+    c.put(c.mask(box(0, 2, 140, 13)), STEEL_DARK)
+    c.put(c.mask(box(2, 2, 138, 9)), STEEL_LIGHT)
+    c.put(c.mask(box(2, 7, 138, 11)), STEEL)
+    c.put(c.mask(lambda p: p.poly([(65, 3), (75, 3), (70, 11)])), RED)
+
+
+def rail(c, kit):
+    """The rail that a layer swings along, under the gallery."""
+    c.put(c.mask(box(0, 4, 380, 12)), STEEL_DARK)
+    c.put(c.mask(box(0, 4, 380, 7)), STEEL_LIGHT)
+    for x in (6, 366):
+        c.put(c.mask(box(x, 0, x + 8, 16)), GOLD)
+
+
+def order_board(c, kit):
+    """The board that shows what the chairman asks for."""
+    for x in (18, 66):
+        c.put(c.mask(box(x, 0, x + 3, 16)), WALNUT)
+    c.put(c.mask(box(0, 14, 88, 98)), WALNUT)
+    c.put(c.mask(box(4, 18, 84, 94)), GOLD)
+    c.put(c.mask(box(8, 22, 80, 90)), PALE)
+    c.put(c.mask(box(8, 22, 80, 27)), RED)
+
+
 PIECES = {
     "noodle_arena_hall": Piece((16, 32, W - 16, FLOOR), hall, px=1.5),
     "noodle_arena_stove": Piece((STOVE_X - 88, FLOOR - 156, STOVE_X + 88, FLOOR), stove, px=2.0),
@@ -276,5 +413,17 @@ PIECES = {
     "noodle_arena_lamp": Piece((0, 0, 48, 52), lamp, px=2.0),
     "noodle_arena_bowl": Piece((0, 0, 48, 42), bowl, px=2.0, frames=14, frame_ms=110, body=(4, 2.5, 44.5, 40.5)),
     "noodle_arena_entrance": Piece((0, 0, 160, 224), entrance, px=2.0),
+    **{f"noodle_arena_fritter_{state}": Piece((0, 0, 48, 44), fritter(state), px=2.0) for state in ("raw", "gold", "burnt")},
+    "noodle_arena_gold_leaf": Piece((0, 0, 32, 28), gold_leaf, px=2.0),
+    "noodle_arena_soot": Piece((0, 0, 32, 28), soot, px=2.0),
+    "noodle_arena_post": Piece((0, 0, 44, 180), post, px=2.0),
+    **{f"noodle_arena_strands_{n + 1}": Piece((0, 0, POSTS[1] - POSTS[0], 96), strands(first, count), px=1.5)
+       for n, (first, count) in enumerate(((0, 1), (1, 1), (2, 2), (4, 4), (8, 8), (16, 16)))},
+    "noodle_arena_skein": Piece((0, 0, 40, 36), skein, px=2.0),
+    "noodle_arena_cheese_wheel": Piece((0, 0, 48, 48), cheese, px=2.0),
+    **{f"noodle_arena_layer_{kind}": Piece((0, 0, *LAYER), layer(kind), px=2.0) for kind in ("sponge", "cream", "cocoa")},
+    "noodle_arena_cake_stand": Piece((0, 0, 140, 30), cake_stand, px=2.0),
+    "noodle_arena_rail": Piece((0, 0, 380, 16), rail, px=2.0),
+    "noodle_arena_order_board": Piece((0, 0, 88, 100), order_board, px=2.0),
 }
 TARGETS = targets(PIECES, {"accent": GOLD})

@@ -95,7 +95,7 @@ def paint(c,name):
     hole=contour(name)[len(profile)+1:-1] if name=='arch_mesa' else None
     seed=1743+list(PROFILES).index(name)
     joints=0 if name=='basin_fill' else None
-    western_toon.paint(c, lambda p: rock(p,profile,h-10,seed,beds,ink,hole,joints))
+    western_toon.paint(c, lambda p: rock(p,profile,h-10,seed,beds,ink,hole,joints,open_ends=name=='basin_fill'))
 
 
 ART={f'frontier_terrain_{name}':flat_art(size,partial(paint,name=name),'stone')

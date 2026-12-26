@@ -33,7 +33,7 @@ def test_a_moving_piece_moves_and_its_loop_has_no_jump(module, piece):
         assert float(np.abs(draw(n - 1) - draw(0)).mean()) <= 1.6 * max(steps)
 
 
-@pytest.mark.parametrize('name', ('the_footnote', 'sasquatch', 'iomal_underfoot', 'vig', 'hostile_takeover'))
+@pytest.mark.parametrize('name', ('the_footnote', 'something_bad', 'sasquatch', 'iomal_underfoot', 'vig', 'hostile_takeover'))
 def test_the_feet_stay_on_the_floor(name):
     module = importlib.import_module(f'ambition_sprite2d_renderer.targets.characters.{name}')
     rows = {row: n for row, n, _ in module.ROWS}

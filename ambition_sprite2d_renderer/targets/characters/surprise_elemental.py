@@ -1,13 +1,19 @@
 """The Element of Surprise: a living piece of folded comic-book art.
 
-An asymmetric origami trickster unfolds into an expressive pop-up monster. Its
-accordion folds and ribbon limbs change shape; they are not rigid bones.
-The burst is art, not a new hitbox or an actual area-of-effect attack.
-Muted ink at rest snaps into saturated print colors on the active strike.
-The expanded silhouette lingers after the hit, then folds closed.
+It floats about, small and pale, and is easy to miss. When it sees somebody the
+color comes into it. Its strike is the surprise: the folds go tight, and then it
+is almost twice as large. On defeat it folds itself into a note that flutters to
+the floor.
+
+`surprise_elemental_box` is the same one in a carton, for a second meeting: its
+lid goes up now and then, and two eyes look out.
+
+An asymmetric origami trickster. Its accordion folds and ribbon limbs change
+shape; they are not rigid bones. The burst is art, not a new hitbox.
 """
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass
 import math
 from pathlib import Path
@@ -18,15 +24,21 @@ from . import _art_cast_kit as K
 from ...authoring.common_draw import Canvas
 from ...authoring.rig import (
     add, ellipse_points, frame_phase as phase, lerp_tuple as mix, mul, perp,
-    rotate_point as rot, smooth_track as track, sub, unit, vec as polar,
+    rotate_point as rot, smooth_track as track, smoothstep, sub, unit, vec as polar,
 )
 from ...core.curves import bezier_segments
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'surprise_elemental'
-FRAME_SIZE = (340, 270)
-CX, CY = 141., 132.
+FRAME_SIZE = (390, 320)
+CX, CY = 165., 160.
+#: The box of the body, about the creature that floats. Its carton stands
+#: on the bottom of it.
+BODY_BOX = (CX-42, CY-42, CX+42, CY+52)
+#: The creature's size when nobody is there, near its foe, when it is tight, and
+#: when it strikes.
+QUIET, SMALL, TIGHT, BIG = .52, .64, .50, 1.10
 WINDUP, ACTIVE, RECOVER = .38, .19, .76
 TOTAL = WINDUP + ACTIVE + RECOVER
 A, B = WINDUP / TOTAL, (WINDUP + ACTIVE) / TOTAL
@@ -34,17 +46,19 @@ CONTACT_START = .41 / TOTAL
 # The visual reveal outlasts the damage window, without extending recovery.
 REVEAL_HOLD_S = .30
 HOLD_END = B + REVEAL_HOLD_S / TOTAL
-ROWS = [('idle', 20, 65), ('walk', 20, 50), ('run', 20, 40),
-        ('notice', 9, 50), ('windup', 13, 34), ('attack_side', 41, 33),
-        ('hit', 9, 55), ('death', 21, 55)]
-LOOPS = {'idle', 'walk', 'run'}
+# `perch` is the row for a flyer that keeps still, and `fly` for one that moves.
+# `fight_idle` is the row for a body near its foe.
+ROWS = [('idle', 44, 70), ('perch', 44, 70), ('fight_idle', 20, 65), ('fly', 20, 50), ('walk', 20, 50), ('run', 20, 40),
+        ('notice', 13, 40), ('windup', 13, 34), ('attack_side', 41, 33),
+        ('hit', 9, 55), ('death', 34, 55), ('death_idle', 1, 200)]
+LOOPS = {'idle', 'perch', 'fight_idle', 'fly', 'walk', 'run'}
 TRAITS = ['enemy', 'art', 'elemental', 'paper', 'surprise', 'floating']
 ACTOR_METADATA = K.enemy_metadata(TARGET_NAME, 'Surprise Elemental', 'Floating',
     'Floating', 'Light', 'Fly', TRAITS,
-    'A folded paper trickster which opens into a theatrical pop-up creature. A muted paper body snaps into loud printed colors during its theatrical reveal.')
+    'A folded paper trickster in loud printed colors. It floats about small and pale, and swells into a theatrical pop-up creature when it strikes.')
 ACTOR_METADATA['tags'] = TRAITS
 ACTOR_METADATA['actions'] = {'default_preset': 'surprise_elemental_pop'}
-ACTOR_METADATA['gameplay_description'] = 'Floats in a folded shape, draws its folds tight, then unfolds with a diving swipe. Confetti and graphic shock lines are visual only.'
+ACTOR_METADATA['gameplay_description'] = 'Floats about, easy to miss. It draws its folds tight and pale, then unfolds to almost twice its size with a diving swipe. Confetti is visual only.'
 ACTOR_METADATA['animation_bindings'].update({
     'locomotion.run': {'animation': 'run', 'events': []},
     'action.melee.primary': {'animation': 'attack_side', 'events': [
@@ -71,29 +85,75 @@ class Pose:
     hurt: float = 0.
     scatter: float = 0.
     death: float = 0.
+    size: float = SMALL
+    #: The hiding place: is it drawn, how far its lid is up, and the eyes in it.
+    box: float = 0.
+    lid: float = 0.
+    peek: float = 0.
+    shake: float = 0.
+    hop: float = 0.
+    flag: float = 0.
+    #: The note it ends as, and how far the note is on its way to the floor.
+    note: float = 0.
+    fall: float = 0.
+    ink: float = .92
+    turn: float = 0.
+    #: How far the creature is down in its box: 1 is all of it.
+    down: float = 0.
 
 
-def pose(anim, i, n):
+def pose(anim, i, n, boxed=False):
     t = phase(i, n, anim in LOOPS)
     p = math.tau * (t % 1.)
-    if anim == 'idle': return Pose(p)
-    if anim in ('walk', 'run'): return Pose(p, move=.65 if anim == 'walk' else 1.)
-    if anim == 'notice': return Pose(p, alarm=track(t, [(0,0),(.45,1),(1,.4)]))
-    if anim == 'windup': return Pose(coil=track(t, [(0,0),(.8,1),(1,1)]), alarm=.12*t)
+    k = lambda *keys: track(t, list(keys))
+    if anim in ('idle', 'perch') and boxed:
+        # Nothing at all, and then two eyes under the lid.
+        up = k((0,0),(.50,0),(.57,1),(.80,1),(.85,0),(1,0))
+        return Pose(p, size=0., box=1., lid=.30*up, peek=up, shake=.35*math.sin(math.pi*min(1.,max(0.,(t-.44)/.06))))
+    if anim in ('idle', 'perch'): return Pose(p, open=.03, size=QUIET, ink=.26)
+    if anim == 'fight_idle': return Pose(p, open=.22+.05*math.sin(p))
+    if anim in ('fly', 'walk', 'run'): return Pose(p, open=.12, move=1. if anim == 'run' else .65, size=.58, ink=.70)
+    if anim == 'notice' and boxed:
+        # The box jumps, the lid flies off, and it is out.
+        return Pose(p, size=k((0,0),(.28,.12),(.55,.92),(.75,.60),(1,SMALL)), open=k((0,0),(.3,0),(.55,.9),(.8,.15),(1,.22)),
+                    alarm=k((0,1),(.7,1),(1,.3)), down=k((0,1),(.28,.9),(.6,0),(1,0)),
+                    box=k((0,1),(.62,1),(.86,0),(1,0)), lid=k((0,0),(.2,.1),(.36,1),(1,1)), shake=max(0.,1-t/.3), hop=16*math.sin(math.pi*min(1.,t/.34)),
+                    scatter=k((0,0),(.3,0),(1,1)))
+    if anim == 'notice':
+        # It sees you: every fold stands up, and the color comes in.
+        return Pose(p, size=k((0,QUIET),(.35,.80),(.7,.60),(1,SMALL)), open=k((0,.03),(.35,.62),(.75,.12),(1,.22)),
+                    alarm=k((0,0),(.25,1),(.7,1),(1,.2)), ink=k((0,.26),(.4,1),(1,.92)))
+    if anim == 'windup':
+        c = k((0,0),(.8,1),(1,1))
+        return Pose(coil=c, alarm=.12*t, open=.22*(1-c), size=SMALL+(TIGHT-SMALL)*c, ink=.92-.70*c)
     if anim == 'attack_side':
-        k = lambda keys: track(t, keys)
+        c = k((0,0),(.8*A,1),(A-.012,1),(A+.013,0),(1,0))
         return Pose(cycle=0.,
-            open=k([(0,0),(A-.012,0),(A+.013,1),(HOLD_END,1),(1,0)]),
-            coil=k([(0,0),(.8*A,1),(A-.012,1),(A+.013,0),(1,0)]),
+            open=k((0,.22),(.8*A,0),(A-.012,0),(A+.013,1),(HOLD_END,1),(1,.22)), coil=c,
+            size=k((0,SMALL),(.8*A,TIGHT),(A-.012,TIGHT),(A+.016,BIG+.08),(A+.07,BIG),(HOLD_END,BIG),(1,SMALL)),
+            ink=k((0,.92),(.8*A,.22),(A-.012,.22),(A+.013,1.10),(HOLD_END,1.10),(1,.92)),
             # Recoil from the hit while the paper fans and expression remain
             # open. The gameplay event boundaries A and B stay unchanged.
-            strike=k([(0,0),(A-.012,0),(A+.013,1),(B,1),(B+.14,0),(1,0)]),
-            alarm=k([(0,0),(A-.012,.12),(A+.013,1),(HOLD_END,1),(1,0)]),
-            scatter=k([(0,0),(A,0),(A+.025,.12),(B,.4),(.92,1),(1,1)]))
-    if anim == 'hit': return Pose(p, open=.32*math.sin(math.pi*t), hurt=math.sin(math.pi*t))
-    if anim == 'death':
-        d=track(t, [(0,0),(.18,.05),(.82,1),(1,1)])
-        return Pose(open=track(t, [(0,0),(.25,1),(.63,.4),(1,0)]), death=d, scatter=d)
+            strike=k((0,0),(A-.012,0),(A+.013,1),(B,1),(B+.14,0),(1,0)),
+            alarm=k((0,0),(A-.012,.12),(A+.013,1),(HOLD_END,1),(1,0)),
+            scatter=k((0,0),(A,0),(A+.025,.12),(B,.4),(.92,1),(1,1)))
+    if anim == 'hit':
+        h = math.sin(math.pi*t)
+        return Pose(p, open=.22+.35*h, hurt=h, size=SMALL-.08*h)
+    if anim in ('death', 'death_idle'):
+        if anim == 'death_idle': t = 1.
+        if not boxed:
+            # One more surprise, for itself. It goes round and round, and is a
+            # note that comes down from side to side.
+            return Pose(size=k((0,SMALL),(.09,.98),(.18,.84),(.42,.12),(.45,0),(1,0)), open=k((0,.2),(.09,1),(.2,.9),(.42,0),(1,0)),
+                        alarm=1., turn=640*k((0,0),(.16,0),(.42,1),(1,1))**2, scatter=k((0,0),(.05,.05),(.6,1),(1,1)), note=smoothstep((t-.38)/.06), fall=max(0.,min(1.,(t-.44)/.42)))
+        # One more surprise, for itself. It goes round and down into its box,
+        # the lid shuts, and a flag comes out.
+        gone = k((0,0),(.16,0),(.46,1),(1,1))
+        return Pose(size=k((0,SMALL),(.09,.98),(.18,.86),(.44,.10),(.47,0),(1,0)), open=k((0,.2),(.09,1),(.2,.9),(.44,0),(1,0)),
+                    alarm=1., down=gone, turn=640*gone*gone, scatter=k((0,0),(.05,.05),(.6,1),(1,1)),
+                    box=smoothstep((t-.10)/.10), lid=k((0,1),(.44,1),(.50,0),(.72,0),(.78,.42),(1,.42)),
+                    hop=9*math.sin(math.pi*min(1.,max(0.,(t-.50)/.12))), shake=max(0.,1-abs(t-.68)/.05), flag=k((0,0),(.74,0),(.86,1),(1,1)))
     raise ValueError(anim)
 
 
@@ -101,12 +161,16 @@ def _path(start, curves):
     return bezier_segments(start, curves, samples=12)
 
 
+#: The weight of the lines: a small creature has thinner ones.
+_PEN = [1.]
+
+
 def _fill(f, P, points, fill, edge=INK, width=2.):
-    f.poly([P(*p) for p in points], fill, edge, width)
+    f.poly([P(*p) for p in points], fill, edge, width*_PEN[0])
 
 
 def _line(f, P, points, color, width=1.5):
-    f.line([P(*p) for p in points], color, width)
+    f.line([P(*p) for p in points], color, width*_PEN[0])
 
 
 # Material colors: saturated printed ink on ivory stock. The pale strips are
@@ -216,7 +280,8 @@ def _face(f,P,q):
         ((-21,-33),(-26,-32),(-31,-24))])
     _fill(f,H,shade,IVORY_SHADOW,None)
     _line(f,H,[(-29,-26),(-17,-32),(3,-34)],WHITE,1.7)
-    wide=max(o,.52*q.alarm,.30*q.hurt)
+    # Half open it still smiles.
+    wide=max(o*smoothstep((o-.25)/.45),.52*q.alarm,.30*q.hurt)
     blink=1.0
     if q.cycle:
         blink=1.-.93*max(0.,1.-abs((q.cycle/math.tau)-.76)/.065)
@@ -255,33 +320,110 @@ def _face(f,P,q):
             _fill(f,H,_path((x-rx*.51,y+ry*.70),[((x-rx*.30,y+ry*.27),(x+rx*.35,y+ry*.22),(x+rx*.53,y+ry*.69)),((x+rx*.15,y+ry*.91),(x-rx*.24,y+ry*.91),(x-rx*.51,y+ry*.70))]),CORAL,None)
 
 
-# Keep the color envelope separate from the geometry and hit timing. Printed
-# paper becomes slightly duller as the creature compresses, then the same
-# authored colors snap into full chroma with the unfolding. Hold the color
-# through the strike and the held reveal, then let it drain as the folds close.
-REST_SATURATION = .13
-FULL_SATURATION = 1.10
+# The carton. It is drawn about the middle of its foot. The dark in it is on
+# `back`, behind the creature.
+
+CARD, CARD_D, CARD_L = (204,158,98,255), (160,112,66,255), (232,196,140,255)
+GAP = (30,22,38,255)
 
 
-def _ink_saturation(anim, q):
-    muted = REST_SATURATION - .065*q.coil
-    if anim == 'attack_side':
-        reveal = max(q.open, q.strike)
-        return muted + (FULL_SATURATION - muted)*reveal
-    if anim == 'death':
-        return REST_SATURATION*(1-q.death)
-    return muted
+def _quad(f, X, x0, y0, x1, y1, fill, edge=INK, width=2.4):
+    f.poly([X(x0,y0),X(x1,y0),X(x1,y1),X(x0,y1)], fill, edge, width)
 
 
-def _render_frame(anim,i,n):
-    q=pose(anim,i,n); f=Canvas(FRAME_SIZE)
-    o,c,h,d=q.open,q.coil,q.strike,q.death
+def _peep(f, X, x, y, q):
+    """Two eyes in the dark under a lid. They look one way, then the other."""
+    if q.peek < .3: return
+    t=q.cycle/math.tau
+    look=-2.4 if t<.68 else 2.4
+    for ex in (-9,9):
+        f.oval(X(x+ex,y),6.2,5.4*q.peek,WHITE,None)
+        f.oval(X(x+ex+look,y+.4),2.7,3.1*q.peek,INK,None)
+
+
+def _flag(f, X, y, k):
+    if k < .05: return
+    f.line([X(4,y+6),X(9,y-34*k)],CARD_D,3.2)
+    f.poly([X(9,y-34*k),X(36*k+9,y-29*k),X(31*k+9,y-12*k),X(7,y-15*k)],WHITE,INK,2.)
+    if k > .8:
+        f.line([X(22,y-28*k),X(21,y-21*k)],INK,3.); f.oval(X(20.4,y-17*k),1.7,1.7,INK,None)
+
+
+def _carton(f, back, X, q):
+    """A carton with holes for breath. Its two flaps go up."""
+    w,h,l=39,62,q.lid
+    _quad(f,X,-w,-h,w,0,CARD)
+    _quad(f,X,w-13,-h+2,w-1.4,-1.4,CARD_D,None)
+    _quad(f,X,-w+1.4,-h+1.4,-w+5,-1.4,CARD_L,None)
+    _quad(f,X,-6,-h+1.4,6,-h+26,CARD_L,None)
+    _quad(f,X,-w+9,-20,-w+27,-8,WHITE,CARD_D,1.4)
+    for x in (-w+12,-w+17,-w+22): f.line([X(x,-17),X(x,-11)],INK,1.3)
+    for x in (-15,0,15): f.oval(X(x,-h+34),3.6,3.6,GAP,None)
+    if l > .02:
+        # The mouth of the box, and a flap on each side.
+        rise=min(1.,l*2.2)*15
+        _quad(back,X,-w,-h-rise,w,-h+1,GAP)
+        _peep(back,X,0,-h-rise*.46,q)
+        a=math.radians(8+min(1.,l)*118)
+        for side in (-1,1):
+            base=(side*w,-h-(rise if l<.5 else rise*(1-l)))
+            tip=(base[0]-side*w*math.cos(a),base[1]-w*math.sin(a)*.8)
+            f.poly([X(*base),X(*tip),X(tip[0],tip[1]-6),X(base[0],base[1]-6)],CARD_L if side<0 else CARD,INK,2.2)
+    else:
+        _quad(f,X,-w-1,-h-6,w+1,-h,CARD_L); _quad(f,X,-6,-h-6,6,-h,WHITE,None)
+    _flag(f,X,-h,q.flag)
+
+
+def _note(f, q):
+    """The folded note. It rocks as it falls, and lies flat."""
+    u=q.fall
+    swing=math.sin(u*math.tau*1.5)*(1-u)
+    at=(CX+30*swing, CY+(BODY_BOX[3]-5-CY)*u)
+    flat=1-.72*smoothstep((u-.86)/.14)
+    def X(x,y):
+        a,b=rot((x*q.note,y*q.note*flat),-26*swing); return at[0]+a,at[1]+b
+    f.poly([X(-15,-11),X(15,-11),X(15,11),X(-15,11)],IVORY,INK,2.2)
+    f.poly([X(-15,-11),X(0,2),X(15,-11)],SUN,INK,1.8)
+    f.poly([X(7,11),X(15,3),X(15,11)],ROSE,INK,1.4)
+
+
+def _hide(f, back, q):
+    foot=BODY_BOX[3]-q.hop
+    tilt=7*q.shake*math.sin(q.cycle*9+.6)
+    grow=min(1.,q.box)
+    def X(x,y):
+        u,v=rot((x*grow,y*grow),tilt); return CX+u,foot+v
+    _carton(f,back,X,q)
+
+
+def render_frame(anim, i, n, boxed=False):
+    """The dark in the carton, the creature, and the front of the carton."""
+    q=pose(anim,i,n,boxed)
+    f,back=Canvas(FRAME_SIZE),Canvas(FRAME_SIZE)
+    if q.box > .02:
+        _hide(f,back,q)
+    if q.note > .02:
+        _note(f,q)
+    im=back.finish()
+    if q.size > .03:
+        im.alpha_composite(_creature(anim,q))
+    im.alpha_composite(f.finish())
+    return im
+
+
+def _creature(anim,q):
+    f=Canvas(FRAME_SIZE)
+    _PEN[0]=.62+.38*q.size
+    o,c,h=q.open,q.coil,q.strike
     flow=math.sin(q.cycle); flow2=math.cos(q.cycle)
-    cx=CX+5*q.move+10*h-14*c-7*q.hurt
-    cy=CY+3.5*flow+12*c-7*h+24*d
-    tilt=7*q.move+3.5*flow-18*c+7*h-15*q.hurt
+    z=q.size
+    cx=CX+5*q.move+10*h-10*c-7*q.hurt
+    cy=CY+3.*flow*(1-q.box)+8*c-7*h
+    # It comes up out of the mouth of its box, and goes down into it.
+    cy=mix((cy,0.),(BODY_BOX[3]-58-92*z*(1-q.down)-q.hop,0.),smoothstep(q.box))[0]
+    tilt=7*q.move+3.5*flow-18*c+7*h-15*q.hurt+q.turn
     def P(x,y):
-        u,v=rot((x*(1+.09*c),y*(1-.13*c)),tilt)
+        u,v=rot((z*x*(1+.09*c),z*y*(1-.13*c)),tilt)
         return (cx+u,cy+v)
 
     # Trailing folded ribbon: a tapering S made of two broad printed planes.
@@ -364,24 +506,32 @@ def _render_frame(anim,i,n):
                 extent=(12+5*(j%2))*h
                 _fill(f,P,[(x-extent,y+2),(x+3,y-1),(x-extent*.36,y-3)],IVORY if j==0 else SUN,None)
     im=f.finish()
-    # Pillow's luminance-based color adjustment keeps the paper's printed
-    # value structure and preserves alpha; no alternate geometry or palette
-    # maintenance is needed for the two states.
+    # The color goes out of the paper as the folds get tight, and all of it
+    # comes back with the strike.
     alpha=im.getchannel('A')
-    im=ImageEnhance.Color(im).enhance(_ink_saturation(anim,q))
+    im=ImageEnhance.Color(im).enhance(q.ink)
     im.putalpha(alpha)
-    if d>0:
-        im.putalpha(im.getchannel('A').point(lambda a: round(a*(1-d))))
     return im
 
 
 def _body_metrics(w,h):
-    return body_metrics_for_box((96,86,186,199),w,h)
+    return body_metrics_for_box(BODY_BOX,w,h)
 
 
-def render(out_dir: str | Path, **opts):
-    outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=_render_frame,
-        out_dir=Path(out_dir),frame_size=FRAME_SIZE,auto_crop=False,
-        actor_metadata=ACTOR_METADATA,body_metrics_fn=_body_metrics,
-        animation_key_map={name:name for name,_,_ in ROWS})
-    return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent')]
+def _target(name, boxed, title):
+    meta=copy.deepcopy(ACTOR_METADATA)
+    meta['actor'].update(character_id=name, display_name=title)
+
+    def render(out_dir: str | Path, **opts):
+        outputs=build_sheet(target=name,rows=ROWS,render_fn=lambda anim,i,n: render_frame(anim,i,n,boxed),
+            out_dir=Path(out_dir),frame_size=FRAME_SIZE,auto_crop=False,
+            actor_metadata=meta,body_metrics_fn=_body_metrics,
+            animation_key_map={row:row for row,_,_ in ROWS})
+        return [outputs[k] for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent')]
+    return {'render': render, 'actor_metadata': meta}
+
+
+TARGETS = {
+    TARGET_NAME: _target(TARGET_NAME, False, 'Surprise Elemental'),
+    'surprise_elemental_box': _target('surprise_elemental_box', True, 'A Box'),
+}

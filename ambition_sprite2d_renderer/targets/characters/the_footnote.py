@@ -19,14 +19,14 @@ import numpy as np
 from ...authoring.rig import add, lerp, rotate_point, smoothstep
 from ...authoring.surface_gait import Gait
 from ...authoring.toon_rig import puffs, turn_yaw
-from ...authoring.toon_solid import Ink, Tones, bar, blend, capsule, ellipsoid, planes
+from ...authoring.toon_solid import Ink, Tones, bar, blend, capsule, carve, ellipsoid, planes
 from ._precious_metals import DARK, FLOOR, Bone, Puppet, clock, eyes, mix, publish, scene, star, track
 
 TARGET_NAME = 'the_footnote'
 FRAME_SIZE = (340, 330)
 CX, GROUND = 160., 296.
-BODY_BOX = (100, 158, 226, 298)
-YAW = 56.
+BODY_BOX = (100, 148, 246, 298)
+YAW = 42.
 WINDUP, ACTIVE, RECOVERY = .72, .16, .80
 TOTAL = WINDUP+ACTIVE+RECOVERY
 A, B = WINDUP/TOTAL, (WINDUP+ACTIVE)/TOTAL
@@ -39,66 +39,96 @@ SKIN = Tones(shadow=(178, 104, 96), base=(232, 164, 138), light=(252, 208, 178),
 TWEED = Tones(shadow=(74, 58, 54), base=(122, 98, 78), light=(160, 132, 102), stroke=(206, 182, 146))
 CLOTH = Tones(shadow=(28, 26, 44), base=(52, 48, 76), light=(86, 80, 118), stroke=(150, 144, 186))
 HAIR = Tones(shadow=(168, 166, 184), base=(226, 224, 232), light=(248, 247, 250), stroke=(255, 255, 255))
-INK = Ink(edge=(42, 22, 34), crease=1.6, simplify=4.2, stroke=.22)
-GOLD, NAIL, BLUE = (238, 186, 72), (255, 226, 206), (58, 78, 150)
+#: Only a deep fold has a line, so the skin is one shape and the toes are apart.
+INK = Ink(edge=(42, 22, 34), crease=1.7, simplify=5.0, stroke=.26, fold=.30, gap=90., wobble=.6)
+GOLD, NAIL, BLUE = (238, 186, 72), (255, 238, 222), (58, 78, 150)
 ANKLE = (0, -6, -24)
-#: The five toes: x, y, z and size. The big toe is on the near side.
-TOES = ((-18., 49.5, 46., 12.0), (-3.5, 52.0, 50., 8.4), (7.0, 53.0, 47., 7.6), (16.0, 54.0, 42., 7.0), (23.6, 55.0, 35., 6.2))
-BALL = (0, 50, 24)
+#: The five toes: the x of the root and of the tip, the z of the tip, and the
+#: size. The big toe is on the near side, and it is the longest. The others stay
+#: far forward, so that each one shows past the one before it.
+TOES = ((-16.5, -20.5, 82., 12.8), (-3.4, -3.0, 79., 8.8), (7.4, 9.6, 76., 8.2), (17.0, 20.8, 71., 7.6), (25.4, 30.6, 64., 7.0))
+#: The joint of the toes.
+BALL = (0, 50, 46)
 
 
-def foot(lid, x, y, z):
-    d = capsule(x, y, z, (0, -40, -26), (0, 6, -25), 16.5, 17.5)
-    d = blend(d, ellipsoid(x, y, z, (0, 42, -34), (19, 21, 19)), 16)
-    d = blend(d, capsule(x, y, z, (0, 6, -20), (-2, 40, 16), 18, 19), 14)
-    d = blend(d, ellipsoid(x, y, z, (1, 48, 20), (27, 15, 21)), 10)
-    # The ankle bones.
-    d = blend(d, ellipsoid(np.abs(x), y, z, (16, 9, -25), (6, 7, 7)), 5)
+def toe_space(bend, y, z):
+    """The place of a point before the toes bent up by `bend` degrees."""
+    c, q = math.cos(math.radians(bend)), math.sin(math.radians(bend))
+    dy, dz = y-BALL[1], z-BALL[2]
+    return BALL[1]+dz*q+dy*c, BALL[2]+dz*c-dy*q
+
+
+def toes(bend, x, y, z):
+    """Five toes. Each has a thin neck and a round pad, so there is a notch
+    between the pads and the ball. They touch and do not melt together."""
+    y, z = toe_space(bend, y, z)
+    d = None
+    for rx, tx, tz, r in TOES:
+        ty = FLOOR-r
+        toe = capsule(x, y, z, (rx, 48.5, 46), (lerp(rx, tx, .75), ty-r*.22, tz-r*1.1), r*.92, r*.74)
+        toe = blend(toe, ellipsoid(x, y, z, (tx, ty, tz-r*.25), (r, r*.98, r*1.15)), 5)
+        d = toe if d is None else np.minimum(d, toe)
     return np.maximum(d, y-FLOOR)
 
 
-def foot_marks(lid, x, y, z, rgb):
+def foot(look, x, y, z):
+    """One solid from the leg to the toes. `look` is the lid and the bend of
+    the toes. The heel goes out behind the tendon, and the sole is off the
+    floor between the heel and the ball."""
+    d = capsule(x, y, z, (0, -52, -24), (0, 6, -22), 17.5, 16)
+    d = blend(d, ellipsoid(x, y, z, (0, 43, -37), (17.5, 19.5, 20)), 15)
+    d = blend(d, capsule(x, y, z, (0, 10, -18), (-3, 38, 32), 17.5, 14), 16)
+    d = blend(d, capsule(x, y, z, (1, 39, -26), (0, 45, 30), 17.5, 14.5), 14)
+    # The outer side gets wide slowly, so the ball has no edge before the heel.
+    d = blend(d, capsule(x, y, z, (3, 42, -34), (15, 44, 26), 15.5, 15), 16)
+    d = blend(d, ellipsoid(x, y, z, (2, 48, 39), (30, 14.5, 19)), 18)
+    # The ankle bones.
+    d = blend(d, ellipsoid(np.abs(x), y, z, (13.5, 14, -22), (6, 7, 7)), 9)
+    d = carve(d, ellipsoid(x, y, z, (-20, 74, 1), (44, 17, 20)), 10)
+    return blend(np.maximum(d, y-FLOOR), toes(look[1], x, y, z), 5)
+
+
+def foot_marks(look, x, y, z, rgb):
+    lid, bend = look
     X = np.abs(x)
-    front = z > 1.25*(y-34)-6
-    # The half-moon glasses and the eyes over them.
-    eyes(rgb, front & (y < 22) & (z > -10), x+1, y, (8.6, 6.), (7.0, 7.6), (255, 252, 240), lid, slope=-.06, cover=-3.4, pupil=.40, look=.6)
-    u, v = np.hypot((X-9.)/1.04, y-10.5), y-10.5
-    rim = front & (np.abs(u-8.4) < 1.5) & (v > -1.)
-    mix(rgb, rim | (front & (np.abs(v+.6) < 1.1) & (X < 17.4) & (z > -14)), DARK)
-    mix(rgb, (front & (np.abs(u-8.4) < .85) & (v > -.8)) | (front & (np.abs(v+.6) < .55) & (X < 17.1) & (z > -14)), GOLD)
+    front = z > -25
+    # The half-moon glasses and the eyes over them, on the shin.
+    eyes(rgb, front, x, y+16, (7.9, 5.), (6.6, 7.6), (255, 252, 240), lid, slope=-.06, cover=-3.4, pupil=.40, look=.6)
+    u, v = np.hypot((X-8.2)/1.0, y+12.5), y+12.5
+    rim = front & (np.abs(u-7.6) < 1.5) & (v > -1.)
+    mix(rgb, rim | (front & (np.abs(v+.6) < 1.1) & (X < 15.8)), DARK)
+    mix(rgb, (front & (np.abs(u-7.6) < .85) & (v > -.8)) | (front & (np.abs(v+.6) < .55) & (X < 15.5)), GOLD)
     # The asterisk, on both sides of the heel.
-    a, r = np.arctan2(y-34, z+36), np.hypot(y-34, z+36)
+    a, r = np.arctan2(y-41, z+35), np.hypot(y-41, z+35)
     ray = np.abs(((a/(math.pi/3)+.5) % 1.)-.5)*r*math.pi/3
     mix(rgb, (X > 8) & (r < 8.2) & (ray < 1.35), BLUE)
-    # Two creases where the foot bends.
-    for q in (-4, 2):
-        mix(rgb, (z < -4) & (z > -20) & (np.abs(y+6-q*1.6-.02*x*x) < .7) & (X < 12), SKIN.shadow)
+    return toe_marks(bend, x, y, z, rgb)
+
+
+def toe_marks(bend, x, y, z, rgb, nail=NAIL, skin=SKIN):
+    """The nail on the top of each tip."""
+    y, z = toe_space(bend, y, z)
+    for rx, tx, tz, r in TOES:
+        a = np.degrees(np.arctan2(FLOOR-r-y, z-tz+r*.35))
+        n = ((x-tx)/(r*.62))**2+((a-50)/34)**2
+        top = (a > 0) & (a < 100) & (z > tz-r*1.6)
+        mix(rgb, top & (n < 1.5), skin.shadow)
+        mix(rgb, top & (n < 1.), nail)
     return rgb
 
 
-def toes(x, y, z):
-    d = ellipsoid(x, y, z, (1, 50, 27), (25, 11.5, 15))
-    for tx, ty, tz, r in TOES:
-        d = blend(d, capsule(x, y, z, (tx*.92, ty-1, tz-14), (tx, ty, tz), r*.86, r), 2.2)
-        d = np.minimum(d, ellipsoid(x, y, z, (tx, ty, tz+2), (r*1.02, r*.98, r)))
-    return np.maximum(d, y-FLOOR)
-
-
-def toe_marks(x, y, z, rgb):
-    for tx, ty, tz, r in TOES:
-        n = ((x-tx)/(r*.62))**2+((y-ty+r*.52)/(r*.46))**2
-        top = z > tz+r*.35
-        mix(rgb, top & (n < 1.5), SKIN.shadow)
-        mix(rgb, top & (n < 1.), NAIL)
-    return rgb
+#: The clothes are drawn round the leg at this height over their own numbers.
+LEG = 10.
 
 
 def cuff(x, y, z):
+    y = y+LEG
     d = bar(x, y, z, (0, -62, -27), (0, -31, -26), 21, 23.5, round_=4)
     return np.minimum(d, bar(x, y, z, (0, -38, -26), (0, -28, -26), 25.5, 25.5, round_=3))
 
 
 def cuff_marks(x, y, z, rgb):
+    y = y+LEG
     a = np.arctan2(x, z+26)*24
     mix(rgb, np.abs((a+60) % 14-7) < .9, TWEED.shadow)
     mix(rgb, np.abs((y+90) % 12-6) < .8, TWEED.shadow)
@@ -107,46 +137,47 @@ def cuff_marks(x, y, z, rgb):
 
 
 def cap(x, y, z):
-    c, s = math.cos(.72), math.sin(.72)
+    y = y+LEG
+    c, s = math.cos(.46), math.sin(.46)
     u, w = c*x+s*(z+27), -s*x+c*(z+27)
     board = planes(u, y+79, w, (((1, 0, 0), 30), ((-1, 0, 0), 30), ((0, 0, 1), 30), ((0, 0, -1), 30), ((0, 1, 0), 2.6), ((0, -1, 0), 2.6)), 2)
     return np.minimum(board, bar(x, y, z, (0, -78, -27), (0, -60, -27), 20, 21.5, round_=2))
 
 
 def tassel(x, y, z):
+    y = y+LEG
     d = capsule(x, y, z, (0, -83, -27), (-25, -81, -12), 1.7)
     d = np.minimum(d, capsule(x, y, z, (-25, -81, -12), (-27, -62, -10), 1.6))
     return np.minimum(np.minimum(d, bar(x, y, z, (-27, -64, -10), (-27, -50, -10), 2.6, 4.6, round_=1)), ellipsoid(x, y, z, (0, -84, -27), (3.6, 2.6, 3.6)))
 
 
 def moustache(x, y, z):
-    X = np.abs(x+1)
-    d = capsule(X, y, z, (2.5, 25, 26), (13, 28, 23), 5.6, 4.6)
-    return blend(d, capsule(X, y, z, (13, 28, 23), (22, 36, 14), 4.4, 1.6), 3)
+    X = np.abs(x)
+    d = capsule(X, y, z, (2.5, 5, -4), (11, 7.5, -9), 5.2, 4.4)
+    return blend(d, capsule(X, y, z, (11, 7.5, -9), (20, 16, -16), 4.2, 1.5), 3)
 
 
 def hair_marks(x, y, z, rgb):
-    X = np.abs(x+1)
+    X = np.abs(x)
     mix(rgb, (np.abs((X*.9+y*.55) % 4.6-2.3) < .5), HAIR.shadow)
     return rgb
 
 
 def brows(x, y, z):
-    X = np.abs(x+1)
-    d = capsule(X, y, z, (3.5, -1.5, 2.5), (14, -5.5, -3), 3.0, 2.4)
-    return blend(d, capsule(X, y, z, (14, -5.5, -3), (18.5, -9.5, -6), 2.2, .8), 2)
+    X = np.abs(x)
+    d = capsule(X, y, z, (3.0, -22.5, -7), (12, -26.5, -11), 2.9, 2.3)
+    return blend(d, capsule(X, y, z, (12, -26.5, -11), (17, -31, -16), 2.1, .8), 2)
 
 
 BONES = {
-    'foot': Bone((0, 40, -30), None, foot, (-34, -90, 74, 30), foot_marks, varies=True),
-    'toes': Bone(BALL, 'foot', toes, (-38, -24, 50, 22), toe_marks, layer=30, root=20),
-    'moustache': Bone((-1, 26, 24), 'foot', moustache, (-32, -14, 32, 20), hair_marks, layer=44, tones=HAIR),
-    'brows': Bone((-1, -3, 0), 'foot', brows, (-26, -14, 26, 12), hair_marks, layer=42, tones=HAIR),
-    'cuff': Bone((0, -36, -26), 'foot', cuff, (-34, -36, 34, 18), cuff_marks, layer=8, tones=TWEED),
-    'cap': Bone((0, -62, -27), 'cuff', cap, (-48, -36, 48, 16), layer=9, tones=CLOTH),
-    'tassel': Bone((0, -83, -27), 'cap', tassel, (-40, -14, 40, 44), layer=30, tones=Tones(shadow=(150, 100, 30), base=GOLD, light=(255, 222, 130), stroke=(255, 246, 206))),
+    'foot': Bone((0, 40, -30), None, foot, (-40, -104, 112, 38), foot_marks, varies=True),
+    'moustache': Bone((0, 4, -6), 'foot', moustache, (-32, -16, 32, 22), hair_marks, layer=44, tones=HAIR),
+    'brows': Bone((0, -25, -9), 'foot', brows, (-26, -16, 26, 14), hair_marks, layer=42, tones=HAIR),
+    'cuff': Bone((0, -46, -26), 'foot', cuff, (-34, -36, 34, 18), cuff_marks, layer=8, tones=TWEED),
+    'cap': Bone((0, -72, -27), 'cuff', cap, (-48, -36, 48, 16), layer=9, tones=CLOTH),
+    'tassel': Bone((0, -93, -27), 'cap', tassel, (-40, -14, 40, 44), layer=30, tones=Tones(shadow=(150, 100, 30), base=GOLD, light=(255, 222, 130), stroke=(255, 246, 206))),
 }
-PUPPET = Puppet(TARGET_NAME, SKIN, INK, BONES, home=YAW, center=CX, ground=GROUND, box=BODY_BOX, sink=4)
+PUPPET = Puppet(TARGET_NAME, SKIN, INK, BONES, home=YAW, center=CX, ground=GROUND, box=BODY_BOX, sink=4, tilt=5.)
 HOP, BOUND = Gait(stride=44., stance=.40, lift=20.), Gait(stride=70., stance=.32, lift=30.)
 
 
@@ -230,52 +261,66 @@ def dagger(c, at, angle, name='dagger', size=1.):
         c.oval((-24*k, 0), 4.2*k, 4.2*k, '#eeba48', '#2a1622', 1.5)
 
 
-def standing(p, yaw=YAW, *, held=None, fall=0.):
-    c = scene(sys.modules[__name__])
-    view = PUPPET.view(yaw)
-    bx, by = PUPPET.base(view)
+def standing(p, yaw=YAW, *, held=None, puppet=None, module=None):
+    """One pose of a foot. Another foot gives its own puppet and module
+    (`something_bad`), with the bones that it has."""
+    puppet = puppet or PUPPET
+    BONES = puppet.bones
+    c = scene(module or sys.modules[__name__])
+    view = puppet.view(yaw)
+    bx, by = puppet.base(view)
     turn = view.turn
     # The lean is about the heel or the toes, so the sole stays on the floor.
-    pivot = view.project(0, FLOOR, -46 if p.lean > 0 else 40)
+    pivot = view.project(0, FLOOR, -46 if p.lean > 0 else 74)
     joint = view.project(*BONES['foot'].at)
     arm = joint[0]-pivot[0], joint[1]-pivot[1]
     deg = -p.lean*(1 if turn >= 0 else -1)
     spun = rotate_point(arm, deg)
     at = (bx+pivot[0]+spun[0]+turn*p.ahead, by+pivot[1]+spun[1]-p.up)
+    # Toes that curl under push the foot up: they do not go into the floor.
+    at = at[0], at[1]-max(0., 30*math.sin(math.radians(-p.toe)))
     world = {'foot': (at, deg)}
     sign = 1 if turn >= 0 else -1
 
     def ride(name, extra=0., shift=(0., 0.)):
+        if name not in BONES:
+            return
         parent = BONES[name].parent
         (px, py), pd = world[parent]
         a, b = view.project(*BONES[name].at), view.project(*BONES[parent].at)
         off = rotate_point((a[0]-b[0]+shift[0], a[1]-b[1]+shift[1]), pd)
         world[name] = ((px+off[0], py+off[1]), pd+extra*sign)
-    ride('toes', -p.toe)
+    # The joint of the toes, for what they hold. The solid of the foot bends
+    # its own toes, in steps of three degrees.
+    bend = 3*round(p.toe/3)
+    a, b = view.project(*BALL), view.project(*BONES['foot'].at)
+    off = rotate_point((a[0]-b[0], a[1]-b[1]), deg)
+    joint = (at[0]+off[0], at[1]+off[1]), deg-bend*sign
     ride('moustache', 0., (0., -p.lip))
     ride('brows', 0., (0., p.brow))
     ride('cuff', p.cap*.25)
     ride('cap', p.cap)
     ride('tassel', p.swing)
-    PUPPET.paint(c, view, world, variants={'foot': p.lid})
+    varied = [name for name, bone in BONES.items() if bone.varies]
+    puppet.paint(c, view, world, variants={name: (p.lid, bend) for name in varied})
     if held is not None:
-        (tx, ty), td = world['toes']
-        a, b = view.project(-10, 40, 62), view.project(*BONES['toes'].at)
+        (tx, ty), td = joint
+        a, b = view.project(-10, 44, 80), view.project(*BALL)
         off = rotate_point((a[0]-b[0], a[1]-b[1]), td)
         dagger(c, (tx+off[0], ty+off[1]), td+held*sign if turn >= 0 else 180+td-held)
     if p.dust:
         puffs(c, (at[0]+turn*24, 0), p.dust, 34, GROUND)
         if p.dust > .7 and p.ahead and p.lean < 40:
-            star(c, 'blow', (at[0]+turn*52, GROUND-16), 60*(p.dust-.45), '#fff6ce', 9)
+            star(c, 'blow', (at[0]+turn*92, GROUND-16), 60*(p.dust-.45), '#fff6ce', 9)
     if p.tag:
-        toe_tag(c, world, view, p.tag)
+        toe_tag(c, joint, view, p.tag)
     return c
 
 
-def toe_tag(c, world, view, k):
+def toe_tag(c, joint, view, k):
     """A label on a string round the big toe."""
-    (tx, ty), td = world['toes']
-    a, b = view.project(-18, 46, 48), view.project(*BONES['toes'].at)
+    (tx, ty), td = joint
+    a, b = view.project(-18, 48, 66), view.project(*BALL)
     off = rotate_point((a[0]-b[0], a[1]-b[1]), td)
     at = (tx+off[0], ty+off[1])
     with c.part('tag', at=at, degrees=lerp(-60, 0, smoothstep(k)), key=('tag',)):
@@ -288,7 +333,7 @@ def toe_tag(c, world, view, k):
             c.line([(3-u, 27-v), (3+u, 27+v)], '#3a4e96', 2.0)
 
 
-def dying(t):
+def dying(t, **who):
     """It rises to make one more point, goes over on its heel and lies there."""
     up = track(t, [(0, 0), (.12, 10), (.22, 0), (1, 0)])
     lean = track(t, [(0, 0), (.12, 14), (.24, -8), (.36, 26), (.50, 82), (.56, 74), (.62, 80), (1, 80)])
@@ -297,7 +342,7 @@ def dying(t):
     return standing(Pose(up=up, lean=lean, ahead=track(t, [(0, 0), (.24, 0), (.50, 62), (1, 62)]), toe=track(t, [(0, 0), (.12, 34), (.36, 10), (.52, 40), (1, 12)])+twitch,
                          cap=track(t, [(0, 0), (.2, -18), (.46, 26), (.60, -6), (1, 0)]), swing=track(t, [(0, 0), (.3, 50), (.55, -80), (.7, -60), (1, -66)]),
                          brow=-5 if t < .5 else 0., lid=-1 if t < .34 else 2 if t < .74 else 1,
-                         dust=max(0., 1-(t-.50)/.22) if t > .50 else 0., tag=smoothstep((t-.76)/.16)))
+                         dust=max(0., 1-(t-.50)/.22) if t > .50 else 0., tag=smoothstep((t-.76)/.16)), **who)
 
 
 def render_frame(row, i, n):

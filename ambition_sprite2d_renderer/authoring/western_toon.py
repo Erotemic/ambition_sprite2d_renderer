@@ -98,10 +98,12 @@ def _steps(a, b, step):
     return [a + (b - a) * i / n for i in range(n + 1)]
 
 
-def rock(p: Toon, profile, bottom: float, seed: int, beds=SANDSTONE, ink: float = 6.0, hole=None, joints: int | None = None) -> None:
+def rock(p: Toon, profile, bottom: float, seed: int, beds=SANDSTONE, ink: float = 6.0, hole=None, joints: int | None = None, open_ends: bool = False) -> None:
     """A landform: `profile` is its upper edge from left to right. The foot has
     no contour, because the game carries the last row down as the ground.
-    `hole` is the lower edge of an opening, from right to left."""
+    `hole` is the lower edge of an opening, from right to left. A land with
+    `open_ends` goes on at each side: its ends have no light and no shade, so
+    that a mirrored copy joins it."""
     rng = random.Random(seed)
     top = soft(worn(profile), seed=seed, amp=ink * .55)
     x0, x1 = top[0][0], top[-1][0]
@@ -142,7 +144,10 @@ def rock(p: Toon, profile, bottom: float, seed: int, beds=SANDSTONE, ink: float 
             u, v = rng.uniform(x0 + 30, x1 - 60), rng.uniform(crown + high * .3, bottom - high * .1)
             p.line(f"M {u},{v} h {rng.uniform(14, 34)} m 8,0 h 6", ink * .5, WARM, .55)
 
-    p.shape(d, beds[0][0], 0, (ink * 4.2, 0), (ink * 1.3, ink * 1.1), marks, form=d if not hole else None)
+    form = None
+    if open_ends:
+        form = path([(x0 - 200, top[0][1]), *top, (x1 + 200, top[-1][1])]) + f" L {x1 + 200},{bottom} L {x0 - 200},{bottom} Z"
+    p.shape(d, beds[0][0], 0, (ink * 4.2, 0), (ink * 1.3, ink * 1.1), marks, form=form)
     p.line(edge, ink)
     if under:
         p.line(path(under), ink * .85)
