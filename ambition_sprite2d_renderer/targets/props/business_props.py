@@ -729,16 +729,57 @@ def records_conveyor(c, k):
     c.put(c.mask(lambda p: [p.rect(x, g - 15, x + 1.4, g - 7) for x in range(x1 - 65, x1 - 36, 5)]), STEEL_DARK)
     c.put(c.mask(lambda p: p.ellipse(x1 - 23, g - 11, 8, 7)), STEEL)
     c.put(c.mask(lambda p: p.ellipse(x1 - 23, g - 11, 3, 3)), GOLD_DARK)
-    # Preserve the seeded variation, but leave room for the press posts
-    # and the stamped form drawn by the separate press prop.
-    rng = c.rand("forms")
-    for x in np.arange(x0 + 30, x1 - 30, 70):
-        centre = x + rng.uniform(-10, 10)
-        count = rng.randint(2, 5)
-        if any(centre + 14 > a and centre - 14 < b
-               for a, b in ((594, 630), (690, 730), (794, 830))):
+
+
+#: The line moves by one pitch, stops, and the press comes down on the form
+#: that is under it. A form is under the press each time the line stops.
+FORM_PITCH = 125.0
+PRESS_X = 710
+
+
+def _line_step(t):
+    u = min(1.0, t / 0.46)
+    return u * u * (3 - 2 * u)
+
+
+def _press_down(t):
+    if t < 0.56:
+        return 0.0
+    if t < 0.64:
+        return ((t - 0.56) / 0.08) ** 2
+    return 1.0 if t < 0.72 else max(0.0, 1.0 - (t - 0.72) / 0.22)
+
+
+def records_forms(c, _k, t):
+    """The forms on the line. Each one past the press has its red tick."""
+    g = RECORDS_FLOOR
+    turn = FORM_PITCH * _line_step(t) / 5.5
+    c.put(c.mask(lambda p: [p.ellipse(x + 3 * math.cos(turn), g - 27 + 3 * math.sin(turn), 1.8, 1.8) for x in np.arange(180, 1166, 25)]), STEEL_LIGHT)
+    for n in range(-5, 5):
+        x = PRESS_X + FORM_PITCH * (n - 1 + _line_step(t))
+        if not 186 < x < 1156:
             continue
-        stack_of_paper(c, centre, g - 34, count, w=24, tag=("form", int(x)))
+        # The forms repeat with the pitch, so the last frame meets the first.
+        stack_of_paper(c, x, g - 34, 3, w=30, tag="form")
+        # Form 0 comes under the press with this step, and the press comes down.
+        if n > 0 or (n == 0 and t > 0.62):
+            c.put(c.mask(lambda p: p.line([(x - 9, g - 46), (x - 3, g - 43), (x + 9, g - 49)], 2.4)), RED)
+
+
+def stamp_ram(c, _k, t):
+    """The ram of the press and its stamp."""
+    g, cx = RECORDS_FLOOR, PRESS_X
+    dark, y = (46, 42, 53), 52.0 * _press_down(t)
+    c.put(c.mask(box(cx - 10, 752, cx + 10, 802 + y)), STEEL)
+    c.put(c.mask(box(cx - 7, 752, cx - 2, 802 + y)), STEEL_LIGHT)
+    c.put(c.mask(box(cx - 28, 745, cx + 28, 758)), STEEL_DARK)
+    c.put(c.mask(box(cx - 17, 792 + y, cx + 17, 804 + y)), dark)
+    at = lambda pts: [(cx + a, b + y) for a, b in pts]
+    c.put(c.mask(lambda p: p.poly(at([(-48, 850), (-48, 822), (-37, 808), (-17, 800), (17, 800), (37, 808), (48, 822), (48, 850)]))), WINE_DARK)
+    c.put(c.mask(lambda p: p.poly(at([(-43, 847), (-43, 823), (-34, 812), (-16, 805), (16, 805), (34, 812), (43, 823), (43, 847)]))), RED)
+    c.put(c.mask(lambda p: p.line(at([(-42, 823), (-33, 813), (-15, 807)]), 2)), (228, 112, 108))
+    c.put(c.mask(box(cx - 50, 846 + y, cx + 50, 854 + y)), dark)
+    c.put(c.mask(box(cx - 46, 854 + y, cx + 46, 864 + y)), (45, 37, 42))
 
 
 def stamp_press(c, k):
@@ -781,21 +822,7 @@ def stamp_press(c, k):
     c.put(c.mask(box(cx - 27, 702, cx + 27, 752)), dark)
     c.put(c.mask(box(cx - 22, 705, cx + 22, 748)), cast)
     c.put(c.mask(box(cx - 18, 705, cx - 12, 748)), edge)
-    c.put(c.mask(box(cx - 28, 745, cx + 28, 758)), STEEL_DARK)
-    c.put(c.mask(box(cx - 27, 746, cx + 27, 749)), edge)
-    c.put(c.mask(box(cx - 10, 758, cx + 10, 800)), STEEL)
-    c.put(c.mask(box(cx - 7, 758, cx - 2, 800)), STEEL_LIGHT)
-    c.put(c.mask(box(cx - 17, 792, cx + 17, 804)), dark)
-    # A red cast-metal stamp with a black rubber shoe, and its approval mark.
-    head = c.mask(lambda p: p.poly([(cx - 48, 850), (cx - 48, 822), (cx - 37, 808), (cx - 17, 800), (cx + 17, 800), (cx + 37, 808), (cx + 48, 822), (cx + 48, 850)]))
-    c.put(head, WINE_DARK)
-    c.put(c.mask(lambda p: p.poly([(cx - 43, 847), (cx - 43, 823), (cx - 34, 812), (cx - 16, 805), (cx + 16, 805), (cx + 34, 812), (cx + 43, 823), (cx + 43, 847)])), RED)
-    c.put(c.mask(lambda p: p.line([(cx - 42, 823), (cx - 33, 813), (cx - 15, 807)], 2)), (228, 112, 108))
-    c.put(c.mask(box(cx - 50, 846, cx + 50, 854)), dark)
-    c.put(c.mask(box(cx - 46, 854, cx + 46, 866)), (45, 37, 42))
-    c.put(c.mask(box(cx - 44, 862, cx + 44, 865)), (78, 64, 66))
-    stack_of_paper(c, cx, g - 34, 2, w=40, tag="under press")
-    c.put(c.mask(lambda p: p.line([(cx - 10, g - 41), (cx - 3, g - 38), (cx + 10, g - 44)], 2)), RED)
+    # The ram moves, so it is a piece of its own (`stamp_ram`).
 
 
 SHREDDER_ROWS = [("idle", 8, 90)]
@@ -1163,6 +1190,8 @@ PIECES: Dict[str, Piece] = {
     "business_college_front": Piece((2060, 140, 2544, 640), college_front),
     # business_records_processing
     "business_records_conveyor": Piece((160, 900, 1180, 960), records_conveyor),
+    "business_records_forms": Piece((170, 904, 1170, 944), records_forms, px=2, frames=24, frame_ms=120),
+    "business_stamp_ram": Piece((654, 740, 766, 922), stamp_ram, px=2, frames=24, frame_ms=120),
     "business_stamp_press": Piece((580, 600, 850, 960), stamp_press),
     "business_shredder": Piece((1250, 800, 1470, 1088), shredder),
     "business_records_in_tray": Piece((568, DESK_WALK - 76, 612, DESK_WALK - 37), records_tray(590, 9, "in tray")),

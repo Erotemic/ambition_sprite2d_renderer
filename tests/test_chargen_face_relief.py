@@ -169,7 +169,7 @@ def test_smooth_nose_styles_use_distinct_continuous_relief():
     profiles = {}
     for nose in NOSES:
         fig = build(replace(spec, face=replace(spec.face, nose=nose)))
-        bump = fig.head.bumps[0]
+        bump = fig.head.forward_bumps[0]
         profiles[nose] = tuple(bump(0., fig.fy(f / 1000)) / fig.hh
                                for f in range(400, 751, 5))
         assert max(profiles[nose]) > .04

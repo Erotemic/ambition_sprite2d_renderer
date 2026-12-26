@@ -127,3 +127,64 @@ class NasalForm:
         groove = .025*gauss(f,f0,.027)*(gauss(a,wing_a+4.1*w,1.45*w)+gauss(a,-wing_a-4.1*w,1.45*w))
         gate = smoothstep(self.root,self.root+.045,f)*(1.-smoothstep(self.base-.020,self.base,f))
         return self.projection*gate*(dorsum+bulb+wings+column-pit-groove)*(1.-smoothstep(28.,38.,abs(a)))
+
+
+#: The least roundness of a nose tip. At zero the bridge runs straight to a
+#: point, and a point in profile reads as a spike at sprite size.
+LEAST_ROUNDNESS = .5
+
+
+def tip_roundness(face) -> float:
+    """How round the tip of a smooth face's nose is drawn."""
+    return max(LEAST_ROUNDNESS, face.nose_tip_roundness)
+
+
+#: A cartoon nose, by kind: how far the bridge stands out and the ball of the
+#: tip beyond it (parts of the projection), the ball's half height (parts of
+#: the head) and half width (degrees), its rise, and a hump in the bridge.
+_CARTOON = {
+    'straight': (.44, .52, .074, 7.4, .022, .00),
+    'button': (.18, .70, .076, 8.2, .030, .00),
+    'long': (.54, .44, .072, 6.8, .008, .00),
+    'hooked': (.56, .38, .070, 6.8, .004, .20),
+    'broad': (.36, .56, .078, 9.6, .022, .00),
+    'upturned': (.24, .62, .070, 7.4, .040, .00),
+}
+
+
+@dataclass(frozen=True)
+class CartoonNose:
+    """The nose of a caricature family: a bridge that dips between the eyes
+    and swells into a round ball with a wing on each side."""
+
+    kind: str
+    brow: float
+    tip: float
+    width: float
+    projection: float
+
+    @property
+    def ball(self):
+        """The ball of the tip: its height on the head, its half height and half width."""
+        _, _, r, half, rise, _ = _CARTOON[self.kind]
+        return self.tip-rise, r, half*self.width
+
+    def relief(self, alpha, f):
+        """Anterior displacement in head-height units."""
+        a = abs(wrap180(alpha))
+        bridge, out, _, _, _, hump = _CARTOON[self.kind]
+        middle, r, half = self.ball
+        root = self.brow+.02
+        if a > 42. or not root < f < middle+r:
+            return 0.
+        t = min(1., (f-root)/(middle-root))
+        ridge = bridge*t**1.5 + hump*max(0., 1.-((t-.55)/.38)**2)
+        # The bridge ends inside the ball, so the underside is only the ball's.
+        ridge *= 1.-smoothstep(middle, middle+.7*r, f)
+        v = (f-middle)/r
+        dome = max(0., 1.-v*v)**.5
+        # An ellipse round the head too: a ball, not a ridge with a round end.
+        across = max(0., 1.-(a/(half*1.9))**2)**.5
+        w = (f-middle-.25*r)/(.62*r)
+        wing = .24*max(0., 1.-w*w)**.5*gauss(a, half*1.25, half*.5)
+        return self.projection*(ridge*gauss(a, 0., 5.5+.30*half*t)+out*dome*across+wing)

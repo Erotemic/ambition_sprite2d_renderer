@@ -2615,6 +2615,15 @@ lineages:
         label: "Cast-metal beast"
         note: "One rounded casting with a human-like face in its front end and four padded limbs."
         review: "The body is a plain grey egg. The face is a dark visor with two slits."
+  quison:
+    character_id: npc_quison
+    ids: [quison]
+    paths: ['quison']
+    summary: "from a generated cook in a teal apron to the Kitchen General, a barrel of a man with his own drawn body and head"
+    eras:
+      - commit: "f1104269"
+        label: "The pantry chef"
+        note: "A resident of the character generator, with a moustache, a toque and a spoon in his apron. The last commit with his chargen record."
   salt_elemental:
     character_id: salt_elemental
     ids: [salt_elemental]

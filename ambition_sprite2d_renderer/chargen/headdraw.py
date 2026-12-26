@@ -26,7 +26,7 @@ from .drawkit import SIDES, Ctx, Part, all_of, dark_of, insignia, shaded_open_lo
 from .face import EMOTIONS, TALKING, VISEMES, Expression, brows_part, eyes_part, expression_palette, mouth_part, with_viseme
 from .geometry import Loft, Point, RingKey, Run, Vec3, add3, capsule, capsule_band, clip_convex, column_bands, cross3, ellipse3, gauss, hull, interp_knots, lerp, loft_region, norm3, scale3, smoothstep, sub3, runs_to_polygons, View, wrap180
 from .family import face_construction, family_of
-from .nasal import NasalForm
+from .nasal import CartoonNose, NasalForm, tip_roundness
 from .spec import EYEWEAR, FACIAL_HAIR_VARIANTS, HELMET_VARIANTS
 from .svgout import FINE, INK, Paint, light, luminance, mix, shade, style, simplify
 
@@ -842,7 +842,7 @@ def _nasal_form(fig: Figure) -> NasalForm:
         return CalibratedNasal(fig)
     return NasalForm(fig.spec.face.nose, fig.face['brow_f'],
                      fig.face['nose_tip_f'], fig.face['nose_width'],
-                     fig.face['nose_projection'],fig.spec.face.nose_tip_roundness)
+                     fig.face['nose_projection'], tip_roundness(fig.spec.face))
 
 
 def _nasal_region(ctx: Ctx, margin, f0: float, f1: float) -> List[List[Point]]:
@@ -3620,6 +3620,40 @@ def _sculpted_nose(ctx: Ctx, pt: Paint) -> None:
         stroke([(7, tip-.083), (8, tip-.052), (10, tip-.018)], .21)
 
 
+def _cartoon_nose(ctx: Ctx, pt: Paint) -> None:
+    """The ball of a cartoon nose: a shade under it, one bold line round its
+    far side and under it to the near wing, and a light on it. In profile the
+    head's own outline is the nose, so only the near wing is drawn."""
+    fig, view = ctx.fig, ctx.view
+    if view.c < -.1:
+        return
+    nose = CartoonNose(fig.spec.face.nose, fig.face["brow_f"], fig.face["nose_tip_f"], .5 + .5 * fig.face["nose_width"], fig.face["nose_projection"])
+    middle, r, half = nose.ball
+    at = lambda a, f: view.project(fig.head.point(a, fig.fy(f), .05))
+    ink = shade(ctx.skin, .58)
+    width = FINE * 1.05
+    # Round the ball: ``u`` runs from one wing (-1) under the tip to the other (1).
+    rim = lambda u, d=.80: (1.25 * half * u, middle + r * d * math.cos(u * math.pi / 2.) ** .6)
+    seen = [u for u in (i / 12 for i in range(-12, 13)) if view.facing(rim(u)[0]) > .04]
+    pt.flat([[at(*rim(u, .90)) for u in seen] + [at(*rim(u, .34)) for u in reversed(seen)]], shade(ctx.skin, .20), smooth=True)
+    near = -1. if view.s >= 0. else 1.
+    wing = [at(near * half * a, middle + r * d) for a, d in ((1.05, .62), (1.50, .50), (1.72, .08), (1.46, -.34))]
+    if abs(view.s) < .2:
+        far = [at(-near * half * a, middle + r * d) for a, d in ((1.46, -.34), (1.72, .08), (1.50, .50), (1.05, .62))]
+        pt.line(far + [at(*rim(u)) for u in (.45, .2, 0., -.2, -.45)][::int(-near)] + wing, ink, width)
+    elif view.c > .2:
+        side = -near
+        edge = _nasal_silhouette(ctx, side, max(middle - 1.5 * r, fig.face["eye_f"] + .05), middle + .55 * r)
+        pt.line(edge[::3] + [at(*rim(side * u)) for u in (.12, -.15, -.42)], ink, width)
+        pt.line(wing, ink, width)
+    else:
+        pt.line(wing[1:], ink, width)
+    glow = near * -.22 * half
+    if view.facing(glow) > .3:
+        x, y = at(glow, middle - .34 * r)
+        pt.flat([[(x + .030 * fig.hh * math.cos(i * math.pi / 6), y + .019 * fig.hh * math.sin(i * math.pi / 6)) for i in range(12)]], light(ctx.skin, .42), smooth=True)
+
+
 def _human_nose(ctx: Ctx, pt: Paint) -> None:
     fig = ctx.fig
     hd = fig.head
@@ -3652,6 +3686,9 @@ def _human_nose(ctx: Ctx, pt: Paint) -> None:
         return
     if face_construction(fig.spec) == "smooth":
         _smooth_nose(ctx,pt)
+        return
+    if family_of(fig.spec).face.cartoon and not _anatomical(fig):
+        _cartoon_nose(ctx, pt)
         return
     if fig.spec.face.relief:
         _sculpted_nose(ctx, pt)
