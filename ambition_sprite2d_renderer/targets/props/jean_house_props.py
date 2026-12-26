@@ -1,5 +1,6 @@
 """The cottage of Jean, Garrett's mother, in the Dinosaur dimension: her
-garden (`primeval_jeans_garden`) and her kitchen (`primeval_jeans_house`).
+garden (`primeval_jeans_garden`), her kitchen (`primeval_jeans_house`), her
+parlour (`primeval_jeans_parlour`) and her bedroom (`primeval_jeans_bedroom`).
 
 All of it is the size of a sauropod, except what was Garrett's: a finch-sized
 door cut in her great front door, and his old bed and desk on a shelf. The
@@ -8,7 +9,7 @@ colours are those of her clothes (`targets/characters/jean.py`).
 It is drawn with the cartoon pen, and each piece is in the coordinates of its
 room. The rooms are written by `game/ambition_map_assets/ambition_content/
 generators/primeval_jean/make_specs.py`, which has the same numbers. The wall
-of the kitchen has no contour, so that what stands before it is seen first.
+of a room has no contour, so that what stands before it is seen first.
 """
 from __future__ import annotations
 
@@ -36,7 +37,9 @@ GLASS = (255, 226, 160)
 #: The garden: the ground, and the x of the finch door.
 GROUND, SMALL_DOOR = 480, 812
 #: The kitchen: its size, its ceiling and its floor.
-KITCHEN, CEILING, FLOOR = (1696, 576), 32, 512
+KITCHEN, CEILING, FLOOR = (2112, 576), 32, 512
+#: The two rooms past it, and the height of the arches: she walks through them.
+ROOM, ARCH = 1600, 112
 #: How far to the east the pictures, the table and the stove stand.
 PICTURES, TABLE, STOVE = 200, 370, 350
 #: The shelf that was Garrett's room: left, right and top.
@@ -106,6 +109,11 @@ def house(p):
     curtain(p, 566, 626, 272, 366, 1)
     curtain(p, 646, 706, 272, 366, -1)
     p.shape(box(540, 368, 732, 386, 5), LINEN, ink=4, shade=(0, 6), lit=0, dark=LINEN_DARK)
+    # The pie.
+    p.shape("M 594,346 Q 598,322 636,320 Q 674,322 678,346 Z", (222, 160, 88), ink=3.6, shade=(0, 5), lit=0)
+    for x in (618, 636, 654):
+        p.line(f"M {x-4},340 L {x+4},329", 3.4, PLUM_DARK)
+    p.shape(poly([(588, 346), (684, 346), (672, 367), (600, 367)]), (156, 164, 180), ink=3.6, shade=(6, 0), lit=0)
 
 
 def great_door(p):
@@ -171,21 +179,45 @@ def letter_box(p):
 
 # The kitchen. The wall is behind everything, and has no contour.
 
-def kitchen(p):
-    w, _ = KITCHEN
-    p.fill(box(16, CEILING, w-16, FLOOR), (236, 206, 164))
+def walls(p, w, paper, sprig_colour, panel, west=False, east=False):
+    """The wall of a room, and its arches to the rooms beside it."""
+    p.fill(box(0, CEILING, w, FLOOR), paper)
     for x in range(40, w-16, 72):
         for y, off in ((92, 0), (188, 36), (284, 0)):
             if x+off < w-30:
-                spray(p, x+off, y, 13, (222, 186, 140))
-    p.fill(box(16, 372, w-16, FLOOR), (198, 146, 108))
+                spray(p, x+off, y, 13, sprig_colour)
+    p.fill(box(0, 372, w, FLOOR), panel)
     for x in range(64, w-16, 64):
-        p.fill(box(x, 384, x+4, FLOOR), (172, 120, 90))
-    p.fill(box(16, 364, w-16, 384), (150, 98, 72))
-    p.fill(box(16, FLOOR-14, w-16, FLOOR), (134, 84, 64))
-    for x in (270, 760, 1250):
+        p.fill(box(x, 384, x+4, FLOOR), blend(panel, (90, 40, 50), .22))
+    rail = blend(panel, (90, 40, 50), .42)
+    p.fill(box(0, 364, w, 384), rail)
+    p.fill(box(0, FLOOR-14, w, FLOOR), blend(panel, (70, 30, 46), .5))
+    for x in range(270, w-60, 490):
         p.fill(box(x, CEILING, x+30, CEILING+22), WOOD_DARK)
-    p.fill(box(16, CEILING, w-16, CEILING+12), WOOD_DARK)
+    p.fill(box(0, CEILING, w, CEILING+12), WOOD_DARK)
+    for there, x, side in ((west, 0, 1), (east, w, -1)):
+        if there:
+            # A stone jamb, as large as her front door's.
+            p.shape(poly([(x, ARCH-26), (x+side*54, ARCH-26), (x+side*54, FLOOR), (x+side*26, FLOOR), (x+side*26, ARCH), (x, ARCH)]), STONE_LIGHT, ink=4.2, shade=(5*side, 0), lit=0)
+            for y in (196, 290, 392):
+                p.line(f"M {x+side*28},{y} L {x+side*52},{y}", 3, STONE)
+
+
+def window(p, x, y, w, h):
+    """A wide window: hills, and her curtains."""
+    p.shape(box(x-12, y-12, x+w+12, y+h+12, 8), WOOD_DARK, ink=4.2, shade=0, lit=0)
+    p.fill(box(x, y, x+w, y+h), (186, 214, 206))
+    p.fill(path([(x, y+h*.62), (x+w*.3, y+h*.44), (x+w*.6, y+h*.60), (x+w, y+h*.40)])+f" L {x+w},{y+h} L {x},{y+h} Z", (136, 178, 140))
+    p.fill(path([(x, y+h*.84), (x+w*.4, y+h*.70), (x+w, y+h*.80)])+f" L {x+w},{y+h} L {x},{y+h} Z", (92, 144, 108))
+    p.line(f"M {x+w/2},{y} L {x+w/2},{y+h}", 7, WOOD_DARK)
+    curtain(p, x-4, x+w*.42, y-6, y+h+6, 1)
+    curtain(p, x+w*.58, x+w+4, y-6, y+h+6, -1)
+    p.shape(box(x-30, y-24, x+w+30, y-12, 6), GOLD, ink=3.4, shade=0, lit=0)
+    p.shape(box(x-24, y+h+8, x+w+24, y+h+24, 5), LINEN, ink=4, shade=(0, 5), lit=0, dark=LINEN_DARK)
+
+
+def kitchen(p):
+    walls(p, KITCHEN[0], (236, 206, 164), (222, 186, 140), (198, 146, 108), east=True)
     # Her front door from within: the great planks, and the light in the small door.
     p.shape(f"M 24,{FLOOR} L 24,250 Q 24,190 84,190 L 196,190 Q 256,190 256,250 L 256,{FLOOR} Z", WOOD, ink=4.4, shade=(-9, 0), lit=0, dark=WOOD_DARK)
     for x in (120, 188):
@@ -277,6 +309,209 @@ def range_(p):
     spray(p, a+113, 338, 30, GOLD)
 
 
+def dresser(p):
+    """Her plates, by the arch. The small set is on the low shelf."""
+    a, b, top = 1740, 1930, 168
+    p.shape(box(a, top, b, FLOOR, 6), WOOD, ink=4.4, shade=(9, 0), lit=0, dark=WOOD_DARK)
+    p.shape(box(a-9, top-14, b+9, top+4, 6), WOOD_LIGHT, ink=4, shade=(0, 5), lit=0, dark=WOOD)
+    for y, r in ((190, 27), (262, 27), (334, 13)):
+        p.fill(box(a+12, y-6, b-12, y+60), WOOD_DARK)
+        n = 3 if r > 20 else 5
+        for i in range(n):
+            x = a+12+(b-a-24)*(i+.5)/n
+            p.shape(oval(x, y+56-r, r-2), LINEN, ink=3, shade=0, lit=0)
+            p.line(oval(x, y+56-r, (r-2)*.62), 2.4, PLUM_LIGHT)
+        p.shape(box(a+6, y+56, b-6, y+66, 3), WOOD_LIGHT, ink=3, shade=0, lit=0)
+    for x in (a+14, (a+b)/2+4):
+        p.shape(box(x, 416, x+(b-a)/2-18, FLOOR-14, 4), WOOD_LIGHT, ink=3.4, shade=0, lit=0)
+    for x in ((a+b)/2-14, (a+b)/2+14):
+        p.fill(oval(x, 454, 4.6), GOLD)
+
+
+# The parlour: what Garrett sent her. She does not know what any of it does.
+
+def parlour(p):
+    walls(p, ROOM, (214, 206, 176), (196, 184, 148), (150, 118, 104), west=True, east=True)
+    window(p, 640, 132, 330, 170)
+    p.fill(oval(800, FLOOR-3, 420, 9), PLUM_LIGHT)
+    p.fill(oval(800, FLOOR-3, 380, 6), PLUM)
+
+
+def doily(p, x, y, w):
+    p.shape(f"M {x-w/2},{y} L {x+w/2},{y} "+" ".join(f"Q {x+w/2-(i+.5)*w/5:.1f},{y+18} {x+w/2-(i+1)*w/5:.1f},{y+7}" for i in range(5))+" Z", LINEN, ink=2.8, shade=0, lit=0)
+
+
+def regulator(p):
+    """A machine from the Administration's gates. It is where the fern goes."""
+    a, b, top = 206, 306, 448
+    p.shape(box(a, top, b, FLOOR, 7), (112, 132, 150), ink=4.2, shade=(8, 0), lit=0)
+    p.shape(oval(a+30, top+34, 17), LINEN, ink=3.2, shade=0, lit=0)
+    p.line(f"M {a+30},{top+34} L {a+41},{top+24}", 3, PLUM)
+    for i in range(3):
+        p.shape(oval(a+62+i*14, top+28, 4.4), GOLD if i % 2 else PLUM_LIGHT, ink=2.4, shade=0, lit=0)
+    p.line(f"M {a+58},{top+46} L {b-10},{top+46}", 4, IRON)
+    doily(p, (a+b)/2, top, 92)
+
+
+def engine(p):
+    """A tall one with coils. She hangs her second-best shawl on it."""
+    a, b, top = 322, 418, 384
+    p.shape(box(a, top, b, FLOOR, 7), (128, 118, 146), ink=4.2, shade=(8, 0), lit=0)
+    for y in range(top+58, FLOOR-14, 15):
+        p.line(f"M {a+14},{y} L {b-14},{y}", 7, COPPER)
+    p.shape(runs_shawl(a, b, top), PLUM, ink=4, shade=(5, 0), lit=0, dark=PLUM_DARK)
+    p.line(path([(a-7, top+34), ((a+b)/2, top+42), (b+7, top+34)]), 5, GOLD)
+
+
+def runs_shawl(a, b, top):
+    return f"M {a-5},{top-4} L {b+5},{top-4} L {b+9},{top+38} Q {(a+b)/2},{top+54} {a-9},{top+38} Z"
+
+
+def fern(p):
+    """Her fern, in a brass funnel that was part of something."""
+    for q, n in ((-168, 58), (-146, 66), (-122, 60), (-98, 70), (-74, 62), (-48, 66), (-18, 56)):
+        r = math.radians(q)
+        x1, y1 = 256+n*math.cos(r), 418+n*math.sin(r)*.86
+        p.line(path([(256, 422), ((256+x1)/2, (422+y1)/2-9), (x1, y1)]), 9, CONTOUR)
+        p.line(path([(256, 422), ((256+x1)/2, (422+y1)/2-9), (x1, y1)]), 5, LEAF)
+    p.shape(poly([(230, 416), (282, 416), (270, 448), (242, 448)]), GOLD, ink=3.6, shade=(5, 0), lit=0)
+
+
+def cabinet(p):
+    """The things that go on a shelf, each on its own cloth."""
+    a, b, top = 434, 574, 320
+    p.shape(box(a, top, b, FLOOR, 5), WOOD, ink=4.4, shade=(9, 0), lit=0, dark=WOOD_DARK)
+    for y in (340, 424):
+        p.fill(box(a+12, y, b-12, y+70), WOOD_DARK)
+    # A toaster with three legs, a globe with two poles too many, and a very good spanner.
+    p.shape(box(a+22, 370, a+58, 398, 7), (170, 176, 190), ink=3, shade=0, lit=0)
+    for x in (a+26, a+40, a+53):
+        p.line(f"M {x},398 L {x},408", 3.4)
+    p.shape(oval(a+98, 384, 20), (122, 176, 188), ink=3, shade=0, lit=0)
+    p.line(f"M {a+80},{370} L {a+116},{398} M {a+80},{398} L {a+116},{370}", 3)
+    p.line(f"M {a+34},{482} L {a+100},{440}", 14, CONTOUR)
+    p.line(f"M {a+34},{482} L {a+100},{440}", 8, (170, 176, 190))
+    p.shape(oval(a+102, 438, 12), (170, 176, 190), ink=3, shade=0, lit=0)
+    for y in (408, 492):
+        p.shape(box(a+8, y, b-8, y+10, 3), LINEN, ink=2.8, shade=0, lit=0)
+    p.shape(box(a-7, top, b+7, top+13, 5), WOOD_LIGHT, ink=4, shade=(0, 5), lit=0, dark=WOOD)
+
+
+def sofa(p):
+    """It has no back, for a tail."""
+    a, b, top = 1010, 1440, 420
+    p.shape(box(a+10, top+34, b-10, FLOOR-8, 12), PLUM_DARK, ink=4.6, shade=0, lit=0)
+    for i in range(3):
+        x = a+12+i*136
+        p.shape(box(x, top, x+136, top+52, 20), PLUM, ink=4.4, shade=(6, 8), lit=0, dark=PLUM_DARK)
+        spray(p, x+68, top+38, 19, GOLD)
+    p.shape(path([(a-6, top-8), (a+34, top-30), (a+58, top+6), (a+48, top+40), (a+6, top+44), (a-12, top+20)], close=True), LINEN, ink=4, shade=(5, 6), lit=0, dark=LINEN_DARK)
+    for x in (a+40, b-64):
+        p.shape(box(x, FLOOR-14, x+24, FLOOR), WOOD_DARK, ink=3.4, shade=0, lit=0)
+
+
+# The bedroom.
+
+def bedroom(p):
+    walls(p, ROOM, (196, 184, 208), (178, 162, 194), (134, 108, 130), west=True)
+    window(p, 330, 140, 260, 160)
+    p.fill(oval(640, FLOOR-3, 250, 8), LINEN_DARK)
+    p.fill(oval(640, FLOOR-3, 214, 5), LINEN)
+
+
+def pegs(p):
+    """Her other headscarves."""
+    p.shape(box(120, 150, 296, 166, 5), WOOD, ink=3.8, shade=(0, 4), lit=0, dark=WOOD_DARK)
+    for x, c, d in ((146, (62, 92, 156), (40, 62, 116)), (206, GOLD, (196, 124, 36)), (266, LEAF, LEAF_DARK)):
+        p.shape(path([(x-15, 172), (x+15, 172), (x+23, 236), (x+13, 280), (x, 262), (x-15, 284), (x-22, 232)], close=True), c, ink=3.8, shade=(5, 0), lit=0, dark=d)
+        for y in (202, 234):
+            p.fill(oval(x-3, y, 4.4), LINEN)
+        p.shape(oval(x, 168, 7), GOLD, ink=3, shade=0, lit=0)
+
+
+def wardrobe(p):
+    a, b, top = 1370, 1560, 92
+    p.shape(box(a, top, b, FLOOR, 8), WOOD, ink=4.6, shade=(10, 0), lit=0, dark=WOOD_DARK)
+    p.shape(f"M {a-10},{top+8} Q {(a+b)/2},{top-46} {b+10},{top+8} Z", WOOD_LIGHT, ink=4.4, shade=(0, 5), lit=0, dark=WOOD)
+    for x in (a+14, (a+b)/2+5):
+        p.shape(box(x, top+28, x+(b-a)/2-19, FLOOR-24, 8), WOOD_LIGHT, ink=3.8, shade=0, lit=0)
+        spray(p, x+(b-a)/4-9, top+170, 26, WOOD)
+    for x in ((a+b)/2-12, (a+b)/2+12):
+        p.fill(oval(x, 330, 5.4), GOLD)
+    # The hem of an apron, shut in the door.
+    p.shape(poly([(a+88, 440), (a+104, 440), (a+110, 474), (a+84, 470)]), LINEN, ink=2.8, shade=0, lit=0)
+
+
+#: The bed: a low one. She lies along it with her head to the west, and
+#: the pillow heap is under her chin.
+BED = (850, 1290, 470)
+PILLOW, MIDDLE = (884, 264), (1016, FLOOR)
+
+
+def bed(p):
+    a, b, top = BED
+    p.shape(box(b-6, 366, b+22, FLOOR, 9), WOOD, ink=4.4, shade=(7, 0), lit=0, dark=WOOD_DARK)
+    p.shape(box(a-8, top+20, b+8, FLOOR-4, 6), WOOD, ink=4.4, shade=(0, 5), lit=0, dark=WOOD_DARK)
+    p.shape(box(a, top-6, b, top+26, 14), LINEN, ink=4.2, shade=(0, 7), lit=0, dark=LINEN_DARK)
+    d = f"M {a+130},{top-10} L {b-4},{top-10} L {b+4},{top+34} "+" ".join(f"Q {b+4-(i+.5)*(b-a-126)/7:.1f},{top+48} {b+4-(i+1)*(b-a-126)/7:.1f},{top+34}" for i in range(7))+" Z"
+    p.shape(d, PLUM, ink=4.4, shade=(0, 8), lit=0, dark=PLUM_DARK)
+    for i in range(6):
+        spray(p, a+164+i*48, top+26, 17, GOLD)
+    # Five pillows, because of the neck.
+    rose = (236, 196, 206), (206, 156, 176)
+    for x, y, w, c, dark in ((a+44, 446, 156, LINEN, LINEN_DARK), (a+32, 412, 140, *rose), (a+38, 378, 132, LINEN, LINEN_DARK), (a+26, 345, 122, *rose), (a+20, 314, 116, LINEN, LINEN_DARK)):
+        p.shape(path([(x-w/2, y+4), (x-w*.40, y-19), (x, y-15), (x+w*.40, y-19), (x+w/2, y+4), (x+w*.41, y+21), (x, y+17), (x-w*.41, y+21)], close=True), c, ink=4, shade=(5, 6), lit=0, dark=dark)
+
+
+def bedside(p):
+    """A lamp, her son at his graduation, and half of an eggshell under glass."""
+    a, b, top = 624, 746, 404
+    p.shape(box(a, top+8, b, FLOOR, 5), WOOD, ink=4.2, shade=(8, 0), lit=0, dark=WOOD_DARK)
+    p.shape(box(a+12, top+26, b-12, top+62, 4), WOOD_LIGHT, ink=3.2, shade=0, lit=0)
+    p.fill(oval((a+b)/2, top+44, 4.6), GOLD)
+    p.shape(box(a-7, top, b+7, top+13, 5), WOOD_LIGHT, ink=4, shade=(0, 5), lit=0, dark=WOOD)
+    p.line(f"M {a+22},{top} L {a+22},{top-46}", 7, CONTOUR)
+    p.shape(poly([(a-2, top-46), (a+46, top-46), (a+35, top-84), (a+9, top-84)]), (255, 214, 150), ink=3.8, shade=(5, 0), lit=0)
+    # The dome.
+    x = a+92
+    p.shape(f"M {x-24},{top-6} L {x-24},{top-38} Q {x-24},{top-64} {x},{top-64} Q {x+24},{top-64} {x+24},{top-38} L {x+24},{top-6} Z", (214, 232, 232), ink=3.4, shade=0, lit=0)
+    p.shape(f"M {x-14},{top-28} L {x-7},{top-22} L {x-1},{top-30} L {x+6},{top-22} L {x+14},{top-29} Q {x+15},{top-7} {x},{top-7} Q {x-15},{top-7} {x-14},{top-28} Z", (150, 190, 206), ink=2.8, shade=0, lit=0)
+    p.shape(box(x-30, top-7, x+30, top+1, 3), WOOD_DARK, ink=3, shade=0, lit=0)
+
+
+def slippers(p):
+    """Two pairs."""
+    for x in (548, 600, 664, 716):
+        x -= 110
+        p.shape(f"M {x-22},{FLOOR-1} Q {x-27},{FLOOR-22} {x-6},{FLOOR-23} L {x+18},{FLOOR-13} Q {x+25},{FLOOR-7} {x+21},{FLOOR-1} Z", (62, 92, 156), ink=3.6, shade=(3, 0), lit=0)
+        p.shape(oval(x-9, FLOOR-21, 9, 6), LINEN, ink=2.8, shade=0, lit=0)
+
+
+def wing(p):
+    """The west part of the cottage, lower than the front: her bedroom."""
+    left, eaves = -96, 262
+    p.shape(poly([(left, eaves), (540, eaves), (540, GROUND), (left, GROUND)]), PLASTER, ink=4.4, shade=(10, 0), lit=0)
+    x = left
+    for i, w in enumerate((92, 70, 84, 96, 66, 88, 78)):
+        h = 42+(i*9) % 17
+        p.shape(box(x+2, GROUND-h, x+w-2, GROUND-1, 9), STONE_LIGHT if i % 2 else STONE, ink=3.2, shade=(5, 5), lit=0)
+        x += w
+    n, a, b = 11, left-46, 548
+    step = (b-a)/n
+    d = f"M {a},{eaves+16} C {left+6},{eaves-34} {left+40},{120} {left+120},112 L 548,112 L {b},{eaves+16} "+" ".join(f"Q {b-(i+.5)*step:.1f},{eaves+44} {b-(i+1)*step:.1f},{eaves+16}" for i in range(n))+" Z"
+
+    def rows():
+        for y, off in ((158, 0), (198, 34), (236, 0)):
+            for i in range(-1, 10):
+                x0 = a+off+i*68
+                p.line(f"M {x0},{y} Q {x0+34},{y+23} {x0+68},{y}", 3, PLUM_DARK)
+    p.shape(d, PLUM, ink=4.6, shade=(0, 13), lit=(4, 6), marks=rows, dark=PLUM_DARK, light=PLUM_LIGHT)
+    for x in (0, 210):
+        p.shape(oval(x+66, 352, 50), WOOD_DARK, ink=4.2, shade=0, lit=0)
+        p.fill(oval(x+66, 352, 40), GLASS)
+        p.line(f"M {x+26},352 L {x+106},352 M {x+66},312 L {x+66},392", 6, WOOD_DARK)
+
+
 def table(p):
     """Where she draws her cards. The brush is the size of a broom."""
     a, b, top = 700+TABLE, 1000+TABLE, 416
@@ -307,18 +542,35 @@ def table(p):
 CABBAGES = ((262, 104, 64), (372, 118, 64), (474, 96, 112))
 SCENERY = {"traits": ("scenery",)}
 PIECES: Dict[str, Piece] = {
+    "jean_house_wing": Piece.foreground((-148, 104, 552, 482), T(wing)),
     "jean_house_front": Piece.foreground((444, 4, 1186, 482), T(house)),
     "jean_house_door": Piece.foreground((748, 180, 1040, 482), T(great_door)),
     "jean_garden_fence": Piece((0, 326, 212, 482), T(fence)),
     **{f"jean_garden_cabbage_{i}": Piece((x-2*round(w*.31), GROUND-h-4, x+2*round(w*.31), 482), T(cabbage(x, w, h))) for i, (x, w, h) in enumerate(CABBAGES)},
     "jean_garden_letter_box": Piece((1208, 246, 1340, 482), T(letter_box)),
-    "jean_kitchen_room": Piece.foreground((16, CEILING, KITCHEN[0]-16, FLOOR), T(kitchen)),
+    # The page of a sheet is 4096 wide.
+    "jean_kitchen_room": Piece((0, CEILING, KITCHEN[0], FLOOR), T(kitchen), px=1.875),
     "jean_kitchen_stool": Piece((256, 442, 340, FLOOR+2), T(stool)),
     "jean_kitchen_drawers": Piece((320, 374, 424, FLOOR+2), T(drawers)),
     "jean_kitchen_shelf": Piece((384, 248, 656, 390), T(garrett_shelf)),
     "jean_kitchen_pictures": Piece((688+PICTURES, 70, 934+PICTURES, 176), T(pictures)),
     "jean_kitchen_range": Piece((1032+STOVE, 58, 1314+STOVE, FLOOR+2), T(range_)),
     "jean_kitchen_table": Piece((686+TABLE, 334, 1014+TABLE, FLOOR+2), T(table)),
+    "jean_kitchen_dresser": Piece((1724, 148, 1946, FLOOR+2), T(dresser)),
+    "jean_parlour_room": Piece.foreground((0, CEILING, ROOM, FLOOR), T(parlour)),
+    "jean_parlour_regulator": Piece((198, 440, 314, FLOOR+2), T(regulator)),
+    "jean_parlour_fern": Piece((182, 340, 330, 452), T(fern)),
+    "jean_parlour_engine": Piece((308, 374, 432, FLOOR+2), T(engine)),
+    "jean_parlour_cabinet": Piece((422, 314, 586, FLOOR+2), T(cabinet)),
+    "jean_parlour_sofa": Piece((992, 384, 1448, FLOOR+2), T(sofa)),
+    "jean_bedroom_room": Piece.foreground((0, CEILING, ROOM, FLOOR), T(bedroom)),
+    "jean_bedroom_pegs": Piece((112, 144, 304, 292), T(pegs)),
+    "jean_bedroom_wardrobe": Piece((1354, 60, 1576, FLOOR+2), T(wardrobe)),
+    # A body can lie in it: the pillow is where her head turns. The frame goes
+    # over the pillows, because a point outside it is not published.
+    "jean_bedroom_bed": Piece((790, 240, 1320, FLOOR), T(bed), contacts=(("approach", MIDDLE), ("pillow", PILLOW), ("foot", (900, FLOOR-42)))),
+    "jean_bedroom_bedside": Piece((612, 314, 758, FLOOR+2), T(bedside)),
+    "jean_bedroom_slippers": Piece((408, 482, 636, FLOOR+2), T(slippers)),
 }
 TARGETS = targets(PIECES, PAL)
 

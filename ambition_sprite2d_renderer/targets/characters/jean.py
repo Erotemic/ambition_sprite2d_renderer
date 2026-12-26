@@ -42,6 +42,7 @@ MIDDLE = (BODY_BOX[0]+BODY_BOX[2])/2
 ROWS = [('idle', 32, 90), ('walk', 28, 62), ('turnaround', 9, 60), ('talk', 20, 80), ('talk_happy', 20, 80), ('notice', 12, 70),
         ('celebrate', 26, 70), ('concerned', 24, 90), ('disapprove', 24, 90), ('affection', 30, 90), ('hit', 8, 70),
         ('forlorn', 36, 100), ('talk_sad', 24, 100), ('tender', 32, 90), ('talk_tender', 20, 90),
+        ('sleep_start', 14, 48), ('sleep', 32, 130), ('wake', 12, 50),
         ('front', 32, 90), ('idle_back', 32, 90), ('walk_toward', 28, 62), ('walk_away', 28, 62)]
 STROLL = Gait(stride=52., stance=.66, lift=15., swing='smoothstep_sine')
 
@@ -611,10 +612,13 @@ class Pose:
     swing: float = 0.
     tail: float = 0.
     face: Face = SOFT
+    #: 1 when she lies down, with her feet under her.
+    rest: float = 0.
 
 
 def side(p, gait_t=None):
     c = Scene(sys.modules[__name__], subpixel=True)
+    p = replace(p, up=p.up-46*p.rest, tail=p.tail+13*p.rest)
     home = lambda name: (SIDE[name].pivot[0], SIDE[name].pivot[1]+DROP-p.up)
     bend = BENDS*round(p.bend/BENDS)
     root = ROOT[0], ROOT[1]+DROP-p.up
@@ -890,6 +894,11 @@ def pose(row, i, n):
         # Her head hangs. She looks at the floor, shuts her eyes, and breathes out.
         sigh = track(t, [(0, 0), (.45, 0), (.58, 1), (.70, -.6), (.86, 0), (1, 0)])
         return Pose(up=1.1*math.sin(w)+2*sigh, neck=6+.8*math.sin(w-.5), bend=32, nod=7-3*sigh+.8*math.sin(w-1.), swing=1.4*math.sin(w-1.4), tail=.5*math.sin(w), face=GRIEF if .46 < t < .84 else SAD)
+    if row in ('sleep_start', 'sleep', 'wake'):
+        # Her neck goes down in one long curve, on to a heap of pillows.
+        k = 1. if row == 'sleep' else track(t, [(0, 0), (.45, .75), (1, 1)]) if row == 'sleep_start' else track(t, [(0, 1), (.3, .8), (1, 0)])
+        breath = 1.6*math.sin(w) if row == 'sleep' else 0.
+        return Pose(up=breath, rest=k, neck=14*k, bend=88*k, nod=-88*k+.8*breath, swing=.6*breath, face=FOND if k > .35 else SOFT)
     if row == 'talk_sad':
         # Few words, and low.
         face = says(t, (8, 0, 12, 8, 0, 0, 10, 0, 0, 0, 0, 0), SAD if t < .72 else GRIEF)
