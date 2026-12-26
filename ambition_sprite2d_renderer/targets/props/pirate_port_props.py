@@ -900,6 +900,115 @@ def gantry_crane(c, k):
     c.put(c.mask(lambda p: p.line([(870, GANTRY + 210), (876, GANTRY + 218), (882, GANTRY + 210)], 2.0)), PAL["iron"])
 
 
+def ship_sail(c, mast, y0, y1, half0, half1, belly, tag, patch=False):
+    """A square sail that is full of wind, seen from its side: its head on the
+    yard at `y0`, its foot at `y1`, its cloths sewn from head to foot."""
+    x0, x1 = mast - half0, mast + half0
+    f0, f1 = mast - half1, mast + half1
+    edge = curve([(x0, y0), (x1, y0), (x1 + belly * 0.4, (y0 + y1) / 2), (f1, y1), (mast, y1 - belly), (f0, y1), (x0 - belly * 0.9, (y0 + y1) / 2)])
+    m = c.mask(lambda p: p.poly(edge))
+    c.put(m, SAIL)
+    c.tone(m * np.clip((c.x - x0) / (x1 - x0), 0, 1), -0.24)
+    c.tone(m * np.clip((c.y - y0) / (y1 - y0), 0, 1), -0.10)
+    seams = c.mask(lambda p: [p.line([(x0 + (x1 - x0) * t, y0), (x0 + (x1 - x0) * t - belly * 0.5, (y0 + y1) / 2), (f0 + (f1 - f0) * t, y1)], 0.8)
+                              for t in (0.2, 0.4, 0.6, 0.8)])
+    c.put(seams * m, scale(SAIL, 0.72), 0.7)
+    c.tone(m * (c.noise((tag, "cloth"), 3, 5, 2) - 0.5), 0.12)
+    if patch:
+        px, py = mast + half0 * 0.3, y0 + (y1 - y0) * 0.45
+        c.put(c.mask(lambda p: p.poly([(px, py), (px + 16, py + 2), (px + 15, py + 16), (px - 1, py + 14)])) * m, mix(SAIL, RED_PAINT, 0.45))
+    c.put(c.mask(box(x0 - 6, y0 - 4, x1 + 6, y0 + 1)), TIMBER)
+    c.put(c.mask(box(x0 - 6, y0 - 4, x1 + 6, y0 - 2.8)), PLANK_LIGHT)
+
+
+#: The charter ship over the warehouse roof: where her hull is, the sill of
+#: her entry port and the foot of her gangway (the room's walk line).
+SKY_PORT, SKY_SILL = (1330, 1378), 384
+SKY_GANGWAY = ((1318, 384), (1390, 384), (1494, 448))
+
+
+def sky_ship(c, k):
+    """The ship that takes Charlie's party on: she lies in the air over the
+    warehouse roof, her bow to the west, her sails set, and her gangway comes
+    down from the entry port to the roof's east end. Her fires are the
+    engine's (`ignition_looks.ron`), so nothing here burns."""
+    masts = ((1050, 96), (1200, 62), (1318, 116))
+    # Rigging and masts, behind the hull.
+    for mx, top in masts:
+        c.put(c.mask(box(mx - 4, top, mx + 4, 280)), (112, 80, 52))
+        c.put(c.mask(box(mx - 4, top, mx - 2, 280)), (150, 112, 74))
+    line = (60, 50, 40)
+    for a, b in (((1050, 100), (900, 242)), ((1200, 66), (1050, 100)), ((1318, 120), (1200, 66)), ((1318, 120), (1440, 232)),
+                 ((1050, 100), (990, 262)), ((1200, 66), (1140, 262)), ((1200, 66), (1262, 262)), ((1318, 120), (1290, 262))):
+        rope_line(c, [a, b], 1.0, line)
+    ship_sail(c, 1050, 116, 168, 34, 42, 12, "fore_top")
+    ship_sail(c, 1050, 174, 238, 48, 54, 15, "fore_low", patch=True)
+    ship_sail(c, 1200, 84, 146, 40, 50, 13, "main_top")
+    ship_sail(c, 1200, 152, 230, 56, 62, 17, "main_low")
+    ship_sail(c, 1318, 138, 200, 32, 40, 12, "mizzen", patch=True)
+    # The flag at the main truck, blown toward the bow as the sails are.
+    flag = c.mask(lambda p: p.poly(curve([(1196, 44), (1172, 39), (1146, 46), (1150, 55), (1146, 64), (1172, 58), (1196, 62)])))
+    c.put(c.mask(box(1198, 40, 1202, 66)), TIMBER)
+    c.put(flag, (26, 24, 28))
+    c.put(c.mask(lambda p: (p.ellipse(1174, 49.5, 4.6, 4.0), p.rect(1171, 51.5, 1177, 55.5), p.line([(1164, 57), (1184, 47)], 1.2), p.line([(1164, 47), (1184, 57)], 1.2))), (236, 232, 220))
+    # The hull: high at the stern, a round belly, no water under her.
+    shape = curve([(914, 246), (960, 262), (1100, 272), (1270, 268), (1292, 236), (1446, 222), (1452, 250), (1432, 330), (1404, 392),
+                   (1330, 400), (1180, 396), (1040, 378), (968, 330), (934, 280)])
+    hull = c.mask(lambda p: p.poly(shape))
+    c.put(hull, HULL)
+    rows = lambda y: [(900, y - 22), (1020, y - 4), (1180, y), (1330, y - 8), (1470, y - 30)]
+    c.put(c.mask(lambda p: [p.line(rows(y), 1.3) for y in np.arange(284, 416, 10)]) * hull, HULL_DARK, 0.8)
+    c.tone(hull * (c.noise("sky_hull", 6, 14, 3) - 0.5), 0.16)
+    for y, colour, w in ((284, HULL_BAND, 6), (338, (34, 30, 30), 7)):
+        c.put(c.mask(lambda p: p.line(rows(y), w)) * hull, colour)
+    # Her keel is dry: weed and barnacles that have not met the sea for years.
+    c.tone(hull * np.clip((c.y - 320) / 80, 0, 1), -0.34)
+    rng = c.rand("sky_barnacles")
+    spots = [(rng.uniform(1030, 1310), rng.uniform(368, 392), rng.uniform(1.2, 2.8)) for _ in range(34)]
+    c.put(c.mask(lambda p: [p.ellipse(x, y, r, r * 0.8) for x, y, r in spots]) * hull, (178, 176, 156), 0.65)
+    weed = [(rng.uniform(1040, 1310), rng.uniform(10, 24)) for _ in range(9)]
+    c.put(c.mask(lambda p: [p.line([(x, 388), (x - 2, 392 + n * 0.5), (x + 1, 390 + n)], 1.8) for x, n in weed]), (70, 98, 62), 0.9)
+    # Gun ports, their lids up.
+    for x in range(1000, 1300, 58):
+        c.put(c.mask(box(x, 304, x + 18, 320)), (26, 22, 22))
+        c.put(c.mask(lambda p: p.poly([(x - 1, 304), (x + 19, 304), (x + 17, 298), (x + 1, 298)])), HULL_BAND)
+    # The stern gallery: lit windows over the entry port.
+    for x in (1310, 1340, 1370, 1400):
+        pane = c.mask(box(x, 246, x + 20, 270))
+        c.put(c.mask(box(x - 2, 244, x + 22, 272)), HULL_BAND)
+        c.put(pane, mix(PAL["lamp"], (255, 240, 200), 0.3))
+        c.put(c.mask(lambda p: (p.rect(x + 9.3, 246, x + 10.7, 270), p.rect(x, 257, x + 20, 258.2))), HULL_DARK)
+    # The rails of the waist and of the stern.
+    for x0, x1, y in ((966, 1284, 254), (1296, 1444, 218)):
+        c.put(c.mask(lambda p: (p.rect(x0, y, x1, y + 3), [p.rect(x, y, x + 2.4, y + 14) for x in np.arange(x0, x1, 18)])), TIMBER)
+    # The bowsprit and its figurehead's scroll.
+    c.put(c.mask(lambda p: p.line([(936, 256), (896, 240)], 6)), (112, 80, 52))
+    c.put(c.mask(lambda p: p.ring(926, 262, 9, 3.4)), HULL_BAND)
+    # The entry port, and the light in it.
+    x0, x1 = SKY_PORT
+    c.put(c.mask(box(x0 - 6, 290, x1 + 6, SKY_SILL)), TIMBER)
+    c.put(c.mask(box(x0, 296, x1, SKY_SILL)), PAL["dark"])
+    c.put(c.mask(box(x0 - 6, 290, x1 + 6, 293)), HULL_BAND)
+    lantern(c, k, x0 + 9, 306, 0.9)
+    # The gangway: a landing at the sill, then a plank with cleats and a rope rail.
+    a, b, d = SKY_GANGWAY
+    deck_edge(c, a[0], b[0], SKY_SILL, PLANK_LIGHT)
+    c.put(c.mask(lambda p: p.poly([b, d, (d[0], d[1] + 1), (d[0] - 6, d[1] + 1), (b[0], b[1] + 7)])), PLANK)
+    c.put(c.mask(lambda p: p.line([(b[0], b[1] + 0.6), (d[0], d[1] + 0.6)], 1.4)), PLANK_LIGHT)
+    at = lambda t: (b[0] + (d[0] - b[0]) * t, b[1] + (d[1] - b[1]) * t)
+    for t in np.linspace(0.08, 0.92, 9):
+        x, y = at(t)
+        c.put(c.mask(box(x - 1.4, y - 1.6, x + 1.4, y + 4)), PLANK_DARK)
+    stanchions = [(x, y) for x, y in (at(0.02), at(0.34), at(0.66), at(0.97))]
+    c.put(c.mask(lambda p: [p.rect(x - 1.2, y - 24, x + 1.2, y) for x, y in stanchions]), TIMBER)
+    for (px, py), (qx, qy) in zip(stanchions, stanchions[1:]):
+        rope_line(c, sag((px, py - 23), (qx, qy - 23), 4), 1.5)
+    # Two mooring lines down to the roof: she would leave if they let her.
+    for hx, hy, bx in ((976, 330, 902), (1420, 352, 1452)):
+        rope_line(c, sag((hx, hy), (bx, 446), 6), 1.4)
+        c.put(c.mask(box(bx - 5, 436, bx + 5, 448)), PAL["iron"])
+
+
 PIECES: Dict[str, Piece] = {
     "port_gantry_crane": Piece((784, 224, 892, 608), gantry_crane),
     # pirate_port_gate_plaza
@@ -933,6 +1042,7 @@ PIECES: Dict[str, Piece] = {
     "port_brig": Piece((1496, 196, 2640, 772), brig),
     "port_cove_entrance": Piece((2664, 568, 2800, 768), cove_entrance),
     "port_dock_clutter": Piece((0, 0, 120, 40), dock_clutter),
+    "port_sky_ship": Piece((860, 30, 1520, 450), sky_ship),
     # The pickup of the port's problem.
     "port_manifest_page": Piece((0, 0, 24, 24), manifest_page, px=4.0, traits=("pickup",)),
 }
