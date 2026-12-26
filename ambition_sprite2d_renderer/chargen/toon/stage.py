@@ -68,11 +68,22 @@ class Stage:
 
     # The surface of the trunk.
 
+    def bust(self, y: float) -> float:
+        """How far a woman's chest is in front of the ribs at ``y``. It is a
+        part of the surface, so each garment over it and each view has it."""
+        fig, size = self.fig, self.spec.body.bust if self.fig.female else 0.0
+        top, low = fig.y_sh + .25 * (fig.y_chest - fig.y_sh), fig.y_under + .25 * (fig.y_waist - fig.y_under)
+        if not size or not top < y < low:
+            return 0.0
+        t, peak = (y - top) / (low - top), .60
+        form = math.sin(math.pi / 2 * t / peak) ** 1.3 if t < peak else math.cos(math.pi / 2 * (t - peak) / (1 - peak))
+        return (1.4 + 3.8 * size) * self.k * form
+
     def span(self, y: float, ease: float = 0.0) -> Point:
         """The left and right ends of the trunk at ``y``, on the screen."""
         r, c, s = self.fig.torso.section(y), self.view.c, self.view.s
         mid = r.cl * c + r.cz * s
-        return (mid - math.hypot((r.rx + ease) * c, (r.rzb + ease) * s), mid + math.hypot((r.rx + ease) * c, (r.rzf + ease) * s))
+        return (mid - math.hypot((r.rx + ease) * c, (r.rzb + ease) * s), mid + math.hypot((r.rx + ease) * c, (r.rzf + ease) * s) + self.bust(y) * max(0.0, s))
 
     def at(self, alpha: float, y: float, ease: float = 0.0, ring=None) -> Point:
         """The point of the trunk at the angle ``alpha`` (0 is forward, 90 the
@@ -83,6 +94,8 @@ class Stage:
         r = ring or self.fig.torso.section(y)
         depth = (r.rzf if math.cos(a) >= 0 else r.rzb) + ease
         l, z = (r.rx + ease) * math.sin(a), r.cz + depth * math.cos(a)
+        if ring is None and math.cos(a) > 0:
+            z += self.bust(y) * math.cos(a) ** .5
         return (l * self.view.c + z * self.view.s, y)
 
     def sees(self, alpha: float) -> bool:

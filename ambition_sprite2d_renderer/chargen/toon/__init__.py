@@ -15,8 +15,8 @@ The rules of the look:
 
 - A form has one contour, flat colour, one hard shade at its back and a
   narrow light at its front. Nothing has a gradient.
-- 3D says where a thing is. The outline is drawn in 2D: a head has a front
-  outline and a side outline, and a three-quarter head is between them.
+- 3D says where a thing is. There is one head and one edge of a haircut, and
+  each view is turned from them.
 - A build is exaggerated (``Proportions.exaggerate``), so that two people have
   two silhouettes at game size.
 - A hat is drawn from its seat (``hair.seat``), which is measured on the head
@@ -51,6 +51,7 @@ def draw_view(fig, view, canvas) -> List[Part]:
             worn.draw(stage, stage.clothes)
     caps = [p for p in stage.parts if p.depth_layer == "joint"]
     parts = pose_dependent_arm_depth([p for p in stage.parts if p.depth_layer != "joint"], fig, view)
+    parts = figure.over_the_arms(parts)
     parts += _place_joint_caps(caps, parts)
     return sorted(parts, key=lambda p: p.z)
 
