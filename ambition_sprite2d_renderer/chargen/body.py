@@ -19,7 +19,7 @@ module.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, Optional, Tuple
 
 from .family import face_construction, family_of
@@ -97,9 +97,21 @@ class Figure:
         return self.species == "human" and self.spec.body.neck_profile == "anatomical"
 
 
+#: The body numbers that say what build a person has, and their average.
+_BUILD = {"shoulders": 1.0, "chest": 1.0, "waist": 1.0, "hips": 1.0, "limbs": 1.0, "belly": 0.0}
+
+
+def exaggerated(body, gain: float):
+    """``body`` with its build ``gain`` times as far from the average."""
+    if gain == 1.0:
+        return body
+    return replace(body, **{name: max(.62, min(1.55, mean + (getattr(body, name) - mean) * gain)) if mean else min(1.5, getattr(body, name) * (1 + gain) / 2)
+                            for name, mean in _BUILD.items()})
+
+
 def build(spec: CharacterSpec) -> Figure:
-    b = spec.body
     P = family_of(spec).body
+    b = exaggerated(spec.body, P.exaggerate)
     female = spec.sex == "female"
     H = b.height_cm
     species = spec.head.species

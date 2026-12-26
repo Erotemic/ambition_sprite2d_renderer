@@ -114,9 +114,10 @@ def test_hanging_skirt_channels_and_independent_coat(tmp_path):
     from ambition_sprite2d_renderer.chargen.pose3d import ViewSolver
 
     # A generic skirt and a coat can coexist, with separate named bones.
+    # The coat ends above the hem: a skirt that a coat covers is not drawn.
     s = S.generate('average_female', 17, {'outfit': dict(
         bottom='long_skirt', bottom_drape='hanging', bottom_hem_band=.065,
-        outer='coat', outer_length='ankle', outer_open=False,
+        outer='coat', outer_length='knee', outer_open=False,
         outer_drape='hanging', outer_vent=0., wardrobe=[], accessories=[])})
     view = next(v for v in VIEWS if v.key == 'side')
     fig, drawn = rig.draw_views(s, [view])

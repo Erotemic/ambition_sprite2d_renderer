@@ -252,7 +252,7 @@ def fallen_engine(c, _k):
     is the slope from its tender down to its smokebox."""
     whole = Canvas("fallen engine", 768, 420, origin=(-12, 320), ppu=c.k / S)
     kit = Kit(whole, PAL, sun=-1.0)
-    line_engine(whole, kit)
+    line_engine(west=False)(whole, kit)
     whole.alpha *= (whole.y >= BOILER - 1)
     _rust(whole, whole.alpha.copy(), "fallen", .9)
     # The holes where the cab and the domes were.

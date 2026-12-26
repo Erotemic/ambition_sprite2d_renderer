@@ -1,0 +1,30 @@
+# A shopkeeper of the capital of the West; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: Ned Pewter
+base: heavy_male
+seed: 1872
+body:
+  height_cm: 184
+  age: 0.6
+head:
+  species: walrus
+palette:
+  skin: '#8a7a74'
+  hair: '#c8b8a4'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#9aa5ad'
+  outer: apron
+  outer_length: knee
+  outer_color: '#5a4030'
+  bottom: trousers
+  bottom_color: '#3c434c'
+  shoes: boots
+  hat: flat_cap
+  hat_color: '#4a4a50'
+  accessories: [belt]
+game:
+  character_id: npc_capital_tinsmith
+  description: Ned Pewter, a walrus, is the brother of Pewter Brothers who talks. He sells metal by the foot.

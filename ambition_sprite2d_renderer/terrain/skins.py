@@ -871,6 +871,10 @@ def breakable_brick(skin: Skin) -> Image.Image:
 
 
 def fill(skin: Skin) -> Image.Image:
+    if skin.key == "springtime":
+        from . import springtime_skin
+
+        return springtime_skin.fill()
     if skin.key == "barrow_vault":
         from . import barrow_skin
 
@@ -2775,6 +2779,10 @@ def _lit_edge(tile: Tile, skin: Skin, top: float, thick: float) -> None:
 
 
 def cap(skin: Skin) -> Image.Image:
+    if skin.key == "springtime":
+        from . import springtime_skin
+
+        return springtime_skin.cap()
     if skin.key == "barrow_vault":
         from . import barrow_skin
 
@@ -3986,6 +3994,10 @@ def cap(skin: Skin) -> Image.Image:
 
 
 def under(skin: Skin) -> Image.Image:
+    if skin.key == "springtime":
+        from . import springtime_skin
+
+        return springtime_skin.under()
     if skin.key == "barrow_vault":
         from . import barrow_skin
 
@@ -4132,6 +4144,10 @@ def under(skin: Skin) -> Image.Image:
 
 
 def side(skin: Skin) -> Image.Image:
+    if skin.key == "springtime":
+        from . import springtime_skin
+
+        return springtime_skin.side()
     tile = Tile(SIDE, False, True, skin.key, "side")
     x = tile.x
     if skin.material == "void":
@@ -4150,6 +4166,10 @@ def side(skin: Skin) -> Image.Image:
 
 
 def oneway(skin: Skin) -> Image.Image:
+    if skin.key == "springtime":
+        from . import springtime_skin
+
+        return springtime_skin.oneway()
     if skin.key == "barrow_vault":
         from . import barrow_skin
 

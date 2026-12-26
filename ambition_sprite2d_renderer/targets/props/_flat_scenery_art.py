@@ -45,6 +45,30 @@ def flat_art(size,draw,material='stone'):
     return FlatPropArt(size,lambda:(_frame(size,draw),),material,painter=draw)
 
 
+def _even_last_rows(im, density):
+    """Give the last rows of a landform the colour of the rows above them. The
+    resampling brightens a flat cut's last row, and the game continues that
+    row down as the ground under the card."""
+    a = np.asarray(im).copy()
+    # The last wide solid row: the resampling can leave a faint row below it.
+    foot = min(a.shape[0] - 1, max(y for y in range(a.shape[0]) if (a[y, :, 3] >= 250).mean() > 0.4) + density)
+    clean = foot - 5 * density
+    a[clean + 1:foot + 1, :, :3] = np.where(a[clean:clean + 1, :, 3:] > 0, a[clean:clean + 1, :, :3], a[clean + 1:foot + 1, :, :3])
+    return Image.fromarray(a, im.mode)
+
+
+@dataclass(frozen=True)
+class GroundPropArt(FlatPropArt):
+    def preview_frame(self, density):
+        im = super().preview_frame(density)
+        return im if density == 1 else _even_last_rows(im, density)
+
+
+def ground_art(size, draw, material='stone'):
+    """Flat art whose foot is ground that the game continues down."""
+    return GroundPropArt(size, lambda: (_even_last_rows(_frame(size, draw), 1),), material, painter=draw)
+
+
 @dataclass(frozen=True)
 class SoftPropArt(PropArt):
     render_at_density: Callable | None = None
