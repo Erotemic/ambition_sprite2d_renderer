@@ -170,7 +170,77 @@ def banner(c, _kit):
     paint_layer(c, draw)
 
 
+def floodlight(c, _kit):
+    """A lamp on a post, turned down at the street. A stone puts it out."""
+    def draw(p):
+        for a, b in (((30, 122), (12, 158)), ((34, 122), (52, 158))):
+            p.line([a, b], 6, INK)
+            p.line([a, b], 3, STEEL_DARK)
+        p.rect(28, 34, 36, 156, INK)
+        p.rect(29.4, 34, 34.6, 156, STEEL)
+        p.rect(29.4, 34, 31, 156, STEEL_LIGHT)
+        p.rect(6, 156, 58, 160, INK)
+        # The head: a drum with a hood, and its glass toward the street.
+        outline(p, [(12, 12), (46, 4), (54, 30), (20, 40)], NAVY, INK, 2)
+        p.poly([(14, 13), (45, 6), (46, 9), (15, 17)], NAVY_LIGHT)
+        outline(p, [(18, 34), (53, 25), (57, 37), (23, 47)], BRONZE, INK, 1.8)
+        p.poly([(24, 38), (52, 30), (55, 36), (27, 44)], (255, 244, 206))
+        p.poly([(27, 39), (40, 35.4), (42, 38), (29, 41.6)], WHITE)
+        p.ellipse(32, 27, 5, 5, INK)
+        p.ellipse(32, 27, 3.4, 3.4, GOLD)
+
+    paint_layer(c, draw)
+
+
+def supply_crate(c, _kit):
+    """A crate of forms, high enough to be behind."""
+    def draw(p):
+        outline(p, [(1, 3), (71, 3), (71, 71), (1, 71)], NAVY, INK, 2)
+        p.rect(3, 5, 69, 9, NAVY_LIGHT)
+        for x in (3, 59):
+            p.rect(x, 5, x + 10, 70, STEEL_DARK)
+            p.rect(x + 1, 5, x + 3, 70, STEEL)
+            for y in (13, 61):
+                rivet(p, x + 5, y, 1.7)
+        p.rect(18, 24, 54, 52, INK)
+        p.rect(19.4, 25.4, 52.6, 50.6, PAPER)
+        triangle(p, 36, 34, 6, NAVY)
+        for y in (43, 46.5):
+            p.rect(24, y, 48, y + 1.3, INK)
+
+    paint_layer(c, draw)
+
+
+def west_banner(c, _kit):
+    """The banner of the nine towns: a wheel with nine spokes on red wool, on
+    the hooks that the other one had."""
+    red, lit, dark, cream = (164, 66, 46), (196, 96, 62), (118, 42, 36), (244, 226, 184)
+
+    def draw(p):
+        for x in (10, 46):
+            p.line([(x, 0), (x, 10)], 3.4, INK)
+            p.line([(x, 0), (x, 10)], 1.4, STEEL_LIGHT)
+        outline(p, [(8, 11), (48, 11), (48, 126), (38, 118), (28, 126), (18, 118), (8, 126)], red, INK, 1.8)
+        p.poly([(13, 13), (17, 13), (17, 116), (13, 120)], lit)
+        p.poly([(43, 13), (47, 13), (47, 122), (43, 119)], dark)
+        for y in (20, 100):
+            p.rect(9.4, y, 46.6, y + 4, cream)
+        p.ring(28, 58, 15, 2.6, cream)
+        for n in range(9):
+            a = math.tau * n / 9 - math.pi / 2
+            p.line([(28, 58), (28 + 14 * math.cos(a), 58 + 14 * math.sin(a))], 1.6, cream)
+        p.ellipse(28, 58, 3.6, 3.6, cream)
+        p.ellipse(28, 58, 1.6, 1.6, dark)
+        p.rect(2, 7, 54, 13, INK)
+        p.rect(3.2, 8.2, 52.8, 11.4, WOOD)
+
+    paint_layer(c, draw)
+
+
 PIECES = {
+    "frontier_ga_floodlight": Piece((0, 0, 64, 160), floodlight),
+    "frontier_ga_crate": Piece((0, 0, 72, 72), supply_crate),
+    "frontier_west_banner": Piece((0, 0, 56, 134), west_banner),
     "frontier_ga_watch_post": Piece((0, -RAIL - 2, *POST), watch_post),
     "frontier_ga_step": Piece((0, 0, 64, 48), step),
     "frontier_ga_barrier": Piece((0, 0, 72, 180), barrier),

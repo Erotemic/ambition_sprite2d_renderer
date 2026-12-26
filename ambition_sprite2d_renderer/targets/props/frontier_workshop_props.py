@@ -683,6 +683,50 @@ def bed_galwah(p: InkPen) -> None:
         p.fill(oval(96, y, 1.2), BRASS_LIT)
 
 
+def _bag_rope(p: InkPen) -> None:
+    p.line("M 22,0 L 22,16", INK, 4.4)
+    p.line("M 22,0 L 22,16", OAK_LIT, 2.2)
+    p.fill(oval(22, 16, 4.2), IRON, 1.3)
+
+
+def sandbag(p: InkPen) -> None:
+    """44 x 104: a sack of sand on a rope, with a face that Fia chalked on it."""
+    _bag_rope(p)
+    p.fill("M 14,18 C 6,24 4,40 5,64 C 5,86 10,98 22,98 C 34,98 39,86 39,64 C 40,40 38,24 30,18 Z", CREAM_SHADE, 1.7)
+    p.fill("M 14,20 C 9,28 7,44 8,64 C 8,80 11,90 16,94 C 13,74 13,42 19,20 Z", CREAM)
+    p.line("M 7,34 C 16,38 28,38 37,34 M 6,78 C 16,83 28,83 38,78", OAK_SHADE, 1.6)
+    p.line("M 14,48 L 19,53 M 19,48 L 14,53 M 26,48 L 31,53 M 31,48 L 26,53", INK, 1.5)
+    p.line("M 16,64 C 20,60 26,60 30,64", INK, 1.5)
+
+
+def sandbag_split(p: InkPen) -> None:
+    """44 x 104: what is left of it: a clean edge, and the sand on the floor."""
+    _bag_rope(p)
+    p.fill("M 14,18 C 6,24 4,36 5,50 L 39,40 C 39,30 36,22 30,18 Z", CREAM_SHADE, 1.7)
+    p.fill("M 14,20 C 9,27 7,36 8,49 L 14,47 C 13,38 15,28 19,20 Z", CREAM)
+    p.line("M 5,50 L 39,40", INK, 2.6)
+    p.line("M 7,34 C 16,37 28,36 37,32", OAK_SHADE, 1.6)
+    p.fill("M 0.8,103 C 6,92 14,86 22,85 C 31,86 38,93 43.2,103 Z", "#d9b878", 1.6)
+    p.line("M 9,99 C 14,92 19,90 24,89", "#f1d9a4", 1.5)
+
+
+def sovereign(p: InkPen) -> None:
+    """42 x 34: what Oiler made for the gate: brass, oak and one plain switch."""
+    p.fill(box(2, 9, 40, 31, 3), OAK, 1.7)
+    p.line("M 4,12 L 38,12", OAK_LIT, 1.6)
+    p.fill(box(6, 14, 23, 28, 2), BRASS, 1.3)
+    p.line(oval(14.5, 21, 4.6), BRASS_SHADE, 1.6)
+    for n in range(9):
+        a = n * math.tau / 9
+        p.line(f"M 14.5,21 L {14.5 + 4.6 * math.sin(a):.2f},{21 - 4.6 * math.cos(a):.2f}", BRASS_SHADE, 0.8)
+    p.fill(box(27, 15, 36, 27, 1.5), IRON, 1.2)
+    p.line("M 31.5,21 L 34,4", INK, 4)
+    p.line("M 31.5,21 L 34,4", STEEL_LIT, 1.8)
+    p.fill(oval(34, 4, 3), RED, 1.2)
+    for x in (5, 37):
+        p.fill(box(x - 3, 29, x + 3, 33, 1), IRON_SHADE, 1.0)
+
+
 def doctor_case(p: InkPen) -> None:
     """44 x 32: the doctor's case: URGENT is on each side of it."""
     p.line("M 15,8 C 15,1.6 29,1.6 29,8", INK, 4.4)
@@ -881,6 +925,9 @@ TARGETS = ink_targets({
     "workshop_keep_card": ("Card from the Whistle", 20, 24, keep_card),
     "workshop_keep_declaration": ("Galwah's Declaration", 24, 26, keep_declaration),
     "workshop_bed_galwah": ("Galwah in Bed", 108, 74, bed_galwah),
+    "workshop_sandbag": ("A Sandbag on a Rope", 44, 104, sandbag),
+    "workshop_sandbag_split": ("Half a Sandbag", 44, 104, sandbag_split),
+    "workshop_sovereign": ("Oiler's Controller", 42, 34, sovereign),
     "workshop_doctor_case": ("The Doctor's Case", 44, 32, doctor_case),
     "frontier_declaration": ("Copies of the Declaration", 64, 52, declaration),
     "workshop_keep_damper": ("Damper Pin", 24, 20, keep_damper),
