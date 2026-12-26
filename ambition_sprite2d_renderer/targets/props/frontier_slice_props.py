@@ -1655,6 +1655,25 @@ def loading_car(x0, x1, gangway_end, colour, tag, roof=480, load="crates"):
     return draw
 
 
+def loading_car_outside(x0, x1, colour, tag, roof=480):
+    """The near side of a loading car, over the cutaway that `loading_car`
+    draws. Its ladder, gangway and wheels are the cutaway's."""
+    def draw(c, k):
+        k.ground = RAIL
+        car_body(c, x0, x1, roof, colour, tag)
+        # The sill and the couplers on it are the cutaway's.
+        c.alpha = np.where(c.y < UNDER - 16, c.alpha, 0).astype(c.alpha.dtype)
+        mid = (x0 + x1) / 2
+        sliding_door(c, mid - 50, mid + 50, roof + 20, UNDER - 10, colour)
+        car_lettering(c, x0 + 36, 626, "N9-0" + tag[-1])
+        c.put(c.mask(box(x0 + 36, 641, x0 + 84, 643)), RAIL_CREAM, 0.5)
+        # The slatted vents under the roof, at each end.
+        for x in (x0 + 58, x1 - 106):
+            c.put(c.mask(box(x, roof + 20, x + 48, roof + 44)), scale(colour, 0.45))
+            c.put(c.mask(lambda p: [p.rect(x + 3, y, x + 45, y + 2.4) for y in np.arange(roof + 23, roof + 42, 5)]), scale(colour, 0.9))
+    return draw
+
+
 def flat_car(x0, x1, stacks, tag, open_west=False, open_east=False, wheeled=True):
     """Flatcar deck and riveted chassis, continuous across room boundaries."""
     def draw(c, k):
@@ -2643,6 +2662,9 @@ PIECES: Dict[str, Piece] = {
     # frontier_rustler_head
     "frontier_freight_track_head": Piece((0, 700, 2400, 752), lambda c, k: track(c, 2400), px=1.0),
     "frontier_flat_car_2_end": Piece((0, 530, 320, 720), flat_car(0, 300, [(180, 260, 544)], "flat2e", open_west=True)),
+    "frontier_box_car_1_outside": Piece((530, 470, 1096, 720), loading_car_outside(544, 1024, BOXCAR_RED, "box1")),
+    "frontier_box_car_2_outside": Piece((1074, 470, 1656, 720), loading_car_outside(1088, 1568, BOXCAR_BROWN, "box2")),
+    "frontier_box_car_3_outside": Piece((1490, 486, 2088, 720), loading_car_outside(1504, 2000, OCHRE_CAR, "box3", roof=496)),
     "frontier_box_car_4": Piece((350, 470, 858, 720), box_car(364, 844, 480, BOXCAR_RED, "box4")),
     "frontier_rustler": Piece((720, 168, 2400, 720), rustler, px=1.0),
     # The loose crates (moving platforms' pictures).

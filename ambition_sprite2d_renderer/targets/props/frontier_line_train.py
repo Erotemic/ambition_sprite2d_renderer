@@ -107,6 +107,58 @@ def coach(tag, number):
     return draw
 
 
+def coach_outside(tag, number):
+    """The near wall of a coach, over the cutaway that `coach` draws: closed
+    end doors, and a row of windows with the lamps on behind them. The roof,
+    the floor's edge and the wheels are the cutaway's."""
+
+    def draw(c, k):
+        k.ground = RAIL
+        x0, x1, top = 0, COACH, ROOF + 16
+        wall = c.mask(box(x0, top, x1, FLOOR + 5))
+        planks(c, None, x0, top, x1, FLOOR + 5, LINE_GREEN, step=9, vertical=True, tag=(tag, "outside"))
+        c.tone(wall * np.clip((top + 14 - c.y) / 14, 0, 1), -.3)
+        # The letter board, the belt rail, and the panels under the windows.
+        c.put(c.mask(box(x0, 564, x1, 568)), scale(LINE_GREEN, .6))
+        c.put(c.mask(box(x0, 564, x1, 565.6)), BRASS)
+        c.put(c.mask(box(x0, FLOOR - 2, x1, FLOOR + 5)), scale(LINE_GREEN, .62))
+        panels = [x for x in range(66, x1 - 90, 86)]
+        for x in panels:
+            c.put(c.mask(box(x, 573, x + 62, 601)), scale(LINE_GREEN, .66))
+            c.put(c.mask(box(x + 2, 575, x + 60, 599)), mix(LINE_GREEN, LINE_CREAM, .1))
+        for x in panels:
+            c.put(c.mask(box(x - 2, 507, x + 64, 562)), scale(LINE_GREEN, .5))
+            c.put(c.mask(box(x + 1, 510, x + 61, 559)), LINE_CREAM)
+            glass = c.mask(box(x + 5, 514, x + 57, 555))
+            c.put(glass, (92, 74, 58))
+            c.light(glass * c.mask(lambda p: p.ellipse(x + 31, 522, 34, 26), blur=9), GLOW, .5)
+            # The backs of the seats, and the blind.
+            c.put(c.mask(lambda p: [p.rect(x + a, 543, x + a + 15, 555) for a in (9, 38)]), scale(SEAT, .6))
+            if (x // 86) % 3 == number % 3:
+                c.put(c.mask(box(x + 5, 514, x + 57, 531)), (176, 150, 104))
+                c.put(c.mask(box(x + 5, 530, x + 57, 532)), scale(BRASS, .7))
+            c.put(c.mask(lambda p: [p.poly([(x + 14, 514), (x + 25, 514), (x + 9, 555), (x + 5, 555), (x + 5, 538)]),
+                                    p.poly([(x + 31, 514), (x + 35, 514), (x + 19, 555), (x + 15, 555)])]), (214, 230, 224), .3)
+            c.put(c.mask(box(x + 29.5, 512, x + 32.5, 557)), LINE_CREAM)
+        # A door at each end.
+        for x, handle in ((12, 37), (x1 - 56, x1 - 45)):
+            c.put(c.mask(box(x - 3, 505, x + 47, FLOOR)), RAIL_INK)
+            c.put(c.mask(box(x, 508, x + 44, FLOOR - 2)), scale(LINE_GREEN, .82))
+            c.put(c.mask(box(x + 7, 514, x + 37, 552)), LINE_CREAM)
+            pane = c.mask(box(x + 10, 517, x + 34, 549))
+            c.put(pane, (92, 74, 58))
+            c.light(pane, GLOW, .26)
+            c.put(c.mask(lambda p: p.poly([(x + 16, 517), (x + 23, 517), (x + 13, 549), (x + 10, 549), (x + 10, 538)])), (214, 230, 224), .3)
+            c.put(c.mask(box(x + 7, 570, x + 37, 600)), scale(LINE_GREEN, .62))
+            c.put(c.mask(box(x + 9, 572, x + 35, 598)), LINE_GREEN)
+            c.put(c.mask(lambda p: p.ellipse(handle, 562, 3)), BRASS)
+        for x in (3, x1 - 6):
+            c.put(c.mask(box(x, 516, x + 3, 598)), BRASS)
+        rail_bolts(c, [(x, y) for x in (8.5, x1 - 8.5) for y in (502, 586)], 1.1)
+
+    return draw
+
+
 def flat(c, k):
     """The flat car with a stack to climb from its deck to the roofs."""
     flat_car(0, 480, [(16, 112, 544), (300, 364, 544), (364, 460, 544)], "line flat", wheeled=False)(c, k)
@@ -539,6 +591,8 @@ def rust_collar(c, k):
 PIECES = {
     "frontier_line_coach_1": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach("coach1", 1)),
     "frontier_line_coach_2": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach("coach2", 2)),
+    "frontier_line_coach_1_outside": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach_outside("coach1", 1)),
+    "frontier_line_coach_2_outside": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach_outside("coach2", 2)),
     "frontier_line_flat": Piece((-14, 536, 480 + GANGWAY + 6, 720), flat),
     "frontier_line_box": Piece((-14, 472, 494, 720), box_car(0, 480, ROOF, BOXCAR_BROWN, "line box", wheeled=False)),
     "frontier_line_engine": Piece((-12, 440, ENGINE, 720), engine(west=False), px=2.0),
