@@ -64,13 +64,20 @@ def _standing_heights(versions: tuple[tuple[Path, int], ...], encounters) -> dic
     from ..core.equivalence import parse_ron
 
     heights = dict(encounters)
-    for path, _ in versions:
-        for row in parse_ron(path.read_text()).get("characters", {}).values():
+    # A cast is one file, or that file with a folder `characters` beside it.
+    # One of its files states the scale of the game for each `height_cm`.
+    cast = lambda path: path.parent.parent if path.parent.name == "characters" else path.parent
+    tables = [(cast(path), parse_ron(path.read_text())) for path, _ in versions]
+    scales = {root: table["world_units_per_metre"] for root, table in tables if table.get("world_units_per_metre")}
+    for root, table in tables:
+        for row in table.get("characters", {}).values():
             name = Path(row.get("manifest", "")).name
             if not name.endswith("_spritesheet.ron"):
                 continue
             target = name.removesuffix("_spritesheet.ron")
             height = row.get("standing_height")
+            if height is None and row.get("height_cm") is not None:
+                height = row["height_cm"] * scales[root] / 100
             # CharacterBodyKind::default_standing_height in the runtime.
             if height is None and row.get("body_kind", "Standard") == "Standard":
                 height = 48.0

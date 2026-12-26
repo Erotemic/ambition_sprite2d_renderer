@@ -1,0 +1,30 @@
+# A shopkeeper of the capital of the West; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: Clay Finch
+base: slim_male
+seed: 1875
+body:
+  height_cm: 168
+  age: 0.35
+head:
+  species: finch
+palette:
+  skin: '#b5714a'
+  hair: '#6f3f2a'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: crew
+  top_color: '#d9c9ac'
+  outer: apron
+  outer_length: knee
+  outer_color: '#b9825a'
+  bottom: trousers
+  bottom_color: '#50606a'
+  shoes: boots
+  hat: none
+  hat_color: '#3a322c'
+  accessories: []
+game:
+  character_id: npc_capital_potter
+  description: Clay Finch, a finch, throws pots on the Rail Workers terrace. He is pleased when one breaks.

@@ -107,9 +107,10 @@ def still(c, kit):
         c.put(wall * c.mask(lambda p: p.line([(x, y + 3) for x, y in ring], 1.4), blur=.6), BEDS[3], .42 - .034 * n)
 
 
-def outcrop(c, _kit):
+def outcrop(c, _kit, empty=False):
     """What the wall bends in to. It has an edge, and no face: no light, no
-    line and no grain is on it."""
+    line and no grain is on it. When it is ``empty`` the same edge has plain
+    rock behind it, and light goes in."""
     w, h = 176, 168
     rock = [(2, h), (8, 128), (24, 112), (30, 74), (52, 58), (60, 26), (88, 8), (112, 20), (120, 48), (146, 62), (152, 96), (168, 118), (174, h)]
     c.put(c.mask(lambda p: p.line(rock, 7)), INK)
@@ -123,9 +124,45 @@ def outcrop(c, _kit):
     # stops at it with a clean cut, and nothing of it is worn.
     seam = [(24, 150), (44, 122), (62, 104), (84, 66), (112, 40), (104, 70), (118, 82), (96, 104), (84, 132), (58, 142)]
     c.put(body * c.mask(lambda p: p.line([*seam, seam[0]], 5)), BEDS[3], .95)
+    if empty:
+        hollow = c.mask(lambda p: p.poly(seam))
+        c.put(hollow, BEDS[1])
+        c.tone(hollow * (c.noise("hollow", 18, 12, 3) - .75), .7)
+        c.tone(hollow * np.clip((150 - c.y) / 120, 0, 1), -.35)
+        c.put(hollow * c.mask(lambda p: p.line([(x + 5, y + 5) for x, y in seam], 3), blur=1), ROCK_LIGHT, .35)
+        return
     c.put(c.mask(lambda p: p.poly(seam)) > .5, (2, 2, 4))
     for x, y, r in ((132, 58, 5), (30, 100, 3.4), (140, 112, 4)):
         c.put(c.mask(lambda p: p.poly([(x - r, y + r), (x + r * .4, y - r), (x + r, y + r * .3)])) > .5, (2, 2, 4))
+
+
+def empty_outcrop(c, kit):
+    outcrop(c, kit, empty=True)
+
+
+def stream(c, _kit, t):
+    """What was in the outcrop, on its way to a hand at the left. It is flat
+    black with a hard white edge, and it turns as it goes."""
+    w = 176
+    for n in range(7):
+        rng = c.rand("strand", n)
+        rise, turn = rng.uniform(-30, 26), rng.uniform(0, math.tau)
+        path = []
+        for x in np.linspace(26, 168, 44):
+            k = (x - 26) / 142
+            swell = math.sin(math.pi * k)
+            path.append((x, 74 - 14 * k + swell * (rise + 11 * math.sin(turn + k * 9 + t * math.tau))))
+        wide = 3 + 3.4 * rng.random()
+        c.put(c.mask(lambda p: p.line(path, wide + 2.6)), (246, 246, 250), .95)
+        c.put(c.mask(lambda p: p.line(path, wide)) > .5, (2, 2, 4))
+    for n in range(16):
+        rng = c.rand("shard", n)
+        k = (rng.random() - t) % 1.0
+        x, y = 26 + 142 * k, 74 - 14 * k + math.sin(math.pi * k) * rng.uniform(-46, 42)
+        r = 1.6 + 3.2 * rng.random() * math.sin(math.pi * k)
+        shard = [(x - r, y + r * .6), (x + r * .5, y - r), (x + r, y + r * .5)]
+        c.put(c.mask(lambda p: p.line([*shard, shard[0]], 1.8)), (246, 246, 250))
+        c.put(c.mask(lambda p: p.poly(shard)) > .5, (2, 2, 4))
 
 
 def vent(c, _kit, t):
@@ -306,6 +343,8 @@ PIECES = {
     "frontier_high_chamber": Piece((0, 0, 960, 416), chamber),
     "frontier_high_still": Piece((0, 0, 592, 240), still),
     "frontier_high_outcrop": Piece((0, 0, 176, 168), outcrop, px=2.0),
+    "frontier_high_outcrop_empty": Piece((0, 0, 176, 168), empty_outcrop, px=2.0),
+    "frontier_high_stream": Piece((0, 0, 176, 128), stream, px=2.0, frames=8, frame_ms=60),
     "frontier_high_arch": Piece((0, 0, 640, 384), arch),
     "frontier_flume_span": Piece((0, 0, 512, 72), span),
     "frontier_flume_boards": Piece((0, 0, 96, 16), boards, px=2.0),

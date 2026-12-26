@@ -121,7 +121,7 @@ def test_ponytail_has_independent_head_attachment_and_view_depth(tmp_path,key,fr
         channels=solver.solve(pose_at(clip,phase,solver.rest))
         assert abs(channels['ponytail'])<=11.
         order=[p['name'] for p in ordered_parts(raw['parts'],channels)]
-        assert (order.index('ponytail')<order.index('ga_formal_torso')) if front else (order.index('ponytail')>order.index('head'))
+        assert (order.index('ponytail')<order.index('torso__outer')) if front else (order.index('ponytail')>order.index('head'))
 
 
 @pytest.mark.parametrize('hips,waist,belly',[(.98,.89,0.),(1.24,1.23,.25),(1.5,.85,.05),(1.15,1.45,.75)])

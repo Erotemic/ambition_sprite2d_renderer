@@ -119,10 +119,11 @@ def rail_wheel(c, x, rail, r=18, colour=RAIL_IRON, spokes=0):
     c.put(c.mask(lambda p: p.ellipse(x - 0.6, y - 0.6, r * 0.16)), RAIL_EDGE)
 
 
-def rail_truck(c, cx, under=672, rail=720):
+def rail_truck(c, cx, under=672, rail=720, *, wheeled=True):
     # Two wheels, an equalizer beam and a central suspension spring pack.
     c.put(c.mask(box(cx - 48, under, cx + 48, under + 8)), RAIL_INK)
-    for dx in (-26, 26):
+    # A car that runs has wheels of its own that turn, behind this frame.
+    for dx in (-26, 26) if wheeled else ():
         rail_wheel(c, cx + dx, rail)
     pts = [(cx - 46, under + 6), (cx + 46, under + 6),
            (cx + 44, under + 18), (cx + 28, under + 25),
@@ -138,11 +139,11 @@ def rail_truck(c, cx, under=672, rail=720):
     rail_bolts(c, [(cx - 39, under + 12), (cx + 39, under + 12)])
 
 
-def wheels(c, x0, x1, under=672, rail=720, tag="truck", *, west=True, east=True):
+def wheels(c, x0, x1, under=672, rail=720, tag="truck", *, west=True, east=True, wheeled=True):
     """Trucks and couplers at the actual ends; split flatcars share a body."""
     for cx, enabled in ((x0 + 70, west), (x1 - 70, east)):
         if enabled:
-            rail_truck(c, cx, under, rail)
+            rail_truck(c, cx, under, rail, wheeled=wheeled)
     for x, side, enabled in ((x0, -1, west), (x1, 1, east)):
         if enabled:
             # Some cars have a tight atlas margin (the ore car has six
@@ -1583,16 +1584,16 @@ def caboose(c, k):
     freight_gangway(c, 480, 544)
 
 
-def box_car(x0, x1, top, colour, tag):
+def box_car(x0, x1, top, colour, tag, wheeled=True, number="N9-04"):
     def draw(c, k):
         k.ground = RAIL
         car_body(c, x0, x1, top, colour, tag)
         mid = (x0 + x1) / 2
         sliding_door(c, mid - 50, mid + 50, top + 20, UNDER - 10, colour)
-        car_lettering(c, x0 + 40, top + 30, "N9-04")
+        car_lettering(c, x0 + 40, top + 30, number)
         c.put(c.mask(box(x0 + 40, top + 47, x0 + 95, top + 49)), RAIL_CREAM, 0.6)
         c.put(c.mask(lambda p: [p.rect(x, top + 6, x + 2, top + 10) for x in np.arange(x0 + 20, x1 - 20, 40)]), scale(colour, 0.5), 0.7)
-        wheels(c, x0, x1, tag=tag)
+        wheels(c, x0, x1, tag=tag, wheeled=wheeled)
     return draw
 
 
@@ -1653,7 +1654,7 @@ def loading_car(x0, x1, gangway_end, colour, tag, roof=480, load="crates"):
     return draw
 
 
-def flat_car(x0, x1, stacks, tag, open_west=False, open_east=False):
+def flat_car(x0, x1, stacks, tag, open_west=False, open_east=False, wheeled=True):
     """Flatcar deck and riveted chassis, continuous across room boundaries."""
     def draw(c, k):
         k.ground = RAIL
@@ -2646,6 +2647,7 @@ PIECES: Dict[str, Piece] = {
     # The loose crates (moving platforms' pictures).
     "frontier_loose_crate": Piece((0, 0, 64, 64), loose_crate),
     # frontier_clinker_yard
+    "frontier_box_car_5": Piece((350, 470, 858, 720), box_car(364, 844, 480, BOXCAR_BROWN, "box5", number="N9-05")),
     "frontier_yard_tracks": Piece((0, 1240, 2400, 1420), yard_tracks, px=1.0),
     "frontier_tipple_shed": Piece((2120, 334, 2404, 1410), tipple_shed, px=1.0),
     # frontier_clinker_works
