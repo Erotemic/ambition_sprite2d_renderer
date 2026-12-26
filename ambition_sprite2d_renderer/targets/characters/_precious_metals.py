@@ -251,6 +251,8 @@ def publish(puppet, rows, render_frame, out_dir, actor_metadata, *, frame_size, 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     transforms, parents = {}, {**puppet.parents, **(parents or {})}
+    # A track without a parent is absent: the game refuses the name 'None'.
+    parents = {track: parent for track, parent in parents.items() if parent}
     tweens = [r for r, _, _ in rows if r in ('idle', 'walk', 'run', 'notice', 'windup', 'attack_side', 'hit')]
     outputs = build_sheet(
         target=puppet.target, rows=rows, render_fn=render_frame, out_dir=out_dir, frame_size=frame_size,

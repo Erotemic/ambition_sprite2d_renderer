@@ -346,7 +346,7 @@ ACTOR_METADATA = {
 
 
 def render(out_dir, **opts):
-    return publish(PUPPET, ROWS, render_frame, out_dir, ACTOR_METADATA, frame_size=FRAME_SIZE, gaits={'walk': WALK, 'run': RUN}, parents={'print': None})
+    return publish(PUPPET, ROWS, render_frame, out_dir, ACTOR_METADATA, frame_size=FRAME_SIZE, gaits={'walk': WALK, 'run': RUN})
 
 
 TARGETS = {TARGET_NAME: {'render': render, 'actor_metadata': ACTOR_METADATA}}
