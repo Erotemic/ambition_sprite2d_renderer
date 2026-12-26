@@ -24,7 +24,7 @@ from ..characters import _art_cast_kit as K
 from ._district_props import INK, Piece, targets
 from ._town_kit import box, scale
 from .art_props import STILL, _publisher
-from .business_props import (CREAM, GLASS_DARK, GOLD, GOLD_DARK, LAMP, LEAF, LEAF_DARK, PAL, PAPER, PAPER_SHADE, RED, STEEL,
+from .business_props import (CREAM, GLASS_DARK, GOLD, GOLD_DARK, GOLD_LIGHT, LAMP, LEAF, LEAF_DARK, PAL, PAPER, PAPER_SHADE, RED, STEEL,
                              STEEL_DARK, STEEL_LIGHT, STONE, STONE_DARK, STONE_LIGHT, WOOD, WOOD_DARK, WOOD_LIGHT, cornice, railing, stack_of_paper,
                              window)
 
@@ -642,6 +642,75 @@ def bookcase(c, _k):
     c.put(c.mask(box(0, 0, w, 4)), WOOD_LIGHT)
 
 
+#: The tank of the private room: its water, in its frame. There is one tank in
+#: the game. Who floats in it is a character (`npc_sybil_tank`), so the tank is
+#: two pieces: what is behind her, and the water and the glass before her.
+TANK = (184, 248)
+WATER = (30, 36, 154, 204)
+WATER_LIGHT, WATER_MID, WATER_DEEP = (150, 232, 214), (64, 158, 160), (30, 78, 106)
+
+
+def _tank_rim(q, top, h):
+    """A gold ring round the glass, with its bolts."""
+    x0, _y0, x1, _y1 = WATER
+    q.put(q.mask(box(x0 - 14, top, x1 + 14, top + h)), PLUM_DEEP)
+    q.put(q.mask(box(x0 - 11, top + 3, x1 + 11, top + h - 3)), GOLD)
+    q.put(q.mask(box(x0 - 11, top + 3, x1 + 11, top + 7)), GOLD_LIGHT)
+    q.put(q.mask(box(x0 - 11, top + h - 7, x1 + 11, top + h - 3)), GOLD_DARK)
+    q.put(q.mask(lambda p: [p.ellipse(x, top + h / 2, 1.9) for x in range(x0 - 4, x1 + 6, 22)]), GOLD_DARK)
+
+
+def tank_back(c, _k):
+    """Behind her: the water with light from above, two hoses and the foot."""
+    x0, y0, x1, y1 = WATER
+    w, h = TANK
+    for x, t in ((58, 9), (128, 7)):
+        c.put(c.mask(box(x - t / 2 - 2, 0, x + t / 2 + 2, 20)), PLUM_DEEP)
+        c.put(c.mask(box(x - t / 2, 0, x + t / 2, 20)), GOLD_DARK)
+        c.put(c.mask(box(x - t / 2 + 1, 0, x - t / 2 + 3, 20)), GOLD_LIGHT)
+    glass = c.mask(box(x0, y0, x1, y1))
+    c.put(c.mask(box(x0 - 5, y0, x1 + 5, y1)), PLUM_DEEP)
+    c.put(glass, WATER_MID)
+    c.put(c.mask(box(x0, y1 - 52, x1, y1)), WATER_DEEP)
+    c.put(c.mask(box(x0, y1 - 84, x1, y1 - 52)), WATER_DEEP, 0.45)
+    # Light falls from the lamps in the lid.
+    for a, b, d, e in ((50, 72, 30, 78), (96, 112, 92, 134)):
+        c.put(glass * c.mask(lambda p: p.poly([(a, y0), (b, y0), (e, y1 - 30), (d, y1 - 30)])), WATER_LIGHT, 0.34)
+    c.put(c.mask(box(x0, y0, x1, y0 + 8)), WATER_LIGHT)
+    # The foot, with a plate and two lamps.
+    c.put(c.mask(lambda p: p.poly([(x0 - 14, 222), (x1 + 14, 222), (x1 + 22, h), (x0 - 22, h)])), PLUM_DEEP)
+    c.put(c.mask(lambda p: p.poly([(x0 - 11, 224), (x1 + 11, 224), (x1 + 17, h - 3), (x0 - 17, h - 3)])), PLUM)
+    c.put(c.mask(box(x0 - 11, 224, x1 + 11, 228)), PLUM_LIGHT)
+    mark(c, w / 2, 236, 7)
+    for x in (52, 132):
+        c.put(c.mask(lambda p: p.ellipse(x, 236, 4)), PLUM_DEEP)
+        c.put(c.mask(lambda p: p.ellipse(x, 236, 2.8)), WATER_LIGHT)
+
+
+def tank_front(c, _k, t):
+    """Before her: a tint of the water, bubbles that rise, the shine of the
+    glass and the two gold rings."""
+    x0, y0, x1, y1 = WATER
+    glass = c.mask(box(x0, y0, x1, y1))
+    c.still("tint", lambda q: q.put(q.mask(box(x0, y0, x1, y1)), WATER_MID, 0.20))
+    turn = 2 * math.pi * t
+    # Two strings of bubbles from the floor, and a few that come up alone.
+    for j, (x, start) in enumerate(((46, .00), (49, .22), (44, .41), (48, .63), (45, .86), (131, .10), (134, .35), (129, .52), (133, .78), (70, .47), (112, .92), (92, .15), (84, .69))):
+        rise = (t + start) % 1.0
+        r = 1.6 + (j % 3) * 0.9
+        bx, by = x + 2.4 * math.sin(turn + j * 1.7), y1 - 4 - (y1 - y0 - 12) * rise
+        c.put(glass * c.mask(lambda p: p.ellipse(bx, by, r + 1.0)), WATER_DEEP)
+        c.put(glass * c.mask(lambda p: p.ellipse(bx, by, r)), (206, 250, 236))
+        c.put(glass * c.mask(lambda p: p.ellipse(bx + r * 0.25, by + r * 0.25, r * 0.55)), WATER_LIGHT)
+
+    def front(q):
+        q.put(q.mask(lambda p: (p.poly([(x0 + 6, y0 + 10), (x0 + 16, y0 + 10), (x0 + 12, y1 - 24), (x0 + 6, y1 - 24)]), p.poly([(x0 + 20, y0 + 10), (x0 + 23, y0 + 10), (x0 + 19, y1 - 60), (x0 + 16, y1 - 60)]),
+                                p.poly([(x1 - 9, y0 + 30), (x1 - 6, y0 + 30), (x1 - 6, y1 - 20), (x1 - 9, y1 - 20)]))), (232, 255, 248), 0.55)
+        _tank_rim(q, 16, 24)
+        _tank_rim(q, 200, 24)
+    c.still("front", front)
+
+
 PIECES: Dict[str, Piece] = {
     "business_lane_brokerage": Piece((60, 952, 628, 1344), lane_brokerage),
     "business_associates_front": Piece((744, 464, 1736, 1344), associates_front),
@@ -664,6 +733,8 @@ THINGS = (("reception", 220, 76, reception), ("sofa", 132, 44, sofa), ("plant", 
           ("counter_window", 120, 132, queue_window), ("rope", 80, 42, rope), ("dinner", 190, 58, dinner), ("home_flat", 260, 176, home_flat), ("desk", 170, 72, owner_desk),
           ("microphone", 84, 74, microphone), ("water_cooler", 34, 84, water_cooler), ("bookcase", 32, 112, bookcase), ("print", 80, 74, print_of_mark))
 PIECES.update({f"business_associates_{name}": Piece((0, 0, w, h), draw, px=4, ink=INK) for name, w, h, draw in THINGS})
+PIECES["business_associates_tank_back"] = Piece((0, 0, *TANK), tank_back, px=4, ink=INK)
+PIECES["business_associates_tank_front"] = Piece((0, 0, *TANK), tank_front, px=4, frames=12, frame_ms=190)
 
 TARGETS = targets(PIECES, PAL)
 

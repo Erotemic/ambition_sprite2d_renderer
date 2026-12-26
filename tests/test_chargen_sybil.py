@@ -15,7 +15,7 @@ from ambition_sprite2d_renderer.targets.characters import sybil
 @lru_cache(maxsize=None)
 def drawn(look):
     worn = study.LOOKS[look]
-    with extras.using(head=lambda *a: head_parts(*a, look=worn.head), dress=study.tailor if worn.own_cut else None):
+    with extras.using(head=lambda *a: head_parts(*a, look=worn.head), dress=worn.dress):
         _, views = rig.draw_views(study.character_spec(look))
     return {dv.view.key: {p.name: p for p in dv.parts} for dv in views}
 

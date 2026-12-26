@@ -27,6 +27,7 @@ WORK = {
     "sybil_blue": "Makes up a crowd or a queue for Sybil & Associates, in blue.",
     "sybil_red": "Makes up a crowd or a queue for Sybil & Associates, in red.",
     "sybil_green": "Makes up a crowd or a queue for Sybil & Associates, in green.",
+    "sybil_tank": "Floats asleep in the tank of the private room, in a wetsuit. She is the main one: the others bring their days back to her.",
     "sybil_rose": "Makes up a crowd or a queue for Sybil & Associates, in rose.",
 }
 
