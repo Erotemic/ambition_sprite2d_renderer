@@ -460,7 +460,12 @@ def draw_view(fig: Figure, view: View, canvas: Canvas) -> List[Part]:
     """The rig parts of one view, in paint order, with the spec's wardrobe
     alternates drawn hidden (``rig`` sets their features off), in the style
     of the spec's family."""
-    with using(family_of(fig.spec).style):
+    family = family_of(fig.spec)
+    with using(family.style):
+        if family.drawing == "toon":
+            from . import toon
+
+            return toon.draw_view(fig, view, canvas)
         return _draw_view(fig, view, canvas)
 
 

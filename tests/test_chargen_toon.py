@@ -1,0 +1,175 @@
+"""The cartoon look (``chargen/toon``): each garment, haircut and hat draws in
+each view, and what the look does not have is an error."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+from ambition_sprite2d_renderer.chargen import spec as specs
+from ambition_sprite2d_renderer.chargen.body import build
+from ambition_sprite2d_renderer.chargen.draw import draw_view
+from ambition_sprite2d_renderer.chargen.face import all_face_channel_names
+from ambition_sprite2d_renderer.chargen.geometry import VIEW_BY_KEY, VIEWS
+from ambition_sprite2d_renderer.chargen.svgout import Canvas
+from ambition_sprite2d_renderer.chargen.toon import figure, hair, head, library
+
+RECORDS = Path(__file__).resolve().parents[1] / "ambition_sprite2d_renderer" / "data" / "townsfolk"
+TOON = sorted(p for p in RECORDS.glob("*.chargen.yaml") if "\nfamily: toon\n" in p.read_text(encoding="utf8"))
+
+
+def person(base="average_female", **sections):
+    plain = {"hair": {"style": "short", "facial": "none"},
+             "outfit": {"top": "shirt", "outer": "none", "bottom": "trousers", "shoes": "shoes", "hat": "none", "accessories": []}}
+    data = {"base": base, "seed": 5, "family": "toon", **{k: {**plain.get(k, {}), **sections.get(k, {})} for k in {*plain, *sections}}}
+    return specs.complete(data)
+
+
+def parts(spec, view):
+    return draw_view(build(specs.check(spec)), view, Canvas(2.5, (160.0, 580.0)))
+
+
+#: The setting of a record that names a part of each slot.
+SLOTS = {"top": ("outfit", "top"), "outer": ("outfit", "outer"), "bottom": ("outfit", "bottom"), "shoes": ("outfit", "shoes"), "hat": ("outfit", "hat"),
+         "accessory": ("outfit", "accessories"), "hair": ("hair", "style"), "beard": ("hair", "facial")}
+CASES = ([(section, field, [name] if slot == "accessory" else name) for slot, (section, field) in SLOTS.items() for name in library.names(slot)]
+         + [("face", "nose", v) for v in head.NOSES] + [("face", "jaw", v) for v in head.JAWS] + [("face", "brow", v) for v in head.BROWS]
+         + [("face", "mouth", v) for v in head.MOUTHS] + [("outfit", "outer_length", v) for v in figure.LENGTHS if v != "waist"])
+BASES = ("slim_female", "heavy_female", "average_male", "heavy_male")
+
+
+@pytest.mark.parametrize("section, field, value", CASES)
+def test_each_part_draws_on_each_build_in_each_view(section, field, value):
+    extra = {"outer": "coat"} if field == "outer_length" else {}
+    for base, view in ((b, v) for b in BASES for v in VIEWS):
+        spec = person(base, **{section: {field: value, **extra}})
+        drawn = parts(spec, view)
+        names = [p.name for p in drawn]
+        assert len(names) == len(set(names))
+        assert {"torso", "head", "near_arm_u", "far_arm_l", "near_leg_u", "near_foot"} <= set(names)
+        assert "nan" not in "".join(el.xml for p in drawn for el in p.els)
+
+
+def test_a_face_has_a_drawing_for_each_channel():
+    channels = {p.opacity for p in parts(person(), VIEW_BY_KEY["front_3q"]) if p.opacity}
+    assert set(all_face_channel_names()) <= channels
+
+
+def test_a_part_is_named_one_time_and_each_slot_of_a_record_is_known():
+    assert set(library._PARTS) == set(SLOTS)
+    with pytest.raises(ValueError, match="two parts"):
+        library.add("hat", "beret")
+
+
+@pytest.mark.parametrize("section, field, value", [("outfit", "outer", "kimono"), ("outfit", "hat", "top_hat"), ("hair", "style", "afro"), ("outfit", "accessories", ["obi"])])
+def test_a_choice_that_is_not_drawn_is_an_error(section, field, value):
+    with pytest.raises(ValueError, match="the toon look has no"):
+        parts(person(**{section: {field: value}}), VIEW_BY_KEY["front"])
+
+
+def test_a_heavy_man_is_much_wider_than_a_slim_one():
+    def waist(base):
+        fig = build(specs.check(person(base)))
+        return fig.torso.section(fig.y_waist).rx / fig.H
+    assert waist("heavy_male") > 1.5 * waist("slim_male")
+
+
+@pytest.mark.parametrize("path", TOON, ids=lambda p: p.name.split(".")[0])
+def test_each_resident_of_the_look_draws(path):
+    record = yaml.safe_load(path.read_text(encoding="utf8"))
+    record.pop("game")
+    for view in VIEWS:
+        assert parts(specs.complete(record), view)
+
+
+@pytest.mark.parametrize("hat", [h for h in library.names("hat") if h != "none"])
+@pytest.mark.parametrize("base, style, jaw", [("slim_female", "bun", "long"), ("heavy_male", "balding", "wide"), ("average_male", "curly", "square"), ("average_female", "bob", "round")])
+def test_a_hat_covers_the_top_of_each_head_and_leaves_the_eyes(hat, base, style, jaw):
+    """Above the edge of the hat no hair and no skin shows, and the eyes are
+    not under it."""
+    import numpy as np
+
+    from ambition_sprite2d_renderer.authoring.draw_recorder import rasterize_svg
+    from ambition_sprite2d_renderer.chargen.toon.stage import Stage
+
+    spec = person(base, hair={"style": style}, face={"jaw": jaw}, outfit={"hat": hat})
+    fig = build(specs.check(spec))
+    size = (240, 220)
+
+    def paint(drawn):
+        body = "".join(f'<g transform="{el.transform}">{el.xml}</g>' for p in drawn for el in p.els)
+        top = 580.0 + fig.crown * 2.5
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="240" height="220" viewBox="40 {top - 70} 240 220">{body}</svg>'
+        return np.asarray(rasterize_svg(svg, size))[..., 3] > 128
+    for view in VIEWS:
+        drawn = parts(spec, view)
+        on_head = paint([p for p in drawn if p.name in ("head", "hair")])
+        worn = paint([p for p in drawn if p.name == "hat"])
+        place = head.Head(Stage(fig, view, Canvas(2.5, (160.0, 580.0))))
+        # Hair can stand out beside the band. Over the band there is only hat.
+        edge = min(b[1] for b in hair.seat(place.st, place, hat)) if library.get("hat", hat).band else .20
+        row = int(70 + (edge - .06) * fig.hh * 2.5)
+        bare = on_head[:row] & ~worn[:row]
+        assert bare.sum() < 25, f"{view.key}: {bare.sum()} pixels of the head show over the hat"
+        if view.c > -.1:
+            eyes = paint([p for p in drawn if p.name == "face_eyes__neutral"])
+            assert (eyes & worn).sum() < .12 * eyes.sum(), f"{view.key}: the hat is over the eyes"
+
+
+#: A setting with a range, and what must be worn to see it.
+RANGES = {("face", k): {} for k in ("eye_size", "eye_spacing", "brow_weight", "brow_height", "nose_size", "nose_length_scale", "nose_width_scale", "nose_projection_scale",
+                                    "mouth_width", "lips", "jaw_width", "chin", "ears")}
+RANGES |= {("hair", "volume"): {"style": "short"}, ("hair", "length"): {"style": "ponytail"}, ("hair", "beard_length"): {"facial": "full_beard"},
+           ("hair", "beard_width"): {"facial": "full_beard"}}
+RANGES |= {("body", k): {} for k in ("height_cm", "head", "shoulders", "chest", "waist", "hips", "belly", "legs", "arms", "neck", "limbs", "age")}
+
+
+def picture(spec, key):
+    return "".join(el.xml for p in parts(spec, VIEW_BY_KEY[key]) for el in p.els)
+
+
+@pytest.mark.parametrize("section, field", RANGES, ids=lambda v: v)
+def test_each_setting_that_is_read_changes_the_drawing(section, field):
+    """From one end of its range to the other, from the front and the side."""
+    low, high = specs.BOUNDS[f"{section}.{field}"]
+    worn = RANGES[section, field]
+    ends = [person("average_male", **{section: {**worn, field: v}}) for v in (low, high)]
+    changed = [picture(ends[0], key) != picture(ends[1], key) for key in ("front", "front_3q", "side")]
+    assert sum(changed) >= 2, f"{section}.{field} changes {changed} of the front, the three-quarter and the side view"
+    for end in ends:
+        assert "nan" not in picture(end, "side")
+
+
+@pytest.mark.parametrize("section, field, value", [("face", "freckles", .8), ("outfit", "outer_finish", "frock_coat"), ("face", "cheekbones", .7), ("head", "species", "dog")])
+def test_a_setting_that_is_not_read_is_an_error(section, field, value):
+    with pytest.raises(ValueError, match="toon look (does not read|draws no)"):
+        parts(person(**{section: {field: value}}), VIEW_BY_KEY["front"])
+
+
+@pytest.mark.parametrize("nose", head.NOSES)
+@pytest.mark.parametrize("jaw", head.JAWS)
+def test_a_profile_goes_in_order_from_the_forehead_to_the_chin(nose, jaw):
+    """The tip of the nose is in front of the lips, and they are over the
+    chin, for each nose with each jaw."""
+    from ambition_sprite2d_renderer.chargen.toon.stage import Stage
+
+    for size in (.75, 1.3):
+        spec = person("average_male", face={"nose": nose, "jaw": jaw, "nose_size": size})
+        h = head.Head(Stage(build(specs.check(spec)), VIEW_BY_KEY["side"], Canvas(2.5, (160.0, 580.0))))
+        line = h.profile()
+        root, tip, under, lip, chin = line[7], line[10], line[12], line[13], line[17]
+        assert root[1] < tip[1] < under[1] < lip[1] < chin[1]
+        assert tip[0] > max(root[0], under[0], lip[0], chin[0])
+
+
+def test_one_part_is_the_same_drawing_for_two_people():
+    """Two people of one build who wear one garment get one picture of it: a
+    part reads the body and its colours, and nothing about the person."""
+    one, two = person(palette={"hair": "#222222"}, face={"nose": "long"}), person(palette={"hair": "#ddbb66"}, face={"nose": "button"})
+    two.name = "Somebody Else"
+    a, b = ({p.name: p.els[0].xml for p in parts(s, VIEW_BY_KEY["front_3q"])} for s in (one, two))
+    assert a["head"] != b["head"] or a["nose"] != b["nose"]
+    for name in ("torso", "near_arm_u", "near_leg_u", "near_foot", "near_hand"):
+        assert a[name] == b[name]

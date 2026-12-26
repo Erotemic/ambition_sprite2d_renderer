@@ -35,6 +35,10 @@ class Proportions:
     """The body numbers of a family. A fraction of the height is ``H``; of
     the head's height, ``hh``. A multiplier of 1 keeps the standard size."""
 
+    #: How much larger the differences between two builds are drawn: a broad
+    #: body becomes this many times as far from the average. 1 is as written.
+    exaggerate: float = 1.0
+
     #: The hip joint's height, as a part of ``H``.
     hip: float = 0.45
     #: Where clothes are worn at the waist (a waistband, a belt, a tucked
@@ -129,6 +133,8 @@ class Family:
     body: Proportions = field(default_factory=Proportions)
     face: FaceStyle = field(default_factory=FaceStyle)
     style: Style = STANDARD
+    #: The package that draws it: ``""`` is ``draw``, ``toon`` is ``toon``.
+    drawing: str = ""
 
 
 #: The ink of the crew (``_ai_era_kit.OUTLINE``, (34, 22, 48)).
@@ -209,6 +215,18 @@ FAMILIES["crew_tailored"] = replace(
     body=replace(FAMILIES["crew"].body, neck_base=.19, shoulder_drop=.43,
                  shoulders=.91, arm_r=(1.02,1.06,1.12), limb_form=.80,
                  hand=.98, hand_length=1.04, foot=(.86,.92,.90), leg_r=(.80,.98,.92,.98)),
+)
+
+# The cartoon look, drawn by its own package (``toon``): adults of about five
+# heads, with builds that differ at a glance.
+FAMILIES["toon"] = Family(
+    "toon",
+    "A cartoon in the pen of the scenery: a bold contour, flat colour, a hard shade, and strong builds and faces.",
+    drawing="toon",
+    body=Proportions(exaggerate=2.0, hip=.43, belt=.80, neck_base=.05, shoulder_drop=.19, head=1.44, neck_r=1.0, shoulders=1.02, torso=1.14, torso_depth=1.12,
+                     arm_r=(1.12, 1.18, 1.30), arms=.98, arm_splay=12.0, leg_r=(1.06, 1.16, 1.14, 1.28), hand=1.42, foot=(1.12, 1.2, 1.2)),
+    face=FaceStyle(cartoon=True),
+    style=Style(key="toon", ink="#2a1428", outline=1.5),
 )
 
 # The void (Fia's embraced form, `targets/characters/fia.py`): black and white,

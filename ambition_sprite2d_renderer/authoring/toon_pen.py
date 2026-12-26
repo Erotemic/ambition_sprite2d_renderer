@@ -113,14 +113,16 @@ class Toon:
     """The pen. `ink` is the colour of its contour, `cool` the colour a shade
     leans to and `warm` the colour a light leans to."""
 
-    def __init__(self, ink: RGB, cool: RGB, warm: RGB):
+    def __init__(self, ink: RGB, cool: RGB, warm: RGB, name: str = "t"):
         self.ink, self.cool, self.warm = ink, cool, warm
+        #: The start of each ID, for a drawing that goes in a larger SVG.
+        self.name = name
         self.out: list[str] = []
         self._n = 0
 
     def _key(self) -> str:
         self._n += 1
-        return f"t{self._n}"
+        return f"{self.name}{self._n}"
 
     def fall(self, *stops, across: bool = False) -> str:
         key = self._key()
@@ -141,10 +143,11 @@ class Toon:
         for k, s in ((1.0, a), (.6, a * .8)):
             self.fill(poly([(x - half * k, y), (x + half * k, y), (x1 + half1 * k, y1), (x1 - half1 * k, y1)]), colour, s)
 
-    def shape(self, d: str, colour, ink: float = 2.4, shade=5.0, lit: float = 2.0,
+    def shape(self, d: str, colour, ink: float = 2.4, shade=5.0, lit=2.0,
               marks: Callable[[], None] | None = None, dark=None, light=None) -> None:
         """`shade` and `lit` are the widths of the dark and the light side.
-        `shade` can be (across, down)."""
+        Each can be (across, down); a negative ``across`` puts it on the other
+        side."""
         key, around = self._key(), _around(d)
         self.out.append(f'<clipPath id="{key}"><path d="{d}"/></clipPath><g clip-path="url(#{key})">')
         self.fill(d, colour)
@@ -157,15 +160,17 @@ class Toon:
             self.out.append(f'<path d="{around}{d}" fill-rule="evenodd" fill="{_css(tone)}" fill-opacity="{.30 if flat and not dark else (.62 if marks else 1)}" '
                             f'transform="translate({-dx},{-dy})"/>')
         if lit:
+            lx, ly = lit if isinstance(lit, tuple) else (lit, lit)
             tone = light or (self.warm if flat else blend(colour, self.warm, .62))
-            self.out.append(f'<path d="{around}{d}" fill-rule="evenodd" fill="{_css(tone)}" fill-opacity="{.6 if flat else 1}" transform="translate({lit},{lit})"/>')
+            self.out.append(f'<path d="{around}{d}" fill-rule="evenodd" fill="{_css(tone)}" fill-opacity="{.6 if flat else 1}" transform="translate({lx},{ly})"/>')
         self.out.append("</g>")
         if ink:
             self.line(d, ink)
 
-    def puffs(self, spots: Sequence, colour, ink: float = 2.4, curls: float = 1.5) -> None:
-        """One mass of tufts, each (x, y, r), with a curl on the large ones."""
-        dark, light = blend(colour, self.cool, .42), blend(colour, self.warm, .6)
+    def puffs(self, spots: Sequence, colour, ink: float = 2.4, curls: float = 1.5, shine: float = .6) -> None:
+        """One mass of tufts, each (x, y, r), with a curl on the large ones.
+        ``shine`` is how light the top of a tuft is."""
+        dark, light = blend(colour, self.cool, .42), blend(colour, self.warm, shine)
         for grow, tone, dx, dy, k in ((ink, self.ink, 0, 0, 1), (0, dark, 0, 0, 1), (0, colour, -.10, -.16, .86), (0, light, -.30, -.42, .40)):
             self.fill(" ".join(oval(x + r * dx, y + r * dy, r * k + grow) for x, y, r in spots), tone, turn=' fill-rule="nonzero"')
         if curls:
