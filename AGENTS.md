@@ -105,6 +105,12 @@ into still scenery.
   volumes are the game's, and a thing that carries a body is a moving platform.
 - A thing that travels (a lift car, a cart) is not painted at half way. Leave
   it out, or let the engine move it.
+- **People, animals and creatures are never in still scenery**, not indoors,
+  not behind a window, not as a silhouette, not in a crowd at the back
+  (maintainer, 2026-12-26, said many times). A still person looks wrong, and
+  an animated one in a prop costs more than a real character. Leave the place
+  empty and put an actual character there in the map. A statue, a mask or a
+  framed picture is a thing and is permitted.
 - If you see old art that breaks this rule, fix it in the same change.
 
 ## Optional profiling instrumentation
