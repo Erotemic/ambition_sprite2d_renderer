@@ -6,6 +6,7 @@ import yaml
 from PIL import Image
 
 from ambition_sprite2d_renderer.registry.discovery import load_module_targets
+from ambition_sprite2d_renderer.targets.props import _flat_scenery_art as shared
 from ambition_sprite2d_renderer.targets.props import _noodle_flat_art as flat
 from ambition_sprite2d_renderer.targets.props import noodle_flat_scenery as new
 
@@ -28,7 +29,7 @@ def test_frame_roundtrip(name,tmp_path):
     im=spec.assemble();a=np.asarray(im);alpha=a[...,3]
     assert im.size==spec.size and alpha.max()==255
     assert not alpha[[0,-1],:].any() and not alpha[:,[0,-1]].any()
-    flat._frame.cache_clear()
+    shared._frame.cache_clear()
     assert im.tobytes()==spec.assemble().tobytes()
     mod.TARGETS[name]['render'](tmp_path)
     meta=yaml.safe_load((tmp_path/f'{name}_spritesheet.yaml').read_text())
@@ -107,7 +108,7 @@ def test_shoreline_geology_preserves_frames_and_distinct_profiles():
     for target in ('sugar_crystal_cluster','amber_sugar_cluster','mint_sugar_cluster',
                    'rose_sugar_cluster','hanging_sugar_crystals','sugar_geode'):
         spec=REVISED['noodle_terrain_'+target][1]
-        assert isinstance(spec,flat.FlatPropArt)
+        assert isinstance(spec,shared.FlatPropArt)
         dense=spec.preview_frame(2)
         assert dense.size==tuple(n*2 for n in spec.size)
     banks=[new.ART['noodle_flat_'+name] for name in ('lasagna_bank','lasagna_broken_bank','lasagna_overhanging_bank')]
