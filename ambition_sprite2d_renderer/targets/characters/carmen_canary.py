@@ -25,7 +25,7 @@ from . import _chargen_study
 
 TARGET_NAME = "carmen_canary"
 YELLOW, YELLOW_D = "#ffd23a", "#e39a1f"
-TEAL, TEAL_D, CORAL, CREAM = "#1f7f86", "#145a63", "#f0603f", "#f4e3bd"
+COAT, FELT, CORAL, CREAM = "#36589a", "#c39a62", "#f0603f", "#fff3d2"
 BLACK, STEEL, GLASS = (44, 42, 54, 255), (126, 132, 146, 255), (126, 214, 232, 255)
 BODY, BODY_L, RED, WHITE, LEATHER = (70, 70, 88, 255), (104, 106, 128, 255), (222, 70, 58, 255), (250, 246, 232, 255), (150, 92, 52, 255)
 INK4 = (34, 22, 48, 255)
@@ -39,8 +39,8 @@ def spec():
         head=Head(species="finch", muzzle=1.05, beak_depth=1.05, cap=0., face_patch=0., eye_aperture=1.),
         face=Face(eye_size=1.2, iris_scale=.8, brow="soft", eye_shape="round"),
         palette=Palette(skin=YELLOW, hair=YELLOW_D, eyes="#3a2718"), hair=Hair(style="bald"),
-        outfit=Outfit(top="shirt", sleeves="long", neckline="crew", top_color=CREAM, outer="coat", outer_length="hip", outer_color=TEAL, outer_open=True,
-                      outer_flare=.35, outer_finish="stitched", bottom="trousers", bottom_color="#c9a877", shoes="boots", shoe_style="chunky", shoe_color="#7a4a2c", hat="none",
+        outfit=Outfit(top="shirt", sleeves="long", neckline="crew", top_color="#ffe071", outer="coat", outer_length="hip", outer_color=COAT, outer_open=True, outer_open_angle=18.,
+                      outer_flare=.35, outer_finish="stitched", bottom="shorts", bottom_color="#b98f5c", shoes="boots", shoe_style="chunky", shoe_color="#7a4a2c", hat="none",
                       accent_color=CORAL)))
 
 
@@ -60,8 +60,8 @@ def hat(ctx, zmap):
     wide = .30 * hh
     brim = Loft([RingKey(sit - .035 * hh, rx + wide, rf + wide * .95, rb + wide * .8, cl, cz, 2.1), RingKey(sit + .035 * hh, rx + wide * .92, rf + wide, rb + wide * .75, cl, cz, 2.1)])
     pt = ctx.new()
-    shaded_region(ctx, pt, brim, brim.top, brim.bottom, TEAL_D, shade_frac=.12)
-    shaded_region(ctx, pt, crown, crown.top, crown.bottom, TEAL_D, lit=True)
+    shaded_region(ctx, pt, brim, brim.top, brim.bottom, FELT, shade_frac=.12)
+    shaded_region(ctx, pt, crown, crown.top, crown.bottom, FELT, lit=True)
     pt.region(loft_region(ctx.view, crown.shell(.12), sit - .15 * hh, sit - .02 * hh), CORAL, outline=FINE)
     if ctx.view.facing(58. * -1) > .1:
         x, y, z = crown.point(-58., sit - .14 * hh, .3)
@@ -99,12 +99,12 @@ def tail(ctx, zmap):
     H = fig.H
     root = (0., fig.y_hip - .02 * H, sec.cz - sec.rzb - .01 * H)
     pt = ctx.new()
-    for x, dy, dz, c in ((-.035, .115, -.115, YELLOW_D), (.035, .115, -.115, YELLOW_D), (0., .10, -.15, YELLOW)):
+    for x, dy, dz, c in ((-.05, .08, -.21, YELLOW_D), (.05, .08, -.21, YELLOW_D), (0., .045, -.27, YELLOW)):
         tip = (root[0] + x * H, root[1] + dy * H, root[2] + dz * H)
         a, b = ctx.p(root), ctx.p(tip)
         vx, vy = b[0] - a[0], b[1] - a[1]
         n = math.hypot(vx, vy) or 1.
-        nx, ny = -vy / n * .021 * H, vx / n * .021 * H
+        nx, ny = -vy / n * .025 * H, vx / n * .025 * H
         at = lambda t, s: (a[0] + vx * t + nx * s, a[1] + vy * t + ny * s)
         pt.region([[at(0, -.6), at(.5, -1), at(.92, -.9), at(1.06, 0), at(.92, .9), at(.5, 1), at(0, .6)]], c, smooth=True, outline=FINE * 1.3)
     behind = ctx.view.c > -.2
@@ -121,6 +121,28 @@ def orange_beak(ctx, parts):
         grey = max(r, g, b) - min(r, g, b) < 34 and luminance(c) > .24
         return mix("#a8480f", "#ffa938", min(1., luminance(c) * 1.45)) if grey else c
     return [replace(p, els=[replace(e, fill=warm(e.fill)) if isinstance(e, El) else e for e in p.els]) if p.name.startswith("face_mouth") else p for p in parts]
+
+
+def breast(ctx, zmap):
+    """The feathers of the breast, in the open front of the coat, and a tuft at each cuff."""
+    fig, pt, out = ctx.fig, ctx.new(), []
+    if ctx.view.key in ("front", "front_3q"):
+        for row in range(5):
+            y = fig.y_sh + (.20 + .15 * row) * fig.T
+            for a in ((-8., 8.) if row % 2 else (-16., 0., 16.)):
+                if ctx.view.facing(a) > .25:
+                    pt.line([ctx.p(fig.torso.point(a + da, y + dy * fig.T, .035 * fig.H)) for da, dy in ((-6., 0.), (0., .045), (6., 0.))], YELLOW_D, FINE * 1.5)
+        out.append(Part("cam_breast", "torso", 32.6, pt.els, "Breast feathers"))
+    for depth, side in (("near", "right"), ("far", "left")):
+        a, b = (ctx.p(fig.joints[f"{side}_{j}"]) for j in ("elbow", "wrist"))
+        n = math.dist(a, b) or 1.
+        ux, uy = (b[0] - a[0]) / n, (b[1] - a[1]) / n
+        r = fig.arm_r[2] * 1.9
+        at = lambda s, w, a=a, b=b, ux=ux, uy=uy: (b[0] + ux * s * r - uy * w * r, b[1] + uy * s * r + ux * w * r)
+        cuff = ctx.new()
+        cuff.region([[at(-1., -.95), at(.35, -1.25), at(0., -.6), at(.6, -.5), at(.2, 0.), at(.6, .5), at(0., .6), at(.35, 1.25), at(-1., .95)]], YELLOW, outline=FINE * 1.3)
+        out.append(Part(f"cam_{depth}_cuff", f"{depth}_arm_l", zmap[f"{depth}_arm_l"] + .45, cuff.els, "Feathers at the cuff"))
+    return out
 
 
 # ---- the camera ------------------------------------------------------------------
@@ -218,7 +240,7 @@ def motion_library(fig):
 
 def write(out_dir, rows):
     character = spec()
-    with extras.using(hat, scarf, tail, props, dress=orange_beak):
+    with extras.using(hat, scarf, tail, breast, props, dress=orange_beak):
         return rig.write_character(character, Path(out_dir), rows=rows, library=motion_library(build(character)))
 
 
@@ -231,7 +253,7 @@ ACTOR_METADATA = {
     "body": {"body_plan": "HumanoidBiped", "body_kind": "Standard", "mass_class": "Light", "traits": _TRAITS, "locomotion_hint": "Walk"},
     "visual": {"default_pose": "idle", "portrait": {"animation": "idle", "frame": 0}}, "tags": _TRAITS,
     "capabilities": {"interactions": {"talk": True}}, "brain": {"default_preset": "stand_still"}, "actions": {"default_preset": "peaceful"},
-    "authoring_description": "A canary, person-sized, in a short teal coat, a travel hat with a ticket in its band and a coral scarf. Cam carries a shoulder film camera by its handle, or films with it.",
+    "authoring_description": "A canary, person-sized, in a short blue coat, a tan travel hat with a ticket in its band and a coral scarf. Cam carries a shoulder film camera by its handle, or films with it.",
     "gameplay_description": "The camera operator of QED TV, who works with Charlie Beagle.",
     "animation_bindings": {"default": {"animation": "idle", "events": []}, "locomotion.walk": {"animation": "walk", "events": []}, "interaction.talk": {"animation": "talk", "events": []},
                            "interaction.use": {"animation": "interact", "events": []}, "action.ability.primary": {"animation": "film", "events": []}},
