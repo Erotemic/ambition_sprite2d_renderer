@@ -9,7 +9,7 @@ from ambition_sprite2d_renderer.targets.props._district_props import draw, frame
     ('authority_baggage_nest', a.BAGGAGE_NEST_FOOT),
     ('authority_baggage_counter', a.BAGGAGE_COUNTER_FOOT),
     ('authority_baggage_bell', a.BAGGAGE_BELL_FOOT),
-    *[(f'authority_luggage_{key}', 10 + h) for key, (_,h,_,_) in a.BAGGAGE_CASES.items()],
+    *[(f'authority_luggage_{key}', 10 + h) for key, (_, h) in a.BAGGAGE_CASES.items()],
 ])
 def test_reusable_prop_contact(name, bottom):
     piece = a.PIECES[name]

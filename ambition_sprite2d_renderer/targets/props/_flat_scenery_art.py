@@ -45,6 +45,34 @@ def flat_art(size,draw,material='stone'):
     return FlatPropArt(size,lambda:(_frame(size,draw),),material,painter=draw)
 
 
+@dataclass(frozen=True)
+class _Western:
+    """`draw`, then the Western look over it (`western_toon.building`)."""
+    draw: Callable
+    contour: float
+
+    def __call__(self, canvas):
+        from ...authoring.western_toon import building
+
+        self.draw(canvas)
+        building(canvas, self.contour)
+
+
+#: A thin bar has a thin line, or the line is all that is left of it.
+_CONTOUR = {'stone': 4.0, 'wood': 2.6, 'soil': 0.0}
+#: A piece that repeats side by side has no contour: its line would show at
+#: each joint.
+_JOINED = ('retaining', 'edge', 'promenade', 'masonry_deck', 'rail', 'deck', 'wall', 'floor', 'planter', 'greenery', 'laundry')
+
+
+def western_art(size, draw, material='stone'):
+    """Flat art of a Western building or fitting, in the look of
+    `authoring.western_toon`. Art that the look's own pen drew stays as it is."""
+    name = getattr(draw, 'func', draw).__name__
+    contour = 0.0 if any(part in name for part in _JOINED) else _CONTOUR.get(material, 1.2)
+    return flat_art(size, _Western(draw, contour), material)
+
+
 def _even_last_rows(im, density):
     """Give the last rows of a landform the colour of the rows above them. The
     resampling brightens a flat cut's last row, and the game continues that

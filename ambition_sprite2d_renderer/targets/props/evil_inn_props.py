@@ -33,6 +33,9 @@ MOOR_FLOOR = 656
 INN_DOOR = (120, 168)
 W, FLOOR, CEILING = 1024, 448, 32
 BAR = (560, 848)
+#: The top of the tasting table and of the wood box. The room has a one-way
+#: platform on each.
+TABLE_TOP = 400
 TIMBER = (52, 36, 30)
 TIMBER_LIGHT = (110, 76, 52)
 PLASTER = (120, 104, 90)
@@ -212,9 +215,9 @@ def inn_room(c, k):
         c.put(c.mask(lambda p: p.poly([(x - 6, 334), (x + 14, 334), (x - 6, 361)])), TIMBER)
     c.put(c.mask(box(128, 320, 272, 336)), WOOD_DARK)
     c.put(c.mask(box(128, 320, 272, 324)), (184, 133, 84))
-    c.put(c.mask(lambda p: [p.rect(x, 398, x + 6, g) for x in (458, 508)]), WOOD_DARK)
-    c.put(c.mask(box(448, 384, 528, 400)), WOOD_DARK)
-    c.put(c.mask(box(448, 384, 528, 388)), (184, 133, 84))
+    c.put(c.mask(lambda p: [p.rect(x, TABLE_TOP + 9, x + 6, g) for x in (458, 512)]), WOOD_DARK)
+    c.put(c.mask(box(448, TABLE_TOP, 528, TABLE_TOP + 10)), WOOD_DARK)
+    c.put(c.mask(box(448, TABLE_TOP, 528, TABLE_TOP + 4)), (184, 133, 84))
     # The bar and its barrels, mugs on hooks.
     b0, b1 = BAR
     panels(c, b0, g - 44, b1, g, WOOD, 6, "inn_bar")
@@ -262,10 +265,10 @@ CANDLE = (255, 214, 140)
 
 def inn_wood_box(c, _k):
     g = FLOOR
-    panels(c, 150, 389, 218, g, WOOD, 4, "inn_firewood_box")
-    c.put(c.mask(lambda p: [p.ellipse(x, 407, 5 + x % 3, 4) for x in range(156, 216, 11)]), (185, 138, 86))
-    c.put(c.mask(box(144, 384, 224, 396)), WOOD_DARK)
-    c.put(c.mask(box(144, 384, 224, 388)), (184, 133, 84))
+    panels(c, 150, TABLE_TOP + 5, 218, g, WOOD, 4, "inn_firewood_box")
+    c.put(c.mask(lambda p: [p.ellipse(x, TABLE_TOP + 20, 5 + x % 3, 4) for x in range(156, 216, 11)]), (185, 138, 86))
+    c.put(c.mask(box(144, TABLE_TOP, 224, TABLE_TOP + 12)), WOOD_DARK)
+    c.put(c.mask(box(144, TABLE_TOP, 224, TABLE_TOP + 4)), (184, 133, 84))
 
 
 def inn_cask(c, _k):

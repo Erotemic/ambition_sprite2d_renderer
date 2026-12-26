@@ -7,6 +7,34 @@ the schema, preparation, and runtime meaning those values conform to. When you
 are deciding where something goes, the question is *"is this a value an author
 chose, or a rule the engine enforces?"* — not *"is this about a character?"*
 
+## ⛔ First rule for props: a still prop has nothing alive or moving in it
+
+A prop with one frame shows only things that are still in life. Do not draw
+any of these on it, not as a joke and not as a small detail:
+
+- a living thing or a part of one: a creature, an insect, a spider, an eye that
+  looks out of a jar, an egg or a crate, a face on an object;
+- a thing that moves by itself: fire, smoke, rain, drips, running water, a
+  cloud, a live screen, a pulse line, a blinking lamp.
+
+The maintainer said on 2026-12-26, about a spider and an egg with eyes on lost
+baggage: "Static items should not have anything dynamic in them."
+
+If the idea needs life, use a real character, a looping target or an engine
+effect. If not, remove the idea. Get character from shape, wear, labels and
+colour. A statue, a mask or a framed picture is a still thing and is permitted.
+**A prop that a map can use many times has no detail that a player remembers**:
+no sock out of a suitcase, no special sticker, no patch. It looks wrong the
+second time (maintainer, 2026-12-26). Put such a detail only on a prop that the
+game shows once.
+
+New props use the thick black contour, flat colours and one hard shade of the
+cartoon pen (`targets/props/_toon_pen.py`), so that they agree with each other.
+
+Put these rules in each brief that you give to an art agent, and examine each
+finished sheet against them before you publish. The details are in "what moves
+is never painted still" below.
+
 This submodule contains renderer framework code and authored sprite content. Keep
 those two concerns separate when adding tests.
 
