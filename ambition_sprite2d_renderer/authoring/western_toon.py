@@ -158,7 +158,7 @@ def _height(top, x):
 def boulders(p: Toon, spots, tone=CORAL, ink: float = 4.0) -> None:
     """Round stones, each (x, foot, half width, height)."""
     for k, (x, y, r, h) in enumerate(spots):
-        d = path([(x - r, y), (x - r * .92, y - h * .55), (x - r * .38, y - h), (x + r * .34, y - h * .94), (x + r * .95, y - h * .46), (x + r, y)]) + " Z"
+        d = path([(x - r, y), (x - r * .80, y - h * .56), (x - r * .34, y - h), (x + r * .28, y - h * .94), (x + r * .78, y - h * .50), (x + r, y)]) + " Z"
         p.shape(d, tone, ink, (r * .34, 0), ink * .9,
                 lambda x=x, y=y, r=r, h=h: p.line(f"M {x + r * .1},{y - h * .98} l {-r * .12},{h * .24} l {r * .2},{h * .12} l {-r * .1},{h * .2} M {x - r * .7},{y - h * .3} h {r * .3}", ink * .55, blend(tone, COOL, .5)))
 

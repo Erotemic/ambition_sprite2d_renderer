@@ -94,6 +94,10 @@ def heaps(tag):
             for n in range(count):
                 x = 80 + (w - 160) * (n + .5 * (row % 2)) / count + rng.uniform(-12, 12)
                 _heap(p, x, foot, half * rng.uniform(.85, 1.1), half * rng.uniform(1.0, 1.25))
+        # The spilled salt that they stand in. It runs out at each side.
+        spill = [(0, h), (90, h - 10), (w * .3, h - 15), (w * .7, h - 14), (w - 90, h - 10), (w, h)]
+        p.fill(path(spill) + " Z", CRUST)
+        p.line(path(spill), 2.6, blend(west.INK, PINK, .3))
 
     return _toon(draw)
 
