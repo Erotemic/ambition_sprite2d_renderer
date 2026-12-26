@@ -58,6 +58,7 @@ from . import fascist_cards
 from . import aquatic_cards
 from . import space_cards
 from . import cove_coast, water_reef
+from . import voyage_cards
 from . import automaton_cards
 from . import botanical_cards
 from . import business_cards
@@ -487,6 +488,11 @@ LAYER_SOURCES = {
     "foundry_overhead_rail": (FOREGROUND, basement_foundry.foreground),
     "forest_bamboo_culms": ("near_background", forest_grove.bamboo_near),
     "forest_broadleaf_trees": ("near_background", forest_grove.broadleaf_near),
+    "voyage_high_sky": ("sky", voyage_cards.voyage_high_sky),
+    "voyage_cloud_floor": ("far_backplate", voyage_cards.voyage_cloud_floor),
+    "voyage_cloud_race": ("near_background", voyage_cards.voyage_cloud_race),
+    "voyage_far_isles": ("far_backplate", voyage_cards.voyage_far_isles),
+    "voyage_lagoon": ("near_background", voyage_cards.voyage_lagoon),
     "pirate_evening_sea": ("sky", pvn_cards.pirate_evening_sea),
     "pirate_coastal_islands": ("far_backplate", pvn_cards.pirate_coastal_islands),
     "pirate_lighthouse_landmark": ("far_backplate", pvn_cards.pirate_lighthouse_landmark),
