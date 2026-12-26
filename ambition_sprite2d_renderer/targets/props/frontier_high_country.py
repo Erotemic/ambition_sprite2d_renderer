@@ -165,20 +165,36 @@ def stream(c, _kit, t):
         c.put(c.mask(lambda p: p.poly(shard)) > .5, (2, 2, 4))
 
 
+#: The lobes of a small cloud: `(x, y, radius)`, in radii of the cloud.
+LOBES = ((-.95, .12, .52), (-.38, -.34, .66), (.36, -.22, .72), (.98, .16, .50), (.05, .22, .62))
+
+
+def _puffs(c, spots):
+    """Dust as a cartoon draws it: small clouds `(x, y, r)`, each whole, with a
+    hard shade. Not motes: the look's contour would make a dark speck of each."""
+    for x, y, r in spots:
+        def lobes(p, dx, dy, grow):
+            for u, v, size in LOBES:
+                p.ellipse(x + u * r + dx, y + v * r + dy, max(.1, size * r + grow))
+        c.put(c.mask(lambda p: lobes(p, 0, 0, 1.6)), INK)
+        c.put(c.mask(lambda p: lobes(p, 0, 0, 0)), DUST)
+        c.put(c.mask(lambda p: lobes(p, -r * .10, -r * .16, -r * .10)), DUST_LIGHT)
+
+
+def _breath(c, tag, n, t):
+    """`n` puffs of a breath: `(way, side, radius)` of each, the last ones first."""
+    found = []
+    for i in range(n):
+        rng = c.rand(tag, i)
+        k = ((i + rng.uniform(-.2, .2)) / n + t) % 1.0
+        # A puff grows as it slows down, and is gone at the end.
+        found.append((k, rng.uniform(-1, 1), (4.0 + 10 * k ** .8) * min(1, k * 9) * min(1, (1 - k) * 3.2)))
+    return sorted((f for f in found if f[2] > 2.6), reverse=True)
+
+
 def vent(c, _kit, t):
     """A hole in the rock, worn smooth, and the dust that its breath lifts."""
-    w, h = 96, 256
-    for n in range(26):
-        rng = c.rand("mote", n)
-        k = (rng.random() + t) % 1.0
-        y = 244 - k * 232
-        x = 48 + (5 + 25 * k) * math.sin(rng.uniform(0, 6) + k * 5) * rng.choice((-1, 1))
-        long = 15 + 24 * (1 - k)
-        fade = min(1, k * 7) * (1 - k) ** .8
-        c.put(c.mask(lambda p: p.line([(x, y), (x + rng.uniform(-3, 3), y + long)], 5), blur=1.1), DUST_LIGHT, .8 * fade)
-        c.put(c.mask(lambda p: p.ellipse(x, y, 2.2 + 2 * k), blur=.5), DUST_LIGHT, .8 * fade)
-    core = c.mask(lambda p: p.poly([(34, 248), (62, 248), (76, 90), (20, 90)]), blur=9)
-    c.put(core * np.clip((c.y - 30) / 200, 0, 1), DUST_LIGHT, .42)
+    _puffs(c, [(48 + side * (3 + 17 * k), 240 - 222 * (1 - (1 - k) ** 1.5), r) for k, side, r in _breath(c, "mote", 6, t)])
     lip = [(8, 256), (18, 245), (30, 241), (66, 241), (78, 245), (88, 256)]
     c.put(c.mask(lambda p: p.line(lip, 4)), INK)
     c.put(c.mask(lambda p: p.poly(lip)), ROCK[1])
@@ -188,16 +204,7 @@ def vent(c, _kit, t):
 
 def jet(c, _kit, t):
     """A breath along the cave's floor, to the west."""
-    w = 240
-    for n in range(26):
-        rng = c.rand("streak", n)
-        k = (rng.random() + t) % 1.0
-        x = 200 - k * 190
-        y = 64 - rng.uniform(0, 14) - 34 * k * rng.random()
-        long = 30 * (1 - k) + 12
-        fade = min(1, k * 7) * (1 - k) ** .7
-        c.put(c.mask(lambda p: p.line([(x, y), (x + long, y + 3)], 5), blur=1.), DUST_LIGHT, .8 * fade)
-        c.put(c.mask(lambda p: p.ellipse(x, y, 2), blur=.4), DUST_LIGHT, .8 * fade)
+    _puffs(c, [(196 - 180 * (1 - (1 - k) ** 1.5), 58 - 26 * k + side * 9 * k, r * .9) for k, side, r in _breath(c, "streak", 6, t)])
     stone = [(184, 80), (188, 66), (200, 56), (218, 57), (230, 68), (234, 80)]
     c.put(c.mask(lambda p: p.line(stone, 4)), INK)
     c.put(c.mask(lambda p: p.poly(stone)), BEDS[3])
