@@ -144,11 +144,14 @@ class Toon:
             self.fill(poly([(x - half * k, y), (x + half * k, y), (x1 + half1 * k, y1), (x1 - half1 * k, y1)]), colour, s)
 
     def shape(self, d: str, colour, ink: float = 2.4, shade=5.0, lit=2.0,
-              marks: Callable[[], None] | None = None, dark=None, light=None) -> None:
+              marks: Callable[[], None] | None = None, dark=None, light=None, form: str | None = None) -> None:
         """`shade` and `lit` are the widths of the dark and the light side.
         Each can be (across, down); a negative ``across`` puts it on the other
-        side."""
-        key, around = self._key(), _around(d)
+        side. ``form`` is the form that is shaded, when `d` is only a piece of
+        it: the ends of a piece then have no shade."""
+        key = self._key()
+        form = form or d
+        around = _around(form)
         self.out.append(f'<clipPath id="{key}"><path d="{d}"/></clipPath><g clip-path="url(#{key})">')
         self.fill(d, colour)
         flat = isinstance(colour, str)
@@ -157,12 +160,12 @@ class Toon:
         if shade:
             tone = dark or (self.cool if flat else blend(colour, self.cool, .42))
             dx, dy = shade if isinstance(shade, tuple) else (shade, shade * .8)
-            self.out.append(f'<path d="{around}{d}" fill-rule="evenodd" fill="{_css(tone)}" fill-opacity="{.30 if flat and not dark else (.62 if marks else 1)}" '
+            self.out.append(f'<path d="{around}{form}" fill-rule="evenodd" fill="{_css(tone)}" fill-opacity="{.30 if flat and not dark else (.62 if marks else 1)}" '
                             f'transform="translate({-dx},{-dy})"/>')
         if lit:
             lx, ly = lit if isinstance(lit, tuple) else (lit, lit)
             tone = light or (self.warm if flat else blend(colour, self.warm, .62))
-            self.out.append(f'<path d="{around}{d}" fill-rule="evenodd" fill="{_css(tone)}" fill-opacity="{.6 if flat else 1}" transform="translate({lx},{ly})"/>')
+            self.out.append(f'<path d="{around}{form}" fill-rule="evenodd" fill="{_css(tone)}" fill-opacity="{.6 if flat else 1}" transform="translate({lx},{ly})"/>')
         self.out.append("</g>")
         if ink:
             self.line(d, ink)

@@ -236,3 +236,16 @@ def test_the_hair_has_no_barb_at_the_forehead(style):
         shell = hair.Shell(head.Head(Stage(fig, VIEW_BY_KEY[key], Canvas(2.5, (160.0, 580.0)))), piece.cut, piece.stand, hangs=bool(piece.hangs))
         for top, low in shell.edges():
             assert top[0] == low[-1]
+
+
+@pytest.mark.parametrize("base", BASES)
+def test_from_the_side_a_thigh_is_as_wide_as_the_seat(base):
+    """Wide hips on thin legs are a nappy."""
+    import re
+
+    drawn = {p.name: p for p in parts(person(base), VIEW_BY_KEY["side"])}
+
+    def wide(part):
+        xs = [float(x) for el in part.els for d in re.findall(r'<path d="([^"]*)" fill="none"', el.xml) for x in re.findall(r"(-?[\d.]+),-?[\d.]+", d)]
+        return max(xs) - min(xs)
+    assert wide(drawn["near_leg_u"]) > .9 * wide(drawn["pelvis"])

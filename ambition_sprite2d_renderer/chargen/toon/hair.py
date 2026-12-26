@@ -24,12 +24,12 @@ SWEPT = ((0, .125), (22, .13), (45, .20), (66, .28), (84, .40), (100, .41), (110
 #: To the jaw, with a straight fringe.
 BOB = ((0, .275), (25, .280), (48, .305), (67, .42), (72, .80), (77, .86), (90, .88), (130, .90), (180, .91))
 #: Round the back only: its upper edge and its lower edge.
-OVER = ((66, .41), (82, .33), (100, .27), (130, .27), (180, .37))
-FRINGE = ((66, .49), (77, .51), (84, .42), (100, .40), (109, .52), (120, .68), (150, .77), (180, .80))
+OVER = ((66, .41), (80, .34), (98, .27), (125, .25), (180, .29))
+FRINGE = ((66, .49), (77, .51), (84, .42), (100, .40), (109, .52), (120, .70), (145, .84), (180, .90))
 for _name, _facts in {
     "bald": {}, "short": dict(cut=SHORT, stand=.115), "side_part": dict(cut=SHORT, stand=.115, wave=True), "buzz": dict(cut=SHORT, stand=.045), "curly": dict(cut=SHORT, stand=.10, curls=True),
     "bun": dict(cut=SWEPT, stand=.09, tail="bun"), "ponytail": dict(cut=SWEPT, stand=.09, tail="ponytail"), "bob": dict(cut=BOB, stand=.25, fringe=True, hangs=True),
-    "balding": dict(cut=FRINGE, over=OVER, stand=.10),
+    "balding": dict(cut=FRINGE, over=OVER, stand=.065),
 }.items():
     add("hair", _name, **_facts)
 for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "goatee": dict(lip=True, chin=True), "full_beard": dict(lip=True, jaw=True)}.items():
@@ -106,7 +106,8 @@ class Shell:
             low = [self.hem(a) for a in reversed(run)]
             if self.over:
                 # Flat to the skull at its upper edge, and full under it.
-                high = [self.h.ring(a, self.read(self.over, a), 1.02) for a in run]
+                # Its upper edge is thin hair, not a cut: it goes up and down.
+                high = [self.h.ring(a, self.read(self.over, a) + .035 * abs(math.sin(math.radians(a * 5))), 1.01) for a in run]
                 ends = [self.at(a, lerp(self.read(self.over, a), self.read(self.low, a), .5)) for a in (run[0], run[-1])]
                 yield [ends[0], *high, ends[1]], low
                 continue

@@ -77,7 +77,8 @@ def _joint_cap(st: Stage, name, bone, z, a, b, r, wide, colour, arm=True):
     ``wide`` is the width that the lower piece is shaded for."""
     inner = r - OUT * .5 + .1
     reach = min(.6, (r + OUT) / max(1.0, math.dist(a, b)))
-    st.part(name, bone, z, lambda p: p.shape(limb(st, a, b, (inner, inner * .99), start=-.06, end=reach, round_end=False, round_start=False), colour, 0, (shade_of(wide)[0] + OUT * .5, 0), 0), layer="joint" if arm else None)
+    piece = lambda start, end: limb(st, a, b, (inner, inner * .99), start=start, end=end, round_end=False, round_start=False)
+    st.part(name, bone, z, lambda p: p.shape(piece(-.06, reach), colour, 0, (shade_of(wide)[0] + OUT * .5, 0), 0, form=piece(-1.0, reach + 1.0)), layer="joint" if arm else None)
 
 
 def arms(st: Stage, w: Clothes, z) -> None:
@@ -112,7 +113,7 @@ def arms(st: Stage, w: Clothes, z) -> None:
             _joint_cap(st, f"{depth}_elbow", f"{depth}_arm_l", 0, E, W, re + ease, re * 2, tone)
         elif w.upper < 1:
             _joint_cap(st, f"{depth}_elbow", f"{depth}_arm_l", 0, E, W, re, re * 2, w.skin)
-        if not w.coat.armholes and (depth == "near" or st.turn < .1):
+        if depth == "near" or st.turn < .1:
             _shoulder(st, w, depth, S, rs * 1.12 + ease, z["torso"] + .5)
         hand(st, w, depth, side, z[f"{depth}_arm_hand"])
 
@@ -125,6 +126,8 @@ def _shoulder(st: Stage, w: Clothes, depth: str, S, r: float, z: float) -> None:
     k, y0 = st.k, st.fig.y_nb
     inner = OUT * .5 + .5
     if st.turn > .9:
+        if w.coat.armholes:
+            return
         # From the side only the top of the arm runs into the trunk.
         top = max(y0 + (8.0 if w.muffled else 2.5) * k, S[1] - r - inner)
         st.part(f"{depth}_shoulder", "torso", z, lambda p: p.fill(path(
@@ -139,15 +142,24 @@ def _shoulder(st: Stage, w: Clothes, depth: str, S, r: float, z: float) -> None:
     # The inner contour of the arm, and the place where the crease starts.
     edge, crease = S[0] - out * (r + inner + (2.4 if st.turn > .1 else 1.2)), S[1] + r * .62
     on_arm = [q for q in slope if (q[0] - edge) * out > 0]
+    # Round the top of the arm, under the slope: a wide arm goes past the side
+    # of the neck, and its contour is there too.
+    pad = abs(S[0] - edge) - r
+    ring = [(S[0] - out * (r + pad) * math.cos(t), S[1] - (r + pad) * math.sin(t)) for t in (math.radians(10 * i) for i in range(9))]
+    ring = [q for q in ring if q[1] > y0 + 2.4 * k and (q[0] - neck[0]) * out < (on_arm[0][0] - neck[0]) * out + .1]
     round_ = [(S[0] + out * r * .50, S[1] - r * .74), (S[0] + out * r * .80, S[1] - r * .42)]
 
     def ground(p):
-        p.fill(path(slope) + f" L {top[0]:.2f},{crease:.2f} L {neck[0]:.2f},{neck[1] + 2.0 * k:.2f} Z", w.sleeve)
+        p.fill(path(slope) + f" L {top[0]:.2f},{crease:.2f} L {neck[0]:.2f},{neck[1] + 2.0 * k:.2f} Z", w.outer if w.coat.armholes else w.sleeve)
         p.line(path(slope), OUT)
 
     def cover(p):
         line = path([*on_arm, *round_])
-        p.fill(line + f" L {S[0] + out * r * .3:.2f},{S[1] + r * .2:.2f} L {S[0] - out * (r - inner - .6):.2f},{crease + r * .12:.2f} L {edge:.2f},{crease:.2f} Z", w.sleeve)
+        if w.coat.armholes:
+            # The contour of the arm is the seam of the armhole.
+            p.line(line, OUT)
+            return
+        p.fill(line + f" L {S[0] + out * r * .3:.2f},{S[1] + r * .2:.2f} L {S[0] - out * (r - inner - .6):.2f},{crease + r * .12:.2f} L {edge:.2f},{crease:.2f} " + "".join(f"L {x:.2f},{y:.2f} " for x, y in ring) + "Z", w.sleeve)
         p.line(line, OUT)
     if st.front:
         st.part(f"{depth}_shoulder_slope", "torso", 30.4, ground)
@@ -210,9 +222,13 @@ def legs(st: Stage, w: Clothes, z) -> None:
         if depth == "far" and st.turn > .5:
             tone = mix(tone, (84, 40, 104), .22)
         e = 0 if bare else 1.2 * st.k
+        # From the side a thigh starts as wide as the seat, or wide hips stand
+        # on thin legs.
+        a, b = st.span(fig.y_hipw, 1.4 * st.k)
+        seat = max(rt, (b - a) / 2 - e if st.turn > .9 else 0.0)
 
         def thigh(p, H=H, K=K, tone=tone):
-            p.shape(limb(st, H, K, (rt + e, rt * .96 + e, rk * 1.12 + e, rk * 1.05 + e)), tone, OUT, shade_of(rt * 2), LIT)
+            p.shape(limb(st, H, K, (seat + e, lerp(seat, rt, .55) * .98 + e, lerp(rt, rk, .72) + e, rk * 1.05 + e)), tone, OUT, shade_of(rt * 2), LIT)
             if w.legs.bare and not w.legs.hang:
                 p.shape(limb(st, H, K, (rt + 1.6, rt + 1.6, rk + 3), end=.82, round_end=False), w.bottom, OUT, shade_of(rt * 2), LIT)
 
@@ -364,8 +380,10 @@ def trunk(st: Stage, w: Clothes, z) -> None:
             return
         # Over the legs: a line at the back and at the front, and none across.
         p.shape(d, tone, 0, shade_of(20 * k), 0)
+        # From the side the thigh is as wide as the seat and goes on from it.
+        end = 2 if st.turn > .9 else 3
         for one in ([(t0, belt - 3 * k), (a, fig.y_hipw), (l, low - 1 * k)], [(t1, belt - 3 * k), (b, fig.y_hipw), (r, low - 1 * k)]):
-            p.line(path(one), OUT)
+            p.line(path(one[:end]), OUT)
     if not w.legs.hang:
         # Under the thighs the seat keeps its contour; over them it is only cloth.
         st.part("pelvis", "pelvis", z["pelvis"] if st.turn > .5 else z["far_leg_l"] - .5, hips)
@@ -467,11 +485,6 @@ add("outer", "none")
 def _vest(st, p, w, bottom):
     fig, k, tone = st.fig, st.k, w.outer
     ease, button = 1.8 * k, fig.y_under
-    ys = [fig.y_sh + 1 * k, fig.y_sh + 6 * k, fig.y_chest, fig.y_waist, bottom]
-    spans = [st.span(y, ease) for y in ys]
-    inset = [lerp(.17, .30, st.turn), lerp(.10, .30, st.turn), .02, 0, 0]
-    left = [(lerp(a, b, i), y) for (a, b), i, y in zip(spans, inset, ys)]
-    right = [(lerp(b, a, i), y) for (a, b), i, y in zip(spans, inset, ys)]
 
     def marks():
         if not st.front:
@@ -483,7 +496,8 @@ def _vest(st, p, w, bottom):
             x = lambda y: st.at(0, y, ease)[0]
             p.line(path([(x(y), y) for y in (button, fig.y_waist, bottom + 3)]), IN)
             _buttons(st, p, lambda y: x(y) - 2.4 * k, button, bottom - 1 * k, 3, (240, 190, 84))
-    p.shape(path(left[::-1]) + " L " + path(right)[2:] + " Z", tone, OUT, shade_of(24 * k), LIT, marks)
+    # As a coat: the shoulders are its own, and the arms go out of it.
+    p.shape(trunk_outline(st, bottom, ease), tone, OUT, shade_of(24 * k), LIT, marks)
 
 
 @part("outer", "apron", hides_belt=True, skirt=True)
