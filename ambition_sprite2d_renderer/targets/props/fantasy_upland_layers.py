@@ -8,7 +8,7 @@ from math import sin, pi, cos
 from random import Random
 
 from ...authoring.common_draw import Canvas
-from ._flat_scenery_art import flat_art, soft_art
+from ._flat_scenery_art import flat_art, ground_art, soft_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import curve, contour_mask, clipped, tint
 
@@ -41,6 +41,16 @@ PEAKS = {
     'saddle': [(0,.61),(.10,.39),(.16,.26),(.24,.19),(.29,.23),(.35,.38),(.40,.49),(.47,.54),(.52,.51),(.59,.32),(.65,.25),(.70,.29),(.78,.37),(.87,.50),(1,.63)],
     'escarpment': [(0,.70),(.09,.54),(.14,.50),(.15,.34),(.23,.30),(.25,.21),(.38,.19),(.43,.13),(.55,.18),(.59,.34),(.68,.32),(.74,.47),(.82,.49),(.87,.60),(1,.66)],
 }
+
+
+def _even_foot(d, color, seed):
+    """Settle a slope into one tone at its foot, under a loose drawn edge. The
+    game stretches the last row down as the ground under the card (its
+    `skirt`), and each change of tone in that row would be a vertical stripe."""
+    w, h = d.size
+    n = 40
+    edge = [(w*i/n, h*(.88 + .028*sin(i*.83 + seed) + .016*sin(i*2.1 + seed*1.7))) for i in range(n + 1)]
+    d.poly(edge + [(w, h), (0, h)], color, None)
 
 
 def _height_at(crest, x):
@@ -115,6 +125,7 @@ def ridge(c, kind, snow=True):
         color=rng.choice(pal)
         if snow and y<h*.38: continue
         d.poly([(x,y),(x+dx,y+length),(x+dx+rng.uniform(1,4),y+length*.73)],color,None)
+    _even_foot(d,pal[1],11+list(PEAKS).index(kind))
     clipped(c,d,contour_mask(c,shape))
 
 
@@ -166,6 +177,7 @@ def meadow(c,kind):
             span=rng.uniform(12,50); depth=rng.uniform(6,22)
             d.poly([(x-span,y),(x-span*.45,y-depth*.6),(x,y-depth),(x+span*.37,y-depth*.68),(x+span,y+depth*.2),(x+span*.16,y+depth*.52)],'#6a7568',None)
             d.line([(x-span*.45,y-depth*.6),(x,y-depth),(x+span*.37,y-depth*.68)],'#a3a18a',1.2)
+    _even_foot(d,base,list(HILLS).index(kind))
     clipped(c,d,contour_mask(c,shape))
 
 
@@ -420,6 +432,7 @@ def valley_landform(c, kind):
             d.poly([(x,y),(x+length*.45,y-length*.45),(x+length,y+.4),(x+length*.3,y+length*.2)],col,None)
         else:
             d.line([(x,y),(x+length*.46,y-length*.45),(x+length,y-length*.23)],col,.8)
+    _even_foot(d,base,5+list(VALLEY_PROFILES).index(kind))
     clipped(c,d,contour_mask(c,shape))
 
 
@@ -526,7 +539,7 @@ GROUPS=(
     ('wet_verge',(270,91),wet_verge,'plant','foreground'),
     ('turf_fringe',(400,39),turf_fringe,'plant','foreground'),
 )
-ART={'fantasy_upland_'+name:flat_art(size,paint,material) for name,size,paint,material,role in GROUPS}
+ART={'fantasy_upland_'+name:(ground_art if getattr(paint,'func',None) in (ridge,meadow,valley_landform) else flat_art)(size,paint,material) for name,size,paint,material,role in GROUPS}
 ROLES={'fantasy_upland_'+name:role for name,size,paint,material,role in GROUPS}
 for name, radius in (("snow_massif", 23), ("snow_saddle", 21), ("snow_horn", 12), ("snow_spires", 12)):
     ART[f"fantasy_upland_{name}_soft"] = soft_art(ART["fantasy_upland_" + name], radius)
