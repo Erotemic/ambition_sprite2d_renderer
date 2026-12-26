@@ -4,14 +4,18 @@ She is flat cartoon art from the shared pen (``authoring.toon_pen``): one thick
 even contour, flat colour, one hard shade. The maintainer's rulings
 (2026-12-26): she must look like the rest of the game, so keep large calm
 areas and few marks, no traced or unsteady lines, and no bow on her back. Her
+far legs have the colour of her near legs. An open mouth has lips all round it:
+it is never a gap with only its far side drawn. Her
 size in the game is open, and it is a number of the catalog.
 
 Each ``Piece`` is drawn once, in the coordinates of the standing figure, and
-turns on its pivot. There are three drawings of her: side, front and back.
+turns on its pivot. There are four drawings of her: side, front, back, and the
+three-quarter one of a turn.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import lru_cache
 import math
 import sys
 from types import SimpleNamespace
@@ -31,7 +35,7 @@ FRAME_SIZE = (720, 640)
 DROP, FLOOR = 56., 556.
 BODY_BOX = (190, 84, 530, 612)
 MIDDLE = (BODY_BOX[0]+BODY_BOX[2])/2
-ROWS = [('idle', 32, 90), ('walk', 28, 62), ('turnaround', 9, 50), ('talk', 20, 80), ('talk_happy', 20, 80), ('notice', 12, 70),
+ROWS = [('idle', 32, 90), ('walk', 28, 62), ('turnaround', 9, 60), ('talk', 20, 80), ('talk_happy', 20, 80), ('notice', 12, 70),
         ('celebrate', 26, 70), ('concerned', 24, 90), ('disapprove', 24, 90), ('affection', 30, 90), ('hit', 8, 70),
         ('front', 32, 90), ('idle_back', 32, 90), ('walk_toward', 28, 62), ('walk_away', 28, 62)]
 STROLL = Gait(stride=52., stance=.66, lift=15., swing='smoothstep_sine')
@@ -96,13 +100,12 @@ class Piece:
 
 def leg(x, top, far=False):
     w = 54 if far else 67
-    skin, dark = ((150, 122, 134), (122, 96, 114)) if far else (SKIN, SKIN_D)
 
     def draw(t):
         def sole():
-            t.fill(poly([(x-20, 541), (x+w+24, 541), (x+w+24, 570), (x-20, 570)]), CREAM_D if far else CREAM)
+            t.fill(poly([(x-20, 541), (x+w+24, 541), (x+w+24, 570), (x-20, 570)]), CREAM)
         t.shape(runs([(x+4, top), (x+3, 500), (x-3, 526), (x-6, 543), (x+1, 556)], [(x+1, 556), (x+w+6, 556)], [(x+w+6, 556), (x+w+13, 545), (x+w+7, 527), (x+w-2, 505), (x+w-4, top)]),
-                skin, ink=W, shade=(-9, 0), lit=0, marks=sole, dark=dark)
+                SKIN, ink=W, shade=(-9, 0), lit=0, marks=sole, dark=SKIN_D)
         for k in (.40, .71, 1.0):
             a = x+w*k
             t.shape(f'M {a-8.6},555 L {a-8.6},548 A 8.6,8.6 0 0 1 {a+8.6},548 L {a+8.6},555 Z', NAIL, ink=2.8, shade=0, lit=0)
@@ -126,8 +129,8 @@ def skirt(t):
 
 
 def far_sleeve(t):
-    cloth(t, runs([(456, 340), (452, 442)], [(452, 442), (490, 450), (526, 440)], [(518, 340)]), PLUM_D, (78, 18, 46), shade=(8, 0))
-    cloth(t, ring([(450, 438), (444, 455), (452, 471), (470, 474), (486, 479), (502, 474), (518, 477), (530, 468), (534, 452), (526, 437), (490, 446)]), LINEN_D, (190, 160, 146), shade=(6, 8))
+    cloth(t, runs([(456, 340), (452, 442)], [(452, 442), (490, 450), (526, 440)], [(518, 340)]), shade=(8, 0))
+    cloth(t, ring([(450, 438), (444, 455), (452, 471), (470, 474), (486, 479), (502, 474), (518, 477), (530, 468), (534, 452), (526, 437), (490, 446)]), LINEN, LINEN_D, shade=(6, 8))
 
 
 def sleeve(t):
@@ -232,21 +235,15 @@ class Face:
 PROUD, GLAD, WARM, FOND = Face(), Face('shut', 'grin'), Face('open', 'smile'), Face('gentle', 'smile')
 JAW = (482., 124.)
 CROWN = [(440, 30), (480, 34), (512, 49), (545, 49), (580, 54), (603, 75), (606, 100)]
-LIP = [(606, 100), (584, 112), (552, 124), (520, 129), (496, 128), (482, 121)]
 CHIN = [(590, 126), (552, 138), (520, 148), (486, 164), (440, 166), (410, 140)]
 
 
 def head(face):
     down = lambda p: add(JAW, rotate_point(sub(p, JAW), face.jaw))
+    # The chin goes down with the jaw, and the lips stay joined at the front.
+    chin = [(605, 100+face.jaw*.7), *(down(p) for p in CHIN[:3]), (486, 164+face.jaw*.35), *CHIN[4:]] if face.jaw else CHIN
 
     def draw(t):
-        if face.jaw:
-            low = [down(p) for p in ((598, 104), (580, 113), (552, 126), (520, 131), (496, 130), (476, 124))]
-            t.shape(ring([*(down(p) for p in ((598, 104), (601, 114), (588, 127), (552, 140), (520, 150))), (482, 166), (440, 160), (446, 116), *low[::-1][:-1]]), CREAM, ink=W, shade=(0, 7), lit=0, dark=CREAM_D)
-            t.shape(runs(LIP, [down((484, 122)), *(p for p in low[::-1][1:5]), down((590, 108))]), (104, 26, 44), ink=3.4, shade=0, lit=0)
-            t.fill(ring([down((512, 126)), down((530, 114+(24-face.jaw)*.3)), down((556, 112+(24-face.jaw)*.3)), down((576, 113)), down((560, 122)), down((530, 127))]), (226, 104, 102))
-            t.shape(runs([(594, 105), (574, 114), (548, 122), (518, 126)], [(520, 137), (549, 135), (576, 127), (593, 116)]), (255, 249, 234), ink=2.4, shade=0, lit=0)
-
         def marks():
             t.fill(runs([(400, 140), (462, 112), (480, 126), (520, 127), (570, 111), (620, 96)], [(620, 200), (400, 200)]), CREAM)
             if not face.jaw:
@@ -254,11 +251,12 @@ def head(face):
             t.fill(oval(500, 107, 13, 8.5), BLUSH)
             for x, y, r in ((542, 66, 2.7), (552, 76, 2.3), (531, 74, 2.3)):
                 t.fill(oval(x, y, r), SPOT)
-        shape = runs(CROWN, LIP, [(478, 140), (456, 162), (440, 166), (410, 140)]) if face.jaw else ring([*CROWN, *CHIN])
-        t.shape(shape, SKIN, ink=W, shade=0, lit=(0, 8), light=SKIN_L, marks=marks)
+        t.shape(ring([*CROWN, *chin]), SKIN, ink=W, shade=0, lit=(0, 8), light=SKIN_L, marks=marks)
         t.fill(ring([(568, 69), (576, 62), (587, 64), (585, 70), (576, 71)]), INK)
         eye(t, face.eye)
-        if not face.jaw:
+        if face.jaw:
+            open_mouth(t, face.jaw)
+        else:
             mouth(t, face.mouth)
         scarf(t)
     return draw
@@ -301,6 +299,18 @@ def mouth(t, kind):
         line(t, [(500, 126), (525, 127), (556, 121), (584, 112), (604, 103)], 4)
     else:
         line(t, [(516, 139), (526, 129), (546, 122), (576, 114), (604, 104)], 4)
+
+
+def open_mouth(t, jaw):
+    """One closed shape inside the outline of the head."""
+    k = jaw/30
+    shape = runs([(488, 119), (512, 124), (540, 122), (568, 114), (592, 102)], [(592, 102), (590, 112+16*k), (570, 124+36*k), (542, 130+32*k), (512, 128+17*k), (488, 119)])
+
+    def marks():
+        t.fill(oval(544, 142+34*k, 30, 15+5*k), (226, 104, 102))
+        t.shape(runs([(480, 112), (512, 120), (540, 118), (568, 110), (600, 94)], [(600, 105), (568, 121), (540, 129), (512, 130), (480, 122)]), (255, 249, 234), ink=2.4, shade=0, lit=0)
+    t.shape(shape, (104, 26, 44), ink=4, shade=0, lit=0, marks=marks)
+    line(t, [(482, 111), (484, 116), (489, 120)], 4)
 
 
 def scarf(t):
@@ -606,7 +616,7 @@ def side(p, gait_t=None):
     put(c, 'loop', SIDE['loop'], on_head('loop'), facing-.75*hang+.7*p.swing, parent='head')
     put(c, 'neck', Piece(ROOT, (330, 90, 640, 350), neck(bend)), root, p.neck, key=bend)
     put(c, 'collar', SIDE['collar'], home('collar'), .12*p.swing)
-    put(c, 'head', Piece(NAPE, (380, 4, 640, 250), head(p.face)), nape, facing, key=p.face, parent='neck')
+    put(c, 'head', Piece(NAPE, (380, 4, 640, 260), head(p.face)), nape, facing, key=p.face, parent='neck')
     put(c, 'knot', SIDE['knot'], on_head('knot'), facing, parent='head')
     put(c, 'hoop_near', SIDE['hoop_near'], on_head('hoop_near'), 1.8*p.swing, parent='head')
     return c
@@ -640,24 +650,181 @@ def end_view(front, t, walking):
     return c
 
 
-#: A turn goes from the other side, over the front, to this side. A drawing
-#: that turns away gets narrow first.
-TURN = (('side', -1.), ('side', -.86), ('side', -.62), ('front', 1.12), ('front', 1.), ('front', 1.12), ('side', .62), ('side', .86), ('side', 1.))
+# The three-quarter drawing, for a turn. It faces right, about x = 0.
+
+def three_quarter_head(t):
+    cloth(t, ring([(18, 10), (58, 20), (84, 54), (80, 104), (52, 148), (10, 158), (-26, 140), (-44, 100), (-42, 52), (-20, 20)]), shade=(-7, 7), marks=lambda: [blossom(t, *b) for b in ((-10, 44, 16), (-16, 96, 14), (34, 27, 12))])
+
+    def marks():
+        t.fill(runs([(10, 132), (44, 138), (84, 134), (124, 112)], [(130, 190), (0, 190)]), CREAM)
+        t.fill(oval(33, 104, 11, 8), BLUSH)
+        for x, y in ((76, 80), (84, 88), (68, 90)):
+            t.fill(oval(x, y, 2.5), SPOT)
+    t.shape(ring([(48, 40), (82, 46), (100, 66), (118, 84), (124, 108), (116, 136), (90, 158), (56, 166), (26, 158), (14, 132), (12, 96), (18, 62)]), SKIN, ink=W, shade=0, lit=(0, 7), light=SKIN_L, marks=marks)
+    for x, k in ((38, 1.), (88, .74)):
+        q = lambda pts: [(x+k*a, b) for a, b in pts]
+        t.fill(runs(q([(-15, 80), (-8, 64), (5, 62), (17, 78)]), q([(17, 78), (2, 70), (-15, 80)])), LID)
+        line(t, q([(-15, 86), (-8, 77), (1, 74), (10, 78), (15, 86)]), 5)
+        line(t, q([(-12, 57), (0, 52), (11, 56)]), 3.6, BROW)
+    t.fill(ring([(94, 106), (100, 101), (107, 104), (105, 109), (98, 109)]), INK)
+    t.fill(ring([(113, 98), (117, 95), (121, 99), (119, 103)]), INK)
+    line(t, [(26, 118), (32, 132), (54, 142), (84, 139), (108, 126), (122, 111)], 4)
+
+
+def quarter_leg(x, foot, front=True):
+    def draw(t):
+        def sole():
+            t.fill(poly([(x-60, foot-15), (x+60, foot-15), (x+60, foot+14), (x-60, foot+14)]), CREAM)
+        t.shape(runs([(x-31, 400), (x-32, foot-51), (x-37, foot-26), (x-39, foot-12), (x-33, foot)], [(x-33, foot), (x+36, foot)], [(x+36, foot), (x+42, foot-12), (x+38, foot-28), (x+31, foot-51), (x+30, 400)]), SKIN, ink=W, shade=(-8, 0), lit=0, marks=sole, dark=SKIN_D)
+        for a in (x-14, x+9, x+31):
+            t.shape(f'M {a-9},{foot-1} L {a-9},{foot-8} A 9,9 0 0 1 {a+9},{foot-8} L {a+9},{foot-1} Z', NAIL, ink=2.8, shade=0, lit=0)
+    return draw
+
+
+def quarter_tail(t):
+    def marks():
+        t.fill(runs([(-240, 541), (-190, 520), (-140, 480), (-100, 440)], [(-60, 560), (-240, 560)]), CREAM)
+        for x, y, r in ((-146, 440, 8), (-172, 474, 7)):
+            t.fill(oval(x, y, r, r*.85), SPOT)
+    t.shape(runs([(-96, 380), (-142, 408), (-184, 458), (-222, 522)], [(-222, 522), (-218, 538), (-196, 543), (-150, 530), (-80, 490)]), SKIN, ink=W, shade=(0, 8), lit=0, marks=marks, dark=SKIN_D)
+
+
+def quarter_skirt(t):
+    def marks():
+        t.line(path([(-160, 492), (-80, 497), (50, 480)]), 9, GOLD)
+        for a, b, c in (((-104, 390), (-109, 450), (-112, 512)), ((-62, 390), (-63, 450), (-64, 512)), ((-22, 390), (-20, 450), (-17, 505))):
+            line(t, (a, b, c), 3.2, PLUM_D)
+    cloth(t, runs([(-124, 340), (-136, 430), (-148, 496)], [(-148, 503), (-100, 510), (-40, 508), (40, 488)], [(70, 440), (90, 340)]), shade=(8, 0), marks=marks)
+
+
+def quarter_sleeve(x, w):
+    def draw(t):
+        cloth(t, runs([(x-w+6, 336), (x-w, 442)], [(x-w, 442), (x, 453), (x+w, 440)], [(x+w, 440), (x+w-6, 400), (x+w-34, 336)]), shade=(7, 0))
+        cloth(t, ring([(x-w-2, 438), (x-w-9, 455), (x-w-2, 471), (x-w*.6, 473), (x-w*.3, 480), (x+w*.05, 475), (x+w*.4, 480), (x+w*.75, 473), (x+w+4, 468), (x+w+9, 452), (x+w, 436), (x, 446)]), LINEN, LINEN_D, shade=(6, 8))
+    return draw
+
+
+def quarter_shawl(t):
+    for i in range(9):
+        x = -122+i*24.6
+        tassel(x, 384+7*math.sin(math.pi*(i+.4)/9))(t)
+
+    def marks():
+        for x, y, size, lean in ((-92, 360, 34, -12), (-38, 366, 39, -3), (18, 364, 36, 6)):
+            spray(t, (x, y), size, GOLD, lean)
+    cloth(t, runs([(-138, 384), (-128, 334), (-94, 294), (-40, 270), (20, 264), (78, 280), (112, 322), (120, 380)], [(120, 380), (-10, 398), (-138, 384)]), shade=(8, 0), light=PLUM_L, lit=(5, 6), marks=marks)
+    t.line(path([(-133, 379.6), (-10, 392.4), (116, 375.6)]), 6.6, GOLD)
+
+
+def quarter_apron(t):
+    cloth(t, poly([(40, 296), (42, 384), (104, 382), (106, 296)]), LINEN, LINEN_D, shade=(6, 0))
+
+    def marks():
+        spray(t, (74, 467), 38, MAUVE)
+        line(t, [(0, 493), (72, 497), (140, 491)], 2.6, LINEN_D)
+        for x in (55, 92):
+            line(t, [(x, 396), (x+(x-73)*.08, 413)], 2.4, LINEN_D)
+    cloth(t, runs([(40, 378), (30, 440), (20, 505)], [(20, 505), (34, 513), (48, 507), (62, 514), (76, 508), (90, 513), (104, 506), (124, 503)], [(118, 440), (106, 377)]), LINEN, LINEN_D, shade=(7, 0), marks=marks)
+    cloth(t, runs([(34, 374), (72, 379), (110, 372)], [(111, 387), (72, 395), (34, 390)]), LINEN, LINEN_D, shade=(0, 4), ink=4)
+
+
+def quarter_neck(t):
+    def marks():
+        t.fill(runs([(-6, 100), (-14, 180), (-12, 240), (-22, 320)], [(140, 320), (140, 100)]), CREAM)
+        for x, y, r in ((-22, 190, 7), (-32, 226, 8), (-24, 252, 7)):
+            t.fill(oval(x, y, r, r*1.1), SPOT)
+        for a, b, y in ((8, 48, 214), (2, 38, 246)):
+            line(t, [(a, y), ((a+b)/2, y+5), (b, y)], 2.6, CREAM_D)
+    t.shape(runs([(-14, 120), (-28, 190), (-42, 250), (-52, 298)], [(94, 298), (82, 246), (72, 190), (68, 120)]), SKIN, ink=W, shade=(9, 0), lit=0, marks=marks, dark=SKIN_D)
+
+
+def quarter_collar(t):
+    d, last = 'M -76,268 Q -84,248 -64,246 Q 10,288 92,268 Q 112,268 108,290 ', (108, 290)
+    for x, y in ((92, 310), (68, 319), (42, 322), (14, 318), (-12, 310), (-36, 299), (-58, 285), (-76, 268)):
+        dx, dy = x-last[0], y-last[1]
+        n = math.hypot(dx, dy)
+        d += f'Q {(last[0]+x)/2-dy/n*11:.1f},{(last[1]+y)/2+dx/n*-11*-1*-1:.1f} {x},{y} '
+        last = x, y
+    cloth(t, d+'Z', LINEN, LINEN_D, shade=(3, 8))
+
+
+def quarter_ends(t):
+    cloth(t, runs([(-30, 122), (-52, 146), (-72, 196)], [(-72, 196), (-44, 194), (-22, 176), (-14, 138)]), shade=(5, 5), marks=lambda: blossom(t, -46, 172, 12))
+    cloth(t, runs([(-28, 118), (-54, 92), (-92, 88)], [(-92, 88), (-88, 118), (-66, 140), (-26, 134)]), shade=(4, 7), marks=lambda: blossom(t, -62, 112, 13))
+    cloth(t, ring([(-42, 120), (-32, 112), (-20, 116), (-16, 130), (-26, 140), (-39, 136)]), shade=(3, 4), ink=4)
+
+
+QUARTER = {
+    'quarter_tail': Piece((-96, 420), (-236, 366, -60, 556), quarter_tail),
+    'quarter_far_hind': Piece((-22, 470), (-76, 390, 40, 560), quarter_leg(-22, 548)),
+    'quarter_near_hind': Piece((-94, 470), (-146, 390, -34, 564), quarter_leg(-94, 553)),
+    'quarter_skirt': Piece((-30, 340), (-164, 326, 106, 524), quarter_skirt),
+    'quarter_far_fore': Piece((108, 440), (56, 390, 168, 564), quarter_leg(108, 553)),
+    'quarter_near_fore': Piece((22, 440), (-32, 390, 82, 568), quarter_leg(22, 556)),
+    'quarter_far_sleeve': Piece((108, 350), (58, 322, 160, 494), quarter_sleeve(108, 33)),
+    'quarter_near_sleeve': Piece((20, 350), (-40, 322, 78, 494), quarter_sleeve(20, 40)),
+    'quarter_shawl': Piece((0, 380), (-152, 250, 134, 424), quarter_shawl),
+    'quarter_apron': Piece((74, 380), (6, 282, 138, 528), quarter_apron),
+    'quarter_ends': Piece((-28, 126), (-106, 74, 0, 210), quarter_ends, 'quarter_head'),
+    'quarter_neck': Piece((20, 292), (-68, 106, 110, 312), quarter_neck),
+    'quarter_collar': Piece((16, 280), (-98, 232, 126, 346), quarter_collar),
+    'quarter_far_hoop': Piece((104, 140), (88, 130, 122, 186), hoop(104, 154, 6, 15, GOLD, 5), 'quarter_head'),
+    'quarter_head': Piece((30, 150), (-60, 0, 140, 182), three_quarter_head, 'quarter_neck'),
+    'quarter_hoop': Piece((2, 150), (-22, 140, 26, 206), hoop(2, 172, 11, 19, GOLD, 6.4), 'quarter_head'),
+}
+
+
+# A turn. The head goes first and the body follows, over the front. Each frame
+# gives the drawing of the body, that of the head, the side that each faces,
+# and how far the head leans into the turn.
+TURN = (('side', 'side', -1, -1, 0.), ('side', 'quarter', -1, -1, 3.), ('quarter', 'quarter', -1, -1, 5.), ('quarter', 'front', -1, 1, 3.), ('front', 'front', 1, 1, 3.),
+        ('front', 'quarter', 1, 1, 4.), ('quarter', 'quarter', 1, 1, 4.), ('quarter', 'side', 1, 1, 2.), ('side', 'side', 1, 1, 0.))
+#: The pieces of the head in each drawing, and where the neck ends.
+HEADS = {'side': (('hoop_far', 'scarf_end', 'loop', 'head', 'knot', 'hoop_near'), (446., 152.)),
+         'quarter': (('quarter_ends', 'quarter_far_hoop', 'quarter_head', 'quarter_hoop'), (28., 150.)),
+         'front': (('front_hoop_l', 'front_hoop_r', 'front_head'), (0., 150.))}
+
+
+def drawing(which):
+    """The pieces of one view, in paint order."""
+    if which == 'side':
+        whole = {**SIDE}
+        order = [n for n in whole if n not in ('collar', 'knot', 'hoop_near', 'hoop_far', 'scarf_end', 'loop')]
+        whole.update(neck=Piece(ROOT, (330, 90, 640, 350), neck(0)), head=Piece(NAPE, (380, 4, 640, 260), head(PROUD)))
+        return {n: whole[n] for n in (*order, 'neck', 'collar')}, {n: whole[n] for n in HEADS['side'][0]}
+    pieces = QUARTER if which == 'quarter' else FRONT
+    heads = HEADS[which][0]
+    return {n: p for n, p in pieces.items() if n not in heads}, {n: pieces[n] for n in heads}
+
+
+@lru_cache(maxsize=None)
+def picture(which, part):
+    """A body or a head as one still image, with the place of its neck."""
+    image = Image.new('RGBA', (FRAME_SIZE[0]*3, FRAME_SIZE[1]*3))
+    shift = 0. if which == 'side' else MIDDLE
+    for piece in drawing(which)[part].values():
+        stamp(image, piece, 3, (piece.pivot[0]+shift, piece.pivot[1]+DROP))
+    x, y = HEADS[which][1]
+    return image, (x+shift, y+DROP)
 
 
 def turning(i):
-    which, width = TURN[i]
+    body, face, way, look, lean = TURN[i]
     c = Scene(sys.modules[__name__], subpixel=True)
-    with c.part('turn', at=(MIDDLE, FRAME_SIZE[1]/2), key=('turn', i)):
-        if not c.cached:
-            full = PartScene.finish(side(Pose()) if which == 'side' else end_view(True, 0., False))
-            if width < 0:
-                full = full.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-            axis = MIDDLE if width > 0 else FRAME_SIZE[0]-MIDDLE
-            k = abs(width)
-            full = full.resize((round(full.width*c.s*k), full.height*c.s), Image.Resampling.BICUBIC)
-            box = full.getbbox()
-            c.local.image.alpha_composite(full.crop(box), (round(c.center[0]*c.s-axis*c.s*k+box[0]), round((c.center[1]-FRAME_SIZE[1]/2)*c.s+box[1])))
+    nape = picture(body, 0)[1]
+    for name, which, part, side_, at in (('turn_body', body, 0, way, None), ('turn_head', face, 1, look, nape)):
+        image, neck_at = picture(which, part)
+        if at is None:
+            pivot, place = (MIDDLE, FRAME_SIZE[1]/2), (MIDDLE, FRAME_SIZE[1]/2)
+        else:
+            x = at[0] if way > 0 else 2*MIDDLE-at[0]
+            pivot, place = neck_at, (x, at[1])
+        with c.part(name, at=place, degrees=0. if at is None else lean, key=(name, which, side_)):
+            if not c.cached:
+                art = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if side_ < 0 else image
+                px = FRAME_SIZE[0]-pivot[0] if side_ < 0 else pivot[0]
+                box = art.getbbox()
+                c.local.image.alpha_composite(art.crop(box), (round((c.center[0]-px)*3)+box[0], round((c.center[1]-pivot[1])*3)+box[1]))
     return c
 
 
