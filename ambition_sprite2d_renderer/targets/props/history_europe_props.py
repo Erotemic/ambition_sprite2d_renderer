@@ -10,12 +10,12 @@ textbook, with the colours of `targets/characters/_history_europe_kit.py`.
 
 - ``history_mammoth_bone_hut``: scenery. A dome hut of the mammoth
   hunters: a wall of mammoth jawbones, tusks over a dome of hides, and a
-  door in an arch of two tusks. Its ``idle`` row lets smoke rise.
+  door in an arch of two tusks. `history_homes_props` draws its inside.
 - ``history_hand_stencils``: scenery. A wall of a painted cave with hand
   stencils in red ochre, a row of dots and a horse in charcoal and ochre.
 - ``history_longhouse``: scenery. A long house of the first farmers: walls
-  of wattle and daub between oak posts under a high roof of thatch. Its
-  ``idle`` row lets smoke rise through the thatch.
+  of wattle and daub between oak posts under a high roof of thatch.
+  `history_homes_props` draws its inside.
 - ``history_trilithon_gate``: the look of a `LockWall` of 32 by 128 world
   units, drawn at 3 to 1 (as ``history_great_wall_gate``). Two standing
   stones and a lintel stone; a slab of bluestone stands in the gap.
@@ -30,7 +30,7 @@ textbook, with the colours of `targets/characters/_history_europe_kit.py`.
 
 Animations: ``idle``. No drop shadows: the game draws them. The numbers are
 frame pixels; the game shows each prop at half its frame (the gate at a
-third).
+third, the homes at the whole of it).
 """
 
 from __future__ import annotations
@@ -76,6 +76,17 @@ def _rect(x0: float, y0: float, x1: float, y1: float) -> List[Point]:
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
+def two(size: Tuple[int, int]) -> Tuple[int, int]:
+    """The sheet's frame of a home: two pixels for each room unit."""
+    return size[0] * 2, size[1] * 2
+
+
+def finish_at_two(f: K.Frame):
+    """The picture of a home, at `two` of its frame."""
+    f.size = two(f.size)
+    return f.finish(outline=OUTLINE, width=1.4)
+
+
 def _smoke(f: K.Frame, x: float, y: float, t: float, rise: float = 44.0) -> None:
     """Puffs of smoke that rise from (`x`, `y`), grow and fade."""
     for k in range(4):
@@ -105,11 +116,9 @@ HUT_FOOT = 250.0
 
 
 def _draw_hut(anim: str, i: int, n: int):
-    t = frame_phase(i, n, loop=True)
     f = K.Frame(HUT_FRAME)
     foot = HUT_FOOT
     cx = 160.0
-    _smoke(f, cx + 4.0, 60.0, t, rise=48.0)
     # The dome of hides, sewn together.
     dome = [(cx + 124.0 * math.cos(math.pi + math.pi * k / 30.0), foot + 184.0 * math.sin(math.pi + math.pi * k / 30.0)) for k in range(31)]
     f.poly(dome, HIDE)
@@ -138,7 +147,7 @@ def _draw_hut(anim: str, i: int, n: int):
     for row in range(3):
         y = foot - 46.0 + row * 16.0
         for k in range(14):
-            x = cx - 118.0 + k * 18.0
+            x = cx - 122.0 + k * 17.5
             flip = 1.0 if (k + row) % 2 else -1.0
             f.poly([(x, y), (x + 8.0 * flip + 8.0, y + 6.0), (x + 16.0, y), (x + 16.0, y + 10.0), (x + 8.0 * flip + 8.0, y + 15.0), (x, y + 10.0)],
                    BONE, body=False)
@@ -158,7 +167,7 @@ def _draw_hut(anim: str, i: int, n: int):
     f.ellipse(cx, foot - 6.0, 7.0, 4.0, K.alpha(FIRE, 0.9), body=False)
     for side in (-1.0, 1.0):
         E.taper(f, [(cx + side * 30.0, foot - 8.0), (cx + side * 34.0, foot - 56.0), (cx + side * 18.0, foot - 96.0), (cx - side * 6.0, foot - 104.0)], 11.0, 4.0, BONE)
-    return f.finish(outline=OUTLINE, width=1.6)
+    return finish_at_two(f)
 
 
 # ---------------------------------------------------------------------------
@@ -235,13 +244,34 @@ def _draw_stencils(anim: str, i: int, n: int):
 
 LONGHOUSE_FRAME = (384, 256)
 LONGHOUSE_FOOT = 250.0
+#: The middle of the smoke hole in the ridge, over the hearth.
+LONGHOUSE_VENT = 202.0
+
+
+def cut(f: K.Frame, x0: float, y0: float, x1: float, y1: float) -> None:
+    """Take a box out of the picture: a hole with the sky in it."""
+    box = tuple(int(v * K.SUPER) for v in (x0, y0, x1, y1))
+    f.image.paste((0, 0, 0, 0), box)
+    f.silhouette.paste(0, box)
+
+
+def longhouse_vent(f: K.Frame) -> None:
+    """The smoke hole in the ridge: a gap in the thatch between two boards,
+    and a little roof on posts that keeps the rain out."""
+    x = LONGHOUSE_VENT
+    for side in (-1.0, 1.0):
+        f.poly(_rect(x + side * 15.0 - 2.5, 31.0, x + side * 15.0 + 2.5, 62.0), E.OAK)
+        f.ink([(x + side * 15.0 - 1.0, 33.0), (x + side * 15.0 - 1.0, 60.0)], 0.9, E.OAK_LIGHT)
+    f.poly([(x - 27.0, 34.0), (x - 14.0, 20.0), (x + 14.0, 20.0), (x + 27.0, 34.0)], E.THATCH)
+    f.poly([(x - 27.0, 34.0), (x - 25.0, 31.0), (x + 25.0, 31.0), (x + 27.0, 34.0)], E.THATCH_SHADE, body=False)
+    for k in range(9):
+        f.ink([(x + (k - 4) * 3.2, 22.0), (x + (k - 4) * 5.2, 31.0)], 0.9, K.alpha(E.THATCH_SHADE, 0.9))
+    f.limb([(x - 14.0, 20.0), (x + 14.0, 20.0)], 3.0, E.THATCH_SHADE)
 
 
 def _draw_longhouse(anim: str, i: int, n: int):
-    t = frame_phase(i, n, loop=True)
     f = K.Frame(LONGHOUSE_FRAME)
     foot = LONGHOUSE_FOOT
-    _smoke(f, 214.0, 44.0, t, rise=36.0)
     # The walls: wattle and daub between oak posts.
     f.poly(_rect(30.0, 160.0, 354.0, foot), DAUB)
     f.poly(_rect(30.0, 160.0, 354.0, 176.0), DAUB_SHADE, body=False)
@@ -277,7 +307,9 @@ def _draw_longhouse(anim: str, i: int, n: int):
     for y in (100.0, 136.0):
         inset = 26.0 * (y - 52.0) / 116.0
         f.ink([(44.0 - inset, y), (340.0 + inset, y)], 1.2, K.alpha(E.OAK_DARK, 0.7))
-    return f.finish(outline=OUTLINE, width=1.6)
+    cut(f, LONGHOUSE_VENT - 13.0, 40.0, LONGHOUSE_VENT + 13.0, 58.0)
+    longhouse_vent(f)
+    return finish_at_two(f)
 
 
 # ---------------------------------------------------------------------------
@@ -567,17 +599,17 @@ DRAW = {
 }
 
 
-def _foot(name: str) -> Dict[str, Tuple[float, float]]:
+def _foot(name: str, density: float = 1.0) -> Dict[str, Tuple[float, float]]:
     w, h = FRAMES[name]
-    return {"foot": (w / 2.0, float(h))}
+    return {"foot": (w * density / 2.0, h * density)}
 
 
 TARGETS: Dict[str, dict] = {
-    "history_mammoth_bone_hut": _publisher("history_mammoth_bone_hut", "Mammoth Bone Hut", LOOP, HUT_FRAME, _draw_hut, _foot("history_mammoth_bone_hut"),
+    "history_mammoth_bone_hut": _publisher("history_mammoth_bone_hut", "Mammoth Bone Hut", STILL, two(HUT_FRAME), _draw_hut, _foot("history_mammoth_bone_hut", 2.0),
                                            "Scenery", SCENERY),
     "history_hand_stencils": _publisher("history_hand_stencils", "Hand Stencils", STILL, STENCIL_FRAME, _draw_stencils, _foot("history_hand_stencils"),
                                         "Scenery", SCENERY),
-    "history_longhouse": _publisher("history_longhouse", "Longhouse", LOOP, LONGHOUSE_FRAME, _draw_longhouse, _foot("history_longhouse"), "Scenery", SCENERY),
+    "history_longhouse": _publisher("history_longhouse", "Longhouse", STILL, two(LONGHOUSE_FRAME), _draw_longhouse, _foot("history_longhouse", 2.0), "Scenery", SCENERY),
     "history_trilithon_gate": _publisher("history_trilithon_gate", "Trilithon Gate", STILL, GATE_FRAME, _draw_trilithon, {"foot": (48.0, 384.0)}, "Door",
                                          DOOR, forward=(0.0, -1.0)),
     "history_standing_stone": _publisher("history_standing_stone", "Standing Stone", STILL, STANDING_FRAME, _draw_standing, _foot("history_standing_stone"),

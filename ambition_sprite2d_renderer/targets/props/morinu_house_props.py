@@ -153,6 +153,23 @@ def hearth(c, _k):
         c.put(c.mask(lambda p: p.ellipse(x1, y1, 2.6, 2.8)), (190, 90, 44))
 
 
+def smoke_window(c, _k):
+    """The long slatted window high over a hearth, where its smoke goes out:
+    112 x 44, with soot on the wood and the sky between the slats."""
+    w, h = 112, 44
+    c.put(c.mask(box(0, 0, w, h)), TIMBER_DARK)
+    board(c, 0, 0, w, 6, TIMBER, "smoke head")
+    board(c, 0, h - 6, w, h, TIMBER, "smoke sill")
+    c.paint(c.mask(box(6, 6, w - 6, h - 6)), c.ramp([(6, (150, 184, 206)), (h - 6, (214, 222, 214))]))
+    for y in range(8, h - 8, 7):
+        c.put(c.mask(lambda p: p.poly([(6, y + 1), (w - 6, y + 1), (w - 6, y + 4), (6, y + 4)])), CEDAR)
+        c.put(c.mask(box(6, y + 1, w - 6, y + 1.8)), CEDAR_LIGHT)
+        c.put(c.mask(box(6, y + 3.4, w - 6, y + 4.2)), TIMBER_DARK)
+    for x in (0, 53, w - 6):
+        board(c, x, 0, x + 6, h, TIMBER, ("smoke post", x))
+    c.tone(c.mask(lambda p: p.ellipse(w / 2, 0, 50, 22), blur=8), -.35)
+
+
 def pot_hook(c, _k):
     """The pole of the pot hook from the beam, its wooden fish that holds it
     at its height, and the kettle. 48 x 296."""
@@ -425,6 +442,7 @@ PIECES: Dict[str, Piece] = {
     "morinu_moon_window": thing(112, 112, moon_window),
     "morinu_shoji": thing(128, 236, shoji),
     "morinu_hearth": thing(96, 24, hearth),
+    "morinu_smoke_window": thing(112, 44, smoke_window),
     "morinu_pot_hook": thing(48, 292, pot_hook),
     "morinu_tea_table": thing(132, 48, tea_table),
     "morinu_talisman_desk": thing(116, 52, desk),
