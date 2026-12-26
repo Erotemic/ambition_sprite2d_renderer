@@ -7,10 +7,10 @@ Each frontage, arch, railing and stair is an independent target.
 from functools import partial
 from math import ceil, cos, sin, pi
 from random import Random
-from ._flat_scenery_art import flat_art
+from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
 from .frontier_desert_biomes import rect
-from .frontier_capital_street_scale import DOOR_HEIGHT, DOOR_WIDTH, GROUND_FLOOR, UPPER_FLOOR
+from .frontier_capital_street_scale import DOOR_HEIGHT, DOOR_WIDTH, GROUND_FLOOR, UPPER_FLOOR, tone_of
 from .frontier_capital_urban_routes import rail, ladder, stairs, deck
 from .frontier_capital_street_life import planter, balcony_greenery
 
@@ -111,7 +111,7 @@ def facade(c,name):
         for x in range(x0+8+(j%2)*span//2,x1-4,span):
             c.line([(x,y-step+1),(x,y)],mortar,.8)
             if rng.random()<.24 and x+span-5<x1:
-                rect(c,x+2,y-step+3,x+span-4,y-2,(230,193,144,50) if rng.random()<.7 else (76,51,40,37))
+                rect(c,x+2,y-step+3,x+span-4,y-2,tone_of(wall,'#f0c8a0',.30) if rng.random()<.7 else tone_of(wall,'#5a3430',.22))
     for x in (x0+2,x1-18):
         rect(c,x,top+9,x+16,g-17,trim,mortar,.75)
         for y in range(top+35,g-17,31):c.line([(x,y),(x+16,y)],mortar,.9)

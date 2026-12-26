@@ -871,6 +871,10 @@ def breakable_brick(skin: Skin) -> Image.Image:
 
 
 def fill(skin: Skin) -> Image.Image:
+    from . import western_skin
+
+    if skin.key in western_skin.LOOKS:
+        return western_skin.fill(skin.key)
     if skin.key == "springtime":
         from . import springtime_skin
 
@@ -2779,6 +2783,10 @@ def _lit_edge(tile: Tile, skin: Skin, top: float, thick: float) -> None:
 
 
 def cap(skin: Skin) -> Image.Image:
+    from . import western_skin
+
+    if skin.key in western_skin.LOOKS:
+        return western_skin.cap(skin.key)
     if skin.key == "springtime":
         from . import springtime_skin
 
@@ -3994,6 +4002,10 @@ def cap(skin: Skin) -> Image.Image:
 
 
 def under(skin: Skin) -> Image.Image:
+    from . import western_skin
+
+    if skin.key in western_skin.LOOKS:
+        return western_skin.under(skin.key)
     if skin.key == "springtime":
         from . import springtime_skin
 
@@ -4144,6 +4156,10 @@ def under(skin: Skin) -> Image.Image:
 
 
 def side(skin: Skin) -> Image.Image:
+    from . import western_skin
+
+    if skin.key in western_skin.LOOKS:
+        return western_skin.side(skin.key)
     if skin.key == "springtime":
         from . import springtime_skin
 
@@ -4166,6 +4182,10 @@ def side(skin: Skin) -> Image.Image:
 
 
 def oneway(skin: Skin) -> Image.Image:
+    from . import western_skin
+
+    if skin.key in western_skin.LOOKS:
+        return western_skin.oneway(skin.key)
     if skin.key == "springtime":
         from . import springtime_skin
 

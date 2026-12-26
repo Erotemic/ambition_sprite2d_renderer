@@ -12,8 +12,8 @@ import numpy as np
 
 from .artkit import mix, scale, smoothstep
 from .forest_grove import _profile
-from .frontier_landscape import _Paint, _rock, _building, ringed_planet
-from .frontier_slice import SIDING
+from ..authoring import western_toon as west
+from .frontier_landscape import _Paint, _rock, _building
 from .frontier_smelter import _lattice, _slag_heap
 
 AIR = (225, 193, 157)
@@ -26,18 +26,33 @@ WOOD = (121, 88, 64)
 IRON = (91, 89, 86)
 
 
-def _sky(art, planet):
-    layer = art.opaque(art.ramp([(0., (53, 103, 159)), (.27, (108, 157, 192)),
-                                 (.50, (187, 193, 183)), (.65, (237, 205, 157)),
-                                 (1., (208, 156, 111))]))
-    # Cloud and dust variations fade to the same color at the two tile ends.
-    envelope = np.sin(math.pi*art.u)**2
-    cloud = art.noise('high streaks', cells=7., octaves=4, stretch=4.5)
-    mask = smoothstep(.49, .75, cloud)*envelope*np.exp(-((art.v-.36)/.13)**2)
-    art.tint(layer, mask, (246, 226, 192), .59)
-    art.tint(layer, np.exp(-((art.v-.59)/.10)**2), (248, 219, 178), .23)
+def _sky(art, planet, land=False):
+    """A clean turquoise sky that goes to butter and coral at the horizon, with
+    long flat clouds. The two sides of the panel are the same."""
+    n = 1000.0
+    p = west.Toon(west.blend(west.INK, west.TURQUOISE, .52), (96, 120, 170), (255, 255, 246), "sky")
+    p.fill(west.box(0, 0, n, n), p.fall((22, 128, 166), (38, 158, 180), (92, 194, 190), (176, 222, 190), (255, 226, 160), (255, 190, 134), (250, 150, 118), (236, 126, 110)))
+    # Bands of warm dust with hard edges, as a poster has them.
+    for k, (y, tone, a) in enumerate(((520, (255, 238, 190), .5), (566, (255, 212, 150), .55), (612, (255, 184, 134), .5))):
+        crest = [(x, y + (9 + 3 * k) * math.sin(x * math.tau / n + 1.7 * k) + 5 * math.sin(3 * x * math.tau / n + k)) for x in range(0, 1001, 20)]
+        p.fill(west.poly(crest + [(n, n), (0, n)]), tone, a)
     if planet:
-        ringed_planet(art, layer, SIDING, siding=True)
+        west.planet(p, 700, 300, 74, 5.2)
+        for x, y, r in ((236, 196, 17), (322, 268, 9)):
+            p.shape(west.oval(x, y, r), (255, 238, 206), 3.2, (r * .5, r * .2), 1.4)
+    for x, y, w, seed in ((150, 392, 210, 1), (470, 176, 170, 2), (430, 452, 260, 3), (868, 470, 180, 4), (904, 150, 130, 5)):
+        west.cloud(p, x, y, w, seed, 2.8)
+    if land:
+        # Far mesas, pale with distance.
+        far = west.Toon(west.blend(west.INK, (250, 190, 170), .5), west.blend(west.COOL, (250, 190, 170), .4), west.WARM, "land")
+        beds = tuple((west.blend(tone, (255, 206, 170), .45), share) for tone, share in west.SANDSTONE)
+        for k, (x, w, top) in enumerate(((60, 250, 470), (380, 150, 500), (590, 270, 486), (905, 90, 520))):
+            west.rock(far, [(x, 640), (x + w * .1, 600), (x + w * .16, top + 26), (x + w * .24, top), (x + w * .72, top + 4), (x + w * .8, top + 34), (x + w * .92, 604), (x + w, 640)], 700, 77 + k, beds, 2.6)
+        p.out += far.out
+        p.fill(west.box(0, 636, n, n), (238, 132, 104))
+        p.line(f"M 0,636 H {n}", 2.4, west.blend(west.INK, (250, 190, 170), .4))
+    layer = np.asarray(p.image(0, 0, n, n, (art.n, art.n)), np.float32).copy()
+    layer[:, :, 3] = 1.0
     return layer
 
 
@@ -47,6 +62,25 @@ def frontier_planet_sky(art):
 
 def frontier_open_sky(art):
     return _sky(art, False)
+
+
+def western_day(scene):
+    """`scene` of the Frontier under this sky, with its colours in the look of
+    `authoring.western_toon`."""
+    def run(layer_key, art):
+        if layer_key == "sky":
+            return _sky(art, True, land=True)
+        return graded(lambda art: scene(layer_key, art))(art)
+    return run
+
+
+def graded(card):
+    """A card with its colours in the look of `authoring.western_toon`."""
+    def run(art):
+        layer = card(art).copy()
+        layer[..., :3] = west.grade(layer[..., :3])
+        return layer
+    return run
 
 
 def _surface(b, base, amp, phase, colors):

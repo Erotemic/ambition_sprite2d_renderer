@@ -51,6 +51,7 @@ from .automaton_props import gear as toothed_gear
 from .pirate_port_props import barrel, coil, crate, deck_edge, planks, post, rope_line
 
 PAL = {
+    "look": "western",
     "stone": (176, 140, 104), "stone_light": (226, 196, 150), "trim": (222, 204, 170), "dark": (36, 28, 26),
     "glass_top": (150, 176, 196), "glass_low": (64, 70, 84), "lamp": (255, 200, 120), "wood": (110, 74, 48),
     "leaf": (110, 120, 70), "iron": (44, 40, 40), "brass": (206, 160, 76), "glaze": (210, 170, 80),

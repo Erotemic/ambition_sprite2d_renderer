@@ -7,7 +7,7 @@ service siding, and a separate Authority gate compound in the desert.
 from functools import partial
 from math import sin, pi
 
-from ._flat_scenery_art import flat_art
+from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
 from .frontier_desert_biomes import rect, steel_beam
 from .frontier_capital_layers import window, INK, TEAL_D, GOLD, CREAM, IRON
