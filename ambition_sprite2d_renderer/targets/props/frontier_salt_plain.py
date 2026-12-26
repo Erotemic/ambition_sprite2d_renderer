@@ -9,15 +9,16 @@ height of the ground. Strips behind one another make the plain.
 from __future__ import annotations
 
 import math
+import random
 
-import numpy as np
-
+from ...authoring import western_toon as west
 from ._district_props import Piece, targets
-from .frontier_salt_works import CREAM, DEEP, INK, ROSE, ROSE_DARK, ROSE_LIGHT, WHITE, _crystal, _rotor
-from .frontier_slice_props import PAL, PLANK
+from ._toon_pen import blend, oval, path, poly, toon
+from .frontier_slice_props import PAL
 
-HILL, HILL_LIGHT, HILL_DARK = (166, 146, 172), (206, 188, 202), (116, 98, 132)
-SHADE = (214, 204, 214)
+#: The pen has drawn these in the look already.
+PAL = {**PAL, "look": ""}
+CRUST, PINK, MAUVE = (255, 248, 240), (246, 184, 192), (176, 136, 190)
 
 
 def _ends(x, w, reach):
@@ -26,179 +27,138 @@ def _ends(x, w, reach):
     return k * k * (3 - 2 * k)
 
 
-def flat(tag):
-    """A strip of the plain. The plates of the crust are wide and low, as they
-    are to a traveler who looks along the ground."""
+def _toon(draw):
+    return toon(draw, west.INK, (150, 104, 162), (255, 255, 250))
 
-    def draw(c, _kit):
-        w, h = 1600, 160
-        rng = c.rand("flat", tag)
+
+def flat(tag):
+    """A strip of the plain, with a few wide plates of crust."""
+
+    def draw(p):
+        w, h, rng = 1600, 160, random.Random(f"flat {tag}")
         phase = rng.uniform(0, 6)
         top = lambda x: h - (h - 10 - 3 * math.sin(x / 210 + phase) - 1.5 * math.sin(x / 61 + phase)) * _ends(x, w, 330)
-        line = [(x, top(x)) for x in range(0, w + 1, 10)]
-        ground = c.mask(lambda p: p.poly([*line, (w, h), (0, h)]))
-        c.put(ground, WHITE)
-        # The colour of the ground goes to rose toward the foot of the card.
-        c.tint(ground * np.clip((c.y - 14) / 150, 0, 1), ROSE_LIGHT, .85)
-        # Ridges between the plates, closer together with distance.
-        y, step = 7.0, 4.0
-        rows = []
-        while y < h:
-            rows.append((y, step))
-            y, step = y + step, step * 1.32
-        for n, (y, step) in enumerate(rows):
-            wide = step * 7
-            xs = np.arange(-wide * ((n % 2) / 2), w + wide, wide)
-            knots = [(x + rng.uniform(-.2, .2) * wide, y + rng.uniform(-.2, .2) * step) for x in xs]
-            at = lambda px, py: (px, py + top(min(w, max(0, px))) - 10)
-            c.put(ground * c.mask(lambda p: p.line([at(*k) for k in knots], max(.8, step * .11))), SHADE if n < 3 else ROSE, .8)
-            c.put(ground * c.mask(lambda p: [p.line([at(kx, ky), at(kx + rng.uniform(-.25, .25) * wide, ky + step)], max(.8, step * .1)) for kx, ky in knots]), SHADE if n < 3 else ROSE, .7)
-        c.put(c.mask(lambda p: p.line(line, 2)), WHITE)
+        line = [(x, top(x)) for x in range(0, w + 1, 20)]
+        p.fill(poly([*line, (w, h), (0, h)]), p.fall(CRUST, blend(CRUST, PINK, .55)))
+        for y, tone in ((26, .16), (58, .3), (100, .44)):
+            p.fill(poly([(x, min(h, top(x) + y + 5 * math.sin(x / 130 + y))) for x in range(0, w + 1, 20)] + [(w, h), (0, h)]), blend(CRUST, PINK, tone), .8)
+        for _ in range(15):
+            x, y = rng.uniform(300, w - 330), rng.uniform(24, h - 26)
+            r = 16 + y * .28
+            p.line(f"M {x},{y} l {r},{r * .22} l {r * .9},{-r * .18} M {x + r},{y + r * .22} l {-r * .2},{r * .3}", 2.6, blend(PINK, west.INK, .28))
+        p.line(poly(line)[:-2], 3.4, blend(west.INK, PINK, .25))
 
-    return draw
+    return _toon(draw)
 
 
 def hills(tag):
-    """A low range far off, its foot lost in the shine of the plain."""
+    """A low range far off: two rows of round hills."""
 
-    def draw(c, _kit):
-        w, h = 1400, 300
-        rng = c.rand("hills", tag)
-        for back, (colour, light, high) in enumerate(((HILL_LIGHT, WHITE, .95), (HILL, HILL_LIGHT, .66))):
-            tops, x = [(0, h)], 60.0
-            while x < w - 60:
-                tops.append((x, h - h * high * _ends(x, w, 420) * rng.uniform(.45, 1)))
-                x += rng.uniform(46, 120)
-            tops.append((w, h))
-            body = c.mask(lambda p: p.poly(tops))
-            c.put(body, colour)
-            # The side of each hill that is away from the sun, and its gullies.
-            for (ax, ay), (bx, by) in zip(tops[1:-1], tops[2:]):
-                if by > ay:
-                    c.put(body * c.mask(lambda p: p.poly([(ax, ay), (bx, by), (bx, h), (ax + (bx - ax) * .2, h)])), HILL_DARK if back else HILL, .45)
-                for _ in range(3):
-                    gx = rng.uniform(ax - 30, ax + 30)
-                    c.put(body * c.mask(lambda p: p.line([(ax, ay + 4), (gx, (ay + h) / 2), (gx + rng.uniform(-14, 14), h)], 1.8), blur=.4), HILL_DARK, .35)
-            c.put(c.mask(lambda p: p.line(tops[1:-1], 1.6)) * body, light, .7)
-        # The shine over the flats hides the foot.
-        c.tint(np.clip((c.y - h + 80) / 80, 0, 1), WHITE, .9)
+    def draw(p):
+        w, h, rng = 1400, 300, random.Random(f"hills {tag}")
+        for row, (tone, high, n) in enumerate(((blend(MAUVE, CRUST, .4), .92, 5), (MAUVE, .6, 7))):
+            tops = [(0.0, float(h))]
+            for k in range(n * 2 + 1):
+                x = 60 + (w - 120) * k / (n * 2)
+                tops.append((x, h - h * high * _ends(x, w, 420) * (rng.uniform(.8, 1) if k % 2 else rng.uniform(.45, .62))))
+            tops.append((float(w), float(h)))
+            d = path(tops) + " Z"
+            p.shape(d, tone, 0, (26, 0), 7, lambda: [p.line(f"M {x},{y + 34} q {-14},{46} {-6},{88}", 5, blend(tone, west.COOL, .3)) for x, y in tops[2:-2:2]])
+            p.line(path(tops), 5.0, blend(west.INK, tone, .3))
 
-    return draw
+    return _toon(draw)
 
 
-def _heap(c, x, foot, half, high, tag):
-    rng = c.rand("cone", tag)
-    side = [(x - half, foot), (x - half * .5, foot - high * .53), (x - half * .12, foot - high * .96), (x, foot - high),
-            (x + half * .12, foot - high * .95), (x + half * .52, foot - high * .5), (x + half, foot)]
-    c.put(c.mask(lambda p: p.line([*side, side[0]], 2.4)), ROSE_DARK, .8)
-    body = c.mask(lambda p: p.poly(side))
-    c.put(body, WHITE)
-    c.tint(body * np.clip((c.x - x + half * .1) / (half * .7), 0, 1), HILL_LIGHT, .9)
-    c.put(body * c.mask(lambda p: [p.line([(x + half * k * .15, foot - high * .8), (x + half * k + rng.uniform(-4, 4), foot)], 1.1) for k in (-.6, -.25, .15, .5)]), ROSE, .5)
+def _heap(p, x, foot, half, high):
+    d = f"M {x - half},{foot} Q {x - half * .42},{foot - high * .55} {x - half * .16},{foot - high * .93} Q {x},{foot - high * 1.08} {x + half * .16},{foot - high * .93} Q {x + half * .42},{foot - high * .55} {x + half},{foot} Z"
+    p.shape(d, CRUST, 3.4, (half * .34, 0), 2.4,
+            lambda: p.line(f"M {x - half * .34},{foot - high * .3} l {half * .14},{high * .14} M {x + half * .04},{foot - high * .52} l {half * .1},{high * .2}", 2.4, PINK),
+            dark=blend(MAUVE, CRUST, .25))
 
 
 def heaps(tag):
     """Raked heaps in rows, with a wind pump over them."""
 
-    def draw(c, _kit):
-        w, h = 900, 240
-        rng = c.rand("heaps", tag)
+    def draw(p):
+        w, h, rng = 900, 240, random.Random(f"heaps {tag}")
         pump = rng.uniform(300, 600)
-        tower = [(pump - 26, h), (pump - 4, 66), (pump + 4, 66), (pump + 26, h)]
-        c.put(c.mask(lambda p: [p.line(tower[:2], 5), p.line(tower[2:], 5), *(p.line([(pump - k, y), (pump + k, y + 30)], 2.6) for k, y in ((7, 90), (11, 130), (16, 172)))]), PLANK)
-        _rotor(c, pump, 56, 46, rng.random())
-        for row, (foot, count, half) in enumerate(((h - 14, 9, 40), (h - 6, 7, 52), (h, 5, 66))):
+        legs = f"M {pump - 26},{h} L {pump - 4},66 M {pump + 26},{h} L {pump + 4},66 M {pump - 12},130 L {pump + 16},170 M {pump + 12},130 L {pump - 16},170"
+        p.line(legs, 9, west.INK)
+        p.line(legs, 4, west.WOOD)
+        p.shape(poly([(pump + 6, 52), (pump + 54, 38), (pump + 54, 70)]), west.TURQUOISE, 3.4, 3, 1)
+        for k in range(8):
+            a = k * math.tau / 8 + rng.random() * .2
+            p.shape(poly([(pump, 56), (pump + math.cos(a - .2) * 44, 56 + math.sin(a - .2) * 44), (pump + math.cos(a + .2) * 44, 56 + math.sin(a + .2) * 44)]), west.CREAM, 2.8, 0, 0)
+        p.shape(oval(pump, 56, 7), west.CORAL, 2.8, 0, 0)
+        for row, (foot, count, half) in enumerate(((h - 16, 7, 48), (h - 7, 6, 60), (h, 5, 70))):
             for n in range(count):
-                x = 70 + (w - 140) * (n + .5 * (row % 2)) / count + rng.uniform(-12, 12)
-                _heap(c, x, foot, half * rng.uniform(.85, 1.1), half * rng.uniform(1.0, 1.25), (tag, row, n))
-        c.put(c.mask(lambda p: p.poly([(0, h), (60, h - 7), (w - 60, h - 7), (w, h)])), WHITE)
+                x = 80 + (w - 160) * (n + .5 * (row % 2)) / count + rng.uniform(-12, 12)
+                _heap(p, x, foot, half * rng.uniform(.85, 1.1), half * rng.uniform(1.0, 1.25))
+        # The spilled salt that they stand in. It runs out at each side.
+        spill = [(0, h), (90, h - 10), (w * .3, h - 15), (w * .7, h - 14), (w - 90, h - 10), (w, h)]
+        p.fill(path(spill) + " Z", CRUST)
+        p.line(path(spill), 2.6, blend(west.INK, PINK, .3))
 
-    return draw
+    return _toon(draw)
 
 
-def dome(c, _kit):
-    """A dome of old salt that has come up through the red rock: folded beds
-    of rose, grey and white, cut by rain."""
+def dome(p):
+    """A dome of old salt that has come up through the red rock."""
     w, h = 1500, 820
-    rng = c.rand("dome")
-    line = []
-    for x in range(0, w + 1, 12):
-        k = x / w
-        high = _ends(x, w, 520) * (.80 + .17 * math.sin(k * 7.4 + .6) + .05 * math.sin(k * 31) + .02 * math.sin(k * 83))
-        line.append((x, h - high * (h - 20)))
-    body = c.mask(lambda p: p.poly([*line, (w, h), (0, h)]))
-    c.put(body, ROSE_LIGHT)
-    # The beds go up over the dome's middle, as the rock was pushed.
-    beds = [(rng.uniform(20, 62), colour) for colour in (WHITE, ROSE, ROSE_LIGHT, HILL, WHITE, ROSE, CREAM, ROSE_DARK, ROSE_LIGHT, WHITE, HILL_LIGHT, ROSE, CREAM, ROSE_DARK, WHITE, ROSE) * 2]
-    y = -260.0
-    for n, (thick, colour) in enumerate(beds):
-        curve = lambda x, at: at + 330 * ((x - w * .47) / (w * .5)) ** 2 + 16 * math.sin(x / 74 + n * .4) + 7 * math.sin(x / 27 + n)
-        area = [*((x, curve(x, y)) for x in range(0, w + 1, 14)), *((x, curve(x, y + thick)) for x in range(w, -1, -14))]
-        c.put(body * c.mask(lambda p: p.poly(area)), colour, .85)
-        c.put(body * c.mask(lambda p: p.line(area[:w // 14 + 1], 1.8), blur=.4), DEEP, .35)
-        y += thick
-    c.tone(body * (c.noise("stain", 14, 9, 4) - .5), .3)
-    # Rain-cut gullies: a light side and a dark side.
-    for n in range(17):
-        x = 130 + (w - 260) * n / 16 + rng.uniform(-24, 24)
-        head = h - _ends(x, w, 520) * (h - 20) * rng.uniform(.55, .85)
-        path = [(x + (9 + 10 * k) * math.sin(k * 6 + n), head + (h - head) * k) for k in np.linspace(0, 1, 15)]
-        wide = rng.uniform(16, 40)
-        right = [(px + wide * (.15 + k), py) for (px, py), k in zip(path, np.linspace(0, 1, 15))]
-        c.put(body * c.mask(lambda p: p.poly([*path, *reversed(right)]), blur=1.4), DEEP, .30)
-        c.put(body * c.mask(lambda p: p.line(path, 2.6), blur=.7), WHITE, .55)
-    c.put(c.mask(lambda p: p.line(line, 4)) * body, WHITE)
-    c.tint(body * np.clip((c.y - h + 170) / 170, 0, 1), WHITE, .7)
+    line = [(x, h - _ends(x, w, 520) * (.80 + .15 * math.sin(x / w * 7.4 + .6)) * (h - 20)) for x in range(0, w + 1, 30)]
+    tones = (CRUST, PINK, blend(PINK, MAUVE, .5), CRUST, west.CREAM, PINK, blend(PINK, west.ROSE, .45))
+
+    def beds():
+        y = -240.0
+        for n in range(16):
+            curve = [(x, y + 330 * ((x - w * .47) / (w * .5)) ** 2 + 16 * math.sin(x / 74 + n * .4)) for x in range(-20, w + 21, 30)]
+            tone = tones[n % len(tones)]
+            p.fill(poly(curve + [(w + 20, h + 400), (-20, h + 400)]), tone)
+            p.line(poly(curve)[:-2], 2.4, blend(tone, west.COOL, .4))
+            y += 58 + 14 * (n % 3)
+    p.shape(poly([*line, (w, h), (0, h)]), CRUST, 0, (46, 0), 10, beds)
+    p.line(path(line), 7)
 
 
 def carved(tag, w, h):
     """A pillar of salt that the wind has cut thin at the foot."""
 
-    def draw(c, _kit):
-        rng = c.rand("carved", tag)
-        mid = w / 2
-        side = lambda e: [(mid + e * w * k * rng.uniform(.92, 1.06), h * y) for y, k in ((.02, .16), (.09, .36), (.2, .46), (.34, .44), (.45, .27), (.6, .17), (.78, .19), (.9, .28), (1, .42))]
-        left, right = side(-1), side(1)
-        area = [*left, *reversed(right)]
-        c.put(c.mask(lambda p: p.line([*area, area[0]], 3)), INK)
-        body = c.mask(lambda p: p.poly(area))
-        c.put(body, CREAM)
-        for n in range(int(h / 13)):
-            y = 8 + n * 13 + rng.uniform(-3, 3)
-            c.put(body * c.mask(lambda p: p.line([(x, y + 3 * math.sin(x / 17 + n)) for x in range(0, w + 6, 6)], rng.uniform(1.4, 5))), rng.choice((ROSE, ROSE_LIGHT, WHITE, HILL_LIGHT)), .7)
-        c.tone(body * np.clip((c.x - mid) / (w * .4), -.3, 1), -.3)
-        for _ in range(5):
-            _crystal(c, rng.uniform(w * .16, w * .84), h - rng.uniform(2, 9), rng.uniform(4, 8), rng.uniform(-.4, .4))
+    def draw(p):
+        rng, mid = random.Random(f"carved {tag}"), w / 2
+        edge = lambda e: [(mid + e * w * k * rng.uniform(.92, 1.04), h * y) for y, k in ((.05, .16), (.12, .36), (.24, .44), (.36, .42), (.5, .24), (.64, .17), (.8, .2), (.98, .36))]
+        left, right = edge(-1), edge(1)
+        d = path([*left[::-1], *right]) + " Z"
+        p.shape(d, CRUST, max(3.0, w * .034), (w * .13, 0), w * .03,
+                lambda: [p.fill(poly([(0, h * a), (w, h * (a + .03)), (w, h * (a + .1)), (0, h * (a + .07))]), PINK, .8) for a in (.2, .4, .7)])
 
-    return draw
+    return _toon(draw)
 
 
-def drift(c, _kit):
+def drift(p):
     """A low bank of crust near the eye."""
-    w, h = 640, 96
-    rng = c.rand("drift")
-    line = [(x, h - _ends(x, w, 210) * (58 + 12 * math.sin(x / 57) + 5 * math.sin(x / 19))) for x in range(0, w + 1, 8)]
-    body = c.mask(lambda p: p.poly([*line, (w, h), (0, h)]))
-    c.put(c.mask(lambda p: p.line(line, 3)), ROSE_DARK)
-    c.put(body, ROSE_LIGHT)
-    c.tint(body * np.clip((c.y - 40) / 50, 0, 1), ROSE_DARK, .5)
-    c.put(c.mask(lambda p: p.line([(x, y + 4) for x, y in line], 9)) * body, WHITE)
-    for _ in range(22):
-        x = rng.uniform(80, w - 80)
-        _crystal(c, x, h - _ends(x, w, 210) * rng.uniform(8, 50), rng.uniform(5, 11), rng.uniform(-.5, .5))
+    w, h, rng = 640, 96, random.Random("drift")
+    line = [(x, h - _ends(x, w, 210) * (58 + 12 * math.sin(x / 57))) for x in range(0, w + 1, 16)]
+    p.shape(poly([*line, (w, h), (0, h)]), blend(CRUST, PINK, .45), 0, 0, 9)
+    p.line(path(line), 4.4)
+    for _ in range(7):
+        x = rng.uniform(100, w - 100)
+        y, r = h - _ends(x, w, 210) * rng.uniform(20, 48), rng.uniform(8, 13)
+        p.shape(poly([(x, y - r * 1.3), (x + r * .6, y), (x, y + r * .7), (x - r * .6, y)]), CRUST, 2.4, (r * .3, 0), 0)
 
 
 PIECES = {
     **{f"frontier_salt_flat_{n}": Piece((0, 0, 1600, 160), flat(n)) for n in (1, 2)},
     **{f"frontier_salt_hills_{n}": Piece((0, 0, 1400, 300), hills(n)) for n in (1, 2)},
     **{f"frontier_salt_heaps_{n}": Piece((0, 0, 900, 240), heaps(n)) for n in (1, 2)},
-    "frontier_salt_dome": Piece((0, 0, 1500, 820), dome),
+    "frontier_salt_dome": Piece((0, 0, 1500, 820), _toon(dome)),
     "frontier_salt_carved_1": Piece((0, 0, 120, 200), carved(1, 120, 200)),
     "frontier_salt_carved_2": Piece((0, 0, 176, 132), carved(2, 176, 132)),
     "frontier_salt_carved_3": Piece((0, 0, 72, 104), carved(3, 72, 104)),
-    "frontier_salt_drift": Piece((0, 0, 640, 96), drift),
+    "frontier_salt_drift": Piece((0, 0, 640, 96), _toon(drift)),
 }
 TARGETS = targets(PIECES, PAL)
+#: All of it is land (`scenery`'s transfer reads this).
+ROLES = {name: "terrain" for name in PIECES}
 
 __all__ = ["PAL", "PIECES", "TARGETS"]
 

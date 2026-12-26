@@ -8,11 +8,11 @@ from functools import partial
 from math import sin, pi, cos
 from random import Random
 
-from ...authoring.common_draw import Canvas
-from ._flat_scenery_art import flat_art
+from ...authoring import western_toon as west
+from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import clipped, contour_mask
-from .frontier_desert_biomes import rock_face, rect, steel_beam
+from .frontier_desert_biomes import rock_face, rect, steel_beam, PALE, SANDSTONE
 from .frontier_capital_layers import window, INK, TEAL, TEAL_D, GOLD, CREAM, IRON
 
 # Large, asymmetric natural shoulders with uninterrupted ledges of varying
@@ -34,28 +34,8 @@ PROFILES = (
 SUMMITS = (((211,479,258),(588,1190,90),(1301,1491,264)),
            ((137,315,318),(392,686,184),(766,1227,51),(1299,1480,209)),
            ((171,407,276),(478,1035,110),(1102,1458,253)))
-PALETTES = (('#835343','#a96f53','#c8916a','#d3a777','#9c604a','#dfb183','#be8762'),
-            ('#825c4d','#b48a69','#c29a79','#dfbb91','#ae795d','#e6c89e','#bf9675'),
-            ('#845843','#b77954','#ca9469','#e1b487','#a86a4e','#e6c095','#bd865e'))
-
-
 def mesa(c,kind):
-    p=list(PROFILES[kind]);pal=PALETTES[kind]
-    rock_face(c,p,1830+kind*71,pal)
-    # Discontinuous resistant beds and deeper drainage grooves give the
-    # monumental cliff a more articulated elevation than uniform stripes.
-    layer=Canvas(c.size,super_scale=c.s);rng=Random(2710+kind)
-    for k,y in enumerate((128,208,306,414,530,692,824,930)):
-        pts=[(15+i*1570/120,y+5*sin(i*.13+k)+2*sin(i*.57)) for i in range(121)]
-        layer.poly(pts+[(x,v+10+3*sin(i*.39)) for i,(x,v) in reversed(list(enumerate(pts)))],pal[(k+1)%7],None)
-        layer.line(pts,pal[-2],1.0)
-    for i in range(18):
-        x=rng.uniform(80,1520);y=rng.uniform(150,490);drift=rng.uniform(-55,55)
-        path=[(x+drift*t+7*sin(t*9+i),y+(1004-y)*t) for t in (j/26 for j in range(27))]
-        layer.poly([(u-3-11*j/26,v) for j,(u,v) in enumerate(path)]+[(u+5,v) for u,v in reversed(path)],(67,39,35,65),None)
-        layer.line(path,(87,52,42,120),1.5)
-    clipped(c,layer,contour_mask(c,p))
-    for a,b,y in SUMMITS[kind]:c.line([(a,y),(b,y)],pal[-2],2)
+    rock_face(c,list(PROFILES[kind]),1830+kind*71,PALE if kind==1 else SANDSTONE)
 
 
 def bench_rock(c,kind):
@@ -63,8 +43,9 @@ def bench_rock(c,kind):
     # Broad, nearly continuous neighborhood ledge with an irregular toe.
     p=[(14,30),(44,20),(w-42,20),(w-13,28),(w-36,58),(w-82,88),
        (w*.81,114),(w*.65,h-18),(w*.41,h-14),(w*.23,h-30),(65,90),(25,63)]
+    p=[(w/2+(x-w/2)*.965,y*.95+4) for x,y in p]
     if kind:p=[(w-x,y) for x,y in reversed(p)]
-    rock_face(c,p,880+kind,PALETTES[kind]);c.line([(44,20),(w-42,20)],'#eac599',2)
+    west.paint(c, lambda pen: west.slab(pen,p,880+kind,PALE if kind else SANDSTONE))
 
 
 def masonry(c,x0,top,x1,g,col):
