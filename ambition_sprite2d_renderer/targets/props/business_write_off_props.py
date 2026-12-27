@@ -99,7 +99,7 @@ def linen(b, t):
 def drip(b, t):
     """A pipe of the city above, and what comes out of it."""
     def pipe(q):
-        q.rect(0, 10, 56, 32, INKY); q.rect(0, 13, 54, 29, RUST); q.rect(0, 14, 54, 18, RUST_L); q.block(46, 7, 58, 35, RUST_D, 2)
+        q.rect(0, 10, 56, 32, INKY); q.rect(0, 13, 54, 29, RUST); q.rect(0, 14, 54, 18, RUST_L); q.block(46, 7, 58, 35, RUST_D, 2); q.block(0, 2, 9, 40, RUST_D, 2); q.rects([(3, y, 6, y + 3) for y in (7, 32)], RUST_L)
     b.c.still("pipe", lambda q: pipe(Pen(q)))
     for k in (0., .5):
         u = (t + k) % 1.

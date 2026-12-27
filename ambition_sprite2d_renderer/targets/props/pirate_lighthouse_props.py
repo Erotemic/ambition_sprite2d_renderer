@@ -30,7 +30,7 @@ from typing import Dict
 import numpy as np
 
 from . import _toon_loops as TL
-from ._district_props import Piece, targets
+from ._district_props import INK, Piece, targets
 from ._town_kit import box, mix, scale
 from .eureka_props import edge_line
 from .pirate_port_props import PAL, PLANK, PLANK_DARK, PLANK_LIGHT, SEA_GREEN, TIMBER, barrel, deck_edge, post
@@ -193,20 +193,33 @@ def cottage_smoke(pen, t):
 
 
 def cottage(c, k):
+    """The keeper's house, from the parts of the port: a stone foot, limewashed
+    walls, slates, a lit window, a door, and the kitchen garden by it."""
     x0, x1, ridge = 380, 660, G - 160
-    walls = c.mask(box(x0, G - 110, x1, G))
-    c.put(walls, WHITE)
-    c.tone(walls * (c.noise("cottage", 8, 4, 2) - 0.5), 0.08)
-    c.put(c.mask(lambda p: p.poly([(x0 - 16, G - 110), (x1 + 16, G - 110), ((x0 + x1) / 2, ridge)])), SLATE)
-    c.put(c.mask(lambda p: [p.line([(x0 - 8 + i * 12, G - 112), ((x0 + x1) / 2 - 2 + i * 0.4, ridge + 4)], 0.6) for i in range(26)]), scale(SLATE, 0.8))
-    c.put(c.mask(box(x1 - 70, ridge - 10, x1 - 46, G - 120)), WHITE)
-    c.put(c.mask(box(x0 + 40, G - 80, x0 + 80, G - 46)), LAMP)
-    c.put(c.mask(lambda p: (p.rect(x0 + 59, G - 80, x0 + 61, G - 46), p.rect(x0 + 40, G - 64, x0 + 80, G - 62))), TIMBER)
-    c.put(c.mask(box(x0 + 140, G - 70, x0 + 176, G)), (40, 70, 90))
-    # The garden wall and its cabbages, and the bench.
-    c.put(c.mask(box(200, G - 30, 370, G)), (130, 126, 116))
-    c.put(c.mask(lambda p: [p.ellipse(x, G - 34, 9, 6) for x in range(220, 360, 24)]), (90, 140, 80))
-    c.put(c.mask(lambda p: (p.rect(100, G - 24, 178, G - 20), p.rect(106, G - 20, 110, G), p.rect(168, G - 20, 172, G), p.rect(100, G - 44, 104, G - 24))), TIMBER)
+    k.ground = G
+    k.chimney(x1 - 70, G - 116, 24, 54, (150, 92, 76))
+    k.wall(x0, G - 110, x1, G, WHITE, "plaster", "cottage")
+    k.wall(x0, G - 20, x1, G, PAL["stone"], "stone", "cottage_foot")
+    k.hipped(x0, x1, G - 108, G - 108 - ridge, SLATE, "slate", overhang=18, inset=0.2, tag="cottage_roof")
+    k.eave_shade(x0, x1, G - 106, 10)
+    k.window(x0 + 60, G - 82, 38, 38, shutters=(52, 92, 116), lit=0.9, frame=TIMBER, flowers=(214, 84, 78), tag="cottage_window")
+    k.window(x1 - 44, G - 82, 30, 38, lit=0.9, frame=TIMBER, tag="cottage_window_2")
+    k.door(x0 + 158, 40, 78, (44, 82, 104), arch=False, tag="cottage_door")
+    # The garden: a wall of field stones under flat caps, and cabbages behind it.
+    rng = c.rand("cabbages")
+    for i, x in enumerate(range(216, 362, 24)):
+        y = G - 38 - rng.uniform(0, 3)
+        c.put(c.mask(lambda p, x=x, y=y: [p.ellipse(x + dx, y + dy, rx, 8) for dx, dy, rx in ((-7, 3, 8), (7, 3, 8), (0, 0, 9))]), (72, 116, 70))
+        c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x, y, 7.4, 7)), (122, 168, 98))
+        c.put(c.mask(lambda p, x=x, y=y: (p.line([(x, y + 6), (x, y - 5)], 1.1), p.line([(x, y + 1), (x - 5, y - 3)], .9), p.line([(x, y + 1), (x + 5, y - 3)], .9))), (190, 214, 156))
+    k.wall(200, G - 30, 370, G, (142, 136, 124), "stone", "garden")
+    c.put(c.mask(lambda p: [p.rect(x, G - 34, min(x + 27, 374), G - 28) for x in range(196, 374, 29)]), PAL["stone_light"])
+    # The bench: a plank seat and back on two trestles.
+    c.put(c.mask(lambda p: [p.poly([(x, G - 22), (x + 6, G - 22), (x + 9, G), (x + 3, G)] if side else [(x, G - 22), (x + 6, G - 22), (x + 3, G), (x - 3, G)]) for x, side in ((108, 0), (166, 1))]), scale(TIMBER, 0.8))
+    c.put(c.mask(lambda p: [p.rect(x, G - 48, x + 4, G - 22) for x in (110, 168)]), scale(TIMBER, 0.8))
+    for y, h in ((G - 25, 5), (G - 48, 8), (G - 37, 6)):
+        c.put(c.mask(box(100, y, 182, y + h)), PLANK)
+        c.put(c.mask(box(100, y, 182, y + 1.4)), PLANK_LIGHT)
 
 
 PIECES: Dict[str, Piece] = {
@@ -215,7 +228,7 @@ PIECES: Dict[str, Piece] = {
     "point_light_cloth": Piece((980, 268, 1112, 392), light_cloth),
     "point_landing": Piece((1130, 880, 1590, SEA_FLOOR), landing),
     "point_longboat": Piece((1236, 1030, 1434, 1114), longboat),
-    "point_cottage": Piece((90, 760, 680, G), cottage),
+    "point_cottage": Piece((90, 760, 680, G), cottage, ink=INK),
     "point_cottage_smoke": TL.body((-22, -104, 76, 6), TL.loop(cottage_smoke), px=3, frames=16, frame_ms=110),
 }
 
