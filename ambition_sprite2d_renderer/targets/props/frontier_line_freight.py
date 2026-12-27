@@ -90,7 +90,7 @@ def hopper(c, k):
         c.put(c.mask(lambda p: p.line(shaft, 4)), WOOD)
         head = [(240 - way * 5, 533), (240 + way * 12, 533), (240 + way * 26, 542), (240 + way * 31, 558), (240 + way * 21, 547), (240 + way * 8, 541)]
         c.put(c.mask(lambda p: p.poly(head)), COAL_GOLD)
-    rail_stencil(c, 58, 552, "KC-02", 14, RAIL_CREAM)
+    rail_stencil(c, 58, 552, "AT-02", 14, RAIL_CREAM)
     rail_sill(c, 0, CAR, UNDER - 16, UNDER)
     c.put(c.mask(box(0, WALK, CAR, WALK + 9)), RAIL_INK)
     c.put(c.mask(lambda p: [p.rect(x, WALK + 3, x + 7, WALK + 7) for x in range(4, CAR - 6, 11)]), RAIL_IRON)
