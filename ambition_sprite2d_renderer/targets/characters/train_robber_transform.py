@@ -63,7 +63,7 @@ _OUTER_RAIL_X = 28. + THIGH*math.cos(math.radians(22.)) + DRIVER_OFFSET*math.cos
 COUPLING_LINK = .5*math.hypot(_OUTER_RAIL_X-INNER_DRIVER_RAIL_X, _RAIL_DRIVER_Y-_INNER_RAIL_Y)
 
 PILOT_LINK = 125.
-PILOT_REST = (238., 34.)
+PILOT_REST = (238., 36.)
 SHOE_HINGE = (-25., -2.)
 SHOE_HULL = ((-4,-9),(25,-9),(37,-4),(65,4),(75,12),(72,28),(-6,28),(-8,14))
 PILOT_HULL = ((-24,-11),(24,-11),(48,38),(39,43),(-39,43),(-48,38))
@@ -414,7 +414,7 @@ def pilot_geometry(rise):
     # Equal, fixed-length links fold back on themselves inside the boiler
     # when the guard latches over the robot's hips. The mount follows an
     # explicit continuous path, never a detached interpolation of artwork.
-    # On rails the plow must rake forward (negative angle) and its nose
+    # On rails the plow hangs level from the front frame, and its nose
     # must be above the wheel contact plane. As the boiler rises the
     # carrier folds through the otherwise empty space above the front axle.
     root=(0.,0.)
@@ -428,7 +428,7 @@ def pilot_geometry(rise):
     upper=axis-half;lower=axis+half
     elbow=polar(PILOT_LINK,upper)
     mount=add(elbow,polar(PILOT_LINK,lower))
-    return Pilot(root,elbow,mount,upper,lower,mix(3.,0.,u))
+    return Pilot(root,elbow,mount,upper,lower,0.)
 
 
 @dataclass(frozen=True)
@@ -550,6 +550,22 @@ def arm_shell(c,section,far):
 def running_board_angle(t,side,thigh):
     # Remains horizontal until the chassis unlocks; then follows its leg.
     return mix(180. if side<0 else 0.,thigh,track(t,[(0,0),(.14,0),(.29,.55),(.47,1),(1,1)]))
+
+
+# The front frame carries the pilot on the rails. It slides back behind the
+# running board before the front leg unlocks.
+FRONT_FRAME_STROKE = 126.
+
+
+def front_frame_slide(t):
+    return -FRONT_FRAME_STROKE*track(t,[(0,0),(.02,0),(.15,1),(1,1)])
+
+
+def front_frame(c):
+    box(c,96,4,238,23,IRON,bevel=3)
+    c.line([(100,7),(234,7)],STEEL,1.6)
+    c.line([(100,19),(234,19)],BLACK,2.)
+    for x in (122,146,170,194,218):rivet(c,x,13,1.9,BRASS)
 
 
 def running_board(c,side):
@@ -805,6 +821,9 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
     arm(-1)
     # Boiler pivots on the hip bearing. Counter-rotating neck and stack
     # bearings keep the helmet upright and the exhaust above its guide.
+    front=legs[1]
+    board=running_board_angle(t,1,front.upper)
+    mounted('front_frame',add(front.root,polar(front_frame_slide(t),board)),front_frame,board)
     mounted('boiler',(0,0),boiler,body_a)
     joint('body_pivot',(0,0),23,False)
     # The stack stays upright on the outer edge of the boiler jacket.
