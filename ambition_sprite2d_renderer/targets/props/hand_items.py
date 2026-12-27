@@ -21,7 +21,10 @@ SCALE = 2.5
 ITEMS = {
     "valley_laser_sword": ("laser_sword", "Laser Sword", "Weapon", -15.0, 88.0, 10.0),
     "flashlight": ("flashlight", "Flashlight", "Pickup", -16.0, 66.0, 19.0),
+    "mayor_top_hat_in_hand": ("top_hat", "The Mayor's Hat", "Pickup", -8.0, 36.0, 27.0),
 }
+#: The hat on a head (``worn_gear.ron``): (half the width, over the brim, under it).
+WORN_HAT = (27.0, 36.0, 8.0)
 #: Where the hand holds each thing: a part of its length from the near end.
 GRIP = {target: -x0 / (x1 - x0) for target, (*_, x0, x1, _h) in ITEMS.items()}
 
@@ -37,6 +40,17 @@ def _target(name: str) -> dict:
     return _publisher(name, label, [("idle", 1, 1000)], size, draw, {"grip": (-x0 * SCALE, half * SCALE)}, kind, ["held"])
 
 
-TARGETS = {name: _target(name) for name in ITEMS}
+def _worn_hat() -> dict:
+    half, over, under = WORN_HAT
+    size = round(2 * half * SCALE), round((over + under) * SCALE)
+
+    def draw(*_):
+        pen = Toon(INK, COOL, WARM)
+        THINGS["top_hat"](pen, lambda s, w: (w, -s), 1.0)
+        return pen.image(-half, -over, 2 * half, over + under, size)
+    return _publisher("mayor_top_hat", "The Mayor's Hat", [("idle", 1, 1000)], size, draw, {"brim": (half * SCALE, over * SCALE)}, "Pickup", ["worn"])
+
+
+TARGETS = {**{name: _target(name) for name in ITEMS}, "mayor_top_hat": _worn_hat()}
 
 __all__ = ["GRIP", "TARGETS"]

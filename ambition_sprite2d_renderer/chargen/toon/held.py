@@ -8,8 +8,10 @@ across it. The far end is at positive ``s``.
 
 from __future__ import annotations
 
+import math
+
 from ...authoring.toon_pen import oval, path, poly
-from .stage import FINE, IN, LIT, shade_of
+from .stage import FINE, IN, LIT, OUT, shade_of
 
 BRASS, LEATHER = (240, 190, 84), (134, 84, 52)
 
@@ -47,6 +49,24 @@ def flashlight(p, at, k: float) -> None:
     p.shape(oval(*at(7.4, -3.4), 1.9 * k), (232, 84, 60), FINE, 0, 0)
 
 
-THINGS = {"laser_sword": laser_sword, "flashlight": flashlight}
+def top_hat(p, at, k: float) -> None:
+    """The mayor's hat of Mara Town: a tall felt hat with a red band, and a
+    brass cog on the band. The hand has it by the brim, and the crown is at the
+    far end."""
+    felt, band = (84, 72, 112), (190, 62, 70)
+
+    def ribbon():
+        p.fill(poly([at(2.5, 18), at(9.5, 18), at(9.5, -18), at(2.5, -18)]), band)
+        p.line("M {},{} L {},{}".format(*at(9.8, 18), *at(9.8, -18)), FINE)
+    crown = path([at(2, 14.0), at(14, 13.2), at(29, 15.6), at(31.5, 13), at(32.4, 0), at(31.5, -13), at(29, -15.6), at(14, -13.2), at(2, -14.0)], True)
+    p.shape(crown, felt, OUT * .9, shade_of(28 * k), LIT, ribbon)
+    p.shape(path([at(3.2, 22.6), at(1.2, 24.4), at(-2.2, 21), at(-4.2, 10), at(-4.6, 0), at(-4.2, -10), at(-2.2, -21), at(1.2, -24.4), at(3.2, -22.6), at(1.4, -12), at(.8, 0), at(1.4, 12)], True), felt, OUT * .9, 0, LIT)
+    teeth = [at(6 + r * math.cos(a), 6 + r * math.sin(a)) for i in range(8)
+             for r, a in ((4.0, (i - .28) * math.pi / 4), (6.3, (i - .18) * math.pi / 4), (6.3, (i + .18) * math.pi / 4), (4.0, (i + .28) * math.pi / 4))]
+    p.shape(poly(teeth), BRASS, FINE, 0, 0)
+    p.shape(oval(*at(6, 6), 1.5 * k), LEATHER, FINE * .8, 0, 0)
+
+
+THINGS = {"laser_sword": laser_sword, "flashlight": flashlight, "top_hat": top_hat}
 
 __all__ = ["THINGS"]

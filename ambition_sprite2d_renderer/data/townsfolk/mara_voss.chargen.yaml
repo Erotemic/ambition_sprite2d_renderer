@@ -5,6 +5,7 @@
 schema: ambition-chargen-v1
 name: Mara Voss
 base: slim_female
+family: toon
 seed: 2605
 body:
   height_cm: 170
@@ -14,6 +15,10 @@ hair:
 palette:
   skin: '#c99a78'
   hair: '#4a3a34'
+face:
+  nose: button
+  mouth: smirk
+  brow: straight
 outfit:
   top: shirt
   sleeves: rolled
@@ -31,4 +36,6 @@ outfit:
 game:
   character_id: npc_mara_voss
   description: 'Mara Voss, who makes clocks in Mara Town, in the Unfinished dimension. She is an engineer.'
-  gear: [workshop_wrench]
+  gear: [cog, bib_tools, pouches, workshop_wrench]
+  holds: top_hat
+  grip: carried
