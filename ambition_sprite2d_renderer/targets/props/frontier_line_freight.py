@@ -1,4 +1,4 @@
-"""Draw the freight that Old King Coal pulls, and the second track that it
+"""Draw the freight that Anthony Thracite pulls, and the second track that it
 waits on while the passenger trains go by.
 
 The coordinates are those of `frontier_line_train`: the rail is at y 720 and a
@@ -25,9 +25,9 @@ CAR = 480
 #: The walk along the top of the hopper and of the tank, and the tank's dome.
 WALK, DOME = 512, 480
 #: How far the second track is over the first.
-RISE = 48
-SWITCH = 320
-KING_GOLD, KING_PLUM = (200, 146, 52), (96, 42, 78)
+RISE = 88
+SWITCH = 480
+COAL_GOLD, COAL_PLUM = (200, 146, 52), (96, 42, 78)
 STONE = (155, 115, 91)
 BARK, WOOD, RING = (112, 72, 46), (206, 158, 98), (158, 110, 62)
 
@@ -50,7 +50,7 @@ def logs(c, k):
     deck_edge(c, 44, 440, 544, PLANK_LIGHT)
     for x in (24, 446):
         c.put(c.mask(box(x, 552, x + 10, 640)), RAIL_INK)
-        c.put(c.mask(box(x + 2, 554, x + 8, 638)), KING_GOLD)
+        c.put(c.mask(box(x + 2, 554, x + 8, 638)), COAL_GOLD)
     for x in (140, 330):
         c.put(c.mask(lambda p: p.line([(x, 546), (x, 610)], 4)), RAIL_INK)
         c.put(c.mask(lambda p: [p.ring(x, y, 2.6, 1.3) for y in range(552, 610, 7)]), STEEL_LIGHT)
@@ -71,7 +71,7 @@ def hopper(c, k):
     c.put(m, (56, 53, 64))
     c.tone(m * (c.noise("hopper", 9, 3, 3) - .5), .2)
     c.tone(m * np.clip((c.y - 560) / 90, 0, 1), -.3)
-    c.put(m * c.mask(box(0, 590, CAR, 598)), KING_GOLD)
+    c.put(m * c.mask(box(0, 590, CAR, 598)), COAL_GOLD)
     for x in range(48, CAR - 20, 48):
         c.put(m * c.mask(box(x, WALK + 8, x + 7, UNDER)), scale((56, 53, 64), .55))
         c.put(m * c.mask(box(x, WALK + 8, x + 2, UNDER)), (112, 108, 126))
@@ -80,11 +80,16 @@ def hopper(c, k):
     for x in (150, 330):
         c.put(c.mask(lambda p: p.poly([(x - 44, UNDER - 24), (x + 44, UNDER - 24), (x + 26, 694), (x - 26, 694)])), RAIL_INK)
         c.put(c.mask(lambda p: p.poly([(x - 39, UNDER - 22), (x + 39, UNDER - 22), (x + 23, 691), (x - 23, 691)])), (70, 66, 78))
-        c.put(c.mask(lambda p: p.line([(x - 22, 687), (x + 22, 687)], 3)), KING_GOLD)
-    # The crown of the King's own cars, on a plum plate.
-    c.put(c.mask(box(196, 530, 284, 582)), RAIL_INK)
-    c.put(c.mask(box(199, 533, 281, 579)), KING_PLUM)
-    c.put(c.mask(lambda p: p.poly([(216, 572), (212, 542), (227, 556), (240, 538), (253, 556), (268, 542), (264, 572)])), KING_GOLD)
+        c.put(c.mask(lambda p: p.line([(x - 22, 687), (x + 22, 687)], 3)), COAL_GOLD)
+    # The crossed picks of Anthony's own cars, on a plum plate.
+    c.put(c.mask(box(196, 526, 284, 586)), RAIL_INK)
+    c.put(c.mask(box(199, 529, 281, 583)), COAL_PLUM)
+    for way in (-1, 1):
+        shaft = [(240 - way * 20, 578), (240 + way * 15, 540)]
+        c.put(c.mask(lambda p: p.line(shaft, 7)), RAIL_INK)
+        c.put(c.mask(lambda p: p.line(shaft, 4)), WOOD)
+        head = [(240 - way * 5, 533), (240 + way * 12, 533), (240 + way * 26, 542), (240 + way * 31, 558), (240 + way * 21, 547), (240 + way * 8, 541)]
+        c.put(c.mask(lambda p: p.poly(head)), COAL_GOLD)
     rail_stencil(c, 58, 552, "KC-02", 14, RAIL_CREAM)
     rail_sill(c, 0, CAR, UNDER - 16, UNDER)
     c.put(c.mask(box(0, WALK, CAR, WALK + 9)), RAIL_INK)
@@ -106,8 +111,8 @@ def tank(c, k):
     c.put(shell, (198, 190, 176))
     c.tone(shell * np.clip((c.y - (top + 60)) / 80, -1, 1), -.42)
     c.light(shell * np.clip(1 - np.abs(c.y - (top + 24)) / 13, 0, 1), (255, 250, 236), .5)
-    c.put(shell * c.mask(box(0, mid - 13, CAR, mid + 13)), KING_PLUM)
-    c.put(shell * c.mask(lambda p: (p.rect(0, mid - 16, CAR, mid - 13), p.rect(0, mid + 13, CAR, mid + 16))), KING_GOLD)
+    c.put(shell * c.mask(box(0, mid - 13, CAR, mid + 13)), COAL_PLUM)
+    c.put(shell * c.mask(lambda p: (p.rect(0, mid - 16, CAR, mid - 13), p.rect(0, mid + 13, CAR, mid + 16))), COAL_GOLD)
     rail_stencil(c, 186, mid - 9, "WATER", 18, RAIL_CREAM)
     for x in (92, 388):
         c.put(c.mask(box(x - 6, top, x + 6, foot)), RAIL_INK)
@@ -140,8 +145,8 @@ def _bed(c, x0, x1, at):
     shelf = c.mask(lambda p: p.poly([(x, at(x) + 8) for x in xs] + [(x1, RAIL), (x0, RAIL)]))
     c.put(shelf, scale(STONE, .62))
     c.tone(shelf * (c.noise("second track", 14, 3, 3) - .5), .22)
-    joints = [(x, y) for n, y in enumerate((694, 708)) for x in np.arange(x0 + 18 + 22 * (n % 2), x1, 44)]
-    c.put(shelf * c.mask(lambda p: [p.line([(x0, y), (x1, y)], 1.6) for y in (694, 708)]), scale(STONE, .42))
+    joints = [(x, y) for n, y in enumerate((652, 666, 680, 694, 708)) for x in np.arange(x0 + 18 + 22 * (n % 2), x1, 44)]
+    c.put(shelf * c.mask(lambda p: [p.line([(x0, y), (x1, y)], 1.6) for y in (652, 666, 680, 694, 708)]), scale(STONE, .42))
     c.put(shelf * c.mask(lambda p: [p.line([(x, y), (x, y + 14)], 1.6) for x, y in joints]), scale(STONE, .42))
     c.put(c.mask(strip(8, 13)), scale(STONE, .9))
     for x in np.arange(x0 + 8, x1 - 4, 19):
@@ -160,14 +165,14 @@ def switch(c, k):
     stands by its foot, with the target that says it is set."""
     k.ground = RAIL
     _bed(c, 0, SWITCH, lambda x: RAIL - RISE * (1 - x / SWITCH))
-    c.put(c.mask(box(276, 706, 312, 718)), RAIL_INK)
-    c.put(c.mask(lambda p: p.line([(294, 712), (294, 640)], 6)), RAIL_INK)
-    c.put(c.mask(lambda p: p.line([(294, 712), (294, 640)], 3)), RAIL_EDGE)
-    c.put(c.mask(lambda p: p.line([(294, 704), (270, 668)], 6)), RAIL_INK)
-    c.put(c.mask(lambda p: p.line([(294, 704), (270, 668)], 3)), (190, 60, 48))
-    c.put(c.mask(lambda p: p.ellipse(294, 632, 15)), RAIL_INK)
-    c.put(c.mask(lambda p: p.ellipse(294, 632, 12.5)), RAIL_CREAM)
-    c.put(c.mask(lambda p: p.ellipse(294, 632, 8)), (190, 60, 48))
+    c.put(c.mask(box(SWITCH - 44, 706, SWITCH - 8, 718)), RAIL_INK)
+    c.put(c.mask(lambda p: p.line([(SWITCH - 26, 712), (SWITCH - 26, 640)], 6)), RAIL_INK)
+    c.put(c.mask(lambda p: p.line([(SWITCH - 26, 712), (SWITCH - 26, 640)], 3)), RAIL_EDGE)
+    c.put(c.mask(lambda p: p.line([(SWITCH - 26, 704), (SWITCH - 50, 668)], 6)), RAIL_INK)
+    c.put(c.mask(lambda p: p.line([(SWITCH - 26, 704), (SWITCH - 50, 668)], 3)), (190, 60, 48))
+    c.put(c.mask(lambda p: p.ellipse(SWITCH - 26, 632, 15)), RAIL_INK)
+    c.put(c.mask(lambda p: p.ellipse(SWITCH - 26, 632, 12.5)), RAIL_CREAM)
+    c.put(c.mask(lambda p: p.ellipse(SWITCH - 26, 632, 8)), (190, 60, 48))
 
 
 def buffer_stop(c, k):
@@ -185,8 +190,8 @@ def buffer_stop(c, k):
 
 
 #: The engines on the board, in the paint of each.
-ROWS = (("SIMPLE SIMON", (47, 90, 67), (184, 134, 47)), ("JACK NIMBLE", (44, 82, 168), (222, 228, 236)),
-        ("CONTRARY MARY", (138, 69, 118), (90, 162, 170)), ("OLD KING COAL", (43, 41, 51), (216, 166, 63)))
+ROWS = (("TOMAS THOMAS", (47, 90, 67), (184, 134, 47)), ("JACK NIMBLE", (44, 82, 168), (222, 228, 236)),
+        ("CONTRARY MARY", (138, 69, 118), (90, 162, 170)), ("ANTHONY THRACITE", (43, 41, 51), (216, 166, 63)))
 
 
 def timetable(c, k):
@@ -216,9 +221,9 @@ PIECES = {
     "frontier_line_logs": Piece((-14, 500, CAR + GANGWAY + 6, 720), logs, px=2.0),
     "frontier_line_hopper": Piece((-14, 484, CAR + GANGWAY + 6, 720), hopper, px=2.0),
     "frontier_line_tank": Piece((-14, 472, 494, 720), tank, px=2.0),
-    "frontier_line_second_track": Piece((0, 664, 512, 720), second_track, px=2.0),
+    "frontier_line_second_track": Piece((0, RAIL - RISE - 8, 512, 720), second_track, px=2.0),
     "frontier_line_switch": Piece((0, 612, SWITCH, 720), switch, px=2.0),
-    "frontier_line_buffer_stop": Piece((0, 612, 72, 680), buffer_stop, px=2.0),
+    "frontier_line_buffer_stop": Piece((0, RAIL - RISE - 60, 72, RAIL - RISE + 8), buffer_stop, px=2.0),
     "frontier_line_timetable": Piece((-4, 452, 276, 620), timetable, px=2.0),
 }
 TARGETS = targets(PIECES, PAL)

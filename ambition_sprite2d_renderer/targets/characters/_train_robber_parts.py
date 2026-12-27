@@ -232,3 +232,16 @@ def shin(c,L,far):
     for y in (-10,10):c.line([(12,y),(L-12,y)],STEEL_L,3.0)
     box(c,14,-6,L-15,6,BOILER_D,bevel=2)
     for x in (17,L-15):rivet(c,x,0,2.9,BRASS)
+
+
+def hat_front(c, fill, line, half=37):
+    """The front of a brim, at the foot of the crown. It joins the two leaves
+    at their own height, so the brim is one piece across the brow. Its ends
+    have no outline, because the leaves go on from there."""
+    top = [(-half,6.5),(-30,-1),(30,-1),(half,6.5)]
+    foot = [(half,15.5),(24,17.5),(-24,17.5),(-half,15.5)]
+    c.poly(top+foot, fill, None)
+    c.line(top[:2], INK, 2.)
+    c.line(top[2:], INK, 2.)
+    c.line(foot, INK, 2.)
+    c.line([(-half+3,9),(-20,12),(20,12),(half-3,9)], line, 1.7)

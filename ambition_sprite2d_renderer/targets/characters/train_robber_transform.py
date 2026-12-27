@@ -34,7 +34,7 @@ TARGET_NAME = 'train_robber_transform'
 FRAME_SIZE = (660, 550)
 CX, GROUND = 330., 510.
 BODY_BOX = (CX-174, 26, CX+180, GROUND+1)
-BODY_FRAMES, HAT_FRAMES = 40, 12
+BODY_FRAMES, HAT_FRAMES = 40, 18
 BODY_END = BODY_FRAMES/(BODY_FRAMES+HAT_FRAMES)
 FRAME_COUNT = BODY_FRAMES + HAT_FRAMES + 1
 FRAME_MS = 60
@@ -684,7 +684,11 @@ def driver_rod(leg, crank_rotation):
 # actual pivots on a short sliding bed. The crown telescopes along the centerline.
 HAT_HINGES = {side:(side*23.,-32.) for side in (-1,1)}
 BRIM_KEYS = ((0,105.),(.08,105.),(.39,-8.),(.50,0.),(1,0.))
-CROWN_KEYS = ((0,6.),(.50,6.),(.56,6.),(.82,-49.),(.91,-45.),(1,-47.))
+# The crown comes up between the leaves, and the whole hat goes up clear of the
+# helmet. There it goes from behind the helmet to in front of it, where the two
+# do not touch, and it drops onto the brow.
+CROWN_KEYS = ((0,6.),(.50,6.),(.58,-47.),(.62,-47.),(.74,-69.),(.83,-69.),(.88,-45.),(.91,-47.),(1,-47.))
+HAT_TURNS = .82
 
 
 def split_time(t):
@@ -694,9 +698,19 @@ def split_time(t):
 def hat_geometry(u):
     angle=track(u,BRIM_KEYS)
     # The four-pixel sliding hinge bed clears the helmet roof as the
-    # leaves swing out; the center flange latches onto it afterward.
-    lift=track(u,[(0,0),(.08,0),(.39,4), (1,4)])
-    return {s:(add(hinge,(0.,-lift)),s*angle) for s,hinge in HAT_HINGES.items()},(0.,track(u,CROWN_KEYS))
+    # leaves swing out. From the time the crown is between them, they go up
+    # and down with it.
+    crown=track(u,CROWN_KEYS)
+    lift=track(u,[(0,0),(.08,0),(.39,4),(1,4)])+(-47.-crown if u>=.58 else 0.)
+    return {s:(add(hinge,(0.,-lift)),s*angle) for s,hinge in HAT_HINGES.items()},(0.,crown)
+
+
+def hat_lift(c):
+    # One rod at the back lifts the hat and lowers it. It is fixed under the
+    # crown and slides behind the helmet, so its length does not change.
+    box(c,-5,0,5,28,STEEL,bevel=1)
+    c.line([(-2,2),(-2,26)],STEEL_L,1.8)
+    box(c,-11,-3,11,4,BRASS,bevel=1)
 
 
 def hat_brim(c,side):
@@ -725,10 +739,9 @@ def hat_crown(c):
     c.poly([(-31,-12),(-17,-8),(17,-8),(31,-12),(31,-1),(17,2),(-17,2),(-31,-1)],RED_D,INK,1.4)
     c.line([(-28,-10),(-15,-7),(15,-7),(28,-10)],BRASS,1.8)
     c.poly([(-2,-10),(5,-5),(-2,0),(-9,-5)],GOLD,INK,1.)
-    # The central brim plate is the crown's bottom flange. It emerges
-    # between the already-deployed leaves and locks the two hinges.
-    c.poly([(-34,-3),(-38,0),(-37,5),(-22,8),(22,8),(37,5),(38,0),(34,-3)],BLACK,INK,2.)
-    c.line([(-34,3),(-20,5),(20,5),(34,3)],STEEL_L,1.8)
+    # The front of the brim is the crown's bottom flange. It joins the
+    # already-deployed leaves and locks the two hinges.
+    parts.hat_front(c,BLACK,STEEL_L)
 
 
 def exhaust_cloud(c, phase, power, upright):
@@ -878,9 +891,14 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
     mounted('neck_link',neck_root,lambda d:beam(d,43,12,IRON),neck_angle)
     joint('neck_bearing',neck_root,15,False)
     leaves,crown=hat_geometry(hat_t)
-    mounted('hat_crown',add(head,crown),hat_crown,parent='head')
-    for side,(hinge,angle) in leaves.items():
-        mounted('hat_brim_'+str(side),add(head,hinge),lambda d:hat_brim(d,side),angle,side,parent='head')
+    def hat():
+        for side,(hinge,angle) in leaves.items():
+            mounted('hat_brim_'+str(side),add(head,hinge),lambda d:hat_brim(d,side),angle,side,parent='head')
+        mounted('hat_crown',add(head,crown),hat_crown,parent='head')
+    # At the bottom it rests on its stop, all of it behind the helmet.
+    mounted('hat_lift',add(head,(0.,min(crown[1]+8.,2.))),hat_lift,parent='head')
+    if hat_t < HAT_TURNS:
+        hat()
     mounted('head',head,helmet,parent='neck_link')
     expression = (motion.blink, motion.squint, motion.gaze)
     mounted('eye',add(head,(7,-9)),lambda d:parts.headlamp(d,blink=motion.blink,squint=motion.squint,gaze=motion.gaze),
@@ -889,6 +907,8 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
     for side in (-1,1):
         mounted('mask_guide_'+str(side),add(head,(MASK_CENTER[0]+side*MASK_PIN_X,MASK_PIN_Y)),
                 lambda d:d.disk((0,0),3.4,BRASS,INK,1.2),key=side,parent='head')
+    if hat_t >= HAT_TURNS:
+        hat()
     for side in (-1,1):
         l=legs[side];name='front' if side>0 else 'rear'
         mounted(name+'_running_board',l.root,lambda d:running_board(d,side),
