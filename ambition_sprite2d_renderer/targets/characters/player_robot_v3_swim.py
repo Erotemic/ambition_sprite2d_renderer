@@ -15,7 +15,7 @@ from them, as the climb's are (``player_robot_v3_wall_climb``):
   and back under it (``_stroke``). The robot's head is big and its arms are
   short, so a front crawl would go on under the head, where it is not seen;
 * the boots kick up and down behind the hips, the two of them opposite, two
-  kicks to each stroke, the toes pointed back (``_kick``);
+  kicks to each stroke, the ankles flicking with them;
 * the body rocks a little with each pull.
 
 It is drawn from the PURE SIDE view, as the climb and the crawl are: both
@@ -62,10 +62,13 @@ LOOP_HALF = (0.48, 0.34)
 HOLD_PHASE = {"near": 0.0, "far": 0.5}
 
 #: The kick: each boot this far up and down (frame pixels) behind and under
-#: the hips, the legs a little bent, the toes pointed back.
-KICK = 6.0
-LEG_STRAIGHT = 0.92
-TOE_POINT = 85.0
+#: the hips, the legs a little bent. The boot stays on the line of the leg: it
+#: is a stiff block, and with its toe pointed all the way back it was drawn
+#: sole up. The ankle flicks with the kick, as a fin does.
+KICK = 7.0
+LEG_STRAIGHT = 0.95
+TOE_POINT = 12.0
+TOE_FLICK = 14.0
 KICK_PHASE = {"near": 0.0, "far": 0.5}
 
 
@@ -125,9 +128,10 @@ def swim_pose(body: RigBody, phase: float) -> WorldPose:
         hip = joints[f"{side}_leg_u"]
         upper, lower = body.leg[side]
         reach = (upper + lower) * LEG_STRAIGHT
-        kick = KICK * math.sin((phase * 2.0 + KICK_PHASE[side]) * math.tau)
+        beat = (phase * 2.0 + KICK_PHASE[side]) * math.tau
+        kick = KICK * math.sin(beat)
         ankle = (hip[0] - ahead[0] * reach + under[0] * kick, hip[1] - ahead[1] * reach + under[1] * kick)
-        pose.ankles[side] = (ankle, body.foot_rest[side] + tilt + TOE_POINT)
+        pose.ankles[side] = (ankle, body.foot_rest[side] + tilt + TOE_POINT + TOE_FLICK * math.cos(beat))
     return pose
 
 

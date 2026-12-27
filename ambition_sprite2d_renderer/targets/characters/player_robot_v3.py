@@ -704,8 +704,8 @@ def _compose(
         axes = [tuple((x*K, y*K) for x, y in _sword_axis(bones, blade)) for bones in (previous, world)]
         empty = Image.new("RGBA", (int(size[0]*K), int(size[1]*K)))
         trail = swing_effects.draw_trail([empty, empty], axes=axes, window=1, inner=.32,
-                                         alpha=128, blur=.55*K, core_alpha=0, edge_width=1.1*K,
-                                         taper=.65, body_rgb=(122, 217, 255), core_rgb=(238, 252, 255),
+                                         alpha=235, blur=.35*K, core_alpha=200, edge_width=1.1*K,
+                                         taper=.65, body_rgb=(226, 247, 255), core_rgb=(255, 255, 255),
                                          raster_input=True)[1]
         back.put((trail, (0, 0)), (0, 0), 0.0, "aerial_blade_trail")
 
@@ -978,7 +978,7 @@ def _player_attack_hitboxes(size: Tuple[int, int]) -> Dict[str, dict]:
     body_cy = BODY_CENTER_Y - SWING.rise
     family = SideRobotGenerator().attack_hitboxes(size)
 
-    def shaped(poly):
+    def shaped(poly, active=(0, 1, 2)):
         """One authored shape, and a bbox DERIVED from it.
 
         The bbox used to be hand-written beside the poly and the two disagreed
@@ -990,7 +990,7 @@ def _player_attack_hitboxes(size: Tuple[int, int]) -> Dict[str, dict]:
         x0, y0 = int(math.floor(min(xs))), int(math.floor(min(ys)))
         x1, y1 = int(math.ceil(max(xs))), int(math.ceil(max(ys)))
         return {
-            "active_frames": [0, 1, 2],
+            "active_frames": list(active),
             "bbox": (x0, y0, x1 - x0, y1 - y0),
             "poly": poly,
         }
@@ -1025,11 +1025,17 @@ def _player_attack_hitboxes(size: Tuple[int, int]) -> Dict[str, dict]:
             _slash_poly(cx, body_cy, 0.0, 1.0, SWING.scaled(reach=0.84, half=0.88))
         ),
         "air_forward": shaped(
-            _slash_poly(cx - w * 0.02, body_cy, 1.0, 0.0, SWING.scaled(reach=0.94))
+            _slash_poly(cx - w * 0.02, body_cy, 1.0, 0.0, SWING.scaled(reach=0.94)),
+            active=(4, 5, 6),
         ),
         "air_back": shaped(
             _slash_poly(cx + w * 0.02, body_cy, -1.0, 0.0,
-                        SWING.scaled(reach=0.86, half=0.94))
+                        SWING.scaled(reach=0.86, half=0.94)),
+            active=(4, 5, 6),
+        ),
+        "air_up": shaped(
+            _slash_poly(cx, body_cy, 0.0, -1.0, SWING.scaled(reach=0.88, half=0.92)),
+            active=(2, 3),
         ),
         # The smash attacks (Jon, 2026-10-12: "the smash attacks visual area
         # (and maybe hitbox) is far smaller than the tilts. It should probably
@@ -1084,35 +1090,18 @@ def _sword_axis(world, blade):
 
 
 def sword_hitboxes(doc: RigDocument) -> Dict[str, dict]:
-    """Sample the sword at its contact poses from the hand that draws it."""
+    """The neutral aerial's volume, sampled from the hand that draws the sword:
+    the blade goes round the body, so no one crescent is its swing. Each other
+    aerial is one cut and strikes in its slash (`_player_attack_hitboxes`)."""
+    row = "air_neutral"
     blade = next(part for part in doc.parts if part["name"] == "blade")
-    hitboxes = {}
-    for row, frames, _ in ROBOT_ROWS:
-        if row not in ("air_neutral", "air_forward", "air_back", "air_up"):
-            continue
-        axes = []
-        for i in range(frames):
-            world, _ = doc.solve(row, doc.frame_time(row, i, frames))
-            axes.append(_sword_axis(world, blade))
-        if row == "air_neutral":
-            hitboxes[row] = swing_effects.strike_track_hitbox(axes, {
-                "effect": "trail",
-                "trail": {"window": 1, "inner": .32, "blade_width": 13.0},
-                "hitbox": {"active": list(NEUTRAL_AIR_CONTACT), "inflate": 5.0},
-            })
-            continue
-        if row == "air_up":
-            poke = {"extend": 1.35, "width": 24.0, "inner": 0.0}
-            active = [2, 3]
-        else:
-            poke = {"extend": 1.35, "width": 36.0, "inner": 0.0}
-            active = [4, 5, 6]
-        hitboxes[row] = swing_effects.strike_track_hitbox(axes, {
-            "effect": "poke",
-            "poke": poke,
-            "hitbox": {"active": active, "inflate": 10.0},
-        })
-    return hitboxes
+    frames = next(count for name, count, _ in ROBOT_ROWS if name == row)
+    axes = [_sword_axis(doc.solve(row, doc.frame_time(row, i, frames))[0], blade) for i in range(frames)]
+    return {row: swing_effects.strike_track_hitbox(axes, {
+        "effect": "trail",
+        "trail": {"window": 1, "inner": .32, "blade_width": 13.0},
+        "hitbox": {"active": list(NEUTRAL_AIR_CONTACT), "inflate": 5.0},
+    })}
 
 
 # --- Authored gameplay collision box -----------------------------------------
