@@ -14,6 +14,7 @@ x 1952..2256), the yards, the stays and the bowsprit. She flies east.
   in front of the hull. The fire on them, and in the hull's fire troughs, is
   the engine's (`ignition_looks.ron`): the art has none.
 - `voyage_ship_flag` moves. The other pieces are still.
+- `port_sky_ship` and `port_sky_ship_near`: the same drawings, small and shut, over the pirate docks.
 
 No drop shadows.
 """
@@ -48,6 +49,16 @@ NEST = 288
 
 def art(draw):
     return toon(draw, INK, COOL, WARM)
+
+
+class _Window:
+    """A canvas that shows another piece's coordinates: `at` is where their
+    0, 0 is on the real canvas, and `scale` is the size of one of their units."""
+
+    def __init__(self, c, at, scale):
+        self.W, self.H, self.paint = c.W, c.H, c.paint
+        self.k = c.k * scale
+        self.o = ((c.o[0] - at[0]) / scale, (c.o[1] - at[1]) / scale)
 
 
 # --- small parts ------------------------------------------------------------
@@ -99,7 +110,7 @@ SHEER = [(6, 700), (4, 760), (20, 872), (58, 962), (150, 1026), (330, 1056), (90
 PORTS = tuple(range(300, 2100, 164))
 
 
-def _hull(p):
+def _hull(p, ports=PORTS, troughs=None):
     outline = path(SHEER) + f" L {BOW + 14},{FORECASTLE} L {FC_START},{FORECASTLE} L {FC_START},{DECK} L 0,{DECK} L 0,{QUARTERDECK + 12} Z"
 
     def planks():
@@ -124,7 +135,7 @@ def _hull(p):
             p.shape(f"M -10,{y0 - lift} Q 1100,{y0 + lift + 6} 2290,{y0 - lift * 2} V {y1 - lift * 2} Q 1100,{y1 + lift + 6} -10,{y1 - lift} Z", tone, 2.2, (0, 3), (0, 2))
 
     p.shape(outline, OAK, 4.2, (0, 16), (0, 4), planks)
-    for x in PORTS:
+    for x in ports:
         y = 906 + 6 * math.sin(math.pi * x / 2256)
         p.shape(box(x - 25, y - 21, x + 25, y + 21, 3), RED, 2.8, 3, 2)
         p.fill(box(x - 18, y - 14, x + 18, y + 15), (30, 18, 26))
@@ -136,7 +147,7 @@ def _hull(p):
         for d in (-1, 1):
             p.line(f"M {x + d * 11},{y - 36} V {y - 24}", 2.6, IRON)
     # The fire troughs: iron, on brackets, full of coal.
-    for x0, x1 in TROUGHS:
+    for x0, x1 in troughs or TROUGHS:
         for i in range(int((x1 - x0 - 24) // 70) + 1):
             x = x0 + 16 + i * 70
             p.line(f"M {x},{TROUGH_Y + 4} l 0,26 l 16,8", 5.0)
@@ -152,6 +163,10 @@ TROUGHS = ((180, 500), (560, 880), (1400, 1720), (1780, 2040))
 
 def hull_aft(p):
     _hull(p)
+    quarter_gallery(p)
+
+
+def quarter_gallery(p):
     # The quarter gallery and the great lantern over the stern.
     p.shape(path([(6, 846), (0, 890), (22, 932), (72, 950), (170, 946), (210, 926), (218, 846)]) + " Z", OAK_LIGHT, 3.2, (0, 9), 2.4)
     for i in range(3):
@@ -174,14 +189,14 @@ def name_board(p, cx, y, h=17):
         x += step
 
 
-def hull_bow(p):
+def hull_bow(p, ports=PORTS, troughs=None):
     # Her figurehead is a carved flame, on the beakhead behind the ladder.
     p.shape(path([(2236, 764), (2290, 776), (2352, 754), (2392, 716), (2372, 776), (2316, 822), (2250, 846)]) + " Z", OAK_LIGHT, 3.2, (0, 9), 2.4)
     for i, (x, y, r) in enumerate(((2388, 712, 1.0), (2360, 742, .8), (2328, 762, .66))):
         p.shape(path([(x - 22 * r, y + 18 * r), (x - 14 * r, y - 14 * r), (x + 6 * r, y - 40 * r), (x + 10 * r, y - 16 * r), (x + 26 * r, y - 22 * r), (x + 22 * r, y + 10 * r), (x + 2 * r, y + 26 * r)], True),
                 (GOLD, EMBER, GOLD)[i], 2.8, 5 * r, 2.4)
         p.line(spiral(x + 2 * r, y + 6 * r, 9 * r, 1.5), 2.2, RED)
-    _hull(p)
+    _hull(p, ports, troughs)
     name_board(p, 2126, 768)
     # Her anchor hangs at the bow.
     p.line("M 2170,790 V 836", 5.0)
@@ -546,6 +561,86 @@ def flag(p, t):
     p.shape(oval(148, 5, 6), GOLD, 2.4, 2, 1)
 
 
+# --- the same ship, over the pirate docks -------------------------------------
+
+#: In `pirate_port_docks` she lies over the warehouse, small, and seen from
+#: outside. These are the numbers of that room (`generators/pirate_port`): her
+#: scale, where her own 0, 0 is, the sill and the sides of her entry port, and
+#: her gangway down to the roof.
+DOCKS_SCALE, DOCKS_AT = 0.34, (880.0, 28.0)
+DOCKS_PORT, DOCKS_SILL = (1330, 1378), 384
+DOCKS_GANGWAY = ((1318, 384), (1390, 384), (1494, 448))
+#: No gun port and no trough is where the entry port is, and no gun port is
+#: half behind it.
+DOCKS_PORTS = tuple(x for x in PORTS if x not in (1284, 1448))
+DOCKS_TROUGHS = ((180, 500), (560, 880), (1540, 1720), (1780, 2040))
+
+
+def _cabin_shut(p):
+    """The great cabin from outside: her planks, and lit windows."""
+    p.shape(box(0, 692, 706, DECK + 4, 0), OAK, 3.2, (0, 8), 3, lambda: [p.line(f"M 0,{y} H 706", 1.5, OAK_DARK) for y in range(712, 832, 17)])
+    for x in range(60, 660, 96):
+        p.shape(arch(x, x + 56, 732, 800, 22), GLASS, 5.0, (9, 0), 3, lambda x=x: p.line(f"M {x + 28},700 V 802 M {x},766 H {x + 56}", 3.0, INK))
+    board(p, 0, QD_END + 4, QUARTERDECK, 11)
+
+
+def _docks_ship(p):
+    stays_back(p)
+    wing_far(p)
+    jibs(p)
+    for rig in (rig_mizzen, rig_main, rig_fore, stays):
+        rig(p)
+    _cabin_shut(p)
+    quarterdeck_dressing(p)
+    hull_bow(p, DOCKS_PORTS, DOCKS_TROUGHS)
+    quarter_gallery(p)
+    deck_dressing(p)
+
+
+def _docks_gangway(p):
+    """Her entry port, the plank down to the roof, and two mooring lines: she
+    would leave if they let her. In the coordinates of the docks."""
+    x0, x1 = DOCKS_PORT
+    p.shape(box(x0 - 6, 322, x1 + 6, DOCKS_SILL, 2), RED, 1.8, 2, 1)
+    p.shape(box(x0, 328, x1, DOCKS_SILL, 0), (30, 18, 26), 1.4, 0, 0)
+    p.fill(poly([(x0 + 8, DOCKS_SILL), (x0 + 16, 344), (x1 - 16, 344), (x1 - 8, DOCKS_SILL)]), (112, 62, 44), .8)
+    p.shape(box(x0 - 8, 318, x1 + 8, 324, 2), GOLD, 1.6, 1.4, 1)
+    lantern(p, x0 + 24, 332, .5)
+    a, b, d = DOCKS_GANGWAY
+    p.shape(box(a[0], a[1], b[0], a[1] + 6, 1), DECK_WOOD, 1.6, (0, 2), 1)
+    p.shape(poly([b, d, (d[0] - 8, d[1]), (b[0], b[1] + 7)]), DECK_WOOD, 1.6, (0, 2), 1)
+    at = lambda t: (b[0] + (d[0] - b[0]) * t, b[1] + (d[1] - b[1]) * t)
+    for i in range(1, 9):
+        x, y = at(i / 9)
+        p.line(f"M {x},{y} v 4", 2.2, OAK_DARK)
+    posts = [at(t) for t in (.02, .34, .66, .97)]
+    for x, y in posts:
+        p.shape(box(x - 1.6, y - 24, x + 1.6, y, .6), OAK_LIGHT, 1.2, 0, 0)
+    for (px, py), (qx, qy) in zip(posts, posts[1:]):
+        d_ = f"M {px},{py - 22} Q {(px + qx) / 2},{(py + qy) / 2 - 17} {qx},{qy - 22}"
+        p.line(d_, 2.8)
+        p.line(d_, 1.4, ROPE)
+    for hx, hy, bx in ((936, 366, 902), (1560, 366, 1478)):
+        d_ = f"M {hx},{hy} Q {(hx + bx) / 2 + 3},{(hy + 440) / 2 + 6} {bx},438"
+        p.line(d_, 2.8)
+        p.line(d_, 1.4, ROPE)
+        p.shape(box(bx - 5, 436, bx + 5, 448, 1.5), IRON, 1.4, 2, 1)
+
+
+def docks_ship(c, k):
+    art(_docks_ship)(_Window(c, DOCKS_AT, DOCKS_SCALE), k)
+    # Her flag is at the main truck, as the voyage's room has it (1050, 66).
+    fly = (DOCKS_AT[0] + 1050 * DOCKS_SCALE, DOCKS_AT[1] + 66 * DOCKS_SCALE)
+    art(lambda p: flag(p, 0.0))(_Window(c, fly, DOCKS_SCALE), k)
+
+
+def docks_ship_near(c, k):
+    """What is in front of her hull: the near wing, then the gangway. It is
+    its own picture, because a picture has at most eight fires."""
+    art(wing_near)(_Window(c, DOCKS_AT, DOCKS_SCALE), k)
+    art(_docks_gangway)(c, k)
+
+
 PIECES: Dict[str, Piece] = {
     "voyage_ship_wing_far": Piece((540, 130, 1040, 832), art(wing_far)),
     "voyage_ship_stays_back": Piece((40, 170, 1800, 832), art(stays_back)),
@@ -566,6 +661,9 @@ PIECES: Dict[str, Piece] = {
     "voyage_ship_oil_buckets": Piece((-2, -2, 120, 76), art(oil_buckets)),
     "voyage_ship_capstan": Piece((-4, 0, 88, 64), art(capstan)),
     "voyage_ship_flag": Piece((0, -4, 156, 104), art(flag), frames=8, frame_ms=110),
+    # pirate_port_docks: all of her in two pictures.
+    "port_sky_ship": Piece((872, 40, 1772, 450), docks_ship),
+    "port_sky_ship_near": Piece((890, 304, 1580, 450), docks_ship_near),
 }
 
 TARGETS = targets(PIECES, PAL)

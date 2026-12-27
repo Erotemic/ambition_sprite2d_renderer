@@ -347,10 +347,26 @@ def dojo_front(c, k):
 
 
 def dojo_sign_board(c, _kit):
-    """The board over the dojo's door: the practice platforms beside it are
-    the room's walks, with Structure posts."""
+    """The board over the dojo's door."""
     c.put(c.mask(box(1615, 623, 1905, 654)), TIMBER)
     c.put(c.mask(box(1620, 623, 1900, 625)), CEDAR_LIGHT)
+
+
+#: The students' way up between the tea house and the dojo: the practice
+#: platforms of the room (x0, x1, y of the walk).
+DOJO_STEPS = ((1456, 1520, 704), (1536, 1600, 640), (1472, 1536, 576), (1568, 1664, 512))
+
+
+def dojo_steps(c, _kit):
+    """Small tiled eaves on wooden brackets: each one is walked on."""
+    for x0, x1, y in DOJO_STEPS:
+        for x in (x0 + 9, x1 - 9):
+            c.put(c.mask(lambda p: (p.line([(x, y + 10), (x, y + 27)], 3.4), p.line([(x - 6, y + 11), (x, y + 22)], 2.2), p.line([(x + 6, y + 11), (x, y + 22)], 2.2))), CEDAR)
+        m = c.mask(lambda p: p.poly([(x0 + 3, y), (x1 - 3, y), (x1 + 2, y + 11), (x0 - 2, y + 11)]))
+        c.put(m, TILE)
+        c.tone(m * (0.5 - np.abs(((c.x - x0) % 6.0) - 3.0) / 3.0), 0.3)
+        c.put(c.mask(box(x0 - 2, y + 9.6, x1 + 2, y + 12)), scale(TILE, 0.55))
+        walk_edge(c, x0, x1, y, TILE_LIGHT)
 
 
 def storehouse(c, k):
@@ -652,6 +668,7 @@ PIECES: Dict[str, Piece] = {
     "village_tea_house": Piece((1040, 500, 1520, 768), tea_house),
     "village_dojo_front": Piece((1520, 404, 2000, 768), dojo_front),
     "village_dojo_sign_board": Piece((1612, 620, 1908, 656), dojo_sign_board),
+    "village_dojo_steps": Piece((1450, 508, 1670, 736), dojo_steps),
     "village_storehouse": Piece((2000, 376, 2440, 768), storehouse),
     "village_notice_board": Piece((2186, 660, 2294, 768), notice_board),
     "village_watch_house": Piece((2440, 310, 2816, 768), watch_house),
