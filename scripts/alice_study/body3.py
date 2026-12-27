@@ -158,8 +158,9 @@ class Placed:
         # each front of the coat follows its leg, hangs when she leans, and streams back when she is fast
         for i, e in enumerate(self.edges):
             swing = way(legs[i]['hip'], legs[i]['knee']) - way(self.rest_legs[i]['hip'], self.rest_legs[i]['knee'])
-            swing = max(-26, min(26, (swing + 180) % 360 - 180)); near_side = self.view == 'side'
-            for n, k in (('hip', .12), ('hem_side', .3 if near_side else .5), ('hem_front', .42 if near_side else .55)): e[n] = turn(e[n], (e['waist'][0] * .5 + self.crotch[0] * .5, 125), math.radians(swing * k - q.lean * (.5 if n != 'hip' else .15) + q.tails * (1 if n != 'hip' else .25)))
+            turned = q.lean if abs(q.lean) > 45 else 0; hang = max(-14, min(14, q.lean)) if turned else q.lean      # lying or rolling, the coat goes with her
+            swing = max(-26, min(26, (swing - turned + 180) % 360 - 180)); near_side = self.view == 'side'
+            for n, k in (('hip', .12), ('hem_side', .3 if near_side else .5), ('hem_front', .42 if near_side else .55)): e[n] = turn(e[n], (e['waist'][0] * .5 + self.crotch[0] * .5, 125), math.radians(swing * k - hang * (.5 if n != 'hip' else .15) + q.tails * (1 if n != 'hip' else .25)))
         self.legs, self.arms = tuple(legs), tuple(arms); self.trunk = f'translate({dx:.2f} {dy:.2f}) rotate({q.lean:.2f} {pivot[0]:.2f} {pivot[1]:.2f})'
         n = turn((self.neck, 6), pivot, lean); self.head_at = f'translate({n[0] + dx - self.neck:.2f} {n[1] + dy - 6:.2f}) rotate({q.head:.2f} {self.neck:.2f} 6)'
 

@@ -22,3 +22,10 @@ The far arm is behind all of her, unless both hands hold the pole. A few pixels 
 
 Layer order of every pose (`posed` in `body3.py`): the far arm is behind all of her, the near arm is in front of all of her. There are no exceptions.
 `ordercheck.py` checks this on 25 moments of each move.
+
+## All moves
+
+`allmoves.py` holds the 26 fighting moves. `HIT` is the part of each move in which the game's hit is active; the tip lands in it.
+`catalog.py OUT` draws the 122 clips of the old rig on the new body. The clips that are not in `allmoves.py` keep the old joint angles.
+`ordercheck_all.py` and `gripscan_all.py` check the 26 moves.
+The next step is the published target `alice_v3`: parts, effects, hit shapes and portraits.
