@@ -64,21 +64,9 @@ def test_the_view_shows_the_middle_band_of_each_panel() -> None:
 
 
 @pytest.mark.parametrize("theme", sorted(scenes.SCENES))
-def test_a_foreground_leaves_the_middle_of_the_view_empty(theme: str) -> None:
-    # The foreground is in front of the play. What a view at rest shows of it
-    # must be empty in its middle half, and the layer must hide little of the
-    # view in all.
-    from ambition_sprite2d_renderer.backgrounds import foregrounds
-
-    image = scenes.render(theme, scenes.FOREGROUND, size=256)
-    if image is None:
-        return
-    alpha = np.asarray(image)[:, :, 3].astype(float) / 255.0
-    top, bottom = int(foregrounds.REST_TOP * 256), int(foregrounds.REST_BOTTOM * 256)
-    rest = alpha[top:bottom]
-    quarter = rest.shape[0] // 4
-    assert rest[quarter : 3 * quarter].mean() < 0.02, f"{theme} foreground is in the middle of the view"
-    assert rest.mean() < 0.16, f"{theme} foreground hides too much of the view"
+def test_no_scene_hangs_a_foreground_on_the_view(theme: str) -> None:
+    # A scene has no place in a room, so it cannot say where one would stand.
+    assert scenes.render(theme, scenes.FOREGROUND, size=SMALL) is None
 
 
 def test_the_flat_backdrop_is_opaque_and_leaves_out_the_foreground() -> None:
