@@ -84,6 +84,8 @@ class Pose:
     arms: tuple = (None, None);  legs: tuple = (None, None)
     feet: tuple = None       # (near, far) as (x from the hip, pitch): both feet are put on the floor, root[1] is how far the hips go down
     stance: tuple = None     # (near, far) as (x of the ankle on the floor from the middle of her hips as she stands, pitch, height off the floor): the feet stay when the hips move
+    shrug: float = 0         # her shoulders lift when her arms go up over her head
+    elbow: float = 1         # the near elbow: 1 down and in, -1 out to the side, as when the hand is over her head
     rear_hand: tuple = None  # where the near hand holds the pole, from her hips. The near hand drives the pole, the far hand guides it
     hands: tuple = ('relaxed', 'relaxed');  rolls: tuple = (None, None);  hand_angles: tuple = (None, None)
     pole: tuple = None       # (angle, how much is behind the near fist)
@@ -91,14 +93,14 @@ class Pose:
     letter: bool = False
     tails: float = 0         # the coat streams back
 
-POLE = 330
+POLE = 440                     # a bo is about as long as she is tall (512 units with her hair)
 turn = lambda p, o, g: (o[0] + (p[0] - o[0]) * math.cos(g) - (p[1] - o[1]) * math.sin(g), o[1] + (p[0] - o[0]) * math.sin(g) + (p[1] - o[1]) * math.cos(g))
 way = lambda a, b: math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 far_along = lambda p, g, l: (p[0] + l * math.cos(math.radians(g)), p[1] + l * math.sin(math.radians(g)))
 
 def reach(a, target, l1, l2, bend):
-    """The elbow of an arm from a that reaches for the target."""
-    d = min(math.dist(a, target), (l1 + l2) * .999); g = math.acos(max(-1, min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))); t = math.atan2(target[1] - a[1], target[0] - a[0]); e = (a[0] + l1 * math.cos(t + bend * g), a[1] + l1 * math.sin(t + bend * g)); return e, (a[0] + d * math.cos(t), a[1] + d * math.sin(t))
+    """The elbow of an arm from a that reaches for the target. ``bend`` 1 and -1 are the two sides; between them the elbow points at us."""
+    d = min(math.dist(a, target), (l1 + l2) * .999); g = math.acos(max(-1, min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))); t = math.atan2(target[1] - a[1], target[0] - a[0]); u, w = l1 * math.cos(g), l1 * math.sin(g) * bend; e = (a[0] + u * math.cos(t) - w * math.sin(t), a[1] + u * math.sin(t) + w * math.cos(t)); return e, (a[0] + d * math.cos(t), a[1] + d * math.sin(t))
 
 class Placed:
     """The landmarks of one view, with her ``Shape`` and a ``Pose`` on them."""
@@ -137,9 +139,9 @@ class Placed:
                 for k in ('hip', 'knee', 'ankle'): J[k] = (J[k][0], J[k][1] + up)
         for i, (J, g) in enumerate(zip(self.rest_arms, q.arms)):
             if J is None: arms.append(None); continue
-            S = move(J['shoulder']); g = g or (way(J['shoulder'], J['elbow']) + q.lean * .3, way(J['elbow'], J['wrist']) + q.lean * .3); E = far_along(S, g[0], math.dist(J['shoulder'], J['elbow'])); W = far_along(E, g[1], math.dist(J['elbow'], J['wrist'])); arms.append(dict(shoulder=S, elbow=E, wrist=W))
+            S = move(J['shoulder']); S = (S[0], S[1] - q.shrug); g = g or (way(J['shoulder'], J['elbow']) + q.lean * .3, way(J['elbow'], J['wrist']) + q.lean * .3); E = far_along(S, g[0], math.dist(J['shoulder'], J['elbow'])); W = far_along(E, g[1], math.dist(J['elbow'], J['wrist'])); arms.append(dict(shoulder=S, elbow=E, wrist=W))
         if q.rear_hand:
-            J = self.rest_arms[0]; l1, l2 = math.dist(J['shoulder'], J['elbow']), math.dist(J['elbow'], J['wrist']); S = arms[0]['shoulder']; E, W = reach(S, (pivot[0] + dx + q.rear_hand[0], pivot[1] + dy + q.rear_hand[1]), l1, l2 + 17, 1); arms[0] = dict(shoulder=S, elbow=E, wrist=far_along(E, way(E, W), l2))
+            J = self.rest_arms[0]; l1, l2 = math.dist(J['shoulder'], J['elbow']), math.dist(J['elbow'], J['wrist']); S = arms[0]['shoulder']; E, W = reach(S, (pivot[0] + dx + q.rear_hand[0], pivot[1] + dy + q.rear_hand[1]), l1, l2 + 17, q.elbow); arms[0] = dict(shoulder=S, elbow=E, wrist=far_along(E, way(E, W), l2))
         grip = lambda J, l=17: far_along(J['wrist'], way(J['elbow'], J['wrist']), l)
         if q.pole:
             self.pole_at = (grip(arms[0]), q.pole[0], q.pole[1])
@@ -241,10 +243,14 @@ def draw_arm(p, v, i):
 
 def draw_shoulder(p, v, i):
     """The coat over the top of the sleeve: one slope from the collar, and no line until the armpit."""
-    e, S, w = v.edges[i], v.rest_arms[i]['shoulder'], v.s.sleeve; o = 1 if i else -1; n = e['neck']; col = 'coat'
+    e, S, w = v.edges[i], v.rest_arms[i]['shoulder'], v.s.sleeve; o = 1 if i else -1; n = e['neck']; col = 'coat'; up = v.pose.shrug; S = (S[0], S[1] - up)
     ring = lambda g, k: (S[0] + o * (w + k) * math.cos(math.radians(g)), S[1] - (w + k) * math.sin(math.radians(g)))       # on the round top of the sleeve
     top = lambda k: [(n[0], n[1] - k), ((n[0] * .55 + S[0] * .45), (n[1] * .55 + (S[1] - w) * .45) - k), ring(78, k), ring(52, k), ring(26, k)]
-    t = top(0); p.shape([c(n[0] - o * 4, n[1] + 6), c(*n), *t[1:4], c(*t[4]), c(S[0] + o * w * .7, S[1] + 6), c(S[0] - o * w * .72, S[1] + (10 if i and v.view == 'quarter' else 6))], col, line=False)
+    if up > 4:                                           # the lifted shoulder: the side of the coat goes up into the sleeve
+        q = e['armpit']; side = [(q[0], q[1] + 4), (q[0] + o * 1.5, q[1] - up * .5), (S[0] + o * w * .55, S[1] + w * .4)]
+        p.shape([c(n[0] - o * 4, n[1] + 8), c(*n), c(S[0], S[1] - w * .8), c(*side[2]), side[1], c(*side[0]), c(q[0] - o * 14, q[1] + 4)], col, line=False)
+        p.mark(side, width=v.a.line); p.mark([(n[0], n[1] - v.a.line / 2), ((n[0] + S[0]) / 2, (n[1] + S[1] - w) / 2 - v.a.line / 2), (S[0], S[1] - w - v.a.line / 2)][:3 if not i else 2], width=v.a.line); return
+    t = top(0); p.shape([c(n[0] - o * 4, n[1] + 6), c(*n), *t[1:4], c(*t[4]), c(S[0] + o * w * (.7 - min(up, 30) * .034), S[1] + 6 + up), c(S[0] - o * w * .72, S[1] + up + (10 if i and v.view == 'quarter' else 6))], col, line=False)
     p.mark(top(v.a.line / 2), width=v.a.line); v.body_paths.append(smooth([c(n[0] - o * 4, n[1] + 6), c(*n), *t[1:4], c(*t[4]), c(S[0] + o * w * .7, S[1] + 6), c(S[0] - o * w * .72, S[1] + 6)])); v.shoulder_lines.append(top(v.a.line / 2))
 
 def draw_shoulder_back(p, v, i):
@@ -338,7 +344,7 @@ def draw_satchel(p, v):
 
 def draw_pole(p, v):
     """A striped staff with a gold head. It goes through the near fist."""
-    (x, y), g, back = v.pole_at; n = 12; w = POLE / n; r = 4.2; q = Pen(p.line, p.fine)
+    (x, y), g, back = v.pole_at; n = 16; w = POLE / n; r = 4.2; q = Pen(p.line, p.fine)
     q.shape([c(-back, -r), c(POLE - back, -r), c(POLE - back, r), c(-back, r)], 'paper', *[([c(-back + i * w, -9), c(-back + (i + 1) * w, -9), c(-back + (i + 1) * w, 9), c(-back + i * w, 9)], 'red') for i in range(0, n, 2)])
     for e, o in ((POLE - back, 1), (-back, -1)): q.shape([c(e - o * 9, -5.6), c(e + o * 3, -5.6), c(e + o * 3, 5.6), c(e - o * 9, 5.6)], 'gold')
     e = POLE - back + 11; q.disc(e, 0, 10.5, 10.5, 'gold', p.line); q.disc(e, 0, 5.6, 5.6, 'gem', p.line * .8); q.shape([c(e + 9, -4), c(e + 18, 0), c(e + 9, 4)], 'gold')
@@ -404,6 +410,8 @@ def posed(a, p, v, on):
 
 def draw_shoulder_seam(p, v):
     """The near sleeve grows out of the coat: no line between them at the top of the shoulder. It stays on the sleeve."""
+    S, E, W = (v.arms[0][k] for k in ('shoulder', 'elbow', 'wrist')); W = far_along(W, way(E, W), 34); n = math.dist(E, W) ** 2; k = max(0, min(1, ((S[0] - E[0]) * (W[0] - E[0]) + (S[1] - E[1]) * (W[1] - E[1])) / n))
+    if math.dist(S, (E[0] + (W[0] - E[0]) * k, E[1] + (W[1] - E[1]) * k)) < v.s.sleeve * 2.1 and k > .1: return      # her forearm is in front of the shoulder and covers the seam
     S, w, l = v.arms[0]['shoulder'], v.s.sleeve, v.a.line; g = math.radians(v.pose.lean); at = lambda x, y: (S[0] + x * math.cos(g) - y * math.sin(g), S[1] + x * math.sin(g) + y * math.cos(g))
     p.shape([at(-w * .3, -w + l * .5), at(w * .5, -w * .92 + l * .3), at(w + l, -w * .62), at(w + l, w * .05), at(w * .5, w * .4), at(-w * .4, w * .2)], 'coat', line=False)
 

@@ -4,10 +4,10 @@ The feet stand on fixed places of the floor. The hips move over them, and a foot
 import sys
 from multiprocessing import Pool
 from poses3 import *
-TAIL = 92                      # the pole that always stays behind the near hand, along her forearm: she never pushes it out to its end
+TAIL = 124                     # the pole that always stays behind the near hand, along her forearm: she never pushes it out to its end
 APART = 66                     # her hands stay this far apart, or she has no leverage
-def staff(rear, angle, behind, grip, hips=(0, 0), back=(-96, 0, 0), front=(86, 0, 0), lean=4, head=0, tails=0):
-    return Pose(rear_hand=rear, pole=(angle, max(behind, TAIL)), far_grip=max(grip, APART), root=hips, stance=(back, front), lean=lean, head=head, tails=tails, hands=('grasp', 'grasp'), rolls=(165, 20))
+def staff(rear, angle, behind, grip, hips=(0, 0), back=(-96, 0, 0), front=(86, 0, 0), lean=4, head=0, tails=0, shrug=0, elbow=1):
+    return Pose(rear_hand=rear, pole=(angle, max(behind, TAIL)), far_grip=max(grip, APART), shrug=shrug, elbow=elbow, root=hips, stance=(back, front), lean=lean, head=head, tails=tails, hands=('grasp', 'grasp'), rolls=(165, 20))
 def side(pose): return replace(pose, rolls=(None, 20)), 'side'          # she has turned side-on
 GUARD = staff((-30, -46), -13, 96, 108, hips=(-4, 44))
 B0, F0 = (-96, 0, 0), (86, 0, 0)          # where her feet stand on guard
@@ -22,10 +22,12 @@ MOVES = dict(
           (.42, side(staff((66, -92), -3, 94, 78, hips=(74, 70), back=(-96, 4, 0), front=(196, 0, 0), lean=14, head=-5, tails=24))), (.48, side(staff((104, -97), -1, 92, 74, hips=(98, 84), back=(-96, 10, 0), front=(196, 0, 0), lean=20, head=-9, tails=26))),
           (.66, side(staff((100, -96), -1, 92, 74, hips=(96, 86), back=(-96, 9, 0), front=(196, 0, 0), lean=19, head=-9, tails=12))),
           (.8, staff((-14, -56), -10, 96, 104, hips=(28, 48), front=(130, -8, 10), lean=6)), (1, GUARD)], 'determined'),
-    # the chop: the pole stands up over her back shoulder, away from her face, then the tip makes a big arc down in front
-    overhead_smash=([(0, GUARD), (.1, staff((4, -92), -34, 92, 92, hips=(-12, 44), lean=0)), (.2, staff((-14, -150), -66, 92, 74, hips=(-26, 48), lean=-6)), (.32, staff((-66, -172), -104, 92, 66, hips=(-38, 56), lean=-10, head=6)), (.43, staff((-68, -174), -112, 92, 66, hips=(-42, 60), lean=-11, head=6)),
-          (.5, staff((-22, -150), -58, 92, 72, hips=(16, 46), front=(130, -8, 12), lean=2, tails=10)), (.57, staff((28, -84), 6, 92, 78, hips=(62, 72), back=(-96, 8, 0), front=(160, 0, 0), lean=20, tails=26)),
-          (.74, staff((26, -68), 21, 92, 78, hips=(62, 80), back=(-96, 8, 0), front=(160, 0, 0), lean=22, tails=10)), (.88, staff((-6, -56), -2, 94, 98, hips=(28, 50), front=(118, -6, 8), lean=9)), (1, GUARD)], 'angry'),
+    # the chop: her shoulders lift, so both hands go over the top of her head and the pole never crosses her face. Then her hands
+    # lead and the tip comes after them in a big arc
+    overhead_smash=([(0, GUARD), (.1, staff((-22, -92), -24, 124, 100, hips=(-10, 40), lean=0)), (.2, staff((-66, -184), -30, 124, 92, hips=(-20, 34), lean=-3, shrug=14, elbow=-.5)),
+          (.3, staff((-70, -238), -26, 124, 90, hips=(-26, 32), lean=-4, head=3, shrug=30, elbow=-1)), (.42, staff((-74, -240), -30, 124, 88, hips=(-32, 38), lean=-6, head=4, shrug=30, elbow=-1)),
+          (.5, staff((-16, -176), -66, 124, 76, hips=(18, 40), front=(130, -8, 12), lean=2, tails=10, shrug=12, elbow=-.4)), (.57, staff((28, -84), 4, 124, 84, hips=(62, 72), back=(-96, 8, 0), front=(160, 0, 0), lean=20, tails=26)),
+          (.74, staff((26, -68), 19, 124, 84, hips=(62, 80), back=(-96, 8, 0), front=(160, 0, 0), lean=22, tails=10)), (.88, staff((-6, -56), -2, 124, 100, hips=(28, 50), front=(118, -6, 8), lean=9)), (1, GUARD)], 'angry'),
     rising_sweep=([(0, GUARD), (.22, staff((-6, -62), 30, 92, 84, hips=(-22, 74), lean=14)), (.4, staff((8, -86), -32, 92, 84, hips=(20, 44), lean=0, tails=-8)), (.5, staff((14, -146), -76, 92, 72, hips=(26, 22), back=(-96, 14, 0), lean=-8, head=-6, tails=-12)), (.68, staff((12, -150), -86, 92, 72, hips=(24, 22), back=(-96, 14, 0), lean=-9, head=-7, tails=-4)), (1, GUARD)], 'determined'),
     low_thrust=([(0, GUARD), (.26, staff((-46, -66), 6, 100, 110, hips=(-48, 92), front=(128, 0, 0), lean=12)), (.42, staff((14, -62), 13, 92, 80, hips=(-26, 112), front=(150, 0, 0), lean=30, head=-14, tails=10)), (.6, staff((12, -61), 13, 92, 80, hips=(-28, 112), front=(150, 0, 0), lean=29, head=-14, tails=4)), (.8, staff((-24, -56), -4, 96, 104, hips=(-18, 72), front=(114, -6, 8), lean=12)), (1, GUARD)], 'determined'),
 )
@@ -35,7 +37,7 @@ def at(name, t):
     for (a, x), (b, y) in zip(keys, keys[1:]):
         if t <= b + 1e-9:
             (p, v), (q, w) = split(x), split(y); k = (t - a) / (b - a); k = k * k * (3 - 2 * k); u = v if k < .5 else w; return replace(blend(p, q, k), rolls=(None if u == 'side' else 165, 20)), u
-B = (-230, -250, 840, 672)
+B = (-250, -330, 940, 752)
 Q0 = VIEWS['quarter']['crotch'][0]
 def frame(a):
     n, t = a; (q, view) = at(n, t); al = mood(MOVES[n][1]); v = Placed(al, view, q)

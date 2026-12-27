@@ -12,10 +12,10 @@ TWO_HANDS=dict(jab=46,attack_side=46,smash_forward=46)      # moves with both ha
 def clip(view,name,t,**more):
     """One moment of a clip, as a Pose."""
     w=RIG[view].solve(name,t)[0]; g=lambda n:w[n].angle; a=lambda s:(g(f'{s}_arm_u'),g(f'{s}_arm_l')); l=lambda s:(g(f'{s}_leg_u'),g(f'{s}_leg_l'),g(f'{s}_leg_foot')-35.4)
-    q=Pose(lean=g('torso'),head=g('head'),root=((w['pelvis'].origin[0]-160)*SCALE,0),arms=(a('near'),a('far')),legs=(l('near'),l('far')),hands=('grasp','loose'),pole=(g('near_grip'),110)); lower=a('far')[1]
+    q=Pose(lean=g('torso'),head=g('head'),root=((w['pelvis'].origin[0]-160)*SCALE,0),arms=(a('near'),a('far')),legs=(l('near'),l('far')),hands=('grasp','loose'),pole=(g('near_grip'),150)); lower=a('far')[1]
     q=replace(q,hand_angles=(None,lower+(90-lower)*.08),rolls=(None,8))       # the free hand goes on from the forearm, thumb first, its palm to her thigh
     if name=='walk': calm=lambda x: 90+(x-90)*FAR_SWING; q=replace(q,arms=(q.arms[0],tuple(calm(x) for x in q.arms[1])),hand_angles=(None,calm(lower)+4))
-    if name=='run': q=replace(q,pole=(-7+q.lean*.2,160))          # she carries the pole level at her side, held near its middle
+    if name=='run': q=replace(q,pole=(-7+q.lean*.2,215))          # she carries the pole level at her side, held near its middle
     if name in TWO_HANDS: q=replace(q,far_grip=TWO_HANDS[name],hands=('grasp','grasp'),rolls=(None,20),hand_angles=(None,None))
     return replace(q,**more)
 STAND=Pose(arms=((108,122),(76,-28)),pole=(-86,160),hands=('grasp','grasp'),rolls=(150,300),letter=True,legs=((93,92,0),(86,90,0)))
