@@ -53,6 +53,7 @@ from ...authoring.sheet_build import (
 )
 from ambition_sprite2d_renderer.core.draw import blending_draw
 from . import _pirate_rig as pirate_rig
+from . import _pirate_crew_art as crew_art
 from . import _roo_badely_art as roo
 
 
@@ -99,7 +100,7 @@ PALETTES = {
         gold=roo.GOLD, accent=roo.RED,
     ),
     "pirate_raider": Palette(
-        outline=(28, 24, 26, 255),
+        outline=roo.INK,
         skin=(235, 196, 160, 255),
         skin_shadow=(175, 128, 95, 255),
         hat=(31, 23, 32, 255),
@@ -108,7 +109,7 @@ PALETTES = {
         sash=(38, 30, 28, 255),
         shirt=(238, 228, 206, 255),
         pants=(66, 67, 73, 255),
-        boots=(84, 53, 31, 255),
+        boots=(116, 72, 42, 255),
         metal=(201, 207, 214, 255),
         gold=(227, 184, 70, 255),
         beard=(77, 42, 23, 255),
@@ -123,18 +124,18 @@ PALETTES = {
     # easy to tell apart at a glance even when palette-only
     # variants ship side-by-side.
     "pirate_quartermaster": Palette(
-        outline=(18, 14, 16, 255),
+        outline=roo.INK,
         # Deep brown skin — noticeably darker than the existing
         # `pirate_admiral` (#A87C58) and `pirate_raider` (#EBC4A0).
         skin=(112, 76, 50, 255),
         skin_shadow=(72, 46, 28, 255),
         hat=(20, 24, 30, 255),
-        coat=(28, 92, 92, 255),  # deep teal
+        coat=(30, 112, 110, 255),  # teal
         coat2=(206, 178, 92, 255),  # warm gold trim
         sash=(160, 38, 38, 255),  # bright crimson sash for contrast
         shirt=(238, 226, 198, 255),
-        pants=(46, 42, 38, 255),
-        boots=(54, 36, 22, 255),
+        pants=(74, 66, 66, 255),
+        boots=(104, 66, 42, 255),
         metal=(212, 218, 224, 255),
         gold=(228, 188, 76, 255),
         # Short cropped beard matching the warm-dark skin tone.
@@ -152,7 +153,7 @@ PALETTES = {
     # phenotypes between the three men + two women.
     # ─────────────────────────────────────────────────────────────────
     "pirate_lookout": Palette(
-        outline=(22, 18, 22, 255),
+        outline=roo.INK,
         # Deep brown skin in the Quartermaster range, slightly warmer.
         skin=(118, 80, 56, 255),
         skin_shadow=(76, 48, 32, 255),
@@ -161,27 +162,27 @@ PALETTES = {
         coat2=(232, 200, 132, 255),  # buttery trim
         sash=(48, 36, 28, 255),  # dark leather sash
         shirt=(244, 232, 208, 255),
-        pants=(52, 38, 32, 255),
-        boots=(60, 38, 22, 255),
+        pants=(86, 62, 56, 255),
+        boots=(112, 70, 44, 255),
         metal=(214, 220, 226, 255),
         gold=(228, 188, 76, 255),
         beard=None,  # no beard — lady pirate
         accent=(255, 230, 196, 255),
     ),
     "pirate_navigator": Palette(
-        outline=(24, 20, 24, 255),
+        outline=roo.INK,
         # Pale-warm skin, between the existing Raider and a paler
         # northern-European reference. Distinct from Admiral's mid-
         # brown so the cove lineup reads as five different people.
         skin=(238, 206, 178, 255),
         skin_shadow=(196, 152, 116, 255),
         hat=(72, 24, 48, 255),  # plum hat
-        coat=(46, 64, 96, 255),  # midnight navy coat
+        coat=(58, 84, 142, 255),  # sea blue coat
         coat2=(214, 198, 174, 255),  # bone trim
         sash=(212, 168, 64, 255),  # gold sash
         shirt=(244, 240, 232, 255),
-        pants=(58, 50, 48, 255),
-        boots=(64, 44, 28, 255),
+        pants=(84, 74, 76, 255),
+        boots=(112, 76, 50, 255),
         metal=(216, 222, 230, 255),
         gold=(232, 192, 80, 255),
         beard=None,  # no beard — lady pirate
@@ -194,9 +195,9 @@ PALETTES = {
 #: head, comes over the top, strikes to the front and goes on down. The hit of
 #: the game is in frames 2 and 3 (its events are at 0.34 and 0.58 of the row).
 _SLASH = {
-    "sword_upper": (-150.0, -172.0, -120.0, -62.0, -36.0, -22.0),
-    "sword_fore": (-215.0, -240.0, -150.0, -75.0, -40.0, -70.0),
-    "weapon": (-150.0, -170.0, -80.0, 5.0, 55.0, 10.0),
+    "sword_upper": (-158.0, -164.0, -120.0, -62.0, -36.0, -22.0),
+    "sword_fore": (-174.0, -182.0, -150.0, -75.0, -40.0, -70.0),
+    "weapon": (-128.0, -138.0, -80.0, 5.0, 55.0, 10.0),
     "off_upper": (30.0, 40.0, 20.0, 50.0, 56.0, 40.0),
     "off_fore": (10.0, 20.0, 0.0, 40.0, 46.0, 20.0),
     "body_tilt": (-6.0, -10.0, 2.0, 14.0, 16.0, 8.0),
@@ -486,6 +487,8 @@ class Look:
     #: pirate is not.
     gentle: bool = False
     wallaroo: bool = False
+    #: One of his crew, in his flat style (``_pirate_crew_art``).
+    crew: bool = False
 
 
 LOOKS: Dict[str, Look] = {
@@ -495,21 +498,21 @@ LOOKS: Dict[str, Look] = {
     ),
     "pirate_raider": Look(
         build=1.0, headwear="bandana", band="coat", hair=(77, 42, 23, 255),
-        beard="full", earring=True, coat="short", stripes=True,
+        beard="full", earring=True, coat="short", stripes=True, crew=True,
         # The game puts a gun-sword in his hand (`held_item` of the catalog).
         sword=False,
     ),
     "pirate_quartermaster": Look(
         build=1.17, headwear="tricorn", band="sash", hair=(38, 24, 16, 255),
-        beard="full", skull=True, coat="long",
+        beard="full", skull=True, coat="long", crew=True,
     ),
     "pirate_lookout": Look(
         build=0.9, headwear="bandana", band="coat2", hair=(30, 22, 22, 255),
-        hair_style="tail", earring=True, coat="short", stripes=True, lashes=True,
+        hair_style="tail", earring=True, coat="short", stripes=True, lashes=True, crew=True,
     ),
     "pirate_navigator": Look(
         build=0.92, headwear="plume", band="accent", hair=(156, 84, 44, 255),
-        hair_style="long", coat="long", lashes=True,
+        hair_style="long", coat="long", lashes=True, crew=True,
     ),
 }
 
@@ -1002,6 +1005,14 @@ def paint_character(
         # Far panel falls behind both legs; near panel crosses in front.
         roo.draw_coat_panel(draw, cloth, -1)
 
+    dress = crew_art.dress_of(pal, look) if look.crew else roo.ROO
+    flat = is_roo or look.crew
+    if look.crew:
+        pelvis, torso = roo.waist_frames(joints)
+        cloth = roo.coat_parts(pose, torso, b) if look.coat == "long" else None
+        if cloth:
+            roo.draw_coat_panel(draw, cloth, -1, dress)
+
     # The back leg, then the front leg over it.
     _begin(draw, "legs")
     ground = pirate_rig.ground_y(h)
@@ -1012,17 +1023,17 @@ def paint_character(
         foot = joints[f"{side}_foot"]
         foot_pt = foot.point
         angle = pirate_rig.boot_angle(foot, ground, death_t)
-        if is_roo:
-            shin = roo.draw_limb(draw, f"{side}_leg", hip_pt, knee_pt, foot_pt, parent=pelvis.name, boot=True)
-            roo.draw_boot(draw, PartPlacement(f"{side}_boot", foot_pt, angle, shin.name))
+        if flat:
+            shin = roo.draw_limb(draw, f"{side}_leg", hip_pt, knee_pt, foot_pt, parent=pelvis.name, boot=True, dress=dress)
+            roo.draw_boot(draw, PartPlacement(f"{side}_boot", foot_pt, angle, shin.name), dress)
             continue
         draw_limb(draw, "leg", hip_pt, knee_pt, foot_pt, fill,
                   (28 * b, 24 * b, 19 * b), pal.outline, 4, end_cap=False, boot=pal.boots)
         boot = PartPlacement("boot", foot_pt, angle)
         draw_boot(draw, boot, pal)
     # The seat of the trousers, between the two legs and under the coat.
-    if is_roo:
-        roo.draw_seat(draw, pelvis)
+    if flat:
+        roo.draw_seat(draw, pelvis, dress)
     else:
         with draw.part("seat", hip, global_tilt):
             poly(draw, [(-29 * b, -20), (29 * b, -20), (29 * b, 8), (0, 16), (-29 * b, 8)],
@@ -1033,12 +1044,20 @@ def paint_character(
     if is_roo:
         roo.draw_coat_panel(draw, cloth, 1)
         roo.draw_torso(draw, torso, look)
+    elif look.crew:
+        if cloth:
+            roo.draw_coat_panel(draw, cloth, 1, dress)
+        else:
+            crew_art.draw_jacket_hem(draw, torso, pal, look, pose["coat_sway"])
+        crew_art.draw_torso(draw, torso, pal, look)
     else:
         _draw_torso(draw, chest, global_tilt, pal, look)
     # The tails of a coat stop over the knees. A jacket has a short skirt.
     coat_sway = pose["coat_sway"]
     if is_roo:
         roo.draw_gear(draw, pelvis, coat_sway)
+        _end(draw)
+    elif look.crew:
         _end(draw)
     elif look.coat == "robe":
         # The skirt of a robe: two halves that meet in the middle and go down
@@ -1069,33 +1088,44 @@ def paint_character(
 
     # The two arms are in front of the body (Jon, 2026-10-10). The arm with no
     # sword is painted first: the sword arm is over it where they meet.
-    _begin(draw, "arms")
-    back_elbow = joints["back_elbow"].point
-    back_wrist = joints["back_hand"].point
-    if is_roo:
-        back_forearm = roo.draw_limb(draw, "back_arm", back_shoulder, back_elbow, back_wrist, parent="torso")
-    else:
-        back_forearm = draw_limb(draw, "back_arm", back_shoulder, back_elbow, back_wrist, pal.coat,
-                                 (22 * b, 19 * b, 16 * b), pal.outline, 4, cuff=pal.coat2, parent="torso")
-    pointing = pose.get("point")
-    hand_name = "back_hand_point" if pointing and not is_roo else "back_hand"
-    back_hand = PartPlacement(hand_name, back_wrist, back_forearm.degrees if pointing else 0.0, back_forearm.name)
-    if pose.get("pistol"):
-        # A flintlock in the free hand, its barrel down the line of the arm.
-        pistol = back_hand.attach("pistol", degrees=back_forearm.degrees - back_hand.degrees)
-        with pistol.scope(draw):
-            _pistol(draw, pal)
-        if pose.get("pistol_flash"):
-            flash = pistol.attach("pistol_flash", offset=(56.0, -7.0))
-            with flash.scope(draw):
-                poly(draw, [(0, 0), (13, -6), (30, -2), (20, 2), (9, 5)], (255, 176, 58, 255))
-                poly(draw, [(0, 0), (12, -3), (21, 0), (10, 2)], (255, 244, 190, 255))
-    with back_hand.scope(draw):
-        if pointing:
-            _pointing_hand(draw, 9.0, pal)
-        elif not is_roo:  # his is drawn at the end of the arm
-            _hand(draw, 9.0, pal)
-    _end(draw)
+    def free_arm() -> None:
+        _begin(draw, "arms")
+        back_elbow = joints["back_elbow"].point
+        back_wrist = joints["back_hand"].point
+        if flat:
+            back_forearm = roo.draw_limb(draw, "back_arm", back_shoulder, back_elbow, back_wrist, parent="torso", dress=dress,
+                                         hand="none" if pose.get("pistol") else "point" if pose.get("point") else "open")
+        else:
+            back_forearm = draw_limb(draw, "back_arm", back_shoulder, back_elbow, back_wrist, pal.coat,
+                                     (22 * b, 19 * b, 16 * b), pal.outline, 4, cuff=pal.coat2, parent="torso")
+        pointing = pose.get("point")
+        hand_name = "back_hand_point" if pointing and not is_roo else "back_hand"
+        back_hand = PartPlacement(hand_name, back_wrist, back_forearm.degrees if pointing else 0.0, back_forearm.name)
+        if pose.get("pistol"):
+            # A flintlock in the free hand, its barrel down the line of the arm.
+            pistol = back_hand.attach("pistol", degrees=back_forearm.degrees - back_hand.degrees)
+            with pistol.scope(draw):
+                _pistol(draw, pal)
+            if pose.get("pistol_flash"):
+                flash = pistol.attach("pistol_flash", offset=(56.0, -7.0))
+                with flash.scope(draw):
+                    poly(draw, [(0, 0), (13, -6), (30, -2), (20, 2), (9, 5)], (255, 176, 58, 255))
+                    poly(draw, [(0, 0), (12, -3), (21, 0), (10, 2)], (255, 244, 190, 255))
+        with back_hand.scope(draw):
+            if flat:
+                if pose.get("pistol"):
+                    roo.draw_fist(draw, dress)
+            elif pointing:
+                _pointing_hand(draw, 9.0, pal)
+            else:
+                _hand(draw, 9.0, pal)
+        _end(draw)
+
+    # An arm that reaches across the front of him (a pistol, a pointing hand, a
+    # hand at the wrist of the other) is over the arm with the weapon.
+    reaches = flat and bool(pose.get("pistol") or pose.get("point") or pose.get("off_over"))
+    if not reaches:
+        free_arm()
 
     if is_roo:
         # The near arm and sword must be in front of the larger wallaroo head.
@@ -1104,13 +1134,18 @@ def paint_character(
         face = PartPlacement("face", head_center, joints["head"].angle, neck.name)
         roo.draw_head(draw, face, pose, anim, frame_idx, nframes)
         _end(draw)
+    elif look.crew:
+        _begin(draw, "head")
+        neck = crew_art.draw_neck(draw, chest, head_center, global_tilt, pal, look, torso)
+        crew_art.draw_head(draw, PartPlacement("face", head_center, joints["head"].angle, neck.name), pal, look, pose, anim)
+        _end(draw)
 
     # The arm with the sword, in front of the body.
     _begin(draw, "sword_arm")
     front_elbow = joints["front_elbow"].point
     front_wrist = joints["front_hand"].point
-    if is_roo:
-        front_forearm = roo.draw_limb(draw, "front_arm", front_shoulder, front_elbow, front_wrist, parent="torso")
+    if flat:
+        front_forearm = roo.draw_limb(draw, "front_arm", front_shoulder, front_elbow, front_wrist, parent="torso", dress=dress)
     else:
         front_forearm = draw_limb(draw, "front_arm", front_shoulder, front_elbow, front_wrist, pal.coat,
                                   (24 * b, 20 * b, 17 * b), pal.outline, 4, cuff=pal.coat2, parent="torso")
@@ -1119,18 +1154,21 @@ def paint_character(
     curve = 16 if kind in SCARFED_KINDS else 5
     if look.sword:
         sword = pirate_rig.sword_frame(front_hand, pose["weapon"])
-        if is_roo:
-            roo.draw_sword(draw, sword, blade, curve)  # with his fist round the grip
+        if flat:
+            roo.draw_sword(draw, sword, blade, curve, dress)  # with his fist round the grip
         else:
             draw_sword(draw, sword, blade, pal, curve=curve)
     elif look.prop == "tablet":
         draw_tablet(draw, front_hand.attach("tablet", degrees=pose["weapon"]), pal, pose["glow"])
     # The hand is over the grip of the sword.
     with front_hand.scope(draw):
-        if is_roo:
+        if flat:
             circle(draw, (0, 0), 3.0, pal.skin)  # his fist turns with the sword: this is its middle
         else:
             _hand(draw, 10.0, pal)
+    if look.crew and not look.sword:
+        with front_hand.attach("fist", degrees=pose["weapon"]).scope(draw):
+            roo.draw_fist(draw, dress)
     if look.sword and anim == "slash" and frame_idx in _SWOOSH:
         # The path of the blade in the air: a part of a circle about the
         # shoulder, from where the blade was to where it is.
@@ -1140,13 +1178,16 @@ def paint_character(
                    front_shoulder[0] + reach, front_shoulder[1] + reach)
         draw.arc(arc_box, start=start, end=end, fill=(255, 245, 200, 180), width=8)
         draw.arc(arc_box, start=start + 8, end=end - 6, fill=(255, 255, 255, 120), width=4)
-    elif look.sword and not is_roo and anim in {"idle", "walk", "taunt"} and frame_idx % 2 == 0:
+    elif look.sword and not flat and anim in {"idle", "walk", "taunt"} and frame_idx % 2 == 0:
         glint = sword.attach("glint", offset=(blade, curve), degrees=-sword.degrees)
         with glint.scope(draw):
             line(draw, [(0, 0), (10, -8)], (255, 255, 255, 100), width=2)
     _end(draw)
 
-    if not is_roo:
+    if reaches:
+        free_arm()
+
+    if not flat:
         # The head is on the neck: it turns with the bone that carries it.
         _begin(draw, "head")
         face_tilt = joints["head"].angle
@@ -1169,7 +1210,7 @@ def paint_character(
     # NOT dead code: an alpha-0 stroke is an ERASER through blending_draw (its
     # zero-alpha ops carve rather than no-op), so this clears a 1px seam just
     # below the feet on the death settle.
-    if anim == "death" and not is_roo:
+    if anim == "death" and not flat:
         ground = h * 0.83
         draw.line((0, ground + 24, w, ground + 24), fill=(0, 0, 0, 0), width=1)
 
@@ -1533,6 +1574,34 @@ def render_target_canonical(target: str, out_dir: Path, frame_size=BASE_FRAME, *
     return write_canonical(output_name or target, rows_of(target), render_frame, out_dir, auto_crop=False)
 
 
+#: The body of each pirate in ``RIG_FRAME``, left to right: the coat, about the
+#: hips. ⛔ Not the arm with the weapon: a measured box holds it, and the pirate
+#: then collides with the air in front of him (Jon, 2026-12-27).
+CREW_BODY_X = {
+    "pirate_raider": (100, 139),
+    "pirate_quartermaster": (85, 127),
+    "pirate_lookout": (87, 122),
+    "pirate_navigator": (90, 123),
+}
+
+
+def body_metrics_of(target: str):
+    """The ``body_metrics_fn`` of ``target``; ``None`` measures the art."""
+    if target == "pirate_admiral":
+        return roo.body_metrics
+    if target not in CREW_BODY_X:
+        return None
+    from ...core.measure import body_metrics_for_box
+
+    x0, x1 = CREW_BODY_X[target]
+
+    def metrics(w, h):
+        fx, fy = w / RIG_FRAME[0], h / RIG_FRAME[1]
+        return body_metrics_for_box((round(x0 * fx), round(35 * fy), round(x1 * fx), round(149 * fy)), w, h)
+
+    return metrics
+
+
 def render_target_with_products(
     target: str, out_dir: Path, frame_size: Tuple[int, int] = BASE_FRAME
 ):
@@ -1563,7 +1632,7 @@ def render_target_with_products(
         # The frame is the rig's (``RIG_FRAME``), not fitted to the art: the
         # SVG authority publishes the same frame whatever its rasterizer.
         auto_crop=False,
-        body_metrics_fn=roo.body_metrics if target == "pirate_admiral" else None,
+        body_metrics_fn=body_metrics_of(target),
         frame_transform_out=frame_transform,
     )
     # Place the painted skeleton in the published frame, relative to the feet.
@@ -1662,7 +1731,7 @@ def render_target_svg(
         out_dir=out_dir,
         frame_size=rig_frame_size(frame_size),
         auto_crop=False,
-        body_metrics_fn=roo.body_metrics if target == "pirate_admiral" else None,
+        body_metrics_fn=body_metrics_of(target),
     )
 
 
@@ -1728,6 +1797,14 @@ def pirate_face_guide(kind: str, anim: str = "idle", frame_idx: int = 0,
         raise ValueError(f"{kind}: rendered empty, nothing to aim a portrait at")
     top, bottom = int(ys.min()), int(ys.max())
     band = ys < top + (bottom - top) * PIRATE_HEAD_BAND
+    if LOOKS[kind].crew:
+        # A blade held up beside the face is not the head: look only over the
+        # shoulders, which are on the head's own column.
+        fit: dict = {}
+        draw_character(kind, anim, frame_idx, nframes, frame_size=frame_size, fit_out=fit)
+        joints = evaluate_pose(kind, anim, frame_idx, nframes, frame_size).joints
+        head_x = (joints["head"].point[0] - fit["x0"]) * fit["sx"] + fit["ox"]
+        band &= abs(xs - head_x) < 58.0 * fit["sx"]
     bx0, bx1 = int(xs[band].min()), int(xs[band].max())
     by0, by1 = int(ys[band].min()), int(ys[band].max())
     return FaceGuide(
@@ -1815,6 +1892,60 @@ GUN_SWORD_SHOT = ("shoot", 6, 63)
 GUN_SWORD_RECOIL = (0.0, 0.0, 0.0, 1.0, 0.65, 0.18)
 
 
+#: How each of the crew stands: turns of the shared guard, in degrees.
+STANCES = {
+    # Looking for a fight: leaning in, the elbows out, the knees bent.
+    "pirate_raider": dict(body_tilt=5.0, left_thigh=22.0, left_shin=40.0, right_thigh=-30.0, right_shin=2.0,
+                          off_upper=42.0, off_fore=-14.0, sword_upper=-22.0, sword_fore=-74.0, weapon=-44.0, head_tilt=-6.0),
+    # Nothing moves him: upright on both feet, a fist on his belt.
+    "pirate_quartermaster": dict(body_tilt=-1.0, left_thigh=14.0, left_shin=12.0, right_thigh=-16.0, right_shin=-8.0,
+                                 off_upper=52.0, off_fore=-62.0, sword_upper=-20.0, sword_fore=-34.0, weapon=34.0, head_tilt=2.0),
+    # At ease and watching: the weight on the back leg, the blade on the shoulder.
+    "pirate_lookout": dict(body_tilt=-4.0, left_thigh=8.0, left_shin=10.0, right_thigh=-30.0, right_shin=-16.0,
+                           off_upper=50.0, off_fore=-58.0, sword_upper=-22.0, sword_fore=-118.0, weapon=-112.0, head_tilt=1.0),
+    # On parade: chin up, the free hand behind, the point resting low.
+    "pirate_navigator": dict(body_tilt=-3.0, left_thigh=12.0, left_shin=16.0, right_thigh=-20.0, right_shin=-10.0,
+                             off_upper=24.0, off_fore=2.0, sword_upper=-26.0, sword_fore=-52.0, weapon=30.0, head_tilt=-5.0),
+}
+
+
+def _both_feet_down(pose: dict, kind: str) -> None:
+    """Bend the knee of the longer leg until both soles are on the deck."""
+    w, h = BASE_FRAME[0] * SCALE, BASE_FRAME[1] * SCALE
+    joints = pirate_rig.evaluate(pose, kind, w, h, pose["body_tilt"])
+    long, short = sorted(("left", "right"), key=lambda side: -joints[f"{side}_foot"].point[1])
+    drop = (joints[f"{short}_foot"].point[1] - joints[f"{long}_knee"].point[1]) / pirate_rig.SHIN
+    if -1.0 <= drop <= 1.0:
+        pose[f"{long}_shin"] = math.degrees(math.acos(drop))
+
+
+def crew_stance(kind: str, anim: str, frame_idx: int, nframes: int, pose: dict) -> dict:
+    """The family's row as this one of the crew does it."""
+    a = frame_idx / max(1, nframes) * math.tau
+    s, c = math.sin(a), math.cos(a)
+    stance = STANCES[kind]
+    if anim == "idle":
+        # He breathes; his feet stay where they stand.
+        pose.update(stance)
+        pose.update(body_tilt=stance["body_tilt"] + 0.6 * c, sword_fore=stance["sword_fore"] + 1.5 * s,
+                    weapon=stance["weapon"] - 2.0 * s, off_fore=stance["off_fore"] + 2.0 * c, coat_sway=2.5 * c)
+        _both_feet_down(pose, kind)
+    elif anim == "walk":
+        # The same person walks: the lean and the weapon are the stance's.
+        for side, at in (("left", a), ("right", a + math.pi)):
+            thigh = -2.0 + 30.0 * math.sin(at)
+            pose[f"{side}_thigh"] = thigh
+            pose[f"{side}_shin"] = thigh + 8.0 + 50.0 * max(0.0, -math.cos(at))
+        pose.update(body_tilt=stance["body_tilt"] + 4.0, sword_upper=stance["sword_upper"] + 8.0 * s,
+                    sword_fore=stance["sword_fore"] + 8.0 * s, weapon=stance["weapon"] + 4.0 * s,
+                    off_upper=8.0 - 30.0 * s, off_fore=-16.0 - 34.0 * s, head_tilt=-3.0)
+    elif anim == "taunt":
+        from ._pirate_admiral_moves import _taunt
+
+        pose = _taunt(pose, frame_idx, nframes)
+    return pose
+
+
 def telegraph_pose(kind: str, anim: str, frame_idx: int, nframes: int) -> dict:
     """Use the crew member's warning and firing poses."""
     if anim == "shoot" and TELEGRAPH_STRIKES[kind] == "gun_sword":
@@ -1840,7 +1971,8 @@ def telegraph_pose(kind: str, anim: str, frame_idx: int, nframes: int) -> dict:
         )
         return planted(pose)
     if anim not in ("notice", "windup"):
-        return animation_pose(anim, frame_idx, nframes)
+        pose = animation_pose(anim, frame_idx, nframes)
+        return planted(crew_stance(kind, anim, frame_idx, nframes, pose), kind) if anim != "death" else pose
     s = (0.0, 1.0, -1.0)[frame_idx % 3]
     pose = home_pose()
     strike = TELEGRAPH_STRIKES[kind]
@@ -1851,7 +1983,7 @@ def telegraph_pose(kind: str, anim: str, frame_idx: int, nframes: int) -> dict:
         pose.update(
             body_tilt=-6.0, root_x=-1.0,
             left_thigh=18.0, left_shin=22.0, right_thigh=-24.0, right_shin=-10.0,
-            sword_upper=12.0 + s, sword_fore=-162.0 - s, weapon=-100.0 + 2.0 * s,
+            sword_upper=8.0 + s, sword_fore=-26.0 - s, weapon=-10.0 + 2.0 * s,
             off_upper=-86.0 + 1.5 * s, off_fore=-92.0 - 1.5 * s,
             head_tilt=-10.0 + s, hat_tilt=-4.0, coat_sway=4.0,
             shoulder_bounce=-2.0, mouth_open=0.5 + 0.06 * s, wide=True, point=True,
@@ -1862,7 +1994,7 @@ def telegraph_pose(kind: str, anim: str, frame_idx: int, nframes: int) -> dict:
         pose.update(
             body_tilt=-11.0, root_x=-4.0,
             left_thigh=26.0, left_shin=36.0, right_thigh=-30.0, right_shin=-8.0,
-            sword_upper=-168.0 + s, sword_fore=-205.0 - 2.0 * s, weapon=-138.0 + 2.0 * s,
+            sword_upper=-160.0 + s, sword_fore=-176.0 - 2.0 * s, weapon=-134.0 + 2.0 * s,
             off_upper=-62.0 + s, off_fore=-82.0 - s,
             head_tilt=-2.0 + 0.5 * s, hat_tilt=-3.0, coat_sway=10.0,
             mouth_open=0.3 + 0.04 * s,
@@ -1877,7 +2009,7 @@ def telegraph_pose(kind: str, anim: str, frame_idx: int, nframes: int) -> dict:
             sword_upper=-84.0 + 0.6 * s, sword_fore=-92.0 - 0.6 * s, weapon=-4.0,
             off_upper=-58.0 + s, off_fore=-112.0 - s,
             head_tilt=5.0, hat_tilt=2.0, coat_sway=6.0,
-            mouth_open=0.24 + 0.03 * s,
+            mouth_open=0.24 + 0.03 * s, off_over=True,
         )
     else:
         # The aim: a flintlock out at the end of the straight free arm, sighted
@@ -1886,7 +2018,7 @@ def telegraph_pose(kind: str, anim: str, frame_idx: int, nframes: int) -> dict:
             body_tilt=-3.0, root_x=-2.0,
             left_thigh=28.0, left_shin=36.0, right_thigh=-30.0, right_shin=-12.0,
             off_upper=-84.0 + 0.6 * s, off_fore=-90.0 - 0.6 * s,
-            sword_upper=24.0 + s, sword_fore=10.0 - s, weapon=148.0,
+            sword_upper=16.0 + s, sword_fore=-14.0 - s, weapon=44.0,
             head_tilt=5.0, hat_tilt=2.0, coat_sway=6.0,
             mouth_open=0.0, pistol=True,
         )

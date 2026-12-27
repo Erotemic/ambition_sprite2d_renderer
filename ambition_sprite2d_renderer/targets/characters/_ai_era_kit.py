@@ -171,6 +171,10 @@ class Kit:
         #: twice the frame.
         self.home: Point = (float(frame[0]), float(frame[1]))
         self._pieces: Dict[tuple, Optional[Part]] = {}
+        #: The cartoon look: every outline ``solid`` grows is this many times
+        #: as thick, and ``flat`` leaves its rim and its shade out.
+        self.weight = 1.0
+        self.flat = False
 
     @contextlib.contextmanager
     def drafted(self, supersample: int = 2) -> Iterator["Kit"]:
@@ -349,6 +353,9 @@ class Kit:
         light and the dark on its edges are."""
         if key in self._pieces:
             return self._pieces[key]
+        outline *= self.weight
+        if self.flat:
+            rim = shade = 0.0
         canvas = self.scratch()
         shape(blending_draw(canvas))
         mask = canvas.getchannel("A")
@@ -374,11 +381,23 @@ class Kit:
             body.alpha_composite(layer.crop(region))
         body.putalpha(mask)
         out = Image.new("RGBA", mask.size, self.ink)
-        out.putalpha(mask.filter(ImageFilter.MaxFilter(2 * self.s(outline) + 1)) if outline > 0.0 else mask)
+        out.putalpha(self._grown(mask, self.s(outline)) if outline > 0.0 else mask)
         out.alpha_composite(body)
         part = (out, (self.home[0] * self.scale - region[0], self.home[1] * self.scale - region[1]))
         self._pieces[key] = part
         return part
+
+    def _grown(self, mask: Image.Image, by: int) -> Image.Image:
+        """The silhouette and its outline. A flat kit's thick line is grown
+        round: the square filter gives it corners at the tip of a horn."""
+        if not self.flat:
+            return mask.filter(ImageFilter.MaxFilter(2 * by + 1))
+        out = mask
+        for radius in (by, by // 2):
+            for k in range(20):
+                a = math.tau * k / 20
+                out = ImageChops.lighter(out, ImageChops.offset(mask, round(radius * math.cos(a)), round(radius * math.sin(a))))
+        return out
 
     def light(self, mask: Image.Image, body: Image.Image, base: Sequence[int], *, rim: float, shade: float, shade_colour: Optional[RGBA],
               light: Point = (3.0, -4.0), dark: Point = (-4.0, 5.5)) -> None:

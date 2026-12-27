@@ -91,12 +91,13 @@ def test_the_head_stays_on_the_body_in_every_frame() -> None:
 def test_a_standing_pose_has_a_foot_on_the_ground() -> None:
     """Each pose but the death is planted: the lower foot is on the ground."""
     from ambition_sprite2d_renderer.authoring.sheet_build import ANIMATIONS
+    from ambition_sprite2d_renderer.targets.characters import _pirate_common as crew
 
     for anim, count, _ms in ANIMATIONS:
         if anim == "death":
             continue
         for index in range(count):
-            pose = animation_pose(anim, index, count)
+            pose = crew.pose_of("pirate_raider", anim, index, count)
             joints = R.evaluate(pose, "pirate_raider", W, H, pose["body_tilt"])
             low = max(joints["left_foot"].point[1], joints["right_foot"].point[1])
             assert abs(low - R.ground_y(H)) < 0.5, (anim, index, low)
@@ -172,18 +173,18 @@ def test_golden_walk_pose() -> None:
         "hip": ((263.321, 344.710), 5.000),
         "chest": ((269.073, 278.961), 5.000),
         "head": ((277.233, 217.208), 2.000),
-        "back_shoulder": ((246.036, 266.907), 5.000),
-        "front_shoulder": ((291.861, 270.916), 5.000),
-        "left_hip": ((258.988, 348.346), 5.000),
-        "right_hip": ((266.957, 349.043), 5.000),
-        "left_knee": ((246.372, 386.304), 18.385),
-        "right_knee": ((279.573, 387.002), -18.385),
-        "left_foot": ((214.118, 409.962), 53.740),
-        "right_foot": ((292.189, 424.960), -18.385),
-        "back_elbow": ((248.420, 312.845), -2.971),
-        "back_hand": ((266.151, 350.920), -24.971),
-        "front_elbow": ((298.070, 316.495), -7.757),
-        "front_hand": ((335.741, 335.067), -63.757),
+        "back_shoulder": ((239.910, 262.356), 5.000),
+        "front_shoulder": ((299.681, 267.585), 5.000),
+        "left_hip": ((250.865, 347.635), 5.000),
+        "right_hip": ((275.080, 349.754), 5.000),
+        "left_knee": ((238.249, 385.594), 18.385),
+        "right_knee": ((287.696, 387.712), -18.385),
+        "left_foot": ((205.995, 409.252), 53.740),
+        "right_foot": ((300.312, 425.671), -18.385),
+        "back_elbow": ((242.293, 308.294), -2.971),
+        "back_hand": ((260.024, 346.368), -24.971),
+        "front_elbow": ((305.890, 313.164), -7.757),
+        "front_hand": ((343.561, 331.736), -63.757),
     }
     assert set(golden) == set(J), "every evaluated joint must be pinned"
     for name, ((gx, gy), ga) in golden.items():

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
+from typing import NamedTuple
 
 from ...authoring.part_hierarchy import PartPlacement
 from ...authoring.rig import ellipse_points
@@ -31,6 +32,27 @@ STEEL, STEEL_DARK = (216, 226, 238, 255), (142, 158, 184, 255)
 GRIP = (86, 48, 34, 255)
 ROPE, ROPE_DARK = (214, 184, 132, 255), (150, 112, 68, 255)
 MOUTH = (74, 22, 30, 255)
+
+
+class Dress(NamedTuple):
+    """The colours of one of the pirates, for the drawings they share."""
+    coat: tuple = NAVY
+    cuff: tuple = NAVY_LIGHT
+    trim: tuple | None = GOLD
+    lining: tuple = RED_DARK
+    fold: tuple = NAVY_DARK
+    skin: tuple = FUR
+    skin_light: tuple = FUR_LIGHT
+    pants: tuple = PANTS
+    boot: tuple = BOOT
+    boot_dark: tuple = BOOT_DARK
+    boot_light: tuple = BOOT_LIGHT
+    epaulettes: bool = True
+    #: How broad he is: the width of a limb.
+    width: float = 1.0
+
+
+ROO = Dress()
 
 
 def waist_frames(joints):
@@ -268,7 +290,7 @@ def draw_neck(draw, chest, head_center, tilt, *, torso):
 
 def tail_angle(pose):
     tilt = pose['body_tilt']
-    fold = 60 * math.exp(-((abs(tilt)-90)/25)**2)
+    fold = 60 * math.exp(-((abs(tilt)-90)/36)**2)
     # Leaning back on his feet he lifts it: it does not go through the deck.
     lift = max(0., -tilt) * math.exp(-(tilt/40)**2)
     return tilt + pose['coat_sway']*.45 - fold + lift
@@ -360,67 +382,82 @@ def draw_tail(draw, pelvis, pose, view=1.):
 # ── the limbs, the boots and the cutlass ──────────────────────────────────────
 
 
-def draw_limb(draw, name, root, joint, end, *, parent=None, boot=False):
+def draw_limb(draw, name, root, joint, end, *, parent=None, boot=False, dress=ROO, hand="open"):
     """An arm or a leg in two rigid parts. The far one is the colour of the near
     one: he is flat cloth and ink, and the ink is what parts them."""
     arm = 'arm' in name
-    w0, w1, w2 = (29, 26, 25) if arm else (35, 29, 24)
-    fill = NAVY if arm else PANTS
+    w0, w1, w2 = (29, 26, 25) if arm else (35, 29, 24); k = dress.width; w0, w1, w2 = w0*k, w1*k, w2*k
+    fill = dress.coat if arm else dress.pants
     owner = parent
     for bone, a, b, wa, wb in (("upper", root, joint, w0, w1), ("lower", joint, end, w1, w2)):
         n = round(math.hypot(b[0]-a[0], b[1]-a[1]), 2); deg = math.degrees(math.atan2(b[1]-a[1], b[0]-a[0]))
         ha, hb = wa/2, wb/2; part = PartPlacement(f"{name}_{bone}", a, deg, owner); owner = part.name
         with part.scope(draw):
-            if bone == "upper" or not arm: circle(draw, (0, 0), ha, fill, INK, width=4) if bone == "upper" else None
-            if arm or bone == "upper": circle(draw, (n, 0), hb, fill, INK, width=4)
+            if bone == "upper" or not arm: circle(draw, (0, 0), ha+2, fill, INK, width=4) if bone == "upper" else None
+            if arm or bone == "upper": circle(draw, (n, 0), hb+2, fill, INK, width=4)
             poly(draw, [(0, -ha), (n, -hb), (n, hb), (0, ha)], fill)
-            line(draw, [(0, -ha), (n, -hb)], INK, width=4); line(draw, [(0, ha), (n, hb)], INK, width=4)
-            if arm and bone == "upper":
+            e = n-10 if boot and bone == "lower" else n  # not out under the sole
+            line(draw, [(0, -ha), (e, -hb)], INK, width=4); line(draw, [(0, ha), (e, hb)], INK, width=4)
+            if dress.epaulettes and arm and bone == "upper":
                 # The epaulette caps the shoulder and turns with the arm.
                 for y in (-13, -6.5, 0, 6.5, 13): poly(draw, [(4, y-3), (17, y-2.4), (17, y+2.4), (4, y+3)], GOLD, INK, width=2)
                 poly(draw, curve((7, -19), ((-6, -21), (-19, -13), (-19, 0)), ((-19, 13), (-6, 21), (7, 19))), GOLD, INK, width=4)
                 line(draw, curve((1, -13), ((-8, -13), (-13, -7), (-13, 1))), GOLD_LIGHT, width=4)
             if arm and bone == "lower":
-                paw(draw, n+5) if name == 'back_arm' else None
+                paw(draw, n+5, dress, hand) if name == 'back_arm' and hand != "none" else None
                 poly(draw, [(n-6, -hb-1), (n+5, -hb+2), (n+5, hb-2), (n-6, hb+1)], IVORY, INK, width=3)
-                poly(draw, [(n-23, -hb-3), (n-5, -hb-5), (n-5, hb+5), (n-23, hb+3)], NAVY_LIGHT, INK, width=4)
-                poly(draw, [(n-9, -hb-3), (n-5.5, -hb-3), (n-5.5, hb+3), (n-9, hb+3)], GOLD)
+                poly(draw, [(n-23, -hb-3), (n-5, -hb-5), (n-5, hb+5), (n-23, hb+3)], dress.cuff, INK, width=4)
+                if dress.trim: poly(draw, [(n-9, -hb-3), (n-5.5, -hb-3), (n-5.5, hb+3), (n-9, hb+3)], dress.trim)
             if boot and bone == "lower":
-                poly(draw, [(n-24, -14), (n+1, -14), (n+1, 14), (n-24, 14)], BOOT)
-                poly(draw, [(n-20, 5), (n+1, 5), (n+1, 13), (n-20, 13)], BOOT_DARK)
-                for y in (-14, 14): line(draw, [(n-24, y), (n+1, y)], INK, width=4)
-                poly(draw, curve((n-34, -hb-6), ((n-28, -hb-8), (n-22, -hb-7), (n-17, -hb-5)), ((n-20, -4), (n-20, 4), (n-17, hb+5)), ((n-24, hb+7), (n-30, hb+7), (n-34, hb+6)), ((n-37, 4), (n-37, -4), (n-34, -hb-6))), BOOT_LIGHT, INK, width=4)
+                poly(draw, [(n-24, -14), (n-6, -14), (n+1, -8), (n+1, 8), (n-6, 14), (n-24, 14)], dress.boot)
+                poly(draw, [(n-20, 5), (n-4, 5), (n-4, 11), (n-8, 13), (n-20, 13)], dress.boot_dark)
+                for y in (-14, 14): line(draw, [(n-24, y), (n-8, y)], INK, width=4)
+                poly(draw, curve((n-34, -hb-6), ((n-28, -hb-8), (n-22, -hb-7), (n-17, -hb-5)), ((n-20, -4), (n-20, 4), (n-17, hb+5)), ((n-24, hb+7), (n-30, hb+7), (n-34, hb+6)), ((n-37, 4), (n-37, -4), (n-34, -hb-6))), dress.boot_light, INK, width=4)
     return part
 
 
-def draw_seat(draw, pelvis):
+def draw_seat(draw, pelvis, dress=ROO):
     """The seat of the trousers, between the legs. No ink round it: the legs'."""
     with pelvis.scope(draw):
-        poly(draw, [(-27, -20), (27, -20), (25, 2), (9, 13), (0, 17), (-9, 13), (-25, 2)], PANTS)
+        poly(draw, [(-27, -20), (27, -20), (25, 2), (9, 13), (0, 17), (-9, 13), (-25, 2)], dress.pants)
         line(draw, [(0, 6), (0, 17)], INK, width=3)
 
 
-def paw(draw, x):
-    """An open hand at the end of the arm, fingers on along it."""
-    poly(draw, [(x+1, -5), (x+5, -14), (x+14, -15), (x+13, -5)], FUR, INK, width=3)
-    poly(draw, curve((x-3, -10), ((x+8, -13), (x+22, -11), (x+23, -4)), ((x+25, 4), (x+18, 10), (x+8, 10)), ((x+2, 10), (x-3, 9), (x-3, 9))), FUR, INK, width=4)
+def paw(draw, x, dress=ROO, hand="open"):
+    """An open hand at the end of the arm, fingers on along it, or one that
+    points: the first finger out and the others shut."""
+    if hand == "point":
+        poly(draw, curve((x+8, -11), ((x+20, -13), (x+30, -12), (x+36, -9)), ((x+39, -6), (x+37, -3), (x+34, -3)), ((x+24, -2), (x+14, -2), (x+8, -2))), dress.skin, INK, width=4)
+        poly(draw, curve((x-3, -10), ((x+6, -13), (x+17, -11), (x+18, -4)), ((x+19, 4), (x+15, 11), (x+7, 11)), ((x+2, 11), (x-3, 9), (x-3, 9))), dress.skin, INK, width=4)
+        for y in (-2, 4): line(draw, [(x+9, y), (x+16, y+.5)], INK, width=2)
+        return
+    poly(draw, [(x+1, -5), (x+5, -14), (x+14, -15), (x+13, -5)], dress.skin, INK, width=3)
+    poly(draw, curve((x-3, -10), ((x+8, -13), (x+22, -11), (x+23, -4)), ((x+25, 4), (x+18, 10), (x+8, 10)), ((x+2, 10), (x-3, 9), (x-3, 9))), dress.skin, INK, width=4)
     for y in (-4, 2): line(draw, [(x+13, y), (x+21, y+.5)], INK, width=2)
 
 
 
 
-def draw_boot(draw, boot):
+def draw_boot(draw, boot, dress=ROO):
     """The foot, round the ankle that the shaft comes into."""
     with boot.scope(draw):
         heel = [(-14, -12), (-15, -4), (-16, 7)]
         toe = [(34, 7)]+curve((34, 7), ((37, -1), (31, -8), (23, -9)), ((19, -10), (15, -12), (14, -15)))
-        poly(draw, heel+toe, BOOT); circle(draw, (0, -6), 12, BOOT)
-        poly(draw, [(-16, 2.5), (34.5, 2.5), (34, 7.5), (-16, 7.5)], BOOT_DARK)
+        poly(draw, heel+toe, dress.boot); circle(draw, (0, -6), 12, dress.boot)
+        poly(draw, [(-16, 2.5), (34.5, 2.5), (34, 7.5), (-16, 7.5)], dress.boot_dark)
         line(draw, heel, INK, width=4); line(draw, toe, INK, width=4); line(draw, [(-16, 7), (34, 7)], INK, width=3)
-        line(draw, curve((21, -4), ((25, -5), (29, -2), (30, 0))), BOOT_LIGHT, width=4)
+        line(draw, curve((21, -4), ((25, -5), (29, -2), (30, 0))), dress.boot_light, width=4)
 
 
-def draw_sword(draw, sword, length, bend=0.0):
+def draw_fist(draw, dress=ROO):
+    """A hand shut round a grip along x."""
+    # The fist: the back of the hand to us, the thumb along to the guard.
+    poly(draw, curve((-15, -8), ((-10, -13), (2, -13), (7, -9)), ((9, -2), (9, 8), (6, 12)), ((-2, 15), (-11, 14), (-15, 10)), ((-18, 4), (-18, -3), (-15, -8))), dress.skin, INK, width=4)
+    for x in (-9.5, -4, 1.5): line(draw, [(x, 4), (x-.5, 11.5)], INK, width=2)
+    poly(draw, curve((-6, -8), ((0, -12), (8, -10), (10, -5)), ((8, -1), (0, -2), (-6, -4))), dress.skin_light, INK, width=2)
+
+
+def draw_sword(draw, sword, length, bend=0.0, dress=ROO):
     """A cutlass: a broad curved blade, a brass bow over the knuckles, and the fist round the grip."""
     def spine(t):
         return 13+(length-13)*t, bend*t*t
@@ -433,10 +470,7 @@ def draw_sword(draw, sword, length, bend=0.0):
         poly(draw, [((a[0]+b[0])/2, a[1]*.35+b[1]*.65) for a, b in zip(back, edge)][:-1]+edge[::-1][1:], STEEL_DARK)
         line(draw, [(x+1, y+3.4) for x, y in back[1:9]], (255, 255, 255, 255), width=2)
         poly(draw, [(-20, -4), (9, -4), (9, 4), (-20, 4)], GRIP, INK, width=3)
-        # The fist: the back of the hand to us, the thumb along to the guard.
-        poly(draw, curve((-15, -8), ((-10, -13), (2, -13), (7, -9)), ((9, -2), (9, 8), (6, 12)), ((-2, 15), (-11, 14), (-15, 10)), ((-18, 4), (-18, -3), (-15, -8))), FUR, INK, width=4)
-        for x in (-9.5, -4, 1.5): line(draw, [(x, 4), (x-.5, 11.5)], INK, width=2)
-        poly(draw, curve((-6, -8), ((0, -12), (8, -10), (10, -5)), ((8, -1), (0, -2), (-6, -4))), FUR_LIGHT, INK, width=2)
+        draw_fist(draw, dress)
         bow = curve((11, 9), ((6, 23), (-17, 24), (-21, 3)))
         line(draw, bow, INK, width=8); line(draw, bow, GOLD, width=4)
         circle(draw, (-21, 0), 5.5, GOLD, INK, width=3)
@@ -495,25 +529,30 @@ def coat_parts(pose, torso, b):
     return parts
 
 
-def draw_coat_panel(draw, parts, side):
+def tone_down(color):
+    return tuple(round(c * .7) for c in color[:3]) + (255,)
+
+
+def draw_coat_panel(draw, parts, side, dress=ROO):
     if side < 0:
         # Behind both legs: the lining.
         part, outline = parts[-1]
-        with part.scope(draw): poly(draw, outline, RED_DARK, INK, width=4); poly(draw, [(-16, 0), (16, 0), (20, 52), (-20, 52)], LINING)
+        with part.scope(draw): poly(draw, outline, dress.lining, INK, width=4); poly(draw, [(-16, 0), (16, 0), (20, 52), (-20, 52)], tone_down(dress.lining))
         return
     for sd, suffix in ((-1, 'left'), (1, 'right')):
-        base, m = NAVY, lambda p: [(-sd*x, y) for x, y in p]
+        base, m = dress.coat, lambda p: [(-sd*x, y) for x, y in p]
         (root, _), (hem, _) = [q for q in parts if q[0].name.endswith(suffix)]
         # In the shapes -x is the outer side of the coat, +x the open front.
         def edges(y0, y1, off):
             for sd2 in (-1, 1): line(draw, m([(edge(y0, sd2), y0-off), (edge(y1, sd2), y1-off)]), INK, width=4)
-            line(draw, m([(edge(y0, 1)-4.5, y0-off), (edge(y1, 1)-4.5, y1-off)]), GOLD, width=4)
+            if dress.trim: line(draw, m([(edge(y0, 1)-4.5, y0-off), (edge(y1, 1)-4.5, y1-off)]), dress.trim, width=4)
         with hem.scope(draw):
             poly(draw, m(HEM), base); edges(14, 53, JOIN)
             low = curve((edge(55, -1), 55-JOIN), ((-12, 64-JOIN), (8, 64-JOIN), (edge(55, 1), 55-JOIN)))
-            poly(draw, m([(x, y-7) for x, y in low]+low[::-1]), GOLD); line(draw, m(low), INK, width=4)
+            if dress.trim: poly(draw, m([(x, y-7) for x, y in low]+low[::-1]), dress.trim)
+            line(draw, m(low), INK, width=4)
             for sd2 in (-1, 1): line(draw, m([(edge(46, sd2), 46-JOIN), (edge(55, sd2), 55-JOIN)]), INK, width=4)
-            line(draw, m([(-9, 30-JOIN), (-11, 46-JOIN)]), NAVY_DARK, width=3)
+            line(draw, m([(-9, 30-JOIN), (-11, 46-JOIN)]), dress.fold, width=3)
         with root.scope(draw):
             poly(draw, m([(edge(-10, -1), -10), (edge(27, -1), 27), (edge(27, 1), 27), (edge(-10, 1), -10)]), base); edges(-10, 29, 0)
 
@@ -542,13 +581,15 @@ def draw_gear(draw, pelvis, coat_sway):
         poly(draw, [(-4, -9), (4, -9), (4, 4), (-4, 4)], LEATHER, INK, width=3)
 
 
-def body_metrics(w, h):
-    """Keep the original admiral's standing body and weapon scale.
+#: His body in the 224 x 164 frame: the coat from side to side, the hat to the
+#: soles. ⛔ Not the arms, the cutlass, the tail or the ears: a box that held
+#: the sword arm was twice as wide as he is and stood in front of him, so he
+#: bumped into things with his sword (Jon, 2026-12-27).
+BODY_BOX = (84, 35, 126, 149)
 
-    The new ears, tail and carried watch must not change the existing
-    collision rectangle or the hand sockets' world scale. The reference
-    box is measured from the original published 224 x 164 idle frame.
-    """
-    x0, y0, x1, y1 = (82, 35, 167, 149)
+
+def body_metrics(w, h):
+    """The body the game collides, and the point between his feet he turns on."""
+    x0, y0, x1, y1 = BODY_BOX
     return body_metrics_for_box((round(x0 * w / 224), round(y0 * h / 164),
                                  round(x1 * w / 224), round(y1 * h / 164)), w, h)

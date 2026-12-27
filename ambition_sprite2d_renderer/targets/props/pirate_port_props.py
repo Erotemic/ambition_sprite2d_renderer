@@ -540,11 +540,32 @@ def tavern_chart(c):
     )), (246, 223, 160))
 
 
+TAV_INK = (34, 24, 20)
+
+
+def tavern_plank(c, x0, y0, x1, y1, colour, joint=0.0, light=.2):
+    """One sawn timber with an ink edge, a lit top and grain, and a butt joint
+    at each `joint` along it."""
+    m = c.mask(box(x0, y0, x1, y1))
+    solid(c, m, colour, ink=TAV_INK, ink_width=0.9, light=light, shade=0.25, lip=0, foot=0)
+    c.tone(m * (c.noise(("tav_grain", x0, y0), 26, 2.4, 3) - .5), .4)
+    if joint:
+        c.put(c.mask(lambda p: [p.line([(x, y0), (x, y1)], .8) for x in np.arange(x0 + joint, x1 - 4, joint)]) * m, TAV_INK, .8)
+
+
+def tavern_knee(c, x, y, wide, high, side=1):
+    """A knee brace: a plate on the wall, and a curved arm to the board above."""
+    arm = curve([(x + side * 2, y + high - 3), (x + side * wide * .34, y + high * .56), (x + side * (wide - 2), y + 1)], closed=False)
+    rod(c, arm, 4.2, PLANK_DARK, ink=TAV_INK, ink_width=0.8)
+    solid(c, c.mask(box(min(x, x + side * 5), y, max(x, x + side * 5), y + high)), TIMBER,
+          ink=TAV_INK, ink_width=0.8, light=0.25, shade=0.2, lip=0, foot=0)
+
+
 def tavern_step(c, _k):
-    c.put(c.mask(box(0, 0, 72, 9)), TIMBER)
-    c.put(c.mask(box(0, 0, 72, 2)), PLANK_LIGHT)
-    for x in (8, 56):
-        c.put(c.mask(lambda p: p.poly([(x, 9), (x + 10, 9), (x, 22)])), TIMBER)
+    for x, side in ((12, 1), (60, -1)):
+        tavern_knee(c, x, 8, 15, 15, side)
+    tavern_plank(c, 1, 0.6, 71, 9, PLANK)
+    c.put(c.mask(box(1.6, 1.2, 70.4, 2.8)), PLANK_LIGHT)
 
 
 def tavern_room(c, k):
@@ -558,14 +579,25 @@ def tavern_room(c, k):
     c.put(c.mask(box(x0, g - 70, x1, g - 64)), PLANK_DARK)
     for cx in (248, 570):
         timber_window(c, cx - 46, 94)
-    for bx in (228, 418, 602):
-        c.put(c.mask(lambda p: p.poly([(bx - 16, 236), (bx + 12, 236), (bx - 16, 265)])), TIMBER)
-    planks(c, k, 192, 224, 624, 237, PLANK, step=9, tag="chart_gallery")
+    # The chart gallery: a floor on a beam, on knees at the posts of the wall.
+    for bx, side in ((212, 1), (346, 1), (336, -1), (566, 1), (556, -1)):
+        tavern_knee(c, bx, 240, 34, 38, side)
+    tavern_plank(c, 200, 231, 616, 242, PLANK_DARK)
+    tavern_plank(c, 192, 224.6, 624, 232, PLANK, joint=36)
     deck_edge(c, 192, 624, 224, PLANK_LIGHT)
-    c.put(c.mask(box(624, 288, 720, g)), TIMBER)
-    for bx in (650, 694):
-        planks(c, k, bx - 19, 294, bx + 19, g, PLANK, step=6, vertical=True, tag=("tav_keg", bx))
-        c.put(c.mask(lambda p: (p.rect(bx - 19, 310, bx + 19, 315), p.rect(bx - 19, 356, bx + 19, 361))), TAR)
+    # Two kegs on end carry the step to the bar.
+    for bx in (649, 695):
+        keg = c.mask(lambda p: p.poly(curve([(bx - 18, 294), (bx - 22, 339), (bx - 18, g), (bx + 18, g), (bx + 22, 339), (bx + 18, 294)])))
+        keg = keg * c.mask(box(bx - 24, 294, bx + 24, g))
+        solid(c, keg, PLANK, ink=TAV_INK, ink_width=1.0, light=0.2, shade=0.2, lip=0, foot=0)
+        c.tone(keg * np.clip((c.x - bx) / 22, -1, 1), -.3)
+        c.put(c.mask(lambda p: [p.line(curve([(bx + d * .82, 294), (bx + d, 339), (bx + d * .82, g)], closed=False), .8)
+                                for d in (-14, -5, 5, 14)]) * keg, TAV_INK, .7)
+        for y in (303, 325, 351, 371):
+            hoop = c.mask(box(bx - 24, y, bx + 24, y + 4.4)) * keg
+            c.put(hoop, (92, 94, 102))
+            c.put(hoop * c.mask(box(bx - 24, y, bx + 24, y + 1.2)), (156, 160, 170))
+    tavern_plank(c, 625, 288.6, 719, 296, PLANK)
     deck_edge(c, 624, 720, 288, PLANK_LIGHT)
     for lx in (180, 560, 840):
         lantern(c, k, lx, TAV_CEILING + 26, 0.8)
@@ -574,25 +606,47 @@ def tavern_room(c, k):
 def tavern_bottle_case(c, _k):
     g = TAV_FLOOR
     # The back bar: shelves of bottles.
-    c.put(c.mask(box(700, 90, 990, g - 40)), PLANK_DARK)
+    tavern_plank(c, 700, 90, 990, g - 40, (74, 50, 36), light=.05)
+    for x in (700, 796, 888, 984):
+        tavern_plank(c, x, 90, x + 6, g - 40, PLANK_DARK)
+    tavern_plank(c, 699, 89, 991, 98, PLANK)
     for y in (130, 190, 250):
-        c.put(c.mask(box(700, y, 990, y + 4)), PLANK_LIGHT)
+        tavern_plank(c, 706, y, 984, y + 5, PLANK)
         rng = c.rand("bottles", y)
         for x in np.arange(708, 980, 11):
             h = rng.uniform(16, 26)
             col = rng.choice([(60, 110, 70), (120, 60, 40), (190, 160, 90), (70, 80, 120)])
-            c.put(c.mask(lambda p: (p.rect(x, y - h, x + 7, y), p.rect(x + 2.4, y - h - 6, x + 4.6, y - h))), col)
+            if min(abs(x + 3.5 - post_x) for post_x in (799, 891)) < 7:
+                continue
+            glass = c.mask(lambda p: (p.poly([(x, y), (x, y - h + 4), (x + 2.2, y - h), (x + 4.8, y - h), (x + 7, y - h + 4), (x + 7, y)]),
+                                      p.rect(x + 2.2, y - h - 5, x + 4.8, y - h + 1)))
+            contour(c, glass, TAV_INK, 0.7)
+            c.put(glass, col)
+            c.put(c.mask(box(x + 1.2, y - h + 5, x + 2.4, y - 3)), (236, 236, 214), .55)
+            c.put(c.mask(box(x + .6, y - h * .55, x + 6.4, y - h * .2)), (226, 208, 164), .85)
+            c.put(c.mask(box(x + 2, y - h - 6.4, x + 5, y - h - 4)), (150, 104, 66))
 
 
 def tavern_counter(c, k):
     g = TAV_FLOOR
-    planks(c, k, 720, 344, 960, g, PLANK, step=7, vertical=True, tag="counter")
+    tavern_plank(c, 720, 348, 960, g, PLANK, joint=20)
+    for x in (720, 798, 876, 953):
+        tavern_plank(c, x, 350, x + 7, g, PLANK_DARK)
+    tavern_plank(c, 720, g - 6, 960, g, PLANK_DARK)
+    tavern_plank(c, 714.6, 344.6, 965.4, 352, PLANK)
     deck_edge(c, 714, 966, 344, PLANK_LIGHT)
 
 
 def tavern_table(c, _k):
-    c.put(c.mask(box(0, 0, 80, 6)), PLANK_LIGHT)
-    post(c, 40, 6, 34, 5, PLANK_DARK)
+    """A trestle table: two splayed ends on feet, a rail between them, a thick top."""
+    tavern_plank(c, 16, 20, 64, 24, PLANK_DARK)
+    for x, s in ((15, -1), (65, 1)):
+        leg = c.mask(lambda p: p.poly([(x - 3, 7), (x + 3, 7), (x + 3 + s * 3, 31), (x - 3 + s * 3, 31)]))
+        solid(c, leg, PLANK, ink=TAV_INK, ink_width=0.8, light=0.2, shade=0.3, lip=0, foot=0)
+        tavern_plank(c, x - 8 + s * 3, 30, x + 8 + s * 3, 33.6, PLANK_DARK)
+        c.put(c.mask(box(x - 1.4 + s * 2, 20.8, x + 1.4 + s * 2, 23.2)), PLANK_LIGHT)
+    tavern_plank(c, 1, .8, 79, 7.6, PLANK)
+    c.put(c.mask(box(1.6, 1.3, 78.4, 3)), PLANK_LIGHT)
 
 
 TAVERN_STOOL_SEAT = (10, 2.45)
@@ -689,7 +743,11 @@ def tavern_meal(c, _k):
 
 
 def tavern_mug(c, _k):
-    c.put(c.mask(lambda p: (p.rect(1, 1, 9, 15), p.ring(11, 8, 3, 1.2))), (190, 170, 120))
+    pewter = (164, 170, 176)
+    rod(c, curve([(9, 5), (13.6, 5.4), (13.8, 10.6), (9, 11.6)], closed=False), 1.7, pewter, ink=TAV_INK, ink_width=0.6)
+    cup = c.mask(lambda p: p.poly([(1.6, 1.4), (9.6, 1.4), (10.4, 15), (.8, 15)]))
+    solid(c, cup, pewter, ink=TAV_INK, ink_width=0.7, light=0.3, shade=0.3, lip=0, foot=0)
+    c.put(c.mask(lambda p: (p.rect(.8, 3.6, 10.4, 4.5), p.rect(.8, 12.4, 10.4, 13.3))) * cup, (104, 110, 120))
 
 
 # ---------------------------------------------------------------------------

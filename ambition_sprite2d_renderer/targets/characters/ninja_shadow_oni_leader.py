@@ -45,6 +45,7 @@ shared; the head, the armour, the sword and how he stands are his.
 
 from __future__ import annotations
 
+import contextlib
 import math
 from typing import List
 
@@ -54,7 +55,7 @@ from ambition_sprite2d_renderer.authoring.rig import lerp as lerp_
 from ...authoring import rigdoc
 from ..projectiles import windmill_shuriken
 
-from ._ai_era_kit import OUTLINE, WHITE, RGBA, pin
+from ._ai_era_kit import WHITE, RGBA, Point, bezier, pin
 from . import _person_rig as R
 from ._person_rig import Build, Person, Stamp, loop, shot
 from ._round_looks import round_preview
@@ -158,43 +159,43 @@ ACTOR_METADATA = {
 }
 
 
+#: The ink of the cartoon cast.
+OUTLINE: RGBA = (21, 19, 26, 255)
 #: The black and blue of his armour: its plates are near black, and the rows
 #: of its lacing are a dark blue that can be seen on them.
-PLATE: RGBA = (30, 35, 56, 255)
-PLATE_DARK: RGBA = (13, 15, 28, 255)
-PLATE_LIGHT: RGBA = (70, 84, 124, 255)
-LACE: RGBA = (48, 62, 104, 255)
-HELM: RGBA = (24, 26, 40, 255)
-HELM_DARK: RGBA = (11, 12, 22, 255)
-HELM_LIGHT: RGBA = (74, 84, 116, 255)
+PLATE: RGBA = (34, 38, 64, 255)
+PLATE_DARK: RGBA = (24, 28, 54, 255)
+PLATE_LIGHT: RGBA = (96, 114, 172, 255)
+LACE: RGBA = (88, 110, 180, 255)
+HELM: RGBA = (31, 33, 56, 255)
+HELM_DARK: RGBA = (22, 24, 44, 255)
+HELM_LIGHT: RGBA = (96, 114, 172, 255)
 #: His horns: dark outside, red inside.
-HORN: RGBA = (40, 30, 36, 255)
-HORN_DARK: RGBA = (20, 14, 20, 255)
-RED: RGBA = (184, 40, 40, 255)
-RED_DARK: RGBA = (112, 24, 32, 255)
+HORN: RGBA = (82, 68, 74, 255)
+HORN_DARK: RGBA = (46, 36, 44, 255)
+RED: RGBA = (210, 50, 48, 255)
+RED_DARK: RGBA = (146, 32, 40, 255)
 RED_LIGHT: RGBA = (226, 92, 76, 255)
 #: His mask is the colour of bone.
-BONE: RGBA = (204, 204, 190, 255)
-BONE_SHADE: RGBA = (148, 150, 144, 255)
-BONE_DEEP: RGBA = (82, 84, 90, 255)
+BONE: RGBA = (234, 228, 208, 255)
+BONE_SHADE: RGBA = (180, 174, 162, 255)
+BONE_DEEP: RGBA = (84, 76, 82, 255)
 SOCKET: RGBA = (16, 14, 22, 255)
 EYE: RGBA = (240, 36, 40, 255)
 EYE_HOT: RGBA = (255, 150, 118, 255)
 #: His sleeves: a dark teal.
-TEAL: RGBA = (32, 76, 84, 255)
-TEAL_DARK: RGBA = (15, 40, 50, 255)
-IRON: RGBA = (62, 70, 92, 255)
-IRON_DARK: RGBA = (30, 34, 50, 255)
-GLOVE: RGBA = (36, 38, 54, 255)
-GLOVE_DARK: RGBA = (16, 17, 28, 255)
+TEAL: RGBA = (38, 106, 112, 255)
+TEAL_DARK: RGBA = (38, 106, 112, 255)
+IRON: RGBA = (84, 93, 122, 255)
+IRON_DARK: RGBA = (84, 93, 122, 255)
+GLOVE: RGBA = (54, 54, 72, 255)
+GLOVE_DARK: RGBA = (54, 54, 72, 255)
 BRASS: RGBA = (222, 176, 84, 255)
 BRASS_DARK: RGBA = (150, 104, 44, 255)
 STEEL: RGBA = (226, 232, 240, 255)
 STEEL_DARK: RGBA = (150, 160, 180, 255)
 STEEL_LIGHT: RGBA = (255, 255, 255, 255)
 CUT: RGBA = (236, 242, 250, 255)
-DUST: RGBA = (196, 190, 196, 255)
-DUST_DARK: RGBA = (120, 116, 132, 255)
 
 #: 183 cm (168 cm is 108 pixels), and wide at the shoulder.
 BUILD = Build(hip_up=52.6, thigh=25.6, shin=24.6, neck=(1.0, -39.4), upper=20.6, fore=19.4, near_shoulder=(-8.6, -35.0), far_shoulder=(10.0, -34.6),
@@ -202,6 +203,9 @@ BUILD = Build(hip_up=52.6, thigh=25.6, shin=24.6, neck=(1.0, -39.4), upper=20.6,
 
 X = Person(TARGET_NAME, BUILD, frame=(288, 224), ground=210.0, cx=132.0)
 K = X.K
+# The flat cartoon look (Jon, 2026-12-27): thick ink, one tone, and a far limb
+# the colour of the near one.
+K.ink, K.weight, K.flat = OUTLINE, 1.4, True
 P = X.P
 U = X.U
 FRAME_SIZE = X.frame
@@ -215,102 +219,137 @@ GUARD_AT = 3.6
 BUTT = 10.0
 
 
-def _rows(d, x0: float, x1: float, y0: float, y1: float, step: float, slope: float = 0.0) -> None:
-    """The rows of small plates: a line of lacing for each row."""
-    y = y0
-    while y < y1:
-        K.line(d, [K.at(x0, y), K.at(x1, y + slope)], LACE, 0.8)
-        y += step
+def _curve(start: Point, *segments) -> List[Point]:
+    """A line of cubic bends from ``start``: each ``(control, control, end)``."""
+    out = [start]
+    for a, b, end in segments:
+        out += bezier(out[-1], a, b, end, 10)[1:]
+    return out
 
 
-def _front(d, hb: float, hf: float) -> None:
-    """The cuirass and the skirt: rows of plates, the cord at his chest, his
-    sash, and the mark of the dojo on the front plate of the skirt."""
-    # The cuirass: its rows, a brighter edge at the top, the knot of red cord.
-    _rows(d, -30.0, 30.0, -31.0, -13.0, 3.6, 0.6)
-    K.poly(d, [K.at(-9.0, TOP + 2.4), K.at(11.0, TOP + 3.0), K.at(11.4, TOP + 5.2), K.at(-9.4, TOP + 4.6)], PLATE_LIGHT)
-    K.line(d, [K.at(-1.0, -30.0), K.at(2.0, -25.0), K.at(5.0, -30.0)], RED, 0.9)
-    K.oval(d, K.at(2.0, -25.0), 1.4, 1.4, RED, OUTLINE, 0.4)
-    K.line(d, [K.at(1.2, -24.0), K.at(0.6, -19.6)], RED, 0.7)
-    K.line(d, [K.at(2.8, -24.0), K.at(3.6, -19.6)], RED, 0.7)
-    # His sash: dark red, with a brass clasp.
-    K.poly(d, [K.at(-40.0, -12.6), K.at(40.0, -11.4), K.at(40.0, -6.6), K.at(-40.0, -7.8)], RED_DARK)
-    K.line(d, [K.at(-40.0, -10.4), K.at(40.0, -9.2)], RED, 0.6)
-    K.rrect(d, K.home[0] + 0.6, K.home[1] - 12.6, K.home[0] + 5.6, K.home[1] - 6.4, 0.6, BRASS, OUTLINE, 0.5)
-    # The skirt: four hanging plates, each with its rows, and gaps between.
-    _rows(d, -40.0 - hb, 40.0 + hf, -3.0, SKIRT - 1.0, 3.8, 0.4)
-    for x in (-7.0, 1.6, 9.6):
-        K.line(d, [K.at(x, -6.0), K.at(x * 1.14 + (hf if x > 0.0 else -hb) * 0.5, SKIRT)], PLATE_DARK, 1.1)
-    K.poly(d, [K.at(-40.0 - hb, SKIRT - 2.6), K.at(40.0 + hf, SKIRT - 2.2), K.at(40.0 + hf, SKIRT + 2.0), K.at(-40.0 - hb, SKIRT + 2.0)], PLATE_LIGHT)
-    # The mark of the dojo: a ring and a bar through it, in red.
-    K.oval(d, K.at(5.4, 8.6), 3.0, 3.2, PLATE, RED, 0.8)
-    K.line(d, [K.at(5.4, 4.6), K.at(5.6, 12.8)], RED, 0.8)
+def _lame(d, x0: float, x1: float, y: float, sag: float = 1.6, colour: RGBA = LACE, width: float = 1.5) -> None:
+    """The lacing under one broad row of plates. Few and thick: at the size of
+    the game a line for each small plate was mud."""
+    K.line(d, [K.at(x, yy) for x, yy in _curve((x0, y), ((x0 * 0.6 + x1 * 0.4, y + sag), (x0 * 0.4 + x1 * 0.6, y + sag), (x1, y)))], colour, width)
 
 
-X.torso = R.make_torso(K, ("oni_leader",), PLATE, PLATE_DARK, back=(11.8, 12.2, 10.2, 12.8), front=(10.4, 12.4, 11.2, 13.4), hem_y=SKIRT, top=TOP,
-                       shoulders=((-8.2, -34.2), (8.6, -33.8)), shoulder_r=(6.8, 6.0), neck=(-4.4, 4.4), shade_from=9.4, detail=_front)
+#: The skirt: where its hanging plates part, at the waist and at the hem.
+TASSETS = ((-3.6, -5.0), (4.4, 6.4))
 
-NEAR_EYE = (2.2, -0.2)
-FAR_EYE = (7.4, -0.4)
+
+def _trunk_shape(hb: float, hf: float, hem: float) -> List[Point]:
+    """The cuirass, in at the sash, and the skirt out under it, its hem round
+    under each hanging plate."""
+    low_b, low_f = -14.4 - hb * 1.5, 15.4 + hf * 1.5
+    a, b = TASSETS[0][1] - hb * 0.6 + hf * 0.3, TASSETS[1][1] - hb * 0.3 + hf * 0.7
+    def under(x0: float, x1: float):
+        return ((x0 + (x1 - x0) * 0.2, hem + 2.6), (x0 + (x1 - x0) * 0.8, hem + 2.6), (x1, hem - 0.4))
+    return _curve((-5.0, TOP), ((-9.0, TOP), (-14.0, TOP + 2.0), (-14.2, -31.0)), ((-14.4, -24.0), (-11.4, -16.0), (-10.8, -9.0)), ((-11.6, 2.0), (low_b + 1.0, 12.0), (low_b, hem - 0.4)),
+                  under(low_b, a), under(a, b), under(b, low_f), ((low_f - 0.6, 12.0), (12.4, 2.0), (11.6, -9.0)), ((12.4, -16.0), (14.0, -22.0), (13.2, -30.0)),
+                  ((13.0, TOP + 2.0), (9.0, TOP), (5.0, TOP)))
+
+
+def _knot(d, x: float) -> None:
+    """The red cord at his chest: a knot and its two ends."""
+    K.poly(d, [K.at(x - 0.6, -26.0), K.at(x - 4.2, -18.4), K.at(x - 1.4, -17.8), K.at(x + 0.4, -23.0)], RED_DARK, OUTLINE, 1.0)
+    K.poly(d, [K.at(x + 0.4, -26.0), K.at(x + 3.8, -17.8), K.at(x + 1.0, -16.8), K.at(x - 0.6, -23.0)], RED, OUTLINE, 1.0)
+    K.oval(d, K.at(x, -26.6), 2.6, 2.2, RED, OUTLINE, 1.0)
+
+
+def _front(d, hb: float, hf: float, middle: float = 2.6, crest: bool = True) -> None:
+    """The cuirass and the skirt: broad rows of plates, the cord at his chest,
+    his sash, and the mark of the dojo on the front plate of the skirt."""
+    for y in (-28.0, -21.6, -15.4):
+        _lame(d, -18.0, 18.0, y)
+    K.poly(d, [K.at(x, y) for x, y in _curve((-15.0, TOP - 2.0), ((-6.0, TOP + 5.4), (8.0, TOP + 5.4), (16.0, TOP - 2.0)))], PLATE_LIGHT, OUTLINE, 1.2)
+    _knot(d, middle)
+    # The skirt: three hanging plates, two rows of lacing, a bright hem.
+    for y in (3.0, 12.0):
+        _lame(d, -34.0, 34.0, y, 1.0)
+    low = SKIRT - 4.4
+    K.poly(d, [K.at(-44.0, low), K.at(44.0, low), K.at(44.0, SKIRT + 8.0), K.at(-44.0, SKIRT + 8.0)], PLATE_LIGHT)
+    for top, bottom in TASSETS:
+        K.line(d, [K.at(top, -8.0), K.at(bottom - hb * 0.5 + hf * 0.5, SKIRT + 1.0)], OUTLINE, 1.7)
+    # His sash: red, with a brass clasp.
+    K.poly(d, [K.at(-40.0, -13.4), K.at(40.0, -13.0), K.at(40.0, -5.6), K.at(-40.0, -6.0)], RED, OUTLINE, 1.6)
+    K.rrect(d, K.home[0] + middle - 3.6, K.home[1] - 14.0, K.home[0] + middle + 3.6, K.home[1] - 5.0, 1.0, BRASS, OUTLINE, 1.4)
+    if crest:
+        # The mark of the dojo: a ring and a bar through it, in red.
+        K.line(d, [K.at(10.0 + hf * 0.4, 1.6), K.at(10.6 + hf * 0.6, 17.4)], RED, 1.7)
+        K.oval(d, K.at(10.3 + hf * 0.5, 9.4), 3.6, 3.8, RED)
+        K.oval(d, K.at(10.3 + hf * 0.5, 9.4), 2.0, 2.2, PLATE)
+        K.line(d, [K.at(10.2 + hf * 0.5, 6.6), K.at(10.4 + hf * 0.5, 12.0)], RED, 1.4)
+
+
+_plain_torso = R.make_torso(K, ("oni_leader",), PLATE, PLATE, back=(11.8, 12.2, 10.2, 12.8), front=(10.4, 12.4, 11.2, 13.4), hem_y=SKIRT, top=TOP,
+                            shoulders=((-8.2, -34.2), (8.6, -33.8)), shoulder_r=(6.8, 6.0), neck=(-4.4, 4.4), shade_from=9.4)
+
+
+def _torso(hem_back: int, hem_front: int, drop=None):
+    hb, hf = float(hem_back), float(hem_front)
+    hem = SKIRT if drop is None else min(SKIRT, float(drop))
+    return K.solid(("oni_leader_trunk", hem_back, hem_front, hem), lambda d: K.poly(d, [K.at(x, y) for x, y in _trunk_shape(hb, hf, hem)], WHITE), PLATE,
+                   lambda d: _front(d, hb, hf), outline=1.3)
+
+
+_torso.__dict__.update(_plain_torso.__dict__)
+X.torso = _torso
+
+NEAR_EYE = (1.4, 0.2)
+FAR_EYE = (9.4, 0.1)
+
+
+#: The guard of his neck, out behind him, and the jaw of his mask.
+NECK_GUARD = _curve((-6.0, -7.0), ((-12.0, -5.0), (-16.6, 0.0), (-18.4, 8.4)), ((-14.0, 12.6), (-8.0, 12.4), (-3.0, 10.0)), ((-2.0, 4.0), (-3.0, -4.0), (-6.0, -7.0)))
+MASK = _curve((-3.0, -5.0), ((-4.0, 2.0), (-3.6, 7.0), (-1.4, 10.4)), ((0.6, 14.0), (6.4, 14.6), (9.0, 11.6)), ((11.4, 8.0), (12.0, 1.0), (11.4, -5.0)))
+BOWL = _curve((-12.6, -3.4), ((-13.4, -12.0), (-7.0, -17.0), (0.6, -17.0)), ((8.0, -17.0), (12.4, -11.6), (12.8, -6.4)))
 
 
 def _helmet_shape(d) -> None:
-    # The bowl of the helmet, its peak in front, and the guard of his neck
-    # behind: wide, and out from his head.
-    K.oval(d, K.at(-0.2, -4.6), 10.0, 9.4, WHITE)
-    K.poly(d, [K.at(6.0, -8.0), K.at(13.4, -5.0), K.at(12.6, -2.6), K.at(6.0, -3.6)], WHITE)
-    K.poly(d, [K.at(-7.0, -6.0), K.at(-14.6, -1.0), K.at(-16.0, 6.4), K.at(-11.0, 9.6), K.at(-5.0, 6.0), K.at(-5.6, -2.0)], WHITE)
-    # The jaw of the mask: square, lower than a face.
-    K.poly(d, [K.at(-2.0, 3.0), K.at(9.4, 3.0), K.at(9.6, 9.6), K.at(6.4, 12.6), K.at(0.6, 12.2), K.at(-2.4, 8.6)], WHITE)
+    for part in (NECK_GUARD, MASK, BOWL):
+        K.poly(d, [K.at(x, y) for x, y in part], WHITE)
+    K.poly(d, [K.at(-12.6, -7.2), K.at(12.0, -8.4), K.at(16.0, -4.6), K.at(14.0, -2.6), K.at(-12.8, -2.4)], WHITE)
 
 
 def _helmet(d) -> None:
-    # The bowl, over all of the head down to the brow of the mask.
-    K.poly(d, [K.at(-30.0, -30.0), K.at(30.0, -30.0), K.at(30.0, -3.8), K.at(11.0, -3.4), K.at(4.0, -4.6), K.at(-2.4, -3.4), K.at(-3.4, 2.0), K.at(-3.0, 10.0),
-               K.at(-30.0, 12.0)], HELM)
-    K.line(d, [K.at(11.0, -3.4), K.at(4.0, -4.6), K.at(-2.4, -3.4), K.at(-3.4, 2.0), K.at(-3.0, 9.0)], HELM_DARK, 0.8)
-    # The ribs of the bowl, its band, and a brass stud on the band.
-    for x, bend in ((-4.6, -2.0), (0.6, 0.0), (5.6, 1.6)):
-        K.line(d, [K.at(x, -5.6), K.at(x + bend * 0.5, -10.0), K.at(x + bend, -13.6)], HELM_LIGHT, 0.5)
-    K.poly(d, [K.at(-9.6, -6.4), K.at(12.6, -5.6), K.at(12.4, -3.8), K.at(-9.4, -4.4)], HELM_LIGHT)
-    K.oval(d, K.at(4.6, -7.4), 1.3, 1.3, BRASS, OUTLINE, 0.4)
-    # The guard of his neck: three rows, laced.
-    for k in range(3):
-        y = 0.0 + k * 3.0
-        K.line(d, [K.at(-14.6 - k * 0.4, y), K.at(-5.4, y + 2.6)], LACE, 0.8)
-    # The cheek of the mask is in shade under the helmet.
-    K.poly(d, [K.at(-2.4, -3.4), K.at(1.0, -3.8), K.at(0.4, 4.0), K.at(-2.6, 8.0), K.at(-3.4, 2.0)], BONE_SHADE)
+    # The guard of his neck: three broad rows.
+    K.poly(d, [K.at(x, y) for x, y in NECK_GUARD], HELM, OUTLINE, 1.4)
+    for x0, x1, y in ((-15.2, -4.6, 0.8), (-17.4, -4.0, 5.6)):
+        K.line(d, [K.at(x0, y), K.at(x1, y + 1.8)], LACE, 1.5)
+    K.poly(d, [K.at(x, y) for x, y in MASK], BONE, OUTLINE, 1.6)
 
 
 def _mask(d) -> None:
-    # The sockets of a skull, the hole of its nose, and its teeth.
-    K.poly(d, [K.at(-0.4, -3.0), K.at(4.8, -3.4), K.at(5.0, 1.0), K.at(2.0, 2.2), K.at(-0.6, 1.0)], SOCKET)
-    K.poly(d, [K.at(5.8, -3.4), K.at(10.0, -3.0), K.at(9.8, 0.8), K.at(7.4, 1.8), K.at(5.8, 0.8)], SOCKET)
-    K.poly(d, [K.at(6.0, 2.4), K.at(7.6, 2.0), K.at(8.0, 4.8), K.at(5.6, 4.6)], BONE_DEEP)
-    K.line(d, [K.at(0.4, 7.0), K.at(5.0, 7.6), K.at(9.4, 6.8)], BONE_DEEP, 0.8)
-    for x in (1.8, 3.8, 5.8, 7.8):
-        K.line(d, [K.at(x, 5.6), K.at(x + 0.1, 8.8)], BONE_DEEP, 0.5)
-    K.line(d, [K.at(0.0, 9.6), K.at(4.6, 10.6), K.at(9.0, 9.4)], BONE_SHADE, 0.6)
-    # The line of the cheekbone, and a crack over the near brow.
-    K.line(d, [K.at(-1.0, 2.6), K.at(1.4, 4.6), K.at(1.0, 7.0)], BONE_SHADE, 0.6)
+    # The sockets of a skull, low at the nose; the hole of its nose; its teeth.
+    K.poly(d, [K.at(x, y) for x, y in _curve((-2.0, -4.6), ((0.6, -3.6), (3.4, -2.4), (5.0, -0.4)), ((4.8, 2.4), (2.8, 3.4), (0.8, 3.0)), ((-1.4, 2.4), (-2.6, -1.0), (-2.0, -4.6)))], SOCKET)
+    K.poly(d, [K.at(x, y) for x, y in _curve((11.2, -4.6), ((9.6, -3.4), (8.0, -2.2), (7.2, -0.4)), ((7.4, 2.2), (8.8, 3.0), (9.8, 2.6)), ((11.2, 1.8), (11.8, -1.6), (11.2, -4.6)))], SOCKET)
+    K.poly(d, [K.at(6.4, 2.6), K.at(8.0, 5.6), K.at(5.0, 5.6)], SOCKET)
+    K.line(d, [K.at(x, y) for x, y in _curve((-1.0, 10.0), ((1.6, 7.6), (7.0, 7.4), (10.0, 9.6)))], SOCKET, 1.2)
+    for x, y in ((1.6, 8.7), (4.4, 8.1), (7.2, 8.3)):
+        K.line(d, [K.at(x, y - 1.8), K.at(x, y + 1.9)], SOCKET, 1.0)
+    # The bowl over the brow of the mask, its band and peak, and a brass disc.
+    K.poly(d, [K.at(x, y) for x, y in BOWL + [(12.8, -4.0), (-12.6, -3.4)]], HELM)
+    K.line(d, [K.at(x, y) for x, y in _curve((-5.6, -8.0), ((-5.8, -12.0), (-4.6, -15.0), (-2.6, -17.0)))], HELM_LIGHT, 1.3)
+    K.poly(d, [K.at(-13.6, -7.0), K.at(12.0, -8.2), K.at(16.2, -4.4), K.at(14.0, -2.6), K.at(-13.8, -2.6)], HELM_LIGHT, OUTLINE, 1.5)
+    K.oval(d, K.at(5.0, -9.4), 3.2, 3.2, BRASS, OUTLINE, 1.3)
 
 
-_head = R.make_head(K, ("oni_leader",), BONE, BONE_SHADE, BONE_DEEP, skull=(0.2, -2.4, 8.4, 9.0), jaw=(3.0, 4.6, 6.0, 7.4),
-                    nose=None, ear=None, shape=_helmet_shape, under=_helmet, over=_mask)
+_head = R.make_head(K, ("oni_leader",), BONE, BONE, BONE, skull=(0.2, -2.4, 8.4, 9.0), jaw=(3.0, 4.6, 6.0, 7.4),
+                    nose=None, ear=None, shape=_helmet_shape, under=_helmet, over=_mask, far_shade=False)
 
 
 def _eyes(mode: str):
-    """The two red lights in the sockets of his mask. Shut, each is a thin
-    red line; struck, they are wide."""
+    """The two red lights in the sockets of his mask. Shut, each is a red
+    line; struck, they are wide."""
 
     def paint(d) -> None:
-        for (ex, ey), k in ((NEAR_EYE, 1.0), (FAR_EYE, 0.8)):
+        for (ex, ey), k in ((NEAR_EYE, 1.0), (FAR_EYE, -0.8)):
             if mode in ("closed", "wince", "happy"):
-                K.line(d, [K.at(ex - 2.0 * k, ey - 0.4), K.at(ex + 1.9 * k, ey + 0.5)], EYE, 0.7)
+                K.line(d, [K.at(ex - 2.4 * k, ey - 0.6), K.at(ex + 2.2 * k, ey + 1.0)], EYE, 1.2)
                 continue
-            tall = 2.0 if mode == "wide" else 1.4
-            K.poly(d, [K.at(ex - 2.3 * k, ey - tall), K.at(ex + 2.3 * k, ey - 0.2), K.at(ex + 1.6 * k, ey + tall * 0.9), K.at(ex - 1.8 * k, ey + tall * 0.5)], EYE)
-            K.oval(d, K.at(ex + 0.3 * k, ey + 0.1), 0.9 * k, 0.7, EYE_HOT)
+            tall = 2.6 if mode == "wide" else 1.9
+            K.poly(d, [K.at(ex - 2.6 * k, ey - tall), K.at(ex + 2.6 * k, ey + 0.3), K.at(ex + 1.6 * k, ey + tall * 0.9), K.at(ex - 1.6 * k, ey + tall * 0.8)], EYE)
+            K.oval(d, K.at(ex + 0.1 * k, ey + 0.3), 1.0, 0.9, EYE_HOT)
 
     return K.piece(("oni_leader_eyes", mode), paint)
 
@@ -318,10 +357,10 @@ def _eyes(mode: str):
 #: A horn from its root, which goes out to -x: its outside edge from the root
 #: to the point, its inside edge back, the red of its inside, and the rings of
 #: its outside.
-HORN_OUTSIDE = ((-3.6, 1.0), (-7.4, -4.0), (-9.6, -11.0), (-8.6, -18.0), (-5.0, -23.6))
-HORN_INSIDE = ((-5.6, -18.0), (-5.0, -11.6), (-2.4, -6.0), (2.6, -2.4), (3.6, 1.4))
-HORN_RED = ((-6.6, -20.6), (-5.0, -23.6), (-5.6, -18.0), (-5.0, -11.6), (-2.4, -6.0), (2.6, -2.4), (0.6, -1.6), (-4.0, -6.0), (-6.6, -12.0))
-HORN_RINGS = (((-7.4, -4.6), (-5.6, -6.2)), ((-9.4, -10.6), (-7.2, -11.4)), ((-8.8, -16.6), (-6.8, -16.8)))
+HORN_OUTSIDE = tuple(_curve((-4.2, 1.6), ((-13.0, -4.0), (-14.0, -18.0), (-5.4, -27.0))))
+HORN_INSIDE = tuple(_curve((-5.4, -27.0), ((-8.6, -17.0), (-6.0, -7.0), (4.6, -2.0))) + [(4.2, 2.0)])
+HORN_RED = tuple(_curve((-5.4, -27.0), ((-11.4, -17.0), (-9.6, -5.6), (1.6, -0.2))) + list(HORN_INSIDE[-2::-1]))
+HORN_RINGS = (((-10.8, -7.0), (-7.4, -8.0)), ((-11.6, -14.0), (-8.8, -14.0)))
 
 
 def _horn_shape(d, root, out: float, s: float) -> None:
@@ -331,7 +370,7 @@ def _horn_shape(d, root, out: float, s: float) -> None:
 def _horn_detail(d, root, out: float, s: float) -> None:
     K.poly(d, [K.at(root[0] - out * x * s, root[1] + y * s) for x, y in HORN_RED], RED)
     for a, b in HORN_RINGS:
-        K.line(d, [K.at(root[0] - out * a[0] * s, root[1] + a[1] * s), K.at(root[0] - out * b[0] * s, root[1] + b[1] * s)], HORN_DARK, 0.5)
+        K.line(d, [K.at(root[0] - out * a[0] * s, root[1] + a[1] * s), K.at(root[0] - out * b[0] * s, root[1] + b[1] * s)], OUTLINE, 1.2)
 
 
 def _horn(near: bool):
@@ -364,15 +403,34 @@ def _horn_front(ctx) -> List[Stamp]:
     return [(_horn(True), _horn_at(ctx, -6.6, -8.0), "near_horn", ctx.turn)]
 
 
-X.neck = R.make_neck(K, HELM_DARK, 8.0)
-# Sleeves of dark teal, plates on his forearms, dark gloves.
-X.upper_arm = lambda near: [(0.0, 1.0, 12.0, 9.8, TEAL if near else TEAL_DARK)]
-X.forearm = lambda near: [(0.0, 1.0, 9.6, 7.2, TEAL if near else TEAL_DARK), (0.22, 0.94, 10.8, 8.4, IRON if near else IRON_DARK)]
-# Dark trousers under the skirt; plates on his shins.
-X.thigh = lambda near: [(0.0, 1.0, 13.6, 11.4, PLATE if near else PLATE_DARK)]
-X.shin = lambda near: [(0.0, 0.3, 11.4, 10.6, PLATE if near else PLATE_DARK), (0.2, 1.0, 11.4, 8.0, IRON if near else IRON_DARK)]
-X.hand = R.make_hand(K, GLOVE, GLOVE_DARK, GLOVE_DARK, size=1.15)
-X.shoe = R.make_shoe(K, HELM, HELM_DARK, BUILD.ankle_up, long=1.1, sole=RED_DARK)
+X.neck = R.make_neck(K, HELM_DARK, 9.0)
+# Sleeves of teal, plates on his forearms, dark gloves; dark trousers under the
+# skirt and plates on his shins. The far limbs are the colour of the near ones.
+X.upper_arm = lambda near: [(0.0, 1.0, 14.0, 11.6, TEAL)]
+X.forearm = lambda near: [(0.0, 1.0, 11.4, 9.0, TEAL), (0.24, 0.96, 13.0, 10.4, IRON)]
+X.thigh = lambda near: [(0.0, 1.0, 14.6, 12.4, HELM)]
+X.shin = lambda near: [(0.0, 0.3, 12.4, 11.6, HELM), (0.18, 1.0, 13.0, 9.6, IRON)]
+_other_hands = R.make_hand(K, GLOVE, GLOVE, OUTLINE, size=1.3)
+
+
+def _hand(mode: str, near: bool):
+    """A fist has a back, a thumb and the lines of its fingers."""
+    if mode != "fist":
+        return _other_hands(mode, near)
+
+    def shape(d) -> None:
+        K.poly(d, [K.at(x, y) for x, y in _curve((-2.6, -4.6), ((2.0, -6.4), (8.6, -5.8), (9.6, -1.6)), ((10.4, 2.6), (7.6, 6.0), (3.0, 6.0)), ((0.0, 6.0), (-2.6, 5.0), (-2.6, 4.6)))], WHITE)
+
+    def detail(d) -> None:
+        for y in (-1.8, 1.2, 3.8):
+            K.line(d, [K.at(5.4, y), K.at(9.6, y - 0.3)], OUTLINE, 1.0)
+
+    return K.solid(("oni_leader_fist",), shape, GLOVE, detail, outline=1.1)
+
+
+_hand.spec = _other_hands.spec
+X.hand = _hand
+X.shoe = R.make_shoe(K, HELM, HELM, BUILD.ankle_up, long=1.2, sole=RED_DARK)
 
 
 def _sode_part(near: bool):
@@ -380,23 +438,25 @@ def _sode_part(near: bool):
     brass edge at the top."""
 
     def shape(d) -> None:
-        K.poly(d, [K.at(-8.4, -5.6), K.at(8.4, -6.2), K.at(10.8, 13.0), K.at(-10.8, 13.6)], WHITE)
+        K.poly(d, [K.at(x, y) for x, y in _curve((-9.0, -4.6), ((-6.0, -8.6), (6.0, -8.6), (9.0, -4.6)), ((10.4, 1.0), (12.0, 7.0), (12.6, 13.0)), ((6.0, 16.4), (-6.0, 16.4), (-12.6, 13.0)),
+                                                 ((-12.0, 7.0), (-10.4, 1.0), (-9.0, -4.6)))], WHITE)
 
     def detail(d) -> None:
-        K.poly(d, [K.at(-8.4, -5.6), K.at(8.4, -6.2), K.at(8.6, -3.6), K.at(-8.6, -3.0)], BRASS if near else BRASS_DARK)
-        for k in range(4):
-            y = 0.0 + k * 3.6
-            K.line(d, [K.at(-9.4 - k * 0.3, y), K.at(9.4 + k * 0.3, y - 0.6)], LACE, 0.8)
-        K.poly(d, [K.at(-10.8, 11.2), K.at(10.8, 10.6), K.at(10.8, 13.0), K.at(-10.8, 13.6)], RED_DARK)
+        for y in (2.6, 7.4):
+            _lame(d, -14.0, 14.0, y, 1.8)
+        K.poly(d, [K.at(x, y) for x, y in _curve((-16.0, 10.4), ((-6.0, 13.6), (6.0, 13.6), (16.0, 10.4)))] + [K.at(16.0, 20.0), K.at(-16.0, 20.0)], RED, OUTLINE, 1.2)
+        K.poly(d, [K.at(-14.0, -12.0), K.at(14.0, -12.0)] + [K.at(x, y) for x, y in _curve((14.0, -3.4), ((6.0, -1.6), (-6.0, -1.6), (-14.0, -3.4)))], BRASS, OUTLINE, 1.2)
 
-    return K.solid(("oni_leader_sode", near), shape, PLATE if near else PLATE_DARK, detail, outline=1.2, rim=0.3, shade=0.3, shade_colour=PLATE_DARK)
+    return K.solid(("oni_leader_sode",), shape, PLATE, detail, outline=1.2)
 
 
 def _sode(near: bool):
     def stamps(ctx) -> List[Stamp]:
         sh, el = (ctx.shoulder, ctx.elbow) if near else (ctx.far_shoulder, ctx.far_elbow)
         # It hangs from the shoulder and it goes half of the way with the arm.
-        turn = (math.degrees(math.atan2(el[1] - sh[1], el[0] - sh[0])) - 90.0) * 0.5
+        hang = (math.degrees(math.atan2(el[1] - sh[1], el[0] - sh[0])) - 90.0 - ctx.rot + 180.0) % 360.0 - 180.0
+        # Under a raised arm it stops against his neck: it never covers his mask.
+        turn = max(-22.0, min(64.0, hang * 0.5)) + ctx.rot
         return [(_sode_part(near), (sh[0], sh[1] - 1.0), "near_sode" if near else "far_sode", turn)]
 
     return stamps
@@ -423,19 +483,19 @@ def _sword(long: float = BLADE):
 
     def shape(d) -> None:
         K.rrect(d, K.home[0] - BUTT, K.home[1] - 1.8, K.home[0] + g, K.home[1] + 1.8, 1.0, WHITE)
-        K.rrect(d, K.home[0] + g - 1.4, K.home[1] - 4.2, K.home[0] + g + 1.4, K.home[1] + 4.2, 0.8, WHITE)
-        K.poly(d, blade(1.9, 2.1), WHITE)
+        K.rrect(d, K.home[0] + g - 1.4, K.home[1] - 5.6, K.home[0] + g + 1.4, K.home[1] + 5.6, 0.8, WHITE)
+        K.poly(d, blade(2.4, 2.8), WHITE)
 
     def detail(d) -> None:
         K.rrect(d, K.home[0] - BUTT, K.home[1] - 2.8, K.home[0] + g, K.home[1] + 2.8, 0.0, RED_DARK)
         for k in range(6):
             x = -BUTT + 1.2 + k * 2.3
-            K.line(d, [K.at(x, -2.2), K.at(x + 1.7, 2.2)], RED, 0.6)
+            K.line(d, [K.at(x, -2.2), K.at(x + 1.7, 2.2)], RED, 1.2)
         K.rrect(d, K.home[0] - BUTT - 0.8, K.home[1] - 2.8, K.home[0] - BUTT + 1.6, K.home[1] + 2.8, 0.0, BRASS_DARK)
-        K.rrect(d, K.home[0] + g - 1.4, K.home[1] - 4.2, K.home[0] + g + 1.4, K.home[1] + 4.2, 0.0, BRASS)
-        K.poly(d, blade(1.9, 2.1), STEEL)
-        K.line(d, [K.at(g + t * BLADE, 1.2 - 3.0 * t * t) for t in (0.04, 0.3, 0.55, 0.82)], STEEL_LIGHT, 0.7)
-        K.line(d, [K.at(g + t * BLADE, -1.2 - 3.0 * t * t) for t in (0.04, 0.3, 0.55, 0.88)], STEEL_DARK, 0.7)
+        K.rrect(d, K.home[0] + g - 1.4, K.home[1] - 5.6, K.home[0] + g + 1.4, K.home[1] + 5.6, 0.0, BRASS)
+        K.poly(d, blade(2.4, 2.8), STEEL)
+        K.line(d, [K.at(g + t * BLADE, 1.2 - 3.0 * t * t) for t in (0.04, 0.3, 0.55, 0.82)], STEEL_DARK, 1.4)
+        K.line(d, [K.at(g + t * BLADE, -0.9 - 3.0 * t * t) for t in (0.04, 0.3, 0.55, 0.8)], STEEL_LIGHT, 1.0)
 
     return K.solid(("oni_leader_sword",) + (() if long == globals()["BLADE"] else (round(long, 1),)), shape, STEEL, detail, outline=1.1, rim=0.0, shade=0.0,
                    shade_colour=STEEL_DARK)
@@ -490,7 +550,7 @@ def two(na, blade: float):
 #: hands on the end of its grip, in front of his belly.
 HANDS = (15.0, 11.4)
 PLANTED = 86.0
-X.set_rest(lean=0.0, hip=(0.0, 0.0), na=HANDS, nh="fist", fa=two(HANDS, PLANTED), fh="fist", nf=(-8.0, 0.0, 0.0), ff=(8.0, 0.0, 0.0), brows=-1.0,
+X.set_rest(lean=0.0, hip=(0.0, 0.0), na=HANDS, nh="fist", fa=two(HANDS, PLANTED), fh="fist", nf=(-10.0, 0.0, 0.0), ff=(10.0, 0.0, 0.0), brows=-1.0,
            blade=PLANTED, held=1.0, slung=0.0)
 
 
@@ -499,11 +559,34 @@ def hold(na, blade: float, **kw):
     return P(na=na, fa=two(na, blade), blade=blade, **kw)
 
 
+#: How far in front of him his hands are when the sword goes up past his mask.
+PAST_MASK = 25.0
+_between = X.keys
+
+
+def _clear_of_mask(at: float, keys):
+    """The pose at ``at``. Between two keys the sword can cross his mask, its
+    point up and his hands at his chest: his hands go out in front there."""
+    pose = _between(at, keys)
+    if any(abs(at - key[0]) < 1e-6 for key in keys) or float(pose["held"]) < 0.5 or float(pose["slung"]) >= 0.5:
+        return pose
+    x, y = pose["na"]
+    turn = (float(pose["blade"]) + 180.0) % 360.0 - 180.0
+    if not (-125.0 < turn < 8.0 and -22.0 < y < 14.0 and x < PAST_MASK):
+        return pose
+    out = PAST_MASK - x
+    fa = pose["fa"]
+    return dict(pose, na=(PAST_MASK, y), nab=1.0, fab=1.0, fa=(fa[0] + out, fa[1]) if pose["fh"] == "fist" else fa)
+
+
+X.keys = _clear_of_mask
+
+
 @X.row
 def idle(i: int, n: int):
     # He does not move. His chest does.
     _, s, c = loop(i, n)
-    return hold(HANDS, PLANTED, hip=(0.0, 0.3 + 0.3 * s), head=(0.0, 0.2 * s, 0.8 * c), eyes="closed" if i == n - 2 else "open")
+    return hold(HANDS, PLANTED, hip=(0.0, 0.5 + 0.5 * s), head=(0.0, 0.4 * s, 1.4 * c), shrug=(0.0, -0.5 * c), hem=(1.0 + c, 1.0 - c), eyes="closed" if i == n - 2 else "open")
 
 
 #: The sword low at his near side, its point behind him.
@@ -552,12 +635,12 @@ def jump(i: int, n: int):
 def fall(i: int, n: int):
     # He comes down with the sword up behind him, for the cut when he lands.
     _, s, c = loop(i, n)
-    return P(hip=(0.0, -3.0), lean=-4.0, head=(0.0, 0.0, 6.0), na=(-6.0 + 1.0 * s, -6.0 - 1.0 * c), fa=(14.0 - 1.5 * s, 3.0 + 1.5 * c),
-             nf=(-8.0, -3.0 + 1.5 * s, 28.0), ff=(7.0, -9.0 - 1.5 * s, 8.0), blade=230.0 + 3.0 * s, hem=(6.0, 6.0))
+    return P(hip=(0.0, -3.0), lean=-4.0, head=(0.0, 0.0, 6.0), na=(-15.0 + 1.0 * s, 4.0 - 1.0 * c), fa=(15.0 - 1.5 * s, 6.0 + 1.5 * c),
+             nf=(-8.0, -3.0 + 1.5 * s, 28.0), ff=(7.0, -9.0 - 1.5 * s, 8.0), blade=205.0 + 3.0 * s, hem=(6.0, 6.0))
 
 
 #: The sword over his far shoulder, his hands behind the line of his face.
-WOUND = hold((-2.0, -6.0), -138.0, hip=(-3.0, 3.0), lean=-8.0, head=(0.0, 0.0, -3.0), nab=-1.0, fab=-1.0, nf=(-10.0, 0.0, 0.0), ff=(8.0, 0.0, 0.0), eyes="wide")
+WOUND = hold((-13.0, -12.0), -142.0, hip=(-3.0, 3.0), lean=-8.0, head=(0.0, 0.0, -3.0), nab=-1.0, fab=-1.0, nf=(-10.0, 0.0, 0.0), ff=(8.0, 0.0, 0.0), eyes="wide")
 #: The cut is done: his hands low in front of him, the point at the ground.
 DONE = hold((20.0, 17.0), 30.0, hip=(6.0, 7.0), lean=20.0, head=(1.0, 0.6, -8.0), nf=(-13.0, 0.0, 12.0), ff=(14.0, 0.0, 0.0), hem=(6.0, 1.0))
 
@@ -583,7 +666,7 @@ def hit(i: int, n: int):
 def death(i: int, n: int):
     back = dict(X.full(R.STRUCK), lean=-18.0, na=(13.0, 8.0), nh="open", blade=60.0, held=1.0, eyes="wince")
     sat = dict(X.full(R.SAT), held=0.0, eyes="closed")
-    down = dict(X.full(R.SUPINE), held=0.0, eyes="closed")
+    down = dict(X.full(FLAT), held=0.0, eyes="closed")
     return X.keys(shot(i, n), [(0.0, back), (0.2, dict(back, lean=-26.0, held=0.0)), (0.5, sat), (0.75, down), (1.0, down)])
 
 
@@ -625,9 +708,9 @@ F_THRUST = hold((27.0, 4.0), 0.0, hip=(5.0, 5.0), lean=14.0, nf=(-15.0, 0.0, 10.
 F_CUT = hold((24.0, 6.0), 8.0, hip=(4.0, 5.0), lean=14.0, nf=(-14.0, 0.0, 10.0), ff=(16.0, 0.0, 0.0), eyes="wide", hem=(5.0, 1.0))
 F_CUT_ON = hold((22.0, 14.0), 36.0, hip=(5.0, 6.0), lean=18.0, nf=(-14.0, 0.0, 10.0), ff=(16.0, 0.0, 0.0), hem=(5.0, 1.0))
 #: The arms up, the blade straight up; and gone over to the back.
-F_UP = hold((9.0, -25.0), -92.0, hip=(0.0, -1.0), lean=-4.0, head=(0.0, 0.0, -10.0), nab=-1.0, fab=-1.0, arm="under", eyes="wide")
-F_UP_FRONT = hold((15.0, -20.0), -62.0, hip=(1.0, 0.0), lean=0.0, head=(0.0, 0.0, -8.0), nab=-1.0, fab=-1.0, arm="under", eyes="wide")
-F_UP_OVER = hold((2.0, -26.0), -134.0, hip=(-1.0, 0.0), lean=-8.0, head=(0.0, 0.0, -10.0), nab=-1.0, fab=-1.0, arm="under")
+F_UP = hold((3.0, -27.0), -88.0, hip=(0.0, -1.0), lean=-4.0, head=(0.0, 0.0, -10.0), nab=-1.0, fab=-1.0, arm="under", eyes="wide")
+F_UP_FRONT = hold((26.0, -3.0), -58.0, hip=(1.0, 0.0), lean=4.0, head=(0.0, 0.0, -8.0), eyes="wide")
+F_UP_OVER = hold((-6.0, -26.0), -134.0, hip=(-1.0, 0.0), lean=-8.0, head=(0.0, 0.0, -10.0), nab=-1.0, fab=-1.0, arm="under")
 #: Low: a knee bent near the deck, the blade along it to the front.
 F_LOW = hold((22.0, 24.0), 14.0, hip=(3.0, 13.0), lean=26.0, head=(1.0, 0.6, -10.0), nf=(-16.0, 0.0, 14.0), ff=(16.0, 0.0, 0.0), hem=(5.0, 2.0),
            eyes="wide")
@@ -637,7 +720,7 @@ F_LOW_BEHIND = P(na=(-18.0, 22.0), nab=-1.0, blade=172.0, fa=(14.0, 18.0), fh="o
 #: Behind him at the chest, the point back; his head turned to it.
 F_BACK = P(na=(-24.0, 4.0), nab=-1.0, blade=182.0, fa=(16.0, 10.0), fh="open", lean=-8.0, head=(0.0, 0.0, 10.0), eyes="wide")
 #: The point straight down, under his feet.
-F_DOWN = hold((6.0, 24.0), 90.0, lean=4.0, eyes="wide")
+F_DOWN = hold((10.0, 18.0), 90.0, lean=4.0, eyes="wide")
 #: His knees drawn up, as a body in the air holds them.
 F_TUCK = dict(nf=(-8.0, -16.0, 24.0), ff=(9.0, -20.0, 12.0), hem=(5.0, 6.0))
 
@@ -714,7 +797,7 @@ FIGHT = [
                         P(na=(-12.0, 18.0), blade=150.0, fa=(28.0, 4.0), fh="open", hip=(4.0, 4.0), lean=12.0, nf=(-14.0, 0.0, 10.0), ff=(16.0, 0.0, 0.0)),
                         P(na=(-10.0, 18.0), blade=150.0, fa=(22.0, 8.0), fh="fist", lean=6.0))),
     ("pummel", 3, _timed(0.15, [(0.0, P(na=(-10.0, 18.0), blade=150.0, fa=(22.0, 8.0), fh="fist")),
-                                (0.07, P(na=(16.0, 0.0), nab=-1.0, blade=200.0, fa=(22.0, 8.0), fh="fist", lean=8.0)),
+                                (0.07, P(na=(20.0, 6.0), blade=200.0, fa=(22.0, 8.0), fh="fist", lean=8.0)),
                                 (0.15, P(na=(-10.0, 18.0), blade=150.0, fa=(22.0, 8.0), fh="fist"))])),
 ]
 _HOLDING = P(na=(-10.0, 18.0), blade=150.0, fa=(22.0, 8.0), fh="fist", lean=4.0)
@@ -723,7 +806,7 @@ FIGHT += [
                                        (0.12, dict(F_CUT, hip=(5.0, 5.0))), (0.25, F_GUARD)])),
     ("throw_back", 5, _timed(0.27, [(0.0, _HOLDING), (0.07, dict(_HOLDING, lean=10.0)), (0.14, dict(F_BACK, fa=(-20.0, 0.0), fh="open")), (0.27, F_GUARD)])),
     ("throw_up", 5, _timed(0.26, [(0.0, _HOLDING), (0.06, dict(_HOLDING, hip=(0.0, 10.0), lean=12.0)),
-                                  (0.13, dict(F_UP, fa=two((9.0, -25.0), -92.0))), (0.26, F_GUARD)])),
+                                  (0.13, dict(F_UP, fa=two((3.0, -27.0), -88.0))), (0.26, F_GUARD)])),
     ("throw_down", 5, _timed(0.28, [(0.0, _HOLDING), (0.07, dict(_HOLDING, fa=(16.0, -16.0), fh="open")),
                                     (0.14, dict(F_DOWN, hip=(2.0, 10.0), lean=20.0)), (0.28, F_GUARD)])),
 ]
@@ -742,7 +825,7 @@ ROOM_STRIKES = (("cleaver", 19, 60, CLEAVER_CONTACT), ("draw_cut", 19, 50, DRAW_
 @X.row
 def cleaver(i: int, n: int):
     ready = X.full(P())
-    overhead = hold((8.0, -13.0), -82.0, hip=(-3.0, 6.0), lean=-5.0,
+    overhead = hold((2.0, -26.0), -84.0, hip=(-3.0, 6.0), lean=-5.0, nab=-1.0, fab=-1.0, arm="under",
                     nf=(-13.0, 0.0, 0.0), ff=(12.0, 0.0, 0.0), eyes="wide")
     cut = hold((21.0, 16.0), 10.0, hip=(3.0, 8.0), lean=17.0,
                nf=(-14.0, 0.0, 12.0), ff=(17.0, 0.0, 0.0), hem=(6.0, 1.0))
@@ -894,8 +977,6 @@ def _effects(ctx) -> List[Stamp]:
         trail = _trail(ctx)
         if trail is not None:
             out.append((trail, pin(ctx.hand), "cut", 0.0))
-    if ctx.anim == "dash" and ctx.i % 2 == 0:
-        out.append((R.dust(K, 3.0, DUST, DUST_DARK), (ctx.foot[0] - 10.0, ctx.ground - 3.0), "dust", 0.0))
     return out
 
 
@@ -910,81 +991,78 @@ X.effects = _effects
 X.front_span = (11.0, 5.4)
 
 
-def _front_armour(d) -> None:
-    _rows(d, -30.0, 30.0, -31.0, -13.0, 3.6)
-    K.poly(d, [K.at(-10.6, TOP + 2.6), K.at(10.6, TOP + 2.6), K.at(11.0, TOP + 4.8), K.at(-11.0, TOP + 4.8)], PLATE_LIGHT)
-    K.line(d, [K.at(-3.0, -30.0), K.at(0.0, -25.0), K.at(3.0, -30.0)], RED, 0.9)
-    K.oval(d, K.at(0.0, -25.0), 1.4, 1.4, RED, OUTLINE, 0.4)
-    K.line(d, [K.at(-0.8, -24.0), K.at(-1.6, -19.6)], RED, 0.7)
-    K.line(d, [K.at(0.8, -24.0), K.at(1.6, -19.6)], RED, 0.7)
-    K.poly(d, [K.at(-40.0, -12.6), K.at(40.0, -12.6), K.at(40.0, -7.2), K.at(-40.0, -7.2)], RED_DARK)
-    K.line(d, [K.at(-40.0, -10.4), K.at(40.0, -10.4)], RED, 0.6)
-    K.rrect(d, K.home[0] - 2.6, K.home[1] - 13.0, K.home[0] + 2.6, K.home[1] - 6.8, 0.6, BRASS, OUTLINE, 0.5)
-    # The skirt: three hanging plates and the gaps between them.
-    _rows(d, -40.0, 40.0, -3.0, SKIRT - 1.0, 3.8)
-    for x in (-4.8, 4.8):
-        K.line(d, [K.at(x, -6.0), K.at(x * 1.3, SKIRT)], PLATE_DARK, 1.1)
-    K.poly(d, [K.at(-40.0, SKIRT - 2.4), K.at(40.0, SKIRT - 2.4), K.at(40.0, SKIRT + 2.0), K.at(-40.0, SKIRT + 2.0)], PLATE_LIGHT)
+FRONT_TRUNK = _curve((-5.0, TOP), ((-9.0, TOP), (-14.0, TOP + 2.0), (-14.0, -31.0)), ((-14.0, -24.0), (-11.6, -16.0), (-11.4, -9.0)), ((-12.0, 2.0), (-15.4, 12.0), (-16.4, SKIRT - 0.4)),
+                     ((-14.0, SKIRT + 2.6), (-8.0, SKIRT + 2.6), (-5.6, SKIRT - 0.4)), ((-3.0, SKIRT + 2.6), (3.0, SKIRT + 2.6), (5.6, SKIRT - 0.4)),
+                     ((8.0, SKIRT + 2.6), (14.0, SKIRT + 2.6), (16.4, SKIRT - 0.4)), ((15.4, 12.0), (12.0, 2.0), (11.4, -9.0)), ((11.6, -16.0), (14.0, -24.0), (14.0, -31.0)),
+                     ((14.0, TOP + 2.0), (9.0, TOP), (5.0, TOP)))
 
 
-X.front_torso = R.make_front_torso(K, ("oni_leader",), PLATE, PLATE_DARK, [(TOP - 0.4, 4.6), (TOP + 4.0, 11.6), (-30.0, 12.8), (-16.0, 10.8), (-9.0, 11.0),
-                                                                           (0.0, 12.6), (SKIRT, 15.6)], shoulder=(10.4, -35.0, 5.6, 5.4), detail=_front_armour)
+def _front_torso():
+    return K.solid(("oni_leader_front_trunk",), lambda d: K.poly(d, [K.at(x, y) for x, y in FRONT_TRUNK], WHITE), PLATE,
+                   lambda d: _front(d, 0.0, 0.0, middle=0.0, crest=False), outline=1.3)
+
+
+_front_torso.__dict__.update(R.make_front_torso(K, ("oni_leader",), PLATE, PLATE, [(TOP - 0.4, 4.6), (TOP + 4.0, 11.6), (-30.0, 12.8), (-16.0, 10.8), (-9.0, 11.0),
+                                                                                    (0.0, 12.6), (SKIRT, 15.6)], shoulder=(10.4, -35.0, 5.6, 5.4)).__dict__)
+X.front_torso = _front_torso
 
 #: Where each horn is on the helmet, from the middle of his head.
 FRONT_HORN = (7.6, -8.4)
 
 
+FRONT_MASK = _curve((-8.0, -5.0), ((-8.6, 2.0), (-8.2, 7.0), (-6.0, 10.4)), ((-3.6, 14.4), (3.6, 14.4), (6.0, 10.4)), ((8.2, 7.0), (8.6, 2.0), (8.0, -5.0)))
+FRONT_BOWL = _curve((-12.6, -4.0), ((-12.8, -12.0), (-7.0, -17.0), (0.0, -17.0)), ((7.0, -17.0), (12.8, -12.0), (12.6, -4.0)))
+
+
+def _front_guard(sx: float) -> List[Point]:
+    return _curve((8.0 * sx, -6.0), ((13.0 * sx, -4.0), (17.0 * sx, 1.0), (18.4 * sx, 8.4)), ((15.0 * sx, 12.0), (10.0 * sx, 12.6), (6.0 * sx, 10.4)))
+
+
 def _front_helmet_shape(d) -> None:
-    K.oval(d, K.at(0.0, -4.6), 10.4, 9.6, WHITE)
-    K.poly(d, [K.at(-11.0, -6.6), K.at(11.0, -6.6), K.at(12.6, -3.0), K.at(-12.6, -3.0)], WHITE)
     for sx in (-1.0, 1.0):
-        # The guard of his neck, out at each side; and the horn of that side.
-        K.poly(d, [K.at(7.0 * sx, -4.0), K.at(14.6 * sx, 0.0), K.at(16.0 * sx, 7.0), K.at(11.0 * sx, 10.0), K.at(6.4 * sx, 6.0)], WHITE)
+        K.poly(d, [K.at(x, y) for x, y in _front_guard(sx)], WHITE)
         _horn_shape(d, (FRONT_HORN[0] * sx, FRONT_HORN[1]), sx, 1.0)
-    K.poly(d, [K.at(-6.6, 3.0), K.at(6.6, 3.0), K.at(6.8, 9.6), K.at(4.0, 12.8), K.at(-4.0, 12.8), K.at(-6.8, 9.6)], WHITE)
+    for part in (FRONT_MASK, FRONT_BOWL):
+        K.poly(d, [K.at(x, y) for x, y in part], WHITE)
+    K.poly(d, [K.at(-14.0, -7.4), K.at(14.0, -7.4), K.at(14.4, -2.6), K.at(-14.4, -2.6)], WHITE)
 
 
 def _front_helmet(d) -> None:
-    # The horns first: the bowl of the helmet is over their roots.
     for sx in (-1.0, 1.0):
         root = (FRONT_HORN[0] * sx, FRONT_HORN[1])
-        K.poly(d, [K.at(root[0] - sx * x, root[1] + y) for x, y in HORN_OUTSIDE + HORN_INSIDE], HORN)
+        K.poly(d, [K.at(root[0] - sx * x, root[1] + y) for x, y in HORN_OUTSIDE + HORN_INSIDE], HORN, OUTLINE, 1.2)
         _horn_detail(d, root, sx, 1.0)
-    # The bowl and its peak: over all of the head down to the brow of the mask.
-    K.poly(d, [K.at(-11.4, -30.0), K.at(11.4, -30.0), K.at(12.6, -3.4), K.at(-12.6, -3.4)], HELM)
-    for x, bend in ((-5.4, -2.0), (0.0, 0.0), (5.4, 2.0)):
-        K.line(d, [K.at(x, -6.6), K.at(x + bend * 0.5, -10.6), K.at(x + bend, -13.8)], HELM_LIGHT, 0.5)
-    K.poly(d, [K.at(-11.6, -6.4), K.at(11.6, -6.4), K.at(12.4, -3.8), K.at(-12.4, -3.8)], HELM_LIGHT)
-    K.oval(d, K.at(0.0, -8.4), 1.3, 1.3, BRASS, OUTLINE, 0.4)
-    for sx in (-1.0, 1.0):
-        K.poly(d, [K.at(7.2 * sx, -3.6), K.at(30.0 * sx, -3.6), K.at(30.0 * sx, 14.0), K.at(7.2 * sx, 9.0)], HELM)
-        for k in range(3):
-            y = 0.6 + k * 3.0
-            K.line(d, [K.at(7.6 * sx, y), K.at((14.6 + k * 0.5) * sx, y + 0.6)], LACE, 0.8)
+        K.poly(d, [K.at(x, y) for x, y in _front_guard(sx)], HELM, OUTLINE, 1.4)
+        for x0, x1, y in ((8.0, 15.6, 1.4), (7.6, 17.4, 6.0)):
+            K.line(d, [K.at(x0 * sx, y + 1.0), K.at(x1 * sx, y)], LACE, 1.5)
+    K.poly(d, [K.at(x, y) for x, y in FRONT_MASK], BONE, OUTLINE, 1.6)
 
 
 def _front_mask(d) -> None:
     for sx in (-1.0, 1.0):
-        K.poly(d, [K.at(1.0 * sx, -2.8), K.at(6.0 * sx, -3.2), K.at(6.2 * sx, 0.8), K.at(3.6 * sx, 2.0), K.at(0.9 * sx, 0.8)], SOCKET)
-        K.line(d, [K.at(6.4 * sx, 3.0), K.at(5.0 * sx, 5.4), K.at(5.6 * sx, 8.0)], BONE_SHADE, 0.6)
-    K.poly(d, [K.at(-1.2, 2.4), K.at(0.0, 1.6), K.at(1.2, 2.4), K.at(1.5, 4.8), K.at(0.0, 4.0), K.at(-1.5, 4.8)], BONE_DEEP)
-    K.line(d, [K.at(-4.8, 7.0), K.at(0.0, 7.6), K.at(4.8, 7.0)], BONE_DEEP, 0.8)
-    for x in (-3.4, -1.1, 1.1, 3.4):
-        K.line(d, [K.at(x, 5.8), K.at(x, 9.0)], BONE_DEEP, 0.5)
-    K.line(d, [K.at(-4.2, 10.0), K.at(0.0, 10.8), K.at(4.2, 10.0)], BONE_SHADE, 0.6)
+        K.poly(d, [K.at(x * sx, y) for x, y in _curve((6.8, -4.6), ((4.6, -3.6), (2.4, -2.4), (1.0, -0.4)), ((1.2, 2.4), (3.0, 3.4), (4.8, 3.0)), ((6.6, 2.4), (7.4, -1.0), (6.8, -4.6)))], SOCKET)
+    K.poly(d, [K.at(0.0, 2.6), K.at(1.6, 5.6), K.at(-1.6, 5.6)], SOCKET)
+    K.line(d, [K.at(x, y) for x, y in _curve((-5.6, 10.0), ((-3.0, 7.4), (3.0, 7.4), (5.6, 10.0)))], SOCKET, 1.2)
+    for x in (-2.8, 0.0, 2.8):
+        K.line(d, [K.at(x, 6.2), K.at(x, 10.0)], SOCKET, 1.0)
+    K.poly(d, [K.at(x, y) for x, y in FRONT_BOWL], HELM)
+    for x in (-5.4, 5.4):
+        K.line(d, [K.at(x, -8.0), K.at(x * 0.6, -16.4)], HELM_LIGHT, 1.3)
+    K.poly(d, [K.at(-14.2, -7.2), K.at(14.2, -7.2), K.at(14.4, -2.8), K.at(-14.4, -2.8)], HELM_LIGHT, OUTLINE, 1.5)
+    K.oval(d, K.at(0.0, -9.4), 3.4, 3.4, BRASS, OUTLINE, 1.3)
 
 
-_front_head = R.make_front_head(K, ("oni_leader",), BONE, BONE_DEEP, wide=8.6, jaw=7.2, chin=4.6, shape=_front_helmet_shape, hair=_front_helmet, face=_front_mask)
+_front_head = R.make_front_head(K, ("oni_leader",), BONE, BONE, wide=8.0, jaw=7.2, chin=4.6, shape=_front_helmet_shape, hair=_front_helmet, face=_front_mask)
 
 
 def _front_eyes(mode: str):
     def paint(d) -> None:
         for sx in (-1.0, 1.0):
-            ex, ey = 3.5 * sx, -0.4
+            ex, ey = 4.0 * sx, 0.2
             if mode in ("closed", "wince", "happy"):
-                K.line(d, [K.at(ex + 2.0 * sx, ey - 0.5), K.at(ex - 1.9 * sx, ey + 0.5)], EYE, 0.7)
+                K.line(d, [K.at(ex + 2.4 * sx, ey - 0.6), K.at(ex - 2.2 * sx, ey + 1.0)], EYE, 1.2)
                 continue
-            tall = 2.0 if mode == "wide" else 1.4
+            tall = 2.6 if mode == "wide" else 1.9
             K.poly(d, [K.at(ex + 2.3 * sx, ey - tall), K.at(ex - 2.1 * sx, ey - 0.1), K.at(ex - 1.5 * sx, ey + tall * 0.9), K.at(ex + 1.8 * sx, ey + tall * 0.5)], EYE)
             K.oval(d, K.at(ex - 0.2 * sx, ey + 0.1), 0.9, 0.7, EYE_HOT)
 
@@ -992,7 +1070,7 @@ def _front_eyes(mode: str):
 
 
 X.front_head_layers = lambda pose: [(_front_head(), "head"), (_front_eyes(str(pose["eyes"])), "eyes")]
-X.front_shoe = R.make_front_shoe(K, HELM, HELM_DARK, BUILD.ankle_up, wide=1.1)
+X.front_shoe = R.make_front_shoe(K, HELM, RED_DARK, BUILD.ankle_up, wide=1.2)
 
 
 def _front_effects(ctx) -> List[Stamp]:
@@ -1058,9 +1136,9 @@ X.rows = list(X.rows) + [("notice", 3, 110)]
 def hit_high(i: int, n: int):
     # In the mask: his head snaps back, his chest after it, the sword flung up
     # behind him in his near hand, his far hand up; his weight on his back foot.
-    snap = P(hip=(-5.0, 2.0), lean=-18.0, head=(-3.0, -1.0, -28.0), na=(-6.0, -22.0), nab=-1.0, blade=-128.0, fa=(10.0, -18.0), fab=-1.0, fh="open",
+    snap = P(hip=(-5.0, 2.0), lean=-18.0, head=(-3.0, -1.0, -28.0), na=(19.0, -7.0), blade=-38.0, fa=(-9.0, -12.0), fab=-1.0, fh="open",
              nf=(-10.0, 0.0, 0.0), ff=(9.0, -4.0, -24.0), arm="under", eyes="wince", off=(-3.0, 0.0), hem=(0.0, 5.0))
-    settled = dict(snap, hip=(-4.0, 1.5), lean=-12.0, head=(-2.0, -0.5, -18.0), na=(-4.0, -15.0), blade=-116.0, fa=(10.0, -8.0),
+    settled = dict(snap, hip=(-4.0, 1.5), lean=-12.0, head=(-2.0, -0.5, -18.0), na=(18.0, 0.0), blade=-26.0, fa=(-8.0, -2.0),
                    ff=(9.0, -2.0, -14.0), hem=(0.0, 3.0))
     return X.keys(shot(i, n), [(0.0, F_GUARD), (0.25, snap, "snap"), (1.0, settled)])
 
@@ -1119,7 +1197,7 @@ def launch_up(i: int, n: int):
 def launch_horizontal(i: int, n: int):
     # Thrown back: his hips lead and he folds round them, his arms, his legs
     # and the sword flung forward toward the blow.
-    fly = P(hip=(-2.0, -4.0), rot=-74.0, lean=50.0, head=(2.0, 1.0, 16.0), na=(23.0, -3.0), blade=-12.0, fa=(25.0, 4.0), fh="open",
+    fly = P(hip=(-2.0, -4.0), rot=-74.0, lean=50.0, head=(2.0, 1.0, 16.0), na=(17.0, 21.0), blade=8.0, fa=(23.0, 23.0), fh="open",
             nf=(13.0, -6.0, -30.0), ff=(19.0, -10.0, -40.0), eyes="wince", hem=(7.0, 0.0), off=(-6.0, -4.0))
     return X.keys(shot(i, n), [(0.0, N_FOLD), (0.3, fly, "snap"), (1.0, dict(fly, rot=-78.0, lean=54.0, blade=-16.0))])
 
@@ -1386,7 +1464,7 @@ def air_dodge(i: int, n: int):
 
 
 #: The guard: the flat of the sword upright in front of him, his far hand on it.
-WARD = P(hip=(-3.0, 6.0), lean=-3.0, head=(0.0, 0.6, -4.0), na=(17.0, 13.0), blade=-88.0, fa=(13.0, -6.0), fh="flat", nf=(-12.0, 0.0, 6.0),
+WARD = P(hip=(-3.0, 6.0), lean=-3.0, head=(0.0, 0.6, -4.0), na=(24.0, 13.0), blade=-82.0, fa=(17.0, -1.0), fh="flat", nf=(-12.0, 0.0, 6.0),
          ff=(10.0, 0.0, 0.0), brows=-1.0, hem=(2.0, 3.0))
 
 
@@ -1399,7 +1477,7 @@ def block(i: int, n: int):
 @X.row
 def shield_hit(i: int, n: int):
     # The blow drives him back behind the sword; he does not give.
-    jolt = dict(WARD, hip=(-8.0, 9.0), lean=-12.0, na=(12.0, 12.0), blade=-98.0, fa=(8.0, -7.0), eyes="wince")
+    jolt = dict(WARD, hip=(-8.0, 9.0), lean=-12.0, na=(20.0, 13.0), blade=-92.0, fa=(13.0, -2.0), eyes="wince")
     return X.keys(shot(i, n), [(0.0, WARD), (0.25, jolt, "snap"), (1.0, WARD)])
 
 
@@ -1456,6 +1534,93 @@ def _render_frame(anim: str, i: int, n: int, *, native: bool = False):
 
 X.render_frame = _render_frame
 
+# ---- What he wears to the office -------------------------------------------------
+#
+# Jon, 2026-12-27: "he'll need business attire when he goes to the business
+# dimension." He stays a ninja (the story repo's `characters/zorlack.md`): his
+# helmet, his mask, the guards of his shoulders and his sword are the ones he
+# has. The rest is a suit, a shirt, a red tie and a name badge.
+
+BUSINESS_NAME = "ninja_shadow_oni_leader_business"
+SUIT: RGBA = (58, 60, 82, 255)
+SUIT_LIGHT: RGBA = (84, 88, 118, 255)
+SHIRT: RGBA = (240, 240, 234, 255)
+#: How far under his hips the jacket goes.
+JACKET = 10.0
+
+
+def _jacket_shape(hb: float, hf: float) -> List[Point]:
+    back, front = -12.6 - hb * 0.7, 13.6 + hf * 0.7
+    return _curve((-5.0, TOP), ((-9.0, TOP), (-14.0, TOP + 2.0), (-14.2, -31.0)), ((-14.4, -24.0), (-11.8, -16.0), (-11.2, -9.0)), ((-11.4, -2.0), (back, 4.0), (back, JACKET - 1.0)),
+                  ((back + 6.0, JACKET + 2.0), (front - 8.0, JACKET + 2.0), (front, JACKET - 1.0)), ((front, 4.0), (12.2, -2.0), (12.0, -9.0)),
+                  ((12.6, -16.0), (14.0, -22.0), (13.2, -30.0)), ((13.0, TOP + 2.0), (9.0, TOP), (5.0, TOP)))
+
+
+def _suit(d, m: float) -> None:
+    """The shirt, the tie, the lapels, a button and the badge. ``m``: the middle of his chest."""
+    K.poly(d, [K.at(m - 7.0, TOP - 3.0), K.at(m + 7.0, TOP - 3.0), K.at(m + 0.6, -10.0)], SHIRT)
+    K.poly(d, [K.at(m - 2.0, -31.0), K.at(m + 2.0, -31.0), K.at(m + 3.0, -16.0), K.at(m + 0.2, -11.0), K.at(m - 2.6, -16.0)], RED, OUTLINE, 1.1)
+    K.poly(d, [K.at(m - 2.8, -35.4), K.at(m + 2.8, -35.4), K.at(m + 1.7, -30.4), K.at(m - 1.7, -30.4)], RED, OUTLINE, 1.1)
+    for sx in (-1.0, 1.0):
+        K.poly(d, [K.at(m + 5.4 * sx, TOP - 3.0), K.at(m + 10.4 * sx, -32.0), K.at(m + 8.0 * sx, -27.4), K.at(m + 9.0 * sx, -25.6), K.at(m + 0.3 * sx, -8.4),
+                   K.at(m + 2.6 * sx, -22.0)], SUIT_LIGHT, OUTLINE, 1.2)
+    K.line(d, [K.at(m + 0.2, -8.4), K.at(m + 1.2, JACKET + 4.0)], OUTLINE, 1.5)
+    K.oval(d, K.at(m - 2.2, -5.4), 1.4, 1.4, BRASS, OUTLINE, 0.9)
+    K.rrect(d, K.home[0] + m - 11.6, K.home[1] - 20.6, K.home[0] + m - 5.0, K.home[1] - 12.4, 0.8, SHIRT, OUTLINE, 1.1)
+    K.rrect(d, K.home[0] + m - 11.0, K.home[1] - 20.0, K.home[0] + m - 5.6, K.home[1] - 17.6, 0.0, RED)
+
+
+def _jacket(hem_back: int, hem_front: int, drop=None):
+    hb, hf = float(hem_back), float(hem_front)
+    return K.solid(("oni_leader_jacket", hem_back, hem_front), lambda d: K.poly(d, [K.at(x, y) for x, y in _jacket_shape(hb, hf)], WHITE), SUIT, lambda d: _suit(d, 3.0),
+                   outline=1.3)
+
+
+def _front_jacket():
+    return K.solid(("oni_leader_front_jacket",), lambda d: K.poly(d, [K.at(x, y) for x, y in _jacket_shape(0.0, 0.0)], WHITE), SUIT, lambda d: _suit(d, 0.0), outline=1.3)
+
+
+_jacket.__dict__.update(_plain_torso.__dict__)
+_jacket.takes_drop = False
+_front_jacket.__dict__.update(_front_torso.__dict__)
+
+def _office_idle(i: int, n: int):
+    """At his post: the sword on his back, his hands at his sides, his tie straight."""
+    _, s, c = loop(i, n)
+    return P(hip=(0.0, 0.5 + 0.5 * s), head=(0.0, 0.4 * s, 1.4 * c), shrug=(0.0, -0.5 * c), na=(-3.0, 25.0 + 0.4 * s), nh="fist", fa=(9.0, 24.0 + 0.4 * s), fh="fist",
+             slung=1.0, eyes="closed" if i == n - 2 else "open")
+
+
+def _office_walk(i: int, n: int):
+    """Brisk: he has a nine o'clock."""
+    _, _s, c = loop(i, n)
+    return dict(walk(i, n), na=(-1.0 - 8.0 * c, 23.0), fa=(5.0 + 8.0 * c, 22.0), slung=1.0)
+
+
+#: What of him the office changes.
+BUSINESS = dict(
+    poses=dict(X.poses, idle=_office_idle, walk=_office_walk),
+    target=BUSINESS_NAME, torso=_jacket, front_torso=_front_jacket,
+    upper_arm=lambda near: [(0.0, 1.0, 14.0, 11.6, SUIT)],
+    forearm=lambda near: [(0.84, 1.02, 9.6, 9.6, SHIRT), (0.0, 0.88, 11.6, 10.8, SUIT)],
+    thigh=lambda near: [(0.0, 1.0, 14.6, 12.6, SUIT)],
+    shin=lambda near: [(0.0, 1.0, 12.6, 11.4, SUIT)],
+    shoe=R.make_shoe(K, HELM_DARK, HELM_DARK, BUILD.ankle_up, long=1.2, sole=OUTLINE),
+    front_shoe=R.make_front_shoe(K, HELM_DARK, OUTLINE, BUILD.ankle_up, wide=1.2),
+)
+
+
+@contextlib.contextmanager
+def dressed_for_business():
+    """He is in his suit inside this block."""
+    armour = {name: getattr(X, name) for name in BUSINESS}
+    X.__dict__.update(BUSINESS)
+    try:
+        yield X
+    finally:
+        X.__dict__.update(armour)
+
+
 ROWS = X.rows
 render, main, render_canonical = R.entry_points(X, ACTOR_METADATA, DISPLAY_NAME)
 
@@ -1466,7 +1631,25 @@ def render_portraits(out_dir, **opts):
     return X.portraits(out_dir, {"default": ("idle", (1,), 0, False), "talking": ("idle", (0, 1, 2, 3, 4, 5, 6, 7), 120, True)}, view_width=36.0)
 
 
-TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
+BUSINESS_METADATA = dict(ACTOR_METADATA, actor={"character_id": "npc_ninja_shadow_oni_leader_business", "display_name": DISPLAY_NAME},
+                         lineage=dict(ACTOR_METADATA["lineage"], variant="the_office", parents=[TARGET_NAME]))
+
+
+def render_business(out_dir, **opts):
+    del opts
+    with dressed_for_business():
+        return X.render(out_dir, BUSINESS_METADATA)
+
+
+def render_business_portraits(out_dir, **opts):
+    with dressed_for_business():
+        return render_portraits(out_dir, **opts)
+
+
+TARGETS = {
+    TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA},
+    BUSINESS_NAME: {"render": render_business, "actor_metadata": BUSINESS_METADATA, "render_portraits": render_business_portraits},
+}
 
 
 __getattr__ = round_preview(__package__, "ninja_shadow_oni_leader")

@@ -28,5 +28,6 @@ outfit:
   accessories:
   - belt
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_salvager
   description: Merritt sorts and trades the salvage from retired passenger cars.

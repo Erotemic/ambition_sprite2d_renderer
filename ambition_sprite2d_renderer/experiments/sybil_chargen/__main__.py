@@ -20,7 +20,7 @@ from .wetsuit import suit_up
 
 REVIEW_CLIPS = ("idle", "walk", "talk", "interact")
 #: The other rows of her sheet: shared motion, opted in by name.
-SHARED_CLIPS = ("hit", "death", "attack_side", "fight_idle", "fight_walk", "front", "front_talk")
+SHARED_CLIPS = ("hit", "death", "attack_side", "fight_idle", "fight_walk", "front", "front_talk", "sleep_start", "sleep", "wake")
 
 
 OWN = dict(top="shirt", top_fit="fitted", neckline="crew", outer="jacket", outer_length="waist", outer_open=False, outer_finish="tailored",

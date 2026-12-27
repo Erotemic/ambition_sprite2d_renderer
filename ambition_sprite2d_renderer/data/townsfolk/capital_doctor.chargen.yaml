@@ -2,15 +2,22 @@
 schema: ambition-chargen-v1
 name: Dr. Willow Barker
 base: average_female
+family: toon
 seed: 1847
 body:
   height_cm: 167
   age: 0.62
 head:
   species: dog
+  flews: 0.9
+  ear_length: 1.3
+  marking: saddle
 palette:
   skin: '#c9b08a'
   hair: '#8a7358'
+face:
+  mouth: smile
+  brow: soft
 outfit:
   top: blouse
   sleeves: rolled
@@ -28,3 +35,4 @@ outfit:
 game:
   character_id: npc_capital_doctor
   description: Dr. Willow Barker, a hound, is the doctor of the capital of the West.
+  gear: [lanyard]

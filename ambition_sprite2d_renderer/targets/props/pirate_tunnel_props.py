@@ -35,7 +35,8 @@ from typing import Dict
 
 import numpy as np
 
-from ._district_props import Piece, targets
+from ._cargo import crate
+from ._district_props import INK, Piece, targets
 from ._finish import ornate_frame
 from ._town_kit import box, mix, scale
 from .pirate_cellars_props import BRICK, BRICK_DARK, COPPER, LAMP, MORTAR, STONE, STONE_DARK
@@ -113,28 +114,57 @@ def drain_grate(c, k):
     c.put(c.mask(lambda p: [p.rect(x0, y, x1, y + 1.2) for y in range(STREET + 24, WATERFRONT_H, 16)]), scale(STONE_DARK, 0.7))
 
 
+def handcart(c, x):
+    """The handcart of undeclared goods on the rails: a crate for parrots with
+    straw in it (the parrots are characters), a rolled carpet and a harp."""
+    ink, bed = (38, 26, 22), FLOOR - 40
+    c.put(c.mask(lambda p: p.line([(x + 172, bed + 6), (x + 232, bed - 34)], 7)), ink)
+    c.put(c.mask(lambda p: p.line([(x + 172, bed + 6), (x + 231, bed - 33)], 4.4)), PLANK)
+    c.put(c.mask(lambda p: p.line([(x + 226, bed - 38), (x + 238, bed - 28)], 5)), ink)
+    # The harp behind the carpet: a post, a neck in a curve, a sound box.
+    post, foot, tip = (x + 116, FLOOR - 172), (x + 128, bed - 4), (x + 176, FLOOR - 150)
+    bend = [post, (x + 130, FLOOR - 184), (x + 148, FLOOR - 176), (x + 160, FLOOR - 158), tip]
+    for wide, colour in ((9, ink), (6, GOLD_DARK), (2.4, GOLD)):
+        c.put(c.mask(lambda p: (p.line([post, foot], wide), p.line(bend, wide), p.line([tip, foot], wide + 2.4))), colour)
+    c.put(c.mask(lambda p: [p.line([(post[0] + 8 + i * 7, FLOOR - 172 + i * 2.6), (post[0] + 14 + i * 4.8, bed - 12 - i * 11)], 0.9) for i in range(7)]), CHALK)
+    c.put(c.mask(lambda p: p.ellipse(post[0], post[1] - 3, 6)), ink)
+    c.put(c.mask(lambda p: p.ellipse(post[0], post[1] - 3, 4.2)), GOLD)
+    # The crate with an open front.
+    crate(c, x + 6, FLOOR - 118, x + 78, bed, PLANK, tag="parrots")
+    c.put(c.mask(box(x + 18, FLOOR - 107, x + 66, bed - 11)), ink)
+    straws = [(x + 21 + i * 3.6, bed - 11, (i % 3 - 1) * 4, 7 + i % 4 * 3) for i in range(13)]
+    c.put(c.mask(lambda p: [p.line([(a, y), (a + lean, y - high)], 1.8) for a, y, lean, high in straws]), (206, 174, 100))
+    c.put(c.mask(lambda p: [p.rect(a, FLOOR - 107, a + 2.4, bed - 11) for a in (x + 30, x + 42, x + 54)]), scale(PLANK, 1.1))
+    # The carpet, rolled: its pile, two cords and the spiral of its end.
+    a0, a1, y0, y1 = x + 82, x + 170, bed - 26, bed
+    c.put(c.mask(lambda p: (p.rect(a0, y0, a1, y1), p.ellipse(a1, (y0 + y1) / 2, 9, 13), p.ellipse(a0, (y0 + y1) / 2, 6, 13))), ink)
+    c.put(c.mask(lambda p: (p.rect(a0, y0 + 1.6, a1, y1 - 1.6), p.ellipse(a0, (y0 + y1) / 2, 4.4, 11.4))), (150, 50, 60))
+    c.put(c.mask(lambda p: [p.rect(a0 - 2, y, a1, y + 2) for y in (y0 + 6, y1 - 9)]), (206, 156, 92))
+    c.put(c.mask(box(a0, y1 - 7, a1, y1 - 1.6)), (112, 34, 46), 0.7)
+    c.put(c.mask(lambda p: p.ellipse(a1, (y0 + y1) / 2, 7.4, 11.4)), (206, 156, 92))
+    c.put(c.mask(lambda p: (p.ring(a1, (y0 + y1) / 2, 5.6, 1.4), p.ellipse(a1, (y0 + y1) / 2, 1.8, 2.4))), (150, 50, 60))
+    c.put(c.mask(lambda p: [p.rect(q, y0 - 1, q + 4, y1) for q in (a0 + 16, a1 - 24)]), ROPE)
+    # The bed: two boards in an iron band, over spoked wheels.
+    c.put(c.mask(box(x - 2, bed - 1, x + 182, bed + 20)), ink)
+    for i, y in enumerate((bed + 1, bed + 10)):
+        c.put(c.mask(box(x, y, x + 180, y + 8)), scale(PLANK, 1.05 - i * 0.12))
+        c.put(c.mask(box(x, y, x + 180, y + 1.4)), mix(PLANK, SAIL, 0.4))
+    c.put(c.mask(lambda p: [p.rect(q, bed, q + 6, bed + 19) for q in (x + 8, x + 87, x + 166)]), IRON)
+    for wx in (x + 36, x + 144):
+        wy, r = FLOOR - 21, 15
+        c.put(c.mask(lambda p: p.ellipse(wx, wy, r + 1.4)), ink)
+        c.put(c.mask(lambda p: p.ring(wx, wy, r - 1.6, 3.4)), IRON_LIGHT)
+        c.put(c.mask(lambda p: [p.line([(wx - (r - 3) * np.cos(q), wy - (r - 3) * np.sin(q)), (wx + (r - 3) * np.cos(q), wy + (r - 3) * np.sin(q))], 2.2) for q in np.arange(0, np.pi, np.pi / 4)]), PLANK)
+        c.put(c.mask(lambda p: p.ellipse(wx, wy, 3.6)), IRON_LIGHT)
+
+
 def west(c, k):
     bricks(c, 16, 1024, CEIL, FLOOR, "tunnel_w")
     rails(c, 16, CUT[0])
     ribs(c, 16, 1024)
     for x in (200, 620, 980):
         lantern(c, x, 200)
-    # The handcart of undeclared goods on the rails.
-    hx = 420
-    c.put(c.mask(lambda p: (p.rect(hx, FLOOR - 60, hx + 180, FLOOR - 24), p.line([(hx + 180, FLOOR - 50), (hx + 230, FLOOR - 80)], 4))), PLANK)
-    c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 16, 14) for x in (hx + 36, hx + 144)]), IRON)
-    c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 16, 4) for x in (hx + 36, hx + 144)]), IRON_LIGHT)
-    # A crate for parrots, with straw in it. The parrots are characters.
-    c.put(c.mask(box(hx + 6, FLOOR - 120, hx + 80, FLOOR - 60)), PLANK_DARK)
-    c.put(c.mask(lambda p: [p.rect(hx + 6, y, hx + 80, y + 6) for y in (FLOOR - 120, FLOOR - 92, FLOOR - 66)]), PLANK)
-    straws = [(hx + 10 + i * 5.2, FLOOR - 67, (i % 3 - 1) * 4, 5 + i % 4 * 2) for i in range(13)]
-    c.put(c.mask(lambda p: [p.line([(x, y), (x + lean, y - high)], 1.6) for x, y, lean, high in straws]), (196, 164, 92))
-    # A rolled carpet, a harp.
-    c.put(c.mask(lambda p: p.rect(hx + 84, FLOOR - 82, hx + 176, FLOOR - 60)), (150, 50, 60))
-    c.put(c.mask(lambda p: [p.rect(x, FLOOR - 82, x + 3, FLOOR - 60) for x in (hx + 100, hx + 140)]), GOLD_DARK)
-    c.put(c.mask(lambda p: (p.line([(hx + 150, FLOOR - 82), (hx + 150, FLOOR - 170)], 4),
-                            p.line([(hx + 150, FLOOR - 170), (hx + 190, FLOOR - 150), (hx + 176, FLOOR - 82)], 4))), GOLD)
-    c.put(c.mask(lambda p: [p.line([(hx + 150, y), (hx + 150 + (y - (FLOOR - 170)) * 0.3, y)], 0.8) for y in range(FLOOR - 160, FLOOR - 90, 10)]), CHALK)
+    handcart(c, 420)
     # The chute from the Drowned Compass's cellar, a barrel stuck in it.
     cx = 760
     c.put(c.mask(lambda p: p.poly([(cx, 16), (cx + 80, 16), (cx + 120, 300), (cx + 40, 300)])), PLANK_DARK)
@@ -236,12 +266,28 @@ def hoard(c, k):
 
 
 def hoard_figurehead(c, _k):
-    # The figurehead rests in a timber cradle.
-    c.put(c.mask(box(91, 549, 145, FLOOR)), TIMBER)
-    c.put(c.mask(lambda p: p.poly([(100, 460), (135, 460), (143, 553), (95, 553)])), (166, 117, 77))
-    c.put(c.mask(lambda p: p.poly([(98, 428), (134, 425), (142, 478), (93, 477)])), (104, 61, 41))
-    c.put(c.mask(lambda p: p.ellipse(116, 449, 15, 21)), (206, 158, 112))
-    c.put(c.mask(lambda p: p.poly([(111, 472), (130, 480), (136, 543), (110, 527)])), COPPER)
+    """The billethead of a ship: a carved and gilt scroll on its stem, in a
+    timber cradle."""
+    ink, x, y = (38, 26, 22), 114, 452
+    stem = [(100, 560), (102, 520), (96, 488), (100, 462), (114, 450), (130, 456), (136, 478), (130, 504), (136, 532), (138, 560)]
+    c.put(c.mask(lambda p: p.poly([(a + (-2 if a < 118 else 2), b - 1) for a, b in stem])), ink)
+    c.put(c.mask(lambda p: p.poly(stem)), COPPER)
+    c.put(c.mask(lambda p: p.poly([(122, 560), (120, 520), (124, 498), (128, 470), (136, 478), (130, 504), (136, 532), (138, 560)])), scale(COPPER, 0.72))
+    turns = [(x + (4 + q * 3.4) * np.cos(q + 2.2), y + (4 + q * 3.4) * np.sin(q + 2.2)) for q in np.linspace(0, 6.6, 60)]
+    c.put(c.mask(lambda p: p.ellipse(x + 1, y, 27)), ink)
+    c.put(c.mask(lambda p: p.ellipse(x + 1, y, 25)), GOLD_DARK)
+    for wide, colour in ((8.4, ink), (6, GOLD), (1.8, mix(GOLD, (255, 255, 240), 0.6))):
+        c.put(c.mask(lambda p: p.line(turns, wide)), colour)
+    c.put(c.mask(lambda p: p.ellipse(x, y, 4.6)), GOLD)
+    # Carved leaves down the stem.
+    for i, (ly, side) in enumerate(((490, 1), (508, -1), (526, 1), (542, -1))):
+        leaf = [(118, ly + 9), (118 + side * 7, ly - 5), (118 + side * 19, ly - 9), (118 + side * 13, ly + 5)]
+        c.put(c.mask(lambda p: p.line(leaf + leaf[:1], 2.6)), ink)
+        c.put(c.mask(lambda p: p.poly(leaf)), GOLD if i % 2 == 0 else GOLD_DARK)
+    c.put(c.mask(box(90, 548, 146, FLOOR)), ink)
+    for x0, y0, x1, y1 in ((92, 550, 144, 558), (94, 558, 104, FLOOR), (132, 558, 142, FLOOR), (92, 567, 144, 573)):
+        c.put(c.mask(box(x0, y0, x1, y1)), PLANK)
+        c.put(c.mask(box(x0, y0, x1, y0 + 1.6)), mix(PLANK, SAIL, 0.4))
 
 
 def hoard_portrait(c, _k):
@@ -288,22 +334,38 @@ def hoard_candle(c, _k):
     c.put(c.mask(lambda p: p.line([(x, y - 28), (x + 0.6, y - 31)], 1.1)), (58, 44, 36))
 
 
+def _skull(c, x, y, s=1.0):
+    ink = (38, 28, 26)
+    c.put(c.mask(lambda p: (p.ellipse(x, y, 12.6 * s, 12 * s), p.rect(x - 7.6 * s, y + 6 * s, x + 7.6 * s, y + 16.4 * s))), ink)
+    c.put(c.mask(lambda p: (p.ellipse(x, y, 11 * s, 10.4 * s), p.rect(x - 6 * s, y + 6 * s, x + 6 * s, y + 14.8 * s))), BONE)
+    c.put(c.mask(lambda p: p.ellipse(x + 5 * s, y + 1 * s, 6 * s, 8.6 * s)), scale(BONE, 0.84), 0.7)
+    c.put(c.mask(lambda p: ([p.ellipse(x + dx * s, y + 2 * s, 3.3 * s, 3.6 * s) for dx in (-4.8, 4.8)], p.poly([(x, y + 4.6 * s), (x - 1.8 * s, y + 8 * s), (x + 1.8 * s, y + 8 * s)]))), ink)
+    c.put(c.mask(lambda p: ([p.rect(x + dx * s - 0.45, y + 10.4 * s, x + dx * s + 0.45, y + 14.8 * s) for dx in (-3.4, 0, 3.4)], p.rect(x - 6 * s, y + 11.8 * s, x + 6 * s, y + 12.7 * s))), ink)
+
+
 def hoard_crown(c, _k):
-    c.put(c.mask(lambda p: p.ellipse(261, 496, 13, 13)), BONE)
-    c.put(c.mask(lambda p: [p.ellipse(261 + dx, 495, 2.7, 2.8) for dx in (-5, 5)]), (30, 24, 24))
-    c.put(c.mask(lambda p: p.poly([(247, 488), (248, 474), (255, 481), (261, 471),
-                                  (267, 481), (274, 474), (275, 488)])), GOLD)
+    _skull(c, 261, 495, 1.0)
+    crown = [(248, 489), (247, 473), (254.5, 480), (261, 470), (267.5, 480), (275, 473), (274, 489)]
+    c.put(c.mask(lambda p: (p.poly(crown), p.line(crown + crown[:1], 3))), (38, 28, 26))
+    c.put(c.mask(lambda p: p.poly(crown)), GOLD)
+    c.put(c.mask(box(248, 484, 274, 489)), GOLD_DARK)
+    c.put(c.mask(lambda p: [p.ellipse(x, 486.5, 1.7) for x in (253, 261, 269)]), (176, 44, 52))
 
 
 def hoard_smuggler(c, _k):
-    # The smuggler sits beside the chest.
-    c.put(c.mask(lambda p: (p.ellipse(403, 459, 11, 12), p.line([(403, 470), (400, 501)], 5),
-                            p.line([(400, 501), (417, 504), (432, 529)], 4),
-                            p.line([(401, 480), (377, 486)], 3))), BONE)
-    c.put(c.mask(lambda p: [p.ellipse(403 + dx, 458, 2.4, 2.8) for dx in (-4, 4)]), (30, 24, 24))
-    c.put(c.mask(lambda p: p.poly([(384, 454), (423, 454), (413, 442), (394, 442)])), (40, 30, 30))
-
-
+    """The last smuggler sits beside the chest. Each bone has a line round it."""
+    ink = (38, 28, 26)
+    spine, hip, knee, foot = [(404, 472), (402, 486), (400, 502)], (400, 503), (419, 497), (427, 527)
+    arm = [(406, 479), (392, 490), (380, 486)]
+    limbs = ((spine, 4.2), ([hip, knee], 4.6), ([knee, foot], 4.2), ([foot, (431, 529)], 4), (arm, 3.6))
+    ribs = [[(394 + i, 478 + i * 5), (403, 475 + i * 5), (412 - i, 478 + i * 5)] for i in range(4)]
+    for grow, colour in ((2.4, ink), (0, BONE)):
+        c.put(c.mask(lambda p: ([p.line(points, wide + grow) for points, wide in limbs], [p.line(points, 2.2 + grow) for points in ribs],
+                                [p.ellipse(a, b, 3 + grow / 2) for a, b in (hip, knee, (392, 490), (380, 486))], p.poly([(393 - grow / 2, 500 - grow / 2), (408 + grow / 2, 500 - grow / 2), (405 + grow / 2, 508 + grow / 2), (396 - grow / 2, 508 + grow / 2)]))), colour)
+    _skull(c, 403, 457, 0.95)
+    hat = [(381, 453), (386, 444), (396, 441), (400, 440.4), (410, 441), (421, 444), (426, 453), (403, 448)]
+    c.put(c.mask(lambda p: p.poly(hat)), (44, 34, 36))
+    c.put(c.mask(lambda p: p.line([(383, 451.6), (403, 447), (424, 451.6)], 1.4)), GOLD)
 
 
 PIECES: Dict[str, Piece] = {

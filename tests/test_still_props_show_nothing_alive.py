@@ -144,6 +144,7 @@ REVIEWED: dict[str, str] = {
     "jean_house_props.range_": "steam: a stove with a pot and a hood; its note says that there is no steam",
     "jungle_props.ribcage": "eye: the socket of a skull",
     "jungle_station_props.specimen_jar.draw": "lizard: the bones of a lizard",
+    "lodging_beds.futon": "rain: small rings in the pattern of a quilt",
     "magical_pond_props.hearth": "fire: embers; the fire is the engine's",
     "magical_pond_props.mailbox": "flag: the metal arm of a mailbox",
     "magical_pond_props.round_door": "frog: a brass knocker",

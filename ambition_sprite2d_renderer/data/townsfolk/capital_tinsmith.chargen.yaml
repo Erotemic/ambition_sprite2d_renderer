@@ -26,5 +26,6 @@ outfit:
   hat_color: '#4a4a50'
   accessories: [belt]
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_tinsmith
   description: Ned Pewter, a walrus, is the brother of Pewter Brothers who talks. He sells metal by the foot.

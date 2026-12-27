@@ -15,6 +15,8 @@ from . import _chargen_study
 
 #: The rows that the game reads.
 ROWS = ("idle", "walk", "talk", "interact", "hit", "death", "attack_side", "fight_idle", "fight_walk", "front", "front_talk")
+#: The two who live over the lecture hall go to bed there.
+BED_ROWS = {target: ("sleep_start", "sleep", "wake") for target in ("sybil_reception", "sybil_client")}
 WORK = {
     "sybil": "Sybil owns a discreet-services firm in Capital and staffs all of it herself: one woman in many bodies. The name comes from the Sybil attack, "
              "in which one actor presents many identities to a system that counts heads.",
@@ -65,7 +67,7 @@ def _entry(target: str) -> dict:
 
     def render(out_dir: str | Path, **opts) -> List[Path]:
         del opts
-        return _chargen_study.publish(write, study.character_spec(target), target=target, metadata=metadata, rows=ROWS, out_dir=Path(out_dir))
+        return _chargen_study.publish(write, study.character_spec(target), target=target, metadata=metadata, rows=ROWS + BED_ROWS.get(target, ()), out_dir=Path(out_dir))
 
     def render_canonical(out_dir, **opts) -> Path:
         del opts

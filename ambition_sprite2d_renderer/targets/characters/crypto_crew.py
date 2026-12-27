@@ -2525,6 +2525,9 @@ ROUNDS = RoundLooks({
     "walter": _walter(),
 })
 
+for _guest in ("olivia", "peggy", "victor"):
+    PEOPLE[_guest].sleeps()  # They have a bed in Math Town.
+
 
 # ---- Publishing ----------------------------------------------------------------
 

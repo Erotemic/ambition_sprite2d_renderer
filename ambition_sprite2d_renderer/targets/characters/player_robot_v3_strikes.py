@@ -627,25 +627,27 @@ def air_up(body: RigBody) -> List[Key]:
 
 
 def air_down(body: RigBody) -> List[Key]:
-    """Down air: the pogo — blade straight down under the boots. 0.48 s, A 0.12-0.22.
+    """Down air: the pogo, a sweep under the boots from the front to the back.
+    0.48 s, A 0.12-0.22.
 
-    The hit bounces the robot, so the pose must read as a spike you can land
-    ON: body curled over the blade, knees drawn up out of its way.
+    The blade is seen to travel (Jon, 2026-12-27): it comes in level ahead,
+    points straight down at the middle of the hit, and goes out behind, with
+    ``slash_fall`` along the same arc. The hit bounces the robot, so the knees
+    stay drawn up out of its way.
     """
     a0, a1 = 0.12 / 0.48, 0.22 / 0.48
     curl = {"near": (-8.0, 12.0, 40.0), "far": (-3.0, 14.0, 35.0)}
     return _air([
         replace(rest(body, 0.0), feet={}),
-        # Blade raised overhead first, so the stab has a direction.
-        Key(at=a0 * 0.85, near=(-110.0, -120.0, -95.0), far=(60.0, 40.0), torso=-6.0, head=-6.0,
-            squash=1.03, feet={"near": (-2.0, 3.0, 20.0), "far": (2.0, 4.0, 15.0)}, squint=0.3,
-            ease="in"),
-        Key(at=a0 + 0.35 * (a1 - a0), near=(95.0, 88.0, 90.0), far=(160.0, 150.0), torso=16.0,
-            head=10.0, drop=-2.0, squash=0.95, shoulder=3.0, feet=curl, turn="profile",
-            squint=0.45, ease="out"),
-        Key(at=a1, near=(92.0, 88.0, 90.0), far=(160.0, 150.0), torso=16.0, head=10.0, drop=-2.0,
-            squash=0.95, shoulder=3.0, feet=curl, turn="profile", squint=0.35),
-        Key(at=a1 + 0.2, near=(100.0, 95.0, 90.0), far=(100.0, 95.0), torso=6.0, head=3.0,
+        Key(at=a0 * 0.7, near=(-70.0, -60.0, -40.0), far=(60.0, 40.0), torso=-6.0, head=-6.0,
+            squash=1.03, feet={"near": (-2.0, 3.0, 20.0), "far": (2.0, 4.0, 15.0)}, ease="in"),
+        Key(at=a0, near=(35.0, 28.0, 20.0), far=(120.0, 110.0), torso=10.0, head=6.0, drop=-1.0,
+            squash=0.97, shoulder=3.0, feet=curl, turn="profile", ease="linear"),
+        Key(at=(a0 + a1) / 2, near=(88.0, 88.0, 90.0), far=(160.0, 150.0), torso=16.0, head=10.0,
+            drop=-2.0, squash=0.95, shoulder=3.0, feet=curl, turn="profile", ease="linear"),
+        Key(at=a1, near=(122.0, 130.0, 145.0), far=(170.0, 160.0), torso=18.0, head=10.0, drop=-2.0,
+            squash=0.95, shoulder=3.0, feet=curl, turn="profile", ease="out"),
+        Key(at=a1 + 0.2, near=(112.0, 112.0, 120.0), far=(100.0, 95.0), torso=6.0, head=3.0,
             blade=0.0),
         replace(rest(body, 1.0), feet={}),
     ])

@@ -144,6 +144,8 @@ def seat(st: Stage, h: Head, hat: Piece):
     band = hat.band
     if band is None:
         return None
+    if h.hat_seat():
+        return h.hat_seat()
     back, front = band
     if st.turn < .1:
         # From the front the tilt goes to one side, and from the back to the other.
@@ -176,7 +178,7 @@ def draw(st: Stage) -> None:
         points = [(edge[0][0] - .13, .60), *edge, (edge[-1][0] - .10, 1.0), (edge[0][0] - .36, .94)]
         st.part("facial_hair", "head", 54.6, lambda p: p.shape(path([h.at(*q) for q in points], True), tone, OUT * .9, 0, LIT))
     if hat.draw:
-        st.part("hat", "head", 57.0, lambda p: hat.draw(p, st, h, vivid(spec.outfit.hat_color), vivid(spec.outfit.accent_color)))
+        st.part("hat", "head", 57.0 if not h.hat_seat() else 57.4, lambda p: hat.draw(p, st, h, vivid(spec.outfit.hat_color), vivid(spec.outfit.accent_color)))
 
 
 def _haircut(st, h, style, tone):
@@ -459,7 +461,7 @@ def _bridge(p, st, h):
 
 def on_band(h: Head, band):
     (x0, y0), (x1, y1) = band
-    return lambda u, v: h.at(lerp(x0, x1, (u + 1) / 2), lerp(y0, y1, (u + 1) / 2) + v)
+    return lambda u, v: h.at(lerp(x0, x1, (u + 1) / 2), lerp(y0, y1, (u + 1) / 2) + v * h.HAT_TALL)
 
 
 def bow(a, b, sag) -> str:

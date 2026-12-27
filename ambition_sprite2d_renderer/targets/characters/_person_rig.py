@@ -1648,6 +1648,32 @@ class Person:
         ``REST`` does not have is the character's own."""
         self.rest.update(kw)
 
+    def sleeps(self, **kw) -> None:
+        """Add the rows that a bed needs: ``sleep_start``, ``sleep`` and
+        ``wake``. Call this after ``rows`` is set. The person lies on the back
+        (:data:`SUPINE`, with ``kw`` for what differs), and the sheet
+        publishes where the head is, which the game puts on the pillow."""
+        lying = dict(self.full(SUPINE), **kw)
+        sitting = dict(self.full(SAT), mouth="flat", eyes="closed")
+
+        def sleep(i: int, n: int) -> Pose:
+            # The breath: the hands on the belly go up and down.
+            _, s, _c = loop(i, n)
+            (nx, ny), (fx, fy) = lying["na"], lying["fa"]
+            return dict(lying, na=(nx + 0.8 * s, ny), fa=(fx + 0.8 * s, fy))
+
+        def sleep_start(i: int, n: int) -> Pose:
+            return self.keys(shot(i, n), [(0.0, self.P()), (0.5, sitting), (1.0, lying)])
+
+        def wake(i: int, n: int) -> Pose:
+            return sleep_start(n - 1 - i, n)
+
+        for row in (sleep_start, sleep, wake):
+            self.row(row)
+        self.rows = [*self.rows, ("sleep_start", 6, 110), ("sleep", 8, 260), ("wake", 6, 100)]
+        head = self.frame_context("sleep", 0, 8).head
+        self.pose_contacts["sleep"] = ("head", tuple(p * out / source for p, out, source in zip(head, self.K.out, self.K.frame)))
+
     # -- the frame -------------------------------------------------------------
 
     def limb(self, img: Image.Image, name: str, bones: List[Tuple[Point, Point, List[Seg]]], *, parent: str | None = None,
