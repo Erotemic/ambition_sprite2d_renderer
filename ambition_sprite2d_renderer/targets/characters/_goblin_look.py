@@ -118,7 +118,11 @@ class Part:
         sm = smooth(pts, corner_n)
         P = self.P(sm)
         self.di.polygon(P, fill=ink)
-        self.di.line(P + [P[0]], fill=ink, width=max(1, int(round(2 * ow * self.S))), joint="curve")
+        width = max(1, int(round(2 * ow * self.S)))
+        self.di.line(P + [P[0]], fill=ink, width=width, joint="curve")
+        # A wide line has nicks at its bends. A dot at each point fills them.
+        for x, y in P:
+            self.di.ellipse((x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=ink)
         self.df.polygon(P, fill=fill)
         self.tone(sm, shade, d)
         if light is not None:
@@ -129,7 +133,7 @@ class Part:
         if color is None:
             return
         m = self.mask(sm)
-        moved = ImageChops.offset(m, -int(round(d[0] * self.S)), -int(round(d[1] * self.S)))
+        moved = ImageChops.offset(m, -int(round(d[0] * BAND * self.S)), -int(round(d[1] * BAND * self.S)))
         self.fill.paste(Image.new("RGBA", self.fill.size, color), (0, 0), ImageChops.subtract(m, moved))
 
     def inner(self, pts, color, clip=None, n=6, corner=False) -> None:
@@ -142,9 +146,10 @@ class Part:
         self.fill.paste(Image.new("RGBA", self.fill.size, color), (0, 0), m)
 
     def line(self, pts, color, w) -> None:
-        self.df.line(self.P(pts), fill=color, width=max(1, int(round(w * self.S))), joint="curve")
+        self.df.line(self.P(pts), fill=color, width=max(1, int(round(w * MARK * self.S))), joint="curve")
 
     def ellipse(self, c, r, color, ink=None, ow=0.0) -> None:
+        ow *= MARK
         S, h = self.S, self.half
         box = ((c[0] - r[0] + h) * S, (c[1] - r[1] + h) * S, (c[0] + r[0] + h) * S, (c[1] + r[1] + h) * S)
         if ink is not None:
@@ -351,7 +356,16 @@ def look_for_archetype(archetype: Optional[str]) -> str:
 
 # --- painting ----------------------------------------------------------------------------------
 
-OW = 0.95
+#: The contour, in design units: 1.3 world units on a body of 48, as the bold
+#: line of the cast (Scout, Bob, Oiler). It grows out from each shape.
+OW = 2.0
+#: Marks inside a shape and the contour of a small thing: against the widths
+#: that the painters write, which were for a contour of 0.95.
+MARK = 1.65
+#: Hands are larger than life, so that the fingers have room inside the contour.
+HAND = 1.28
+#: The band of the one hard shade.
+BAND = 1.25
 
 
 def resolve_eye_parameters(look_name: str, eye_inset=None, eye_socket_darkness=None):
@@ -475,14 +489,6 @@ class Painter:
         def paint(p: Part):
             shape = anatomy_segment(length,r0,r1,kind)
             p.shape(shape, fill, pal["ink"], OW, shade=shade, d=(0.0, 1.1 * self.L["limb"]), corner_n=3)
-            if kind != 'plain':
-                # Paint the muscle plane and tendon without drawing across a joint.
-                hi=blend(fill,pal['skin_lt'],.44 if fill==pal['skin'] else .17)
-                if fill not in (pal['skin'],pal['skin_far']):hi=blend(fill,shade,.10)
-                p.inner([(length*.08,-r0*.30),(length*.29,-r0*.83),(length*.53,-r0*.56),
-                         (length*.72,-r1*.22),(length*.37,r0*.08)],hi,clip=shape)
-                p.inner([(length*.43,r0*.55),(length*.78,r1*.28),(length*.94,r1*.70),
-                         (length*.65,r1*.93)],blend(fill,shade,.44),clip=shape)
             if wraps:
                 for i in range(4):
                     x = length * (0.35 + 0.15 * i)
@@ -587,35 +593,13 @@ class Painter:
                 self._paint_hat_marker(p, hat)
         p.shape(g["ear"], pal["skin"], ink, OW, shade=pal["skin_sh"], light=pal["skin_lt"])
         p.inner(g["ear_in"], pal["ear_in"])
-        ear=g['ear']; inner=g['ear_in']
-        # The inner ear has a root fold and a raised cartilage rim.
-        p.inner([inner[0],inner[1],inner[2],(-16*hs,-3*hs),(-10*hs,-1*hs)],
-                blend(pal['ear_in'],pal['skin_sh'],.38),clip=g['ear'])
-        p.line([(-10*hs,-3.8*hs),(-14*hs,-4.6*hs),(-16*hs,-2.8*hs),(-11*hs,.3*hs)],
-               pal['skin_sh'],.65*hs)
-        p.line([(ear[1][0]+1*hs,ear[1][1]+1.1*hs),(ear[2][0]+3*hs,ear[2][1]+1.8*hs)],
-               pal['skin_lt'],.55*hs)
         if "earring" in L["hats"] and not opposite:
-            self._paint_earring(p, ear)
+            self._paint_earring(p, g["ear"])
         p.shape(g["cran"], pal["skin"], ink, OW, shade=pal["skin_sh"], light=pal["skin_lt"], d=(2.6, 3.0))
         p.shape(g["nose"], pal["skin"], ink, OW, shade=pal["skin_sh"], light=pal["skin_lt"] if kind in ("bulb", "host", "brute") else None, d=(1.2, 1.5))
         ex, ey, eye_w, eye_h = self._eye_geometry(g)
         if kind != 'host':
-            # The light plane covers the brow and the cheek. Keep the lower
-            # cheek full; a dark diagonal across it reads as a hollow face.
-            p.inner(scaled([(-11,-5),(-6,-10),(3,-11),(9,-7),(8,-4),
-                            (2,-2),(-5,-.2),(-10,-1.6)],hs),
-                    blend(pal['skin'],pal['skin_lt'],.28),clip=g['cran'])
-            p.inner(scaled([(-12,5),(-7,8.7),(1,10.3),(9,9.4),
-                            (12,7.6),(10,11.4),(1,13.4),(-8,11.5)],hs),
-                    blend(pal['skin'],pal['skin_sh'],.36),clip=g['cran'])
-            p.inner(scaled([(-8,.2),(-3,-.5),(3,.4),(6,2.2),(3.3,4.4),
-                            (-3.8,4.9),(-7.8,3.4)],hs),
-                    blend(pal['skin'],pal['skin_lt'],.32),clip=g['cran'])
             tip=max(g['nose'],key=lambda pt:pt[0])
-            p.inner([(11*hs,-2.8*hs),(tip[0]-3.4*hs,tip[1]-1.8*hs),
-                     (tip[0]-.8*hs,tip[1]-.3*hs),(13*hs,1.1*hs)],
-                    blend(pal['skin'],pal['skin_lt'],.34),clip=g['nose'])
             p.ellipse((tip[0]-3.0*hs,tip[1]+.55*hs),(.95*hs,.52*hs),pal['skin_sh'])
         self._paint_orbit(p, g, ex, ey)
         if dead:
@@ -626,10 +610,10 @@ class Painter:
         else:
             open_ = max(0.35, 1.0 - 0.55 * squint)*eye_h
             if L["eye"] == "glow":
-                p.ellipse((ex, ey), (2.6*eye_w, 3.6 * open_), pal["eye"], ink, 0.5)
+                p.ellipse((ex, ey), (2.6*eye_w, 3.6 * open_), pal["eye"])
                 p.ellipse((ex + 0.6*eye_w, ey - 1.0 * open_), (0.8*eye_w, 1.0 * open_), pal["eye_glow"])
             elif L["eye"] == "friendly":
-                p.ellipse((ex, ey), (2.9*eye_w, 3.2*open_), pal["sclera"], ink, .45)
+                p.ellipse((ex, ey), (2.9*eye_w, 3.2*open_), pal["sclera"])
                 p.ellipse((ex+.6*eye_w,ey), (1.05*eye_w,1.65*open_), ink)
                 p.ellipse((ex+.25*eye_w,ey-.65*open_), (.43,.43), pal["eye_glow"])
             else:
@@ -638,7 +622,7 @@ class Painter:
                 aperture=[(ex-w,ey-.5),(ex-w*.35,ey-r*.72*open_-.35*squint),
                           (ex+w*.9,ey-r*.29*open_+.55*squint), (ex+w*.85,ey+r*.45*open_),
                           (ex,ey+r*.74*open_),(ex-w*.72,ey+r*.4*open_)]
-                p.shape(aperture,pal['sclera'],ink,.43,corner_n=3)
+                p.inner(aperture,pal['sclera'],n=3)
                 p.ellipse((ex+.85*eye_w,ey),(.95*eye_w,1.35*open_),ink)
                 p.ellipse((ex+.52*eye_w,ey-.55*eye_h),(.38,.38),pal['eye_glow'])
         # A heavy brow slanting down to the nose: the scowl.
@@ -693,7 +677,7 @@ class Painter:
             p.inner([(ax + 5.5, ay - 0.1), (ax + 7.0, ay - 0.3), (ax + 7.0, ay + 0.8), (ax + 5.5, ay + 0.9)], pal["gold"], corner=True)
             return
         mid = ((ax + cx) / 2, (ay + cy) / 2 + 0.9)
-        p.line([(ax, ay), mid, (cx, cy - (1.4 if self.L["eye"] == "friendly" else 0.))], ink, 0.85)
+        p.line([(ax, ay), mid, (cx, cy - (1.4 if self.L["eye"] == "friendly" else 0.))], ink, 1.0)
         # Underbite fangs over the lip.
         for tx, h in ((ax + 2.2, g["fangs"][0]), (cx - 2.0, g["fangs"][1])):
             ty = ay + (cy - ay) * ((tx - ax) / (cx - ax)) + 0.6
@@ -793,24 +777,20 @@ class Painter:
     def hand(self, S, near: bool):
         pal = self.pal
         fill, sh = (pal["skin"], pal["skin_sh"]) if near else (pal["skin_far"], pal["skin_far_sh"])
-        k = 1.0 + 0.45 * (self.L["limb"] - 1.0)
+        k = HAND * (1.0 + 0.45 * (self.L["limb"] - 1.0))
 
         def paint(p: Part):
             fist=scaled([(-3,-1.8),(-1.9,-2.5),(.1,-2.5),(1.1,-3.2),
                          (2.6,-2.8),(3.5,-2.1),(4.2,-.6),(4.2,1.5),
                          (2.7,3),(.5,3.1),(-2.1,2.5),(-3.2,.4)],k)
             p.shape(fist,fill,pal['ink'],OW,shade=sh,d=(.9,1.0))
-            p.inner(scaled([(-1.8,-1.5),(.8,-2.3),(2.9,-1.5),(2.5,-.3),(-1.5,.0)],k),
-                    blend(fill,pal['skin_lt'],.48 if near else .18),clip=fist)
             # Knuckles and a folded thumb over the palm.
             p.line(scaled([(1.1,-2.7),(1.8,-.8)],k),sh,.53*k)
             p.line(scaled([(2.9,-2.3),(3.4,-.65)],k),sh,.53*k)
-            p.inner(scaled([(-1.6,.25),(.4,-.35),(1.7,.6),(1.2,1.7),(-.6,1.9)],k),
-                    blend(fill,pal['skin_lt'],.35 if near else .14),clip=fist)
             p.line(scaled([(-1.5,.3),(.4,-.2),(1.65,.7),(1.0,1.8)],k),sh,.55*k)
             p.inner(scaled([(3.4,-1.3),(4.45,-.85),(3.8,-.2)],k),pal['nail'],clip=fist)
 
-        return piece(self.key("hand", near), 10, S, paint)
+        return piece(self.key("hand", near), 14, S, paint)
 
     def grip_hand(self, S, near: bool):
         """A fist closed on a haft that runs along +x, thumb to the head side.
@@ -821,7 +801,7 @@ class Painter:
         pal = self.pal
         fill, sh = (pal["skin"], pal["skin_sh"]) if near else (pal["skin_far"], pal["skin_far_sh"])
         lit = blend(fill, pal['skin_lt'], .5 if near else .2)
-        k = 1.0 + 0.45 * (self.L["limb"] - 1.0)
+        k = HAND * (1.0 + 0.45 * (self.L["limb"] - 1.0))
 
         def paint(p: Part):
             def finger(x, top, bottom, w=1.12):
@@ -848,7 +828,7 @@ class Painter:
                     finger(-3.05+2.05*i, -1.5+.25*abs(i-1.6), 2.9)
                     p.inner(scaled([(-3.6+2.05*i,-1.3),(-2.6+2.05*i,-1.3),(-2.8+2.05*i,-.5),(-3.4+2.05*i,-.5)],k), pal['nail'])
 
-        return piece(self.key("grip_hand", near), 13, S, paint)
+        return piece(self.key("grip_hand", near), 16, S, paint)
 
     def foot(self, S, near: bool):
         """A long clawed foot; its pivot is the ankle, its sole 3.6 below."""
@@ -860,9 +840,6 @@ class Painter:
         def paint(p: Part):
             foot = scaled([(-3.5, -2.0), (1.5, -3.2), (7, -2.4), (13.5, 0.2), (16.5, 2.2, True), (12.5, 3.6), (-3.0, 3.6), (-4.6, 1.2)], k, sole)
             p.shape(foot, fill, pal["ink"], OW, shade=sh, light=pal["skin_lt"] if near else None, d=(1.1, 1.3))
-            p.inner(scaled([(-1,-1.8),(3,-2.1),(8,-.9),(10,0),(6,1.6),(0,.8)],k,sole),
-                    blend(fill,pal['skin_lt'],.48 if near else .15),clip=foot)
-            p.line(scaled([(2.0,-.1),(6.0,1.3),(8.5,1.4)],k,sole),sh,.56*k)
             for tx,ty in ((10.0,.6),(12.8,1.0)):
                 p.line(scaled([(tx,ty),(tx+.7,ty+1.2),(tx+1.,3.4)],k,sole),sh,.55*k)
                 p.inner(scaled([(tx+.8,2.3),(tx+1.7,2.7),(tx+1.1,3.4)],k,sole),pal['nail'],clip=foot)
@@ -911,18 +888,19 @@ class Painter:
         pal, ink = self.pal, self.pal["ink"]
         if item in ("sword", "dagger"):
             style = self.L.get("sword", "clean")
-            p.shape([(-3.6, -1.1), (4.0, -1.1), (4.0, 1.1), (-3.6, 1.1)], pal["grip"], ink, OW * 0.8, corner_n=1)
+            p.shape([(-6.0, -1.2), (7.4, -1.2), (7.4, 1.2), (-6.0, 1.2)], pal["grip"], ink, OW * 0.8, corner_n=1)
             for x in (-2.0, 0.0, 2.0):
                 p.line([(x, -1.0), (x + 0.8, 1.0)], pal["leather"] if style != "clean" else pal["metal_sh"], 0.4)
-            p.ellipse((-4.3, 0), (1.3, 1.3), pal["metal_sh"], ink, OW * 0.8)
+            p.ellipse((-5.8, 0), (1.5, 1.5), pal["metal_sh"], ink, OW * 0.45)
             blade, guard = blade_and_guard(item, style)
-            p.shape(guard, pal["leather"] if style != "clean" else pal["grip"], ink, OW * 0.8, corner_n=1)
+            # The guard is in front of the fist, and wide enough to see.
+            guard = [((x - 3.6) * 1.15 + 7.4, y * 1.35) for x, y in guard]
             p.shape(blade, pal["metal"], ink, OW * 0.85, shade=pal["metal_sh"], d=(0.0, 1.2), corner_n=2)
             tip=max(blade,key=lambda q:q[0]); tx,ty=tip[:2]
             p.inner([(5,-.1),(tx-3,-.1),(tx,ty),(tx-4,1.6),(5,1.45)],
                     blend(pal['metal'],pal['metal_sh'],.64),clip=blade,corner=True)
             p.line([(6,-.8),(tx-5,-.9),(tx-1,ty)],pal['metal_lt'],.54)
-            p.line([(4,-2.0),(4,2.0)],blend(pal['leather'],pal['metal_lt'],.35),.46)
+            p.shape(guard, pal["leather"] if style != "clean" else pal["grip"], ink, OW * 0.8, corner_n=1)
             if style == "rusty" and item == "sword":
                 for c, r in (((9, 0.6), 0.9), ((17, -0.6), 0.7), ((22, 0.4), 0.6)):
                     p.ellipse(c, (r * 1.3, r), pal["rust"])
