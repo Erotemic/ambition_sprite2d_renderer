@@ -22,6 +22,7 @@ works in), so ``evaluate`` takes the already-scaled frame size and root.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Callable, Dict, Mapping, Optional, Tuple
 
@@ -58,6 +59,15 @@ class BonePose:
 THIGH = SHIN = 40.0
 UPPER_ARM, FOREARM = 46.0, 42.0
 
+#: R. Badely, the wallaroo: shoulders out under his epaulettes, hips apart.
+ROO = "pirate_admiral"
+
+
+def _roo_hip(at: float, thigh: float) -> float:
+    """The hip goes ahead with its leg, so a stride is not a pair of scissors."""
+    return at - 10.0 * math.sin(math.radians(thigh))
+
+
 # Parent-first declaration; a single in-order pass evaluates the tree.
 #
 # A limb angle is a world angle: 0 is down, a negative angle is to the front
@@ -81,14 +91,14 @@ PIRATE_BONES: Tuple[PirateBone, ...] = (
     ),
     # The shoulders are on the chest. The arm with the sword is on the side
     # the pirate looks to; the other arm is on the side behind.
-    PirateBone("back_shoulder", "chest", lambda p, k: (-24.0, -10.0), lambda p, k, tilt: tilt),
-    PirateBone("front_shoulder", "chest", lambda p, k: (22.0, -10.0), lambda p, k, tilt: tilt),
+    PirateBone("back_shoulder", "chest", lambda p, k: (-35.0, -14.0) if k == ROO else (-24.0, -10.0), lambda p, k, tilt: tilt),
+    PirateBone("front_shoulder", "chest", lambda p, k: (34.0, -14.0) if k == ROO else (22.0, -10.0), lambda p, k, tilt: tilt),
     # The two hips are near one place: the pirate is seen from the side, and
     # the width of the pelvis is into the picture. Hips that are far apart on
     # the screen make one half of a walk a wide step and the other half a
     # narrow one (measured 2026-10-10: 98 and 42 with hips 28 apart).
-    PirateBone("left_hip", None, lambda p, k: (-4.0, -80.0), lambda p, k, tilt: tilt),
-    PirateBone("right_hip", None, lambda p, k: (4.0, -80.0), lambda p, k, tilt: tilt),
+    PirateBone("left_hip", None, lambda p, k: (_roo_hip(-9.0, p["left_thigh"]) if k == ROO else -4.0, -80.0), lambda p, k, tilt: tilt),
+    PirateBone("right_hip", None, lambda p, k: (_roo_hip(9.0, p["right_thigh"]) if k == ROO else 4.0, -80.0), lambda p, k, tilt: tilt),
     PirateBone("left_knee", "left_hip", lambda p, k: (0.0, THIGH), lambda p, k, tilt: p["left_thigh"]),
     PirateBone("right_knee", "right_hip", lambda p, k: (0.0, THIGH), lambda p, k, tilt: p["right_thigh"]),
     PirateBone("left_foot", "left_knee", lambda p, k: (0.0, SHIN), lambda p, k, tilt: p["left_shin"]),
