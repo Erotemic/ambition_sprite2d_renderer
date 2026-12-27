@@ -133,41 +133,65 @@ def tank(c, k):
 
 #: The engines on the board, in the paint of each. The last one is up on the
 #: High Belt, and his arrow says so.
-ROWS = (("TOMAS THOMAS", (47, 90, 67), (184, 134, 47)), ("JACK NIMBLE", (44, 82, 168), (222, 228, 236)),
-        ("CONTRARY MARY", (138, 69, 118), (90, 162, 170)), ("ANTHONY THRACITE", (43, 41, 51), (216, 166, 63)))
+LIVERIES = {"TOMAS THOMAS": ((47, 90, 67), (184, 134, 47)), "JACK NIMBLE": ((44, 82, 168), (222, 228, 236)),
+            "CONTRARY MARY": ((138, 69, 118), (90, 162, 170)), "ANTHONY THRACITE": ((43, 41, 51), (216, 166, 63))}
+#: Who leaves each large station, and the way as quarter turns of an arrow
+#: that points east. `rail_line.board` puts the time on each row but the last.
+BELT = ("ANTHONY THRACITE", 3)
+BOARDS = {
+    "siding": (("TOMAS THOMAS", 0),),
+    "dry_dock": (("TOMAS THOMAS", 2), ("JACK NIMBLE", 0), BELT),
+    "capital": (("JACK NIMBLE", 2), ("CONTRARY MARY", 0), BELT),
+    "copper": (("CONTRARY MARY", 2), ("CONTRARY MARY", 0)),
+}
+#: The first row's top, a row's height, and the rows' pitch.
+ROW, ROW_HIGH, PITCH = 516, 24, 27
 
 
-def timetable(c, k):
-    """The board of trains on a station platform."""
-    k.ground = 620
-    for x in (14, 246):
-        planks(c, None, x, 474, x + 10, 620, BOARD_PAINT, step=10, vertical=True, tag=("board post", x))
-    c.put(c.mask(lambda p: p.poly([(-2, 478), (135, 456), (272, 478), (272, 486), (-2, 486)])), RAIL_INK)
-    c.put(c.mask(lambda p: p.poly([(4, 479), (135, 460), (266, 479), (266, 483), (4, 483)])), (150, 58, 46))
-    c.put(c.mask(box(4, 486, 266, 602)), RAIL_INK)
-    c.put(c.mask(box(8, 490, 262, 598)), (38, 52, 50))
-    rail_stencil(c, 24, 495, "TRAINS", 14, RAIL_CREAM)
-    # A clock at the end of the heading.
-    c.put(c.mask(lambda p: p.ellipse(240, 503, 11)), BRASS)
-    c.put(c.mask(lambda p: p.ellipse(240, 503, 8.5)), RAIL_CREAM)
-    c.put(c.mask(lambda p: (p.line([(240, 503), (240, 497)], 1.6), p.line([(240, 503), (245, 505)], 1.6))), RAIL_INK)
-    for n, (name, paint, trim) in enumerate(ROWS):
-        y = 517 + n * 20
-        c.put(c.mask(box(13, y, 257, y + 17)), trim)
-        c.put(c.mask(box(15, y + 2, 255, y + 15)), paint)
-        rail_stencil(c, 40, y + 4, name, 9, RAIL_CREAM)
-        c.put(c.mask(lambda p: p.ellipse(26, y + 8.5, 4.5)), trim)
-        arrow = [(-10, -3.5), (2, -3.5), (2, -6), (11, 0), (2, 6), (2, 3.5), (-10, 3.5)]
-        if name == "ANTHONY THRACITE":
-            arrow = [(ay, -ax * .72) for ax, ay in arrow]
-        c.put(c.mask(lambda p: p.poly([(236 + ax, y + 8.5 + ay) for ax, ay in arrow])), trim)
+def timetable(rows):
+    """The board of trains on a station platform. The end of each row is a dark
+    window for the time, which the game writes."""
+
+    def draw(c, k):
+        k.ground = 620
+        for x in (14, 246):
+            planks(c, None, x, 474, x + 10, 620, BOARD_PAINT, step=10, vertical=True, tag=("board post", x))
+        c.put(c.mask(lambda p: p.poly([(-2, 478), (135, 456), (272, 478), (272, 486), (-2, 486)])), RAIL_INK)
+        c.put(c.mask(lambda p: p.poly([(4, 479), (135, 460), (266, 479), (266, 483), (4, 483)])), (150, 58, 46))
+        c.put(c.mask(box(4, 486, 266, 602)), RAIL_INK)
+        c.put(c.mask(box(8, 490, 262, 598)), (38, 52, 50))
+        rail_stencil(c, 24, 495, "TRAINS", 14, RAIL_CREAM)
+        # A clock at the end of the heading.
+        c.put(c.mask(lambda p: p.ellipse(240, 503, 11)), BRASS)
+        c.put(c.mask(lambda p: p.ellipse(240, 503, 8.5)), RAIL_CREAM)
+        c.put(c.mask(lambda p: (p.line([(240, 503), (240, 497)], 1.6), p.line([(240, 503), (245, 505)], 1.6))), RAIL_INK)
+        for n in range(3):
+            y = ROW + n * PITCH
+            if n >= len(rows):
+                c.put(c.mask(box(13, y, 257, y + ROW_HIGH)), (31, 43, 42))
+                continue
+            name, turns = rows[n]
+            paint, trim = LIVERIES[name]
+            c.put(c.mask(box(13, y, 257, y + ROW_HIGH)), trim)
+            c.put(c.mask(box(15, y + 2, 255, y + ROW_HIGH - 2)), paint)
+            rail_stencil(c, 23, y + 7.5, name, 9, RAIL_CREAM)
+            arrow = [(-10, -3.5), (2, -3.5), (2, -6), (11, 0), (2, 6), (2, 3.5), (-10, 3.5)]
+            size = 1.0 if turns % 2 == 0 else 0.86
+            for _ in range(turns):
+                arrow = [(-ay, ax) for ax, ay in arrow]
+            at = 236 if rows[n] == BELT else 180
+            c.put(c.mask(lambda p: p.poly([(at + ax * size, y + ROW_HIGH / 2 + ay * size) for ax, ay in arrow])), trim)
+            if rows[n] != BELT:
+                c.put(c.mask(box(198, y + 4, 252, y + ROW_HIGH - 4)), RAIL_INK)
+
+    return draw
 
 
 PIECES = {
     "frontier_line_logs": Piece((-14, 500, CAR + GANGWAY + 6, 720), logs, px=2.0),
     "frontier_line_hopper": Piece((-14, 484, CAR + GANGWAY + 6, 720), hopper, px=2.0),
     "frontier_line_tank": Piece((-14, 472, 494, 720), tank, px=2.0),
-    "frontier_line_timetable": Piece((-4, 452, 276, 620), timetable, px=2.0),
+    **{f"frontier_line_timetable_{station}": Piece((-4, 452, 276, 620), timetable(rows), px=2.0) for station, rows in BOARDS.items()},
 }
 TARGETS = targets(PIECES, PAL)
 
