@@ -131,8 +131,9 @@ def light_beam(c, k):
     """The beam to the east, over the reef's rocks: it is there when the cloth
     is off."""
     gy = GALLERY[2]
-    beam = c.mask(lambda p: p.poly([(1026, gy - 70), (1026, gy - 40), (1560, gy - 10), (1560, gy - 140)]), blur=14)
-    c.put(beam * np.clip(1 - np.abs(c.x - 1000) / 560, 0, 1), LAMP, 0.3)
+    beam = c.mask(lambda p: p.poly([(1026, gy - 70), (1026, gy - 40), (1560, gy - 10), (1560, gy - 140)]), blur=6)
+    # Strong: it is what the climb gives back, on a pale sky.
+    c.put(beam * np.clip(1 - np.abs(c.x - 1000) / 580, 0, 1), LAMP, 0.9)
 
 
 CLOTH, CLOTH_DARK = (58, 54, 72), (38, 34, 48)

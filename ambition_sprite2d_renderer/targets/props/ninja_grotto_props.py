@@ -3,7 +3,7 @@ dimension), and the hollow stump in the cedar forest where it comes out.
 
 Drawn in room coordinates (`_district_props`) on the numbers of
 `ambition_content/generators/ninja_village/make_specs.py` (`grotto`): the
-floor (y 512), the roof (to y 48), the pool (x 464..816) with its stones, and
+floor (y 512), the roof (to y 48), the pool (x 464..816, bed y 560) with its stones, and
 the ledges (LEDGES: x0, x1, y) up to the shelf where the river leaves things.
 
 - `grotto_cave`: the rock, the roots of the stump at the west end, the ledges
@@ -28,7 +28,8 @@ from ._toon_pen import blend, box, oval, path, poly, toon
 from .ninja_village_props import PAL
 
 W, FLOOR, CEIL = 1280, 512, 48
-POOL = (464, 816)
+POOL, BED = (464, 816), 560
+STONES = ((528, 576), (624, 672), (720, 768))
 LEDGES = ((336, 432, 448), (432, 528, 384), (528, 608, 320), (640, 832, 288))
 #: The falls, seen from behind: where a body goes out.
 CURTAIN = (1144, 1256)
@@ -90,6 +91,13 @@ def cave(p):
     # The pool's far bank.
     a, b = POOL
     p.shape(path([(a - 30, FLOOR), (a + 10, FLOOR - 13), (a + 96, FLOOR - 9), (a + 190, FLOOR - 16), (b - 60, FLOOR - 8), (b + 26, FLOOR)]) + " Z", ROCK, 2.4, (0, 4), 1.6)
+    # The pool: its dark water at the back, and the stones that stand in it.
+    p.fill(box(a, FLOOR + 2, b, BED), (40, 62, 74))
+    p.fill(poly([(a, FLOOR + 2), (b, FLOOR + 2), (b - 40, FLOOR + 20), (a + 60, FLOOR + 16)]), WATER, .30)
+    for n, (x0, x1) in enumerate(STONES):
+        p.shape(path([(x0, FLOOR), (x0 - 3, FLOOR + 14), (x0 - 10, BED), (x1 + 9, BED), (x1 + 4, FLOOR + 18), (x1, FLOOR)]) + " Z", ROCK, 2.8, (8, 0), 2)
+        p.line(f"M {x0},{FLOOR + 1} H {x1}", 4.0)
+        _moss(p, x0, x1, FLOOR, f"stone {n}")
     for n, (x0, x1, y) in enumerate(LEDGES):
         w = x1 - x0
         p.shape(path([(x0, y), (x0 + 5, y + 15), (x0 + w * .26, y + 25), (x0 + w * .52, y + 40), (x0 + w * .76, y + 23), (x1 - 4, y + 13), (x1, y)]) + " Z", ROCK, 3.0, (0, 9), 2,
@@ -165,19 +173,19 @@ def hollow_stump(p):
     x0, x1, g = STUMP
     a, b = STUMP_DOOR
     # The roots, the trunk and its broken top.
-    p.shape(path([(x0 - 4, g), (x0 + 16, g - 16), (x0 + 26, g - 58), (x0 + 24, g - 100)]) + f" L {x0 + 34},{g - 122} L {x0 + 46},{g - 106} L {x0 + 60},{g - 130} L {x0 + 78},{g - 110} L {x0 + 94},{g - 126} L {x0 + 108},{g - 108} L {x0 + 122},{g - 114} "
+    p.shape(path([(x0 - 4, g), (x0 + 16, g - 16), (x0 + 26, g - 58), (x0 + 24, g - 100)]) + f" L {x0 + 34},{g - 112} L {x0 + 46},{g - 98} L {x0 + 60},{g - 118} L {x0 + 78},{g - 101} L {x0 + 94},{g - 115} L {x0 + 108},{g - 100} L {x0 + 122},{g - 105} "
             f"C {x1 - 26},{g - 70} {x1 - 20},{g - 24} {x1 + 4},{g} Z", ROOT, 3.2, (12, 0), 3,
-            lambda: [p.line(path([(x0 + q, g - 106), (x0 + q - 3, g - 60), (x0 + q - (72 - q) * .16, g - 4)]), 2.0, blend(ROOT, INK, .45)) for q in (36, 52, 94, 108, 120)])
+            lambda: [p.line(path([(x0 + q, g - 98), (x0 + q - 3, g - 60), (x0 + q - (72 - q) * .16, g - 4)]), 2.0, blend(ROOT, INK, .45)) for q in (36, 52, 94, 108, 120)])
     p.shape(path([(a - 3, g), (a - 5, g - 48), (a + 8, g - 82), (a + 24, g - 90), (b - 8, g - 80), (b + 5, g - 46), (b + 3, g)]) + " Z", (24, 18, 22), 3.0, 0, 0)
     p.fill(path([(a + 6, g), (a + 10, g - 26), (b - 10, g - 26), (b - 6, g)]) + " Z", (250, 226, 176), .10)
-    _moss(p, x0 + 28, x0 + 60, g - 104, "stump")
+    _moss(p, x0 + 28, x0 + 60, g - 97, "stump")
     _moss(p, x1 - 38, x1 - 8, g - 22, "stump foot")
     for x, y in ((x1 - 28, g - 62), (x1 - 22, g - 50), (x1 - 30, g - 40)):
         p.shape(path([(x - 8, y), (x - 4, y - 7), (x + 7, y - 6), (x + 10, y)]) + " Z", (228, 190, 132), 1.8, 1, 1)
 
 
 PIECES: Dict[str, Piece] = {
-    "grotto_cave": Piece((16, CEIL, W - 16, FLOOR), art(cave)),
+    "grotto_cave": Piece((16, CEIL, W - 16, BED), art(cave)),
     "grotto_curtain": Piece((1080, CEIL, W - 16, FLOOR), art(curtain), frames=10, frame_ms=80),
     "grotto_lost_property": Piece((856, 350, 1108, FLOOR), art(lost_property)),
     "forest_hollow_stump": Piece((STUMP[0] - 8, STUMP[2] - 134, STUMP[1] + 8, STUMP[2]), art(hollow_stump)),
