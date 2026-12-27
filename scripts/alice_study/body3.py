@@ -145,11 +145,10 @@ class Placed:
             self.pole_at = (grip(arms[0]), q.pole[0], q.pole[1])
             if q.far_grip is not None and arms[1]:
                 grip_at = q.far_grip
-                if self.view == 'side':              # from the side the far hand must come out past her front, or it has no arm
-                    front = max(move(self.edges[1][n])[0] for n in ('bust', 'under', 'waist')) + 26; grip_at = max(grip_at, (front - self.pole_at[0][0]) / max(.3, math.cos(math.radians(q.pole[0]))))
                 J = self.rest_arms[1]; l1, l2 = math.dist(J['shoulder'], J['elbow']), math.dist(J['elbow'], J['wrist'])
                 while grip_at > 20 and math.dist(arms[1]['shoulder'], far_along(self.pole_at[0], q.pole[0], grip_at)) > (l1 + l2 + 17) * .985: grip_at -= 2      # the far hand slides on the pole, it never leaves it
                 while math.dist(arms[1]['shoulder'], far_along(self.pole_at[0], q.pole[0], grip_at)) < abs(l1 - l2 - 17) * 1.12 and grip_at < 150: grip_at += 2
+                grip_at = self.clear_of_her(move, q.pole[0], grip_at)
                 t = far_along(self.pole_at[0], q.pole[0], grip_at); self.far_grip_at = t; E, W = reach(arms[1]['shoulder'], t, l1, l2 + 17, 1); arms[1] = dict(shoulder=arms[1]['shoulder'], elbow=E, wrist=far_along(E, way(E, W), l2))
         for i, J in enumerate(arms):
                 if J: g = q.hand_angles[i] if q.hand_angles[i] is not None else way(J['elbow'], J['wrist']); J['finger'] = far_along(J['wrist'], g, 50)
@@ -161,6 +160,18 @@ class Placed:
             for n, k in (('hip', .12), ('hem_side', .3 if near_side else .5), ('hem_front', .42 if near_side else .55)): e[n] = turn(e[n], (e['waist'][0] * .5 + self.crotch[0] * .5, 125), math.radians(swing * k - q.lean * (.5 if n != 'hip' else .15) + q.tails * (1 if n != 'hip' else .25)))
         self.legs, self.arms = tuple(legs), tuple(arms); self.trunk = f'translate({dx:.2f} {dy:.2f}) rotate({q.lean:.2f} {pivot[0]:.2f} {pivot[1]:.2f})'
         n = turn((self.neck, 6), pivot, lean); self.head_at = f'translate({n[0] + dx - self.neck:.2f} {n[1] + dy - 6:.2f}) rotate({q.head:.2f} {self.neck:.2f} 6)'
+
+    def clear_of_her(self, move, angle, grip):
+        """How far along the pole the far hand must be, so that it is past the front of her coat."""
+        e = self.edges[1]; line = [move(e[n]) for n in ('shoulder', 'armpit', 'bust', 'under', 'waist', 'hip', 'hem_side')]
+        def front(y):
+            for a, b in zip(line, line[1:]):
+                if min(a[1], b[1]) <= y <= max(a[1], b[1]) and a[1] != b[1]: return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])
+        while grip < 220:
+            x, y = far_along(self.pole_at[0], angle, grip); f = [front(y + k) for k in (-12, 0, 12)]; f = [k for k in f if k is not None]
+            if not f or x > max(f) + 19: break
+            grip += 2
+        return grip
 
 class OnTrunk:
     """What is drawn inside moves with the trunk."""
@@ -343,13 +354,8 @@ def draw_head(p, v):
 
 def figure(a, view, pose=None):
     v = Placed(a, view, pose); p = Pen(a.line, a.fine); side = view == 'side'; near, far = v.arms; on = OnTrunk(p, v); front = view == 'front'
-    holds = v.pole_at is not None; two = holds and v.pose.far_grip is not None; crosses = two and not side
-    if pose and far and view != 'back':                  # the far arm is behind all of her, unless it crosses her chest to the pole
-        if not crosses:
-            if v.pose.letter: draw_letter(p, v)
-            draw_arm(p, v, 1)
-        with on: draw_coat_behind(p, v); draw_pelvis(p, v)
-    elif pose:
+    if pose and view in ('quarter', 'side'): return posed(a, p, v, on)
+    if pose:
         with on: draw_pelvis(p, v)
     draw_leg(p, v, 1); draw_leg(p, v, 0)
     if not pose: draw_pelvis(p, v)
@@ -360,30 +366,46 @@ def figure(a, view, pose=None):
             for i in (0, 1): draw_shoulder_back(p, v, i)
             draw_strap(p, v); draw_collar_back(p, v); draw_satchel(p, v)
         draw_hand(p, v, 0); cuff(p, v, 0); draw_head(p, v); return ''.join(p.out)
-    if far and not pose and not side: draw_arm(p, v, 1)
+    if far and not side: draw_arm(p, v, 1)
     if front: draw_arm(p, v, 0)
+    draw_coat(p, v); draw_bust(p, v); draw_neck(p, v); draw_shirt(p, v)
+    if not side: draw_shoulder(p, v, 1)
+    if view == 'quarter': draw_arm(p, v, 0)
+    if not side: draw_shoulder(p, v, 0)
+    draw_strap(p, v)
+    if not side: draw_lapel(p, v, 1)
+    draw_lapel(p, v, 0); draw_buttons(p, v); draw_satchel(p, v)
+    if side: draw_head(p, v); draw_arm(p, v, 0)
+    else: draw_hand(p, v, 0); cuff(p, v, 0); draw_head(p, v)
+    return ''.join(p.out)
+
+def posed(a, p, v, on):
+    """A pose has ONE order, with no exceptions: her far arm is behind all of her, her near arm is in front of all of her.
+    The pole is between them. The far hand closes round it past the front of her body (see ``clear_of_her``)."""
+    side = v.view == 'side'; pole = v.pole_at is not None; two = pole and v.pose.far_grip is not None
+    if v.arms[1]:
+        if v.pose.letter: draw_letter(p, v)
+        draw_arm(p, v, 1)
+    with on: draw_coat_behind(p, v); draw_pelvis(p, v)
+    draw_leg(p, v, 1); draw_leg(p, v, 0)
     with on:
         draw_coat(p, v); draw_bust(p, v); draw_neck(p, v); draw_shirt(p, v)
-        if not side: draw_shoulder(p, v, 1)
-    if crosses: draw_arm(p, v, 1)
-    if view == 'quarter' and not holds: draw_arm(p, v, 0)
-    with on:
-        if not side: draw_shoulder(p, v, 0)
+        if not side: draw_shoulder(p, v, 1); draw_shoulder(p, v, 0)
         draw_strap(p, v)
         if not side: draw_lapel(p, v, 1)
         draw_lapel(p, v, 0); draw_buttons(p, v); draw_satchel(p, v)
-    if two:
-        draw_pole(p, v); draw_hand(p, v, 1)
-        if not side: cuff(p, v, 1)
-        holds = False; draw_head(p, v); draw_arm(p, v, 0)
-    elif side or v.pole_at is not None:
+    if two: draw_pole(p, v); draw_hand(p, v, 1); draw_head(p, v)
+    else:
         draw_head(p, v)
-        if holds: draw_pole(p, v)
-        draw_arm(p, v, 0)
-    else: draw_hand(p, v, 0); cuff(p, v, 0); draw_head(p, v)
-    if v.pole_at is not None and view == 'quarter':
-        with on: draw_shoulder(p, v, 0); draw_lapel(p, v, 0)
+        if pole: draw_pole(p, v)
+    draw_arm(p, v, 0)
+    if not side: draw_shoulder_seam(p, v)
     return ''.join(p.out)
+
+def draw_shoulder_seam(p, v):
+    """The near sleeve grows out of the coat: no line between them at the top of the shoulder. It stays on the sleeve."""
+    S, w, l = v.arms[0]['shoulder'], v.s.sleeve, v.a.line; g = math.radians(v.pose.lean); at = lambda x, y: (S[0] + x * math.cos(g) - y * math.sin(g), S[1] + x * math.sin(g) + y * math.cos(g))
+    p.shape([at(-w * .3, -w + l * .5), at(w * .5, -w * .92 + l * .3), at(w + l, -w * .62), at(w + l, w * .05), at(w * .5, w * .4), at(-w * .4, w * .2)], 'coat', line=False)
 
 if __name__ == '__main__':
     import sys

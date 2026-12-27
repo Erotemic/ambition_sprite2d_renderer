@@ -19,3 +19,6 @@ The far arm is behind all of her, unless both hands hold the pole. A few pixels 
 
 `moves.py OUT` holds her staff moves as key poses: the near hand drives the pole, the far hand guides it, and the feet stand on fixed places of the floor.
 `gripscan.py` checks 121 moments of each move: both hands are on the pole and each standing foot is on the floor.
+
+Layer order of every pose (`posed` in `body3.py`): the far arm is behind all of her, the near arm is in front of all of her. There are no exceptions.
+`ordercheck.py` checks this on 25 moments of each move.
