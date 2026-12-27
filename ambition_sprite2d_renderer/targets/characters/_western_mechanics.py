@@ -1,6 +1,10 @@
 """Draw metal fittings in a local profile."""
 from __future__ import annotations
 
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from typing import Callable
+
 INK = "#211d24"
 BLACK = "#302e35"
 IRON = "#48454d"
@@ -15,24 +19,68 @@ GOLD = "#e0bb73"
 GOLD_L = "#ffe2a0"
 
 
+@dataclass(frozen=True, eq=False)
+class Livery:
+    """What makes one locomotive another person: its paint, and the fittings
+    that are drawn in place of the outlaw's (`_locomotive_liveries.py`)."""
+
+    name: str
+    colours: dict = field(default_factory=dict)
+    ramps: dict = field(default_factory=dict)
+    stack: Callable | None = None
+    load: Callable | None = None
+    badge: Callable | None = None
+    brim: Callable | None = None
+    crown: Callable | None = None
+    solid_plow: bool = False
+    #: How much more, or less, than the outlaw it narrows its eye.
+    squint: float = 0.
+    #: The height of the chimney's mouth over its saddle.
+    mouth: float = 70.
+
+
+#: The outlaw's own paint.
+PLAIN = Livery('plain')
+_worn = PLAIN
+
+
+def worn() -> Livery:
+    return _worn
+
+
+@contextmanager
+def wearing(livery):
+    """Draw all parts in `livery`."""
+    global _worn
+    before, _worn = _worn, livery
+    try:
+        yield livery
+    finally:
+        _worn = before
+
+
 class Profile:
     """Reflect local art for the other facing."""
 
     def __init__(self, c, face):
         self.c = c
         self.face = face
+        self.paint = _worn.colours
+
+    def ink(self, colour):
+        return self.paint.get(colour, colour) if self.paint else colour
 
     def pt(self, p):
         return (p[0] * self.face, p[1])
 
     def poly(self, pts, fill, edge=INK, w=1.8):
-        self.c.poly([self.pt(p) for p in pts], fill, edge, w)
+        self.c.poly([self.pt(p) for p in pts], self.ink(fill), self.ink(edge), w)
 
     def line(self, pts, fill, w=1.5):
-        self.c.line([self.pt(p) for p in pts], fill, w)
+        self.c.line([self.pt(p) for p in pts], self.ink(fill), w)
 
     def oval(self, p, rx, ry, fill, edge=INK, w=1.5, angle=0):
-        self.c.oval(self.pt(p), rx, ry, fill, edge, w, angle * self.face)
+        self.c.oval(self.pt(p), rx, ry, self.ink(fill), self.ink(edge), w, angle * self.face)
 
     def disk(self, p, r, fill, edge=INK, w=1.5):
         self.oval(p, r, r, fill, edge, w)
@@ -40,6 +88,8 @@ class Profile:
 
 def paint_part(scene, name, at, key, paint, face, angle=0., anchor=(0., 0.), *, parent=None):
     """Paint this facing about a named part frame."""
+    if _worn is not PLAIN:
+        key = (key, _worn.name)
     scene.bind(name, at, degrees=angle, parent=parent)
     with scene.part(name, anchor=anchor, key=key):
         if not scene.cached:
