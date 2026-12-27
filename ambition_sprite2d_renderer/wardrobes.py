@@ -5,6 +5,10 @@ The bundle of such a character holds its full part table as a ``member``: it
 is kept, and not published. This stage reads those tables and publishes, for
 each wardrobe, the shared table ``wardrobe_<name>`` and the small table of each
 character (``authoring/part_wardrobe.py``), in every quality tier.
+
+Characters that are one body in other paint, and are not residents, are in
+``PAINTED_BODIES``. Their finished pictures are first split into neutral art, a
+mask and the colours of each (``authoring/part_paint.py``).
 """
 
 from __future__ import annotations
@@ -14,15 +18,21 @@ import shutil
 import sys
 import tempfile
 from collections import defaultdict
+from dataclasses import replace
 from pathlib import Path
 
 from .publication_store import TIERS, digest
 
 RESIDENTS = Path(__file__).with_name("data") / "townsfolk"
+#: The characters that are one body, each in its own paint.
+PAINTED_BODIES = {
+    "frontier_loco": ["frontier_loco_anthony_thracite", "frontier_loco_contrary_mary",
+                      "frontier_loco_jack_nimble", "frontier_loco_tomas"],
+}
 #: The role of a bundle member that only this stage reads.
 MEMBER_ROLE = "member"
 #: The code that decides what a wardrobe holds.
-CODE = ("/wardrobes.py", "/authoring/part_wardrobe.py", "/authoring/part_flipbook.py", "/authoring/packer.py",
+CODE = ("/wardrobes.py", "/authoring/part_wardrobe.py", "/authoring/part_paint.py", "/authoring/part_flipbook.py", "/authoring/packer.py",
         "/authoring/rectangle_layout.py", "/quality.py")
 
 
@@ -33,6 +43,8 @@ def target_name(wardrobe: str) -> str:
 def members(residents: Path = RESIDENTS) -> dict[str, list[str]]:
     """The targets of each wardrobe."""
     found = defaultdict(list)
+    if residents == RESIDENTS:
+        found.update({name: list(targets) for name, targets in PAINTED_BODIES.items()})
     for path in sorted(residents.glob("*.chargen.yaml")):
         text = path.read_text(encoding="utf8")
         _spec, _, game = text.partition("\ngame:\n")
@@ -109,9 +121,14 @@ def _products(store, name: str, parents: dict, work: Path) -> dict:
     below = next(iter(folder.values())).relative_to(full)
 
     if len(tables) > 1:
+        whole = tables
+        if name.removeprefix("wardrobe_") in PAINTED_BODIES:
+            from .authoring.part_paint import painted
+            tables, paints = painted(tables)
+            tables = {who: replace(table, paints=paints[who]) for who, table in tables.items()}
         shared, people = share(name, tables)
         kept = [shared, *people.values()]
-        texels, draws = (100 * sum(map(of, kept)) / sum(map(of, tables.values())) for of in (PartFlipbook.tight_texels, PartFlipbook.draw_count))
+        texels, draws = (100 * sum(map(of, kept)) / sum(map(of, whole.values())) for of in (PartFlipbook.tight_texels, PartFlipbook.draw_count))
         print(f"art: {name}: {len(people)} characters keep {texels:.0f}% of their texels and {draws:.0f}% of their draws",
               file=sys.stderr, flush=True)
         sheets[name] = next(iter(sheets.values()))
