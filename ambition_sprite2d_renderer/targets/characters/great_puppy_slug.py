@@ -41,12 +41,14 @@ ACTOR_METADATA["body"].update(mass_class="Heavy", traits=["enemy", "boss", "ai_e
 ACTOR_METADATA["tags"] = ["enemy", "boss", "ai_era", "crawler"]
 ACTOR_METADATA["animation_bindings"]["action.special.cry"] = {"animation": "cry", "events": []}
 ACTOR_METADATA["sockets"] = {
-    "mouth": {"source": "great_puppy_slug.geometry", "point": {"x": 130.0, "y": 66.0}},
-    "head": {"source": "great_puppy_slug.geometry", "point": {"x": 116.0, "y": 58.0}},
+    "mouth": {"source": "great_puppy_slug.geometry", "point": {"x": 133.0, "y": 66.0}},
+    "head": {"source": "great_puppy_slug.geometry", "point": {"x": 119.0, "y": 58.0}},
 }
 
 #: Published at 7.5 times this, which still fits the game's impostor cell (1120).
-FRAME_SIZE = (148, 90)
+#: The middle of its body is the middle of the frame: the game puts the middle
+#: of a boss's frame on the boss, and hurts it where the body is in the frame.
+FRAME_SIZE = (148, 134)
 BODY_TALL = 30.0
 #: Its body stands 30 of the frame's lengths, and 64 units in the game. This
 #: is 3.5 pixels for each unit (``authoring.texel_density`` asks 3.4), and it
@@ -54,9 +56,9 @@ BODY_TALL = 30.0
 K = Kit(FRAME_SIZE, supersample=2, out=(int(FRAME_SIZE[0] * 7.5), int(FRAME_SIZE[1] * 7.5)))
 
 GROUND = 82.0
-TAIL = 18.0
+TAIL = 21.0
 LENGTH = 80.0
-BODY_BOX = (14.0, GROUND - BODY_TALL, 128.0, GROUND)
+BODY_BOX = (17.0, GROUND - BODY_TALL, 131.0, GROUND)
 
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
