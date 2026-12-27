@@ -5,15 +5,20 @@
 schema: ambition-chargen-v1
 name: Mara Elara
 base: slim_female
+family: toon
 seed: 2605
 body:
   height_cm: 170
   age: 0.45
 hair:
-  style: ponytail
+  style: braid
 palette:
   skin: '#c99a78'
   hair: '#4a3a34'
+face:
+  nose: button
+  mouth: smile
+  brow: soft
 outfit:
   top: shirt
   sleeves: rolled
@@ -32,3 +37,4 @@ outfit:
 game:
   character_id: npc_mara_elara
   description: 'Mara Elara, who keeps the tavern in Mara Town, in the Unfinished dimension. She was an engineer. She is an engineer.'
+  gear: [cog, towel]

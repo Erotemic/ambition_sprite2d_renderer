@@ -5,15 +5,20 @@
 schema: ambition-chargen-v1
 name: Warden Mara
 base: slim_female
+family: toon
 seed: 2605
 body:
   height_cm: 170
   age: 0.45
 hair:
-  style: ponytail
+  style: bob
 palette:
   skin: '#c99a78'
   hair: '#4a3a34'
+face:
+  nose: button
+  mouth: neutral
+  brow: straight
 outfit:
   top: shirt
   sleeves: rolled
@@ -32,3 +37,4 @@ outfit:
 game:
   character_id: npc_mara_warden
   description: 'Warden Mara, who wards the gate of Mara Town, in the Unfinished dimension. She is an engineer.'
+  gear: [cog, epaulettes, keys]

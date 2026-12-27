@@ -115,8 +115,9 @@ batches:
       business_solly_darity: {face: {mouth: smirk, brow: angled}, outfit: {outer_length: hip}, game: {gear: [pins]}}
   - id: 2
     title: Mara Town
-    status: proposed
+    status: approved
     proposed: 2026-12-27
+    approved: 2026-12-27
     # Jon, 2026-12-27: the Maras are to be a little different from each other,
     # with small noses and arms that are not twigs. So they are still one woman
     # (one face, one colouring), and each has her own hair and her trade on her.
@@ -129,8 +130,9 @@ batches:
       mara_elias: {face: {nose: broad, mouth: neutral, brow: soft}, game: {gear: [cog, keys]}}
   - id: 3
     title: The Pirate Port
-    status: proposed
+    status: approved
     proposed: 2026-12-27
+    approved: 2026-12-27
     people:
       port_bram: {face: {mouth: neutral, brow: heavy}, game: {gear: [brass_buttons, keys, cuff_trim]}}
       port_agnes: {face: {mouth: smile, brow: soft}, game: {gear: [rope, towel]}}
