@@ -75,7 +75,7 @@ STRAIGHT_UP = {"sword_upper": -172.0, "sword_fore": -178.0, "weapon": -92.0, "of
 #: The arm up and the blade gone over, to the back.
 UP_OVER = {"sword_upper": -190.0, "sword_fore": -205.0, "weapon": -140.0, "off_upper": 40.0, "off_fore": 50.0}
 #: Low to the front, the blade along the deck.
-LOW_FRONT = {"sword_upper": -58.0, "sword_fore": -66.0, "weapon": 14.0, "off_upper": 50.0, "off_fore": 40.0}
+LOW_FRONT = {"sword_upper": -40.0, "sword_fore": -46.0, "weapon": 8.0, "off_upper": 50.0, "off_fore": 40.0}
 #: Low to the back.
 LOW_BEHIND = {"sword_upper": 56.0, "sword_fore": 70.0, "weapon": 172.0, "off_upper": -40.0, "off_fore": -30.0}
 #: Behind him at the chest, the point to the back.
@@ -276,7 +276,7 @@ _row("special_down", 0.52, 9, _strike(
 _row("grab", 0.32, 6, _strike(
     0.32, (0.07, 0.12),
     windup={"off_upper": -30.0, "off_fore": -50.0, "body_tilt": 4.0},
-    hit=_merge({"off_upper": -88.0, "off_fore": -92.0, "sword_upper": 20.0, "sword_fore": 10.0, "weapon": 120.0},
+    hit=_merge({"off_upper": -74.0, "off_fore": -84.0, "sword_upper": 24.0, "sword_fore": -34.0, "weapon": -14.0},
                _lunge(-28.0, 22.0), {"body_tilt": 12.0, "root_x": 4.0}),
     follow={"off_upper": -60.0, "off_fore": -70.0, "body_tilt": 6.0},
 ))

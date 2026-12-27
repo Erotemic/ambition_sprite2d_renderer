@@ -78,12 +78,12 @@ def get(slot: str, name: str, who: str = "") -> Piece:
 READS = {
     "body": {"height_cm", "head", "shoulders", "chest", "waist", "hips", "belly", "bust", "legs", "arms", "neck", "limbs", "age", "rest_hand_style",
              "rest_arm_splay", "rest_head_pitch", "hold_trunk", "bust_profile", "bust_height", "bust_width", "bust_lift", "neck_profile", "trapezius"},
-    "face": {"eye_size", "eye_spacing", "brow", "brow_weight", "brow_height", "nose", "nose_size", "nose_length_scale", "nose_width_scale", "nose_projection_scale",
+    "face": {"eye_size", "eye_shape", "iris_scale", "eye_spacing", "brow", "brow_weight", "brow_height", "nose", "nose_size", "nose_length_scale", "nose_width_scale", "nose_projection_scale",
              "makeup", "mouth", "mouth_width", "lips", "jaw", "jaw_width", "chin", "ears"},
     "hair": {"style", "facial", "volume", "length", "beard_length", "beard_width", "ornaments", "ornament_color"},
     "head": {"species", "muzzle", "ears", "ear_length", "ear_size", "ear_lop", "marking", "cheek_fluff", "stripes", "face_length", "face_mark", "horn_style", "horns",
-             "cere", "sheen", "snout_width", "scute_rows"},
-    "palette": {"skin", "hair"},
+             "flews", "cere", "sheen", "snout_width", "scute_rows"},
+    "palette": {"skin", "hair", "eyes"},
     "outfit": {"top", "sleeves", "sleeve_band_side", "sleeve_band_color", "sleeve_band_mark", "neckline", "top_color", "outer", "outer_length", "outer_color", "outer_open", "bottom", "bottom_color", "shoes", "shoe_color",
                "hat", "hat_color", "accessories", "accent_color", "trim_color", "motif", "geta_height", "obi_color", "obi_knot"},
 }

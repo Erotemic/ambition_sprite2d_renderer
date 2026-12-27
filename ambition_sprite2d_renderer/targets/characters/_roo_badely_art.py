@@ -268,7 +268,7 @@ def draw_neck(draw, chest, head_center, tilt, *, torso):
 
 def tail_angle(pose):
     tilt = pose['body_tilt']
-    fold = 60 * math.exp(-((abs(tilt)-90)/25)**2)
+    fold = 60 * math.exp(-((abs(tilt)-90)/36)**2)
     # Leaning back on his feet he lifts it: it does not go through the deck.
     lift = max(0., -tilt) * math.exp(-(tilt/40)**2)
     return tilt + pose['coat_sway']*.45 - fold + lift
@@ -542,13 +542,15 @@ def draw_gear(draw, pelvis, coat_sway):
         poly(draw, [(-4, -9), (4, -9), (4, 4), (-4, 4)], LEATHER, INK, width=3)
 
 
-def body_metrics(w, h):
-    """Keep the original admiral's standing body and weapon scale.
+#: His body in the 224 x 164 frame: the coat from side to side, the hat to the
+#: soles. ⛔ Not the arms, the cutlass, the tail or the ears: a box that held
+#: the sword arm was twice as wide as he is and stood in front of him, so he
+#: bumped into things with his sword (Jon, 2026-12-27).
+BODY_BOX = (84, 35, 126, 149)
 
-    The new ears, tail and carried watch must not change the existing
-    collision rectangle or the hand sockets' world scale. The reference
-    box is measured from the original published 224 x 164 idle frame.
-    """
-    x0, y0, x1, y1 = (82, 35, 167, 149)
+
+def body_metrics(w, h):
+    """The body the game collides, and the point between his feet he turns on."""
+    x0, y0, x1, y1 = BODY_BOX
     return body_metrics_for_box((round(x0 * w / 224), round(y0 * h / 164),
                                  round(x1 * w / 224), round(y1 * h / 164)), w, h)

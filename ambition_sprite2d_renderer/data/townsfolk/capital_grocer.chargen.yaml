@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Tilly Tare
 base: average_female
+family: toon
 seed: 1870
 body:
   height_cm: 158
@@ -13,6 +14,9 @@ head:
 palette:
   skin: '#c9a57f'
   hair: '#7a5236'
+face:
+  mouth: smile
+  brow: arched
 outfit:
   top: blouse
   sleeves: rolled
@@ -30,3 +34,4 @@ outfit:
 game:
   character_id: npc_capital_grocer
   description: Tilly Tare, a rabbit, weighs out the groceries of Tare and Daughter. She is the daughter.
+  gear: [pouches]

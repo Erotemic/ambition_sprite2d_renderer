@@ -1022,7 +1022,8 @@ def _player_attack_hitboxes(size: Tuple[int, int]) -> Dict[str, dict]:
         # wide arc under the body. Its lateral reach is the design, not a
         # blade-tracking error; do not narrow it to the blade.
         "air_down": shaped(
-            _slash_poly(cx, body_cy, 0.0, 1.0, SWING.scaled(reach=0.84, half=0.88))
+            _slash_poly(cx, body_cy, 0.0, 1.0, SWING.scaled(reach=0.84, half=0.88)),
+            active=(3, 4, 5, 6),
         ),
         "air_forward": shaped(
             _slash_poly(cx - w * 0.02, body_cy, 1.0, 0.0, SWING.scaled(reach=0.94)),

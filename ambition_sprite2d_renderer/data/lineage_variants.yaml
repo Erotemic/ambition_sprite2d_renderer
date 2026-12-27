@@ -196,6 +196,14 @@ variants:
       name: alice_v2
     reference:
       commit: 0d2b365
+  alice.alice_v3:
+    lineage: alice
+    label: 'v3: drawn by hand, flat colour, a bo staff'
+    source:
+      kind: target
+      name: alice_v3
+    reference:
+      commit: 87b28fa7a
   player_robot.robot:
     lineage: player_robot
     label: v0, redrawn as rig pieces
