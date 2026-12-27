@@ -142,13 +142,18 @@ def test_an_independent_sword_angle_keeps_the_grip_and_moves_the_glint(kind):
 
     old, new = placements(base), placements(turned)
     assert list(old) == list(new)
+    if kind == "pirate_admiral":
+        # His cutlass has no glint on it (Jon, 2026-12-26): the grip is the test.
+        assert "glint" not in new
     for name in new.keys() - {"sword", "glint"}:
         assert (old[name].world, old[name].degrees) == (new[name].world, new[name].degrees)
     for draws in (old, new):
         assert draws["sword"].parent == "front_hand"
         assert draws["sword"].world == draws["front_hand"].world
-        assert draws["glint"].parent == "sword"
+        assert "glint" not in draws or draws["glint"].parent == "sword"
     assert new["sword"].degrees - old["sword"].degrees == pytest.approx(30)
+    if "glint" not in new:
+        return
     assert new["glint"].world != old["glint"].world
     # The recorder rounds positions on the supersampled raster.
     assert math.dist(new["glint"].world, new["sword"].world) == pytest.approx(

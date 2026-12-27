@@ -118,13 +118,12 @@ CROUCH = _merge(
     {"body_tilt": 28.0, "head_tilt": -12.0, "hat_tilt": 6.0, "coat_sway": 18.0, "shoulder_bounce": 2.0},
 )
 
-#: The block: a hanging guard. The sword hand high in front of the brow, the
-#: blade down across the body, the free hand braced on the flat of it, the feet
-#: wide and the head tucked in behind it.
+#: The block: the cutlass upright out in front of him, clear of his face, the
+#: free hand braced behind the hilt, the feet wide and his weight behind it.
 BLOCK = _merge(
     legs(42.0, 70.0, -42.0, -6.0),
-    sword(-128.0, -150.0, 104.0), off(-58.0, -118.0),
-    {"body_tilt": -6.0, "root_x": -1.0, "head_tilt": 8.0, "hat_tilt": 4.0, "coat_sway": 6.0, "mouth_open": 0.3},
+    sword(-46.0, -98.0, -84.0), off(-40.0, -92.0),
+    {"body_tilt": 8.0, "root_x": -1.0, "head_tilt": -4.0, "hat_tilt": 4.0, "coat_sway": 6.0, "mouth_open": 0.3},
 )
 
 #: In the air, rising: the front knee drawn up, the back leg long under him,
@@ -135,11 +134,18 @@ RISE = _merge(
     {"body_tilt": -5.0, "head_tilt": -10.0, "hat_tilt": -4.0, "coat_sway": 10.0, "mouth_open": 0.3},
 )
 
-#: In the air, coming down: the legs a little apart and bent, the arms out
-#: and up for balance, the coat flared, looking down at the deck.
+#: The push off the deck: long from the toes to the point of the cutlass.
+STRETCH = _merge(
+    legs(30.0, 34.0, 6.0, 16.0),
+    sword(-150.0, -166.0, -66.0), off(34.0, 20.0),
+    {"body_tilt": 6.0, "head_tilt": -12.0, "coat_sway": -16.0, "mouth_open": 0.3},
+)
+
+#: In the air, coming down: the back leg trailing, the front one reaching for
+#: the deck, the arms out wide at the sides, the coat flared, looking down.
 DROP = _merge(
-    legs(16.0, 36.0, -22.0, 2.0),
-    sword(-104.0, -136.0, -58.0), off(112.0, 136.0),
+    legs(30.0, 78.0, -40.0, -8.0),
+    sword(-66.0, -94.0, -34.0), off(72.0, 100.0),
     {"body_tilt": 0.0, "head_tilt": 6.0, "hat_tilt": -6.0, "coat_sway": 24.0},
 )
 
@@ -173,7 +179,7 @@ FACE_DOWN = _merge(
 #: Hanging from a ledge by both hands, the cutlass still in his fist and laid
 #: flat along the top of the edge, the legs hanging, looking up at it.
 HANG = _merge(
-    legs(6.0, 14.0, -6.0, 2.0),
+    legs(20.0, 40.0, -16.0, 12.0),
     sword(-160.0, -168.0, -8.0), off(-166.0, -172.0),
     {"body_tilt": -2.0, "head_tilt": -14.0, "hat_tilt": -4.0, "coat_sway": -2.0, "shoulder_bounce": -3.0},
 )
@@ -258,13 +264,13 @@ def _crouch_walk(p: float) -> Channels:
 
 def _skid(p: float) -> Channels:
     """Braking from a dash: leaning back hard, the front heel digging in ahead
-    of him, the back knee bent under, the cutlass flung up behind for
+    of him, the back knee bent under, both arms flung out for
     balance. The heel judders."""
     a = p * math.tau
     s, c = math.sin(a), math.cos(a)
     return _merge(
         legs(10.0 + 2.0 * s, 74.0, -50.0 + 1.5 * c, -42.0),
-        sword(118.0 + 4.0 * s, 152.0 + 4.0 * c, -150.0), off(-74.0 + 4.0 * c, -104.0),
+        sword(-92.0 + 4.0 * s, -116.0 + 4.0 * c, -48.0), off(84.0 + 4.0 * c, 112.0),
         {"body_tilt": -15.0 + 1.5 * s, "root_x": 2.0 + 0.6 * c, "head_tilt": -4.0, "hat_tilt": 9.0 + 2.0 * s,
          "coat_sway": -20.0 + 4.0 * c, "mouth_open": 0.6},
     )
@@ -277,8 +283,8 @@ def _teeter(p: float) -> Channels:
     s, c = math.sin(a), math.cos(a)
     return _merge(
         legs(44.0 + 10.0 * s, 78.0 + 12.0 * s, -4.0, -2.0),
-        sword(-150.0 + 46.0 * s, -176.0 + 40.0 * s, -70.0 + 40.0 * s),
-        off(-120.0 + 50.0 * c, -150.0 + 50.0 * c),
+        sword(-104.0 + 36.0 * s, -128.0 + 34.0 * s, -52.0 + 34.0 * s),
+        off(112.0 + 40.0 * c, 140.0 + 40.0 * c),
         {"body_tilt": 13.0 + 5.0 * c, "root_x": 1.0 * s, "head_tilt": -12.0 + 2.0 * s,
          "hat_tilt": 7.0 * s, "coat_sway": 10.0 * c, "mouth_open": 0.6},
     )
@@ -362,8 +368,8 @@ def _hang(p: float) -> Channels:
     """The hang, swinging a little from the hand, the legs kicking slowly."""
     a = p * math.tau
     s, c = math.sin(a), math.cos(a)
-    return _merge(HANG, {"spin": 3.0 * s, "pivot": 250.0, "left_thigh": 6.0 + 6.0 * c,
-                         "right_thigh": -6.0 - 6.0 * c, "left_shin": 14.0 + 8.0 * c, "right_shin": 2.0 - 4.0 * c,
+    return _merge(HANG, {"spin": 3.0 * s, "pivot": 250.0, "left_thigh": 20.0 + 8.0 * c,
+                         "right_thigh": -16.0 - 8.0 * c, "left_shin": 40.0 + 10.0 * c, "right_shin": 12.0 - 8.0 * c,
                          "coat_sway": -2.0 + 4.0 * s, "head_tilt": -14.0 + 1.5 * c})
 
 
@@ -373,7 +379,7 @@ def _hang(p: float) -> Channels:
 #: is the struck pose, its peak, and the pose it settles in for the hitstun.
 _HIT_HIGH = _merge(
     legs(28.0, 58.0, -34.0, -30.0),
-    sword(136.0, 170.0, -150.0), off(116.0, 150.0),
+    sword(-86.0, -122.0, -58.0), off(104.0, 138.0),
     {"body_tilt": -16.0, "root_x": 1.0, "head_tilt": -16.0, "hat_tilt": -24.0, "coat_sway": -10.0,
      "mouth_open": 0.8},
 )
@@ -385,15 +391,15 @@ _HIT_MID = _merge(
 )
 _HIT_LOW = _merge(
     legs(30.0, 120.0, -60.0, 70.0),
-    sword(136.0, 166.0, -140.0), off(-30.0, 10.0),
+    sword(-58.0, -84.0, 6.0), off(84.0, 112.0),
     {"body_tilt": 30.0, "root_x": 0.0, "head_tilt": 12.0, "hat_tilt": 14.0, "coat_sway": 22.0,
      "mouth_open": 0.6},
 )
-#: In the air he curls round the blow: the knees jerked up, the free arm over
-#: his head, the cutlass flung out behind.
+#: In the air he curls round the blow: the knees jerked up, both arms
+#: thrown wide.
 _HIT_AIR = _merge(
     legs(-70.0, 10.0, -100.0, -20.0),
-    sword(110.0, 150.0, 170.0), off(-160.0, -230.0),
+    sword(-96.0, -124.0, -34.0), off(112.0, 146.0),
     {"body_tilt": 14.0, "head_tilt": 14.0, "hat_tilt": 16.0, "coat_sway": 34.0, "mouth_open": 0.8,
      "lift": 14.0},
 )
@@ -455,7 +461,13 @@ _row("jump_squat", 3, 40, [
     K(1.0, legs(46.0, 0.0, -80.0, 24.0), sword(44.0, 24.0, -172.0), off(60.0, 40.0),
       {"body_tilt": 26.0, "head_tilt": -10.0, "hat_tilt": 6.0, "coat_sway": 14.0, "shoulder_bounce": 3.0}),
 ], feet=("left",))
-_row("jump", 6, 95, _hover(RISE), place="air", loop=True)
+# Off the toes, long; the knees come up; at the top he opens out for the fall.
+_row("jump", 6, 80, [
+    K(0.0, STRETCH),
+    K(0.4, RISE, ease="out"),
+    K(0.7, RISE, legs(-10.0, 62.0, -84.0, 6.0), sword(-118.0, -140.0, -52.0), {"coat_sway": 16.0}),
+    K(1.0, DROP, legs(16.0, 74.0, -56.0, 0.0), sword(-86.0, -112.0, -42.0), {"coat_sway": 20.0}),
+], place="air")
 # A forward flip out of a kick in the air: the coat wheels round him.
 _row("double_jump", 6, 64, [
     K(0.0, legs(-30.0, 30.0, -84.0, -30.0), sword(-160.0, -184.0, -100.0), off(-150.0, -176.0),
@@ -465,7 +477,7 @@ _row("double_jump", 6, 64, [
     K(0.78, TUCK, legs(-80.0, 10.0, -90.0, 0.0), {"spin": 320.0, "coat_sway": 26.0}, ease="linear"),
     K(1.0, DROP, {"spin": 360.0}),
 ], place="air")
-_row("fall", 6, 95, _hover(DROP, coat=8.0, hat=4.0, limb=5.0), place="air", loop=True)
+_row("fall", 6, 95, _hover(DROP, coat=9.0, hat=0.0, limb=8.0), place="air", loop=True)
 _row("land_recovery", 4, 55, [
     K(0.0, legs(40.0, 70.0, -56.0, 20.0), sword(-30.0, -70.0, -10.0), off(50.0, 30.0),
       {"body_tilt": 14.0, "head_tilt": -6.0, "coat_sway": 16.0, "shoulder_bounce": 3.0}),
@@ -495,7 +507,7 @@ _row("crouch_end", 3, 45, [
 _row("crouch_walk", 8, 90, _crouch_walk, place="floor", loop=True)
 _row("teeter_start", 4, 60, [
     K(0.0, legs(20.0, 26.0, -10.0, -4.0), {"body_tilt": 6.0}),
-    K(0.5, legs(36.0, 60.0, -6.0, -2.0), sword(-140.0, -150.0, -60.0), off(-160.0, -190.0),
+    K(0.5, legs(36.0, 60.0, -6.0, -2.0), sword(-122.0, -146.0, -60.0), off(140.0, 168.0),
       {"body_tilt": 18.0, "head_tilt": -14.0, "hat_tilt": 10.0, "coat_sway": -12.0, "mouth_open": 0.8}, ease="out"),
     K(1.0, _teeter(0.0)),
 ])
@@ -509,20 +521,20 @@ _row("idle_look_up", 4, 120, [
 
 # 2. Reactions.
 _row("hit", 5, 56, [
-    K(0.0, legs(26.0, 40.0, -22.0, -2.0), sword(-60.0, -150.0, -120.0), off(-50.0, -150.0),
+    K(0.0, legs(26.0, 40.0, -22.0, -2.0), sword(-44.0, -96.0, -66.0), off(-50.0, -150.0),
       {"body_tilt": 6.0, "root_x": -3.0, "head_tilt": 12.0, "hat_tilt": 8.0, "coat_sway": -8.0,
        "mouth_open": 0.6, "blink": True, "shoulder_bounce": 4.0}),
-    K(0.35, legs(28.0, 44.0, -24.0, -4.0), sword(-64.0, -156.0, -124.0), off(-54.0, -156.0),
+    K(0.35, legs(28.0, 44.0, -24.0, -4.0), sword(-50.0, -104.0, -72.0), off(-54.0, -156.0),
       {"body_tilt": 8.0, "root_x": -4.0, "head_tilt": 14.0, "hat_tilt": 10.0, "coat_sway": -12.0,
        "mouth_open": 0.6, "blink": True, "shoulder_bounce": 5.0}, ease="out"),
-    K(1.0, legs(22.0, 32.0, -22.0, -4.0), sword(-36.0, -112.0, -86.0), off(-14.0, -90.0),
+    K(1.0, legs(22.0, 32.0, -22.0, -4.0), sword(-28.0, -82.0, -58.0), off(-14.0, -90.0),
       {"body_tilt": 5.0, "root_x": -2.0, "head_tilt": 6.0, "hat_tilt": 4.0, "coat_sway": -4.0,
        "mouth_open": 0.3, "shoulder_bounce": 2.0}),
 ])
 _row("hit_high", 5, 52, [
     K(0.0, _HIT_HIGH, {"body_tilt": -12.0, "head_tilt": -12.0}),
     K(0.35, _HIT_HIGH, {"body_tilt": -19.0, "hat_tilt": -28.0}, ease="out"),
-    K(1.0, _HIT_HIGH, legs(26.0, 50.0, -30.0, -24.0), sword(120.0, 150.0, -160.0), off(100.0, 130.0),
+    K(1.0, _HIT_HIGH, legs(26.0, 50.0, -30.0, -24.0), sword(-68.0, -98.0, -44.0), off(84.0, 112.0),
       {"body_tilt": -12.0, "head_tilt": -10.0, "hat_tilt": -18.0, "coat_sway": -6.0, "mouth_open": 0.6}),
 ], feet=("right",))
 _row("hit_mid", 5, 52, [
@@ -533,7 +545,7 @@ _row("hit_mid", 5, 52, [
 _row("hit_low", 5, 52, [
     K(0.0, _HIT_LOW, {"body_tilt": 14.0, "right_shin": 60.0, "right_thigh": -30.0, "lift": 8.0}),
     K(0.35, _HIT_LOW, {"body_tilt": 30.0, "hat_tilt": 18.0}, ease="out"),
-    K(1.0, _HIT_LOW, {"body_tilt": 26.0, "sword_upper": 124.0, "sword_fore": 150.0, "mouth_open": 0.6}),
+    K(1.0, _HIT_LOW, {"body_tilt": 26.0, "sword_upper": -48.0, "sword_fore": -70.0, "mouth_open": 0.6}),
 ], place="floor")
 _row("hit_air", 5, 52, [
     K(0.0, _HIT_AIR, {"spin": -10.0}),
@@ -545,7 +557,7 @@ _row("hit_air", 5, 52, [
 # The launches: each its own shape, the limbs trailing against the travel.
 # Up: stretched long, arched back, arms and legs streaming down under him.
 _LAUNCH_UP = _merge(
-    legs(8.0, 12.0, 0.0, 6.0), sword(14.0, 16.0, 98.0), off(10.0, 14.0),
+    legs(24.0, 40.0, -10.0, 4.0), sword(-40.0, -22.0, 58.0), off(44.0, 26.0),
     {"body_tilt": -6.0, "head_tilt": -15.0, "hat_tilt": -26.0, "coat_sway": -6.0, "mouth_open": 0.8,
      "lift": 26.0},
 )
@@ -559,15 +571,15 @@ _LAUNCH_SIDE = _merge(
 # Down: hunched forward over the blow, every limb flung up over him, the coat
 # blown open and up.
 _LAUNCH_DOWN = _merge(
-    legs(70.0, 130.0, 20.0, 100.0), sword(-172.0, -186.0, -110.0), off(-178.0, -196.0),
+    legs(70.0, 130.0, 20.0, 100.0), sword(-104.0, -128.0, -52.0), off(150.0, 176.0),
     {"body_tilt": 26.0, "head_tilt": 14.0, "hat_tilt": -20.0, "coat_sway": 40.0, "mouth_open": 0.8,
      "lift": 10.0},
 )
 _row("launch_up", 6, 66, [
     K(0.0, _LAUNCH_UP, {"spin": 4.0}),
-    K(0.4, _LAUNCH_UP, {"spin": -4.0, "left_thigh": 14.0, "right_thigh": 4.0}, ease="out"),
-    K(1.0, _LAUNCH_UP, {"spin": -12.0, "left_thigh": 20.0, "left_shin": 40.0, "sword_upper": 24.0,
-                        "off_upper": 22.0, "hat_tilt": -20.0}),
+    K(0.4, _LAUNCH_UP, {"spin": -4.0, "left_thigh": 30.0, "right_thigh": -4.0}, ease="out"),
+    K(1.0, _LAUNCH_UP, {"spin": -12.0, "left_thigh": 38.0, "left_shin": 62.0, "sword_upper": -30.0,
+                        "off_upper": 56.0, "hat_tilt": -20.0}),
 ], place="air")
 _row("launch_horizontal", 6, 66, [
     K(0.0, _LAUNCH_SIDE, {"body_tilt": 40.0, "spin": -6.0}),
@@ -592,8 +604,8 @@ _row("launch", 6, 66, [
 # The meteor: driven head first down at the deck, the legs flung up behind.
 _row("meteor", 6, 66, [
     K(0.0, _LAUNCH_DOWN, {"spin": 60.0}),
-    K(0.4, _LAUNCH_DOWN, legs(40.0, 70.0, 10.0, 40.0), {"spin": 110.0}, ease="out"),
-    K(1.0, _LAUNCH_DOWN, legs(30.0, 50.0, 4.0, 30.0), {"spin": 140.0, "head_tilt": 6.0}),
+    K(0.4, _LAUNCH_DOWN, legs(40.0, 70.0, 10.0, 40.0), sword(-66.0, -92.0, -26.0), {"spin": 110.0, "lift": 2.0}, ease="out"),
+    K(1.0, _LAUNCH_DOWN, legs(30.0, 66.0, 4.0, 46.0), sword(-62.0, -88.0, -22.0), {"spin": 140.0, "head_tilt": 6.0, "lift": 0.0}),
 ], place="air")
 _row("tumble", 8, 70, _tumble, place="air", loop=True)
 # Knocked down: falling back, the back hitting the deck, the legs kicked up,
@@ -610,8 +622,8 @@ _row("prone_face_down", 6, 110, _breathe(FACE_DOWN, blink_at=3 / 6, chest=2.0), 
 # The plain prone (a sheet without the two asks for it): curled on his side,
 # the knees drawn up, an arm over his head.
 _SIDE = _merge(
-    TUCK, legs(-90.0, 0.0, -104.0, 10.0), sword(-150.0, -200.0, -170.0),
-    {"head_tilt": 8.0, "hat_tilt": -10.0, "coat_sway": -14.0, "spin": -80.0},
+    TUCK, legs(-46.0, 24.0, -74.0, 34.0), sword(-170.0, -184.0, -98.0), off(-60.0, -130.0),
+    {"body_tilt": 0.0, "head_tilt": 8.0, "hat_tilt": -10.0, "coat_sway": -8.0, "spin": -90.0},
 )
 _row("prone", 6, 110, _breathe(_SIDE, blink_at=0.5, chest=2.0), place="floor", loop=True)
 _row("prone_damage", 4, 70, [
@@ -622,7 +634,7 @@ _row("prone_damage", 4, 70, [
 ], place="floor")
 # Up from the back: sitting up, onto a knee with a hand on the deck, up.
 _SIT = _merge(
-    legs(-86.0, -90.0, -120.0, -50.0), sword(-60.0, -100.0, -30.0), off(30.0, 10.0),
+    legs(-86.0, -90.0, -120.0, -50.0), sword(-36.0, -72.0, -6.0), off(30.0, 10.0),
     {"body_tilt": -28.0, "root_x": 0.0, "head_tilt": 4.0, "hat_tilt": -8.0, "coat_sway": -8.0},
 )
 _KNEEL = _merge(
@@ -631,6 +643,7 @@ _KNEEL = _merge(
 )
 _row("getup", 7, 72, [
     K(0.0, FACE_UP),
+    K(0.17, _SIT, sword(-10.0, -56.0, 24.0), {"spin": -46.0}),
     K(0.35, _SIT),
     K(0.65, _KNEEL),
     K(1.0, {}),
@@ -672,7 +685,7 @@ _row("tech_roll", 7, 54, [
 _row("shield_raise", 3, 50, [K(0.0, {"body_tilt": 0.0}), K(1.0, BLOCK)])
 _row("block", 6, 85, _breathe(BLOCK, chest=1.2), loop=True)
 _row("shield_hit", 4, 55, [
-    K(0.0, BLOCK, legs(36.0, 52.0, -26.0, -6.0), {"body_tilt": -12.0, "root_x": -4.0, "sword_upper": -116.0,
+    K(0.0, BLOCK, legs(36.0, 52.0, -26.0, -6.0), {"body_tilt": -12.0, "root_x": -4.0, "sword_upper": -26.0, "weapon": -98.0,
                                                    "head_tilt": 12.0, "mouth_open": 0.6, "coat_sway": 14.0}),
     K(0.4, BLOCK, legs(34.0, 48.0, -28.0, -8.0), {"body_tilt": -9.0, "root_x": -3.0, "mouth_open": 0.6}, ease="out"),
     K(1.0, BLOCK),
@@ -714,8 +727,8 @@ _row("spot_dodge", 6, 50, [
 ])
 _row("air_dodge", 6, 55, [
     K(0.0, DROP),
-    K(0.3, TUCK, sword(-130.0, -200.0, -150.0), off(-120.0, -200.0), {"spin": -20.0, "blink": True}, ease="out"),
-    K(0.7, TUCK, sword(-126.0, -196.0, -146.0), off(-118.0, -196.0), {"spin": -28.0, "blink": True}),
+    K(0.3, TUCK, sword(-50.0, -112.0, -92.0), off(-60.0, -130.0), {"spin": -20.0, "blink": True}, ease="out"),
+    K(0.7, TUCK, sword(-48.0, -110.0, -88.0), off(-62.0, -132.0), {"spin": -28.0, "blink": True}),
     K(1.0, DROP, {"coat_sway": 34.0, "spin": -4.0}),
 ], place="air")
 
@@ -791,7 +804,7 @@ _row("grab_escape", 5, 64, [
 _row("dizzy", 8, 96, _dizzy, loop=True)
 # Helpless after his up special: limp, the arms trailing up, the head down.
 _row("fall_special", 6, 92, _hover(_merge(
-    legs(10.0, 30.0, -10.0, 10.0), sword(-160.0, -150.0, -120.0), off(-170.0, -160.0),
+    legs(10.0, 30.0, -10.0, 10.0), sword(-100.0, -132.0, -76.0), off(128.0, 168.0),
     {"body_tilt": 8.0, "head_tilt": 14.0, "hat_tilt": -10.0, "coat_sway": 30.0, "mouth_open": 0.3},
 ), coat=10.0, hat=4.0, limb=6.0), place="air", loop=True)
 
@@ -909,9 +922,9 @@ def _wrap(deg: float) -> float:
 _B = 1.05
 _TORSO = [(-42 * _B, -14), (-30 * _B, -29), (28 * _B, -29), (40 * _B, -14), (37 * _B, 34), (40 * _B, 53),
           (0, 57), (-42 * _B, 53), (-39 * _B, 34), (48 * _B, -11), (-48 * _B, -11)]
-_SEAT = [(-29 * _B, -20), (29 * _B, -20), (29 * _B, 8), (0, 16), (-29 * _B, 8)]
-_BOOT = [(-14, -29), (12, -29), (13, -19), (-14, -19), (-12, -8), (11, -10), (24, -4), (27, 6), (-12, 6)]
-_SOLE = [(-13, 3.5), (28, 3.5), (28, 7.5), (-13, 7.5)]
+_SEAT = [(-27, -20), (27, -20), (25, 2), (0, 17), (-25, 2)]
+_BOOT = [(-14, -12), (-16, 7), (14, -15), (23, -9), (32, -7), (36, 0), (34, 7)]
+_SOLE = [(-16, 2.5), (34.5, 2.5), (34, 8.5), (-16, 8.5)]
 _BLADE = [(8.0, -3.5), (8.0, 6.5), (46.0, -4.8), (46.0, 9.4), (78.0, -5.0), (78.0, 11.0), (92.0, 5.0),
           (5.0, -10.0), (5.0, 10.0), (-11.0, 12.0)]
 
@@ -945,8 +958,8 @@ def _lowest(pose: Channels) -> float:
     for points, ink in hat_parts:
         shape(points, j["head"].point, face + pose["hat_tilt"], ink)
     for name, r in (("left_hip", 16.7), ("right_hip", 16.7), ("left_knee", 14.6), ("right_knee", 14.6),
-                    ("back_shoulder", 13.5), ("front_shoulder", 14.6), ("back_elbow", 12.0),
-                    ("front_elbow", 12.5), ("back_hand", 9.0), ("front_hand", 10.0)):
+                    ("back_shoulder", 21.0), ("front_shoulder", 21.0), ("back_elbow", 15.0),
+                    ("front_elbow", 15.0), ("back_hand", 13.0), ("front_hand", 15.0)):
         low = max(low, j[name].point[1] + r)
     for side in ("left", "right"):
         foot = j[f"{side}_foot"]
@@ -966,7 +979,7 @@ def floor_line() -> float:
     if not _FLOOR:
         from . import _pirate_common as pc
 
-        _FLOOR.append(_lowest(pc.planted(pc.home_pose())))
+        _FLOOR.append(_lowest(pc.planted(pc.home_pose(), KIND)))
     return _FLOOR[0]
 
 
@@ -1016,7 +1029,7 @@ def pose(anim: str, frame_idx: int, nframes: int) -> Channels:
     out["blink"] = bool(out.get("blink", False))
     out["mouth_open"] = min(_MOUTHS, key=lambda m: abs(m - out["mouth_open"]))
     if row.place == "plant":
-        out = pc.planted(out)
+        out = pc.planted(out, KIND)
         for side in row.feet:
             out = _stand_on(out, side)
     elif row.place == "air":
