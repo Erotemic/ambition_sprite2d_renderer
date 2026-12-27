@@ -158,8 +158,9 @@ def test_look_rows_pitch_the_head_in_both_facings(cfg, gen):
         assert start_head.at == end_head.at
         assert end_head.rotation - start_head.rotation == pytest.approx(radians(direction * 22.))
         head_and_neck = {'head', 'near_ear', 'far_ear', 'neck', 'neck_ink'}
-        assert [part for part in first if part.track not in head_and_neck] == [
-            part for part in last if part.track not in head_and_neck]
+        # The dark edge of a part moves with it.
+        still = lambda frame: [part for part in frame if part.track.removesuffix('_edge') not in head_and_neck]
+        assert still(first) == still(last)
 
 
 def test_wall_land_keeps_its_brace_into_wall_grab():
