@@ -16,7 +16,7 @@ shadows: form shade on a thing's own faces only.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
@@ -27,6 +27,7 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.western_toon import grade
 from ...authoring.texel_density import foreground_density, prop_density
 from ._town_kit import Canvas, Kit
+from ._door_leaf import OPENING_FRAMES, ROW as DOOR_ROW, DoorLeaf, doorway, opening as door_opening
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,17 @@ class Piece:
     #: rooms place a prop by it. Leave it out to measure the art. State it when
     #: a moving part goes to its own piece, so that the placement stays.
     body: Tuple[float, float, float, float] | None = None
+    #: The leaves of a door, in room coordinates: the piece opens
+    #: (`_door_leaf`).
+    leaves: Tuple[DoorLeaf, ...] = ()
+    #: The leaves of a door that is a piece of its own (`split_door`). This
+    #: piece shows the dark behind them.
+    doorway: Tuple[DoorLeaf, ...] = ()
+    #: The name and the piece that this one is cut from: the same picture, in
+    #: this piece's `frame`.
+    part_of: "Tuple[str, Piece] | None" = None
+    #: A picture that another pen draws, at `px`, in place of `draw`.
+    picture: Callable[[], Image.Image] | None = None
 
     @classmethod
     def foreground(cls, frame, draw, *, enlarged=1.0, **kwargs):
@@ -94,7 +106,32 @@ def contour(image: Image.Image, width: float) -> Image.Image:
     return Image.fromarray(np.rint(out).astype(np.uint8), "RGBA")
 
 
+def split_door(pieces: Dict[str, Piece], wall: str, door: str, leaves: Tuple[DoorLeaf, ...], margin: float = 8.0) -> None:
+    """Make the door that is drawn in `wall` a piece of its own, `door`, and
+    leave a doorway. The rooms place `door` over the wall at its frame, on the
+    zone, and it opens. A wall with two doors is split two times."""
+    whole = pieces[wall]
+    base = whole.part_of[1] if whole.part_of else replace(whole, doorway=())
+    x0, y0, x1, y1 = whole.frame
+    snap = lambda v, origin, up: origin + (math.ceil if up else math.floor)((v - origin) * whole.px) / whole.px
+    box = (max(x0, snap(min(leaf.box[0] for leaf in leaves) - margin, x0, False)), max(y0, snap(min(leaf.box[1] for leaf in leaves) - margin, y0, False)),
+           min(x1, snap(max(leaf.box[2] for leaf in leaves) + margin, x0, True)), min(y1, snap(max(leaf.box[3] for leaf in leaves) + margin, y0, True)))
+    pieces[wall] = replace(whole, doorway=(*whole.doorway, *leaves))
+    pieces[door] = Piece(box, whole.draw, px=whole.px, traits=whole.traits, leaves=leaves, part_of=(wall, base))
+
+
 def draw(name: str, piece: Piece, pal: dict, sun: float = -1.0, frame: int = 0) -> Image.Image:
+    if piece.part_of:
+        source, whole = piece.part_of
+        image = draw(source, whole, pal, sun)
+        left, top = (round((piece.frame[i] - whole.frame[i]) * piece.px) for i in (0, 1))
+        w, h = frame_size(piece)
+        return image.crop((left, top, left + w, top + h))
+    image = piece.picture() if piece.picture else _drawn(name, piece, pal, sun, frame)
+    return doorway(image, piece.doorway, piece.px, piece.frame[:2]) if piece.doorway else image
+
+
+def _drawn(name: str, piece: Piece, pal: dict, sun: float, frame: int) -> Image.Image:
     x0, y0, x1, y1 = piece.frame
     c = Canvas(name, x1 - x0, y1 - y0, origin=(x0, y0), ppu=piece.px)
     k = Kit(c, pal, sun=sun)
@@ -168,8 +205,12 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
             else:
                 idle = draw(name, piece, pal, sun)
 
+            opened = door_opening(idle, piece.leaves, piece.px, (x0, y0)) if piece.leaves else []
+
             def render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
                 del nframes
+                if anim == DOOR_ROW:
+                    return opened[frame_idx]
                 if anim == "idle":
                     return idle if not frame_idx else draw(name, piece, pal, sun, frame_idx)
                 return parts[frame_idx]
@@ -185,7 +226,7 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
                 if anim == "idle":
                     points.update({f"contact:{name}": {"x": (x - x0) / (x1 - x0), "y": (y - y0) / (y1 - y0)}
                                    for name, (x, y) in piece.contacts})
-                if anchors:
+                if anchors and anim != DOOR_ROW:
                     if anim == "idle":
                         for index, layer in enumerate(anchors):
                             if "root" in layer:
@@ -196,7 +237,8 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
 
             outputs = build_sheet(
                 target=name,
-                rows=[("idle", piece.frames, piece.frame_ms)] + ([("sever_parts", piece.sever_parts, 100)] if piece.sever_parts else []),
+                rows=[("idle", piece.frames, piece.frame_ms)] + ([("sever_parts", piece.sever_parts, 100)] if piece.sever_parts else [])
+                     + ([(DOOR_ROW, OPENING_FRAMES, 50)] if piece.leaves else []),
                 render_fn=render_frame,
                 out_dir=out_dir,
                 frame_size=size,
@@ -234,7 +276,7 @@ def preview(pieces: Dict[str, Piece], pal: dict, out: Path, names=None, bg=(150,
     return out
 
 
-__all__ = ["Piece", "draw", "frame_size", "preview", "targets"]
+__all__ = ["DoorLeaf", "Piece", "draw", "frame_size", "preview", "split_door", "targets"]
 
 
 def scene_assets(pieces):

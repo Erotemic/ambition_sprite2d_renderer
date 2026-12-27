@@ -14,7 +14,7 @@ import numpy as np
 
 from ._district_props import Piece, targets
 from ._town_kit import mix, scale
-from .frontier_line_engine import BOILER, CRANK, DRIVERS, TENDER, draw_engine, driver, rod, truck_wheel
+from .frontier_line_engine import BOILER, CRANK, DRIVERS, TENDER, coupler, draw_engine, driver, ink, rod, truck_wheel
 from .frontier_slice_props import (
     BOXCAR_BROWN, BRASS, GLOW, PAL, PLANK, PLANK_DARK, PLANK_LIGHT, RAIL, RAIL_CREAM, RAIL_EDGE, RAIL_INK,
     RAIL_IRON, SLAG_GLOW, STEEL_LIGHT, UNDER, box, box_car, deck_edge, flat_car, freight_gangway, girder,
@@ -104,8 +104,18 @@ def coach(tag, number):
         rail_sill(c, x0, x1, UNDER - 16, UNDER)
         wheels(c, x0, x1, tag=tag, wheeled=False)
         freight_gangway(c, x1, x1 + GANGWAY)
+        if number == 1:
+            with ink(c) as p:
+                coupler(p, x0, -1)
 
     return draw
+
+
+def last_box(c, k):
+    """The box car next to the engine, with its coupler to the tender."""
+    box_car(0, 480, ROOF, BOXCAR_BROWN, "line box", wheeled=False)(c, k)
+    with ink(c) as p:
+        coupler(p, 480, 1)
 
 
 def coach_outside(tag, number):
@@ -469,7 +479,7 @@ PIECES = {
     "frontier_line_coach_1_outside": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach_outside("coach1", 1)),
     "frontier_line_coach_2_outside": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach_outside("coach2", 2)),
     "frontier_line_flat": Piece((-14, 536, 480 + GANGWAY + 6, 720), flat),
-    "frontier_line_box": Piece((-14, 472, 494, 720), box_car(0, 480, ROOF, BOXCAR_BROWN, "line box", wheeled=False)),
+    "frontier_line_box": Piece((-14, 472, 494, 720), last_box),
     "frontier_line_engine": Piece((-12, 440, ENGINE, 720), engine(west=False), px=2.0),
     "frontier_line_engine_west": Piece((-12, 440, ENGINE, 720), engine(west=True), px=2.0),
     "frontier_line_driver": Piece((-36, -36, 36, 36), driver, px=2.0),

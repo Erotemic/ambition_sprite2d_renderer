@@ -20,7 +20,7 @@ from typing import Dict
 
 import numpy as np
 
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, split_door, targets
 from ._town_kit import box, mix, scale
 from .military_tower_props import (BRASS, CONCRETE, CONCRETE_DARK, CREAM, OLIVE, OLIVE_DARK, OLIVE_LIGHT, PAL,
                                    STEEL, STEEL_DARK, STEEL_LIGHT, WOOD)
@@ -121,6 +121,12 @@ def bastion(c, _k):
 PIECES: Dict[str, Piece] = {
     "authority_iron_bastion": Piece((X0 - 24, 0, X1 + 24, FLOOR), bastion),
 }
+
+#: The arch's two leaves, down to the step.
+_ARCH = (DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2)
+split_door(PIECES, "authority_iron_bastion", "authority_bastion_door",
+           (DoorLeaf((_ARCH[0], FLOOR - DOOR_H, DOOR_X, FLOOR - 8), round_top=DOOR_W / 2, arch=_ARCH),
+            DoorLeaf((DOOR_X, FLOOR - DOOR_H, _ARCH[1], FLOOR - 8), round_top=DOOR_W / 2, arch=_ARCH, hinge="right")))
 
 TARGETS = targets(PIECES, PAL)
 
