@@ -70,6 +70,7 @@ import numpy as np
 from ._botanical_art import wild_parts
 from ._severable_art import draw_layers, layer_anchors
 from . import _toon_loops as TL
+from . import _furniture as F
 from ._district_props import INK, Piece, targets
 from ._finish import curve, smooth, solid
 from ._town_kit import box, mix, scale
@@ -3084,17 +3085,9 @@ def trophy_counter(c, _k):
     c.put(c.mask(box(176,f-50,304,f-48)),scale(OAK_LIGHT,1.30))
 
 
-def trophy_coat_stand(c, _k):
-    f = TROPHY_FLOOR
-    _street_beam(c,(373,f-98),(373,f-3),4.2,OAK_LIGHT)
-    for a,b in (((373,f-5),(359,f)),((373,f-5),(387,f)),((373,f-92),(360,f-85)),((373,f-92),(386,f-85))):
-        _street_beam(c,a,b,3.4,OAK_LIGHT)
-    cloak=c.mask(lambda p:p.poly([(359,f-85),(367,f-88),(370,f-65),(375,f-39),(352,f-44),(354,f-68)]))
-    c.put(cloak,(79,66,114))
-    c.put(c.mask(lambda p:p.poly([(360,f-84),(363,f-83),(361,f-45),(355,f-46)]))*cloak,(123,102,156))
-    c.put(c.mask(lambda p:p.line([(367,f-84),(365,f-65),(370,f-43)],1.4))*cloak,(49,42,80))
-    c.put(c.mask(lambda p:p.ellipse(387,f-86,11,2.2)),(72,53,39))
-    c.put(c.mask(lambda p:p.poly([(380,f-86),(382,f-94),(390,f-95),(394,f-86)])),(117,87,52))
+#: A cloak and a felt hat, on the shared stand.
+trophy_coat_stand = F.fitted(F.coat_stand, F.COAT_STAND_BOX, (348, TROPHY_FLOOR - 101, 406.8, TROPHY_FLOOR - 1),
+                             coats=(None, (92, 74, 134), None), hat=(134, 98, 58))
 
 
 def trophy_ceiling_rug(c, _k):
@@ -3222,7 +3215,7 @@ PIECES.update({
     "hill_guild_banner_red": Piece((0, 0, 58, 158), trophy_banner((126, 49, 44))),
     "hill_guild_register": Piece((214, 308, 289, 336), trophy_register),
     "hill_guild_counter": Piece((175, 333, 306, 384), trophy_counter),
-    "hill_guild_coat_stand": Piece((350, 282, 401, 384), trophy_coat_stand),
+    "hill_guild_coat_stand": Piece((347, 282, 409, 384), trophy_coat_stand),
     "hill_guild_ceiling_rug": Piece((698, 64, 1003, 74), trophy_ceiling_rug),
     "hill_guild_tankard": Piece((835, 111, 860, 130), trophy_tankard),
     "hill_guild_ceiling_table": Piece((768, 67, 928, 114), trophy_ceiling_table),

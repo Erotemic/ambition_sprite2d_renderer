@@ -34,7 +34,7 @@ from typing import Dict
 
 import numpy as np
 
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, targets
 from ._finish import GILT, bump, contour, curve, ornate_frame, relief, rod, shift, smooth, solid
 from ._town_kit import box, mix, scale
 from .magical_square_props import CREAM, GOLD, GOLD_DARK, INK, LILAC, LILAC_DARK, MINT, MINT_DARK, PINK_LIGHT, WOOD, star, rounded_panel
@@ -64,15 +64,14 @@ FRAME = (64, 93, 107)
 PAL = {"stone": LILAC, "stone_light": CREAM, "dark": INK, "lamp": GOLD}
 
 
-def round_window(c, x, y, r, lit=True, stars=False):
-    """A round window: a wooden frame, a cross of mullions, warm or starry glass."""
+def round_window(c, x, y, r, lit=True, opening=False):
+    """A round window: a wooden frame, a cross of mullions, and warm glass or
+    an opening on the night."""
     c.put(c.mask(lambda p: p.ellipse(x, y, r + 5)), WOOD_DARK)
     c.put(c.mask(lambda p: p.ellipse(x, y, r + 3)), WOOD)
     glass = c.mask(lambda p: p.ellipse(x, y, r))
-    if stars:
-        c.paint(glass, c.ramp([(y - r, (52, 40, 96)), (y + r, (110, 86, 170))]))
-        for dx, dy, s in ((-0.4, -0.3, 3.2), (0.35, -0.1, 2.4), (-0.05, 0.4, 2.0)):
-            star(c, x + dx * r, y + dy * r, s, GOLD, 0.5)
+    if opening:
+        c.cut(glass)
     else:
         c.paint(glass, c.ramp([(y - r, (255, 226, 150)), (y + r, (240, 168, 92))]))
         c.put(glass * c.mask(lambda p: p.ellipse(x - r * 0.35, y - r * 0.35, r * 0.35, r * 0.22)), (255, 248, 214), 0.6)
@@ -225,22 +224,14 @@ def fieldstones(c, shape, tag, *, size=18, colours=((158, 146, 130), (178, 164, 
 
 
 def night_window(c, cx, top, tag):
-    """An arched window on the night: hills, a moon or stars, a sill with a
-    pot on it, and curtains tied back."""
+    """An arched window on the night, which stands behind the room: a sill with
+    a pot on it, and curtains tied back."""
     foot = top + 128
     arch = c.mask(lambda p: [p.rect(cx - 38, top + 38, cx + 38, foot), p.ellipse(cx, top + 38, 38, 38)])
     solid(c, arch, OAK_DARK, ink=LINE, light=0.2, shade=0.2, lip=1.0, grain=0.16, grain_tag=("window", tag), vertical=True)
     pane = c.mask(lambda p: [p.rect(cx - 31, top + 38, cx + 31, foot - 8), p.ellipse(cx, top + 38, 31, 31)])
-    c.paint(pane, c.ramp([(top, (34, 36, 84)), (top + 70, (74, 72, 144)), (foot, (150, 118, 168))]))
-    rng = c.rand("night", tag)
-    c.put(pane * c.mask(lambda p: [p.ellipse(cx + rng.uniform(-28, 28), top + rng.uniform(8, 78), rng.uniform(0.5, 1.1)) for _ in range(22)]), (255, 246, 214), 0.9)
-    if tag == 0:
-        moon = c.mask(lambda p: p.ellipse(cx + 9, top + 34, 11)) * (1 - c.mask(lambda p: p.ellipse(cx + 15, top + 30, 10)))
-        c.put(c.soften(moon, 3.0) * pane, (255, 240, 190), 0.6)
-        c.put(moon * pane, (255, 244, 204))
-    hills = c.mask(lambda p: p.poly([(cx - 40, foot), *curve([(cx - 40, top + 92), (cx - 18, top + 80), (cx + 4, top + 94), (cx + 24, top + 84), (cx + 40, top + 96)], closed=False), (cx + 40, foot)]))
-    c.paint(pane * hills, c.ramp([(top + 80, (60, 74, 104)), (foot, (36, 48, 70))]))
-    c.tone(pane * np.clip(1 - np.abs((c.x - cx) * 0.8 + (c.y - top - 60)) / 9, 0, 1), 0.14)
+    c.cut(pane)
+    c.put(pane * np.clip(1 - np.abs((c.x - cx) * 0.8 + (c.y - top - 60)) / 9, 0, 1), (255, 250, 236), 0.16)
     for bar in ((cx - 1.8, top + 8, cx + 1.8, foot - 8), (cx - 31, top + 68, cx + 31, top + 71.6)):
         solid(c, c.mask(box(*bar)) * pane, OAK_DARK, light=0.25, shade=0.2, lip=0.7, foot=0.5)
     for side in (-1, 1):  # curtains, gathered at the waist
@@ -290,6 +281,8 @@ def parlour(c, _k):
     timber(c, [(-4, 122), (w + 4, 122)], 20, "beam")
     for cx, tag in ((414, 0), (660, 1)):
         night_window(c, cx, 186, tag)
+    # Over the loft.
+    round_window(c, LOFT[0] + 46, LOFT[2] - 66, 17, opening=True)
     # A garland of paper stars along the beam, between its nails.
     pts = [(80 + i * 60, 138 + 20 * math.sin(i / 15 * math.pi) + (3 if i % 2 else 0)) for i in range(16)]
     c.put(c.mask(lambda p: p.line(curve(pts, closed=False), 1.6)), LINE)
@@ -554,7 +547,6 @@ def loft(c, _k):
         timber(c, [(bx + way * 6, y + 10), (bx + way * 6, y + 62)], 9, ("hanger", way))
     boards(c, x0, y, x1, y + 14, OAK, "loft", course=14, length=70)
     solid(c, c.mask(box(x0, y, x1, y + 3)), WOOD_LIGHT, light=0.2, lip=0.8)
-    round_window(c, x0 + 46, y - 66, 17, stars=True)
     x, half = x0 + 150, 62
     # The headboard, a heart cut in it, between two turned posts.
     head = smooth(c, [(x - half, y - 8), (x - half, y - 8), (x - half, y - 46), (x - half * 0.55, y - 54), (x, y - 66), (x + half * 0.55, y - 54), (x + half, y - 46), (x + half, y - 8), (x + half, y - 8)])
@@ -669,7 +661,7 @@ PIECES: Dict[str, Piece] = {
     "dell_lily_pad": Piece((0, 0, 64, 16), lily_pad),
     "dell_mailbox": Piece((0, 0, 60, 120), mailbox),
     "pond_cottage_parlour": Piece((0, 0, ROOM_W, FLOOR_IN + 128), parlour, px=1.5),
-    "pond_cottage_door": Piece((DOOR_IN_X - 40, FLOOR_IN - 115, DOOR_IN_X + 40, FLOOR_IN), door_in),
+    "pond_cottage_door": Piece((DOOR_IN_X - 40, FLOOR_IN - 115, DOOR_IN_X + 40, FLOOR_IN), door_in, leaves=(DoorLeaf((DOOR_IN_X - 32, FLOOR_IN - 104, DOOR_IN_X + 32, FLOOR_IN), round_top=32),)),
     "pond_cottage_hearth": Piece(HEARTH, hearth, px=3),
     "pond_cottage_table": Piece((486, FLOOR_IN - 100, 634, FLOOR_IN), table),
     "pond_cottage_armchair": Piece((640, FLOOR_IN - 112, 762, FLOOR_IN), armchair),

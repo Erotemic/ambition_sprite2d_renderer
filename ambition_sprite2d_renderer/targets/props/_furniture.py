@@ -44,6 +44,21 @@ def stamp(c, image, x0, y0, x1, y1):
     c.paint(data[..., 3] / 255.0, data[..., :3])
 
 
+def fitted(draw, own, place, **kw):
+    """A `Piece.draw` that puts the drawing of one of these, whose box is `own`,
+    in the box `place` of another piece's frame."""
+    def run(c, _k):
+        size = (round((place[2] - place[0]) * c.k), round((place[3] - place[1]) * c.k))
+        pen = Toon(INKY, COOL, WARM)
+        draw(pen, **kw)
+        stamp(c, pen.image(own[0], own[1], own[2] - own[0], own[3] - own[1], size), *place)
+    return run
+
+
+#: The boxes of the pieces, for `fitted`: x0, y0, x1, y1.
+PLANT_BOX, COAT_STAND_BOX, TOPIARY_BOX = (-20, -12, 76, 96), (-4, -8, 56, 92), (5, -3, 51, 96.5)
+
+
 def rope_on_posts(p, x0, x1, foot, high=48, *, sag=19, s=1.0, cloth=(196, 40, 52), metal=BRASS, warm=WARM):
     """A soft rope between two posts. `high` is the height of the balls."""
     top = foot - high
@@ -108,13 +123,26 @@ def broadleaf_plant(p, pot=PLUM, pot_dark=PLUM_DARK, pot_light=PLUM_LIGHT, mark=
                                         ((26, 70), (-14, 36), -7, 8, LEAF), ((30, 70), (70, 38), 7, 8, LEAF), ((27, 70), (14, 26), -3, 7.6, light),
                                         ((29, 70), (43, 28), 3, 7.6, light), ((26, 70), (-6, 60), -8, 6.6, light), ((30, 70), (62, 60), 8, 6.6, light)):
         _blade(p, root, tip, bend, wide, tone)
-    for x in (18, 38):
-        p.shape(oval(x, 93, 3.2, 2.8), BRASS_DARK, ink=1.5, shade=0, lit=0)
-    p.shape("M 11,72 L 45,72 Q 46,86 38,93 L 18,93 Q 10,86 11,72 Z", pot, ink=2, shade=(7, 0), lit=0, dark=pot_dark,
-            marks=lambda: (p.fill("M 14,74 L 19,74 Q 19,84 23,91 L 19,91 Q 13,84 14,74 Z", pot_light),
-                           [p.fill(poly([(x, 77), (x + 3.4, 82), (x, 87), (x - 3.4, 82)]), mark) for x in (21, 30, 39)]))
-    p.shape(rect(9, 67, 47, 74, 3), BRASS, ink=2, shade=(0, 3), lit=0, dark=BRASS_DARK)
-    p.fill(oval(28, 68.4, 15, 1.4), INKY)
+    _glazed_pot(p, 28, pot, pot_dark, pot_light, mark)
+
+
+def _glazed_pot(p, x, pot, pot_dark, pot_light, mark):
+    """A pot on three small feet, its middle at `x`, from 67 down to 95."""
+    for side in (-10, 10):
+        p.shape(oval(x + side, 93, 3.2, 2.8), BRASS_DARK, ink=1.5, shade=0, lit=0)
+    p.shape(f"M {x - 17},72 L {x + 17},72 Q {x + 18},86 {x + 10},93 L {x - 10},93 Q {x - 18},86 {x - 17},72 Z", pot, ink=2, shade=(7, 0), lit=0, dark=pot_dark,
+            marks=lambda: (p.fill(f"M {x - 14},74 L {x - 9},74 Q {x - 9},84 {x - 5},91 L {x - 9},91 Q {x - 15},84 {x - 14},74 Z", pot_light),
+                           [p.fill(poly([(at, 77), (at + 3.4, 82), (at, 87), (at - 3.4, 82)]), mark) for at in (x - 7, x + 2, x + 11)]))
+    p.shape(rect(x - 19, 67, x + 19, 74, 3), BRASS, ink=2, shade=(0, 3), lit=0, dark=BRASS_DARK)
+    p.fill(oval(x, 68.4, 15, 1.4), INKY)
+
+
+def topiary(p, pot=(196, 98, 62), pot_dark=(146, 62, 46), pot_light=(226, 142, 98), mark=CREAM):
+    """A clipped bay tree in the same pot: a round head on a bare stem."""
+    p.shape(rect(26, 38, 30, 69, 1), OAK, ink=1.7, shade=(1.6, 0), lit=0, dark=OAK_DARK)
+    head = [(28 + 13 * math.cos(math.tau * k / 9), 21 + 13 * math.sin(math.tau * k / 9), 7.4) for k in range(9)]
+    p.puffs([*head, (24, 16, 9), (33, 24, 9), (27, 22, 10)], LEAF, ink=2, curls=1.3, shine=.4)
+    _glazed_pot(p, 28, pot, pot_dark, pot_light, mark)
 
 
 def button_sofa(p, cloth=VELVET, cloth_dark=VELVET_DARK, cloth_light=VELVET_LIGHT):
@@ -157,8 +185,9 @@ def _coat(p, x, y, s, tone, long):
         p.fill(oval(x + 2.6, y + 27 + k * 7, 1.1), BRASS_LIGHT)
 
 
-def coat_stand(p, coats=(PLUM, VELVET, (182, 160, 186))):
-    """A stand of bent wood with three coats: east, west and middle."""
+def coat_stand(p, coats=(PLUM, VELVET, (182, 160, 186)), hat=None):
+    """A stand of bent wood with three coats: east, west and middle. None is an
+    empty hook. `hat` is the colour of a hat on the east hook."""
     for s in (-1, 1):
         d = path([(26, 74), (26 + s * 5, 84), (26 + s * 17, 90.4)])
         p.line(d, 5.6)
@@ -169,11 +198,16 @@ def coat_stand(p, coats=(PLUM, VELVET, (182, 160, 186))):
         p.line(d, 5)
         p.line(d, 2.4, OAK_LIGHT)
         p.shape(oval(26 + s * 14, 5.6, 2.1), BRASS, ink=1.3, shade=0, lit=0)
-    _coat(p, 41, 16, 1, coats[0], 50)
-    _coat(p, 11, 16, 1, coats[1], 50)
-    _coat(p, 26, 18, 1, coats[2], 54)
+    for x, y, long, tone in zip((41, 11, 26), (16, 16, 18), (50, 50, 54), coats):
+        if tone:
+            _coat(p, x, y, 1, tone, long)
     p.shape(oval(26, 5, 4.2), BRASS, ink=1.7, shade=(1.4, 1.4), lit=0, dark=BRASS_DARK)
     p.shape(rect(20.6, 79, 31.4, 84, 1.6), BRASS, ink=1.5, shade=0, lit=0)
+    if hat:
+        dark = blend(hat, INKY, .4)
+        p.shape("M 33,5 Q 33,-6 40,-5 Q 47,-6 47,5 Z", hat, ink=1.8, shade=(3, 0), lit=0, dark=dark)
+        p.fill(rect(33.8, 1.6, 46.4, 4.4), dark)
+        p.shape(oval(40, 5.6, 11.4, 2.6), hat, ink=1.8, shade=(0, 1.4), lit=0, dark=dark)
 
 
 def baluster(p, x, y, high):

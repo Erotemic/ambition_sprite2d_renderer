@@ -687,6 +687,34 @@ def wall_bay(c, k):
     rivets(c, [(x, y) for x in (4, 52, 100, 148) for y in (18, 200)], 1.2)
 
 
+INK_LINE = (28, 28, 40)
+
+
+def window_bay(c, k):
+    """A bay of the GA wall with an open window: a steel frame, square."""
+    # One unit more on each side, under the bays beside it.
+    for top, bottom, colour in ((0, 208, (200, 198, 200)), (208, 213, GOLD), (213, 304, NAVY)):
+        c.put(c.mask(box(-1, top, 1, bottom)), colour)
+    wall_bay(c, k)
+    x0, y0, x1, y1 = 34, 48, 126, 150
+    c.put(c.mask(box(x0 - 7, y0 - 7, x1 + 7, y1 + 7)), INK_LINE)
+    c.put(c.mask(box(x0 - 5, y0 - 5, x1 + 5, y1 + 5)), NAVY_LIGHT)
+    c.put(c.mask(box(x0 - 5, y0 - 5, x1 + 5, y0 - 3.4)), STONE_LIGHT)
+    c.put(c.mask(box(x0, y0, x1, y1)), INK_LINE)
+    hole = c.mask(box(x0 + 1.6, y0 + 4, x1 - 1.6, y1 - 1.6))
+    c.cut(hole)
+    for left, wide in ((8, 11), (25, 4)):
+        c.put(c.mask(lambda p: p.poly([(x0 + left + 34, y0), (x0 + left + 34 + wide, y0), (x0 + left + wide, y1), (x0 + left, y1)])) * hole,
+              (255, 255, 255), .16)
+    for spread, colour in ((2.6, INK_LINE), (1.4, STEEL_LIGHT)):
+        for x in (x0 + 31, x0 + 61):
+            c.put(c.mask(box(x - spread, y0 + 1, x + spread, y1 - 1)), colour)
+        c.put(c.mask(box(x0 + 1, y0 + 50 - spread, x1 - 1, y0 + 50 + spread)), colour)
+    c.put(c.mask(box(x0 - 11, y1 + 4, x1 + 11, y1 + 14)), INK_LINE)
+    c.put(c.mask(box(x0 - 9.4, y1 + 5.6, x1 + 9.4, y1 + 12.4)), STONE_LIGHT)
+    rivets(c, [(x, y) for x in (x0 - 2.5, x1 + 2.5) for y in (y0 + 8, y0 + 50, y1 - 8)], 1.1)
+
+
 def _piece(w, h, draw, **kw):
     return Piece.foreground((0, 0, w, h), draw, ink=INK, **kw)
 
@@ -705,6 +733,7 @@ PIECES: Dict[str, Piece] = {
     "ga_roster": _piece(104, 72, roster),
     "ga_radio_desk": _piece(128, 84, radio_desk),
     "ga_interior_bay": Piece((0, 0, 192, 304), wall_bay),
+    "ga_interior_window_bay": Piece((-1, 0, 161, 304), window_bay, body=(0, 0, 160, 304)),
     "ga_watchtower": _piece(TOWER_W, TOWER_H, watchtower),
     "ga_fence": _piece(FENCE_W, FENCE_H, fence),
     "ga_paving": Piece.foreground((0, 0, 248, 14), paving),

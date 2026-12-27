@@ -63,9 +63,12 @@ _OUTER_RAIL_X = 28. + THIGH*math.cos(math.radians(22.)) + DRIVER_OFFSET*math.cos
 COUPLING_LINK = .5*math.hypot(_OUTER_RAIL_X-INNER_DRIVER_RAIL_X, _RAIL_DRIVER_Y-_INNER_RAIL_Y)
 
 PILOT_LINK = 125.
-PILOT_REST = (238., 34.)
+PILOT_REST = (238., 36.)
 SHOE_HINGE = (-25., -2.)
 SHOE_HULL = ((-4,-9),(25,-9),(37,-4),(65,4),(75,12),(72,28),(-6,28),(-8,14))
+#: The plow is a wedge. On the rails it is seen from its side, with its nose
+#: at the front; on the robot's hips it is seen from the front.
+PILOT_SIDE = ((-24,-11),(24,-11),(66,36),(62,43),(-26,43),(-26,38))
 PILOT_HULL = ((-24,-11),(24,-11),(48,38),(39,43),(-39,43),(-48,38))
 
 ACTOR_METADATA = {
@@ -219,18 +222,28 @@ def bunker(c):
     for y in (-27,20):rivet(c,-56,y,3.,BRASS)
 
 
-def waist(c):
-    # One rigid raked plow, designed in the waist-guard pose. The upper
-    # hinge is the carrier pivot. The narrow top mounts to the bumper and
-    # the flared leading lip slopes forward toward the track. It retains
-    # the same grill and reinforced lip as the deployed waist guard.
-    c.poly(PILOT_HULL,IRON,INK,2.7)
+PILOT_TURNS = 8
+
+
+def pilot_turn(rise):
+    # How far the wedge has turned from its side view (0) to its front view
+    # (1), in steps, so that the turn is a small set of pictures.
+    return round(track(rise,[(0,0),(.12,0),(.72,1),(1,1)])*PILOT_TURNS)/PILOT_TURNS
+
+
+def waist(c,turn=1.):
+    # One rigid plow. The upper hinge is the carrier pivot, and the narrow
+    # top mounts to the bumper. It retains the same grill and reinforced lip
+    # in both views.
+    def at(side,front):return tuple(mix(a,b,turn) for a,b in zip(side,front))
+    c.poly([at(a,b) for a,b in zip(PILOT_SIDE,PILOT_HULL)],IRON,INK,2.7)
     box(c,-28,-13,28,-3,RED,bevel=3)
-    c.poly([(-20,1),(20,1),(39,33),(-39,33)],BLACK,None)
+    c.poly([at((-21,1),(-20,1)),at((22,1),(20,1)),at((53,33),(39,33)),at((-21,33),(-39,33))],BLACK,None)
     for j in range(7):
-        x=-17+j*34/6;c.line([(x,1),(x*2.12,33)],STEEL_L,3.)
-    box(c,-46,34,46,43,RED_D,bevel=3)
-    c.line([(-42,36),(42,36)],RED_L,2.)
+        x=-17+j*34/6
+        c.line([(x,1),at((-17+j*10.6,33),(x*2.12,33))],STEEL_L,3.)
+    c.poly([at((-28,34),(-46,34)),at((60,34),(46,34)),at((68,39),(46,38.5)),at((62,43),(46,43)),at((-28,43),(-46,43))],RED_D,INK,1.8)
+    c.line([at((-24,36),(-42,36)),at((58,36),(42,36))],RED_L,2.)
     for x in (-20,20):rivet(c,x,-8,2.5,BRASS)
 
 
@@ -414,7 +427,7 @@ def pilot_geometry(rise):
     # Equal, fixed-length links fold back on themselves inside the boiler
     # when the guard latches over the robot's hips. The mount follows an
     # explicit continuous path, never a detached interpolation of artwork.
-    # On rails the plow must rake forward (negative angle) and its nose
+    # On rails the plow hangs level from the front frame, and its nose
     # must be above the wheel contact plane. As the boiler rises the
     # carrier folds through the otherwise empty space above the front axle.
     root=(0.,0.)
@@ -428,7 +441,7 @@ def pilot_geometry(rise):
     upper=axis-half;lower=axis+half
     elbow=polar(PILOT_LINK,upper)
     mount=add(elbow,polar(PILOT_LINK,lower))
-    return Pilot(root,elbow,mount,upper,lower,mix(3.,0.,u))
+    return Pilot(root,elbow,mount,upper,lower,0.)
 
 
 @dataclass(frozen=True)
@@ -550,6 +563,22 @@ def arm_shell(c,section,far):
 def running_board_angle(t,side,thigh):
     # Remains horizontal until the chassis unlocks; then follows its leg.
     return mix(180. if side<0 else 0.,thigh,track(t,[(0,0),(.14,0),(.29,.55),(.47,1),(1,1)]))
+
+
+# The front frame carries the pilot on the rails. It slides back behind the
+# running board before the front leg unlocks.
+FRONT_FRAME_STROKE = 126.
+
+
+def front_frame_slide(t):
+    return -FRONT_FRAME_STROKE*track(t,[(0,0),(.02,0),(.15,1),(1,1)])
+
+
+def front_frame(c):
+    box(c,96,4,238,23,IRON,bevel=3)
+    c.line([(100,7),(234,7)],STEEL,1.6)
+    c.line([(100,19),(234,19)],BLACK,2.)
+    for x in (122,146,170,194,218):rivet(c,x,13,1.9,BRASS)
 
 
 def running_board(c,side):
@@ -805,6 +834,9 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
     arm(-1)
     # Boiler pivots on the hip bearing. Counter-rotating neck and stack
     # bearings keep the helmet upright and the exhaust above its guide.
+    front=legs[1]
+    board=running_board_angle(t,1,front.upper)
+    mounted('front_frame',add(front.root,polar(front_frame_slide(t),board)),front_frame,board)
     mounted('boiler',(0,0),boiler,body_a)
     joint('body_pivot',(0,0),23,False)
     # The stack stays upright on the outer edge of the boiler jacket.
@@ -839,7 +871,8 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
     # The pilot is the same plate in both forms, and is drawn on the near
     # face of the carrier and nose in rail form / hips in robot form.
     joint('pilot_mount',pilot.mount,13,False)
-    mounted('waist',pilot.mount,waist,pilot.angle)
+    turn=pilot_turn(rise)
+    mounted('waist',pilot.mount,lambda d:waist(d,turn),pilot.angle,key=turn)
     if motion.sparks > 0.:
         def paint_sparks(d):
             for index in range(4):

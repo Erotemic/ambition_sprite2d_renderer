@@ -6,10 +6,12 @@ in this elevation. Separate garden furnishings may be placed at independent Z.
 At nominal scale 1/3 world units / logical pixel, the door is ~84 world
 units tall; the ground datum is y=746. No collision or room links are implied.
 """
+from functools import partial
 from math import cos, sin, pi
 from random import Random
 
 from ...authoring.common_draw import Canvas
+from ._district_props import DoorLeaf, Piece, split_door, targets as piece_targets
 from ._flat_scenery_art import flat_art
 from ._incidental_prop_art import targets
 from ._scenery_surface_art import clipped, contour_mask, curve
@@ -131,7 +133,27 @@ def hanging_basket(c):
             leaf(c,xx,yy,(-1)**i*12,8,4,rng.choice(LEAVES))
 
 
-def house(c):
+def door_leaf(c,inner):
+    """The planks, the fanlight and the furniture of the arched leaf."""
+    d=Canvas(c.size,super_scale=c.s)
+    for i in range(8):
+        xx=435+i*23
+        rect(d,xx,485,xx+21,GROUND-5,('#405d6b','#385361','#47636c','#3d5663')[i%4])
+        d.line([(xx+1,485),(xx+1,GROUND-5)],'#283e4b',2)
+        d.line([(xx+4,485),(xx+4,GROUND-5)],'#607a7c',1)
+    clipped(c,d,contour_mask(c,inner));c.line(inner,'#42372f',3,closed=True)
+    # Small glazed fanlight and door furniture.
+    c.box((520,560),32,35,'#93633e',INK,2.7,r=12)
+    c.box((520,560),26,29,'#ebba6e','#503e32',2,r=8)
+    c.line([(520,534),(520,587)],'#76513b',5);c.line([(496,558),(544,558)],'#76513b',5)
+    c.box((577,657),9,18,'#917044','#42382f',2,r=4)
+    c.disk((577,650),7,'#d0ad68','#5d4632',1.5)
+    c.disk((575,648),2,'#f3d99b',None)
+    for yy in (608,706):
+        c.box((442,yy),10,4,'#413b36',None,r=1);c.disk((443,yy),1.4,'#c5a46d',None)
+
+
+def house(c,leaf_shut=False):
     # The enclosed cottage is inset beneath the seat. All shapes are elevations.
     wall=[(198,171),(842,171),(842,GROUND),(198,GROUND)]
     c.poly(wall,'#e2cba6',INK,4)
@@ -156,23 +178,8 @@ def house(c):
     outer=arch(520,GROUND-5,106,466,563)
     texture(c,outer,'#96613d',seed=26,count=38,width=4)
     inner=arch(520,GROUND-7,86,486,566)
-    c.poly(inner,'#344e5c','#413b36',4)
-    d=Canvas(c.size,super_scale=c.s)
-    for i in range(8):
-        xx=435+i*23
-        rect(d,xx,485,xx+21,GROUND-5,('#405d6b','#385361','#47636c','#3d5663')[i%4])
-        d.line([(xx+1,485),(xx+1,GROUND-5)],'#283e4b',2)
-        d.line([(xx+4,485),(xx+4,GROUND-5)],'#607a7c',1)
-    clipped(c,d,contour_mask(c,inner));c.line(inner,'#42372f',3,closed=True)
-    # Small glazed fanlight and door furniture.
-    c.box((520,560),32,35,'#93633e',INK,2.7,r=12)
-    c.box((520,560),26,29,'#ebba6e','#503e32',2,r=8)
-    c.line([(520,534),(520,587)],'#76513b',5);c.line([(496,558),(544,558)],'#76513b',5)
-    c.box((577,657),9,18,'#917044','#42382f',2,r=4)
-    c.disk((577,650),7,'#d0ad68','#5d4632',1.5)
-    c.disk((575,648),2,'#f3d99b',None)
-    for yy in (608,706):
-        c.box((442,yy),10,4,'#413b36',None,r=1);c.disk((443,yy),1.4,'#c5a46d',None)
+    c.poly(inner,'#344e5c' if leaf_shut else '#0d090c','#413b36',4)
+    if leaf_shut: door_leaf(c,inner)
     # Exterior threshold is a horizontal frontal edge, not a painted floor plane.
     stonework(c,[(401,GROUND-7),(639,GROUND-7),(646,GROUND),(394,GROUND)],55,cell=(57,18))
     # Lantern hangs under the main beam, clear of the door arch.
@@ -260,4 +267,12 @@ ART={
     'magical_pond_cottage_flowers': flat_art((320,144),flower_bank,'plant'),
 }
 ROLES={name:'backdrop' for name in ART}
-TARGETS=targets(ART)
+#: Logical pixels per world unit.
+PER_UNIT=3.0
+#: The door is a prop of its own: the front leaves its arch dark. The room
+#: places it at `DOOR_FRAME`, in world units from the front's top left.
+_FRONT={'magical_pond_cottage': Piece((0,0,SIZE[0]/PER_UNIT,SIZE[1]/PER_UNIT),None,px=PER_UNIT,picture=lambda: flat_art(SIZE,partial(house,leaf_shut=True),'wood').assemble())}
+split_door(_FRONT,'magical_pond_cottage','magical_pond_cottage_door',(DoorLeaf(tuple(v/PER_UNIT for v in (436,488,604,GROUND-7)),round_top=80/PER_UNIT),),margin=4.0)
+DOOR_FRAME=_FRONT['magical_pond_cottage_door'].frame
+ROLES['magical_pond_cottage_door']='backdrop'
+TARGETS={**targets(ART),**piece_targets({'magical_pond_cottage_door':_FRONT['magical_pond_cottage_door']},{})}
