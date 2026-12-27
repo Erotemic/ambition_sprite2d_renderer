@@ -28,7 +28,8 @@ RESIDENTS = Path(__file__).with_name("data") / "townsfolk"
 #: The characters that are one body, each in its own paint.
 PAINTED_BODIES = {
     "frontier_loco": ["frontier_loco_anthony_thracite", "frontier_loco_contrary_mary",
-                      "frontier_loco_jack_nimble", "frontier_loco_tomas"],
+                      "frontier_loco_georgie_porter", "frontier_loco_humpty_dumper", "frontier_loco_jack_nimble",
+                      "frontier_loco_miss_muffler", "frontier_loco_tomas"],
 }
 #: The characters that are one body, in the same paint, with other clothes.
 SHARED_BODIES = {
