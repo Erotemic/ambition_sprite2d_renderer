@@ -20,15 +20,24 @@ from .head import Head, faces, skin_of
 from .solid import both, cone, outline, thin
 from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, rgb, vivid
 
-CREAM, PINK, MAW, TONGUE, TOOTH = (255, 247, 230), (236, 150, 150), (112, 26, 44), (226, 92, 100), (255, 252, 240)
+CREAM, PINK, MAW, TONGUE, TOOTH = (255, 247, 230), (236, 150, 150), (78, 18, 38), (226, 92, 100), (255, 252, 240)
 
 
 class Beast(Head):
+    EYE_FORM = "round"
+    IRIS_SIZE = 1.06
+
+    def iris(self):
+        """Where the white of the eye has a colour, that is the iris."""
+        return mix(self.EYE_TONE, INK, .30) if self.EYE_TONE != Head.EYE_TONE else super().iris()
+
     #: The eye: the angle round the head, its place (out, front, down), its size.
     EYE = (25.0, None, 1.0)
     #: The mouth: how wide it is, where its front is, how far back it goes,
     #: its height, and how far its corner is over that.
     MOUTH = (.17, .66, .34, .82, .06)
+    #: Tufts of the coat, on the cheeks and the nape: (out, front, down).
+    TICKS: tuple = ()
     #: The nose: (front, down, half width, half height).
     NOSE = (.72, .60, .075, .055)
     #: The colour of the muzzle, as a part of the way to cream.
@@ -118,10 +127,10 @@ class Beast(Head):
         for ear in self.ears():
             for s in (1, -1):
                 l, z = (sum(q[i] for q in ear) / len(ear) for i in (0, 1))
-                near = self.depth(s * l, z - .10) > 0
+                near = self.depth(s * l, z - .10) > (-.25 if st.back else 0)
                 xs = [self.turned(s * q[0], q[1]) for q in ear]
-                if max(xs) - min(xs) < .12 and st.back:
-                    continue  # edge on, it is only a line
+                if st.back and (not near or max(xs) - min(xs) < .20):
+                    continue  # it is behind the head
                 # An ear that hangs is over the arm of a pair of glasses.
                 st.part(f"ear_{'left' if s > 0 else 'right'}", "head", 55.2 if near else 49.4, lambda p, s=s, ear=ear: self.ear(p, s, ear))
         if self.hatted:
@@ -134,7 +143,12 @@ class Beast(Head):
             self.front()
 
     def ear(self, p, s, ear) -> None:
-        pts = [self.put(s * l, z, v) for l, z, v in ear]
+        pts = [(self.turned(s * l, z), v) for l, z, v in ear]
+        xs = [x for x, _v in pts]
+        mid, wide = (min(xs) + max(xs)) / 2, max(xs) - min(xs)
+        # An ear is a flap with a thickness, so edge on it is not a line.
+        k = max(1.0, .20 / max(wide, 1e-3))
+        pts = [self.at(mid + (x - mid) * k, v) for x, v in pts]
         p.shape(path(pts, True), self.ear_tone(), OUT * .9, (-1.6, 0), LIT)
 
     def upright(self, p, s, ear) -> None:
@@ -158,6 +172,13 @@ class Beast(Head):
             for ear in self.horns_up():
                 for s in (-1, 1):
                     self.hollow(p, s, ear)
+        for l, z, v in self.TICKS:
+            for s in (-1, 1) if l else (0,):
+                if self.depth(s * l, z) > .08:
+                    x, y = self.put(s * l, z, v)
+                    w = self.hh * .042
+                    way = 0 if not l or self.st.turn < .1 else (-1 if self.st.front else 1)
+                    p.line(f"M {x - w},{y - w * .3} L {x + way * w * .5},{y + w} L {x + w},{y - w * .3}", FINE, mix(self.fur, INK, .38))
         if self.st.front and self.snout():
             self.muzzle_patch(p)
 
@@ -230,7 +251,7 @@ class Beast(Head):
         p.shape(path(top) + " L " + path(jaw[::-1])[2:] + " Z", self.pale, OUT * .8, (-2.0, 0), 0)
         d = path(top) + " L " + path(low[::-1])[2:] + " Z"
         mid = low[len(low) // 2]
-        p.shape(d, MAW, FINE, 0, 0, lambda: p.fill(oval(mid[0] - hh * .04 * self.s, mid[1] + gap * .10, hh * .10, gap * .45), TONGUE))
+        p.shape(d, MAW, FINE, 0, 0, lambda: p.fill(oval(mid[0] - hh * .05 * self.s, mid[1] + gap * .22, hh * .085, gap * .40), TONGUE) if gap > hh * .05 else None)
         self.teeth(p, up, gap)
 
     def teeth(self, p, up, gap) -> None:
@@ -245,13 +266,22 @@ class Beast(Head):
                 p.line(f"M {a[0]},{a[1]} Q {lerp(a[0], b[0], .5)},{lerp(a[1], b[1], .5) - self.hh * .02} {b[0]},{b[1]}", FINE * .8, None, .85)
 
 
+FUR = ((.36, -.06, .60), (.34, -.10, .74), (.14, -.46, .50), (.14, -.44, .74), (0, -.47, .62))
+
+
 class Dog(Beast):
+    TICKS = FUR
     MOUTH = (.17, .74, .22, .80, .07)
     NOSE = (.74, .615, .085, .06)
 
     def snout(self):
         r = self.reach
-        return [cone((0, .16, .70, .215), (0, .30 + .30 * r, .72, .155)), cone((0, .16, .82, .13), (0, .30 + .22 * r, .845, .085))]
+        # The flews of a hound hang under its jaw.
+        flews = self.spec.flews if self.spec.flews > .4 else 0
+        out = [cone((0, .16, .70, .215), (0, .30 + .30 * r, .72, .155)), cone((0, .16, .82, .13), (0, .30 + .22 * r, .845, .085))]
+        if flews:
+            out += [cone((s * .09, .20, .84, .14), (s * .10, .34 + .14 * r, .84 + .11 * flews, .10 + .05 * flews), 6) for s in (-1, 1)]
+        return out
 
     def ears(self):
         k = self.spec.ear_length
@@ -272,7 +302,11 @@ class Dog(Beast):
 
     def marks(self, p):
         kind = self.spec.marking
+        if kind == "saddle":
+            # A dark cap, from the brow to the nape.
+            p.fill(self.round([cone((0, .16, .06, .24), (0, -.24, .20, .36)), cone((0, -.24, .20, .36), (0, -.44, .80, .26))], .1), self.mark)
         if not self.st.front:
+            super().marks(p)
             return
         if kind == "mask":
             self.pale = mix(self.mark, self.fur, .14)
@@ -284,6 +318,7 @@ class Dog(Beast):
 
 
 class Cat(Beast):
+    TICKS = FUR
     EYE_TONE = (222, 236, 130)
     MOUTH = (.15, .435, .20, .775, .05)
     NOSE = (.44, .665, .052, .036)
@@ -295,6 +330,9 @@ class Cat(Beast):
     def skull(self):
         fluff = self.spec.cheek_fluff
         out = [[(0, -.06, .42, .42)], both((.13, -.02, .64, .30))]
+        # The hair of the cheeks ends in two points.
+        for s in (-1, 1):
+            out += [cone((s * .33, -.05, .60, .09), (s * .49, -.13, .70, .012), 6), cone((s * .30, -.05, .72, .09), (s * .43, -.13, .845, .012), 6)]
         if fluff:
             out += [both((.34 + .10 * fluff, -.06, .74, .07)), both((.36 + .10 * fluff, -.08, .62, .07))]
         return out
@@ -331,6 +369,7 @@ class Cat(Beast):
 class Rabbit(Cat):
     EYE_TONE = Head.EYE_TONE
     MOUTH = (.13, .435, .20, .79, .04)
+    TICKS = FUR
 
     def skull(self):
         return [[(0, -.06, .43, .41)], both((.15, .02, .68, .27))]
@@ -354,17 +393,19 @@ class Rabbit(Cat):
 
 
 class Horse(Beast):
-    EYE = (24.0, (.195, .20, .43), 1.08)
-    MOUTH = (.15, .515, .26, .985, .05)
+    EYE = (26.0, (.240, .20, .465), 1.26)
+    TICKS = ((.27, -.02, .66), (.25, .06, .78))
+    MOUTH = (.185, .535, .26, .985, .05)
     PHILTRUM = False
     PALE = .30
 
     def skull(self):
-        return [[(0, -.10, .36, .36)], cone((0, .0, .46, .30), (0, .14, .70, .22), 5)]
+        # Wide between the eyes and deep in the cheek: a narrow one is a wedge.
+        return [[(0, -.08, .36, .39)], both((.10, .02, .50, .335)), both((.075, .10, .70, .25))]
 
     def snout(self):
         k = self.spec.face_length
-        return [cone((0, .16, .62, .22), (0, .16 + .24 * self.reach, .66 + .24 * k, .185)), cone((0, .16, .84, .12), (0, .36, .82 + .22 * k, .10))]
+        return [*(cone((s * .055, .16, .62, .24), (s * .060, .16 + .24 * self.reach, .66 + .24 * k, .205)) for s in (-1, 1)), cone((0, .16, .84, .14), (0, .36, .82 + .22 * k, .13))]
 
     def horns_up(self):
         return [[(.16, -.05, .10, .075), (.195, -.04, -.06, .078), (.215, -.02, -.17, .050), (.22, -.01, -.27, .014)]]
@@ -374,10 +415,10 @@ class Horse(Beast):
 
     def muzzle_patch(self, p):
         k = .66 + .24 * self.spec.face_length
-        p.fill(self.round([cone((0, .30, k - .02, .20), (0, .46, k + .08, .20))], .06), self.pale)
+        p.fill(self.round([cone((s * .06, .30, k - .02, .21), (s * .06, .46, k + .08, .21)) for s in (-1, 1)], .06), self.pale)
         if self.st.turn < .1:
             for s in (-1, 1):
-                a, b, c = self.put(s * .26, .2, .50), self.put(s * .205, .3, .74), self.put(s * .20, .4, .92)
+                a, b, c = self.put(s * .335, .2, .56), self.put(s * .275, .3, .74), self.put(s * .262, .4, .88)
                 p.line(path([a, b, c]), FINE * 1.1, mix(self.fur, INK, .55))
         if self.spec.face_mark in ("star", "blaze", "stripe"):
             low = {"star": .30, "stripe": .72, "blaze": .80}[self.spec.face_mark]
@@ -387,7 +428,7 @@ class Horse(Beast):
         def nostrils(p):
             for s in (-1, 1):
                 if self.depth(s * .6, 1) > .05:
-                    x, y = self.put(s * .085, .54 if self.st.turn < .1 else .56, .66 + .21 * self.spec.face_length)
+                    x, y = self.put(s * .115, .555 if self.st.turn < .1 else .575, .66 + .21 * self.spec.face_length)
                     p.fill(oval(x, y, self.hh * .030 * lerp(1, .8, self.st.turn), self.hh * .040), mix(self.fur, INK, .75))
         self.st.part("nose", "head", 55.0, nostrils)
         self.st.part("forelock", "head", 56.0, lambda p: self.locks(p, [(0, .30, .02), (.02, .34, .16), (0, .33, .30), (-.05, .32, .15)], .055) if self.st.spec.outfit.hat == "none" else None)
@@ -486,10 +527,10 @@ class Bird(Beast):
 
 class Pigeon(Bird):
     EYE_TONE = (255, 186, 104)
-    EYE = (28.0, (.190, .21, .455), .92)
+    EYE = (28.0, (.200, .21, .455), 1.12)
     HORN = (150, 138, 146)
-    BEAK = ((.30, .57, .088), (.52, .675, .028))
-    LOWER = ((.29, .635, .05), (.43, .685, .018))
+    BEAK = ((.27, .575, .110), (.49, .670, .036))
+    LOWER = ((.27, .65, .062), (.42, .700, .026))
 
     def skull(self):
         return [[(0, -.06, .42, .40)], cone((0, -.06, .56, .33), (0, -.08, .92, .25), 5)]
@@ -497,16 +538,23 @@ class Pigeon(Bird):
     def on_beak(self, p):
         k = self.spec.cere
         if k:
-            p.shape(self.round([both((.034, .335, .515, .060 * k))], .03), (246, 240, 236), FINE * .8, 0, 0)
+            p.shape(self.round([both((.036, .325, .500, .056 * k)), [(0, .375, .535, .040 * k)]], .03), (246, 240, 236), FINE * .8, 0, 0)
 
     def marks(self, p):
-        # The neck shines green, and purple under it.
-        if self.spec.sheen:
-            for v0, tone in ((.76, (74, 158, 128)), (.90, (140, 84, 160))):
-                a, b = self.at(-.7, v0), self.at(.7, v0)
-                n = 7
-                edge = [(lerp(a[0], b[0], i / n), a[1] + (self.hh * .035 if i % 2 else 0)) for i in range(n + 1)]
-                p.fill(path(edge) + f" L {b[0]},{b[1] + self.hh} L {a[0]},{a[1] + self.hh} Z", mix(self.fur, tone, .75 * min(1, self.spec.sheen)))
+        # The feathers of the neck shine green, and purple under that. Each
+        # row lies over the row below it.
+        k = min(1.0, self.spec.sheen)
+        if k:
+            green, purple = mix(self.fur, (74, 158, 128), .75 * k), mix(self.fur, (140, 84, 160), .75 * k)
+            rows = ((1.16, purple), (1.055, mix(purple, INK, .12)), (.955, mix(green, purple, .45)), (.86, green), (.77, self.fur))
+            step = .15
+            for i, (v, tone) in enumerate(rows):
+                x0 = -.60 - (step / 2 if i % 2 else 0)
+                (ax, ay), (_x, top) = self.at(x0, v), self.at(x0, rows[i + 1][0] if i + 1 < len(rows) else .62)
+                w, h = self.hh * step, self.hh * .075
+                edge = f"M {ax},{ay} " + " ".join(f"q {w / 2},{h * 1.6} {w},0" for _ in range(9))
+                p.fill(f"{edge} L {ax + 9 * w},{top} L {ax},{top} Z", tone)
+                p.line(edge, FINE * .8, mix(tone, INK, .42))
 
 
 class Owl(Bird):
@@ -647,8 +695,11 @@ class Alligator(Beast):
             if self.ahead:
                 under = [self.at(l, v) for l, v in ((-.6, .74), (-.33, .775), (0, .84), (.33, .775), (.6, .74))]
         else:
-            under = [self.at(-1.6, .83), self.at(1.6, .83)]
-        p.fill(path(under) + f" L {under[-1][0]},{self.at(0, 1.3)[1]} L {under[0][0]},{self.at(0, 1.3)[1]} Z", self.pale)
+            # Behind the jaw the hide of the neck is green.
+            way = 1 if self.turned(0, 1) > 0 else -1
+            under = [self.at(way * l, v) for l, v in ((1.6, .80), (.62, .83), (.34, .90), (.22, 1.3))]
+        if self.st.front or self.st.turn > .1:
+            p.fill(path(under) + f" L {under[-1][0]},{self.at(0, 1.3)[1]} L {under[0][0]},{self.at(0, 1.3)[1]} Z", self.pale)
         dark = mix(self.fur, INK, .36)
         line = lambda pts: p.line(path([self.put(*q) for q in pts]), FINE, dark)
         if self.st.front and self.st.turn > .1:

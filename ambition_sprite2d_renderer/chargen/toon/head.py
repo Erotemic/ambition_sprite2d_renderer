@@ -5,7 +5,7 @@ dimensions, and each view turns it (``Head``). Never give a view its own place
 for a thing: then the views are of different people.
 
 The nose, the brows and the mouth are large: a face must read when the person
-is 110 pixels tall. An eye is an oval with a dark pupil, never a large iris.
+is 110 pixels tall. An eye is an opening between two lids with a dark iris (``eyes``).
 """
 
 from __future__ import annotations
@@ -27,6 +27,11 @@ NOSES = {"straight": (.115, .20, .080, .008, .0, .9), "broad": (.105, .19, .125,
          "button": (.092, .15, .086, -.006, -.010, 1.0), "upturned": (.105, .16, .080, -.032, -.012, .9)}
 #: The neutral brow of a person: (raise, inner end, outer end, weight).
 BROWS = {"straight": (0, 0, 0, 1.0), "arched": (.45, -.1, -.15, .85), "angled": (-.1, -.55, .3, 1.05), "soft": (.15, .4, -.25, .9), "heavy": (-.3, -.12, 0, 1.6)}
+#: An eye: how far its outer corner is over the inner one, the height of the
+#: upper and of the lower lid over and under its middle, and where the upper
+#: lid is highest (+ is out).
+EYES = {"almond": (.16, .92, .74, .06), "round": (.06, 1.0, .84, 0), "narrow": (.16, .80, .62, .10), "hooded": (.04, .82, .74, .16),
+        "downturned": (-.14, .92, .72, -.06), "upturned": (.34, .90, .70, .14)}
 MOUTHS = {"neutral": (0.0, 0.0), "smile": (.62, 0.0), "frown": (-.62, 0.0), "smirk": (.30, .75)}
 
 
@@ -41,6 +46,14 @@ class Head:
 
     #: The white of the eye. Some animals have a colour here.
     EYE_TONE = (255, 252, 244)
+    #: A form of ``EYES`` in the place of the one of the record, and the size
+    #: of the iris: an animal's eye is round and dark.
+    EYE_FORM = None
+    IRIS_SIZE = 1.0
+
+    def iris(self):
+        """Dark at its colour, or on a small screen it is a pale eye."""
+        return mix(rgb(self.st.spec.palette.eyes), INK, .12)
 
     def __init__(self, st: Stage):
         fig, f = st.fig, st.spec.face
@@ -128,7 +141,7 @@ class Head:
     def eye(self, s: int):
         """(angle, x, y, size) of the eye on the side ``s``."""
         a = s * 25 * self.st.spec.face.eye_spacing
-        return a, *self.on(a, .475, -.04), 1.0
+        return a, *self.on(a, .482, -.04), 1.0
 
     def brow(self, alpha: float, v: float):
         return self.on(alpha, v, .012)
@@ -293,7 +306,7 @@ def neutral_of(st: Stage):
     raised, inner, outer, _ = BROWS[f.brow]
     smile, skew = MOUTHS[f.mouth]
     age = st.spec.body.age
-    return replace(NEUTRAL, brow_raise=raised, brow_inner=inner, brow_outer=outer, smile=smile, skew=skew, lid=.10 + .16 * age)
+    return replace(NEUTRAL, brow_raise=raised, brow_inner=inner, brow_outer=outer, smile=smile, skew=skew, lid=.02 + .16 * age)
 
 
 def faces(st: Stage, h: Head, skin, line) -> None:
@@ -332,42 +345,55 @@ def _sockets(h: Head):
 
 
 def eyes(p, h: Head, e, skin) -> None:
+    """An eye is an opening between two lids, not a ball on the face.
+
+    The upper lid lies over the top of the iris and the lower lid is at its
+    foot, so white shows only at its sides. White all round an iris, or an
+    outline all round the eye, is a stare."""
     f = h.st.spec.face
+    tilt, up, down, peak = EYES[h.EYE_FORM or f.eye_shape]
     for s, x, y, w, t in _sockets(h):
-        t *= 1 - .35 * min(0, e.lid)
-        d = oval(x, y, w, t)
-        p.shape(d, h.EYE_TONE, 0, 0, 0)
-        key = p._key()
-        p.out.append(f'<clipPath id="{key}"><path d="{d}"/></clipPath><g clip-path="url(#{key})">')
-        look = (e.gaze[0] * h.c + .42 * h.s) * w * .62
-        r = h.hh * .040 * e.pupil * f.eye_size
-        px, py = x + look, y - e.gaze[1] * t * .42 + t * .06
-        p.fill(oval(px, py, r * 1.02, r * 1.28), INK)
-        p.fill(oval(px + r * .36, py - r * .62, r * .26), (255, 255, 255))
-        lid = max(0.0, e.lid)
-        if lid:
-            p.fill(poly([(x - w * 1.3, y - t * 1.3), (x + w * 1.3, y - t * 1.3), (x + w * 1.3, y - t + 2 * t * lid * .78), (x - w * 1.3, y - t + 2 * t * lid * .78)]), mix(skin, (84, 40, 104), .22))
-        if e.squint:
-            p.fill(oval(x, y + t * (1.75 - .62 * e.squint), w * 1.5, t * .95), skin)
-        p.out.append("</g>")
-        top = y - t + 2 * t * lid * .78
-        if lid:
-            q = w * math.sqrt(max(0.0, 1 - ((top - y) / t) ** 2))
-            p.line(f"M {x - q},{top} L {x + q},{top}", IN)
-        p.line(d, FINE)
-        p.line(f"M {x - w},{y - t * .1} C {x - w * .9},{y - t * 1.15} {x + w * .9},{y - t * 1.15} {x + w},{y - t * .1}", IN if not lid else FINE)
-        if h.st.fig.female:
-            # Two lashes at the outer corner.
-            o = -1 if s < 0 else 1
-            # The far ones would go out of the face.
-            for k, (dx, dy) in enumerate(((.42, -.34), (.50, -.02))[:1 if s > 0 and h.st.turn > .1 else 2]):
-                p.line(f"M {x + o * w * .86},{y - t * (.46 - k * .3)} l {o * w * dx},{t * dy}", IN * .85)
+        w *= 1.14
+        rise = t * up * (1 - 1.35 * max(0.0, e.lid) - .30 * min(0, e.lid))
+        fall = t * down * (1 - .90 * e.squint)
+        inner, outer = (x - s * w, y + t * (.10 + tilt * .5)), (x + s * w, y - t * (tilt - .04))
+        # The control points of the two lids. The upper one is highest at ``peak``.
+        a, b = x - s * w * (.80 - peak), x + s * w * (.80 + peak)
+        top = f"C {a},{y - rise * 1.36} {b},{y - rise * 1.36} {outer[0]},{outer[1]}"
+        low = f"C {x + s * w * .62},{y + fall * 1.36} {x - s * w * .52},{y + fall * 1.36} {inner[0]},{inner[1]}"
+        d = f"M {inner[0]},{inner[1]} {top} {low} Z"
+        r = h.hh * .058 * f.eye_size * f.iris_scale * (.45 + .55 * e.pupil) * h.IRIS_SIZE
+        px = x + (e.gaze[0] * h.c + .55 * h.s) * w * .42
+        # It looks out from under the lid.
+        py = y - t * .02 - e.gaze[1] * t * .34
+
+        def ball():
+            p.fill(oval(px, py, r * .94, r * 1.10), h.iris())
+            p.fill(oval(px, py, r * .60, r * .74), INK)
+            # The lid throws a shade on the ball.
+            p.fill(f"M {inner[0]},{inner[1]} {top} L {outer[0]},{outer[1] + t * .16} C {b},{y - rise * 1.36 + t * .22} {a},{y - rise * 1.36 + t * .22} {inner[0]},{inner[1] + t * .10} Z", (84, 40, 104), .30)
+            p.fill(oval(px + r * .34, py - r * .34, r * .27), (255, 255, 255))
+        p.shape(d, h.EYE_TONE, 0, 0, 0, ball)
+        # The lower lid is a soft line on its outer half. The upper one is the
+        # line of the lashes, and it goes past the corner of the eye.
+        p.line(f"M {x - s * w * .30},{y + fall * .92} Q {x + s * w * .55},{y + fall * 1.02} {outer[0]},{outer[1]}", FINE * .85, mix(skin, INK, .46))
+        p.line(f"M {inner[0]},{inner[1]} {top}", IN * (1.15 if h.st.fig.female else 1.0))
+        if h.EYE_FORM is None:
+            crease = y - t * up * 1.02 - h.hh * .010
+            p.line(f"M {x - s * w * .62},{crease + t * .16} Q {x + s * w * .2},{crease - t * .10} {x + s * w * .86},{crease + t * (.30 - tilt)}", FINE * .75, mix(skin, INK, .45), .8)
+        if h.st.fig.female and not (s > 0 and h.st.turn > .1):
+            # One lash, that goes on from the lid and ends in a point.
+            (x0, y0), (x1, y1) = outer, (outer[0] + s * w * .40, outer[1] - t * .34)
+            p.fill(path([(x0 - s * w * .34, y0 - t * .44), (x0 - s * w * .02, y0 - t * .24), (x1, y1), (x0 + s * w * .10, y0 + t * .10), (x0 - s * w * .10, y0 + t * .06)]) + " Z", INK)
 
 
 def blink(p, h: Head, skin) -> None:
-    for _s, x, y, w, t in _sockets(h):
-        p.fill(oval(x, y, w + .7, t + .7), mix(skin, (84, 40, 104), .16))
-        p.line(f"M {x - w},{y + t * .15} Q {x},{y + t * .75} {x + w},{y + t * .15}", IN)
+    lid = mix(skin, (84, 40, 104), .06)
+    for s, x, y, w, t in _sockets(h):
+        w *= 1.14
+        p.fill(oval(x + s * w * .06, y - t * .04, w * 1.16, t * 1.16), lid)
+        d = f"M {x - w},{y + t * .18} Q {x},{y + t * .86} {x + w},{y + t * .18}"
+        p.line(d, IN * 1.15)
 
 
 def brows(p, h: Head, e, colour, weight) -> None:
