@@ -48,7 +48,7 @@ class Face:
     mouth_x: float = 20
     mouth_width: float = 16
     smile: float = 2.6     # - is a frown
-    smirk: float = 0       # + lifts the front corner only
+    smirk: float = 1.6       # + lifts the front corner only
     lips: float = .6       # strength of the lip colour
 
 @dataclass(frozen=True)
