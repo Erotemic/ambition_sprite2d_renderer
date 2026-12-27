@@ -60,6 +60,10 @@ def test_each_contact_has_the_shape_of_her_staff():
     assert set(hits) == set(CONTACT_CUES)
     reach = lambda row: hits[row]["bbox"]["x"] + hits[row]["bbox"]["w"]
     assert reach("attack_side") > reach("jab")
+    for row, box in hits.items():
+        if row not in ("air_back", "smash_down", "hash_collision"):
+            shape = box["bbox"]
+            assert shape["x"] + shape["w"] / 2 > alice_v3.FRAME_CX * alice_v3.RENDER_SCALE, row
     # The back air strikes behind her, with the butt of the pole.
     middle = alice_v3.FRAME_CX * alice_v3.RENDER_SCALE
     assert reach("air_back") < middle < hits["air_forward"]["bbox"]["x"] + hits["air_forward"]["bbox"]["w"]

@@ -75,6 +75,9 @@ MOVES = dict(
         (.58,staff((-66,-58),-20,206,92,hips=(-40,96),front=(104,0,0),lean=-6,head=2,tails=-14)),(.68,staff((-64,-58),-19,204,92,hips=(-38,94),front=(104,0,0),lean=-5,tails=-6)),(1,G)],'angry'),
     dash_attack=([(0,staff((-40,-54),-8,124,112,hips=(-6,40),lean=14)),(.16,staff((-44,-60),-6,124,112,hips=(10,46),front=(120,-10,22),lean=16,tails=18)),
         (.28,side(staff((96,-96),0,124,76,hips=(78,72),back=(-104,14,0),front=(176,0,0),lean=24,head=-10,tails=26))),(.52,side(staff((98,-94),1,124,76,hips=(84,78),back=(-104,14,0),front=(176,0,0),lean=24,head=-10,tails=18))),(.76,staff((-8,-56),-6,124,104,hips=(24,54),front=(116,0,0),lean=12)),(1,G)],'determined'),
+    # a quick cut down across the front, from beside her head
+    slash=([(0,G),(.2,staff((-34,-150),-62,124,80,hips=(-22,48),lean=-5,shrug=6,elbow=-.5)),(.28,staff((-36,-152),-66,124,80,hips=(-24,50),lean=-6,shrug=6,elbow=-.5)),
+        (.38,staff((20,-82),-4,124,82,hips=(28,50),back=(-96,5,0),lean=12,tails=14)),(.52,staff((18,-60),22,124,82,hips=(28,58),back=(-96,5,0),lean=15,tails=8)),(.75,staff((-8,-52),6,124,98,hips=(10,50),lean=8)),(1,G)],'determined'),
     # ---- in the air
     # the figure eight: her hand goes from side to side, and the pole turns one way in front of her and the other way behind,
     # so its ends draw a lemniscate
