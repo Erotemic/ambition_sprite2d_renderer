@@ -6,25 +6,28 @@ from multiprocessing import Pool
 from poses3 import *
 TAIL = 92                      # the pole that always stays behind the near hand, along her forearm: she never pushes it out to its end
 APART = 66                     # her hands stay this far apart, or she has no leverage
-def staff(rear, angle, behind, grip, hips=(0, 0), back=(-68, 0, 0), front=(66, 0, 0), lean=4, head=0, tails=0):
+def staff(rear, angle, behind, grip, hips=(0, 0), back=(-96, 0, 0), front=(86, 0, 0), lean=4, head=0, tails=0):
     return Pose(rear_hand=rear, pole=(angle, max(behind, TAIL)), far_grip=max(grip, APART), root=hips, stance=(back, front), lean=lean, head=head, tails=tails, hands=('grasp', 'grasp'), rolls=(165, 20))
 def side(pose): return replace(pose, rolls=(None, 20)), 'side'          # she has turned side-on
-GUARD = staff((-30, -44), -13, 96, 108, hips=(0, 20))
-# each move: (time, pose), then its face
+GUARD = staff((-30, -46), -13, 96, 108, hips=(-4, 44))
+B0, F0 = (-96, 0, 0), (86, 0, 0)          # where her feet stand on guard
+# Stances from staff forms: on guard she sits between her feet; a thrust or a chop ends in a bow stance (front knee bent, back leg
+# nearly straight); a low move sits on the back leg with the front leg stretched out. Each move: (time, pose), then its face.
 MOVES = dict(
-    guard=([(0, GUARD), (.5, replace(GUARD, root=(1, 25), rear_hand=(-34, -40))), (1, GUARD)], 'calm'),
-    jab=([(0, GUARD), (.18, staff((-52, -46), -9, 52, 118, hips=(-8, 24), lean=0)),
-          (.36, staff((26, -78), -3, 40, 74, hips=(20, 26), back=(-68, 14, 0), lean=12, tails=8)), (.52, staff((22, -77), -3, 40, 76, hips=(18, 26), back=(-68, 12, 0), lean=11, tails=4)), (1, GUARD)], 'determined'),
+    guard=([(0, GUARD), (.5, replace(GUARD, root=(-3, 49), rear_hand=(-30, -44))), (1, GUARD)], 'calm'),
+    jab=([(0, GUARD), (.18, staff((-52, -50), -9, 104, 118, hips=(-20, 50), lean=-1)),
+          (.36, staff((26, -80), -3, 92, 78, hips=(34, 52), back=(-96, 6, 0), lean=12, tails=8)), (.52, staff((22, -79), -3, 92, 78, hips=(32, 53), back=(-96, 5, 0), lean=11, tails=4)), (1, GUARD)], 'determined'),
     # the thrust: she loads on the back foot, steps, and turns side-on, so the back shoulder goes in behind the pole
-    step_thrust=([(0, GUARD), (.22, staff((-54, -52), -8, 104, 116, hips=(-18, 30), lean=-5)), (.34, staff((-36, -60), -6, 42, 108, hips=(18, 34), front=(116, -12, 14), lean=6, tails=8)),
-          (.42, side(staff((66, -92), -3, 94, 78, hips=(64, 50), back=(-68, 10, 0), front=(170, 0, 0), lean=16, head=-6, tails=24))), (.48, side(staff((104, -97), -1, 92, 74, hips=(82, 60), back=(-68, 14, 0), front=(170, 0, 0), lean=22, head=-10, tails=26))),
-          (.66, side(staff((100, -96), -1, 92, 74, hips=(80, 62), back=(-68, 13, 0), front=(170, 0, 0), lean=21, head=-10, tails=12))),
-          (.8, staff((-14, -52), -10, 50, 104, hips=(26, 28), front=(112, -8, 10), lean=7)), (1, GUARD)], 'determined'),
-    overhead_smash=([(0, GUARD), (.18, staff((30, -112), -64, 60, 64, hips=(-10, 22), lean=-3)), (.34, staff((34, -172), -122, 48, 46, hips=(-22, 28), back=(-72, 0, 0), front=(58, 0, 0), lean=-9, head=4)), (.44, staff((34, -174), -125, 48, 46, hips=(-24, 32), front=(62, 0, 0), lean=-10, head=4)),
-          (.52, staff((40, -146), -62, 46, 60, hips=(22, 26), front=(110, -8, 8), lean=6, tails=10)), (.6, staff((30, -70), 10, 92, 78, hips=(48, 48), back=(-72, 20, 0), front=(132, 0, 0), lean=20, tails=26)),
-          (.76, staff((28, -62), 18, 92, 78, hips=(48, 54), back=(-72, 18, 0), front=(132, 0, 0), lean=21, tails=10)), (1, GUARD)], 'angry'),
-    rising_sweep=([(0, GUARD), (.22, staff((2, -66), 27, 62, 84, hips=(-6, 46), lean=12)), (.42, staff((12, -84), -42, 54, 84, hips=(10, 14), lean=-2, tails=-8)), (.54, staff((26, -132), -80, 52, 70, hips=(10, 2), lean=-7, head=-6, tails=-10)), (.68, staff((26, -134), -84, 52, 70, hips=(8, 4), lean=-7, head=-6)), (1, GUARD)], 'determined'),
-    low_thrust=([(0, GUARD), (.24, staff((-34, -66), 11, 50, 112, hips=(-6, 72), back=(-82, 12, 0), front=(76, 0, 0), lean=12)), (.42, staff((20, -58), 21, 38, 78, hips=(22, 84), back=(-82, 26, 0), front=(90, 0, 0), lean=24, head=-8, tails=10)), (.58, staff((18, -57), 21, 38, 78, hips=(20, 84), back=(-82, 25, 0), front=(90, 0, 0), lean=23, head=-8)), (1, GUARD)], 'determined'),
+    step_thrust=([(0, GUARD), (.22, staff((-56, -54), -8, 104, 116, hips=(-34, 60), lean=-6)), (.34, staff((-34, -62), -6, 96, 108, hips=(20, 56), front=(140, -12, 14), lean=6, tails=8)),
+          (.42, side(staff((66, -92), -3, 94, 78, hips=(74, 70), back=(-96, 4, 0), front=(196, 0, 0), lean=14, head=-5, tails=24))), (.48, side(staff((104, -97), -1, 92, 74, hips=(98, 84), back=(-96, 10, 0), front=(196, 0, 0), lean=20, head=-9, tails=26))),
+          (.66, side(staff((100, -96), -1, 92, 74, hips=(96, 86), back=(-96, 9, 0), front=(196, 0, 0), lean=19, head=-9, tails=12))),
+          (.8, staff((-14, -56), -10, 96, 104, hips=(28, 48), front=(130, -8, 10), lean=6)), (1, GUARD)], 'determined'),
+    # the chop: the pole stands up over her back shoulder, away from her face, then the tip makes a big arc down in front
+    overhead_smash=([(0, GUARD), (.1, staff((4, -92), -34, 92, 92, hips=(-12, 44), lean=0)), (.2, staff((-14, -150), -66, 92, 74, hips=(-26, 48), lean=-6)), (.32, staff((-66, -172), -104, 92, 66, hips=(-38, 56), lean=-10, head=6)), (.43, staff((-68, -174), -112, 92, 66, hips=(-42, 60), lean=-11, head=6)),
+          (.5, staff((-22, -150), -58, 92, 72, hips=(16, 46), front=(130, -8, 12), lean=2, tails=10)), (.57, staff((28, -84), 6, 92, 78, hips=(62, 72), back=(-96, 8, 0), front=(160, 0, 0), lean=20, tails=26)),
+          (.74, staff((26, -68), 21, 92, 78, hips=(62, 80), back=(-96, 8, 0), front=(160, 0, 0), lean=22, tails=10)), (.88, staff((-6, -56), -2, 94, 98, hips=(28, 50), front=(118, -6, 8), lean=9)), (1, GUARD)], 'angry'),
+    rising_sweep=([(0, GUARD), (.22, staff((-6, -62), 30, 92, 84, hips=(-22, 74), lean=14)), (.4, staff((8, -86), -32, 92, 84, hips=(20, 44), lean=0, tails=-8)), (.5, staff((14, -146), -76, 92, 72, hips=(26, 22), back=(-96, 14, 0), lean=-8, head=-6, tails=-12)), (.68, staff((12, -150), -86, 92, 72, hips=(24, 22), back=(-96, 14, 0), lean=-9, head=-7, tails=-4)), (1, GUARD)], 'determined'),
+    low_thrust=([(0, GUARD), (.26, staff((-46, -66), 6, 100, 110, hips=(-48, 92), front=(128, 0, 0), lean=12)), (.42, staff((14, -62), 13, 92, 80, hips=(-26, 112), front=(150, 0, 0), lean=30, head=-14, tails=10)), (.6, staff((12, -61), 13, 92, 80, hips=(-28, 112), front=(150, 0, 0), lean=29, head=-14, tails=4)), (.8, staff((-24, -56), -4, 96, 104, hips=(-18, 72), front=(114, -6, 8), lean=12)), (1, GUARD)], 'determined'),
 )
 def at(name, t):
     """The pose and the view at t. She turns in the middle of the way between two key poses."""
@@ -32,7 +35,7 @@ def at(name, t):
     for (a, x), (b, y) in zip(keys, keys[1:]):
         if t <= b + 1e-9:
             (p, v), (q, w) = split(x), split(y); k = (t - a) / (b - a); k = k * k * (3 - 2 * k); u = v if k < .5 else w; return replace(blend(p, q, k), rolls=(None if u == 'side' else 165, 20)), u
-B = (-190, -250, 800, 672)
+B = (-230, -250, 840, 672)
 Q0 = VIEWS['quarter']['crotch'][0]
 def frame(a):
     n, t = a; (q, view) = at(n, t); al = mood(MOVES[n][1]); v = Placed(al, view, q)
