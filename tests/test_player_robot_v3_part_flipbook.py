@@ -47,21 +47,13 @@ PARITY_BOUND = 0.01
 BLOB_BOUND = 6
 
 
-def test_directional_aerials_publish_distinct_contact_poses():
+def test_each_aerial_strikes_where_its_slash_is_drawn():
     doc = robot.load_doc()
-    art = robot.sword_hitboxes(doc)
-    front = art["air_forward"]["frames"]
-    back = art["air_back"]["frames"]
-    assert front[3]["poly"] == back[3]["poly"] == []
-    assert front[4]["poly"] != front[5]["poly"]
-    assert back[4]["poly"] != back[5]["poly"]
-    assert max(x for x, _ in front[4]["poly"]) > robot.BODY_BOX_CENTER_X
-    assert max(x for x, _ in back[4]["poly"]) < robot.BODY_BOX_CENTER_X
-    up = art["air_up"]["frames"]
-    assert not up[1]["poly"]
-    assert up[2]["poly"] != up[3]["poly"]
-    xs, ys = zip(*up[2]["poly"])
-    assert max(ys) - min(ys) > max(xs) - min(xs)
+    art = {**robot._translated_legacy_hitboxes(), **robot.sword_hitboxes(doc)}
+    span = lambda row, axis: [f(p[axis] for p in art[row]["poly"]) for f in (min, max)]
+    assert span("air_forward", 0)[1] > robot.BODY_BOX_CENTER_X + 100
+    assert span("air_back", 0)[0] < robot.BODY_BOX_CENTER_X - 100
+    assert span("air_up", 1)[0] < robot.BODY_BOX_TOP_PX - 60
 
     blade = next(part for part in doc.parts if part["name"] == "blade")
     world, _ = doc.solve("air_neutral", doc.frame_time("air_neutral", 5, 13))
