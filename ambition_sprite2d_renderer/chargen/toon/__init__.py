@@ -52,8 +52,8 @@ def draw_view(fig, view, canvas) -> List[Part]:
         if worn.draw:
             worn.draw(stage, stage.clothes)
     held = gear.draw(stage, zmap_for(view, False))
-    caps = [p for p in stage.parts if p.depth_layer == "joint"]
-    parts = pose_dependent_arm_depth([p for p in stage.parts if p.depth_layer != "joint"], fig, view)
+    caps = [p for p in stage.parts if p.depth_layer in ("joint", "joint_end")]
+    parts = pose_dependent_arm_depth([p for p in stage.parts if p.depth_layer not in ("joint", "joint_end")], fig, view)
     parts = details.settle(figure.over_the_arms(parts), stage.over) + held
     parts += _place_joint_caps(caps, parts)
     return sorted(parts, key=lambda p: p.z)

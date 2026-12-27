@@ -17,7 +17,7 @@ from typing import Callable, Dict
 from ...authoring.toon_pen import box, oval, path, poly
 from ..draw import SIDES
 from ..drape import PANEL_BONES
-from .figure import Clothes, _hem, limb, st_neck, trunk_outline
+from .figure import Clothes, _hem, _joint, limb, st_neck, trunk_outline
 from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, shade_of, vivid
 
 GOLD, STEEL, LEATHER, LINEN = (240, 190, 84), (176, 188, 204), (134, 84, 52), (248, 240, 222)
@@ -151,13 +151,9 @@ def chain_mail(st, w):
             r = re + 2.0 * k
             p.shape(limb(st, E, W, (r, (r + rw) / 2 + 1.6 * k, rw + 3.0 * k), end=.80, round_end=False), tone, OUT, shade_of(r * 2), LIT, lambda: rings(p, E, W, r * .9, -.16, .76))
             cuff(p, st, E, W, rw + 3.2 * k, rw + 3.4 * k, .72, .84, far(st, depth, GOLD), IN)
-        def elbow(p, E=E, W=W, tone=tone):
-            # The cover of the joint is over both sleeves, so it is mail too.
-            r = re + 2.0 * k - OUT * .5 + .1
-            reach = min(.6, (r + OUT) / max(1.0, math.dist(E, W)))
-            piece = lambda t0, t1: limb(st, E, W, (r, r * .97), start=t0, end=t1, round_end=False, round_start=False)
-            p.shape(piece(-.07, reach), tone, 0, (shade_of(r * 2)[0] + OUT * .5, 0), 0, lambda: rings(p, E, W, r * .9, -.16, .76), form=piece(-1.0, reach + 1.0))
-        st.part(f"{depth}_mail_elbow", f"{depth}_arm_l", 1.0, elbow, layer="joint")
+        ru, rl = re + 1.9 * k, re + 2.0 * k
+        _joint(st, f"{depth}_mail_elbow", f"{depth}_arm_u", f"{depth}_arm_l", S, E, W, (ru, lerp(ru, rs + 1.9 * k, .5)), (rl, rl), rl * 2, tone,
+               marks=lambda p, above, S=S, E=E, W=W: rings(p, S, E, rs + 1.9 * k, .02, 1.0) if above else rings(p, E, W, rl * .9, -.16, .76))
         on(st, f"{depth}_arm_u", f"{depth}_mail_u", upper, .07)
         on(st, f"{depth}_arm_l", f"{depth}_mail_l", lower, .20)
 
@@ -513,8 +509,8 @@ def pins(st, w):
     rs = st.fig.arm_r[0]
 
     def band(p):
-        cuff(p, st, S, E, rs + 2.4 * k, rs + 2.2 * k, .46, .74, GOLD, OUT * .8)
-        x, y = across(S, E, .60, 0)
+        cuff(p, st, S, E, rs + 2.4 * k, rs + 2.2 * k, .38, .64, GOLD, OUT * .8)
+        x, y = across(S, E, .51, 0)
         p.fill(star(x, y, 3.4 * k), INK)
     on(st, "near_arm_u", "armband", band, .09)
 
@@ -580,7 +576,7 @@ def patches(st, w):
         for dx, dy, hx, hy in ((-.4, -1.05, 0, .42), (.4, -1.12, 0, .42), (-.4, .72, 0, .42), (.4, .62, 0, .42), (-1.15, 0, .42, 0), (.78, -.1, .42, 0)):
             p.line(f"M {x + dx * r},{y + dy * r} l {hx * r},{hy * r}", FINE * 1.1, LINEN)
     S, E, W = ends(st, "right", "shoulder", "elbow", "wrist")
-    on(st, "near_arm_l", "elbow_patch", lambda p: patch(p, *across(E, W, .20, 0), 3.8 * k), .20)
+    st.part("elbow_patch", "near_arm_l", 1.0, lambda p: patch(p, *across(E, W, .16, 0), 3.8 * k), layer="joint")
     if w.over and w.o.outer_length not in ("hip", "waist"):
         y = lerp(fig.y_hipw, fig.y_hip + (fig.sole_y - fig.y_hip) * .42, .62)
         a = -60 if st.front else 214
@@ -739,7 +735,7 @@ def brooch(st, w):
         def patch(p, E=E, W=W, tone=far(st, depth, LEATHER)):
             x, y = across(E, W, .10, 0)
             p.shape(oval(x, y, re * .82, re * 1.12), tone, IN * .85, 0, LIT)
-        on(st, f"{depth}_arm_l", f"{depth}_elbow_leather", patch, .20)
+        st.part(f"{depth}_elbow_leather", f"{depth}_arm_l", 1.0, patch, layer="joint")
 
 
 def settle(parts: list, over: dict) -> list:
