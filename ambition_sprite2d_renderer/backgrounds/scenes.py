@@ -391,6 +391,8 @@ LAYER_SOURCES = {
     "hub_platform_edge": (FOREGROUND, hub_city.foreground),
     "frontier_planet_sky": ("sky", western_cards.frontier_planet_sky),
     "frontier_open_sky": ("sky", western_cards.frontier_open_sky),
+    "frontier_orbit_sky": ("sky", western_cards.frontier_orbit_sky),
+    "frontier_orbit_land": ("far_backplate", western_cards.frontier_orbit_land),
     "frontier_mesa_country": ("far_backplate", western_cards.graded(western_cards.frontier_mesa_country)),
     "frontier_badland_ridges": ("far_backplate", western_cards.graded(western_cards.frontier_badland_ridges)),
     "frontier_sagebrush_flats": ("near_background", western_cards.graded(western_cards.frontier_sagebrush_flats)),
