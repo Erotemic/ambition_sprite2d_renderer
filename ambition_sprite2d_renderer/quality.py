@@ -1306,6 +1306,11 @@ def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant, *, sheet
         size = (max(1, round(w * factor)), max(1, round(h * factor)))
         inputs.append(FrameInput(key=index, image=crop.resize(size, resampling), logical_size=size))
         sizes.append((w, h, size[0], size[1]))
+        if (mask := part.get("mask")) is not None:
+            page, box = mask.items
+            x, y, w, h = (int(n.raw) for n in box.items)
+            crop = sources[int(page.raw)].crop((x, y, x + w, y + h)).resize(size, resampling)
+            inputs.append(FrameInput(key=("mask", index), image=crop, logical_size=size))
     packed = pack_frames(inputs, trim=False)
     for index, part in enumerate(parts):
         placement = packed.placements[index]
@@ -1317,6 +1322,10 @@ def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant, *, sheet
             ("pivot", Tuple_([Num(repr(float(pivot[0].raw) * nw / w)), Num(repr(float(pivot[1].raw) * nh / h))])),
         ):
             part.fields = [(k, value if k == key else v) for k, v in part.fields]
+        if part.get("mask") is not None:
+            at = packed.placements["mask", index]
+            box = Tuple_([Num(str(v)) for v in (at.x, at.y, at.w, at.h)])
+            part.fields = [(k, Tuple_([Num(str(at.page)), box]) if k == "mask" else v) for k, v in part.fields]
     # A character can take all its pictures from its wardrobe.
     names = _page_image_names(page_names[0], len(packed.pages)) if page_names else []
     _set_list_field(root, "pages", [Str(name) for name in names])
@@ -1338,7 +1347,7 @@ def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant, *, sheet
         worn.fields = [(k, v) for k, v in worn.fields if k in ("base", "shift")]
     root.fields = [
         (k, Map_([]) if k == "clips" else v) for k, v in root.fields
-        if k not in ("tracks", "track_parents", "pose_tracks", "baked_clips", "landmarks", "track_geometry")
+        if k not in ("tracks", "track_parents", "pose_tracks", "baked_clips", "landmarks", "track_geometry", "paints")
     ]
     ron_dst.parent.mkdir(parents=True, exist_ok=True)
     for image, name in zip(packed.pages, names):

@@ -50,7 +50,7 @@ from .rig import smoothstep
 #: Version of the published ``<target>_parts.ron`` schema. 2 added the track
 #: table (each draw's identity across frames) and the per-clip tween policy. 3
 #: added the placement rule, a draw's opacity and a frame's opacity.
-PART_FLIPBOOK_SCHEMA_VERSION = 10
+PART_FLIPBOOK_SCHEMA_VERSION = 11
 
 #: The tracks whose recorded geometry the game reads: `LANDMARK_TRACKS` and
 #: `BOX_TRACKS` of `ambition_sprite_sheet::character::landmarks_published`.
@@ -173,6 +173,10 @@ class PartFlipbook:
     over: Optional["LookOver"] = None
     #: Set for a character that draws from a shared table (`part_wardrobe`).
     worn: Optional["Worn"] = None
+    #: The colours of each track whose parts have a mask (`part_paint.Paint`).
+    paints: Dict[str, tuple] = field(default_factory=dict)
+    #: Filled by ``pack``: (page, x, y, w, h) of the mask of a part, by part.
+    mask_rects: Dict[int, Tuple[int, int, int, int, int]] = field(default_factory=dict)
 
     def hierarchy_tracks(self):
         from .part_hierarchy import mounted_tracks
@@ -197,7 +201,7 @@ class PartFlipbook:
 
     # -- measurement -----------------------------------------------------------
     def tight_texels(self) -> int:
-        return sum(p.image.width * p.image.height for p in self.parts)
+        return sum(p.image.width * p.image.height * (1 if p.mask is None else 2) for p in self.parts)
 
     def packed_texels(self) -> int:
         return sum(page.width * page.height for page in self.pages)
@@ -217,6 +221,9 @@ class PartFlipbook:
             [
                 FrameInput(key=index, image=part.image, logical_size=part.image.size)
                 for index, part in enumerate(self.parts)
+            ] + [
+                FrameInput(key=("mask", index), image=part.mask.convert("RGBA"), logical_size=part.image.size)
+                for index, part in enumerate(self.parts) if part.mask is not None
             ],
             trim=False,
         )
@@ -226,6 +233,8 @@ class PartFlipbook:
             (p.page, p.x, p.y, p.w, p.h)
             for p in (result.placements[index] for index in range(len(self.parts)))
         ]
+        masks = {index: result.placements["mask", index] for index, part in enumerate(self.parts) if part.mask is not None}
+        self.mask_rects = {index: (p.page, p.x, p.y, p.w, p.h) for index, p in masks.items()}
 
     def page_names(self) -> List[str]:
         return [
@@ -289,6 +298,8 @@ class PartFlipbook:
             schema = 10
             tracks += [entry.track for entry in self.worn.tracks if entry.track not in tracks]
             track_index = {name: index for index, name in enumerate(tracks)}
+        if self.paints or self.mask_rects:
+            schema = 11
         lines = [
             "(",
             f"    schema_version: {schema},",
@@ -302,14 +313,20 @@ class PartFlipbook:
             *([f"    realize: {self.realize},"] if self.realize != REALIZE_PARTS else []),
             "    parts: [",
         ]
-        for part, (page, x, y, w, h) in zip(self.parts, self.rects):
+        for number, (part, (page, x, y, w, h)) in enumerate(zip(self.parts, self.rects)):
+            mask = self.mask_rects.get(number)
+            masked = "" if mask is None else f", mask: ({mask[0]}, ({', '.join(map(str, mask[1:]))}))"
             lines.append(
                 f'        (name: "{part.name}", page: {page}, rect: ({x}, {y}, {w}, {h}), '
-                f"pivot: {pair(part.pivot)}),"
+                f"pivot: {pair(part.pivot)}{masked}),"
             )
         lines.append("    ],")
         if tracks:
             lines.append("    tracks: [" + ", ".join(f'"{name}"' for name in tracks) + "],")
+        if self.paints:
+            colour = lambda slot: "(" + ", ".join(num(value) for value in slot) + ")"
+            entries = ", ".join(f"({track_index[track]}, ({', '.join(map(colour, paint))}))" for track, paint in self.paints.items())
+            lines.append("    paints: [" + entries + "],")
         if self.track_parents:
             entries = ", ".join(f'"{child}": "{parent}"' for child, parent in sorted(self.track_parents.items()))
             lines.append("    track_parents: {" + entries + "},")
@@ -454,7 +471,11 @@ class PartFlipbook:
             if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > image.width or y + h > image.height:
                 raise ValueError(f"{part['name']} is outside atlas page {page}")
             rects.append((page, x, y, w, h))
-            parts.append(PartRaster(part["name"], image.crop((x, y, x + w, y + h)), tuple(part["pivot"])))
+            mask = None
+            if part.get("mask") is not None:
+                mask_page, (left, top, wide, high) = part["mask"]
+                mask = pages[mask_page].crop((left, top, left + wide, top + high)).convert("RGB")
+            parts.append(PartRaster(part["name"], image.crop((x, y, x + w, y + h)), tuple(part["pivot"]), mask))
 
         tracks = table.get("tracks", [])
         tweens: Dict[str, str] = {}
@@ -525,6 +546,8 @@ class PartFlipbook:
             clips=clips,
             baked_clips=table.get("baked_clips", []),
             rects=rects,
+            mask_rects={index: (part["mask"][0], *part["mask"][1]) for index, part in enumerate(table["parts"]) if part.get("mask") is not None},
+            paints={tracks[int(track)]: tuple(map(tuple, paint)) for track, paint in table.get("paints", [])},
             pages=pages,
             tweens=tweens,
             placement=placement,
