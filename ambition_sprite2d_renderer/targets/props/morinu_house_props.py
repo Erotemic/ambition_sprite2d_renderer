@@ -6,7 +6,7 @@ bottom of its frame, and the room places them (`make_specs.py`, `house`):
 
 - `morinu_wall_bay`: 160 of the wall, 352 high: clay plaster over cedar
   boards, between two halves of a post, with the ceiling's beams.
-- `morinu_moon_window` and `morinu_shoji`: what lets the light in.
+- `morinu_moon_bay` and `morinu_shoji`: what lets the light in.
 - `morinu_hearth` (its logs; the engine makes the fire) and
   `morinu_pot_hook`, the kettle over it; `morinu_tea_table` with her own
   black iron teapot.
@@ -20,6 +20,8 @@ Animations: ``idle``, 1 frame. No drop shadows.
 """
 
 from __future__ import annotations
+
+from functools import partial
 
 import math
 from typing import Dict
@@ -104,24 +106,20 @@ def wall_bay(c, _k):
             c.put(c.mask(box(x1 - 1.5, 0, x1, g)), TIMBER_DARK)
 
 
-def moon_window(c, _k):
-    """A round window on the bamboo: 112 across."""
-    m = 56
-    pane = c.mask(lambda p: p.ellipse(m, m, 50, 50))
-    c.put(c.mask(lambda p: p.ellipse(m, m, 56, 56)), TIMBER)
-    c.put(c.mask(lambda p: p.ring(m, m, 54.6, 1.4)), TIMBER_LIGHT)
-    c.paint(pane, c.ramp([(6, (186, 214, 208)), (60, (222, 232, 206)), (106, (178, 204, 160))]))
-    r = c.rand("bamboo")
-    for x, w, shade in ((22, 4, .75), (38, 6, 1.), (63, 5, .85), (84, 7, 1.)):
-        stem = mix((206, 222, 190), LEAF, shade * .8)
-        c.put(pane * c.mask(box(x - w / 2, 0, x + w / 2, 112)), stem)
-        c.put(pane * c.mask(box(x - w / 2, 0, x - w / 2 + 1.2, 112)), mix(stem, (255, 255, 230), .45))
-        c.put(pane * c.mask(lambda p: [p.rect(x - w / 2 - .6, y, x + w / 2 + .6, y + 1.2) for y in range(int(r.uniform(4, 16)), 112, 25)]), scale(stem, .7))
-        for _ in range(5):
-            y, side, long = r.uniform(10, 96), r.choice((-1, 1)), r.uniform(9, 15)
-            c.put(pane * c.mask(lambda p: p.poly([(x, y), (x + side * long * .5, y + long * .2 - 1.6), (x + side * long, y + long * .55), (x + side * long * .45, y + long * .3 + 1.6)])),
-                  scale(LEAF, .8 + .3 * shade))
-    c.put(c.mask(lambda p: (p.line([(m - 50, m + 13), (m + 50, m + 13)], 2.6), p.line([(m + 15, 5), (m + 15, 107)], 2.6))) * pane, TIMBER)
+def moon_bay(c, _k, *, middle):
+    """A bay of the wall with a round window, 112 across, open on the bamboo
+    behind the house. `middle` is how far it is under the ceiling."""
+    wall_bay(c, _k)
+    x, y = BAY_W / 2, middle
+    c.put(c.mask(lambda p: p.ellipse(x, y, 57.6, 57.6)), TIMBER_DARK)
+    c.put(c.mask(lambda p: p.ellipse(x, y, 56, 56)), TIMBER)
+    c.put(c.mask(lambda p: p.ring(x, y, 54.6, 1.4)), TIMBER_LIGHT)
+    c.put(c.mask(lambda p: p.ellipse(x, y, 51.6, 51.6)), TIMBER_DARK)
+    pane = c.mask(lambda p: p.ellipse(x, y, 50, 50))
+    # The wall is thick: the cut of it shows above.
+    c.cut(pane * c.mask(lambda p: p.ellipse(x, y + 3.4, 50, 50)))
+    for width, colour in ((4.4, TIMBER_DARK), (2.4, TIMBER)):
+        c.put(c.mask(lambda p: (p.line([(x - 50, y + 13), (x + 50, y + 13)], width), p.line([(x + 15, y - 49), (x + 15, y + 49)], width))) * pane, colour)
 
 
 def shoji(c, _k):
@@ -439,7 +437,8 @@ def thing(w, h, draw, **kw) -> Piece:
 
 PIECES: Dict[str, Piece] = {
     "morinu_wall_bay": Piece((0, 0, BAY_W, BAY_H), wall_bay),
-    "morinu_moon_window": thing(112, 112, moon_window),
+    "morinu_moon_bay": Piece((0, 0, BAY_W, BAY_H), partial(moon_bay, middle=130)),
+    "morinu_moon_bay_high": Piece((0, 0, BAY_W, BAY_H), partial(moon_bay, middle=100)),
     "morinu_shoji": thing(128, 236, shoji),
     "morinu_hearth": thing(96, 24, hearth),
     "morinu_smoke_window": thing(112, 44, smoke_window),
