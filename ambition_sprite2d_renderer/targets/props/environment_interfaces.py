@@ -76,8 +76,10 @@ def curtain(c, theme, variant, kind):
 def interface(c, theme, variant, kind):
     """A tapered material overlay: fits over an existing terrain elevation."""
     w,h=c.size; ink,body,mid,edge,accent=PALETTES[theme]; rng=Random(2502+variant)
-    q=[(12,h*.64),(w*.14,h*.48),(w*.26,h*.53),(w*.38,h*.34),(w*.52,h*.41),(w*.65,h*.19),(w*.8,h*.26),(w-12,h*.11)]
-    c.poly(q+[(w-12,h-11),(w*.55,h-13),(w*.26,h-19),(12,h*.79)],body,None)
+    # Both ends go down to the ground: an end that is cut shows as a wall.
+    q=[(12,h*.74),(w*.12,h*.55),(w*.24,h*.51),(w*.38,h*.31),(w*.50,h*.35),(w*.63,h*.13),(w*.75,h*.22),(w*.88,h*.50),(w-12,h*.76)]
+    if kind in ('root','strata'): q=curve(q)
+    c.poly(q+[(w-12,h-11),(w*.55,h-13),(w*.26,h-19),(12,h*.84)],body,None)
     c.line(q,edge,1.8)
     for j in range(3):
         p=[(x,y+(h-14-y)*(.24+j*.19)) for x,y in q]

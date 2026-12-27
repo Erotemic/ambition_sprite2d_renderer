@@ -304,11 +304,11 @@ def home_pose() -> dict:
     }
 
 
-def planted(pose: dict) -> dict:
+def planted(pose: dict, kind: str = "") -> dict:
     """``pose`` with its root moved down or up until the lower foot is on the
     ground."""
     w, h = BASE_FRAME[0] * SCALE, BASE_FRAME[1] * SCALE
-    joints = pirate_rig.evaluate(pose, "", w, h, pose["body_tilt"])
+    joints = pirate_rig.evaluate(pose, kind, w, h, pose["body_tilt"])
     low = max(joints["left_foot"].point[1], joints["right_foot"].point[1])
     pose["bob"] += (pirate_rig.ground_y(h) - low) / SCALE
     return pose
@@ -1011,23 +1011,27 @@ def paint_character(
         knee_pt = joints[f"{side}_knee"].point
         foot = joints[f"{side}_foot"]
         foot_pt = foot.point
-        shin = draw_limb(draw, f"{side}_leg" if is_roo else "leg", hip_pt, knee_pt, foot_pt, fill,
-                         (28 * b, 24 * b, 19 * b), pal.outline, 4, end_cap=False,
-                         parent=pelvis.name if is_roo else None, boot=pal.boots)
-        boot = PartPlacement(f"{side}_boot" if is_roo else "boot", foot_pt,
-                             pirate_rig.boot_angle(foot, ground, death_t), shin.name if is_roo else None)
+        angle = pirate_rig.boot_angle(foot, ground, death_t)
+        if is_roo:
+            shin = roo.draw_limb(draw, f"{side}_leg", hip_pt, knee_pt, foot_pt, parent=pelvis.name, boot=True)
+            roo.draw_boot(draw, PartPlacement(f"{side}_boot", foot_pt, angle, shin.name))
+            continue
+        draw_limb(draw, "leg", hip_pt, knee_pt, foot_pt, fill,
+                  (28 * b, 24 * b, 19 * b), pal.outline, 4, end_cap=False, boot=pal.boots)
+        boot = PartPlacement("boot", foot_pt, angle)
         draw_boot(draw, boot, pal)
     # The seat of the trousers, between the two legs and under the coat.
-    seat = pelvis.scope(draw) if is_roo else draw.part("seat", hip, global_tilt)
-    with seat:
-        poly(draw, [(-29 * b, -20), (29 * b, -20), (29 * b, 8), (0, 16), (-29 * b, 8)],
-             pal.pants, pal.outline, width=4)
+    if is_roo:
+        roo.draw_seat(draw, pelvis)
+    else:
+        with draw.part("seat", hip, global_tilt):
+            poly(draw, [(-29 * b, -20), (29 * b, -20), (29 * b, 8), (0, 16), (-29 * b, 8)],
+                 pal.pants, pal.outline, width=4)
     _end(draw)
 
     _begin(draw, "body")
     if is_roo:
         roo.draw_coat_panel(draw, cloth, 1)
-        roo.draw_sash_tail(draw, cloth)
         roo.draw_torso(draw, torso, look)
     else:
         _draw_torso(draw, chest, global_tilt, pal, look)
@@ -1068,9 +1072,11 @@ def paint_character(
     _begin(draw, "arms")
     back_elbow = joints["back_elbow"].point
     back_wrist = joints["back_hand"].point
-    back_forearm = draw_limb(draw, "back_arm", back_shoulder, back_elbow, back_wrist, pal.coat,
-                             (22 * b, 19 * b, 16 * b), pal.outline, 4,
-                             cuff=pal.shirt if is_roo else pal.coat2, parent="torso")
+    if is_roo:
+        back_forearm = roo.draw_limb(draw, "back_arm", back_shoulder, back_elbow, back_wrist, parent="torso")
+    else:
+        back_forearm = draw_limb(draw, "back_arm", back_shoulder, back_elbow, back_wrist, pal.coat,
+                                 (22 * b, 19 * b, 16 * b), pal.outline, 4, cuff=pal.coat2, parent="torso")
     pointing = pose.get("point")
     hand_name = "back_hand_point" if pointing and not is_roo else "back_hand"
     back_hand = PartPlacement(hand_name, back_wrist, back_forearm.degrees if pointing else 0.0, back_forearm.name)
@@ -1087,14 +1093,14 @@ def paint_character(
     with back_hand.scope(draw):
         if pointing:
             _pointing_hand(draw, 9.0, pal)
-        else:
+        elif not is_roo:  # his is drawn at the end of the arm
             _hand(draw, 9.0, pal)
     _end(draw)
 
     if is_roo:
         # The near arm and sword must be in front of the larger wallaroo head.
         _begin(draw, "head")
-        neck = draw_neck(draw, chest, head_center, global_tilt, pal, look, torso=torso)
+        neck = roo.draw_neck(draw, chest, head_center, global_tilt, torso=torso)
         face = PartPlacement("face", head_center, joints["head"].angle, neck.name)
         roo.draw_head(draw, face, pose, anim, frame_idx, nframes)
         _end(draw)
@@ -1103,20 +1109,28 @@ def paint_character(
     _begin(draw, "sword_arm")
     front_elbow = joints["front_elbow"].point
     front_wrist = joints["front_hand"].point
-    front_forearm = draw_limb(draw, "front_arm", front_shoulder, front_elbow, front_wrist, pal.coat,
-                              (24 * b, 20 * b, 17 * b), pal.outline, 4,
-                              cuff=pal.shirt if is_roo else pal.coat2, parent="torso")
+    if is_roo:
+        front_forearm = roo.draw_limb(draw, "front_arm", front_shoulder, front_elbow, front_wrist, parent="torso")
+    else:
+        front_forearm = draw_limb(draw, "front_arm", front_shoulder, front_elbow, front_wrist, pal.coat,
+                                  (24 * b, 20 * b, 17 * b), pal.outline, 4, cuff=pal.coat2, parent="torso")
     front_hand = pirate_rig.front_grip(joints, front_forearm.name)
     blade = 92 if kind == "pirate_admiral" else 86
     curve = 16 if kind in SCARFED_KINDS else 5
     if look.sword:
         sword = pirate_rig.sword_frame(front_hand, pose["weapon"])
-        draw_sword(draw, sword, blade, pal, curve=curve)
+        if is_roo:
+            roo.draw_sword(draw, sword, blade, curve)  # with his fist round the grip
+        else:
+            draw_sword(draw, sword, blade, pal, curve=curve)
     elif look.prop == "tablet":
         draw_tablet(draw, front_hand.attach("tablet", degrees=pose["weapon"]), pal, pose["glow"])
     # The hand is over the grip of the sword.
     with front_hand.scope(draw):
-        _hand(draw, 10.0, pal)
+        if is_roo:
+            circle(draw, (0, 0), 3.0, pal.skin)  # his fist turns with the sword: this is its middle
+        else:
+            _hand(draw, 10.0, pal)
     if look.sword and anim == "slash" and frame_idx in _SWOOSH:
         # The path of the blade in the air: a part of a circle about the
         # shoulder, from where the blade was to where it is.
@@ -1126,7 +1140,7 @@ def paint_character(
                    front_shoulder[0] + reach, front_shoulder[1] + reach)
         draw.arc(arc_box, start=start, end=end, fill=(255, 245, 200, 180), width=8)
         draw.arc(arc_box, start=start + 8, end=end - 6, fill=(255, 255, 255, 120), width=4)
-    elif look.sword and anim in {"idle", "walk", "taunt"} and frame_idx % 2 == 0:
+    elif look.sword and not is_roo and anim in {"idle", "walk", "taunt"} and frame_idx % 2 == 0:
         glint = sword.attach("glint", offset=(blade, curve), degrees=-sword.degrees)
         with glint.scope(draw):
             line(draw, [(0, 0), (10, -8)], (255, 255, 255, 100), width=2)

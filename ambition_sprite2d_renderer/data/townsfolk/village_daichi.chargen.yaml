@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Daichi
 base: slim_male
+family: toon
 seed: 24
 body:
   height_cm: 169
@@ -12,6 +13,9 @@ hair:
 palette:
   skin: '#efc6a8'
   hair: '#26201c'
+face:
+  mouth: smile
+  brow: arched
 outfit:
   top: tunic
   sleeves: rolled
@@ -32,3 +36,4 @@ game:
   description: A resident of the Ninja Village (gate address SILENT), a mountain village of the ninja dimension. Generated
     by chargen; it parodies no one, and its look is everyday village dress, not a costume. A young adult who wants to pass
     the dojo's rank exam more than anything.
+  gear: [hachimaki, sash_ends]

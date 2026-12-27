@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Kenji
 base: average_male
+family: toon
 seed: 22
 body:
   height_cm: 171
@@ -11,6 +12,9 @@ hair:
 palette:
   skin: '#e6b592'
   hair: '#26201c'
+face:
+  mouth: smile
+  brow: soft
 outfit:
   top: shirt
   sleeves: rolled
@@ -32,3 +36,4 @@ game:
   description: A resident of the Ninja Village (gate address SILENT), a mountain village of the ninja dimension. Generated
     by chargen; it parodies no one, and its look is everyday village dress, not a costume. A courier who carries letters through
     the ring and does not like how it feels.
+  gear: [satchel, pencil]
