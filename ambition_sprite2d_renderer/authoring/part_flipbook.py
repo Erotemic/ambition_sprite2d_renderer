@@ -1854,7 +1854,7 @@ def _snapped_blit(
 #: The rows a character's flipbook tweens when its target does not say:
 #: locomotion loops (decision D3 of the game's
 #: `docs/systems/rigged-sprites.md`). Every other clip steps.
-LOCOMOTION_LOOPS = ("walk", "run", "crouch_walk", "climb", "swim")
+LOCOMOTION_LOOPS = ("walk", "item_walk", "run", "crouch_walk", "climb", "swim")
 
 
 def resolve_tween_rows(target: str, names: Iterable[str] | FacingRows,

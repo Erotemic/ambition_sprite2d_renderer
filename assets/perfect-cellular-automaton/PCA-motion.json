@@ -35,9 +35,6 @@
     "far_foot_x": {
      "const": 15
     },
-    "far_foot_pitch": {
-     "const": 20
-    },
     "near_arm_u": {
      "expr": "12+1.5*sin(tau*(t-0.08))"
     },

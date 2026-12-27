@@ -32,6 +32,7 @@ from ambition_sprite2d_renderer.core.draw import blending_draw
 from ...authoring import rigdoc
 from ...authoring.common_draw import lerp_color_clamped, multiply_alpha
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.silhouette import Silhouette
 from ...authoring.sheet_build import build_sheet
 from ._george_booul_fighter import FIGHTER_MOTION_COVERAGE, ROWS_SPEC, SMASH_CHARGE_MS, SMASH_CHARGES, fighter_rows
 from ...authoring.rig import smoothstep
@@ -1246,7 +1247,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     frame_transform: dict = {}
-    outputs = build_sheet(parts=True, 
+    outputs = build_sheet(parts=True, silhouette=Silhouette(units=0.92),
         frame_transform_out=frame_transform,
         target=TARGET_NAME,
         rows=ROWS,

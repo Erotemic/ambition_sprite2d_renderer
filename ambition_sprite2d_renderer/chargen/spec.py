@@ -972,7 +972,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "face.cheek_relief": (0.0, 1.0),
     "face.brow_ridge": (0.0, 1.0),
     "face.nose_size": (0.75, 1.3),
-    "face.nose_projection_scale": (0.5, 1.5),
+    "face.nose_projection_scale": (0.5, 2.0),
     "face.nose_width_scale": (0.75, 1.35),
     "face.nose_length_scale": (0.85, 1.15),
     "face.nose_tip_roundness": (0.0, 1.0),

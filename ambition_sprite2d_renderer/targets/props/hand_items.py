@@ -1,0 +1,42 @@
+"""Things that a character of the game holds: the laser sword of the valley's
+knights, and the flashlight of its wizards.
+
+They were painted on their people. As items (``held_item_art.ron``) the hand
+that holds one can put it away, hold it low or swing it, and any character can
+carry one. The drawings are ``chargen/toon/held.py``. The far end points to
+the right, and the hand is at ``GRIP`` of the length.
+"""
+
+from __future__ import annotations
+
+from ...authoring.toon_pen import Toon
+from ...chargen.toon.held import THINGS
+from ...chargen.toon.stage import COOL, INK, WARM
+from .art_props import _publisher
+
+#: Pixels for one centimetre.
+SCALE = 2.5
+#: Target: (the drawing, the label, the kind, the near end and the far end from
+#: the fist, half the height), in cm. ``lasersword`` is another family of props.
+ITEMS = {
+    "valley_laser_sword": ("laser_sword", "Laser Sword", "Weapon", -15.0, 88.0, 10.0),
+    "flashlight": ("flashlight", "Flashlight", "Pickup", -16.0, 66.0, 19.0),
+}
+#: Where the hand holds each thing: a part of its length from the near end.
+GRIP = {target: -x0 / (x1 - x0) for target, (*_, x0, x1, _h) in ITEMS.items()}
+
+
+def _target(name: str) -> dict:
+    thing, label, kind, x0, x1, half = ITEMS[name]
+    size = round((x1 - x0) * SCALE), round(2 * half * SCALE)
+
+    def draw(*_):
+        pen = Toon(INK, COOL, WARM)
+        THINGS[thing](pen, lambda s, w: (s, w), 1.0)
+        return pen.image(x0, -half, x1 - x0, 2 * half, size)
+    return _publisher(name, label, [("idle", 1, 1000)], size, draw, {"grip": (-x0 * SCALE, half * SCALE)}, kind, ["held"])
+
+
+TARGETS = {name: _target(name) for name in ITEMS}
+
+__all__ = ["GRIP", "TARGETS"]

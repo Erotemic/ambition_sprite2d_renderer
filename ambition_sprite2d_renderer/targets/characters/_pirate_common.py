@@ -95,7 +95,7 @@ PALETTES = {
         outline=roo.INK, skin=roo.FUR, skin_shadow=roo.FUR_SHADE,
         hat=roo.NAVY, coat=roo.NAVY, coat2=roo.GOLD,
         sash=roo.RED, shirt=roo.IVORY, pants=roo.PANTS,
-        boots=(49, 37, 36, 255), metal=(210, 216, 228, 255),
+        boots=(122, 78, 46, 255), metal=(210, 216, 228, 255),
         gold=roo.GOLD, accent=roo.RED,
     ),
     "pirate_raider": Palette(
@@ -514,16 +514,25 @@ LOOKS: Dict[str, Look] = {
 }
 
 
+def draw_boot_shaft(draw, length: float, half: float, leather, ink, width: int):
+    """The shaft and the turned cuff, on the shin: they lean with the leg."""
+    top, wide = length - 30.0, half + 3.5
+    poly(draw, [(top, -wide), (length + 2, -wide + .5), (length + 2, wide - .5), (top, wide)], leather, ink, width=width)
+    poly(draw, [(top + 8, -wide + 2), (length, -wide + 2), (length, -wide + 7), (top + 8, -wide + 7)], _shade(leather, 0.74))
+    poly(draw, [(top - 5, -wide - 4), (top + 7, -wide - 3), (top + 7, wide + 3), (top - 5, wide + 4)],
+         _shade(leather, 1.38), ink, width=width)
+
+
 def draw_boot(draw, boot: PartPlacement, pal):
     """A sea boot: a shaft over the end of the shin, a foot with its toe to
     the front, a turned cuff and a sole. Local geometry in the boot's own
     frame; placement via the part scope."""
     with boot.scope(draw):
-        poly(draw, [(-12, -24), (10, -24), (11, -3), (-12, -3)], pal.boots, pal.outline, width=3)
-        poly(draw, [(-12, -8), (11, -10), (24, -4), (27, 6), (-12, 6)], pal.boots, pal.outline, width=3)
-        poly(draw, [(4, -20), (9, -20), (10, -7), (5, -6)], _shade(pal.boots, 0.72))
-        poly(draw, [(-14, -29), (12, -29), (13, -19), (-14, -19)],
-             _shade(pal.boots, 1.32), pal.outline, width=3)
+        # The foot goes round the ankle, so that the shaft turns in it.
+        poly(draw, [(-14, 6), (-14, -4), (-11, -11), (-3, -14), (7, -13), (14, -7), (24, -4), (28, 1), (28, 6)],
+             pal.boots, pal.outline, width=4)
+        # No line across the ankle: the shaft and the foot are one boot.
+        poly(draw, [(-9, -13), (6, -13), (6, -8), (-9, -8)], pal.boots)
         # The sole is a polygon, not a wide line: the two rasterizers of this
         # family put the edge of a wide line a pixel apart, and the sole is the
         # lowest thing in the picture, so it is what the feet are measured by.
@@ -810,7 +819,7 @@ def _end(draw) -> None:
 
 
 def draw_limb(draw, name: str, root, joint, end, fill, widths, ink, ink_width: int, cuff=None,
-              end_cap: bool = True, *, parent: Optional[str] = None) -> PartPlacement:
+              end_cap: bool = True, *, parent: Optional[str] = None, boot=None) -> PartPlacement:
     """A two-bone limb (thigh and shin, upper arm and forearm) as two turned
     parts. Each bone is a sleeve with an ``ink`` line on its two sides, a
     round end and a side in shade. ``widths`` is the width at the root, at the
@@ -845,6 +854,8 @@ def draw_limb(draw, name: str, root, joint, end, fill, widths, ink, ink_width: i
                      cuff, ink, width=max(2, ink_width - 1))
             line(draw, [(0.0, -ha), (length, -hb)], ink, width=ink_width)
             line(draw, [(0.0, ha), (length, hb)], ink, width=ink_width)
+            if boot is not None and bone == "lower":
+                draw_boot_shaft(draw, length, hb, boot, ink, ink_width)
     return part
 
 
@@ -1002,7 +1013,7 @@ def paint_character(
         foot_pt = foot.point
         shin = draw_limb(draw, f"{side}_leg" if is_roo else "leg", hip_pt, knee_pt, foot_pt, fill,
                          (28 * b, 24 * b, 19 * b), pal.outline, 4, end_cap=False,
-                         parent=pelvis.name if is_roo else None)
+                         parent=pelvis.name if is_roo else None, boot=pal.boots)
         boot = PartPlacement(f"{side}_boot" if is_roo else "boot", foot_pt,
                              pirate_rig.boot_angle(foot, ground, death_t), shin.name if is_roo else None)
         draw_boot(draw, boot, pal)

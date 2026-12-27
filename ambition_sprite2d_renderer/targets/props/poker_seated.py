@@ -495,9 +495,10 @@ def fia():
 # residents made by the character generator
 
 
-def resident(target: str, temper: Dict[str, dict], held: Tuple[str, ...] = ()):
-    """A resident of `data/townsfolk`, with its own gear but for what is in
-    `held`. `temper` changes the shared poses to how this one plays."""
+def resident(target: str, temper: Dict[str, dict]):
+    """A resident of `data/townsfolk`, with its own gear. What it holds is an
+    item, and that stays off the table. `temper` changes the shared poses to
+    how this one plays."""
     import tempfile
 
     from ambition_sprite2d_renderer.chargen.body import build
@@ -509,8 +510,6 @@ def resident(target: str, temper: Dict[str, dict], held: Tuple[str, ...] = ()):
     view = "front_3q"
     scale = 5
     spec, game = T.load(T.SPECS / f"{target}.chargen.yaml")
-    # A weapon stays off the table: the hands are for cards.
-    game = {**game, "gear": [g for g in game.get("gear", []) if g not in held]}
 
     def frames_of(poses: List[dict]) -> List[Frame]:
         with T._resident_rig_options(game) as options:
@@ -560,8 +559,7 @@ def resident(target: str, temper: Dict[str, dict], held: Tuple[str, ...] = ()):
 def knight():
     """Sir Cumference: he sits as straight as his armour lets him, and wins
     with a fist in the air."""
-    return resident("valley_knight", {"lose": dict(lean=8.0), "lean_in": dict(lean=8.0)},
-                    held=("laser_sword",))
+    return resident("valley_knight", {"lose": dict(lean=8.0), "lean_in": dict(lean=8.0)})
 
 
 def cricket():

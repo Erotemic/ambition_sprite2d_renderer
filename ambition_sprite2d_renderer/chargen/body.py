@@ -316,8 +316,9 @@ def build(spec: CharacterSpec) -> Figure:
     # ---- limbs --------------------------------------------------------------------------
     ma = 1.0 if female else 1.07
     ar, lr = P.arm_r, P.leg_r
-    fig.arm_r = (4.5 * k * limbs * ma * ar[0], 3.5 * k * limbs * ma * ar[1], 2.5 * k * limbs * ma * ar[2])
-    fig.leg_r = (rt, 4.8 * k * limbs * lr[1], 5.1 * k * limbs * lr[2], 3.3 * k * limbs * lr[3])
+    arm, leg = (max(limbs, least) for least in P.least_limbs)
+    fig.arm_r = (4.5 * k * arm * ma * ar[0], 3.5 * k * arm * ma * ar[1], 2.5 * k * arm * ma * ar[2])
+    fig.leg_r = (rt, 4.8 * k * leg * lr[1], 5.1 * k * leg * lr[2], 3.3 * k * leg * lr[3])
     ua = 0.172 * H * b.arms * P.arms
     fa = 0.150 * H * b.arms * P.arms
     hand = 0.104 * H * P.hand_length

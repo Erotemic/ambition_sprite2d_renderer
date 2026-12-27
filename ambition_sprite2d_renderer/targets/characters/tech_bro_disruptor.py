@@ -1,4 +1,4 @@
-"""Chadwick Disruptor III: a white gadget robot in a fleece vest, eyes on his phone.
+"""Chadwick Disruptor III: a white gadget robot in a fleece vest, eyes on his brick of a telephone.
 
 An SVG rig. The drawing is ``data/characters/tech_bro_disruptor/tech_bro_disruptor.svg``
 (look A, ``founder``, of ``scripts/svg_art/chadwick/chadwick_robot_drafts.py``),
@@ -33,7 +33,7 @@ ACTOR_METADATA = {
         "visual_inspirations": [
             "A white gadget robot: a round helmet head, a black visor with smug neon pixel eyes, an earbud for an ear.",
             "A founder's uniform: a grey quilted fleece vest, a lanyard and badge, white sneakers with neon soles.",
-            "Always on his phone, its screen a graph going up.",
+            "Always on his telephone, a brick of about 1990, its small screen a graph going up.",
         ],
         "rigging_notes": [
             "The SVG owns the part shapes. The rig owns the joints and motion.",

@@ -33,7 +33,7 @@ def keys(M, name, *, heavy=False, spear=False, home=None):
         # Keep the same entry stride. The rear toe drives, the leading foot
         # reaches and catches the cut, and the rear foot comes through.
         start=M.gait(0.,'run')
-        load=grounded(by=10.5,bx=-3,tilt=24,spine=5,twist=-.85,hips=-.6,
+        load=grounded(by=10.5,bx=-1.5,tilt=24,spine=5,twist=-.85,hips=-.6,
                       nu=184,nl=209,wa=194,fu=64,fl=-15,
                       nleg=g(12,6),fleg=g(-11),fheel=17,head=-3,squint=.52)
         drive=grounded(by=9,bx=-1,tilt=29,spine=10,twist=-.72,hips=-.15,
