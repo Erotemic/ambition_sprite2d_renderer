@@ -93,7 +93,8 @@ def bird_glyphs(feathers: Mapping[str, tuple[RGBA, RGBA]]) -> dict[str, tuple[FX
 class BirdFx:
     """One bird's effects and its sheet.
 
-    ``feathers`` are the (fill, tip) colours of the feathers it sheds,
+    ``feathers`` are the (fill, tip) colours of the feathers it sheds: none
+    for an animal that has none (the scaled dinosaurs),
     ``beak_tip`` the tip of its beak in the head bone's frame (SVG units),
     ``flight_pitch`` the body angle of its level flight (its speed streaks
     trail back along that line). ``body_bone`` and ``foot_bone`` name the
@@ -150,7 +151,7 @@ class BirdFx:
         foot = world[self.foot_bone].origin
         place(canvas, "hit", (foot[0] + 10.0 * k, foot[1]), params.get("fx.strike", 0.0))
         place(canvas, "rake", (foot[0] + 8.0 * k, foot[1] + 10.0 * k), params.get("fx.rake", 0.0))
-        feathers = params.get("fx.feathers", 0.0)
+        feathers = params.get("fx.feathers", 0.0) if self.feather_names else 0.0
         if feathers > 0.02:
             # Loose feathers flung out from the body, drifting as they go.
             centre = self._local(world[self.body_bone], 10.0, 0.0)
@@ -161,7 +162,7 @@ class BirdFx:
                 at = (centre[0] + math.cos(a) * reach, centre[1] + math.sin(a) * reach * 0.8)
                 place(canvas, self.feather_names[j % len(self.feather_names)], at, feathers,
                       degrees=math.degrees(a) + 40.0 * math.sin(t * 9.0 + j))
-        drift = params.get("fx.drift", 0.0)
+        drift = params.get("fx.drift", 0.0) if self.feather_names else 0.0
         if drift > 0.02:
             # One last feather seesawing down onto the body.
             body = world[self.body_bone].origin

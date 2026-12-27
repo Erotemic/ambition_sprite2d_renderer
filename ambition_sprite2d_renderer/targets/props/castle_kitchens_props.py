@@ -183,19 +183,27 @@ def pot_steam(pen, t):
     TL.smoke(pen, t, (cx, 434), (9, -44), (4.5, 8.5), count=6, look=TL.STEAM, ink=1.3, seed=4, wobble=.2)
 
 
+#: The pantry's shelves are as wide as the ledge (x0, x1): the upper one is the
+#: walk that the room draws (`pantry_walk`), and the lower one hangs under it.
+PANTRY_SHELF = (352, 480)
+
+
 def pantry_shelves(c, _k):
+    x0, x1 = PANTRY_SHELF
+    low = 424
+    c.put(c.mask(box(x0, low, x1, low + 5)), WOOD_DARK)
+    c.put(c.mask(box(x0, low, x1, low + 2)), WOOD)
+    c.put(c.mask(lambda p: [p.line([(x - 6, low + 5), (x + 3, low + 17), (x + 3, low + 5)], 2.5) for x in (x0 + 18, x1 - 18)]), IRON)
+    jars = range(x0 + 7, x1 - 12, 13)
     b = Batch(c)
-    for y in (384, 420):
-        b.add(WOOD, 1.0, box(300, y, 470, y + 4))
-        for j, x in enumerate(range(308, 464, 13)):
+    for y in (384, low):
+        for j, x in enumerate(jars):
             col = ((150, 70, 60), (90, 120, 70), (200, 170, 90), (110, 90, 130))[(j + y) % 4]
             b.add(col, 0.9, box(x, y - 14 + (j % 3) * 2, x + 8, y))
             b.add((200, 196, 186), 1.0, box(x - 0.5, y - 15 + (j % 3) * 2, x + 8.5, y - 13 + (j % 3) * 2))
     b.draw()
-    for y in (384, 420):
-        c.put(c.mask(box(300, y + 2, 470, y + 5)), WOOD_DARK)
-        c.put(c.mask(lambda p: [p.line([(x - 5, y + 5), (x + 4, y + 17), (x + 4, y + 5)], 2.5) for x in (319, 452)]), IRON)
-        c.put(c.mask(lambda p: [p.rect(x + 1, y - 7, x + 7, y - 3) for x in range(308, 464, 13)]), PAPER, .85)
+    for y in (384, low):
+        c.put(c.mask(lambda p: [p.rect(x + 1, y - 7, x + 7, y - 3) for x in jars]), PAPER, .85)
 
 
 def pantry_sacks(c, _k):
@@ -393,7 +401,7 @@ def complaints(c, k):
 
 PIECES: Dict[str, Piece] = {
     "complaints_room": Piece((16, CEILING, COMPLAINTS_W - 16, COMPLAINTS_FLOOR), complaints),
-    "castle_kitchen_pantry": Piece((297, 365, 473, 440), pantry_shelves),
+    "castle_kitchen_pantry": Piece((350, 365, 482, 444), pantry_shelves),
     "castle_kitchen_sacks": Piece((278, FLOOR - 47, 344, FLOOR), pantry_sacks),
     "castle_kitchen_porter_desk": Piece((146, FLOOR - 54, 254, FLOOR), porter_desk),
     "castle_kitchen_keys": Piece((158, 378, 232, 432), porter_keys),

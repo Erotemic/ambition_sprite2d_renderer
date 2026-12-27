@@ -25,7 +25,7 @@ from typing import Dict
 import numpy as np
 
 from . import _toon_loops as TL
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, split_door, targets
 from ._town_kit import box, mix
 from .eureka_props import Batch, ashlar, panels
 from .evil_forest_props import NEAR_BLACK, PAL, rim
@@ -289,6 +289,22 @@ def inn_cask(c, _k):
     c.put(c.mask(lambda p: p.line([(x + 7, y + 1), (x + 7, y + 6)], 2)), TIMBER)
 
 
+def crypt_grille(c, x, g):
+    """The iron door of the crypt, shut, in the opening 48 wide at `x` on `g`:
+    the same one up on the moor and down in the crypt."""
+    leaf=c.mask(box(x+1,g-95,x+47,g-1))
+    c.put(leaf,(26,21,25))
+    c.put(c.mask(lambda p:[p.rect(bx,g-93,bx+3,g-2) for bx in range(x+7,x+42,8)]),(101,96,96))
+    c.put(c.mask(lambda p:[p.rect(bx+2,g-93,bx+3,g-2) for bx in range(x+7,x+42,8)]),(66,60,64))
+    frame=c.mask(lambda p:[p.rect(x+1,g-95,x+5,g-1),p.rect(x+43,g-95,x+47,g-1),p.rect(x+1,g-95,x+47,g-91),
+                           p.rect(x+1,g-66,x+47,g-61),p.rect(x+1,g-32,x+47,g-27),p.rect(x+1,g-6,x+47,g-1)])
+    c.put(frame,(84,76,78))
+    c.put(c.mask(lambda p:[p.rect(x+1,y,x+47,y+1.3) for y in (g-95,g-66,g-32,g-6)]),(126,116,114))
+    c.put(c.mask(lambda p:[p.rect(x-1,y,x+10,y+5) for y in (g-86,g-22)]),(54,46,48))
+    c.put(c.mask(lambda p:[p.poly([(x+17,g-49),(x+24,g-57),(x+31,g-49),(x+24,g-39)])]),(66,60,64))
+    c.put(c.mask(lambda p:p.ring(x+40,g-46,3.4,1.6)),(156,125,76))
+
+
 def crypt_gate(c, k):
     g=MOOR_FLOOR
     d0,d1=CRYPT_GATE
@@ -309,14 +325,7 @@ def crypt_gate(c, k):
     c.put(c.mask(box(d0-5,g-101,d1+5,g)),(129,108,103))
     c.put(c.mask(box(d0,g-96,d1,g)),(14,10,12))
     c.put(c.mask(lambda p:[p.line([(x,g-99),(x,g-96)],1.2) for x in range(d0,d1,9)]),(59,48,52))
-    c.put(c.mask(lambda p:[p.rect(d0+4,y,d1-4,y+2) for y in range(g-30,g,8)]),STONE_LIGHT,.42)
-    # The left leaf stands ajar; bars taper toward its far edge.
-    gate=[(d0+2,g-94),(d0+23,g-85),(d0+23,g-4),(d0+2,g-2)]
-    c.put(c.mask(lambda p:p.line(gate+[gate[0]],2.9)),(75,71,73))
-    c.put(c.mask(lambda p:[p.line([(x,g-94+(x-d0-2)*9/21),(x,g-3)],1.6) for x in range(d0+6,d0+22,5)]),(101,96,96))
-    c.put(c.mask(lambda p:(p.line([(d0+2,g-66),(d0+23,g-62)],2),p.line([(d0+2,g-29),(d0+23,g-28)],2))),(84,76,78))
-    c.put(c.mask(lambda p:[p.rect(d0-2,y,d0+4,y+4) for y in (g-88,g-20)]),(54,46,48))
-    c.put(c.mask(lambda p:p.ring(d0+20,g-43,2.3,1.0)),(156,125,76))
+    crypt_grille(c,d0,g)
     rim(c,porch,.4)
 
 
@@ -346,9 +355,12 @@ def crypt_room(c, k):
         c.put(c.mask(box(x - 7, y + 92, x + width + 7, y + 99)), (110, 96, 94))
         c.put(c.mask(lambda p: [p.ellipse(x + dx, y + 86 - (dx % 3), 6, 4)
                                  for dx in range(13, width - 10, 17)]), (185, 173, 151), 0.8)
-    c.put(c.mask(box(1488, top, 1536, g)), (51, 44, 47))
-    c.put(c.mask(box(1488, top, 1492, g)), (106, 90, 87))
-    c.put(c.mask(box(1532, top, 1536, g)), (70, 57, 62))
+    # The way up to the moor: a stone frame round an iron door.
+    x0, x1 = 1488, 1536
+    c.put(c.mask(lambda p: [p.rect(x0 - 9, g - 104, x1 + 9, g), p.poly([(x0 - 14, g - 104), ((x0 + x1) / 2, g - 122), (x1 + 14, g - 104)])]), (106, 90, 87))
+    c.put(c.mask(lambda p: [p.line([(x0 - 14, g - 104), ((x0 + x1) / 2, g - 122), (x1 + 14, g - 104)], 2.4), p.rect(x0 - 9, g - 104, x0 - 7, g)]), (137, 119, 107))
+    c.put(c.mask(lambda p: [p.rect(a, y, a + 9, y + 1.4) for a in (x0 - 9, x1) for y in range(g - 84, g, 20)]), (70, 57, 62))
+    crypt_grille(c, x0, g)
     for x0, x1, y in ((432, 762, 291), (1030, 1370, 285)):
         c.put(c.mask(box(x0, y, x1, y + 36)), (106, 90, 87))
         c.put(c.mask(box(x0 + 5, y + 4, x1 - 5, y + 32)), (53, 42, 47))
@@ -356,7 +368,7 @@ def crypt_room(c, k):
     crypt_ledge(c, 352, 816, 384, (380, 532, 688, 786))
     crypt_ledge(c, 848, 1056, 416, (876, 1024))
     crypt_ledge(c, 1392, 1456, 464, (1416,))
-    for x, base in ((302, 448), (780, 384), (1460, 512)):
+    for x, base in ((302, 448), (780, 384), (1424, 464)):
         c.put(c.mask(box(x - 21, base - 47, x + 21, base)), (116, 102, 95))
         c.put(c.mask(box(x - 24, base - 50, x + 24, base - 44)), (137, 119, 107))
         bust = c.mask(lambda p: (
@@ -380,7 +392,7 @@ def crypt_room(c, k):
 
 
 PIECES: Dict[str, Piece] = {
-    "moor_crypt_gate": Piece((2250, 500, 2384, MOOR_FLOOR), crypt_gate),
+    "moor_crypt_gate": Piece((2250, 500, 2384, MOOR_FLOOR), crypt_gate, leaves=(DoorLeaf((CRYPT_GATE[0], MOOR_FLOOR - 96, CRYPT_GATE[1], MOOR_FLOOR)),)),
     "crypt_room": Piece((16, CRYPT_CEILING, CRYPT_W - 16, CRYPT_FLOOR), crypt_room),
     "moor_inn_front": Piece((0, 400, 340, MOOR_FLOOR), inn_front),
     "moor_inn_wood_box": Piece((142, 382, 226, FLOOR), inn_wood_box),
@@ -388,6 +400,9 @@ PIECES: Dict[str, Piece] = {
     "inn_room": Piece((16, CEILING, W - 16, FLOOR), inn_room),
     "inn_fire": TL.body((288, FLOOR - 70, 372, FLOOR), TL.loop(inn_fire, TL.FIRE[0]), px=3, frames=12, frame_ms=80),
 }
+
+# The way up to the moor is a door that opens.
+split_door(PIECES, "crypt_room", "crypt_room_door", (DoorLeaf((1488, CRYPT_FLOOR - 96, 1536, CRYPT_FLOOR)),))
 
 TARGETS = targets(PIECES, PAL)
 

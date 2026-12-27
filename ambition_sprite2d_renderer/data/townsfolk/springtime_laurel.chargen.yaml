@@ -24,6 +24,9 @@ outfit:
   outer: coat
   outer_length: knee
   outer_color: '#3c2c3a'
+  sleeve_band_side: right
+  sleeve_band_color: '#b82428'
+  sleeve_band_mark: castle_godwin
   bottom: long_skirt
   bottom_color: '#5c2430'
   shoes: shoes

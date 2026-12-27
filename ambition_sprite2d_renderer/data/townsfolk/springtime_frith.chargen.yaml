@@ -25,6 +25,9 @@ outfit:
   outer: vest
   outer_length: hip
   outer_color: '#8a6a50'
+  sleeve_band_side: right
+  sleeve_band_color: '#b82428'
+  sleeve_band_mark: castle_godwin
   bottom: trousers
   bottom_color: '#4a3e3a'
   shoes: shoes

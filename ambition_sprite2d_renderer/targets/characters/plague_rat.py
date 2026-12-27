@@ -30,7 +30,7 @@ BITE_FOLLOW_FRAMES = 16
 ROWS = [('idle', 16, 90), ('walk', 16, 85), ('run', 16, 55),
         ('turnaround', 5, 54), ('notice', 10, 55), ('windup', BITE_PREP_FRAMES, 50),
         ('attack_side', BITE_PREP_FRAMES + BITE_FOLLOW_FRAMES, 50),
-        ('hit', 8, 65), ('death', 20, 60), ('death_idle', 6, 150)]
+        ('hit', 8, 65), ('death', 20, 60), ('death_idle', 1, 200)]
 LOOPS = {'idle', 'walk', 'run', 'death_idle'}
 WALK_GAIT = Gait(stride=26, stance=.74, lift=5, swing='cosine')
 RUN_GAIT = Gait(stride=39, stance=.62, lift=9, swing='cosine')

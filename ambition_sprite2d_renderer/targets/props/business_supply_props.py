@@ -221,6 +221,9 @@ def closet_wall(b):
     """The closet: boards, hooks, brooms and boxes with holes in them."""
     w, h = 608, 368
     b.rect(0, 0, w, h, (92, 76, 104)); b.rects([(x, 0, x + 3, h) for x in range(0, w, 38)], (68, 54, 82)); b.rect(0, h - 10, w, h, INKY)
+    for y, xs in ((79, (44, 170, 296, 422, 548)), (189, (44, 140, 236, 404, 564))):
+        for x in xs:
+            b.poly([(x - 10, y), (x + 10, y), (x + 10, y + 8), (x + 4, y + 24), (x - 4, y + 24), (x - 10, y + 8)], INKY); b.poly([(x - 6.6, y), (x + 6.6, y), (x + 6.6, y + 7), (x + 2, y + 20), (x - 2, y + 20), (x - 6.6, y + 7)], WOOD_LIGHT)
     b.block(20, 70, 588, 80, WOOD, 3); b.block(20, 180, 260, 190, WOOD, 3); b.block(380, 180, 588, 190, WOOD, 3)
     rng = b.c.rand("closet")
     for foot, xs in ((70, range(30, 560, 62)), (180, (30, 86, 150, 200, 392, 452, 520))):

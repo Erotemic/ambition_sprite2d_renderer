@@ -1,9 +1,9 @@
-"""Draw the freight that Anthony Thracite pulls, and the second track that it
-waits on while the passenger trains go by.
+"""Draw the freight that Anthony Thracite pulls round the High Belt
+(`frontier_high_belt.py`), and the board of trains of the stations.
 
 The coordinates are those of `frontier_line_train`: the rail is at y 720 and a
 car floor at y 608. The walk lines here are the platforms of
-`rail_line.FREIGHT_CARS`. The second track is `RISE` over the first, behind it.
+`rail_line.FREIGHT_CARS`.
 """
 
 from __future__ import annotations
@@ -17,18 +17,14 @@ from ._town_kit import mix, scale
 from .frontier_line_engine import coupler, ink
 from .frontier_line_train import GANGWAY, TIMBER as BOARD_PAINT, _coal, join
 from .frontier_slice_props import (
-    BRASS, PAL, PLANK_LIGHT, RAIL, RAIL_CREAM, RAIL_EDGE, RAIL_INK, RAIL_IRON, STEEL_LIGHT, UNDER,
+    BRASS, PAL, PLANK_LIGHT, RAIL, RAIL_CREAM, RAIL_INK, RAIL_IRON, STEEL_LIGHT, UNDER,
     box, deck_edge, flat_car, freight_gangway, planks, rail_bolts, rail_sill, rail_stencil, wheels,
 )
 
 CAR = 480
 #: The walk along the top of the hopper and of the tank, and the tank's dome.
 WALK, DOME = 512, 480
-#: How far the second track is over the first.
-RISE = 88
-SWITCH = 480
 COAL_GOLD, COAL_PLUM = (200, 146, 52), (96, 42, 78)
-STONE = (155, 115, 91)
 BARK, WOOD, RING = (112, 72, 46), (206, 158, 98), (158, 110, 62)
 
 
@@ -135,61 +131,8 @@ def tank(c, k):
         coupler(p, CAR, 1)
 
 
-def _bed(c, x0, x1, at):
-    """The bed of the second track: rail, sleepers and a stone shelf."""
-    xs = np.linspace(x0, x1, max(2, int((x1 - x0) / 16) + 1))
-
-    def strip(over, under):
-        return lambda p: p.poly([(x, at(x) + over) for x in xs] + [(x, at(x) + under) for x in xs[::-1]])
-
-    shelf = c.mask(lambda p: p.poly([(x, at(x) + 8) for x in xs] + [(x1, RAIL), (x0, RAIL)]))
-    c.put(shelf, scale(STONE, .62))
-    c.tone(shelf * (c.noise("second track", 14, 3, 3) - .5), .22)
-    joints = [(x, y) for n, y in enumerate((652, 666, 680, 694, 708)) for x in np.arange(x0 + 18 + 22 * (n % 2), x1, 44)]
-    c.put(shelf * c.mask(lambda p: [p.line([(x0, y), (x1, y)], 1.6) for y in (652, 666, 680, 694, 708)]), scale(STONE, .42))
-    c.put(shelf * c.mask(lambda p: [p.line([(x, y), (x, y + 14)], 1.6) for x, y in joints]), scale(STONE, .42))
-    c.put(c.mask(strip(8, 13)), scale(STONE, .9))
-    for x in np.arange(x0 + 8, x1 - 4, 19):
-        c.put(c.mask(box(x - 5, at(x) + 5, x + 5, at(x) + 11)), scale(PLANK_LIGHT, .5))
-    c.put(c.mask(strip(0, 6)), RAIL_INK)
-    c.put(c.mask(strip(.6, 2.6)), (196, 184, 164))
-
-
-def second_track(c, k):
-    k.ground = RAIL
-    _bed(c, 0, 512, lambda x: RAIL - RISE)
-
-
-def switch(c, k):
-    """The way from the second track, at the west, down to the first. A lever
-    stands by its foot, with the target that says it is set."""
-    k.ground = RAIL
-    _bed(c, 0, SWITCH, lambda x: RAIL - RISE * (1 - x / SWITCH))
-    c.put(c.mask(box(SWITCH - 44, 706, SWITCH - 8, 718)), RAIL_INK)
-    c.put(c.mask(lambda p: p.line([(SWITCH - 26, 712), (SWITCH - 26, 640)], 6)), RAIL_INK)
-    c.put(c.mask(lambda p: p.line([(SWITCH - 26, 712), (SWITCH - 26, 640)], 3)), RAIL_EDGE)
-    c.put(c.mask(lambda p: p.line([(SWITCH - 26, 704), (SWITCH - 50, 668)], 6)), RAIL_INK)
-    c.put(c.mask(lambda p: p.line([(SWITCH - 26, 704), (SWITCH - 50, 668)], 3)), (190, 60, 48))
-    c.put(c.mask(lambda p: p.ellipse(SWITCH - 26, 632, 15)), RAIL_INK)
-    c.put(c.mask(lambda p: p.ellipse(SWITCH - 26, 632, 12.5)), RAIL_CREAM)
-    c.put(c.mask(lambda p: p.ellipse(SWITCH - 26, 632, 8)), (190, 60, 48))
-
-
-def buffer_stop(c, k):
-    """Where the second track ends: a beam on two raked timbers. Its face is
-    to the east."""
-    k.ground = RAIL
-    rail = RAIL - RISE
-    for foot, head in (((6, rail), (50, rail - 42)), ((58, rail), (52, rail - 44))):
-        c.put(c.mask(lambda p: p.line([foot, head], 12)), RAIL_INK)
-        c.put(c.mask(lambda p: p.line([foot, head], 8)), scale(PLANK_LIGHT, .72))
-    c.put(c.mask(box(46, rail - 54, 66, rail - 20)), RAIL_INK)
-    c.put(c.mask(box(48, rail - 52, 64, rail - 22)), (190, 60, 48))
-    c.put(c.mask(lambda p: p.poly([(48, rail - 42), (64, rail - 50), (64, rail - 40), (48, rail - 32)])), RAIL_CREAM)
-    rail_bolts(c, [(56, rail - 48), (56, rail - 26)], 1.8, BRASS)
-
-
-#: The engines on the board, in the paint of each.
+#: The engines on the board, in the paint of each. The last one is up on the
+#: High Belt, and his arrow says so.
 ROWS = (("TOMAS THOMAS", (47, 90, 67), (184, 134, 47)), ("JACK NIMBLE", (44, 82, 168), (222, 228, 236)),
         ("CONTRARY MARY", (138, 69, 118), (90, 162, 170)), ("ANTHONY THRACITE", (43, 41, 51), (216, 166, 63)))
 
@@ -214,16 +157,16 @@ def timetable(c, k):
         c.put(c.mask(box(15, y + 2, 255, y + 15)), paint)
         rail_stencil(c, 40, y + 4, name, 9, RAIL_CREAM)
         c.put(c.mask(lambda p: p.ellipse(26, y + 8.5, 4.5)), trim)
-        c.put(c.mask(lambda p: p.poly([(226, y + 5), (238, y + 5), (238, y + 2.5), (247, y + 8.5), (238, y + 14.5), (238, y + 12), (226, y + 12)])), trim)
+        arrow = [(-10, -3.5), (2, -3.5), (2, -6), (11, 0), (2, 6), (2, 3.5), (-10, 3.5)]
+        if name == "ANTHONY THRACITE":
+            arrow = [(ay, -ax * .72) for ax, ay in arrow]
+        c.put(c.mask(lambda p: p.poly([(236 + ax, y + 8.5 + ay) for ax, ay in arrow])), trim)
 
 
 PIECES = {
     "frontier_line_logs": Piece((-14, 500, CAR + GANGWAY + 6, 720), logs, px=2.0),
     "frontier_line_hopper": Piece((-14, 484, CAR + GANGWAY + 6, 720), hopper, px=2.0),
     "frontier_line_tank": Piece((-14, 472, 494, 720), tank, px=2.0),
-    "frontier_line_second_track": Piece((0, RAIL - RISE - 8, 512, 720), second_track, px=2.0),
-    "frontier_line_switch": Piece((0, 612, SWITCH, 720), switch, px=2.0),
-    "frontier_line_buffer_stop": Piece((0, RAIL - RISE - 60, 72, RAIL - RISE + 8), buffer_stop, px=2.0),
     "frontier_line_timetable": Piece((-4, 452, 276, 620), timetable, px=2.0),
 }
 TARGETS = targets(PIECES, PAL)

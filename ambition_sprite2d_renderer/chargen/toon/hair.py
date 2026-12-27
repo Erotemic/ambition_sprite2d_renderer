@@ -25,7 +25,7 @@ SWEPT = ((0, .125), (22, .13), (45, .20), (66, .28), (84, .40), (100, .41), (110
 #: To the jaw, with a straight fringe.
 BOB = ((0, .275), (25, .280), (48, .305), (67, .42), (72, .80), (77, .86), (90, .88), (130, .90), (180, .91))
 #: Past the shoulders, parted in the middle.
-LONG = ((0, .150), (20, .165), (42, .26), (62, .40), (72, .92), (77, 1.14), (90, 1.22), (130, 1.28), (180, 1.30))
+LONG = ((0, .150), (20, .165), (42, .26), (66, .38), (84, .90), (90, 1.14), (100, 1.22), (130, 1.28), (180, 1.30))
 #: Round the back only: its upper edge and its lower edge.
 OVER = ((66, .41), (80, .34), (98, .27), (125, .25), (180, .29))
 FRINGE = ((66, .49), (77, .51), (84, .42), (100, .40), (109, .52), (120, .70), (145, .84), (180, .90))
@@ -390,28 +390,60 @@ def _beard(st, h, kind, tone):
 
 def _glasses(st, w):
     if st.front:
-        st.part("glasses", "head", 55.6, lambda p: _lenses(p, st, st.head))
+        # On the nose: it is in front of the lenses, and the bridge is over it.
+        st.part("glasses", "head", 54.9, lambda p: _lenses(p, st, st.head))
+        st.part("glasses_bridge", "head", 55.6, lambda p: _bridge(p, st, st.head))
 
 
 for _name in ("glasses", "round_glasses"):
     add("accessory", _name, _glasses)
 
 
-def _lenses(p, st, h):
+#: The colour of a wire frame, and the line of ink on each side of it.
+WIRE = (240, 190, 84)
+
+
+def _rims(h):
+    """(centre x, centre y, half width, half height) of each lens, back to
+    front. A lens is lower than the eye: it hangs from the bridge."""
     from .head import _sockets
-    ends = []
-    for s, x, y, w, t in _sockets(h):
-        r = h.hh * .138
-        rx = r * lerp(.62, 1.0, h.seen(s * 25))
-        p.line(oval(x, y, rx, r), OUT)
-        p.line(oval(x, y, rx, r), FINE, (240, 190, 84))
-        p.line(f"M {x - rx * .62},{y + r * .1} L {x - rx * .1},{y - r * .62}", FINE, (255, 255, 255), .75)
-        ends.append((x - rx, x + rx, y))
-    ends.sort()
-    if len(ends) == 2:
-        p.line(f"M {ends[0][1]},{ends[0][2]} q {(ends[1][0] - ends[0][1]) / 2},{-h.hh * .04} {ends[1][0] - ends[0][1]},0", IN)
+    r = h.hh * .126
+    return sorted((x, y + h.hh * .010, r * lerp(.60, 1.0, h.seen(s * 25)), r) for s, x, y, _w, _t in _sockets(h))
+
+
+def _wire(p, d, width=1.0):
+    p.line(d, OUT * width)
+    p.line(d, FINE * width, WIRE)
+
+
+def _lenses(p, st, h):
+    rims = _rims(h)
+    # The arm goes from the hinge to the top of the ear.
     ear = h.at(h.turned(-h.section(.455)[0], -.02), .455)
-    p.line(f"M {ends[0][0]},{ends[0][2]} L {ear[0] + (0 if st.turn > .1 else 2)},{ear[1]}", IN)
+    x, y, rx, r = rims[0]
+    p.line(f"M {x - rx * .96},{y - r * .30} L {ear[0] + (0 if st.turn > .1 else 2)},{ear[1]}", IN)
+    for x, y, rx, r in rims:
+        _wire(p, oval(x, y, rx, r))
+        p.line(f"M {x - rx * .62},{y + r * .1} L {x - rx * .1},{y - r * .62}", FINE, (255, 255, 255), .75)
+
+
+def _bridge(p, st, h):
+    """The wire over the nose, from lens to lens. From the side it goes from
+    the lens to the line of the nose."""
+    rims = _rims(h)
+    x, y, rx, r = rims[0]
+    at = y - r * .30
+    if len(rims) == 1:
+        v = (at - h.st.fig.crown) / h.hh
+        front = h.at(h.edge(v)[1], v)[0] if st.turn > .9 else x + rx
+        _wire(p, f"M {x + rx * .94},{at} L {max(front, x + rx + h.hh * .012)},{at - r * .10}", .8)
+        return
+    x1, _, rx1, _ = rims[1]
+    z, v, _w = h.ridge()[1]
+    over = h.at(h.off(0, z), .465)[0]
+    a, b = x + rx * .95, x1 - rx1 * .95
+    over = max(over, (a + b) / 2)
+    _wire(p, f"M {a},{at} Q {over},{at - r * .52} {b},{at}", .8)
 
 
 # Hats. A hat is drawn from its seat: ``u`` goes from -1 at the back end of the

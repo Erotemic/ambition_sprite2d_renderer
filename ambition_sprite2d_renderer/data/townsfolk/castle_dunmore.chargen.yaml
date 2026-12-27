@@ -23,6 +23,9 @@ outfit:
   outer: field_jacket
   outer_color: '#3d3a34'
   outer_open: true
+  sleeve_band_side: right
+  sleeve_band_color: '#b82428'
+  sleeve_band_mark: castle_godwin
   bottom: trousers
   bottom_color: '#2e2b28'
   shoes: boots

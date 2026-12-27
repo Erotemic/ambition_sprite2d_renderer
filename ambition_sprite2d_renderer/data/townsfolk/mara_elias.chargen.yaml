@@ -5,6 +5,7 @@
 schema: ambition-chargen-v1
 name: Elias
 base: average_male
+family: toon
 seed: 2605
 body:
   height_cm: 180
@@ -15,6 +16,10 @@ hair:
 palette:
   skin: '#c99a78'
   hair: '#b9b4ab'
+face:
+  nose: broad
+  mouth: neutral
+  brow: soft
 outfit:
   top: shirt
   sleeves: rolled
@@ -34,3 +39,6 @@ outfit:
 game:
   character_id: npc_mara_elias
   description: 'Elias, who keeps the lighthouse of Mara Town, in the Unfinished dimension. There is no sea. He is an engineer.'
+  gear: [cog, keys]
+  holds: top_hat
+  grip: carried

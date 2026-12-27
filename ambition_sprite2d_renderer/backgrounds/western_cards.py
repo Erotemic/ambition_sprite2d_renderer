@@ -40,6 +40,7 @@ def _sky(art, planet, land=False):
         west.planet(p, 700, 300, 74, 5.2)
         for x, y, r in ((236, 196, 17), (322, 268, 9)):
             p.shape(west.oval(x, y, r), (255, 238, 206), 3.2, (r * .5, r * .2), 1.4)
+        _far_belt(p)
     for x, y, w, seed in ((150, 392, 210, 1), (470, 176, 170, 2), (430, 452, 260, 3), (868, 470, 180, 4), (904, 150, 130, 5)):
         west.cloud(p, x, y, w, seed, 2.8)
     if land:
@@ -54,6 +55,77 @@ def _sky(art, planet, land=False):
     layer = np.asarray(p.image(0, 0, n, n, (art.n, art.n)), np.float32).copy()
     layer[:, :, 3] = 1.0
     return layer
+
+
+def _far_belt(p):
+    """The High Belt (`targets/props/frontier_high_belt.py`) from the ground: a
+    thin line of iron with its lamps, across all of the sky. It is as low as it
+    can be and still go over the towns, for a view on the rails to show it. Its two ends join."""
+    at = lambda x: 264 - 22 * math.cos((x - 500) * math.tau / 1000)
+    row = west.poly([(x, at(x)) for x in range(0, 1001, 10)])[:-2]
+    p.line(row, 7.5, west.blend(west.INK, west.TURQUOISE, .35))
+    p.line(row, 3.6, (226, 206, 214))
+    for x in range(25, 1000, 50):
+        p.line(f"M {x},{at(x)} v 7", 2.0, west.blend(west.INK, west.TURQUOISE, .35))
+        p.fill(west.oval(x, at(x) + 8, 2.6), (255, 236, 160))
+
+
+def frontier_orbit_sky(art):
+    """The sky from the High Belt: night above the air, with the giant near."""
+    n = 1000.0
+    p = west.Toon(west.INK, (52, 26, 84), (255, 246, 226), "orbit")
+    p.fill(west.box(0, 0, n, n), p.fall((22, 14, 52), (30, 20, 70), (44, 30, 94), (66, 42, 118), (96, 58, 136)))
+    rng = np.random.default_rng(1909)
+    for k in range(210):
+        x, y = rng.uniform(8, 992), rng.uniform(4, 800)
+        r = rng.uniform(.9, 1.7) if k % 9 else rng.uniform(2.0, 2.9)
+        tone = [(255, 246, 220), (186, 226, 240), (255, 196, 190)][k % 3]
+        p.fill(west.oval(x, y, r), tone, .55 + .45 * rng.random())
+        if k % 27 == 0:
+            p.fill(west.poly([(x, y - r * 6), (x + r, y - r), (x + r * 6, y), (x + r, y + r), (x, y + r * 6), (x - r, y + r), (x - r * 6, y), (x - r, y - r)]), tone)
+    west.planet(p, 690, 330, 104, 5.6)
+    for x, y, r in ((214, 250, 24), (318, 356, 11)):
+        p.shape(west.oval(x, y, r), (255, 238, 206), 3.6, (r * .5, r * .2), 1.6)
+    p.shape(west.oval(208, 244, 5), (226, 196, 180), 1.6, 0, 0)
+    layer = np.asarray(p.image(0, 0, n, n, (art.n, art.n)), np.float32).copy()
+    layer[:, :, 3] = 1.0
+    return layer
+
+
+def frontier_orbit_land(art):
+    """The planet under the High Belt: its edge, its air, and the desert from
+    above. The two sides of the panel join."""
+    n = 1000.0
+    p = west.Toon(west.INK, west.COOL, west.WARM, "land")
+
+    def edge(up, amp=1.0):
+        return [(x, 646 - up + 15 * amp * (1 - math.cos((x - 500) * math.tau / n))) for x in range(0, 1001, 20)]
+
+    def fill(up, tone, a=1.0, amp=1.0):
+        p.fill(west.poly(edge(up, amp) + [(n, n), (0, n)]), tone, a)
+    for up, tone, a in ((58, (70, 150, 190), .22), (38, (92, 194, 200), .35), (21, (176, 230, 206), .55), (9, (255, 240, 196), .9)):
+        fill(up, tone, a)
+    fill(0, west.CORAL)
+    p.line(west.poly(edge(0))[:-2], 4.4)
+    # Belts of desert. Each is nearer than the one over it, so it is wider.
+    for k, (down, tone) in enumerate(((16, west.CREAM), (34, west.ROSE), (62, west.CORAL), (104, west.SAND), (150, west.CORAL), (214, west.ROSE), (290, west.PLUM))):
+        row = [(x, y + down + (3 + 2.4 * k) * math.sin(x * math.tau * (2 + k % 2) / n + 1.3 * k)) for x, y in edge(0, 1 - .12 * k)]
+        p.fill(west.poly(row + [(n, n), (0, n)]), tone)
+        if k:
+            p.line(west.poly(row)[:-2], 2.2, west.blend(tone, west.COOL, .55))
+    # Salt pans, a canyon and its branches, and craters, all flat with distance.
+    for x, y, w, h in ((180, 700, 62, 7), (610, 688, 48, 5), (800, 760, 90, 13)):
+        p.shape(west.oval(x, y, w, h), west.SALT, 2.6, 0, (0, 2))
+    # Its two walls, further apart as it comes nearer.
+    run = [(330, 672), (366, 684), (350, 698), (412, 716), (398, 738), (486, 766), (462, 804), (580, 850), (560, 920)]
+    wide = [2, 4, 5, 8, 10, 14, 19, 26, 34]
+    walls = [(x - w, y) for (x, y), w in zip(run, wide)] + [(x + w, y + w * .3) for (x, y), w in reversed(list(zip(run, wide)))]
+    p.shape(west.poly(walls), west.PLUM, 3.4, 0, (3, 0))
+    for x, y, r in ((90, 760, 20), (700, 716, 12), (884, 706, 9), (250, 800, 26)):
+        p.shape(west.oval(x, y, r, r * .3), west.blend(west.CORAL, west.COOL, .35), 2.6, 0, (0, 2.4))
+    for x, y, w, seed in ((560, 662, 130, 11), (120, 676, 110, 12), (880, 684, 120, 13), (300, 738, 200, 14), (720, 800, 230, 15)):
+        west.cloud(p, x, y, w, seed, 2.4)
+    return np.asarray(p.image(0, 0, n, n, (art.n, art.n)), np.float32).copy()
 
 
 def frontier_planet_sky(art):
