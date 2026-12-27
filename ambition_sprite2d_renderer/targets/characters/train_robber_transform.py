@@ -44,7 +44,8 @@ ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
 THIGH, SHIN, ARM, FORE = 85.,85.,65.,70.
 DRIVER_OFFSET = 45.
 BOOT_RADIUS = 19.
-INNER_DRIVER_RADIUS = 33.
+# All four drivers have one size and one axle line, so their rods lie level.
+INNER_DRIVER_RADIUS = DRIVER_RADIUS
 # The inner pair of rail drivers occupies the long space between the two
 # original drivers. In the biped the same wheels sit on the upper legs.
 # Both axles use rigid swing links attached to the actual hip bearings.
@@ -62,7 +63,7 @@ _OUTER_RAIL_X = 28. + THIGH*math.cos(math.radians(22.)) + DRIVER_OFFSET*math.cos
 COUPLING_LINK = .5*math.hypot(_OUTER_RAIL_X-INNER_DRIVER_RAIL_X, _RAIL_DRIVER_Y-_INNER_RAIL_Y)
 
 PILOT_LINK = 125.
-PILOT_REST = (227., 34.)
+PILOT_REST = (238., 34.)
 SHOE_HINGE = (-25., -2.)
 SHOE_HULL = ((-4,-9),(25,-9),(37,-4),(65,4),(75,12),(72,28),(-6,28),(-8,14))
 PILOT_HULL = ((-24,-11),(24,-11),(48,38),(39,43),(-39,43),(-48,38))
@@ -241,7 +242,30 @@ MASK_PIN_X = 34.
 MASK_CENTER = (4., -9.)
 
 
+class Shifted:
+    """Move the local art of a fitting to its place on a larger part."""
+
+    def __init__(self, c, x, y):
+        self.c, self.x, self.y = c, x, y
+
+    def _at(self, p):
+        return p[0]+self.x, p[1]+self.y
+
+    def poly(self, pts, *args, **kwargs):
+        self.c.poly([self._at(p) for p in pts], *args, **kwargs)
+
+    def line(self, pts, *args, **kwargs):
+        self.c.line([self._at(p) for p in pts], *args, **kwargs)
+
+    def oval(self, p, *args, **kwargs):
+        self.c.oval(self._at(p), *args, **kwargs)
+
+    def disk(self, p, *args, **kwargs):
+        self.c.disk(self._at(p), *args, **kwargs)
+
+
 def helmet(c):
+    headlight(c)
     # Armored helmet housing the folded brim leaves and telescoping crown.
     # On the rail it is the smokebox: rolled iron, with a riveted ring.
     hull=[(-36,-28),(-23,-41),(22,-41),(37,-28),(42,-10),(38,22),(24,35),(-24,35),(-39,22),(-43,-9)]
@@ -264,7 +288,8 @@ def helmet(c):
 
 def headlight(c):
     # The lantern of the smokebox. It looks along the rail; on the robot it
-    # is the lamp at the side of the helmet.
+    # is the lamp at the side of the helmet. Its middle is at (41,-13).
+    c=Shifted(c,41,-13)
     box(c,-9,6,3,11,IRON,bevel=1)
     box(c,-9,-13,9,8,IRON,bevel=2)
     c.line([(-5,-10),(7,-10)],STEEL_L,1.6)
@@ -496,7 +521,7 @@ def arm_shell(c,section,far):
     # Local +x points rearward while stowed, and local +y points up. The rail
     # livery is real plate detail and is intentionally retained on the
     # robot's pauldrons/gauntlets.
-    x0,x1,half = {'upper':(-7,71,29),'fore':(-5,74,32),'door':(-4,76,34)}[section]
+    x0,x1,half = {'upper':(-7,71,33),'fore':(-5,74,33),'door':(-4,76,33)}[section]
     c.poly([(x0,-half+5),(x0+5,-half),(x1-6,-half),(x1,-half+5),
             (x1,half-6),(x1-6,half),(x0+5,half),(x0,half-5)],BOILER_D if far else BOILER,INK,2.3)
     # One sheet of plate, lit along its upper edge.
@@ -567,6 +592,29 @@ def inner_drive(leg,side,rise,crank_rotation=0.):
     elbow=((pin[0]+outer_pin[0])*.5+side*dy/dist*height,
            (pin[1]+outer_pin[1])*.5-side*dx/dist*height)
     return InnerDrive(center,a,pin,outer_pin,elbow)
+
+
+#: Where the crank pins stand on the rail when the engine is at rest.
+RAIL_CRANK = 52.
+
+
+def crank_turn(side, rise, crank=0.):
+    """Turn the cranks from their parked place on the leg.
+
+    On the rail the four pins stand at one angle, so one level bar joins them.
+    On the robot each pin lies on the line of its own shin.
+    """
+    rail_lower = math.degrees(_RAIL_SLOPE)
+    if side < 0:
+        rail_lower = 180.-rail_lower
+    apart = (RAIL_CRANK-rail_lower-180.+180.) % 360. - 180.
+    return crank + apart*(1.-rise)
+
+
+def drawbar_angle(t, side, coupling):
+    """The half of the middle bar: level on the rail, along the leg rod on the robot."""
+    level = 180. if side > 0 else 0.
+    return level + ((coupling-level+180.) % 360.-180.)*track(t,[(0,0),(.12,0),(.34,1),(1,1)])
 
 
 def driver_rod(leg, crank_rotation):
@@ -643,6 +691,16 @@ def exhaust_cloud(c, phase, power, upright):
                (179, 173, 166, alpha), None)
 
 
+def coupling_link(c):
+    beam(c,COUPLING_LINK,4.5,STEEL_L)
+    c.disk((0,0),4.8,BRASS,INK,1.2)
+
+
+def drawbar(c):
+    beam(c,COUPLING_LINK,4.5,STEEL_L)
+    c.disk((COUPLING_LINK,0),4.8,BRASS,INK,1.2)
+
+
 def _scene_at(t, hat_t, face, motion=TrainMotion()):
     origin,body_a,_,rise,legs=geometry(t, motion)
     c=PartScene(sys.modules[__name__],subpixel=True)
@@ -674,25 +732,29 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
         mounted(name+'_shoe',h,lambda d:shoe(d,far),l.foot_angle,far,parent=name+'_heel_carrier')
     def wheels(side):
         l=legs[side];far=side>0;name='front' if far else 'rear'
-        wheel_angle = l.lower + 180. + motion.crank
-        mounted(name+'_driver',l.driver,lambda d:wheel(d,DRIVER_RADIUS,True),wheel_angle,far,parent=name+'_shin')
-        rod_root, crank_pin, rod_angle = driver_rod(l, motion.crank)
+        turn = crank_turn(side, rise, motion.crank)
+        wheel_angle = l.lower + 180. + turn
+        rod_root, crank_pin, rod_angle = driver_rod(l, turn)
         mounted(name+'_link',rod_root,lambda d:beam(d,DRIVER_OFFSET-parts.CRANK_THROW,4.2,STEEL_L),
                 rod_angle,far,parent=name+'_shin')
+        mounted(name+'_driver',l.driver,lambda d:wheel(d,DRIVER_RADIUS,True),wheel_angle,far,parent=name+'_shin')
         mounted(name+'_crank_pin',crank_pin,lambda d:d.disk((0,0),5.1,BRASS,INK,1.25),key=far,parent=name+'_driver')
         mounted(name+'_truck',add(l.ankle,(side*10,1)),lambda d:wheel(d,BOOT_RADIUS,False),l.lower-90+motion.crank,far,
                 parent=name+'_shin')
-        g=inner_drive(l,side,rise,motion.crank)
+        g=inner_drive(l,side,rise,turn)
         mounted(name+'_inner_driver',g.center,lambda d:wheel(d,INNER_DRIVER_RADIUS,True),wheel_angle,far,
                 parent=name+'_inner_hanger')
+        # Half of the bar between the two pairs. The halves meet in the middle
+        # on the rail, and each lies along the rod of its own leg on the robot.
+        # They are as long as that rod, so nothing stretches.
+        middle=drawbar_angle(t,side,direction_degrees(g.pin,g.elbow))
+        mounted(name+'_drawbar',g.pin,drawbar,middle,far,parent=name+'_inner_driver')
         # The two rod links share the actual pin and hinge centers. A single
         # parked crank phase is used for this transformation clip.
-        mounted(name+'_coupling_a',g.pin,lambda d:beam(d,COUPLING_LINK,4.5,STEEL_L),
+        mounted(name+'_coupling_a',g.pin,coupling_link,
                 direction_degrees(g.pin,g.elbow),far,parent=name+'_inner_driver')
-        mounted(name+'_coupling_b',g.elbow,lambda d:beam(d,COUPLING_LINK,4.5,STEEL_L),
+        mounted(name+'_coupling_b',g.elbow,coupling_link,
                 direction_degrees(g.elbow,g.outer_pin),far,parent=name+'_coupling_a')
-        for suffix,pos,parent in (('inner_pin',g.pin,'inner_driver'),('coupling_hinge',g.elbow,'coupling_a')):
-            mounted(name+'_'+suffix,pos,lambda d:d.disk((0,0),4.8,BRASS,INK,1.2),key=far,parent=name+'_'+parent)
     shoulder_base=b((0,-92))
     shoulder_hinge=-90.
     def arm(side):
@@ -761,7 +823,6 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
     mounted('hat_crown',add(head,crown),hat_crown,parent='head')
     for side,(hinge,angle) in leaves.items():
         mounted('hat_brim_'+str(side),add(head,hinge),lambda d:hat_brim(d,side),angle,side,parent='head')
-    mounted('headlight',add(head,(41,-13)),headlight,parent='head')
     mounted('head',head,helmet,parent='neck_link')
     expression = (motion.blink, motion.squint, motion.gaze)
     mounted('eye',add(head,(7,-9)),lambda d:parts.headlamp(d,blink=motion.blink,squint=motion.squint,gaze=motion.gaze),
