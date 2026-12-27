@@ -148,35 +148,36 @@ def hopper(c, _):
         line(c,[a,b],1.2,LIGHT)
 
 
-def rail(c, _):
-    """Rail heads, steel tie plates and weathered timber sleepers."""
-    # The track remains aligned to the original rail and sleeper positions.
+def _track(c, y):
+    """A track seen from its side: the rail head runs at `y`, on tie plates and
+    the ends of the sleepers."""
     rng = c.rand("sleeper grain")
-    for x in range(4, 316, 23):
-        polygon(c, [(x,29),(x+7,3),(x+15,3),(x+11,29)], INK)
-        polygon(c, [(x+1,28),(x+7.8,4),(x+14,4),(x+10,28)],
-                rng.choice(((124,79,48),(137,89,52),(108,77,55))))
-        line(c, [(x+8.4,4),(x+2,28)], .85, (184,129,79))
-        line(c, [(x+11,4.5),(x+6,25),(x+5.5,28)], .65, (75,49,35))
-        # Each rail is fastened through a steel chair onto the sleeper.
-        for y in (10,22):
-            cx=x+12-(y-3)*.23
-            rect(c,cx-5,y-4.7,cx+5,y+4.7,(42,52,54))
-            rect(c,cx-4,y-4,cx+4,y+4,STEEL)
-            for yy in (y-3.5,y+3.5):
-                oval(c,cx,yy,1.2,1.2,INK)
-                oval(c,cx-.25,yy-.3,.55,.55,LIGHT)
-    # Continuous running surfaces are independent of the bolted rail chairs.
-    # Retain the exact original top and bottom of the rail heads.
-    for y in (10,22):
-        line(c, [(0,y),(320,y)],5,INK)
-        line(c, [(0,y+.4),(320,y+.4)],2.5,STEEL)
-        line(c, [(0,y-2),(320,y-2)],1.7,LIGHT)
-        line(c, [(0,y-1.5),(320,y-1.5)],.65,(192,207,197))
-        for x in range(42,300,93):
-            rect(c,x-4,y+.15,x+4,y+2,ROCK)
-            for dx in (-2.5,2.5):
-                oval(c,x+dx,y+1,.6,.6,LIGHT)
+    for x in range(6, 314, 32):
+        rect(c, x, y+4, x+20, y+13, INK)
+        rect(c, x+1.8, y+5.6, x+18.2, y+11.2, rng.choice(((124,79,48),(137,89,52),(108,77,55))))
+        line(c, [(x+4,y+8.6),(x+15,y+8.2)], 1, (75,49,35))
+        rect(c, x+4, y+2, x+16, y+5.6, INK)
+        rect(c, x+5.4, y+3, x+14.6, y+4.8, LIGHT)
+    rect(c, 0, y-3.4, 320, y+3.4, INK)
+    rect(c, 0, y-2, 320, y+2, STEEL)
+    rect(c, 0, y-2, 320, y-.6, (192,207,197))
+
+
+def rail(c, _):
+    """A track on a floor."""
+    _track(c, 5)
+
+
+def rail_bridge(c, _):
+    """A length of track on its girder, from bank to bank."""
+    _track(c, 5)
+    for a, b in ((18,25),(56,63)):
+        rect(c, 0, a, 320, b, INK); rect(c, 0, a+1.8, 320, b-1.8, STEEL); rect(c, 0, a+1.8, 320, a+3, LIGHT)
+    for k in range(8):
+        x = 40*k
+        beam(c, (x,25) if k%2 else (x,56), (x+40,56) if k%2 else (x+40,25), 5)
+    for k in range(1,8):
+        for y in ((21,59)): oval(c, 40*k, y, 3.4, 3.4, INK); oval(c, 40*k, y, 1.8, 1.8, LIGHT)
 
 
 def rack(c, _):
@@ -843,7 +844,8 @@ PIECES = {
     "mine_headframe": Piece((0, 0, 320, 292), headframe, px=1.5),
     "mine_stair_house": Piece((0, 0, 132, 140), stair_house, px=1.5),
     "mine_hopper": Piece((0, 0, 220, 160), hopper, px=1.5),
-    "mine_rail": Piece((0, 0, 320, 32), rail, px=1.5),
+    "mine_rail": Piece((0, 0, 320, 18), rail, px=2),
+    "mine_rail_bridge": Piece((0, 0, 320, 64), rail_bridge, px=2),
     "mine_rack": Piece((0, 0, 170, 120), rack, px=1.5),
     "mine_brace": Piece((0, 0, 160, 220), brace, px=1.5),
     "mine_fan": Piece((0, 0, 180, 158), fan, px=1.5),
