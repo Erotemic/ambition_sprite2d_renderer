@@ -34,7 +34,7 @@ from typing import Dict
 
 import numpy as np
 
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, targets
 from ._finish import GILT, bump, contour, curve, ornate_frame, relief, rod, shift, smooth, solid
 from ._town_kit import box, mix, scale
 from .magical_square_props import CREAM, GOLD, GOLD_DARK, INK, LILAC, LILAC_DARK, MINT, MINT_DARK, PINK_LIGHT, WOOD, star, rounded_panel
@@ -669,7 +669,7 @@ PIECES: Dict[str, Piece] = {
     "dell_lily_pad": Piece((0, 0, 64, 16), lily_pad),
     "dell_mailbox": Piece((0, 0, 60, 120), mailbox),
     "pond_cottage_parlour": Piece((0, 0, ROOM_W, FLOOR_IN + 128), parlour, px=1.5),
-    "pond_cottage_door": Piece((DOOR_IN_X - 40, FLOOR_IN - 115, DOOR_IN_X + 40, FLOOR_IN), door_in),
+    "pond_cottage_door": Piece((DOOR_IN_X - 40, FLOOR_IN - 115, DOOR_IN_X + 40, FLOOR_IN), door_in, leaves=(DoorLeaf((DOOR_IN_X - 32, FLOOR_IN - 104, DOOR_IN_X + 32, FLOOR_IN), round_top=32),)),
     "pond_cottage_hearth": Piece(HEARTH, hearth, px=3),
     "pond_cottage_table": Piece((486, FLOOR_IN - 100, 634, FLOOR_IN), table),
     "pond_cottage_armchair": Piece((640, FLOOR_IN - 112, 762, FLOOR_IN), armchair),

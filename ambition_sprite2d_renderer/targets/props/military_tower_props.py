@@ -36,7 +36,7 @@ from typing import Dict
 
 import numpy as np
 
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, split_door, targets
 from ._town_kit import box, mix, scale
 
 PAL = {
@@ -514,6 +514,10 @@ PIECES: Dict[str, Piece] = {
     "tower_signals": Piece((X0, _top(FLOORS[3]), X1, FLOORS[3]), signals),
     "tower_war_room": Piece((X0, _top(FLOORS[4]), X1, FLOORS[4]), war_room),
 }
+
+split_door(PIECES, "tower_parade_deck", "tower_parade_door_west", (DoorLeaf((DOORS[0][0], FLOORS[0] - 96, DOORS[0][1], FLOORS[0])),))
+
+split_door(PIECES, "tower_parade_deck", "tower_parade_door_east", (DoorLeaf((DOORS[1][0], FLOORS[0] - 96, DOORS[1][1], FLOORS[0])),))
 
 TARGETS = targets(PIECES, PAL)
 

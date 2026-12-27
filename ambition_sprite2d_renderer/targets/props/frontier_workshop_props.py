@@ -13,7 +13,7 @@ import math
 import random
 
 from . import _toon_loops as TL
-from ._district_props import targets
+from ._district_props import DoorLeaf, targets
 from ._ink_svg import INK, InkPen, box, ink_targets, oval, poly
 
 IRON, IRON_LIT, IRON_SHADE, IRON_DEEP = "#35605f", "#5f9590", "#23464a", "#182f35"
@@ -512,8 +512,9 @@ def street_door(p: InkPen) -> None:
         p.line(f"M {x + 9.6},116 L {x + 29},116 L {x + 29},85", IRON_LIT, 0.9, 0.7)
     for x in (43.4, 52.6):
         p.fill(oval(x, 80, 2.6), BRASS, 1.0)
-    _bar(p, "M 60,8 C 66,8 68,10 68,14", BRASS, 1.4, "", 0.9)
-    p.fill("M 63,21 C 64,16 66,14 68,14 C 70,14 72,16 73,21 Z", BRASS, 1.1)
+    # The bell hangs from the lintel, over the leaf that strikes it.
+    _bar(p, "M 58,3 C 65,3 68,4 68,8", BRASS, 1.4, "", 0.9)
+    p.fill("M 63,15 C 64,10 66,8 68,8 C 70,8 72,10 73,15 Z", BRASS, 1.1)
 
 
 def bay_door(p: InkPen) -> None:
@@ -901,8 +902,8 @@ TARGETS = ink_targets({
     "workshop_parts_shelf": ("Parts Shelf", 128, 176, parts_shelf),
     "workshop_stove": ("Workshop Stove", 40, 526, shop_stove, 4.0),
     "workshop_pendant_lamp": ("Workshop Lamp", 56, 240, pendant_lamp),
-    "workshop_street_door": ("Workshop Door", 96, 132, street_door),
-    "workshop_bay_door": ("Loading Bay", 116, 140, bay_door),
+    "workshop_street_door": ("Workshop Door", 96, 132, street_door, 3.0, (), (1, 1000), None, (DoorLeaf((9, 16, 48, 131)), DoorLeaf((48, 16, 87, 131), hinge="right"))),
+    "workshop_bay_door": ("Loading Bay", 116, 140, bay_door, 3.0, (), (1, 1000), None, (DoorLeaf((8, 14, 108, 139), slides=True),)),
     "workshop_range": ("Kitchen Range", 60, 496, kitchen_range, 4.0),
     "workshop_dresser": ("Dresser", 104, 164, dresser),
     "workshop_plates": ("Plates", 84, 27, plates),

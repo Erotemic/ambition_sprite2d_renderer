@@ -30,7 +30,7 @@ from typing import Dict
 import numpy as np
 from PIL import Image
 
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, targets
 from ._finish import bump, contour, curve, relief, rod, smooth, solid
 from ._flame import GHOST, glow
 from ._town_kit import Canvas, box, mix, scale
@@ -752,7 +752,7 @@ _HOTEL = ("scenery", "hylberts_hotel", "math")
 PIECES: Dict[str, Piece] = {
     "hylbert_spectral_gap": Piece((0, 0, GAP_W, GAP_H), spectral_gap, px=2.5, traits=_HOTEL, frames=8, frame_ms=120),
     "hylbert_wallpaper_panel": Piece((0, 0, BAY * 4, WALL_H), wallpaper_panel, px=2, traits=_HOTEL),
-    "hylbert_room_door": Piece((0, 0, 96, 168), room_door, px=2.5, traits=_HOTEL),
+    "hylbert_room_door": Piece((0, 0, 96, 168), room_door, px=2.5, traits=_HOTEL, leaves=(DoorLeaf((17, 23, 79.5, 157), hinge="left", dark=(40, 26, 52), glow=(150, 206, 196)),)),
     "hylbert_lift_gate": Piece((0, 0, 96, 168), lift_gate, px=2.5, traits=_HOTEL),
     "hylbert_treasury_seal": Piece((0, 0, 96, 168), treasury_seal, px=2.5, traits=_HOTEL, frames=8, frame_ms=120),
     "hylbert_basis_lens": Piece((0, 0, 64, 64), basis_lens, px=2.5, traits=_HOTEL),
