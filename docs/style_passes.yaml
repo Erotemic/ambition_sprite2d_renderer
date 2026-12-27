@@ -26,6 +26,7 @@ ranking:
     placed: 2
     fault: Nobody has a smartphone (`tech.no_smartphones` in the story repository; the look is of 1990 to 2010).
     fix: A brick telephone, a pager or a radio.
+    done: 2026-12-27. Chadwick has a brick telephone, and Vig a box that gets the stock prices by radio.
     members: [npc_tech_bro_disruptor, npc_business_vig]
   - group: Generated people with a thin line, human
     severity: 3

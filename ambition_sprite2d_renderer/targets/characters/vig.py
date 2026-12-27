@@ -2,8 +2,8 @@
 
 He has the head, the hands and the tail of the shark family
 (``_shark_anatomy``) and none of its suits: a quilted vest over a hooded top,
-short trousers, bright shoes, a headset and a telephone that he does not put
-down. He is slim, and his teeth are new. No drop shadows.
+short trousers, bright shoes, a headset and a box of stock prices that he does
+not put down. He is slim, and his teeth are new. No drop shadows.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ HOOD, HOOD_D, HOOD_L = '#e2773e', '#ab4c30', '#f7a566'
 VEST, VEST_D, VEST_L = '#2f6b6a', '#1f4a50', '#58a096'
 SHORTS, SHORTS_D = '#4b4660', '#332f46'
 SHOE, SOLE, LACE = '#f0ede4', '#e2553f', '#5b5a70'
-PHONE, SCREEN = '#22243a', '#8fe6da'
+BOX, BOX_D, SCREEN = '#8d92a4', '#4c5166', '#b9e07a'
 
 
 @dataclass(frozen=True)
@@ -39,7 +39,7 @@ class Pose:
     stride: float = 0.
     tail: float = 0.
     collapse: float = 0.
-    phone: float = 1.
+    box: float = 1.
     wave: float = 0.
     tap: float = 0.
 
@@ -56,14 +56,14 @@ def pose(row, i, n):
     if row == 'walk':
         return Pose((CX, y+2.4*abs(math.sin(w))), lean=7., neck=6., stride=1., phase=w, tail=10*math.sin(w+.8))
     if row == 'talk':
-        return Pose((CX, y+1.2*math.sin(2*w)), neck=-3+3*math.sin(w), jaw=2+9*max(0., math.sin(w*4)), wave=.55+.45*math.sin(w*2), phone=.35, phase=w, tail=6*math.sin(w))
+        return Pose((CX, y+1.2*math.sin(2*w)), neck=-3+3*math.sin(w), jaw=2+9*max(0., math.sin(w*4)), wave=.55+.45*math.sin(w*2), box=.35, phase=w, tail=6*math.sin(w))
     if row == 'notice':
-        return Pose((CX, y-2*math.sin(math.pi*t)), lean=-4., neck=-9., mood=.0, wave=.7*smooth(t*2), phone=.5, phase=0.)
+        return Pose((CX, y-2*math.sin(math.pi*t)), lean=-4., neck=-9., mood=.0, wave=.7*smooth(t*2), box=.5, phase=0.)
     if row == 'hit':
         k = math.sin(math.pi*t)
         return Pose((CX, y+4*k), lean=2-18*k, neck=-2-9*k, jaw=2+14*k, blink=.7*k)
     k = 1. if row == 'death_idle' else smooth(t/.8)
-    return Pose((CX, y+33*k), lean=lerp(2, -72, k), neck=lerp(-2, -10, k), jaw=lerp(2, 10, k), blink=k, tail=46*k, collapse=k, phone=1-k)
+    return Pose((CX, y+33*k), lean=lerp(2, -72, k), neck=lerp(-2, -10, k), jaw=lerp(2, 10, k), blink=k, tail=46*k, collapse=k, box=1-k)
 
 
 def leg(d, q, far):
@@ -113,12 +113,19 @@ def arm(d, q, s, elbow, hand, far):
     S.draw_hand(d, hand, a, not far)
 
 
-def telephone(d, at, tilt, tap):
+def quote_box(d, at, tilt, tap):
+    """The prices of the exchange by radio, in a thick grey box with an aerial,
+    keys and a small green screen. No one has a smartphone
+    (``tech.no_smartphones`` in the story repository)."""
     P = lambda x, y: add(at, rot((x, y), tilt))
-    d.poly([P(-6, -13), P(6, -13), P(7, -11), P(7, 11), P(6, 13), P(-6, 13), P(-7, 11), P(-7, -11)], PHONE, INK, 1.4)
-    d.poly([P(-5, -10), P(5, -10), P(5, 9), P(-5, 9)], SCREEN, None)
+    d.line([P(7, -15), P(9.4, -27)], INK, 4.6); d.line([P(7, -15), P(9.4, -27)], BOX_D, 2.); d.oval(*P(9.6, -28), 2.6, 2.6, SOLE, INK, 1.2)
+    d.poly([P(-9, -16), P(9, -16), P(11, -13), P(10, 14), P(8, 16), P(-8, 16), P(-10, 14), P(-11, -13)], BOX, INK, 1.8)
+    d.poly([P(-7.5, -12.5), P(7.5, -12.5), P(7.5, -1), P(-7.5, -1)], SCREEN, INK, 1.3)
     # The line on it goes up.
-    d.line([P(-4, 6), P(-1.5, 2), P(.6, 4), P(4, -6-1.5*tap)], '#c0452f', 1.7)
+    d.line([P(-5.6, -3), P(-2, -6), P(1, -4.6), P(5.4, -10-1.2*tap)], INK, 1.7)
+    for row in range(3):
+        for k in range(3):
+            d.oval(*P(-5.4+5.4*k, 3.+4.4*row), 1.7, 1.5, SOLE if (row, k) == (2, 2) else BOX_D, None)
 
 
 def render_frame(row, i, n):
@@ -137,13 +144,13 @@ def render_frame(row, i, n):
     d.curve([H(-19, -10), H(-25, -27), H(-19, -42), H(-3, -42.5)], INK, 5.4); d.curve([H(-19, -10), H(-25, -27), H(-19, -42), H(-3, -42.5)], '#e9e4d8', 2.8)
     d.oval(*H(-18, -4), 7., 8., '#e9e4d8', INK, 1.7, a); d.oval(*H(-18, -4), 3.8, 4.6, SOLE, None, 1., a)
     d.curve([H(-14, 2), H(-6, 14), H(8, 20), H(20, 18)], INK, 2.6); d.oval(*H(21, 18), 3.2, 2.4, INK, None)
-    near = B(q, lerp(-14, 24, q.phone), lerp(-8, -28, q.phone))
-    arm(d, q, B(q, -20, -56), B(q, -24+6*q.phone, -28), near, False)
+    near = B(q, lerp(-14, 24, q.box), lerp(-8, -28, q.box))
+    arm(d, q, B(q, -20, -56), B(q, -24+6*q.box, -28), near, False)
     if q.collapse < .5:
-        telephone(d, add(near, rot((6, -9), q.lean+8)), q.lean+14, q.tap)
+        quote_box(d, add(near, rot((6, -9), q.lean+8)), q.lean+14, q.tap)
         S.draw_hand(d, near, q.lean-14, True)
     else:
-        telephone(d, (CX+58, GROUND-4), 84, 0.)
+        quote_box(d, (CX+58, GROUND-4), 84, 0.)
     return d.finish()
 
 
@@ -152,7 +159,7 @@ ACTOR_METADATA = {
     'actor': {'character_id': 'npc_business_vig', 'display_name': 'Vig'},
     'body': {'body_plan': 'HumanoidBiped', 'body_kind': 'Standard', 'mass_class': 'Medium', 'locomotion_hint': 'Walk', 'traits': TRAITS},
     'visual': {'default_pose': 'idle', 'portrait': {'animation': 'idle', 'frame': 22}}, 'tags': TRAITS,
-    'authoring_description': 'A young loan shark in a quilted vest, a hooded top, short trousers and bright shoes, with a headset and a telephone.',
+    'authoring_description': 'A young loan shark in a quilted vest, a hooded top, short trousers and bright shoes, with a headset and a box that tells him the prices.',
     'gameplay_description': 'He owns the pawn shop in the Write-Off and employs Iomal. He does not fight.',
     'animation_bindings': {k: {'animation': r, 'events': []} for k, r in (
         ('default', 'idle'), ('locomotion.walk', 'walk'), ('interaction.talk', 'talk'), ('combat.notice', 'notice'), ('combat.hurt', 'hit'), ('combat.death', 'death'))},
