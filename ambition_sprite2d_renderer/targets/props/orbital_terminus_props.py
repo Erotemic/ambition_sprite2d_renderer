@@ -42,8 +42,12 @@ def notice(c,x0,y0,x1,y1):
 
 
 def deck(c,left,right,top):
-    c.put(c.mask(lambda p:[p.line([(x,top+16),(x+17,top+38)],5)
-                            for x in (left+13,right-38)]),STEEL_DARK)
+    # Two brackets: a plate bolted to the wall, and a strut from it to the deck.
+    for x,side in ((left+12,1),(right-12,-1)):
+        for wide,colour in ((7.5,(24,32,42)),(4.5,STEEL_DARK)):
+            c.put(c.mask(lambda p:p.line([(x,top+42),(x+side*24,top+14)],wide)),colour)
+        rect(c,x-5,top+14,x+5,top+50,(24,32,42)); rect(c,x-3.5,top+14,x+3.5,top+48.5,STEEL)
+        fasteners(c,[(x,top+23),(x,top+42)],1.5)
     detail_window(c,(left,top,right,top+16),deck_face,left,right,top,16)
 
 

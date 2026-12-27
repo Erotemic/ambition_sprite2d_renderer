@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from ._district_props import INK, Piece
 from ._town_kit import box, mix, scale
 from .business_associates_props import GLYPHS, lettering
@@ -157,6 +159,18 @@ def still(name, draw):
 def thing(w, h, draw, px=4, **kw):
     """A single thing in a frame of its own; its floor is the frame's foot."""
     return Piece((0, 0, w, h), pen(draw), px=px, ink=kw.pop("ink", INK), **kw)
+
+
+def bay(w, h, draw, px=2):
+    """A bay of a wall that repeats side by side, and floor over floor. Its
+    drawing goes one unit past each side, so no light shows between two."""
+    def go(c, _k):
+        draw(Pen(c))
+        cols, rows = np.where((c.x[0] >= 0) & (c.x[0] <= w))[0], np.where((c.y[:, 0] >= 0) & (c.y[:, 0] <= h))[0]
+        for sheet in (c.rgb, c.alpha):
+            sheet[:, :cols[0]], sheet[:, cols[-1] + 1:] = sheet[:, cols[:1]], sheet[:, cols[-1:]]
+            sheet[:rows[0]], sheet[rows[-1] + 1:] = sheet[rows[:1]], sheet[rows[-1:]]
+    return Piece((-1, -1, w + 1, h + 1), go, px=px, ink=0, body=(0, 0, w, h))
 
 
 def place(frame, draw, **kw):

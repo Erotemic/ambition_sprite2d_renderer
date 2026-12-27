@@ -276,7 +276,7 @@ PIECES = {
     "business_supply_front": place((808, 464, 1972, 1088), front),
     "business_supply_sign_box": thing(340, 228, sign_box), "business_supply_sign_goods": thing(340, 200, sign_goods, px=3, frames=24, frame_ms=90),
     "business_supply_forklift": thing(150, 80, forklift), "business_street_lamp": thing(44, 136, street_lamp),
-    "business_supply_shop_wall": thing(256, 420, shop_wall, px=2, ink=0), "business_supply_ware_wall": thing(256, 528, ware_wall, px=2, ink=0), "business_supply_ware_high": thing(256, 528, lambda b: ware_wall(b, False), px=2, ink=0),
+    "business_supply_shop_wall": bay(256, 420, shop_wall), "business_supply_ware_wall": bay(256, 528, ware_wall), "business_supply_ware_high": bay(256, 528, lambda b: ware_wall(b, False)),
     "business_supply_shelves": thing(240, 176, shelves), "business_supply_counter": thing(210, 78, counter), "business_supply_janet_desk": thing(170, 74, janet_desk),
     "business_supply_rack": thing(288, 384, rack, px=3), "business_supply_closet_wall": thing(608, 368, closet_wall, px=2, ink=0),
     "business_supply_bunting": thing(300, 52, bunting), "business_supply_rota": thing(120, 84, pegboard),

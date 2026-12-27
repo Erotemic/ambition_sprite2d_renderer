@@ -111,9 +111,9 @@ def loop_desk(col):
 
 
 PIECES = {
-    "business_floor_hall": thing(320, 544, hall, px=2, ink=0), "business_floor_board": thing(720, 210, wall_of_prices, px=1.5, ink=0, frames=24, frame_ms=140), "business_floor_pit": thing(560, 144, pit, px=3),
+    "business_floor_hall": bay(320, 544, hall), "business_floor_board": thing(720, 210, wall_of_prices, px=1.5, ink=0, frames=24, frame_ms=140), "business_floor_pit": thing(560, 144, pit, px=3),
     "business_floor_bell": thing(120, 130, bell, px=3, frames=24, frame_ms=70), "business_floor_slips": thing(320, 22, slips, px=3),
-    "business_loop_wall": thing(256, 384, loop_wall, px=2, ink=0), "business_loop_ring": thing(300, 300, ring, px=2, ink=0, frames=24, frame_ms=160),
+    "business_loop_wall": bay(256, 384, loop_wall), "business_loop_ring": thing(300, 300, ring, px=2, ink=0, frames=24, frame_ms=160),
     **{f"business_loop_desk_{k + 1}": thing(150, 76, loop_desk(col)) for k, col in enumerate(FIRMS)},
 }
 TARGETS = targets(PIECES, PAL)
