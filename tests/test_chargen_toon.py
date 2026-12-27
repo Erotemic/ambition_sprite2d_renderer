@@ -313,7 +313,7 @@ def test_a_thing_in_the_hand_is_under_the_fingers_and_none_is_lost():
     from ambition_sprite2d_renderer.chargen import extras
     from ambition_sprite2d_renderer.targets.characters._townsfolk_gear import gear_parts
 
-    for name in ("laser_sword", "field_radio"):
+    for name in ("laser_sword", "flashlight"):
         for view in VIEWS:
             with extras.using(*gear_parts([name])):
                 order = [p.name for p in parts(person(), view)]
@@ -419,3 +419,40 @@ def test_a_swing_does_not_put_a_hand_over_the_face():
                 along, over = dx * c + dy * s, -dx * s + dy * c
                 scale = float(doc.data["chargen"]["px_per_cm"]) * fig.hh
                 assert not (abs(over) < .30 * scale and .15 * scale < along < .80 * scale), (clip, i, grip)
+
+
+def test_a_body_at_ease_with_a_thing_keeps_its_fist_closed_and_still():
+    """The rows the game draws while an item is in the hand: the near hand is a
+    fist on the thing in each frame, and the free hand does the talking."""
+    from ambition_sprite2d_renderer.chargen.body import build
+    from ambition_sprite2d_renderer.chargen.motion import ITEM_AT_EASE, GRIPS, build_library
+
+    assert set(ITEM_AT_EASE) == set(GRIPS)
+    for grip in GRIPS:
+        library = build_library(build(person()), grip)
+        for name in ("idle", "walk", "talk", "wave"):
+            clip = library[f"item_{name}"]
+            assert (clip.frames, clip.ms, clip.loop) == (library[name].frames, library[name].ms, library[name].loop)
+            hands = [pose.hands["right"] for _, pose in clip.keys]
+            assert all(hand.item is not None for hand in hands), (grip, name)
+            assert not any(pose.extra.get("open_right") for _, pose in clip.keys), (grip, name)
+            reach = max(abs(a - b) for one in hands for a, b in zip(one.at, hands[0].at))
+            assert reach < 8.0, (grip, name, reach)
+        assert any(pose.extra.get("open_left") for _, pose in library["item_wave"].keys)
+
+
+def test_the_item_and_the_painted_thing_are_one_drawing():
+    from ambition_sprite2d_renderer.chargen.toon.held import THINGS
+    from ambition_sprite2d_renderer.targets.characters import townsfolk
+    from ambition_sprite2d_renderer.targets.props import hand_items
+
+    assert {thing for thing, *_ in hand_items.ITEMS.values()} == set(THINGS)
+    holders = {}
+    for path in sorted(RECORDS.glob("*.chargen.yaml")):
+        game = yaml.safe_load(path.read_text(encoding="utf8"))["game"]
+        if game.get("holds"):
+            holders[path.name.split(".")[0]] = game
+    assert {"valley_knight", "valley_wizard", "hobford_cricket"} <= set(holders)
+    for name, game in holders.items():
+        assert game["holds"] in THINGS and game["holds"] not in game.get("gear", []), name
+        assert "item_idle" in townsfolk.publication_rows(game), name
