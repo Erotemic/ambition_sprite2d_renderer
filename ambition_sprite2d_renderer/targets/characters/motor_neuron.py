@@ -111,7 +111,6 @@ class Pose:
     strike: float=0
     damage: float=0
     collapse: float=0
-    fade: float=1
 
 
 def blend(a,b,t):
@@ -191,7 +190,7 @@ def pose_for(anim,i,n):
                     (.78,replace(REST,y=27,lean=.95,front_x=65,back_x=-40,charge=.1,heat=.35,
                                  eye=0,blink=1,collapse=.9,branch_sweep=-.9)),
                     (1,replace(REST,y=28,lean=1.04,front_x=65,back_x=-40,charge=0,heat=.1,
-                               eye=0,blink=1,collapse=1,branch_sweep=-1,fade=.12))])
+                               eye=0,blink=1,collapse=1,branch_sweep=-1))])
         return replace(p,rotor=math.tau*2*(1-(1-t)**3),branch=a)
     raise ValueError(anim)
 
@@ -561,8 +560,6 @@ def render_frame(anim,i,n):
             gp.disk(q,3,opacity(ORANGE,k*.4))
     img.alpha_composite(blur_transparent_sprite(glow, 2.1*SUPER, premultiplied=False))
     img.alpha_composite(front)
-    if pose.fade<1:
-        img.putalpha(img.getchannel('A').point(lambda v:round(v*pose.fade)))
     return resize_transparent_sprite(img,FRAME_SIZE)
 
 
