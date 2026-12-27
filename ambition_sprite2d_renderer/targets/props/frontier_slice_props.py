@@ -1901,7 +1901,16 @@ def rustler(c, k):
     rail_sill(c, 1552, 2160, UNDER - 20)
     deck_edge(c, 1552, 2160, 512, (130, 128, 134))
     for x0, x1, top in ((1700, 1780, 464), (1880, 1940, 472)):
-        c.put(c.mask(lambda p: (p.rect(x0, top + 6, x1, 512), p.ellipse((x0 + x1) / 2, top + 6, (x1 - x0) / 2, 8))), BRASS)
+        # A dome of the boiler: a flared foot, a banded barrel, a lid that a
+        # body stands on.
+        m, half = (x0 + x1) / 2, (x1 - x0) / 2
+        for grow, tone in ((3, RAIL_INK), (0, BRASS)):
+            c.put(c.mask(lambda p: (p.poly([(m - half + 7 - grow, top + 6), (m + half - 7 + grow, top + 6), (m + half - 7 + grow, 498), (m + half + grow, 512), (m - half - grow, 512), (m - half + 7 - grow, 498)]),
+                                    p.rect(x0 - 1, top + 3 - grow, x1 + 1, top + 10 + grow))), tone)
+        c.put(c.mask(box(m + half * .35, top + 11, m + half - 7, 500)), scale(BRASS, .76))
+        c.put(c.mask(box(m - half + 12, top + 15, m - half + 18, 492)), (250, 226, 160))
+        c.put(c.mask(lambda p: [p.rect(x0 + 5, y, x1 - 5, y + 3) for y in (top + 18, 492)]), RAIL_INK)
+        rail_bolts(c, [(x, 507) for x in np.arange(x0 + 8, x1 - 4, 12)], 1.6)
         deck_edge(c, x0, x1, top, (240, 210, 140))
     c.put(c.mask(lambda p: (p.rect(2040, 392, 2100, 512), p.rect(2030, 384, 2110, 400))), (40, 38, 42))
     c.put(c.mask(box(2047, 400, 2051, 510)), (111, 105, 104))

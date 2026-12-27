@@ -469,6 +469,21 @@ def running_poses(k: Kit, *, sprint: bool = False, stride_scale: float = 1.0) ->
 #: a heavy thing carried in both hands).
 GRIPS = ("blade", "two_handed", "gun", "staff", "shield", "tool", "carried", "thrown")
 
+#: Where a person at ease holds a thing of each grip class: the hand forward,
+#: down and out (parts of the arm), and the pitch of the thing in degrees above
+#: level. A blade hangs with its point to the floor in front. A thing to use
+#: (``carried``) is at the belt, and a staff stands.
+ITEM_AT_EASE = {
+    "blade": (0.16, 0.84, 0.22, -30.0),
+    "two_handed": (0.16, 0.84, 0.22, -30.0),
+    "tool": (0.16, 0.84, 0.22, -26.0),
+    "gun": (0.14, 0.86, 0.20, -52.0),
+    "thrown": (0.14, 0.86, 0.20, -30.0),
+    "staff": (0.34, 0.52, 0.16, 88.0),
+    "shield": (0.30, 0.50, 0.14, 88.0),
+    "carried": (0.52, 0.60, 0.10, 46.0),
+}
+
 #: Optional authored attacks. These are available to an explicit row selection,
 #: not appended to either normal publication profile. A cut assumes blade-sized
 #: art; the very long, end-gripped Batter keeps the ordinary item_swing rows.
@@ -1321,7 +1336,8 @@ def build_library(fig: Figure, grip: str = "blade", *,
                  cat="status"))
     add(_seq("death", 8, 110, False, _even([hit, k.pose(root=(-0.03, -0.12, 0), spin=-35, head=(20, 0), face="pained"), down_back,
                                             k.lying(face_up=True, blink=1.0)]), cat="reaction"))
-    add(_seq("death_idle", 4, 200, True, _cycle([k.lying(face_up=True, blink=1.0), k.lying(face_up=True, blink=1.0, head=(-2, 0))]), cat="reaction"))
+    # Dead: one still pose, the last of `death`.
+    add(_seq("death_idle", 1, 200, True, _cycle([k.lying(face_up=True, blink=1.0)]), cat="reaction"))
     trip = k.lying(face_up=False, face="pained")
     add(_seq("trip_fall", 6, 80, False, _even([hit, trip]), cat="reaction"))
     add(_seq("trip_land", 6, 80, False, _even([trip, replace(trip, root=(trip.root[0], trip.root[1] - 0.004 * k.H, trip.root[2])), trip]), cat="reaction"))
@@ -1491,6 +1507,37 @@ def build_library(fig: Figure, grip: str = "blade", *,
                       open_right=1.0)
 
     add(_seq("wave", 8, 90, True, _cycle([wave(2 * math.pi * i / 8) for i in range(8)]), view="front_3q", cat="social"))
+
+    # At ease with a thing in the hand. ``item_hold`` is the ready stance, for
+    # a foe; these are the idle, the walk, the talk and the wave of a person who
+    # holds a thing. The fist stays closed on it and it stays still. The game
+    # draws them for a body with an item in its hand (``holding_row`` in
+    # ``ambition_sprite_sheet``), and the free hand does what a hand does.
+    def eased(pose: Pose, **move) -> Pose:
+        fwd, down, out_, pitch = ITEM_AT_EASE[grip]
+        held = k.hand(R, fwd + move.get("fwd", 0.0), down + move.get("down", 0.0), out_, pole=(0.45, 0.45, -0.7),
+                      item=pitch + pose.lean)
+        extra = {n: v for n, v in pose.extra.items() if n != "open_right"}
+        return replace(pose, hands={**pose.hands, "right": held}, extra=extra)
+
+    def other_hand(pose: Pose) -> Pose:
+        """The gesture of the right hand, made with the left one."""
+        rh = pose.hands["right"]
+        flip = lambda v: (-v[0], v[1], v[2])
+        extra = {("open_left" if n == "open_right" else n): v for n, v in pose.extra.items()}
+        return replace(pose, hands={**pose.hands, "left": replace(rh, at=flip(rh.at), pole=flip(rh.pole))}, extra=extra)
+
+    add(_seq("item_idle", 8, 120, True, [(t, eased(p)) for t, p in out["idle"].keys], view="front_3q", cat="item"))
+    add(_seq("item_walk", 8, 100, True, [(t, eased(p, fwd=0.05 * math.sin(math.tau * t))) for t, p in out["walk"].keys],
+             view=out["walk"].view, cat="item"))
+    # Near a foe: the ready stance (``item_hold``), carried forward in short steps.
+    ready = item_ready.hands["right"]
+    add(replace(out["fight_walk"], name="item_fight_walk", category="item",
+                keys=[(t, replace(p, hands={**p.hands, "right": ready})) for t, p in out["fight_walk"].keys]))
+    for name in ("talk", "wave"):
+        clip = out[name]
+        add(replace(clip, name=f"item_{name}", keys=[(t, eased(other_hand(p))) for t, p in clip.keys], category="item"))
+
     add(_seq("point", 6, 90, False, _even([stand, k.pose(lean=4, rh=k.hand(R, 0.97, -0.15, 0.05, pole=(0.3, 0.8, -0.2), wrist=-3), face="determined",
                                                          vis="a"), k.pose(lean=4, rh=k.hand(R, 0.97, -0.15, 0.05, wrist=-3))]), view="front_3q", cat="social"))
     add(_seq("nod", 6, 90, False, _even([stand, k.pose(head=(16, 0), face="happy"), stand, k.pose(head=(12, 0), face="happy"), stand]),
@@ -1803,7 +1850,7 @@ def coat_motion(clips: Mapping[str, dict], view: View, doc: dict) -> None:
         return
     strength = .30 + .70 * abs(view.s)
     for name, clip in clips.items():
-        travel = 15.0 if name in {"run", "dash"} else 6.0 if name in {"walk", "fight_walk"} else 0.0
+        travel = 15.0 if name in {"run", "dash"} else 6.0 if name in {"walk", "item_walk", "fight_walk"} else 0.0
         settle = name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"}
         for side in panels:
             bone = f"{side}_coat"

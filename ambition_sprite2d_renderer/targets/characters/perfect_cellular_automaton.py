@@ -18,6 +18,7 @@ from PIL import Image
 from ...authoring.rigdoc import RigDocument
 from ...profiling import profile
 from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.silhouette import Silhouette
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ...authoring.portrait import (
     FaceGuide,
@@ -279,7 +280,7 @@ def render(out_dir: str | Path, **opts):
     del opts
     doc = _doc()
     frame_transform: dict = {}
-    outputs = build_sheet(parts=True, 
+    outputs = build_sheet(parts=True, silhouette=Silhouette(units=0.92, bare=("eyes", "swap.eyes.*", "overlay:*")),
         frame_transform_out=frame_transform,
         target=TARGET_NAME,
         rows=ROWS,

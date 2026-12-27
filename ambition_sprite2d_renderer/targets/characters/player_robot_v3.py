@@ -926,14 +926,14 @@ POKE_REACH = 128 * 1.30
 POKE_HALF = 128 * 0.11
 # The down tilt's poke, in the 128 px frame (ground 118, centre 64): the line
 # of the drawn blade at its active frames, from the column of the body down to
-# the floor ahead. Measured off the rendered frames (hand 131.6,134.1 and tip
-# 170,152 in the rig's frame); `player_robot_v3_strikes.POKE_DOWN_DEG` poses
-# it. The robot is crouched, so the line starts at the height of a crouched
-# body, not at the standing centre.
-DOWN_POKE_ORIGIN = (64.0, 86.0)
-DOWN_POKE_DEG = 25.0
-DOWN_POKE_REACH = 68.0
-DOWN_POKE_HALF = 9.0
+# the floor ahead, and past the tip as far as the slash of the poke is drawn.
+# `player_robot_v3_strikes.POKE_DOWN_DEG` poses the blade on it. The robot is
+# crouched, so the line starts at the height of a crouched body, not at the
+# standing centre.
+DOWN_POKE_ORIGIN = (64.0, 88.0)
+DOWN_POKE_DEG = 13.0
+DOWN_POKE_REACH = 122.0
+DOWN_POKE_HALF = 11.0
 
 
 def _poke_poly(ox, oy, dx, dy, reach, half):

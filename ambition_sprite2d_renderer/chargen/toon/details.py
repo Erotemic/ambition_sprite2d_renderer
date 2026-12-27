@@ -334,6 +334,24 @@ def keys(st, w):
 
 
 @detail
+def rope(st, w):
+    """A coil of rope that hangs from the belt."""
+    k, y = st.k, st.fig.y_belt + 3 * st.k
+    if not st.sees(-52):
+        return
+    x = st.at(-52, y, 4 * k)[0]
+    hemp = (222, 184, 120)
+
+    def draw(p):
+        for i, (dx, tone) in enumerate(((3.2, mix(hemp, INK, .34)), (0, hemp), (-2.6, mix(hemp, (255, 250, 234), .25)))):
+            ring = oval(x + dx * k, y + 11 * k, 6.4 * k, 10.5 * k)
+            p.line(ring, 3.0 * k + 2.4)
+            p.line(ring, 3.0 * k - .4, tone)
+        p.shape(box(x - 5 * k, y - 1.5 * k, x + 5 * k, y + 3 * k, 1.6 * k), mix(hemp, INK, .2), IN * .9, 0, 0)
+    at_waist(st, "rope", draw, 25.0)
+
+
+@detail
 def towel(st, w):
     """A cloth over the right shoulder."""
     fig, k = st.fig, st.k
@@ -444,6 +462,25 @@ def badge(st, w):
         p.shape(path([(x - r, y - 4.6 * k), (x, y - 6 * k), (x + r, y - 4.6 * k), (x + r * .9, y + 1.4 * k), (x, y + 5.4 * k), (x - r * .9, y + 1.4 * k)], True), GOLD, IN, (-1.4, 0), 0)
         p.fill(star(x, y - .8 * k, 2.8 * k), mix(GOLD, INK, .5))
     on(st, "torso", "badge", draw, .26)
+
+
+@detail
+def cog(st, w):
+    """A brass cog pinned on the breast. It turns nothing."""
+    k = st.k
+    if not (st.front and st.sees(-44)):
+        return
+    # Lower on who has a scarf, that would hide it.
+    x, y = st.at(-46, st.fig.y_chest + (11 if "scarf" in st.spec.outfit.accessories else -1) * k, 4 * k)
+    wide = max(.66, st.view.facing(-40))
+
+    def draw(p):
+        teeth = [(x + r * wide * math.cos(a), y + r * math.sin(a))
+                 for i in range(8) for r, a in ((5.2 * k, (i - .28) * math.pi / 4), (7.8 * k, (i - .17) * math.pi / 4),
+                                                (7.8 * k, (i + .17) * math.pi / 4), (5.2 * k, (i + .28) * math.pi / 4))]
+        p.shape(poly(teeth), GOLD, IN * .8, 0, 0)
+        p.shape(oval(x, y, 2.1 * k * wide, 2.1 * k), mix(GOLD, INK, .62), FINE, 0, 0)
+    on(st, "torso", "cog", draw, .26)
 
 
 @detail

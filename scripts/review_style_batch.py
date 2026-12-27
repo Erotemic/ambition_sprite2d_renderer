@@ -43,6 +43,9 @@ def pictures(job):
     from ambition_sprite2d_renderer.targets.characters import townsfolk
     try:
         data = merged(yaml.safe_load((RECORDS / f"{name}.chargen.yaml").read_text(encoding="utf8")), {**changes, "family": "toon"})
+        if data["game"].get("holds"):
+            # In the game it is an item in the hand. Here it is painted there.
+            data["game"]["gear"] = [data["game"]["holds"], *data["game"].get("gear", [])]
         work = Path(tempfile.mkdtemp(dir=scratch))
         record = work / f"{name}.chargen.yaml"
         record.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf8")

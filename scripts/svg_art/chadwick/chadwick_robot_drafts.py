@@ -57,6 +57,18 @@ def outlined(sil, fill, items=(), cid=None, width=None):
     return body + [path(sil, "none", INK, width or 2 * OW)]
 
 
+def brick_phone(wx, wy):
+    """A telephone of about 1990: a thick case with a stub of an aerial, a
+    small screen and keys. No one has a smartphone (``tech.no_smartphones`` in
+    the story repository)."""
+    keys = [path(rect(wx + 6.4 + 5.2 * k, wy - 18 + 5 * row, wx + 9.8 + 5.2 * k, wy - 15 + 5 * row), NEON if (row, k) == (0, 0) else "#cfd6de")
+            for row in range(3) for k in range(3)]
+    return [line([(wx + 7, wy - 36), (wx + 6, wy - 58)], INK, 7.0), line([(wx + 7, wy - 36), (wx + 6, wy - 57)], "#5b6470", 3.0),
+            path(rect(wx + 2, wy - 38, wx + 24, wy + 6), "#7b8794", INK, 2.4),
+            path(rect(wx + 5, wy - 34, wx + 21, wy - 22), SCREEN, INK, 1.4),
+            line([(wx + 7, wy - 25), (wx + 11, wy - 29), (wx + 14, wy - 27), (wx + 19, wy - 32)], NEON, 1.8), *keys]
+
+
 def rect(x0, y0, x1, y1):
     return smooth([(x0, y0, True), (x1, y0, True), (x1, y1, True), (x0, y1, True)])
 
@@ -219,8 +231,7 @@ def arm(o, side):
     body = outlined(hand, fill, [line([(wx + 8, wy - 9), (wx + 9, wy + 9)], o["shell_sh"], 1.4)], f"clip-{side}-hand")
     prop = o["prop"]
     if near and prop == "phone":
-        body = [path(rect(wx + 6, wy - 32, wx + 22, wy + 2), "#111418", INK, 2.0), path(rect(wx + 8, wy - 29, wx + 20, wy - 2), SCREEN),
-                line([(wx + 10, wy - 12), (wx + 13, wy - 18), (wx + 16, wy - 14), (wx + 19, wy - 26)], NEON, 1.6)] + body
+        body = brick_phone(wx, wy) + body
     elif near and prop == "tablet":
         body = [path(rect(wx + 4, wy - 40, wx + 30, wy + 4), "#111418", INK, 2.0), path(rect(wx + 7, wy - 37, wx + 27, wy + 1), SCREEN),
                 line([(wx + 9, wy - 8), (wx + 14, wy - 16), (wx + 19, wy - 12), (wx + 25, wy - 30)], NEON, 1.8)] + body

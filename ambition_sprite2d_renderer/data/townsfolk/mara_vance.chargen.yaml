@@ -5,15 +5,20 @@
 schema: ambition-chargen-v1
 name: Mara Vance
 base: slim_female
+family: toon
 seed: 2605
 body:
   height_cm: 170
   age: 0.45
 hair:
-  style: ponytail
+  style: bun
 palette:
   skin: '#c99a78'
   hair: '#4a3a34'
+face:
+  nose: button
+  mouth: smile
+  brow: arched
 outfit:
   top: shirt
   sleeves: rolled
@@ -32,3 +37,6 @@ outfit:
 game:
   character_id: npc_mara_vance
   description: 'Mara Vance, who keeps the library in Mara Town, in the Unfinished dimension. She is an engineer.'
+  gear: [cog, pencil, satchel]
+  holds: top_hat
+  grip: carried

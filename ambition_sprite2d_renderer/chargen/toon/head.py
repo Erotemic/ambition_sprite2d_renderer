@@ -21,8 +21,10 @@ from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, rgb, vivid
 JAWS = {"round": (1.0, 1.0, 0.0), "square": (1.07, 1.24, 0.0), "pointed": (.93, .74, .03), "long": (.93, .90, .09), "wide": (1.14, 1.20, -.02)}
 #: (length out of the face, height, width, how far the tip hangs, the hump of
 #: its bridge, how round its tip is)
-NOSES = {"straight": (.19, .22, .078, .02, .0, .6), "broad": (.17, .20, .125, .01, .0, 1.0), "long": (.27, .25, .078, .03, .006, .5), "hooked": (.24, .25, .085, .075, .030, .6),
-         "button": (.12, .14, .095, -.01, -.016, .9), "upturned": (.18, .17, .08, -.055, -.020, .7)}
+#: They are small and round, as most noses are. A person who is to have a large
+#: nose says so in the record (``face.nose_projection_scale``, 1.6 or more).
+NOSES = {"straight": (.115, .20, .080, .008, .0, .9), "broad": (.105, .19, .125, .005, .0, 1.0), "long": (.145, .23, .080, .018, .003, .8), "hooked": (.140, .23, .085, .045, .016, .8),
+         "button": (.092, .15, .086, -.006, -.010, 1.0), "upturned": (.105, .16, .080, -.032, -.012, .9)}
 #: The neutral brow of a person: (raise, inner end, outer end, weight).
 BROWS = {"straight": (0, 0, 0, 1.0), "arched": (.45, -.1, -.15, .85), "angled": (-.1, -.55, .3, 1.05), "soft": (.15, .4, -.25, .9), "heavy": (-.3, -.12, 0, 1.6)}
 MOUTHS = {"neutral": (0.0, 0.0), "smile": (.62, 0.0), "frown": (-.62, 0.0), "smirk": (.30, .75)}
@@ -236,7 +238,7 @@ def nose(p, h: Head, skin, line) -> None:
     if h.st.turn > .9:
         # The nose is in the profile. Its wing and a little colour are here.
         x, y = h.at((.350 + wide * .10) * h.wide, .650)
-        p.line(f"M {x - hh * .012},{y - hh * .062} C {x - hh * .062},{y - hh * .045} {x - hh * .058},{y + hh * .012} {x - hh * .006},{y + hh * .002}", IN * .9)
+        p.line(f"M {x - hh * .020},{y - hh * .050} C {x - hh * .060},{y - hh * .038} {x - hh * .056},{y + hh * .010} {x - hh * .016},{y + hh * .004}", FINE * 1.1)
         return
     put = lambda l, z, v: h.at(h.off(l, z), v)
     ridge = h.ridge()
@@ -252,7 +254,8 @@ def nose(p, h: Head, skin, line) -> None:
     # The far side of the ridge from under the eye, the tip, and the near wing.
     line_ = [put(w, z, v) for z, v, w in ridge[1:7]] + near
     p.fill(path(line_) + " Z", mix(skin, (226, 70, 80), .13))
-    p.line(path(line_), IN * 1.1)
+    # A small nose with a heavy line is a blot.
+    p.line(path(line_[1:]), IN * .9)
 
 
 def neutral_of(st: Stage):

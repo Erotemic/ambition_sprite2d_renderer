@@ -40,7 +40,7 @@ BIRD = _ratite.ratite_fx(
     art_scale=ART_SCALE,
     frame_size=(FRAME_W, FRAME_H),
     # What it sheds when it is hit: scales, in its own colours.
-    feathers=(((111, 160, 106, 255), (70, 122, 76, 255)), ((226, 223, 166, 255), (111, 160, 106, 255))),
+    feathers=(),
     # The head bone runs from the back of the skull to the end of the snout.
     beak_length=41.6,
 )
