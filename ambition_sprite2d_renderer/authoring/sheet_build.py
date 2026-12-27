@@ -863,6 +863,7 @@ def build_sheet(
     track_parents: Optional[Dict[str, str]] = None,
     tween_rows: TweenRows | None = None,
     geometry_tracks: Sequence[str] = (),
+    silhouette: Optional["Silhouette"] = None,
     pose_tracks: Sequence[str] = (),
     frame_crop: Optional[Tuple[int, int, int, int]] = None,
     row_looping: Optional[Dict[str, bool]] = None,
@@ -885,6 +886,8 @@ def build_sheet(
     ``tween_rows`` are the clips a part-first flipbook tweens
     (``part_flipbook.resolve_tween_rows``: the publication policy's, else
     the locomotion loops). The recording optimizes its parts for them.
+    ``silhouette`` puts a dark line round the figure of a part-first sheet
+    (``authoring/silhouette.py``).
     ``geometry_tracks`` keeps the points and bounds of named parts when
     recording joins their artwork to meet the draw budget.
     ``pose_tracks`` lets a named track tween when its raster changes.
@@ -960,6 +963,7 @@ def build_sheet(
     source.part_texel_scale = part_texel_scale
     source.track_parents = dict(track_parents or {})
     source.geometry_tracks = tuple(geometry_tracks)
+    source.silhouette = silhouette
     source.pose_tracks = tuple(pose_tracks)
     source.render_clip = render_clip
     source.tween_rows = tween_rows
@@ -1468,8 +1472,22 @@ def render_sheet(
     if parts_mode:
         flipbook = finish_parts(body_metrics)
         del finish_parts
+        if getattr(source, "silhouette", None) is not None:
+            from . import silhouette
+            from .texel_density import body_height, catalog_height
+
+            height = catalog_height(target)
+            if not height:
+                raise ValueError(f"{target}: a silhouette needs the height of a character that draws this sheet")
+            silhouette.add(flipbook, source.silhouette, body_height(body_metrics) * flipbook.texel_scale / height)
+            pose = flipbook.recompose(rows[0][0], canon_index)
+            if flipbook.texel_scale != 1:
+                pose = pose.resize(tuple(round(side / flipbook.texel_scale) for side in pose.size), Image.Resampling.LANCZOS)
+            canonical_raw = pose.crop((crop_x, crop_y, crop_x + fw, crop_y + fh))
         realize, reason = _part_realization(flipbook, rendered_rows, fw, fh)
         if realize != "parts":
+            if getattr(source, "silhouette", None) is not None:
+                raise ValueError(f"{target}: a silhouette needs a sheet drawn from parts, refused: {reason}")
             print(f"[sheet:{target}] parts-first refused ({reason}): painting the sheet", flush=True)
             flipbook.realize = realize
             rendered_rows.clear()

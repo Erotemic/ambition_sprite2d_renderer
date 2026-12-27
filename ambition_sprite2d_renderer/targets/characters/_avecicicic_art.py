@@ -2,10 +2,26 @@
 
 The original speedster pose rig, timings, figure-eight path, and limb solver
 are retained. Only the art is swapped. No spines, white gloves or red shoes.
+
+The drawing is crude; the pen is the cast's (`authoring.toon_pen`): one bold
+contour, flat colours and one hard shade. A game unit is about 7.7 of the
+units here, so the contour of 10 is 1.3 game units, as Scout's and Bob's.
 """
 import math
+from itertools import count
 
-INK = '#171d29'
+from ...authoring.toon_pen import Toon, blend
+
+INK, COOL, WARM = (20, 16, 34), (34, 26, 84), (255, 246, 222)
+#: The contour, the contour of a thing inside the figure, and a mark.
+LINE, INNER, MARK = 10.0, 7.5, 6.0
+#: A limb's colour, without its contour.
+LIMB = 17.0
+_ids = count()
+
+
+def rgb(value):
+    return value if isinstance(value, tuple) else tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
 
 
 def is_super(s):
@@ -13,123 +29,150 @@ def is_super(s):
     return s.name == 'charged_avecicicic'
 
 
-def path(d, fill, stroke=INK, width=3.6):
-    return f'<path d="{d}" fill="{fill}" stroke="{stroke}" stroke-width="{width}" stroke-linejoin="round" stroke-linecap="round"/>'
+def far(s):
+    """The colour of what is behind the body."""
+    return blend(rgb(s.body), rgb(s.crease), .62)
 
 
-def line(d, color=INK, width=3):
-    return path(d, 'none', color, width)
+def shape(d, fill, ink=LINE, shade=0, lit=0):
+    # Each shape has its own clip. Its name must differ in the whole piece.
+    pen = Toon(INK, COOL, WARM, f'a{next(_ids)}_')
+    pen.shape(d, rgb(fill), ink, shade, lit)
+    return ''.join(pen.out)
 
 
-def oval(x, y, rx, ry, fill, stroke=INK, width=3.2):
-    return f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="{fill}" stroke="{stroke}" stroke-width="{width}"/>'
+def fill(d, colour):
+    pen = Toon(INK, COOL, WARM)
+    pen.fill(d, rgb(colour))
+    return ''.join(pen.out)
+
+
+def line(d, colour=INK, width=MARK):
+    pen = Toon(INK, COOL, WARM)
+    pen.line(d, width, rgb(colour))
+    return ''.join(pen.out)
+
+
+def ring(x, y, rx, ry):
+    return f'M {x - rx},{y} A {rx},{ry} 0 1 1 {x + rx},{y} A {rx},{ry} 0 1 1 {x - rx},{y} Z'
 
 
 def ear_far(s):
-    # Two broad, flexible ears, not a fan of pointed spines. Each has an
-    # internal fold and a blunt end. The far ear trails high behind the head.
+    # Two broad, flexible ears, not a fan of pointed spines. The far ear
+    # trails high behind the head.
     if is_super(s):
         # Same two ears, lifted a little higher and tapered at the tips.
-        return (path('M 239,92 C 225,65 211,24 180,6 Q 165,-1 163,17 C 160,51 183,98 222,112 Z',s.body)
-                +path('M 223,94 C 205,61 190,27 174,17 Q 171,47 214,102 Z',s.crease,INK,2.3))
-    return (path('M 239,92 C 224,60 181,33 128,38 Q 108,40 111,53 C 119,77 174,103 222,112 Z',s.body)
-            +path('M 222,93 C 193,62 149,47 124,49 Q 142,76 216,103 Z',s.crease,INK,2.3))
+        return shape('M 239,92 C 225,65 211,24 180,4 Q 163,-3 161,17 C 158,53 183,98 222,112 Z', far(s))
+    return shape('M 239,92 C 224,58 181,30 128,35 Q 106,38 109,53 C 118,80 174,104 222,112 Z', far(s))
 
 
 def ear_near(s):
     if is_super(s):
-        return (path('M 214,116 C 189,87 158,53 119,42 Q 101,37 98,53 C 98,79 145,128 187,142 Q 207,146 223,139 Z',s.body)
-                +path('M 208,126 C 176,94 139,65 111,53 Q 130,92 181,132 L 209,134 Z',s.crease,INK,2.3))
-    return (path('M 214,116 C 188,99 135,93 88,112 Q 67,120 72,133 C 79,151 126,159 163,151 Q 193,146 223,139 Z',s.body)
-            +path('M 208,126 C 166,111 118,116 86,129 Q 124,147 165,139 L 209,134 Z',s.crease,INK,2.3))
+        return (shape('M 214,116 C 189,85 158,51 119,40 Q 99,35 96,53 C 96,81 145,130 187,144 Q 207,148 223,139 Z', s.body, shade=(-5, 7))
+                +fill('M 204,126 C 176,97 144,70 118,57 Q 136,92 181,126 Z', s.crease))
+    return (shape('M 214,116 C 188,97 135,90 86,110 Q 64,119 70,134 C 78,154 126,162 163,154 Q 193,148 223,139 Z', s.body, shade=(0, 8))
+            +fill('M 202,126 C 166,113 124,115 96,127 Q 130,139 165,134 Z', s.crease))
 
 
 def tail(s):
     # One rubbery, forkless tail, hanging from the hip rather than the head.
-    return (path('M 205,282 C 162,289 135,268 107,263 Q 74,256 68,279 Q 63,298 83,306 Q 96,309 103,296 Q 84,299 84,286 Q 85,274 108,283 C 145,306 169,317 208,306 Z',s.body)
-            +line('M 197,298 Q 159,303 124,281',s.crease,3))
+    return shape('M 205,280 C 162,286 137,264 108,259 Q 70,252 63,279 Q 59,302 82,311 Q 101,314 107,299 Q 92,300 91,289 Q 93,281 109,289 C 145,311 169,322 208,309 Z', far(s))
 
 
 def head(s):
-    # Asymmetric potato-shaped face, a single tooth and two mismatched eyes.
-    return (path('M 227,176 L 226,151 L 252,148 L 253,176 Q 244,186 227,176 Z',s.body)
-            +path('M 198,104 C 199,79 226,67 255,70 Q 295,67 307,92 C 317,107 307,126 318,137 Q 333,154 308,167 C 287,181 250,174 226,166 Q 196,154 198,104 Z',s.body)
-            +line('M 210,94 Q 224,83 242,85',s.crease,3)
-            +oval(286,134,6,4,s.crease,INK,2.2)
-            +oval(299,133,3,2,INK,'none',0))
+    # Asymmetric potato-shaped face with a blunt nose bump.
+    return (shape('M 223,180 L 222,150 L 256,148 L 257,180 Z', s.body, shade=(0, 0))
+            +shape('M 198,104 C 199,79 226,66 255,69 Q 295,66 308,92 C 318,107 309,126 320,137 Q 335,155 309,168 C 287,182 250,176 226,167 Q 196,154 198,104 Z', s.body, shade=(8, 9), lit=(5, 5))
+            +fill(ring(305, 133, 5.5, 4), INK))
 
 
 def eyes(s, kind):
     out=[]
-    for i,(x,y,rx,ry) in enumerate([(228,109,19,18),(278,108,24,14)]):
-        if kind in ('closed','dead'):
-            if kind=='closed':
-                out.append(line(f'M {x-rx*.7},{y-5} Q {x},{y+5} {x+rx*.7},{y-5}',INK,3.4))
-            else:
-                out.append(line(f'M {x-8},{y-7} L {x+8},{y+7} M {x+8},{y-7} L {x-8},{y+7}',INK,3.4))
+    for i,(x,y,rx,ry) in enumerate([(227,107,22,21),(279,107,26,16)]):
+        if kind=='closed':
+            out.append(line(f'M {x-rx*.7},{y-5} Q {x},{y+8} {x+rx*.7},{y-5}', INK, 8))
             continue
-        sy=.45 if kind=='squint' else (1.12 if kind=='wide' else 1.)
-        out.append(oval(x,y,rx,ry*sy,s.eye))
+        if kind=='dead':
+            out.append(line(f'M {x-10},{y-9} L {x+10},{y+9} M {x+10},{y-9} L {x-10},{y+9}', INK, 8))
+            continue
+        sy=.5 if kind=='squint' else (1.12 if kind=='wide' else 1.)
+        out.append(shape(ring(x,y,rx,ry*sy), s.eye, INNER))
         if kind=='dizzy':
-            out.append(line(f'M {x-6},{y+2} Q {x-9},{y-7} {x+3},{y-6} Q {x+11},{y+3} {x},{y+7} Q {x-6},{y+4} {x},{y}',s.pupil,2.5))
+            out.append(line(f'M {x-7},{y+2} Q {x-10},{y-8} {x+3},{y-7} Q {x+12},{y+3} {x},{y+8}', s.pupil, 5))
         else:
-            dx=([8,-8][i] if kind=='derp' else [3,5][i]);dy=([3,-2][i] if kind=='derp' else 0)
-            out.append(oval(x+dx,y+dy,5.2,5.8*min(1.,sy+.35),s.pupil,'none',0))
+            dx=([9,-9][i] if kind=='derp' else [4,6][i]); dy=([4,-3][i] if kind=='derp' else 0)
+            out.append(fill(ring(x+dx, y+dy, 7.5, 8*min(1., sy+.25)), s.pupil))
             if is_super(s):
-                out.append(oval(x+dx-1,y+dy-1,2.4,2.6,'#fffde1','none',0))
+                out.append(fill(ring(x+dx-2, y+dy-3, 2.8, 2.8), '#fffde1'))
     return ''.join(out)
 
 
 def mouth(s, kind):
+    dark, tooth = '#263148', '#f7eee2'
     if kind=='open':
-        return path('M 239,146 Q 270,140 307,147 Q 302,166 277,166 Q 250,166 239,146 Z','#263148')+path('M 267,145 L 268,155 L 278,155 L 279,145 Z','#f7eee2',INK,1.7)
+        return (shape('M 237,145 Q 270,138 309,146 Q 304,172 276,172 Q 248,171 237,145 Z', dark, INNER)
+                +fill('M 264,144 L 265,158 L 280,158 L 281,144 Z', tooth))
     if kind=='ouch':
-        return line('M 240,154 L 252,148 L 264,155 L 278,148 L 292,155 L 304,149',INK,3)
+        return line('M 238,156 L 252,148 L 266,156 L 280,148 L 294,156 L 306,149', INK, 7)
     if kind=='flat':
-        return line('M 242,153 Q 274,151 304,153',INK,3.2)
-    return (path('M 238,146 Q 268,157 307,145 Q 295,168 269,166 Q 248,164 238,146 Z','#263148')
-            +path('M 271,154 L 270,162 L 280,162 L 281,154 Z','#f7eee2',INK,1.6))
+        return line('M 241,154 Q 274,151 306,154', INK, 7.5)
+    return (shape('M 235,145 Q 268,157 310,144 Q 297,173 269,171 Q 246,168 235,145 Z', dark, INNER)
+            +fill('M 266,154 L 266,166 L 281,166 L 281,153 Z', tooth))
 
 
 def torso(s):
     # Deliberately simple oval body with an irregular blue throat/belly
     # marking, not a tan oval. Small three-dot marking reinforces identity.
-    return (path('M 246,174 C 287,169 316,195 321,239 Q 330,284 293,315 Q 261,337 218,320 C 181,308 169,278 173,237 Q 178,191 219,178 Z',s.body)
-            +path('M 245,193 Q 278,191 293,220 L 278,239 L 291,253 Q 285,280 260,293 Q 238,278 220,249 L 231,231 L 218,215 Q 227,198 245,193 Z',s.cream,INK,2.7)
-            +oval(260,215,4,4,s.crease,'none',0)+oval(248,228,3.3,3.3,s.crease,'none',0)+oval(270,230,3,3,s.crease,'none',0))
+    return (shape('M 246,173 C 288,168 318,194 323,239 Q 332,286 294,317 Q 261,339 217,322 C 179,309 167,278 171,237 Q 176,190 219,177 Z', s.body, shade=(13, 14), lit=(6, 6))
+            +fill('M 245,196 Q 276,194 290,220 L 276,239 L 288,253 Q 282,277 259,289 Q 238,275 222,249 L 233,231 L 221,215 Q 229,200 245,196 Z', s.cream)
+            +fill(ring(259,214,6,6), s.crease)+fill(ring(245,230,5,5), s.crease)+fill(ring(270,233,5,5), s.crease))
 
 
-def hand(s, size, far):
+def hand(s, size, is_far):
     # Bare blue mitten-like paw with two little digits, same cartoon reach.
-    rx=25 if far else 17; ry=20 if far else 12
-    return f'<g transform="scale({size})">'+(path(f'M {-rx},0 Q {-rx-3},{-ry} -5,{-ry} Q 4,{-ry-5} 10,{-ry+2} Q {rx+5},{-ry-2} {rx},{2} Q {rx+3},{ry} 7,{ry} Q {-rx},{ry+2} {-rx},0 Z',s.body)
-            +line(f'M 8,{-ry+3} Q 13,-3 11,2',s.crease,2.4))+'</g>'
+    rx=25 if is_far else 20; ry=20 if is_far else 15
+    # The contour keeps its width when the pose changes the size of the hand.
+    ink=LINE/size
+    return (f'<g transform="scale({size})">'
+            +shape(f'M {-rx},0 Q {-rx-3},{-ry} -5,{-ry} Q 4,{-ry-5} 10,{-ry+2} Q {rx+5},{-ry-2} {rx},2 Q {rx+3},{ry} 7,{ry} Q {-rx},{ry+2} {-rx},0 Z',
+                   far(s) if is_far else s.body, ink, 0 if is_far else (4/size, 5/size))
+            +line(f'M 9,{-ry+5} Q 13,-3 10,3', INK, MARK*.9/size)+'</g>')
 
 
 def foot(rig, s, facing, size, seed):
     # Same ellipse and sole geometry as the original rig. These are ochre
     # bare two-toed feet, not red sneakers. Toe seam stays inside silhouette.
-    pts=rig._wobble_blob(facing*14*size,6*size,34*size,13*size,seed,amp=.055)
-    return (rig._fill(pts,s.shoe)
-            +line(f'M {facing*33*size},{-3*size} Q {facing*26*size},{4*size} {facing*34*size},{13*size}', '#85592b' if not is_super(s) else s.crease,2.5))
+    pts=rig._wobble_blob(facing*14*size,6*size,34*size,14*size,seed,amp=.055)
+    return (shape(rig._smooth(pts), s.shoe, LINE, (0, 6), (3, 4))
+            +line(f'M {facing*35*size},{-1*size} Q {facing*27*size},{4*size} {facing*34*size},{11*size}', INK, MARK*.9))
+
+
+def limb(rig, img, s, points, name, is_far):
+    """Two strokes: both contours first, so that the joint has no line across it."""
+    colour=far(s) if is_far else rgb(s.body)
+    for layer,width,paint in (('ink',LIMB+2*LINE*.85,INK),('',LIMB,colour)):
+        for k,(a,b) in enumerate(zip(points[:-1],points[1:])):
+            length=round(math.dist(a,b))
+            degrees=math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))
+            rig._put(img,('avecicicic','seg',length,width,paint),
+                     lambda n=length,w=width,c=paint: line(f'M 0,0 L {n},0',c,w),(0.,0.),a,degrees,f'{name}_{k}{layer}')
 
 
 def curl(s):
     # Rounded coiled creature, ears folded around the head, tail wrapping
     # around the perimeter. No quill tips.
-    return (path('M 184,280 Q 207,250 246,250 Q 292,250 311,284 Q 331,319 310,354 Q 285,391 245,394 Q 198,393 178,355 Q 160,316 184,280 Z',s.body)
-            +path('M 192,283 Q 216,257 245,270 Q 260,281 251,291 Q 216,275 194,306 Z',s.crease)
-            +path('M 218,293 Q 236,276 265,284 Q 292,289 301,314 Q 307,336 282,344 Q 253,350 231,333 Q 216,321 218,293 Z',s.body)
-            +oval(244,303,13,12,s.eye)+oval(251,303,4,5,s.pupil,'none',0)
-            +oval(275,307,13,9,s.eye)+oval(270,307,4,4,s.pupil,'none',0)
-            +line('M 249,326 Q 270,339 291,323',INK,3)
-            +path('M 224,351 Q 241,342 260,350 Q 279,355 272,367 Q 250,378 226,368 Z',s.shoe)
-            +path('M 184,307 Q 168,350 208,378 Q 252,405 294,367 Q 307,355 300,345 Q 292,341 285,352 Q 268,379 235,375 Q 201,369 194,344 Q 188,329 194,313 Z',s.body)
-            +line('M 193,344 Q 202,371 234,380',s.crease,3))
+    return (shape('M 184,280 Q 207,250 246,250 Q 292,250 311,284 Q 331,319 310,354 Q 285,391 245,394 Q 198,393 178,355 Q 160,316 184,280 Z', s.body, shade=(9, 10), lit=(5, 5))
+            +fill('M 194,285 Q 216,260 243,271 Q 254,280 247,288 Q 216,276 197,304 Z', s.crease)
+            +line('M 219,302 Q 236,281 265,285 Q 292,291 300,315')
+            +shape(ring(243,305,16,15), s.eye, INNER)+fill(ring(250,305,6,7), s.pupil)
+            +shape(ring(281,309,15,11), s.eye, INNER)+fill(ring(276,309,5.5,6), s.pupil)
+            +line('M 248,333 Q 270,346 292,329', INK, 7)
+            +shape('M 222,354 Q 241,343 262,351 Q 283,357 274,371 Q 250,382 224,371 Z', s.shoe, INNER)
+            +line('M 190,322 Q 186,352 214,373'))
 
 
 def charged_speed(s):
-    return ''.join(line(f'M {40-length},{y} L 40,{y}', s.body if k % 2 else '#ffb52a',4.5)
+    return ''.join(line(f'M {40-length},{y} L 40,{y}', s.body if k % 2 else '#ffb52a',7)
                    for k,(y,length) in enumerate(((170,110),(215,160),(262,130),(310,90))))
 
 
@@ -171,20 +214,19 @@ def draw_placed(rig, skin, pose, body_only=False):
     def draw_hand(f,at,size):
         size=round(size,1)
         put('hand_'+f,lambda:hand(skin,size,f=='back'),(0,0),at,key=(size,))
-    def limb(points,width,name):rig._limb(img,skin,points,width,name)
     if pose.legs:
-        limb([s.hip_back,s.knee_back,s.foot_back],15,'leg_back')
+        limb(rig,img,skin,[s.hip_back,s.knee_back,s.foot_back],'leg_back',True)
         draw_foot('back',s.foot_back,pose.shoe_back_tilt)
-    limb([s.shoulder_back,s.elbow_back,s.hand_back],15,'arm_back')
+    limb(rig,img,skin,[s.shoulder_back,s.elbow_back,s.hand_back],'arm_back',True)
     draw_hand('back',s.hand_back,pose.glove_back)
     put('torso',lambda:torso(skin),rig.LEAN_PIVOT,s.pivot,pose.lean)
     if pose.legs:
-        limb([s.hip_front,s.knee_front,s.foot_front],15,'leg_front')
+        limb(rig,img,skin,[s.hip_front,s.knee_front,s.foot_front],'leg_front',False)
         draw_foot('front',s.foot_front,pose.shoe_front_tilt)
     put('head',lambda:head(skin),rig.NECK,s.neck,ht)
     put('mouth',lambda:mouth(skin,pose.mouth),rig.NECK,s.neck,ht,key=(pose.mouth,))
     put('eyes',lambda:eyes(skin,pose.eyes),rig.NECK,s.neck,ht,key=(pose.eyes,))
-    limb([s.shoulder_front,s.elbow_front,s.hand_front],14,'arm_front')
+    limb(rig,img,skin,[s.shoulder_front,s.elbow_front,s.hand_front],'arm_front',False)
     draw_hand('front',s.hand_front,pose.glove_front)
     if fx and 'dirt' in pose.fx:
         put('dirt',rig._dirt_svg,(246,395),(246+pose.root[0],395))

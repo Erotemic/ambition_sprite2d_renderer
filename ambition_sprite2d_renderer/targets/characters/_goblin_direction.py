@@ -205,37 +205,9 @@ def _paint_torso(p, painter, g, *, opposite=False):
     def surface(points,col):
         projected=_surface_polygon(g,points)
         if projected:plane(projected,col)
-    # Scapula, near flank, near pec, far pec and belly are distinct material
-    # regions, not different colors assigned to an invariant screen patch.
-    surface([(-145,-7),(-108,-10),(-60,-8),(-32,-5),(-57,-.5),(-112,1),(-150,-2)],
-            L.blend(fill,shade,.43))
-    surface([(-42,-7),(-18,-10),(24,-9),(48,-5),(32,-1),(-18,1),(-45,-2)],
-            L.blend(fill,light,.37))
-    for lo,hi in ((32,87),(93,148)):
-        surface([(lo,-7),(lo+14,-10),(hi-8,-8.5),(hi,-5),
-                 (hi-5,-1.8),(lo+15,-.5),(lo,-3)],L.blend(fill,light,.43))
-        surface([(lo+5,-2),(lo+15,-.5),(hi-5,-1.8),(hi-8,-.7),
-                 (lo+14,1),(lo+4,-.9)],L.blend(fill,shade,.68))
     if not shirt:
         surface([(42,.3),(73,-1),(111,-.4),(139,2),(125,7.8),
                  (62,8.5),(42,4.5)],L.blend(skin,pal['belly'],.66))
-        surface([(-127,1),(-89,2),(-53,1),(-42,5),(-73,8.5),(-114,8)],
-                L.blend(fill,shade,.19))
-    # The attachment footprint lives at the actual projected near-arm FK
-    # socket. A tapered deltoid plane helps it read as one continuous body.
-    sx,sy=g['near']; span=max(.25,math.cos(g['angle']))*w
-    plane([(sx-3.6*span,sy-1.1*h),(sx-1.9*span,sy-2.5*h),
-           (sx+1.6*span,sy-2.0*h),(sx+3.5*span,sy+.9*h),
-           (sx+.7*span,sy+3.5*h),(sx-2.6*span,sy+2.2*h)],
-          L.blend(fill,light,.29))
-    # Sternum/spine creases emerge gradually from the tangent rather than
-    # snapping into a different drawing. Their contrast follows visibility.
-    center=_surface_center(g)
-    for phi in (-math.pi/2,math.pi/2):
-        visibility=math.cos(phi-center)
-        if visibility>0.01:
-            stroke([_surface_point(g,phi,y) for y in (-7,-4,-1,2)],
-                   L.blend(fill,shade,.74*min(1.,visibility*2.)),.65)
     # Neck opening is actually centered on the painted collar rather
     # than sliding sideways on the tunic as the chest turns.
     if outfit=='tunic':
@@ -380,8 +352,6 @@ def _paint_head(p,painter,g,yaw,blink,squint,dead,mouth,opposite):
     def P(points):return L.scaled(points,hs)
     def pos(x,y):return x*hs,y*hs
     p.shape(cran,pal['skin'],ink,L.OW,shade=pal['skin_sh'],light=pal['skin_lt'],d=(1.8,2.4))
-    p.inner(P([(-9,-8),(-4,-11),(4,-10),(8,-7),(5,-5),(-5,-5)]),
-            L.blend(pal['skin'],pal['skin_lt'],.30),clip=cran)
     for ex,ey,ratio,side in g['eyes']:
         delta=painter.eye_inset-.25; depth=max(0.,delta/.75)
         ex+=(-side*.45 if front else -.8)*delta; ey-=.45*delta
@@ -397,17 +367,17 @@ def _paint_head(p,painter,g,yaw,blink,squint,dead,mouth,opposite):
         elif blink:
             p.line(P([(ex-ew,ey),(ex+ew,ey+.1)]),ink,.85)
         elif painter.L['eye']=='glow':
-            p.ellipse(pos(ex,ey),(ew*hs,eh*hs),pal['eye'],ink,.45)
+            p.ellipse(pos(ex,ey),(ew*hs,eh*hs),pal['eye'])
             p.ellipse(pos(ex+.5*ratio,ey-.8),(.7*ratio*hs,.85*hs),pal['eye_glow'])
         elif painter.L['eye']=='friendly':
-            p.ellipse(pos(ex,ey),(ew*hs,eh*1.22*hs),pal['sclera'],ink,.45)
+            p.ellipse(pos(ex,ey),(ew*hs,eh*1.22*hs),pal['sclera'])
             pupil=ex+(.52 if not front else -side*.20)*ratio
             p.ellipse(pos(pupil,ey),(1.02*ratio*hs,1.55*hs),ink)
             p.ellipse(pos(pupil-.3,ey-.6),(.40*ratio*hs,.42*hs),pal['eye_glow'])
         else:
-            p.shape(P([(ex-ew,ey),(ex-ew*.45,ey-eh),(ex+ew*.9,ey-eh*.52),
-                       (ex+ew,ey+.5),(ex+ew*.45,ey+eh*.78),(ex-ew*.55,ey+eh*.65)]),
-                    pal['sclera'],ink,.45,corner_n=3)
+            aperture=P([(ex-ew,ey),(ex-ew*.45,ey-eh),(ex+ew*.9,ey-eh*.52),
+                        (ex+ew,ey+.5),(ex+ew*.45,ey+eh*.78),(ex-ew*.55,ey+eh*.65)])
+            p.inner(aperture,pal['sclera'],n=3)
             pupil=ex+(.52 if not front else -side*.20)*ratio
             p.ellipse(pos(pupil,ey),(.92*ratio*hs,1.3*hs),ink)
             p.ellipse(pos(pupil-.22,ey-.55),(.35*ratio*hs,.38*hs),pal['eye_glow'])
@@ -419,7 +389,7 @@ def _paint_head(p,painter,g,yaw,blink,squint,dead,mouth,opposite):
         else:
             p.line(P([(ex-inner*(ew+.4),by-.3),(ex,by-.55),(ex+inner*(ew+.4),by+.45+.6*squint+(0.45 if kind=='brute' else 0.))]),
                    ink,1.1 if kind=='brute' else .80)
-    p.shape(nose,pal['skin'],ink,.78,shade=pal['skin_sh'],light=pal['skin_lt'],d=(1.1,1.3))
+    p.shape(nose,pal['skin'],ink,L.OW*.8,shade=pal['skin_sh'],light=pal['skin_lt'],d=(1.1,1.3))
     for x in ((-2.6,2.6) if front else (cx+4.3,cx+7.1)):
         p.ellipse(pos(x,2.45),(.72*hs,.46*hs),pal['skin_sh'])
     # Cheek/jaw remain full, even with deep-set eyes. The mouth opens
@@ -428,7 +398,7 @@ def _paint_head(p,painter,g,yaw,blink,squint,dead,mouth,opposite):
     if mouth>0:
         jaw=P([(cx-jw-1.2,y-.6),(cx+jw+1,y-.6),(cx+jw+1.0,y+drop+1.6),
                (cx,y+drop+3.5),(cx-jw-1.4,y+drop+1.7)])
-        p.shape(jaw,pal['skin'],ink,.8,shade=pal['skin_sh'],d=(1.,1.0))
+        p.shape(jaw,pal['skin'],ink,L.OW*.8,shade=pal['skin_sh'],d=(1.,1.0))
         cavity=P([(cx-jw+.6,y),(cx+jw-.2,y),(cx+jw-.5,y+drop+1.2),(cx,y+drop+1.8),(cx-jw+.7,y+drop*.8)])
         p.inner(cavity,pal['mouth'],clip=jaw)
         p.inner(P([(cx-jw*.48,y+drop*.62),(cx+jw*.53,y+drop*.57),(cx+jw*.42,y+drop+1),(cx-jw*.38,y+drop+1.0)]),
@@ -448,7 +418,7 @@ def _paint_hats(p,painter,g,front,opposite):
     """Front and oblique equipment contours; never rotate a profile hat."""
     pal,ink=painter.pal,painter.pal['ink'];hats=painter.L['hats']; hs=g['hs'];cx=0 if front else 1.5
     def pts(a):return L.scaled(a,hs)
-    def shape(a,col,sh,lt=None,w=.85):p.shape(pts(a),col,ink,w,shade=sh,light=lt,d=(.9,1.2))
+    def shape(a,col,sh,lt=None,w=.85):p.shape(pts(a),col,ink,w*L.OW,shade=sh,light=lt,d=(.9,1.2))
     def side_marker(points):
         return [(-x,y,*flags) for x,y,*flags in points] if opposite else points
     if 'iron_cap' in hats:
@@ -526,7 +496,7 @@ def hand(painter,S,near,yaw):
     from the hand artwork. The scene reflection then reflects the whole
     anatomical assembly, not just its sword.
     """
-    yaw=head_yaw(yaw);pal=painter.pal;k=1+.45*(painter.L['limb']-1)
+    yaw=head_yaw(yaw);pal=painter.pal;k=L.HAND*(1+.45*(painter.L['limb']-1))
     def paint(p):
         fill,sh=limb_tones(pal,near,yaw)
         def points(pts):
@@ -534,11 +504,8 @@ def hand(painter,S,near,yaw):
         contour=points([(-3.2,-1.5),(-1.8,-3),(1,-3.4),(3.2,-2.5),(3.9,.2),
                         (3,2.8),(0,3.2),(-2.7,2)])
         p.shape(contour,fill,pal['ink'],L.OW,shade=sh,d=(.8,.9))
-        p.inner(points([(-2,-1.8),(1,-2.6),(2.8,-1.5),(1.8,.2),(-1.6,.4)]),
-                L.blend(fill,pal['skin_lt'],.35),clip=contour)
         for x in (.3,1.9):p.line(points([(x,-2.5),(x+.3,-.7)]),sh,.5)
         # Opposing thumb pad, separated from the finger row.
         thumb=points([(-2,.5),(-.45,-.25),(1.4,.65),(.9,2.0),(-1.1,2.1)])
-        p.inner(thumb,L.blend(fill,pal['skin_lt'],.24),clip=contour)
         p.line(points([(-1.8,.5),(-.2,-.1),(1.4,.7),(.9,2)]),sh,.6)
-    return L.piece(painter.key('directional_hand',yaw,near),10,S,paint)
+    return L.piece(painter.key('directional_hand',yaw,near),14,S,paint)
