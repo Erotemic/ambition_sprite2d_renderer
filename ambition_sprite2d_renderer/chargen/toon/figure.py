@@ -12,9 +12,11 @@ import math
 from dataclasses import replace
 
 from ...authoring.toon_pen import box, oval, path, poly
+from ...evil_faction_mark import mark_points
 from ..drape import PANEL_BONES, SKIRT_BONE
 from ..draw import grip_point, zmap_for
 from ..drawkit import SIDES
+from ..wear import wears_band
 from .library import add, get, part
 from .stage import FINE, IN, LIT, OUT, Stage, lerp, mix, shade_of, vivid
 
@@ -94,11 +96,13 @@ def arms(st: Stage, w: Clothes, z) -> None:
         tone = w.sleeve if depth == "near" or st.turn < .5 else mix(w.sleeve, (84, 40, 104), .18)
         full = (w.coat if w.over else w.shirt).full
 
-        def upper(p, S=S, E=E, tone=tone):
+        def upper(p, S=S, E=E, tone=tone, side=side):
             if w.upper < 1:
                 p.shape(limb(st, S, E, (rs * .9, rs * .9, re)), w.skin, OUT, shade_of(rs * 2), LIT)
             sleeve = (rs * 1.12 + ease, rs * 1.10 + ease, (re + rs) / 2 + ease, re + ease)
             p.shape(limb(st, S, E, sleeve, end=w.upper, round_end=w.upper == 1), tone, OUT, shade_of(rs * 2), LIT)
+            if wears_band(w.o, side, st.view):
+                _armband(st, p, w, side, S, E, sleeve)
 
         def lower(p, E=E, W=W, tone=tone):
             p.shape(limb(st, E, W, (re, re * 1.06, rw * 1.05)), w.skin, OUT, shade_of(re * 2), LIT)
@@ -120,6 +124,27 @@ def arms(st: Stage, w: Clothes, z) -> None:
         if depth == "near" or st.turn < .1:
             _shoulder(st, w, depth, S, rs * 1.12 + ease, z["torso"] + .5)
         hand(st, w, depth, side, z[f"{depth}_arm_hand"])
+
+
+def _armband(st: Stage, p, w: Clothes, side: str, S, E, sleeve) -> None:
+    """The armband of the Evil dimension on the upper sleeve, and its mark on
+    the outer front of the arm: it goes round with the person."""
+    t0, t1 = .30, .66
+    wide = [lerp(sleeve[int(3 * t)], sleeve[min(3, int(3 * t) + 1)], 3 * t % 1) + .5 * st.k for t in (t0, (t0 + t1) / 2, t1)]
+    p.shape(limb(st, S, E, wide, start=t0, end=t1, round_end=False, round_start=False), vivid(w.o.sleeve_band_color), IN * 1.3, shade_of(wide[1] * 2), 0)
+    if w.o.sleeve_band_mark != "castle_godwin":
+        return
+    out = math.copysign(.72, st.fig.joints[f"{side}_shoulder"][0])
+    normal = (out, 0.0, .69)
+    if st.view.depth(normal) < .30:
+        return
+    r = min(wide[1] * .80, (t1 - t0) * math.dist(S, E) * .42)
+    narrow = max(.45, st.view.depth(normal))
+    mid = (t0 + t1) / 2
+    x = S[0] + (E[0] - S[0]) * mid + st.p(normal)[0] * wide[1] * .62
+    y = S[1] + (E[1] - S[1]) * mid
+    p.fill(oval(x, y, r * narrow, r), (246, 244, 238))
+    p.fill(poly([(x + px * narrow, y + py) for px, py in mark_points((0.0, 0.0), r * .82)]), (22, 20, 24))
 
 
 def _shoulder(st: Stage, w: Clothes, depth: str, S, r: float, z: float) -> None:
