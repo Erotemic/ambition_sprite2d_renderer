@@ -233,7 +233,7 @@ def _draw_pot():
 # ---------------------------------------------------------------------------
 
 
-def _draw_stilt_house():
+def _draw_stilt_house(t: float):
     w, h = STILT_FRAME
     f = K.Frame(STILT_FRAME)
     water_top, foot = 262.0, h - 6.0
@@ -245,12 +245,12 @@ def _draw_stilt_house():
     f.poly([(8.0, water_top), (248.0, water_top), (248.0, foot), (8.0, foot)], LAGOON, body=False)
     f.poly([(8.0, water_top + 18.0), (248.0, water_top + 18.0), (248.0, foot), (8.0, foot)], LAGOON_DEEP, body=False)
     for k in range(6):
-        x = 18.0 + k * 40.0
-        f.ink([(x, water_top + 6.0 + (k % 2) * 8.0), (x + 18.0, water_top + 6.0 + (k % 2) * 8.0)], 1.4, LAGOON_LIGHT)
+        x, y = 18.0 + k * 40.0 + 5.0 * math.sin(2.0 * math.pi * (t + k * 0.21)), water_top + 6.0 + (k % 2) * 8.0
+        f.ink([(max(9.0, x), y), (min(247.0, x + 18.0), y)], 1.4, LAGOON_LIGHT)
     for x in (40.0, 92.0, 140.0, 192.0, 222.0):
         f.limb([(x, floor + 4.0), (x + 2.0, foot - 2.0)], 7.0, WOOD)
         f.ink([(x - 1.6, floor + 8.0), (x - 1.0, water_top - 2.0)], 1.0, WOOD_LIGHT)
-        f.ellipse(x + 1.0, water_top + 1.0, 8.0, 1.8, LAGOON_LIGHT, body=False)
+        f.ellipse(x + 1.0, water_top + 1.0, 8.0 + 1.6 * math.sin(2.0 * math.pi * (t + x * 0.013)), 1.8, LAGOON_LIGHT, body=False)
     # The floor of split poles, and the platform before the door.
     f.poly([(26.0, floor - 4.0), (236.0, floor - 4.0), (236.0, floor + 6.0), (26.0, floor + 6.0)], WOOD)
     f.poly([(26.0, floor + 2.0), (236.0, floor + 2.0), (236.0, floor + 6.0), (26.0, floor + 6.0)], WOOD_SHADE, body=False)
@@ -811,7 +811,7 @@ def _draw_kumara():
 TARGETS: Dict[str, dict] = {
     "history_lapita_pot": _publisher("history_lapita_pot", "Lapita Pot", STILL, POT_FRAME, lambda anim, i, n: _draw_pot(),
                                      {"foot": (48.0, 96.0)}, "Scenery", SCENERY),
-    "history_stilt_house": _publisher("history_stilt_house", "Stilt House", STILL, STILT_FRAME, lambda anim, i, n: _draw_stilt_house(),
+    "history_stilt_house": _publisher("history_stilt_house", "Stilt House", [("idle", 8, 140)], STILT_FRAME, lambda anim, i, n: _draw_stilt_house(i / n),
                                       {"foot": (128.0, 320.0)}, "Scenery", SCENERY),
     "history_outrigger_canoe": _publisher("history_outrigger_canoe", "Outrigger Canoe", STILL, OUTRIGGER_FRAME, lambda anim, i, n: _draw_outrigger(),
                                           {"top": ((OUTRIGGER_SPAN[0] + OUTRIGGER_SPAN[1]) / 2.0, OUTRIGGER_TOP)}, "Scenery", PLATFORM),
@@ -835,7 +835,7 @@ TARGETS: Dict[str, dict] = {
 #: The drawing of each target, by its row (for previews).
 DRAW = {
     "history_lapita_pot": lambda anim, i, n: _draw_pot(),
-    "history_stilt_house": lambda anim, i, n: _draw_stilt_house(),
+    "history_stilt_house": lambda anim, i, n: _draw_stilt_house(i / n),
     "history_outrigger_canoe": lambda anim, i, n: _draw_outrigger(),
     "history_coconut_palm": lambda anim, i, n: _draw_palm(i, n),
     "history_voyaging_canoe": lambda anim, i, n: _draw_voyaging(),

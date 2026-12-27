@@ -81,11 +81,6 @@ def nest(c, k):
         specks = [(x + rng.uniform(-11, 11), y + rng.uniform(-16, 16), rng.uniform(.4, 1.5), rng.uniform(.6, 1.8)) for _ in range(20)]
         c.put(c.mask(lambda p: [p.ellipse(*q) for q in specks]) * egg, (138, 106, 73), .8)
         c.put(egg * c.mask(lambda p: p.line(outline, .75)), (110, 85, 59), .5)
-    crack = [(78, 29), (84, 25), (88, 32), (93, 25), (98, 30), (103, 26)]
-    c.put(c.mask(lambda p: p.poly([*crack, (100, 35), (94, 37), (89, 34), (83, 36)])), (73, 56, 39))
-    c.put(c.mask(lambda p: p.ellipse(91, 31, 4.2, 3.8)), (103, 143, 62))
-    c.put(c.mask(lambda p: p.ellipse(91, 31, 1.7, 3)), (20, 25, 17))
-    c.put(c.mask(lambda p: p.ellipse(90, 30, .85)), (245, 242, 218))
     # A low foreground weave covers the lower edges of the eggs.
     c.put(c.mask(lambda p: [p.line([(x, g - 11 + 2 * math.sin(x / 11 + i)) for x in range(16, 165, 4)], 1.6) for i in (0, 2, 4)]), (145, 98, 53))
 

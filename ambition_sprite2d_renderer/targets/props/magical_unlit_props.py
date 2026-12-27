@@ -48,10 +48,10 @@ WASTES_FLOOR = 576
 
 
 def stand(c,x0,x1,toward):
-    """A continuous stepped grandstand and a crowd facing the center.
+    """A continuous stepped grandstand, empty. A void star that watches is a
+    character: the room puts it here.
 
-    Keep the seats and spectators grey: they are scenery, not combatants
-    or additional collision surfaces.
+    Keep the seats grey: they are not additional collision surfaces.
     """
     tiers=5; rise=(RING_FLOOR-STAND_TOP)/tiers; width=(x1-x0)/tiers
     def X(u): return x0+u if toward>0 else x1-u
@@ -81,24 +81,6 @@ def stand(c,x0,x1,toward):
     c.put(c.mask(lambda p:[p.line(q,.9) for q in trim])*(1-recess),(36,36,36))
     c.put(c.mask(lambda p:[p.line(q,1.5) for q in steps]),(110,110,110))
     c.put(c.mask(lambda p:p.line([(x0,RING_FLOOR-9),(x1,RING_FLOOR-9)],2)),DIM)
-    # Three spectators per tier, with independently authored sizes, lean and
-    # expressions. They sit in front of the rear lip, never on a second row.
-    rng=c.rand('stands',toward); shapes=[]; eyes=[]; mouths=[]
-    for i,(u,y) in enumerate(tops):
-        for j in range(3):
-            sx=X(u+16+j*27+rng.uniform(-2,2)); r=rng.uniform(11,15); sy=y-r*.70
-            tilt=toward*rng.uniform(.08,.33)
-            pts=rounded_star(sx,sy,r,.51,tilt,.20); shapes.append(pts)
-            ex=sx+toward*r*.22; ey=sy-r*.10
-            for off in (-.20,.20):
-                x=ex+off*r
-                # Short angular eyes, pointed toward the ring.
-                eyes.append([(x-2.4,ey-1.3),(x+2.1,ey-.6),(x+1.3,ey+1.5)])
-            if (i+j)%3==0: mouths.append([(ex-2,sy+4),(ex+2,sy+4)])
-    c.put(c.mask(lambda p:[p.poly(q) for q in shapes]),VOID)
-    c.put(c.mask(lambda p:[p.line(q+[q[0]],1.45) for q in shapes]),(131,131,131))
-    c.put(c.mask(lambda p:[p.poly(q) for q in eyes]),(179,179,179))
-    c.put(c.mask(lambda p:[p.line(q,.85) for q in mouths]),(127,127,127))
 
 
 def stand_west(c, k):
@@ -147,8 +129,6 @@ def dead_things(c,k):
         dashed(c,q,1.8,43,10,pale,.85)
     c.put(c.mask(lambda p:[p.line([(x,cy),(x+34*math.cos(a),cy+34*math.sin(a))],1.6) for a in (3.45,4.14,5.0,5.78)]),pale)
     c.put(c.mask(lambda p:p.ring(x,cy,6,1.5)),pale)
-    # The small eyes remain, but subordinate to actual enemies.
-    c.put(c.mask(lambda p:[p.poly([(x-3,f-62),(x+4,f-60),(x+2,f-56)]) for x in (2380,2396)]),EDGE)
 
 
 def fallen_branch(c,k):
@@ -234,12 +214,12 @@ def seat(c,k):
 
 
 PIECES: Dict[str, Piece] = {
-    "coliseum_stand_west": Piece((30, STAND_TOP - 40, 40 + STAND_W + 10, RING_FLOOR), stand_west),
-    "coliseum_stand_east": Piece((1880 - STAND_W - 10, STAND_TOP - 40, 1890, RING_FLOOR), stand_east),
+    "coliseum_stand_west": Piece((30, STAND_TOP - 40, 40 + STAND_W + 10, RING_FLOOR), stand_west, body=(39, 736.333, 481.333, 1216)),
+    "coliseum_stand_east": Piece((1880 - STAND_W - 10, STAND_TOP - 40, 1890, RING_FLOOR), stand_east, body=(1439, 735.333, 1881.333, 1216)),
     "ring_seat": Piece((SEAT_X - 70, SEAT_WALK - 212, SEAT_X + 70, SEAT_WALK), seat),
     "ledges_gap": Piece((GAP[0] - 44, ROOF_Y, GAP[1] + 44, WASTES_FLOOR + 64), gap),
     "ledges_transfer_step": Piece((0, 0, 96, 16), transfer_step),
-    "wastes_dead_things": Piece((300, WASTES_FLOOR - 340, 2420, WASTES_FLOOR), dead_things, px=1.5),
+    "wastes_dead_things": Piece((300, WASTES_FLOOR - 340, 2420, WASTES_FLOOR), dead_things, px=1.5, body=(300, 237.333, 2400.667, 576)),
     "wastes_fallen_branch": Piece((928, 364, 1334, 548), fallen_branch),
 }
 

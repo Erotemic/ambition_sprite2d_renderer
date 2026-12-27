@@ -94,8 +94,9 @@ def coil(c,k,*,x,top,r):
     tesla_coil(c,x,LAB_FLOOR,top,r_toroid=r)
 
 
-def coil_arcs(c,k):
-    rng=c.rand('lab_discharge')
+def coil_arcs(c,k,t):
+    """The discharge between the coils: a new path in each frame."""
+    rng=c.rand('lab_discharge',round(t*8))
     a=(COIL_WEST_X+44,TOROID_Y);b=(COIL_EAST_X-38,TOROID_Y+10)
     path=bolt_points(rng,a,b,19,22)
     discharge(c,path,2.15)
@@ -118,20 +119,8 @@ def pigeon_coop(c,k):
             c.put(c.mask(lambda p:p.arch(x+3,y+3,x+31,y+35)),(35,34,37))
             rect(c,x-2,y+36,x+36,y+40,OAK_LIGHT)
             rect(c,x-2,y+39,x+36,y+41,OAK_DARK)
-            if (col,row) not in ((0,0),(2,0),(1,1),(3,1)):
-                continue
-            h=x+18;v=y+29
-            grey=((156,162,178),(120,128,147),(185,183,184),(145,150,160))[(col+row)%4]
-            # Tapered tail, round breast, folded wing and iridescent throat.
-            poly(c,[(h-4,v+1),(h-15,v-1),(h-9,v+5),(h,v+6)],scale(grey,.7))
-            ell(c,h,v,10,7.2,grey)
-            ell(c,h-2,v+1,7.4,4.5,scale(grey,.77))
-            ell(c,h+6,v-6,4.6,5.8,(85,126,125))
-            ell(c,h+7,v-10,4.5,4.2,grey)
-            poly(c,[(h+10,v-11),(h+15,v-9.5),(h+10,v-8)],BRASS)
-            ell(c,h+8.5,v-10.3,1.15,1.15,INK)
-            ell(c,h+8.3,v-10.6,.45,.45,(246,226,171))
-            line(c,[(h+1,v+6),(h+1,v+8),(h+4,v+8)],.8,(157,95,75))
+            # Straw. A pigeon is a character: the room puts it here.
+            c.put(c.mask(lambda p:[p.line([(x+5+n*3,y+35.4),(x+9+n*3,y+32.6-n%3)],1.1) for n in range(8)]),(196,164,96))
 
     def details(p):
         for row in range(2):
@@ -142,18 +131,6 @@ def pigeon_coop(c,k):
                 p.line([(x+34,y+36),*a,(x,y+36)],(111,78,48),1.3)
                 p.line([(x,y+40),(x+34,y+40)],(73,49,34),.7)
                 obs_rect(p,x+3,y+37,x+10,y+40,(184,149,91),None)
-                if (col,row) not in ((0,0),(2,0),(1,1),(3,1)):
-                    continue
-                h=x+18; v=y+29
-                # Contour feathers, wing bars, cheek highlight and a leg band.
-                p.oval((h-3,v+.5),6.1,3.5,(105,113,131),(67,76,91),.55,angle=12)
-                for xx in (h-6,h-2):
-                    p.line([(xx-1,v-2),(xx+1,v+.1),(xx+2,v+2)],(51,64,81),.8)
-                p.line([(h+3,v-8),(h+5,v-3)],(138,175,159),1.1)
-                p.disk((h+8.7,v-10.4),1.1,(224,172,92),None)
-                p.disk((h+9,v-10.5),.65,INK,None)
-                p.disk((h+8.8,v-10.8),.28,(250,243,222),None)
-                p.line([(h+1,v+6.4),(h+1,v+7.8)],(205,167,79),.8)
         for x in (x0+4,x0+166):
             for y in (y0+4,y0+91): screw(p,x,y,1.35)
     finish(c,details)
@@ -265,14 +242,22 @@ def bench(c,k):
     finish(c,details)
 
 
-def jacobs_ladder(c,k):
+def jacobs_ladder(c,k,t):
+    """An arc climbs the two rods and breaks at the top."""
+    c.still('rods',lambda q:ladder_rods(q,k))
+    x=LAB_BENCH[0]+30;g=LAB_BENCH[2]
+    if t<.84:
+        y=g-23-45*t/.84; half=5+4.6*t/.84
+        discharge(c,[(a,b-3*math.sin(math.pi*n/7)) for n,(a,b) in enumerate(bolt_points(c.rand('jacob',round(t*12)),(x-half,y),(x+half,y),7,2.6))],1.0)
+
+
+def ladder_rods(c,k):
     x=LAB_BENCH[0]+30;g=LAB_BENCH[2]
     cabinet(c,x-13,g-14,x+13,g)
     for dx in (-5,5):
         ell(c,x+dx,g-15,3.7,2.1,CERAMIC)
         line(c,[(x+dx,g-15),(x+dx*.95,g-23),(x+dx*2,g-70)],2.2,ALLOY)
         line(c,[(x+dx-.45,g-18),(x+dx*2-.45,g-69)],.65,(231,235,231))
-    discharge(c,bolt_points(c.rand('jacob'),(x-8.0,g-53),(x+8.0,g-53),7,2.6),1.0)
     ell(c,x+6,g-6,1.5,1.5,(255,200,83))
 
     def details(p):
@@ -326,11 +311,9 @@ def tube_rack(c,k):
 
     def details(p):
         for xx,col in ((x-12,(88,202,166)),(x+5,(218,130,194))):
-            # Meniscus and bubbles in both solutions; slim dark edge to read glass.
+            # Meniscus of both solutions; slim dark edge to read glass.
             p.line([(xx+3,g-33),(xx+3,g-9)],(63,100,110),.6)
             p.oval((xx,g-26),2.8,1.1,mix(col,(255,255,240),.4),None)
-            p.disk((xx-.8,g-19),.65,(222,240,228),None)
-            p.disk((xx+.7,g-23),.42,(222,240,228),None)
             p.line([(xx-3,g-35),(xx+3,g-35)],(229,235,224),.6)
         for xx in (x-19,x+12): screw(p,xx,g-7,1)
     finish(c,details)
@@ -401,11 +384,11 @@ PIECES = {
     'eureka_lab_pigeon_coop': Piece((28,148,202,248),pigeon_coop),
     'eureka_lab_coil_west': Piece((388,132,492,512),partial(coil,x=COIL_WEST_X,top=TOROID_Y,r=46)),
     'eureka_lab_coil_east': Piece((796,144,884,512),partial(coil,x=COIL_EAST_X,top=TOROID_Y+10,r=40)),
-    'eureka_lab_discharge': Piece((318,60,924,236),coil_arcs),
+    'eureka_lab_discharge': Piece((318,60,924,236),coil_arcs,frames=8,frame_ms=70, body=(343, 83.5, 899.5, 220)),
     'eureka_lab_van_de_graaff': Piece((90,356,150,512),van_de_graaff),
     'eureka_lab_crate': Piece((192,432,304,512),crate),
     'eureka_lab_workbench': Piece((992,464,1168,512),bench),
-    'eureka_lab_jacobs_ladder': Piece((1006,388,1038,464),jacobs_ladder),
+    'eureka_lab_jacobs_ladder': Piece((1006,388,1038,464),jacobs_ladder,frames=12,frame_ms=80),
     'eureka_lab_wireless_bulb': Piece((1062,416,1098,464),wireless_bulb),
     'eureka_lab_tube_rack': Piece((1120,426,1160,464),tube_rack),
     'eureka_lab_chalkboard': Piece((986,104,1138,228),chalkboard),

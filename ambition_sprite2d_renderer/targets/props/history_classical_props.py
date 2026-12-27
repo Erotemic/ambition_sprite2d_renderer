@@ -10,7 +10,7 @@ marble, terracotta red, olive green and Aegean blue, with a sepia outline.
   top, a drum of it that fell and lies on its side, rubble, and a sprig of
   olive that grows out of the cracks.
 - ``history_aqueduct``: scenery. Two tiers of stone arches with a channel
-  of water on top; a little water spills over its edge.
+  of water on top. Its ``idle`` row moves the water.
 - ``history_amphorae``: scenery. Three amphorae of terracotta in a wooden
   stand, painted with black bands and a key pattern.
 - ``history_stoa_gate``: a door (the look of a `LockWall` of 48 by 192
@@ -167,14 +167,14 @@ def _draw_aqueduct(anim, i, n):
     # The channel on top, with its water.
     f.poly([(m, top_chan), (w - m, top_chan), (w - m, deck), (m, deck)], STONE)
     f.poly([(m + 4.0, top_chan + 6.0), (w - m - 4.0, top_chan + 6.0), (w - m - 4.0, top_chan + 14.0), (m + 4.0, top_chan + 14.0)], WATER, body=False)
-    for k in range(9):
-        x = m + 20.0 + k * 54.0
-        f.ink([(x, top_chan + 9.0), (x + 18.0, top_chan + 9.0)], 1.4, WATER_LIGHT)
+    x0, x1 = m + 5.0, w - m - 5.0
+    for k in range(-1, 10):
+        for x, y, length in ((m + 20.0 + (k + i / n) * 54.0, top_chan + 9.0, 18.0), (m + 46.0 + (k + i / n) * 54.0, top_chan + 12.0, 10.0)):
+            a, b = max(x0, x), min(x1, x + length)
+            if b - a > 2.0:
+                f.ink([(a, y), (b, y)], 1.4, WATER_LIGHT)
     f.limb([(m, deck), (w - m, deck)], 3.0, STONE_SHADE, body=False)
     f.limb([(m, mid), (w - m, mid)], 3.0, STONE_SHADE, body=False)
-    # Water that spills over the edge near the right end.
-    f.poly([(400.0, top_chan + 2.0), (410.0, top_chan + 2.0), (412.0, deck + 30.0), (404.0, deck + 34.0), (398.0, deck + 24.0)], K.alpha(WATER, 0.85), body=False)
-    f.ink([(404.0, top_chan + 6.0), (405.0, deck + 26.0)], 1.2, WATER_LIGHT)
     # The upper tier: six small arches.
 
     def arch(x0, x1, spring, base):
@@ -442,7 +442,8 @@ DRAW = {
 TARGETS: Dict[str, dict] = {
     "history_marble_column": _scenery("history_marble_column", "Marble Column", COLUMN_FRAME, _draw_column, (48.0, 384.0)),
     "history_broken_column": _scenery("history_broken_column", "Broken Column", BROKEN_FRAME, _draw_broken, (96.0, 192.0)),
-    "history_aqueduct": _scenery("history_aqueduct", "Aqueduct", AQUEDUCT_FRAME, _draw_aqueduct, (256.0, 384.0)),
+    "history_aqueduct": _publisher("history_aqueduct", "Aqueduct", [("idle", 12, 100)], AQUEDUCT_FRAME, _draw_aqueduct, {"foot": (256.0, 384.0)}, "Scenery",
+                                   ["prop", "scenery", "history", "classical"], body=(4, 38, 505, 343)),
     "history_amphorae": _scenery("history_amphorae", "Amphorae", AMPHORAE_FRAME, _draw_amphorae, (64.0, 128.0)),
     "history_stoa_gate": _publisher("history_stoa_gate", "Stoa Gate", STILL, STOA_FRAME, _draw_stoa_gate, {"foot": (48.0, 384.0)}, "Door",
                                     ["prop", "door", "lock", "history", "classical"], forward=(0.0, -1.0)),

@@ -436,18 +436,7 @@ def blossom_tree(c, k):
         for x in (x0+8, x1-8):
             p.ellipse(x, y+7, 2.2, 2.2, GOLD)
         _garden_planter(p, rng)
-        # A few curved falling petals, not a regular spray of dots. Keep
-        # the walkway and plaque readable; no floor-shadow artwork.
-        for _ in range(26):
-            x, y = rng.uniform(935, 1480), rng.uniform(390, 566)
-            if 1130 < x < 1265 and y > 447:
-                continue
-            a = rng.uniform(0, math.tau)
-            def pt(dx, dy):
-                return (x+dx*math.cos(a)-dy*math.sin(a), y+dx*math.sin(a)+dy*math.cos(a))
-            p.poly([pt(-3, 0), pt(-1.2, -2), pt(2.1, -1.6), pt(3.8, .4),
-                    pt(.5, 2.3)], FLOWER_PINK)
-            p.line([pt(-1.8, -.7), pt(1.4, -.9)], .8, FLOWER_WHITE)
+        # No petal is in the air: this picture does not move.
 
     paint_layer(c, draw)
 

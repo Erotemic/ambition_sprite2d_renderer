@@ -34,6 +34,8 @@ from PIL import Image
 
 from ...authoring.sheet_build import build_sheet
 from ...evil_faction_mark import mark_points
+from . import _toon_loops as TL
+from ._district_props import targets
 from ._town_kit import Canvas, box, mix, scale
 
 #: Pixels of the frame to one world unit.
@@ -191,6 +193,8 @@ ENTRANCE_W, ENTRANCE_H = 352, 448
 #: The doorway: its left edge, its width and its height over the ground. The
 #: room's door (a 48 x 96 `LoadingZone`) goes in it.
 DOOR = (144, 72, 112)
+#: Where the flame of each torch at the door has its foot.
+TORCHES = tuple((x, ENTRANCE_H - DOOR[2] + 5) for x in (DOOR[0] - 22, DOOR[0] + DOOR[1] + 22))
 
 
 def _entrance(c: Canvas) -> None:
@@ -247,14 +251,14 @@ def _entrance(c: Canvas) -> None:
     for cx in (dx - 48, dx + dw + 48):
         banner(c, cx, wall_top + 20, 40, 132)
     # Torches in iron cages at the door.
-    for cx in (dx - 22, dx + dw + 22):
+    for cx, _ in TORCHES:
         c.put(c.mask(lambda p: (p.rect(cx - 2, top + 12, cx + 2, top + 34), p.poly([(cx - 7, top + 4), (cx + 7, top + 4), (cx + 4, top + 14), (cx - 4, top + 14)]))), IRON)
         c.put(c.mask(box(cx - 5, top + 21, cx + 5, top + 29)), (44, 43, 50))
         c.put(c.mask(lambda p: p.line([(cx, top + 27), (cx + 6, top + 15), (cx + 6, top + 6)], 2)), (78, 77, 85))
         c.put(c.mask(lambda p: p.ellipse(cx, top + 25, 1.3)), (152, 142, 122))
-        flame = c.mask(lambda p: p.poly([(cx - 5, top + 5), (cx + 5, top + 5), (cx + 1, top - 10), (cx - 1, top - 4)]), blur=0.6)
-        c.put(flame, FIRE)
-        c.put(c.mask(lambda p: p.ellipse(cx, top + 1, 2.5, 3.5), blur=0.6), (255, 220, 150))
+        # Coals. The flame is `castle_godwin_torch_flame`, its foot at `TORCHES`.
+        c.put(c.mask(lambda p: p.ellipse(cx, top + 4, 6, 1.8)), mix(FIRE, BLACK, 0.45))
+        c.put(c.mask(lambda p: [p.ellipse(cx + x, top + 3.4, 1.5, 1.0) for x in (-3, 0.4, 3.4)]), FIRE)
         c.light(c.mask(lambda p: p.ellipse(cx, top, 26), blur=12.0) * (c.alpha > 0.5), FIRE, 0.30)
 
 
@@ -376,6 +380,16 @@ def _actor(name: str) -> dict:
     }
 
 
+def _torch_flame(pen, t):
+    """The flame of a torch. (0, 0) is its foot."""
+    TL.fire(pen, t, [(-2.6, 0, 13, 3.0, 3.1), (2.8, 0, 12, 2.8, 5.0), (0, 0, 21, 4.0, 0.6)], ink=1.5, sparks=2)
+
+
 TARGETS = {name: {"render": _renderer(name), "actor_metadata": _actor(name)} for name in PROPS}
+#: What moves on the pieces, each its own target.
+LOOPS = {
+    "castle_godwin_torch_flame": TL.body((-12, -36, 12, 3), TL.loop(_torch_flame, TL.FIRE[0]), px=4, frames=12, frame_ms=80),
+}
+TARGETS.update(targets(LOOPS, {}))
 
 __all__ = ["PROPS", "PX", "DOOR", "ENTRANCE_W", "ENTRANCE_H", "TARGETS"]

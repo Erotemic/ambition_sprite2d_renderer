@@ -110,18 +110,19 @@ def _draw_curtain():
 # ---------------------------------------------------------------------------
 
 
-def _draw_spotlight():
+def _draw_spotlight(beam=True):
     w, h = SPOTLIGHT_FRAME
     f = K.Frame(SPOTLIGHT_FRAME)
     foot = h - 4.0
     hub = (44.0, 116.0)
     # The beam first, behind everything: a soft cone up and forward.
     lens = (64.0, 70.0)
-    f.glow_poly([(lens[0] - 3.0, lens[1] - 7.0), (w - 10.0, 10.0), (w - 10.0, 64.0), (lens[0] + 4.0, lens[1] + 6.0)], K.alpha(S.SPOT, 0.30))
-    f.glow_poly([(lens[0], lens[1] - 4.0), (w - 14.0, 22.0), (w - 14.0, 50.0), (lens[0] + 2.0, lens[1] + 3.0)], K.alpha(S.SPOT, 0.35))
-    # Dust in the beam.
-    for x, y in ((84.0, 50.0), (96.0, 36.0), (104.0, 52.0), (110.0, 30.0), (92.0, 58.0)):
-        f.dot(x, y, 0.9, K.alpha(K.WHITE, 0.9))
+    if beam:
+        f.glow_poly([(lens[0] - 3.0, lens[1] - 7.0), (w - 10.0, 10.0), (w - 10.0, 64.0), (lens[0] + 4.0, lens[1] + 6.0)], K.alpha(S.SPOT, 0.30))
+        f.glow_poly([(lens[0], lens[1] - 4.0), (w - 14.0, 22.0), (w - 14.0, 50.0), (lens[0] + 2.0, lens[1] + 3.0)], K.alpha(S.SPOT, 0.35))
+        # Dust in the beam.
+        for x, y in ((84.0, 50.0), (96.0, 36.0), (104.0, 52.0), (110.0, 30.0), (92.0, 58.0)):
+            f.dot(x, y, 0.9, K.alpha(K.WHITE, 0.9))
     # The tripod: three legs from the hub, and a post up to the yoke.
     for fx, colour in ((14.0, K.STEEL_SHADE), (74.0, K.STEEL_SHADE), (46.0, K.STEEL)):
         f.limb([hub, (fx, foot - 2.0)], 3.0, colour)
@@ -150,7 +151,8 @@ def _draw_spotlight():
     f.poly(T([(19.0, 16.0), (28.0, 22.0), (29.0, 19.0), (19.0, 12.0)]), S.BLACK_CLOTH)
     lx, ly = T([(19.5, 0.0)])[0]
     f.ellipse(lx, ly, 3.0, 11.0, S.SPOT, body=False)
-    f.glow(lx, ly, 10.0, K.alpha(S.SPOT, 0.6))
+    if beam:
+        f.glow(lx, ly, 10.0, K.alpha(S.SPOT, 0.6))
     # A cable from the lamp down the post to the floor.
     f.ink([(hub[0] - 8.0, 86.0), (hub[0] - 4.0, 120.0), (hub[0] - 18.0, foot - 4.0), (hub[0] - 36.0, foot - 2.0)], 1.4, K.INK)
     return f.finish(width=1.6, glow_blur=4.0)

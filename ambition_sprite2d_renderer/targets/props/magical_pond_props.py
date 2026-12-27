@@ -593,7 +593,7 @@ def loft(c, _k):
 
 
 def shelf(c, _k):
-    """The shelves under the loft: jars of fireflies, books, a frog in green
+    """The shelves under the loft: jars of honey, books, a frog of green
     glaze, seeds in packets and a pot of ferns."""
     x0, x1, f = 880, 1040, FLOOR_IN
     back = c.mask(box(x0 + 3, f - 128, x1 - 3, f - 4))
@@ -617,12 +617,14 @@ def shelf(c, _k):
             x += w
         return x
 
-    for i, jx in enumerate((x0 + 22, x0 + 46)):  # fireflies
+    for i, jx in enumerate((x0 + 22, x0 + 46)):  # honey
         y = levels[0]
         c.put(np.clip(1 - np.hypot(c.x - jx, c.y - y + 14) / 26, 0, 1) ** 2, (255, 232, 130), 0.5)
         glass = smooth(c, [(jx - 9, y), (jx - 9, y), (jx - 9.5, y - 18), (jx - 6, y - 24), (jx + 6, y - 24), (jx + 9.5, y - 18), (jx + 9, y), (jx + 9, y)])
         solid(c, glass, (120, 146, 120), ink=LINE, light=0.3, shade=0.1, lip=0.6)
-        c.put(glass * c.mask(lambda p: [p.ellipse(jx + dx, y - 11 + dy, 2.2) for dx, dy in ((-4, -5), (3, 1), (-1, 6), (4, -8))], blur=0.8), (255, 246, 150))
+        c.put(glass * c.mask(box(jx - 8, y - 17, jx + 8, y - 1.5)), (232, 158, 52))
+        c.put(glass * c.mask(box(jx - 8, y - 17, jx + 8, y - 15.4)), (255, 214, 120))
+        c.put(glass * c.mask(box(jx - 6.6, y - 14, jx - 4.6, y - 4)), (255, 206, 104))
         solid(c, c.mask(box(jx - 6.5, y - 29, jx + 6.5, y - 23.5)), (190, 146, 98), ink=LINE, ink_width=0.6)
     books(x0 + 64, levels[0], 11)
     end = books(x0 + 12, levels[1], 7)

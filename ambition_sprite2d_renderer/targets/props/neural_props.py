@@ -302,7 +302,18 @@ def gate_shape(c,x0,x1,top,kind):
     glow_bulb(c,x1+30,cy,3,NODE,.6)
 
 
-def red_herring_board(c,k):
+def red_herring_board(c,k,t):
+    """The board, on: the corners track the rabbit and the bar is never sure
+    by less than nine parts in ten."""
+    c.still("board",lambda q:herring_picture(q,k))
+    x0,y0,y1=1560,600,760; rx,ry=1730,690
+    grow=2.6*math.sin(math.tau*t)
+    c.put(c.mask(lambda p:[p.line([(xx+sx*14,yy),(xx,yy),(xx,yy+sy*14)],2) for xx,sx in ((rx-72-grow,1),(rx+76+grow,-1)) for yy,sy in ((ry-78-grow*.4,1),(ry+41+grow,-1))]),WARN,.85)
+    c.put(c.mask(box(x0+12,y0+12,x0+24,y1-12)),(96,33,48))
+    c.put(c.mask(box(x0+14,y0+15+5*(1+math.sin(math.tau*2*t+1)),x0+22,y1-15)),WARN)
+
+
+def herring_picture(c,k):
     """A biased classifier, with a recognizable rabbit and example cards."""
     x0,y0,x1,y1=1560,600,1900,760
     c.put(c.mask(box(x0-8,y0-8,x1+8,y1+8)),(19,26,51))
@@ -320,10 +331,7 @@ def red_herring_board(c,k):
     c.put(rabbit,WARN); c.light(c.soften(rabbit,4),WARN,.28)
     c.put(c.mask(lambda p:(p.ellipse(rx+44,ry-22,3.5),p.ellipse(rx+55,ry-13,2.3))), (70,17,33))
     c.put(c.mask(lambda p:p.line([(rx-40,ry-5),(rx-15,ry-15),(rx+10,ry-13)],1.7)),(255,174,170))
-    # Tracking corners, confidence bar, and example cards; labels remain in the map.
-    c.put(c.mask(lambda p:[p.line([(xx+sx*14,yy),(xx,yy),(xx,yy+sy*14)],2) for xx,sx in ((rx-72,1),(rx+76,-1)) for yy,sy in ((ry-78,1),(ry+41,-1))]),WARN,.85)
-    c.put(c.mask(box(x0+12,y0+12,x0+24,y1-12)),(96,33,48))
-    c.put(c.mask(box(x0+14,y0+15,x0+22,y1-15)),WARN)
+    # Example cards; labels remain in the map.
     c.put(c.mask(lambda p:[p.ellipse(xx,y0-4,1.8) for xx in (x0+8,x1-8)]),NODE)
     for i in range(4):
         px=x0+20+i*84; cy=y1+46
@@ -379,7 +387,7 @@ def echo_screens(c,k):
 
 
 def echo_monitor(direction):
-    def draw(c, _k):
+    def draw(c, _k, t):
         for bounds, colour in (
             ((1, 1, 87, 81), (14, 21, 43)),
             ((3, 3, 85, 79), PANEL_LIGHT),
@@ -402,7 +410,8 @@ def echo_monitor(direction):
             p.poly([(bubble - direction * 3, 30), (bubble - direction * 11, 37),
                     (bubble + direction * 5, 31)]),
         )), (229, 241, 248))
-        c.put(c.mask(lambda p: [p.ellipse(bubble + dx, 24, 1.3) for dx in (-6, 0, 6)]), (55, 73, 103))
+        # The dots of the reply come one after the other.
+        c.put(c.mask(lambda p: [p.ellipse(bubble + dx, 24, 1.6) for dx in (-6, 0, 6)[:int(t * 4 + .01)]]), (55, 73, 103))
         c.put(c.mask(lambda p: p.ellipse(78, 76, 1.5)), FLUID)
         c.put(c.mask(box(10, 75, 20, 77)), (22, 30, 60))
 
@@ -458,11 +467,11 @@ PIECES: Dict[str, Piece] = {
     # neural_weights
     **{f"neural_{kind}_gate": Piece((x0 - 40, top - 8, x1 + 40, top + 60),
                                     lambda c, k, gate=(x0, x1, top, kind): gate_shape(c, *gate)) for x0, x1, top, kind in GATES},
-    "neural_red_herring_board": Piece((1540, 580, 1920, 840), red_herring_board),
+    "neural_red_herring_board": Piece((1540, 580, 1920, 840), red_herring_board, px=2.0, frames=8, frame_ms=170),
     "neural_weights_racks": Piece((1950, 600, 2384, 1024), weights_racks),
     # neural_echo_chamber
-    "neural_echo_monitor_left": Piece((0, 0, 88, 82), echo_monitor(-1)),
-    "neural_echo_monitor_right": Piece((0, 0, 88, 82), echo_monitor(1)),
+    "neural_echo_monitor_left": Piece((0, 0, 88, 82), echo_monitor(-1), frames=4, frame_ms=380),
+    "neural_echo_monitor_right": Piece((0, 0, 88, 82), echo_monitor(1), frames=4, frame_ms=380),
     "neural_echo_screens": Piece((16, 32, 1264, 512), echo_screens),
     # neural_register
     "neural_register_cells": Piece((288, 44, 992, 158), register_cells),

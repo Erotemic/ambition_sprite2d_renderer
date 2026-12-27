@@ -10,13 +10,14 @@ art's. A wooden counter with a lilac front and a gold star, a pink and cream
 striped awning on two poles, a jug of lemonade and two cups on the counter,
 and a little pennant.
 
-Animations: ``idle``, 1 frame. No drop shadows: form shade on its own faces.
+Animations: ``idle``, the pennant in the wind. No drop shadows: form shade on its own faces.
 """
 
 from __future__ import annotations
 
 from typing import Dict
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .magical_square_props import CREAM, GOLD, GOLD_DARK, INK, LILAC, LILAC_DARK, PINK, PINK_DARK, WOOD, star
@@ -32,7 +33,17 @@ EDGE = mix(INK, WOOD_DARK, 0.4)
 PAL = {"stone": LILAC, "stone_light": CREAM, "dark": INK, "lamp": GOLD}
 
 
-def embassy(c, _k):
+def embassy(c, _k, t):
+    """The stand, with the little pennant that flies on its right pole."""
+    c.still("stand", lambda q: stand(q, None))
+
+    def pennant(pen, t):
+        TL.Cloth(t, 156, 1.5, -20, 14, wave=1.6, taper=.92).draw(pen, [(0, 0), (1, 0), (1, 1), (0, 1)], LILAC, ink=1.2)
+
+    TL.loop(pennant, LILAC_DARK)(c, None, t)
+
+
+def stand(c, _k):
     """The stand, back to front: poles, awning, counter, its wares."""
     # The two poles that hold the awning up.
     for x in (14, 150):
@@ -46,9 +57,6 @@ def embassy(c, _k):
         c.put(c.mask(lambda p, x0=x0: p.poly([(x0, 29), (x0 + 13, 8), (x0 + 33, 8), (x0 + 20, 29)])), colour)
     c.put(c.mask(lambda p: [p.ellipse(10 + n * 20, 30, 10, 6) for n in range(8)]), PINK_DARK)
     c.put(c.mask(lambda p: [p.ellipse(10 + n * 20, 29, 9, 4.6) for n in range(8)]), PINK)
-    # The pennant on the right pole.
-    c.put(c.mask(lambda p: p.poly([(156, 0), (156, 16), (140, 8)])), LILAC_DARK)
-    c.put(c.mask(lambda p: p.poly([(155, 2), (155, 14), (143, 8)])), LILAC)
     # The counter: a lilac front with a gold star, a plank top.
     c.put(c.mask(box(8, COUNTER_TOP, 162, H)), EDGE)
     c.put(c.mask(box(11, COUNTER_TOP + 8, 159, H - 2)), LILAC)
@@ -74,7 +82,7 @@ def embassy(c, _k):
 
 
 PIECES: Dict[str, Piece] = {
-    "garden_squelch_embassy": Piece((0, 0, W, H), embassy),
+    "garden_squelch_embassy": Piece((0, 0, W, H), embassy, frames=12, frame_ms=90, body=(0, 0, 170, 150)),
 }
 
 TARGETS = targets(PIECES, PAL)

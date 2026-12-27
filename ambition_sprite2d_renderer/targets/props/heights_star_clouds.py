@@ -79,7 +79,7 @@ def star(c, x, y, radius, waist=0.36, points=4, turn=0.0, face=False):
             c.put(c.mask(lambda p, dx=dx: p.ellipse(x + radius * dx * 1.5, y + radius * 0.24, radius * 0.08, radius * 0.05)), (244, 140, 120), 0.7)
 
 
-def star_line(c, _kit):
+def star_line(c, _kit, t):
     """The line where the stars are hung out to dry, between two posts."""
     sag = curve([(10, 15), (52, 26), (94, 30), (136, 26), (178, 15)], closed=False)
 
@@ -96,7 +96,7 @@ def star_line(c, _kit):
     c.put(c.mask(lambda p: p.line(sag, 1.0)), (236, 214, 196))
     for x, radius, turn in ((38, 11, 0.12), (68, 15, -0.10), (120, 12, 0.08), (151, 14, -0.14)):
         y = on_line(x)
-        star(c, x, y + radius - 1.5, radius, waist=0.5, points=5, turn=turn, face=True)
+        star(c, x, y + radius - 1.5, radius, waist=0.5, points=5, turn=turn + .10 * math.sin(math.tau * t + x * .05), face=True)
         solid(c, c.mask(box(x - 1.3, y - 3.2, x + 1.3, y + 4.0)), (214, 160, 104), ink=STAR_INK, ink_width=0.4, lip=0.5, foot=0.4)
 
 
@@ -123,7 +123,7 @@ def descent_markers(c, _kit):
 PAL = {}
 PIECES = {
     **{f"star_cloud_{w}": Piece((-OVERHANG, -RISE, w + OVERHANG, 50), star_cloud(w, w)) for w in STAR_CLOUDS},
-    "star_line": Piece((0, 0, 188, 126), star_line),
+    "star_line": Piece((0, 0, 188, 126), star_line, frames=12, frame_ms=170),
     "heights_descent_markers": Piece((3410, 530, 3760, 634), descent_markers),
 }
 TARGETS = targets(PIECES, PAL)

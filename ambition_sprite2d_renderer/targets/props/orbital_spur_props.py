@@ -6,6 +6,7 @@ import math
 import random
 from typing import Dict
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box
 from .eureka_tether_props import detail_window, rect, poly, line, ellipse, fasteners
@@ -17,18 +18,8 @@ HOLES = ((672, 800), (1200, 1360), (1872, 2000))
 BULKHEAD = (1504, 1664, 608)
 BREACH = (2040, 160, 2260, 440)
 PAL = {"stone": HULL, "stone_light": STEEL_LIGHT, "dark": STEEL_DARK, "lamp": AMBER}
-ARC = (190, 220, 255)
 FROST = (220, 236, 246)
 CABLE = (40, 40, 46)
-
-
-def bolt(rng, a, b, n=10, jag=10.0):
-    (x0, y0), (x1, y1) = a, b
-    pts = [a]
-    for i in range(1, n):
-        t = i / n
-        pts.append((x0 + (x1 - x0) * t + rng.uniform(-jag, jag), y0 + (y1 - y0) * t + rng.uniform(-jag / 2, jag / 2)))
-    return pts + [b]
 
 
 ALLOY = (185, 202, 213)
@@ -120,11 +111,15 @@ def damaged_edge(c,x,d):
         line(c,[(x-d*n,y-1),(x-d*(n-4),y-10)],1,SOOT)
 
 
+def wire_arcs(pen,t):
+    """Two arcs from the cut wires to the broken deck. x 0 is the middle of
+    the hole."""
+    for n,(x,y,end) in enumerate(((-30,FLOOR-118,-39),(6,FLOOR-78,22))):
+        TL.bolt(pen,(t+n*.4)%1,(x,y),(end,FLOOR+20),frames=10,jag=8,width=1.5,seed=31+n)
+
+
 def broken_wiring(c,h0,h1):
     mid=(h0+h1)/2
-    # Independent deterministic stream per hole: no discontinuity at the
-    # overlap, even if only one of the two room targets is rebuilt.
-    rng=random.Random(f'spur-wiring-{h0}')
     ends=[(mid-30,FLOOR-120),(mid+6,FLOOR-80),(mid+34,FLOOR-150)]
     for i,(x,y) in enumerate(ends):
         mount=x+(-20,-15,22)[i]; drift=(-18,17,14)[i]
@@ -140,14 +135,6 @@ def broken_wiring(c,h0,h1):
         ellipse(c,x,y-4,3.9,4.8,SOOT)
         for q in (-2,0,2):
             line(c,[(x+q,y-6),(x+q*1.4,y-1),(x+q*1.7,y+2)],1.5,COPPER)
-        if i<2:
-            # Ground the spark in the original hazard gap; end at the
-            # existing y=FLOOR+20, not beyond the prop's bottom edge.
-            arc=bolt(rng,(x,y+2),(x+(-9,16)[i],FLOOR+20),n=11,jag=10)
-            c.light(c.mask(lambda p:p.line(arc,6),blur=5),ARC,.6)
-            line(c,arc,1.35,(250,252,255))
-            a,b=arc[4],arc[5]
-            line(c,[a,(a[0]+(-9 if i==0 else 9),a[1]+6),(b[0]+(-5 if i==0 else 5),b[1]+4)],.8,(167,201,247))
 
 
 def bulkhead(c):
@@ -234,12 +221,13 @@ def spur(c, k):
 
 
 PIECES: Dict[str, Piece] = {
+    "spur_wire_arcs": TL.body((-74, FLOOR - 124, 62, FLOOR + 28), TL.loop(wire_arcs), px=3, frames=10, frame_ms=70),
     # One drawing in two frames that overlap by 16: a frame's edge column is
     # filtered soft, so a seam where two frames only meet shows the sky
     # through it; overlapped, the later frame's soft edge lies on the
     # earlier frame's same pixels.
-    "spur_west": Piece((16, CEILING, 1288, FLOOR + 32), spur),
-    "spur_east": Piece((1272, CEILING, 2544, FLOOR + 32), spur),
+    "spur_west": Piece((16, CEILING, 1288, FLOOR + 32), spur, body=(110, 64, 1288, 852.5)),
+    "spur_east": Piece((1272, CEILING, 2544, FLOOR + 32), spur, body=(1272, 64, 2370, 853)),
 }
 
 TARGETS = targets(PIECES, PAL)

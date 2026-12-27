@@ -5,7 +5,7 @@ Drawn in the room's coordinates (`_district_props`) over its walk lines: the
 floor (y 608), the lookout ledges (y 384, x 320..512; y 320, x 720..912).
 
 - `cove_cave`: the cave round the room: rock walls, the great mouth open on
-  the night sea (the backdrop shows through it), dripping stalactites, the
+  the night sea (the backdrop shows through it), stalactites, the
   Jolly Roger, lanterns on chains, the wanted board.
 - `cove_skyship_pennant`: the pennant that marks the skyship door on the
   right lookout. The lookouts are the room's Structure cells.
@@ -15,7 +15,7 @@ floor (y 608), the lookout ledges (y 384, x 320..512; y 320, x 720..912).
   `cove_treasure`, `cove_perch` (the parrot's). The barrels, crates and rope
   are `dockside_cargo`.
 
-Animations: ``idle``, 1 frame each. No drop shadows.
+Animations: ``idle``, 1 frame each, and more for the parts that move. No drop shadows.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from . import _cargo
 from ._finish import bump, contour, curve, relief, rod, smooth, solid
@@ -51,6 +52,16 @@ def rock(c, m, tag):
     c.put(m * seams, ROCK_DARK, 0.6)
 
 
+def moon_path(pen, t):
+    """The light of the moon on the sea in the mouth of the cave."""
+    for i in range(6):
+        y = 371 + i * 9
+        half = (62 - i * 7) * (1 + .22 * math.sin(math.tau * (t + i * .29)))
+        x = 640 + 9 * math.sin(math.tau * (t + i * .37))
+        pen.line(f"M {x - half:.2f},{y} L {x + half * .3:.2f},{y}", 2.2, WET, .85)
+        pen.line(f"M {x + half * .5:.2f},{y + 3} L {x + half:.2f},{y + 3}", 1.8, WET, .6)
+
+
 def cove_cave(c, k):
     """The cave round the room, its mouth open on the night sea."""
     full = c.mask(box(0, 0, W, FLOOR))
@@ -61,11 +72,11 @@ def cove_cave(c, k):
     rim = np.clip(c.mask(lambda p: p.ellipse(640, 250, 342, 202), blur=4) - c.mask(lambda p: p.ellipse(640, 250, 330, 190), blur=4), 0, 1)
     c.put(rim * m, ROCK_LIGHT, 0.7)
     c.tone(m * np.clip(1 - np.hypot((c.x - 640) / 520, (c.y - 260) / 360), 0, 1), 0.25)
-    # The sea seen through the mouth, low in it, with a moon path.
+    # The sea seen through the mouth, low in it. The moon path on it moves:
+    # `cove_cave_moon_path`.
     sea = mouth * c.mask(box(0, 360, W, FLOOR))
     c.put(sea, SEA_NIGHT)
-    c.put(sea * c.mask(lambda p: [p.rect(560 + (i * 37) % 160, 372 + i * 9, 600 + (i * 37) % 160 + 30, 374 + i * 9) for i in range(12)]), WET, 0.5)
-    # Stalactites from the roof, each with a drop.
+    # Stalactites from the roof.
     rng = c.rand("stalactites")
     tips = []
     for x in np.arange(30, W, 46):
@@ -75,7 +86,6 @@ def cove_cave(c, k):
             continue
         tips.append((x, top, length))
     c.put(c.mask(lambda p: [p.poly([(x - 9, t), (x + 9, t), (x + 1, t + L), (x - 1, t + L)]) for x, t, L in tips]), ROCK_DARK)
-    c.put(c.mask(lambda p: [p.ellipse(x, t + L + 6, 1.6, 2.4) for x, t, L in tips[::3]]), WET, 0.8)
     # The Jolly Roger on the rock over the hub door.
     fx0, fy0 = 120, 150
     c.put(c.mask(box(fx0, fy0, fx0 + 120, fy0 + 76)), (22, 22, 26))
@@ -354,6 +364,7 @@ def skyship_pennant(c, k):
 
 PIECES: Dict[str, Piece] = {
     "cove_skyship_pennant": Piece((HATCH_X - 32, 180, HATCH_X + 32, 220), skyship_pennant),
+    "cove_cave_moon_path": TL.body((556, 364, 724, 424), TL.loop(moon_path), px=3, frames=12, frame_ms=140),
     "cove_cave": Piece((0, 0, W, FLOOR), cove_cave),
     "cove_stair_passage": Piece((30, FLOOR - 144, 130, FLOOR), stair_passage),
     "cove_docks_tunnel": Piece((780, FLOOR - 160, 900, FLOOR), docks_tunnel),

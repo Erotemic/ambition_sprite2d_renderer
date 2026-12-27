@@ -135,11 +135,14 @@ def room(c,k):
     c.put(c.mask(lambda p: p.poly([(409,465),(437,442),(442,441),(470,465),(469,468),(411,468)])),scale(BREAD,.69))
     c.put(c.mask(lambda p: p.poly([(413,464),(438,445),(441,444),(466,464)])),BREAD)
     c.put(c.mask(lambda p: [p.ellipse(xx,yy,rr,.7) for xx,yy,rr in ((435,452,1.2),(441,450,.7),(429,460,1.4),(444,459,1.1),(453,463,.9),(418,462,.8))]),scale(BREAD,.8))
-    # The first surveyor's flag remains at its original anchor.
+    # The first surveyor's stake, with its number plate.
     c.put(c.mask(box(590,FLOOR-70,594,FLOOR)),(150,120,80))
     c.put(c.mask(box(590,FLOOR-69,591,FLOOR)),(207,174,113))
-    c.put(c.mask(lambda p: p.poly([(594,FLOOR-70),(618,FLOOR-62),(607,FLOOR-60),(594,FLOOR-54)])),FLAG)
-    c.put(c.mask(lambda p: p.line([(595,FLOOR-68),(608,FLOOR-63),(602,FLOOR-62)],.9)),scale(FLAG,1.3))
+    c.put(c.mask(box(581,FLOOR-67,603,FLOOR-52)),scale(FLAG,.4))
+    c.put(c.mask(box(582.4,FLOOR-65.6,601.6,FLOOR-53.4)),FLAG)
+    c.put(c.mask(box(582.4,FLOOR-65.6,601.6,FLOOR-63.8)),scale(FLAG,1.3))
+    c.put(c.mask(lambda p: [p.ellipse(x,FLOOR-59.5,1.1) for x in (585,599)]),scale(FLAG,.4))
+    c.put(c.mask(lambda p: p.line([(589.6,FLOOR-61),(592,FLOOR-62.6),(592,FLOOR-56)],1.4)),(250,236,206))
 
 
 PIECES: Dict[str, Piece] = {

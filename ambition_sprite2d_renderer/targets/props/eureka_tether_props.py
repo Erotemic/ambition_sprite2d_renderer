@@ -14,7 +14,7 @@ Use the room dimensions in `eureka/make_specs.py`.
   glazed capsule round the rider, the clamp that rides the ribbon over and
   under it, a beacon.
 
-Animations: ``idle``, 1 frame each. No drop shadows.
+Animations: ``idle``, 1 frame each, and more for the parts that move. No drop shadows.
 """
 
 from __future__ import annotations
@@ -24,7 +24,9 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
+from ._toon_pen import oval, path
 from ._town_kit import Canvas, S, box, mix, scale
 from .math_town_interiors import letters
 from .eureka_props import BRASS, GOLD, IRON, IRON_LIGHT, NAVY, PAL, RIBBON, SANDSTONE, SANDSTONE_DARK, Batch, edge_line, panels
@@ -219,6 +221,16 @@ def truss_braces(c, left, right, top):
     fasteners(c,[(x,top+19) for x in range(left+8,right-3,32)],1.2)
 
 
+def trace(pen,t):
+    """The altitude of the car against time, drawn again and again."""
+    cx,g=CONSOLE_X-130,FLOOR
+    at=lambda i: (cx+20+i*3,g-111-36*(1-math.exp(-i/8)))
+    now=min(1,t*1.25)*23
+    pen.line(path([at(now*k/24) for k in range(25)]) if now else "",2,GREEN)
+    x,y=at(now)
+    pen.fill(oval(x,y,2.4),(214,255,226))
+
+
 def cabin_panel(c):
     """A compact operator console with gauge, status indicators and protected stop."""
     cx=CONSOLE_X-130; g=FLOOR
@@ -234,10 +246,9 @@ def cabin_panel(c):
     rect(c,cx+78,g-49,cx+94,g-15,ALLOY_SHADE)
     fasteners(c,[(cx+x,g-y) for x in (14,96) for y in (12,52)],1.4)
     instrument_panel(c,cx+10,g-160,cx+100,g-100)
-    # Clear altitude-versus-time trace and guide grid.
+    # The guide grid. The altitude trace moves: `eureka_tether_trace`.
     for x in range(cx+22,cx+91,12):rect(c,x,g-149,x+.45,g-109,(37,75,79))
     for y in range(g-148,g-108,8):rect(c,cx+18,y,cx+92,y+.5,(37,75,79))
-    line(c,[(cx+20+i*3,g-111-36*(1-math.exp(-i/8))) for i in range(24)],1.6,GREEN)
     for i in range(4):
         x=cx+33+i*14
         ellipse(c,x,g-82,4,4,INK)
@@ -452,6 +463,7 @@ def car(c, k):
 
 PIECES: Dict[str, Piece] = {
     "eureka_tether_hall": Piece((0, 0, W, FLOOR), hall),
+    "eureka_tether_trace": TL.body((CONSOLE_X-112, FLOOR-152, CONSOLE_X-36, FLOOR-106), TL.loop(trace), px=4, frames=16, frame_ms=140),
     "eureka_tether_car": Piece(CAR_FRAME, car),
 }
 

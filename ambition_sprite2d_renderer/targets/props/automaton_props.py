@@ -118,11 +118,11 @@ def walk_top(c, x0, x1, y, colour):
     c.put(c.mask(box(x0, y, x1, y + 3)), mix(colour, (255, 255, 240), 0.5))
 
 
-def gear(c, cx, cy, r, teeth, colour, hole=0.4, spokes=0):
+def gear(c, cx, cy, r, teeth, colour, hole=0.4, spokes=0, turn=0.0):
     """A brass gear, its hub open, with `spokes` spokes if any."""
     pts = []
     for k in range(teeth * 4):
-        a = math.tau * k / (teeth * 4)
+        a = turn + math.tau * k / (teeth * 4)
         rr = r if (k % 4) in (0, 1) else r * 0.86
         pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
     m = c.mask(lambda p: p.poly(pts))
@@ -238,7 +238,7 @@ def cafe_chair(side):
     return draw
 
 
-def waterwheel(c, k):
+def waterwheel(c, k, t):
     """The water wheel: a brass pipe brings water to a spout over it; the
     wheel turns in a stone trough."""
     cx, cy, r = WHEEL
@@ -246,17 +246,19 @@ def waterwheel(c, k):
     # The frame that holds the axle.
     c.put(c.mask(lambda p: (p.poly([(cx - 90, g), (cx - 70, g), (cx + 6, cy), (cx - 6, cy)]), p.poly([(cx + 70, g), (cx + 90, g), (cx + 6, cy), (cx - 6, cy)]))), WOOD_DARK)
     # The wheel: a rim, spokes and paddles.
+    # It turns by one spoke of the eight in one loop.
+    turn = math.tau / 8 * t
     rim = c.mask(lambda p: p.ring(cx, cy, r, 12))
-    spokes = c.mask(lambda p: [p.line([(cx, cy), (cx + r * math.cos(math.tau * j / 12), cy + r * math.sin(math.tau * j / 12))], 6) for j in range(12)])
+    spokes = c.mask(lambda p: [p.line([(cx, cy), (cx + r * math.cos(turn + math.tau * j / 8), cy + r * math.sin(turn + math.tau * j / 8))], 6) for j in range(8)])
     c.put(np.clip(rim + spokes, 0, 1), WOOD)
     c.tone(np.clip(rim + spokes, 0, 1) * np.clip((c.y - cy) / r, 0, 1), -0.25)
     for j in range(16):
-        a = math.tau * j / 16
+        a = turn + math.tau * j / 16
         px, py = cx + (r + 4) * math.cos(a), cy + (r + 4) * math.sin(a)
         tx, ty = -math.sin(a), math.cos(a)
         c.put(c.mask(lambda p: p.poly([(px - 18 * math.cos(a) - 6 * tx, py - 18 * math.sin(a) - 6 * ty), (px + 10 * math.cos(a) - 6 * tx, py + 10 * math.sin(a) - 6 * ty),
                                          (px + 10 * math.cos(a) + 6 * tx, py + 10 * math.sin(a) + 6 * ty), (px - 18 * math.cos(a) + 6 * tx, py - 18 * math.sin(a) + 6 * ty)])), WOOD_DARK)
-    gear(c, cx, cy, 34, 12, BRASS, hole=0.3)
+    gear(c, cx, cy, 34, 16, BRASS, hole=0.3, turn=turn)
     # The pipe from the east and its spout over the wheel.
     pipe = c.mask(lambda p: (p.rect(cx + 40, 266, 1420, 290), p.rect(cx + 20, 266, cx + 48, 310)))
     c.put(pipe, BRASS_DARK)
@@ -266,8 +268,8 @@ def waterwheel(c, k):
     # The water falling onto the paddles, and the foam where it lands.
     fall = c.mask(lambda p: p.poly([(cx + 24, 310), (cx + 44, 310), (cx + 52, cy - r + 30), (cx + 30, cy - r + 30)]), blur=1.0)
     c.put(fall, WATER, 0.85)
-    c.light(fall * c.noise(("wheel", "fall"), 3, 30, 2), FOAM, 0.5)
-    c.put(c.mask(lambda p: [p.ellipse(cx + 40 + dx, cy - r + 30, 10, 6) for dx in (-10, 0, 12)], blur=1.5), FOAM, 0.8)
+    c.put(c.mask(lambda p: [p.line([(cx + 26 + n * 5 + 6 * u, 306 + 50 * u), (cx + 27 + n * 5 + 6 * u, 317 + 50 * u)], 1.8) for n in range(4) for u in ((t * 2 + n * .31) % 1, (t * 2 + n * .31 + .5) % 1)]) * fall, FOAM, 0.85)
+    c.put(c.mask(lambda p: [p.ellipse(cx + 40 + dx, cy - r + 30, 9 + 2 * math.sin(math.tau * t + dx), 5 + 1.5 * math.cos(math.tau * t + dx)) for dx in (-10, 0, 12)], blur=.6), FOAM, 0.8)
     # The trough.
     trough = c.mask(box(cx - 180, g - 44, cx + 180, g))
     c.put(trough, STONE)
@@ -566,7 +568,7 @@ PIECES: Dict[str, Piece] = {
     "automaton_cafe_cup": Piece((0, 0, 17, 12), cafe_cup),
     "automaton_cafe_chair_left": Piece((0, 0, 24, 62), cafe_chair(-1)),
     "automaton_cafe_chair_right": Piece((0, 0, 24, 62), cafe_chair(1)),
-    "automaton_waterwheel": Piece((1040, 250, 1420, 640), waterwheel),
+    "automaton_waterwheel": Piece((1040, 250, 1420, 640), waterwheel, px=2.0, frames=8, frame_ms=100),
     "automaton_block_stairs": Piece((1396, 376, 1888, 640), block_stairs),
     "automaton_clock_tower": Piece((1940, 30, 2260, 640), clock_tower),
     "automaton_tower_cable_hooks": Piece((2230, 444, 2286, 620), tower_cable_hooks),

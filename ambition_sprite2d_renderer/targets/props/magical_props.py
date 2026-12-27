@@ -278,8 +278,12 @@ def beds(c,k):
         for yy in (f-13,f-4): c.put(c.mask(lambda p:p.ellipse(x+1,yy,1.1)),WOOD_DARK)
 
 
-def asleep(c,x,y,r,tilt=0.0,light=.25):
-    """A sleepy, rounded star. Facial features rotate with its body."""
+def asleep(c,x,y,r,tilt=0.0,light=.25,t=0.0):
+    """A sleepy, rounded star. Facial features rotate with its body. It
+    breathes with the loop time `t`: only a piece with frames shows it."""
+    full=r
+    breath=.5+.5*math.sin(math.tau*t+x*.7)
+    y-=r*.03*breath; r*=.97+.045*breath
     ct,st=math.cos(tilt),math.sin(tilt)
     def xy(u,v): return (x+r*(ct*u-st*v),y+r*(st*u+ct*v))
     # Round the ten tips/valleys by cutting back each corner, then sampling
@@ -308,10 +312,10 @@ def asleep(c,x,y,r,tilt=0.0,light=.25):
         arc=[xy(ex+u,-.015+.085*math.sin(math.pi*(u+.13)/.26)) for u in (-.13,-.09,-.045,0,.045,.09,.13)]
         c.put(c.mask(lambda p:p.line(arc,max(.9,r*.058))),INK)
         # A tiny outward lash on the larger sleeping stars.
-        if r>=20:
+        if full>=20:
             side=-1 if ex<0 else 1
             c.put(c.mask(lambda p:p.line([xy(ex+side*.12,.005),xy(ex+side*.16,-.04)],max(.75,r*.035))),INK)
-    if tilt>.08 and r>=19:
+    if tilt>.08 and full>=19:
         c.put(c.mask(lambda p:p.ellipse(*xy(0,.25),r*.065,r*.077)),INK,.85)
         c.put(c.mask(lambda p:p.ellipse(*xy(0,.28),r*.036,r*.025)),PINK_DARK,.75)
     else:
@@ -319,13 +323,15 @@ def asleep(c,x,y,r,tilt=0.0,light=.25):
     c.put(face*c.mask(lambda p:[p.ellipse(*xy(u,.16),max(1,r*.085),max(.7,r*.055)) for u in (-.36,.36)]),PINK_DARK,.38)
 
 
-def zzz(c, x, y, s):
-    for i, (dx, dy, k) in enumerate(((0, 0, 1.0), (10, -14, 0.8), (18, -26, 0.6))):
-        w = s * k
-        c.put(c.mask(lambda p: p.line([(x + dx, y + dy), (x + dx + w, y + dy), (x + dx, y + dy + w), (x + dx + w, y + dy + w)], 1.4)), CREAM, 0.7 - i * 0.15)
+def zzz(c, x, y, s, t):
+    """Three letters go up one after the other and fade."""
+    for i in range(3):
+        u = (t + i / 3) % 1
+        dx, dy, w = 20 * u + 2 * math.sin(math.tau * u), 4 - 32 * u, s * (1 - .45 * u)
+        c.put(c.mask(lambda p: p.line([(x + dx, y + dy), (x + dx + w, y + dy), (x + dx, y + dy + w), (x + dx + w, y + dy + w)], 1.4)), CREAM, .75 * min(1, u * 5) * min(1, (1 - u) * 3))
 
 
-def heap(c, cx, n_back, seed):
+def heap(c, cx, n_back, seed, t):
     """Resting stars lean into one another instead of forming a grid."""
     f=HOLLOW_FLOOR
     if n_back >= 7:
@@ -336,19 +342,19 @@ def heap(c, cx, n_back, seed):
         front=[(-72,23,.15),(-32,24,-.27),(9,27,.11),(54,24,-.12)]
     # The back row is intentionally partly hidden. The upper stars rest on
     # the lower row, rather than each maintaining a separate air gap.
-    for dx,dy,r,tilt in back: asleep(c,cx+dx,f-dy,r,tilt,light=.10)
+    for dx,dy,r,tilt in back: asleep(c,cx+dx,f-dy,r,tilt,light=.10,t=t)
     for dx,r,tilt in front:
         extent=max(math.sin(-math.pi/2+i*math.pi/5+tilt)*(1 if i%2==0 else .56) for i in range(10))
-        asleep(c,cx+dx,f-r*extent*.94,r,tilt,light=.08)
-    zzz(c,cx+34+seed%3,f-111,11)
+        asleep(c,cx+dx,f-r*extent*.94,r,tilt,light=.08,t=t)
+    zzz(c,cx+34+seed%3,f-111,11,t)
 
 
-def star_heap(c, k):
-    heap(c, HEAP_X, 7, 3)
+def star_heap(c, k, t):
+    heap(c, HEAP_X, 7, 3, t)
 
 
-def star_heap_east(c, k):
-    heap(c, HEAP_EAST_X, 5, 11)
+def star_heap_east(c, k, t):
+    heap(c, HEAP_EAST_X, 5, 11, t)
 
 
 def hollow_rib(c, _kit):
@@ -396,7 +402,7 @@ def star_roots(c,k):
     """Clusters of branching roots, carrying little dangling star fruit."""
     top=HOLLOW_ROOF; x0,x1=ROOTS
     rng=c.rand('roots_v2')
-    thick=[]; fine=[]; shine=[]; buds=[]; sleepy=[]
+    thick=[]; fine=[]; shine=[]; buds=[]; fruit=[]
     # Alternate gaps and clusters. Several offshoots grow out of each main
     # root, avoiding the evenly spaced, disconnected vertical marks.
     x=x0+22; i=0
@@ -411,7 +417,7 @@ def star_roots(c,k):
             fine.append(branch)
             if i%3==0 and j==13: buds.append(branch[-1])
         ex,ey=q[-1]
-        if i%3!=1: sleepy.append((ex,ey+7.5,8+i%4,.15*(i%3-1)))
+        if i%3!=1: fruit.append((ex,ey+7.5,8+i%4,.15*(i%3-1)))
         else: buds.append((ex,ey))
         x+=rng.randint(70,116); i+=1
     c.put(c.mask(lambda p:[p.line(q,6.0) for q in thick]),mix(LILAC_DARK,INK,.52))
@@ -420,7 +426,7 @@ def star_roots(c,k):
     c.put(c.mask(lambda p:[p.line(q,2.3) for q in fine]),mix(LILAC_DARK,INK,.22))
     c.put(c.mask(lambda p:[p.ellipse(x,y,3.3) for x,y in buds]),GOLD_DARK)
     c.put(c.mask(lambda p:[p.ellipse(x-.6,y-.8,1.7) for x,y in buds]),CREAM)
-    for x,y,r,tilt in sleepy: asleep(c,x,y,r,tilt,light=.08)
+    for x,y,r,_ in fruit: star(c,x,y,r+1.4,mix(GOLD_DARK,INK,.45)); star(c,x,y,r,GOLD); star(c,x-.8,y-1,r*.5,CREAM)
 
 
 def dune(c,x0,x1,top):
@@ -478,7 +484,7 @@ def dune_far(c, k):
     dune(c, *DUNE_C)
 
 
-def cart(c,k):
+def cart(c,k,t):
     """A broken pink star wagon, with one attached and one detached wheel."""
     x,f=CART_X,FLOOR
     edge=mix(PINK_DARK,INK,.52)
@@ -489,14 +495,14 @@ def cart(c,k):
     c.put(c.mask(lambda p:p.line([(x-46,f-24),(x+32,f-11),(x+53,f-15)],4)),INK)
     c.put(c.mask(lambda p:p.line([(x+40,f-15),(x+53,f-15),(x+60,f-9)],2.6)),WOOD)
     # The load sits behind the side boards, not floating above the wagon.
-    for dx,dy,r,t in ((-42,-59,17,-.23),(-16,-67,19,.16),(8,-54,17,-.20),(35,-45,16,.30)):
-        asleep(c,x+dx,f+dy,r,t,light=.10)
+    for dx,dy,r,lean in ((-42,-59,17,-.23),(-16,-67,19,.16),(8,-54,17,-.20),(35,-45,16,.30)):
+        asleep(c,x+dx,f+dy,r,lean,light=.10,t=t)
     pts=[(x-74,f-53),(x+66,f-30),(x+59,f-7),(x-70,f-29)]
     bed=c.mask(lambda p:p.poly(pts)); c.put(bed,edge)
     c.put(c.mask(lambda p:p.poly([(x-70,f-49),(x+62,f-28),(x+56,f-11),(x-67,f-32)])),PINK)
-    for t in (.34,.67):
-        c.put(c.mask(lambda p:p.line([(x-71,f-51+22*t),(x+64,f-29+19*t)],1.8)),PINK_DARK)
-        c.put(c.mask(lambda p:p.line([(x-69,f-49+22*t),(x+61,f-27+19*t)],1)),PINK_LIGHT,.9)
+    for s in (.34,.67):
+        c.put(c.mask(lambda p:p.line([(x-71,f-51+22*s),(x+64,f-29+19*s)],1.8)),PINK_DARK)
+        c.put(c.mask(lambda p:p.line([(x-69,f-49+22*s),(x+61,f-27+19*s)],1)),PINK_LIGHT,.9)
     # Weathered chipped planks, with a split at the damaged end.
     c.put(bed*c.mask(lambda p:p.line([(x+59,f-30),(x+50,f-23),(x+57,f-19),(x+47,f-9)],2.3)),edge)
     c.put(bed*c.mask(lambda p:p.line([(x+57,f-30),(x+48,f-23),(x+55,f-19)],1.2)),CREAM,.7)
@@ -519,8 +525,8 @@ def cart(c,k):
     wheel(x-40,f-22,20)
     # The other wheel is off the axle, resting on the road beside the spill.
     wheel(x+98,f-18,17,broken=True)
-    for dx,dy,r,t in ((78,-12,10,-.18),(124,-10,9,.18)):
-        asleep(c,x+dx,f+dy,r,t,light=.10)
+    for dx,dy,r,lean in ((78,-12,10,-.18),(124,-10,9,.18)):
+        asleep(c,x+dx,f+dy,r,lean,light=.10,t=t)
 
 
 def lamp(c,k):
@@ -600,16 +606,16 @@ PIECES: Dict[str, Piece] = {
     "garden_star_tree": Piece((TREE_X - 190, FLOOR - 400, TREE_X + 190, FLOOR), star_tree),
     "garden_pipe": Piece((PIPE_X - 44, FLOOR - 100, PIPE_X + 72, FLOOR), pipe),
     "garden_beds": Piece((56, FLOOR - 60, 310, FLOOR), beds),
-    "hollow_star_heap": Piece((HEAP_X - 150, HOLLOW_FLOOR - 140, HEAP_X + 150, HOLLOW_FLOOR), star_heap),
+    "hollow_star_heap": Piece((HEAP_X - 150, HOLLOW_FLOOR - 140, HEAP_X + 150, HOLLOW_FLOOR), star_heap, px=3, frames=12, frame_ms=210, body=(1146.5, 438.25, 1347.25, 575.75)),
     "hollow_star_rib": Piece((1016, 434, 1366, HOLLOW_FLOOR), hollow_rib),
-    "hollow_star_heap_east": Piece((HEAP_EAST_X - 150, HOLLOW_FLOOR - 140, HEAP_EAST_X + 150, HOLLOW_FLOOR), star_heap_east),
+    "hollow_star_heap_east": Piece((HEAP_EAST_X - 150, HOLLOW_FLOOR - 140, HEAP_EAST_X + 150, HOLLOW_FLOOR), star_heap_east, px=3, frames=12, frame_ms=210, body=(2208.75, 438.25, 2374.5, 575.75)),
     "hollow_shaft_light_west": Piece((SHAFT_WEST[0] - 100, 0, SHAFT_WEST[1] + 100, HOLLOW_FLOOR + 12), shaft_light_west),
     "hollow_shaft_light_east": Piece((SHAFT_EAST[0] - 100, 0, SHAFT_EAST[1] + 100, HOLLOW_FLOOR + 12), shaft_light_east),
-    "hollow_star_roots": Piece((ROOTS[0], HOLLOW_ROOF, ROOTS[1], HOLLOW_ROOF + 120), star_roots),
+    "hollow_star_roots": Piece((ROOTS[0], HOLLOW_ROOF, ROOTS[1], HOLLOW_ROOF + 120), star_roots, body=(700, 64, 2366.5, 168)),
     "road_dunes": Piece((DUNE_A[0] - 120, DUNE_B[2] - 4, DUNE_B[1] + 120, FLOOR), dunes),
     "road_spring_crates": Piece((780, 572, 876, FLOOR), spring_crates),
     "road_dune_far": Piece((DUNE_C[0] - 120, DUNE_C[2] - 4, DUNE_C[1] + 120, FLOOR), dune_far),
-    "road_cart": Piece((CART_X - 140, FLOOR - 90, CART_X + 140, FLOOR), cart),
+    "road_cart": Piece((CART_X - 140, FLOOR - 90, CART_X + 140, FLOOR), cart, px=3, frames=12, frame_ms=210, body=(390.5, 555.75, 652.5, 639.25)),
     "road_lamp": Piece((LAMP_X - 40, FLOOR - 190, LAMP_X + 60, FLOOR), lamp),
 }
 

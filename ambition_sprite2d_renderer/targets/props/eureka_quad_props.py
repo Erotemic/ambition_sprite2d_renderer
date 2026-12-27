@@ -33,9 +33,10 @@ from typing import Dict
 import numpy as np
 
 from ...authoring.common_draw import draw_curve, stroke_curve
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
-from .eureka_props import (BRICK, COPPER, IRON, IRON_LIGHT, OAK, OAK_DARK, PAL, SANDSTONE, SANDSTONE_DARK, Batch, arc, ashlar, bolt_points,
+from .eureka_props import (BRICK, COPPER, IRON, IRON_LIGHT, OAK, OAK_DARK, PAL, SANDSTONE, SANDSTONE_DARK, Batch, ashlar,
                            edge_line, tesla_coil, obs_paint, obs_rect, obs_text)
 
 STREET, WALK = 768, 576
@@ -329,7 +330,40 @@ def east_hall_steps(c):
         local(c,(a,y,b,y+31),flight)
 
 
-def fountain(c,k):
+def lab_arcs(pen,t):
+    """The arcs of the coil on the laboratory's roof. (0, 0) is the top of the coil."""
+    for n,(x,y) in enumerate(((-84,-76),(-14,-88),(62,-80))):
+        TL.bolt(pen,(t+n*.3)%1,(0,0),(x,y),frames=10,jag=9,width=1.7,seed=61+n)
+
+
+def fountain(c,k,t):
+    """The bottle on its basin, and the water that runs from it."""
+    c.still("bottle",lambda q:klein_bottle(q,k))
+    TL.loop(fountain_water)(c,k,t)
+
+
+def fountain_water(pen,t):
+    cx,g=1340,STREET
+    line=[(cx-37,g-69),(cx-46,g-67),(cx-51,g-57),(cx-53,g-44),(cx-53.4,g-26)]
+    pen.line(TL.path(line),5.2,(40,78,104)); pen.line(TL.path(line),3.4,(92,172,202))
+    # Lengths of light run down the water.
+    dense=[(cx-37-16.4*(1-(1-u)**2.2),g-69+43*u**1.7) for u in np.linspace(0,1,49)]
+    for n in range(3):
+        a=(t+n/3)%1; i,j=int(a*48),int(min(1,a+.16)*48)
+        if j-i>1: pen.line(TL.path(dense[i:j+1]),1.3,(232,250,250))
+    # Rings go out over the pool, and drops leave the place where it lands.
+    for n in range(2):
+        u=(t+n/2)%1; r=3+13*u
+        pen.line(TL.oval(cx-53,g-25,r,r*.22),1.5*(1-u)+.3,(196,234,236),1-u)
+    pen.fill(TL.oval(cx-53,g-26,5.4,1.9),(226,246,246))
+    for n in range(5):
+        u=(t+n/5)%1; side=(-1,.8,-.5,1.1,.3)[n]
+        r=1.7*(1-u*.7)
+        x,y=cx-53+side*11*u,g-27-(30+n%3*12)*u*(1-u)
+        pen.fill(TL.oval(x,y,r+.7),(40,78,104)); pen.fill(TL.oval(x,y,r),(214,242,246))
+
+
+def klein_bottle(c,k):
     """A continuous, curved Klein-bottle glass sculpture on a stone basin."""
     cx,g=1340,STREET
     def paint(p):
@@ -379,10 +413,6 @@ def fountain(c,k):
                         (cx-13,g-57),(cx-12,g-52),(cx-8,g-49)],(72,139,155),3.8)
         stroke_curve(p,[(cx+20,g-72),(cx+8,g-73),(cx-5,g-67),(cx-10,g-61),
                         (cx-13,g-58),(cx-12,g-53),(cx-8,g-50)],(191,231,226),1.3)
-        # Thin recirculating water ribbon and ripple at its landing point.
-        stroke_curve(p,[(cx-37,g-69),(cx-49,g-66),(cx-54,g-48),(cx-53,g-26)],(78,156,187),3.3)
-        stroke_curve(p,[(cx-38,g-69),(cx-48,g-64),(cx-52,g-47),(cx-53,g-27)],highlight,1.05)
-        p.oval((cx-53,g-26),9,1.9,(75,143,164),(182,226,225),.7)
         # Small engraved bronze plaque on the front of the plinth.
         p.box((cx+33,g-12),20,5,(110,92,65),Q_SHADE,.65,r=1)
         obs_text(p,'KLEIN',cx+33,g-15,5,Q_CREAM,center=True)
@@ -432,15 +462,13 @@ def lab_front(c, k):
         c.put(c.mask(box(left+2,STREET-42,right-2,STREET-10)),(151,105,66))
         c.put(c.mask(box(left,STREET-7,right,STREET-2)),(191,147,81))
     c.put(c.mask(lambda p:[p.ellipse(mid+dx,STREET-48,2.5) for dx in (-4,4)]),(221,181,93))
-    # The coil on the ridge, sparking at the sky.
+    # The coil on the ridge.
     cx=x0+330
     # Two bolted support feet transfer the coil load into the sawtooth roof.
     c.put(c.mask(lambda p:p.poly([(cx-29,top-41),(cx-19,top-41),(cx-19,top-19),(cx-29,top-13)])),IRON)
     c.put(c.mask(lambda p:p.poly([(cx+14,top-41),(cx+23,top-41),(cx+23,top-50),(cx+14,top-46)])),IRON)
     tesla_coil(c, cx, top - 40, top - 170, r_toroid=28, tag="lab_roof_coil")
-    rng = c.rand("roof_arc")
-    for _ in range(3):
-        arc(c, bolt_points(rng, (x0 + 330, top - 176), (x0 + 330 + rng.uniform(-90, 90), top - 260), n=8, jag=10), width=1.6)
+    # Its arcs move: `quad_lab_arcs`.
     east_hall_steps(c)
     # Local facade detailing leaves the roof silhouette, staircase and doors intact.
     def finish(p):
@@ -651,8 +679,9 @@ PIECES: Dict[str, Piece] = {
     "quad_raised_walk": Piece((16, WALK - 40, 680, STREET), raised_walk),
     "quad_cafe": Piece((990, 480, 1300, STREET), cafe),
     "quad_lecture_hall": Piece((1430, WALK - 40, 2330, STREET), lecture_hall),
-    "quad_fountain": Piece((1250, 600, 1430, STREET), fountain),
-    "quad_lab_front": Piece((2330, 300, 2790, STREET), lab_front),
+    "quad_fountain": Piece((1250, 600, 1430, STREET), fountain, frames=12, frame_ms=80),
+    "quad_lab_front": Piece((2330, 300, 2790, STREET), lab_front, body=(2330, 300, 2786, 768)),
+    "quad_lab_arcs": TL.body((-112, -112, 100, 6), TL.loop(lab_arcs), px=3, frames=10, frame_ms=70),
 }
 
 TARGETS = targets(PIECES, PAL)

@@ -34,6 +34,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._finish import bump, contour, curve, gloss, ornate_frame, relief, rod, smooth, solid
 from ._hotel_surfaces import glazed_opening, infinity_path, molding, wash
@@ -1113,7 +1114,13 @@ def nickel_bar(c, x0, y0, x1, y1):
     solid(c, m, NICKEL, ink=INK, ink_width=0.6, light=0.5, shade=0.45, lip=0.5, foot=0.5)
 
 
-def stove(c, _k):
+def stove(c, _k, t):
+    """The kitchen range. Steam comes from its kettle's spout."""
+    c.still("range", lambda q: stove_range(q, None))
+    TL.loop(lambda pen, t: TL.smoke(pen, t, (91, 14.5), (2, -38), (2.4, 4.6), count=8, look=TL.STEAM, ink=.8, seed=3, wobble=.22))(c, None, t)
+
+
+def stove_range(c, _k):
     """A cast-iron kitchen range: its stovepipe up the wall, a warming
     shelf, hob lids on the top plate, the firebox glowing through its
     vents, a nickel-trimmed oven door with a gauge, an ash drawer, a cloth
@@ -1196,8 +1203,6 @@ def stove(c, _k):
     lid = c.mask(lambda p: p.ellipse(70, top - 21.8, 7.2, 1.9))
     solid(c, lid, COPPER, ink=INK, ink_width=0.5, light=0.5, shade=0.3, lip=0, foot=0)
     pull(c, 70, top - 24.6, 1.3)
-    steam = c.mask(lambda p: p.line([(91, top - 22), (93, top - 27), (91, top - 31), (93, top - 36)], 1.6), blur=1.0)
-    c.put(steam, (240, 240, 245), 0.45)
     pan = c.mask(box(20, top - 12, 40, top - 6))
     solid(c, pan, (70, 72, 80), ink=INK, light=0.35, shade=0.3)
     tube(c, [(20, top - 10), (8, top - 12)], 1.4, (60, 62, 70), INK)
@@ -1470,7 +1475,7 @@ PIECES: Dict[str, Piece] = {
     "math_hotel_painting_proof": Piece((0, 0, 60, 72), painting_proof),
     "math_hotel_window": Piece((0, 0, 136, 156), window),
     "math_hotel_night_court": Piece((0, 0, COURT_VIEW_W, COURT_VIEW_H), night_court),
-    "math_hotel_stove": Piece((0, -34, 104, 96), stove),
+    "math_hotel_stove": Piece((0, -34, 104, 96), stove, frames=12, frame_ms=110, body=(3.25, -34, 100.75, 96)),
     "math_hotel_dresser": Piece((0, 0, 112, 172), dresser),
     "math_hotel_kitchen_table": Piece((0, 0, 96, 72), kitchen_table),
     "math_hotel_orange_tree_round": Piece((0, 0, 170, 230), orange_tree_round),

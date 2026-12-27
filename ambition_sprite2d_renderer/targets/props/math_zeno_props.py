@@ -75,16 +75,13 @@ def zeno_aqueduct(c, k):
     vines(c, PIERS[1] - 8, DECK + DECK_H + BAND_H, 120, "zeno_v1")
     vines(c, PIERS[3] - 4, DECK + DECK_H + BAND_H, 70, "zeno_v2")
     # The dam: a battered wall of big blocks, the reservoir's side to the
-    # west, a sluice gate with water spilling through it.
+    # west, a sluice gate, shut.
     dam = c.mask(lambda p: p.poly([(DAM_X - DAM_W, DECK), (DAM_X, DECK), (DAM_X + 6, FLOOR), (DAM_X - DAM_W - 6, FLOOR)]))
     ashlar(c, dam, scale(STONE, 0.92), course=18, length=30, salt=93)
     gx = DAM_X - DAM_W / 2
     c.put(c.mask(box(gx - 12, FLOOR - 70, gx + 12, FLOOR - 30)), (90, 70, 52))
     c.put(c.mask(lambda p: [p.rect(gx - 12, y, gx + 12, y + 1.4) for y in (FLOOR - 62, FLOOR - 50, FLOOR - 38)]), (60, 46, 34))
     c.put(c.mask(lambda p: (p.rect(gx - 1.5, DECK - 30, gx + 1.5, FLOOR - 70), p.ring(gx, DECK - 34, 7, 1.6))), PAL["iron"])
-    spill = c.mask(lambda p: p.poly([(gx - 10, FLOOR - 30), (gx + 10, FLOOR - 30), (gx + 22, FLOOR), (gx - 4, FLOOR)]))
-    c.put(spill, mix(WATER, WALK, 0.35), 0.8)
-    c.put(c.mask(lambda p: [p.line([(gx - 6 + i * 5, FLOOR - 28), (gx + i * 6, FLOOR - 2)], 0.8) for i in range(4)]), WALK, 0.6)
     # The ladder up the first pier from the valley.
     for side in (4, 28):
         c.put(c.mask(box(LADDER_X + side - 2, DECK - 16, LADDER_X + side + 2, FLOOR)), (110, 80, 56))

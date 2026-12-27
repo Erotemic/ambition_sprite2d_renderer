@@ -21,6 +21,7 @@ from typing import Dict
 import numpy as np
 
 from ._botanical_art import fern_geometry, paint_fern
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 
@@ -134,6 +135,11 @@ def tyrant_head(c, cx, cy, s, facing, tag):
     c.put(c.mask(lambda p: [p.line(xy(pts),1.3*s) for pts in marks]), (91,100,73), .85)
 
 
+def brazier_fire(pen, t):
+    """The fire of a brazier. (0, 0) is the foot of its pedestal."""
+    TL.fire(pen, t, [(-12, -73, 25, 7, .5), (0, -73, 40, 10, 2.5), (12, -73, 27, 7, 4.4)], ink=1.7, sparks=2)
+
+
 def brazier(c, x, ground, tag):
     """Cast-bronze bowl on a fitted stone-and-metal pedestal."""
     g=ground
@@ -144,11 +150,9 @@ def brazier(c, x, ground, tag):
     c.put(c.mask(lambda p: p.poly([(x-25,g-72),(x+25,g-72),(x+19,g-63),(x+10,g-57),(x-10,g-57),(x-19,g-63)])), (132,87,46))
     c.put(c.mask(lambda p: p.ellipse(x,g-72,25,6)), (72,49,31))
     c.put(c.mask(lambda p: p.line([(x-24,g-72),(x-15,g-68),(x+15,g-68),(x+24,g-72)],2)), (219,158,67))
-    flame=[(-19,-73),(-21,-86),(-15,-95),(-11,-85),(-7,-103),(-2,-115),(0,-95),(8,-88),(12,-103),(19,-91),(21,-80),(16,-73)]
-    c.put(c.mask(lambda p:p.poly([(x+dx,g+dy) for dx,dy in flame])), (230,100,34))
-    c.put(c.mask(lambda p:p.poly([(x-14,g-74),(x-11,g-91),(x-5,g-84),(x,g-103),
-                                 (x+4,g-86),(x+11,g-93),(x+14,g-75)])), (255,174,54))
-    c.put(c.mask(lambda p:p.poly([(x-7,g-74),(x-3,g-86),(x+1,g-94),(x+5,g-82),(x+8,g-74)])), (255,232,141))
+    # Coals. The flames move: `primeval_brazier_fire`.
+    c.put(c.mask(lambda p:[p.ellipse(x+dx,g-73,6,2.4) for dx in (-15,-6,4,14)]), (170,62,32))
+    c.put(c.mask(lambda p:[p.ellipse(x+dx,g-74,3,1.2) for dx in (-14,-5,5,14)]), (255,170,70))
     c.light(c.mask(lambda p:p.ellipse(x,g-90,60,52),blur=24), FIRE, .33)
 
 
@@ -287,6 +291,7 @@ def tyrant_hall_room(c, k):
 
 PIECES: Dict[str, Piece] = {
     "primeval_tyrant_hall_room": Piece((0, 0, HALL_W, HALL_FLOOR), tyrant_hall_room),
+    "primeval_brazier_fire": TL.body((-28, -132, 28, -68), TL.loop(brazier_fire, TL.FIRE[0]), px=4, frames=12, frame_ms=80),
 }
 
 TARGETS = targets(PIECES, PAL)

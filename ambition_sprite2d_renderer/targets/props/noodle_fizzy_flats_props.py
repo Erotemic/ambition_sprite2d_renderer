@@ -28,13 +28,11 @@ def hermitage(c):
 
 
 def spring(c, left, right):
-    """Mark the upper edge of the soda and show bubbles above it."""
+    """Mark the upper edge of the soda. Bubbles move: use `noodle_soda_fizz`."""
     for x0, x1 in ((left - 15, left), (right, right + 15)):
         c.put(c.mask(box(x0, 512, x1, 550)), STONE)
         c.put(c.mask(box(x0, 512, x1, 517)), GOLD)
     c.put(c.mask(box(left, 526, right, 530)), SODA, 0.8)
-    for x, y, radius in ((left + 22, 518, 3), (left + 43, 506, 4), (right - 31, 511, 5), (right - 15, 521, 2)):
-        c.put(c.mask(lambda p: p.ring(x, y, radius, 1.3)), FOAM, 0.88)
 
 
 def crystals(c, x):

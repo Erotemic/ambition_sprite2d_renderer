@@ -34,27 +34,27 @@ def plateau(c):
 def retaining(c,kind=0):
     """A continuous retaining front with blind arches. They are masonry, not ways in."""
     w,h=c.size; x0,x1=8,w-8; y0=18; base=h-12
-    pal=('#b5a083','#a49380','#a68a71')
+    pal=('#c78c70','#bd8268','#c48a78')
     body=pal[kind%3]
-    rect(c,x0,y0,x1,base,body,'#675c50',1.2)
+    rect(c,x0,y0,x1,base,body,'#6a4038',1.2)
     rng=Random(331+kind)
     for j,y in enumerate(range(y0+18,base,18)):
-        c.line([(x0,y),(x1,y)],'#817566',.85)
+        c.line([(x0,y),(x1,y)],'#a86c58',.85)
         for x in range(x0+22+(j%2)*21,x1-5,43):
-            c.line([(x,y-18),(x,y)],'#887967',.8)
+            c.line([(x,y-18),(x,y)],'#a86c58',.8)
     for x in range(70,w-35,116):
         r=36; bottom=base-7; arch_y=53
         rim=[(x+r*cos(pi+i*pi/22),arch_y+r*sin(pi+i*pi/22)) for i in range(23)]
-        c.poly([(x-r,bottom),*rim,(x+r,bottom)],'#c6ab84',None)
+        c.poly([(x-r,bottom),*rim,(x+r,bottom)],'#e2c094',None)
         r=29; rim=[(x+r*cos(pi+i*pi/22),arch_y+4+r*sin(pi+i*pi/22)) for i in range(23)]
-        c.poly([(x-r,bottom),*rim,(x+r,bottom)],'#96805f',None)
-        c.line([(x-r+2,bottom),(x-r+2,arch_y+8)],'#ad987b',2.5)
-        c.line([(x+r-2,bottom),(x+r-2,arch_y+8)],'#7c6850',2)
+        c.poly([(x-r,bottom),*rim,(x+r,bottom)],'#b4745e',None)
+        c.line([(x-r+2,bottom),(x-r+2,arch_y+8)],'#c68a70',2.5)
+        c.line([(x+r-2,bottom),(x+r-2,arch_y+8)],'#94584c',2)
         for k in range(4):
-            t=pi+k*pi/4;c.line([(x+32*cos(t),arch_y+32*sin(t)),(x+39*cos(t),arch_y+39*sin(t))],'#6b6156',.8)
-    rect(c,x0,12,x1,24,'#d7bc93','#756655',1.5)
+            t=pi+k*pi/4;c.line([(x+32*cos(t),arch_y+32*sin(t)),(x+39*cos(t),arch_y+39*sin(t))],'#a07858',.8)
+    rect(c,x0,12,x1,24,'#ecca9c','#7a4a40',1.5)
     c.line([(x0+1,12),(x1-1,12)],CREAM,1.5)
-    rect(c,x0,base-7,x1,base,'#827364',None)
+    rect(c,x0,base-7,x1,base,'#a46a58',None)
 
 
 def window(c,x,y,w,h,lit=False,arch=False):

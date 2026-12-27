@@ -7,13 +7,16 @@ The room uses the dimensions in the map generator
 
 - `workshop_room`: a stone vault; the open arch west into the tower, its
   iron door folded back; the tool wall, one outline empty (the big
-  spanner); the workbench and a walking toaster half built on it; the
+  spanner); the workbench and a plain toaster on it; the
   boiler, copper, its gauge in the red and its pipes up into the vault;
   the blueprints pinned up (a kettle with legs, a searchlight with legs, a
   hound of springs), one stamped REJECTED; the battle kettle on the
-  assembly bench, its spout a cannon; the red button on its pedestal.
+  assembly bench, its spout a cannon, with no power in it; the red button on its pedestal.
 
-Animations: ``idle``, 1 frame. No drop shadows.
+- `castle_workshop_boiler_steam`: the steam of the boiler's valve, which
+  moves.
+
+Animations: ``idle``, 1 frame, and the loop of the steam. No drop shadows.
 """
 
 from __future__ import annotations
@@ -23,7 +26,10 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
+from ._toon_pen import blend, oval, poly, toon
+from ._toon_pen import box as block
 from ._town_kit import box, scale
 from . import castle_godwin as CG
 from .eureka_props import ashlar
@@ -111,14 +117,47 @@ def vice(c, _k):
     c.put(c.mask(lambda p: (p.rect(140, g - 52, 170, g - 38), p.rect(150, g - 58, 160, g - 52))), IRON)
 
 
-def toaster(c, _k):
-    g = FLOOR
-    tx = 290
-    c.put(c.mask(lambda p: (p.rect(tx - 20, g - 70, tx + 20, g - 44), p.ellipse(tx, g - 70, 20, 5))), STEEL)
-    c.put(c.mask(lambda p: [p.rect(tx - 12 + i * 14, g - 74, tx - 4 + i * 14, g - 70) for i in range(2)]), (30, 28, 30))
-    c.put(c.mask(lambda p: [p.line([(tx + dx, g - 44), (tx + dx * 1.6, g - 38)], 1.6) for dx in (-12, 12)]), STEEL)
-    c.put(c.mask(lambda p: p.line([(tx + 20, g - 58), (tx + 30, g - 58)], 2)), IRON)
-    c.put(c.mask(lambda p: [p.ellipse(tx + dx, g - 62, 2.4) for dx in (-6, 6)]), (255, 200, 80))
+#: The ink, the shade and the light of the cartoon pen.
+PEN = ((30, 26, 34), (40, 34, 70), (255, 246, 226))
+
+
+def toaster(pen):
+    """A steel toaster with one long slot, a lever and four feet."""
+    tx, foot = 290, FLOOR - 38
+    for x in (tx - 14, tx + 14):
+        pen.shape(block(x - 3.4, foot - 5, x + 3.4, foot, 1), IRON, ink=1.4, shade=1.2, lit=0)
+    pen.shape(f"M {tx - 19},{foot - 3} L {tx - 19},{foot - 26} C {tx - 19},{foot - 34} {tx - 14},{foot - 36} {tx - 8},{foot - 36} L {tx + 8},{foot - 36} "
+              f"C {tx + 14},{foot - 36} {tx + 19},{foot - 34} {tx + 19},{foot - 26} L {tx + 19},{foot - 3} Z", STEEL, ink=1.8, shade=(4.5, 2.4), lit=1.4)
+    pen.fill(block(tx - 12, foot - 33.4, tx + 12, foot - 31.4, .8), PEN[0])
+    pen.line(f"M {tx - 15},{foot - 9} L {tx + 14},{foot - 9}", 1.1, blend(STEEL, PEN[0], .5))
+    # The slot of the lever, and the lever.
+    pen.shape(block(tx + 18, foot - 25, tx + 28, foot - 20.4, 1.4), IRON, ink=1.4, shade=1, lit=.8)
+
+
+def kettle(pen):
+    """The battle kettle: iron on three feet, its spout the barrel of a gun."""
+    kx, foot = 1040, FLOOR - 38
+    for x in (kx - 20, kx, kx + 20):
+        pen.shape(poly([(x - 4, foot - 14), (x + 4, foot - 14), (x + 3, foot), (x - 3, foot)]), IRON, ink=1.6, shade=1.6, lit=0)
+    # The barrel.
+    pen.shape(poly([(kx + 18, foot - 26), (kx + 46, foot - 47), (kx + 50.4, foot - 41), (kx + 24, foot - 17)]), IRON, ink=2, shade=(0, 3), lit=1.2)
+    pen.shape(poly([(kx + 43, foot - 50), (kx + 47, foot - 53), (kx + 53.4, foot - 43.6), (kx + 49, foot - 40.4)]), IRON, ink=2, shade=(0, 2.4), lit=1.2)
+    # The bail, the body, its bands, the lid.
+    bail = f"M {kx - 21},{foot - 40} C {kx - 20},{foot - 73} {kx + 20},{foot - 73} {kx + 21},{foot - 40}"
+    pen.line(bail, 6.4)
+    pen.line(bail, 3.2, IRON)
+    body = f"M {kx - 26},{foot - 10} C {kx - 33},{foot - 24} {kx - 27},{foot - 44} {kx},{foot - 45} C {kx + 27},{foot - 44} {kx + 33},{foot - 24} {kx + 26},{foot - 10} Z"
+
+    def bands():
+        for y in (foot - 34, foot - 17):
+            pen.fill(block(kx - 34, y, kx + 34, y + 2), blend(STEEL, PEN[0], .55))
+            for x in range(kx - 27, kx + 30, 9):
+                pen.fill(oval(x, y - 2.6, 1.1), blend(STEEL, PEN[0], .5))
+
+    pen.shape(body, STEEL, ink=2.2, shade=(8, 4), lit=1.8, marks=bands)
+    pen.shape(f"M {kx - 14},{foot - 43} C {kx - 12},{foot - 51} {kx + 12},{foot - 51} {kx + 14},{foot - 43} Z", STEEL, ink=1.8, shade=(3, 1), lit=1.2)
+    pen.shape(oval(kx, foot - 52, 3.2), IRON, ink=1.6, shade=1, lit=.8)
+
 
 
 def boiler(c, _k):
@@ -139,8 +178,14 @@ def boiler(c, _k):
     c.put(c.mask(lambda p: p.line([(gx, gy), (gx + 14 * math.cos(0.15), gy + 14 * math.sin(0.15))], 1.6)), (30, 28, 30))
     c.put(c.mask(lambda p: (p.rect(b0 + 30, g - 46, b0 + 70, g - 26), p.ellipse(b0 + 50, g - 36, 10))), (40, 20, 14))
     c.light(c.mask(lambda p: p.ellipse(b0 + 50, g - 36, 16), blur=6), (255, 140, 60), 0.6)
-    for i in range(4):
-        c.put(c.mask(lambda p: p.ellipse(b1 - 20 + i * 8, g - 170 - i * 18, 8 + i * 4, 5 + i * 2), blur=4), (230, 230, 236), 0.3)
+    # The relief valve. What leaves it is `castle_workshop_boiler_steam`.
+    c.put(c.mask(lambda p: (p.rect(b1 - 24, g - 172, b1 - 16, g - 154), p.rect(b1 - 28, g - 176, b1 - 12, g - 171))), IRON)
+    c.put(c.mask(box(b1 - 22, g - 170, b1 - 20, g - 156)), STEEL)
+
+
+def boiler_steam(pen, t):
+    """The steam that leaves the relief valve. (0, 0) is its mouth."""
+    TL.smoke(pen, t, (0, 2), (13, -78), (3.4, 10), count=8, look=TL.STEAM, ink=1.5, seed=6, curve=1.4)
 
 
 def blueprints(c, _k):
@@ -158,17 +203,6 @@ def blueprints(c, _k):
     c.put(c.mask(lambda p: p.poly([(752, 230), (836, 210), (840, 226), (756, 246)])), RED, 0.85)
 
 
-def kettle(c, _k):
-    g = FLOOR
-    kx = 1040
-    kettle = c.mask(lambda p: (p.ellipse(kx, g - 70, 30, 24), p.rect(kx - 30, g - 70, kx + 30, g - 52)))
-    c.put(kettle, STEEL)
-    c.tone(kettle * np.clip((c.x - kx) / 30, -1, 1), -0.25)
-    c.put(c.mask(lambda p: (p.line([(kx + 26, g - 66), (kx + 52, g - 84)], 7), p.ring(kx, g - 98, 10, 3))), IRON)
-    c.put(c.mask(lambda p: [p.line([(kx + dx, g - 52), (kx + dx * 1.3, g - 38)], 3) for dx in (-20, -7, 7, 20)]), IRON)
-    c.put(c.mask(lambda p: [p.ellipse(kx + dx, g - 76, 3) for dx in (-9, 9)]), (255, 90, 60))
-
-
 def control(c, _k):
     g = FLOOR
     # The red button on its pedestal. Do not.
@@ -182,10 +216,11 @@ PIECES: Dict[str, Piece] = {
     "castle_workshop_folded_door": Piece((98, 416, 114, 512), folded_door),
     "castle_workshop_tool_board": Piece((127, 247, 383, 403), tool_board),
     "castle_workshop_vice": Piece((138, 452, 172, 476), vice),
-    "castle_workshop_toaster": Piece((268, 435, 323, 477), toaster),
-    "castle_workshop_boiler": Piece((425, 32, 633, 512), boiler),
+    "castle_workshop_toaster": Piece((268, 435, 323, 477), toon(toaster, *PEN), body=(270, 437, 320.25, 474.75)),
+    "castle_workshop_boiler": Piece((425, 32, 633, 512), boiler, body=(430, 48, 633, 512)),
+    "castle_workshop_boiler_steam": TL.body((-18, -96, 34, 4), TL.loop(boiler_steam), px=3, frames=16, frame_ms=100),
     "castle_workshop_blueprints": Piece((677, 167, 913, 263), blueprints),
-    "castle_workshop_kettle": Piece((1007, 400, 1098, 477), kettle),
+    "castle_workshop_kettle": Piece((1007, 400, 1098, 477), toon(kettle, *PEN), body=(1010, 404, 1094, 474.75)),
     "castle_workshop_control": Piece((1204, 449, 1236, 512), control),
     "castle_workshop_step": Piece((0, 0, 80, 40),
                                   lambda c, _: service_deck(c, 0, 80, 0, (18, 58))),

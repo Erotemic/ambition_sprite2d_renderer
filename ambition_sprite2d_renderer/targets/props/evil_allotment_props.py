@@ -9,8 +9,8 @@ Use the room dimensions in `evil_moor/make_specs.py`.
   grapevine of nightshade inside, its roof walked on), the water butt.
 - `allotment_beds`: raised beds of the castle's vegetables: pumpkins that
   grow their own scowls and glow, cabbages with teeth, mandrakes (only
-  their leaves; do not pull), a trellis of nightshade; a compost heap
-  steaming; the scarecrow in the castle's helmet; the show bench with the
+  their leaves; do not pull), a trellis of nightshade; a compost
+  heap; the scarecrow in the castle's helmet; the show bench with the
   prize marrow and its rosette.
 
 Silhouettes against the moor's red sky, lit on their left by it, as the
@@ -184,13 +184,11 @@ def beds(c, k):
     c.put(c.mask(lambda p: ([p.rect(x, g - 200, x + 4, g) for x in (tx0, tx1)], [p.line([(tx0, y), (tx1, y + 40)], 1.4) for y in range(g - 200, g - 40, 40)], [p.line([(tx1, y), (tx0, y + 40)], 1.4) for y in range(g - 200, g - 40, 40)])), TIMBER)
     c.put(c.mask(lambda p: [p.ellipse(rng.uniform(tx0 - 6, tx1 + 6), rng.uniform(g - 200, g - 10), 6, 4) for _ in range(40)]), LEAF)
     c.put(c.mask(lambda p: [p.ellipse(rng.uniform(tx0, tx1), rng.uniform(g - 190, g - 20), 2.6) for _ in range(24)]), (40, 20, 70))
-    # The compost heap, steaming, a fork in it.
+    # The compost heap, a fork in it.
     heap = c.mask(lambda p: p.ellipse(1205, g, 34, 26))
     c.put(heap * (c.y <= g), EARTH)
     c.put(heap * (c.y <= g) * np.clip((c.noise("compost", 6, 6, 2) - 0.5) * 3, 0, 1), LEAF)
     c.put(c.mask(lambda p: (p.line([(1214, g - 20), (1236, g - 64)], 2.2), [p.line([(1210 + d, g - 18), (1212 + d, g - 4)], 1) for d in (-2, 2, 6)])), (110, 100, 96))
-    for i in range(4):
-        c.put(c.mask(lambda p: p.ellipse(1195 + i * 6, g - 34 - i * 16, 8 + i * 3, 5 + i * 2), blur=4), (150, 120, 130), 0.3)
     # The scarecrow in the castle's helmet, arms out.
     sx = 1900
     c.put(c.mask(lambda p: (p.rect(sx - 2, g - 110, sx + 2, g), p.rect(sx - 34, g - 92, sx + 34, g - 88))), TIMBER)

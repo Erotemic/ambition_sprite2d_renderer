@@ -46,7 +46,7 @@ bold warm outline. They show the skill of the people who made them.
 
 - ``history_pit_dwelling``: scenery, a Jomon pit house: a steep cone of
   thatch that comes down almost to the ground, a low doorway under a small
-  hood, and a smoke hole at the top with a thin wisp of smoke.
+  hood, and a smoke hole at the top. Its ``idle`` row moves the smoke.
 - ``history_flame_pot``: scenery, a Middle Jomon flame pot: a deep body
   with cord marks and swirls of raised clay, and four flame-like crests on
   its rim.
@@ -84,8 +84,8 @@ bold warm outline. They show the skill of the people who made them.
   are no figures on it.
 - ``history_ox_carriage``: scenery, a Heian ox carriage: a tall cabin of
   woven wood with a curved roof of palm leaf, a bamboo blind and a silk
-  drape at its front, two big lacquered wheels, long shafts and one black
-  ox.
+  drape at its front, two big lacquered wheels, and long shafts on their
+  stand. The room puts an ox there.
 - ``history_rain_gauge``: scenery, the rain gauge of 1441: a cylinder of
   bronze in sections, in the socket of a carved granite stand.
 - ``history_water_clock``: scenery, the self-striking water clock as it is
@@ -105,6 +105,7 @@ from typing import Callable, Dict, List, Sequence, Tuple
 
 from ..characters import _art_cast_kit as K
 from ..characters import _history_americas_kit as A
+from . import _toon_loops as TL
 from .art_props import _publisher
 from ambition_sprite2d_renderer.authoring.rig import lerp as _lerp, lerp_point as _mix
 
@@ -128,7 +129,6 @@ EARTH = (128, 98, 70, 255)
 EARTH_LIGHT = (160, 126, 90, 255)
 EARTH_SHADE = (96, 72, 52, 255)
 DOORWAY = (52, 36, 28, 255)
-SMOKE = (226, 220, 210, 255)
 POLE = (120, 84, 52, 255)
 POLE_DARK = (82, 56, 36, 255)
 
@@ -276,16 +276,12 @@ def _draw_pit_dwelling(anim: str, i: int, n: int):
             ex = x + rng.uniform(-4.0, 4.0)
             f.limb([(ex, y - 3.0), (ex + rng.uniform(-1.0, 1.0), y + rng.uniform(0.5, 2.5))], 1.4, THATCH_SHADE)
     # The top: two poles cross over the smoke hole and hold a cap of
-    # thatch. The hole is open toward us, and smoke from the hearth comes
-    # out of it.
+    # thatch. The hole is open toward us.
     f.poly([(cx - 9.0, top_y + 12.0), (cx, top_y + 2.0), (cx + 9.0, top_y + 12.0)], DOORWAY, body=False)
     f.poly([(cx - 13.0, top_y + 6.0), (cx, top_y - 4.0), (cx + 13.0, top_y + 6.0), (cx + 9.0, top_y + 8.0), (cx, top_y + 1.0), (cx - 9.0, top_y + 8.0)], THATCH)
     f.ink([(cx - 10.0, top_y + 5.0), (cx, top_y - 2.0)], 0.9, THATCH_LIGHT)
     f.limb([(cx - 4.0, top_y + 4.0), (cx + 8.0, top_y - 10.0)], 2.2, POLE)
     f.limb([(cx + 4.0, top_y + 4.0), (cx - 8.0, top_y - 10.0)], 2.2, POLE_DARK)
-    wisp = [(cx + 1.0, top_y - 3.0), (cx - 2.0, top_y - 8.0), (cx + 1.0, top_y - 13.0), (cx + 5.0, top_y - 17.0), (cx + 4.0, top_y - 22.0)]
-    for k in range(len(wisp) - 1):
-        f.limb([wisp[k], wisp[k + 1]], 3.4 - 0.5 * k, K.alpha(K.shade(SMOKE, 0.86), 0.9 - 0.16 * k), body=False)
     # The door: a low opening under a small hood of thatch. One goes down
     # a step into the pit.
     dy0 = ground - 26.0
@@ -301,7 +297,9 @@ def _draw_pit_dwelling(anim: str, i: int, n: int):
         ex = cx - 20.0 + k * 40.0 / 11.0
         f.limb([(ex, dy0 + 4.0), (ex + rng.uniform(-0.8, 0.8), dy0 + 7.5)], 1.2, THATCH_SHADE)
     f.ink([(cx - 1.0, dy0 - 15.0), (cx - 18.0, dy0 + 3.0)], 0.9, THATCH_LIGHT)
-    return A.finish(f, width=1.2)
+    image = A.finish(f, width=1.2)
+    # Smoke of the hearth comes out of the hole.
+    return TL.over(image, lambda pen, t: TL.smoke(pen, t, (cx + 1.0, top_y + 1.0), (9.0, -27.0), (2.0, 4.6), count=6, look=TL.WOOD, ink=1.0, seed=5), i / n)
 
 
 # ---------------------------------------------------------------------------
@@ -984,11 +982,6 @@ BLIND_SHADE = (150, 126, 68, 255)
 DRAPE = (150, 52, 70, 255)
 DRAPE_LIGHT = (196, 96, 108, 255)
 DRAPE_ALT = (214, 170, 76, 255)
-OX = (54, 46, 46, 255)
-OX_LIGHT = (100, 90, 88, 255)
-OX_SHADE = (34, 28, 30, 255)
-OX_HORN = (214, 200, 166, 255)
-CORD_RED = (176, 48, 42, 255)
 
 CABINET = (150, 98, 58, 255)
 CABINET_LIGHT = (186, 132, 84, 255)
@@ -1530,61 +1523,6 @@ def _hatch(f: K.Frame, x0: float, y0: float, x1: float, y1: float, step: float, 
         c += step
 
 
-def _black_ox(f: K.Frame, x: float, ground: float) -> Point:
-    """A black ox that walks to the right; `x` is its rump. It gives the
-    point on its neck where the yoke sits. Its coordinates go up from the
-    ground."""
-    def P(pts: Sequence[Point]) -> List[Point]:
-        return [(x + px, ground - py) for px, py in pts]
-
-    def leg(pts: Sequence[Point], width: float, colour: RGBA, light: bool) -> None:
-        f.limb(P(pts), width, colour)
-        if light:
-            f.ink(P([(px - width * 0.3, py) for px, py in pts[:-1]]), 0.8, OX_LIGHT)
-        hx, hy = pts[-1]
-        f.poly(P([(hx - 2.6, 0.0), (hx - 2.0, hy + 2.0), (hx + 2.4, hy + 2.0), (hx + 3.4, 0.0)]), OX_SHADE)
-
-    # The far legs, in shade: a hind leg with its hock bent back, and a
-    # straight foreleg.
-    leg([(16.0, 34.0), (18.0, 18.0), (15.0, 10.0), (15.0, 3.0)], 5.0, OX_SHADE, False)
-    leg([(52.0, 32.0), (54.0, 16.0), (55.0, 3.0)], 4.6, OX_SHADE, False)
-    # The body: a deep chest, a high ridge at the withers, a straight back
-    # and square hips. The belly hangs a little.
-    body = [(0.0, 50.0), (3.0, 57.0), (12.0, 60.0), (30.0, 58.0), (44.0, 60.0), (52.0, 65.0), (60.0, 63.0), (66.0, 56.0), (64.0, 44.0),
-            (59.0, 32.0), (52.0, 27.0), (40.0, 26.0), (26.0, 27.0), (16.0, 30.0), (8.0, 34.0), (2.0, 41.0)]
-    f.poly(P(body), OX)
-    # The thigh shows as a round mass over the hind leg.
-    f.ellipse(x + 11.0, ground - 44.0, 11.0, 13.0, OX)
-    # The head, carried low and forward: a broad brow, a long face and a
-    # pale muzzle.
-    head = [(60.0, 63.0), (68.0, 62.0), (74.0, 56.0), (79.0, 44.0), (79.0, 38.0), (73.0, 36.0), (68.0, 42.0), (62.0, 50.0)]
-    f.poly(P(head), OX)
-    f.poly(P([(73.0, 45.0), (79.0, 44.0), (79.0, 38.0), (73.0, 36.0), (71.0, 40.0)]), OX_LIGHT, body=False)
-    f.dot(x + 76.6, ground - 41.6, 0.8, OX_SHADE)
-    f.dot(x + 69.0, ground - 54.0, 1.3, OX_HORN)
-    f.dot(x + 69.4, ground - 54.0, 0.6, OX_SHADE)
-    f.ink(P([(66.0, 61.0), (74.0, 54.0), (78.0, 46.0)]), 0.9, OX_LIGHT)
-    # The horns curve out and up; the ear stands out under them.
-    f.limb(P([(66.0, 62.0), (70.0, 67.0), (74.0, 68.0)]), 2.4, K.shade(OX_HORN, 0.8))
-    f.limb(P([(64.0, 62.0), (66.0, 68.0), (70.0, 72.0)]), 2.8, OX_HORN)
-    f.poly(P([(63.0, 58.0), (55.0, 59.0), (53.0, 55.0), (61.0, 54.0)]), OX_SHADE)
-    # Light along the back and over the hip; the belly in shade.
-    f.ink(P([(4.0, 56.0), (12.0, 58.6), (30.0, 56.6), (44.0, 58.6), (52.0, 63.0)]), 1.4, OX_LIGHT)
-    f.ink(P([(4.0, 50.0), (6.0, 40.0), (12.0, 33.0)]), 1.0, OX_LIGHT)
-    f.ink(P([(46.0, 56.0), (48.0, 42.0), (52.0, 32.0)]), 0.9, OX_SHADE)
-    f.poly(P([(16.0, 31.0), (26.0, 28.0), (40.0, 27.0), (52.0, 28.0), (46.0, 31.0), (26.0, 31.0)]), OX_SHADE, body=False)
-    # The tail, with a tuft.
-    f.limb(P([(1.0, 54.0), (-3.0, 42.0), (-3.0, 24.0)]), 1.6, OX_SHADE)
-    f.ellipse(x - 3.0, ground - 22.0, 2.0, 3.4, OX_SHADE)
-    # The near legs.
-    leg([(12.0, 36.0), (14.0, 18.0), (10.0, 10.0), (10.0, 3.0)], 5.6, OX, True)
-    leg([(56.0, 34.0), (57.0, 16.0), (58.0, 3.0)], 5.2, OX, True)
-    # A cord of red silk on the head and the hips, as the court's oxen
-    # wore.
-    f.ink(P([(65.0, 61.0), (72.0, 55.0), (75.0, 46.0)]), 1.2, CORD_RED)
-    f.ink(P([(4.0, 52.0), (8.0, 44.0), (16.0, 38.0)]), 1.2, CORD_RED)
-    return (x + 58.0, ground - 61.0)
-
 
 def _draw_ox_carriage(anim: str, i: int, n: int):
     w, h = OX_CARRIAGE_FRAME
@@ -1594,11 +1532,20 @@ def _draw_ox_carriage(anim: str, i: int, n: int):
     wy = ground - wr
     # The far wheel shows behind the cabin.
     _spoked_wheel(f, wx + 7.0, wy - 3.0, wr, K.shade(LACQUER, 0.9), LACQUER, LACQUER_LIGHT)
-    # The far shaft, behind the ox.
+    # The far shaft.
     yoke_far = (190.0, 94.0)
     f.limb([(26.0, 104.0), yoke_far], 3.4, LACQUER)
-    # The ox.
-    yoke = _black_ox(f, 136.0, ground)
+    # The ox is not here: a real one stands there. The shafts rest on their
+    # stand (shiji), a low table of black lacquer.
+    yoke = (194.0, ground - 61.0)
+    for x in (182.0, 206.0):
+        f.limb([(x + (3.0 if x < 194.0 else -3.0), ground - 48.0), (x, ground - 1.0)], 3.4, LACQUER)
+        f.poly([(x - 4.0, ground - 3.0), (x + 4.0, ground - 3.0), (x + 4.0, ground), (x - 4.0, ground)], LACQUER)
+    f.limb([(184.0, ground - 20.0), (204.0, ground - 20.0)], 2.4, LACQUER)
+    f.poly([(178.0, ground - 52.0), (210.0, ground - 52.0), (208.0, ground - 47.0), (180.0, ground - 47.0)], LACQUER)
+    f.ink([(180.0, ground - 51.0), (208.0, ground - 51.0)], 0.9, LACQUER_LIGHT)
+    for x in (181.0, 207.0):
+        f.ellipse(x, ground - 49.4, 1.6, 1.6, GOLD, body=False)
     # The cabin: a tall box. Its sides are of woven strips of thin wood
     # (ajiro) in a frame of black lacquer, and its front is open behind a
     # blind of split bamboo.
@@ -1664,10 +1611,10 @@ def _draw_ox_carriage(anim: str, i: int, n: int):
     f.limb([(r1 - 4.0, eave - 1.0), (r1 + 2.0, eave - 6.0)], 3.0, LACQUER)
     f.limb([(r0 + 4.0, eave - 1.0), (r0 - 2.0, eave - 5.0)], 3.0, LACQUER)
     # The near shaft: it runs under the cabin, out past the front, to the
-    # yoke on the neck of the ox. Its back end is the step.
+    # yoke, which lies on the stand. Its back end is the step.
     f.limb([(14.0, 108.0), (yoke[0] + 4.0, yoke[1] + 6.0)], 4.0, LACQUER)
     f.ink([(16.0, 106.6), (yoke[0] + 2.0, yoke[1] + 4.6)], 0.8, LACQUER_LIGHT)
-    # The yoke across the ox's neck.
+    # The yoke.
     f.limb([(yoke[0] - 1.0, yoke[1] - 4.0), (yoke[0] + 5.0, yoke[1] + 10.0)], 3.6, LACQUER)
     f.ink([(yoke[0] - 0.4, yoke[1] - 2.4), (yoke[0] + 3.6, yoke[1] + 7.4)], 0.7, LACQUER_LIGHT)
     # The near wheel, in front of the cabin.
@@ -1989,7 +1936,7 @@ ROOMS = {
     "history_rain_gauge": "joseon",
     "history_water_clock": "joseon",
 }
-ROWS: Dict[str, List[Tuple[str, int, int]]] = {}
+ROWS: Dict[str, List[Tuple[str, int, int]]] = {"history_pit_dwelling": [("idle", 14, 110)]}
 
 
 def _foot(name: str) -> Dict[str, Tuple[float, float]]:
@@ -2004,6 +1951,9 @@ ANCHORS["history_lake_boat"] = {"top": ((LAKE_BOAT_SPAN[0] + LAKE_BOAT_SPAN[1]) 
 TAGS: Dict[str, List[str]] = {name: ["prop", "scenery", "history", ROOMS[name]] for name in DISPLAY}
 TAGS["history_lake_boat"] = ["prop", "platform", "history", ROOMS["history_lake_boat"]]
 
+#: The body boxes of the props whose first frame does not measure it.
+BODIES = {"history_pit_dwelling": (4, 7, 184, 149), "history_ox_carriage": (7, 14, 210, 142)}
+
 TARGETS: Dict[str, dict] = {
-    name: _publisher(name, DISPLAY[name], ROWS.get(name, STILL), FRAMES[name], DRAW[name], ANCHORS[name], "Scenery", TAGS[name]) for name in DISPLAY
+    name: _publisher(name, DISPLAY[name], ROWS.get(name, STILL), FRAMES[name], DRAW[name], ANCHORS[name], "Scenery", TAGS[name], body=BODIES.get(name)) for name in DISPLAY
 }

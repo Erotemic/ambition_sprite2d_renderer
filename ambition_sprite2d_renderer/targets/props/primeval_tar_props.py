@@ -8,7 +8,7 @@ at 624; the room's water is the murky kind, and has no picture of its own),
 the mammoth's back (x 600..840, y 480), the dig camp's scaffold (y 480 and
 384).
 
-- `tar_pits_pools`: the tar, black and glossy, a bubble rising, a tusk and a
+- `tar_pits_pools`: the tar, black and glossy (`tar_pits_bubble` moves on it), a tusk and a
   claw going under, wisps of steam.
 - `tar_pits_mammoth`: a mammoth's skeleton half sunk in the first pool, its
   spine walked on, its tusks curling out of the tar.
@@ -28,6 +28,7 @@ from typing import Dict
 import numpy as np
 
 from ...core.curves import catmull_rom_path
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .eureka_props import edge_line
@@ -46,32 +47,34 @@ STRING = (230, 80, 60)
 BONE_DARK = (176, 160, 124)
 
 
+def tar_bubble(pen, t):
+    """A bubble swells in the tar and bursts. (0, 0) is on the surface."""
+    if t < .72:
+        u = t / .72
+        r = 10.5 * u ** .7
+        wide = 1 + .12 * math.sin(u * 9)
+        pen.shape(f"M {-r * wide},1 A {r * wide},{r * 1.05} 0 0 1 {r * wide},1 Z", (36, 30, 36), ink=1.5, shade=(r * .3, r * .2), lit=0)
+        pen.line(TL.path([(-r * .62, -r * .36), (-r * .36, -r * .70), (-r * .02, -r * .82)]), 1.7 * min(1, u * 2), (200, 192, 206))
+        pen.line(f"M {-r - 5},1.4 H {r + 5}", 1.6, (92, 82, 92))
+    else:
+        u = (t - .72) / .28
+        r = 11 + 9 * u
+        pen.line(TL.oval(0, 1, r, 1.8), 1.7 * (1 - u) + .3, (112, 100, 112))
+        for dx, high in ((-9, 13), (-3, 19), (4, 17), (10, 11)):
+            x, y = dx * (.7 + 1.1 * u), -high * 1.3 * (u + .25) * (1.25 - u)
+            pen.fill(TL.oval(x, y, 2.4 * (1 - u) + .5), (36, 30, 36))
+
+
 def pools(c, k):
     rng = c.rand("tar")
     for x0, x1 in POOLS:
         tar = c.mask(lambda p: p.poly([(x0, FLOOR - 2), (x1, FLOOR - 2), (x1, BED), (x0, BED)]))
         c.put(tar, TAR)
         c.tone(tar * np.clip((BED - c.y) / (BED - FLOOR), 0, 1), 0.22)
-        # The gloss: long soft highlights on the surface, a ring of a bubble.
+        # The gloss: long soft highlights on the surface.
         c.put(c.mask(lambda p: [p.ellipse(rng.uniform(x0 + 40, x1 - 40), FLOOR + 1, rng.uniform(20, 60), 1.4) for _ in range(6)], blur=1), TAR_SHINE, 0.6)
-        bx = rng.uniform(x0 + 60, x1 - 60)
-        c.put(c.mask(lambda p: p.ellipse(bx, FLOOR - 6, 9, 8)), TAR)
-        c.put(c.mask(lambda p: p.ring(bx, FLOOR - 6, 9, 1.2)), TAR_SHINE, 0.8)
-        c.put(c.mask(lambda p: p.ellipse(bx - 3, FLOOR - 9, 2.4, 1.6)), (220, 220, 230))
-        # Narrow wet highlights and two secondary bubbles at the same fluid
-        # surface. Retain the original vapor and banks for placed bounds.
+        # A narrow wet highlight. The bubbles move: `tar_pits_bubble`.
         c.put(tar * c.mask(lambda p: p.rect(x0, FLOOR - 1.5, x1, FLOOR - 0.5)), (74, 68, 72), 0.75)
-        bubbles = [(x0 + (x1 - x0)*t, rr) for t, rr in ((.23, 5), (.78, 7))
-                   if abs(x0 + (x1-x0)*t - bx) > 25]
-        c.put(c.mask(lambda p: [p.ellipse(x, FLOOR + 1, r + 5, 1.4) for x, r in bubbles]), (55,49,53))
-        c.put(c.mask(lambda p: [p.ellipse(x, FLOOR-r+1, r, r) for x,r in bubbles]), TAR)
-        c.put(c.mask(lambda p: [p.ring(x, FLOOR-r+1, r, 1.1) for x,r in bubbles]), TAR_SHINE, .75)
-        c.put(c.mask(lambda p: [p.ellipse(x-r*.3, FLOOR-r*1.5+1, 1.2, .8) for x,r in bubbles]), (200,194,200), .8)
-        # Steam.
-        for _ in range(3):
-            sx = rng.uniform(x0 + 30, x1 - 30)
-            pts = [(sx + 8 * math.sin(t * 1.7 + sx), FLOOR - 8 - t * 18) for t in np.linspace(0, 4, 20)]
-            c.put(c.mask(lambda p: p.line(pts, 6), blur=6), (200, 196, 190), 0.25)
         # The banks: the earth stained black where the tar laps.
         c.put(c.mask(lambda p: (p.ellipse(x0, FLOOR + 2, 26, 6), p.ellipse(x1, FLOOR + 2, 26, 6))), (40, 34, 30), 0.8)
     # The fossil claw and broken tusk in the second pool.
@@ -256,7 +259,10 @@ def scattered_bones(c, k):
 
 
 PIECES: Dict[str, Piece] = {
-    "tar_pits_pools": Piece((500, 440, 1720, 640), pools),
+    "tar_pits_pools": Piece((500, 440, 1720, 640), pools, body=(500, 496, 1720, 624.5)),
+    "tar_pits_bubble": TL.body((-22, -30, 22, 4), TL.loop(tar_bubble, (14, 12, 14)), px=4, frames=16, frame_ms=110),
+    # The same bubble half a loop later: props of one kind start together.
+    "tar_pits_bubble_late": TL.body((-22, -30, 22, 4), TL.loop(lambda pen, t: tar_bubble(pen, (t + .5) % 1), (14, 12, 14)), px=4, frames=16, frame_ms=110),
     "tar_pits_mammoth": Piece((380, 410, 860, 600), mammoth),
     "tar_pits_dig_camp": Piece((1730, 360, 2380, FLOOR + 4), dig_camp),
     "tar_pits_bones": Piece((120, 500, 520, 600), scattered_bones),

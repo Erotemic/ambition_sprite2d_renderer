@@ -62,7 +62,8 @@ bold warm outline. They show the skill of the people who made them.
   sandstone, some with pairs of peg holes, a block of red laterite and a
   wooden lever.
 - ``history_ox_cart``: scenery, a Khmer cart with two spoked wheels and a
-  curved roof of matting, pulled by one zebu ox.
+  curved roof of matting, its shafts on a forked stick. The room puts an
+  ox there.
 - ``history_trade_goods``: scenery, sacks of black pepper (one open), a
   bundle of camphor wood, two Chinese storage jars and a bolt of cloth.
 
@@ -170,13 +171,6 @@ LATERITE_LIGHT = (192, 108, 74, 255)
 LATERITE_SHADE = (122, 52, 36, 255)
 LATERITE_DARK = (84, 36, 26, 255)
 
-ZEBU = (220, 208, 186, 255)
-ZEBU_LIGHT = (240, 232, 214, 255)
-ZEBU_SHADE = (176, 160, 136, 255)
-ZEBU_DARK = (106, 90, 76, 255)
-HORN = (196, 180, 150, 255)
-HOOF = (62, 50, 42, 255)
-HORN_TIP = (70, 60, 52, 255)
 
 STONEWARE = (190, 172, 140, 255)
 GLAZE = (120, 110, 54, 255)
@@ -1163,49 +1157,8 @@ def _draw_ox_cart(anim: str, i: int, n: int):
     # The far wheel shows a little behind the near wheel.
     wx, wy, wr = 56.0, ground - 25.0, 25.0
     _wheel(f, wx + 7.0, wy - 2.0, wr, WOOD_DARK, K.shade(WOOD_DARK, 0.8), WOOD)
-    # The far shaft, behind the ox.
+    # The far shaft. A real ox stands between it and the near one.
     f.limb([(98.0, wy - 10.0), (165.0, 74.0)], 3.0, WOOD_DARK)
-    # The ox: a zebu with a hump on its shoulders, a loose dewlap under the
-    # neck, short horns and ears that hang down. It walks to the right. Its
-    # body is deep and its legs are short and thick, so it reads as an ox.
-    for x0, x1 in ((118.0, 116.0), (152.0, 151.0)):
-        f.limb([(x0, 100.0), (x1, ground - 6.0), (x1 + 0.5, ground - 1.0)], 5.0, ZEBU_SHADE)
-        f.ellipse(x1 + 1.0, ground - 1.0, 3.0, 1.6, HOOF)
-    body = [(104.0, 80.0), (110.0, 74.0), (128.0, 73.0), (142.0, 72.0), (146.0, 66.0), (150.0, 60.0), (158.0, 59.0), (163.0, 64.0),
-            (165.0, 70.0), (169.0, 74.0), (171.0, 82.0), (169.0, 92.0), (163.0, 100.0), (155.0, 106.0), (130.0, 107.0), (114.0, 105.0),
-            (105.0, 96.0)]
-    f.poly(body, ZEBU)
-    # The dewlap hangs from the throat to the chest.
-    f.poly([(165.0, 90.0), (169.0, 94.0), (164.0, 107.0), (157.0, 111.0), (152.0, 105.0), (158.0, 99.0)], ZEBU)
-    f.ink([(166.0, 95.0), (159.0, 107.0)], 0.8, ZEBU_SHADE)
-    # The far horn, behind the head.
-    f.limb([(174.0, 73.0), (177.0, 66.0), (176.0, 62.0)], 2.4, K.shade(HORN, 0.8))
-    # The head: broad and short, carried low, with a square dark muzzle.
-    head = [(165.0, 72.0), (175.0, 71.0), (180.0, 77.0), (185.0, 89.0), (185.0, 97.0), (180.0, 100.0), (174.0, 99.0), (169.0, 90.0),
-            (164.0, 81.0)]
-    f.poly(head, ZEBU)
-    f.poly([(179.0, 90.0), (185.0, 90.0), (185.0, 97.0), (180.0, 100.0), (176.0, 97.0)], ZEBU_DARK, body=False)
-    f.dot(182.5, 93.5, 0.8, K.shade(ZEBU_DARK, 0.5))
-    f.ink([(172.0, 74.0), (178.0, 80.0), (181.0, 88.0)], 0.7, ZEBU_LIGHT)
-    f.dot(174.5, 80.0, 1.2, A.OUTLINE)
-    # The near horn curves up and out; the ear hangs down beside the head.
-    f.limb([(170.0, 73.0), (171.0, 66.0), (168.0, 61.0)], 2.8, HORN)
-    f.dot(168.2, 61.4, 1.0, HORN_TIP)
-    f.poly([(167.0, 76.0), (160.0, 80.0), (157.0, 87.0), (160.0, 88.0), (168.0, 82.0)], ZEBU_SHADE)
-    # The hump is darker, as on many zebu; the back is in light and the
-    # belly in shade.
-    f.poly([(146.0, 66.0), (150.0, 60.0), (158.0, 59.0), (163.0, 64.0), (160.0, 70.0), (151.0, 72.0)], K.alpha(ZEBU_SHADE, 0.55), body=False)
-    f.poly([(108.0, 100.0), (130.0, 103.0), (155.0, 102.0), (163.0, 99.0), (155.0, 106.0), (130.0, 107.0), (114.0, 105.0)], ZEBU_SHADE, body=False)
-    f.ink([(110.0, 76.0), (126.0, 75.5), (141.0, 74.5)], 1.2, ZEBU_LIGHT)
-    f.ink([(147.0, 74.0), (150.0, 88.0), (154.0, 100.0)], 0.8, ZEBU_SHADE)
-    f.ink([(120.0, 78.0), (115.0, 96.0)], 0.8, ZEBU_SHADE)
-    # The tail, with a dark tuft.
-    f.limb([(105.0, 80.0), (101.0, 92.0), (101.0, 106.0)], 1.4, ZEBU_SHADE)
-    f.ellipse(101.0, 108.0, 1.8, 3.0, ZEBU_DARK)
-    # The near legs, short and thick.
-    for x0, x1 in ((123.0, 122.0), (158.0, 160.0)):
-        f.limb([(x0, 102.0), (x1, ground - 6.0), (x1 + 0.5, ground - 1.0)], 5.6, ZEBU)
-        f.ellipse(x1 + 1.0, ground - 1.0, 3.2, 1.7, HOOF)
     # The cart: a bed of planks on the axle, low side boards, and a roof
     # of matting bent over hoops, that keeps off the sun and the rain.
     bx0, bx1, bed = 14.0, 100.0, wy - 8.0
@@ -1230,8 +1183,11 @@ def _draw_ox_cart(anim: str, i: int, n: int):
         f.ink(pts, 0.6, K.alpha(MATTING_DARK, 0.6))
     f.ink(arch[2:-2], 1.0, MATTING_LIGHT)
     f.limb([(bx0 - 6.0, roof_base + 1.0), (bx1 + 6.0, roof_base + 1.0)], 2.4, BAMBOO_SHADE)
-    # The near shaft, from the bed to the yoke on the neck of the ox, in
-    # front of the hump.
+    # The near shaft, from the bed to the yoke. Its end rests on a
+    # forked stick while there is no ox.
+    f.limb([(157.0, ground - 1.0), (163.0, 82.0)], 3.0, WOOD_DARK)
+    f.limb([(170.0, ground - 1.0), (163.0, 82.0)], 3.0, WOOD)
+    f.limb([(163.0, 84.0), (159.0, 77.0)], 2.2, WOOD)
     f.limb([(bx1 - 4.0, bed), (165.0, 76.0)], 3.4, WOOD_LIGHT)
     f.limb([(162.0, 65.0), (166.0, 80.0)], 3.4, WOOD_DARK)
     f.ink([(161.0, 70.0), (168.0, 69.0)], 1.2, ROPE)
@@ -1423,5 +1379,6 @@ TAGS: Dict[str, List[str]] = {name: SCENERY for name in DISPLAY}
 TAGS["history_jong"] = PLATFORM
 
 TARGETS: Dict[str, dict] = {
-    name: _publisher(name, DISPLAY[name], ROWS.get(name, STILL), FRAMES[name], DRAW[name], ANCHORS[name], "Scenery", TAGS[name]) for name in DISPLAY
+    name: _publisher(name, DISPLAY[name], ROWS.get(name, STILL), FRAMES[name], DRAW[name], ANCHORS[name], "Scenery", TAGS[name],
+                     body=(5, 34, 182, 91) if name == "history_ox_cart" else None) for name in DISPLAY
 }

@@ -45,7 +45,8 @@ def exchange(b):
     b.lines([[(560, 912), (622, 892), (660, 902), (756, 868)]], 9, INKY); b.lines([[(560, 912), (622, 892), (660, 902), (756, 868)]], 5.4, GOLD); b.poly([(776, 858), (742, 860), (760, 884)], INKY); b.poly([(771, 861), (749, 863), (760, 878)], GOLD)
     b.rect(620, EX_ROOF, 720, 842, INKY); b.block(612, EX_ROOF, 728, EX_ROOF + 12, SAND_L, 3)
     for k in range(4):
-        b.block(x0 + 60 - 20 * k, EX_STEP + 16 * k, x1 - 60 + 20 * k, EX_STEP + 16 * (k + 1), (STONE_LIGHT, STONE)[k % 2], 3)
+        # The top step holds each column.
+        b.block(x0 - 2 - 6 * k, EX_STEP + 16 * k, x1 + 2 + 6 * k, EX_STEP + 16 * (k + 1), (STONE_LIGHT, STONE)[k % 2], 3)
 
 
 def ticker(b, t):
@@ -67,15 +68,15 @@ def ticker(b, t):
 
 def kiosk(b):
     """The insurer's kiosk: a net below the net."""
-    b.block(12, 100, 168, 176, MOSS, 4); b.rects([(22, 112, 86, 166), (94, 112, 158, 166)], MOSS_D); b.block(4, 92, 176, 104, WOOD_LIGHT, 2)
-    b.rects([(18, 30, 24, 94), (156, 30, 162, 94)], INKY); b.rects([(19.4, 30, 22.6, 94), (157.4, 30, 160.6, 94)], WOOD)
+    b.block(12, 132, 168, 176, MOSS, 4); b.rects([(22, 142, 86, 168), (94, 142, 158, 168)], MOSS_D); b.block(4, 124, 176, 136, WOOD_LIGHT, 2)
+    b.rects([(18, 30, 24, 126), (156, 30, 162, 126)], INKY); b.rects([(19.4, 30, 22.6, 126), (157.4, 30, 160.6, 126)], WOOD)
     for k in range(7):
         x = -2 + 184 * k / 7; col = MOSS_L if k % 2 else CREAM
         b.poly([(x + (90 - x) * .28, 6), (x + 26.3 + (90 - x - 26.3) * .28, 6), (x + 26.3, 32), (x, 32)], col); b.oval(x + 13, 32, 13, 6, col)
     b.block(50, 0, 130, 8, MOSS, 2)
-    b.poly([(76, 62), (90, 52), (104, 62), (104, 74), (90, 88), (76, 74)], INKY); b.poly([(79, 64), (90, 56), (101, 64), (101, 73), (90, 84), (79, 73)], GOLD); b.line([(84, 70), (89, 76), (97, 64)], 3, INKY)
-    b.lines([[(24, 84), (48, 78), (72, 84), (110, 84), (134, 78), (156, 84)]], 1.6, INKY)
-    b.block(128, 78, 150, 92, PAPER, 1.6)
+    b.poly([(76, 142), (90, 135), (104, 142), (104, 154), (90, 168), (76, 154)], INKY); b.poly([(79, 144), (90, 138), (101, 144), (101, 153), (90, 164), (79, 153)], GOLD); b.line([(84, 150), (89, 156), (97, 144)], 3, INKY)
+    b.lines([[(24, 38), (48, 46), (72, 40), (110, 40), (134, 46), (156, 38)]], 1.6, INKY)
+    b.block(128, 110, 150, 124, PAPER, 1.6)
 
 
 def patent_office(b):
@@ -164,7 +165,7 @@ def scales(b, t):
 
 def clerk_window(b):
     """The clerk's counter: a grille, a stamp, an apple, a small train."""
-    b.block(6, 78, 194, 130, MOSS, 4); b.rects([(18, 90, 92, 120), (108, 90, 182, 120)], MOSS_D); b.block(0, 70, 200, 82, WOOD_LIGHT, 2.4)
+    b.block(6, 78, 194, 116, MOSS, 4); b.rects([(18, 88, 92, 108), (108, 88, 182, 108)], MOSS_D); b.block(0, 70, 200, 82, WOOD_LIGHT, 2.4)
     b.oval(34, 62, 8, 8, INKY); b.oval(34, 62, 6, 6, RED); b.line([(34, 55), (37, 50)], 2, WOOD_DARK)
     b.block(150, 58, 166, 70, WOOD, 1.6); b.oval(158, 54, 6, 5, INKY); b.oval(158, 54, 4.4, 3.6, WOOD_LIGHT)
     b.rects([(172, 64, 190, 67.4), (174, 60.4, 188, 63.6)], PAPER)
@@ -211,7 +212,11 @@ def stage(b):
     b.block(0, 212, 640, 256, WOOD, 5); b.rects([(x, 226, x + 56, 250) for x in range(12, 620, 72)], WOOD_DARK); b.block(-0, 204, 640, 216, WOOD_LIGHT, 3)
     b.block(150, 0, 490, 176, NAVY_D, 6); b.rect(162, 12, 474, 162, (228, 238, 250)); b.rects([(300, 176, 308, 206), (334, 176, 342, 206)], INKY)
     for x, col in ((60, ROSE), (560, MOSS)):
-        b.rect(x, 40, x + 5, 206, INKY); b.poly([(x + 5, 44), (x + 54, 52), (x + 46, 120), (x + 5, 128)], INKY); b.poly([(x + 6, 47), (x + 50, 54), (x + 43, 117), (x + 6, 125)], col); b.oval(x + 26, 86, 11, 11, GOLD); b.oval(x + 2.5, 38, 5, 5, GOLD)
+        # Indoors there is no wind: the cloth hangs down its pole in folds.
+        b.rect(x, 40, x + 5, 206, INKY); b.poly([(x + 3, 42), (x + 14, 47), (x + 24, 66), (x + 30, 120), (x + 26, 140), (x + 16, 134), (x + 8, 144), (x + 3, 136)], INKY)
+        b.poly([(x + 5, 46), (x + 13, 50), (x + 21, 67), (x + 27, 119), (x + 24, 135), (x + 16, 130), (x + 8, 139), (x + 5, 134)], col)
+        b.poly([(x + 11, 52), (x + 14, 54), (x + 17, 128), (x + 13, 132)], scale(col, .68)); b.poly([(x + 20, 72), (x + 22, 74), (x + 26, 122), (x + 23, 131)], scale(col, .68))
+        b.poly([(x + 5, 122), (x + 27, 114), (x + 27, 119), (x + 5, 128)], GOLD); b.oval(x + 2.5, 38, 5, 5, GOLD)
 
 
 def slide(b, t):
@@ -234,7 +239,7 @@ def slide(b, t):
 
 
 def lectern(b):
-    b.block(8, 16, 56, 72, WOOD, 3); b.poly([(0, 18), (4, 6), (60, 2), (64, 16)], INKY); b.poly([(3, 16), (6, 8.4), (58, 4.6), (61, 14)], WOOD_LIGHT); b.line([(46, 4), (52, -0), (58, 2)], 2, INKY); b.oval(32, 42, 11, 11, GOLD); b.oval(32, 42, 7, 7, ROSE)
+    b.block(8, 16, 56, 58, WOOD, 3); b.poly([(0, 18), (4, 6), (60, 2), (64, 16)], INKY); b.poly([(3, 16), (6, 8.4), (58, 4.6), (61, 14)], WOOD_LIGHT); b.line([(46, 4), (52, -0), (58, 2)], 2, INKY); b.oval(32, 37, 10, 10, GOLD); b.oval(32, 37, 6.4, 6.4, ROSE)
 
 
 def badge_desk(b):
@@ -266,9 +271,9 @@ PIECES = {
     "business_insurance_kiosk": Piece((-8, 0, 188, 176), pen(kiosk), px=4, ink=INK), "business_patent_front": place((1626, 620, 2194, 1344), patent_office, px=2.5),
     "business_hotel_front": place((2316, 444, 3004, 1344), hotel, px=2.5), "business_stair_rail": thing(150, 60, subway),
     "business_patent_drawers": thing(256, 512, drawer_wall, px=2, ink=0), "business_patent_court_wall": thing(256, 512, court_wall, px=2, ink=0), "business_patent_bench": thing(240, 148, bench),
-    "business_patent_scales": Piece((-20, 0, 220, 140), pen(scales), px=2.5, frames=24, frame_ms=100), "business_patent_window": thing(200, 130, clerk_window), "business_patent_queue": thing(128, 60, queue_board, px=3, ink=0, frames=12, frame_ms=900), "business_patent_ring": thing(320, 48, ring_rail, px=3),
+    "business_patent_scales": Piece((-20, 0, 220, 140), pen(scales), px=2.5, frames=24, frame_ms=100), "business_patent_window": thing(200, 116, clerk_window), "business_patent_queue": thing(128, 60, queue_board, px=3, ink=0, frames=12, frame_ms=900), "business_patent_ring": thing(320, 48, ring_rail, px=3),
     "business_summit_wall": thing(288, 512, ballroom_wall, px=2, ink=0), "business_summit_stage": thing(640, 256, stage, px=2.5), "business_summit_slide": thing(312, 150, slide, px=2, ink=0, frames=4, frame_ms=3200),
-    "business_summit_lectern": thing(64, 72, lectern), "business_summit_badges": thing(200, 72, badge_desk), "business_summit_table": thing(140, 66, table), "business_summit_chandelier": thing(240, 98, chandelier, px=3, frames=6, frame_ms=220),
+    "business_summit_lectern": thing(64, 58, lectern), "business_summit_badges": thing(200, 72, badge_desk), "business_summit_table": thing(140, 66, table), "business_summit_chandelier": thing(240, 98, chandelier, px=3, frames=6, frame_ms=220),
 }
 TARGETS = targets(PIECES, PAL)
 

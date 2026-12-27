@@ -157,8 +157,8 @@ def room(c, k):
         c.light(c.mask(lambda p:p.ellipse(x,y+6,58,55),blur=12),CANDLE,.19)
         c.put(c.mask(lambda p:(p.rect(x-8,y+19,x+8,y+23),p.poly([(x-6,y+23),(x+7,y+23),(x-4,y+33),(x-6,y+33)]))),(99,70,45))
         c.put(c.mask(lambda p:(p.rect(x-3,y+4,x+3,y+19),p.rect(x-4,y+9,x-2,y+15))),(220,208,180))
-        c.put(c.mask(lambda p:p.poly([(x,y-6),(x+3,y),(x+1,y+4),(x-2,y+4),(x-3,y)])),(255,178,87))
-        c.put(c.mask(lambda p:p.ellipse(x,y+1,1.3,2.8)),(255,238,184))
+        # The flame on the wick is a `candle_flame`.
+        c.put(c.mask(lambda p:p.line([(x,y+1),(x,y+5)],1.2)),(60,42,36))
 
 
 PIECES: Dict[str, Piece] = {

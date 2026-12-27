@@ -151,13 +151,11 @@ def west(c, k):
     c.put(c.mask(lambda p: (p.ring(tx, ty, 30, 4), p.ring(tx, ty, 14, 4))), VERMILION)
     for sx, sy in ((tx - 6, ty + 4), (tx + 20, ty - 18), (tx - 28, ty - 10), (dx + 8, FLOOR - 140)):
         c.put(c.mask(lambda p: p.poly([(sx, sy - 8), (sx + 2, sy - 2), (sx + 8, sy), (sx + 2, sy + 2), (sx, sy + 8), (sx - 2, sy + 2), (sx - 8, sy), (sx - 2, sy - 2)])), STEEL)
-    # The nightingale floor: each board's nail, a bird on one (it sings).
+    # The nightingale floor: each board's nail.
     n0, n1 = 700, 940
     c.put(c.mask(box(n0, FLOOR - 6, n1, FLOOR)), CEDAR_LIGHT)
     c.put(c.mask(lambda p: [p.rect(x, FLOOR - 6, x + 1.2, FLOOR) for x in range(n0, n1, 24)]), scale(CEDAR_LIGHT, 0.6))
     c.put(c.mask(lambda p: [p.ellipse(x + 12, FLOOR - 3, 1.4) for x in range(n0, n1, 24)]), STEEL)
-    c.put(c.mask(lambda p: (p.ellipse(820, FLOOR - 18, 8, 6), p.ellipse(827, FLOOR - 23, 4, 4))), (110, 120, 70))
-    c.put(c.mask(lambda p: [p.line([(834, FLOOR - 26 - i * 6), (846 + i * 4, FLOOR - 34 - i * 8)], 1) for i in range(3)]), PAPER)
 
 
 def east(c, k):

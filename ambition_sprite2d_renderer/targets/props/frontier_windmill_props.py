@@ -295,10 +295,16 @@ def rope(p: InkPen) -> None:
     p.line(path, IRON_LIT, 2)
 
 
-def cask(p: InkPen) -> None:
+def _waterline(p: InkPen, width: float, y: float, t: float, step: float) -> None:
+    """The line of the water on a thing that floats. It runs to the left."""
+    points = [(x, y + 2.5 * math.sin(math.tau * (x / step + t))) for x in [width * k / 36 for k in range(37)]]
+    p.line("M " + " L ".join(f"{x:.2f},{q:.2f}" for x, q in points), "#e9fbf6", 2.6, .9)
+
+
+def cask(p: InkPen, t: float) -> None:
     """A cask that floats on its side. Its top is 12 down."""
     keg(p)
-    p.line("M 0,53 Q 24,48 48,53 Q 72,58 96,52", "#e9fbf6", 2.6, .9)
+    _waterline(p, 96, 53, t, 96)
 
 
 def keg(p: InkPen) -> None:
@@ -358,7 +364,7 @@ def cellar(p: InkPen) -> None:
         p.fill(box(x - 10, 33, x + 10, 39, 1), IRON, 1.4)
 
 
-def raft(p: InkPen) -> None:
+def raft(p: InkPen, t: float) -> None:
     """A raft of planks on casks, with a heap of salt. Its deck is 34 down."""
     for x in (34, 142):
         p.fill(oval(x, 50, 24, 13), OAK_SHADE, 1.8)
@@ -366,7 +372,7 @@ def raft(p: InkPen) -> None:
     p.fill(box(6, 34, 170, 46, 2), OAK, 2)
     p.fill(box(8, 35, 168, 38.5), OAK_LIT)
     _boards(p, 6, 35, 170, 46, 20, OAK_DEEP)
-    p.line("M 0,57 Q 44,51 88,57 Q 132,62 176,56", "#e9fbf6", 2.6, .9)
+    _waterline(p, 176, 57, t, 88)
 
 
 def post(p: InkPen) -> None:
@@ -379,13 +385,10 @@ def post(p: InkPen) -> None:
 
 def lagoon(width: int):
     """The far side of the brine, under its surface: what is behind the room
-    does not show in it. The surface is 16 down."""
+    does not show in it. The surface is 16 down: it moves, so the water of the
+    room draws it, and there is no wave here."""
     def draw(p: InkPen) -> None:
         p.fill(box(0, 14, width, 128), p.fall("#7fb9b4", "#35606c", middle="#4d8790"))
-        p.fill(box(0, 14, width, 18), "#dff4ea")
-        for n in range(width // 40):
-            x, y = (n * 173) % width, 30 + (n * 37) % 58
-            p.line(f"M {x},{y} q 16,-5 32,0 t 32,0", "#a6d6cc", 1.8, .45)
         # Salt that grew on the bed.
         for n in range(width // 56):
             x, high = 20 + (n * 97) % (width - 40), 10 + (n * 13) % 20
@@ -418,11 +421,11 @@ TARGETS = ink_targets({
     "frontier_mill_tub": ("A tub of the great wheel", 112, 92, tub, 2.0),
     "frontier_mill_pan": ("A pan of the ropeway", 144, 140, pan, 2.0),
     "frontier_mill_rope": ("The ropeway's rope", 1280, 140, rope, 1.5),
-    "frontier_mill_cask": ("A cask adrift", 96, 72, cask, 2.0),
+    "frontier_mill_cask": ("A cask adrift", 96, 72, cask, 2.0, (), (12, 110), (0, 20, 192, 104)),
     "frontier_mill_keg": ("A cask on the shore", 96, 64, keg, 2.0),
     "frontier_mill_sack": ("A sack of salt", 48, 48, sack, 2.0),
     "frontier_mill_stone": ("A millstone", 68, 68, millstone, 2.0),
-    "frontier_mill_raft": ("A salt raft", 176, 68, raft, 2.0),
+    "frontier_mill_raft": ("A salt raft", 176, 68, raft, 2.0, (), (12, 110), (0, 66, 352, 62)),
     "frontier_mill_post": ("A post of the ropeway", 48, 92, post, 2.0),
     "frontier_mill_lagoon_1120": ("The west lagoon", 1120, 128, lagoon(1120), 1.5),
     "frontier_mill_lagoon_800": ("The east lagoon", 800, 128, lagoon(800), 1.5),

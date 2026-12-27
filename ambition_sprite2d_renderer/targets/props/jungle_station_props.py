@@ -153,8 +153,12 @@ def specimen_jar(what):
             c.put(jar * c.mask(lambda p: p.ellipse(x + 10, y - 11, 6.7, 9)), (226, 214, 182))
             c.put(jar * c.mask(lambda p: [p.ellipse(x + dx, y - dy, 1.1) for dx, dy in ((8, 8), (12, 13), (6, 15), (11, 5))]), (142, 125, 88))
         else:
-            c.put(jar * c.mask(lambda p: (p.ellipse(x + 10, y - 9, 6, 4), p.line([(x + 14, y - 10), (x + 16, y - 18)], 3), p.ellipse(x + 16, y - 20, 3, 2), p.line([(x + 4, y - 8), (x + 1, y - 4)], 1.6))), (89, 129, 63))
-            c.put(jar * c.mask(lambda p: p.ellipse(x + 17, y - 20, 1)), (20, 25, 18))
+            # The bones of a small lizard, wired in a curve.
+            bone = (226, 218, 190)
+            spine = [(x + 3, y - 4), (x + 6, y - 6), (x + 11, y - 8), (x + 14, y - 13), (x + 13, y - 18)]
+            c.put(jar * c.mask(lambda p: [p.line(spine, 1.5), *(p.line([(a - 2.6, b + 2), (a, b), (a + 2.8, b + 1.6)], .8) for a, b in ((8, -7), (10.5, -8), (12.5, -10), (13.6, -12.5)) for a, b in ((x + a, y + b),))]), bone)
+            c.put(jar * c.mask(lambda p: p.poly([(x + 11, y - 17), (x + 15, y - 17), (x + 14, y - 21), (x + 7, y - 20), (x + 7, y - 18.4)])), bone)
+            c.put(jar * c.mask(lambda p: p.ellipse(x + 12, y - 19, .9)), (92, 100, 82))
         c.put(jar * c.mask(box(x + 2, y - 26, x + 3.5, y - 6)), GLASS, .75)
         c.put(c.mask(box(x - 1, y - 33, x + 21, y - 29)), (114, 108, 87))
         c.put(c.mask(lambda p: [p.rect(xx, y - 32, xx + .7, y - 29) for xx in range(x, x + 21, 3)]), (166, 157, 119))

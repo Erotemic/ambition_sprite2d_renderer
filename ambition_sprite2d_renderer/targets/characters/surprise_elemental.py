@@ -8,8 +8,11 @@ the floor.
 `surprise_elemental_box` is the same one in a carton, for a second meeting: its
 lid goes up now and then, and two eyes look out.
 
-An asymmetric origami trickster. Its accordion folds and ribbon limbs change
-shape; they are not rigid bones. The burst is art, not a new hitbox.
+It is a jester of folded paper: a mask of one creased sheet with half-shut eyes,
+a crest of five leaves in the order of the rainbow, a pleated ruff, and a
+streamer for a tail. Its arms are accordion folds that stretch; they are not
+rigid bones. One heavy line goes round the figure. The burst is art, not a new
+hitbox.
 """
 from __future__ import annotations
 
@@ -18,7 +21,7 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
-from PIL import ImageEnhance
+from PIL import Image, ImageEnhance, ImageFilter
 
 from . import _art_cast_kit as K
 from ...authoring.common_draw import Canvas
@@ -31,8 +34,8 @@ from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
 
 TARGET_NAME = 'surprise_elemental'
-FRAME_SIZE = (390, 320)
-CX, CY = 165., 160.
+FRAME_SIZE = (390, 390)
+CX, CY = 165., 226.
 #: The box of the body, about the creature that floats. Its carton stands
 #: on the bottom of it.
 BODY_BOX = (CX-42, CY-42, CX+42, CY+52)
@@ -186,33 +189,16 @@ IVORY_SHADOW = (217, 190, 185, 255)
 LILAC = (166, 139, 187, 255)
 
 
-def _fold(f, P, corners, light, dark, *, ridge=.42):
-    """A folded paper flap with two planes and an exposed paper edge.
-
-    Corners run from the base, via the outer tip and return edge, to the base.
-    The ridge is attached to both planes; there are no detached decorative rays.
-    """
-    a, tip, b, root = corners
-    crease = mix(a, b, ridge)
-    _fill(f,P,[a,tip,b,root],light)
-    _fill(f,P,[a,tip,crease,root],dark,None)
-    _line(f,P,[tip,crease,root],INK,1.15)
-    _line(f,P,[tip,b],K.shade(light,1.48),1.65)
-    # A second folded-back sliver adds depth at the free tip. Keep it within
-    # the existing face rather than adding disconnected decorative shapes.
-    v=mix(tip,b,.26); w=mix(tip,crease,.21)
-    _fill(f,P,[tip,v,w],K.shade(light,1.22),None)
-
-
-def _opening_fold(f,P,o,closed,opened,light,dark,flutter=0.,coil=0.):
-    corners=[mix(a,b,o) for a,b in zip(closed,opened)]
-    root=corners[-1]
-    # Draw in the fold during anticipation, and gently flex its free edge
-    # during idle. The base stays attached to the paper body.
-    a,tip,b,_=corners
-    tip=add(mix(tip,root,.46*coil),(flutter,flutter*.65))
-    b=add(mix(b,root,.22*coil),(flutter*.42,flutter*.25))
-    _fold(f,P,[a,tip,b,root],light,dark)
+def _spike(f, P, root, angle, length, width, light, dark, bend=0.):
+    """One folded leaf of the crest: two planes about a ridge, and a pale edge
+    on the side of the light."""
+    along,side=polar(1.,angle),polar(1.,angle+90)
+    at=lambda u,v: (root[0]+along[0]*u*length+side[0]*(v*width+bend*u*u), root[1]+along[1]*u*length+side[1]*(v*width+bend*u*u))
+    left,right,tip,foot,mid=at(.42,-.62),at(.42,.62),at(1,0),at(0,0),at(.46,.06)
+    _fill(f,P,[at(0,-.40),left,tip,right,at(0,.40)],light,INK,1.7)
+    _fill(f,P,[foot,mid,tip,right,at(0,.40)],dark,None)
+    _line(f,P,[foot,mid,tip],INK,1.1)
+    _line(f,P,[at(.06,-.36),at(.42,-.52),at(.90,-.05)],K.shade(light,1.55),1.7)
 
 
 def _ribbon(f,P,points,widths,light,dark):
@@ -234,90 +220,117 @@ def _ribbon(f,P,points,widths,light,dark):
     _line(f,P,[b for a,b in edges],INK,1.7)
 
 
-def _hand(f,P,center,size,angle,far=False):
+def _hand(f,P,center,size,angle,spread=1.,far=False):
+    """A paper mitt with three fat fingers and a thumb."""
     def H(x,y):
         u,v=rot((x*size,y*size),angle)
         return P(center[0]+u,center[1]+v)
-    # A three-fingered cut-paper hand, with a folded thumb and palm crease.
-    outline=_path((-12,-10),[
-        ((-5,-15),(3,-14),(9,-19)),
-        ((15,-26),(19,-22),(17,-15)),
-        ((17,-12),(10,-7),(11,-7)),
-        ((22,-14),(31,-14),(30,-8)),
-        ((29,-3),(20,-1),(16,0)),
-        ((25,0),(34,3),(30,8)),
-        ((28,13),(18,9),(13,8)),
-        ((18,15),(20,20),(14,21)),
-        ((8,21),(4,14),(-1,12)),
-        ((-8,12),(-13,7),(-12,-10))])
-    _fill(f,H,outline,IVORY_SHADOW if far else IVORY,INK,2.)
-    _fill(f,H,[(-12,-10),(-2,-12),(4,-3),(-1,12),(-8,10),(-12,4)],LILAC if far else IVORY_SHADOW,None)
-    _line(f,H,[(-2,-12),(4,-3),(-1,12)],LILAC,1.3)
-    _line(f,H,[(4,-3),(11,-7)],LILAC,1.15)
-    _line(f,H,[(4,-3),(13,8)],LILAC,1.15)
-    _line(f,H,[(16,-16),(20,-20)],IVORY,1.2)
+    zoom=math.dist(H(0,0),H(1,0))
+    skin,shade=(IVORY_SHADOW,LILAC) if far else (IVORY,IVORY_SHADOW)
+    tips=[polar(25.5,a*spread) for a in (-36,-1,34)]+[polar(20.,-64-38*spread)]
+    roots=[(5,-6),(7,0),(5,6),(-1,-6)]
+    for grow,color in ((4.6,INK),(0.,skin)):
+        for (x,y),(rx,ry) in zip(tips,roots):
+            f.line([H(rx,ry),H(x,y)],color,(8.6+grow)*zoom)
+        f.oval(H(0,0),(10.6+grow/2)*zoom,(11.2+grow/2)*zoom,color,None)
+    f.oval(H(-3,4),6.4*zoom,5.4*zoom,shade,None)
+    # The cuff is one more fold.
+    _fill(f,H,[(-15,-10),(-7,-12),(-6,12),(-15,10)],SUN if not far else OCHRE,INK,1.8)
 
 
 def _face(f,P,q):
+    """A mask of one folded sheet: a ridge from the brow to the chin, a dark
+    side and a bright side. Its jaw drops when it opens."""
     o,c=q.open,q.coil
-    # One expressive mask, stretching as its folds release. No faceplate.
-    sx=.88+.16*o-.08*c; sy=.86+.25*o-.07*c
-    def H(x,y): return P(5+x*sx,-8+y*sy-9*o+3*c)
-    contour=_path((-31,-24),[
-        ((-26,-39),(-9,-46),(9,-39)),
-        ((24,-38),(36,-27),(37,-11)),
-        ((43,1),(39,16),(26,26)),
-        ((15,39),(-1,42),(-16,33)),
-        ((-34,24),(-44,10),(-39,-7)),
-        ((-37,-14),(-35,-19),(-31,-24))])
-    _fill(f,H,contour,IVORY,INK,2.6)
-    # Shadow on the turned-back plane, following the silhouette.
-    shade=_path((-31,-24),[
-        ((-37,-12),(-44,1),(-38,14)),
-        ((-32,28),(-24,34),(-16,33)),
-        ((-17,23),(-23,15),(-23,5)),
-        ((-27,-7),(-24,-19),(-19,-26)),
-        ((-21,-33),(-26,-32),(-31,-24))])
-    _fill(f,H,shade,IVORY_SHADOW,None)
-    _line(f,H,[(-29,-26),(-17,-32),(3,-34)],WHITE,1.7)
-    # Half open it still smiles.
-    wide=max(o*smoothstep((o-.25)/.45),.52*q.alarm,.30*q.hurt)
-    blink=1.0
-    if q.cycle:
-        blink=1.-.93*max(0.,1.-abs((q.cycle/math.tau)-.76)/.065)
-    # Far eye is smaller. The eyes use a continuous lid opening and separate
-    # irises, so the surprise is readable even before the large silhouette.
-    for ex,ey,rx in [(-9,-9,9.1),(19,-9,10.2)]:
-        ry=(3.7+10.7*wide)*max(.12,blink)*(1-.22*c)
-        pts = ellipse_points((ex, ey), (rx, ry), samples=36)
-        _fill(f,H,pts,WHITE,INK,1.9)
-        if ry>1.3:
-            pupil=rx*(.58-.18*wide)
-            pr=ry*(.84-.12*wide)
-            _fill(f, H, ellipse_points((ex + 2.1, ey), (pupil, pr), samples=28), INK, None)
-            _fill(f, H, ellipse_points((ex + 2.1, ey - pr * .38), (1.3, 1.35), samples=16), WHITE, None)
-        brow=_path((ex-rx-1,ey-ry-3-6*wide),[((ex-5,ey-ry-6-9*wide),(ex+3,ey-ry-5-7*wide),(ex+rx,ey-ry-3-2*wide))])
-        _line(f,H,brow,INK,3.1)
-    # Tiny folded nose and two print-colored cheek accents.
-    _fill(f,H,[(7,-4),(12,8),(4,7)],IVORY_SHADOW,None)
-    _line(f,H,[(7,-4),(12,8),(7,7)],LILAC,1.0)
-    for ex in (-22,29):
-        _fill(f,H,[(ex-3,8),(ex+3,9),(ex+2,12),(ex-4,11)],(239,158,160,255),None)
-    # A closed, slightly smug smile expands into a comic O-shaped shout.
-    if wide<.10:
-        _line(f,H,_path((-2,15),[((6,21),(17,20),(24,13))]),INK,2.3)
-        _line(f,H,[(21,12),(25,14)],INK,1.4)
+    wide=max(o*smoothstep((o-.25)/.45),.55*q.alarm,.45*q.hurt)
+    drop=19*wide; tall=5*wide
+    def H(x,y): return P(4+x*(1-.07*c),-12+y*(1-.08*c))
+    top,chin=(2,-41-tall),(5,33+drop)
+    rim=[(-25,-37-tall),top,(29,-37-tall),(40,-16),(36,8+drop*.4),(22,26+drop*.85),chin,(-14,25+drop*.85),(-31,7+drop*.4),(-35,-15)]
+    _fill(f,H,rim,IVORY,INK,2.2)
+    ridge=[top,(-4,-20),(-1,4),chin]
+    _fill(f,H,[*ridge,*rim[7:],rim[0]],IVORY_SHADOW,None)
+    # The folded corners of the sheet.
+    _fill(f,H,[rim[2],rim[3],(24,-27-tall)],WHITE,None)
+    _fill(f,H,[rim[4],rim[5],(23,9+drop*.5)],(246,206,190,255),None)
+    _fill(f,H,[rim[7],rim[8],(-19,8+drop*.5)],(206,150,160,255),None)
+    _line(f,H,[top,(-4,-20)],LILAC,1.3)
+    t=q.cycle/math.tau
+    blink=1.-max(0.,1.-abs(t-.76)/.05) if q.cycle and wide < .3 else 1.
+    # A sly half lid at rest. The lids go right up for a surprise.
+    lid=max(.0,(.52-.62*wide+.30*c)) if blink > .4 else .98
+    for k,(ex,rx) in enumerate(((-15,10.2),(17,12.6))):
+        ey,ry=-9-3*wide,11.4+5.6*wide
+        rx+=1.6*wide
+        ball=ellipse_points((ex,ey),(rx,ry),samples=40)
+        _fill(f,H,ball,WHITE,INK,2.1)
+        small=1-.36*wide
+        px,py=ex+3.0*(1-wide)+.6,ey+1.6*(1-wide)
+        _fill(f,H,ellipse_points((px,py),(6.6*small,7.6*small),samples=30),VIOLET,None)
+        _fill(f,H,ellipse_points((px+.4,py),(4.4*small,5.6*small),samples=26),INK,None)
+        _fill(f,H,ellipse_points((px-1.6,py-2.8*small),(1.9,2.1),samples=16),WHITE,None)
+        if lid > .03:
+            # The lid is a flap of the crest's violet, lower at the nose.
+            line=ey-ry+2*ry*lid
+            inner=1 if k==0 else -1
+            cover=[pt for pt in ball if pt[1] < line+inner*(pt[0]-ex)*.20]
+            if len(cover) > 2:
+                cover.sort(key=lambda pt: math.atan2(pt[1]-ey,pt[0]-ex) if pt[1]<ey or pt[0]>ex else math.atan2(pt[1]-ey,pt[0]-ex)-math.tau)
+                _fill(f,H,cover,(150,118,204,255),INK,1.9)
+        lift=ry+6+9*wide-3*c
+        slant=(3.2-5.5*wide)*(1 if k==0 else -1)
+        _line(f,H,[(ex-rx*.85,ey-lift-slant*.6),(ex,ey-lift-2.4-2*wide),(ex+rx*.85,ey-lift+slant*.6)],INK,3.6)
+    # The mouth: a long sly grin, or a shout with paper-cut teeth.
+    if wide < .12:
+        _line(f,H,_path((-13,13),[((-4,22),(17,23),(29,8))]),INK,2.7)
+        _line(f,H,[(26,5),(31,8),(31,12)],INK,2.0)
+        _fill(f,H,[(6,19.4),(13,19.0),(10,24.6)],WHITE,INK,1.3)
     else:
-        x,y=10.,19.
-        rx=5+10*wide; ry=2+13*wide
-        mouth=_path((x-rx,y-1),[
-            ((x-rx,y-ry),(x+rx*.68,y-ry*1.15),(x+rx,y-2)),
-            ((x+rx*1.05,y+ry*.62),(x+rx*.4,y+ry),(x-1,y+ry)),
-            ((x-rx*.78,y+ry*.93),(x-rx,y+ry*.3),(x-rx,y-1))])
-        _fill(f,H,mouth,INK,None)
-        if wide>.32:
-            _fill(f,H,[(x-rx*.71,y-ry*.59),(x+rx*.65,y-ry*.62),(x+rx*.61,y-ry*.22),(x-rx*.65,y-ry*.22)],WHITE,None)
-            _fill(f,H,_path((x-rx*.51,y+ry*.70),[((x-rx*.30,y+ry*.27),(x+rx*.35,y+ry*.22),(x+rx*.53,y+ry*.69)),((x+rx*.15,y+ry*.91),(x-rx*.24,y+ry*.91),(x-rx*.51,y+ry*.70))]),CORAL,None)
+        x,y=6.,15+drop*.42
+        rx,ry=11+7*wide,4+15*wide
+        jaw=_path((x-rx,y-ry*.55),[((x-rx*.3,y-ry*.95),(x+rx*.5,y-ry*.95),(x+rx,y-ry*.55)),((x+rx*1.12,y+ry*.5),(x+rx*.6,y+ry),(x,y+ry)),((x-rx*.6,y+ry),(x-rx*1.12,y+ry*.5),(x-rx,y-ry*.55))])
+        _fill(f,H,jaw,INK,INK,2.)
+        if wide > .3:
+            _fill(f,H,_path((x-rx*.62,y+ry*.62),[((x-rx*.3,y+ry*.12),(x+rx*.35,y+ry*.12),(x+rx*.62,y+ry*.62)),((x+rx*.3,y+ry*.96),(x-rx*.3,y+ry*.96),(x-rx*.62,y+ry*.62))]),ROSE,None)
+        teeth=[]
+        for j in range(6):
+            a=x-rx*.86+j*rx*1.72/5
+            teeth.append((a,y-ry*.62-ry*.16*math.sin(math.pi*j/5)))
+            if j<5: teeth.append((a+rx*.172,y-ry*.62+ry*.40*(1+.25*math.sin(math.pi*(j+.5)/5))))
+        _fill(f,H,teeth,WHITE,None)
+
+
+def _ruff(f,P,o,c,flow,front):
+    """The pleated collar. Its back half is behind the head."""
+    rx,ry=30+20*o-5*c,9+9*o
+    n=10
+    edge=[]
+    for j in range(n+1):
+        a=math.pi*(j/n)+(0. if front else math.pi)
+        reach=1.0 if j%2==0 else .86
+        edge.append((3+rx*reach*math.cos(a),25+5*o+(ry*reach*math.sin(a))+1.2*math.sin(flow+j)*o))
+    hub=lambda j: (3+rx*.34*math.cos(math.pi*(j/n)+(0. if front else math.pi)),22+4*o)
+    for j in range(n):
+        color=(SUN,ROSE)[j%2]
+        _fill(f,P,[hub(j),edge[j],edge[j+1],hub(j+1)],color,INK if front else None,1.0)
+    _line(f,P,edge,INK,1.9)
+    if front:
+        _line(f,P,[(x,y-1.6) for x,y in edge[1:-1]],IVORY,1.2)
+
+
+def _streamer(f,P,start,q,flow):
+    """The tail: a paper streamer that zigzags to a forked end."""
+    n=6
+    points=[]
+    for j in range(n+1):
+        u=j/n
+        points.append((start[0]+(9.5-5*u)*(1 if j%2 else -1)*(1-.25*q.coil)+(13*math.sin(flow-u*3.8)-16*q.move-5*q.open)*u, start[1]+58*u*(1-.34*q.coil)))
+    w=lambda j: 8.2-5.0*j/n
+    for j in range(n-1,-1,-1):
+        a,b=points[j],points[j+1]
+        color=CYAN if j%2==0 else NAVY
+        _fill(f,P,[(a[0],a[1]-w(j)),(b[0],b[1]-w(j+1)),(b[0],b[1]+w(j+1)),(a[0],a[1]+w(j))],color,INK,1.5)
+        if j%2==0: _line(f,P,[(a[0],a[1]-w(j)+1.8),(b[0],b[1]-w(j+1)+1.8)],K.shade(CYAN,1.5),1.3)
 
 
 # The carton. It is drawn about the middle of its foot. The dark in it is on
@@ -411,6 +424,16 @@ def render_frame(anim, i, n, boxed=False):
     return im
 
 
+def _outline(f, z):
+    """One heavy line about the whole figure, under it. The lines inside are
+    thinner, so it reads as one shape."""
+    reach=f.s*(.45+1.3*z)
+    soft=f.image.getchannel('A').filter(ImageFilter.GaussianBlur(reach)).point(lambda a: min(255,max(0,(a-26)*9)))
+    under=Image.new('RGBA',f.image.size,INK); under.putalpha(soft)
+    under.alpha_composite(f.image)
+    f.image.paste(under)
+
+
 def _creature(anim,q):
     f=Canvas(FRAME_SIZE)
     _PEN[0]=.62+.38*q.size
@@ -426,68 +449,47 @@ def _creature(anim,q):
         u,v=rot((z*x*(1+.09*c),z*y*(1-.13*c)),tilt)
         return (cx+u,cy+v)
 
-    # Trailing folded ribbon: a tapering S made of two broad printed planes.
-    tx=-9-13*o-10*q.move+4*flow
-    tail=_path((-27,26),[
-        ((-50,51),(-20,70),(tx-13,74)),
-        ((tx+6,80),(tx-18,92),(tx-25,98)),
-        ((tx+7,95),(tx+19,79),(tx+4,65)),
-        ((-5,48),(10,42),(7,26))])
-    _fill(f,P,tail,NAVY)
-    _fill(f,P,_path((-27,26),[((-50,51),(-20,70),(tx-13,74)),((tx+6,80),(tx-18,92),(tx-25,98)),((tx-7,87),(tx+4,76),(tx-3,66)),((-32,55),(-20,45),(-8,32))]),CYAN,None)
-    _line(f,P,_path((-22,36),[((-37,54),(-14,64),(tx+1,70)),((tx+8,80),(tx-6,88),(tx-18,93))]),K.shade(CYAN,1.55),1.6)
-
-    # Far arm unfurls from a folded side panel, behind the paper mantle.
-    far_closed=[(-20,5),(-37,8),(-43,20),(-35,27),(-38,31)]
-    far_open=[(-25,8),(-44,-10),(-55,-1),(-70,-21),(-78,-32)]
+    # From the back: the tail, the far arm, the crest, the back of the ruff.
+    _streamer(f,P,(1,50+4*o),q,q.cycle)
+    far_closed=[(-14,32),(-27,37),(-34,30),(-30,40),(-38,42)]
+    far_open=[(-18,28),(-38,18),(-46,-2),(-62,-8),(-74,-30)]
     far=[mix(a,b,o) for a,b in zip(far_closed,far_open)]
-    _ribbon(f,P,far,[10,8,10,8,7],TEAL,NAVY)
-    _hand(f,P,far[-1],.22+.60*o,150+28*o,True)
+    _ribbon(f,P,far,[8,8,9,8,6],TEAL,NAVY)
+    _hand(f,P,far[-1],.62+.34*o,206+28*o,.86+.24*o,True)
+    # The crest is a fan in the order of the rainbow. The short leaves between
+    # the long ones are seen when it opens.
+    for j,(a,b,color,dark) in enumerate(((-152,-160,ROSE,BERRY),(-121,-124,SUN,OCHRE),(-88,-88,CORAL,(176,56,92,255)),(-55,-52,CYAN,TEAL),(-24,-16,VIOLET,PURPLE))):
+        if j<4 and o>.35:
+            mid=(b+(-124,-88,-52,-16)[j])/2
+            _spike(f,P,(4,-14),mid,52+34*smoothstep((o-.35)/.4),20,NAVY,PURPLE,2*flow)
+    for j,(a,b,color,dark) in enumerate(((-150,-162,VIOLET,PURPLE),(-24,-14,ROSE,BERRY),(-120,-126,TEAL,NAVY),(-54,-50,CORAL,(184,52,84,255)),(-87,-88,SUN,OCHRE))):
+        shut=(56,54,66,63,72)[j]; full=(92,88,112,106,122)[j]
+        length=(shut+(full-shut)*o)*(1-.20*c)
+        turn=a+(b-a)*o+2.2*math.sin(q.cycle+j*1.3)*(1-.6*o)-7*q.move
+        # The folds lie back when it is tight.
+        turn+=(-100-turn)*.42*c
+        _spike(f,P,(3,-12),turn,length,25+13*o,color,dark,(3*math.sin(q.cycle+j)-9*q.move)*(1-o))
+    _ruff(f,P,o,c,q.cycle,False)
 
-    # Main folded stock, not a radial star. The broad faces form an origami
-    # mantle that opens into five individually hinged paper fans.
-    body=[(-47,-15),(-34,-45),(-12,-54),(22,-44),(43,-23),(44,12),(28,40),(-8,57),(-36,39),(-52,9)]
-    expanded=[(-53,-11),(-42,-42),(-16,-49),(29,-39),(49,-17),(48,17),(30,45),(-6,61),(-42,40),(-61,8)]
-    shell=[mix(a,b,o) for a,b in zip(body,expanded)]
-    _fill(f,P,shell,NAVY,INK,2.8)
-    _fill(f,P,[shell[0],shell[1],shell[2],(0,-8),(-17,24),shell[-2],shell[-1]],TEAL,None)
-    _fill(f,P,[shell[2],shell[3],shell[4],(23,8),(1,18),(0,-8)],VIOLET,None)
-    _fill(f,P,[shell[-2],(-17,24),(1,18),(23,8),shell[5],shell[6],shell[7]],BERRY,None)
-    _line(f,P,[shell[1],shell[2],(0,-8)],K.shade(TEAL,1.55),2.)
+    # The coat: one kite of two planes, and a button.
+    hem=57+3*o
+    _fill(f,P,[(-17,26),(22,26),(19,41),(2,hem),(-15,41)],TEAL,INK,2.)
+    _fill(f,P,[(3,26),(22,26),(19,41),(2,hem)],NAVY,None)
+    _line(f,P,[(3,30),(2,hem)],INK,1.2)
+    _fill(f,P,[(3,38),(8,43),(3,48),(-2,43)],SUN,INK,1.4)
 
-    # Large, asymmetric paper fan with a recurved crest; each flap hinges
-    # from its resting shape into a single, connected open silhouette.
-    folds=[
-        ([(-42,-20),(-44,-46),(-9,-35),(-16,8)], [(-42,-17),(-86,-59),(-39,-54),(-15,10)], CYAN,NAVY),
-        ([(-32,-32),(-18,-68),(8,-41),(-2,-10)], [(-32,-28),(-51,-100),(11,-56),(1,-7)], VIOLET,PURPLE),
-        ([(-4,-40),(20,-58),(36,-30),(10,-12)], [(-6,-42),(17,-100),(47,-52),(13,-10)], SUN,OCHRE),
-        ([(20,-31),(46,-31),(49,-1),(21,7)], [(27,-35),(76,-65),(61,-17),(22,9)], ROSE,BERRY),
-        ([(-44,4),(-56,24),(-25,37),(-16,17)], [(-46,3),(-89,19),(-48,52),(-12,23)], ROSE,BERRY),
-        ([(-27,28),(-30,53),(5,56),(4,28)], [(-30,28),(-51,77),(9,64),(7,26)], SUN,OCHRE),
-    ]
-    for j,(closed,opened,light,dark) in enumerate(folds):
-        flutter=1.4*math.sin(q.cycle+j*.93)*(1-o)
-        _opening_fold(f,P,o,closed,opened,light,dark,flutter,c)
-    # Front fold below the mask is a single cream-paper edge and blue reverse.
-    _fill(f,P,[(-42,15),(-18,35),(8,43),(30,25),(21,49),(-8,58),(-35,39)],TEAL)
-    _fill(f,P,[(-42,15),(-18,35),(8,43),(-8,52),(-35,39)],CYAN,None)
-    _line(f,P,[(-42,15),(-18,35),(8,43),(30,25)],IVORY,1.8)
-
-    # Near arm opens outward as the face opens, from the bottom of the mask
-    # so it never covers the eyes. A full-width paper strip visibly unfolds.
-    near_closed=[(24,22),(39-4*c,25),(43-8*c,33-5*c),
-                 (38-10*c,40-14*c),(31-7*c,45-24*c)]
-    # The hand retracts into a lower open-arm pose during the held reveal;
-    # full extension is reserved for the strike, not the lingering display.
-    if anim == 'attack_side':
-        near_open=[(25,23),(46+5*h,39-5*h),(53+12*h,33-18*h),
-                   (71+12*h,39-11*h),(88+29*h,32-13*h)]
+    near_closed=[(20,33),(33,38-3*c),(38-5*c,28),(33-6*c,37-4*c),(41-12*c,40-8*c)]
+    # The hand draws back for the held reveal. It is at full reach only in the
+    # strike.
+    if q.strike or q.scatter:
+        near_open=[(22,31),(44+4*h,41-6*h),(54+11*h,28-10*h),(70+13*h,41-14*h),(88+25*h,31-12*h)]
     else:
-        near_open=[(25,23),(51,34),(65,15),(83,28),(105+12*h,13+6*h)]
+        near_open=[(22,31),(44,42),(56,22),(74,32),(92+12*h,14)]
     near=[mix(a,b,o) for a,b in zip(near_closed,near_open)]
-    _ribbon(f,P,near,[11,10,11,10,8],ROSE,BERRY)
-    _hand(f,P,near[-1],.28+.72*o,-20-9*h-38*c)
+    _ribbon(f,P,near,[8,9,10,9,7],ROSE,BERRY)
+    _ruff(f,P,o,c,q.cycle,True)
     _face(f,P,q)
+    _hand(f,P,near[-1],.62+.46*o,-14-6*h-26*c,.86+.19*o)
 
     # A handful of paper chips with motion tied to the unfolding. These are
     # visual accents, not collision geometry. Use a short, strong ink swoosh.
@@ -505,6 +507,7 @@ def _creature(anim,q):
                 x=near[-1][0]+dx; y=near[-1][1]+dy
                 extent=(12+5*(j%2))*h
                 _fill(f,P,[(x-extent,y+2),(x+3,y-1),(x-extent*.36,y-3)],IVORY if j==0 else SUN,None)
+    _outline(f,z)
     im=f.finish()
     # The color goes out of the paper as the folds get tight, and all of it
     # comes back with the strike.

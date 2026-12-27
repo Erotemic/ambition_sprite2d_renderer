@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from ._business_kit import *  # noqa: F403
 from ._business_kit import _steps
-from ._district_props import targets
+from . import _toon_loops as TL
+from ._district_props import Piece, targets
+from ._toon_pen import box, oval, poly
 from .art_props import STILL, _publisher
 from ..characters import _art_cast_kit as K
 
@@ -121,20 +123,86 @@ def pool(b, x0, x1, top, foot, t):
             y = level(x, 0); b.oval(x, y, r + 1.8, r + 1.8, INKY); b.oval(x, y, r, r, PINK); b.oval(x - r * .3, y - r * .4, r * .3, r * .3, GLOSS)
 
 
-def fountain(b, t):
-    """A fountain. Other firms have water."""
-    def basin(q):
-        q.poly([(10, 128), (410, 128), (384, 172), (36, 172)], INKY); q.poly([(14, 131), (406, 131), (381, 169), (39, 169)], MIST); q.poly([(14, 131), (406, 131), (401, 140), (19, 140)], WHITE)
-        q.block(186, 60, 234, 130, MIST, 4); q.oval(210, 62, 74, 12, INKY); q.oval(210, 60, 70, 9, WHITE)
-    b.c.still("basin", lambda q: basin(Pen(q)))
-    for s in (-1, 1):
-        for j, (r, h) in enumerate(((52, 48), (112, 40))):
-            pts = [(210 + s * r * u, 56 - h * 4 * u * (1 - u) + (10 if j == 0 else 72) * u * u) for u in [i / 14 for i in range(15)]]
-            b.line(pts, 15 - 2 * j, INKY); b.line(pts, 10.5 - 2 * j, BANDS[1 + j])
+#: The fountain: the middle of its pool, the half width and half height of the
+#: surface inside the rim, and where its outer jets land.
+POOL, POOL_R, LAND = (210., 128.), (182., 13.), 112.
+DISH, DISH_R = (210., 60.), (66., 7.)
+
+
+def _jet(s, r, high, drop, u):
+    """A point of a jet: `u` goes from the nozzle to the surface."""
+    return 210 + s * r * u, 50 - high * 4 * u * (1 - u) + drop * u * u
+
+
+def _rings(p, at, size, t, count, ink):
+    """Rings that go out from `at` and get thinner. The last frame meets the first."""
+    for k in range(count):
+        u = (k + t) / count
+        d = oval(at[0], at[1], 6 + size[0] * u, 1.6 + size[1] * u)
+        p.line(d, ink * (1 - u) ** .7 + .3, VIOLET); p.line(d, ink * .5 * (1 - u) ** .7 + .1, PEACH)
+
+
+def fountain(p, t):
+    """A fountain. Other firms have water. The slop is inside the rim, and its
+    rings go out from the places where the jets land."""
+    x, y = POOL
+    lands = [(x + s * LAND, y + 1) for s in (-1, 1)]
+
+    def surface():
+        p.fill(oval(x, y - 5, POOL_R[0], POOL_R[1]), DEEP)
+        p.fill(oval(x, y + 2.5, POOL_R[0] - 3, POOL_R[1] - 1.5), ORCHID)
+        for at in lands:
+            _rings(p, at, (92, 9.), t, 3, 4.2)
+        _rings(p, (x, y - 1), (44, 5.), t, 2, 3.)
+
+    # The bowl, its foot, and the stripe of the firm.
+    p.shape("M 13,128 Q 20,160 96,164 L 324,164 Q 400,160 407,128 Z", MIST, ink=3, shade=(16, 4), lit=0, dark=(160, 146, 208),
+            marks=lambda: (p.fill("M 0,143 Q 210,164 420,143 L 420,150 Q 210,171 0,150 Z", PINK), p.fill("M 28,134 Q 34,150 70,158 L 80,158 Q 46,148 42,136 Z", WHITE)))
+    p.shape(box(84, 162, 336, 170.4, 3), (160, 146, 208), ink=3, shade=0, lit=(0, 2), light=MIST)
+    p.shape(oval(x, 127, 197, 18.4), WHITE, ink=3, shade=(0, 3), lit=0, dark=MIST)
+    p.shape(oval(x, y - 1.6, *POOL_R), ORCHID, ink=2.6, shade=0, lit=0, marks=surface)
+    # The stem stands in the slop. The dish on it has its own.
+    p.shape("M 196,72 L 224,72 C 222,96 226,112 234,124 Q 210,131 186,124 C 194,112 198,96 196,72 Z", MIST, ink=3, shade=(8, 0), lit=(3, 0), dark=(160, 146, 208), light=WHITE)
+    p.shape(oval(210, 100, 15, 5), PINK, ink=2.4, shade=(0, 3), lit=0)
+    p.shape("M 134,61 Q 150,82 196,84 L 224,84 Q 270,82 286,61 Z", MIST, ink=3, shade=(10, 3), lit=0, dark=(160, 146, 208))
+    p.shape(oval(DISH[0], DISH[1], 76, 10.4), WHITE, ink=3, shade=(0, 2), lit=0, dark=MIST)
+
+    def dish():
+        for s in (-1, 1):
+            _rings(p, (210 + s * 44, 61), (30, 4), t, 2, 2.6)
+    p.shape(oval(DISH[0], DISH[1] + .4, *DISH_R), ORCHID, ink=2.2, shade=0, lit=0, marks=dish)
+
+    # The jets: each is thicker as it falls, and lumps go down in it.
+    for r, high, drop, wide, colour, dark in ((44, 40, 11, 8.5, ORCHID, VIOLET), (LAND, 38, 78, 9.5, PINK, ORCHID)):
+        for s in (-1, 1):
+            us = [i / 22 for i in range(23)]
+            pts = [_jet(s, r, high, drop, u) for u in us]
+            half = lambda u: wide * (.36 + .3 * u + .05 * math.sin(math.tau * (3 * u - 2 * t)))
+            left, right = [], []
+            for n, u in enumerate(us):
+                (ax, ay), (bx, by) = pts[max(0, n - 1)], pts[min(22, n + 1)]
+                q = math.hypot(bx - ax, by - ay) or 1.
+                nx, ny = -(by - ay) / q * half(u), (bx - ax) / q * half(u)
+                left.append((pts[n][0] + nx, pts[n][1] + ny)); right.append((pts[n][0] - nx, pts[n][1] - ny))
+            p.shape(poly(left + right[::-1]), colour, ink=2.6, shade=(3, 2), lit=0, dark=dark)
             for q in range(3):
-                u = ((q / 3 + t * 2 / 3 * 1.5) % 1.) * .96
-                b.oval(210 + s * r * u, 56 - h * 4 * u * (1 - u) + (10 if j == 0 else 72) * u * u, 3.4, 2.6, GLOSS)
-    pool(b, 26, 394, 112, 134, t)
+                u = (q + t) / 3 * .94
+                a, b = _jet(s, r, high, drop, u); p.fill(oval(a, b, 2.7, 2.2), GLOSS)
+    p.shape("M 199,58 Q 201,46 206,45 L 214,45 Q 219,46 221,58 Q 210,62 199,58 Z", MIST, ink=2.6, shade=(4, 0), lit=0, dark=(160, 146, 208))
+    # The splash: a collar where each jet goes in, and drops that hop from it.
+    for n, (a, b) in enumerate(lands):
+        for k in range(4):
+            u = (t + k / 4 + n * .13) % 1.
+            side = -1 if k % 2 else 1
+            r = 3.2 * (1 - .55 * u)
+            p.shape(oval(a + side * (6 + 17 * u), b - 3 - 48 * u * (1 - u) * (.7 + .3 * (k > 1)), r, r), PINK, ink=1.8, shade=0, lit=0)
+        swell = 1 + .1 * math.sin(math.tau * (2 * t + n * .3))
+        w = 15 * swell
+        p.shape(f"M {a - w},{b + 1} Q {a - w + 1},{b - 6} {a - w * .5},{b - 4} Q {a - 3},{b - 11 * swell} {a},{b - 5} Q {a + 4},{b - 11 * swell} {a + w * .5},{b - 4} Q {a + w - 1},{b - 6} {a + w},{b + 1} "
+                f"Q {a},{b + 8} {a - w},{b + 1} Z", PINK, ink=2, shade=(0, 3), lit=(1, 2), dark=ORCHID, light=GLOSS)
+    for s in (-1, 1):
+        a = 210 + s * 44
+        p.shape(oval(a, 61.6, 9, 3.2), ORCHID, ink=1.8, shade=0, lit=(1, 1.4), light=GLOSS)
 
 
 def lorry(b):
@@ -208,7 +276,7 @@ def heap(b, t):
 
 
 def reception(b):
-    b.block(4, 22, 236, 84, WHITE, 4); b.rects([(4, 54, 232, 62)], PINK); b.rects([(4, 62, 232, 66)], ORCHID); b.block(0, 16, 240, 25, DEEP, 2); swoosh(b, 120, 43, 9)
+    b.block(4, 22, 236, 64, WHITE, 4); b.rects([(4, 46, 232, 52)], PINK); b.rects([(4, 52, 232, 56)], ORCHID); b.block(0, 16, 240, 25, DEEP, 2); swoosh(b, 120, 35, 8)
     b.block(26, 0, 60, 16, NIGHT, 2); b.rect(30, 3, 55, 12, PEACH); b.block(180, 6, 206, 16, MIST, 2)
 
 
@@ -257,12 +325,12 @@ def manager_desk(b):
 
 PIECES = {
     "business_slop_tower": place((884, 288, 1716, 1344), tower, px=2), "business_slop_tanks": place((138, 1012, 784, 1344), tanks, px=2.5), "business_slop_pipe": place((236, 952, 1014, 1344), pipe, px=2.5),
-    "business_slop_fountain": thing(420, 176, fountain, px=2, ink=0, frames=20, frame_ms=90), "business_slop_lorry": thing(396, 138, lorry),
+    "business_slop_fountain": Piece((0, 0, 420, 176), TL.loop(fountain, INKY), px=3, frames=20, frame_ms=90, body=(10, 3, 410, 173)), "business_slop_lorry": thing(396, 138, lorry),
     "business_slop_hall_wall": thing(304, 460, hall_wall, px=2, ink=0), "business_slop_works_wall": thing(320, 448, works_wall, px=2, ink=0),
     "business_slop_vat": Piece((-8, 0, 308, 320), pen(vat), px=3, ink=INK), "business_slop_vat_slop": thing(300, 44, vat_slop, px=2, ink=0, frames=20, frame_ms=90),
     "business_slop_fall": thing(88, 320, slop_fall, px=2, ink=0, frames=20, frame_ms=70), "business_slop_spout": thing(100, 54, spout),
     "business_slop_pool": thing(320, 64, pool_front, px=2, ink=0, frames=20, frame_ms=90), "business_slop_heap": thing(420, 200, heap, px=2, ink=0, frames=20, frame_ms=110),
-    "business_slop_reception": thing(240, 84, reception), "business_slop_metrics": thing(340, 190, metrics, px=2, ink=0, frames=24, frame_ms=90),
+    "business_slop_reception": thing(240, 64, reception), "business_slop_metrics": thing(340, 190, metrics, px=2, ink=0, frames=24, frame_ms=90),
     "business_slop_belt": thing(480, 104, belt, px=2, ink=0, frames=20, frame_ms=80), "business_slop_office": thing(360, 176, manager_office, px=3), "business_slop_office_desk": thing(170, 64, manager_desk),
 }
 TARGETS = targets(PIECES, PAL)

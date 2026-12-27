@@ -16,7 +16,7 @@ vault (to y 64), the shaft down from the well (x 16..80), the barrel rack
 - `cellars_vault`: a brick vault on pillars, lanterns; the shaft (its ladder
   the engine's) in its fall of daylight at the west end; the desk where the customs stamps
   are forged; an idol under a sheet, plainly cursed, glowing; a crate of
-  undeclared chickens; crates with customs tags left blank; the barrels,
+  straw, its undeclared birds gone; crates with customs tags left blank; the barrels,
   racked; the still; the arch to the sea, its bricks knocked through: the
   smugglers' tunnel east.
 
@@ -29,6 +29,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .pirate_port_props import PAL, PLANK, PLANK_DARK, ROPE, SAIL, TIMBER
@@ -46,11 +47,8 @@ SHINGLE = (120, 70, 50)
 COPPER = (196, 112, 64)
 IDOL = (176, 150, 60)
 CURSE = (120, 230, 140)
-INK = (40, 30, 30)
 STAMP_RED = (190, 50, 44)
 HAY = (206, 178, 100)
-CHICKEN = (244, 240, 232)
-COMB = (210, 50, 44)
 LAMP = (255, 206, 130)
 
 
@@ -117,6 +115,11 @@ def cargo_route(c):
     c.put(c.mask(box(350, 376, 670, 379)), PLANK)
 
 
+def still_fire(pen, t):
+    """The fire under the still's pot."""
+    TL.fire(pen, t, [(x, FLOOR - 31, high, 9, phase) for x, high, phase in ((1230, 17, .2), (1245, 13, 3.1), (1260, 12, 1.6), (1275, 13, 5.0), (1290, 18, 2.3))], ink=1.5)
+
+
 def vault(c, k):
     rng = c.rand("cellars")
     wall = c.mask(box(16, CEIL, W - 16, FLOOR))
@@ -147,9 +150,11 @@ def vault(c, k):
         c.put(c.mask(lambda p: p.rect(px - 4, 252, px + 4, 266)), LAMP)
         c.light(c.mask(lambda p: p.ellipse(px, 262, 90, 70), blur=18), LAMP, 0.22)
 
-    # The still, at the east end: a copper pot on its fire, the coil, a jug.
+    # The still, at the east end: a copper pot on its coals, the coil, a jug.
+    # The flames move: `cellars_still_fire`.
     c.put(c.mask(lambda p: p.rect(1200, FLOOR - 30, 1320, FLOOR)), STONE_DARK)
-    c.put(c.mask(lambda p: [p.poly([(x, FLOOR - 30), (x + 8, FLOOR - 48), (x + 16, FLOOR - 30)]) for x in (1224, 1244, 1264, 1284)]), (240, 140, 50))
+    c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 31, 7, 2.6) for x in range(1222, 1304, 13)]), (196, 78, 34))
+    c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 32, 4, 1.4) for x in range(1222, 1304, 13)]), (255, 168, 72))
     c.put(c.mask(lambda p: p.ellipse(1260, FLOOR - 84, 52, 48)), COPPER)
     c.put(c.mask(lambda p: p.ellipse(1244, FLOOR - 102, 18, 14)), mix(COPPER, (255, 255, 255), 0.35))
     c.put(c.mask(lambda p: p.poly([(1248, FLOOR - 130), (1272, FLOOR - 130), (1266, FLOOR - 164), (1254, FLOOR - 164)])), COPPER)
@@ -165,19 +170,15 @@ def vault(c, k):
         for x in np.arange(x0 + 32 + row * 0, x1 - 20, 46):
             barrel(c, x, y, 21)
 
-    # A crate of undeclared chickens: slats, straw, heads through the slats.
+    # An empty livestock crate: slats and straw. A chicken is a character;
+    # the room can put one here.
     hx0, hx1, hy = 520, 650, FLOOR - 70
     c.put(c.mask(box(hx0, hy, hx1, FLOOR)), PLANK_DARK)
     c.put(c.mask(lambda p: [p.rect(hx0, y, hx1, y + 6) for y in (hy, hy + 30, FLOOR - 8)]), PLANK)
     c.put(c.mask(lambda p: [p.rect(x, hy, x + 6, FLOOR) for x in (hx0, hx1 - 6)]), PLANK)
     c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 12, 9, 4) for x in range(hx0 + 10, hx1, 14)]), HAY)
-    for j, cx in enumerate((hx0 + 24, hx0 + 56, hx0 + 92, hx0 + 116)):
-        cy = hy + 18 + (j % 2) * 30
-        c.put(c.mask(lambda p: p.ellipse(cx, cy, 9, 8)), CHICKEN)
-        c.put(c.mask(lambda p: p.poly([(cx - 3, cy - 7), (cx, cy - 13), (cx + 3, cy - 7)])), COMB)
-        c.put(c.mask(lambda p: p.poly([(cx + 8, cy), (cx + 14, cy + 2), (cx + 8, cy + 4)])), (230, 170, 60))
-        c.put(c.mask(lambda p: p.ellipse(cx + 3, cy - 2, 1.3)), INK)
-    c.put(c.mask(lambda p: [p.ellipse(hx0 + 30 + i * 30, FLOOR + 0 - 3, 4, 2) for i in range(3)]), CHICKEN)
+    c.put(c.mask(lambda p: [p.line([(x, FLOOR - 13), (x + (7 if x % 4 else -6), FLOOR - 21)], 1.4) for x in range(hx0 + 13, hx1 - 8, 9)]), HAY)
+    c.put(c.mask(lambda p: [p.rect(x, hy + 6, x + 5, FLOOR - 8) for x in range(hx0 + 26, hx1 - 12, 22)]), PLANK)
 
     # The idol under its sheet, the sheet half off; it glows.
     ix = 420
@@ -229,6 +230,7 @@ def vault(c, k):
 PIECES: Dict[str, Piece] = {
     "plaza_well": Piece((WELL[0], 596, WELL[1] + 48, PLAZA_H), well),
     "cellars_vault": Piece((16, 16, W - 16, FLOOR), vault),
+    "cellars_still_fire": TL.body((1216, 520, 1304, 548), TL.loop(still_fire, TL.FIRE[0]), px=4, frames=12, frame_ms=80),
 }
 
 TARGETS = targets(PIECES, PAL)

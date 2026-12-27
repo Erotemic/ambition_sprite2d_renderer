@@ -352,9 +352,11 @@ def west(c, k):
     c.put(c.mask(lambda p: (p.rect(hx0+119,y-80,hx0+121,y-54),p.rect(hx0+100,y-67,hx0+140,y-65))), PLANK_DARK)
     c.put(c.mask(lambda p: p.line([(hx0+103,y-76),(hx0+111,y-76),(hx0+111,y-70)],1)), (218,224,199))
     mid=(hx0+hx1)/2
-    c.put(c.mask(lambda p: (p.line([(mid,y-160),(mid,y-190)],2.2),p.poly([(mid,y-187),(mid+22,y-184),(mid,y-180)]))), (97,104,83))
+    c.put(c.mask(lambda p: p.line([(mid,y-160),(mid,y-190)],2.2)), (97,104,83))
     c.put(c.mask(lambda p: p.line([(mid-1,y-160),(mid-1,y-188)],.7)), ROPE)
-    c.put(c.mask(lambda p: (p.line([(mid-18,y-181),(mid+18,y-181)],1.7),p.ellipse(mid,y-190,2))), (180,154,89))
+    c.put(c.mask(lambda p: p.ellipse(mid,y-190,2)), (180,154,89))
+    # A weather vane of tin: an arrow with a broad tail.
+    c.put(c.mask(lambda p: (p.line([(mid-16,y-182),(mid+13,y-182)],2),p.poly([(mid+11,y-187),(mid+21,y-182),(mid+11,y-177)]),p.poly([(mid-21,y-188),(mid-13,y-184),(mid-13,y-180),(mid-21,y-176),(mid-18,y-182)]))), (180,154,89))
     # Crate and open field notebook with a central spine and entries.
     c.put(c.mask(box(x1-90,y-30,x1-50,y)), PLANK_DARK)
     c.put(c.mask(box(x1-87,y-27,x1-53,y-3)), PLANK)

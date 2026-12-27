@@ -324,31 +324,6 @@ def _near(art):
     return _layer(b)
 
 
-def foreground(art):
-    b=LandscapeBrush(art)
-    # Sparse pennants hang from a cable well above the central play area.
-    # Both tile edges have the same cable height and no partial pennants.
-    def y(x):
-        return .358+.019*(.5-.5*math.cos(math.tau*3*x))
-    points=[(i/240,y(i/240)) for i in range(241)]
-    b.line(points,.0024,(54,77,104))
-    b.line([(x,v-.0008) for x,v in points],.0007,(139,161,181))
-    rng=art.rand('cloth pennants')
-    colors=((133,91,91),(79,132,139),(174,143,91),(98,123,163))
-    for x in (.065,.121,.188,.284,.354,.427,.542,.613,.695,.79,.852,.936):
-        v=y(x)
-        w=rng.uniform(.0065,.011)
-        h=rng.uniform(.017,.030)
-        lean=rng.uniform(-.004,.004)
-        color=colors[rng.randrange(len(colors))]
-        b.polygon([(x-w,v),(x+w,v),(x+w*.20+lean,v+h*.72),
-                   (x+lean,v+h),(x-w*.18,v+h*.57)],color)
-        b.polygon([(x-w,v),(x-w*.2,v+.002),(x+lean,v+h),
-                   (x-w*.18,v+h*.57)],scale(color,.77))
-        b.line([(x-w,v+.001),(x+w,v+.001)],.001,scale(color,.68))
-    return _layer(b)
-
-
 def skybridge(layer_key: str, art: Art) -> np.ndarray:
     if layer_key=='sky':
         return _sky(art)

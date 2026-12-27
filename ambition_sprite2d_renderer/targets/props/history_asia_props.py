@@ -23,7 +23,7 @@ South Asia:
   at the north gate of Dholavira; on its door is the unicorn seal.
 - ``history_mud_hut``: scenery. A house of mud brick of Mehrgarh: rooms
   side by side, a flat roof on poles, a low door, a storage jar and a
-  grinding stone. Its ``idle`` row lets smoke rise from the roof.
+  grinding stone. `history_homes_props` draws its inside.
 
 East Asia:
 
@@ -53,6 +53,7 @@ from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from ..characters import _history_asia_kit as A
 from .art_props import STILL, _publisher
+from .history_europe_props import cut, finish_at_two, two
 
 Point = Tuple[float, float]
 LOOP: List[Tuple[str, int, int]] = [("idle", 8, 120)]
@@ -356,20 +357,24 @@ def _draw_seal_gate(anim: str, i: int, n: int):
 # ---------------------------------------------------------------------------
 
 HUT_FRAME = (256, 192)
+#: The middle of the clay flue in the roof, over the hearth.
+HUT_FLUE = 134.0
+
+
+def hut_flue(f: K.Frame, foot: float) -> None:
+    """The flue: a collar of clay through the roof, open at the top. `foot` is
+    where its sides end."""
+    x = HUT_FLUE
+    for side in (-1.0, 1.0):
+        f.poly([(x + side * 8.0, 50.0), (x + side * 12.5, 50.0), (x + side * 14.0, foot), (x + side * 8.0, foot)], MUD_LIGHT if side < 0 else MUD)
+    for side in (-1.0, 1.0):
+        f.limb([(x + side * 8.5, 50.0), (x + side * 13.0, 50.0)], 3.4, MUD_SHADE)
 
 
 def _draw_mud_hut(anim: str, i: int, n: int):
     w, h = HUT_FRAME
-    t = frame_phase(i, n, loop=True)
     f = K.Frame(HUT_FRAME)
     foot = h - 4.0
-    # The smoke from the hole in the roof, behind the roof.
-    for k in range(4):
-        u = (t + k / 4.0) % 1.0
-        x = 150.0 + 8.0 * math.sin(math.tau * (u + k * 0.3)) + 10.0 * u
-        y = 66.0 - 56.0 * u
-        r = 5.0 + 8.0 * u
-        f.ellipse(x, y, r, r * 0.85, K.alpha(SMOKE, 0.8 * (1.0 - u)), body=False)
     # Two rooms side by side: the big one on the left, a low store room on
     # the right.
     big = (34.0, 80.0, 176.0, foot)
@@ -413,7 +418,12 @@ def _draw_mud_hut(anim: str, i: int, n: int):
     f.ellipse(gx + 2.0, foot - 11.0, 6.0, 3.6, (178, 168, 154, 255))
     for k in range(7):
         f.dot(gx + 20.0 + (k % 4) * 2.6, foot - 1.6 - (k // 4) * 2.0, 1.3, A.SILT)
-    return f.finish(outline=OUTLINE, width=1.6)
+    # The flue is behind the edge of the roof.
+    f.poly(_rect(HUT_FLUE - 8.0, 51.0, HUT_FLUE + 8.0, 66.0), MUD_SHADE)
+    hut_flue(f, 66.0)
+    for x in range(int(HUT_FLUE) - 6, int(HUT_FLUE) + 8, 5):
+        f.ink([(x, 53.0), (x, 64.0)], 0.8, MUD_DARK)
+    return finish_at_two(f)
 
 
 # ---------------------------------------------------------------------------
@@ -708,8 +718,8 @@ TARGETS: Dict[str, dict] = {
                                        {"middle": (34.0, 34.0)}, "Pickup", ["prop", "key", "pickup", "history", "south_asia"]),
     "history_seal_gate": _publisher("history_seal_gate", "Seal Gate", STILL, GATE_FRAME, _draw_seal_gate,
                                     {"foot": (48.0, 384.0)}, "Door", ["prop", "door", "lock", "history", "south_asia"], forward=(0.0, -1.0)),
-    "history_mud_hut": _publisher("history_mud_hut", "Mud-Brick House", LOOP, HUT_FRAME, _draw_mud_hut,
-                                  {"foot": (128.0, float(HUT_FRAME[1]))}, "Scenery", SOUTH),
+    "history_mud_hut": _publisher("history_mud_hut", "Mud-Brick House", STILL, two(HUT_FRAME), _draw_mud_hut,
+                                  {"foot": (float(HUT_FRAME[0]), HUT_FRAME[1] * 2.0)}, "Scenery", SOUTH),
     "history_oracle_bones": _publisher("history_oracle_bones", "Oracle Bones", STILL, BONES_FRAME, _draw_oracle_bones,
                                        {"foot": (64.0, float(BONES_FRAME[1]))}, "Scenery", EAST),
     "history_bronze_gate": _publisher("history_bronze_gate", "Bronze Gate", STILL, GATE_FRAME, _draw_bronze_gate,

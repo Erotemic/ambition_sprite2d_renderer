@@ -707,7 +707,7 @@ def render(theme_key: str, layer_key: str, size: int | None = None) -> Image.Ima
         blur = .5 * art.size / native if slot == FOREGROUND else LAYER_BLUR[slot]
         return art.publish(paint(art), blur=blur, opaque=slot == "sky", output_size=output_size)
     if layer_key == FOREGROUND:
-        return foregrounds.render(theme_key, size, output_size=output_size)
+        return foregrounds.render(theme_key)
     if theme_key in room_look_sky.THEME_KEYS:
         return room_look_sky.render_look_layer(theme_key, layer_key)
     art = Art(size or LAYER_SIZE[layer_key], theme_key, layer_key)

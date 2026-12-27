@@ -14,6 +14,7 @@ import numpy as np
 
 from ._district_props import Piece, targets
 from ._town_kit import mix, scale
+from .frontier_line_engine import BOILER, CRANK, DRIVERS, TENDER, draw_engine, driver, rod, truck_wheel
 from .frontier_slice_props import (
     BOXCAR_BROWN, BRASS, GLOW, PAL, PLANK, PLANK_DARK, PLANK_LIGHT, RAIL, RAIL_CREAM, RAIL_EDGE, RAIL_INK,
     RAIL_IRON, SLAG_GLOW, STEEL_LIGHT, UNDER, box, box_car, deck_edge, flat_car, freight_gangway, girder,
@@ -107,6 +108,58 @@ def coach(tag, number):
     return draw
 
 
+def coach_outside(tag, number):
+    """The near wall of a coach, over the cutaway that `coach` draws: closed
+    end doors, and a row of windows with the lamps on behind them. The roof,
+    the floor's edge and the wheels are the cutaway's."""
+
+    def draw(c, k):
+        k.ground = RAIL
+        x0, x1, top = 0, COACH, ROOF + 16
+        wall = c.mask(box(x0, top, x1, FLOOR + 5))
+        planks(c, None, x0, top, x1, FLOOR + 5, LINE_GREEN, step=9, vertical=True, tag=(tag, "outside"))
+        c.tone(wall * np.clip((top + 14 - c.y) / 14, 0, 1), -.3)
+        # The letter board, the belt rail, and the panels under the windows.
+        c.put(c.mask(box(x0, 564, x1, 568)), scale(LINE_GREEN, .6))
+        c.put(c.mask(box(x0, 564, x1, 565.6)), BRASS)
+        c.put(c.mask(box(x0, FLOOR - 2, x1, FLOOR + 5)), scale(LINE_GREEN, .62))
+        panels = [x for x in range(66, x1 - 90, 86)]
+        for x in panels:
+            c.put(c.mask(box(x, 573, x + 62, 601)), scale(LINE_GREEN, .66))
+            c.put(c.mask(box(x + 2, 575, x + 60, 599)), mix(LINE_GREEN, LINE_CREAM, .1))
+        for x in panels:
+            c.put(c.mask(box(x - 2, 507, x + 64, 562)), scale(LINE_GREEN, .5))
+            c.put(c.mask(box(x + 1, 510, x + 61, 559)), LINE_CREAM)
+            glass = c.mask(box(x + 5, 514, x + 57, 555))
+            c.put(glass, (92, 74, 58))
+            c.light(glass * c.mask(lambda p: p.ellipse(x + 31, 522, 34, 26), blur=9), GLOW, .5)
+            # The backs of the seats, and the blind.
+            c.put(c.mask(lambda p: [p.rect(x + a, 543, x + a + 15, 555) for a in (9, 38)]), scale(SEAT, .6))
+            if (x // 86) % 3 == number % 3:
+                c.put(c.mask(box(x + 5, 514, x + 57, 531)), (176, 150, 104))
+                c.put(c.mask(box(x + 5, 530, x + 57, 532)), scale(BRASS, .7))
+            c.put(c.mask(lambda p: [p.poly([(x + 14, 514), (x + 25, 514), (x + 9, 555), (x + 5, 555), (x + 5, 538)]),
+                                    p.poly([(x + 31, 514), (x + 35, 514), (x + 19, 555), (x + 15, 555)])]), (214, 230, 224), .3)
+            c.put(c.mask(box(x + 29.5, 512, x + 32.5, 557)), LINE_CREAM)
+        # A door at each end.
+        for x, handle in ((12, 37), (x1 - 56, x1 - 45)):
+            c.put(c.mask(box(x - 3, 505, x + 47, FLOOR)), RAIL_INK)
+            c.put(c.mask(box(x, 508, x + 44, FLOOR - 2)), scale(LINE_GREEN, .82))
+            c.put(c.mask(box(x + 7, 514, x + 37, 552)), LINE_CREAM)
+            pane = c.mask(box(x + 10, 517, x + 34, 549))
+            c.put(pane, (92, 74, 58))
+            c.light(pane, GLOW, .26)
+            c.put(c.mask(lambda p: p.poly([(x + 16, 517), (x + 23, 517), (x + 13, 549), (x + 10, 549), (x + 10, 538)])), (214, 230, 224), .3)
+            c.put(c.mask(box(x + 7, 570, x + 37, 600)), scale(LINE_GREEN, .62))
+            c.put(c.mask(box(x + 9, 572, x + 35, 598)), LINE_GREEN)
+            c.put(c.mask(lambda p: p.ellipse(handle, 562, 3)), BRASS)
+        for x in (3, x1 - 6):
+            c.put(c.mask(box(x, 516, x + 3, 598)), BRASS)
+        rail_bolts(c, [(x, y) for x in (8.5, x1 - 8.5) for y in (502, 586)], 1.1)
+
+    return draw
+
+
 def flat(c, k):
     """The flat car with a stack to climb from its deck to the roofs."""
     flat_car(0, 480, [(16, 112, 544), (300, 364, 544), (364, 460, 544)], "line flat", wheeled=False)(c, k)
@@ -114,8 +167,6 @@ def flat(c, k):
 
 
 ENGINE = 760
-#: The engine's walk lines: the tender, its hatch, the cab roof, the boiler.
-TENDER, HATCH, CAB, BOILER = 528, 492, 448, 528
 #: The low bridge's deck and the foot of its beams: under it a rider stands
 #: on no roof, and crouches on a car's.
 BRIDGE_TOP, BRIDGE_FOOT = 376, 440
@@ -123,10 +174,7 @@ TIMBER = (120, 86, 56)
 STONE = (150, 140, 126)
 
 
-#: The running gear, in the car's own coordinates: the middles of the drivers,
-#: how far their crank pins are from the axle, and the line of the crosshead.
-DRIVERS, DRIVER, CRANK, SLIDE = (300, 392, 484), 35, 12, 660
-#: The parts that the game turns (`platform_looks.ron`, `running_gear`).
+#: The parts that the game turns are in `platform_looks.ron` (`running_gear`).
 MAIN_ROD = 72
 
 
@@ -137,133 +185,12 @@ def engine(west):
 
     def draw(c, k):
         k.ground = RAIL
-        _engine(c)
+        draw_engine(c)
         if west:
             c.rgb, c.alpha = c.rgb[:, ::-1].copy(), c.alpha[:, ::-1].copy()
-        rail_stencil(c, ENGINE - 12 - 144 if west else 86, TENDER + 44, "N5" if west else "N4", 30, LINE_CREAM)
-
-    return draw
-
-
-def _engine(c):
-    black, green = (47, 46, 50), LINE_GREEN
-    # The tender.
-    c.put(c.mask(box(0, TENDER, 230, UNDER - 14)), scale(green, .55))
-    c.put(c.mask(box(4, TENDER + 6, 226, UNDER - 18)), green)
-    c.put(c.mask(lambda p: [p.rect(18, y, 212, y + 2) for y in (TENDER + 18, UNDER - 34)]), BRASS)
-    c.put(c.mask(lambda p: [p.rect(x, TENDER + 18, x + 2, UNDER - 32) for x in (18, 210)]), BRASS)
-    rail_bolts(c, [(x, y) for x in range(12, 226, 24) for y in (TENDER + 11, UNDER - 24)], 1.3)
-    rng = c.rand("line coal")
-    coal = [[(x - 13, TENDER), (x - 8, TENDER - 8), (x + 2, TENDER - 11 - rng.uniform(0, 5)), (x + 11, TENDER - 7), (x + 14, TENDER)]
-            for x in range(22, 214, 21)]
-    c.put(c.mask(lambda p: [p.poly(points) for points in coal]), (36, 33, 37))
-    c.put(c.mask(lambda p: [p.line(points[1:4], 1.6) for points in coal]), (84, 77, 76))
-    deck_edge(c, 0, 230, TENDER, RAIL_EDGE)
-    # The water hatch, a step from the coal up to the cab roof.
-    c.put(c.mask(box(172, HATCH, 228, TENDER)), RAIL_INK)
-    c.put(c.mask(box(175, HATCH + 3, 225, TENDER)), scale(green, .8))
-    c.put(c.mask(box(180, HATCH + 12, 220, HATCH + 14)), BRASS)
-    deck_edge(c, 172, 228, HATCH, RAIL_EDGE)
-    rail_sill(c, 0, 230, UNDER - 16, UNDER)
-    for x in (62, 168):
-        rail_truck(c, x, wheeled=False)
-    # The cab: a floor at the cars' height, an open side and a curved roof.
-    c.put(c.mask(box(246, CAB + 12, 384, UNDER - 14)), scale(green, .5))
-    c.put(c.mask(box(250, CAB + 16, 380, 560)), (62, 54, 52))
-    c.put(c.mask(box(250, 560, 380, UNDER - 18)), green)
-    c.put(c.mask(box(258, 568, 372, 570)), BRASS)
-    c.put(c.mask(box(258, 640, 372, 642)), BRASS)
-    c.put(c.mask(box(338, 506, 380, 558)), (44, 34, 34))
-    c.put(c.mask(lambda p: p.ellipse(360, 536, 13, 11)), (184, 82, 38))
-    c.put(c.mask(lambda p: p.ellipse(360, 538, 7, 6)), (255, 170, 74))
-    c.light(c.mask(lambda p: p.ellipse(352, 528, 42, 28), blur=13), SLAG_GLOW, .36)
-    for x in (290, 310, 330):
-        c.put(c.mask(lambda p: p.ellipse(x, 488, 6)), BRASS)
-        c.put(c.mask(lambda p: p.ellipse(x, 488, 3.4)), RAIL_CREAM)
-    for x in (246, 376):
-        girder(c, x, CAB + 12, 562, 7)
-    c.put(c.mask(lambda p: p.poly([(230, CAB + 14), (230, CAB + 8), (244, CAB), (386, CAB), (400, CAB + 8), (400, CAB + 14)])), RAIL_INK)
-    deck_edge(c, 240, 390, CAB, RAIL_EDGE)
-    # The boiler with its bands, domes, bell and stack.
-    barrel = c.mask(box(384, BOILER, 690, 636))
-    c.put(barrel, black)
-    c.tone(barrel * np.clip((c.y - 580) / 50, -1, 1), -.26)
-    c.light(barrel * np.clip(1 - np.abs(c.y - 546) / 9, 0, 1), (205, 208, 214), .28)
-    for x in (398, 474, 550, 626):
-        c.put(c.mask(box(x - 1.5, BOILER, x + 7.5, 636)), scale(BRASS, .55))
-        c.put(c.mask(box(x, BOILER, x + 6, 636)), BRASS)
-    c.put(c.mask(lambda p: p.line([(392, 590), (682, 590)], 2.6)), STEEL_LIGHT)
-    deck_edge(c, 384, 690, BOILER, (132, 131, 138))
-    for x, w, h in ((436, 46, 34), (520, 34, 26)):
-        c.put(c.mask(lambda p: (p.rect(x, BOILER - h + 8, x + w, BOILER), p.ellipse(x + w / 2, BOILER - h + 9, w / 2, 9))), BRASS)
-        c.light(c.mask(box(x + 6, BOILER - h + 8, x + 11, BOILER - 2)), (255, 244, 206), .5)
-    c.put(c.mask(lambda p: p.line([(590, BOILER), (590, BOILER - 24), (612, BOILER - 24), (612, BOILER)], 3)), RAIL_INK)
-    c.put(c.mask(lambda p: p.poly([(596, BOILER - 4), (598, BOILER - 18), (604, BOILER - 18), (606, BOILER - 4)])), BRASS)
-    c.put(c.mask(box(690, BOILER - 6, 716, 642)), (32, 31, 36))
-    rail_bolts(c, [(711, y) for y in range(BOILER + 2, 640, 18)], 1.4)
-    c.put(c.mask(lambda p: p.poly([(652, BOILER), (656, 480), (642, 454), (694, 454), (680, 480), (684, BOILER)])), (38, 37, 42))
-    c.put(c.mask(box(640, 450, 696, 458)), BRASS)
-    c.light(c.mask(box(659, 482, 663, BOILER - 4)), (190, 190, 200), .34)
-    c.put(c.mask(box(700, 498, 734, 526)), RAIL_INK)
-    c.put(c.mask(box(703, 501, 731, 523)), BRASS)
-    c.put(c.mask(lambda p: p.ellipse(733, 512, 7, 10)), (255, 238, 176))
-    # The frame, the leading truck and the cylinder.
-    rail_sill(c, 240, 716, 636, 658)
-    rail_truck(c, 624, wheeled=False)
-    c.put(c.mask(box(572, 640, 676, 680)), RAIL_INK)
-    c.put(c.mask(box(576, 644, 672, 676)), green)
-    c.light(c.mask(box(578, 647, 670, 651)), (214, 226, 214), .3)
-    c.put(c.mask(lambda p: [p.rect(x, 644, x + 4, 676) for x in (580, 664)]), BRASS)
-    # The bars that the crosshead slides between.
-    c.put(c.mask(lambda p: [p.rect(526, y, 574, y + 3) for y in (SLIDE - 9, SLIDE + 6)]), RAIL_INK)
-    c.put(c.mask(lambda p: p.line([(528, SLIDE - 8), (573, SLIDE - 8)], 1.4)), STEEL_LIGHT)
-    # The pilot.
-    c.put(c.mask(box(690, 642, 742, 668)), (154, 52, 42))
-    deck_edge(c, 690, 742, 642, (222, 128, 108))
-    c.put(c.mask(lambda p: [p.poly([(x, 668), (x + 7, 668), (x + 7 + (x - 684) * .32, RAIL - 2), (x + (x - 684) * .32, RAIL - 2)])
-                            for x in range(694, 742, 9)]), (206, 202, 192))
-
-
-def driver(c, _k):
-    """A driving wheel, with its crank pin on the right and the weight that
-    balances it on the left."""
-    red, dark = (154, 52, 42), (112, 42, 36)
-    c.put(c.mask(lambda p: p.ellipse(0, 0, DRIVER)), RAIL_INK)
-    c.put(c.mask(lambda p: p.ellipse(0, 0, DRIVER - 1.4)), (128, 124, 122))
-    c.put(c.mask(lambda p: p.ellipse(0, 0, DRIVER - 4.5)), (46, 40, 42))
-    turns = np.linspace(0, math.tau, 9, endpoint=False)
-    c.put(c.mask(lambda p: [p.line([(0, 0), (math.cos(a) * (DRIVER - 5), math.sin(a) * (DRIVER - 5))], 4.2) for a in turns]), red)
-    c.put(c.mask(lambda p: p.ring(0, 0, DRIVER - 6, 3)), red)
-    rim = [(math.cos(a) * (DRIVER - 6), math.sin(a) * (DRIVER - 6)) for a in np.linspace(math.pi - .8, math.pi + .8, 12)]
-    c.put(c.mask(lambda p: p.poly(rim)), dark)
-    c.put(c.mask(lambda p: p.ellipse(CRANK / 2, 0, CRANK / 2 + 9, 9)), dark)
-    c.put(c.mask(lambda p: p.ellipse(0, 0, 7)), RAIL_INK)
-    c.put(c.mask(lambda p: p.ellipse(0, 0, 4)), STEEL_LIGHT)
-    c.put(c.mask(lambda p: p.ellipse(CRANK, 0, 4.4)), RAIL_INK)
-
-
-def truck_wheel(c, _k):
-    """A small wheel of a truck: its holes show that it turns."""
-    c.put(c.mask(lambda p: p.ellipse(0, 0, 18)), RAIL_INK)
-    c.put(c.mask(lambda p: p.ellipse(0, 0, 16.6)), (120, 116, 113))
-    c.put(c.mask(lambda p: p.ellipse(0, 0, 13.6)), RAIL_IRON)
-    c.put(c.mask(lambda p: [p.ellipse(math.cos(a) * 9, math.sin(a) * 9, 2.9) for a in np.linspace(0, math.tau, 5, endpoint=False)]), RAIL_INK)
-    c.put(c.mask(lambda p: p.ellipse(0, 0, 5)), RAIL_INK)
-    c.put(c.mask(lambda p: p.ellipse(0, 0, 3)), RAIL_EDGE)
-
-
-def rod(length, pins):
-    """A steel rod `length` long, with an eye for the pin at each of `pins`."""
-
-    def draw(c, _k):
-        end = length / 2
-        c.put(c.mask(lambda p: p.line([(-end, 0), (end, 0)], 9)), RAIL_INK)
-        c.put(c.mask(lambda p: p.line([(-end, 0), (end, 0)], 6)), scale(STEEL_LIGHT, .82))
-        c.put(c.mask(lambda p: p.line([(-end, -1.6), (end, -1.6)], 1.6)), (226, 228, 232))
-        for x in pins:
-            c.put(c.mask(lambda p: p.ellipse(x, 0, 7.4)), RAIL_INK)
-            c.put(c.mask(lambda p: p.ellipse(x, 0, 5.8)), STEEL_LIGHT)
-            c.put(c.mask(lambda p: p.ellipse(x, 0, 2.8)), BRASS)
+        x, name = (ENGINE - 12 - 146, "N5") if west else (88, "N4")
+        rail_stencil(c, x + 1.6, TENDER + 48.6, name, 36, (22, 30, 28))
+        rail_stencil(c, x, TENDER + 47, name, 36, LINE_CREAM)
 
     return draw
 
@@ -539,6 +466,8 @@ def rust_collar(c, k):
 PIECES = {
     "frontier_line_coach_1": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach("coach1", 1)),
     "frontier_line_coach_2": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach("coach2", 2)),
+    "frontier_line_coach_1_outside": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach_outside("coach1", 1)),
+    "frontier_line_coach_2_outside": Piece((-14, 472, COACH + GANGWAY + 6, 720), coach_outside("coach2", 2)),
     "frontier_line_flat": Piece((-14, 536, 480 + GANGWAY + 6, 720), flat),
     "frontier_line_box": Piece((-14, 472, 494, 720), box_car(0, 480, ROOF, BOXCAR_BROWN, "line box", wheeled=False)),
     "frontier_line_engine": Piece((-12, 440, ENGINE, 720), engine(west=False), px=2.0),

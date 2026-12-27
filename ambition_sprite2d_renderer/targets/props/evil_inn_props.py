@@ -24,6 +24,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix
 from .eureka_props import Batch, ashlar, panels
@@ -204,9 +205,7 @@ def inn_room(c, k):
     c.put(c.mask(lambda p: (p.rect(fx - 44, g - 90, fx + 44, g), p.ellipse(fx, g - 90, 44, 16))), (30, 20, 18))
     c.put(c.mask(lambda p: p.arch(fx - 37, g - 96, fx + 37, g)), (37, 24, 22))
     c.put(c.mask(lambda p: [p.line([(fx - 36, g - 11 + j * 3), (fx + 36, g - 4 - j * 3)], 7) for j in (0, 1)]), (96, 57, 32))
-    for dx, h in ((-25, 27), (-8, 44), (10, 36), (26, 25)):
-        c.put(c.mask(lambda p: p.poly([(fx + dx - 11, g - 6), (fx + dx - 13, g - 19), (fx + dx - 5, g - h * .72), (fx + dx + 1, g - h), (fx + dx + 6, g - h * .48), (fx + dx + 12, g - 15), (fx + dx + 9, g - 6)])), (230, 103, 34))
-        c.put(c.mask(lambda p: p.poly([(fx + dx - 6, g - 7), (fx + dx - 4, g - 16), (fx + dx + 1, g - h * .55), (fx + dx + 6, g - 7)])), (255, 208, 93))
+    # The flames move: `inn_fire`.
     c.put(c.mask(lambda p: [p.ellipse(fx + dx, g - 4, 3, 1.2) for dx in range(-30, 32, 8)]), (255, 152, 62))
     c.light(c.mask(lambda p: p.ellipse(fx, g - 30, 180, 90), blur=24), LAMP, 0.35)
     c.put(c.mask(box(272, 320, 400, 336)), (87, 73, 67))
@@ -251,7 +250,8 @@ def inn_room(c, k):
             c.put(c.mask(lambda p: (p.rect(sx - 14, g - 20, sx + 14, g - 16), p.rect(sx - 11, g - 16, sx - 7, g), p.rect(sx + 7, g - 16, sx + 11, g))), WOOD_DARK)
             c.put(c.mask(box(sx - 14, g - 20, sx + 14, g - 18)), TIMBER_LIGHT)
         c.put(c.mask(lambda p: (p.ellipse(tx, g - 30, 9, 2), p.rect(tx - 2, g - 40, tx + 2, g - 30))), (236, 230, 210))
-        c.put(c.mask(lambda p: p.ellipse(tx, g - 43, 2, 4)), LAMP)
+        # The flame on the wick is a `candle_flame`.
+        c.put(c.mask(lambda p: p.line([(tx, g - 43), (tx, g - 39)], 1.2)), WOOD_DARK)
         c.light(c.mask(lambda p: p.ellipse(tx, g - 42, 30), blur=8), LAMP, 0.35)
 
 
@@ -262,6 +262,12 @@ SARCOPHAGUS = (1088, 1312, 432)
 STONE = (78, 72, 76)
 STONE_LIGHT = (130, 122, 124)
 CANDLE = (255, 214, 140)
+
+def inn_fire(pen, t):
+    """The flames on the logs of the inn's hearth, (330, FLOOR - 7)."""
+    TL.fire(pen, t, [(330 + dx, FLOOR - 7, high, half, phase) for dx, high, half, phase in
+                     ((-25, 25, 9, .4), (-10, 41, 12, 2.4), (9, 34, 12, 4.3), (25, 24, 9, 1.4))], sparks=2)
+
 
 def inn_wood_box(c, _k):
     g = FLOOR
@@ -281,7 +287,6 @@ def inn_cask(c, _k):
     c.put(c.mask(lambda p: p.ellipse(x, y, 16, 12)), (151, 102, 65), .35)
     c.put(c.mask(lambda p: (p.ellipse(x, y + 6, 4), p.line([(x, y + 6), (x + 7, y + 6), (x + 7, y + 11)], 3))), (181, 133, 66))
     c.put(c.mask(lambda p: p.line([(x + 7, y + 1), (x + 7, y + 6)], 2)), TIMBER)
-
 
 
 def crypt_gate(c, k):
@@ -367,10 +372,10 @@ def crypt_room(c, k):
     c.put(c.mask(box(s0, lid, s1, lid + 16)), (104, 89, 87))
     c.put(c.mask(box(s0, lid, s1, lid + 4)), (156, 136, 121))
     c.put(c.mask(box(1161, lid - 5, 1239, lid)), (91, 70, 59))
-    # Candles, their light.
+    # Candles, their light. Each flame is a `candle_flame`.
     for x in (240, 560, 980, 1400):
-        c.put(c.mask(lambda p: (p.rect(x - 3, g - 22, x + 3, g), p.ellipse(x, g - 26, 2, 4))), (236, 228, 210))
-        c.put(c.mask(lambda p: p.ellipse(x, g - 28, 2, 4)), CANDLE)
+        c.put(c.mask(lambda p: p.rect(x - 3, g - 22, x + 3, g)), (236, 228, 210))
+        c.put(c.mask(lambda p: p.line([(x, g - 25), (x, g - 21)], 1.2)), (60, 42, 36))
         c.light(c.mask(lambda p: p.ellipse(x, g - 30, 60), blur=14), CANDLE, 0.35)
 
 
@@ -381,6 +386,7 @@ PIECES: Dict[str, Piece] = {
     "moor_inn_wood_box": Piece((142, 382, 226, FLOOR), inn_wood_box),
     "moor_inn_cask": Piece((0, 0, 48, 41), inn_cask),
     "inn_room": Piece((16, CEILING, W - 16, FLOOR), inn_room),
+    "inn_fire": TL.body((288, FLOOR - 70, 372, FLOOR), TL.loop(inn_fire, TL.FIRE[0]), px=3, frames=12, frame_ms=80),
 }
 
 TARGETS = targets(PIECES, PAL)

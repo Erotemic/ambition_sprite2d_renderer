@@ -10,6 +10,8 @@ from math import cos, sin, pi
 
 import numpy as np
 
+import math
+
 from ._district_props import Piece, targets
 from ._scenery_surface_art import curve
 
@@ -67,7 +69,7 @@ def meatball(c, _kit):
     c.put(glaze*c.mask(lambda p:[p.ellipse(x,y,r,r*.7) for x,y,r in [(11,12,.8),(22,10,.65),(33,13,.55),(16,8,.45)]]), (255,187,97), .8)
 
 
-def sauce_tray(c, _kit):
+def sauce_tray(c, _kit, t):
     """A shallow bronze braising trough filled to the rim with hot sauce."""
     # Use the full 96x16 footprint: hot liquid at the top, metal wall below.
     shell = [(0,5),(3,2),(93,2),(96,5),(95,11),(91,15.5),(5,15.5),(1,11)]
@@ -76,10 +78,12 @@ def sauce_tray(c, _kit):
     wall = c.mask(lambda p:p.poly(vessel))
     c.paint(wall,c.ramp([(3,GOLD),(7,BRONZE),(9,(192,128,66)),(14,BRONZE_DARK)]))
     # Recess and red-orange surface; broad, low bubble domes reach the top.
+    # Each bubble swells and goes down again.
     surface = c.mask(lambda p:p.poly([(3,5.1),(5,3.0),(91,3.0),(93,5.1),(89,8.4),(7,8.4)]))
     c.put(surface, SAUCE_DARK)
     bubbles = [(7.5,4.4,3.0),(17,3.8,3.2),(30,4.2,2.2),(40,3.4,3.3),
                (52,4.6,2.4),(62.5,3.5,3.2),(74,4.7,2.4),(86,3.3,3.1)]
+    bubbles = [(x,y+r*.3*(1-s),r*s) for n,(x,y,r) in enumerate(bubbles) for s in (.42+.58*math.sin(math.pi*((t+n*.37)%1)),)]
     liquid = c.mask(lambda p:(p.poly([(4,4),(7,3),(89,3),(92,4),(89,7.6),(7,7.6)]),
                               [p.ellipse(x,y,r,r*.95) for x,y,r in bubbles]))
     c.put(liquid, SAUCE_DARK)
@@ -100,6 +104,6 @@ def sauce_tray(c, _kit):
 
 PIECES = {
     'noodly_hazard_meatball': Piece((0,0,44,44), meatball, px=3, traits=('hazard','noodle')),
-    'noodly_hazard_sauce_tray': Piece((0,0,96,16), sauce_tray, px=3, traits=('hazard','noodle')),
+    'noodly_hazard_sauce_tray': Piece((0,0,96,16), sauce_tray, px=3, frames=12, frame_ms=110, traits=('hazard','noodle'), body=(0, 0, 96, 15.667)),
 }
 TARGETS = targets(PIECES, {'accent': CREAM})

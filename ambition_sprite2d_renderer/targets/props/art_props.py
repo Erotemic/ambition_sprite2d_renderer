@@ -450,14 +450,23 @@ def _actor(target_name: str, display: str, body_kind: str, tags: List[str]) -> d
     }
 
 
-def _publisher(target_name: str, display: str, rows, frame_size, draw: Callable, anchors: Dict[str, Tuple[float, float]], body_kind: str, tags: List[str], forward=None):
+def _publisher(target_name: str, display: str, rows, frame_size, draw: Callable, anchors: Dict[str, Tuple[float, float]], body_kind: str, tags: List[str], forward=None, body=None):
+    """`body` is the body box (x, y, w, h) in pixels. State it when it is not
+    what the art of the first frame measures."""
+    def body_metrics(fw, fh):
+        x, y, w, h = body
+        feet = x + (w - 1) / 2.0, y + h - 1.0
+        return {"body_pixel_bbox": {"x": x, "y": y, "w": w, "h": h}, "feet_pixel": {"x": feet[0], "y": feet[1]},
+                "feet_anchor_norm": {"x": round(feet[0] / fw - 0.5, 6), "y": round(0.5 - feet[1] / fh, 6)}}
+
     def render(out_dir: str | Path, **opts) -> List[Path]:
         del opts
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         meta = (lambda anim, i, n: hp.anchor_meta(anchors, forward=forward)) if forward else (lambda anim, i, n: hp.anchor_meta(anchors))
         outputs = build_sheet(target=target_name, rows=rows, render_fn=draw, out_dir=out_dir, frame_size=frame_size,
-                              frame_meta_fn=meta, auto_crop=False, actor_metadata=_actor(target_name, display, body_kind, tags))
+                              frame_meta_fn=meta, auto_crop=False, actor_metadata=_actor(target_name, display, body_kind, tags),
+                              body_metrics_fn=body_metrics if body else None)
         return [outputs[k] for k in ("canonical", "canonical_transparent", "spritesheet", "yaml", "ron", "actor", "preview")]
 
     return {"render": render, "rows": rows, "actor_metadata": _actor(target_name, display, body_kind, tags)}

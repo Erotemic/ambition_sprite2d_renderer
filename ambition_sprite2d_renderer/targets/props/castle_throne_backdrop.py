@@ -128,9 +128,7 @@ def wall(c, _kit) -> None:
         crag.append((x, r.uniform(415, 478)))
         x += r.uniform(14, 34)
     c.put(c.mask(lambda p: p.poly(crag + [(WALL_W + 20, STOREY)])), CRAG, 0.9)
-    rain = [(r.uniform(0, WALL_W), r.uniform(20, 520), r.uniform(18, 44)) for _ in range(300)]
-    c.put(c.mask(lambda p: [p.line([(x, y), (x - h * 0.22, y + h)], 0.7) for x, y, h in rain]), SKY_LOW, 0.35)
-
+    # No rain: it falls, and this wall is one frame.
     holes = c.mask(lambda p: [p.poly(_pointed(cx, 66, 184, 60, 516)) for cx in WINDOWS])
     frames = c.mask(lambda p: [p.poly(_pointed(cx, 84, 188, 26, 530)) for cx in WINDOWS])
     stone = 1.0 - holes

@@ -73,11 +73,12 @@ are no people, no bodies, no human remains and no sacred things.
   with a column of signature marks at its foot), a quill and an inkwell.
 - ``history_flagstaff``: scenery, the flagstaff on Maiki Hill: a tall mast
   with a topmast and a small yard, stays to the ground, and the Union Flag
-  of 1801 on its halyard.
+  of 1801 on its halyard. Its ``idle`` row moves the flag.
 - ``history_first_fleet_ship``: scenery, a ship of the First Fleet at
   anchor: three masts, all sails furled on the yards, a black hull with a
   pale band and shut gunports, stern windows, a bowsprit and the anchor
   cable into the water. A red ensign of 1788 hangs slack at the stern.
+  Its ``idle`` row moves the ensign and the water.
 - ``history_nawi``: the look of a platform, an Eora bark canoe (nawi): one
   sheet of red-brown stringybark with its ends gathered and tied, and
   cross-sticks that hold its sides apart, with a small fire on a pad of
@@ -1387,6 +1388,7 @@ def _draw_flagstaff(anim: str, i: int, n: int):
     w, h = FLAGSTAFF_FRAME
     f = K.Frame(FLAGSTAFF_FRAME)
     rng = random.Random("history_flagstaff")
+    t = i / float(max(1, n))
     ground = 436.0
     mx = 48.0
     cap, truck = 120.0, 20.0
@@ -1424,7 +1426,7 @@ def _draw_flagstaff(anim: str, i: int, n: int):
 
     def place(u: float, v: float) -> Point:
         a = u / FLAG_W
-        wave = 3.0 * a * math.sin(2.0 * math.pi * (a * 1.2 - 0.15))
+        wave = 3.0 * a * math.sin(2.0 * math.pi * (a * 1.2 - 0.15 - t))
         return (fx + u * s * (1.0 - 0.03 * math.sin(math.pi * a)), fy + v * s + wave + 2.0 * a)
 
     _draw_flag(f, _union_pieces(0.0, 0.0, FLAG_W, FLAG_H, True), place)
@@ -1479,6 +1481,7 @@ def _draw_first_fleet_ship(anim: str, i: int, n: int):
     w, h = FIRST_FLEET_SHIP_FRAME
     f = K.Frame(FIRST_FLEET_SHIP_FRAME)
     rng = random.Random("history_first_fleet_ship")
+    t = i / float(max(1, n))
     wl = 440.0
     bow, stern = 96.0, 446.0
 
@@ -1554,7 +1557,7 @@ def _draw_first_fleet_ship(anim: str, i: int, n: int):
 
     def hang(u: float, v: float) -> Point:
         a = u / FLAG_W
-        x = st1[0] + 1.2 + sd[0] * v * s + a * 9.0 + 1.6 * math.sin(a * 3.0 * math.pi)
+        x = st1[0] + 1.2 + sd[0] * v * s + a * (9.0 + 2.0 * math.sin(2.0 * math.pi * (t - a * 0.3))) + 1.6 * a * math.sin(a * 3.0 * math.pi - 2.0 * math.pi * t)
         y = st1[1] + 1.0 + sd[1] * v * s + u * s * 0.8
         return (x, y)
 
@@ -1606,7 +1609,7 @@ def _draw_first_fleet_ship(anim: str, i: int, n: int):
     # The water: harbour water over the foot of the hull.
     _water(f, 12.0, w - 12.0, wl - 8.0, wl + 36.0, SEA)
     _water(f, 30.0, w - 30.0, wl + 2.0, wl + 32.0, SEA_DEEP)
-    _ripples(f, 30.0, w - 30.0, wl + 2.0, 0.0, SEA_LIGHT, 4, 6.0, "history_first_fleet_ship ripples")
+    _ripples(f, 30.0, w - 30.0, wl + 2.0, t, SEA_LIGHT, 4, 6.0, "history_first_fleet_ship ripples")
     return A.finish(f, width=1.4)
 
 
@@ -1773,6 +1776,8 @@ ROOMS = {
 }
 ROWS: Dict[str, List[Tuple[str, int, int]]] = {
     "history_nawi": LOOP,
+    "history_flagstaff": [("idle", 12, 90)],
+    "history_first_fleet_ship": LOOP,
 }
 
 
@@ -1788,6 +1793,9 @@ ANCHORS["history_nawi"] = {"top": ((NAWI_SPAN[0] + NAWI_SPAN[1]) / 2.0, NAWI_TOP
 TAGS: Dict[str, List[str]] = {name: ["prop", "scenery", "history", ROOMS[name]] for name in DISPLAY}
 TAGS["history_nawi"] = ["prop", "platform", "history", ROOMS["history_nawi"]]
 
+#: The body boxes of the props whose first frame does not measure it.
+BODIES = {"history_flagstaff": (7, 15, 136, 425)}
+
 TARGETS: Dict[str, dict] = {
-    name: _publisher(name, DISPLAY[name], ROWS.get(name, STILL), FRAMES[name], DRAW[name], ANCHORS[name], "Scenery", TAGS[name]) for name in DISPLAY
+    name: _publisher(name, DISPLAY[name], ROWS.get(name, STILL), FRAMES[name], DRAW[name], ANCHORS[name], "Scenery", TAGS[name], body=BODIES.get(name)) for name in DISPLAY
 }

@@ -12,6 +12,7 @@ import math
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, scale
 from .frontier_red_mesa import _beds
@@ -169,31 +170,59 @@ def hollow_wall(c, _kit):
     c.light(wall * np.clip(1 - np.hypot(c.x - 210, c.y - 160) / 170, 0, 1), (240, 160, 90), .5)
 
 
+def _line():
+    """The camp's washing line."""
+    return [(15 + 288 * u, 24 + 22 * math.sin(u * math.pi)) for u in np.linspace(0, 1, 20)]
+
+
+def campfire(pen, t):
+    """The fire in the ring of stones, under the pot."""
+    TL.fire(pen, t, [(148, 111, 17, 6, .2), (158, 111, 20, 7, 2.6), (168, 111, 16, 6, 4.4)], ink=1.5, sparks=2)
+
+
+def washing(pen, t):
+    """The outlaws' washing: a shirt, long johns and a blanket."""
+    for n, (u, colour, w, h) in enumerate(((.2, (150, 56, 44), 30, 34), (.42, (206, 194, 170), 26, 40), (.68, (70, 84, 112), 34, 30))):
+        x, y = 15 + 288 * u, 24 + 22 * math.sin(u * math.pi)
+        at = TL.hanging(t, n * 1.9, x, y, 6.5, h)
+        edge = lambda pts: [at(a * w, b * h) for a, b in pts]
+        if n == 0:
+            shape = [(.14, 0), (.36, .02), (.5, .10), (.64, .02), (.86, 0), (1.12, .30), (.95, .42), (.84, .33), (.86, 1), (.14, 1), (.16, .33), (.05, .42), (-.12, .30)]
+        elif n == 1:
+            shape = [(.06, 0), (.94, 0), (.98, .5), (.96, 1), (.60, 1), (.52, .52), (.44, 1), (.04, 1), (.02, .5)]
+        else:
+            shape = [(0, 0), (1, 0), (1, .5), (1, 1), (.5, 1), (0, 1), (0, .5)]
+
+        def folds():
+            for k in (.3, .66):
+                pen.line(TL.path(edge([(k, .16), (k + .03, .5), (k - .02, .9)])), 1.5, scale(colour, .7))
+            if n == 2:
+                pen.fill(TL.poly(edge([(0, .66), (1, .66), (1, .8), (0, .8)])), (214, 190, 140))
+
+        pen.shape(TL.poly(edge(shape)), colour, ink=1.6, shade=(4, 1.5), lit=0, marks=folds)
+        for k in (.2, .8):
+            px, py = at(k * w, 0)
+            pen.shape(f"M {px - 1.5},{py - 3} h 3 v 7 h -3 Z", (216, 178, 118), ink=1, shade=0, lit=0)
+
+
 def camp(c, _kit):
-    """What the outlaws keep in the hollow: a fire in a ring of stones, two
-    bedrolls, a coffee pot and a line of washing."""
+    """What the outlaws keep in the hollow: a ring of stones with a coffee pot
+    over it, two bedrolls and a line. The fire (`frontier_sage_campfire`) and
+    the washing (`frontier_sage_washing`) move."""
     foot = 120
     # The line, between two poles.
     for x in (12, 300):
         c.put(c.mask(lambda p: p.line([(x, foot), (x + 3, 20)], 5)), INK)
         c.put(c.mask(lambda p: p.line([(x, foot), (x + 3, 22)], 3)), PLANK)
-    rope = [(15 + 288 * u, 24 + 22 * math.sin(u * math.pi)) for u in np.linspace(0, 1, 20)]
-    c.put(c.mask(lambda p: p.line(rope, 1.6)), (206, 184, 140))
-    for u, colour, w, h in ((.2, (150, 56, 44), 30, 34), (.42, (196, 184, 160), 26, 40), (.68, (70, 84, 112), 34, 30)):
-        x, y = 15 + 288 * u, 24 + 22 * math.sin(u * math.pi)
-        c.put(c.mask(lambda p: p.poly([(x - 1, y - 1), (x + w + 1, y + 1), (x + w - 2, y + h + 1), (x + 3, y + h + 1)])), INK)
-        c.put(c.mask(lambda p: p.poly([(x + 1, y + 1), (x + w - 1, y + 2), (x + w - 4, y + h - 1), (x + 5, y + h - 1)])), colour)
+    c.put(c.mask(lambda p: p.line(_line(), 1.6)), (206, 184, 140))
     # Bedrolls.
     for x, colour in ((26, (122, 78, 60)), (216, (84, 96, 80))):
         c.put(c.mask(lambda p: [p.rect(x, foot - 13, x + 70, foot), p.ellipse(x + 70, foot - 9, 9)]), INK)
         c.put(c.mask(lambda p: [p.rect(x + 2, foot - 11, x + 70, foot - 2), p.ellipse(x + 70, foot - 9, 7)]), colour)
         c.put(c.mask(lambda p: p.ellipse(x + 70, foot - 9, 3.4)), scale(colour, .6))
         c.put(c.mask(lambda p: [p.rect(xx, foot - 12, xx + 3, foot - 1) for xx in (x + 16, x + 44)]), PLANK_DARK)
-    # The fire, and the pot over it.
+    # The light of the fire, its logs and stones, and the pot over it.
     c.put(c.mask(lambda p: p.ellipse(158, foot - 14, 40, 28), blur=10), (255, 170, 80), .4)
-    for w, h, colour in ((17, 34, (208, 78, 36)), (12, 25, (244, 142, 48)), (6, 15, (255, 222, 130))):
-        c.put(c.mask(lambda p: p.poly([(158 - w, foot - 4), (158 - w * .7, foot - h * .55), (158 - w * .2, foot - h * .45), (158, foot - h),
-                                       (158 + w * .5, foot - h * .5), (158 + w, foot - 4)])), colour)
     c.put(c.mask(lambda p: [p.line([(140, foot - 3), (176, foot - 9)], 5), p.line([(176, foot - 3), (140, foot - 9)], 5)]), BARK)
     c.put(c.mask(lambda p: [p.ellipse(x, foot - 4, 7, 5) for x in range(134, 186, 12)]), INK)
     c.put(c.mask(lambda p: [p.ellipse(x - .5, foot - 5, 5.4, 3.6) for x in range(134, 186, 12)]), (138, 120, 112))
@@ -210,6 +239,8 @@ PIECES = {
     "frontier_sage_clump_high": Piece((0, 0, 96, 57), sage_clump(36, "high")),
     "frontier_sage_hollow": Piece((0, 0, 480, 176), hollow_wall),
     "frontier_sage_camp": Piece((0, 0, 320, 120), camp),
+    "frontier_sage_campfire": TL.body((134, 80, 182, 116), TL.loop(campfire, TL.FIRE[0]), px=4, frames=12, frame_ms=80),
+    "frontier_sage_washing": TL.body((60, 30, 258, 94), TL.loop(washing), px=3, frames=14, frame_ms=110),
 }
 TARGETS = targets(PIECES, PAL)
 

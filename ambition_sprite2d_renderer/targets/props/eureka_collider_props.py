@@ -15,7 +15,9 @@ import numpy as np
 
 from ...authoring.common_draw import Canvas as Paint
 from ...core.curves import bezier
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
+from ._toon_pen import box as block, path as smooth
 from ._town_kit import mix, scale
 from .eureka_props import PAL
 from .math_town_interiors import LETTERS
@@ -365,16 +367,12 @@ def console(p):
         p.line([(x-15,y-83),(x+12,y-83)],(83,121,131),.8)
         for j in range(4):
             p.disk((x-13+j*5,y-53),1.1,GREEN if j<3 else AMBER,None)
-    # Oscilloscope signal, event-display tracks, and instrument readout.
+    # The grids of the screens. The signal, the tracks and the bars move:
+    # `collider_console_screens`.
     for i in range(4):
         p.line([(1819+i*8,y-84),(1819+i*8,y-59)],(48,77,86),.6)
         p.line([(1819,y-83+i*7),(1849,y-83+i*7)],(48,77,86),.6)
-    p.line([(1819+i*1.5,y-71+6*math.sin(i*.84)) for i in range(21)],GREEN,1.15)
     for r in (4,9,14): p.oval((1880,y-72),r,r,(29,50,59),(65,102,112),.65)
-    for a,col in ((.3,GREEN),(1.8,AMBER),(3.5,(120,193,234)),(5.2,RED)):
-        p.line([(1880,y-72),polar(1880,y-72,14,a)],col,1.1)
-    for j,h in enumerate((8,15,6,18,13,10)):
-        rect(p,1913+j*4,y-60-h,1916+j*4,y-60,GREEN)
     rect(p,1800,y-50,1960,y-43,ALLOY,INK,1)
     # Keyboard and a protected row of discrete switches.
     for j in range(12):
@@ -385,6 +383,23 @@ def console(p):
     p.disk((1946,y-29),4.7,RED,INK,.8)
     label(p,'DAQ',1880,y-17,7,DARK_STEEL,centre=True)
     bolt_row(p,[(1811,y-39),(1949,y-39),(1811,y-13),(1949,y-13)],1.3)
+
+
+def console_screens(pen,t):
+    """What runs on the three screens of the console."""
+    y=FLOOR
+    pen.line(smooth([(1819+i*.75,y-71+6*math.sin(i*.42-math.tau*t)*(1-.35*math.cos(i*.21))) for i in range(41)]),1.3,GREEN)
+    # Two events: the tracks of each run out from the middle and fade.
+    for n in range(2):
+        u=(t+n/2)%1
+        if u<.8:
+            for a,col in ((.3,GREEN),(1.8,AMBER),(3.5,(120,193,234)),(5.2,RED)):
+                a+=n*.9; far=min(1,u*3.2)*14; bend=.35*far/14
+                pts=[(1880+far*k/6*math.cos(a+bend*k/6),y-72+far*k/6*math.sin(a+bend*k/6)) for k in range(7)]
+                pen.line(smooth(pts),1.2,col,min(1,(.8-u)*4))
+    for j,h in enumerate((8,15,6,18,13,10)):
+        high=h+3*math.sin(math.tau*(t*(1+j%2)+j*.27))
+        pen.fill(block(1913+j*4,y-60-high,1916+j*4,y-60),GREEN)
 
 
 def tunnel(c, k):
@@ -422,6 +437,7 @@ def tunnel(c, k):
 
 PIECES: Dict[str, Piece] = {
     'collider_tunnel': Piece((16,VAULT,W-16,FLOOR),tunnel),
+    "collider_console_screens": TL.body((1816, FLOOR-86, 1940, FLOOR-58), TL.loop(console_screens), px=4, frames=14, frame_ms=100),
 }
 TARGETS=targets(PIECES,PAL)
 __all__=['PIECES','TARGETS']

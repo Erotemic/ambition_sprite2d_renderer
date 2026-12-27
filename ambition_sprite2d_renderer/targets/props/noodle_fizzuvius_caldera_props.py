@@ -1,6 +1,8 @@
 """Draw the vent, signs, corks and bubble lift of the Caldera. Its rocks and
 its fizz are those of the slopes (`noodle_fizzuvius_slopes_props`)."""
 
+import math
+
 from ._district_props import Piece, targets
 from ._town_kit import box
 from ._fizzuvius_detail import soda_bubbles, sign_trim
@@ -25,8 +27,22 @@ def marker(c, left, right, top, bottom, post_floor, color):
     sign_trim(c,left,right,top,bottom,color)
 
 
-def bubble_shaft(c):
-    """A transparent rising soda column within the authored lift path."""
+def bubble_shaft(c, _k, t):
+    """A clear column of soda in the path of the lift. Its bubbles go up."""
+    c.still("column", shaft_column)
+    # The column moves up by eight places in one loop, and it has the same
+    # eight bubbles again and again: so the last frame meets the first.
+    rng=c.rand("bubble column")
+    kinds=[(rng.uniform(1584,1647),rng.uniform(2.2,6.0)) for _ in range(8)]
+    bubbles=[]
+    for i in range(-8,46):
+        x,r=kinds[i%8]; y=814-14*i-112*t
+        if 268<y<812: bubbles.append((x+2.4*math.sin(y/23),y,r*min(1,(y-262)/16)))
+    soda_bubbles(c,bubbles,.7)
+
+
+def shaft_column(c):
+    """The soda and the two guides."""
     # Keep the original track centre and guide positions. Fizz belongs behind
     # the independently moving carrier, not in its collision geometry.
     c.put(c.mask(box(1568,480,1664,816)),SODA,.09)
@@ -40,9 +56,6 @@ def bubble_shaft(c):
         c.put(c.mask(box(x-1,263,x,832)),FOAM,.55)
         c.put(c.mask(lambda p:[p.rect(x-4,y,x+4,y+7) for y in (256,333,490,650,807)]),BRASS)
         c.put(c.mask(lambda p:[p.rect(x-3,y+4,x+3,y+6) for y in (256,333,490,650,807)]),ROCK)
-    rng=c.rand("bubble column")
-    bubbles=[(rng.uniform(1584,1647),y, rng.uniform(2.2,6.0)) for y in range(275,814,14)]
-    soda_bubbles(c,bubbles,.7)
     c.put(c.mask(box(1554,832,1678,840)),SHADE)
     c.put(c.mask(box(1558,833,1674,836)),BRASS)
     c.put(c.mask(box(1568,832,1664,835)),SODA)
@@ -110,7 +123,7 @@ def bubble_car(c, kit):
 
 
 PIECES = {
-    "noodle_bubble_lift_shaft": Piece.foreground((1550, 252, 1682, 844), lambda c, k: bubble_shaft(c)),
+    "noodle_bubble_lift_shaft": Piece((1550, 252, 1682, 844), bubble_shaft, px=2.0, frames=16, frame_ms=90),
     "noodle_mint_vent": Piece.foreground((1722, 232, 1894, 320), mint_vent),
     "noodle_caldera_lake_sign": Piece.foreground((100, 722, 380, 832), lambda c, k: marker(c, 104, 376, 726, 756, 832, BRASS)),
     "noodle_caldera_lift_sign": Piece.foreground((1510, 704, 1890, 832), lambda c, k: marker(c, 1514, 1886, 708, 738, 832, SODA)),

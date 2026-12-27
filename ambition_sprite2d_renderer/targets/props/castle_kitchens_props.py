@@ -9,6 +9,8 @@ ceiling at the west end (x 40..104; its ladder is the engine's), the way
 east to the Complaints Department at the floor, the cook at the hearth, the
 porter at his desk, the steward at the long table.
 
+- `castle_kitchens_fire`, `castle_kitchens_steam`: the flames and the steam of
+  the pot, which move, over the room.
 - `castle_kitchens_room`: a vaulted stone kitchen. The great hearth with a
   cauldron over the fire; a rack of pans and ladles; shelves of jars and
   sacks of turnips; hams and onions from the vault; the night porter's nook (the visitors' book open, a
@@ -30,6 +32,7 @@ import numpy as np
 
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
+from . import _toon_loops as TL
 from . import castle_godwin as CG
 from .eureka_props import Batch, ashlar, edge_line
 
@@ -89,15 +92,10 @@ def room(c, k):
         c.put(c.mask(box(a + 2, 402, a + 5, g)), (135, 104, 83), .65)
     c.put(c.mask(lambda p: [p.rect(h0 + 28, y, h1 - 28, y + 1.3) for y in range(412, g, 13)]), (61, 44, 39), .65)
     c.put(c.mask(lambda p: [p.rect(x, y, x + 1.3, y + 13) for y in range(412, g, 13) for x in range(h0 + 34 + ((y // 13) % 2) * 14, h1 - 29, 28)]), (55, 38, 34), .55)
-    # Logs, embers and irregular overlapping flame tongues.
+    # Logs and embers. The flames are `castle_kitchens_fire`, the steam of the
+    # pot `castle_kitchens_steam`: they move.
     c.put(c.mask(lambda p: [p.line([(cx + dx - 19, g - 7), (cx + dx + 19, g - 13)], 8) for dx in (-60, -20, 20, 60)]), (78, 49, 37))
     c.put(c.mask(lambda p: [p.ellipse(cx + dx, g - 5, 8, 3) for dx in range(-78, 79, 13)]), (200, 75, 31))
-    rng = c.rand('flames')
-    for dx in (-67, -39, -13, 13, 39, 67):
-        h = rng.uniform(23, 43)
-        x = cx + dx
-        c.put(c.mask(lambda p: p.poly([(x - 15, g - 6), (x - 13, g - 15), (x - 5, g - h * .64), (x - 7, g - h), (x + 6, g - h * .65), (x + 13, g - 18), (x + 15, g - 6)])), FIRE)
-        c.put(c.mask(lambda p: p.poly([(x - 7, g - 7), (x - 2, g - 22), (x + 6, g - 14), (x + 8, g - 7)])), FIRE_CORE)
     c.light(c.mask(lambda p: p.ellipse(cx, g - 30, 175, 94), blur=26), FIRE, .28)
     # Pot hanging from a linked chain and two cast ears.
     for yy in range(403, 436, 5):
@@ -110,9 +108,6 @@ def room(c, k):
     c.put(c.mask(box(cx - 33, 434, cx + 33, 440)), (98, 91, 85))
     c.put(c.mask(lambda p: p.ellipse(cx, 436, 29, 2.4)), (119, 115, 70))
     c.put(c.mask(lambda p: p.line([(cx - 24, 470), (cx - 15, 476), (cx + 8, 477)], 1.6)), (175, 108, 55), .7)
-    for i in range(3):
-        pts = [(cx - 14 + i * 14 + 3 * math.sin(t * 2 + i), 430 - t * 12) for t in np.linspace(0, 3, 16)]
-        c.put(c.mask(lambda p: p.line(pts, 3), blur=3), (220, 216, 206), .26)
     # Wall-mounted cookware: hooks, differently shaped utensils, metal rims.
     c.put(c.mask(box(300, 300, 470, 306)), (31, 30, 34))
     c.put(c.mask(box(301, 300, 469, 302)), (117, 110, 109))
@@ -175,6 +170,17 @@ def room(c, k):
     c.put(c.mask(lambda p: (p.rect(1060, g - 4, 1084, g), p.line([(1062, g - 4), (1078, g - 10)], 1.4))), WOOD_LIGHT)
     pantry_walk(c)
 
+
+def hearth_fire(pen, t):
+    """The flames on the logs of the great hearth, round the foot of the pot."""
+    cx, foot = sum(HEARTH) / 2, FLOOR - 7
+    TL.fire(pen, t, [(cx + dx, foot, high, 15, phase) for dx, high, phase in
+                     ((-68, 28, .4), (-46, 35, 2.2), (-23, 27, 4.1), (0, 24, 1.1), (23, 28, 5.3), (46, 34, 3.0), (67, 29, 1.9))], sparks=3)
+
+
+def pot_steam(pen, t):
+    cx = sum(HEARTH) / 2
+    TL.smoke(pen, t, (cx, 434), (9, -44), (4.5, 8.5), count=6, look=TL.STEAM, ink=1.3, seed=4, wobble=.2)
 
 
 def pantry_shelves(c, _k):
@@ -396,6 +402,8 @@ PIECES: Dict[str, Piece] = {
     "castle_kitchen_mugs": Piece((892, FLOOR - 44, 1110, FLOOR - 31), kitchen_mugs),
     "castle_kitchen_notice": Piece((866, 395, 1154, 467), kitchen_notice),
     "castle_kitchens_room": Piece((16, CEILING, W - 16, FLOOR), room),
+    "castle_kitchens_fire": TL.body((572, 440, 748, 512), TL.loop(hearth_fire, TL.FIRE[0]), frames=12, frame_ms=80),
+    "castle_kitchens_steam": TL.body((636, 380, 692, 446), TL.loop(pot_steam), frames=14, frame_ms=110),
 }
 
 TARGETS = targets(PIECES, PAL)

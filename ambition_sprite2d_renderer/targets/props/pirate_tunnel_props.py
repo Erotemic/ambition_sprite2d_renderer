@@ -52,7 +52,6 @@ GOLD_DARK = (176, 132, 40)
 BONE = (226, 216, 190)
 CHALK = (236, 232, 220)
 DAYLIGHT = (250, 244, 220)
-PARROT = (60, 170, 80)
 CUT = (688, 1344)
 BED = 704
 DOCK_TOP = 544
@@ -124,14 +123,11 @@ def west(c, k):
     c.put(c.mask(lambda p: (p.rect(hx, FLOOR - 60, hx + 180, FLOOR - 24), p.line([(hx + 180, FLOOR - 50), (hx + 230, FLOOR - 80)], 4))), PLANK)
     c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 16, 14) for x in (hx + 36, hx + 144)]), IRON)
     c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 16, 4) for x in (hx + 36, hx + 144)]), IRON_LIGHT)
-    # A crate of parrots, their heads through the slats.
+    # A crate for parrots, with straw in it. The parrots are characters.
     c.put(c.mask(box(hx + 6, FLOOR - 120, hx + 80, FLOOR - 60)), PLANK_DARK)
     c.put(c.mask(lambda p: [p.rect(hx + 6, y, hx + 80, y + 6) for y in (FLOOR - 120, FLOOR - 92, FLOOR - 66)]), PLANK)
-    for j, px in enumerate((hx + 22, hx + 44, hx + 66)):
-        py = FLOOR - 106 + (j % 2) * 26
-        c.put(c.mask(lambda p: p.ellipse(px, py, 7, 7)), (PARROT, (220, 60, 50), (60, 120, 220))[j])
-        c.put(c.mask(lambda p: p.poly([(px + 5, py - 2), (px + 11, py + 2), (px + 5, py + 4)])), (40, 40, 40))
-        c.put(c.mask(lambda p: p.ellipse(px + 2, py - 2, 1.3)), (20, 20, 20))
+    straws = [(hx + 10 + i * 5.2, FLOOR - 67, (i % 3 - 1) * 4, 5 + i % 4 * 2) for i in range(13)]
+    c.put(c.mask(lambda p: [p.line([(x, y), (x + lean, y - high)], 1.6) for x, y, lean, high in straws]), (196, 164, 92))
     # A rolled carpet, a harp.
     c.put(c.mask(lambda p: p.rect(hx + 84, FLOOR - 82, hx + 176, FLOOR - 60)), (150, 50, 60))
     c.put(c.mask(lambda p: [p.rect(x, FLOOR - 82, x + 3, FLOOR - 60) for x in (hx + 100, hx + 140)]), GOLD_DARK)

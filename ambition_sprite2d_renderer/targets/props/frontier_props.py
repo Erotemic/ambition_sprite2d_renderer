@@ -33,6 +33,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
 from .pirate_port_props import barrel, crate, deck_edge, planks, post, rope_line, sag
@@ -378,7 +379,6 @@ def machine_panel(c, xa, ya, xb, yb, colour, *, bolts=True):
     c.put(c.mask(box(xa + 2, ya + 2, xb - 2, ya + 3.5)), mix(colour, MACHINE_EDGE, .45))
     if bolts:
         machine_bolts(c, [(x, y) for x in (xa + 5, xb - 5) for y in (ya + 5, yb - 5)], 1.2)
-
 
 
 def machine_gauge(c, x, y, r=8):
@@ -1237,10 +1237,7 @@ def cracking_tower(c, k):
         machine_bolts(c,[(1953,y+3),(1990,y+3)],1.2)
     c.put(c.mask(lambda p:p.poly([(1928,54),(1954,54),(1948,70),(1934,70)])),MACHINE_INK)
     c.put(c.mask(box(1931,54,1951,57)),STEEL_LIGHT)
-    flame=[(1941,54),(1931,44),(1930,32),(1937,38),(1934,22),(1943,8),(1941,28),(1952,19),(1949,40),(1946,54)]
-    c.put(c.mask(lambda p:p.poly(flame)),(223,103,37))
-    c.put(c.mask(lambda p:p.poly([(1941,53),(1936,44),(1943,26),(1947,44),(1944,53)])),(255,204,92))
-    c.put(c.mask(lambda p:p.poly([(1941,52),(1940,43),(1944,39),(1945,50)])),(255,241,189))
+    # The flame at the tip moves: `frontier_cracking_flare`.
     # The frame supports two walks.
     for a,b,y in ((1696,1904,448),(1824,2000,320)):
         c.put(c.mask(box(a,y+5,b,y+15)),MACHINE_INK)
@@ -1474,18 +1471,29 @@ def lookout_summit(c, k):
     c.put(c.mask(lambda p:p.line([(1466,204),(1466,g-22),(1471,g-15)],1.5)),(188,160,112))
     c.put(c.mask(box(1463,g-25,1470,g-20)),STEEL_DARK)
     c.put(c.mask(lambda p:p.ellipse(1472,200,3)),PAL['brass'])
-    flag_pts=[(1474,206),(1493,208),(1515,212),(1540,214),(1534,232),(1544,250),(1518,247),(1492,245),(1474,248)]
-    flag=c.mask(lambda p:p.poly(flag_pts))
-    c.put(flag,CLOTH_RED)
-    c.put(flag*c.mask(lambda p:p.poly([(1509,212),(1519,213),(1512,245),(1505,244)])),(185,65,49))
-    c.put(flag*c.mask(lambda p:p.line(flag_pts[5:],1.2)),(112,39,33))
-    c.put(flag*c.mask(lambda p:p.poly([(1474,207),(1494,210),(1487,247),(1474,248)])),(125,42,39))
-    c.put(flag*c.mask(lambda p:p.line(flag_pts[:4],1.4)),(202,96,75))
-    star=[(1500+10*math.cos(a-math.pi/2)*(1 if i%2==0 else .45),228+10*math.sin(a-math.pi/2)*(1 if i%2==0 else .45)) for i,a in enumerate(np.linspace(0,math.tau,10,endpoint=False))]
-    c.put(c.mask(lambda p:p.poly(star)),(236,210,120))
+    # The flag moves: `frontier_lookout_flag`.
     for y in (210,244):
         c.put(c.mask(lambda p:p.ellipse(1477,y,2.2)),PAL['brass'])
         c.put(c.mask(lambda p:p.ellipse(1477,y,1)),MACHINE_INK)
+
+
+def cracking_flare(pen, t):
+    """The flame on the tip of the flare stack, (1941, 55)."""
+    TL.fire(pen, t, [(1936, 55, 32, 5.5, .3), (1945, 55, 45, 6.5, 2.4), (1949, 55, 24, 4, 4.6)], ink=1.7, sparks=2)
+
+
+def lookout_flag(pen, t):
+    """The summit's red flag with its star. Its hoist is at x 1475."""
+    cloth = TL.Cloth(t, 1475, 207, 66, 40, wave=5, droop=3)
+
+    def marks(f):
+        pen.fill(f.area([(0, 0), (.24, 0), (.24, 1), (0, 1)]), (125, 42, 39))
+        pen.fill(f.area([(0, 0), (1, 0), (1, .09), (0, .09)]), (226, 118, 90))
+        star = [(.5 + .19 * math.cos(a - math.pi / 2) * (1 if i % 2 == 0 else .45), .5 + .31 * math.sin(a - math.pi / 2) * (1 if i % 2 == 0 else .45))
+                for i, a in enumerate(np.linspace(0, math.tau, 10, endpoint=False))]
+        pen.fill(f.area(star), (244, 214, 116))
+
+    cloth.draw(pen, [(0, 0), (1, 0), (.88, .5), (1, 1), (0, 1)], (190, 58, 48), marks=marks)
 
 
 def store_door(_c, k):
@@ -1545,7 +1553,8 @@ PIECES: Dict[str, Piece] = {
     # frontier_refinery
     "frontier_refinery_step": Piece((0, 0, 72, 48), refinery_step),
     "frontier_refinery_tanks": Piece((780, 420, 1600, 704), refinery_tanks),
-    "frontier_cracking_tower": Piece((1660, 0, 2040, 576), cracking_tower),
+    "frontier_cracking_tower": Piece((1660, 0, 2040, 576), cracking_tower, body=(1683, 8, 2008, 576)),
+    "frontier_cracking_flare": TL.body((1922, 0, 1964, 58), TL.loop(cracking_flare, TL.FIRE[0]), px=4, frames=12, frame_ms=75),
     # frontier_ore_corral (and the hall's copy)
     "frontier_corral_loading_stage": Piece((80, 340, 368, 578), corral_loading_stage),
     "frontier_corral_ore_hopper": Piece((78, 296, 198, 462), corral_ore_hopper),
@@ -1555,7 +1564,8 @@ PIECES: Dict[str, Piece] = {
     "frontier_corral_notice": Piece((868, 476, 944, 550), corral_notice),
     "frontier_corral_floodlight": Piece((376, 292, 464, 578), corral_floodlight),
     # frontier_saddle_lookout
-    "frontier_lookout_summit": Piece((950, 194, 1552, 388), lookout_summit),
+    "frontier_lookout_summit": Piece((950, 194, 1552, 388), lookout_summit, body=(954, 197, 1544.5, 384.5)),
+    "frontier_lookout_flag": TL.body((1472, 194, 1550, 262), TL.loop(lookout_flag), px=4, frames=14, frame_ms=85),
 }
 
 TARGETS = targets(PIECES, PAL)

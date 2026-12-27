@@ -44,6 +44,7 @@ from typing import Callable, Dict, List, Tuple
 from ...authoring.rig import frame_phase
 from ..characters import _art_cast_kit as K
 from ..characters import _history_americas_kit as A
+from . import _toon_loops as TL
 from .art_props import _publisher
 
 Point = Tuple[float, float]
@@ -174,11 +175,6 @@ def _draw_works(anim: str, i: int, n: int):
     f.poly(_rect(cx0, top + 2.0, cx1, top + 12.0), BRICK_LIGHT)
     f.poly(_rect(cx0 + 2.0, top + 9.0, cx1 - 2.0, top + 12.0), BRICK_SHADE, body=False)
     f.poly(_rect(cx0 + 5.0, top + 2.0, cx1 - 5.0, top + 5.0), DARK, body=False)
-    # A thin, quiet wisp of smoke from its mouth.
-    t = frame_phase(i, n, loop=True)
-    for k in range(4):
-        s = (k + t) / 4.0
-        f.ellipse(cx0 + 20.0 - 14.0 * s, top - 2.0 - 4.0 * s, 4.0 + 4.0 * s, 2.6 + 1.6 * s, K.alpha(STEAM, 0.35 * (1.0 - s)), body=False)
 
     # The boiling house: long and low, walls of stone under a roof of tiles.
     x0, x1, eave, ridge = 168.0, 440.0, 268.0, 206.0
@@ -196,9 +192,6 @@ def _draw_works(anim: str, i: int, n: int):
         _arch(f, cx, foot - 30.0, 20.0, 34.0, DARK)
     # The low mouth of a furnace under the coppers, with its embers.
     _arch(f, 298.0, foot, 22.0, 18.0, DARK, glow=1.0)
-    for k in range(3):
-        x = 292.0 + k * 6.0
-        f.poly([(x - 3.0, foot - 1.0), (x + 3.0, foot - 1.0), (x + 0.6, foot - 7.0 - 2.0 * (k % 2))], FLAME, body=False)
     # The ground line along the foot of the wall.
     f.ink([(x0 + 1.0, foot - 1.0), (x1 - 1.0, foot - 1.0)], 1.2, STONE_DARK)
     # The roof of red tiles: rows of round tiles down the slope, with a
@@ -279,7 +272,14 @@ def _draw_works(anim: str, i: int, n: int):
         f.ink([(mx + u * 4.0, 230.0), (mx + u * 70.0, 286.0)], 0.8, THATCH_SHADE)
     f.ink([(mx - 74.0, 284.0), (mx, 290.0), (mx + 74.0, 284.0)], 1.4, THATCH_SHADE)
     f.ellipse(mx, 226.0, 4.0, 3.0, WOOD_DARK)
-    return A.finish(f, width=1.4)
+    image = A.finish(f, width=1.4)
+
+    def moving(pen, t):
+        TL.fire(pen, t, [(292.5, foot - 1.0, 8.5, 3.2, 0.3), (298.0, foot - 1.0, 12.0, 3.8, 2.4), (303.5, foot - 1.0, 9.0, 3.2, 4.5)], ink=0.8)
+        # The wind takes the smoke of the chimney off its mouth to the left.
+        TL.smoke(pen, t, (393.0, top + 3.0), (-64.0, -15.0), (4.5, 8.0), count=8, look=TL.WOOD, ink=1.2, seed=3, curve=1.2)
+
+    return TL.over(image, moving, i / n)
 
 
 # ---------------------------------------------------------------------------
@@ -522,7 +522,7 @@ DISPLAY = {
     "history_soup_pot": "Pot of Soup Joumou",
     "history_first_flag": "First Flag of Haiti",
 }
-ROWS = {"history_soup_pot": LOOP, "history_first_flag": LOOP}
+ROWS = {"history_sugar_works": [("idle", 14, 100)], "history_soup_pot": LOOP, "history_first_flag": LOOP}
 
 
 def _foot(name: str) -> Dict[str, Tuple[float, float]]:
@@ -531,5 +531,6 @@ def _foot(name: str) -> Dict[str, Tuple[float, float]]:
 
 
 TARGETS: Dict[str, dict] = {
-    name: _publisher(name, DISPLAY[name], ROWS.get(name, STILL), FRAMES[name], DRAW[name], _foot(name), "Scenery", SCENERY) for name in DISPLAY
+    name: _publisher(name, DISPLAY[name], ROWS.get(name, STILL), FRAMES[name], DRAW[name], _foot(name), "Scenery", SCENERY,
+                     body=(18, 14, 434, 365) if name == "history_sugar_works" else None) for name in DISPLAY
 }
