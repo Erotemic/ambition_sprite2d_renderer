@@ -678,6 +678,116 @@ def neckerchief(st, w):
 
 
 @detail
+def hachimaki(st, w):
+    """A band of cloth round the brow, knotted at the back of the head."""
+    from . import hair
+    h = st.head
+    hh, q = h.hh, hair.on_band(h, ((h.edge(.300)[0] - .075, .300), (h.edge(.235)[1] + .040, .235)))
+    sag = hh * (.05 if st.front else .02)
+
+    def tails(p):
+        x, y = q(-1, 0) if st.front else q(-.1, 0)
+        for dx, dy in ((-.26, .16), (-.20, .32)):
+            p.shape(path([(x, y - hh * .03), (x + dx * hh * .6, y + dy * hh * .35), (x + dx * hh, y + dy * hh), (x + dx * hh * .6, y + dy * hh * 1.05), (x, y + hh * .05)], True), LINEN, IN, 0, 0)
+
+    def band(p):
+        line = hair.bow(q(-1, 0), q(1, 0), sag)
+        p.line(line, hh * .105 + 2.2)
+        p.line(line, hh * .105, LINEN)
+        if st.front:
+            u = lerp(0, .98, h.t)
+            x, y = q(u, 0)
+            p.fill(oval(x, y + sag * (1 - u * u) * .5, hh * .040 * lerp(1, .62, st.turn), hh * .040), w.accent)
+        else:
+            x, y = q(-.1, 0)
+            p.shape(oval(x, y, hh * .055, hh * .065), LINEN, IN, 0, 0)
+    if st.turn > .1 or not st.front:
+        st.part("hachimaki_tails", "head", 41.0 if st.front else 58.6, tails)
+    st.part("hachimaki", "head", 58.5, band)
+
+
+@detail
+def sash_ends(st, w):
+    """The knot of a sash, with its two ends that hang on the hip."""
+    k, y = st.k, st.fig.y_belt
+    a = 24 if st.front else 205
+    if not st.sees(a):
+        return
+    x = st.at(a, y, 3 * k)[0]
+
+    def draw(p):
+        for dx, long in ((3.4, 15), (-2.6, 19)):
+            p.shape(path([(x - 1.2 * k, y), (x + dx * .7 * k, y + long * .5 * k), (x + (dx - 2.2) * k, y + long * k), (x + (dx + 2.4) * k, y + (long - 1.4) * k), (x + (dx * .7 + 2.6) * k, y + long * .5 * k), (x + 1.6 * k, y)], True), w.accent, IN, (-1.2, 0), 0)
+        p.shape(box(x - 3 * k, y - 2.8 * k, x + 3 * k, y + 2.8 * k, 1.6 * k), w.accent, IN, 0, 0)
+    at_waist(st, "sash_ends", draw, 25.0)
+
+
+@detail
+def crossed_collar(st, w):
+    """The neck of a wrapped robe: a band goes round the neck, and its two ends
+    cross on the breast, the left over the right."""
+    fig, k = st.fig, st.k
+    y0, y1 = fig.y_nb - 1.2 * k, fig.y_chest + 4 * k
+    under = LINEN if sum(w.top) < 600 else mix(LINEN, w.accent, .16)
+    band = mix(w.sleeve, INK, .42) if sum(w.sleeve) > 260 else mix(w.sleeve, LINEN, .34)
+
+    def draw(p):
+        if not st.front:
+            a, b = st.span(y0, 1.6 * k)
+            line = path([(a, y0), ((a + b) / 2, y0 + 1.6 * k), (b, y0)])
+            p.line(line, 4.0 * k + 2.2)
+            p.line(line, 4.0 * k, band)
+            return
+        def side(top, foot, low):
+            seen = [(top + (foot - top) * t, t) for t in (0, .25, .5, .75, 1)]
+            return [st.at(a, lerp(y0, low, t), (1.6 + 1.0 * t) * k) for a, t in seen if st.sees(a)]
+        right, left = side(-52, 6, y1), side(52, -16, fig.y_belt - 2.4 * k)
+        if len(right) > 1 and len(left) > 1:
+            p.fill(path([*right, *reversed(left[:3])], True), under)
+        for line in (right, left):
+            if len(line) > 1:
+                # Cut level at its foot, where it goes under the belt.
+                edge = lambda s: [(x + s * 2.3 * k, y) for x, y in line]
+                p.shape(path([*edge(-1), *reversed(edge(1))], True), band, IN, 0, 0)
+    on(st, "torso", "crossed_collar", draw, .16)
+
+
+@detail
+def beads(st, w):
+    """A string of prayer beads round the neck."""
+    fig, k, wood = st.fig, st.k, (150, 82, 48)
+    if not st.front:
+        return
+
+    def draw(p):
+        for a in range(-80, 81, 16):
+            if st.sees(a):
+                x, y = st.at(a, fig.y_nb + (3 + 13 * math.cos(math.radians(a)) ** 1.5) * k, 3.2 * k)
+                p.shape(oval(x, y, 1.9 * k), wood, FINE, 0, .5)
+    on(st, "torso", "beads", draw, .27)
+
+
+@detail
+def soot(st, w):
+    """Charcoal on the cheek and on the front of the clothes."""
+    fig, k, black = st.fig, st.k, (46, 40, 48)
+    if not st.front:
+        return
+    h = st.head
+    for i, (a, up, r) in enumerate(((-42, .62, .055), (30, .22, .040))):
+        x, y = h.on(a, up, .01)
+        st.part(f"soot_{i}", "head", 53.0, lambda p, x=x, y=y, r=r: p.fill(path([(x - h.hh * r * 1.6, y), (x, y - h.hh * r), (x + h.hh * r * 1.5, y - h.hh * r * .3), (x + h.hh * r * .3, y + h.hh * r)], True), black, .55))
+
+    def marks(p):
+        for a, y in ((-34, fig.y_under), (20, fig.y_waist)):
+            if st.sees(a):
+                x, _ = st.at(a, y, 3 * k)
+                for j in range(3):
+                    p.line(f"M {x + (j * 2.2 - 3) * k},{y} l {1.6 * k},{5 * k}", 1.5 * k, black)
+    on(st, "torso", "soot_marks", marks, .24)
+
+
+@detail
 def necktie(st, w):
     """A tie with stripes, a square in the breast pocket and a watch chain."""
     fig, k = st.fig, st.k

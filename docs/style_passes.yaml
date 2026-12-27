@@ -140,3 +140,18 @@ batches:
       port_jory: {face: {mouth: smile, brow: soft}, game: {gear: [patches, neckerchief, rope]}}
       port_tomas: {face: {mouth: frown, brow: soft}, game: {gear: [satchel, patches]}}
       port_wren: {face: {mouth: smile, brow: arched}, game: {gear: [towel, keys, embroidery]}}
+  - id: 4
+    title: The Ninja Village
+    status: proposed
+    proposed: 2026-12-27
+    # Everyday village dress. Nagisa is not in it: her drawing is her own.
+    people:
+      village_daichi: {face: {mouth: smile, brow: arched}, game: {gear: [hachimaki, sash_ends]}}
+      village_hayashi: {face: {mouth: neutral, brow: straight}, outfit: {outer_length: ankle}, game: {gear: [sash_ends, crossed_collar]}}
+      village_kenji: {face: {mouth: smile, brow: soft}, game: {gear: [satchel, pencil]}}
+      village_matsuda: {face: {mouth: neutral, brow: heavy}, game: {gear: [sash_ends, crossed_collar, lanyard]}}
+      village_moriyama: {face: {mouth: smirk, brow: heavy}, game: {gear: [soot, towel, patches]}}
+      village_ren: {face: {mouth: smirk, brow: angled}, game: {gear: [hachimaki, sash_ends, crossed_collar]}}
+      village_sato: {face: {mouth: smile, brow: soft}, game: {gear: [sash_ends, crossed_collar, beads]}}
+      village_tsuru: {face: {mouth: smile, brow: arched}, game: {gear: [satchel, pouches, crossed_collar]}}
+      village_ume: {face: {mouth: smile, brow: soft}, game: {gear: [towel, crossed_collar, embroidery]}}
