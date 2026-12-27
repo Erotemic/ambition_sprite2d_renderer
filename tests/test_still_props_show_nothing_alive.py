@@ -63,7 +63,6 @@ REVIEWED: dict[str, str] = {
     "business_walk_props.grating": "fire: the landing of a fire escape",
     "business_write_off_props.pawn_front": "people: other people's things",
     "business_write_off_props.pawn_shelves": "people: what people left",
-    "business_write_off_props.pawn_wall_goods": "fish: a stuffed fish on a board",
     "castle_guild_props.room": "candle, candles, flame: the candles; each flame is `candle_flame`",
     "castle_kitchens_props.room": "fire, flames, mouse, steam: logs and embers, a hole in the wall; the flames and the steam are loops",
     "castle_throne_backdrop.wall": "cloud, rain: an overcast night sky; the comment says that no rain is drawn",
