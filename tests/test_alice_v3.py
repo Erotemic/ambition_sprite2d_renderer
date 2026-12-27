@@ -60,6 +60,10 @@ def test_each_contact_has_the_shape_of_her_staff():
     assert set(hits) == set(CONTACT_CUES)
     reach = lambda row: hits[row]["bbox"]["x"] + hits[row]["bbox"]["w"]
     assert reach("attack_side") > reach("jab")
+    # The back air strikes behind her, with the butt of the pole.
+    middle = alice_v3.FRAME_CX * alice_v3.RENDER_SCALE
+    assert reach("air_back") < middle < hits["air_forward"]["bbox"]["x"] + hits["air_forward"]["bbox"]["w"]
+    assert hits["smash_down"]["bbox"]["x"] < middle < reach("smash_down")
 
 
 def test_equal_drawings_are_one_picture():

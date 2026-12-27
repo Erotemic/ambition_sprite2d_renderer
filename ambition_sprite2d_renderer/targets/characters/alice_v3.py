@@ -33,6 +33,8 @@ SCALE = motion.SCALE
 FRAME_W, FRAME_H, FRAME_CX, FRAME_GROUND = 400, 380, 176.0, 322.0
 RENDER_SCALE = 2
 SUPERSAMPLE = 4
+#: With this much of the pole behind her near hand (units of her body), its butt is the end that strikes.
+STRIKES_BEHIND = 180
 TURN_VIEW = {"side": "side", "front_3q": "quarter", "front": "front", "back_3q": "back", "back": "back"}
 
 
@@ -100,8 +102,11 @@ class AliceDocument:
         if v.pole_at:
             at, angle, tail = v.pole_at
             world["near_grip"] = Joint(place(at), angle)
-            world["near_grip"].pole = {"tip": ((body.POLE - tail + 20) / SCALE, 0.0), "inner": ((body.POLE - tail) * 0.72 / SCALE, 0.0),
-                                       "mid": ((body.POLE - tail) * 0.5 / SCALE, 0.0), "butt": (-tail / SCALE, 0.0), "grip": (0.0, 0.0)}
+            # The longer end is the one that strikes: the head of the pole, or the butt when she drives it out behind her.
+            ahead, way = (body.POLE - tail, 1.0) if tail < STRIKES_BEHIND else (tail, -1.0)
+            along = lambda n: (way * n / SCALE, 0.0)
+            world["near_grip"].pole = {"tip": along(ahead + 20), "inner": along(ahead * 0.72), "mid": along(ahead * 0.5),
+                                       "butt": along(ahead - body.POLE), "grip": (0.0, 0.0)}
         else:
             world["near_grip"].pole = dict.fromkeys(("tip", "inner", "mid", "butt", "grip"), (0.0, 0.0))
         return world, params
