@@ -994,12 +994,10 @@ def studio_wall(p):
     for x in (120, 1140):
         d = arch(x, x + 240, 150, 332, 88)
         p.fill(arch(x - 12, x + 252, 150, 340, 100), blend(WALL, WARM, .45))
-        def sky(x=x):
-            p.puffs([(x + 70 + i * 22, 262 - (i % 2) * 10, 17) for i in range(4)], (255, 250, 240), 0, 0)
-            p.fill(poly([(x - 10, 332), (x + 40, 296), (x + 90, 306), (x + 140, 276), (x + 210, 300), (x + 260, 286), (x + 260, 340), (x - 10, 340)]), (164, 204, 160))
-            for a in (30, 120):
-                p.fill(poly([(x + a, 340), (x + a + 90, 50), (x + a + 122, 50), (x + a + 32, 340)]), WARM, .4)
-        _quiet(p, d, p.fall((132, 202, 232), (196, 230, 236), (255, 230, 200)), 0, 0, sky)
+        # The Avenue stands behind the glass.
+        p.cut(d)
+        for a, wide in ((30, 32), (120, 16)):
+            p.fill(poly([(x + a, 332), (x + a + 82, 84), (x + a + 82 + wide, 84), (x + a + wide, 332)]), WARM, .26)
         p.line(d, 5, line)
         for i in (1, 2, 3):
             p.line(f"M {x + i * 60},{68 if i == 2 else 78} V 332", 4, line)

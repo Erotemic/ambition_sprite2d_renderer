@@ -11,7 +11,7 @@ from __future__ import annotations
 from ._business_kit import *  # noqa: F403
 from ._business_kit import _steps
 from . import _toon_loops as TL
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, split_door, targets
 from ._toon_pen import box, oval, poly
 from .art_props import STILL, _publisher
 from ..characters import _art_cast_kit as K
@@ -326,13 +326,15 @@ def manager_desk(b):
 PIECES = {
     "business_slop_tower": place((884, 288, 1716, 1344), tower, px=2), "business_slop_tanks": place((138, 1012, 784, 1344), tanks, px=2.5), "business_slop_pipe": place((236, 952, 1014, 1344), pipe, px=2.5),
     "business_slop_fountain": Piece((0, 0, 420, 176), TL.loop(fountain, INKY), px=3, frames=20, frame_ms=90, body=(10, 3, 410, 173)), "business_slop_lorry": thing(396, 138, lorry),
-    "business_slop_hall_wall": thing(304, 460, hall_wall, px=2, ink=0), "business_slop_works_wall": thing(320, 448, works_wall, px=2, ink=0),
+    "business_slop_hall_wall": bay(304, 460, hall_wall), "business_slop_works_wall": bay(320, 448, works_wall),
     "business_slop_vat": Piece((-8, 0, 308, 320), pen(vat), px=3, ink=INK), "business_slop_vat_slop": thing(300, 44, vat_slop, px=2, ink=0, frames=20, frame_ms=90),
     "business_slop_fall": thing(88, 320, slop_fall, px=2, ink=0, frames=20, frame_ms=70), "business_slop_spout": thing(100, 54, spout),
     "business_slop_pool": thing(320, 64, pool_front, px=2, ink=0, frames=20, frame_ms=90), "business_slop_heap": thing(420, 200, heap, px=2, ink=0, frames=20, frame_ms=110),
     "business_slop_reception": thing(240, 64, reception), "business_slop_metrics": thing(340, 190, metrics, px=2, ink=0, frames=24, frame_ms=90),
     "business_slop_belt": thing(480, 104, belt, px=2, ink=0, frames=20, frame_ms=80), "business_slop_office": thing(360, 176, manager_office, px=3), "business_slop_office_desk": thing(170, 64, manager_desk),
 }
+# The doors to the street, which open: each is a piece that its room places.
+split_door(PIECES, "business_slop_tower", "business_slop_doors", (DoorLeaf((1206, 1212, 1300, G)), DoorLeaf((1300, 1212, 1394, G), hinge="right")))
 TARGETS = targets(PIECES, PAL)
 
 # A skip on a rail, for the works (`platform_looks.ron`).

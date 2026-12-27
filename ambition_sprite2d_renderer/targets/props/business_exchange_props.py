@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from ._business_kit import *  # noqa: F403
 from ._business_kit import _steps
-from ._district_props import targets
+from ._district_props import DoorLeaf, split_door, targets
 from .art_props import STILL, _publisher
 from ..characters import _art_cast_kit as K
 
@@ -112,6 +112,20 @@ def hotel(b):
     b.rect(2504, 1084, 2816, 1090, INKY)
     b.block(2450, 1012, 2870, 1066, NAVY_D, 4); b.text("THE PERPETUAL SUMMIT", 2660, 1028, 22, GOLD_LIGHT)
     b.block(x0 - 12, HOT_ROOF, x1 + 12, HOT_ROOF + 20, SAND_L, 4)
+
+
+def stair_shaft(b):
+    """The hole under the rail: a tiled shaft with its stair, so the street has
+    ground behind it and not the city. The hole is 128 wide, from 16: the rest
+    is behind the paving."""
+    w, h = 160, 128
+    b.bricks(0, 0, w, h, (70, 58, 86), course=12, long=24); b.rect(0, 0, w, 8, (48, 38, 62)); b.rect(0, 60, w, 66, MOSS_D)
+    steps = [(20 + 20 * i, 30 + 16 * i) for i in range(7)]
+    b.poly([(0, 30), *[q for x, y in steps for q in ((x, y), (x + 20, y))], (w, h), (0, h)], INKY)
+    treads = [(0 if i == 0 else x, y + 2, x + 18) for i, (x, y) in enumerate(steps)]
+    b.rects([(x0, y, x1, h) for x0, y, x1 in treads], (104, 92, 118)); b.rects([(x0, y, x1, y + 3) for x0, y, x1 in treads], (176, 164, 184))
+    b.lines([[(24, 6), (136, 96)]], 5, INKY); b.lines([[(24, 6), (136, 96)]], 2.4, MOSS_L)
+    b.rects([(x - 1.6, 6 + (x - 24) * .804, x + 1.6, 34 + (x - 24) * .8) for x in (44, 84, 124)], INKY)
 
 
 def subway(b):
@@ -269,12 +283,16 @@ def chandelier(b, t):
 PIECES = {
     "business_exchange_front": place((220, 828, 1120, 1344), exchange, px=2.5), "business_exchange_ticker": thing(840, 48, ticker, px=1.5, ink=0, frames=36, frame_ms=110),
     "business_insurance_kiosk": Piece((-8, 0, 188, 176), pen(kiosk), px=4, ink=INK), "business_patent_front": place((1626, 620, 2194, 1344), patent_office, px=2.5),
-    "business_hotel_front": place((2316, 444, 3004, 1344), hotel, px=2.5), "business_stair_rail": thing(150, 60, subway),
-    "business_patent_drawers": thing(256, 512, drawer_wall, px=2, ink=0), "business_patent_court_wall": thing(256, 512, court_wall, px=2, ink=0), "business_patent_bench": thing(240, 148, bench),
+    "business_hotel_front": place((2316, 444, 3004, 1344), hotel, px=2.5), "business_stair_rail": thing(150, 60, subway), "business_stair_shaft": bay(160, 128, stair_shaft),
+    "business_patent_drawers": bay(256, 512, drawer_wall), "business_patent_court_wall": bay(256, 512, court_wall), "business_patent_bench": thing(240, 148, bench),
     "business_patent_scales": Piece((-20, 0, 220, 140), pen(scales), px=2.5, frames=24, frame_ms=100), "business_patent_window": thing(200, 116, clerk_window), "business_patent_queue": thing(128, 60, queue_board, px=3, ink=0, frames=12, frame_ms=900), "business_patent_ring": thing(320, 48, ring_rail, px=3),
-    "business_summit_wall": thing(288, 512, ballroom_wall, px=2, ink=0), "business_summit_stage": thing(640, 256, stage, px=2.5), "business_summit_slide": thing(312, 150, slide, px=2, ink=0, frames=4, frame_ms=3200),
+    "business_summit_wall": bay(288, 512, ballroom_wall), "business_summit_stage": thing(640, 256, stage, px=2.5), "business_summit_slide": thing(312, 150, slide, px=2, ink=0, frames=4, frame_ms=3200),
     "business_summit_lectern": thing(64, 58, lectern), "business_summit_badges": thing(200, 72, badge_desk), "business_summit_table": thing(140, 66, table), "business_summit_chandelier": thing(240, 98, chandelier, px=3, frames=6, frame_ms=220),
 }
+# The doors to the street, which open: each is a piece that its room places.
+split_door(PIECES, "business_exchange_front", "business_exchange_doors", (DoorLeaf((599, 1040, 671, EX_STEP)), DoorLeaf((671, 1040, 743, EX_STEP), hinge="right")))
+split_door(PIECES, "business_patent_front", "business_patent_door", (DoorLeaf((1856, 1174, 1966, G)),))
+split_door(PIECES, "business_hotel_front", "business_hotel_doors", (DoorLeaf((2578, 1138, 2660, G)), DoorLeaf((2660, 1138, 2742, G), hinge="right")))
 TARGETS = targets(PIECES, PAL)
 
 # The glass lift of the hotel (`platform_looks.ron`).

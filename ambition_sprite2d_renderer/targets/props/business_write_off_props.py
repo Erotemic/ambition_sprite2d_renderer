@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from ._business_kit import *  # noqa: F403
 from ._business_kit import _steps
-from ._district_props import targets
+from ._district_props import DoorLeaf, split_door, targets
 
 SOOT, SOOT_D, SOOT_L = (92, 84, 112), (58, 52, 78), (138, 128, 158)
 RUST, RUST_D, RUST_L = (176, 92, 62), (114, 58, 50), (224, 142, 92)
@@ -287,10 +287,12 @@ PIECES = {
     "business_pawn_front": place((548, 636, 1092, 1024), pawn_front, px=3), "business_pawn_sign": Piece((-10, 0, 84, 104), pen(three_balls), px=3, frames=16, frame_ms=110),
     "business_slum_linen": Piece((-10, 0, 430, 112), pen(linen), px=2, frames=20, frame_ms=100), "business_slum_drip": thing(80, 196, drip, px=2.5, ink=0, frames=24, frame_ms=80),
     "business_slum_shack": Piece((-4, 16, 224, 176), pen(shack), px=4, ink=INK), "business_slum_rubbish": thing(192, 60, rubbish),
-    "business_trail_wall": thing(320, 416, tunnel_wall, px=2, ink=0), "business_trail_tubes": thing(640, 56, tubes, px=2, ink=0, frames=24, frame_ms=70),
+    "business_trail_wall": bay(320, 416, tunnel_wall), "business_trail_tubes": thing(640, 56, tubes, px=2, ink=0, frames=24, frame_ms=70),
     "business_trail_shreds": thing(200, 352, shreds, px=1.5, ink=0, frames=20, frame_ms=80), "business_trail_heap": thing(300, 104, shred_heap, px=3), "business_trail_cart": thing(186, 72, handcart),
-    "business_pawn_wall": thing(288, 496, pawn_wall, px=2, ink=0), "business_pawn_shelves": thing(300, 236, pawn_shelves), "business_pawn_wall_goods": thing(304, 200, pawn_wall_goods), "business_pawn_counter": thing(300, 80, pawn_counter), "business_pawn_clocks": thing(154, 108, pawn_clock, px=3, ink=0, frames=24, frame_ms=250),
+    "business_pawn_wall": bay(288, 496, pawn_wall), "business_pawn_shelves": thing(300, 236, pawn_shelves), "business_pawn_wall_goods": thing(304, 200, pawn_wall_goods), "business_pawn_counter": thing(300, 80, pawn_counter), "business_pawn_clocks": thing(154, 108, pawn_clock, px=3, ink=0, frames=24, frame_ms=250),
 }
+# The doors to the street, which open: each is a piece that its room places.
+split_door(PIECES, "business_pawn_front", "business_pawn_door", (DoorLeaf((921, 893, 991, G)),))
 TARGETS = targets(PIECES, PAL)
 
 __all__ = ["PAL", "PIECES", "TARGETS"]
