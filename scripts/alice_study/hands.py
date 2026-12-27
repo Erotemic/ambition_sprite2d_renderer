@@ -12,6 +12,7 @@ from face import stroke
 SPEC = M.HandSpec().scaled(.98, 1.08)
 HANDS = {
     'relaxed': M.HandPose((.13, .15, .17, .19), .2, spread=-.8),
+    'loose': M.HandPose((.55, .62, .68, .72), .5, spread=-.8),      # a hand that swings in a walk
     'fist': M.HandPose((1, 1, 1, 1), .95, spread=-.4, thumb_cross=1),
     'grasp': M.HandPose((.8, .85, .85, .9), .82, spread=-.4, thumb_cross=.72),
     'open': M.HandPose((.04, .06, .08, .1), .05, spread=.45),

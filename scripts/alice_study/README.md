@@ -13,3 +13,6 @@ Review only. The game does not use this.
 - `face.py` has her eyes, brows and mouth, and `EXPRESSIONS`. The features are cut to her face (`alice_head.OnFace`).
 - `poses3.py` poses her: a `Pose` by hand, or `clip(view, name, time)` from the animations of `alice_v2`.
 - `film.py` films walk, run, jab and lunge. `widths.py` compares her widths with the reference sheets.
+
+`farcheck.py OUT` draws each frame of seven moves and counts the pixels of the far hand that show on her coat.
+The far arm is behind all of her, unless both hands hold the pole. A few pixels in the wind-up of `smash_forward` are the hand on the pole.

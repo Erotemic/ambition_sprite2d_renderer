@@ -130,7 +130,10 @@ class Placed:
         if q.pole:
             self.pole_at = (grip(arms[0]), q.pole[0], q.pole[1])
             if q.far_grip is not None and arms[1]:
-                t = far_along(self.pole_at[0], q.pole[0], q.far_grip); J = self.rest_arms[1]; l1, l2 = math.dist(J['shoulder'], J['elbow']), math.dist(J['elbow'], J['wrist']); E, W = reach(arms[1]['shoulder'], t, l1, l2 + 17, 1); arms[1] = dict(shoulder=arms[1]['shoulder'], elbow=E, wrist=far_along(E, way(E, W), l2))
+                grip_at = q.far_grip
+                if self.view == 'side':              # from the side the far hand must come out past her front, or it has no arm
+                    front = max(move(self.edges[1][n])[0] for n in ('bust', 'under', 'waist')) + 26; grip_at = max(grip_at, (front - self.pole_at[0][0]) / max(.3, math.cos(math.radians(q.pole[0]))))
+                t = far_along(self.pole_at[0], q.pole[0], grip_at); J = self.rest_arms[1]; l1, l2 = math.dist(J['shoulder'], J['elbow']), math.dist(J['elbow'], J['wrist']); E, W = reach(arms[1]['shoulder'], t, l1, l2 + 17, 1); arms[1] = dict(shoulder=arms[1]['shoulder'], elbow=E, wrist=far_along(E, way(E, W), l2))
         for i, J in enumerate(arms):
                 if J: g = q.hand_angles[i] if q.hand_angles[i] is not None else way(J['elbow'], J['wrist']); J['finger'] = far_along(J['wrist'], g, 50)
         self.hand_roll = tuple(b if a is None else a for a, b in zip(q.rolls, self.hand_roll))
@@ -244,6 +247,10 @@ def draw_coat(p, v):
         far = [((sx * .55 + R['hem_front'][0] * .45), 178), c(*R['hem_front']), ((R['hem_side'][0] + R['hem_front'][0]) / 2, (R['hem_side'][1] + R['hem_front'][1]) / 2 + 2)]
         pts = run(L) + near + far + run(R)[::-1]; p.shape(pts, 'coat', dark); v.body_paths.append(smooth(pts)); p.mark([(sx, 74), (sx, 100), (sx, sy)], width=v.a.line * .8)
 
+def draw_coat_behind(p, v):
+    """The back of the coat, seen from inside through the front opening. It hides what is behind her."""
+    L, R = v.edges; y = max(L['hem_side'][1], R['hem_side'][1]) - 6; p.shape([c(L['waist'][0] + 4, 118), (L['hip'][0] + 3, L['hip'][1]), c(L['hem_side'][0] + 3, L['hem_side'][1] - 6), ((L['hem_side'][0] + R['hem_side'][0]) / 2, y + 2), c(R['hem_side'][0] - 3, R['hem_side'][1] - 6), (R['hip'][0] - 3, R['hip'][1]), c(R['waist'][0] - 4, 118)], 'lining')
+
 def draw_coat_back(p, v):
     """The back: a seam down the middle, a seam at the waist, a vent below it, and the turned-down collar."""
     L, R = v.edges; run = lambda e: [c(*e['neck']), e['shoulder'], e['armpit'], (e['armpit'][0] * .98, 62), e['under'], e['waist'], ((e['waist'][0] * .45 + e['hip'][0] * .55), (e['waist'][1] + e['hip'][1]) / 2), e['hip'], c(*e['hem_side'])]
@@ -319,7 +326,13 @@ def draw_head(p, v):
 
 def figure(a, view, pose=None):
     v = Placed(a, view, pose); p = Pen(a.line, a.fine); side = view == 'side'; near, far = v.arms; on = OnTrunk(p, v); front = view == 'front'
-    if pose:                                             # in a stride the thighs cover the hips
+    holds = v.pole_at is not None; two = holds and v.pose.far_grip is not None; crosses = two and not side
+    if pose and far and view != 'back':                  # the far arm is behind all of her, unless it crosses her chest to the pole
+        if not crosses:
+            if v.pose.letter: draw_letter(p, v)
+            draw_arm(p, v, 1)
+        with on: draw_coat_behind(p, v); draw_pelvis(p, v)
+    elif pose:
         with on: draw_pelvis(p, v)
     draw_leg(p, v, 1); draw_leg(p, v, 0)
     if not pose: draw_pelvis(p, v)
@@ -330,23 +343,22 @@ def figure(a, view, pose=None):
             for i in (0, 1): draw_shoulder_back(p, v, i)
             draw_strap(p, v); draw_collar_back(p, v); draw_satchel(p, v)
         draw_hand(p, v, 0); cuff(p, v, 0); draw_head(p, v); return ''.join(p.out)
-    holds = v.pole_at is not None; two = holds and v.pose.far_grip is not None
-    if side and two: draw_arm(p, v, 1)
-    if far and not two and (pose or not side):
-        if v.pose.letter: draw_letter(p, v)
-        draw_arm(p, v, 1)
+    if far and not pose and not side: draw_arm(p, v, 1)
     if front: draw_arm(p, v, 0)
     with on:
         draw_coat(p, v); draw_bust(p, v); draw_neck(p, v); draw_shirt(p, v)
         if not side: draw_shoulder(p, v, 1)
-    if two and not side: draw_arm(p, v, 1)
+    if crosses: draw_arm(p, v, 1)
     if view == 'quarter' and not holds: draw_arm(p, v, 0)
     with on:
         if not side: draw_shoulder(p, v, 0)
         draw_strap(p, v)
         if not side: draw_lapel(p, v, 1)
         draw_lapel(p, v, 0); draw_buttons(p, v); draw_satchel(p, v)
-    if two: draw_pole(p, v); draw_hand(p, v, 1); cuff(p, v, 1); holds = False; draw_head(p, v); draw_arm(p, v, 0)
+    if two:
+        draw_pole(p, v); draw_hand(p, v, 1)
+        if not side: cuff(p, v, 1)
+        holds = False; draw_head(p, v); draw_arm(p, v, 0)
     elif side or v.pole_at is not None:
         draw_head(p, v)
         if holds: draw_pole(p, v)
