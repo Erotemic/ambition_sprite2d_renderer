@@ -40,7 +40,7 @@ class Alice:
     fine: float = 2.2
 
 mirror = lambda d: {k: (-x, y) for k, (x, y) in d.items()}
-_arm = dict(shoulder=(-42, 43), elbow=(-56, 98), wrist=(-73, 162), finger=(-79, 212))
+_arm = dict(shoulder=(-39, 43), elbow=(-52, 98), wrist=(-70, 162), finger=(-76, 212))
 _leg = dict(hip=(-23, 182), knee=(-27, 264), ankle=(-37, 377), heel=(-27, 0), toe=(-60, 0))
 _edge = dict(neck=(-19, 14), shoulder=(-36, 27), armpit=(-33.5, 48), bust=(-36.3, 63), under=(-30.5, 82), waist=(-26, 99), hip=(-43, 146), hem_side=(-61, 203), hem_front=(-15, 218))
 _lapel = dict(top=(-16, 6), low=(-26, 19), collar_tip=(-31, 31), notch=(-19, 35), tip=(-27, 42), belly=(-13, 58), point=(0, 75), inner_low=(-7, 48), inner_top=(-12.5, 24))
@@ -53,7 +53,7 @@ VIEWS = {
     'quarter': dict(
         hand_roll=(150, 262), hand_side=('left', 'right'),
         neck=7, head=1.5, thumb=(1, -1),
-        arms=(dict(shoulder=(-35, 43), elbow=(-39, 98), wrist=(-52, 162), finger=(-54, 213)), dict(shoulder=(38, 43), elbow=(49, 98), wrist=(68, 162), finger=(75, 212))),
+        arms=(dict(shoulder=(-34, 43), elbow=(-36, 98), wrist=(-50, 162), finger=(-52, 213)), dict(shoulder=(37, 43), elbow=(46, 98), wrist=(66, 162), finger=(73, 212))),
         legs=(dict(hip=(-16, 182), knee=(-23, 264), ankle=(-37, 377), heel=(-52, 0), toe=(-4, 0)), dict(hip=(28, 182), knee=(24, 264), ankle=(21, 377), heel=(5, 0), toe=(68, 0))),
         edges=(dict(neck=(-20, 16), shoulder=(-28, 24), armpit=(-21, 50), bust=(-22, 62), under=(-19, 80), waist=(-13, 99), hip=(-31, 143), hem_side=(-45, 203), hem_front=(12, 220)),
                dict(neck=(30, 19), shoulder=(43, 27), armpit=(47.5, 45), bust=(52, 60), under=(43, 81), waist=(40, 99), hip=(53, 146), hem_side=(61, 197), hem_front=(38, 216))),
@@ -70,8 +70,8 @@ VIEWS = {
         neck=7.5, head=8, thumb=(1, 1),
         arms=(dict(shoulder=(-9, 43), elbow=(-12, 98), wrist=(-26, 162), finger=(-28, 213)), dict(shoulder=(7, 45), elbow=(6, 98), wrist=(-4, 160), finger=(-6, 211))),
         legs=(dict(hip=(1, 182), knee=(2, 264), ankle=(-14, 377), heel=(-31, 0), toe=(34, 0)), dict(hip=(8, 182), knee=(8, 264), ankle=(-12, 377), heel=(-28, 0), toe=(27, 0))),
-        edges=(dict(neck=(-14, 16), shoulder=(-21, 28), armpit=(-25, 45), bust=(-24, 62), under=(-21, 82), waist=(-18, 99), hip=(-31, 148), hem_side=(-26, 205), hem_front=(23, 219)),
-               dict(neck=(22, 22), shoulder=(31, 35), armpit=(39, 46), bust=(43.5, 60), under=(35, 82), waist=(32, 99), hip=(36, 146), hem_side=(45, 203), hem_front=(35, 206))),
+        edges=(dict(neck=(-14, 16), shoulder=(-21, 28), armpit=(-25, 45), bust=(-24, 62), under=(-21, 82), waist=(-18, 99), hip=(-31, 148), hem_side=(-28, 205), hem_front=(24, 219)),
+               dict(neck=(22, 22), shoulder=(31, 35), armpit=(39, 46), bust=(43.5, 60), under=(35, 82), waist=(32, 99), hip=(36, 146), hem_side=(48, 203), hem_front=(37, 206))),
         lapels=(dict(top=(-8, 5), low=(-14, 16), collar_tip=(8, 29), notch=(18, 33), tip=(16, 40), belly=(32, 50), point=(39, 74), inner_low=(39, 48), inner_top=(14, 21)), None),
         breasts=((26, 60, 17.5),), split=(34, 131), buttons=((33.5, 101), (35, 123)), crotch=(4, 210),
         strap=((41, 72), (13, 143), 1.5), bag=(3, 140, 23, 0))}
@@ -132,12 +132,13 @@ class Placed:
             if q.far_grip is not None and arms[1]:
                 t = far_along(self.pole_at[0], q.pole[0], q.far_grip); J = self.rest_arms[1]; l1, l2 = math.dist(J['shoulder'], J['elbow']), math.dist(J['elbow'], J['wrist']); E, W = reach(arms[1]['shoulder'], t, l1, l2 + 17, 1); arms[1] = dict(shoulder=arms[1]['shoulder'], elbow=E, wrist=far_along(E, way(E, W), l2))
         for i, J in enumerate(arms):
-                if J: g =[i] if q.hand_angles[i] is not None else way(J['elbow'], J['wrist']); J['finger'] = far_along(J['wrist'], g, 50)
+                if J: g = q.hand_angles[i] if q.hand_angles[i] is not None else way(J['elbow'], J['wrist']); J['finger'] = far_along(J['wrist'], g, 50)
         self.hand_roll = tuple(b if a is None else a for a, b in zip(q.rolls, self.hand_roll))
         # each front of the coat follows its leg, hangs when she leans, and streams back when she is fast
         for i, e in enumerate(self.edges):
             swing = way(legs[i]['hip'], legs[i]['knee']) - way(self.rest_legs[i]['hip'], self.rest_legs[i]['knee'])
-            for n, k in (('hip', .12), ('hem_side', .5), ('hem_front', .55)): e[n] = turn(e[n], (e['waist'][0] * .5 + self.crotch[0] * .5, 125), math.radians(swing * k - q.lean * (.5 if n != 'hip' else .15) + q.tails * (1 if n != 'hip' else .25)))
+            swing = max(-26, min(26, (swing + 180) % 360 - 180)); near_side = self.view == 'side'
+            for n, k in (('hip', .12), ('hem_side', .3 if near_side else .5), ('hem_front', .42 if near_side else .55)): e[n] = turn(e[n], (e['waist'][0] * .5 + self.crotch[0] * .5, 125), math.radians(swing * k - q.lean * (.5 if n != 'hip' else .15) + q.tails * (1 if n != 'hip' else .25)))
         self.legs, self.arms = tuple(legs), tuple(arms); self.trunk = f'translate({dx:.2f} {dy:.2f}) rotate({q.lean:.2f} {pivot[0]:.2f} {pivot[1]:.2f})'
         n = turn((self.neck, 6), pivot, lean); self.head_at = f'translate({n[0] + dx - self.neck:.2f} {n[1] + dy - 6:.2f}) rotate({q.head:.2f} {self.neck:.2f} 6)'
 
@@ -174,7 +175,7 @@ def ink_then_fill(p, shapes):
     for pts, fill in shapes: p.shape(pts, fill, line=False)
 
 def draw_leg(p, v, i):
-    s, J, R = v.s, v.legs[i], v.rest_legs[i]; far = i == 1 and v.view not in ('front', 'back'); cloth, boot = ('trousers_sh', 'boot_sh') if far else ('trousers', 'boot'); h, k, a = J['hip'], J['knee'], J['ankle']
+    s, J, R = v.s, v.legs[i], v.rest_legs[i]; far = i == 1 and v.view not in ('front', 'back'); cloth, boot = ('trousers_far', 'boot_far') if far else ('trousers', 'boot'); h, k, a = J['hip'], J['knee'], J['ankle']
     if v.view in ('front', 'back'): th, cf = ((s.thigh, s.thigh * .8), (s.calf * 1.2, s.calf * .9)); th, cf = (th, cf) if i == 0 else (th[::-1], cf[::-1])
     else: th, cf = (s.thigh * .82, s.thigh * .95), (s.calf * 1.32, s.calf * .84)            # the front of the thigh, the back of the calf
     ink_then_fill(p, [(bar(h, k, s.thigh, s.knee, th, .42), cloth), (bar(k, (k[0] + (a[0] - k[0]) * .56, k[1] + (a[1] - k[1]) * .56), s.knee, s.calf * .9, cf, .55), cloth)])
@@ -199,7 +200,7 @@ def draw_hand(p, v, i):
 def cuff(p, v, i):
     s, J = v.s, v.arms[i]; E, W = J['elbow'], J['wrist']; dx, dy = W[0] - E[0], W[1] - E[1]; n = math.hypot(dx, dy); u = dx / n, dy / n; l, g = s.cuff_length, s.cuff
     q = lambda k, w: (W[0] + u[0] * k - u[1] * w, W[1] + u[1] * k + u[0] * w); far = i and v.view == 'quarter'
-    p.shape([c(*q(-l + 2, g * .9)), c(*q(2, g)), q(4.5, 0), c(*q(2, -g)), c(*q(-l + 2, -g * .9)), q(-l - 1, 0)], 'cuff_sh' if far else 'cuff', ([q(-l - 4, -g * .4), q(9, -g * .35), c(*q(9, -g * 2)), c(*q(-l - 4, -g * 2))], 'cuff_sh'))
+    p.shape([c(*q(-l + 2, g * .9)), c(*q(2, g)), q(4.5, 0), c(*q(2, -g)), c(*q(-l + 2, -g * .9)), q(-l - 1, 0)], 'cuff_far' if far else 'cuff', ([q(-l - 4, -g * .4), q(9, -g * .35), c(*q(9, -g * 2)), c(*q(-l - 4, -g * 2))], 'cuff_sh'))
     return q(-l * .6, 0)
 
 def draw_arm(p, v, i):

@@ -39,8 +39,8 @@ class Face:
     nose_y: float = -27
     nose_length: float = 12
     nose_out: float = 5
-    back: float = -15
-    front: float = 40
+    back: float = -16
+    front: float = 41.2
     chin_x: float = 18
     chin_width: float = 13
 
@@ -152,7 +152,7 @@ def draw_mouth(p, f, x, turn=1.0):
     poly(p, stroke(top, [line * .42, line * .55, line * .55, line * .42]), INK)
     p.mark([(x - 1.6, y + 5.6), (x + .8, y + 6.1), (x + 3, y + 5.5)], 'skin_sh', p.line * .5)
 
-def draw_side_mouth(p, f, x=30.5, edge=40):
+def draw_side_mouth(p, f, x=31.5, edge=41.6):
     y, q = f.mouth_y, f.smile * .45 + f.smirk * .3; line = p.line * .82
     if f.mouth_open > .5:
         o = f.mouth_open; pts = curve([(x + 1, y - q), (x + 5, y - .4), (edge, y - .6)]) + curve([(edge - 1.2, y + o * .75), (x + 5, y + o * .72), (x + 1, y - q)]); poly(p, pts, '#5c1a2b')

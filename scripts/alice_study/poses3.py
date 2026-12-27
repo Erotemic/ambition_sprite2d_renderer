@@ -3,16 +3,23 @@ import json,sys
 from dataclasses import replace
 from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
 from alice import picture
+from PIL import Image
 from body3 import *
 RIG={v:RigDocument(json.load(open(f'rig/alice_{n}.rig.json'))) for v,n in(('quarter','front_3q'),('side','side'))}
 SCALE=230/46.9                 # her hip height in the two units
 def clip(view,name,t,**more):
     """One moment of a clip, as a Pose."""
     w=RIG[view].solve(name,t)[0]; g=lambda n:w[n].angle; a=lambda s:(g(f'{s}_arm_u'),g(f'{s}_arm_l')); l=lambda s:(g(f'{s}_leg_u'),g(f'{s}_leg_l'),g(f'{s}_leg_foot')-35.4)
-    q=Pose(lean=g('torso'),head=g('head'),root=((w['pelvis'].origin[0]-160)*SCALE,0),arms=(a('near'),a('far')),legs=(l('near'),l('far')),hands=('grasp','relaxed'),pole=(g('near_grip'),110)); return replace(q,**more)
+    q=Pose(lean=g('torso'),head=g('head'),root=((w['pelvis'].origin[0]-160)*SCALE,0),arms=(a('near'),a('far')),legs=(l('near'),l('far')),hands=('grasp','relaxed'),pole=(g('near_grip'),110)); lower=a('far')[1]
+    if view=='quarter': q=replace(q,hand_angles=(None,lower+(90-lower)*.45),rolls=(None,215))       # the free hand hangs a little from the wrist, its back to us
+    return replace(q,**more)
 STAND=Pose(arms=((108,122),(76,-28)),pole=(-86,160),hands=('grasp','grasp'),rolls=(150,300),letter=True,legs=((93,92,0),(86,90,0)))
 LUNGE=Pose(lean=15,head=4,feet=((-158,30),(118,0)),arms=((148,24),(20,0)),pole=(-4,70),far_grip=112,hands=('grasp','grasp'),rolls=(165,20),tails=24,root=(0,66))
 mood=lambda e,a=Alice(): replace(a,face=replace(F.Face(),**F.EXPRESSIONS[e]))
+def blend(a,b,k):
+    """The pose k of the way from a to b, for poses that give the same things."""
+    m=lambda x,y: None if x is None or y is None else (tuple(m(i,j) for i,j in zip(x,y)) if isinstance(x,tuple) else (x if isinstance(x,(str,bool)) else x+(y-x)*k)); return Pose(**{n:m(getattr(a,n),getattr(b,n)) if getattr(a,n) is not None else None for n in Pose.__dataclass_fields__})
+READY=replace(LUNGE,lean=-3,head=0,feet=((-62,10),(38,0)),arms=((172,38),(20,0)),pole=(-10,150),far_grip=62,tails=0,root=(0,16))
 if __name__=='__main__':
     from PIL import Image
     s=1.12; B=(-150,-112,330,535); H=picture('',B,s).height; rows=[

@@ -79,7 +79,7 @@ class Alice:
 INK = '#14152b'
 C = dict(skin='#f4bf94', skin_sh='#dd9c78', hair='#242565', hair_sh='#191a48', hair_lt='#4150b8', gold='#f2b23a', gold_sh='#c98422',
          gem='#92e6f2', knit='#99253c', knit_sh='#75182f', coat='#1f7a86', coat_sh='#125e6a', lining='#0e4650', lapel='#7acfc2', lapel_sh='#54aaa2',
-         cuff='#6d5590', cuff_sh='#523f70', trousers='#36334a', trousers_sh='#272539', boot='#932b45', boot_sh='#701c34', sole='#2c2a3b',
+         cuff='#6d5590', cuff_sh='#523f70', trousers='#36334a', trousers_sh='#272539', trousers_far='#2f2c42', boot_far='#83243d', cuff_far='#645188', boot='#932b45', boot_sh='#701c34', sole='#2c2a3b',
          leather='#a5582f', leather_sh='#7d3f20', iris='#60402a', iris_lt='#8a6040', white='#fdf8f2', lip='#c8706a', paper='#f7efd9', red='#c8343f')
 
 # ---- pen --------------------------------------------------------------------
@@ -99,6 +99,11 @@ def smooth(pts, closed=True):
         out.append(f'C{p[0]:.2f} {p[1]:.2f} {q[0]:.2f} {q[1]:.2f} {e[0]:.2f} {e[1]:.2f}')
     return ' '.join(out) + (' Z' if closed else '')
 
+#: How strong a shade is on its own colour: 0 is none, 1 is the full dark colour. The hair needs its bands.
+SHADE = dict(hair_sh=.8, hair_lt=1, red=1, skin_sh=.42, coat_sh=.4, boot_sh=.35, trousers_sh=.35, cuff_sh=.4, knit_sh=.5, lapel_sh=.45, leather_sh=.6)
+def mix(a, b, k):
+    a, b = C.get(a, a), C.get(b, b); return '#' + ''.join(f'{round(int(a[i:i + 2], 16) * (1 - k) + int(b[i:i + 2], 16) * k):02x}' for i in (1, 3, 5))
+
 class OnFace:
     """What is drawn inside is cut to the outline of the face, and the outline is drawn again over it. So no eye,
     brow or mouth can leave her face, whatever the expression."""
@@ -115,7 +120,7 @@ class Pen:
         d = smooth(pts); Pen.count += 1; k = f'k{Pen.count}'
         self.out.append(f'<path d="{d}" fill="{C.get(fill, fill)}"/>')
         if shades:
-            self.out.append(f'<clipPath id="{k}"><path d="{d}"/></clipPath><g clip-path="url(#{k})">' + ''.join(f'<path d="{smooth(p)}" fill="{C.get(f, f)}"/>' for p, f in shades) + '</g>')
+            self.out.append(f'<clipPath id="{k}"><path d="{d}"/></clipPath><g clip-path="url(#{k})">' + ''.join(f'<path d="{smooth(p)}" fill="{mix(fill, f, SHADE.get(f, .45))}"/>' for p, f in shades) + '</g>')
         if line: self.out.append(f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="{self.line}"/>')
     def mark(self, pts, colour=INK, width=None):
         self.out.append(f'<path d="{smooth(pts, False)}" fill="none" stroke="{C.get(colour, colour)}" stroke-width="{width or self.fine}"/>')
@@ -140,7 +145,7 @@ def draw_face(p, f, h):
 def draw_nose(p, f):
     top, base, bridge = f.nose_y - f.nose_length, f.nose_y, 24.5
     tip = bridge + f.nose_out
-    p.shape([c(bridge, top), (bridge + 1.5, top + f.nose_length * .45), (tip, base - 3), (tip - 2, base + 1), c(tip - 7.5, base + .6), (tip - 5, base - 3), (bridge - 1.2, top + f.nose_length * .55)], 'skin_sh', line=False)
+    p.shape([c(bridge, top), (bridge + 1.5, top + f.nose_length * .45), (tip, base - 3), (tip - 2, base + 1), c(tip - 7.5, base + .6), (tip - 5, base - 3), (bridge - 1.2, top + f.nose_length * .55)], mix('skin', 'skin_sh', .4), line=False)
     p.mark([(bridge, top), (bridge + 1.6, top + f.nose_length * .45), (tip, base - 3), (tip - 2, base + 1), (tip - 6.5, base + .6)], width=p.line * .72)
 
 def draw_near_hair(p, f, h):
@@ -171,7 +176,7 @@ def draw_head(a):
     y = f.eye_y
     with OnFace(p, p.face):
         F.draw_brow(p, f, (-7.3, -51.1), (14.6, -51.9)); F.draw_brow(p, f, (37, -51.6), (26.6, -51.6), near=False)
-        F.draw_eye(p, f, (-4.6, y - .4), (14.9, y + 2.3), bias=.06); F.draw_eye(p, f, (35.2, y - .5), (25.6, y + 1.9), wing=0, iris_x=.74, bias=.02)
+        F.draw_eye(p, f, (-4.6, y - .4), (14.9, y + 2.3), bias=.06); F.draw_eye(p, f, (36.3, y - .5), (26.8, y + 1.9), wing=0, iris_x=.74, bias=.02)
         draw_nose(p, f); F.draw_mouth(p, f, 20)
     draw_near_hair(p, f, h); draw_fringe(p, f, h); draw_band(p, f, h)
     return p.out
@@ -182,7 +187,7 @@ def draw_head(a):
 
 def draw_head_front(a):
     import face as F
-    f, h, u = a.face, a.hair, 100 / a.body.head; p = Pen(a.line * u * .7, a.fine * u); w, e, n = 30, h.length, h.points; W = -h.back
+    f, h, u = a.face, a.hair, 100 / a.body.head; p = Pen(a.line * u * .7, a.fine * u); w, e, n = 30.6, h.length, h.points; W = -h.back
     for s in (-1, 1):                                          # the bob, on each side of the face
         p.shape([c(0, -80), c(0, -100.4), (s * 9, -99.8), (s * 25, -94.5), (s * 41, -80), (s * (W - 5), -56), (s * W, -32), (s * (W - 4), -13), (s * (W - 11), e - 1), c(s * (W - 19), e - n), (s * (W - 27), e + 2), (s * (W - 31), e - n + 2), c(s * 16, e - n), c(s * 16, -60)], 'hair',
                 ([c(s * 70, -11), (s * 48, -13), (s * 41, -23), (s * 34, -15), c(s * 24, -14), c(s * 14, -40), c(s * 10, 8), c(s * 70, 8)], 'hair_sh'))
@@ -193,7 +198,7 @@ def draw_head_front(a):
     with OnFace(p, p.face):
         for s in (-1, 1):
             F.draw_brow(p, f, (s * 25.4, -51.5), (s * 6.2, -52), near=s < 0); F.draw_eye(p, replace(f, look=f.look * -s), (s * 22.4, f.eye_y - 1.5), (s * 5.7, f.eye_y + 1.5))
-    y = f.nose_y; p.shape([c(3.4, y - f.nose_length * .62), (6, y - 3.4), (4.4, y), c(-1.5, y + .6), (2.4, y - 3)], 'skin_sh', line=False); p.mark([(4, y - f.nose_length * .6), (6.4, y - 3.2), (4.6, y + .3), (1.6, y + .3)], width=p.line * .7); p.mark([(-3.4, y - .8), (-2, y + .2)], width=p.line * .6)
+    y = f.nose_y; p.shape([c(3.4, y - f.nose_length * .62), (6, y - 3.4), (4.4, y), c(-1.5, y + .6), (2.4, y - 3)], mix('skin', 'skin_sh', .4), line=False); p.mark([(4, y - f.nose_length * .6), (6.4, y - 3.2), (4.6, y + .3), (1.6, y + .3)], width=p.line * .7); p.mark([(-3.4, y - .8), (-2, y + .2)], width=p.line * .6)
     F.draw_mouth(p, f, .5); x, y, low = -18, h.part_y, h.fringe_low
     p.shape([c(x - 6, y - 16), (x - 5, y - 6), c(x, y), (-2, y + 10), c(20, low - 2), c(19.5, low - 6), c(w + 3, low + 1), (w + 4, low - 14), (w - 1, -80), (12, -91), (-6, -92)], 'hair',
             ([c(x - 2, y - 4), (0, y + 4), (18, y + 5), c(40, y + 3), c(42, low + 6), c(10, low + 6), c(x - 4, y + 4)], 'hair_sh'), ([c(-4, -78), (8, -80), (22, -76), c(28, -70), (16, -73), c(1, -73)], 'hair_lt'))
@@ -202,7 +207,7 @@ def draw_head_front(a):
 def draw_head_side(a):
     import face as F
     f, h, u = a.face, a.hair, 100 / a.body.head; p = Pen(a.line * u * .7, a.fine * u); e, n = h.length, h.points; front = 39; base = f.nose_y + 1; tip = front + 1 + f.nose_out
-    p.face = [c(17, -70), (8, -48), (6, -32), c(14, -5), c(15, -1 + f.jaw * .5), (24, 1), (31, 1), (36, -4), (39, -13), c(front + 1.4, base + 2), (tip - 1, base), (tip, base - 3.6), (front + 2, base - 9), (front, -44), c(front, -60)]
+    p.face = [c(17, -70), (8, -48), (6, -32), c(14, -5), c(15, -1 + f.jaw * .5), (24, 1), (32.4, 1.2), (38, -4), (40.8, -13), c(front + 2.2, base + 2), (tip - 1, base), (tip, base - 3.6), (front + 2, base - 9), (front, -44), c(front, -60)]
     p.shape(p.face, 'skin',
             ([c(14, -76), c(12, -56), (20, h.part_y + 7), c(front + 3, h.fringe_low + 4), c(front + 3, -76)], 'skin_sh'), ([c(9, -12), (18, -4), (32, -3), c(32, 6), c(8, 6)], 'skin_sh'))
     with OnFace(p, p.face): F.draw_brow(p, f, (15.4, -50.9), (33.9, -51.4)); F.draw_side_eye(p, f); F.draw_side_mouth(p, f)
