@@ -2,7 +2,7 @@
 
 import math
 
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, split_door, targets
 from ._town_kit import mix, scale
 from .frontier_slice_props import PAL
 from .math_hotel_exterior import arch, paint, rectangle
@@ -51,8 +51,13 @@ def frame_door(a, x, floor, w=85, h=108, color=PATINA):
     for side in (-1, 1):
         inner, outer = x + side * 3, x + side * (w / 2 - 5)
         rectangle(a, min(inner, outer), floor - h + 7, max(inner, outer), floor - 3, color)
-        a.line([(inner, floor - 43), (outer, floor - 43)], scale(color, .68), 2.)
-        a.disk((x + side * 10, floor - 48), 2.5, CREAM, None)
+        # A leaf: glass over, a panel and a brass plate for boots under.
+        lo, hi = min(inner, outer), max(inner, outer)
+        rectangle(a, lo + 6, floor - h + 14, hi - 6, floor - h * .47, (244, 206, 138))
+        a.line([(lo + 12, floor - h * .49), (lo + 22, floor - h + 16)], (255, 240, 200), 4.)
+        rectangle(a, lo + 6, floor - h * .37, hi - 6, floor - 17, scale(color, .74))
+        rectangle(a, lo + 2, floor - 13, hi - 2, floor - 4, BRASS)
+        a.disk((x + side * 9, floor - h * .42), 3., BRASS, INK)
     lintel(a, x - w / 2 - 10, floor - h - 11, x + w / 2 + 10)
 
 
@@ -300,12 +305,13 @@ PIECES = {
     "frontier_capital_market_block": Piece((0, 0, 1184, 460), market),
     "frontier_capital_bread_stall": Piece((0, 0, 178, 152), bread_stall),
     "frontier_capital_shop_front": Piece((0, 0, 640, 320), shop_front),
-    "frontier_capital_loading_bay": Piece((0, 0, 210, 150), loading_bay),
+    "frontier_capital_loading_bay": Piece((0, 0, 210, 150), loading_bay, leaves=(DoorLeaf((58, 41, 105, 149)), DoorLeaf((105, 41, 152, 149), hinge="right"))),
     "frontier_capital_shop_room": Piece((0, 0, 1280, 560), shop_room),
     "frontier_capital_crane": Piece((0, 0, 768, 400), crane),
     "frontier_capital_railcar": Piece((0, 0, 608, 196), railcar),
     "frontier_capital_signal": Piece((0, 0, 112, 296), signal),
 }
+split_door(PIECES, "frontier_capital_shop_front", "frontier_capital_shop_doors", (DoorLeaf((272, 211, 320, 319)), DoorLeaf((320, 211, 368, 319), hinge="right")))
 TARGETS = targets(PIECES, PAL)
 
 
