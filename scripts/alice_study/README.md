@@ -16,3 +16,6 @@ Review only. The game does not use this.
 
 `farcheck.py OUT` draws each frame of seven moves and counts the pixels of the far hand that show on her coat.
 The far arm is behind all of her, unless both hands hold the pole. A few pixels in the wind-up of `smash_forward` are the hand on the pole.
+
+`moves.py OUT` holds her staff moves as key poses: the near hand drives the pole, the far hand guides it, and the feet stand on fixed places of the floor.
+`gripscan.py` checks 121 moments of each move: both hands are on the pole and each standing foot is on the floor.

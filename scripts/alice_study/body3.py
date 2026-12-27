@@ -83,6 +83,8 @@ class Pose:
     lean: float = 0;  head: float = 0;  root: tuple = (0, 0);  grounded: bool = True
     arms: tuple = (None, None);  legs: tuple = (None, None)
     feet: tuple = None       # (near, far) as (x from the hip, pitch): both feet are put on the floor, root[1] is how far the hips go down
+    stance: tuple = None     # (near, far) as (x of the ankle on the floor from the middle of her hips as she stands, pitch, height off the floor): the feet stay when the hips move
+    rear_hand: tuple = None  # where the near hand holds the pole, from her hips. The near hand drives the pole, the far hand guides it
     hands: tuple = ('relaxed', 'relaxed');  rolls: tuple = (None, None);  hand_angles: tuple = (None, None)
     pole: tuple = None       # (angle, how much is behind the near fist)
     far_grip: float = None   # the far hand holds the pole this far in front of the near fist
@@ -115,7 +117,17 @@ class Placed:
         s = self.s; pivot = (self.crotch[0], 172); lean = math.radians(q.lean); dx, dy = q.root; move = lambda p: (turn(p, pivot, lean)[0] + dx, turn(p, pivot, lean)[1] + dy); legs, arms = [], []
         for J, g in zip(self.rest_legs, q.legs):
             J = dict(J); g = g or (way(J['hip'], J['knee']), way(J['knee'], J['ankle']), 0); hip = (J['hip'][0] + dx, J['hip'][1] + dy); knee = far_along(hip, g[0], math.dist(J['hip'], J['knee'])); legs.append(dict(J, hip=hip, knee=knee, ankle=far_along(knee, g[1], math.dist(J['knee'], J['ankle'])), pitch=g[2]))
-        if q.feet:
+        if q.stance:
+            goal = []
+            for J, R, (x, g, up) in zip(legs, self.rest_legs, q.stance):       # a foot turns on its toe
+                a, h = R['ankle'], math.radians(g); toe = (R['toe'][0] - a[0], s.floor - a[1]); t = turn(toe, (0, 0), h); goal.append((self.crotch[0] + x + toe[0] - t[0], s.floor - max(t[1], turn((R['heel'][0] - a[0], toe[1]), (0, 0), h)[1]) - up)); J['pitch'] = g
+            drop = 0
+            for J, R, w in zip(legs, self.rest_legs, goal):                     # the hips go down until both feet reach
+                l = (math.dist(R['hip'], R['knee']) + math.dist(R['knee'], R['ankle'])) * .985; drop = max(drop, w[1] - math.sqrt(max(1, l * l - (w[0] - J['hip'][0]) ** 2)) - J['hip'][1])
+            dy += drop
+            for J, R, w in zip(legs, self.rest_legs, goal):
+                J['hip'] = (J['hip'][0], J['hip'][1] + drop); J['knee'], J['ankle'] = reach(J['hip'], w, math.dist(R['hip'], R['knee']), math.dist(R['knee'], R['ankle']), -1)
+        elif q.feet:
             for J, R, (x, g) in zip(legs, self.rest_legs, q.feet):
                 h, a = math.radians(g), R['ankle']; low = max(turn((R[k][0] - a[0], s.floor - a[1]), (0, 0), h)[1] for k in ('heel', 'toe')); J['pitch'] = g
                 J['knee'], J['ankle'] = reach(J['hip'], (J['hip'][0] + x, s.floor - low), math.dist(R['hip'], R['knee']), math.dist(R['knee'], R['ankle']), -1)
@@ -126,6 +138,8 @@ class Placed:
         for i, (J, g) in enumerate(zip(self.rest_arms, q.arms)):
             if J is None: arms.append(None); continue
             S = move(J['shoulder']); g = g or (way(J['shoulder'], J['elbow']) + q.lean * .3, way(J['elbow'], J['wrist']) + q.lean * .3); E = far_along(S, g[0], math.dist(J['shoulder'], J['elbow'])); W = far_along(E, g[1], math.dist(J['elbow'], J['wrist'])); arms.append(dict(shoulder=S, elbow=E, wrist=W))
+        if q.rear_hand:
+            J = self.rest_arms[0]; l1, l2 = math.dist(J['shoulder'], J['elbow']), math.dist(J['elbow'], J['wrist']); S = arms[0]['shoulder']; E, W = reach(S, (pivot[0] + dx + q.rear_hand[0], pivot[1] + dy + q.rear_hand[1]), l1, l2 + 17, 1); arms[0] = dict(shoulder=S, elbow=E, wrist=far_along(E, way(E, W), l2))
         grip = lambda J, l=17: far_along(J['wrist'], way(J['elbow'], J['wrist']), l)
         if q.pole:
             self.pole_at = (grip(arms[0]), q.pole[0], q.pole[1])
@@ -133,7 +147,10 @@ class Placed:
                 grip_at = q.far_grip
                 if self.view == 'side':              # from the side the far hand must come out past her front, or it has no arm
                     front = max(move(self.edges[1][n])[0] for n in ('bust', 'under', 'waist')) + 26; grip_at = max(grip_at, (front - self.pole_at[0][0]) / max(.3, math.cos(math.radians(q.pole[0]))))
-                t = far_along(self.pole_at[0], q.pole[0], grip_at); J = self.rest_arms[1]; l1, l2 = math.dist(J['shoulder'], J['elbow']), math.dist(J['elbow'], J['wrist']); E, W = reach(arms[1]['shoulder'], t, l1, l2 + 17, 1); arms[1] = dict(shoulder=arms[1]['shoulder'], elbow=E, wrist=far_along(E, way(E, W), l2))
+                J = self.rest_arms[1]; l1, l2 = math.dist(J['shoulder'], J['elbow']), math.dist(J['elbow'], J['wrist'])
+                while grip_at > 20 and math.dist(arms[1]['shoulder'], far_along(self.pole_at[0], q.pole[0], grip_at)) > (l1 + l2 + 17) * .985: grip_at -= 2      # the far hand slides on the pole, it never leaves it
+                while math.dist(arms[1]['shoulder'], far_along(self.pole_at[0], q.pole[0], grip_at)) < abs(l1 - l2 - 17) * 1.12 and grip_at < 150: grip_at += 2
+                t = far_along(self.pole_at[0], q.pole[0], grip_at); self.far_grip_at = t; E, W = reach(arms[1]['shoulder'], t, l1, l2 + 17, 1); arms[1] = dict(shoulder=arms[1]['shoulder'], elbow=E, wrist=far_along(E, way(E, W), l2))
         for i, J in enumerate(arms):
                 if J: g = q.hand_angles[i] if q.hand_angles[i] is not None else way(J['elbow'], J['wrist']); J['finger'] = far_along(J['wrist'], g, 50)
         self.hand_roll = tuple(b if a is None else a for a, b in zip(q.rolls, self.hand_roll))
