@@ -115,10 +115,6 @@ def opacity(animation: str, frame_idx: int, frame_count: int) -> float:
     return SOLID
 
 
-def _render_frame(animation: str, frame_idx: int, frame_count: int):
-    return faded_canvas(_doc().render_frame(animation, frame_idx, frame_count), opacity(animation, frame_idx, frame_count))
-
-
 def _body_metrics(fw: int, fh: int) -> dict:
     x0, y0, x1, y1 = BODY_BOX
     x, y, w, h = int(x0), int(y0), int(x1 - x0), int(y1 - y0)
@@ -132,25 +128,33 @@ def _body_metrics(fw: int, fh: int) -> dict:
 
 def render(out_dir: str | Path, **opts):
     del opts
-    doc = _doc()
+    return publish(TARGET_NAME, _doc(), ACTOR_METADATA, out_dir)
+
+
+def publish(target, doc, metadata, out_dir):
+    """The sheet of the wolf that ``doc`` draws (barefoot, or in its boots).
+    All that it wears fades with it."""
+    def render_frame(animation: str, frame_idx: int, frame_count: int):
+        return faded_canvas(doc.render_frame(animation, frame_idx, frame_count), opacity(animation, frame_idx, frame_count))
+
     frame = doc.data["frame"]
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
-        target=TARGET_NAME,
+        target=target,
         rows=doc.rows(),
-        render_fn=_render_frame,
+        render_fn=render_frame,
         out_dir=Path(out_dir),
         frame_size=(int(frame["width"]), int(frame["height"])),
         # The frame is authored, so the body box is in its pixels.
         auto_crop=False,
-        actor_metadata=ACTOR_METADATA,
+        actor_metadata=metadata,
         body_metrics_fn=_body_metrics,
         sheet_tuning=doc.sprite_tuning,
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(TARGET_NAME, doc.rows(), _render_frame, outputs, frame_transform, Path(out_dir))
+    parts = publish_rig_flipbook(target, doc.rows(), render_frame, outputs, frame_transform, Path(out_dir))
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
 
-__all__ = ["ACTOR_METADATA", "BODY_BOX", "opacity", "render"]
+__all__ = ["ACTOR_METADATA", "BODY_BOX", "opacity", "publish", "render"]

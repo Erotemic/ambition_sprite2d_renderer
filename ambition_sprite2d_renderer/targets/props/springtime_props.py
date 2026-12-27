@@ -1220,7 +1220,9 @@ def leaf_case(p):
 
 
 def flower_belt(p, t):
-    """The belt that carries spring upstairs. Its top is walked on."""
+    """The belt that carries spring upstairs. Its top is walked on, and it takes
+    who stands there along: the slats and the buds go 56 in a loop, and the
+    room's `BELT_SPEED` (Springtime's `make_specs.py`) is that speed."""
     for x in (-206, -72, 62, 194):
         p.shape(poly([(x + 1, -48), (x + 13, -48), (x + 17, 0), (x - 3, 0)]), IRON, 2.6, 4, 2)
     for i in range(8):
@@ -1231,7 +1233,7 @@ def flower_belt(p, t):
         leaf(p, x, -68, 11, -.5, LEAF, 1.5)
         flower(p, x, -86, 12, PINK if i % 2 else WARM, 0, 2)
     p.shape(box(-226, -65, 226, -43, 11), IRON, 3, 5, 0, lambda: [
-        p.fill(poly([(a, -65), (a + 9, -65), (a + 5, -43), (a - 4, -43)]), blend(IRON, CONTOUR, .4)) for a in ((-240 + i * 28 + t * 28) for i in range(18))])
+        p.fill(poly([(a, -65), (a + 9, -65), (a + 5, -43), (a - 4, -43)]), blend(IRON, CONTOUR, .4)) for a in ((-268 + i * 28 + t * 56) for i in range(19))])
     p.line("M -216,-62 H 216", 2.4, blend(IRON, WARM, .55))
     for x in (-213, -70, 70, 213):
         p.shape(oval(x, -54, 9.4), GOLD, 2.4, 3, 1.8)
@@ -1375,7 +1377,7 @@ PIECES: Dict[str, Piece] = {
     "springtime_cabinet": fg((-36, -100, 36, 0), cabinet),
     "springtime_dial": fg((-106, -106, 106, 106), season_dial),
     "springtime_leaf": fg((-42, -114, 42, 0), leaf_case),
-    "springtime_belt": Piece((-232, -104, 232, 0), T(flower_belt), frames=8, frame_ms=110),
+    "springtime_belt": Piece((-232, -104, 232, 0), T(flower_belt), frames=8, frame_ms=70),
     "springtime_robot": Piece((-60, -160, 132, 0), T(painting_robot), frames=16, frame_ms=140),
     "springtime_robot_astray": Piece((-60, -160, 132, 0), T(lambda p, t: painting_robot(p, t, one_weed)), frames=16, frame_ms=140),
 }

@@ -35,7 +35,7 @@ BASE_ROWS = [('idle',16,90),('walk',16,80),('talk',20,75),
              ('front_idle',16,90),('front_talk',20,75),('profile_idle',16,90),
              ('back_idle',16,90),('turnaround',9,65),('chime',24,70),
              ('notice',12,65),('hit',10,55),('transform',20,70),
-             ('death',16,65),('death_idle',4,150)]
+             ('death',16,65),('death_idle',1,200)]
 FACING = FacingRows.from_animations({r:{'frames':n,'duration_ms':ms}
                                     for r,n,ms in BASE_ROWS},None,alternate=True)
 ROWS = FACING.rows()
@@ -107,7 +107,7 @@ def pose(row,i,n):
         return Pose(t,bob=2*k,gape=.18+.6*k,blink=k,alert=-.5*k,ring=k)
     if row in ('death','death_idle'):
         k=1. if row=='death_idle' else smoothstep(t)
-        return Pose(t,gape=.18*(1-k),blink=k,alert=-k,dead=k)
+        return Pose(k if row=='death_idle' else t,gape=.18*(1-k),blink=k,alert=-k,dead=k)
     raise ValueError(row)
 
 

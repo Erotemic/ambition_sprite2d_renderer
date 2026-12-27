@@ -144,10 +144,10 @@ def shed(c, _kit):
 def pumpworks(c, _kit):
     def draw(a):
         masonry(a, 10, 245, 1270, 480, BRICK)
-        rectangle(a, 220, 95, 241, 467, IRON)
-        rectangle(a, 475, 95, 495, 467, IRON)
-        rectangle(a, 796, 134, 814, 467, IRON)
-        rectangle(a, 1079, 134, 1098, 467, IRON)
+        # The tanks stand on steel saddles on the roof of the house.
+        for x0, x1 in ((150, 575), (715, 1178)):
+            for x in range(x0, x1 - 20, (x1 - x0 - 28) // 4):
+                a.poly([(x + 4, 244), (x + 24, 244), (x + 28, 290), (x, 290)], IRON, INK, 2.4)
         for x, y, w, h in ((144, 44, 437, 213), (709, 88, 475, 206)):
             # Front elevation of a riveted reservoir. A shallow crown is a
             # silhouette, not the visible top ellipse of a cylinder.

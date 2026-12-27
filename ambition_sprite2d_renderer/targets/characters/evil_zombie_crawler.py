@@ -309,12 +309,11 @@ def death(i: int, n: int):
 
 @X.row
 def death_idle(i: int, n: int):
-    twitch = 2.0 if i == n - 2 else 0.0
-    return lying(-0.04, slide=2.0, near=(22.0, 2.0 + twitch, True), far=(30.0, 2.0, True), head=(0.0, 0.0, -96.0), eyes="dead", mouth="open")
+    return dict(DEAD)
 
 
 X.rows = [("idle", 8, 170), ("walk", 10, 120), ("run", 10, 90), ("notice", 8, 90), ("windup", 6, 90), ("attack_side", 12, 80), ("hit", 5, 100),
-          ("death", 8, 130), ("death_idle", 8, 220), ("fight_idle", 8, 110), ("fight_walk", 8, 95)]
+          ("death", 8, 130), ("death_idle", 1, 220), ("fight_idle", 8, 110), ("fight_walk", 8, 95)]
 
 # ---- What his blows do -------------------------------------------------------
 

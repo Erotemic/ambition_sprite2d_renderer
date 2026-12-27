@@ -44,7 +44,7 @@ BIRD = BirdFx(
     art_scale=ART_SCALE,
     frame_size=(FRAME_W, FRAME_H),
     # What it sheds when it is hit: scales, in its own colours.
-    feathers=(((111, 135, 150, 255), (79, 100, 116, 255)), ((201, 195, 164, 255), (111, 135, 150, 255))),
+    feathers=(),
     # The tip of the near brow horn, in the head bone's frame (the bone runs
     # from the back of the skull to the beak).
     beak_tip=(63.5, -126.9),

@@ -1665,14 +1665,17 @@ def lab_architecture_finish(p):
         p.line([(598,y),(630,y)],(46,56,59),1.15)
     for x in (590,638):
         for y in (235,301): p.disk((x,y),1.25,alloy,ink,.5)
-    # Slender wall-mounted supports behind existing engine-rendered ledges.
-    # Their upper ends match the exact map surfaces; the treads are not baked.
+    # The service gantries: a steel deck on two brackets that face each other.
+    # The room's ledges at these lines are clear: this is what draws them.
     for a,b,y in (LAB_GANTRY_WEST,LAB_GANTRY_EAST,*LAB_SERVICE_DECKS):
-        for x in (a+12,b-15):
-            obs_rect(p,x-3,y+1,x+3,y+34,iron,ink,.8)
-            p.poly([(x,y+2),(x+17,y+2),(x,y+24)],iron,ink,.85)
-            p.line([(x+3,y+4),(x+12,y+4)],alloy,1)
-            p.disk((x,y+30),1.2,alloy,ink,.5)
+        for x,s in ((a+12,1),(b-12,-1)):
+            obs_rect(p,x-3,y+6,x+3,y+38,iron,ink,.8)
+            p.poly([(x+3*s,y+8),(x+21*s,y+8),(x+3*s,y+30)],iron,ink,.85)
+            p.line([(x+5*s,y+11),(x+14*s,y+11)],alloy,1)
+            p.disk((x,y+34),1.2,alloy,ink,.5)
+        obs_rect(p,a,y,b,y+9,iron,ink,1.4)
+        p.line([(a+2,y+1.6),(b-2,y+1.6)],alloy,2.2)
+        for x in range(int(a)+8,int(b)-4,16): p.disk((x,y+5.8),1.1,alloy,ink,.4)
     # Narrow floor flashing, bolted to the brick, and instrument conduit.
     obs_rect(p,18,LAB_FLOOR-12,LAB_W-18,LAB_FLOOR-6,(60,65,69),ink,.6)
     for x in range(27,LAB_W-18,32): p.disk((x,LAB_FLOOR-9),1.1,alloy,None)
