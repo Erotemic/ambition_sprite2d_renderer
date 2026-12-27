@@ -63,7 +63,7 @@ def _merge(*parts: Dict[str, float]) -> Dict[str, float]:
 #: A thrust: the arm straight to the front at the shoulder, the point out.
 THRUST = {"sword_upper": -88.0, "sword_fore": -92.0, "weapon": 0.0, "off_upper": 40.0, "off_fore": 30.0}
 #: The blade back over the shoulder: the windup of a cut.
-OVER_BACK = {"sword_upper": -165.0, "sword_fore": -215.0, "weapon": -165.0, "off_upper": -30.0, "off_fore": -50.0}
+OVER_BACK = {"sword_upper": -158.0, "sword_fore": -174.0, "weapon": -128.0, "off_upper": -30.0, "off_fore": -50.0}
 #: The cut through the front, level.
 CUT_LEVEL = {"sword_upper": -96.0, "sword_fore": -98.0, "weapon": -4.0, "off_upper": 44.0, "off_fore": 38.0}
 #: The cut gone on, down and to the front.
@@ -75,7 +75,7 @@ STRAIGHT_UP = {"sword_upper": -172.0, "sword_fore": -178.0, "weapon": -92.0, "of
 #: The arm up and the blade gone over, to the back.
 UP_OVER = {"sword_upper": -190.0, "sword_fore": -205.0, "weapon": -140.0, "off_upper": 40.0, "off_fore": 50.0}
 #: Low to the front, the blade along the deck.
-LOW_FRONT = {"sword_upper": -58.0, "sword_fore": -66.0, "weapon": 14.0, "off_upper": 50.0, "off_fore": 40.0}
+LOW_FRONT = {"sword_upper": -40.0, "sword_fore": -46.0, "weapon": 8.0, "off_upper": 50.0, "off_fore": 40.0}
 #: Low to the back.
 LOW_BEHIND = {"sword_upper": 56.0, "sword_fore": 70.0, "weapon": 172.0, "off_upper": -40.0, "off_fore": -30.0}
 #: Behind him at the chest, the point to the back.
@@ -156,7 +156,7 @@ _row("attack_down", 0.33, 7, _strike(
 # cleave with a big step. Live 0.34-0.42 of 0.80.
 _row("smash_forward", 0.80, 14, _strike(
     0.80, (0.34, 0.42),
-    windup=_merge(OVER_BACK, {"sword_upper": -175.0, "weapon": -185.0, "body_tilt": -12.0, "root_x": -4.0, "head_tilt": -6.0},
+    windup=_merge(OVER_BACK, {"sword_upper": -164.0, "weapon": -138.0, "body_tilt": -12.0, "root_x": -4.0, "head_tilt": -6.0},
                   _lunge(-18.0, 30.0)),
     hit=_merge(CUT_LEVEL, {"weapon": -2.0}, _lunge(-46.0, 34.0), {"body_tilt": 16.0, "root_x": 2.0, "mouth_open": 0.8}),
     hit_end=_merge(CUT_LEVEL, {"weapon": 14.0}, _lunge(-46.0, 34.0), {"body_tilt": 18.0, "root_x": 2.0, "mouth_open": 0.8}),
@@ -187,13 +187,13 @@ _row("smash_down", 0.74, 13, [
 # The charge of a smash: the game holds this row while the button is held
 # (``SMASH_CHARGE_CLIP``), for each of the three. Coiled, the blade back over
 # the shoulder, shaking with the strain.
-_COIL = _merge(OVER_BACK, {"sword_upper": -170.0, "weapon": -180.0, "body_tilt": -8.0, "root_x": -3.0, "mouth_open": 0.5},
+_COIL = _merge(OVER_BACK, {"sword_upper": -162.0, "weapon": -136.0, "body_tilt": -8.0, "root_x": -3.0, "mouth_open": 0.5},
                _lunge(-22.0, 30.0))
 _row("smash_charge", 0.32, 4, [
     (0.0, _COIL),
-    (0.08, _merge(_COIL, {"weapon": -186.0, "body_tilt": -9.0, "shoulder_bounce": -1.5})),
-    (0.16, _merge(_COIL, {"weapon": -176.0, "body_tilt": -7.5, "shoulder_bounce": 1.0})),
-    (0.24, _merge(_COIL, {"weapon": -184.0, "body_tilt": -8.5, "shoulder_bounce": -1.0})),
+    (0.08, _merge(_COIL, {"weapon": -142.0, "body_tilt": -9.0, "shoulder_bounce": -1.5})),
+    (0.16, _merge(_COIL, {"weapon": -132.0, "body_tilt": -7.5, "shoulder_bounce": 1.0})),
+    (0.24, _merge(_COIL, {"weapon": -140.0, "body_tilt": -8.5, "shoulder_bounce": -1.0})),
     (0.32, _COIL),
 ])
 # The neutral air: the blade round him once. Live 0.07-0.19 of 0.35.
@@ -259,7 +259,8 @@ _row("special", 0.44, 8, _strike(
 # The up special: the sword raised high to call the shark.
 _row("special_up", 0.34, 6, _held(
     0.34,
-    (0.08, _merge(STRAIGHT_UP, {"weapon": -96.0, "off_upper": -40.0, "off_fore": -90.0, "head_tilt": -14.0, "mouth_open": 1.0})),
+    (0.04, _merge({"sword_upper": -50.0, "sword_fore": -90.0, "weapon": -60.0, "off_upper": 40.0, "off_fore": 20.0, "body_tilt": 6.0}, _crouch(0.5))),
+    (0.10, _merge(STRAIGHT_UP, {"weapon": -96.0, "body_tilt": -5.0, "off_upper": -40.0, "off_fore": -90.0, "head_tilt": -14.0, "mouth_open": 1.0})),
     (0.26, _merge(STRAIGHT_UP, {"weapon": -86.0, "off_upper": -40.0, "off_fore": -90.0, "head_tilt": -14.0, "mouth_open": 0.7})),
 ))
 # The down special: the point driven into the deck at his feet.
@@ -275,7 +276,7 @@ _row("special_down", 0.52, 9, _strike(
 _row("grab", 0.32, 6, _strike(
     0.32, (0.07, 0.12),
     windup={"off_upper": -30.0, "off_fore": -50.0, "body_tilt": 4.0},
-    hit=_merge({"off_upper": -88.0, "off_fore": -92.0, "sword_upper": 20.0, "sword_fore": 10.0, "weapon": 120.0},
+    hit=_merge({"off_upper": -74.0, "off_fore": -84.0, "sword_upper": 24.0, "sword_fore": -34.0, "weapon": -14.0},
                _lunge(-28.0, 22.0), {"body_tilt": 12.0, "root_x": 4.0}),
     follow={"off_upper": -60.0, "off_fore": -70.0, "body_tilt": 6.0},
 ))
@@ -304,7 +305,7 @@ _row("throw_up", 0.27, 5, _held(
 _row("throw_down", 0.29, 5, _held(
     0.29,
     (0.07, _merge({"off_upper": -150.0, "off_fore": -170.0}, {"body_tilt": -4.0})),
-    (0.14, _merge({"off_upper": -40.0, "off_fore": -10.0}, {"sword_upper": -150.0, "sword_fore": -170.0, "weapon": 70.0},
+    (0.14, _merge({"off_upper": -40.0, "off_fore": -10.0}, {"sword_upper": -64.0, "sword_fore": -56.0, "weapon": 58.0},
                   _crouch(0.7), {"body_tilt": 22.0, "mouth_open": 0.8})),
 ))
 
@@ -321,13 +322,32 @@ def rows(base: list) -> list:
 MOUTHS = (0.0, 0.3, 0.6, 0.8)
 
 
+def _taunt(out: dict, frame_idx: int, nframes: int) -> dict:
+    """He pumps the cutlass at the sky and roars, the other fist going too."""
+    a = frame_idx / max(1, nframes) * math.tau
+    s, c = math.sin(a), math.cos(a)
+    out.update(
+        _lunge(-24.0 - 6.0 * s, 20.0 + 4.0 * s),
+        body_tilt=-3.0 - 5.0 * s, sword_upper=-126.0 - 22.0 * s, sword_fore=-136.0 - 24.0 * s, weapon=-58.0 - 14.0 * s,
+        off_upper=22.0 - 30.0 * s, off_fore=-96.0 - 26.0 * s, head_tilt=-8.0 - 4.0 * s, hat_tilt=0.0,
+        coat_sway=10.0 * c, shoulder_bounce=-2.0 * s, mouth_open=0.8 if s > 0.0 else 0.3,
+    )
+    return out
+
+
 def pose(anim: str, frame_idx: int, nframes: int) -> dict:
     """The pose of one frame of the admiral: a fighting row from its keys, any
     other row as the family poses it."""
     from . import _pirate_common as pc
 
     if anim not in MOVES:
-        return pc.animation_pose(anim, frame_idx, nframes)
+        out = pc.animation_pose(anim, frame_idx, nframes)
+        if anim == "slash" and frame_idx <= 1:
+            # The windup goes over the shoulder, not across his own face.
+            out.update(sword_upper=-158.0, sword_fore=-174.0, weapon=-128.0 - 6.0 * frame_idx)
+        elif anim == "taunt":
+            out = _taunt(out, frame_idx, nframes)
+        return out if anim == "death" else pc.planted(out, "pirate_admiral")
     duration, _frames, keys, grounded = MOVES[anim]
     # The game shows frame i over [i/n, (i+1)/n) of the move: draw its middle.
     at = (frame_idx + 0.5) / max(1, nframes) * duration
@@ -349,10 +369,14 @@ def pose(anim: str, frame_idx: int, nframes: int) -> dict:
     # few the family's own rows have.
     out["mouth_open"] = min(MOUTHS, key=lambda m: abs(m - out["mouth_open"]))
     if grounded:
-        return pc.planted(out)
+        return pc.planted(out, "pirate_admiral")
     # In the air the hip stays where the guard has it: the legs are drawn up
     # under a body that does not go down to put a foot on the deck.
     return out
+
+
+#: The rows that shake his hat. In any other it is fixed on his head.
+KNOCKED = ("hit", "hurt", "launch", "death", "dizzy", "knock", "prone", "tumble", "meteor", "grabbed")
 
 
 def fighter_pose(anim: str, frame_idx: int, nframes: int) -> dict:
@@ -361,8 +385,11 @@ def fighter_pose(anim: str, frame_idx: int, nframes: int) -> dict:
     from . import _pirate_admiral_fighter as fighter
 
     if anim in fighter.ROWS_SPEC:
-        return fighter.pose(anim, frame_idx, nframes)
-    out = pose(anim, frame_idx, nframes)
+        out = fighter.pose(anim, frame_idx, nframes)
+    else:
+        out = pose(anim, frame_idx, nframes)
+    if not anim.startswith(KNOCKED):
+        out["hat_tilt"] = 0.0
     if anim == "death":
         # The wallaroo head and tail extend past the old human silhouette.
         # Use the fighter floor solver during the collapse as well.
@@ -379,4 +406,3 @@ def register(rows_table: dict, poses_table: dict, base: list) -> None:
 
 
 __all__ = ["MOVES", "fighter_pose", "pose", "register", "rows"]
-del math

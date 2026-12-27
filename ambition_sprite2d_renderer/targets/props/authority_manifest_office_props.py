@@ -23,10 +23,11 @@ OFFICE_TICKET_FOOT_Y = 158
 OFFICE_BOARD_FRAME = (0, 0, 268, 148)
 OFFICE_PIGEONHOLES_FRAME = (0, 0, 296, 148)
 OFFICE_STAMP_FRAME = (0, 0, 76, 88)
-OFFICE_COUNTER_FRAME = (0, 0, 344, 208)
+OFFICE_COUNTER_FRAME = (0, 0, 344, 184)
 OFFICE_COUNTER_LEFT = 4
 OFFICE_COUNTER_TOP = 124
-OFFICE_COUNTER_FOOT = 204
+#: Of a height that its clerk stands behind: 104 cm.
+OFFICE_COUNTER_FOOT = 180
 OFFICE_CABINET_LOW_FRAME = (0, 0, 168, 136)
 OFFICE_CABINET_TALL_FRAME = (0, 0, 192, 264)
 OFFICE_CABINET_LEFT = 4
@@ -153,13 +154,13 @@ def office_counter(c, k):
         p.rect(10,top+12,22,g-7,(170,116,76))
         p.rect(316,top+12,326,g-7,WOOD_DARK)
         for a,b in ((30,113),(123,209),(219,306)):
-            p.rect(a,top+16,b,g-13,WOOD_DARK)
-            p.rect(a+2,top+18,b-2,g-15,NAVY)
-            p.rect(a+5,top+21,b-5,top+24,NAVY_LIGHT)
-            p.line([(a+4,g-17),(a+4,top+20),(b-4,top+20)],1.1,BRONZE)
-            p.line([(b-4,top+25),(b-4,g-17),(a+4,g-17)],1,STEEL_DARK)
-        p.ring(166,top+44,15,1.3,GOLD)
-        triangle(p,166,top+44,10,GOLD_LIGHT)
+            p.rect(a,top+14,b,g-11,WOOD_DARK)
+            p.rect(a+2,top+16,b-2,g-13,NAVY)
+            p.rect(a+5,top+19,b-5,top+21.5,NAVY_LIGHT)
+            p.line([(a+4,g-15),(a+4,top+18),(b-4,top+18)],1.1,BRONZE)
+            p.line([(b-4,top+22),(b-4,g-15),(a+4,g-15)],1,STEEL_DARK)
+        p.ring(166,top+30,10,1.2,GOLD)
+        triangle(p,166,top+30,6.5,GOLD_LIGHT)
         p.rect(14,g-8,322,g,WOOD_DARK)
         p.rect(14,g-8,322,g-6,BRONZE)
         # Recessed wooden worktop and bronze edge.

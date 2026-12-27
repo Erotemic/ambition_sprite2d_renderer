@@ -1,0 +1,200 @@
+"""What Alice does in each row: a pose, a view, a face and effect strengths at a time from 0 to 1.
+
+A row is one of:
+    a staff move       ``moves.MOVES``: key poses
+    a kept clip        ``motion.json``: the joint angles of v2 on her own bones (``scripts/extract_alice_v3_motion.py``)
+    a row made here    ``MADE``: the peaceful idles and the ladder
+"""
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import replace
+from functools import lru_cache
+from pathlib import Path
+
+from . import face as F
+from .body import Alice, Pose
+from .moves import MOVES
+
+#: Her units in one base pixel of the frame. Both Alices have the same hip height.
+SCALE = 230 / 46.9
+FRAME_CX = 160.0
+DATA = Path(__file__).resolve().parents[3] / "data" / "characters" / "alice_v3" / "motion.json"
+VIEW = {"side": "side", "front_3q": "quarter", "front": "front", "back_3q": "back", "back": "back"}
+FAR_SWING = 0.68                    # how much of the arm swing of the v2 walk she keeps
+ONE_HAND_LEVEL = {"run", "dash", "run_stop", "skid"}
+
+FACES = {"neutral": "calm", "happy": "amused", "determined": "determined", "angry": "angry", "surprised": "surprised",
+         "pained": "pained", "afraid": "worried", "smug": "amused"}
+ASLEEP = {"sleep"}
+DAZED = {"prone", "prone_face_up", "prone_face_down", "shield_break_collapse", "dizzy"}
+
+
+@lru_cache(maxsize=1)
+def data():
+    return json.loads(DATA.read_text(encoding="utf8"))
+
+
+def blend(a: Pose, b: Pose, k: float) -> Pose:
+    """The pose ``k`` of the way from ``a`` to ``b``. What only one of them gives changes in the middle."""
+    def mix(x, y):
+        if x is None or y is None:
+            return x if k < 0.5 else y
+        if isinstance(x, tuple):
+            return tuple(mix(i, j) for i, j in zip(x, y))
+        if isinstance(x, (str, bool)):
+            return x if k < 0.5 else y
+        return x + (y - x) * k
+    return Pose(**{n: mix(getattr(a, n), getattr(b, n)) for n in Pose.__dataclass_fields__})
+
+
+def between(keys, t):
+    """The pose and the view at ``t``. She turns in the middle of the way between two key poses."""
+    split = lambda x: x if isinstance(x, tuple) else (x, "quarter")
+    for (a, x), (b, y) in zip(keys, keys[1:]):
+        if t <= b + 1e-9:
+            (p, v), (q, w) = split(x), split(y)
+            k = (t - a) / (b - a)
+            k = k * k * (3 - 2 * k)
+            view = v if k < 0.5 else w
+            pose = blend(p, q, k)
+            return (replace(pose, rolls=(None if view == "side" else 165, 20)) if pose.pole else pose), view
+    return split(keys[-1][1])
+
+
+# ---- rows made here ----------------------------------------------------------------------------------------------------
+
+STAND = Pose(arms=((108, 122), (76, -28)), pole=(-86, 236), hands=("grasp", "grasp"), rolls=(150, 300), letter=True,
+             legs=((93, 92, 0), (86, 90, 0)))
+
+
+def _breathe(t):
+    s = math.sin(2 * math.pi * t)
+    return replace(STAND, arms=((108, 122), (76 - 2 * s, -28 - 3 * s)), head=1.2 * s, lean=0.5 * s)
+
+
+def _facing(t):
+    s = math.sin(2 * math.pi * t)
+    return Pose(arms=((104, 100), (76, 82)), pole=(-90, 236), hands=("grasp", "relaxed"), head=1.0 * s)
+
+
+def _side(t):
+    s = math.sin(2 * math.pi * t)
+    return Pose(arms=((100, 40 - 2 * s), (96, 84)), pole=(-88, 236), hands=("grasp", "loose"), rolls=(None, 8), head=1.2 * s)
+
+
+def _ladder(t):
+    a = 2 * math.pi * t
+    up = lambda s: (-62 - 16 * s, -84)
+    foot = lambda s: (74 + 16 * s, 100 - 10 * s, 0)
+    s = math.sin(a)
+    mirrored = lambda g: tuple(180 - x for x in g)
+    return Pose(arms=(up(s), mirrored(up(-s))), legs=(foot(-s), tuple([180 - x for x in foot(s)[:2]] + [0])), hands=("grasp", "grasp"),
+                grounded=False, root=(0, 0))
+
+
+MADE = {"idle": (_breathe, "quarter", "amused", 8, 120, True), "idle_front": (_facing, "front", "amused", 8, 120, True),
+        "idle_side": (_side, "side", "calm", 8, 120, True), "climb": (_ladder, "back", "calm", 8, 90, True)}
+
+
+# ---- the clips she keeps ------------------------------------------------------------------------------------------------
+
+def _angle(a, b, k):
+    return a + ((b - a + 180) % 360 - 180) * k
+
+
+def joints(row, t):
+    clip = data()["clips"][row]
+    n = len(clip["joints"]) - 1
+    x = max(0.0, min(1.0, t)) * n
+    i = min(int(x), n - 1)
+    a, b, k = clip["joints"][i], clip["joints"][i + 1], x - i
+    return {name: (a[j] + (b[j] - a[j]) * k if j < 2 else _angle(a[j], b[j], k)) for j, name in enumerate(data()["joints"])}
+
+
+def channel(row, key, t, default=0.0):
+    values = data()["clips"].get(row, {}).get("fx", {}).get(key)
+    if not values:
+        return default
+    x = max(0.0, min(1.0, t)) * (len(values) - 1)
+    i = min(int(x), len(values) - 2)
+    return values[i] + (values[i + 1] - values[i]) * (x - i)
+
+
+def lying(lean):
+    return abs((lean + 180) % 360 - 180) > 45
+
+
+def safe_pole(q: Pose) -> Pose:
+    """When she is hit, thrown or on the floor: the pole lies along her, and the hand that holds it stays below her chin."""
+    lean = (q.lean + 180) % 360 - 180
+    if lying(lean):
+        return replace(q, arms=((lean + 112, lean + 70), q.arms[1]), pole=(lean - 78, 200))
+    up, low = q.arms[0]
+    if (low - lean + 180) % 360 - 180 < -8 or (up - lean + 180) % 360 - 180 < 35:
+        return replace(q, arms=((lean + 118, lean + 34), q.arms[1]), pole=(lean - 38, 200))
+    return q
+
+
+def in_air(row):
+    return any(k in row for k in ("jump", "fall", "air", "launch", "tumble", "hover", "float", "ledge", "wall", "swim", "meteor", "blink", "tech")) \
+        and row != "jump_squat"
+
+
+def kept(row, t) -> Pose:
+    j = joints(row, t)
+    rest = data()["clips"]["idle"]["joints"][0][1]
+    dy = (j["hip_y"] - rest) * SCALE
+    pole = channel(row, "prop.staff", t, 1.0) > 0.5
+    grounded = not in_air(row) and dy < 60 and not lying(j["torso"])
+    q = Pose(lean=j["torso"], head=j["head"], root=((j["hip_x"] - FRAME_CX) * SCALE, 0 if grounded else dy), grounded=grounded,
+             arms=((j["nau"], j["nal"]), (j["fau"], j["fal"])),
+             legs=((j["nlu"], j["nll"], j["nlf"] - 35.4), (j["flu"], j["fll"], j["flf"] - 35.4)),
+             hands=("grasp" if pole else "loose", "loose"), pole=(j["grip"], 150) if pole else None,
+             letter=channel(row, "prop.letter", t) > 0.5, tails=18 if row in ("run", "dash") else 0,
+             hand_angles=(None, j["fal"] + (90 - j["fal"]) * 0.08), rolls=(None, 8))
+    if row == "walk":
+        calm = lambda x: 90 + (x - 90) * FAR_SWING
+        return replace(q, arms=(q.arms[0], (calm(j["fau"]), calm(j["fal"]))), hand_angles=(None, calm(j["fal"]) + 4))
+    if not pole:
+        return q
+    if row in ONE_HAND_LEVEL:
+        return replace(q, pole=(-7 + q.lean * 0.2, 215))
+    return safe_pole(q)
+
+
+# ---- the interface --------------------------------------------------------------------------------------------------------
+
+def clip_of(row):
+    """(frames, duration_ms, loop) of a row."""
+    if row in MADE:
+        return MADE[row][3:]
+    c = data()["clips"][row]
+    return c["frames"], c["duration_ms"], c["loop"]
+
+
+def pose_at(row, t):
+    """The pose and the view of ``row`` at ``t``."""
+    if row in MADE:
+        return MADE[row][0](t), MADE[row][1]
+    if row in MOVES:
+        return between(MOVES[row][0], t)
+    return kept(row, t), VIEW[data()["clips"][row]["view"]]
+
+
+def look_at(row, t) -> Alice:
+    """Alice with the face of ``row`` at ``t``."""
+    mouth = "rest"
+    if row in MADE:
+        name = MADE[row][2]
+    elif row in MOVES:
+        name = MOVES[row][1]
+    else:
+        faces = data()["clips"][row]["faces"]
+        eyes, mouth = faces[min(len(faces) - 1, round(t * (len(faces) - 1)))]
+        name = "asleep" if row in ASLEEP else "pained" if row in DAZED or row == "death" else FACES[eyes]
+    face = replace(F.Face(), **F.EXPRESSIONS[name])
+    if mouth in ("a", "o", "e"):
+        face = replace(face, mouth_open=max(face.mouth_open, {"a": 5.0, "o": 4.0, "e": 2.5}[mouth]))
+    return replace(Alice(), face=face)

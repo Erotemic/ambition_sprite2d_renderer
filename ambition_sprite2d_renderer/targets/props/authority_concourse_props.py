@@ -25,7 +25,8 @@ def info_booth(c, k):
     """Enamel-and-bronze information kiosk, open at the attendant's window."""
     # Tinted panes behind the window surround, not an opaque wall hiding the
     # attendant. Illumination belongs to the room, not a halo on the sprite.
-    c.put(c.mask(box(650, 522, 870, 596)), (163, 196, 214), .36)
+    # The hatch between them is open: the attendant stands in it.
+    c.put(c.mask(lambda p: (p.rect(650, 522, 680, 596), p.rect(840, 522, 870, 596))), (163, 196, 214), .36)
 
     def draw(p):
         x0, x1, cx, g = 640, 880, 760, FLOOR

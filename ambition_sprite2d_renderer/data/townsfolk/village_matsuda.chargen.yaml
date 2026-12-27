@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Matsuda
 base: average_male
+family: toon
 seed: 312
 body:
   height_cm: 166
@@ -12,6 +13,9 @@ hair:
 palette:
   skin: '#e2b490'
   hair: '#c4c0ba'
+face:
+  mouth: neutral
+  brow: heavy
 outfit:
   top: tunic
   sleeves: long
@@ -29,3 +33,4 @@ game:
   description: A resident of the Ninja Village (gate address SILENT), a mountain village of the ninja dimension. Generated
     by chargen; it parodies no one, and its look is everyday village dress, not a costume. Matsuda referees the Bamboo Pass,
     where every visitor is an opponent, and keeps the count.
+  gear: [sash_ends, crossed_collar, lanyard]

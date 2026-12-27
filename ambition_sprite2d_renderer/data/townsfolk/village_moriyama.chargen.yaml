@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Moriyama
 base: slim_male
+family: toon
 seed: 77
 body:
   height_cm: 163
@@ -12,6 +13,9 @@ hair:
 palette:
   skin: '#d9a982'
   hair: '#b8b2aa'
+face:
+  mouth: smirk
+  brow: heavy
 outfit:
   top: tunic
   sleeves: rolled
@@ -32,3 +36,4 @@ game:
   description: A resident of the Ninja Village (gate address SILENT), a mountain village of the ninja dimension. Generated
     by chargen; it parodies no one, and its look is everyday village dress, not a costume. Moriyama burns charcoal in the
     cedar forest and has outlasted every ninja who tried to sneak past his kiln.
+  gear: [soot, towel, patches]

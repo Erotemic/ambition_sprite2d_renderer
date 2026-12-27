@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Hayashi
 base: broad_male
+family: toon
 seed: 25
 body:
   height_cm: 176
@@ -12,13 +13,16 @@ hair:
 palette:
   skin: '#d9a17b'
   hair: '#9b9690'
+face:
+  mouth: neutral
+  brow: straight
 outfit:
   top: tunic
   sleeves: long
   neckline: v
   top_color: '#e6dec9'
   outer: robe
-  outer_length: hip
+  outer_length: ankle
   outer_color: '#2f3440'
   bottom: trousers
   bottom_color: '#2f3440'
@@ -32,3 +36,4 @@ game:
   description: A resident of the Ninja Village (gate address SILENT), a mountain village of the ninja dimension. Generated
     by chargen; it parodies no one, and its look is everyday village dress, not a costume. The teacher of the village dojo,
     who runs its rank exam.
+  gear: [sash_ends, crossed_collar]

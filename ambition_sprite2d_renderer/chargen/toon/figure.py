@@ -350,7 +350,7 @@ def legs(st: Stage, w: Clothes, z) -> None:
         st.part(f"{depth}_leg_u", f"{depth}_leg_u", z[f"{depth}_leg_u"], thigh)
         st.part(f"{depth}_leg_l", f"{depth}_leg_l", z[f"{depth}_leg_l"], shin)
         _joint(st, f"{depth}_knee", f"{depth}_leg_u", f"{depth}_leg_l", H, K, A, (knee, lerp(knee, lerp(rt, rk, .55) + e, .7)), (knee, lerp(knee, ra + e, .25) if not bare else rc), rc * 2, tone)
-        foot(st, w, depth, side, z[f"{depth}_leg_foot"])
+        (w.feet.foot or foot)(st, w, depth, side, z[f"{depth}_leg_foot"])
 
 
 def foot(st: Stage, w: Clothes, depth: str, side: str, z: float) -> None:
@@ -818,7 +818,16 @@ def draw(st: Stage) -> None:
     z = zmap_for(st.view, tucked=False)
     legs(st, w, z)
     trunk(st, w, z)
-    hanging(st, w, z)
+    if w.o.outer == "kimono":
+        from . import kimono
+
+        kimono.collar(st, w)
+        kimono.skirt(st, w)
+        kimono.sleeves(st, w, z)
+        if any(a.knot for a in w.worn):
+            kimono.knot(st, w, z)
+    else:
+        hanging(st, w, z)
     arms(st, w, z)
     neckwear(st, w)
     st.clothes = w

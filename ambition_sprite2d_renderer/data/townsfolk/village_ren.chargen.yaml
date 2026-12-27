@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Ren
 base: slim_female
+family: toon
 seed: 26
 body:
   height_cm: 165
@@ -11,6 +12,9 @@ hair:
 palette:
   skin: '#efc6a8'
   hair: '#26201c'
+face:
+  mouth: smirk
+  brow: angled
 outfit:
   top: tunic
   sleeves: long
@@ -31,3 +35,4 @@ game:
   description: A resident of the Ninja Village (gate address SILENT), a mountain village of the ninja dimension. Generated
     by chargen; it parodies no one, and its look is everyday village dress, not a costume. The dojo's top student, who names
     a new rival every week.
+  gear: [hachimaki, sash_ends, crossed_collar]

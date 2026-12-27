@@ -56,7 +56,7 @@ def part(slot: str, name: str, **facts):
 
 def _shelf(slot: str) -> Dict[str, Piece]:
     # The modules that have the parts fill the library when they load.
-    from . import figure, hair  # noqa: F401
+    from . import figure, hair, kimono  # noqa: F401
 
     return _PARTS[slot]
 
@@ -78,23 +78,26 @@ def get(slot: str, name: str, who: str = "") -> Piece:
 READS = {
     "body": {"height_cm", "head", "shoulders", "chest", "waist", "hips", "belly", "bust", "legs", "arms", "neck", "limbs", "age", "rest_hand_style",
              "rest_arm_splay", "rest_head_pitch", "hold_trunk", "bust_profile", "bust_height", "bust_width", "bust_lift", "neck_profile", "trapezius"},
-    "face": {"eye_size", "eye_spacing", "brow", "brow_weight", "brow_height", "nose", "nose_size", "nose_length_scale", "nose_width_scale", "nose_projection_scale",
-             "mouth", "mouth_width", "lips", "jaw", "jaw_width", "chin", "ears"},
-    "hair": {"style", "facial", "volume", "length", "beard_length", "beard_width"},
-    "head": {"species"},
-    "palette": {"skin", "hair"},
+    "face": {"eye_size", "eye_shape", "iris_scale", "eye_spacing", "brow", "brow_weight", "brow_height", "nose", "nose_size", "nose_length_scale", "nose_width_scale", "nose_projection_scale",
+             "makeup", "mouth", "mouth_width", "lips", "jaw", "jaw_width", "chin", "ears"},
+    "hair": {"style", "facial", "volume", "length", "beard_length", "beard_width", "ornaments", "ornament_color"},
+    "head": {"species", "muzzle", "ears", "ear_length", "ear_size", "ear_lop", "marking", "cheek_fluff", "stripes", "face_length", "face_mark", "horn_style", "horns",
+             "flews", "cere", "sheen", "snout_width", "scute_rows"},
+    "palette": {"skin", "hair", "eyes"},
     "outfit": {"top", "sleeves", "sleeve_band_side", "sleeve_band_color", "sleeve_band_mark", "neckline", "top_color", "outer", "outer_length", "outer_color", "outer_open", "bottom", "bottom_color", "shoes", "shoe_color",
-               "hat", "hat_color", "accessories", "accent_color"},
+               "hat", "hat_color", "accessories", "accent_color", "trim_color", "motif", "geta_height", "obi_color", "obi_knot"},
 }
 
 
 def check_settings(spec) -> None:
     """Refuse a record that asks for what this look does not draw."""
-    if spec.head.species != "human":
+    from .beast import BEASTS
+
+    if spec.head.species not in ("human", *BEASTS):
         raise ValueError(f"{spec.name}: the toon look draws no {spec.head.species}")
     if spec.outfit.wardrobe or getattr(spec, "overlay", ""):
         raise ValueError(f"{spec.name}: the toon look has no wardrobe alternates and no overlay art")
-    seeded = _seeded(spec.base, spec.seed)
+    seeded = _seeded(spec.base, spec.seed, spec.head.species)
     lost = sorted(f"{section}.{k}" for section, read in READS.items() for k, v in vars(getattr(spec, section)).items()
                   if k not in read and v not in (getattr(getattr(seeded, section), k), getattr(type(getattr(spec, section))(), k)))
     if lost:
@@ -102,11 +105,11 @@ def check_settings(spec) -> None:
 
 
 @lru_cache(maxsize=64)
-def _seeded(base: str, seed: int):
+def _seeded(base: str, seed: int, species: str = "human"):
     """The character that the seed gives, with nothing from an author."""
     from ..spec import generate
 
-    return generate(base, seed)
+    return generate(base, seed) if species == "human" else generate(base, seed, {"head": {"species": species}})
 
 
 __all__ = ["Piece", "READS", "add", "check_settings", "get", "names", "part"]

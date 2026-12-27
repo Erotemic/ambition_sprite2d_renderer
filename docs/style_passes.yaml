@@ -142,8 +142,9 @@ batches:
       port_wren: {face: {mouth: smile, brow: arched}, game: {gear: [towel, keys, embroidery]}}
   - id: 4
     title: The Ninja Village
-    status: proposed
+    status: published
     proposed: 2026-12-27
+    approved: 2026-12-27
     # Everyday village dress. Nagisa is not in it: her drawing is her own.
     people:
       village_daichi: {face: {mouth: smile, brow: arched}, game: {gear: [hachimaki, sash_ends]}}
@@ -155,3 +156,24 @@ batches:
       village_sato: {face: {mouth: smile, brow: soft}, game: {gear: [sash_ends, crossed_collar, beads]}}
       village_tsuru: {face: {mouth: smile, brow: arched}, game: {gear: [satchel, pouches, crossed_collar]}}
       village_ume: {face: {mouth: smile, brow: soft}, game: {gear: [towel, crossed_collar, embroidery]}}
+  - id: 5
+    title: Nagisa, and the first people with an animal's head
+    status: published
+    proposed: 2026-12-27
+    approved: 2026-12-27
+    # Jon, 2026-12-27: "We want to get her style consistent with the rest of
+    # the characters. So that might be like redoing some of the things."
+    people:
+      village_nagisa: {face: {mouth: smile}}
+      frontier_yardmaster: {face: {mouth: smirk, brow: heavy}, game: {gear: [keys]}}
+      capital_doctor: {head: {flews: .9, ear_length: 1.3, marking: saddle}, face: {mouth: smile, brow: soft}, game: {gear: [lanyard]}}
+      frontier_mechanic: {head: {flews: 0.0}, face: {mouth: smile, brow: arched}, game: {gear: [bib_tools, pouches, neckerchief]}}
+      frontier_foreman: {head: {flews: 0.0}, face: {mouth: neutral, brow: heavy}, game: {gear: [patches, pouches]}}
+      frontier_barkeep: {face: {mouth: smile, brow: arched}, game: {gear: [towel]}}
+      eureka_mina: {face: {mouth: smile, brow: soft}, game: {gear: [cup_print]}}
+      capital_vendor: {face: {mouth: smile, brow: soft}, game: {gear: [pouches]}}
+      frontier_innkeeper: {face: {mouth: smile, brow: soft}, game: {gear: [towel, keys]}}
+      capital_grocer: {face: {mouth: smile, brow: arched}, game: {gear: [pouches]}}
+      frontier_liveryman: {face: {mouth: smile, brow: soft}, game: {gear: [neckerchief, patches]}}
+      capital_clothier: {face: {mouth: smirk, brow: arched}, game: {gear: [tape_measure]}}
+      capital_bookseller: {face: {mouth: neutral, brow: arched}, game: {gear: [brooch]}}
