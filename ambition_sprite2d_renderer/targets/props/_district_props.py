@@ -26,6 +26,7 @@ from PIL import Image, ImageFilter
 from ...authoring.sheet_build import build_sheet
 from ...authoring.western_toon import grade
 from ...authoring.texel_density import foreground_density, prop_density
+from ...image_io import settle_edge_colours
 from ._town_kit import Canvas, Kit
 from ._door_leaf import OPENING_FRAMES, ROW as DOOR_ROW, DoorLeaf, doorway, opening as door_opening
 
@@ -172,6 +173,28 @@ def _actor(name: str, piece: Piece) -> dict:
     }
 
 
+def _parts_that_make_one(parts: List[Image.Image]) -> Tuple[List[Image.Image], Image.Image]:
+    """The layers and the whole picture that they make, in the colours that the
+    sheet's writer gives to faint pixels. It takes those colours from the firm
+    pixels beside each one, and between two layers the whole has other
+    neighbours than each layer. Such a pixel is almost clear: it goes, so the
+    layers of a cut make the same picture as the whole."""
+    parts = [settle_edge_colours(part) for part in parts]
+    def whole():
+        made = Image.new("RGBA", parts[0].size)
+        for part in parts:
+            made.alpha_composite(part)
+        return made
+    made = np.asarray(whole())
+    odd = (made != np.asarray(settle_edge_colours(whole()))).any(-1) & (made[..., 3] > 0)
+    if odd.any():
+        for i, part in enumerate(parts):
+            pixels = np.array(part)
+            pixels[odd, 3] = 0
+            parts[i] = Image.fromarray(pixels, "RGBA")
+    return parts, whole()
+
+
 def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str, dict]:
     """The registry entries of `pieces`."""
 
@@ -199,9 +222,7 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
                 # Reconstruct the exact published intact image from the same
                 # downsampled component rasters. This avoids changing alpha
                 # coverage at overlapping antialiased edges on a cut.
-                idle = Image.new("RGBA", size)
-                for part in parts:
-                    idle.alpha_composite(part)
+                parts, idle = _parts_that_make_one(parts)
             else:
                 idle = draw(name, piece, pal, sun)
 
