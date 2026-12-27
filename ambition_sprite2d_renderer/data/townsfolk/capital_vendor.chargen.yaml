@@ -27,5 +27,6 @@ outfit:
   accessories:
   - necklace
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_vendor
   description: Rima bakes bread for the passengers and the night shift.

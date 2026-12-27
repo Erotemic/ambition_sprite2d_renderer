@@ -786,6 +786,7 @@ def make_person(a: Amphibian):
               ('profile_idle',8,150),*AFFECTION_ROWS]
     X.additional_tween_rows = ('idle','walk','run','jump','fall','land_hard','swim','talk','interact','front','front_talk','profile_idle',
                                *(row for row,_,_ in AFFECTION_ROWS))
+    X.sleeps()
     return X
 
 

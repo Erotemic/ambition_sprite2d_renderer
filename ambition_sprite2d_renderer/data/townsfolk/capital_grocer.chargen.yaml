@@ -28,5 +28,6 @@ outfit:
   hat_color: '#c8553d'
   accessories: []
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_grocer
   description: Tilly Tare, a rabbit, weighs out the groceries of Tare and Daughter. She is the daughter.

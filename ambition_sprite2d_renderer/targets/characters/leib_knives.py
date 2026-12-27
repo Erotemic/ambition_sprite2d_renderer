@@ -252,8 +252,8 @@ X.torso = R.make_torso(K, ("leib",), COAT, COAT_DARK, back=(9.4, 9.8, 8.6, 11.8)
 
 def _hilts(ctx) -> List[Stamp]:
     """The two blades in their sheaths at his hip, behind him, when he does
-    not have them in his hands."""
-    if float(ctx.pose["armed"]) > 0.5:
+    not have them in his hands. He takes them off for bed."""
+    if float(ctx.pose["armed"]) > 0.5 or ctx.anim in ("sleep_start", "sleep", "wake"):
         return []
 
     def shape(d) -> None:
@@ -434,6 +434,8 @@ def taunt(i: int, n: int):
 
 X.rows = [("idle", 8, 132), ("walk", 8, 96), ("talk", 8, 106), ("slash", 7, 70), ("crosscut", 8, 66), ("integral_sweep", 9, 72), ("notation", 8, 92),
           ("block", 6, 82), ("hit", 5, 86), ("death", 8, 110), ("taunt", 8, 96)]
+# His wig is under his head, so he lies higher, as in `death`.
+X.sleeps(armed=0.0, off=(13.0, -7.0))
 X.articulated_arms = True
 X.additional_tween_rows = ("slash", "crosscut")
 

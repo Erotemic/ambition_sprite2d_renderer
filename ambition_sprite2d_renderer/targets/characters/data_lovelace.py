@@ -386,6 +386,7 @@ def self_repair(i: int, n: int):
 
 
 X.rows = [("idle", 8, 130), ("walk", 8, 102), ("talk", 8, 110), ("compute", 8, 92), ("analytical_burst", 8, 88), ("self_repair", 8, 96), ("death", 8, 116)]
+X.sleeps()
 
 # ---- From the front --------------------------------------------------------------
 

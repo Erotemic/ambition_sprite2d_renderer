@@ -26,5 +26,6 @@ outfit:
   hat_color: '#3a322c'
   accessories: []
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_potter
   description: Clay Finch, a finch, throws pots on the Rail Workers terrace. He is pleased when one breaks.

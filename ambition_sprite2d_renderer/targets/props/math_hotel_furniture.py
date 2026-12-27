@@ -167,7 +167,8 @@ def bed(c, w, h, quilt, *, double):
 
 def bed_piece(quilt, double):
     w, h = (220, 100) if double else (170, 96)
-    return Piece((0, 0, w, h), lambda c, _k: bed(c, w, h, QUILTS[quilt], double=double))
+    return Piece((0, 0, w, h), lambda c, _k: bed(c, w, h, QUILTS[quilt], double=double),
+                 contacts=(("approach", (w / 2, h)), ("pillow", (39, h - 60)), ("foot", (w - 18, h - 55))))
 
 
 # --- by the bed -----------------------------------------------------------

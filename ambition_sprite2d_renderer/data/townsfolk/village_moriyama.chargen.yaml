@@ -28,6 +28,7 @@ outfit:
   - scarf
   accent_color: '#c8bfa8'
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_village_moriyama
   description: A resident of the Ninja Village (gate address SILENT), a mountain village of the ninja dimension. Generated
     by chargen; it parodies no one, and its look is everyday village dress, not a costume. Moriyama burns charcoal in the

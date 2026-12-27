@@ -26,5 +26,6 @@ outfit:
   accessories:
   - glasses
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_dispatcher
   description: Nell dispatches passenger trains and keeps time at the Western capital's terminus.

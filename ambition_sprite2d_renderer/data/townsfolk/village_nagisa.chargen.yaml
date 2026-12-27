@@ -45,6 +45,7 @@ outfit:
   obi_color: '#c9a24a'
   obi_knot: taiko
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_village_nagisa
   description: Nagisa the Gatekeeper, keeper of the Ninja Village's dimension gate, an albino alligator geisha in a blossom kimono,
     an obi and tall geta, made by the character generator. She parodies no one.
