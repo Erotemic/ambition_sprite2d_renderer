@@ -82,8 +82,27 @@ class Pen:
         self.rect(x1 - edge, y0, x1, y1, scale(col, .74)); self.rect(x0, y1 - edge, x1, y1, scale(col, .74))
         self.rect(x0, y0, x1 - edge, y0 + edge * .7, mix(col, (255, 250, 230), .45)); self.rect(x0, y0, x0 + edge * .7, y1 - edge, mix(col, (255, 250, 230), .3))
 
+    def opening(self, x0, y0, x1, y1, bars=(1, 1), frame=INKY, w=4.0, sill=True):
+        """A window in the wall of a room: a frame with its contour, and an
+        opening on the scenery behind the wall. Draw it after the wall."""
+        c, e = self.c, 2.0
+        self.rect(x0 - w - e, y0 - w - e, x1 + w + e, y1 + w + e, INKY); self.rect(x0 - w, y0 - w, x1 + w, y1 + w, frame)
+        self.rect(x0 - w, y0 - w, x1 + w, y0 - w + 1.6, mix(frame, (255, 255, 255), .4)); self.rect(x0 - 1.4, y0 - 1.4, x1 + 1.4, y1 + 1.4, INKY)
+        m = c.mask(box(x0 + 1.6, y0 + 3, x1, y1))
+        c.cut(m)
+        k = (x1 - x0) * .42
+        for a, b in ((.3, .9), (1.1, 1.3)):
+            c.put(m * c.mask(lambda p: p.poly([(x0 + k * a, y1), (x0 + k * b, y1), (x0 + k * (b + 1), y0), (x0 + k * (a + 1), y0)])), (255, 250, 232), .2)
+        nx, ny = bars
+        for r, col in ((1.9, INKY), (.8, frame)):
+            self.rects([(x0 + (x1 - x0) * i / (nx + 1) - r, y0, x0 + (x1 - x0) * i / (nx + 1) + r, y1) for i in range(1, nx + 1)]
+                       + [(x0, y0 + (y1 - y0) * i / (ny + 1) - r, x1, y0 + (y1 - y0) * i / (ny + 1) + r) for i in range(1, ny + 1)], col)
+        if sill:
+            self.rect(x0 - w - 8, y1 + w, x1 + w + 8, y1 + w + 11, INKY); self.rect(x0 - w - 6, y1 + w + 2, x1 + w + 6, y1 + w + 9, mix(frame, (255, 255, 255), .3))
+
     def glass(self, x0, y0, x1, y1, lit=False, bars=(1, 1), frame=INKY, w=2.0):
-        """A window: two flat tones and a slanted light."""
+        """The window of a front, seen from the street: two flat tones and a
+        slanted light. A room looks out through `opening`."""
         self.rect(x0 - w * 1.6, y0 - w * 1.6, x1 + w * 1.6, y1 + w * 1.6, frame)
         a, b = ((255, 214, 128), (255, 236, 178)) if lit else ((112, 142, 186), (164, 194, 222))
         self.rect(x0, y0, x1, y1, a)

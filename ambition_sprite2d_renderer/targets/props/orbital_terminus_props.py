@@ -48,45 +48,14 @@ def deck(c,left,right,top):
 
 
 def planet_view(c, bounds):
-    """Orthographic illuminated planet, cloud bands and atmospheric limb.
-
-    The broad window looks onto a full disk from the orbital station. No
-    literal Earth geography is implied: this is the Science dimension.
-    """
+    """The broad window of the hall: a round-cornered viewport in a bolted rim.
+    The planet and the stars stand behind the station (its backdrop)."""
     x0,y0,x1,y1=bounds
     glass=c.mask(lambda p:(p.rect(x0+30,y0,x1-30,y1),p.rect(x0,y0+30,x1,y1-30),
                           [p.ellipse(x,y,30) for x in (x0+30,x1-30) for y in (y0+30,y1-30)]))
-    c.put(glass,(7,11,25))
-    rng=c.rand('terminus_stars')
-    stars=[(rng.uniform(x0+6,x1-6),rng.uniform(y0+6,y1-6),rng.uniform(.35,1.1)) for _ in range(95)]
-    c.put(glass*c.mask(lambda p:[p.ellipse(x,y,r) for x,y,r in stars]),(180,204,232),.75)
-    cx,cy,r=(x0+x1)/2,(y0+y1)/2+30,126
-    # 3D normal on the visible hemisphere and directional illumination.
-    nx,ny=(c.x-cx)/r,(c.y-cy)/r
-    radial=nx*nx+ny*ny
-    nz=np.sqrt(np.clip(1-radial,0,1))
-    diffuse=np.clip(-.55*nx-.43*ny+.71*nz,0,1)
-    world=glass*c.mask(lambda p:p.ellipse(cx,cy,r))
-    # Land masses and cloud fields, stretched into belts, with coherent
-    # multi-scale variation; shade both by the same light vector.
-    land=c.noise('terminus_continents',5,5,4)
-    coast=np.clip((land-.51)*22,0,1)
-    dry=np.clip(.65-np.abs(ny),0,1)*coast
-    color=np.empty((*radial.shape,3),np.float32)
-    for i,(o,l,d) in enumerate(zip((35,95,167),(88,137,96),(182,162,102))):
-        color[...,i]=o*(1-coast)+l*coast+(d-l)*dry*.7
-    cloud=c.noise('terminus_cloud_belts',6,14,4)
-    wisps=np.clip((cloud-.55+.07*np.sin(ny*14+nx*3))*6,0,.91)
-    color=color*(1-wisps[...,None])+np.asarray((230,239,243))*wisps[...,None]
-    shade=.15+.85*diffuse
-    color=color*shade[...,None]
-    limb=np.clip((1-nz)**3,0,1)*(.2+.8*diffuse)
-    color=color*(1-.47*limb[...,None])+np.asarray((81,163,230))*.47*limb[...,None]
-    c.paint(world,np.clip(color,0,255))
-    halo=glass*c.mask(lambda p:p.ring(cx,cy,r+1.8,2.6),blur=1.2)
-    c.light(halo,(95,178,245),.70)
+    c.cut(glass)
     # A low-reflection protective viewport, with its original rounded rim.
-    c.light(glass*c.mask(lambda p:p.poly([(x0+42,y1),(x0+61,y1),(x0+207,y0),(x0+190,y0)]),blur=2), (211,236,250),.12)
+    c.put(glass*c.mask(lambda p:p.poly([(x0+42,y1),(x0+61,y1),(x0+207,y0),(x0+190,y0)])), (211,236,250),.14)
     rim=c.mask(lambda p:(p.rect(x0+30,y0-12,x1-30,y0),p.rect(x0+30,y1,x1-30,y1+12),
                          p.rect(x0-12,y0+30,x0,y1-30),p.rect(x1,y0+30,x1+12,y1-30),
                          [p.ring(x,y,36,12) for x in (x0+30,x1-30) for y in (y0+30,y1-30)]))*(1-glass)

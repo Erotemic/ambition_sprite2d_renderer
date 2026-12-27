@@ -251,16 +251,13 @@ def walls(p, w, paper, sprig_colour, panel, west=False, east=False):
 def with_window(wall, x, y, w, h):
     """The `Piece.draw` of a room's wall with a wide window in it. The glass is
     cut out of the wall: the jungle stands behind the room (its `backdrop`)."""
-    def frame(p):
+    def draw(p):
         wall(p)
         p.shape(box(x-12, y-12, x+w+12, y+h+12, 8), WOOD_DARK, ink=4.2, shade=0, lit=0)
         p.line(box(x, y, x+w, y+h), 5)
-
-    def run(c, k):
-        T(frame)(c, k)
-        c.cut(c.mask(lambda pen: pen.rect(x, y, x+w, y+h)))
-        T(lambda p: hangings(p, x, y, w, h))(c, k)
-    return run
+        p.cut(box(x, y, x+w, y+h))
+        hangings(p, x, y, w, h)
+    return T(draw)
 
 
 def hangings(p, x, y, w, h):

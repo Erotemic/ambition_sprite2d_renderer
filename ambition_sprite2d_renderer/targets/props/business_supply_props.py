@@ -148,7 +148,7 @@ def shop_wall(b):
     b.rect(0, 0, w, h, (246, 230, 196)); b.rects([(x, 0, x + 2, h) for x in range(0, w, 32)], (222, 200, 160))
     b.rect(0, 300, w, h, TEAL); b.rects([(x + 8, 316, x + 56, 402) for x in range(0, w, 64)], TEAL_D); b.rects([(x + 11, 319, x + 56, 402) for x in range(0, w, 64)], scale(TEAL, 1.12))
     b.rect(0, 294, w, 302, ORANGE); b.rect(0, 302, w, 304, INKY); b.rect(0, h - 10, w, h, INKY)
-    b.glass(72, 60, 184, 130, True, (3, 1), TEAL_D); b.rect(0, 0, w, 12, ORANGE_D); b.rect(0, 12, w, 15, INKY)
+    b.opening(72, 60, 184, 130, (3, 0), TEAL_D); b.rect(0, 0, w, 12, ORANGE_D); b.rect(0, 12, w, 15, INKY)
 
 
 def ware_wall(b, dado=True):
@@ -158,7 +158,7 @@ def ware_wall(b, dado=True):
     if dado:
         b.rect(0, h - 120, w, h, scale(TEAL_D, .95)); b.rect(0, h - 124, w, h - 120, ORANGE)
     b.block(0, 0, 18, h, STEEL_DARK, 4); b.ovals([(9, y, 2.4, 2.4) for y in range(16, h, 40)], STEEL_LIGHT)
-    b.glass(64, 40, 212, 92, False, (4, 0), INKY)
+    b.opening(64, 40, 212, 92, (4, 0), STEEL_DARK)
 
 
 def shelves(b):

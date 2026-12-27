@@ -1063,7 +1063,9 @@ def lecture_room(c, k):
     for x in (840, 1040, 1240, 1440):
         c.put(c.mask(lambda p: p.arch(x - 9, 80, x + 79, 306)), WOOD_DARK)
         c.put(c.mask(lambda p: p.arch(x - 5, 85, x + 75, 304)), STONE_LIGHT)
-        window(c, x, 90, x + 70, 300, lit=False, arch=True)
+        c.cut(c.mask(lambda p: p.arch(x, 90, x + 70, 300)))
+        c.put(c.mask(lambda p: p.arch(x, 90, x + 70, 300)) * c.mask(lambda p: [p.poly([(x + a, 300), (x + b, 300), (x + b + 44, 90), (x + a + 44, 90)]) for a, b in ((-4, 18), (24, 30))]), (255, 250, 232), .2)
+        c.put(c.mask(lambda p: (p.rect(x + 34, 90, x + 36, 300), p.rect(x, 104, x + 70, 105.4))), STEEL_DARK)
         c.put(c.mask(lambda p: [p.rect(x, y, x + 70, y + 1.6) for y in (150, 205, 255)]), GOLD_DARK)
         c.put(c.mask(box(x - 12, 302, x + 82, 307)), WOOD_LIGHT)
     # The whiteboard and its chart: an arrow that only goes up.
