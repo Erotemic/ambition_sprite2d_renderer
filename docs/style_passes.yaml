@@ -87,9 +87,10 @@ batches:
   - id: 1
     title: The valley village, Hobford's people, and the last five of Capital
     # proposed -> approved / changes / rejected -> published
-    status: approved
+    status: published
     proposed: 2026-12-26
     approved: 2026-12-27
+    published: 2026-12-27
     # With the batch, in the game: the laser sword and the flashlight are items
     # that their people hold (`game.holds`), and the wizard has a flashlight, not
     # a calculator (Jon, 2026-12-27).
