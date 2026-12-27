@@ -24,7 +24,11 @@ DRAWN_CM = 158
 #: Seconds of each strike: the warning, the strike, the time he is open.
 SNAP, CLEAVE, SWEEP, ROCKET = (.52, .14, .66), (.80, .14, .96), (.62, .20, .78), (.86, .46, 1.18)
 STRIKES = {"claw_snap": SNAP, "anchor_cleave": CLEAVE, "anchor_sweep": SWEEP, "tail_rocket": ROCKET}
-ROWS = ("idle", "notice", "walk", "run", "jump", "fall", "land", "fight_idle", "fight_walk", *STRIKES,
+#: His set piece: the claw, the low sweep and the cleave, one after the other. Each has the second at
+#: which its own seconds start. The first two are open for a shorter time than when they come alone.
+COURSES = (("claw_snap", 0.), ("anchor_sweep", 1.12), ("anchor_cleave", 2.40))
+COURSES_S = 2.40 + sum(CLEAVE)
+ROWS = ("idle", "notice", "walk", "run", "jump", "fall", "land", "fight_idle", "fight_walk", *STRIKES, "three_courses",
         "hurt", "hit_high", "hit_mid", "hit_low", "hit_air", "launch_up", "launch_horizontal", "launch_down", "tumble",
         "prone_face_up", "prone_face_down", "getup", "grabbed", "death", "death_idle", "talk", "taunt")
 
@@ -74,9 +78,12 @@ def motion_library(fig):
     clips["talk"] = replace(clips["talk"], frames=18, ms=76, view="front_3q", keys=_cycle([
         rest(vis="m"), wide(rest(lh=say(.6), vis="a", lean=-5., head=(-6., 0.))), rest(lh=say(.9), vis="o", lean=-6.), wide(rest(lh=say(1.), vis="a", head=(-9., 0.), lean=-7.)), rest(lh=say(.6), vis="e"), rest(lh=say(.2), vis="a")]))
 
+    timed = {}
+
     def strike(name, frames, keys):
         """Keys are in seconds of the move."""
         total = sum(STRIKES[name])
+        timed[name] = list(keys)
         keys[0], keys[-1] = ((s, visible(p, haft=False, slung=True)) for s, p in (keys[0], keys[-1]))
         clips[name] = Clip(name, frames, round(1000 * total / frames), False, [(s / total, p) for s, p in keys], "side", "attack")
     base = feet(.24, -.24)
@@ -112,6 +119,15 @@ def motion_library(fig):
     dizzy = lambda lean, nod: shut(rest(lean=lean, head=(nod, 6.), root=(.02, -.10, 0.), **prop, **{**fight, "face": "pained"}))
     strike("tail_rocket", 46, [(0., rest()), (.26, coil), (.44, replace(coil, lean=38.)), (.60, coil), (a - .06, replace(coil, lean=40.)), (a + .04, fly), (a + b, fly), (a + b + .16, dizzy(30., 14.)), (a + b + .38, dizzy(20., -14.)), (a + b + .60, dizzy(27., 12.)), (a + b + .82, dizzy(19., -8.)),
                                (a + b + c, rest())])
+    # The three together. A course goes into the next one, so the rests between them are left out.
+    keys = [(0., visible(rest(), haft=False, slung=True))]
+    for i, (name, start) in enumerate(COURSES):
+        end = COURSES[i + 1][1] if i + 1 < len(COURSES) else COURSES_S
+        for t, p in timed[name][1:-1]:
+            if start + t < end + 1e-6:
+                keys.append((start + t, visible(p, haft=False, slung=True) if name == "claw_snap" else p))
+    keys.append((COURSES_S, visible(rest(), haft=False, slung=True)))
+    clips["three_courses"] = Clip("three_courses", 86, round(1000 * COURSES_S / 86), False, [(t / COURSES_S, p) for t, p in keys], "side", "attack")
     # In a strike the anchor leaves his shoulder with the first key.
     for name in ("idle", "walk", "run", "fight_walk", "fight_idle", "jump", "fall", "land", "notice", "taunt", "talk", "claw_snap"):
         clips[name] = sling(clips[name])
@@ -121,11 +137,14 @@ def motion_library(fig):
 
 STRIKE_BINDINGS = {name: {"animation": name, "events": [{"t": a / (a + b + c), "event": "hitbox_active_start", "source": f"{TARGET_NAME}.{name}"},
                                                         {"t": (a + b) / (a + b + c), "event": "hitbox_active_end", "source": f"{TARGET_NAME}.{name}"}]} for name, (a, b, c) in STRIKES.items()}
+STRIKE_BINDINGS["three_courses"] = {"animation": "three_courses", "events": [
+    {"t": (start + at) / COURSES_S, "event": event, "source": f"{TARGET_NAME}.{name}"} for name, start in COURSES
+    for at, event in ((STRIKES[name][0], "hitbox_active_start"), (sum(STRIKES[name][:2]), "hitbox_active_end"))]}
 ACTOR_METADATA = crew.actor_metadata(
     "npc_rival_captain", "Commodore Thermidor", ["pirate", "lobster", "heavy", "enemy"], "Heavy",
     "A big lobster in a plum coat with gold on it, a bicorne with a pot lid for a badge, and a bib that he wears like a medal. He carries an anchor and has one great claw.",
     "He leads the crew that boards Roo's ship. The claw is quick and close, the anchor comes down or goes round low, and he flies along the deck tail first.",
-    {**{f"action.{n}": b for n, b in STRIKE_BINDINGS.items()}, "action.melee.primary": STRIKE_BINDINGS["claw_snap"]})
+    {**{f"action.{n}": b for n, b in STRIKE_BINDINGS.items()}, "action.melee.primary": STRIKE_BINDINGS["three_courses"]})
 
 
 def write(out_dir, rows):
