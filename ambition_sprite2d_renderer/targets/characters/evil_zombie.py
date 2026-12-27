@@ -21,7 +21,9 @@ shadow.
 His attacks are slow and easy to read: ``slash`` (both arms come up, then
 down on you in a clumsy swipe) and ``attack_side`` (he lurches forward,
 grabs and bites). ``taunt`` is a groan. ``emerge`` is how he gets up off the
-floor; ``death_idle`` is him lying there after his ``death`` row.
+floor; ``death_idle`` is him lying there after his ``death`` row. The ground
+takes him (``bury``), a heap of stones lies there (``buried``), and he digs
+himself out (``dig_out``).
 
 He is a person of ``_person_rig``.
 """
@@ -579,10 +581,147 @@ def _effects(ctx) -> List[Stamp]:
 
 X.effects = _effects
 
+# ---- He digs himself out again -----------------------------------------------
+#
+# The game draws him in front of the floor, so what is under the floor is not
+# drawn at all: each of these frames is a picture of him cut at the ground
+# line, and the heap of stones over it.
+
+STONE: RGBA = (128, 118, 106, 255)
+STONE_DARK: RGBA = (82, 76, 72, 255)
+STONE_LIGHT: RGBA = (166, 156, 140, 255)
+#: The middle of the heap: the middle of him as he lies.
+HEAP_X = X.cx - 2.0
+
+#: Upright in the ground, one arm straight up out of it.
+ARM_OUT = P(hip=(0.0, 0.0), lean=2.0, head=(1.0, 1.0, -4.0), na=(3.0, -38.0), nab=-1.0, fa=(4.0, 25.0), nh="open", fh="soft", eyes="open", mouth="open")
+#: His elbows over the edge, his weight on them.
+ELBOWS = P(hip=(0.0, 2.0), lean=22.0, head=(2.0, 1.0, 2.0), na=(22.0, 14.0), fa=(18.0, 18.0), nh="flat", fh="flat", eyes="open", mouth="big")
+#: Out as far as his knees, one hand on the floor.
+KNEES = P(hip=(1.0, 17.0), lean=40.0, head=(2.0, 1.0, 8.0), na=(16.0, 24.0), fa=(10.0, 28.0), nh="flat", fh="flat", nf=(-18.0, -4.0, 100.0),
+          ff=(8.0, 0.0, 0.0), eyes="open", mouth="open", hem=(1.0, 2.0))
+#: ``(when, pose, how deep the ground has him)``.
+CLIMB = [(0.0, ARM_OUT, 124.0), (0.2, ARM_OUT, 124.0), (0.38, ARM_OUT, 94.0), (0.56, dict(ARM_OUT, na=(17.0, -12.0), fa=(16.0, 0.0)), 58.0),
+         (0.7, ELBOWS, 36.0), (0.84, KNEES, 0.0), (0.9, KNEES, 0.0), (1.0, None, 0.0)]
+
+
+@X.row
+def bury(i: int, n: int):
+    del i, n
+    return PRONE
+
+
+@X.row
+def buried(i: int, n: int):
+    del i, n
+    return PRONE
+
+
+@X.row
+def dig_out(i: int, n: int):
+    # Into the first pose of ``idle``, so nothing jumps when he comes on.
+    return X.keys(shot(i, n), [(u, X.full(pose) if pose is not None else idle(0, 8)) for u, pose, _deep in CLIMB])
+
+
+def _deep(anim: str, i: int, n: int) -> float:
+    u = shot(i, n)
+    if anim == "bury":
+        return 37.0 * u * u
+    for (u0, _p, d0), (u1, _q, d1) in zip(CLIMB, CLIMB[1:]):
+        if u <= u1:
+            return lerp(d0, d1, (u - u0) / (u1 - u0))
+    return 0.0
+
+
+def _above_ground(anim: str, i: int, n: int):
+    """Him as deep in the ground as this frame has him, cut at the ground
+    line: ``(piece, where)``, or none. Painted once, before the sheet is
+    recorded (``render``): the recording must not see his parts."""
+    key = ("above_ground", anim, i, n)
+    if key not in K._pieces:
+        whole = X.paint_pose(X.frame_context(anim, i, n), native=True)
+        floor = K.s(X.ground + 1.0)
+        down = K.s(_deep(anim, i, n))
+        cut = K.new_frame()
+        if down < floor:
+            cut.paste(whole.crop((0, 0, whole.width, floor - down)), (0, down))
+        box = cut.getchannel("A").getbbox()
+        K._pieces[key] = None if box is None else (cut.crop(box), (-float(box[0]), -float(box[1])))
+    return K._pieces[key]
+
+
+def _heap():
+    """The heap of broken stone over him, from the middle of its foot."""
+    stones = ((-37, 4, 7, 5), (36, 4, 7, 5), (-25, 7, 10, 8), (24, 7, 11, 8), (-10, 10, 12, 10), (9, 11, 12, 10), (0, 5, 16, 7))
+
+    def shape(d) -> None:
+        for x, y, rx, ry in stones:
+            K.poly(d, [K.at(x - rx, -y + ry * 0.4), K.at(x - rx * 0.6, -y - ry * 0.7), K.at(x + rx * 0.2, -y - ry), K.at(x + rx * 0.9, -y - ry * 0.3),
+                       K.at(x + rx, -y + ry * 0.6), K.at(x + rx * 0.5, 0.0), K.at(x - rx * 0.6, 0.0)], WHITE)
+        K.poly(d, [K.at(-44.0, 0.0), K.at(-30.0, -6.0), K.at(30.0, -6.0), K.at(44.0, 0.0)], WHITE)
+
+    def detail(d) -> None:
+        for x, y, rx, ry in stones:
+            K.line(d, [K.at(x - rx, -y + ry * 0.4), K.at(x - rx * 0.6, -y - ry * 0.7), K.at(x + rx * 0.2, -y - ry), K.at(x + rx * 0.9, -y - ry * 0.3)],
+                   STONE_LIGHT, 0.8)
+            K.line(d, [K.at(x + rx * 0.9, -y - ry * 0.3), K.at(x + rx * 0.5, -y + ry * 0.5), K.at(x - rx * 0.3, -y + ry * 0.7)], STONE_DARK, 1.0)
+
+    return K.solid(("heap",), shape, STONE, detail, outline=1.2, rim=0.25, shade=0.4, shade_colour=STONE_DARK)
+
+
+def _clod(size: float):
+    return K.solid(("clod", size), lambda d: K.poly(d, [K.at(-size, 0.4), K.at(-size * 0.4, -size * 0.8), K.at(size * 0.8, -size * 0.5), K.at(size, size * 0.5),
+                                                        K.at(0.0, size * 0.8)], WHITE), STONE, None, outline=0.9, rim=0.2, shade=0.4, shade_colour=STONE_DARK)
+
+
+def _grave_frame(anim: str, i: int, n: int, native: bool):
+    u = shot(i, n)
+    body = _above_ground(anim, i, n) if anim != "buried" else None
+    img = K.new_frame()
+    K.place(img, body, (0.0, 0.0), "climber")
+    # The heap grows as it takes him, shakes before he comes, and is
+    # scattered when he is out.
+    shaking = anim == "dig_out" and u < 0.6
+    shake = (1.4 if i % 2 else -1.4) * min(1.0, 0.35 + 2.0 * u) if shaking else 0.0
+    high = {"bury": min(1.0, 0.1 + 1.1 * u), "buried": 1.0}.get(anim, 1.0 if u < 0.42 else max(0.0, 1.0 - (u - 0.42) / 0.46))
+    if high > 0.04:
+        K.place(img, _heap(), (HEAP_X + shake, X.ground + 0.6), "heap", 0.0, high, scale_x=0.55 + 0.45 * high)
+    if anim == "bury" and 0.1 < u < 0.95:
+        for name, x in (("dust_behind", -38.0), ("dust_ahead", 40.0)):
+            K.place(img, R.dust(K, 4.0, DUST, DUST_DARK), (HEAP_X + x * (0.7 + 0.4 * u), X.ground - 3.0 - 5.0 * u), name)
+    if anim == "dig_out" and 0.22 < u < 0.86:
+        # Stones roll off the heap, each on its own small arc.
+        for k, (x, off) in enumerate(((-16.0, 0.0), (12.0, 0.4), (22.0, 0.75), (-28.0, 0.6))):
+            v = (u * 4.0 + off) % 1.0
+            side = 1.0 if x > 0.0 else -1.0
+            K.place(img, _clod(2.2 + 0.5 * (k % 2)), (HEAP_X + x + side * 20.0 * v, X.ground - 2.0 - (13.0 * high + 26.0 * v) * (1.0 - v)), f"clod_{k}", 220.0 * v)
+    return img if native else K.downsample(img)
+
+
+GRAVE_ROWS = [("bury", 10, 100), ("buried", 1, 1000), ("dig_out", 26, 100)]
+X.rows = X.rows + GRAVE_ROWS
+_whole_frame = X.render_frame
+
+
+def _frame(anim: str, i: int, n: int, *, native: bool = False):
+    if any(anim == row for row, _n, _ms in GRAVE_ROWS):
+        return _grave_frame(anim, i, n, native)
+    return _whole_frame(anim, i, n, native=native)
+
+
+X.render_frame = _frame
+
 ROWS = X.rows
 FRAME_SIZE = X.frame
 _render_frame = X.render_frame
-render, main, render_canonical = R.entry_points(X, ACTOR_METADATA, DISPLAY_NAME)
+_render, main, render_canonical = R.entry_points(X, ACTOR_METADATA, DISPLAY_NAME)
+
+
+def render(out_dir, **opts):
+    for row, frames, _ms in GRAVE_ROWS:
+        for i in range(frames):
+            _above_ground(row, i, frames)
+    return _render(out_dir, **opts)
 
 
 def render_portraits(out_dir, **opts):

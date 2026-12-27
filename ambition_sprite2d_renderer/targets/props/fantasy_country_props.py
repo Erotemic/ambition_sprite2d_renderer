@@ -6,6 +6,9 @@ import math
 from dataclasses import replace
 from functools import partial
 
+import numpy as np
+
+
 from ._botanical_art import rye_parts, sedge_parts
 from ._severable_art import draw_layers, layer_anchors
 from ._district_props import INK, Piece, targets
@@ -404,6 +407,7 @@ def np_clip(v):
 WOOD = (99,65,43)
 WOOD_LIGHT = (156,108,65)
 IRON_BROWN = (54,53,46)
+INK_LINE = (36,25,22)
 
 
 def wood_board(c, x0, y0, x1, y1, color=WOOD):
@@ -451,6 +455,43 @@ def interior_bay(c, _, *, plaster=(170, 154, 128), dado=(76, 58, 48)):
     for y in (18, 82, 221, 291):
         oval(c, 5, y, 1.4, 1.4, IRON_BROWN)
         oval(c, 4.7, y - .5, .6, .5, WOOD_LIGHT)
+
+
+def open_pane(c, m):
+    """Take the wall away where `m` is: a window shows what stands behind the
+    building, and is never a picture of a view."""
+    c.alpha *= 1 - np.clip(m, 0, 1)
+
+
+def interior_window_bay(c, _, *, sill=156, **wall):
+    """A narrow bay of the timber wall with an open window in it. `sill` is
+    how far the sill's top is under the ceiling."""
+    # One unit more on each side, under the bays beside it.
+    rect(c, -1, 0, 2, 304, (62, 41, 27))
+    interior_bay(c, _, **wall)
+    x, y = 34, sill - 106
+    at = lambda points, grow=0: [(x + px + grow * (1 if px > 46 else -1 if px < 46 else 0), y + py - grow * (py < 60)) for px, py in points]
+    outer = [(4, 108), (4, 38), (11, 20), (26, 8), (46, 3), (66, 8), (81, 20), (88, 38), (88, 108)]
+    inner = [(15, 104), (15, 41), (22, 25), (33, 16), (46, 12), (59, 16), (70, 25), (77, 41), (77, 104)]
+    # The light that comes in: a soft pale area on the wall round it.
+    c.light(c.mask(lambda p: p.ellipse(x + 46, y + 60, 72, 74), 16), (255, 236, 196), .16)
+    polygon(c, at(outer, 2.2), INK_LINE)
+    polygon(c, at(outer), (104, 70, 46))
+    line(c, at(outer[:6]), 1.6, WOOD_LIGHT)
+    # The wall is thick: its cut face is dark above and left, and lit right.
+    polygon(c, at(inner, 1.6), INK_LINE)
+    polygon(c, at(inner), (70, 48, 38))
+    reveal = [(px + (3.5 if px < 46 else 0), py + (3.5 if py < 60 else 0)) for px, py in inner]
+    hole = c.mask(lambda p: p.poly(at(reveal))) * c.mask(lambda p: p.poly(at(inner)))
+    open_pane(c, hole)
+    # A thin shine on the glass.
+    for left, wide in ((22, 9), (36, 4)):
+        c.put(c.mask(lambda p: p.poly(at([(left + 30, 10), (left + 30 + wide, 10), (left + wide, 106), (left, 106)]))) * hole, (255, 250, 228), .17)
+    for width, colour in ((5.4, INK_LINE), (3.2, WOOD), (1.0, WOOD_LIGHT)):
+        line(c, at([(46, 12), (46, 104)]), width, colour)
+        line(c, at([(15, 54), (77, 54)]), width, colour)
+    rect(c, x - 3.4, y + 104.6, x + 95.4, y + 116.4, INK_LINE)
+    wood_board(c, x - 1.6, y + 106, x + 93.6, y + 115, WOOD_LIGHT)
 
 
 def joinery_post(c, _, *, width=14, height=128):
@@ -1070,6 +1111,12 @@ PIECES = {
         (0, 0, 192, 304),
         lambda c, k: interior_bay(c, k, plaster=(131, 141, 120), dado=(81, 93, 68)),
     ),
+    **{
+        f"fantasy_interior_window_bay{look}{high}": Piece(
+            (-1, 0, 161, 304), partial(interior_window_bay, sill=sill, **wall), body=(0, 0, 160, 304))
+        for look, wall in (("", {}), ("_sage", {"plaster": (131, 141, 120), "dado": (81, 93, 68)}))
+        for high, sill in (("", 156), ("_high", 130))
+    },
     "fantasy_joinery_walk_long": Piece((0, 0, 500, 24), partial(joinery_walk, width=500)),
     "fantasy_joinery_post": Piece((0, 0, 14, 128), joinery_post),
     "fantasy_joinery_post_tall": Piece((0, 0, 18, 384), partial(joinery_post, width=18, height=384)),
@@ -1109,7 +1156,8 @@ PIECES = {
 
 #: Walls and land behind the walk. They have no contour.
 BACKDROPS = {"fantasy_fell_bank", "fantasy_strata", "fantasy_pines", "fantasy_interior_bay", "fantasy_interior_bay_sage",
-             "fantasy_grave_niche", "fantasy_shelter_face"}
+             "fantasy_grave_niche", "fantasy_shelter_face", "fantasy_interior_window_bay", "fantasy_interior_window_bay_high",
+             "fantasy_interior_window_bay_sage", "fantasy_interior_window_bay_sage_high"}
 #: Art that rooms draw larger than its frame. The factor keeps its samples.
 ENLARGED = {"fantasy_joinery_post": 1.25, "fantasy_joinery_knee": 1.25, "fantasy_trestle": 1.5, "fantasy_service_counter": 1.25,
             "fantasy_turf_shelf": 1.5, "fantasy_flagstone_ledge": 1.5, "fantasy_hearth_flue": 1.5}
@@ -1117,7 +1165,7 @@ ENLARGED = {"fantasy_joinery_post": 1.25, "fantasy_joinery_knee": 1.25, "fantasy
 PIECES = {
     name: p if p.sever_parts else Piece.foreground(
         p.frame, p.draw, enlarged=ENLARGED.get(name, 1), ink=0.0 if name in BACKDROPS else INK,
-        contacts=p.contacts)
+        contacts=p.contacts, body=p.body)
     for name, p in PIECES.items()
 }
 
