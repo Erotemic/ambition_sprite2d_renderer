@@ -83,7 +83,7 @@ READS = {
     "hair": {"style", "facial", "volume", "length", "beard_length", "beard_width"},
     "head": {"species"},
     "palette": {"skin", "hair"},
-    "outfit": {"top", "sleeves", "neckline", "top_color", "outer", "outer_length", "outer_color", "outer_open", "bottom", "bottom_color", "shoes", "shoe_color",
+    "outfit": {"top", "sleeves", "sleeve_band_side", "sleeve_band_color", "sleeve_band_mark", "neckline", "top_color", "outer", "outer_length", "outer_color", "outer_open", "bottom", "bottom_color", "shoes", "shoe_color",
                "hat", "hat_color", "accessories", "accent_color"},
 }
 

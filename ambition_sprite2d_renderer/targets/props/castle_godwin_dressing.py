@@ -1036,12 +1036,6 @@ def _cracked_floor(c: Canvas) -> None:
     _cracked_masonry(c, 96, 96, "drain_floor", upright=False)
 
 
-def _cracked_niche(c: Canvas) -> None:
-    """The cage of the drain's lever: a niche of the same cracked stone,
-    walled up over the lever until the Inugami is dead."""
-    _cracked_masonry(c, 56, 64, "drain_niche", upright=True)
-
-
 #: How a cracked stone look breaks when its lock wall opens (Jon,
 #: 2026-10-25: the wall "CRUMBLES when it opens"): its row `break`. The first
 #: frame draws it already broken, its blocks parted with dark between them,
@@ -1123,7 +1117,7 @@ def break_frame(whole: Image.Image, name: str, frame: int, n: int, course_px: in
 
 #: The cracked looks that break, and the height of a course of each (world
 #: units: the cut follows the courses of its blocks).
-BREAKS = {"castle_cracked_wall": 24.0, "castle_cracked_floor": 16.0, "castle_cracked_niche": 24.0}
+BREAKS = {"castle_cracked_wall": 24.0, "castle_cracked_floor": 16.0}
 
 
 def _drain_breach(c: Canvas) -> None:
@@ -1188,7 +1182,6 @@ PROPS: Dict[str, Tuple[float, float, Callable, int, int, List[str]]] = {
     # left when it is broken through.
     "castle_cracked_wall": (64, 160, lambda c, f: _cracked_wall(c), 1, 400, ["prop", "door", "castle", "secret"]),
     "castle_cracked_floor": (96, 96, lambda c, f: _cracked_floor(c), 1, 400, ["prop", "door", "castle", "secret"]),
-    "castle_cracked_niche": (56, 64, lambda c, f: _cracked_niche(c), 1, 400, ["prop", "door", "castle", "secret"]),
     "castle_drain_breach": (72, 48, lambda c, f: _drain_breach(c), 1, 400, ["prop", "scenery", "castle", "rubble"]),
 }
 

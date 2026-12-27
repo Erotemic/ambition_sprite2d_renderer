@@ -633,6 +633,23 @@ def _utility_elbow_patch(ctx: Ctx, pt: Paint, profile: LimbProfile) -> None:
         pt.line([at(theta,.90,.33*k),at(theta+.12,.90,.33*k)],"#c0a17b",FINE*.50,smooth=False)
 
 
+#: The outer garments that have sleeves: over the others the shirt's show.
+SLEEVED = ("jacket", "coat", "robe", "cardigan", "field_jacket")
+
+
+def _outmost_sleeve(outfit) -> str:
+    return "outer" if outfit.outer in SLEEVED else "top"
+
+
+def wears_band(outfit, side: str, view) -> bool:
+    """Whether the arm drawn as ``side`` has the armband. It is on the same
+    arm of the person in each view, a mirrored one too."""
+    if not outfit.sleeve_band_color:
+        return False
+    arm = {"left": "right", "right": "left"}[side] if view.mirrored else side
+    return outfit.sleeve_band_side in (arm, "both")
+
+
 def sleeve_band(ctx, pt, profile, color):
     """Sewn armband wrapped around the upper sleeve, following its bone."""
     band=profile.outline(ctx.view,.19,.40,round_a=False,round_b=False)
@@ -729,10 +746,9 @@ def sleeve_parts(ctx: Ctx, slot: str, feature: str, reach: float, add: float, co
             if (slot == "outer" and piece == "lower" and
                     ctx.fig.spec.outfit.outer_finish == "frock_coat"):
                 _frock_cuff(ctx,pt,side)
-            if (slot == "outer" and piece == "upper" and
-                    ctx.fig.spec.outfit.sleeve_band_color and
-                    ctx.fig.spec.outfit.sleeve_band_side in (({"left":"right","right":"left"}[side] if ctx.view.mirrored else side),"both")):
-                profile=outer_sleeve_profile(ctx,side,True)
+            if (slot == _outmost_sleeve(ctx.fig.spec.outfit) and piece == "upper" and wears_band(ctx.fig.spec.outfit, side, ctx.view)):
+                anatomy=arm_profile(ctx.fig,side,True)
+                profile=anatomy and _sleeve_profile(anatomy,ctx.fig,add,kw.get("wide",0.),cloth)
                 if profile is not None:
                     sleeve_band(ctx,pt,profile,ctx.fig.spec.outfit.sleeve_band_color)
                     sleeve_band_mark(ctx,pt,profile,ctx.fig.spec.outfit.sleeve_band_mark)
@@ -1872,7 +1888,7 @@ def outer_parts(ctx: Ctx, zmap: Dict[str, float], *, frock_sweep=0.) -> List[Par
     if not formal and not frock:
         _outer_finish(ctx,pt,shell,top,torso_bottom,edge)
     out.append(Part("torso__outer", "torso", 33.0, pt.els, "Outer", feature=feature))
-    if o.outer in ("jacket", "coat", "robe", "cardigan", "field_jacket"):
+    if o.outer in SLEEVED:
         add, wide = outer_sleeve_fit(ctx)
         out += sleeve_parts(ctx, "outer", feature, o.robe_sleeve_reach if o.outer == "robe" else 1.0, add, col, zmap,
                             cuff=o.outer in ("coat", "jacket", "field_jacket"), wide=wide)
