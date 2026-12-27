@@ -34,6 +34,7 @@ import numpy as np
 from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._finish import contour, curve, rod, smooth, solid
+from .fantasy_country_props import timber_window
 from ._town_kit import box, mix, scale
 from .castle_godwin import lettering
 
@@ -523,7 +524,7 @@ def tavern_room(c, k):
     c.put(c.mask(box(x0, TAV_CEILING, x1, TAV_CEILING + 14)), TIMBER)
     c.put(c.mask(box(x0, g - 70, x1, g - 64)), PLANK_DARK)
     for cx in (248, 570):
-        k.window(cx, 110, 70, 80, "rect", lit=0.0, tag=("tav_in_w", cx))
+        timber_window(c, cx - 46, 94)
     c.put(c.mask(box(34, g - 102, 94, g)), TIMBER)
     c.put(c.mask(box(40, g - 96, 88, g)), PLANK_DARK)
     for bx in (228, 418, 602):

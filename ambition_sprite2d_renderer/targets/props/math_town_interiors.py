@@ -70,8 +70,6 @@ LAMP = (255, 214, 150)
 NIGHT = (22, 30, 58)
 NIGHT_LOW = (44, 58, 100)
 STAR = (250, 246, 226)
-SKY_DAY = (150, 196, 236)
-SKY_LOW = (226, 236, 242)
 LIMESTONE = (228, 216, 192)
 
 # ---- Lettering -------------------------------------------------------------------
@@ -147,38 +145,21 @@ def pendant_lamp(c: Canvas, cx, top, drop, lit=0.9) -> None:
     c.light(c.mask(lambda p: p.ellipse(cx, y + 14, 26, 18), blur=6.0), LAMP, 0.55 * lit)
 
 
-def window_view(c: Canvas, k: Kit, x0, y0, x1, y1, view: Callable[[Canvas, np.ndarray, float, float, float, float], None], tag) -> None:
-    """An arched window in a deep plaster reveal: `view` paints what is seen
-    through it (inside the opening), then the glazing bars, the sill."""
+def window_view(c: Canvas, x0, y0, x1, y1) -> None:
+    """An arched window in a deep plaster reveal: the glazing bars, the sill.
+    It is an opening on what stands behind the room."""
     open_ = c.mask(lambda p: p.arch(x0, y0, x1, y1))
     reveal = c.mask(lambda p: p.arch(x0 - 4, y0 - 4, x1 + 4, y1 + 2))
     c.put(reveal, (226, 210, 186))
     c.tone(reveal * c.mask(box(x0 - 4, y0 - 4, x0, y1)), -0.18)
-    view(c, open_, x0, y0, x1, y1)
+    c.cut(open_)
+    c.put(open_ * c.mask(lambda p: [p.poly([(x0 + a, y1), (x0 + b, y1), (x0 + b + 40, y0), (x0 + a + 40, y0)]) for a, b in ((4, 20), (28, 34))]), (255, 252, 238), .22)
     # The glazing bars: a cross, and the arch's own bar.
     w = x1 - x0
     bars = c.mask(lambda p: [p.line([((x0 + x1) / 2, y0 + w / 2), ((x0 + x1) / 2, y1)], 1.2), p.line([(x0, y0 + w / 2 + (y1 - y0 - w / 2) * 0.45), (x1, y0 + w / 2 + (y1 - y0 - w / 2) * 0.45)], 1.2)])
     c.put(bars * open_, (236, 230, 216))
     c.put(c.mask(box(x0 - 6, y1, x1 + 6, y1 + 4)), (240, 232, 214))
     c.put(c.mask(box(x0 - 6, y1 + 3, x1 + 6, y1 + 4)), (170, 150, 120))
-
-
-def terrace_view(c: Canvas, m: np.ndarray, x0, y0, x1, y1) -> None:
-    """Day on the terrace: sky, the far terraces in the haze, an arch of the
-    aqueduct, an olive."""
-    c.paint(m, c.ramp([(y0, SKY_DAY), (y1, SKY_LOW)]))
-    hills = c.mask(lambda p: p.poly([(x0, y1 - (y1 - y0) * 0.35), (x0 + (x1 - x0) * 0.3, y1 - (y1 - y0) * 0.5), (x0 + (x1 - x0) * 0.7, y1 - (y1 - y0) * 0.38), (x1, y1 - (y1 - y0) * 0.45), (x1, y1), (x0, y1)]))
-    c.put(hills * m, (196, 206, 214))
-    # White houses far off.
-    rng = c.rand("terrace view", x0)
-    houses = c.mask(lambda p: [p.rect(x, y1 - (y1 - y0) * rng.uniform(0.28, 0.42), x + rng.uniform(5, 9), y1) for x in np.arange(x0 + 2, x1 - 4, 9.0)])
-    c.put(houses * m, (240, 238, 232))
-    # The aqueduct crossing the view.
-    deck = y0 + (y1 - y0) * 0.42
-    span = (x1 - x0) / 2
-    aq = c.mask(box(x0, deck, x1, deck + 5)) + c.mask(lambda p: [p.rect(x0 + i * span - 2, deck, x0 + i * span + 2, y1) for i in range(3)])
-    c.put(np.clip(aq, 0, 1) * m, (214, 204, 184))
-    c.put(c.mask(lambda p: p.ellipse(x0 + (x1 - x0) * 0.25, y1 - 6, 8, 7)) * m, (90, 130, 90))
 
 
 def night_view(c: Canvas, m: np.ndarray, x0, y0, x1, y1) -> None:
@@ -317,11 +298,49 @@ def cafe_shelf(c: Canvas, k: Kit, w: float, h: float) -> None:
 
 def cafe_window(c: Canvas, k: Kit, w: float, h: float) -> None:
     """A window onto the terrace, with a box of flowers under it."""
-    window_view(c, k, 10, 8, w - 10, h - 14, terrace_view, "cafe window")
+    window_view(c, 10, 8, w - 10, h - 14)
     box_m = c.mask(box(6, h - 12, w - 6, h - 4))
     c.put(box_m, TERRACOTTA)
     c.put(c.mask(lambda p: [p.ellipse(x, h - 14, 3, 3) for x in np.arange(10, w - 8, 6)]), (90, 140, 90))
     c.put(c.mask(lambda p: [p.ellipse(x, h - 16, 1.8, 1.8) for x in np.arange(12, w - 8, 9)]), (240, 200, 80))
+
+
+def cafe_wall(c: Canvas, _k: Kit, w: float = 960, h: float = 392) -> None:
+    """The back wall of the café: plaster, posts, and a low band of tiles that
+    keeps its triangles. It is open where `math_cafe_window` hangs."""
+    ink, rail = (62, 42, 38), 292
+    wall = c.mask(box(0, 0, w, h))
+    c.paint(wall, c.ramp([(20, (226, 204, 168)), (120, (246, 230, 200)), (rail, (238, 218, 184))]))
+    trowel = c.rand("cafe", "trowel")
+    for i in range(46):
+        x, y, long = trowel.uniform(0, w - 60), trowel.uniform(60, rail - 20), trowel.uniform(28, 74)
+        c.tone(c.mask(lambda p: p.poly([(x, y), (x + long * .5, y - 5), (x + long, y - 2), (x + long * .8, y + 6), (x + long * .2, y + 7)])), .03 if i % 2 else -.03)
+    # The tiles: rows of triangles in three glazes.
+    c.put(c.mask(box(0, rail, w, h)), (232, 224, 206))
+    side, high = 24, 21
+    for colour, turn in (((62, 134, 138), 0), ((206, 112, 76), 1), ((238, 184, 84), 2)):
+        c.put(c.mask(lambda p: [p.poly([(x + 1, y + high - 1), (x + side - 1, y + high - 1), (x + side / 2, y + 2)])
+                                for r, y in enumerate(range(rail + 12, int(h), high))
+                                for n, x in enumerate(np.arange(-(r % 2) * side / 2, w, side)) if (n + r) % 3 == turn]), colour, .72)
+    for y0, y1, colour in ((rail - 4, rail + 10, ink), (rail - 2, rail + 8, TERRACOTTA), (rail - 2, rail, (226, 146, 106))):
+        c.put(c.mask(box(0, y0, w, y1)), colour)
+    # The posts and the beam.
+    for x in (0, 280, 476, 620, 790, 960):
+        for grow, colour in ((9, ink), (7, WOOD), (0, WOOD_DARK)):
+            c.put(c.mask(box(x - grow, 24, x + (grow or 7), h) if grow else box(x + 3, 24, x + 7, h)), colour)
+        c.put(c.mask(box(x - 6, 24, x - 4, h)), WOOD_LIGHT)
+        if 0 < x < w:
+            for s in (-1, 1):
+                for grow, colour in ((2, ink), (0, WOOD)):
+                    c.put(c.mask(lambda p: p.poly([(x + s * 6, 92 + grow), (x + s * 6, 78 - grow), (x + s * 34, 46 - grow), (x + s * (46 + grow), 46)])), colour)
+    for y0, y1, colour in ((20, 50, ink), (20, 48, WOOD), (45, 48, WOOD_DARK), (32, 34, WOOD_LIGHT)):
+        c.put(c.mask(box(0, y0, w, y1)), colour)
+    for x in CAFE_WINDOWS:
+        c.cut(c.mask(lambda p: p.arch(x - 2, 94, x + 78, 226)))
+
+
+#: Where the openings of the two windows are along `cafe_wall`.
+CAFE_WINDOWS = (146, 506)
 
 
 def cafe_lamp(c: Canvas, k: Kit, w: float, h: float) -> None:
@@ -616,6 +635,7 @@ def _small(w: float, h: float, paint: Callable) -> Piece:
 #: The cafe's loose furniture: each stands or hangs alone, so the room lays
 #: out as many as it wants.
 CAFE_FURNITURE: Dict[str, Piece] = {
+    "math_cafe_wall": Piece((0, 24, 960, 392), cafe_wall, px=2),
     "math_cafe_table": _small(44, 40, cafe_table),
     "math_cafe_chair": _small(30, 58, cafe_chair),
     "math_cafe_lamp": _small(34, 132, cafe_lamp),

@@ -34,7 +34,7 @@ import numpy as np
 
 from ...authoring.common_draw import draw_curve, stroke_curve
 from . import _toon_loops as TL
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, split_door, targets
 from ._town_kit import box, mix, scale
 from .eureka_props import (BRICK, COPPER, IRON, IRON_LIGHT, OAK, OAK_DARK, PAL, SANDSTONE, SANDSTONE_DARK, Batch, ashlar,
                            edge_line, tesla_coil, obs_paint, obs_rect, obs_text)
@@ -683,6 +683,8 @@ PIECES: Dict[str, Piece] = {
     "quad_lab_front": Piece((2330, 300, 2790, STREET), lab_front, body=(2330, 300, 2786, 768)),
     "quad_lab_arcs": TL.body((-112, -112, 100, 6), TL.loop(lab_arcs), px=3, frames=10, frame_ms=70),
 }
+
+split_door(PIECES, "quad_lab_front", "quad_lab_doors", (DoorLeaf((LAB_DOOR[0], STREET - 104, 2464, STREET)), DoorLeaf((2464, STREET - 104, LAB_DOOR[1], STREET), hinge="right")))
 
 TARGETS = targets(PIECES, PAL)
 

@@ -702,7 +702,7 @@ def window_bay(c, k):
     c.put(c.mask(box(x0 - 5, y0 - 5, x1 + 5, y0 - 3.4)), STONE_LIGHT)
     c.put(c.mask(box(x0, y0, x1, y1)), INK_LINE)
     hole = c.mask(box(x0 + 1.6, y0 + 4, x1 - 1.6, y1 - 1.6))
-    c.alpha *= 1 - hole
+    c.cut(hole)
     for left, wide in ((8, 11), (25, 4)):
         c.put(c.mask(lambda p: p.poly([(x0 + left + 34, y0), (x0 + left + 34 + wide, y0), (x0 + left + wide, y1), (x0 + left, y1)])) * hole,
               (255, 255, 255), .16)

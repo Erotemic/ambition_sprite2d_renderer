@@ -14,6 +14,7 @@ from PIL import ImageChops
 
 from ...authoring.draw_recorder import rasterize_svg
 from ...authoring.toon_pen import Toon, arch, box, oval, poly
+from ._door_leaf import OPENING_FRAMES, ROW as DOOR_ROW, opening
 from .art_props import _publisher
 
 INK = "#2b1a17"
@@ -102,18 +103,21 @@ class InkPen:
 
 
 def ink_targets(pieces: Dict[str, tuple], tags: Sequence[str] = ("prop", "scenery")) -> Dict[str, dict]:
-    """``pieces``: name -> (display name, width, height, draw(pen)[, scale[, contacts[, loop[, body]]]]).
+    """``pieces``: name -> (display name, width, height, draw(pen)[, scale[, contacts[, loop[, body[, leaves]]]]]).
     ``contacts`` are the places a body uses (a bed's pillow), in world units.
     With ``loop`` = (frames, ms of each) the row moves, and it is
     ``draw(pen, t)`` with the loop time, 0 to 1. ``body`` is the body box
-    (x, y, w, h) in pixels, when the art of the first frame does not measure it."""
-    def one(name, display, w, h, draw, scale=3.0, contacts=(), loop=(1, 1000), body=None):
-        def render(_anim, i, n):
+    (x, y, w, h) in pixels, when the art of the first frame does not measure it.
+    ``leaves`` are the leaves of a door (`_door_leaf`), which opens."""
+    def one(name, display, w, h, draw, scale=3.0, contacts=(), loop=(1, 1000), body=None, leaves=()):
+        def render(anim, i, n):
+            if anim == DOOR_ROW:
+                return opening(render("idle", 0, 1), leaves, scale)[i]
             pen = InkPen(w, h, scale)
             draw(pen, *([i / n] if n > 1 else []))
             return pen.image()
         frame = (round(w * scale), round(h * scale))
-        return _publisher(name, display, [("idle", *loop)], frame, render, {"foot": (frame[0] / 2.0, float(frame[1])), **{key: (x * scale, y * scale) for key, (x, y) in contacts}},
+        return _publisher(name, display, [("idle", *loop)] + ([(DOOR_ROW, OPENING_FRAMES, 50)] if leaves else []), frame, render, {"foot": (frame[0] / 2.0, float(frame[1])), **{key: (x * scale, y * scale) for key, (x, y) in contacts}},
                           "Scenery", list(tags), body=body)
     return {name: one(name, *row) for name, row in pieces.items()}
 

@@ -9,6 +9,8 @@ only the drawing: a list of ``Part`` for each view.
     figure     trunk, limbs, hands and feet, in the clothes that cover them
     head       the head, the face and its expressions
     hair       haircuts, beards, glasses and hats
+    details    armour, bags, badges and trim, on the clothes
+    gear       what a target adds: things in the hands, and ``details``
     library    the parts by slot and name, and the settings that are read
 
 The rules of the look:
@@ -37,8 +39,8 @@ from .stage import Stage
 
 def draw_view(fig, view, canvas) -> List[Part]:
     """The rig parts of one view, in paint order."""
-    from ..draw import _place_joint_caps, pose_dependent_arm_depth
-    from . import figure, hair, head
+    from ..draw import _place_joint_caps, pose_dependent_arm_depth, zmap_for
+    from . import details, figure, gear, hair, head
     from .library import check_settings
 
     check_settings(fig.spec)
@@ -49,9 +51,10 @@ def draw_view(fig, view, canvas) -> List[Part]:
     for worn in stage.clothes.worn:
         if worn.draw:
             worn.draw(stage, stage.clothes)
-    caps = [p for p in stage.parts if p.depth_layer == "joint"]
-    parts = pose_dependent_arm_depth([p for p in stage.parts if p.depth_layer != "joint"], fig, view)
-    parts = figure.over_the_arms(parts)
+    held = gear.draw(stage, zmap_for(view, False))
+    caps = [p for p in stage.parts if p.depth_layer in ("joint", "joint_end")]
+    parts = pose_dependent_arm_depth([p for p in stage.parts if p.depth_layer not in ("joint", "joint_end")], fig, view)
+    parts = details.settle(figure.over_the_arms(parts), stage.over) + held
     parts += _place_joint_caps(caps, parts)
     return sorted(parts, key=lambda p: p.z)
 

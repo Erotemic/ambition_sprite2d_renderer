@@ -36,6 +36,7 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
+from ._finish import ornate_frame
 from ._town_kit import box, mix, scale
 from .pirate_cellars_props import BRICK, BRICK_DARK, COPPER, LAMP, MORTAR, STONE, STONE_DARK
 from .pirate_port_props import PAL, PLANK, PLANK_DARK, ROPE, SAIL, TIMBER
@@ -244,13 +245,32 @@ def hoard_figurehead(c, _k):
 
 
 def hoard_portrait(c, _k):
-    # The painting hangs from the wall.
-    c.put(c.mask(lambda p: p.line([(320, 152), (350, 127), (380, 152)], 2)), ROPE)
-    c.put(c.mask(box(300, 150, 400, 270)), GOLD_DARK)
-    c.put(c.mask(box(310, 160, 390, 260)), (70, 90, 110))
-    c.put(c.mask(lambda p: (p.ellipse(350, 200, 22, 26), p.poly([(316, 260), (384, 260), (370, 220), (330, 220)]))), (200, 170, 150))
-    c.put(c.mask(lambda p: p.ellipse(350, 180, 24, 14)), (230, 230, 236))
-    c.put(c.mask(lambda p: [p.ring(x, 204, 6, 1.4) for x in (340, 360)]), (40, 40, 40))
+    """A stolen portrait in a gilt frame, on its cord: an old owner in spectacles."""
+    x, ink = 350, (40, 24, 22)
+
+    def sitter(x0, y0, x1, y1):
+        c.put(c.mask(box(x0, y0, x1, y1)), (74, 88, 84))
+        c.light(c.mask(lambda p: p.ellipse(x, 200, 34, 42), 12), (150, 160, 120), .4)
+        for grow, coat, cloth, skin, hair in ((1.6, ink, ink, ink, ink), (0, (112, 44, 52), (238, 230, 212), (214, 162, 130), (232, 230, 236))):
+            c.put(c.mask(lambda p: p.poly([(x0, y1), (x0 + 3, 240 - grow), (x - 14, 226 - grow), (x + 14, 226 - grow), (x1 - 3, 240 - grow), (x1, y1)])), coat)
+            c.put(c.mask(lambda p: p.poly([(x - 11 - grow, 224), (x + 11 + grow, 224), (x + 6 + grow, 250 + grow), (x - 6 - grow, 250 + grow)])), cloth)
+            c.put(c.mask(lambda p: [p.ellipse(x + dx, dy, r + grow) for dx, dy, r in ((-19, 192, 9), (19, 192, 9), (-20, 206, 8), (20, 206, 8), (-9, 180, 10), (9, 180, 10))]), hair)
+            c.put(c.mask(lambda p: p.ellipse(x, 202, 18 + grow, 22 + grow)), skin)
+        face = c.mask(lambda p: p.ellipse(x, 202, 18, 22))
+        c.put(face * (c.x > x + 8), (178, 120, 104))
+        # A hard mouth, a nose, and brows over the spectacles.
+        for points, width in (([(x - 6, 216), (x + 1, 214.4), (x + 7, 216)], 1.6), ([(x, 201), (x + 3, 208), (x - 1, 209)], 1.4),
+                              ([(x - 14, 193), (x - 4, 195.4)], 2.2), ([(x + 14, 193), (x + 4, 195.4)], 2.2), ([(x - 3, 201), (x + 3, 201)], 1.3)):
+            c.put(c.mask(lambda p: p.line(points, width)), ink)
+        c.put(c.mask(lambda p: [p.ellipse(x + dx, 202, 5.4) for dx in (-8, 8)]), (226, 234, 226))
+        c.put(c.mask(lambda p: [p.ring(x + dx, 202, 5.6, 1.5) for dx in (-8, 8)]), ink)
+        c.put(c.mask(lambda p: [p.ellipse(x + dx, 203, 1.6) for dx in (-7, 9)]), ink)
+        c.put(c.mask(lambda p: [p.line([(x + s * 14, 230), (x + s * 5, y1)], 1.6) for s in (-1, 1)]), ink)
+
+    c.put(c.mask(lambda p: p.line([(320, 154), (350, 127), (380, 154)], 3.4)), ink)
+    c.put(c.mask(lambda p: p.line([(320, 154), (350, 127), (380, 154)], 1.8)), ROPE)
+    c.put(c.mask(lambda p: p.ellipse(350, 127, 2.6)), ink)
+    ornate_frame(c, (299, 148, 401, 272), sitter, width=9.0)
 
 
 def hoard_candle(c, _k):

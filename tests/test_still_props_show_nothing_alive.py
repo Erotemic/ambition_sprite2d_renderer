@@ -191,7 +191,6 @@ REVIEWED: dict[str, str] = {
     "orbital_deck_props.viewer": "eye: an eyepiece",
     "orbital_station.screen": "screen: a dark display; the map writes on it",
     "orbital_terminus_props.hall": "person, screen: the size of a door; a display with a fixed page",
-    "orbital_terminus_props.planet_view": "cloud: a planet seen from far away",
     "pirate_cellars_props.vault": "chicken, fire, flames: an empty crate; coals, the flames are `cellars_still_fire`",
     "pirate_cove_props.skyship_pennant": "pennant: a painted board under a deck",
     "pirate_hoard_candle": "candle: the flame is the engine's",

@@ -49,6 +49,8 @@ class Stage:
         self.turn = abs(view.s)
         self.front, self.back = view.c > -0.1, view.c < -0.1
         self.parts: List[Part] = []
+        #: A detail and its carrier, with how far it is over it (``details``).
+        self.over: dict = {}
 
     def part(self, name: str, bone: str, z: float, draw: Callable[[Toon], None], *, channel: str = "", shown: int = 1,
              layer: Optional[str] = None, attachment=None) -> None:

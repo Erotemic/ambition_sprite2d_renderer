@@ -146,6 +146,9 @@ def wheels(c, x0, x1, under=672, rail=720, tag="truck", *, west=True, east=True,
     for cx, enabled in ((x0 + 70, west), (x1 - 70, east)):
         if enabled:
             rail_truck(c, cx, under, rail, wheeled=wheeled)
+    if not wheeled:
+        # The couplers of a train that runs are level with its engine's.
+        return
     for x, side, enabled in ((x0, -1, west), (x1, 1, east)):
         if enabled:
             # Some cars have a tight atlas margin (the ore car has six
@@ -1710,10 +1713,10 @@ def flat_car(x0, x1, stacks, tag, open_west=False, open_east=False, wheeled=True
         if first_segment:
             # The intermediate truck is visible in this room; no coupler at
             # the room seam. The far end has its own truck and coupler.
-            wheels(c, x0, x1, tag=tag, west=True, east=False)
-            rail_truck(c, x1 - 70)
+            wheels(c, x0, x1, tag=tag, west=True, east=False, wheeled=wheeled)
+            rail_truck(c, x1 - 70, wheeled=wheeled)
         else:
-            wheels(c, x0, x1, tag=tag, west=False, east=True)
+            wheels(c, x0, x1, tag=tag, west=False, east=True, wheeled=wheeled)
     return draw
 
 

@@ -148,6 +148,8 @@ def _dome_house(c, k, x0, x1, g):
     k.window(x1 - 36, eave + 24, 16, 28, "arch", shutters=BLUE, tag="d2")
     k.window(x0 + 52, eave + 122, 44, 34, "rect", lit=0.2, tag="d3")
     k.window(x1 - 40, g - 66, 30, 36, "arch", shutters=BLUE, tag="d4")
+    # The door that the balcony is for.
+    k.window(x0 + 93, eave + 38, 24, 44, "arch", shutters=BLUE, sill=False, tag="d5")
     k.balcony(x0 + 66, x0 + 120, eave + 82, (232, 226, 214))
     k.awning(x0 + 16, x0 + 90, eave + 110, 12, ((246, 242, 232), BLUE))
 

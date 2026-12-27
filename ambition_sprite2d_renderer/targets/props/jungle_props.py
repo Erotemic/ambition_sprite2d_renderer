@@ -234,33 +234,34 @@ def ribcage(c, k):
 
 
 def ranger_hut(c, k):
-    """The trailhead shelter: retain the deck and open doorway."""
-    g = 150
+    """The trailhead shelter: a deck, a room with a doorway for the door that
+    the game draws (96 high), and a thatched roof over it."""
+    g, up = 150, 46
     wood, wood_dark, thatch = (128, 92, 58), (77, 54, 34), (176, 150, 84)
     c.put(c.mask(lambda p: [p.rect(x, 110, x + 9, g) for x in (20, 185)]), wood_dark)
     c.put(c.mask(lambda p: [p.line([(x, 142), (x + d, 112)], 5) for x, d in ((25, 27), (190, -27))]), wood_dark)
     c.put(c.mask(box(10, 104, 210, 112)), wood_dark)
     c.put(c.mask(box(10, 104, 210, 106)), (186, 145, 88))
-    c.put(c.mask(box(30, 38, 190, 104)), wood)
-    c.put(c.mask(lambda p: [p.rect(30, y, 190, y + 1.2) for y in range(46, 104, 8)]), wood_dark)
-    c.put(c.mask(lambda p: [p.line([(32, y), (188, y)], .7) for y in range(48, 104, 8)]), (170, 124, 77))
-    c.put(c.mask(lambda p: [p.rect(x, 40, x + 5, 104) for x in (30, 185)]), wood_dark)
-    c.put(c.mask(box(42, 46, 90, 104)), wood_dark)
-    c.put(c.mask(box(46, 50, 86, 104)), (40, 34, 28))
-    c.put(c.mask(lambda p: (p.rect(46, 50, 49, 104), p.rect(83, 50, 86, 104), p.rect(46, 50, 86, 53))), (156, 115, 69))
-    roof = c.mask(lambda p: p.poly([(0, 42), (110, 4), (220, 42), (210, 50), (10, 50)]))
+    c.put(c.mask(box(30, 38 - up, 190, 104)), wood)
+    c.put(c.mask(lambda p: [p.rect(30, y, 190, y + 1.2) for y in range(0, 104, 8)]), wood_dark)
+    c.put(c.mask(lambda p: [p.line([(32, y), (188, y)], .7) for y in range(2, 104, 8)]), (170, 124, 77))
+    c.put(c.mask(lambda p: [p.rect(x, 40 - up, x + 5, 104) for x in (30, 185)]), wood_dark)
+    c.put(c.mask(box(41, -1, 99, 104)), wood_dark)
+    c.put(c.mask(box(45, 3, 95, 104)), (40, 34, 28))
+    c.put(c.mask(lambda p: (p.rect(41, -1, 45, 104), p.rect(95, -1, 99, 104), p.rect(41, -1, 99, 3))), (156, 115, 69))
+    roof = c.mask(lambda p: p.poly([(0, 42 - up), (110, 4 - up), (220, 42 - up), (210, 50 - up), (10, 50 - up)]))
     c.put(roof, thatch)
-    c.put(roof * c.mask(lambda p: [p.line([(x, 4 + abs(x - 110) * .345), (x + 4, 50)], 1.3) for x in range(1, 220, 5)]), (127, 101, 54), .9)
-    c.put(roof * c.mask(lambda p: [p.line([(x, y + 1.2 * math.sin(x / 4)) for x in range(0, 221, 4)], 1.4) for y in (20, 32, 44)]), (111, 87, 49))
-    c.put(roof * c.mask(lambda p: [p.line([(x, y - 1.8 + math.sin(x / 5)) for x in range(0, 221, 4)], 1) for y in (20, 32, 44)]), (219, 192, 113))
-    c.put(c.mask(lambda p: p.line([(10, 49), (210, 49)], 2)), wood_dark)
+    c.put(roof * c.mask(lambda p: [p.line([(x, 4 - up + abs(x - 110) * .345), (x + 4, 50 - up)], 1.3) for x in range(1, 220, 5)]), (127, 101, 54), .9)
+    c.put(roof * c.mask(lambda p: [p.line([(x, y + 1.2 * math.sin(x / 4)) for x in range(0, 221, 4)], 1.4) for y in (20 - up, 32 - up, 44 - up)]), (111, 87, 49))
+    c.put(roof * c.mask(lambda p: [p.line([(x, y - 1.8 + math.sin(x / 5)) for x in range(0, 221, 4)], 1) for y in (20 - up, 32 - up, 44 - up)]), (219, 192, 113))
+    c.put(c.mask(lambda p: p.line([(10, 49 - up), (210, 49 - up)], 2)), wood_dark)
     # Preserve the trail map and its skull-to-crown clues.
-    c.put(c.mask(box(97, 47, 179, 97)), wood_dark)
-    c.put(c.mask(box(100, 50, 176, 94)), (232, 222, 190))
-    c.put(c.mask(lambda p: [p.ellipse(106 + i * 6, 78 - 10 * math.sin(i / 2), 1.2) for i in range(11)]), (150, 60, 50))
-    c.put(c.mask(lambda p: (p.ellipse(132, 64, 4), p.rect(130, 66, 134, 69), p.poly([(160, 62), (166, 54), (170, 62), (174, 54), (176, 66), (160, 66)]))), (90, 80, 70))
-    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.1) for x in (102, 174) for y in (52, 92)]), (122, 99, 63))
-    c.put(c.mask(lambda p: p.rect(196, 50, 198, 68)), wood_dark)
+    c.put(c.mask(box(102, 32, 184, 82)), wood_dark)
+    c.put(c.mask(box(105, 35, 181, 79)), (232, 222, 190))
+    c.put(c.mask(lambda p: [p.ellipse(111 + i * 6, 63 - 10 * math.sin(i / 2), 1.2) for i in range(11)]), (150, 60, 50))
+    c.put(c.mask(lambda p: (p.ellipse(137, 49, 4), p.rect(135, 51, 139, 54), p.poly([(165, 47), (171, 39), (175, 47), (179, 39), (181, 51), (165, 51)]))), (90, 80, 70))
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.1) for x in (107, 179) for y in (37, 77)]), (122, 99, 63))
+    c.put(c.mask(lambda p: (p.rect(188, 50, 199, 53), p.rect(196, 50, 198, 68))), wood_dark)
     c.put(c.mask(lambda p: p.poly([(190, 80), (193, 75), (193.5, 70), (196, 67), (200, 67), (202, 71), (202, 75), (205, 80)])), (205, 158, 69))
     c.put(c.mask(lambda p: (p.rect(190, 79, 205, 81), p.ellipse(197.5, 82, 1.8))), (108, 79, 38))
     c.put(c.mask(box(32, 116, 56, 134)), (228, 227, 213))
@@ -312,7 +313,7 @@ SURVEY_STEPS = ((1024, 1104, 432), (1424, 1536, 432))
 
 PIECES: Dict[str, Piece] = {
     "jungle_run_rib_walk": Piece((2192, 320, 2624, 480), run_rib_walk),
-    "jungle_ranger_hut": Piece((0, 0, 220, 150), ranger_hut),
+    "jungle_ranger_hut": Piece((0, -46, 220, 150), ranger_hut),
     "jungle_fern_clump": Piece((0, 0, 230, 120), fern_clump, sever_parts=21, sever_anchors=layer_anchors(fern_clump_parts)),
     "jungle_fallen_log": Piece((0, 0, 260, 60), fallen_log),
     "jungle_nest": Piece((0, 0, 180, 70), nest),

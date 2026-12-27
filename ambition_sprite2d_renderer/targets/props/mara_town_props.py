@@ -24,6 +24,7 @@ import numpy as np
 
 from ._district_props import INK, Piece, targets
 from ._town_kit import box, mix, scale
+from .fantasy_country_props import timber_window
 
 PAL = {
     "stone": (150, 142, 136), "stone_light": (196, 188, 178), "trim": (92, 62, 44), "dark": (30, 26, 30),
@@ -252,7 +253,7 @@ def tavern_wall(c, k):
     c.put(c.mask(box(0, 60, w, 78)), WOOD_DARK)
     k.ground = g
     for x in (180, 480):
-        k.window(x, 180, 92, 120, "arch", lit=.55, tag=f"t{x}")
+        timber_window(c, x - 46, 178)
     # One pipe goes along the wall, down, and back to where it began.
     pipe = [(660, 120), (1240, 120), (1240, 330), (980, 330), (980, 160), (700, 160), (700, 120)]
     c.put(c.mask(lambda p: p.line(pipe, 11)), COPPER_DARK)

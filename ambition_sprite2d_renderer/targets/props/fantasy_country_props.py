@@ -6,8 +6,6 @@ import math
 from dataclasses import replace
 from functools import partial
 
-import numpy as np
-
 
 from ._botanical_art import rye_parts, sedge_parts
 from ._severable_art import draw_layers, layer_anchors
@@ -457,19 +455,18 @@ def interior_bay(c, _, *, plaster=(170, 154, 128), dado=(76, 58, 48)):
         oval(c, 4.7, y - .5, .6, .5, WOOD_LIGHT)
 
 
-def open_pane(c, m):
-    """Take the wall away where `m` is: a window shows what stands behind the
-    building, and is never a picture of a view."""
-    c.alpha *= 1 - np.clip(m, 0, 1)
-
-
 def interior_window_bay(c, _, *, sill=156, **wall):
     """A narrow bay of the timber wall with an open window in it. `sill` is
     how far the sill's top is under the ceiling."""
     # One unit more on each side, under the bays beside it.
     rect(c, -1, 0, 2, 304, (62, 41, 27))
     interior_bay(c, _, **wall)
-    x, y = 34, sill - 106
+    timber_window(c, 34, sill - 106)
+
+
+def timber_window(c, x, y):
+    """An arched window in a deep timber frame, cut through the wall that is
+    painted already: 92 wide and 116 high, from (`x`, `y`)."""
     at = lambda points, grow=0: [(x + px + grow * (1 if px > 46 else -1 if px < 46 else 0), y + py - grow * (py < 60)) for px, py in points]
     outer = [(4, 108), (4, 38), (11, 20), (26, 8), (46, 3), (66, 8), (81, 20), (88, 38), (88, 108)]
     inner = [(15, 104), (15, 41), (22, 25), (33, 16), (46, 12), (59, 16), (70, 25), (77, 41), (77, 104)]
@@ -483,7 +480,7 @@ def interior_window_bay(c, _, *, sill=156, **wall):
     polygon(c, at(inner), (70, 48, 38))
     reveal = [(px + (3.5 if px < 46 else 0), py + (3.5 if py < 60 else 0)) for px, py in inner]
     hole = c.mask(lambda p: p.poly(at(reveal))) * c.mask(lambda p: p.poly(at(inner)))
-    open_pane(c, hole)
+    c.cut(hole)
     # A thin shine on the glass.
     for left, wide in ((22, 9), (36, 4)):
         c.put(c.mask(lambda p: p.poly(at([(left + 30, 10), (left + 30 + wide, 10), (left + wide, 106), (left, 106)]))) * hole, (255, 250, 228), .17)
