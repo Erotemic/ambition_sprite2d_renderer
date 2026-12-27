@@ -91,7 +91,7 @@ def motion_library(fig):
     # 1. The claw: drawn back beside his ear, open; then it comes out straight and shuts.
     a, b, c = SNAP
     drawn = wide(rest(lean=-13., root=(-.03, -.05, 0.), lh=k.hand(L, -.10, -.26, .34, pole=(.5, -.3, -.9)), **fight))
-    out = dict(lean=22., head=(-10., 0.), root=(.06, -.08, 0.), lh=k.hand(L, .98, .02, .04, pole=(.5, .6, -.3)), **fight)
+    out = dict(lean=30., head=(-18., 0.), root=(.13, -.13, 0.), lh=k.hand(L, 1.10, .16, .04, pole=(.5, .6, -.3)), **fight)
     strike("claw_snap", 26, [(0., rest()), (.20, drawn), (a - .06, wide(replace(drawn, lean=-16.))), (a + .02, wide(rest(**out))), (a + .06, shut(rest(**out, vis="a"))), (a + b + .10, shut(rest(**out))),
                              (a + b + .34, shut(rest(**{**out, "lean": 12., "lh": low(.70, .50), "face": "pained"}))), (a + b + c, rest())])
     # 2. The anchor: up over his hat and held there, then down into the deck, where it sticks.
