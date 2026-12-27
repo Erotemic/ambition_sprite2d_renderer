@@ -39,6 +39,8 @@ for _name, _facts in {
 for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "goatee": dict(lip=True, chin=True), "full_beard": dict(lip=True, jaw=True), "chops": dict(lip=True, cheeks=True)}.items():
     add("beard", _name, **_facts)
 add("hat", "none")
+#: The hair that is a wig, so an animal can wear it.
+WIGS = ("nihongami",)
 
 
 class Shell:
@@ -152,9 +154,14 @@ def seat(st: Stage, h: Head, hat: Piece):
 
 def draw(st: Stage) -> None:
     h, spec = st.head, st.spec
-    style, beard = get("hair", spec.hair.style, spec.name), get("beard", spec.hair.facial, spec.name)
+    # An animal has its coat. It wears a wig, and no haircut or beard.
+    person = spec.head.species == "human"
+    style = get("hair", spec.hair.style if person or spec.hair.style in WIGS else "bald", spec.name)
+    beard = get("beard", spec.hair.facial if person else "none", spec.name)
     hat = hat_of(st)
     tone = vivid(spec.palette.hair, 1.15)
+    if style.wig:
+        style.wig(st, h, tone)
     if style.cut and not hat.hides_hair:
         _haircut(st, h, style, tone)
     if style.tail:
@@ -580,6 +587,24 @@ def _cap(p, st, h, tone, accent):
     x, y = q(.02, -.375)
     p.shape(oval(x, y, hh * .042, hh * .026), dark, IN, 0, 0)
     _bill(p, st, h, q, mix(tone, INK, .22), 1.72, .075)
+
+
+@part("hat", "helmet", band=(.285, .225))
+def _helmet(p, st, h, tone, accent):
+    """A hard hat: a smooth dome with a ridge over it, and a short brim."""
+    hh, dark, q = h.hh, mix(tone, INK, .40), on_band(h, seat(st, h, hat_of(st)))
+    dome = [q(u, v) for u, v in ((-1.04, .0), (-1.10, -.15), (-.86, -.31), (-.34, -.395), (.34, -.395), (.86, -.31), (1.10, -.15), (1.04, .0))]
+
+    def ridges():
+        for u in (-.42, .0, .42) if st.turn < .9 else (0,):
+            a, b = q(u * 1.5, -.02), q(u * .7, -.40)
+            p.line(f"M {a[0]},{a[1]} Q {a[0]},{lerp(a[1], b[1], .7)} {b[0]},{b[1]}", hh * .05 + 1.4, dark, .8)
+            p.line(f"M {a[0]},{a[1]} Q {a[0]},{lerp(a[1], b[1], .7)} {b[0]},{b[1]}", hh * .05 - .6, mix(tone, (255, 250, 234), .25))
+    p.shape(path(dome) + " Z", tone, OUT, (-hh * .11, 0), LIT, ridges)
+    line = bow(q(-1.10, 0), q(1.10, 0), hh * (.05 if st.front else .02))
+    p.line(line, hh * .060 + 2.4)
+    p.line(line, hh * .060, tone)
+    _bill(p, st, h, q, tone, 1.46, .060)
 
 
 @part("hat", "flat_cap", band=(.270, .200))

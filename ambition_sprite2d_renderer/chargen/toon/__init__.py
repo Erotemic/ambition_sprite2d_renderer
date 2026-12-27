@@ -8,7 +8,10 @@ only the drawing: a list of ``Part`` for each view.
     stage      the pen of a part, and where a point of the body is in a view
     figure     trunk, limbs, hands and feet, in the clothes that cover them
     head       the head, the face and its expressions
+    beast      the heads of the animals
+    solid      one outline round balls and cones, for them
     hair       haircuts, beards, glasses and hats
+    kimono     a kimono, its obi and geta, a wig and the paint of a face
     details    armour, bags, badges and trim, on the clothes
     gear       what a target adds: things in the hands, and ``details``
     library    the parts by slot and name, and the settings that are read
@@ -41,14 +44,16 @@ from .stage import Stage
 def draw_view(fig, view, canvas) -> List[Part]:
     """The rig parts of one view, in paint order."""
     from ..draw import _place_joint_caps, pose_dependent_arm_depth, zmap_for
-    from . import details, figure, gear, hair, head
+    from . import beast, details, figure, gear, hair, head, kimono
     from .library import check_settings
 
     check_settings(fig.spec)
     stage = Stage(fig, view, canvas)
     figure.draw(stage)
-    head.draw(stage)
+    (head if fig.spec.head.species == "human" else beast).draw(stage)
     hair.draw(stage)
+    if fig.spec.face.makeup == "geisha":
+        kimono.face_paint(stage, stage.head)
     for worn in stage.clothes.worn:
         if worn.draw:
             worn.draw(stage, stage.clothes)

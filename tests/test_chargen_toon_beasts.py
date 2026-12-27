@@ -1,0 +1,111 @@
+"""The heads of the animals in the cartoon look, and the kimono."""
+
+import numpy as np
+import pytest
+
+from ambition_sprite2d_renderer.chargen import spec as specs
+from ambition_sprite2d_renderer.chargen.body import build
+from ambition_sprite2d_renderer.chargen.face import TALKING, VISEMES, mouth_part
+from ambition_sprite2d_renderer.chargen.toon import library
+from ambition_sprite2d_renderer.chargen.toon.beast import BEASTS
+from ambition_sprite2d_renderer.chargen.toon.solid import cone, outline, thin
+from test_chargen_toon import VIEW_BY_KEY, VIEWS, parts, person
+
+
+def beast(species, base="average_female", **more):
+    return person(base, head={"species": species}, **more)
+
+
+def painted(drawn, fig, size=(420, 300)):
+    from ambition_sprite2d_renderer.authoring.draw_recorder import rasterize_svg
+
+    body = "".join(f'<g transform="{el.transform}">{el.xml}</g>' for p in drawn for el in p.els)
+    top = 580.0 + fig.crown * 2.5
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{size[0]}" height="{size[1]}" viewBox="-40 {top - 120} {size[0]} {size[1]}">{body}</svg>'
+    return np.asarray(rasterize_svg(svg, size))[..., 3] > 128
+
+
+@pytest.mark.parametrize("species", BEASTS)
+def test_each_animal_draws_in_each_view(species):
+    for base in ("slim_female", "heavy_male"):
+        for view in VIEWS:
+            drawn = parts(beast(species, base), view)
+            names = [p.name for p in drawn]
+            assert len(names) == len(set(names))
+            assert "nan" not in "".join(el.xml for p in drawn for el in p.els)
+            assert ("face_eyes__neutral" in names) == (view.c > -.1)
+            if view.c > -.1:
+                # A face can say each sound in each mood that talks.
+                assert {mouth_part(n, v) for n in TALKING for v in VISEMES} <= set(names)
+
+
+@pytest.mark.parametrize("species", BEASTS)
+def test_the_mouth_and_the_nose_are_on_the_head(species):
+    """They are placed on the muzzle, not in front of it."""
+    fig = build(specs.check(beast(species)))
+    for view in VIEWS:
+        if view.c <= -.1:
+            continue
+        drawn = {p.name: p for p in parts(beast(species), view)}
+        head = painted([drawn["head"]], fig)
+        # A nose is on the end of the muzzle, so a little of it stands out.
+        near = np.zeros_like(head)
+        for dx in range(-9, 10, 3):
+            for dy in range(-9, 10, 3):
+                near |= np.roll(head, (dy, dx), (0, 1))
+        for name in ("nose", mouth_part("neutral", "rest")):
+            if name in drawn and not (name != "nose" and species in ("pigeon", "owl")):
+                it = painted([drawn[name]], fig)
+                assert (it & ~near).sum() < .06 * it.sum() + 4, f"{species} {view.key}: {name} is off the head"
+
+
+@pytest.mark.parametrize("species", BEASTS)
+@pytest.mark.parametrize("hat", ["cap", "headscarf", "brimmed", "helmet", "flat_cap"])
+def test_a_hat_leaves_the_eyes_of_an_animal(species, hat):
+    spec = beast(species, outfit={"hat": hat})
+    fig = build(specs.check(spec))
+    for view in VIEWS:
+        if view.c > -.1:
+            drawn = {p.name: p for p in parts(spec, view)}
+            eyes, worn = painted([drawn["face_eyes__neutral"]], fig), painted([drawn["hat"]], fig)
+            assert (eyes & worn).sum() < .30 * eyes.sum(), f"{species} {view.key}"
+
+
+def test_an_animal_has_the_body_of_a_person():
+    one, two = build(specs.check(beast("horse"))), build(specs.check(person("average_female")))
+    assert one.joints == two.joints and one.spec.head.species == "horse"
+
+
+def test_each_view_is_of_one_solid():
+    """An outline goes round all of its balls, and is closed."""
+    discs = [[(0.0, .4, .4)], [(x, v, r) for _l, x, v, r in cone((0, .2, .7, .2), (0, .8, .7, .1))]]
+    line = np.asarray(outline(discs, 0.0))
+    for form in discs:
+        for x, y, r in form:
+            assert np.hypot(line[:, 0] - x, line[:, 1] - y).min() > r - .02
+    assert np.hypot(*(line[0] - line[-1])) < .03
+    assert len(thin([tuple(q) for q in line])) < len(line)
+
+
+def test_a_person_can_wear_what_nagisa_wears():
+    """The kimono, the obi, the geta and the wig are parts for anybody."""
+    worn = {"outer": "kimono", "accessories": ["obi"], "shoes": "geta", "motif": "blossom"}
+    for species in ("human", "alligator"):
+        spec = person("slim_female", head={"species": species}, hair={"style": "nihongami", "ornaments": 6}, face={"makeup": "geisha"}, outfit=worn)
+        for view in VIEWS:
+            names = {p.name for p in parts(spec, view)}
+            assert {"kimono_collar", "coat_front", "near_sleeve", "near_foot"} <= names
+            assert names & {"wig", "wig_roll"}
+            assert ("obi_knot" in names) == (view.key != "front")
+    assert library.get("outer", "kimono").closed
+
+
+def test_the_wig_leaves_the_eyes():
+    spec = person("slim_female", head={"species": "alligator"}, hair={"style": "nihongami", "ornaments": 6})
+    fig = build(specs.check(spec))
+    for key in ("front", "front_3q", "side"):
+        drawn = {p.name: p for p in parts(spec, VIEW_BY_KEY[key])}
+        eyes = painted([drawn["face_eyes__neutral"]], fig)
+        over = painted([p for p in drawn.values() if p.name == "kanzashi"], fig)
+        assert (eyes & over).sum() < .1 * eyes.sum(), key
+        assert drawn["face_eyes__neutral"].z > max(p.z for p in drawn.values() if p.name.startswith("wig"))

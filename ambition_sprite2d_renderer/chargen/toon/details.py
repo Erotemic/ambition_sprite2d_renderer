@@ -768,6 +768,26 @@ def beads(st, w):
 
 
 @detail
+def tape_measure(st, w):
+    """A tailor's tape round the neck, with its ends on the breast."""
+    fig, k, yellow = st.fig, st.k, (250, 214, 96)
+    if not st.front:
+        return
+
+    def draw(p):
+        for a, end in ((-30, fig.y_waist), (30, fig.y_under + 3 * k)):
+            if not st.sees(a):
+                continue
+            pts = [st.at(a * t, lerp(fig.y_nb + 1 * k, end, u), 3 * k) for t, u in ((1.5, 0), (1.15, .3), (1, .65), (1, 1))]
+            p.line(path(pts), 4.2 * k + 2.0)
+            p.line(path(pts), 4.2 * k - .4, yellow)
+            for i in range(1, 8):
+                x, y = pts[1][0] + (pts[3][0] - pts[1][0]) * i / 8, lerp(pts[1][1], pts[3][1], i / 8)
+                p.line(f"M {x - 1.6 * k},{y} h {(2.6 if i % 2 else 1.5) * k}", FINE)
+    on(st, "torso", "tape_measure", draw, .27)
+
+
+@detail
 def soot(st, w):
     """Charcoal on the cheek and on the front of the clothes."""
     fig, k, black = st.fig, st.k, (46, 40, 48)

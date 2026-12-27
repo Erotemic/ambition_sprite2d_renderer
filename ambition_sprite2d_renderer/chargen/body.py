@@ -110,6 +110,12 @@ def exaggerated(body, gain: float):
 
 
 def build(spec: CharacterSpec) -> Figure:
+    if family_of(spec).drawing == "toon" and spec.head.species != "human":
+        # The cartoon look puts the head of an animal on the body of a person
+        # (``toon.beast``), so the neck and the shoulders are a person's.
+        fig = build(replace(spec, head=replace(spec.head, species="human")))
+        fig.spec = spec
+        return fig
     P = family_of(spec).body
     b = exaggerated(spec.body, P.exaggerate)
     female = spec.sex == "female"

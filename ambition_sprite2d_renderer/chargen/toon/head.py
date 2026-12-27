@@ -39,6 +39,9 @@ class Head:
     are in head heights: ``l`` to the character's left, ``z`` to the front.
     """
 
+    #: The white of the eye. Some animals have a colour here.
+    EYE_TONE = (255, 252, 244)
+
     def __init__(self, st: Stage):
         fig, f = st.fig, st.spec.face
         self.st, self.hh = st, fig.hh
@@ -121,6 +124,17 @@ class Head:
 
     def on(self, alpha: float, v: float, out: float = 0.0):
         return self.face(.40 * math.sin(math.radians(alpha)), v, out)
+
+    def eye(self, s: int):
+        """(angle, x, y, size) of the eye on the side ``s``."""
+        a = s * 25 * self.st.spec.face.eye_spacing
+        return a, *self.on(a, .475, -.04), 1.0
+
+    def brow(self, alpha: float, v: float):
+        return self.on(alpha, v, .012)
+
+    def mouth(self, p, e, skin, line) -> None:
+        mouth(p, self, e, skin, line)
 
     # The features.
 
@@ -281,7 +295,7 @@ def faces(st: Stage, h: Head, skin, line) -> None:
     for name in TALKING:
         e = rest if name == "neutral" else FACES[name]
         for vis in VISEMES:
-            st.part(mouth_part(name, vis), "head", 54.0, lambda p, e=with_viseme(e, vis): mouth(p, h, e, skin, line),
+            st.part(mouth_part(name, vis), "head", 54.0, lambda p, e=with_viseme(e, vis): h.mouth(p, e, skin, line),
                     channel=mouth_part(name, vis) + "_vis", shown=int((name, vis) == ("neutral", "rest")))
     st.part("face_blink", "head", 55.2, lambda p: blink(p, h, skin), channel="face_blink_vis", shown=0)
 
@@ -290,12 +304,11 @@ def _sockets(h: Head):
     """(side, x, y, half width, half height) of each eye that shows."""
     f, hh = h.st.spec.face, h.hh
     for s in (-1, 1):
-        a = s * 25 * f.eye_spacing
+        a, x, y, size = h.eye(s)
         see = h.seen(a)
         if see < .2:
             continue
-        x, y = h.on(a, .475, -.04)
-        yield s, x, y, hh * .082 * f.eye_size * lerp(.5, 1.0, see), hh * .088 * f.eye_size
+        yield s, x, y, hh * .082 * size * f.eye_size * lerp(.5, 1.0, see), hh * .088 * size * f.eye_size
 
 
 def eyes(p, h: Head, e, skin) -> None:
@@ -303,7 +316,7 @@ def eyes(p, h: Head, e, skin) -> None:
     for s, x, y, w, t in _sockets(h):
         t *= 1 - .35 * min(0, e.lid)
         d = oval(x, y, w, t)
-        p.shape(d, (255, 252, 244), 0, 0, 0)
+        p.shape(d, h.EYE_TONE, 0, 0, 0)
         key = p._key()
         p.out.append(f'<clipPath id="{key}"><path d="{d}"/></clipPath><g clip-path="url(#{key})">')
         look = (e.gaze[0] * h.c + .42 * h.s) * w * .62
@@ -345,7 +358,7 @@ def brows(p, h: Head, e, colour, weight) -> None:
             continue
         skew = e.skew * .02 if s > 0 else 0
         y = .335 - f.brow_height - e.brow_raise * .050 - skew
-        a, b, c = h.on(inner, y - e.brow_inner * .052, .012), h.on(s * 28, y - .028, .012), h.on(outer, y + .012 - e.brow_outer * .045, .012)
+        a, b, c = h.brow(inner, y - e.brow_inner * .052), h.brow(s * 28, y - .028), h.brow(outer, y + .012 - e.brow_outer * .045)
         t = hh * .027 * weight * f.brow_weight
         d = path([(a[0], a[1] - t), (b[0], b[1] - t * 1.05), (c[0], c[1] - t * .1), (b[0], b[1] + t), (a[0], a[1] + t * 1.1)], True)
         p.shape(d, colour, FINE * .8, 0, 0)

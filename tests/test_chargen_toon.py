@@ -64,7 +64,7 @@ def test_a_part_is_named_one_time_and_each_slot_of_a_record_is_known():
         library.add("hat", "beret")
 
 
-@pytest.mark.parametrize("section, field, value", [("outfit", "outer", "kimono"), ("outfit", "hat", "top_hat"), ("hair", "style", "afro"), ("outfit", "accessories", ["obi"])])
+@pytest.mark.parametrize("section, field, value", [("outfit", "shoes", "none"), ("outfit", "hat", "top_hat"), ("hair", "style", "afro"), ("outfit", "accessories", ["webbing"])])
 def test_a_choice_that_is_not_drawn_is_an_error(section, field, value):
     with pytest.raises(ValueError, match="the toon look has no"):
         parts(person(**{section: {field: value}}), VIEW_BY_KEY["front"])
@@ -143,7 +143,7 @@ def test_each_setting_that_is_read_changes_the_drawing(section, field):
         assert "nan" not in picture(end, "side")
 
 
-@pytest.mark.parametrize("section, field, value", [("face", "freckles", .8), ("outfit", "outer_finish", "frock_coat"), ("face", "cheekbones", .7), ("head", "species", "dog")])
+@pytest.mark.parametrize("section, field, value", [("face", "freckles", .8), ("outfit", "outer_finish", "frock_coat"), ("face", "cheekbones", .7), ("head", "species", "elephant")])
 def test_a_setting_that_is_not_read_is_an_error(section, field, value):
     with pytest.raises(ValueError, match="toon look (does not read|draws no)"):
         parts(person(**{section: {field: value}}), VIEW_BY_KEY["front"])
