@@ -27,7 +27,7 @@ from . import _train_robber_parts as parts
 from ._train_robber_parts import BOILER, BOILER_D, BOILER_L, DRIVER_RADIUS, GLASS, GLASS_D, wheel
 from ._western_mechanics import (
     BLACK, BRASS, BRASS_D, GOLD, GOLD_L, INK, IRON, RED, RED_D, RED_L,
-    STEEL, STEEL_L, beam, box, paint_part, rivet,
+    STEEL, STEEL_L, beam, box, paint_part, rivet, worn,
 )
 
 TARGET_NAME = 'train_robber_transform'
@@ -200,7 +200,10 @@ def bunker(c):
     c.line([(-9,-76),(92,-76)],BRASS,1.6)
     # A low enclosed coal load. It stays on the backpack; it is not a
     # rail-mode-only cosmetic that vanishes.
-    for x,y,r in ((-74,-55,11),(-56,-61,12),(-37,-63,13),(-19,-58,11),(-66,-51,10),(-46,-53,11),(-27,-52,11)):
+    lumps = () if worn().load else ((-74,-55,11),(-56,-61,12),(-37,-63,13),(-19,-58,11),(-66,-51,10),(-46,-53,11),(-27,-52,11))
+    if worn().load:
+        worn().load(c)
+    for x,y,r in lumps:
         c.poly([(x-r,y+11),(x-r*.85,y-r*.1),(x-r*.1,y-r*.62),(x+r*.75,y-r*.3),(x+r,y+11)],parts.COAL,INK,1.6)
         c.line([(x-r*.7,y),(x-r*.1,y-r*.45),(x+r*.55,y-r*.2)],'#6d6871',1.4)
     parts.round_box(c,-93,-49,-5,-41,parts.IRON_ROUND,w=1.8)
@@ -238,13 +241,24 @@ def waist(c,turn=1.):
     def at(side,front):return tuple(mix(a,b,turn) for a,b in zip(side,front))
     c.poly([at(a,b) for a,b in zip(PILOT_SIDE,PILOT_HULL)],IRON,INK,2.7)
     box(c,-28,-13,28,-3,RED,bevel=3)
+    if worn().solid_plow:
+        # A sheet of plate that clears the line, with two ribs.
+        c.poly([at((-22,0),(-21,0)),at((23,0),(21,0)),at((55,34),(41,34)),at((-23,34),(-41,34))],STEEL,INK,1.6)
+        c.poly([at((-22,0),(-21,0)),at((23,0),(21,0)),at((33,11),(27,11)),at((-22,11),(-27,11))],STEEL_L,None)
+        for j in (1,3,5):
+            c.line([(-17+j*34/6,2),at((-17+j*10.6,33),((-17+j*34/6)*2.12,33))],IRON,2.6)
+    else:
+        plow_bars(c,at)
+    c.poly([at((-28,34),(-46,34)),at((60,34),(46,34)),at((68,39),(46,38.5)),at((62,43),(46,43)),at((-28,43),(-46,43))],RED_D,INK,1.8)
+    c.line([at((-24,36),(-42,36)),at((58,36),(42,36))],RED_L,2.)
+    for x in (-20,20):rivet(c,x,-8,2.5,BRASS)
+
+
+def plow_bars(c,at):
     c.poly([at((-21,1),(-20,1)),at((22,1),(20,1)),at((53,33),(39,33)),at((-21,33),(-39,33))],BLACK,None)
     for j in range(7):
         x=-17+j*34/6
         c.line([(x,1),at((-17+j*10.6,33),(x*2.12,33))],STEEL_L,3.)
-    c.poly([at((-28,34),(-46,34)),at((60,34),(46,34)),at((68,39),(46,38.5)),at((62,43),(46,43)),at((-28,43),(-46,43))],RED_D,INK,1.8)
-    c.line([at((-24,36),(-42,36)),at((58,36),(42,36))],RED_L,2.)
-    for x in (-20,20):rivet(c,x,-8,2.5,BRASS)
 
 
 # A genuine sliding faceplate, not a visibility switch. The pin slides in
@@ -258,11 +272,11 @@ MASK_CENTER = (4., -9.)
 class Shifted:
     """Move the local art of a fitting to its place on a larger part."""
 
-    def __init__(self, c, x, y):
-        self.c, self.x, self.y = c, x, y
+    def __init__(self, c, x, y, way=1):
+        self.c, self.x, self.y, self.way = c, x, y, way
 
     def _at(self, p):
-        return p[0]+self.x, p[1]+self.y
+        return self.way*p[0]+self.x, self.way*p[1]+self.y
 
     def poly(self, pts, *args, **kwargs):
         self.c.poly([self._at(p) for p in pts], *args, **kwargs)
@@ -554,6 +568,9 @@ def arm_shell(c,section,far):
             c.line([(x+4,-7),(x+4,14)],STEEL,1.)
         c.disk((0,0),7,BRASS_D,INK,1.4);rivet(c,0,0,2.8,STEEL)
     elif section=='fore':
+        if worn().badge:
+            # The plate is stowed upside down on the rails, where it is read.
+            return worn().badge(Shifted(c,34,4,-1))
         # The badge of the gang: a crossed diamond.
         for r,fill in ((14,BRASS_D),(10.5,RED),(5,GOLD)):
             c.poly([(34,4-r),(34+r*1.15,4),(34,4+r),(34-r*1.15,4)],fill,INK,1.2)
@@ -683,6 +700,8 @@ def hat_geometry(u):
 
 
 def hat_brim(c,side):
+    if worn().brim:
+        return worn().brim(c,side)
     # Rigid flared, slightly upswept brim with a recessed hinge pin.
     # Side-specific shape is simply a reflection about the center plane.
     def P(x,y):return (side*x,y)
@@ -694,6 +713,8 @@ def hat_brim(c,side):
 
 
 def hat_crown(c):
+    if worn().crown:
+        return worn().crown(c)
     # One solid cap, including the red band; when retracted the entire
     # painted silhouette is inside the armored helmet. No scale/visibility
     # changes during its final spring-loaded rise.
@@ -889,7 +910,7 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
     elif motion.exhaust > 0.:
         phase, power = motion.exhaust_phase, motion.exhaust
         upright = t == 1.
-        mounted('steam', add(stack_at, (0., -66.)), lambda d: exhaust_cloud(d, phase, power, upright),
+        mounted('steam', add(stack_at, (0., 4. - worn().mouth)), lambda d: exhaust_cloud(d, phase, power, upright),
                 key=(phase, power, upright), parent='stack')
     return c, records
 

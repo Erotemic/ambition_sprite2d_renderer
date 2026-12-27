@@ -1,0 +1,263 @@
+"""The locomotives of the Frontier: one machine, and a person in each.
+
+All of them are the parts and the joints of `train_robber_transform.py`. A
+livery changes the paint, the chimney, what the tender carries, the plow, the
+badge, and what the engine wears. What it wears unfolds out of the helmet as the
+outlaw's hat does, so each crown stays inside x -32..32 and y -34..8, and each
+brim leaf inside the leaf of `hat_brim`.
+"""
+from __future__ import annotations
+
+from . import _train_robber_parts as parts
+from . import _western_mechanics as metal
+from ._train_robber_parts import round_box, round_strips
+from ._western_mechanics import INK, Livery, box, rivet
+from ...authoring.rig import vec as polar
+
+
+def family(*pairs):
+    """The paint of a livery, from the paint of the outlaw."""
+    return {getattr(metal, k, None) or getattr(parts, k): v for k, v in pairs}
+
+
+def shades(dark, mid, lit, glint):
+    """The jacket of a boiler, from its top to its belly."""
+    return ((0., mid), (.1, lit), (.2, glint), (.3, lit), (.48, mid), (.72, dark), (.9, dark), (1., mid))
+
+
+# --- what an engine wears ----------------------------------------------------
+
+def _leaf(c, side, pts, fill, line):
+    c.poly([(side*x, y) for x, y in pts], fill, INK, 2.)
+    c.line([(side*x, y) for x, y in line[1]], line[0], 1.7)
+    c.disk((0, 0), 4., '#775538', INK, 1.1)
+
+
+def cap_brim(c, side):
+    # A driver's cap has its peak at the front only.
+    if side > 0:
+        _leaf(c, side, [(-4,-4),(18,-4),(34,-1),(42,5),(36,6),(18,4),(-4,5)], '#26324a', ('#7f93b8', [(4,-1),(20,-1),(34,2)]))
+    else:
+        _leaf(c, side, [(-4,-4),(8,-4),(9,4),(-4,5)], '#26324a', ('#7f93b8', [(-2,-1),(6,-1)]))
+
+
+def cap_crown(c):
+    c.poly([(-29,2),(-30,-14),(-32,-26),(-26,-32),(24,-34),(32,-28),(31,-14),(29,2)], '#dfe5ea', INK, 2.4)
+    for x in range(-24, 30, 8):
+        c.line([(x*.96, -12), (x, -30)], '#4d6a99', 2.4)
+    c.poly([(-31,-11),(31,-11),(30,3),(-30,3)], '#26324a', INK, 1.5)
+    c.line([(-28,-8),(28,-8)], '#7f93b8', 1.5)
+    c.disk((6,-4), 6.4, '#b68a4d', INK, 1.2)
+    c.disk((6,-4), 3.6, '#ffe2a0', INK, .8)
+
+
+def bowler_brim(c, side):
+    _leaf(c, side, [(-4,-3),(14,-4),(25,-8),(31,-13),(34,-9),(29,-1),(16,4),(-4,5)], '#232a3d', ('#93a7cf', [(4,2),(16,1),(28,-5)]))
+
+
+def bowler_crown(c):
+    c.poly([(-29,2),(-30,-10),(-27,-22),(-19,-30),(-8,-34),(8,-34),(19,-30),(27,-22),(30,-10),(29,2)], '#232a3d', INK, 2.5)
+    c.poly([(-24,-13),(-22,-21),(-15,-27),(-6,-30),(3,-30),(-8,-25),(-16,-13)], '#4a5b85', None)
+    c.poly([(-30,-10),(30,-10),(30,2),(-30,2)], '#d8dde4', INK, 1.4)
+    # A candle flame stands in the band.
+    c.poly([(16,-1),(11,-8),(14,-14),(17,-22),(21,-14),(23,-7)], '#f0913c', INK, 1.3)
+    c.poly([(17,-2),(14.5,-7),(17,-14),(19.5,-7)], '#ffe9a8', None)
+
+
+def sunhat_brim(c, side):
+    _leaf(c, side, [(-4,-4),(12,-5),(27,-3),(39,2),(43,8),(36,9),(22,5),(8,5),(-4,5)], '#d9b36c', ('#f6e0a6', [(3,-2),(18,-2),(33,3)]))
+    for x in (13, 24, 34):
+        c.line([(side*x, -3+x*.09), (side*(x+1), 3+x*.09)], '#a97f43', 1.2)
+
+
+def _bloom(c, x, y, r, petal, heart):
+    for a in range(0, 360, 72):
+        px, py = polar(r*.62, a-90)
+        c.disk((x+px, y+py), r*.5, petal, INK, .9)
+    c.disk((x, y), r*.36, heart, INK, .7)
+
+
+def sunhat_crown(c):
+    c.poly([(-29,2),(-28,-13),(-22,-24),(-11,-30),(10,-30),(22,-24),(28,-13),(29,2)], '#e2c07c', INK, 2.4)
+    for y, h in ((-24,19),(-18,24),(-12,26)):
+        c.line([(-h,y),(h,y)], '#b98f50', 1.2)
+    c.line([(-19,-23),(-9,-28),(6,-28)], '#fbeabb', 2.)
+    c.poly([(-30,-9),(30,-9),(30,2),(-30,2)], '#7d3f6c', INK, 1.4)
+    c.poly([(6,-2),(14,-12),(18,-3)], '#5b8a4a', INK, 1.)
+    _bloom(c, -1, -9, 11, '#f3ece0', '#e0a93f')
+    _bloom(c, 14, -14, 9, '#d9688e', '#ffe2a0')
+
+
+def royal_brim(c, side):
+    # A roll of fur under the crown. It is black with white coal dust.
+    _leaf(c, side, [(-4,-6),(12,-6),(24,-6),(31,-1),(29,6),(14,7),(-4,7)], '#efe7d8', ('#ffffff', [(0,-3),(14,-3),(26,-2)]))
+    for x, y in ((9,1),(18,-1),(25,3)):
+        c.line([(side*x,y-2),(side*(x+1),y+2)], '#2c2a30', 2.2)
+
+
+def royal_crown(c):
+    pts = [(-29,2),(-31,-27),(-19,-14),(-13,-32),(-3,-15),(3,-15),(13,-32),(19,-14),(31,-27),(29,2)]
+    c.poly([(-24,0),(-22,-19),(22,-19),(24,0)], '#5a2348', INK, 1.6)
+    c.poly(pts, '#d8a63f', INK, 2.4)
+    c.line([(-28,-20),(-18,-9),(-13,-24),(-4,-10),(4,-10),(12,-24)], '#ffe9a8', 1.6)
+    box(c, -29, -7, 29, 3, '#a87428', bevel=1)
+    for x, gem in ((-18,'#4fa3a5'),(0,'#c8424a'),(18,'#4fa3a5')):
+        c.poly([(x,-7),(x+5,-2),(x,3),(x-5,-2)], gem, INK, 1.)
+    for x, y in ((-31,-27),(-13,-31),(13,-31),(31,-27)):
+        c.disk((x*.96,y), 2.9, '#fff1c6', INK, 1.)
+
+
+# --- chimneys: the saddle is at y 17, and the mouth is at `mouth` ------------
+
+def _turned(c, half, ramp=None):
+    for (y0, h0), (y1, h1) in zip(half, half[1:]):
+        round_strips(c, lambda u: ((h0*(2*u-1), y0), (h1*(2*u-1), y1)), ramp or parts.IRON_ROUND, 14)
+    c.poly([(-h, y) for y, h in half]+[(h, y) for y, h in reversed(half)], None, INK, 2.2)
+
+
+def _mouth(c, y, half):
+    c.oval((0,y), half, 4.2, metal.BRASS_D, INK, 1.7)
+    c.oval((0,y+.4), half-5, 2.7, '#1c1a20', INK, .9)
+
+
+def capped_stack(c):
+    # A plain local engine: a short pipe with a copper cap.
+    _turned(c, ((5,19),(0,18),(-14,15),(-42,15)))
+    _turned(c, ((-42,15),(-46,21),(-53,24),(-57,21)), parts.BRASS_ROUND)
+    _mouth(c, -57, 21)
+    round_box(c, -20,-10,20,0, parts.BRASS_ROUND, across=True, w=1.5, count=12)
+
+
+def candle_stack(c):
+    # An express's chimney is a tall candle, with a cup at its foot.
+    _turned(c, ((5,18),(0,16),(-12,12),(-78,10.5)), ((0.,'#9aa4b4'),(.22,'#ffffff'),(.4,'#dfe5ec'),(.72,'#97a2b4'),(1.,'#5f6a80')))
+    _turned(c, ((-78,10.5),(-81,15),(-86,15),(-89,12)), parts.BRASS_ROUND)
+    _mouth(c, -89, 12)
+    round_box(c, -20,-9,20,-1, parts.BRASS_ROUND, across=True, w=1.5, count=12)
+    for y in (-30,-52):
+        round_box(c, -12.5,y-3,12.5,y+3, ((0.,'#1f3a78'),(.25,'#5f8be0'),(1.,'#1f3a78')), across=True, w=1.2)
+
+
+def bell_stack(c):
+    # A bell flower: it flares out in one curve.
+    _turned(c, ((5,18),(0,16),(-16,12),(-34,12),(-46,15),(-55,21),(-61,29),(-64,31)))
+    for x in (-24,-12,0,12,24):
+        c.poly([(x-6,-63),(x,-55),(x+6,-63)], metal.RED_L, INK, 1.)
+    _mouth(c, -64, 30)
+    round_box(c, -14,-38,14,-31, parts.BRASS_ROUND, across=True, w=1.4)
+    round_box(c, -20,-10,20,-1, parts.BRASS_ROUND, across=True, w=1.5, count=12)
+
+
+def drum_stack(c):
+    # Heavy freight: a wide drum that holds back the sparks.
+    _turned(c, ((5,22),(0,21),(-12,18),(-26,18)))
+    _turned(c, ((-26,18),(-34,32),(-56,32),(-63,22)))
+    round_box(c, -33,-49,33,-41, parts.BRASS_ROUND, across=True, w=1.5, count=14)
+    _mouth(c, -63, 22)
+    round_box(c, -24,-9,24,0, parts.BRASS_ROUND, across=True, w=1.5, count=12)
+
+
+# --- what the tender carries, from x -91 to -5 over its rim at y -45 ---------
+
+def logs(c):
+    for row, xs in ((0, (-79,-59,-39,-19)), (1, (-69,-49,-29))):
+        for x in xs:
+            y = -53-row*14
+            c.disk((x,y), 10, '#7b4f33', INK, 1.7)
+            c.disk((x,y), 7.4, '#c9985c', None)
+            c.disk((x,y), 4.4, '#dcb478', '#9c6d3f', 1.)
+            c.disk((x,y), 1.4, '#9c6d3f', None)
+
+
+def speed_tank(c):
+    round_box(c, -88,-70,-9,-42, ((0.,'#5f79b4'),(.18,'#dfe8fa'),(.36,'#7d97cd'),(.75,'#2f4274'),(1.,'#202d52')), w=2., count=14)
+    for x in (-74,-24):
+        round_box(c, x-3,-71,x+3,-42, parts.BRASS_ROUND, w=1.3)
+    c.poly([(-56,-70),(-54,-78),(-42,-78),(-40,-70)], metal.BRASS_D, INK, 1.5)
+    c.line([(-53,-75),(-43,-75)], metal.GOLD, 1.6)
+
+
+def garden(c):
+    # Silver bells, and cockle shells, and pretty maids all in a row.
+    for x, y, r in ((-82,-51,9),(-68,-55,11),(-52,-54,11),(-36,-56,11),(-21,-53,10),(-10,-50,7)):
+        c.disk((x,y), r, '#4c7a43', INK, 1.5)
+        c.disk((x-2,y-3), r*.55, '#76a659', None)
+    for x, y in ((-76,-66),(-43,-69)):
+        c.line([(x,-54),(x,y)], '#3a5f36', 2.)
+        c.poly([(x-7,y+7),(x-5,y-3),(x,y-7),(x+5,y-3),(x+7,y+7)], '#c9d3dc', INK, 1.3)
+        c.line([(x-3,y-1),(x-4,y+5)], '#ffffff', 1.3)
+        c.disk((x,y+8), 1.8, metal.GOLD, INK, .7)
+    _bloom(c, -59, -64, 10, '#d9688e', '#ffe2a0')
+    _bloom(c, -27, -65, 10, '#f3ece0', '#e0a93f')
+    c.poly([(-15,-50),(-19,-58),(-14,-63),(-8,-63),(-4,-58),(-7,-50)], '#efc7a8', INK, 1.2)
+    for x in (-15,-11,-7):
+        c.line([(-11,-51),(x,-61)], '#b47e62', 1.1)
+
+
+def heaped_coal(c):
+    for x, y, r in ((-78,-56,14),(-58,-66,17),(-36,-70,18),(-17,-60,14),(-69,-51,13),(-47,-54,14),(-25,-51,13)):
+        c.poly([(x-r,y+11),(x-r*.85,y-r*.1),(x-r*.1,y-r*.62),(x+r*.75,y-r*.3),(x+r,y+11)], '#1d1b22', INK, 1.6)
+        c.poly([(x-r*.7,y),(x-r*.1,y-r*.5),(x+r*.2,y-r*.05)], '#5d5a6b', None)
+        c.line([(x-r*.1,y-r*.5),(x+r*.55,y-r*.22)], '#a39fb4', 1.4)
+
+
+# --- badges, about the middle of the forearm's shield ------------------------
+
+def clock_badge(c):
+    c.disk((0,0), 13, metal.BRASS_D, INK, 1.4)
+    c.disk((0,0), 10, '#fff6dc', INK, 1.)
+    for a in range(0, 360, 90):
+        c.line([polar(7.4,a), polar(9.2,a)], INK, 1.4)
+    c.line([(0,0), polar(5.2,-150)], INK, 1.9)
+    c.line([(0,0), polar(7.6,-60)], INK, 1.5)
+
+
+def flame_badge(c):
+    c.poly([(0,14),(-9,6),(-7,-3),(-2,-7),(1,-15),(7,-5),(10,3),(7,10)], '#f0913c', INK, 1.4)
+    c.poly([(0,11),(-4,5),(0,-4),(5,4)], '#ffe9a8', None)
+
+
+def flower_badge(c):
+    _bloom(c, 0, 0, 14, '#f3ece0', '#e0a93f')
+
+
+def crown_badge(c):
+    c.poly([(-13,10),(-14,-7),(-6,0),(0,-12),(6,0),(14,-7),(13,10)], metal.GOLD, INK, 1.5)
+    c.line([(-11,6),(11,6)], metal.BRASS_D, 2.)
+
+
+SIMPLE_SIMON = Livery(
+    'simple_simon', stack=capped_stack, load=logs, badge=clock_badge, brim=cap_brim, crown=cap_crown,
+    squint=-.55, mouth=57.,
+    colours=family(('RED','#b8862f'),('RED_D','#6c4b1d'),('RED_L','#eec266'),
+                   ('BOILER','#2f5a43'),('BOILER_L','#4d8262'),('BOILER_D','#1f3f31')) | {
+        '#5b6270': '#5a9273', '#4a505d': '#437a5c'},
+    ramps={parts.JACKET: shades('#1c3a2c','#336a4c','#5a9c74','#a9d8b4')},
+)
+JACK_NIMBLE = Livery(
+    'jack_nimble', stack=candle_stack, load=speed_tank, badge=flame_badge, brim=bowler_brim, crown=bowler_crown,
+    squint=.45, mouth=89.,
+    colours=family(('RED','#2f5fc0'),('RED_D','#1b3570'),('RED_L','#83adf2'),
+                   ('BOILER','#8b97ab'),('BOILER_L','#c3ccd9'),('BOILER_D','#56617a'),
+                   ('BRASS','#b9c0cc'),('BRASS_D','#6b7488'),('GOLD','#e6ebf2')) | {
+        '#5b6270': '#d3dae4', '#4a505d': '#aeb8c8'},
+    ramps={parts.JACKET: shades('#1a2f66','#2c52a8','#5686dc','#cfe0fc'),
+           parts.BRASS_ROUND: ((0.,'#7d879a'),(.2,'#ffffff'),(.36,'#c9d1dc'),(.7,'#7f8a9e'),(1.,'#4c566c'))},
+)
+CONTRARY_MARY = Livery(
+    'contrary_mary', stack=bell_stack, load=garden, badge=flower_badge, brim=sunhat_brim, crown=sunhat_crown,
+    squint=.7, mouth=64.,
+    colours=family(('RED','#8a4576'),('RED_D','#512846'),('RED_L','#cf84b4'),
+                   ('BOILER','#2c5a62'),('BOILER_L','#4d8790'),('BOILER_D','#1d3f47'),
+                   ('CREAM','#fff6dc'),) | {'#5b6270': '#5c98a0', '#4a505d': '#417a83'},
+    ramps={parts.JACKET: shades('#193a42','#2d6771','#5aa2aa','#b4e2df')},
+)
+OLD_KING_COAL = Livery(
+    'old_king_coal', stack=drum_stack, load=heaped_coal, badge=crown_badge, brim=royal_brim, crown=royal_crown,
+    squint=-.1, mouth=63., solid_plow=True,
+    colours=family(('RED','#c08a2c'),('RED_D','#5a2348'),('RED_L','#f2cd6c'),
+                   ('BOILER','#2b2933'),('BOILER_L','#4c4959'),('BOILER_D','#1b1a21'),
+                   ('CREAM','#ffd98a')) | {'#5b6270': '#45414f', '#4a505d': '#37343f'},
+    ramps={parts.JACKET: shades('#15141a','#2a2833','#4f4b5e','#9893ab')},
+)
+LOCOMOTIVES = (SIMPLE_SIMON, JACK_NIMBLE, CONTRARY_MARY, OLD_KING_COAL)

@@ -6,7 +6,7 @@ from ...authoring.part_hierarchy import PartPlacement
 from ...authoring.rig import rotate_point as rot, vec as polar
 from ._western_mechanics import (
     BLACK, BRASS, BRASS_D, GOLD, GOLD_L, INK, IRON, RED, RED_D, RED_L,
-    STEEL, STEEL_L, beam, box, rivet,
+    STEEL, STEEL_L, beam, box, rivet, worn,
 )
 
 DRIVER_RADIUS = 38.
@@ -43,6 +43,8 @@ def round_strips(c, edges, ramp, count=18):
     `edges(u)` gives the two ends of the strip at `u`, from the lit side (0)
     to the dark side (1). The strips overlap, so no seam shows when they turn.
     """
+    livery = worn()
+    ramp = livery.ramps.get(ramp) or [(u, livery.colours.get(tone, tone)) for u, tone in ramp]
     for i in range(count):
         a, b = i/count, min(1., (i+1.35)/count)
         (p0, p1), (q0, q1) = edges(a), edges(b)
@@ -93,6 +95,7 @@ def wheel(c,r,driver):
 
 def headlamp(c, *, blink, squint, gaze):
     """Paint the headlamp with the selected eyelid and pupil position."""
+    squint = min(1., squint + worn().squint)
     c.disk((0,0),22.,BLACK,INK,2.0)
     c.disk((0,0),19.4,BRASS_D,INK,1.5)
     c.disk((0,0),17.2,GOLD,INK,1.15)
@@ -139,6 +142,8 @@ def joint(c,r,far=False):
 
 
 def stack(c):
+    if worn().stack:
+        return worn().stack(c)
     # A flared outlaw stack: a rolled iron body, a red band and a brass lip.
     half=((5,17),(0,17),(-16,19),(-34,15),(-46,17),(-59,26),(-65,28))
     for (y0,h0),(y1,h1) in zip(half,half[1:]):
