@@ -702,7 +702,7 @@ PIECES: Dict[str, Piece] = {
     # The page of a sheet is 4096 wide.
     "jean_kitchen_room": Piece((0, CEILING, KITCHEN[0], FLOOR), T(kitchen), px=1.875),
     "jean_finch_door": Piece.foreground((24, 392, 108, FLOOR+2), T(finch_door_inside), leaves=finch_leaf(66, FLOOR, "right")),
-    "jean_kitchen_stool": Piece((256, 442, 340, FLOOR+2), T(stool)),
+    "jean_kitchen_stool": Piece((256, 442, 340, FLOOR+2), T(stool), contacts=(("seat", (298, 447)),)),
     "jean_kitchen_drawers": Piece((320, 374, 424, FLOOR+2), T(drawers)),
     "jean_kitchen_shelf": Piece((384, 248, 656, 390), T(garrett_shelf)),
     "jean_kitchen_pictures": Piece((688+PICTURES, 60, 956+PICTURES, 232), draw_pictures),
@@ -715,7 +715,7 @@ PIECES: Dict[str, Piece] = {
     "jean_parlour_engine": Piece((308, 374, 432, FLOOR+2), T(engine)),
     "jean_parlour_cabinet": Piece((422, 314, 586, FLOOR+2), T(cabinet)),
     "jean_parlour_robots": Piece((184, 74, 512, 244), draw_robots),
-    "jean_parlour_sofa": Piece((992, 384, 1448, FLOOR+2), T(sofa)),
+    "jean_parlour_sofa": Piece((992, 384, 1448, FLOOR+2), T(sofa), contacts=(("seat", (1090, 425)), ("seat_2", (1226, 425)), ("seat_3", (1362, 425)),)),
     "jean_bedroom_room": Piece.foreground((0, CEILING, ROOM, FLOOR), with_window(bedroom, 330, 140, 260, 160)),
     "jean_bedroom_pegs": Piece((112, 144, 304, 292), T(pegs)),
     "jean_bedroom_wardrobe": Piece((1354, 60, 1576, FLOOR+2), T(wardrobe)),

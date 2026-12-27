@@ -3223,7 +3223,7 @@ PIECES.update({
                                    body=(605, 300, 675.25, 378.25)),
     "hill_guild_helmet_display": Piece((732, 234, 787, 292), trophy_helmet_display),
     "hill_guild_cloud_jar": Piece((915, 244, 945, 287), trophy_cloud_jar, px=6, frames=16, frame_ms=140, ink=INK),
-    "hill_guild_chair": Piece((0, 0, 33, 62), guild_chair),
+    "hill_guild_chair": Piece((0, 0, 33, 62), guild_chair, contacts=(("seat", (18, 34)), ("front", (33, 34)),)),
     "hill_guild_trophy_room": Piece((32, TROPHY_CEILING, 1248, TROPHY_FLOOR), trophy_room),
 })
 

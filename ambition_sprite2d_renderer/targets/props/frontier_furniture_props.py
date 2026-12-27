@@ -1092,7 +1092,7 @@ TARGETS = ink_targets({
     "western_flat_door_blue": ("Flat", 64, 104, flat_door(BLUE, BLUE_LIT, BLUE_SHADE)),
     "western_flat_door_red": ("Flat", 64, 104, flat_door(RED, RED_LIT, RED_SHADE)),
     "western_flat_door_green": ("Flat", 64, 104, flat_door(SAGE, SAGE_LIT, SAGE_SHADE)),
-    "western_bench": ("Bench", 96, 36, bench),
+    "western_bench": ("Bench", 96, 36, bench, 3.0, (("seat", (28, 17)), ("seat_2", (68, 17)),)),
     "western_letter_boxes": ("Letter Boxes", 88, 60, letter_boxes),
     "western_desk": ("Desk", 128, 44, desk),
     "western_desk_things": ("Lamp, Book and Bell", 52, 26, desk_things, 4.0),

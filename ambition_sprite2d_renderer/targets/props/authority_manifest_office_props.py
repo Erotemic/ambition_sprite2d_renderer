@@ -290,7 +290,7 @@ def office_file_tray(c,k):
 PIECES: dict[str, Piece] = {
     "authority_office_counter": Piece(OFFICE_COUNTER_FRAME, office_counter, traits=("furniture", "counter")),
     "authority_filing_cabinets": Piece((1210, 32, 1588, 644), filing_cabinets),
-    "authority_office_chair": Piece(OFFICE_CHAIR_FRAME, office_chair, traits=("furniture", "chair")),
+    "authority_office_chair": Piece(OFFICE_CHAIR_FRAME, office_chair, traits=("furniture", "chair"), contacts=(("seat", (29, 49)), ("front", (58, 49)),)),
     "authority_ticket_dispenser": Piece(OFFICE_TICKET_FRAME, office_ticket_dispenser, traits=("fixture", "dispenser")),
     "authority_serving_board": Piece(OFFICE_BOARD_FRAME, office_serving_board, traits=("fixture", "display")),
     "authority_office_pigeonholes": Piece(OFFICE_PIGEONHOLES_FRAME, office_pigeonholes, traits=("furniture", "shelf")),

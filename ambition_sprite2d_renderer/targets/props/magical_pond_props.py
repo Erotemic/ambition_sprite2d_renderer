@@ -664,10 +664,10 @@ PIECES: Dict[str, Piece] = {
     "pond_cottage_door": Piece((DOOR_IN_X - 40, FLOOR_IN - 115, DOOR_IN_X + 40, FLOOR_IN), door_in, leaves=(DoorLeaf((DOOR_IN_X - 32, FLOOR_IN - 104, DOOR_IN_X + 32, FLOOR_IN), round_top=32),)),
     "pond_cottage_hearth": Piece(HEARTH, hearth, px=3),
     "pond_cottage_table": Piece((486, FLOOR_IN - 100, 634, FLOOR_IN), table),
-    "pond_cottage_armchair": Piece((640, FLOOR_IN - 112, 762, FLOOR_IN), armchair),
+    "pond_cottage_armchair": Piece((640, FLOOR_IN - 112, 762, FLOOR_IN), armchair, contacts=(("seat", (701, FLOOR_IN - 47)),)),
     "pond_cottage_rug": Piece((366, FLOOR_IN - 4, 674, FLOOR_IN + 20), rug),
     "pond_cottage_loft": Piece((LOFT[0], LOFT[2] - 92, LOFT[1], LOFT[2] + 62), loft),
-    "pond_cottage_log_seat": Piece((0, 0, 40, 36), log_seat),
+    "pond_cottage_log_seat": Piece((0, 0, 40, 36), log_seat, contacts=(("seat", (20, 5)),)),
     "pond_cottage_cookies": Piece((0, 0, 34, 17), cookies),
     "pond_cottage_shelf": Piece((876, FLOOR_IN - 160, 1044, FLOOR_IN), shelf),
 }

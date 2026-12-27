@@ -1125,7 +1125,8 @@ def _renderer(name: str):
     def frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
         del anim, frame_idx, nframes
         fw, fh = _frame_size(name)
-        return {"anchors": {"foot": {"x": fw / 2, "y": float(fh - MARGIN * PX)}}, "forward": {"x": 0.0, "y": -1.0}, "angle_deg": 0.0}
+        return {"anchors": {"foot": {"x": fw / 2, "y": float(fh - MARGIN * PX)},
+                            **{f"contact:{seat}": {"x": (x + MARGIN) * PX / fw, "y": (y + MARGIN) * PX / fh} for seat, (x, y) in SEATS.get(name, {}).items()}}, "forward": {"x": 0.0, "y": -1.0}, "angle_deg": 0.0}
 
     def render(out_dir: str | Path, **opts) -> List[Path]:
         del opts
@@ -1156,6 +1157,9 @@ def _actor(name: str) -> dict:
         "tags": ["prop", "scenery", "orbital"],
     }
 
+
+#: The places of a prop that a body sits at, in its own units.
+SEATS = {"orbital_bench": {"seat": (27, 13), "seat_2": (80, 13), "seat_3": (133, 13)}}
 
 TARGETS = {name: {"render": _renderer(name), "actor_metadata": _actor(name)} for name in PIECES}
 

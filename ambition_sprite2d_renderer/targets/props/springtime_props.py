@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import math
 import random
+from dataclasses import replace
 from typing import Dict
 
 import numpy as np
@@ -1320,8 +1321,8 @@ def bench(p):
     crack(p, 24, -34, .5)
 
 
-def fg(frame, draw):
-    return Piece.foreground(frame, T(draw))
+def fg(frame, draw, contacts=()):
+    return replace(Piece.foreground(frame, T(draw)), contacts=contacts)
 
 
 def wall(frame, draw):
@@ -1354,7 +1355,7 @@ PIECES: Dict[str, Piece] = {
     "springtime_notice_m": fg((-104, -20, 104, 20), notice(100)),
     "springtime_notice_l": fg((-138, -20, 138, 20), notice(134)),
     "springtime_notice_xl": fg((-176, -20, 176, 20), notice(172)),
-    "springtime_bench": fg((-68, -38, 68, 0), bench),
+    "springtime_bench": fg((-68, -38, 68, 0), bench, (("seat", (-42, -34)), ("seat_2", (0, -34)), ("seat_3", (42, -34)),)),
     "springtime_rope": fg((-76, -60, 76, 0), rope),
     "springtime_pic_valley": hung(260, 150, pic_valley, GOLD),
     "springtime_pic_procession": picture(220, 120, pic_procession),

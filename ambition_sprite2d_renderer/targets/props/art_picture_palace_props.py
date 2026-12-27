@@ -436,7 +436,7 @@ TARGETS: Dict[str, dict] = {
     "art_film_camera": _publisher("art_film_camera", "Film Camera", STILL, CAMERA_FRAME, DRAW["art_film_camera"], {"foot": (92.0, 256.0)}, "Scenery",
                                   SCENERY),
     "art_directors_chair": _publisher("art_directors_chair", "Director's Chair", STILL, CHAIR_FRAME, DRAW["art_directors_chair"],
-                                      {"foot": (64.0, 160.0)}, "Scenery", SCENERY),
+                                      {"foot": (64.0, 160.0), "contact:seat": (58.0 / 128.0, 86.0 / 160.0), "contact:front": (1.0, 86.0 / 160.0)}, "Scenery", SCENERY),
     "art_studio_light": _publisher("art_studio_light", "Studio Light", STILL, LIGHT_FRAME, DRAW["art_studio_light"], {"foot": (64.0, 256.0)},
                                    "Scenery", SCENERY),
     "art_monolith": _publisher("art_monolith", "Monolith", STILL, MONOLITH_FRAME, DRAW["art_monolith"], {"foot": (64.0, 384.0)}, "Scenery", SCENERY),

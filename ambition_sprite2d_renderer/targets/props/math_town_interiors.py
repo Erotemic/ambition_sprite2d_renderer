@@ -627,9 +627,9 @@ PIECES: Dict[str, Tuple[float, float, Callable]] = {
 MARGIN = 6
 
 
-def _small(w: float, h: float, paint: Callable) -> Piece:
+def _small(w: float, h: float, paint: Callable, contacts=()) -> Piece:
     """A small piece, at the density of the hotel's furniture."""
-    return Piece((-MARGIN, -MARGIN, w + MARGIN, h + MARGIN), lambda c, k: paint(c, k, w, h))
+    return Piece((-MARGIN, -MARGIN, w + MARGIN, h + MARGIN), lambda c, k: paint(c, k, w, h), contacts=contacts)
 
 
 #: The cafe's loose furniture: each stands or hangs alone, so the room lays
@@ -637,7 +637,7 @@ def _small(w: float, h: float, paint: Callable) -> Piece:
 CAFE_FURNITURE: Dict[str, Piece] = {
     "math_cafe_wall": Piece((0, 24, 960, 392), cafe_wall, px=2),
     "math_cafe_table": _small(44, 40, cafe_table),
-    "math_cafe_chair": _small(30, 58, cafe_chair),
+    "math_cafe_chair": _small(30, 58, cafe_chair, (("seat", (15, 30)), ("front", (30, 30)),)),
     "math_cafe_lamp": _small(34, 132, cafe_lamp),
 }
 

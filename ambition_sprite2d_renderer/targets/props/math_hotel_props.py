@@ -816,7 +816,7 @@ def lift_panel(c, _k):
 PIECES: Dict[str, Piece] = {
     "math_hotel_planter": Piece((0, 0, 24, 50), hotel_planter),
     "math_hotel_palm": Piece((0, 0, 148, 108), hotel_palm),
-    "math_hotel_chair": Piece((394, LOBBY_FLOOR - 82, 466, LOBBY_FLOOR), hotel_chair),
+    "math_hotel_chair": Piece((394, LOBBY_FLOOR - 82, 466, LOBBY_FLOOR), hotel_chair, contacts=(("seat", (426, LOBBY_FLOOR - 28)), ("front", (466, LOBBY_FLOOR - 28)))),
     "math_hotel_directory": Piece(DIRECTORY, guest_directory),
     "math_hotel_trolley": Piece((CORR_DOORS[2] + 42, CORR_FLOOR - 49, CORR_DOORS[2] + 98, CORR_FLOOR + 1), hotel_trolley),
     "math_hotel_entrance": Piece((BAY_X0, VAULT, BAY_X1, STREET), hotel_entrance),
