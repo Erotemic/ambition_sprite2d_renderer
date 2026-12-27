@@ -239,11 +239,11 @@ def _loaf(c, x, y, rx, ry):
 
 
 def _cottage_a(c, k):
-    cottage(c, 120, 300, G - 96, G - 170, "c1", crooked=6)
+    cottage(c, 120, 300, G - 96, G - 170, "c1", crooked=6, draw_door=False)
 
 
 def _cottage_b(c, k):
-    cottage(c, 380, 540, G - 90, G - 156, "c2", crooked=-4)
+    cottage(c, 380, 540, G - 90, G - 156, "c2", crooked=-4, draw_door=False)
 
 
 def _bakery(c, k):

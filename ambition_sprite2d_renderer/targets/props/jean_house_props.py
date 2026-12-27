@@ -20,7 +20,7 @@ from typing import Dict
 import numpy as np
 from PIL import Image
 
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, targets
 from ._toon_pen import blend, box, oval, path, poly, toon
 
 PAL = {
@@ -121,6 +121,50 @@ def house(p):
     p.shape(poly([(588, 346), (684, 346), (672, 367), (600, 367)]), (156, 164, 180), ink=3.6, shade=(6, 0), lit=0)
 
 
+#: Half the width of the finch door, its height, and how round its top is.
+FINCH_HALF, FINCH_TOP, FINCH_ROUND = 28, 106, 28
+BLUE, BLUE_DARK, BLUE_LIGHT = (62, 92, 156), (42, 62, 116), (98, 134, 196)
+
+
+def finch_leaf(x, floor, hinge):
+    return (DoorLeaf((x-FINCH_HALF, floor-FINCH_TOP, x+FINCH_HALF, floor-4), round_top=FINCH_ROUND, hinge=hinge, dark=(74, 50, 52), glow=(248, 196, 120)),)
+
+
+def finch_door(p, x, floor, side):
+    """The finch's own door, `side` 1 with its hinge to the west: a frame of
+    pale wood with a peg in each joint, a sill worn in its middle, and three
+    boards that he painted blue. His window is round, and his step is swept."""
+    a, b, top, r = x-FINCH_HALF, x+FINCH_HALF, floor-FINCH_TOP, FINCH_ROUND
+    arch = lambda g, foot: f"M {a-g},{foot} L {a-g},{top+r} A {r+g},{r+g} 0 0 1 {b+g},{top+r} L {b+g},{foot} Z"
+    p.shape(arch(9, floor), LINEN, ink=3.4, shade=(3, 0), lit=0, dark=LINEN_DARK)
+    for px, py in ((a-5, floor-14), (b+5, floor-14), (a-5, top+r), (b+5, top+r)):
+        p.fill(oval(px, py, 1.7), WOOD_DARK)
+
+    def boards():
+        for bx in (x-9.5, x+9.5):
+            p.line(f"M {bx},{top-2} L {bx},{floor}", 2.6, BLUE_DARK)
+        for bx in (a+4, x-6, x+13):
+            p.line(f"M {bx},{top+30} L {bx},{floor-8}", 1.5, BLUE_LIGHT)
+        # The strap hinges, with a leaf cut at the end of each.
+        h = a if side > 0 else b
+        for y in (floor-26, floor-60):
+            p.line(f"M {h},{y} L {h+side*30},{y}", 5.4, IRON)
+            leaf(p, h+side*28, y, 0 if side > 0 else 180, 13, 8, IRON)
+            p.fill(oval(h+side*7, y, 1.5), GOLD)
+    p.shape(arch(0, floor-3), BLUE, ink=3.2, shade=(4*side, 0), lit=0, marks=boards, dark=BLUE_DARK)
+    p.shape(oval(x, top+29, 11.5), GOLD, ink=2.8, shade=(2, 2), lit=0)
+    p.fill(oval(x, top+29, 8), GLASS)
+    p.line(f"M {x},{top+21} L {x},{top+37} M {x-8},{top+29} L {x+8},{top+29}", 2.2, GOLD)
+    k = x+side*19
+    p.shape(oval(k, floor-43, 4.2), GOLD, ink=2.4, shade=(1, 1), lit=0)
+    # The sill.
+    p.shape(box(a-12, floor-6, b+12, floor, 2), STONE_LIGHT, ink=2.8, shade=(0, 2), lit=0)
+
+
+def finch_door_inside(p):
+    finch_door(p, 66, FLOOR, -1)
+
+
 def great_door(p):
     """Her door, and the small one in it. The handle of each is at the height
     of the one who uses it."""
@@ -141,12 +185,7 @@ def great_door(p):
         leaf(p, 894+34*math.cos(math.radians(q)), 312+34*math.sin(math.radians(q)), q+62, 27, 13, LEAF if i % 2 else LEAF_LIGHT)
     for q in (30, 150, 270):
         p.fill(oval(894+35*math.cos(math.radians(q)), 312+35*math.sin(math.radians(q)), 6), PLUM_LIGHT)
-    # The finch door: painted blue by its owner, and out of true.
-    s, e = SMALL_DOOR-4, SMALL_DOOR+52
-    p.shape(f"M {s-8},{GROUND} L {s-7},{GROUND-86} Q {s-5},{GROUND-110} {(s+e)/2},{GROUND-111} Q {e+5},{GROUND-110} {e+7},{GROUND-86} L {e+8},{GROUND} Z", LINEN, ink=3.6, shade=0, lit=0)
-    p.shape(f"M {s},{GROUND} L {s},{GROUND-82} Q {s+2},{GROUND-102} {(s+e)/2},{GROUND-103} Q {e-2},{GROUND-102} {e},{GROUND-82} L {e},{GROUND} Z", (62, 92, 156), ink=3.4, shade=(5, 0), lit=0)
-    p.shape(oval((s+e)/2, GROUND-76, 10), GLASS, ink=3, shade=0, lit=0)
-    p.fill(oval(e-10, GROUND-42, 4), GOLD)
+    finch_door(p, SMALL_DOOR+24, GROUND, 1)
 
 
 def cabbage(x, w, h):
@@ -223,16 +262,14 @@ def window(p, x, y, w, h):
 
 def kitchen(p):
     walls(p, KITCHEN[0], (236, 206, 164), (222, 186, 140), (198, 146, 108), east=True)
-    # Her front door from within: the great planks, and the light in the small door.
+    # Her front door from within: the great planks. The small door is its own
+    # piece (`jean_finch_door`).
     p.shape(f"M 24,{FLOOR} L 24,250 Q 24,190 84,190 L 196,190 Q 256,190 256,250 L 256,{FLOOR} Z", WOOD, ink=4.4, shade=(-9, 0), lit=0, dark=WOOD_DARK)
     for x in (120, 188):
         p.line(f"M {x},194 L {x},{FLOOR-2}", 3.4, WOOD_DARK)
     for y in (252, 342):
         p.fill(box(27, y, 253, y+14), IRON)
     p.shape(oval(228, 308, 14), GOLD, ink=3.8, shade=(4, 4), lit=0)
-    p.shape(f"M 40,{FLOOR} L 40,{FLOOR-80} Q 42,{FLOOR-100} 66,{FLOOR-101} Q 90,{FLOOR-100} 92,{FLOOR-80} L 92,{FLOOR} Z", (62, 92, 156), ink=3.4, shade=(-5, 0), lit=0)
-    p.shape(oval(66, FLOOR-74, 10), GLASS, ink=3, shade=0, lit=0)
-    p.fill(oval(50, FLOOR-42, 4), GOLD)
     # The marks of his height go up the frame of her door, and stop low.
     for y in (FLOOR-34, FLOOR-52, FLOOR-68, FLOOR-80, FLOOR-86):
         p.line(f"M 262,{y} L 276,{y}", 2.6, WOOD_DARK)
@@ -619,12 +656,13 @@ SCENERY = {"traits": ("scenery",)}
 PIECES: Dict[str, Piece] = {
     "jean_house_wing": Piece.foreground((-148, 104, 552, 482), T(wing)),
     "jean_house_front": Piece.foreground((444, 4, 1186, 482), T(house)),
-    "jean_house_door": Piece.foreground((748, 180, 1040, 482), T(great_door)),
+    "jean_house_door": Piece.foreground((748, 180, 1040, 482), T(great_door), leaves=finch_leaf(SMALL_DOOR+24, GROUND, "left")),
     "jean_garden_fence": Piece((0, 326, 212, 482), T(fence)),
     **{f"jean_garden_cabbage_{i}": Piece((x-2*round(w*.31), GROUND-h-4, x+2*round(w*.31), 482), T(cabbage(x, w, h))) for i, (x, w, h) in enumerate(CABBAGES)},
     "jean_garden_letter_box": Piece((1208, 246, 1340, 482), T(letter_box)),
     # The page of a sheet is 4096 wide.
     "jean_kitchen_room": Piece((0, CEILING, KITCHEN[0], FLOOR), T(kitchen), px=1.875),
+    "jean_finch_door": Piece.foreground((24, 392, 108, FLOOR+2), T(finch_door_inside), leaves=finch_leaf(66, FLOOR, "right")),
     "jean_kitchen_stool": Piece((256, 442, 340, FLOOR+2), T(stool)),
     "jean_kitchen_drawers": Piece((320, 374, 424, FLOOR+2), T(drawers)),
     "jean_kitchen_shelf": Piece((384, 248, 656, 390), T(garrett_shelf)),

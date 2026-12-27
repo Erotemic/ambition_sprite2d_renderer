@@ -38,7 +38,7 @@ import math
 import numpy as np
 
 from . import _toon_loops as TL
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, split_door, targets
 from ._town_kit import box
 from .eureka_props import BRASS, GOLD, NAVY, OAK_DARK, OAK_LIGHT, PAL, pendant
 from .math_town_interiors import letters
@@ -789,6 +789,8 @@ PIECES: Dict[str, Piece] = {
     "qed_production": Piece((PARTITION, CEILING, 2224, FLOOR), production),
     "qed_monitor_rack": Piece((1652, 212, 1954, 390), monitor_rack, px=2.0, frames=16, frame_ms=130, body=(1652, 212, 1954, 390)),
 }
+
+split_door(PIECES, "quad_qed_front", "quad_qed_glass_doors", (DoorLeaf((QED_DOOR[0] - 10, TERRACE - 104, QED_DOOR[0] + 24, TERRACE)), DoorLeaf((QED_DOOR[1] - 24, TERRACE - 104, QED_DOOR[1] + 10, TERRACE), hinge="right")))
 
 TARGETS = targets(PIECES, PAL)
 

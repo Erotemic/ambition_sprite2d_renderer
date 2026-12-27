@@ -187,8 +187,8 @@ def lobby_plaque(c, cx, y, width, text):
 
 def ballroom_entry(c, floor):
     """Draw the arch and the ballroom sign."""
-    c.put(c.mask(lambda p: p.arch(275, floor - 126, 373, floor)), BRASS)
-    c.put(c.mask(lambda p: p.arch(279, floor - 122, 369, floor)), WOOD_DARK)
+    c.put(c.mask(lambda p: p.arch(284, floor - 128, 364, floor)), BRASS)
+    c.put(c.mask(lambda p: p.arch(288, floor - 124, 360, floor)), WOOD_DARK)
     lobby_plaque(c, 324, floor - 156, 104, "BALLROOM")
 
 
@@ -393,9 +393,9 @@ def corridor_room(c, k):
     # The brass frames for the room numbers (the doors are drawn by their
     # zones, so a floor without a room shows no door).
     for dx in CORR_DOORS:
-        c.put(c.mask(lambda p: p.arch(dx - 37, g - 143, dx + 37, g)), (38, 28, 30))
-        c.put(c.mask(lambda p: p.arch(dx - 35, g - 141, dx + 32, g)), (157, 103, 59))
-        c.put(c.mask(lambda p: p.arch(dx - 29, g - 134, dx + 29, g)), (52, 34, 31))
+        c.put(c.mask(lambda p: p.arch(dx - 37, g - 135, dx + 37, g)), (38, 28, 30))
+        c.put(c.mask(lambda p: p.arch(dx - 35, g - 133, dx + 35, g)), (157, 103, 59))
+        c.put(c.mask(lambda p: p.arch(dx - 31, g - 129, dx + 31, g)), (52, 34, 31))
         c.put(c.mask(box(dx + 29, g - 105, dx + 35, g)), (81, 50, 41))
         c.put(c.mask(box(dx - 31, g - 190, dx + 31, g - 149)), (44, 32, 31))
         c.put(c.mask(box(dx - 28, g - 187, dx + 28, g - 152)), (139, 96, 62))
