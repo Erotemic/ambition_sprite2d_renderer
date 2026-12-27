@@ -75,6 +75,7 @@ class Kit:
         #: How far the figure stands above the ground (on geta).
         self.lift = -fig.sole_y
         r = self.rest.rest_hand("right").at
+        self.low_guard = family_of(fig.spec).low_guard
         self.rest_hand = (r[2] / self.A, r[1] / self.A, -r[0] / self.A)
 
     # hands and feet
@@ -87,6 +88,9 @@ class Kit:
         out to the side. ``two_hand``: the other hand closes on the item
         this many cm along it."""
         sgn = -1.0 if side == "right" else 1.0
+        if self.low_guard and side == "left" and item is None and 0.0 < fwd <= .36 and -.16 <= down <= .30 and out <= .30:
+            # The hand that guards while the other works.
+            fwd, down = fwd + .10, max(down, self.low_guard)
         at = (sgn * out * self.A, down * self.A, fwd * self.A)
         p = (sgn * pole[0], pole[1], pole[2])
         it = None
@@ -502,6 +506,11 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
         to keep the authored weapon pitch stable as the body loads a blow.
         The ordinary hand solver still applies its wrist and reach limits.
         """
+        if k.low_guard and down < -0.20:
+            # These arms do not go over a head this large, and its face must
+            # stay clear. With the weight on the rear foot a high blow is
+            # loaded: that is behind the shoulder. Else it is in front.
+            fwd, down = (-0.50, 0.10) if weight < 0.45 else (max(fwd, 0.72), down)
         base = dict(front=0.29 if grip == "two_handed" else 0.26,
                     rear=-0.29 if grip == "two_handed" else -0.25,
                     weight=weight, drop=drop, lean=lean, head=(-0.65 * lean, 0.),
@@ -1608,6 +1617,10 @@ def _solve_frames(clip: Clip, solver: ViewSolver) -> List[dict]:
         key, ikey = f"{pre}_wrist", f"{pre}_item"
         if any(f.get(key) or ikey in f for f in frames):
             rest = solver.rest_world[solver.chains[pre]["end"]].angle
+            natural, grip = family_of(solver.fig.spec).wrist, f"{pre.removesuffix('_hand')}_grip"
+            if natural is not None:
+                for f in frames:
+                    f[grip] = 0.0
             for f in frames:
                 follow = _world(pre, f, solver)[0]
                 if ikey in f:
@@ -1615,6 +1628,11 @@ def _solve_frames(clip: Clip, solver: ViewSolver) -> List[dict]:
                     # as far as a wrist bends.
                     want = rest + f[ikey] + ITEM_REST
                     bend = max(-WRIST_LIMIT, min(WRIST_LIMIT, (want - follow + 180.0) % 360.0 - 180.0))
+                    if natural is not None:
+                        # The wrist bends as a wrist does, and the item turns
+                        # in the fist for the rest of the angle.
+                        bent = max(-natural, min(natural, bend))
+                        f[grip], bend = bend - bent, bent
                     f[f"{pre}_pitch"] = follow + bend
                 else:
                     f[f"{pre}_pitch"] = follow + f.get(key, 0.0)
@@ -1645,7 +1663,7 @@ def _close_other_hand(frame: dict, solver: ViewSolver) -> None:
     world, _ = solver._probe.solve("probe", 0.0)
     rest = solver.rest_world
     near_end, far_end = solver.chains["near_hand"]["end"], solver.chains["far_hand"]["end"]
-    turn = world[near_end].angle - rest[near_end].angle
+    turn = world["near_grip"].angle - rest["near_grip"].angle
     # The held art follows the solved hand, including its wrist limit.
     # Closing on the requested angle would detach the other fist whenever
     # that requested item direction exceeded the near wrist's reach.
@@ -1678,7 +1696,12 @@ def _close_other_hand(frame: dict, solver: ViewSolver) -> None:
     # (its forearm read with the hand where it now is).
     follow = _world("far_hand", frame, solver)[0]
     want = rest[far_end].angle + turn
-    frame["far_hand_pitch"] = follow + max(-WRIST_LIMIT, min(WRIST_LIMIT, (want - follow + 180.0) % 360.0 - 180.0))
+    bend = max(-WRIST_LIMIT, min(WRIST_LIMIT, (want - follow + 180.0) % 360.0 - 180.0))
+    natural = family_of(solver.fig.spec).wrist
+    if natural is not None:
+        bent = max(-natural, min(natural, bend))
+        frame["far_grip"], bend = bend - bent, bent
+    frame["far_hand_pitch"] = follow + bend
 
 
 def _largest_turn(clip: Clip, frames: List[dict], solver: ViewSolver) -> float:
