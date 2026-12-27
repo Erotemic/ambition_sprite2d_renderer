@@ -28,11 +28,11 @@ class Face:
     cheek: float = 0       # + is a fuller far cheek
     eye_y: float = -41
     eye_x: float = 6       # centre of the near eye
-    eye_gap: float = 26    # from the near eye to the far eye
+    eye_gap: float = 25.5    # from the near eye to the far eye
     eye_width: float = 19
     eye_open: float = 9.5
     eye_tilt: float = 1.5  # + lifts the outer corner
-    eye_far: float = .58   # width of the far eye, as part of the near eye
+    eye_far: float = .54   # width of the far eye, as part of the near eye
     look: float = 0.12     # -1 back .. +1 front: where the iris is
     iris: float = 4.6
     lash: float = 4        # length of the outer lash
@@ -130,7 +130,8 @@ def smooth(pts, closed=True):
     def handle(i, j, k):                    # from point j toward k, i is on the other side of j
         a, b, d = pts[i % n], pts[j % n], pts[k % n]
         if len(b) > 2 or (not closed and j in (0, n - 1)): return b[0] + (d[0] - b[0]) / 3, b[1] + (d[1] - b[1]) / 3
-        return b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6
+        g = math.hypot(d[0] - a[0], d[1] - a[1]) or 1; m = .36 * math.hypot(d[0] - b[0], d[1] - b[1]) / g    # as long as its own side asks for, so that a curve stays round
+        return b[0] + (d[0] - a[0]) * m, b[1] + (d[1] - a[1]) * m
     for i in range(n if closed else n - 1):
         p, q = handle(i - 1, i, i + 1), handle(i + 2, i + 1, i); e = pts[(i + 1) % n]
         out.append(f'C{p[0]:.2f} {p[1]:.2f} {q[0]:.2f} {q[1]:.2f} {e[0]:.2f} {e[1]:.2f}')
@@ -167,22 +168,19 @@ def draw_face(p, f, h):
             ([c(b, -75), c(b + 3, -50), (h.part_x + 4, h.part_y + 7), (20, h.fringe_low - 3), c(r + 6, h.fringe_low + 4), c(r + 6, -75)], 'skin_sh'),   # under the fringe
             ([c(r + 4, -36), (r - 4, -20), (r - 14, -7), c(f.chin_x + 4, -1), c(f.chin_x + 8, 6), c(r + 8, 4)], 'skin_sh'))                           # the cheek that turns away
 
-def draw_eye(p, f, x, width, near):
-    """White, iris and lid of one eye. The outer corner is at the back for the near eye."""
-    half, y, o, tilt = width / 2, f.eye_y, f.eye_open, f.eye_tilt
-    outer, inner = (x - half, y - tilt), (x + half, y + 2)
-    if not near: outer, inner = (x + half, y - tilt * .6), (x - half, y + 2)
-    s = 1 if near else -1                    # from the outer corner to the inner corner
-    lid = [outer, (x - s * half * .25, y - o * .58), (x + s * half * .5, y - o * .42), inner]
-    white = [c(*outer), lid[1], lid[2], c(*inner), (x + s * half * .2, y + o * .5), (x - s * half * .5, y + o * .32)]
-    d = smooth(white); Pen.count += 1; k = f'k{Pen.count}'; ix = x + f.look * half + (.6 if near else 0); r = f.iris * (1 if near else .84)
-    p.out.append(f'<path d="{d}" fill="{C["white"]}"/><clipPath id="{k}"><path d="{d}"/></clipPath><g clip-path="url(#{k})">')
-    p.disc(ix, y, r, f.iris, 'iris', 1.1); p.disc(ix, y + f.iris * .5, r * .55, f.iris * .34, 'iris_lt'); p.disc(ix, y, r * .45, f.iris * .5, INK)
-    p.out.append(f'<path d="{smooth(lid, False)}" fill="none" stroke="{INK}" stroke-opacity=".22" stroke-width="4"/></g>')
-    p.disc(ix + 1, y - f.iris * .5, 1.3, 1.3, '#fff')
-    p.mark(lid, width=p.line * 1.05)
-    lash = f.lash if near else f.lash * .35
-    p.mark([outer, (outer[0] - s * lash, outer[1] - lash * .55)], width=p.line * .9)
+def draw_eye(p, f, x, width, outer_left, size=1, look=None):
+    """One eye. The white fills all the space under the lid: the two use the same curve.
+    ``outer_left`` is true when the outer corner is on the left. ``size`` makes the iris and lash smaller for a far eye."""
+    half, y, o, tilt = width / 2, f.eye_y, f.eye_open, f.eye_tilt; s = 1 if outer_left else -1      # from the outer to the inner corner
+    outer, inner = (x - s * half, y - tilt), (x + s * half, y + 2)
+    lid = [outer, (x - s * half * .3, y - o * .6), (x + s * half * .45, y - o * .5), inner]
+    low = [inner, (x + s * half * .3, y + o * .56), (x - s * half * .45, y + o * .42), outer]
+    d = smooth(lid, False) + ' L' + smooth(low, False)[1:]; Pen.count += 1; k = f'k{Pen.count}'; ix = x + (f.look if look is None else look) * half; r = f.iris * (.84 if size < 1 else 1)
+    p.out.append(f'<path d="{d}" fill="{C["white"]}" stroke="{C["white"]}" stroke-width=".6"/><clipPath id="{k}"><path d="{d}"/></clipPath><g clip-path="url(#{k})">')
+    p.disc(ix, y, r, f.iris, 'iris', 1.1); p.disc(ix, y + f.iris * .5, r * .55, f.iris * .34, 'iris_lt'); p.disc(ix, y, r * .45, f.iris * .5, INK); p.out.append('</g>')
+    p.disc(ix + 1, y - f.iris * .45, 1.3, 1.3, '#fff')
+    p.mark(lid, width=p.line * .95); lash = f.lash * size
+    p.mark([outer, (outer[0] - s * lash, outer[1] - lash * .55)], width=p.line * .85)
 
 def draw_brow(p, f, x, width, near):
     y, s, t = f.brow_y - f.brow_lift, (1 if near else -1), f.brow_thick
@@ -205,7 +203,7 @@ def draw_mouth(p, f):
 
 def draw_near_hair(p, f, h):
     b, e, n = h.back, h.length, h.points
-    p.shape([c(h.part_x, h.part_y), (f.back - .5, -48), (f.back - .5, -28), c(-6, e - 6), (-14, e - 5), c(-21, e - 5), (-26, e + .5), c(-37, e - 6), (-46, e - 1),
+    p.shape([c(h.part_x, h.part_y), (f.back - .5, -48), (f.back - .5, -28), c(-6, e - 6), (-14, e - 5), c(-21, e - 5), (-27, e + 1), c(-37, e - 6), (-46, e - .5),
              (b + 5, -14), (b, -32), (b + 8, -66), (-36, -86), (-14, -98), c(4, -100), c(4, -86)], 'hair',
             ([c(b - 4, -10), (-46, -13), (-37, -19), c(-33, -26), (-28, -18), c(-19, -14), (-19, -30), c(-14, -38), c(4, 4), c(b, 8)], 'hair_sh'),
             ([(-48, -42), (-46, -58), c(-35, -77), (-41, -60), (-43, -42), (-46, -39)], 'hair_lt'))
@@ -229,7 +227,43 @@ def draw_head(a):
     draw_far_hair(p, f, h); draw_face(p, f, h)
     for near in (True, False):
         x, w = (f.eye_x, 1) if near else (f.eye_x + f.eye_gap, f.eye_far)
-        draw_brow(p, f, x + (0 if near else 1), f.brow_width * (1 if near else .55), near); draw_eye(p, f, x, f.eye_width * w, near)
+        draw_brow(p, f, x + (0 if near else 1), f.brow_width * (1 if near else .55), near); draw_eye(p, f, x, f.eye_width * w, near, 1 if near else .4)
     draw_nose(p, f); draw_mouth(p, f); draw_near_hair(p, f, h); draw_fringe(p, f, h); draw_band(p, f, h)
     return p.out
 
+
+# ---- the front and the side of the same head ---------------------------------
+# The two use the measures of ``Face`` and ``Hair``. Only the places that a turn changes are given here.
+
+def draw_head_front(a):
+    f, h, u = a.face, a.hair, 100 / a.body.head; p = Pen(a.line * u * .8, a.fine * u); w, e, n = 30, h.length, h.points; W = -h.back
+    for s in (-1, 1):                                          # the bob, on each side of the face
+        p.shape([c(s * 6, -97), (s * 24, -92), (s * 42, -76), (s * (W - 5), -54), (s * W, -30), (s * (W - 4), -13), (s * (W - 11), e - 1), c(s * (W - 19), e - n), (s * (W - 27), e + 2), (s * (W - 31), e - n + 2), c(s * 16, e - n), c(s * 16, -60)], 'hair',
+                ([c(s * 70, -11), (s * 48, -13), (s * 41, -23), (s * 34, -15), c(s * 24, -14), c(s * 14, -40), c(s * 10, 8), c(s * 70, 8)], 'hair_sh'))
+    p.shape([(-46, -44), (-44, -60), c(-35, -76), (-40, -58), (-42, -42), (-45, -41)], 'hair_lt', line=False)
+    p.shape([c(-18, -70), (-w + 3, -56), (-w, -38), (-w + 6.5, -18 + f.jaw), (-14, -5 + f.jaw), (0, 0), (14, -5 + f.jaw), (w - 6.5, -18 + f.jaw), (w, -38), (w - 1, -54), c(26, -70)], 'skin',
+            ([c(-w, -78), c(-w + 1, -54), (-16, h.part_y + 6), (8, h.fringe_low - 4), c(w + 4, h.fringe_low + 5), c(w + 4, -78)], 'skin_sh'), ([c(w + 3, -40), (w - 4, -20), (12, -4), c(8, 6), c(w + 8, 6)], 'skin_sh'))
+    for s in (-1, 1):
+        x = s * f.eye_gap * .52; draw_brow(p, f, x * 1.08, f.brow_width, s < 0); draw_eye(p, f, x, f.eye_width * .94, s < 0, .8, .02)
+    y = f.nose_y; p.shape([c(3.4, y - f.nose_length * .62), (6, y - 3.4), (4.4, y), c(-1.5, y + .6), (2.4, y - 3)], 'skin_sh', line=False); p.mark([(4, y - f.nose_length * .6), (6.4, y - 3.2), (4.6, y + .3), (1.6, y + .3)], width=p.line * .7); p.mark([(-3.4, y - .8), (-2, y + .2)], width=p.line * .6)
+    draw_mouth(p, replace(f, mouth_x=.5)); x, y, low = -18, h.part_y, h.fringe_low
+    p.shape([c(x - 6, y - 16), (x - 5, y - 6), c(x, y), (-2, y + 10), c(20, low - 2), c(19.5, low - 6), c(w + 3, low + 1), (w + 4, low - 14), (w - 1, -80), (12, -91), (-6, -92)], 'hair',
+            ([c(x - 2, y - 4), (0, y + 4), (18, y + 5), c(40, y + 3), c(42, low + 6), c(10, low + 6), c(x - 4, y + 4)], 'hair_sh'), ([c(-4, -78), (8, -80), (22, -76), c(28, -70), (16, -73), c(1, -73)], 'hair_lt'))
+    draw_band_at(p, h, (-32, -82), [c(-28, -87), (-14, -96), (0, -100), (18, -96), c(w + 2, -77)], [(18, -91), (0, -100 + h.band), (-13, -95 + h.band), c(-24, -82)]); return p.out
+
+def draw_head_side(a):
+    f, h, u = a.face, a.hair, 100 / a.body.head; p = Pen(a.line * u * .8, a.fine * u); e, n = h.length, h.points; front = 39; base = f.nose_y + 1; tip = front + 1 + f.nose_out
+    p.shape([c(17, -70), (8, -48), (6, -32), c(14, -5), c(15, -1 + f.jaw * .5), (24, 1), (31, 1), (36, -4), (39, -13), c(front + 1.4, base + 2), (tip - 1, base), (tip, base - 3.6), (front + 2, base - 9), (front, -44), c(front, -60)], 'skin',
+            ([c(14, -76), c(12, -56), (20, h.part_y + 7), c(front + 3, h.fringe_low + 4), c(front + 3, -76)], 'skin_sh'), ([c(9, -12), (18, -4), (32, -3), c(32, 6), c(8, 6)], 'skin_sh'))
+    draw_brow(p, f, 26, f.brow_width * .95, True); draw_eye(p, f, 27, f.eye_width * .78, True, 1, .42)
+    m = f.mouth_y; q = f.smile * .4 + f.smirk * .3; p.mark([(30, m - q), (34, m + f.smile * .3), (39, m + f.smile * .1)], width=p.line * .78)
+    p.shape([c(17, -68), (8, -50), (6, -32), c(14, e - 5), (4, e - 2), c(-7, e - 4), (-24, e + 5), c(-34.5, e - 2.5), (-42, e + 1.5), (h.back + 2, -16), (h.back - 2, -36), (-50, -66), (-31, -90), (-6, -99), c(8, -99), c(16, -84)], 'hair',
+            ([c(-64, -12), (-46, -8), c(-35, -16), (-22, -8), c(-8.5, -21), (0, -14), c(9, -12), c(16, 8), c(-60, 10)], 'hair_sh'), ([(-46, -52), (-44, -64), (-28, -81), c(-26, -76), (-36, -56), (-42, -50)], 'hair_lt'))
+    x, y, low = 17.5, h.part_y, h.fringe_low
+    p.shape([c(7, -89), (9, -78), c(x, y), (28, y + 8), c(front - .5, low - 1.5), c(front + .5, low + 6), (45, low - 6), (47, -66), (41, -82), (23, -92.5)], 'hair', ([c(x - 3, y - 6), (30, y + 1), c(50, y + 4), c(48, low + 10), c(x, y + 4)], 'hair_sh'), ([c(20, -86), (30, -82), c(40, -68), (36, -68), c(22, -81)], 'hair_lt'))
+    draw_band_at(p, h, (-7, -82), [c(-5, -89), (1, -96), (9, -100), c(24, -93)], [(12, -92), c(2, -84)]); return p.out
+
+def draw_band_at(p, h, jewel, over, under):
+    """The band between its upper edge ``over`` and its lower edge ``under``, with the jewel and ribbon."""
+    x, y = jewel; p.shape(over + under, 'gold'); p.shape([c(x - 5, y + 6), c(x - 8, y + 27), c(x - 4, y + 24.5), c(x - .7, y + 28), c(x + 2.2, y + 6)], 'gold')
+    p.disc(x, y, h.jewel * .88, h.jewel * .88, 'gold', p.line); p.disc(x, y, h.jewel * .45, h.jewel * .45, 'gem', p.line * .7)

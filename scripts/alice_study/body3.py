@@ -1,0 +1,226 @@
+"""Alice's body and clothes in three views.
+
+Units: her head is 100 high, the chin is (0, 0), +y is down, and she faces +x in the
+three-quarter and side views. "Near" is her right side, which has the satchel.
+
+``Shape`` holds what you change to change her: bust, waist, hips, lengths, line.
+``VIEWS`` says where her landmarks are in each view. The names are the same in each
+view, so "lower the waist" or "move the lapel tip" is a change to one name.
+Each ``draw_*`` function makes one thing from landmarks and shape.
+"""
+from __future__ import annotations
+import math
+from dataclasses import dataclass, field
+import alice_head as H
+from alice_head import C, INK, Pen, c, smooth
+
+@dataclass(frozen=True)
+class Shape:
+    bust: float = 1.0        # 0 is flat, 1 is as designed
+    waist: float = 0         # + is wider, on each side
+    hip: float = 0           # + is wider, on each side
+    coat_length: float = 0   # + is longer
+    sleeve: float = 12.5       # half width at the shoulder
+    elbow: float = 9.5
+    wrist: float = 9
+    cuff: float = 13.8;  cuff_length: float = 30
+    thigh: float = 20;   knee: float = 11.5;  calf: float = 14.5
+    shaft: float = 14.5; fold: float = 20.5;  fold_top: float = 316;  fold_height: float = 25
+    floor: float = 412;  sole: float = 8.5
+
+@dataclass(frozen=True)
+class Alice:
+    face: H.Face = field(default_factory=H.Face)
+    hair: H.Hair = field(default_factory=H.Hair)
+    shape: Shape = field(default_factory=Shape)
+    line: float = 3.6
+    fine: float = 2.2
+
+mirror = lambda d: {k: (-x, y) for k, (x, y) in d.items()}
+_arm = dict(shoulder=(-42, 43), elbow=(-56, 98), wrist=(-73, 162), finger=(-79, 212))
+_leg = dict(hip=(-23, 182), knee=(-27, 264), ankle=(-37, 377), heel=(-27, 0), toe=(-60, 0))
+_edge = dict(neck=(-19, 14), shoulder=(-36, 27), armpit=(-33.5, 48), bust=(-38, 63), under=(-31, 82), waist=(-26, 99), hip=(-43, 146), hem_side=(-61, 203), hem_front=(-15, 218))
+_lapel = dict(top=(-16, 8), low=(-26, 20), collar_tip=(-31, 31), notch=(-19, 35), tip=(-27, 42), belly=(-13, 58), point=(0, 75), inner_low=(-7, 48), inner_top=(-12, 25))
+VIEWS = {
+    'front': dict(
+        neck=0, head=0, thumb=(1, -1), arms=(_arm, mirror(_arm)), legs=(_leg, mirror(_leg)), edges=(_edge, mirror(_edge)), lapels=(_lapel, mirror(_lapel)),
+        breasts=((-17.5, 60, 18.5), (17.5, 60, 18.5)), split=(0, 131), buttons=((8, 101), (8, 123)), crotch=(0, 206),
+        strap=((33.5, 27), (-24, 143), 1), bag=(-41, 140, 23.5, -4)),
+    'quarter': dict(
+        neck=9, head=1.5, thumb=(1, -1),
+        arms=(dict(shoulder=(-35, 43), elbow=(-39, 98), wrist=(-52, 162), finger=(-54, 213)), dict(shoulder=(38, 43), elbow=(49, 98), wrist=(68, 162), finger=(75, 212))),
+        legs=(dict(hip=(-16, 182), knee=(-23, 264), ankle=(-37, 377), heel=(-52, 0), toe=(-4, 0)), dict(hip=(28, 182), knee=(24, 264), ankle=(21, 377), heel=(5, 0), toe=(68, 0))),
+        edges=(dict(neck=(-20, 16), shoulder=(-28, 24), armpit=(-21, 50), bust=(-22, 62), under=(-19, 80), waist=(-13, 99), hip=(-31, 143), hem_side=(-45, 203), hem_front=(12, 220)),
+               dict(neck=(33, 20), shoulder=(43, 27), armpit=(48, 42), bust=(54.5, 61), under=(43, 82), waist=(40, 99), hip=(53, 146), hem_side=(61, 197), hem_front=(38, 216))),
+        lapels=(dict(top=(-12, 7), low=(-20, 17), collar_tip=(-18, 30), notch=(-4, 34), tip=(-9, 41), belly=(15, 54), point=(28, 74), inner_low=(17, 43), inner_top=(1, 23)),
+                dict(top=(26, 13), low=(35, 22), collar_tip=(41, 31), notch=(37, 34), tip=(44, 40), belly=(39, 53), point=(29.5, 70), inner_low=(31, 50), inner_top=(30, 30))),
+        breasts=((2, 61, 18.5), (37, 61, 16.5)), split=(28, 131), buttons=((33, 101), (35, 123)), crotch=(5, 210),
+        strap=((44, 47), (-1, 143), .35), bag=(-18, 140, 24, 0)),
+    'side': dict(
+        neck=11, head=8, thumb=(1, 1),
+        arms=(dict(shoulder=(-9, 43), elbow=(-12, 98), wrist=(-26, 162), finger=(-28, 213)), None),
+        legs=(dict(hip=(1, 182), knee=(2, 264), ankle=(-14, 377), heel=(-31, 0), toe=(34, 0)), dict(hip=(8, 182), knee=(9, 264), ankle=(-8, 377), heel=(-25, 0), toe=(40, 0))),
+        edges=(dict(neck=(-14, 16), shoulder=(-21, 28), armpit=(-25, 45), bust=(-24, 62), under=(-21, 82), waist=(-18, 99), hip=(-31, 148), hem_side=(-26, 205), hem_front=(23, 219)),
+               dict(neck=(22, 22), shoulder=(31, 35), armpit=(39, 46), bust=(46, 61), under=(34.5, 83), waist=(32, 99), hip=(36, 146), hem_side=(45, 203), hem_front=(35, 206))),
+        lapels=(dict(top=(-10, 8), low=(-14, 17), collar_tip=(8, 29), notch=(18, 33), tip=(16, 40), belly=(32, 50), point=(39, 74), inner_low=(39, 48), inner_top=(14, 21)), None),
+        breasts=((26, 60, 17.5),), split=(34, 131), buttons=((33.5, 101), (35, 123)), crotch=(4, 210),
+        strap=((39, 70), (13, 143), .35), bag=(3, 140, 23, 0))}
+
+class Placed:
+    """The landmarks of one view, with her ``Shape`` on them."""
+    def __init__(self, a, view):
+        v = VIEWS[view]; s = a.shape; self.a, self.s, self.view = a, s, view; self.__dict__.update(v); self.edges = []
+        for side, e in zip((-1, 1), v['edges']):
+            e = dict(e); flat = (e['armpit'][0] + e['under'][0]) / 2; keep = view == 'side' and side < 0
+            if not keep: e['bust'] = (flat + (e['bust'][0] - flat) * s.bust, e['bust'][1])
+            for n, k in (('waist', s.waist), ('hip', s.hip), ('hem_side', s.hip)): e[n] = (e[n][0] + side * k, e[n][1])
+            for n in ('hem_side', 'hem_front'): e[n] = (e[n][0], e[n][1] + s.coat_length)
+            self.edges.append(e)
+
+# ---- limbs ------------------------------------------------------------------
+
+def bar(p, q, a, b, mid=None, bulge=.5):
+    """A limb segment from p to q, half widths a and b, round at each end. ``mid`` is its half width between them: one, or (left, right) as it hangs."""
+    dx, dy = q[0] - p[0], q[1] - p[1]; n = math.hypot(dx, dy); ux, uy = dx / n, dy / n; l, r = mid if isinstance(mid, tuple) else ((mid,) * 2 if mid else ((a + b) / 2,) * 2)
+    f = lambda s, w: (p[0] + ux * s - uy * w, p[1] + uy * s + ux * w)
+    return [f(-a * .9, 0), f(0, a), f(n * bulge, l), f(n, b), f(n + b * .9, 0), f(n, -b), f(n * bulge, -r), f(0, -a)]
+
+def ink_then_fill(p, shapes):
+    """Several shapes as one: the line is only round all of them."""
+    for pts, _ in shapes: p.out.append(f'<path d="{smooth(pts)}" fill="{INK}" stroke="{INK}" stroke-width="{p.line * 2}"/>')
+    for pts, fill in shapes: p.shape(pts, fill, line=False)
+
+def draw_leg(p, v, i):
+    s, J = v.s, v.legs[i]; far = i == 1 and v.view != 'front'; cloth, boot = ('trousers_sh', 'boot_sh') if far else ('trousers', 'boot'); h, k, a = J['hip'], J['knee'], J['ankle']
+    if v.view == 'front': th, cf = ((s.thigh, s.thigh * .8), (s.calf * 1.08, s.calf * .86)); th, cf = (th, cf) if i == 0 else (th[::-1], cf[::-1])
+    else: th, cf = (s.thigh * .82, s.thigh * .95), (s.calf * 1.14, s.calf * .8)            # the front of the thigh, the back of the calf
+    ink_then_fill(p, [(bar(h, k, s.thigh, s.knee, th, .42), cloth), (bar(k, (k[0] + (a[0] - k[0]) * .56, k[1] + (a[1] - k[1]) * .56), s.knee, s.calf * .9, cf, .55), cloth)])
+    along = lambda y: k[0] + (a[0] - k[0]) * (y - k[1]) / (a[1] - k[1]); w, t, floor, top = s.shaft, s.fold_top, s.floor, s.floor - s.sole
+    heel, toe = J['heel'][0], J['toe'][0]; o = 1 if toe > heel else -1; f0 = t + s.fold_height; ax = along(a[1])
+    back = [(along(f0) - o * w, f0 - 2), (ax - o * w * .86, a[1] - 6), (heel, top - 12), (heel - o * .5, top + 2)]
+    front = [(toe, top + 2), (toe - o * 1.5, top - 8), (toe - (toe - ax) * .38, top - 17), (ax + o * w * .92, a[1] - 7), (along(f0) + o * w, f0 - 2)]
+    pts = [c(*back[0]), back[1], back[2], c(*back[3]), c(*front[0]), front[1], front[2], front[3], c(*front[4])]
+    p.shape(pts, boot, ([c(along(f0) + 6, f0 - 4), (ax + 5, a[1] - 14), (ax + 9, a[1] - 2), c(ax + 24, a[1] + 8), c(ax + 60, f0)], 'boot_sh') if o > 0 else ([c(along(f0) + 5, f0 - 4), (ax + 6, a[1] - 6), c(heel - 4, top + 4), c(heel + 9, top + 4), c(heel + 12, f0)], 'boot_sh'))
+    p.mark([(ax + o * w * .1, a[1] - 1), (ax + o * w * .55, a[1] - 3), (ax + o * w * .85, a[1] - 1)], 'boot_sh' if not far else INK, v.a.fine)
+    l, r = min(heel, toe) - 1.5, max(heel, toe) + 1.5; p.shape([c(l, top), c(r, top), (r + .8, floor - 3), c(r - 2, floor), c(l + 2, floor), (l - .8, floor - 3)], 'sole')
+    m, w = along(t + 12), s.fold; p.shape([c(m - w * .95, t), (m, t + 2.5), c(m + w * .95, t), (m + w * 1.02, t + 13), c(m + w * .97, f0), (m, f0 + 2.5), c(m - w * .97, f0), (m - w * 1.02, t + 13)], boot, ([c(m + 9, t - 4), c(m + 10, f0 + 6), c(m + 40, f0 + 6), c(m + 40, t - 4)], 'boot_sh'))
+    x = along(352) + (o * 9 if v.view == 'front' else (-1 if i == 0 else 9)); half = 6.5 if (i == 0 or v.view == 'side') else 4.5
+    if not (v.view == 'side' and i): p.shape([c(x - half, 345), c(x + half, 345), c(x + half, 359), c(x - half, 359)], 'gold'); p.shape([c(x - half * .4, 349), c(x + half * .4, 349), c(x + half * .4, 355), c(x - half * .4, 355)], 'boot_sh', line=False)
+
+def draw_hand(p, v, i):
+    """Relaxed: a palm, three finger ends and a thumb."""
+    J, w = v.arms[i], v.s.wrist; (x, y), (fx, fy) = J['wrist'], J['finger']; t = v.thumb[i]; L = fy - y; skin = 'skin'
+    X = lambda k, d: x + (fx - x) * d + t * w * k; Y = lambda d: y + L * d
+    p.shape([(X(.55, .1), Y(.1)), (X(1.2, .3), Y(.36)), (X(1.5, .6), Y(.62)), (X(1.35, .7), Y(.78)), (X(.95, .7), Y(.76)), (X(.6, .5), Y(.5))], skin)
+    p.shape([c(X(-.85, 0), y - 6), c(X(.85, 0), y - 6), (X(1.02, .3), Y(.34)), (X(.82, .7), Y(.66)), (X(.72, 1), Y(.95)), (X(.36, 1), Y(1.02)), (X(-.1, 1), Y(.97)), (X(-.7, 1), Y(.84)), (X(-1.15, .6), Y(.52)), (X(-1.05, .3), Y(.28))], skin)
+    p.shape([(X(.4, .1), Y(.14)), (X(1.05, .3), Y(.33)), (X(.95, .5), Y(.5)), (X(.3, .3), Y(.4))], skin, line=False)
+    p.mark([(X(.3, .8), Y(.66)), (X(.34, 1), Y(.93))]); p.mark([(X(-.25, .8), Y(.64)), (X(-.2, 1), Y(.88))])
+
+def cuff(p, v, i):
+    s, J = v.s, v.arms[i]; E, W = J['elbow'], J['wrist']; dx, dy = W[0] - E[0], W[1] - E[1]; n = math.hypot(dx, dy); u = dx / n, dy / n; l, g = s.cuff_length, s.cuff
+    q = lambda k, w: (W[0] + u[0] * k - u[1] * w, W[1] + u[1] * k + u[0] * w); far = i and v.view == 'quarter'
+    p.shape([c(*q(-l + 2, g * .9)), c(*q(2, g)), q(4.5, 0), c(*q(2, -g)), c(*q(-l + 2, -g * .9)), q(-l - 1, 0)], 'cuff_sh' if far else 'cuff', ([q(-l - 4, -g * .4), q(9, -g * .35), c(*q(9, -g * 2)), c(*q(-l - 4, -g * 2))], 'cuff_sh'))
+    return q(-l * .6, 0)
+
+def draw_arm(p, v, i):
+    s, J = v.s, v.arms[i]; S, E = J['shoulder'], J['elbow']; col = 'coat_sh' if i and v.view == 'quarter' else 'coat'
+    draw_hand(p, v, i); end = cuff(Pen(1, 1), v, i); ink_then_fill(p, [(bar(S, E, s.sleeve, s.elbow, s.sleeve * .94), col), (bar(E, end, s.elbow, s.elbow * 1.05), col)]); cuff(p, v, i)
+    t = v.thumb[i] if v.view != 'front' else (-1 if i else 1); p.mark([(E[0] - t * 5, E[1]), (E[0] + t * 5, E[1] + 4)], 'coat_sh' if col == 'coat' else INK, v.a.fine)
+
+def draw_shoulder(p, v, i):
+    """The coat over the top of the sleeve: one slope from the collar, and no line until the armpit."""
+    e, S, w = v.edges[i], v.arms[i]['shoulder'], v.s.sleeve; o = 1 if i else -1; n = e['neck']; col = 'coat_sh' if i and v.view == 'quarter' else 'coat'
+    top = lambda k: [(n[0], n[1] - k), ((n[0] + S[0]) / 2, (n[1] + S[1] - w) / 2 + .5 - k), (S[0] + o * w * .4, S[1] - w * .93 - k), (S[0] + o * (w * .86 + k * .8), S[1] - w * .5 - k * .6)]
+    t = top(0); p.shape([c(n[0] - o * 4, n[1] + 6), c(*n), *t[1:3], c(*t[3]), c(S[0] + o * w * .7, S[1] + 6), c(S[0] - o * w * .72, S[1] + 6)], col, line=False)
+    p.mark(top(v.a.line / 2), width=v.a.line)
+
+# ---- trunk ------------------------------------------------------------------
+
+def draw_pelvis(p, v):
+    """Hips and crotch: one mass that both legs come out of. It shows in the opening of the coat."""
+    L, R = v.edges; x, y = v.crotch; hl, hr = L['hip'][0] + 4, R['hip'][0] - 4; f = (x + v.split[0]) / 2
+    p.shape([c(L['waist'][0] + 4, 130), (hl, 160), (hl + 1, 185), (x - 14, y + 3), (x, y - 3), (x + 14, y + 3), (hr - 1, 185), (hr, 160), c(R['waist'][0] - 4, 130)], 'trousers', ([c(f + 6, 120), (f + 9, 170), c(x + 6, y + 6), c(200, y), c(200, 120)], 'trousers_sh'), line=False)
+    p.mark([(v.split[0], 140), (f + 2, 180), (x, y - 3)], width=v.a.fine)
+    for o in (-1, 1): p.mark([(x, y - 3), (x + o * 8, y - 9), (x + o * 15, y - 19)], width=v.a.fine)
+
+def draw_coat(p, v):
+    L, R = v.edges; sx, sy = v.split; side = v.view == 'side'
+    run = lambda e: [c(*e['neck']), e['shoulder'], e['armpit'], e['bust'], e['under'], e['waist'], ((e['waist'][0] * .45 + e['hip'][0] * .55), (e['waist'][1] + e['hip'][1]) / 2), e['hip'], c(*e['hem_side'])]
+    dark = ([c(R['armpit'][0] - 5, 40), (R['bust'][0] - 5, 62), (R['under'][0] - 6, 80), (R['waist'][0] - 7, 99), (R['hip'][0] - 10, 146), c(R['hem_side'][0] - 12, 240), c(300, 260), c(300, 40)], 'coat_sh')
+    lining = lambda e, o: p.shape([c(sx, sy), c(e['hip'][0], 146), c(e['hem_side'][0] - o * 3, e['hem_side'][1] - 6), c(sx, e['hem_side'][1] - 8)], 'lining')
+    if side:
+        p.shape([c(R['waist'][0] - 2, 112), (R['hip'][0] + 3, 150), (R['hem_side'][0], R['hem_side'][1] - 8), c(R['hem_side'][0] - 5, R['hem_side'][1] + 8), c(*R['hem_front']), (sx - 1, 160)], 'coat_sh')
+        p.shape(run(L) + [((L['hem_side'][0] + L['hem_front'][0]) / 2, (L['hem_side'][1] + L['hem_front'][1]) / 2 + 3), c(*L['hem_front']), (sx - 4, 172), c(sx, sy)] + [R['waist'], R['under'], R['bust'], R['armpit'], R['shoulder'], c(*R['neck'])], 'coat')
+    else:
+        near = [((L['hem_side'][0] + L['hem_front'][0]) / 2, (L['hem_side'][1] + L['hem_front'][1]) / 2 + 3), c(*L['hem_front']), ((sx * .55 + L['hem_front'][0] * .45), 178), c(sx, sy)]
+        far = [((sx * .55 + R['hem_front'][0] * .45), 178), c(*R['hem_front']), ((R['hem_side'][0] + R['hem_front'][0]) / 2, (R['hem_side'][1] + R['hem_front'][1]) / 2 + 2)]
+        p.shape(run(L) + near + far + run(R)[::-1], 'coat', dark); p.mark([(sx, 74), (sx, 100), (sx, sy)], width=v.a.line * .8)
+
+def draw_bust(p, v):
+    """A shade under each breast. The outline of the coat has the rest of the shape."""
+    k = v.s.bust
+    for i, (x, y, r) in enumerate(v.breasts):
+        if k <= 0: return
+        lo = y + r * 1.02; t = 5.5 * k
+        p.shape([c(x - r * .98, y + r * .1), (x - r * .66, y + r * .66), (x, lo - t * .5), (x + r * .66, y + r * .66), c(x + r * .98, y + r * .1), (x + r * .8, y + r * .84), (x, lo + t * .7), (x - r * .8, y + r * .84)], 'coat_sh', line=False)
+
+def draw_neck(p, v):
+    m = v.neck; w = 13; p.shape([c(m - w, -14), c(m - w, 10), (m, 15), c(m + w, 10), c(m + w, -14)], 'skin', ([c(m - w - 3, -8), (m, 6), c(m + w + 3, 3), c(m + w + 3, -20), c(m - w - 3, -20)], 'skin_sh'))
+
+def draw_shirt(p, v):
+    """The shirt in the V of the coat, and its collar: a band that goes round the neck and sits inside the lapels."""
+    near = v.lapels[0]; far = v.lapels[1] or dict(point=near['point'], inner_low=v.edges[1]['armpit'], inner_top=(24, 24), top=(22, 12)); m, w = v.neck, 14.2; tilt = 3 if v.view == 'side' else 0
+    p.shape([c(m - w, 14), c(m + w, 14 + tilt), far['inner_top'], far['inner_low'], c(*near['point']), near['inner_low'], near['inner_top']], 'knit', ([c(m + 7, 10), (m + 9, 40), c(near['point'][0] + 1, 78), c(120, 78), c(120, 0)], 'knit_sh'))
+    p.shape([c(m - w, 8 - tilt), (m - w * .5, 11.5 - tilt * .5), (m + 1, 13.5), (m + w * .55, 12.5 + tilt * .6), c(m + w, 9.5 + tilt), c(m + w + .5, 22 + tilt), (m + w * .55, 26 + tilt * .6), (m, 27), (m - w * .5, 24.5 - tilt * .5), c(m - w - .5, 20 - tilt)], 'knit', ([c(m + 6, 5), c(m + 7, 32), c(m + 40, 32), c(m + 40, 5)], 'knit_sh'))
+
+def draw_lapel(p, v, i):
+    q = v.lapels[i]; n = lambda k: c(*q[k]); o = 1 if i else -1
+    p.shape([n('top'), q['inner_top'], q['inner_low'], n('point'), q['belly'], n('tip'), n('notch'), n('collar_tip'), n('low')], 'lapel',
+            ([n('top'), q['inner_top'], q['inner_low'], n('point'), (q['inner_low'][0] + o * 4, q['inner_low'][1] + 5), (q['inner_top'][0] + o * 4.5, q['inner_top'][1] + 4)], 'lapel_sh'))
+
+def draw_buttons(p, v):
+    for x, y in v.buttons: p.disc(x, y, 5 if v.view != 'side' else 3.6, 6, 'gold', v.a.line * .8)
+
+def draw_strap(p, v):
+    """From under her left lapel to the top of the satchel. ``v.strap`` is (start, end, width at the start)."""
+    a, b, k = v.strap; w = 5; n = math.hypot(b[0] - a[0], b[1] - a[1]); i, j = (b[1] - a[1]) / n * w, -(b[0] - a[0]) / n * w; m = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2; q = (1 + k) / 2 if k < 1 else 1; q = min(1, q + .25)
+    p.shape([c(a[0] - i * k, a[1] - j * k), (m[0] - i * q, m[1] - j * q), c(b[0] - i, b[1] - j), c(b[0] + i, b[1] + j), (m[0] + i * q, m[1] + j * q), c(a[0] + i * k, a[1] + j * k)], 'leather', ([c(a[0] - i * k * .3, a[1] - j * k * .3), c(b[0] - i * .3, b[1] - j * .3), c(b[0] - i * 3, b[1] - j * 3), c(a[0] - i * 3, a[1] - j * 3)], 'leather_sh') if False else ([c(b[0] + i * .4, b[1] + j * .4), c(a[0] + i * k * .4, a[1] + j * k * .4), c(a[0] + i * 3, a[1] + j * 3), c(b[0] + i * 3, b[1] + j * 3)], 'leather_sh'))
+
+def draw_satchel(p, v):
+    """Flat against her hip and under her cuff. The strap goes in behind the flap."""
+    x, y, w, lean = v.bag; h = 53; t = math.radians(lean); P = lambda i, j: (x + i * math.cos(t) - j * math.sin(t), y + i * math.sin(t) + j * math.cos(t)); K = lambda i, j: c(*P(i, j))
+    p.shape([K(-w * .8, 20), K(w * .9, 20), P(w * 1.0, h), P(w * .7, h + 7), P(-w * .7, h + 7), P(-w * .95, h)], 'coat_sh', line=False)
+    p.shape([P(-w + 3, 0), P(w - 4, 0), P(w, 5), P(w * 1.02, h * .5), P(w * .94, h - 7), P(w * .72, h), P(-w * .72, h), P(-w * .95, h - 7), P(-w * 1.02, h * .5), P(-w, 5)], 'leather', ([K(w * .66, 2), P(w * .7, h * .6), K(w * .4, h + 5), K(w * 2, h + 5), K(w * 2, 2)], 'leather_sh'))
+    p.shape([P(-w + 3, 0), P(w - 5, 0), P(w - .5, 4.5), P(w * .74, 9), P(w * .62, h * .42), P(w * .34, h * .56), P(-w * .5, h * .57), P(-w * .92, h * .52), P(-w, h * .2)], 'leather'); p.shape([K(-6, h * .44), K(6.5, h * .44), K(6.5, h * .68), K(-6, h * .68)], 'gold')
+
+def draw_head(p, v):
+    h = H.Alice(face=v.a.face, hair=v.a.hair, line=v.a.line * .198, fine=v.a.fine * .198); f = dict(front=H.draw_head_front, quarter=H.draw_head, side=H.draw_head_side)[v.view]
+    p.out.append(f'<g id="head" transform="translate({v.head} 0)">{"".join(f(h))}</g>')
+
+def figure(a, view):
+    v = Placed(a, view); p = Pen(a.line, a.fine); side = view == 'side'
+    draw_leg(p, v, 1); draw_leg(p, v, 0); draw_pelvis(p, v)
+    if not side: draw_arm(p, v, 1)
+    if view == 'front': draw_arm(p, v, 0)
+    draw_coat(p, v); draw_bust(p, v); draw_neck(p, v); draw_shirt(p, v)
+    if not side: draw_shoulder(p, v, 1)
+    if view == 'quarter': draw_arm(p, v, 0)
+    if not side: draw_shoulder(p, v, 0)
+    draw_strap(p, v)
+    if not side: draw_lapel(p, v, 1)
+    draw_lapel(p, v, 0); draw_buttons(p, v)
+    draw_satchel(p, v)
+    if side: draw_arm(p, v, 0)
+    else: draw_hand(p, v, 0); cuff(p, v, 0)
+    draw_head(p, v); return ''.join(p.out)
+
+if __name__ == '__main__':
+    import sys
+    from PIL import Image, ImageDraw, ImageFont
+    from alice import picture
+    r = Image.open('turnaround.webp').convert('RGB'); k = 1.78; box = (-100, -106, 200, 528); s = 1.72; W, HH = round(200 * s), round(528 * s); font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 24)
+    o = Image.new('RGB', (6 * (W + 6) + 6, HH + 50), (48, 52, 66)); d = ImageDraw.Draw(o); x = 6
+    for name, cx in (('front', 275), ('quarter', 597), ('side', 935)):
+        crop = r.crop((round(cx - 100 * k), round(203 - 106 * k), round(cx + 100 * k), round(203 + 422 * k))).resize((W, HH), Image.LANCZOS)
+        for t, m in (('Reference', crop), ('Mine', picture(figure(Alice(), name), box, s, '#d9dbe2'))): o.paste(m.resize((W, HH)), (x, 44)); d.text((x + 6, 8), t, font=font, fill='white'); x += W + 6
+    o.save(sys.argv[1])
