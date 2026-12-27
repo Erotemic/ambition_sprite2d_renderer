@@ -356,12 +356,12 @@ def look_for_archetype(archetype: Optional[str]) -> str:
 
 # --- painting ----------------------------------------------------------------------------------
 
-#: The contour, in design units: 1.3 world units on a body of 48, as the bold
-#: line of the cast (Scout, Bob, Oiler). It grows out from each shape.
-OW = 2.0
+#: The contour, in design units: about 1.8% of the height of the body. Clause,
+#: Oiler and Mary-O have 1.0 to 1.7%. It grows out from each shape.
+OW = 1.35
 #: Marks inside a shape and the contour of a small thing: against the widths
 #: that the painters write, which were for a contour of 0.95.
-MARK = 1.65
+MARK = 1.4
 #: Hands are larger than life, so that the fingers have room inside the contour.
 HAND = 1.28
 #: The band of the one hard shade.
