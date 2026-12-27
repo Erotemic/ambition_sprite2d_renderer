@@ -66,6 +66,9 @@ PILOT_LINK = 125.
 PILOT_REST = (238., 36.)
 SHOE_HINGE = (-25., -2.)
 SHOE_HULL = ((-4,-9),(25,-9),(37,-4),(65,4),(75,12),(72,28),(-6,28),(-8,14))
+#: The plow is a wedge. On the rails it is seen from its side, with its nose
+#: at the front; on the robot's hips it is seen from the front.
+PILOT_SIDE = ((-24,-11),(24,-11),(66,36),(62,43),(-26,43),(-26,38))
 PILOT_HULL = ((-24,-11),(24,-11),(48,38),(39,43),(-39,43),(-48,38))
 
 ACTOR_METADATA = {
@@ -219,18 +222,28 @@ def bunker(c):
     for y in (-27,20):rivet(c,-56,y,3.,BRASS)
 
 
-def waist(c):
-    # One rigid raked plow, designed in the waist-guard pose. The upper
-    # hinge is the carrier pivot. The narrow top mounts to the bumper and
-    # the flared leading lip slopes forward toward the track. It retains
-    # the same grill and reinforced lip as the deployed waist guard.
-    c.poly(PILOT_HULL,IRON,INK,2.7)
+PILOT_TURNS = 8
+
+
+def pilot_turn(rise):
+    # How far the wedge has turned from its side view (0) to its front view
+    # (1), in steps, so that the turn is a small set of pictures.
+    return round(track(rise,[(0,0),(.12,0),(.72,1),(1,1)])*PILOT_TURNS)/PILOT_TURNS
+
+
+def waist(c,turn=1.):
+    # One rigid plow. The upper hinge is the carrier pivot, and the narrow
+    # top mounts to the bumper. It retains the same grill and reinforced lip
+    # in both views.
+    def at(side,front):return tuple(mix(a,b,turn) for a,b in zip(side,front))
+    c.poly([at(a,b) for a,b in zip(PILOT_SIDE,PILOT_HULL)],IRON,INK,2.7)
     box(c,-28,-13,28,-3,RED,bevel=3)
-    c.poly([(-20,1),(20,1),(39,33),(-39,33)],BLACK,None)
+    c.poly([at((-21,1),(-20,1)),at((22,1),(20,1)),at((53,33),(39,33)),at((-21,33),(-39,33))],BLACK,None)
     for j in range(7):
-        x=-17+j*34/6;c.line([(x,1),(x*2.12,33)],STEEL_L,3.)
-    box(c,-46,34,46,43,RED_D,bevel=3)
-    c.line([(-42,36),(42,36)],RED_L,2.)
+        x=-17+j*34/6
+        c.line([(x,1),at((-17+j*10.6,33),(x*2.12,33))],STEEL_L,3.)
+    c.poly([at((-28,34),(-46,34)),at((60,34),(46,34)),at((68,39),(46,38.5)),at((62,43),(46,43)),at((-28,43),(-46,43))],RED_D,INK,1.8)
+    c.line([at((-24,36),(-42,36)),at((58,36),(42,36))],RED_L,2.)
     for x in (-20,20):rivet(c,x,-8,2.5,BRASS)
 
 
@@ -858,7 +871,8 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
     # The pilot is the same plate in both forms, and is drawn on the near
     # face of the carrier and nose in rail form / hips in robot form.
     joint('pilot_mount',pilot.mount,13,False)
-    mounted('waist',pilot.mount,waist,pilot.angle)
+    turn=pilot_turn(rise)
+    mounted('waist',pilot.mount,lambda d:waist(d,turn),pilot.angle,key=turn)
     if motion.sparks > 0.:
         def paint_sparks(d):
             for index in range(4):

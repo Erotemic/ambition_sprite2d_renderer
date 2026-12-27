@@ -125,6 +125,14 @@ def truck(p, x, wheels):
         rivet(p, at, 702.5, 2.4, BRASS)
 
 
+def coupler(p, x, facing):
+    """The knuckle at the end of a sill. It meets the one on the next car
+    half way across the gap between them."""
+    at = lambda *pts: [(x + facing * a, b) for a, b in pts]
+    p.poly(at((-2, 657), (5, 657), (7, 655), (12, 655), (12, 669), (7, 669), (5, 667), (-2, 667)), STEEL, INK, 1.6)
+    p.line(at((0, 659), (6, 659), (8, 657.6), (11, 657.6)), STEEL_L, 1.3)
+
+
 def tender(c):
     with ink(c) as p:
         # The coal, in lumps that catch the light.
@@ -161,20 +169,24 @@ def tender(c):
             p.line([(-4, y), (5, y)], STEEL_L, 1.6)
         p.line([(-4, 546), (-4, 652)], INK, 4)
         p.line([(-4, 546), (-4, 652)], STEEL, 1.9)
-        plate(p, -11, 656, 8, 668, STEEL, INK, 1.6, 2)
-        # The red sill, and the iron under it.
-        plate(p, 0, 659, 230, 674, BLACK, INK, 1.8, 2)
-        plate(p, -1, 649, 231, 660, RED, INK, 1.8, 2)
-        p.line([(3, 652), (227, 652)], RED_L, 1.7)
+        coupler(p, 0, -1)
+        # The red sill, and the iron under it. They are level with the
+        # running board of the engine and with the sills of the cars.
+        plate(p, 0, 653, 230, 673, BLACK, INK, 1.8, 2)
+        plate(p, -1, 645, 231, 655, RED, INK, 1.8, 2)
+        p.line([(3, 648), (227, 648)], RED_L, 1.7)
         for x in range(12, 226, 23):
-            rivet(p, x, 667, 1.8, BRASS)
+            rivet(p, x, 664, 1.8, BRASS)
         for x in (62, 168):
             truck(p, x, 26)
-        # The bridge plate and the hoses to the cab.
-        plate(p, 226, 642, 250, 650, IRON, INK, 1.6, 2)
-        for y in (656, 664):
-            p.line([(228, y), (236, y + 7), (246, y)], INK, 4)
-            p.line([(228, y), (236, y + 7), (246, y)], STEEL, 1.6)
+        # The bridge plate to the cab, the drawbar under it, and a hose.
+        plate(p, 224, 640, 254, 647, IRON, INK, 1.6, 2)
+        plate(p, 222, 657, 262, 668, STEEL, INK, 1.8, 2)
+        p.line([(226, 660), (258, 660)], STEEL_L, 1.6)
+        rivet(p, 233, 662.5, 2.6, BRASS)
+        sag = [(224, 671), (230, 678), (238, 681), (246, 678), (252, 671)]
+        p.line(sag, INK, 4.4)
+        p.line(sag, STEEL, 1.8)
 
 
 def barrel(c):
@@ -360,10 +372,11 @@ def underworks(c):
             plate(p, x - 9, 676, x + 9, 684, STEEL, INK, 1.4, 2)
             rivet(p, x, 680, 1.8, BRASS)
         # The steps of the cab.
-        p.line([(247, 660), (247, 700)], INK, 5)
-        p.line([(247, 660), (247, 700)], STEEL, 2.2)
-        for y in (678, 698):
-            plate(p, 238, y, 257, y + 5, STEEL, INK, 1.5, 1)
+        for x in (243, 261):
+            p.line([(x, 662), (x, 701)], INK, 4.6)
+            p.line([(x, 662), (x, 701)], STEEL, 2)
+        for y in (680, 698):
+            plate(p, 239, y, 265, y + 5, STEEL, INK, 1.5, 1)
         # The bars of the crosshead.
         for y in (SLIDE - 10, SLIDE + 7):
             plate(p, 520, y, 578, y + 4, STEEL, INK, 1.4, 1)
@@ -394,14 +407,16 @@ def pilot(c):
         # The stays from the smokebox to the beam, and the lamp irons.
         p.line([(722, 560), (746, 642)], INK, 5)
         p.line([(722, 560), (746, 642)], GOLD, 2.3)
-        p.poly([(700, 660), (738, 660), (758, 711), (690, 711)], IRON, INK, 2.2)
-        p.poly([(704, 664), (735, 664), (752, 708), (695, 708)], INK, None)
+        # It is a wedge seen from its side: upright at the back, with its
+        # bars swept forward to the nose at the rail.
+        p.poly([(692, 660), (722, 660), (731, 684), (756, 710), (692, 710)], IRON, INK, 2.2)
+        p.poly([(696, 664), (719, 664), (727, 685), (749, 708), (696, 708)], INK, None)
         for n in range(6):
-            a, b = 705 + n * 5.6, 696 + n * 11
-            p.line([(a, 663), (b, 709)], INK, 5)
-            p.line([(a, 663), (b, 709)], STEEL_L, 3)
-        plate(p, 688, 707, 760, 716, RED, INK, 1.9, 2)
-        p.line([(691, 709.6), (757, 709.6)], RED_L, 1.5)
+            bar = [(698 + n * 4, 662), (698 + n * 5.8, 685), (698 + n * 10, 709)]
+            p.line(bar, INK, 4.6)
+            p.line(bar, STEEL_L, 2.6)
+        p.poly([(690, 707), (752, 707), (759, 712), (754, 717), (690, 717)], RED, INK, 1.9)
+        p.line([(693, 709.6), (751, 709.6)], RED_L, 1.5)
         plate(p, 690, 642, 750, 661, RED, INK, 2.2, 2)
         p.line([(693, 645.4), (747, 645.4)], RED_L, 1.9)
         for x in (697, 712, 727, 742):
