@@ -612,6 +612,9 @@ class Alligator(Beast):
     SOFT = .03
     BEHIND = .03
     HAT = .80
+    HAT_TALL = .72
+    #: How far the brim of a hat goes down under its band.
+    BRIMS = {"brimmed": .10, "helmet": .06}
     #: Where the wig sits: back, down, and its size.
     WIG = (-.13, .20, .80)
     IRIS = (238, 190, 62)
@@ -634,6 +637,22 @@ class Alligator(Beast):
 
     def crown_at(self):
         return -.21 * self.s, .235
+
+    def hat_seat(self):
+        """A hat lies on the nape and on the two domes, and the eyes look out
+        from under it: the top of this head is flat, so a hat that goes round
+        it as round a person's has nothing under it at the back."""
+        mid, long, wide = -.10 + .09 * abs(self.c * self.s), .285, .345
+        reach = math.hypot(wide * self.c, long * self.s)
+        x = self.turned(0, mid)
+        nape, domes = .535, .300 - self.BRIMS.get(self.st.spec.outfit.hat, 0)
+        if self.ahead:
+            v = domes if self.st.front else nape
+            return (x - reach, v), (x + reach, v)
+        lean = (nape - domes) / 2 * abs(self.s)
+        v = (nape + domes) / 2 - (.105 * self.c if self.st.front else -.04)
+        way = 1 if self.turned(0, 1) > 0 else -1
+        return (x - reach, v + way * lean), (x + reach, v - way * lean)
 
     def station(self, z):
         """(top, bottom, half width) of the wedge at ``z``."""
@@ -785,6 +804,9 @@ class Alligator(Beast):
             if not hidden:
                 far = self.behind == s or (st.back and (st.turn < .1 or s > 0))
                 st.part(f"dome_{'left' if s > 0 else 'right'}", "head", 49.6 if far else 57.2, lambda p, s=s: self.dome(p, s))
+        if self.hatted and st.front and st.turn < .9:
+            # Between the domes one looks up into the hat.
+            st.part("hat_under", "head", 49.5, lambda p: p.fill(oval(*self.put(0, -.02, .41), self.hh * .19, self.hh * .10), mix(vivid(st.spec.outfit.hat_color), INK, .62)))
         if st.spec.hair.style != "nihongami" and st.turn > .9:
             def ridge(p):
                 for v in (.60, .72, .84):

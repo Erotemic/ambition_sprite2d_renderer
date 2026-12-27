@@ -158,8 +158,9 @@ batches:
       village_ume: {face: {mouth: smile, brow: soft}, game: {gear: [towel, crossed_collar, embroidery]}}
   - id: 5
     title: Nagisa, and the first people with an animal's head
-    status: proposed
+    status: published
     proposed: 2026-12-27
+    approved: 2026-12-27
     # Jon, 2026-12-27: "We want to get her style consistent with the rest of
     # the characters. So that might be like redoing some of the things."
     people:

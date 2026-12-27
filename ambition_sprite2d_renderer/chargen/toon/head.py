@@ -78,6 +78,14 @@ class Head:
         self._b = ((0, -.02), (.012, -.14), (.035, -.23), (.08, -.325), (.17, -.425), (.30, -.48), (.43, -.478), (.56, -.43), (.71, -.245), (.80 + drop * .6, -.12 - .04 * (corner - 1)), (.93 + drop, .02), (self.low, .08))
         self.points = self.outline_points()
 
+    #: How tall a hat is on this head.
+    HAT_TALL = 1.0
+
+    def hat_seat(self):
+        """The two ends of the edge of a hat, where the outline of this head
+        does not give them (``hair.seat``)."""
+        return None
+
     # The solid.
 
     def section(self, v: float):
