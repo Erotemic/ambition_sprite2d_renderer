@@ -44,7 +44,8 @@ ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
 THIGH, SHIN, ARM, FORE = 85.,85.,65.,70.
 DRIVER_OFFSET = 45.
 BOOT_RADIUS = 19.
-INNER_DRIVER_RADIUS = 33.
+# All four drivers have one size and one axle line, so their rods lie level.
+INNER_DRIVER_RADIUS = DRIVER_RADIUS
 # The inner pair of rail drivers occupies the long space between the two
 # original drivers. In the biped the same wheels sit on the upper legs.
 # Both axles use rigid swing links attached to the actual hip bearings.
@@ -62,7 +63,7 @@ _OUTER_RAIL_X = 28. + THIGH*math.cos(math.radians(22.)) + DRIVER_OFFSET*math.cos
 COUPLING_LINK = .5*math.hypot(_OUTER_RAIL_X-INNER_DRIVER_RAIL_X, _RAIL_DRIVER_Y-_INNER_RAIL_Y)
 
 PILOT_LINK = 125.
-PILOT_REST = (234., 34.)
+PILOT_REST = (238., 34.)
 SHOE_HINGE = (-25., -2.)
 SHOE_HULL = ((-4,-9),(25,-9),(37,-4),(65,4),(75,12),(72,28),(-6,28),(-8,14))
 PILOT_HULL = ((-24,-11),(24,-11),(48,38),(39,43),(-39,43),(-48,38))
@@ -82,47 +83,63 @@ ACTOR_METADATA = {
 def boiler(c):
     # One longitudinal pressure vessel. Rotating it 90 degrees produces the
     # train profile; the side inspection plate remains the robot breastplate.
-    curve(c,[(-46,-3),(-56,-12),(-57,-30),(-57,-50),(-58,-87),(-58,-125),(-57,-143),
-             (-56,-155),(-28,-160),(-4,-160),(16,-160),(35,-155),(38,-143),
-             (40,-124),(39,-78),(38,-42),(37,-20),(35,-4),(31,1),
-             (12,7),(-24,7),(-46,-3)],BOILER,INK,2.8)
-    c.poly([(-58,-132),(-49,-145),(-38,-136),(-35,-22),(-27,2),(-43,-4),(-50,-25)],BOILER_D,None)
-    c.line([(28,-145),(34,-130),(29,-26)],BOILER_L,4.)
-    for y in (-142,-102,-43,-12):
-        box(c,-57,y-4,38,y+4,BRASS_D,INK,1.5,2)
-        c.line([(-54,y-2),(35,y-2)],GOLD,1.8)
-        for x in (-47,28):rivet(c,x,y,2.1,BRASS)
-    # Side inspection port, the same actual part in both modes.
-    c.disk((-9,-75),41,BLACK,INK,2.4)
-    c.disk((-9,-75),36,IRON,INK,1.7)
-    c.disk((-9,-75),31,BOILER_D,INK,1.5)
-    c.line([(-35,-96),(-40,-85),(-40,-68)],STEEL,2.6)
-    for a in range(0,360,60):rivet(c,*add((-9,-75),polar(34,a)),2.5,BRASS)
-    c.disk((-9,-75),10,BRASS_D,INK,1.3)
-    c.poly([(-9,-83),(-1,-75),(-9,-67),(-17,-75)],GOLD,INK,1.1)
-    # Prominent steam/sand domes give the rail profile its recognizable
-    # silhouette. Their relief is part of the vessel, so they become the
-    # robot's armored pressure fittings on its left flank.
-    for y,h,w in ((-96,19,12),(-23,13,10)):
-        box(c,-61,y-w-2,-51,y+w+2,BRASS_D,bevel=2)
-        c.poly([(-59,y-w),(-65,y-w),(-59-h,y-w*.65),(-59-h-2,y-w*.35),
-                (-59-h-2,y+w*.35),(-59-h,y+w*.65),(-65,y+w),(-59,y+w)],BRASS,INK,1.7)
-        c.line([(-62,y-w+3),(-59-h+2,y-w*.5),(-59-h,y+w*.3)],GOLD,1.8)
-        c.line([(-63,y+w-2),(-59-h+4,y+w*.7)],BRASS_D,2.)
+    # The barrel is lit along its outer shoulder, which is its top on the rail.
+    def seam(u):
+        x=-57+96*u
+        tuck=11*(2*u-1)**4
+        return (x,-159+tuck),(x,6-tuck)
+    parts.round_strips(c,seam,parts.JACKET,24)
+    c.poly([seam(i/12)[0] for i in range(13)]+[seam(i/12)[1] for i in range(12,-1,-1)],None,INK,2.8)
+    # The smokebox end is bare iron with two rows of rivets.
+    parts.round_box(c,-58,-158,39,-137,parts.IRON_ROUND,across=True,w=1.8,count=16)
+    for x in range(-50,38,11):
+        rivet(c,x,-153,1.7,STEEL);rivet(c,x,-142,1.7,STEEL)
+    for y in (-134,-104,-40,-8):
+        parts.round_box(c,-59,y-4,40,y+4,parts.BRASS_ROUND,across=True,w=1.4,count=16)
+        rivet(c,-30,y,1.9,GOLD)
+    # Side inspection port, the same actual part in both modes. All of it
+    # stays above the running board on the rail.
+    port=(-21,-72)
+    c.disk(port,28,BRASS_D,INK,2.4)
+    c.disk(port,25,BRASS,INK,1.1)
+    c.disk(port,20.5,BLACK,INK,1.5)
+    c.disk(port,17.5,BOILER_D,INK,1.)
+    c.line([add(port,polar(15,a)) for a in range(170,236,11)],'#8fa3b1',2.4)
+    for a in range(15,375,45):rivet(c,*add(port,polar(22.8,a)),1.9,GOLD)
+    for r,fill in ((11.5,BRASS_D),(8.,RED),(4.,GOLD)):
+        c.poly([add(port,p) for p in ((0,-r),(r,0),(0,r),(-r,0))],fill,INK,1.1)
+    # Steam and sand domes, and the bell between them. Their relief is part
+    # of the vessel, so on the robot they are fittings on its left flank.
+    for y,h,w in ((-88,25,13),(-24,20,11)):
+        parts.round_box(c,-63,y-w-3,-54,y+w+3,parts.BRASS_ROUND,w=1.5)
+        def dome(u):
+            v=1-u
+            rise=h*(1-abs(2*v-1)**3)**(1/3)
+            return (-61,y-w+2*w*v),(-61-rise,y-w+2*w*v)
+        parts.round_strips(c,dome,parts.BRASS_ROUND,14)
+        c.poly([dome(i/14)[1] for i in range(15)],None,INK,1.9)
+        c.line([(-67,y-w+1),(-67,y+w-1)],BRASS_D,1.4)
+    c.poly([(-58,-66),(-80,-64),(-84,-56),(-80,-48),(-58,-46),(-58,-50),(-76,-52),(-79,-56),(-76,-60),(-58,-62)],RED,INK,1.3)
+    c.poly([(-78,-58),(-74,-60),(-67,-61),(-63,-65),(-63,-47),(-67,-51),(-74,-52),(-78,-54)],GOLD,INK,1.3)
+    c.line([(-74,-54),(-66,-53)],GOLD_L,1.6)
+    c.disk((-61,-56),2.4,IRON,INK,.8)
     # Handrail along the pressure jacket: runs horizontally in rail mode,
     # vertically beside the robot's chest port in the upright pose.
-    c.line([(-47,-151),(-47,-9)],BLACK,4.)
-    c.line([(-48,-151),(-48,-9)],STEEL_L,1.65)
-    for y in (-146,-113,-69,-27,-15):
-        c.disk((-47,y),3.1,BRASS_D,INK,1.);rivet(c,-47,y,1.6,BRASS)
+    c.line([(-47,-151),(-47,-1)],INK,4.6)
+    c.line([(-47.6,-151),(-47.6,-1)],GOLD,2.)
+    for y in (-146,-112,-48,-14):
+        c.disk((-47,y),3.3,BRASS_D,INK,1.);rivet(c,-47,y,1.6,GOLD)
     # Longitudinal exhaust guide and travel stops. The stack's saddle
     # moves along this actual guide rather than leaving the vessel.
-    box(c,-51,-134,-38,-48,IRON,bevel=2)
-    c.line([(-45,-130),(-45,-51)],STEEL_L,2.3)
-    for y in (-130,-51):rivet(c,-44,y,2.1,BRASS)
+    box(c,-56,-137,-44,-97,IRON,bevel=2)
+    c.line([(-50,-133),(-50,-101)],STEEL_L,2.)
+    # Feed pipe with its check valve, low on the side.
+    c.line([(16,-132),(16,-100),(4,-90)],INK,5.4)
+    c.line([(16,-132),(16,-100),(4,-90)],BRASS,2.8)
+    c.disk((4,-90),5.,BRASS_D,INK,1.3);rivet(c,4,-90,2.2,GOLD)
     # The train running board becomes the robot's longitudinal side armor.
     c.poly([(32,-152),(43,-148),(44,-131),(41,-22),(38,-9),(31,-8),(34,-28),(33,-131)],IRON,INK,2.)
-    c.line([(40,-144),(38,-128),(36,-21)],RED_D,3.)
+    c.line([(40,-144),(38,-128),(36,-21)],RED,3.)
     for y,x in ((-142,38),(-95,38),(-30,36)):rivet(c,x,y,2.2,BRASS)
 
 
@@ -156,50 +173,45 @@ def bunker(c):
     # onto the back as a vertical armored pack; no coal heap teleports.
     box(c,-91,-45,91,45,BLACK,bevel=6)
     box(c,-85,-39,85,37,BOILER,bevel=4)
+    parts.lining(c,-78,-32,78,25)
     box(c,-85,28,85,40,RED,bevel=2)
     c.line([(-80,30),(80,30)],RED_L,2.2)
-    # Coal compartment (secured by metal grating in either orientation).
-    box(c,-78,-32,-8,22,IRON,bevel=4)
-    box(c,-73,-28,-13,17,BOILER_D,bevel=2)
-    for x in (-67,-52,-37,-22):
-        c.poly([(x-6,13),(x-7,-6),(x+2,-23),(x+9,-11),(x+8,14)],BLACK,INK,1.2)
-        c.line([(x-6,-6),(x+2,-23)],STEEL,1.)
-    for y in (-23,-9,5,15):c.line([(-73,y),(-13,y)],IRON,2.5)
     # The cab rises above the stowed arms so its windows remain readable.
     # Its roof becomes a side rail on the backpack, without a cowboy hat.
-    # The upper window is a recognizable engineer's cab, rather than a
-    # tiny inspection slot. The gently arched roof is conventional rail
-    # architecture, and is still the same rigid tender module on the robot.
-    box(c,-2,-78,83,-37,RED_D,bevel=4)
-    box(c,4,-74,77,-38,RED,bevel=3)
-    box(c,10,-73,71,-42,BRASS_D,bevel=4)
-    box(c,14,-70,67,-45,GLASS_D,bevel=3)
-    c.poly([(16,-68),(40,-68),(16,-47)],GLASS,None)
-    c.line([(41,-69),(41,-46)],BRASS,2.3)
-    c.poly([(-12,-76),(-10,-83),(4,-88),(78,-88),(93,-83),(96,-76),(90,-72),(-7,-72)],IRON,INK,2.1)
-    c.line([(-8,-81),(6,-85),(77,-85),(90,-81)],STEEL_L,2.1)
-    # A low enclosed coal load, secured by grating. It stays on the
-    # backpack; it is not a rail-mode-only cosmetic that vanishes.
-    c.poly([(-86,-40),(-86,-48),(-77,-48),(-71,-54),(-60,-51),(-51,-57),
-            (-40,-53),(-30,-55),(-21,-48),(-9,-48),(-9,-40)],BLACK,INK,1.8)
-    for x,y in ((-74,-49),(-51,-53),(-31,-52)):
-        c.line([(x-3,y+3),(x,y),(x+5,y+2)],STEEL,1.2)
-    box(c,-89,-48,-6,-42,IRON,bevel=2)
-    box(c,-3,-42,85,-38,IRON,bevel=2)
+    box(c,-2,-80,84,-37,RED_D,bevel=3)
+    box(c,2,-77,80,-38,RED,bevel=2)
+    c.line([(5,-74),(5,-41)],RED_L,1.8)
+    for x in (10,45):
+        # Two arched windows: a brass frame, dark glass and a glint.
+        frame=[(x,-42),(x,-62),(x+4,-69),(x+13,-72),(x+22,-69),(x+26,-62),(x+26,-42)]
+        c.poly(frame,BRASS_D,INK,1.6)
+        c.poly([(x+13+(a-x-13)*.84,-56+(b+56)*.84) for a,b in frame],GOLD,None)
+        pane=[(x+13+(a-x-13)*.72,-56+(b+56)*.74) for a,b in frame]
+        c.poly(pane,GLASS_D,INK,1.1)
+        c.poly([(x+5,-46),(x+5,-61),(x+10,-66),(x+17,-66)],GLASS,None)
+        c.line([(x+13,-68),(x+13,-46)],BRASS_D,1.8)
+        c.line([(x+4,-55),(x+22,-55)],BRASS_D,1.6)
+    c.poly([(-14,-77),(-12,-84),(4,-91),(78,-91),(95,-84),(98,-77),(92,-73),(-8,-73)],BLACK,INK,2.2)
+    c.poly([(-9,-82),(5,-88),(77,-88),(92,-82),(90,-79),(-7,-79)],IRON,None)
+    c.line([(-8,-82),(6,-87),(77,-87),(90,-82)],STEEL_L,2.)
+    c.line([(-9,-76),(92,-76)],BRASS,1.6)
+    # A low enclosed coal load. It stays on the backpack; it is not a
+    # rail-mode-only cosmetic that vanishes.
+    for x,y,r in ((-74,-55,11),(-56,-61,12),(-37,-63,13),(-19,-58,11),(-66,-51,10),(-46,-53,11),(-27,-52,11)):
+        c.poly([(x-r,y+11),(x-r*.85,y-r*.1),(x-r*.1,y-r*.62),(x+r*.75,y-r*.3),(x+r,y+11)],parts.COAL,INK,1.6)
+        c.line([(x-r*.7,y),(x-r*.1,y-r*.45),(x+r*.55,y-r*.2)],'#6d6871',1.4)
+    parts.round_box(c,-93,-49,-5,-41,parts.IRON_ROUND,w=1.8)
+    c.line([(-90,-47),(-8,-47)],STEEL_L,1.6)
+    box(c,-3,-42,85,-37,IRON,bevel=2)
     box(c,-110,9,-88,23,STEEL,bevel=3)
     box(c,-112,5,-103,27,BLACK,bevel=2)
     rivet(c,-107,16,3.2,BRASS)
-    # Cab panel: its window becomes the inspection window of the backpack.
-    box(c,0,-36,77,24,RED_D,bevel=4)
-    box(c,7,-30,70,18,RED,bevel=3)
-    box(c,14,-24,62,6,BRASS_D,bevel=3)
-    box(c,18,-20,58,2,GLASS_D,bevel=2)
-    c.poly([(20,-18),(46,-18),(20,-3)],GLASS,None)
-    c.line([(38,-19),(38,1)],BRASS,2.)
-    c.poly([(38,7),(48,15),(38,23),(28,15)],GOLD,INK,1.2)
-    for x in (-79,-5,78):
-        for y in (-36,33):rivet(c,x,y,2.3,BRASS)
-    c.line([(-80,-42),(80,-42)],STEEL_L,2.)
+    # The hatch of the cab, on the robot the hatch of its pack.
+    box(c,4,-26,70,20,RED_D,bevel=4)
+    box(c,9,-21,65,15,RED,bevel=3)
+    c.poly([(37,-13),(47,-3),(37,7),(27,-3)],GOLD,INK,1.2)
+    for x in (-80,-3,80):
+        for y in (-35,32):rivet(c,x,y,2.3,BRASS)
     # Vertical freight-hand dock. The stowed near grapple closes around
     # this bar; in robot mode it is a useful backpack lifting handle.
     box(c,-61,-30,-51,24,BRASS_D,bevel=2)
@@ -230,40 +242,86 @@ MASK_PIN_X = 34.
 MASK_CENTER = (4., -9.)
 
 
+class Shifted:
+    """Move the local art of a fitting to its place on a larger part."""
+
+    def __init__(self, c, x, y):
+        self.c, self.x, self.y = c, x, y
+
+    def _at(self, p):
+        return p[0]+self.x, p[1]+self.y
+
+    def poly(self, pts, *args, **kwargs):
+        self.c.poly([self._at(p) for p in pts], *args, **kwargs)
+
+    def line(self, pts, *args, **kwargs):
+        self.c.line([self._at(p) for p in pts], *args, **kwargs)
+
+    def oval(self, p, *args, **kwargs):
+        self.c.oval(self._at(p), *args, **kwargs)
+
+    def disk(self, p, *args, **kwargs):
+        self.c.disk(self._at(p), *args, **kwargs)
+
+
 def helmet(c):
+    headlight(c)
     # Armored helmet housing the folded brim leaves and telescoping crown.
-    c.poly([(-36,-28),(-23,-41),(22,-41),(37,-28),(42,-10),
-            (38,22),(24,35),(-24,35),(-39,22),(-43,-9)],BLACK,INK,2.7)
-    c.poly([(-34,-25),(-21,-35),(21,-35),(33,-23),(34,13),(-34,13)],IRON,INK,1.6)
-    c.poly([(-29,-35),(-20,-40),(21,-40),(33,-31),(29,-25),(-29,-25)],STEEL,INK,1.5)
-    c.line([(-20,-37),(20,-37)],STEEL_L,2.1)
+    # On the rail it is the smokebox: rolled iron, with a riveted ring.
+    hull=[(-36,-28),(-23,-41),(22,-41),(37,-28),(42,-10),(38,22),(24,35),(-24,35),(-39,22),(-43,-9)]
+    c.poly(hull,BLACK,INK,2.7)
+    def ring(u):
+        y=-39+72*u
+        half=40-15*abs(2*u-1)**3
+        return (-half,y),(half,y)
+    parts.round_strips(c,ring,parts.IRON_ROUND,16)
+    c.poly([(-34,-19),(34,-19),(35,14),(-35,14)],IRON,INK,1.4)
+    c.line([(-21,-36),(21,-36)],STEEL_L,2.2)
     # The cheek plates and red buffer stripe stay with the face housing.
     for x in (-35,35):
         c.poly([(x-5,-13),(x+5,-13),(x+5,17),(x-5,21)],BOILER_D,INK,1.3)
         rivet(c,x,5,2.1,BRASS)
-    box(c,-36,18,36,30,BOILER_D,bevel=4)
-    c.line([(-29,21),(29,21)],STEEL,1.7)
-    for x in (-24,0,24):rivet(c,x,25,2.1,BRASS)
+    box(c,-36,18,36,30,RED_D,bevel=4)
+    c.line([(-30,21),(30,21)],RED_L,1.8)
+    for x in (-24,0,24):rivet(c,x,25.5,2.1,BRASS)
+
+
+def headlight(c):
+    # The lantern of the smokebox. It looks along the rail; on the robot it
+    # is the lamp at the side of the helmet. Its middle is at (41,-13).
+    c=Shifted(c,41,-13)
+    box(c,-9,6,3,11,IRON,bevel=1)
+    box(c,-9,-13,9,8,IRON,bevel=2)
+    c.line([(-5,-10),(7,-10)],STEEL_L,1.6)
+    c.poly([(-11,-13),(-5,-19),(5,-19),(11,-13)],BRASS_D,INK,1.4)
+    c.line([(-6,-16),(5,-16)],GOLD,1.5)
+    c.disk((0,-21),2.6,BRASS,INK,1.)
+    box(c,9,-14,14,9,BRASS,bevel=1)
+    c.oval((14.5,-2.5),3.4,9.5,'#fff1c6',INK,1.4)
 
 
 def faceplate(c):
-    # Closed: ordinary bolted smokebox armor, not a painted eye. Open:
-    # the same panel is a rigid neck/chest gorget, with its guide slots
-    # retained. The dark inset covers the whole lamp disk in rail mode.
+    # Closed: the bolted smokebox door, not a painted eye. Open: the same
+    # panel is a rigid neck/chest gorget, with its guide slots retained.
+    # The dark inset covers the whole lamp disk in rail mode.
     c.poly([(-37,-25),(37,-25),(42,-15),(42,16),(32,25),(-32,25),
             (-42,16),(-42,-15)],BOILER_D,INK,2.6)
-    c.poly([(-26,-20),(26,-20),(30,-13),(30,15),(24,20),(-24,20),(-30,15),(-30,-13)],IRON,INK,1.5)
-    # An ordinary circular bolted access hatch, not an expressive face.
-    c.disk((0,0),19,BOILER_D,INK,1.6)
-    c.disk((0,0),15,IRON,INK,1.2)
-    c.line([(-10,-10),(-14,-4),(-14,4)],STEEL_L,1.5)
-    for a in range(0,360,90):rivet(c,*polar(16,a),1.8,BRASS)
-    box(c,-7,-3,7,3,BRASS_D,bevel=2)
-    c.line([(-5,-1),(5,-1)],GOLD,1.3)
+    c.poly([(-35,-22),(35,-22),(39,-14),(39,-11),(-39,-11),(-39,-14)],BOILER_L,None)
+    # A round dished door with two strap hinges and a brass boss.
+    c.disk((0,0),24,BRASS_D,INK,1.7)
+    c.disk((0,0),21.6,BRASS,None)
+    c.disk((0,0),19.4,BOILER_D,INK,1.5)
+    c.disk((-1.5,-1.5),15.,IRON,None)
+    c.disk((-3,-3),10.5,'#5d5b65',None)
+    c.line([polar(15.5,a) for a in range(195,256,10)],STEEL_L,1.9)
+    for y in (-8,8):
+        c.poly([(-27,y-2.4),(9,y-1.6),(12,y),(9,y+1.6),(-27,y+2.4)],STEEL,INK,1.)
+        rivet(c,-24,y,1.9,BRASS)
+    for a in range(20,380,60):rivet(c,*polar(21.6,a),1.6,GOLD_L)
+    c.disk((0,0),5.6,BRASS_D,INK,1.3);c.disk((0,0),3.,GOLD,INK,.9)
     for x in (-34,34):
         box(c,x-3.6,-25,x+3.6,25,BLACK,bevel=2)
         c.line([(x-2,-22),(x-2,22)],STEEL,1.3)
-    for x in (-20,20):rivet(c,x,3,2.3,BRASS)
 
 
 def mask_offset(t):
@@ -324,7 +382,10 @@ ARM_KEYS = {
 
 def arm_geometry(t,body_a,side,motion=TrainMotion()):
     base=rot((0,-92),body_a)
-    mount=add(base,polar(35,-90.))
+    # The carrier of the far arm slides down behind the barrel on the rail, so
+    # no shoulder shows over the boiler.
+    rise=35. if side<0 else track(t,[(0,14.),(.22,14.),(.46,35.),(1,35.)])
+    mount=add(base,polar(rise,-90.))
     shoulder_angle=0. if side>0 else 180.
     root=add(mount,polar(58,shoulder_angle))
     a,e,grip=(track(t,keys) for keys in ARM_KEYS[side])
@@ -457,32 +518,33 @@ def door_angle(t,side,fore):
 
 
 def arm_shell(c,section,far):
-    # Local +x points rearward while stowed. The rail livery is real plate
-    # detail and is intentionally retained on the robot's pauldrons/gauntlets.
-    x0,x1,half = {'upper':(-7,71,29),'fore':(-5,74,32),'door':(-4,76,34)}[section]
+    # Local +x points rearward while stowed, and local +y points up. The rail
+    # livery is real plate detail and is intentionally retained on the
+    # robot's pauldrons/gauntlets.
+    x0,x1,half = {'upper':(-7,71,33),'fore':(-5,74,33),'door':(-4,76,33)}[section]
     c.poly([(x0,-half+5),(x0+5,-half),(x1-6,-half),(x1,-half+5),
             (x1,half-6),(x1-6,half),(x0+5,half),(x0,half-5)],BOILER_D if far else BOILER,INK,2.3)
-    box(c,x0+5,-half+5,x1-5,half-5,IRON if far else RED_D,bevel=3)
-    box(c,x0+9,-half+10,x1-9,half-10,BOILER_D,bevel=3)
-    c.line([(x0+10,half-10),(x1-10,half-10)],STEEL,1.7)
-    box(c,x0+4,-half+4,x1-4,-half+12,RED_D if far else RED,bevel=2)
-    c.line([(x0+7,-half+6),(x1-7,-half+6)],RED_L,1.5)
-    for x in (x0+8,x1-8):
-        for y in (-half+15,half-8):rivet(c,x,y,2.,BRASS)
+    # One sheet of plate, lit along its upper edge.
+    parts.round_strips(c,lambda u:((x0+4,half-4-(2*half-8)*u),(x1-4,half-4-(2*half-8)*u)),
+                       ((0.,BOILER_D),(1.,BLACK)) if far else ((0.,'#5b6270'),(.12,'#4a505d'),(.5,BOILER),(1.,BOILER_D)),12)
+    parts.lining(c,x0+9,-half+16,x1-9,half-9,BRASS if far else GOLD)
+    box(c,x0+3,-half+3,x1-3,-half+12,RED_D if far else RED,bevel=2)
+    c.line([(x0+7,-half+10),(x1-7,-half+10)],RED_L,1.5)
+    for x in (x0+5,x1-5):
+        for y in (-half+16,0,half-7):rivet(c,x,y,1.8,BRASS)
     if section=='door':
         # Tender-side coal ventilation grille, now a forearm shield.
-        for x in range(9,64,8):
-            box(c,x,-13,x+3,15,BLACK,edge=None,bevel=1)
-            c.line([(x+3,-12),(x+3,14)],STEEL,1.)
+        for x in range(17,58,8):
+            box(c,x,-8,x+3.4,15,INK,edge=None,bevel=1)
+            c.line([(x+4,-7),(x+4,14)],STEEL,1.)
         c.disk((0,0),7,BRASS_D,INK,1.4);rivet(c,0,0,2.8,STEEL)
     elif section=='fore':
-        # Tool-box inspection panel and recessed handle.
-        box(c,17,-12,53,14,BOILER,bevel=3)
-        box(c,27,0,43,5,BLACK,bevel=1)
-        c.line([(29,1),(41,1)],STEEL_L,1.5)
+        # The badge of the gang: a crossed diamond.
+        for r,fill in ((14,BRASS_D),(10.5,RED),(5,GOLD)):
+            c.poly([(34,4-r),(34+r*1.15,4),(34,4+r),(34-r*1.15,4)],fill,INK,1.2)
     else:
-        c.poly([(27,-9),(37,1),(27,11),(17,1)],BRASS_D,INK,1.1)
-        c.poly([(27,-5),(33,1),(27,7),(21,1)],GOLD,None)
+        for r,fill in ((10,BRASS_D),(6,GOLD)):
+            c.poly([(30,3-r),(30+r,3),(30,3+r),(30-r,3)],fill,INK,1.1)
 
 
 def running_board_angle(t,side,thigh):
@@ -493,16 +555,16 @@ def running_board_angle(t,side,thigh):
 def running_board(c,side):
     # The two pieces form a continuous level sill when folded. Their hinges
     # become the robot's armored thighs; the red edge is a true rail stripe.
+    # It lies below the hinge line, so the barrel shows above it.
     def P(x,y):return (x,y if side>0 else -y)
     def po(pts,fill,edge=INK,w=1.6):c.poly([P(*v) for v in pts],fill,edge,w)
     def li(pts,fill,w=1.5):c.line([P(*v) for v in pts],fill,w)
-    po([(-28,-9),(108,-9),(115,-2),(109,14),(85,20),(-23,20),(-29,12)],BLACK)
-    po([(-24,-6),(108,-6),(112,0),(108,6),(-25,6)],RED)
-    li([(-23,-4),(105,-4)],RED_L,1.8)
-    po([(-20,9),(99,9),(94,15),(-17,15)],IRON,None)
-    for x in (-19,4,28,53,78,103):rivet(c,*P(x,11),1.9,BRASS)
+    po([(-28,1),(110,1),(116,6),(110,17),(88,22),(-23,22),(-29,17)],BLACK)
+    po([(-27,2),(110,2),(114,6),(110,11),(-27,11)],RED)
+    li([(-25,4),(108,4)],RED_L,1.8)
+    po([(-20,14),(100,14),(92,19),(-17,19)],IRON,None)
+    for x in (-19,4,28,53,78,101):rivet(c,*P(x,14.5),1.8,BRASS)
     c.disk((0,0),7,IRON,INK,1.2);rivet(c,0,0,2.8,BRASS)
-
 
 
 @dataclass(frozen=True)
@@ -530,6 +592,29 @@ def inner_drive(leg,side,rise,crank_rotation=0.):
     elbow=((pin[0]+outer_pin[0])*.5+side*dy/dist*height,
            (pin[1]+outer_pin[1])*.5-side*dx/dist*height)
     return InnerDrive(center,a,pin,outer_pin,elbow)
+
+
+#: Where the crank pins stand on the rail when the engine is at rest.
+RAIL_CRANK = 52.
+
+
+def crank_turn(side, rise, crank=0.):
+    """Turn the cranks from their parked place on the leg.
+
+    On the rail the four pins stand at one angle, so one level bar joins them.
+    On the robot each pin lies on the line of its own shin.
+    """
+    rail_lower = math.degrees(_RAIL_SLOPE)
+    if side < 0:
+        rail_lower = 180.-rail_lower
+    apart = (RAIL_CRANK-rail_lower-180.+180.) % 360. - 180.
+    return crank + apart*(1.-rise)
+
+
+def drawbar_angle(t, side, coupling):
+    """The half of the middle bar: level on the rail, along the leg rod on the robot."""
+    level = 180. if side > 0 else 0.
+    return level + ((coupling-level+180.) % 360.-180.)*track(t,[(0,0),(.12,0),(.34,1),(1,1)])
 
 
 def driver_rod(leg, crank_rotation):
@@ -606,6 +691,16 @@ def exhaust_cloud(c, phase, power, upright):
                (179, 173, 166, alpha), None)
 
 
+def coupling_link(c):
+    beam(c,COUPLING_LINK,4.5,STEEL_L)
+    c.disk((0,0),4.8,BRASS,INK,1.2)
+
+
+def drawbar(c):
+    beam(c,COUPLING_LINK,4.5,STEEL_L)
+    c.disk((COUPLING_LINK,0),4.8,BRASS,INK,1.2)
+
+
 def _scene_at(t, hat_t, face, motion=TrainMotion()):
     origin,body_a,_,rise,legs=geometry(t, motion)
     c=PartScene(sys.modules[__name__],subpixel=True)
@@ -627,6 +722,8 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
         segment(name+'_shin',l.knee,SHIN,l.lower,parts.shin,far,parent=name+'_thigh')
         joint(name+'_hip',l.root,17,far,parent='hip_crossmember')
         joint(name+'_knee',l.knee,18,far,parent=name+'_thigh')
+        mounted(name+'_inner_hanger',l.root,lambda d:beam(d,INNER_HANGER,7,IRON),
+                inner_drive(l,side,rise,motion.crank).hanger_angle,far,parent=name+'_hip')
         joint(name+'_ankle',l.ankle,13,far)
         mounted(name+'_boot',l.ankle,lambda d:boot(d,far),key=far)
         h=shoe_hinge(l)
@@ -635,27 +732,29 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
         mounted(name+'_shoe',h,lambda d:shoe(d,far),l.foot_angle,far,parent=name+'_heel_carrier')
     def wheels(side):
         l=legs[side];far=side>0;name='front' if far else 'rear'
-        wheel_angle = l.lower + 180. + motion.crank
-        mounted(name+'_driver',l.driver,lambda d:wheel(d,DRIVER_RADIUS,True),wheel_angle,far,parent=name+'_shin')
-        rod_root, crank_pin, rod_angle = driver_rod(l, motion.crank)
+        turn = crank_turn(side, rise, motion.crank)
+        wheel_angle = l.lower + 180. + turn
+        rod_root, crank_pin, rod_angle = driver_rod(l, turn)
         mounted(name+'_link',rod_root,lambda d:beam(d,DRIVER_OFFSET-parts.CRANK_THROW,4.2,STEEL_L),
                 rod_angle,far,parent=name+'_shin')
+        mounted(name+'_driver',l.driver,lambda d:wheel(d,DRIVER_RADIUS,True),wheel_angle,far,parent=name+'_shin')
         mounted(name+'_crank_pin',crank_pin,lambda d:d.disk((0,0),5.1,BRASS,INK,1.25),key=far,parent=name+'_driver')
         mounted(name+'_truck',add(l.ankle,(side*10,1)),lambda d:wheel(d,BOOT_RADIUS,False),l.lower-90+motion.crank,far,
                 parent=name+'_shin')
-        g=inner_drive(l,side,rise,motion.crank)
-        mounted(name+'_inner_hanger',l.root,lambda d:beam(d,INNER_HANGER,7,IRON),g.hanger_angle,far,
-                parent=name+'_hip')
+        g=inner_drive(l,side,rise,turn)
         mounted(name+'_inner_driver',g.center,lambda d:wheel(d,INNER_DRIVER_RADIUS,True),wheel_angle,far,
                 parent=name+'_inner_hanger')
+        # Half of the bar between the two pairs. The halves meet in the middle
+        # on the rail, and each lies along the rod of its own leg on the robot.
+        # They are as long as that rod, so nothing stretches.
+        middle=drawbar_angle(t,side,direction_degrees(g.pin,g.elbow))
+        mounted(name+'_drawbar',g.pin,drawbar,middle,far,parent=name+'_inner_driver')
         # The two rod links share the actual pin and hinge centers. A single
         # parked crank phase is used for this transformation clip.
-        mounted(name+'_coupling_a',g.pin,lambda d:beam(d,COUPLING_LINK,4.5,STEEL_L),
+        mounted(name+'_coupling_a',g.pin,coupling_link,
                 direction_degrees(g.pin,g.elbow),far,parent=name+'_inner_driver')
-        mounted(name+'_coupling_b',g.elbow,lambda d:beam(d,COUPLING_LINK,4.5,STEEL_L),
+        mounted(name+'_coupling_b',g.elbow,coupling_link,
                 direction_degrees(g.elbow,g.outer_pin),far,parent=name+'_coupling_a')
-        for suffix,pos,parent in (('inner_pin',g.pin,'inner_driver'),('coupling_hinge',g.elbow,'coupling_a')):
-            mounted(name+'_'+suffix,pos,lambda d:d.disk((0,0),4.8,BRASS,INK,1.2),key=far,parent=name+'_'+parent)
     shoulder_base=b((0,-92))
     shoulder_hinge=-90.
     def arm(side):
@@ -682,6 +781,11 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
         box(d,-38,-12,38,-5,RED_D,bevel=2)
         d.line([(-35,-10),(35,-10)],RED_L,1.6)
         for x in (-33,33):rivet(d,x,1,4.,BRASS)
+        # The cylinder block of both pairs of drivers. The pilot covers it
+        # on the hips of the robot.
+        parts.round_box(d,-17,12,17,42,parts.IRON_ROUND,w=2.,count=12)
+        for x in (-17,12):parts.round_box(d,x,10,x+5,44,parts.BRASS_ROUND,w=1.3)
+        d.line([(-10,20),(10,20)],STEEL_L,1.6)
     mounted('hip_crossmember',(0,0),crossmember)
     pilot=pilot_geometry(rise)
     mounted('pilot_upper',pilot.root,lambda d:beam(d,PILOT_LINK,7,IRON),pilot.upper)
