@@ -42,6 +42,7 @@ def cap_brim(c, side):
 
 
 def cap_crown(c):
+    parts.hat_front(c, '#26324a', '#7f93b8', 33)
     c.poly([(-29,2),(-30,-14),(-32,-26),(-26,-32),(24,-34),(32,-28),(31,-14),(29,2)], '#dfe5ea', INK, 2.4)
     for x in range(-24, 30, 8):
         c.line([(x*.96, -12), (x, -30)], '#4d6a99', 2.4)
@@ -56,6 +57,7 @@ def bowler_brim(c, side):
 
 
 def bowler_crown(c):
+    parts.hat_front(c, '#232a3d', '#93a7cf')
     c.poly([(-29,2),(-30,-10),(-27,-22),(-19,-30),(-8,-34),(8,-34),(19,-30),(27,-22),(30,-10),(29,2)], '#232a3d', INK, 2.5)
     c.poly([(-24,-13),(-22,-21),(-15,-27),(-6,-30),(3,-30),(-8,-25),(-16,-13)], '#4a5b85', None)
     c.poly([(-30,-10),(30,-10),(30,2),(-30,2)], '#d8dde4', INK, 1.4)
@@ -78,6 +80,7 @@ def _bloom(c, x, y, r, petal, heart):
 
 
 def sunhat_crown(c):
+    parts.hat_front(c, '#d9b36c', '#f6e0a6')
     c.poly([(-29,2),(-28,-13),(-22,-24),(-11,-30),(10,-30),(22,-24),(28,-13),(29,2)], '#e2c07c', INK, 2.4)
     for y, h in ((-24,19),(-18,24),(-12,26)):
         c.line([(-h,y),(h,y)], '#b98f50', 1.2)
@@ -88,23 +91,24 @@ def sunhat_crown(c):
     _bloom(c, 14, -14, 9, '#d9688e', '#ffe2a0')
 
 
-def royal_brim(c, side):
-    # A roll of fur under the crown. It is black with white coal dust.
-    _leaf(c, side, [(-4,-6),(12,-6),(24,-6),(31,-1),(29,6),(14,7),(-4,7)], '#efe7d8', ('#ffffff', [(0,-3),(14,-3),(26,-2)]))
-    for x, y in ((9,1),(18,-1),(25,3)):
-        c.line([(side*x,y-2),(side*(x+1),y+2)], '#2c2a30', 2.2)
+def helmet_brim(c, side):
+    _leaf(c, side, [(-4,-4),(16,-5),(29,-4),(36,1),(33,5),(18,5),(-4,5)], '#a8742c', ('#f2cd6c', [(3,-2),(17,-2),(30,0)]))
 
 
-def royal_crown(c):
-    pts = [(-29,2),(-31,-27),(-19,-14),(-13,-32),(-3,-15),(3,-15),(13,-32),(19,-14),(31,-27),(29,2)]
-    c.poly([(-24,0),(-22,-19),(22,-19),(24,0)], '#5a2348', INK, 1.6)
-    c.poly(pts, '#d8a63f', INK, 2.4)
-    c.line([(-28,-20),(-18,-9),(-13,-24),(-4,-10),(4,-10),(12,-24)], '#ffe9a8', 1.6)
-    box(c, -29, -7, 29, 3, '#a87428', bevel=1)
-    for x, gem in ((-18,'#4fa3a5'),(0,'#c8424a'),(18,'#4fa3a5')):
-        c.poly([(x,-7),(x+5,-2),(x,3),(x-5,-2)], gem, INK, 1.)
-    for x, y in ((-31,-27),(-13,-31),(13,-31),(31,-27)):
-        c.disk((x*.96,y), 2.9, '#fff1c6', INK, 1.)
+def helmet_crown(c):
+    # A miner's helmet, with the lamp on its brow.
+    parts.hat_front(c, '#a8742c', '#f2cd6c')
+    dome = [(-30,2),(-31,-9),(-27,-20),(-18,-28),(-7,-32),(7,-32),(18,-28),(27,-20),(31,-9),(30,2)]
+    c.poly(dome, '#c98f35', INK, 2.5)
+    c.poly([(-26,-9),(-22,-19),(-14,-25),(-5,-28),(-9,-19),(-13,-8)], '#efc566', None)
+    c.poly([(12,0),(17,-10),(18,-23),(26,-16),(28,0)], '#96651f', None)
+    c.poly([(-4,-33),(4,-33),(6,0),(-6,0)], '#96651f', INK, 1.3)
+    box(c, -31, -5, 31, 3, '#4a3527', bevel=1)
+    c.line([(-28,-2),(28,-2)], '#8a6546', 1.4)
+    c.disk((9,-14), 10, metal.IRON, INK, 1.8)
+    c.disk((9,-14), 7.4, '#b68a4d', INK, 1.1)
+    c.disk((9,-14), 5.4, '#fff1c6', None)
+    c.disk((7.4,-15.6), 1.8, '#ffffff', None)
 
 
 # --- chimneys: the saddle is at y 17, and the mouth is at `mouth` ------------
@@ -221,13 +225,16 @@ def flower_badge(c):
     _bloom(c, 0, 0, 14, '#f3ece0', '#e0a93f')
 
 
-def crown_badge(c):
-    c.poly([(-13,10),(-14,-7),(-6,0),(0,-12),(6,0),(14,-7),(13,10)], metal.GOLD, INK, 1.5)
-    c.line([(-11,6),(11,6)], metal.BRASS_D, 2.)
+def pick_badge(c):
+    # Two picks, crossed.
+    for way in (-1, 1):
+        c.line([(-way*9,12),(way*7,-8)], INK, 5.)
+        c.line([(-way*9,12),(way*7,-8)], '#a9774a', 2.8)
+        c.poly([(-way*4,-14),(way*5,-13),(way*12,-7),(way*14,3),(way*10,-3),(way*4,-8)], metal.GOLD, INK, 1.2)
 
 
-SIMPLE_SIMON = Livery(
-    'simple_simon', stack=capped_stack, load=logs, badge=clock_badge, brim=cap_brim, crown=cap_crown,
+TOMAS = Livery(
+    'tomas', stack=capped_stack, load=logs, badge=clock_badge, brim=cap_brim, crown=cap_crown,
     squint=-.55, mouth=57.,
     colours=family(('RED','#b8862f'),('RED_D','#6c4b1d'),('RED_L','#eec266'),
                    ('BOILER','#2f5a43'),('BOILER_L','#4d8262'),('BOILER_D','#1f3f31')) | {
@@ -252,12 +259,12 @@ CONTRARY_MARY = Livery(
                    ('CREAM','#fff6dc'),) | {'#5b6270': '#5c98a0', '#4a505d': '#417a83'},
     ramps={parts.JACKET: shades('#193a42','#2d6771','#5aa2aa','#b4e2df')},
 )
-OLD_KING_COAL = Livery(
-    'old_king_coal', stack=drum_stack, load=heaped_coal, badge=crown_badge, brim=royal_brim, crown=royal_crown,
+ANTHONY_THRACITE = Livery(
+    'anthony_thracite', stack=drum_stack, load=heaped_coal, badge=pick_badge, brim=helmet_brim, crown=helmet_crown,
     squint=-.1, mouth=63., solid_plow=True,
     colours=family(('RED','#c08a2c'),('RED_D','#5a2348'),('RED_L','#f2cd6c'),
                    ('BOILER','#2b2933'),('BOILER_L','#4c4959'),('BOILER_D','#1b1a21'),
                    ('CREAM','#ffd98a')) | {'#5b6270': '#45414f', '#4a505d': '#37343f'},
     ramps={parts.JACKET: shades('#15141a','#2a2833','#4f4b5e','#9893ab')},
 )
-LOCOMOTIVES = (SIMPLE_SIMON, JACK_NIMBLE, CONTRARY_MARY, OLD_KING_COAL)
+LOCOMOTIVES = (TOMAS, JACK_NIMBLE, CONTRARY_MARY, ANTHONY_THRACITE)

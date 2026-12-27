@@ -176,7 +176,7 @@ def test_hat_deploys_only_after_body_lock():
         _, stowed = T.frame_at(T.BODY_END, facing, inspect=True)
         _, deployed = T.frame_at(T.BODY_END, facing, inspect=True, hat_phase=1.)
         changed = {name for name in stowed if stowed[name] != deployed[name]}
-        assert changed == {"hat_crown", "hat_brim_-1", "hat_brim_1"}
+        assert changed == {"hat_crown", "hat_lift", "hat_brim_-1", "hat_brim_1"}
 
 
 def test_stowed_hat_and_sole_occlusion(monkeypatch):
