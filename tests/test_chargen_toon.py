@@ -349,3 +349,24 @@ def test_chops_leave_the_chin_bare_and_reach_the_ear():
         assert not ink[y, min(x, 239)], key
         x, y = spot(-66, .62)
         assert ink[y - 6:y + 7, x - 6:x + 7].any(), key
+
+
+@pytest.mark.parametrize("sleeves, joined", [("long", True), ("short", True), ("rolled", False)])
+def test_no_line_crosses_an_elbow_when_the_arm_is_one_material(sleeves, joined):
+    """A sleeve or a bare arm goes on through the elbow. A rolled sleeve ends there."""
+    import numpy as np
+
+    from ambition_sprite2d_renderer.authoring.draw_recorder import rasterize_svg
+
+    spec = person("average_male", outfit={"sleeves": sleeves, "top": "tshirt"}, palette={"skin": "#e8c0a0"})
+    spec.outfit.top_color = "#e0d8c0"
+    fig = build(specs.check(spec))
+    view = VIEW_BY_KEY["side"]
+    arm = [p for p in parts(spec, view) if p.name.startswith(("near_arm_u", "near_arm_l", "near_elbow"))]
+    body = "".join(f'<g transform="{el.transform}">{el.xml}</g>' for p in arm for el in p.els)
+    a, b, c = (view.project(fig.joints[f"right_{n}"]) for n in ("shoulder", "elbow", "wrist"))
+    x0, y0 = 160 + b[0] * 2.5 - 60, 580 + b[1] * 2.5 - 60
+    image = np.asarray(rasterize_svg(f'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="{x0} {y0} 120 120">{body}</svg>', (120, 120))).astype(int)
+    along = [(b[0] + (e[0] - b[0]) * t, b[1] + (e[1] - b[1]) * t) for e in (a, c) for t in (0, .1, .2, .3)]
+    dark = [image[int(60 + (y - b[1]) * 2.5), int(60 + (x - b[0]) * 2.5), :3].sum() < 260 for x, y in along]
+    assert (not any(dark)) == joined

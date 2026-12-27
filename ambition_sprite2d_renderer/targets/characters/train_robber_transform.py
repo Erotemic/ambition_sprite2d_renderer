@@ -372,6 +372,8 @@ class TrainMotion:
     exhaust: float = 0.
     exhaust_phase: float = 0.
     sparks: float = 0.
+    #: It pulls cars: a low drawbar is out behind it on the rails.
+    couples: bool = False
 
 
 # Separate mechanical phases. Explicit holds and follow-through poses, not
@@ -745,6 +747,9 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
         mounted(name,p,lambda d:parts.joint(d,r,far),key=(r,far),parent=parent)
     def segment(name,p,L,a,paint,far,*,parent=None):
         mounted(name,p,lambda d:paint(d,L,far),a,(L,far),parent=parent)
+    if motion.couples and t < .12:
+        slide = COUPLER_STROKE*track(t,[(0,0),(.1,1),(1,1)])
+        mounted('coupler',(slide-COUPLER_FACE,GROUND-COUPLER_HEIGHT-origin[1]),coupler)
     def leg(side):
         l=legs[side];far=side>0;name='front' if far else 'rear'
         segment(name+'_thigh',l.root,THIGH,l.upper,parts.thigh,far,parent='hip_crossmember')
@@ -887,6 +892,18 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
         mounted('steam', add(stack_at, (0., -66.)), lambda d: exhaust_cloud(d, phase, power, upright),
                 key=(phase, power, upright), parent='stack')
     return c, records
+
+
+# The knuckle of the low drawbar: how far behind the hip its face is, and its
+# height over the rail. It slides in as the locks open.
+COUPLER_FACE, COUPLER_HEIGHT, COUPLER_STROKE = 230., 46., 95.
+
+
+def coupler(c):
+    box(c,8,-5,118,5,IRON,bevel=1)
+    c.line([(12,-3),(114,-3)],STEEL_L,1.4)
+    c.poly([(16,-5),(10,-8),(0,-8),(0,8),(10,8),(16,5)],STEEL,INK,1.8)
+    c.line([(2,-5.5),(9,-5.5)],STEEL_L,1.3)
 
 
 def frame_at(t,face=1,*,inspect=False,hat_phase=None,motion=TrainMotion()):
