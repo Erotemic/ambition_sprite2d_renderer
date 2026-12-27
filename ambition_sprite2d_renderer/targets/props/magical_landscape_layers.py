@@ -9,6 +9,8 @@ from math import cos, sin, pi, sqrt
 from random import Random
 
 from ...authoring.common_draw import Canvas
+from PIL import Image, ImageChops
+
 from ._flat_scenery_art import flat_art
 from ._incidental_prop_art import PropArt, targets
 from ._scenery_surface_art import curve, tint
@@ -59,6 +61,16 @@ def rainbow(c):
         outer=[(cx+rx*cos(a),cy-ry*sin(a)) for a in [j*pi/96 for j in range(97)]]
         inner=[(cx+(rx-16)*cos(a),cy-(ry-13)*sin(a)) for a in [j*pi/96 for j in range(97)]]
         c.poly(outer+inner[::-1],col,None)
+    # Each foot goes out into the air: a cut foot shows as a flat end.
+    fade_foot(c,.34)
+
+
+def fade_foot(c,frac):
+    """Take the bottom `frac` of the drawing down to nothing."""
+    fw,fh=c.image.size
+    ramp=Image.new('L',(1,fh)); foot=c.image.getbbox()[3]
+    ramp.putdata([round(255*max(0.,min(1.,(foot-y)/(fh*frac)))**1.4) for y in range(fh)])
+    c.image.putalpha(ImageChops.multiply(c.image.getchannel('A'),ramp.resize((fw,fh))))
 
 
 def sky_sparks(c):
