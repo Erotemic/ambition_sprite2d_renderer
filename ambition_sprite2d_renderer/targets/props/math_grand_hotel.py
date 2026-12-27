@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, split_door, targets
 from ._hotel_surfaces import infinity_path
 from ._town_kit import mix, scale
 from .math_hotel_exterior import paint, rectangle
@@ -263,4 +263,6 @@ PIECES = {
     "math_grand_hotel_orangery": Piece((0, 0, ORANGERY_W, ORANGERY_H), orangery),
     "math_grand_hotel_aqueduct": Piece((0, 0, SPAN_W, SPAN_H), aqueduct),
 }
+# The doors to the street, which open: each is a piece that its room places.
+split_door(PIECES, "math_grand_hotel_portico", "math_grand_hotel_doors", (DoorLeaf((155, 132, 210, 194)), DoorLeaf((210, 132, 265, 194), hinge="right")))
 TARGETS = targets(PIECES, PAL)

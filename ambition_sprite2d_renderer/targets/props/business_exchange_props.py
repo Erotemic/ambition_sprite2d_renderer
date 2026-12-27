@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from ._business_kit import *  # noqa: F403
 from ._business_kit import _steps
-from ._district_props import targets
+from ._district_props import DoorLeaf, split_door, targets
 from .art_props import STILL, _publisher
 from ..characters import _art_cast_kit as K
 
@@ -275,6 +275,10 @@ PIECES = {
     "business_summit_wall": thing(288, 512, ballroom_wall, px=2, ink=0), "business_summit_stage": thing(640, 256, stage, px=2.5), "business_summit_slide": thing(312, 150, slide, px=2, ink=0, frames=4, frame_ms=3200),
     "business_summit_lectern": thing(64, 58, lectern), "business_summit_badges": thing(200, 72, badge_desk), "business_summit_table": thing(140, 66, table), "business_summit_chandelier": thing(240, 98, chandelier, px=3, frames=6, frame_ms=220),
 }
+# The doors to the street, which open: each is a piece that its room places.
+split_door(PIECES, "business_exchange_front", "business_exchange_doors", (DoorLeaf((599, 1040, 671, EX_STEP)), DoorLeaf((671, 1040, 743, EX_STEP), hinge="right")))
+split_door(PIECES, "business_patent_front", "business_patent_door", (DoorLeaf((1856, 1174, 1966, G)),))
+split_door(PIECES, "business_hotel_front", "business_hotel_doors", (DoorLeaf((2578, 1138, 2660, G)), DoorLeaf((2660, 1138, 2742, G), hinge="right")))
 TARGETS = targets(PIECES, PAL)
 
 # The glass lift of the hotel (`platform_looks.ron`).

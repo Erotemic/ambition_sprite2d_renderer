@@ -525,8 +525,6 @@ def tavern_room(c, k):
     c.put(c.mask(box(x0, g - 70, x1, g - 64)), PLANK_DARK)
     for cx in (248, 570):
         timber_window(c, cx - 46, 94)
-    c.put(c.mask(box(34, g - 102, 94, g)), TIMBER)
-    c.put(c.mask(box(40, g - 96, 88, g)), PLANK_DARK)
     for bx in (228, 418, 602):
         c.put(c.mask(lambda p: p.poly([(bx - 16, 236), (bx + 12, 236), (bx - 16, 265)])), TIMBER)
     planks(c, k, 192, 224, 624, 237, PLANK, step=9, tag="chart_gallery")

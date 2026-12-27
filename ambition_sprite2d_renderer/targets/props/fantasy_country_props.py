@@ -200,6 +200,13 @@ def shelter_face(c, _):
     polygon(c,[(72,130),(76,95),(88,70),(110,57),(129,59),(146,77),(157,105),(160,131)],(24,31,37))
     polygon(c,[(66,131),(68,94),(74,77),(81,58),(104,46),(111,47),(87,66),(78,87),(76,110),(77,131)],(134,149,150))
     polygon(c,[(126,44),(143,53),(158,75),(166,99),(171,131),(160,131),(151,97),(143,77),(130,62),(110,57)],(62,76,85))
+    # A screen of old boards shuts the mouth. The door stands in it.
+    screen=c.mask(lambda p:p.poly([(74,131),(78,96),(90,72),(110,59),(128,61),(144,78),(155,105),(158,131)]))
+    for i,x in enumerate(range(72,160,8)):
+        c.put(screen*c.mask(lambda p:p.rect(x,56,x+8,131)),(52,38,31))
+        c.put(screen*c.mask(lambda p:p.rect(x+.8,56,x+7.4,131)),((112,82,56),(99,72,51),(121,90,61))[i%3])
+    for y in (84,116):
+        c.put(screen*c.mask(lambda p:p.rect(70,y,162,y+6)),(74,53,40)); c.put(screen*c.mask(lambda p:p.rect(70,y,162,y+1.3)),(154,117,78))
     line(c,[(77,89),(81,69),(92,56),(108,48)],1.5,(169,179,174))
     for i,(x,y,r,h) in enumerate([(15,130,12,13),(36,131,18,19),(52,130,10,10),(183,131,10,12),(201,131,17,21),(221,131,8,9)]):rubble(c,x,y,r,h,("shelter rubble",i),scale(ALPINE_STONE,.91+i*.025))
     for x,y,r in [(33,88,4),(57,64,4.5),(185,100,5),(117,24,4)]:lichen(c,x,y,r,m,(x,y))
@@ -832,14 +839,16 @@ def burial_entry(c, _):
     for x,y,r in ((15,149,8),(52,122,12),(76,67,8),(110,46,13),(142,29,12),
                   (164,19,14),(220,53,17),(277,101,17),(299,145,13)):
         lichen(c,x,y,r,m,(x,y))
-    burial_portal(c, _)
+    burial_portal(c, _, narrow=.78)
 
 
-def burial_portal(c, _):
-    """The original arch and threshold, without its standalone turf hill."""
-    polygon(c,[(127,157),(127,99),(134,80),(150,67),(164,63),(182,69),(195,84),(201,100),(201,157)],
+def burial_portal(c, _, narrow=1.0):
+    """The arch and its threshold, without the turf hill. `narrow` makes it as
+    wide as the door that stands in it."""
+    at = lambda x: 164 + (x - 164) * narrow
+    polygon(c,[(at(x),y) for x,y in ((127,157),(127,99),(134,80),(150,67),(164,63),(182,69),(195,84),(201,100),(201,157))],
             (50,46,35))
-    arch_blocks(c,164,102,47,51,12,156,(139,133,108),"burial entry",count=9)
+    arch_blocks(c,164,102,47*narrow,51,12,156,(139,133,108),"burial entry",count=9)
     for x,r in ((99,16),(118,13),(217,12),(230,16)):
         rubble(c,x,156,r,r*.65,(x,r),(123,119,99))
 

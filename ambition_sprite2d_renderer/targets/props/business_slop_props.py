@@ -11,7 +11,7 @@ from __future__ import annotations
 from ._business_kit import *  # noqa: F403
 from ._business_kit import _steps
 from . import _toon_loops as TL
-from ._district_props import Piece, targets
+from ._district_props import DoorLeaf, Piece, split_door, targets
 from ._toon_pen import box, oval, poly
 from .art_props import STILL, _publisher
 from ..characters import _art_cast_kit as K
@@ -333,6 +333,8 @@ PIECES = {
     "business_slop_reception": thing(240, 64, reception), "business_slop_metrics": thing(340, 190, metrics, px=2, ink=0, frames=24, frame_ms=90),
     "business_slop_belt": thing(480, 104, belt, px=2, ink=0, frames=20, frame_ms=80), "business_slop_office": thing(360, 176, manager_office, px=3), "business_slop_office_desk": thing(170, 64, manager_desk),
 }
+# The doors to the street, which open: each is a piece that its room places.
+split_door(PIECES, "business_slop_tower", "business_slop_doors", (DoorLeaf((1206, 1212, 1300, G)), DoorLeaf((1300, 1212, 1394, G), hinge="right")))
 TARGETS = targets(PIECES, PAL)
 
 # A skip on a rail, for the works (`platform_looks.ron`).
