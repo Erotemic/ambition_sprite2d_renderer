@@ -212,7 +212,7 @@ def _hitodama(size: float):
 
     def paint(d) -> None:
         # Its cold light round it, then its fire, in three layers.
-        for k, alpha in enumerate((26, 40)):
+        for k, alpha in enumerate((14, 26)):
             K.oval(d, K.at(0.0, 0.0), size * (2.2 - 0.5 * k), size * (2.2 - 0.5 * k), ONIBI_MID[:3] + (alpha,))
         for scale, colour in ((1.0, ONIBI_OUT), (0.68, ONIBI_MID), (0.38, ONIBI_CORE)):
             K.poly(d, tail(scale), colour)
@@ -553,11 +553,13 @@ ROWS: List[Tuple[str, int, int]] = [
 #: The blue spirits of its ward (Jon, 2026-10-20: "the Japanese ghost
 #: spirits around him to be blue"): how many, their ring (frame pixels, a
 #: tilted ellipse about the head at rest: the far half of it is behind the
-#: head). They turn at `SPIRIT_TURN_S` a turn from the first frame of each
+#: head), its middle back toward his neck and down, so that the near half of it
+#: goes under his jaw and leaves his eyes clear. They turn at `SPIRIT_TURN_S` a turn from the first frame of each
 #: ring row, which the fight starts on the ward's clock; `ward_ring` is one
 #: whole turn, so it loops without a jump.
 SPIRITS = 4
-SPIRIT_RING = (104.0, 40.0)
+SPIRIT_RING = (60.0, 30.0)
+SPIRIT_CENTRE: Point = (-12.0, 6.0)
 SPIRIT_TILT = -12.0
 #: How long the ward's spirits take to go round once, s.
 SPIRIT_TURN_S = 1.12
@@ -626,7 +628,7 @@ def _spirits(img: Image.Image, anim: str, i: int, behind: bool) -> None:
     frames, ms = ROW_MS[anim]
     seconds = i * ms / 1000.0
     u = seconds / (frames * ms / 1000.0)
-    centre = _head_point(FLOAT, (2.0, -8.0))
+    centre = _head_point(FLOAT, SPIRIT_CENTRE)
     rx, ry = SPIRIT_RING
     turn = math.tau * seconds / SPIRIT_TURN_S
     tilt = math.radians(SPIRIT_TILT)
@@ -650,7 +652,7 @@ def _spirits(img: Image.Image, anim: str, i: int, behind: bool) -> None:
         at = (centre[0] + x * math.cos(tilt) - y * math.sin(tilt), centre[1] + x * math.sin(tilt) + y * math.cos(tilt))
         dx, dy = -rx * math.sin(a), ry * math.cos(a)
         heading = math.degrees(math.atan2(dx * math.sin(tilt) + dy * math.cos(tilt), dx * math.cos(tilt) - dy * math.sin(tilt)))
-        size = (9.0 + 2.0 * math.sin(a) + 0.8 * _flicker(i, k)) * (0.35 + 0.65 * grow)
+        size = (6.0 + 1.0 * math.sin(a) + 0.5 * _flicker(i, k)) * (0.35 + 0.65 * grow)
         K.place(img, _hitodama(size), at, f"spirit_{k}_behind" if behind else f"spirit_{k}", heading)
 
 
