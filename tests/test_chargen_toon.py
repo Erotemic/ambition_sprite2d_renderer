@@ -501,7 +501,7 @@ def test_a_slim_person_has_arms_and_not_twigs():
 @pytest.mark.parametrize("base", ("average_female", "average_male"))
 @pytest.mark.parametrize("shape", head.EYES)
 def test_an_eye_at_rest_does_not_stare(shape, base):
-    """White over the iris is a stare: the upper lid lies on it."""
+    """White all round an iris is a stare: the lids lie on it, over and under."""
     import numpy as np
 
     from ambition_sprite2d_renderer.authoring.draw_recorder import rasterize_svg
@@ -522,5 +522,6 @@ def test_an_eye_at_rest_does_not_stare(shape, base):
     x, y = [(x, y) for s, x, y, _w, _t in head._sockets(place) if s > 0][0]
     column, row = round(x * 2.5 * 10), round((580.0 + y * 2.5 - top) * 10)
     assert dark[row - 10: row + 10, column - 10: column + 10].any(), "the iris is there"
-    over = white[: row - 12, column - 8: column + 8]
-    assert not over.any(), f"{shape}: white shows over the iris"
+    # The glint is on its other half.
+    over, under = white[: row - 12, column - 14: column - 4], white[row + 12:, column - 14: column + 14]
+    assert not over.any() and not under.any(), f"{shape}: white shows over or under the iris"
