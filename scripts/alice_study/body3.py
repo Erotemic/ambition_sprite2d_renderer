@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 import alice_head as H
+import hands
 from alice_head import C, INK, Pen, c, smooth
 
 @dataclass(frozen=True)
@@ -22,6 +23,7 @@ class Shape:
     coat_length: float = 0   # + is longer
     sleeve: float = 12.5       # half width at the shoulder
     elbow: float = 9.5
+    hand: str = 'relaxed';  hand_size: float = .8     # a shape of hands.HANDS
     wrist: float = 8.4
     cuff: float = 13.8;  cuff_length: float = 30
     thigh: float = 20;   knee: float = 11.5;  calf: float = 14.5
@@ -43,10 +45,12 @@ _edge = dict(neck=(-19, 14), shoulder=(-36, 27), armpit=(-33.5, 48), bust=(-36.3
 _lapel = dict(top=(-16, 6), low=(-26, 19), collar_tip=(-31, 31), notch=(-19, 35), tip=(-27, 42), belly=(-13, 58), point=(0, 75), inner_low=(-7, 48), inner_top=(-12.5, 24))
 VIEWS = {
     'front': dict(
+        hand_roll=(118, 242), hand_side=('left', 'right'),
         neck=0, head=0, thumb=(1, -1), arms=(_arm, mirror(_arm)), legs=(_leg, mirror(_leg)), edges=(_edge, mirror(_edge)), lapels=(_lapel, mirror(_lapel)),
         breasts=((-17.5, 60, 18.5), (17.5, 60, 18.5)), split=(0, 131), buttons=((8, 101), (8, 123)), crotch=(0, 206),
         strap=((40, 12), (-24, 143), 0), bag=(-41, 140, 23.5, -4)),
     'quarter': dict(
+        hand_roll=(150, 262), hand_side=('left', 'right'),
         neck=7, head=1.5, thumb=(1, -1),
         arms=(dict(shoulder=(-35, 43), elbow=(-39, 98), wrist=(-52, 162), finger=(-54, 213)), dict(shoulder=(38, 43), elbow=(49, 98), wrist=(68, 162), finger=(75, 212))),
         legs=(dict(hip=(-16, 182), knee=(-23, 264), ankle=(-37, 377), heel=(-52, 0), toe=(-4, 0)), dict(hip=(28, 182), knee=(24, 264), ankle=(21, 377), heel=(5, 0), toe=(68, 0))),
@@ -57,9 +61,11 @@ VIEWS = {
         breasts=((2, 61, 18.5), (37, 61, 16.5)), split=(28, 131), buttons=((33, 101), (35, 123)), crotch=(5, 210),
         strap=((52, 32), (-1, 143), 4.5), bag=(-18, 140, 24, 0)),
     'back': dict(
+        hand_roll=(222, 138), hand_side=('left', 'right'),
         neck=0, head=0, thumb=(-1, 1), arms=(mirror(_arm), _arm), legs=(mirror(_leg), _leg), edges=(_edge, mirror(_edge)), lapels=(None, None),
         breasts=(), split=(0, 131), buttons=(), crotch=(0, 206), strap=((-39, 12), (39, 143), 0), bag=(46, 141, 14, -10)),
     'side': dict(
+        hand_roll=(165, 0), hand_side=('left', 'right'),
         neck=7.5, head=8, thumb=(1, 1),
         arms=(dict(shoulder=(-9, 43), elbow=(-12, 98), wrist=(-26, 162), finger=(-28, 213)), None),
         legs=(dict(hip=(1, 182), knee=(2, 264), ankle=(-14, 377), heel=(-31, 0), toe=(34, 0)), dict(hip=(8, 182), knee=(8, 264), ankle=(-12, 377), heel=(-28, 0), toe=(27, 0))),
@@ -124,15 +130,9 @@ def draw_leg(p, v, i):
     if not (v.view == 'side' and i): p.shape([c(x - half, 345), c(x + half, 345), c(x + half, 359), c(x - half, 359)], 'gold'); p.shape([c(x - half * .4, 349), c(x + half * .4, 349), c(x + half * .4, 355), c(x - half * .4, 355)], 'boot_sh', line=False)
 
 def draw_hand(p, v, i):
-    """Relaxed: a palm, four fingers that hang together, and a thumb toward ``v.thumb``."""
-    J, w = v.arms[i], v.s.wrist; (x, y), (fx, fy) = J['wrist'], J['finger']; t = v.thumb[i]; L = fy - y
-    P = lambda k, d: (x + (fx - x) * d + t * w * k, y + L * d); r = w * .31
-    fingers = [(-.8, .9, .58), (-.3, 1.02, .55), (.2, 1.06, .53), (.66, .98, .54)]       # across the palm, how far down the tip is, where it leaves the palm
-    palm = [P(-.72, -.12), P(.72, -.12), P(.86, .1), P(.98, .3), P(.92, .56), P(.4, .68), P(-.5, .68), P(-1.05, .56), P(-1.02, .3), P(-.88, .1)]
-    shapes = [(palm, 'skin'), (bar(P(.62, .2), P(1.38, .5), r * 1.15, r * 1.05), 'skin'), (bar(P(1.38, .5), P(1.3, .72), r * 1.05, r * .85), 'skin')]
-    shapes += [(bar(P(k, base - .08), P(k * .72 + .34, tip - .05), r, r * .86), 'skin') for k, tip, base in fingers]
-    ink_then_fill(p, shapes)
-    for (k, tip, base), (k2, tip2, _) in zip(fingers, fingers[1:]): m = (k + k2) / 2; p.mark([P(m, base + .08), P(m * .72 + .34, min(tip, tip2) - .03)], width=v.a.fine * .8)
+    """The hand hangs from the cuff. ``v.hand_roll`` turns it with her: from the front her palms face her thighs."""
+    (x, y), (fx, fy) = v.arms[i]['wrist'], v.arms[i]['finger']; d = math.hypot(fx - x, fy - y)
+    hands.draw(p, (x - (fx - x) / d * 3, y - (fy - y) / d * 3), math.degrees(math.atan2(fy - y, fx - x)), v.hand_roll[i], v.hand_side[i], v.s.hand, v.s.hand_size)
 
 def cuff(p, v, i):
     s, J = v.s, v.arms[i]; E, W = J['elbow'], J['wrist']; dx, dy = W[0] - E[0], W[1] - E[1]; n = math.hypot(dx, dy); u = dx / n, dy / n; l, g = s.cuff_length, s.cuff

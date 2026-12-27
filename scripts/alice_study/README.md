@@ -9,3 +9,4 @@ Review only. The game does not use this.
 - `review.py` makes the review sheet. It also needs a picture of the current sprite, `now_big.png`.
 
 `../alice_b_study/` is an older study with traced outlines. This one replaces it.
+- `hands.py` draws her hands. `handgen` places the joints for a named shape (`HANDS`) and an angle.
