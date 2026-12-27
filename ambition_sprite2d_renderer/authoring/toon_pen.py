@@ -143,6 +143,13 @@ class Toon:
         for k, s in ((1.0, a), (.6, a * .8)):
             self.fill(poly([(x - half * k, y), (x + half * k, y), (x1 + half1 * k, y1), (x1 - half1 * k, y1)]), colour, s)
 
+    def cut(self, d: str) -> None:
+        """Take away what is drawn already in `d`. What comes after it is drawn
+        over the hole. The glass of a window that looks out is cut."""
+        key, far = self._key(), 'x="-9999" y="-9999" width="19998" height="19998"'
+        self.out = [f'<defs><mask id="{key}" maskUnits="userSpaceOnUse" {far}><rect {far} fill="#fff"/><path d="{d}" fill="#000"/></mask></defs>'
+                    f'<g mask="url(#{key})">', *self.out, "</g>"]
+
     def shape(self, d: str, colour, ink: float = 2.4, shade=5.0, lit=2.0,
               marks: Callable[[], None] | None = None, dark=None, light=None, form: str | None = None) -> None:
         """`shade` and `lit` are the widths of the dark and the light side.

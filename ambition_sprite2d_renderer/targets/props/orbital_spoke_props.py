@@ -51,15 +51,8 @@ def port(c, x, y, index):
     ellipse(c,x,y,38,38,STEEL)
     ellipse(c,x,y,32,32,ALLOY)
     ellipse(c,x,y,29,29,SEAL)
-    ellipse(c,x,y,26,26,SPACE)
-    rng = random.Random(f"spoke-port:{index}")
-    pts=[]
-    while len(pts)<9:
-        dx,dy=rng.uniform(-24,24),rng.uniform(-24,24)
-        if dx*dx+dy*dy<24**2:
-            pts.append((x+dx,y+dy,rng.uniform(.55,1.25)))
-    c.put(c.mask(lambda p:[p.ellipse(a,b,r) for a,b,r in pts]),(228,239,255))
     glass=c.mask(lambda p:p.ellipse(x,y,26))
+    c.cut(glass)
     c.put(glass*c.mask(lambda p:p.poly([(x-18,y+20),(x-12,y+22),(x+18,y-20),(x+12,y-23)])),(157,205,233),.14)
     fasteners(c,[(x+35*math.cos(i*math.tau/12),y+35*math.sin(i*math.tau/12)) for i in range(12)],1.65)
     # Small identification plate, on the wall below the flange.

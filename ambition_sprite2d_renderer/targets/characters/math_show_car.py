@@ -834,6 +834,10 @@ def _damage(c,v,amount,hood):
         # Scraped fender above the arch, never across the empty wheel well.
         for z in (123,130,138):
             line([(l,-35,z),(l,-33,z+6),(l,-35,z+10)],'#c2b9ab',1.1)
+    if .15<amount<=.6:
+        # One crack in the windshield: the dent is on the side, and the car is
+        # hurt also from the front and from the rear.
+        _line(c,v,[(9,-42,41),(0,-57,34),(20,-66,30)],WHITE,1.2)
     if amount>.6:
         if abs(v.s)>.13:
             panel([(l,-29,-65),(l,-24,-72),(l,-13,-61),(l,-8,-53),(l,-18,-58)],'#4e202c')

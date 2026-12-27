@@ -25,6 +25,8 @@ from ...chargen.svgout import FINE, shade
 from ...chargen.wear import outer_shell
 from . import _western_gear as _western
 from . import _gnome_gear as _gnome
+from ambition_sprite2d_renderer.chargen.toon.details import DETAILS
+
 from . import _fantasy_gear as _fantasy
 from . import _authority_leadership as _leadership
 from . import _authority_gear as _authority
@@ -109,6 +111,28 @@ def calculator(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
             s, w = 1.0 + row * 2.6, -2.8 + col * 2.8
             pt.flat([[at(s, w + 0.9), at(s + 1.6, w + 0.9), at(s + 1.6, w - 0.9), at(s, w - 0.9)]], CALC_KEY)
     return _over([Part("calculator", "near_grip", 48.0, pt.els, "Calculator (in the right fist)")], zmap, "near_arm_hand", -0.2)
+
+
+def field_radio(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
+    """A two-way radio of the Gate Authority, held upright in the right fist:
+    a thick grey case with an orange stripe, a speaker, a knob, a lamp and a
+    long aerial. No one in this world has a smartphone (the story repository,
+    ``tech.no_smartphones``), and this must not be read as one."""
+    fist = _in_fist(ctx, angle=72.0)
+
+    def at(s: float, w: float) -> Point:
+        return fist(s * 1.35, w * 1.35)
+
+    pt = ctx.new()
+    pt.region([[at(13.0, 3.6), at(33.0, 3.0), at(33.6, 2.3), at(33.0, 1.6), at(13.0, 1.4)]], "#33363f", outline=FINE * 0.7)
+    pt.region([[at(13.0, -1.2), at(16.0, -1.2), at(16.0, -3.6), at(13.0, -3.6)]], "#c9ccd4", outline=FINE * 0.7)
+    pt.region([[at(-4.5, 4.4), at(13.6, 4.4), at(13.6, -4.4), at(-4.5, -4.4)]], "#7d8696", outline=FINE)
+    pt.flat([[at(9.4, 4.0), at(11.8, 4.0), at(11.8, -4.0), at(9.4, -4.0)]], "#f08a3c")
+    for row in range(3):
+        pt.flat([[at(3.0 + row * 2.0, 2.9), at(4.0 + row * 2.0, 2.9), at(4.0 + row * 2.0, -2.9), at(3.0 + row * 2.0, -2.9)]], "#3a3d48")
+    c = at(10.6, -2.6)
+    pt.region([_circle(c[0], c[1], 1.3 * ctx.fig.k)], "#8dff9a", outline=FINE * 0.5)
+    return _over([Part("field_radio", "near_grip", 48.0, pt.els, "Gate Authority radio (in the right fist)")], zmap, "near_arm_hand", -0.2)
 
 
 HAT = "#3b3f8a"
@@ -337,6 +361,7 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "sheriff_star": sheriff_star,
     "workshop_wrench": workshop_wrench,
     "calculator": calculator,
+    "field_radio": field_radio,
     "authority_diagnostic_scanner": authority_diagnostic_scanner,
     "gnome_cap": gnome_cap,
     **_gnome.GEAR,
@@ -356,6 +381,18 @@ GEAR: Dict[str, Callable[[Ctx, Dict[str, float]], List[Part]]] = {
     "gun_belt": _western.gun_belt,
 }
 
+
+
+
+def _cartoon_only(name: str) -> Callable[[Ctx, Dict[str, float]], List[Part]]:
+    """A detail that only the cartoon look draws (``chargen.toon.details``)."""
+    def draw(ctx: Ctx, _zmap: Dict[str, float]) -> List[Part]:
+        raise ValueError(f"{ctx.fig.spec.name}: only `family: toon` draws the gear {name!r}")
+    draw.__name__ = name
+    return draw
+
+
+GEAR.update({name: _cartoon_only(name) for name in DETAILS})
 
 #: Each name a resident's ``game.head`` may give: a head drawn in place of
 #: the generated one.
