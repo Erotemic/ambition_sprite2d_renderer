@@ -14,6 +14,11 @@ CRANK_THROW = 15.
 BOILER = '#373840'
 BOILER_L = '#51535c'
 BOILER_D = '#25262e'
+# The jacket of a pressure vessel, from the line where it meets the sky to its belly.
+JACKET = ((0., '#39424f'), (.1, '#66788a'), (.2, '#94a9b8'), (.3, '#64748a'), (.48, '#414c5b'),
+          (.72, '#2a303b'), (.9, '#20232c'), (1., '#3d3335'))
+BRASS_ROUND = ((0., '#8d6539'), (.2, '#e9c67e'), (.34, '#c99a55'), (.7, '#8a6239'), (1., '#5d4230'))
+IRON_ROUND = ((0., '#3a3840'), (.2, '#85838c'), (.36, '#55535c'), (.7, '#312f37'), (1., '#25232a'))
 GLASS = '#6b969b'
 GLASS_D = '#344b54'
 TEAL = '#82d5c8'
@@ -22,23 +27,68 @@ CREAM = '#fff1c6'
 COAL = '#29252a'
 
 
+def tone_at(ramp, u):
+    """Return the colour of a ramp at a place from zero to one."""
+    for (a, first), (b, second) in zip(ramp, ramp[1:]):
+        if u <= b:
+            f = 0. if b == a else max(0., (u-a)/(b-a))
+            pair = [[int(h[i:i+2], 16) for i in (1, 3, 5)] for h in (first, second)]
+            return '#' + ''.join('%02x' % round(x+(y-x)*f) for x, y in zip(*pair))
+    return ramp[-1][1]
+
+
+def round_strips(c, edges, ramp, count=18):
+    """Shade a round thing with strips that lie along it.
+
+    `edges(u)` gives the two ends of the strip at `u`, from the lit side (0)
+    to the dark side (1). The strips overlap, so no seam shows when they turn.
+    """
+    for i in range(count):
+        a, b = i/count, min(1., (i+1.35)/count)
+        (p0, p1), (q0, q1) = edges(a), edges(b)
+        c.poly([p0, p1, q1, q0], tone_at(ramp, (i+.5)/count), None)
+
+
+def round_box(c, x0, y0, x1, y1, ramp, *, across=False, edge=INK, w=1.6, count=10):
+    """A band or a drum: lit at the top, or at the left if `across`."""
+    if across:
+        round_strips(c, lambda u: ((x0+(x1-x0)*u, y0), (x0+(x1-x0)*u, y1)), ramp, count)
+    else:
+        round_strips(c, lambda u: ((x0, y0+(y1-y0)*u), (x1, y0+(y1-y0)*u)), ramp, count)
+    c.poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], None, edge, w)
+
+
+def lining(c, x0, y0, x1, y1, colour=GOLD, cut=5, w=1.4):
+    """A painted line round a panel, with its corners cut in."""
+    c.poly([(x0+cut, y0), (x1-cut, y0), (x1-cut, y0+cut), (x1, y0+cut), (x1, y1-cut), (x1-cut, y1-cut),
+            (x1-cut, y1), (x0+cut, y1), (x0+cut, y1-cut), (x0, y1-cut), (x0, y0+cut), (x0+cut, y0+cut)],
+           None, colour, w)
+
+
 def wheel(c,r,driver):
     # Use the crank throw for the pin and the rod attachment.
     c.disk((0,0),r,INK,INK,2.)
-    c.disk((0,0),r-2.3,STEEL,INK,1.4)
-    c.disk((0,0),r-5.2,RED_D if driver else IRON,INK,1.4)
-    c.disk((0,0),r-8.0,BLACK,INK,1.2)
-    for i in range(10 if driver else 7):
-        a=360*i/(10 if driver else 7)
-        c.poly([rot((7,-3.3),a),rot((r-8,-2.3),a),rot((r-8,2.5),a),rot((7,3.3),a)],RED if driver else STEEL,INK,1.0)
-        c.line([rot((10,-1.8),a),rot((r-9,-1.8),a)],RED_L if driver else STEEL_L,1.0)
-    c.disk((0,0),r*.22,BRASS_D,INK,1.5)
-    c.disk((0,0),r*.14,STEEL_L,INK,1.1)
+    c.disk((0,0),r-1.6,STEEL_L,None)
+    c.disk((0,0),r-3.6,STEEL,INK,1.2)
+    c.disk((0,0),r-5.6,RED if driver else IRON,INK,1.3)
+    c.disk((0,0),r-9.4,BLACK,INK,1.2)
+    n=12 if driver else 7
+    for i in range(n):
+        a=360*(i+.5)/n
+        c.poly([rot((6,-2.8),a),rot((r-8.6,-1.9),a),rot((r-8.6,1.9),a),rot((6,2.8),a)],RED if driver else STEEL,INK,1.0)
+        c.line([rot((9,-1.),a),rot((r-10,-.7),a)],RED_L if driver else STEEL_L,1.0)
     if driver:
-        # Counterweight opposite the coupling-rod pin.
-        c.poly([polar(r*.91,a) for a in range(115,246,10)]+[polar(r*.48,a) for a in range(245,114,-10)],RED_D,INK,1.2)
-        c.disk((CRANK_THROW, 0),5.8,BRASS,INK,1.4)
-        c.disk((CRANK_THROW, 0),2.8,GOLD_L,INK,.8)
+        # The counterweight is a crescent against the rim, opposite the
+        # crank, so the spokes stay open to the light.
+        c.poly([polar(r-6.4,a) for a in range(138,223,7)]+[polar(r*.62,a) for a in range(216,143,-9)],RED_D,INK,1.3)
+        c.line([polar(r-9.,a) for a in range(146,215,8)],RED,1.4)
+        c.poly([(-3,-8),(CRANK_THROW,-6.6),(CRANK_THROW,6.6),(-3,8)],RED_D,INK,1.3)
+        c.disk((CRANK_THROW, 0),6.4,RED_D,INK,1.3)
+    c.disk((0,0),r*.23,BRASS_D,INK,1.5)
+    c.disk((0,0),r*.15,STEEL_L,INK,1.1)
+    if driver:
+        c.disk((CRANK_THROW, 0),5.2,BRASS,INK,1.3)
+        c.disk((CRANK_THROW, 0),2.6,GOLD_L,INK,.8)
 
 
 def headlamp(c, *, blink, squint, gaze):
@@ -89,15 +139,17 @@ def joint(c,r,far=False):
 
 
 def stack(c):
-    curve(c,[(-17,0),(-19,-16),(-15,-34),(-17,-46),(-26,-59),(-28,-65),(-23,-69),
-             (-13,-72),(13,-72),(23,-69),(28,-65),(25,-58),(18,-46),(15,-34),(19,-16),
-             (17,0),(6,5),(-6,5),(-17,0)],BLACK,INK,2.2)
-    box(c,-27,-69,27,-61,IRON,bevel=3)
-    c.oval((0,-65),22,4,BOILER_D,INK,1.4)
-    c.line([(-20,-60),(-13,-49),(-12,-13)],STEEL,2.7)
-    box(c,-19,-13,19,-3,BRASS_D,bevel=1)
-    c.line([(-15,-10),(15,-10)],GOLD,1.6)
-    for x in (-14,14):rivet(c,x,-7,2.2)
+    # A flared outlaw stack: a rolled iron body, a red band and a brass lip.
+    half=((5,17),(0,17),(-16,19),(-34,15),(-46,17),(-59,26),(-65,28))
+    for (y0,h0),(y1,h1) in zip(half,half[1:]):
+        round_strips(c,lambda u:((h0*(2*u-1),y0),(h1*(2*u-1),y1)),IRON_ROUND,14)
+    c.poly([(-h,y) for y,h in half]+[(h,y) for y,h in reversed(half)],None,INK,2.3)
+    round_box(c,-17,-43,17,-36,((0.,RED_D),(.25,RED_L),(.5,RED),(1.,RED_D)),across=True,w=1.4)
+    round_box(c,-29,-70,29,-61,BRASS_ROUND,across=True,w=1.8,count=14)
+    c.oval((0,-70),29,4.6,BRASS_D,INK,1.8)
+    c.oval((0,-69.6),23,3.,BLACK,INK,1.)
+    round_box(c,-21,-13,21,-2,BRASS_ROUND,across=True,w=1.6,count=12)
+    for x in (-14,0,14):rivet(c,x,-7.5,2.)
 
 
 def shoulder(c,far):
