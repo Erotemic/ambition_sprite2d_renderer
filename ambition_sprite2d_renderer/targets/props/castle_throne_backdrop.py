@@ -80,7 +80,7 @@ def _courses(c, mask, row: float, block: float, tag, joint, amount: float) -> No
     rows, r = np.floor(c.y / row), c.rand(tag)
     u = c.x / block + 0.5 * (rows % 2)
     n = int(round((c.x.max() + 1) / block))
-    tone = np.array([[r.uniform(-1, 1) for _ in range(n)] for _ in range(int(STOREY / row) + 1)], np.float32)
+    tone = np.array([[r.uniform(-1, 1) for _ in range(n)] for _ in range(int(c.y.max() / row) + 1)], np.float32)
     c.tone(mask * tone[rows.astype(int), np.floor(u).astype(int) % n], 0.07)
     line = np.maximum((c.y % row) < 1.8, ((u % 1.0) * block) < 1.8).astype(np.float32)
     c.put(mask * line, joint, amount)
