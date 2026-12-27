@@ -17,6 +17,7 @@ from . import (
     dog_honey,
     dog_roadie,
     evil_attack_hound,
+    evil_spectral_wolf,
 )
 
 # Each coat uses the shape and motion of its source dog.
@@ -204,7 +205,7 @@ def entry(coat, base, metadata, booties):
             def dress(source):
                 return dressed_rig(source, directory, coat, booties)
 
-            if base is evil_attack_hound:
+            if base in (evil_attack_hound, evil_spectral_wolf):
                 return base.publish(
                     target, dress(RigDocument.load(base.RIG_PATH)), actor, out_dir
                 )
@@ -224,6 +225,7 @@ TARGETS = {
         dog_roadie,
         dog_bezoar,
         evil_attack_hound,
+        evil_spectral_wolf,
     )
 }
 TARGETS[charley_beagle_svg.TARGET_NAME + "_booties"] = {
