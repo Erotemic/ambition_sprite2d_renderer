@@ -142,7 +142,9 @@ def _star(cx: float, cy: float, r: float):
     return pts
 
 
-def _draw_chair():
+def _draw_chair(cloth=None, seat_cloth=(60, 60, 70, 255)):
+    """A folding chair of wood and canvas. `cloth` is the colour of its canvas."""
+    cloth = cloth or CANVAS
     w, h = CHAIR_FRAME
     f = K.Frame(CHAIR_FRAME)
     foot = h - 9.0
@@ -156,12 +158,12 @@ def _draw_chair():
     M.rod(f, [(86.0 + dx, 74.0 + dy), (86.0 + dx, 94.0 + dy)], 4.0, wood_far)
     # The canvas back, between the two back posts, with its gold star.
     back = [(30.0, 24.0), (30.0 + dx, 24.0 + dy), (30.0 + dx, 50.0 + dy), (30.0, 50.0)]
-    M.plate(f, back, CANVAS)
+    M.plate(f, back, cloth)
     f.poly(_star(30.0 + dx / 2.0, 37.0 + dy / 2.0, 7.0), M.TUNGSTEN, body=False)
     # The canvas seat.
     seat = [(30.0, 94.0), (82.0, 94.0), (82.0 + dx, 94.0 + dy), (30.0 + dx, 94.0 + dy)]
-    M.plate(f, seat, (60, 60, 70, 255))
-    f.poly([(30.0, 94.0), (82.0, 94.0), (82.0, 98.0), (30.0, 98.0)], CANVAS)
+    M.plate(f, seat, seat_cloth)
+    f.poly([(30.0, 94.0), (82.0, 94.0), (82.0, 98.0), (30.0, 98.0)], cloth)
     # The near side: its X frame, its back post, its arm.
     for a, b in (((30.0, foot), (82.0, 94.0)), ((82.0, foot), (30.0, 94.0))):
         M.rod(f, [a, b], 6.0, wood)
