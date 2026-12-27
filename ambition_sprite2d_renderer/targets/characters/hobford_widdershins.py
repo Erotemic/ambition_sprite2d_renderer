@@ -1,9 +1,31 @@
 """Mayor Widdershins wears a top hat on the existing badger rig."""
-from ._woodland_carnivores import BadgerArt, BADGER, wildlife_metadata
+import math
+from dataclasses import replace
+
+from ...authoring.rig import frame_phase, smooth_track
 from ._heavy_quadruped import shape, line
+from ._small_mammals import MammalPose, rows
+from ._woodland_carnivores import BadgerArt, BADGER, wildlife_metadata
 
 
 class MayorArt(BadgerArt):
+    BASE_ROWS, MIRROR_OF, ROWS, TWEENS = rows([
+        ('dig', 20, 55), ('forage', 16, 85), ('sleep_start', 6, 110), ('sleep', 8, 130), ('wake', 6, 100)])
+    #: Curled down on a bed: his belly on it, his legs folded, his chin low.
+    ASLEEP = MammalPose(bob=15., tilt=3., fold=.62, nod=13., tail=18., ear=-6., eye='shut')
+
+    def pose(self, row, i, n):
+        if row not in ('sleep_start', 'sleep', 'wake'):
+            return super().pose(row, i, n)
+        a = self.ASLEEP
+        if row == 'sleep':
+            breath = math.sin(math.tau * frame_phase(i, n, True))
+            return replace(a, bob=a.bob - .7 * breath, nod=a.nod - .8 * breath)
+        t = frame_phase(i, n, False)
+        k = smooth_track(t, [(0, 0), (.85, 1), (1, 1)] if row == 'sleep_start' else [(0, 1), (.15, 1), (1, 0)])
+        return MammalPose(bob=a.bob * k, tilt=a.tilt * k, fold=a.fold * k, nod=a.nod * k, tail=a.tail * k,
+                          ear=a.ear * k, eye='shut' if k > .55 else 'open')
+
     def paint_head(self, c, B, p, yaw):
         super().paint_head(c, B, p, yaw)
         # The head-local hat follows nods, hits and every turn. The body box

@@ -480,6 +480,18 @@ def _rows() -> Dict[str, Row]:
         face_up, sit, replace(sit, tilt=-24, torso=44, y=lie_y * 0.55, nf=Leg(16, 0.62, 10), ff=Leg(54, 0.5, 30), near=Arm(100, 0.9), far=Arm(120, 0.92)),
         kneel, tween(kneel, STAND, 0.55), STAND,
     ], 80, plant="each", face="stern")
+    # To bed: he sits down, swings back on his hands and lies flat, eyes shut,
+    # his hands on his stomach.
+    asleep = replace(face_up, near=Arm(-8, 0.62), far=Arm(-2, 0.66), nf=Leg(-4, 0.97, 10), ff=Leg(2, 0.98, 14))
+    rows["sleep_start"] = Row([
+        STAND, tween(STAND, kneel, 0.6), kneel, sit, tween(sit, asleep, 0.6), asleep,
+    ], 110, plant="each", face="knowing", blink=[0, 0, 0, 1, 1, 1])
+    rows["sleep"] = Row([
+        replace(asleep, torso=asleep.torso + 0.8 * s, head=asleep.head + 0.6 * s) for s in _cycle(8)
+    ], 130, loop=True, plant="each", face="knowing", blink=[1] * 8)
+    rows["wake"] = Row([
+        asleep, tween(asleep, sit, 0.5), sit, kneel, tween(kneel, STAND, 0.55), STAND,
+    ], 100, plant="each", face="knowing", blink=[1, 1, 0, 0, 0, 0])
     # Rolled up backwards over his shoulders onto his feet.
     rows["getup_roll"] = Row([
         face_up,

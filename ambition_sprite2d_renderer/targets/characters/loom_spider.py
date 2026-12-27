@@ -27,8 +27,12 @@ TARGET_NAME = "loom_spider"
 FRAME_SIZE = (128, 128)
 ROWS = [*K.ENEMY_ROWS, ("needle_lunge", 19, 50),
         ("fall", 8, 55), ("land", 7, 45), ("land_hard", 9, 50),
-        ("silk_descent", 32, 50)]
+        ("silk_descent", 32, 50),
+        ("sleep_start", 6, 110), ("sleep", 8, 130), ("wake", 6, 100)]
 GROUND = 124.0
+#: The rows it lies on a bed in. They are published as parts, so that a bed can
+#: put :func:`head_at` on its pillow.
+BED_ROWS = ("sleep_start", "sleep", "wake")
 
 ACTOR_METADATA = K.enemy_metadata(
     TARGET_NAME, "Loom Spider", "Multileg", "Small", "Light", "Walk", ["brass", "thread", "spider", "machine"],
@@ -48,6 +52,27 @@ NEEDLE = (226, 230, 240, 255)
 OUTLINE = (44, 26, 30, 255)
 #: The threads wound on its spool, back to front.
 THREADS = (K.MAGENTA, K.CYAN, K.YELLOW)
+
+
+def _rest(anim: str, i: int, n: int) -> float:
+    """How far down it lies: 0 on its legs, 1 asleep on its spool."""
+    if anim == "sleep":
+        return 1.0 - 0.03 * math.sin(math.tau * K.phase(i, n, True))
+    t = K.phase(i, n, False)
+    if anim == "sleep_start":
+        return smooth_track(t, [(0, 0), (.85, 1), (1, 1)])
+    return smooth_track(t, [(0, 1), (.15, 1), (1, 0)])
+
+
+#: The body of the sleeper: its height over the floor and its tilt.
+STAND_HEIGHT, REST_HEIGHT, REST_TILT = 22.0, 12.0, 4.0
+
+
+def head_at(anim: str, i: int, n: int) -> tuple[float, float]:
+    """The middle of its head in a frame of :data:`BED_ROWS`."""
+    rest = _rest(anim, i, n)
+    x, y = 54.0, GROUND - (STAND_HEIGHT + (REST_HEIGHT - STAND_HEIGHT) * rest)
+    return K.turn([(x + 22.0, y + 1.0)], x - 30.0, y + 6.0, REST_TILT * rest)[0]
 
 
 def _render_frame(anim: str, i: int, n: int):
@@ -102,6 +127,13 @@ def _render_frame(anim: str, i: int, n: int):
         snip = .35 + .55 * silk * (1.0 - needle_drop)
         eye = .65 + .35 * needle_drop
         spin = smooth_track(seconds, [(0, 0), (.2, .08), (.49, 2.1), (.8, 2.18), (1.07, .18)])
+    elif anim in BED_ROWS:
+        rest = _rest(anim, i, n)
+        height = STAND_HEIGHT + (REST_HEIGHT - STAND_HEIGHT) * rest
+        tilt = REST_TILT * rest
+        curl = 0.55 * rest
+        # The lenses go dark and the scissors shut.
+        snip, eye = 0.35 * (1.0 - rest), 0.7 * (1.0 - rest)
     elif anim == "notice":
         rise = math.sin(math.pi * t)
         height += 8.0 * rise
@@ -229,7 +261,7 @@ def _render_frame(anim: str, i: int, n: int):
         x = spinneret[0] + (trail_end[0] - spinneret[0]) * u
         y = spinneret[1] + (trail_end[1] - spinneret[1]) * u * u + wave * math.sin(math.pi * u)
         trail.append((x, y))
-    if curl > 0.0:
+    if anim == "death":
         # The thread comes loose: it falls in loops on the floor.
         trail = [(x, min(GROUND - 2.0, y + 10.0 * curl * math.sin(k * 1.3) ** 2)) for k, (x, y) in enumerate(trail)]
     if anim == "silk_descent":
@@ -335,7 +367,22 @@ def _render_frame(anim: str, i: int, n: int):
 
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
-    return K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+    from ...authoring.part_flipbook import publish_rig_flipbook
+
+    paths = K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
+    sheet = {path.suffix: path for path in paths if path.name.startswith(f"{TARGET_NAME}_spritesheet")}
+    if ".yaml" not in sheet:
+        return paths
+    counts = {row: frames for row, frames, _ms in ROWS}
+
+    def heads(flipbook):
+        density, feet = flipbook.texel_scale, flipbook.feet
+        return {row: [{"head": tuple(at * density - foot for at, foot in zip(head_at(row, i, counts[row]), feet))}
+                      for i in range(counts[row])] for row in BED_ROWS}
+
+    parts = publish_rig_flipbook(TARGET_NAME, ROWS, _render_frame, {"yaml": sheet[".yaml"], "spritesheet": sheet.get(".png")},
+                                 {}, Path(out_dir), part_rows=BED_ROWS, require_parts=True, landmarks=heads)
+    return paths + list(parts.values())
 
 
 TARGETS = {TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA}}
