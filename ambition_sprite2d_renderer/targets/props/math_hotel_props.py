@@ -44,10 +44,12 @@ Animations: ``idle``, 1 frame each (and the doors' ``open``). No drop shadows.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from typing import Dict
 
 import numpy as np
 
+from . import _furniture as F
 from ._finish import bump, contour, relief
 from ._district_props import Piece, targets
 from ._hotel_surfaces import AMBER, glazed_opening, infinity_path, molding, sconce, wash
@@ -115,12 +117,8 @@ def hotel_entrance(c, k):
     cx = (dx0 + dx1) / 2
     c.put(c.mask(lambda p: p.ellipse(cx, top + 23, 19, 10)), WOOD_DARK)
     infinity(c, cx, top + 23, 13, GOLD, 1.6, glow=.32)
-def hotel_planter(c, _k):
-    c.put(c.mask(lambda p: p.poly([(3, 34), (21, 34), (18, 50), (6, 50)])), (165, 85, 56))
-    molding(c, 3, 21, 34, 4, (191, 103, 65))
-    c.put(c.mask(lambda p: (p.rect(11, 17, 13, 34), p.ellipse(12, 12, 9, 12))), (33, 68, 51))
-    c.put(c.mask(lambda p: (p.ellipse(8, 8, 4, 6), p.ellipse(14, 14, 4, 7),
-                            p.ellipse(10, 20, 4, 4))), (79, 118, 65))
+#: A clipped tree by the door of the hotel.
+hotel_planter = F.fitted(F.topiary, F.TOPIARY_BOX, (0, 0, 24, 50), pot=(150, 52, 62), pot_dark=(104, 32, 48), pot_light=(196, 92, 92), mark=F.VELVET_LIGHT)
 
 
 def hotel_palm(c, _k):
@@ -520,26 +518,11 @@ def guest_directory(c, _k):
 
 
 def hotel_chair(c, _k):
-    """Draw a claret velvet chair with turned wood legs."""
-    g = LOBBY_FLOOR
-    ax = 430
-    for side in (-1, 1):
-        x = ax + side * 25
-        c.put(c.mask(lambda p: p.poly([(x - 4, g - 20), (x + 4, g - 20),
-                                       (x + side*4 + 2, g), (x + side*4 - 2, g)])), WOOD_DARK)
-    back = c.mask(lambda p: p.arch(ax - 28, g - 81, ax + 28, g - 22))
-    c.paint(back, c.ramp([(g - 81, (137, 55, 64)), (g - 58, (154, 63, 70)),
-                         (g - 22, (84, 36, 44))]))
-    for y, offset in ((g - 62, 0), (g - 51, 6), (g - 40, 0)):
-        c.put(c.mask(lambda p: [p.ellipse(x, y, 1.35) for x in range(ax - 13 + offset, ax + 14, 12)]),
-              (91, 42, 48))
-    c.put(c.mask(lambda p: p.ellipse(ax, g - 35, 32, 9)), (160, 67, 73))
-    molding(c, ax - 25, ax + 25, g - 29, 12, (115, 43, 53))
-    for side in (-1, 1):
-        x = ax + side * 27
-        c.put(c.mask(box(x - 7, g - 48, x + 7, g - 17)), (107, 43, 56))
-        c.put(c.mask(lambda p: p.ellipse(x, g - 48, 8, 6)), (169, 74, 83))
-        c.put(c.mask(lambda p: p.ellipse(x, g - 48, 3, 2)), (192, 94, 94))
+    """The armchair of the rooms, as the lobby has it."""
+    from ._district_props import draw
+    from .math_hotel_furniture import PAL as ROOMS, PIECES as FURNITURE
+
+    F.stamp(c, draw("math_hotel_armchair", replace(FURNITURE["math_hotel_armchair"], px=6), ROOMS), 394, LOBBY_FLOOR - 76, 466, LOBBY_FLOOR)
 
 
 def hotel_trolley(c, _k):

@@ -229,6 +229,11 @@ class Canvas:
         self.rgb[sl] = self.rgb[sl] * (1 - w) + paint * w
         self.alpha[sl] = out
 
+    def cut(self, m):
+        """Take away what is painted where `m` is. The glass of a window that
+        looks out is cut from its wall, so the room's backdrop shows."""
+        self.alpha *= 1 - np.clip(m, 0, 1)
+
     def paint(self, m, paint_rgb: np.ndarray, a: float = 1.0):
         """`put` with a per-pixel colour (H, W, 3)."""
         m, sl = self._box(m)
@@ -489,7 +494,9 @@ class Kit:
         streak = np.clip(1 - np.abs((c.x + c.y * 0.9) % 23.0 - 6.0) / 2.2, 0, 1)
         c.light(m * streak, (255, 255, 255), 0.18 * (1 - lit))
 
-    def window(self, cx, y_top, w, h, kind="rect", shutters=None, lit=0.0, frame=None, sill=True, bars=True, flowers=None, tag="win"):
+    def window(self, cx, y_top, w, h, kind="rect", shutters=None, lit=0.0, frame=None, sill=True, bars=True, flowers=None, tag="win", opening=False):
+        """`opening`: this is the wall of a room, and the glass is an opening
+        on what stands behind it."""
         c = self.c
         frame = frame or self.p["trim"]
         x0, x1, y1 = cx - w / 2, cx + w / 2, y_top + h
@@ -518,7 +525,13 @@ class Kit:
         g = c.mask(box(x0 + 1.4, y_top + 1.6, x1 - 1.0, y1 - 0.4)) * inner if kind != "round" else c.mask(lambda p: p.ellipse(cx, y_top + h / 2, w / 2 - 1.2, h / 2 - 1.2))
         if kind == "arch":
             g = c.mask(lambda p: p.arch(x0 + 1.2, y_top + 1.4, x1 - 1.2, y1 - 0.4))
-        self.glass(g, lit, y_top, y1, tag)
+        if opening:
+            c.cut(g)
+            for left, wide in ((.62, .16), (.86, .06)):
+                c.put(c.mask(lambda p: p.poly([(x0 + w * left, y_top), (x0 + w * (left + wide), y_top), (x0 + w * (left + wide - .5), y1), (x0 + w * (left - .5), y1)])) * g,
+                      (255, 252, 238), .17)
+        else:
+            self.glass(g, lit, y_top, y1, tag)
         if bars:
             def mullions(p):
                 if kind == "round":

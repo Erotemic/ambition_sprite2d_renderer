@@ -21,6 +21,7 @@ import numpy as np
 from PIL import Image
 
 from ._district_props import DoorLeaf, Piece, targets
+from ._furniture import PLANT_BOX, broadleaf_plant, fitted
 from ._toon_pen import blend, box, oval, path, poly, toon
 
 PAL = {
@@ -247,13 +248,24 @@ def walls(p, w, paper, sprig_colour, panel, west=False, east=False):
                 p.line(f"M {x+side*28},{y} L {x+side*52},{y}", 3, STONE)
 
 
-def window(p, x, y, w, h):
-    """A wide window: hills, and her curtains."""
-    p.shape(box(x-12, y-12, x+w+12, y+h+12, 8), WOOD_DARK, ink=4.2, shade=0, lit=0)
-    p.fill(box(x, y, x+w, y+h), (186, 214, 206))
-    p.fill(path([(x, y+h*.62), (x+w*.3, y+h*.44), (x+w*.6, y+h*.60), (x+w, y+h*.40)])+f" L {x+w},{y+h} L {x},{y+h} Z", (136, 178, 140))
-    p.fill(path([(x, y+h*.84), (x+w*.4, y+h*.70), (x+w, y+h*.80)])+f" L {x+w},{y+h} L {x},{y+h} Z", (92, 144, 108))
-    p.line(f"M {x+w/2},{y} L {x+w/2},{y+h}", 7, WOOD_DARK)
+def with_window(wall, x, y, w, h):
+    """The `Piece.draw` of a room's wall with a wide window in it. The glass is
+    cut out of the wall: the jungle stands behind the room (its `backdrop`)."""
+    def draw(p):
+        wall(p)
+        p.shape(box(x-12, y-12, x+w+12, y+h+12, 8), WOOD_DARK, ink=4.2, shade=0, lit=0)
+        p.line(box(x, y, x+w, y+h), 5)
+        p.cut(box(x, y, x+w, y+h))
+        hangings(p, x, y, w, h)
+    return T(draw)
+
+
+def hangings(p, x, y, w, h):
+    """A glint on the glass, the bar, the sill, and her curtains."""
+    for left, wide in ((.60, .05), (.68, .02)):
+        p.fill(poly([(x+w*left, y), (x+w*(left+wide), y), (x+w*(left+wide-.16), y+h), (x+w*(left-.16), y+h)]), LINEN, .22)
+    p.line(f"M {x+w/2},{y} L {x+w/2},{y+h}", 11)
+    p.line(f"M {x+w/2},{y} L {x+w/2},{y+h}", 6, WOOD_DARK)
     curtain(p, x-4, x+w*.42, y-6, y+h+6, 1)
     curtain(p, x+w*.58, x+w+4, y-6, y+h+6, -1)
     p.shape(box(x-30, y-24, x+w+30, y-12, 6), GOLD, ink=3.4, shade=0, lit=0)
@@ -444,7 +456,6 @@ def dresser(p):
 
 def parlour(p):
     walls(p, ROOM, (214, 206, 176), (196, 184, 148), (150, 118, 104), west=True, east=True)
-    window(p, 640, 132, 330, 170)
     p.fill(oval(800, FLOOR-3, 420, 9), PLUM_LIGHT)
     p.fill(oval(800, FLOOR-3, 380, 6), PLUM)
 
@@ -480,13 +491,8 @@ def runs_shawl(a, b, top):
 
 
 def fern(p):
-    """Her fern, in a brass funnel that was part of something."""
-    for q, n in ((-168, 58), (-146, 66), (-122, 60), (-98, 70), (-74, 62), (-48, 66), (-18, 56)):
-        r = math.radians(q)
-        x1, y1 = 256+n*math.cos(r), 418+n*math.sin(r)*.86
-        p.line(path([(256, 422), ((256+x1)/2, (422+y1)/2-9), (x1, y1)]), 9, CONTOUR)
-        p.line(path([(256, 422), ((256+x1)/2, (422+y1)/2-9), (x1, y1)]), 5, LEAF)
-    p.shape(poly([(230, 416), (282, 416), (270, 448), (242, 448)]), GOLD, ink=3.6, shade=(5, 0), lit=0)
+    """Her plant, in a brass funnel that was part of something."""
+    broadleaf_plant(p, GOLD, blend(GOLD, WOOD_DARK, .5), LINEN, PLUM)
 
 
 def cabinet(p):
@@ -526,7 +532,6 @@ def sofa(p):
 
 def bedroom(p):
     walls(p, ROOM, (196, 184, 208), (178, 162, 194), (134, 108, 130), west=True)
-    window(p, 330, 140, 260, 160)
     p.fill(oval(640, FLOOR-3, 250, 8), LINEN_DARK)
     p.fill(oval(640, FLOOR-3, 214, 5), LINEN)
 
@@ -670,13 +675,13 @@ PIECES: Dict[str, Piece] = {
     "jean_kitchen_range": Piece((1032+STOVE, 58, 1314+STOVE, FLOOR+2), T(range_)),
     "jean_kitchen_table": Piece((686+TABLE, 334, 1014+TABLE, FLOOR+2), T(table)),
     "jean_kitchen_dresser": Piece((1724, 148, 1946, FLOOR+2), T(dresser)),
-    "jean_parlour_room": Piece.foreground((0, CEILING, ROOM, FLOOR), T(parlour)),
+    "jean_parlour_room": Piece.foreground((0, CEILING, ROOM, FLOOR), with_window(parlour, 640, 132, 330, 170)),
     "jean_parlour_regulator": Piece((198, 440, 314, FLOOR+2), T(regulator)),
-    "jean_parlour_fern": Piece((182, 340, 330, 452), T(fern)),
+    "jean_parlour_fern": Piece((182, 340, 330, 452), fitted(fern, PLANT_BOX, (206, 340, 306, 452))),
     "jean_parlour_engine": Piece((308, 374, 432, FLOOR+2), T(engine)),
     "jean_parlour_cabinet": Piece((422, 314, 586, FLOOR+2), T(cabinet)),
     "jean_parlour_sofa": Piece((992, 384, 1448, FLOOR+2), T(sofa)),
-    "jean_bedroom_room": Piece.foreground((0, CEILING, ROOM, FLOOR), T(bedroom)),
+    "jean_bedroom_room": Piece.foreground((0, CEILING, ROOM, FLOOR), with_window(bedroom, 330, 140, 260, 160)),
     "jean_bedroom_pegs": Piece((112, 144, 304, 292), T(pegs)),
     "jean_bedroom_wardrobe": Piece((1354, 60, 1576, FLOOR+2), T(wardrobe)),
     # A body can lie in it: the pillow is where her head turns. The frame goes

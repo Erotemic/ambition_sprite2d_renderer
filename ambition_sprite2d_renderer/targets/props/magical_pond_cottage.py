@@ -267,10 +267,12 @@ ART={
     'magical_pond_cottage_flowers': flat_art((320,144),flower_bank,'plant'),
 }
 ROLES={name:'backdrop' for name in ART}
+#: Logical pixels per world unit.
+PER_UNIT=3.0
 #: The door is a prop of its own: the front leaves its arch dark. The room
-#: places it at its frame, on the same scale.
-_FRONT={'magical_pond_cottage': Piece((0,0,*SIZE),None,px=1.0,picture=lambda: flat_art(SIZE,partial(house,leaf_shut=True),'wood').assemble())}
-split_door(_FRONT,'magical_pond_cottage','magical_pond_cottage_door',(DoorLeaf((436,488,604,GROUND-7),round_top=80),),margin=12.0)
+#: places it at `DOOR_FRAME`, in world units from the front's top left.
+_FRONT={'magical_pond_cottage': Piece((0,0,SIZE[0]/PER_UNIT,SIZE[1]/PER_UNIT),None,px=PER_UNIT,picture=lambda: flat_art(SIZE,partial(house,leaf_shut=True),'wood').assemble())}
+split_door(_FRONT,'magical_pond_cottage','magical_pond_cottage_door',(DoorLeaf(tuple(v/PER_UNIT for v in (436,488,604,GROUND-7)),round_top=80/PER_UNIT),),margin=4.0)
 DOOR_FRAME=_FRONT['magical_pond_cottage_door'].frame
 ROLES['magical_pond_cottage_door']='backdrop'
 TARGETS={**targets(ART),**piece_targets({'magical_pond_cottage_door':_FRONT['magical_pond_cottage_door']},{})}

@@ -49,6 +49,11 @@ def using(*fns: ExtraParts, head: Optional[HeadParts] = None, post_head: Tuple[E
         _ART.reset(token)
 
 
+def gear() -> Tuple[ExtraParts, ...]:
+    """The functions that add the target's gear, in paint order."""
+    return _ART.get()[0]
+
+
 def extra_parts(ctx: Ctx, zmap: Dict[str, float], *, post_head: bool = False) -> List[Part]:
     """The extra parts of one view (none outside a ``using`` block)."""
     out: List[Part] = []
@@ -72,4 +77,4 @@ def active() -> bool:
     return bool(_ART.get()[0] or _ART.get()[2])
 
 
-__all__ = ["DressParts", "ExtraParts", "HeadParts", "active", "dress_parts", "extra_parts", "head_parts", "using"]
+__all__ = ["DressParts", "ExtraParts", "HeadParts", "active", "dress_parts", "extra_parts", "gear", "head_parts", "using"]

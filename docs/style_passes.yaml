@@ -1,0 +1,111 @@
+# The style pass: what does not match the look of the game, in the order to
+# look at it, and what has had its pass.
+#
+# Jon, 2026-12-26: rank the style violations, to triage what to work on; keep a
+# list of what has had a style pass; show before and after in batches, and he
+# reviews them. He is nervous about losing art that he likes. So:
+#
+# - A proposal changes no record and publishes nothing. `scripts/review_style_batch.py`
+#   draws it from this file.
+# - Only a batch or a person that Jon approved is written to its record and
+#   published. No answer means that the old art stays.
+# - A person keeps its colours, clothes and things. A thing that was painted
+#   into the figure becomes an item that the person holds (Jon, 2026-12-26).
+# - The art as it was on 2026-12-26 is kept whole, outside git, in
+#   game/ambition_content_library/generated/art_freeze/2026-12-26/.
+# - Art that Jon drew is not in the campaign (`design_history/authors.yaml`).
+#
+# `severity`  3: a different game; 2: noticeable beside its neighbours; 1: small.
+#             Judged by eye, from the stills that `scripts/rank_style.py` makes.
+# `placed`    how many times the maps place the group's characters (galleries,
+#             test rooms, and what a fight or a script makes do not count).
+# `blocked`   what the work needs first.
+ranking:
+  - group: Smartphones, against the story
+    severity: 3
+    placed: 2
+    fault: Nobody has a smartphone (`tech.no_smartphones` in the story repository; the look is of 1990 to 2010).
+    fix: A brick telephone, a pager or a radio.
+    members: [npc_tech_bro_disruptor, npc_business_vig]
+  - group: Generated people with a thin line, human
+    severity: 3
+    placed: 91
+    characters: 85
+    fault: A hairline contour, small heads and real proportions, beside bold ink.
+    fix: "`family: toon` in the record: the same person with the cartoon pen."
+    blocked: Uniforms and gear of the Gate Authority; a few hats, haircuts and garments.
+    order: [valley, hobford, business, port, village, mara, station, eureka, art, authority, mine, neural]
+  - group: Generated people with a thin line, with an animal's head
+    severity: 3
+    placed: 53
+    characters: 43
+    fault: The same, on the Frontier's railway and in its towns.
+    fix: "`family: toon`."
+    blocked: The cartoon look has no animal heads. Dog, pigeon, cat, rabbit, horse and finch are the most common.
+  - group: Fighters with real proportions
+    severity: 2
+    placed: 42
+    fault: Thin lines, small heads and thin limbs, beside the goblins and the heavies.
+    fix: Bolder contour and larger head and hands, on their own rigs.
+    members: [desert_bandit, hoplite, sea_raider, viking_raider, terracotta_warrior, mummy, vandal, immortal, napoleonic_grenadier, portuguese_arquebusier,
+      scorpion_man, npc_pirate_cutlass_viper, npc_viking_warrior, npc_viking_shieldmaiden, npc_viking_heavy_warrior, npc_viking_heavy_shieldmaiden, faerie, faerie_trail, faerie_neutral]
+  - group: Animals drawn from nature
+    severity: 2
+    placed: 83
+    fault: Thin brown lines and soft fur shading, where the dogs, the owl and the vulture have bold ink and flat tones.
+    fix: One pen and one shading for the family, animal by animal.
+    members: [rhesus_macaque, japanese_macaque, howler_monkey, camel, hippo, giant_sable, diprotodon, rabbit, aurochs, woolly_mammoth, npc_math_goat, fantasy_bellback,
+      moa, golden_eagle, haast_eagle, african_swallow, crow, tanuki, wild_toad, river_otter, badger, silk_moth]
+  - group: The people of the History dimension
+    severity: 1
+    placed: 150
+    characters: 150
+    fault: A good contour, but thin bodies, small heads and quiet faces. All stand in one pose.
+    fix: Their shared wardrobe table, so that one change does them all.
+    blocked: They wear items and patterns that the cartoon look does not have.
+  - group: The crew look (hotel, castle, tower, primeval trail)
+    severity: 1
+    placed: 73
+    characters: 63
+    fault: Between the two looks. Fine alone, a little stiff beside the cartoon people.
+    fix: Leave until the groups above are done.
+  - group: Airbrushed things that fight
+    severity: 2
+    placed: 0
+    fault: Soft gradients and almost no line, in the noodle kitchen fight.
+    fix: A contour and two flat tones.
+    members: [arena_carrot, arena_daikon, arena_eggplant, arena_leek, arena_onion, arena_pepper, arena_cucumber, arena_cabbage, arena_udon_nest, arena_dough]
+  - group: Painted detail
+    severity: 1
+    placed: 5
+    fault: Many small painted marks, where the cast has few.
+    fix: Main characters, so one at a time and only if Jon asks.
+    members: [npc_peyote_lean, npc_rocq, npc_marshal_gallus, barrow_king]
+
+batches:
+  - id: 1
+    title: The valley village, Hobford's people, and the last five of Capital
+    # proposed -> approved / changes / rejected -> published
+    status: proposed
+    proposed: 2026-12-26
+    # With the batch, in the game: the knight's sword becomes an item that she
+    # holds, and the wizard's lines change from the calculator to the radio.
+    # What each record gets in addition to `family: toon`.
+    people:
+      valley_miller: {face: {mouth: smile, brow: soft}, game: {gear: [flour]}}
+      valley_innkeeper: {face: {mouth: smile, brow: arched}, game: {gear: [towel, keys]}}
+      valley_trader: {face: {mouth: smile}, game: {gear: [bib_tools, pouches]}}
+      valley_gatekeeper: {game: {gear: [badge, epaulettes, brass_buttons]}}
+      valley_shepherd: {face: {mouth: neutral, brow: soft}, game: {gear: [fleece, satchel, patches]}}
+      valley_knight: {face: {mouth: smile, brow: arched}, game: {gear: [laser_sword, chain_mail, breastplate, plume]}}
+      valley_wizard: {face: {brow: soft}, game: {gear: [wizard_hat, field_radio, stars, cuff_trim, pouches]}}
+      valley_ranger: {face: {mouth: smirk, brow: straight}, game: {gear: [head_torch, quiver, bracers, pouches]}}
+      hobford_bard_mara: {game: {gear: [embroidery, neckerchief]}}
+      hobford_bard_roan: {face: {mouth: smile, brow: arched}, game: {gear: [band_sticks, embroidery, neckerchief]}}
+      hobford_bard_sable: {face: {mouth: smile}, game: {gear: [band_guitar, band_triangle, embroidery, neckerchief]}}
+      hobford_cricket: {face: {mouth: smile, brow: arched}, game: {gear: [wizard_hat, patches, satchel]}}
+      business_barista: {face: {mouth: smile}, game: {gear: [cup_print, pencil]}}
+      business_dirk_quarterly: {face: {mouth: smile}, game: {gear: [necktie]}}
+      business_professor: {face: {mouth: neutral, brow: arched}, game: {gear: [brooch]}}
+      business_records_clerk: {face: {mouth: neutral, brow: soft}, outfit: {outer_length: knee}, game: {gear: [lanyard, pencil]}}
+      business_solly_darity: {face: {mouth: smirk, brow: angled}, outfit: {outer_length: hip}, game: {gear: [pins]}}

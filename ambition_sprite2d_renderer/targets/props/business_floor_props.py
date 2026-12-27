@@ -19,7 +19,11 @@ def hall(b):
     """One bay, 320 wide, of the trading hall: marble, a pillar, a gallery."""
     w, h = 320, 544
     b.rect(0, 0, w, h, SAND); b.rects([(x, 0, x + 2, h) for x in range(40, w, 40)], SAND_D, .5); b.rects([(0, y, w, y + 2) for y in range(34, h, 68)], SAND_D, .5)
-    b.glass(108, 60, 212, 250, True, (1, 3), WOOD_DARK); pts = [(160 - 56 * math.cos(math.pi * k / 16), 60 - 44 * math.sin(math.pi * k / 16)) for k in range(17)]; b.poly(pts, INKY); b.poly([(160 + (x - 160) * .9, 58 + (y - 58) * .88) for x, y in pts], (255, 226, 158))
+    # A tall window with a round head, open on the city.
+    def head(wide, high):
+        return [(160 - wide * math.cos(math.pi * k / 24), 62 - high * math.sin(math.pi * k / 24)) for k in range(25)]
+    b.poly(head(58, 46), INKY); b.poly(head(56, 44), WOOD_DARK); b.opening(108, 66, 212, 250, (1, 2), WOOD_DARK)
+    b.poly(head(52, 38), INKY); b.c.cut(b.c.mask(lambda p: p.poly(head(50, 36)))); b.rect(159.2, 24, 160.8, 60, INKY)
     b.rect(0, h - 120, w, h, (112, 72, 66)); b.rects([(x + 10, h - 104, x + 70, h - 18) for x in (0, 80, 160, 240)], (86, 52, 54)); b.rect(0, h - 126, w, h - 118, GOLD); b.rect(0, h - 8, w, h, INKY)
     pillar(b, 0, 20, h - 8, 44); pillar(b, w, 20, h - 8, 44); b.block(0, 0, w, 22, SAND_L, 4)
 
@@ -79,7 +83,7 @@ def loop_wall(b):
     """One bay, 256 wide: pale boards and a rail that goes all the way round."""
     w, h = 256, 384
     b.rect(0, 0, w, h, (234, 226, 214)); b.rects([(x, 0, x + 2, h) for x in range(0, w, 64)], (206, 194, 180)); b.rect(0, h - 90, w, h, (120, 104, 112)); b.rects([(x + 8, h - 76, x + 56, h - 16) for x in range(0, w, 64)], (98, 84, 94)); b.rect(0, h - 96, w, h - 88, GOLD); b.rect(0, h - 8, w, h, INKY); b.block(0, 0, w, 14, (120, 104, 112), 3)
-    b.glass(76, 70, 180, 170, True, (1, 1), (98, 84, 94))
+    b.opening(76, 70, 180, 170, (1, 1), (98, 84, 94))
 
 
 def ring(b, t):
@@ -107,9 +111,9 @@ def loop_desk(col):
 
 
 PIECES = {
-    "business_floor_hall": thing(320, 544, hall, px=2, ink=0), "business_floor_board": thing(720, 210, wall_of_prices, px=1.5, ink=0, frames=24, frame_ms=140), "business_floor_pit": thing(560, 144, pit, px=3),
+    "business_floor_hall": bay(320, 544, hall), "business_floor_board": thing(720, 210, wall_of_prices, px=1.5, ink=0, frames=24, frame_ms=140), "business_floor_pit": thing(560, 144, pit, px=3),
     "business_floor_bell": thing(120, 130, bell, px=3, frames=24, frame_ms=70), "business_floor_slips": thing(320, 22, slips, px=3),
-    "business_loop_wall": thing(256, 384, loop_wall, px=2, ink=0), "business_loop_ring": thing(300, 300, ring, px=2, ink=0, frames=24, frame_ms=160),
+    "business_loop_wall": bay(256, 384, loop_wall), "business_loop_ring": thing(300, 300, ring, px=2, ink=0, frames=24, frame_ms=160),
     **{f"business_loop_desk_{k + 1}": thing(150, 76, loop_desk(col)) for k, col in enumerate(FIRMS)},
 }
 TARGETS = targets(PIECES, PAL)

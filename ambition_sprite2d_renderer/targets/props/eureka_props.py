@@ -35,6 +35,7 @@ from typing import Dict
 
 import numpy as np
 
+from . import _furniture as F
 from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
@@ -1089,21 +1090,9 @@ def patent_diagram_prints(p):
             p.line([(x-29,yy),(x+16,yy)],(146,152,128),.55)
 
 
-def patent_coat_stand(p):
-    g = PO_FLOOR
-    # Coat stand and a draped coat, with proper support legs and bowler brim.
-    hx=128
-    p.line([(hx,g-121),(hx,g-11)],PO_INK,4.1)
-    p.line([(hx-1,g-121),(hx-1,g-11)],PO_OAK,1.5)
-    for dx in (-14,14):
-        p.line([(hx,g-12),(hx+dx,g-1)],PO_WALNUT,2.8)
-        p.line([(hx,g-116),(hx+dx*.65,g-124)],PO_WALNUT,2.2)
-        p.disk((hx+dx*.65,g-124),1.7,PO_GILT,None)
-    p.oval((hx+8,g-124),10,8,(56,54,56),PO_INK,.8)
-    p.oval((hx+8,g-119),14,2.8,(46,44,48),PO_INK,.8)
-    p.line([(hx+1,g-122),(hx+15,g-122)],(97,86,74),1.4)
-    p.poly([(hx-5,g-104),(hx+5,g-110),(hx+11,g-101),(hx+17,g-89),(hx+11,g-85),(hx+9,g-58),(hx-6,g-57),(hx-5,g-84),(hx-13,g-87)],(79,75,68),PO_INK,.9)
-    p.line([(hx+3,g-105),(hx+1,g-63)],(114,107,92),.8)
+#: An inventor's coat and bowler, on the shared stand.
+patent_coat_stand = F.fitted(F.coat_stand, F.COAT_STAND_BOX, (91, PO_FLOOR - 131, 169, PO_FLOOR + 1),
+                             coats=(None, None, (104, 98, 92)), hat=(74, 70, 80))
 
 
 def patent_step(p):
@@ -1151,7 +1140,7 @@ def patent_room(c,k):
     c.tone(wall*np.clip((c.y-PO_CEILING)/(WAINSCOT-PO_CEILING),0,1),-.055)
     panels(c,x0,WAINSCOT,x1,g,OAK,12,'po_wainscot')
     # The arched window is part of the wall.
-    k.window(220,120,64,190,'arch',lit=0.0,frame=PAL['trim'],tag='po_in_window')
+    k.window(220,120,64,190,'arch',lit=0.0,frame=PAL['trim'],tag='po_in_window',opening=True)
     def furniture(p):
         # Architectural mouldings and individually inset wainscot panels.
         obs_rect(p,x0,PO_CEILING,x1,PO_CEILING+14,PO_WALNUT)
@@ -1571,10 +1560,10 @@ def lab_room(c, k):
     k.ground = g
     ashlar(c, x0, LAB_CEILING, x1, g, BRICK, 6, 14, "lab_brick", 0.12)
     c.tone(c.mask(box(x0, LAB_CEILING, x1, g)), -0.25)
-    # Tall windows, night outside, between iron pilasters.
+    # Tall windows between iron pilasters.
     # Between the pilasters (every 170 from x 126).
     for wx in (381, 721):
-        k.window(wx, 70, 70, 190, "arch", lit=0.0, frame=IRON_LIGHT, tag=("lab_window", wx))
+        k.window(wx, 70, 70, 190, "arch", lit=0.0, frame=IRON_LIGHT, tag=("lab_window", wx), opening=True)
     b = Batch(c)
     for px in np.arange(x0 + 110, x1, 170):
         b.add(IRON, 1.0, box(px - 6, LAB_CEILING, px + 6, g))
@@ -2036,7 +2025,7 @@ PIECES: Dict[str, Piece] = {
     "eureka_patent_lamp": patent_piece((501, COUNTER_TOP - 38, 540, COUNTER_TOP + 1), patent_lamp),
     "eureka_patent_desktop": patent_piece((554, COUNTER_TOP - 19, 712, COUNTER_TOP + 1), patent_desktop),
     "eureka_patent_cabinets": patent_piece((815, CABINET_TOP - 1, 993, PO_FLOOR + 1), patent_cabinets),
-    "eureka_patent_coat_stand": patent_piece((111, PO_FLOOR - 135, 153, PO_FLOOR + 1), patent_coat_stand),
+    "eureka_patent_coat_stand": Piece((91, PO_FLOOR - 135, 169, PO_FLOOR + 1), patent_coat_stand),
     "eureka_patent_step": patent_piece((735, PO_FLOOR - 49, 801, PO_FLOOR + 1), patent_step),
     "eureka_observatory_record": Piece((1150, 523, 1246, 639), observatory_record),
     "eureka_observatory_dot": Piece((1112, 366, 1205, 491), observatory_dot),

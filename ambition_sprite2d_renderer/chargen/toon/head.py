@@ -131,13 +131,16 @@ class Head:
 
     def ridge(self):
         """The nose from its root over its tip to the lip: (z, v, half width).
-        The side view shows z, the front the half width, and the others both."""
+        The side view shows z, the front the half width, and the others both.
+        The bridge is short and the tip is a ball: a small tip is a spike from
+        the side."""
         long, tall, wide, hang, hump, tip = self.nose()
-        root, base = .665 - tall, .665
-        x, r = .350 + long * .68, .030 + wide * .30 * (.5 + tip)
-        y = min(base - .012, base - .045 + hang)
-        return [(.338, root, .010), (lerp(.338, x, .48) + hump, lerp(root, y - r, .52) - hump * .5, .022), (x - r * .25, y - r * .95, r * .55), (x + r * .45, y - r * .10, r * .75),
-                (x - r * .15, y + r * .72, r * .55), (.352, base, .0)]
+        root, base = .665 - tall * .92, .665
+        r = .040 + wide * .20 + .016 * tip
+        x = .350 + max(long * .74 - r * .55, r * .35)
+        y = min(base - r * .62, base - .052 + hang * .8)
+        return [(.340, root, .010), (lerp(.340, x, .42) + hump, lerp(root, y - r, .55) - hump * .5, .020), (x - r * .10, y - r * .92, r * .42), (x + r * .66, y - r * .62, r * .62),
+                (x + r * .92, y + r * .10, r * .72), (x + r * .52, y + r * .74, r * .62), (x - r * .35, y + r * .90, r * .40), (.352, base + .008, .0)]
 
     def profile(self):
         """The outline from the side: one line over the forehead, the nose,
@@ -237,7 +240,7 @@ def nose(p, h: Head, skin, line) -> None:
         return
     put = lambda l, z, v: h.at(h.off(l, z), v)
     ridge = h.ridge()
-    under = ridge[4][1] + .012
+    under = ridge[6][1] + .008
     near = [put(-wide * .38, .352, max(.672, under)), put(-wide * .98, .335, .650), put(-wide * .80, .345, .598)]
     if h.st.turn < .1:
         # From the front: a ball with two wings.
@@ -247,7 +250,7 @@ def nose(p, h: Head, skin, line) -> None:
         p.line(path([*far, *near]), IN)
         return
     # The far side of the ridge from under the eye, the tip, and the near wing.
-    line_ = [put(w, z, v) for z, v, w in ridge[1:5]] + near
+    line_ = [put(w, z, v) for z, v, w in ridge[1:7]] + near
     p.fill(path(line_) + " Z", mix(skin, (226, 70, 80), .13))
     p.line(path(line_), IN * 1.1)
 
