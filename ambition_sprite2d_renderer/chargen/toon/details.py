@@ -679,12 +679,13 @@ def flour(st, w):
         return
 
     def print_(p):
-        y = lerp(fig.y_belt, fig.y_hip + (fig.sole_y - fig.y_hip) * .42, .72)
-        x = st.at(26, fig.y_hipw, 5 * k)[0]
+        y = lerp(fig.y_belt, fig.y_hip + (fig.sole_y - fig.y_hip) * .42, .80)
+        x = st.at(8, fig.y_hipw, 5 * k)[0]
         p.fill(oval(x, y, 3.0 * k, 2.8 * k), white, .95)
         for i, dx in enumerate((-2.4, -.8, .8, 2.4)):
             p.line(f"M {x + dx * k},{y - 2 * k} L {x + dx * 1.35 * k},{y - (5.6 if i in (1, 2) else 4.6) * k}", 1.5 * k, white)
-    on(st, "apron_skirt", "flour_print", print_, .02)
+    if st.view.facing(8) > .5:
+        on(st, "apron_skirt", "flour_print", print_, .02)
     h = st.head
     x, y = h.on(-40, .60, .01)
     st.part("flour_cheek", "head", 53.0, lambda p: p.fill(path([(x - h.hh * .09, y), (x, y - h.hh * .05), (x + h.hh * .08, y), (x + h.hh * .01, y + h.hh * .05)], True), white, .9))

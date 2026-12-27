@@ -92,7 +92,7 @@ batches:
     # holds, and the wizard's lines change from the calculator to the radio.
     # What each record gets in addition to `family: toon`.
     people:
-      valley_miller: {face: {mouth: smile, brow: soft}, game: {gear: [flour, pencil]}}
+      valley_miller: {face: {mouth: smile, brow: soft}, game: {gear: [flour]}}
       valley_innkeeper: {face: {mouth: smile, brow: arched}, game: {gear: [towel, keys]}}
       valley_trader: {face: {mouth: smile}, game: {gear: [bib_tools, pouches]}}
       valley_gatekeeper: {game: {gear: [badge, epaulettes, brass_buttons]}}

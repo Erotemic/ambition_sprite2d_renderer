@@ -327,3 +327,25 @@ def test_the_review_list_names_records_that_exist():
         assert batch["status"] in ("proposed", "approved", "changes", "rejected", "published")
         for name in batch["people"]:
             assert (RECORDS / f"{name}.chargen.yaml").is_file(), name
+
+
+def test_chops_leave_the_chin_bare_and_reach_the_ear():
+    """In each view of the face, there is hair by the ear and none on the chin."""
+    import numpy as np
+
+    from ambition_sprite2d_renderer.authoring.draw_recorder import rasterize_svg
+
+    spec = person("broad_male", hair={"facial": "chops"})
+    fig = build(specs.check(spec))
+    top = 580.0 + fig.crown * 2.5
+    for key in ("front", "front_3q", "side"):
+        chops = [p for p in parts(spec, VIEW_BY_KEY[key]) if p.name == "facial_hair"]
+        body = "".join(f'<g transform="{el.transform}">{el.xml}</g>' for p in chops for el in p.els)
+        ink = np.asarray(rasterize_svg(f'<svg xmlns="http://www.w3.org/2000/svg" width="240" height="220" viewBox="40 {top - 70} 240 220">{body}</svg>', (240, 220)))[..., 3] > 128
+        from ambition_sprite2d_renderer.chargen.toon.stage import Stage
+        h = head.Head(Stage(fig, VIEW_BY_KEY[key], Canvas(2.5, (160.0, 580.0))))
+        spot = lambda a, v: (int(160 + h.at(*h.ring(a, v)[:2])[0] * 2.5 - 40), int(580 + h.at(0, v)[1] * 2.5 - top + 70))
+        x, y = spot(0, .90)
+        assert not ink[y, min(x, 239)], key
+        x, y = spot(-66, .62)
+        assert ink[y - 6:y + 7, x - 6:x + 7].any(), key

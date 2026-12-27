@@ -161,6 +161,12 @@ def draw(st: Stage) -> None:
         _TAILS[style.tail](st, h, tone, hat)
     if st.front and beard.facts:
         _beard(st, h, beard, tone)
+    elif beard.cheeks and st.turn > .1:
+        # From behind, the edge of the chop is in front of the ear, under the hair.
+        full = spec.hair.beard_width
+        edge = [h.rim(v, 1 + g * full)[1][:2] for v, g in ((.60, .01), (.67, .06), (.74, .10), (.81, .06), (.88, .11), (.94, .06))]
+        points = [(edge[0][0] - .13, .60), *edge, (edge[-1][0] - .10, 1.0), (edge[0][0] - .36, .94)]
+        st.part("facial_hair", "head", 54.6, lambda p: p.shape(path([h.at(*q) for q in points], True), tone, OUT * .9, 0, LIT))
     if hat.draw:
         st.part("hat", "head", 57.0, lambda p: hat.draw(p, st, h, vivid(spec.outfit.hat_color), vivid(spec.outfit.accent_color)))
 
@@ -303,6 +309,41 @@ def _braid(st, h, tone, hat):
 _TAILS = {"bun": _bun, "ponytail": _ponytail, "braid": _braid}
 
 
+def _chops(p, st, h, tone, full):
+    """Mutton chops: from the hair at the ear, wide down the cheek and along
+    the jaw, and into the moustache. The chin is bare. The outer edge stands
+    off the jaw in tufts."""
+    dark = mix(tone, INK, .40)
+    for s in (-1, 1):
+        # The angles of this side that show. The far side ends at the edge of the picture.
+        limit = 88.0 if s * st.view.yaw <= 0 or st.turn < .1 else 90.0 - st.view.yaw
+        if limit < 14:
+            continue
+        def at(a, v, grow):
+            x, y = h.ring(s * min(a, limit), v, grow)[:2]
+            return h.at(x, y)
+        inner = [(82, .40), (75, .43), (68, .52), (60, .61), (48, .680), (34, .715), (22, .735)]
+        chin = [(19, .790), (24, .850), (31, .905)]
+        jaw = [(37, .955), (47, .930), (57, .900), (66, .850), (74, .790), (80, .710), (83, .620), (84, .52)]
+        bush = [1 + (.085 + (.050 if i % 2 else 0)) * full for i in range(len(jaw))]
+        if st.turn > .9:
+            # From the side the lower edge is the jaw of the profile, up to the ear.
+            under, back, corner = h.profile()[-4:-1]
+            out = lambda q, dx, dy: (q[0] + dx * h.hh * full, q[1] + dy * h.hh * full)
+            points = [h.at(x * h.wide, y) for x, y in ((-.02, .40), (.055, .43), (.105, .52), (.150, .61), (.205, .680), (.265, .715), (.300, .745), (.262, .795), (.225, .85), (.195, .92))]
+            low = [out(under, -.015, .045), out(back, .02, .075), out(back, -.075, .030), out(corner, .010, .055), out(corner, -.035, -.010)]
+            points += [*low, h.at(-.100 * h.wide, .68), h.at(-.055 * h.wide, .60)]
+        else:
+            points = [at(a, v, 1.02) for a, v in inner + chin] + [at(a, v, g) for (a, v), g in zip(jaw, bush)]
+
+        def locks():
+            side = [(h.at(x * h.wide, y), h.at(u * h.wide, v)) for x, y, u, v in ((.03, .52, .00, .66), (.09, .62, .05, .78), (.02, .72, -.04, .82), (.17, .72, .13, .87))]
+            round_ = [(at(a, v, 1.03), at(b, u, 1.04)) for a, v, b, u in ((74, .52, 72, .66), (64, .64, 62, .80), (50, .73, 50, .87), (36, .76, 36, .88)) if a < limit - 4]
+            for (x0, y0), (x1, y1) in side if st.turn > .9 else round_:
+                p.line(f"M {x0},{y0} Q {x0 - (x1 - x0) * .4},{(y0 + y1) / 2} {x1},{y1}", FINE, dark)
+        p.shape(path(points, True), tone, OUT * .9, (-h.hh * .045, 0), LIT, locks)
+
+
 def _beard(st, h, kind, tone):
     hh, hair = h.hh, st.spec.hair
     full, side = hair.beard_width, st.turn > .9
@@ -326,12 +367,7 @@ def _beard(st, h, kind, tone):
             low = [(x, y + down(v)) for (x, y), v in zip(low, [*levels, h.low, *reversed(levels)])]
             p.shape(path([h.at(*q) for q in top]) + " L " + path([h.at(*q) for q in low])[2:] + " Z", tone, OUT * .9, (-hh * .08, 0), LIT)
         if kind.cheeks:
-            # Mutton chops: from the sideburn down the cheek to the corner of the mouth.
-            for s in (-1, 1):
-                if h.seen(s * 60) < .15:
-                    continue
-                edge = [h.on(s * a, v, .035) for a, v in ((78, .50), (60, .55), (52, .67), (34, .735), (30, .81), (44, .885), (66, .86), (82, .72))]
-                p.shape(path(edge, True), tone, IN, (-1.4, 0), LIT)
+            _chops(p, st, h, tone, full)
         if kind.chin:
             # On the chin, which is in front of the face from the side.
             x, half = h.turned(0, .335), lerp(.10, .075, h.t)
