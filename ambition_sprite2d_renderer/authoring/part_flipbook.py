@@ -92,6 +92,9 @@ class PartRaster:
     image: Image.Image
     #: The part's origin inside ``image``, in its pixels.
     pivot: Tuple[float, float]
+    #: How much of each paint slot a pixel has (`part_paint`), for a part whose
+    #: character gives it colours.
+    mask: Optional[Image.Image] = None
 
 
 @dataclass

@@ -57,7 +57,8 @@ class Worn:
 
 def _picture(part: PartRaster) -> str:
     text = repr((part.image.size, tuple(round(v, 4) for v in part.pivot)))
-    return hashlib.sha256(part.image.convert("RGBA").tobytes() + text.encode()).hexdigest()
+    mask = b"" if part.mask is None else part.mask.convert("RGB").tobytes()
+    return hashlib.sha256(part.image.convert("RGBA").tobytes() + mask + text.encode()).hexdigest()
 
 
 def _rounded(values) -> Tuple[float, ...]:
