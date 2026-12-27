@@ -108,7 +108,6 @@ class Pose:
     effort: float
     blink: float
     fall: float
-    fade: float
     phase: float
 
 
@@ -135,7 +134,7 @@ def pose(anim,i,n,*,chest_tilt_phase=None):
     t=frame_phase(i, n, anim in LOOPS); p=math.tau*t
     hip=(CENTER,181+1.3*math.sin(p)); lean=9.; stride=0.; lift=0.
     grip=(149.,160.+1.4*math.sin(p)); chest=(81.,185.)
-    effort=.14; blink=max(0.,math.cos(p-4.8))**36; fall=0.; fade=1.
+    effort=.14; blink=max(0.,math.cos(p-4.8))**36; fall=0.
     if anim=='walk':
         stride=math.sin(p); lift=1.; lean=14+3*math.cos(p)
         hip=(CENTER+1.8*math.sin(p),181+2.5*math.cos(2*p))
@@ -183,7 +182,7 @@ def pose(anim,i,n,*,chest_tilt_phase=None):
     elif anim=='death':
         fall=smooth(t/.72); hip=(CENTER+22*fall,181+27*fall); lean=9+62*fall
         grip=(149+39*fall,160+46*fall); chest=(81+32*fall,185)
-        effort=.14*(1-fall); blink=smooth(t/.38); fade=1-.64*smooth((t-.80)/.20)
+        effort=.14*(1-fall); blink=smooth(t/.38)
     tilt_phase = t
     if chest_tilt_phase is not None:
         tilt_phase = chest_tilt_phase % 1. if anim in LOOPS else clamp(chest_tilt_phase)
@@ -197,7 +196,7 @@ def pose(anim,i,n,*,chest_tilt_phase=None):
     chest=(grip[0]+max(-max_dx,min(max_dx,chest[0]-grip[0])),chest[1])
     chest_ahead = chest[0]>CENTER-12 or (anim=='attack_side' and t*TOTAL_S>1.12 and chest[0]>CENTER-48)
     return Pose(hip,lean,stride,lift,PartPlacement("grip", grip),PartPlacement("chest", chest, angle),
-                chest_ahead,effort,blink,fall,fade,p)
+                chest_ahead,effort,blink,fall,p)
 
 
 def limb(d,a,b,c,col,width,highlight=True):
@@ -404,7 +403,7 @@ def render_frame(anim,i,n,*,chest_tilt_phase=None):
         # Glove covers the first chain link even when it is drawn in front.
         d.oval(*grip,7.6,6.7,IRON,INK,1.5)
         d.line([add(grip,(-4,-3)),add(grip,(3,-3))],IRON_L,1.5)
-    return d.finish(opacity=q.fade)
+    return d.finish()
 
 
 def _body_metrics(fw,fh):

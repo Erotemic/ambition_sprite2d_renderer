@@ -109,7 +109,6 @@ class Pose:
     book_tilt: float
     tail: float
     collapse: float
-    fade: float
     writing_angle: float
 
 
@@ -127,7 +126,7 @@ def pose(anim, i, n, *, ledger_phase=None):
     lean, neck, jaw, mood = 3., -2., 2., .22
     blink = max(0., math.cos(p-4.6))**40
     stride, crouch, point, opened, tilt = 0., 0., 0., .0, -9.
-    tail, collapse, fade = 5.*math.sin(p), 0., 1.
+    tail, collapse = 5.*math.sin(p), 0.
     bob = 1.4*math.sin(p)
     if anim == 'walk':
         stride, lean = 1., 9.+2.*math.sin(2*p)
@@ -166,14 +165,13 @@ def pose(anim, i, n, *, ledger_phase=None):
         crouch, mood, blink = 32*collapse, .1, collapse
         tail, tilt = 48*collapse, lerp(-9,16,collapse)
         bob = 0.
-        fade = 1.-.68*smooth((t-.78)/.22)
     writing_angle = p
     if ledger_phase is not None:
         sample = clamp(ledger_phase)
         opened, tilt = _ledger_motion(sample)
         writing_angle = math.tau * sample
     return Pose((CX,GROUND-62+crouch+bob),lean,neck,jaw,mood,blink,p,stride,crouch,
-                point,opened,tilt,tail,collapse,fade,writing_angle)
+                point,opened,tilt,tail,collapse,writing_angle)
 
 
 @dataclass(frozen=True)
@@ -359,7 +357,7 @@ def render_frame(anim,i,n,*,ledger_phase=None):
         d.line(ledger.pencil,INK,3.7)
         d.line(ledger.pencil,GOLD,2.4)
         draw_hand(d,ledger.far_hand,ledger.book.degrees+12,False)
-    return d.finish(opacity=q.fade)
+    return d.finish()
 
 
 def _body_metrics(fw,fh):
