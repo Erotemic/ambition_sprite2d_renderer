@@ -496,3 +496,32 @@ def test_a_slim_person_has_arms_and_not_twigs():
         if spec.family == "toon":
             figure = build(spec)
             assert figure.arm_r[1] / figure.k >= 3.6, path.name
+
+
+@pytest.mark.parametrize("base", ("average_female", "average_male"))
+@pytest.mark.parametrize("shape", head.EYES)
+def test_an_eye_at_rest_does_not_stare(shape, base):
+    """White all round an iris is a stare: the lids lie on it, over and under."""
+    import numpy as np
+
+    from ambition_sprite2d_renderer.authoring.draw_recorder import rasterize_svg
+    from ambition_sprite2d_renderer.chargen.toon.stage import Stage
+
+    spec = person(base, face={"eye_shape": shape, "brow": "arched"})
+    fig = build(specs.check(spec))
+    [part] = [p for p in parts(spec, VIEW_BY_KEY["front"]) if p.name == "face_eyes__neutral"]
+    top = 580.0 + (fig.crown + .30 * fig.hh) * 2.5
+    body = "".join(f'<g transform="{el.transform}">{el.xml}</g>' for el in part.els)
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 {top} 40 24">{body}</svg>'
+    pixels = np.asarray(rasterize_svg(svg, (400, 240))).astype(int)
+    white = (pixels[..., :3].min(axis=2) > 215) & (pixels[..., 3] > 200)
+    dark = (pixels[..., :3].max(axis=2) < 70) & (pixels[..., 3] > 200)
+    assert white.sum() > 40, "the eye has a white"
+    # From the front the iris is in the middle of the eye.
+    place = head.Head(Stage(fig, VIEW_BY_KEY["front"], Canvas(2.5, (160.0, 580.0))))
+    x, y = [(x, y) for s, x, y, _w, _t in head._sockets(place) if s > 0][0]
+    column, row = round(x * 2.5 * 10), round((580.0 + y * 2.5 - top) * 10)
+    assert dark[row - 10: row + 10, column - 10: column + 10].any(), "the iris is there"
+    # The glint is on its other half.
+    over, under = white[: row - 12, column - 14: column - 4], white[row + 12:, column - 14: column + 14]
+    assert not over.any() and not under.any(), f"{shape}: white shows over or under the iris"

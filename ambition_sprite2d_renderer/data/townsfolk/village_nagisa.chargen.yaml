@@ -7,6 +7,7 @@
 schema: ambition-chargen-v1
 name: Nagisa
 base: slim_female
+family: toon
 seed: 1
 body:
   height_cm: 168
@@ -19,6 +20,7 @@ head:
   scute_rows: two
 face:
   makeup: geisha
+  mouth: smile
 hair:
   style: nihongami
   ornaments: 6

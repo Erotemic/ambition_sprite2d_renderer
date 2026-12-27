@@ -1533,6 +1533,34 @@ def render_target_canonical(target: str, out_dir: Path, frame_size=BASE_FRAME, *
     return write_canonical(output_name or target, rows_of(target), render_frame, out_dir, auto_crop=False)
 
 
+#: The body of each pirate in ``RIG_FRAME``, left to right: the coat, about the
+#: hips. ⛔ Not the arm with the weapon: a measured box holds it, and the pirate
+#: then collides with the air in front of him (Jon, 2026-12-27).
+CREW_BODY_X = {
+    "pirate_raider": (100, 139),
+    "pirate_quartermaster": (85, 127),
+    "pirate_lookout": (87, 122),
+    "pirate_navigator": (90, 123),
+}
+
+
+def body_metrics_of(target: str):
+    """The ``body_metrics_fn`` of ``target``; ``None`` measures the art."""
+    if target == "pirate_admiral":
+        return roo.body_metrics
+    if target not in CREW_BODY_X:
+        return None
+    from ...core.measure import body_metrics_for_box
+
+    x0, x1 = CREW_BODY_X[target]
+
+    def metrics(w, h):
+        fx, fy = w / RIG_FRAME[0], h / RIG_FRAME[1]
+        return body_metrics_for_box((round(x0 * fx), round(35 * fy), round(x1 * fx), round(149 * fy)), w, h)
+
+    return metrics
+
+
 def render_target_with_products(
     target: str, out_dir: Path, frame_size: Tuple[int, int] = BASE_FRAME
 ):
@@ -1563,7 +1591,7 @@ def render_target_with_products(
         # The frame is the rig's (``RIG_FRAME``), not fitted to the art: the
         # SVG authority publishes the same frame whatever its rasterizer.
         auto_crop=False,
-        body_metrics_fn=roo.body_metrics if target == "pirate_admiral" else None,
+        body_metrics_fn=body_metrics_of(target),
         frame_transform_out=frame_transform,
     )
     # Place the painted skeleton in the published frame, relative to the feet.
@@ -1662,7 +1690,7 @@ def render_target_svg(
         out_dir=out_dir,
         frame_size=rig_frame_size(frame_size),
         auto_crop=False,
-        body_metrics_fn=roo.body_metrics if target == "pirate_admiral" else None,
+        body_metrics_fn=body_metrics_of(target),
     )
 
 

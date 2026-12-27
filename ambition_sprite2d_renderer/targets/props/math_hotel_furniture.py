@@ -1324,8 +1324,11 @@ def kitchen_table(c, _k):
     top = g - 44
     c.put(c.mask(lambda p: p.poly([(6, top), (w - 6, top), (w - 2, top + 16), (2, top + 16)])), LINEN)
     c.put(c.mask(lambda p: [p.rect(x, top + 12, x + 6, top + 16) for x in range(4, w - 4, 12)]), CLARET, 0.7)
-    rect(c, w / 2 - 3, top + 16, w / 2 + 3, g - 4, WOOD)
-    c.put(c.mask(lambda p: p.ellipse(w / 2, g - 2, 18, 3)), WOOD_DARK)
+    # A turned column on three splayed feet.
+    c.put(c.mask(lambda p: p.poly([(w / 2 - 5, g - 12), (w / 2 + 5, g - 12), (w / 2 + 26, g - 3), (w / 2 + 26, g), (w / 2 + 19, g), (w / 2, g - 5), (w / 2 - 19, g), (w / 2 - 26, g), (w / 2 - 26, g - 3)])), WOOD)
+    rect(c, w / 2 - 3, top + 16, w / 2 + 3, g - 8, WOOD)
+    c.put(c.mask(lambda p: [p.ellipse(w / 2, y, rx, 2.4) for y, rx in ((g - 11, 7), (g - 22, 5))]), WOOD)
+    c.put(c.mask(lambda p: (p.rect(w / 2 + 1, top + 16, w / 2 + 3, g - 10), p.line([(w / 2 + 6, g - 9), (w / 2 + 25, g - 1.4)], 1.4), p.line([(w / 2 - 6, g - 9), (w / 2 - 25, g - 1.4)], 1.4))), WOOD_DARK)
     # Bowl of oranges.
     for (x, y) in ((24, top - 8), (32, top - 9), (28, top - 15)):
         c.put(c.mask(lambda p, x=x, y=y: p.ellipse(x, y, 5, 5)), ORANGE)

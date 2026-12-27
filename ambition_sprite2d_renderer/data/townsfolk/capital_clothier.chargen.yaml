@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Merino Selvedge
 base: slim_male
+family: toon
 seed: 1871
 body:
   height_cm: 176
@@ -14,6 +15,9 @@ head:
 palette:
   skin: '#cbb594'
   hair: '#efe6d2'
+face:
+  mouth: smirk
+  brow: arched
 outfit:
   top: shirt
   sleeves: long
@@ -32,3 +36,4 @@ game:
   extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_clothier
   description: Merino Selvedge, a ram, cuts and hems clothes in the arcade.
+  gear: [tape_measure]

@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Margin Page
 base: average_female
+family: toon
 seed: 1876
 body:
   height_cm: 164
@@ -11,6 +12,9 @@ head:
 palette:
   skin: '#9a8468'
   hair: '#e6dcc4'
+face:
+  mouth: neutral
+  brow: arched
 outfit:
   top: blouse
   sleeves: long
@@ -29,3 +33,4 @@ game:
   extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_bookseller
   description: Margin Page, an owl, sells books and papers on the High Terrace.
+  gear: [brooch]

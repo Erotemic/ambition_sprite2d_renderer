@@ -144,9 +144,12 @@ def rock(p: Toon, profile, bottom: float, seed: int, beds=SANDSTONE, ink: float 
             u, v = rng.uniform(x0 + 30, x1 - 60), rng.uniform(crown + high * .3, bottom - high * .1)
             p.line(f"M {u},{v} h {rng.uniform(14, 34)} m 8,0 h 6", ink * .5, WARM, .55)
 
+    # A side that is cut (it starts high over the foot) is open also: its copy
+    # joins it there, and light or shade down the cut shows as a pale strip.
+    left, right = (200 if open_ends or bottom - y > high * .5 else 0 for _, y in (top[0], top[-1]))
     form = None
-    if open_ends:
-        form = path([(x0 - 200, top[0][1]), *top, (x1 + 200, top[-1][1])]) + f" L {x1 + 200},{bottom} L {x0 - 200},{bottom} Z"
+    if left or right:
+        form = path([(x0 - left, top[0][1]), *top, (x1 + right, top[-1][1])]) + f" L {x1 + right},{bottom} L {x0 - left},{bottom} Z"
     p.shape(d, beds[0][0], 0, (ink * 4.2, 0), (ink * 1.3, ink * 1.1), marks, form=form)
     p.line(edge, ink)
     if under:

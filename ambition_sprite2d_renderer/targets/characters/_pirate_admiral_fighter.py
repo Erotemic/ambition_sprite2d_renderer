@@ -184,20 +184,20 @@ HANG = _merge(
     {"body_tilt": -2.0, "head_tilt": -14.0, "hat_tilt": -4.0, "coat_sway": -2.0, "shoulder_bounce": -3.0},
 )
 
-#: Holding a foe at arm's length by the collar, the cutlass cocked back at the
-#: shoulder with its point at him, chest out.
+#: Holding a foe at arm's length by the collar, the cutlass drawn back at the hip
+#: with its point at him, chest out.
 HOLD = _merge(
     legs(24.0, 30.0, -26.0, -10.0),
-    sword(-36.0, -170.0, -14.0), off(-84.0, -90.0),
+    sword(36.0, -40.0, -12.0), off(-74.0, -84.0),
     {"body_tilt": -2.0, "head_tilt": -6.0, "hat_tilt": -2.0, "mouth_open": 0.3},
 )
 
 #: Held by a foe in front of him: leaning back from the grip, the free hand
-#: pushing at the arm that holds him, the cutlass arm drawn back, the feet
+#: pushing at the arm that holds him, the cutlass hanging, the feet
 #: braced.
 HELD = _merge(
     legs(34.0, 44.0, -28.0, -20.0),
-    sword(52.0, 20.0, 150.0), off(-70.0, -100.0),
+    sword(-22.0, -8.0, 66.0), off(-70.0, -100.0),
     {"body_tilt": -12.0, "root_x": -2.0, "head_tilt": 10.0, "hat_tilt": -10.0, "coat_sway": 8.0,
      "mouth_open": 0.6},
 )
@@ -234,13 +234,13 @@ def _run(p: float) -> Channels:
 
 
 def _dash(p: float) -> Channels:
-    """The dash: lower and longer than the run, the cutlass trailed low behind
-    with its point back, the free arm driving, shouting."""
+    """The dash: lower and longer than the run, the cutlass levelled ahead
+    of him, the free arm driving, shouting."""
     a = p * math.tau
     s, c2 = math.sin(a), math.cos(2.0 * a)
     out = _stride(p, lean=21.0, reach=46.0, bias=-14.0, kick=100.0)
     out.update(
-        sword_upper=44.0 + 8.0 * s, sword_fore=62.0 + 6.0 * s, weapon=164.0 + 4.0 * c2,
+        sword_upper=-24.0 + 10.0 * s, sword_fore=-66.0 + 8.0 * s, weapon=-12.0 + 4.0 * c2,
         off_upper=-20.0 - 56.0 * s, off_fore=-96.0 - 44.0 * s,
         head_tilt=-14.0, hat_tilt=-6.0, coat_sway=22.0 + 6.0 * s,
         shoulder_bounce=2.5 * c2, mouth_open=0.6,
@@ -351,15 +351,15 @@ def _dizzy(p: float) -> Channels:
 def _grab_hold(p: float) -> Channels:
     a = p * math.tau
     s, c = math.sin(a), math.cos(a)
-    return _merge(HOLD, {"sword_fore": -170.0 + 4.0 * s, "weapon": -14.0 + 4.0 * c, "body_tilt": -2.0 + 1.0 * c,
-                         "shoulder_bounce": -1.5 * s, "off_upper": -84.0 + 1.5 * s, "coat_sway": 3.0 * c})
+    return _merge(HOLD, {"sword_fore": -40.0 + 4.0 * s, "weapon": -12.0 + 4.0 * c, "body_tilt": -2.0 + 1.0 * c,
+                         "shoulder_bounce": -1.5 * s, "off_upper": -74.0 + 1.5 * s, "coat_sway": 3.0 * c})
 
 
 def _grabbed(p: float) -> Channels:
     a = p * math.tau
     s, c = math.sin(a), math.cos(a)
     return _merge(HELD, {"off_upper": -70.0 + 10.0 * s, "off_fore": -100.0 + 12.0 * s,
-                         "sword_upper": 52.0 + 10.0 * c, "body_tilt": -12.0 + 3.0 * c, "root_x": -2.0 + 1.0 * s,
+                         "sword_upper": -22.0 + 10.0 * c, "body_tilt": -12.0 + 3.0 * c, "root_x": -2.0 + 1.0 * s,
                          "head_tilt": 10.0 - 3.0 * s, "coat_sway": 8.0 + 4.0 * c,
                          "left_thigh": 34.0 + 3.0 * s})
 
@@ -415,9 +415,9 @@ def _row(name: str, frames: int, ms: int, keys, place: str = "plant", loop: bool
 # 1. Movement.
 _row("run", 8, 72, _run, loop=True)
 _row("dash_startup", 4, 48, [
-    K(0.0, legs(30.0, 62.0, -40.0, 12.0), sword(26.0, 8.0, 150.0), off(-40.0, -80.0),
+    K(0.0, legs(30.0, 62.0, -40.0, 12.0), sword(10.0, -40.0, -30.0), off(-40.0, -80.0),
       {"body_tilt": 8.0, "root_x": -2.0, "head_tilt": -8.0, "coat_sway": 8.0}),
-    K(0.5, legs(46.0, 52.0, -78.0, -10.0), sword(40.0, 52.0, 160.0), off(-70.0, -120.0),
+    K(0.5, legs(46.0, 52.0, -78.0, -10.0), sword(-14.0, -56.0, -16.0), off(-70.0, -120.0),
       {"body_tilt": 24.0, "head_tilt": -14.0, "hat_tilt": -6.0, "coat_sway": 20.0, "mouth_open": 0.6}, ease="out"),
     K(1.0, _dash(0.0)),
 ])
@@ -458,7 +458,7 @@ _row("run_stop", 6, 50, [
 _row("jump_squat", 3, 40, [
     K(0.0, legs(26.0, 48.0, -40.0, 4.0), sword(10.0, -30.0, -60.0), off(40.0, 20.0),
       {"body_tilt": 8.0, "coat_sway": 6.0}),
-    K(1.0, legs(46.0, 0.0, -80.0, 24.0), sword(44.0, 24.0, -172.0), off(60.0, 40.0),
+    K(1.0, legs(46.0, 0.0, -80.0, 24.0), sword(18.0, -26.0, -22.0), off(60.0, 40.0),
       {"body_tilt": 26.0, "head_tilt": -10.0, "hat_tilt": 6.0, "coat_sway": 14.0, "shoulder_bounce": 3.0}),
 ], feet=("left",))
 # Off the toes, long; the knees come up; at the top he opens out for the fall.
@@ -485,7 +485,7 @@ _row("land_recovery", 4, 55, [
     K(1.0, {}),
 ], feet=("left",))
 _LAND_HARD = _merge(
-    legs(60.0, 116.0, -78.0, 26.0), sword(64.0, 96.0, 172.0), off(-6.0, 4.0),
+    legs(60.0, 116.0, -78.0, 26.0), sword(-70.0, -84.0, -6.0), off(64.0, 84.0),
     {"body_tilt": 34.0, "head_tilt": 4.0, "hat_tilt": 16.0, "coat_sway": 26.0, "mouth_open": 0.6,
      "shoulder_bounce": 4.0},
 )
@@ -611,8 +611,11 @@ _row("tumble", 8, 70, _tumble, place="air", loop=True)
 # Knocked down: falling back, the back hitting the deck, the legs kicked up,
 # then flat on his back.
 _row("knockdown", 6, 76, [
-    K(0.0, legs(30.0, 40.0, -40.0, -20.0), sword(60.0, 90.0, 160.0), off(100.0, 120.0),
+    K(0.0, legs(30.0, 40.0, -40.0, -20.0), sword(-50.0, -62.0, -4.0), off(100.0, 120.0),
       {"head_tilt": -10.0, "hat_tilt": -18.0, "coat_sway": 16.0, "mouth_open": 0.8, "lift": 24.0, "spin": -40.0}),
+    # The arm folds on its way over his head: straight, the blade left the frame.
+    K(0.2, FACE_UP, legs(-50.0, -20.0, -80.0, -30.0), sword(-10.0, -110.0, -20.0), off(60.0, 60.0),
+      {"spin": -64.0, "lift": 10.0, "mouth_open": 0.8, "hat_tilt": -20.0}),
     K(0.35, FACE_UP, legs(-80.0, -60.0, -100.0, -40.0), {"mouth_open": 0.8, "hat_tilt": -20.0}, ease="in_quad"),
     K(0.6, FACE_UP, legs(-30.0, -10.0, -70.0, 0.0), {"lift": 6.0, "mouth_open": 0.6}, ease="out"),
     K(1.0, FACE_UP),
