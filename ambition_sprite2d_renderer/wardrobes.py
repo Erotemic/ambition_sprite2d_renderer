@@ -6,9 +6,10 @@ is kept, and not published. This stage reads those tables and publishes, for
 each wardrobe, the shared table ``wardrobe_<name>`` and the small table of each
 character (``authoring/part_wardrobe.py``), in every quality tier.
 
-Characters that are one body in other paint, and are not residents, are in
-``PAINTED_BODIES``. Their finished pictures are first split into neutral art, a
-mask and the colours of each (``authoring/part_paint.py``).
+Characters that are one body and are not residents are in ``SHARED_BODIES``.
+Those in ``PAINTED_BODIES`` have it in other paint: their finished pictures are
+first split into neutral art, a mask and the colours of each
+(``authoring/part_paint.py``).
 """
 
 from __future__ import annotations
@@ -29,6 +30,11 @@ PAINTED_BODIES = {
     "frontier_loco": ["frontier_loco_anthony_thracite", "frontier_loco_contrary_mary",
                       "frontier_loco_jack_nimble", "frontier_loco_tomas"],
 }
+#: The characters that are one body, in the same paint, with other clothes.
+SHARED_BODIES = {
+    "bob": ["bob_01_puppet", "bob_02_tailored", "bob_03_satchel", "bob_04_wrench"],
+    "mara": ["mara_elara", "mara_vance", "mara_voss", "mara_warden"],
+}
 #: The role of a bundle member that only this stage reads.
 MEMBER_ROLE = "member"
 #: The code that decides what a wardrobe holds.
@@ -44,7 +50,7 @@ def members(residents: Path = RESIDENTS) -> dict[str, list[str]]:
     """The targets of each wardrobe."""
     found = defaultdict(list)
     if residents == RESIDENTS:
-        found.update({name: list(targets) for name, targets in PAINTED_BODIES.items()})
+        found.update({name: list(targets) for name, targets in (SHARED_BODIES | PAINTED_BODIES).items()})
     for path in sorted(residents.glob("*.chargen.yaml")):
         text = path.read_text(encoding="utf8")
         _spec, _, game = text.partition("\ngame:\n")
