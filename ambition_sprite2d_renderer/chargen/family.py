@@ -135,6 +135,13 @@ class Family:
     style: Style = STANDARD
     #: The package that draws it: ``""`` is ``draw``, ``toon`` is ``toon``.
     drawing: str = ""
+    #: How far a wrist bends to point a held item (degrees). The item turns in
+    #: the fist for the rest. ``None``: the hand turns the whole way with it.
+    wrist: Optional[float] = None
+    #: How far in front of the chest, in arm lengths, a guard is held lower
+    #: than ``motion`` authors it. Those guards are at the cheek of a small
+    #: head, which is the mouth of a large one.
+    low_guard: float = 0.0
 
 
 #: The ink of the crew (``_ai_era_kit.OUTLINE``, (34, 22, 48)).
@@ -237,6 +244,8 @@ FAMILIES["toon"] = Family(
                      arm_r=(1.12, 1.18, 1.30), arms=.98, arm_splay=12.0, leg_r=(1.06, 1.16, 1.14, 1.28), hand=1.42, foot=(1.12, 1.2, 1.2)),
     face=FaceStyle(cartoon=True),
     style=Style(key="toon", ink="#2a1428", outline=1.5),
+    wrist=32.0,
+    low_guard=.36,
 )
 
 # The void (Fia's embraced form, `targets/characters/fia.py`): black and white,

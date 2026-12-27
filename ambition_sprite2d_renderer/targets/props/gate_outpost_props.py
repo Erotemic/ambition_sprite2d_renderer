@@ -26,7 +26,7 @@ from ._authority_props_kit import (
     GOLD, GOLD_LIGHT, IRON, NAVY, NAVY_LIGHT, PAL, STEEL, STEEL_DARK, STEEL_LIGHT, STONE, STONE_LIGHT, STONE_MID,
     STONE_SHADE,
 )
-from ._district_props import INK, Piece, targets
+from ._district_props import INK, DoorLeaf, Piece, targets
 from ._town_kit import box, mix, scale
 
 YELLOW = (222, 180, 58)
@@ -265,6 +265,24 @@ def lift_house(c, g, tag):
     c.put(c.mask(box(110, g - 78, 126, g - 52)), STEEL_DARK)
     c.put(c.mask(lambda p: p.ellipse(118, g - 71, 3.2)), (122, 220, 170))
     c.put(c.mask(lambda p: p.ellipse(118, g - 60, 3.2)), (214, 90, 70))
+
+
+def lift_doors(c, k):
+    """The doors of the lift: two steel leaves in a navy frame, with a window
+    in each and a hazard band across them. They slide."""
+    c.put(c.mask(box(0, 0, 68, 104)), NAVY)
+    c.put(c.mask(box(0, 0, 68, 2.5)), GOLD)
+    c.put(c.mask(box(5, 7, 63, 104)), STEEL_DARK)
+    for x0, x1 in ((6, 33.4), (34.6, 62)):
+        leaf = c.mask(box(x0, 8, x1, 103))
+        c.put(leaf, STEEL)
+        c.put(leaf * c.mask(box(x0, 8, x0 + 2, 103)), STEEL_LIGHT)
+        c.put(c.mask(box(x0 + 6, 18, x1 - 6, 42)), STEEL_DARK)
+        c.put(c.mask(box(x0 + 7.5, 19.5, x1 - 7.5, 40.5)), (255, 214, 140))
+        band = c.mask(box(x0, 58, x1, 68))
+        c.put(band, GOLD)
+        c.put(band * c.mask(lambda p: [p.poly([(x, 68), (x + 5, 68), (x + 11, 58), (x + 6, 58)]) for x in range(-2, 66, 10)]), NAVY)
+        c.put(c.mask(box(x0 + 3, 78, x1 - 3, 97)), STEEL_DARK, .45)
 
 
 def lift_shaft(c, k):
@@ -740,6 +758,8 @@ PIECES: Dict[str, Piece] = {
     "ga_checkpoint_arch": _piece(ARCH_W, ARCH_H, checkpoint_arch),
     "ga_lift_shaft": _piece(LIFT_W, 512, lift_shaft),
     "ga_lift_head": _piece(LIFT_W, 208, lift_head),
+    "ga_lift_doors": Piece((0, 0, 68, 104), lift_doors, ink=INK,
+                           leaves=(DoorLeaf((6, 8, 34, 103), slides=True), DoorLeaf((34, 8, 62, 103), hinge="right", slides=True))),
     "ga_hoist_frame": _piece(HOIST_W, HOIST_H, hoist_frame),
     "ga_hoist_head": _piece(256, 196, hoist_head),
     "ga_rest_shelter": _piece(SHELTER_W, SHELTER_H, shelter),

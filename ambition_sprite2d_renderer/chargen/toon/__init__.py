@@ -31,6 +31,7 @@ To move a resident to this look, set ``family: toon`` in its record.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import List
 
 from ..drawkit import Part
@@ -56,6 +57,7 @@ def draw_view(fig, view, canvas) -> List[Part]:
     parts = pose_dependent_arm_depth([p for p in stage.parts if p.depth_layer not in ("joint", "joint_end")], fig, view)
     parts = details.settle(figure.over_the_arms(parts), stage.over) + held
     parts += _place_joint_caps(caps, parts)
+    parts = [replace(p, bone=p.bone.replace("_grip", "_arm_hand")) if p.name in stage.on_hand else p for p in parts]
     return sorted(parts, key=lambda p: p.z)
 
 

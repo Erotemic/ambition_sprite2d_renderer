@@ -75,7 +75,7 @@ def limb(st: Stage, a, b, radii, *, other=None, start: float = 0.0, end: float =
     return path(one) + " L " + path(two[::-1])[2:] + " Z"
 
 
-def _joint(st: Stage, name, above, below, a, b, c, upper, lower, wide, colour, fold: bool = False, marks=None) -> None:
+def _joint(st: Stage, name, above, below, a, b, c, upper, lower, wide, colour, fold: bool = False, marks=None, half: str = "") -> None:
     """One material goes on across a joint: from ``a`` over the joint ``b`` to
     ``c``. Each of the two pieces is drawn with a round end and a line round
     it, so the line of one is across the other. Two covers with no line take
@@ -83,10 +83,13 @@ def _joint(st: Stage, name, above, below, a, b, c, upper, lower, wide, colour, f
     they stay together when the joint bends. ``upper`` and ``lower`` are the
     radii at the joint and at the far end of its cover; ``wide`` is the width
     that the pieces are shaded for. ``fold`` puts a crease of cloth in the
-    bend, and ``marks`` draws what the material has on it (rings of mail)."""
+    bend, and ``marks`` draws what the material has on it (rings of mail).
+    ``half`` draws only the cover ``above`` or ``below``."""
     thin = OUT * .5 - .1
     shade = (shade_of(wide)[0] + OUT * .5, 0)
     for bone, end, (r0, r1), layer, order in ((above, a, upper, "joint_end", 0.0), (below, c, lower, "joint", 0.1)):
+        if half and bone != (above if half == "above" else below):
+            continue
         long = max(1.0, math.dist(b, end))
         reach = min(.6, (max(upper[0], lower[0]) + OUT) / long)
         piece = lambda start, stop, q0, q1: limb(st, b, end, (q0 - thin, q1 - thin), start=start, end=stop, round_end=False, round_start=start == 0)
@@ -111,6 +114,8 @@ def arms(st: Stage, w: Clothes, z) -> None:
     fig = st.fig
     rs, re, rw = fig.arm_r
     ease = 1.5 * st.k if w.over else 0.9 * st.k
+    # One width of shade from the shoulder to the hand, or it has steps.
+    wide_ = re * 2
     for depth, side, _ in SIDES:
         S, E, W = (st.joint(f"{side}_{n}") for n in ("shoulder", "elbow", "wrist"))
         tone = w.sleeve if depth == "near" or st.turn < .5 else mix(w.sleeve, (84, 40, 104), .18)
@@ -118,17 +123,15 @@ def arms(st: Stage, w: Clothes, z) -> None:
 
         def upper(p, S=S, E=E, tone=tone):
             if w.upper < 1:
-                p.shape(limb(st, S, E, (rs * .9, rs * .9, re)), w.skin, OUT, shade_of(rs * 2), LIT)
+                p.shape(limb(st, S, E, (rs * .9, rs * .9, re)), w.skin, OUT, shade_of(wide_), LIT)
             sleeve = (rs * 1.12 + ease, rs * 1.10 + ease, (re + rs) / 2 + ease, re + ease)
-            p.shape(limb(st, S, E, sleeve, end=w.upper, round_end=w.upper == 1), tone, OUT, shade_of(rs * 2), LIT)
+            p.shape(limb(st, S, E, sleeve, end=w.upper, round_end=w.upper == 1), tone, OUT, shade_of(wide_), LIT)
 
         def lower(p, E=E, W=W, tone=tone):
-            p.shape(limb(st, E, W, (re, re * 1.06, rw * 1.05)), w.skin, OUT, shade_of(re * 2), LIT)
+            p.shape(limb(st, E, W, (re, re * 1.06, rw * 1.05)), w.skin, OUT, shade_of(wide_), LIT)
             if w.lower > .5:
                 wide = rw + ease * (2.4 if full else 1.5)
-                p.shape(limb(st, E, W, (re + ease, re + ease * 1.2, wide), end=w.lower, round_end=False), tone, OUT, shade_of(re * 2), LIT)
-                cuff = w.top if w.over else mix(tone, (255, 250, 234), .3)
-                p.shape(limb(st, E, W, (wide * .98, wide * .98), start=w.lower - .07, end=w.lower + .04, round_end=False, round_start=False), cuff, IN, (-1.4, 0), 0)
+                p.shape(limb(st, E, W, (re + ease, re + ease * 1.2, wide), end=w.lower, round_end=False), tone, OUT, shade_of(wide_), LIT)
             elif w.lower > 0:
                 r = re + ease * 1.8
                 p.shape(limb(st, E, W, (r, r), start=-.02, end=w.lower, round_end=False, round_start=False), mix(tone, (255, 250, 234), .22), OUT * .8, shade_of(r * 2), LIT)
@@ -136,12 +139,18 @@ def arms(st: Stage, w: Clothes, z) -> None:
         st.part(f"{depth}_arm_u", f"{depth}_arm_u", z[f"{depth}_arm_u"], upper)
         st.part(f"{depth}_arm_l", f"{depth}_arm_l", z[f"{depth}_arm_l"], lower)
         if w.lower > .5:
+            def cuff(p, E=E, W=W, tone=tone):
+                wide = rw + ease * (2.4 if full else 1.5)
+                p.shape(limb(st, E, W, (wide * 1.02, wide * 1.04), start=w.lower - .08, end=w.lower + .055, round_end=False, round_start=False),
+                        w.top if w.over else mix(tone, (255, 250, 234), .3), IN * 1.1, (-1.4, 0), 0)
+            # Over the hand, so that the hand comes out of the sleeve.
+            st.part(f"{depth}_cuff", f"{depth}_arm_l", .5, cuff, layer="joint_end")
             _joint(st, f"{depth}_elbow", f"{depth}_arm_u", f"{depth}_arm_l", S, E, W, (re + ease, lerp(re, rs, .5) + ease), (re + ease, re + ease * 1.15), re * 2, tone, fold=True)
         elif w.upper < 1:
-            _joint(st, f"{depth}_elbow", f"{depth}_arm_u", f"{depth}_arm_l", S, E, W, (re, lerp(re, rs * .9, .4)), (re, re * 1.04), re * 2, w.skin)
+            _joint(st, f"{depth}_elbow", f"{depth}_arm_u", f"{depth}_arm_l", S, E, W, (re, lerp(re, rs * .9, .6)), (re, re * 1.036), wide_, w.skin)
         if depth == "near" or st.turn < .1:
             _shoulder(st, w, depth, S, rs * 1.12 + ease, z["torso"] + .5)
-        hand(st, w, depth, side, z[f"{depth}_arm_hand"])
+        hand(st, w, depth, side, z[f"{depth}_arm_hand"], E, W, rw, re)
 
 
 def _shoulder(st: Stage, w: Clothes, depth: str, S, r: float, z: float) -> None:
@@ -198,11 +207,16 @@ def over_the_arms(parts: list) -> list:
     return [replace(p, z=max(depth["torso"] + .5, depth[p.name.replace("shoulder", "arm_u")] + .05)) if p.name.endswith("_shoulder") else p for p in parts]
 
 
-def hand(st: Stage, w: Clothes, depth: str, side: str, z: float) -> None:
-    """A fist to hold things, an open hand to talk with, and a hand at rest."""
+def hand(st: Stage, w: Clothes, depth: str, side: str, z: float, E, W, rw: float, re: float) -> None:
+    """A fist to hold things, an open hand to talk with, and a hand at rest.
+
+    The wrist is on the bone of the hand and the fingers are on the bone of
+    the grip, that turns with a held item. A cover with no line joins them
+    (``_joint``), so at each angle the hand is one shape that comes out of
+    the sleeve or goes on from the bare arm."""
     from ..family import family_of
 
-    g, W = st.p(grip_point(st.fig, side)), st.joint(f"{side}_wrist")
+    g = st.p(grip_point(st.fig, side))
     k = st.k * family_of(st.spec).body.hand * (.92 if st.fig.female else 1.0)
     # The thumb is at the front of the hand. From the back it is hidden.
     way = 1.0 if st.turn > .5 else (1.0 if side == "right" else -1.0) * (1 if st.front else -1)
@@ -228,8 +242,8 @@ def hand(st: Stage, w: Clothes, depth: str, side: str, z: float) -> None:
             return
         thumb = lambda pts, ink: p.shape(path([q(*v) for v in pts], True), w.skin, ink, 0, 0)
         if depth == "near":
-            thumb(((1.4, -4.0), (4.6, -3.2), (6.2, -.4), (5.9, 2.0), (4.4, 2.6), (2.6, .6)), OUT * .92)
-        p.shape(path([q(*v) for v in ((-3.2, -4.9), (2.2, -4.9), (4.0, -1.8), (4.1, 2.2), (2.5, 4.9), (-2.4, 5.0), (-4.6, 2.6), (-4.6, -1.2))], True), w.skin, OUT * .92, (-1.8, -.6), LIT)
+            thumb(((1.2, -3.9), (4.9, -3.6), (7.5, -.8), (7.4, 1.9), (5.6, 2.9), (3.0, 1.2)), OUT * .85)
+        p.shape(path([q(*v) for v in ((-3.2, -4.7), (2.2, -4.7), (4.3, -1.8), (4.4, 2.1), (2.7, 4.7), (-2.4, 4.8), (-4.6, 2.5), (-4.7, -1.2))], True), w.skin, OUT * .92, (-1.8, -.6), LIT)
         knuckles(p, 1.5, 4.4)
         if depth == "far":
             thumb(((1.9, -4.3), (4.5, -3.0), (4.7, -.2), (2.6, 1.7), (-.7, 1.9), (-1.7, .5), (.3, -.7), (1.2, -2.2)), IN * .8)
@@ -248,6 +262,18 @@ def hand(st: Stage, w: Clothes, depth: str, side: str, z: float) -> None:
 
     calm = st.spec.body.rest_hand_style == "graceful"
     bone = f"{depth}_grip"
+    r, thin = rw * 1.05, OUT * .5 - .1
+    wrist = f"{depth}_wrist"
+    st.part(wrist, bone, z - .05, lambda p: p.shape(limb(st, W, g, (r, r * 1.08), start=-.2, end=.8, round_end=False, round_start=False), w.skin, OUT, shade_of(re * 2), 0))
+
+    def cover(p):
+        # As ``_joint``, and as wide as the hand where it goes into the hand.
+        piece = lambda t0, t1: limb(st, W, g, (r - thin, 3.3 * k - thin, 3.7 * k - thin), start=t0, end=t1, round_end=False, round_start=t0 == 0)
+        p.fill(piece(0, .88), w.skin)
+    st.part(f"{wrist}_below", bone, .1, cover, layer="joint")
+    if w.lower <= .5:
+        _joint(st, wrist, f"{depth}_arm_l", bone, E, W, g, (r, lerp(r, re * 1.06, .6)), (r, r), re * 2, w.skin, half="above")
+    st.on_hand.update((wrist, f"{wrist}_below"))
     st.part(f"{depth}_hand", bone, z, fist, channel=f"{depth}_hand_vis", shown=int(not calm))
     st.part(f"{depth}_hand_open", bone, z, open_, channel=f"{depth}_hand_open_vis", shown=0)
     if calm:

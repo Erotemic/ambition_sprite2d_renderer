@@ -684,6 +684,8 @@ PIECES: Dict[str, Piece] = {
     "quad_lab_arcs": TL.body((-112, -112, 100, 6), TL.loop(lab_arcs), px=3, frames=10, frame_ms=70),
 }
 
+split_door(PIECES, "quad_lecture_hall", "quad_collider_doors",
+           (DoorLeaf((COLLIDER_ARCH + 28, STREET - 96, COLLIDER_ARCH + 52, STREET)), DoorLeaf((COLLIDER_ARCH + 52, STREET - 96, COLLIDER_ARCH + 76, STREET), hinge="right")))
 split_door(PIECES, "quad_lab_front", "quad_lab_doors", (DoorLeaf((LAB_DOOR[0], STREET - 104, 2464, STREET)), DoorLeaf((2464, STREET - 104, LAB_DOOR[1], STREET), hinge="right")))
 
 TARGETS = targets(PIECES, PAL)

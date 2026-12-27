@@ -5,7 +5,7 @@ from pathlib import Path
 from ...core.curves import bezier_path
 
 from ...authoring.sheet_build import build_sheet
-from ._district_props import Piece, draw, frame_size, targets
+from ._district_props import DoorLeaf, Piece, draw, frame_size, split_door, targets
 from .barrow_masonry import rect, ring, wheel
 from .fantasy_country_props import line, oval, polygon
 
@@ -75,6 +75,37 @@ def headframe(c, _):
     rect(c,147,52,170,58,OCHRE)
     for x in (150,167):
         oval(c,x,55,.8,.8,INK)
+
+
+def stair_house(c, _):
+    """The head of the pit stair: a hut of iron sheet between the legs of the
+    headframe, with a door in it."""
+    rect(c, 6, 28, 126, 140, INK)
+    rect(c, 9, 30, 123, 140, STEEL)
+    for x in range(9, 123, 6):
+        rect(c, x, 30, x + 2, 140, LIGHT if x % 12 else ROCK)
+    rect(c, 9, 128, 123, 140, ROCK)
+    rect(c, 9, 128, 123, 130, LIGHT)
+    polygon(c, [(0, 32), (6, 14), (126, 14), (132, 32)], INK)
+    polygon(c, [(4, 29), (9, 17), (123, 17), (128, 29)], RUST)
+    rect(c, 7, 17, 125, 19, OCHRE)
+    # The frame, and the leaf of planks with its iron straps.
+    rect(c, 35, 35, 97, 140, INK)
+    rect(c, 38, 38, 94, 140, OCHRE)
+    rect(c, 42, 42, 90, 140, INK)
+    rect(c, 43, 43, 89, 140, (121, 78, 47))
+    for x in range(52, 89, 9):
+        rect(c, x, 43, x + 1.4, 140, (74, 46, 34))
+    for y in (56, 118):
+        rect(c, 43, y, 89, y + 7, INK)
+        rect(c, 43, y + 1, 89, y + 5.5, STEEL)
+        rivets(c, [(x, y + 3.2) for x in (48, 66, 84)])
+    oval(c, 82, 92, 3.6, 3.6, INK)
+    oval(c, 82, 92, 2.4, 2.4, LAMP)
+    for x in (22, 110):
+        oval(c, x, 62, 6, 8, INK)
+        oval(c, x, 62, 4, 6, LAMP)
+        rect(c, x - 7, 52, x + 7, 55, INK)
 
 
 def hopper(c, _):
@@ -810,6 +841,7 @@ PIECES = {
     "mine_falling_crystal": Piece((0, 0, 48, 64), falling_crystal, px=1.5),
 
     "mine_headframe": Piece((0, 0, 320, 292), headframe, px=1.5),
+    "mine_stair_house": Piece((0, 0, 132, 140), stair_house, px=1.5),
     "mine_hopper": Piece((0, 0, 220, 160), hopper, px=1.5),
     "mine_rail": Piece((0, 0, 320, 32), rail, px=1.5),
     "mine_rack": Piece((0, 0, 170, 120), rack, px=1.5),
@@ -822,6 +854,7 @@ PIECES = {
     "mine_cage": Piece((0, 0, 256, 160), cage, px=1),
     "mine_ore_cart": Piece((0, 0, 224, 88), cart, px=1),
 }
+split_door(PIECES, "mine_stair_house", "mine_stair_door", (DoorLeaf((43, 43, 89, 140)),))
 
 TARGETS = targets(PIECES, {})
 

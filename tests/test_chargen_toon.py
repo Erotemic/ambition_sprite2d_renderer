@@ -3,6 +3,7 @@ each view, and what the look does not have is an error."""
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import pytest
@@ -370,3 +371,51 @@ def test_no_line_crosses_an_elbow_when_the_arm_is_one_material(sleeves, joined):
     along = [(b[0] + (e[0] - b[0]) * t, b[1] + (e[1] - b[1]) * t) for e in (a, c) for t in (0, .1, .2, .3)]
     dark = [image[int(60 + (y - b[1]) * 2.5), int(60 + (x - b[0]) * 2.5), :3].sum() < 260 for x, y in along]
     assert (not any(dark)) == joined
+
+
+def _cartoon_documents(rows):
+    import tempfile
+
+    from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
+    from ambition_sprite2d_renderer.chargen.rig import write_character
+
+    files = write_character(specs.check(person("average_female", outfit={"top": "blouse", "sleeves": "long"})), Path(tempfile.mkdtemp()), rows=rows)
+    return {key: RigDocument.load(path) for key, path in files.rigs.items()}
+
+
+def test_a_wrist_bends_as_a_wrist_and_the_item_still_points_where_the_swing_says():
+    """The hand stays near the line of its forearm. The grip turns for the
+    rest, and it is the grip that the game holds an item by."""
+    from ambition_sprite2d_renderer.chargen.family import FAMILIES
+
+    limit, turned = FAMILIES["toon"].wrist, 0.0
+    apart = lambda a, b: (a - b + 180) % 360 - 180
+    doc = _cartoon_documents(["idle", "item_swing", "item_swing_up", "item_swing_down"])["side"]
+    rest = doc.solve("idle", 0.0)[0]
+    rest_bend, rest_grip = (apart(rest[a].angle, rest[b].angle) for a, b in (("near_arm_hand", "near_arm_l"), ("near_grip", "near_arm_hand")))
+    held = next(p for p in doc.data["parts"] if p["name"] == "near_hand")
+    assert held["bone"] == "near_grip"
+    for clip in ("item_swing", "item_swing_up", "item_swing_down"):
+        frames = int(doc.clips[clip]["frames"])
+        for i in range(frames):
+            world = doc.solve(clip, doc.frame_time(clip, i))[0]
+            assert abs(apart(world["near_arm_hand"].angle, world["near_arm_l"].angle) - rest_bend) < limit + 6, (clip, i)
+            turned = max(turned, abs(apart(world["near_grip"].angle, world["near_arm_hand"].angle) - rest_grip))
+    assert turned > 30
+
+
+def test_a_swing_does_not_put_a_hand_over_the_face():
+    doc = _cartoon_documents(["idle", "item_swing", "item_swing_up", "item_swing_down"])["side"]
+    fig = build(specs.check(person("average_female", outfit={"top": "blouse", "sleeves": "long"})))
+    for clip in ("item_swing", "item_swing_up", "item_swing_down"):
+        frames = int(doc.clips[clip]["frames"])
+        for i in range(frames):
+            world = doc.solve(clip, doc.frame_time(clip, i))[0]
+            head = world["head"]
+            for grip in ("near_grip", "far_grip"):
+                x, y = world[grip].origin
+                c, s = math.cos(math.radians(head.angle)), math.sin(math.radians(head.angle))
+                dx, dy = x - head.origin[0], y - head.origin[1]
+                along, over = dx * c + dy * s, -dx * s + dy * c
+                scale = float(doc.data["chargen"]["px_per_cm"]) * fig.hh
+                assert not (abs(over) < .30 * scale and .15 * scale < along < .80 * scale), (clip, i, grip)

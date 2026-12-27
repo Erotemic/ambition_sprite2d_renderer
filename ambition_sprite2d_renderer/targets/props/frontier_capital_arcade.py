@@ -8,9 +8,10 @@ from functools import partial
 from math import ceil, cos, sin, pi
 from random import Random
 from ._flat_scenery_art import western_art as flat_art
+from ._district_props import targets as piece_targets
 from ._incidental_prop_art import targets
 from .frontier_desert_biomes import rect
-from .frontier_capital_street_scale import DOOR_HEIGHT, DOOR_WIDTH, GROUND_FLOOR, UPPER_FLOOR, tone_of
+from .frontier_capital_street_scale import DOOR_HEIGHT, DOOR_WIDTH, GROUND_FLOOR, UPPER_FLOOR, street_doors, tone_of
 from .frontier_capital_urban_routes import rail, ladder, stairs, deck
 from .frontier_capital_street_life import planter, balcony_greenery
 
@@ -272,4 +273,5 @@ for span,up in ((360,True),(270,False)):
 for key,h in (('492p3',492.3),('637',637),('638',638),('514',514),('746',746)):
     ART[f'frontier_arcade_ladder_{key}']=flat_art((64,ceil(h)+24),partial(ladder,height=h),'metal')
 ROLES={name:'middle' for name in ART}
-TARGETS=targets(ART)
+DOORS=street_doors([(f'frontier_arcade_door_{n}',ART[f'frontier_arcade_{n}'],door_spec(n)) for n in FRONTAGES])
+TARGETS={**targets(ART),**piece_targets(DOORS,{})}
