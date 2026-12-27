@@ -38,7 +38,7 @@ def clock_arcade(c, k):
             p.line([(xx,305),(xx,top)],1.2,(77,73,99))
         for yy in (329,371,413):
             p.line([(b0+45,yy),(b1-45,yy)],1.4,(110,102,123))
-        for x,foot in ((b0,FLOOR),(b1-50,top)):
+        for x,foot in ((b0,FLOOR),(b1-50,FLOOR)):
             p.rect(x,291,x+50,foot,STONE_MID)
             p.rect(x+3,304,x+47,foot-12,STONE)
             p.rect(x+6,310,x+11,foot-20,STONE_LIGHT)
@@ -98,19 +98,9 @@ def clock_arcade(c, k):
         outline(p,[(364,top-51),(436,top-51),(436,top-60),(364,top-56)],(190,143,92),WOOD_DARK,1.5)
         outline(p,[(377,top-61),(423,top-61),(420,top-70),(380,top-70)],STEEL_DARK,PLAZA_INK,1)
         p.poly([(381,top-63),(419,top-63),(417,top-68),(383,top-68)],GLASS)
-        # Floating steps are supported from the wall by iron brackets.
+        # The steps. The room's own stone posts and balustrade hold and guard them.
         for a,b,y in PLAZA_STEPS:
-            p.line([(a+10,y+36),(a+38,y+16)],5,STEEL_DARK)
             _moulding(p,a,b,y,16)
-        # Rails follow the two existing stair treads; short posts support
-        # each handrail instead of leaving a floating metal line.
-        for a,b,y in PLAZA_STEPS:
-            for x in (a+9,b-9):
-                p.line([(x,y-32),(x,y)],3.2,IRON)
-                p.ellipse(x,y-33,3,3,BRONZE)
-            p.line([(a+7,y-32),(b-7,y-32)],3.1,BRONZE)
-        p.line([(b1-8,top-32),(529,480)],3.1,BRONZE)
-        p.line([(591,480),(609,544)],3.1,BRONZE)
         # Bookstall under the balcony: shelves, panels, real striped cloth.
         p.rect(84,top+94,296,FLOOR,WOOD_DARK)
         p.rect(89,top+100,291,FLOOR-48,(66,46,49))

@@ -465,6 +465,15 @@ def tape_landings(c, _kit):
     c.put(c.mask(box(510, 350, 1138, 364)), IRON)
     c.put(c.mask(box(510, 352, 1138, 356)), STEEL_LIGHT)
     c.put(c.mask(lambda p: [p.rect(x, 356, x + 3, 363) for x in range(524, 1136, 32)]), BRASS_DARK)
+    # A low landing stands on a post of its own. The two high ones share the
+    # braced posts of the guide.
+    for x, y, width in TAPE_LANDINGS:
+        if y == TAPE_LANDINGS[2][1]:
+            continue
+        mid = x + width // 2
+        c.put(c.mask(box(mid - 5, y + 30, mid + 5, ROOM_FLOOR - 14)), IRON)
+        c.put(c.mask(box(mid - 3, y + 30, mid, ROOM_FLOOR - 14)), STEEL_LIGHT)
+        c.put(c.mask(box(mid - 12, ROOM_FLOOR - 18, mid + 12, ROOM_FLOOR - 12)), STEEL)
     for x, y, width in TAPE_LANDINGS:
         end = x + width
         c.put(c.mask(lambda p: p.poly([(x + 12, y + 12), (end - 12, y + 12),

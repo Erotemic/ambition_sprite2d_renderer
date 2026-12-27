@@ -20,7 +20,7 @@ from typing import Dict
 from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
-from .magical_square_props import CREAM, GOLD, GOLD_DARK, INK, LILAC, LILAC_DARK, PINK, PINK_DARK, WOOD, star
+from .magical_square_props import CREAM, GOLD, GOLD_DARK, INK, LILAC, LILAC_DARK, PINK, PINK_DARK, WOOD, awning, star
 
 W, H = 170, 150
 COUNTER_TOP = 78
@@ -49,19 +49,19 @@ def stand(c, _k):
     for x in (14, 150):
         c.put(c.mask(box(x, 18, x + 6, H)), WOOD_DARK)
         c.put(c.mask(box(x, 18, x + 2, H)), WOOD_LIGHT, 0.6)
-    # The awning: pink and cream stripes, a scalloped edge.
-    c.put(c.mask(lambda p: p.poly([(4, 30), (20, 6), (150, 6), (166, 30)])), EDGE)
-    for n in range(8):
-        x0 = 6 + n * 20
-        colour = PINK if n % 2 == 0 else CREAM
-        c.put(c.mask(lambda p, x0=x0: p.poly([(x0, 29), (x0 + 13, 8), (x0 + 33, 8), (x0 + 20, 29)])), colour)
-    c.put(c.mask(lambda p: [p.ellipse(10 + n * 20, 30, 10, 6) for n in range(8)]), PINK_DARK)
-    c.put(c.mask(lambda p: [p.ellipse(10 + n * 20, 29, 9, 4.6) for n in range(8)]), PINK)
+    # The awning of the square's shops: each scallop is the end of its own stripe.
+    awning(c, 4, 166, 4, PINK)
     # The counter: a lilac front with a gold star, a plank top.
     c.put(c.mask(box(8, COUNTER_TOP, 162, H)), EDGE)
     c.put(c.mask(box(11, COUNTER_TOP + 8, 159, H - 2)), LILAC)
     c.put(c.mask(box(11, COUNTER_TOP + 8, 159, COUNTER_TOP + 14)), LILAC_DARK, 0.6)
     c.put(c.mask(box(11, H - 10, 159, H - 2)), LILAC_DARK, 0.5)
+    # The boards of the front, and a corner post at each end.
+    for x in (41, 63, 107, 129):
+        c.put(c.mask(box(x, COUNTER_TOP + 10, x + 1.4, H - 10)), LILAC_DARK, 0.75)
+    for x in (11, 151):
+        c.put(c.mask(box(x, COUNTER_TOP + 8, x + 8, H - 2)), WOOD)
+        c.put(c.mask(box(x, COUNTER_TOP + 8, x + 2, H - 2)), WOOD_LIGHT)
     star(c, 85, 117, 16, GOLD)
     star(c, 85, 117, 10, LEMON_LIGHT)
     c.put(c.mask(box(4, COUNTER_TOP, 166, COUNTER_TOP + 8)), WOOD)

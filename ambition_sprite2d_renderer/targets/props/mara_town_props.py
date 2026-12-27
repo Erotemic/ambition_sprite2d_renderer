@@ -94,6 +94,25 @@ def turning(r, teeth, way, colour):
     return draw
 
 
+def gear_post(axles):
+    """The iron post that carries the axles of a gear train, in front of it.
+    `axles`: how high each one is over the ground."""
+    def draw(c, k):
+        top = -max(axles) - 20
+        c.put(c.mask(lambda p: p.poly([(-6, top), (6, top), (9, -8), (-9, -8)])), IRON)
+        c.put(c.mask(lambda p: p.poly([(-6, top), (-3, top), (-5, -8), (-9, -8)])), mix(IRON, WHITE, .35))
+        c.put(c.mask(lambda p: p.ellipse(0, top, 8, 6)), COPPER)
+        c.put(c.mask(lambda p: [p.poly([(s * 7, -44), (s * 9, -44), (s * 26, -8), (s * 18, -8)]) for s in (-1, 1)]), IRON)
+        c.put(c.mask(box(-32, -8, 32, 0)), scale(IRON, .7))
+        c.put(c.mask(box(-32, -8, 32, -5)), mix(IRON, WHITE, .3))
+        for y in axles:
+            c.put(c.mask(lambda p, y=y: p.ellipse(0, -y, 15)), IRON)
+            c.put(c.mask(lambda p, y=y: p.ellipse(-1, -y - 1, 11)), BRASS)
+            c.put(c.mask(lambda p, y=y: p.ellipse(0, -y, 5)), BRASS_DARK)
+            c.put(c.mask(lambda p, y=y: [p.ellipse(x, -y, 1.6) for x in (-12.6, 12.6)]), PAL["brass"])
+    return draw
+
+
 def lamp_glow(c, x, y, r):
     c.light(c.mask(lambda p: p.ellipse(x, y, r), blur=r * .35), PAL["lamp"], .35)
 
@@ -248,7 +267,26 @@ def tavern_wall(c, k):
     c.put(c.mask(lambda p: [p.rect(x, 0, x + 1.6, g) for x in range(24, w, 32)]), WOOD_DARK, .7)
     c.tone(c.mask(box(0, 0, w, g)) * (c.noise("board", 40, 6, 3) - .5), .28)
     k.wall(0, 392, w, g, (92, 62, 46), "plain", "wainscot")
+    # The wainscot: panels in frames, each with its lit and its dark edge, and
+    # a skirting board under them.
+    rail, dark, light = (116, 80, 58), (58, 38, 30), (150, 108, 78)
+    for post, end in ((18, 312), (330, 632), (650, 952), (970, 1262)):
+        n = 3
+        wide = (end - post) / n
+        for i in range(n):
+            x0, x1 = post + i * wide + 9, post + (i + 1) * wide - 9
+            c.put(c.mask(box(x0 - 2, 408, x1 + 2, 488)), dark)
+            c.put(c.mask(box(x0, 410, x1, 486)), rail)
+            c.put(c.mask(box(x0 + 9, 419, x1 - 9, 477)), dark)
+            c.put(c.mask(box(x0 + 11, 421, x1 - 9, 477)), (100, 68, 50))
+            c.put(c.mask(lambda p, x0=x0, x1=x1: (p.rect(x0, 410, x1, 412), p.rect(x0 + 11, 475, x1 - 9, 477))), light)
+    c.tone(c.mask(box(0, 396, w, g)) * (c.noise("wainscot", 34, 5, 3) - .5), .2)
+    c.put(c.mask(box(0, 494, w, g)), dark)
+    c.put(c.mask(box(0, 494, w, 497)), rail)
+    c.put(c.mask(box(0, 386, w, 398)), COPPER_DARK)
     c.put(c.mask(box(0, 388, w, 396)), COPPER)
+    c.put(c.mask(box(0, 388, w, 390)), COPPER_LIGHT)
+    c.put(c.mask(lambda p: [p.ellipse(x, 393, 1.6) for x in range(40, w, 32)]), COPPER_DARK)
     c.put(c.mask(lambda p: [p.rect(x, 32, x + 18, g) for x in (0, 312, 632, 952, 1262)]), WOOD_DARK)
     c.put(c.mask(box(0, 60, w, 78)), WOOD_DARK)
     k.ground = g
@@ -313,6 +351,8 @@ PIECES: Dict[str, Piece] = {
     "mara_gatehouse": Piece.foreground((-136, -312, 136, 0), gatehouse, ink=INK),
     "mara_gear_large": Piece((-82, -82, 82, 82), turning(80, 16, 1, COPPER), px=3, frames=16, frame_ms=90, ink=INK),
     "mara_gear_small": Piece((-42, -42, 42, 42), turning(40, 8, -1, BRASS), px=3, frames=16, frame_ms=90, ink=INK),
+    "mara_gear_post": Piece.foreground((-36, -236, 36, 0), gear_post((86, 86 + MESH)), ink=INK),
+    "mara_gear_post_low": Piece.foreground((-36, -140, 36, 0), gear_post((112,)), ink=INK),
     "mara_lighthouse": Piece.foreground((-128, -1032, 128, 0), lighthouse, ink=INK),
     "mara_light_beam": Piece((-700, -92, 700, 92), beam, px=.5, frames=24, frame_ms=170),
     "mara_rowboat": Piece.foreground((-116, -106, 116, 0), rowboat, ink=INK),
