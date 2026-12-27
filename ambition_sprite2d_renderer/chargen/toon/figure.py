@@ -189,11 +189,28 @@ def hand(st: Stage, w: Clothes, depth: str, side: str, z: float) -> None:
     q = lambda x, y: (g[0] + (x * way * c - y * s) * k, g[1] + (x * way * s + y * c) * k)
     line = lambda pts: "M " + " L ".join(f"{a:.2f},{b:.2f}" for a, b in (q(*pt) for pt in pts))
 
+    knuckles = lambda p, y0, y1: [p.line(line([(x, y1), (x * .94, y0)]), FINE) for x in (-2.3, 0, 2.2)]
+
     def fist(p):
-        p.shape(path([q(*v) for v in ((-3.2, -4.6), (2.6, -4.8), (5.0, -1.6), (4.8, 2.6), (1.6, 4.8), (-3.2, 4.2), (-4.8, .6))], True), w.skin, OUT * .92, (-1.8, -.6), LIT)
-        for y in (-.6, 1.8):
-            p.line(line([(1.0, y), (4.2, y - .3)]), FINE)
-        p.shape(path([q(*v) for v in ((-1.2, -3.4), (2.6, -3.0), (3.6, -1.4), (2.0, -.4), (-1.6, -1.2))], True), w.skin, IN * .8, 0, 0)
+        """A hand hangs with its thumb to the front and its palm to the leg. So
+        the near hand shows its back, the far hand its palm with the thumb over
+        the fingers, and a hand from the front its thumb."""
+        if st.turn < .1:
+            p.shape(path([q(*v) for v in ((-3.0, -4.9), (2.9, -4.9), (4.2, -1.4), (4.1, 2.6), (2.2, 5.0), (-2.2, 5.0), (-4.1, 2.6), (-4.2, -1.4))], True), w.skin, OUT * .92, (-1.8, -.6), LIT)
+            if st.front:
+                p.line(line([(-3.7, 2.4), (-1.2, 3.3), (3.4, 2.7)]), FINE)
+                p.shape(path([q(*v) for v in ((-1.0, -4.3), (1.5, -4.2), (2.2, -.8), (1.9, 1.7), (.4, 2.6), (-1.1, 1.6), (-1.4, -1.0))], True), w.skin, IN * .8, 0, 0)
+            else:
+                for y in (.4, 2.7):
+                    p.line(line([(-2.9, y + .3), (0, y + .8), (2.9, y + .2)]), FINE)
+            return
+        thumb = lambda pts, ink: p.shape(path([q(*v) for v in pts], True), w.skin, ink, 0, 0)
+        if depth == "near":
+            thumb(((1.4, -4.0), (4.6, -3.2), (6.2, -.4), (5.9, 2.0), (4.4, 2.6), (2.6, .6)), OUT * .92)
+        p.shape(path([q(*v) for v in ((-3.2, -4.9), (2.2, -4.9), (4.0, -1.8), (4.1, 2.2), (2.5, 4.9), (-2.4, 5.0), (-4.6, 2.6), (-4.6, -1.2))], True), w.skin, OUT * .92, (-1.8, -.6), LIT)
+        knuckles(p, 1.5, 4.4)
+        if depth == "far":
+            thumb(((1.9, -4.3), (4.5, -3.0), (4.7, -.2), (2.6, 1.7), (-.7, 1.9), (-1.7, .5), (.3, -.7), (1.2, -2.2)), IN * .8)
 
     def rest(p):
         p.shape(path([q(*v) for v in ((-2.9, -5.0), (2.4, -5.0), (3.9, -1.2), (3.6, 3.4), (2.2, 6.4), (-1.2, 6.6), (-3.4, 3.2), (-3.9, -1.0))], True), w.skin, OUT * .92, (-1.6, -.4), LIT)
@@ -603,9 +620,9 @@ def hanging(st: Stage, w: Clothes, z) -> None:
         end = fig.y_hip + leg * w.legs.hang
         left, right = _hem(st, fig.y_belt - 2 * k, end, *wide, 9.0 * k, 1.4 * k)
         st.part("skirt", SKIRT_BONE, 20.0, lambda p: p.shape(_cloth(left, right, 2.6 * k, 4), w.bottom, OUT, shade_of(34 * k), LIT, lambda: creases(p, left, right, w.bottom, 4)), attachment=pivot())
-    if w.shirt.hem and not w.over:
-        # A tunic goes past the belt.
-        left, right = _hem(st, fig.y_belt - 2 * k, fig.y_hip + leg * w.shirt.hem, *wide, 3.6 * k, 1.6 * k)
+    if w.shirt.hem and (not w.over or o.outer_length in ("hip", "waist")):
+        # A tunic goes past the belt, and past a short coat that is over it.
+        left, right = _hem(st, fig.y_belt - 2 * k, fig.y_hip + leg * (w.shirt.hem + (.17 if w.over else 0)), *wide, 3.6 * k, 1.6 * k)
         st.part("tunic", "pelvis", 21.0, lambda p: p.shape(_cloth(left, right, 1.6 * k, 3), w.top, OUT, shade_of(28 * k), LIT, lambda: creases(p, left, right, w.top, 3)))
     if w.coat.skirt and not st.back:
         end = fig.y_hip + leg * LENGTHS["knee"]

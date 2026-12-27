@@ -109,7 +109,7 @@ def test_a_hat_covers_the_top_of_each_head_and_leaves_the_eyes(hat, base, style,
         worn = paint([p for p in drawn if p.name == "hat"])
         place = head.Head(Stage(fig, view, Canvas(2.5, (160.0, 580.0))))
         # Hair can stand out beside the band. Over the band there is only hat.
-        edge = min(b[1] for b in hair.seat(place.st, place, hat)) if library.get("hat", hat).band else .20
+        edge = min(b[1] for b in hair.seat(place.st, place, library.get("hat", hat))) if library.get("hat", hat).band else .20
         row = int(70 + (edge - .06) * fig.hh * 2.5)
         bare = on_head[:row] & ~worn[:row]
         assert bare.sum() < 25, f"{view.key}: {bare.sum()} pixels of the head show over the hat"
@@ -159,7 +159,7 @@ def test_a_profile_goes_in_order_from_the_forehead_to_the_chin(nose, jaw):
         spec = person("average_male", face={"nose": nose, "jaw": jaw, "nose_size": size})
         h = head.Head(Stage(build(specs.check(spec)), VIEW_BY_KEY["side"], Canvas(2.5, (160.0, 580.0))))
         line = h.profile()
-        root, tip, under, lip, chin = line[7], line[10], line[12], line[13], line[17]
+        root, tip, under, lip, chin = line[7], line[11], line[14], line[15], line[19]
         assert root[1] < tip[1] < under[1] < lip[1] < chin[1]
         assert tip[0] > max(root[0], under[0], lip[0], chin[0])
 
@@ -208,8 +208,8 @@ def test_the_three_views_of_a_nose_are_one_nose(nose):
     fig = build(specs.check(person("average_male", face={"nose": nose})))
     front, turned, side = (head.Head(Stage(fig, VIEW_BY_KEY[k], Canvas(2.5, (160.0, 580.0)))) for k in ("front", "front_3q", "side"))
     assert front.ridge() == turned.ridge() == side.ridge()
-    z, v, _ = side.ridge()[3]
-    assert side.profile()[10] == pytest.approx(side.at(side.turned(0, z), v))
+    z, v, _ = side.ridge()[4]
+    assert side.profile()[11] == pytest.approx(side.at(side.turned(0, z), v))
     assert front.turned(0, z) < turned.turned(0, z) < side.turned(0, z)
 
 
@@ -282,3 +282,48 @@ def test_a_chest_is_the_same_on_both_sides_and_only_a_woman_has_one(base):
     man = stage("heavy_male", "side", 1.0)
     assert man.bust((man.fig.y_chest + man.fig.y_under) / 2) == 0
     assert picture(person(base, body={"bust": .2}), "front_3q") != picture(person(base, body={"bust": .9}), "front_3q")
+
+
+def test_each_detail_draws_on_each_build_in_each_view():
+    """Each thing on the clothes, over an apron, a robe and a vest with a tunic."""
+    from ambition_sprite2d_renderer.chargen import extras
+    from ambition_sprite2d_renderer.chargen.toon.details import DETAILS
+    from ambition_sprite2d_renderer.targets.characters._townsfolk_gear import gear_parts
+
+    seen = set()
+    for base in ("slim_female", "heavy_male"):
+        for outer in ("apron", "robe", "vest"):
+            spec = person(base, outfit={"top": "tunic", "outer": outer, "outer_length": "knee"}, hair={"style": "bun"})
+            for view in VIEWS:
+                plain = {p.name for p in parts(spec, view)}
+                for name in DETAILS:
+                    with extras.using(*gear_parts([name])):
+                        drawn = parts(spec, view)
+                    names = [p.name for p in drawn]
+                    assert len(names) == len(set(names)), name
+                    assert plain <= set(names), name
+                    assert "nan" not in "".join(el.xml for p in drawn for el in p.els), name
+                    if set(names) - plain:
+                        seen.add(name)
+    assert seen == set(DETAILS)
+
+
+def test_a_thing_in_the_hand_is_under_the_fingers_and_none_is_lost():
+    from ambition_sprite2d_renderer.chargen import extras
+    from ambition_sprite2d_renderer.targets.characters._townsfolk_gear import gear_parts
+
+    for name in ("laser_sword", "field_radio"):
+        for view in VIEWS:
+            with extras.using(*gear_parts([name])):
+                order = [p.name for p in parts(person(), view)]
+            assert order.index(name) < order.index("near_hand"), (name, view.key)
+    with extras.using(*gear_parts(["poncho"])), pytest.raises(ValueError, match="no drawing for the gear 'poncho'"):
+        parts(person(), VIEW_BY_KEY["front"])
+
+
+def test_the_review_list_names_records_that_exist():
+    listed = yaml.safe_load((RECORDS.parents[2] / "docs/style_passes.yaml").read_text(encoding="utf8"))
+    for batch in listed["batches"]:
+        assert batch["status"] in ("proposed", "approved", "changes", "rejected", "published")
+        for name in batch["people"]:
+            assert (RECORDS / f"{name}.chargen.yaml").is_file(), name
