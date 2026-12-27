@@ -7,6 +7,7 @@ import math
 from dataclasses import replace
 from ambition_sprite2d_renderer.handgen import model as M
 from alice_head import C, INK, smooth
+from face import stroke
 
 SPEC = M.HandSpec().scaled(.98, 1.08)
 HANDS = {
@@ -26,7 +27,7 @@ def capsule(a, b, ra, rb):
 def draw(p, wrist, angle, roll, side='right', shape='relaxed', size=.78, skin='skin'):
     spec = SPEC if side == 'right' else SPEC.mirrored(); pose = HANDS[shape]; cam = M.Camera(wrist, angle, roll, size, pitch=0); D = M.digits(spec, pose)
     pts = {n: [cam.project(j) for j in d.joints] for n, d in D.items()}; wide = {n: [w * size * .52 for w in d.widths] for n, d in D.items()}; deep = {n: sum(cam.depth(j) for j in d.joints[1:]) / 3 for n, d in D.items()}
-    chain = lambda n: [capsule(a, b, wide[n][i] * (1 if i else 1.04), wide[n][min(i + 1, 2)]) for i, (a, b) in enumerate(zip(pts[n], pts[n][1:]))]
+    chain = lambda n: 'M' + ' L'.join(f'{x:.2f} {y:.2f}' for x, y in stroke(pts[n], [wide[n][0], wide[n][0] * .97, wide[n][1] * .97, wide[n][2] * .92])) + ' Z'
     # the palm: the hull of its two faces, so it has its thickness from the side
     q = sorted({(round(x, 3), round(y, 3)) for f in (True, False) for x, y in (cam.project(v) for v in M.palm_face(spec, f))}); half = lambda s: [s.pop() or 1 for _ in ()]
     def hull(ps):
@@ -35,12 +36,15 @@ def draw(p, wrist, angle, roll, side='right', shape='relaxed', size=.78, skin='s
             while len(out) > 1 and (out[-1][0] - out[-2][0]) * (x[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (x[0] - out[-2][0]) <= 0: out.pop()
             out.append(x)
         return out[:-1]
-    palm = hull(q) + hull(q[::-1]); path = lambda e, close=True: 'M' + ' L'.join(f'{x:.2f} {y:.2f}' for x, y in e) + ' Z'
+    palm = hull(q) + hull(q[::-1]); keep = [palm[0]]
+    for e in palm[1:]:                                    # few points far apart make a round palm
+        if math.hypot(e[0] - keep[-1][0], e[1] - keep[-1][1]) > 4.2 * size: keep.append(e)
+    palm = keep; path = smooth
     ink = lambda d, w: p.out.append(f'<path d="{d}" fill="{INK}" stroke="{INK}" stroke-width="{w}"/>'); fill = lambda d: p.out.append(f'<path d="{d}" fill="{C[skin]}"/>')
     order = sorted(D, key=lambda n: deep[n]); front = [n for n in order if deep[n] > 0.5]; back = [n for n in order if n not in front]
-    for n in D: [ink(smooth(e), p.line * 2) for e in chain(n)]
+    for n in D: ink(chain(n), p.line * 2)
     ink(path(palm), p.line * 2)
-    def digit(n): [ink(smooth(e), p.fine * .95) for e in chain(n)]; [fill(smooth(e)) for e in chain(n)]
+    def digit(n): ink(chain(n), p.fine * .95); fill(chain(n))
     for n in back: digit(n)
     fill(path(palm))
     for n in front: digit(n)

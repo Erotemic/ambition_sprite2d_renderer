@@ -10,3 +10,5 @@ Review only. The game does not use this.
 
 `../alice_b_study/` is an older study with traced outlines. This one replaces it.
 - `hands.py` draws her hands. `handgen` places the joints for a named shape (`HANDS`) and an angle.
+- `face.py` has her eyes, brows and mouth, and `EXPRESSIONS`. The features are cut to her face (`alice_head.OnFace`).
+- `poses3.py` poses her: a `Pose` by hand, or `clip(view, name, time)` from the animations of `alice_v2`.
