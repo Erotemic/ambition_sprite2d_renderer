@@ -11,9 +11,14 @@ gallery), its stair landings inside (LANDINGS: x0, x1, y), the gallery (x
 - `point_lighthouse`: the tower in red and white bands, cut away to show
   its stair inside (each landing a plank on brackets), the gallery and its
   rail, the lamp room's glass and the great lens, its two beams.
+- `point_light_cloth`: the tarred cloth that the wreckers have hung over the
+  east side of the lamp. `point_light_beam`: the beam to the east, which is
+  there when the cloth is off.
+- `point_landing` and `point_longboat`: how the wreckers came: a jetty in the
+  sea (y 1104) under the oil deck, the steps from it up to the deck, and
+  their boat.
 - `point_cottage`: the keeper's cottage, whitewashed, slate and a smoking
-  chimney, a lit window, a garden of cabbages behind a wall, a rowing boat
-  upturned on trestles, a bench facing the sea.
+  chimney, a lit window, a garden of cabbages behind a wall, a bench.
 
 Animations: ``idle``, 1 frame each, and more for the parts that move. No drop shadows.
 """
@@ -37,6 +42,14 @@ GALLERY = (860, 1140, 400)
 LANDINGS = ((930, 1000, 880), (1000, 1070, 800), (935, 1005, 720), (995, 1065, 640), (940, 1010, 560), (990, 1060, 480))
 OIL_STEP = (1120, 1216, 896)
 WATCH_DECK = (1152, 1520, 832)
+#: The sea round the rocks, the wreckers' landing in it (x0, x1, y), and the
+#: rock and the steps from its east end up to the oil deck.
+SEA, SEA_FLOOR = 1104, 1248
+LANDING = (1136, 1456, 1072)
+EAST_ROCK = (1456, 1008)
+EAST_STEPS = ((1536, 1584, 944), (1520, 1584, 888))
+#: The tower's rock ends here; the deck's first post stands on it.
+ROCK_END = 1136
 RED = (190, 50, 44)
 WHITE = (236, 232, 222)
 INSIDE = (60, 52, 50)
@@ -55,8 +68,8 @@ def tower_x(y):
 def watch_deck(c):
     """Draw the open oil deck and its lower platform."""
     left, right, top = WATCH_DECK
-    for x in (1172, 1328, 1500):
-        post(c, x, top, G, 8, TIMBER)
+    for x, foot in ((1172, LANDING[2]), (1328, LANDING[2]), (1500, EAST_ROCK[1])):
+        post(c, x, top, foot, 8, TIMBER)
         c.put(c.mask(lambda p: p.line([(x, top + 42), (x + 20, top + 8)], 4)), TIMBER)
     c.put(c.mask(lambda p: (
         p.rect(left + 14, top - 26, right - 12, top - 23),
@@ -67,8 +80,8 @@ def watch_deck(c):
     barrel(c, 1246, top, 12, 28)
     barrel(c, 1280, top, 14, 32)
     left, right, top = OIL_STEP
-    for x in (1130, 1205):
-        post(c, x, top, G, 6, TIMBER)
+    for x, foot in ((1130, G), (1205, LANDING[2])):
+        post(c, x, top, foot, 6, TIMBER)
     c.put(c.mask(box(left, top, right, top + 10)), PLANK)
     deck_edge(c, left, right, top, PLANK_LIGHT)
 
@@ -107,10 +120,71 @@ def lighthouse(c, k):
     c.put(c.mask(lambda p: [p.rect(974, y, 1026, y + 2) for y in range(gy - 86, gy - 22, 8)]), mix(LAMP, (255, 255, 255), 0.5))
     # The beams: soft light laid over the sky (a light over nothing shows
     # nothing, so they are painted, faint).
-    beams = c.mask(lambda p: (p.poly([(1026, gy - 70), (1026, gy - 40), (1560, gy - 10), (1560, gy - 140)]), p.poly([(974, gy - 70), (974, gy - 40), (440, gy - 10), (440, gy - 140)])), blur=14)
+    # The one to the east is `point_light_beam`: the wreckers have shut it.
+    beams = c.mask(lambda p: p.poly([(974, gy - 70), (974, gy - 40), (440, gy - 10), (440, gy - 140)]), blur=14)
     c.put(beams * np.clip(1 - np.abs(c.x - 1000) / 560, 0, 1), LAMP, 0.3)
     c.light(c.mask(lambda p: p.ellipse(1000, gy - 55, 80), blur=24), LAMP, 0.5)
     watch_deck(c)
+
+
+def light_beam(c, k):
+    """The beam to the east, over the reef's rocks: it is there when the cloth
+    is off."""
+    gy = GALLERY[2]
+    beam = c.mask(lambda p: p.poly([(1026, gy - 70), (1026, gy - 40), (1560, gy - 10), (1560, gy - 140)]), blur=6)
+    # Strong: it is what the climb gives back, on a pale sky.
+    c.put(beam * np.clip(1 - np.abs(c.x - 1000) / 580, 0, 1), LAMP, 0.9)
+
+
+CLOTH, CLOTH_DARK = (58, 54, 72), (38, 34, 48)
+
+
+def light_cloth(c, k):
+    """The tarred cloth that the wreckers have hung over the east side of the
+    lamp, its rope, and their pot of tar."""
+    gy = GALLERY[2]
+    cloth = c.mask(lambda p: p.poly([(988, gy - 122), (1030, gy - 126), (1062, gy - 112), (1068, gy - 60), (1060, gy - 22), (1046, gy - 30), (1034, gy - 14),
+                                     (1020, gy - 26), (1008, gy - 12), (996, gy - 28), (992, gy - 70)]))
+    c.put(cloth, CLOTH)
+    c.put(cloth * c.mask(lambda p: [p.line([(x, gy - 124), (x + 5, gy - 70), (x + 1, gy - 14)], 2.4) for x in (1000, 1016, 1032, 1048)]), CLOTH_DARK)
+    c.tone(cloth * np.clip((c.x - 1010) / 60, 0, 1), -0.2)
+    c.put(cloth * c.mask(lambda p: p.poly([(1010, gy - 82), (1028, gy - 84), (1029, gy - 66), (1011, gy - 64)])), (122, 92, 82))
+    c.put(c.mask(lambda p: p.line([(1064, gy - 84), (1096, gy - 40), (1108, gy - 28)], 1.8)), (176, 146, 98))
+    c.put(c.mask(lambda p: p.line([(986, gy - 100), (1066, gy - 92)], 1.8)), (176, 146, 98))
+
+
+def landing(c, k):
+    """The wreckers' landing under the oil deck: a jetty of stolen planks on
+    piles, and the way up its east end to the deck."""
+    x0, x1, y = LANDING
+    for x in (1164, 1240, 1316, 1392, 1444):
+        post(c, x, y, SEA_FLOOR, 9, TIMBER)
+    c.put(c.mask(lambda p: [p.line([(a, y + 44), (a + 70, y + 12)], 3.4) for a in (1168, 1320)]), TIMBER)
+    c.put(c.mask(box(x0, y, x1, y + 10)), PLANK)
+    c.put(c.mask(lambda p: [p.rect(x, y, x + 1.4, y + 10) for x in range(x0 + 14, x1, 19)]), PLANK_DARK)
+    deck_edge(c, x0, x1, y, PLANK_LIGHT)
+    # The steps: planks on brackets in the rock, and props under them.
+    for (a, b, top), foot in zip(EAST_STEPS, (EAST_ROCK[1], EAST_ROCK[1])):
+        post(c, a + 8, top, foot, 6, TIMBER)
+        c.put(c.mask(lambda p: p.line([(a + 8, top + 34), (a + 34, top + 8)], 3.4)), TIMBER)
+        c.put(c.mask(box(a, top, b, top + 10)), PLANK)
+        deck_edge(c, a, b, top, PLANK_LIGHT)
+    # What they brought: a barrel of tar, a coil, and a false light in its box.
+    barrel(c, 1186, y, 18, 30)
+    c.put(c.mask(lambda p: [p.ellipse(1220, y - 4 - i * 4, 14 - i, 3.4) for i in range(3)]), (176, 146, 98))
+    c.put(c.mask(lambda p: [p.ellipse(1220, y - 5 - i * 4, 8 - i, 1.6) for i in range(3)]), (112, 86, 56))
+
+
+def longboat(c, k):
+    """The wreckers' boat at the landing, her oars in, and her name
+    painted out."""
+    x0, x1, y = 1250, 1420, 1062
+    shape = c.mask(lambda p: p.poly([(x0 - 8, y - 14), (x0 + 14, y - 2), (x1 - 18, y - 2), (x1 + 8, y - 18), (x1 - 10, y + 34), (x1 - 34, y + 48), (x0 + 34, y + 48), (x0 + 10, y + 32)]))
+    c.put(shape, PLANK_DARK)
+    c.put(shape * c.mask(lambda p: [p.rect(x0 - 20, yy, x1 + 20, yy + 1.6) for yy in range(int(y) + 8, int(y) + 48, 9)]), scale(PLANK_DARK, 0.6))
+    c.put(shape * c.mask(box(x0 - 20, y - 20, x1 + 20, y + 4)), RED)
+    c.put(shape * c.mask(box(x0 + 40, y + 12, x0 + 96, y + 26)), (34, 30, 38))
+    c.put(c.mask(lambda p: [p.line([(x0 + 30, y - 6 - i * 4), (x1 - 34, y - 16 - i * 4)], 2.6) for i in range(2)]), PLANK_LIGHT)
 
 
 def cottage_smoke(pen, t):
@@ -119,7 +193,7 @@ def cottage_smoke(pen, t):
 
 
 def cottage(c, k):
-    x0, x1, ridge = 480, 760, G - 160
+    x0, x1, ridge = 380, 660, G - 160
     walls = c.mask(box(x0, G - 110, x1, G))
     c.put(walls, WHITE)
     c.tone(walls * (c.noise("cottage", 8, 4, 2) - 0.5), 0.08)
@@ -129,17 +203,19 @@ def cottage(c, k):
     c.put(c.mask(box(x0 + 40, G - 80, x0 + 80, G - 46)), LAMP)
     c.put(c.mask(lambda p: (p.rect(x0 + 59, G - 80, x0 + 61, G - 46), p.rect(x0 + 40, G - 64, x0 + 80, G - 62))), TIMBER)
     c.put(c.mask(box(x0 + 140, G - 70, x0 + 176, G)), (40, 70, 90))
-    # The garden wall and its cabbages; the boat on trestles; the bench.
-    c.put(c.mask(box(300, G - 30, 470, G)), (130, 126, 116))
-    c.put(c.mask(lambda p: [p.ellipse(x, G - 34, 9, 6) for x in range(320, 460, 24)]), (90, 140, 80))
-    c.put(c.mask(lambda p: (p.line([(780, G), (790, G - 30)], 3), p.line([(860, G), (850, G - 30)], 3))), TIMBER)
-    c.put(c.mask(lambda p: p.poly([(760, G - 30), (880, G - 30), (870, G - 46), (770, G - 46)])), (40, 90, 110))
-    c.put(c.mask(lambda p: (p.rect(1200, G - 24, 1290, G - 20), p.rect(1206, G - 20, 1210, G), p.rect(1280, G - 20, 1284, G), p.rect(1200, G - 44, 1204, G - 24))), TIMBER)
+    # The garden wall and its cabbages, and the bench.
+    c.put(c.mask(box(200, G - 30, 370, G)), (130, 126, 116))
+    c.put(c.mask(lambda p: [p.ellipse(x, G - 34, 9, 6) for x in range(220, 360, 24)]), (90, 140, 80))
+    c.put(c.mask(lambda p: (p.rect(100, G - 24, 178, G - 20), p.rect(106, G - 20, 110, G), p.rect(168, G - 20, 172, G), p.rect(100, G - 44, 104, G - 24))), TIMBER)
 
 
 PIECES: Dict[str, Piece] = {
-    "point_lighthouse": Piece((420, 200, 1580, G), lighthouse),
-    "point_cottage": Piece((290, 760, 1300, G), cottage, body=(300, 760, 1290, 960)),
+    "point_lighthouse": Piece((420, 200, 1580, LANDING[2]), lighthouse),
+    "point_light_beam": Piece((1000, 240, 1580, 410), light_beam),
+    "point_light_cloth": Piece((980, 268, 1112, 392), light_cloth),
+    "point_landing": Piece((1130, 880, 1590, SEA_FLOOR), landing),
+    "point_longboat": Piece((1236, 1030, 1434, 1114), longboat),
+    "point_cottage": Piece((90, 760, 680, G), cottage),
     "point_cottage_smoke": TL.body((-22, -104, 76, 6), TL.loop(cottage_smoke), px=3, frames=16, frame_ms=110),
 }
 
