@@ -41,21 +41,22 @@ ACTOR_METADATA["body"].update(mass_class="Heavy", traits=["enemy", "boss", "ai_e
 ACTOR_METADATA["tags"] = ["enemy", "boss", "ai_era", "crawler"]
 ACTOR_METADATA["animation_bindings"]["action.special.cry"] = {"animation": "cry", "events": []}
 ACTOR_METADATA["sockets"] = {
-    "mouth": {"source": "great_puppy_slug.geometry", "point": {"x": 138.0, "y": 92.0}},
-    "head": {"source": "great_puppy_slug.geometry", "point": {"x": 124.0, "y": 84.0}},
+    "mouth": {"source": "great_puppy_slug.geometry", "point": {"x": 130.0, "y": 66.0}},
+    "head": {"source": "great_puppy_slug.geometry", "point": {"x": 116.0, "y": 58.0}},
 }
 
-FRAME_SIZE = (176, 124)
+#: Published at 7.5 times this, which still fits the game's impostor cell (1120).
+FRAME_SIZE = (148, 90)
 BODY_TALL = 30.0
 #: Its body stands 30 of the frame's lengths, and 64 units in the game. This
 #: is 3.5 pixels for each unit (``authoring.texel_density`` asks 3.4), and it
 #: keeps the canvas a whole multiple of the frame, as a turned part needs.
 K = Kit(FRAME_SIZE, supersample=2, out=(int(FRAME_SIZE[0] * 7.5), int(FRAME_SIZE[1] * 7.5)))
 
-GROUND = 108.0
-TAIL = 26.0
+GROUND = 82.0
+TAIL = 18.0
 LENGTH = 80.0
-BODY_BOX = (22.0, GROUND - BODY_TALL, 136.0, GROUND)
+BODY_BOX = (14.0, GROUND - BODY_TALL, 128.0, GROUND)
 
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
@@ -367,8 +368,9 @@ def _ear(near: bool):
     return K.solid(("ear", near), shape, EAR if near else EAR_DARK, detail, outline=LINE, rim=0.0, shade=0.0)
 
 
-def _tongue(out: float):
-    long = 3.0 + 6.0 * round(out * 4) / 4
+def _tongue(out: float, room: float):
+    """It hangs, and stops over the ground: ``room`` is how far down that is."""
+    long = max(2.5, min(3.0 + 6.0 * round(out * 4) / 4, round(room)))
 
     def shape(d) -> None:
         K.rrect(d, K.home[0] - 2.4, K.home[1] - 0.8, K.home[0] + 2.4, K.home[1] + long, 2.2, WHITE)
@@ -537,7 +539,8 @@ def _render_frame(anim: str, i: int, n: int) -> Image.Image:
     K.place(img, _head(eyes, float(pose["jaw"]), float(pose["puff"])), (x, y), "head", turn)  # type: ignore[arg-type]
     if out > 0.05:
         drop = 5.0 * float(pose["jaw"])  # type: ignore[arg-type]
-        K.place(img, _tongue(out), on_head(10.6, 8.6 + drop), "tongue", turn * 0.5 + (60.0 if anim == "rush" else 0.0))
+        at = on_head(10.6, 8.6 + drop)
+        K.place(img, _tongue(out, GROUND - at[1] - 1.0), at, "tongue", turn * 0.5 + (60.0 if anim == "rush" else 0.0))
     for k, end in enumerate(stalks):
         K.place(img, _stalk_eye(eyes), end, f"stalk_eye_{k}", 0.0)
     K.place(img, _ear(True), on_head(-5.8, -6.8), "near_ear", turn * 0.8 + ear)
