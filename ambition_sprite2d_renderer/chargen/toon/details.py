@@ -334,6 +334,24 @@ def keys(st, w):
 
 
 @detail
+def rope(st, w):
+    """A coil of rope that hangs from the belt."""
+    k, y = st.k, st.fig.y_belt + 3 * st.k
+    if not st.sees(-52):
+        return
+    x = st.at(-52, y, 4 * k)[0]
+    hemp = (222, 184, 120)
+
+    def draw(p):
+        for i, (dx, tone) in enumerate(((3.2, mix(hemp, INK, .34)), (0, hemp), (-2.6, mix(hemp, (255, 250, 234), .25)))):
+            ring = oval(x + dx * k, y + 11 * k, 6.4 * k, 10.5 * k)
+            p.line(ring, 3.0 * k + 2.4)
+            p.line(ring, 3.0 * k - .4, tone)
+        p.shape(box(x - 5 * k, y - 1.5 * k, x + 5 * k, y + 3 * k, 1.6 * k), mix(hemp, INK, .2), IN * .9, 0, 0)
+    at_waist(st, "rope", draw, 25.0)
+
+
+@detail
 def towel(st, w):
     """A cloth over the right shoulder."""
     fig, k = st.fig, st.k

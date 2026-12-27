@@ -126,3 +126,14 @@ batches:
       mara_elara: {face: {nose: button, mouth: smile, brow: soft}, hair: {style: braid}, game: {gear: [cog, towel]}}
       mara_warden: {face: {nose: button, mouth: neutral, brow: straight}, hair: {style: bob}, game: {gear: [cog, epaulettes, keys]}}
       mara_elias: {face: {nose: broad, mouth: neutral, brow: soft}, game: {gear: [cog, keys]}}
+  - id: 3
+    title: The Pirate Port
+    status: proposed
+    proposed: 2026-12-27
+    people:
+      port_bram: {face: {mouth: neutral, brow: heavy}, game: {gear: [brass_buttons, keys, cuff_trim]}}
+      port_agnes: {face: {mouth: smile, brow: soft}, game: {gear: [rope, towel]}}
+      port_ines: {face: {mouth: smirk, brow: arched}, game: {gear: [pencil, lanyard, pouches]}}
+      port_jory: {face: {mouth: smile, brow: soft}, game: {gear: [patches, neckerchief, rope]}}
+      port_tomas: {face: {mouth: frown, brow: soft}, game: {gear: [satchel, patches]}}
+      port_wren: {face: {mouth: smile, brow: arched}, game: {gear: [towel, keys, embroidery]}}
