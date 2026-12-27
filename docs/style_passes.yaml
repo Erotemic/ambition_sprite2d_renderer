@@ -111,3 +111,15 @@ batches:
       business_professor: {face: {mouth: neutral, brow: arched}, game: {gear: [brooch]}}
       business_records_clerk: {face: {mouth: neutral, brow: soft}, outfit: {outer_length: knee}, game: {gear: [lanyard, pencil]}}
       business_solly_darity: {face: {mouth: smirk, brow: angled}, outfit: {outer_length: hip}, game: {gear: [pins]}}
+  - id: 2
+    title: Mara Town
+    status: proposed
+    proposed: 2026-12-27
+    # The joke of the town holds: the women have one face, and each differs by
+    # one garment. So they all get the same settings. Everyone has gears.
+    people:
+      mara_vance: {face: {mouth: smile, brow: soft}, game: {gear: [cog, pouches]}}
+      mara_voss: {face: {mouth: smile, brow: soft}, game: {gear: [cog, pouches, workshop_wrench]}}
+      mara_elara: {face: {mouth: smile, brow: soft}, game: {gear: [cog, pouches]}}
+      mara_warden: {face: {mouth: smile, brow: soft}, game: {gear: [cog, pouches]}}
+      mara_elias: {face: {mouth: neutral, brow: soft}, game: {gear: [cog, keys]}}
