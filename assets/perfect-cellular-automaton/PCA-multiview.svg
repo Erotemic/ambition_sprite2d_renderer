@@ -185,13 +185,13 @@
         <path
    id="path68646"
    inkscape:label="foot"
-   d="m 390.83,261.951 5.89,-1.474 10.467,-1.047 6.879,-0.25 6.194,8.251 7.166,7.03 3.421,4.334 -11.024,0.64 -29.664,0 z"
+   d="m 390.83,261.951 5.89,-1.474 10.467,-1.047 6.879,-0.25 6.194,10.145 7.166,8.644 3.421,5.329 -11.024,0.787 -29.664,0 z"
    transform="translate(-208.175,-63.695)"
    style="stroke:#000000;fill:#181715;fill-opacity:1;stroke-width:0.706;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none" />
         <path
    id="path68648"
    inkscape:label="toes"
-   d="m 407.824,278.879 0.941,-3.96 4.577,-7.112 6.898,-0.496 7.766,7.432 3.567,4.265 -11.737,0.765 z"
+   d="m 407.824,283.401 0.941,-4.869 4.577,-8.745 6.898,-0.61 7.766,9.138 3.567,5.244 -11.737,0.941 z"
    transform="translate(-208.175,-63.695)"
    style="stroke:#000000;fill:#fdedc4;fill-opacity:1;stroke-width:0.706;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none" />
       </g>
