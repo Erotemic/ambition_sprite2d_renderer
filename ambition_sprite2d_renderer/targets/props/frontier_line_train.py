@@ -32,6 +32,12 @@ LINER = (112, 74, 50)
 SEAT = (138, 52, 44)
 
 
+def join(p, x):
+    """The couplers in the gap from a car's east end at `x` to the next car."""
+    coupler(p, x, 1, GANGWAY / 2)
+    coupler(p, x + GANGWAY, -1, GANGWAY / 2)
+
+
 def _bench(c, x, facing):
     """A slatted seat for two, seen from its side."""
     back = x if facing > 0 else x + 40
@@ -93,7 +99,7 @@ def coach(tag, number):
         c.put(c.mask(box(x0 + 8, FLOOR + 14, x1 - 8, FLOOR + 16)), BRASS)
         c.put(c.mask(box(x0 + 8, UNDER - 27, x1 - 8, UNDER - 25)), BRASS)
         deck_edge(c, x0, x1, FLOOR, PLANK_LIGHT)
-        rail_stencil(c, x1 / 2 - 40, FLOOR + 22, f"N4-0{number}", 14, LINE_CREAM)
+        rail_stencil(c, x1 / 2 - 40, FLOOR + 18, f"N4-0{number}", 14, LINE_CREAM)
         roof = c.mask(lambda p: p.poly([(x0 - 6, ROOF + 17), (x0 - 6, ROOF + 7), (x0 + 8, ROOF),
                                         (x1 - 8, ROOF), (x1 + 6, ROOF + 7), (x1 + 6, ROOF + 17)]))
         c.put(roof, RAIL_INK)
@@ -104,8 +110,9 @@ def coach(tag, number):
         rail_sill(c, x0, x1, UNDER - 16, UNDER)
         wheels(c, x0, x1, tag=tag, wheeled=False)
         freight_gangway(c, x1, x1 + GANGWAY)
-        if number == 1:
-            with ink(c) as p:
+        with ink(c) as p:
+            join(p, x1)
+            if number == 1:
                 coupler(p, x0, -1)
 
     return draw
@@ -174,6 +181,8 @@ def flat(c, k):
     """The flat car with a stack to climb from its deck to the roofs."""
     flat_car(0, 480, [(16, 112, 544), (300, 364, 544), (364, 460, 544)], "line flat", wheeled=False)(c, k)
     freight_gangway(c, 480, 480 + GANGWAY)
+    with ink(c) as p:
+        join(p, 480)
 
 
 ENGINE = 760

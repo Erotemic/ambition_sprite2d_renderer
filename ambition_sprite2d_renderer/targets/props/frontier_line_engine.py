@@ -125,9 +125,12 @@ def truck(p, x, wheels):
         rivet(p, at, 702.5, 2.4, BRASS)
 
 
-def coupler(p, x, facing):
+def coupler(p, x, facing, reach=12):
     """The knuckle at the end of a sill. It meets the one on the next car
-    half way across the gap between them."""
+    half way across the gap between them: `reach` is half of that gap."""
+    if reach > 12:
+        plate(p, x - 2 if facing > 0 else x - reach + 10, 658, x + reach - 10 if facing > 0 else x + 2, 666, STEEL, INK, 1.6, 1)
+        x += facing * (reach - 12)
     at = lambda *pts: [(x + facing * a, b) for a, b in pts]
     p.poly(at((-2, 657), (5, 657), (7, 655), (12, 655), (12, 669), (7, 669), (5, 667), (-2, 667)), STEEL, INK, 1.6)
     p.line(at((0, 659), (6, 659), (8, 657.6), (11, 657.6)), STEEL_L, 1.3)
