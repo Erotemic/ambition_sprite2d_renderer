@@ -31,6 +31,7 @@ outfit:
   - scarf
   accent_color: '#b0453a'
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_village_daichi
   description: A resident of the Ninja Village (gate address SILENT), a mountain village of the ninja dimension. Generated
     by chargen; it parodies no one, and its look is everyday village dress, not a costume. A young adult who wants to pass

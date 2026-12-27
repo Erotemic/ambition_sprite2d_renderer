@@ -70,6 +70,7 @@ outfit:
   hat_color: '#7f8a4a'
   tunic_extension: 0.12
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: gnome_forager
   description: A woodland gnome in a moss-green felt cap, a short coat and field boots.
     Braided hair and a narrow frame distinguish this appearance.

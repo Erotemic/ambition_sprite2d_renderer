@@ -62,6 +62,7 @@ BODY_BOX = (17.0, GROUND - BODY_TALL, 131.0, GROUND)
 
 ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120),
+    ("sleep", 10, 170),
     ("walk", 10, 90),
     ("cry", 16, 80),
     ("slam_tell", 8, 100),
@@ -425,6 +426,14 @@ def _idle(i: int, n: int) -> Pose:
              eyes="closed" if i == n - 2 else "open", flank="closed" if i == 2 else "open")
 
 
+def _sleep(i: int, n: int) -> Pose:
+    """Its chin is on the floor, its eyes are shut and its stalks hang. It
+    breathes, and the face on its back opens an eye for a moment."""
+    ph, s, c = _loop(i, n)
+    return P(phase=ph, amp=0.02, tall=0.90 + 0.055 * s, reach=1.0 * s, head=(0.5 - 0.5 * s, 13.0), ear=-2.0 + 2.0 * c, stalk=58.0 + 5.0 * s,
+             tongue=0.35, eyes="closed", puff=0.5 + 0.5 * s, flank="open" if i in (6, 7) else "closed", bud="closed")
+
+
 def _walk(i: int, n: int) -> Pose:
     ph, s, c = _loop(i, n)
     return P(phase=ph, amp=0.17, tall=1.0 - 0.04 * s, reach=3.0 * s, tail=3.0 * c, head=(-0.8 * c, 3.0 * c), ear=9.0 * c, stalk=-14.0 + 6.0 * s,
@@ -502,7 +511,7 @@ def _death(i: int, n: int) -> Pose:
     return keys(i / max(1, n - 1), [(0.0, hit), (0.3, hit), (0.6, sag), (0.9, flat), (1.0, flat)])
 
 
-POSES = {"idle": _idle, "walk": _walk, "cry": _cry, "slam_tell": _slam_tell, "slam": _slam, "rush_tell": _rush_tell, "rush": _rush,
+POSES = {"idle": _idle, "sleep": _sleep, "walk": _walk, "cry": _cry, "slam_tell": _slam_tell, "slam": _slam, "rush_tell": _rush_tell, "rush": _rush,
          "spit_tell": _spit_tell, "spit": _spit, "dazed": _dazed, "hurt": _hurt, "death": _death}
 
 

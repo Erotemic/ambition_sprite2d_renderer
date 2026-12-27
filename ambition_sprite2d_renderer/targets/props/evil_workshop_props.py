@@ -169,7 +169,12 @@ def boiler(c, _k):
     c.tone(boiler * np.clip((c.x - (b0 + b1) / 2) / ((b1 - b0) / 2), -1, 1), -0.25)
     c.put(boiler * c.mask(lambda p: [p.rect(b0, y, b1, y + 3) for y in (g - 120, g - 70)]), scale(COPPER, 0.7))
     c.put(boiler * c.mask(lambda p: [p.ellipse(x, y, 1.6) for x in range(b0 + 8, b1, 14) for y in (g - 118, g - 68)]), COPPER_LIGHT)
-    c.put(c.mask(lambda p: [p.rect(x - 6, g - 20, x + 6, g) for x in (b0 + 20, b1 - 20)]), IRON)
+    # Its cradle: two saddles on splayed legs, on a plate that is on the floor.
+    c.put(c.mask(lambda p: [p.poly([(x - 9, g - 22), (x + 9, g - 22), (x + 17, g - 5), (x - 17, g - 5)]) for x in (b0 + 28, (b0 + b1) / 2, b1 - 28)]), STEEL)
+    c.put(c.mask(lambda p: [p.poly([(x + 2, g - 22), (x + 9, g - 22), (x + 17, g - 5), (x + 6, g - 5)]) for x in (b0 + 28, (b0 + b1) / 2, b1 - 28)]), IRON)
+    c.put(c.mask(box(b0, g - 25, b1, g - 20)), scale(COPPER, 0.6))
+    c.put(c.mask(box(b0 - 4, g - 6, b1 + 4, g)), IRON)
+    c.put(c.mask(box(b0 - 4, g - 6, b1 + 4, g - 4)), STEEL)
     c.put(c.mask(lambda p: (p.rect(b0 + 40, CEILING, b0 + 54, g - 160), p.rect(b1 - 60, CEILING, b1 - 46, g - 160))), COPPER)
     gx, gy = (b0 + b1) / 2, g - 96
     c.put(c.mask(lambda p: p.ellipse(gx, gy, 18)), (236, 230, 210))

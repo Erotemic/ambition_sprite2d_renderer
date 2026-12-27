@@ -26,5 +26,6 @@ outfit:
   hat_color: '#7a4a32'
   accessories: [suspenders]
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_shopkeeper
   description: Otis Bend, a dog, keeps the Corner Store, which is not on a corner.

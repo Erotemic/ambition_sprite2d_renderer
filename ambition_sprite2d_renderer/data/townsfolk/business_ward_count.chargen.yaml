@@ -33,6 +33,7 @@ outfit:
   accessories: [scarf]
   accent_color: '#d8a848'
 game:
+  extra_rows: [sleep_start, sleep, wake]
   frame_bottom_padding: 12
   character_id: npc_business_ward_count
   description: >-

@@ -33,6 +33,7 @@ outfit:
   hat_color: '#3a322c'
   accessories: [scarf]
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_clothier
   description: Merino Selvedge, a ram, cuts and hems clothes in the arcade.
   gear: [tape_measure]

@@ -7,7 +7,7 @@ Drawn in room coordinates (`_district_props`) on the numbers of
 the ground (y 704); the squares (SQUARES, their tops walked on) and the
 ledge up to the last (y 496).
 
-- `meadow_farm`: Farmer Fibbs's cottage and its fence, his counting board of
+- `meadow_farm`: Farmer Fibbs's house and its fence, his counting board of
   rabbits (1, 1, 2, 3, 5, 8, and a 13 chalked over the edge).
 - `meadow_squares`: garden plots in squares of 1, 1, 2, 3, 5 and 8, each
   framed in boards, a quarter of the golden spiral drawn across each: the
@@ -26,9 +26,9 @@ from typing import Dict
 
 import numpy as np
 
-from ._district_props import Piece, targets
+from ._district_props import INK, Piece, targets
 from ._town_kit import box, mix, scale
-from .math_town_terraces import PAL
+from .math_town_terraces import BLUE, PAL, TERRACOTTA
 
 W, FLOOR = 2400, 704
 #: The squares: (x0, side). Their tops are walked on.
@@ -49,14 +49,18 @@ CHALK = (236, 236, 228)
 
 
 def farm(c, k):
-    # The cottage has a red roof and two windows.
-    x0, x1, top = 120, 420, 520
-    c.put(c.mask(box(x0, top, x1, FLOOR)), PLASTER)
-    c.put(c.mask(lambda p: p.poly([(x0 - 20, top + 4), ((x0 + x1) / 2, top - 90), (x1 + 20, top + 4)])), ROOF)
-    c.put(c.mask(lambda p: [p.line([(x, top + 4), ((x0 + x1) / 2, top - 90)], 1) for x in range(x0 - 10, x1 + 20, 22)]), scale(ROOF, 0.75))
-    for left in (160, 300):
-        c.put(c.mask(box(left, 570, left + 80, 630)), (130, 170, 200))
-        c.put(c.mask(lambda p: (p.rect(left + 38, 570, left + 42, 630), p.rect(left, 598, left + 80, 602))), PLASTER)
+    """The house, from the parts of the town: a stone foot, limewashed walls, a
+    clay roof, two shuttered windows with flowers, a door and a chimney."""
+    k.ground = FLOOR
+    x0, x1, top = 120, 420, 556
+    k.chimney(356, 520, 24, 66, TERRACOTTA)
+    k.wall(x0, top, x1, FLOOR, PLASTER, "plaster", "farm")
+    k.wall(x0, FLOOR - 26, x1, FLOOR, PAL["stone"], "stone", "farm_foot")
+    k.hipped(x0, x1, top + 4, 96, ROOF, "clay", overhang=22, inset=0.24, tag="farm_roof")
+    k.eave_shade(x0, x1, top + 6, 12)
+    for cx in (180, 360):
+        k.window(cx, 596, 38, 46, shutters=BLUE, frame=PAL["wood"], flowers=(222, 92, 96), tag=("farm_window", cx))
+    k.door(270, 50, 104, (70, 118, 92), number=True, tag="farm_door")
     # The fence along the farm.
     c.put(c.mask(lambda p: [p.rect(x, FLOOR - 44, x + 6, FLOOR) for x in range(440, 860, 40)]), BOARD)
     c.put(c.mask(lambda p: [p.rect(440, y, 860, y + 5) for y in (FLOOR - 36, FLOOR - 18)]), BOARD)
@@ -132,9 +136,9 @@ def field(c, k):
 
 
 PIECES: Dict[str, Piece] = {
-    "meadow_farm": Piece((90, 420, 880, FLOOR), farm),
-    "meadow_squares": Piece((890, 440, 1550, FLOOR), squares),
-    "meadow_field": Piece((1590, 380, W - 40, FLOOR), field),
+    "meadow_farm": Piece((90, 420, 880, FLOOR), farm, ink=INK),
+    "meadow_squares": Piece((890, 440, 1550, FLOOR), squares, ink=INK),
+    "meadow_field": Piece((1590, 380, W - 40, FLOOR), field, ink=INK),
 }
 
 TARGETS = targets(PIECES, PAL)

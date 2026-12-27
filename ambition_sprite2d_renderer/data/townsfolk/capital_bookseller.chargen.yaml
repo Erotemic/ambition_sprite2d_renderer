@@ -30,6 +30,7 @@ outfit:
   hat_color: '#3a322c'
   accessories: [glasses]
 game:
+  extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_bookseller
   description: Margin Page, an owl, sells books and papers on the High Terrace.
   gear: [brooch]

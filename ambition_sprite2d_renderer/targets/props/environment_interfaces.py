@@ -26,7 +26,7 @@ def profile(w, y, amp, rng, n=13):
 
 def bank(c, theme, variant):
     w,h=c.size; ink,body,mid,edge,accent=PALETTES[theme]; rng=Random(831+variant)
-    q=profile(w,h*.42,h*.16,rng); q[0]=(12,h*.68); q[-1]=(w-12,h*.68)
+    q=profile(w,h*.42,h*.16,rng); q[0]=(12,h*.88); q[-1]=(w-12,h*.88)
     q=curve(q) if theme in ('sand','garden','marsh') else q
     b=h-10
     c.poly(q+[(w-12,b),(12,b)],ink,None)
