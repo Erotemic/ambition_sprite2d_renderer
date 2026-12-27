@@ -35,6 +35,7 @@ GROUNDED: Tuple[str, ...] = (
     "land_recovery",
     "walk_stop",
     "jump_squat",
+    "slide",
 )
 
 
