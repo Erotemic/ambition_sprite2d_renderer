@@ -115,7 +115,7 @@ batches:
       business_solly_darity: {face: {mouth: smirk, brow: angled}, outfit: {outer_length: hip}, game: {gear: [pins]}}
   - id: 2
     title: Mara Town
-    status: approved
+    status: published
     proposed: 2026-12-27
     approved: 2026-12-27
     # Jon, 2026-12-27: the Maras are to be a little different from each other,
@@ -130,7 +130,7 @@ batches:
       mara_elias: {face: {nose: broad, mouth: neutral, brow: soft}, game: {gear: [cog, keys]}}
   - id: 3
     title: The Pirate Port
-    status: approved
+    status: published
     proposed: 2026-12-27
     approved: 2026-12-27
     people:

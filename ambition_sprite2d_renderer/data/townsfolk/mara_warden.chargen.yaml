@@ -38,3 +38,5 @@ game:
   character_id: npc_mara_warden
   description: 'Warden Mara, who wards the gate of Mara Town, in the Unfinished dimension. She is an engineer.'
   gear: [cog, epaulettes, keys]
+  holds: top_hat
+  grip: carried

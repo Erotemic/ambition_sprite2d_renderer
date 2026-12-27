@@ -37,3 +37,5 @@ game:
   character_id: npc_mara_voss
   description: 'Mara Voss, who makes clocks in Mara Town, in the Unfinished dimension. She is an engineer.'
   gear: [cog, bib_tools, pouches, workshop_wrench]
+  holds: top_hat
+  grip: carried

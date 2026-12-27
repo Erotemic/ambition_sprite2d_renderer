@@ -38,3 +38,5 @@ game:
   character_id: npc_mara_elara
   description: 'Mara Elara, who keeps the tavern in Mara Town, in the Unfinished dimension. She was an engineer. She is an engineer.'
   gear: [cog, towel]
+  holds: top_hat
+  grip: carried

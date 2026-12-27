@@ -40,3 +40,5 @@ game:
   character_id: npc_mara_elias
   description: 'Elias, who keeps the lighthouse of Mara Town, in the Unfinished dimension. There is no sea. He is an engineer.'
   gear: [cog, keys]
+  holds: top_hat
+  grip: carried

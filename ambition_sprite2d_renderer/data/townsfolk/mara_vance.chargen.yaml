@@ -38,3 +38,5 @@ game:
   character_id: npc_mara_vance
   description: 'Mara Vance, who keeps the library in Mara Town, in the Unfinished dimension. She is an engineer.'
   gear: [cog, pencil, satchel]
+  holds: top_hat
+  grip: carried
