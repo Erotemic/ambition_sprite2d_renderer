@@ -1336,7 +1336,8 @@ def build_library(fig: Figure, grip: str = "blade", *,
                  cat="status"))
     add(_seq("death", 8, 110, False, _even([hit, k.pose(root=(-0.03, -0.12, 0), spin=-35, head=(20, 0), face="pained"), down_back,
                                             k.lying(face_up=True, blink=1.0)]), cat="reaction"))
-    add(_seq("death_idle", 4, 200, True, _cycle([k.lying(face_up=True, blink=1.0), k.lying(face_up=True, blink=1.0, head=(-2, 0))]), cat="reaction"))
+    # Dead: one still pose, the last of `death`.
+    add(_seq("death_idle", 1, 200, True, _cycle([k.lying(face_up=True, blink=1.0)]), cat="reaction"))
     trip = k.lying(face_up=False, face="pained")
     add(_seq("trip_fall", 6, 80, False, _even([hit, trip]), cat="reaction"))
     add(_seq("trip_land", 6, 80, False, _even([trip, replace(trip, root=(trip.root[0], trip.root[1] - 0.004 * k.H, trip.root[2])), trip]), cat="reaction"))

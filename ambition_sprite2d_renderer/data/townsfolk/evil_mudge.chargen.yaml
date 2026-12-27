@@ -23,6 +23,9 @@ outfit:
   outer: cardigan
   outer_length: hip
   outer_color: '#6a5a3a'
+  sleeve_band_side: right
+  sleeve_band_color: '#b82428'
+  sleeve_band_mark: castle_godwin
   bottom: long_skirt
   bottom_color: '#2e2a34'
   shoes: boots
