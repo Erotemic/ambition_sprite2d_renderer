@@ -68,7 +68,9 @@ def test_a_hat_leaves_the_eyes_of_an_animal(species, hat):
         if view.c > -.1:
             drawn = {p.name: p for p in parts(spec, view)}
             eyes, worn = painted([drawn["face_eyes__neutral"]], fig), painted([drawn["hat"]], fig)
-            assert (eyes & worn).sum() < .30 * eyes.sum(), f"{species} {view.key}"
+            # The eyes of an alligator are on the top of its head, before the hat.
+            if drawn["face_eyes__neutral"].z < drawn["hat"].z:
+                assert (eyes & worn).sum() < .30 * eyes.sum(), f"{species} {view.key}"
 
 
 def test_an_animal_has_the_body_of_a_person():
@@ -109,3 +111,19 @@ def test_the_wig_leaves_the_eyes():
         over = painted([p for p in drawn.values() if p.name == "kanzashi"], fig)
         assert (eyes & over).sum() < .1 * eyes.sum(), key
         assert drawn["face_eyes__neutral"].z > max(p.z for p in drawn.values() if p.name.startswith("wig"))
+
+
+def test_the_head_of_an_alligator_is_low_and_long_with_its_eyes_on_the_top():
+    """Not a person with a snout (Jon, 2026-12-27)."""
+    spec = beast("alligator")
+    fig = build(specs.check(spec))
+    drawn = {p.name: p for p in parts(spec, VIEW_BY_KEY["side"])}
+    rows, cols = np.nonzero(painted([drawn["head"]], fig))
+    high, long = np.ptp(rows), np.ptp(cols)
+    assert long > 2.0 * high
+    eyes = np.nonzero(painted([drawn["face_eyes__neutral"]], fig))[0]
+    assert eyes.mean() < rows.min() + .08 * high, "the eyes are over the skull"
+    # From three-quarters, the far eye is behind the head.
+    drawn = {p.name: p for p in parts(spec, VIEW_BY_KEY["front_3q"])}
+    assert drawn["face_eyes__neutral_far"].z < drawn["head"].z < drawn["face_eyes__neutral"].z
+    assert drawn["face_eyes__neutral_far"].opacity == drawn["face_eyes__neutral"].opacity

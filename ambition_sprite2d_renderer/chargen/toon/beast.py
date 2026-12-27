@@ -13,7 +13,9 @@ from __future__ import annotations
 import math
 from typing import Dict, List, Type
 
-from ...authoring.toon_pen import oval, path, poly
+from ...authoring.toon_pen import box, oval, path, poly
+from ..species import ALBINO
+from ..face import NEUTRAL
 from .head import Head, faces, skin_of
 from .solid import both, cone, outline, thin
 from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, rgb, vivid
@@ -45,7 +47,10 @@ class Beast(Head):
         self.mark = vivid(st.spec.palette.hair, 1.12)
         self.pale = mix(self.fur, CREAM, self.PALE)
         self.reach = self.spec.muzzle
+        self.hatted = st.spec.outfit.hat != "none"
         self._forms = self.skull() + self.snout()
+        if not self.hatted:
+            self._forms += [self.stalk(ear, s) for ear in self.horns_up() for s in (-1, 1)]
         # From behind, only the end of a muzzle shows, and its corner is soft.
         self.whole = self.round(self._forms, self.SOFT if st.front else self.BEHIND)
 
@@ -58,9 +63,18 @@ class Beast(Head):
         return []
 
     def ears(self) -> List[list]:
-        """The outline of the left ear: from its base down or up its front (and
-        inner) edge, and back along its outer edge."""
+        """The outline of a left ear that hangs: from its base down its front
+        (and inner) edge, and back along its outer edge."""
         return []
+
+    def horns_up(self) -> List[list]:
+        """A left ear that stands up: balls from its base to its tip. It is a
+        part of the skull, so it has no line at its base."""
+        return []
+
+    def stalk(self, ear, s, wide=1.0, forward=0.0):
+        balls = [(s * l, z + forward, v, rad * wide) for l, z, v, rad in ear]
+        return [q for a, b in zip(balls, balls[1:]) for q in cone(a, b, 7)]
 
     # Places.
 
@@ -101,30 +115,36 @@ class Beast(Head):
 
     def paint(self) -> None:
         st, hh = self.st, self.hh
-        hat = st.spec.outfit.hat != "none"
-        for i, ear in enumerate(self.ears()):
+        for ear in self.ears():
             for s in (1, -1):
                 l, z = (sum(q[i] for q in ear) / len(ear) for i in (0, 1))
                 near = self.depth(s * l, z - .10) > 0
-                up = min(q[2] for q in ear) < 0
                 xs = [self.turned(s * q[0], q[1]) for q in ear]
-                if not up and max(xs) - min(xs) < .12 and st.back:
+                if max(xs) - min(xs) < .12 and st.back:
                     continue  # edge on, it is only a line
                 # An ear that hangs is over the arm of a pair of glasses.
-                z_ = 58.0 if hat and up else (50.6 if up else 55.2) if near else 49.4
-                st.part(f"ear_{'left' if s > 0 else 'right'}{i or ''}", "head", z_, lambda p, s=s, ear=ear, near=near: self.ear(p, s, ear, near))
+                st.part(f"ear_{'left' if s > 0 else 'right'}", "head", 55.2 if near else 49.4, lambda p, s=s, ear=ear: self.ear(p, s, ear))
+        if self.hatted:
+            # They come out through the hat.
+            for ear in self.horns_up():
+                for s in (1, -1):
+                    st.part(f"ear_{'left' if s > 0 else 'right'}", "head", 58.0 - .1 * (self.depth(s, 0) < 0), lambda p, s=s, ear=ear: self.upright(p, s, ear))
         st.part("head", "head", 50.0, lambda p: p.shape(self.whole, self.fur, OUT, (-hh * .11, 0), LIT, lambda: self.marks(p)))
         if st.front:
             self.front()
 
-    def ear(self, p, s, ear, near) -> None:
+    def ear(self, p, s, ear) -> None:
         pts = [self.put(s * l, z, v) for l, z, v in ear]
-        tone = self.ear_tone()
-        p.shape(path(pts, True), tone, OUT * .9, (-1.6, 0), LIT)
+        p.shape(path(pts, True), self.ear_tone(), OUT * .9, (-1.6, 0), LIT)
+
+    def upright(self, p, s, ear) -> None:
+        p.shape(self.round([self.stalk(ear, s)], 0, .04), self.ear_tone(), OUT * .9, (-1.6, 0), LIT, lambda: self.hollow(p, s, ear))
+
+    def hollow(self, p, s, ear) -> None:
+        """The inside of an ear, that is open to the front."""
         inner = self.inner_ear()
         if inner and self.st.front:
-            mx, my = sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts)
-            p.fill(path([(lerp(x, mx, .42), lerp(y, my, .36) + self.hh * .015) for x, y in pts], True), inner)
+            p.fill(self.round([self.stalk([(l, z, lerp(ear[-1][2], v, .82), rad * (.55 if i else .34)) for i, (l, z, v, rad) in enumerate(ear)], s, 1.0, .045)], 0, .04), inner)
 
     def ear_tone(self):
         return self.fur
@@ -134,6 +154,10 @@ class Beast(Head):
 
     def marks(self, p) -> None:
         """What is on the coat. It is cut by the outline of the head."""
+        if not self.hatted:
+            for ear in self.horns_up():
+                for s in (-1, 1):
+                    self.hollow(p, s, ear)
         if self.st.front and self.snout():
             self.muzzle_patch(p)
 
@@ -232,12 +256,16 @@ class Dog(Beast):
     def ears(self):
         k = self.spec.ear_length
         if self.spec.ears == "pointed":
-            return [[(.06, .10, .10), (.16, .08, -.12), (.30, .02, -.27 * k), (.42, -.10, -.02), (.42, -.18, .22), (.24, -.06, .14)]]
+            return []
         d = lambda v: .14 + (v - .14) * k
         return [[(.27, .06, .10), (.37, .13, d(.30)), (.38, .13, d(.56)), (.44, .04, d(.74)), (.56, -.10, d(.68)), (.60, -.18, d(.42)), (.46, -.18, .12)]]
 
+    def horns_up(self):
+        k = self.spec.ear_length
+        return [[(.225, -.05, .12, .14), (.295, -.05, -.06, .095), (.35, -.03, -.25 * k, .016)]] if self.spec.ears == "pointed" else []
+
     def ear_tone(self):
-        return self.mark if self.spec.marking in ("mask", "blaze") and self.spec.ears == "pointed" else mix(self.fur, INK, .24)
+        return self.fur if self.spec.ears == "pointed" else mix(self.fur, INK, .24)
 
     def inner_ear(self):
         return mix(self.fur, PINK, .55) if self.spec.ears == "pointed" else None
@@ -271,9 +299,9 @@ class Cat(Beast):
             out += [both((.34 + .10 * fluff, -.06, .74, .07)), both((.36 + .10 * fluff, -.08, .62, .07))]
         return out
 
-    def ears(self):
+    def horns_up(self):
         k = self.spec.ear_size
-        return [[(.06, .17, .07), (.18, .10, -.10 * k), (.35, .0, -.30 * k), (.44, -.16, -.02), (.43, -.26, .20), (.24, -.04, .12)]]
+        return [[(.235, -.05, .10, .135), (.31, -.05, -.06 * k, .095), (.385, -.04, -.25 * k, .016)]]
 
     def inner_ear(self):
         return mix(self.fur, PINK, .62)
@@ -307,11 +335,13 @@ class Rabbit(Cat):
     def skull(self):
         return [[(0, -.06, .43, .41)], both((.15, .02, .68, .27))]
 
-    def ears(self):
+    def horns_up(self):
+        # A lop ear bends over at its tip.
         k, lop = self.spec.ear_length, self.spec.ear_lop
-        up = [(.05, .07, .07), (.07, .10, -.34), (.13, .06, -.68), (.22, -.02, -.76), (.29, -.10, -.42), (.27, -.12, .06)]
-        # A lop ear leans out and back as it goes up.
-        return [[(l + lop * .34 * max(0, .07 - v), z - lop * .20 * max(0, .07 - v), .07 + (v - .07) * k * (1 - .18 * lop)) for l, z, v in up]]
+        up = [(.15, -.07, .08, .080), (.175, -.07, -.12 * k, .110), (.20, -.07, -.40 * k, .122)]
+        if lop > .2:
+            return [[*up, (.24, -.06, -.58 * k, .115), (.36, -.03, -.62 * k, .095), (.45, 0, -.50 * k, .055), (.475, .01, -.40 * k, .022)]]
+        return [[*up, (.21, -.07, -.62 * k, .095), (.23, -.07, -.78 * k, .035)]]
 
     def marks(self, p):
         Beast.marks(self, p)
@@ -336,8 +366,8 @@ class Horse(Beast):
         k = self.spec.face_length
         return [cone((0, .16, .62, .22), (0, .16 + .24 * self.reach, .66 + .24 * k, .185)), cone((0, .16, .84, .12), (0, .36, .82 + .22 * k, .10))]
 
-    def ears(self):
-        return [[(.09, .04, .08), (.13, .05, -.12), (.21, .0, -.27), (.30, -.07, -.10), (.29, -.12, .10), (.18, -.04, .13)]]
+    def horns_up(self):
+        return [[(.16, -.05, .10, .075), (.195, -.04, -.06, .078), (.215, -.02, -.17, .050), (.22, -.01, -.27, .014)]]
 
     def inner_ear(self):
         return mix(self.fur, INK, .35)
@@ -488,11 +518,8 @@ class Owl(Bird):
     def skull(self):
         return [[(0, -.05, .42, .43)], cone((0, -.04, .58, .40), (0, -.02, .74, .335), 5)]
 
-    def ears(self):
-        return [[(.10, .14, .08), (.24, .10, -.12), (.42, .02, -.24), (.44, -.08, .02), (.38, -.12, .20), (.20, .04, .16)]]
-
-    def ear_tone(self):
-        return mix(self.fur, INK, .22)
+    def horns_up(self):
+        return [[(.23, .0, .14, .14), (.33, .0, -.06, .07), (.41, .0, -.22, .014)]]
 
     def marks(self, p):
         if not self.st.front:
@@ -520,82 +547,281 @@ class Owl(Bird):
 
 
 class Alligator(Beast):
-    """A long flat snout, the eyes on two bumps on the top of the head, and
-    teeth along a jaw that is shut (Jon, 2026-10-24: it must not be a lizard)."""
-    EYE = (22.0, (.165, .12, .445), .98)
-    MOUTH = (.17, .955, .04, .835, .10)
+    """A long wedge with a flat top: the head is low, the jaw goes back past
+    the eyes, and the eyes are two hooded domes on the top of it. It must not
+    be a lizard (Jon, 2026-10-24) and it must not be a person with a snout
+    (Jon, 2026-12-27)."""
+    SIZE = 1.30
+    #: The skull along its length: (front, top, bottom, half width).
+    #: It dips behind the nose, and it has a jowl under the eyes.
+    WEDGE = ((-.30, .50, 1.00, .29), (-.12, .455, 1.045, .335), (.10, .47, 1.05, .335), (.30, .55, 1.01, .285), (.50, .635, .975, .235), (.66, .645, .955, .225), (.76, .655, .945, .215))
+    TIP = .76
+    #: The eye: (out, front, down, half width, half height).
+    DOME = (.195, .10, .455, .165, .150)
+    eye_up = 3.1
     PHILTRUM = False
-    PALE = .42
-    SOFT = .09
-    BEHIND = .12
-    HAT = .84
+    PALE = .52
+    SOFT = .03
+    BEHIND = .03
+    HAT = .80
+    #: Where the wig sits: back, down, and its size.
+    WIG = (-.13, .20, .80)
+    IRIS = (238, 190, 62)
+
+    def __init__(self, st):
+        self.crown = st.fig.chin - st.fig.hh * self.SIZE
+        super().__init__(st)
+        self.hh = st.fig.hh * self.SIZE
+        # From the front and the back the wedge is a box, so it has its own
+        # outline there: narrow at the eyes, wide at the jowls, a round chin.
+        self.ahead = st.turn < .1
+        self.whole = self.round([both((.13, 0, .57, .150)), both((.205, 0, .80, .175)), [(l / 100, 0, .90, .145) for l in range(-10, 11, 4)]], .12) if self.ahead else self.round(self._forms)
+        # In three-quarters the far eye is on the other side of the head.
+        self.behind = 1 if st.front and .1 < st.turn < .9 else 0
+        if st.spec.palette.skin.lower() == ALBINO:
+            self.IRIS = (226, 84, 98)
+
+    def at(self, x, y):
+        return self.cx + x * self.hh, self.crown + y * self.hh
+
+    def crown_at(self):
+        return -.21 * self.s, .235
+
+    def station(self, z):
+        """(top, bottom, half width) of the wedge at ``z``."""
+        z = .30 + (z - .30) / self.reach if z > .30 else z
+        rows = self.WEDGE
+        for a, b in zip(rows, rows[1:]):
+            if z <= b[0]:
+                t = max(0.0, (z - a[0]) / (b[0] - a[0]))
+                return tuple(lerp(p, q, t) for p, q in zip(a[1:], b[1:]))
+        return rows[-1][1:]
+
+    def rail(self, part: float, z0=-.30, z1=.76, n=24):
+        """The balls along the head from ``z0`` to ``z1``: at its top (0), at its
+        jaw (1), or between them."""
+        out = []
+        for i in range(n):
+            z = lerp(z0, z1, i / (n - 1))
+            top, low, half = self.station(z)
+            r = min(.13, (low - top) * .42)
+            v = lerp(top + r, low - r, part)
+            half *= self.spec.snout_width ** (.5 if z > .3 else 0)
+            z = .30 + (z - .30) * self.reach if z > .30 else z
+            out += [(l * (half - r), z, v, r) for l in (-1, -.5, 0, .5, 1)]
+        return out
 
     def skull(self):
-        return [cone((0, -.14, .60, .33), (0, .08, .68, .27), 5), [(0, -.10, .42, .29)], both((.165, .08, .455, .14)), both((.17, -.02, .82, .17))]
+        return [[q for i in range(6) for q in self.rail(i / 5)]]
 
     def snout(self):
-        w = self.spec.snout_width
-        tip = .30 + .58 * self.reach
-        half = .10 * w
-        return [[q for l in (-half, 0, half) for q in cone((l, .16, .70, .17), (l * .8, tip, .765, .105))],
-                [q for l in (-half, 0, half) for q in cone((l, .12, .88, .13), (l * .8, tip - .08, .89, .070))],
-                both((.055, tip + .02, .69, .070))]
+        return []
 
-    def muzzle_patch(self, p):
-        # The jaw and the throat are pale.
-        tip = .30 + .58 * self.reach
-        half = .10 * self.spec.snout_width
-        p.fill(self.round([[q for l in (-half, half) for q in cone((l, -.05, .97, .13), (l, tip - .05, .925, .075))]], 0), self.pale)
-
-    def marks(self, p):
-        super().marks(p)
-        dark = mix(self.fur, INK, .40)
-        if self.st.front:
-            for i, z in enumerate((.36, .52, .68)):
-                for s in (-1, 1):
-                    if self.depth(s * .5, .5) > 0:
-                        x, y = self.put(s * .10, .30 + (z - .30) * self.reach, .675 + .02 * i)
-                        p.line(f"M {x - self.hh * .022},{y} q {self.hh * .022},{self.hh * .02} {self.hh * .044},0", FINE, dark)
-
-    def paint(self):
-        # The scutes: two rows of ridges down the back of the head.
-        rows = [(l, z, v) for z, v in ((-.40, .36), (-.47, .50), (-.49, .64), (-.46, .78), (-.42, .92)) for l in (-.07, .07)]
-        if self.st.spec.hair.style != "nihongami":
-            def scutes(p):
-                for l, z, v in rows:
-                    if self.st.turn > .9:
-                        pts = [(l, z + .12, v - .08), (l, z - .035, v + .02), (l, z + .12, v + .085)]
-                    else:
-                        pts = [(l, z + .06, v - .075), (l + .062, z + .02, v), (l, z + .02, v + .075), (l - .062, z + .02, v)]
-                    p.shape(poly([self.put(*q) for q in pts]), mix(self.fur, INK, .25), IN * .9, 0, 0)
-            self.st.part("scutes", "head", 49.0 if self.st.front else 52.0, scutes)
-        super().paint()
-
-    def front(self):
-        def nostrils(p):
-            tip = .30 + .58 * self.reach
-            for s in (-1, 1):
-                if self.depth(s * .5, 1) > .05:
-                    x, y = self.put(s * .058, tip + .055, .665)
-                    p.fill(oval(x, y, self.hh * .022, self.hh * .016), INK)
-            if self.st.turn < .1:
-                # The end of the snout, that comes at the eye.
-                p.line(path([self.at(l, v) for l, v in ((-.215, .80), (-.205, .70), (-.13, .615), (0, .60), (.13, .615), (.205, .70), (.215, .80))]), IN)
-        self.st.part("nose", "head", 53.6, nostrils)
+    # Its lip goes along the wedge, in waves, and curls up behind the eye.
 
     def lip(self, t, e):
-        l, z, v, see = super().lip(t, e)
-        a = abs(t)
-        # The jaw line of an alligator goes in waves, and up behind the eye.
-        return l * self.spec.snout_width ** .5, z, v + .016 * math.sin(a * 13), see
+        a, s = abs(t), 1 if t >= 0 else -1
+        tip = .30 + (self.TIP - .30) * self.reach + .115
+        half = self.station(.74)[2]
+        bend = .20
+        if a < bend:
+            phi = a / bend * math.pi / 2
+            l, z, n = half * math.sin(phi), tip - half + half * math.cos(phi), (math.sin(phi), math.cos(phi))
+        else:
+            z = lerp(tip - half, -.26, (a - bend) / (1 - bend))
+            l, n = self.station(z)[2], (1.0, 0.0)
+        # Down round the jowl and up behind the eye: a smile that it always has.
+        v = .800 + .075 * math.sin(math.pi * min(1.0, a * 1.15)) - .150 * a ** 3 - e.smile * .035 * a ** 2 + .007 * math.sin(a * 23)
+
+        return s * l, z, v, n[1] * self.c - s * n[0] * self.s
+
+    def lips(self, e, n=26):
+        return super().lips(e, n)
+
+    def marks(self, p):
+        # The jaw is pale, from a little under the lip.
+        if self.st.front:
+            under = [(x, y + self.hh * .035) for _t, x, y in self.lips(NEUTRAL)]
+            way = -1 if under[0][0] < under[-1][0] else 1
+            under = [(under[0][0] + way * self.hh * .10, under[0][1] + self.hh * .22), *under, (under[-1][0] - way * self.hh * .6, under[-1][1])]
+            if self.ahead:
+                under = [self.at(l, v) for l, v in ((-.6, .74), (-.33, .775), (0, .84), (.33, .775), (.6, .74))]
+        else:
+            under = [self.at(-1.6, .83), self.at(1.6, .83)]
+        p.fill(path(under) + f" L {under[-1][0]},{self.at(0, 1.3)[1]} L {under[0][0]},{self.at(0, 1.3)[1]} Z", self.pale)
+        dark = mix(self.fur, INK, .36)
+        line = lambda pts: p.line(path([self.put(*q) for q in pts]), FINE, dark)
+        if self.st.front and self.st.turn > .1:
+            # The edge of the snout, from the eye to the nose.
+            line([(-.24, .33, .60), (-.215, .42, .685), (-.21, .52, .72), (-.20, .62, .725)])
+        if self.st.front:
+            for i in range(5):
+                z = .33 + .075 * i
+                l = (-.08, .03)[i % 2]
+                x, y = self.put(l, z, self.station(z)[0] + (.05 if self.st.turn > .1 else .02 + .03 * i))
+                if self.st.turn > .1:
+                    p.fill(oval(x, y, self.hh * .017, self.hh * .013), dark, .8)
+        elif self.st.spec.hair.style != "nihongami":
+            for l in (-.19, -.07, .07, .19):
+                for v in (.60, .72, .84):
+                    if self.depth(l * .5, -.4) > 0:
+                        x, y = self.put(l, -.42, v)
+                        w = self.hh * .042 * lerp(1.0, .6, self.st.turn)
+                        p.shape(box(x - w, y - self.hh * .040, x + w, y + self.hh * .040, self.hh * .014), mix(self.fur, INK, .30), 0, 0, 0)
+
+    # The eyes.
+
+    def eye(self, s):
+        l, z, v, _w, _t = self.DOME
+        return s * 12.0, *self.put(s * l, z, v), 1.0
+
+    def brow(self, alpha, v):
+        x, y = self.eye(1 if alpha > 0 else -1)[1:3]
+        out = 1 if alpha > 0 else -1
+        return x + out * (abs(alpha) - 27) / 18 * self.hh * .10 * lerp(1, .8, self.st.turn), y - self.hh * (.098 + (.335 - v) * .4)
+
+    def dome(self, p, s):
+        w, t = (q * self.hh for q in self.DOME[3:])
+        x, y = self.eye(s)[1:3]
+        w *= lerp(1.0, .92, self.st.turn)
+        over = f"M {x - w},{y + t * .55} C {x - w * 1.08},{y - t * .75} {x - w * .5},{y - t} {x},{y - t} C {x + w * .5},{y - t} {x + w * 1.08},{y - t * .75} {x + w},{y + t * .55}"
+        # It grows out of the head: there is no line at its base.
+        p.shape(f"{over} Q {x},{y + t * 1.15} {x - w},{y + t * .55} Z", self.fur, 0, (-1.4, 0), 0)
+        p.line(over, OUT * .9)
+
+    def opening(self, s, lid):
+        """The part of the eye that the hood leaves open."""
+        w, t = self.DOME[3] * self.hh * .68, self.DOME[4] * self.hh
+        x, y = self.eye(s)[1:3]
+        return x, y, w * lerp(1.0, .92, self.st.turn), y - t * .62 + t * .86 * lid, y + t * .46
+
+    def eyes(self, p, e, skin, sides=(-1, 1)):
+        hood = .16 if self.st.spec.face.brow == "heavy" else 0.0
+        for s in sides:
+            if self.st.turn > .9 and s > 0:
+                continue
+            x, y, w, top, low = self.opening(s, max(0.0, min(.9, e.lid * .8 + .4 * e.squint + hood)))
+            side = lerp(top, low, .42)
+            bow = top - (side - top) * .55
+            lid = f"M {x - w},{side} Q {x},{bow} {x + w},{side}"
+            d = f"{lid} C {x + w * .9},{low} {x + w * .4},{low} {x},{low} C {x - w * .4},{low} {x - w * .9},{low} {x - w},{side} Z"
+            look = (e.gaze[0] * self.c + .30 * self.s) * w * .45
+
+            def slit(look=look):
+                h = (low - top) * .56
+                cx, cy, r = x + look, (top + low) / 2 + (low - top) * .02 - e.gaze[1] * h * .2, w * .20 * e.pupil
+                p.fill(path([(cx, cy - h), (cx + r, cy), (cx, cy + h), (cx - r, cy)], True), INK)
+                p.fill(oval(cx - w * .34, lerp(top, low, .34), w * .13), (255, 255, 255))
+            p.shape(d, self.IRIS, FINE, 0, 0, slit)
+            p.line(lid, IN * 1.3)
+            if self.st.fig.female:
+                for o in ((-1,) if self.st.turn > .1 else (s,)):
+                    for k in (0, 1):
+                        p.line(f"M {x + o * w * (1 - .12 * k)},{side - k * w * .22} l {o * w * .36},{-w * (.16 + .20 * k)}", IN * .85)
+
+    def blink(self, p, skin, sides=(-1, 1)):
+        for s in sides:
+            if self.st.turn > .9 and s > 0:
+                continue
+            x, _y, w, top, low = self.opening(s, 0)
+            p.fill(box(x - w * 1.1, top - w * .12, x + w * 1.1, low + 1.0, w * .4), self.fur)
+            p.line(f"M {x - w},{lerp(top, low, .55)} Q {x},{low + w * .22} {x + w},{lerp(top, low, .55)}", IN)
+
+    def paint(self):
+        st = self.st
+        for s in (-1, 1):
+            hidden = st.turn > .9 and s > 0
+            if not hidden:
+                far = self.behind == s or (st.back and (st.turn < .1 or s > 0))
+                st.part(f"dome_{'left' if s > 0 else 'right'}", "head", 49.6 if far else 57.2, lambda p, s=s: self.dome(p, s))
+        if st.spec.hair.style != "nihongami" and st.turn > .9:
+            def ridge(p):
+                for v in (.60, .72, .84):
+                    x, y = self.put(0, -.425, v)
+                    p.shape(box(x - self.hh * .05, y - self.hh * .040, x + self.hh * .05, y + self.hh * .040, self.hh * .016), mix(self.fur, INK, .20), IN * .9, 0, 0)
+            st.part("scutes", "head", 49.0, ridge)
+        super().paint()
+
+    #: From the front: the edge of the upper jaw, from its top at the left down
+    #: to its middle. The snout is under it, and comes at the eye.
+    MUZZLE = ((.125, .50), (.140, .60), (.195, .70), (.262, .785), (.262, .850), (.195, .893), (.10, .893), (0, .878))
+
+    def muzzle(self, p):
+        """The upper jaw from the front, over the mouth: its nose, its teeth and
+        the paint of its lip."""
+        hh, half = self.hh, self.MUZZLE
+        edge = [self.at(l, v) for l, v in half] + [self.at(-l, v) for l, v in half[-2::-1]]
+        for s in (-1, 1):
+            for l, v, h in ((.195, .885, .085), (.075, .885, .058)):
+                x, y = self.at(s * l, v)
+                p.shape(poly([(x - hh * .036, y - .6), (x + hh * .036, y - .6), (x + s * hh * .004, y + hh * h)]), TOOTH, FINE * .65, 0, 0)
+        p.fill(path(edge) + " Z", self.fur)
+        p.fill(path([self.at(-l, v) for l, v in ((.125, .52), (.140, .60), (.195, .70), (.262, .785), (.262, .850), (.20, .88), (.215, .80), (.15, .70), (.105, .60))], True), mix(self.fur, (84, 40, 104), .22))
+        p.line(path([self.at(l, v) for l, v in ((.170, .665), *half[2:])] + [self.at(-l, v) for l, v in (*half[-2:1:-1], (.170, .665))]), OUT * .85)
+        for s in (-1, 1):
+            # A dome for each nostril, and the crease from the jaw to the jowl.
+            x, y = self.at(s * .070, .665)
+            w, t = hh * .058, hh * .052
+            over = f"M {x - w},{y + t} C {x - w},{y - t * .8} {x - w * .5},{y - t} {x},{y - t} C {x + w * .5},{y - t} {x + w},{y - t * .8} {x + w},{y + t}"
+            p.fill(over + " Z", self.fur)
+            p.line(over, IN * .8)
+            p.fill(oval(x, y + t * .10, hh * .021, hh * .025), INK)
+            for l, v in ((.13, .765), (.185, .790), (.150, .825)):
+                a, b = self.at(s * l, v)
+                p.fill(oval(a, b, hh * .012), mix(self.fur, INK, .36), .8)
+        if self.st.spec.face.makeup == "geisha":
+            p.line(path([self.at(l, v) for l, v in ((-.085, .892), (-.04, .886), (0, .878), (.04, .886), (.085, .892))]), OUT * 1.15, (206, 38, 56))
+
+    def ahead_mouth(self, p, e) -> None:
+        """What is under the upper jaw from the front: the corners of the smile,
+        and the lower jaw when it opens."""
+        hh, up = self.hh, .035 * e.smile + .02
+        gap = e.open * .15
+        ends = [[self.at(s * l, v) for l, v in ((.225, .862), (.285, .835), (.335, .765 - up))] for s in (-1, 1)]
+        if gap > .012:
+            jaw = [(-.24, .84), (-.235, .90 + gap * .8), (-.13, .955 + gap), (0, .965 + gap), (.13, .955 + gap), (.235, .90 + gap * .8), (.24, .84)]
+            p.shape(path([self.at(*q) for q in jaw]) + " Z", self.pale, OUT * .85, (-2.0, 0), 0)
+            maw = [(-.205, .85), (-.19, .875 + gap * .75), (-.10, .895 + gap), (0, .90 + gap), (.10, .895 + gap), (.19, .875 + gap * .75), (.205, .85)]
+            x, y = self.at(0, .90 + gap)
+            p.shape(path([self.at(*q) for q in maw]) + " Z", MAW, FINE, 0, 0, lambda: p.fill(oval(x, y, hh * .11, hh * gap * .45), TONGUE))
+        for end in ends:
+            p.line(path(end), IN * 1.2)
+
+    def front(self):
+        if self.ahead:
+            self.st.part("nose", "head", 54.6, self.muzzle)
+            return
+
+        def nostrils(p):
+            tip = .30 + (self.TIP - .30) * self.reach
+            x, y = self.put(0, tip + .01, .655)
+            w, t = self.hh * lerp(.125, .095, self.st.turn), self.hh * .066
+            over = f"M {x - w},{y + t * .8} C {x - w},{y - t * .9} {x - w * .5},{y - t} {x},{y - t} C {x + w * .5},{y - t} {x + w},{y - t * .9} {x + w},{y + t * .8}"
+            p.fill(f"{over} Q {x},{y + t * 1.3} {x - w},{y + t * .8} Z", self.fur)
+            p.line(over, IN)
+            for s in (-1, 1) if self.st.turn < .9 else (0,):
+                p.fill(oval(x + s * w * .45 + w * .2 * self.s, y - t * .05, self.hh * .020, self.hh * .017), INK)
+        self.st.part("nose", "head", 55.0, nostrils)
+
+    def mouth(self, p, e, skin, line):
+        if self.ahead:
+            self.ahead_mouth(p, e)
+            return
+        super().mouth(p, e, skin, line)
+        if self.st.spec.face.makeup == "geisha":
+            # The paint is on the middle of the lip only.
+            up = [(x, y) for t, x, y in self.lips(e) if abs(t) < .13]
+            if len(up) > 1:
+                p.line(path(up), IN * 1.05, (206, 38, 56))
 
     def teeth(self, p, up, gap):
         hh = self.hh
         for t, x, y in up:
-            i = round(abs(t) * 14)
-            if (i in (2, 5) if self.st.turn < .1 else i % 2 and .12 < abs(t) < .86):
-                h = hh * (.062 if i % 4 == 1 else .046)
-                p.shape(poly([(x - hh * .026, y - .3), (x + hh * .026, y - .3), (x, y + h)]), TOOTH, FINE * .8, 0, 0)
+            i = round(abs(t) * 26)
+            some = i in (4, 8, 11, 14, 17)
+            if some:
+                h, w = hh * (.078 if i in (3, 4, 11) else .056), hh * .036
+                p.shape(poly([(x - w, y - .4), (x + w, y - .4), (x + w * .1, y + h)]), TOOTH, FINE * .65, 0, 0)
 
 
 BEASTS: Dict[str, Type[Beast]] = {"dog": Dog, "cat": Cat, "rabbit": Rabbit, "horse": Horse, "ram": Ram, "pigeon": Pigeon, "owl": Owl, "alligator": Alligator}

@@ -239,9 +239,16 @@ def _wig(st, h, tone) -> None:
     roll = [(l, .13 - abs(l) * .5, .155 + abs(l) * .22, .095) for l in (-.24, -.16, -.08, 0, .08, .16, .24)]
     forms = [[(0, -.12, .20, .22)], both((.27, -.17, .36, .175))[:1], both((.27, -.17, .36, .175))[1:], both((.22, -.26, .52, .15))[:1], both((.22, -.26, .52, .15))[1:],
              [(0, -.40, .46, .19), (0, -.46, .62, .13)], both((.09, -.24, -.02, .125)), [(0, -.24, -.04, .13)]]
+    # On the head of an animal the wig is where the top of the head is.
+    back, down, size = getattr(h, "WIG", (0.0, 0.0, 1.0))
+    to = lambda l, z, v: (l * size, z * size + back, .30 + (v - .30) * size + down)
+    roll = [(*to(l, z, v), r * size) for l, z, v, r in roll]
+    forms = [[(*to(l, z, v), r * size) for l, z, v, r in form] for form in forms]
     ink = mix(tone, (90, 84, 120), .16)
     seen = h.depth if hasattr(h, "depth") else lambda l, z: z * h.c - l * h.s
     side = st.turn > .9
+    # A wig that is far back on a long head goes round its near side.
+    least = -.14 if hasattr(h, "WIG") else .02
 
     def mass(name, z_, some):
         if not some:
@@ -251,6 +258,7 @@ def _wig(st, h, tone) -> None:
 
         def gloss():
             for l, z, v, wide in ((-.24, -.10, .27, .15), (.24, -.10, .27, .15), (0, -.18, -.08, .14), (0, -.46, .40, .16), (0, .16, .13, .20)):
+                l, z, v = to(l, z, v)
                 if any(math.dist((l, z, v), q[:3]) < .17 for form in some for q in form) and seen(l, z + (.2 if st.front else 0)) > -.05:
                     x, y = h.at(h.turned(l, z), v)
                     p_.line(f"M {x - hh * wide * .6},{y + hh * .03} Q {x},{y - hh * .05} {x + hh * wide * .6},{y + hh * .03}", IN * 1.3, mix(ink, (200, 196, 230), .5))
@@ -263,7 +271,7 @@ def _wig(st, h, tone) -> None:
         st.part(name, "head", z_, draw)
     # The face is in front of the wig, and the wing of the near side and the
     # roll over the brow are in front of the face.
-    near = lambda form: st.back or min(seen(q[0], q[1]) for q in form) > (-.05 if side else .02)
+    near = lambda form: st.back or min(seen(q[0], q[1]) for q in form) > (-.05 if side else least)
     mass("wig_back", 49.2, [f for f in forms if not near(f)])
     front = [f for f in forms if near(f)]
     if st.front and st.turn < .9:
@@ -278,11 +286,12 @@ def _wig(st, h, tone) -> None:
     def pins(p):
         if many > 0 and st.front:
             # The comb in the front roll.
-            a, b, c = (h.at(h.turned(l, .12), v) for l, v in ((-.15, .10), (0, .045), (.15, .10)))
+            a, b, c = (h.at(h.turned(to(l, .12, v)[0], to(l, .12, v)[1]), to(l, .12, v)[2]) for l, v in ((-.15, .10), (0, .045), (.15, .10)))
             p.line(path([a, b, c]), hh * .075 + 2.0)
             p.line(path([a, b, c]), hh * .075, gold)
         for i, (l, z, v, kind) in enumerate(((-.32, -.12, .24, "flower"), (.32, -.12, .24, "ball"), (-.16, -.24, .02, "ball"), (.16, -.24, .02, "flower"), (0, -.44, .30, "ball"))[:max(0, many - 1)]):
-            if seen(l, z) < -.02:
+            l, z, v = to(l, z, v)
+            if seen(l, z) < (-.02 if st.turn < .1 or st.back else min(-.02, least)):
                 continue
             x, y = h.at(h.turned(l, z), v)
             if kind == "ball":
@@ -314,6 +323,8 @@ def face_paint(st, h) -> None:
     def paint(p):
         from .head import _sockets
         for s, x, y, w, t in _sockets(h):
+            if s == h.behind:
+                continue
             p.fill(path([(x + s * w * .55, y - t * .75), (x + s * w * 1.75, y - t * 1.05), (x + s * w * 1.25, y + t * .10), (x + s * w * .75, y + t * .45)], True), red)
     st.part("eye_paint", "head", 54.1, paint)
 

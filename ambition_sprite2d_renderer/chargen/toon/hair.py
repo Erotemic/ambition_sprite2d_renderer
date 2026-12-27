@@ -149,7 +149,8 @@ def seat(st: Stage, h: Head, hat: Piece):
         # From the front the tilt goes to one side, and from the back to the other.
         mid, tilt = (back + front) / 2, (back - front) * .25 * (-1 if st.back else 1)
         back, front = mid + tilt, mid - tilt
-    return (h.edge(back)[0] - .022, back), (h.edge(front)[1] + .022, front)
+    x, y = h.crown_at()
+    return (h.edge(back)[0] - .022 + x, back + y), (h.edge(front)[1] + .022 + x, front + y)
 
 
 def draw(st: Stage) -> None:
