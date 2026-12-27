@@ -4765,6 +4765,9 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
     # never hides an animal's higher-set eyes.
     face = fig.face
     brow = face["eye_f"] - 0.5 * face["eye_w"] * face["eye_open"] if "eye_open" in face else face["brow_f"]
+    if hat == "cap" and "eye_open" in face:
+        # The peak of a cap dips in front of its band.
+        brow -= 0.035
     lift = max(0.0, front - (brow - 0.145))
     # A head whose eyes sit on bumps at its very top (an alligator's) wears
     # the band level with the tops of the bumps, behind them, so that no
