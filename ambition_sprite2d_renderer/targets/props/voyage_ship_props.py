@@ -629,9 +629,12 @@ def _docks_gangway(p):
 
 def docks_ship(c, k):
     art(_docks_ship)(_Window(c, DOCKS_AT, DOCKS_SCALE), k)
-    # Her flag is at the main truck, as the voyage's room has it (1050, 66).
+
+
+def docks_flag(c, k, t):
+    """Her flag at the main truck, where the voyage's room has it (1050, 66)."""
     fly = (DOCKS_AT[0] + 1050 * DOCKS_SCALE, DOCKS_AT[1] + 66 * DOCKS_SCALE)
-    art(lambda p: flag(p, 0.0))(_Window(c, fly, DOCKS_SCALE), k)
+    art(flag)(_Window(c, fly, DOCKS_SCALE), k, t)
 
 
 def docks_ship_near(c, k):
@@ -661,8 +664,9 @@ PIECES: Dict[str, Piece] = {
     "voyage_ship_oil_buckets": Piece((-2, -2, 120, 76), art(oil_buckets)),
     "voyage_ship_capstan": Piece((-4, 0, 88, 64), art(capstan)),
     "voyage_ship_flag": Piece((0, -4, 156, 104), art(flag), frames=8, frame_ms=110),
-    # pirate_port_docks: all of her in two pictures.
+    # pirate_port_docks: all of her in two pictures, and the flag.
     "port_sky_ship": Piece((872, 40, 1772, 450), docks_ship),
+    "port_sky_ship_flag": Piece((1234, 46, 1294, 90), docks_flag, frames=8, frame_ms=110),
     "port_sky_ship_near": Piece((890, 304, 1580, 450), docks_ship_near),
 }
 
