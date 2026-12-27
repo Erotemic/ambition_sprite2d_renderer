@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from ._business_kit import *  # noqa: F403
 from ._business_kit import _steps
-from ._district_props import targets
+from ._district_props import DoorLeaf, split_door, targets
 from .art_props import STILL, _publisher
 from ..characters import _art_cast_kit as K
 
@@ -282,6 +282,9 @@ PIECES = {
     "business_supply_bunting": thing(300, 52, bunting), "business_supply_rota": thing(120, 84, pegboard),
     "business_supply_dock_door": thing(232, 264, dock_door),
 }
+# The doors to the street, which open: each is a piece that its room places.
+split_door(PIECES, "business_supply_front", "business_supply_shop_door", (DoorLeaf((1553, 997, 1617, G)),))
+split_door(PIECES, "business_supply_front", "business_supply_roof_door", (DoorLeaf((1192, 502, 1236, ROOF)),))
 TARGETS = targets(PIECES, PAL)
 
 # The lift of the yard and the warehouse: a pallet on chains (`platform_looks.ron`).

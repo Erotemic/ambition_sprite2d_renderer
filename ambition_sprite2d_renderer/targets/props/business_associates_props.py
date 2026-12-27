@@ -25,7 +25,7 @@ from PIL import Image
 
 from . import _toon_loops as TL
 from . import _furniture as F
-from ._district_props import INK, Piece, draw, targets
+from ._district_props import DoorLeaf, INK, Piece, draw, split_door, targets
 from ._finish import ornate_frame
 from ._furniture import BRASS, BRASS_DARK, BRASS_LIGHT, INKY, OAK, OAK_DARK, OAK_LIGHT, T
 from ._ink_svg import InkPen
@@ -964,6 +964,8 @@ for _name, _draw in (("wires", tank_wires), ("feed", tank_feed), ("bubbles", tan
     PIECES[f"business_associates_tank_{_name}"] = Piece(MOVING[_name], _draw, px=3, frames=24, frame_ms=85)
 PIECES["business_associates_readout"] = Piece((0, 0, 84, 126), readout, px=3, frames=24, frame_ms=70)
 
+# The doors to the street, which open: each is a piece that its room places.
+split_door(PIECES, "business_lane_brokerage", "business_lane_door", (DoorLeaf((343, 1246, 379, LANE)),))
 TARGETS = targets(PIECES, PAL)
 
 # ---------------------------------------------------------------------------

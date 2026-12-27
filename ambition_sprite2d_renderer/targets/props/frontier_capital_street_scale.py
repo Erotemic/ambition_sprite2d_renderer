@@ -7,6 +7,7 @@ coordinates. Skyline elevations have windows but no painted entrance.
 from functools import partial
 from random import Random
 from math import sin, cos, pi
+from ._district_props import DoorLeaf, Piece, targets as piece_targets
 from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
 from .frontier_desert_biomes import rect
@@ -281,4 +282,22 @@ ART.update({f'frontier_street_scale_skyline_{i}':flat_art((560,390),partial(bloc
 ART.update({'frontier_street_scale_lobby_wall':flat_art((1000,340),lobby_wall,'wood'),
             'frontier_street_scale_lobby_floor':flat_art((1000,90),lobby_floor,'wood')})
 ROLES={name:('background' if 'skyline' in name or name.endswith('lobby_wall') else 'terrain' if name.endswith('lobby_floor') else 'middle') for name in ART}
-TARGETS=targets(ART)
+def street_doors(fronts):
+    """The street doors that open. `fronts` gives each door's name, its front
+    in `ART` form and the box of its doorway: the leaves are under the transom. A front shows the same door
+    shut, so that a building far from the walk needs no door prop; the room
+    puts this one over it at the zone."""
+    pieces={}
+    for name,spec,(l,t,r,b) in fronts:
+        w,h=spec.size
+        whole=Piece((0,0,w,h),None,px=2.0,picture=partial(spec.preview_frame,2))
+        mid=(l+r)/2
+        pieces[name]=Piece((l-8,t+58,r+8,b),None,px=2.0,part_of=(name,whole),
+                           leaves=(DoorLeaf((l+5,t+60,mid,b-5)),DoorLeaf((mid,t+60,r-5,b-5),hinge='right')))
+    return pieces
+
+
+#: The colours of a door go by the kind of the front.
+DOORS=street_doors([(f'frontier_street_door_{kind}',ART[f'frontier_street_scale_{name}'],door_spec(name)['rect'])
+                    for kind,name in enumerate(('rowhouse','terrace_shop','boarding_house','corner_house'))])
+TARGETS={**targets(ART),**piece_targets(DOORS,{})}

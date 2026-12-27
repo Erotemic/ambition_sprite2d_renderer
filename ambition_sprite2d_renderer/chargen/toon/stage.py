@@ -51,6 +51,9 @@ class Stage:
         self.parts: List[Part] = []
         #: A detail and its carrier, with how far it is over it (``details``).
         self.over: dict = {}
+        #: The parts on the bone of the hand, not of the grip. They are sorted
+        #: with the grip, and then go to their bone (``draw_view``).
+        self.on_hand: set = set()
 
     def part(self, name: str, bone: str, z: float, draw: Callable[[Toon], None], *, channel: str = "", shown: int = 1,
              layer: Optional[str] = None, attachment=None) -> None:
