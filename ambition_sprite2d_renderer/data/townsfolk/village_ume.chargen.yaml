@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Ume
 base: heavy_female
+family: toon
 seed: 23
 body:
   height_cm: 158
@@ -11,6 +12,9 @@ hair:
 palette:
   skin: '#e6b592'
   hair: '#26201c'
+face:
+  mouth: smile
+  brow: soft
 outfit:
   top: tunic
   sleeves: long
@@ -31,3 +35,4 @@ game:
   description: A resident of the Ninja Village (gate address SILENT), a mountain village of the ninja dimension. Generated
     by chargen; it parodies no one, and its look is everyday village dress, not a costume. She keeps the tea house on the
     main street.
+  gear: [towel, crossed_collar, embroidery]

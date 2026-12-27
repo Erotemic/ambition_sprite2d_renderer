@@ -142,8 +142,9 @@ batches:
       port_wren: {face: {mouth: smile, brow: arched}, game: {gear: [towel, keys, embroidery]}}
   - id: 4
     title: The Ninja Village
-    status: proposed
+    status: published
     proposed: 2026-12-27
+    approved: 2026-12-27
     # Everyday village dress. Nagisa is not in it: her drawing is her own.
     people:
       village_daichi: {face: {mouth: smile, brow: arched}, game: {gear: [hachimaki, sash_ends]}}

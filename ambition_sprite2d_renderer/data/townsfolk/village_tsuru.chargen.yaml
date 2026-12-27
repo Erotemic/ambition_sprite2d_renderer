@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Tsuru
 base: slim_female
+family: toon
 seed: 41
 body:
   height_cm: 157
@@ -11,6 +12,9 @@ hair:
 palette:
   skin: '#e8bc98'
   hair: '#2a2220'
+face:
+  mouth: smile
+  brow: arched
 outfit:
   top: tunic
   sleeves: long
@@ -31,3 +35,4 @@ game:
   description: A resident of the Ninja Village (gate address SILENT), a mountain village of the ninja dimension. Generated
     by chargen; it parodies no one, and its look is everyday travelling dress, not a costume. Tsuru is a travelling medicine
     seller who stays at Ume's tea house each autumn on her round of the mountain villages.
+  gear: [satchel, pouches, crossed_collar]
