@@ -402,15 +402,49 @@ def garrett():
     return image.crop((round(x-width*.47), round(top), round(x+width*.53), round(top+height)))
 
 
-def draw_pictures(c, kit):
-    """The wall, then the portrait inside its mat."""
-    T(pictures)(c, kit)
-    x0, y0, x1, y1 = (v+d for v, d in zip(PORTRAIT, (1.4, 1.4, -1.4, -1.4)))
+def paste(c, picture, rect):
+    """Put `picture(size)`, an image, inside the line of a mat."""
+    x0, y0, x1, y1 = (v+d for v, d in zip(rect, (1.4, 1.4, -1.4, -1.4)))
     a, b = round((x0-c.o[0])*c.k), round((y0-c.o[1])*c.k)
     size = (round((x1-x0)*c.k), round((y1-y0)*c.k))
     data = np.zeros((c.H, c.W, 4), np.float32)
-    data[b:b+size[1], a:a+size[0]] = np.asarray(garrett().resize(size, Image.LANCZOS), np.float32)
+    data[b:b+size[1], a:a+size[0]] = np.asarray(picture(size), np.float32)
     c.paint(data[..., 3]/255., data[..., :3])
+
+
+def draw_pictures(c, kit):
+    """The wall, then the portrait inside its mat."""
+    T(pictures)(c, kit)
+    paste(c, lambda size: garrett().resize(size, Image.LANCZOS), PORTRAIT)
+
+
+#: The picture of Jem and Dill inside its frame, over the machines.
+ROBOTS = (214, 118, 352, 226)
+#: The nail beside it. It is for a picture of Scout, which she does not have yet.
+NAIL = (470, 84)
+
+
+def robots_wall(p):
+    x0, y0, x1, y1 = ROBOTS
+    p.line(path([(x0+44, y0-14), ((x0+x1)/2, y0-34), (x1-44, y0-14)], close=False), 2.6, WOOD_DARK)
+    p.fill(oval((x0+x1)/2, y0-34, 3.6), IRON)
+    frame(p, x0-6, y0-6, x1+6, y1+6, 8, LINEN)
+    p.shape(box(x0, y0, x1, y1), (178, 208, 208), ink=2.6, shade=0, lit=0)
+    p.fill(f"M {x0+1.4},{y1-44} Q {x0+50},{y1-66} {x1-1.4},{y1-40} L {x1-1.4},{y1-1.4} L {x0+1.4},{y1-1.4} Z", (150, 186, 138))
+    p.fill(oval(*NAIL, 3.6), IRON)
+
+
+def draw_robots(c, kit):
+    """Garrett sent her a picture of Jem and Dill. It is drawn from the two
+    characters at each publish: publish it again when their art changes."""
+    from ..characters import dill, jem
+    from ..characters._garrett_robots import group
+
+    T(robots_wall)(c, kit)
+    x0, y0, x1, y1 = ROBOTS
+    height = 134.
+    width = height*(x1-x0)/(y1-y0)
+    paste(c, lambda size: group([(dill.ROBOT, "talk_happy", 12, -30.), (jem.ROBOT, "talk_happy", 12, 36.)], (-width/2, -140., width, height), size), ROBOTS)
 
 
 def range_(p):
@@ -680,6 +714,7 @@ PIECES: Dict[str, Piece] = {
     "jean_parlour_fern": Piece((182, 340, 330, 452), fitted(fern, PLANT_BOX, (206, 340, 306, 452))),
     "jean_parlour_engine": Piece((308, 374, 432, FLOOR+2), T(engine)),
     "jean_parlour_cabinet": Piece((422, 314, 586, FLOOR+2), T(cabinet)),
+    "jean_parlour_robots": Piece((184, 74, 512, 244), draw_robots),
     "jean_parlour_sofa": Piece((992, 384, 1448, FLOOR+2), T(sofa)),
     "jean_bedroom_room": Piece.foreground((0, CEILING, ROOM, FLOOR), with_window(bedroom, 330, 140, 260, 160)),
     "jean_bedroom_pegs": Piece((112, 144, 304, 292), T(pegs)),
