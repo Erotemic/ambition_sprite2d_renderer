@@ -330,6 +330,11 @@ def _pole_local(rig_path: str) -> Dict[str, Point]:
     return {"tip": local(tip + 4.0), "inner": local(tip * 0.78), "mid": local(tip * 0.5), "butt": local(-POLE_BUTT), "grip": local(0.0)}
 
 
+def _pole_of(rig_path: str, world) -> Dict[str, Point]:
+    """The points of the pole: the joint's own (Alice v3), or read off the rig."""
+    return getattr(world["near_grip"], "pole", None) or _pole_local(rig_path)
+
+
 def _pole_shown(params) -> bool:
     return params.get("prop.staff", 1.0) > 0.5
 
@@ -349,7 +354,7 @@ def _samples(doc: RigDocument, rig_path: str, animation: str, t: float, frame_co
         sample_doc, sample_path = select(tk) if select is not None else (doc, rig_path)
         world, params = sample_doc.solve(animation, tk)
         if _pole_shown(params):
-            out.append((world["near_grip"], _pole_local(sample_path)))
+            out.append((world["near_grip"], _pole_of(sample_path, world)))
     return out
 
 
@@ -373,7 +378,6 @@ def _trail(canvas: FxCanvas, grips, strength: float) -> None:
 
 
 def _effects(doc: RigDocument, rig_path: str, animation: str, frame_count: int, *, select=None):
-    pole = _pole_local(rig_path)
     tracks = POLE_EFFECT_TRACKS
 
     def body(world) -> Point:
@@ -406,6 +410,7 @@ def _effects(doc: RigDocument, rig_path: str, animation: str, frame_count: int, 
 
     def front(canvas: FxCanvas, t: float, world, params) -> None:
         g = world["near_grip"]
+        pole = _pole_of(rig_path, world)
         tip = g.to_world(pole["tip"])
         if _pole_shown(params):
             for key, glyph, k in (("fx.spark", "spark", 1.0), ("fx.burst", "burst", 1.0)):
@@ -569,7 +574,7 @@ def attack_hitboxes(sheet: AliceSheet) -> Dict[str, dict]:
                 previous = i
                 samples = _samples(frame_doc, frame_path, name, t, frames, steps=4, span=span,
                                    select=lambda u: sheet.doc_at(name, u))
-                for g, pole in samples or [(world["near_grip"], _pole_local(frame_path))]:
+                for g, pole in samples or [(world["near_grip"], _pole_of(frame_path, world))]:
                     local = [(p[0] + dx, p[1] + dy) for p in (pole["tip"], pole["mid"])
                              for dx, dy in ((r, r), (r, -r), (-r, r), (-r, -r))]
                     points += [g.to_world(p) for p in local]
