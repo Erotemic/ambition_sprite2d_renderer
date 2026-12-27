@@ -16,8 +16,8 @@ draws the light top edge of the thing that is walked on at that y.
 - The docks: the bonded warehouse (roof y 448), the crane at the east end
   of the gantry (y 384), and the brig PERSISTENCE: her hull (deck y 640), two masts, the
   yards (y 528, 416), the crow's nest (y 304), the signal rope (y 416).
-- The waterfront's stair, the gantry and the pier's pilings are the rooms'
-  Structure cells.
+- What holds up the waterfront's stair, the net alley's decks, the gantry and
+  the piers is thin poles, brackets, rope and piles, each its own piece.
 - Small things: lamp posts, barrels and rope, and the clerk's page (the
   pickup of the port's problem).
 
@@ -461,9 +461,42 @@ def net_loft(c, k):
     rope_line(c, [(x0 + 3, ROOF_B - 18), (x1 - 3, ROOF_B - 18)], 0.8)
 
 
+def thin_pole(c, x, top, foot):
+    """A pole that holds up a walk, with an iron shoe."""
+    c.put(c.mask(box(x - 3, top, x + 3, foot)), PLANK_DARK)
+    c.put(c.mask(box(x - 3, top, x - 1.4, foot)), PLANK)
+    c.put(c.mask(box(x - 4, foot - 5, x + 4, foot)), PAL["iron"])
+
+
+def shelf_step(c, x0, x1, y):
+    """A plank that is walked on, on two brackets."""
+    for x in (x0 + 12, x1 - 12):
+        c.put(c.mask(lambda p: (p.rect(x - 2, y + 6, x + 2, y + 26), p.line([(x, y + 24), (x + (12 if x < (x0 + x1) / 2 else -12), y + 9)], 3))), TIMBER)
+    c.put(c.mask(box(x0, y, x1, y + 9)), PLANK)
+    c.put(c.mask(lambda p: [p.rect(x, y, x + 1.2, y + 9) for x in np.arange(x0 + 16, x1, 16)]), PLANK_DARK)
+    deck_edge(c, x0, x1, y, PLANK_LIGHT)
+
+
+#: The room's walks here (x0, x1, y): the decks of the net alley, and the
+#: chandler's stair up to the gallery.
+NET_DECKS = ((1984, 2080, 704), (2048, 2144, 624), (1952, 2048, 544), (2016, 2112, 464))
+CHANDLER_STEPS = ((400, 496, 704), (480, 576, 640), (560, 656, 576))
+
+
+def chandler_steps(c, k):
+    """The chandler's stair up the house fronts."""
+    for x0, x1, y in CHANDLER_STEPS:
+        shelf_step(c, x0, x1, y)
+    for (_, a, ya), (b, _, yb) in zip(CHANDLER_STEPS, CHANDLER_STEPS[1:]):
+        rope_line(c, [(b + 4, yb - 2), (b + 4, yb - 24)], 2.4, PLANK_DARK)
+
+
 def net_alley_nets(c, k):
-    """The nets, rope and lantern of the net-sorting decks between the two
-    roofs: the decks are the room's walks, with Structure posts."""
+    """The net-sorting decks between the two roofs (NET_DECKS, walked on), on
+    brackets and thin poles, and their nets, rope and lantern."""
+    for (x0, x1, y), (px, foot) in zip(NET_DECKS, ((2070, STREET), (2138, STREET), (1960, STREET), (2106, 624))):
+        thin_pole(c, px, y + 4, foot)
+        shelf_step(c, x0, x1, y)
     coil(c, 2001, 704, 8)
     c.put(c.mask(lambda p: p.line(sag((2068, 636), (2116, 636), 26), 2)), ROPE)
     c.put(c.mask(lambda p: [p.line(sag((1964, 556 + y), (2002, 556 + y), 16), 0.6)
@@ -922,8 +955,8 @@ def plaza_cargo_sling(c, k):
 
 def gantry_crane(c, k):
     """The crane at the east end of the gantry (walk line y 384): a mast and
-    a jib over the gap, its hook down to the water. The gantry itself is the
-    room's Structure cells."""
+    a jib over the gap, its hook down to the water. The gantry itself is
+    `port_dock_gantry`."""
     post(c, 800, GANTRY - 140, GANTRY, 8, TIMBER)
     c.put(c.mask(lambda p: p.line([(800, GANTRY - 120), (880, GANTRY - 150)], 5)), TIMBER)
     rope_line(c, [(800, GANTRY - 140), (878, GANTRY - 150)], 1.0)
@@ -931,19 +964,41 @@ def gantry_crane(c, k):
     c.put(c.mask(lambda p: p.line([(870, GANTRY + 210), (876, GANTRY + 218), (882, GANTRY + 210)], 2.0)), PAL["iron"])
 
 
+def dock_gantry(c, k):
+    """What holds up the gantry (walk line y 384, x 16..864): thin poles on
+    the pier, braces and a rail of rope. Under it, the piles of the west pier."""
+    pilings(c, 0, 720)
+    xs = (24, 188, 352, 516, 712)
+    for a, b in zip(xs, xs[1:]):
+        rope_line(c, [(a, 430), (b, 640)], 1.4)
+        rope_line(c, [(b, 430), (a, 640)], 1.4)
+    c.put(c.mask(box(24, 574, 712, 578)), PLANK_DARK)
+    for x in xs:
+        thin_pole(c, x, GANTRY + 4, DECK)
+    # The end over the gap is on a strut from the last pole.
+    c.put(c.mask(lambda p: p.line([(712, 520), (848, GANTRY + 10)], 6)), PLANK_DARK)
+    c.put(c.mask(lambda p: p.line([(711, 518), (847, GANTRY + 8)], 2)), PLANK)
+    rail = list(range(24, 770, 106))
+    for x in rail:
+        c.put(c.mask(box(x - 1.4, GANTRY - 24, x + 1.4, GANTRY + 2)), PLANK_DARK)
+    for a, b in zip(rail, rail[1:]):
+        rope_line(c, sag((a, GANTRY - 22), (b, GANTRY - 22), 5), 1.5)
+
+
+def east_piles(c, k):
+    """The piles of the east pier, on each side of its hatch."""
+    pilings(c, 1616, 2560)
+    pilings(c, 2624, 2816)
+
+
 def plaza_gantry(c, k):
     """What holds up the plaza's two high walks (y 480, x 800..1008 and y 448,
     x 1056..1200): thin poles, a brace of rope, and a rope rail on each."""
-    def pole(x, top, foot):
-        c.put(c.mask(box(x - 3, top, x + 3, foot)), PLANK_DARK)
-        c.put(c.mask(box(x - 3, top, x - 1.4, foot)), PLANK)
-        c.put(c.mask(box(x - 4, foot - 5, x + 4, foot)), PAL["iron"])
-
     rope_line(c, [(808, 520), (1000, 640)], 1.4)
     rope_line(c, [(1000, 520), (808, 640)], 1.4)
     # The second walk's poles stand on the stone stair (y 640 and 512).
     for x, top, foot in ((808, 484, 704), (1000, 484, 704), (1064, 452, 640), (1192, 452, 512)):
-        pole(x, top, foot)
+        thin_pole(c, x, top, foot)
     for xs, y in (((804, 870, 936, 1002), 480), ((1060, 1128, 1196), 448)):
         for x in xs:
             c.put(c.mask(box(x - 1.4, y - 24, x + 1.4, y + 2)), PLANK_DARK)
@@ -971,7 +1026,8 @@ PIECES: Dict[str, Piece] = {
     "port_chandler_stall": Piece((750, 630, 970, 768), chandler_stall),
     "port_chandlery": Piece((1660, 420, 2020, 768), chandlery),
     "port_net_loft": Piece((2076, 356, 2560, 768), net_loft),
-    "port_net_alley_nets": Piece((1956, 466, 2124, 716), net_alley_nets),
+    "port_net_alley_nets": Piece((1944, 456, 2152, 768), net_alley_nets),
+    "port_chandler_steps": Piece((392, 548, 664, 740), chandler_steps),
     # pirate_port_tavern
     "port_tavern_step": Piece((0, 0, 72, 24), tavern_step),
     "port_tavern_bottle_case": Piece((698, 88, 992, 345), tavern_bottle_case),
@@ -986,6 +1042,8 @@ PIECES: Dict[str, Piece] = {
     # pirate_port_docks
     "port_warehouse": Piece((828, 440, 1508, 928), warehouse),
     "port_swim_landing": Piece((0, 0, 32, 64), swim_landing),
+    "port_dock_gantry": Piece((0, 356, 872, 928), dock_gantry),
+    "port_east_piles": Piece((1608, 764, 2816, 928), east_piles),
     "port_brig": Piece((1496, 196, 2640, 772), brig),
     "port_cove_entrance": Piece((2664, 568, 2800, 768), cove_entrance),
     "port_dock_clutter": Piece((0, 0, 120, 40), dock_clutter),
