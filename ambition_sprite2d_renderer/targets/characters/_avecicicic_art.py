@@ -5,7 +5,7 @@ are retained. Only the art is swapped. No spines, white gloves or red shoes.
 
 The drawing is crude; the pen is the cast's (`authoring.toon_pen`): one bold
 contour, flat colours and one hard shade. A game unit is about 7.7 of the
-units here, so the contour of 6.8 is 0.9 of a game unit: 1.8% of his height.
+units here, so the contour of 10 is 1.3 game units, as Scout's and Bob's.
 """
 import math
 from itertools import count
@@ -14,7 +14,7 @@ from ...authoring.toon_pen import Toon, blend
 
 INK, COOL, WARM = (20, 16, 34), (34, 26, 84), (255, 246, 222)
 #: The contour, the contour of a thing inside the figure, and a mark.
-LINE, INNER, MARK = 6.8, 5.6, 4.8
+LINE, INNER, MARK = 10.0, 7.5, 6.0
 #: A limb's colour, without its contour.
 LIMB = 17.0
 _ids = count()

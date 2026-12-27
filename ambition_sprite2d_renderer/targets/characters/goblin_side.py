@@ -1125,7 +1125,12 @@ class SideGoblinGenerator(CharacterGenerator):
         yaw, head_yaw = lay["yaw"], lay["head_yaw"]
         turn_yaw = DIR.head_yaw(p.yaw) if p.turn_pose else 0.
 
+        groups = []
+
         def group(items) -> None:
+            groups.append(list(items))
+
+        def paint(items) -> None:
             # Every ink before any fill: the segments read as one limb.
             for part, at, deg, name in items:
                 shape_rig.place(img, part[0] if isinstance(part[0], tuple) else part, at, deg, name + ("_ink" if isinstance(part[0], tuple) else ""))
@@ -1271,6 +1276,13 @@ class SideGoblinGenerator(CharacterGenerator):
         if supporting or (weapon_side=='far' and not weapon_behind):
             group([far_hand])
         group([near_hand])
+
+        # The bold silhouette is behind the whole figure.
+        for items in groups:
+            for part, at, deg, name in items:
+                shape_rig.place(img, LOOK.edge(part, Sk), at, deg, name + "_edge")
+        for items in groups:
+            paint(items)
 
     @profile
     def render_animation_frame(

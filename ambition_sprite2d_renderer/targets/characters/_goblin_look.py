@@ -189,6 +189,41 @@ def piece(key: tuple, half: float, S: float, paint: Callable[[Part], None], spli
     return cached
 
 
+_EDGES: Dict[int, tuple] = {}
+
+
+def edge(part, S: float):
+    """The bold silhouette of a placed part: its shape, larger all round, in ink.
+
+    The figure puts the edges of all its parts behind all its parts, so the
+    bold line shows only round the figure and not where two parts overlap."""
+    layers = part if isinstance(part[0], tuple) else (part,)
+    key = id(layers[0][0])
+    if key not in _EDGES:
+        image, pivot = layers[0]
+        alpha = image.getchannel("A")
+        for other, _ in layers[1:]:
+            alpha = ImageChops.lighter(alpha, other.getchannel("A"))
+        grow = (EDGE - OW) * S
+        pad = int(math.ceil(grow)) + 1
+        wide = Image.new("L", (alpha.width + 2 * pad, alpha.height + 2 * pad), 0)
+        wide.paste(alpha, (pad, pad))
+        # A disk, not a square: the line has one width on a slope too.
+        out = wide.copy()
+        for y in range(-pad, pad + 1):
+            for x in range(-pad, pad + 1):
+                if (x or y) and math.hypot(x, y) <= grow:
+                    out = ImageChops.lighter(out, ImageChops.offset(wide, x, y))
+        ink = Image.new("RGBA", out.size, EDGE_INK)
+        ink.putalpha(out)
+        # The source stays referenced, so that its id is not used again.
+        _EDGES[key] = ((ink, (pivot[0] + pad, pivot[1] + pad)), image)
+    return _EDGES[key][0]
+
+
+#: One ink for the silhouettes of all looks.
+EDGE_INK = (24, 28, 20, 255)
+
 # --- palettes ------------------------------------------------------------------------------
 
 #: Every key a look's palette names.
@@ -356,9 +391,11 @@ def look_for_archetype(archetype: Optional[str]) -> str:
 
 # --- painting ----------------------------------------------------------------------------------
 
-#: The contour, in design units: about 1.8% of the height of the body. Clause,
-#: Oiler and Mary-O have 1.0 to 1.7%. It grows out from each shape.
-OW = 1.35
+#: The contour of each part, in design units, and the contour of the whole
+#: figure: only the silhouette is bold (Jon, 2026-12-27). A bold line round
+#: every part fills a body of small parts with ink.
+OW = 1.0
+EDGE = 2.1
 #: Marks inside a shape and the contour of a small thing: against the widths
 #: that the painters write, which were for a contour of 0.95.
 MARK = 1.4
