@@ -16,16 +16,23 @@ in it: the firm's people are characters, placed in the rooms.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
+from functools import lru_cache
 from typing import Dict
 
 import numpy as np
+from PIL import Image
 
-from ..characters import _art_cast_kit as K
 from . import _toon_loops as TL
-from ._district_props import INK, Piece, targets
+from . import _furniture as F
+from ._district_props import INK, Piece, draw, targets
+from ._finish import ornate_frame
+from ._furniture import BRASS, BRASS_DARK, BRASS_LIGHT, INKY, OAK, OAK_DARK, OAK_LIGHT, T
+from ._ink_svg import InkPen
+from ._toon_pen import blend, box as rect, oval, poly
 from ._town_kit import box, mix, scale
 from .art_props import STILL, _publisher
-from .business_props import (CREAM, GLASS_DARK, GOLD, GOLD_DARK, GOLD_LIGHT, LAMP, LEAF, LEAF_DARK, PAL, PAPER, PAPER_SHADE, RED, STEEL,
+from .business_props import (CREAM, GLASS_DARK, GOLD, GOLD_DARK, GOLD_LIGHT, LAMP, LEAF, LEAF_DARK, PAL, PAPER, RED, STEEL,
                              STEEL_DARK, STEEL_LIGHT, STONE, STONE_DARK, STONE_LIGHT, WOOD, WOOD_DARK, WOOD_LIGHT, cornice, railing, stack_of_paper,
                              window)
 
@@ -278,69 +285,133 @@ def lane_brokerage(c, _k):
 # ---------------------------------------------------------------------------
 
 
-def _panelled(c, w, h, dado):
-    """Lilac plaster over a plum dado, the rails between."""
-    c.put(c.mask(box(0, 0, w, h)), LILAC)
-    c.put(c.mask(lambda p: [p.rect(x, 0, x + 10, h - dado) for x in range(10, w, 40)]), LILAC_DARK, 0.42)
-    c.put(c.mask(box(0, h - dado, w, h)), PLUM)
-    c.put(c.mask(lambda p: [p.rect(x + 8, h - dado + 16, x + 67, h - 16) for x in range(0, w - 60, 75)]), PLUM_DARK)
-    c.put(c.mask(lambda p: [p.rect(x + 11, h - dado + 19, x + 67, h - 16) for x in range(0, w - 60, 75)]), PLUM_LIGHT, 0.5)
-    c.put(c.mask(lambda p: [p.rect(x + 11, h - dado + 19, x + 64, h - 19) for x in range(0, w - 60, 75)]), scale(PLUM, 1.08))
-    c.put(c.mask(box(0, h - dado - 6, w, h - dado)), CREAM)
-    c.put(c.mask(box(0, h - dado, w, h - dado + 3)), PLUM_DEEP)
-    c.put(c.mask(box(0, h - 9, w, h)), PLUM_DEEP)
+PLASTER, PLASTER_LINE, PLASTER_MARK = (216, 198, 216), (204, 184, 206), (194, 172, 198)
+
+
+@lru_cache(None)
+def _borrowed(what):
+    """The picture of a good piece that another place has, drawn by its own code."""
+    from .art_picture_palace_props import _draw_chair
+    from .art_stage_props import _draw_spotlight
+    from . import business_props, frontier_furniture_props, math_hotel_furniture
+    if what == "wall light":
+        pen = InkPen(24, 34, 4.0)
+        frontier_furniture_props.sconce(pen)
+        return pen.image()
+    if what == "chair":
+        image = _draw_chair((*F.VELVET, 255), (*F.VELVET_DARK, 255)).transpose(Image.FLIP_LEFT_RIGHT)
+    elif what == "spotlight":
+        image = _draw_spotlight(beam=False)
+    elif what == "telephone":
+        image = draw(what, replace(math_hotel_furniture.PIECES["math_hotel_telephone"], px=6), math_hotel_furniture.PAL)
+    else:  # "desk", "desk lamp"
+        name = {"desk": "business_records_desk", "desk lamp": "business_records_lamp"}[what]
+        image = draw(name, replace(business_props.PIECES[name], px=4), PAL)
+    return image.crop(image.getbbox())
+
+
+def _panelled(p, w, h, dado, holes=()):
+    """Lilac paper with a small cut stone on it, over a plum dado. A hole is a
+    window: what is seen in it is the city behind the room."""
+    cut = " ".join(rect(x, y, x + a, y + b) for x, y, a, b in holes)
+    p.fill(rect(-1, 0, w + 1, h - dado) + " " + cut, PLASTER, turn=' fill-rule="evenodd"')
+    clear = lambda x, y, m: all(not (hx - m < x < hx + hw + m and hy - m < y < hy + hh + m) for hx, hy, hw, hh in holes)
+    for x in range(10, w, 40):
+        a, b = x, x + 10
+        spans = [(0, h - dado)]
+        for hx, hy, hw, hh in holes:
+            if a < hx + hw and b > hx:
+                spans = [(0, hy), (hy + hh, h - dado)]
+        for y0, y1 in spans:
+            p.fill(rect(a, y0, b, y1), PLASTER_LINE)
+    for row, y in enumerate(range(26, h - dado - 12, 34)):
+        for x in range(35 if row % 2 else 15, w, 40):
+            if clear(x, y, 12):
+                p.fill(poly([(x, y - 5), (x + 3.4, y), (x, y + 5), (x - 3.4, y)]), PLASTER_MARK)
+    top = h - dado
+    p.fill(rect(-1, top, w + 1, h), PLUM)
+    n = round(w / 75)
+    step = w / n
+    for k in range(n):
+        a = k * step + 8
+        p.shape(rect(a, top + 17, a + step - 16, h - 18, 2), blend(PLUM, PLUM_LIGHT, .22), ink=1.6, shade=0, lit=(-2.4, -2.4), light=PLUM_DARK)
+        p.shape(rect(a + 6, top + 23, a + step - 22, h - 24, 1.5), blend(PLUM, PLUM_LIGHT, .10), ink=1, shade=0, lit=(1.6, 1.6), light=PLUM_LIGHT)
+    p.fill(rect(-1, h - 11, w + 1, h), PLUM_DEEP)
+    p.fill(rect(-1, h - 11, w + 1, h - 8.6), PLUM_LIGHT)
+    p.fill(rect(-1, top - 7, w + 1, top + 3.6), INKY)
+    p.fill(rect(-1, top - 5.6, w + 1, top + .6), CREAM)
+    p.fill(rect(-1, top - 2, w + 1, top + .6), LILAC_DARK)
 
 
 def _sconce(c, x, y):
-    c.light(c.mask(lambda p: p.ellipse(x, y - 8, 40, 46), blur=12), LAMP, 0.22)
-    c.put(c.mask(lambda p: (p.rect(x - 2, y, x + 2, y + 16), p.ellipse(x, y + 17, 4))), GOLD_DARK)
-    c.put(c.mask(lambda p: p.poly([(x - 11, y - 14), (x + 11, y - 14), (x + 6, y + 2), (x - 6, y + 2)])), PLUM_DEEP)
-    c.put(c.mask(lambda p: p.poly([(x - 9, y - 12), (x + 9, y - 12), (x + 5, y), (x - 5, y)])), MARI_LIGHT)
+    """The Frontier's wall light, with its glow on the paper."""
+    c.light(c.mask(lambda p: p.ellipse(x, y - 8, 38, 44), blur=12), LAMP, 0.26)
+    F.stamp(c, _borrowed("wall light"), x - 13, y - 21, x + 13, y + 15.8)
 
 
-def _tall_window(c, x, y, w, h):
-    c.put(c.mask(box(x - 7, y - 7, x + w + 7, y + h + 7)), PLUM_DEEP)
-    c.put(c.mask(box(x - 4, y - 4, x + w + 4, y + h + 4)), CREAM)
-    sky = c.mask(box(x, y, x + w, y + h))
-    c.paint(sky, c.ramp([(y, (176, 156, 214)), (y + h, (250, 192, 176))]))
-    rng = c.rand("towers", x)
-    c.put(c.mask(lambda p: [p.rect(x + a, y + h - t, min(x + w, x + a + 13), y + h) for a, t in ((j * 14, rng.uniform(0.2, 0.62) * h) for j in range(int(w // 14) + 1))]) * sky, (138, 116, 172))
-    c.put(c.mask(lambda p: (p.rect(x + w / 2 - 1.5, y, x + w / 2 + 1.5, y + h), p.rect(x, y + h * 0.4 - 1.5, x + w, y + h * 0.4 + 1.5))), PLUM_DEEP)
-    c.put(c.mask(box(x - 12, y + h + 5, x + w + 12, y + h + 12)), CREAM)
-    c.put(c.mask(box(x - 12, y + h + 12, x + w + 12, y + h + 15)), PLUM_DEEP)
+def _window(p, x, y, w, h, drapes=True):
+    """The frame of a window. The view is behind the wall: nothing is painted in
+    the opening but a glint on the glass."""
+    for a, b in ((.10, .20), (.26, .30)):
+        p.fill(poly([(x + w * a, y + h), (x + w * b, y + h), (x + w * (b + .42), y), (x + w * (a + .42), y)]), (255, 250, 246), .13)
+    bar = lambda d, wide: (p.line(d, wide + 2.6), p.line(d, wide, CREAM))
+    bar(f"M {x + w / 2},{y} L {x + w / 2},{y + h}", 2.6)
+    bar(f"M {x},{y + h * .36} L {x + w},{y + h * .36}", 2.6)
+    ring = rect(x - 6, y - 6, x + w + 6, y + h + 5, 1.5) + " " + rect(x, y, x + w, y + h)
+    p.fill(ring, CREAM, turn=' fill-rule="evenodd"')
+    p.fill(poly([(x + w, y), (x + w + 6, y - 6), (x + w + 6, y + h + 5), (x + w, y + h)]), LILAC_DARK)
+    p.line(rect(x - 6, y - 6, x + w + 6, y + h + 5, 1.5), 1.8)
+    p.line(rect(x, y, x + w, y + h), 1.6)
+    if drapes:
+        for s in (-1, 1):
+            o = x if s < 0 else x + w
+            f = lambda u: o - s * u
+            d = (f"M {f(-13)},{y - 9} L {f(17)},{y - 9} Q {f(17)},{y + h * .42} {f(-4)},{y + h * .64} L {f(-4)},{y + h * .70} Q {f(4)},{y + h * .86} {f(5)},{y + h + 3} "
+                 f"L {f(-14)},{y + h + 3} Z")
+            p.shape(d, PLUM, ink=1.8, shade=0, lit=0, marks=lambda: [p.line(f"M {f(u)},{y - 9} Q {f(u)},{y + h * .4} {f(-8 + u * .12)},{y + h * .66} L {f(-13 + (u + 8) * .8)},{y + h + 4}", 2, PLUM_DARK) for u in (-7, 1, 9)])
+            p.line(f"M {f(-14)},{y + h * .66} L {f(-1.6)},{y + h * .67}", 4.6)
+            p.line(f"M {f(-14)},{y + h * .66} L {f(-1.6)},{y + h * .67}", 2.4, MARI)
+        p.shape(rect(x - 20, y - 15, x + w + 20, y - 7, 3), BRASS, ink=1.8, shade=(0, 3), lit=0, dark=BRASS_DARK)
+    p.shape(rect(x - 13, y + h + 5, x + w + 13, y + h + 12, 1.6), CREAM, ink=1.8, shade=(0, 3), lit=0, dark=LILAC_DARK)
 
 
-def lobby_bay(c, _k):
-    w, h = 301, 544
-    _panelled(c, w, h, 150)
-    _tall_window(c, 92, 78, 116, 236)
+def _bay(w, h, dado, windows, lights, extra=None):
+    def draw(c, k):
+        T(lambda p: (_panelled(p, w, h, dado, windows), extra and extra(p, w, h)))(c, k)
+        T(lambda p: [_window(p, *hole) for hole in windows])(c, k)
+        for x, y in lights:
+            _sconce(c, x, y)
+    return draw
+
+
+def _columns(p, w, h):
     for x in (12, 288):
-        c.put(c.mask(box(x - 12, 0, x + 13, h - 9)), PLUM)
-        c.put(c.mask(box(x - 8, 24, x + 9, h - 20)), scale(PLUM, 1.14))
-        c.put(c.mask(lambda p: (p.rect(x - 16, 14, x + 17, 24), p.rect(x - 16, h - 24, x + 17, h - 9))), MARI)
-        c.put(c.mask(box(x - 16, 22, x + 17, 25)), MARI_DARK)
-    c.put(c.mask(box(0, 0, w, 14)), CREAM)
-    c.put(c.mask(box(0, 14, w, 17)), PLUM_DEEP)
-    _sconce(c, 48, 250)
-    _sconce(c, 253, 250)
+        p.fill(rect(x - 13, 0, x + 14, h - 9), PLUM)
+        for a, b, tone in ((-12, -9.6, INKY), (-6, -3, PLUM_DARK), (-3, 3, PLUM_LIGHT), (5, 8, PLUM_DARK), (10.6, 13, INKY)):
+            p.fill(rect(x + a, 24, x + b, h - 24), tone)
+        for y in (13, h - 25):
+            p.shape(rect(x - 16, y, x + 17, y + 13, 2), BRASS, ink=1.8, shade=(0, 5), lit=(0, 2), dark=BRASS_DARK, light=BRASS_LIGHT)
+    p.fill(rect(-1, 0, w + 1, 16), INKY)
+    p.fill(rect(-1, 0, w + 1, 13.6), CREAM)
+    p.fill(rect(-1, 9, w + 1, 13.6), LILAC_DARK)
 
 
-def office_bay(c, _k):
-    w, h = 300, 296
-    _panelled(c, w, h, 92)
-    _tall_window(c, 178, 56, 82, 108)
-    _sconce(c, 78, 102)
-    c.put(c.mask(box(0, 0, w, 8)), PLUM_DEEP)
+def _cornice(deep):
+    def draw(p, w, h):
+        p.fill(rect(-1, 0, w + 1, deep + 2.4), INKY)
+        p.fill(rect(-1, 0, w + 1, deep), CREAM if deep > 9 else PLUM_DEEP)
+        if deep > 9:
+            p.fill(rect(-1, deep - 4, w + 1, deep), LILAC_DARK)
+    return draw
 
 
-def top_bay(c, _k):
-    w, h = 300, 240
-    _panelled(c, w, h, 92)
-    _tall_window(c, 110, 34, 80, 88)
-    _sconce(c, 62, 84)
-    _sconce(c, 238, 84)
-    c.put(c.mask(box(0, 0, w, 12)), CREAM)
-    c.put(c.mask(box(0, 12, w, 15)), PLUM_DEEP)
+lobby_bay = _bay(301, 544, 150, ((92, 78, 116, 236),), ((48, 250), (253, 250)), _columns)
+
+
+office_bay = _bay(300, 296, 92, ((178, 56, 82, 108),), ((78, 102),), _cornice(8))
+
+
+top_bay = _bay(300, 240, 92, ((110, 34, 80, 88),), ((62, 84), (238, 84)), _cornice(12))
 
 
 def private_wall(c, _k):
@@ -362,18 +433,28 @@ def slab(c, _k):
     c.put(c.mask(lambda p: [p.ellipse(x, 15.5, 2) for x in range(20, w, 40)]), MARI)
 
 
-def shaft(c, _k):
-    """A length of the lift's shaft: open to the floors, its chain guides."""
+def shaft(p):
+    """A length of the lift's shaft: open to the floors, its guides and its two
+    chains. A length meets the next one."""
     w, h = 304, 320
-    c.put(c.mask(box(0, 0, w, h)), PLUM_DARK)
-    c.put(c.mask(lambda p: [p.rect(4 + 37 * i, y, 4 + 37 * i + 33, y + 17) for i in range(8) for y in range(2, h, 20)]), PLUM_DEEP, 0.7)
+    p.fill(rect(0, 0, w, h), PLUM_DEEP)
+    for r in range(16):
+        for i in range(-1, 8):
+            x = 14 + 37 * i + 18 * (r % 2)
+            a, b = max(14, x + 1.4), min(290, x + 35.6)
+            if b - a > 4:
+                p.fill(rect(a, r * 20 + 1.4, b, r * 20 + 18.6, 1.5), PLUM_DARK if (i * 5 + r * 3) % 7 else blend(PLUM_DARK, PLUM, .35))
     for x in (0, 145, 290):
-        c.put(c.mask(box(x, 0, x + 14, h)), MARI_DARK)
-        c.put(c.mask(box(x + 2, 0, x + 12, h)), MARI)
-        c.put(c.mask(box(x + 2, 0, x + 5, h)), MARI_LIGHT)
-        c.put(c.mask(lambda p: [p.ellipse(x + 7, y, 1.8) for y in range(16, h, 32)]), MARI_DARK)
+        p.fill(rect(x, 0, x + 14, h), INKY)
+        p.fill(rect(x + 1.6, 0, x + 12.4, h), BRASS)
+        p.fill(rect(x + 1.6, 0, x + 4.4, h), BRASS_LIGHT)
+        p.fill(rect(x + 9, 0, x + 12.4, h), BRASS_DARK)
+        for y in range(20, h, 40):
+            p.shape(rect(x - 1 if x else x, y - 6, x + 15 if x < 290 else x + 14, y + 6, 1), BRASS_DARK, ink=1.4, shade=0, lit=(0, 1.6), light=BRASS_LIGHT)
+            for d in (4, 10):
+                p.fill(oval(x + d, y + .6, 1.3), INKY)
     for x in (72, 232):
-        c.put(c.mask(lambda p: [p.ring(x, y, 4.4, 2) for y in range(5, h, 10)]), STEEL)
+        F.chain(p, x, 0, h)
 
 
 # ---------------------------------------------------------------------------
@@ -381,102 +462,92 @@ def shaft(c, _k):
 # ---------------------------------------------------------------------------
 
 
-def reception(c, _k):
+def reception(c, k):
     w, h = 220, 76
-    c.put(c.mask(box(0, 30, w, 36)), CREAM)
-    c.put(c.mask(box(6, 36, w - 6, h)), PLUM)
-    c.put(c.mask(lambda p: [p.rect(x, 42, x + 60, h - 8) for x in (14, 80, 146)]), PLUM_DARK)
-    c.put(c.mask(lambda p: [p.rect(x + 3, 45, x + 60, h - 8) for x in (14, 80, 146)]), scale(PLUM, 1.12))
-    c.put(c.mask(box(6, h - 5, w - 6, h)), PLUM_DEEP)
-    mark(c, 110, 56, 9)
-    # A bell, the visitors' book, and three telephones.
-    c.put(c.mask(lambda p: (p.ellipse(28, 28, 7, 6), p.rect(20, 27, 36, 30), p.ellipse(28, 21, 1.8))), GOLD)
-    c.put(c.mask(lambda p: p.poly([(46, 30), (50, 24), (82, 24), (86, 30)])), PAPER)
-    c.put(c.mask(lambda p: p.rect(65, 24, 67, 30)), PAPER_SHADE)
-    for x in (128, 160, 192):
-        c.put(c.mask(lambda p: (p.poly([(x - 11, 30), (x - 7, 20), (x + 7, 20), (x + 11, 30)]), p.rect(x - 13, 13, x + 13, 18), p.ellipse(x - 11, 17, 4, 4.5), p.ellipse(x + 11, 17, 4, 4.5))), PLUM_DEEP)
-        c.put(c.mask(lambda p: p.ellipse(x, 25, 4)), MARI)
+
+    def front(p):
+        p.shape(rect(6, 34, w - 6, h - 1), PLUM, ink=2, shade=0, lit=0)
+        for x in (13, 82, 151):
+            wide = 56
+            p.shape(rect(x, 43, x + wide, h - 11, 2), blend(PLUM, PLUM_LIGHT, .25), ink=1.5, shade=0, lit=(-2.4, -2.4), light=PLUM_DARK)
+            for u in range(8, wide, 8):
+                if x != 82:
+                    p.line(f"M {x + u},47 L {x + u},{h - 15}", 1.2, PLUM_DARK)
+        for x in (75.5, 144.5):
+            p.shape(rect(x - 3.4, 38, x + 3.4, h - 4), BRASS, ink=1.4, shade=(2, 0), lit=0, dark=BRASS_DARK)
+        p.shape(rect(3, h - 7, w - 3, h - .8, 1.5), BRASS_DARK, ink=1.6, shade=0, lit=(0, 1.6), light=BRASS)
+        p.shape(rect(1, 29.6, w - 1, 38, 3), (250, 242, 232), ink=2, shade=(0, 3), lit=0, dark=LILAC_DARK,
+                marks=lambda: [p.line(f"M {x},30 q 5,3 3,8", .8, LILAC_DARK) for x in (22, 58, 106, 150, 199)])
+    T(front)(c, k)
+    mark(c, 110, 55, 8)
+
+    def things(p):
+        # The bell: a dome on a foot, with the button on top.
+        p.shape(rect(17, 26.4, 39, 30, 1.4), OAK, ink=1.4, shade=0, lit=0)
+        p.shape("M 19.4,26.6 Q 20,15.6 28,15.6 Q 36,15.6 36.6,26.6 Z", BRASS, ink=1.6, shade=(3, 0), lit=0, dark=BRASS_DARK, marks=lambda: p.line("M 23.4,24 Q 23.6,19.4 26.6,18.4", 1.8, BRASS_LIGHT))
+        p.line("M 28,15 L 28,12.6", 2)
+        p.shape(oval(28, 11.6, 3, 1.7), BRASS_LIGHT, ink=1.3, shade=0, lit=0)
+        # The visitors' book, open, with its ribbon and a pen.
+        p.shape("M 46,30 L 48.6,22.6 Q 58,18.6 66.4,22.6 Q 75,18.6 84.4,22.6 L 87,30 Z", (150, 40, 58), ink=1.6, shade=0, lit=0)
+        p.shape("M 49,28.6 L 51,22 Q 59,18.6 66.4,22.4 L 66.4,28.8 Q 58,25.6 49,28.6 Z", (255, 250, 238), ink=1.2, shade=0, lit=0)
+        p.shape("M 84,28.6 L 82,22 Q 74,18.6 66.4,22.4 L 66.4,28.8 Q 75,25.6 84,28.6 Z", (240, 230, 222), ink=1.2, shade=0, lit=0)
+        for y in (23.4, 25.6):
+            p.line(f"M 54,{y} L 62,{y - .6}", .8, PLUM_LIGHT)
+            p.line(f"M 71,{y - .6} L 79,{y}", .8, PLUM_LIGHT)
+        p.line("M 90,29 L 97,15", 2.6)
+        p.line("M 90.4,28 L 97,15", 1.2, MARI)
+    T(things)(c, k)
+    for x in (128, 161, 194):
+        F.stamp(c, _borrowed("telephone"), x - 15, 6.4, x + 15, 30.6)
 
 
-def sofa(c, _k):
-    w, h = 132, 44
-    c.put(c.mask(lambda p: [p.rect(x, 36, x + 6, h) for x in (10, 116)]), WOOD_DARK)
-    c.put(c.mask(lambda p: (p.rect(8, 6, 124, 32), p.ellipse(14, 10, 6), p.ellipse(118, 10, 6), p.rect(14, 4, 118, 12))), MARI)
-    c.put(c.mask(lambda p: [p.ellipse(x, 14, 1.8) for x in (34, 66, 98)]), MARI_DARK)
-    c.put(c.mask(lambda p: [p.rect(x, 6, x + 1.6, 22) for x in (49, 82)]), MARI_DARK)
-    c.put(c.mask(box(14, 22, 118, 34)), MARI_LIGHT)
-    c.put(c.mask(box(14, 31, 118, 37)), MARI_DARK)
-    for x in (0, 118):
-        c.put(c.mask(lambda p: (p.rect(x, 18, x + 14, 38), p.ellipse(x + 7, 18, 7))), MARI)
-        c.put(c.mask(lambda p: p.ring(x + 7, 18, 4, 1.4)), MARI_DARK)
-
-
-def plant(c, _k):
-    w, h = 56, 96
-    c.put(c.mask(lambda p: p.poly([(14, 70), (42, 70), (38, h), (18, h)])), MARI)
-    c.put(c.mask(lambda p: p.poly([(32, 74), (42, 74), (38, h), (32, h)])), MARI_DARK)
-    c.put(c.mask(box(12, 67, 44, 75)), MARI_LIGHT)
-    leaves = ((28, 8, 0.0), (12, 20, -0.7), (44, 22, 0.7), (8, 42, -1.1), (48, 44, 1.1), (22, 34, -0.3), (36, 36, 0.35))
-    c.put(c.mask(lambda p: [p.line([(28, 70), (x, y + 8)], 2.2) for x, y, _ in leaves]), LEAF_DARK)
-    for x, y, a in leaves:
-        cs, sn = math.cos(a), math.sin(a)
-        at = lambda u, v: (x + u * cs - v * sn, y + 10 + u * sn + v * cs)
-        c.put(c.mask(lambda p: p.poly([at(0, -13), at(7, -3), at(5, 8), at(0, 13), at(-5, 8), at(-7, -3)])), LEAF)
-        c.put(c.mask(lambda p: p.poly([at(0, -13), at(7, -3), at(5, 8), at(0, 13)])), LEAF_DARK)
-
-
-def stairwell(c, _k):
-    """The lobby's stair: four landings up to the way on, brass rails, the
-    flights between them. Frame: 976 to 1520 across, 296 to 576 down."""
+def stairwell(p):
+    """The lobby's stair: four landings up to the way on, with turned brass
+    rails. Frame: 976 to 1520 across, 296 to 576 down."""
     steps = ((976, 1104, 512), (1104, 1232, 448), (1232, 1360, 384), (1360, 1520, 320))
-    c.put(c.mask(lambda p: p.poly([(976, 576), (976, 514), (1104, 514), (1104, 450), (1232, 450), (1232, 386), (1360, 386), (1360, 322), (1520, 322), (1520, 576)])), PLUM)
-    c.put(c.mask(lambda p: [p.rect(x + 12, y + 26, x1 - 12, 562) for x, x1, y in steps]), PLUM_DARK)
-    c.put(c.mask(lambda p: [p.rect(x + 16, y + 30, x1 - 12, 562) for x, x1, y in steps]), scale(PLUM, 1.1))
     for x, x1, y in steps:
-        c.put(c.mask(box(x - 4, y, x1, y + 4)), WOOD_LIGHT)
-        c.put(c.mask(box(x - 4, y + 4, x1, y + 14)), WOOD)
-        c.put(c.mask(box(x, y + 14, x1, y + 17)), PLUM_DEEP)
-        railing(c, x + 4, x1 - 4, y, h=22, colour=GOLD)
-        c.put(c.mask(lambda p: (p.rect(x + 1, y - 28, x + 7, y), p.ellipse(x + 4, y - 30, 4.5))), MARI)
-    c.put(c.mask(box(976, 568, 1520, 576)), PLUM_DEEP)
-
-
-def coat_rack(c, _k):
-    w, h = 52, 92
-    c.put(c.mask(lambda p: (p.rect(24, 6, 28, h - 4), p.line([(26, h - 14), (10, h - 1)], 3.4), p.line([(26, h - 14), (42, h - 1)], 3.4), p.ellipse(26, 5, 4))), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.line([(26, 20), (26 + s * 15, 10)], 3) for s in (-1, 1)]), WOOD_DARK)
-    # The same coat, three times.
-    for x, col in ((11, MARI), (41, PLUM), (26, LILAC_DARK)):
-        c.put(c.mask(lambda p: p.poly([(x - 4, 13), (x + 4, 13), (x + 9, 24), (x + 10, 60), (x - 10, 60), (x - 9, 24)])), col)
-        c.put(c.mask(lambda p: (p.rect(x - 0.7, 18, x + 0.7, 59), p.line([(x - 4, 14), (x, 21), (x + 4, 14)], 1.3))), scale(col, 0.62))
+        p.shape(rect(x, y + 12, x1, 576), PLUM, ink=2, shade=0, lit=0)
+        p.shape(rect(x + 12, y + 28, x1 - 12, 560, 2), blend(PLUM, PLUM_LIGHT, .22), ink=1.6, shade=0, lit=(-2.6, -2.6), light=PLUM_DARK)
+        m = (x + x1) / 2
+        for q in range(y + 62, 545, 64):
+            p.fill(poly([(m, q - 11), (m + 7, q), (m, q + 11), (m - 7, q)]), PLUM_DARK)
+            p.fill(poly([(m, q - 7), (m + 4.4, q), (m, q + 7), (m - 4.4, q)]), BRASS_DARK)
+        p.shape(rect(x - 5, y, x1, y + 14, 2), OAK, ink=2, shade=(0, 5), lit=(0, 3), dark=OAK_DARK, light=OAK_LIGHT)
+    for x, x1, y in steps:
+        F.brass_rail(p, x + 4, x1 - 3, y)
+        p.shape(rect(x, y - 26, x + 9, y, 1.4), OAK, ink=1.8, shade=(3, 0), lit=0, dark=OAK_DARK)
+        p.shape(oval(x + 4.5, y - 30, 4.6), BRASS, ink=1.7, shade=(1.6, 1.6), lit=(1.2, 1.2), dark=BRASS_DARK, light=BRASS_LIGHT)
+    p.fill(rect(976, 567, 1520, 576), PLUM_DEEP)
 
 
 def spotlight(c, _k):
-    w, h = 46, 104
-    c.put(c.mask(lambda p: (p.rect(21, 24, 25, h - 10), p.line([(23, h - 22), (6, h - 1)], 3), p.line([(23, h - 22), (40, h - 1)], 3))), STEEL_DARK)
-    c.put(c.mask(lambda p: p.poly([(6, 8), (34, 2), (38, 24), (12, 30)])), STEEL_DARK)
-    c.put(c.mask(lambda p: p.poly([(9, 10), (32, 5), (34, 13), (10, 18)])), STEEL)
-    c.put(c.mask(lambda p: p.poly([(34, 1), (42, -1), (46, 24), (38, 25)])), MARI_LIGHT)
+    """The stage light of the Art dimension, not lit."""
+    F.stamp(c, _borrowed("spotlight"), 1, 2, 47, 104)
 
 
-def risers(c, _k):
+def risers(c, k):
     """A practice audience's seats: three tiers of folding seats, a lighting
     bar over the middle. Frame: 944 to 1520 across, 960 to 1232 down."""
-    for x0, x1, y in ((960, 1120, 1168), (1120, 1280, 1104), (1280, 1504, 1040)):
-        c.put(c.mask(box(x0, y, x1, 1232)), PLUM_DARK)
-        c.put(c.mask(lambda p: [p.line([(x, 1232), (x + 34, y + 16)], 3) for x in range(x0 + 8, x1 - 30, 48)]), PLUM_DEEP)
-        c.put(c.mask(box(x0, y, x1, y + 4)), WOOD_LIGHT)
-        c.put(c.mask(box(x0, y + 4, x1, y + 14)), WOOD)
+    tiers = ((960, 1120, 1168), (1120, 1280, 1104), (1280, 1504, 1040))
+
+    def stands(p):
+        for x0, x1, y in tiers:
+            def pleats():
+                for x in range(x0, x1, 16):
+                    p.fill(poly([(x, y), (x + 6, y), (x + 4, 1232), (x - 1, 1232)]), PLUM_DEEP)
+                    p.fill(poly([(x + 10, y), (x + 12.4, y), (x + 13, 1232), (x + 10, 1232)]), PLUM)
+            p.shape(rect(x0 + 2, y + 10, x1 - 2, 1231), PLUM_DARK, ink=2, shade=0, lit=0, marks=pleats)
+            p.shape(rect(x0 + 1, 1224, x1 - 1, 1232), OAK_DARK, ink=1.6, shade=0, lit=0)
+
+            def ends():
+                for x in range(x0 + 32, x1, 32):
+                    p.line(f"M {x},{y + 4} L {x},{y + 14}", 1.2, OAK_DARK)
+            p.shape(rect(x0, y, x1, y + 14, 1.5), OAK, ink=2, shade=(0, 4), lit=(0, 3), marks=ends, dark=OAK_DARK, light=OAK_LIGHT)
+    T(stands)(c, k)
+    for x0, x1, y in tiers:
         for x in range(x0 + 22, x1 - 12, 44):
-            c.put(c.mask(lambda p: [p.line([(x - 7, y), (x + 7, y - 17)], 2.4), p.line([(x + 7, y), (x - 7, y - 17)], 2.4)]), STEEL_DARK)
-            c.put(c.mask(lambda p: (p.rect(x - 11, y - 20, x + 11, y - 15), p.rect(x + 7, y - 38, x + 12, y - 16))), MARI)
-            c.put(c.mask(box(x - 11, y - 16, x + 11, y - 14)), MARI_DARK)
-    c.put(c.mask(lambda p: [p.rect(x, 966, x + 3, 976) for x in (1150, 1240)]), STEEL_DARK)
-    c.put(c.mask(box(1136, 976, 1256, 980)), STEEL_LIGHT)
-    c.put(c.mask(box(1136, 980, 1256, 987)), STEEL_DARK)
-    for x in (1160, 1196, 1232):
-        c.put(c.mask(lambda p: p.poly([(x - 6, 987), (x + 6, 987), (x + 9, 1003), (x - 9, 1003)])), STEEL_DARK)
-        c.put(c.mask(box(x - 8, 1002, x + 8, 1006)), MARI_LIGHT)
+            F.stamp(c, _borrowed("chair"), x - 14, y - 41, x + 14, y + 1)
+    T(lambda p: F.lamp_bar(p, 1136, 1256, 976, (1160, 1196, 1232), {1151.5: 962, 1241.5: 962}))(c, k)
 
 
 def cabinets(c, _k):
@@ -516,12 +587,9 @@ def queue_window(c, _k):
     c.put(c.mask(lambda p: (p.line([(60, 10), (54.5, 6)], 1.4), p.line([(60, 10), (64, 12.4)], 1.6))), PLUM_DEEP)
 
 
-def rope(c, _k):
-    """A length of queue rope on two posts."""
-    w, h = 80, 42
-    c.put(c.mask(lambda p: [p.line([(8 + 6.4 * j, 9 + 14 * math.sin(math.pi * j / 10)), (8 + 6.4 * (j + 1), 9 + 14 * math.sin(math.pi * (j + 1) / 10))], 4) for j in range(10)]), RED)
-    for x in (8, 72):
-        c.put(c.mask(lambda p: (p.rect(x - 1.8, 6, x + 1.8, h - 3), p.ellipse(x, 5, 4), p.rect(x - 7, h - 4, x + 7, h))), GOLD)
+def rope(p):
+    """A length of queue rope on two posts: Springtime's, at the size of this room."""
+    F.rope_on_posts(p, 8, 72, 42, 37, sag=16, s=.62, cloth=RED)
 
 
 def dinner(c, _k, t):
@@ -544,21 +612,41 @@ def laid_table(c):
     c.put(c.mask(lambda p: [p.rect(x - 1.3, 12, x + 1.3, 25) for x in (52, 140)]), CREAM)
 
 
-def home_flat(c, _k):
-    """A wall of somebody's dining room, on a frame: a stage flat."""
-    w, h = 260, 176
-    c.put(c.mask(lambda p: [p.line([(x, 20), (x + s * 26, h)], 4) for x, s in ((14, -0.4), (246, 0.4))]), WOOD_LIGHT)
-    c.put(c.mask(box(10, 0, 250, h - 6)), WOOD_LIGHT)
-    c.put(c.mask(box(14, 4, 246, h - 6)), (240, 214, 160))
-    c.put(c.mask(lambda p: [p.ellipse(x + 9 * (r % 2), 14 + 16 * r, 2.6) for r in range(7) for x in range(24, 240, 18)]), (222, 150, 120))
-    c.put(c.mask(box(14, 122, 246, h - 6)), (150, 176, 150))
-    c.put(c.mask(box(14, 119, 246, 123)), CREAM)
-    window(c, 40, 26, 96, 92, lit=False)
-    c.put(c.mask(lambda p: (p.poly([(34, 20), (56, 20), (44, 96), (34, 96)]), p.poly([(102, 20), (80, 20), (92, 96), (102, 96)]))), RED)
+def home_flat(c, k):
+    """A wall of somebody's dining room, on a frame: a stage flat. Its window is
+    a hole in the board: the wall of the office is behind it."""
+    def flat(p):
+        for x, s in ((14, -1), (246, 1)):
+            p.line(f"M {x},20 L {x + s * 10},174", 6)
+            p.line(f"M {x},20 L {x + s * 10},174", 3.2, OAK_LIGHT)
+        hole = rect(42, 28, 94, 90)
+        p.fill(rect(10, 1, 250, 170) + " " + hole, INKY, turn=' fill-rule="evenodd"')
+        p.fill(rect(11.6, 2.6, 248.4, 168.4) + " " + hole, OAK_LIGHT, turn=' fill-rule="evenodd"')
+        p.fill(rect(15, 6, 245, 122) + " " + hole, (244, 218, 164), turn=' fill-rule="evenodd"')
+        for r in range(7):
+            for x in range(24, 240, 18):
+                a, y = x + 9 * (r % 2), 14 + 16 * r
+                if not (32 < a < 106 and 16 < y < 100):
+                    p.fill(oval(a, y, 2.8), (226, 144, 116))
+                    p.fill(oval(a - .8, y - .8, 1), (255, 226, 196))
+        p.fill(rect(15, 122, 245, 168), (146, 176, 150))
+        for x in range(20, 236, 32):
+            p.shape(rect(x, 130, x + 27, 162, 1.5), (164, 192, 164), ink=1.2, shade=0, lit=(-1.8, -1.8), light=(112, 144, 122))
+        p.shape(rect(13, 117.4, 247, 123.4, 1), CREAM, ink=1.5, shade=0, lit=0)
+        for d in ("M 68,28 L 68,90", "M 42,54 L 94,54"):
+            p.line(d, 4.4)
+            p.line(d, 2, CREAM)
+        p.line(hole, 5.4)
+        p.line(hole, 2.8, CREAM)
+        for s, o in ((1, 34), (-1, 102)):
+            f = lambda u: o + s * u
+            p.shape(f"M {f(-3)},22 L {f(24)},22 Q {f(21)},60 {f(6)},74 L {f(9)},98 L {f(-3)},98 Z", (196, 62, 66), ink=1.7, shade=0, lit=0, marks=lambda: [p.line(f"M {f(u)},22 Q {f(u - 2)},60 {f(u * .3)},76 L {f(u * .4)},98", 1.6, (142, 36, 50)) for u in (5, 13)])
+        p.line("M 28,21.4 L 108,21.4", 5)
+        p.line("M 28,21.4 L 108,21.4", 2.4, BRASS)
+    T(flat)(c, k)
     # Where the family's portrait hangs, the firm's mark.
-    c.put(c.mask(box(140, 26, 222, 92)), WOOD_DARK)
-    c.put(c.mask(box(145, 31, 217, 87)), (196, 214, 214))
-    mark(c, 181, 60, 17)
+    ornate_frame(c, (138, 22, 224, 94), lambda x0, y0, x1, y1: c.put(c.mask(box(x0, y0, x1, y1)), (200, 218, 216)), width=7.6)
+    mark(c, 181, 58, 16)
 
 
 def set_flats(c, _k):
@@ -580,64 +668,48 @@ def set_flats(c, _k):
     c.put(c.mask(lambda p: [p.line([(1235, 586), (1325, 408)], 5), p.line([(1235, 408), (1325, 586)], 5), p.rect(1235, 494, 1325, 499)]), WOOD_LIGHT)
     c.put(c.mask(box(1224, 400, 1336, 404)), CREAM)
     c.put(c.mask(lambda p: [p.rect(x, 340, x + 4, 592) for x in (1356, 1476)]), STEEL_DARK)
-    c.put(c.mask(box(1344, 336, 1488, 340)), STEEL_LIGHT)
-    c.put(c.mask(box(1344, 340, 1488, 347)), STEEL_DARK)
-    for x in (1384, 1416, 1448):
-        c.put(c.mask(lambda p: p.poly([(x - 7, 347), (x + 7, 347), (x + 11, 366), (x - 11, 366)])), STEEL_DARK)
-        c.put(c.mask(box(x - 10, 365, x + 10, 369)), MARI_LIGHT)
+    F.T(F.lamp_bar, 1344, 1488, 336, (1384, 1416, 1448), {})(c, _k)
 
 
 def print_of_mark(c, _k):
-    """A framed print of the firm's mark."""
-    c.put(c.mask(box(0, 0, 80, 74)), PLUM_DEEP)
-    c.put(c.mask(box(4, 4, 76, 70)), MARI)
-    c.put(c.mask(box(8, 8, 72, 66)), CREAM)
+    """The firm's mark in the carved frame of the hotel's paintings."""
+    ornate_frame(c, (0, 0, 80, 74), lambda x0, y0, x1, y1: c.put(c.mask(box(x0, y0, x1, y1)), (250, 242, 226)), width=8.0)
     mark(c, 40, 37, 15)
 
 
-def owner_desk(c, _k):
-    w, h = 170, 72
-    c.put(c.mask(box(4, 34, w - 4, h)), WOOD_DARK)
-    c.put(c.mask(lambda p: [p.rect(x, 42, x + 46, h - 6) for x in (12, 112)]), WOOD)
-    c.put(c.mask(lambda p: [p.rect(x + 18, y, x + 28, y + 3) for x in (12, 112) for y in (48, 58)]), GOLD)
-    c.put(c.mask(box(62, 42, 108, h)), PLUM_DEEP)
-    c.put(c.mask(box(0, 29, w, 35)), WOOD_LIGHT)
-    # Her lamp, the ledger, and the diary: each hour with four names in it.
-    c.put(c.mask(lambda p: (p.rect(24, 12, 27, 29), p.rect(17, 26, 34, 29))), GOLD_DARK)
-    c.put(c.mask(lambda p: p.poly([(10, 14), (16, 3), (35, 3), (41, 14)])), MARI)
-    c.put(c.mask(lambda p: p.poly([(60, 29), (66, 21), (104, 21), (110, 29)])), PAPER)
-    c.put(c.mask(lambda p: [p.rect(70 + 9 * i, 23 + 2 * j, 76 + 9 * i, 24 + 2 * j) for i in range(4) for j in range(3)]), PLUM)
-    stack_of_paper(c, 142, 29, 4, tag="contracts")
+def owner_desk(c, k):
+    """Her desk: the pedestal desk of Records & Processing, with its lamp. On it
+    are the diary, with four names in each hour, and the contracts."""
+    F.stamp(c, _borrowed("desk"), -15, 34, 185, 72)
+    F.stamp(c, _borrowed("desk lamp"), 6, 11, 42, 35.6)
+
+    def things(p):
+        p.out.append('<g transform="translate(0,4.8)">')
+        # The diary.
+        p.shape("M 58,30 L 62,21 Q 74,16.6 85,21.4 Q 96,16.6 108,21 L 112,30 Z", (120, 44, 64), ink=1.6, shade=0, lit=0)
+        p.shape("M 62,28.6 L 64.6,20.6 Q 75,16.8 85,21 L 85,28.8 Q 73,24.8 62,28.6 Z", (255, 250, 238), ink=1.2, shade=0, lit=0)
+        p.shape("M 108,28.6 L 105.4,20.6 Q 95,16.8 85,21 L 85,28.8 Q 97,24.8 108,28.6 Z", (240, 230, 222), ink=1.2, shade=0, lit=0)
+        for j in range(3):
+            for i in range(2):
+                p.line(f"M {68 + 8 * i},{21.6 + 2.2 * j - i * .5} l 5,-.4", 1, PLUM)
+                p.line(f"M {90 + 8 * i},{20.6 + 2.2 * j + i * .5} l 5,.4", 1, PLUM)
+        # The contracts, tied, and her pen.
+        for k in range(5):
+            p.shape(rect(130 + (k * 3) % 4, 26.4 - k * 2.9, 154 + (k * 5) % 4, 29.4 - k * 2.9, .8), (255, 250, 238) if k % 2 else (236, 224, 212), ink=1.1, shade=0, lit=0)
+        p.line("M 142.6,14 L 142.6,29.4", 2.2, (176, 48, 60))
+        p.line("M 160,29 L 165,12", 3)
+        p.line("M 160.4,27.6 L 164,15.6", 1.3, MARI)
+        p.out.append("</g>")
+    T(things)(c, k)
 
 
-def microphone(c, _k):
-    """A singer's microphone and its speaker, kept dusted."""
-    w, h = 84, 74
-    c.put(c.mask(box(34, 22, 80, h)), PLUM_DEEP)
-    c.put(c.mask(lambda p: (p.ellipse(57, 54, 15), p.ellipse(57, 32, 6))), STEEL_DARK)
-    c.put(c.mask(lambda p: (p.ring(57, 54, 15, 2.4), p.ring(57, 32, 6, 1.6))), MARI)
-    c.put(c.mask(lambda p: p.ellipse(57, 54, 5)), STEEL)
-    c.put(c.mask(lambda p: (p.rect(13, 10, 16, h - 3), p.rect(5, h - 4, 24, h))), STEEL_LIGHT)
-    c.put(c.mask(lambda p: (p.line([(14.5, 13), (20, 7)], 4), p.ellipse(22, 5.5, 5))), STEEL_DARK)
-    c.put(c.mask(lambda p: p.ring(22, 5.5, 3.6, 1)), STEEL_LIGHT)
-
-
-def water_cooler(c, _k, t):
+def water_cooler(c, k, t):
     """The cooler of the top floor. A bubble goes up in the bottle."""
-    w, h = 34, 84
-
-    def still(q):
-        q.put(q.mask(lambda p: (p.rect(6, 2, 28, 30), p.ellipse(17, 30, 11, 6))), (150, 206, 236))
-        q.put(q.mask(lambda p: (p.rect(9, 6, 13, 28))), (226, 246, 255))
-        q.put(q.mask(box(3, 34, 31, h)), CREAM)
-        q.put(q.mask(box(20, 34, 31, h)), STONE)
-        q.put(q.mask(box(8, 44, 26, 58)), PLUM_DARK)
-        q.put(q.mask(lambda p: [p.rect(x, 41, x + 4, 48) for x in (10, 20)]), RED)
-    c.still("cooler", still)
+    c.still("cooler", lambda q: T(F.water_cooler_case)(q, k))
     for x, start, r in ((20, 0.0, 2.6), (23, 0.12, 1.6), (18, 0.2, 1.2)):
         u = ((t - start) % 1.0) * 2.4
         if 0 <= u < 1:
-            c.put(c.mask(lambda p: p.ellipse(x + math.sin(u * 9), 30 - 24 * u, r)), (226, 246, 255))
+            c.put(c.mask(lambda p: p.ellipse(x + math.sin(u * 9), 28 - 22 * u, r)), (226, 246, 255))
 
 
 def bookcase(c, _k):
@@ -855,24 +927,35 @@ PIECES: Dict[str, Piece] = {
     "business_associates_fire_escape": Piece((632, 512, 768, 984), associates_escape),
     "business_associates_roof_hut": Piece((784, 356, 920, 480), associates_hut),
     "business_associates_billboard": Piece((936, 136, 1744, 480), associates_billboard),
-    "business_associates_lobby_bay": Piece((0, 0, 301, 544), lobby_bay),
-    "business_associates_office_bay": Piece((0, 0, 300, 296), office_bay),
-    "business_associates_top_bay": Piece((0, 0, 300, 240), top_bay),
+    "business_associates_lobby_bay": Piece((-1, 0, 302, 544), lobby_bay, body=(0, 0, 301, 544)),
+    "business_associates_office_bay": Piece((-1, 0, 301, 296), office_bay, body=(0, 0, 300, 296)),
+    "business_associates_top_bay": Piece((-1, 0, 301, 240), top_bay, body=(0, 0, 300, 240)),
     "business_associates_private_wall": Piece((0, 0, 608, 352), private_wall),
     "business_associates_slab": Piece((0, 0, 600, 24), slab),
-    "business_associates_shaft": Piece((0, 0, 304, 320), shaft),
-    "business_associates_stairwell": Piece((968, 284, 1520, 576), stairwell),
-    "business_associates_risers": Piece((944, 960, 1520, 1232), risers),
+    "business_associates_shaft": Piece((0, 0, 304, 320), T(shaft)),
+    "business_associates_stairwell": Piece((968, 280, 1520, 576), T(stairwell), body=(972, 285.5, 1520, 576)),
+    "business_associates_risers": Piece((944, 956, 1520, 1232), risers, body=(960, 966, 1504, 1232)),
     "business_associates_cabinets": Piece((16, 640, 496, 912), cabinets),
-    "business_associates_set_flats": Piece((960, 320, 1500, 592), set_flats),
+    "business_associates_set_flats": Piece((960, 320, 1500, 592), set_flats, body=(972, 336, 1488, 592)),
 }
-#: The single things: name, frame size, how it is drawn.
-THINGS = (("reception", 220, 76, reception), ("sofa", 132, 44, sofa), ("plant", 56, 96, plant), ("coat_rack", 52, 92, coat_rack), ("spotlight", 48, 104, spotlight),
-          ("counter_window", 120, 132, queue_window), ("rope", 80, 42, rope), ("dinner", 190, 58, dinner), ("home_flat", 260, 176, home_flat), ("desk", 170, 72, owner_desk),
-          ("microphone", 84, 74, microphone), ("water_cooler", 34, 84, water_cooler), ("bookcase", 32, 112, bookcase), ("print", 80, 74, print_of_mark))
-PIECES.update({f"business_associates_{name}": Piece((0, 0, w, h), draw, px=4, ink=INK) for name, w, h, draw in THINGS})
+#: The single things: name, frame, how it is drawn, and the box that the rooms
+#: place it by, when the art is larger than that box.
+THINGS = (
+    ("reception", (0, 0, 220, 76), reception, (0, 12.5, 220, 76)),
+    ("sofa", (-3, -2, 135, 44), T(F.button_sofa), (0, 4, 132, 44)),
+    ("plant", (-20, -12, 76, 96), T(F.broadleaf_plant), (0, 5, 56, 96)),
+    ("coat_rack", (-4, -2, 56, 92), T(F.coat_stand), (1, 1, 51.25, 92)),
+    ("spotlight", (0, 0, 48, 104), spotlight, (4.75, 0, 46.25, 104)),
+    ("rope", (-2, 0, 82, 42), T(rope), (1, 1, 79, 42)),
+    ("home_flat", (-2, -2, 262, 176), home_flat, (1.5, 0, 258.5, 176)),
+    ("desk", (-16, 0, 186, 72), owner_desk, (0, 3, 170, 72)),
+    ("microphone", (0, 0, 84, 74), T(F.singers_microphone), (5, .5, 80, 74)),
+    ("print", (0, 0, 80, 74), print_of_mark, None),
+)
+PIECES.update({f"business_associates_{name}": Piece(frame, how, px=4, body=body) for name, frame, how, body in THINGS})
+PIECES.update({f"business_associates_{name}": Piece((0, 0, w, h), how, px=4, ink=INK) for name, w, h, how in (("counter_window", 120, 132, queue_window), ("bookcase", 32, 112, bookcase))})
 PIECES["business_associates_dinner"] = Piece((0, 0, 190, 58), dinner, px=4, ink=INK, frames=8, frame_ms=95, body=(8, 5.75, 184, 58))
-PIECES["business_associates_water_cooler"] = Piece((0, 0, 34, 84), water_cooler, px=4, frames=24, frame_ms=110)
+PIECES["business_associates_water_cooler"] = Piece((0, 0, 34, 84), water_cooler, px=4, frames=24, frame_ms=110, body=(3, 2, 31, 84))
 PIECES["business_associates_tank_back"] = Piece(TANK_BACK, tank_back, px=4, ink=INK)
 PIECES["business_associates_tank_front"] = Piece(TANK_FRONT, tank_front, px=4, ink=INK)
 #: Where each moving part of the tank is in its frame.
@@ -892,30 +975,8 @@ CAR_SPAN = (16.0, 128.0)
 CAR_TOP = 104.0
 
 
-def _draw_car():
-    """An open car: a floor, two posts and a roof. It is seen through, so a
-    rider is never hidden."""
-    f = K.Frame(CAR_FRAME)
-    x0, x1 = CAR_SPAN
-    top = CAR_TOP
-    a = lambda c: (*c, 255)
-    for x in (x0 + 1.0, x1 - 7.0):
-        f.poly([(x, 14.0), (x + 6.0, 14.0), (x + 6.0, top), (x, top)], a(MARI))
-        f.poly([(x + 4.0, 14.0), (x + 6.0, 14.0), (x + 6.0, top), (x + 4.0, top)], a(MARI_DARK), body=False)
-    f.poly([(x0 - 3.0, 4.0), (x1 + 3.0, 4.0), (x1 + 3.0, 15.0), (x0 - 3.0, 15.0)], a(PLUM))
-    f.poly([(x0 - 3.0, 4.0), (x1 + 3.0, 4.0), (x1 + 3.0, 7.0), (x0 - 3.0, 7.0)], a(PLUM_LIGHT), body=False)
-    # A grab rail on each post, and the floor.
-    for x, s in ((x0 + 7.0, 1), (x1 - 7.0, -1)):
-        f.ink([(x, 56.0), (x + s * 6.0, 60.0), (x + s * 6.0, 78.0), (x, 82.0)], 2.2, a(GOLD_DARK))
-    f.poly([(x0, top), (x1, top), (x1, top + 16.0), (x0, top + 16.0)], a(PLUM_DARK))
-    f.poly([(x0, top), (x1, top), (x1, top + 4.0), (x0, top + 4.0)], a(CREAM), body=False)
-    for x in np.arange(x0 + 10.0, x1 - 4.0, 16.0):
-        f.poly([(x, top + 8.0), (x + 6.0, top + 8.0), (x + 6.0, top + 12.0), (x, top + 12.0)], a(MARI), body=False)
-    return f.finish(width=1.4)
-
-
 TARGETS["business_paternoster_car"] = _publisher(
-    "business_paternoster_car", "Paternoster Car", STILL, CAR_FRAME, lambda anim, i, n: _draw_car(),
+    "business_paternoster_car", "Paternoster Car", STILL, CAR_FRAME, lambda anim, i, n: F.open_car(CAR_FRAME, CAR_SPAN, CAR_TOP),
     {"top": ((CAR_SPAN[0] + CAR_SPAN[1]) / 2.0, CAR_TOP)}, "Scenery", ["prop", "platform", "business"])
 
 __all__ = ["PAL", "PIECES", "TARGETS"]

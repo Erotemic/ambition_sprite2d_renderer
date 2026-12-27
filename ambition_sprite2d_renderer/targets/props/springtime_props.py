@@ -29,6 +29,7 @@ import numpy as np
 
 from ...evil_faction_mark import mark_points
 from ._district_props import Piece, targets
+from ._furniture import rope_on_posts
 from ._toon_pen import Toon, arch, blend, box, oval, path, poly, spiral, toon
 from ._town_kit import box as cbox, scale
 
@@ -1305,13 +1306,7 @@ def painting_robot(p, t, picture=valley):
 
 
 def rope(p):
-    d = path([(-58 + i * 14.5, -41 + 19 * math.sin(i / 8 * math.pi)) for i in range(9)])
-    p.line(d, 11)
-    p.line(d, 6.6, RED)
-    p.line(path([(-56 + i * 14, -43 + 19 * math.sin(i / 8 * math.pi)) for i in range(9)]), 1.8, blend(RED, WARM, .5))
-    for x in (-60, 60):
-        p.shape(f"M {x - 13},0 C {x - 12},-8 {x - 4},-7 {x - 3.4},-14 L {x - 3.4},-44 L {x + 3.4},-44 L {x + 3.4},-14 C {x + 4},-7 {x + 12},-8 {x + 13},0 Z", GOLD, 2.4, 3, 1.6)
-        p.shape(oval(x, -48, 7), GOLD, 2.4, 2.6, 1.8)
+    rope_on_posts(p, -60, 60, 0, cloth=RED, metal=GOLD, warm=WARM)
 
 
 def notice(half):
