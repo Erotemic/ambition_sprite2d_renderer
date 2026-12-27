@@ -45,7 +45,8 @@ def exchange(b):
     b.lines([[(560, 912), (622, 892), (660, 902), (756, 868)]], 9, INKY); b.lines([[(560, 912), (622, 892), (660, 902), (756, 868)]], 5.4, GOLD); b.poly([(776, 858), (742, 860), (760, 884)], INKY); b.poly([(771, 861), (749, 863), (760, 878)], GOLD)
     b.rect(620, EX_ROOF, 720, 842, INKY); b.block(612, EX_ROOF, 728, EX_ROOF + 12, SAND_L, 3)
     for k in range(4):
-        b.block(x0 + 60 - 20 * k, EX_STEP + 16 * k, x1 - 60 + 20 * k, EX_STEP + 16 * (k + 1), (STONE_LIGHT, STONE)[k % 2], 3)
+        # The top step holds each column.
+        b.block(x0 - 2 - 6 * k, EX_STEP + 16 * k, x1 + 2 + 6 * k, EX_STEP + 16 * (k + 1), (STONE_LIGHT, STONE)[k % 2], 3)
 
 
 def ticker(b, t):
@@ -238,7 +239,7 @@ def slide(b, t):
 
 
 def lectern(b):
-    b.block(8, 16, 56, 72, WOOD, 3); b.poly([(0, 18), (4, 6), (60, 2), (64, 16)], INKY); b.poly([(3, 16), (6, 8.4), (58, 4.6), (61, 14)], WOOD_LIGHT); b.line([(46, 4), (52, -0), (58, 2)], 2, INKY); b.oval(32, 42, 11, 11, GOLD); b.oval(32, 42, 7, 7, ROSE)
+    b.block(8, 16, 56, 58, WOOD, 3); b.poly([(0, 18), (4, 6), (60, 2), (64, 16)], INKY); b.poly([(3, 16), (6, 8.4), (58, 4.6), (61, 14)], WOOD_LIGHT); b.line([(46, 4), (52, -0), (58, 2)], 2, INKY); b.oval(32, 37, 10, 10, GOLD); b.oval(32, 37, 6.4, 6.4, ROSE)
 
 
 def badge_desk(b):
@@ -272,7 +273,7 @@ PIECES = {
     "business_patent_drawers": thing(256, 512, drawer_wall, px=2, ink=0), "business_patent_court_wall": thing(256, 512, court_wall, px=2, ink=0), "business_patent_bench": thing(240, 148, bench),
     "business_patent_scales": Piece((-20, 0, 220, 140), pen(scales), px=2.5, frames=24, frame_ms=100), "business_patent_window": thing(200, 130, clerk_window), "business_patent_queue": thing(128, 60, queue_board, px=3, ink=0, frames=12, frame_ms=900), "business_patent_ring": thing(320, 48, ring_rail, px=3),
     "business_summit_wall": thing(288, 512, ballroom_wall, px=2, ink=0), "business_summit_stage": thing(640, 256, stage, px=2.5), "business_summit_slide": thing(312, 150, slide, px=2, ink=0, frames=4, frame_ms=3200),
-    "business_summit_lectern": thing(64, 72, lectern), "business_summit_badges": thing(200, 72, badge_desk), "business_summit_table": thing(140, 66, table), "business_summit_chandelier": thing(240, 98, chandelier, px=3, frames=6, frame_ms=220),
+    "business_summit_lectern": thing(64, 58, lectern), "business_summit_badges": thing(200, 72, badge_desk), "business_summit_table": thing(140, 66, table), "business_summit_chandelier": thing(240, 98, chandelier, px=3, frames=6, frame_ms=220),
 }
 TARGETS = targets(PIECES, PAL)
 
