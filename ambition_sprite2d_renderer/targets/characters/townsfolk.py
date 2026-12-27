@@ -17,10 +17,6 @@ drawn from its ``base`` and ``seed``) with one more section, ``game``:
 * ``gear`` (optional): things it carries or wears that the generator has
   no slot for, by name (:data:`._townsfolk_gear.GEAR`: a laser sword, a
   wizard's hat), drawn in every view with its body.
-* ``holds`` (optional): the thing the game puts in its hand
-  (``chargen.toon.held.THINGS``; ``held_item`` in the character catalog). It is
-  an item and is not painted here. The sheet gets the rows of a body that holds
-  a thing (:data:`~ambition_sprite2d_renderer.chargen.sheets.HOLDING_ROWS`).
 * ``wardrobe`` (optional): the shared body this resident has
   (``data/wardrobes.yaml``). It gives the body, the style and the defaults of
   the face and the clothes. The resident is drawn in neutral colours with a
@@ -46,7 +42,6 @@ from typing import Dict, Tuple
 import yaml
 
 from ambition_sprite2d_renderer.chargen.sheets import (
-    HOLDING_ROWS,
     PUBLISH_ROWS,
     TOWNSFOLK_ROWS,
     RiggedCharacter,
@@ -62,7 +57,7 @@ SPECS = Path(__file__).resolve().parents[2] / "data" / "townsfolk"
 #: The fields of a resident's ``game`` section (the module docstring, and
 #: the actor metadata, ``action_set``, ``traits`` and ``jump``; ``concept``
 #: and ``identity_kind`` describe it to the art inspector).
-GAME_FIELDS = frozenset({"character_id", "description", "rows", "extra_rows", "grip", "gear", "holds", "head", "frame_bottom_padding",
+GAME_FIELDS = frozenset({"character_id", "description", "rows", "extra_rows", "grip", "gear", "head", "frame_bottom_padding",
                          "action_set", "traits", "jump", "concept", "identity_kind", "wardrobe"})
 
 
@@ -96,7 +91,6 @@ def check_game(path: Path, data: dict) -> None:
     ``complete`` would replace). Before anything is drawn or solved."""
     from ambition_sprite2d_renderer.chargen.motion import GRIPS, WEAPON_VARIANT_GRIPS
     from ambition_sprite2d_renderer.chargen.spec import SCHEMA
-    from ambition_sprite2d_renderer.chargen.toon.held import THINGS
 
     from ._townsfolk_gear import GEAR, HEADS
 
@@ -126,8 +120,6 @@ def check_game(path: Path, data: dict) -> None:
         if supported is not None and grip not in supported:
             problems.append(f"game rows: {row!r} needs one of these grips: {', '.join(supported)}; got {grip!r}")
     problems += [f"game.gear: {name!r} is not one of {', '.join(sorted(GEAR))}" for name in game.get("gear", []) if name not in GEAR]
-    if game.get("holds") is not None and game["holds"] not in THINGS:
-        problems.append(f"game.holds: {game['holds']!r} is not one of {', '.join(sorted(THINGS))}")
     if game.get("head") is not None and game["head"] not in HEADS:
         problems.append(f"game.head: {game['head']!r} is not one of {', '.join(sorted(HEADS))}")
     if game.get("wardrobe") is not None and game["wardrobe"] not in wardrobes():
@@ -179,8 +171,7 @@ def publication_rows(game: dict) -> list[str]:
     rows = game.get("rows", "townsfolk")
     base = {"townsfolk": TOWNSFOLK_ROWS, "full": PUBLISH_ROWS}[rows] if isinstance(rows, str) else rows
     weapon = ["fight_draw", "fight_stow"] if "workshop_wrench" in game.get("gear", []) else []
-    held = HOLDING_ROWS if game.get("holds") else ()
-    return list(dict.fromkeys([*base, *held, *game.get("extra_rows", []), *weapon]))
+    return list(dict.fromkeys([*base, *game.get("extra_rows", []), *weapon]))
 
 
 def inspection(path: Path) -> dict:

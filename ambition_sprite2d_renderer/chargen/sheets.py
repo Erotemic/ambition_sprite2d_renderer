@@ -272,11 +272,6 @@ PUBLISH_ROWS: Tuple[str, ...] = (
     "item_swing_back", "turnaround", "turn_away", "fight_idle", "fight_walk",
 )
 
-#: The rows of a body that holds a thing (``game.holds``): at ease with it,
-#: ready with it, and a swing. The game asks for them while an item is in the
-#: hand, and for the ordinary row when the sheet has none.
-HOLDING_ROWS: Tuple[str, ...] = ("item_idle", "item_walk", "item_talk", "item_wave", "item_hold", "item_fight_walk", "item_swing")
-
 #: What happens to a fighter: struck, launched, floored, guarding, grabbed,
 #: dizzy, on a ledge. The game asks for each by name, and a sheet without one
 #: shows a fighter in its hurt pose or its idle. A fighter's sheet publishes

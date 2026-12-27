@@ -1,7 +1,6 @@
 schema: ambition-chargen-v1
 name: Mara Bell
 base: average_female
-family: toon
 seed: 742
 body:
   height_cm: 166
@@ -27,4 +26,4 @@ game:
   character_id: npc_hobford_bard_mara
   description: A traveling musician at the Drover's Rest. Plays the piano.
   extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up, band_piano]
-  gear: [embroidery, neckerchief]
+  gear: []

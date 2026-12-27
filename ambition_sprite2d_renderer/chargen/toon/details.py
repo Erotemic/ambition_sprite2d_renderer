@@ -447,25 +447,6 @@ def badge(st, w):
 
 
 @detail
-def cog(st, w):
-    """A brass cog pinned on the breast. It turns nothing."""
-    k = st.k
-    if not (st.front and st.sees(-44)):
-        return
-    # Lower on who has a scarf, that would hide it.
-    x, y = st.at(-46, st.fig.y_chest + (11 if "scarf" in st.spec.outfit.accessories else -1) * k, 4 * k)
-    wide = max(.66, st.view.facing(-40))
-
-    def draw(p):
-        teeth = [(x + r * wide * math.cos(a), y + r * math.sin(a))
-                 for i in range(8) for r, a in ((5.2 * k, (i - .28) * math.pi / 4), (7.8 * k, (i - .17) * math.pi / 4),
-                                                (7.8 * k, (i + .17) * math.pi / 4), (5.2 * k, (i + .28) * math.pi / 4))]
-        p.shape(poly(teeth), GOLD, IN * .8, 0, 0)
-        p.shape(oval(x, y, 2.1 * k * wide, 2.1 * k), mix(GOLD, INK, .62), FINE, 0, 0)
-    on(st, "torso", "cog", draw, .26)
-
-
-@detail
 def epaulettes(st, w):
     """Gold on the shoulders of a uniform, with a fringe."""
     k, (rs, _, _) = st.k, st.fig.arm_r
