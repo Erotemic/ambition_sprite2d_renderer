@@ -203,9 +203,9 @@ def pawn_shelves(b):
     b.block(24, 58, 70, 78, WOOD, 2); b.poly([(48, 58), (56, 40), (84, 16), (92, 48), (60, 50)], INKY); b.poly([(51, 55), (58, 42), (82, 20), (88, 46), (60, 47)], GOLD); b.oval(87, 32, 7, 16, INKY); b.oval(87, 32, 4.4, 13, GOLD_DARK)
     b.poly([(120, 26), (156, 26), (148, 54), (128, 54)], INKY); b.poly([(123, 29), (153, 29), (146, 51), (130, 51)], GOLD); b.rects([(135, 52, 141, 68), (124, 66, 152, 78)], INKY); b.rects([(126, 68, 150, 76)], WOOD); b.lines([[(121, 32), (110, 38), (126, 48)], [(155, 32), (166, 38), (150, 48)]], 3.4, INKY)
     b.oval(222, 42, 25, 25, INKY); b.oval(222, 42, 22, 22, (112, 164, 200)); b.polys([[(208, 32), (224, 26), (230, 38), (216, 46)], [(226, 48), (238, 44), (236, 56), (226, 60)]], MOULD); b.line([(196, 20), (250, 66)], 2.4, INKY); b.rects([(219, 66, 225, 74), (206, 73, 238, 78)], INKY)
-    # A sword with a cork on it, a mask, a typewriter, a boot.
+    # A sword with a cork on it, a top hat, a typewriter, a boot.
     b.line([(22, 146), (96, 100)], 9, INKY); b.line([(22, 146), (96, 100)], 5, STEEL_LIGHT); b.line([(30, 128), (46, 150)], 6, INKY); b.line([(31, 129), (45, 148)], 3, GOLD); b.oval(98, 99, 6, 6, (196, 140, 88))
-    b.poly([(122, 100), (162, 100), (166, 124), (142, 150), (118, 124)], INKY); b.poly([(125, 103), (159, 103), (162, 123), (142, 145), (122, 123)], RED); b.polys([[(129, 114), (139, 118), (130, 122)], [(155, 114), (145, 118), (154, 122)]], CREAM); b.polys([[(126, 100), (120, 86), (134, 99)], [(158, 100), (164, 86), (150, 99)]], GOLD)
+    b.oval(142, 146, 30, 6.4, INKY); b.oval(142, 145, 27, 4, NAVYISH); b.poly([(121, 146), (124, 108), (160, 108), (163, 146)], INKY); b.poly([(124, 143), (127, 111), (157, 111), (160, 143)], NAVYISH); b.rect(123.6, 131, 160.4, 139, RED); b.rect(131, 113, 136, 129, (74, 92, 140))
     b.block(190, 122, 258, 152, STEEL_DARK, 3); b.block(198, 108, 250, 124, STEEL, 2); b.rect(204, 92, 244, 110, PAPER); b.rects([(200 + 9 * k, 134 + 7 * r, 206 + 9 * k, 139 + 7 * r) for k in range(6) for r in range(2)], CREAM)
     b.poly([(270, 104), (286, 104), (286, 138), (292, 152), (262, 152), (270, 138)], INKY)
     # A gate dial, a lamp, books, and one shoe that is new.
@@ -219,7 +219,7 @@ def pawn_shelves(b):
 
 def pawn_wall_goods(b):
     """What hangs behind the counter: a bicycle, two guitars, a picture of
-    someone's hero, and a fish that won something."""
+    someone's hero, and a crew's oars."""
     def guitar(x, y, col):
         body = [(x - 6, y + 72), (x - 19, y + 60), (x - 16, y + 45), (x - 10, y + 39), (x - 14, y + 29), (x - 7, y + 21), (x + 7, y + 21), (x + 14, y + 29), (x + 10, y + 39), (x + 16, y + 45), (x + 19, y + 60), (x + 6, y + 72)]
         b.poly(body, INKY); b.poly([(x + (a - x) * .84, y + 47 + (c - y - 47) * .88) for a, c in body], col); b.rect(x - 4, y - 24, x + 4, y + 26, INKY); b.rect(x - 2, y - 22, x + 2, y + 26, WOOD_LIGHT); b.block(x - 6, y - 34, x + 6, y - 22, WOOD_DARK, 1.4); b.oval(x, y + 42, 6.4, 6.4, INKY); b.rect(x - 8, y + 58, x + 8, y + 62, INKY)
@@ -230,8 +230,15 @@ def pawn_wall_goods(b):
         b.oval(x, 78, 34, 34, INKY); b.oval(x, 78, 29, 29, (52, 98, 92)); b.lines([[(x - 28 * math.cos(a), 78 - 28 * math.sin(a)), (x + 28 * math.cos(a), 78 + 28 * math.sin(a))] for a in (0.2, .99, 1.78, 2.56)], 1.2, STEEL_LIGHT); b.oval(x, 78, 5, 5, INKY)
     frame = [[(52, 78), (76, 38), (128, 38), (96, 80), (52, 78)], [(76, 38), (96, 80)], [(146, 78), (126, 28)]]
     b.lines(frame, 8, INKY); b.lines(frame, 4.6, RED); b.line([(66, 28), (88, 28)], 8, INKY); b.line([(76, 30), (76, 38)], 4, INKY); b.line([(126, 28), (112, 22)], 6, INKY); b.oval(96, 80, 8, 8, INKY); b.oval(96, 80, 4.6, 4.6, STEEL_LIGHT); b.lines([[(74, 12), (80, 40)], [(126, 12), (124, 40)]], 2, INKY)
-    # The fish, on its board.
-    b.block(24, 142, 156, 192, WOOD, 3); b.poly([(38, 168), (58, 152), (104, 152), (124, 164), (142, 150), (140, 186), (124, 172), (104, 184), (58, 184)], INKY); b.poly([(42, 168), (60, 155), (103, 155), (125, 167), (139, 156), (137, 180), (125, 170), (103, 181), (60, 181)], (110, 164, 176)); b.poly([(48, 172), (60, 181), (103, 181), (122, 171)], (222, 232, 220)); b.oval(60, 165, 4.4, 4.4, CREAM); b.oval(59, 165, 2.2, 2.2, INKY)
+    # A pair of oars, crossed, on the board of the crew that lost them.
+    b.block(24, 142, 156, 192, WOOD, 3)
+    for x0, y0, x1, y1 in ((32, 150, 148, 184), (32, 184, 148, 150)):
+        b.line([(x0, y0), (x1, y1)], 7, INKY); b.line([(x0, y0), (x1, y1)], 3.6, WOOD_LIGHT)
+        u = ((x1 - x0) / 121, (y1 - y0) / 121); n = (-u[1], u[0])
+        for grow, col in ((2.4, INKY), (0, RED)):
+            b.poly([(x1 - 34 * u[0] - grow * u[0], y1 - 34 * u[1] - grow * u[1]), (x1 - 24 * u[0] + (8 + grow) * n[0], y1 - 24 * u[1] + (8 + grow) * n[1]), (x1 + (7 + grow) * n[0] + grow * u[0], y1 + (7 + grow) * n[1] + grow * u[1]),
+                    (x1 - (7 + grow) * n[0] + grow * u[0], y1 - (7 + grow) * n[1] + grow * u[1]), (x1 - 24 * u[0] - (8 + grow) * n[0], y1 - 24 * u[1] - (8 + grow) * n[1])], col)
+    b.block(74, 182, 106, 189, GOLD, 1.4)
 
 
 NAVYISH = (40, 52, 88)
