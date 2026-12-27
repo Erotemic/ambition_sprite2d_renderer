@@ -456,3 +456,43 @@ def test_the_item_and_the_painted_thing_are_one_drawing():
     for name, game in holders.items():
         assert game["holds"] in THINGS and game["holds"] not in game.get("gear", []), name
         assert "item_idle" in townsfolk.publication_rows(game), name
+
+
+def test_a_nose_is_small_unless_the_record_asks_for_a_large_one():
+    """Jon, 2026-12-27: the long pointed nose is for a person who is to have one."""
+    from dataclasses import replace
+
+    from ambition_sprite2d_renderer.chargen.toon.head import NOSES, Head
+    from ambition_sprite2d_renderer.chargen.toon.stage import Stage
+
+    def reach(**face):
+        spec = person()
+        st = Stage(build(replace(spec, face=replace(spec.face, **face))), VIEW_BY_KEY["side"], Canvas(2.5, (160.0, 580.0)))
+        return max(z for z, _, _ in Head(st).ridge()) - .35
+
+    for nose in NOSES:
+        assert .03 < reach(nose=nose, nose_size=1.0) < .14, nose
+    assert reach(nose="long", nose_size=1.0, nose_projection_scale=1.8) > .18
+
+
+def test_glasses_sit_on_the_nose():
+    """The nose is in front of the lenses, and the bridge goes over it."""
+    from dataclasses import replace
+
+    spec = person()
+    spec = replace(spec, outfit=replace(spec.outfit, accessories=["round_glasses"]))
+    for view in VIEWS:
+        z = {p.name: p.z for p in parts(spec, view)}
+        assert ("glasses" in z) == ("nose" in z) == ("glasses_bridge" in z), view.key
+        if "nose" in z:
+            assert z["face_eyes__neutral"] < z["glasses"] < z["nose"] < z["glasses_bridge"], view.key
+
+
+def test_a_slim_person_has_arms_and_not_twigs():
+    from ambition_sprite2d_renderer.targets.characters import townsfolk
+
+    for path in sorted(RECORDS.glob("*.chargen.yaml")):
+        spec, _ = townsfolk.load(path)
+        if spec.family == "toon":
+            figure = build(spec)
+            assert figure.arm_r[1] / figure.k >= 3.6, path.name

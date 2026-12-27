@@ -15,6 +15,7 @@ palette:
   hair: '#e8e4dc'
 face:
   brow: soft
+  nose_projection_scale: 1.8
 outfit:
   top: tunic
   sleeves: long

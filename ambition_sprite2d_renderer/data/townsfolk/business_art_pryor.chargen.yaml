@@ -10,6 +10,7 @@ body:
   height_cm: 170
   age: 0.68
 face:
+  nose_projection_scale: 1.8
   brow: straight
 hair:
   style: balding

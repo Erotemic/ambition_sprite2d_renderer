@@ -115,11 +115,13 @@ batches:
     title: Mara Town
     status: proposed
     proposed: 2026-12-27
-    # The joke of the town holds: the women have one face, and each differs by
-    # one garment. So they all get the same settings. Everyone has gears.
+    # Jon, 2026-12-27: the Maras are to be a little different from each other,
+    # with small noses and arms that are not twigs. So they are still one woman
+    # (one face, one colouring), and each has her own hair and her trade on her.
+    # Everyone has gears.
     people:
-      mara_vance: {face: {mouth: smile, brow: soft}, game: {gear: [cog, pouches]}}
-      mara_voss: {face: {mouth: smile, brow: soft}, game: {gear: [cog, pouches, workshop_wrench]}}
-      mara_elara: {face: {mouth: smile, brow: soft}, game: {gear: [cog, pouches]}}
-      mara_warden: {face: {mouth: smile, brow: soft}, game: {gear: [cog, pouches]}}
-      mara_elias: {face: {mouth: neutral, brow: soft}, game: {gear: [cog, keys]}}
+      mara_vance: {face: {nose: button, mouth: smile, brow: arched}, hair: {style: bun}, game: {gear: [cog, pencil, satchel]}}
+      mara_voss: {face: {nose: button, mouth: smirk, brow: straight}, hair: {style: ponytail}, game: {gear: [cog, bib_tools, pouches, workshop_wrench]}}
+      mara_elara: {face: {nose: button, mouth: smile, brow: soft}, hair: {style: braid}, game: {gear: [cog, towel]}}
+      mara_warden: {face: {nose: button, mouth: neutral, brow: straight}, hair: {style: bob}, game: {gear: [cog, epaulettes, keys]}}
+      mara_elias: {face: {nose: broad, mouth: neutral, brow: soft}, game: {gear: [cog, keys]}}
