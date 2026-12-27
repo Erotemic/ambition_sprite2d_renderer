@@ -28,12 +28,14 @@ from ambition_sprite2d_renderer.targets.characters.player_robot_v3_back import (
     author_back_rows,
 )
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_front import author_front_rows
+from ambition_sprite2d_renderer.targets.characters.player_robot_v3_actions import ACTIONS, ON_THE_FLOOR
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_crouch import reauthor_crouch, reauthor_landing
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_chair import ROWS as CHAIR_ROWS, author_chair
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_double_jump import author_double_jump
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_dash import author_dash
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_turn import author_turnaround
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_gait import author_gaits
+from ambition_sprite2d_renderer.targets.characters.player_robot_v3_motion import MIRRORED
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_ground import keep_over_ground, plant_on_ground
 from ambition_sprite2d_renderer.targets.characters.player_robot_v3_reactions import (
     PLANTED as REACTIONS_PLANTED,
@@ -658,6 +660,7 @@ def build_doc() -> dict:
     author_turnaround(solved)
     author_gaits(solved)
     author_strikes(solved)
+    author_strikes(solved, ACTIONS)
     author_wall_cling(solved)
     author_reactions(solved)
     doc["features"] = {
@@ -676,7 +679,7 @@ def build_doc() -> dict:
         "idle_eye_blink": True,
         "solved_rows": [
             "crouch_start", "crouch", "crouch_walk", "crouch_jump", "crouch_end",
-            "item_hold_crouch", "double_jump", "turnaround", "turn_away", "walk", "run", "wall_climb", "wall_land", "wall_grab", "wall_slide", "wall_jump", *STRIKES, *REACTIONS,
+            "item_hold_crouch", "double_jump", "turnaround", "turn_away", "walk", "run", "wall_climb", "wall_land", "wall_grab", "wall_slide", "wall_jump", *STRIKES, *ACTIONS, *REACTIONS,
         ],
     }
     doc.update(_authored_blocks())
@@ -797,6 +800,7 @@ def cmd_build() -> None:
     keep_over_ground(RigDocument(doc, source_path=RIG_JSON))
     plant_on_ground(RigDocument(doc, source_path=RIG_JSON), REACTIONS_PLANTED)
     keep_over_ground(RigDocument(doc, source_path=RIG_JSON), CHAIR_ROWS)
+    keep_over_ground(RigDocument(doc, source_path=RIG_JSON), tuple(MIRRORED.format(row) for row in ON_THE_FLOOR))
     projections = (
         (RIG_JSON, doc),
         (PURE_SIDE_RIG_JSON, pure),

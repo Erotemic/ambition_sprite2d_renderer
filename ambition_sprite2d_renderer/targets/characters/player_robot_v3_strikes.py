@@ -1324,28 +1324,34 @@ def directional_item_swing(body: RigBody, direction: str) -> List[Key]:
         upper, lower, item = angles
         return upper, lower, _item(item)
 
+    # The body goes with the arm: up on its toes, or down over the front boot.
+    coil, blow = {
+        "up": (dict(torso=7.0, head=2.0, drop=6.0, squash=0.93),
+               dict(torso=-5.0, head=-12.0, drop=-2.0, squash=1.07,
+                    feet={"near": (0.0, 1.5, 14.0), "far": (0.0, 1.5, 14.0)})),
+        "down": (dict(torso=-8.0, head=-6.0, drop=0.0, squash=1.04, lunge=-2.0),
+                 dict(torso=20.0, head=9.0, drop=7.0, squash=0.94, lunge=5.0, feet={"far": (7.0, 0.0, 0.0)})),
+        "back": ({}, {}),
+    }[direction]
     return [
         ready,
-        replace(ready, at=a0 * 0.66, near=arm(wind)),
-        replace(ready, at=a0 + 0.03, near=arm(hit), ease="out", arm_in_front=True, look_back=air),
-        replace(ready, at=a1, near=arm(through), arm_in_front=True, look_back=air),
+        replace(ready, at=a0 * 0.66, near=arm(wind), **coil),
+        replace(ready, at=a0 + 0.03, near=arm(hit), ease="out", arm_in_front=True, look_back=air, **blow),
+        replace(ready, at=a1, near=arm(through), arm_in_front=True, look_back=air, **blow),
         replace(ready, at=1.0),
     ]
 
 
 def calm(strike: Callable[[RigBody], List[Key]]) -> Callable[[RigBody], List[Key]]:
-    """`strike` with the robot's own face: its eyes are open, and they narrow
-    a little.
+    """`strike` with the robot's own face: the eyes do not change at all.
 
-    The ordinary swings are what the robot does all day. With the fierce face
-    on each of them it is angry all day (Jon, 2026-10-12: "he doesn't have to
-    have mean eyes every time he swings"). The fierce face and the strain are
-    for the blows that are an event: the thrust, the smash attacks, the
-    aerials.
+    Scout is stoic about an ordinary swing, on the ground or in the air (Jon,
+    2026-12-27). Only a charged swing may strain or be fierce, so the smash
+    rows are the strikes that are not wrapped in this.
     """
 
     def keys(body: RigBody) -> List[Key]:
-        return [replace(key, face=key.face or "open", squint=key.squint * 0.4) for key in strike(body)]
+        return [replace(key, face="open", squint=0.0) for key in strike(body)]
 
     return keys
 
@@ -1355,16 +1361,16 @@ STRIKES: Dict[str, Callable[[RigBody], List[Key]]] = {
     "attack_side": calm(tilt_forward),
     "attack_up": calm(tilt_up),
     "attack_down": calm(tilt_down),
-    "dash_attack": dash_attack,
+    "dash_attack": calm(dash_attack),
     "smash_charge": smash_charge,
     "smash_forward": smash_forward,
     "smash_up": smash_up,
     "smash_down": smash_down,
-    "air_neutral": air_neutral,
-    "air_forward": air_forward,
-    "air_back": air_back,
-    "air_up": air_up,
-    "air_down": air_down,
+    "air_neutral": calm(air_neutral),
+    "air_forward": calm(air_forward),
+    "air_back": calm(air_back),
+    "air_up": calm(air_up),
+    "air_down": calm(air_down),
     "grab": grab,
     "grab_hold": grab_hold,
     "pummel": pummel,
@@ -1374,21 +1380,21 @@ STRIKES: Dict[str, Callable[[RigBody], List[Key]]] = {
     "throw_down": throw_down,
     "taunt": taunt,
     "pet": pet,
-    "item_swing": item_swing,
+    "item_swing": calm(item_swing),
     "item_swing_up": lambda body: directional_item_swing(body, "up"),
     "item_swing_down": lambda body: directional_item_swing(body, "down"),
     "item_swing_back": lambda body: directional_item_swing(body, "back"),
-    "lunge_thrust": lunge_thrust,
-    "lunge_plunge": lunge_plunge,
-    "crescent_arc": crescent_arc,
-    "crescent_sweep": crescent_sweep,
-    "lunge_flurry": lunge_flurry,
-    "lunge_corkscrew": lunge_corkscrew,
-    "crescent_return": crescent_return,
-    "crescent_rise": crescent_rise,
-    "crescent_dip": crescent_dip,
-    "crescent_rise_finish": crescent_rise_finish,
-    "crescent_flurry": crescent_flurry,
+    "lunge_thrust": calm(lunge_thrust),
+    "lunge_plunge": calm(lunge_plunge),
+    "crescent_arc": calm(crescent_arc),
+    "crescent_sweep": calm(crescent_sweep),
+    "lunge_flurry": calm(lunge_flurry),
+    "lunge_corkscrew": calm(lunge_corkscrew),
+    "crescent_return": calm(crescent_return),
+    "crescent_rise": calm(crescent_rise),
+    "crescent_dip": calm(crescent_dip),
+    "crescent_rise_finish": calm(crescent_rise_finish),
+    "crescent_flurry": calm(crescent_flurry),
     "shoot": shoot,
     "aim": aim,
     "eye_laser": eye_laser,
@@ -1420,11 +1426,11 @@ def _keyed(values: Sequence[float], loop: bool) -> dict:
     return {"keys": [[round(t, 6), round(float(v), 5)] for t, v in zip(times, values)]}
 
 
-def author_strikes(doc: RigDocument) -> Dict[str, dict]:
-    """Replace the strike clips of a built v3 rig with keyed body mechanics."""
+def author_strikes(doc: RigDocument, rows: Dict[str, Callable[[RigBody], List[Key]]] = STRIKES) -> Dict[str, dict]:
+    """Replace the clips of ``rows`` in a built v3 rig with keyed body mechanics."""
     body = RigBody(doc)
     reports = {}
-    for name, keys_for in STRIKES.items():
+    for name, keys_for in rows.items():
         clip = doc.data["clips"][name]
         keys = keys_for(body)
         if [k.at for k in keys] != sorted(k.at for k in keys):

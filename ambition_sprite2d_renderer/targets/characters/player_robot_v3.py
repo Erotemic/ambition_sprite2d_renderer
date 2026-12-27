@@ -45,6 +45,7 @@ from .player_robot_v3_front import FRONT_FRAMES, front_frame
 from .player_robot_v3_crawl import PURE_SIDE_ROWS
 from .player_robot_v3_gameplay import hurtbox_parts_for_rows
 from .player_robot_v3_double_jump import JETS as DOUBLE_JUMP_JETS
+from .player_robot_v3_actions import ACTIONS
 from .player_robot_v3_motion import EFFECT_ALIASES, MIRRORED, ROBOT_ROWS
 from .player_robot_v3_strikes import STRIKE_SMEAR, STRIKES
 
@@ -660,12 +661,13 @@ def _compose(
     # A keyed strike is drawn entirely by the rig (its blade is a part), so it
     # borrows no other row's effects: `smash_charge` used to inherit the
     # `charge` orb and every attack the line-blade.
-    effect = animation if animation in STRIKES else EFFECT_ALIASES.get(animation, animation)
+    effect = animation if animation in STRIKES or animation in ACTIONS else EFFECT_ALIASES.get(animation, animation)
     size = (int(doc.frame["width"]), int(doc.frame["height"]))
     back, front = _FxLayer(size, scale), _FxLayer(size, scale)
 
     if effect == "slide":
-        back.put(_dash_lines(), (8, 49), 0.0, "dash_lines", 0.7)
+        # Behind the seat and the boots, along the floor it slides on.
+        back.put(_dash_lines(), (world["pelvis"].origin[0] - 62.0, 121.0), 0.0, "dash_lines", 0.7)
 
     if effect in {"hover", "float_glide"}:
         _place_thrusters(front, world, frame_idx, slow_fall=effect == "float_glide")
@@ -689,7 +691,7 @@ def _compose(
     base = hand.tip
     # A keyed strike carries the blade as a rig part on the hand; drawing this
     # line as well would be a second blade.
-    if animation not in STRIKES and effect in {
+    if animation not in STRIKES and animation not in ACTIONS and effect in {
         "slash", "attack_side", "attack_up", "attack_down", "air_neutral",
         "air_forward", "air_back", "air_down", "air_up", "ledge_getup_attack",
     }:
@@ -711,17 +713,21 @@ def _compose(
     # hand in `aim` and the shot it births at the hand in `shoot`, so neither
     # row paints an orb. `charge` (the platform fighter's held charge) keeps
     # its orb.
-    if effect == "charge":
+    if effect in {"charge", "final_smash"}:
         pulse = 0.55 + 0.45 * math.sin((t + 0.1) * math.pi)
-        front.put(_disc(float(round(3 + 4 * pulse)), (25, 233, 255, 75), (193, 128, 255, 220), 2, "orb"), base, 0.0, "orb")
+        held = (base[0] + 9.0, base[1] - 1.0)
+        front.put(_disc(float(round(6 + 4 * pulse)), (25, 233, 255, 150), (193, 128, 255, 235), 2, "orb"), held, 0.0, "orb")
 
     # The eye laser: the game draws the beam from the front of the visor, and
     # the row makes all of the visor burn red.
     if effect in {"eye_laser", "eye_laser_crouch"}:
         _place_visor_glow(front, world, params, frame_idx, doc)
 
-    if effect == "hit":
-        front.put(_hit_sparks(), (78, 48), 0.0, "hit_sparks")
+    if effect in {"hit", "shield_hit"} and frame_idx < 3:
+        # Where the blow landed: in front of the guard, or on the chest.
+        x, y = world["torso"].origin
+        at = (x + 36.0, y - 14.0) if effect == "shield_hit" else (x + 15.0, y - 6.0)
+        front.put(_hit_sparks(), at, 0.0, "hit_sparks", (1.0, 0.8, 0.45)[frame_idx])
 
     if effect in {"blink_out", "blink_in"}:
         # The row is a plain pose inside its portal rings and slivers. The

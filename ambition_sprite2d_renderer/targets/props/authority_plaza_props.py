@@ -553,7 +553,7 @@ def manifest_portico(c, k):
 PIECES: dict[str, Piece] = {
     "authority_clock_arcade": Piece((0, 140, 700, 640), clock_arcade),
     "authority_blossom_tree": Piece((780, 160, 1640, 640), blossom_tree),
-    "authority_bench": Piece(BENCH_FRAME, plaza_bench, traits=("furniture", "bench")),
+    "authority_bench": Piece(BENCH_FRAME, plaza_bench, traits=("furniture", "bench"), contacts=(("seat", (34, 41)), ("seat_2", (74, 41)),)),
     "authority_lamp_post": Piece(LAMP_FRAME, plaza_lamp, traits=("fixture", "lamp")),
     "authority_banner_lamp_post": Piece(BANNER_LAMP_FRAME, plaza_banner_lamp, traits=("fixture", "lamp")),
     "authority_notice_board": Piece((1610, 420, 2030, 640), notice_board),

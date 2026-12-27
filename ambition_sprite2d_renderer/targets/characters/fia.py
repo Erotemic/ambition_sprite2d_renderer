@@ -681,7 +681,7 @@ FIA_PROFILE_ROWS = frozenset({
     "idle_side", "fia_dragon_dash", "run", "run_stop", "dash", "dash_startup", "skid", "slide",
     "wall_slide", "wall_jump", "wall_cling", "ledge_hang", "ledge_climb",
     "ledge_roll", "ledge_attack", "crawl", "tumble", "roll", "roll_back", "double_jump",
-    "prone_face_up", "prone_face_down", "sleep", "getup_roll",
+    "prone_face_up", "prone_face_down", "sleep_start", "sleep", "wake", "getup_roll",
     "death", "death_idle", "getup", "getup_attack", "knockdown", "tech", "tech_roll", "wall_tech", "ceiling_tech", "teeter",
     "ledge_grab", "ledge_getup", "grabbed", "grabbed_pummel", "grab_release", "grab_escape",
     "shield_break_launch", "shield_break_fall", "shield_break_collapse", "shield_break_recover",
@@ -838,7 +838,7 @@ def _with_transforms(target: str, files: CharacterFiles, rows: Sequence[str], ou
 
 
 def _rows(target: str) -> Tuple[str, ...]:
-    return tuple(dict.fromkeys(PUBLISH_ROWS + FIGHTER_ROWS + FIGHTER_REACTION_ROWS +
+    return tuple(dict.fromkeys(PUBLISH_ROWS + ("sleep_start", "wake") + FIGHTER_ROWS + FIGHTER_REACTION_ROWS +
                                 (VOID_ROWS if target in void_fx.VOID_LEVELS else ())))
 
 

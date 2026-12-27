@@ -117,7 +117,7 @@ def ink_targets(pieces: Dict[str, tuple], tags: Sequence[str] = ("prop", "scener
             draw(pen, *([i / n] if n > 1 else []))
             return pen.image()
         frame = (round(w * scale), round(h * scale))
-        return _publisher(name, display, [("idle", *loop)] + ([(DOOR_ROW, OPENING_FRAMES, 50)] if leaves else []), frame, render, {"foot": (frame[0] / 2.0, float(frame[1])), **{key: (x * scale, y * scale) for key, (x, y) in contacts}},
+        return _publisher(name, display, [("idle", *loop)] + ([(DOOR_ROW, OPENING_FRAMES, 50)] if leaves else []), frame, render, {"foot": (frame[0] / 2.0, float(frame[1])), **{f"contact:{key}": (x / w, y / h) for key, (x, y) in contacts}},
                           "Scenery", list(tags), body=body)
     return {name: one(name, *row) for name, row in pieces.items()}
 

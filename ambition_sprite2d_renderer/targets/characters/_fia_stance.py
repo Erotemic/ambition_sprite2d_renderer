@@ -9,7 +9,7 @@ from ...chargen.motion import Clip, Kit, _cycle
 
 #: Rows in which she lies on the ground, or falls to it, or gets up from it.
 LYING_ROWS = frozenset({
-    "death", "death_idle", "sleep", "knockdown", "prone_face_up", "prone_face_down", "getup", "getup_attack",
+    "death", "death_idle", "sleep_start", "sleep", "wake", "knockdown", "prone_face_up", "prone_face_down", "getup", "getup_attack",
 })
 #: The lowest point of each frame of these rows is on the ground: her head and
 #: coat do not go through the floor.

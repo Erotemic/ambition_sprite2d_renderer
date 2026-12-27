@@ -75,6 +75,9 @@ game:
   - item_hold
   - item_pickup
   - item_swing
+  - sleep_start
+  - sleep
+  - wake
   grip: tool
   identity_kind: species
   concept: dwarf

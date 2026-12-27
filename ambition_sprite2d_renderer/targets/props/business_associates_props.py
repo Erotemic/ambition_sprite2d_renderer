@@ -964,6 +964,9 @@ for _name, _draw in (("wires", tank_wires), ("feed", tank_feed), ("bubbles", tan
     PIECES[f"business_associates_tank_{_name}"] = Piece(MOVING[_name], _draw, px=3, frames=24, frame_ms=85)
 PIECES["business_associates_readout"] = Piece((0, 0, 84, 126), readout, px=3, frames=24, frame_ms=70)
 
+#: Three people fit on the sofa.
+PIECES["business_associates_sofa"] = replace(PIECES["business_associates_sofa"], contacts=(("seat", (31, 24)), ("seat_2", (66, 24)), ("seat_3", (100, 24)),))
+
 # The doors to the street, which open: each is a piece that its room places.
 split_door(PIECES, "business_lane_brokerage", "business_lane_door", (DoorLeaf((343, 1246, 379, LANE)),))
 TARGETS = targets(PIECES, PAL)

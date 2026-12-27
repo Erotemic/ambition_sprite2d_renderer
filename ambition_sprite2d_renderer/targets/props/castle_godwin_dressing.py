@@ -1221,7 +1221,8 @@ def _renderer(name: str):
     def frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
         del anim, frame_idx, nframes
         fw, fh = _frame_size(name)
-        return {"anchors": {"foot": {"x": fw / 2, "y": float(fh)}}, "forward": {"x": 0.0, "y": -1.0}, "angle_deg": 0.0}
+        return {"anchors": {"foot": {"x": fw / 2, "y": float(fh)},
+                            **{f"contact:{seat}": {"x": x * PX / fw, "y": y * PX / fh} for seat, (x, y) in SEATS.get(name, {}).items()}}, "forward": {"x": 0.0, "y": -1.0}, "angle_deg": 0.0}
 
     def render(out_dir: str | Path, **opts) -> List[Path]:
         del opts
@@ -1253,6 +1254,9 @@ def _actor(name: str) -> dict:
         "tags": tags,
     }
 
+
+#: The places of a prop that a body sits at, in its own units.
+SEATS = {"wolfenstein_bench": {"seat": (22, 3), "seat_2": (66, 3), "seat_3": (110, 3), "seat_4": (154, 3)}}
 
 TARGETS = {name: {"render": _renderer(name), "actor_metadata": _actor(name)} for name in PROPS}
 

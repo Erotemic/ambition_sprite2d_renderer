@@ -1639,6 +1639,7 @@ def _foot(name: str) -> Dict[str, Tuple[float, float]]:
 #: the surface that a player stands on; the other props have a "foot".
 ANCHORS: Dict[str, Dict[str, Tuple[float, float]]] = {name: _foot(name) for name in DISPLAY}
 ANCHORS["history_congo_steamer"] = {"top": ((CONGO_STEAMER_SPAN[0] + CONGO_STEAMER_SPAN[1]) / 2.0, CONGO_STEAMER_TOP)}
+ANCHORS["history_luanda_chair"]["contact:seat"] = (70.0 / LUANDA_CHAIR_FRAME[0], 96.0 / LUANDA_CHAIR_FRAME[1])
 TAGS: Dict[str, List[str]] = {name: ["prop", "scenery", "history", ROOMS[name]] for name in DISPLAY}
 TAGS["history_congo_steamer"] = ["prop", "platform", "history", ROOMS["history_congo_steamer"]]
 
