@@ -370,7 +370,7 @@ def tilt_up(body: RigBody) -> List[Key]:
 #: The down tilt's blade, in world degrees below straight ahead: it pokes DOWN
 #: at the floor in front of the robot, where its volume is. The sheet's hit
 #: shape is the same line (`player_robot_v3.POKE_DOWN_DEG`).
-POKE_DOWN_DEG = 18.0
+POKE_DOWN_DEG = 13.0
 
 
 def tilt_down(body: RigBody) -> List[Key]:
