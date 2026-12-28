@@ -120,9 +120,10 @@ def figure(look, view, pose=None):
     if view == "front": skirt(1)
     if on: trunk("far_chest", lambda p: M.draw_chest(p, v, 1), lambda p: M.draw_collar(p, v, 1), lambda p: M.draw_lapel(p, v, 1))
     if on and view == "quarter": epaulette(1)
-    trunk("cravat", lambda p: M.draw_cravat(p, v))
+    if view != "quarter": trunk("cravat", lambda p: M.draw_cravat(p, v))
     skirt(0)
     if on: trunk("near_chest", lambda p: M.draw_chest(p, v, 0), lambda p: M.draw_tab(p, v), lambda p: M.draw_collar(p, v, 0), lambda p: M.draw_lapel(p, v, 0))
+    if view == "quarter": trunk("cravat", lambda p: M.draw_cravat(p, v))      # it falls over her lapel
     trunk("medal", lambda p: M.draw_medal(p, v))
     if view == "front": arm(1); epaulette(1)
     head(); arm(0)

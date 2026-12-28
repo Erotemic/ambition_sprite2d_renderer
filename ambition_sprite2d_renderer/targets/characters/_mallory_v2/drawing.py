@@ -66,11 +66,11 @@ VIEWS = dict(
     front=dict(
         arms=(dict(shoulder=(-67, 66), elbow=(-77, 172), wrist=(-88, 285), out=-1), dict(shoulder=(67, 66), elbow=(77, 172), wrist=(88, 285), out=1)),
         legs=(dict(hip=(-30, 236), knee=(-35, 445), ankle=(-37, 612), toe=(-70, -11), foot='front'), dict(hip=(30, 236), knee=(35, 445), ankle=(37, 612), toe=(11, 70), foot='front')),
-        waist=(0, 166), hips=(-60, 60), neck=(-16, 17), tie=(-46, -26), medal=(0, 46, 17)),
+        waist=(0, 166), hips=(-60, 60), neck=(-16, 17), tie=(-46, -26), medal=marks.Seat(0, 46, edge=(0, 2.6))),
     quarter=dict(
         arms=(dict(shoulder=(-84, 66), elbow=(-97, 172), wrist=(-96, 285), out=-1), dict(shoulder=(21, 68), elbow=(26, 172), wrist=(50, 283), out=1)),
         legs=(dict(hip=(-34, 236), knee=(-50, 445), ankle=(-68, 612), toe=(-102, -6), foot='side'), dict(hip=(18, 236), knee=(-1, 445), ankle=(-11, 612), toe=(-40, 66), foot='side')),
-        waist=(-8, 166), hips=(-66, 35), neck=(-55, -18), tie=(-84, -28), medal=(1, 47, 15.5)),
+        waist=(-8, 166), hips=(-66, 35), neck=(-55, -18), tie=(-84, -28), medal=marks.Seat(0, 47, across=(.88, -.17), down=(.16, .97), wrap=.08, edge=(-3.2, 2.6))),
     side=dict(
         arms=(dict(shoulder=(-36, 68), elbow=(-38, 174), wrist=(-24, 286), out=-1), dict(shoulder=(-24, 68), elbow=(-26, 174), wrist=(-12, 286), out=-1)),
         legs=(dict(hip=(-18, 236), knee=(-34, 445), ankle=(-43, 612), toe=(-81, 41), foot='side'), dict(hip=(-18, 236), knee=(-34, 445), ankle=(-43, 612), toe=(-81, 41), foot='side')),
@@ -181,7 +181,7 @@ def draw_vest(p, v):
     for a, b in BUTTONS[v.name]: p.disc(a, b, 5.8, 6.2, 'ml_gold'); p.mark([(a - 3, b + 5), (a + 2, b + 5.5), (a + 5, b + 2)], 'ml_gold_sh', FINE * .8)
 
 
-CRAVAT = dict(front=S((-15, 50), (15, 50), (30, 83), (13, 85), (0, 102), (-12, 85), (-30, 83)), quarter=S((-14, 46), (14, 50), (32, 79), (24, 83), (19, 96), (5, 83), (-16, 81)), side=S((-4, 34), (10, 48), (18, 72), (8, 72), (-6, 56)))
+CRAVAT = dict(front=S((-15, 50), (15, 50), (30, 83), (13, 85), (0, 102), (-12, 85), (-30, 83)), quarter=S((-7, 48), (12, 50), (33, 76), (24, 80), (19, 96), (1, 84), (-17, 81)), side=S((-4, 34), (10, 48), (18, 72), (8, 72), (-6, 56)))
 
 
 def draw_neck(p, v):
@@ -191,7 +191,8 @@ def draw_neck(p, v):
 
 def draw_cravat(p, v):
     if v.name not in CRAVAT: return
-    q = CRAVAT[v.name]; p.shape(q, 'ml_shirt')
+    q = CRAVAT[v.name]; under = [(v.medal.put(marks.ring(18.5), wall=2.2), 'ml_shirt_sh')] if v.medal else []       # the clasp stands off the cloth
+    p.shape(q, 'ml_shirt', *under)
     if v.name != 'side':
         x = q[4][0] if v.name == 'front' else 4; p.mark([(x - 8, 62), (x - 11, 83)], 'ml_shirt_sh', FINE); p.mark([(x + 8, 62), (x + 12, 83)], 'ml_shirt_sh', FINE)
 
@@ -199,7 +200,7 @@ def draw_cravat(p, v):
 def draw_medal(p, v):
     """The gold clasp at her throat, with the mark of the Gate Administration."""
     if not v.medal: return
-    x, y, r = v.medal; p.disc(x, y, r, 17, 'ml_gold', LINE * .7); p.disc(x, y, r * .7, 12, 'ml_coat', 0); marks.gate_administration(p, x, y + 1.6, 10.2, 'ml_gold', r / 17)
+    marks.brooch(p, v.medal, 16.5, 'ml_gold', 'ml_gold_sh', 'ml_coat')
 
 # ---- coat -------------------------------------------------------------------------------------------------------------------------
 # From the back: the lining, the skirts under the waist, the chests over it, the lapels, the collar.
