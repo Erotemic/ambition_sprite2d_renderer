@@ -38,6 +38,10 @@ class Placed(rig.Placed):
 CLOAK_STEP = 10                # degrees: the long cloak is the largest picture, so it moves in larger steps
 
 
+#: The room for her head with loose hair, round her neck.
+LOOSE = (-250, -280, 440, 400)
+
+
 def part_way(x, a, b):
     """How far ``x`` is from ``a`` to ``b``, 0 to 1, in quarters."""
     return round(4 * max(0.0, min(1.0, (x - a) / (b - a)))) / 4
@@ -169,7 +173,7 @@ def figure(look, view, pose=None):
         xs = [p[0] for p in E.SKIRT[view][i][0]]; spread = cloth.Spread(turns); own = (spread.whole if view == "side" else lambda a, b: spread.half(i, a, b))(min(xs), max(xs)) if turned_view else lambda x: 0
         trunk(f"{NAMES[i]}_skirt", bent(cloth.drape(BELT, SKIRT_KNEE, lambda x: .5 * own(x)), lambda p: E.draw_skirt(p, v, i)))
 
-    head = lambda: f.head("head", lambda p: E.draw_head(p, v)); collar_roll = lambda: look.hood or not look.cloak or trunk("hood_down", lambda p: E.draw_hood_down(p, v))
+    head = lambda: f.head("head", lambda p: E.draw_head(p, v), "head" if look.hood else LOOSE); collar_roll = lambda: look.hood or not look.cloak or trunk("hood_down", lambda p: E.draw_hood_down(p, v))
     if back:
         out = [u > RAISED for u in up]
         for i in (1, 0): out[i] or (sleeve(i), forearm(i))

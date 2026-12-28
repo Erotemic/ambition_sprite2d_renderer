@@ -11,13 +11,14 @@ from dataclasses import dataclass, field
 from .._alice_v3.head import C, INK, SHADE, Pen, c, smooth
 from .._alice_v3.body import rounded
 from .._bob_v2.drawing import band, fold, lerp, segment, way
+from . import loose_hair
 
 # Her colours are in the palette that the pen reads, with ``e_`` before the name.
 C.update(e_cloak='#935fa5', e_cloak_lt='#ba8bd6', e_cloak_pk='#d39de6', e_cloak_cy='#9adbe9', e_cloak_sh='#4c2f69', e_gold='#fdcb62', e_star='#fbd23c', e_star_sh='#eeb02c',
          e_tunic='#78406f', e_tunic_sh='#5b3157', e_tunic_hem='#a75f9c', e_cuff='#b488c6', e_cuff_sh='#9068a6', e_button='#b173b3', e_cloth='#63375d', e_cloth_sh='#361d3a',
-         e_hair='#84452f', e_hair_sh='#47221d', e_skin='#fdb984', e_skin_sh='#e08f66', e_nose='#8f4a2c', e_belt='#7a4731', e_belt_sh='#5c3324', e_boot='#93563a', e_boot_sh='#7a4530', e_sole='#4d2e37',
+         e_hair='#84452f', e_hair_sh='#47221d', e_hair_md='#63322a', e_skin='#fdb984', e_skin_sh='#e08f66', e_nose='#8f4a2c', e_belt='#7a4731', e_belt_sh='#5c3324', e_boot='#93563a', e_boot_sh='#7a4530', e_sole='#4d2e37',
          e_iris='#1b78d0', e_iris_lt='#3db4ee', e_mouth='#7c2f2a')
-for k in [k for k in C if k.startswith('e_') and k.endswith(('_sh', '_lt', '_pk', '_cy', '_hem'))]: SHADE[k] = 1.0
+for k in [k for k in C if k.startswith('e_') and k.endswith(('_sh', '_md', '_lt', '_pk', '_cy', '_hem'))]: SHADE[k] = 1.0
 LINE, FINE, TRIM, CURL = 6.4, 3.4, 7.0, 4.4
 S = lambda *q: [c(*p) for p in q]                    # straight lines through points
 
@@ -339,8 +340,8 @@ GAPS = dict(front=([(-36, -80), (-70, -56), (-94, -34), (-94, -20), (-74, -36), 
 
 
 def draw_hair(p, v):
-    if v.name == 'back' and v.a.hood: return                 # the hood covers it
-    fine, p.line = p.line, LINE; p.shape((HAIR_BACK if v.a.hood else HAIR_FULL)[v.name], 'e_hair', *[(q, 'e_hair_sh') for q in GAPS[v.name]]); p.line = fine
+    if v.name == 'back': return                              # the hood covers it
+    fine, p.line = p.line, LINE; p.shape(HAIR_BACK[v.name], 'e_hair', *[(q, 'e_hair_sh') for q in GAPS[v.name]]); p.line = fine
 
 
 def ribbon(spine):
@@ -375,18 +376,6 @@ ENDS = dict(front=[_fh, _other(_fh)],
             quarter=[[(-108, -44, 6), (-131, -20, 12), (-124, 4, 14), (-133, 22, 13), (-122, 39, 9), (-108, 36, 5)], [(-48, -82, 6), (-88, -60, 12), (-110, -34, 15), (-98, -10, 14), (-82, 3, 13), (-96, 20, 13), (-92, 37, 9), (-78, 36, 5)], [(42, -36, 7), (62, -18, 11), (54, 0, 12), (39, 11, 12), (45, 27, 10), (33, 37, 6), (22, 32, 4)]],
             side=[[(-52, -54, 6), (-86, -34, 13), (-96, -8, 14), (-78, 8, 13), (-86, 22, 9), (-70, 26, 6), (-58, 18, 5)], [(4, 2, 5), (17, 14, 9), (12, 30, 10), (20, 40, 6)]], back=[])
 _cols = [(-98, -46, 1), (-72, -60, -1), (-40, -52, 1), (-6, -46, -1), (28, -52, 1), (62, -60, -1), (94, -46, 1)]
-#: Without the hood: more curls from the crown.
-CROWN = dict(front=[_fo, _other(_fo), [(-6, -126, 3), (-40, -118, 9), (-66, -96, 12), (-82, -68, 13), (-88, -44, 11)], [(10, -126, 3), (44, -118, 9), (70, -96, 12), (86, -68, 13), (92, -44, 11)]],
-             quarter=[[(0, -128, 3), (-34, -124, 10), (-66, -106, 13), (-88, -78, 14), (-104, -48, 12)], [(-6, -122, 3), (-36, -106, 9), (-58, -82, 11), (-74, -56, 10)], [(10, -126, 2), (34, -114, 7), (52, -96, 8), (56, -78, 6)]],
-             side=[[(16, -126, 3), (-16, -124, 10), (-50, -110, 14), (-74, -84, 15), (-90, -52, 13)], [(14, -120, 3), (-14, -106, 9), (-38, -82, 12), (-58, -54, 11)]],
-             back=[[(4 + x * .25, -128 + abs(x) * .22, 2), (4 + x * .7, y - 26, 11), (x + 13 * o, y + 4, 15), (x - 11 * o, y + 30, 15), (x + 11 * o, y + 56, 14), (x - 6 * o, y + 76, 10), (x + 5 * o, y + 84, 5)] for x, y, o in sorted(_cols, key=lambda q: -abs(q[0]))])
-HAIR_FULL = dict(
-    front=[(5, -139), (-34, -137), (-66, -120), (-84, -92), c(-90, -78), (-110, -62), (-120, -38), c(-108, -14), (-120, 4), (-122, 24), (-106, 38), c(-86, 36), c(-68, 34), (-54, 44), (-36, 40), c(-20, 20), c(20, 20), (40, 40), (58, 44), c(72, 34), c(90, 36), (110, 38), (126, 24), (124, 4), c(112, -14), (124, -38), (114, -62), c(94, -78), (88, -92), (70, -120), (40, -137)],
-    quarter=[(4, -138), (-34, -140), (-70, -127), (-94, -102), c(-104, -84), (-128, -62), (-140, -36), c(-140, -20), (-146, 2), c(-142, 14), (-146, 30), (-128, 46), c(-104, 42), (-64, 32), (-34, 42), (-18, 36), c(-10, 14), c(4, 10), (12, 34), (30, 38), (50, 28), (62, 8), (71, -8), (68, -26), (62, -40), c(54, -56), (64, -76), (62, -98), (46, -120), (26, -134)],
-    side=[(26, -118), (12, -134), (-20, -143), (-58, -136), (-90, -112), (-107, -78), (-108, -48), (-104, -18), (-106, 6), (-94, 22), (-70, 26), (-44, 22), (-24, 40), (-4, 45), (8, 42), (22, 42), (27, 28), (22, 12), c(6, 4), (0, -30), (20, -60)],
-    back=[(4, -142), (-38, -138), (-74, -116), (-96, -80), (-112, -44), (-120, -10), (-114, 18), (-96, 38), (-74, 32), (-52, 44), (-28, 36), (4, 48), (32, 36), (56, 44), (78, 32), (98, 38), (118, 18), (124, -10), (116, -44), (100, -80), (78, -116), (44, -138)])
-
-
 def draw_curls(p, v):
     if v.name != 'back': curls(p, ENDS[v.name])
 
@@ -478,11 +467,15 @@ def draw_hood(p, v):
 
 
 def draw_head(p, v):
-    if v.a.hood: draw_lining(p, v)
-    draw_hair(p, v)
-    if not v.a.hood: curls(p, CROWN[v.name][:1 if v.name in ('quarter', 'side') else None])
-    draw_curls(p, v)
+    if not v.a.hood: draw_loose_head(p, v); return
+    draw_lining(p, v); draw_hair(p, v); draw_curls(p, v)
     if v.name != 'back': draw_neck(p, v); v.name != 'side' and draw_ears(p, v); draw_face(p, v); v.name == 'side' and draw_ears(p, v)
-    if not v.a.hood and v.name in ('quarter', 'side'): curls(p, CROWN[v.name][1:])
-    draw_locks(p, v)
-    if v.a.hood: draw_hood(p, v)
+    draw_locks(p, v); draw_hood(p, v)
+
+
+def draw_loose_head(p, v):
+    """Her head with the hood down (``loose_hair``)."""
+    sweep = lambda i: loose_hair.draw(p, v, i, ribbon, draw_crease, LINE)
+    if v.name == 'back': sweep(0); return
+    fine, p.line = p.line, LINE; p.shape(loose_hair.BEHIND[v.name], 'e_hair_sh'); p.line = fine
+    draw_neck(p, v); v.name != 'side' and draw_ears(p, v); draw_face(p, v); v.name == 'side' and draw_ears(p, v); sweep(1); sweep(0)

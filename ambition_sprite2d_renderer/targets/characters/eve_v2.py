@@ -112,7 +112,7 @@ class Moves(Kept):
     def off_floor(self, row, pose, view):
         """How far a body that rolls or lies must go up, so that no part of it is in the floor. In a roll on the floor it also goes down to it."""
         g = math.radians(pose.lean); v = parts.Placed(look("calm"), view.removesuffix("~"), pose); hips = parts.Placed.HIPS + v.root[1]; neck = sum(v.neck) / 2, -4
-        low = [hips - up * math.cos(g) + (front if math.sin(g) > 0 else back) for up, front, back in THICK] + [v.move(neck)[1] + turn(q[:2], neck, math.radians(pose.lean * .35 + pose.head))[1] - neck[1] + drawing.LINE / 2 for q in (drawing.HOOD[v.name][0] if self.hood else [*drawing.HAIR_FULL[v.name], *CROWN])] + ([] if self.hood else [v.move(q[:2])[1] for q in drawing.DOWN[v.name][0]]) + [J["knee"][1] + KNEE for J in v.legs] + [v.fist(i)[1] + FIST for i in (0, 1)]; low.append(max(v._sole(J, R) for J, R in zip(v.legs, v.rest_legs))); return max(-1e9 if row.startswith(ON_FLOOR) else 0.0, max(low) - self.floor)
+        low = [hips - up * math.cos(g) + (front if math.sin(g) > 0 else back) for up, front, back in THICK] + [v.move(neck)[1] + turn(q[:2], neck, math.radians(pose.lean * .35 + pose.head))[1] - neck[1] + drawing.LINE / 2 for q in (drawing.HOOD[v.name][0] if self.hood else drawing.loose_hair.NEAR[v.name])] + ([] if self.hood else [v.move(q[:2])[1] for q in drawing.DOWN[v.name][0]]) + [J["knee"][1] + KNEE for J in v.legs] + [v.fist(i)[1] + FIST for i in (0, 1)]; low.append(max(v._sole(J, R) for J, R in zip(v.legs, v.rest_legs))); return max(-1e9 if row.startswith(ON_FLOOR) else 0.0, max(low) - self.floor)
 
     def stretched(self, row, t, arms):
         """A strike reaches: the arm is nearer to straight while its accent shows."""

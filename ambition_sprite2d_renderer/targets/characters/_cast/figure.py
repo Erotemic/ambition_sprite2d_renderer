@@ -48,8 +48,8 @@ class Figure:
         at = pivot or self.v.middle
         self.add(track, draw, self.v.move(at), self.q.lean + swing, "trunk", at)
 
-    def head(self, track, draw):
-        self.add(track, draw, self.v.move(self.neck), self.q.lean * .35 + self.q.head, "head", self.neck)
+    def head(self, track, draw, reach="head"):
+        self.add(track, draw, self.v.move(self.neck), self.q.lean * .35 + self.q.head, reach, self.neck)
 
     def on_head(self, track, draw, pivot, swing=0.0):
         """What hangs from the head, for example a ponytail: it goes with the head and swings about ``pivot``."""

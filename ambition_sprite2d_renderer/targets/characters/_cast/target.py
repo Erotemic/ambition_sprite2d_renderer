@@ -21,6 +21,7 @@ from ....authoring.rigdoc import normalize_render_padding
 from ....authoring.sheet_build import build_sheet, canonical_render_only
 from .._alice_v3.parts import picture
 from .motion import Kept
+from .palette import worn
 from .rig import Pose
 
 #: A turn, frame by frame: (view, mirrored). It ends in the facing that it is drawn for.
@@ -53,6 +54,14 @@ class Actor:
     collision_scale: float = 1.72
     made_idle: bool = True                 # it breathes in the pose of the sheet. False: the idle of the old rig
     pixels: int = 2                        # published pixels in one base pixel
+    palette: dict = field(default_factory=dict)     # colours that this look changes (``palette.colours``)
+
+    def __post_init__(self):
+        if self.palette:
+            drawn = self.figure
+            def painted(*a, **k):
+                with worn(self.palette): return drawn(*a, **k)
+            self.figure = painted
 
     # ---- drawing
 

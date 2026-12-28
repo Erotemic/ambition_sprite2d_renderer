@@ -444,7 +444,7 @@ EAR_FOLD = dict(front=([(-49, -46), (-43, -40), (-40, -34)], [(51, -46), (45, -4
 #: The fringe: the side with the long sweep, then the lock on the other side.
 FRINGE = dict(
     front=([c(-57, -72), (-46, -94), (-24, -110), (2, -115), c(28, -110), c(26, -96), (20, -81), (10, -72), c(-5, -66), (3, -76), c(9, -89), (-10, -76), c(-39, -67), (-40, -52), c(-38, -37), (-46, -46), (-54, -60)], [c(24, -112), c(26, -96), (36, -80), (41, -62), c(39, -34), (47, -50), (57, -60), (59, -74), (54, -88), (42, -104)]),
-    quarter=([c(-60, -57), (-48, -80), (-28, -98), (0, -111), (22, -112), c(35, -104), c(36, -95), (32, -82), (24, -74), c(9, -69), (18, -80), c(24, -94), (8, -82), (-10, -73), c(-27, -67), (-29, -52), c(-21, -36), (-34, -43), c(-41, -58)], [c(34, -100), (37, -84), c(39, -56), c(33, -38), c(33, -17), (40, -30), c(39, -46), (49, -57), (53, -72), (47, -88)]),
+    quarter=([c(-60, -57), (-48, -80), (-28, -98), (0, -111), (22, -112), c(35, -104), c(36, -95), (32, -82), (24, -74), c(9, -69), (18, -80), c(24, -94), (8, -82), (-10, -73), c(-27, -67), (-29, -52), c(-21, -36), (-34, -43), c(-41, -58)], [c(30, -104), (42, -96), (50, -84), (54, -69), (50, -56), c(42, -46), (41, -32), c(34, -12), c(22, -28), c(22, -90)]),
     side=([c(-30, -60), (-14, -82), (8, -100), (30, -110), (44, -109), c(52, -100), c(51, -92), (46, -81), (30, -72), c(9, -67), (6, -52), c(12, -38), (-1, -44), c(-7, -58)], [c(50, -100), (62, -88), (64, -76), (60, -66), c(51, -59), (53, -72)]))
 FRINGE_SHADE = dict(front=[c(-60, -60), (-40, -72), (-10, -82), c(9, -94), c(8, -60), c(-60, -30)], quarter=[c(-64, -52), (-26, -72), (4, -86), c(24, -99), c(20, -60), c(-40, -30)], side=[c(-32, -56), (6, -73), (30, -80), c(52, -94), c(50, -60), c(-10, -30)])
 STREAK = dict(front=[c(-57, -60), (-44, -72), (-30, -88), (-8, -101), (14, -105), (31, -100), c(33, -90), (24, -76), (12, -70), c(-5, -66), (3, -76), c(9, -89), (-10, -76), c(-34, -67), (-48, -60)],
@@ -480,10 +480,17 @@ def draw_ears(p, v):
 
 
 @lines(HEAD, 'miter')
+def draw_far_lock(p, v):
+    """The lock on the far side of her face."""
+    n = v.name
+    p.shape(FRINGE[n][1], 'f_hair', (mirror(FRINGE[n][1], (47 if n == 'front' else 52) + (0 if n == 'front' else 4)), 'f_hair') if p.form.ink else (FRINGE[n][1], 'f_hair'))
+
+
+@lines(HEAD, 'miter')
 def draw_fringe(p, v):
     n = v.name
     if n == 'back': return
-    p.shape(FRINGE[n][1], 'f_hair', (mirror(FRINGE[n][1], (47 if n == 'front' else 52) + (0 if n == 'front' else 4)), 'f_hair') if p.form.ink else (FRINGE[n][1], 'f_hair'))
+    if n != 'quarter': draw_far_lock(p, v)
     p.shape(FRINGE[n][0], 'f_hair', (FRINGE_SHADE[n], 'f_hair_sh')) if p.form.ink else p.shape(FRINGE[n][0], 'f_hair')
     if p.form.streak: draw_streak(p, v)
     p.wedge(FRINGE_GAP[n], 'f_hair_ink', 3.6)
@@ -548,6 +555,7 @@ def draw_head(p, v):
     if v.name == 'back': draw_ears(p, v); draw_cap(p, v); draw_headband(p, v); return
     draw_cap(p, v); front = v.name == 'front'
     if front: draw_ears(p, v)
+    if v.name == 'quarter': draw_far_lock(p, v)              # it comes out from behind her face
     draw_face(p, v); draw_fringe(p, v)
     if not front: draw_ears(p, v)
     draw_headband(p, v)
