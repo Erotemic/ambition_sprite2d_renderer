@@ -7,6 +7,7 @@ that bends it: ``hanging`` (the long cloak), ``slid`` (the wrap over an arm) and
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 from .._alice_v3 import hands
 from .._alice_v3.parts import _step
@@ -15,13 +16,13 @@ from .._cast.figure import FOOT_STEP, NAMES, Figure, turned
 from .._cast.rig import way
 from . import drawing as E
 
+CLOAK_REACH = (-560, -560, 1120, 1160)   # how far a streaming cloak can go from her hips
 WAIST = 212                    # the long cloak lies on her back down to here, and hangs free below it
 BELT = 198                     # the tunic is loose below this
 SKIRT_KNEE = 400               # the skirt of the tunic is too short to hang past a knee
 SPINE = -30                    # the middle line of the long cloak
 HAND = 1.3                     # the size of a hand that is not at rest
 RAISED = 55                    # degrees from straight down: from behind, an arm that is higher comes out over the cloak
-FOLDS = 20                     # how thick the cloth is that lies on the floor
 STEP = 5                       # degrees and units: cloth moves in small steps, so the game keeps few pictures
 #: Which side of a hand we see: (roll, hand), near then far.
 SEEN = {view: tuple(zip(v["rolls"], v["sides"])) for view, v in E.VIEWS.items()}
@@ -45,26 +46,61 @@ def part_way(x, a, b):
 # ---- the three layers of the cloak ------------------------------------------------------------------------------------------------
 
 
-def hanging(v, turns, flow):
-    """The bend of the long cloak. Its back edge trails with the back thigh, its front edge goes with the front thigh, it hangs down
-    when she leans, it streams back by ``flow`` degrees, and it lies on the floor when it is too long for the pose."""
-    lean = turned(v.pose.lean); upright = max(0.0, min(1.0, (100 - abs(lean)) / 55)); down = -lean * .85 * upright; xs = [q[0] for pts, *_ in E.CLOAK[v.name] for q in pts]; x0, x1 = min(xs), max(xs)
-    # what bends it is summed first and then stepped, so that few different cloaks come out
-    walking = v.name in ("quarter", "side"); back, front = (.62 * max(0, *turns), .42 * min(0, *turns)) if walking else (0, 0); rear, fore, flow = (_step(n, CLOAK_STEP) for n in (down + flow + back, down + flow + front, flow))
-    g, (mx, my), (dx, dy) = math.radians(_step(lean, CLOAK_STEP)), v.middle, (_step(n, 4 * STEP) for n in v.root); floor = v.s.floor - 5
+@dataclass(frozen=True)
+class Pose(rig.Pose):
+    """The shared pose, with what only her cloak has."""
+    ripple: float = None       # where the wave is that runs down a cloak that streams, 0 to 1. None: no wave
+    wrapped: float = 0         # how much the cloak goes round her as she rolls in a ball, 0 to 1
 
-    def bend(q):
-        x, y = q[0], q[1]; d = y - WAIST
+
+RIPPLE, RIPPLE_LONG, RIPPLE_STEPS = 26, 300, 6       # the wave: its height at the hem, its length, and how many pictures it has
+FLAT, ON_TOP = .46, .74        # how thick the cloak is when she lies on it, and when it lies on her back, as a part of what it is when she stands
+ROUND_HER = -64                # degrees: the cloak goes this far round her seat in a ball
+UNDER_HER = 45                 # this much of the cloak is pressed flat between her and the floor
+SHORTEST = .34                 # a cloak that reaches the floor gathers: its length is not less than this
+GATHERED = .30                 # how much wider it is when it has gathered
+IN_A_BALL = .72                # its length when she rolls: the rest is under her
+BLOWN = .40                    # how much wider its hem is when it streams far back
+
+
+def hanging(v, turns, flow, ripple=None, wrapped=0):
+    """The bend of the long cloak. Its back edge trails with the back thigh, its front edge goes with the front thigh, it hangs down
+    when she leans, and it streams back by ``flow`` degrees. When it is too long for the pose it gathers above the floor, and its hem
+    keeps its shape. When she lies, it is flat on her back."""
+    lean = turned(v.pose.lean); upright = max(0.0, min(1.0, (100 - abs(lean)) / 55)) * (1 - wrapped); down = -lean * .85 * upright; outline = E.CLOAK[v.name]; xs = [q[0] for pts, *_ in outline for q in pts]; x0, x1 = min(xs), max(xs)
+    lying = part_way(abs(lean), 42, 62) * (1 - wrapped) if low_down(v) else 0; down *= 1 - lying
+    # what bends it is summed first and then stepped, so that few different cloaks come out
+    walking = v.name in ("quarter", "side") and not lying; back, front = (.62 * max(0, *turns), .42 * min(0, *turns) * (1 - wrapped)) if walking else (0, 0); flow = flow * (1 - lying) + ROUND_HER * wrapped; rear, fore, flow = (_step(n, CLOAK_STEP) for n in (down + flow + back, down + flow + front, flow))
+    g, (mx, my), (dx, dy) = math.radians(_step(lean, CLOAK_STEP)), v.middle, (_step(n, 4 * STEP) for n in v.root); floor = v.s.floor - 5; phase = None if ripple is None else round(ripple * RIPPLE_STEPS) % RIPPLE_STEPS / RIPPLE_STEPS
+
+    def hung(q, long):
+        """A point of the cloth when it is ``long`` of its length, before the floor stops it."""
+        x, y = q[0], q[1]; d = (y - WAIST) * long; x = SPINE + (x - SPINE) * (1 - (1 - (FLAT if lean < 0 else ON_TOP)) * lying * min(1, max(0, (y - 60) / 120)))
         if d > 0:
-            u = (x - x0) / (x1 - x0); end = rear + (fore - rear) * u; X, Y, n = 0.0, 0.0, 8; a = 0.0
+            u = (q[0] - x0) / (x1 - x0); end = rear + (fore - rear) * u; X, Y, n = 0.0, 0.0, 8; a = 0.0
             for k in range(n):                      # it turns bit by bit from the waist down, so there is no corner in it
                 s = d * (k + .5) / n; on = min(1.0, s / 120); a = math.radians(end * on * on * (3 - 2 * on) + flow * .35 * s / 320); X -= math.sin(a) * d / n; Y += math.cos(a) * d / n
-            x, y = SPINE + X + (x - SPINE) * math.cos(a * .5), WAIST + Y + (x - SPINE) * math.sin(a * .5)
-        wx, wy = mx + (x - mx) * math.cos(g) - (y - my) * math.sin(g) + dx, my + (x - mx) * math.sin(g) + (y - my) * math.cos(g) + dy; deep = wy - floor
-        if deep > 0:                                # the floor stops it: what is left over lies there in folds
-            sx, sy = 0, -deep - FOLDS * min(1, deep / 90); x, y = x + sx * math.cos(g) + sy * math.sin(g), y - sx * math.sin(g) + sy * math.cos(g)
+            wide = (x - SPINE) * (1 + (GATHERED * (1 - long) * (not wrapped) + BLOWN * max(0, min(1, flow / 50))) * min(1, d / 200)); off = 0 if phase is None else RIPPLE * min(1, d / 260) ** 1.4 * math.sin(2 * math.pi * (d / RIPPLE_LONG - phase) + u * 1.6)
+            x, y = SPINE + X + (wide + off) * math.cos(a * .5), WAIST + Y + (wide + off) * math.sin(a * .5)
+        return x, y
+
+    def deep(x, y): return my + (x - mx) * math.sin(g) + (y - my) * math.cos(g) + dy - floor
+
+    long = 1 - (1 - IN_A_BALL) * wrapped
+    if not wrapped:
+        low = [q for pts, *_ in outline for q in pts if q[1] > WAIST]
+        while long > SHORTEST and max(deep(*hung(q, long)) for q in low) > UNDER_HER * lying: long -= .06
+
+    def bend(q):
+        x, y = hung(q, long); w = deep(x, y)
+        if w > 0: x, y = x - w * math.sin(g), y - w * math.cos(g)
         return (x, y) + tuple(q[2:])
     return bend
+
+
+def low_down(v):
+    """If she is on the floor: her hips are near it."""
+    return v.HIPS + v.root[1] > v.s.floor - 190
 
 
 def slid(v, i, k):
@@ -95,7 +131,7 @@ def figure(look, view, pose=None):
             with cloth.bent(p, bend): draw(p)
         return go
 
-    def cloak(): trunk("cloak", bent(hanging(v, turns, q.scarf), lambda p: [E.cloth(p, *piece) for piece in E.CLOAK[view]]))
+    def cloak(): f.add("cloak", bent(hanging(v, turns, q.scarf, getattr(q, "ripple", None), getattr(q, "wrapped", 0)), lambda p: [E.cloth(p, *piece) for piece in E.CLOAK[view]]), v.move(v.middle), q.lean, CLOAK_REACH, v.middle)
 
     def leg(i):
         J, (l1, l2), (g1, g2) = f.leg(i); n = NAMES[i]; thigh, shin = E.leg_shapes(s, (i == 0) != back, l1, l2); o = -1 if turned_view or (i == 0) == back else 1
@@ -105,7 +141,7 @@ def figure(look, view, pose=None):
         f.add(f"{n}_boot", lambda p: E.draw_boot(p, v, i, pitch), J["knee"], bend, "foot", R["knee"])
 
     def sleeve(i):
-        J, (l1, _), (u, _) = f.arm(i); f.add(f"{NAMES[i]}_sleeve", lambda p: E.draw_sleeve(p, s, l1), J["shoulder"], u, "hang")
+        J, (l1, _), (u, _) = f.arm(i); f.add(f"{NAMES[i]}_sleeve", lambda p: E.draw_sleeve(p, s, l1, part_way(up[i], 60, 130)), J["shoulder"], u, "hang")
 
     def forearm(i):
         J, (l1, l2), (u, g) = f.arm(i); n, shape = NAMES[i], q.hands[i]
@@ -118,7 +154,7 @@ def figure(look, view, pose=None):
 
     def wrap(i):
         """The cloth over an arm. It slides up as the arm moves, and it is out of the way before the arm reaches out."""
-        k = part_way(moved[i], 14, 58)
+        k = max(part_way(moved[i], 14, 58), .5 * (low_down(v) and abs(turned(q.lean)) > 50))
         if i < len(E.WRAP[view]) and k < 1: trunk(f"{NAMES[i]}_wrap", bent(slid(v, i, k), lambda p: E.cloth(p, *E.WRAP[view][i])))
 
     def capelet(i):
