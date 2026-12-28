@@ -18,6 +18,10 @@ from ambition_sprite2d_renderer.targets.characters.townsfolk import (
 )
 
 
+#: The first look of the five, in the family of the dwarves.
+FIRST = SPECS.parent / "lineage_variants" / "fantasy_folk"
+
+
 def test_dwarf_sampler_is_deterministic_and_editable():
     for seed in range(24):
         s = generate_dwarf(seed)
@@ -61,7 +65,7 @@ def test_beard_braids_are_symmetric_attached_and_length_is_independent():
 
 @pytest.mark.parametrize('target', ('dwarf_smith','dwarf_miner','dwarf_guard','dwarf_innkeeper','dwarf_wayfarer'))
 def test_dwarf_resident_uses_shared_motion_and_registered_target(target, tmp_path):
-    spec, game = load(SPECS/(target+'.chargen.yaml'))
+    spec, game = load(FIRST/(target+'.chargen.yaml'))
     assert target in TARGETS
     assert spec.family == 'dwarf' and game['character_id'] == target
     assert game['rows'] == 'townsfolk'
@@ -100,8 +104,8 @@ def test_fantasy_gear_is_attached_to_the_existing_tracks():
     from ambition_sprite2d_renderer.chargen.svgout import Canvas
     from ambition_sprite2d_renderer.targets.characters._fantasy_gear import engraved_cuirass, miner_lamp
 
-    guard, _ = load(SPECS/'dwarf_guard.chargen.yaml')
-    miner, _ = load(SPECS/'dwarf_miner.chargen.yaml')
+    guard, _ = load(FIRST/'dwarf_guard.chargen.yaml')
+    miner, _ = load(FIRST/'dwarf_miner.chargen.yaml')
     g, m = build(guard), build(miner)
     for view in VIEWS:
         p = engraved_cuirass(make_ctx(g,view,Canvas(2.5,(160,580))), zmap_for(view,True))

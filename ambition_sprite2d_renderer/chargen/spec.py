@@ -924,7 +924,7 @@ def _section_from_dict(kind, value: Mapping[str, Any], where: str):
 BOUNDS: Dict[str, Tuple[float, float]] = {
     "outfit.hat_crown_scale": (0.6, 1.4),
     "body.height_cm": (80.0, 230.0),
-    "body.head": (0.115, 0.185),
+    "body.head": (0.115, 0.215),
     "body.shoulders": (0.8, 1.25),
     "body.chest": (0.8, 1.35),
     "body.waist": (0.8, 1.6),
@@ -935,7 +935,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "body.bust_height": (0.25, 0.39),
     "body.bust_width": (0.8, 1.2),
     "body.bust_lift": (-1.0, 1.0),
-    "body.legs": (0.9, 1.3),
+    "body.legs": (0.8, 1.3),
     "body.arms": (0.9, 1.1),
     "body.neck": (0.8, 2.6),
     "body.trapezius": (0.0, 1.5),

@@ -1,0 +1,120 @@
+schema: ambition-chargen-v1
+name: Gnome
+base: broad_male
+seed: 101
+family: gnome
+body:
+  head: 0.183
+  legs: 0.94
+  arms: 0.93
+  neck: 0.8
+  limbs: 1.14
+  trapezius: 0.8
+  limb_definition: 0.62
+  height_cm: 104
+  shoulders: 1.22
+  chest: 1.24
+  waist: 1.28
+  hips: 1.22
+  belly: 0.52
+  age: 0.65
+  bust: 0
+face:
+  eye_shape: round
+  eye_size: 1.18
+  brow: heavy
+  nose: button
+  nose_size: 1.26
+  jaw: round
+  ears: 1.18
+  ear_angle: 0.82
+  relief: 0.82
+  jaw_roundness: 0.88
+  mouth: neutral
+  brow_weight: 1.45
+  jaw_width: 1.1
+  eye_spacing: 1.04
+hair:
+  style: side_part
+  facial: full_beard
+  length: 0.65
+  volume: 0.64
+  beard_length: 0.9
+palette:
+  skin: '#d7a378'
+  hair: '#d4c5ad'
+  eyes: '#675a40'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: v
+  tucked: false
+  top_fit: relaxed
+  outer: none
+  bottom: trousers
+  fit: baggy
+  shoes: boots
+  shoe_style: chunky
+  hat: none
+  accessories:
+  - belt
+  accent_color: '#c3a269'
+  wardrobe: []
+  top_color: '#647447'
+  bottom_color: '#594736'
+  shoe_color: '#644534'
+  hat_color: '#ab4b39'
+  tunic_extension: 0.035
+  outer_color: '#505e36'
+game:
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up]
+  character_id: gnome
+  description: A compact woodland gnome in a red felt cap, a green tunic and sturdy
+    boots. A beard is an independent appearance choice.
+  gear:
+  - gnome_cap
+  - gnome_mantle
+  - gnome_wide_belt
+  rows:
+  - idle
+  - idle_back
+  - walk
+  - walk_away
+  - walk_toward
+  - run
+  - jump
+  - fall
+  - land
+  - talk
+  - interact
+  - turnaround
+  - turn_away
+  - fight_idle
+  - fight_walk
+  - attack_side
+  - jab
+  - hurt
+  - death
+  - death_idle
+  - hit_high
+  - hit_mid
+  - hit_low
+  - hit_air
+  - launch_up
+  - launch_horizontal
+  - launch_down
+  - tumble
+  - prone_face_up
+  - prone_face_down
+  - getup
+  - grabbed
+  grip: blade
+  identity_kind: species
+  concept: woodland gnome
+  frame_bottom_padding: 48
+  action_set: gnome_brawl
+  traits:
+  - fantasy
+  - fey
+  - gnome
+  jump: true

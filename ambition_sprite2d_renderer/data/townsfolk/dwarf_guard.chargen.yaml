@@ -2,12 +2,11 @@ schema: ambition-chargen-v1
 name: Dwarf Guard
 base: broad_female
 seed: 514
-family: dwarf
+family: toon
 body:
-  legs: 0.99
+  legs: 0.86
   arms: 1.0
   neck: 0.9
-  limb_definition: 0.85
   height_cm: 143
   head: 0.151
   shoulders: 1.24
@@ -20,14 +19,11 @@ body:
   bust: 0.35
   bust_profile: natural
 face:
-  cheekbones: -0.35
-  jaw_roundness: 0.3
-  ear_angle: 0.5
   jaw: square
   jaw_width: 1.07
-  nose: straight
+  nose: button
   nose_size: 1.1
-  brow: angled
+  brow: heavy
   brow_weight: 1.14
   eye_shape: almond
   mouth: neutral
@@ -65,7 +61,6 @@ outfit:
   accent_color: '#c2a16a'
   gloves: full
   glove_color: '#4b3932'
-  tunic_extension: 0.13
 game:
   character_id: dwarf_guard
   description: A sturdy armored guard with an engraved cuirass, fitted helm and short
@@ -89,5 +84,4 @@ game:
   - fantasy
   - dwarf
   frame_bottom_padding: 32
-  gear:
-  - engraved_cuirass
+  gear: [breastplate, bracers]

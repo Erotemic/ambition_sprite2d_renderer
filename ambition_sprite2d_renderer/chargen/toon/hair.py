@@ -43,7 +43,8 @@ for _name, _facts in {
     "balding": dict(cut=FRINGE, over=OVER, stand=.065),
 }.items():
     add("hair", _name, **_facts)
-for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "goatee": dict(lip=True, chin=True), "full_beard": dict(lip=True, jaw=True), "chops": dict(lip=True, cheeks=True)}.items():
+for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "goatee": dict(lip=True, chin=True), "full_beard": dict(lip=True, jaw=True), "boxed_beard": dict(lip=True, jaw=True), "fan_beard": dict(lip=True, jaw=True, fan=.34),
+                      "braided_beard": dict(lip=True, jaw=True, braids=True), "chops": dict(lip=True, cheeks=True)}.items():
     add("beard", _name, **_facts)
 add("hat", "none")
 #: The hair that is a wig, so an animal can wear it.
@@ -428,6 +429,20 @@ def _chops(p, st, h, tone, full):
         p.shape(path(points, True), tone, OUT * .9, (-h.hh * .045, 0), LIT, locks)
 
 
+def _beard_braids(p, st, h, tone, long):
+    """Two short braids under the beard, each with a ring at its end."""
+    hh, n = h.hh, 3
+    for s in sorted((-1, 1), key=lambda s: s * -st.view.yaw):
+        if st.turn > .9 and s * st.view.yaw > 0:
+            continue
+        x, y = h.at(h.turned(s * .15, .30), .96 + long * .36)
+        fat = hh * .085
+        for i in range(n):
+            w, b, k = fat * (1.05 - .10 * i), y + i * hh * .11, 1 if i % 2 else -1
+            p.shape(path([(x - w, b - w * .35 * k), (x, b - w * .95), (x + w, b + w * .35 * k), (x + w * .55, b + w * .75), (x, b + w * .95), (x - w * .60, b + w * .70)], True), tone, OUT * .8, (-w * .5, 0), LIT)
+        p.shape(oval(x, y + n * hh * .11 - hh * .02, fat * .62, fat * .42), vivid(st.spec.outfit.accent_color), IN, 0, 0)
+
+
 def _beard(st, h, kind, tone):
     hh, hair = h.hh, st.spec.hair
     full, side = hair.beard_width, st.turn > .9
@@ -439,7 +454,7 @@ def _beard(st, h, kind, tone):
             shell = Shell(h, edge, .06 * full)
             ends = max(shell.a0, -86.0), min(shell.a1, 86.0)
             top = [shell.at(a, shell.read(edge, a)) for a in (lerp(*ends, i / 16) for i in range(17))]
-            grow = lambda v: 1 + .11 * full * max(.2, min(1.0, (v - .50) / .28))
+            grow = lambda v: 1 + .11 * full * max(.2, min(1.0, (v - .50) / .28)) + (kind.fan or 0) * max(0.0, (v - .72) / .28)
             down = lambda v: hair.beard_length * .45 * max(0.0, (v - .72) / .28) ** 1.4
             levels = [.62, .74, .84 + h.drop * .5, .93 + h.drop, .98 + h.drop]
             # Its back end is at the ear, which is inside the picture from the side.
@@ -450,6 +465,8 @@ def _beard(st, h, kind, tone):
             low = [h.rim(v, grow(v))[1][:2] for v in levels] + [h.ring(0, h.low, grow(1))] + list(reversed(back))
             low = [(x, y + down(v)) for (x, y), v in zip(low, [*levels, h.low, *reversed(levels)])]
             p.shape(path([h.at(*q) for q in top]) + " L " + path([h.at(*q) for q in low])[2:] + " Z", tone, OUT * .9, (-hh * .08, 0), LIT)
+        if kind.braids:
+            _beard_braids(p, st, h, tone, hair.beard_length)
         if kind.cheeks:
             _chops(p, st, h, tone, full)
         if kind.chin:
@@ -470,6 +487,11 @@ def _beard(st, h, kind, tone):
                 continue
             p.shape(path([(m[0], m[1] - hh * .022), (lerp(m[0], end[0], .5), m[1] - hh * .030), end, (lerp(m[0], end[0], .5), m[1] + hh * .062), (m[0], m[1] + hh * .036)], True), tone, IN, 0, LIT)
     st.part("facial_hair", "head", 54.6, draw_)
+    if kind.jaw and hair.beard_length > .3 and st.turn > .1 and any(q.name == "near_shoulder" for q in st.parts):
+        # What hangs to the chest is over the cover of the shoulder.
+        x, y = h.at(0, .90)
+        st.part("beard_fall", "head", 54.6, lambda p: p.within(box(x - 2 * hh, y, x + 2 * hh, y + 3 * hh), lambda: draw_(p)))
+        st.over["beard_fall"] = ("near_shoulder", .30)
 
 
 def _glasses(st, w):
@@ -847,10 +869,44 @@ def _pointed(p, st, h, tone, accent):
     p.shape(path(brim, True), tone, OUT, 0, LIT)
 
 
+@part("hat", "kettle_helm", band=(.255, .210))
+def _kettle_helm(p, st, h, tone, accent):
+    """An iron hat: a round skull with a ridge, and a brim that slopes down
+    all round with rivets on it."""
+    hh, dark, q = h.hh, mix(tone, INK, .42), on_band(h, seat(st, h, hat_of(st)))
+    dome = [q(u, v) for u, v in ((-1.0, -.02), (-1.06, -.17), (-.84, -.32), (-.32, -.405), (.32, -.405), (.84, -.32), (1.06, -.17), (1.0, -.02))]
+
+    def ridge():
+        a, b = q(lerp(0, .5, h.t), -.41), q(lerp(0, .70, h.t), -.04)
+        p.line(f"M {a[0]},{a[1]} Q {b[0]},{lerp(a[1], b[1], .4)} {b[0]},{b[1]}", IN, dark)
+        x, y = q(-.44, -.30)
+        p.line(f"M {x},{y} q {-hh * .08},{hh * .04} {-hh * .10},{hh * .12}", IN * 1.4, (255, 255, 255), .75)
+    p.shape(path(dome) + " Z", tone, OUT, (-hh * .12, 0), LIT, ridge)
+    brim = [q(u, v) for u, v in ((-1.02, -.06), (0, -.03), (1.02, -.06), (1.56, .065), (1.50, .105), (.90, .098), (0, .115), (-.90, .098), (-1.50, .105), (-1.56, .065))]
+    p.shape(path(brim, True), tone, OUT, 0, LIT)
+    for u in (-1.10, -.60, 0, .60, 1.10):
+        x, y = q(u, .045 + .010 * (1 - abs(u)))
+        p.fill(oval(x, y, hh * .015, hh * .013), dark)
+
+
+def _gnome_cap(p, st, h, tone, accent):
+    """A tall cap of felt whose tip falls back, with a rolled edge."""
+    hh, dark, q, k = h.hh, mix(tone, INK, .42), on_band(h, seat(st, h, hat_of(st))), -1 if st.back and st.turn < .1 else 1
+    cone = [q(u * k, v) for u, v in ((-1.0, -.02), (-.98, -.24), (-.78, -.50), (-.62, -.72), (-.90, -.86), (-1.46, -.80), (-1.02, -1.00), (-.42, -1.02), (.06, -.84), (.56, -.44), (.98, -.18), (1.0, -.02))]
+
+    def folds():
+        for a, b, c in (((-.66, -.66), (-.36, -.60), (-.02, -.70)), ((-.84, -.36), (-.50, -.30), (-.14, -.38))):
+            a, b, c = q(a[0] * k, a[1]), q(b[0] * k, b[1]), q(c[0] * k, c[1])
+            p.line(f"M {a[0]},{a[1]} Q {b[0]},{b[1]} {c[0]},{c[1]}", FINE * 1.1, dark)
+    p.shape(path(cone, True), tone, OUT, (-hh * .11, 0), LIT, folds)
+    _band(p, q, hh * (.045 if st.front else .02), .115, mix(tone, INK, .16), OUT * .85)
+
+
 add("hat", "hard_hat", _helmet, band=(.285, .225))
 
 
 #: Hats that a target adds as gear, by the name of the gear's function.
-HATS_OF_GEAR = {"wizard_hat": Piece("hat", "pointed", _pointed, dict(band=(.255, .215)))}
+HATS_OF_GEAR = {"wizard_hat": Piece("hat", "pointed", _pointed, dict(band=(.255, .215))),
+                "gnome_cap": Piece("hat", "gnome_cap", _gnome_cap, dict(band=(.265, .210)))}
 
 __all__ = ["HATS_OF_GEAR", "bow", "draw", "hat_of", "on_band", "seat"]

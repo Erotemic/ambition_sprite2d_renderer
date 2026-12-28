@@ -1,0 +1,85 @@
+schema: ambition-chargen-v1
+name: Dwarf Miner
+base: average_male
+seed: 513
+family: dwarf
+body:
+  legs: 0.99
+  arms: 1.0
+  neck: 0.9
+  limb_definition: 0.85
+  height_cm: 125
+  head: 0.166
+  shoulders: 1.08
+  chest: 1.1
+  waist: 1.13
+  hips: 1.08
+  belly: 0.22
+  limbs: 1.09
+  age: 0.34
+face:
+  cheekbones: -0.35
+  jaw_roundness: 0.3
+  ear_angle: 0.5
+  jaw: wide
+  jaw_width: 1.08
+  nose: hooked
+  nose_size: 1.15
+  brow: straight
+  brow_weight: 1.17
+  eye_shape: narrow
+  mouth: smirk
+hair:
+  style: short
+  facial: boxed_beard
+  beard_length: 0.5
+  volume: 0.32
+  length: 0.25
+palette:
+  skin: '#996344'
+  hair: '#332820'
+  eyes: '#5d4428'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#7b8b79'
+  tucked: true
+  top_fit: regular
+  outer: vest
+  outer_length: hip
+  outer_color: '#71543b'
+  outer_open: true
+  bottom: trousers
+  bottom_color: '#51463b'
+  fit: baggy
+  shoes: boots
+  shoe_style: chunky
+  shoe_color: '#554036'
+  hat: kettle_helm
+  hat_color: '#807d68'
+  accessories:
+  - belt
+  wardrobe: []
+  accent_color: '#bf9b52'
+  gloves: full
+  glove_color: '#504039'
+  outer_finish: stitched
+game:
+  character_id: dwarf_miner
+  description: A compact miner wearing a kettle helm with a mounted brass lamp. A
+    pick can be equipped separately.
+  rows: townsfolk
+  extra_rows:
+  - item_hold
+  - item_pickup
+  - item_swing
+  grip: tool
+  identity_kind: species
+  concept: dwarf
+  traits:
+  - fantasy
+  - dwarf
+  frame_bottom_padding: 32
+  gear:
+  - miner_lamp

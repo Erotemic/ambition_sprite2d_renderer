@@ -458,3 +458,17 @@ batches:
       hobford_anvil: {game: {gear: [patches, soot]}}
       hobford_goose: {game: {gear: [band_bass, patches]}}
       unfinished_placeholder: {hair: {facial: none}, face: {mouth: neutral, brow: straight, nose: button, nose_size: 0.8}}
+  - id: 21
+    title: The dwarves and the gnomes
+    status: published
+    proposed: 2026-12-28
+    approved: 2026-12-28
+    people:
+      dwarf_guard: {body: {limb_definition: null, legs: 0.86}, face: {cheekbones: null, jaw_roundness: null, ear_angle: null, nose: button, brow: heavy}, outfit: {tunic_extension: null}, game: {gear: [breastplate, bracers]}}
+      dwarf_innkeeper: {body: {limb_definition: null, legs: 0.86}, face: {cheekbones: null, jaw_roundness: null, ear_angle: null, freckles: null}, game: {gear: [keys, towel]}}
+      dwarf_miner: {body: {limb_definition: null, legs: 0.86}, face: {cheekbones: null, jaw_roundness: null, ear_angle: null, nose: broad, nose_size: 0.95}, game: {gear: [cap_lamp, pouches]}}
+      dwarf_smith: {body: {limb_definition: null, legs: 0.86}, face: {cheekbones: null, jaw_roundness: null, ear_angle: null, nose_size: 1.0}, game: {gear: [bib_tools, soot]}}
+      dwarf_wayfarer: {body: {limb_definition: null, legs: 0.86}, face: {cheekbones: null, jaw_roundness: null, ear_angle: null, nose_size: 0.9}, hair: {beard_length: 0.45}, outfit: {tunic_extension: null}, game: {gear: [satchel, embroidery]}}
+      gnome: {body: {limb_definition: null, head: 0.212, legs: 0.82, arms: 0.9}, face: {relief: null, jaw_roundness: null, ear_angle: null, nose_size: 1.1}, outfit: {tunic_extension: null}, game: {gear: [gnome_cap, pouches]}}
+      gnome_forager: {body: {limb_definition: null, head: 0.212, legs: 0.82, arms: 0.9}, face: {relief: null, jaw_roundness: null, ear_angle: null, freckles: null, nose_size: 0.9}, outfit: {tunic_extension: null}, game: {gear: [gnome_cap, hat_flower, satchel]}}
+      gnome_tinker: {body: {limb_definition: null, head: 0.212, legs: 0.82, arms: 0.9}, face: {relief: null, jaw_roundness: null, ear_angle: null, freckles: null, nose: button, nose_size: 1.1}, game: {gear: [gnome_cap, pouches, bracers]}}

@@ -2,12 +2,11 @@ schema: ambition-chargen-v1
 name: Dwarf Wayfarer
 base: slim_male
 seed: 516
-family: dwarf
+family: toon
 body:
-  legs: 0.99
+  legs: 0.86
   arms: 1.0
   neck: 0.9
-  limb_definition: 0.85
   height_cm: 130
   head: 0.162
   shoulders: 0.96
@@ -18,13 +17,10 @@ body:
   limbs: 0.99
   age: 0.84
 face:
-  cheekbones: -0.35
-  jaw_roundness: 0.3
-  ear_angle: 0.5
   jaw: long
   jaw_width: 0.98
   nose: long
-  nose_size: 1.18
+  nose_size: 0.9
   brow: arched
   brow_weight: 1.16
   eye_shape: hooded
@@ -32,7 +28,7 @@ face:
 hair:
   style: long
   facial: fan_beard
-  beard_length: 0.82
+  beard_length: 0.45
   volume: 0.55
   length: 0.51
   beard_width: 1.18
@@ -64,7 +60,6 @@ outfit:
   wardrobe: []
   accent_color: '#c6a36d'
   outer_flare: 0.2
-  tunic_extension: 0.08
   outer_finish: embroidered
 game:
   character_id: dwarf_wayfarer
@@ -82,3 +77,4 @@ game:
   - fantasy
   - dwarf
   frame_bottom_padding: 32
+  gear: [satchel, embroidery]

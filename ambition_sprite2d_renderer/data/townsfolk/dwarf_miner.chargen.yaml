@@ -2,12 +2,11 @@ schema: ambition-chargen-v1
 name: Dwarf Miner
 base: average_male
 seed: 513
-family: dwarf
+family: toon
 body:
-  legs: 0.99
+  legs: 0.86
   arms: 1.0
   neck: 0.9
-  limb_definition: 0.85
   height_cm: 125
   head: 0.166
   shoulders: 1.08
@@ -18,13 +17,10 @@ body:
   limbs: 1.09
   age: 0.34
 face:
-  cheekbones: -0.35
-  jaw_roundness: 0.3
-  ear_angle: 0.5
   jaw: wide
   jaw_width: 1.08
-  nose: hooked
-  nose_size: 1.15
+  nose: broad
+  nose_size: 0.95
   brow: straight
   brow_weight: 1.17
   eye_shape: narrow
@@ -81,5 +77,4 @@ game:
   - fantasy
   - dwarf
   frame_bottom_padding: 32
-  gear:
-  - miner_lamp
+  gear: [cap_lamp, pouches]

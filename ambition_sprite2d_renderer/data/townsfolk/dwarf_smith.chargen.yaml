@@ -2,12 +2,11 @@ schema: ambition-chargen-v1
 name: Dwarf Smith
 base: broad_male
 seed: 512
-family: dwarf
+family: toon
 body:
-  legs: 0.99
+  legs: 0.86
   arms: 1.0
   neck: 0.9
-  limb_definition: 0.85
   height_cm: 136
   head: 0.159
   shoulders: 1.19
@@ -18,13 +17,10 @@ body:
   limbs: 1.17
   age: 0.52
 face:
-  cheekbones: -0.35
-  jaw_roundness: 0.3
-  ear_angle: 0.5
   jaw: square
   jaw_width: 1.14
   nose: broad
-  nose_size: 1.23
+  nose_size: 1.0
   brow: heavy
   brow_weight: 1.35
   eye_shape: hooded
@@ -85,3 +81,4 @@ game:
   - fantasy
   - dwarf
   frame_bottom_padding: 32
+  gear: [bib_tools, soot]
