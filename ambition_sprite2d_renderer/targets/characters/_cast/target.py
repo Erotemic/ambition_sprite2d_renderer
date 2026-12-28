@@ -12,6 +12,7 @@ from typing import Callable
 
 from PIL import Image
 
+from .framing import Framing
 from ....authoring import rigdoc
 from ....authoring.canvas_detail import canvas_detail
 from ....authoring.part_flipbook import publish_rig_flipbook
@@ -46,6 +47,7 @@ class Actor:
     scale: float = 4.57                    # its units in one base pixel
     frame: tuple = (320, 260)
     ground: float = 240.0
+    chin: float = 0.0                      # how high the chin is, in its own units
     face_box: tuple = (0, -80, 200, 220)   # where the face is in the quarter view, in its own units: middle x, middle y, width, height
     portraits: dict = field(default_factory=dict)   # name -> (row, view, face, moment or None for a loop, ms)
     collision_scale: float = 1.72
@@ -127,11 +129,18 @@ class Actor:
             outputs = build_sheet(target=self.name, rows=[r for r in self.rows if r[0] == "idle"], render_fn=self.frame_of, out_dir=Path(out_dir), frame_size=(self.frame[0] * self.pixels, self.frame[1] * self.pixels), auto_crop=False)
         return Path(outputs["canonical_transparent"])
 
+    def framing(self, view, face="calm"):
+        """How the portrait sees the head in ``view``. It is one for all the frames of a clip, so that the head moves in it and the picture does not."""
+        parts, v = self.posed("idle", 0.0, view, face); x, y, w, h = self.face_box; k = 1 / self.scale; X, _ = self.on_frame(v, v.move((x, y))); _, chin = self.on_frame(v, v.move((x, self.chin)))
+        return Framing.of(self.draw([(parts, v, 1.0, None)], supersample=2, scale=4), self.frame, X, chin, w * k * .22)
+
     def render_portraits(self, out_dir, width=1.35):
-        def still(row, view, face, t):
-            parts, v = self.posed(row, t, view, face); g = self.guide(view)
-            return render_framed_portrait(self.draw([(parts, v, 1.0, None)], supersample=2, scale=8), g, view_width=g.width * width, center_y=g.center_y)
+        views = {view: self.framing(view) for _, view, *_ in self.portraits.values()}; wide = self.face_box[2] / self.scale * width
+
+        def drawn(row, view, face, t, scale=8): return self.draw([(*self.posed(row, t, view, face), 1.0, None)], supersample=2, scale=scale)
+        def still(row, view, face, t): return views[view].portrait(drawn(row, view, face, t), wide)
         clips = {}
         for name, (row, view, face, moment, ms) in self.portraits.items():
             clips[name] = PortraitClip.still(still(row, view, face, moment)) if moment is not None else PortraitClip.loop(tuple(still(row, view, face, k / 8) for k in range(8)), duration_ms=ms)
-        return write_portrait_sheet(self.name, clips, Path(out_dir), still_clip="portrait")
+        row, view, face, moment, _ = self.portraits["portrait"]
+        return write_portrait_sheet(self.name, clips, Path(out_dir), still_clip="portrait", face=views[view].face(drawn(row, view, face, moment or 0.0, 12)))

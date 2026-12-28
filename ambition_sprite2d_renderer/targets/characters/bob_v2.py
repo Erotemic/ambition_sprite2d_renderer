@@ -328,7 +328,7 @@ def render_portraits(out_dir: Path, **opts) -> List[Path]:
         guide = face_guide(doc, row, t)
         if view == "front":
             guide = replace(guide, center_x=guide.center_x - 14 / SCALE)
-        return render_framed_portrait(doc.render_at(row, t, supersample=2, scale=8), guide, view_width=86.0, center_y=guide.center_y + 9.0)
+        return render_framed_portrait(doc.render_at(row, t, supersample=2, scale=8), guide, view_width=86.0, center_y=guide.center_y + 19.0)
 
     clips = {}
     for name, (row, index, ms, face) in PORTRAITS.items():
