@@ -20,7 +20,7 @@ import tempfile
 
 from . import publication
 from .build_selection import BuildMode
-from .content_library import quality_role
+from .content_library import owns_scenery, quality_role
 from .products import describe, Digests, variant_directory
 from .publication_receipt import BuildReceipt
 from .publication_store import Store, identity
@@ -41,8 +41,8 @@ def _command(prefix, name, output):
 
 
 def every_unit(definitions):
-    """Every scenery product that this module can draw."""
-    return [uid for uid in definitions if uid.split(':', 1)[0] in SCENERY_KINDS]
+    """Every scenery product that this module can draw for the selected library."""
+    return [uid for uid in definitions if uid.split(':', 1)[0] in SCENERY_KINDS and owns_scenery(uid.split(':', 1)[1])]
 
 
 def _draw(uid, plan, renderer, snapshot, work):
