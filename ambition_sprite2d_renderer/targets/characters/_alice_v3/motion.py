@@ -67,6 +67,7 @@ def between(keys, t):
 
 #: The only moves that show a letter: she sends it. In any other row it would be a part of her that she cannot put down.
 SENDS = ("throw",)
+PLANTED = ("talk", "interact")
 STAND = Pose(arms=((108, 122), (74, 84)), pole=(-86, 236), hands=("grasp", "relaxed"), rolls=(150, 300), letter=False,
              legs=((93, 92, 0), (86, 90, 0)))
 
@@ -161,6 +162,8 @@ def kept(row, t) -> Pose:
         return replace(q, arms=(q.arms[0], (calm(j["fau"]), calm(j["fal"]))), hand_angles=(None, calm(j["fal"]) + 4))
     if not pole:
         return q
+    if row in PLANTED:                              # her staff stands beside her while her other hand speaks: not across her face
+        return replace(q, arms=(STAND.arms[0], q.arms[1]), pole=STAND.pole, rolls=(STAND.rolls[0], q.rolls[1]))
     if row in ONE_HAND_LEVEL:
         return replace(q, pole=(-7 + q.lean * 0.2, 215))
     return safe_pole(q)

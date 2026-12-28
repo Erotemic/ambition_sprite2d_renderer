@@ -154,7 +154,7 @@ def authority_building(c,checkpoint=False):
     for x in (22,w-34):
         rect(c,x,68,x+12,g,'#a59ab0',GA_EDGE,1)
         rect(c,x-2,g-12,x+14,g,GA_STONE,GA_EDGE,.9)
-    plaque(c,36,78,w-72,36,'GATE AUTHORITY' if checkpoint else 'TRANSIT OFFICE',2.8,NAVY)
+    plaque(c,36,78,w-72,36,'GATE ADMINISTRATION' if checkpoint else 'TRANSIT OFFICE',2.2 if checkpoint else 2.8,NAVY)
     x=w-45-dw
     rect(c,x-6,g-dh-7,x+dw+6,g,NAVY,GA_EDGE,1.3)
     rect(c,x,g-dh,x+dw,g,'#43566e',NAVY,1)

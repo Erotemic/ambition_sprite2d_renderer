@@ -190,9 +190,9 @@ def draw_cravat(p, v):
 
 
 def draw_medal(p, v):
-    """The gold clasp at her throat, with the mark of the Gate Authority."""
+    """The gold clasp at her throat, with the mark of the Gate Administration."""
     if not v.medal: return
-    x, y, r = v.medal; p.disc(x, y, r, 17, 'ml_gold', LINE * .7); p.disc(x, y, r * .7, 12, 'ml_coat', 0); marks.gate_authority(p, x, y + 1.6, 10.2, 'ml_gold', 2.2, r / 17)
+    x, y, r = v.medal; p.disc(x, y, r, 17, 'ml_gold', LINE * .7); p.disc(x, y, r * .7, 12, 'ml_coat', 0); marks.gate_administration(p, x, y + 1.6, 10.2, 'ml_gold', r / 17)
 
 # ---- coat -------------------------------------------------------------------------------------------------------------------------
 # From the back: the lining, the skirts under the waist, the chests over it, the lapels, the collar.

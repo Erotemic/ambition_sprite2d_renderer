@@ -1,8 +1,12 @@
-"""Colors and drawing functions for the Gate Authority props."""
+"""Colors and drawing functions for the Gate Administration props."""
 
 import math
 
 import numpy as np
+
+from ...gate_administration_mark import PLAIN, Mark, mark_points
+
+SMALLEST_MARK = 5.0                 # with a smaller radius its bar and feet cannot be seen
 
 PAL = {
     "stone": (214, 206, 220), "stone_light": (240, 234, 244), "trim": (226, 184, 92), "dark": (24, 26, 40),
@@ -56,6 +60,6 @@ def outline(p, pts, color, edge=PLAZA_INK, width=2.):
 
 
 def triangle(p, x, y, r, color=GOLD):
-    pts = [(x + r*math.cos(math.radians(a)), y - r*math.sin(math.radians(a)))
-           for a in (90, 210, 330)]
-    p.line(pts + [pts[0]], max(1.5, r*.22), color)
+    """The mark of the Gate Administration (``gate_administration_mark``). Where it is very small it is only its delta."""
+    for q in mark_points((x, y), r, Mark() if r >= SMALLEST_MARK else PLAIN): p.poly(q, color)
+
