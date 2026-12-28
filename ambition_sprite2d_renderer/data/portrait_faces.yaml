@@ -50,6 +50,7 @@ carl_stargan: {of: portrait, face: [0.635, 0.27, 0.38]}
 noether: {of: portrait, face: [0.40, 0.30, 0.42]}
 ninja_shadow_oni_leader: {of: portrait, face: [0.565, 0.35, 0.56]}
 ninja_shadow_oni_leader_business: {of: portrait, face: [0.565, 0.35, 0.56]}
+ninja_shadow_oni_leader_conference: {of: portrait, face: [0.565, 0.35, 0.56]}
 oiler: {of: portrait, face: [0.46, 0.27, 0.40]}
 pirate_admiral: {of: portrait, face: [0.55, 0.335, 0.42], detail: 1}
 officer: {of: portrait, face: [0.49, 0.375, 0.43]}
