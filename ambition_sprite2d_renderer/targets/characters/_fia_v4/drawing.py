@@ -64,7 +64,7 @@ class Form:
 _VOID, _GLOW = '#08080b', '#ffffff'
 _PALE = ('f_hair', 'f_streak', 'f_streak_sh', 'f_white')
 _LINES = ('f_ink', 'f_seam', 'f_boot_line', 'f_shirt_line')
-FORMS = dict(base=Form(), mid=Form(pupils=False, streak=True, black_arm=True, palette=dict(f_white=_GLOW)),
+FORMS = dict(base=Form(), mid=Form(streak=True, black_arm=True), powered=Form(pupils=False, streak=True, black_arm=True, palette=dict(f_white=_GLOW)),
              void=Form(ink=False, pupils=False, broken=True, palette={**{k: _VOID for k in C if k.startswith('f_')}, **{k: _GLOW for k in _PALE + _LINES}, 'f_hair_sh': '#d9d9e2', 'f_glow': _GLOW}))
 
 
@@ -81,7 +81,8 @@ class Fia:
 
 class FormPen(Pen):
     """The pen with the colours of one form. What is black in that form gets a white line inside a black edge."""
-    def __init__(self, a): super().__init__(a.line, a.fine); self.form = FORMS[a.form]; self.join = 'round'
+    def __init__(self, a): super().__init__(a.line, a.fine); self.form = FORMS[a.form]; self.join = 'round'; self.bend = None
+    def through(self, pts): return [self.bend(q) for q in pts] if self.bend else pts
     def tone(self, k): return self.form.palette.get(k, C.get(k, k))
     def edge(self, pts, fill='f_coat', closed=True, under=False):
         """The outline of a thing that has the colour ``fill``. ``under``: it is twice as wide, for a fill that then goes over it."""
@@ -89,10 +90,10 @@ class FormPen(Pen):
         rim(self.tone('f_hair_ink'), self.line + (GLOW if dark and not under else 0))
         if dark: rim(_GLOW, GLOW if self.form.broken else GLOW * .7)
     def shape(self, pts, fill, *shades, line=True):
-        d = smooth(pts); Pen.count += 1; k = f'k{Pen.count}'; self.out.append(f'<path d="{d}" fill="{self.tone(fill)}"/>')
+        pts = self.through(pts); shades = [(self.through(q), f) for q, f in shades]; d = smooth(pts); Pen.count += 1; k = f'k{Pen.count}'; self.out.append(f'<path d="{d}" fill="{self.tone(fill)}"/>')
         if shades: self.out.append(f'<clipPath id="{k}"><path d="{d}"/></clipPath><g clip-path="url(#{k})">' + ''.join(f'<path d="{smooth(q)}" fill="{self.tone(f)}"/>' for q, f in shades) + '</g>')
         if line: self.edge(pts, fill)
-    def mark(self, pts, colour='f_ink', width=None): self.out.append(f'<path d="{smooth(pts, False)}" fill="none" stroke="{self.tone(colour)}" stroke-width="{width or self.fine}"/>')
+    def mark(self, pts, colour='f_ink', width=None): self.out.append(f'<path d="{smooth(self.through(pts), False)}" fill="none" stroke="{self.tone(colour)}" stroke-width="{width or self.fine}"/>')
     def disc(self, x, y, rx, ry, fill, line=0): self.out.append(f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="{self.tone(fill)}"' + (f' stroke="{self.tone("f_ink")}" stroke-width="{line}"' if line else '') + '/>')
     def spike(self, pts, colour, width):
         """A fold: it is wide at its first point and goes to a sharp point at its last."""

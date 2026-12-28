@@ -14,7 +14,7 @@ from .rig import way
 NAMES = ("near", "far")
 FOOT_STEP = 3                                       # degrees: a foot turns inside its picture in small steps
 #: How far the picture of a part can go from its pivot: x, y, width, height.
-REACH = dict(limb=(-170, -170, 560, 340), hang=(-170, -170, 340, 560), foot=(-260, -60, 520, 460), trunk=(-260, -420, 520, 760), head=(-190, -260, 340, 340), hair=(-260, -260, 520, 520))
+REACH = dict(limb=(-170, -170, 560, 340), hang=(-170, -170, 340, 560), foot=(-260, -60, 520, 460), trunk=(-420, -480, 840, 960), head=(-190, -260, 340, 340), hair=(-260, -260, 520, 520))
 
 
 def turned(d):
