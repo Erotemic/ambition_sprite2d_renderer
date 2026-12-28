@@ -18,7 +18,7 @@ from ..draw import grip_point, zmap_for
 from ..drawkit import SIDES
 from ..wear import wears_band
 from .library import add, get, part
-from .stage import FINE, IN, INK, LIT, OUT, RIM, Stage, lerp, mix, shade_of, vivid
+from .stage import FINE, IN, INK, LIT, OUT, RIM, Stage, lerp, mix, rgb, shade_of, vivid
 
 #: How far down a coat goes, between the hip joint (0) and the ground (1).
 LENGTHS = {"waist": -0.05, "hip": 0.10, "knee": 0.52, "midcalf": 0.72, "ankle": 0.90}
@@ -55,6 +55,18 @@ class Clothes:
         #: The parts that a scarf covers.
         self.muffled = any(a.muffles for a in self.worn)
         self.upper, self.lower = (1.0, 0.94) if long else (1.0, 0.16) if o.sleeves == "rolled" else (0.62, 0.0)
+        #: A T-shirt in the colour of the skin is a bare chest, and shoes in
+        #: that colour are bare feet: a record has no other word for them.
+        self.bare = o.top == "tshirt" and _alike(o.top_color, st.spec.palette.skin)
+        self.barefoot = o.shoes == "shoes" and _alike(o.shoe_color, st.spec.palette.skin)
+        if self.bare:
+            self.top = self.skin
+            if not self.over:
+                self.sleeve, self.upper, self.lower = self.skin, 0.0, 0.0
+
+
+def _alike(a: str, b: str) -> bool:
+    return sum(abs(x - y) for x, y in zip(rgb(a), rgb(b))) < 40
 
 
 def limb(st: Stage, a, b, radii, *, other=None, start: float = 0.0, end: float = 1.0, round_end: bool = True, round_start: bool = True) -> str:
@@ -128,7 +140,8 @@ def arms(st: Stage, w: Clothes, z) -> None:
             if w.upper < 1:
                 p.shape(limb(st, S, E, (rs * .9, rs * .9, re)), w.skin, OUT, shade_of(wide_), LIT)
             sleeve = (rs * 1.12 + ease, rs * 1.10 + ease, (re + rs) / 2 + ease, re + ease)
-            p.shape(limb(st, S, E, sleeve, end=w.upper, round_end=w.upper == 1), tone, OUT, shade_of(wide_), LIT)
+            if w.upper:
+                p.shape(limb(st, S, E, sleeve, end=w.upper, round_end=w.upper == 1), tone, OUT, shade_of(wide_), LIT)
             if wears_band(w.o, side, st.view):
                 _armband(st, p, w, side, S, E, sleeve)
 
@@ -154,7 +167,7 @@ def arms(st: Stage, w: Clothes, z) -> None:
         elif w.upper < 1:
             _joint(st, f"{depth}_elbow", f"{depth}_arm_u", f"{depth}_arm_l", S, E, W, (re, lerp(re, rs * .9, .6)), (re, re * 1.036), wide_, w.skin)
         if depth == "near" or st.turn < .1:
-            _shoulder(st, w, depth, S, rs * 1.12 + ease, z["torso"] + .5)
+            _shoulder(st, w, depth, S, rs * 1.12 + ease if w.upper else rs * .9, z["torso"] + .5)
         hand(st, w, depth, side, z[f"{depth}_arm_hand"], E, W, rw, re)
 
 
@@ -397,13 +410,24 @@ def foot(st: Stage, w: Clothes, depth: str, side: str, z: float) -> None:
     out = (1.4 * st.k * (-1 if side == "right" else 1)) * st.view.c
     x0, x1 = A[0] - half * lerp(1.02, 1.08, st.turn) + min(0, out), A[0] + half * lerp(1.02, .92, st.turn) + long * .62 + max(0, out)
     top = A[1] - 1.6 * st.k
-    tone = w.shoe if depth == "near" or st.turn < .5 else mix(w.shoe, (84, 40, 104), .25)
+    skin = w.skin if w.barefoot else w.shoe
+    tone = skin if depth == "near" or st.turn < .5 else mix(skin, (84, 40, 104), .25)
 
     def draw(p):
         nose = min(drop * 1.25, 10.5 * st.k)
         body = (f"M {x0 + 1.4},{top} C {x0 - .8},{top + drop * .4} {x0 - .6},{ground - 3} {x0},{ground - 1} Q {x0},{ground} {x0 + 1.6},{ground} "
                 f"L {x1 - 2},{ground} Q {x1 + .6},{ground} {x1 + .4},{ground - nose * .42} C {x1},{ground - nose} {x1 - 5},{ground - nose * 1.02} {lerp(x1 - 5, A[0] + half * .9, .55)},{ground - nose * 1.02} "
                 f"C {A[0] + half * .9},{top + drop * .35} {A[0] + half * .8},{top + 1} {A[0] + half * .72},{top} Z")
+        if w.barefoot:
+            p.shape(body, tone, OUT, (-2.4, 0), LIT)
+            # The leg goes on into the foot, so no line is across the ankle.
+            r = st.fig.leg_r[3] - OUT * .5
+            p.fill(oval(A[0], top + .4 * st.k, r, 2.2 * st.k), tone)
+            dark = mix(tone, (42, 20, 40), .55)
+            for i in range(3 if st.turn > .1 else 4):
+                x = x1 - (1.9 + 1.9 * i) * st.k if st.turn > .1 else lerp(x0, x1, (i + 1) / 5)
+                p.line(f"M {x},{ground - .5} q {-.9 * st.k * st.turn},{-1.4 * st.k} {-.2 * st.k * st.turn},{-2.7 * st.k}", FINE, dark)
+            return
         p.shape(body, tone, OUT, (-2.4, 0), LIT, lambda: p.fill(box(x0 - 3, ground - 2.6 * st.k, x1 + 3, ground + 2), mix(tone, (42, 20, 40), .5)))
         if st.turn > .5 and w.feet.laces:
             for i in range(2):
@@ -524,7 +548,11 @@ def trunk(st: Stage, w: Clothes, z) -> None:
     def shirt_marks(p):
         folds(p, shirt)
         _chest(st, p, shirt)
-        if st.front and o.neckline != "collar":
+        if w.bare:
+            if st.front and st.sees(0):
+                x, y = st.at(0, lerp(fig.y_waist, belt, .55))
+                p.line(f"M {x - 1.0 * k},{y} q {1.0 * k},{1.3 * k} {2.0 * k},0", FINE, mix(shirt, (42, 20, 40), .5))
+        elif st.front and o.neckline != "collar":
             deep = {"v": 9.0, "scoop": 6.0, "crew": 2.0}.get(o.neckline, 2.0) * k
             y = fig.y_nb - 2 * k
             p.shape(path([st.at(-52, y), st.at(-24, y + deep * (.75 if o.neckline != "v" else .5)), st.at(0, y + deep + 2 * k), st.at(24, y + deep * (.75 if o.neckline != "v" else .5)), st.at(52, y), (st.at(0, y)[0], y - 6 * k)], True), w.skin, IN, 0, 0)
@@ -656,6 +684,12 @@ def _coat(st: Stage, p, w: Clothes, bottom: float) -> None:
             p.line(path([(st.at(180, y)[0], y) for y in (fig.y_sh + 4 * k, fig.y_waist, bottom)]), FINE, mix(tone, (42, 20, 40), .35))
             return
         _chest(st, p, tone, ease)
+        if w.coat.closed:
+            # A small neck, and the left side goes over the right down to the belt.
+            neck = [st.at(a, y, ease) for a, y in ((-40, ys[0]), (-26, fig.y_nb + 2.5 * k), (-4, fig.y_sh + 6 * k), (20, fig.y_nb + 2.5 * k), (40, ys[0]))]
+            p.shape(path(neck) + " Z", w.top if not w.bare else w.skin, IN, (-2.0, 0), 0)
+            p.line(path([st.at(a, y, ease) for a, y in ((20, fig.y_nb + 2.5 * k), (-4, fig.y_sh + 6 * k), (-20, fig.y_under), (-30, bottom + 3))]), IN)
+            return
         low = bottom + 3 if is_open else button
         left, right = [st.at(-a, y, ease) for a, y in zip(half, ys)], [st.at(a, y, ease) for a, y in zip(half, ys)]
         p.shape(path(left) + " L " + path(right[::-1])[2:] + " Z", w.top, IN, (-2.2, 0), 0)
@@ -882,6 +916,16 @@ def hanging(st: Stage, w: Clothes, z) -> None:
         return
 
     def fronts(p):
+        if w.coat.closed:
+            # A wrapped robe is one cloth in front, and its edge goes down it.
+            l, r = _hem(st, start, end, *wide, flare, 2.4 * k)
+
+            def wrap():
+                creases(p, l, r, tone, 3)
+                if st.sees(-20):
+                    p.line(path([st.at(-20 - 10 * t, min(lerp(start, end, t), fig.y_hipw), flare * t)[:1] + (lerp(start, end, t),) for t in (0, .35, .7, 1.02)]), IN)
+            p.shape(_cloth(l, r, 2.6 * k, 4), tone, OUT, shade_of(34 * k), LIT, wrap)
+            return
         gap = 16.0 if is_open else 5.0
         for s in (1, -1):
             if s > 0 and st.turn > .9:

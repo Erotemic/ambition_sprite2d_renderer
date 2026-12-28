@@ -105,7 +105,10 @@ def test_a_spec_without_an_overlay_does_not_write_the_field():
     assert "overlay" not in _human().to_dict()
 
 
-OVERLAID = sorted(p for d in (SPECS, SPECS.parent / "lineage_variants") for p in d.glob("*.chargen.yaml") if "overlay:" in p.read_text())
+#: The cartoon look carries this art to its own body (``chargen/toon/drawn.py``),
+#: and ``test_chargen_toon.py`` draws each of those people.
+OVERLAID = sorted(p for d in (SPECS, SPECS.parent / "lineage_variants") for p in d.glob("*.chargen.yaml")
+                  if "overlay:" in (text := p.read_text()) and "family: toon" not in text)
 
 
 def test_nikobolt_and_coulomba_have_overlays():

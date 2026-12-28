@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 
 from ...authoring.toon_pen import oval, path, poly
+from .heirlooms import THINGS as _heirlooms
 from .stage import FINE, IN, LIT, OUT, mix, shade_of
 
 BRASS, LEATHER = (240, 190, 84), (134, 84, 52)
@@ -269,5 +270,6 @@ def manifest_folio(p, at, k: float) -> None:
 
 THINGS = {fn.__name__: fn for fn in (gate_analyzer, manifest_folio, toy_satellite, shepherds_crook, typed_page, film_camera, clapperboard,
                                      laser_sword, flashlight, top_hat, magnifying_glass, ear_trumpet, punched_roll, notebook, cathedral_model)}
+THINGS.update(_heirlooms)
 
 __all__ = ["THINGS"]

@@ -44,7 +44,7 @@ from .stage import Stage
 def draw_view(fig, view, canvas) -> List[Part]:
     """The rig parts of one view, in paint order."""
     from ..draw import _place_joint_caps, pose_dependent_arm_depth, zmap_for
-    from . import beast, details, figure, gear, hair, head
+    from . import beast, details, drawn, figure, gear, hair, head
     from .studio import PAINTS
     from .library import check_settings
 
@@ -58,6 +58,8 @@ def draw_view(fig, view, canvas) -> List[Part]:
     for worn in stage.clothes.worn:
         if worn.draw:
             worn.draw(stage, stage.clothes)
+    if fig.spec.overlay:
+        drawn.draw(stage)
     held = gear.draw(stage, zmap_for(view, False))
     caps = [p for p in stage.parts if p.depth_layer in ("joint", "joint_end")]
     parts = pose_dependent_arm_depth([p for p in stage.parts if p.depth_layer not in ("joint", "joint_end")], fig, view)

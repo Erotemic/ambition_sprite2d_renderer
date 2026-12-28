@@ -504,9 +504,9 @@ def test_a_body_at_ease_with_a_thing_keeps_its_fist_closed_and_still():
 def test_the_item_and_the_painted_thing_are_one_drawing():
     from ambition_sprite2d_renderer.chargen.toon.held import THINGS
     from ambition_sprite2d_renderer.targets.characters import townsfolk
-    from ambition_sprite2d_renderer.targets.props import hand_items
+    from ambition_sprite2d_renderer.targets.props import hand_items, history_items
 
-    assert {thing for thing, *_ in hand_items.ITEMS.values()} == set(THINGS)
+    assert {thing for thing, *_ in hand_items.ITEMS.values()} | set(history_items.TARGETS) == set(THINGS)
     holders = {}
     for path in sorted(RECORDS.glob("*.chargen.yaml")):
         game = yaml.safe_load(path.read_text(encoding="utf8"))["game"]
@@ -531,7 +531,37 @@ def test_no_prop_is_baked_into_the_hand_of_a_cartoon_person():
         if record.get("family") == "toon":
             baked = set(record["game"].get("gear", [])) & (set(THINGS) | HELD) - own_row
             assert not baked, f"{path.name}: {sorted(baked)} must be `game.holds`"
-            assert not record.get("overlay"), f"{path.name}: an overlay can bake a prop"
+
+
+def test_the_hand_drawn_dress_of_a_person_comes_with_nothing_from_the_hands():
+    """The art of a person of history goes on the body of this look. What was
+    in a hand is an item, and the invisible hand of Adam Smithy is no hand."""
+    from ambition_sprite2d_renderer.chargen import overlay
+    from ambition_sprite2d_renderer.chargen.toon import heirlooms
+    from ambition_sprite2d_renderer.chargen.toon.held import THINGS
+
+    def drawn(name, view="front_3q"):
+        record = yaml.safe_load((RECORDS / f"history_{name}.chargen.yaml").read_text(encoding="utf8"))
+        record.pop("game")
+        return [p.name for p in parts(specs.complete(record), VIEW_BY_KEY[view])]
+    moolah = drawn("mansa_moolah")
+    assert any(n.endswith("_hair") for n in moolah if n.startswith("drawn_"))
+    assert not [n for n in moolah if n.startswith("drawn_") and "hand" in n]
+    smithy = drawn("adam_smithy")
+    assert "far_lace" in smithy and not [n for n in smithy if n.startswith("far_hand")] and "near_hand" in smithy
+    for person in heirlooms.HELD:
+        assert f"history_{person}" in overlay.available() and heirlooms.item_name(person) in THINGS
+        near, far, half = heirlooms.extent(person)
+        assert near < 0 < far and half > 0, person
+
+
+def test_a_bare_chest_and_bare_feet_have_no_cloth():
+    skin = person("average_male").palette.skin
+    bare = person("average_male", outfit={"top": "tshirt", "top_color": skin, "sleeves": "short", "shoes": "shoes", "shoe_color": skin, "bottom": "shorts"})
+    dressed = person("average_male", outfit={"top": "tshirt", "top_color": "#3060a0", "sleeves": "short", "shoes": "shoes", "shoe_color": "#202020", "bottom": "shorts"})
+    size = lambda spec, name: sum(len(el.xml) for p in parts(spec, VIEW_BY_KEY["front_3q"]) if p.name == name for el in p.els)
+    assert size(bare, "near_arm_u") < size(dressed, "near_arm_u")
+    assert "near_foot" in [p.name for p in parts(bare, VIEW_BY_KEY["side"])]
 
 
 def test_a_nose_is_small_unless_the_record_asks_for_a_large_one():
@@ -601,3 +631,11 @@ def test_an_eye_at_rest_does_not_stare(shape, base):
     # The glint is on its other half.
     over, under = white[: row - 12, column - 14: column - 4], white[row + 12:, column - 14: column + 14]
     assert not over.any() and not under.any(), f"{shape}: white shows over or under the iris"
+
+
+def test_long_hair_is_behind_the_neck():
+    """Jon, 2026-12-28, of Boudica: hair in front of the neck is a hood."""
+    for view in VIEWS:
+        if view.c > .1:
+            z = {p.name: p.z for p in parts(person(hair={"style": "long"}), view)}
+            assert z["hair_back"] < z["neck"] < z["torso"], view.key

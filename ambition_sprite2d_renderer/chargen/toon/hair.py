@@ -47,6 +47,8 @@ for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "go
                       "braided_beard": dict(lip=True, jaw=True, braids=True), "chops": dict(lip=True, cheeks=True)}.items():
     add("beard", _name, **_facts)
 add("hat", "none")
+#: Long hair hangs down the back. In front of the neck it is a hood.
+BEHIND_THE_NECK = 3.0
 #: The hair that is a wig, so an animal can wear it.
 WIGS = ("nihongami",)
 
@@ -291,7 +293,7 @@ def _haircut(st, h, style, tone):
             # Only where there is hair at this height: not before the chin.
             return max(shell.at(a, v) for a in range(-180, 180, 6) if shell.read(cut, a) >= v - .001)
         ring = [held(*front(v)) for v in (cut[5][1], *levels[1:])] + [held(*shell.rim(v, 0)) for v in reversed(levels)]
-        st.part("hair_back", "head", 28.0, lambda p: p.shape(path([h.at(*q) for q in ring]) + " Z", mix(tone, INK, .35), OUT, 0, 0))
+        st.part("hair_back", "head", BEHIND_THE_NECK, lambda p: p.shape(path([h.at(*q) for q in ring]) + " Z", mix(tone, INK, .35), OUT, 0, 0))
 
 
 def _ball(h, volume):

@@ -101,8 +101,8 @@ def check_settings(spec) -> None:
         raise ValueError(f"{spec.name}: the toon look draws no {spec.head.species}")
     if spec.head.portrait and spec.head.portrait not in PORTRAITS:
         raise ValueError(f"{spec.name}: there is no portrait {spec.head.portrait!r}, only {sorted(PORTRAITS)}")
-    if spec.outfit.wardrobe or getattr(spec, "overlay", ""):
-        raise ValueError(f"{spec.name}: the toon look has no wardrobe alternates and no overlay art")
+    if spec.outfit.wardrobe:
+        raise ValueError(f"{spec.name}: the toon look has no wardrobe alternates")
     seeded = _seeded(spec.base, spec.seed, spec.head.species)
     lost = sorted(f"{section}.{k}" for section, read in READS.items() for k, v in vars(getattr(spec, section)).items()
                   if k not in read and v not in (getattr(getattr(seeded, section), k), getattr(type(getattr(spec, section))(), k)))
