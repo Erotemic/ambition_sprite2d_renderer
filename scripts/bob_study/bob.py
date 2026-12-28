@@ -75,9 +75,9 @@ VIEWS = dict(
     side=dict(
         arms=(dict(shoulder=(-42, 70), elbow=(-44, 164), wrist=(-32, 254)), dict(shoulder=(-14, 72), elbow=(-14, 164), wrist=(-2, 252))),
         thumbs=(1, 1), rolls=(180, 330), sides=('left', 'right'),
-        legs=(dict(hip=(-22, 238), knee=(-36, 392), ankle=(-58, 590), toe=(-100, 56)), dict(hip=(-18, 238), knee=(-32, 392), ankle=(-53, 590), toe=(-95, 61))),
-        body=((-84, 40), (-84, 80), (-78, 130), (-66, 206), (48, 206), (46, 130), (42, 76), (30, 34)), placket=None, buttons=(),
-        belt=(-64, 50, 206, 238), buckle=(44, 222, 4, 15), fly=None, pelvis=((-80, 236), (44, 236)),
+        legs=(dict(hip=(-19, 238), knee=(-36, 392), ankle=(-58, 590), toe=(-100, 56)), dict(hip=(-18, 238), knee=(-32, 392), ankle=(-53, 590), toe=(-95, 61))),
+        body=((-88, 14), (-90, 80), (-88, 130), (-78, 206), (48, 206), (46, 130), (42, 76), (30, 14)), placket=None, buttons=(),
+        belt=(-78, 50, 206, 238), buckle=(44, 222, 4, 15), fly=None, hips=1.24, pelvis=((-74, 236), (36, 236)),
         strap=((31, 60), (2, 208)), bag=(-38, 249, 60, 50), bag_flap=(-2, 250)),
     back=dict(
         arms=(dict(shoulder=(92, 66), elbow=(114, 162), wrist=(134, 252)), dict(shoulder=(-108, 66), elbow=(-128, 162), wrist=(-146, 252))),
@@ -92,7 +92,8 @@ VIEWS = dict(
 
 def draw_leg(p, v, i):
     s, J = v.s, v.legs[i]; H, K, A = J['hip'], J['knee'], J['ankle']; top = lerp(K, A, .56); far = v.name in ('quarter', 'side') and i
-    pts = limb((H, K, top), [(0, s.hip, s.hip), (.45, s.hip * .94, s.hip * .96), (.8, s.knee * 1.06, s.knee * 1.04), (1, s.knee * .96, s.knee * .96), (1.45, s.calf * .98, s.calf * .98), (1.75, s.calf * .97, s.calf * .95), (2, s.hem, s.hem)])
+    wide = getattr(v, 'hips', 1.0)
+    pts = limb((H, K, top), [(0, s.hip * wide, s.hip * wide), (.45, s.hip * (.94 + (wide - 1) * .4), s.hip * (.96 + (wide - 1) * .4)), (.8, s.knee * 1.06, s.knee * 1.04), (1, s.knee * .96, s.knee * .96), (1.45, s.calf * .98, s.calf * .98), (1.75, s.calf * .97, s.calf * .95), (2, s.hem, s.hem)])
     g = math.radians(way(K, top) - 90); at = lambda q, x, y: (q[0] + x * math.cos(g) - y * math.sin(g), q[1] + x * math.sin(g) + y * math.cos(g))
     p.shape(pts, 'b_cloth')
     o = 1 if H[0] < 0 and v.name != 'side' else -1                                        # the folds come from the inside of the leg
@@ -152,7 +153,10 @@ def draw_arm(p, v, i):
 def draw_pelvis(p, v):
     (x0, y), (x1, _) = v.pelvis; m = v.fly[0] if v.fly else (x0 + x1) / 2
     p.shape([c(x0 + 3, y - 14), (x0 + 1, y + 22), c(x0 + 2, y + 50), (m, y + 58), c(x1 - 2, y + 50), (x1 - 1, y + 22), c(x1 - 3, y - 14)], 'b_cloth', line=False)
-    if v.fly:
+    if v.name == 'quarter':
+        fx, fy = v.fly; p.shape([c(fx + 30, fy - 22), (fx + 10, fy - 6), (fx - 12, fy + 2), c(fx - 21, fy + 26), (fx - 9, fy + 10), (fx + 14, fy - 1)], INK, line=False)
+        p.mark([(fx + 22, y), (fx + 21, fy - 20)], 'b_cloth_sh', FINE)
+    elif v.fly:
         fx, fy = v.fly; p.shape([c(fx - 24, fy - 12), (fx, fy - 4), c(fx + 34, fy - 15), (fx + 12, fy + 3), c(fx + 1, fy + 22), (fx - 8, fy + 3)], INK, line=False)
         if v.name != 'back': p.mark([(fx + 3, y), (fx + 2, fy - 6)], 'b_cloth_sh', FINE); p.mark([(fx + 16, y), (fx + 16, fy - 26), (fx + 6, fy - 12)], 'b_cloth_sh', FINE)
 
@@ -298,7 +302,7 @@ def draw_features(p, v):
         draw_eye(p, -13, -99, 14.5, 12.5, 5, 7.5); draw_eye(p, 25, -100, 7.5, 12.5, 0, 5.5); draw_brow(p, (-34, -113), (5, -120), 14); draw_brow(p, (37, -117), (20, -120), 13)
         p.shape([c(17, -92), (22, -86), (29, -78), (29, -72), c(18, -70), (4, -72), (6, -80), (12, -84)], 'b_skin', line=False); p.mark([(17, -94), (22, -86), (29, -79), (29, -73), (20, -71)], width=FINE); p.mark([(4, -80), (3, -73), (12, -72)], width=FINE)
     else:
-        draw_eye(p, 33, -98, 10, 11, 5, 5); p.shape([c(43, -112), c(52, -112), c(52, -82), c(43, -86)], 'b_skin', line=False); draw_brow(p, (17, -112), (46, -119), 14); p.mark([(43, -80), (44, -72), (56, -72), (64, -72)], width=FINE)
+        draw_eye(p, 31, -98, 10, 12, 5, 5.5); draw_brow(p, (17, -112), (46, -119), 14); p.mark([(43, -80), (44, -72), (56, -72), (64, -72)], width=FINE)
 
 
 def draw_beard(p, v):
@@ -330,7 +334,7 @@ def draw_goggles(p, v):
 
 def draw_neck(p, v):
     if v.name == 'back': return
-    x0, x1, y = dict(front=(-40, 40, 14), quarter=(-58, 30, 14), side=(-46, 14, 6))[v.name]; p.shape([c(x0, -46), c(x0 - 6, y), c(x1 + 4, y + 4), c(x1, -40)], 'b_skin', ([c(x0 + 16, -50), (x0 + 24, -20), c(x1, 6), c(x1 + 30, 6), c(x1 + 30, -50)], 'b_skin_sh'))
+    x0, x1, y = dict(front=(-40, 40, 14), quarter=(-58, 30, 14), side=(-56, 14, 8))[v.name]; p.shape([c(x0, -46 if v.name != 'side' else -72), c(x0 - 6, y), c(x1 + 4, y + 4), c(x1, -40)], 'b_skin', ([c(x0 + 16, -50), (x0 + 24, -20), c(x1, 6), c(x1 + 30, 6), c(x1 + 30, -50)], 'b_skin_sh'))
     if v.name != 'side': a = dict(front=((-46, -12), (40, -12)), quarter=((26, -8),))[v.name]; [p.shape([c(x, y), c(x + (20 if x < 0 else -14), y + 18), c(x - (0 if x < 0 else -4), y + 26)], 'b_shirt') for x, y in a]
 
 
