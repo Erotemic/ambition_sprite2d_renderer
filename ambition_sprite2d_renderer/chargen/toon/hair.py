@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 
-from ...authoring.toon_pen import oval, path
+from ...authoring.toon_pen import box, oval, path
 from .. import extras
 from .head import Head
 from .library import Piece, add, get, part
@@ -289,7 +289,9 @@ def _ponytail(st, h, tone, hat):
     def draw_(p):
         p.shape(path([(x, y - fat * .5), (x + out * .8 - fat * .5, y - fat * .1), (x + out - fat * .9, y + long * .45), (x + out * .8, y + long), (x + out * .75 + fat * .9, y + long * .5), (x + fat * .5, y + fat * .8)], True),
                 tone, OUT, (-fat * .55, 0), LIT, lambda: p.line(f"M {x + out * .5},{y + fat * .2} Q {x + out},{y + long * .4} {x + out * .82},{y + long * .82}", FINE, mix(tone, INK, .4)))
-        p.shape(oval(x + out * .10, y + fat * .15, fat * .42, fat * .62), vivid(st.spec.outfit.accent_color), IN, 0, 0)
+        # The tie goes across the tail: a ring on it reads as a hole.
+        tx, ty, tw, tt = x + out * .10, y + fat * .15, fat * lerp(.40, .72, abs(h.c)), fat * lerp(.62, .30, abs(h.c))
+        p.shape(box(tx - tw, ty - tt, tx + tw, ty + tt, min(tw, tt) * .8), vivid(st.spec.outfit.accent_color), IN, 0, 0)
     st.part("hair_tail", "head", 60.0 if st.back else 28.0, draw_)
 
 

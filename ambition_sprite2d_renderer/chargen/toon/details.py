@@ -604,7 +604,7 @@ def stars(st, w):
 
 @detail
 def patches(st, w):
-    """Mended: a patch on the near elbow and one on the hem, with stitches."""
+    """Mended: a patch on the near sleeve and one on the hem, with stitches."""
     fig, k = st.fig, st.k
     tone = mix(w.outer, (214, 150, 84), .62)
 
@@ -613,7 +613,11 @@ def patches(st, w):
         for dx, dy, hx, hy in ((-.4, -1.05, 0, .42), (.4, -1.12, 0, .42), (-.4, .72, 0, .42), (.4, .62, 0, .42), (-1.15, 0, .42, 0), (.78, -.1, .42, 0)):
             p.line(f"M {x + dx * r},{y + dy * r} l {hx * r},{hy * r}", FINE * 1.1, LINEN)
     S, E, W = ends(st, "right", "shoulder", "elbow", "wrist")
-    st.part("elbow_patch", "near_arm_l", 1.0, lambda p: patch(p, *across(E, W, .16, 0), 3.8 * k), layer="joint")
+    if w.lower > .5:
+        st.part("elbow_patch", "near_arm_l", 1.0, lambda p: patch(p, *across(E, W, .16, 0), 3.8 * k), layer="joint")
+    else:
+        # A rolled sleeve ends at the elbow, so the patch is on its upper half.
+        on(st, "near_arm_u", "elbow_patch", lambda p: patch(p, *across(S, E, .60, 0), 3.6 * k), .01)
     if w.over and w.o.outer_length not in ("hip", "waist"):
         y = lerp(fig.y_hipw, fig.y_hip + (fig.sole_y - fig.y_hip) * .42, .62)
         a = -60 if st.front else 214
@@ -903,6 +907,199 @@ def brooch(st, w):
             x, y = across(E, W, .10, 0)
             p.shape(oval(x, y, re * .82, re * 1.12), tone, IN * .85, 0, LIT)
         st.part(f"{depth}_elbow_leather", f"{depth}_arm_l", 1.0, patch, layer="joint")
+
+
+# The instruments of the people of science.
+
+DARK, GLASS = (62, 58, 74), (150, 206, 214)
+
+
+@detail
+def headset(st, w):
+    """A band over the head, a cup on each ear and a microphone at the mouth.
+    In three-quarters the far end of the band goes down behind the head."""
+    h = st.head
+    hh = h.hh
+    side = lambda s, z, v: h.at(h.turned(s * .475, z), v)
+    top = [h.at(h.turned(.50 * math.sin(math.radians(a)), -.06), .47 - .545 * math.cos(math.radians(a))) for a in range(-90, 91 if st.turn < .1 or st.turn > .9 else 46, 15)]
+
+    def band(p):
+        p.line(path(top), hh * .055 + 2.4)
+        p.line(path(top), hh * .055 - .4, DARK)
+    st.part("headset", "head", 58.4, band)
+
+    def cup(p, s):
+        x, y = side(s, -.06, .50)
+        wide = hh * lerp(.055, .115, st.turn if s < 0 else 0)
+        p.shape(oval(x, y, wide, hh * .135), DARK, OUT * .85, (-1.0, 0), LIT)
+        if s < 0 and st.front:
+            m = h.at(h.turned(-.20, .36), .79)
+            p.line(f"M {x},{y + hh * .09} Q {lerp(x, m[0], .30)},{m[1] + hh * .03} {m[0]},{m[1]}", FINE * 1.4)
+            p.shape(oval(m[0], m[1], hh * .042, hh * .034), DARK, FINE, 0, 0)
+    for s in (-1, 1):
+        if s < 0 or st.turn < .1:
+            st.part(f"headset_{'near' if s < 0 else 'far'}", "head", 58.5, lambda p, s=s: cup(p, s))
+
+
+@detail
+def goggles_up(st, w):
+    """Safety goggles, pushed up on the brow."""
+    from .hair import bow, on_band
+    h = st.head
+    hh, q = h.hh, on_band(h, ((h.edge(.235)[0] - .012, .235), (h.edge(.190)[1] + .012, .190)))
+    sag = hh * (.05 if st.front else .02)
+
+    def draw(p):
+        line = bow(q(-1, 0), q(1, 0), sag)
+        p.line(line, hh * .058 + 2.2)
+        p.line(line, hh * .058 - .2, DARK)
+        if not st.front:
+            return
+        for a in (-19, 19):
+            see = h.seen(a)
+            if see < .2 or (st.turn > .9 and a > 0):
+                continue
+            x, y = h.on(a, .205, .03)
+            p.shape(oval(x, y, hh * .140 * lerp(.45, 1, see), hh * .116), LEATHER, OUT * .85, 0, 0)
+            p.shape(oval(x, y, hh * .102 * lerp(.45, 1, see), hh * .080), GLASS, FINE, 0, 0)
+            p.line(f"M {x - hh * .03 * see},{y + hh * .025} l {hh * .04 * see},{-hh * .05}", FINE * 1.2, (255, 255, 255), .85)
+    st.part("goggles_up", "head", 57.6, draw)
+
+
+def _on_breast(st, w, name, angle, draw, down=0.0):
+    """A small thing on the breast at ``angle``: ``draw(p, x, y, c)``."""
+    if st.front and st.sees(angle):
+        x, y = st.at(angle, st.fig.y_chest + down * st.k, 4 * st.k)
+        on(st, "torso", name, lambda p: draw(p, x, y, max(.55, st.view.facing(angle))), .27)
+
+
+@detail
+def pen_pocket(st, w):
+    """Three pens in a white pocket protector."""
+    k = st.k
+
+    def draw(p, x, y, c):
+        for dx, tone in ((-2.9, (222, 74, 70)), (0, (66, 116, 206)), (2.9, (244, 204, 70))):
+            p.shape(box(x + (dx - 1.15) * k * c, y - 6.6 * k, x + (dx + 1.15) * k * c, y + 1 * k, .8 * k * c), tone, FINE * .7, 0, 0)
+        p.shape(box(x - 5.2 * k * c, y - 1.6 * k, x + 5.2 * k * c, y + 8 * k, 1.2 * k), LINEN, IN, 0, 0)
+        p.line(f"M {x - 5 * k * c},{y + .6 * k} h {10 * k * c}", FINE)
+    _on_breast(st, w, "pen_pocket", -42, draw)
+
+
+@detail
+def dosimeter(st, w):
+    """A round badge that counts what the machine gives off."""
+    k = st.k
+
+    def draw(p, x, y, c):
+        p.shape(box(x - 1.4 * k * c, y - 5.4 * k, x + 1.4 * k * c, y - 1 * k, .6 * k), DARK, FINE, 0, 0)
+        p.shape(oval(x, y + 1.4 * k, 4.2 * k * c, 4.2 * k), (244, 204, 70), IN, 0, 0)
+        for a in (90, 210, 330):
+            q = [(x + math.cos(math.radians(a + d)) * r * k * c, y + 1.4 * k - math.sin(math.radians(a + d)) * r * k) for d, r in ((-28, 3.2), (28, 3.2), (0, .5))]
+            p.fill(path(q) + " Z", INK)
+    _on_breast(st, w, "dosimeter", 40, draw)
+
+
+@detail
+def lapel_mic(st, w):
+    """A clip and a ball of foam, and its wire goes in the coat."""
+    k = st.k
+
+    def draw(p, x, y, c):
+        p.line(f"M {x},{y} q {1.5 * k},{5 * k} {-1 * k},{10 * k}", FINE)
+        p.shape(box(x - 1.3 * k, y - 1 * k, x + 1.3 * k, y + 4 * k, .7 * k), DARK, FINE, 0, 0)
+        p.shape(oval(x, y - 2 * k, 2.2 * k, 2.4 * k), DARK, IN * .8, 0, 0)
+    _on_breast(st, w, "lapel_mic", -20, draw, -2)
+
+
+@detail
+def mission_patch(st, w):
+    """The patch of the orbital station on the near sleeve: a planet and its
+    ring, on night blue."""
+    k = st.k
+    S, E = ends(st, "right", "shoulder", "elbow")
+    x, y = across(S, E, .44, -.4 * k if st.turn > .1 else 0)
+    r = 4.7 * k * (1 if st.turn > .1 else .8)
+
+    def draw(p):
+        p.shape(oval(x, y, r, r), (52, 66, 124), IN * .85, 0, 0)
+        p.fill(oval(x, y, r * .44, r * .44), (232, 138, 74))
+        p.line(f"M {x - r * .78},{y + r * .30} Q {x},{y + r * .42} {x + r * .78},{y - r * .30}", FINE * 1.2, LINEN)
+    on(st, "near_arm_u", "mission_patch", draw, .01)
+
+
+@detail
+def apple_pocket(st, w):
+    """Two apples in the pocket of an apron (``figure`` draws the pocket)."""
+    fig, k = st.fig, st.k
+    if not st.front or not st.sees(0):
+        return
+    y = lerp(fig.y_belt, fig.y_hip + (fig.sole_y - fig.y_hip) * .42, .32)
+    x, h = st.at(0, y, 4)[0], 8.5 * k * max(.6, st.view.c)
+
+    def draw(p):
+        for s in (-1, 1):
+            p.shape(oval(x + s * h * .46, y + .4 * k, h * .47, 3.9 * k), (222, 66, 54), IN * .85, (-1.0, 0), LIT)
+            p.line(f"M {x + s * h * .46},{y - 3 * k} l {.8 * k},{-2.4 * k}", FINE * 1.2)
+        p.shape(box(x - h, y + 1.4 * k, x + h, y + 10 * k, 2), mix(w.outer, (255, 250, 234), .16), IN, 0, 0)
+    on(st, "apron_skirt", "apple_pocket", draw, .03)
+
+
+@detail
+def stickers(st, w):
+    """Three souvenir pins on the breast: a planet, a rocket and a smile."""
+    k = st.k
+
+    def draw(p, x, y, c):
+        for dx, dy, tone in ((-2.6, -2.4, (96, 170, 226)), (3.0, .6, (244, 204, 70)), (-2.2, 4.8, (226, 92, 84))):
+            p.shape(oval(x + dx * k * c, y + dy * k, 3.1 * k * c, 3.1 * k), tone, IN * .8, 0, 0)
+        p.line(f"M {x - 5.2 * k * c},{y - 1.6 * k} L {x},{y - 3.3 * k}", FINE, LINEN)
+        p.line(f"M {x + 1.6 * k * c},{y + 1.2 * k} q {1.4 * k * c},{1.4 * k} {2.8 * k * c},0", FINE)
+        p.line(f"M {x - 2.2 * k * c},{y + 6.2 * k} v {-2.8 * k}", FINE * 1.3, LINEN)
+    _on_breast(st, w, "stickers", -42, draw, -1)
+
+
+@detail
+def whistle(st, w):
+    """On a cord round the neck."""
+    fig, k = st.fig, st.k
+    if not st.front:
+        return
+
+    def draw(p):
+        x, y = st.at(-6, fig.y_chest + 3 * k, 4 * k)
+        for a in (-34, 34):
+            if st.sees(a):
+                q = st.at(a, fig.y_nb + 1 * k, 1.6 * k)
+                p.line(f"M {q[0]},{q[1]} L {x},{y}", IN * 1.7)
+                p.line(f"M {q[0]},{q[1]} L {x},{y}", IN * .7, (212, 74, 60))
+        p.shape(box(x - 1 * k, y - .6 * k, x + 6 * k, y + 2.4 * k, .8 * k), GOLD, IN * .8, 0, 0)
+        p.shape(oval(x, y + 2 * k, 3.1 * k, 3.1 * k), GOLD, IN * .8, 0, 0)
+        p.fill(oval(x, y + 2 * k, 1.1 * k, 1.1 * k), INK)
+    on(st, "torso", "whistle", draw, .28)
+
+
+@detail
+def chalk(st, w):
+    """Chalk on the cuffs, and where he wipes his hands."""
+    k = st.k
+    white = (246, 244, 236)
+    for depth, side, _ in SIDES:
+        E, W = ends(st, side, "elbow", "wrist")
+        re = st.fig.arm_r[1]
+
+        def dust(p, E=E, W=W):
+            for t, off in ((.60, -.5), (.56, 0), (.62, .5)):
+                (x, y), (x1, y1) = across(E, W, t, off * re), across(E, W, t + .24, off * re * .8)
+                p.line(f"M {x},{y} L {x1},{y1}", re * .30, white, .72)
+        on(st, f"{depth}_arm_l", f"{depth}_chalk", dust, .01)
+    if st.front and st.sees(-50):
+        x, y = st.at(-46, st.fig.y_waist + 16 * k, 3 * k)
+
+        def wipe(p):
+            for dx, dy, r in ((-3, 0, 1.6), (-.6, -1.4, 1.7), (1.9, -1.0, 1.6), (4, .8, 1.4)):
+                p.line(f"M {x + dx * k},{y + dy * k} l {.6 * k},{7 * k}", r * 1.9 * k, white, .72)
+        at_waist(st, "chalk_wipe", wipe)
 
 
 def settle(parts: list, over: dict) -> list:
