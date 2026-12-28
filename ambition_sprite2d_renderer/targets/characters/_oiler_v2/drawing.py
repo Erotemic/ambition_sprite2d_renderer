@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from .._alice_v3.body import rounded
 from .._alice_v3.head import C, INK, SHADE, Pen, c, smooth
 from .._bob_v2.drawing import band, lerp, segment, way
+from .._cast.cloth import BendPen
 
 C.update(o_wrap='#fbe3c8', o_wrap_sh='#c9b19a', o_line='#4a3a34', o_hair='#a69c9f', o_hair_sh='#716a6e', o_skin='#fdac60', o_skin_sh='#c4743d', o_coat='#34497f', o_coat_sh='#24325e', o_gold='#fdb131', o_gold_sh='#d98f22',
          o_trim='#83502f', o_trim_sh='#653b22', o_apron='#834a2b', o_apron_sh='#65371f', o_belt='#5b3625', o_shirt='#fde6cd', o_shirt_sh='#d3b8a0', o_cloth='#503529', o_cloth_sh='#33201c', o_shoe='#553a2e', o_shoe_sh='#442d25', o_sole='#4c3938', o_mouth='#3a1d18', o_shade='#0b0b10')
@@ -49,6 +50,8 @@ class Oiler:
     line: float = LINE
     fine: float = FINE
 
+    def pen(self): return BendPen(self.line, self.fine)
+
 
 _coat = [(-30, 6), (-52, 24), (-82, 40), (-72, 90), (-60, 150), (-64, 196), (-80, 280), (-99, 390), c(-113, 474), (-80, 483), c(-43, 486), (-40, 330), (-31, 200), (-28, 60), c(-24, 20)]
 _edge = [c(-26, 4), (-46, 22), (-50, 36), c(-38, 47), (-46, 58), (-46, 200), (-52, 330), c(-58, 480), c(-42, 486), (-40, 330), (-31, 200), (-29, 60), c(-24, 24)]
@@ -83,8 +86,9 @@ VIEWS = dict(
 # ---- limbs ------------------------------------------------------------------------------------------------------------------------
 
 
-def leg_widths(s, first):
-    h, k, m = s.hip, s.knee, s.hem; return [(0, h, h), (.5, h - 1, h - 1), (1, k, k)], [(0, k, k), (.55, k, k), (.84, m + (1 if first else 0), m), (1, m - 6, m - 6)]   # the shin ends at ``HEM`` of its length
+def leg_widths(s, first, slim=False):
+    """``slim``: from the side the coat hides the hips, and they must not come out behind it when it swings."""
+    h, k, m = s.hip, s.knee, s.hem; t = h - 13 if slim else h; return [(0, t, t), (.5, h - (6 if slim else 1), h - 1), (1, k, k)], [(0, k, k), (.55, k, k), (.84, m + (1 if first else 0), m), (1, m - 6, m - 6)]   # the shin ends at ``HEM`` of its length
 
 
 HEM = .94
@@ -135,13 +139,13 @@ def draw_roll(p, s, n):
 
 
 def draw_hips(p, v, ink=False):
-    a, b = v.rest_legs[0]['hip'][0], v.rest_legs[1]['hip'][0]; l, r = min(a, b) - v.s.hip, max(a, b) + v.s.hip
+    a, b = v.rest_legs[0]['hip'][0], v.rest_legs[1]['hip'][0]; w = v.s.hip - (15 if v.name in ('quarter', 'side') else 0); l, r = min(a, b) - w, max(a, b) + w
     p.shape([c(l + 12, 250), (l, 310), (l + 6, 352), ((l + r) / 2, 372), (r - 6, 352), (r, 300), c(r - 12, 250)], 'o_cloth', line=ink)
 
 
 def draw_coat_behind(p, v):
     if v.name == 'quarter': p.shape(S((6, 16), (35, 16), (50, 34), (52, 90), (8, 90)), 'o_trim_sh', line=False)
-    if v.behind: p.shape(v.behind, 'o_coat_sh', line=False)
+    if v.behind: p.shape(v.behind, 'o_coat_sh')
 
 
 def draw_front(p, v):
@@ -169,9 +173,9 @@ def draw_collar(p, v):
 def draw_coat(p, v, i=None):
     for k, pts in enumerate(v.coats):
         if i is not None and k != i: continue
-        far = k == 1; p.shape(pts, 'o_coat'); Pen.count += 1; j = f'k{Pen.count}'; d = smooth(pts); p.out.append(f'<clipPath id="{j}"><path d="{d}"/></clipPath><g clip-path="url(#{j})"><path d="{smooth(v.hems[k], False)}" fill="none" stroke="{C["o_gold"]}" stroke-width="17"/></g><path d="{d}" fill="none" stroke="{INK}" stroke-width="{LINE}"/>')
+        far = k == 1; p.shape(pts, 'o_coat'); Pen.count += 1; j = f'k{Pen.count}'; d = smooth(p.through(pts)); p.out.append(f'<clipPath id="{j}"><path d="{d}"/></clipPath><g clip-path="url(#{j})"><path d="{smooth(p.through(v.hems[k]), False)}" fill="none" stroke="{C["o_gold"]}" stroke-width="17"/></g><path d="{d}" fill="none" stroke="{INK}" stroke-width="{LINE}"/>')
         if k < len(v.edges):
-            e = v.edges[k]; Pen.count += 1; j2 = f'k{Pen.count}'; de = smooth(e); p.out.append(f'<path d="{de}" fill="{C["o_trim"]}"/><clipPath id="{j2}"><path d="{de}"/></clipPath><g clip-path="url(#{j2})"><path d="{smooth(v.hems[k], False)}" fill="none" stroke="{C["o_gold"]}" stroke-width="17"/></g><path d="{de}" fill="none" stroke="{INK}" stroke-width="{LINE * .8:.1f}"/>')
+            e = v.edges[k]; Pen.count += 1; j2 = f'k{Pen.count}'; de = smooth(p.through(e)); p.out.append(f'<path d="{de}" fill="{C["o_trim"]}"/><clipPath id="{j2}"><path d="{de}"/></clipPath><g clip-path="url(#{j2})"><path d="{smooth(p.through(v.hems[k]), False)}" fill="none" stroke="{C["o_gold"]}" stroke-width="17"/></g><path d="{de}" fill="none" stroke="{INK}" stroke-width="{LINE * .8:.1f}"/>')
     for k, (x, y, w) in enumerate(v.diamonds):
         if v.name in ('front', 'quarter') and i is not None and k != i: continue
         p.mark([c(x, y - 19), c(x + w, y), c(x, y + 19), c(x - w, y), c(x, y - 19), c(x + w, y)], 'o_gold', 5)
