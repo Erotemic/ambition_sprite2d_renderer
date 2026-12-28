@@ -64,7 +64,7 @@ def test_a_part_is_named_one_time_and_each_slot_of_a_record_is_known():
         library.add("hat", "beret")
 
 
-@pytest.mark.parametrize("section, field, value", [("outfit", "shoes", "none"), ("outfit", "hat", "top_hat"), ("hair", "style", "afro"), ("outfit", "accessories", ["webbing"])])
+@pytest.mark.parametrize("section, field, value", [("outfit", "shoes", "none"), ("outfit", "hat", "top_hat"), ("hair", "style", "pixie"), ("outfit", "accessories", ["webbing"])])
 def test_a_choice_that_is_not_drawn_is_an_error(section, field, value):
     with pytest.raises(ValueError, match="the toon look has no"):
         parts(person(**{section: {field: value}}), VIEW_BY_KEY["front"])
@@ -345,16 +345,16 @@ def test_a_chest_is_the_same_on_both_sides_and_a_man_has_no_bust(base):
 
 def test_each_detail_draws_on_each_build_in_each_view():
     """Each thing on the clothes, over an apron, a robe and a vest with a tunic
-    and a long skirt."""
+    and a long skirt, and with no coat."""
     from ambition_sprite2d_renderer.chargen import extras
     from ambition_sprite2d_renderer.chargen.toon.details import DETAILS
     from ambition_sprite2d_renderer.targets.characters._townsfolk_gear import gear_parts
 
     seen = set()
     for base in ("slim_female", "heavy_male"):
-        for outer in ("apron", "robe", "vest"):
+        for outer in ("apron", "robe", "vest", "none"):
             skirt = "long_skirt" if outer == "vest" else "trousers"
-            spec = person(base, outfit={"top": "tunic", "outer": outer, "outer_length": "knee", "bottom": skirt, "accessories": ["bow_tie"] if outer == "vest" else []}, hair={"style": "bun"})
+            spec = person(base, outfit={"top": "tunic", "outer": outer, "outer_length": "knee", "bottom": skirt, "accessories": ["bow_tie"] if outer == "vest" else [], "hat": "beret" if outer == "none" else "none"}, hair={"style": "bun"})
             for view in VIEWS:
                 plain = {p.name for p in parts(spec, view)}
                 for name in DETAILS:
@@ -516,6 +516,22 @@ def test_the_item_and_the_painted_thing_are_one_drawing():
     for name, game in holders.items():
         assert game["holds"] in THINGS and game["holds"] not in game.get("gear", []), name
         assert "item_idle" in townsfolk.publication_rows(game), name
+
+
+def test_no_prop_is_baked_into_the_hand_of_a_cartoon_person():
+    """Jon, 2026-12-28: a prop in a hand is a held item, never a part of the
+    sheet. The exceptions are older, and show only in a row of their own: the
+    instrument while it is played, and the wrench while it is used."""
+    from ambition_sprite2d_renderer.chargen.toon.gear import HELD
+    from ambition_sprite2d_renderer.chargen.toon.held import THINGS
+
+    own_row = {"band_guitar", "band_bass", "workshop_wrench"}
+    for path in sorted(RECORDS.glob("*.chargen.yaml")):
+        record = yaml.safe_load(path.read_text(encoding="utf8"))
+        if record.get("family") == "toon":
+            baked = set(record["game"].get("gear", [])) & (set(THINGS) | HELD) - own_row
+            assert not baked, f"{path.name}: {sorted(baked)} must be `game.holds`"
+            assert not record.get("overlay"), f"{path.name}: an overlay can bake a prop"
 
 
 def test_a_nose_is_small_unless_the_record_asks_for_a_large_one():

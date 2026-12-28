@@ -22,6 +22,11 @@ ITEMS = {
     "valley_laser_sword": ("laser_sword", "Laser Sword", "Weapon", -15.0, 88.0, 10.0),
     "flashlight": ("flashlight", "Flashlight", "Pickup", -16.0, 66.0, 19.0),
     "mayor_top_hat_in_hand": ("top_hat", "The Mayor's Hat", "Pickup", -8.0, 36.0, 27.0),
+    "magnifying_glass": ("magnifying_glass", "Magnifying Glass", "Pickup", -13.0, 33.0, 12.0),
+    "ear_trumpet": ("ear_trumpet", "Ear Trumpet", "Pickup", -18.0, 38.0, 17.0),
+    "punched_roll": ("punched_roll", "Roll of Punched Paper", "Pickup", -12.0, 25.0, 41.0),
+    "mirror_notebook": ("notebook", "Mirror Notebook", "Pickup", -5.0, 32.0, 23.0),
+    "cathedral_model": ("cathedral_model", "Model of a Cathedral", "Pickup", -11.0, 33.0, 46.0),
 }
 #: The hat on a head (``worn_gear.ron``): (half the width, over the brim, under it).
 WORN_HAT = (27.0, 36.0, 8.0)

@@ -114,7 +114,7 @@ SCUTE_ROWS = ("two", "four", "none")
 HORN_STYLES = ("curl", "swept")
 #: Face paint: ``geisha`` is white face paint (oshiroi) with red lips; on an
 #: animal, a pale painted face and red on the jaw line.
-MAKEUPS = ("none", "geisha")
+MAKEUPS = ("none", "geisha", "mime")
 #: A drawn motif on a kimono, near its hem and on its sleeves.
 MOTIFS = ("none", "blossom", "dot")
 OBI_KNOTS = ("taiko", "bow")
@@ -1232,7 +1232,7 @@ def validate(spec: CharacterSpec) -> List[str]:
     # Geta raise the whole figure, so the rig's bones differ from a figure in
     # shoes: geta and other footwear cannot be swapped in one rig.
     shoes = {spec.outfit.shoes} | {i.partition(":")[2] for i in spec.outfit.wardrobe if i.startswith("footwear:")}
-    for what, name in (("head.portrait", spec.head.portrait), ("outfit.shoes", "hooves" if "hooves" in shoes else "")):
+    for what, name in (("head.portrait", spec.head.portrait), ("outfit.shoes", "hooves" if "hooves" in shoes else ""), ("face.makeup", "mime" if spec.face.makeup == "mime" else "")):
         if name and spec.family != "toon":
             errors.append(f"{what}={name}: only the toon family draws it")
     if "geta" in shoes and len(shoes) > 1:

@@ -241,3 +241,48 @@ batches:
     # and the plus signs, the green jacket, the plum sash and skirt stay.
     people:
       science_coulomba: {overlay: '', head: {sheen: 0.45}, face: {mouth: smile, brow: soft}, outfit: {hat: brimmed, hat_color: '#2b6a60', accent_color: '#5b3a86', outer_length: waist, outer_open: true}, game: {gear: [bolero, hat_finery, side_curls, lace_collar, puff_sleeves, cuff_trim, buckle_sash, hem_band]}}
+  - id: 11
+    title: The mine, the Neural dimension and the desks of the Gate Authority
+    status: published
+    proposed: 2026-12-28
+    approved: 2026-12-28
+    # The miners get what they work with. The Authority's people have its gold
+    # triangle. The two of the Neural dimension wear what they are.
+    people:
+      mine_foreman: {outfit: {hat: helmet, hat_color: '#e0a92c'}, face: {mouth: neutral, brow: heavy}, game: {gear: [cap_lamp, whistle, soot]}}
+      mine_geologist: {face: {mouth: smile, brow: soft}, game: {gear: [satchel, rock_hammer, pencil]}}
+      mine_hand: {outfit: {hat: helmet, hat_color: '#b38532'}, face: {mouth: smirk, brow: arched}, game: {gear: [cap_lamp, lunch_tin, patches]}}
+      mine_sampler: {face: {mouth: smile, brow: soft}, game: {gear: [goggles_up, ore_pocket, patches]}}
+      neural_echo: {face: {mouth: smile, brow: arched}, game: {gear: [headset, echo_rings]}}
+      neural_grandmother_cell: {face: {mouth: smile, brow: soft}, game: {gear: [neuron_knit, needles]}}
+      authority_baggage: {face: {mouth: frown, brow: heavy}, game: {gear: [claim_tags, pencil]}}
+      authority_gatekeeper: {outfit: {hat_color: '#232c58', accent_color: '#e0b04a'}, face: {mouth: neutral, brow: straight}, game: {gear: [delta_badge, epaulettes, cuff_trim, keys]}}
+      authority_information: {outfit: {accessories: [], accent_color: '#e0b04a'}, face: {mouth: smile, brow: arched}, game: {gear: [neckerchief, delta_badge, piping, headset]}}
+      authority_registrar: {outfit: {outer_length: knee}, face: {mouth: neutral, brow: straight}, game: {gear: [office_seal, pencil, flap_pockets]}}
+  - id: 12
+    title: The first artists of the Art dimension
+    status: published
+    proposed: 2026-12-28
+    approved: 2026-12-28
+    # Each keeps what makes the parody: the brows and the flowers, the ball of
+    # hair, the ruff, the white face, the raven, the sailor's shirt.
+    people:
+      art_frida_collage: {outfit: {accessories: []}, face: {mouth: smile, brow: arched, brow_weight: 1.8, nose: button, nose_size: 0.85, lips: 1.2}, game: {gear: [flower_crown, stone_beads, yoke, hem_band]}}
+      art_rob_boss: {face: {mouth: smile, brow: soft}, game: {gear: [brush_pocket, paint_daubs]}}
+      art_will_shakesbeard: {outfit: {accessories: [belt], neckline: crew, accent_color: '#8a5a30', outer: none, top: tunic, top_color: '#7a2438'}, face: {nose: button}, hair: {beard_length: 0.3}, game: {gear: [ruff, doublet, earring]}}
+      art_marcel_mimeau: {face: {makeup: mime, eye_shape: almond, brow: soft, brow_weight: 1.0, nose: button}, game: {gear: [hat_flower]}}
+      art_edgar_allan_crow: {head: {portrait: edgar_crow, muzzle: 1.0}, palette: {skin: '#3c4062'}, outfit: {accessories: [], accent_color: '#7a4a78'}, game: {gear: [cravat, plain_waistcoat]}}
+      art_pablo_peckasso: {game: {gear: [breton, paint_daubs]}}
+  - id: 13
+    title: The writers, the composers and the makers of the Art dimension
+    status: proposed
+    proposed: 2026-12-28
+    # What was painted in the hand is an item of the game (`game.holds`): the
+    # lens, the ear trumpet, the punched roll, the notebook and the cathedral.
+    people:
+      art_agatha_christly: {overlay: '', face: {mouth: smirk, brow: arched, nose: button}, outfit: {accessories: [glasses]}, game: {holds: magnifying_glass, grip: carried, gear: [tweed, pearls, brooch]}}
+      art_the_author: {overlay: '', face: {mouth: neutral, brow: straight, nose: long, nose_size: 0.8}, game: {gear: [manuscript, ear_quill]}}
+      art_ludwig_van_beathoven: {overlay: '', hair: {style: swept_waves}, face: {mouth: frown, brow: heavy}, outfit: {accessories: []}, game: {holds: ear_trumpet, grip: carried, gear: [cravat, brass_buttons]}}
+      art_johann_sebastian_batch: {overlay: '', face: {mouth: smirk, brow: soft, nose: button}, outfit: {accessories: [], outer_open: true}, game: {holds: punched_roll, grip: level, gear: [cravat, full_wig, lace_cuffs, plain_waistcoat]}}
+      art_leonardo_da_vinchy: {overlay: '', hair: {beard_length: 0.9}, face: {mouth: smile, brow: soft, nose: long, nose_size: 0.8}, game: {holds: notebook, grip: level, gear: [pouches, embroidery]}}
+      art_antoni_gaudy: {overlay: '', face: {mouth: smile, brow: soft, nose: button}, game: {holds: cathedral_model, grip: level, gear: [tile_vest]}}

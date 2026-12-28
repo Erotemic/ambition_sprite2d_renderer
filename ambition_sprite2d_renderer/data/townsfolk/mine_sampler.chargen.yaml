@@ -1,6 +1,7 @@
 schema: ambition-chargen-v1
 name: Tamsin
 base: average_female
+family: toon
 seed: 404
 body:
   height_cm: 164
@@ -10,6 +11,9 @@ hair:
 palette:
   skin: '#d3a184'
   hair: '#756542'
+face:
+  mouth: smile
+  brow: soft
 outfit:
   top: shirt
   sleeves: long
@@ -28,3 +32,4 @@ outfit:
 game:
   character_id: npc_mine_sampler
   description: "Tamsin runs the assay counter and mends the crew's work gloves."
+  gear: [goggles_up, ore_pocket, patches]
