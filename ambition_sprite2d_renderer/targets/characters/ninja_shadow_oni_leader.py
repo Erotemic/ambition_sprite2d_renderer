@@ -164,6 +164,9 @@ OUTLINE: RGBA = (21, 19, 26, 255)
 #: The black and blue of his armour: its plates are near black, and the rows
 #: of its lacing are a dark blue that can be seen on them.
 PLATE: RGBA = (34, 38, 64, 255)
+#: The front of his cuirass, a step up from the rest of him: it stands out of a
+#: dark room.
+CHEST: RGBA = (62, 74, 124, 255)
 PLATE_DARK: RGBA = (24, 28, 54, 255)
 PLATE_LIGHT: RGBA = (96, 114, 172, 255)
 LACE: RGBA = (88, 110, 180, 255)
@@ -263,8 +266,9 @@ MIDDLE = 6.4
 def _front(d, hb: float, hf: float, middle: float = MIDDLE, tie: bool = False) -> None:
     """The cuirass and the skirt: broad rows of plates, the cord at his chest,
     and his sash."""
+    K.poly(d, [K.at(-40.0, -44.0), K.at(40.0, -44.0), K.at(40.0, -12.0), K.at(-40.0, -12.0)], CHEST)
     for y in (-28.0, -21.6, -15.4):
-        _lame(d, -18.0, 18.0, y)
+        _lame(d, -18.0, 18.0, y, colour=PLATE)
     K.poly(d, [K.at(x, y) for x, y in _curve((-15.0, TOP - 2.0), ((-6.0, TOP + 5.4), (8.0, TOP + 5.4), (16.0, TOP - 2.0)))], PLATE_LIGHT, OUTLINE, 1.2)
     if not tie:
         _knot(d, middle)
@@ -409,20 +413,28 @@ X.upper_arm = lambda near: [(0.0, 1.0, 14.0, 11.6, HELM)]
 X.forearm = lambda near: [(0.0, 1.0, 11.4, 9.0, HELM), (0.24, 0.96, 13.0, 10.4, IRON)]
 X.thigh = lambda near: [(0.0, 1.0, 14.6, 12.4, HELM)]
 X.shin = lambda near: [(0.0, 0.3, 12.4, 11.6, HELM), (0.18, 1.0, 13.0, 9.6, IRON)]
-_other_hands = R.make_hand(K, GLOVE, GLOVE, OUTLINE, size=1.3)
+_other_hands = R.make_hand(K, GLOVE, GLOVE, OUTLINE, size=1.16)
+
+
+#: How big his fists are.
+FIST = 0.86
 
 
 def _hand(mode: str, near: bool):
-    """A fist has a back, a thumb and the lines of its fingers."""
+    """A fist: an iron plate on its back, and the lines of its fingers."""
     if mode != "fist":
         return _other_hands(mode, near)
 
+    def at(points):
+        return [K.at(x * FIST, y * FIST) for x, y in points]
+
     def shape(d) -> None:
-        K.poly(d, [K.at(x, y) for x, y in _curve((-2.6, -4.6), ((2.0, -6.4), (8.6, -5.8), (9.6, -1.6)), ((10.4, 2.6), (7.6, 6.0), (3.0, 6.0)), ((0.0, 6.0), (-2.6, 5.0), (-2.6, 4.6)))], WHITE)
+        K.poly(d, at(_curve((-2.6, -4.6), ((2.0, -6.4), (8.6, -5.8), (9.6, -1.6)), ((10.4, 2.6), (7.6, 6.0), (3.0, 6.0)), ((0.0, 6.0), (-2.6, 5.0), (-2.6, 4.6)))), WHITE)
 
     def detail(d) -> None:
         for y in (-1.8, 1.2, 3.8):
-            K.line(d, [K.at(5.4, y), K.at(9.6, y - 0.3)], OUTLINE, 1.0)
+            K.line(d, at([(6.0, y), (9.8, y - 0.3)]), OUTLINE, 1.0)
+        K.poly(d, at([(-3.4, -7.4), (3.4, -7.4), (5.0, -3.0), (4.4, 3.0), (-3.4, 3.4)]), IRON, OUTLINE, 1.1)
 
     return K.solid(("oni_leader_fist",), shape, GLOVE, detail, outline=1.1)
 
@@ -587,17 +599,19 @@ def _held(ctx) -> List[Stamp]:
 X.layers["front"].append(_held)
 
 
-def _sheathed():
+def _sheathed(empty: bool = False):
     """The sword in its scabbard, on the same points as ``_sword``: red
-    lacquer, a brass mouth and a brass tip, and the cord that ties it to him."""
+    lacquer, a brass mouth and a brass tip, and the cord that ties it to him.
+    ``empty``: the scabbard, while the sword is in his hand."""
     g, end = GUARD_AT, GUARD_AT + BLADE + 2.0
 
     def case() -> List[Point]:
         return _curve((g + 1.0, -4.0), ((g + 20.0, -4.2), (g + 42.0, -5.2), (end, -7.4)), ((end + 3.0, -4.4), (end + 2.6, -1.0), (end - 0.6, 0.6)), ((g + 42.0, 2.8), (g + 20.0, 4.0), (g + 1.0, 4.0)))
 
     def shape(d) -> None:
-        K.rrect(d, K.home[0] - BUTT, K.home[1] - 2.4, K.home[0] + g, K.home[1] + 2.4, 1.0, WHITE)
-        K.rrect(d, K.home[0] + g - 1.4, K.home[1] - 5.8, K.home[0] + g + 1.4, K.home[1] + 5.8, 0.8, WHITE)
+        if not empty:
+            K.rrect(d, K.home[0] - BUTT, K.home[1] - 2.4, K.home[0] + g, K.home[1] + 2.4, 1.0, WHITE)
+            K.rrect(d, K.home[0] + g - 1.4, K.home[1] - 5.8, K.home[0] + g + 1.4, K.home[1] + 5.8, 0.8, WHITE)
         K.poly(d, [K.at(x, y) for x, y in case()], WHITE)
 
     def detail(d) -> None:
@@ -606,6 +620,8 @@ def _sheathed():
             K.poly(d, [K.at(x0, -10.0), K.at(x1, -10.0), K.at(x1, 8.0), K.at(x0, 8.0)], BRASS, OUTLINE, 1.1)
         for x in (g + 15.0, g + 19.0):
             K.line(d, [K.at(x, -6.0), K.at(x, 6.0)], LACE, 2.0)
+        if empty:
+            return
         K.rrect(d, K.home[0] - BUTT, K.home[1] - 3.4, K.home[0] + g, K.home[1] + 3.4, 0.0, RED)
         for k in range(4):
             x = -BUTT + 2.4 + k * 3.0
@@ -613,7 +629,7 @@ def _sheathed():
         K.rrect(d, K.home[0] - BUTT - 1.0, K.home[1] - 3.4, K.home[0] - BUTT + 1.8, K.home[1] + 3.4, 0.0, BRASS)
         K.rrect(d, K.home[0] + g - 1.4, K.home[1] - 5.8, K.home[0] + g + 1.4, K.home[1] + 5.8, 0.0, BRASS)
 
-    return K.solid(("oni_leader_sheathed",), shape, RED_DARK, detail, outline=1.2)
+    return K.solid(("oni_leader_sheathed", empty), shape, RED_DARK, detail, outline=1.2)
 
 
 #: Where he wears it (Jon, 2026-12-27): through his sash at his left hip, the
@@ -622,15 +638,20 @@ SLUNG_AT = (24.0, -13.4)
 SLUNG_TURN = 157.0
 
 
+#: Whether the scabbard is on him while the sword is in his hand (the office).
+X.wears_scabbard = False
+
+
 def _slung(ctx) -> List[Stamp]:
     """The sword in its scabbard at his hip (``slung``): where it goes when he
-    needs his two hands."""
-    if float(ctx.pose["slung"]) < 0.5:
+    needs his two hands. It is between his body and his far arm."""
+    sheathed = float(ctx.pose["slung"]) >= 0.5
+    if not sheathed and not X.wears_scabbard:
         return []
-    return [(_sheathed(), ctx.trunk(*SLUNG_AT), "slung_sword", SLUNG_TURN + float(ctx.lean) + float(ctx.rot))]
+    return [(_sheathed(empty=not sheathed), ctx.trunk(*SLUNG_AT), "slung_sword" if sheathed else "scabbard", SLUNG_TURN + float(ctx.lean) + float(ctx.rot))]
 
 
-X.layers["back"].append(_slung)
+X.layers["under_torso"].append(_slung)
 
 
 def two(na, blade: float):
@@ -1769,9 +1790,58 @@ def _office_walk(i: int, n: int):
     return dict(walk(i, n), na=(1.0 - 3.0 * c, 24.0), fa=(5.0, 21.0), slung=1.0)
 
 
+#: The grip at his hip from his near shoulder, when he stands straight.
+GRIP_FROM_SHOULDER = (34.5, 20.0)
+#: The rows that move him with the sword in its scabbard.
+SHEATHED_ROWS = ("run", "dash", "jump", "fall", "run_stop", "turnaround", "teeter", "notice")
+#: The rows where he is ready to draw.
+READY_ROWS = ("fight_idle", "fight_walk")
+#: The rows that start with the draw and end with the sword put away.
+DRAWN_ROWS = ("slash", "jab", "attack_side", "attack_up", "attack_down", "smash_forward", "smash_up", "smash_down", "air_neutral", "air_forward", "air_back", "air_up",
+              "air_down", "dash_attack", "cleaver", "iaijutsu", "parry")
+
+
+def _sheathed_row(pose_of):
+    def posed(i: int, n: int):
+        return dict(pose_of(i, n), slung=1.0)
+
+    return posed
+
+
+def _hand_on_grip(pose):
+    pose = X.full(pose)
+    a = math.radians(float(pose["lean"]))
+    x, y = GRIP_FROM_SHOULDER
+    on_grip = ((x * math.cos(a) - y * math.sin(a)) / U, (x * math.sin(a) + y * math.cos(a)) / U)
+    return dict(pose, slung=1.0, na=on_grip, nab=1.0, nh="fist", fa=(5.0, 21.0), fab=1.0, fh="fist", arm=X.rest.get("arm", "over"))
+
+
+def _ready_row(pose_of):
+    def posed(i: int, n: int):
+        return _hand_on_grip(pose_of(i, n))
+
+    return posed
+
+
+def _drawn_row(pose_of):
+    """The first frame has his hand on the grip and the last frame too: the
+    sword does not come from nowhere. No strike is open in either."""
+
+    def posed(i: int, n: int):
+        pose = pose_of(i, n)
+        if 0 < i < n - 1:
+            return pose
+        return _hand_on_grip(pose)
+
+    return posed
+
+
 #: What of him the office changes.
 BUSINESS = dict(
-    poses=dict(X.poses, idle=_office_idle, walk=_office_walk),
+    poses=dict(X.poses, idle=_office_idle, walk=_office_walk, **{row: _sheathed_row(X.poses[row]) for row in SHEATHED_ROWS},
+               **{row: _ready_row(X.poses[row]) for row in READY_ROWS},
+               **{row: _drawn_row(X.poses[row]) for row in DRAWN_ROWS}),
+    wears_scabbard=True,
     target=BUSINESS_NAME, **_office_torsos(False), shoe=_dress_shoe, front_shoe=_front_dress_shoe,
 )
 
