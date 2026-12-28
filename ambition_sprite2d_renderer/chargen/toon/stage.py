@@ -12,8 +12,12 @@ from ..svgout import SvgFragment
 Point = Tuple[float, float]
 #: The contour, and what a shade and a light lean to: those of the people.
 INK, COOL, WARM = (42, 20, 40), (84, 40, 104), (255, 250, 234)
-#: Widths of a line, in cm: a contour, a line inside it and a detail.
-OUT, IN, FINE = 2.7, 1.75, 1.2
+#: Widths of a line, in cm: a contour, a line inside it and a detail. The
+#: contour is that of the main cast (``_cast``, ``_alice_v3``): the ink on
+#: their drawings is 1.2 to 1.4 cm wide on a body of their height.
+OUT, IN, FINE = 1.45, 1.08, .78
+#: How much wider the ink under a strip is than the strip: both of its edges.
+RIM = 1.25
 
 
 def rgb(colour) -> Tuple[int, int, int]:

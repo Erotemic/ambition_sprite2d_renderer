@@ -14,7 +14,7 @@ from ..drape import PANEL_BONES
 from .figure import LENGTHS, _cloth, _hem, limb, trunk_outline
 from .library import add, part
 from .solid import both, outline, thin
-from .stage import FINE, IN, INK, LIT, OUT, lerp, mix, rgb, shade_of, vivid
+from .stage import FINE, IN, INK, LIT, OUT, RIM, lerp, mix, rgb, shade_of, vivid
 
 WHITE = (252, 248, 240)
 
@@ -54,7 +54,7 @@ def collar(st, w) -> None:
             # It stands off the nape.
             a, b = st.span(y0, 2.4 * k)
             line = path([(a, y0 + 1 * k), ((a + b) / 2, y0 + 5.0 * k), (b, y0 + 1 * k)])
-            p.line(line, 5.6 * k + 2.4)
+            p.line(line, 5.6 * k + RIM)
             p.line(line, 5.6 * k, trim)
             return
 
@@ -96,7 +96,7 @@ def skirt(st, w) -> None:
         if st.front:
             # The edge of the wrap goes down the right of the front.
             edge = [at(a, t) for a, t in ((-6, 0), (-10, .25), (-14, .5), (-18, .75), (-24, 1))]
-            p.line(path(edge), 4.6 * k + 1.6)
+            p.line(path(edge), 4.6 * k + RIM)
             p.line(path(edge), 4.6 * k, trim)
             red = [at(a, t) for a, t in ((-17, .72), (-22, .86), (-28, 1.0))]
             p.line(path(red), 3.0 * k, w.bottom)
@@ -157,7 +157,7 @@ def _obi(st, p, w):
         a, b = spans[1]
         for t, tone, wide in ((.12, vivid(w.o.accent_color), 2.6), (.52, vivid(w.o.accent_color), 3.0)):
             y = lerp(y0, y1, t)
-            p.line(f"M {a},{y} Q {(a + b) / 2},{y + 2.0 * k} {b},{y}", wide * k + 1.6)
+            p.line(f"M {a},{y} Q {(a + b) / 2},{y + 2.0 * k} {b},{y}", wide * k + RIM)
             p.line(f"M {a},{y} Q {(a + b) / 2},{y + 2.0 * k} {b},{y}", wide * k - .4, tone)
         if st.sees(0):
             x, y = st.at(0, lerp(y0, y1, .52), 3.4 * k)
@@ -287,7 +287,7 @@ def _wig(st, h, tone) -> None:
         if many > 0 and st.front:
             # The comb in the front roll.
             a, b, c = (h.at(h.turned(to(l, .12, v)[0], to(l, .12, v)[1]), to(l, .12, v)[2]) for l, v in ((-.15, .10), (0, .045), (.15, .10)))
-            p.line(path([a, b, c]), hh * .075 + 2.0)
+            p.line(path([a, b, c]), hh * .075 + RIM)
             p.line(path([a, b, c]), hh * .075, gold)
         for i, (l, z, v, kind) in enumerate(((-.32, -.12, .24, "flower"), (.32, -.12, .24, "ball"), (-.16, -.24, .02, "ball"), (.16, -.24, .02, "flower"), (0, -.44, .30, "ball"))[:max(0, many - 1)]):
             l, z, v = to(l, z, v)

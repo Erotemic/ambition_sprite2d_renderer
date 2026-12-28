@@ -19,7 +19,7 @@ from ...gate_administration_mark import PLAIN, Mark, mark_points
 from ..draw import SIDES
 from ..drape import PANEL_BONES
 from .figure import HANGS, SEATED, Clothes, _hem, _joint, lap_hem, limb, st_neck, tie_at, trunk_outline
-from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, shade_of, vivid
+from .stage import COOL, FINE, IN, INK, LIT, OUT, RIM, Stage, lerp, mix, shade_of, vivid
 
 GOLD, STEEL, LEATHER, LINEN = (240, 190, 84), (176, 188, 204), (134, 84, 52), (248, 240, 222)
 COOL = (84, 40, 104)
@@ -331,7 +331,7 @@ def satchel(st, w):
     def strap(p):
         spots = ((50, fig.y_sh + 1 * k), (22, fig.y_chest), (-18, fig.y_under), (-62, fig.y_belt + 3 * k)) if st.front else ((130, fig.y_sh + 1 * k), (160, fig.y_chest), (202, fig.y_under), (246, fig.y_belt + 3 * k))
         line = path([st.at(a, y, e) for a, y in spots])
-        p.line(line, 5.2 * k)
+        p.line(line, 3.0 * k + RIM)
         p.line(line, 3.0 * k, hide)
     on(st, "torso", "satchel_strap", strap, .24)
 
@@ -392,7 +392,7 @@ def webbing(st, w):
     def straps(p):
         for spots in sides:
             line = path([st.at(a, y, e) for a, y in zip(spots, (fig.y_sh + 1 * k, fig.y_chest, fig.y_belt))])
-            p.line(line, 5.4 * k)
+            p.line(line, 3.4 * k + RIM)
             p.line(line, 3.4 * k, web)
             if st.front and st.sees(spots[1]):
                 x, y = st.at(spots[1], fig.y_chest + 4 * k, e)
@@ -402,7 +402,7 @@ def webbing(st, w):
     def belt(p):
         y = fig.y_belt - 1 * k
         line = path(ring_line(st, y, 4.4 * k, 1.6 * k if st.front else .6 * k))
-        p.line(line, 6.4 * k)
+        p.line(line, 4.4 * k + RIM)
         p.line(line, 4.4 * k, web)
         for a in (-62, -34, 34, 62, 122, 180, 238):
             if st.sees(a):
@@ -427,7 +427,7 @@ def keys(st, w):
     def draw(p):
         for dx, lean, tone in ((-1.6, -2.6, STEEL), (1.8, 3.0, GOLD)):
             a, b = (x + dx * k, y + 5 * k), (x + (dx + lean) * k, y + 17 * k)
-            for width, colour in ((2.6 * k + 1.8, INK), (2.6 * k - .6, tone)):
+            for width, colour in ((2.6 * k + RIM, INK), (2.6 * k - .6, tone)):
                 p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]} l {2.8 * k},{-.4 * k}", width, colour)
             p.shape(oval(a[0], a[1], 3.0 * k), tone, IN * .8, 0, 0)
         p.line(oval(x, y + 1 * k, 3.6 * k), IN * 1.9)
@@ -447,7 +447,7 @@ def rope(st, w):
     def draw(p):
         for i, (dx, tone) in enumerate(((3.2, mix(hemp, INK, .34)), (0, hemp), (-2.6, mix(hemp, (255, 250, 234), .25)))):
             ring = oval(x + dx * k, y + 11 * k, 6.4 * k, 10.5 * k)
-            p.line(ring, 3.0 * k + 2.4)
+            p.line(ring, 3.0 * k + RIM)
             p.line(ring, 3.0 * k - .4, tone)
         p.shape(box(x - 5 * k, y - 1.5 * k, x + 5 * k, y + 3 * k, 1.6 * k), mix(hemp, INK, .2), IN * .9, 0, 0)
     at_waist(st, "rope", draw, 25.0)
@@ -528,7 +528,7 @@ def quiver(st, w):
     def strap(p):
         spots = ((-46, fig.y_sh + 1 * k), (-16, fig.y_chest), (24, fig.y_under), (62, fig.y_belt)) if st.front else ((226, fig.y_sh + 1 * k), (196, fig.y_chest), (160, fig.y_under), (118, fig.y_belt))
         line = path([st.at(a, y, 3 * k) for a, y in spots])
-        p.line(line, 4.8 * k)
+        p.line(line, 2.7 * k + RIM)
         p.line(line, 2.7 * k, LEATHER)
     on(st, "torso", "quiver_strap", strap, .24)
 
@@ -596,7 +596,7 @@ def epaulettes(st, w):
             r = rs * 1.30 + 1.4 * k
             for i in range(6):
                 a, b = across(S, E, .12, r * (i / 2.5 - 1) * .94), across(S, E, .34, r * (i / 2.5 - 1) * 1.02)
-                p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 2.9 * k)
+                p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 1.5 * k + RIM)
                 p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 1.5 * k, tone)
             p.shape(shoulder_pad(st, side, S, E, (r * .80, r), -.12, .16), tone, OUT * .85, shade_of(r * 2), LIT)
         on(st, on_shoulder(st, depth), f"{depth}_epaulette", draw, .10)
@@ -629,7 +629,7 @@ def rock_hammer(st, w):
     x = st.at(a, y, 5 * k)[0]
 
     def draw(p):
-        p.line(f"M {x},{y} l {1.6 * k},{19 * k}", 3.0 * k + 2.0)
+        p.line(f"M {x},{y} l {1.6 * k},{19 * k}", 3.0 * k + RIM)
         p.line(f"M {x},{y} l {1.6 * k},{19 * k}", 3.0 * k - .4, (178, 116, 62))
         p.shape(path([(x - 7.6 * k, y - .6 * k), (x - 2.6 * k, y - 4.4 * k), (x + 4.6 * k, y - 4.2 * k), (x + 5.6 * k, y - 3.6 * k), (x + 5.6 * k, y + .2 * k), (x + 4.6 * k, y + .8 * k), (x - 2.2 * k, y + .4 * k)]) + " Z", STEEL, IN, (-1.0, 0), 0)
     at_waist(st, "rock_hammer", draw, 25.0)
@@ -772,7 +772,7 @@ def needles(st, w):
     def draw(p):
         for s, tone in ((-1, (232, 120, 150)), (1, (120, 190, 200))):
             a, b = (h.at(h.turned(s * .34, -.42), -.26), h.at(h.turned(-s * .22, -.42), .10)) if flat else (h.at(h.turned(0, -.74 + .14 * s), -.24 - .03 * s), h.at(h.turned(0, -.36 - .14 * s), .10))
-            p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", hh * .042 + 2.0)
+            p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", hh * .042 + RIM)
             p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", hh * .042 - .3, tone)
             p.shape(oval(a[0], a[1], hh * .042, hh * .042), tone, FINE, 0, 0)
     st.part("needles", "head", 48.8 if st.front else 60.4, draw)
@@ -1028,7 +1028,7 @@ def hachimaki(st, w):
 
     def band(p):
         line = hair.bow(q(-1, 0), q(1, 0), sag)
-        p.line(line, hh * .105 + 2.2)
+        p.line(line, hh * .105 + RIM)
         p.line(line, hh * .105, LINEN)
         if st.front:
             u = lerp(0, .98, h.t)
@@ -1071,7 +1071,7 @@ def crossed_collar(st, w):
         if not st.front:
             a, b = st.span(y0, 1.6 * k)
             line = path([(a, y0), ((a + b) / 2, y0 + 1.6 * k), (b, y0)])
-            p.line(line, 4.0 * k + 2.2)
+            p.line(line, 4.0 * k + RIM)
             p.line(line, 4.0 * k, band)
             return
         def side(top, foot, low):
@@ -1118,7 +1118,7 @@ def tape_measure(st, w):
             if not st.sees(a):
                 continue
             pts = [st.at(a * t, lerp(fig.y_nb + 1 * k, end, u), 3 * k) for t, u in ((1.5, 0), (1.15, .3), (1, .65), (1, 1))]
-            p.line(path(pts), 4.2 * k + 2.0)
+            p.line(path(pts), 4.2 * k + RIM)
             p.line(path(pts), 4.2 * k - .4, yellow)
             for i in range(1, 8):
                 x, y = pts[1][0] + (pts[3][0] - pts[1][0]) * i / 8, lerp(pts[1][1], pts[3][1], i / 8)
@@ -1220,10 +1220,10 @@ def pencil(st, w):
     a, b = (h.at(h.turned(0, -.72), -.18), h.at(h.turned(0, -.14), .06)) if bun else (h.at(h.turned(-.40, -.34), .33), h.at(h.turned(-.43, .02), .455))
 
     def draw(p):
-        p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", hh * .075 + 2.0)
-        p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", hh * .075 - .6, (240, 180, 60))
+        p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", hh * .075 + RIM)
+        p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", hh * .075, (240, 180, 60))
         q = across(a, b, .10, 0)
-        p.line(f"M {a[0]},{a[1]} L {q[0]},{q[1]}", hh * .075 - .6, (232, 120, 130))
+        p.line(f"M {a[0]},{a[1]} L {q[0]},{q[1]}", hh * .075, (232, 120, 130))
     st.part("pencil", "head", 48.8 if bun and st.front else 60.4 if bun else 56.2, draw)
 
 
@@ -1259,7 +1259,7 @@ def headset(st, w):
     top = [h.at(h.turned(.50 * math.sin(math.radians(a)), -.06), .47 - .545 * math.cos(math.radians(a))) for a in range(-90, 91 if st.turn < .1 or st.turn > .9 else 46, 15)]
 
     def band(p):
-        p.line(path(top), hh * .055 + 2.4)
+        p.line(path(top), hh * .055 + RIM)
         p.line(path(top), hh * .055 - .4, DARK)
     st.part("headset", "head", 58.4, band)
 
@@ -1286,7 +1286,7 @@ def goggles_up(st, w):
 
     def draw(p):
         line = bow(q(-1, 0), q(1, 0), sag)
-        p.line(line, hh * .058 + 2.2)
+        p.line(line, hh * .058 + RIM)
         p.line(line, hh * .058 - .2, DARK)
         if not st.front:
             return

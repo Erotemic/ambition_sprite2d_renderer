@@ -20,12 +20,12 @@ from ..drawkit import Part, make_ctx
 from ..family import family_of
 from ..svgout import using
 from . import details, hair, held
-from .stage import IN, OUT, Stage, lerp
+from .stage import IN, OUT, RIM, Stage, lerp
 
 #: The gear drawings that need only a grip or a strap.
 HELD = frozenset({"calculator", "workshop_wrench", "band_guitar", "band_bass", "sticks_parts", "triangle_parts"})
 #: How much bolder their lines are here than in the look they were drawn for.
-BOLDER = 2.4
+BOLDER = 1.4
 
 
 def head_torch(st: Stage) -> None:
@@ -36,7 +36,7 @@ def head_torch(st: Stage) -> None:
 
     def strap(p):
         line = hair.bow(q(-1, 0), q(1, 0), sag)
-        p.line(line, hh * .075 + 2.2)
+        p.line(line, hh * .075 + RIM)
         p.line(line, hh * .075, (62, 84, 58))
         if st.front:
             u = lerp(0, .98, h.t)

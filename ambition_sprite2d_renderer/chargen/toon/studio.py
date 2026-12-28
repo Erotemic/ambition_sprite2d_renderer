@@ -11,7 +11,7 @@ from ...authoring.toon_pen import box, oval, path, poly
 from ..draw import SIDES
 from .details import GOLD, LEATHER, LINEN, _on_breast, across, at_waist, cuff, detail, ends, far, on, ring_line, under_belt
 from .figure import LENGTHS, limb, trunk_outline
-from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, vivid
+from .stage import FINE, IN, INK, LIT, OUT, RIM, Stage, lerp, mix, vivid
 
 ROSE, LEAF, PETAL = (232, 62, 74), (62, 142, 84), (255, 186, 84)
 WHITE, NAVY = (250, 247, 240), (44, 56, 104)
@@ -98,7 +98,7 @@ def brush_pocket(st, w):
     def draw(p, x, y, c):
         for dx, lean, tone in ((-2.4, -2.2, (96, 162, 214)), (2.2, 2.0, (250, 214, 96))):
             a, b = (x + dx * k * c, y + 2 * k), (x + (dx + lean) * k * c, y - 11 * k)
-            p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 2.3 * k + 2.0)
+            p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 2.3 * k + RIM)
             p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 2.3 * k - .4, (206, 150, 92))
             p.shape(path([(b[0] - 1.9 * k * c, b[1]), (b[0] - 2.2 * k * c, b[1] - 3.4 * k), (b[0] + lean * .4 * k * c, b[1] - 7.4 * k), (b[0] + 2.2 * k * c, b[1] - 3.4 * k), (b[0] + 1.9 * k * c, b[1])], True), tone, IN * .75, 0, 0)
         p.shape(path([(x - 6 * k * c, y), (x + 6 * k * c, y), (x + 5.6 * k * c, y + 9 * k), (x, y + 11.4 * k), (x - 5.6 * k * c, y + 9 * k)]) + " Z", mix(w.top, INK, .10), IN, 0, 0)

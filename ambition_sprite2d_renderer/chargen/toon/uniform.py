@@ -17,7 +17,7 @@ from .details import GOLD, Cuirass, across, cuff, detail, ends, far, ga_mark, on
 from .figure import limb
 from .hair import _closed, _peaked_cap, bow, hat_of, on_band, seat
 from .library import part
-from .stage import FINE, IN, INK, LIT, OUT, lerp, mix, shade_of, vivid
+from .stage import FINE, IN, INK, LIT, OUT, RIM, lerp, mix, shade_of, vivid
 
 #: The plates, a deep colour for what is under them, and the glass of a visor.
 PLATE, DEEP, CLEAR, AMBER = (104, 134, 184), (38, 44, 70), (190, 222, 240), (255, 190, 74)
@@ -52,7 +52,7 @@ def _dome(p, st, h, tone, accent, stripe=True):
                 p.line(f"M {a[0]},{a[1]} Q {a[0]},{lerp(a[1], b[1], .72)} {b[0]},{b[1]}", IN * 1.7)
     p.shape(_closed(h, top, low), tone, OUT, (-hh * .12, 0), LIT, marks)
     line = path([h.at(*q) for q in low])
-    p.line(line, hh * .040 + 2.0)
+    p.line(line, hh * .040 + RIM)
     p.line(line, hh * .040, mix(tone, INK, .38))
     if st.turn > .1:
         x, y = h.at(h.turned(-.50, -.075), .50)
@@ -139,8 +139,8 @@ def _face_guard(st, h) -> None:
     def draw(p):
         def marks():
             slit = [spot(a, .445) for a in angles if abs(a) <= 56]
-            p.line(path(slit), hh * .100 + 2.2)
-            p.line(path(slit), hh * .100 - .6, AMBER)
+            p.line(path(slit), hh * .100 + RIM)
+            p.line(path(slit), hh * .100, AMBER)
             p.line(path(slit), hh * .030, (255, 244, 200))
             # Two vents and the edge of the jaw.
             for a in (-26, 26):
@@ -390,7 +390,7 @@ def _braid(st, w, low) -> None:
             pts = [(s * 40, fig.y_sh + 3 * k), (s * 27, fig.y_chest), (s * 17, fig.y_under), (s * 14, fig.y_waist), (s * 15, low)]
             seen = [st.at(a, y, 3.0 * k) for a, y in pts if st.sees(a)]
             if len(seen) > 2:
-                p.line(path(seen), 2.5 * k + 1.6)
+                p.line(path(seen), 2.5 * k + RIM)
                 p.line(path(seen), 2.5 * k - .4, GOLD)
         if st.sees(0):
             x, y = st.at(0, fig.y_chest + 4 * k, 4.0 * k)
@@ -439,7 +439,7 @@ def authority_officer_kit(st, w):
         a, b = st.at(-58, fig.y_sh + 3 * k, 4 * k), st.at(-8, fig.y_chest + 6 * k, 4 * k)
         for sag in (9, 15):
             d = f"M {a[0]},{a[1]} Q {lerp(a[0], b[0], .4)},{b[1] + sag * k} {b[0]},{b[1]}"
-            p.line(d, 1.9 * k + 1.4)
+            p.line(d, 1.9 * k + RIM)
             p.line(d, 1.9 * k - .5, GOLD)
     if st.front and st.sees(-40):
         on(st, "torso", "dress_cord", cord, .24)
@@ -467,7 +467,7 @@ def _rank(st, w, chevrons=0, pips=0) -> None:
                 t = .50 - .075 * (chevrons - 1) + i * .105
                 a, m, b = across(S, E, t, -r), across(S, E, t + .10, 0), across(S, E, t, r)
                 d = f"M {a[0]},{a[1]} L {m[0]},{m[1]} L {b[0]},{b[1]}"
-                p.line(d, 2.5 * k + 1.2)
+                p.line(d, 2.5 * k + RIM)
                 p.line(d, 2.5 * k - .6, tone)
             for i in range(pips):
                 t = .54 - .065 * (pips - 1) + i * .13
@@ -534,7 +534,7 @@ def _middle(st, tone, y0, y1, wide=1.8) -> None:
     k = st.k
     if st.front and st.sees(0):
         d = path([st.at(0, lerp(y0, y1, t), 3.2 * k) for t in (0, .35, .7, 1)])
-        on(st, "torso", "middle_cord", lambda p: (p.line(d, wide * k + 1.6), p.line(d, wide * k - .3, tone)), .17)
+        on(st, "torso", "middle_cord", lambda p: (p.line(d, wide * k + RIM), p.line(d, wide * k - .3, tone)), .17)
 
 
 def _coat_hem(st, w, tone, marks=GOLD, stripes=True) -> None:
@@ -617,7 +617,7 @@ def authority_state_cap(st, w):
         p.shape(path(crown) + " Z", tone, OUT, (-hh * .09, 0), LIT)
         a, b = q(-1.02, .0), q(1.02, .0)
         line = bow(a, b, hh * (.05 if st.front else .02))
-        p.line(line, hh * .085 + 2.4)
+        p.line(line, hh * .085 + RIM)
         p.line(line, hh * .085, trim)
         p.line(line, hh * .024, GOLD)
         if st.front:
@@ -665,7 +665,7 @@ def authority_registrar_dress(st, w):
             pts = [(s * 40, fig.y_sh + 3 * k), (s * 30, fig.y_chest), (s * 24, fig.y_under), (s * 21, fig.y_belt)]
             seen = [st.at(a, y, 2.8 * k) for a, y in pts if st.sees(a)]
             if len(seen) > 2:
-                p.line(path(seen), 4.4 * k + 1.8)
+                p.line(path(seen), 4.4 * k + RIM)
                 p.line(path(seen), 4.4 * k - .4, pale)
                 p.line(path(seen), 1.0 * k, GOLD)
     if st.front:
@@ -703,7 +703,7 @@ def authority_woven_headband(st, w):
     h, hh, trim = st.head, st.head.hh, vivid(w.o.trim_color or w.o.accent_color)
     q = on_band(h, ((h.edge(.250)[0] - .10, .235), (h.edge(.200)[1] + .06, .185)))
     line = bow(q(-1, 0), q(1, 0), hh * (.05 if st.front else .02))
-    st.part("woven_headband", "head", 57.0, lambda p: (p.line(line, hh * .125 + 2.6), p.line(line, hh * .125, trim), p.line(line, hh * .030, GOLD)))
+    st.part("woven_headband", "head", 57.0, lambda p: (p.line(line, hh * .125 + RIM), p.line(line, hh * .125, trim), p.line(line, hh * .030, GOLD)))
 
 
 @detail
@@ -728,7 +728,7 @@ def authority_engineering_harness(st, w):
         for a in (-34, 34) if st.front else (-150, 150):
             if st.sees(a):
                 d = path([st.at(a, y, 3.2 * k) for y in (fig.y_sh - .5 * k, fig.y_chest, fig.y_under, fig.y_belt)])
-                p.line(d, 4.8 * k + 1.8)
+                p.line(d, 4.8 * k + RIM)
                 p.line(d, 4.8 * k - .4, hide)
     on(st, "torso", "webbing", straps, .20)
     _seal(st, fig.y_chest + 7 * k, 5.4)

@@ -18,7 +18,7 @@ from ..draw import grip_point, zmap_for
 from ..drawkit import SIDES
 from ..wear import wears_band
 from .library import add, get, part
-from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, shade_of, vivid
+from .stage import FINE, IN, INK, LIT, OUT, RIM, Stage, lerp, mix, shade_of, vivid
 
 #: How far down a coat goes, between the hip joint (0) and the ground (1).
 LENGTHS = {"waist": -0.05, "hip": 0.10, "knee": 0.52, "midcalf": 0.72, "ankle": 0.90}
@@ -607,7 +607,7 @@ def _suspenders(st, p, w):
         a = s * (28 if st.front else 150)
         if st.sees(a):
             pts = path([st.at(a, y, 1.4) for y in (fig.y_sh, fig.y_chest, fig.y_belt)])
-            p.line(pts, 4.6 * k)
+            p.line(pts, 2.6 * k + RIM)
             p.line(pts, 2.6 * k, w.accent)
 
 
@@ -724,7 +724,7 @@ def _bib(st, p, w, bottom):
     for s in (-1, 1):
         if st.sees(s * 40):
             q = path([st.at(s * 46, fig.y_nb + 1 * k, 1.2), st.at(s * 38, fig.y_sh + 5 * k, 1.6), st.at(s * 34, y0 + 1.5 * k, 1.6)])
-            p.line(q, 5.0 * k)
+            p.line(q, 2.6 * k + RIM)
             p.line(q, 2.6 * k, tone)
     ys = (y0, lerp(y0, y1, .5), y1)
     left, right = [st.at(-a, y, 1.8 * k) for a, y in zip((38, 46, 70), ys)], [st.at(a, y, 1.8 * k) for a, y in zip((38, 46, 70), ys)]

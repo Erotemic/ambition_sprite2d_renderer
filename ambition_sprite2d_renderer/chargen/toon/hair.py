@@ -15,7 +15,7 @@ from .. import extras
 from .head import Head
 from .library import Piece, add, get, part
 from .solid import cone, outline, thin
-from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, vivid
+from .stage import COOL, FINE, IN, INK, LIT, OUT, RIM, WARM, Stage, lerp, mix, vivid
 
 # A cut is its edge: (degrees round the head, height), from the forehead (0)
 # past the ear (90) to the nape (180). Both sides are the same. ``stand`` is how
@@ -246,13 +246,20 @@ def _haircut(st, h, style, tone):
                     if facing(a) > .4 and .1 < v < shell.read(cut, a) - .10:
                         # In the middle of the mass a tuft closes the holes.
                         r *= 1.30
-                    if band is None or y - r > max(h.at(0, b[1])[1] for b in band) - h.hh * .05:
+                    if band is None:
+                        tufts.append((x, y, r))
+                        continue
+                    # The hat is over the hair, so a tuft between the ends of
+                    # its band goes in under it. At its side one stays below.
+                    (x0, y0), (x1, y1) = (h.at(*q) for q in band)
+                    edge = lerp(y0, y1, (x - x0) / max(1e-3, x1 - x0))
+                    inside = x0 + r * .9 < x < x1 - r * .9
+                    if y + r * .15 > edge if inside else y - r > max(y0, y1) - h.hh * .05:
                         tufts.append((x, y, r))
             if style.round and st.back:
                 tufts = _ball(h, hair.volume) + tufts
             if tufts:
-                # On black hair the same light reads as grey hair.
-                p.puffs(tufts, tone, OUT * .5, FINE, shine=.12 if style.round else .22 if sum(tone) > 200 else .09)
+                _curl_mass(p, tufts, tone)
             return
         for top, low in shell.edges():
             p.shape(_closed(h, [held(*q) for q in top], [held(*q) for q in low]), tone, OUT, (-h.hh * .10, 0), LIT, locks)
@@ -274,7 +281,7 @@ def _haircut(st, h, style, tone):
             st.part("hair_locks", "head", 55.4, lambda p: p.shape(d, tone, OUT, (-h.hh * .08, 0), LIT))
     if style.round and st.front:
         # The ball is behind the face, and the cap is its part over the brow.
-        st.part("hair_back", "head", 28.0, lambda p: p.puffs(_ball(h, hair.volume), mix(tone, INK, .16), OUT * .5, FINE, shine=.10))
+        st.part("hair_back", "head", 28.0, lambda p: _curl_mass(p, _ball(h, hair.volume), mix(tone, INK, .16)))
     if style.hangs and st.front:
         # The far side is behind the face.
         hem = cut[-1][1]
@@ -369,26 +376,58 @@ def _ponytail(st, h, tone, hat):
 
 
 def _braid(st, h, tone, hat):
-    """One plait from the nape: a row of locks, each over the next, and a tie."""
+    """One plait from the nape: a rope with a bulge for each lock, the locks
+    that go over the middle from its two sides by turns, a tie and a tuft."""
     if st.front and st.turn < .1:
         return
     hh, hair = h.hh, st.spec.hair
-    x, y = h.at(h.turned(0, -.44), .56)
-    long, fat, n = hh * (.62 + .60 * hair.length), hh * (.105 + .05 * hair.volume), 5
-    out = -hh * .16 * h.s
+    x, y = h.at(h.turned(0, -.40), .50)
+    long, fat, n = hh * (.68 + .62 * hair.length), hh * (.105 + .05 * hair.volume), 6
+    out = -hh * .18 * h.s
+    dark = mix(tone, INK, .45)
+
+    def at(t, off=0.0):
+        """A place on the plait: down it, and to its side."""
+        return x + out * math.sin(min(1.0, t * 1.4) * math.pi / 2) + fat * (1.04 - .42 * t) * off, y + long * t
+
+    def edge(s, phase):
+        # Full in the middle of a lock, and in at the place where two meet.
+        steps = 5 * n
+        return [at(i / steps, s * (.80 + .22 * abs(math.sin(math.pi * (i / 5 + phase))))) for i in range(steps + 1)]
 
     def draw_(p):
-        at = lambda t: (x + out * math.sin(min(1.0, t * 1.4) * math.pi / 2), y + long * t)
-        (a, b), (c, d) = at(.90), at(1.12)
-        p.shape(path([(a - fat * .45, b), (a + fat * .45, b), (c + fat * .30, d), (c - fat * .15, d + fat * .35), (c - fat * .55, d - fat * .1)], True), tone, OUT * .9, 0, LIT)
-        for i in reversed(range(n)):
-            a, b = at((i + .35) / n * .92)
-            w = fat * (1.02 - .07 * i)
-            k = 1 if i % 2 else -1
-            p.shape(path([(a - w, b - w * .35 * k), (a, b - w * .95), (a + w, b + w * .35 * k), (a + w * .55, b + w * .75), (a, b + w * .95), (a - w * .60, b + w * .70)], True), tone, OUT * .85, (-w * .5, 0), LIT)
-        a, b = at(.93)
-        p.shape(oval(a, b, fat * .62, fat * .34), vivid(st.spec.outfit.accent_color), IN, 0, 0)
+        (a, b), (c, d) = at(.97), at(1.24)
+        w = fat * .62
+        p.shape(path([(a - w * .7, b), (a + w * .7, b), (c + w * .95, d - hh * .05), (c + w * .10, d + hh * .03), (c - w * .75, d - hh * .02)], True), tone, OUT * .9, (-w * .5, 0), LIT,
+                lambda: p.line(f"M {a},{b + hh * .05} L {c},{d - hh * .05}", FINE, dark))
+
+        def locks():
+            for i in range(-1, n + 1):
+                for s, phase in ((-1, 0.0), (1, .5)):
+                    t = (i + phase) / n
+                    if -.12 < t < .98:
+                        # From the notch at one side, over the middle and under the lock of the other.
+                        (x0, y0), (x1, y1), (x2, y2) = at(t, s * 1.05), at(t + .42 / n, s * .30), at(t + 1.02 / n, -s * .34)
+                        p.line(f"M {x0},{y0} Q {x1},{y1} {x2},{y2}", IN * .9, dark)
+        p.shape(path([*edge(-1, 0.0), *reversed(edge(1, .5))], True), tone, OUT, (-fat * .55, 0), LIT, locks)
+        a, b = at(.985)
+        p.shape(box(a - w * .95, b - hh * .035, a + w * .95, b + hh * .035, hh * .03), vivid(st.spec.outfit.accent_color), IN, 0, 0)
     st.part("hair_tail", "head", 60.0 if st.back else 28.0, draw_)
+
+
+def _curl_mass(p, spots, tone, ink=None):
+    """Curly hair: one mass with a cloud's edge, and some curls drawn on it.
+    A light and a shade on each tuft would make a heap of berries of it."""
+    whole = " ".join(oval(x, y, r) for x, y, r in spots)
+    p.fill(" ".join(oval(x, y, r + OUT * .75) for x, y, r in spots), ink or INK, turn=' fill-rule="nonzero"')
+    p.fill(whole, mix(tone, COOL, .34), turn=' fill-rule="nonzero"')
+    # The light is on the side of the mass, so all the tufts move together.
+    p.fill(" ".join(oval(x + r * .16, y - r * .14, r * .93) for x, y, r in spots), tone, turn=' fill-rule="nonzero"')
+    dark = mix(tone, INK, .48) if sum(tone) > 170 else mix(tone, WARM, .20)
+    for i, (x, y, r) in enumerate(sorted(spots, key=lambda q: (round(q[1] / 5), q[0]))):
+        if i % 3 == 0 and r > 2:
+            w, s = r * .50, 1 if i % 2 else -1
+            p.line(f"M {x - s * w},{y + w * .35} C {x - s * w * 1.1},{y - w * .9} {x + s * w * .9},{y - w * 1.1} {x + s * w * .9},{y - w * .1} C {x + s * w * .9},{y + w * .6} {x + s * w * .05},{y + w * .6} {x + s * w * .05},{y}", FINE, dark)
 
 
 _TAILS = {"bun": _bun, "ponytail": _ponytail, "braid": _braid}
@@ -617,7 +656,7 @@ def _beret(p, st, h, tone, accent):
     points = [q(u * k, v) for u, v in soft]
     p.shape(path(points) + " Z", tone, OUT, (-hh * .13, 0), LIT, lambda: p.line(path([q(u * k, v) for u, v in ((-1.26, -.14), (-1.0, -.24), (-.42, -.30))]), FINE, mix(tone, INK, .4)))
     line = bow(q(-1, 0), q(1, 0), hh * (.05 if st.front else .02))
-    p.line(line, hh * .062 + 2.2)
+    p.line(line, hh * .062 + RIM)
     p.line(line, hh * .062, mix(tone, INK, .42))
     x, y = q(-.12 * k, -.44)
     p.line(f"M {x},{y} q {-hh * .02},{-hh * .06} {hh * .03},{-hh * .09}", IN * 1.6)
@@ -644,7 +683,7 @@ def _headscarf(p, st, h, tone, accent):
                 p.fill(oval(x, y, hh * .032 * lerp(.6, 1, see), hh * .032), mix(tone, (255, 250, 234), .72))
     p.shape(_closed(h, top, low), tone, OUT, (-hh * .12, 0), LIT, dots)
     line = [h.at(*q) for q in low]
-    p.line(path(line), hh * .03 + 2.0)
+    p.line(path(line), hh * .03 + RIM)
     p.line(path(line), hh * .03, mix(tone, INK, .22))
     if st.turn > .1 or st.back:
         x, y = h.at(h.turned(0, -.52), .55)
@@ -697,11 +736,11 @@ def _helmet(p, st, h, tone, accent):
     def ridges():
         for u in (-.42, .0, .42) if st.turn < .9 else (0,):
             a, b = q(u * 1.5, -.02), q(u * .7, -.40)
-            p.line(f"M {a[0]},{a[1]} Q {a[0]},{lerp(a[1], b[1], .7)} {b[0]},{b[1]}", hh * .05 + 1.4, dark, .8)
-            p.line(f"M {a[0]},{a[1]} Q {a[0]},{lerp(a[1], b[1], .7)} {b[0]},{b[1]}", hh * .05 - .6, mix(tone, (255, 250, 234), .25))
+            p.line(f"M {a[0]},{a[1]} Q {a[0]},{lerp(a[1], b[1], .7)} {b[0]},{b[1]}", hh * .05 + RIM, dark, .8)
+            p.line(f"M {a[0]},{a[1]} Q {a[0]},{lerp(a[1], b[1], .7)} {b[0]},{b[1]}", hh * .05, mix(tone, (255, 250, 234), .25))
     p.shape(path(dome) + " Z", tone, OUT, (-hh * .11, 0), LIT, ridges)
     line = bow(q(-1.10, 0), q(1.10, 0), hh * (.05 if st.front else .02))
-    p.line(line, hh * .060 + 2.4)
+    p.line(line, hh * .060 + RIM)
     p.line(line, hh * .060, tone)
     _bill(p, st, h, q, tone, 1.46, .060)
 
