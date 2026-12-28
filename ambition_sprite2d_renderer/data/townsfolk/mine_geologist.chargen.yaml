@@ -1,6 +1,7 @@
 schema: ambition-chargen-v1
 name: Farah
 base: slim_female
+family: toon
 seed: 403
 body:
   height_cm: 160
@@ -10,6 +11,9 @@ hair:
 palette:
   skin: '#ad744d'
   hair: '#31231b'
+face:
+  mouth: smile
+  brow: soft
 outfit:
   top: shirt
   sleeves: long
@@ -28,3 +32,4 @@ outfit:
 game:
   character_id: npc_mine_geologist
   description: "Farah studies the seams and the sounds that come through them."
+  gear: [satchel, rock_hammer, pencil]

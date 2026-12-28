@@ -243,8 +243,9 @@ batches:
       science_coulomba: {overlay: '', head: {sheen: 0.45}, face: {mouth: smile, brow: soft}, outfit: {hat: brimmed, hat_color: '#2b6a60', accent_color: '#5b3a86', outer_length: waist, outer_open: true}, game: {gear: [bolero, hat_finery, side_curls, lace_collar, puff_sleeves, cuff_trim, buckle_sash, hem_band]}}
   - id: 11
     title: The mine, the Neural dimension and the desks of the Gate Authority
-    status: proposed
+    status: published
     proposed: 2026-12-28
+    approved: 2026-12-28
     # The miners get what they work with. The Authority's people have its gold
     # triangle. The two of the Neural dimension wear what they are.
     people:
@@ -260,8 +261,9 @@ batches:
       authority_registrar: {outfit: {outer_length: knee}, face: {mouth: neutral, brow: straight}, game: {gear: [office_seal, pencil, flap_pockets]}}
   - id: 12
     title: The first artists of the Art dimension
-    status: proposed
+    status: published
     proposed: 2026-12-28
+    approved: 2026-12-28
     # Each keeps what makes the parody: the brows and the flowers, the ball of
     # hair, the ruff, the white face, the raven, the sailor's shirt.
     people:

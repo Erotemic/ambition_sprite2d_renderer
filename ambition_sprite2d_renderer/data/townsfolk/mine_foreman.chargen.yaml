@@ -1,6 +1,7 @@
 schema: ambition-chargen-v1
 name: Inez
 base: average_female
+family: toon
 seed: 401
 body:
   height_cm: 171
@@ -10,6 +11,9 @@ hair:
 palette:
   skin: '#805036'
   hair: '#353032'
+face:
+  mouth: neutral
+  brow: heavy
 outfit:
   top: shirt
   sleeves: long
@@ -21,10 +25,11 @@ outfit:
   bottom: trousers
   bottom_color: '#303e47'
   shoes: boots
-  hat: cap
-  hat_color: '#ad701c'
+  hat: helmet
+  hat_color: '#e0a92c'
   accessories:
   - belt
 game:
   character_id: npc_mine_foreman
   description: "Inez oversees the mine shifts. She keeps the deep crew on the payroll while she checks the cavern."
+  gear: [cap_lamp, whistle, soot]
