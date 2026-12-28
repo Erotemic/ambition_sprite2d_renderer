@@ -31,7 +31,7 @@ class Shape:
     hip: float = 56;       thigh: float = 63;  knee: float = 51;     calf: float = 65;   shin: float = 31
     hem: float = 1.0       # how long the rags of the trousers are
     head: float = .9
-    floor: float = 688;    sole: float = 20
+    floor: float = 688;    sole: float = 15
 
 
 @dataclass(frozen=True)
@@ -103,12 +103,21 @@ def draw_upper_arm(p, s, n, o, girth=1.0, joined=False):
     p.mark([D(.93, .56), D(.45, .66), c(*D(-.02, .86)), D(-.45, .60), D(-.86, .58)]); p.mark([D(-.02, .86), D(.02, .62), D(.0, .42)]); p.mark([D(.28, -.3), D(.0, -.62), D(-.3, -.76)], 'ob_skin_sh')
 
 
-def draw_forearm(p, s, n, o, girth=1.0):
-    """From the elbow at (0, 0) to the wrist at (0, n). Its end is open: the fist goes under it."""
-    f, w = s.forearm * girth, s.wrist * (1 + (girth - 1) * .4); a = [c(o * w, n + 12), (o * w * 1.12, n - 12), (o * f * .97, n * .55), (o * f, n * .28), (o * f * .84, 0), (o * f * .5, -26), (0, -35)]
+def forearm_sides(s, n, o, girth=1.0):
+    """The two sides of the forearm, each with half of the round end at the elbow: wrist to elbow, and elbow to wrist."""
+    f, w = s.forearm * girth, s.wrist * (1 + (girth - 1) * .4)
+    a = [c(o * w, n + 12), (o * w * 1.12, n - 12), (o * f * .97, n * .55), (o * f, n * .28), (o * f * .84, 0), (o * f * .5, -26), (0, -35)]
     b = [(-o * f * .5, -26), (-o * f * .84, 0), (-o * f * .96, n * .28), (-o * f * .9, n * .55), (-o * w * 1.1, n - 14), c(-o * w * .96, n + 4)]
+    return a, b
+
+
+def draw_forearm(p, s, n, o, girth=1.0, bent=False):
+    """From the elbow at (0, 0) to the wrist at (0, n). Its end is open: the fist goes under it. ``bent``: it lies over the upper arm,
+    and has no line across the elbow."""
+    f, w = s.forearm * girth, s.wrist * (1 + (girth - 1) * .4); a, b = forearm_sides(s, n, o, girth)
     p.shape(a + b, 'o_skin', ([(-o * f * .62, -10), (-o * f * .68, n * .3), (-o * f * .55, n * .55), (-o * w * .55, n - 22), c(-o * w * .95, n + 2), c(-o * f * 2, n + 2), c(-o * f * 2, -10)], 'ob_skin_sh'), line=False)
-    p.mark(a + b, width=LINE); p.mark([(o * f * .62, 10), (o * f * .52, n * .3), (o * f * .30, n * .5)]); p.mark([(o * f * .12, 14), (-o * f * .04, n * .28), (-o * f * .1, n * .46)])
+    for q in ((a[:5], b[1:]) if bent else (a + b,)): p.mark(q, width=LINE)
+    p.mark([(o * f * .62, 10), (o * f * .52, n * .3), (o * f * .30, n * .5)]); p.mark([(o * f * .12, 14), (-o * f * .04, n * .28), (-o * f * .1, n * .46)])
 
 
 def draw_fist(p, s, o, look='front'):
@@ -178,11 +187,11 @@ def draw_shoe(p, v, i, pitch=0):
     s, J = v.s, v.rest_legs[i]; x, y = J['ankle']; x0, x1 = J['toe']; f = s.floor; top = f - s.sole; g = math.radians(pitch); turned = v.name in ('quarter', 'side'); w = s.shin * (1.12 if v.name == 'side' else 1.0)
     F = lambda q: (x + (q[0] - x) * math.cos(g) - (q[1] - y) * math.sin(g), y + (q[0] - x) * math.sin(g) + (q[1] - y) * math.cos(g)) + tuple(q[2:]); T = lambda q: list(map(F, q))
     o = 1 if turned or abs(x1 - x) > abs(x0 - x) else -1; toe, heel = (x1, x0) if o > 0 else (x0, x1); X = lambda k: x + o * k; behind = v.name == 'back'
-    p.shape(T([c(X(-w - 3), y + 16), (heel, top - 20), c(heel + o, top + 3), c(toe - o * 2, top + 3), (toe - o * 5, top - 14), (toe - o * 20, top - 27), (X(w + 12), top - 34), c(X(w), y + 8), (x, y + 24)]), 'o_shoe',
+    p.shape(T([c(X(-w - 3), y + 16), (heel - o, top - 22), c(heel, top + 3), c(toe - o, top + 3), (toe + o * 1, top - 13), (toe - o * 9, top - 29), *([(toe - o * 28, top - 37), (X(w + 14), top - 38)] if turned else [(toe - o * 24, top - 38)]), c(X(w), y + 8), (x, y + 24)]), 'o_shoe',
             (T([c(heel - o * 20, top - 60), (heel + o * 16, top - 30), (heel + o * 22, top + 6), c(heel - o * 20, top + 6)]), 'o_shoe_sh'))
-    p.shape(T(rounded([(x0 - 3, top - 1), (x1 + 3, top - 1), (x1 + 3, f), (x0 - 3, f)], 4)), 'o_sole'); a = heel + o * (44 if turned else 34); p.shape(T([c(a - o * 5, f + 4), c(a - o * 4, f - 8), (a + o * 8, f - 6), c(a + o * 16, f + 4)]), INK, line=False)
+    p.shape(T(rounded([(x0 - 3, top - 1), (x1 + 3, top - 1), (x1 + 2, f), (x0 - 2, f)], 7)), 'o_sole'); a = heel + o * (44 if turned else 34); p.shape(T([c(a - o * 4, f + 3), c(a - o * 3, f - 6), c(a + o * 12, f + 3)]), INK, line=False)
     if behind: p.mark(T([(X(w - 4), y + 20), (X(w + 4), top - 24), (X(w - 2), top)])); return
-    p.mark(T([(X(8 if turned else -8), top), (X(12 if turned else -4), top - 18), (X(34 if turned else 14), top - 32)]))
+    p.mark(T([(X(16 if turned else -4), top - 2), (X(21 if turned else 1), top - 20), (X(40 if turned else 18), top - 36)]))
     bx, by, t = X(24 if turned else 17), y + 31, math.radians(o * (30 if v.name == 'side' else 18 if turned else 8)); q = lambda u, k: F((bx + u * math.cos(t) - k * math.sin(t), by + u * math.sin(t) + k * math.cos(t)))
     p.shape(rounded([q(-24, -21), q(12, -21), q(17, -8), q(-26, -8)], 6), 'o_shoe'); p.shape(rounded([q(-25, -13), q(18, -13), q(26, 14), q(-20, 14)], 3), 'o_gold'); p.shape([c(*q(-13, -4)[:2]), c(*q(10, -4)[:2]), c(*q(14, 5)[:2]), c(*q(-10, 5)[:2])], 'o_shoe', line=False)
     p.mark([c(*q(*k)) for k in ((-13, -4), (10, -4), (14, 5), (-10, 5), (-13, -4))])
@@ -198,7 +207,9 @@ def draw_hips(p, v, ink=False):
     for q in v.pockets: p.mark(q)
     if v.fly: (a, b), (d, e), w = v.fly; p.mark([(a, b), (a, (b + e) / 2), (d, e)]); p.mark([(a + w, b), (a + w, b + 34), (a + w * .8, e - 16), (d, e)])
     if v.name == 'back': p.mark([(0, 268), (0, 342)]); p.shape([c(-66, 336), (-34, 342), (0, 330), (34, 342), c(66, 336), (36, 350), (0, 345), (-36, 350)], 'ob_trousers_sh', line=False); p.mark([(-66, 336), (-36, 350), c(0, 345), (36, 350), (66, 336)])
-    if v.fork: x, y = v.fork; [p.shape([c(x, y - 2), (x + k * 16, y - 2 + h * .35), c(x + k * 42, y + h), (x + k * 14, y + 6 + h * .45), c(x, y + 10)], 'ob_trousers_sh', line=False) for k in (-1, 1) for h in ((-20, 42) if v.name != 'back' else (34,))]
+    if v.fork:                                     # the seam goes down between his legs, and two short folds leave it
+        x, y = v.fork; p.mark([(x, y - 2), (min(v.hips, key=lambda q: -q[1])[0], 392)])
+        if v.name != 'back': p.mark([(x - 30, y + 2), (x - 14, y + 9), (x, y + 8)], 'ob_trousers_sh', FINE * 1.5); p.mark([(x + 30, y + 2), (x + 14, y + 9), (x, y + 8)], 'ob_trousers_sh', FINE * 1.5)
 
 
 def draw_torso(p, v):
@@ -265,5 +276,5 @@ def draw_neck(p, v):
 
 def draw_head(p, v):
     """The head of ``_oiler_v2``, at the size and place it has on this body. Its chin stays at y = 0; the width of its face is ``Shape.face`` of the thin form."""
-    k = v.s.head; w = SimpleNamespace(name=v.name, a=v.a, s=base.Shape()); keep = p.line, p.fine; p.line, p.fine = LINE / k, FINE / k
+    k = v.s.head; w = SimpleNamespace(stream=v.stream, name=v.name, a=v.a, s=base.Shape()); keep = p.line, p.fine; p.line, p.fine = LINE / k, FINE / k
     p.out.append(f'<g transform="translate({HEAD[v.name]} 0) scale({k})">'); base.draw_head(p, w); p.out.append('</g>'); p.line, p.fine = keep

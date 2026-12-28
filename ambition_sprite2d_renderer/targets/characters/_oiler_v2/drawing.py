@@ -10,11 +10,13 @@ from dataclasses import dataclass, field
 from .._alice_v3.body import rounded
 from .._alice_v3.head import C, INK, SHADE, Pen, c, smooth
 from .._bob_v2.drawing import band, lerp, segment, way
+from .._cast.cloth import BendPen
 
 C.update(o_wrap='#fbe3c8', o_wrap_sh='#c9b19a', o_line='#4a3a34', o_hair='#a69c9f', o_hair_sh='#716a6e', o_skin='#fdac60', o_skin_sh='#c4743d', o_coat='#34497f', o_coat_sh='#24325e', o_gold='#fdb131', o_gold_sh='#d98f22',
          o_trim='#83502f', o_trim_sh='#653b22', o_apron='#834a2b', o_apron_sh='#65371f', o_belt='#5b3625', o_shirt='#fde6cd', o_shirt_sh='#d3b8a0', o_cloth='#503529', o_cloth_sh='#33201c', o_shoe='#553a2e', o_shoe_sh='#442d25', o_sole='#4c3938', o_mouth='#3a1d18', o_shade='#0b0b10')
 for k in [k for k in C if k.startswith('o_') and k.endswith('_sh')]: SHADE[k] = 1.0
 LINE, FINE = 6.2, 3.0
+THIN = 3.8                     # the line of what is small and inside his outline: the collar, the cravat, the edges of the coat
 S = lambda *q: [c(*p) for p in q]
 flip = lambda pts, m: [(2 * m - q[0], q[1]) + tuple(q[2:]) for q in pts]
 
@@ -23,7 +25,7 @@ flip = lambda pts, m: [(2 * m - q[0], q[1]) + tuple(q[2:]) for q in pts]
 class Shape:
     sleeve: float = 27;  roll: float = 32;  forearm: float = 16;  wrist: float = 12.5;  hand: float = 1.6
     hip: float = 33;     knee: float = 31;  hem: float = 34       # straight trousers that break over the shoe
-    floor: float = 693;  sole: float = 18
+    floor: float = 693;  sole: float = 14
     face: float = 1.13             # how wide his face is. 1 is the sheet
 
 
@@ -49,6 +51,8 @@ class Oiler:
     line: float = LINE
     fine: float = FINE
 
+    def pen(self): return BendPen(self.line, self.fine)
+
 
 _coat = [(-30, 6), (-52, 24), (-82, 40), (-72, 90), (-60, 150), (-64, 196), (-80, 280), (-99, 390), c(-113, 474), (-80, 483), c(-43, 486), (-40, 330), (-31, 200), (-28, 60), c(-24, 20)]
 _edge = [c(-26, 4), (-46, 22), (-50, 36), c(-38, 47), (-46, 58), (-46, 200), (-52, 330), c(-58, 480), c(-42, 486), (-40, 330), (-31, 200), (-29, 60), c(-24, 24)]
@@ -63,8 +67,8 @@ VIEWS = dict(
         arms=(dict(shoulder=(-66, 66), elbow=(-82, 184), wrist=(-83, 272)), dict(shoulder=(54, 66), elbow=(74, 180), wrist=(80, 268))), thumbs=(1, -1), rolls=(165, 235), sides=('left', 'right'),
         legs=(dict(hip=(-50, 330), knee=(-56, 500), ankle=(-66, 632), toe=(-104, -4)), dict(hip=(20, 330), knee=(21, 500), ankle=(20, 632), toe=(-11, 112))),
         coats=([(-34, 4), (-48, 22), (-84, 40), (-78, 100), (-54, 160), (-54, 200), (-66, 262), (-92, 360), c(-115, 468), (-66, 481), c(-3, 486), (3, 330), (8, 200), (5, 90), c(-10, 44), c(-20, 20)],
-               [c(34, 18), (50, 34), (62, 56), (70, 150), (80, 300), c(96, 474), c(72, 481), (62, 330), (55, 180), (50, 80), c(40, 44)]),
-        edges=([c(-30, 2), (-46, 20), (-30, 38), c(-14, 48), (-18, 56), (-10, 110), (-10, 250), c(-14, 482), c(-3, 486), (3, 330), (8, 200), (5, 90), c(-8, 44), c(-22, 18)], [c(30, 14), (42, 32), c(46, 44), (54, 90), (60, 200), (66, 330), c(80, 480), c(72, 481), (62, 330), (55, 180), (50, 80), c(38, 44)]),
+               [(29, 22), (50, 34), (62, 56), (70, 150), (80, 300), c(96, 474), c(72, 481), (62, 330), (55, 180), (50, 80), c(40, 44)]),
+        edges=([c(-30, 2), (-46, 20), (-30, 38), c(-14, 48), (-18, 56), (-10, 110), (-10, 250), c(-14, 482), c(-3, 486), (3, 330), (8, 200), (5, 90), c(-8, 44), c(-22, 18)], [(27, 20), (42, 32), c(46, 44), (54, 90), (60, 200), (66, 330), c(80, 480), c(72, 481), (62, 330), (55, 180), (50, 80), c(38, 44)]),
         hems=([(-124, 460), (-66, 472), (2, 477)], [(68, 472), (100, 465)]), diamonds=((-31, 437, 11), (83, 432, 4)), behind=S((-20, 100), (60, 100), (90, 470), (-10, 470)),
         apron=[c(5, 90), c(50, 90), (56, 200), c(65, 456), (34, 459), c(1, 458), (8, 200)], seams=([(6, 138), (53, 138)], [(9, 226), (34, 242), (56, 226)], [(6, 318), (36, 330), (62, 318)]), belt=(8, 56, 173, 203), buckle=(42, 187, 13, 17),
         neck=(-26, 14), cravat=(17, 40, 8), shoes=(-50, 52)),
@@ -73,7 +77,7 @@ VIEWS = dict(
         legs=(dict(hip=(-26, 330), knee=(-30, 500), ankle=(-37, 632), toe=(-78, 67)), dict(hip=(-24, 330), knee=(-27, 500), ankle=(-33, 632), toe=(-74, 71))),
         coats=([(-38, 8), (-52, 32), (-66, 70), (-68, 110), (-58, 160), (-56, 206), (-68, 270), (-84, 370), c(-97, 474), (-30, 485), c(37, 483), (36, 300), (31, 130), (14, 60), c(0, 40), c(-20, 14)],),
         edges=([c(-38, 8), c(-46, 24), (-18, 40), c(6, 50), (18, 110), (21, 220), c(20, 484), c(37, 483), (36, 300), (31, 130), c(14, 56), c(-2, 34)],), hems=([(-104, 464), (-30, 476), (42, 474)],), diamonds=((2, 437, 11),), behind=None,
-        apron=[c(26, 90), c(41, 90), (47, 160), (51, 230), c(63, 448), c(34, 455), (34, 220)], seams=([(38, 318), (55, 318)],), belt=None, buckle=(47, 186, 6, 17), neck=(-28, 12), cravat=(20, 40, 14), shoes=(0,)),
+        apron=[c(4, 90), c(41, 90), (47, 160), (51, 230), (56, 300), (59, 370), c(63, 448), c(-14, 455), (-11, 370), (-10, 300), (-8, 220)], seams=([(-8, 312), (24, 322), (55, 316)],), belt=None, buckle=(47, 186, 6, 17), neck=(-28, 12), cravat=(20, 40, 14), shoes=(0,)),
     back=dict(
         arms=(dict(shoulder=(70, 62), elbow=(93, 184), wrist=(106, 272)), dict(shoulder=(-74, 62), elbow=(-94, 184), wrist=(-108, 272))), thumbs=(-1, 1), rolls=(20, 340), sides=('left', 'right'),
         legs=(dict(hip=(36, 330), knee=(40, 500), ankle=(43, 632), toe=(12, 94)), dict(hip=(-42, 330), knee=(-48, 500), ankle=(-54, 632), toe=(-104, -25))),
@@ -83,8 +87,9 @@ VIEWS = dict(
 # ---- limbs ------------------------------------------------------------------------------------------------------------------------
 
 
-def leg_widths(s, first):
-    h, k, m = s.hip, s.knee, s.hem; return [(0, h, h), (.5, h - 1, h - 1), (1, k, k)], [(0, k, k), (.55, k, k), (.84, m + (1 if first else 0), m), (1, m - 6, m - 6)]   # the shin ends at ``HEM`` of its length
+def leg_widths(s, first, slim=False):
+    """``slim``: from the side the coat hides the hips, and they must not come out behind it when it swings."""
+    h, k, m = s.hip, s.knee, s.hem; t = h - 13 if slim else h; return [(0, t, t), (.5, h - (6 if slim else 1), h - 1), (1, k, k)], [(0, k, k), (.55, k, k), (.84, m + (1 if first else 0), m), (1, m - 6, m - 6)]   # the shin ends at ``HEM`` of its length
 
 
 HEM = .94
@@ -94,13 +99,13 @@ def draw_shoe(p, v, i, pitch=0):
     """The shoe of leg ``i`` as he stands: a wide buckle over the front, and a sole with a heel."""
     s, J = v.s, v.rest_legs[i]; A = J['ankle']; x0, x1 = J['toe']; f = s.floor; top = f - s.sole; x, y = A; w = s.hem - 7; g = math.radians(pitch); side = v.name in ('quarter', 'side')
     F = lambda q: (x + (q[0] - x) * math.cos(g) - (q[1] - y) * math.sin(g), y + (q[0] - x) * math.sin(g) + (q[1] - y) * math.cos(g)) + tuple(q[2:]); T = lambda q: list(map(F, q))
-    if side: pts, cap = [c(x - w, y - 8), (x - w - 3, y + 16), c(x0 + 2, top + 3), c(x1 - 2, top + 3), (x1 - 6, top - 14), (x1 - 24, top - 26), (x + w + 14, top - 30), c(x + w, y - 8)], [(x + 14, top), (x + 20, top - 20), (x + 38, top - 30)]
+    if side: pts, cap = [c(x - w, y - 8), (x - w - 3, y + 16), c(x0 + 2, top + 3), c(x1 - 2, top + 3), (x1 - 1, top - 13), (x1 - 11, top - 27), (x1 - 30, top - 34), (x + w + 14, top - 35), c(x + w, y - 8)], [(x + 18, top - 2), (x + 24, top - 20), (x + 42, top - 32)]
     else:
         o = -1 if abs(x0 - x) > abs(x1 - x) else 1; out = x0 if o < 0 else x1; inn = x1 if o < 0 else x0
-        pts = [c(x - o * w, y - 8), (inn - o * 1, top - 26), c(inn, top + 3), c(out, top + 3), (out - o * 6, top - 20), (out - o * 20, top - 36), c(x + o * (w - 2), y - 8)]; cap = [(x - o * 14, top), (x - o * 8, top - 22), (x + o * 14, top - 34)]
+        pts = [c(x - o * w, y - 8), (inn - o * 1, top - 26), c(inn, top + 3), c(out, top + 3), (out - o * 1, top - 16), (out - o * 12, top - 34), c(x + o * (w - 2), y - 8)]; cap = [(x - o * 14, top), (x - o * 8, top - 22), (x + o * 14, top - 34)]
     p.shape(T(pts), 'o_shoe', (T([c(x0 - 9, top - 7), c(x1 + 9, top - 7), c(x1 + 9, top + 9), c(x0 - 9, top + 9)]), 'o_shoe_sh')); p.mark(T(cap), width=FINE)
-    p.shape(T(S((x0 - 1, top), (x1 + 2, top), (x1 + 2, f), (x0 - 1, f))), 'o_sole')
-    if side: p.shape(T([c(x + 6, f + 4), c(x + 8, f - 6), (x + 24, f - 5), c(x + 34, f + 4)]), INK, line=False)
+    p.shape(T(rounded([(x0 - 1, top), (x1 + 2, top), (x1 + 1, f), (x0, f)], 6)), 'o_sole')
+    if side: p.shape(T([c(x + 2, f + 3), c(x + 3, f - 6), c(x + 18, f + 3)]), INK, line=False)
     if v.name != 'back':
         b = v.shoes[min(i, len(v.shoes) - 1)] + (4 if i and v.name == 'side' else 0); t = math.radians(28 if side else 0); q = lambda u, w_: F((b + u * math.cos(t) - w_ * math.sin(t), y + 5 + u * math.sin(t) + w_ * math.cos(t))); k = 1 if side else .95
         p.shape(rounded([q(-19 * k, -11), q(16 * k, -11), q(20 * k, 12), q(-20 * k, 12)], 3), 'o_gold'); p.shape([c(*q(-9, -3)), c(*q(8, -3)), c(*q(10, 5)), c(*q(-10, 5))], 'o_shoe', line=False)
@@ -135,21 +140,23 @@ def draw_roll(p, s, n):
 
 
 def draw_hips(p, v, ink=False):
-    a, b = v.rest_legs[0]['hip'][0], v.rest_legs[1]['hip'][0]; l, r = min(a, b) - v.s.hip, max(a, b) + v.s.hip
+    a, b = v.rest_legs[0]['hip'][0], v.rest_legs[1]['hip'][0]; w = v.s.hip - (15 if v.name in ('quarter', 'side') else 0); l, r = min(a, b) - w, max(a, b) + w
     p.shape([c(l + 12, 250), (l, 310), (l + 6, 352), ((l + r) / 2, 372), (r - 6, 352), (r, 300), c(r - 12, 250)], 'o_cloth', line=ink)
 
 
 def draw_coat_behind(p, v):
-    if v.name == 'quarter': p.shape(S((6, 16), (35, 16), (50, 34), (52, 90), (8, 90)), 'o_trim_sh', line=False)
-    if v.behind: p.shape(v.behind, 'o_coat_sh', line=False)
+    if v.name == 'quarter': p.shape(S((14, 34), (32, 28), (50, 38), (52, 90), (8, 90)), 'o_trim_sh', line=False)
+    if v.behind: p.shape(v.behind, 'o_coat_sh')
 
 
 def draw_front(p, v):
     """His shirt, the cravat and the apron, in the opening of the coat."""
     if not v.apron: return
-    a = v.apron; x0, x1 = v.neck; p.shape(S((x0, 20), (x1 + 2, 20), (v.cravat[0] + 24, 60), (a[1][0] + 1, 96), (a[0][0], 96)), 'o_apron_sh', line=False)
+    a = v.apron; x0, x1 = v.neck; p.shape(S((x0, 20), (x1 + 2, 20), (v.cravat[0] + (12 if v.name == 'side' else 24), 60), (a[1][0] + 1, 96), (a[0][0], 96)), 'o_apron_sh', line=False)
     p.shape(a, 'o_apron', ([c(a[1][0] - 7, 80), (a[2][0] - 8, 200), c(a[3][0] - 9, 470), c(a[3][0] + 20, 470), c(a[1][0] + 20, 80)], 'o_apron_sh'))
+    Pen.count += 1; j = f'k{Pen.count}'; p.out.append(f'<clipPath id="{j}"><path d="{smooth(p.through(a))}"/></clipPath><g clip-path="url(#{j})">')
     for q in v.seams: p.mark(q, width=FINE)
+    p.out.append('</g>')
     if v.belt: X0, X1, y0, y1 = v.belt; p.shape(S((X0, y0), (X1, y0), (X1 + 1, y1), (X0 - 1, y1)), 'o_belt')
     x, y, w, h = v.buckle; p.shape(rounded([(x - w, y - h), (x + w, y - h), (x + w, y + h), (x - w, y + h)], 4), 'o_gold')
     if w > 8: p.shape(S((x - w + 8, y - h + 8), (x + w - 8, y - h + 8), (x + w - 8, y + h - 8), (x - w + 8, y + h - 8)), 'o_belt'); p.mark([(x - w + 5, y), (x + 1, y)], 'o_gold', FINE * 1.5)
@@ -158,20 +165,20 @@ def draw_front(p, v):
 def draw_collar(p, v):
     """The points of the shirt collar and the cravat with its knot."""
     if not v.cravat: return
-    x, y, t = v.cravat; x0, x1 = v.neck; side = v.name == 'side'
-    p.shape([c(x0 - 2, 4), c(x0 - 5, 40), c(x - 6, y + 42), c(x + 10, y + 42), c(x1 + (3 if side else 9), 36), c(x1 + 4, 4), c(x, y - 12)], 'o_shirt', (S((x0 - 9, 34), (x - 8, y + 4), (x + 30, y + 2), (x + 30, y + 60), (x0 - 9, y + 60)), 'o_shirt_sh'))
-    if not side: p.shape([c(x0 - 1, 3), c(x - 3, y - 7), (x - 10, y + 5), c(x0 - 3, 40)], 'o_shirt'); p.shape([c(x1 + 2, 3), c(x + 4, y - 7), (x + 12, y + 5), c(x1 + 7, 38)], 'o_shirt')
+    x, y, t = v.cravat; x0, x1 = v.neck; side = v.name == 'side'; turned = v.name in ('quarter', 'side'); keep, p.line = p.line, THIN
+    p.shape([c(x0 - 2, 4), c(x0 - 5, 40), c(x - 6, y + 42), c(x + 10, y + 42), c(x1 + (3 if side else 9), 36), *([c(x1 + 1, 16)] if turned else [c(x1 + 4, 4), c(x, y - 12)])], 'o_shirt', (S((x0 - 9, 34), (x - 8, y + 4), (x + 30, y + 2), (x + 30, y + 60), (x0 - 9, y + 60)), 'o_shirt_sh'))
+    if not side: p.shape([c(x0 - 1, 3), c(x - 3, y - 7), (x - 10, y + 5), c(x0 - 3, 40)], 'o_shirt'); p.shape([c(x1 + 1, 15) if turned else c(x1 + 2, 3), c(x + 4, y - 7), (x + 12, y + 5), c(x1 + 7, 38)], 'o_shirt')
     q = lambda u, w: (x + u + t * w / 45, y + w)
     p.shape([c(*q(-4, 6)), q(-13, 28), c(*q(-17, 38)), c(*q(-9, 49)), c(*q(0, 45)), c(*q(9, 49)), c(*q(17, 38)), q(12, 26), c(*q(5, 6))] if not side else [c(*q(-3, 4)), q(-2, 24), c(*q(2, 46)), c(*q(12, 40)), q(16, 24), c(*q(6, 4))], 'o_shirt', ([c(*q(1, 0)), c(*q(2, 60)), c(*q(30, 60)), c(*q(30, 0))], 'o_shirt_sh'))
-    p.mark([q(0, 10), q(0, 42)], 'o_line', FINE * .8); p.disc(x, y, 8, 8.5, 'o_shirt', LINE * .75)
+    p.mark([q(0, 10), q(0, 42)], 'o_line', FINE * .8); p.disc(x, y, 8, 8.5, 'o_shirt', THIN); p.line = keep
 
 
 def draw_coat(p, v, i=None):
     for k, pts in enumerate(v.coats):
         if i is not None and k != i: continue
-        far = k == 1; p.shape(pts, 'o_coat'); Pen.count += 1; j = f'k{Pen.count}'; d = smooth(pts); p.out.append(f'<clipPath id="{j}"><path d="{d}"/></clipPath><g clip-path="url(#{j})"><path d="{smooth(v.hems[k], False)}" fill="none" stroke="{C["o_gold"]}" stroke-width="17"/></g><path d="{d}" fill="none" stroke="{INK}" stroke-width="{LINE}"/>')
+        far = k == 1; p.shape(pts, 'o_coat'); Pen.count += 1; j = f'k{Pen.count}'; d = smooth(p.through(pts)); p.out.append(f'<clipPath id="{j}"><path d="{d}"/></clipPath><g clip-path="url(#{j})"><path d="{smooth(p.through(v.hems[k]), False)}" fill="none" stroke="{C["o_gold"]}" stroke-width="17"/></g><path d="{d}" fill="none" stroke="{INK}" stroke-width="{LINE}"/>')
         if k < len(v.edges):
-            e = v.edges[k]; Pen.count += 1; j2 = f'k{Pen.count}'; de = smooth(e); p.out.append(f'<path d="{de}" fill="{C["o_trim"]}"/><clipPath id="{j2}"><path d="{de}"/></clipPath><g clip-path="url(#{j2})"><path d="{smooth(v.hems[k], False)}" fill="none" stroke="{C["o_gold"]}" stroke-width="17"/></g><path d="{de}" fill="none" stroke="{INK}" stroke-width="{LINE * .8:.1f}"/>')
+            e = v.edges[k]; Pen.count += 1; j2 = f'k{Pen.count}'; de = smooth(p.through(e)); p.out.append(f'<path d="{de}" fill="{C["o_trim"]}"/><clipPath id="{j2}"><path d="{de}"/></clipPath><g clip-path="url(#{j2})"><path d="{smooth(p.through(v.hems[k]), False)}" fill="none" stroke="{C["o_gold"]}" stroke-width="17"/></g><path d="{de}" fill="none" stroke="{INK}" stroke-width="{THIN}"/>')
     for k, (x, y, w) in enumerate(v.diamonds):
         if v.name in ('front', 'quarter') and i is not None and k != i: continue
         p.mark([c(x, y - 19), c(x + w, y), c(x, y + 19), c(x - w, y), c(x, y - 19), c(x + w, y)], 'o_gold', 5)
@@ -254,8 +261,16 @@ def draw_features(p, v):
     m, k = MIDDLE[n]; k = 1 + (v.s.face - 1) * k * .5; out.out.append(f'<g transform="translate({m * (1 - k):.2f} 0) scale({k:.3f} 1)">{"".join(q.out)}</g>')
 
 
+def blown(v, pts):
+    """The curls where the air takes them: their tips go back, and up a little. The roots stay under the cap."""
+    back = getattr(v, 'stream', 0); o = -1 if v.name in ('quarter', 'side') else 0
+    if not back or not o: return pts
+    def go(q): free = max(0, min(1, (-30 - q[0]) / 45)) * max(0, min(1, (q[1] + 85) / 70)); return (q[0] + o * back * .55 * free, q[1] - abs(back) * .35 * free) + tuple(q[2:])
+    return [go(q) for q in pts]
+
+
 def draw_hair(p, v):
-    for q in HAIR[v.name]: x = [a[0] for a in q]; p.shape(q, 'o_hair', ([c(min(x) - 9, -14), (sum(x) / len(x), -20), c(max(x) + 9, -14), c(max(x) + 9, 9), c(min(x) - 9, 9)], 'o_hair_sh'))
+    for q in HAIR[v.name]: q = blown(v, q); x = [a[0] for a in q]; p.shape(q, 'o_hair', ([c(min(x) - 9, -14), (sum(x) / len(x), -20), c(max(x) + 9, -14), c(max(x) + 9, 9), c(min(x) - 9, 9)], 'o_hair_sh'))
     if v.name == 'back':
         for x in (-34, -12, 12, 36): p.mark([(x, -58), (x + 2, -38), (x - 1, -18)], 'o_hair_sh', FINE)
 

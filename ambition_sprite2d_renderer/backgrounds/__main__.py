@@ -27,6 +27,7 @@ from pathlib import Path
 from PIL import Image
 
 from .. import provenance
+from ..content_library import owns_scenery
 if __name__ == "__main__":
     from .. import read_record
     read_record.start(provenance.repo_root(), [provenance.asset_root(), Path(__file__).resolve().parents[2] / ".cache"])
@@ -135,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         print(args.out)
         return 0
     if args.command == "draw":
-        themes = _themes(args.themes)
+        themes = args.themes and _themes(args.themes) or [theme for theme in _themes([]) if owns_scenery(theme)]
         if args.jobs < 1:
             draw.error("--jobs must be positive")
         args.out_dir.mkdir(parents=True, exist_ok=True)

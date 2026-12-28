@@ -164,6 +164,29 @@ def shell_crown(c):
     c.line([(-27,-4),(27,-4)], '#b9dcf2', 1.5)
 
 
+def nightcap_brim(c, side):
+    # A rolled cuff, close to the head.
+    _leaf(c, side, [(-4,-5),(6,-6),(10,-4),(12,0),(10,4),(5,6),(-4,6)], '#f4efe2', ('#ffffff', [(0,-3),(8,-3)]))
+
+
+def nightcap_crown(c):
+    # A long striped cap: it folds over, and its tail hangs down with a tassel.
+    parts.hat_front(c, '#f4efe2', '#ffffff')
+    c.poly([(-28,0),(-25,-12),(-16,-24),(-4,-32),(7,-34),(15,-31),(19,-24),(20,-10),(22,0)], '#f1ebfa', INK, 2.4)
+    for stripe in ([(-24,-14),(-18,-22),(-13,-6),(-21,-6)], [(-11,-28),(-4,-32),(1,-6),(-6,-6)], [(5,-33.5),(11,-32.5),(14,-6),(8,-6)]):
+        c.poly(stripe, '#8d7fd0', None)
+    c.line([(-23,-11),(-15,-22),(-5,-30)], '#ffffff', 1.8)
+    c.poly([(-29,-8),(27,-8),(28,4),(-29,4)], '#f4efe2', INK, 1.6)
+    for x in range(-23, 26, 7):
+        c.line([(x,-6),(x-1,2)], '#c9bfae', 1.4)
+    # The tail comes over the fold, in front of the cuff.
+    c.poly([(3,-34),(14,-34),(24,-29),(30,-19),(31,-5),(24,-4),(21,-14),(15,-21),(6,-25)], '#f1ebfa', INK, 2.2)
+    c.poly([(15,-32.5),(22,-29),(17,-20.5),(12,-23)], '#8d7fd0', None)
+    c.poly([(28,-21),(30,-13),(22.5,-10.5),(20.5,-15)], '#8d7fd0', None)
+    c.disk((27,0), 5.4, '#ffd77a', INK, 1.4)
+    c.disk((25.6,-1.6), 1.9, '#fff4cf', None)
+
+
 # --- chimneys: the saddle is at y 17, and the mouth is at `mouth` ------------
 
 def _turned(c, half, ramp=None):
@@ -243,6 +266,23 @@ def eggcup_stack(c):
     round_box(c, -30,-52,30,-46, ((0.,'#2f5f8c'),(.25,'#a4cdea'),(1.,'#2f5f8c')), across=True, w=1.2, count=14)
     _mouth(c, -62, 27)
     round_box(c, -13,-22,13,-16, parts.BRASS_ROUND, across=True, w=1.3)
+
+
+def lantern_stack(c):
+    # A storm lantern: a brass font, a lit globe in its wires, and a vented cap.
+    _turned(c, ((5,20),(0,19),(-8,14),(-16,14),(-20,21),(-25,21)), parts.BRASS_ROUND)
+    globe = ((-25,15),(-32,22),(-42,24),(-52,20),(-57,15))
+    _turned(c, globe, ((0.,'#c9792c'),(.2,'#ffe7a6'),(.45,'#fff8de'),(.75,'#f5b95a'),(1.,'#a85f24')))
+    c.poly([(0,-27),(-7,-34),(-4,-41),(0,-52),(5,-41),(7,-33)], '#f0913c', None)
+    c.poly([(0,-29),(-3.5,-34),(0,-44),(3.5,-34)], '#fff8de', None)
+    for way in (-1, 1):
+        c.line([(way*20,-24),(way*27,-41),(way*18,-59)], INK, 4.2)
+        c.line([(way*20,-24),(way*27,-41),(way*18,-59)], metal.BRASS_D, 2.)
+    round_box(c, -26,-44,26,-40, parts.BRASS_ROUND, across=True, w=1.2, count=12)
+    _turned(c, ((-57,20),(-61,23),(-66,15),(-74,14),(-77,18)))
+    for x in (-8, 0, 8):
+        c.line([(x,-71),(x,-67)], '#1c1a20', 2.8)
+    _mouth(c, -77, 18)
 
 
 # --- what the tender carries, from x -91 to -5 over its rim at y -45 ---------
@@ -327,6 +367,24 @@ def salt_heap(c):
     c.line([(-23,-89),(-15,-86.5)], '#a9774a', 2.6)
 
 
+def made_bed(c):
+    # A brass bed, with the covers turned down.
+    c.poly([(-86,-43),(-86,-58),(-9,-58),(-9,-43)], '#efe7da', INK, 1.8)
+    c.poly([(-84,-57),(-83,-67),(-77,-71),(-64,-70),(-60,-64),(-61,-57)], '#ffffff', INK, 1.7)
+    c.poly([(-80,-60),(-78,-66),(-67,-66),(-70,-60)], '#d7dbe8', None)
+    quilt = [(-60,-42),(-61,-62),(-52,-68),(-30,-67),(-12,-63),(-9,-42)]
+    c.poly(quilt, '#6d62b5', INK, 1.8)
+    for n, x in enumerate((-58,-46,-34,-22)):
+        for m, y in enumerate((-60,-51)):
+            c.poly([(x,y),(x+11,y),(x+11,y+8),(x,y+8)], ('#e39a5c','#cfc8ee','#4f7f9a','#f1d27c')[(n+2*m) % 4], '#3a3266', 1.)
+    c.poly([(-62,-62),(-53,-69),(-47,-68),(-55,-60),(-55,-43),(-62,-43)], '#ffffff', INK, 1.4)
+    for x, top in ((-89,-88),(-7,-76)):
+        c.line([(x,-42),(x,top)], INK, 6.)
+        c.line([(x,-42),(x,top)], metal.BRASS_D, 3.4)
+        c.line([(x-.8,-42),(x-.8,top)], metal.GOLD, 1.2)
+        c.disk((x,top-2), 4.4, metal.GOLD, INK, 1.3)
+
+
 # --- badges, about the middle of the forearm's shield ------------------------
 
 def clock_badge(c):
@@ -379,6 +437,12 @@ def egg_badge(c):
     c.poly([(0,-14),(7,-9),(10,0),(9,8),(4,13),(-4,13),(-9,8),(-10,0),(-7,-9)], '#fff6e2', INK, 1.5)
     c.line([(-9,2),(-4,-2),(0,4),(4,-1),(9,3)], INK, 1.6)
     c.disk((-3,-7), 1.8, '#ffffff', None)
+
+
+def moon_badge(c):
+    c.disk((0,0), 14, '#2b2758', INK, 1.4)
+    c.poly([polar(11,a) for a in range(40,321,20)] + [(polar(8.4,a)[0]+4.6, polar(8.4,a)[1]) for a in range(300,59,-20)], '#ffe08a', INK, 1.1)
+    c.poly([(polar(4.4 if n % 2 == 0 else 1.9, n*36-90)[0]+6, polar(4.4 if n % 2 == 0 else 1.9, n*36-90)[1]-1) for n in range(10)], '#fff4cf', None)
 
 
 TOMAS = Livery(
@@ -439,6 +503,15 @@ HUMPTY_DUMPER = Livery(
         '#5b6270': '#efe4c8', '#4a505d': '#d8caa8'},
     ramps={parts.JACKET: shades('#9c8c66','#d8caa8','#f6ecd6','#ffffff')},
 )
-#: The first three pull a passenger train east, and the last three pull the
-#: same trains west. The freight is Anthony Thracite's.
-LOCOMOTIVES = (TOMAS, JACK_NIMBLE, CONTRARY_MARY, ANTHONY_THRACITE, MISS_MUFFLER, GEORGIE_PORTER, HUMPTY_DUMPER)
+WEE_WILLIE_CLINKER = Livery(
+    'wee_willie_clinker', stack=lantern_stack, load=made_bed, badge=moon_badge, brim=nightcap_brim, crown=nightcap_crown,
+    squint=-.75, mouth=77., solid_plow=True,
+    colours=family(('RED','#d98a4c'),('RED_D','#8a4a2a'),('RED_L','#ffc88a'),
+                   ('BOILER','#c9c3e6'),('BOILER_L','#f1eefc'),('BOILER_D','#8b83b4'),
+                   ('CREAM','#fff1cc')) | {'#5b6270': '#9187d2', '#4a505d': '#7a70bd'},
+    ramps={parts.JACKET: shades('#2f2a63','#4d4694','#837ace','#d9d3f7')},
+)
+#: The first three pull a passenger train east, and the three from Miss Muffler
+#: pull the same trains west. The freight is Anthony Thracite's going east, and
+#: Wee Willie Clinker's going west.
+LOCOMOTIVES = (TOMAS, JACK_NIMBLE, CONTRARY_MARY, ANTHONY_THRACITE, MISS_MUFFLER, GEORGIE_PORTER, HUMPTY_DUMPER, WEE_WILLIE_CLINKER)
