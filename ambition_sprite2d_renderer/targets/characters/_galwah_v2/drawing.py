@@ -12,7 +12,7 @@ from .._alice_v3.head import C, SHADE
 from .._cast.drawing import INK, Pen, band, c, lerp, rounded, segment, smooth, way
 
 # His colours are in the palette that the pen reads, with ``g_`` before the name.
-C.update(g_skin='#fdbb87', g_skin_sh='#cb8459', g_hair='#2f1f1a', g_hair_lt='#855c49', g_hair_line='#1a100e', g_coat='#404936', g_coat_sh='#262c24', g_trim='#a0a583', g_lining='#1d211d',
+C.update(g_skin='#fdbb87', g_skin_sh='#cb8459', g_hair='#4a2f25', g_hair_lt='#5f3f32', g_hair_line='#2a1914', g_coat='#404936', g_coat_sh='#262c24', g_trim='#a0a583', g_lining='#1d211d',
          g_shirt='#fce4be', g_shirt_sh='#d6bb96', g_cloth='#a68182', g_cloth_sh='#66504f', g_shoe='#503229', g_shoe_sh='#36211b', g_shoe_lt='#a47661', g_belt='#54342a', g_belt_sh='#3b231c',
          g_gold='#fccf1f', g_gold_sh='#d5961c', g_buckle='#e6b12f', g_white='#fdf9f2', g_iris='#4a2d22', g_pupil='#170f0e', g_lip='#5d3021', g_mouth='#6d2620', g_teeth='#fdf6ea')
 SHADE.update({k: 1.0 for k in C if k.startswith('g_')})
@@ -448,14 +448,14 @@ def draw_locks(p, v, group):
 
 #: His face: along its contour, which has a line, then back along the hair, which has none.
 FACE = dict(front=([c(35.5, -54), (34, -38), (30, -22), (18, -8), (7, -2), (-6, -2), (-17, -8), (-30, -22), (-33, -38), c(-34.5, -54)], [c(-35, -68), c(-28, -84), c(-14, -88), c(8, -85), (26, -88), c(31, -84), c(36, -68)]),
-            quarter=([c(33, -84), (36, -73), c(36.5, -65.5), c(32, -62.5), (29.5, -56), (31.5, -50), (37, -45), (43, -40.5), (41, -36), c(36.5, -32), (37, -27), c(36, -23), (35.5, -12), (34, -3), (29, 1), (20, 1.5), (8, -1.5), (-6, -7), (-17, -13), c(-25, -29)], [c(-34, -44), (-24, -62), c(-14, -84), c(-2, -93), (12, -90), c(24, -85)]),
+            quarter=([c(34.5, -86), (39.5, -76), (41, -64), (39.5, -54), (41, -45), (39, -31), (34, -15), (26, -3), (17, 1.5), (6, 1.5), (-7, -3.5), (-17.5, -10.5), (-23.5, -18.5), c(-26, -30)], [c(-34, -44), (-24, -62), c(-14, -84), c(-2, -93), (12, -90), c(24, -85)]),
             side=([c(46, -82), (51, -70), c(48.5, -59), (54, -52), (59.5, -45.5), (62, -41.5), (59.5, -37), c(54.5, -32.5), (55, -28), (51.5, -22), (52, -8), (48, -2), (39, -1.5), (24, -7), (10, -14), c(3, -30)], [c(-6, -44), (4, -62), c(14, -80), c(26, -89), (36, -87)]))
 EAR = dict(front=([(-34, -46), (-42, -49), (-47, -42), (-43, -31), c(-32, -26)], [(35, -46), (42, -48), (46, -42), (42, -31), c(33, -26)]), quarter=([(-34, -54), (-42, -55), (-48, -46), (-44, -34), (-33, -27), c(-24, -31), c(-28, -46)],), side=([(-6, -54), (-14, -55), (-20, -46), (-16, -34), (-5, -27), c(4, -31), c(0, -46)],))
 EAR_FOLD = dict(front=([(-43, -44), (-38, -42), (-36, -34)], [(42, -44), (38, -42), (36, -34)]), quarter=([(-43, -45), (-38, -50), (-32, -45), (-33, -38), (-29, -35)],), side=([(-15, -45), (-10, -50), (-4, -45), (-5, -38), (-1, -35)],))
 #: Eyes: (centre, half width, half height, side of the outer corner, where the iris is, half width of the iris). Brows: (outer end, peak, inner end, thickness). Mouth: its two ends, and which end smirks. Nose: its line and its shade.
 FEATURES = dict(
-    front=dict(eyes=((-19, -54, 10.5, 6.2, -1, 2.5, 4.6), (20, -54, 10.5, 6.2, 1, -2, 4.6)), brows=(((-34, -65), (-24, -73), (-4, -61), 9), ((36, -65), (27, -74), (7, -62), 9)), nose=([(4, -53), (4, -45), (6, -40), (4, -35)], [(-4, -37), (0, -34), (4, -35), (5, -38), (0, -38)]), mouth=((-15, -27), (16, -28), 1), lip=((-4, -19.5), (5, -19.5))),
-    quarter=dict(eyes=((6, -53.5, 10.5, 6.6, -1, 4.5, 4.4),), brows=(((-13, -64), (1, -75), (24, -61.5), 8.6),), nose=(None, [c(27, -34.5), (33, -36.5), c(44, -37.5), c(38, -29), c(34, -30.5)]), mouth=((7, -28.5), (36, -23.5), 0), lip=((26, -16.5), (31, -16.5))),
+    front=dict(eyes=((-19, -54, 11.4, 7.2, -1, 2.2, 4.8), (20, -54, 11.4, 7.2, 1, -1.8, 4.8)), brows=(((-34, -65), (-24, -73), (-4, -61), 9), ((36, -65), (27, -74), (7, -62), 9)), nose=([(4, -53), (4, -45), (6, -40), (4, -35)], [(-4, -37), (0, -34), (4, -35), (5, -38), (0, -38)]), mouth=((-15, -27), (16, -28), 1), lip=((-4, -19.5), (5, -19.5))),
+    quarter=dict(eyes=((0, -54, 11.4, 7.4, -1, 2.6, 4.8), (28.8, -54.5, 7.6, 7.2, 1, -1, 4)), brows=(((-17, -65), (-4, -76), (14.5, -62.5), 8.6), ((40, -68), (34, -75.5), (22, -62.5), 8)), nose=([c(19.5, -50), (23, -44), c(26, -39.5), c(20, -36)], [c(12, -35), (19, -37.5), c(26, -39), c(23, -33), c(17, -32.5)]), mouth=((3, -26), (27, -25), 0), lip=((13, -17), (20, -17))),
     side=dict(eyes=((35, -59.5, 9, 7, -1, 3.6, 3.2),), brows=(((20, -69), (30, -77), (47, -65), 9),), nose=(None, [c(45, -35.5), (51, -37.5), c(62, -38.5), c(56, -30), c(52, -31.5)]), mouth=((33, -31), (53, -27), 0), lip=None))
 
 
@@ -487,20 +487,9 @@ def draw_ears(p, v):
     for q, f in zip(EAR.get(v.name, ()), EAR_FOLD.get(v.name, ())): p.shape(q, 'g_skin', line=False); p.mark([*q, q[0]], width=HEAD); p.mark(f, 'g_skin_sh', FINE * 1.2)
 
 
-#: In the 3/4 view the bridge of his nose is in front of his far eye: the eye is a dark socket behind the bridge, with a slit of white.
-SOCKET = [c(29, -66), c(40.5, -65), (40, -58), (38.5, -50), c(37.5, -45), c(32, -45), c(25, -55)]
-
-
-def draw_far_eye(p, face):
-    p.shape(SOCKET, INK, line=False); k = face.eyes
-    p.shape([c(32, -56.5), (35, -58.2), c(37, -58.5), c(36.8, -56.6), (34.5, -56.2)], 'g_skin_sh', line=False)
-    if k > .15: p.shape([(33.2, -51.5 - 2.4 * k), (34.4, -51.5 - 1.6 * k), (34.9, -51.5 + 2 * k), (33.8, -51.5 + 2 * k), (32.8, -51.5)], 'g_white', line=False)
-
-
 def draw_face(p, v):
     """His face. What is on it is cut to its outline, so no eye or brow can leave it."""
     if v.name == 'back': return
-    if v.name == 'quarter': draw_far_eye(p, v.a.face)
     contour, hair = FACE[v.name]; pts, g, f = contour + hair, FEATURES[v.name], v.a.face; p.shape(pts, 'g_skin', line=False); Pen.count += 1; k = f'gf{Pen.count}'; p.out.append(f'<clipPath id="{k}"><path d="{smooth(pts)}"/></clipPath><g clip-path="url(#{k})">')
     line, shade = g['nose']; p.shape(shade, 'g_skin_sh', line=False)
     if line: p.mark(line, 'g_lip', FINE * .8)

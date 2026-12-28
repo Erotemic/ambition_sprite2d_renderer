@@ -129,12 +129,12 @@ PORTRAITS = {"default": ("idle", "front", None, None, 150), "portrait": ("idle",
 
 @lru_cache(maxsize=None)
 def actor(name) -> Fia:
-    target, form, kept = LOOKS[name]; motion = Moves(f"fia_v4/{kept}.json", parts.Placed.HIPS, 696, streams=STREAMS); clips = motion.data["clips"]
+    target, form, kept = LOOKS[name]; motion = Moves(f"fia_v4/{kept}.json", parts.Placed.HIPS, drawing.Shape().floor, streams=STREAMS); clips = motion.data["clips"]
     rows = [(r, c["frames"], c["duration_ms"]) for r, c in clips.items()] + [("turnaround", len(TURN), 44), ("turn_away", len(AWAY), 44)]
     if name in BEFORE: rows.append(("transform", V3.TRANSFORM_FRAMES, V3.TRANSFORM_FRAME_MS))
     m = V3._metadata(target); m = {k: v for k, v in m.items() if k != "sockets"}; m["visual"] = dict(m["visual"], canonical_source="ambition_sprite2d_renderer/targets/characters/_fia_v4/drawing.py")
     return Fia(name=name, target=target, figure=parts.figure, look=lambda f: drawing.Fia(face=drawing.Face(**drawing.FACES[f]), form=form), motion=motion, rows=rows, metadata=m, faces=FACES,
-               body=(-80, 80, 876), face_box=(-10, -70, 200, 220), frame=FRAME, ground=245.0, portraits=PORTRAITS, made_idle=False, collision_scale=1.7)
+               body=(-80, 80, 818), face_box=(-10, -70, 200, 220), frame=FRAME, ground=245.0, portraits=PORTRAITS, made_idle=False, collision_scale=1.7)
 
 
 def _target(name):

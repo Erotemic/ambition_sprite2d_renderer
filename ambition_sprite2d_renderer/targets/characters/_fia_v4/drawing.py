@@ -1,6 +1,6 @@
 """Fia in four views and three forms: a wild ponytail, a red headband, a long tan coat, gloves and fold-over boots.
 
-Units: pixels of her turnaround. Her chin is (0, 0), +y is down, the floor is 696, and she faces +x in the three-quarter and side
+Units: pixels of her turnaround. Her chin is (0, 0), +y is down, the floor is ``Shape.floor``, and she faces +x in the three-quarter and side
 views. Index 0 is her right side, which is near us; 1 is far.
 ``Shape`` holds what you change to change her, ``Face`` is what her face says, ``VIEWS`` says where her landmarks are, and each
 ``draw_*`` makes one thing. ``FORMS`` turns her into mid or void: a palette, and which small extra pieces she has.
@@ -28,11 +28,11 @@ S = lambda *q: [c(*p) for p in q]                    # straight lines through po
 
 @dataclass(frozen=True)
 class Shape:
-    sleeve: float = 1.0;  cuff: float = 1.0                                              # scale of the sleeve and of the rolled cuff
+    sleeve: float = 1.08; cuff: float = 1.06                                              # scale of the sleeve and of the rolled cuff
     forearm: float = 20.5; wrist: float = 13;  hand: float = 1.0
     hip: float = 30;      knee: float = 28.5;  puff: float = 42;  hem: float = 31           # trousers: they puff out under the knee
     shaft: float = 22;    boot_cuff: float = 33; boot_cuff_side: float = 37
-    floor: float = 696;   sole: float = 18
+    floor: float = 646;   sole: float = 18
 
 
 @dataclass(frozen=True)
@@ -75,7 +75,7 @@ class Fia:
     shape: Shape = field(default_factory=Shape)
     form: str = 'base'
     line: float = LINE
-    head_size: float = 1.2         # how much larger than on the sheet the head is, so that the cast agrees
+    head_size: float = 1.13        # how much larger than on the sheet the head is, so that the cast agrees
     fine: float = FINE
 
     def pen(self): return FormPen(self)
@@ -149,6 +149,19 @@ VIEWS = dict(
         arms=(dict(shoulder=(70, 56), elbow=(91, 150), wrist=(110, 246), out=1, cap=(18, 20)), dict(shoulder=(-69, 56), elbow=(-91, 148), wrist=(-114, 244), out=-1, cap=(18, 20))), thumbs=(-1, 1),
         legs=(dict(hip=(28, 200), knee=(46, 420), ankle=(57, 620), toe=(30, 97), foot='back'), dict(hip=(-30, 200), knee=(-52, 420), ankle=(-72, 620), toe=(-113, -47), foot='back')),
         waist=(0, 165), hips=(-38, 38), crotch=None, fly=None, belt=(-43, 41, 156, 175), buckle=None, neck=(-25, 26), ponytail=(0, -118, 1, 1), tails=(1, -26)))
+
+#: How long her legs are, of what the sheet draws: with the legs of the sheet she is a head taller than the rest of the cast.
+LEGS = .88
+
+
+def _shorter(J):
+    """A leg with ``LEGS`` of its length. The foot keeps its size."""
+    (x, y), at = J['hip'], lambda q: (J['hip'][0] + (q[0] - J['hip'][0]) * LEGS, J['hip'][1] + (q[1] - J['hip'][1]) * LEGS); a = at(J['ankle']); d = a[0] - J['ankle'][0]
+    return dict(J, knee=at(J['knee']), ankle=a, toe=tuple(t + d for t in J['toe']))
+
+
+for _v in VIEWS.values(): _v['legs'] = tuple(map(_shorter, _v['legs']))
+
 
 # ---- arms -------------------------------------------------------------------------------------------------------------------------
 
