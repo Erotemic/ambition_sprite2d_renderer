@@ -92,7 +92,8 @@ class Hanging:
         """A function that moves a point of the part with this ``outline``. ``edges``: the angles of its back and front edge."""
         x0, y0 = self.waist; ring = [q[:2] for q in outline]; ring = list(zip(ring, ring[1:] + ring[:1])); top, low = min(a[1] for a, _ in ring), max(a[1] for a, _ in ring); a, b = edges
         def sides(y):
-            y = _between(top + 1, low - 24, y); xs = [p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) for p, q in ring if (p[1] - y) * (q[1] - y) < 0]; return (min(xs), max(xs)) if len(xs) > 1 else (x0, x0)
+            y = _between(top + 1, low - 24, y) + .0137           # not exactly at a corner: a side that only touches there is not counted
+            xs = [p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) for p, q in ring if (p[1] - y) * (q[1] - y) < 0]; return (min(xs), max(xs)) if len(xs) > 1 else (x0, x0)
         belt = sides(y0 + 4)
         def across(x, y): l, r = sides(y); return _between(0, 1, (x - l) / max(1, r - l)) if r > l else .5
         def go(q):

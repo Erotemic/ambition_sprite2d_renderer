@@ -1,4 +1,4 @@
-"""The things of the Gate Authority's baggage hall, drawn with the cartoon pen.
+"""The things of the Gate Administration's baggage hall, drawn with the cartoon pen.
 
 A bold contour, flat colours and a hard shade (`_toon_pen`). A lost thing that
 the hall shows once can have one small joke and a tag with a question mark.
@@ -17,6 +17,9 @@ from __future__ import annotations
 import math
 from contextlib import contextmanager
 
+from dataclasses import replace
+
+from ...gate_administration_mark import PLAIN, Mark, mark_points
 from ._toon_pen import blend, box, oval, path, poly, toon
 
 INK, COOL, WARM = (20, 16, 34), (34, 26, 84), (255, 246, 222)
@@ -41,9 +44,8 @@ def placed(p, x, y, turn=0.0, sx=1.0, sy=None):
 
 
 def mark(p, x, y, r, colour=BRASS, width=None):
-    """The Authority's triangle."""
-    at = [(x + r * math.cos(math.radians(a)), y - r * math.sin(math.radians(a))) for a in (90, 210, 330)]
-    p.line(poly(at), width or max(1.1, r * .32), colour)
+    """The mark of the Gate Administration. ``width``: a mark with a smaller radius than 4 is only its delta, with sides this thick."""
+    for q in mark_points((x, y), r * 1.12, Mark() if r >= 4 else replace(PLAIN, stroke=min(.34, (width or r * .32) / r), ground=min(.34, (width or r * .32) / r))): p.fill(poly(q), colour)
 
 
 def bolt(p, x, y, r=1.3, colour=BRASS):
