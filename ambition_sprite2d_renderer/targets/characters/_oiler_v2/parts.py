@@ -42,7 +42,12 @@ def figure(look, view, pose=None):
         f.trunk("neck", lambda p: O.draw_neck(p, v)); arm(0); arm(1); f.trunk("coat", lambda p: O.draw_coat(p, v)); f.head("head", lambda p: O.draw_head(p, v)); return f.parts, v
     if view == "quarter": f.trunk("far_coat", lambda p: O.draw_coat(p, v, 1))
     f.trunk("front", lambda p: (O.draw_front(p, v), O.draw_neck(p, v), O.draw_collar(p, v)))
-    if view == "front": arm(1); arm(0)
-    f.trunk("coat", lambda p: O.draw_coat(p, v, 0 if view == "quarter" else None)); f.head("head", lambda p: O.draw_head(p, v))
+    front = view == "front"; hangs = [abs(turned(f.arm(i)[2][1])) < 40 for i in (0, 1)]          # an arm that bends comes in front of the open coat
+    for i in (1, 0):
+        if front and hangs[i]: arm(i)
+    f.trunk("coat", lambda p: O.draw_coat(p, v, 0 if view == "quarter" else None))
+    for i in (1, 0):
+        if front and not hangs[i]: arm(i)
+    f.head("head", lambda p: O.draw_head(p, v))
     if view != "front": arm(0)
     return f.parts, v

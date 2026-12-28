@@ -1,0 +1,126 @@
+"""Publishes a redrawn character: its frames, body box, portraits and sheet.
+
+A target gives an ``Actor``: which figure draws it, how it moves and how big it is in the frame. Effects that the game places by
+itself are not part of the body.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from typing import Callable
+
+from PIL import Image
+
+from ....authoring import rigdoc
+from ....authoring.canvas_detail import canvas_detail
+from ....authoring.part_flipbook import publish_rig_flipbook
+from ....authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
+from ....authoring.rigdoc import normalize_render_padding
+from ....authoring.sheet_build import build_sheet, canonical_render_only
+from .._alice_v3.parts import picture
+from .motion import Kept
+from .rig import Pose
+
+#: A turn, frame by frame: (view, mirrored). It ends in the facing that it is drawn for.
+TURN = (("quarter", True), ("side", True), ("front", False), ("side", False), ("quarter", False))
+KEYS = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
+
+
+def breathe(t):
+    s = math.sin(2 * math.pi * t)
+    return Pose(lean=.5 * s, head=1.2 * s, shrug=1.5 + 1.5 * s, scarf=5 * math.sin(2 * math.pi * t - 1))
+
+
+@dataclass
+class Actor:
+    name: str
+    figure: Callable                       # (look, view, pose) -> parts, joints
+    look: Callable                         # face name -> look
+    motion: Kept
+    rows: list                             # (row, frames, ms)
+    metadata: dict
+    body: tuple                            # the body box round the feet, in its own units: left, right, top
+    faces: dict = field(default_factory=dict)       # the names of the old rig -> the names of the new drawing
+    special: dict = field(default_factory=dict)     # row -> function(actor, t) -> parts to draw, for a row that is not one body in one pose
+    scale: float = 4.57                    # its units in one base pixel
+    frame: tuple = (320, 260)
+    ground: float = 240.0
+    face_box: tuple = (0, -80, 200, 220)   # where the face is in the quarter view, in its own units: middle x, middle y, width, height
+    portraits: dict = field(default_factory=dict)   # name -> (row, view, face, moment or None for a loop, ms)
+    collision_scale: float = 1.72
+    pixels: int = 2                        # published pixels in one base pixel
+
+    # ---- drawing
+
+    def on_frame(self, v, p):
+        return self.frame[0] / 2 + (p[0] - v.middle[0]) / self.scale, self.ground + (p[1] - v.s.floor) / self.scale
+
+    def posed(self, row, t, view=None, face=None):
+        """What is drawn: (picture parts, joints)."""
+        if row == "idle": pose, seen, f = breathe(t), "quarter", None
+        else: pose, seen, f = self.motion.at(row, t)
+        look = self.look(face or self.faces.get(f, "calm") if f else face or "calm")
+        return self.figure(look, view or seen, pose)
+
+    def draw(self, figures, supersample=None, scale=None, padding=None):
+        """``figures``: a list of (parts, joints, size, tint). ``tint`` is a colour that covers the body, for a flash of light."""
+        rs = int(scale or self.pixels); ss = max(int(supersample or 4), rigdoc.part_supersample.get(), canvas_detail.get()); S = rs * ss
+        left, top, right, bottom = normalize_render_padding(padding)
+        canvas = Image.new("RGBA", (int(self.frame[0] + left + right) * S, int(self.frame[1] + top + bottom) * S))
+        for parts, v, size, tint in figures:
+            for part in parts:
+                made = picture(part.svg, part.reach, S / self.scale * size)
+                if made is None: continue
+                im, pivot = made
+                if tint:
+                    flat = Image.new("RGBA", im.size, tint[:3] + (255,)); flat.putalpha(im.getchannel("A")); im = Image.blend(im, flat, tint[3])
+                x, y = self.on_frame(v, part.point); x = self.frame[0] / 2 + (x - self.frame[0] / 2) * size; y = self.ground + (y - self.ground) * size
+                rigdoc.blit_rotated(canvas, im, pivot, ((x + left) * S, (y + top) * S), part.angle, part_name=part.track)
+        return canvas if ss == 1 else rigdoc.downsampled_canvas(canvas, (canvas.width // ss, canvas.height // ss))
+
+    def frame_of(self, row, index, count):
+        if row == "turnaround":
+            view, mirrored = TURN[index * len(TURN) // count]; im = self.draw([(*self.figure(self.look("calm"), view, Pose()), 1.0, None)])
+            return rigdoc.mirrored_canvas(im) if mirrored else im
+        if row in self.special: return self.draw(self.special[row](self, index / max(1, count - 1)))
+        loop = row == "idle" or self.motion.data["clips"][row]["loop"]
+        return self.draw([(*self.posed(row, rigdoc.frame_phase(index, count, loop)), 1.0, None)])
+
+    # ---- the sheet
+
+    def body_metrics(self, fw, fh):
+        k = fw / self.frame[0]; l, r, top = (n / self.scale for n in self.body); cx, g = self.frame[0] / 2, self.ground
+        return {"body_pixel_bbox": {"x": round((cx + l) * k), "y": round((g - top) * k), "w": round((r - l) * k), "h": round(top * k)}, "feet_pixel": {"x": cx * k, "y": g * k},
+                "feet_anchor_norm": {"x": 0.0, "y": round(0.5 - g / self.frame[1], 6)}}
+
+    def guide(self, view="quarter"):
+        _, v = self.figure(self.look("calm"), view, Pose()); x, y, w, h = self.face_box; X, Y = self.on_frame(v, (x, y)); k = 1 / self.scale
+        return FaceGuide(center_x=X, center_y=Y, width=w * k, height=h * k, source_width=float(self.frame[0]), source_height=float(self.frame[1]))
+
+    def actor(self):
+        """The metadata, with the sockets at the joints of the idle pose."""
+        _, v = self.posed("idle", 0.0); at = lambda p: dict(zip("xy", (round(n * self.pixels, 1) for n in self.on_frame(v, p)))); head = v.move((v.middle[0], -90))
+        points = dict(head=head, chest=v.move((v.middle[0], 110)), hand_l=v.fist(0), hand_r=v.fist(1), speech_bubble=(head[0], head[1] - 190), tool_grip=v.fist(1))
+        return dict(self.metadata, sockets={k: {"source": "explicit.profile.humanoid", "point": at(p)} for k, p in points.items()})
+
+    def render(self, out_dir, rows=None):
+        out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True); rows = [r for r in self.rows if rows is None or r[0] in rows]; transform = {}
+        outputs = build_sheet(parts=True, frame_transform_out=transform, target=self.name, rows=rows, render_fn=self.frame_of, out_dir=out_dir, frame_size=(self.frame[0] * self.pixels, self.frame[1] * self.pixels),
+                              auto_crop=False, actor_metadata=self.actor(), body_metrics_fn=self.body_metrics, sheet_tuning={"collision_scale": self.collision_scale})
+        book = publish_rig_flipbook(self.name, rows, self.frame_of, outputs, transform, out_dir)
+        return [Path(outputs[k]) for k in KEYS if outputs.get(k)] + list(book.values())
+
+    def render_canonical(self, out_dir):
+        with canonical_render_only():
+            outputs = build_sheet(target=self.name, rows=[r for r in self.rows if r[0] == "idle"], render_fn=self.frame_of, out_dir=Path(out_dir), frame_size=(self.frame[0] * self.pixels, self.frame[1] * self.pixels), auto_crop=False)
+        return Path(outputs["canonical_transparent"])
+
+    def render_portraits(self, out_dir, width=1.5):
+        def still(row, view, face, t):
+            parts, v = self.posed(row, t, view, face); g = self.guide(view)
+            return render_framed_portrait(self.draw([(parts, v, 1.0, None)], supersample=2, scale=8), g, view_width=g.width * width)
+        clips = {}
+        for name, (row, view, face, moment, ms) in self.portraits.items():
+            clips[name] = PortraitClip.still(still(row, view, face, moment)) if moment is not None else PortraitClip.loop(tuple(still(row, view, face, k / 8) for k in range(8)), duration_ms=ms)
+        return write_portrait_sheet(self.name, clips, Path(out_dir), still_clip="portrait")

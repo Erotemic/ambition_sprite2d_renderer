@@ -14,7 +14,8 @@ DATA = Path(__file__).resolve().parents[3] / "data" / "characters"
 class Kept:
     """The clips of one character. ``rest`` is the clip that shows how it stands: its feet are flat there."""
 
-    def __init__(self, name, hips, floor, rest="idle", open_hands=()):
+    def __init__(self, name, hips, floor, rest="idle", open_hands=(), lie=0.0):
+        self.lie = lie                             # how much higher a thick body is when it lies on the floor
         self.path, self.hips, self.floor, self.rest, self.open_hands = DATA / name / "motion.json", hips, floor, rest, frozenset(open_hands)
 
     @property
@@ -40,7 +41,7 @@ class Kept:
         lean = turned(j["torso"]); lying = abs(lean) > 45; up = j["foot"] - rest["foot"]; i = round(max(0.0, min(1.0, t)) * (len(clip["views"]) - 1))
         leg = lambda s: (j[s + "lu"], j[s + "ll"], turned(j[s + "lf"] - rest["nlf"]))
         hand = "loose" if row in self.open_hands else "fist"
-        pose = Pose(lean=lean, head=turned(j["head"]) - lean * .35, root=(j["hip_x"] * k, self.floor - self.hips - j["hip_height"] * k if lying else 0), grounded=not lying, lift=up * k if up > 2.0 else 0,
+        pose = Pose(lean=lean, head=turned(j["head"]) - lean * .35, root=(j["hip_x"] * k, self.floor - self.hips - j["hip_height"] * k - self.lie if lying else 0), grounded=not lying, lift=up * k if up > 2.0 else 0,
                     arms=((j["nau"], j["nal"]), (j["fau"], j["fal"])), legs=(leg("n"), leg("f")), hands=("rest", "rest") if row in ("idle", "walk", "walk_stop", "talk") else (hand, hand))
         return pose, clip["views"][i], clip["faces"][i]
 
