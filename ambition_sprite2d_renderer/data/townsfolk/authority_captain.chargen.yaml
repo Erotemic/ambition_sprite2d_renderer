@@ -1,14 +1,16 @@
-# Gate Authority duty kit and rank are independent.
+# Gate Administration duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Captain
 base: average_male
+family: toon
 seed: 6163
 body:
   height_cm: 182
   age: 0.47
 face:
-  brow: straight
+  brow: heavy
   mouth: neutral
+  nose: broad
 hair:
   style: short
   facial: mustache

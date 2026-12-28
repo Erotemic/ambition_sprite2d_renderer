@@ -76,7 +76,9 @@ WORN: Dict[str, Callable[[Stage], None]] = {"head_torch": head_torch, **{name: _
 def draw(st: Stage, zmap) -> List[Part]:
     parts: List[Part] = []
     for fn in extras.gear():
-        name = fn.__name__
+        name = getattr(fn, "gear", "")
+        if name not in details.DETAILS:
+            name = getattr(fn, "__name__", name)
         if name in hair.HATS_OF_GEAR:
             continue
         if name in WORN:

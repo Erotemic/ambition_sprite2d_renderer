@@ -9,7 +9,7 @@ import math
 
 from ...authoring.toon_pen import box, oval, path, poly
 from ..draw import SIDES
-from .details import GOLD, LEATHER, LINEN, _on_breast, across, at_waist, cuff, detail, ends, far, on, ring_line
+from .details import GOLD, LEATHER, LINEN, _on_breast, across, at_waist, cuff, detail, ends, far, on, ring_line, under_belt
 from .figure import LENGTHS, limb, trunk_outline
 from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, vivid
 
@@ -341,7 +341,7 @@ def tweed(st, w):
                 b, c = st.at(a, y0, 3.0 * k)[0], st.at(a, min(y1, fig.y_hipw), 4.4 * k)[0]
                 p.line(f"M {b},{y0} L {c},{y1}", FINE * 1.5, light if a % 60 else dark)
     if w.o.outer_length == "hip":
-        on(st, "coat_front" if st.front else "coat_lining", "tweed_low", skirt, .05)
+        on(st, under_belt(st), "tweed_low", skirt, .05)
 
     def sleeve(p, a, b, r0, r1, depth):
         for i, t in enumerate((.12, .36, .60, .84)):

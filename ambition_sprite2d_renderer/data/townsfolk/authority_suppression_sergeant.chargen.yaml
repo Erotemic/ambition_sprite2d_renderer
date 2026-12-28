@@ -1,7 +1,8 @@
-# Gate Authority duty kit and rank are independent.
+# Gate Administration duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Suppression Sergeant
 base: broad_female
+family: toon
 seed: 6179
 body:
   height_cm: 187
@@ -20,11 +21,11 @@ palette:
 outfit:
   top: shirt
   sleeves: long
-  neckline: collar
+  neckline: crew
   top_color: '#606f89'
   top_fit: fitted
   tucked: true
-  outer: field_jacket
+  outer: cardigan
   outer_length: hip
   outer_color: '#29334e'
   outer_open: false

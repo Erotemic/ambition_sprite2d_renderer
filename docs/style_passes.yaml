@@ -310,3 +310,25 @@ batches:
     # manners of a person. She was in batch 13 as a person.
     people:
       art_agatha_grizzly: {head: {species: bear, portrait: agatha_grizzly}, palette: {skin: '#8a5c3c', hair: '#e6e0d6', eyes: '#4a3020'}, body: {height_cm: 182, belly: 0.55, shoulders: 1.12, limbs: 1.1}, face: {mouth: smirk, brow: arched, nose: button}, outfit: {accessories: [glasses]}, game: {holds: magnifying_glass, grip: carried, gear: [tweed, pearls, brooch]}}
+  - id: 16
+    title: The troops and the officers of the Gate Administration
+    status: published
+    proposed: 2026-12-28
+    approved: 2026-12-28
+    # The same kits, ranks and helmets, with the cartoon pen. The seal of a ring
+    # and a bar becomes the mark of the Gate Administration.
+    people:
+      authority_cadet: {outfit: {outer: cardigan, neckline: crew}, face: {mouth: smile, brow: soft, nose: button}}
+      authority_patrol: {outfit: {outer: cardigan, neckline: crew}, face: {nose: button}}
+      authority_soldier: {outfit: {outer: cardigan, neckline: crew}, face: {nose: broad, nose_size: 0.85}}
+      authority_soldier_female: {outfit: {outer: cardigan, neckline: crew}, face: {nose: button, brow: arched}}
+      authority_senior_trooper: {outfit: {outer: cardigan, neckline: crew}, face: {nose: button}}
+      authority_sergeant: {outfit: {outer: cardigan, neckline: crew}, face: {nose: broad, brow: heavy, mouth: frown}}
+      authority_diagnostic_operator: {outfit: {outer: cardigan, neckline: crew}, face: {nose: button, mouth: smile}}
+      authority_gate_specialist: {outfit: {outer: cardigan, neckline: crew}, face: {nose: button}}
+      authority_gate_lieutenant: {outfit: {outer: cardigan, neckline: crew}, face: {nose: button}}
+      authority_lieutenant: {outfit: {outer: cardigan, neckline: crew}, face: {nose: button, brow: arched}}
+      authority_heavy_trooper: {outfit: {outer: cardigan, neckline: crew}}
+      authority_suppression_sergeant: {outfit: {outer: cardigan, neckline: crew}}
+      authority_captain: {face: {nose: broad, brow: heavy}}
+      authority_officer: {face: {nose: button, brow: arched}}

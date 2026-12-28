@@ -143,7 +143,7 @@ def test_each_setting_that_is_read_changes_the_drawing(section, field):
         assert "nan" not in picture(end, "side")
 
 
-@pytest.mark.parametrize("section, field, value", [("face", "freckles", .8), ("outfit", "outer_finish", "frock_coat"), ("face", "cheekbones", .7), ("head", "species", "elephant")])
+@pytest.mark.parametrize("section, field, value", [("face", "freckles", .8), ("outfit", "waistcoat_motif", "celestial"), ("face", "cheekbones", .7), ("head", "species", "elephant")])
 def test_a_setting_that_is_not_read_is_an_error(section, field, value):
     with pytest.raises(ValueError, match="toon look (does not read|draws no)"):
         parts(person(**{section: {field: value}}), VIEW_BY_KEY["front"])

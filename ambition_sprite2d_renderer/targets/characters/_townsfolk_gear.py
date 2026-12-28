@@ -370,7 +370,11 @@ def _cartoon_only(name: str) -> Callable[[Ctx, Dict[str, float]], List[Part]]:
     return draw
 
 
-GEAR.update({name: _cartoon_only(name) for name in (*DETAILS, *(thing for thing in THINGS if thing not in GEAR))})
+GEAR.update({name: _cartoon_only(name) for name in (*DETAILS, *THINGS) if name not in GEAR})
+
+# The cartoon look finds its own drawing of a piece by the name in the record.
+for _name, _fn in GEAR.items():
+    _fn.gear = _name
 
 #: Each name a resident's ``game.head`` may give: a head drawn in place of
 #: the generated one.

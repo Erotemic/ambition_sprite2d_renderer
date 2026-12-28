@@ -140,7 +140,7 @@ def test_open_face_helmet_pixels_keep_the_eyes_visible(family):
 
 @pytest.mark.parametrize('slug,kind', (
     ('valley_knight','sallet'),('frontier_crane_driver','hard_hat'),
-    ('eureka_pryce','hard_hat'),('math_kleinbottle','hard_hat'),
+    ('eureka_pryce', 'helmet'),('math_kleinbottle','hard_hat'),
 ))
 def test_authored_helmet_assignments(slug,kind):
     from ambition_sprite2d_renderer.targets.characters import townsfolk

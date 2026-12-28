@@ -15,6 +15,7 @@ import math
 from typing import Callable, Dict
 
 from ...authoring.toon_pen import box, oval, path, poly
+from ...gate_administration_mark import PLAIN, Mark, mark_points
 from ..draw import SIDES
 from ..drape import PANEL_BONES
 from .figure import HANGS, SEATED, Clothes, _hem, _joint, lap_hem, limb, st_neck, tie_at, trunk_outline
@@ -45,9 +46,26 @@ def on_shoulder(st: Stage, depth: str) -> str:
     return f"{depth}_shoulder" if st.turn < .1 else f"{depth}_arm_u"
 
 
+def under_belt(st: Stage) -> str:
+    """The part of a coat that is under the belt: one piece on a short coat."""
+    return "coat_tail" if any(p.name == "coat_tail" for p in st.parts) else "coat_front" if st.front else "coat_lining"
+
+
 def at_waist(st: Stage, name: str, draw, z: float = 24.6) -> None:
     """On the pelvis, over a coat and under the arms."""
     st.part(name, "pelvis", z, draw)
+
+
+def shoulder_pad(st: Stage, side: str, S, E, radii, start: float, end: float) -> str:
+    """The outline of a pad on the top of an arm. From the front and from
+    behind it is full on its outer side and flat to the neck: a pad that is as
+    wide on both sides goes over the collar."""
+    if st.turn > .1:
+        return limb(st, S, E, radii, start=start, end=end, round_end=False)
+    inner = [r * t for r, t in zip(radii, (.42, .62, .80, .84)[-len(radii):])]
+    # The right arm is on the left of the picture from the front.
+    outer_left = (side == "right") == st.front
+    return limb(st, S, E, radii if outer_left else inner, other=inner if outer_left else radii, start=start, end=end, round_end=False)
 
 
 def far(st: Stage, depth: str, tone):
@@ -167,70 +185,83 @@ def chain_mail(st, w):
     st.part("mail_collar", "torso", 35.2, collar)
 
 
+class Cuirass:
+    """The form of a plate that goes round the chest, from the shoulders to
+    ``low``. ``e`` is how far it stands off the body, and ``full`` how far its
+    front stands out more."""
+
+    def __init__(self, st, low: float, e: float = 3.6, full: float = 5.2):
+        self.st, self.low, self.e, self.full, self.sag = st, low, e * st.k, full * st.k, 4.0 * st.k
+        # The opening is a ring round the neck, not a cut in the chest: it is
+        # lowest at its near side, and lower again in front.
+        n0, n1 = st_neck(st, st.fig.y_nb)
+        self.nx, self.wide = (n0 + n1) / 2 + 1.4 * st.k * st.view.s, (n1 - n0) / 2 + 3.4 * st.k
+        self.ring = [self.neck(t) for t in range(-88, 89, 11)]
+
+    def deep(self, y):
+        """How far the steel stands off the chest: one round form, whatever is
+        under it."""
+        fig = self.st.fig
+        t = (y - fig.y_sh) / (fig.y_belt - fig.y_sh)
+        return self.full * math.sin(math.pi * max(0.0, min(1.0, t)) ** .82)
+
+    def at(self, a, y):
+        r, t, e = self.st.fig.torso.section(y), math.radians(a), self.e
+        z = (r.rzf + e + self.deep(y) if math.cos(t) > 0 else r.rzb + e) * math.cos(t)
+        return ((r.rx + e) * math.sin(t) + r.cl) * self.st.view.c + (r.cz + z) * self.st.view.s, y
+
+    def sides(self, y):
+        r, c, s, e = self.st.fig.torso.section(y), self.st.view.c, self.st.view.s, self.e
+        mid = r.cl * c + r.cz * s
+        front, back = r.rzf + e + self.deep(y), r.rzb + e
+        return mid - math.hypot((r.rx + e) * c, back * s), mid + math.hypot((r.rx + e) * c, front * s)
+
+    def neck(self, t):
+        st = self.st
+        ahead = max(0.0, math.cos(math.radians(t - st.view.yaw)))
+        return self.nx + self.wide * math.sin(math.radians(t)), st.fig.y_nb + 4.6 * st.k + (3.4 * math.cos(math.radians(t)) + 5.0 * ahead * math.cos(math.radians(t)) ** .5) * st.k
+
+    def level(self, y):
+        """A line round the plate at the height ``y``."""
+        a, b = self.sides(y)
+        return [(lerp(a, b, .5 + .5 * math.sin(math.radians(t))), y + self.sag * math.cos(math.radians(t))) for t in range(-90, 91, 15)]
+
+    def path(self) -> str:
+        st, k, fig, ring, sides, low = self.st, self.st.k, self.st.fig, self.ring, self.sides, self.low
+        arm = fig.y_chest + 5 * k
+        (l0, r0), strap = sides(arm), 5.0 * k
+        s0, s1 = (max(l0 + 1.5 * k, ring[0][0] - strap), ring[0][1] + 1.2 * k), (min(r0 - 1.5 * k, ring[-1][0] + strap), ring[-1][1] + 1.2 * k)
+        # From the side of the body the armhole does not show, only its edge.
+        bend = (.16, .62 if .1 < st.turn else .16)
+        hole = lambda s, x, i=0: [s, (lerp(s[0], x, bend[i]), lerp(s[1], arm, .48)), (x, arm)]
+        ys = [y for y in (lerp(arm, fig.y_under, .5), fig.y_under, fig.y_waist) if y < low - 2 * k] + [low]
+        return (path(ring) + " L " + path(hole(s1, r0, 1) + [(sides(y)[1], y) for y in ys])[2:] + " L " + path(self.level(low)[::-1])[2:]
+                + " L " + path([(sides(y)[0], y) for y in ys[::-1]] + hole(s0, l0)[::-1])[2:] + " Z")
+
+
 @detail
 def breastplate(st, w):
     """A plain steel breastplate over the mail, with a cap on each shoulder
     and a sword belt."""
     fig, k = st.fig, st.k
     steel = vivid(w.outer)
-    dark, low = mix(steel, INK, .42), fig.y_belt + 1.0 * k
-    c, turned, e, sag = st.view.c, st.view.s, 3.6 * k, 4.0 * k
-
-    def deep(y):
-        """How far the steel stands off the chest: one round form, whatever is
-        under it."""
-        t = (y - fig.y_sh) / (fig.y_belt - fig.y_sh)
-        return 5.2 * k * math.sin(math.pi * max(0.0, min(1.0, t)) ** .82)
-
-    def at(a, y):
-        r, t = fig.torso.section(y), math.radians(a)
-        z = (r.rzf + e + deep(y) if math.cos(t) > 0 else r.rzb + e) * math.cos(t)
-        return ((r.rx + e) * math.sin(t) + r.cl) * c + (r.cz + z) * turned, y
-
-    def sides(y):
-        r = fig.torso.section(y)
-        mid = r.cl * c + r.cz * turned
-        front, back = r.rzf + e + deep(y), r.rzb + e
-        return mid - math.hypot((r.rx + e) * c, back * turned), mid + math.hypot((r.rx + e) * c, front * turned)
-
-    # The opening is a ring round the neck, not a cut in the chest: it is
-    # lowest at its near side, and lower again in front.
-    n0, n1 = st_neck(st, fig.y_nb)
-    nx, wide = (n0 + n1) / 2 + 1.4 * k * turned, (n1 - n0) / 2 + 3.4 * k
-
-    def neck(t):
-        ahead = max(0.0, math.cos(math.radians(t - st.view.yaw)))
-        return nx + wide * math.sin(math.radians(t)), fig.y_nb + 4.6 * k + (3.4 * math.cos(math.radians(t)) + 5.0 * ahead * math.cos(math.radians(t)) ** .5) * k
+    dark, form, sag = mix(steel, INK, .42), Cuirass(st, fig.y_belt + 1.0 * k), 4.0 * k
+    at, ring, low = form.at, form.ring, form.low
 
     def plate(p):
-        ring = [neck(t) for t in range(-88, 89, 11)]
-        arm = fig.y_chest + 5 * k
-        (l0, r0), (l1, r1) = sides(arm), sides(low)
-        strap = 5.0 * k
-        s0, s1 = (max(l0 + 1.5 * k, ring[0][0] - strap), ring[0][1] + 1.2 * k), (min(r0 - 1.5 * k, ring[-1][0] + strap), ring[-1][1] + 1.2 * k)
-        # From the side of the body the armhole does not show, only its edge.
-        bend = (.16, .62 if .1 < st.turn else .16)
-        hole = lambda s, x, i=0: [s, (lerp(s[0], x, bend[i]), lerp(s[1], arm, .48)), (x, arm)]
-        ys = (lerp(arm, fig.y_under, .5), fig.y_under, fig.y_waist, low)
-        rim = [(lerp(l1, r1, .5 + .5 * math.sin(math.radians(t))), low + sag * math.cos(math.radians(t))) for t in range(-90, 91, 15)]
-        d = (path(ring) + " L " + path(hole(s1, r0, 1) + [(sides(y)[1], y) for y in ys])[2:] + " L " + path(rim[::-1])[2:]
-             + " L " + path([(sides(y)[0], y) for y in ys[::-1]] + hole(s0, l0)[::-1])[2:] + " Z")
-
         def marks():
             mid = 0 if st.front else 180
-            top = neck(mid + st.view.yaw)[1] if abs(math.cos(math.radians(mid + st.view.yaw))) > .1 else fig.y_sh
+            top = form.neck(mid + st.view.yaw)[1] if abs(math.cos(math.radians(mid + st.view.yaw))) > .1 else fig.y_sh
             if st.turn < .9:
                 p.line(path([at(mid, y) for y in (max(top, fig.y_sh + 3 * k), fig.y_chest, fig.y_under, fig.y_waist, low + sag)]), IN, dark)
-            y = fig.y_under + 2 * k
-            u0, u1 = sides(y)
-            p.line(path([(lerp(u0, u1, .5 + .5 * math.sin(math.radians(t))), y + sag * math.cos(math.radians(t))) for t in range(-90, 91, 15)]), IN * .9, dark)
+            p.line(path(form.level(fig.y_under + 2 * k)), IN * .9, dark)
             if st.front:
                 g = [at(a, y) for a, y in ((-40, fig.y_chest - 3 * k), (-26, fig.y_chest - 4 * k), (-20, fig.y_chest + 1 * k), (-28, fig.y_under - 5 * k), (-40, fig.y_chest + 5 * k))]
                 p.fill(path(g, True), (255, 255, 255), .72)
-        p.shape(d, steel, OUT, shade_of(28 * k), LIT, marks)
+        p.shape(form.path(), steel, OUT, shade_of(28 * k), LIT, marks)
         for x, y in (ring[0], ring[-1])[1 if st.turn > .9 else 0:]:
             # The rivet of each strap.
-            p.shape(oval(x + (-2.4 if x < nx else 2.4) * k, y + 5.2 * k, 1.5 * k), GOLD, FINE * .8, 0, 0)
+            p.shape(oval(x + (-2.4 if x < form.nx else 2.4) * k, y + 5.2 * k, 1.5 * k), GOLD, FINE * .8, 0, 0)
     on(st, "torso", "breastplate", plate, .20)
 
     def belt(p):
@@ -248,10 +279,10 @@ def breastplate(st, w):
     for depth, side, _ in SIDES:
         S, E = ends(st, side, "shoulder", "elbow")
 
-        def cap(p, S=S, E=E, tone=far(st, depth, steel)):
+        def cap(p, S=S, E=E, side=side, tone=far(st, depth, steel)):
             r = rs * 1.42 + 1.4 * k
-            for t0, t1, g in ((.16, .40, .96), (-.12, .24, 1.0)):
-                p.shape(limb(st, S, E, (r * .86 * g, r * 1.03 * g, r * g), start=t0, end=t1, round_end=False, round_start=t0 < 0), tone, OUT * .9, shade_of(r * 2), LIT)
+            cuff(p, st, S, E, r * .96, r * .96, .20, .40, tone, OUT * .9)
+            p.shape(shoulder_pad(st, side, S, E, (r * .86, r * 1.03, r), -.12, .24), tone, OUT * .9, shade_of(r * 2), LIT)
         on(st, on_shoulder(st, depth), f"{depth}_shoulder_cap", cap, .10)
 
 
@@ -490,13 +521,13 @@ def epaulettes(st, w):
     for depth, side, _ in SIDES:
         S, E = ends(st, side, "shoulder", "elbow")
 
-        def draw(p, S=S, E=E, tone=far(st, depth, GOLD)):
+        def draw(p, S=S, E=E, side=side, tone=far(st, depth, GOLD)):
             r = rs * 1.30 + 1.4 * k
             for i in range(6):
                 a, b = across(S, E, .12, r * (i / 2.5 - 1) * .94), across(S, E, .34, r * (i / 2.5 - 1) * 1.02)
                 p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 2.9 * k)
                 p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 1.5 * k, tone)
-            p.shape(limb(st, S, E, (r * .80, r), start=-.12, end=.16, round_end=False), tone, OUT * .85, shade_of(r * 2), LIT)
+            p.shape(shoulder_pad(st, side, S, E, (r * .80, r), -.12, .16), tone, OUT * .85, shade_of(r * 2), LIT)
         on(st, on_shoulder(st, depth), f"{depth}_epaulette", draw, .10)
 
 
@@ -585,15 +616,22 @@ def claim_tags(st, w):
     on(st, "torso", "claim_tags", draw, .24)
 
 
+def ga_mark(p, x, y, r, c, tone) -> None:
+    """The mark of the Gate Administration (``gate_administration_mark``). ``c``
+    is how much of its width shows. A very small one is only its delta."""
+    for piece in mark_points((x, y + r * .20), r, PLAIN if r < 4.0 else Mark(stroke=.30, bar=.17, ground=.20), c):
+        p.fill(poly(piece), tone)
+
+
 def _delta(p, x, y, r, c, tone, mark):
-    """The sign of the Gate Authority: a triangle with a gate in it."""
-    p.shape(poly([(x, y - r), (x + r * .98 * c, y + r * .72), (x - r * .98 * c, y + r * .72)]), tone, IN * .85, 0, 0)
-    p.fill(oval(x, y + r * .16, r * .30 * c, r * .30), mark)
+    """A dark badge with the mark of the Gate Administration in ``tone``."""
+    p.shape(oval(x, y, r * 1.12 * c, r * 1.12), mark, IN * .85, 0, 0)
+    ga_mark(p, x, y, r * .92, c, tone)
 
 
 @detail
 def delta_badge(st, w):
-    """The gold triangle of the Gate Authority on the breast."""
+    """The gold triangle of the Gate Administration on the breast."""
     k = st.k
     _on_breast(st, w, "delta_badge", -31, lambda p, x, y, c: _delta(p, x, y + 1 * k, 5.6 * k, c, GOLD, mix(w.outer, INK, .35)), 2)
 
@@ -1611,4 +1649,4 @@ def settle(parts: list, over: dict) -> list:
 __all__ = ["DETAILS", "settle"]
 
 # More details, by the place that they are for. They go in ``DETAILS`` when they load.
-from . import studio  # noqa: E402,F401
+from . import studio, uniform  # noqa: E402,F401

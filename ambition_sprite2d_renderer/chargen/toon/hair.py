@@ -140,7 +140,7 @@ def _closed(h: Head, top, low) -> str:
 def hat_of(st: Stage) -> Piece:
     """The hat a person wears: the hat of its gear, or that of its record."""
     for fn in extras.gear():
-        if fn.__name__ in HATS_OF_GEAR:
+        if getattr(fn, "__name__", "") in HATS_OF_GEAR:
             return HATS_OF_GEAR[fn.__name__]
     return get("hat", st.spec.outfit.hat, st.spec.name)
 

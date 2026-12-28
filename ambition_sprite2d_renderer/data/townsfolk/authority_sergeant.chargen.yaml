@@ -1,14 +1,16 @@
-# Gate Authority duty kit and rank are independent.
+# Gate Administration duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Sergeant
 base: broad_male
+family: toon
 seed: 6157
 body:
   height_cm: 183
   age: 0.44
 face:
-  brow: straight
-  mouth: neutral
+  brow: heavy
+  mouth: frown
+  nose: broad
 hair:
   style: short
   facial: mustache
@@ -20,11 +22,11 @@ palette:
 outfit:
   top: shirt
   sleeves: long
-  neckline: collar
+  neckline: crew
   top_color: '#606f89'
   top_fit: fitted
   tucked: true
-  outer: field_jacket
+  outer: cardigan
   outer_length: hip
   outer_color: '#26314a'
   outer_open: false

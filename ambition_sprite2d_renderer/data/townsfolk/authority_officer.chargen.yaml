@@ -1,14 +1,16 @@
-# Gate Authority duty kit and rank are independent.
+# Gate Administration duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Field Commander
 base: average_female
+family: toon
 seed: 6121
 body:
   height_cm: 177
   age: 0.53
 face:
-  brow: straight
+  brow: arched
   mouth: neutral
+  nose: button
 hair:
   style: bun
   facial: none
@@ -46,7 +48,7 @@ outfit:
   outer_finish: ceremonial_arch
 game:
   character_id: npc_authority_officer
-  description: Gate Authority field commander in a formal knee-length coat, gold braid,
+  description: Gate Administration field commander in a formal knee-length coat, gold braid,
     and service cap.
   rows: townsfolk
   extra_rows:

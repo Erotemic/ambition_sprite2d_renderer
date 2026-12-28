@@ -56,7 +56,7 @@ def part(slot: str, name: str, **facts):
 
 def _shelf(slot: str) -> Dict[str, Piece]:
     # The modules that have the parts fill the library when they load.
-    from . import figure, hair, kimono  # noqa: F401
+    from . import figure, hair, kimono, uniform  # noqa: F401
 
     return _PARTS[slot]
 
@@ -85,7 +85,10 @@ READS = {
              "flews", "cere", "sheen", "snout_width", "scute_rows"},
     "palette": {"skin", "hair", "eyes"},
     "outfit": {"top", "sleeves", "sleeve_band_side", "sleeve_band_color", "sleeve_band_mark", "neckline", "top_color", "outer", "outer_length", "outer_color", "outer_open", "bottom", "bottom_color", "shoes", "shoe_color",
-               "hat", "hat_color", "accessories", "accent_color", "trim_color", "motif", "geta_height", "obi_color", "obi_knot"},
+               "hat", "hat_color", "accessories", "accent_color", "trim_color", "motif", "geta_height", "obi_color", "obi_knot", "gloves", "glove_color",
+               # The cut and the fit of the cloth. This look has one of each, so
+               # it takes these and draws its own.
+               "tucked", "top_fit", "fit", "shoe_style", "outer_flare", "outer_finish"},
 }
 
 

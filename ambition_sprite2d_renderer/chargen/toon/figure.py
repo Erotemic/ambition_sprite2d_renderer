@@ -43,6 +43,7 @@ class Clothes:
         self.legs, self.feet = get("bottom", o.bottom, who), get("shoes", o.shoes, who)
         self.worn = [get("accessory", a, who) for a in o.accessories]
         self.skin = vivid(st.spec.palette.skin, 1.12)
+        self.hand = vivid(o.glove_color or o.shoe_color) if o.gloves != "none" else self.skin
         self.top, self.outer, self.bottom = vivid(o.top_color), vivid(o.outer_color), vivid(o.bottom_color)
         self.accent = vivid(o.accent_color)
         self.over = bool(self.coat.sleeves)
@@ -287,47 +288,47 @@ def hand(st: Stage, w: Clothes, depth: str, side: str, z: float, E, W, rw: float
         the near hand shows its back, the far hand its palm with the thumb over
         the fingers, and a hand from the front its thumb."""
         if st.turn < .1:
-            p.shape(path([q(*v) for v in ((-3.0, -4.9), (2.9, -4.9), (4.2, -1.4), (4.1, 2.6), (2.2, 5.0), (-2.2, 5.0), (-4.1, 2.6), (-4.2, -1.4))], True), w.skin, OUT * .92, (-1.8, -.6), LIT)
+            p.shape(path([q(*v) for v in ((-3.0, -4.9), (2.9, -4.9), (4.2, -1.4), (4.1, 2.6), (2.2, 5.0), (-2.2, 5.0), (-4.1, 2.6), (-4.2, -1.4))], True), w.hand, OUT * .92, (-1.8, -.6), LIT)
             if st.front:
                 p.line(line([(-3.7, 2.4), (-1.2, 3.3), (3.4, 2.7)]), FINE)
-                p.shape(path([q(*v) for v in ((-1.0, -4.3), (1.5, -4.2), (2.2, -.8), (1.9, 1.7), (.4, 2.6), (-1.1, 1.6), (-1.4, -1.0))], True), w.skin, IN * .8, 0, 0)
+                p.shape(path([q(*v) for v in ((-1.0, -4.3), (1.5, -4.2), (2.2, -.8), (1.9, 1.7), (.4, 2.6), (-1.1, 1.6), (-1.4, -1.0))], True), w.hand, IN * .8, 0, 0)
             else:
                 for y in (.4, 2.7):
                     p.line(line([(-2.9, y + .3), (0, y + .8), (2.9, y + .2)]), FINE)
             return
-        thumb = lambda pts, ink: p.shape(path([q(*v) for v in pts], True), w.skin, ink, 0, 0)
+        thumb = lambda pts, ink: p.shape(path([q(*v) for v in pts], True), w.hand, ink, 0, 0)
         if depth == "near":
             thumb(((1.2, -3.9), (4.9, -3.6), (7.5, -.8), (7.4, 1.9), (5.6, 2.9), (3.0, 1.2)), OUT * .85)
-        p.shape(path([q(*v) for v in ((-3.2, -4.7), (2.2, -4.7), (4.3, -1.8), (4.4, 2.1), (2.7, 4.7), (-2.4, 4.8), (-4.6, 2.5), (-4.7, -1.2))], True), w.skin, OUT * .92, (-1.8, -.6), LIT)
+        p.shape(path([q(*v) for v in ((-3.2, -4.7), (2.2, -4.7), (4.3, -1.8), (4.4, 2.1), (2.7, 4.7), (-2.4, 4.8), (-4.6, 2.5), (-4.7, -1.2))], True), w.hand, OUT * .92, (-1.8, -.6), LIT)
         knuckles(p, 1.5, 4.4)
         if depth == "far":
             thumb(((1.9, -4.3), (4.5, -3.0), (4.7, -.2), (2.6, 1.7), (-.7, 1.9), (-1.7, .5), (.3, -.7), (1.2, -2.2)), IN * .8)
 
     def rest(p):
-        p.shape(path([q(*v) for v in ((-2.9, -5.0), (2.4, -5.0), (3.9, -1.2), (3.6, 3.4), (2.2, 6.4), (-1.2, 6.6), (-3.4, 3.2), (-3.9, -1.0))], True), w.skin, OUT * .92, (-1.6, -.4), LIT)
-        p.shape(path([q(*v) for v in ((1.6, -3.6), (4.6, -1.4), (5.6, 1.8), (4.4, 2.9), (2.6, .8), (1.0, -1.0))], True), w.skin, IN, 0, 0)
+        p.shape(path([q(*v) for v in ((-2.9, -5.0), (2.4, -5.0), (3.9, -1.2), (3.6, 3.4), (2.2, 6.4), (-1.2, 6.6), (-3.4, 3.2), (-3.9, -1.0))], True), w.hand, OUT * .92, (-1.6, -.4), LIT)
+        p.shape(path([q(*v) for v in ((1.6, -3.6), (4.6, -1.4), (5.6, 1.8), (4.4, 2.9), (2.6, .8), (1.0, -1.0))], True), w.hand, IN, 0, 0)
         for x in (-1.5, .7):
             p.line(line([(x, 3.0), (x + .2, 6.0)]), FINE)
 
     def open_(p):
         for x, y, a in ((-3.4, 7.0, -.16), (-1.1, 8.6, -.05), (1.2, 8.4, .06), (3.4, 6.6, .2)):
-            p.shape(limb(st, q(x * .7, 1.0), q(x + a * 3, y), (1.75 * k, 1.6 * k)), w.skin, OUT * .85, 0, 0)
-        p.shape(limb(st, q(2.2, -1.6), q(7.2, 1.0), (1.9 * k, 1.6 * k)), w.skin, OUT * .85, 0, 0)
-        p.shape(path([q(*v) for v in ((-3.0, -5.0), (2.8, -5.0), (4.4, -1.0), (3.6, 2.8), (0, 3.6), (-3.8, 2.8), (-4.2, -1.0))], True), w.skin, 0, (-1.6, 0), 0)
+            p.shape(limb(st, q(x * .7, 1.0), q(x + a * 3, y), (1.75 * k, 1.6 * k)), w.hand, OUT * .85, 0, 0)
+        p.shape(limb(st, q(2.2, -1.6), q(7.2, 1.0), (1.9 * k, 1.6 * k)), w.hand, OUT * .85, 0, 0)
+        p.shape(path([q(*v) for v in ((-3.0, -5.0), (2.8, -5.0), (4.4, -1.0), (3.6, 2.8), (0, 3.6), (-3.8, 2.8), (-4.2, -1.0))], True), w.hand, 0, (-1.6, 0), 0)
 
     calm = st.spec.body.rest_hand_style == "graceful"
     bone = f"{depth}_grip"
     r, thin = rw * 1.05, OUT * .5 - .1
     wrist = f"{depth}_wrist"
-    st.part(wrist, bone, z - .05, lambda p: p.shape(limb(st, W, g, (r, r * 1.08), start=-.2, end=.8, round_end=False, round_start=False), w.skin, OUT, shade_of(re * 2), 0))
+    st.part(wrist, bone, z - .05, lambda p: p.shape(limb(st, W, g, (r, r * 1.08), start=-.2, end=.8, round_end=False, round_start=False), w.hand, OUT, shade_of(re * 2), 0))
 
     def cover(p):
         # As ``_joint``, and as wide as the hand where it goes into the hand.
         piece = lambda t0, t1: limb(st, W, g, (r - thin, 3.3 * k - thin, 3.7 * k - thin), start=t0, end=t1, round_end=False, round_start=t0 == 0)
-        p.fill(piece(0, .88), w.skin)
+        p.fill(piece(0, .88), w.hand)
     st.part(f"{wrist}_below", bone, .1, cover, layer="joint")
     if w.lower <= .5:
-        _joint(st, wrist, f"{depth}_arm_l", bone, E, W, g, (r, lerp(r, re * 1.06, .6)), (r, r), re * 2, w.skin, half="above")
+        _joint(st, wrist, f"{depth}_arm_l", bone, E, W, g, (r, lerp(r, re * 1.06, .6)), (r, r), re * 2, w.hand, half="above")
     st.on_hand.update((wrist, f"{wrist}_below"))
     st.part(f"{depth}_hand", bone, z, fist, channel=f"{depth}_hand_vis", shown=int(not calm))
     st.part(f"{depth}_hand_open", bone, z, open_, channel=f"{depth}_hand_open_vis", shown=0)

@@ -1,7 +1,8 @@
-# Gate Authority duty kit and rank are independent.
+# Gate Administration duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Gate Operations Specialist
 base: average_female
+family: toon
 seed: 6139
 body:
   height_cm: 173
@@ -9,6 +10,7 @@ body:
 face:
   brow: straight
   mouth: neutral
+  nose: button
 hair:
   style: short
   facial: none
@@ -20,11 +22,11 @@ palette:
 outfit:
   top: shirt
   sleeves: long
-  neckline: collar
+  neckline: crew
   top_color: '#606f89'
   top_fit: fitted
   tucked: true
-  outer: field_jacket
+  outer: cardigan
   outer_length: hip
   outer_color: '#29334e'
   outer_open: false
@@ -44,7 +46,7 @@ outfit:
   wardrobe: []
 game:
   character_id: npc_authority_gate_specialist
-  description: Gate Authority technical specialist with amber eye protection, a gate
+  description: Gate Administration technical specialist with amber eye protection, a gate
     diagnostic backpack and sensor modules. Handheld instruments use item sockets.
   rows: townsfolk
   extra_rows:

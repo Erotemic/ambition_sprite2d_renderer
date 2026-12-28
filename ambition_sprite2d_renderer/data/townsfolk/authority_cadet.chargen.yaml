@@ -1,14 +1,16 @@
-# Gate Authority duty kit and rank are independent.
+# Gate Administration duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Cadet
 base: slim_female
+family: toon
 seed: 6151
 body:
   height_cm: 171
   age: 0.21
 face:
-  brow: straight
-  mouth: neutral
+  brow: soft
+  mouth: smile
+  nose: button
 hair:
   style: short
   facial: none
@@ -20,11 +22,11 @@ palette:
 outfit:
   top: shirt
   sleeves: long
-  neckline: collar
+  neckline: crew
   top_color: '#606f89'
   top_fit: fitted
   tucked: true
-  outer: field_jacket
+  outer: cardigan
   outer_length: hip
   outer_color: '#36435c'
   outer_open: false
@@ -44,7 +46,7 @@ outfit:
   wardrobe: []
 game:
   character_id: npc_authority_cadet
-  description: Gate Authority recruit in a light training vest and open helmet.
+  description: Gate Administration recruit in a light training vest and open helmet.
   rows: townsfolk
   extra_rows:
   - run

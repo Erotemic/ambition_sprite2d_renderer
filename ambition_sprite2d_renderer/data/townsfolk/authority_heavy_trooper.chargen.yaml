@@ -1,7 +1,8 @@
-# Gate Authority duty kit and rank are independent.
+# Gate Administration duty kit and rank are independent.
 schema: ambition-chargen-v1
 name: GA Heavy Suppression Trooper
 base: broad_male
+family: toon
 seed: 6117
 body:
   height_cm: 190
@@ -20,11 +21,11 @@ palette:
 outfit:
   top: shirt
   sleeves: long
-  neckline: collar
+  neckline: crew
   top_color: '#606f89'
   top_fit: fitted
   tucked: true
-  outer: field_jacket
+  outer: cardigan
   outer_length: hip
   outer_color: '#29334e'
   outer_open: false
@@ -44,7 +45,7 @@ outfit:
   wardrobe: []
 game:
   character_id: npc_authority_heavy_trooper
-  description: Gate Authority heavy suppression trooper with a sealed visor, reinforced
+  description: Gate Administration heavy suppression trooper with a sealed visor, reinforced
     armor and utility belt.
   rows: townsfolk
   extra_rows:
