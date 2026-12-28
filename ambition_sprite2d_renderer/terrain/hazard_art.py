@@ -69,7 +69,7 @@ def family_for_theme(theme: str | None) -> str:
         ("hobford", "fantasy"), ("mine_", "fantasy"), ("barrow_", "fantasy"),
         ("pirate", "pirate"), ("ninja", "ninja"), ("noodly", "noodle"),
         ("primeval", "primeval"), ("evil_forest", "thorn"), ("forest", "thorn"),
-        ("void_castle", "fantasy"), ("void", "void"), ("star", "candy"),
+        ("void_castle", "fantasy"), ("void", "void"), ("starter", "fantasy"), ("star", "candy"),
         ("boss", "boss"),
     ):
         if theme.startswith(prefix):

@@ -143,6 +143,9 @@ SKINS: tuple[Skin, ...] = (
     Skin("noodly", "noodle", (160, 116, 58), (64, 34, 20), (226, 184, 106), (255, 222, 140), "sauce", (172, 44, 32), "noodles", "lasagne"),
     # The forest of the Evil dimension: black earth with dead grass on it,
     # and the red of the sky in its cracks.
+    # The theme that a new game has when it names none: warm earth under bright
+    # grass, in ink (`starter_skin.py`).
+    Skin("starter", "earth", (158, 106, 72), (96, 62, 48), (178, 126, 86), (255, 207, 90), "grass", (110, 190, 82), "roots", "plank"),
     Skin("springtime", "block", (206, 194, 188), (128, 108, 110), (240, 232, 224), (158, 22, 30), "edge", (250, 244, 236), "lip", "slab"),
     Skin("evil_forest", "earth", (46, 32, 32), (16, 10, 12), (86, 58, 52), (230, 70, 44), "grass", (74, 56, 40), "roots", "plank"),
     # The port of the pirate dimension: boards of weathered timber laid
@@ -875,6 +878,10 @@ def fill(skin: Skin) -> Image.Image:
 
     if skin.key in western_skin.LOOKS:
         return western_skin.fill(skin.key)
+    if skin.key == "starter":
+        from . import starter_skin
+
+        return starter_skin.fill()
     if skin.key == "springtime":
         from . import springtime_skin
 
@@ -2787,6 +2794,10 @@ def cap(skin: Skin) -> Image.Image:
 
     if skin.key in western_skin.LOOKS:
         return western_skin.cap(skin.key)
+    if skin.key == "starter":
+        from . import starter_skin
+
+        return starter_skin.cap()
     if skin.key == "springtime":
         from . import springtime_skin
 
@@ -4006,6 +4017,10 @@ def under(skin: Skin) -> Image.Image:
 
     if skin.key in western_skin.LOOKS:
         return western_skin.under(skin.key)
+    if skin.key == "starter":
+        from . import starter_skin
+
+        return starter_skin.under()
     if skin.key == "springtime":
         from . import springtime_skin
 
@@ -4160,6 +4175,10 @@ def side(skin: Skin) -> Image.Image:
 
     if skin.key in western_skin.LOOKS:
         return western_skin.side(skin.key)
+    if skin.key == "starter":
+        from . import starter_skin
+
+        return starter_skin.side()
     if skin.key == "springtime":
         from . import springtime_skin
 
@@ -4186,6 +4205,10 @@ def oneway(skin: Skin) -> Image.Image:
 
     if skin.key in western_skin.LOOKS:
         return western_skin.oneway(skin.key)
+    if skin.key == "starter":
+        from . import starter_skin
+
+        return starter_skin.oneway()
     if skin.key == "springtime":
         from . import springtime_skin
 
