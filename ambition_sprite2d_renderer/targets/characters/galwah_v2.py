@@ -166,7 +166,7 @@ class Galwah(Actor):
         out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True); rows = [r for r in self.rows if rows is None or r[0] in rows]; transform = {}; names = {r[0] for r in rows}
         outputs = build_sheet(parts=True, frame_transform_out=transform, target=self.name, rows=rows, render_fn=self.frame_of, out_dir=out_dir, frame_size=(self.frame[0] * self.pixels, self.frame[1] * self.pixels), auto_crop=False,
                               actor_metadata=self.actor(), body_metrics_fn=self.body_metrics, pose_bodies="authored", sheet_tuning={"collision_scale": self.collision_scale}, animation_key_map={n: n for n in names},
-                              attack_hitboxes={r: h for r, h in self.attack_hitboxes().items() if r in names})
+                              attack_hitboxes={r: h for r, h in self.attack_hitboxes().items() if r in names}, pose_tracks=self.body_tracks([r[0] for r in rows]))
         book = publish_rig_flipbook(self.name, rows, self.frame_of, outputs, transform, out_dir)
         return [Path(outputs[k]) for k in KEYS if outputs.get(k)] + list(book.values())
 

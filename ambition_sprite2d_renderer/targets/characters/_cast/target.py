@@ -126,10 +126,15 @@ class Actor:
         points = dict(head=head, chest=v.move((v.middle[0], 110)), hand_l=v.fist(0), hand_r=v.fist(1), speech_bubble=(head[0], head[1] - 190), tool_grip=v.fist(1))
         return dict(self.metadata, sockets={k: {"source": "explicit.profile.humanoid", "point": at(p)} for k, p in points.items()})
 
+    def body_tracks(self, rows=None):
+        """The name of each part of the body. All of them move between two frames of a loop, also when one gets a new picture:
+        else the coat stays behind while the head goes on."""
+        return sorted({p.track for row, count, _ in self.rows if (rows is None or row in rows) and row in self.motion.data["clips"] for i in range(count) for p in self.posed(row, self.time(row, i, count))[0]})
+
     def render(self, out_dir, rows=None):
         out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True); rows = [r for r in self.rows if rows is None or r[0] in rows]; transform = {}
         outputs = build_sheet(parts=True, frame_transform_out=transform, target=self.name, rows=rows, render_fn=self.frame_of, out_dir=out_dir, frame_size=(self.frame[0] * self.pixels, self.frame[1] * self.pixels),
-                              auto_crop=False, actor_metadata=self.actor(), body_metrics_fn=self.body_metrics, sheet_tuning={"collision_scale": self.collision_scale})
+                              auto_crop=False, actor_metadata=self.actor(), body_metrics_fn=self.body_metrics, sheet_tuning={"collision_scale": self.collision_scale}, pose_tracks=self.body_tracks([r[0] for r in rows]))
         book = publish_rig_flipbook(self.name, rows, self.frame_of, outputs, transform, out_dir)
         return [Path(outputs[k]) for k in KEYS if outputs.get(k)] + list(book.values())
 
