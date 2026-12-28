@@ -60,28 +60,28 @@ def band(p, at, angle, half, height, fill, sh, *, r=7, marks=()):
 VIEWS = dict(
     front=dict(
         arms=(dict(shoulder=(-100, 66), elbow=(-122, 162), wrist=(-148, 252)), dict(shoulder=(82, 66), elbow=(104, 162), wrist=(128, 252))),
-        rolls=(150, 210), sides=('left', 'right'),
+        thumbs=(1, -1), rolls=(150, 210), sides=('left', 'right'),
         legs=(dict(hip=(-52, 238), knee=(-57, 392), ankle=(-68, 590), toe=(-124, -31)), dict(hip=(36, 238), knee=(42, 392), ankle=(54, 590), toe=(17, 110))),
         body=((-84, 22), (-79, 66), (-78, 120), (-82, 206), (75, 206), (68, 120), (69, 66), (74, 22)), placket=(-26, 28), buttons=((7, 142), (7, 180)),
         belt=(-82, 75, 206, 238), buckle=(14, 222, 21, 17), fly=(-3, 292), pelvis=((-98, 236), (78, 236)),
         strap=((62, 28), (-70, 212)), bag=(-80, 249, 35, 50), bag_flap=(-90, 246)),
     quarter=dict(
         arms=(dict(shoulder=(-100, 68), elbow=(-104, 164), wrist=(-110, 254)), dict(shoulder=(62, 74), elbow=(76, 160), wrist=(92, 250))),
-        rolls=(165, 235), sides=('left', 'right'),
+        thumbs=(1, -1), rolls=(165, 235), sides=('left', 'right'),
         legs=(dict(hip=(-52, 238), knee=(-66, 392), ankle=(-92, 590), toe=(-136, -12)), dict(hip=(26, 238), knee=(18, 392), ankle=(12, 590), toe=(-20, 108))),
         body=((-86, 24), (-66, 60), (-62, 120), (-76, 206), (61, 206), (56, 120), (56, 70), (52, 26)), placket=(8, 44), buttons=((31, 142), (32, 180)),
         belt=(-74, 62, 206, 238), buckle=(37, 221, 16, 16), fly=(12, 284), pelvis=((-96, 236), (66, 236)),
         strap=((46, 44), (-44, 208)), bag=(-46, 249, 36, 50), bag_flap=(-62, 246)),
     side=dict(
         arms=(dict(shoulder=(-42, 70), elbow=(-44, 164), wrist=(-32, 254)), dict(shoulder=(-14, 72), elbow=(-14, 164), wrist=(-2, 252))),
-        rolls=(180, 330), sides=('left', 'right'),
+        thumbs=(1, 1), rolls=(180, 330), sides=('left', 'right'),
         legs=(dict(hip=(-22, 238), knee=(-36, 392), ankle=(-58, 590), toe=(-100, 56)), dict(hip=(-18, 238), knee=(-32, 392), ankle=(-53, 590), toe=(-95, 61))),
         body=((-84, 40), (-84, 80), (-78, 130), (-66, 206), (48, 206), (46, 130), (42, 76), (30, 34)), placket=None, buttons=(),
         belt=(-64, 50, 206, 238), buckle=(44, 222, 4, 15), fly=None, pelvis=((-80, 236), (44, 236)),
         strap=((31, 60), (2, 208)), bag=(-38, 249, 60, 50), bag_flap=(-2, 250)),
     back=dict(
         arms=(dict(shoulder=(92, 66), elbow=(114, 162), wrist=(134, 252)), dict(shoulder=(-108, 66), elbow=(-128, 162), wrist=(-146, 252))),
-        rolls=(20, 340), sides=('left', 'right'),
+        thumbs=(-1, 1), rolls=(20, 340), sides=('left', 'right'),
         legs=(dict(hip=(42, 238), knee=(46, 392), ankle=(58, 590), toe=(24, 122)), dict(hip=(-52, 238), knee=(-56, 392), ankle=(-66, 590), toe=(-130, -32))),
         body=((-92, 20), (-80, 66), (-74, 120), (-74, 206), (76, 206), (78, 120), (84, 66), (88, 20)), placket=None, buttons=(),
         belt=(-86, 86, 206, 238), buckle=None, fly=(-6, 296), pelvis=((-94, 236), (86, 236)),
@@ -92,10 +92,12 @@ VIEWS = dict(
 
 def draw_leg(p, v, i):
     s, J = v.s, v.legs[i]; H, K, A = J['hip'], J['knee'], J['ankle']; top = lerp(K, A, .56); far = v.name in ('quarter', 'side') and i
-    pts = limb((H, K, top), [(0, s.hip, s.hip), (.45, s.hip * .94, s.hip * .96), (1, s.knee, s.knee), (1.55, s.calf, s.calf * .96), (2, s.hem, s.hem)])
+    pts = limb((H, K, top), [(0, s.hip, s.hip), (.45, s.hip * .94, s.hip * .96), (.8, s.knee * 1.06, s.knee * 1.04), (1, s.knee * .96, s.knee * .96), (1.45, s.calf * .98, s.calf * .98), (1.75, s.calf * .97, s.calf * .95), (2, s.hem, s.hem)])
     g = math.radians(way(K, top) - 90); at = lambda q, x, y: (q[0] + x * math.cos(g) - y * math.sin(g), q[1] + x * math.sin(g) + y * math.cos(g))
     p.shape(pts, 'b_cloth')
-    for q, x, y, w in ((K, -8, 4, 1), (top, -4, -22, 1)): p.shape([c(*at(q, x - 26 * w, y + 4)), at(q, x, y + 7), c(*at(q, x + 26 * w, y - 18)), at(q, x + 6, y + 15), at(q, x - 14, y + 13)], 'b_cloth_sh', line=False)
+    o = 1 if H[0] < 0 and v.name != 'side' else -1                                        # the folds come from the inside of the leg
+    for q, x, y, k in ((K, 30, -10, 1.0), (top, 28, -34, 1.15)):
+        X = lambda n: o * (x - n * k); p.shape([c(*at(q, X(0), y)), at(q, X(18), y + 20 * k), at(q, X(36), y + 27 * k), c(*at(q, X(58), y + 24 * k)), at(q, X(40), y + 35 * k), at(q, X(18), y + 33 * k)], 'b_cloth_sh', line=False)
     draw_boot(p, v, i); band(p, lerp(K, A, .67), way(K, A), s.boot_cuff, 40, 'b_boot', 'b_boot_sh')
 
 
@@ -119,9 +121,17 @@ def draw_boot(p, v, i):
     p.shape([c(x0 - 2, top), c(x1 + 2, top), (x1 + 2.5, f - 6), c(x1 - 2, f), c(x0 + 2, f), (x0 - 2.5, f - 6)], 'b_sole')
 
 
-def draw_hand(p, v, i, shape='relaxed'):
-    J = v.arms[i]; q = Pen(LINE, FINE); hands.draw(q, J['wrist'], way(J['elbow'], J['wrist']) - (4 if v.arms[i]['wrist'][0] < 0 else -4) * (v.name in ('front', 'back')), v.rolls[i], v.sides[i], shape, v.s.hand, 'b_glove')
-    p.out += q.out
+def draw_hand(p, v, i, shape='rest'):
+    """At rest his glove is one drawn shape: a big thumb and three thick fingers. A grip uses the hand skeleton."""
+    J = v.arms[i]; W = J['wrist']
+    if shape != 'rest':
+        q = Pen(LINE, FINE); hands.draw(q, W, way(J['elbow'], W), v.rolls[i], v.sides[i], shape, v.s.hand, 'b_glove'); p.out += q.out; return
+    f = v.thumbs[i]; k = v.s.hand / 1.95; g = math.radians(way(J['elbow'], W) - 90) * .35; P = lambda x, y: (W[0] + (f * x * math.cos(g) - y * math.sin(g)) * k, W[1] + (f * x * math.sin(g) + y * math.cos(g)) * k)
+    thumb = [c(*P(8, 14)), P(24, 26), P(33, 48), P(33, 66), P(24, 71), P(16, 58), c(*P(8, 48))]
+    palm = [c(*P(-22, 6)), P(-29, 34), P(-29, 62), P(-20, 88), P(-6, 106), P(8, 109), P(14, 100), P(10, 84), P(14, 66), P(16, 40), c(*P(20, 6))]
+    p.shape(palm, 'b_glove', ([c(*P(-40, 0)), c(*P(-24, 0)), P(-20, 40), P(-14, 74), c(*P(2, 116)), c(*P(-40, 116))], 'b_glove_sh')); p.shape(thumb, 'b_glove')
+    p.shape([c(*P(2, 14)), c(*P(12, 12)), P(20, 28), c(*P(12, 48)), c(*P(4, 44))], 'b_glove', line=False)
+    p.mark([P(-13, 62), P(-9, 80), P(0, 98)], width=FINE); p.mark([P(0, 60), P(3, 78), P(9, 92)], width=FINE)
 
 
 def draw_arm(p, v, i):
@@ -200,15 +210,15 @@ def draw_scarf(p, v):
     """Two rolls round the neck: the lower one has the woven band."""
     n = v.name
     low, band_, zig, high = dict(
-        front=([(-106, 24), (-100, 6), (-78, 0), (-40, 22), (0, 32), (44, 20), (74, -2), (83, 12), (72, 30), (40, 54), (0, 63), (-44, 54), (-78, 26), (-94, 22)],
-               [c(-84, 6), (-40, 26), (0, 35), (40, 26), c(66, 12), c(66, 30), (38, 50), (0, 58), (-40, 50), c(-74, 24)], ((-74, 14, 30), (60, 20), 6, 7),
-               [(-82, 8), (-84, -6), (-62, -18), c(-46, -20), (-36, 0), (0, 12), (34, 4), c(44, -14), (66, -8), (80, 4), (72, 14), (40, 30), (0, 38), (-46, 26)]),
-        quarter=([(-148, 56), (-140, 30), (-110, 6), (-70, 0), (-20, 18), (24, 34), (50, 20), (52, 40), (40, 58), (18, 60), (-24, 44), (-60, 18), (-100, 22), (-128, 48), (-136, 62)],
-                 [c(-80, 6), (-30, 18), (22, 36), c(50, 30), c(48, 48), (18, 57), (-22, 42), c(-60, 16)], ((-64, 12, 6), (44, 44), 5, 6.5),
-                 [(-112, 8), (-104, -8), (-70, -20), c(-52, -20), (-20, -6), (20, 6), c(34, -2), (50, 14), (44, 28), (16, 34), (-30, 18), (-72, 2)]),
-        side=([(-132, 60), (-126, 30), (-92, 6), (-50, 0), (-10, 10), (36, 30), (46, 48), (40, 62), (20, 54), (-10, 32), (-46, 16), (-84, 28), (-108, 54), (-118, 70)],
-              [c(-26, 6), (10, 18), c(44, 38), c(42, 58), (16, 46), c(-8, 28)], ((-14, 14, 0), (40, 48), 4, 6.5),
-              [(-102, 14), (-96, -8), (-72, -26), (-46, -28), c(-20, -22), (4, -8), (30, 10), (40, 26), (20, 24), (-10, 8), (-46, -2), (-80, 4)]),
+        front=([(-108, 24), (-100, 4), (-74, -8), (-40, 8), (0, 24), (40, 10), (70, -8), (84, 8), (76, 26), (44, 50), (4, 63), (-36, 54), (-72, 30), (-94, 18)],
+               [c(-88, 4), (-44, 30), (4, 40), (46, 28), c(74, 6), c(70, 26), (42, 48), (4, 59), (-36, 51), c(-76, 24)], ((-76, 14, 34), (62, 16), 6, 6),
+               [(-84, 2), (-76, -10), c(-48, -22), (-34, -2), (0, 12), (32, 0), c(44, -20), (70, -8), (76, 2), (46, 24), (4, 35), (-42, 24)]),
+        quarter=([(-150, 60), (-144, 34), (-114, 8), (-74, -2), (-20, 14), (24, 32), (46, 14), (54, 34), (42, 56), (18, 61), (-24, 46), (-60, 20), (-98, 22), (-126, 46), (-136, 66)],
+                 [c(-82, 6), (-30, 24), (18, 40), c(50, 30), c(46, 50), (18, 57), (-22, 43), c(-62, 16)], ((-64, 12, 4), (44, 42), 5, 6),
+                 [(-112, 6), (-98, -12), (-64, -22), c(-50, -22), (-22, -4), (14, 8), c(36, -6), (50, 10), (44, 26), (16, 34), (-32, 18), (-76, 2)]),
+        side=([(-134, 64), (-126, 32), (-92, 6), (-50, -2), (-10, 8), (34, 28), (47, 50), (40, 64), (18, 54), (-8, 32), (-44, 18), (-82, 28), (-106, 54), (-116, 72)],
+              [c(-24, 4), (8, 16), c(40, 34), c(42, 58), (16, 46), c(-6, 28)], ((-12, 14, 0), (40, 47), 4, 6),
+              [(-104, 12), (-94, -10), (-70, -26), (-46, -28), c(-22, -20), (2, -8), (24, 8), (36, 26), (14, 20), (-12, 6), (-46, -4), (-80, 4)]),
         back=([(-98, 20), (-88, 2), (-60, 0), (-20, 10), (30, 6), (66, -2), (86, 8), (88, 22), (64, 30), (30, 38), (-10, 40), (-46, 34), (-78, 22)], None, None,
               [(-80, 2), (-62, -14), (-34, -23), (0, -25), (34, -22), (62, -10), (78, 4), (44, 10), (0, 12), (-44, 10)]))[n]
     p.shape(low, 'b_scarf', ([(low[k][0], low[k][1] + 4) for k in (0,)] + [c(-150, 70), c(110, 90), c(110, 40), (30, 52 if n != 'back' else 32), (-40, 44 if n == 'front' else 34)], 'b_scarf_sh'))
@@ -232,18 +242,28 @@ LOCKS = dict(
                       ([(80, -82)], (88, -76), (80, -58)), ([(66, -48)], None, (50, -46)), ([(54, -38)], None, (40, -26))]))
 
 
+#: How strong the hooks of his curls are. 0 is a smooth head of hair.
+HOOK = .05
+
+
 def draw_hair(p, v):
-    start, locks = LOCKS[v.name]; pts = [c(*start)]
+    start, locks = LOCKS[v.name]; pts = [c(*start)]; mid = dict(front=(-8, -110), quarter=(-40, -112), side=(-36, -114), back=(2, -110))[v.name]
+    # the line is thick, so a hook is cut deeper and its tip is longer than it looks
+    locks = [(b, lerp(mid, t, 1 + HOOK * .55) if t else None, lerp(w, mid, HOOK * 1.7) if t else w) for b, t, w in locks]
     for belly, tip, valley in locks:
         pts += belly
         if tip:                                              # the inside of the hook: from the tip it goes back toward the belly, then across
-            m, b = lerp(tip, valley, .42), belly[-1]; pts += [c(*tip), (m[0] + (b[0] - m[0]) * .42, m[1] + (b[1] - m[1]) * .42 + 3)]
+            dx, dy = valley[0] - tip[0], valley[1] - tip[1]; back = math.copysign(1, belly[-1][0] - tip[0]); pts.append(c(*tip))
+            if tip[0] > mid[0] + 30: pts.append((lerp(tip, valley, .5)[0] + 4, lerp(tip, valley, .5)[1]))          # on this side the inside of the hook comes before the tip
+            elif dy < 5: pts.append((tip[0] + dx * .5, max(tip[1], valley[1]) + 3))                                # a small low curl
+            else: pts += [(tip[0] + back * 3.5, tip[1] + max(9, dy * .62)), (tip[0] + dx * .38, max(valley[1], tip[1] + 14) + 3.5)]
         pts.append(c(*valley))
     p.shape(pts, 'b_hair', ([c(-150, 0), c(-150, -44), (-80, -52), (-30, -44), (30, -46), c(110, -56), c(110, 0)], 'b_hair_sh'))
     for belly, tip, valley in locks:                                                       # the crease that each lock comes from
         if tip and v.name != 'back' and valley[1] > -170 and valley[0] < 30: x, y = valley; p.mark([c(x, y), (x + 14, y - 1), (x + 34, y - 9)], 'b_hair_sh', LINE)
     if v.name == 'back':
-        for a in ([(-60, -124), (-46, -138), (-24, -140)], [(4, -162), (30, -164), (48, -160)], [(4, -138), (18, -124), (28, -106), (50, -102)], [(-12, -112), (-4, -88), (18, -80), (46, -96)], [(-60, -76), (-36, -72), (-16, -86), (-10, -100)], [(-28, -54), (-10, -36), (22, -42)], [(26, -60), (40, -42), (62, -56)]): p.mark(a, 'b_hair_sh', LINE)
+        for x, y, w, h in ((-34, -58, 30, 26), (18, -52, 34, 28), (52, -78, 30, 26), (-52, -92, 34, 30), (2, -86, 38, 32), (44, -120, 40, 34), (-26, -128, 40, 34), (12, -158, 38, 30)):
+            p.shape([c(x - w, y - h * .5), (x - w * .5, y + h * .2), (x + w * .1, y + h * .42), c(x + w, y - h * .1), (x + w * .3, y + h * .12), (x - w * .3, y - h * .12)], 'b_hair_sh', line=False)
 
 
 def draw_face(p, v):
@@ -260,9 +280,9 @@ def draw_ear(p, x, y, face=1):
 
 def draw_eye(p, x, y, w, h, look=.0, iris=6.5):
     """A white with a heavy upper lid; ``look`` moves the iris."""
-    k = f'be{Pen.count}'; Pen.count += 1; d = smooth([c(x - w, y + 1), (x - w * .55, y - h * .8), (x + w * .1, y - h), (x + w * .7, y - h * .72), c(x + w, y + 1), (x + w * .5, y + h * .82), (x - w * .3, y + h * .9)])
+    k = f'be{Pen.count}'; Pen.count += 1; d = smooth([c(x - w, y + 1), (x - w * .55, y - h * .5), (x + w * .1, y - h * .62), (x + w * .7, y - h * .46), c(x + w, y + 1), (x + w * .5, y + h * .82), (x - w * .3, y + h * .9)])
     p.out.append(f'<path d="{d}" fill="#fbf7ee"/><clipPath id="{k}"><path d="{d}"/></clipPath><g clip-path="url(#{k})"><ellipse cx="{x + look:.1f}" cy="{y - 1:.1f}" rx="{iris:.1f}" ry="{iris * 1.32:.1f}" fill="#54281a"/><ellipse cx="{x + look:.1f}" cy="{y - 1:.1f}" rx="{iris * .45:.1f}" ry="{iris * .6:.1f}" fill="{INK}"/></g>')
-    p.mark([(x - w, y + 1), (x - w * .55, y - h * .8), (x + w * .1, y - h), (x + w * .7, y - h * .72), (x + w, y + 1)], width=FINE * 1.15)
+    p.mark([(x - w - 1, y + 1), (x - w * .55, y - h * .52), (x + w * .1, y - h * .64), (x + w * .7, y - h * .48), (x + w + 1, y + 1)], width=FINE * 1.3)
 
 
 def draw_brow(p, a, b, h):
