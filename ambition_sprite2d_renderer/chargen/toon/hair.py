@@ -14,6 +14,7 @@ from ...authoring.toon_pen import box, oval, path
 from .. import extras
 from .head import Head
 from .library import Piece, add, get, part
+from .solid import cone, outline, thin
 from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, vivid
 
 # A cut is its edge: (degrees round the head, height), from the forehead (0)
@@ -31,6 +32,7 @@ OVER = ((66, .41), (80, .34), (98, .27), (125, .25), (180, .29))
 FRINGE = ((66, .49), (77, .51), (84, .42), (100, .40), (109, .52), (120, .70), (145, .84), (180, .90))
 for _name, _facts in {
     "bald": {}, "short": dict(cut=SHORT, stand=.115), "side_part": dict(cut=SHORT, stand=.115, wave=True), "buzz": dict(cut=SHORT, stand=.045), "curly": dict(cut=SHORT, stand=.10, curls=True),
+    "center_part": dict(cut=SWEPT, stand=.085, parted=True),
     "bun": dict(cut=SWEPT, stand=.09, tail="bun"), "ponytail": dict(cut=SWEPT, stand=.09, tail="ponytail"), "bob": dict(cut=BOB, stand=.25, fringe=True, hangs=True),
     "braid": dict(cut=SWEPT, stand=.09, tail="braid"), "long": dict(cut=LONG, stand=.17, hangs=True),
     "balding": dict(cut=FRINGE, over=OVER, stand=.065),
@@ -246,6 +248,8 @@ def _haircut(st, h, style, tone):
             return
         for top, low in shell.edges():
             p.shape(_closed(h, [held(*q) for q in top], [held(*q) for q in low]), tone, OUT, (-h.hh * .10, 0), LIT, locks)
+        if style.parted and band is None:
+            _parted(p, st, h, tone)
         if style.wave and st.front and st.turn < .9 and band is None:
             # A wave over the brow, from the part.
             a, b, c = h.on(24, .155, .03), h.on(-14, .07, .06), h.on(-58, .27, .05)
@@ -263,6 +267,32 @@ def _haircut(st, h, style, tone):
             return max(shell.at(a, v) for a in range(-180, 180, 6) if shell.read(cut, a) >= v - .001)
         ring = [held(*front(v)) for v in (cut[5][1], *levels[1:])] + [held(*shell.rim(v, 0)) for v in reversed(levels)]
         st.part("hair_back", "head", 28.0, lambda p: p.shape(path([h.at(*q) for q in ring]) + " Z", mix(tone, INK, .35), OUT, 0, 0))
+
+
+def _parted(p, st, h, tone) -> None:
+    """Hair parted in the middle: a roll of it goes back from the brow on each
+    side of the part, and with age the temples are grey."""
+    hh, dark = h.hh, mix(tone, INK, .45)
+    put = lambda l, z, v: h.at(h.turned(l, z), v)
+    away = lambda l, z: z * h.c - l * h.s
+    sides = sorted((-1, 1), key=lambda s: away(s * .3, 0))
+    for s in sides:
+        if st.turn > .9 and s > 0:
+            continue
+        if st.spec.body.age > .5 and away(s * .43, -.06) > .02:
+            temple = [put(s * l, z, v) for l, z, v in ((.36, .12, .25), (.40, .0, .23), (.41, -.12, .28), (.40, -.17, .41), (.40, -.10, .42), (.41, -.03, .395), (.41, .02, .47), (.39, .070, .47))]
+            p.fill(path(temple, True), mix(tone, (226, 226, 232), .46))
+        roll = [(s * l, z, v, r) for l, z, v, r in ((.105, .25, .075, .080), (.15, .16, .025, .125), (.19, .0, .005, .155), (.19, -.18, .03, .165), (.15, -.32, .12, .15))]
+        # Out over the temple, so the two rolls are one head of hair.
+        side = [(s * l, z, v, r) for l, z, v, r in ((.11, .25, .070, .075), (.25, .19, .075, .095), (.345, .05, .135, .095), (.35, -.12, .17, .11))]
+        discs = [(h.turned(l, z), v, r) for one in (roll, side) for a, b in zip(one, one[1:]) for l, z, v, r in cone(a, b, 6)]
+        d = path([h.at(*q) for q in thin(outline([discs], 0), .05)], True)
+
+        def combed():
+            for off, tone_ in ((.10, dark), (-.06, mix(tone, (226, 226, 240), .20))):
+                line = [put(l + s * off * .7, z, v + (off - .06) * .5) for l, z, v, _r in roll]
+                p.line(path(line), FINE * 1.2, tone_)
+        p.shape(d, tone, OUT * .85, (-hh * .05, 0), LIT, combed)
 
 
 def _bun(st, h, tone, hat):

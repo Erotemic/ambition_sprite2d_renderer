@@ -501,6 +501,37 @@ def epaulettes(st, w):
 
 
 @detail
+def waistcoat(st, w):
+    """In the front of an open coat: a grey waistcoat with its buttons and a
+    watch chain, and a high white collar over it."""
+    fig, k = st.fig, st.k
+    if not (st.front and st.sees(0)):
+        return
+    cloth = mix(w.outer, (150, 148, 158), .62)
+
+    def draw(p):
+        low = fig.y_belt + 7 * k
+        rows = ((fig.y_chest + 1 * k, 15), (lerp(fig.y_chest, fig.y_waist, .5), 9.5), (fig.y_waist, 9), (low, 11))
+        left, right = [st.at(-a, y, 2.0 * k) for y, a in rows], [st.at(a, y, 2.0 * k) for y, a in rows]
+        neck = st.at(0, fig.y_chest + 9 * k, 2.0 * k)
+        p.fill(path([neck, *right, (lerp(left[-1][0], right[-1][0], .5), low + 3.4 * k), *left[::-1]]) + " Z", cloth)
+        p.line(path([left[0], neck, right[0]]), IN)
+        p.line(path([left[-1], (lerp(left[-1][0], right[-1][0], .5), low + 3.4 * k), right[-1]]), IN)
+        for t in (.16, .42, .68, .92):
+            y = lerp(neck[1], low, t)
+            x = st.at(0, y, 2.0 * k)[0]
+            p.fill(oval(x, y, 1.1 * k, 1.1 * k), INK)
+        a, b = st.at(1, fig.y_waist - 3 * k, 2 * k), st.at(-8.5, fig.y_waist + 1 * k, 2 * k)
+        for width, tone in ((IN * 1.5, INK), (IN * .6, GOLD)):
+            p.line(f"M {a[0]},{a[1]} Q {(a[0] + b[0]) / 2},{a[1] + 7 * k} {b[0]},{b[1]}", width, tone)
+        # A pin on the lapel.
+        if st.sees(34):
+            x, y = st.at(30, fig.y_chest - 1 * k, 3.4 * k)
+            p.shape(oval(x, y, 2.0 * k * max(.6, st.view.c), 2.0 * k), GOLD, IN * .7, 0, 0)
+    on(st, "torso", "waistcoat", draw, .23)
+
+
+@detail
 def brass_buttons(st, w):
     """Two rows on the front of a jacket, and stripes at the cuffs."""
     fig, k = st.fig, st.k
