@@ -133,8 +133,9 @@ class WillForce(Beast):
         crest = self.CREST
         locks = []
         for i, ((z, v), (dz, dv)) in enumerate(zip(crest, ((-.34, .20), (-.32, .32), (-.27, .40), (-.24, .42), (-.20, .42), (-.14, .40)))):
-            # It falls to his left, more at each lock.
-            locks.append(self.lock((0, z + .05, v), (.10 + .035 * i, z + dz, v + dv), .115, (.05, -.05, -.05)))
+            # It falls to his right, more at each lock: over the neck where the
+            # three-quarter view sees it. The quiff goes to the other side.
+            locks.append(self.lock((0, z + .05, v), (-.24 - .05 * i, z + dz, v + dv), .125, (-.10, -.05, -.05)))
         self.hair_mass("mane", 49.0 if self.st.front else 52.0, locks)
 
     #: The forelock of a news anchor, as its upper and its lower edge from the

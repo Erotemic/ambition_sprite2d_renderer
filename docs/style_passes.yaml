@@ -219,7 +219,7 @@ batches:
     # mane, moustache, blaze, burgundy coat, atom badge and dotted bow tie stay.
     # He gets a real horse's jaw and muzzle, a mane, a tail and hooves.
     people:
-      eureka_will_force: {overlay: '', body: {neck: 2.6}, head: {portrait: will_force, face_length: 1.05}, outfit: {outer_cut: classic, outer_flare: 0.0, shoes: hooves}, face: {mouth: smirk, brow: angled, brow_weight: 1.1, eye_size: 0.95}, game: {gear: [atom_badge, flap_pockets, tie_dots]}}
+      eureka_will_force: {overlay: '', body: {neck: 2.6, height_cm: 213, head: 0.12, legs: 1.22, shoulders: 1.02, chest: 1.0, waist: 0.95}, head: {portrait: will_force, face_length: 1.05}, outfit: {outer_cut: classic, outer_flare: 0.0, shoes: hooves}, face: {mouth: smirk, brow: angled, brow_weight: 1.1, eye_size: 0.95}, game: {gear: [atom_badge, flap_pockets, tie_dots]}}
   - id: 9
     title: Nicholas Tezla
     status: proposed

@@ -1040,7 +1040,7 @@ def atom_badge(st, w):
             ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
             p.line(path([(x + (q * ca - r * sa) * c, y + 2.2 * k + q * sa + r * ca) for q, r in u], True), FINE * .9, LINEN)
         p.fill(oval(x, y + 2.2 * k, 1.1 * k * c, 1.1 * k), GOLD)
-    _on_breast(st, w, "atom_badge", -27, draw, 3)
+    _on_breast(st, w, "atom_badge", -33, draw, 3)
 
 
 @detail
