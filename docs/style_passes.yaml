@@ -241,3 +241,20 @@ batches:
     # and the plus signs, the green jacket, the plum sash and skirt stay.
     people:
       science_coulomba: {overlay: '', head: {sheen: 0.45}, face: {mouth: smile, brow: soft}, outfit: {hat: brimmed, hat_color: '#2b6a60', accent_color: '#5b3a86', outer_length: waist, outer_open: true}, game: {gear: [bolero, hat_finery, side_curls, lace_collar, puff_sleeves, cuff_trim, buckle_sash, hem_band]}}
+  - id: 11
+    title: The mine, the Neural dimension and the desks of the Gate Authority
+    status: proposed
+    proposed: 2026-12-28
+    # The miners get what they work with. The Authority's people have its gold
+    # triangle. The two of the Neural dimension wear what they are.
+    people:
+      mine_foreman: {outfit: {hat: helmet, hat_color: '#e0a92c'}, face: {mouth: neutral, brow: heavy}, game: {gear: [cap_lamp, whistle, soot]}}
+      mine_geologist: {face: {mouth: smile, brow: soft}, game: {gear: [satchel, rock_hammer, pencil]}}
+      mine_hand: {outfit: {hat: helmet, hat_color: '#b38532'}, face: {mouth: smirk, brow: arched}, game: {gear: [cap_lamp, lunch_tin, patches]}}
+      mine_sampler: {face: {mouth: smile, brow: soft}, game: {gear: [goggles_up, ore_pocket, patches]}}
+      neural_echo: {face: {mouth: smile, brow: arched}, game: {gear: [headset, echo_rings]}}
+      neural_grandmother_cell: {face: {mouth: smile, brow: soft}, game: {gear: [neuron_knit, needles]}}
+      authority_baggage: {face: {mouth: frown, brow: heavy}, game: {gear: [claim_tags, pencil]}}
+      authority_gatekeeper: {outfit: {hat_color: '#232c58', accent_color: '#e0b04a'}, face: {mouth: neutral, brow: straight}, game: {gear: [delta_badge, epaulettes, cuff_trim, keys]}}
+      authority_information: {outfit: {accessories: [], accent_color: '#e0b04a'}, face: {mouth: smile, brow: arched}, game: {gear: [neckerchief, delta_badge, piping, headset]}}
+      authority_registrar: {outfit: {outer_length: knee}, face: {mouth: neutral, brow: straight}, game: {gear: [office_seal, pencil, flap_pockets]}}

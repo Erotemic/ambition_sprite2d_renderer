@@ -500,6 +500,175 @@ def epaulettes(st, w):
         on(st, on_shoulder(st, depth), f"{depth}_epaulette", draw, .10)
 
 
+@detail
+def cap_lamp(st, w):
+    """A miner's lamp on the front of the hat."""
+    h = st.head
+    hh = h.hh
+    if not st.front:
+        return
+    x, y = h.on(0, .10, .13)
+    c = lerp(1.0, .62, st.turn)
+
+    def draw(p):
+        p.shape(oval(x, y, hh * .115 * c, hh * .115), DARK, OUT * .85, 0, 0)
+        p.shape(oval(x, y, hh * .078 * c, hh * .078), (255, 244, 176), FINE, 0, 0)
+        p.fill(oval(x - hh * .02 * c, y - hh * .025, hh * .026 * c, hh * .026), (255, 255, 255))
+    st.part("cap_lamp", "head", 57.8, draw)
+
+
+@detail
+def rock_hammer(st, w):
+    """A geologist's hammer in a loop of the belt."""
+    k, y = st.k, st.fig.y_belt + 8.5 * st.k
+    a = 24 if st.front else 156
+    if not st.sees(a):
+        return
+    x = st.at(a, y, 5 * k)[0]
+
+    def draw(p):
+        p.line(f"M {x},{y} l {1.6 * k},{19 * k}", 3.0 * k + 2.0)
+        p.line(f"M {x},{y} l {1.6 * k},{19 * k}", 3.0 * k - .4, (178, 116, 62))
+        p.shape(path([(x - 7.6 * k, y - .6 * k), (x - 2.6 * k, y - 4.4 * k), (x + 4.6 * k, y - 4.2 * k), (x + 5.6 * k, y - 3.6 * k), (x + 5.6 * k, y + .2 * k), (x + 4.6 * k, y + .8 * k), (x - 2.2 * k, y + .4 * k)]) + " Z", STEEL, IN, (-1.0, 0), 0)
+    at_waist(st, "rock_hammer", draw, 25.0)
+
+
+@detail
+def lunch_tin(st, w):
+    """A round-topped tin that hangs from the belt."""
+    k, y = st.k, st.fig.y_belt + 6 * st.k
+    a = 16 if st.front else 164
+    if not st.sees(a):
+        return
+    x, wide, tin = st.at(a, y, 6 * k)[0], 7.4 * k * max(.7, st.view.facing(a)), (196, 74, 62)
+
+    def draw(p):
+        p.line(f"M {x - wide * .5},{y} Q {x},{y - 7 * k} {x + wide * .5},{y}", IN)
+        p.shape(f"M {x - wide},{y + 12 * k} V {y + 3 * k} Q {x - wide},{y - .6 * k} {x},{y - .6 * k} Q {x + wide},{y - .6 * k} {x + wide},{y + 3 * k} V {y + 12 * k} Z", tin, OUT * .85, (-2, 0), LIT)
+        p.line(f"M {x - wide},{y + 4.4 * k} H {x + wide}", IN * .9)
+        p.shape(box(x - 1.4 * k, y + 3 * k, x + 1.4 * k, y + 6.4 * k, .6 * k), STEEL, FINE, 0, 0)
+    at_waist(st, "lunch_tin", draw, 25.0)
+
+
+@detail
+def ore_pocket(st, w):
+    """Crystals and a lump of ore in the pocket of an apron."""
+    fig, k = st.fig, st.k
+    if not st.front or not st.sees(0):
+        return
+    y = lerp(fig.y_belt, fig.y_hip + (fig.sole_y - fig.y_hip) * .42, .32)
+    x, h = st.at(0, y, 4)[0], 8.5 * k * max(.6, st.view.c)
+
+    def draw(p):
+        for dx, wide, tall, tone in ((-.50, .28, 7.4, (150, 104, 214)), (.02, .30, 5.0, (232, 172, 72)), (.52, .26, 6.6, (84, 190, 190))):
+            u = x + dx * h
+            p.shape(poly([(u - wide * h, y + 3 * k), (u - wide * h, y - tall * .45 * k), (u - .04 * h, y - tall * k), (u + wide * h, y - tall * .5 * k), (u + wide * h, y + 3 * k)]), tone, IN * .85, (-1.0, 0), LIT)
+        p.shape(box(x - h, y + 1.4 * k, x + h, y + 10 * k, 2), mix(w.outer, (255, 250, 234), .16), IN, 0, 0)
+    on(st, "apron_skirt", "ore_pocket", draw, .03)
+
+
+@detail
+def claim_tags(st, w):
+    """Three luggage tags on a string across a bib."""
+    fig, k = st.fig, st.k
+    if not (st.front and st.sees(0)):
+        return
+    y = fig.y_chest + 5.5 * k
+    spots = [(st.at(a, y + d * k, 3 * k)[0], y + d * k, tone) for a, d, tone in ((-25, 0, (240, 206, 112)), (0, 1.8, (226, 118, 96)), (25, 0, (140, 186, 206)))]
+    c = max(.6, st.view.c)
+
+    def draw(p):
+        p.line(path([(st.at(-38, y, 3 * k)[0], y - 2 * k), *[(x, v) for x, v, _ in spots], (st.at(38, y, 3 * k)[0], y - 2 * k)]), FINE * 1.2)
+        for x, v, tone in spots:
+            p.shape(poly([(x - 1.4 * k * c, v), (x + 1.4 * k * c, v), (x + 3.3 * k * c, v + 2.6 * k), (x + 3.3 * k * c, v + 10 * k), (x - 3.3 * k * c, v + 10 * k), (x - 3.3 * k * c, v + 2.6 * k)]), tone, IN * .85, 0, 0)
+            p.line(f"M {x - 1.7 * k * c},{v + 5.4 * k} h {3.4 * k * c} M {x - 1.7 * k * c},{v + 7.6 * k} h {2.2 * k * c}", FINE * .9, mix(tone, INK, .6))
+    on(st, "torso", "claim_tags", draw, .24)
+
+
+def _delta(p, x, y, r, c, tone, mark):
+    """The sign of the Gate Authority: a triangle with a gate in it."""
+    p.shape(poly([(x, y - r), (x + r * .98 * c, y + r * .72), (x - r * .98 * c, y + r * .72)]), tone, IN * .85, 0, 0)
+    p.fill(oval(x, y + r * .16, r * .30 * c, r * .30), mark)
+
+
+@detail
+def delta_badge(st, w):
+    """The gold triangle of the Gate Authority on the breast."""
+    k = st.k
+    _on_breast(st, w, "delta_badge", -31, lambda p, x, y, c: _delta(p, x, y + 1 * k, 5.6 * k, c, GOLD, mix(w.outer, INK, .35)), 2)
+
+
+@detail
+def office_seal(st, w):
+    """A rosette with the gold triangle, for a person who can stamp a paper."""
+    k, blue = st.k, (58, 84, 164)
+
+    def draw(p, x, y, c):
+        for s in (-1, 1):
+            p.shape(poly([(x, y + 2 * k), (x + s * 5.0 * k * c, y + 12 * k), (x + s * 2.4 * k * c, y + 10.8 * k), (x + s * .6 * k * c, y + 13 * k)]), blue, IN * .8, 0, 0)
+        p.shape(path([(x + (5.9 if i % 2 else 4.7) * k * c * math.cos(math.tau * i / 16), y + (5.9 if i % 2 else 4.7) * k * math.sin(math.tau * i / 16)) for i in range(16)], True), blue, IN * .85, 0, 0)
+        _delta(p, x, y - .2 * k, 3.6 * k, c, GOLD, blue)
+    _on_breast(st, w, "office_seal", -31, draw, 1)
+
+
+@detail
+def piping(st, w):
+    """Gold cord on the cuffs and on the edge of a short jacket."""
+    cuff_trim(st, w)
+    fig, k = st.fig, st.k
+    y = fig.y_belt - 1.2 * k
+    a, b = st.span(y, 2.6 * k)
+    line = f"M {a + 1.5},{y} Q {(a + b) / 2},{y + 1.8 * k} {b - 1.5},{y}"
+    on(st, "torso", "piping", lambda p: (p.line(line, IN * 1.9), p.line(line, IN * .9, GOLD)), .19)
+
+
+@detail
+def echo_rings(st, w):
+    """Rings that go out from a dot, each paler than the last."""
+    k = st.k
+
+    def draw(p, x, y, c):
+        for r, t in ((9.2, .62), (6.4, .34), (3.6, .0)):
+            p.line(oval(x, y, r * k * c, r * k), 1.7 * k, mix((214, 186, 255), w.outer, t))
+        p.fill(oval(x, y, 1.5 * k * c, 1.5 * k), (255, 255, 255))
+    _on_breast(st, w, "echo_rings", -46, draw, 7, flat=True)
+
+
+@detail
+def neuron_knit(st, w):
+    """A nerve cell that is knitted in a cardigan, with its branches."""
+    k, wool = st.k, (255, 240, 226)
+
+    def draw(p, x, y, c):
+        for turn, long in ((-150, 8.6), (-95, 9.4), (-35, 8.4), (25, 9.0), (80, 12.5), (150, 8.8)):
+            ca, sa = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+            q = (x + ca * long * k * c, y + sa * long * k)
+            p.line(f"M {x},{y} L {q[0]},{q[1]}", 2.1 * k, wool)
+            for more in (-34, 34):
+                cb, sb = math.cos(math.radians(turn + more)), math.sin(math.radians(turn + more))
+                p.line(f"M {q[0]},{q[1]} l {cb * 3.2 * k * c},{sb * 3.2 * k}", 1.7 * k, wool)
+        p.shape(oval(x, y, 3.8 * k * c, 3.8 * k), wool, IN * .8, 0, 0)
+        p.fill(oval(x, y, 1.6 * k * c, 1.6 * k), (214, 74, 120))
+    _on_breast(st, w, "neuron_knit", -44, draw, 15, flat=True)
+
+
+@detail
+def needles(st, w):
+    """Two knitting needles through a bun."""
+    h, hh = st.head, st.head.hh
+    if not any(q.name == "hair_bun" for q in st.parts):
+        return
+    flat = st.turn < .1
+
+    def draw(p):
+        for s, tone in ((-1, (232, 120, 150)), (1, (120, 190, 200))):
+            a, b = (h.at(h.turned(s * .34, -.42), -.26), h.at(h.turned(-s * .22, -.42), .10)) if flat else (h.at(h.turned(0, -.74 + .14 * s), -.24 - .03 * s), h.at(h.turned(0, -.36 - .14 * s), .10))
+            p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", hh * .042 + 2.0)
+            p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", hh * .042 - .3, tone)
+            p.shape(oval(a[0], a[1], hh * .042, hh * .042), tone, FINE, 0, 0)
+    st.part("needles", "head", 48.8 if st.front else 60.4, draw)
+
+
 def _minus(p, x, y, r, c, tone, mark):
     """The sign of a negative charge. His wife has the plus."""
     p.shape(oval(x, y, r * c, r), tone, IN * .7, 0, 0)
@@ -1011,11 +1180,13 @@ def goggles_up(st, w):
     st.part("goggles_up", "head", 57.6, draw)
 
 
-def _on_breast(st, w, name, angle, draw, down=0.0):
-    """A small thing on the breast at ``angle``: ``draw(p, x, y, c)``."""
+def _on_breast(st, w, name, angle, draw, down=0.0, flat=False):
+    """A small thing on the breast at ``angle``: ``draw(p, x, y, c)``. What is
+    ``flat`` is knitted or printed, so the outline of the clothes cuts it."""
     if st.front and st.sees(angle):
-        x, y = st.at(angle, st.fig.y_chest + down * st.k, 4 * st.k)
-        on(st, "torso", name, lambda p: draw(p, x, y, max(.55, st.view.facing(angle))), .27)
+        x, y = st.at(angle, st.fig.y_chest + down * st.k, (1.5 if flat else 4) * st.k)
+        put = lambda p: draw(p, x, y, max(.40 if flat else .55, st.view.facing(angle)))
+        on(st, "torso", name, (lambda p: p.within(trunk_outline(st, st.fig.y_belt + 3 * st.k, 1.0 * st.k), lambda: put(p))) if flat else put, .27)
 
 
 @detail
