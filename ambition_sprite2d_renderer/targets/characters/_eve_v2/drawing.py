@@ -222,8 +222,9 @@ def draw_forearm(p, s, n):
     p.shape(S((-w + 3.5, n - 8), (w - 3.5, n - 8), (w - 3.5, n + 10), (-w + 3.5, n + 10)), 'e_skin', line=False)
 
 
-def draw_sleeve(p, s, n):
-    w = s.sleeve; p.shape([(-w * .72, -22), (0, -33), (w * .74, -22), (w, 6), (w, n * .5), c(w - 1, n - 4), c(-w + 1, n - 4), (-w - 1, n * .5), (-w, 6)], 'e_tunic_sh'); p.mark([(-6, n * .56), (6, n * .66), (14, n * .8)], 'e_cloth_sh', FINE)
+def draw_sleeve(p, s, n, raised=0):
+    """``raised``: 1 when the arm is over her shoulder. The round top of the sleeve is then turned down, so it gets smaller."""
+    w = s.sleeve; k = 1 - .8 * raised; p.shape([(-w * .72 * k, -22 * k), (0, -33 * k), (w * .74 * k, -22 * k), (w, 6), (w, n * .5), c(w - 1, n - 4), c(-w + 1, n - 4), (-w - 1, n * .5), (-w, 6)], 'e_tunic_sh'); p.mark([(-6, n * .56), (6, n * .66), (14, n * .8)], 'e_cloth_sh', FINE)
 
 
 def draw_cuff(p, s, n):

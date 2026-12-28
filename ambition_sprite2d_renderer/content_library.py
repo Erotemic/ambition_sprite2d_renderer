@@ -53,6 +53,20 @@ def provenance_root(repo: Path | None = None) -> Path | None:
     return manifest_path(repo).parent / relative(path) if path else None
 
 
+#: Themes and skins that one library owns. That library publishes only its own;
+#: every other library publishes all the rest. So two libraries never hold the
+#: art of one theme.
+SCENERY_OWNERS = {"starter": "ambition_starter"}
+
+
+def owns_scenery(name: str, repo: Path | None = None) -> bool:
+    """If the selected library publishes the theme, skin or sky part `name`."""
+    library = read(repo)["id"]
+    if library in SCENERY_OWNERS.values():
+        return SCENERY_OWNERS.get(name) == library
+    return name not in SCENERY_OWNERS
+
+
 def quality_role(suffix: str) -> str:
     return {"0_5x": "half", "0_25x": "quarter", "potato": "potato"}[suffix]
 

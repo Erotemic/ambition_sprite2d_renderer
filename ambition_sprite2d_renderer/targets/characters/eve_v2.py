@@ -21,6 +21,7 @@ from ._cast.motion import Kept
 from ._cast.rig import way
 from ._cast.target import TURN, Actor
 from ._eve_v2 import drawing, parts
+from ._cast import tuck
 
 TARGET_NAME = "eve_v2"
 #: look: if the hood is up
@@ -35,7 +36,14 @@ BLINK = (.45, .6)                                   # the part of the idle row w
 
 GRIPS = ("grab", "pummel", "throw", "ledge", "item", "tech", "wall", "ceiling")   # rows that hold something: a closed hand is a fist
 #: How far the cloak streams behind her in degrees, and how much it waves. Other rows get only what the body leaves behind.
-STREAM = dict(idle=(0, 4), walk=(6, 5), run=(34, 9), dash=(46, 6), dash_attack=(26, 0), special_side=(30, 0), fall=(30, 10), jump=(4, 0), double_jump=(10, 0), special_up=(6, 0), skid=(-14, 4), roll_forward=(20, 0), launch_horizontal=(25, 6), tumble=(20, 12), crawl=(8, 4), wall_slide=(25, 5))
+STREAM = dict(idle=(0, 4), walk=(6, 5), run=(40, 6), dash=(52, 5), dash_attack=(26, 0), special_side=(30, 0), fall=(48, 6), jump=(8, 0), double_jump=(0, 0), special_up=(6, 0), skid=(-14, 4), launch_horizontal=(25, 6), tumble=(20, 12), crawl=(8, 4), wall_slide=(25, 5))
+#: How many times a wave runs down the cloak in one play of the row.
+WAVES = dict(run=1, dash=1, fall=1, wall_slide=1, jump=1, dash_attack=2, special_side=2, launch_horizontal=1, launch_down=1, tumble=2)
+#: Rolls on the floor: (how much of the row is the kept clip, where the roll starts, if it goes back). ``tuck`` has the roll.
+ROLLS = dict(roll_forward=(0, 0, False), roll_back=(0, 0, True), tech_roll=(0, 0, False), getup_roll=(0, .40, True), ledge_roll=(.26, .08, False))
+JOIN = .16                                          # how long a roll takes to come out of its kept start
+STRIKES_BEHIND, AWAY_FROM_IT = ("air_back",), (36, -12)   # a far hand that strikes behind her: her near arm is in front of her then, so that both hands show
+OFF_FACE = dict.fromkeys(("dizzy", "hit_high", "grabbed", "grabbed_pummel", "grab_escape"), (66, -52))   # rows in which the old near arm goes over her face: it is in front of her chest
 LEG = sum(math.dist(parts.E.VIEWS['side']['legs'][0][a], parts.E.VIEWS['side']['legs'][0][b]) for a, b in (('hip', 'knee'), ('knee', 'ankle')))
 LEFT_BEHIND, BEFORE = 1.3, .07                      # degrees of cloak for each degree of lean in the last part of the clip
 
@@ -54,7 +62,6 @@ GUARD = (14, -44)                                   # her near arm behind a shie
 FROM_BEHIND = .3                                    # a stride and a swing go away from us in the back view: this much of them is left
 #: What must stay over the floor when she rolls or lies: how far up her body from the hips, and how thick it is there, to her front and to her back.
 THICK = ((0, 52, 52), (150, 62, 62), (270, 70, 70)); KNEE, FIST = 44, 30
-HOOD = (-38, -76, 100)                              # the hood as a circle: its middle from her chin, and its radius
 ON_FLOOR = ("roll_", "tech_roll", "ledge_roll", "getup_roll", "prone", "crawl", "death")   # rows in which something always touches the floor
 PROPPED = 9                                         # degrees: when she lies on her back, the full hood holds her head up
 
@@ -97,8 +104,8 @@ class Moves(Kept):
 
     def off_floor(self, row, pose, view):
         """How far a body that rolls or lies must go up, so that no part of it is in the floor. In a roll on the floor it also goes down to it."""
-        g = math.radians(pose.lean); v = parts.Placed(look("calm"), view.removesuffix("~"), pose); hips = parts.Placed.HIPS + v.root[1]
-        low = [hips - up * math.cos(g) + (front if math.sin(g) > 0 else back) for up, front, back in THICK] + [v.move((-8, 0))[1] + turn(HOOD[:2], (0, 0), math.radians(pose.lean * .35 + pose.head))[1] + HOOD[2]] + [J["knee"][1] + KNEE for J in v.legs] + [v.fist(i)[1] + FIST for i in (0, 1)]; low.append(max(v._sole(J, R) for J, R in zip(v.legs, v.rest_legs))); return max(-1e9 if row.startswith(ON_FLOOR) else 0.0, max(low) - self.floor)
+        g = math.radians(pose.lean); v = parts.Placed(look("calm"), view.removesuffix("~"), pose); hips = parts.Placed.HIPS + v.root[1]; neck = sum(v.neck) / 2, -4
+        low = [hips - up * math.cos(g) + (front if math.sin(g) > 0 else back) for up, front, back in THICK] + [v.move(neck)[1] + turn(q[:2], neck, math.radians(pose.lean * .35 + pose.head))[1] - neck[1] + drawing.LINE / 2 for q in drawing.HOOD[v.name][0]] + [J["knee"][1] + KNEE for J in v.legs] + [v.fist(i)[1] + FIST for i in (0, 1)]; low.append(max(v._sole(J, R) for J, R in zip(v.legs, v.rest_legs))); return max(-1e9 if row.startswith(ON_FLOOR) else 0.0, max(low) - self.floor)
 
     def stretched(self, row, t, arms):
         """A strike reaches: the arm is nearer to straight while its accent shows."""
@@ -112,12 +119,27 @@ class Moves(Kept):
                 a, b = math.radians(u), math.radians(g); way_ = math.degrees(math.atan2(math.sin(a) + 1.6 * math.sin(b), math.cos(a) + 1.6 * math.cos(b)))
                 if i and turned(way_ - 100) > 0 and way_ % 360 < 200: way_ = BACK_WAY
                 out[i] = (u + turned(way_ - u) * STRETCH * k, g + turned(way_ - g) * STRETCH * k)
+        if row in OFF_FACE:
+            k = max(0.0, min(1.0, (abs(turned(out[0][0] - 90)) - 30) / 50)); out[0] = tuple(a + turned(b + .2 * turned(a - b) - a) * k for a, b in zip(out[0], OFF_FACE[row]))
+        if row in STRIKES_BEHIND:
+            k = max([k for limb, k in reaching(row, t) if limb == "fh"], default=0); out[0] = tuple(a + turned(b - a) * k for a, b in zip(out[0], AWAY_FROM_IT))
         u, g = out[0]; way_ = u + turned(g - u) * .6
         if u < 30: d = turned(past_face(way_) - way_); out[0] = (u + d, g + d)
         return tuple(out)
 
     def at(self, row, t):
-        pose, view, face = super().at(row, t); clip, j = self.data["clips"][row], self.joints(row, t); i = round(max(0.0, min(1.0, t)) * (len(clip["views"]) - 1))
+        if row not in ROLLS: return self.kept(row, t)
+        kept, start, back = ROLLS[row]; old, view, face = self.kept(row, t)
+        if kept and t <= kept: return old, view, face
+        u = start + (1 - start) * (t - kept) / (1 - kept); ball = tuck.at(1 - u if back else u); fields = tuck.pose(ball); k = min(1.0, (t - kept) / JOIN) if kept + start else 1.0; k = k * k * (3 - 2 * k)
+        pose = parts.Pose(**fields, wrapped=round(4 * ball.fold * k) / 4)
+        if k < 1:                                   # out of the kept clip, joint by joint
+            v = parts.Placed(look("calm"), "side", old); mix = lambda a, b: tuple(x + turned(y - x) * k for x, y in zip(a, b)); now = [(way(J["hip"], J["knee"]), way(J["knee"], J["ankle"]), J["pitch"]) for J in v.legs]
+            pose = replace(pose, lean=old.lean + turned(pose.lean - old.lean) * k, head=old.head + turned(pose.head - old.head) * k, arms=tuple(map(mix, old.arms, pose.arms)), legs=tuple(map(mix, now, pose.legs)))
+        return replace(pose, root=(0, -self.off_floor("roll_", pose, "side"))), view, face
+
+    def kept(self, row, t):
+        pose, view, face = super().at(row, t); pose = parts.Pose(**vars(pose)); clip, j = self.data["clips"][row], self.joints(row, t); i = round(max(0.0, min(1.0, t)) * (len(clip["views"]) - 1))
         arms = self.stretched(row, t, pose.arms)
         if view.startswith("back"): arms = tuple((r + turned(u - r) * FROM_BEHIND, r + turned(g - r) * FROM_BEHIND) for (u, g), r in zip(arms, (84, 96)))
         up = max(abs(turned(u - 90)) for u, _ in arms); before = self.joints(row, max(0.0, t - BEFORE))
@@ -125,6 +147,10 @@ class Moves(Kept):
         pose = replace(pose, arms=arms, shrug=26 * max(0.0, min(1.0, (up - 70) / 80)), scarf=flow, hands=tuple(self.hand(row, t, k, clip["hands"][i][k]) for k in (0, 1)))
         if pose.grounded: down = (self._rest()["hip_height"] - j["hip_height"]) * self.scale; feet = self.stance(j, view); least = min(up for *_, up in feet) if row.startswith(ON_FLOOR) else 0; pose = replace(pose, stance=tuple((x, g, up - least) for x, g, up in feet), root=(j["hip_x"] * self.scale, down * CROUCH if down > 0 else down))
         else: pose = replace(pose, legs=tuple((*softer(j[s + "lu"], j[s + "ll"]), turned(j[s + "lf"] - self.flat(view))) for s in "nf")); pose = replace(pose, lean=pose.lean + PROPPED * max(0, 1 - abs(turned(pose.lean + 88)) / 25)); pose = replace(pose, root=(pose.root[0], pose.root[1] - self.off_floor(row, pose, view)))
+        if row in WAVES: pose = replace(pose, ripple=t * WAVES[row] % 1)
+        if row == "double_jump":                    # she turns over as a ball
+            ball, k = tuck.somersault(pose.lean); whole = tuck.pose(ball); mix = lambda a, b: tuple(x + turned(y - x) * k for x, y in zip(a, b))
+            if k: pose = replace(pose, head=pose.head + (whole["head"] - pose.head) * k, legs=tuple(map(mix, pose.legs or whole["legs"], whole["legs"])), arms=tuple(map(mix, pose.arms, whole["arms"])), wrapped=round(4 * k) / 4)
         return pose, view, face
 
     @staticmethod

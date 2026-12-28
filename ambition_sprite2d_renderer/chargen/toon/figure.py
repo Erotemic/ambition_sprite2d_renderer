@@ -13,7 +13,7 @@ from dataclasses import replace
 
 from ...authoring.toon_pen import box, oval, path, poly
 from ...evil_faction_mark import mark_points
-from ..drape import PANEL_BONES, SKIRT_BONE
+from ..drape import PANEL_BONES, SEATED_VIS, SKIRT_BONE
 from ..draw import grip_point, zmap_for
 from ..drawkit import SIDES
 from ..wear import wears_band
@@ -719,6 +719,50 @@ def _cloth(left, right, sag: float, waves: int = 3) -> str:
     return path(left) + " L " + path(hem[::-1])[2:] + " L " + path(right[::-1])[2:] + " Z"
 
 
+HANGS = dict(channel=SEATED_VIS[0], shown=1)
+
+#: The knees and the ankles of a body that goes down to a chair and of one that sits on
+#: it, from the pelvis, in lengths of the leg (``motion``: ``chair_sit_down`` and
+#: ``chair_sit_idle``): near knee, far knee, near ankle, far ankle.
+SEATED = (
+    ("half_sits", SEATED_VIS[1], (.325, .19), (.555, .135), (.16, .69), (.44, .65)),
+    ("sits", SEATED_VIS[2], (.36, -.09), (.555, -.135), (.285, .43), (.55, .39)),
+)
+
+
+def _lap(st: Stage, p, tone, hang: float, near, far, near_foot, far_foot, *, front: bool = False) -> None:
+    """The cloth of a skirt over bent legs: over the lap, over the knees and down
+    the shins to its hem. ``front``: an apron, which does not go under the legs."""
+    fig, k, s = st.fig, st.k, 1.0 if st.view.s >= 0 else -1.0
+    hip, leg = st.p((0.0, fig.y_hip, 0.0)), fig.sole_y - fig.y_hip
+    # A joint of the pose, on the screen.
+    at = lambda q, dx=0.0, dy=0.0: (hip[0] + s * (q[0] * leg + dx * k), hip[1] + q[1] * leg + dy * k)
+    down = max(.10, (hang - .47) / .53)
+    along = lambda a, b, dx: at((lerp(a[0], b[0], down), lerp(a[1], b[1], down)), dx)
+    thigh, calf = 7.0, 6.0
+    x0, x1 = sorted(st.span(fig.y_belt, 1.6 * k), key=lambda x: x * s)
+    y = fig.y_belt - 1.0 * k
+    knee_top, knee_front = at(far, .5, -thigh), at(far, calf + 1.5, .5)
+    hem_front, hem_back = along(far, far_foot, calf + 2.5), along(near, near_foot, -calf - 1.5)
+    if front:
+        inner = lerp(x0, x1, .42)
+        edge = [(inner, y), at(near, -2.0, -thigh * .4), at(near, 1.0, 2.0), along(near, near_foot, 1.0)]
+    else:
+        seat = at((-.13, .02), -thigh * .8, 0.0)
+        edge = [(x0, y), (seat[0], lerp(y, seat[1], .6)), at((-.10, .10), -thigh * .5, thigh * .5), at((near[0] * .55, lerp(.05, near[1], .55)), 0, thigh * 1.05),
+                at(near, -calf, thigh * .9), hem_back]
+    lap = [(x1, y), at((far[0] * .55, lerp(-.02, far[1], .6)), 0, -thigh * .95), knee_top, knee_front, hem_front]
+
+    def folds():
+        dark = mix(tone, (42, 20, 40), .30)
+        p.line(path([(lerp(x0, x1, .65), y + 3 * k), at((near[0] * .6, near[1] * .6), 0, -1.0), at(near, 1.5, -1.5)]), FINE, dark)
+        for t in (.3, .62):
+            a, b = at(near, calf * .6, 1.0), at(far, calf * .2, 2.0)
+            c, d = hem_back, hem_front
+            p.line(path([(lerp(a[0], b[0], t), lerp(a[1], b[1], t) + 2 * k), (lerp(c[0], d[0], t), lerp(c[1], d[1], t) - 1)]), FINE, dark)
+    p.shape(path(edge) + " L " + path(lap[::-1])[2:] + " Z", tone, OUT, shade_of(20 * k), LIT, folds)
+
+
 def hanging(st: Stage, w: Clothes, z) -> None:
     fig, o, k = st.fig, w.o, st.k
     leg = fig.sole_y - fig.y_hip
@@ -735,7 +779,9 @@ def hanging(st: Stage, w: Clothes, z) -> None:
     if w.legs.hang:
         end = fig.y_hip + leg * w.legs.hang
         left, right = _hem(st, fig.y_belt - 2 * k, end, *wide, 9.0 * k, 1.4 * k)
-        st.part("skirt", SKIRT_BONE, 20.0, lambda p: p.shape(_cloth(left, right, 2.6 * k, 4), w.bottom, OUT, shade_of(34 * k), LIT, lambda: creases(p, left, right, w.bottom, 4)), attachment=pivot())
+        st.part("skirt", SKIRT_BONE, 20.0, lambda p: p.shape(_cloth(left, right, 2.6 * k, 4), w.bottom, OUT, shade_of(34 * k), LIT, lambda: creases(p, left, right, w.bottom, 4)), attachment=pivot(), **HANGS)
+        for name, *pose in SEATED:
+            st.part(f"skirt_{name}", "pelvis", 20.0, lambda p, pose=pose: _lap(st, p, w.bottom, w.legs.hang, *pose[1:]), channel=pose[0], shown=0)
     if w.shirt.hem and (not w.over or o.outer_length in ("hip", "waist")):
         # A tunic goes past the belt, and past a short coat that is over it.
         left, right = _hem(st, fig.y_belt - 2 * k, fig.y_hip + leg * (w.shirt.hem + (.17 if w.over else 0)), *wide, 3.6 * k, 1.6 * k)
@@ -754,7 +800,11 @@ def hanging(st: Stage, w: Clothes, z) -> None:
             p.shape(_cloth(left, right, 2.0 * k, 2), w.outer, OUT, (-4, 0), LIT, pocket)
             a, b = st.span(fig.y_belt, 3.0 * k)
             p.shape(box(a, fig.y_belt - 2.2 * k, b, fig.y_belt + 2.0 * k, 1.6), mix(w.outer, (42, 20, 40), .22), IN, 0, 0)
-        st.part("apron_skirt", SKIRT_BONE if w.legs.hang else "pelvis", 22.0, skirt, attachment=pivot() if w.legs.hang else None)
+        st.part("apron_skirt", SKIRT_BONE if w.legs.hang else "pelvis", 22.0, skirt, attachment=pivot() if w.legs.hang else None,
+                **(HANGS if w.legs.hang else {}))
+        if w.legs.hang:
+            for name, *pose in SEATED:
+                st.part(f"apron_{name}", "pelvis", 22.0, lambda p, pose=pose: _lap(st, p, w.outer, .62, *pose[1:], front=True), channel=pose[0], shown=0)
     if not w.coat.tail:
         return
     end = fig.y_hip + leg * LENGTHS[o.outer_length]

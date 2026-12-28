@@ -26,6 +26,7 @@ from typing import Callable
 from PIL import Image
 
 from .. import provenance
+from ..content_library import owns_scenery
 from ..image_io import settle_edge_colours
 if __name__ == "__main__":
     from .. import read_record
@@ -123,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"no product named {unknown}; available products are {sorted(valid)}")
     if args.command == "draw":
         args.out_dir.mkdir(parents=True, exist_ok=True)
+        args.skins = args.skins or [name for name in dict.fromkeys(job[0] for job in jobs([])) if owns_scenery(name)]
         for unit, part, _fn, draw_one in jobs(args.skins):
             path = args.out_dir / f"{unit}_{part}.png"
             settle_edge_colours(draw_one()).save(path)
