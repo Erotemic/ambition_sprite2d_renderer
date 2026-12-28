@@ -228,3 +228,12 @@ batches:
     # and a dark blue coat over a waistcoat stay.
     people:
       science_nikobolt: {overlay: '', face: {mouth: neutral, nose_size: 1.2}, game: {gear: [waistcoat]}}
+  - id: 10
+    title: Coulomba Tezla
+    status: proposed
+    proposed: 2026-12-27
+    # A main character, alone: a white pigeon with a pink beak and orange eyes,
+    # the wig's side curls, the green hat with its feather and roses, the lace
+    # and the plus signs, the green jacket, the plum sash and skirt stay.
+    people:
+      science_coulomba: {overlay: '', head: {sheen: 0.45}, face: {mouth: smile, brow: soft}, outfit: {hat: brimmed, hat_color: '#2b6a60', accent_color: '#5b3a86', outer_length: waist, outer_open: true}, game: {gear: [bolero, hat_finery, side_curls, lace_collar, puff_sleeves, cuff_trim, buckle_sash, hem_band]}}

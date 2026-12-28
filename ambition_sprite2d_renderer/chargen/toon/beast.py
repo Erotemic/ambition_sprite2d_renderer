@@ -572,14 +572,25 @@ class Bird(Beast):
 
 
 class Pigeon(Bird):
-    EYE_TONE = (255, 186, 104)
+    @property
+    def EYE_TONE(self):
+        return (255, 142, 58) if self.white else (255, 186, 104)
+
     EYE = (28.0, (.200, .21, .455), 1.12)
-    HORN = (150, 138, 146)
     BEAK = ((.27, .575, .110), (.49, .670, .036))
     LOWER = ((.27, .65, .062), (.42, .700, .026))
 
     def skull(self):
         return [[(0, -.06, .42, .40)], cone((0, -.06, .56, .33), (0, -.08, .92, .25), 5)]
+
+    @property
+    def white(self):
+        """A white bird has a pink beak and a red-orange eye."""
+        return sum(self.fur) > 660
+
+    @property
+    def HORN(self):
+        return (232, 142, 132) if self.white else (150, 138, 146)
 
     def on_beak(self, p):
         k = self.spec.cere
@@ -587,6 +598,11 @@ class Pigeon(Bird):
             p.shape(self.round([both((.036, .325, .500, .056 * k)), [(0, .375, .535, .040 * k)]], .03), (246, 240, 236), FINE * .8, 0, 0)
 
     def marks(self, p):
+        if self.white and self.st.front:
+            for s in (-1, 1):
+                if self.depth(s * .3, .2) > .10:
+                    x, y = self.put(s * .27, .20, .625)
+                    p.fill(oval(x, y, self.hh * .075, self.hh * .048), (244, 160, 160), .6)
         # The feathers of the neck shine green, and purple under that. Each
         # row lies over the row below it.
         k = min(1.0, self.spec.sheen)
