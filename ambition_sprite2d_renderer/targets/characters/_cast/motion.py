@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
@@ -30,6 +31,10 @@ class Kept:
     def _rest(self):
         return dict(zip(self.data["joints"], self.data["clips"][self.rest]["joints"][0]))
 
+    def flat_foot(self, view):
+        """The angle of a foot that is flat on the floor in ``view``: the one that the old rig drew most often there."""
+        return _flat_feet(self.path).get(view.removesuffix("~"), self._rest()["nlf"])
+
     def joints(self, row, t):
         """The old joints at ``t``, with angles that go the short way."""
         steps = self.data["clips"][row]["joints"]; n = len(steps) - 1; x = max(0.0, min(1.0, t)) * n; i = min(int(x), n - 1); a, b, k = steps[i], steps[i + 1], x - i
@@ -39,7 +44,8 @@ class Kept:
         """``(pose, view, face)`` of ``row`` at ``t``."""
         clip, j, rest, k = self.data["clips"][row], self.joints(row, t), self._rest(), self.scale
         lean = turned(j["torso"]); lying = abs(lean) > 45; up = j["foot"] - rest["foot"]; i = round(max(0.0, min(1.0, t)) * (len(clip["views"]) - 1))
-        leg = lambda s: (j[s + "lu"], j[s + "ll"], turned(j[s + "lf"] - rest["nlf"]))
+        flat = self.flat_foot(clip["views"][i])
+        leg = lambda s: (j[s + "lu"], j[s + "ll"], turned(j[s + "lf"] - flat))
         hand = "loose" if row in self.open_hands else "fist"
         pose = Pose(lean=lean, head=turned(j["head"]) - lean * .35, root=(j["hip_x"] * k, self.floor - self.hips - j["hip_height"] * k - self.lie if lying else 0), grounded=not lying, lift=up * k if up > 2.0 else 0,
                     arms=((j["nau"], j["nal"]), (j["fau"], j["fal"])), legs=(leg("n"), leg("f")), hands=("rest", "rest") if row in ("idle", "walk", "walk_stop", "talk") else (hand, hand))
@@ -49,3 +55,12 @@ class Kept:
 @lru_cache(maxsize=None)
 def _load(path):
     return json.loads(path.read_text(encoding="utf8"))
+
+
+@lru_cache(maxsize=None)
+def _flat_feet(path):
+    data = _load(path); near, far, up = (data["joints"].index(k) for k in ("nlf", "flf", "foot")); seen = {}
+    for clip in data["clips"].values():
+        for j, view in zip(clip["joints"], clip["views"]):
+            if j[up] < 7: seen.setdefault(view.removesuffix("~"), Counter()).update((round(j[near]), round(j[far])))
+    return {view: angles.most_common(1)[0][0] for view, angles in seen.items()}
