@@ -15,6 +15,7 @@ from ...authoring.rig import smoothstep as smooth, rotate_point as rot, lerp_tup
 from . import _history_humanoid_art as A
 from . import _history_humanoid_rig as R
 from ._history_humanoid_rig import Design, Material as M, Proportions as P, Stance as S, Gait
+from ._history_warrior_designs import cartoon
 from ..projectiles import shot_kit
 
 BLACK=M('#343240','#636071','#201f2d')
@@ -130,6 +131,7 @@ DESIGNS={
         (350,120,400),10,'sandbag','none',(174,122,226,289),
         windup_motion=(150,150),strike_arc=(10.,0.,-10.),stance_adjust=stagehand_stance),
 }
+DESIGNS={name:cartoon(d) for name,d in DESIGNS.items()}
 
 
 def torso_outline(d,yaw,w,waist,neck,h,pts):

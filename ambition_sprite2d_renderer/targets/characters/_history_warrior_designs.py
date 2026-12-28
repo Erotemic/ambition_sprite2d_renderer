@@ -1,4 +1,7 @@
 """Proportions, costume materials and distinct equipment choreography."""
+from dataclasses import replace
+
+from ...chargen.toon.stage import vivid
 from ._history_humanoid_rig import Design, Material as M, Proportions as P, Stance as S, Gait
 
 CLAY=M('#ad795c','#dbac85','#78523e')
@@ -67,3 +70,27 @@ DESIGNS={
     (350,150,450),25,'bronze_sword','bossed_shield',(175,117,225,289),
     windup_motion=(125,150),strike_arc=(16.,0.,-10.)),
 }
+
+
+def _strong(m):
+    """The colour with the strength that the cartoon people have."""
+    return M(*('#%02x%02x%02x' % vivid(tone, 1.16) for tone in (m.base, m.light, m.shade)))
+
+
+def cartoon(d):
+    """The build of the cartoon people on this design: a large head, thick
+    arms and legs with large hands and feet, and legs that are shorter by what
+    the head is taller. The reach of the arms and the weapons does not change,
+    so the moves do not change."""
+    q = d.proportions
+    head, limb, leg = 1.30, 1.28, .90
+    return replace(
+        d, skin=_strong(d.skin), cloth=_strong(d.cloth), trousers=_strong(d.trousers), boot=_strong(d.boot), cape=d.cape and _strong(d.cape),
+        proportions=replace(
+            q, thigh=q.thigh * leg, shin=q.shin * leg, arm_width=q.arm_width * limb, leg_width=q.leg_width * limb, foot_length=q.foot_length * 1.15,
+            shoulder_width=q.shoulder_width * 1.06, hip_width=q.hip_width * 1.10, torso_depth=q.torso_depth * 1.12,
+            head_height=q.head_height * head, head_width=q.head_width * head, head_depth=q.head_depth * head,
+            head_y=q.head_y + q.head_height * (head - 1) * .5))
+
+
+DESIGNS = {name: cartoon(d) for name, d in DESIGNS.items()}

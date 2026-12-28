@@ -48,6 +48,7 @@ ranking:
     placed: 42
     fault: Thin lines, small heads and thin limbs, beside the goblins and the heavies.
     fix: Bolder contour and larger head and hands, on their own rigs.
+    done: 2026-12-28. The six warriors of History, and the critic, the mime and the stagehand that share their body.
     members: [desert_bandit, hoplite, sea_raider, viking_raider, terracotta_warrior, mummy, vandal, immortal, napoleonic_grenadier, portuguese_arquebusier,
       scorpion_man, npc_pirate_cutlass_viper, npc_viking_warrior, npc_viking_shieldmaiden, npc_viking_heavy_warrior, npc_viking_heavy_shieldmaiden, faerie, faerie_trail, faerie_neutral]
   - group: Animals drawn from nature
@@ -643,3 +644,13 @@ batches:
       twin_terry_prime: {body: {head: 0.19, limb_definition: null, open_hand_roll: null}, hair: {style: pompadour}, outfit: {accent_color: '#24222c', accessories: []}, game: {gear: [skinny_tie, twin_bass]}, face: {construction: null, surface_model: null, expression_profile: null, nose_ink_weight: null, mouth_ink_weight: null, mouth_acting: null, brow_acting: null, contour_detail: null, head_width: null, cheekbones: null}}
       twin_connie_composite: {body: {head: 0.192, limb_definition: null, open_hand_roll: null}, game: {gear: [factor_badges, band_sticks]}, face: {construction: null, surface_model: null, expression_profile: null, nose_ink_weight: null, mouth_ink_weight: null, mouth_acting: null, brow_acting: null, contour_detail: null, head_width: null}}
       hotel_prince_fajita: {body: {head: 0.196, limb_definition: null}, hair: {style: flame}, game: {gear: [royal_armor]}, face: {construction: null, surface_model: null, expression_profile: null, nose_ink_weight: null, mouth_ink_weight: null, mouth_acting: null, brow_acting: null, cheekbones: null}}
+  - id: 24
+    title: The warriors of History and the actors of the amphitheatre
+    # Jon, 2026-12-28, of characters in the background: keep moving, and he
+    # looks at the sheets after. These went in under that.
+    status: published
+    proposed: 2026-12-28
+    # They are not generated people, so there is no record to change: `cartoon`
+    # in `_history_warrior_designs.py` is the build for all nine.
+    targets: [hoplite, vandal, viking_raider, desert_bandit, sea_raider, terracotta_warrior, critic, mime, stagehand]
+    people: {}

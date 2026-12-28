@@ -24,7 +24,8 @@ from ._history_warrior_designs import (BRONZE, RED, BLUE, LEATHER, DARK_BOOT,
     SEA_BLUE, SEA_FEATHER)
 from ._flight_bird_family import feather
 
-INK='#382d2b'
+#: The ink of the cartoon people.
+INK='#2a1428'
 IRON=Material('#858b92','#c9d2d4','#535968')
 STEEL=Material('#c1c8cb','#f0efdc','#778596')
 WOOD=Material('#825a3b','#bb8a56','#533b2d')
@@ -36,10 +37,20 @@ PAINT='#25232e'
 
 
 def shaded(m,far):
-    return Material(m.shade,m.base,m.shade) if far else m
+    """A far limb has the colours of the near one (Jon, 2026-12-27)."""
+    return m
 
 
-def contour(c,pts,m,edge=INK,w=1.5):
+def mix_colour(tone,to,t):
+    return '#%02x%02x%02x'%tuple(round(x+(y-x)*t) for x,y in zip(ImageColor.getrgb(tone),to))
+
+
+def rosy(m):
+    """The colour of a cheek on this skin."""
+    return mix_colour(m.base,(226,84,84),.42)
+
+
+def contour(c,pts,m,edge=INK,w=2.0):
     c.spline_polygon(pts,m.base,edge,w,steps=7)
 
 
@@ -69,11 +80,17 @@ def segment(c,name,a,b,r0,r1,m,style='plain',far=False):
     change with the projected bone, keeping fabric and armor detail stable.
     """
     m=shaded(m,far)
+    # The outer side of a bent elbow or knee has a contour too.
+    joint=dict(cap=True) if r0>r1 else {}
     if style=='plain':
-        bone(c,name,a,b,r0,r1,m.base,m.light,INK,bulk=1.12)
+        bone(c,name,a,b,r0,r1,m.base,m.light,INK,bulk=1.12,**joint)
         return
     def decorate(c,L):
-        if style in ('wrap','clay_wrap'):
+        if style=='short':
+            # A short sleeve ends at the elbow with a hem.
+            c.poly([(-r1*1.16,24),(r1*1.16,24),(r1*1.20,32),(-r1*1.20,32)],m.base,INK,2.)
+            c.line([(-r1*.9,26.5),(r1*.9,26.5)],m.shade,1.2)
+        elif style in ('wrap','clay_wrap'):
             for i in range(4):
                 y=4+i*7.; r=r0+(r1-r0)*y/L
                 c.line([(-r*.84,y-1),(r*.85,y+1.5)],m.shade,1.25)
@@ -110,7 +127,7 @@ def segment(c,name,a,b,r0,r1,m,style='plain',far=False):
                     c.spline_line([(r*j-2,y),(r*j,y+3),(r*j+2,y)],m.shade,1.,steps=4)
         else:raise ValueError(style)
     bone(c,name,a,b,r0,r1,m.base,m.light,INK,bulk=1.12,
-         reference_length=30.,detail=decorate,detail_key=(m,style))
+         reference_length=30.,detail=decorate,detail_key=(m,style),**joint)
 
 
 def foot(c,d,name,at,yaw,far,lift):
@@ -325,7 +342,7 @@ def head_art(c,d,yaw,expression,costume=None):
     # The cheek, nose and chin landmarks shift as the face turns. The far
     # eye is only painted when the projected face can actually expose it.
     shape([(-r*.76,-h*.69),(-r*.29,-h),(r*.52,-h*.89),(r*.82,-h*.53),
-           (r*.85,-h*.09),(r*.89+5*co,h*.14),(r*.76,h*.25),(r*.64,h*.68),
+           (r*.86,-h*.09),(r*.88,h*.10),(r*.84,h*.25),(r*.64,h*.68),
            (r*.20,h*.94),(-r*.48,h*.73),(-r*.88,h*.18)],m)
     shape([(-r*.52,-h*.6),(-r*.32,-h*.77),(r*.21,-h*.65),(r*.35,-h*.18),(r*.12,h*.42),(-r*.45,h*.27)],Material(m.light,m.light,m.shade),None,0)
     if co>.30:
@@ -338,13 +355,27 @@ def head_art(c,d,yaw,expression,costume=None):
         return
     eyes=eye_landmarks(r,h,co,si,center)
     clay=d.name=='terracotta_warrior'
+    if not clay:
+        # The colour of the cheeks.
+        for x in ([-r*.55,r*.55] if si>.93 else [center-r*.42]):ov(x,h*.27,4.2,3.1,rosy(m),None)
     for x,y,rx in eyes:
-        if expression=='hurt':ln([(x-rx,y-1),(x,y+1),(x+rx,y-1)],INK,1.55)
+        # Open eyes with a large pupil and a light in it.
+        rx*=1.18;ry=4.6 if expression!='alert' else 4.2
+        if expression=='hurt':ln([(x-rx,y-1.5),(x,y+1.5),(x+rx,y-1.5)],INK,2.2)
         else:
-            ov(x,y,rx,2.4 if expression!='alert' else 1.9,m.light if clay else '#fbefd8',INK,.9)
-            ov(x+co*.8,y,1.2,1.7,'#654437' if clay else '#343134',None)
-        ln([(x-rx,y-4),(x,y-5 if expression=='rest' else y-3.6),(x+rx,y-3)],m.shade if clay else '#624431',2.0)
-    poly([(center-1,-h*.13),(center+5*co+2,h*.17),(center+3*co+2,h*.28),(center-3,h*.20)],m.base,INK,.95)
+            ov(x,y,rx,ry,m.light if clay else '#fdf6e8',INK,1.4)
+            ov(x+co*1.3,y+.3,rx*.52,ry*.62,'#654437' if clay else INK,None)
+            if not clay:ov(x+co*1.3+1.,y-1.,1.,1.,'#ffffff',None)
+            # The upper lid: with no lid, a person stares.
+            cut=y-ry*(.42 if expression=='rest' else .30)
+            lid=[(x-rx-.6,cut+.8),(x-rx*.7,y-ry-.9),(x,y-ry-1.6),(x+rx*.7,y-ry-.9),(x+rx+.6,cut+.2)]
+            shape(lid,Material(m.base if not clay else m.light,m.light,m.shade),None,0)
+            ln([(x-rx-.7,cut+1.),(x,cut-.6),(x+rx+.7,cut+.4)],INK,1.9)
+        angry=expression!='rest'
+        ln([(x-rx-.5,y-ry-2.4+(-1.2 if angry else .8)),(x,y-ry-3.2+(.6 if angry else -.4)),(x+rx+.5,y-ry-2.2+(2.2 if angry else .4))],m.shade if clay else '#4a2c26',3.0)
+    # A round nose.
+    ov(center+4.2*co,h*.15,4.4,3.7,mix_colour(m.base,(226,84,84),.14),INK,1.4)
+    c.poly([Q(center-3.6+2.*co,-h*.02),Q(center+1.6*co+2.2,-h*.02),Q(center+3.*co+2.,h*.15),Q(center-3.6+3.*co,h*.17)],m.base,None)
     ln([(center-1,h*.25),(center+2.3,h*.29)],m.shade,1.)
     if d.name=='terracotta_warrior':
         hair=Material('#866047','#b48464','#644436')
@@ -681,7 +712,7 @@ def pot(c,at,yaw,p):
 def arm_material(d,lower):
     if d.name=='terracotta_warrior':return d.skin,'clay' if lower else 'clay_wrap'
     elif d.name=='hoplite':return (d.skin,'plain') if lower else (BRONZE,'greave')
-    elif d.name=='vandal':return (d.skin,'plain') if lower else (d.cloth,'plain')
+    elif d.name=='vandal':return (d.skin,'plain') if lower else (d.cloth,'short')
     elif d.name=='sea_raider':return d.skin,'plain'
     else:return d.cloth,'cuff' if lower else 'plain'
 
