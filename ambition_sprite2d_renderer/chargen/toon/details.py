@@ -17,7 +17,7 @@ from typing import Callable, Dict
 from ...authoring.toon_pen import box, oval, path, poly
 from ..draw import SIDES
 from ..drape import PANEL_BONES
-from .figure import Clothes, _hem, _joint, limb, st_neck, tie_at, trunk_outline
+from .figure import HANGS, SEATED, Clothes, _hem, _joint, lap_hem, limb, st_neck, tie_at, trunk_outline
 from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, shade_of, vivid
 
 GOLD, STEEL, LEATHER, LINEN = (240, 190, 84), (176, 188, 204), (134, 84, 52), (248, 240, 222)
@@ -30,12 +30,12 @@ def detail(fn):
     return fn
 
 
-def on(st: Stage, carrier: str, name: str, draw, over: float = .02) -> None:
+def on(st: Stage, carrier: str, name: str, draw, over: float = .02, **swap) -> None:
     """A part on the bone of ``carrier`` and just over it. A carrier that this
     view does not draw has no detail."""
     base = next((p for p in st.parts if p.name == carrier), None)
     if base is not None:
-        st.part(name, base.bone, base.z, draw, attachment=base.attachment)
+        st.part(name, base.bone, base.z, draw, attachment=base.attachment, **swap)
         st.over[name] = (carrier, over)
 
 
@@ -1408,7 +1408,13 @@ def hem_band(st, w):
     t = .62
     a, b = [(lerp(q[-2][0], q[-1][0], t), lerp(q[-2][1], q[-1][1], t)) for q in (left, right)]
     line = f"M {a[0] + 1},{a[1]} Q {(a[0] + b[0]) / 2},{a[1] + 5 * k} {b[0] - 1},{b[1]}"
-    on(st, "skirt", "hem_band", lambda p: (p.line(line, IN * 2.1), p.line(line, IN * 1.0, GOLD)), .02)
+    gold = lambda p, line: (p.line(line, IN * 2.1), p.line(line, IN * 1.0, GOLD))
+    on(st, "skirt", "hem_band", lambda p: gold(p, line), .02, **HANGS)
+    # On a chair the skirt is another drawing, in the lap.
+    for name, channel, *pose in SEATED:
+        a, b = lap_hem(st, w.legs.hang, *pose, up=4.0)
+        s = math.copysign(1.0, b[0] - a[0])
+        on(st, f"skirt_{name}", f"hem_band_{name}", lambda p, a=a, b=b, s=s: gold(p, f"M {a[0] + 2.2 * s},{a[1]} L {b[0] - 2.2 * s},{b[1]}"), .02, channel=channel, shown=0)
 
 
 def settle(parts: list, over: dict) -> list:
