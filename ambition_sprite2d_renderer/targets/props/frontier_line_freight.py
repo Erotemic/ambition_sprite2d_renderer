@@ -134,37 +134,43 @@ def tank(c, k):
 #: The engines on the board, in the paint of each. The last one is up on the
 #: High Belt, and his arrow says so.
 LIVERIES = {"TOMAS THOMAS": ((47, 90, 67), (184, 134, 47)), "JACK NIMBLE": ((44, 82, 168), (222, 228, 236)),
+            "MISS MUFFLER": ((160, 70, 96), (251, 238, 240)), "GEORGIE PORTER": ((158, 80, 40), (114, 136, 189)),
+            "HUMPTY DUMPER": ((66, 116, 160), (246, 236, 214)),
             "CONTRARY MARY": ((138, 69, 118), (90, 162, 170)), "ANTHONY THRACITE": ((43, 41, 51), (216, 166, 63))}
 #: Who leaves each large station, and the way as quarter turns of an arrow
 #: that points east. `rail_line.board` puts the time on each row but the last.
 BELT = ("ANTHONY THRACITE", 3)
 BOARDS = {
     "siding": (("TOMAS THOMAS", 0),),
-    "dry_dock": (("TOMAS THOMAS", 2), ("JACK NIMBLE", 0), BELT),
-    "capital": (("JACK NIMBLE", 2), ("CONTRARY MARY", 0), BELT),
-    "copper": (("CONTRARY MARY", 2), ("CONTRARY MARY", 0)),
+    "dry_dock": (("MISS MUFFLER", 2), ("JACK NIMBLE", 0), BELT),
+    "capital": (("GEORGIE PORTER", 2), ("CONTRARY MARY", 0), BELT),
+    "copper": (("HUMPTY DUMPER", 2), ("CONTRARY MARY", 0)),
 }
 #: The first row's top, a row's height, and the rows' pitch.
-ROW, ROW_HIGH, PITCH = 516, 24, 27
+ROW, ROW_HIGH, PITCH = 356, 24, 27
 
 
 def timetable(rows):
     """The board of trains on a station platform. The end of each row is a dark
-    window for the time, which the game writes."""
+    window for the time, which the game writes. It is over the roofs (480) of a
+    train that stands in front of it."""
 
     def draw(c, k):
         k.ground = 620
         for x in (14, 246):
-            planks(c, None, x, 474, x + 10, 620, BOARD_PAINT, step=10, vertical=True, tag=("board post", x))
-        c.put(c.mask(lambda p: p.poly([(-2, 478), (135, 456), (272, 478), (272, 486), (-2, 486)])), RAIL_INK)
-        c.put(c.mask(lambda p: p.poly([(4, 479), (135, 460), (266, 479), (266, 483), (4, 483)])), (150, 58, 46))
-        c.put(c.mask(box(4, 486, 266, 602)), RAIL_INK)
-        c.put(c.mask(box(8, 490, 262, 598)), (38, 52, 50))
-        rail_stencil(c, 24, 495, "TRAINS", 14, RAIL_CREAM)
+            planks(c, None, x, 314, x + 10, 620, BOARD_PAINT, step=10, vertical=True, tag=("board post", x))
+        for way in ((24, 40, 64, 442), (246, 230, 206, 442)):
+            x, inner, far, y = way
+            c.put(c.mask(lambda p: p.poly([(x, y + 44), (x, y + 32), (far, y), (far + (inner - x), y)])), RAIL_INK)
+        c.put(c.mask(lambda p: p.poly([(-2, 318), (135, 296), (272, 318), (272, 326), (-2, 326)])), RAIL_INK)
+        c.put(c.mask(lambda p: p.poly([(4, 319), (135, 300), (266, 319), (266, 323), (4, 323)])), (150, 58, 46))
+        c.put(c.mask(box(4, 326, 266, 442)), RAIL_INK)
+        c.put(c.mask(box(8, 330, 262, 438)), (38, 52, 50))
+        rail_stencil(c, 24, 335, "TRAINS", 14, RAIL_CREAM)
         # A clock at the end of the heading.
-        c.put(c.mask(lambda p: p.ellipse(240, 503, 11)), BRASS)
-        c.put(c.mask(lambda p: p.ellipse(240, 503, 8.5)), RAIL_CREAM)
-        c.put(c.mask(lambda p: (p.line([(240, 503), (240, 497)], 1.6), p.line([(240, 503), (245, 505)], 1.6))), RAIL_INK)
+        c.put(c.mask(lambda p: p.ellipse(240, 343, 11)), BRASS)
+        c.put(c.mask(lambda p: p.ellipse(240, 343, 8.5)), RAIL_CREAM)
+        c.put(c.mask(lambda p: (p.line([(240, 343), (240, 337)], 1.6), p.line([(240, 343), (245, 345)], 1.6))), RAIL_INK)
         for n in range(3):
             y = ROW + n * PITCH
             if n >= len(rows):
@@ -191,7 +197,7 @@ PIECES = {
     "frontier_line_logs": Piece((-14, 500, CAR + GANGWAY + 6, 720), logs, px=2.0),
     "frontier_line_hopper": Piece((-14, 484, CAR + GANGWAY + 6, 720), hopper, px=2.0),
     "frontier_line_tank": Piece((-14, 472, 494, 720), tank, px=2.0),
-    **{f"frontier_line_timetable_{station}": Piece((-4, 452, 276, 620), timetable(rows), px=2.0) for station, rows in BOARDS.items()},
+    **{f"frontier_line_timetable_{station}": Piece((-4, 292, 276, 620), timetable(rows), px=2.0) for station, rows in BOARDS.items()},
 }
 TARGETS = targets(PIECES, PAL)
 
