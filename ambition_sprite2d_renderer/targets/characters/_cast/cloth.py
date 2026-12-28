@@ -1,6 +1,8 @@
 """A coat skirt that hangs over the legs: it bends with the thigh under it, and what is past the knee hangs down."""
 import math
 
+from .drawing import Pen
+
 FOLLOW = .82                   # how much of the turn of the thigh the cloth takes
 HANG = .30                     # the same past the knee
 STEP = 5                       # degrees: the cloth moves in small steps, so the game keeps few pictures
@@ -38,6 +40,10 @@ class Spread:
         """The lining, from its back edge ``x0`` to its front edge ``x1``."""
         return self._along(self.back * self.TRAIL, self.front * self.FRONT, x0, x1)
 
+    def lining(self, x0, x1):
+        """The inside of a coat that is seen past its far half: it goes with that half."""
+        far = self.turns[1]; return self._along(self.back * self.TRAIL, far * (self.FRONT if far < 0 else self.BACK), x0, x1)
+
     def half(self, i, x0, x1):
         own = self.turns[i]; edge = own * (self.FRONT if own < 0 else self.BACK)
         return self._along(self.back * self.TRAIL if i == 0 else edge, edge, x0, x1)
@@ -48,3 +54,12 @@ class bent:
     def __init__(self, pen, bend): self.pen, self.bend = pen, bend
     def __enter__(self): self.pen.bend = self.bend; return self.pen
     def __exit__(self, *a): self.pen.bend = None
+
+
+class BendPen(Pen):
+    """The pen for a figure with hanging cloth: see ``bent``. A drawing that makes its own paths sends its points through ``through``."""
+    bend = None
+
+    def through(self, pts): return [self.bend(q) for q in pts] if self.bend else pts
+    def shape(self, pts, fill, *shades, line=True): super().shape(self.through(pts), fill, *[(self.through(q), f) for q, f in shades], line=line)
+    def mark(self, pts, *a, **k): super().mark(self.through(pts), *a, **k)

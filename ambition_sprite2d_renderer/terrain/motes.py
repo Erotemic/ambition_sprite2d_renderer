@@ -921,6 +921,7 @@ MOTES = {
     "void": (_speck, (240, 240, 240)),
     # Ash and sparks from the fires of the Evil dimension.
     "evil_forest": (_glow, (255, 104, 60)),
+    "starter": (_dot, (255, 252, 226)),
     "springtime": (_petal, (250, 180, 198)),
     # Spray off the sea in the late sun, at the port.
     "pirate_port": (_dot, (250, 244, 228)),
@@ -1142,6 +1143,7 @@ SHADOWS = {
     "starless": (5, 2, 14),
     "void_castle": (14, 3, 8),
     "evil_forest": (10, 2, 4),
+    "starter": (38, 30, 48),
     "springtime": (70, 24, 36),
     "castle_godwin": (6, 6, 12),
     "castle_godwin_lab": (4, 10, 8),
