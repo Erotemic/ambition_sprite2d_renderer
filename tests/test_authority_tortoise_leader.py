@@ -47,7 +47,7 @@ def test_carapace_geometry_and_visibility():
 
 @pytest.fixture(scope='module')
 def leader():
-    s, g = townsfolk.load(townsfolk.SPECS/'authority_tortoise_leader.chargen.yaml')
+    s, g = townsfolk.load(townsfolk.SPECS.parent/'lineage_variants/gate_administration/authority_tortoise_leader.chargen.yaml')
     with extras.using(*gear_parts(g['gear'])):
         fig, drawn = draw_views(s)
     return s, g, fig, drawn

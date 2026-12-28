@@ -29,6 +29,10 @@ if os.environ.get("LARGE"):
 def merged(base: dict, more: dict) -> dict:
     out = dict(base)
     for key, value in more.items():
+        if value is None:
+            # The record loses this setting.
+            out.pop(key, None)
+            continue
         out[key] = merged(out.get(key) or {}, value) if isinstance(value, dict) else value
     return out
 

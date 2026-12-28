@@ -41,7 +41,7 @@ def test_spatial_anatomy():
 
 @pytest.fixture(scope='module')
 def leader():
-    s,g=townsfolk.load(townsfolk.SPECS/'authority_elephant_leader.chargen.yaml')
+    s,g=townsfolk.load(townsfolk.SPECS.parent/'lineage_variants/gate_administration/authority_elephant_leader.chargen.yaml')
     with extras.using(*gear_parts(g['gear'])):
         fig,drawn=draw_views(s)
     return s,g,fig,drawn

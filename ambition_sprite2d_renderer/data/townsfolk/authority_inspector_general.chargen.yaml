@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Inspector General
 base: average_male
+family: toon
 seed: 7163
 body:
   height_cm: 187
@@ -17,32 +18,23 @@ body:
   neck_profile: anatomical
   neck: 1.03
 face:
-  construction: smooth
   eye_shape: hooded
   eye_size: 0.94
   eye_spacing: 0.95
   brow: angled
-  brow_weight: 1.56
+  brow_weight: 1.2
   nose: long
-  nose_size: 1.14
+  nose_size: 0.8
   mouth: neutral
-  expression_profile: inspector_general
   mouth_width: 0.95
   jaw: square
   jaw_width: 1.07
-  facial_length: 1.05
-  relief: 0.92
-  jaw_roundness: 0.7
-  cheekbones: 0.55
-  orbit_depth: 1.2
-  chin_projection: 0.16
 hair:
-  style: slicked_back
+  style: short
   volume: 1.0
   facial: full_beard
-  beard_length: 0.09
+  beard_length: 0.2
   beard_width: 1.04
-  streak_color: '#a29fa0'
 palette:
   skin: '#ad7650'
   hair: '#28252b'
@@ -54,12 +46,11 @@ outfit:
   top_color: '#292d37'
   top_fit: fitted
   tucked: true
-  outer: coat
+  outer: cardigan
   outer_length: knee
   outer_color: '#333746'
   outer_open: false
   outer_flare: 0.30
-  outer_vent: 0.72
   outer_finish: tailored
   bottom: trousers
   bottom_color: '#262a35'
@@ -76,7 +67,7 @@ outfit:
   wardrobe: []
 game:
   character_id: npc_authority_inspector_general
-  description: The Gate Authority's head of inspection and internal security. A charcoal greatcoat with a raised collar, vented knee-length panels, restrained angular insignia, swept greying hair and dark gloves.
+  description: The Gate Administration's head of inspection and internal security. A charcoal greatcoat with a raised collar, vented knee-length panels, restrained angular insignia, swept greying hair and dark gloves.
   rows: townsfolk
   extra_rows: [run, skid, jump, fall, land, crouch]
   gear: [authority_inspector_dress]

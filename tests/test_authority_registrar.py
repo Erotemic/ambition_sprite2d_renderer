@@ -20,7 +20,7 @@ from ambition_sprite2d_renderer.targets.characters._authority_leadership import 
 
 @pytest.fixture(scope='module')
 def registrar():
-    spec, game = townsfolk.load(townsfolk.SPECS/'authority_high_registrar.chargen.yaml')
+    spec, game = townsfolk.load(townsfolk.SPECS.parent/'lineage_variants/gate_administration/authority_high_registrar.chargen.yaml')
     views = [*VIEWS, replace(VIEW_BY_KEY['side'], mirrored=True)]
     with extras.using(*gear_parts(game['gear'])):
         fig, drawn = draw_views(spec, views)

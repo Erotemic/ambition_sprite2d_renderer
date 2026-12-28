@@ -45,7 +45,7 @@ def test_oral_arms_keep_their_roots_and_link_lengths():
 
 @pytest.fixture(scope='module')
 def leader():
-    s,g=townsfolk.load(townsfolk.SPECS/'authority_cephalopod_leader.chargen.yaml')
+    s,g=townsfolk.load(townsfolk.SPECS.parent/'lineage_variants/gate_administration/authority_cephalopod_leader.chargen.yaml')
     with extras.using(*gear_parts(g['gear'])):
         fig,drawn=draw_views(s)
     return s,g,fig,drawn

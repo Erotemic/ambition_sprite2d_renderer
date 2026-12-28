@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Chief Gatewright
 base: heavy_female
+family: toon
 seed: 7139
 body:
   height_cm: 163
@@ -16,29 +17,21 @@ body:
   limbs: 1.16
   age: 0.39
 face:
-  construction: smooth
   eye_shape: almond
   eye_size: 1.04
   brow: arched
   brow_weight: 1.08
   nose: broad
-  nose_size: 1.14
+  nose_size: 0.85
   mouth: smile
   mouth_width: 1.14
-  expression_profile: chief_gatewright
   lips: 1.36
   jaw: round
   jaw_width: 1.07
-  cheekbones: 0.20
-  relief: 0.76
-  freckles: 0.68
-  jaw_roundness: 0.88
 hair:
   style: bun
   facial: none
   volume: 1.0
-  crown_volume: 0.62
-  bun_puff: 1.0
 palette:
   skin: '#694028'
   hair: '#28222b'
@@ -61,20 +54,21 @@ outfit:
   shoe_style: chunky
   shoe_color: '#44382f'
   hat: none
-  accessories: []
+  accessories: [belt]
   accent_color: '#d9b266'
   gloves: fingerless
   glove_color: '#594533'
   wardrobe: []
 game:
   character_id: npc_authority_chief_gatewright
-  description: The Gate Authority's chief gate engineer. Practical slate work clothes, brass forehead goggles, leather tool webbing and a triangular gate analyzer.
+  description: The Gate Administration's chief gate engineer. Practical slate work clothes, brass forehead goggles, leather tool webbing and a triangular gate analyzer.
   rows: townsfolk
   extra_rows: [run, skid, jump, fall, land, crouch, item_hold, item_pickup]
-  grip: blade
-  gear: [authority_engineering_goggles, authority_engineering_harness, authority_engineering_field_pack, authority_delta_earrings, authority_gate_analyzer]
+  grip: level
+  gear: [goggles_up, authority_engineering_harness, authority_delta_earrings]
   traits: [human, authority, faction_leader, ga_duty_engineering]
   concept: authority_chief_gatewright
   identity_kind: original
   action_set: bare_hands
   frame_bottom_padding: 32
+  holds: gate_analyzer

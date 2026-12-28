@@ -1,6 +1,7 @@
 schema: ambition-chargen-v1
-name: Gate Authority Elder
+name: Gate Administration Elder
 base: heavy_male
+family: toon
 seed: 7483
 head:
   species: tortoise
@@ -19,7 +20,8 @@ body:
   legs: 0.90
 face:
   eye_size: 1.03
-  expression_profile: authority_tortoise_leader
+  mouth: frown
+  brow: soft
 hair:
   style: bald
   facial: none
@@ -31,15 +33,13 @@ outfit:
   top: shirt
   top_color: '#e6d7ba'
   top_fit: regular
-  neckline: collar
+  neckline: crew
   sleeves: long
   tucked: true
-  outer: coat
+  outer: cardigan
   outer_length: ankle
   outer_color: '#25374e'
   outer_open: false
-  outer_vent: 0.0
-  outer_drape: hanging
   outer_flare: 0.42
   outer_finish: woven_delta
   bottom: trousers

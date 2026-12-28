@@ -332,3 +332,20 @@ batches:
       authority_suppression_sergeant: {outfit: {outer: cardigan, neckline: crew}}
       authority_captain: {face: {nose: broad, brow: heavy}}
       authority_officer: {face: {nose: button, brow: arched}}
+  - id: 17
+    title: The leaders of the Gate Administration
+    status: published
+    proposed: 2026-12-28
+    approved: 2026-12-28
+    # The folio and the gate analyzer were in the drawing, and are held items
+    # now. A setting that is null goes out of the record: the cartoon look has
+    # its own anatomy of a face.
+    people:
+      authority_elephant_leader: {face: {expression_profile: null, mouth: neutral, brow: heavy}, outfit: {outer: cardigan, neckline: crew, outer_vent: null, outer_drape: null}}
+      authority_cephalopod_leader: {face: {expression_profile: null, brow: soft}, outfit: {outer: cardigan, neckline: crew, outer_vent: null, outer_drape: null}}
+      authority_tortoise_leader: {face: {expression_profile: null, mouth: frown, brow: soft}, outfit: {outer: cardigan, neckline: crew, outer_vent: null, outer_drape: null}}
+      authority_first_commissioner: {face: {cheekbones: null, relief: null, construction: null, jaw_roundness: null, expression_profile: null, nose: broad, nose_size: 0.85}, hair: {crown_volume: null, streak_color: null}, outfit: {outer: cardigan, neckline: crew}}
+      authority_diplomatic_commissioner: {face: {cheekbones: null, relief: null, construction: null, jaw_roundness: null, expression_profile: null, nose: button}, outfit: {outer: cardigan, neckline: crew, outer_vent: null}}
+      authority_chief_gatewright: {face: {cheekbones: null, relief: null, construction: null, jaw_roundness: null, expression_profile: null, freckles: null, nose: broad, nose_size: 0.85}, hair: {crown_volume: null, bun_puff: null}, outfit: {accessories: [belt]}, game: {holds: gate_analyzer, grip: level, gear: [goggles_up, authority_engineering_harness, authority_delta_earrings]}}
+      authority_high_registrar: {face: {cheekbones: null, relief: null, construction: null, jaw_roundness: null, expression_profile: null, head_width: null, nose: long, nose_size: 0.8}, outfit: {accessories: [glasses], outer_vent: null}, game: {holds: manifest_folio, grip: level, gear: [authority_registrar_dress]}}
+      authority_inspector_general: {face: {cheekbones: null, relief: null, construction: null, jaw_roundness: null, expression_profile: null, facial_length: null, orbit_depth: null, chin_projection: null, brow: angled, brow_weight: 1.2, nose: long, nose_size: 0.8}, hair: {style: short, streak_color: null, beard_length: 0.2}, outfit: {outer: cardigan, outer_vent: null}}

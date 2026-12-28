@@ -940,7 +940,178 @@ class Alligator(Beast):
                 p.shape(poly([(x - w, y - .4), (x + w, y - .4), (x + w * .1, y + h)]), TOOTH, FINE * .65, 0, 0)
 
 
-BEASTS: Dict[str, Type[Beast]] = {"dog": Dog, "bear": Bear, "cat": Cat, "rabbit": Rabbit, "horse": Horse, "ram": Ram, "pigeon": Pigeon, "owl": Owl, "alligator": Alligator}
+class Elephant(Beast):
+    """A high round skull, ears as wide as the head, a trunk that hangs over
+    the mouth and curls, and two tusks."""
+    EYE = (28.0, (.265, .225, .430), .90)
+    TICKS = ()
+    MOUTH = (.13, .40, .24, .90, .04)
+    PHILTRUM = False
+    PALE = .12
+    TRUNK = ((0, .26, .60, .165), (0, .37, .74, .155), (0, .43, .92, .136), (0, .45, 1.10, .118), (0, .46, 1.28, .100), (0, .53, 1.41, .088), (0, .65, 1.44, .078), (0, .74, 1.36, .066))
+
+    def skull(self):
+        return [[(0, -.08, .38, .43)], both((.12, .06, .22, .27)), cone((0, .02, .60, .33), (0, .10, .88, .20), 5)]
+
+    def ears(self):
+        return [[(.32, .02, .22), (.56, -.26, .08), (.84, -.56, .20), (.94, -.70, .46), (.86, -.62, .76), (.66, -.40, .96), (.50, -.16, .84), (.34, .02, .60)]]
+
+    def ear(self, p, s, ear):
+        super().ear(p, s, ear)
+        if self.st.front or self.st.turn > .1:
+            # The inside is pink, and it has a fold.
+            inner = [self.at(self.turned(s * lerp(.62, l, .74), lerp(-.16, z, .74)), lerp(.50, v, .74)) for l, z, v in ear]
+            if self.st.front:
+                p.fill(path(inner, True), mix(self.fur, PINK, .34))
+
+    def front(self):
+        far = lambda q: (q[0], .24 + (q[1] - .24) * self.reach, *q[2:])
+        balls = [far(q) for q in self.TRUNK]
+        line = [q for a, b in zip(balls, balls[1:]) for q in cone(a, b, 7)]
+        d = self.round([line], 0, .04)
+
+        def tusks(p):
+            for s in (1, -1):
+                if self.depth(s * .3, .3) > -.12:
+                    spots = [(s * .19, .28, .78, .062), (s * .30, .42, .96, .060), (s * .38, .58, 1.02, .048), (s * .42, .72, .94, .030), (s * .43, .78, .84, .010)]
+                    p.shape(self.round([[q for a, b in zip(spots, spots[1:]) for q in cone(a, b, 6)]], 0, .03), (250, 238, 206), OUT * .8, (-1.0, 0), LIT)
+
+        def trunk(p):
+            def rings():
+                for i in range(4, len(line) - 6, 4):
+                    l, z, v, r = line[i]
+                    x, y = self.put(l, z, v)
+                    w = r * self.hh * .92
+                    tilt = (line[i + 1][1] - line[i - 1][1]) / max(.02, line[i + 1][2] - line[i - 1][2]) * self.s
+                    p.line(f"M {x - w},{y + w * .16 - w * .5 * tilt} Q {x},{y + w * .42} {x + w},{y + w * .16 + w * .5 * tilt}" if abs(tilt) < 2 else f"M {x},{y - w} L {x},{y + w}", FINE, mix(self.fur, INK, .42))
+            p.shape(d, self.fur, OUT, (-self.hh * .05, 0), LIT, rings)
+        self.st.part("tusks", "head", 54.7, tusks)
+        self.st.part("trunk", "head", 55.0, trunk)
+
+
+class Cephalopod(Beast):
+    """An octopus: a tall soft mantle that leans back, large gold eyes, and
+    eight arms where a person has a beard."""
+    EYE_TONE = (255, 200, 90)
+    EYE = (28.0, (.250, .250, .520), 1.25)
+    TICKS = ()
+    PHILTRUM = False
+    PALE = .2
+
+    def skull(self):
+        return [cone((0, -.02, .44, .42), (0, -.16, .14, .50), 7), cone((0, -.16, .14, .50), (0, -.30, -.04, .42), 6), cone((0, .02, .56, .36), (0, .06, .78, .28), 4)]
+
+    def marks(self, p):
+        # Large pale spots on the mantle.
+        for l, z, v, r in ((.16, .18, .02, .10), (-.20, .10, .16, .08), (.02, .22, .22, .06), (-.10, .0, -.22, .09), (.24, -.14, -.10, .07), (-.26, -.30, .10, .09), (.10, -.46, .05, .09), (-.12, -.50, .28, .08)):
+            if self.depth(l, z) > .02:
+                x, y = self.put(l, z, v)
+                p.fill(oval(x, y, r * self.hh * .8, r * self.hh * .66), mix(self.fur, (240, 214, 230), .42))
+
+    def mouth(self, p, e, skin, line):
+        """Under the arms. They lift a little when it speaks."""
+        x, y = self.put(0, .24, .80)
+        p.fill(oval(x, y, self.hh * .09, self.hh * (.012 + .07 * e.open)), MAW)
+
+    def arm(self, i):
+        """The balls of an arm: out, down and round at its tip."""
+        a = math.radians(-157.5 + 45 * i)
+        l, z = math.sin(a), math.cos(a)
+        long = .60 + .10 * (i % 3)
+        out = []
+        for k in range(15):
+            t = k / 14
+            r = .20 + .16 * math.sin(math.pi * t * .9)
+            curl = max(0.0, t - .68) / .32
+            out.append((l * r + .10 * curl * (1 if l > 0 else -1), z * r + .08 + .10 * curl, .74 + long * t - .20 * curl ** 2, .088 * (1 - t ** 1.7) + .014))
+        return out
+
+    def paint(self):
+        super().paint()
+        arms = sorted((self.arm(i) for i in range(8)), key=lambda q: self.depth(q[6][0], q[6][1]))
+        for name, z_, mine in (("arms_back", 49.2, arms[:4]), ("arms", 55.0, arms[4:])):
+            def draw(p, mine=mine):
+                for arm in mine:
+                    d = self.round([arm], 0, .03)
+
+                    def suckers(arm=arm):
+                        for q in arm[2:12:2]:
+                            x, y = self.put(q[0] * 1.02, q[1], q[2])
+                            p.fill(oval(x + self.hh * q[3] * .35, y, self.hh * q[3] * .26), mix(self.fur, (250, 206, 214), .62))
+                    p.shape(d, self.fur, OUT * .85, (-self.hh * .025, 0), 0, suckers)
+            self.st.part(name, "head", z_, draw)
+
+    def front(self):
+        pass
+
+
+class Tortoise(Beast):
+    """A flat old head with a horn beak, folds in its neck, and its shell on
+    its back, over its clothes."""
+    EYE = (26.0, (.235, .235, .465), .86)
+    TICKS = ()
+    PHILTRUM = False
+    MOUTH = (.20, .56, .10, .715, .035)
+    PALE = .22
+
+    def skull(self):
+        return [[(0, -.10, .40, .37)], cone((0, .02, .44, .34), (0, .22, .54, .27), 5), cone((0, -.04, .66, .28), (0, .20, .74, .20), 4)]
+
+    def snout(self):
+        return [cone((0, .24, .56, .24), (0, .24 + .20 * self.reach, .62, .155))]
+
+    def marks(self, p):
+        scale = mix(self.fur, INK, .30)
+        for l, z, v, r in ((0, .22, .08, .10), (.17, .12, .10, .085), (-.17, .12, .10, .085), (.08, -.04, .05, .09), (-.10, -.06, .05, .09), (.26, -.06, .20, .08), (-.26, -.06, .20, .08), (-.16, -.30, .16, .09), (.16, -.30, .16, .09), (0, -.40, .24, .09), (-.24, -.24, .36, .07), (.24, -.24, .36, .07)):
+            if self.depth(l, z) > .04:
+                x, y = self.put(l, z, v)
+                w = r * self.hh * .72
+                p.line(poly([(x + math.cos(math.tau * i / 6) * w, y + math.sin(math.tau * i / 6) * w * .8) for i in range(6)]), FINE, scale)
+        super().marks(p)
+
+    def front(self):
+        def nostrils(p):
+            for s in (-1, 1):
+                if self.depth(s * .5, 1) > .05:
+                    x, y = self.put(s * .05, .24 + .34 * self.reach, .555)
+                    p.fill(oval(x, y, self.hh * .016), INK)
+            if self.st.turn > .1 or self.st.front:
+                for s in (-1, 1):
+                    if self.depth(s, .2) > 0:
+                        a, b = self.put(s * .27, .16, .56), self.put(s * .25, .06, .66)
+                        p.line(f"M {a[0]},{a[1]} Q {b[0]},{a[1]} {b[0]},{b[1]}", FINE * 1.2, mix(self.fur, INK, .5))
+        self.st.part("nose", "head", 55.0, nostrils)
+
+    def paint(self):
+        super().paint()
+        self.shell()
+
+    def shell(self) -> None:
+        st, k, fig = self.st, self.st.k, self.st.fig
+        horn, rim = (150, 104, 62), (206, 160, 98)
+        y0, y1 = fig.y_sh - 5 * k, fig.y_hip + 4 * k
+        a, b = st.span(fig.y_waist, 0)
+        back = st.at(180, fig.y_waist, 0)[0]
+        deep, mid = 19 * k, (a + b) / 2
+        # Its half width: as a shield from the front, and as a dome from the side.
+        wide = lerp((b - a) / 2 + 9 * k, deep * .70, st.turn)
+        x = lerp(mid, back - (deep * .30 if st.view.s > 0 else -deep * .30), min(1.0, abs(st.view.s) * 1.1))
+
+        def draw(p):
+            y, tall = (y0 + y1) / 2, (y1 - y0) / 2
+
+            def scutes():
+                for i in range(-1, 2):
+                    yy = y + i * tall * .62
+                    for u in (-.92, 0, .92) if st.turn < .9 else (-.35,):
+                        cx, w = x + u * wide * .66, wide * (.46 if st.turn < .9 else .60)
+                        p.line(poly([(cx + math.cos(math.tau * (j + .5) / 6) * w, yy + math.sin(math.tau * (j + .5) / 6) * tall * .34) for j in range(6)]), IN, mix(horn, INK, .45))
+            p.shape(oval(x, y, wide * 1.08, tall * 1.05), rim, OUT, (-2, 0), LIT)
+            p.shape(oval(x, y, wide * .90, tall * .90), horn, IN, (-3, 0), LIT, scutes)
+        st.part("shell", "torso", 1.2 if st.front else 36.4, draw)
+
+
+BEASTS: Dict[str, Type[Beast]] = {"elephant": Elephant, "cephalopod": Cephalopod, "tortoise": Tortoise, "dog": Dog, "bear": Bear, "cat": Cat, "rabbit": Rabbit, "horse": Horse, "ram": Ram, "pigeon": Pigeon, "owl": Owl, "alligator": Alligator}
 
 
 def draw(st: Stage) -> None:

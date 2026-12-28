@@ -32,7 +32,7 @@ def test_analyzer_geometry_fits_shared_prop_frame():
 
 
 def test_resident_uses_registered_gear_and_rows():
-    path=townsfolk.SPECS/'authority_chief_gatewright.chargen.yaml'
+    path=townsfolk.SPECS.parent/'lineage_variants/gate_administration/authority_chief_gatewright.chargen.yaml'
     spec,game=townsfolk.load(path)
     assert not validate(spec)
     inspection=townsfolk.inspection(path)
@@ -43,7 +43,7 @@ def test_resident_uses_registered_gear_and_rows():
 def test_gatewright_polish_uses_authored_expression_and_pack():
     from ambition_sprite2d_renderer.chargen.face import expression_palette
     from ambition_sprite2d_renderer.targets.characters._townsfolk_gear import gear_parts
-    path = townsfolk.SPECS/'authority_chief_gatewright.chargen.yaml'
+    path = townsfolk.SPECS.parent/'lineage_variants/gate_administration/authority_chief_gatewright.chargen.yaml'
     spec, game = townsfolk.load(path)
     assert 'authority_engineering_field_pack' in game['gear']
     assert len(gear_parts(game['gear'])) == len(game['gear'])

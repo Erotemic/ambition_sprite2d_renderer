@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: First Commissioner
 base: slim_female
+family: toon
 seed: 7126
 body:
   height_cm: 184
@@ -17,26 +18,20 @@ body:
   neck: 1.04
   legs: 1.04
 face:
-  construction: smooth
   eye_shape: hooded
   eye_size: 0.94
   brow: arched
   brow_weight: 0.95
   nose: broad
-  nose_size: 1.08
+  nose_size: 0.85
   mouth: neutral
   lips: 1.24
   jaw: long
   jaw_width: 0.98
-  cheekbones: 0.35
-  relief: 0.8
-  jaw_roundness: 0.7
 hair:
   style: bun
   facial: none
   volume: 0.85
-  crown_volume: 0.8
-  streak_color: '#b8b4b2'
 palette:
   skin: '#92573c'
   hair: '#28242d'
@@ -44,11 +39,11 @@ palette:
 outfit:
   top: shirt
   sleeves: long
-  neckline: collar
+  neckline: crew
   top_color: '#e5d9c2'
   top_fit: fitted
   tucked: true
-  outer: coat
+  outer: cardigan
   outer_length: ankle
   outer_color: '#26334f'
   outer_open: false
@@ -67,7 +62,7 @@ outfit:
   wardrobe: []
 game:
   character_id: npc_authority_first_commissioner
-  description: The civilian head of the Gate Authority. A restrained navy formal coat with angular gold piping, a single office seal and silver-streaked hair.
+  description: The civilian head of the Gate Administration. A restrained navy formal coat with angular gold piping, a single office seal and silver-streaked hair.
   rows: townsfolk
   extra_rows: [run, skid, jump, fall, land, crouch]
   gear: [authority_commissioner_mantle, authority_delta_earrings]

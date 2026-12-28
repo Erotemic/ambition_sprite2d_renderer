@@ -16,7 +16,7 @@ from ambition_sprite2d_renderer.targets.characters._townsfolk_gear import gear_p
 
 @pytest.fixture(scope='module')
 def character():
-    spec,game=townsfolk.load(townsfolk.SPECS/'authority_inspector_general.chargen.yaml')
+    spec,game=townsfolk.load(townsfolk.SPECS.parent/'lineage_variants/gate_administration/authority_inspector_general.chargen.yaml')
     with extras.using(*gear_parts(game['gear'])):
         fig,drawn=draw_views(spec)
     return spec,game,fig,drawn

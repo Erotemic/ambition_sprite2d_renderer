@@ -31,6 +31,8 @@ ITEMS = {
     "shepherds_crook": ("shepherds_crook", "Shepherd's Crook", "Weapon", -89.0, 73.0, 23.0),
     "typed_page": ("typed_page", "The Three Laws, Typed", "Pickup", -6.0, 26.0, 34.0),
     "film_camera": ("film_camera", "Film Camera", "Pickup", -24.0, 41.0, 42.0),
+    "gate_analyzer": ("gate_analyzer", "Gate Analyzer", "Pickup", -12.0, 38.0, 32.0),
+    "manifest_folio": ("manifest_folio", "The Manifest", "Pickup", -7.0, 34.0, 33.0),
     "clapperboard": ("clapperboard", "Clapperboard", "Pickup", -1.0, 36.0, 52.0),
 }
 #: The hat on a head (``worn_gear.ron``): (half the width, over the brim, under it).

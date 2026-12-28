@@ -33,7 +33,7 @@ def test_optional_hair_material_preserves_default_records():
 
 
 def test_civilian_gear_uses_existing_joint_tracks():
-    spec, game = townsfolk.load(townsfolk.SPECS/'authority_first_commissioner.chargen.yaml')
+    spec, game = townsfolk.load(townsfolk.SPECS.parent/'lineage_variants/gate_administration/authority_first_commissioner.chargen.yaml')
     assert not validate(spec)
     fig=build(spec)
     for view in VIEWS:

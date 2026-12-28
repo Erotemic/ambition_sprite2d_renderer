@@ -1,7 +1,8 @@
 # Alternative high-office candidate, distinct from the elephant Chancellor.
 schema: ambition-chargen-v1
-name: Gate Authority Councillor
+name: Gate Administration Councillor
 base: slim_male
+family: toon
 seed: 7312
 head:
   species: cephalopod
@@ -20,7 +21,7 @@ body:
   legs: 0.98
 face:
   eye_size: 1.14
-  expression_profile: authority_cephalopod_leader
+  brow: soft
 hair:
   style: bald
   facial: none
@@ -32,15 +33,13 @@ outfit:
   top: shirt
   top_color: '#e6dac5'
   top_fit: regular
-  neckline: collar
+  neckline: crew
   sleeves: long
   tucked: true
-  outer: coat
+  outer: cardigan
   outer_length: ankle
   outer_color: '#263551'
   outer_open: false
-  outer_vent: 0.0
-  outer_drape: hanging
   outer_flare: 0.44
   outer_finish: mantled_delta
   bottom: trousers
@@ -58,7 +57,7 @@ outfit:
   wardrobe: []
 game:
   character_id: npc_authority_cephalopod_leader
-  description: A shell-less cephalopod official of the Gate Authority, with eight curling oral arms, a mottled mantle and gold-edged ivory and navy state dress. Office and biography remain provisional.
+  description: A shell-less cephalopod official of the Gate Administration, with eight curling oral arms, a mottled mantle and gold-edged ivory and navy state dress. Office and biography remain provisional.
   rows: townsfolk
   extra_rows: [run, skid, jump, fall, land, crouch]
   gear: [authority_council_regalia]

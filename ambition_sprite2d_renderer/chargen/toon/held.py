@@ -236,7 +236,38 @@ def clapperboard(p, at, k: float) -> None:
     p.shape(oval(*at(4.4, -31), 1.7 * k), BRASS, FINE, 0, 0)
 
 
-THINGS = {fn.__name__: fn for fn in (toy_satellite, shepherds_crook, typed_page, film_camera, clapperboard,
+def gate_analyzer(p, at, k: float) -> None:
+    """The instrument of a gatewright: a steel frame, a lit screen with a gate
+    on it, and two dials."""
+    p.shape(poly([at(-9, 2.6), at(6, 2.6), at(6, -2.6), at(-9, -2.6)]), LEATHER, IN, 0, 0)
+    p.shape(poly([at(4, 9), at(30, 9), at(33, 6), at(33, -14), at(30, -17), at(4, -17), at(2, -14), at(2, 6)]), (84, 98, 134), OUT * .85, shade_of(20 * k), LIT)
+    glow = (110, 236, 240)
+    p.shape(poly([at(6.4, 4.4), at(28.6, 4.4), at(28.6, -13.4), at(6.4, -13.4)]), (26, 60, 84), IN, 0, 0)
+    p.line(oval(*at(17.5, -4.6), 6.6 * k), 1.8 * k, glow)
+    p.line(path([at(8, -2), at(12, -7), at(16, -1), at(20, -9), at(24, -4), at(27, -6)]), 1.1 * k, (255, 206, 96))
+    for s, tone in ((10, (232, 84, 60)), (15, (250, 206, 84))):
+        p.shape(oval(*at(s, 6.8), 1.5 * k), tone, FINE, 0, 0)
+    _stroke(p, at(28, -17), at(33, -27), IN * 1.4)
+    p.shape(oval(*at(33.4, -28), 1.8 * k), glow, FINE, 0, 0)
+
+
+def manifest_folio(p, at, k: float) -> None:
+    """The register of the High Registrar: a blue cover with red corners, and
+    tabs in its edge."""
+    for i, tone in enumerate(((232, 98, 84), (250, 206, 84), (110, 190, 140))):
+        p.shape(poly([at(24, -20 + i * 7), at(31, -20 + i * 7), at(31, -15 + i * 7), at(24, -15 + i * 7)]), tone, FINE, 0, 0)
+    p.shape(poly([at(-2.4, 4), at(27.4, 4), at(27.4, -29), at(-2.4, -29)]), PAPER, IN, 0, 0)
+    p.shape(poly([at(-4, 2), at(25, 2), at(25, -30.4), at(-4, -30.4)]), (56, 76, 138), OUT * .85, shade_of(20 * k), LIT)
+    p.fill(poly([at(-4, 2), at(.6, 2), at(.6, -30.4), at(-4, -30.4)]), (150, 48, 62))
+    for (s, w), (a, b) in (((25, -30.4), (-6, 6)), ((25, 2), (-6, -6))):
+        p.shape(poly([at(s, w), at(s + a, w), at(s, w + b)]), BRASS, FINE, 0, 0)
+    p.shape(poly([at(5, -21), at(20, -21), at(20, -26), at(5, -26)]), PAPER, FINE, 0, 0)
+    from ...gate_administration_mark import Mark, shapes
+    for piece in shapes(Mark()):
+        p.fill(poly([at(12.6 + x * 6.4, -9 + y * 6.4) for x, y in piece]), BRASS)
+
+
+THINGS = {fn.__name__: fn for fn in (gate_analyzer, manifest_folio, toy_satellite, shepherds_crook, typed_page, film_camera, clapperboard,
                                      laser_sword, flashlight, top_hat, magnifying_glass, ear_trumpet, punched_roll, notebook, cathedral_model)}
 
 __all__ = ["THINGS"]

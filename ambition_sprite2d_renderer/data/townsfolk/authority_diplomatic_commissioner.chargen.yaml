@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Commissioner for Interdimensional Affairs
 base: average_female
+family: toon
 seed: 7181
 body:
   height_cm: 171
@@ -17,23 +18,18 @@ body:
   limbs: 1.0
   age: 0.43
 face:
-  construction: smooth
   eye_shape: almond
   eye_size: 1.03
   eye_spacing: 1.03
   brow: soft
   brow_weight: 0.98
-  nose: broad
+  nose: button
   nose_size: 0.99
   mouth: smile
   mouth_width: 1.14
-  expression_profile: diplomatic_commissioner
   lips: 1.32
   jaw: round
   jaw_width: 1.01
-  cheekbones: 0.23
-  relief: 0.82
-  jaw_roundness: 0.85
 hair:
   style: afro
   facial: none
@@ -45,16 +41,15 @@ palette:
 outfit:
   top: blouse
   sleeves: long
-  neckline: collar
+  neckline: crew
   top_color: '#2a3557'
   top_fit: fitted
   tucked: true
-  outer: coat
+  outer: cardigan
   outer_length: knee
   outer_color: '#e9ddc5'
   outer_open: true
   outer_flare: 0.50
-  outer_vent: 0.54
   outer_finish: woven_delta
   bottom: long_skirt
   bottom_color: '#2a3557'
@@ -70,7 +65,7 @@ outfit:
   wardrobe: []
 game:
   character_id: npc_authority_diplomatic_commissioner
-  description: The Gate Authority's commissioner for interdimensional affairs. Ivory dress coat, indigo underlayers, plum woven stole and a golden headband; an approachable public representative.
+  description: The Gate Administration's commissioner for interdimensional affairs. Ivory dress coat, indigo underlayers, plum woven stole and a golden headband; an approachable public representative.
   rows: townsfolk
   extra_rows: [run, skid, jump, fall, land, crouch]
   gear: [authority_diplomatic_stole, authority_woven_headband, authority_delta_earrings]

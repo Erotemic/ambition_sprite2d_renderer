@@ -17,7 +17,7 @@ from .details import GOLD, Cuirass, across, cuff, detail, ends, far, ga_mark, on
 from .figure import limb
 from .hair import _closed, _peaked_cap, bow, hat_of, on_band, seat
 from .library import part
-from .stage import FINE, IN, INK, LIT, OUT, lerp, mix, shade_of
+from .stage import FINE, IN, INK, LIT, OUT, lerp, mix, shade_of, vivid
 
 #: The plates, a deep colour for what is under them, and the glass of a visor.
 PLATE, DEEP, CLEAR, AMBER = (104, 134, 184), (38, 44, 70), (190, 222, 240), (255, 190, 74)
@@ -488,5 +488,261 @@ def _rank_of(name: str, **how) -> None:
 for _name, _how in {"cadet": dict(pips=1), "trooper": dict(chevrons=1), "senior_trooper": dict(chevrons=2), "sergeant": dict(chevrons=3),
                     "lieutenant": dict(pips=1), "captain": dict(pips=2), "commander": dict(pips=3)}.items():
     _rank_of(_name, **_how)
+
+
+# The dress of the leaders.
+
+SILVER = (176, 184, 204)
+
+
+def _yoke(st, tone, edge, low=0.0, e=2.8) -> None:
+    """A short cape over the shoulders, with an edge of cord."""
+    fig, k = st.fig, st.k
+    form = Cuirass(st, fig.y_chest + (7 + low) * k, e, 2.4)
+
+    def draw(p):
+        p.shape(form.path(), tone, OUT, shade_of(26 * k), LIT)
+        line = path(form.level(form.low - 2.4 * k))
+        p.line(line, 1.9 * k, edge)
+    on(st, "torso", "yoke", draw, .19)
+    strap = 4.6 * k
+    x0, x1 = form.ring[0][0] - strap, form.ring[-1][0] + strap
+    on(st, "near_shoulder", "yoke_top", lambda p: p.within(box(x0, fig.y_nb - 10 * k, x1, fig.y_chest + 1 * k), lambda: p.shape(form.path(), tone, OUT, shade_of(26 * k), LIT)), .05)
+    rs = fig.arm_r[0]
+    for depth, side, _ in SIDES:
+        S, E = ends(st, side, "shoulder", "elbow")
+
+        def cap(p, S=S, E=E, side=side, depth=depth):
+            r = rs * 1.26 + 1.4 * k
+            p.shape(shoulder_pad(st, side, S, E, (r * .84, r * 1.03, r * 1.02), -.12, .34), far(st, depth, tone), OUT * .9, shade_of(r * 2), LIT)
+            a, b = across(S, E, .315, -r * .86), across(S, E, .315, r * .86)
+            p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", IN * 1.4, far(st, depth, edge))
+        on(st, on_shoulder(st, depth), f"{depth}_yoke_cap", cap, .10)
+
+
+def _seal(st, y, r=5.4) -> None:
+    """The mark of the office, on a dark round."""
+    k = st.k
+    if st.front and st.sees(0):
+        x, yy = st.at(0, y, 5.0 * k)
+        c = max(.55, st.view.c)
+        _on_plate(st, "office_mark", lambda p: (p.shape(oval(x, yy, r * k * c, r * k), DEEP, IN, 0, 0), ga_mark(p, x, yy, r * .82 * k, c, GOLD)))
+
+
+def _middle(st, tone, y0, y1, wide=1.8) -> None:
+    """A cord down the middle of a closed coat."""
+    k = st.k
+    if st.front and st.sees(0):
+        d = path([st.at(0, lerp(y0, y1, t), 3.2 * k) for t in (0, .35, .7, 1)])
+        on(st, "torso", "middle_cord", lambda p: (p.line(d, wide * k + 1.6), p.line(d, wide * k - .3, tone)), .17)
+
+
+def _coat_hem(st, w, tone, marks=GOLD, stripes=True) -> None:
+    """A band round the hem of a long coat with a row of triangles, and strips
+    of the same cloth down its skirt."""
+    from .figure import LENGTHS, _hem
+    fig, k = st.fig, st.k
+    end = fig.y_hip + (fig.sole_y - fig.y_hip) * LENGTHS[w.o.outer_length]
+    left, right = _hem(st, fig.y_belt - 2 * k, end, -90.0 - st.view.yaw, 90.0 - st.view.yaw, 7.0 * k, 2.0 * k)
+    carrier = "coat_front" if st.front else "coat_lining"
+
+    def edge(q, t):
+        return lerp(q[-2][0], q[-1][0], t), lerp(q[-2][1], q[-1][1], t)
+
+    def draw(p):
+        if stripes:
+            for u in (.26, .74) if st.turn < .9 else (.5,):
+                a, b = lerp(left[1][0], right[1][0], u), lerp(left[-1][0], right[-1][0], .5 + (u - .5) * 1.12)
+                p.shape(poly([(a - 2.0 * k, fig.y_belt + 3 * k), (a + 2.0 * k, fig.y_belt + 3 * k), (b + 3.6 * k, end - 2 * k), (b - 3.6 * k, end - 2 * k)]), tone, FINE, 0, 0)
+        a, b, c, d = edge(left, .72), edge(right, .72), edge(right, 1.0), edge(left, 1.0)
+        m = (a[0] + b[0]) / 2
+        p.shape(f"M {a[0]},{a[1]} Q {m},{a[1] + 4 * k} {b[0]},{b[1]} L {c[0]},{c[1] - 1} Q {m},{c[1] + 4 * k} {d[0]},{d[1] - 1} Z", tone, IN * 1.2, (-3, 0), LIT)
+        n = 7
+        for i in range(n):
+            u = (i + .5) / n
+            x, y = lerp(lerp(a[0], d[0], .5), lerp(b[0], c[0], .5), u), lerp(a[1], d[1], .5) + 1.6 * k * (1 - (2 * u - 1) ** 2) - .8 * k
+            r = 2.3 * k
+            p.fill(poly([(x, y - r), (x + r, y + r * .8), (x - r, y + r * .8)]), marks)
+    on(st, carrier, "coat_band", draw, .06)
+
+
+def _wide_cuffs(st, tone, edge=GOLD) -> None:
+    k, rw = st.k, st.fig.arm_r[2]
+    for depth, side, _ in SIDES:
+        E, W = ends(st, side, "elbow", "wrist")
+
+        def draw(p, E=E, W=W, depth=depth):
+            cuff(p, st, E, W, rw + 3.8 * k, rw + 5.0 * k, .62, .92, far(st, depth, tone))
+            a, b = across(E, W, .67, -(rw + 3.4 * k)), across(E, W, .67, rw + 3.4 * k)
+            p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", IN * 1.3, far(st, depth, edge))
+        on(st, f"{depth}_arm_l", f"{depth}_wide_cuff", draw, .05)
+
+
+def _state_dress(st, w) -> None:
+    fig, k, trim = st.fig, st.k, vivid(w.o.trim_color or w.o.accent_color)
+    _middle(st, GOLD, fig.y_chest, fig.y_belt + 2 * k)
+    _yoke(st, trim, GOLD)
+    _seal(st, fig.y_chest + 9 * k, 6.0)
+    _coat_hem(st, w, trim)
+    _wide_cuffs(st, trim)
+
+
+@detail
+def authority_state_regalia(st, w):
+    """The state dress of the elephant: navy with its trim cloth and gold."""
+    _state_dress(st, w)
+
+
+@detail
+def authority_council_regalia(st, w):
+    """The state dress of the council."""
+    _state_dress(st, w)
+
+
+@detail
+def authority_elder_regalia(st, w):
+    """The state dress of the elder."""
+    _state_dress(st, w)
+
+
+@detail
+def authority_state_cap(st, w):
+    """A folded cap between the ears, with a peak in front and the mark."""
+    h, hh = st.head, st.head.hh
+    q = on_band(h, ((h.edge(.17)[0] * .80, .13), (h.edge(.17)[1] * .84, .08)))
+    tone, trim = vivid(w.o.outer_color), vivid(w.o.trim_color or w.o.accent_color)
+
+    def draw(p):
+        crown = [q(u, v) for u, v in ((-1.0, .02), (-1.12, -.16), (-.70, -.30), (.05, -.40), (.78, -.30), (1.14, -.14), (1.0, .02))]
+        p.shape(path(crown) + " Z", tone, OUT, (-hh * .09, 0), LIT)
+        a, b = q(-1.02, .0), q(1.02, .0)
+        line = bow(a, b, hh * (.05 if st.front else .02))
+        p.line(line, hh * .085 + 2.4)
+        p.line(line, hh * .085, trim)
+        p.line(line, hh * .024, GOLD)
+        if st.front:
+            x, y = q(lerp(0, .42, h.t), -.18)
+            ga_mark(p, x, y, hh * .115, max(.6, st.view.c), GOLD)
+    st.part("state_cap", "head", 57.4, draw)
+
+
+@detail
+def authority_commissioner_mantle(st, w):
+    """The coat of the First Commissioner: one tone, a yoke and gold cord."""
+    fig, k = st.fig, st.k
+    _middle(st, GOLD, fig.y_chest, fig.y_belt + 2 * k)
+    _yoke(st, mix(vivid(w.o.outer_color), PLATE, .34), GOLD)
+    _seal(st, fig.y_chest + 9 * k, 6.2)
+    _coat_hem(st, w, mix(vivid(w.o.outer_color), PLATE, .34), GOLD, stripes=False)
+    _cuffs(st, 2)
+
+
+@detail
+def authority_inspector_dress(st, w):
+    """The greatcoat of the Inspector General: grey, with a high collar."""
+    fig, k = st.fig, st.k
+    tone = mix(vivid(w.o.outer_color), SILVER, .20)
+    _middle(st, SILVER, fig.y_chest, fig.y_belt + 2 * k, 1.4)
+    _yoke(st, tone, SILVER)
+    _seal(st, fig.y_chest + 9 * k, 4.8)
+
+    def collar(p):
+        a, b = st.span(fig.y_nb, 1.8 * k)
+        y, m = fig.y_nb - 6.5 * k, (a + b) / 2
+        p.shape(f"M {a - 1 * k},{y + 9 * k} Q {m},{y + 14 * k} {b + 1 * k},{y + 9 * k} L {b + .4 * k},{y} Q {m},{y + (6 if st.front else 2) * k} {a - .4 * k},{y} Z", tone, OUT * .9, (-3, 0), LIT)
+    st.part("high_collar", "torso", 35.5, collar)
+
+
+@detail
+def authority_registrar_dress(st, w):
+    """The coat of the High Registrar: two pale facings and the mark."""
+    fig, k = st.fig, st.k
+    pale = mix(vivid(w.o.trim_color or w.o.accent_color), SILVER, .55)
+    _middle(st, GOLD, fig.y_under, fig.y_belt + 2 * k, 1.4)
+
+    def facings(p):
+        for s in (-1, 1):
+            pts = [(s * 40, fig.y_sh + 3 * k), (s * 30, fig.y_chest), (s * 24, fig.y_under), (s * 21, fig.y_belt)]
+            seen = [st.at(a, y, 2.8 * k) for a, y in pts if st.sees(a)]
+            if len(seen) > 2:
+                p.line(path(seen), 4.4 * k + 1.8)
+                p.line(path(seen), 4.4 * k - .4, pale)
+                p.line(path(seen), 1.0 * k, GOLD)
+    if st.front:
+        on(st, "torso", "facings", facings, .18)
+    _seal(st, fig.y_chest + 7 * k, 5.0)
+    _cuffs(st, 2)
+
+
+@detail
+def authority_diplomatic_stole(st, w):
+    """A woven stole: over the shoulders, and two panels down the front."""
+    fig, k, trim = st.fig, st.k, vivid(w.o.trim_color or w.o.accent_color)
+
+    def panels(p):
+        for s in (-1, 1):
+            if st.sees(s * 30):
+                top, low = st.at(s * 32, fig.y_chest, 3.6 * k), st.at(s * 24, fig.y_belt + 1 * k, 4.0 * k)
+                r = 5.4 * k * max(.6, st.view.facing(s * 28))
+
+                def weave(top=top, low=low, r=r):
+                    for i in range(4):
+                        x, y = lerp(top[0], low[0], (i + 1) / 5), lerp(top[1], low[1], (i + 1) / 5)
+                        p.line(f"M {x - r * .7},{y + 1.6 * k} L {x},{y - 1.6 * k} L {x + r * .7},{y + 1.6 * k}", IN * 1.2, GOLD)
+                p.shape(poly([(top[0] - r, top[1]), (top[0] + r, top[1]), (low[0] + r, low[1]), (low[0], low[1] + 5 * k), (low[0] - r, low[1])]), trim, IN * 1.2, 0, 0, weave)
+    if st.front:
+        on(st, "torso", "stole", panels, .18)
+    _yoke(st, trim, GOLD, -2)
+    _seal(st, fig.y_chest + 5 * k, 4.8)
+    _coat_hem(st, w, trim, stripes=False)
+
+
+@detail
+def authority_woven_headband(st, w):
+    """A band of the same cloth, round the hair."""
+    h, hh, trim = st.head, st.head.hh, vivid(w.o.trim_color or w.o.accent_color)
+    q = on_band(h, ((h.edge(.250)[0] - .10, .235), (h.edge(.200)[1] + .06, .185)))
+    line = bow(q(-1, 0), q(1, 0), hh * (.05 if st.front else .02))
+    st.part("woven_headband", "head", 57.0, lambda p: (p.line(line, hh * .125 + 2.6), p.line(line, hh * .125, trim), p.line(line, hh * .030, GOLD)))
+
+
+@detail
+def authority_delta_earrings(st, w):
+    """Gold triangles in the ears."""
+    h, hh = st.head, st.head.hh
+    if st.back and st.turn < .1:
+        return
+    for s in (-1, 1) if st.turn < .1 else (-1,):
+        x, y = h.at(h.turned(s * (h.section(.50)[0] + .012), -.075), .635)
+        r = hh * .075
+        st.part(f"earring_{'near' if s < 0 else 'far'}", "head", 56.0, lambda p, x=x, y=y: (p.line(f"M {x},{y - r * .8} V {y}", IN), p.line(poly([(x, y), (x + r * .8, y + r * 1.4), (x - r * .8, y + r * 1.4)]), IN * 2.4), p.line(poly([(x, y), (x + r * .8, y + r * 1.4), (x - r * .8, y + r * 1.4)]), IN * 1.1, GOLD)))
+
+
+@detail
+def authority_engineering_harness(st, w):
+    """The webbing of a gatewright: two straps, a chest plate with the mark and
+    tool pouches."""
+    fig, k, hide = st.fig, st.k, (204, 142, 72)
+
+    def straps(p):
+        for a in (-34, 34) if st.front else (-150, 150):
+            if st.sees(a):
+                d = path([st.at(a, y, 3.2 * k) for y in (fig.y_sh - .5 * k, fig.y_chest, fig.y_under, fig.y_belt)])
+                p.line(d, 4.8 * k + 1.8)
+                p.line(d, 4.8 * k - .4, hide)
+    on(st, "torso", "webbing", straps, .20)
+    _seal(st, fig.y_chest + 7 * k, 5.4)
+
+    def pouches(p):
+        y = fig.y_belt + 1 * k
+        for a, size in ((-62, 1.1), (-30, .8), (62, 1.1), (-150, 1.0), (150, 1.0)):
+            if st.sees(a):
+                x = st.at(a, y, 4.6 * k)[0]
+                wide, tall = 5.4 * k * size * max(.62, st.view.facing(a)), 13 * k * size
+                p.shape(box(x - wide, y, x + wide, y + tall, 1.8 * k), hide, IN * 1.2, (-1.8, 0), LIT)
+                p.line(f"M {x - wide},{y + tall * .38} H {x + wide}", IN)
+                p.fill(oval(x, y + tall * .38, 1.2 * k), GOLD)
+    st.part("tool_pouches", "pelvis", 25.0, pouches)
+
 
 __all__: list = []
