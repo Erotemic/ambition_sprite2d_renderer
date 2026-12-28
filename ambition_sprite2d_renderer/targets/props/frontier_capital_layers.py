@@ -57,6 +57,27 @@ def retaining(c,kind=0):
     rect(c,x0,base-7,x1,base,'#a46a58',None)
 
 
+def retaining_end(c):
+    """The pier at the west end of three retaining fronts, one over another.
+    It steps out at each street, and its caps continue their parapets. Its
+    east side laps the front of the wall."""
+    w,h=c.size; x1=w-8
+    for x0,y0,base,body in ((66,12,144,'#c78c70'),(40,144,276,'#bd8268'),(14,276,h-12,'#b87d66')):
+        c.poly([(x0+4,y0+6),(x1,y0+6),(x1,base),(x0-3,base)],body,'#6a4038',1.4)
+        for j,y in enumerate(range(y0+24,base,18)):
+            left=x0+4-7*(y-y0)/(base-y0)
+            c.line([(left+1,y),(x1-1,y)],'#a86c58',.9)
+            for x in range(int(x0)+30+(j%2)*21,x1-3,43):
+                c.line([(x,y-18),(x,y)],'#a86c58',.8)
+            # Dressed corner stones, long and short by turns.
+            wide=22 if j%2 else 13
+            c.poly([(left+1,y-17),(left+wide,y-17),(left+wide-1,y-1),(left,y-1)],'#e2c094','#8a5a4a',.8)
+        c.poly([(x0-4,y0+12),(x0+2,y0),(x1,y0),(x1,y0+12)],'#ecca9c','#7a4a40',1.5)
+        c.line([(x0+3,y0+1.5),(x1-1,y0+1.5)],CREAM,1.6)
+        c.line([(x0+1,y0+14),(x1-1,y0+14)],'#94584c',1.6)
+    rect(c,8,h-22,x1,h-12,'#a46a58','#6a4038',1.2)
+
+
 def window(c,x,y,w,h,lit=False,arch=False):
     rect(c,x-3,y-3,x+w+3,y+h+3,'#d8c09b','#534e45',1)
     rect(c,x,y,x+w,y+h,'#3e5556' if not lit else '#ad8052',INK,.9)
@@ -233,6 +254,7 @@ def bench(c):
 GROUPS=(
     ('plateau',(2000,540),plateau,'stone','terrain'),
     *((f'retaining_{i}',(720,158),partial(retaining,kind=i),'stone','middle') for i in range(3)),
+    ('retaining_end',(120,424),retaining_end,'stone','middle'),
     *((f'urban_block_{i}',(560,390),partial(block,kind=i),'stone','middle') for i in range(4)),
     ('clock_tower',(170,410),clock_tower,'stone','middle'),
     ('promenade',(610,105),promenade,'metal','middle'),

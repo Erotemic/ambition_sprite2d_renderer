@@ -25,7 +25,10 @@ from typing import Dict
 import numpy as np
 
 from ._district_props import Piece, targets
+from ._finish import curve, rod, smooth
 from ._town_kit import box, mix, scale
+from .pirate_cellars_props import inked
+from .pirate_port_props import PLANK, PLANK_DARK, PLANK_LIGHT, TAV_INK, tavern_plank
 from .math_roots_props import EARTH, EARTH_DARK, ROOT, ROOT_DARK
 from .math_town_terraces import PAL
 
@@ -62,7 +65,16 @@ def room(c, k):
     c.tone(wall * (c.noise("conj_board", 8, 5, 3) - 0.5), 0.15)
     c.put(wall * (c.noise("conj_dust", 30, 14, 2) > 0.66), CHALK, 0.08)
     c.put(c.mask(box(16, 16, W - 16, ROOF)), EARTH_DARK)
-    c.put(c.mask(lambda p: [p.rect(x, ROOF, x + 6, FLOOR) for x in (180, 400)]), BOARD_EDGE)
+    # Three slates in timber frames, a chalk rail under them, and a wainscot.
+    tavern_plank(c, 16, FLOOR - 92, W - 16, FLOOR - 84, PLANK, joint=94)
+    wainscot = c.mask(box(16, FLOOR - 84, W - 16, FLOOR))
+    c.put(wainscot, scale(PLANK_DARK, .72))
+    c.tone(wainscot * (c.noise("conj_wainscot", 3, 26, 3) - .5), .4)
+    c.put(wainscot * c.mask(lambda p: [p.line([(x, FLOOR - 84), (x, FLOOR)], 1.2) for x in range(34, W - 16, 23)]), TAV_INK, .7)
+    tavern_plank(c, 16, FLOOR - 9, W - 16, FLOOR - .4, PLANK_DARK, joint=120)
+    tavern_plank(c, 16, ROOF, W - 16, ROOF + 9, PLANK_DARK, joint=140)
+    for x in (178, 398):
+        tavern_plank(c, x, ROOF + 6, x + 9, FLOOR - 90, PLANK)
     # The zeros on one line, and a question mark.
     c.put(c.mask(lambda p: p.line([(100, 90), (100, 300)], 1.4)), CHALK)
     c.put(c.mask(lambda p: [p.ellipse(100, y, 4, 4) for y in (120, 150, 172, 200, 214, 236, 252, 270, 284)]), CHALK)
@@ -78,12 +90,12 @@ def room(c, k):
     c.put(c.mask(lambda p: p.line(pts, 1.2)), CHALK)
     scrawl(c, 204, 314, 6, 6, 8, 3)
     # Twin primes, paired off to the edge of the board.
-    for i, (a, b) in enumerate(((3, 5), (5, 7), (11, 13), (17, 19), (29, 31), (41, 43), (59, 61), (71, 73))):
+    for i, (a, b) in enumerate(((3, 5), (5, 7), (11, 13), (17, 19), (29, 31), (41, 43))):
         y = 350 + i * 22
         scrawl(c, 200 + (i % 2) * 6, y, 2, 7, 10, 3)
         c.put(c.mask(lambda p: p.ring(214 + (i % 2) * 6, y + 5, 14, 1.2)), CHALK)
         scrawl(c, 240, y, 2, 7, 10, 3)
-    c.put(c.mask(lambda p: [p.ellipse(330 + i * 12, 532, 1.6) for i in range(3)]), CHALK)
+    c.put(c.mask(lambda p: [p.ellipse(275 + i * 12, 465, 1.6) for i in range(3)]), CHALK)
     # Goldbach: an even number as two primes, again and again.
     for i in range(9):
         y = 100 + i * 26
@@ -97,12 +109,36 @@ def room(c, k):
     c.put(c.mask(lambda p: p.line([(424, 378), (536, 378)], 1.4)), CHALK_RED)
     # The desk, the stool, a candle burned to nothing, the waste basket.
     g = FLOOR
-    c.put(c.mask(lambda p: (p.rect(420, g - 70, 560, g - 62), p.rect(428, g - 62, 436, g), p.rect(544, g - 62, 552, g))), WOOD)
-    c.put(c.mask(lambda p: (p.rect(470, g - 76, 484, g - 70), p.line([(477, g - 76), (479, g - 82)], 1))), (230, 220, 200))
-    c.put(c.mask(lambda p: p.poly([(500, g - 70), (540, g - 70), (538, g - 74), (502, g - 74)])), PAPER)
-    c.put(c.mask(lambda p: (p.rect(370, g - 36, 400, g - 30), p.rect(374, g - 30, 378, g), p.rect(392, g - 30, 396, g))), WOOD)
-    c.put(c.mask(lambda p: p.poly([(60, g), (110, g), (116, g - 50), (54, g - 50)])), (90, 90, 96))
-    c.put(c.mask(lambda p: [p.ellipse(64 + i * 10, g - 52 - (i % 3) * 5, 9, 7) for i in range(6)]), PAPER)
+    for x in (428, 540):
+        tavern_plank(c, x, g - 62, x + 11, g - .4, PLANK_DARK)
+    tavern_plank(c, 436, g - 20, 542, g - 14, PLANK_DARK)
+    tavern_plank(c, 434, g - 63, 546, g - 47, PLANK)
+    c.put(c.mask(lambda p: (p.ellipse(462, g - 55, 2.2), p.ellipse(518, g - 55, 2.2))), (214, 168, 84))
+    c.put(c.mask(lambda p: p.line([(490, g - 63), (490, g - 47)], 1.2)), TAV_INK)
+    tavern_plank(c, 418, g - 70, 562, g - 62, PLANK)
+    c.put(c.mask(box(419, g - 69.4, 561, g - 67.6)), PLANK_LIGHT)
+    # The candle in its dish, its wax run down.
+    inked(c, c.mask(lambda p: p.poly([(464, g - 74), (490, g - 74), (486, g - 70.6), (468, g - 70.6)])), (196, 150, 74))
+    inked(c, smooth(c, [(470, g - 74.4), (471, g - 82), (475, g - 85), (480, g - 83), (483, g - 79), (485, g - 74.4)]), (238, 228, 206))
+    c.put(c.mask(lambda p: p.line([(476, g - 84), (478, g - 89)], 1.4)), TAV_INK)
+    # The papers.
+    for dx, dy, turn in ((0, 0, 2), (5, 3, -2), (2, 6, 1)):
+        inked(c, c.mask(lambda p: p.poly([(500 + dx, g - 71 - dy), (542 + dx, g - 71 - dy - turn * .4), (540 + dx, g - 75 - dy), (503 + dx, g - 75 - dy)])), PAPER, shade=.1)
+    # The stool.
+    for x, s_ in ((377, -1), (394, 1)):
+        rod(c, [(x, g - 30), (x + s_ * 4, g - 1.6)], 4, PLANK_DARK, ink=TAV_INK, ink_width=.9)
+    rod(c, [(375, g - 13), (396, g - 13)], 2.6, PLANK_DARK, ink=TAV_INK, ink_width=.8)
+    tavern_plank(c, 367, g - 37, 404, g - 29, PLANK)
+    # The waste basket, woven, and the tries in it.
+    for i, (x, y, r) in enumerate(((64, 53, 10), (84, 56, 11), (104, 53, 10), (74, 65, 10), (95, 66, 9.5))):
+        ball = smooth(c, [(x + r * (1 if k % 2 else .82) * np.cos(k * np.pi / 4 + i), g - y + r * (.9 if k % 2 else .74) * np.sin(k * np.pi / 4 + i)) for k in range(8)])
+        inked(c, ball, PAPER, shade=.18)
+        c.put(ball * c.mask(lambda p: (p.line([(x - 5, g - y - 2), (x + 1, g - y + 1), (x + 5, g - y - 3)], 1), p.line([(x + 1, g - y + 1), (x - 1, g - y + 6)], 1))), (176, 162, 130))
+    basket = c.mask(lambda p: p.poly([(60, g - .6), (110, g - .6), (117, g - 50), (53, g - 50)]))
+    inked(c, basket, (168, 124, 74))
+    c.put(basket * c.mask(lambda p: [p.line([(85 + d, g - 50), (85 + d * .78, g)], 2.4) for d in range(-27, 30, 9)]), (112, 78, 46))
+    c.put(basket * c.mask(lambda p: [p.line([(50, y), (120, y)], 1.8) for y in range(g - 42, g, 8)]), (204, 160, 102), .85)
+    rod(c, [(53, g - 50), (117, g - 50)], 4, (190, 144, 88), ink=TAV_INK, ink_width=.9)
 
 
 PIECES: Dict[str, Piece] = {

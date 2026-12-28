@@ -24,6 +24,7 @@ import math
 from typing import Dict
 
 from ._district_props import Piece, targets
+from ._finish import curve
 from ._town_kit import box, mix
 from .math_town_terraces import PAL
 
@@ -35,6 +36,9 @@ SWITCH_CENTER = 1492
 ROCK = (86, 76, 70)
 ROCK_DARK = (58, 50, 46)
 ROCK_LIGHT = (120, 106, 94)
+BED = (36, 30, 38)
+BED_STONES = ((74, 62, 70), (66, 56, 66), (84, 68, 70))
+EDGE, EDGE_LIGHT, EDGE_INK = (206, 160, 98), (246, 214, 150), (24, 18, 22)
 TIMBER = (120, 86, 52)
 TIMBER_DARK = (84, 58, 36)
 RAIL = (150, 150, 160)
@@ -83,6 +87,32 @@ def track(c):
         for x, y, nx, ny in ties
     ]), TIMBER)
     c.put(c.mask(lambda p: [p.line(rail, 3) for rail in rails]), RAIL)
+
+
+def ground(c):
+    """What a body walks on, either way up: a dark bed of stones with a thick
+    light edge, so that it stands out from the wall behind it."""
+    s0, s1 = SHAFT
+    rng = c.rand("mine ground")
+    for y0, y1, edge, s, spans in ((FLOOR, H, FLOOR, 1, ((16, W - 16),)), (0, CEIL, CEIL, -1, ((16, s0), (s1, W - 16)))):
+        for x0, x1 in spans:
+            bed = c.mask(box(x0, y0, x1, y1))
+            c.put(bed, BED)
+            stones = []
+            for row in range(3):
+                x = x0 - rng.uniform(0, 20)
+                while x < x1:
+                    wide = rng.uniform(22, 44)
+                    y = edge + s * (17 + row * 18)
+                    stones.append((x + wide / 2, y, wide / 2 - 1.6, 7.4, rng.choice(BED_STONES)))
+                    x += wide
+            for x, y, rx, ry, colour in stones:
+                stone = c.mask(lambda p: p.poly(curve([(x - rx, y), (x - rx * .7, y - ry), (x + rx * .7, y - ry), (x + rx, y), (x + rx * .7, y + ry), (x - rx * .7, y + ry)]))) * bed
+                c.put(stone, colour)
+                c.put(stone * c.mask(lambda p: p.line([(x - rx * .6, y - ry + 1.4), (x + rx * .6, y - ry + 1.4)], 1.6)), mix(colour, (255, 240, 214), .3))
+            c.put(c.mask(box(x0, min(edge, edge + s * 9), x1, max(edge, edge + s * 9))), EDGE_INK)
+            c.put(c.mask(box(x0, min(edge, edge + s * 6.4), x1, max(edge, edge + s * 6.4))), EDGE)
+            c.put(c.mask(box(x0, min(edge, edge + s * 2.2), x1, max(edge, edge + s * 2.2))), EDGE_LIGHT)
 
 
 def switch_mounts(c):
@@ -136,6 +166,7 @@ def tunnel(c, k):
         c.put(c.mask(lambda p: p.rect(x - 1, CEIL + 10 if i % 2 == 0 else y, x + 1, y if i % 2 == 0 else FLOOR)), (60, 60, 64))
         c.put(c.mask(lambda p: p.rect(x - 6, y - 8, x + 6, y + 8)), LAMP)
         c.light(c.mask(lambda p: p.ellipse(x, y, 70, 50), blur=20), LAMP, 0.3)
+    ground(c)
     track(c)
     switch_mounts(c)
     # A cart on the floor; another, the same way up to whoever is on the

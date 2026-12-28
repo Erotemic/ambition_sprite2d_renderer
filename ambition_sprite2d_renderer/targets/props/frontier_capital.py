@@ -168,14 +168,18 @@ def bread_stall(c, _kit):
         for x in range(18, 155, 23):
             a.poly([(x, 10), (x + 8, 10), (x + 13, 35), (x + 3, 35)], CREAM, None)
         lintel(a, 0, 35, 177, scale(TAN, .76))
-        for x in (15, 148):
-            rectangle(a, x, 99, x + 11, 152, scale(TAN, .66))
-        rectangle(a, 8, 97, 168, 111, TAN)
-        for x, count in ((20, 4), (105, 3)):
+        # The counter is 34 high, with a boarded front: the vendor stands behind it.
+        rectangle(a, 13, 124, 163, 152, scale(TAN, .74))
+        for x in range(31, 160, 19):
+            a.line([(x, 126), (x, 151)], scale(TAN, .52), 1.2)
+        rectangle(a, 13, 145, 163, 152, scale(TAN, .6))
+        rectangle(a, 5, 118, 171, 127, TAN)
+        a.line([(6, 120), (170, 120)], CREAM, 1.4)
+        for x, count in ((24, 4), (103, 3)):
             for i in range(count):
-                a.oval((x + 15 * i + 6, 87 - (i % 2) * 5), 11, 7, GLOW, BRASS, 1.4)
-            rectangle(a, x - 3, 88, x + 15 * count + 2, 97, scale(BRASS, .74))
-            a.line([(x, 91), (x + 15 * count, 91)], TAN, 1.5)
+                a.oval((x + 15 * i + 6, 108 - (i % 2) * 5), 11, 7, GLOW, BRASS, 1.4)
+            rectangle(a, x - 3, 109, x + 15 * count + 2, 118, scale(BRASS, .74))
+            a.line([(x, 112), (x + 15 * count, 112)], TAN, 1.5)
     paint(c, (178, 152), draw)
 
 

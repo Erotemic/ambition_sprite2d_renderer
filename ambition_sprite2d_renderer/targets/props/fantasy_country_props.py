@@ -531,16 +531,16 @@ def trestle(c, _):
 
 
 def service_counter(c, _):
-    wood_board(c, 5, 9, 187, 62, (88, 57, 38))
+    """A shop counter, 36 high, so that its keeper shows over it from the waist."""
+    wood_board(c, 5, 6, 187, 39, (88, 57, 38))
     for x in (12, 69, 126):
-        wood_board(c, x, 15, x + 54, 51, (119, 77, 50))
-        wood_board(c, x + 4, 19, x + 50, 47, (104, 66, 43))
-        for y in (24, 40):
-            line(c, [(x + 10, y), (x + 42, y)], .65, (131, 85, 52))
-    wood_board(c, 8, 53, 184, 63, (106, 72, 47))
-    wood_board(c, 0, 0, 192, 12, (151, 106, 63))
+        wood_board(c, x, 11, x + 54, 32, (119, 77, 50))
+        wood_board(c, x + 4, 14, x + 50, 29, (104, 66, 43))
+        line(c, [(x + 10, 21), (x + 42, 21)], .65, (131, 85, 52))
+    wood_board(c, 8, 33, 184, 40, (106, 72, 47))
+    wood_board(c, 0, 0, 192, 9, (151, 106, 63))
     for x in (7, 184):
-        oval(c, x, 6, 1.35, 1.3, IRON_BROWN)
+        oval(c, x, 4.5, 1.35, 1.3, IRON_BROWN)
 
 
 def wall_chart(c, _):
@@ -1128,7 +1128,7 @@ PIECES = {
     "fantasy_joinery_post_tall": Piece((0, 0, 18, 384), partial(joinery_post, width=18, height=384)),
     "fantasy_joinery_knee": Piece((0, 0, 28, 32), joinery_knee),
     "fantasy_trestle": Piece((0, 0, 144, 58), trestle),
-    "fantasy_service_counter": Piece((0, 0, 192, 63), service_counter),
+    "fantasy_service_counter": Piece((0, 0, 192, 40), service_counter),
     "fantasy_wall_chart": Piece((0, 0, 154, 95), wall_chart),
     "fantasy_wall_textile": Piece((0, 0, 96, 112), wall_textile),
     "fantasy_weather_dial": Piece((0, 0, 88, 73), weather_dial),

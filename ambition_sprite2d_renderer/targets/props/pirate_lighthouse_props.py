@@ -32,8 +32,10 @@ import numpy as np
 from . import _toon_loops as TL
 from ._district_props import INK, Piece, targets
 from ._town_kit import box, mix, scale
+from ._finish import contour, curve, rod, smooth
 from .eureka_props import edge_line
-from .pirate_port_props import PAL, PLANK, PLANK_DARK, PLANK_LIGHT, SEA_GREEN, TIMBER, barrel, deck_edge, post
+from .pirate_cellars_props import IRON, inked
+from .pirate_port_props import PAL, PLANK, PLANK_DARK, PLANK_LIGHT, SEA_GREEN, TAV_INK, TIMBER, barrel, deck_edge, post, tavern_knee, tavern_plank
 
 G = 960
 TOWER = (900, 1100, 940, 1060)
@@ -69,20 +71,19 @@ def watch_deck(c):
     """Draw the open oil deck and its lower platform."""
     left, right, top = WATCH_DECK
     for x, foot in ((1172, LANDING[2]), (1328, LANDING[2]), (1500, EAST_ROCK[1])):
-        post(c, x, top, foot, 8, TIMBER)
-        c.put(c.mask(lambda p: p.line([(x, top + 42), (x + 20, top + 8)], 4)), TIMBER)
-    c.put(c.mask(lambda p: (
-        p.rect(left + 14, top - 26, right - 12, top - 23),
-        [p.rect(x, top - 23, x + 3, top) for x in range(left + 14, right - 12, 26)],
-    )), (56, 77, 75))
-    c.put(c.mask(box(left, top, right, top + 12)), SEA_GREEN)
+        tavern_plank(c, x - 5, top + 10, x + 5, foot, TIMBER)
+        side = -1 if x + 30 > right else 1
+        rod(c, [(x + side * 3, top + 46), (x + side * 26, top + 14)], 5, PLANK_DARK, ink=TAV_INK, ink_width=1.0)
+    c.put(c.mask(lambda p: [p.rect(x, top - 24, x + 3.4, top) for x in range(left + 14, right - 12, 26)]), TAV_INK)
+    rod(c, [(left + 14, top - 25), (right - 12, top - 25)], 4, SEA_GREEN, ink=TAV_INK, ink_width=1.1)
+    tavern_plank(c, left, top + .8, right, top + 13, SEA_GREEN, joint=46)
     deck_edge(c, left, right, top, (107, 156, 141))
     barrel(c, 1246, top, 12, 28)
     barrel(c, 1280, top, 14, 32)
     left, right, top = OIL_STEP
     for x, foot in ((1130, G), (1205, LANDING[2])):
-        post(c, x, top, foot, 6, TIMBER)
-    c.put(c.mask(box(left, top, right, top + 10)), PLANK)
+        tavern_plank(c, x - 4, top + 8, x + 4, foot, TIMBER)
+    tavern_plank(c, left, top + .8, right, top + 11, PLANK, joint=24)
     deck_edge(c, left, right, top, PLANK_LIGHT)
 
 
@@ -90,34 +91,75 @@ def lighthouse(c, k):
     b0, b1, t0, t1 = TOWER
     gy = GALLERY[2]
     shell = c.mask(lambda p: p.poly([(b0, G), (b1, G), (t1, gy), (t0, gy)]))
-    # Bands of red and white, the cut-away inside dark between its walls.
-    c.put(shell, WHITE)
-    c.put(shell * c.mask(lambda p: [p.rect(b0 - 20, y, b1 + 20, y + 70) for y in range(gy + 70, G, 140)]), RED)
-    c.tone(shell * np.clip((c.x - (b0 + b1) / 2) / 100, -1, 1), -0.2)
+    # Bands of red and white on brick, the cut-away inside dark between its walls.
+    inked(c, shell, WHITE, light=.05, shade=.1)
+    for y in range(gy + 70, G, 140):
+        c.put(shell * c.mask(box(b0 - 20, y, b1 + 20, y + 70)), RED)
+    courses = range(gy + 10, G, 10)
+    c.put(shell * c.mask(lambda p: ([p.line([(b0, y), (b1, y)], 1.1) for y in courses],
+                                    [p.line([(x + (9 if n % 2 else 0), y - 10), (x + (9 if n % 2 else 0), y)], 1.1)
+                                     for n, y in enumerate(courses) for x in range(b0, b1, 18)])), (112, 62, 58), .42)
+    c.tone(shell * (c.noise("tower_brick", 18, 9, 3) - .5), .16)
+    c.tone(shell * np.clip((c.x - (b0 + b1) / 2) / 100, -1, 1), -0.25)
+    c.put(shell * c.mask(lambda p: [p.line([(b0, y), (b1, y)], 2) for y in range(gy + 70, G, 70)]), TAV_INK, .8)
     inner = c.mask(lambda p: p.poly([(b0 + 18, G), (b1 - 18, G), (t1 - 14, gy + 20), (t0 + 14, gy + 20)]))
+    # The cut edge of the wall, then the stone inside, lit by its windows.
+    contour(c, inner, TAV_INK, 2.0)
     c.put(inner, INSIDE)
-    c.put(inner * c.mask(lambda p: [p.rect(b0, y, b1, y + 1.2) for y in range(gy + 30, G, 22)]), scale(INSIDE, 0.8))
-    # The landings: planks on brackets, a rail on the open side.
+    stones = range(gy + 20, G, 20)
+    c.put(inner * c.mask(lambda p: ([p.line([(b0, y), (b1, y)], 1.4) for y in stones],
+                                    [p.line([(x + (17 if n % 2 else 0), y - 20), (x + (17 if n % 2 else 0), y)], 1.4)
+                                     for n, y in enumerate(stones) for x in range(b0, b1, 34)])), scale(INSIDE, .62))
+    c.put(inner * c.mask(lambda p: [p.line([(x + (17 if n % 2 else 0) + 3, y - 17), (x + (17 if n % 2 else 0) + 29, y - 17)], 1.4)
+                                    for n, y in enumerate(stones) for x in range(b0, b1, 34)]), scale(INSIDE, 1.35), .8)
+    c.tone(inner * (c.noise("tower_inside", 26, 12, 3) - .5), .25)
+    # The windows, in frames; their light falls on the stone.
+    for y in (820, 594):
+        c.light(c.mask(lambda p: p.ellipse(1000, y + 16, 62, 46), blur=16) * inner, LAMP, .3)
+        inked(c, c.mask(lambda p: (p.ellipse(1000, y, 15, 11), p.rect(985, y, 1015, y + 30))), (150, 142, 132))
+        inked(c, c.mask(lambda p: (p.ellipse(1000, y + 1, 10, 7), p.rect(990, y + 1, 1010, y + 26))), LAMP, light=.1, shade=.1)
+        c.put(c.mask(lambda p: (p.rect(999, y - 6, 1001, y + 26), p.rect(990, y + 11, 1010, y + 13))), TAV_INK)
+        tavern_plank(c, 982, y + 27, 1018, y + 32, PLANK)
+    # The landings: planks on knees at the wall that carries them.
     for x0, x1, y in LANDINGS:
-        c.put(c.mask(box(x0, y, x1, y + 8)), PLANK)
-        edge_line(c, x0, x1, y, mix(PLANK, (255, 240, 210), 0.3), 2)
-        c.put(c.mask(lambda p: p.poly([(x0 + 6, y + 8), (x0 + 16, y + 8), (x0 + 6, y + 22)]) if x0 < (b0 + b1) / 2 - 10 else p.poly([(x1 - 6, y + 8), (x1 - 16, y + 8), (x1 - 6, y + 22)])), PLANK_DARK)
-    # A window or two, lit, and the door at the foot.
-    for y in (820, 640):
-        c.put(c.mask(box(990, y, 1010, y + 26)), LAMP)
-    c.put(c.mask(lambda p: (p.rect(980, G - 60, 1020, G), p.ellipse(1000, G - 60, 20, 10))), (60, 40, 30))
-    # The gallery and its rail, the lamp room's glass, the lens, the beams.
+        west = x0 < (b0 + b1) / 2 - 10
+        for dx in (0, 34):
+            tavern_knee(c, x0 + 6 + dx if west else x1 - 6 - dx, y + 8, 18, 20, 1 if west else -1)
+        tavern_plank(c, x0, y + .6, x1, y + 9, PLANK, joint=18)
+        c.put(c.mask(box(x0 + .8, y + 1, x1 - .8, y + 3)), PLANK_LIGHT)
+    # The door at the foot, in an arch of stone: boards, two straps, a ring.
+    inked(c, c.mask(lambda p: (p.rect(970, G - 62, 1030, G), p.ellipse(1000, G - 62, 30, 21))), (150, 142, 132))
+    leaf = c.mask(lambda p: (p.rect(980, G - 60, 1020, G - 1), p.ellipse(1000, G - 60, 20, 13)))
+    inked(c, leaf, PLANK)
+    c.put(leaf * c.mask(lambda p: [p.line([(x, G - 80), (x, G)], 1.2) for x in (988, 996, 1004, 1012)]), TAV_INK, .8)
+    c.put(leaf * c.mask(lambda p: [p.rect(980, y, 1012, y + 5) for y in (G - 52, G - 18)]), IRON)
+    c.put(c.mask(lambda p: p.ring(1013, G - 32, 3.6, 1.6)), (214, 168, 84))
+    # The gallery on its brackets, its rail, and the lamp room: posts, glass,
+    # the lens in its brass, a ribbed roof and its vent.
     gx0, gx1, _ = GALLERY
-    c.put(c.mask(box(gx0, gy, gx1, gy + 12)), (50, 50, 56))
-    edge_line(c, gx0, gx1, gy, (120, 120, 130), 3)
-    c.put(c.mask(lambda p: (p.rect(gx0, gy - 30, gx1, gy - 27), [p.rect(x, gy - 30, x + 2, gy) for x in range(gx0, gx1 + 1, 20)])), (50, 50, 56))
+    for x, side in ((t0 - 2, -1), (t1 + 2, 1)):
+        for dx in (0, 1):
+            rod(c, curve([(x, gy + 58 - dx * 18), (x + side * 26, gy + 34 - dx * 8), (x + side * (62 - dx * 26), gy + 13)], closed=False), 5, IRON, ink=TAV_INK, ink_width=1.2)
+    inked(c, c.mask(box(gx0, gy + .8, gx1, gy + 13)), IRON)
+    c.put(c.mask(lambda p: [p.ellipse(x, gy + 8, 1.7) for x in range(gx0 + 10, gx1, 20)]), (190, 194, 204))
+    edge_line(c, gx0, gx1, gy, (170, 174, 186), 3)
+    c.put(c.mask(lambda p: [p.rect(x, gy - 30, x + 3, gy) for x in range(gx0, gx1 - 2, 20)]), TAV_INK)
+    rod(c, [(gx0, gy - 30), (gx1, gy - 30)], 4, IRON, ink=TAV_INK, ink_width=1.2)
+    rod(c, [(gx0, gy - 15), (gx1, gy - 15)], 2, IRON, ink=TAV_INK, ink_width=.9)
     lr0, lr1, lt = 950, 1050, gy - 110
     c.put(c.mask(box(lr0, lt, lr1, gy)), GLASS, 0.5)
-    c.put(c.mask(lambda p: [p.rect(x, lt, x + 3, gy) for x in range(lr0, lr1 + 1, 25)]), (50, 50, 56))
-    c.put(c.mask(lambda p: p.poly([(lr0 - 10, lt), (lr1 + 10, lt), (1000, lt - 40)])), RED)
-    c.put(c.mask(lambda p: p.ellipse(1000, lt - 44, 6)), (50, 50, 56))
-    c.put(c.mask(lambda p: p.ellipse(1000, gy - 55, 26, 34)), LAMP)
-    c.put(c.mask(lambda p: [p.rect(974, y, 1026, y + 2) for y in range(gy - 86, gy - 22, 8)]), mix(LAMP, (255, 255, 255), 0.5))
+    inked(c, c.mask(lambda p: p.ellipse(1000, gy - 55, 26, 36)), LAMP, light=.1, shade=.12)
+    c.put(c.mask(lambda p: p.ellipse(1000, gy - 55, 25, 35)) * c.mask(lambda p: [p.rect(974, y, 1026, y + 2.4) for y in range(gy - 88, gy - 20, 8)]), (214, 168, 84))
+    inked(c, c.mask(box(984, gy - 20, 1016, gy)), (176, 124, 56))
+    for x in (lr0, lr0 + 24, lr1 - 28, lr1 - 4):
+        inked(c, c.mask(box(x, lt, x + 4, gy)), IRON)
+    inked(c, c.mask(box(lr0 - 3, gy - 12, lr1 + 3, gy)), RED)
+    inked(c, c.mask(box(lr0 - 13, lt - 3, lr1 + 13, lt + 6)), IRON)
+    roof = smooth(c, [(lr0 - 10, lt - 3), (lr0 - 10, lt - 3), (lr0 + 14, lt - 28), (1000, lt - 42), (lr1 - 14, lt - 28), (lr1 + 10, lt - 3), (lr1 + 10, lt - 3)])
+    inked(c, roof, RED)
+    c.put(roof * c.mask(lambda p: [p.line([(1000, lt - 44), (x, lt)], 1.6) for x in (958, 979, 1000, 1021, 1042)]), scale(RED, .55))
+    inked(c, c.mask(lambda p: p.ellipse(1000, lt - 46, 8)), IRON)
+    rod(c, [(1000, lt - 54), (1000, lt - 82)], 2.4, IRON, ink=TAV_INK, ink_width=.9)
     # The beams: soft light laid over the sky (a light over nothing shows
     # nothing, so they are painted, faint).
     # The one to the east is `point_light_beam`: the wreckers have shut it.

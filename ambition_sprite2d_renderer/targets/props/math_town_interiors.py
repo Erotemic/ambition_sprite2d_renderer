@@ -510,48 +510,104 @@ def obs_dome(c: Canvas, k: Kit, w: float, h: float) -> None:
     c.put(c.mask(box(0, h - 2, w, h)), (150, 140, 124))
 
 
+#: The dark contour of the observatory's instruments.
+CONTOUR = (30, 26, 34)
+
+
+def inked(c: Canvas, m, colour, width: float = 1.0, light: float = .25, shade: float = .35) -> None:
+    solid(c, m, colour, ink=CONTOUR, ink_width=width, light=light, shade=shade, lip=0, foot=0)
+
+
 def obs_telescope(c: Canvas, k: Kit, w: float, h: float) -> None:
     """The great brass refractor on its iron pier, pointing up through the
-    slit; a counterweight; a ladder to its eyepiece."""
-    pier_x = w * 0.42
-    head = h - 120
-    # The pier.
-    pier = c.mask(lambda p: p.poly([(pier_x - 16, h), (pier_x + 16, h), (pier_x + 8, head + 10), (pier_x - 8, head + 10)]))
-    c.paint(pier, c.ramp([(head, (70, 80, 96)), (h, (40, 46, 56))]))
-    c.put(c.mask(box(pier_x - 20, h - 6, pier_x + 20, h)), IRON)
-    # The mount, and the tube up to the sky.
-    c.put(c.mask(lambda p: p.ellipse(pier_x, head + 8, 10, 7)), BRASS)
-    tube = c.mask(lambda p: p.line([(pier_x - 46, head + 52), (pier_x + 70, head - 72)], 13.0))
-    c.paint(tube, c.ramp([(head - 80, BRASS_LIGHT), (head + 60, BRASS)]))
-    c.put(c.mask(lambda p: [p.line([(pier_x + t * 116 - 46 - 7, head + 52 - t * 124 - 7), (pier_x + t * 116 - 46 + 7, head + 52 - t * 124 + 7)], 2.4) for t in (0.18, 0.5, 0.82)]), (150, 106, 50))
-    c.put(c.mask(lambda p: p.ellipse(pier_x + 70, head - 72, 7, 7)), (120, 170, 214))
-    # The eyepiece at the low end, and the counterweight.
-    c.put(c.mask(lambda p: p.line([(pier_x - 46, head + 52), (pier_x - 52, head + 62)], 4.0)), IRON)
-    c.put(c.mask(lambda p: p.line([(pier_x, head + 8), (pier_x + 22, head + 26)], 2.0)), IRON)
-    c.put(c.mask(box(pier_x + 18, head + 24, pier_x + 30, head + 36)), IRON)
+    slit: its fork and gear, a finder, the focus wheel, a counterweight."""
+    x, head = w * 0.42, h - 120
+    # The pier: a cast column on a bolted foot, with fluting.
+    pier = c.mask(lambda p: p.poly([(x - 17, h - 9), (x + 17, h - 9), (x + 9, head + 14), (x - 9, head + 14)]))
+    inked(c, pier, (78, 90, 108))
+    c.put(pier * c.mask(lambda p: [p.line([(x + d * 1.7, h - 12), (x + d, head + 24)], 1.4) for d in (-5, 0, 5)]), (46, 54, 68))
+    c.put(pier * c.mask(lambda p: p.line([(x - 13, h - 12), (x - 7, head + 22)], 1.8)), (142, 156, 172))
+    inked(c, c.mask(box(x - 25, h - 9, x + 25, h - .8)), (62, 72, 88))
+    inked(c, c.mask(box(x - 13, head + 12, x + 13, head + 20)), (92, 104, 122))
+    c.put(c.mask(lambda p: [p.ellipse(x + d, h - 5, 1.6) for d in (-20, -10, 0, 10, 20)]), BRASS_LIGHT)
+    # Along the tube (`t`, 0 at the eyepiece), and across it (`d`, + is up).
+    ax, ay, bx, by = x - 48, head + 52, x + 74, head - 78
+    size = math.hypot(bx - ax, by - ay)
+    ux, uy = (bx - ax) / size, (by - ay) / size
+
+    def at(t, d):
+        return ax + ux * t + uy * d, ay + uy * t - ux * d
+
+    def band(t0, t1, r0, r1=None):
+        r1 = r0 if r1 is None else r1
+        return c.mask(lambda p: p.poly([at(t0, r0), at(t1, r1), at(t1, -r1), at(t0, -r0)]))
+
+    # The counterweight on its shaft, under the fork.
+    rod(c, [(x, head + 4), (x + 29, head + 29)], 3.4, (120, 130, 146), ink=CONTOUR, ink_width=.9)
+    inked(c, c.mask(lambda p: p.poly([(x + 20, head + 34), (x + 32, head + 20), (x + 42, head + 29), (x + 30, head + 43)])), (70, 80, 98))
+    # The tube: the drawtube, the barrel in three lengths with its rings, the dew cap.
+    inked(c, band(-15, 6, 3.4), (96, 106, 122))
+    inked(c, band(-22, -14, 5), (52, 58, 72))
+    barrel = band(2, 152, 7.4, 10)
+    inked(c, barrel, BRASS, shade=.2)
+    c.put(barrel * c.mask(lambda p: p.line([at(4, 3.4), at(150, 5)], 3)), BRASS_LIGHT)
+    c.put(barrel * c.mask(lambda p: p.line([at(4, -5.6), at(150, -8)], 3)), (150, 104, 46))
+    inked(c, band(150, size + 4, 12.4), BRASS)
+    c.put(band(151, size + 3, 12) * c.mask(lambda p: p.line([at(150, 6), at(size + 4, 6)], 3)), BRASS_LIGHT)
+    for t, r in ((3, 9), (40, 9.6), (78, 10.4), (116, 11.2), (150, 13.6)):
+        inked(c, band(t - 2.6, t + 2.6, r), (176, 124, 56))
+    glass = c.mask(lambda p: p.poly([at(size + 4, 11), at(size + 8, 8), at(size + 9.4, 0), at(size + 8, -8), at(size + 4, -11)]))
+    inked(c, glass, (126, 180, 220))
+    # The finder on two feet, and the focus wheel.
+    for t in (20, 48):
+        rod(c, [at(t, 8), at(t, 16)], 2.2, (120, 130, 146), ink=CONTOUR, ink_width=.8)
+    inked(c, c.mask(lambda p: p.poly([at(8, 14.4), at(60, 14), at(60, 20), at(8, 19.6)])), (190, 140, 62))
+    inked(c, c.mask(lambda p: p.ellipse(*at(13, -11), 5.4)), (176, 124, 56))
+    c.put(c.mask(lambda p: p.ellipse(*at(13, -11), 1.8)), CONTOUR)
+    # The fork and its gear.
+    inked(c, c.mask(lambda p: p.ellipse(x, head + 1, 15)), (92, 104, 122))
+    c.put(c.mask(lambda p: [p.line([(x + 11 * math.cos(v), head + 1 + 11 * math.sin(v)), (x + 14 * math.cos(v), head + 1 + 14 * math.sin(v))], 1.4)
+                            for v in np.arange(0, math.tau, math.tau / 20)]), CONTOUR)
+    inked(c, c.mask(lambda p: p.ellipse(x, head + 1, 7.4)), BRASS)
+    c.put(c.mask(lambda p: p.ellipse(x, head + 1, 2.2)), CONTOUR)
 
 
 def obs_platform(c: Canvas, k: Kit, w: float, h: float) -> None:
     """The observing platform on iron legs, with a rail; a stair of open
     treads up to it from the floor at its left. Its floor is `PLATFORM_FLOOR`
     from the frame's top."""
-    floor = PLATFORM_FLOOR
+    floor, iron = PLATFORM_FLOOR, (74, 86, 104)
     x1 = w * STAIR_RUN
-    for x in (x1 + 20, w - 8):
-        c.put(c.mask(box(x - 3, floor + 6, x + 3, h)), IRON)
-    c.put(c.mask(lambda p: p.line([(x1 + 20, floor + 40), (w - 8, floor + 8)], 1.6)), IRON)
-    wood_box(c, x1, floor, w, floor + 7, WOOD, "platform")
-    c.put(c.mask(lambda p: [p.line([(x1 + 4, floor - 22), (w, floor - 22)], 2.0)] + [p.line([(x, floor), (x, floor - 22)], 1.2) for x in np.arange(x1 + 6, w, 12)]), IRON)
-    # The stair: open treads on a stringer, from the floor up to the platform.
+    legs = (x1 + 20, w - 10)
+    for x, s in ((legs[0], 1), (legs[1], -1)):
+        rod(c, curve([(x, floor + 46), (x + s * 9, floor + 22), (x + s * 34, floor + 11)], closed=False), 3.4, iron, ink=CONTOUR, ink_width=.9)
+        inked(c, c.mask(box(x - 4, floor + 9, x + 4, h - 5)), iron)
+        c.put(c.mask(box(x - 2.4, floor + 14, x - .8, h - 8)), (136, 150, 168))
+        inked(c, c.mask(box(x - 10, h - 6, x + 10, h - .8)), (60, 70, 86))
+    inked(c, c.mask(box(x1 + 2, floor + 6, w - 2, floor + 12)), iron)
+    c.put(c.mask(lambda p: [p.ellipse(x, floor + 9, 1.2) for x in np.arange(x1 + 10, w - 4, 16)]), BRASS_LIGHT)
+    deck = c.mask(box(x1 - 2, floor + .4, w - 1, floor + 7))
+    inked(c, deck, WOOD)
+    c.put(deck * c.mask(lambda p: [p.line([(x, floor), (x, floor + 7)], .9) for x in np.arange(x1 + 14, w, 22)]), CONTOUR, .7)
+    c.put(c.mask(box(x1 - 1, floor + .8, w - 2, floor + 2.4)), WOOD_LIGHT)
+    # The rail: balusters, a brass handrail and a ball on each end post.
+    c.put(c.mask(lambda p: [p.line([(x, floor), (x, floor - 21)], 1.8) for x in np.arange(x1 + 14, w - 8, 12)]), iron)
+    for x in (x1 + 4, w - 7):
+        inked(c, c.mask(box(x - 2, floor - 24, x + 2, floor)), iron)
+        inked(c, c.mask(lambda p: p.ellipse(x, floor - 26, 3.2)), BRASS)
+    rod(c, [(x1 + 4, floor - 22), (w - 7, floor - 22)], 3, BRASS, ink=CONTOUR, ink_width=.8)
+    # The stair: two stringers, thick treads, and a handrail on balusters.
     x0 = 6.0
-    c.put(c.mask(lambda p: p.line([(x0, h), (x1, floor + 4)], 2.4)), IRON)
     steps = int((h - floor) / 12)
-    for i in range(1, steps + 1):
-        t = i / (steps + 0.0)
-        x = x0 + (x1 - x0) * t
-        y = h - (h - floor) * t
-        c.put(c.mask(box(x - 8, y, x + 6, y + 3)), WOOD)
-    c.put(c.mask(lambda p: p.line([(x0, h - 28), (x1, floor - 22)], 1.6)), IRON)
+    at = [(x0 + (x1 - x0) * i / steps, h - (h - floor) * i / steps) for i in range(steps + 1)]
+    rod(c, [(x0 + 6, h - 2), (x1 + 2, floor + 9)], 5, iron, ink=CONTOUR, ink_width=1.0)
+    c.put(c.mask(lambda p: [p.line([(x, y), (x, y - 24)], 1.6) for x, y in at[1:-1:2]]), iron)
+    for x, y in at[1:]:
+        inked(c, c.mask(box(x - 9, y + .4, x + 7, y + 5)), WOOD)
+        c.put(c.mask(box(x - 8.4, y + .8, x + 6.4, y + 2)), WOOD_LIGHT)
+    inked(c, c.mask(box(x0 + 1, h - 32, x0 + 5, h - .8)), iron)
+    rod(c, [(x0 + 3, h - 32), (x1 + 4, floor - 22)], 3, BRASS, ink=CONTOUR, ink_width=.8)
+    inked(c, c.mask(lambda p: p.ellipse(x0 + 3, h - 33, 3.2)), BRASS)
 
 
 def obs_chart(c: Canvas, k: Kit, w: float, h: float) -> None:
