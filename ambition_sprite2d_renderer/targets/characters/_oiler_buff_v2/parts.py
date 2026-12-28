@@ -12,9 +12,13 @@ class Placed(rig.Placed):
     GRIP = 44
 
 
+BENT = 48                          # degrees at the elbow: from here on the forearm is in front of the upper arm
+RAISED = 55                        # degrees from straight down: from here on the shoulder has its own line on the chest
+
+
 def figure(look, view, pose=None):
     """His parts, back to front, and where his joints are."""
-    q = pose or rig.Pose(); v = Placed(look, view, q); f = Figure(look, v, (O.HEAD[view], 0)); s = v.s
+    q = pose or rig.Pose(); v = Placed(look, view, q); v.stream = 5 * round(q.scarf / 5); f = Figure(look, v, (O.HEAD[view], 0)); s = v.s
 
     def legs():
         for i in (1, 0):
@@ -26,9 +30,13 @@ def figure(look, view, pose=None):
 
     def arm(i):
         J, (l1, l2), (u, g) = f.arm(i); w, o, n = v.girth[i], v.out[i], NAMES[i]
+        bent = abs(turned(g - u)) > BENT; joined = v.joined and abs(turned(u)) < RAISED
+        if bent: a, b = O.forearm_sides(s, l2, o, w); f.ink(f"{n}_forearm_ink", a + b, J["elbow"], g)
         f.add(f"{n}_fist", lambda p: O.draw_fist(p, s, o, v.fist_look), J["wrist"], g * (.2 if abs(turned(g)) < 25 else 1), "hang")
         f.ink(f"{n}_arm_ink", O.upper_arm_outline(s, l1, o, w), J["shoulder"], u)
-        f.add(f"{n}_forearm", lambda p: O.draw_forearm(p, s, l2, o, w), J["elbow"], g, "hang"); f.add(f"{n}_upper_arm", lambda p: O.draw_upper_arm(p, s, l1, o, w, v.joined), J["shoulder"], u, "hang")
+        if not bent: f.add(f"{n}_forearm", lambda p: O.draw_forearm(p, s, l2, o, w), J["elbow"], g, "hang")
+        f.add(f"{n}_upper_arm", lambda p: O.draw_upper_arm(p, s, l1, o, w, joined), J["shoulder"], u, "hang")
+        if bent: f.add(f"{n}_forearm", lambda p: O.draw_forearm(p, s, l2, o, w, True), J["elbow"], g, "hang")
 
     if view == "side": arm(1)
     f.trunk("hips_ink", lambda p: O.draw_hips(p, v, True)); legs(); f.trunk("hips", lambda p: O.draw_hips(p, v))

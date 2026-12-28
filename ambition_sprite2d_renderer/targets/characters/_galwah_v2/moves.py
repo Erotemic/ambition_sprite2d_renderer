@@ -52,7 +52,7 @@ square = lambda thigh, shin, toes=0: (thigh, shin, shin - 90 + toes)       # a f
 COCKED = on(hips=(-44, 34), far=(128, -24), near=(110, 40), lean=-6, head=3)
 WINDUP = on(feet=(BACK, (74, -14, 12)), hips=(-74, 44), far=(166, -26), near=(16, -4), lean=-13, head=8, hands=("open", "two"), scarf=-6)
 LUNGE = on(feet=((-140, 12, 0), DEEP), hips=(100, 60), far=(0, -1), near=TRAILING, lean=17, head=-4, hands=("open", "two"), scarf=58, sweep=22)
-SMASH = on(feet=((-206, 38, 0), (336, 0, 0)), hips=(126, 60), far=(3, 1), near=(186, 190), lean=31, head=-12, hands=("open", "two"), scarf=104, sweep=26)
+SMASH = on(feet=((-232, 46, 0), (346, 0, 0)), hips=(112, 112), far=(3, 1), near=(-158, -62), lean=31, head=-12, hands=("open", "two"), scarf=104, sweep=26)
 
 # ---- crouched ----------------------------------------------------------------------------------------------------------------------
 LOW = on(hips=(-6, 150), near=(116, 40), far=(60, 0), lean=20, head=-10, hands=("fist", "fist"))
@@ -90,7 +90,8 @@ def aloft(keys):
 
 
 # ---- the permutation ---------------------------------------------------------------------------------------------------------------
-DART = on(feet=((-190, 40, 0), (236, -10, 10)), hips=(70, 70), far=(-1, -2), near=(184, 190), lean=34, head=-14, hands=("open", "two"), scarf=112, sweep=26)
+#: A run through the other one: he is low and almost flat, one leg pushes and the other is off the floor, and the coat is level behind him.
+DART = side(on(feet=((-250, 62, 96), (70, 20, 0)), hips=(20, 40), far=(2, -4), near=(196, 204), lean=52, head=-30, hands=("open", "two"), scarf=96, flare=10))
 CUFFED = view("quarter~", on(feet=((-96, 0, 0), (14, 0, 0)), hips=(0, 2), near=None, far=(66, -92), drive=(26, -176), lean=-4, head=-6, hands=("grasp", "grasp"), rolls=(60, 300)))
 
 # ---- counting ----------------------------------------------------------------------------------------------------------------------
@@ -104,6 +105,8 @@ def beat(n, down=0, **more):
 
 BEAT = .115                                             # one beat of the count, as a part of the row
 counting = [(BEAT * n + d, beat(n + 1 + (d == .085), 14 if d == .085 else 0)) for n in range(5) for d in ((0, .07, .085) if n < 4 else (0, .06))]
+OVERHEAD = on(feet=((-96, 0, 0), (60, -18, 34)), hips=(-34, 0), far=(-104, -82), near=(60, 10), lean=-12, head=6, hands=("fist", "count_five"), rolls=(None, 0))
+SLAP = on(feet=((-212, 66, 92), (118, 0, 0)), hips=(88, 20), far=(4, 2), near=(-160, -148), lean=25, head=-8, hands=("open", "count_five"), rolls=(None, 0), scarf=70, flare=24)
 PUZZLED = on(feet=((-84, 0, 0), (52, 0, 0)), hips=(-4, 8), far=(52, -72), near=(120, 40), lean=-1, head=12, hands=("fist", "count_five"), rolls=(None, 0))
 
 MOVES = dict(
@@ -120,7 +123,7 @@ MOVES = dict(
     attack_down=([(0, side(replace(LOW, stance=((-90, 24, 0), SWEEP_FOOT)))), (.2, sweep(-190, 14, 40, lean=16, scarf=0, near=(60, 10), far=(120, 60), hands=("fist", "fist"))), (.33, sweep(120, 6, -8, lean=-4)), (.40, sweep(354, flare=18)), (.6, sweep(344, scarf=16, flare=12)), (.8, sweep(110, 12, -4, lean=8, hips=(-14, 180), scarf=6)), (1, side(replace(LOW, stance=((-90, 24, 0), SWEEP_FOOT))))], "determined"),
     dash_attack=([(0, on(feet=((-150, 40, 0), (150, -16, 30)), hips=(20, 40), far=(150, -20), near=(20, -10), lean=20, head=-8, scarf=70, hands=("open", "two"))), (.14, on(feet=((-190, 40, 0), (236, -16, 8)), hips=(56, 70), far=(8, -4), near=TRAILING, lean=26, head=-10, scarf=92, hands=("open", "two"))), (.24, on(feet=((-236, 50, 0), (318, -16, 0)), hips=(66, 128), far=(2, 0), near=TRAILING, lean=28, head=-12, scarf=100, sweep=26, hands=("open", "two"))),
                   (.56, on(feet=((-236, 50, 0), (318, -12, 0)), hips=(62, 134), far=(4, 2), near=TRAILING, lean=24, head=-10, scarf=56, sweep=24, hands=("open", "two"))), (.78, on(feet=((-150, 20, 0), (140, 0, 0)), hips=(20, 60), near=(140, 90), lean=10, scarf=14)), (1, G)], "angry"),
-    smash_forward=([(0, G), (.16, WINDUP), (.32, replace(WINDUP, stance=(BACK, (60, -24, 26)), root=(-92, 62), lean=-18, arms=((12, -8), (176, -34)))), (.40, replace(LUNGE, stance=((-130, 14, 0), (190, -22, 40)), root=(40, 20), lean=10, arms=((120, 150), (60, -12)), scarf=40)), (.46, SMASH), (.54, replace(SMASH, root=(134, 72), lean=33, scarf=86)), (.70, replace(SMASH, root=(124, 78), lean=31, scarf=20)),
+    smash_forward=([(0, G), (.16, WINDUP), (.32, replace(WINDUP, stance=(BACK, (60, -24, 26)), root=(-92, 62), lean=-18, arms=((12, -8), (176, -34)))), (.40, replace(LUNGE, stance=((-130, 14, 0), (190, -22, 40)), root=(40, 20), lean=10, arms=((120, 150), (60, -12)), scarf=40)), (.46, SMASH), (.54, replace(SMASH, root=(118, 122), lean=33, scarf=86)), (.70, replace(SMASH, root=(108, 124), lean=31, scarf=20, arms=((-176, -140), (3, 1)))),
                     (.86, on(hips=(30, 46), feet=((-130, 8, 0), (150, 0, 0)), near=(140, 90), lean=10)), (1, G)], "angry"),
     smash_up=([(0, SIDE_G), (.16, SPRING), (.31, (replace(SPRING[0], root=(-14, 182), lean=30), "side")), (.38, kick(square(10, 20, 30), stand=(8, 20, 0), hips=(-6, 20), lean=0, arms=((130, 110), (30, 0)), scarf=-10)), (.44, STAR), (.58, (replace(STAR[0], root=(-18, -52), lean=-36, flare=34, scarf=4), "side")), (.76, kick(square(6, 100), stand=(20, 0, 0), hips=(-4, 30), lean=-6)), (1, SIDE_G)], "angry"),
     smash_down=([(0, SIDE_G), (.18, side(on(feet=((-70, 20, 0), SWEEP_FOOT), hips=(-12, 176), near=(100, 0), far=(130, 60), lean=24, head=-12, hands=("fist", "fist")))), (.32, sweep(-150, 14, 34, lean=22, hips=(-14, 190), near=(60, 6), far=(134, 70), hands=("fist", "fist"))), (.37, sweep(150, 8)), (.41, sweep(358, 14, -18, flare=26)), (.53, sweep(346, 12, flare=20)),
@@ -136,13 +139,14 @@ MOVES = dict(
     special_air=(aloft(FIRING + STOWING), ((0, "worried"), (.15, "determined"), (SHOT, "pained"), (.67, "worried"))),
     duel=(FIRING + STOWING, ((0, "worried"), (.15, "determined"), (SHOT, "pained"), (.67, "worried"))),
     draw=([(t / .40, k) for t, k in FIRING[:-1]], "determined"),
-    special_side=([(0, G), (.14, on(feet=(BACK, (74, 0, 0)), hips=(-56, 92), far=(140, -10), near=(100, 20), lean=12, head=-6, scarf=0)), (.24, replace(DART, root=(60, 60))), (.42, replace(DART, root=(84, 80), scarf=118)),
+    special_side=([(0, G), (.14, on(feet=(BACK, (74, 0, 0)), hips=(-56, 92), far=(140, -10), near=(100, 20), lean=12, head=-6, scarf=0)), (.24, (replace(DART[0], root=(14, 36)), "side")), (.33, (replace(DART[0], stance=((-206, 50, 70), (76, 14, 0)), root=(26, 48), lean=55), "side")), (.42, (replace(DART[0], root=(34, 44), scarf=110), "side")),
                    (.50, view("front", on(feet=((-90, 0, 0), (90, 0, 0)), hips=(0, 60), near=(160, 176), far=(20, 4), lean=0, hands=("open", "open"), flare=46))), (.57, view("side~", on(feet=((-60, 20, 0), (120, -10, 0)), hips=(-24, 60), near=(40, 10), far=(150, 170), lean=-14, head=6, hands=("open", "open"), scarf=-30, flare=16))), (.70, CUFFED), (.80, (replace(CUFFED[0], drive=(34, -186), head=-10), "quarter~")), (.88, CUFFED), (1, CUFFED)], ((0, "determined"), (.2, "angry"), (.55, "smug"))),
     # up a wall that is not there: one foot pushes, then the other, and a hand reaches for the ledge
     special_up=([(0, SIDE_G), (.12, (replace(SPRING[0], root=(-10, 140)), "side")), (.24, side(air((112, 118, 50), (-4, 92, 8), lean=12, hips=(0, -60), arms=((-40, -70), (110, 60)), hands=("open", "fist"), scarf=-26))), (.36, side(air((-6, 94, 6), (70, 128, 30), lean=2, hips=(0, -86), arms=((-34, -66), (110, 60)), hands=("open", "fist"), scarf=-20))),
                  (.46, side(air((30, 52, -30), (76, 122, 30), lean=-6, hips=(0, -92), arms=((-34, -70), (120, 70)), hands=("open", "fist"), scarf=-20))), (.58, side(air((108, 112, 52), (6, 98, 10), lean=10, hips=(6, -112), arms=((-38, -74), (112, 70)), hands=("open", "fist"), scarf=-30))), (.80, side(air((104, 118, 52), (24, 108, 16), lean=8, hips=(6, -112), arms=((-40, -78), (108, 76)), hands=("open", "fist"), scarf=-16))), (1, side(air((92, 118, 40), (46, 116, 24), lean=4, hips=(2, -84), arms=((-50, -80), (110, 60)), hands=("grasp", "fist"))))], "determined"),
     special_down=(counting + [(.62, PUZZLED), (.8, replace(PUZZLED, head=16, rolls=(None, 0))), (.9, replace(PUZZLED, head=8, arms=((120, 40), (60, -50)))), (1, G)], ((0, "smug"), (.6, "surprised"), (.7, "worried"))),
-    special_down_hit=([(0, beat(5)), (.14, replace(WINDUP, hands=("open", "count_five"))), (.24, replace(WINDUP, root=(-90, 60), lean=-18, hands=("open", "count_five"))), (.36, replace(SMASH, hands=("open", "count_five"), arms=((186, 190), (-6, -6)), scarf=112, flare=14)), (.58, replace(SMASH, hands=("open", "count_five"), arms=((186, 190), (-4, -4)), root=(110, 48), scarf=40)), (.82, on(hips=(24, 44), feet=(BACK, (150, 0, 0)), lean=8)), (1, G)], "angry"),
+    # the five that he counted come down flat: high over his head, then he falls on it, all on the front foot
+    special_down_hit=([(0, beat(5)), (.14, OVERHEAD), (.24, replace(OVERHEAD, root=(-42, 2), lean=-16)), (.32, replace(SLAP, stance=((-150, 40, 40), (118, 0, 0)), root=(56, 12), lean=8, arms=((-170, -160), (-20, -10)))), (.38, SLAP), (.58, replace(SLAP, root=(96, 30), lean=27, arms=((-158, -146), (20, 12)), scarf=30, flare=16)), (.82, on(hips=(24, 44), feet=(BACK, (150, 0, 0)), lean=8)), (1, G)], "angry"),
 )
 
 
