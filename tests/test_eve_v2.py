@@ -94,3 +94,11 @@ def test_a_roll_stays_on_the_floor(row):
             continue
         low = ACTOR.frame_of(row, i, FRAMES[row]).getchannel("A").getbbox()[3] / ACTOR.pixels
         assert abs(low - ACTOR.ground) < 6, i
+
+
+@pytest.mark.parametrize("row", ["air_back", "air_up", "air_forward", "air_neutral", "air_down", "smash_up", "fall"])
+def test_every_part_fits_in_its_reach(row):
+    """A part that is larger than its reach stops the publication of her whole sheet."""
+    a = eve_v2.actor("eve_v2"); count = next(c for r, c, _ in a.rows if r == row)
+    for i in range(count):
+        for q in a.scene(row, a.time(row, i, count))[0]: picture(q.svg, tuple(q.reach), .12)

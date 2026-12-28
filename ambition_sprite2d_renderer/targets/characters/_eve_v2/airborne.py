@@ -43,11 +43,11 @@ KNEES_UP = Shape(((-20, 92, 8), (-4, 112, 24)), ((80, 52), (-10, -60)), lean=4, 
 STOMP = Shape(((88, 90, 0), (-22, 104, 24)), ((198, 226), (-24, -52)), lean=-4, head=14, root=(0, 0), stream=54, flare=58)
 
 KEYS = dict(
-    air_neutral=((0, HANG), (.09, GATHER), (.155, STAR), (.40, replace(STAR, flare=30, root=(0, 14))), (.56, replace(HANG, flare=18)), (1, HANG)),
-    air_forward=((0, HANG), (.13, REACH_BACK), (.21, FLIGHT), (.38, replace(FLIGHT, root=(-30, 46), stream=54)), (.60, replace(HANG, view="side", lean=16, stream=34)), (1, HANG)),
-    air_back=((0, HANG), (.11, COIL), (.185, LIE_BACK), (.36, replace(LIE_BACK, lean=-38, stream=4)), (.58, replace(HANG, view="side", lean=-8)), (1, HANG)),
-    air_up=((0, HANG), (.10, SPRING), (.165, ARROW), (.35, replace(ARROW, root=(0, -30), stream=6)), (.47, replace(HANG, arms=((186, 160), (-30, -60)), root=(0, -14), flare=12, stream=14)), (.58, replace(HANG, flare=16, stream=20)), (1, HANG)),
-    air_down=((0, HANG), (.14, KNEES_UP), (.245, STOMP), (.41, replace(STOMP, stream=40, flare=40)), (.62, replace(HANG, flare=20)), (1, HANG)))
+    air_neutral=((0, HANG), (.09, GATHER), (.155, STAR), (.40, replace(STAR, flare=30, root=(0, 14))), (.56, replace(HANG, legs=(toes(92, 118, 40), toes(74, 104, 34)), arms=((132, 96), (40, 62)), flare=24, stream=22)), (1, HANG)),
+    air_forward=((0, HANG), (.13, REACH_BACK), (.21, FLIGHT), (.38, replace(FLIGHT, root=(-30, 46), stream=54)), (.60, replace(HANG, view="side", legs=(toes(122, 158, 44), toes(40, 132, 34)), arms=((118, 74), (36, 4)), lean=24, stream=44)), (1, HANG)),
+    air_back=((0, HANG), (.11, COIL), (.185, LIE_BACK), (.36, replace(LIE_BACK, lean=-38, stream=4)), (.58, replace(HANG, view="side", legs=(toes(20, 104, 20), toes(44, 120, 26)), arms=((52, -4), (150, 132)), lean=-18, head=8)), (1, HANG)),
+    air_up=((0, HANG), (.10, SPRING), (.165, ARROW), (.35, replace(ARROW, root=(0, -30), stream=6)), (.47, replace(HANG, arms=((186, 160), (-30, -60)), root=(0, -14), flare=12, stream=14)), (.62, replace(HANG, legs=(toes(98, 108, 50), toes(78, 112, 44)), arms=((158, 142), (16, 34)), flare=26, stream=30)), (1, HANG)),
+    air_down=((0, HANG), (.14, KNEES_UP), (.245, STOMP), (.41, replace(STOMP, stream=40, flare=40)), (.62, replace(HANG, legs=(toes(30, 128, 24), toes(12, 116, 20)), arms=((140, 118), (28, 50)), lean=12, flare=34, stream=36)), (1, HANG)))
 
 #: She falls on her back foot, with her arms out and the cloak over her. The two ends of the loop, and back.
 FALL = Shape((toes(104, 150, 44), toes(26, 98, 20)), ((206, 236), (-14, -50)), "quarter", lean=10, head=6, root=(0, -20), stream=66, flare=26)

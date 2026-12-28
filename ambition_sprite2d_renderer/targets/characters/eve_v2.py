@@ -42,6 +42,7 @@ WAVES = dict(run=1, dash=1, fall=1, wall_slide=1, jump=1, dash_attack=2, special
 #: Rolls on the floor: (how much of the row is the kept clip, where the roll starts, if it goes back). ``tuck`` has the roll.
 ROLLS = dict(roll_forward=(0, 0, False), roll_back=(0, 0, True), tech_roll=(0, 0, False), getup_roll=(0, .40, True), ledge_roll=(.26, .08, False))
 JOIN = .16                                          # how long a roll takes to come out of its kept start
+CHEER = (204, 252)                                  # the raised arm of a victory: beside her hood and not on it
 STRIKES_BEHIND, AWAY_FROM_IT = ("air_back",), (36, -12)   # a far hand that strikes behind her: her near arm is in front of her then, so that both hands show
 UP_IN_FRONT = ((-20, -70), (-34, -76))              # both hands over her head from the side: they go up in front of her face, not over it
 HANDS_UP = {"ledge_grab": .85, "ledge_hang": .85, "throw_up": 1, "throw_down": 1, "ledge_getup": 1, "ledge_roll": 1, "ledge_attack": 1, "tech": 1, "wall_tech": 1, "ceiling_tech": 1, "shield_break_launch": 1, "item_throw": 1, "item_swing": 1, "item_swing_up": 1, "item_swing_down": 1}
@@ -129,6 +130,8 @@ class Moves(Kept):
                 S, F = self.reached(out[i]); k = HANDS_UP[row] * max(0.0, min(1.0, (-F[1] - (100 if i else 30)) / 60)); out[i] = tuple(a + turned(b - a) * k for a, b in zip(out[i], goal))
         if row in OFF_FACE:
             k = max(0.0, min(1.0, (abs(turned(out[0][0] - 90)) - 30) / 50)); out[0] = tuple(a + turned(b + .2 * turned(a - b) - a) * k for a, b in zip(out[0], OFF_FACE[row]))
+        if row == "victory":
+            k = max(0.0, min(1.0, (abs(turned(out[0][0] - 90)) - 40) / 60)); out[0] = tuple(a + turned(b - a) * k for a, b in zip(out[0], CHEER))
         if row in STRIKES_BEHIND:
             k = max([k for limb, k in reaching(row, t) if limb == "fh"], default=0); out[0] = tuple(a + turned(b - a) * k for a, b in zip(out[0], AWAY_FROM_IT))
         u, g = out[0]; way_ = u + turned(g - u) * .6
@@ -236,7 +239,7 @@ EDGE, RIM = prism.IVORY, 2.4                        # the thin bright edge of a 
 UNIT = 58                                           # the size of an accent at a hand
 WAKE_STAYS = 4                                      # ticks after the strike
 TRAIL, LINKS = .16, 14                               # how long the wake follows a limb, as a part of the clip, and its facets
-AROUND = (-460, -460, 920, 920)
+AROUND = (-640, -640, 1280, 1280)                    # room for the wake of the widest strike
 
 
 def facet(pts, colour, rim=RIM):
