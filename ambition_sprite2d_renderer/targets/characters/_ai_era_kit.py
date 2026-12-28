@@ -393,10 +393,12 @@ class Kit:
         if not self.flat:
             return mask.filter(ImageFilter.MaxFilter(2 * by + 1))
         out = mask
-        for radius in (by, by // 2):
-            for k in range(20):
-                a = math.tau * k / 20
-                out = ImageChops.lighter(out, ImageChops.offset(mask, round(radius * math.cos(a)), round(radius * math.sin(a))))
+        # A step no longer than a pixel round the rim: a wider one leaves a
+        # fringe where the silhouette is a needle.
+        steps = max(20, math.ceil(math.tau * by))
+        turns = [math.tau * k / steps for k in range(steps)]
+        for x, y in sorted({(round(r * math.cos(a)), round(r * math.sin(a))) for r in (by, by // 2) for a in turns}):
+            out = ImageChops.lighter(out, ImageChops.offset(mask, x, y))
         return out
 
     def light(self, mask: Image.Image, body: Image.Image, base: Sequence[int], *, rim: float, shade: float, shade_colour: Optional[RGBA],

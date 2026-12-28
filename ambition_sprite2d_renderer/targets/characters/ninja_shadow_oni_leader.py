@@ -490,19 +490,26 @@ _tabi.spec = R.make_shoe(K, GLOVE, GLOVE, BUILD.ankle_up, long=1.2, sole=STRAW).
 X.shoe = _tabi
 
 
+#: How big the guards of his shoulders are.
+SODE = 0.84
+
+
 def _sode_part(near: bool):
     """The guard of a shoulder: four rows of plates, wider at the bottom, a
     brass edge at the top."""
 
+    def at(points):
+        return [K.at(x * SODE, y * SODE) for x, y in points]
+
     def shape(d) -> None:
-        K.poly(d, [K.at(x, y) for x, y in _curve((-9.0, -4.6), ((-6.0, -8.6), (6.0, -8.6), (9.0, -4.6)), ((10.4, 1.0), (12.0, 7.0), (12.6, 13.0)), ((6.0, 16.4), (-6.0, 16.4), (-12.6, 13.0)),
-                                                 ((-12.0, 7.0), (-10.4, 1.0), (-9.0, -4.6)))], WHITE)
+        K.poly(d, at(_curve((-9.0, -4.6), ((-6.0, -8.6), (6.0, -8.6), (9.0, -4.6)), ((10.4, 1.0), (12.0, 7.0), (12.6, 13.0)), ((6.0, 16.4), (-6.0, 16.4), (-12.6, 13.0)),
+                            ((-12.0, 7.0), (-10.4, 1.0), (-9.0, -4.6)))), WHITE)
 
     def detail(d) -> None:
         for y in (2.6, 7.4):
-            _lame(d, -14.0, 14.0, y, 1.8)
-        K.poly(d, [K.at(x, y) for x, y in _curve((-16.0, 10.4), ((-6.0, 13.6), (6.0, 13.6), (16.0, 10.4)))] + [K.at(16.0, 20.0), K.at(-16.0, 20.0)], RED, OUTLINE, 1.2)
-        K.poly(d, [K.at(-14.0, -12.0), K.at(14.0, -12.0)] + [K.at(x, y) for x, y in _curve((14.0, -3.4), ((6.0, -1.6), (-6.0, -1.6), (-14.0, -3.4)))], BRASS, OUTLINE, 1.2)
+            _lame(d, -14.0 * SODE, 14.0 * SODE, y * SODE, 1.8 * SODE)
+        K.poly(d, at(_curve((-16.0, 10.4), ((-6.0, 13.6), (6.0, 13.6), (16.0, 10.4))) + [(16.0, 20.0), (-16.0, 20.0)]), RED, OUTLINE, 1.2)
+        K.poly(d, at([(-14.0, -12.0), (14.0, -12.0)] + list(_curve((14.0, -3.4), ((6.0, -1.6), (-6.0, -1.6), (-14.0, -3.4))))), BRASS, OUTLINE, 1.2)
 
     return K.solid(("oni_leader_sode",), shape, PLATE, detail, outline=1.2)
 
@@ -580,12 +587,41 @@ def _held(ctx) -> List[Stamp]:
 X.layers["front"].append(_held)
 
 
+def _sheathed():
+    """The sword in its scabbard, on the same points as ``_sword``: red
+    lacquer, a brass mouth and a brass tip, and the cord that ties it to him."""
+    g, end = GUARD_AT, GUARD_AT + BLADE + 2.0
+
+    def case() -> List[Point]:
+        return _curve((g + 1.0, -4.0), ((g + 20.0, -4.2), (g + 42.0, -5.2), (end, -7.4)), ((end + 3.0, -4.4), (end + 2.6, -1.0), (end - 0.6, 0.6)), ((g + 42.0, 2.8), (g + 20.0, 4.0), (g + 1.0, 4.0)))
+
+    def shape(d) -> None:
+        K.rrect(d, K.home[0] - BUTT, K.home[1] - 2.4, K.home[0] + g, K.home[1] + 2.4, 1.0, WHITE)
+        K.rrect(d, K.home[0] + g - 1.4, K.home[1] - 5.8, K.home[0] + g + 1.4, K.home[1] + 5.8, 0.8, WHITE)
+        K.poly(d, [K.at(x, y) for x, y in case()], WHITE)
+
+    def detail(d) -> None:
+        K.poly(d, [K.at(x, y) for x, y in case()], RED_DARK)
+        for x0, x1 in ((g - 1.0, g + 5.0), (end - 7.0, end + 6.0)):
+            K.poly(d, [K.at(x0, -10.0), K.at(x1, -10.0), K.at(x1, 8.0), K.at(x0, 8.0)], BRASS, OUTLINE, 1.1)
+        for x in (g + 15.0, g + 19.0):
+            K.line(d, [K.at(x, -6.0), K.at(x, 6.0)], LACE, 2.0)
+        K.rrect(d, K.home[0] - BUTT, K.home[1] - 3.4, K.home[0] + g, K.home[1] + 3.4, 0.0, RED)
+        for k in range(4):
+            x = -BUTT + 2.6 + k * 3.4
+            K.line(d, [K.at(x, -2.8), K.at(x + 2.0, 2.8)], OUTLINE, 1.2)
+        K.rrect(d, K.home[0] - BUTT - 1.0, K.home[1] - 3.4, K.home[0] - BUTT + 1.8, K.home[1] + 3.4, 0.0, BRASS)
+        K.rrect(d, K.home[0] + g - 1.4, K.home[1] - 5.8, K.home[0] + g + 1.4, K.home[1] + 5.8, 0.0, BRASS)
+
+    return K.solid(("oni_leader_sheathed",), shape, RED_DARK, detail, outline=1.2)
+
+
 def _slung(ctx) -> List[Stamp]:
-    """The sword on his back, its grip up over his near shoulder (``slung``):
-    where it goes when he needs his two hands."""
+    """The sword in its scabbard on his back, its grip up behind his near
+    shoulder (``slung``): where it goes when he needs his two hands."""
     if float(ctx.pose["slung"]) < 0.5:
         return []
-    return [(_sword(), ctx.trunk(-9.0, -45.0), "sword", 116.0 + float(ctx.lean) + float(ctx.rot))]
+    return [(_sheathed(), ctx.trunk(-20.5, -46.0), "slung_sword", 101.0 + float(ctx.lean) + float(ctx.rot))]
 
 
 X.layers["back"].append(_slung)
@@ -1640,10 +1676,11 @@ def _lanyard(d, m: float) -> None:
     x, y = K.home
     K.rrect(d, x + m - 5.4, y - 15.4, x + m + 5.4, y + 0.6, 1.0, BONE, OUTLINE, 1.4)
     K.rrect(d, x + m - 4.6, y - 14.6, x + m + 4.6, y - 10.8, 0.0, LACE)
-    # His picture: two horns and a mask. Then his name.
-    K.line(d, [K.at(m - 2.6, -9.4), K.at(m - 1.4, -7.4)], RED, 1.4)
-    K.line(d, [K.at(m + 2.6, -9.4), K.at(m + 1.4, -7.4)], RED, 1.4)
-    K.oval(d, K.at(m, -6.2), 2.0, 2.0, HELM)
+    # His picture: two horns, a helmet and a mask. Then his name.
+    for sx in (-1.0, 1.0):
+        K.line(d, [K.at(m + 3.0 * sx, -10.0), K.at(m + 2.0 * sx, -7.4)], RED, 1.5)
+    K.oval(d, K.at(m, -6.6), 2.8, 2.6, HELM)
+    K.oval(d, K.at(m, -5.4), 1.7, 1.5, BONE)
     K.line(d, [K.at(m - 3.2, -2.0), K.at(m + 3.2, -2.0)], OUTLINE, 1.4)
 
 
