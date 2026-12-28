@@ -154,6 +154,89 @@ def cathedral_model(p, at, k: float) -> None:
     p.shape(poly([at(-9, 1.4), at(31, 1.4), at(31, -3), at(-9, -3)]), WOOD, OUT * .8, 0, LIT)
 
 
-THINGS = {fn.__name__: fn for fn in (laser_sword, flashlight, top_hat, magnifying_glass, ear_trumpet, punched_roll, notebook, cathedral_model)}
+def toy_satellite(p, at, k: float) -> None:
+    """A model of a satellite on a rod: a gold box with two blue wings and a
+    dish."""
+    _stroke(p, at(-10, 0), at(16, 0), 2.6 * k)
+    _stroke(p, at(-10, 0), at(16, 0), 1.5 * k, (176, 188, 204))
+    blue = (70, 116, 206)
+    for way in (-1, 1):
+        def cells(way=way):
+            for w in (14, 19.5):
+                _stroke(p, at(15, way * w), at(27, way * w), FINE, (176, 208, 250))
+            _stroke(p, at(21, way * 8), at(21, way * 25), FINE, (176, 208, 250))
+        _stroke(p, at(21, 0), at(21, way * 9), IN * 1.4)
+        p.shape(poly([at(15.5, way * 8.6), at(26.5, way * 8.6), at(26.5, way * 25), at(15.5, way * 25)]), blue, IN, 0, 0, cells)
+    p.shape(poly([at(14.5, 6), at(27, 6), at(27, -6), at(14.5, -6)]), BRASS, OUT * .8, 0, LIT)
+    _stroke(p, at(27, 0), at(33, 0), IN * 1.2)
+    p.shape(path([at(31, -7.5), at(35.6, -5), at(37, 0), at(35.6, 5), at(31, 7.5), at(32.8, 0)], True), (244, 242, 236), IN, 0, 0)
+
+
+def shepherds_crook(p, at, k: float) -> None:
+    """A tall crook of bent wood, to herd a film crew."""
+    shaft = [at(-84, 0), at(52, 0), at(62, 1.5), at(68, 7), at(68, 14), at(62.5, 18.6), at(56, 17), at(54.5, 12)]
+    d = path(shaft)
+    p.line(d, 3.4 * k + OUT * 1.5)
+    p.line(d, 3.4 * k, WOOD)
+    _stroke(p, at(-80, -.8), at(50, -.8), FINE, mix(WOOD, (255, 226, 170), .5))
+    p.shape(poly([at(-86, 2.2), at(-78, 2.2), at(-78, -2.2), at(-86, -2.2)]), (176, 188, 204), IN * .8, 0, 0)
+    p.shape(poly([at(8, 2.4), at(13, 2.4), at(13, -2.4), at(8, -2.4)]), (206, 58, 66), IN * .8, 0, 0)
+
+
+def typed_page(p, at, k: float) -> None:
+    """The three laws, typed on one page. A robot has put a thumb on it."""
+    p.shape(path([at(-2, 3), at(12, 2.2), at(22, 3.4), at(23, -14), at(22, -31), at(10, -30), at(-2, -31.4), at(-3, -14)], True), PAPER, OUT * .8, (-1.8, 0), 0)
+    _stroke(p, at(4, -27.4), at(16, -27.4), IN * 1.1, SCRIBBLE)
+    for i in range(3):
+        w = -22.6 + i * 7.6
+        p.fill(poly([at(.6, w - .9), at(2.8, w - .9), at(2.8, w + 1.5), at(.6, w + 1.5)]), (196, 62, 66))
+        for j, end in enumerate((19.4, 14 + 2 * i)):
+            _stroke(p, at(5, w + j * 2.9), at(end, w + j * 2.9), FINE * 1.1, SCRIBBLE)
+
+
+def film_camera(p, at, k: float) -> None:
+    """A film camera with two reels on its top, a long lens and a grip."""
+    dark, mid = (62, 60, 78), (98, 100, 122)
+    p.shape(poly([at(-3.2, 5), at(3.4, 5), at(3.0, -7), at(-3.0, -7)]), (44, 40, 54), IN, 0, 0)
+    for s, r in ((-7.5, 8.6), (9.0, 8.6)):
+        p.shape(oval(*at(s, -30), r * k), mid, OUT * .8, 0, LIT)
+        for i in range(5):
+            t = math.tau * i / 5 + .3
+            p.fill(oval(*at(s + 4.7 * math.cos(t), -30 + 4.7 * math.sin(t)), 1.7 * k), dark)
+        p.fill(oval(*at(s, -30), 1.4 * k), BRASS)
+    p.shape(poly([at(17, -10.5), at(29, -9.5), at(29, -18.5), at(17, -17.5)]), dark, IN, 0, LIT)
+    p.shape(poly([at(28, -7.4), at(35, -5.4), at(35, -22.6), at(28, -20.6)]), dark, OUT * .8, 0, 0)
+    p.shape(path([at(34, -6.4), at(37, -9), at(37.6, -14), at(37, -19), at(34, -21.6)], True), (150, 206, 236), IN, 0, 0)
+    p.shape(poly([at(-15, -5.5), at(18, -5.5), at(18, -23), at(-15, -23)]), mid, OUT * .85, shade_of(20 * k), LIT)
+    p.shape(poly([at(-21, -15.4), at(-14.6, -14.4), at(-14.6, -20.6), at(-21, -21.6)]), dark, IN, 0, 0)
+    p.shape(poly([at(-10, -9), at(6, -9), at(6, -19.6), at(-10, -19.6)]), mix(mid, dark, .5), IN * .8, 0, 0)
+    p.shape(oval(*at(12, -19), 1.7 * k), (228, 66, 60), FINE, 0, 0)
+
+
+def clapperboard(p, at, k: float) -> None:
+    """A slate with its striped stick up. The take has three digits."""
+    slate, white = (56, 56, 72), (248, 244, 232)
+
+    def words():
+        for w, a, b in ((-22, 9, 19), (-15.5, 9, 26), (-9, 9, 15)):
+            _stroke(p, at(a, w), at(b, w), FINE * 1.4, white)
+        for i, s in enumerate((20, 24, 28)):
+            _stroke(p, at(s, -11.4), at(s, -6.4), IN * .8, (250, 206, 84))
+    p.shape(poly([at(3, 1), at(33, 1), at(33, -27), at(3, -27)]), slate, OUT * .85, 0, 0, words)
+    p.line("M {},{} L {},{}".format(*at(4, -18.8), *at(32, -18.8)), FINE, white)
+
+    def stripes(a, b):
+        """A stick from ``a`` to ``b``, with slanted stripes."""
+        (s0, w0), (s1, w1) = a, b
+        n, t = math.hypot(s1 - s0, w1 - w0), lambda u, v: at(s0 + (s1 - s0) * u + (w1 - w0) * v, w0 + (w1 - w0) * u - (s1 - s0) * v)
+        h = 5.0 / n
+        p.shape(poly([t(0, 0), t(1, 0), t(1, h), t(0, h)]), white, IN, 0, 0, lambda: [p.fill(poly([t(u, 0), t(u + .11, 0), t(u + .20, h), t(u + .09, h)]), slate) for u in (.0, .24, .48, .72)])
+    stripes((3, -27), (33, -27))
+    stripes((3, -32), (30, -45))
+    p.shape(oval(*at(4.4, -31), 1.7 * k), BRASS, FINE, 0, 0)
+
+
+THINGS = {fn.__name__: fn for fn in (toy_satellite, shepherds_crook, typed_page, film_camera, clapperboard,
+                                     laser_sword, flashlight, top_hat, magnifying_glass, ear_trumpet, punched_roll, notebook, cathedral_model)}
 
 __all__ = ["THINGS"]

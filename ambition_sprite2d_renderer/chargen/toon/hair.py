@@ -165,7 +165,7 @@ def seat(st: Stage, h: Head, hat: Piece):
 def draw(st: Stage) -> None:
     h, spec = st.head, st.spec
     # An animal has its coat. It wears a wig, and no haircut or beard.
-    person = spec.head.species == "human"
+    person = spec.head.species == "human" and not spec.head.portrait
     style = get("hair", spec.hair.style if person or spec.hair.style in WIGS else "bald", spec.name)
     beard = get("beard", spec.hair.facial if person else "none", spec.name)
     hat = hat_of(st)
@@ -495,23 +495,23 @@ def _rims(h):
     return sorted((x, y + h.hh * .010, r * lerp(.60, 1.0, h.seen(s * 25)), r) for s, x, y, _w, _t in _sockets(h))
 
 
-def _wire(p, d, width=1.0):
+def _wire(p, d, width=1.0, tone=WIRE):
     p.line(d, OUT * width)
-    p.line(d, FINE * width, WIRE)
+    p.line(d, FINE * width, tone)
 
 
-def _lenses(p, st, h):
+def _lenses(p, st, h, tone=WIRE, bold=1.0):
     rims = _rims(h)
     # The arm goes from the hinge to the top of the ear.
     ear = h.at(h.turned(-h.section(.455)[0], -.02), .455)
     x, y, rx, r = rims[0]
     p.line(f"M {x - rx * .96},{y - r * .30} L {ear[0] + (0 if st.turn > .1 else 2)},{ear[1]}", IN)
     for x, y, rx, r in rims:
-        _wire(p, oval(x, y, rx, r))
+        _wire(p, oval(x, y, rx, r), bold, tone)
         p.line(f"M {x - rx * .62},{y + r * .1} L {x - rx * .1},{y - r * .62}", FINE, (255, 255, 255), .75)
 
 
-def _bridge(p, st, h):
+def _bridge(p, st, h, tone=WIRE, bold=1.0):
     """The wire over the nose, from lens to lens. From the side it goes from
     the lens to the line of the nose."""
     rims = _rims(h)
@@ -520,14 +520,14 @@ def _bridge(p, st, h):
     if len(rims) == 1:
         v = (at - h.st.fig.crown) / h.hh
         front = h.at(h.edge(v)[1], v)[0] if st.turn > .9 else x + rx
-        _wire(p, f"M {x + rx * .94},{at} L {max(front, x + rx + h.hh * .012)},{at - r * .10}", .8)
+        _wire(p, f"M {x + rx * .94},{at} L {max(front, x + rx + h.hh * .012)},{at - r * .10}", .8 * bold, tone)
         return
     x1, _, rx1, _ = rims[1]
     z, v, _w = h.ridge()[1]
     over = h.at(h.off(0, z), .465)[0]
     a, b = x + rx * .95, x1 - rx1 * .95
     over = max(over, (a + b) / 2)
-    _wire(p, f"M {a},{at} Q {over},{at - r * .52} {b},{at}", .8)
+    _wire(p, f"M {a},{at} Q {over},{at - r * .52} {b},{at}", .8 * bold, tone)
 
 
 # Hats. A hat is drawn from its seat: ``u`` goes from -1 at the back end of the

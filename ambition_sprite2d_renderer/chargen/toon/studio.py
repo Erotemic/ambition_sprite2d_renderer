@@ -9,7 +9,7 @@ import math
 
 from ...authoring.toon_pen import box, oval, path, poly
 from ..draw import SIDES
-from .details import GOLD, LEATHER, LINEN, _on_breast, across, detail, ends, far, on, on_shoulder, ring_line
+from .details import GOLD, LEATHER, LINEN, _on_breast, across, at_waist, cuff, detail, ends, far, on, ring_line
 from .figure import LENGTHS, limb, trunk_outline
 from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, vivid
 
@@ -478,6 +478,114 @@ def lace_cuffs(st, w):
             edge = [across(E, W, t1 + (.9 * k / long if i % 2 else -.7 * k / long), lerp(-r * 1.15, r * 1.15, i / (2 * n))) for i in range(2 * n + 1)]
             p.shape(path([across(E, W, t0, -r * .80), *edge, across(E, W, t0, r * .80)]) + " Z", tone, IN, 0, 0)
         on(st, f"{depth}_arm_l", f"{depth}_lace_cuff", draw, .05)
+
+
+BLACK = (52, 48, 64)
+
+
+@detail
+def horn_rims(st, w):
+    """Glasses with thick black frames."""
+    from .hair import _bridge, _lenses
+    if st.front:
+        st.part("horn_rims", "head", 54.9, lambda p: _lenses(p, st, st.head, BLACK, 1.3))
+        st.part("horn_rims_bridge", "head", 55.6, lambda p: _bridge(p, st, st.head, BLACK, 1.3))
+
+
+@detail
+def sleeve_guards(st, w):
+    """The black sleeve protectors of a clerk, from the elbow to the wrist."""
+    k, (_, re, rw) = st.k, st.fig.arm_r
+    for depth, side, _ in SIDES:
+        E, W = ends(st, side, "elbow", "wrist")
+
+        def draw(p, E=E, W=W, depth=depth):
+            tone = far(st, depth, BLACK)
+            r0, r1 = re + 3.4 * k, rw + 3.6 * k
+            cuff(p, st, E, W, r0, r1, .14, .86, tone)
+            for t in (.18, .82):
+                r = lerp(r0, r1, t) * .80
+                a, b = across(E, W, t, -r), across(E, W, t, r)
+                p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", FINE * 1.8, far(st, depth, (140, 138, 160)))
+        on(st, f"{depth}_arm_l", f"{depth}_sleeve_guard", draw, .05)
+
+
+@detail
+def bolo_tie(st, w):
+    """Two cords with silver tips, and a turquoise on the slide."""
+    fig, k = st.fig, st.k
+    if not (st.front and st.sees(0)):
+        return
+
+    def draw(p):
+        c = max(.62, st.view.c)
+        x, y = st.at(0, fig.y_chest - 2 * k, 3 * k)
+        for s in (-1, 1):
+            a, b = st.at(s * 24, fig.y_nb + 2 * k, 2.4 * k), (x + s * 2.6 * k * c, y + 19 * k + s * 1.4 * k)
+            d = f"M {a[0]},{a[1]} L {x},{y} L {b[0]},{b[1]}"
+            p.line(d, 1.9 * k + .8, INK)
+            p.shape(box(b[0] - 1.2 * k, b[1] - 1 * k, b[0] + 1.2 * k, b[1] + 4 * k, .6 * k), (206, 214, 226), FINE, 0, 0)
+        p.shape(oval(x, y, 4.2 * k * c, 5.2 * k), (206, 214, 226), IN, 0, 0)
+        p.shape(oval(x, y, 2.6 * k * c, 3.4 * k), (62, 190, 186), FINE, 0, 0)
+    on(st, "torso", "bolo_tie", draw, .24)
+
+
+@detail
+def cargo_vest(st, w):
+    """The pockets of a vest for a film crew: two on the breast, two at the
+    belt, and a roll of tape on a strap."""
+    fig, k = st.fig, st.k
+    tone = mix(w.outer, (255, 250, 234), .16)
+
+    def pocket(p, a, y, wide, tall):
+        if st.sees(a):
+            x, see = st.at(a, y, 3 * k)[0], max(.5, st.view.facing(a))
+            r = wide * k * see
+            p.shape(box(x - r, y, x + r, y + tall * k, 1.2 * k), tone, IN * .9, 0, 0)
+            p.shape(path([(x - r, y), (x + r, y), (x + r, y + tall * .30 * k), (x, y + tall * .46 * k), (x - r, y + tall * .30 * k)]) + " Z", mix(tone, INK, .14), IN * .8, 0, 0)
+            p.fill(oval(x, y + tall * .30 * k, .9 * k), GOLD)
+
+    def draw(p):
+        for a in (-46, 46) if st.front else (-150, 150):
+            pocket(p, a, fig.y_chest + 1 * k, 5.4, 9)
+            pocket(p, a, fig.y_waist - 3 * k, 6.4, 11)
+        if st.front and st.sees(-46):
+            x, y = st.at(-50, fig.y_waist + 11 * k, 5 * k)
+            p.shape(oval(x, y, 4.0 * k, 4.6 * k), (228, 92, 70), IN, 0, 0)
+            p.shape(oval(x, y, 1.7 * k, 2.0 * k), mix(w.outer, INK, .5), FINE, 0, 0)
+    on(st, "torso", "cargo_vest", draw, .20)
+
+
+@detail
+def viewfinder(st, w):
+    """A director's viewfinder on a cord round the neck."""
+    fig, k = st.fig, st.k
+    if not (st.front and st.sees(0)):
+        return
+
+    def draw(p):
+        c = max(.62, st.view.c)
+        x, y = st.at(0, fig.y_under - 2 * k, 4 * k)
+        for a in (-30, 30):
+            q = st.at(a, fig.y_nb + 1 * k, 2 * k)
+            p.line(f"M {q[0]},{q[1]} L {x},{y - 4 * k}", 1.3 * k + .6)
+        p.shape(box(x - 4.4 * k * c, y - 5 * k, x + 4.4 * k * c, y + 8 * k, 1.4 * k), BLACK, OUT * .75, 0, LIT)
+        p.shape(oval(x, y + 3.4 * k, 3.0 * k * c, 3.0 * k), (150, 206, 236), IN * .8, 0, 0)
+        p.line(f"M {x - 4.2 * k * c},{y - 2 * k} h {8.4 * k * c}", FINE * 1.2, GOLD)
+    on(st, "torso", "viewfinder", draw, .28)
+
+
+@detail
+def crew_pass(st, w):
+    """A radio on the belt at the back, and a call sheet in the pocket."""
+    k, y = st.k, st.fig.y_belt + 1 * st.k
+    if st.sees(-74):
+        x = st.at(-74, y, 5 * k)[0]
+        at_waist(st, "crew_radio", lambda p: (p.line(f"M {x + 2 * k},{y} v {-9 * k}", IN * 1.6), p.shape(box(x - 3.6 * k, y - 1 * k, x + 3.6 * k, y + 11 * k, 1.2 * k), BLACK, IN, 0, LIT), p.shape(oval(x - 1 * k, y + 2.4 * k, 1.1 * k), (240, 92, 70), 0, 0, 0)), 25.0)
+    if st.front and st.sees(-40):
+        x1, y1 = st.at(-44, st.fig.y_chest + 5 * k, 3.6 * k)
+        c = max(.6, st.view.facing(-44))
+        on(st, "torso", "call_sheet", lambda p: (p.shape(poly([(x1 - 4 * k * c, y1 + 1 * k), (x1 - 4.6 * k * c, y1 - 8 * k), (x1 + 3.0 * k * c, y1 - 9 * k), (x1 + 3.8 * k * c, y1 + 1 * k)]), LINEN, IN * .8, 0, 0), p.line(f"M {x1 - 2.6 * k * c},{y1 - 5.6 * k} h {4 * k * c} M {x1 - 2.4 * k * c},{y1 - 3 * k} h {4 * k * c}", FINE), p.line(f"M {x1 - 5.4 * k * c},{y1 + 1 * k} h {10.4 * k * c}", IN)), .26)
 
 
 __all__: list = []

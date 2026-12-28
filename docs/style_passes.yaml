@@ -287,3 +287,25 @@ batches:
       art_johann_sebastian_batch: {overlay: '', face: {mouth: smirk, brow: soft, nose: button}, outfit: {accessories: [], outer_open: true}, game: {holds: punched_roll, grip: level, gear: [cravat, full_wig, lace_cuffs, plain_waistcoat]}}
       art_leonardo_da_vinchy: {overlay: '', hair: {beard_length: 0.9}, face: {mouth: smile, brow: soft, nose: long, nose_size: 0.8}, game: {holds: notebook, grip: level, gear: [pouches, embroidery]}}
       art_antoni_gaudy: {overlay: '', face: {mouth: smile, brow: soft, nose: button}, game: {holds: cathedral_model, grip: level, gear: [tile_vest]}}
+  - id: 14
+    title: The film people of the Picture Palace
+    status: proposed
+    proposed: 2026-12-28
+    # Each holds an item of the game: a satellite, a crook, a page, a camera and
+    # a clapperboard. Stanley Cubrick has a cube for a head (the story
+    # repository, art-residents.md).
+    people:
+      art_arthur_c_clerk: {overlay: '', face: {mouth: smile, brow: soft, nose: long, nose_size: 0.8}, game: {holds: toy_satellite, grip: carried, gear: [sleeve_guards, pen_pocket]}}
+      art_gale_anne_herd: {overlay: '', face: {mouth: smirk, brow: arched, nose: button}, game: {holds: shepherds_crook, grip: staff, gear: [headset, crew_pass]}}
+      art_isaac_azimuth: {overlay: '', face: {mouth: smile, brow: soft, nose: broad}, outfit: {accessories: [belt]}, game: {holds: typed_page, grip: level, gear: [horn_rims, bolo_tie]}}
+      art_james_camera_ron: {overlay: '', face: {mouth: smirk, brow: heavy, nose: broad, nose_size: 0.85}, game: {holds: film_camera, grip: level, gear: [cargo_vest]}}
+      art_stanley_cubrick: {overlay: '', head: {portrait: stanley_cubrick}, face: {mouth: neutral, brow: heavy, nose: button}, game: {holds: clapperboard, grip: level, gear: [viewfinder, flap_pockets]}}
+  - id: 15
+    title: Agatha Grizzly
+    status: proposed
+    proposed: 2026-12-28
+    # Jon, 2026-12-28: Agatha Christly becomes Agatha Grizzly, a bear with the
+    # manners of a person. When this is approved, the target and the character
+    # get the new name in the same change.
+    people:
+      art_agatha_christly: {head: {species: bear, portrait: agatha_grizzly}, palette: {skin: '#8a5c3c', hair: '#e6e0d6', eyes: '#4a3020'}, body: {height_cm: 182, belly: 0.55, shoulders: 1.12, limbs: 1.1}, face: {mouth: smirk, brow: arched, nose: button}, outfit: {accessories: [glasses]}, game: {holds: magnifying_glass, grip: carried, gear: [tweed, pearls, brooch]}}

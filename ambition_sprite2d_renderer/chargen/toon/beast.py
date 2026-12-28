@@ -319,6 +319,30 @@ class Dog(Beast):
         super().marks(p)
 
 
+class Bear(Beast):
+    """A broad low skull with heavy cheeks, small round ears set wide, and a
+    short thick muzzle with a large nose."""
+    TICKS = ((.40, -.06, .66), (.36, -.12, .80), (.14, -.46, .56), (.14, -.44, .78), (0, -.47, .66))
+    EYE = (26.0, (.185, .275, .445), .88)
+    MOUTH = (.150, .60, .26, .825, .055)
+    NOSE = (.60, .620, .108, .075)
+    PALE = .42
+
+    def skull(self):
+        return [[(0, -.06, .41, .43)], both((.17, -.02, .63, .315)), cone((0, .10, .30, .28), (0, .20, .50, .24), 4)]
+
+    def snout(self):
+        r = self.reach
+        return [cone((0, .20, .70, .215), (0, .30 + .16 * r, .695, .165)), cone((0, .16, .82, .17), (0, .28 + .14 * r, .835, .110))]
+
+    def horns_up(self):
+        k = self.spec.ear_size
+        return [[(.315, -.08, .10, .125 * k), (.365, -.08, .015, .130 * k), (.385, -.08, -.030, .105 * k)]]
+
+    def inner_ear(self):
+        return mix(self.fur, (92, 48, 52), .45)
+
+
 class Cat(Beast):
     TICKS = FUR
     EYE_TONE = (222, 236, 130)
@@ -916,13 +940,13 @@ class Alligator(Beast):
                 p.shape(poly([(x - w, y - .4), (x + w, y - .4), (x + w * .1, y + h)]), TOOTH, FINE * .65, 0, 0)
 
 
-BEASTS: Dict[str, Type[Beast]] = {"dog": Dog, "cat": Cat, "rabbit": Rabbit, "horse": Horse, "ram": Ram, "pigeon": Pigeon, "owl": Owl, "alligator": Alligator}
+BEASTS: Dict[str, Type[Beast]] = {"dog": Dog, "bear": Bear, "cat": Cat, "rabbit": Rabbit, "horse": Horse, "ram": Ram, "pigeon": Pigeon, "owl": Owl, "alligator": Alligator}
 
 
 def draw(st: Stage) -> None:
     from .portraits import PORTRAITS
 
-    h = (PORTRAITS.get(st.spec.head.portrait) or BEASTS[st.spec.head.species])(st)
+    h = (PORTRAITS.get(st.spec.head.portrait) or BEASTS.get(st.spec.head.species))(st)
     st.head = h
     h.paint()
     if st.front:

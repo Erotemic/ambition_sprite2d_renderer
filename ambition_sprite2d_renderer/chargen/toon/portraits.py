@@ -9,8 +9,8 @@ from __future__ import annotations
 import math
 from typing import Dict, Type
 
-from ...authoring.toon_pen import path
-from .beast import CREAM, Beast, Pigeon
+from ...authoring.toon_pen import path, poly
+from .beast import CREAM, Bear, Beast, Pigeon
 from .solid import both, cone, outline, thin
 from .stage import COOL, FINE, IN, INK, OUT, lerp, mix
 
@@ -273,6 +273,152 @@ class Crow(Pigeon):
         self.crest()
 
 
-PORTRAITS: Dict[str, Type[Beast]] = {"will_force": WillForce, "edgar_crow": Crow}
+class AgathaGrizzly(Bear):
+    """A grizzly of a great age, who writes murder mysteries: white in the
+    muzzle and round the eyes, and a set of white curls between her ears."""
+    #: Her ears come out through her curls.
+    COMBED = True
 
-__all__ = ["PORTRAITS", "Crow", "WillForce"]
+    def horns_up(self):
+        return [[(.325, -.05, .095, .125), (.355, -.05, .045, .135), (.372, -.05, .010, .130)]]
+
+    def marks(self, p):
+        self.pale = mix(self.fur, (238, 228, 214), .74)
+        if self.st.front:
+            for s in (-1, 1):
+                if self.depth(s * .3, .3) > .05:
+                    p.fill(self.round([[(s * .20, .26, .44, .135)]], 0), mix(self.fur, (238, 228, 214), .36))
+        super().marks(p)
+
+    def curls(self) -> None:
+        rows = (((-.23, .00), (-.12, -.07), (0, -.10), (.12, -.07), (.23, .00)), ((-.19, .09), (-.07, .06), (.07, .06), (.19, .09)))
+        spots = []
+        for i, row in enumerate(rows):
+            for j, (l, v) in enumerate(row):
+                for z in ((.17, .05, -.07, -.19, -.30) if i == 0 else (.26,)):
+                    if i and not self.st.front:
+                        continue
+                    x, y = self.put(l, z, v - .04 * (1 - abs(z + .07) / .25))
+                    spots.append((x, y, self.hh * (.088 + .012 * (j % 2))))
+        self.st.part("quiff", "head", 56.4, lambda p: p.puffs(spots, self.mark, OUT * .5, FINE * 1.2, shine=.4))
+
+    def paint(self):
+        super().paint()
+        self.curls()
+
+
+class StanleyCubrick(Beast):
+    """A man whose head is a cube: a face on its front, his curls as a slab on
+    its top, and his beard round its lower half. Its edges are sharp."""
+    HALF, TOP, LOW = .43, .06, .97
+    EYE = (24.0, (.19, .43, .43), 1.0)
+    TICKS = ()
+    PHILTRUM = False
+
+    def vertex(self, l, z, v):
+        """A corner of the cube. A turn shows two faces, and the eye is a
+        little over them, so the top shows."""
+        return self.at(self.turned(l, z), v + .11 * self.depth(l, z) * (1 if v < .5 else .35))
+
+    def skull(self):
+        # What a hat, a band and the glasses need: the size of the cube.
+        n = self.HALF
+        return [[(l, z, v, .02) for l in (-n, n) for z in (-n, n) for v in (self.TOP, self.LOW)]]
+
+    def brow(self, alpha, v):
+        s = 1 if alpha > 0 else -1
+        return self.put(s * (.19 + (abs(alpha) - 27) / 18 * .085), .43, .43 + (v - .475))
+
+    def faces_(self):
+        """(name, its four corners) of the sides that the eye sees, far first."""
+        n, a, b = self.HALF, self.TOP, self.LOW
+        sides = {"front": ((-n, n), (n, n)), "right": ((-n, -n), (-n, n)), "left": ((n, n), (n, -n)), "back": ((n, -n), (-n, -n))}
+        out = []
+        for name, (p, q) in sides.items():
+            see = self.depth((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+            if see > .04:
+                out.append((see, name, [(*p, a), (*q, a), (*q, b), (*p, b)]))
+        return [(name, quad) for _see, name, quad in sorted(out)]
+
+    def band(self, quad, v0, v1, wave=0.0):
+        """A part of a side, from the height ``v0`` to ``v1``. ``wave`` is how
+        much its upper edge goes up and down."""
+        (l0, z0, _), (l1, z1, _) = quad[0], quad[1]
+        n = 12
+        top = [self.vertex(lerp(l0, l1, i / n), lerp(z0, z1, i / n), v0 + (wave if i % 2 else 0)) for i in range(n + 1)]
+        return top + [self.vertex(l1, z1, v1), self.vertex(l0, z0, v1)]
+
+    def paint(self):
+        st, n = self.st, self.HALF
+        hair, dark = self.mark, mix(self.mark, INK, .35)
+
+        def cube(p):
+            for name, quad in self.faces_():
+                shade = 0 if name == "front" or st.turn < .1 or name == "back" else .16
+                skin = mix(self.fur, COOL, shade)
+                p.shape(poly([self.vertex(*q) for q in quad]), skin, OUT, 0, 0)
+                beard = mix(hair, COOL, shade)
+                if name == "front":
+                    # Round the mouth, and up to the ears.
+                    (l0, z, _), (l1, _, _) = quad[0], quad[1]
+                    edge = [(l0, .54), (lerp(l0, l1, .10), .60), (lerp(l0, l1, .24), .67), (lerp(l0, l1, .5), .645), (lerp(l0, l1, .76), .67), (lerp(l0, l1, .90), .60), (l1, .54)]
+                    p.shape(poly([*[self.vertex(l, z, v) for l, v in edge], self.vertex(l1, z, self.LOW), self.vertex(l0, z, self.LOW)]), beard, IN, 0, 0)
+                elif name == "back":
+                    p.shape(poly(self.band(quad, self.TOP, .74)), hair, OUT, 0, 0)
+                else:
+                    ahead = quad[0] if quad[0][1] > 0 else quad[1]
+                    behind = quad[1] if ahead is quad[0] else quad[0]
+                    at = lambda t, v: self.vertex(ahead[0], lerp(ahead[1], behind[1], t), v)
+                    p.shape(poly([at(0, .54), at(.30, .50), at(.36, .30), at(.40, self.TOP), at(1, self.TOP), at(1, .74), at(.62, .74), at(.52, self.LOW), at(0, self.LOW)]), beard, IN, 0, 0)
+                    # An ear, which is a small square.
+                    p.shape(poly([at(.36, .42), at(.54, .42), at(.54, .62), at(.36, .62)]), skin, IN, 0, 0)
+                p.line(poly([self.vertex(*q) for q in quad]), OUT)
+        st.part("head", "head", 50.0, cube)
+
+        def slab(p):
+            # The curls: a slab on the top that hangs a little over each side.
+            m = n * 1.10
+            spots = []
+            for i in range(6):
+                for j in range(6):
+                    l, z = lerp(-m, m, i / 5), lerp(-m, m, j / 5)
+                    # Each row is half a curl from the next one.
+                    l += (j % 2 - .5) * m * .18
+                    z += (i % 2 - .5) * m * .18
+                    x, y = self.vertex(l, z, self.TOP - .10 - .025 * ((i + 2 * j) % 3))
+                    spots.append((x, y, self.hh * (.112 + .012 * ((i + j) % 2))))
+                    if (i in (0, 5) or j in (0, 5)) and self.depth(l, z) > -.05:
+                        x, y = self.vertex(l, z, self.TOP + .02 + .035 * ((i + j) % 2))
+                        spots.append((x, y, self.hh * (.095 + .014 * ((i + j) % 3))))
+            p.puffs(spots, hair, OUT * .5, FINE, shine=.10)
+        st.part("hair", "head", 55.5, slab)
+        if st.front:
+            self.front()
+
+    def front(self):
+        def features(p):
+            # A nose that is a wedge, and a moustache in two halves.
+            hh = self.hh
+            a, b, c = self.put(0, .43, .47), self.put(0, .58, .615), self.put(0, .43, .645)
+            if self.st.turn < .1:
+                w = hh * .058
+                p.shape(poly([(a[0] - w * .4, a[1]), (a[0] + w * .4, a[1]), (b[0] + w, b[1] + hh * .02), (b[0] - w, b[1] + hh * .02)]), mix(self.fur, (226, 70, 80), .12), IN, 0, 0)
+            else:
+                p.shape(poly([a, b, c, (c[0] - hh * .05 * self.c, c[1])]), mix(self.fur, (226, 70, 80), .12), IN, 0, 0)
+            for s in (-1, 1):
+                if self.depth(s * .2, .43) > .02:
+                    q = [self.put(s * l, .45, v) for l, v in ((0, .665), (.10, .655), (.225, .735), (.10, .735), (0, .715))]
+                    p.shape(poly(q), self.mark, IN * .9, 0, 0)
+        self.st.part("nose", "head", 55.0, features)
+
+    def mouth(self, p, e, skin, line):
+        """An opening in the beard. It has corners too."""
+        w = .115 * self.st.spec.face.mouth_width * (1 + .3 * e.wide)
+        up, gap = .775, max(.030, e.open * .15)
+        lift = .030 * e.smile
+        q = [self.put(-w, .44, up - lift), self.put(0, .44, up + lift * .4), self.put(w, .44, up - lift), self.put(w * .8, .44, up + gap), self.put(-w * .8, .44, up + gap)]
+        p.shape(poly(q), (112, 34, 48) if e.open > .05 else mix(self.fur, (190, 70, 80), .45), IN * .8, 0, 0)
+
+PORTRAITS: Dict[str, Type[Beast]] = {"will_force": WillForce, "edgar_crow": Crow, "agatha_grizzly": AgathaGrizzly, "stanley_cubrick": StanleyCubrick}
+
+__all__ = ["PORTRAITS", "AgathaGrizzly", "Crow", "StanleyCubrick", "WillForce"]

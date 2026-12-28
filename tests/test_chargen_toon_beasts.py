@@ -164,3 +164,17 @@ def test_the_white_face_of_a_mime_is_of_the_toon_look():
         assert ({"face_paint", "eye_diamonds"} <= {p.name for p in parts(spec, view)}) == (view.c > -.1)
     spec.family = "humanoid"
     assert any("only the toon family" in e for e in specs.validate(spec))
+
+
+def test_agatha_and_cubrick_have_heads_of_their_own():
+    """A bear with white curls that her ears come out through, and a man whose
+    head is a cube: its sides are straight, and it has two of them in a
+    three-quarter view."""
+    agatha, cubrick = beast("bear", portrait="agatha_grizzly"), person("average_male", head={"portrait": "stanley_cubrick"})
+    for view in VIEWS:
+        names = {p.name for p in parts(agatha, view)}
+        assert {"quiff", "ear_left", "ear_right"} <= names, view.key
+        drawn = {p.name: p for p in parts(cubrick, view)}
+        assert {"head", "hair"} <= set(drawn) and ("nose" in drawn) == (view.c > -.1), view.key
+        rows, cols = np.nonzero(painted([drawn["head"]], build(specs.check(cubrick))))
+        assert .75 < np.ptp(rows) / np.ptp(cols) < 1.25 or view.key.endswith("3q"), view.key

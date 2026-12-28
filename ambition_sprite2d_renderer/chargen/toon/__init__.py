@@ -51,7 +51,7 @@ def draw_view(fig, view, canvas) -> List[Part]:
     check_settings(fig.spec)
     stage = Stage(fig, view, canvas)
     figure.draw(stage)
-    (head if fig.spec.head.species == "human" else beast).draw(stage)
+    (beast if fig.spec.head.species != "human" or fig.spec.head.portrait else head).draw(stage)
     hair.draw(stage)
     if fig.spec.face.makeup in PAINTS:
         PAINTS[fig.spec.face.makeup](stage, stage.head)
