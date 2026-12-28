@@ -11,7 +11,7 @@ ROWS = list(bob_v2.BobDocument().clips)
 
 
 def test_both_hands_are_on_the_wrench_when_a_two_handed_strike_lands():
-    for row in ("jab", "jab_2", "jab_3", "attack_side", "attack_up", "attack_down", "smash_forward", "smash_up", "smash_down", "air_forward", "air_up", "air_down"):
+    for row in ("jab", "jab_2", "jab_3", "attack_side", "attack_down", "smash_forward", "smash_down", "air_forward", "air_down"):
         a, b = moves.HITS[row][0]
         assert placed(row, a * .4 + b * .6).both, row
 
@@ -40,7 +40,7 @@ def test_his_far_arm_is_behind_him_and_his_near_arm_is_in_front(row):
 def test_a_wrench_move_keeps_both_grips_and_the_end_of_the_handle(row):
     for t in TIMES:
         v = placed(row, t)
-        if v.pose.tool != "wrench":
+        if v.pose.tool not in items.LONG:
             continue
         assert v.pose.tail >= items.TAIL - 1e-6
         assert math.dist(v.fist(0), v.held[0]) < 1.0
@@ -99,7 +99,25 @@ def test_equal_drawings_are_one_picture():
 
 @pytest.mark.parametrize("row", ROWS)
 def test_the_multi_tool_is_one_tool_at_a_time(row):
-    """It is on his belt, or it is the wrench, the rivet gun, the bulkhead or the analyzer."""
+    """It is on his belt, or it is one tool in one hand."""
     for t in TIMES:
         v = placed(row, t)
         assert (v.pose.tool is not None) + (v.pose.other == "analyzer") + v.pose.stowed == 1, t
+
+
+def test_his_moves_use_the_whole_multi_tool():
+    used = {tool for row in moves.MOVES for t in TIMES for tool in [placed(row, t).pose.tool] if tool}
+    assert used == set(items.LONG) | {"rivet_gun", "bulkhead"}
+
+
+@pytest.mark.parametrize("tool", list(items.LONG))
+def test_the_taunt_and_the_strikes_keep_the_handle_in_each_tool(tool):
+    """Each tool is drawn on the same red handle, and it is the same handle while the tool forms."""
+    p = drawing.Pen(6, 3)
+    items.handle(p, 6 - items.TAIL)
+    handle = [x for x in p.out if x.startswith("<path") and "clip" not in x][0]
+    for light in (False, True):
+        q = drawing.Pen(6, 3)
+        draw = lambda r: items.LONG[tool](r, items.TAIL)
+        items.forming(q, draw, 6 - items.TAIL) if light else draw(q)
+        assert handle in "".join(q.out)

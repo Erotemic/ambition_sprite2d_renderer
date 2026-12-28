@@ -120,6 +120,8 @@ def kept(row, t) -> Pose:
 
 
 STAYS = {"fight_idle", "fight_walk", "block", "shield_hit", "shield_release", "jab_2", "jab_3", "smash_forward_charge", "smash_up_charge", "smash_down_charge", "air_land"}
+#: (frames, duration_ms, loop) where a row needs more frames than v1 had.
+FRAMES = {"taunt": (18, 50, False)}
 FORMING = .035                 # how long a tool is light, as a part of the row (one frame or more)
 
 
@@ -135,6 +137,7 @@ def forms(row, pose, t):
 def clip_of(row):
     """(frames, duration_ms, loop) of a row."""
     if row in MADE: return MADE[row][2], MADE[row][3], True
+    if row in FRAMES: return FRAMES[row]
     k = data()["clips"][row]; return k["frames"], k["duration_ms"], k["loop"]
 
 
@@ -149,6 +152,9 @@ def look_at(row, t) -> Bob:
     """Bob with the face of ``row`` at ``t``."""
     if row in MADE:
         a, b = BLINK.get(row, (2, 2)); return Bob(face=replace(Face(), eyes=0.0 if a < t < b else 1.0))
-    if row in MOVES: return Bob(face=Face(**FACES[MOVES[row][1]]))
+    if row in MOVES:
+        name = MOVES[row][1]
+        if not isinstance(name, str): name = [n for at, n in name if at <= t + 1e-9][-1]
+        return Bob(face=Face(**FACES[name]))
     faces = data()["clips"][row]["faces"]; eyes, mouth = faces[min(len(faces) - 1, round(t * (len(faces) - 1)))]
     face = Face(**FACES["happy" if mouth == "smile" and eyes == "open" else "asleep" if row == "sleep" else EYES[eyes]]); return Bob(face=replace(face, mouth=max(face.mouth, MOUTHS[mouth])))

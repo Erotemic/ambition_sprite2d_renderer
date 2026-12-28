@@ -64,7 +64,7 @@ def tool_joint(v):
     """The hand of v1 for the effects: its -y goes along the tool, and ``WRENCH_HEAD`` is at the end that hits."""
     at, angle = v.held
     a = math.radians(angle + 90)
-    if v.pose.tool == "wrench":
+    if v.pose.tool in items.LONG:
         end = None
     elif v.pose.tool == "rivet_gun":
         end = (226 - 34 * v.pose.kick, -38)
@@ -161,7 +161,7 @@ def effects(doc, animation, frame_count):
 
     def back(canvas, t, world, params):
         _, v = doc.figure(animation, t)
-        behind(canvas, t, world, params if v.pose.tool == "wrench" else dict(params, **{"fx.trail": 0.0}))
+        behind(canvas, t, world, params if v.pose.tool in items.LONG else dict(params, **{"fx.trail": 0.0}))
 
     def before(canvas, t, world, params):
         gone = params.get("fx.packet", 0.0)
@@ -206,8 +206,9 @@ def tool_outline(row: str, t: float) -> List[Tuple[float, float]]:
     if not v.held:
         return []
     at, angle = v.held
-    shift = v.pose.tail if v.pose.tool == "wrench" else 0
-    return [on_frame(v, (at[0] + p[0], at[1] + p[1])) for p in (turn((x - shift, y), (0, 0), math.radians(angle)) for x, y in items.HULL[v.pose.tool])]
+    long = v.pose.tool in items.LONG
+    shift = v.pose.tail if long else 0
+    return [on_frame(v, (at[0] + p[0], at[1] + p[1])) for p in (turn((x - shift, y), (0, 0), math.radians(angle)) for x, y in items.HULL["long" if long else v.pose.tool])]
 
 
 @lru_cache(maxsize=1)

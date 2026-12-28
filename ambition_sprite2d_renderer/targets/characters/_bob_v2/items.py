@@ -50,6 +50,95 @@ def wrench(p, tail):
     handle(p, 6 - tail)
 
 
+def shaft(p, tail, end, half=13):
+    """The steel shaft of a long tool, from the handle to ``end``."""
+    K = lambda x, y: c(x - tail, y); p.shape([K(140, -half), K(end, -half), K(end, half), K(140, half)], 'b_steel', ([K(130, 3), K(end + 9, 3), K(end + 9, 40), K(130, 40)], 'b_steel_sh'))
+
+
+def hammer(p, tail):
+    """A sledgehammer."""
+    X = lambda x, y: (x - tail, y); K = lambda x, y: c(x - tail, y); shaft(p, tail, 312)
+    p.shape(rounded([X(294, -84), X(372, -84), X(372, 84), X(294, 84)], 12), 'b_iron', ([K(280, 30), K(390, 24), K(390, 100), K(280, 100)], 'b_iron_sh'))
+    for y in (-58, 58): p.shape([K(290, y - 9), K(376, y - 9), K(376, y + 9), K(290, y + 9)], 'b_vest')
+    handle(p, 6 - tail)
+
+
+def hook(p, tail):
+    """The hook of a crane, on a block."""
+    X = lambda x, y: (x - tail, y); K = lambda x, y: c(x - tail, y); shaft(p, tail, 240)
+    p.shape([X(262, -14), X(300, -52), X(346, -46), X(372, -8), X(362, 38), X(326, 58), X(290, 46), K(280, 22), X(306, 28), X(332, 20), X(340, -6), X(326, -24), X(304, -20), X(286, 8), K(262, 14)], 'b_steel',
+            ([K(250, 6), X(300, 30), K(390, 10), K(390, 80), K(250, 80)], 'b_steel_sh'))
+    p.shape(rounded([X(216, -36), X(272, -36), X(272, 36), X(216, 36)], 9), 'b_vest', ([K(200, 12), K(290, 10), K(290, 60), K(200, 60)], 'b_vest_sh')); p.disc(244 - tail, 0, 12, 12, 'b_iron', FINE); handle(p, 6 - tail)
+
+
+def pile_driver(p, tail):
+    """A road breaker: a fat air cylinder with a chisel."""
+    X = lambda x, y: (x - tail, y); K = lambda x, y: c(x - tail, y)
+    p.shape([K(262, -14), K(352, -14), K(374, 0), K(352, 14), K(262, 14)], 'b_steel', ([K(250, 3), K(380, 3), K(380, 30), K(250, 30)], 'b_steel_sh'))
+    p.shape(rounded([X(146, -40), X(252, -40), X(274, -26), X(274, 26), X(252, 40), X(146, 40)], 12), 'b_vest', ([K(130, 13), K(290, 10), K(290, 60), K(130, 60)], 'b_vest_sh'))
+    for x in (176, 212): p.shape([K(x, -42), K(x + 15, -42), K(x + 15, 42), K(x, 42)], 'b_iron')
+    handle(p, 6 - tail)
+
+
+def drill(p, tail, turn=0):
+    """A drill with a cone. ``turn`` from 0 to 1 moves its thread."""
+    X = lambda x, y: (x - tail, y); K = lambda x, y: c(x - tail, y); half = lambda x: 46 * (376 - x) / 146
+    p.shape([K(230, -46), K(376, 0), K(230, 46)], 'b_steel', ([K(220, 10), K(376, 2), K(376, 60), K(220, 60)], 'b_steel_sh'))
+    for k in range(4):
+        x = 238 + 34 * (k + turn)
+        if x < 346: p.mark([X(x, -half(x)), X(x + 9, 0), X(x + 22, half(x + 22))], width=p.line * .8)
+    p.shape(rounded([X(146, -38), X(236, -50), X(236, 50), X(146, 38)], 9), 'b_vest', ([K(130, 14), K(250, 14), K(250, 60), K(130, 60)], 'b_vest_sh')); p.shape([K(204, -48), K(220, -50), K(220, 50), K(204, 48)], 'b_iron'); handle(p, 6 - tail)
+
+
+def cog(p, tail):
+    """A big loose gear."""
+    X = lambda x, y: (x - tail, y); shaft(p, tail, 262); m = (302, 0); pts = []
+    for k in range(9):
+        for g, r in ((-13, 56), (-9, 74), (9, 74), (13, 56)): a = math.radians(40 * k + g); pts.append(c(*X(m[0] + r * math.cos(a), r * math.sin(a))))
+    low = [c(*X(m[0] + 90, 18)), c(*X(m[0] + 90, 90)), c(*X(m[0] - 90, 90)), c(*X(m[0] - 90, 30))]
+    p.shape(pts, 'b_gold', (low, 'b_vest_sh')); p.disc(m[0] - tail, 0, 26, 26, 'b_iron', p.line); p.disc(m[0] - tail, 0, 9, 9, 'b_steel', FINE); handle(p, 6 - tail)
+
+
+def weight(p, tail):
+    """A counterweight: a block of iron with a ring."""
+    X = lambda x, y: (x - tail, y); K = lambda x, y: c(x - tail, y); shaft(p, tail, 262)
+    p.shape(rounded([X(262, -46), X(372, -70), X(372, 70), X(262, 46)], 13), 'b_iron', ([K(250, 20), K(390, 24), K(390, 90), K(250, 90)], 'b_iron_sh'))
+    p.shape([K(300, -58), K(316, -61), K(316, 61), K(300, 58)], 'b_vest'); p.shape(rounded([X(246, -26), X(268, -26), X(268, 26), X(246, 26)], 6), 'b_steel'); handle(p, 6 - tail)
+
+
+def jack(p, tail):
+    """A jack stand: a post with teeth and a cradle on the end."""
+    X = lambda x, y: (x - tail, y); K = lambda x, y: c(x - tail, y); shaft(p, tail, 340, 17)
+    for x in range(178, 330, 22): p.mark([X(x, -17), X(x + 9, -5)], width=FINE)
+    p.shape([K(330, -66), K(374, -78), K(374, -50), K(354, -40), K(354, 40), K(374, 50), K(374, 78), K(330, 66)], 'b_grip', ([K(320, 24), K(390, 24), K(390, 90), K(320, 90)], 'b_grip_sh')); handle(p, 6 - tail)
+
+
+def pry_bar(p, tail):
+    """A flat bar with a split wedge: the shim."""
+    X = lambda x, y: (x - tail, y); K = lambda x, y: c(x - tail, y); shaft(p, tail, 280, 15)
+    p.shape([K(262, -22), X(300, -30), K(374, 8), K(374, 20), K(262, 24)], 'b_steel', ([K(250, 8), K(380, 14), K(380, 40), K(250, 40)], 'b_steel_sh')); p.mark([X(326, 14), X(372, 15)], width=FINE); handle(p, 6 - tail)
+
+
+def valve(p, tail):
+    """A pipe with a wheel valve and a nozzle: it lets the pressure out."""
+    X = lambda x, y: (x - tail, y); K = lambda x, y: c(x - tail, y); shaft(p, tail, 320, 20)
+    p.shape([K(312, -24), K(372, -40), K(372, 40), K(312, 24)], 'b_gold', ([K(300, 10), K(390, 12), K(390, 60), K(300, 60)], 'b_vest_sh')); p.shape([K(228, -56), K(242, -56), K(242, -18), K(228, -18)], 'b_iron')
+    p.shape(rounded([X(196, -72), X(274, -72), X(274, -54), X(196, -54)], 8), 'b_grip'); handle(p, 6 - tail)
+
+
+def antenna(p, tail):
+    """The antenna: a mast with cross bars."""
+    X = lambda x, y: (x - tail, y); shaft(p, tail, 366, 8)
+    for x, h in ((214, 64), (262, 52), (308, 40), (350, 28)):
+        p.mark([X(x, -h), X(x, h)], width=p.line * 2.3); p.mark([X(x, -h + 3), X(x, h - 3)], 'b_steel', p.line * .9)
+    p.disc(368 - tail, 0, 11, 11, 'b_grip', p.line); handle(p, 6 - tail)
+
+
+def spoon(p, tail):
+    """A very small spoon."""
+    X = lambda x, y: (x - tail, y); shaft(p, tail, 176, 5); p.shape([X(172, -7), X(190, -15), X(212, -10), X(219, 0), X(212, 10), X(190, 15), X(172, 7)], 'b_steel', ([c(*X(170, 4)), c(*X(222, 3)), c(*X(222, 20)), c(*X(170, 20))], 'b_steel_sh')); handle(p, 6 - tail)
+
+
 def rivet_gun(p, kick=0):
     """A fat air gun. The barrel is over his fist, and ``kick`` pulls the ram back into it."""
     k = -kick; handle(p, -88, upright=True)
@@ -91,10 +180,12 @@ def packet(p):
 
 
 #: What an item covers from the fist, for the size of its picture: (x, y, width, height).
-REACH = dict(wrench=(-170, -90, 640, 180), belt=(-30, -60, 230, 120), rivet_gun=(-70, -100, 330, 220), bulkhead=(-90, -150, 390, 300), analyzer=(-60, -190, 130, 270), packet=(-70, -50, 140, 100))
+REACH = dict(long=(-170, -110, 640, 220), belt=(-30, -60, 230, 120), rivet_gun=(-70, -100, 330, 220), bulkhead=(-90, -150, 390, 300), analyzer=(-60, -190, 130, 270), packet=(-70, -50, 140, 100))
 #: The outline that hits.
-HULL = dict(wrench=((40, -20), (40, 20), (HEAD_AT, -56), (HEAD_AT, 50), (WRENCH, -44), (WRENCH, 44)), rivet_gun=((60, -70), (60, 0), (236, -62), (236, -12)),
+HULL = dict(long=((40, -20), (40, 20), (HEAD_AT, -56), (HEAD_AT, 50), (WRENCH, -44), (WRENCH, 44)), rivet_gun=((60, -70), (60, 0), (236, -62), (236, -12)),
             bulkhead=((56, -118), (262, -118), (262, 118), (56, 118)))
 #: Where the solid handle of a forming tool is.
 HANDLE = dict(rivet_gun=((-88,), dict(upright=True)), bulkhead=((-66,), {}))
+#: The tools with a long handle: he holds them as the wrench, and the drawing knows how much is behind his fist.
+LONG = dict(wrench=wrench, hammer=hammer, hook=hook, pile_driver=pile_driver, drill=drill, cog=cog, weight=weight, jack=jack, pry_bar=pry_bar, valve=valve, antenna=antenna, spoon=spoon)
 DRAW = dict(rivet_gun=rivet_gun, bulkhead=bulkhead, analyzer=analyzer, packet=packet)

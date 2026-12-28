@@ -78,9 +78,10 @@ def figure(a, view, pose=None):
     def tool():
         if not v.held: return
         at, g = v.held; n = q.tool; t = _step(q.tail, 4); k = _step(q.kick * 34, 6)
-        draw = dict(wrench=lambda p: items.wrench(p, t), rivet_gun=lambda p: items.rivet_gun(p, k)).get(n) or items.DRAW[n]
-        grip, kw = ((6 - t,), {}) if n == 'wrench' else items.HANDLE.get(n, ((), {}))
-        add(n, (lambda p: items.forming(p, draw, *grip, **kw)) if q.forming else draw, at, g, items.REACH[n])
+        long = items.LONG.get(n); draw = (lambda p: long(p, t)) if long else (lambda p: items.rivet_gun(p, k)) if n == 'rivet_gun' else items.DRAW[n]
+        if n == 'drill' and q.kick: draw = lambda p: items.drill(p, t, round(q.kick * 3) / 3 % 1)
+        grip, kw = ((6 - t,), {}) if long else items.HANDLE.get(n, ((), {}))
+        add(n, (lambda p: items.forming(p, draw, *grip, **kw)) if q.forming else draw, at, g, items.REACH['long' if long else n])
 
     def far_arm():
         if q.other:
