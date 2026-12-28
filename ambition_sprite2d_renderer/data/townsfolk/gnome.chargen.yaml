@@ -67,6 +67,7 @@ outfit:
   tunic_extension: 0.035
   outer_color: '#505e36'
 game:
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up]
   character_id: gnome
   description: A compact woodland gnome in a red felt cap, a green tunic and sturdy
     boots. A beard is an independent appearance choice.
