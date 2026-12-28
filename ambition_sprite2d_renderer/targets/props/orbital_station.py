@@ -800,9 +800,11 @@ def galley(c: Canvas, w, h):
         _handle(c,x+15,h*.28-11,15)
     _line(c,[(9,h*.28-1),(w-9,h*.28-1)],1.2,STEEL_DARK)
     # Small menu display, using meaningful short station-menu labels.
-    _panel(c,12,top-25,104,top-6,STEEL_DARK)
-    letters(c,"GALLEY",18,top-22,5,AMBER)
-    letters(c,"SOUP  TEA",18,top-13,5,HULL_LIGHT)
+    # The gate is one ladder down, and people come up from it green.
+    _panel(c,12,top-31,104,top-5,STEEL_DARK)
+    letters(c,"GALLEY",18,top-28,5,AMBER)
+    letters(c,"CRACKERS",18,top-20,5,HULL_LIGHT)
+    letters(c,"GINGER ALE",18,top-12,5,HULL_LIGHT)
     # Induction plate: the pan has a rim, a bowl and a connected handle.
     _rounded(c,135,top-10,202,top-3,2,INK)
     _ellipse(c,148,top-7,8,2.2,(111,128,136))
