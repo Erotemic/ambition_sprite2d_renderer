@@ -43,3 +43,11 @@ def test_her_legs_stay_on_her_hips_in_every_move(name):
         for k in range(count):
             pose, view, _ = a.motion.at(row, a.time(row, k, count)); v = parts.Placed(LOOK, view.removesuffix("~"), pose)
             for J in v.legs: assert math.dist(J["hip"], v.move(v.middle)) < 100, (row, k)
+
+
+@pytest.mark.parametrize("lean", [90, 140, 180, -140, -90])
+def test_the_coat_keeps_its_size_when_she_is_upside_down(lean):
+    """The width of the cloth turns with the cloth. If it does not, the coat becomes a line when it hangs to one side."""
+    size = lambda pts: abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))) / 2
+    _, h = coat("side", lean=lean, root=(0, -900), grounded=False); outline = drawing.SKIRT["side"][0]; bend = h.bend(outline, h.near)
+    assert size([bend(q)[:2] for q in outline]) > .55 * size([q[:2] for q in outline])

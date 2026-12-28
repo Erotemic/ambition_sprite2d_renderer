@@ -20,7 +20,7 @@ from ._cast.figure import turned
 from ._cast.motion import Kept
 from ._cast.rig import way
 from ._cast.target import TURN, Actor
-from ._eve_v2 import drawing, parts
+from ._eve_v2 import airborne, drawing, parts
 from ._cast import tuck
 
 TARGET_NAME = "eve_v2"
@@ -42,8 +42,11 @@ WAVES = dict(run=1, dash=1, fall=1, wall_slide=1, jump=1, dash_attack=2, special
 #: Rolls on the floor: (how much of the row is the kept clip, where the roll starts, if it goes back). ``tuck`` has the roll.
 ROLLS = dict(roll_forward=(0, 0, False), roll_back=(0, 0, True), tech_roll=(0, 0, False), getup_roll=(0, .40, True), ledge_roll=(.26, .08, False))
 JOIN = .16                                          # how long a roll takes to come out of its kept start
+CHEER = (204, 252)                                  # the raised arm of a victory: beside her hood and not on it
 STRIKES_BEHIND, AWAY_FROM_IT = ("air_back",), (36, -12)   # a far hand that strikes behind her: her near arm is in front of her then, so that both hands show
-OFF_FACE = dict.fromkeys(("dizzy", "hit_high", "grabbed", "grabbed_pummel", "grab_escape"), (66, -52))   # rows in which the old near arm goes over her face: it is in front of her chest
+UP_IN_FRONT = ((-20, -70), (-34, -76))              # both hands over her head from the side: they go up in front of her face, not over it
+HANDS_UP = {"ledge_grab": .85, "ledge_hang": .85, "throw_up": 1, "throw_down": 1, "ledge_getup": 1, "ledge_roll": 1, "ledge_attack": 1, "tech": 1, "wall_tech": 1, "ceiling_tech": 1, "shield_break_launch": 1, "item_throw": 1, "item_swing": 1, "item_swing_up": 1, "item_swing_down": 1}
+OFF_FACE = {**dict.fromkeys(("dizzy", "hit_high", "grabbed", "grabbed_pummel", "grab_escape"), (66, -52)), "hit_air": (20, -14)}   # rows in which the old near arm goes over her face: it is in front of her chest
 LEG = sum(math.dist(parts.E.VIEWS['side']['legs'][0][a], parts.E.VIEWS['side']['legs'][0][b]) for a, b in (('hip', 'knee'), ('knee', 'ankle')))
 LEFT_BEHIND, BEFORE = 1.3, .07                      # degrees of cloak for each degree of lean in the last part of the clip
 
@@ -64,6 +67,8 @@ FROM_BEHIND = .3                                    # a stride and a swing go aw
 THICK = ((0, 52, 52), (150, 62, 62), (270, 70, 70)); KNEE, FIST = 44, 30
 ON_FLOOR = ("roll_", "tech_roll", "ledge_roll", "getup_roll", "prone", "crawl", "death")   # rows in which something always touches the floor
 PROPPED = 9                                         # degrees: when she lies on her back, the full hood holds her head up
+LAID_BACK = -17                                     # the same with the hood down: her head goes back over the roll of cloth, to the floor
+CROWN = ((-8, -146), (26, -128))                    # the top of her curls
 
 
 def softer(thigh, shin):
@@ -80,6 +85,8 @@ def past_face(g):
 
 class Moves(Kept):
     """Her old clips on her new bones: her feet go where they went, her strikes are stretched, and the cloak lags behind her."""
+
+    hood = True                # False: her head is as big as her hair
 
     def flat(self, view):
         """The angle of a flat foot in the old rig of this view."""
@@ -105,13 +112,12 @@ class Moves(Kept):
     def off_floor(self, row, pose, view):
         """How far a body that rolls or lies must go up, so that no part of it is in the floor. In a roll on the floor it also goes down to it."""
         g = math.radians(pose.lean); v = parts.Placed(look("calm"), view.removesuffix("~"), pose); hips = parts.Placed.HIPS + v.root[1]; neck = sum(v.neck) / 2, -4
-        low = [hips - up * math.cos(g) + (front if math.sin(g) > 0 else back) for up, front, back in THICK] + [v.move(neck)[1] + turn(q[:2], neck, math.radians(pose.lean * .35 + pose.head))[1] - neck[1] + drawing.LINE / 2 for q in drawing.HOOD[v.name][0]] + [J["knee"][1] + KNEE for J in v.legs] + [v.fist(i)[1] + FIST for i in (0, 1)]; low.append(max(v._sole(J, R) for J, R in zip(v.legs, v.rest_legs))); return max(-1e9 if row.startswith(ON_FLOOR) else 0.0, max(low) - self.floor)
+        low = [hips - up * math.cos(g) + (front if math.sin(g) > 0 else back) for up, front, back in THICK] + [v.move(neck)[1] + turn(q[:2], neck, math.radians(pose.lean * .35 + pose.head))[1] - neck[1] + drawing.LINE / 2 for q in (drawing.HOOD[v.name][0] if self.hood else [*drawing.HAIR_FULL[v.name], *CROWN])] + ([] if self.hood else [v.move(q[:2])[1] for q in drawing.DOWN[v.name][0]]) + [J["knee"][1] + KNEE for J in v.legs] + [v.fist(i)[1] + FIST for i in (0, 1)]; low.append(max(v._sole(J, R) for J, R in zip(v.legs, v.rest_legs))); return max(-1e9 if row.startswith(ON_FLOOR) else 0.0, max(low) - self.floor)
 
     def stretched(self, row, t, arms):
         """A strike reaches: the arm is nearer to straight while its accent shows."""
         out = list(arms)
         if row.startswith(("shield_hold", "shield_hit", "parry")): out[0] = GUARD
-        if row in ("ledge_grab", "ledge_hang"): out = [(u + turned(-84 - u) * .7, g + turned(-72 - g) * .7) for u, g in out]
         for limb, k in reaching(row, t):
             i = "nf".index(limb[0]); u, g = out[i]
             if limb[1] == "e": out[i] = (u + turned(ELBOW[0] - u) * k, g + (ELBOW[1] - g) * k)
@@ -119,15 +125,32 @@ class Moves(Kept):
                 a, b = math.radians(u), math.radians(g); way_ = math.degrees(math.atan2(math.sin(a) + 1.6 * math.sin(b), math.cos(a) + 1.6 * math.cos(b)))
                 if i and turned(way_ - 100) > 0 and way_ % 360 < 200: way_ = BACK_WAY
                 out[i] = (u + turned(way_ - u) * STRETCH * k, g + turned(way_ - g) * STRETCH * k)
+        if row in HANDS_UP:
+            for i, goal in enumerate(UP_IN_FRONT):    # only a hand that is up over her shoulder
+                S, F = self.reached(out[i]); k = HANDS_UP[row] * max(0.0, min(1.0, (-F[1] - (100 if i else 30)) / 60)); out[i] = tuple(a + turned(b - a) * k for a, b in zip(out[i], goal))
         if row in OFF_FACE:
             k = max(0.0, min(1.0, (abs(turned(out[0][0] - 90)) - 30) / 50)); out[0] = tuple(a + turned(b + .2 * turned(a - b) - a) * k for a, b in zip(out[0], OFF_FACE[row]))
+        if row == "victory":
+            k = max(0.0, min(1.0, (abs(turned(out[0][0] - 90)) - 40) / 60)); out[0] = tuple(a + turned(b - a) * k for a, b in zip(out[0], CHEER))
         if row in STRIKES_BEHIND:
             k = max([k for limb, k in reaching(row, t) if limb == "fh"], default=0); out[0] = tuple(a + turned(b - a) * k for a, b in zip(out[0], AWAY_FROM_IT))
         u, g = out[0]; way_ = u + turned(g - u) * .6
-        if u < 30: d = turned(past_face(way_) - way_); out[0] = (u + d, g + d)
+        if u < 30 and row not in HANDS_UP: d = turned(past_face(way_) - way_); out[0] = (u + d, g + d)
         return tuple(out)
 
+    @staticmethod
+    def reached(arm):
+        """Her elbow and her fist from her shoulder, for the angles of an arm."""
+        u, g = map(math.radians, arm); e = 85 * math.cos(u), 85 * math.sin(u); return e, (e[0] + 126 * math.cos(g), e[1] + 126 * math.sin(g))
+
+    def aloft(self, row, t):
+        """A row off the floor with its own body shapes. Her hands and her face are those of the kept clip."""
+        old, _, face = self.kept(row, t); q = airborne.at(row, t); up = max(abs(turned(u - 90)) for u, _ in q.arms)
+        pose = parts.Pose(lean=q.lean, head=q.head, root=q.root, grounded=False, legs=q.legs, arms=q.arms, hands=old.hands, shrug=26 * max(0.0, min(1.0, (up - 70) / 80)), scarf=q.stream, flare=q.flare, ripple=t * WAVES.get(row, 2) % 1)
+        return pose, q.view, face
+
     def at(self, row, t):
+        if row in airborne.KEYS: return self.aloft(row, t)
         if row not in ROLLS: return self.kept(row, t)
         kept, start, back = ROLLS[row]; old, view, face = self.kept(row, t)
         if kept and t <= kept: return old, view, face
@@ -146,7 +169,7 @@ class Moves(Kept):
         base, wave = STREAM.get(row, (0, 0)); base *= max([k for _, k in reaching(row, t)], default=0) if row in prism.LIMBS else 1; lag = LEFT_BEHIND * turned(j["torso"] - before["torso"]); flow = max(-25, min(55, base + wave * math.sin(4 * math.pi * t) + max(-20, min(25, lag))))
         pose = replace(pose, arms=arms, shrug=26 * max(0.0, min(1.0, (up - 70) / 80)), scarf=flow, hands=tuple(self.hand(row, t, k, clip["hands"][i][k]) for k in (0, 1)))
         if pose.grounded: down = (self._rest()["hip_height"] - j["hip_height"]) * self.scale; feet = self.stance(j, view); least = min(up for *_, up in feet) if row.startswith(ON_FLOOR) else 0; pose = replace(pose, stance=tuple((x, g, up - least) for x, g, up in feet), root=(j["hip_x"] * self.scale, down * CROUCH if down > 0 else down))
-        else: pose = replace(pose, legs=tuple((*softer(j[s + "lu"], j[s + "ll"]), turned(j[s + "lf"] - self.flat(view))) for s in "nf")); pose = replace(pose, lean=pose.lean + PROPPED * max(0, 1 - abs(turned(pose.lean + 88)) / 25)); pose = replace(pose, root=(pose.root[0], pose.root[1] - self.off_floor(row, pose, view)))
+        else: pose = replace(pose, legs=tuple((*softer(j[s + "lu"], j[s + "ll"]), turned(j[s + "lf"] - self.flat(view))) for s in "nf")); pose = replace(pose, lean=pose.lean + PROPPED * max(0, 1 - abs(turned(pose.lean + 88)) / 25), head=pose.head + (0 if self.hood else LAID_BACK * max(0, 1 - abs(turned(pose.lean + 88)) / 25))); pose = replace(pose, root=(pose.root[0], pose.root[1] - self.off_floor(row, pose, view)))
         if row in WAVES: pose = replace(pose, ripple=t * WAVES[row] % 1)
         if row == "double_jump":                    # she turns over as a ball
             ball, k = tuck.somersault(pose.lean); whole = tuck.pose(ball); mix = lambda a, b: tuple(x + turned(y - x) * k for x, y in zip(a, b))
@@ -216,7 +239,7 @@ EDGE, RIM = prism.IVORY, 2.4                        # the thin bright edge of a 
 UNIT = 58                                           # the size of an accent at a hand
 WAKE_STAYS = 4                                      # ticks after the strike
 TRAIL, LINKS = .16, 14                               # how long the wake follows a limb, as a part of the clip, and its facets
-AROUND = (-460, -460, 920, 920)
+AROUND = (-640, -640, 1280, 1280)                    # room for the wake of the widest strike
 
 
 def facet(pts, colour, rim=RIM):
@@ -344,7 +367,7 @@ def look(face, hood=True):
 
 @lru_cache(maxsize=None)
 def actor(name) -> Eve:
-    motion = Moves("eve_v2", parts.Placed.HIPS, drawing.Shape().floor); clips = motion.data["clips"]
+    motion = Moves("eve_v2", parts.Placed.HIPS, drawing.Shape().floor); motion.hood = LOOKS[name]; clips = motion.data["clips"]
     rows = [(r, c["frames"], c["duration_ms"]) for r, c in clips.items()] + [("turnaround", len(TURN), 44), ("turn_away", len(AWAY), 44)]
     m = {k: v for k, v in OLD.ACTOR_METADATA.items() if k != "sockets"}; m["visual"] = dict(m.get("visual", {}), canonical_source="ambition_sprite2d_renderer/targets/characters/_eve_v2/drawing.py")
     return Eve(name=name, figure=parts.figure, look=lambda f: look(f, LOOKS[name]), motion=motion, rows=rows, metadata=m, faces=FACES, body=(-80, 80, 845), face_box=(-10, -62, 215, 235),

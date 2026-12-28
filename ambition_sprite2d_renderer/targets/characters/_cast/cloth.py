@@ -91,9 +91,10 @@ class Hanging:
     def bend(self, outline, edges):
         """A function that moves a point of the part with this ``outline``. ``edges``: the angles of its back and front edge."""
         x0, y0 = self.waist; ring = [q[:2] for q in outline]; ring = list(zip(ring, ring[1:] + ring[:1])); top, low = min(a[1] for a, _ in ring), max(a[1] for a, _ in ring); a, b = edges
-        def across(x, y):
-            y = _between(top + 1, low - 24, y); xs = [p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) for p, q in ring if (p[1] - y) * (q[1] - y) < 0]
-            return _between(0, 1, (x - min(xs)) / max(1, max(xs) - min(xs))) if len(xs) > 1 else .5
+        def sides(y):
+            y = _between(top + 1, low - 24, y); xs = [p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) for p, q in ring if (p[1] - y) * (q[1] - y) < 0]; return (min(xs), max(xs)) if len(xs) > 1 else (x0, x0)
+        belt = sides(y0 + 4)
+        def across(x, y): l, r = sides(y); return _between(0, 1, (x - l) / max(1, r - l)) if r > l else .5
         def go(q):
             x, y = q[0], q[1]; d = y - y0
             if d <= 0: return q
@@ -101,7 +102,8 @@ class Hanging:
             for k in range(n):                                  # along the thread: it turns more the further it is from the belt
                 w = g * min(1, d * (k + .5) / n / self.SOFT) ; X -= math.sin(w) * d / n; Y += math.cos(w) * d / n
             deep = _between(0, 1, (d - 60) / 240) ** 2; Y += self.wave * deep * math.sin(t * 9.4 + 1.2)
-            return self._floor(x + X, y0 + Y) + tuple(q[2:])
+            root = belt[0] + (belt[1] - belt[0]) * t; wide = x - root; w = g * min(1, d / self.SOFT)      # its width turns with it, so that it keeps its shape
+            return self._floor(root + wide * math.cos(w) + X, y0 + Y + wide * math.sin(w)) + tuple(q[2:])
         return go
 
     def _floor(self, x, y):

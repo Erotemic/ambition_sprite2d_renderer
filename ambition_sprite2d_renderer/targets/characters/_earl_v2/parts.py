@@ -1,6 +1,8 @@
 """General Earl as named parts on the shared joints."""
 from __future__ import annotations
 
+import math
+
 from .._cast import rig
 from .._cast.figure import NAMES, Figure, turned
 from .._cast.rig import way
@@ -14,6 +16,15 @@ class Placed(rig.Placed):
     HIPS = 208
     GRIP = 28
     APART = 60
+    LONGER, FULL = .30, 70                          # his short arms stretch by this much when they are this many degrees from how they hang
+
+    def __init__(self, a, view, pose):
+        super().__init__(a, view, pose); self.arms = [self._stretched(J, R, g) for J, R, g in zip(self.arms, self.rest_arms, pose.arms)]
+
+    def _stretched(self, J, R, posed):
+        if not posed: return J
+        turn = abs(turned(way(J["shoulder"], J["elbow"]) - way(R["shoulder"], R["elbow"]) - self.pose.lean * .3)); k = 1 + self.LONGER * round(min(1, turn / self.FULL) * 4) / 4
+        S, E, W = J["shoulder"], J["elbow"], J["wrist"]; e = (S[0] + (E[0] - S[0]) * k, S[1] + (E[1] - S[1]) * k); return dict(J, elbow=e, wrist=(e[0] + (W[0] - E[0]) * k, e[1] + (W[1] - E[1]) * k))
 
 
 def figure(look, view, pose=None):
@@ -35,7 +46,7 @@ def figure(look, view, pose=None):
         f.add(f"{NAMES[i]}_epaulette", lambda p: E.draw_epaulette(p, v, i), J["shoulder"], q.lean + g, "hang", R["shoulder"])
 
     def arm(i):
-        J, (l1, l2), (u, g) = f.arm(i); w, o, n = v.girth[i], v.out[i], NAMES[i]
+        J, _, (u, g) = f.arm(i); l1, l2 = (round(math.dist(J[a], J[b]), 1) for a, b in (("shoulder", "elbow"), ("elbow", "wrist"))); w, o, n = v.girth[i], v.out[i], NAMES[i]
         f.add(f"{n}_hand", lambda p: E.draw_hand(p, s, o, v.hand_look, q.hands[i]), J["wrist"], g, "hang")
         f.ink(f"{n}_upper_arm_ink", E.upper_arm_outline(s, l1, w), J["shoulder"], u); f.ink(f"{n}_forearm_ink", E.forearm_outline(s, l2, w), J["elbow"], g)
         f.add(f"{n}_upper_arm", lambda p: E.draw_upper_arm(p, s, l1, o, w), J["shoulder"], u, "hang"); f.add(f"{n}_forearm", lambda p: E.draw_forearm(p, s, l2, o, w), J["elbow"], g, "hang")

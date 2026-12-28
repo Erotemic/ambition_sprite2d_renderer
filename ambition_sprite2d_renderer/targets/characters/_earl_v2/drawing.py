@@ -228,7 +228,7 @@ def draw_hand(p, s, o, look, hold='rest'):
     low = ((-14, 52), (-6, 49, 1), (4, 52), (12, 46, 1)) if look == 'front' else ((-20, 50), (-11, 48, 1), (-2, 54), (7, 48, 1), (16, 49), (22, 40, 1))
     p.shape(Q((-26, -8, 1), (-33, 12), (-31, 36), *low, (26, 38), (29, 28), (26, 22, 1), (37, 22), (41, 8), (35, -8), (24, -14, 1)), 'e_skin', shade(37))
     p.mark(Q((26, 23), (19, 17), (17, 8)), width=FINE * 1.3)
-    for x, y in [k[:2] for k in low if len(k) == 3]: p.mark(Q((x, y), (x - 4, y - 5), (x - 6, y - 12)), width=FINE * 1.3)
+    for x, y in [k[:2] for k in low if len(k) == 3][:2]: p.mark(Q((x, y), (x - 5, y - 11)), width=FINE)       # two fingers are enough: he is small on the screen
 
 
 def draw_epaulette(p, v, i):
