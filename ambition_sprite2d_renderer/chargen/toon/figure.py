@@ -196,6 +196,9 @@ def _shoulder(st: Stage, w: Clothes, depth: str, S, r: float, z: float) -> None:
     a, b = st_neck(st, y0)
     out = 1 if S[0] > (a + b) / 2 else -1
     neck = (max(st.span(y0, .6 * k)[1], b + .3 * k) if out > 0 else min(st.span(y0, .6 * k)[0], a - .3 * k), y0)
+    if w.muffled and st.turn > .1:
+        # Here the near arm is over the scarf, so its cloth starts below it.
+        neck = (neck[0] + out * 2.6 * k, neck[1] + 4.6 * k)
     top = (S[0] + out * r * .12, S[1] - r * .90)
     bend = (lerp(neck[0], top[0], .5), lerp(neck[1], top[1], .72))
     slope = [tuple((1 - t) ** 2 * p + 2 * t * (1 - t) * q + t * t * s for p, q, s in zip(neck, bend, top)) for t in (i / 12 for i in range(13))]
@@ -221,9 +224,23 @@ def _shoulder(st: Stage, w: Clothes, depth: str, S, r: float, z: float) -> None:
             return
         p.fill(line + f" L {S[0] + out * r * .3:.2f},{S[1] + r * .2:.2f} L {S[0] - out * (r - inner - .6):.2f},{crease + r * .12:.2f} L {edge:.2f},{crease:.2f} " + "".join(f"L {x:.2f},{y:.2f} " for x, y in ring) + "Z", w.sleeve)
         p.line(line, OUT)
+    # The cloth of a shoulder stops at the opening of a coat, and its lapel is
+    # over it. Under the crease, the arm is over the lapel.
+    inside = st.opening.get(out)
+
+    def outside(draw):
+        def cut(p):
+            if inside:
+                far = S[0] + out * 60 * k
+                p.within(poly([(inside[0][0], y0 - 20 * k), *inside, (far, inside[-1][1]), (far, y0 - 20 * k)]), lambda: draw(p))
+            else:
+                draw(p)
+        return cut
     if st.front:
-        st.part(f"{depth}_shoulder_slope", "torso", 30.4, ground)
-    st.part(f"{depth}_shoulder", "torso", z, cover)
+        st.part(f"{depth}_shoulder_slope", "torso", 30.01, outside(ground))
+    st.part(f"{depth}_shoulder", "torso", z, outside(cover))
+    if out in st.lapels:
+        st.part(f"{depth}_lapel", "torso", z + .05, lambda p: p.within(box(min(S[0], neck[0]) - 40 * k, y0 - 9 * k, max(S[0], neck[0]) + 40 * k, crease + r * .24), lambda: st.lapels[out](p)))
 
 
 def over_the_arms(parts: list) -> list:
@@ -232,9 +249,17 @@ def over_the_arms(parts: list) -> list:
     over an arm that is behind the trunk cuts a notch in the lapel."""
     depth = {p.name: p.z for p in parts}
     if "far_shoulder" in depth and "near_shoulder" in depth:
-        parts = [replace(p, z=max(p.z, depth["torso"] + .4)) if p.name in ("near_arm_u", "far_arm_u") else p for p in parts]
+        # They stay under a collar and a scarf.
+        parts = [replace(p, z=depth["torso"] + .4) if p.name in ("near_arm_u", "far_arm_u") else p for p in parts]
         depth = {p.name: p.z for p in parts}
-    return [replace(p, z=max(depth["torso"] + .5, depth[p.name.replace("shoulder", "arm_u")] + .05)) if p.name.endswith("_shoulder") else p for p in parts]
+    over = {"_shoulder": .05, "_lapel": .10}
+
+    def place(p):
+        for end, more in over.items():
+            if p.name in (f"near{end}", f"far{end}"):
+                return replace(p, z=max(depth["torso"] + .45, depth[p.name.replace(end, "_arm_u")]) + more)
+        return p
+    return [place(p) for p in parts]
 
 
 def hand(st: Stage, w: Clothes, depth: str, side: str, z: float, E, W, rw: float, re: float) -> None:
@@ -608,15 +633,26 @@ def _coat(st: Stage, p, w: Clothes, bottom: float) -> None:
     button = lerp(fig.y_under, fig.y_waist, .7)
     is_open = w.is_open
 
+    # The opening: from the neck, by the chest, to the button or to the edge.
+    ys = [fig.y_nb - 3 * k, fig.y_sh + 4 * k, fig.y_chest, button] + ([bottom + 3] if is_open else [])
+    half = [36, 25, 16, 10 if is_open else 6] + ([13] if is_open else [])
+
+    def lapel(p, s):
+        """Large, and lighter than the coat, so it reads."""
+        if not st.sees(s * 30):
+            return
+        flap = mix(tone, (255, 250, 234), .20)
+        a = [st.at(s * h, y, ease + .3) for h, y in zip(half[:4], ys[:4])]
+        notch, tip = st.at(s * 60, fig.y_sh + 5.5 * k, ease + .4), st.at(s * 47, fig.y_chest + 1.5 * k, ease + .4)
+        p.shape(f"M {a[0][0]},{a[0][1]} L {st.at(s * 62, fig.y_nb + 1 * k, ease)[0]},{fig.y_nb + 1 * k} L {notch[0]},{notch[1]} L {st.at(s * 45, fig.y_sh + 6.4 * k, ease)[0]},{fig.y_sh + 6.4 * k} "
+                f"L {tip[0]},{tip[1]} L {a[3][0]},{a[3][1]} L {a[2][0]},{a[2][1]} L {a[1][0]},{a[1][1]} Z", flap, IN, 0, 0)
+
     def opening():
         if not st.front:
             p.line(path([(st.at(180, y)[0], y) for y in (fig.y_sh + 4 * k, fig.y_waist, bottom)]), FINE, mix(tone, (42, 20, 40), .35))
             return
         _chest(st, p, tone, ease)
-        y0 = fig.y_nb - 3 * k
         low = bottom + 3 if is_open else button
-        ys = [y0, fig.y_sh + 4 * k, fig.y_chest, button] + ([bottom + 3] if is_open else [])
-        half = [36, 25, 16, 6 if not is_open else 10] + ([13] if is_open else [])
         left, right = [st.at(-a, y, ease) for a, y in zip(half, ys)], [st.at(a, y, ease) for a, y in zip(half, ys)]
         p.shape(path(left) + " L " + path(right[::-1])[2:] + " Z", w.top, IN, (-2.2, 0), 0)
         if w.o.neckline == "collar" and st.sees(0):
@@ -627,21 +663,19 @@ def _coat(st: Stage, p, w: Clothes, bottom: float) -> None:
             _buttons(st, p, lambda y: st.at(12, y, ease)[0], button, bottom + 2 * k, 2, (240, 190, 84))
         if not w.coat.lapels:
             return
-        # The lapels: large, and lighter than the coat, so they read.
-        flap = mix(tone, (255, 250, 234), .20)
         for s in (-1, 1):
-            if not st.sees(s * 30):
-                continue
-            a = [st.at(s * h, y, ease + .3) for h, y in zip(half[:4], ys[:4])]
-            notch, tip = st.at(s * 60, fig.y_sh + 5.5 * k, ease + .4), st.at(s * 47, fig.y_chest + 1.5 * k, ease + .4)
-            p.shape(f"M {a[0][0]},{a[0][1]} L {st.at(s * 62, fig.y_nb + 1 * k, ease)[0]},{fig.y_nb + 1 * k} L {notch[0]},{notch[1]} L {st.at(s * 45, fig.y_sh + 6.4 * k, ease)[0]},{fig.y_sh + 6.4 * k} "
-                    f"L {tip[0]},{tip[1]} L {a[3][0]},{a[3][1]} L {a[2][0]},{a[2][1]} L {a[1][0]},{a[1][1]} Z", flap, IN, 0, 0)
+            lapel(p, s)
         if w.coat.pocket:
             y = fig.y_chest + 6 * k
             if st.sees(-52):
                 q = st.at(-52, y, ease)
                 p.shape(poly([(q[0] - 4 * k, y), (q[0] + 3.4 * k, y - .8 * k), (q[0] + 3.4 * k, y + 1.4 * k), (q[0] - 4 * k, y + 2.2 * k)]), w.accent, FINE, 0, 0)
     p.shape(trunk_outline(st, bottom, ease, 1.2 * k), tone, OUT, shade_of(26 * k), LIT, opening)
+    if st.front:
+        for s in (-1, 1):
+            st.opening[s] = [st.at(s * a, y, ease) for a, y in zip(half, ys)]
+            if w.coat.lapels:
+                st.lapels[s] = lambda q, s=s: lapel(q, s)
 
 
 for _name, _facts in {

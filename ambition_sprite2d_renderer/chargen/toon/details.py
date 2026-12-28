@@ -471,7 +471,7 @@ def cog(st, w):
     if not (st.front and st.sees(-44)):
         return
     # Lower on who has a scarf, that would hide it.
-    x, y = st.at(-33, st.fig.y_chest + (11 if "scarf" in st.spec.outfit.accessories else -1) * k, 4 * k)
+    x, y = st.at(-39, st.fig.y_chest + (11 if "scarf" in st.spec.outfit.accessories else -1) * k, 4 * k)
     wide = max(.66, st.view.facing(-40))
 
     def draw(p):
@@ -532,7 +532,7 @@ def waistcoat(st, w):
             p.line(f"M {a[0]},{a[1]} Q {(a[0] + b[0]) / 2},{a[1] + 7 * k} {b[0]},{b[1]}", width, tone)
         # A pin on the lapel.
         if st.sees(34):
-            x, y = st.at(20, fig.y_chest + 2 * k, 3.4 * k)
+            x, y = st.at(21, fig.y_chest + 3 * k, 3.4 * k)
             _minus(p, x, y, 3.0 * k, max(.6, st.view.c), GOLD, INK)
     on(st, "torso", "waistcoat", draw, .23)
     # On the knot of the bow tie.
@@ -796,6 +796,9 @@ def crossed_collar(st, w):
                 edge = lambda s: [(x + s * 2.3 * k, y) for x, y in line]
                 p.shape(path([*edge(-1), *reversed(edge(1))], True), band, IN, 0, 0)
     on(st, "torso", "crossed_collar", draw, .16)
+    _over_the_front(st, "crossed_collar", .04)
+    # It is there in place of lapels.
+    st.parts[:] = [q for q in st.parts if q.name not in ("near_lapel", "far_lapel")]
 
 
 @detail
@@ -1040,7 +1043,7 @@ def atom_badge(st, w):
             ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
             p.line(path([(x + (q * ca - r * sa) * c, y + 2.2 * k + q * sa + r * ca) for q, r in u], True), FINE * .9, LINEN)
         p.fill(oval(x, y + 2.2 * k, 1.1 * k * c, 1.1 * k), GOLD)
-    _on_breast(st, w, "atom_badge", -33, draw, 3)
+    _on_breast(st, w, "atom_badge", -30, draw, 5)
 
 
 @detail
@@ -1307,8 +1310,8 @@ def lace_collar(st, w):
             p.shape(oval(x, y1, 3.4 * k * c, 3.4 * k), GOLD, IN * .85, 0, 0)
             _plus(p, x, y1, 1.9 * k * c, LINEN)
     st.part("lace_collar", "torso", 53.5, draw)
-    if st.front and any(p.name == "near_shoulder" for p in st.parts):
-        # Over the tops of the sleeves, or their lines end on the lace.
+    if st.front and st.turn > .1 and any(p.name == "near_shoulder" for p in st.parts):
+        # Over the top of the sleeve, or its line ends on the lace.
         st.over["lace_collar"] = ("near_shoulder", .30)
 
 

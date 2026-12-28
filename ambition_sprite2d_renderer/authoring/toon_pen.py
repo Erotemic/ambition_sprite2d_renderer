@@ -150,6 +150,13 @@ class Toon:
         self.out = [f'<defs><mask id="{key}" maskUnits="userSpaceOnUse" {far}><rect {far} fill="#fff"/><path d="{d}" fill="#000"/></mask></defs>'
                     f'<g mask="url(#{key})">', *self.out, "</g>"]
 
+    def within(self, d: str, marks: Callable[[], None]) -> None:
+        """What ``marks`` draws, cut by `d`."""
+        key = self._key()
+        self.out.append(f'<clipPath id="{key}"><path d="{d}"/></clipPath><g clip-path="url(#{key})">')
+        marks()
+        self.out.append("</g>")
+
     def shape(self, d: str, colour, ink: float = 2.4, shade=5.0, lit=2.0,
               marks: Callable[[], None] | None = None, dark=None, light=None, form: str | None = None) -> None:
         """`shade` and `lit` are the widths of the dark and the light side.

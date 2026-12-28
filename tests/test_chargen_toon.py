@@ -244,6 +244,28 @@ def test_a_pose_keeps_the_upper_arm_between_the_trunk_and_its_cover(view, side):
         assert z["torso"] < solved[channel(f"{depth}_arm_u")] < z[f"{depth}_shoulder"]
 
 
+def test_the_cloth_of_a_shoulder_is_under_the_lapel_and_the_collar():
+    """It goes to the neck, so it must not cut off a lapel, a tie or a scarf."""
+    for accessories in (["bow_tie"], ["scarf"]):
+        drawn = {p.name: p for p in parts(person("average_male", outfit={"outer": "coat", "accessories": accessories}), VIEW_BY_KEY["front"])}
+        for depth in ("near", "far"):
+            assert drawn["torso"].z < drawn[f"{depth}_arm_u"].z < drawn[f"{depth}_shoulder"].z < drawn[f"{depth}_lapel"].z < drawn["neckwear"].z
+
+
+def test_the_chest_of_a_man_is_wider_than_his_head():
+    from ambition_sprite2d_renderer.chargen.toon.stage import Stage
+
+    for base in ("average_male", "slim_male", "broad_male"):
+        fig = build(specs.check(person(base)))
+        stage = Stage(fig, VIEW_BY_KEY["front"], Canvas(2.5, (160.0, 580.0)))
+        a, b = stage.span(fig.y_chest)
+        face = head.Head(stage)
+        assert fig.joints["left_shoulder"][0] - fig.joints["right_shoulder"][0] > .86 * (face.rim(.45)[1][0] - face.rim(.45)[0][0]) * fig.hh, base
+        # From the side it goes out over the ribs, and is not a board.
+        side = Stage(fig, VIEW_BY_KEY["side"], Canvas(2.5, (160.0, 580.0)))
+        assert side.span(fig.y_chest)[1] > side.span(fig.y_sh)[1] + 1.5 * fig.k, base
+
+
 def test_two_arms_beside_the_trunk_are_on_one_side_of_it():
     """A small difference in depth must not put one forearm over the coat and
     one under it, and both legs are in front of the inside of the coat."""
@@ -305,7 +327,7 @@ def test_the_thighs_are_as_wide_as_the_seat(base):
 
 
 @pytest.mark.parametrize("base", ["slim_female", "average_female", "heavy_female"])
-def test_a_chest_is_the_same_on_both_sides_and_only_a_woman_has_one(base):
+def test_a_chest_is_the_same_on_both_sides_and_a_man_has_no_bust(base):
     from ambition_sprite2d_renderer.chargen.toon.stage import Stage
 
     def stage(base, key, bust):
@@ -317,7 +339,7 @@ def test_a_chest_is_the_same_on_both_sides_and_only_a_woman_has_one(base):
         assert front.at(-a, y)[0] == pytest.approx(-front.at(a, y)[0], abs=.01)
     assert side.span(y)[1] > stage(base, "side", 0.0).span(y)[1] + 1
     man = stage("heavy_male", "side", 1.0)
-    assert man.bust((man.fig.y_chest + man.fig.y_under) / 2) == 0
+    assert man.span(man.fig.y_chest) == stage("heavy_male", "side", 0.0).span(man.fig.y_chest)
     assert picture(person(base, body={"bust": .2}), "front_3q") != picture(person(base, body={"bust": .9}), "front_3q")
 
 

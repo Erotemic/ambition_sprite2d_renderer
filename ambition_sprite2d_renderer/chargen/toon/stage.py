@@ -54,6 +54,10 @@ class Stage:
         #: The parts on the bone of the hand, not of the grip. They are sorted
         #: with the grip, and then go to their bone (``draw_view``).
         self.on_hand: set = set()
+        #: By side (-1 is the right): the edge of the opening of a coat, and
+        #: what draws its lapel over the cloth of the shoulder.
+        self.opening: dict = {}
+        self.lapels: dict = {}
 
     def part(self, name: str, bone: str, z: float, draw: Callable[[Toon], None], *, channel: str = "", shown: int = 1,
              layer: Optional[str] = None, attachment=None) -> None:
@@ -77,6 +81,10 @@ class Stage:
         """How far a woman's chest is in front of the ribs at ``y``. It is a
         part of the surface, so each garment over it and each view has it."""
         fig, size = self.fig, self.spec.body.bust if self.fig.female else 0.0
+        if not fig.female:
+            # The chest of a man: broad, and highest over the ribs.
+            t = (y - fig.y_sh) / max(1e-6, fig.y_waist - fig.y_sh)
+            return 2.2 * self.k * min(1.2, self.spec.body.chest) * math.sin(math.pi * t) ** 1.2 if 0 < t < 1 else 0.0
         top, low = fig.y_sh + .25 * (fig.y_chest - fig.y_sh), fig.y_under + .25 * (fig.y_waist - fig.y_under)
         if not size or not top < y < low:
             return 0.0

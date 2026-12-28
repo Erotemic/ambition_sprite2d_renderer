@@ -23,8 +23,9 @@ from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, vivid
 SHORT = ((0, .165), (22, .195), (45, .265), (64, .30), (70, .50), (78, .52), (84, .42), (100, .40), (109, .52), (120, .66), (150, .73), (180, .76))
 #: Pulled back from the face.
 SWEPT = ((0, .125), (22, .13), (45, .20), (66, .28), (84, .40), (100, .41), (110, .53), (124, .65), (150, .72), (180, .76))
-#: To the jaw, with a straight fringe.
-BOB = ((0, .275), (25, .280), (48, .305), (67, .42), (72, .80), (77, .86), (90, .88), (130, .90), (180, .91))
+#: To the jaw, with a straight fringe. It hangs from the ear back, so the face
+#: shows from the side.
+BOB = ((0, .275), (25, .280), (48, .305), (74, .40), (87, .80), (93, .86), (104, .88), (130, .90), (180, .91))
 #: Past the shoulders, parted in the middle.
 LONG = ((0, .150), (20, .165), (42, .26), (66, .38), (84, .90), (90, 1.14), (100, 1.22), (130, 1.28), (180, 1.30))
 #: Round the back only: its upper edge and its lower edge.
