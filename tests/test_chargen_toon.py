@@ -223,8 +223,44 @@ def test_a_shoulder_is_on_the_trunk_and_just_over_its_arm(outer):
         cover, arm = drawn["near_shoulder"], drawn["near_arm_u"]
         assert cover.bone == "torso"
         assert max(arm.z, drawn["torso"].z) < cover.z
-        if arm.z > drawn["torso"].z:
+        if drawn["near_hand"].z > drawn["torso"].z:
             assert cover.z < drawn["near_hand"].z
+
+
+@pytest.mark.parametrize("view", ["front", "back"])
+@pytest.mark.parametrize("side", [-1.0, 1.0])
+def test_a_pose_keeps_the_upper_arm_between_the_trunk_and_its_cover(view, side):
+    """An upper arm behind the trunk lets the cover cut a notch in a lapel."""
+    from ambition_sprite2d_renderer.chargen.depth import DepthSample, DepthSorter, bind_depth_groups, channel
+
+    drawn = parts(person("average_male", outfit={"outer": "coat"}), VIEW_BY_KEY[view])
+    bones = {p.bone for p in drawn}
+    doc = {"bones": [{"name": b} for b in bones], "parts": [{"name": p.name, "bone": p.bone, "z": p.z} for p in drawn]}
+    bind_depth_groups(drawn, doc)
+    z = {p.name: p.z for p in drawn}
+    sample = DepthSample(depth=40.0 * side, relative=40.0 * side, below_hip=-60.0)
+    solved = DepthSorter(doc, VIEW_BY_KEY[view], 2.5).resolve({f"{d}_arm_u": sample for d in ("near", "far")})
+    for depth in ("near", "far"):
+        assert z["torso"] < solved[channel(f"{depth}_arm_u")] < z[f"{depth}_shoulder"]
+
+
+def test_two_arms_beside_the_trunk_are_on_one_side_of_it():
+    """A small difference in depth must not put one forearm over the coat and
+    one under it, and both legs are in front of the inside of the coat."""
+    from ambition_sprite2d_renderer.chargen.depth import DepthSample, DepthSorter, bind_depth_groups, channel
+
+    for view in ("front", "back"):
+        drawn = parts(person("average_male", outfit={"outer": "coat", "outer_length": "knee"}), VIEW_BY_KEY[view])
+        doc = {"bones": [{"name": b} for b in {p.bone for p in drawn}], "parts": [{"name": p.name, "bone": p.bone, "z": p.z} for p in drawn]}
+        bind_depth_groups(drawn, doc)
+        z = {p.name: p.z for p in drawn}
+        sorter = DepthSorter(doc, VIEW_BY_KEY[view], 2.5)
+        at = {f"{d}_arm_l": DepthSample(depth=r, relative=r * sorter.epsilon, below_hip=-10.0) for d, r in (("near", 1.6), ("far", -1.6))}
+        at |= {f"{d}_leg_{n}": DepthSample(depth=0.0, relative=0.0, below_hip=20.0) for d in ("near", "far") for n in ("u", "l")}
+        solved = sorter.resolve(at)
+        assert len({solved[channel(f"{d}_arm_l")] > z["torso"] for d in ("near", "far")}) == 1
+        for leg in ("near_leg_u", "far_leg_u", "near_leg_l", "far_leg_l"):
+            assert (solved[channel(leg)] > z["coat_lining"]) == (view == "front"), leg
 
 
 @pytest.mark.parametrize("style", ["short", "bun", "bob"])

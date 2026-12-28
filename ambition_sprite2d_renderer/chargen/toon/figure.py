@@ -227,8 +227,13 @@ def _shoulder(st: Stage, w: Clothes, depth: str, S, r: float, z: float) -> None:
 
 
 def over_the_arms(parts: list) -> list:
-    """The covers of the shoulders, just over the arms where the pose put them."""
+    """The covers of the shoulders, just over the arms where the pose put them.
+    From the front and from behind, both upper arms go over the trunk: a cover
+    over an arm that is behind the trunk cuts a notch in the lapel."""
     depth = {p.name: p.z for p in parts}
+    if "far_shoulder" in depth and "near_shoulder" in depth:
+        parts = [replace(p, z=max(p.z, depth["torso"] + .4)) if p.name in ("near_arm_u", "far_arm_u") else p for p in parts]
+        depth = {p.name: p.z for p in parts}
     return [replace(p, z=max(depth["torso"] + .5, depth[p.name.replace("shoulder", "arm_u")] + .05)) if p.name.endswith("_shoulder") else p for p in parts]
 
 

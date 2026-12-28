@@ -248,9 +248,18 @@ class DepthSorter:
         fixed = [p for p in doc["parts"] if not p.get("depth_group")]
         by_name = {p["name"]: float(p["z"]) for p in fixed}
         self.body_z = by_name.get("torso", 30.)
+        # From the front and from behind, a cover on the trunk joins each
+        # shoulder to its sleeve. The upper arm stays between the two: behind
+        # the trunk, the cover cuts a notch in the lapel.
+        self.covered = {}
+        if "near_shoulder" in by_name and "far_shoulder" in by_name:
+            self.covered = {f"{d}_arm_u": by_name[f"{d}_shoulder"] for d in ("near", "far")}
         self.pelvis_z = by_name.get("pelvis", 20.)
         self.head_z = by_name.get("head", 50.)
         backing = max((z for name,z in by_name.items() if name.startswith("pelvis") and "backing" in name), default=0.)
+        # The legs are always in front of the inside of a coat's back.
+        if by_name.get("coat_lining", 99.) < self.pelvis_z:
+            backing = max(backing, by_name["coat_lining"])
         shell_bases = [z for g,z in self.base.items() if self.layers[g]]
         # Both hip silhouette passes stay below the moving legs. Both hip
         # fills stay above them. Skirt shells also stay above ordinary legs.
@@ -269,6 +278,9 @@ class DepthSorter:
         # while leaving distal limbs free to cross over it. Only rigs which
         # actually author the mantle use this additional lane.
         from .mantle import BODY_PART, FEATURE, sleeve_lane
+        if self.covered:
+            top = min(self.covered.values())
+            self.bounds["under_shoulder"] = (top - .11, top - .10)
         cover = next((p for p in fixed if p['name'] == BODY_PART and
                       p.get('feature') == FEATURE), None)
         if cover is not None:
@@ -287,6 +299,11 @@ class DepthSorter:
     def reset(self) -> None:
         self.order = sorted(self.groups, key=self.base.__getitem__)
         self.front = {g: self.base[g] > self.body_z for g in self.groups}
+        if self.covered:
+            # An arm beside the trunk is a near tie. Both arms start in the
+            # same place, or one forearm is over the coat and one under it.
+            # Only an arm that is clearly behind the back goes there.
+            self.front.update({g: self.view.c > 0 for g in self.groups if "_arm_" in g or "_grip" in g})
         self.ahead_head = {g: self.base[g] > self.head_z for g in self.groups}
         self.behind_mantle = {g: False for g in self.groups}
 
@@ -332,7 +349,7 @@ class DepthSorter:
                 if readable_front is not None:
                     self.front[group] = readable_front
                 elif arm or raised:
-                    margin = self.epsilon if arm else 4*self.epsilon
+                    margin = self.epsilon * (3 if arm and self.covered else 1 if arm else 4)
                     if sample.relative > margin:
                         self.front[group] = True
                     elif sample.relative < -margin:
@@ -358,6 +375,8 @@ class DepthSorter:
                                 self.behind_mantle[group]=True
                             if self.behind_mantle[group]:
                                 lane='under_mantle'
+                if bone in self.covered:
+                    lane = "under_shoulder"
             lanes.setdefault(lane, {})[group] = sample.depth
         out: dict[str,float] = {}
         new_order = []

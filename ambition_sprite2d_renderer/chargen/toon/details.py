@@ -40,9 +40,9 @@ def on(st: Stage, carrier: str, name: str, draw, over: float = .02) -> None:
 
 
 def on_shoulder(st: Stage, depth: str) -> str:
-    """What carries a thing on the top of the arm. From the front an arm is
-    behind the trunk, so there the trunk's cover of the shoulder carries it."""
-    return f"{depth}_shoulder" if st.front and st.turn < .1 else f"{depth}_arm_u"
+    """What carries a thing on the top of the arm. From the front and from
+    behind it is the trunk's cover of the shoulder, which is over the arm."""
+    return f"{depth}_shoulder" if st.turn < .1 else f"{depth}_arm_u"
 
 
 def at_waist(st: Stage, name: str, draw, z: float = 24.6) -> None:
@@ -471,7 +471,7 @@ def cog(st, w):
     if not (st.front and st.sees(-44)):
         return
     # Lower on who has a scarf, that would hide it.
-    x, y = st.at(-46, st.fig.y_chest + (11 if "scarf" in st.spec.outfit.accessories else -1) * k, 4 * k)
+    x, y = st.at(-33, st.fig.y_chest + (11 if "scarf" in st.spec.outfit.accessories else -1) * k, 4 * k)
     wide = max(.66, st.view.facing(-40))
 
     def draw(p):
@@ -500,10 +500,16 @@ def epaulettes(st, w):
         on(st, on_shoulder(st, depth), f"{depth}_epaulette", draw, .10)
 
 
+def _minus(p, x, y, r, c, tone, mark):
+    """The sign of a negative charge. His wife has the plus."""
+    p.shape(oval(x, y, r * c, r), tone, IN * .7, 0, 0)
+    p.line(f"M {x - r * .52 * c},{y} H {x + r * .52 * c}", r * .42, mark)
+
+
 @detail
 def waistcoat(st, w):
     """In the front of an open coat: a grey waistcoat with its buttons and a
-    watch chain, and a high white collar over it."""
+    watch chain, and a minus sign on his pin and his tie."""
     fig, k = st.fig, st.k
     if not (st.front and st.sees(0)):
         return
@@ -526,9 +532,12 @@ def waistcoat(st, w):
             p.line(f"M {a[0]},{a[1]} Q {(a[0] + b[0]) / 2},{a[1] + 7 * k} {b[0]},{b[1]}", width, tone)
         # A pin on the lapel.
         if st.sees(34):
-            x, y = st.at(30, fig.y_chest - 1 * k, 3.4 * k)
-            p.shape(oval(x, y, 2.0 * k * max(.6, st.view.c), 2.0 * k), GOLD, IN * .7, 0, 0)
+            x, y = st.at(20, fig.y_chest + 2 * k, 3.4 * k)
+            _minus(p, x, y, 3.0 * k, max(.6, st.view.c), GOLD, INK)
     on(st, "torso", "waistcoat", draw, .23)
+    # On the knot of the bow tie.
+    x, y = st.at(0, fig.y_nb + 5.2 * k, 2)
+    st.part("tie_clasp", "torso", 35.3, lambda p: _minus(p, x, y, 2.9 * k, max(.62, st.view.c), (92, 142, 190), LINEN))
 
 
 @detail
@@ -556,7 +565,9 @@ def cuff_trim(st, w):
 
         def draw(p, E=E, W=W, tone=far(st, depth, GOLD)):
             r = rw + 4.0 * k if w.coat.full else rw + 2.6 * k
-            cuff(p, st, E, W, r, r, .76, .83, tone, IN * .9)
+            # On a thin arm a narrow band is all ink.
+            wide = max(.07, 3.6 * k / max(1e-6, math.dist(E, W)))
+            cuff(p, st, E, W, r, r, .83 - wide, .83, tone, IN * .9)
         on(st, f"{depth}_arm_l", f"{depth}_cuff_trim", draw, .04)
 
 
@@ -1014,7 +1025,7 @@ def pen_pocket(st, w):
             p.shape(box(x + (dx - 1.15) * k * c, y - 6.6 * k, x + (dx + 1.15) * k * c, y + 1 * k, .8 * k * c), tone, FINE * .7, 0, 0)
         p.shape(box(x - 5.2 * k * c, y - 1.6 * k, x + 5.2 * k * c, y + 8 * k, 1.2 * k), LINEN, IN, 0, 0)
         p.line(f"M {x - 5 * k * c},{y + .6 * k} h {10 * k * c}", FINE)
-    _on_breast(st, w, "pen_pocket", -42, draw)
+    _on_breast(st, w, "pen_pocket", -31, draw)
 
 
 @detail
@@ -1158,9 +1169,10 @@ def _plus(p, x, y, r, tone):
         p.line(f"M {q[0]},{q[1]} L {q[2]},{q[3]}", r * .72, tone)
 
 
-def _bow(p, x, y, r, tone, c=1.0):
+def _bow(p, x, y, r, tone, c=1.0, tails=True):
     for s in (-1, 1):
-        p.shape(path([(x, y), (x + s * r * .5 * c, y + r * .5), (x + s * r * .30 * c, y + r * 1.5), (x + s * r * .75 * c, y + r * 1.4)], True), tone, IN * .85, 0, 0)
+        if tails:
+            p.shape(poly([(x, y), (x + s * r * .80 * c, y + r * 1.55), (x + s * r * .46 * c, y + r * 1.42), (x + s * r * .16 * c, y + r * 1.72)]), tone, IN * .85, 0, 0)
         p.shape(path([(x, y), (x + s * r * .6 * c, y - r * .62), (x + s * r * 1.15 * c, y - r * .45), (x + s * r * 1.1 * c, y + r * .42), (x + s * r * .55 * c, y + r * .45)], True), tone, IN * .9, 0, LIT)
     p.shape(oval(x, y, r * .28 * max(c, .6), r * .32), tone, IN * .8, 0, 0)
 
@@ -1202,7 +1214,7 @@ def hat_finery(st, w):
     def roses(p):
         if not st.front:
             x, y = q(.10, -.05)
-            _bow(p, x, y, hh * .17, vivid(PLUM), max(.7, abs(st.view.c)))
+            _bow(p, x, y, hh * .17, vivid(PLUM), max(.7, abs(st.view.c)), tails=False)
             return
         for u, v in ((-.08, -.01), (.76, -.01)):
             x, y = q(u, v)
@@ -1224,8 +1236,10 @@ def side_curls(st, w):
         for v in (.52, .39):
             a, b = h.at(h.turned(s * .40, -.30), v), h.at(h.turned(s * .41, .02), v)
             if abs(b[0] - a[0]) < hh * .13:
-                x = (a[0] + b[0]) / 2
-                p.shape(oval(x, a[1], hh * .075, hh * .072), LINEN, IN, 0, 0)
+                # Its end, that stands out beside the face.
+                x = h.at(h.turned(s * .475, -.10), v)[0]
+                p.shape(oval(x, a[1], hh * .098, hh * .076), LINEN, IN, 0, 0)
+                p.line(f"M {x + s * hh * .055},{a[1] + hh * .010} q {-s * hh * .01},{-hh * .042} {-s * hh * .045},{-hh * .012}", FINE)
                 continue
             left, right = min(a[0], b[0]), max(a[0], b[0])
             p.shape(box(left, a[1] - hh * .062, right, a[1] + hh * .062, hh * .06), LINEN, IN, (-1.0, 0), 0)
@@ -1263,6 +1277,15 @@ def lace_collar(st, w):
             p.shape(oval(x, y1, 3.4 * k * c, 3.4 * k), GOLD, IN * .85, 0, 0)
             _plus(p, x, y1, 1.9 * k * c, LINEN)
     st.part("lace_collar", "torso", 53.5, draw)
+    if st.front and any(p.name == "near_shoulder" for p in st.parts):
+        # Over the tops of the sleeves, or their lines end on the lace.
+        st.over["lace_collar"] = ("near_shoulder", .30)
+
+
+def _over_the_front(st: Stage, name: str, over: float) -> None:
+    """From the front, over the trunk's cover of both shoulders."""
+    if st.front and st.turn < .1 and any(p.name == "near_shoulder" for p in st.parts):
+        st.over[name] = ("near_shoulder", over)
 
 
 @detail
@@ -1274,8 +1297,8 @@ def bolero(st, w):
         return
 
     def draw(p):
-        ys = (fig.y_nb + 2 * k, fig.y_sh + 5 * k, fig.y_chest + 2 * k, fig.y_waist, fig.y_belt + 1 * k)
-        rows = [st.at(-a, y, 2.4 * k) for a, y in zip((30, 36, 38, 36, 48), ys)], [st.at(a, y, 2.4 * k) for a, y in zip((30, 36, 38, 36, 48), ys)]
+        ys = (fig.y_nb + 2 * k, fig.y_sh + 5 * k, fig.y_chest + 2 * k, fig.y_waist, fig.y_belt - 5.4 * k)
+        rows = [st.at(-a, y, 2.4 * k) for a, y in zip((30, 36, 38, 36, 40), ys)], [st.at(a, y, 2.4 * k) for a, y in zip((30, 36, 38, 36, 40), ys)]
         p.fill(path(rows[0]) + " L " + path(rows[1][::-1])[2:] + " Z", w.top)
         for a in (-14, 0, 14):
             if st.sees(a):
@@ -1289,6 +1312,7 @@ def bolero(st, w):
                     x, y = st.at(s * 56, y, 2.6 * k)
                     _plus(p, x, y, 1.7 * k * max(.6, st.view.facing(s * 56)), GOLD)
     on(st, "torso", "bolero", draw, .20)
+    _over_the_front(st, "bolero", .04)
 
 
 @detail
@@ -1299,22 +1323,27 @@ def puff_sleeves(st, w):
         S, E = ends(st, side, "shoulder", "elbow")
 
         def draw(p, S=S, E=E, tone=far(st, depth, w.sleeve), gold=far(st, depth, GOLD)):
-            r = rs * 1.42 + 2.0 * k
+            r = rs * 1.30 + 2.0 * k
 
             def folds():
                 for i in (-1, 0, 1):
                     a, b = across(S, E, .10, r * i * .46), across(S, E, .54, r * i * .30)
                     p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", FINE, mix(tone, INK, .38))
-            p.shape(limb(st, S, E, (r * .92, r * 1.08, r * .98, re + 1.6 * k), start=-.10, end=.62, round_end=False), tone, OUT * .95, shade_of(r * 2), LIT, folds)
+            p.shape(limb(st, S, E, (r * .86, r * 1.06, r * 1.0, re + 2.0 * k), start=-.04, end=.62, round_end=False), tone, OUT * .95, shade_of(r * 2), LIT, folds)
             cuff(p, st, S, E, re + 2.6 * k, re + 2.4 * k, .60, .70, gold, IN * .9)
-        on(st, on_shoulder(st, depth), f"{depth}_puff", draw, .08)
+        # It is on the arm, and over the trunk's cover of the shoulder.
+        arm = next((p for p in st.parts if p.name == f"{depth}_arm_u"), None)
+        if arm:
+            st.part(f"{depth}_puff", arm.bone, arm.z, draw, attachment=arm.attachment, layer="fixed" if st.turn < .1 else "")
+            st.over[f"{depth}_puff"] = (on_shoulder(st, depth), .08)
+            _over_the_front(st, f"{depth}_puff", .08)
 
 
 @detail
 def buckle_sash(st, w):
     """A wide sash with a gold buckle, and its bow at the back."""
     fig, k, tone = st.fig, st.k, vivid(mix(PLUM, INK, .22))
-    y0, y1 = fig.y_belt - 6.0 * k, fig.y_belt + 3.4 * k
+    y0, y1 = fig.y_belt - 5.0 * k, fig.y_belt + 6.4 * k
 
     def draw(p):
         (a0, b0), (a1, b1) = st.span(y0, 1.6 * k), st.span(y1, 2.0 * k)

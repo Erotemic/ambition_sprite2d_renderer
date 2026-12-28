@@ -598,11 +598,6 @@ class Pigeon(Bird):
             p.shape(self.round([both((.036, .325, .500, .056 * k)), [(0, .375, .535, .040 * k)]], .03), (246, 240, 236), FINE * .8, 0, 0)
 
     def marks(self, p):
-        if self.white and self.st.front:
-            for s in (-1, 1):
-                if self.depth(s * .3, .2) > .10:
-                    x, y = self.put(s * .27, .20, .625)
-                    p.fill(oval(x, y, self.hh * .075, self.hh * .048), (244, 160, 160), .6)
         # The feathers of the neck shine green, and purple under that. Each
         # row lies over the row below it.
         k = min(1.0, self.spec.sheen)
@@ -617,6 +612,11 @@ class Pigeon(Bird):
                 edge = f"M {ax},{ay} " + " ".join(f"q {w / 2},{h * 1.6} {w},0" for _ in range(9))
                 p.fill(f"{edge} L {ax + 9 * w},{top} L {ax},{top} Z", tone)
                 p.line(edge, FINE * .8, mix(tone, INK, .42))
+        if self.white and self.st.front:
+            for s in (-1, 1):
+                if self.depth(s * .3, .2) > .10:
+                    x, y = self.put(s * .27, .20, .625)
+                    p.fill(oval(x, y, self.hh * .075, self.hh * .048), (244, 160, 160), .6)
 
 
 class Owl(Bird):
