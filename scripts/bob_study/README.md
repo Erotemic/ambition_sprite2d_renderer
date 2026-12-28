@@ -10,3 +10,5 @@
 4. `draw(..., points=("vest",))` shows the numbers of the points of a part, for the fine edits.
 
 `bob_quarter.edits` is an example. Keep the edits, not only the result: they say what was decided, and they run again on a new trace.
+
+`ask_sheet.py` asks the sheet about one part (its outline, or its width along a limb). Use the numbers in `bob.py`, which stays the source.

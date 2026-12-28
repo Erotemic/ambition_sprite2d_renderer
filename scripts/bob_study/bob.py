@@ -23,7 +23,7 @@ LINE, FINE = 6.4, 3.4
 @dataclass(frozen=True)
 class Shape:
     sleeve: float = 38;  roll: float = 41;  forearm: float = 30;  wrist: float = 25;  glove_cuff: float = 30;  hand: float = 1.95
-    hip: float = 47;     knee: float = 38;  calf: float = 45;     hem: float = 37
+    hip: float = 47;     knee: float = 37;  puff: float = 49;     hem: float = 38      # the trousers pinch at the knee and puff out below it
     boot_cuff: float = 44; shaft: float = 32
     floor: float = 667;  sole: float = 20
 
@@ -64,28 +64,28 @@ VIEWS = dict(
         legs=(dict(hip=(-52, 238), knee=(-57, 392), ankle=(-68, 590), toe=(-124, -31)), dict(hip=(36, 238), knee=(42, 392), ankle=(54, 590), toe=(17, 110))),
         body=((-84, 22), (-79, 66), (-78, 120), (-82, 206), (75, 206), (68, 120), (69, 66), (74, 22)), placket=(-26, 28), buttons=((7, 142), (7, 180)),
         belt=(-82, 75, 206, 238), buckle=(14, 222, 21, 17), fly=(-3, 292), pelvis=((-98, 236), (78, 236)),
-        strap=((62, 28), (-70, 212)), bag=(-80, 249, 35, 50), bag_flap=(-90, 246)),
+        strap=((62, 28), (-70, 212)), bag=((-97, 200), (-42, 203), (-48, 297), (-116, 291)), bag_flap=(-90, 246)),
     quarter=dict(
         arms=(dict(shoulder=(-100, 68), elbow=(-104, 164), wrist=(-110, 254)), dict(shoulder=(62, 74), elbow=(76, 160), wrist=(92, 250))),
         thumbs=(1, -1), rolls=(165, 235), sides=('left', 'right'),
         legs=(dict(hip=(-52, 238), knee=(-66, 392), ankle=(-92, 590), toe=(-136, -12)), dict(hip=(26, 238), knee=(18, 392), ankle=(12, 590), toe=(-20, 108))),
         body=((-86, 24), (-66, 60), (-62, 120), (-76, 206), (61, 206), (56, 120), (56, 70), (52, 26)), placket=(8, 44), buttons=((31, 142), (32, 180)),
         belt=(-74, 62, 206, 238), buckle=(37, 221, 16, 16), fly=(12, 284), pelvis=((-96, 236), (66, 236)),
-        strap=((46, 44), (-44, 208)), bag=(-46, 249, 36, 50), bag_flap=(-62, 246)),
+        strap=((46, 44), (-44, 208)), bag=((-81, 199), (-10, 201), (-18, 297), (-88, 289)), bag_flap=(-62, 246)),
     side=dict(
         arms=(dict(shoulder=(-42, 70), elbow=(-44, 164), wrist=(-32, 254)), dict(shoulder=(-14, 72), elbow=(-14, 164), wrist=(-2, 252))),
         thumbs=(1, 1), rolls=(180, 330), sides=('left', 'right'),
         legs=(dict(hip=(-19, 238), knee=(-36, 392), ankle=(-58, 590), toe=(-100, 56)), dict(hip=(-18, 238), knee=(-32, 392), ankle=(-53, 590), toe=(-95, 61))),
         body=((-88, 14), (-90, 80), (-88, 130), (-78, 206), (48, 206), (46, 130), (42, 76), (30, 14)), placket=None, buttons=(),
         belt=(-78, 50, 206, 238), buckle=(44, 222, 4, 15), fly=None, hips=1.24, pelvis=((-74, 236), (36, 236)),
-        strap=((31, 60), (2, 208)), bag=(-38, 249, 60, 50), bag_flap=(-2, 250)),
+        strap=((31, 60), (2, 208)), bag=((-98, 204), (24, 203), (20, 298), (-95, 294)), bag_flap=(-2, 250)),
     back=dict(
         arms=(dict(shoulder=(92, 66), elbow=(114, 162), wrist=(134, 252)), dict(shoulder=(-108, 66), elbow=(-128, 162), wrist=(-146, 252))),
         thumbs=(-1, 1), rolls=(20, 340), sides=('left', 'right'),
         legs=(dict(hip=(42, 238), knee=(46, 392), ankle=(58, 590), toe=(24, 122)), dict(hip=(-52, 238), knee=(-56, 392), ankle=(-66, 590), toe=(-130, -32))),
         body=((-92, 20), (-80, 66), (-74, 120), (-74, 206), (76, 206), (78, 120), (84, 66), (88, 20)), placket=None, buttons=(),
         belt=(-86, 86, 206, 238), buckle=None, fly=(-6, 296), pelvis=((-94, 236), (86, 236)),
-        strap=((-52, 34), (44, 212)), bag=(66, 262, 31, 42), bag_flap=(76, 264)))
+        strap=((-52, 34), (44, 212)), bag=((37, 226), (97, 226), (97, 297), (35, 304)), bag_flap=(76, 264)))
 
 # ---- limbs -------------------------------------------------------------------------------------------------------------------------
 
@@ -93,7 +93,9 @@ VIEWS = dict(
 def draw_leg(p, v, i):
     s, J = v.s, v.legs[i]; H, K, A = J['hip'], J['knee'], J['ankle']; top = lerp(K, A, .56); far = v.name in ('quarter', 'side') and i
     wide = getattr(v, 'hips', 1.0)
-    pts = limb((H, K, top), [(0, s.hip * wide, s.hip * wide), (.45, s.hip * (.94 + (wide - 1) * .4), s.hip * (.96 + (wide - 1) * .4)), (.8, s.knee * 1.06, s.knee * 1.04), (1, s.knee * .96, s.knee * .96), (1.45, s.calf * .98, s.calf * .98), (1.75, s.calf * .97, s.calf * .95), (2, s.hem, s.hem)])
+    # measured on the sheet (`ask_sheet.py`): the outside of the leg puffs out more than the inside
+    outer = (s.hip * wide, s.hip * (.96 + (wide - 1) * .4), 44, s.knee + 1, s.knee + 4, s.puff, s.puff - 6, s.hem + 1); inner = (s.hip * wide, s.hip * (.96 + (wide - 1) * .4), 43, s.knee, s.knee + 3, s.puff - 6, s.puff - 10, s.hem - 2)
+    a, b = (outer, inner) if H[0] < 0 else (inner, outer); pts = limb((H, K, top), list(zip((0, .45, .8, 1, 1.22, 1.52, 1.8, 2), a, b)))
     g = math.radians(way(K, top) - 90); at = lambda q, x, y: (q[0] + x * math.cos(g) - y * math.sin(g), q[1] + x * math.sin(g) + y * math.cos(g))
     p.shape(pts, 'b_cloth')
     o = 1 if H[0] < 0 and v.name != 'side' else -1                                        # the folds come from the inside of the leg
@@ -184,9 +186,10 @@ def draw_strap(p, v):
 
 
 def draw_bag(p, v):
-    x, y, w, h = v.bag; box = lambda x0, y0, x1, y1: rounded([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], 9)
-    p.shape(box(x - w, y - h, x + w, y + h), 'b_bag', ([c(x + w * .55, y - h - 9), c(x + w * .5, y + h + 9), c(x + w * 2, y + h + 9), c(x + w * 2, y - h - 9)], 'b_bag_sh'))
-    p.shape(box(x - w, y - h, x + w, y - h * .02), 'b_bag'); fx, fy = v.bag_flap; p.shape([c(fx - 9, fy - 12), c(fx + 9, fy - 12), c(fx + 9, fy + 12), c(fx - 9, fy + 12)], 'b_gold')
+    a, b, d, e = v.bag; quad = lambda t0, t1, u0=0, u1=1: [lerp(lerp(a, b, u), lerp(e, d, u), t) for u, t in ((u0, t0), (u1, t0), (u1, t1), (u0, t1))]
+    p.shape(rounded(quad(0, 1), 9), 'b_bag', ([c(*q) for q in quad(-.1, 1.1, .8, 1.2)], 'b_bag_sh'))
+    p.shape(rounded(quad(0, .5), 9), 'b_bag', ([c(*q) for q in quad(-.1, .7, .8, 1.2)], 'b_bag_sh'))
+    x, y = v.bag_flap; g = math.atan2(e[1] - a[1], e[0] - a[0]) - math.pi / 2; P = lambda u, w: (x + u * math.cos(g) - w * math.sin(g), y + u * math.sin(g) + w * math.cos(g)); p.shape(rounded([P(-9, -11), P(9, -11), P(9, 12), P(-9, 12)], 3), 'b_gold')
 
 
 def zigzag(p, a, b, n, h):
