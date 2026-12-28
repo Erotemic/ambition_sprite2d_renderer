@@ -56,7 +56,6 @@ def watch_post(c, _kit):
         _panel(p, 40, 18, 120, 76)
         p.ring(80, 48, 20, 2, GOLD)
         triangle(p, 80, 49, 14, GOLD_LIGHT)
-        triangle(p, 80, 50, 8, NAVY)
         # The deck.
         outline(p, [(0, 0), (w, 0), (w, 12), (0, 12)], WOOD, INK, 1.8)
         p.rect(1.6, 1.4, w - 1.6, 4, (186, 138, 94))

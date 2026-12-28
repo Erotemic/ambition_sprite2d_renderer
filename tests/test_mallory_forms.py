@@ -1,0 +1,30 @@
+"""Mallory's powered forms: the same body and moves as her base form, in their own hair and clothes."""
+import pytest
+
+from ambition_sprite2d_renderer.targets.characters import mallory_heart_of_gold, mallory_heart_of_gold_v2, mallory_malice, mallory_malice_v2, mallory_v2
+from ambition_sprite2d_renderer.targets.characters._alice_v3.parts import picture
+from ambition_sprite2d_renderer.targets.characters._mallory_v2 import forms, parts
+
+FORMS = {"chaos": (mallory_malice_v2, mallory_malice), "gold": (mallory_heart_of_gold_v2, mallory_heart_of_gold)}
+name_of = lambda r: r if isinstance(r, str) else r[0]
+
+
+@pytest.mark.parametrize("form", FORMS)
+def test_a_form_has_every_move_of_its_old_art(form):
+    new, old = FORMS[form]; have = {r for r, *_ in new.ROWS}; assert {name_of(r) for r in old.ROWS if "~" not in name_of(r)} - {"turn_away"} <= have
+
+
+@pytest.mark.parametrize("form", FORMS)
+@pytest.mark.parametrize("row", sorted(r for r, *_ in mallory_v2.ROWS if r != "turnaround") + ["invocation", "probability_seed_cast", "probability_seed_hold", "probability_ward_cast", "probability_field_cast"])
+def test_every_part_fits_in_its_reach(form, row):
+    actor = FORMS[form][0].actor(); row = {"chaos": "chaos_", "gold": "heart_"}[form] + row if row == "invocation" else row; count = actor.motion.data["clips"][row]["frames"]
+    for i in range(count):
+        for q in actor.posed(row, actor.time(row, i, count))[0]: picture(q.svg, tuple(q.reach), .12)
+
+
+@pytest.mark.parametrize("form", FORMS)
+@pytest.mark.parametrize("view", ["front", "quarter", "side", "back"])
+def test_she_is_whole_under_her_hair_and_clothes(form, view):
+    names = {p.track for p in parts.figure(FORMS[form][0].actor().look("calm"), view)[0]}
+    assert {"top", "hips", "head", "mane", "near_upper", "far_upper", "near_lower", "far_lower", "near_thigh", "far_thigh"} <= names and sum(n.startswith("lock_") for n in names) == len(forms.LOCKS[view])
+    assert ("near_panel" in names) == (form == "gold") and not names & {"near_skirt", "coat_chest", "tail"}

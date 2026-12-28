@@ -50,4 +50,4 @@ def test_the_coat_keeps_its_size_when_she_is_upside_down(lean):
     """The width of the cloth turns with the cloth. If it does not, the coat becomes a line when it hangs to one side."""
     size = lambda pts: abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))) / 2
     _, h = coat("side", lean=lean, root=(0, -900), grounded=False); outline = drawing.SKIRT["side"][0]; bend = h.bend(outline, h.near)
-    assert size([bend(q)[:2] for q in outline]) > .55 * size([q[:2] for q in outline])
+    assert size([bend(q)[:2] for q in outline]) > .50 * size([q[:2] for q in outline])

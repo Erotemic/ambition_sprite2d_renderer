@@ -7,6 +7,7 @@ service siding, and a separate Authority gate compound in the desert.
 from functools import partial
 from math import sin, pi
 
+from ...gate_administration_mark import mark_points
 from ._flat_scenery_art import western_art as flat_art
 from ._incidental_prop_art import targets
 from .frontier_desert_biomes import rect, steel_beam
@@ -214,8 +215,7 @@ def lift_car(c):
 
 def ga_emblem(c,x,y,r):
     c.disk((x,y),r,NAVY,GA_GOLD,1.5)
-    c.poly([(x,y-r*.67),(x-r*.58,y+r*.4),(x+r*.58,y+r*.4)],GA_GOLD,None)
-    c.poly([(x,y-r*.36),(x-r*.28,y+r*.2),(x+r*.28,y+r*.2)],NAVY,None)
+    for q in mark_points((x,y+r*.12),r*.72):c.poly(q,GA_GOLD,None)
 
 
 def ga_checkpoint(c):
@@ -226,7 +226,7 @@ def ga_checkpoint(c):
     rect(c,26,41,w-26,53,'#c5b8c8',GA_EDGE,1.2)
     for x in (24,w-36):rect(c,x,70,x+12,g,'#a39aaf',GA_EDGE,1)
     for y in range(82,g,22):c.line([(38,y),(w-39,y)],'#b5aabc',.8)
-    plaque(c,32,79,w-64,40,'GATE AUTHORITY',3.1,NAVY)
+    plaque(c,32,79,w-64,40,'GATE ADMINISTRATION',2.4,NAVY)
     rect(c,47,139,150,g-43,'#55718e',NAVY,1.4)
     for x in (79,114):c.line([(x,140),(x,g-44)],GA_STONE,1.3)
     c.line([(48,163),(149,163)],GA_STONE,1.4)
