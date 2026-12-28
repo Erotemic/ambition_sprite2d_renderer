@@ -1148,6 +1148,207 @@ def chalk(st, w):
         at_waist(st, "chalk_wipe", wipe)
 
 
+# The dress of a lady of 1890, who likes a hat.
+
+PLUM, ROSE, LEAF = (96, 62, 140), (238, 150, 170), (92, 150, 104)
+
+
+def _plus(p, x, y, r, tone):
+    for q in ((x - r, y, x + r, y), (x, y - r, x, y + r)):
+        p.line(f"M {q[0]},{q[1]} L {q[2]},{q[3]}", r * .72, tone)
+
+
+def _bow(p, x, y, r, tone, c=1.0):
+    for s in (-1, 1):
+        p.shape(path([(x, y), (x + s * r * .5 * c, y + r * .5), (x + s * r * .30 * c, y + r * 1.5), (x + s * r * .75 * c, y + r * 1.4)], True), tone, IN * .85, 0, 0)
+        p.shape(path([(x, y), (x + s * r * .6 * c, y - r * .62), (x + s * r * 1.15 * c, y - r * .45), (x + s * r * 1.1 * c, y + r * .42), (x + s * r * .55 * c, y + r * .45)], True), tone, IN * .9, 0, LIT)
+    p.shape(oval(x, y, r * .28 * max(c, .6), r * .32), tone, IN * .8, 0, 0)
+
+
+@detail
+def hat_finery(st, w):
+    """On a wide hat: an ostrich feather that curls over the crown, and three
+    roses at the band. From behind, a bow."""
+    from .hair import hat_of, on_band, seat
+    h = st.head
+    hh, q = h.hh, on_band(h, seat(st, h, hat_of(st)) or ((h.edge(.245)[0], .245), (h.edge(.205)[1], .205)))
+    way = -1 if st.front or st.turn > .1 else 1
+
+    def feather(p):
+        spine = [q(u * -way, v) for u, v in ((.20, -.16), (-.02, -.36), (-.38, -.455), (-.80, -.42), (-1.16, -.27), (-1.42, -.06), (-1.38, .08))]
+        n = len(spine) - 1
+        edge, back = [], []
+        for i, ((ax, ay), (bx, by)) in enumerate(zip(spine, spine[1:])):
+            for t in (0, .5):
+                x, y, dx, dy = lerp(ax, bx, t), lerp(ay, by, t), bx - ax, by - ay
+                d = max(1e-6, math.hypot(dx, dy))
+                u = (i + t) / n
+                wide = hh * .098 * math.sin(math.pi * min(1, u * .86 + .12)) ** .7
+                puff = 1.18 if t else .92
+                edge.append((x - dy / d * wide * puff, y + dx / d * wide * puff))
+                back.append((x + dy / d * wide * puff, y - dx / d * wide * puff))
+        p.shape(path([spine[0], *edge, spine[-1], *back[::-1]], True), LINEN, OUT * .85, (-hh * .04, 0), 0)
+        p.line(path(spine), FINE * 1.1, mix(LINEN, INK, .42))
+    st.part("hat_feather", "head", 58.6, feather)
+
+    def edge_(p):
+        # Gold round the brim.
+        a, b = q(-1.62, .0), q(1.62, .0)
+        for wide, tone in ((IN * 1.6, INK), (IN * .8, GOLD)):
+            p.line(f"M {a[0]},{a[1]} Q {(a[0] + b[0]) / 2},{(a[1] + b[1]) / 2 + hh * .15} {b[0]},{b[1]}", wide, tone)
+    if st.front:
+        st.part("hat_edge", "head", 58.2, edge_)
+
+    def roses(p):
+        if not st.front:
+            x, y = q(.10, -.05)
+            _bow(p, x, y, hh * .17, vivid(PLUM), max(.7, abs(st.view.c)))
+            return
+        for u, v in ((-.08, -.01), (.76, -.01)):
+            x, y = q(u, v)
+            p.shape(oval(x, y, hh * .085, hh * .042), LEAF, IN * .7, 0, 0)
+        for u, v in ((.10, -.050), (.56, -.045), (.33, -.080)):
+            x, y = q(u, v)
+            p.shape(oval(x, y, hh * .088, hh * .082), ROSE, IN * .9, (-1.0, 0), 0)
+            p.line(f"M {x - hh * .042},{y} q {hh * .02},{-hh * .06} {hh * .06},{-hh * .02} q {hh * .01},{hh * .05} {-hh * .04},{hh * .035}", FINE, mix(ROSE, INK, .45))
+    st.part("hat_roses", "head", 58.4, roses)
+
+
+@detail
+def side_curls(st, w):
+    """Two rolls of a powdered wig at each side of the head."""
+    h = st.head
+    hh = h.hh
+
+    def draw(p, s):
+        for v in (.52, .39):
+            a, b = h.at(h.turned(s * .40, -.30), v), h.at(h.turned(s * .41, .02), v)
+            if abs(b[0] - a[0]) < hh * .13:
+                x = (a[0] + b[0]) / 2
+                p.shape(oval(x, a[1], hh * .075, hh * .072), LINEN, IN, 0, 0)
+                continue
+            left, right = min(a[0], b[0]), max(a[0], b[0])
+            p.shape(box(left, a[1] - hh * .062, right, a[1] + hh * .062, hh * .06), LINEN, IN, (-1.0, 0), 0)
+            x = b[0] + (hh * .058 if a[0] > b[0] else -hh * .058)
+            p.line(f"M {x},{a[1] + hh * .034} q {-hh * .038},{-hh * .03} 0,{-hh * .062} q {hh * .044},{hh * .02} {hh * .008},{hh * .046}", FINE)
+    for s in (-1, 1):
+        if (s < 0 or st.turn < .1) and (st.turn > .1 or abs(st.view.c) > .5):
+            st.part(f"side_curls_{'near' if s < 0 else 'far'}", "head", 55.6 if st.turn > .1 else 49.6, lambda p, s=s: draw(p, s))
+
+
+@detail
+def lace_collar(st, w):
+    """A ruff of lace round the neck, a fall of lace under it, and a gold
+    brooch with a plus."""
+    fig, k, h = st.fig, st.k, st.head
+
+    def draw(p):
+        y = fig.y_nb
+        if st.front and st.sees(0):
+            x, y1 = st.at(0, y + 4 * k, 3 * k)
+            c = max(.62, st.view.c)
+            for i, r in ((2, 5.6), (1, 4.8), (0, 4.0)):
+                top = y1 + (2 + 5.0 * i) * k
+                p.shape(path([(x - r * .7 * k * c, top), (x - r * k * c, top + 6.4 * k), (x - r * .4 * k * c, top + 7.8 * k), (x + r * .1 * k * c, top + 6.4 * k), (x + r * .55 * k * c, top + 7.8 * k), (x + r * k * c, top + 6.4 * k), (x + r * .7 * k * c, top)]) + " Z", LINEN, IN * .9, 0, 0)
+        # As wide as the neck, which on a bird is a part of the head.
+        half = .30 if st.spec.head.species != "human" else .20
+        a, b = [h.at(h.turned(0, -.08) + s * half, 0)[0] for s in (-1, 1)]
+        n = 9
+        low = [(lerp(a, b, i / n), y + (3.6 if i % 2 else 1.4) * k + 1.6 * k * math.sin(math.pi * i / n)) for i in range(n + 1)]
+        top = [(lerp(a, b, i / n), y - (6.4 if i % 2 else 4.4) * k + 1.4 * k * math.sin(math.pi * i / n)) for i in range(n + 1)]
+        p.shape(path(top) + " L " + path(low[::-1])[2:] + " Z", LINEN, OUT * .85, (-2.0, 0), 0)
+        for i in range(1, n):
+            p.line(f"M {top[i][0]},{top[i][1] + 1.4 * k} L {low[i][0]},{low[i][1] - 1.4 * k}", FINE * .8, mix(LINEN, INK, .32))
+        if st.front and st.sees(0):
+            p.shape(oval(x, y1, 3.4 * k * c, 3.4 * k), GOLD, IN * .85, 0, 0)
+            _plus(p, x, y1, 1.9 * k * c, LINEN)
+    st.part("lace_collar", "torso", 53.5, draw)
+
+
+@detail
+def bolero(st, w):
+    """The front of a short jacket, cut away from the blouse, with a gold
+    edge and a plus on each side."""
+    fig, k = st.fig, st.k
+    if not st.front:
+        return
+
+    def draw(p):
+        ys = (fig.y_nb + 2 * k, fig.y_sh + 5 * k, fig.y_chest + 2 * k, fig.y_waist, fig.y_belt + 1 * k)
+        rows = [st.at(-a, y, 2.4 * k) for a, y in zip((30, 36, 38, 36, 48), ys)], [st.at(a, y, 2.4 * k) for a, y in zip((30, 36, 38, 36, 48), ys)]
+        p.fill(path(rows[0]) + " L " + path(rows[1][::-1])[2:] + " Z", w.top)
+        for a in (-14, 0, 14):
+            if st.sees(a):
+                p.line(path([st.at(a, y, 2.4 * k) for y in ys[1:]]), FINE * .8, mix(w.top, INK, .28))
+        for s, edge in zip((-1, 1), rows):
+            if st.sees(s * 40):
+                p.line(path(edge), IN * 2.1)
+                p.line(path(edge), IN * 1.0, GOLD)
+            if st.sees(s * 58):
+                for y in (fig.y_chest + 8 * k, fig.y_waist - 2 * k):
+                    x, y = st.at(s * 56, y, 2.6 * k)
+                    _plus(p, x, y, 1.7 * k * max(.6, st.view.facing(s * 56)), GOLD)
+    on(st, "torso", "bolero", draw, .20)
+
+
+@detail
+def puff_sleeves(st, w):
+    """A sleeve that is gathered full at the shoulder, with a gold band."""
+    k, (rs, re, _) = st.k, st.fig.arm_r
+    for depth, side, _ in SIDES:
+        S, E = ends(st, side, "shoulder", "elbow")
+
+        def draw(p, S=S, E=E, tone=far(st, depth, w.sleeve), gold=far(st, depth, GOLD)):
+            r = rs * 1.42 + 2.0 * k
+
+            def folds():
+                for i in (-1, 0, 1):
+                    a, b = across(S, E, .10, r * i * .46), across(S, E, .54, r * i * .30)
+                    p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", FINE, mix(tone, INK, .38))
+            p.shape(limb(st, S, E, (r * .92, r * 1.08, r * .98, re + 1.6 * k), start=-.10, end=.62, round_end=False), tone, OUT * .95, shade_of(r * 2), LIT, folds)
+            cuff(p, st, S, E, re + 2.6 * k, re + 2.4 * k, .60, .70, gold, IN * .9)
+        on(st, on_shoulder(st, depth), f"{depth}_puff", draw, .08)
+
+
+@detail
+def buckle_sash(st, w):
+    """A wide sash with a gold buckle, and its bow at the back."""
+    fig, k, tone = st.fig, st.k, vivid(mix(PLUM, INK, .22))
+    y0, y1 = fig.y_belt - 6.0 * k, fig.y_belt + 3.4 * k
+
+    def draw(p):
+        (a0, b0), (a1, b1) = st.span(y0, 1.6 * k), st.span(y1, 2.0 * k)
+        p.shape(path([(a0, y0), ((a0 + b0) / 2, y0 + 1.6 * k), (b0, y0), (b1, y1), ((a1 + b1) / 2, y1 + 2.2 * k), (a1, y1)]) + " Z", tone, OUT * .85, (-2.4, 0), LIT)
+        for t in (.36, .68):
+            y = lerp(y0, y1, t)
+            a, b = st.span(y, 1.8 * k)
+            p.line(f"M {a + 2},{y} Q {(a + b) / 2},{y + 2.6 * k} {b - 2},{y}", FINE, mix(tone, INK, .5))
+        if st.front and st.sees(0):
+            x, y = st.at(0, (y0 + y1) / 2, 2.4 * k)
+            c = max(.6, st.view.c)
+            p.shape(box(x - 4.4 * k * c, y - 3.8 * k, x + 4.4 * k * c, y + 6.0 * k, 1.2 * k), GOLD, IN * .9, 0, 0)
+            _plus(p, x, y + 1.1 * k, 2.3 * k * c, LINEN)
+        elif st.sees(180):
+            x, y = st.at(180, (y0 + y1) / 2, 3 * k)
+            _bow(p, x, y + 1 * k, 8 * k, tone, max(.6, abs(st.view.c)))
+    on(st, "torso", "buckle_sash", draw, .30)
+
+
+@detail
+def hem_band(st, w):
+    """A gold line round a long skirt, over its hem."""
+    from .figure import _hem as hem_
+    if not w.legs.hang:
+        return
+    fig, k = st.fig, st.k
+    end = fig.y_hip + (fig.sole_y - fig.y_hip) * w.legs.hang
+    left, right = hem_(st, fig.y_belt - 2 * k, end, -90.0 - st.view.yaw, 90.0 - st.view.yaw, 9.0 * k, 1.4 * k)
+    t = .62
+    a, b = [(lerp(q[-2][0], q[-1][0], t), lerp(q[-2][1], q[-1][1], t)) for q in (left, right)]
+    line = f"M {a[0] + 1},{a[1]} Q {(a[0] + b[0]) / 2},{a[1] + 5 * k} {b[0] - 1},{b[1]}"
+    on(st, "skirt", "hem_band", lambda p: (p.line(line, IN * 2.1), p.line(line, IN * 1.0, GOLD)), .02)
+
+
 def settle(parts: list, over: dict) -> list:
     """Each detail just over its carrier, where the pose put the carrier."""
     from dataclasses import replace
