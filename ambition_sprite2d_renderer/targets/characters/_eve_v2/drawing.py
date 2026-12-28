@@ -41,8 +41,8 @@ class Face:
     smile: float = 0
 
 
-FACES = dict(calm={}, happy=dict(eyes=.9, brow=4, smile=4, mouth=5), determined=dict(eyes=.82, frown=5, brow=-2, smile=-2), angry=dict(eyes=.85, frown=9, brow=-3, smile=-5), surprised=dict(eyes=1.2, brow=9, mouth=7, smile=-2),
-             pained=dict(eyes=.25, frown=-6, mouth=4, smile=-6), worried=dict(eyes=1.05, frown=-8, brow=4, smile=-5), thinking=dict(eyes=.9, look=3, brow=4, smile=-1), sly=dict(eyes=.6, look=2, brow=2, frown=3, smile=3), asleep=dict(eyes=0, brow=1))
+FACES = dict(calm={}, happy=dict(eyes=.9, brow=4, smile=4, mouth=5), determined=dict(eyes=.76, frown=9, brow=-4, smile=-5), angry=dict(eyes=.74, frown=15, brow=-6, mouth=4, smile=-13), surprised=dict(eyes=1.25, brow=8, mouth=8, smile=-12),
+             pained=dict(eyes=0, frown=9, brow=-6, mouth=6, smile=-13), worried=dict(eyes=1.05, frown=-10, brow=1, smile=-11), thinking=dict(eyes=.9, look=3, brow=4, smile=-1), sly=dict(eyes=.6, look=2, brow=2, frown=3, smile=3), asleep=dict(eyes=0, brow=1))
 
 
 @dataclass(frozen=True)
@@ -52,6 +52,27 @@ class Eve:
     hood: bool = True        # False: the hood is down, on her shoulders
     line: float = LINE
     fine: float = FINE
+
+    def pen(self): return ClothPen(self)
+
+
+class ClothPen(Pen):
+    """The pen, with a ``bend`` for cloth: while it is set, each point of a shape goes through it."""
+    PIECE = 46                                       # a longer straight edge gets points between its ends, so it can bend
+
+    def __init__(self, a): super().__init__(a.line, a.fine); self.bend = None
+
+    def through(self, pts, closed=True):
+        if not self.bend: return pts
+        out = []
+        for k, a in enumerate(pts):
+            out.append(self.bend(a)); b = pts[(k + 1) % len(pts)]
+            if len(a) > 2 and len(b) > 2 and (closed or k < len(pts) - 1):
+                n = int(math.dist(a[:2], b[:2]) // self.PIECE); out += [self.bend(lerp(a, b, i / (n + 1))) for i in range(1, n + 1)]
+        return out
+
+    def shape(self, pts, fill, *shades, line=True): super().shape(self.through(pts), fill, *[(self.through(q), k) for q, k in shades], line=line)
+    def mark(self, pts, colour=INK, width=None): super().mark(self.through(pts, False), colour, width)
 
 
 mirror = lambda m: lambda q: (2 * m - q[0], q[1]) + tuple(q[2:])
@@ -83,11 +104,12 @@ VIEWS = dict(
 # ---- cloth ------------------------------------------------------------------------------------------------------------------------
 
 
-def cloth(p, outline, cells=(), trims=(), fill='e_cloak', trim=TRIM, line=True):
+def cloth(p, outline, cells=(), trims=(), fill='e_cloak', trim=TRIM, line=True, gold='e_gold'):
     """A piece of the cloak: its colour, the coloured cells woven in it, and the gold trim, all inside its outline."""
-    Pen.count += 1; k = f'k{Pen.count}'; d = smooth(outline); p.out.append(f'<path d="{d}" fill="{C[fill]}"/><clipPath id="{k}"><path d="{d}"/></clipPath><g clip-path="url(#{k})">')
+    through = getattr(p, 'through', lambda pts, closed=True: pts)
+    Pen.count += 1; k = f'k{Pen.count}'; d = smooth(through(outline)); p.out.append(f'<path d="{d}" fill="{C[fill]}"/><clipPath id="{k}"><path d="{d}"/></clipPath><g clip-path="url(#{k})">')
     for pts, colour in cells: p.shape(pts, colour, line=False)
-    for t in trims: p.out.append(f'<path d="{smooth(t, False)}" fill="none" stroke="{C["e_gold"]}" stroke-width="{trim}" stroke-linejoin="miter"/>')
+    for t in trims: p.out.append(f'<path d="{smooth(through(t, False), False)}" fill="none" stroke="{C[gold]}" stroke-width="{trim}" stroke-linejoin="miter"/>')
     p.out.append('</g>')
     if line: p.out.append(f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="{LINE}"/>')
 
@@ -97,7 +119,7 @@ def both(piece, m):
     out, cells, trims = piece; return flip(out, m), [(flip(q, m), k) for q, k in cells], [flip(t, m) for t in trims]
 
 
-_wing = (S((-90, 90), (-112, 110), (-137, 200), (-163, 310), (-187, 430), (-150, 471), (-153, 500), (-98, 535), (-10, 516), (-10, 90)),
+_wing = (S((-60, 40), (-92, 56), (-112, 110), (-137, 200), (-163, 310), (-187, 430), (-150, 471), (-153, 500), (-98, 535), (-10, 516), (-10, 40)),
          [(S((-168, 318), (-133, 370), (-190, 414)), 'e_cloak_pk'), (S((-190, 422), (-124, 374), (-146, 470)), 'e_cloak_cy'), (S((-154, 492), (-60, 392), (-60, 540), (-98, 535)), 'e_cloak_lt'), (S((-137, 200), (-120, 240), (-160, 300), (-170, 290)), 'e_cloak_lt')],
          [S((-120, 238), (-162, 304)), S((-100, 330), (-134, 372), (-187, 418)), S((-184, 428), (-147, 466), (-149, 495), (-98, 529), (-20, 505), (-10, 512)), S((-150, 492), (-70, 398))])
 _fwrap = (S((-2, 66), (-60, 114)) + [(-104, 150), (-126, 180), c(-136, 208), (-137, 190), (-128, 152)] + S((-112, 112), (-98, 96)),
@@ -108,14 +130,14 @@ _fcape = (S((-6, 40), (-70, 30)) + [(-94, 44), (-105, 74), c(-122, 103), (-114, 
 
 CLOAK = dict(
     front=[_wing, both(_wing, -10)],
-    quarter=[(S((-60, 90), (-126, 110), (-153, 240), (-179, 344), (-171, 374), (-191, 463), (-153, 494), (-156, 518), (-116, 536), (-50, 500), (-40, 90)),
-              [(S((-150, 200), (-128, 200), (-130, 268), (-182, 336)), 'e_cloak_lt'), (S((-174, 360), (-157, 356), (-148, 406), (-196, 460)), 'e_cloak_pk'), (S((-190, 462), (-148, 410), (-100, 352), (-100, 380), (-150, 486)), 'e_cloak_lt')],
-              [S((-124, 190), (-133, 266)), S((-100, 246), (-155, 302), (-178, 342)), S((-160, 352), (-147, 406)), S((-90, 350), (-147, 408), (-187, 461), (-148, 490), (-151, 514), (-112, 530))]),
-             (S((20, 300), (60, 320), (79, 345), (88, 392), (99, 446), (65, 476), (63, 493), (18, 524)),
-              [(S((60, 404), (92, 440), (60, 466)), 'e_cloak_cy'), (S((66, 400), (86, 366), (98, 436)), 'e_cloak_pk')], [S((74, 340), (79, 366), (63, 403), (94, 441), (58, 471), (57, 489), (16, 518))])],
-    side=[(S((-60, 120), (-104, 130), (-131, 250), (-151, 340), (-166, 430), (-179, 506), (-130, 549), (-118, 529), (-98, 526), (-90, 470)),
+    quarter=[(S((-60, 40), (-98, 56), (-126, 110), (-153, 240), (-179, 344), (-171, 374), (-191, 463), (-153, 494), (-156, 518), (-116, 536), (-50, 508), (18, 524), (63, 493), (65, 476), (99, 446), (88, 392), (79, 345), (60, 320), (40, 230), (50, 100), (40, 52)),
+              [(S((-150, 200), (-128, 200), (-130, 268), (-182, 336)), 'e_cloak_lt'), (S((-174, 360), (-157, 356), (-148, 406), (-196, 460)), 'e_cloak_pk'), (S((-190, 462), (-148, 410), (-100, 352), (-100, 380), (-150, 486)), 'e_cloak_lt'),
+               (S((60, 404), (92, 440), (60, 466)), 'e_cloak_cy'), (S((66, 400), (86, 366), (98, 436)), 'e_cloak_pk'), (S((-60, 220), (40, 220), (62, 330), (52, 430), (16, 492), (-48, 478), (-96, 352)), 'e_cloak_sh')],
+              [S((-124, 190), (-133, 266)), S((-100, 246), (-155, 302), (-178, 342)), S((-160, 352), (-147, 406)),
+               S((-90, 350), (-147, 408), (-187, 461), (-148, 490), (-151, 514), (-112, 530), (-50, 502), (16, 518), (57, 489), (58, 471), (94, 441), (63, 403), (79, 366), (74, 340))])],
+    side=[(S((-40, 44), (-86, 52), (-106, 130), (-131, 250), (-151, 340), (-166, 430), (-179, 506), (-130, 549), (-118, 529), (-98, 526), (-90, 470)),
            [(S((-110, 440), (-90, 540), (-150, 540), (-176, 500)), 'e_cloak'), (S((-120, 510), (-90, 500), (-90, 540), (-120, 540)), 'e_cloak_sh')], [S((-60, 430), (-138, 460), (-173, 494), (-173, 504), (-130, 543), (-120, 520))]),
-          (S((-60, 120), (-104, 130), (-131, 250), (-151, 340), (-166, 430), (-179, 506), (-172, 496), (-138, 466), (-69, 440), (-75, 300), (-80, 190)),
+          (S((-40, 44), (-86, 52), (-106, 130), (-131, 250), (-151, 340), (-166, 430), (-179, 506), (-172, 496), (-138, 466), (-69, 440), (-75, 300), (-80, 190)),
            [(S((-160, 400), (-141, 462), (-184, 500)), 'e_cloak_cy'), (S((-140, 270), (-76, 208), (-72, 298), (-158, 384)), 'e_cloak_lt'), (S((-68, 366), (-64, 434), (-134, 458)), 'e_cloak_pk')],
            [S((-70, 208), (-128, 264), (-136, 292)), S((-68, 294), (-130, 350), (-158, 392)), S((-66, 358), (-108, 408), (-140, 460)), S((-62, 432), (-130, 458), (-176, 494))])],
     back=[(S((-84, 70), (-112, 108), (-136, 200), (-162, 310), (-181, 430), (-138, 474), (-143, 500), (-96, 534), (-62, 508), (0, 528), (62, 508), (96, 534), (140, 498), (134, 474), (176, 430), (158, 310), (133, 200), (114, 108), (86, 70)),
@@ -152,6 +174,16 @@ def leg_widths(s, first):
     """The widths of the thigh and of the shin (``first``: the outside is on the left of the limb). They puff out under the knee."""
     k = s.knee; outer, inner = (s.hip, s.hip - 2, 38, k, k + 2, s.puff + 3, s.puff - 4, s.hem), (s.hip - 2, s.hip - 6, 36, k - 1, k, s.puff - 3, s.puff - 9, s.hem - 2)
     a, b = (outer, inner) if first else (inner, outer); return list(zip((0, .45, .8, 1), a[:4], b[:4])), list(zip((0, .2, .5, .82, 1), a[3:], b[3:]))
+
+
+def leg_shapes(s, first, l1, l2):
+    """The outlines of the thigh and of the shin of her trousers. The shin ends inside the boot."""
+    thigh, shin = leg_widths(s, first); return segment(l1, thigh, 30, 24), segment(l2 * .55, shin, 24)
+
+
+def shin_folds(l2, o):
+    """The two folds under the knee. ``o``: the side of the shin that they start from."""
+    return fold(-14, o, 0, 1.15), fold(l2 * .55 * .6, o, -14, 1.45)
 
 
 def draw_boot(p, v, i, pitch=0):
@@ -216,8 +248,16 @@ SKIRT = dict(
     back=[(S((-46, 190), (-84, 302), (-8, 298), (4, 294), (88, 298), (52, 190)), S((-88, 295), (4, 287), (92, 291)))])
 
 
+def draw_skirt(p, v, k):
+    """One panel of the tunic below the belt: 0 is on her near side."""
+    if k < len(SKIRT[v.name]): pts, hem = SKIRT[v.name][k]; cloth(p, pts, trims=[hem], fill='e_tunic', trim=8, gold='e_tunic_hem')
+
+
 def draw_tunic(p, v):
-    for pts, hem in SKIRT[v.name][::-1]: p.shape(pts, 'e_tunic', line=False); cloth(p, pts, trims=(), fill='e_tunic'); Pen.count += 1; k = f'k{Pen.count}'; p.out.append(f'<clipPath id="{k}"><path d="{smooth(pts)}"/></clipPath><g clip-path="url(#{k})"><path d="{smooth(hem, False)}" fill="none" stroke="{C["e_tunic_hem"]}" stroke-width="8"/></g><path d="{smooth(pts)}" fill="none" stroke="{INK}" stroke-width="{LINE}"/>')
+    draw_skirt(p, v, 1); draw_skirt(p, v, 0); draw_bodice(p, v)
+
+
+def draw_bodice(p, v):
     b = v.bodice; n = len(b); pts = [c(*q) if k in (0, 2, 3, n - 1) else q for k, q in enumerate(b)]; e = b[-1][0]
     p.shape(pts, 'e_tunic', (S((b[0][0] - 9, 60), (b[1][0] + 7, 120), (b[2][0] + 5, 180), (-90, 190), (-90, 60)), 'e_tunic_sh'))
     if v.placket:

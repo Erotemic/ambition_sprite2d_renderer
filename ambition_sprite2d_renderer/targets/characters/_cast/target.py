@@ -65,11 +65,12 @@ class Actor:
         look = self.look(face or self.faces.get(f, "calm") if f else face or "calm")
         return self.figure(look, view or seen, pose)
 
-    def draw(self, figures, supersample=None, scale=None, padding=None):
-        """``figures``: a list of (parts, joints, size, tint). ``tint`` is a colour that covers the body, for a flash of light."""
-        rs = int(scale or self.pixels); ss = max(int(supersample or 4), rigdoc.part_supersample.get(), canvas_detail.get()); S = rs * ss
+    def draw(self, figures, supersample=None, scale=None, padding=None, to_read=False):
+        """``figures``: a list of (parts, joints, size, tint). ``tint`` is a colour that covers the body, for a flash of light.
+        ``to_read``: an effect reads the pixels of this picture. It is not part of the frame, and it is the same however the frame is made."""
+        rs = int(scale or self.pixels); ss = 2 if to_read else max(int(supersample or 4), rigdoc.part_supersample.get(), canvas_detail.get()); S = rs * ss
         left, top, right, bottom = normalize_render_padding(padding)
-        canvas = Image.new("RGBA", (int(self.frame[0] + left + right) * S, int(self.frame[1] + top + bottom) * S))
+        size_px = (int(self.frame[0] + left + right) * S, int(self.frame[1] + top + bottom) * S); canvas = rigdoc.raster_input_canvas(size_px) if to_read else Image.new("RGBA", size_px)
         for parts, v, size, tint in figures:
             for part in parts:
                 made = picture(part.svg, part.reach, S / self.scale * size)
@@ -79,6 +80,7 @@ class Actor:
                     flat = Image.new("RGBA", im.size, tint[:3] + (255,)); flat.putalpha(im.getchannel("A")); im = Image.blend(im, flat, tint[3])
                 x, y = self.on_frame(v, part.point); x = self.frame[0] / 2 + (x - self.frame[0] / 2) * size; y = self.ground + (y - self.ground) * size
                 rigdoc.blit_rotated(canvas, im, pivot, ((x + left) * S, (y + top) * S), part.angle, part_name=part.track)
+        if to_read: return canvas.resize((canvas.width // ss, canvas.height // ss), Image.Resampling.BOX)
         return canvas if ss == 1 else rigdoc.downsampled_canvas(canvas, (canvas.width // ss, canvas.height // ss))
 
     def frame_of(self, row, index, count):

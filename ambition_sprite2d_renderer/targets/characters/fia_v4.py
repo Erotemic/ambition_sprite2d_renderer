@@ -24,20 +24,21 @@ FACES.update({f"face_mouth__neutral__{m}_vis": "calm" for m in ("a", "e", "m", "
 FRAME, PIXELS = (320, 270), 2
 #: The effects were drawn for a frame of 384 pixels round a smaller body.
 FX = FRAME[0] * PIXELS / 384
-#: look: (target of v3, form of the drawing, its motion)
-LOOKS = {"fia_v4": ("fia", "base", "fia"), "fia_v4_touched": ("fia_touched", "mid", "fia"), "fia_v4_partial_void": ("fia_partial_void", "mid", "fia"),
+#: look: (target of v3, form of the drawing, its motion). Her eyes go blank only when she draws on the void: touched Fia keeps her own.
+LOOKS = {"fia_v4": ("fia", "base", "fia"), "fia_v4_touched": ("fia_touched", "mid", "fia"), "fia_v4_partial_void": ("fia_partial_void", "powered", "fia"),
          "fia_v4_void": ("fia_void", "void", "fia_void"), "fia_v4_descent_void": ("fia_descent_void", "void", "fia_descent_void")}
 JOINTS = {"near_grip": 0, "near_arm_hand": 0, "far_grip": 1, "far_arm_hand": 1}
 AWAY = (("quarter", True), ("side", True), ("back", False), ("side", False), ("quarter", False))
 
 
-def field(canvas, paint, mask, phase, level, amount=1.0, surge=0.0):
-    """The authored field round her: ``paint(canvas)`` draws her between its back and its front."""
-    box = mask.getchannel("A").getbbox(); amount = round(amount * 8) / 8; surge = round(surge * 2) / 2
-    if box is None or amount <= 0 or level <= 0: paint(canvas); return
-    height = next(h for least, h in void_fx.HEIGHTS if (box[3] - box[1]) / FX >= least)
+def field(canvas, paint, extent, phase, level, amount=1.0, surge=0.0):
+    """The authored field round her: ``paint(canvas)`` draws her between its back and its front. ``extent`` is the top of her head and
+    the lowest of her soles, in published pixels."""
+    amount = round(amount * 8) / 8; surge = round(surge * 2) / 2
+    if amount <= 0 or level <= 0: paint(canvas); return
+    height = next(h for least, h in void_fx.HEIGHTS if (extent[1] - extent[0]) / FX >= least)
     back, front = (im.resize((round(im.width * FX), round(im.height * FX)), Image.Resampling.LANCZOS) for im in void_fx.drift(round(phase * void_fx.PHASES) % void_fx.PHASES / void_fx.PHASES, round(level * 20) / 20, height, amount, surge, False))
-    at = (canvas.width // 2 - round(void_fx.REACH * FX), min(mask.height - 6, box[3]) - (back.height - round(void_fx.BELOW * FX)))
+    at = (canvas.width // 2 - round(void_fx.REACH * FX), min(canvas.height - 6, round(extent[1])) - (back.height - round(void_fx.BELOW * FX)))
     void_fx._inside(canvas, back, at, "void_field_back"); paint(canvas); void_fx._inside(canvas, front, at, "void_field_front")
 
 
@@ -62,9 +63,11 @@ class Fia(Actor):
     def __hash__(self): return hash(self.name)
     def __eq__(self, other): return self is other
 
-    def mask(self, paint):
-        """The body as a real picture, also while the publisher only records parts."""
-        with painting(): return paint()
+    def extent(self, v):
+        """The top of her hair and the lowest of her soles, from her joints."""
+        y = lambda p: self.on_frame(v, p)[1] * self.pixels
+        points = [y(v.move((v.middle[0], -185)))] + [y(v.legs[i]["ankle"]) + 70 / self.scale * self.pixels for i in (0, 1)] + [y(v.move(v.middle))]
+        return min(points), max(points)
 
     def frame_of(self, row, index, count):
         if row == "transform": return self.change(index, count)
@@ -73,25 +76,19 @@ class Fia(Actor):
         body = self.body_frame(row, index, count); level = void_fx.FIELD_LEVELS.get(self.target, 0.0); amount = void_fx.row_amount(row, index, count)
         if level > 0 and amount > .001 and row != "turnaround":
             surge = strike_fx.release_surge(row, index, count); canvas = Image.new("RGBA", body.size)
-            field(canvas, lambda under: rigdoc.composite_canvas(under, body), self.mask(lambda: self.body_frame(row, index, count)), index / max(1, count), level, amount + .12 * surge, surge); body = canvas
+            field(canvas, lambda under: rigdoc.composite_canvas(under, body), self.extent(self.posed(row, self.time(row, index, count))[1]), index / max(1, count), level, amount + .12 * surge, surge); body = canvas
         return strike_fx.compose(body, self, row, index, count)
 
     def change(self, index, count):
         """Into this look from the look before it."""
         before = actor(BEFORE[self.name]); t = index / max(1, count - 1); leaving = self.name == "fia_v4"; u = 1 - t if leaving else t; new = t >= .5; who = self if new else before
-        paint = lambda: who.draw([(*who.posed("idle", 0.0), 1.0, None)]); body = paint(); mask = self.mask(paint); sil = V3.Silhouette(mask)
+        pose = who.posed("idle", 0.0); body = who.draw([(*pose, 1.0, None)]); mask = who.draw([(*pose, 1.0, None)], to_read=True); sil = V3.Silhouette(mask)
         back, front = V3.swirl_layers(sil, body.size, u, V3.SWIRL_STRENGTH.get(self.target, 1.0)); canvas = Image.new("RGBA", body.size)
         rigdoc.composite_layer(canvas, back, (0, 0), name="swirl_back"); rigdoc.composite_canvas(canvas, body, (0, 0)); filled, amount = V3.shroud_reach(u)
         if filled > 0 and amount > .01: rigdoc.composite_layer(canvas, V3.shroud(sil, mask, filled, amount), (0, 0), name="swirl_shroud")
         rigdoc.composite_layer(canvas, front, (0, 0), name="swirl_front"); level = void_fx.FIELD_LEVELS.get(who.target, 0.0); ease = max(0.0, min(1.0, abs(t - .5) / .4))
         if not level: return canvas
-        out = Image.new("RGBA", canvas.size); field(out, lambda under: rigdoc.composite_canvas(under, canvas), mask, t, level, ease); return out
-
-
-class painting:
-    """Draw for real for a moment, although the publisher records parts."""
-    def __enter__(self): self.was = rigdoc.PAINTING; rigdoc.PAINTING = True
-    def __exit__(self, *a): rigdoc.PAINTING = self.was
+        out = Image.new("RGBA", canvas.size); field(out, lambda under: rigdoc.composite_canvas(under, canvas), who.extent(pose[1]), t, level, ease); return out
 
 
 BEFORE = {"fia_v4": "fia_v4_void", "fia_v4_touched": "fia_v4", "fia_v4_void": "fia_v4_touched", "fia_v4_descent_void": "fia_v4_void"}
