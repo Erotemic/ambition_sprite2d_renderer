@@ -447,15 +447,15 @@ def draw_locks(p, v, group):
 
 #: His face: along its contour, which has a line, then back along the hair, which has none.
 FACE = dict(front=([c(35.5, -54), (34, -38), (30, -22), (18, -8), (7, -2), (-6, -2), (-17, -8), (-30, -22), (-33, -38), c(-34.5, -54)], [c(-35, -68), c(-28, -84), c(-14, -88), c(8, -85), (26, -88), c(31, -84), c(36, -68)]),
-            quarter=([c(30, -84), (35.5, -71), c(32, -60), (37, -54), (42.5, -48), (44, -44), (41.5, -40), (35, -37.5), (34.5, -34), (36, -30), (33.5, -22), (34, -9), (30, -3), (21, -2.5), (-2, -10), (-17, -16), c(-25, -31)], [c(-34, -44), (-24, -62), c(-14, -84), c(-2, -93), (12, -90), c(24, -85)]),
-            side=([c(46, -82), (51, -70), c(48.5, -59), (54.5, -53), (61, -47), (62.5, -43), (60, -39), (53, -36.5), (52.5, -33), (54, -29), (51.5, -22), (52, -8), (48, -2), (39, -1.5), (24, -7), (10, -14), c(3, -30)], [c(-6, -44), (4, -62), c(14, -80), c(26, -89), (36, -87)]))
+            quarter=([c(33, -84), (36, -73), c(36.5, -65.5), c(32, -62.5), (29.5, -56), (31.5, -50), (37, -45), (43, -40.5), (41, -36), c(36.5, -32), (37, -27), c(36, -23), (35.5, -12), (34, -3), (29, 1), (20, 1.5), (8, -1.5), (-6, -7), (-17, -13), c(-25, -29)], [c(-34, -44), (-24, -62), c(-14, -84), c(-2, -93), (12, -90), c(24, -85)]),
+            side=([c(46, -82), (51, -70), c(48.5, -59), (54, -52), (59.5, -45.5), (62, -41.5), (59.5, -37), c(54.5, -32.5), (55, -28), (51.5, -22), (52, -8), (48, -2), (39, -1.5), (24, -7), (10, -14), c(3, -30)], [c(-6, -44), (4, -62), c(14, -80), c(26, -89), (36, -87)]))
 EAR = dict(front=([(-34, -46), (-42, -49), (-47, -42), (-43, -31), c(-32, -26)], [(35, -46), (42, -48), (46, -42), (42, -31), c(33, -26)]), quarter=([(-34, -54), (-42, -55), (-48, -46), (-44, -34), (-33, -27), c(-24, -31), c(-28, -46)],), side=([(-6, -54), (-14, -55), (-20, -46), (-16, -34), (-5, -27), c(4, -31), c(0, -46)],))
 EAR_FOLD = dict(front=([(-43, -44), (-38, -42), (-36, -34)], [(42, -44), (38, -42), (36, -34)]), quarter=([(-43, -45), (-38, -50), (-32, -45), (-33, -38), (-29, -35)],), side=([(-15, -45), (-10, -50), (-4, -45), (-5, -38), (-1, -35)],))
 #: Eyes: (centre, half width, half height, side of the outer corner, where the iris is, half width of the iris). Brows: (outer end, peak, inner end, thickness). Mouth: its two ends, and which end smirks. Nose: its line and its shade.
 FEATURES = dict(
     front=dict(eyes=((-19, -54, 10.5, 6.2, -1, 2.5, 4.6), (20, -54, 10.5, 6.2, 1, -2, 4.6)), brows=(((-34, -65), (-24, -73), (-4, -61), 9), ((36, -65), (27, -74), (7, -62), 9)), nose=([(4, -53), (4, -45), (6, -40), (4, -35)], [(-4, -37), (0, -34), (4, -35), (5, -38), (0, -38)]), mouth=((-15, -27), (16, -28), 1), lip=((-4, -19.5), (5, -19.5))),
-    quarter=dict(eyes=((6, -58.5, 11, 7, -1, 4, 4.4), (30.5, -58.5, 4, 5.4, 1, 0, 1.8)), brows=(((-13, -69), (1, -79), (23, -66), 9), ((40, -72), (36, -73), (29, -65), 7)), nose=([(28, -45), (26, -41), (28.5, -38.5)], [c(28, -38.5), (36, -42), c(46, -42), c(44, -36), c(34, -35)]), mouth=((8, -30), (33, -26.5), 0), lip=((25, -21.5), (31, -21.5))),
-    side=dict(eyes=((35, -59.5, 9, 7, -1, 3.6, 3.2),), brows=(((20, -69), (30, -77), (47, -65), 9),), nose=([(48, -44), (46, -40), (48.5, -37.5)], [c(48, -37.5), (55, -41), c(65, -41), c(62, -35), c(52, -34)]), mouth=((33, -31), (53, -27), 0), lip=None))
+    quarter=dict(eyes=((6, -53.5, 10.5, 6.6, -1, 4.5, 4.4),), brows=(((-13, -64), (1, -75), (24, -61.5), 8.6),), nose=(None, [c(27, -34.5), (33, -36.5), c(44, -37.5), c(38, -29), c(34, -30.5)]), mouth=((7, -28.5), (36, -23.5), 0), lip=((26, -16.5), (31, -16.5))),
+    side=dict(eyes=((35, -59.5, 9, 7, -1, 3.6, 3.2),), brows=(((20, -69), (30, -77), (47, -65), 9),), nose=(None, [c(45, -35.5), (51, -37.5), c(62, -38.5), c(56, -30), c(52, -31.5)]), mouth=((33, -31), (53, -27), 0), lip=None))
 
 
 def draw_eye(p, eye, face):
@@ -465,7 +465,6 @@ def draw_eye(p, eye, face):
     T = lambda t: .9 + (t - .9) * face.eyes; upper = [X(-1, T(.35)), X(-.6, T(-.6)), X(.1, T(-.95)), X(.75, T(-.55)), X(1.05, T(.05))]; q = [c(*upper[0]), *upper[1:4], c(*upper[4]), X(.6, .75), X(0, .98), X(-.6, .85)]
     p.shape(q, 'g_white', line=False); Pen.count += 1; k = f'ge{Pen.count}'; p.out.append(f'<clipPath id="{k}"><path d="{smooth(q)}"/></clipPath><g clip-path="url(#{k})">')
     p.disc(x + ix + face.look, y + .4, r, 6.2, 'g_iris'); p.disc(x + ix + face.look, y + .4, r * .52, 3.4, 'g_pupil'); p.disc(x + ix + face.look + r * .3, y - 2.4, r * .28, 1.4, 'g_white'); p.out.append('</g>')
-    p.mark([X(.7, .72), X(0, 1), X(-.6, .86)], 'g_lip', 1.2)
     a = [X(-1.1, T(.55)), X(-.72, T(-.8)), X(.05, T(-1.4)), X(.85, T(-1.05)), X(1.35, T(-.15))]; p.shape([c(*a[0]), *a[1:4], c(*a[4]), c(*X(1.02, T(.12))), X(.7, T(-.4)), X(.08, T(-.76)), X(-.55, T(-.42))], INK, line=False)
 
 
@@ -487,9 +486,20 @@ def draw_ears(p, v):
     for q, f in zip(EAR.get(v.name, ()), EAR_FOLD.get(v.name, ())): p.shape(q, 'g_skin', line=False); p.mark([*q, q[0]], width=HEAD); p.mark(f, 'g_skin_sh', FINE * 1.2)
 
 
+#: In the 3/4 view the bridge of his nose is in front of his far eye: the eye is a dark socket behind the bridge, with a slit of white.
+SOCKET = [c(29, -66), c(40.5, -65), (40, -58), (38.5, -50), c(37.5, -45), c(32, -45), c(25, -55)]
+
+
+def draw_far_eye(p, face):
+    p.shape(SOCKET, INK, line=False); k = face.eyes
+    p.shape([c(32, -56.5), (35, -58.2), c(37, -58.5), c(36.8, -56.6), (34.5, -56.2)], 'g_skin_sh', line=False)
+    if k > .15: p.shape([(33.2, -51.5 - 2.4 * k), (34.4, -51.5 - 1.6 * k), (34.9, -51.5 + 2 * k), (33.8, -51.5 + 2 * k), (32.8, -51.5)], 'g_white', line=False)
+
+
 def draw_face(p, v):
     """His face. What is on it is cut to its outline, so no eye or brow can leave it."""
     if v.name == 'back': return
+    if v.name == 'quarter': draw_far_eye(p, v.a.face)
     contour, hair = FACE[v.name]; pts, g, f = contour + hair, FEATURES[v.name], v.a.face; p.shape(pts, 'g_skin', line=False); Pen.count += 1; k = f'gf{Pen.count}'; p.out.append(f'<clipPath id="{k}"><path d="{smooth(pts)}"/></clipPath><g clip-path="url(#{k})">')
     line, shade = g['nose']; p.shape(shade, 'g_skin_sh', line=False)
     if line: p.mark(line, 'g_lip', FINE * .8)

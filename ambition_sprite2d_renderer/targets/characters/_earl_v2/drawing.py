@@ -11,6 +11,7 @@ import math
 from dataclasses import dataclass, field
 
 from .._alice_v3.head import C, SHADE, OnFace, mix
+from .._cast import marks
 from .._cast.drawing import INK, Pen, c, rounded, segment, smooth, way
 
 C.update(ge_ink=INK, ge_blue='#1f2d66', ge_blue_sh='#141d49', ge_blue_lt='#4a5fb4', ge_gold='#fdca2b', ge_gold_sh='#e3970f', ge_gold_lt='#fff3b8', ge_skin='#ffb988', ge_skin_sh='#e58f67', ge_nose='#ffa680', ge_nose_sh='#dc7a5d',
@@ -485,10 +486,10 @@ def draw_band(p, H, s):
 
 
 def draw_badge(p, H, s):
-    """A gold star in a gold ring."""
+    """The mark of the Gate Administration in a gold ring."""
     if not H['badge']: return
     x, y, rx = H['badge']; k = rx / 30; y += (1 - s.cap_height) * 90; p.disc(x, y, round(33 * k, 2), 33, 'ge_gold_sh', LINE); p.disc(x, y - 1.5, round(31 * k, 2), 31, 'ge_gold'); p.disc(x, y, round(23.5 * k, 2), 23.5, 'ge_blue', FINE * 1.6)
-    p.shape([(c(*q[:2])) for j in range(16) for q in (star(x, y, 21 if j % 4 == 0 else 17.5, 8, k, .36)[j],)], 'ge_gold', line=False)
+    marks.gate_administration(p, x, y + 2, 17.5, 'ge_gold', k)
 
 
 def draw_peak(p, H, s):
