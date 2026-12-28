@@ -467,12 +467,13 @@ def running_poses(k: Kit, *, sprint: bool = False, stride_scale: float = 1.0) ->
 #: How a held item is held: each grip class poses the item clips its own
 #: way (a sword is raised, a gun aimed, a staff planted, a shield held up,
 #: a heavy thing carried in both hands).
-GRIPS = ("blade", "two_handed", "gun", "staff", "shield", "tool", "carried", "thrown")
+GRIPS = ("blade", "two_handed", "gun", "staff", "shield", "tool", "carried", "level", "thrown")
 
 #: Where a person at ease holds a thing of each grip class: the hand forward,
 #: down and out (parts of the arm), and the pitch of the thing in degrees above
 #: level. A blade hangs with its point to the floor in front. A thing to use
-#: (``carried``) is at the belt, and a staff stands.
+#: (``carried``) is at the belt, and a staff stands. A thing that must stay
+#: ``level`` (a model on its board, an open book) is out in front of the belt.
 ITEM_AT_EASE = {
     "blade": (0.16, 0.84, 0.22, -30.0),
     "two_handed": (0.16, 0.84, 0.22, -30.0),
@@ -482,6 +483,7 @@ ITEM_AT_EASE = {
     "staff": (0.34, 0.52, 0.16, 88.0),
     "shield": (0.30, 0.50, 0.14, 88.0),
     "carried": (0.52, 0.60, 0.10, 46.0),
+    "level": (0.50, 0.58, 0.12, 4.0),
 }
 
 #: Optional authored attacks. These are available to an explicit row selection,
@@ -686,7 +688,7 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
         }
         crouch = shield(0.46, 0.32, 88., lean=17., drop=0.20)
     else:  # carried, thrown
-        lift = grip == "carried"
+        lift = grip in ("carried", "level")
         ready = guard(lean=2, rh=h(0.4, 0.5 if lift else 0.62, 0.05 if lift else 0.15, item=0.0 if lift else 35.0),
                       lh=k.hand(Lf, 0.38, 0.52, 0.05) if lift else None)
         swings = {name: (guard(lean=-6, rh=h(-0.2, 0.3, 0.2, item=120.0)), guard(lean=16, rh=h(0.9, 0.2, 0.05, item=10.0), face="angry"),

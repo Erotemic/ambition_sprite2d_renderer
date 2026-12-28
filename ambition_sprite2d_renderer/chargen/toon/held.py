@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 
 from ...authoring.toon_pen import oval, path, poly
-from .stage import FINE, IN, LIT, OUT, shade_of
+from .stage import FINE, IN, LIT, OUT, mix, shade_of
 
 BRASS, LEATHER = (240, 190, 84), (134, 84, 52)
 
@@ -67,6 +67,93 @@ def top_hat(p, at, k: float) -> None:
     p.shape(oval(*at(6, 6), 1.5 * k), LEATHER, FINE * .8, 0, 0)
 
 
-THINGS = {"laser_sword": laser_sword, "flashlight": flashlight, "top_hat": top_hat}
+def _stroke(p, a, b, width: float, tone=None) -> None:
+    p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", width, *([tone] if tone else []))
+
+
+PAPER, WOOD, SCRIBBLE = (250, 243, 222), (150, 92, 54), (112, 82, 70)
+
+# The things of the artists. What has an upper side has it at negative ``w``.
+
+
+def magnifying_glass(p, at, k: float) -> None:
+    """A large lens in a brass ring, on a handle of dark wood."""
+    p.shape(poly([at(-9, 2.2), at(9, 1.6), at(9, -1.6), at(-9, -2.2)]), WOOD, IN, 0, 0)
+    p.shape(oval(*at(-9.4, 0), 2.5 * k), BRASS, IN * .9, 0, 0)
+    c = at(20.5, 0)
+    p.shape(oval(*c, 10.6 * k), BRASS, OUT * .85, 0, 0)
+    p.shape(oval(*c, 8.2 * k), (188, 226, 238), IN * .8, 0, 0)
+    a, b, q = at(16, -3.5), at(20, -6.2), at(17.2, -5.6)
+    p.line(f"M {a[0]},{a[1]} Q {q[0]},{q[1]} {b[0]},{b[1]}", 1.9 * k, (255, 255, 255))
+    p.shape(poly([at(7.6, 2.4), at(10.6, 2.4), at(10.6, -2.4), at(7.6, -2.4)]), BRASS, IN * .8, 0, 0)
+
+
+def ear_trumpet(p, at, k: float) -> None:
+    """A horn of brass: its thin end is for the ear, and its bell is as wide
+    as a face."""
+    horn = [(-13, 1.5), (2, 2.1), (13, 3.2), (22, 5.6), (28, 9.6), (32, 14.5)]
+    p.shape(path([at(s, w) for s, w in horn]) + " L " + path([at(s, -w) for s, w in reversed(horn)])[2:] + " Z", BRASS, OUT * .85, shade_of(16 * k), LIT)
+    edge = [at(32 + 3.6 * math.cos(t), 14.8 * math.sin(t)) for t in (math.tau * i / 16 for i in range(16))]
+    p.shape(path(edge, True), (148, 98, 42), IN, 0, 0)
+    p.shape(poly([at(-16, 2.6), at(-12.4, 2.2), at(-12.4, -2.2), at(-16, -2.6)]), (72, 56, 62), IN * .9, 0, 0)
+    _stroke(p, at(10, 3.4), at(10, -3.4), IN * .9)
+
+
+def punched_roll(p, at, k: float) -> None:
+    """A roll of punched paper: a fugue, as a job for a machine. Its end hangs
+    under the hand."""
+    rows = [(0, 7), (12.4, 4), (18.6, 10), (24.8, 6), (31, 12), (31, 1)]
+
+    def holes():
+        for w, s in (*rows, (12.4, 11), (6.2, 2), (24.8, 0), (18.6, 3.4)):
+            p.fill(poly([at(s, w + 1.1), at(s + 2.6, w + 1.1), at(s + 2.6, w - 1.1), at(s, w - 1.1)]), (74, 58, 76))
+    p.shape(path([at(-4, 0), at(-5, 12), at(-3, 24), at(-5.6, 37), at(4, 35), at(15.4, 38), at(17, 24), at(15, 12), at(16, 0)], True), PAPER, OUT * .8, (-2.0, 0), 0, holes)
+    p.shape(poly([at(-6, 4.4), at(18, 4.4), at(18, -4.4), at(-6, -4.4)]), PAPER, OUT * .8, 0, LIT)
+    p.shape(oval(*at(18, 0), 2.0 * k, 4.4 * k), mix(PAPER, (90, 60, 60), .22), IN * .9, 0, 0)
+    for s in (-8.6, 21.4):
+        p.shape(oval(*at(s, 0), 2.2 * k), WOOD, IN * .8, 0, 0)
+
+
+def notebook(p, at, k: float) -> None:
+    """An open notebook on its cover of leather, with a machine that flies on
+    one page and mirror writing on the other."""
+    p.shape(poly([at(-3, 2.6), at(30, 2.6), at(30, -21), at(-3, -21)]), LEATHER, OUT * .85, 0, 0)
+    left, right = [at(-1.4, .4), at(13.5, 1.4), at(13.5, -18.6), at(-1.4, -19.6)], [at(13.5, 1.4), at(28.4, .4), at(28.4, -19.6), at(13.5, -18.6)]
+    for page in (left, right):
+        p.shape(poly(page), PAPER, IN * .8, 0, 0)
+    for i in range(5):
+        w = -16 + i * 3.4
+        _stroke(p, at(1.2 + (i % 2) * 2, w), at(11.2, w), FINE * 1.1, SCRIBBLE)
+    # The wings of a bat, on a frame.
+    p.shape(path([at(21, -8), at(16.4, -14), at(15.4, -9), at(18, -7.4), at(21, -5.4), at(24, -7.4), at(26.6, -9), at(25.6, -14)], True), (214, 170, 110), FINE, 0, 0)
+    _stroke(p, at(21, -12), at(21, -2), FINE * 1.2, SCRIBBLE)
+
+
+def cathedral_model(p, at, k: float) -> None:
+    """A model of a cathedral on a board, all waves and spires, that is not
+    ready: one spire has a crane."""
+    stone, tiles = (240, 216, 168), ((232, 96, 84), (66, 156, 190), (120, 178, 92), (244, 190, 74))
+    for i, (s, high, wide) in enumerate(((4, -30, 3.0), (25, -27, 3.0), (10, -41, 3.4), (18.5, -36, 3.2))):
+        spire = [at(s - wide, -4), at(s - wide * 1.1, high * .45), at(s - wide * .45, high * .84), at(s, high), at(s + wide * .45, high * .84), at(s + wide * 1.1, high * .45), at(s + wide, -4)]
+
+        def windows(s=s, high=high):
+            for t in (.34, .50, .66):
+                p.fill(oval(*at(s, high * t), 1.0 * k, 1.6 * k), (120, 78, 72))
+        p.shape(path(spire) + " Z", stone, IN, (-1.4, 0), 0, windows)
+        if i != 3:
+            p.shape(oval(*at(s, high - .8), 1.9 * k), tiles[i], FINE, 0, 0)
+    # The crane.
+    _stroke(p, at(18.5, -35), at(18.5, -43), IN * 1.3)
+    _stroke(p, at(14.5, -43), at(28, -41), IN * 1.3)
+    _stroke(p, at(27, -41), at(27, -35), FINE)
+    front = [at(1, -3), at(2, -12), at(7, -15), at(14.5, -20), at(22, -15), at(27, -12), at(28, -3)]
+    p.shape(path(front) + " Z", stone, IN, 0, 0)
+    p.shape(path([at(11.4, -3), at(11.6, -9), at(14.5, -12), at(17.4, -9), at(17.6, -3)]) + " Z", (120, 78, 72), IN * .8, 0, 0)
+    for s, tone in ((5.4, tiles[1]), (23.6, tiles[0])):
+        p.shape(oval(*at(s, -8), 2.0 * k), tone, FINE, 0, 0)
+    p.shape(poly([at(-9, 1.4), at(31, 1.4), at(31, -3), at(-9, -3)]), WOOD, OUT * .8, 0, LIT)
+
+
+THINGS = {fn.__name__: fn for fn in (laser_sword, flashlight, top_hat, magnifying_glass, ear_trumpet, punched_roll, notebook, cathedral_model)}
 
 __all__ = ["THINGS"]

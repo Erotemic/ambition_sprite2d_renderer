@@ -113,6 +113,24 @@ sprite sheets; drive the actual rolling rotation through the engine's pose and
 interpolation when that behavior is integrated. Sprite generators do not
 implement gameplay motion themselves.
 
+## Sprite art rules: no prop is baked into a character or a hand
+
+If a character has a prop in its hand, the prop is a **held item** of the game.
+This is a rule of the maintainer (2026-12-26, and again 2026-12-28): "You don't
+bake props into players or into characters' hands. Don't ever do that."
+
+- Draw the thing in `chargen/toon/held.py`, publish it with
+  `targets/props/hand_items.py`, and register it in the game
+  (`held_items.ron`, `held_item_art.ron`, `items.ron`, and `held_item` of the
+  character).
+- The record of the character names it in `game.holds`. The sheet of the
+  character then has the poses that hold a thing, with an empty fist.
+- `game.gear` is only for what is worn: clothes, badges, pouches, jewels.
+- A review sheet (`scripts/review_style_batch.py`) draws the item in the hand,
+  so that a reviewer sees both. That picture is not a sheet of the game.
+- Some old sheets still have a baked prop (the overlays in `data/overlays`).
+  When you move such a character to the cartoon look, take the prop out.
+
 ## Sprite art rules: what moves is never painted still
 
 If a thing moves in the world, it must move in the game. This is a rule of the

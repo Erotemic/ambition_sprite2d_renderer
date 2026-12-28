@@ -26,6 +26,7 @@ from ...chargen.wear import outer_shell
 from . import _western_gear as _western
 from . import _gnome_gear as _gnome
 from ambition_sprite2d_renderer.chargen.toon.details import DETAILS
+from ambition_sprite2d_renderer.chargen.toon.held import THINGS
 
 from . import _fantasy_gear as _fantasy
 from . import _authority_leadership as _leadership
@@ -369,7 +370,7 @@ def _cartoon_only(name: str) -> Callable[[Ctx, Dict[str, float]], List[Part]]:
     return draw
 
 
-GEAR.update({name: _cartoon_only(name) for name in (*DETAILS, "flashlight")})
+GEAR.update({name: _cartoon_only(name) for name in (*DETAILS, *(thing for thing in THINGS if thing not in GEAR))})
 
 #: Each name a resident's ``game.head`` may give: a head drawn in place of
 #: the generated one.

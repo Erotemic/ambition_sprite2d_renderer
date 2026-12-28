@@ -273,3 +273,16 @@ batches:
       art_marcel_mimeau: {face: {makeup: mime, eye_shape: almond, brow: soft, brow_weight: 1.0, nose: button}, game: {gear: [hat_flower]}}
       art_edgar_allan_crow: {head: {portrait: edgar_crow, muzzle: 1.0}, palette: {skin: '#3c4062'}, outfit: {accessories: [], accent_color: '#7a4a78'}, game: {gear: [cravat, plain_waistcoat]}}
       art_pablo_peckasso: {game: {gear: [breton, paint_daubs]}}
+  - id: 13
+    title: The writers, the composers and the makers of the Art dimension
+    status: proposed
+    proposed: 2026-12-28
+    # What was painted in the hand is an item of the game (`game.holds`): the
+    # lens, the ear trumpet, the punched roll, the notebook and the cathedral.
+    people:
+      art_agatha_christly: {overlay: '', face: {mouth: smirk, brow: arched, nose: button}, outfit: {accessories: [glasses]}, game: {holds: magnifying_glass, grip: carried, gear: [tweed, pearls, brooch]}}
+      art_the_author: {overlay: '', face: {mouth: neutral, brow: straight, nose: long, nose_size: 0.8}, game: {gear: [manuscript, ear_quill]}}
+      art_ludwig_van_beathoven: {overlay: '', hair: {style: swept_waves}, face: {mouth: frown, brow: heavy}, outfit: {accessories: []}, game: {holds: ear_trumpet, grip: carried, gear: [cravat, brass_buttons]}}
+      art_johann_sebastian_batch: {overlay: '', face: {mouth: smirk, brow: soft, nose: button}, outfit: {accessories: [], outer_open: true}, game: {holds: punched_roll, grip: level, gear: [cravat, full_wig, lace_cuffs, plain_waistcoat]}}
+      art_leonardo_da_vinchy: {overlay: '', hair: {beard_length: 0.9}, face: {mouth: smile, brow: soft, nose: long, nose_size: 0.8}, game: {holds: notebook, grip: level, gear: [pouches, embroidery]}}
+      art_antoni_gaudy: {overlay: '', face: {mouth: smile, brow: soft, nose: button}, game: {holds: cathedral_model, grip: level, gear: [tile_vest]}}

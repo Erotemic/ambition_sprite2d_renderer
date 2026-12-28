@@ -518,6 +518,22 @@ def test_the_item_and_the_painted_thing_are_one_drawing():
         assert "item_idle" in townsfolk.publication_rows(game), name
 
 
+def test_no_prop_is_baked_into_the_hand_of_a_cartoon_person():
+    """Jon, 2026-12-28: a prop in a hand is a held item, never a part of the
+    sheet. The exceptions are older, and show only in a row of their own: the
+    instrument while it is played, and the wrench while it is used."""
+    from ambition_sprite2d_renderer.chargen.toon.gear import HELD
+    from ambition_sprite2d_renderer.chargen.toon.held import THINGS
+
+    own_row = {"band_guitar", "band_bass", "workshop_wrench"}
+    for path in sorted(RECORDS.glob("*.chargen.yaml")):
+        record = yaml.safe_load(path.read_text(encoding="utf8"))
+        if record.get("family") == "toon":
+            baked = set(record["game"].get("gear", [])) & (set(THINGS) | HELD) - own_row
+            assert not baked, f"{path.name}: {sorted(baked)} must be `game.holds`"
+            assert not record.get("overlay"), f"{path.name}: an overlay can bake a prop"
+
+
 def test_a_nose_is_small_unless_the_record_asks_for_a_large_one():
     """Jon, 2026-12-27: the long pointed nose is for a person who is to have one."""
     from dataclasses import replace

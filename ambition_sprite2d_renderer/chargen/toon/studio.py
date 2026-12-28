@@ -10,7 +10,7 @@ import math
 from ...authoring.toon_pen import box, oval, path, poly
 from ..draw import SIDES
 from .details import GOLD, LEATHER, LINEN, _on_breast, across, detail, ends, far, on, on_shoulder, ring_line
-from .figure import limb, trunk_outline
+from .figure import LENGTHS, limb, trunk_outline
 from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, vivid
 
 ROSE, LEAF, PETAL = (232, 62, 74), (62, 142, 84), (255, 186, 84)
@@ -302,6 +302,182 @@ def cravat(st, w):
                 p.shape(path([(x, yy), (x + s * 4 * k * c, yy - 4.2 * k), (x + s * 8.4 * k * c, yy - 1.4 * k), (x + s * 7 * k * c, yy + 3.2 * k), (x + s * 2 * k * c, yy + 1.6 * k)], True), silk, IN, (-1.0, 0), 0)
             p.shape(oval(x, yy, 2.0 * k * c, 2.2 * k), (206, 214, 226), IN * .8, 0, 0)
     st.part("cravat", "torso", 35.6, draw)
+
+
+def _sleeves(st, w, name, marks, over=.01):
+    """Marks on the cloth of both sleeves: ``marks(p, a, b, r0, r1, depth)`` on
+    each half of an arm, cut by its outline."""
+    rs, re, rw = (r + (3.0 if w.over else 1.0) * st.k for r in st.fig.arm_r)
+    for depth, side, _ in SIDES:
+        S, E, W = ends(st, side, "shoulder", "elbow", "wrist")
+        for end, a, b, r0, r1 in (("u", S, E, rs, re), ("l", E, W, re, rw)):
+            on(st, f"{depth}_arm_{end}", f"{depth}_{name}_{end}", lambda p, a=a, b=b, r0=r0, r1=r1, depth=depth: p.within(
+                limb(st, a, b, (r0, (r0 + r1) / 2, r1), end=.86 if a is E else 1.0), lambda: marks(p, a, b, r0, r1, depth)), over)
+
+
+@detail
+def tweed(st, w):
+    """Lines of another wool across and down a jacket."""
+    fig, k = st.fig, st.k
+    dark, light = mix(w.outer, INK, .34), mix(w.outer, (255, 226, 170), .34)
+    low = fig.y_belt + 4 * k
+
+    def body(p):
+        def lines():
+            for i in range(6):
+                p.line(path(ring_line(st, lerp(fig.y_sh + 5 * k, low, i / 5), 2.2 * k, 2.6 * k)), FINE * 1.5, light if i % 2 else dark)
+            for a in range(-165, 180, 30):
+                # The front of the jacket is open.
+                if st.sees(a) and abs(a) > 30:
+                    p.line(path([st.at(a, y, 2.2 * k) for y in (fig.y_sh, fig.y_chest, fig.y_under, fig.y_waist, low)]), FINE * 1.5, light if a % 60 else dark)
+        p.within(trunk_outline(st, fig.y_belt + 3 * k, 1.6 * k), lines)
+    on(st, "torso", "tweed", body, .015)
+
+    def skirt(p):
+        # Under the belt, to the edge of the jacket.
+        y0, y1 = fig.y_belt + 5 * k, fig.y_hip + (fig.sole_y - fig.y_hip) * LENGTHS[w.o.outer_length] - 1.6 * k
+        for a in range(-165, 180, 30):
+            if st.view.facing(a) > .25 and abs(a) > 30:
+                b, c = st.at(a, y0, 3.0 * k)[0], st.at(a, min(y1, fig.y_hipw), 4.4 * k)[0]
+                p.line(f"M {b},{y0} L {c},{y1}", FINE * 1.5, light if a % 60 else dark)
+    if w.o.outer_length == "hip":
+        on(st, "coat_front" if st.front else "coat_lining", "tweed_low", skirt, .05)
+
+    def sleeve(p, a, b, r0, r1, depth):
+        for i, t in enumerate((.12, .36, .60, .84)):
+            r = lerp(r0, r1, t)
+            c, d, m = across(a, b, t, -r), across(a, b, t, r), across(a, b, t + .06, 0)
+            p.line(f"M {c[0]},{c[1]} Q {m[0]},{m[1]} {d[0]},{d[1]}", FINE * 1.5, far(st, depth, light if i % 2 else dark))
+        for off in (-.38, .38):
+            c, d = across(a, b, 0, off * r0), across(a, b, 1, off * r1)
+            p.line(f"M {c[0]},{c[1]} L {d[0]},{d[1]}", FINE * 1.5, far(st, depth, dark))
+    _sleeves(st, w, "tweed", sleeve)
+
+
+@detail
+def pearls(st, w):
+    """A string of pearls, over the collar."""
+    fig, k = st.fig, st.k
+    if not st.front:
+        return
+
+    def draw(p):
+        for a in range(-80, 81, 16):
+            if st.sees(a):
+                big = math.cos(math.radians(a))
+                x, y = st.at(a, fig.y_nb + (2.6 + 9.0 * big ** 1.4) * k, 2.0 * k)
+                p.shape(oval(x, y, (1.9 + .7 * big) * k), (252, 246, 236), IN * .75, 0, 0)
+    on(st, on_front(st), "pearls", draw, .32)
+
+
+@detail
+def manuscript(st, w):
+    """A coat that is made of written pages: lines of ink on all of it."""
+    fig, k, ink = st.fig, st.k, mix(w.outer, (70, 48, 84), .58)
+
+    def rows(p, y0, y1, ease, spread=0.0, step=4.4):
+        n = int((y1 - y0) / (step * k))
+        for i in range(n):
+            y = y0 + i * step * k
+            # Each paragraph has a short last line, and then a gap.
+            if i % 5 == 4:
+                continue
+            for col, (a0, a1) in enumerate(((-150, -104), (-82, -46), (46, 82), (104, 150), (162, 198))):
+                a1 = a1 - (20 if i % 5 == 3 else 0)
+                pts = [st.at(a, min(y, fig.y_hipw), ease + spread * i / max(1, n)) for a in (a0, (a0 + a1) / 2, a1) if st.view.facing(a) > .10]
+                if len(pts) > 1:
+                    p.line(path([(x, y + (col % 2) * .8 * k) for x, _ in pts]), FINE * 1.25, ink)
+    on(st, "torso", "manuscript", lambda p: p.within(trunk_outline(st, fig.y_belt + 3 * k, 1.6 * k), lambda: rows(p, fig.y_sh + 9 * k, fig.y_belt + 2 * k, 2.0 * k)), .015)
+    end = fig.y_hip + (fig.sole_y - fig.y_hip) * .78
+    on(st, "coat_front" if st.front else "coat_lining", "manuscript_low", lambda p: rows(p, fig.y_belt + 9 * k, end, 3.0 * k, 3.0 * k), .05)
+
+    def sleeve(p, a, b, r0, r1, depth):
+        for i in range(7):
+            if i % 5 == 4:
+                continue
+            t = .10 + i * .135
+            r = lerp(r0, r1, t) * .74
+            c, d = across(a, b, t, r), across(a, b, t, -r * (.1 if i % 5 == 3 else 1))
+            p.line(f"M {c[0]},{c[1]} L {d[0]},{d[1]}", FINE * 1.25, far(st, depth, ink))
+    _sleeves(st, w, "manuscript", sleeve)
+
+
+@detail
+def ear_quill(st, w):
+    """A white quill behind the ear."""
+    h, hh = st.head, st.head.hh
+    a, m, b = (h.at(h.turned(-.44, z), v) for z, v in ((.10, .50), (-.22, .10), (-.50, -.26)))
+    if st.turn < .1:
+        a, m, b = (h.at(h.turned(-l, 0), v) for l, v in ((.41, .50), (.52, .08), (.72, -.24)))
+
+    def draw(p):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        n = max(1e-6, math.hypot(dx, dy))
+        nx, ny = -dy / n * hh, dx / n * hh
+        at = lambda t, off: (lerp(a[0], b[0], t) + nx * off, lerp(a[1], b[1], t) + ny * off)
+        p.shape(path([at(.22, 0), at(.40, .075), at(.72, .100), at(1.0, .0), at(.80, -.075), at(.45, -.060)], True), WHITE, IN, 0, 0)
+        p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", FINE * 1.3, mix(WHITE, INK, .55))
+        c, d = at(.62, -.095), at(.70, -.02)
+        p.line(f"M {c[0]},{c[1]} L {d[0]},{d[1]}", FINE * 1.2)
+    st.part("ear_quill", "head", 56.2 if st.front else 55.6, draw)
+
+
+@detail
+def full_wig(st, w):
+    """The curls of a great wig, from the temples to the shoulders."""
+    h, hh = st.head, st.head.hh
+    tone = vivid(st.spec.palette.hair, 1.15)
+    spots = []
+    for i in range(6):
+        v = .30 + .145 * i
+        for z in (-.02, -.24, -.44):
+            for s in (-1, 1):
+                l = s * (.47 + .015 * i) * (1 - max(0.0, -z - .2) * .9)
+                if h.st.turn > .1 and s > 0:
+                    continue
+                x, y = h.at(h.turned(l, z), v + (.03 if z < -.1 else 0))
+                spots.append((x, y, hh * (.120 + .012 * ((i + (z < -.1)) % 2))))
+    # From the front the curls are behind the cheeks.
+    st.part("full_wig", "head", 49.4 if st.turn < .1 and st.front else 55.6, lambda p: p.puffs(spots, tone, OUT * .5, FINE * 1.2, shine=.5))
+
+
+@detail
+def tile_vest(st, w):
+    """A waistcoat of broken tiles, with white between them."""
+    fig, k = st.fig, st.k
+    tones = ((232, 84, 74), (246, 190, 70), (70, 170, 196), (250, 246, 236), (96, 178, 110), (244, 134, 60), (150, 100, 186))
+
+    def tiles(p):
+        y0, n = fig.y_sh + 6 * k, 6
+        step = (fig.y_belt + 4 * k - y0) / n
+        for i in range(n):
+            for j in range(-7, 7):
+                a = j * 26 + 13 * (i % 2)
+                if not st.sees(a) or st.front and abs(a) < 26 - 2 * i:
+                    continue
+                q = i * 14 + j + 7
+                x, y = st.at(a, y0 + (i + .5) * step, 1.8 * k)
+                r, c = step * (.40 + .06 * (q % 3)), max(.38, st.view.facing(a))
+                corners = 3 + q * 5 % 3
+                pts = [(x + math.cos(t) * r * c, y + math.sin(t) * r) for t in (math.tau * (m + (q % 7) / 7) / corners for m in range(corners))]
+                p.shape(poly(pts), tones[q * 3 % 7], FINE * .9, 0, 0)
+    on(st, "torso", "tile_vest", lambda p: p.within(trunk_outline(st, fig.y_belt + 6 * k, 1.4 * k), lambda: tiles(p)), .06)
+
+
+@detail
+def lace_cuffs(st, w):
+    """Lace that comes out of the sleeves, over the hands."""
+    k, (_, _re, rw) = st.k, st.fig.arm_r
+    for depth, side, _ in SIDES:
+        E, W = ends(st, side, "elbow", "wrist")
+
+        def draw(p, E=E, W=W, tone=far(st, depth, WHITE)):
+            r, n = rw + 4.4 * k, 5
+            long = max(1e-6, math.dist(E, W))
+            t0, t1 = 1 - 5.5 * k / long, 1 + 2.4 * k / long
+            edge = [across(E, W, t1 + (.9 * k / long if i % 2 else -.7 * k / long), lerp(-r * 1.15, r * 1.15, i / (2 * n))) for i in range(2 * n + 1)]
+            p.shape(path([across(E, W, t0, -r * .80), *edge, across(E, W, t0, r * .80)]) + " Z", tone, IN, 0, 0)
+        on(st, f"{depth}_arm_l", f"{depth}_lace_cuff", draw, .05)
 
 
 __all__: list = []

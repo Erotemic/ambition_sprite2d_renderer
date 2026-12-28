@@ -36,6 +36,7 @@ FRINGE = ((78, .49), (81, .47), (85, .42), (100, .40), (109, .52), (120, .70), (
 for _name, _facts in {
     "bald": {}, "short": dict(cut=SHORT, stand=.115), "side_part": dict(cut=SHORT, stand=.115, wave=True), "buzz": dict(cut=SHORT, stand=.045), "curly": dict(cut=SHORT, stand=.10, curls=True),
     "afro": dict(cut=AFRO, stand=.20, curls=True, round=True),
+    "swept_waves": dict(cut=SHORT, stand=.16, waves=True),
     "center_part": dict(cut=SWEPT, stand=.085, parted=True),
     "bun": dict(cut=SWEPT, stand=.09, tail="bun"), "ponytail": dict(cut=SWEPT, stand=.09, tail="ponytail"), "bob": dict(cut=BOB, stand=.25, fringe=True, hangs=True),
     "braid": dict(cut=SWEPT, stand=.09, tail="braid"), "long": dict(cut=LONG, stand=.17, hangs=True),
@@ -263,6 +264,13 @@ def _haircut(st, h, style, tone):
     pen = None
     # Over the brows: a brow never shows through the hair.
     st.part("hair", "head", 55.5, cap)
+    if style.waves:
+        # Locks that stand off the head all round, and point back.
+        d = _waves(h, hair.volume)
+        if st.front:
+            st.part("hair_back", "head", 28.0, lambda p: p.shape(d, mix(tone, INK, .16), OUT, 0, 0))
+        else:
+            st.part("hair_locks", "head", 55.4, lambda p: p.shape(d, tone, OUT, (-h.hh * .08, 0), LIT))
     if style.round and st.front:
         # The ball is behind the face, and the cap is its part over the brow.
         st.part("hair_back", "head", 28.0, lambda p: p.puffs(_ball(h, hair.volume), mix(tone, INK, .16), OUT * .5, FINE, shine=.10))
@@ -287,6 +295,20 @@ def _ball(h, volume):
         t = math.tau * i / n - math.pi / 2
         out.append((cx + math.cos(t) * rx, cy + math.sin(t) * ry * (1 if math.sin(t) < 0 else .92), hh * (.150 + .016 * (min(i, n - i) % 3))))
     return out
+
+
+def _waves(h, volume) -> str:
+    """The outline of wild hair: thick locks that stand off the head all round,
+    bend as they go, and point back."""
+    cx, cy, back = h.turned(0, -.14), .28, -.42 * abs(h.s)
+    long, n, forms = .20 + .20 * volume, 9, [[(cx, cy, .43)]]
+    for i in range(n):
+        t = math.radians(152 + 236 * i / (n - 1))
+        c, s = math.cos(t), math.sin(t)
+        way = (back or .34 * c) * long * 2
+        reach = long * (1.15 if i % 2 else .80)
+        forms.append([(cx + c * (.38 + reach * u) + way * u * u, cy + s * (.32 + reach * u) + .10 * u * u, max(.012, .145 * (1 - u ** 1.5))) for u in (m / 9 for m in range(10))])
+    return path([h.at(*q) for q in thin(outline(forms, .015), .035)], True)
 
 
 def _parted(p, st, h, tone) -> None:
