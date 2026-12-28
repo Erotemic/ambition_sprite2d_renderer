@@ -179,8 +179,9 @@ batches:
       capital_bookseller: {face: {mouth: neutral, brow: arched}, game: {gear: [brooch]}}
   - id: 6
     title: Eureka, the institute town
-    status: proposed
+    status: published
     proposed: 2026-12-27
+    approved: 2026-12-27
     # Not in it: Will Force, Nicholas Tezla and Coulomba Tezla. They are main
     # characters, one at a time.
     people:
@@ -197,8 +198,9 @@ batches:
       eureka_wilbur: {face: {mouth: smile, brow: soft}, outfit: {outer: jacket}, game: {gear: [pouches, neckerchief]}}
   - id: 7
     title: The orbital station
-    status: proposed
+    status: published
     proposed: 2026-12-27
+    approved: 2026-12-27
     # The crew has the patch of the station on a sleeve.
     people:
       station_dobbs: {face: {mouth: smile, brow: arched}, game: {gear: [stickers, lanyard]}}
