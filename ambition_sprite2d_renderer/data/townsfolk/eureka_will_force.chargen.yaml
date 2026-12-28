@@ -59,6 +59,7 @@ game:
     willpower and horsepower.
   rows: full
   gear: [atom_badge, flap_pockets, tie_dots]
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up]
 face:
   eye_size: 0.95
   brow_weight: 1.1

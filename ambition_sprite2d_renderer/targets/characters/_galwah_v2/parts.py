@@ -27,8 +27,9 @@ class Placed(rig.Placed):
 
     def stowed(self):
         """Where the pistol is in the holster, and its way. The closed coat presses the holster back. As the coat opens, it swings down
-        and a little forward. It does not go into the floor."""
-        q = self.pose; free = max(0, min(1, (q.sweep + max(0, q.scarf) * .3 + q.flare * .5) / 34)); x, y = items.HOLSTER[self.view]; at = self.move((x + (20 * free if self.view == "quarter" else 0), y)); g = items.HANG - items.SWING * free + q.lean * (1 if q.lying else .6)
+        and a little forward. It does not go into the floor. In a
+        ball it stays on his thigh."""
+        q = self.pose; free = max(0, min(1, (q.sweep + max(0, q.scarf) * .3 + q.flare * .5) / 34)); x, y = items.HOLSTER[self.view]; at = self.move((x + (20 * free if self.view == "quarter" else 0), y)); g = items.HANG - items.SWING * free + q.lean * (1 if q.lying else .6) + min(0, q.flare)
         while at[1] + items.SHEATH * math.sin(math.radians(g)) > self.s.floor - 24 and g > 0: g -= 5
         return at, g
 
@@ -52,11 +53,13 @@ class Coat:
     FRONT, BACK, TRAIL = .80, .52, .90              # how much of the turn of a thigh the edge takes: up in front, back, and the back edge
     OPEN = .36                                      # the same as FRONT from the side, where the thigh comes out of the open front
     HANG, STREAM = .62, .62
+    BLOWN = .8                                      # from the side: how much of the stream takes the front edge back off a raised thigh
     MOST = (-112, 96)
+    WAVE, LONG, STEPS = 20, 210, 6                  # the wave that runs down a streaming coat: its height at the hem and its length, and how many pictures it has
 
     def __init__(self, v, q, view):
         turn = lambda i: cloth.turn_of(rig.way(v.legs[i]["hip"], v.legs[i]["knee"]) - q.lean, rig.way(v.rest_legs[i]["hip"], v.rest_legs[i]["knee"]))
-        self.v = v; near, far = turn(0), turn(1); air = -q.lean * self.HANG * (not q.lying) + q.scarf * self.STREAM; up = self.OPEN if view == "side" else self.FRONT; edge = lambda t: min(air, t * up) if t < 0 else max(air, t * self.BACK); keep = lambda g: cloth.STEP * round(max(self.MOST[0], min(self.MOST[1], g)) / cloth.STEP)
+        self.v = v; near, far = turn(0), turn(1); air = -q.lean * self.HANG * (not q.lying) + q.scarf * self.STREAM; up = self.OPEN if view == "side" else self.FRONT; edge = lambda t: min(air, t * up + (max(0, air) * self.BLOWN if view == "side" else 0)) if t < 0 else max(air, t * self.BACK); keep = lambda g: cloth.STEP * round(max(self.MOST[0], min(self.MOST[1], g)) / cloth.STEP)
         self.turned = view in ("quarter", "side"); o = 1 if view == "front" else -1
         if self.turned:
             back = max(air, max(near, far, 0) * self.TRAIL) + q.flare; front = edge(near) - q.flare * .5 + q.sweep; far_edge = edge(far) - q.flare * .5
@@ -67,8 +70,12 @@ class Coat:
     def bend(self, waist, edges, x0, x1):
         """A function that bends a point of the cloth. What would go through the floor lies on it."""
         a, b = (e / cloth.FOLLOW for e in edges); hang = cloth.drape(waist, KNEE, lambda x: a + (b - a) * max(0.0, min(1.0, (x - x0) / (x1 - x0)))); v = self.v; up = math.radians(-v.pose.lean)
+        phase = None if v.pose.ripple is None else round(v.pose.ripple * self.STEPS) % self.STEPS / self.STEPS; g = math.radians((self.near[0] if self.turned else 0) * .8)
         def on_floor(q):
-            x, y, *e = hang(q); deep = v.move((x, y))[1] - (v.s.floor - 6)
+            x, y, *e = hang(q); d = q[1] - waist
+            if phase is not None and d > 0:         # the cloth moves across the way that it streams
+                off = self.WAVE * min(1, d / 220) ** 1.5 * math.sin(2 * math.pi * (d / self.LONG - phase) + q[0] * .012); x += off * math.cos(g); y += off * math.sin(g)
+            deep = v.move((x, y))[1] - (v.s.floor - 6)
             if deep <= 0: return (x, y, *e)
             dx, dy = cloth._spin(0, -deep, up); return (x + dx, y + dy, *e)
         return on_floor
