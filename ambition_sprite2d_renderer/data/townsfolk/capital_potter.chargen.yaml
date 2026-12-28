@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Clay Finch
 base: slim_male
+family: toon
 seed: 1875
 body:
   height_cm: 168
@@ -29,3 +30,4 @@ game:
   extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_potter
   description: Clay Finch, a finch, throws pots on the Rail Workers terrace. He is pleased when one breaks.
+  gear: [paint_daubs]

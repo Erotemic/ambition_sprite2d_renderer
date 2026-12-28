@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Ned Pewter
 base: heavy_male
+family: toon
 seed: 1872
 body:
   height_cm: 184
@@ -29,3 +30,4 @@ game:
   extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_tinsmith
   description: Ned Pewter, a walrus, is the brother of Pewter Brothers who talks. He sells metal by the foot.
+  gear: [bib_tools, soot]

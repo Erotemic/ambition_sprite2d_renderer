@@ -1111,7 +1111,135 @@ class Tortoise(Beast):
         st.part("shell", "torso", 1.2 if st.front else 36.4, draw)
 
 
-BEASTS: Dict[str, Type[Beast]] = {"elephant": Elephant, "cephalopod": Cephalopod, "tortoise": Tortoise, "dog": Dog, "bear": Bear, "cat": Cat, "rabbit": Rabbit, "horse": Horse, "ram": Ram, "pigeon": Pigeon, "owl": Owl, "alligator": Alligator}
+class Goose(Bird):
+    """A smooth small skull on a long neck, and a broad flat bill."""
+    EYE = (30.0, (.225, .20, .455), .92)
+    BEAK = ((.27, .575, .110), (.66, .690, .074))
+    LOWER = ((.26, .665, .075), (.60, .745, .050))
+    HORN = (238, 146, 58)
+    #: Half of the width of the bill, at its root and at its end.
+    BROAD = (.055, .070)
+
+    def skull(self):
+        return [[(0, -.05, .40, .37)], cone((0, -.04, .52, .335), (0, -.12, .96, .225), 6)]
+
+    def half(self, ends, drop=0.0):
+        (z0, v0, r0), (z1, v1, r1) = ends
+        z1, (w0, w1) = z0 + (z1 - z0) * self.reach, self.BROAD
+        return self.round([[q for s in (-1, 1) for q in cone((s * w0, z0, v0 + drop * .3, r0), (s * w1, z1 - drop * .4, v1 + drop, r1), 12)]], .02, .03)
+
+    def on_beak(self, p):
+        # The nail at the end of the bill, and a nostril.
+        z1, v1, _r = self.BEAK[1]
+        z1 = self.BEAK[0][0] + (z1 - self.BEAK[0][0]) * self.reach
+        p.shape(self.round([both((.030, z1 + .045, v1 + .012, .034))], .02), mix(self.HORN, CREAM, .45), FINE, 0, 0)
+        for s in (-1, 1):
+            if self.depth(s, .3) > -.1:
+                x, y = self.put(s * .055, lerp(self.BEAK[0][0], z1, .48), .575)
+                p.fill(oval(x, y, self.hh * .020, self.hh * .013), mix(self.HORN, INK, .7))
+
+    def marks(self, p):
+        if self.st.front:
+            for s in (-1, 1):
+                if self.depth(s * .3, .2) > .10:
+                    x, y = self.put(s * .27, .16, .60)
+                    p.fill(oval(x, y, self.hh * .070, self.hh * .046), (244, 160, 150), .55)
+        # The feathers of the neck lie in furrows.
+        for i, l in enumerate((-.20, -.08, .06, .19)):
+            a, b = self.at(l - .04 * self.s, .90 + .02 * (i % 2)), self.at(l * .86 - .02 * self.s, 1.10)
+            p.line(f"M {a[0]},{a[1]} Q {a[0] + self.hh * .03},{(a[1] + b[1]) / 2} {b[0]},{b[1]}", FINE, mix(self.fur, INK, .30))
+
+
+class Finch(Bird):
+    """A round head with a cap of its own colour, and a short thick cone of a
+    beak that opens seeds."""
+    EYE = (27.0, (.210, .245, .455), 1.12)
+    BEAK = ((.29, .585, .140), (.55, .680, .026))
+    LOWER = ((.28, .675, .085), (.46, .705, .024))
+    HORN = (232, 184, 116)
+
+    def skull(self):
+        return [[(0, -.05, .42, .42)], cone((0, -.05, .58, .365), (0, -.05, .90, .28), 5)]
+
+    def marks(self, p):
+        crown, k = mix(self.mark, INK, .08), self.hh
+        # The cap comes down to the eye and goes round to the nape.
+        knots = ((0, .335), (27, .255), (60, .33), (100, .46), (140, .60), (180, .64))
+
+        def low(a):
+            a = abs((a + 180) % 360 - 180)
+            for (a0, v0), (a1, v1) in zip(knots, knots[1:]):
+                if a <= a1:
+                    return lerp(v0, v1, (a - a0) / (a1 - a0))
+        edge = sorted(self.on(a, low(a)) for a in range(-180, 180, 12) if self.seen(a) > .06)
+        (x0, y0), (x1, y1) = edge[0], edge[-1]
+        far = k * .5
+        d = path(edge) + f" L {x1 + far},{y1} L {x1 + far},{y1 - k} L {x0 - far},{y0 - k} L {x0 - far},{y0} Z"
+        p.fill(d, crown)
+        p.line(path(edge), FINE, mix(crown, INK, .4))
+        # A pale breast, and two bars on the cheek.
+        if self.st.front:
+            p.fill(self.round([cone((0, .20, .88, .20), (0, .06, 1.05, .24))], 0), self.pale)
+            for s in (-1, 1):
+                for i in (0, 1):
+                    if self.depth(s * .33, .1) > .08:
+                        x, y = self.put(s * .335, .10 - .04 * i, .64 + .075 * i)
+                        p.line(f"M {x - k * .035},{y - k * .012} q {k * .035},{k * .045} {k * .07},0", FINE, mix(self.fur, INK, .38))
+
+
+class Walrus(Beast):
+    """A heavy low skull with no ears, two full pads of bristles that hang
+    over the mouth, and two long tusks."""
+    EYE = (26.0, (.205, .275, .458), .84)
+    MOUTH = (.120, .56, .30, .885, .03)
+    NOSE = (.545, .590, .085, .048)
+    PALE = .34
+    PHILTRUM = False
+    TICKS = ((.37, -.12, .60), (.38, -.10, .74), (.16, -.46, .60), (.14, -.44, .80), (0, -.47, .70))
+    PAD = (.150, .40, .735, .165)
+
+    def skull(self):
+        return [[(0, -.06, .42, .41)], both((.15, -.02, .70, .325)), cone((0, -.02, .80, .34), (0, -.02, 1.02, .30), 4)]
+
+    def snout(self):
+        return [both(self.pad()), cone((0, .22, .62, .19), (0, .30 + .16 * self.reach, .640, .115))]
+
+    def pad(self):
+        l, z, v, r = self.PAD
+        return l, .22 + (z - .22) * self.reach, v, r
+
+    def muzzle_patch(self, p):
+        pass
+
+    def front(self):
+        l, z, v, r = self.pad()
+
+        def tusks(p):
+            for s in (1, -1):
+                if self.depth(s * .3, .5) > -.10:
+                    spots = [(s * .115, z + .05, .82, .058), (s * .125, z + .08, 1.00, .052), (s * .13, z + .06, 1.16, .036), (s * .13, z + .02, 1.27, .010)]
+                    p.shape(self.round([[q for a, b in zip(spots, spots[1:]) for q in cone(a, b, 6)]], 0, .03), (250, 240, 214), OUT * .8, (-1.0, 0), LIT)
+
+        def pads(p):
+            order = sorted((-1, 1), key=lambda s: self.depth(s * l, z))
+            for s in order:
+                if self.st.turn > .9 and s == order[0]:
+                    continue
+                d = self.round([cone((s * .06, z + .05, v - .055, r * .78), (s * l * 1.12, z, v + .015, r), 6)], .02, .03)
+                x, y = self.put(s * l * 1.1, z + r * .7, v)
+
+                def bristles():
+                    for i in range(7):
+                        a = (i - 3) / 3
+                        px, py = x + a * self.hh * r * .78, y - self.hh * .045 + self.hh * .035 * (i % 2)
+                        p.line(f"M {px},{py} q {a * self.hh * .02},{self.hh * .05} {a * self.hh * .035},{self.hh * .095}", FINE * 1.1, mix(self.mark, INK, .52))
+                p.shape(d, mix(self.mark, self.fur, .18), OUT * .9, (-1.4, 0), LIT, bristles)
+        self.st.part("tusks", "head", 54.7, tusks)
+        self.st.part("pads", "head", 54.95, pads)
+        super().front()
+
+
+BEASTS: Dict[str, Type[Beast]] = {"goose": Goose, "finch": Finch, "walrus": Walrus, "elephant": Elephant, "cephalopod": Cephalopod, "tortoise": Tortoise, "dog": Dog, "bear": Bear, "cat": Cat, "rabbit": Rabbit, "horse": Horse, "ram": Ram, "pigeon": Pigeon, "owl": Owl, "alligator": Alligator}
 
 
 def draw(st: Stage) -> None:

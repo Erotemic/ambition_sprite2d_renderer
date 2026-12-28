@@ -3,13 +3,15 @@ schema: ambition-chargen-v1
 name: Herman While
 base: slim_male
 seed: 57
-family: crew
+family: toon
 body:
   height_cm: 178
   age: 0.7
 face:
   brow: arched
   mouth: neutral
+  nose: long
+  nose_size: 0.75
 hair:
   style: short
   facial: none
@@ -34,3 +36,4 @@ game:
   extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up]
   character_id: npc_hotel_herman_while
   description: A guest of room 57 of Hylbert's Hotel, in a grey suit and round glasses. He printed that 57 is prime. A parody of Hermann Weyl.
+  gear: [necktie]

@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: High Hattie
 base: slim_female
+family: toon
 seed: 1543
 body:
   height_cm: 158
@@ -23,8 +24,6 @@ outfit:
   shoes: boots
   hat: top_hat
   hat_color: '#2f5a52'
-  hat_band_color: '#e0b45b'
-  hat_crown_scale: 0.8
   accessories: [bow_tie]
   accent_color: '#b8433a'
 game:

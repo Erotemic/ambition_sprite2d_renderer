@@ -2,6 +2,7 @@
 schema: ambition-chargen-v1
 name: Winnifred Crook
 base: broad_female
+family: toon
 seed: 2217
 body:
   height_cm: 170

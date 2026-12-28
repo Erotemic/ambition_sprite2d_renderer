@@ -4,6 +4,7 @@
 schema: ambition-chargen-v1
 name: Odile
 base: broad_female
+family: toon
 seed: 27
 body:
   height_cm: 172
@@ -13,6 +14,10 @@ hair:
 palette:
   skin: '#c98e66'
   hair: '#3b2a22'
+face:
+  mouth: smirk
+  brow: soft
+  nose: button
 outfit:
   top: shirt
   sleeves: rolled
@@ -32,3 +37,4 @@ game:
   rows: full
   extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up]
   grip: blade
+  gear: [bib_tools, bracers]

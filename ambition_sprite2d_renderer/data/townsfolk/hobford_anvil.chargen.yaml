@@ -2,7 +2,7 @@ schema: ambition-chargen-v1
 name: Anvil
 base: broad_male
 seed: 3172
-family: dwarf
+family: toon
 body:
   height_cm: 132
   age: 0.89
@@ -39,3 +39,4 @@ game:
   character_id: npc_hobford_anvil
   extra_rows: [tend_fishing_line, sleep_start, sleep, wake]
   description: Anvil is a retired smith. He wears a moss-colored vest and a linen shirt with rolled sleeves.
+  gear: [patches, soot]

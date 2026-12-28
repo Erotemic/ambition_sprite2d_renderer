@@ -3,15 +3,22 @@
 schema: ambition-chargen-v1
 name: Placeholder
 base: average_male
+family: toon
 seed: 1901
 body:
   height_cm: 175
   age: 0.4
 hair:
   style: bald
+  facial: none
 palette:
   skin: '#a8a8a8'
   hair: '#a8a8a8'
+face:
+  mouth: neutral
+  brow: straight
+  nose: button
+  nose_size: 0.8
 outfit:
   top: tshirt
   sleeves: short

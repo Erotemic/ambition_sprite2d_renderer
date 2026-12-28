@@ -3,7 +3,7 @@ schema: ambition-chargen-v1
 name: The Hitchhiker
 base: slim_male
 seed: 42
-family: crew
+family: toon
 body:
   height_cm: 183
   age: 0.4
@@ -11,6 +11,7 @@ face:
   eye_shape: round
   brow: arched
   mouth: neutral
+  nose: button
 hair:
   style: short
   facial: stubble
@@ -33,4 +34,4 @@ outfit:
 game:
   character_id: npc_hotel_hitchhiker
   description: The guest of room 42 of Hylbert's Hotel, in a dressing gown, with a towel over one shoulder.
-  gear: [shoulder_towel]
+  gear: [towel]

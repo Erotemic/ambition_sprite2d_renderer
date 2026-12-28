@@ -64,7 +64,7 @@ def test_a_part_is_named_one_time_and_each_slot_of_a_record_is_known():
         library.add("hat", "beret")
 
 
-@pytest.mark.parametrize("section, field, value", [("outfit", "shoes", "none"), ("outfit", "hat", "top_hat"), ("hair", "style", "pixie"), ("outfit", "accessories", ["webbing"])])
+@pytest.mark.parametrize("section, field, value", [("outfit", "shoes", "none"), ("outfit", "hat", "great_helm"), ("hair", "style", "pixie"), ("outfit", "accessories", ["webbing"])])
 def test_a_choice_that_is_not_drawn_is_an_error(section, field, value):
     with pytest.raises(ValueError, match="the toon look has no"):
         parts(person(**{section: {field: value}}), VIEW_BY_KEY["front"])

@@ -1,6 +1,7 @@
 schema: ambition-chargen-v1
 name: Nell Valera
 base: slim_female
+family: toon
 seed: 1860
 body:
   height_cm: 171
@@ -10,6 +11,10 @@ hair:
 palette:
   skin: '#8c563c'
   hair: '#362d29'
+face:
+  mouth: neutral
+  brow: soft
+  nose: button
 outfit:
   top: shirt
   sleeves: long
@@ -29,3 +34,4 @@ game:
   extra_rows: [sleep_start, sleep, wake]
   character_id: npc_capital_dispatcher
   description: Nell dispatches passenger trains and keeps time at the Western capital's terminus.
+  gear: [whistle, pen_pocket, piping]

@@ -54,7 +54,7 @@ def test_the_mouth_and_the_nose_are_on_the_head(species):
             for dy in range(-9, 10, 3):
                 near |= np.roll(head, (dy, dx), (0, 1))
         for name in ("nose", mouth_part("neutral", "rest")):
-            if name in drawn and not (name != "nose" and species in ("pigeon", "owl")):
+            if name in drawn and not (name != "nose" and species in ("pigeon", "owl", "goose", "finch")):
                 it = painted([drawn[name]], fig)
                 assert (it & ~near).sum() < .06 * it.sum() + 4, f"{species} {view.key}: {name} is off the head"
 

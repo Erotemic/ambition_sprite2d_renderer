@@ -3,13 +3,14 @@ schema: ambition-chargen-v1
 name: Montgomery
 base: slim_male
 seed: 25520
-family: crew
+family: toon
 body:
   height_cm: 176
   age: 0.45
 face:
   brow: arched
   mouth: neutral
+  nose: button
 hair:
   style: short
   facial: stubble
@@ -33,3 +34,4 @@ outfit:
 game:
   character_id: npc_hotel_montgomery
   description: One of the two guests of room 25519 of Hylbert's Hotel, who share a secret. Named for a form of an elliptic curve; no real person.
+  gear: [necktie]

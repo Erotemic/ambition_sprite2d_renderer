@@ -346,6 +346,77 @@ def satchel(st, w):
 
 
 @detail
+def sheriff_star(st, w):
+    """A brass star with a ball on each point."""
+    k = st.k
+
+    def draw(p, x, y, c):
+        r = 8.2 * k
+        for i in range(5):
+            a = math.tau * i / 5
+            p.shape(oval(x + math.sin(a) * r * c, y - math.cos(a) * r, 1.7 * k * c, 1.7 * k), GOLD, FINE, 0, 0)
+        points = [(x + math.sin(i * math.pi / 5) * r * c * (1 if i % 2 == 0 else .50), y - math.cos(i * math.pi / 5) * r * (1 if i % 2 == 0 else .50)) for i in range(10)]
+        p.shape(poly(points), GOLD, IN * .8, (-1.4, 0), LIT)
+        p.line(oval(x, y, 1.9 * k * c, 1.9 * k), FINE)
+    _on_breast(st, w, "sheriff_star", -40, draw, 11.0)
+
+
+@detail
+def dog_tags(st, w):
+    """Two steel tags on a chain of beads."""
+    fig, k = st.fig, st.k
+    if not st.front:
+        return
+
+    def draw(p):
+        x, y = st.at(0, fig.y_chest + 3 * k, 2.6 * k)
+        for a in (-30, 30):
+            if st.sees(a):
+                q = st.at(a, fig.y_nb + 1 * k, 1.4 * k)
+                p.line(f"M {q[0]},{q[1]} L {x},{y}", IN * 1.3)
+                p.line(f"M {q[0]},{q[1]} L {x},{y}", FINE * .8, STEEL)
+        c = max(.62, st.view.c)
+        for dx, dy, tone in ((1.6, 1.4, mix(STEEL, INK, .22)), (-1.2, 0, STEEL)):
+            p.shape(box(x + (dx - 2.5) * k * c, y + dy * k, x + (dx + 2.5) * k * c, y + (dy + 7.6) * k, 2.2 * k * c), tone, IN * .8, 0, 0)
+        p.line(f"M {x - 2.4 * k * c},{y + 3 * k} h {2.6 * k * c} m {-2.6 * k * c},{2 * k} h {2.2 * k * c}", FINE * .8, mix(STEEL, INK, .55))
+    on(st, "torso", "dog_tags", draw, .28)
+
+
+@detail
+def webbing(st, w):
+    """A soldier's harness: two straps, a belt and pouches on it."""
+    fig, k = st.fig, st.k
+    web, e = (134, 126, 92), 3.2 * k
+    sides = ((40, 34, 40), (-40, -34, -40)) if st.front else ((140, 158, 146), (220, 202, 214))
+
+    def straps(p):
+        for spots in sides:
+            line = path([st.at(a, y, e) for a, y in zip(spots, (fig.y_sh + 1 * k, fig.y_chest, fig.y_belt))])
+            p.line(line, 5.4 * k)
+            p.line(line, 3.4 * k, web)
+            if st.front and st.sees(spots[1]):
+                x, y = st.at(spots[1], fig.y_chest + 4 * k, e)
+                p.shape(box(x - 2.6 * k, y - 1.3 * k, x + 2.6 * k, y + 1.3 * k, .5 * k), GOLD, FINE, 0, 0)
+    on(st, "torso", "webbing", straps, .24)
+
+    def belt(p):
+        y = fig.y_belt - 1 * k
+        line = path(ring_line(st, y, 4.4 * k, 1.6 * k if st.front else .6 * k))
+        p.line(line, 6.4 * k)
+        p.line(line, 4.4 * k, web)
+        for a in (-62, -34, 34, 62, 122, 180, 238):
+            if st.sees(a):
+                x, wide = st.at(a, y, 5.4 * k)[0], 4.2 * k * max(.62, st.view.facing(a))
+                p.shape(box(x - wide, y - 2 * k, x + wide, y + 8.4 * k, 1.4 * k), mix(web, INK, .10), OUT * .8, (-1.6, 0), LIT)
+                p.line(f"M {x - wide},{y + 2 * k} h {2 * wide}", FINE)
+        if st.sees(0):
+            x = st.at(0, y, 5 * k)[0]
+            c = max(.62, st.view.c)
+            p.shape(box(x - 3 * k * c, y - 2.6 * k, x + 3 * k * c, y + 3.4 * k, .7 * k), GOLD, IN * .9, 0, 0)
+    on(st, "torso", "webbing_belt", belt, .25)
+
+
+@detail
 def keys(st, w):
     """A ring of keys on the belt."""
     k, y = st.k, st.fig.y_belt + 3 * st.k

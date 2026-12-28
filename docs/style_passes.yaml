@@ -349,3 +349,112 @@ batches:
       authority_chief_gatewright: {face: {cheekbones: null, relief: null, construction: null, jaw_roundness: null, expression_profile: null, freckles: null, nose: broad, nose_size: 0.85}, hair: {crown_volume: null, bun_puff: null}, outfit: {accessories: [belt]}, game: {holds: gate_analyzer, grip: level, gear: [goggles_up, authority_engineering_harness, authority_delta_earrings]}}
       authority_high_registrar: {face: {cheekbones: null, relief: null, construction: null, jaw_roundness: null, expression_profile: null, head_width: null, nose: long, nose_size: 0.8}, outfit: {accessories: [glasses], outer_vent: null}, game: {holds: manifest_folio, grip: level, gear: [authority_registrar_dress]}}
       authority_inspector_general: {face: {cheekbones: null, relief: null, construction: null, jaw_roundness: null, expression_profile: null, facial_length: null, orbit_depth: null, chin_projection: null, brow: angled, brow_weight: 1.2, nose: long, nose_size: 0.8}, hair: {style: short, streak_color: null, beard_length: 0.2}, outfit: {outer: cardigan, outer_vent: null}}
+  - id: 18
+    title: The Capital, Castle Godwin, Lower Godwin and the port
+    status: published
+    proposed: 2026-12-28
+    approved: 2026-12-28
+    # The first goose, finch and walrus of the cartoon look are here.
+    people:
+      capital_dispatcher: {face: {mouth: neutral, brow: soft, nose: button}, game: {gear: [whistle, pen_pocket, piping]}}
+      capital_landlady: {game: {gear: [keys, brooch]}}
+      capital_potter: {game: {gear: [paint_daubs]}}
+      capital_salvager: {game: {gear: [pouches, claim_tags]}}
+      capital_shopkeeper: {game: {gear: [pencil, flap_pockets]}}
+      capital_tinsmith: {game: {gear: [bib_tools, soot]}}
+      castle_dunmore: {face: {mouth: smirk, brow: heavy, nose: button}, game: {gear: [pen_pocket, pouches]}}
+      castle_hargreave: {face: {mouth: frown, brow: heavy, nose: broad, nose_size: 0.85}, game: {gear: [towel, flour]}}
+      castle_osgood: {face: {mouth: neutral, brow: soft, nose: long, nose_size: 0.8}, game: {gear: [keys, brass_buttons]}}
+      castle_quill: {face: {mouth: smile, brow: soft, nose: long, nose_size: 0.8}, game: {gear: [patches, ear_quill]}}
+      castle_sprocket: {face: {mouth: smile, brow: heavy, nose: button}, outfit: {accessories: []}, game: {gear: [goggles_up, bib_tools, soot]}}
+      evil_bellows: {face: {mouth: smile, brow: heavy, nose: broad, nose_size: 0.85}, game: {gear: [brass_buttons, cuff_trim]}}
+      evil_crabbe: {face: {mouth: frown, brow: heavy, nose: button}, game: {gear: [bib_tools, soot]}}
+      evil_crumb: {face: {mouth: smile, brow: soft, nose: button}, game: {gear: [flour]}}
+      evil_gudrun: {face: {mouth: smirk, brow: soft, nose: broad, nose_size: 0.8}, game: {gear: [keys, towel]}}
+      evil_mudge: {face: {mouth: frown, brow: soft, nose: button}, game: {gear: [brooch, patches]}}
+      evil_prentice: {face: {mouth: smile, brow: arched, nose: button}, game: {gear: [pencil, soot]}}
+      evil_tobias: {face: {mouth: neutral, brow: heavy, nose: broad, nose_size: 0.85}, game: {gear: [rope, pouches]}}
+      port_bolt: {face: {mouth: smile, brow: soft, nose: button}, game: {gear: [tape_measure, needles]}}
+      port_brine: {face: {mouth: smirk, brow: soft, nose: button}, game: {gear: [satchel, patches]}}
+      port_lamplugh: {face: {mouth: neutral, brow: heavy, nose: broad, nose_size: 0.9}, game: {gear: [brass_buttons]}}
+      port_slipp: {face: {mouth: smirk, brow: arched, nose: long, nose_size: 0.75}, game: {gear: [waistcoat, sleeve_guards]}}
+      neural_hebb: {face: {mouth: smile, brow: soft, nose: button}, game: {gear: [neuron_knit]}}
+  - id: 19
+    title: The Leaden Saddle and Math Town
+    status: published
+    proposed: 2026-12-28
+    approved: 2026-12-28
+    people:
+      frontier_alec_boltwin: {game: {gear: [brass_buttons, whistle]}}
+      frontier_bassist: {game: {gear: [band_bass, plain_waistcoat]}}
+      frontier_brakeman: {game: {gear: [pouches, soot]}}
+      frontier_clerk: {face: {mouth: neutral, brow: soft, nose: button}, game: {gear: [sleeve_guards, pencil]}}
+      frontier_coal_heaver: {game: {gear: [soot]}}
+      frontier_crane_driver: {face: {mouth: smirk, brow: soft, nose: button}, game: {gear: [pouches, soot]}}
+      frontier_drummer: {outfit: {hat_crown_scale: null, hat_band_color: null}, game: {gear: [band_sticks]}}
+      frontier_engine_driver: {game: {gear: [neckerchief, soot]}}
+      frontier_engine_fireman: {game: {gear: [soot]}}
+      frontier_gorge_carline: {game: {gear: [brass_buttons, whistle]}}
+      frontier_laundress: {game: {gear: [towel]}}
+      frontier_pianist: {game: {gear: [brooch]}}
+      frontier_piano_tuner: {game: {gear: [flap_pockets]}}
+      frontier_pierce_brassman: {game: {gear: [brass_buttons, cuff_trim]}}
+      frontier_prospector: {game: {gear: [pouches, patches]}}
+      frontier_ringold_starr: {game: {gear: [brass_buttons, whistle]}}
+      frontier_salt_raker: {game: {gear: [patches]}}
+      frontier_schoolteacher: {game: {gear: [chalk]}}
+      frontier_seed_salesman: {game: {gear: [flap_pockets]}}
+      frontier_shearer: {game: {gear: [neckerchief]}}
+      frontier_sheriff: {game: {gear: [sheriff_star]}}
+      frontier_station_agent: {face: {mouth: smile, brow: soft, nose: button}, game: {gear: [whistle, piping]}}
+      frontier_telegraphist: {game: {gear: [pencil]}}
+      frontier_wrecker: {game: {gear: [pouches, bracers]}}
+      math_fermat: {face: {mouth: smirk, brow: arched, nose: long, nose_size: 0.8}, game: {gear: [brass_buttons]}}
+      math_fibbs: {face: {mouth: smile, brow: soft, nose: broad, nose_size: 0.9}, game: {gear: [patches, neckerchief]}}
+      math_ivo: {face: {mouth: neutral, brow: heavy, nose: broad, nose_size: 0.85}, game: {gear: [bib_tools]}}
+      math_kepplar: {face: {mouth: smile, brow: soft, nose: long, nose_size: 0.75}, game: {gear: [stars]}}
+      math_kleinbottle: {face: {mouth: smile, brow: heavy, nose: broad, nose_size: 0.85}, game: {gear: [cap_lamp, soot]}}
+      math_lucas: {face: {mouth: neutral, brow: soft, nose: broad, nose_size: 0.85}, game: {gear: [beads]}}
+      math_monty: {face: {mouth: smile, brow: arched, nose: button}, game: {gear: [necktie, lapel_mic]}}
+      math_zeno: {face: {mouth: neutral, brow: soft, nose: long, nose_size: 0.8}, game: {gear: [satchel, patches]}}
+  - id: 20
+    title: The primeval trail, the Iron Bastion, the hotel and the last residents
+    status: published
+    proposed: 2026-12-28
+    approved: 2026-12-28
+    # The harness and the tags of the soldiers are details now. A wardrobe
+    # alternate has no drawing in this look, and the game used none.
+    people:
+      primeval_brandvold: {face: {mouth: smile, brow: heavy, nose: button}, game: {gear: [neckerchief, pouches]}}
+      primeval_dlamini: {face: {mouth: smirk, brow: soft, nose: button}, game: {gear: [badge, headset]}}
+      primeval_feld: {face: {mouth: smile, brow: soft, nose: broad, nose_size: 0.85}, game: {gear: [rock_hammer, neckerchief]}}
+      primeval_stratton: {face: {mouth: neutral, brow: heavy, nose: button}, outfit: {outer_length: hip}, game: {gear: [rock_hammer, pen_pocket]}}
+      primeval_tock: {face: {mouth: smile, brow: soft, nose: long, nose_size: 0.8}, game: {gear: [pencil]}}
+      primeval_twitchell: {face: {mouth: smile, brow: soft, nose: button}, game: {gear: [satchel, pencil]}}
+      tower_bankole: {face: {mouth: smile, brow: soft, nose: broad, nose_size: 0.8}, outfit: {wardrobe: null}, game: {gear: [dog_tags, patches]}}
+      tower_brandt: {face: {mouth: neutral, brow: arched, nose: button}, outfit: {wardrobe: null, outer_length: hip}, game: {gear: [brass_buttons, epaulettes]}}
+      tower_dorsey: {face: {mouth: neutral, brow: soft, nose: button}, outfit: {wardrobe: null, accessories: [], outer_length: hip}, game: {gear: [webbing]}}
+      tower_granger: {face: {mouth: neutral, brow: heavy, nose: broad, nose_size: 0.85}, game: {gear: [bib_tools, keys]}}
+      tower_ruiz: {face: {mouth: smile, brow: soft, nose: button}, outfit: {accessories: [], outer_length: hip}, game: {gear: [headset, dog_tags]}}
+      tower_tanaka: {face: {mouth: smile, brow: soft, nose: button}, outfit: {wardrobe: null, accessories: [belt]}, game: {gear: [dog_tags]}}
+      tower_voss: {outfit: {wardrobe: null, accessories: [], outer_length: hip}, face: {nose: button}, game: {gear: [whistle, webbing]}}
+      hotel_bellhop: {face: {brow: soft, nose: button}, game: {gear: [brass_buttons, piping]}}
+      hotel_edward: {face: {nose: button}, game: {gear: [necktie]}}
+      hotel_guest_card_player: {face: {nose: broad, nose_size: 0.85}, game: {gear: [sleeve_guards, plain_waistcoat]}}
+      hotel_guest_delegate: {face: {mouth: neutral, nose: button}, game: {gear: [lanyard]}}
+      hotel_guest_gentleman_horse: {game: {gear: [plain_waistcoat]}}
+      hotel_guest_homing_pigeon: {game: {gear: [brooch]}}
+      hotel_guest_insomniac: {face: {brow: soft, nose: long, nose_size: 0.75}, game: {gear: [embroidery]}}
+      hotel_guest_night_owl: {game: {gear: [pencil]}}
+      hotel_guest_tourist: {face: {brow: soft, nose: button}, game: {gear: [satchel, stickers]}}
+      hotel_guest_traveller: {face: {mouth: smile, brow: soft, nose: broad, nose_size: 0.8}, game: {gear: [flap_pockets, plain_waistcoat]}}
+      hotel_herman_while: {face: {nose: long, nose_size: 0.75}, game: {gear: [necktie]}}
+      hotel_hitchhiker: {face: {nose: button}, game: {gear: [towel]}}
+      hotel_housekeeper: {face: {mouth: neutral, brow: soft, nose: button}, game: {gear: [keys, towel]}}
+      hotel_montgomery: {face: {nose: button}, game: {gear: [necktie]}}
+      magical_celeste: {face: {mouth: smile, nose: button}, game: {gear: [flour, stars]}}
+      magical_lumen: {face: {mouth: smile, brow: soft, nose: broad, nose_size: 0.85}, game: {gear: [stars]}}
+      armsmith_odile: {face: {mouth: smirk, brow: soft, nose: button}, game: {gear: [bib_tools, bracers]}}
+      hobford_anvil: {game: {gear: [patches, soot]}}
+      hobford_goose: {game: {gear: [band_bass, patches]}}
+      unfinished_placeholder: {hair: {facial: none}, face: {mouth: neutral, brow: straight, nose: button, nose_size: 0.8}}
