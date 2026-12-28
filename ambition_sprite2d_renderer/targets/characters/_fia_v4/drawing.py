@@ -75,6 +75,7 @@ class Fia:
     shape: Shape = field(default_factory=Shape)
     form: str = 'base'
     line: float = LINE
+    head_size: float = 1.2         # how much larger than on the sheet the head is, so that the cast agrees
     fine: float = FINE
 
     def pen(self): return FormPen(self)

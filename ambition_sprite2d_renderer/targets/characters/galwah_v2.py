@@ -179,7 +179,7 @@ def metadata():
 @lru_cache(maxsize=1)
 def actor() -> Galwah:
     moving = motion.Motion(); rows = [(r, c["frames"], c["duration_ms"]) for r, c in moving.data["clips"].items()] + [("turnaround", len(TURN), 44)]
-    return Galwah(name=TARGET_NAME, figure=parts.figure, look=look, motion=moving, rows=rows, metadata=metadata(), faces={**FACES, **SOUNDS, **{k: k for k in OPEN}}, body=(-80, 80, 846), frame=FRAME, ground=GROUND,
+    return Galwah(name=TARGET_NAME, figure=parts.figure, look=look, motion=moving, rows=rows, metadata=metadata(), faces={**FACES, **SOUNDS, **{k: k for k in OPEN}}, body=(-80, 80, 861), frame=FRAME, ground=GROUND,
                   face_box=(-14, -60, 222, 214), portraits=PORTRAITS, made_idle=False, collision_scale=1.7)
 
 

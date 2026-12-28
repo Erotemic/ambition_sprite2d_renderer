@@ -1,5 +1,6 @@
 """Fia as named parts on the shared joints. One figure for her three forms."""
 from __future__ import annotations
+from dataclasses import replace
 
 from .._alice_v3.parts import _step
 from .._cast import cloth, rig
@@ -17,9 +18,13 @@ class Placed(rig.Placed):
     HIPS = 262
 
 
+#: The sheet draws her as if she leans back in these views. This many degrees put her head over her feet.
+UPRIGHT = dict(quarter=5)
+
+
 def figure(look, view, pose=None):
     """Her parts, back to front, and where her joints are."""
-    q = pose or rig.Pose(); v = Placed(look, view, q); f = Figure(look, v, NECK); s = v.s; back, side = view == "back", view == "side"
+    q = pose or rig.Pose(); q = replace(q, lean=q.lean + UPRIGHT.get(view, 0)) if abs(q.lean) < 45 else q; v = Placed(look, view, q); f = Figure(look, v, NECK); s = v.s; back, side = view == "back", view == "side"
     flow = q.scarf                                  # how far her hair and the coat stream back, in degrees
 
     def legs(which=(1, 0)):

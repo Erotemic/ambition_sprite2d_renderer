@@ -134,7 +134,7 @@ def actor(name) -> Fia:
     if name in BEFORE: rows.append(("transform", V3.TRANSFORM_FRAMES, V3.TRANSFORM_FRAME_MS))
     m = V3._metadata(target); m = {k: v for k, v in m.items() if k != "sockets"}; m["visual"] = dict(m["visual"], canonical_source="ambition_sprite2d_renderer/targets/characters/_fia_v4/drawing.py")
     return Fia(name=name, target=target, figure=parts.figure, look=lambda f: drawing.Fia(face=drawing.Face(**drawing.FACES[f]), form=form), motion=motion, rows=rows, metadata=m, faces=FACES,
-               body=(-80, 80, 850), face_box=(-10, -70, 200, 220), frame=FRAME, ground=245.0, portraits=PORTRAITS, made_idle=False, collision_scale=1.7)
+               body=(-80, 80, 876), face_box=(-10, -70, 200, 220), frame=FRAME, ground=245.0, portraits=PORTRAITS, made_idle=False, collision_scale=1.7)
 
 
 def _target(name):

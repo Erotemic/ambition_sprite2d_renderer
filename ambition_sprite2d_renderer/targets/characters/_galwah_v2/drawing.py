@@ -63,6 +63,7 @@ class Galwah:
     face: Face = field(default_factory=Face)
     shape: Shape = field(default_factory=Shape)
     line: float = LINE
+    head_size: float = 1.14         # how much larger than on the sheet the head is, so that the cast agrees
     fine: float = FINE
     def pen(self): return ClothPen(self.line, self.fine)
 

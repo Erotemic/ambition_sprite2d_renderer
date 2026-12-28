@@ -140,7 +140,7 @@ class Actor:
 
     def framing(self, view, face="calm"):
         """How the portrait sees the head in ``view``. It is one for all the frames of a clip, so that the head moves in it and the picture does not."""
-        parts, v = self.posed("idle", 0.0, view, face); x, y, w, h = self.face_box; k = 1 / self.scale; X, _ = self.on_frame(v, v.move((x, y))); _, chin = self.on_frame(v, v.move((x, self.chin)))
+        parts, v = self.posed("idle", 0.0, view, face); x, y, w, h = self.face_box; k = 1 / self.scale; on = getattr(v, 'on_head', v.move); X, _ = self.on_frame(v, on((x, y))); _, chin = self.on_frame(v, on((x, self.chin)))
         return Framing.of(self.draw([(parts, v, 1.0, None)], supersample=2, scale=4), self.frame, X, chin, w * k * .22)
 
     def render_portraits(self, out_dir, width=1.35):
