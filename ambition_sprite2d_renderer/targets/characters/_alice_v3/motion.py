@@ -65,13 +65,15 @@ def between(keys, t):
 
 # ---- rows made here ----------------------------------------------------------------------------------------------------
 
-STAND = Pose(arms=((108, 122), (76, -28)), pole=(-86, 236), hands=("grasp", "grasp"), rolls=(150, 300), letter=True,
+#: The only moves that show a letter: she sends it. In any other row it would be a part of her that she cannot put down.
+SENDS = ("throw",)
+STAND = Pose(arms=((108, 122), (74, 84)), pole=(-86, 236), hands=("grasp", "relaxed"), rolls=(150, 300), letter=False,
              legs=((93, 92, 0), (86, 90, 0)))
 
 
 def _breathe(t):
     s = math.sin(2 * math.pi * t)
-    return replace(STAND, arms=((108, 122), (76 - 2 * s, -28 - 3 * s)), head=1.2 * s, lean=0.5 * s)
+    return replace(STAND, arms=((108, 122), (STAND.arms[1][0] - 1.5 * s, STAND.arms[1][1] - 2 * s)), head=1.2 * s, lean=0.5 * s)
 
 
 def _facing(t):
@@ -152,7 +154,7 @@ def kept(row, t) -> Pose:
              arms=((j["nau"], j["nal"]), (j["fau"], j["fal"])),
              legs=((j["nlu"], j["nll"], j["nlf"] - 35.4), (j["flu"], j["fll"], j["flf"] - 35.4)),
              hands=("grasp" if pole else "loose", "loose"), pole=(j["grip"], 150) if pole else None,
-             letter=channel(row, "prop.letter", t) > 0.5, tails=18 if row in ("run", "dash") else 0,
+             letter=row in SENDS and channel(row, "prop.letter", t) > 0.5, tails=18 if row in ("run", "dash") else 0,
              hand_angles=(None, j["fal"] + (90 - j["fal"]) * 0.08), rolls=(None, 8))
     if row == "walk":
         calm = lambda x: 90 + (x - 90) * FAR_SWING
