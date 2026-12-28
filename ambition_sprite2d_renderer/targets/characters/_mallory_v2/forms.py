@@ -85,7 +85,7 @@ def draw_top(p, v, form):
     for line in (GOLD_SIDE,) if n == 'side' and not red else LINES[n]:
         line = moved(line if red else [k for k in line if k[1] < WAIST], dx)
         if len(line) > 1: p.mark(line, 'mf_gold', 6.4)
-    if n == 'front': p.shape(S((-6, 48), (MIDDLE, 78), (12, 48)), 'mf_skin' if red else 'mf_black', line=False)
+    if n == 'front' and red: p.shape(S((-6, 48), (MIDDLE, 78), (12, 48)), 'mf_skin', line=False)
     if n == 'quarter' and red: p.shape(moved(S((13, 47), (36, 77), (27, 49)), dx), 'mf_skin', line=False)
 
 
