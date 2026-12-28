@@ -281,7 +281,7 @@ batches:
     # What was painted in the hand is an item of the game (`game.holds`): the
     # lens, the ear trumpet, the punched roll, the notebook and the cathedral.
     people:
-      art_agatha_christly: {overlay: '', face: {mouth: smirk, brow: arched, nose: button}, outfit: {accessories: [glasses]}, game: {holds: magnifying_glass, grip: carried, gear: [tweed, pearls, brooch]}}
+      # Agatha Christly was in this batch. She is Agatha Grizzly in batch 15.
       art_the_author: {overlay: '', face: {mouth: neutral, brow: straight, nose: long, nose_size: 0.8}, game: {gear: [manuscript, ear_quill]}}
       art_ludwig_van_beathoven: {overlay: '', hair: {style: swept_waves}, face: {mouth: frown, brow: heavy}, outfit: {accessories: []}, game: {holds: ear_trumpet, grip: carried, gear: [cravat, brass_buttons]}}
       art_johann_sebastian_batch: {overlay: '', face: {mouth: smirk, brow: soft, nose: button}, outfit: {accessories: [], outer_open: true}, game: {holds: punched_roll, grip: level, gear: [cravat, full_wig, lace_cuffs, plain_waistcoat]}}
@@ -289,8 +289,9 @@ batches:
       art_antoni_gaudy: {overlay: '', face: {mouth: smile, brow: soft, nose: button}, game: {holds: cathedral_model, grip: level, gear: [tile_vest]}}
   - id: 14
     title: The film people of the Picture Palace
-    status: proposed
+    status: published
     proposed: 2026-12-28
+    approved: 2026-12-28
     # Each holds an item of the game: a satellite, a crook, a page, a camera and
     # a clapperboard. Stanley Cubrick has a cube for a head (the story
     # repository, art-residents.md).
@@ -302,10 +303,10 @@ batches:
       art_stanley_cubrick: {overlay: '', head: {portrait: stanley_cubrick}, face: {mouth: neutral, brow: heavy, nose: button}, game: {holds: clapperboard, grip: level, gear: [viewfinder, flap_pockets]}}
   - id: 15
     title: Agatha Grizzly
-    status: proposed
+    status: published
     proposed: 2026-12-28
+    approved: 2026-12-28
     # Jon, 2026-12-28: Agatha Christly becomes Agatha Grizzly, a bear with the
-    # manners of a person. When this is approved, the target and the character
-    # get the new name in the same change.
+    # manners of a person. She was in batch 13 as a person.
     people:
-      art_agatha_christly: {head: {species: bear, portrait: agatha_grizzly}, palette: {skin: '#8a5c3c', hair: '#e6e0d6', eyes: '#4a3020'}, body: {height_cm: 182, belly: 0.55, shoulders: 1.12, limbs: 1.1}, face: {mouth: smirk, brow: arched, nose: button}, outfit: {accessories: [glasses]}, game: {holds: magnifying_glass, grip: carried, gear: [tweed, pearls, brooch]}}
+      art_agatha_grizzly: {head: {species: bear, portrait: agatha_grizzly}, palette: {skin: '#8a5c3c', hair: '#e6e0d6', eyes: '#4a3020'}, body: {height_cm: 182, belly: 0.55, shoulders: 1.12, limbs: 1.1}, face: {mouth: smirk, brow: arched, nose: button}, outfit: {accessories: [glasses]}, game: {holds: magnifying_glass, grip: carried, gear: [tweed, pearls, brooch]}}
