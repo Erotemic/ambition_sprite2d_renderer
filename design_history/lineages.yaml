@@ -69,7 +69,7 @@ lineages:
   bob:
     character_id: npc_bob
     art_origin: "5d206dc8bd74caa30fb6e3ec15b0ff3b49a533a4"
-    ids: [bob, bob_engineer]
+    ids: [bob, bob_engineer, bob_v2]
     paths: ['(^|/)bob', '_bob_']
     summary: "engineer: from a jointed-puppet placeholder to a bearded SVG-rigged fighter"
     eras:
@@ -88,7 +88,12 @@ lineages:
         label: "A rig: props, effects, faces are pieces"
       - commit: "3ef6613c5"
         label: "Redrawn as an SVG-rigged fighter"
-        note: "Current design."
+        note: "Kept renderable as `bob`."
+      - commit: "2d0c29b40"
+        id: bob_v2
+        label: "v2: drawn by hand, flat colour, a multi-tool"
+        note: "Named measures in code and one bold line. The wrench, the rivet gun, the bulkhead and the analyzer form on one handle. Current design."
+        review: "The base is much cleaner, and the tools are layers on it. The curls, the beard, the goggles, the amber vest and the big wrench carry over; the long cream scarf with a blue zigzag is new in this shape."
   noether:
     character_id: npc_emmy_noether
     ids: [noether]
