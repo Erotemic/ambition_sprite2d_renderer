@@ -15,7 +15,7 @@ vault (to y 64), the shaft down from the well (x 16..80), the barrel rack
   engine draws).
 - `cellars_vault`: a brick vault on pillars, lanterns; the shaft (its ladder
   the engine's) in its fall of daylight at the west end; the desk where the customs stamps
-  are forged; an idol under a sheet, plainly cursed, glowing; a crate of
+  are forged; a thing under a sheet, plainly cursed, that glows at the hem; a crate of
   straw, its undeclared birds gone; crates with customs tags left blank; the barrels,
   racked; the still; the arch to the sea, its bricks knocked through: the
   smugglers' tunnel east.
@@ -32,7 +32,8 @@ import numpy as np
 from . import _toon_loops as TL
 from ._district_props import Piece, targets
 from ._town_kit import box, mix, scale
-from .pirate_port_props import PAL, PLANK, PLANK_DARK, ROPE, SAIL, TIMBER
+from ._finish import curve, rod, smooth, solid
+from .pirate_port_props import PAL, PLANK, PLANK_DARK, ROPE, SAIL, TAV_INK, TIMBER, tavern_plank
 
 PLAZA_FLOOR, PLAZA_H = 704, 832
 WELL = (16, 80)
@@ -45,7 +46,7 @@ STONE = (150, 140, 124)
 STONE_DARK = (98, 92, 84)
 SHINGLE = (120, 70, 50)
 COPPER = (196, 112, 64)
-IDOL = (176, 150, 60)
+IRON = (92, 94, 102)
 CURSE = (120, 230, 140)
 STAMP_RED = (190, 50, 44)
 HAY = (206, 178, 100)
@@ -83,35 +84,59 @@ def well(c, k):
     c.put(c.mask(box(x1, g - 60, x1 + 24, g - 46)) * c.mask(lambda p: p.ring(x1 + 12, g - 46, 9, 1.2)), (70, 70, 76))
 
 
+def inked(c, m, colour, light=0.22, shade=0.3):
+    """Fill `m` lit from above, in a dark contour."""
+    solid(c, m, colour, ink=TAV_INK, ink_width=1.0, light=light, shade=shade, lip=0, foot=0)
+
+
 def barrel(c, x, y, r):
-    """A barrel end-on, at (x, y), radius r."""
-    c.put(c.mask(lambda p: p.ellipse(x, y, r)), PLANK)
-    c.put(c.mask(lambda p: (p.ring(x, y, r - 1, 2.2), p.ring(x, y, r * 0.55, 1.4))), (70, 70, 76))
-    c.put(c.mask(lambda p: p.ellipse(x, y, r * 0.14)), TIMBER)
+    """A barrel end-on, at (x, y), radius r: its hoop, the boards of its head,
+    and the tap."""
+    inked(c, c.mask(lambda p: p.ellipse(x, y, r)), IRON)
+    head = c.mask(lambda p: p.ellipse(x, y, r - 3))
+    inked(c, head, PLANK)
+    c.tone(head * (c.noise(("cask", x, y), 3, 20, 2) - .5), .4)
+    c.put(head * c.mask(lambda p: [p.line([(x + d, y - r), (x + d, y + r)], .9) for d in (-11, -4, 4, 11)]), TAV_INK, .75)
+    bar = c.mask(box(x - r + 4, y - 3, x + r - 4, y + 3)) * head
+    inked(c, bar, PLANK_DARK)
+    inked(c, c.mask(lambda p: p.ellipse(x, y + 10, 2.6)), COPPER)
+
+
+def crate(c, left, top, right, bottom, tag=True):
+    """A crate: boards, a frame round them, a cross-brace, and a blank tag."""
+    m = c.mask(box(left + 1, top + 1, right - 1, bottom - .6))
+    inked(c, m, PLANK)
+    c.put(m * c.mask(lambda p: [p.line([(left, y), (right, y)], .9) for y in np.arange(top + 14, bottom - 6, 11)]), TAV_INK, .6)
+    c.tone(m * (c.noise(("crate", left, top), 22, 2.4, 3) - .5), .4)
+    brace = c.mask(lambda p: p.line([(left + 5, bottom - 5), (right - 5, top + 5)], 7))
+    inked(c, brace, PLANK_DARK)
+    for x in (left + 1, right - 8):
+        tavern_plank(c, x, top + 1, x + 7, bottom - .8, PLANK_DARK)
+    for y in (top + 1, bottom - 8.6):
+        tavern_plank(c, left + 1, y, right - 1, y + 7.6, PLANK)
+    c.put(c.mask(lambda p: [p.ellipse(x, y, 1.1) for x in (left + 4.5, right - 4.5) for y in (top + 4.8, bottom - 4.8)]), TAV_INK)
+    if tag:
+        x = (left + right) / 2
+        c.put(c.mask(lambda p: p.line([(x, top + 7), (x, top + 22)], 1.2)), ROPE)
+        inked(c, c.mask(lambda p: p.poly([(x - 9, top + 25), (x - 4, top + 20), (x + 4, top + 20), (x + 9, top + 25), (x + 9, top + 40), (x - 9, top + 40)])), SAIL, shade=.12)
 
 
 def cargo_route(c):
     """Draw crate tops and inspection decks at their landing heights."""
     for left, right, top, bottom in ((704, 784, 512, FLOOR), (784, 864, 512, FLOOR), (736, 832, 448, 512)):
-        crate = c.mask(box(left, top, right, bottom))
-        c.put(crate, PLANK)
-        c.put(crate * c.mask(lambda p: (p.line([(left, top), (right, bottom)], 2.4),
-                                        p.line([(right, top), (left, bottom)], 2.4))), PLANK_DARK)
-        c.put(crate * c.mask(lambda p: p.rect(left, bottom - 4, right, bottom)), PLANK_DARK)
-        c.put(c.mask(box(left, top, right, top + 3)), mix(PLANK, SAIL, 0.32))
-        x = (left + right) / 2
-        c.put(c.mask(box(x - 9, top + 22, x + 10, top + 40)), SAIL)
-        c.put(c.mask(lambda p: p.line([(x, top + 22), (x, top + 14)], 0.8)), ROPE)
+        crate(c, left, top, right, bottom)
 
     for left, right, top in ((1168, 1296, 432), (1344, 1504, 480)):
-        for x in (left + 10, right - 16):
-            c.put(c.mask(box(x, top + 10, x + 6, top + 63)), TIMBER)
-            c.put(c.mask(lambda p: p.line([(x, top + 53), (x + 28, top + 12)], 3)), PLANK_DARK)
-        c.put(c.mask(box(left, top, right, top + 13)), TIMBER)
-        c.put(c.mask(box(left, top, right, top + 4)), mix(PLANK, SAIL, 0.32))
-        c.put(c.mask(lambda p: [p.ellipse(x, top + 8, 1.7) for x in range(left + 9, right - 6, 25)]), COPPER)
+        # The second deck goes over the mouth of the tunnel: its east knee is
+        # on the jamb of the arch.
+        for x, side in ((left + 10, 1), (min(right - 10, 1438), 1 if right > 1438 else -1)):
+            rod(c, curve([(x + side * 3, top + 58), (x + side * 11, top + 34), (x + side * 30, top + 13)], closed=False), 4.4, PLANK_DARK, ink=TAV_INK, ink_width=1.0)
+            low = FLOOR - .6 if left == 1168 else top + 63
+            tavern_plank(c, min(x, x + side * 6), top + 12, max(x, x + side * 6), low, TIMBER)
+        tavern_plank(c, left + 1, top + .8, right - 1, top + 13, PLANK, joint=26)
+        c.put(c.mask(box(left + 1.6, top + 1.4, right - 1.6, top + 3.6)), mix(PLANK, SAIL, 0.4))
 
-    c.put(c.mask(box(346, 376, 674, 407)), TIMBER)
+    tavern_plank(c, 346, 376, 674, 407, TIMBER)
     c.put(c.mask(box(350, 376, 670, 379)), PLANK)
 
 
@@ -135,37 +160,58 @@ def vault(c, k):
     c.put(ceiling, STONE_DARK)
     c.put(ceiling * c.mask(lambda p: [p.rect(x, 16, x + 1.2, CEIL) for x in range(16, W, 40)]), scale(STONE_DARK, 0.75))
     # The vault: arches on pillars, the bays darker under them.
-    for i, px in enumerate(range(16, W, 320)):
-        c.put(c.mask(box(px, CEIL, px + 28, FLOOR)), STONE)
-        c.put(c.mask(box(px, FLOOR - 24, px + 34, FLOOR)), STONE_DARK)
+    for px in range(16, W, 320):
         if px + 320 < W:
-            cx = px + 14 + 160
-            upper = c.mask(box(px, 0, px + 320, CEIL + 150))
-            c.put(upper * c.mask(lambda p: p.ring(cx, CEIL + 150, 160, 16)), STONE)
-            c.put(upper * c.mask(lambda p: p.ring(cx, CEIL + 150, 151, 2)), STONE_DARK)
+            cx, spring = px + 14 + 160, CEIL + 163
+            upper = c.mask(box(px, CEIL, px + 330, spring))
+            c.put(upper * c.mask(lambda p: p.ring(cx, spring, 161, 18)), TAV_INK)
+            c.put(upper * c.mask(lambda p: p.ring(cx, spring, 160, 16)), STONE)
+            ring = upper * c.mask(lambda p: p.ring(cx, spring, 160, 16))
+            c.put(ring * c.mask(lambda p: [p.line([(cx, spring), (cx + 200 * np.cos(t), spring - 200 * np.sin(t))], 1.1)
+                                           for t in np.linspace(0, np.pi, 18)[1:-1]]), STONE_DARK)
+        pillar = c.mask(box(px, CEIL + (0 if px == 16 else 100), px + 28, FLOOR - 24))
+        inked(c, pillar, STONE, light=.1, shade=.15)
+        c.put(pillar * c.mask(lambda p: [p.rect(px, y, px + 28, y + 1.3) for y in range(CEIL + 163, FLOOR - 24, 29)]), STONE_DARK)
+        inked(c, c.mask(box(px - (0 if px == 16 else 4), CEIL + 155, px + 32, CEIL + 163)), mix(STONE, SAIL, .2))
+        inked(c, c.mask(box(px - (0 if px == 16 else 5), FLOOR - 24, px + 33, FLOOR - .6)), STONE_DARK)
     c.tone(wall * np.clip((CEIL + 140 - c.y) / 90, 0, 1), -0.35)
     # Lanterns on the pillars.
-    for px in (336, 656, 976, 1296):
+    for px in (350, 670, 990, 1310):
         c.put(c.mask(lambda p: (p.rect(px - 6, 250, px + 6, 268), p.rect(px - 2, 240, px + 2, 250))), (40, 40, 44))
         c.put(c.mask(lambda p: p.rect(px - 4, 252, px + 4, 266)), LAMP)
         c.light(c.mask(lambda p: p.ellipse(px, 262, 90, 70), blur=18), LAMP, 0.22)
 
     # The still, at the east end: a copper pot on its coals, the coil, a jug.
     # The flames move: `cellars_still_fire`.
-    c.put(c.mask(lambda p: p.rect(1200, FLOOR - 30, 1320, FLOOR)), STONE_DARK)
+    for x, foot in ((1222, 1214), (1298, 1306)):
+        rod(c, [(x, FLOOR - 70), (foot, FLOOR - 31)], 4.4, IRON, ink=TAV_INK, ink_width=1.0)
+    inked(c, c.mask(lambda p: p.rect(1200, FLOOR - 30, 1320, FLOOR)), STONE_DARK)
+    c.put(c.mask(lambda p: (p.line([(1201, FLOOR - 15), (1319, FLOOR - 15)], 1), [p.line([(x, FLOOR - 30 + 15 * k), (x, FLOOR - 15 + 15 * k)], 1) for k in (0, 1) for x in range(1220 + 12 * k, 1318, 24)])), TAV_INK, .6)
     c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 31, 7, 2.6) for x in range(1222, 1304, 13)]), (196, 78, 34))
     c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 32, 4, 1.4) for x in range(1222, 1304, 13)]), (255, 168, 72))
-    c.put(c.mask(lambda p: p.ellipse(1260, FLOOR - 84, 52, 48)), COPPER)
+    inked(c, c.mask(lambda p: p.ellipse(1260, FLOOR - 84, 52, 48)), COPPER, shade=.45)
+    c.put(c.mask(lambda p: p.ellipse(1260, FLOOR - 84, 52, 48)) * c.mask(box(1200, FLOOR - 88, 1320, FLOOR - 82)), scale(COPPER, .6))
+    c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 85, 1.3) for x in range(1212, 1312, 12)]), mix(COPPER, SAIL, .6))
     c.put(c.mask(lambda p: p.ellipse(1244, FLOOR - 102, 18, 14)), mix(COPPER, (255, 255, 255), 0.35))
-    c.put(c.mask(lambda p: p.poly([(1248, FLOOR - 130), (1272, FLOOR - 130), (1266, FLOOR - 164), (1254, FLOOR - 164)])), COPPER)
-    c.put(c.mask(lambda p: p.line([(1260, FLOOR - 164), (1290, FLOOR - 184), (1356, FLOOR - 150)], 4)), COPPER)
-    c.put(c.mask(lambda p: [p.ring(1372, FLOOR - 130 + j * 18, 16, 3) for j in range(4)]), COPPER)
-    c.put(c.mask(lambda p: p.rect(1356, FLOOR - 60, 1390, FLOOR)), PLANK_DARK)
-    c.put(c.mask(lambda p: (p.ellipse(1416, FLOOR - 18, 14, 18), p.rect(1410, FLOOR - 44, 1422, FLOOR - 30))), (150, 120, 80))
+    inked(c, c.mask(lambda p: p.poly([(1246, FLOOR - 129), (1274, FLOOR - 129), (1266, FLOOR - 166), (1254, FLOOR - 166)])), COPPER)
+    rod(c, curve([(1260, FLOOR - 165), (1284, FLOOR - 184), (1330, FLOOR - 172), (1372, FLOOR - 146)], closed=False), 5, COPPER, ink=TAV_INK, ink_width=1.0)
+    for j in range(5):
+        y = FLOOR - 138 + j * 17
+        rod(c, curve([(1372, y - 8), (1388, y - 3), (1372, y + 4), (1356, y + 1), (1372, y + 9)], closed=False), 3.6, COPPER, ink=TAV_INK, ink_width=0.9)
+    # The tub that the coil goes down into.
+    tub = c.mask(lambda p: p.poly([(1352, FLOOR - 62), (1392, FLOOR - 62), (1388, FLOOR - .6), (1356, FLOOR - .6)]))
+    inked(c, tub, PLANK)
+    c.put(tub * c.mask(lambda p: [p.line([(x, FLOOR - 62), (x, FLOOR)], .9) for x in (1361, 1372, 1383)]), TAV_INK, .7)
+    c.put(tub * c.mask(lambda p: [p.rect(1350, y, 1394, y + 4) for y in (FLOOR - 52, FLOOR - 14)]), IRON)
+    inked(c, c.mask(lambda p: (p.ellipse(1416, FLOOR - 18.6, 14, 18), p.rect(1410, FLOOR - 44, 1422, FLOOR - 30))), (150, 120, 80))
 
     # The barrels, racked (their top walked on), and the rack.
     x0, x1, top = BARRELS
-    c.put(c.mask(lambda p: (p.rect(x0, top, x1, top + 8), p.rect(x0, top + 8, x0 + 8, FLOOR), p.rect(x1 - 8, top + 8, x1, FLOOR))), TIMBER)
+    for x in (x0, x1 - 8):
+        tavern_plank(c, x, top + 8, x + 8, FLOOR - .6, TIMBER)
+    tavern_plank(c, x0 + 6, FLOOR - 47, x1 - 6, FLOOR - 42, PLANK_DARK)
+    tavern_plank(c, x0, top + .8, x1, top + 9, PLANK, joint=44)
+    c.put(c.mask(box(x0 + .6, top + 1.2, x1 - .6, top + 3)), mix(PLANK, SAIL, 0.4))
     for row, y in enumerate((FLOOR - 22, FLOOR - 66)):
         for x in np.arange(x0 + 32 + row * 0, x1 - 20, 46):
             barrel(c, x, y, 21)
@@ -173,37 +219,48 @@ def vault(c, k):
     # An empty livestock crate: slats and straw. A chicken is a character;
     # the room can put one here.
     hx0, hx1, hy = 520, 650, FLOOR - 70
-    c.put(c.mask(box(hx0, hy, hx1, FLOOR)), PLANK_DARK)
-    c.put(c.mask(lambda p: [p.rect(hx0, y, hx1, y + 6) for y in (hy, hy + 30, FLOOR - 8)]), PLANK)
-    c.put(c.mask(lambda p: [p.rect(x, hy, x + 6, FLOOR) for x in (hx0, hx1 - 6)]), PLANK)
-    c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 12, 9, 4) for x in range(hx0 + 10, hx1, 14)]), HAY)
-    c.put(c.mask(lambda p: [p.line([(x, FLOOR - 13), (x + (7 if x % 4 else -6), FLOOR - 21)], 1.4) for x in range(hx0 + 13, hx1 - 8, 9)]), HAY)
-    c.put(c.mask(lambda p: [p.rect(x, hy + 6, x + 5, FLOOR - 8) for x in range(hx0 + 26, hx1 - 12, 22)]), PLANK)
+    inked(c, c.mask(box(hx0 + 2, hy + 2, hx1 - 2, FLOOR - .6)), scale(TIMBER, .7))
+    c.put(c.mask(lambda p: [p.ellipse(x, FLOOR - 12, 11, 5) for x in range(hx0 + 12, hx1 - 6, 14)]), HAY)
+    c.put(c.mask(lambda p: [p.line([(x, FLOOR - 13), (x + (7 if x % 4 else -6), FLOOR - 22)], 1.4) for x in range(hx0 + 13, hx1 - 8, 9)]), HAY)
+    c.put(c.mask(lambda p: [p.line([(x, FLOOR - 9), (x + 9, FLOOR - 15)], .9) for x in range(hx0 + 10, hx1 - 14, 8)]), scale(HAY, .65))
+    for x in range(hx0 + 22, hx1 - 14, 18):
+        tavern_plank(c, x, hy + 4, x + 6, FLOOR - 6, PLANK)
+    for y in (hy + .8, hy + 32, FLOOR - 9.6):
+        tavern_plank(c, hx0, y, hx1, y + 8, PLANK)
+    for x in (hx0, hx1 - 8):
+        tavern_plank(c, x, hy, x + 8, FLOOR - .6, PLANK_DARK)
 
-    # The idol under its sheet, the sheet half off; it glows.
+    # What stands under the sheet, on its block of stone. It glows at the hem.
     ix = 420
-    c.put(c.mask(lambda p: p.rect(ix - 34, FLOOR - 44, ix + 34, FLOOR)), STONE)
-    c.put(c.mask(lambda p: (p.ellipse(ix, FLOOR - 92, 24, 28), p.rect(ix - 20, FLOOR - 76, ix + 20, FLOOR - 44))), IDOL)
-    c.put(c.mask(lambda p: [p.ellipse(ix + dx, FLOOR - 96, 4, 3) for dx in (-9, 9)]), CURSE)
-    c.put(c.mask(lambda p: p.line([(ix - 10, FLOOR - 80), (ix, FLOOR - 76), (ix + 10, FLOOR - 80)], 1.6)), scale(IDOL, 0.6))
-    sheet = c.mask(lambda p: p.poly([(ix - 4, FLOOR - 122), (ix + 40, FLOOR - 70), (ix + 46, FLOOR - 44), (ix + 4, FLOOR - 50), (ix + 14, FLOOR - 90)]))
-    c.put(sheet, SAIL)
-    c.put(sheet * c.mask(lambda p: [p.line([(ix + 6 + i * 8, FLOOR - 100), (ix + 14 + i * 8, FLOOR - 48)], 0.8) for i in range(4)]), mix(SAIL, (0, 0, 0), 0.18))
-    c.light(c.mask(lambda p: p.ellipse(ix, FLOOR - 92, 70, 60), blur=16), CURSE, 0.28)
+    inked(c, c.mask(lambda p: p.rect(ix - 38, FLOOR - 40, ix + 38, FLOOR - .6)), STONE)
+    c.put(c.mask(lambda p: (p.line([(ix - 37, FLOOR - 20), (ix + 37, FLOOR - 20)], 1.1), p.line([(ix - 8, FLOOR - 40), (ix - 8, FLOOR - 20)], 1.1), p.line([(ix + 14, FLOOR - 20), (ix + 14, FLOOR)], 1.1))), STONE_DARK)
+    c.put(c.mask(lambda p: p.ellipse(ix, FLOOR - 42, 32, 4)), CURSE)
+    sheet = smooth(c, [(ix - 12, FLOOR - 126), (ix + 9, FLOOR - 127), (ix + 21, FLOOR - 108), (ix + 24, FLOOR - 82), (ix + 33, FLOOR - 58), (ix + 35, FLOOR - 43),
+                       (ix + 24, FLOOR - 49), (ix + 15, FLOOR - 42), (ix + 3, FLOOR - 48), (ix - 9, FLOOR - 42), (ix - 20, FLOOR - 49), (ix - 34, FLOOR - 42),
+                       (ix - 33, FLOOR - 58), (ix - 25, FLOOR - 82), (ix - 24, FLOOR - 108)])
+    inked(c, sheet, SAIL, light=.1, shade=.3)
+    for line in ([(-8, -118), (-16, -90), (-22, -52)], [(6, -120), (3, -88), (-8, -50)], [(14, -108), (15, -80), (15, -50)], [(20, -84), (26, -66), (28, -52)]):
+        c.put(sheet * c.mask(lambda p: p.line(curve([(ix + u, FLOOR + v) for u, v in line], closed=False), 1.5)), scale(SAIL, .66))
+    rod(c, curve([(ix - 26, FLOOR - 84), (ix, FLOOR - 78), (ix + 25, FLOOR - 84)], closed=False), 2.6, ROPE, ink=TAV_INK, ink_width=.8)
+    c.light(c.mask(lambda p: p.ellipse(ix, FLOOR - 46, 62, 34), blur=14), CURSE, 0.34)
 
     # The forger's desk: the lamp, the stamps, the ledger, a stamped sheet.
     dx0, dx1 = 150, 300
-    c.put(c.mask(lambda p: (p.rect(dx0, FLOOR - 48, dx1, FLOOR - 40), p.rect(dx0 + 6, FLOOR - 40, dx0 + 12, FLOOR),
-                            p.rect(dx1 - 12, FLOOR - 40, dx1 - 6, FLOOR))), TIMBER)
-    c.put(c.mask(lambda p: (p.rect(dx0 + 14, FLOOR - 68, dx0 + 20, FLOOR - 48), p.poly([(dx0 + 4, FLOOR - 68), (dx0 + 30, FLOOR - 68), (dx0 + 22, FLOOR - 80), (dx0 + 12, FLOOR - 80)]))), (60, 90, 70))
+    for x in (dx0 + 5, dx1 - 13):
+        tavern_plank(c, x, FLOOR - 41, x + 8, FLOOR - .6, PLANK_DARK)
+    tavern_plank(c, dx0 + 12, FLOOR - 14, dx1 - 12, FLOOR - 9, PLANK_DARK)
+    tavern_plank(c, dx0 + 8, FLOOR - 42, dx1 - 8, FLOOR - 28, PLANK_DARK)
+    c.put(c.mask(lambda p: (p.line([(dx0 + 75, FLOOR - 42), (dx0 + 75, FLOOR - 28)], 1), p.ellipse(dx0 + 42, FLOOR - 35, 2.2), p.ellipse(dx0 + 108, FLOOR - 35, 2.2))), COPPER)
+    tavern_plank(c, dx0, FLOOR - 47.4, dx1, FLOOR - 40, PLANK)
+    inked(c, c.mask(lambda p: (p.rect(dx0 + 14, FLOOR - 68, dx0 + 20, FLOOR - 48), p.poly([(dx0 + 4, FLOOR - 68), (dx0 + 30, FLOOR - 68), (dx0 + 22, FLOOR - 80), (dx0 + 12, FLOOR - 80)]))), (60, 90, 70))
     c.light(c.mask(lambda p: p.ellipse(dx0 + 18, FLOOR - 50, 50, 20), blur=10), LAMP, 0.3)
     for j, sx in enumerate((dx0 + 46, dx0 + 62, dx0 + 78)):
-        c.put(c.mask(lambda p: (p.rect(sx - 4, FLOOR - 58, sx + 4, FLOOR - 48), p.ellipse(sx, FLOOR - 62, 4))), PLANK_DARK)
-    c.put(c.mask(lambda p: p.rect(dx0 + 92, FLOOR - 54, dx0 + 130, FLOOR - 48)), (130, 40, 36))
+        inked(c, c.mask(lambda p: (p.rect(sx - 4, FLOOR - 58, sx + 4, FLOOR - 48), p.ellipse(sx, FLOOR - 62, 4))), PLANK_DARK)
+    inked(c, c.mask(lambda p: p.rect(dx0 + 92, FLOOR - 54, dx0 + 130, FLOOR - 48)), (130, 40, 36))
     c.put(c.mask(lambda p: p.poly([(dx0 + 96, FLOOR - 48), (dx0 + 132, FLOOR - 48), (dx0 + 128, FLOOR - 44), (dx0 + 92, FLOOR - 44)])), SAIL)
     c.put(c.mask(lambda p: p.ring(dx0 + 112, FLOOR - 58, 6, 1.4)), STAMP_RED)
     for sy in (FLOOR - 140, FLOOR - 120):
-        c.put(c.mask(lambda p: p.rect(dx0 + 20, sy, dx0 + 120, sy + 14)), SAIL)
+        inked(c, c.mask(lambda p: p.rect(dx0 + 20, sy, dx0 + 120, sy + 14)), SAIL, light=.05, shade=.12)
         c.put(c.mask(lambda p: [p.ring(dx0 + 40 + i * 30, sy + 7, 5, 1.2) for i in range(3)]), STAMP_RED)
         c.put(c.mask(lambda p: [p.rect(x, sy - 4, x + 3, sy) for x in (dx0 + 24, dx0 + 114)]), (70, 70, 76))
 
@@ -221,9 +278,14 @@ def vault(c, k):
     c.tone(inner * np.clip((c.x - (ax - 50)) / 100, 0, 1), -0.4)
     # What is left of the bricking at its edges.
     c.put(inner * c.mask(lambda p: [p.rect(ax - 50, y, ax - 50 + 8 + (y * 7) % 22, y + 9) for y in range(FLOOR - 170, FLOOR, 10)]), BRICK_DARK)
-    c.put(c.mask(lambda p: [p.rect(ax - 70 + i * 17, FLOOR - 7 - (i % 3) * 3, ax - 56 + i * 17, FLOOR - (i % 3) * 3) for i in range(8)]), BRICK)
-    c.put(c.mask(lambda p: [p.line([(ax + 70 + i * 3, FLOOR), (ax + 54 + i * 3, FLOOR - 60)], 2) for i in range(0, 30, 10)]), (60, 60, 64))
-    c.put(c.mask(lambda p: p.line([(ax + 52, FLOOR - 58), (ax + 82, FLOOR - 58)], 2)), (60, 60, 64))
+    for i in range(8):
+        if i % 3 == 1:
+            inked(c, c.mask(box(ax - 66 + i * 17, FLOOR - 14.4, ax - 52 + i * 17, FLOOR - 8)), BRICK)
+        inked(c, c.mask(box(ax - 72 + i * 17, FLOOR - 7.4, ax - 57 + i * 17, FLOOR - .6)), BRICK)
+    for i in (0, 9, 18, 27):
+        rod(c, [(ax + 62 + i, FLOOR - 1.4), (ax + 50 + i, FLOOR - 60)], 2.4, IRON, ink=TAV_INK, ink_width=.7)
+    for v, u in ((FLOOR - 58, 49), (FLOOR - 12, 58)):
+        rod(c, [(ax + u, v), (ax + u + 30, v)], 2.8, IRON, ink=TAV_INK, ink_width=.7)
     cargo_route(c)
 
 

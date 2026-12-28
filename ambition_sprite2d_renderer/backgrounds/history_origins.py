@@ -464,8 +464,12 @@ def _city_block(pen: Pen, holes: Pen, rng, u0: float, u1: float, v: float, h0: f
 
 
 def _neem(trunk: Pen, crown: Pen, rng, u: float, v: float, h: float) -> None:
-    """A neem: a straight trunk and a dense round crown."""
-    trunk.line([(u, v + 0.01), (u, v - h * 0.55)], h * 0.05)
+    """A neem: a trunk that goes up into a dense round crown, and two limbs."""
+    w = h * 0.032
+    trunk.poly([(u - w, v + 0.01), (u + w, v + 0.01), (u + w * 0.55, v - h * 0.72), (u - w * 0.55, v - h * 0.72)])
+    for side in (-1, 1):
+        trunk.line([(u, v - h * (0.40 + 0.05 * side)), (u + side * h * 0.10, v - h * 0.56), (u + side * h * 0.17, v - h * 0.72)], w * 0.8)
+    crown.ellipse(u, v - h * 0.72, h * 0.20, h * 0.13)
     for _ in range(12):
         ang = rng.uniform(0.0, math.tau)
         r = rng.uniform(0.0, 1.0)

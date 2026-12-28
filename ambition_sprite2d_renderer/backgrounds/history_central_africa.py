@@ -95,7 +95,9 @@ def _miombo(trunk: Pen, crown: Pen, rng, u: float, v: float, h: float) -> None:
     trunk.line([(u, v + 0.004), fork], h * 0.06)
     for k in range(4):
         tip = (u + (k - 1.5) * w * 0.28 + rng.uniform(-0.05, 0.05) * w, v - h * rng.uniform(0.74, 0.82))
-        trunk.line([fork, ((fork[0] + tip[0]) * 0.5 + rng.uniform(-0.02, 0.02) * w, (fork[1] + tip[1]) * 0.5), tip], h * 0.030)
+        mid = ((fork[0] + tip[0]) * 0.5 + rng.uniform(-0.02, 0.02) * w, (fork[1] + tip[1]) * 0.5)
+        # Each limb goes on up into the crown.
+        trunk.line([fork, mid, tip, (tip[0] + (tip[0] - mid[0]) * 0.35, v - h * 0.89)], h * 0.030)
     for k in range(9):
         cu = u + (k / 8.0 - 0.5) * w * 0.95 + rng.uniform(-0.05, 0.05) * w
         crown.ellipse(cu, v - h * rng.uniform(0.84, 0.94), w * rng.uniform(0.14, 0.22), h * rng.uniform(0.07, 0.11))

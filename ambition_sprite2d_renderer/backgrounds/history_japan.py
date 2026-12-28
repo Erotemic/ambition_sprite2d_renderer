@@ -519,7 +519,12 @@ def _telegraph_pole(pen: Pen, u: float, v: float, h: float) -> tuple[float, floa
 def _young_tree(trunk: Pen, crown: Pen, guard: Pen, rng, u: float, v: float, h: float) -> None:
     """A young street tree: a thin trunk with a small round crown, in a
     guard of four posts with a rail round them."""
-    trunk.line([(u, v + 0.002), (u, v - h * 0.65)], h * 0.05)
+    w = h * 0.025
+    trunk.poly([(u - w, v + 0.002), (u + w, v + 0.002), (u + w * 0.6, v - h * 0.80), (u - w * 0.6, v - h * 0.80)])
+    for side in (-1, 1):
+        trunk.line([(u, v - h * (0.52 + 0.04 * side)), (u + side * h * 0.07, v - h * 0.66), (u + side * h * 0.11, v - h * 0.78)], w)
+    for du, dv, r in ((-0.12, 0.74, 0.085), (0.12, 0.75, 0.09), (-0.07, 0.86, 0.09), (0.06, 0.89, 0.095), (0.0, 0.78, 0.11)):
+        crown.ellipse(u + du * h, v - dv * h, r * h * 1.15, r * h)
     _lumpy_crown(crown, rng, u, v - h * 0.78, h * 0.20, h * 0.20, 14)
     for x in (u - h * 0.10, u + h * 0.10):
         guard.line([(x, v + 0.002), (x, v - h * 0.30)], h * 0.025)
