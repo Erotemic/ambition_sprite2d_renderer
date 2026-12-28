@@ -370,7 +370,7 @@ def eyes(p, h: Head, e, skin) -> None:
         top = f"C {a},{y - rise * 1.36} {b},{y - rise * 1.36} {outer[0]},{outer[1]}"
         low = f"C {x + s * w * .62},{y + fall * 1.36} {x - s * w * .52},{y + fall * 1.36} {inner[0]},{inner[1]}"
         d = f"M {inner[0]},{inner[1]} {top} {low} Z"
-        r = h.hh * .058 * f.eye_size * f.iris_scale * (.45 + .55 * e.pupil) * h.IRIS_SIZE
+        r = t * .66 * f.iris_scale * (.45 + .55 * e.pupil) * h.IRIS_SIZE
         px = x + (e.gaze[0] * h.c + .55 * h.s) * w * .42
         # It looks out from under the lid.
         py = y - t * .02 - e.gaze[1] * t * .34

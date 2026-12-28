@@ -211,3 +211,11 @@ batches:
       station_rahimi: {face: {mouth: neutral, brow: soft}, game: {gear: [mission_patch, goggles_up, bib_tools]}}
       station_reyes: {face: {mouth: smirk, brow: arched}, game: {gear: [mission_patch, cuff_trim, keys]}}
       station_wen: {face: {mouth: smile, brow: soft}, game: {gear: [brooch, mission_patch]}}
+  - id: 8
+    title: Will Force
+    status: proposed
+    proposed: 2026-12-27
+    # A main character, alone: his swept mane, moustache, blaze, burgundy coat,
+    # atom badge and bow tie stay.
+    people:
+      eureka_will_force: {overlay: '', body: {neck: 1.2}, head: {face_mark: blaze, face_length: 1.05}, outfit: {outer_cut: classic, outer_flare: 0.0}, hair: {style: pompadour, facial: handlebar}, face: {mouth: smirk, brow: angled, brow_weight: 1.1, eye_size: 0.95}, game: {gear: [atom_badge]}}

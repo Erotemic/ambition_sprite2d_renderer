@@ -987,6 +987,21 @@ def pen_pocket(st, w):
 
 
 @detail
+def atom_badge(st, w):
+    """The badge of a science programme: an atom on blue."""
+    k = st.k
+
+    def draw(p, x, y, c):
+        p.shape(box(x - 5.2 * k * c, y - 3 * k, x + 5.2 * k * c, y + 7.4 * k, 1.2 * k), (44, 96, 156), IN, 0, 0)
+        for a in (0, 60, 120):
+            u = [(math.cos(t) * 3.9 * k, math.sin(t) * 1.5 * k) for t in (math.tau * i / 14 for i in range(14))]
+            ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+            p.line(path([(x + (q * ca - r * sa) * c, y + 2.2 * k + q * sa + r * ca) for q, r in u], True), FINE * .9, LINEN)
+        p.fill(oval(x, y + 2.2 * k, 1.1 * k * c, 1.1 * k), GOLD)
+    _on_breast(st, w, "atom_badge", -42, draw, 2)
+
+
+@detail
 def dosimeter(st, w):
     """A round badge that counts what the machine gives off."""
     k = st.k

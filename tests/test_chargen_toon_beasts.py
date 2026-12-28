@@ -127,3 +127,10 @@ def test_the_head_of_an_alligator_is_low_and_long_with_its_eyes_on_the_top():
     drawn = {p.name: p for p in parts(spec, VIEW_BY_KEY["front_3q"])}
     assert drawn["face_eyes__neutral_far"].z < drawn["head"].z < drawn["face_eyes__neutral"].z
     assert drawn["face_eyes__neutral_far"].opacity == drawn["face_eyes__neutral"].opacity
+
+
+def test_only_an_author_gives_a_horse_a_moustache_and_a_quiff():
+    """The seed gives each record some hair, and an animal has its coat."""
+    names = lambda spec: {p.name for p in parts(spec, VIEW_BY_KEY["front_3q"])}
+    assert not {"facial_hair", "quiff"} & names(beast("horse", hair={"facial": "mustache"}))
+    assert {"facial_hair", "quiff"} <= names(beast("horse", hair={"facial": "handlebar", "style": "pompadour"}))
