@@ -795,7 +795,8 @@ def _volcanic_island(pen: Pen, u: float, v: float, w: float, h: float) -> None:
 def _mangrove(trunk: Pen, crown: Pen, rng, u: float, v: float, h: float) -> None:
     """A mangrove in the shallow water: prop roots that arch out of its
     trunk into the water, and a round crown."""
-    base = (u, v - h * 0.30)
+    # The foot of the trunk is among the tops of its roots.
+    base = (u, v - h * 0.245)
     for k in range(9):
         foot = (u + (k - 4) * h * 0.06, v + 0.01)
         ctrl = (u + (k - 4) * h * 0.035, v - h * 0.30)
