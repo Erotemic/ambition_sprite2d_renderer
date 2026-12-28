@@ -1,6 +1,10 @@
 # Alice's range-pole fighter poses
 
-The current target is `alice_v2`. Its authors use the shared chargen body,
+The current target is `alice_v3` (`targets/characters/alice_v3.py`, `_alice_v3/`): her staff moves are key poses in
+`_alice_v3/moves.py`. It uses the contacts, the effects and the hit shapes of `alice_v2`. Run `tests/test_alice_v3.py` after a change
+of a pose. The rest of this page is about `alice_v2`, which stays renderable.
+
+`alice_v2` is a chargen target. Its authors use the shared chargen body,
 rig, IK, hand constraints and part publisher. The older `alice_cryptographer`
 target and `scripts/review_alice.py` do not review this target.
 

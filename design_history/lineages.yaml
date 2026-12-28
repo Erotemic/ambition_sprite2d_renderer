@@ -1036,6 +1036,9 @@ lineages:
       - commit: "d203737"
         label: "The warlord"
         note: "On the shared rig, from the picture Jon gave: horns red inside, a mask of bone with red eyes, laced armour in black and blue with a long skirt, a great sword planted in front of him. Claude Opus 5.5 declared."
+      - commit: "341119c"
+        label: "Bold ink, and a tie"
+        note: "The same warlord in thick ink and flat colour, his arms clear of his mask; the mouth of the mask level; and his office look: the same garb with a red tie on top. Claude Opus 5.6."
   puppy_slug:
     character_id: npc_puppy_slug
     ids: [puppy_slug]
