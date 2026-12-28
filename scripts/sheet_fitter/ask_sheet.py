@@ -1,6 +1,6 @@
 """Ask the sheet about one part: its outline, or its width along a limb. The answer is numbers for the hand-built figure."""
 import numpy as np, sheetfit as S
-from bob import VIEWS
+from ambition_sprite2d_renderer.targets.characters._bob_v2.drawing import VIEWS
 CX = dict(front=265, quarter=632, side=960, back=1270); BOX = dict(front=(60, 20, 440, 912), quarter=(440, 20, 768, 912), side=(800, 20, 1040, 912), back=(1090, 20, 1440, 912)); _c = {}
 def pieces(view):
     if view not in _c: _c[view] = S.trace('turnaround.webp', BOX[view], (CX[view], 236))

@@ -1,6 +1,6 @@
-# Bob study, and the sheet fitter
+# The sheet fitter
 
-`bob.py` draws the clean base of Bob in four views. `holes.py` finds background that shows through him.
+Bob v2 (`targets/characters/_bob_v2/`) was measured from `turnaround.webp` with these tools.
 
 `sheetfit.py` turns a clean character sheet into named parts with few points (it needs OpenCV):
 
@@ -11,4 +11,4 @@
 
 `bob_quarter.edits` is an example. Keep the edits, not only the result: they say what was decided, and they run again on a new trace.
 
-`ask_sheet.py` asks the sheet about one part (its outline, or its width along a limb). Use the numbers in `bob.py`, which stays the source.
+`ask_sheet.py` asks the sheet about one part (its outline, or its width along a limb). Use the numbers in the drawing code, which stays the source.
