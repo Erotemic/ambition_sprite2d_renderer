@@ -2,6 +2,7 @@
 
 ``HANDS`` names the shapes she uses. ``draw(p, wrist, angle, roll, side, shape, skin)``: ``angle`` is the way the
 hand points on the screen (90 is down), ``roll`` turns it about its length (0 shows the palm, 180 the back).
+``tips``: the colour of the fingers past the glove, for a glove without fingers.
 """
 import math
 from dataclasses import replace
@@ -25,7 +26,7 @@ def capsule(a, b, ra, rb):
     t = math.atan2(dy, dx); at = lambda q, r, g: (q[0] + r * math.cos(t + math.radians(g)), q[1] + r * math.sin(t + math.radians(g)))
     return [at(a, ra, g) for g in (90, 135, 180, 225, 270)] + [at(b, rb, g) for g in (-90, -45, 0, 45, 90)]
 
-def draw(p, wrist, angle, roll, side='right', shape='relaxed', size=.78, skin='skin'):
+def draw(p, wrist, angle, roll, side='right', shape='relaxed', size=.78, skin='skin', tips=None):
     spec = SPEC if side == 'right' else SPEC.mirrored(); pose = HANDS[shape]; cam = M.Camera(wrist, angle, roll, size, pitch=0); D = M.digits(spec, pose)
     pts = {n: [cam.project(j) for j in d.joints] for n, d in D.items()}; wide = {n: [w * size * .52 for w in d.widths] for n, d in D.items()}; deep = {n: sum(cam.depth(j) for j in d.joints[1:]) / 3 for n, d in D.items()}
     chain = lambda n: 'M' + ' L'.join(f'{x:.2f} {y:.2f}' for x, y in stroke(pts[n], [wide[n][0], wide[n][0] * .97, wide[n][1] * .97, wide[n][2] * .92])) + ' Z'
@@ -41,15 +42,20 @@ def draw(p, wrist, angle, roll, side='right', shape='relaxed', size=.78, skin='s
     for e in palm[1:]:                                    # few points far apart make a round palm
         if math.hypot(e[0] - keep[-1][0], e[1] - keep[-1][1]) > 4.2 * size: keep.append(e)
     palm = keep; path = smooth
-    ink = lambda d, w: p.out.append(f'<path d="{d}" fill="{INK}" stroke="{INK}" stroke-width="{w}"/>'); fill = lambda d: p.out.append(f'<path d="{d}" fill="{C[skin]}"/>')
+    ink = lambda d, w: p.out.append(f'<path d="{d}" fill="{INK}" stroke="{INK}" stroke-width="{w}"/>'); fill = lambda d, colour=skin: p.out.append(f'<path d="{d}" fill="{C[colour]}"/>')
     order = sorted(D, key=lambda n: deep[n]); front = [n for n in order if deep[n] > 0.5]; back = [n for n in order if n not in front]
     for n in D: ink(chain(n), p.line * 2)
     ink(path(palm), p.line * 2)
-    def digit(n): ink(chain(n), p.fine * .95); fill(chain(n))
+    def digit(n):
+        ink(chain(n), p.fine * .95); fill(chain(n), tips or skin)
+        if tips and n not in back: hem(n)
+    def hem(n):                                           # the glove ends on the first bone of the finger, with a line
+        a, b = pts[n][0], pts[n][1]; b = (a[0] * .7 + b[0] * .3, a[1] * .7 + b[1] * .3); w = wide[n][0]; ink(smooth(capsule(a, b, w * .9, w * .9)), p.fine * .5); fill(smooth(capsule(a, b, w, w * .97)))
     for n in back: digit(n)
+    if tips: [hem(n) for n in back]
     fill(path(palm))
     for n in front: digit(n)
     # a finger grows out of the palm: no line across its root
-    for n in D:
+    for n in () if tips else D:
         a, b = pts[n][0], pts[n][1]; m = (a[0] * .62 + b[0] * .38, a[1] * .62 + b[1] * .38)
         if n in front or n != 'thumb': fill(smooth(capsule((a[0] * 1.25 - b[0] * .25, a[1] * 1.25 - b[1] * .25), m, wide[n][0] * .98, wide[n][0] * .9)))

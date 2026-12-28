@@ -39,12 +39,13 @@ def figure(look, view, pose=None):
 
     def arm(i):
         J, (l1, l2), (u, g) = f.arm(i); n = NAMES[i]
-        f.add(f"{n}_forearm", lambda p: F.draw_forearm(p, v, i, l2), J["elbow"], g, "hang")
+        f.add(f"{n}_arm_ink", lambda p: p.edge(F.upper_arm(s, l1), "f_skin", under=True), J["shoulder"], u, "hang"); f.add(f"{n}_forearm_ink", lambda p: p.edge(F.forearm(s, l2), "f_skin", under=True), J["elbow"], g, "hang")
+        f.add(f"{n}_arm", lambda p: F.draw_upper_arm(p, v, i, l1), J["shoulder"], u, "hang"); f.add(f"{n}_forearm", lambda p: F.draw_forearm(p, v, i, l2), J["elbow"], g, "hang")
         if q.hands[i] == "rest": f.add(f"{n}_hand", lambda p: F.draw_hand(p, v, i), J["wrist"], g * (.3 if abs(turned(g)) < 30 else 1), "hang")
         else:
             def fist(p): F.draw_fist(p, v, i, _step(q.rolls[i] if q.rolls[i] is not None else HAND[view][i][0], 15), HAND[view][i][1], q.hands[i])
             f.add(f"{n}_hand", fist, J["wrist"], g + 90)
-        f.add(f"{n}_sleeve", lambda p: F.draw_sleeve(p, v, i, l1), J["shoulder"], u, "hang"); f.add(f"{n}_cuff", lambda p: F.draw_cuff(p, v, i, l1), J["shoulder"], u, "hang")
+        f.add(f"{n}_sleeve", lambda p: F.draw_sleeve(p, v, i, l1 * s.rolled), J["shoulder"], u, "hang"); f.add(f"{n}_cuff", lambda p: F.draw_cuff(p, v, i, l1 * s.rolled), J["shoulder"], u, "hang")
         if i == 0: f.add("diamonds", lambda p: F.draw_diamonds(p, v), J["wrist"], 0, "hang")
 
     def hair():
@@ -54,8 +55,8 @@ def figure(look, view, pose=None):
         pts = F.SKIRT[view][i] or F.COAT_BACK[view]
         def draw(p):
             with cloth.bent(p, coat.bend(pts, coat.far if i else coat.near)): F.draw_coat_skirt(p, v, i)
-        def upper(p):                                           # the part at the belt goes over the hips again
-            p.out.append(f'<clipPath id="top"><path d="M-300 -60H300V{v.waist[1] + 62}H-300Z"/></clipPath><g clip-path="url(#top)">'); draw(p); p.out.append("</g>")
+        def upper(p):                                           # the part at the belt goes over the hips again; a near leg that comes forward covers the far one
+            p.out.append(f'<clipPath id="top"><path d="M-300 -60H300V{v.waist[1] + (14 if i and way(v.legs[0]['hip'], v.legs[0]['knee']) < 70 else 62)}H-300Z"/></clipPath><g clip-path="url(#top)">'); draw(p); p.out.append("</g>")
         f.trunk(f"{NAMES[i]}_skirt" + "_top" * top, upper if top else draw, v.waist, coat.swing)
     def lining(p):
         with cloth.bent(p, coat.bend(F.COAT_BACK[view], coat.lining)): F.draw_coat_back(p, v)
@@ -87,4 +88,4 @@ def figure(look, view, pose=None):
 
 
 #: Which side of a closed hand we see: (roll, hand), near then far.
-HAND = dict(front=((150, "left"), (210, "right")), quarter=((165, "left"), (235, "right")), side=((180, "left"), (330, "right")), back=((20, "left"), (340, "right")))
+HAND = dict(front=((150, "left"), (210, "right")), quarter=((150, "left"), (300, "right")), side=((155, "left"), (330, "right")), back=((20, "left"), (340, "right")))

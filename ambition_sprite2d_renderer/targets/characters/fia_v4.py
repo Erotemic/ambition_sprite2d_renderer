@@ -6,6 +6,7 @@ close over her, and she comes out in the new form.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 from functools import lru_cache
 
@@ -18,7 +19,7 @@ from . import fia as V3
 from ._cast import tuck
 from ._cast.figure import turned
 from ._cast.motion import Kept
-from ._cast.rig import Pose
+from ._cast.rig import Pose, way
 from ._cast.target import TURN, Actor
 from ._fia_v4 import drawing, parts
 
@@ -40,11 +41,31 @@ ROLLS = {"roll": (0, 0, False), "roll_back": (0, 0, True), "tech_roll": (0, 0, F
 THICK = {(0, 262): 50, (-10, 60): 50, (-10, -70): 78}
 
 
+#: The old rig stood with its knees together. Near these legs, (thigh, shin) of both, she stands as on her sheet.
+OLD_STANDS = (((76, 98), (74, 105)), ((88, 90), (88, 90)))
+WALKS = ("walk", "walk_toward", "fight_walk")
+
+
+def _apart(a, b):
+    """The largest angle between two sets of limbs."""
+    return max(abs(turned(x - y)) for p, q in zip(a, b) for x, y in zip(p, q))
+
+
 class Moves(Kept):
-    """Her kept clips, with rolls and the turn of the double jump as a ball."""
+    """Her kept clips, with her own way to stand, and with rolls and the turn of the double jump as a ball."""
+
+    def stand(self, row, t, pose, view):
+        """At rest she has the pose of her sheet: feet apart, arms down. A move goes out of it and comes back to it."""
+        if view != "quarter" or not pose.grounded or row in WALKS: return pose
+        v = parts.Placed(drawing.Fia(), view, Pose()); legs = [(way(J["hip"], J["knee"]), way(J["knee"], J["ankle"]), 0) for J in v.rest_legs]; arms = [(way(J["shoulder"], J["elbow"]), way(J["elbow"], J["wrist"])) for J in v.rest_arms]
+        near = lambda d, full, none: max(0.0, min(1.0, (none - d) / (none - full))); mix = lambda a, b, k: tuple(x + turned(y - x) * k for x, y in zip(a, b)); old = super().at("idle", 0.0)[0]
+        k = max(near(_apart([g[:2] for g in pose.legs], q), 8, 26) for q in OLD_STANDS); kept = [near(_apart((a,), (b,)), 4, 24) for a, b in zip(pose.arms, old.arms)]
+        pose = replace(pose, legs=tuple(mix(a, b, k) for a, b in zip(pose.legs, legs)), arms=tuple(mix(a, b, j) for a, b, j in zip(pose.arms, arms, kept)))
+        if row != "idle": return pose
+        s = math.sin(2 * math.pi * t); return replace(pose, lean=.5 * s, head=1.2 * s, shrug=1.5 + 1.5 * s, arms=(None, None), legs=(None, None))
 
     def at(self, row, t):
-        kept, start, back = ROLLS.get(row, (1, 0, False)); pose, view, face = super().at(row, t)
+        kept, start, back = ROLLS.get(row, (1, 0, False)); pose, view, face = super().at(row, t); pose = self.stand(row, t, pose, view)
         if t <= kept and row in ROLLS and kept: return pose, view, face
         if row in ROLLS:
             u = start + (1 - start) * (t - kept) / (1 - kept); pose = Pose(**tuck.pose(tuck.at(1 - u if back else u))); return self.on_floor(pose), "side", face

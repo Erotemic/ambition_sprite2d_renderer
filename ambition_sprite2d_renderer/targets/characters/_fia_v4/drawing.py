@@ -28,8 +28,9 @@ S = lambda *q: [c(*p) for p in q]                    # straight lines through po
 
 @dataclass(frozen=True)
 class Shape:
+    rolled: float = .74                                                                   # the sleeve is rolled up to here on the upper arm: the elbow is bare
     sleeve: float = 1.08; cuff: float = 1.06                                              # scale of the sleeve and of the rolled cuff
-    forearm: float = 20.5; wrist: float = 13;  hand: float = 1.0
+    forearm: float = 20.5; wrist: float = 13;  hand: float = 1.0;  fist: float = 1.3
     hip: float = 30;      knee: float = 28.5;  puff: float = 42;  hem: float = 31           # trousers: they puff out under the knee
     shaft: float = 22;    boot_cuff: float = 33; boot_cuff_side: float = 37
     floor: float = 646;   sole: float = 18
@@ -183,10 +184,23 @@ def draw_cuff(p, v, i, n):
     p.wedge([X(8, -17), X(-8, -17), X(-20, -9), X(-24, 0)], 'f_shirt_sh', 6)
 
 
-def draw_forearm(p, v, i, n):
+def upper_arm(s, n):
+    """The bare arm under the sleeve, down to the round elbow. Frame: that of the sleeve, with the elbow ``n`` away."""
+    f = s.forearm - 3; return [c(-f, n * .4), (-f, n * .8), (-f + 1, n + 3), (-f * .6, n + f * .8), (0, n + f), (f * .6, n + f * .8), (f - 1, n + 3), (f, n * .8), c(f, n * .4)]
+
+
+def forearm(s, n):
     """Frame: (0, 0) is the elbow and +y goes to the wrist, ``n`` away."""
-    s = v.s; f, w = s.forearm, s.wrist; pts = [c(-w - 1, n + 4), (-w - 3, n * .8), (-f - .5, n * .42), (-f + 2, n * .14), c(-f + 5, -4), c(f - 5, -4), (f - 2, n * .14), (f + .5, n * .42), (w + 3, n * .8), c(w + 1, n + 4)]
-    p.shape(pts, 'f_skin', (S((-40, -20), (40, -20), (40, 14), (0, 9), (-40, 14)), 'f_skin_sh'))
+    f, w = s.forearm, s.wrist; r = f - 3; return [c(-w - 1, n + 4), (-w - 3, n * .8), (-f - .5, n * .42), (-f + 2, n * .14), (-r, -2), (-r * .6, -r * .8), (0, -r), (r * .6, -r * .8), (r, -2), (f - 2, n * .14), (f + .5, n * .42), (w + 3, n * .8), c(w + 1, n + 4)]
+
+
+def draw_upper_arm(p, v, i, n):
+    """The skin and the shadow of the cuff on it."""
+    m = n * v.s.rolled; p.shape(upper_arm(v.s, n), 'f_skin', (S((-40, -20), (40, -20), (40, m + 20), (0, m + 14), (-40, m + 20)), 'f_skin_sh'), line=False)
+
+
+def draw_forearm(p, v, i, n):
+    pts = forearm(v.s, n); p.shape(pts, 'f_skin', line=False)
     if FORMS[v.a.form].black_arm and i == 0: draw_black_forearm(p, v, i, n, pts)
 
 
@@ -195,7 +209,7 @@ def draw_black_forearm(p, v, i, n, outline):
     o = v.arms[i]['out']; X = lambda x, y: (o * x, n * y); Pen.count += 1; k = f'k{Pen.count}'; p.out.append(f'<clipPath id="{k}"><path d="{smooth(outline)}"/></clipPath><g clip-path="url(#{k})">')
     p.shape(S(X(40, .68), X(14, .68), X(14, .62), X(-1, .57), X(-1, .44), X(-10, .40), X(-10, .32), X(-40, .24), X(-40, 1.3), X(40, 1.3)), 'f_arm', line=False)
     p.shape(S(X(40, .33), X(9, .24), X(9, .36), X(14, .38), X(14, .44), X(40, .48)), 'f_arm', line=False)
-    p.out.append('</g>'); p.edge(outline, 'f_skin')
+    p.out.append('</g>')
 
 
 def draw_hand(p, v, i):
@@ -204,13 +218,19 @@ def draw_hand(p, v, i):
     o, k = v.thumbs[i], v.s.hand; black = FORMS[v.a.form].black_arm and i == 0; skin, sh, line = ('f_arm', 'f_arm', 'f_glow') if black else ('f_glove', 'f_glove_sh', 'f_ink'); y0 = -8 if black else 18; w = 15.5 if black else 16; back = v.name == 'back'
     X = lambda x, y, *e: ((o or 1) * x * k, y * k) + e
     if not o:
-        pts = [c(*X(-w, y0)), X(-20, 42), X(-21, 62), X(-17, 82), X(-11, 92), c(*X(-7, 91)), X(1, 99), c(*X(5, 98)), X(11, 101), c(*X(16, 97)), X(24, 92), X(28, 76), X(28, 52), X(22, 36), c(*X(w, y0))]; p.shape(pts, skin, line=False); p.edge(pts[1:-1] if black else pts, skin, closed=False)
+        pts = [c(*X(-w, y0)), X(-20, 42), X(-21, 62), X(-17, 82), X(-11, 92), c(*X(-7, 91)), X(1, 99), c(*X(5, 98)), X(11, 101), c(*X(16, 97)), X(24, 92), X(28, 76), X(28, 52), X(22, 36), c(*X(w, y0))]; p.shape(pts, skin, line=False); black or bare(p, pts, [X(-40, 66), X(-9, 70), X(12, 72), X(40, 64)], 'f_skin'); p.edge(pts[1:-1] if black else pts, skin, closed=False)
         for x, y in ((-9, 88), (3, 96), (14, 94)): p.mark([X(x, 64), X(x + 1, y)], line, FINE * 1.2)
     else:
-        pts = [c(*X(-w, y0)), X(-22, 42), X(-24, 62), X(-17, 80), X(-4, 94), X(8, 102), X(15, 98), X(14, 88), X(9, 74), X(10, 52), c(*X(w, y0))]; p.shape(pts, sh if back else skin, ([c(*X(-40, 60)), X(-14, 76), X(2, 90), c(*X(16, 90)), c(*X(16, 120)), c(*X(-40, 120))], sh), line=False); p.edge(pts[1:-1] if black else pts, skin, closed=False)
+        pts = [c(*X(-w, y0)), X(-22, 42), X(-24, 62), X(-17, 80), X(-4, 94), X(8, 102), X(15, 98), X(14, 88), X(9, 74), X(10, 52), c(*X(w, y0))]; p.shape(pts, sh if back else skin, ([c(*X(-40, 60)), X(-14, 76), X(2, 90), c(*X(16, 90)), c(*X(16, 120)), c(*X(-40, 120))], sh), line=False); black or bare(p, pts, [X(-40, 64), X(-16, 68), X(0, 72), X(20, 70)], 'f_skin_sh' if back else 'f_skin'); p.edge(pts[1:-1] if black else pts, skin, closed=False)
         p.mark([X(-15, 66), X(-10, 80), X(0, 91)], line, FINE); p.mark([X(-6, 64), X(-2, 76), X(6, 88)], line, FINE)
-        p.shape([c(*X(7, 30)), X(17, 38), X(22, 54), X(23, 70), X(17, 78), X(10, 72), X(7, 58), c(*X(5, 44))], skin if not back else sh, line=False); p.edge([X(14, 26), X(20, 42), X(23, 60), X(21, 74), X(15, 77), X(9, 70), X(6, 54)], skin, closed=False)
+        thumb = [c(*X(7, 30)), X(17, 38), X(22, 54), X(23, 70), X(17, 78), X(10, 72), X(7, 58), c(*X(5, 44))]; p.shape(thumb, skin if not back else sh, line=False); black or bare(p, thumb, [X(0, 60), X(14, 58), X(30, 55)], 'f_skin_sh' if back else 'f_skin'); p.edge([X(14, 26), X(20, 42), X(23, 60), X(21, 74), X(15, 77), X(9, 70), X(6, 54)], skin, closed=False)
     if not black: draw_glove_cuff(p, k, o or 1)
+
+
+def bare(p, outline, hem, glove):
+    """The fingers come out of the glove: skin under the line ``hem`` in ``outline``, with the edge of the glove on it."""
+    Pen.count += 1; k = f'k{Pen.count}'; low = [c(x, y) for x, y in hem]; x0, x1 = low[0][0], low[-1][0]
+    p.out.append(f'<clipPath id="{k}"><path d="{smooth(outline)}"/></clipPath><g clip-path="url(#{k})">'); p.shape(low + [c(x1, 130), c(x0, 130)], glove, line=False); p.mark(hem, 'f_ink', FINE); p.out.append('</g>')
 
 
 def draw_glove_cuff(p, k=1.0, o=1):
@@ -222,11 +242,11 @@ def draw_glove_cuff(p, k=1.0, o=1):
 
 def draw_fist(p, v, i, roll, side, shape):
     """A closed hand. Frame: (0, 0) is the wrist and it points along +x. A black hand has white lines, and in the void form a white edge."""
-    black = p.form.black_arm and i == 0 or not p.form.ink; n = len(p.out); hands.draw(p, (0, 0), 0, roll, side, shape, v.s.hand, 'f_arm' if black else 'f_glove')
+    black = p.form.black_arm and i == 0 or not p.form.ink; n = len(p.out); hands.draw(p, (-4, 0), 0, roll, side, shape, v.s.fist, 'f_arm' if black else 'f_glove', None if black else 'f_skin')
     if black:
         made = p.out[n:]; outer = [q for q in made if f'stroke-width="{p.line * 2}"' in q]; inner = [q.replace(INK, _GLOW) for q in made if q not in outer]
         p.out[n:] = outer + inner if p.form.ink else [q.replace(f'stroke-width="{p.line * 2}"', f'stroke-width="{p.line * 2 + GLOW}"') for q in outer] + [q.replace(INK, _GLOW).replace(f'stroke-width="{p.line * 2}"', f'stroke-width="{GLOW * 1.8:g}"') for q in outer] + inner
-    if not black or not p.form.ink: p.out.append('<g transform="rotate(-90)">'); draw_glove_cuff(p, v.s.hand, v.arms[i]['out']); p.out.append('</g>')
+    if not black or not p.form.ink: p.out.append('<g transform="rotate(-90) translate(0 -14)">'); draw_glove_cuff(p, v.s.hand, v.arms[i]['out']); p.out.append('</g>')
 
 # ---- legs -------------------------------------------------------------------------------------------------------------------------
 
