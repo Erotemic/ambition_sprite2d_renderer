@@ -403,10 +403,10 @@ def _horn_front(ctx) -> List[Stamp]:
 
 
 X.neck = R.make_neck(K, HELM_DARK, 9.0)
-# Sleeves of teal, plates on his forearms, dark gloves; dark trousers under the
-# skirt and plates on his shins. The far limbs are the colour of the near ones.
-X.upper_arm = lambda near: [(0.0, 1.0, 14.0, 11.6, TEAL)]
-X.forearm = lambda near: [(0.0, 1.0, 11.4, 9.0, TEAL), (0.24, 0.96, 13.0, 10.4, IRON)]
+# Dark sleeves, plates on his forearms, dark gloves; dark trousers under the
+# skirt and guards on his shins. The far limbs are the colour of the near ones.
+X.upper_arm = lambda near: [(0.0, 1.0, 14.0, 11.6, HELM)]
+X.forearm = lambda near: [(0.0, 1.0, 11.4, 9.0, HELM), (0.24, 0.96, 13.0, 10.4, IRON)]
 X.thigh = lambda near: [(0.0, 1.0, 14.6, 12.4, HELM)]
 X.shin = lambda near: [(0.0, 0.3, 12.4, 11.6, HELM), (0.18, 1.0, 13.0, 9.6, IRON)]
 _other_hands = R.make_hand(K, GLOVE, GLOVE, OUTLINE, size=1.3)
@@ -429,7 +429,65 @@ def _hand(mode: str, near: bool):
 
 _hand.spec = _other_hands.spec
 X.hand = _hand
-X.shoe = R.make_shoe(K, HELM, HELM, BUILD.ankle_up, long=1.2, sole=RED_DARK)
+
+
+def _shin_guard(length: float, near: bool, edge: bool):
+    """His calf from the knee along +x (its front is -y): an iron guard tied
+    on with two red cords, and a cap on the knee."""
+    del near
+    end = length - 1.0
+    calf = [(0.0, -6.2), (length, -4.6), (length, 4.8), (length * 0.4, 6.8), (0.0, 6.2)]
+    guard = [(1.0, -7.6), (end, -6.0), (end, 1.8), (1.0, 3.0)]
+
+    def at(points):
+        return [K.at(x, y) for x, y in points]
+
+    def shape(d) -> None:
+        K.poly(d, at(calf), WHITE)
+        K.poly(d, at(guard), WHITE)
+        K.oval(d, K.at(0.0, 0.0), 6.2, 6.2, WHITE)
+        K.oval(d, K.at(0.6, -2.4), 5.4, 5.6, WHITE)
+
+    def detail(d) -> None:
+        K.poly(d, at(guard), IRON, OUTLINE, 1.3)
+        K.line(d, at([(4.0, -2.6), (end, -2.2)]), OUTLINE, 1.1)
+        for x in (length * 0.42, length * 0.74):
+            K.line(d, at([(x, -7.4), (x, 7.0)]), RED, 2.2)
+        K.oval(d, K.at(0.6, -2.4), 5.4, 5.6, PLATE_LIGHT, OUTLINE, 1.3)
+
+    return K.solid(("oni_leader_shin_guard", round(length, 2), edge), shape, HELM, detail, outline=1.3 if edge else 0.0)
+
+
+X.shin_piece = _shin_guard
+
+#: His feet: black tabi, split at the big toe, in straw sandals tied with red cord.
+STRAW: RGBA = (208, 170, 106, 255)
+_SOLE = BUILD.ankle_up
+
+
+def _tabi(near: bool):
+    del near
+    foot = _curve((-5.0, _SOLE - 1.0), ((-5.4, -1.0), (-4.8, -3.0), (-3.8, -4.6)), ((-1.0, -5.0), (1.6, -5.0), (3.8, -4.4)), ((6.0, -2.4), (9.0, -2.4), (11.6, -1.4)),
+                  ((13.8, -0.4), (13.8, _SOLE - 1.6), (12.8, _SOLE - 1.0)))
+    sandal = [(-5.8, _SOLE - 2.2), (13.6, _SOLE - 2.2), (14.0, _SOLE + 0.4), (-5.6, _SOLE + 0.4)]
+
+    def shape(d) -> None:
+        K.poly(d, [K.at(x, y) for x, y in foot], WHITE)
+        K.poly(d, [K.at(x, y) for x, y in sandal], WHITE)
+
+    def detail(d) -> None:
+        # Between his big toe and the rest.
+        K.line(d, [K.at(x, y) for x, y in _curve((8.4, -2.6), ((8.2, -1.0), (8.6, 0.0), (9.6, _SOLE - 1.6)))], OUTLINE, 1.4)
+        K.line(d, [K.at(-5.4, -2.6), K.at(4.6, -3.2)], RED, 2.0)
+        K.line(d, [K.at(3.4, -3.4), K.at(7.8, _SOLE - 2.0)], RED, 1.7)
+        K.line(d, [K.at(1.0, _SOLE - 2.0), K.at(6.0, -2.4)], RED, 1.7)
+        K.poly(d, [K.at(x, y) for x, y in sandal], STRAW, OUTLINE, 1.1)
+
+    return K.solid(("oni_leader_tabi",), shape, GLOVE, detail, outline=1.2)
+
+
+_tabi.spec = R.make_shoe(K, GLOVE, GLOVE, BUILD.ankle_up, long=1.2, sole=STRAW).spec
+X.shoe = _tabi
 
 
 def _sode_part(near: bool):
@@ -1069,7 +1127,25 @@ def _front_eyes(mode: str):
 
 
 X.front_head_layers = lambda pose: [(_front_head(), "head"), (_front_eyes(str(pose["eyes"])), "eyes")]
-X.front_shoe = R.make_front_shoe(K, HELM, RED_DARK, BUILD.ankle_up, wide=1.2)
+
+
+def _front_tabi():
+    def shape(d) -> None:
+        K.oval(d, K.at(0.0, -1.6), 6.0, 4.2, WHITE)
+        K.rrect(d, K.home[0] - 6.0, K.home[1], K.home[0] + 6.0, K.home[1] + _SOLE - 1.0, 0.6, WHITE)
+        K.rrect(d, K.home[0] - 6.6, K.home[1] + _SOLE - 1.6, K.home[0] + 6.6, K.home[1] + _SOLE + 0.4, 0.4, WHITE)
+
+    def detail(d) -> None:
+        K.line(d, [K.at(0.0, 0.4), K.at(-5.4, _SOLE - 2.0)], RED, 1.7)
+        K.line(d, [K.at(0.0, 0.4), K.at(5.4, _SOLE - 2.0)], RED, 1.7)
+        K.line(d, [K.at(0.0, 0.2), K.at(0.0, _SOLE - 1.4)], OUTLINE, 1.4)
+        K.line(d, [K.at(-6.0, -2.6), K.at(6.0, -2.6)], RED, 2.0)
+        K.poly(d, [K.at(-7.0, _SOLE - 2.2), K.at(7.0, _SOLE - 2.2), K.at(7.0, _SOLE + 0.4), K.at(-7.0, _SOLE + 0.4)], STRAW, OUTLINE, 1.1)
+
+    return K.solid(("oni_leader_front_tabi",), shape, GLOVE, detail, outline=1.2)
+
+
+X.front_shoe = _front_tabi
 
 
 def _front_effects(ctx) -> List[Stamp]:
@@ -1537,7 +1613,7 @@ X.render_frame = _render_frame
 #
 # Jon, 2026-12-27: he needs business attire in the business dimension, and he
 # keeps his ceremonial garb there: "It's a tie on top of it." So the office
-# changes one thing of what he wears: a tie, where the cord at his chest is.
+# changes two things: a tie where the cord at his chest is, and his shoes.
 
 BUSINESS_NAME = "ninja_shadow_oni_leader_business"
 TIE: RGBA = (232, 58, 52, 255)
@@ -1553,23 +1629,88 @@ def _tie(d, m: float) -> None:
     K.poly(d, [K.at(m - 3.4, -36.4), K.at(m + 3.4, -36.4), K.at(m + 2.0, -30.6), K.at(m - 2.0, -30.6)], TIE, OUTLINE, 1.4)
 
 
-def _tied_torso(hem_back: int, hem_front: int, drop=None):
-    hb, hf = float(hem_back), float(hem_front)
-    hem = SKIRT if drop is None else min(SKIRT, float(drop))
+STRAP: RGBA = (248, 200, 72, 255)
+
+
+def _lanyard(d, m: float) -> None:
+    """A conference badge on a yellow strap, over the tie."""
+    for sx in (-1.0, 1.0):
+        K.line(d, [K.at(m + 6.4 * sx, TOP - 1.0), K.at(m + 0.6 * sx, -15.0)], OUTLINE, 4.0)
+        K.line(d, [K.at(m + 6.4 * sx, TOP - 1.0), K.at(m + 0.6 * sx, -15.0)], STRAP, 2.2)
+    x, y = K.home
+    K.rrect(d, x + m - 5.4, y - 15.4, x + m + 5.4, y + 0.6, 1.0, BONE, OUTLINE, 1.4)
+    K.rrect(d, x + m - 4.6, y - 14.6, x + m + 4.6, y - 10.8, 0.0, LACE)
+    # His picture: two horns and a mask. Then his name.
+    K.line(d, [K.at(m - 2.6, -9.4), K.at(m - 1.4, -7.4)], RED, 1.4)
+    K.line(d, [K.at(m + 2.6, -9.4), K.at(m + 1.4, -7.4)], RED, 1.4)
+    K.oval(d, K.at(m, -6.2), 2.0, 2.0, HELM)
+    K.line(d, [K.at(m - 3.2, -2.0), K.at(m + 3.2, -2.0)], OUTLINE, 1.4)
+
+
+def _office_torsos(badge: bool):
+    """His torso from the side and from the front, with the tie, and with the
+    conference badge if ``badge``."""
+    name = "oni_leader_trunk_tie" + ("_badge" if badge else "")
+
+    def worn(d, m: float) -> None:
+        _tie(d, m)
+        if badge:
+            _lanyard(d, m)
+
+    def torso(hem_back: int, hem_front: int, drop=None):
+        hb, hf = float(hem_back), float(hem_front)
+        hem = SKIRT if drop is None else min(SKIRT, float(drop))
+        return K.solid((name, hem_back, hem_front, hem), lambda d: K.poly(d, [K.at(x, y) for x, y in _trunk_shape(hb, hf, hem)], WHITE), PLATE,
+                       lambda d: (_front(d, hb, hf, tie=True), worn(d, MIDDLE)), outline=1.3)
+
+    def front_torso():
+        return K.solid((name, "front"), lambda d: K.poly(d, [K.at(x, y) for x, y in FRONT_TRUNK], WHITE), PLATE,
+                       lambda d: (_front(d, 0.0, 0.0, middle=0.0, tie=True), worn(d, 0.0)), outline=1.3)
+
+    torso.__dict__.update(_torso.__dict__)
+    front_torso.__dict__.update(_front_torso.__dict__)
+    return dict(torso=torso, front_torso=front_torso)
+
+
+# His sandals are not ceremonial (Jon, 2026-12-27): he comes to work in a pair
+# of polished brown shoes, with a cap on the toe, laces and a heel.
+LEATHER: RGBA = (134, 78, 48, 255)
+LEATHER_LIGHT: RGBA = (204, 142, 96, 255)
+
+
+def _dress_shoe(near: bool):
+    del near
+    foot = _curve((-5.0, _SOLE), ((-5.4, -1.0), (-5.0, -3.0), (-4.2, -4.4)), ((-1.0, -3.4), (2.0, -3.6), (4.0, -4.2)), ((6.0, -2.0), (9.0, -1.8), (11.8, -0.8)),
+                  ((14.6, 0.4), (14.8, _SOLE - 1.4), (14.2, _SOLE)))
+
+    def shape(d) -> None:
+        K.poly(d, [K.at(x, y) for x, y in foot], WHITE)
 
     def detail(d) -> None:
-        _front(d, hb, hf, tie=True)
-        _tie(d, MIDDLE)
+        K.line(d, [K.at(x, y) for x, y in _curve((9.0, -2.2), ((8.0, -0.6), (8.0, 0.6), (8.6, _SOLE)))], OUTLINE, 1.2)
+        for x in (3.8, 5.8):
+            K.line(d, [K.at(x - 1.4, -1.0), K.at(x + 0.6, -3.0)], BONE, 1.1)
+        K.line(d, [K.at(10.4, 0.2), K.at(12.4, 0.7)], LEATHER_LIGHT, 1.2)
+        K.poly(d, [K.at(-6.0, _SOLE - 1.1), K.at(15.0, _SOLE - 1.1), K.at(15.0, _SOLE + 1.0), K.at(-6.0, _SOLE + 1.0)], OUTLINE)
 
-    return K.solid(("oni_leader_trunk_tie", hem_back, hem_front, hem), lambda d: K.poly(d, [K.at(x, y) for x, y in _trunk_shape(hb, hf, hem)], WHITE), PLATE, detail, outline=1.3)
+    return K.solid(("oni_leader_dress_shoe",), shape, LEATHER, detail, outline=1.2)
 
 
-def _tied_front_torso():
-    return K.solid(("oni_leader_tied_front_trunk",), lambda d: K.poly(d, [K.at(x, y) for x, y in FRONT_TRUNK], WHITE), PLATE,
-                   lambda d: (_front(d, 0.0, 0.0, middle=0.0, tie=True), _tie(d, 0.0)), outline=1.3)
+_dress_shoe.spec = R.make_shoe(K, LEATHER, LEATHER, BUILD.ankle_up, long=1.2, sole=OUTLINE).spec
 
-_tied_torso.__dict__.update(_torso.__dict__)
-_tied_front_torso.__dict__.update(_front_torso.__dict__)
+
+def _front_dress_shoe():
+    def shape(d) -> None:
+        K.oval(d, K.at(0.0, -1.6), 5.4, 4.2, WHITE)
+        K.rrect(d, K.home[0] - 5.4, K.home[1], K.home[0] + 5.4, K.home[1] + _SOLE, 0.8, WHITE)
+
+    def detail(d) -> None:
+        K.line(d, [K.at(x, y) for x, y in _curve((-5.4, 0.8), ((-2.0, -0.8), (2.0, -0.8), (5.4, 0.8)))], OUTLINE, 1.2)
+        K.line(d, [K.at(-1.8, -2.4), K.at(1.8, -2.4)], BONE, 1.1)
+        K.line(d, [K.at(-2.6, 1.4), K.at(-0.6, 1.0)], LEATHER_LIGHT, 1.2)
+        K.poly(d, [K.at(-7.0, _SOLE - 1.1), K.at(7.0, _SOLE - 1.1), K.at(7.0, _SOLE + 1.0), K.at(-7.0, _SOLE + 1.0)], OUTLINE)
+
+    return K.solid(("oni_leader_front_dress_shoe",), shape, LEATHER, detail, outline=1.2)
 
 
 def _office_idle(i: int, n: int):
@@ -1588,15 +1729,22 @@ def _office_walk(i: int, n: int):
 #: What of him the office changes.
 BUSINESS = dict(
     poses=dict(X.poses, idle=_office_idle, walk=_office_walk),
-    target=BUSINESS_NAME, torso=_tied_torso, front_torso=_tied_front_torso,
+    target=BUSINESS_NAME, **_office_torsos(False), shoe=_dress_shoe, front_shoe=_front_dress_shoe,
 )
 
 
+#: Out at a conference: the same, with a badge on a lanyard. In his own office
+#: he does not wear it (Jon, 2026-12-27).
+CONFERENCE_NAME = "ninja_shadow_oni_leader_conference"
+CONFERENCE = dict(BUSINESS, target=CONFERENCE_NAME, **_office_torsos(True))
+
+
 @contextlib.contextmanager
-def dressed_for_business():
-    """He wears his tie inside this block."""
+def dressed_for_business(look=None):
+    """He wears his tie inside this block, or what ``look`` says."""
+    look = look or BUSINESS
     armour = {name: getattr(X, name) for name in BUSINESS}
-    X.__dict__.update(BUSINESS)
+    X.__dict__.update(look)
     try:
         yield X
     finally:
@@ -1628,9 +1776,25 @@ def render_business_portraits(out_dir, **opts):
         return render_portraits(out_dir, **opts)
 
 
+CONFERENCE_METADATA = dict(BUSINESS_METADATA, actor={"character_id": "npc_ninja_shadow_oni_leader_conference", "display_name": DISPLAY_NAME},
+                           lineage=dict(BUSINESS_METADATA["lineage"], variant="the_conference", parents=[BUSINESS_NAME]))
+
+
+def render_conference(out_dir, **opts):
+    del opts
+    with dressed_for_business(CONFERENCE):
+        return X.render(out_dir, CONFERENCE_METADATA)
+
+
+def render_conference_portraits(out_dir, **opts):
+    with dressed_for_business(CONFERENCE):
+        return render_portraits(out_dir, **opts)
+
+
 TARGETS = {
     TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA},
     BUSINESS_NAME: {"render": render_business, "actor_metadata": BUSINESS_METADATA, "render_portraits": render_business_portraits},
+    CONFERENCE_NAME: {"render": render_conference, "actor_metadata": CONFERENCE_METADATA, "render_portraits": render_conference_portraits},
 }
 
 
