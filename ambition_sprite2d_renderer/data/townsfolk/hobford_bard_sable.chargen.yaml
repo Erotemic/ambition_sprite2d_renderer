@@ -28,5 +28,5 @@ outfit:
 game:
   character_id: npc_hobford_bard_sable
   description: A traveling musician at the Drover's Rest. Plays the guitar.
-  extra_rows: [band_guitar, band_triangle]
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up, band_guitar, band_triangle]
   gear: [band_guitar, band_triangle, embroidery, neckerchief]
