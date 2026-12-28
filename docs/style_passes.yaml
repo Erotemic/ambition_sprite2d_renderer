@@ -213,8 +213,9 @@ batches:
       station_wen: {face: {mouth: smile, brow: soft}, game: {gear: [brooch, mission_patch]}}
   - id: 8
     title: Will Force
-    status: proposed
+    status: published
     proposed: 2026-12-27
+    approved: 2026-12-28
     # A main character, alone, with a head that no other horse has. His swept
     # mane, moustache, blaze, burgundy coat, atom badge and dotted bow tie stay.
     # He gets a real horse's jaw and muzzle, a mane, a tail and hooves.
@@ -222,8 +223,9 @@ batches:
       eureka_will_force: {overlay: '', body: {neck: 2.6, height_cm: 213, head: 0.12, legs: 1.22, shoulders: 1.02, chest: 1.0, waist: 0.95}, head: {portrait: will_force, face_length: 1.05}, outfit: {outer_cut: classic, outer_flare: 0.0, shoes: hooves}, face: {mouth: smirk, brow: angled, brow_weight: 1.1, eye_size: 0.95}, game: {gear: [atom_badge, flap_pockets, tie_dots]}}
   - id: 9
     title: Nicholas Tezla
-    status: proposed
+    status: published
     proposed: 2026-12-27
+    approved: 2026-12-28
     # A main character, alone: tall and thin, hair parted in the middle with
     # grey temples, a neat moustache, a long nose, a high collar and bow tie,
     # and a dark blue coat over a waistcoat stay.
@@ -231,8 +233,9 @@ batches:
       science_nikobolt: {overlay: '', face: {mouth: neutral, nose_size: 1.2}, game: {gear: [waistcoat]}}
   - id: 10
     title: Coulomba Tezla
-    status: proposed
+    status: published
     proposed: 2026-12-27
+    approved: 2026-12-28
     # A main character, alone: a white pigeon with a pink beak and orange eyes,
     # the wig's side curls, the green hat with its feather and roses, the lace
     # and the plus signs, the green jacket, the plum sash and skirt stay.

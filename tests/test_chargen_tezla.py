@@ -8,9 +8,12 @@ from dataclasses import replace
 import pytest
 from ambition_sprite2d_renderer.targets.characters.townsfolk import SPECS, load, publication_rows
 
+#: The look before the cartoon look. Its art is kept, and can still draw.
+OLD = SPECS.parent / 'lineage_variants' / 'science_nikobolt_overlay.chargen.yaml'
+
 
 def test_tezla_overlay_contract():
-    spec, game = load(SPECS / 'science_nikobolt.chargen.yaml')
+    spec, game = load(OLD)
     assert spec.body.height_cm == 188
     assert game['character_id'] == 'npc_science_nikobolt'
     assert game['rows'] == 'full'
@@ -26,7 +29,7 @@ def test_tezla_overlay_contract():
                                   replace(VIEWS[1], mirrored=True)],
                          ids=lambda view: view.key + ("_mirror" if view.mirrored else ""))
 def test_tezla_overlay_parts_follow_existing_bones(view):
-    spec, _ = load(SPECS / "science_nikobolt.chargen.yaml")
+    spec, _ = load(OLD)
     plain = deepcopy(spec)
     plain.overlay = ''
     _, drawn = draw_views(spec, (view,))
@@ -59,7 +62,7 @@ def test_tezla_overlay_parts_follow_existing_bones(view):
 
 
 def test_coat_panels_are_waist_hung_in_all_overlay_cells():
-    spec, _ = load(SPECS / 'science_nikobolt.chargen.yaml')
+    spec, _ = load(OLD)
     for key, groups in overlay.load(spec.overlay).cells.items():
         for side in ('near', 'far'):
             panel = next(g for g in groups if g.part == f'{side}_skirt__outer')
@@ -79,7 +82,7 @@ def test_coat_uses_shared_secondary_motion_and_ignores_leg_targets(tmp_path):
     from ambition_sprite2d_renderer.chargen.motion import library_clips
     from ambition_sprite2d_renderer.chargen.rig import view_document
 
-    spec, _ = load(SPECS / 'science_nikobolt.chargen.yaml')
+    spec, _ = load(OLD)
     view = VIEW_BY_KEY['side']
     fig, (dv,) = draw_views(spec, [view])
     doc = view_document(spec, fig, dv, tmp_path / 'probe.svg', tmp_path)
@@ -113,7 +116,7 @@ def test_axial_idle_preserves_drawn_leg_stance(key, tmp_path):
     from ambition_sprite2d_renderer.chargen.motion import library_clips
     from ambition_sprite2d_renderer.chargen.rig import view_document
 
-    spec, _ = load(SPECS / 'science_nikobolt.chargen.yaml')
+    spec, _ = load(OLD)
     view = VIEW_BY_KEY[key]
     fig, (dv,) = draw_views(spec, [view])
     doc = view_document(spec, fig, dv, tmp_path / 'probe.svg', tmp_path)
@@ -139,7 +142,7 @@ def test_inventor_profile_is_opt_in_and_keeps_action_library():
     from ambition_sprite2d_renderer.chargen.spec import CharacterSpec, validate
     from ambition_sprite2d_renderer.chargen.sheets import row_demand
 
-    spec, game = load(SPECS / 'science_nikobolt.chargen.yaml')
+    spec, game = load(OLD)
     standard = replace(spec, motion_profile='standard')
     assert 'motion_profile' not in standard.to_dict()
     assert CharacterSpec.from_dict(spec.to_dict()).motion_profile == 'inventor'
@@ -163,7 +166,7 @@ def test_inventor_social_hand_and_spark_tracks(tmp_path):
     from ambition_sprite2d_renderer.chargen.motion import library_clips
     from ambition_sprite2d_renderer.chargen.rig import view_document
 
-    spec, _ = load(SPECS / 'science_nikobolt.chargen.yaml')
+    spec, _ = load(OLD)
     view = VIEW_BY_KEY['front_3q']
     fig, (dv,) = draw_views(spec, [view])
     doc = view_document(spec, fig, dv, tmp_path / 'probe.svg', tmp_path)

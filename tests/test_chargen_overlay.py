@@ -105,11 +105,11 @@ def test_a_spec_without_an_overlay_does_not_write_the_field():
     assert "overlay" not in _human().to_dict()
 
 
-OVERLAID = sorted(p for p in SPECS.glob("*.chargen.yaml") if "overlay:" in p.read_text())
+OVERLAID = sorted(p for d in (SPECS, SPECS.parent / "lineage_variants") for p in d.glob("*.chargen.yaml") if "overlay:" in p.read_text())
 
 
 def test_nikobolt_and_coulomba_have_overlays():
-    assert {p.name for p in OVERLAID} >= {"science_nikobolt.chargen.yaml", "science_coulomba.chargen.yaml"}
+    assert {p.name for p in OVERLAID} >= {"science_nikobolt_overlay.chargen.yaml", "science_coulomba_overlay.chargen.yaml"}
 
 
 @pytest.mark.parametrize("path", OVERLAID, ids=lambda p: p.name.split(".")[0])

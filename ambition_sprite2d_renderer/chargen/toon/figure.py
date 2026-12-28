@@ -338,7 +338,10 @@ def hand(st: Stage, w: Clothes, depth: str, side: str, z: float, E, W, rw: float
 def legs(st: Stage, w: Clothes, z) -> None:
     fig = st.fig
     rt, rk, rc, ra = fig.leg_r
-    bare = bool(w.legs.bare)
+    # Under a long skirt the leg has the cloth of the skirt: a knee that goes
+    # out through it, when a person sits, is then the skirt over the knee.
+    draped = (w.legs.hang or 0) > .6
+    bare = bool(w.legs.bare) and not draped
     boots = bool(w.feet.shaft)
     for depth, side, _ in SIDES:
         H, K, A = (st.joint(f"{side}_{n}") for n in ("hip", "knee", "ankle"))

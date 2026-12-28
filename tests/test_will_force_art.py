@@ -6,9 +6,12 @@ from ambition_sprite2d_renderer.chargen.geometry import VIEWS
 from ambition_sprite2d_renderer.chargen.rig import draw_views
 from ambition_sprite2d_renderer.targets.characters.townsfolk import SPECS, load
 
+#: The look before the cartoon look. Its art is kept, and can still draw.
+OLD = SPECS.parent / 'lineage_variants' / 'eureka_will_force_overlay.chargen.yaml'
+
 
 def test_art_preserves_joints_and_expression_bindings():
-    spec, _ = load(SPECS / 'eureka_will_force.chargen.yaml')
+    spec, _ = load(OLD)
     views = [*VIEWS, *(replace(v, mirrored=True) for v in VIEWS)]
     _, plain = draw_views(replace(spec, overlay=''), views)
     _, dressed = draw_views(spec, views)
@@ -45,7 +48,7 @@ def test_both_profile_coat_panels_have_full_silhouettes():
 
 
 def test_red_coat_palette_matches_recipe():
-    spec, _ = load(SPECS / 'eureka_will_force.chargen.yaml')
+    spec, _ = load(OLD)
     assert spec.outfit.outer_color == '#7a1f2e'
     art = overlay.load('will_force')
     for cell, groups in art.cells.items():

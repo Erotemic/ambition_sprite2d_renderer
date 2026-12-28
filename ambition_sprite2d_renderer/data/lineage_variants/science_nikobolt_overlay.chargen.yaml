@@ -1,0 +1,61 @@
+# The look before the cartoon look (2026-12-28). It is kept to draw and to compare, and it does not publish.
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+# Nicholas Tezla, an inventor who lives in peace in the Science
+# dimension. The generator places him and hand-drawn art draws him
+# (data/overlays/nikobolt_tezla.overlay.svg): the head, hair and
+# moustache, the frock coat over a waistcoat, and the hands.
+schema: ambition-chargen-v1
+name: Nicholas Tezla
+base: slim_male
+seed: 1
+overlay: nikobolt_tezla
+motion_profile: inventor
+body:
+  height_cm: 188
+  age: 0.55
+  shoulders: 0.95
+  waist: 0.9
+  legs: 1.05
+  neck: 1.1
+face:
+  eye_shape: hooded
+  eye_size: 0.91
+  brow: arched
+  brow_weight: 1.12
+  nose: long
+  jaw: long
+  chin: 1.1
+  ears: 1.0
+hair:
+  style: center_part
+  facial: mustache
+  volume: 0.35
+palette:
+  skin: '#efc6a8'
+  hair: '#26242a'
+  eyes: '#7b8995'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f2efe6'
+  outer: coat
+  outer_length: knee
+  outer_color: '#303e52'
+  bottom: trousers
+  bottom_color: '#3e414d'
+  shoes: shoes
+  shoe_color: '#302b30'
+  hat: none
+  accessories: [bow_tie]
+  accent_color: '#1a1a22'
+game:
+  character_id: npc_science_nikobolt
+  description: Nicholas Tezla parodies Nikola Tesla (1856-1943), a Serbian-American inventor of alternating-current
+    systems. He is a sympathetic parody, a peaceful inventor in the Science dimension; in the lore his inventions were
+    taken and used by others (the lightning of the evil dimension), and he is not a villain. Visual sources are the
+    well-known portraits of Tesla - tall and thin, hair parted in the middle and combed back, a neat moustache, a high
+    collar and bow tie, a dark frock coat. His wife (a later character) is a pigeon-headed resident, after Tesla's
+    fondness for pigeons. The overlay art is drawn by hand over the generated figure.
+  rows: full
+  extra_rows: [think, adjust_cuffs, inspect_palm, contemplative_idle, explain_excited, sleep_start, sleep, wake]
