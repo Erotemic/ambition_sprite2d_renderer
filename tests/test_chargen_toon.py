@@ -64,7 +64,7 @@ def test_a_part_is_named_one_time_and_each_slot_of_a_record_is_known():
         library.add("hat", "beret")
 
 
-@pytest.mark.parametrize("section, field, value", [("outfit", "shoes", "none"), ("outfit", "hat", "top_hat"), ("hair", "style", "afro"), ("outfit", "accessories", ["webbing"])])
+@pytest.mark.parametrize("section, field, value", [("outfit", "shoes", "none"), ("outfit", "hat", "top_hat"), ("hair", "style", "pixie"), ("outfit", "accessories", ["webbing"])])
 def test_a_choice_that_is_not_drawn_is_an_error(section, field, value):
     with pytest.raises(ValueError, match="the toon look has no"):
         parts(person(**{section: {field: value}}), VIEW_BY_KEY["front"])
@@ -345,16 +345,16 @@ def test_a_chest_is_the_same_on_both_sides_and_a_man_has_no_bust(base):
 
 def test_each_detail_draws_on_each_build_in_each_view():
     """Each thing on the clothes, over an apron, a robe and a vest with a tunic
-    and a long skirt."""
+    and a long skirt, and with no coat."""
     from ambition_sprite2d_renderer.chargen import extras
     from ambition_sprite2d_renderer.chargen.toon.details import DETAILS
     from ambition_sprite2d_renderer.targets.characters._townsfolk_gear import gear_parts
 
     seen = set()
     for base in ("slim_female", "heavy_male"):
-        for outer in ("apron", "robe", "vest"):
+        for outer in ("apron", "robe", "vest", "none"):
             skirt = "long_skirt" if outer == "vest" else "trousers"
-            spec = person(base, outfit={"top": "tunic", "outer": outer, "outer_length": "knee", "bottom": skirt, "accessories": ["bow_tie"] if outer == "vest" else []}, hair={"style": "bun"})
+            spec = person(base, outfit={"top": "tunic", "outer": outer, "outer_length": "knee", "bottom": skirt, "accessories": ["bow_tie"] if outer == "vest" else [], "hat": "beret" if outer == "none" else "none"}, hair={"style": "bun"})
             for view in VIEWS:
                 plain = {p.name for p in parts(spec, view)}
                 for name in DETAILS:

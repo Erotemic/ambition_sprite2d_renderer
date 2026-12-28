@@ -10,7 +10,7 @@ import math
 from typing import Dict, Type
 
 from ...authoring.toon_pen import path
-from .beast import CREAM, Beast
+from .beast import CREAM, Beast, Pigeon
 from .solid import both, cone, outline, thin
 from .stage import COOL, FINE, IN, INK, OUT, lerp, mix
 
@@ -208,6 +208,71 @@ class WillForce(Beast):
         super().paint()
 
 
-PORTRAITS: Dict[str, Type[Beast]] = {"will_force": WillForce}
+class Crow(Pigeon):
+    """Edgar Allan Crow, a raven. A heavy beak with a hook, bristles over it
+    that are the moustache of the poet, a shaggy throat, and feathers that are
+    combed to one side from a part."""
+    HORN = (92, 86, 108)
+    EYE_TONE = (238, 190, 104)
+    BEAK = ((.26, .575, .155), (.66, .690, .030))
+    LOWER = ((.26, .665, .085), (.58, .735, .024))
 
-__all__ = ["PORTRAITS", "WillForce"]
+    def on_beak(self, p):
+        # The upper line of the beak has the light.
+        a, b = self.put(.02, .34 + .10 * self.reach, .50), self.put(.02, .28 + .26 * self.reach, .585)
+        p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", FINE * 1.6, mix(self.HORN, (214, 210, 236), .55))
+
+    def feather(self, p, root, tip, wide, tone, ink=IN * .8):
+        """One feather from ``root`` to ``tip``: (l, z, v) each."""
+        a, b = self.put(*root), self.put(*tip)
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        n = max(1e-6, math.hypot(dx, dy))
+        nx, ny = -dy / n * wide * self.hh, dx / n * wide * self.hh
+        m = (lerp(a[0], b[0], .45), lerp(a[1], b[1], .45))
+        p.shape(path([a, (m[0] + nx, m[1] + ny), b, (m[0] - nx, m[1] - ny)], True), tone, ink, 0, 0)
+
+    def marks(self, p):
+        """The throat: rows of long feathers, blue over violet."""
+        blue, violet = mix(self.fur, (84, 112, 196), .55), mix(self.fur, (140, 88, 184), .50)
+        for row, (v, tone) in enumerate(((.96, violet), (.86, mix(blue, violet, .5)), (.76, blue))):
+            for i in range(-5, 6):
+                a = math.radians((i + .5 * (row % 2)) * 26)
+                l, z = .34 * math.sin(a), -.07 + .34 * math.cos(a)
+                if self.depth(l, z) > -.06:
+                    self.feather(p, (l * .92, z, v - .10), (l * 1.06, z + .02, v + .125), .052, tone, FINE)
+
+    def front(self):
+        def bristles(p):
+            tone = mix(self.fur, INK, .35)
+            for s in (-1, 1):
+                if self.depth(s * .5, .3) < -.05:
+                    continue
+                for tip in ((.24, .33, .72), (.27, .27, .655), (.20, .42, .655)):
+                    self.feather(p, (s * .045, .30, .52), (s * tip[0], tip[1], tip[2]), .040, tone, FINE)
+        self.st.part("facial_hair", "head", 55.0, bristles)
+
+    #: Feathers from the part over his left eye: (root, tip, half width),
+    #: with the one that lies on top last.
+    COMBED_FEATHERS = (((.15, -.20, .06), (.10, -.62, .40), .095), ((.18, -.02, .06), (.50, -.16, .46), .080), ((.18, .10, .08), (.46, .08, .30), .070),
+                       ((.15, -.14, .04), (-.30, -.52, .44), .120), ((.17, .00, .03), (-.55, -.16, .42), .125), ((.18, .12, .06), (-.52, .10, .30), .110), ((.18, .20, .11), (-.36, .30, .20), .080))
+
+    def crest(self):
+        """Feathers that are combed over the crown to his right, from a part."""
+        tone, rib = mix(self.fur, INK, .22), mix(self.fur, (176, 182, 236), .45)
+
+        def comb(p):
+            rows = self.COMBED_FEATHERS if self.st.front else self.COMBED_FEATHERS[::-1]
+            for root, tip, wide in rows:
+                self.feather(p, root, tip, wide, tone, IN)
+                a, b = self.put(*(lerp(m, n, .22) for m, n in zip(root, tip))), self.put(*(lerp(m, n, .80) for m, n in zip(root, tip)))
+                p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", FINE, rib)
+        self.st.part("quiff", "head", 56.4, comb)
+
+    def paint(self):
+        super().paint()
+        self.crest()
+
+
+PORTRAITS: Dict[str, Type[Beast]] = {"will_force": WillForce, "edgar_crow": Crow}
+
+__all__ = ["PORTRAITS", "Crow", "WillForce"]

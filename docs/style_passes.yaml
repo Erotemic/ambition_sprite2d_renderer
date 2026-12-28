@@ -258,3 +258,16 @@ batches:
       authority_gatekeeper: {outfit: {hat_color: '#232c58', accent_color: '#e0b04a'}, face: {mouth: neutral, brow: straight}, game: {gear: [delta_badge, epaulettes, cuff_trim, keys]}}
       authority_information: {outfit: {accessories: [], accent_color: '#e0b04a'}, face: {mouth: smile, brow: arched}, game: {gear: [neckerchief, delta_badge, piping, headset]}}
       authority_registrar: {outfit: {outer_length: knee}, face: {mouth: neutral, brow: straight}, game: {gear: [office_seal, pencil, flap_pockets]}}
+  - id: 12
+    title: The first artists of the Art dimension
+    status: proposed
+    proposed: 2026-12-28
+    # Each keeps what makes the parody: the brows and the flowers, the ball of
+    # hair, the ruff, the white face, the raven, the sailor's shirt.
+    people:
+      art_frida_collage: {outfit: {accessories: []}, face: {mouth: smile, brow: arched, brow_weight: 1.8, nose: button, nose_size: 0.85, lips: 1.2}, game: {gear: [flower_crown, stone_beads, yoke, hem_band]}}
+      art_rob_boss: {face: {mouth: smile, brow: soft}, game: {gear: [brush_pocket, paint_daubs]}}
+      art_will_shakesbeard: {outfit: {accessories: [belt], neckline: crew, accent_color: '#8a5a30', outer: none, top: tunic, top_color: '#7a2438'}, face: {nose: button}, hair: {beard_length: 0.3}, game: {gear: [ruff, doublet, earring]}}
+      art_marcel_mimeau: {face: {makeup: mime, eye_shape: almond, brow: soft, brow_weight: 1.0, nose: button}, game: {gear: [hat_flower]}}
+      art_edgar_allan_crow: {head: {portrait: edgar_crow, muzzle: 1.0}, palette: {skin: '#3c4062'}, outfit: {accessories: [], accent_color: '#7a4a78'}, game: {gear: [cravat, plain_waistcoat]}}
+      art_pablo_peckasso: {game: {gear: [breton, paint_daubs]}}

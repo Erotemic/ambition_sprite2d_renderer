@@ -147,3 +147,20 @@ def test_a_portrait_and_hooves_are_of_the_toon_look():
     with pytest.raises(ValueError, match="no portrait"):
         parts(beast("horse", portrait="nobody"), VIEW_BY_KEY["side"])
 
+
+
+def test_the_crow_is_one_raven():
+    """His feathers and his bristles are his own: another bird has none."""
+    crow, bird = beast("pigeon", portrait="edgar_crow"), beast("pigeon")
+    for view in VIEWS:
+        mine, other = ({p.name for p in parts(spec, view)} for spec in (crow, bird))
+        assert "quiff" in mine - other
+        assert ("facial_hair" in mine) == (view.c > -.1)
+
+
+def test_the_white_face_of_a_mime_is_of_the_toon_look():
+    spec = person("slim_male", face={"makeup": "mime"})
+    for view in VIEWS:
+        assert ({"face_paint", "eye_diamonds"} <= {p.name for p in parts(spec, view)}) == (view.c > -.1)
+    spec.family = "humanoid"
+    assert any("only the toon family" in e for e in specs.validate(spec))

@@ -21,6 +21,8 @@ from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, vivid
 # past the ear (90) to the nape (180). Both sides are the same. ``stand`` is how
 # far the hair is off the skull. One edge gives all the views.
 SHORT = ((0, .165), (22, .195), (45, .265), (64, .30), (70, .50), (78, .52), (84, .42), (100, .40), (109, .52), (120, .66), (150, .73), (180, .76))
+#: A ball of hair that stands off the head all round.
+AFRO = ((0, .150), (30, .175), (54, .27), (68, .44), (90, .52), (112, .60), (140, .68), (180, .70))
 #: Pulled back from the face.
 SWEPT = ((0, .125), (22, .13), (45, .20), (66, .28), (84, .40), (100, .41), (110, .53), (124, .65), (150, .72), (180, .76))
 #: To the jaw, with a straight fringe. It hangs from the ear back, so the face
@@ -29,10 +31,11 @@ BOB = ((0, .275), (25, .280), (48, .305), (74, .40), (87, .80), (93, .86), (104,
 #: Past the shoulders, parted in the middle.
 LONG = ((0, .150), (20, .165), (42, .26), (66, .38), (84, .90), (90, 1.14), (100, 1.22), (130, 1.28), (180, 1.30))
 #: Round the back only: its upper edge and its lower edge.
-OVER = ((66, .41), (80, .34), (98, .27), (125, .25), (180, .29))
-FRINGE = ((66, .49), (77, .51), (84, .42), (100, .40), (109, .52), (120, .70), (145, .84), (180, .90))
+OVER = ((78, .37), (84, .33), (98, .27), (125, .25), (180, .29))
+FRINGE = ((78, .49), (81, .47), (85, .42), (100, .40), (109, .52), (120, .70), (145, .84), (180, .90))
 for _name, _facts in {
     "bald": {}, "short": dict(cut=SHORT, stand=.115), "side_part": dict(cut=SHORT, stand=.115, wave=True), "buzz": dict(cut=SHORT, stand=.045), "curly": dict(cut=SHORT, stand=.10, curls=True),
+    "afro": dict(cut=AFRO, stand=.20, curls=True, round=True),
     "center_part": dict(cut=SWEPT, stand=.085, parted=True),
     "bun": dict(cut=SWEPT, stand=.09, tail="bun"), "ponytail": dict(cut=SWEPT, stand=.09, tail="ponytail"), "bob": dict(cut=BOB, stand=.25, fringe=True, hangs=True),
     "braid": dict(cut=SWEPT, stand=.09, tail="braid"), "long": dict(cut=LONG, stand=.17, hangs=True),
@@ -227,7 +230,7 @@ def _haircut(st, h, style, tone):
                 n = 6 if j == 0 else 14
                 for i in range(n):
                     a = (i + .5 * (j % 2)) * 360 / n - 180
-                    if facing(a) < -.12 or v > shell.read(cut, a) - (.012 if abs(a) <= 50 else .12 if abs(a) < 80 else .055 if abs(a) < 112 else -.03):
+                    if facing(a) < -.12 or v > shell.read(cut, a) - (.02 if style.round and abs(a) < 100 else 0) - (.012 if abs(a) <= 50 else .12 if abs(a) < 80 else .055 if abs(a) < 112 else -.03):
                         continue
                     x, y = shell.at(a, max(0.0, v))
                     if abs(a) <= 60 and j:
@@ -237,15 +240,17 @@ def _haircut(st, h, style, tone):
                     # The two sides of a head are the same.
                     k = min(i, (n - i - j % 2) % n)
                     x, y = h.at(x, y + (.012 if k % 2 else -.010))
-                    r = h.hh * (.108 + .012 * ((k + j) % 3))
+                    r = h.hh * ((.128 if style.round else .108) + .012 * ((k + j) % 3))
                     if facing(a) > .4 and .1 < v < shell.read(cut, a) - .10:
                         # In the middle of the mass a tuft closes the holes.
                         r *= 1.30
                     if band is None or y - r > max(h.at(0, b[1])[1] for b in band) - h.hh * .05:
                         tufts.append((x, y, r))
+            if style.round and st.back:
+                tufts = _ball(h, hair.volume) + tufts
             if tufts:
                 # On black hair the same light reads as grey hair.
-                p.puffs(tufts, tone, OUT * .5, FINE, shine=.22 if sum(tone) > 200 else .09)
+                p.puffs(tufts, tone, OUT * .5, FINE, shine=.12 if style.round else .22 if sum(tone) > 200 else .09)
             return
         for top, low in shell.edges():
             p.shape(_closed(h, [held(*q) for q in top], [held(*q) for q in low]), tone, OUT, (-h.hh * .10, 0), LIT, locks)
@@ -258,6 +263,9 @@ def _haircut(st, h, style, tone):
     pen = None
     # Over the brows: a brow never shows through the hair.
     st.part("hair", "head", 55.5, cap)
+    if style.round and st.front:
+        # The ball is behind the face, and the cap is its part over the brow.
+        st.part("hair_back", "head", 28.0, lambda p: p.puffs(_ball(h, hair.volume), mix(tone, INK, .16), OUT * .5, FINE, shine=.10))
     if style.hangs and st.front:
         # The far side is behind the face.
         hem = cut[-1][1]
@@ -268,6 +276,17 @@ def _haircut(st, h, style, tone):
             return max(shell.at(a, v) for a in range(-180, 180, 6) if shell.read(cut, a) >= v - .001)
         ring = [held(*front(v)) for v in (cut[5][1], *levels[1:])] + [held(*shell.rim(v, 0)) for v in reversed(levels)]
         st.part("hair_back", "head", 28.0, lambda p: p.shape(path([h.at(*q) for q in ring]) + " Z", mix(tone, INK, .35), OUT, 0, 0))
+
+
+def _ball(h, volume):
+    """The tufts of an afro: a ball round the skull, that is flat in no view."""
+    (cx, cy), n, hh = h.at(h.turned(0, -.24), .235), 15, h.hh
+    rx, ry = hh * (.50 + .10 * volume), hh * (.44 + .10 * volume)
+    out = [(cx, cy, min(rx, ry) * .98)]
+    for i in range(n):
+        t = math.tau * i / n - math.pi / 2
+        out.append((cx + math.cos(t) * rx, cy + math.sin(t) * ry * (1 if math.sin(t) < 0 else .92), hh * (.150 + .016 * (min(i, n - i) % 3))))
+    return out
 
 
 def _parted(p, st, h, tone) -> None:

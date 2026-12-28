@@ -44,7 +44,8 @@ from .stage import Stage
 def draw_view(fig, view, canvas) -> List[Part]:
     """The rig parts of one view, in paint order."""
     from ..draw import _place_joint_caps, pose_dependent_arm_depth, zmap_for
-    from . import beast, details, figure, gear, hair, head, kimono
+    from . import beast, details, figure, gear, hair, head
+    from .studio import PAINTS
     from .library import check_settings
 
     check_settings(fig.spec)
@@ -52,8 +53,8 @@ def draw_view(fig, view, canvas) -> List[Part]:
     figure.draw(stage)
     (head if fig.spec.head.species == "human" else beast).draw(stage)
     hair.draw(stage)
-    if fig.spec.face.makeup == "geisha":
-        kimono.face_paint(stage, stage.head)
+    if fig.spec.face.makeup in PAINTS:
+        PAINTS[fig.spec.face.makeup](stage, stage.head)
     for worn in stage.clothes.worn:
         if worn.draw:
             worn.draw(stage, stage.clothes)

@@ -25,6 +25,8 @@ JAWS = {"round": (1.0, 1.0, 0.0), "square": (1.07, 1.24, 0.0), "pointed": (.93, 
 #: nose says so in the record (``face.nose_projection_scale``, 1.6 or more).
 NOSES = {"straight": (.115, .20, .080, .008, .0, .9), "broad": (.105, .19, .125, .005, .0, 1.0), "long": (.145, .23, .080, .018, .003, .8), "hooked": (.140, .23, .085, .045, .016, .8),
          "button": (.092, .15, .086, -.006, -.010, 1.0), "upturned": (.105, .16, .080, -.032, -.012, .9)}
+#: The white face of a mime.
+MIME = (250, 248, 246)
 #: The neutral brow of a person: (raise, inner end, outer end, weight).
 BROWS = {"straight": (0, 0, 0, 1.0), "arched": (.45, -.1, -.15, .85), "angled": (-.1, -.55, .3, 1.05), "soft": (.15, .4, -.25, .9), "heavy": (-.3, -.12, 0, 1.6)}
 #: An eye: how far its outer corner is over the inner one, the height of the
@@ -278,6 +280,9 @@ def draw(st: Stage) -> None:
         if st.turn > .1:
             ear(p, -90 if st.turn > .9 else -86)
     st.part("head", "head", 50.0, head)
+    if f.makeup == "mime":
+        # The paint covers the nose and the lids too.
+        skin, line = MIME, mix(MIME, INK, .55)
     if st.front:
         st.part("nose", "head", 55.0, lambda p: nose(p, h, skin, line))
         faces(st, h, skin, line)
@@ -407,13 +412,14 @@ def blink(p, h: Head, skin) -> None:
 def brows(p, h: Head, e, colour, weight) -> None:
     hh, f = h.hh, h.st.spec.face
     for s in (-1, 1):
-        inner, outer = s * 11, s * 47
+        # The heaviest brows meet over the nose.
+        inner, outer = s * (2 if f.brow_weight >= 1.8 else 11), s * 47
         if h.seen(s * 24) < .2 or s == h.behind:
             continue
         skew = e.skew * .02 if s > 0 else 0
         y = .335 - f.brow_height - e.brow_raise * .050 - skew
         a, b, c = h.brow(inner, y - e.brow_inner * .052), h.brow(s * 28, y - .028), h.brow(outer, y + .012 - e.brow_outer * .045)
-        t = hh * .027 * weight * f.brow_weight
+        t = hh * .027 * weight * min(1.7, f.brow_weight)
         d = path([(a[0], a[1] - t), (b[0], b[1] - t * 1.05), (c[0], c[1] - t * .1), (b[0], b[1] + t), (a[0], a[1] + t * 1.1)], True)
         p.shape(d, colour, FINE * .8, 0, 0)
 

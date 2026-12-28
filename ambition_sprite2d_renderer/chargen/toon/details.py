@@ -676,9 +676,19 @@ def _minus(p, x, y, r, c, tone, mark):
 
 
 @detail
-def waistcoat(st, w):
+def plain_waistcoat(st, w):
     """In the front of an open coat: a grey waistcoat with its buttons and a
-    watch chain, and a minus sign on his pin and his tie."""
+    watch chain."""
+    _waistcoat(st, w)
+
+
+@detail
+def waistcoat(st, w):
+    """The waistcoat, and a minus sign on his pin and his tie."""
+    _waistcoat(st, w, signs=True)
+
+
+def _waistcoat(st, w, signs=False):
     fig, k = st.fig, st.k
     if not (st.front and st.sees(0)):
         return
@@ -700,10 +710,12 @@ def waistcoat(st, w):
         for width, tone in ((IN * 1.5, INK), (IN * .6, GOLD)):
             p.line(f"M {a[0]},{a[1]} Q {(a[0] + b[0]) / 2},{a[1] + 7 * k} {b[0]},{b[1]}", width, tone)
         # A pin on the lapel.
-        if st.sees(34):
+        if signs and st.sees(34):
             x, y = st.at(21, fig.y_chest + 3 * k, 3.4 * k)
             _minus(p, x, y, 3.0 * k, max(.6, st.view.c), GOLD, INK)
     on(st, "torso", "waistcoat", draw, .23)
+    if not signs:
+        return
     # On the knot of the bow tie.
     x, y = st.at(0, fig.y_nb + 5.2 * k, 2)
     st.part("tie_clasp", "torso", 35.3, lambda p: _minus(p, x, y, 2.9 * k, max(.62, st.view.c), (92, 142, 190), LINEN))
@@ -1597,3 +1609,6 @@ def settle(parts: list, over: dict) -> list:
 
 
 __all__ = ["DETAILS", "settle"]
+
+# More details, by the place that they are for. They go in ``DETAILS`` when they load.
+from . import studio  # noqa: E402,F401
