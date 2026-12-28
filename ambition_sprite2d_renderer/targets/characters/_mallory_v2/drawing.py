@@ -52,6 +52,7 @@ class Mallory:
     face: Face = field(default_factory=Face)
     shape: Shape = field(default_factory=Shape)
     coat: bool = True          # False: she is in her waistcoat and shirt sleeves
+    form: str = 'base'         # 'chaos' or 'gold': the outfits of ``forms``, and loose hair
     line: float = LINE
     fine: float = FINE
 
@@ -133,31 +134,37 @@ def draw_boot_top(p, s, n):
     p.shape(S((-60, -40), (60, -40), (60, 14), (-60, 14)), 'ml_cloth', line=False)
 
 
-def draw_shin(p, s, n):
-    q = shin(s, n); p.shape(q, 'ml_boot', (S((-60, -40), (60, -40), (60, 13), (-60, 13)), 'ml_cloth'), line=False); p.mark([(-s.knee, 13), (0, 15), (s.knee, 13)], width=FINE * 1.1); p.mark([(-s.knee * .9, 38), (0, 41), (s.knee * .9, 38)], 'ml_boot_sh', FINE)
+def draw_shin(p, s, n, form='base'):
+    q = shin(s, n)
+    if form != 'base': p.shape(q, 'mf_black', (S((-60, 44), (-s.boot * .45, 44), (-s.boot * .45, 300), (-60, 300)), 'mf_black_sh'), line=False); return
+    p.shape(q, 'ml_boot', (S((-60, -40), (60, -40), (60, 13), (-60, 13)), 'ml_cloth'), line=False); p.mark([(-s.knee, 13), (0, 15), (s.knee, 13)], width=FINE * 1.1); p.mark([(-s.knee * .9, 38), (0, 41), (s.knee * .9, 38)], 'ml_boot_sh', FINE)
 
 
 def draw_foot(p, v, i, pitch=0):
     """The boot from the ankle down, in the frame of the view."""
+    leather, low = ('ml_boot', 'ml_boot_sh') if v.a.form == 'base' else ('mf_black', 'mf_black_sh')
     J = v.rest_legs[i]; x, y = J['ankle']; f = v.s.floor - y; (x0, x1), kind = J['toe'], J['foot']; a, b = x0 - x, x1 - x; at = lambda q: [(x + m[0], y + m[1]) + tuple(m[2:]) for m in q]; w = v.s.ankle
     if kind == 'side':
         k = b / 82; sole = f - v.s.sole
-        p.shape(at([c(-w, -10), (-w * 1.4, 12), (a, 34), (a + 1, 52), c(a + 5, f), c(a + 33, f), (a + 35, f - 28), (12 * k, f - 13), c(26 * k, f), c(b - 2, f), (b, f - 12), (b - 14 * k, f - 27), (48 * k, 50), (32 * k, 26), c(w, -10)]), 'ml_boot',
-                (at(S((a - 5, sole - 12), (a + 38, sole - 24), (30 * k, sole + 2), (b + 5, sole + 2), (b + 5, f + 5), (a - 5, f + 5))), 'ml_boot_sh')); p.mark(at([(a + 4, 36), (4 * k, 47), (22 * k, f - 16)]), 'ml_boot_sh', FINE)
+        p.shape(at([c(-w, -10), (-w * 1.4, 12), (a, 34), (a + 1, 52), c(a + 5, f), c(a + 33, f), (a + 35, f - 28), (12 * k, f - 13), c(26 * k, f), c(b - 2, f), (b, f - 12), (b - 14 * k, f - 27), (48 * k, 50), (32 * k, 26), c(w, -10)]), leather,
+                (at(S((a - 5, sole - 12), (a + 38, sole - 24), (30 * k, sole + 2), (b + 5, sole + 2), (b + 5, f + 5), (a - 5, f + 5))), low)); p.mark(at([(a + 4, 36), (4 * k, 47), (22 * k, f - 16)]), low, FINE)
     else:
         toe = kind == 'front'
-        p.shape(at([c(-w, -10), (-w - 3, 18), (a + 2, f - 26), (a, f - 8), c(a + 3, f), c(b - 3, f), (b, f - 8), (b - 2, f - 26), (w + 3, 18), c(w, -10)]), 'ml_boot', (at(S((a - 5, f - 9), (b + 5, f - 9), (b + 5, f + 5), (a - 5, f + 5))), 'ml_boot_sh'))
+        p.shape(at([c(-w, -10), (-w - 3, 18), (a + 2, f - 26), (a, f - 8), c(a + 3, f), c(b - 3, f), (b, f - 8), (b - 2, f - 26), (w + 3, 18), c(w, -10)]), leather, (at(S((a - 5, f - 9), (b + 5, f - 9), (b + 5, f + 5), (a - 5, f + 5))), low))
         m = (a + b) / 2
-        if toe: p.mark(at([(a + 8, f - 22), (m, f - 29), (b - 8, f - 22)]), 'ml_boot_sh', FINE); p.mark(at([(-w, 4), (0, -4), (w, 4)]), 'ml_boot_sh', FINE)
-        else: p.shape(at(S((-17, f), (-16, f - 38), (16, f - 38), (17, f))), 'ml_boot'); p.mark(at([(-w, 4), (0, -4), (w, 4)]), 'ml_boot_sh', FINE)
+        if toe: p.mark(at([(a + 8, f - 22), (m, f - 29), (b - 8, f - 22)]), low, FINE); p.mark(at([(-w, 4), (0, -4), (w, 4)]), low, FINE)
+        else: p.shape(at(S((-17, f), (-16, f - 38), (16, f - 38), (17, f))), leather); p.mark(at([(-w, 4), (0, -4), (w, 4)]), low, FINE)
+    if v.a.form != 'base' and v.name != 'back':        # the gold line goes on over the foot to the toe
+        p.mark(at([(5, -8), (14, 18), (30, 40), (46, f - 32)] if kind == 'side' else [(0, -8), (0, 24), (0, f - 16)]), 'mf_gold', 5)
 
 # ---- body under the coat ----------------------------------------------------------------------------------------------------------
 
 
 def draw_hips(p, v, ink=False):
+    tone, seam = ('ml_cloth', 'ml_cloth_sh') if v.a.form == 'base' else ('mf_black', 'mf_black_sh')
     x0, x1 = v.hips; m = (v.rest_legs[0]['hip'][0] + v.rest_legs[1]['hip'][0]) / 2
-    p.shape([c(x0 + 16, 160), (x0 + 3, 205), (x0, 240), (x0 + 6, 268), (m, 282), (x1 - 6, 268), (x1, 240), (x1 - 3, 205), c(x1 - 16, 160)], 'ml_cloth', line=ink)
-    if not ink and v.name != 'side': p.mark([(m, 214 if v.name != 'back' else 200), (m, 268)], 'ml_cloth_sh', FINE); p.mark([(m - 22, 262), (m, 271), (m + 22, 262)], 'ml_cloth_sh', FINE)
+    p.shape([c(x0 + 16, 160), (x0 + 3, 205), (x0, 240), (x0 + 6, 268), (m, 282), (x1 - 6, 268), (x1, 240), (x1 - 3, 205), c(x1 - 16, 160)], tone, line=ink)
+    if not ink and v.name != 'side': p.mark([(m, 214 if v.name != 'back' else 200), (m, 268)], seam, FINE); p.mark([(m - 22, 262), (m, 271), (m + 22, 262)], seam, FINE)
 
 
 #: Her waistcoat, all round her chest.
@@ -376,6 +383,9 @@ ARMS = dict(front=([(-3, -67), (3, -69), (10, -67)], [(-39, -72), (-46, -68)], [
 
 
 def draw_glasses(p, v):
+    if v.a.form != 'base':
+        from . import forms
+        forms.draw_glasses(p, v, v.a.form, GLASSES.get(v.name, ()), ARMS.get(v.name, ())); return
     for q in GLASSES.get(v.name, ()): p.mark([*q, q[0]], 'ml_glass', 5); p.mark([(q[0][0], q[0][1] - 1), (q[1][0], q[1][1] - 1)], 'ml_glass', 7)
     for q in ARMS.get(v.name, ()): p.mark(q, 'ml_glass', 6 if v.name != 'side' or q[0][0] < 0 else 7)
 
@@ -389,7 +399,7 @@ def draw_head(p, v):
         p.shape(FACE[v.name], 'ml_skin', (shade, 'ml_skin_sh')); draw_features(p, v)
         if v.name != 'front': draw_ears(p, v)
         draw_rings(p, v)
-    p.shape(HAIR[v.name], 'ml_hair', *[(q, 'ml_hair_sh') for q in HAIR_SH[v.name]])
-    for q in STRANDS[v.name]: p.mark(q, 'ml_hair_sh', FINE)
+    hair, dark = ('ml_hair', 'ml_hair_sh') if v.a.form == 'base' else ('mf_hair', 'mf_hair_sh'); p.shape(HAIR[v.name], hair, *[(q, dark) for q in HAIR_SH[v.name]])
+    for q in STRANDS[v.name]: p.mark(q, dark, FINE)
     if v.name == 'quarter' or v.name == 'side': draw_ears(p, v); draw_rings(p, v)
     draw_glasses(p, v)

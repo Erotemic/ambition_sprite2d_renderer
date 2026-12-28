@@ -9,6 +9,7 @@ from functools import lru_cache
 
 from . import mallory_analyst as V1
 from ._cast.figure import turned
+from ._cast.motion import DATA, _load
 from ._cast.rolls import Rolling
 from ._cast.target import TURN, Actor
 from ._mallory_v2 import drawing, parts
@@ -41,15 +42,34 @@ class Moves(Rolling):
         return (pose if row in ("idle", "walk", "talk") or "roll" in row else replace(pose, hands=tuple(OPEN[h] for h in clip["hands"][i]))), view, face
 
 
-def look(face): return drawing.Mallory(face=drawing.Face(**drawing.FACES[face]))
+class FormMoves(Moves):
+    """The moves of a powered form: those of the base form, and the rows that only ``name`` has."""
+
+    def __init__(self, name, *args, **options): super().__init__(TARGET_NAME, *args, **options); self.own = DATA / name / "motion.json"
+
+    @property
+    def data(self): return _joined(self.path, self.own)
+
+
+@lru_cache(maxsize=None)
+def _joined(path, own):
+    base, form = _load(path), _load(own); assert base["joints"] == form["joints"]; return {**base, "clips": {**base["clips"], **form["clips"]}}
+
+
+def make(name, form="base", old=V1, body=(-78, 72, 856), face_box=(-20, -70, 200, 230), frame=(320, 270), portraits=PORTRAITS, streams=None) -> Actor:
+    """Her actor in one of the looks of ``drawing.Mallory.form``. ``old`` is the module of her earlier art: it holds what she is."""
+    look = lambda face: drawing.Mallory(face=drawing.Face(**drawing.FACES[face]), form=form)
+    motion = (Moves if form == "base" else FormMoves)(name, parts.Placed.HIPS, drawing.Shape().floor, streams=STREAMS | (streams or {}), thick=THICK, placed=lambda view, pose: parts.Placed(drawing.Mallory(form=form), view, pose)); clips = motion.data["clips"]
+    m = dict(old.ACTOR_METADATA); m["visual"] = dict(m.get("visual", {}), canonical_source="ambition_sprite2d_renderer/targets/characters/_mallory_v2/drawing.py")
+    return Actor(name=name, figure=parts.figure, look=look, motion=motion, rows=[(r, c["frames"], c["duration_ms"]) for r, c in clips.items()] + [("turnaround", len(TURN), 44)], metadata=m, faces=FACES,
+                 body=body, face_box=face_box, frame=frame, ground=245.0, portraits=portraits, made_idle=False, collision_scale=1.7)
 
 
 @lru_cache(maxsize=1)
-def actor() -> Actor:
-    motion = Moves(TARGET_NAME, parts.Placed.HIPS, drawing.Shape().floor, streams=STREAMS, thick=THICK, placed=lambda view, pose: parts.Placed(drawing.Mallory(), view, pose)); clips = motion.data["clips"]
-    m = dict(V1.ACTOR_METADATA); m["visual"] = dict(m.get("visual", {}), canonical_source="ambition_sprite2d_renderer/targets/characters/_mallory_v2/drawing.py")
-    return Actor(name=TARGET_NAME, figure=parts.figure, look=look, motion=motion, rows=[(r, c["frames"], c["duration_ms"]) for r, c in clips.items()] + [("turnaround", len(TURN), 44)], metadata=m, faces=FACES,
-                 body=(-78, 72, 856), face_box=(-20, -70, 200, 230), frame=(320, 270), ground=245.0, portraits=PORTRAITS, made_idle=False, collision_scale=1.7)
+def actor() -> Actor: return make(TARGET_NAME)
+
+
+def look(face): return actor().look(face)
 
 
 def render(out_dir, *, rows=None, **opts): return actor().render(out_dir, rows)
