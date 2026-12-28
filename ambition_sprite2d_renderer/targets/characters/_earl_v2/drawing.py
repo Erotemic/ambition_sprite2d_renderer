@@ -433,13 +433,33 @@ def draw_mouth(p, H, s, face):
                 for i in range(1, n): u = -1 + 2 * i / n; p.mark([at(u, -h * 1.3), at(u, -h + t * 1.3)], width=4); p.mark([at(u, h - t * .4), at(u, h * 1.3)], width=4)
 
 
+#: The bald top of his head: (left end, top, right end). The cap hides it until it lifts.
+DOME = dict(front=((-82, -156), (-2, -222), (78, -156)), quarter=((-142, -140), (-50, -220), (31, -156)), side=((-142, -140), (-58, -218), (28, -156)), back=((-90, -112), (-2, -212), (88, -112)))
+#: What hair is left on it: where each one grows on the dome, from -1 to 1, and which way its tip goes.
+LAST_HAIRS = ((-.22, -26, -20), (.0, 4, -30), (.2, 26, -16))
+
+
+def draw_brows_over(p, H, s, face):
+    Pen.count += 1; k = f'k{Pen.count}'; x = [q[0] for q in H['face']]
+    p.out.append(f'<clipPath id="{k}"><path d="M{min(x) + LINE} -230H{max(x) - LINE * .5}V0H{min(x) + LINE}Z"/></clipPath><g clip-path="url(#{k})">'); draw_brows(p, H, s, face); p.out.append('</g>')
+
+
+def draw_dome(p, v):
+    (x0, y0), (m, top), (x1, y1) = DOME[v.name]; h = lambda y: top + (y0 - top) * y; k = skin(v.a.face)
+    p.shape([c(x0, y0 + 30), (x0, y0), (x0 + (m - x0) * .16, h(.45)), (x0 + (m - x0) * .52, h(.1)), (m, top), (m + (x1 - m) * .48, h(.1)), (m + (x1 - m) * .84, h(.45)), (x1, y1), c(x1, y1 + 30)], k)
+    p.shape([(m + 14, h(.2)), (m + 34, h(.17)), (m + 44, h(.32)), (m + 28, h(.34))], 'e_white', line=False)
+    for at, dx, dy in LAST_HAIRS:
+        x = m + at * (x1 - x0) / 2; y = h(at * at * .55); p.mark([(x, y + 3), (x + dx * .35, y + dy * .75), (x + dx, y + dy)], width=LINE * .8)
+
+
 def draw_head(p, v):
     """His head without the cap."""
-    H, s, face = HEADS[v.name], v.s, v.a.face; k = skin(face)
+    H, s, face = HEADS[v.name], v.s, v.a.face; k = skin(face); draw_dome(p, v)
     if not H['ear_line']: draw_ear(p, H, s, face)
     if v.name == 'back': p.shape(H['face'], k, (S((-120, -22), (120, -22), (120, 0), (-120, 0)), 'e_skin_sh')); draw_hair(p, H); return
-    p.shape(H['face'], k, ([(x, y + 9 - face.cap) + tuple(r) for x, y, *r in H['peak']], 'e_skin_sh'), line=False)
+    p.shape(H['face'], k, *([([(x, y + 9 - face.cap) + tuple(r) for x, y, *r in H['peak']], 'e_skin_sh')] if face.cap < 30 else []), line=False)   # the shadow of the peak
     with OnFace(p, H['face']): draw_eyes(p, H, s, face); draw_brows(p, H, s, face); draw_mouth(p, H, s, face)
+    lo, hi = DOME[v.name][0][0], DOME[v.name][2][0]; lo = max(lo, H['face'][0][0]); p.shape(S((lo + LINE * .8, -166), (hi - LINE * .8, -166), (hi - LINE * .55, -147), (lo + LINE * .55, -147)), k, line=False); draw_brows_over(p, H, s, face)   # no line where the dome meets his forehead
     draw_hair(p, H)
     if H['ear_line']: draw_ear_front(p, H, s, face)
     draw_nose(p, H, s)
