@@ -49,6 +49,7 @@ class Actor:
     face_box: tuple = (0, -80, 200, 220)   # where the face is in the quarter view, in its own units: middle x, middle y, width, height
     portraits: dict = field(default_factory=dict)   # name -> (row, view, face, moment or None for a loop, ms)
     collision_scale: float = 1.72
+    made_idle: bool = True                 # it breathes in the pose of the sheet. False: the idle of the old rig
     pixels: int = 2                        # published pixels in one base pixel
 
     # ---- drawing
@@ -58,8 +59,9 @@ class Actor:
 
     def posed(self, row, t, view=None, face=None):
         """What is drawn: (picture parts, joints)."""
-        if row == "idle": pose, seen, f = breathe(t), "quarter", None
+        if row == "idle" and self.made_idle: pose, seen, f = breathe(t), "quarter", None
         else: pose, seen, f = self.motion.at(row, t)
+        seen = seen.removesuffix("~")
         look = self.look(face or self.faces.get(f, "calm") if f else face or "calm")
         return self.figure(look, view or seen, pose)
 
@@ -84,8 +86,15 @@ class Actor:
             view, mirrored = TURN[index * len(TURN) // count]; im = self.draw([(*self.figure(self.look("calm"), view, Pose()), 1.0, None)])
             return rigdoc.mirrored_canvas(im) if mirrored else im
         if row in self.special: return self.draw(self.special[row](self, index / max(1, count - 1)))
-        loop = row == "idle" or self.motion.data["clips"][row]["loop"]
-        return self.draw([(*self.posed(row, rigdoc.frame_phase(index, count, loop)), 1.0, None)])
+        t = self.time(row, index, count); im = self.draw([(*self.posed(row, t), 1.0, None)])
+        return rigdoc.mirrored_canvas(im) if self.turned(row, t) else im
+
+    def time(self, row, index, count):
+        return rigdoc.frame_phase(index, count, row == "idle" and self.made_idle or bool(self.motion.data["clips"][row]["loop"]))
+
+    def turned(self, row, t):
+        """If the body is drawn mirrored here: it turns its back in some moves."""
+        return not (row == "idle" and self.made_idle) and self.motion.at(row, t)[1].endswith("~")
 
     # ---- the sheet
 

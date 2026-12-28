@@ -45,7 +45,7 @@ class Face:
     smile: float = 0
 
 
-FACES = dict(calm={}, happy=dict(eyes=.95, brow=5, frown=-8, smile=5, mouth=4), determined=dict(eyes=.85, frown=2, brow=-1, smile=-2), angry=dict(eyes=.9, frown=4, brow=-2, smile=-4, mouth=3),
+FACES = dict(calm={}, smug=dict(eyes=.7, brow=2, frown=1, smile=4), happy=dict(eyes=.95, brow=5, frown=-8, smile=5, mouth=4), determined=dict(eyes=.85, frown=2, brow=-1, smile=-2), angry=dict(eyes=.9, frown=4, brow=-2, smile=-4, mouth=3),
              surprised=dict(eyes=1.4, brow=9, frown=-8, mouth=6), pained=dict(eyes=.35, frown=-10, brow=1, mouth=4, smile=-5), worried=dict(eyes=1.15, frown=-15, brow=3, smile=-4),
              thinking=dict(eyes=.95, look=3, brow=4, frown=-6, smile=-1), asleep=dict(eyes=0, brow=2, frown=-9))
 

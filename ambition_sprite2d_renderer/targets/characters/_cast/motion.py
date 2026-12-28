@@ -16,7 +16,7 @@ class Kept:
 
     def __init__(self, name, hips, floor, rest="idle", open_hands=(), lie=0.0):
         self.lie = lie                             # how much higher a thick body is when it lies on the floor
-        self.path, self.hips, self.floor, self.rest, self.open_hands = DATA / name / "motion.json", hips, floor, rest, frozenset(open_hands)
+        self.path, self.hips, self.floor, self.rest, self.open_hands = DATA / (name if name.endswith(".json") else f"{name}/motion.json"), hips, floor, rest, frozenset(open_hands)
 
     @property
     def data(self):
