@@ -50,12 +50,21 @@ FACES = dict(calm={}, determined=dict(eyes=.85, frown=2, brow=-1, smile=-2, smir
              pained=dict(eyes=.35, frown=3, brow=-1, mouth=7, smile=-4, smirk=2, teeth=True), asleep=dict(eyes=0, brow=1, frown=-6, smile=-1, smirk=0))
 
 
+class ClothPen(Pen):
+    """A pen that can bend what it draws (``cloth.bent``), for the skirt of the coat."""
+    bend = None
+    def _through(self, pts): return [self.bend(q) for q in pts] if self.bend else pts
+    def shape(self, pts, fill, *shades, line=True): super().shape(self._through(pts), fill, *[(self._through(q), f) for q, f in shades], line=line)
+    def mark(self, pts, colour=INK, width=None): super().mark(self._through(pts), colour, width)
+
+
 @dataclass(frozen=True)
 class Galwah:
     face: Face = field(default_factory=Face)
     shape: Shape = field(default_factory=Shape)
     line: float = LINE
     fine: float = FINE
+    def pen(self): return ClothPen(self.line, self.fine)
 
 
 mirror = lambda pts, m: [(2 * m - q[0], q[1]) + tuple(q[2:]) for q in pts]
@@ -291,6 +300,11 @@ COLLAR_INSIDE = dict(front=[c(-30, 1), (1, -7), c(32, 1), c(32, 54), c(-30, 54)]
 
 def draw_collar_inside(p, v):
     if v.name in COLLAR_INSIDE: p.shape(COLLAR_INSIDE[v.name], 'g_lining', line=False)
+
+
+def span(v, i):
+    """From the left to the right edge of one half of the skirt at the hem, where the cloth is bent."""
+    xs = [q[0] for side in SKIRT[v.name][i] for q in side]; return min(xs), max(xs)
 
 
 def draw_coat_back(p, v): p.shape(tailored(v, COAT_BACK[v.name]), 'g_lining')
