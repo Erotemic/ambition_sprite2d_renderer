@@ -10,6 +10,7 @@ import functools
 import math
 from dataclasses import dataclass, field
 
+from .._alice_v3 import hands
 from .._alice_v3.body import rounded
 from .._alice_v3.head import C, INK, SHADE, Pen, c, smooth
 from .._bob_v2.drawing import band, fold, lerp, segment, way
@@ -29,7 +30,7 @@ S = lambda *q: [c(*p) for p in q]                    # straight lines through po
 class Shape:
     sleeve: float = 1.0;  cuff: float = 1.0                                              # scale of the sleeve and of the rolled cuff
     forearm: float = 20.5; wrist: float = 13;  hand: float = 1.0
-    hip: float = 30;      knee: float = 31;  puff: float = 42;  hem: float = 31           # trousers: they puff out under the knee
+    hip: float = 30;      knee: float = 28.5;  puff: float = 42;  hem: float = 31           # trousers: they puff out under the knee
     shaft: float = 22;    boot_cuff: float = 33; boot_cuff_side: float = 37
     floor: float = 696;   sole: float = 18
 
@@ -195,9 +196,23 @@ def draw_hand(p, v, i):
         pts = [c(*X(-w, y0)), X(-22, 42), X(-24, 62), X(-17, 80), X(-4, 94), X(8, 102), X(15, 98), X(14, 88), X(9, 74), X(10, 52), c(*X(w, y0))]; p.shape(pts, sh if back else skin, ([c(*X(-40, 60)), X(-14, 76), X(2, 90), c(*X(16, 90)), c(*X(16, 120)), c(*X(-40, 120))], sh), line=False); p.edge(pts[1:-1] if black else pts, skin, closed=False)
         p.mark([X(-15, 66), X(-10, 80), X(0, 91)], line, FINE); p.mark([X(-6, 64), X(-2, 76), X(6, 88)], line, FINE)
         p.shape([c(*X(7, 30)), X(17, 38), X(22, 54), X(23, 70), X(17, 78), X(10, 72), X(7, 58), c(*X(5, 44))], skin if not back else sh, line=False); p.edge([X(14, 26), X(20, 42), X(23, 60), X(21, 74), X(15, 77), X(9, 70), X(6, 54)], skin, closed=False)
-    if not black:
-        p.shape([X(-20, -8), X(-2, -11), X(16, -7), X(17, 0), X(15, 12), X(17, 20), X(12, 25), X(-3, 22), X(-19, 27), X(-23, 21), X(-20, 12), X(-22, -1)], 'f_glove')
-        p.mark([X(-18, 15), X(-3, 11), X(14, 14)], 'f_boot_line', FINE * .8)
+    if not black: draw_glove_cuff(p, k, o or 1)
+
+
+def draw_glove_cuff(p, k=1.0, o=1):
+    """The loose end of the glove over the wrist. Same frame as the hand."""
+    X = lambda x, y, *e: (o * x * k, y * k) + e
+    p.shape([X(-20, -8), X(-2, -11), X(16, -7), X(17, 0), X(15, 12), X(17, 20), X(12, 25), X(-3, 22), X(-19, 27), X(-23, 21), X(-20, 12), X(-22, -1)], 'f_glove')
+    p.mark([X(-18, 15), X(-3, 11), X(14, 14)], 'f_boot_line', FINE * .8)
+
+
+def draw_fist(p, v, i, roll, side, shape):
+    """A closed hand. Frame: (0, 0) is the wrist and it points along +x. A black hand has white lines, and in the void form a white edge."""
+    black = p.form.black_arm and i == 0 or not p.form.ink; n = len(p.out); hands.draw(p, (0, 0), 0, roll, side, shape, v.s.hand, 'f_arm' if black else 'f_glove')
+    if black:
+        made = p.out[n:]; outer = [q for q in made if f'stroke-width="{p.line * 2}"' in q]; inner = [q.replace(INK, _GLOW) for q in made if q not in outer]
+        p.out[n:] = outer + inner if p.form.ink else [q.replace(f'stroke-width="{p.line * 2}"', f'stroke-width="{p.line * 2 + GLOW}"') for q in outer] + [q.replace(INK, _GLOW).replace(f'stroke-width="{p.line * 2}"', f'stroke-width="{GLOW * 1.8:g}"') for q in outer] + inner
+    if not black or not p.form.ink: p.out.append('<g transform="rotate(-90)">'); draw_glove_cuff(p, v.s.hand, v.arms[i]['out']); p.out.append('</g>')
 
 # ---- legs -------------------------------------------------------------------------------------------------------------------------
 
@@ -284,7 +299,7 @@ def draw_buckle(p, v):
 # From the back: the lining (``draw_coat_back``), the skirts below the waist and the chests above it, near and far.
 
 COAT_BACK = dict(front=[c(-36, 184), c(38, 184), (90, 320), c(118, 446), c(75, 466), (15, 469), (-32, 469), c(-105, 470), (-128, 462), c(-147, 449)], quarter=[c(-30, 184), c(48, 184), (72, 300), c(92, 459), (60, 465), (-38, 476), c(-116, 481), (-142, 471), c(-163, 455)],
-                 side=[c(-30, 170), c(38, 176), (48, 260), (54, 360), c(60, 456), c(40, 460), (-20, 470), c(-83, 478), (-112, 474), c(-135, 463)], back=S((-30, 340), (30, 340), (28, 468), (-30, 468)))
+                 side=[c(-30, 170), c(38, 176), (48, 260), (54, 360), c(60, 456), c(40, 460), (-20, 470), c(-83, 478), (-112, 474), c(-135, 463)], back=S((-12, 176), (12, 176), (30, 340), (28, 468), (-30, 468), (-30, 340)))
 SKIRT = dict(
     front=([c(-19, 157), c(-44, 157), (-50, 178), (-66, 206), (-92, 276), c(-147, 449), (-108, 458), c(-62, 470), (-42, 330), (-24, 200)], [c(32, 157), c(47, 157), (54, 178), (70, 206), (94, 276), c(129, 446), (102, 460), c(69, 470), (52, 330), (36, 200)]),
     quarter=([c(6, 159), c(-36, 161), (-44, 181), (-64, 208), (-94, 274), c(-163, 455), (-140, 444), (-110, 441), (-75, 446), c(-43, 458), (-22, 310), (2, 200)], [c(52, 172), c(60, 178), (74, 250), (95, 345), c(119, 455), (106, 468), c(86, 480), (75, 360), (64, 280), (54, 210)]),
@@ -313,7 +328,8 @@ def draw_coat_skirt(p, v, i):
     if not pts: return
     p.shape(pts, 'f_coat')
     if v.name == 'back' and p.form.ink: p.shape(S((-5, 178), (5, 178), (5, 342), (-5, 342)), 'f_coat', line=False); p.mark([(0, 176), (0, 346)], 'f_seam', FINE)
-    if CREASE[v.name][i] and not (p.form.broken and left): p.spike(CREASE[v.name][i][::-1], 'f_coat_sh' if p.form.ink else 'f_seam', 6)
+    if CREASE[v.name][i] and not (p.form.broken and left):      # the crease stays on the cloth when the cloth bends
+        Pen.count += 1; k = f'k{Pen.count}'; p.out.append(f'<clipPath id="{k}"><path d="{smooth(p.through(pts))}"/></clipPath><g clip-path="url(#{k})">'); p.spike(CREASE[v.name][i][::-1], 'f_coat_sh' if p.form.ink else 'f_seam', 6); p.out.append('</g>')
     if WAIST[v.name][i]: p.mark(WAIST[v.name][i], 'f_seam', FINE * 1.2)
     if p.form.broken and i == 0 or left:
         for q in CRACKS[v.name] if p.form.broken and (left or v.name in ('front', 'quarter')) else (): p.mark(S(*q), width=FINE)

@@ -13,6 +13,7 @@ from functools import cached_property, lru_cache
 
 from .._cast.figure import turned
 from .._cast.motion import Kept
+from .._cast import tuck
 from . import drawing, moves
 from .parts import Placed
 from .pose import Pose
@@ -106,8 +107,17 @@ class Motion:
         row = SAME.get(row) or row
         if row == "idle": s = math.sin(2 * math.pi * t); return Pose(lean=.5 * s, head=1.2 * s, shrug=1.5 + 1.5 * s, scarf=5 * math.sin(2 * math.pi * t - 1)), "quarter", "asleep" if .56 < t < .66 else "calm"
         if row in moves.MOVES: pose, seen = between(row, t); return pose, seen, _named(moves.MOVES[row][1], t)
+        if row in ROLLS: return self.rolled(row, t)
         if row in moves.MADE: make, face = moves.MADE[row]; return make(t), "quarter", _named(face, t)
         pose, seen, face = self.kept.at(row, t); return self.calmer(row, pose, t), seen, face
+
+    def rolled(self, row, t):
+        """A roll on the floor. Its start can be a kept clip: on his back, or on the ledge."""
+        kept, start, back = ROLLS[row]; ball = tuck.at(1 - (start + (1 - start) * (t - kept) / (1 - kept)) if back else start + (1 - start) * (t - kept) / (1 - kept)); _, seen, face = self.kept.at(row, t)
+        pose = Pose(**tuck.pose(ball), lying=ball.fold > .15, flare=ball.fold * WRAP, scarf=TAIL * ball.fold)
+        if t < kept + JOIN and kept + start: k = max(0.0, (t - kept) / JOIN); old = self.calmer(row, self.kept.at(row, t)[0], t); pose = blend(replace(_free(old), hands=pose.hands), pose, k * k * (3 - 2 * k)); pose = replace(pose, lying=k > .3 or old.lying)
+        if t <= kept and kept: return self.calmer(row, self.kept.at(row, t)[0], t), seen, face
+        return on_floor(pose, FAT if ball.fold > .15 else ()), seen, face
 
     def calmer(self, row, pose, t):
         """The kept pose as his own kind, with a smaller swing of the thighs. The knee keeps its bend."""
@@ -116,21 +126,43 @@ class Motion:
             own["legs"] = tuple((90 + turned(a - 90) * k, 90 + turned(a - 90) * k + turned(b - a) * (.5 + k / 2), foot * k) for a, b, foot in pose.legs)
         lying = abs(pose.lean) > 45
         if lying and row in FLOORED: own['root'] = (pose.root[0], pose.root[1] + LOW * min(1.0, (abs(pose.lean) - 45) / 35))
-        own['scarf'] = STREAM.get(row, 0) + (5 * math.sin(4 * math.pi * t) if row in STREAM else 0); out = Pose(**own, flare=FLARE.get(row, 0), sweep=OPENS.get(row, 0), lying=lying)
+        own['scarf'] = STREAM.get(row, 0) + (5 * math.sin(4 * math.pi * t) if row in STREAM else 0); out = Pose(**own, flare=FLARE.get(row, 0), sweep=OPENS.get(row, 0), lying=lying, ripple=t * WAVES[row] % 1 if row in WAVES else None)
+        if row == "double_jump":                    # he turns over as a ball, about the middle of his body
+            ball, k = tuck.somersault(pose.lean)
+            if k: whole = replace(Pose(**tuck.pose(ball)), root=out.root, lying=True, flare=WRAP, scarf=TAIL); out = blend(replace(_free(out), hands=whole.hands), whole, k); out = replace(out, lean=pose.lean, lying=k > .4)
         if lying and row not in FLOORED:            # as he rolls, his hair and his shoulders stay over the floor
             v = Placed(LOOK, "side", out); low = max(v.move(q)[1] for q in ROLLS_ON) - v.s.floor
             if low > 0: out = replace(out, root=(out.root[0], out.root[1] - low))
         return out
 
 
+def on_floor(pose, points):
+    """The pose, moved up or down until the lowest of ``points`` of his body, his knees and his soles is on the floor."""
+    v = Placed(LOOK, "side", pose); g = math.radians(pose.lean * .35 + pose.head); head = v.move((2, -4))[1] - 80 * math.cos(g) - 12 * math.sin(g) + HEAD; low = max([v.move(q)[1] for q in points] + [head] + [v._sole(J, R) for J, R in zip(v.legs, v.rest_legs)] + [J["knee"][1] + KNEE for J in v.legs]); return replace(pose, root=(pose.root[0], pose.root[1] + v.s.floor - low))
+
+
+def _free(pose):
+    """The same pose with all its joints as angles, and nothing on the floor."""
+    v = Placed(LOOK, "side", pose); return replace(_armed(pose, "side"), legs=tuple((_way(J, "hip", "knee"), _way(J, "knee", "ankle"), J["pitch"]) for J in v.legs), root=v.root, grounded=False, stance=None, lift=0)
+
+
+#: The rolls on the floor: (how much of the row is the kept clip, where the roll starts, if it goes back).
+ROLLS = dict(roll=(0, 0, False), roll_back=(0, 0, True), tech_roll=(0, 0, False), getup_roll=(0, .40, True), ledge_roll=(.26, .08, False))
+JOIN = .16                        # how long a roll takes to come out of its kept start
+WRAP, TAIL = -54, 8               # degrees: the skirt goes round his thighs, and its end is a little behind
+KNEE, HEAD = 34, 88               # how thick a knee is, and how big his head is with his hair
 #: He is thinner than Fia as he lies down, so his bones are this much lower.
 LOW = 46
 FLOORED = ("prone_face_up", "prone_face_down", "death", "death_idle", "sleep", "sleep_start", "wake", "knockdown", "getup", "getup_roll")
 #: The points of his head and back that touch the floor in a roll.
 ROLLS_ON = ((-10, -112), (-70, -60), (40, -100), (-60, 70), (46, 80))
+#: The same for a ball: his shoulders, his back and his seat.
+FAT = ((-62, 60), (-66, 130), (-58, 215), (-40, 285))
 #: How far the coat and his hair stream in the kept rows, in degrees. Up in the air is negative.
-STREAM = dict(run=46, dash=70, walk=8, dash_start=40, jump=-14, double_jump=-12, skid=-20, roll=20, crawl=8, wall_slide=-20, tumble=30, launch_horizontal=-30, hit_high=-16, hit_mid=-16, hit_air=-18, throw_forward=20)
-FLARE = dict(climb=16, fall=26, jump=8, double_jump=16, launch_down=20, air_dodge=16, tech=12)
+STREAM = dict(run=62, dash=84, walk=8, fall=34, dash_start=40, jump=10, double_jump=8, skid=-20, roll=20, crawl=8, wall_slide=-20, tumble=30, launch_horizontal=-30, hit_high=-16, hit_mid=-16, hit_air=-18, throw_forward=20)
+#: How many times a wave runs down the coat in one play of the row.
+WAVES = dict(run=1, dash=1, fall=1, wall_slide=1, launch_horizontal=1, launch_down=1, tumble=2, jump=1)
+FLARE = dict(climb=16, fall=44, jump=8, double_jump=16, launch_down=20, air_dodge=16, tech=12)
 
 #: How far the near side of the coat blows open.
 OPENS = dict(run=30, dash=34, jump=22, double_jump=24, fall=26, roll=0, launch_up=20)

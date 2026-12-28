@@ -6,7 +6,7 @@ close over her, and she comes out in the new form.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 from PIL import Image
@@ -15,7 +15,10 @@ from ...authoring import rigdoc
 from . import _fia_attack_motion_fx as strike_fx
 from . import _fia_void_fx as void_fx
 from . import fia as V3
+from ._cast import tuck
+from ._cast.figure import turned
 from ._cast.motion import Kept
+from ._cast.rig import Pose
 from ._cast.target import TURN, Actor
 from ._fia_v4 import drawing, parts
 
@@ -27,6 +30,34 @@ FX = FRAME[0] * PIXELS / 384
 #: look: (target of v3, form of the drawing, its motion). Her eyes go blank only when she draws on the void: touched Fia keeps her own.
 LOOKS = {"fia_v4": ("fia", "base", "fia"), "fia_v4_touched": ("fia_touched", "mid", "fia"), "fia_v4_partial_void": ("fia_partial_void", "powered", "fia"),
          "fia_v4_void": ("fia_void", "void", "fia_void"), "fia_v4_descent_void": ("fia_descent_void", "void", "fia_descent_void")}
+#: How far the air takes her hair and coat back in each move, in degrees, and how much they wave.
+STREAMS = {"walk": (7, 3), "fight_walk": (6, 3), "run": (34, 7), "dash": (42, 5), "dash_attack": (38, 4), "skid": (-16, 6), "land": (0, 5), "jump": (6, 4), "double_jump": (14, 8), "fall": (16, 6), "air_dodge": (-14, 5),
+           "air_forward": (18, 6), "air_back": (-10, 6), "air_neutral": (12, 10), "air_up": (12, 6), "air_down": (20, 5), "smash_forward": (18, 8), "smash_up": (10, 8), "smash_down": (10, 8), "jab": (6, 4), "attack_side": (8, 5),
+           "fia_dragon_dash": (40, 6), "fia_rising_palm": (18, 8), "launch_horizontal": (-24, 6), "launch_up": (-8, 5), "hurt": (-10, 4), "hit_mid": (-10, 4), "hit_high": (-10, 4), "wall_slide": (14, 4), "tumble": (10, 6)}
+#: Rolls on the floor: (the part of the row that is the kept clip, where the roll starts, if it goes back). ``tuck`` has the roll.
+ROLLS = {"roll": (0, 0, False), "roll_back": (0, 0, True), "tech_roll": (0, 0, False), "getup_roll": (0, .40, True), "ledge_roll": (.26, .08, False)}
+#: How thick she is round these points of her body, in her own units: what keeps a roll on the floor and out of it.
+THICK = {(0, 262): 50, (-10, 60): 50, (-10, -70): 78}
+
+
+class Moves(Kept):
+    """Her kept clips, with rolls and the turn of the double jump as a ball."""
+
+    def at(self, row, t):
+        kept, start, back = ROLLS.get(row, (1, 0, False)); pose, view, face = super().at(row, t)
+        if t <= kept and row in ROLLS and kept: return pose, view, face
+        if row in ROLLS:
+            u = start + (1 - start) * (t - kept) / (1 - kept); pose = Pose(**tuck.pose(tuck.at(1 - u if back else u))); return self.on_floor(pose), "side", face
+        if row == "double_jump":
+            ball, k = tuck.somersault(pose.lean); whole = tuck.pose(ball); mix = lambda a, b: tuple(x + turned(y - x) * k for x, y in zip(a, b))
+            if k: pose = replace(pose, head=pose.head + (whole["head"] - pose.head) * k, legs=tuple(map(mix, pose.legs, whole["legs"])), arms=tuple(map(mix, pose.arms, whole["arms"])))
+        return pose, view, face
+
+    def on_floor(self, pose):
+        v = parts.Placed(drawing.Fia(), "side", pose); low = [v.move(p)[1] + r for p, r in THICK.items()] + [J["knee"][1] + 30 for J in v.legs] + [v._sole(J, R) for J, R in zip(v.legs, v.rest_legs)]
+        return replace(pose, root=(0, pose.root[1] + self.floor - max(low)))
+
+
 JOINTS = {"near_grip": 0, "near_arm_hand": 0, "far_grip": 1, "far_arm_hand": 1}
 AWAY = (("quarter", True), ("side", True), ("back", False), ("side", False), ("quarter", False))
 
@@ -98,7 +129,7 @@ PORTRAITS = {"default": ("idle", "front", None, None, 150), "portrait": ("idle",
 
 @lru_cache(maxsize=None)
 def actor(name) -> Fia:
-    target, form, kept = LOOKS[name]; motion = Kept(f"fia_v4/{kept}.json", parts.Placed.HIPS, 696); clips = motion.data["clips"]
+    target, form, kept = LOOKS[name]; motion = Moves(f"fia_v4/{kept}.json", parts.Placed.HIPS, 696, streams=STREAMS); clips = motion.data["clips"]
     rows = [(r, c["frames"], c["duration_ms"]) for r, c in clips.items()] + [("turnaround", len(TURN), 44), ("turn_away", len(AWAY), 44)]
     if name in BEFORE: rows.append(("transform", V3.TRANSFORM_FRAMES, V3.TRANSFORM_FRAME_MS))
     m = V3._metadata(target); m = {k: v for k, v in m.items() if k != "sockets"}; m["visual"] = dict(m["visual"], canonical_source="ambition_sprite2d_renderer/targets/characters/_fia_v4/drawing.py")
