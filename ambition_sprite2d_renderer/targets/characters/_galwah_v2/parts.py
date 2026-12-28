@@ -108,7 +108,7 @@ def figure(look, view, pose=None):
 
     def hair():
         lag = max(-20, min(45, flow)) * .3 if view in ("quarter", "side") else 0; at = v.skull
-        f.on_head("back_hair", lambda p: G.curls.draw_mass(p, v, look.line * .92, G.FINE), at, -lag)
+        f.on_head("back_hair", lambda p: G.hair.draw_mass(p, v, look.line * .92, G.FINE), at, -lag)
 
     def skirt(i, top=False):
         """One half of the skirt on its leg. ``top``: only the part at the belt, again over his hips."""

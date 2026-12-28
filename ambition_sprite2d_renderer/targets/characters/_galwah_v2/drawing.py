@@ -1,19 +1,19 @@
-"""Galwah Twist in four views: wild swept hair in hooked locks, a long dark green coat with gold buttons, mauve trousers.
+"""Galwah Twist in four views: slick hair from a side parting, a long dark green coat with gold buttons, mauve trousers.
 
 Units: pixels of his turnaround. His chin is (0, 0), +y is down, the floor is 702, and he faces +x in the three-quarter and side
 views. Index 0 is his right side, which is near us; 1 is far.
-``Shape`` holds what you change to change him, ``Face`` is what his face says, ``VIEWS`` says where his landmarks are, ``LOCKS``
-has each lock of his hair by name, and each ``draw_*`` makes one thing.
+``Shape`` holds what you change to change him, ``Face`` is what his face says, ``VIEWS`` says where his landmarks are,
+``hair`` has his hair, and each ``draw_*`` makes one thing.
 """
 import math
 from dataclasses import dataclass, field
 
 from .._alice_v3.head import C, SHADE
 from .._cast.drawing import INK, Pen, band, c, lerp, rounded, segment, smooth, way
-from . import curls
+from . import hair
 
 # His colours are in the palette that the pen reads, with ``g_`` before the name.
-C.update(g_skin='#fdbb87', g_skin_sh='#cb8459', g_hair='#4a2f25', g_hair_lt='#5f3f32', g_hair_line='#2a1914', g_coat='#404936', g_coat_sh='#262c24', g_trim='#a0a583', g_lining='#1d211d',
+C.update(g_skin='#fdbb87', g_skin_sh='#cb8459', g_hair='#3b2721', g_hair_lt='#54382d', g_hair_line='#1f1411', g_coat='#404936', g_coat_sh='#262c24', g_trim='#a0a583', g_lining='#1d211d',
          g_shirt='#fce4be', g_shirt_sh='#d6bb96', g_cloth='#a68182', g_cloth_sh='#66504f', g_shoe='#503229', g_shoe_sh='#36211b', g_shoe_lt='#a47661', g_belt='#54342a', g_belt_sh='#3b231c',
          g_gold='#fccf1f', g_gold_sh='#d5961c', g_buckle='#e6b12f', g_white='#fdf9f2', g_iris='#4a2d22', g_pupil='#170f0e', g_lip='#5d3021', g_mouth='#6d2620', g_teeth='#fdf6ea')
 SHADE.update({k: 1.0 for k in C if k.startswith('g_')})
@@ -23,7 +23,6 @@ S = lambda *q: [c(*p) for p in q]                    # straight lines through po
 
 @dataclass(frozen=True)
 class Shape:
-    hair: float = 1.0;     hook: float = .13;  hair_light: float = 1.0    # how far the locks go out; how much their tips curl; how much of each lock is light
     shoulders: float = 0;  coat_length: float = 0;  coat_flare: float = 0  # added to the sheet, in pixels
     elbow: float = 19;     forearm: float = 18.5                          # half widths of the sleeve
     cuff: float = 25;      cuff_height: float = 50;  hand: float = 1.0
@@ -411,4 +410,4 @@ def draw_head(p, v):
     if v.name == 'front': draw_ears(p, v); draw_face(p, v)
     else: draw_face(p, v)
     if v.name in ('quarter', 'side'): draw_ears(p, v)
-    curls.draw_front(p, v, HEAD, FINE)
+    hair.draw_front(p, v, HEAD, FINE)
