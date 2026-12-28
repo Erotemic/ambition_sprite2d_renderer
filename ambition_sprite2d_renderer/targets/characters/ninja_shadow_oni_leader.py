@@ -256,13 +256,18 @@ def _knot(d, x: float) -> None:
     K.oval(d, K.at(x, -26.6), 2.6, 2.2, RED, OUTLINE, 1.0)
 
 
-def _front(d, hb: float, hf: float, middle: float = 2.6, crest: bool = True) -> None:
+#: The middle of his chest in the three-quarter view: under his chin.
+MIDDLE = 6.4
+
+
+def _front(d, hb: float, hf: float, middle: float = MIDDLE, tie: bool = False) -> None:
     """The cuirass and the skirt: broad rows of plates, the cord at his chest,
-    his sash, and the mark of the dojo on the front plate of the skirt."""
+    and his sash."""
     for y in (-28.0, -21.6, -15.4):
         _lame(d, -18.0, 18.0, y)
     K.poly(d, [K.at(x, y) for x, y in _curve((-15.0, TOP - 2.0), ((-6.0, TOP + 5.4), (8.0, TOP + 5.4), (16.0, TOP - 2.0)))], PLATE_LIGHT, OUTLINE, 1.2)
-    _knot(d, middle)
+    if not tie:
+        _knot(d, middle)
     # The skirt: three hanging plates, two rows of lacing, a bright hem.
     for y in (3.0, 12.0):
         _lame(d, -34.0, 34.0, y, 1.0)
@@ -273,12 +278,6 @@ def _front(d, hb: float, hf: float, middle: float = 2.6, crest: bool = True) -> 
     # His sash: red, with a brass clasp.
     K.poly(d, [K.at(-40.0, -13.4), K.at(40.0, -13.0), K.at(40.0, -5.6), K.at(-40.0, -6.0)], RED, OUTLINE, 1.6)
     K.rrect(d, K.home[0] + middle - 3.6, K.home[1] - 14.0, K.home[0] + middle + 3.6, K.home[1] - 5.0, 1.0, BRASS, OUTLINE, 1.4)
-    if crest:
-        # The mark of the dojo: a ring and a bar through it, in red.
-        K.line(d, [K.at(10.0 + hf * 0.4, 1.6), K.at(10.6 + hf * 0.6, 17.4)], RED, 1.7)
-        K.oval(d, K.at(10.3 + hf * 0.5, 9.4), 3.6, 3.8, RED)
-        K.oval(d, K.at(10.3 + hf * 0.5, 9.4), 2.0, 2.2, PLATE)
-        K.line(d, [K.at(10.2 + hf * 0.5, 6.6), K.at(10.4 + hf * 0.5, 12.0)], RED, 1.4)
 
 
 _plain_torso = R.make_torso(K, ("oni_leader",), PLATE, PLATE, back=(11.8, 12.2, 10.2, 12.8), front=(10.4, 12.4, 11.2, 13.4), hem_y=SKIRT, top=TOP,
@@ -324,8 +323,8 @@ def _mask(d) -> None:
     K.poly(d, [K.at(x, y) for x, y in _curve((-2.0, -4.6), ((0.6, -3.6), (3.4, -2.4), (5.0, -0.4)), ((4.8, 2.4), (2.8, 3.4), (0.8, 3.0)), ((-1.4, 2.4), (-2.6, -1.0), (-2.0, -4.6)))], SOCKET)
     K.poly(d, [K.at(x, y) for x, y in _curve((11.2, -4.6), ((9.6, -3.4), (8.0, -2.2), (7.2, -0.4)), ((7.4, 2.2), (8.8, 3.0), (9.8, 2.6)), ((11.2, 1.8), (11.8, -1.6), (11.2, -4.6)))], SOCKET)
     K.poly(d, [K.at(6.4, 2.6), K.at(8.0, 5.6), K.at(5.0, 5.6)], SOCKET)
-    K.line(d, [K.at(x, y) for x, y in _curve((-1.0, 10.0), ((1.6, 7.6), (7.0, 7.4), (10.0, 9.6)))], SOCKET, 1.2)
-    for x, y in ((1.6, 8.7), (4.4, 8.1), (7.2, 8.3)):
+    K.line(d, [K.at(x, y) for x, y in ((-1.0, 9.0), (10.2, 8.8))], SOCKET, 1.2)
+    for x, y in ((1.6, 8.9), (4.4, 8.9), (7.2, 8.8)):
         K.line(d, [K.at(x, y - 1.8), K.at(x, y + 1.9)], SOCKET, 1.0)
     # The bowl over the brow of the mask, its band and peak, and a brass disc.
     K.poly(d, [K.at(x, y) for x, y in BOWL + [(12.8, -4.0), (-12.6, -3.4)]], HELM)
@@ -999,7 +998,7 @@ FRONT_TRUNK = _curve((-5.0, TOP), ((-9.0, TOP), (-14.0, TOP + 2.0), (-14.0, -31.
 
 def _front_torso():
     return K.solid(("oni_leader_front_trunk",), lambda d: K.poly(d, [K.at(x, y) for x, y in FRONT_TRUNK], WHITE), PLATE,
-                   lambda d: _front(d, 0.0, 0.0, middle=0.0, crest=False), outline=1.3)
+                   lambda d: _front(d, 0.0, 0.0, middle=0.0), outline=1.3)
 
 
 _front_torso.__dict__.update(R.make_front_torso(K, ("oni_leader",), PLATE, PLATE, [(TOP - 0.4, 4.6), (TOP + 4.0, 11.6), (-30.0, 12.8), (-16.0, 10.8), (-9.0, 11.0),
@@ -1042,9 +1041,9 @@ def _front_mask(d) -> None:
     for sx in (-1.0, 1.0):
         K.poly(d, [K.at(x * sx, y) for x, y in _curve((6.8, -4.6), ((4.6, -3.6), (2.4, -2.4), (1.0, -0.4)), ((1.2, 2.4), (3.0, 3.4), (4.8, 3.0)), ((6.6, 2.4), (7.4, -1.0), (6.8, -4.6)))], SOCKET)
     K.poly(d, [K.at(0.0, 2.6), K.at(1.6, 5.6), K.at(-1.6, 5.6)], SOCKET)
-    K.line(d, [K.at(x, y) for x, y in _curve((-5.6, 10.0), ((-3.0, 7.4), (3.0, 7.4), (5.6, 10.0)))], SOCKET, 1.2)
+    K.line(d, [K.at(x, y) for x, y in ((-5.6, 8.6), (5.6, 8.6))], SOCKET, 1.2)
     for x in (-2.8, 0.0, 2.8):
-        K.line(d, [K.at(x, 6.2), K.at(x, 10.0)], SOCKET, 1.0)
+        K.line(d, [K.at(x, 6.8), K.at(x, 10.4)], SOCKET, 1.0)
     K.poly(d, [K.at(x, y) for x, y in FRONT_BOWL], HELM)
     for x in (-5.4, 5.4):
         K.line(d, [K.at(x, -8.0), K.at(x * 0.6, -16.4)], HELM_LIGHT, 1.3)
@@ -1536,53 +1535,42 @@ X.render_frame = _render_frame
 
 # ---- What he wears to the office -------------------------------------------------
 #
-# Jon, 2026-12-27: "he'll need business attire when he goes to the business
-# dimension." He stays a ninja (the story repo's `characters/zorlack.md`): his
-# helmet, his mask, the guards of his shoulders and his sword are the ones he
-# has. The rest is a suit, a shirt, a red tie and a name badge.
+# Jon, 2026-12-27: he needs business attire in the business dimension, and he
+# keeps his ceremonial garb there: "It's a tie on top of it." So the office
+# changes one thing of what he wears: a tie, where the cord at his chest is.
 
 BUSINESS_NAME = "ninja_shadow_oni_leader_business"
-SUIT: RGBA = (58, 60, 82, 255)
-SUIT_LIGHT: RGBA = (84, 88, 118, 255)
-SHIRT: RGBA = (240, 240, 234, 255)
-#: How far under his hips the jacket goes.
-JACKET = 10.0
+TIE: RGBA = (232, 58, 52, 255)
+TIE_STRIPE: RGBA = (246, 226, 180, 255)
 
 
-def _jacket_shape(hb: float, hf: float) -> List[Point]:
-    back, front = -12.6 - hb * 0.7, 13.6 + hf * 0.7
-    return _curve((-5.0, TOP), ((-9.0, TOP), (-14.0, TOP + 2.0), (-14.2, -31.0)), ((-14.4, -24.0), (-11.8, -16.0), (-11.2, -9.0)), ((-11.4, -2.0), (back, 4.0), (back, JACKET - 1.0)),
-                  ((back + 6.0, JACKET + 2.0), (front - 8.0, JACKET + 2.0), (front, JACKET - 1.0)), ((front, 4.0), (12.2, -2.0), (12.0, -9.0)),
-                  ((12.6, -16.0), (14.0, -22.0), (13.2, -30.0)), ((13.0, TOP + 2.0), (9.0, TOP), (5.0, TOP)))
+def _tie(d, m: float) -> None:
+    """A long striped tie over the cuirass, its point over his sash. ``m``: the middle of his chest."""
+    K.poly(d, [K.at(m - 2.0, -31.0), K.at(m + 2.0, -31.0), K.at(m + 4.2, -10.4), K.at(m + 0.2, -4.0), K.at(m - 3.8, -10.4)], TIE, OUTLINE, 1.4)
+    for y in (-24.6, -17.4):
+        w = 2.0 + (y + 31.0) * 0.09
+        K.line(d, [K.at(m - w + 0.4, y + 1.8), K.at(m + w - 0.4, y - 1.2)], TIE_STRIPE, 1.5)
+    K.poly(d, [K.at(m - 3.4, -36.4), K.at(m + 3.4, -36.4), K.at(m + 2.0, -30.6), K.at(m - 2.0, -30.6)], TIE, OUTLINE, 1.4)
 
 
-def _suit(d, m: float) -> None:
-    """The shirt, the tie, the lapels, a button and the badge. ``m``: the middle of his chest."""
-    K.poly(d, [K.at(m - 7.0, TOP - 3.0), K.at(m + 7.0, TOP - 3.0), K.at(m + 0.6, -10.0)], SHIRT)
-    K.poly(d, [K.at(m - 2.0, -31.0), K.at(m + 2.0, -31.0), K.at(m + 3.0, -16.0), K.at(m + 0.2, -11.0), K.at(m - 2.6, -16.0)], RED, OUTLINE, 1.1)
-    K.poly(d, [K.at(m - 2.8, -35.4), K.at(m + 2.8, -35.4), K.at(m + 1.7, -30.4), K.at(m - 1.7, -30.4)], RED, OUTLINE, 1.1)
-    for sx in (-1.0, 1.0):
-        K.poly(d, [K.at(m + 5.4 * sx, TOP - 3.0), K.at(m + 10.4 * sx, -32.0), K.at(m + 8.0 * sx, -27.4), K.at(m + 9.0 * sx, -25.6), K.at(m + 0.3 * sx, -8.4),
-                   K.at(m + 2.6 * sx, -22.0)], SUIT_LIGHT, OUTLINE, 1.2)
-    K.line(d, [K.at(m + 0.2, -8.4), K.at(m + 1.2, JACKET + 4.0)], OUTLINE, 1.5)
-    K.oval(d, K.at(m - 2.2, -5.4), 1.4, 1.4, BRASS, OUTLINE, 0.9)
-    K.rrect(d, K.home[0] + m - 11.6, K.home[1] - 20.6, K.home[0] + m - 5.0, K.home[1] - 12.4, 0.8, SHIRT, OUTLINE, 1.1)
-    K.rrect(d, K.home[0] + m - 11.0, K.home[1] - 20.0, K.home[0] + m - 5.6, K.home[1] - 17.6, 0.0, RED)
-
-
-def _jacket(hem_back: int, hem_front: int, drop=None):
+def _tied_torso(hem_back: int, hem_front: int, drop=None):
     hb, hf = float(hem_back), float(hem_front)
-    return K.solid(("oni_leader_jacket", hem_back, hem_front), lambda d: K.poly(d, [K.at(x, y) for x, y in _jacket_shape(hb, hf)], WHITE), SUIT, lambda d: _suit(d, 3.0),
-                   outline=1.3)
+    hem = SKIRT if drop is None else min(SKIRT, float(drop))
+
+    def detail(d) -> None:
+        _front(d, hb, hf, tie=True)
+        _tie(d, MIDDLE)
+
+    return K.solid(("oni_leader_trunk_tie", hem_back, hem_front, hem), lambda d: K.poly(d, [K.at(x, y) for x, y in _trunk_shape(hb, hf, hem)], WHITE), PLATE, detail, outline=1.3)
 
 
-def _front_jacket():
-    return K.solid(("oni_leader_front_jacket",), lambda d: K.poly(d, [K.at(x, y) for x, y in _jacket_shape(0.0, 0.0)], WHITE), SUIT, lambda d: _suit(d, 0.0), outline=1.3)
+def _tied_front_torso():
+    return K.solid(("oni_leader_tied_front_trunk",), lambda d: K.poly(d, [K.at(x, y) for x, y in FRONT_TRUNK], WHITE), PLATE,
+                   lambda d: (_front(d, 0.0, 0.0, middle=0.0, tie=True), _tie(d, 0.0)), outline=1.3)
 
+_tied_torso.__dict__.update(_torso.__dict__)
+_tied_front_torso.__dict__.update(_front_torso.__dict__)
 
-_jacket.__dict__.update(_plain_torso.__dict__)
-_jacket.takes_drop = False
-_front_jacket.__dict__.update(_front_torso.__dict__)
 
 def _office_idle(i: int, n: int):
     """At his post: the sword on his back, his hands at his sides, his tie straight."""
@@ -1600,19 +1588,13 @@ def _office_walk(i: int, n: int):
 #: What of him the office changes.
 BUSINESS = dict(
     poses=dict(X.poses, idle=_office_idle, walk=_office_walk),
-    target=BUSINESS_NAME, torso=_jacket, front_torso=_front_jacket,
-    upper_arm=lambda near: [(0.0, 1.0, 14.0, 11.6, SUIT)],
-    forearm=lambda near: [(0.84, 1.02, 9.6, 9.6, SHIRT), (0.0, 0.88, 11.6, 10.8, SUIT)],
-    thigh=lambda near: [(0.0, 1.0, 14.6, 12.6, SUIT)],
-    shin=lambda near: [(0.0, 1.0, 12.6, 11.4, SUIT)],
-    shoe=R.make_shoe(K, HELM_DARK, HELM_DARK, BUILD.ankle_up, long=1.2, sole=OUTLINE),
-    front_shoe=R.make_front_shoe(K, HELM_DARK, OUTLINE, BUILD.ankle_up, wide=1.2),
+    target=BUSINESS_NAME, torso=_tied_torso, front_torso=_tied_front_torso,
 )
 
 
 @contextlib.contextmanager
 def dressed_for_business():
-    """He is in his suit inside this block."""
+    """He wears his tie inside this block."""
     armour = {name: getattr(X, name) for name in BUSINESS}
     X.__dict__.update(BUSINESS)
     try:
