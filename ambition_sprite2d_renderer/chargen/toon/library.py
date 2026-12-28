@@ -81,7 +81,7 @@ READS = {
     "face": {"eye_size", "eye_shape", "iris_scale", "eye_spacing", "brow", "brow_weight", "brow_height", "nose", "nose_size", "nose_length_scale", "nose_width_scale", "nose_projection_scale",
              "makeup", "mouth", "mouth_width", "lips", "jaw", "jaw_width", "chin", "ears"},
     "hair": {"style", "facial", "volume", "length", "beard_length", "beard_width", "ornaments", "ornament_color"},
-    "head": {"species", "muzzle", "ears", "ear_length", "ear_size", "ear_lop", "marking", "cheek_fluff", "stripes", "face_length", "face_mark", "horn_style", "horns",
+    "head": {"species", "muzzle", "ears", "ear_length", "ear_size", "ear_lop", "marking", "cheek_fluff", "stripes", "face_length", "face_mark", "portrait", "horn_style", "horns",
              "flews", "cere", "sheen", "snout_width", "scute_rows"},
     "palette": {"skin", "hair", "eyes"},
     "outfit": {"top", "sleeves", "sleeve_band_side", "sleeve_band_color", "sleeve_band_mark", "neckline", "top_color", "outer", "outer_length", "outer_color", "outer_open", "bottom", "bottom_color", "shoes", "shoe_color",
@@ -92,9 +92,12 @@ READS = {
 def check_settings(spec) -> None:
     """Refuse a record that asks for what this look does not draw."""
     from .beast import BEASTS
+    from .portraits import PORTRAITS
 
     if spec.head.species not in ("human", *BEASTS):
         raise ValueError(f"{spec.name}: the toon look draws no {spec.head.species}")
+    if spec.head.portrait and spec.head.portrait not in PORTRAITS:
+        raise ValueError(f"{spec.name}: there is no portrait {spec.head.portrait!r}, only {sorted(PORTRAITS)}")
     if spec.outfit.wardrobe or getattr(spec, "overlay", ""):
         raise ValueError(f"{spec.name}: the toon look has no wardrobe alternates and no overlay art")
     seeded = _seeded(spec.base, spec.seed, spec.head.species)

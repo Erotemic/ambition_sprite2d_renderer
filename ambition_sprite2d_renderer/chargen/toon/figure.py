@@ -383,6 +383,44 @@ def foot(st: Stage, w: Clothes, depth: str, side: str, z: float) -> None:
     st.part(f"{depth}_foot", f"{depth}_leg_foot", z, draw)
 
 
+def hoof(st: Stage, w: Clothes, depth: str, side: str, z: float) -> None:
+    """A polished hoof with an iron shoe, under a white sock of long hair."""
+    k = st.k
+    A, toe = st.joint(f"{side}_ankle"), st.fig.joints[f"{side}_toe"]
+    ahead = (toe[2] - st.fig.joints[f"{side}_ankle"][2]) * st.view.s
+    drop = st.fig.sole_y - st.fig.joints[f"{side}_ankle"][1]
+    half, ground = st.fig.leg_r[3] + 3.6 * k, A[1] + drop
+    dim = lambda tone: tone if depth == "near" or st.turn < .5 else mix(tone, (84, 40, 104), .25)
+    horn, sock, iron = dim(w.shoe), dim((250, 240, 222)), dim((176, 188, 204))
+    mid = A[0] + ahead * .10
+    top, a, b = ground - 12.5 * k, mid - half * .92, mid + half * .92 + ahead * .10
+    c0, c1 = mid - half * 1.16, mid + half * 1.16 + ahead * .42
+
+    def horn_(p):
+        def shine():
+            p.fill(box(c0 - 4, ground - 2.7 * k, c1 + 4, ground + 3), iron)
+            p.line(f"M {c0 - 4},{ground - 2.7 * k} H {c1 + 4}", IN)
+            x = lerp(a, b, .74)
+            p.line(f"M {x},{lerp(top, ground, .40)} L {lerp(x, lerp(c0, c1, .74), .6)},{ground - 5.0 * k}", FINE * 1.8, mix(horn, (255, 250, 234), .55))
+        p.shape(f"M {a},{top} L {c0},{ground - 1.5} Q {c0},{ground} {c0 + 1.6},{ground} L {c1 - 1.6},{ground} Q {c1},{ground} {c1},{ground - 1.5} L {b},{top} Z", horn, OUT, (-2.4, 0), 0, shine)
+
+    def feather(p):
+        y0, y1 = top - 7.5 * k, top + 2.0 * k
+        n, left, right = 3, a - 1.8 * k, b + 1.8 * k
+        tips = []
+        for i in range(n):
+            x = lerp(left, right, (i + .5) / n)
+            tips += [(lerp(left, right, i / n), y1 - 1.0 * k), (x - .8 * k * st.turn, y1 + (3.4 if i % 2 else 2.0) * k)]
+        p.shape(poly([(A[0] - half * .74, y0), (left + .6 * k, lerp(y0, y1, .55)), *tips, (right, y1 - 1.0 * k), (right - .4 * k, lerp(y0, y1, .55)), (A[0] + half * .74, y0)]), sock, OUT * .85, (-2.0, 0), 0)
+    st.part(f"{depth}_foot", f"{depth}_leg_foot", z, lambda p: (horn_(p), feather(p)))
+    # On the shin too: from behind, a foot is under the trousers.
+    shin = next(q for q in st.parts if q.name == f"{depth}_leg_l")
+    st.part(f"{depth}_feather", shin.bone, shin.z + .3, feather)
+
+
+add("shoes", "hooves", foot=hoof)
+
+
 # The trunk.
 
 def _sides(st: Stage, ys, ease):
@@ -776,11 +814,18 @@ def _scarf(st, p, w):
             lambda: p.line(f"M {lerp(a, b, .2)},{y + 1.6 * k} Q {m},{y + 4.6 * k} {lerp(a, b, .84)},{y + 1.2 * k}", FINE, mix(w.accent, (42, 20, 40), .4)))
 
 
+def tie_at(st):
+    """The knot of a bow tie. The long face of Will Force hides the collar
+    from the front, so there it is lower."""
+    low = 8.0 if st.spec.head.portrait == "will_force" and st.turn < .1 else 3.0
+    return st.at(0, st.fig.y_nb + low * st.k, 2)
+
+
 def _bow_tie(st, p, w):
     if not st.sees(0):
         return
     k = st.k
-    x, y = st.at(0, st.fig.y_nb + 3 * k, 2)
+    x, y = tie_at(st)
     h = 6.6 * k * max(.62, st.view.c)
     for s in (-1, 1):
         p.shape(path([(x, y), (x + s * h * .55, y - 3.6 * k), (x + s * h, y - 3.4 * k), (x + s * h * 1.02, y + 3.4 * k), (x + s * h * .55, y + 3.4 * k)], True), w.accent, IN, (-1.4, 0), 0)

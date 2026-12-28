@@ -1501,9 +1501,12 @@ def build_library(fig: Figure, grip: str = "blade", *,
                                             k.pose(head=(9, 8), rh=k.hand(R, 0.38, -0.06, -0.1, pole=(0.5, 0.6, -0.4)),
                                                    lh=k.hand(Lf, 0.35, 0.45, -0.1), face="look_up")]), view="front_3q", cat="social"))
 
+    # A long neck puts the face where the hand is, so the hand goes out from it.
+    aside = max(0.0, min(1.0, (k.fig.spec.body.neck - 1.2) / 1.4))
+
     def wave(ph: float) -> Pose:
         s = math.sin(ph)
-        return k.pose(lean=-2, head=(-4, 0), rh=k.hand(R, 0.3, -0.75, 0.45 + 0.12 * s, pole=(0.8, 0.3, -0.3)), face="happy", vis="rest" if s < 0 else "e",
+        return k.pose(lean=-2, head=(-4, 0), rh=k.hand(R, 0.3 - 0.45 * aside, -0.75 + 0.15 * aside, 0.45 + 0.30 * aside + 0.12 * s, pole=(0.8, 0.3, -0.3)), face="happy", vis="rest" if s < 0 else "e",
                       open_right=1.0)
 
     add(_seq("wave", 8, 90, True, _cycle([wave(2 * math.pi * i / 8) for i in range(8)]), view="front_3q", cat="social"))

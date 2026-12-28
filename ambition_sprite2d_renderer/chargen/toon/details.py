@@ -17,7 +17,7 @@ from typing import Callable, Dict
 from ...authoring.toon_pen import box, oval, path, poly
 from ..draw import SIDES
 from ..drape import PANEL_BONES
-from .figure import Clothes, _hem, _joint, limb, st_neck, trunk_outline
+from .figure import Clothes, _hem, _joint, limb, st_neck, tie_at, trunk_outline
 from .stage import FINE, IN, INK, LIT, OUT, Stage, lerp, mix, shade_of, vivid
 
 GOLD, STEEL, LEATHER, LINEN = (240, 190, 84), (176, 188, 204), (134, 84, 52), (248, 240, 222)
@@ -1040,7 +1040,37 @@ def atom_badge(st, w):
             ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
             p.line(path([(x + (q * ca - r * sa) * c, y + 2.2 * k + q * sa + r * ca) for q, r in u], True), FINE * .9, LINEN)
         p.fill(oval(x, y + 2.2 * k, 1.1 * k * c, 1.1 * k), GOLD)
-    _on_breast(st, w, "atom_badge", -42, draw, 2)
+    _on_breast(st, w, "atom_badge", -27, draw, 3)
+
+
+@detail
+def tie_dots(st, w):
+    """White dots on a bow tie."""
+    k = st.k
+
+    def draw(p):
+        x, y = tie_at(st)
+        c = max(.62, st.view.c)
+        for dx, dy in ((-4.6, -1.4), (-3.2, 1.4), (3.2, -1.2), (4.7, 1.5)):
+            p.fill(oval(x + dx * k * c, y + dy * k, .85 * k * c, .85 * k), LINEN)
+    if st.sees(0):
+        on(st, "neckwear", "tie_dots", draw, .05)
+
+
+@detail
+def flap_pockets(st, w):
+    """The two patch pockets of a lab coat, low on its front."""
+    k, fig = st.k, st.fig
+    tone = mix(w.outer, (255, 250, 234), .14)
+
+    def draw(p):
+        y = fig.y_hip + 3 * k
+        for a in (-52, 52):
+            if st.sees(a):
+                x, h = st.at(a, y, 6 * k)[0], 6.6 * k * max(.55, st.view.facing(a))
+                p.shape(box(x - h, y, x + h, y + 14 * k, 1.6 * k), tone, IN, 0, 0)
+                p.shape(box(x - h - .6 * k, y - 1.5 * k, x + h + .6 * k, y + 3.4 * k, 1.2 * k), tone, IN, 0, 0)
+    on(st, "coat_front", "flap_pockets", draw, .06)
 
 
 @detail

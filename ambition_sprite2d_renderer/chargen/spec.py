@@ -66,7 +66,7 @@ OUTER_LENGTHS = ("hip", "knee", "ankle", "midcalf", "waist")
 BOTTOMS = ("trousers", "shorts", "skirt", "long_skirt", "none")
 #: ``geta``: tabi socks on raised wooden sandals (two teeth, a thong strap),
 #: ``outfit.geta_height`` tall. Geta raise the whole figure.
-SHOES = ("shoes", "boots", "geta", "none")
+SHOES = ("shoes", "boots", "geta", "hooves", "none")
 #: How shoes and boots are built: ``chunky`` is a heavy work boot (a thick
 #: sole, a broad toe, a wide shaft with a turned cuff). ``tailored`` is a
 #: moderately broad leather shoe with a welt, heel and laced vamp.
@@ -455,6 +455,8 @@ class Head:
     face_length: float = 1.0
     #: Horse: the white face marking (``FACE_MARKS``).
     face_mark: str = "none"
+    #: The own head of a main character, or none (``toon.portraits``).
+    portrait: str = ""
     #: Bird: the crest's shape (``CRESTS``).
     crest: str = "tuft"
     #: Bird: the crest's feathers' length, 1 as drawn.
@@ -755,7 +757,7 @@ SPECIES_KNOBS: Dict[str, Tuple[str, ...]] = {
     "ram": ("horns", "horn_style", "beard"),
     "owl": ("ear_tufts", "disc"),
 }
-HEAD_KNOB_DEFAULTS: Dict[str, Any] = {f.name: f.default for f in fields(Head) if f.name not in ("species", "muzzle", "ears")}
+HEAD_KNOB_DEFAULTS: Dict[str, Any] = {f.name: f.default for f in fields(Head) if f.name not in ("species", "muzzle", "ears", "portrait")}
 #: Fields added after the first records: a record writes one only when it is
 #: not at its default, so an older record (and its SVG) stays as it was.
 OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
@@ -877,6 +879,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("hair", "scalp_lock_coverage"): 0.0,
     ("hair", "lock_volume"): 0.0,
     ("hair", "bun_puff"): 0.0,
+    ("head", "portrait"): "",
     ("outfit", "trim_color"): "",
     ("outfit", "motif"): "none",
     ("outfit", "obi_color"): "",
@@ -934,7 +937,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "body.bust_lift": (-1.0, 1.0),
     "body.legs": (0.9, 1.1),
     "body.arms": (0.9, 1.1),
-    "body.neck": (0.8, 1.2),
+    "body.neck": (0.8, 2.6),
     "body.trapezius": (0.0, 1.5),
     "body.limbs": (0.8, 1.4),
     "body.limb_definition": (0.0, 1.5),
@@ -1229,6 +1232,9 @@ def validate(spec: CharacterSpec) -> List[str]:
     # Geta raise the whole figure, so the rig's bones differ from a figure in
     # shoes: geta and other footwear cannot be swapped in one rig.
     shoes = {spec.outfit.shoes} | {i.partition(":")[2] for i in spec.outfit.wardrobe if i.startswith("footwear:")}
+    for what, name in (("head.portrait", spec.head.portrait), ("outfit.shoes", "hooves" if "hooves" in shoes else "")):
+        if name and spec.family != "toon":
+            errors.append(f"{what}={name}: only the toon family draws it")
     if "geta" in shoes and len(shoes) > 1:
         errors.append("outfit.wardrobe: geta and other footwear cannot be alternates of each other (geta raise the figure)")
     return errors

@@ -12,8 +12,8 @@ from ambition_sprite2d_renderer.chargen.toon.solid import cone, outline, thin
 from test_chargen_toon import VIEW_BY_KEY, VIEWS, parts, person
 
 
-def beast(species, base="average_female", **more):
-    return person(base, head={"species": species}, **more)
+def beast(species, base="average_female", portrait="", **more):
+    return person(base, head={"species": species, **({"portrait": portrait} if portrait else {})}, **more)
 
 
 def painted(drawn, fig, size=(420, 300)):
@@ -129,8 +129,21 @@ def test_the_head_of_an_alligator_is_low_and_long_with_its_eyes_on_the_top():
     assert drawn["face_eyes__neutral_far"].opacity == drawn["face_eyes__neutral"].opacity
 
 
-def test_only_an_author_gives_a_horse_a_moustache_and_a_quiff():
-    """The seed gives each record some hair, and an animal has its coat."""
-    names = lambda spec: {p.name for p in parts(spec, VIEW_BY_KEY["front_3q"])}
-    assert not {"facial_hair", "quiff"} & names(beast("horse", hair={"facial": "mustache"}))
-    assert {"facial_hair", "quiff"} <= names(beast("horse", hair={"facial": "handlebar", "style": "pompadour"}))
+def test_will_force_has_a_head_that_no_other_horse_has():
+    own = {"facial_hair", "quiff", "tail", "horse_neck"}
+    for key in ("front", "front_3q", "side", "back_3q", "back"):
+        names = lambda spec: {p.name for p in parts(spec, VIEW_BY_KEY[key])}
+        assert own - (set() if VIEW_BY_KEY[key].c > -.1 else {"facial_hair"}) <= names(beast("horse", portrait="will_force"))
+        # The seed gives each record some hair, and an animal has its coat.
+        assert not own & names(beast("horse", hair={"facial": "handlebar", "style": "pompadour"}))
+
+
+def test_a_portrait_and_hooves_are_of_the_toon_look():
+    from dataclasses import replace
+
+    spec = beast("horse", portrait="will_force", outfit={"shoes": "hooves"})
+    assert "near_feather" in {p.name for p in parts(spec, VIEW_BY_KEY["side"])}
+    assert len(specs.validate(replace(spec, family="standard"))) == 2
+    with pytest.raises(ValueError, match="no portrait"):
+        parts(beast("horse", portrait="nobody"), VIEW_BY_KEY["side"])
+

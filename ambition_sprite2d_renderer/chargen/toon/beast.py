@@ -48,6 +48,8 @@ class Beast(Head):
     HAT = 1.0
     #: A line from the nose down to the lip.
     PHILTRUM = True
+    #: Whether it has a haircut, that its ears come out through.
+    COMBED = False
 
     def __init__(self, st: Stage):
         super().__init__(st)
@@ -57,8 +59,6 @@ class Beast(Head):
         self.pale = mix(self.fur, CREAM, self.PALE)
         self.reach = self.spec.muzzle
         self.hatted = st.spec.outfit.hat != "none"
-        #: A mane that is combed as hair is (a news anchor's).
-        self.quiffed = st.spec.hair.style == "pompadour" and not self.hatted
         self._forms = self.skull() + self.snout()
         if not self.hatted:
             self._forms += [self.stalk(ear, s) for ear in self.horns_up() for s in (-1, 1)]
@@ -135,7 +135,7 @@ class Beast(Head):
                     continue  # it is behind the head
                 # An ear that hangs is over the arm of a pair of glasses.
                 st.part(f"ear_{'left' if s > 0 else 'right'}", "head", 55.2 if near else 49.4, lambda p, s=s, ear=ear: self.ear(p, s, ear))
-        if self.hatted or self.quiffed:
+        if self.hatted or self.COMBED:
             # They come out through the hat, or through the hair.
             for ear in self.horns_up():
                 for s in (1, -1):
@@ -170,7 +170,7 @@ class Beast(Head):
 
     def marks(self, p) -> None:
         """What is on the coat. It is cut by the outline of the head."""
-        if not self.hatted and not self.quiffed:
+        if not self.hatted and not self.COMBED:
             for ear in self.horns_up():
                 for s in (-1, 1):
                     self.hollow(p, s, ear)
@@ -418,9 +418,6 @@ class Horse(Beast):
 
     def muzzle_patch(self, p):
         k = .66 + .24 * self.spec.face_length
-        if self.quiffed:
-            # A bay's muzzle is dusky.
-            self.pale = mix(self.fur, (84, 46, 52), .36)
         p.fill(self.round([cone((s * .06, .30, k - .02, .21), (s * .06, .46, k + .08, .21)) for s in (-1, 1)], .06), self.pale)
         if self.st.turn < .1:
             for s in (-1, 1):
@@ -437,45 +434,7 @@ class Horse(Beast):
                     x, y = self.put(s * .115, .555 if self.st.turn < .1 else .575, .645 + .21 * self.spec.face_length)
                     p.fill(oval(x, y, self.hh * .036 * lerp(1, .8, self.st.turn), self.hh * .042), mix(self.fur, INK, .75))
         self.st.part("nose", "head", 55.0, nostrils)
-        self.st.part("forelock", "head", 56.0, lambda p: self.locks(p, [(0, .30, .02), (.02, .34, .16), (0, .33, .30), (-.05, .32, .15)], .055) if not self.hatted and not self.quiffed else None)
-        if self.st.spec.hair.facial == "handlebar":  # the seed never gives it
-            self.st.part("facial_hair", "head", 55.1, self.moustache)
-
-    def moustache(self, p) -> None:
-        """Between the nostrils and the lip, and its ends turn up."""
-        v = .66 + .21 * self.spec.face_length
-        for s in (1, -1):
-            if self.depth(s * .5, 1) < -.05:
-                continue
-            half = [(0, .60, .050), (.07, .61, .012), (.16, .57, .022), (.245, .48, .040), (.315, .40, -.030), (.320, .40, .070), (.255, .46, .150), (.15, .56, .168), (.06, .60, .135), (0, .61, .110)]
-            pts = [self.put(s * l, z, v + dv) for l, z, dv in half]
-            p.shape(path(pts, True), mix(self.mark, INK, .30), IN, 0, 0)
-            a, b = self.put(s * .06, .61, v + .070), self.put(s * .245, .48, v + .098)
-            p.line(f"M {a[0]},{a[1]} Q {(a[0] + b[0]) / 2},{(a[1] + b[1]) / 2 + self.hh * .012} {b[0]},{b[1]}", FINE * 1.2, mix(self.mark, (176, 92, 50), .35))
-
-    def quiff(self) -> None:
-        """The mane swept up from the brow and back over the crown, to his
-        left. It is a mass with a few combed lines on it."""
-        st, hh = self.st, self.hh
-        mass = [[(l, z, v, r)] for l, z, v, r in (
-            (-.13, .24, .02, .12), (.02, .35, -.08, .150), (.17, .32, -.13, .150), (-.10, .13, -.09, .16), (.10, .14, -.18, .180), (.24, .10, -.09, .15),
-            (0, -.08, -.12, .20), (.21, -.10, -.02, .16), (-.20, -.08, .0, .15), (0, -.28, .0, .19), (.17, -.28, .10, .16), (-.17, -.28, .10, .16), (-.28, .04, .12, .10), (.30, .02, .10, .11))]
-        d = self.round(mass, .06, .04)
-        # Lit on the top and dark under the roll.
-        top = self.round([[(l * .94 + .02, z * .94 - .02, v - .060, r * .84)] for ((l, z, v, r),) in mass], .06, .04)
-        lit = mix(self.mark, (176, 92, 50), .28)
-        dark, light = mix(self.mark, INK, .45), mix(lit, (240, 190, 130), .40)
-        combed = [([(-.20, .28, .05), (-.06, .46, -.05), (.10, .46, -.17), (.24, .30, -.24), (.30, .10, -.20)], dark), ([(-.24, .22, .02), (-.10, .34, -.12), (.06, .30, -.25), (.18, .16, -.31)], light),
-                  ([(-.32, .0, .08), (-.24, -.06, -.08), (-.10, -.20, -.20), (.04, -.36, -.12), (.08, -.46, .06)], dark), ([(.38, .08, .06), (.36, -.10, -.02), (.26, -.30, .04), (.14, -.44, .16)], dark),
-                  ([(-.34, -.10, .12), (-.28, -.26, .06), (-.16, -.42, .08), (-.06, -.48, .18)], light)]
-
-        def lines(p):
-            p.fill(top, lit)
-            for places, tone in combed:
-                near = [self.put(*q) for q in places if self.depth(q[0], q[1]) > -.02]
-                if len(near) > 2:
-                    p.line(path(near), FINE * 1.3, tone)
-        st.part("quiff", "head", 56.4, lambda p: p.shape(d, self.mark, OUT, (-hh * .07, 0), LIT, lambda: lines(p)))
+        self.st.part("forelock", "head", 56.0, lambda p: self.locks(p, [(0, .30, .02), (.02, .34, .16), (0, .33, .30), (-.05, .32, .15)], .055) if not self.hatted else None)
 
     def locks(self, p, places, r):
         p.shape(self.round([[(l, z, v, r * (1 if i % 2 else .8)) for i, (l, z, v) in enumerate(places)]], .06), self.mark, OUT * .85, (-1.4, 0), 0)
@@ -485,8 +444,6 @@ class Horse(Beast):
         mane = [(0, -.10, .02, .10), (0, -.28, .08, .12), (0, -.42, .24, .12), (0, -.48, .42, .12), (0, -.46, .60, .12), (0, -.42, .78, .11), (0, -.38, .94, .09)]
         d = self.round([[q] for q in mane], .05, .035)
         self.st.part("mane", "head", 49.0 if self.st.front else 52.0, lambda p: p.shape(d, self.mark, OUT, (-self.hh * .05, 0), LIT))
-        if self.quiffed:
-            self.quiff()
         super().paint()
 
 
@@ -963,7 +920,9 @@ BEASTS: Dict[str, Type[Beast]] = {"dog": Dog, "cat": Cat, "rabbit": Rabbit, "hor
 
 
 def draw(st: Stage) -> None:
-    h = BEASTS[st.spec.head.species](st)
+    from .portraits import PORTRAITS
+
+    h = (PORTRAITS.get(st.spec.head.portrait) or BEASTS[st.spec.head.species])(st)
     st.head = h
     h.paint()
     if st.front:

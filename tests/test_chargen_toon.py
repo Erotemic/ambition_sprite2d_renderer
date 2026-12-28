@@ -332,7 +332,7 @@ def test_each_detail_draws_on_each_build_in_each_view():
     for base in ("slim_female", "heavy_male"):
         for outer in ("apron", "robe", "vest"):
             skirt = "long_skirt" if outer == "vest" else "trousers"
-            spec = person(base, outfit={"top": "tunic", "outer": outer, "outer_length": "knee", "bottom": skirt}, hair={"style": "bun"})
+            spec = person(base, outfit={"top": "tunic", "outer": outer, "outer_length": "knee", "bottom": skirt, "accessories": ["bow_tie"] if outer == "vest" else []}, hair={"style": "bun"})
             for view in VIEWS:
                 plain = {p.name for p in parts(spec, view)}
                 for name in DETAILS:
