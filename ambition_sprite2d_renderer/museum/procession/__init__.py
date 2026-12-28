@@ -2,6 +2,7 @@
 
 The first three pairs are editable SVG drawings from the original painters.
 The fourth pair uses the white coat and the first fighter's wrench.
+The last pair is the present one, and it only walks.
 """
 
 from functools import lru_cache
@@ -31,6 +32,24 @@ def study(name, height):
     return figure.resize(
         (round(figure.width * height / figure.height), height), Image.Resampling.LANCZOS
     )
+
+
+@lru_cache(maxsize=1)
+def present_pair():
+    """Alice and Bob as they are now, at the height of the other walkers."""
+    from ...targets.characters import alice_v3, bob_v2
+
+    sheet = alice_v3.AliceSheet(["walk"])
+    rows = ([sheet.render_frame("walk", i, 8) for i in range(8)], [bob_v2.render_frame("walk", i, 8) for i in range(8)])
+
+    def fit(frames, height):
+        # One window for the row keeps the foot motion in the frame.
+        boxes = [f.getbbox() for f in frames]
+        box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+        size = round((box[2] - box[0]) * height / (box[3] - box[1])), height
+        return [f.crop(box).resize(size, Image.Resampling.LANCZOS) for f in frames]
+
+    return list(zip(fit(rows[0], 206), fit(rows[1], 212)))
 
 
 @lru_cache(maxsize=len(STUDIES))
@@ -76,7 +95,7 @@ def panel(index, alice, bob):
                 ("#301831", "#8a4d34", "#ffd68b", "#c78440", "#75402f")
             ):
                 pen.rectangle((0, y + 2 * offset, w, y + 2 * offset + 1), color)
-        pair = walking_pair(alice, bob)[i]
+        pair = walking_pair(alice, bob)[i] if alice else present_pair()[i]
         for baseline, ink, ground, name, walker in zip(
             (230, 476), ("#5bccca", "#ecad54"), ("#648397", "#936659"), (alice, bob), pair
         ):
