@@ -204,6 +204,14 @@ variants:
       name: alice_v3
     reference:
       commit: 87b28fa7a
+  bob.bob_v2:
+    lineage: bob
+    label: 'v2: drawn by hand, flat colour, a multi-tool'
+    source:
+      kind: target
+      name: bob_v2
+    reference:
+      commit: 2d0c29b40
   player_robot.robot:
     lineage: player_robot
     label: v0, redrawn as rig pieces

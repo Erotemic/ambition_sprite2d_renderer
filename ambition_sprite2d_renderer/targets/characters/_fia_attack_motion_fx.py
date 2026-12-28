@@ -87,6 +87,7 @@ def release_surge(animation, index, count):
 @lru_cache(maxsize=512)
 def pose_anchors(sheet, animation, index, count):
     """Use exactly the rig, facing and planting of the native rendered row."""
+    if hasattr(sheet,'joint_points'):return sheet.joint_points(animation,index,count)
     row=sheet.publication.mirror_of.get(animation,animation)
     mirror=animation!=row
     docs,other=(sheet.mirrored_docs,sheet.docs) if mirror else (sheet.docs,sheet.mirrored_docs or sheet.docs)
