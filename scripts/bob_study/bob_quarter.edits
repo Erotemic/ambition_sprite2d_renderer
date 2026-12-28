@@ -1,0 +1,32 @@
+merge hair 19 20 28 41 45 44 gap 26
+merge vest 5 24 23 gap 34
+merge shirt 38 18 gap 34
+merge belt 36 42 50 gap 30
+merge far_hand 17 46 gap 4
+name 9 face
+name 8 beard
+name 31 ear
+name 35 neck
+name 3 scarf
+name 11 scarf_tail
+name 12 strap
+name 6 bag
+name 0 trousers
+name 1 sleeve
+name 14 roll
+name 7 forearm
+name 10 hand
+name 32 far_sleeve
+name 22 far_roll
+name 15 far_forearm
+name 29 goggle
+name 33 goggle_strap
+under face beard goggle hair
+under neck beard scarf ear
+under hair goggle_strap goggle ear face
+under sleeve scarf roll
+under vest scarf strap bag belt
+simplify scarf 3
+simplify vest 3
+order scarf_tail far_hand far_sleeve far_forearm 30 far_roll 26 4 16 25 2 13 trousers vest shirt belt strap neck hair face beard ear
+front bag 40 scarf hand forearm 21 sleeve roll goggle_strap goggle
