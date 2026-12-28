@@ -6,9 +6,10 @@ import math
 
 from .._alice_v3.face import stroke
 from .._cast.drawing import INK, c, rounded
+from .._cast.marks import Seat, outline
 from .drawing import C, FINE, HEAD, SHADE, edge_bands, gold, limb, mirror
 
-C.update(mf_red='#9c1730', mf_red_sh='#6d1026', mf_black='#33252d', mf_black_sh='#1f161c', mf_gold='#f5b526', mf_gold_sh='#c07f14', mf_gold_lt='#ffe98a', mf_hair='#dd2742', mf_hair_sh='#8e1430', mf_mass='#5a0c22', mf_skin='#fbcca4', mf_skin_sh='#e59a78', mf_glow='#fffbe8', mf_lens='#fffdf6', mf_rim='#c3142c', mf_lining='#a5152f')
+C.update(mf_red='#9c1730', mf_red_sh='#6d1026', mf_black='#33252d', mf_black_sh='#1f161c', mf_gold='#f5b526', mf_gold_sh='#c07f14', mf_gold_lt='#ffe98a', mf_hair='#dd2742', mf_hair_sh='#8e1430', mf_mass='#5a0c22', mf_skin='#fbcca4', mf_skin_sh='#e59a78', mf_glow='#fffbe8', mf_lens='#fffdf6', mf_rim='#c3142c', mf_warm='#7c4a1a', mf_lining='#a5152f')
 SHADE.update({k: 1.0 for k in C if k.startswith('mf_')})
 S = lambda *q: [c(*k[:2]) for k in q]                # a shape with a corner at every point
 MIDDLE = 3                                           # the middle of the sheets, in the front view
@@ -36,7 +37,7 @@ LOCKS = dict(
           [(44, -40, 11), (72, 0, 14), (76, 42, 12), (52, 62, 7), (42, 46, 1)], [(4, -132, 14), (34, -76, 16), (36, -18, 16), (4, 34, 17), (-22, 70, 14), (6, 108, 11), (20, 136, 1)]])
 #: The locks that rise from her parting and fly out over the rest. They are in front of her head.
 CROWN = dict(front=[[(34, -138, 7), (60, -112, 9), (68, -78, 8), (72, -38, 10), (94, -10, 11), (116, 12, 8), (112, 38, 1)],
-                    [(-4, -146, 5), (-40, -128, 9), (-66, -100, 10), (-96, -82, 9), (-122, -86, 5), (-126, -102, 1)], [(28, -142, 5), (12, -122, 10), (-14, -102, 12), (-40, -76, 11), (-58, -44, 10), (-88, -28, 9), (-116, -32, 6), (-122, -48, 1)]],
+                    [(-4, -146, 5), (-40, -128, 9), (-66, -100, 10), (-96, -82, 9), (-122, -86, 5), (-126, -102, 1)], [(28, -144, 5), (8, -128, 9), (-22, -109, 11), (-52, -88, 11), (-76, -58, 10), (-100, -34, 9), (-124, -36, 6), (-128, -52, 1)]],
              quarter=[[(-10, -146, 5), (-50, -128, 9), (-80, -102, 10), (-114, -88, 9), (-142, -92, 5), (-146, -108, 1)], [(24, -142, 5), (8, -122, 10), (-22, -102, 12), (-52, -76, 11), (-74, -44, 10), (-106, -28, 9), (-136, -32, 6), (-144, -48, 1)]],
              side=[[(-22, -146, 5), (-62, -128, 9), (-92, -102, 10), (-126, -88, 9), (-152, -92, 5), (-156, -108, 1)], [(14, -142, 5), (-4, -122, 10), (-36, -102, 12), (-68, -76, 11), (-88, -42, 10), (-118, -24, 9), (-148, -28, 6), (-156, -44, 1)]], back=[])
 #: Heart of Gold: these locks have a stream of gold in them.
@@ -64,8 +65,10 @@ TOP = dict(front=_half + [c(MIDDLE, 202)] + flip(_half),
            side=[(-34, 8), (-46, 46), (-46, 92), (-36, 130), (-36, 160), c(-44, 206), c(-6, 199), c(42, 234), (43, 200), (42, 150), (47, 120), (58, 92), (56, 74), (36, 52), (14, 36), (8, 12)],
            back=[(-28, 12), (-66, 34), (-75, 52), (-70, 74), (-54, 100), (-38, 150), (-43, 172), c(-64, 210), c(-30, 235), c(0, 207), c(30, 235), c(64, 210), (43, 172), (38, 150), (54, 100), (70, 74), (75, 52), (66, 34), (28, 12)])
 _line = [(-13, 47), c(-50, 62), (-18, 86), (-9, 106), (-14, 122), (-12, 160), c(-34, 226)]
-LINES = dict(front=(_line, flip(_line)[::-1]), quarter=([(-6, 48), c(-36, 60), (-2, 84), (12, 104), (11, 122), (10, 160), c(-9, 224)], [(20, 50), c(46, 72), (37, 106), (34, 122), (33, 160), c(44, 224)]), side=([(10, 48), (44, 76), (49, 96), (39, 120), (37, 160), c(39, 228)],),
+LINES = dict(front=(_line, flip(_line)[::-1]), quarter=([(6, 49), c(-28, 61), (-4, 77), (15, 92), (23, 108), (21, 125), (13, 160), c(-9, 224)], [(30, 49), c(52, 74), (49, 94), (45, 112), (42, 130), (37, 160), c(44, 224)]), side=([(10, 48), (44, 76), (49, 96), (39, 120), (37, 160), c(39, 228)],),
              back=([(-14, 146), (-12, 164), c(-29, 226)], [(14, 146), (12, 164), c(29, 226)]))
+#: From the side, the gold of the dark top goes round the heart.
+GOLD_SIDE = [(30, 47), (14, 51), c(7, 63), (24, 74), (42, 88), (47, 102), (40, 122), (37, 160)]
 #: The dark sides of the crimson top.
 PANEL = dict(front=[c(-90, 40), c(-58, 62), (-50, 66), (-18, 86), (-9, 106), (-14, 122), (-12, 160), c(-34, 226), c(-90, 240)], quarter=[c(-90, 70), (-40, 80), (-4, 96), (-6, 120), c(-8, 166), c(-90, 166)], side=[c(-60, 80), (6, 84), (24, 98), c(20, 166), c(-60, 166)], back=[c(-90, 60), (-40, 70), (-20, 110), (-12, 164), c(-29, 226), c(-90, 240)])
 #: The part of the dark top that the gold form has no peplum under: it ends at her waist.
@@ -77,12 +80,13 @@ def draw_top(p, v, form):
     if red: shades = [(moved(PANEL[n], dx), 'mf_black')] + ([(moved(flip(PANEL[n]) if n == 'front' else mirror(PANEL[n])[::-1], dx), 'mf_black')] if n in ('front', 'back') else [])
     shades.append((moved([c(-90, 88), (-30, 104), (30, 104), c(90, 88), c(90, 100), (30, 118), (-30, 118), c(-90, 100)], dx), 'mf_red_sh' if red else 'mf_black_sh'))
     if red: hem = [k for k in q if k[1] > 198]; shades += [(s, 'mf_gold') for s in edge_bands(hem[::-1], 7)]
+    if not red and n in CHEST: shades += heart(n)
     p.shape(q, 'mf_red' if red else 'mf_black', *shades)
-    for line in LINES[n]:
+    for line in (GOLD_SIDE,) if n == 'side' and not red else LINES[n]:
         line = moved(line if red else [k for k in line if k[1] < WAIST], dx)
         if len(line) > 1: p.mark(line, 'mf_gold', 6.4)
-    if n == 'front': p.shape(S((-6, 48), (MIDDLE, 78), (12, 48)), 'mf_skin' if red else 'mf_black', line=False)
-    if n == 'quarter' and red: p.shape(moved(S((6, 46), (24, 74), (20, 48)), dx), 'mf_skin', line=False)
+    if n == 'front' and red: p.shape(S((-6, 48), (MIDDLE, 78), (12, 48)), 'mf_skin', line=False)
+    if n == 'quarter' and red: p.shape(moved(S((13, 47), (36, 77), (27, 49)), dx), 'mf_skin', line=False)
 
 
 COLLAR = dict(front=([c(-24, 8), c(-9, 14), c(-1, 42), (-14, 40), c(-27, 32)],), quarter=([c(-44, 2), (-26, 6), c(-13, 14), c(0, 44), (-24, 38), c(-46, 30)], [c(2, 14), c(6, 20), c(8, 42), c(1, 36)]), side=([c(-37, 3), (-10, 6), c(4, 14), c(9, 36), (-10, 36), c(-40, 32)],), back=([c(-27, 6), (0, 10), c(27, 6), c(30, 32), (0, 36), c(-30, 32)],))
@@ -98,25 +102,33 @@ def draw_collar(p, v, form):
 
 def draw_shoulder(p, v, i, form):
     """A short gold line on each shoulder."""
-    L = dict(front=([(-72, 36), (-62, 37), (-42, 35)], [(78, 36), (68, 37), (48, 35)]), quarter=([(-88, 36), (-74, 30), (-54, 40), (-46, 54)], [(28, 40), (40, 44), (43, 52)]), side=([(-42, 44), (-30, 30), (-8, 32), (4, 50)], None), back=([(72, 36), (60, 35), (42, 32)], [(-72, 36), (-60, 35), (-42, 32)]))[v.name][i]
+    L = dict(front=([(-72, 36), (-62, 37), (-42, 35)], [(78, 36), (68, 37), (48, 35)]), quarter=([(-88, 36), (-74, 30), (-54, 40), (-46, 54)], [(34, 38), (45, 42), (50, 51)]), side=([(-42, 44), (-30, 30), (-8, 32), (4, 50)], None), back=([(72, 36), (60, 35), (42, 32)], [(-72, 36), (-60, 35), (-42, 32)]))[v.name][i]
     k = 1.0 if form == 'chaos' else 1.6                  # an epaulette for Heart of Gold
     if L: p.mark(moved(L, SHIFT[v.name]), INK, 11 * k); p.mark(moved(L, SHIFT[v.name]), 'mf_gold', 5.6 * k + (k - 1) * 3)
 
 
-def diamond(p, x, y, w, h):
-    p.shape(S((x, y - h), (x + w, y), (x, y + h), (x - w, y)), 'mf_gold', (S((x, y - h), (x + w, y), (x, y + h)), 'mf_gold_sh')); p.shape(S((x, y - h * .5), (x + w * .5, y), (x, y + h * .5), (x - w * .5, y)), 'mf_gold_lt', line=False)
+def diamond(p, seat, w, h):
+    """A cut stone in gold. The half that is turned from the light is darker."""
+    kite = lambda k: [(0, -h * k), (w * k, 0), (0, h * k), (-w * k, 0)]; at = lambda q, wall=0.0: S(*seat.put(q, w, wall))
+    for wall in (1, 0): outline(p, at(kite(1), wall), 7)
+    if any(seat.edge): p.shape(at(kite(1), 1), 'mf_gold_sh', line=False)
+    p.shape(at(kite(1)), 'mf_gold', (at([(0, -h), (w * 1.5, 0), (0, h)]), 'mf_gold_sh'), line=False); p.shape(at(kite(.46)), 'mf_gold_lt', line=False)
 
 
-def heart(x, y, r, squeeze=1.0):
-    return [c(x, y + r * 1.15), (x - r * .62 * squeeze, y + r * .45), (x - r * 1.05 * squeeze, y - r * .2), (x - r * .78 * squeeze, y - r * .78), (x - r * .3 * squeeze, y - r * .74), c(x, y - r * .36), (x + r * .3 * squeeze, y - r * .74), (x + r * .78 * squeeze, y - r * .78), (x + r * 1.05 * squeeze, y - r * .2), (x + r * .62 * squeeze, y + r * .45)]
+#: A heart that is 2 wide, from its middle: the notch, the right side, the tip, the left side.
+HEART = [c(0, -.42), (.30, -.76), (.74, -.80), (1.0, -.28), (.62, .42), c(0, 1.12), (-.62, .42), (-1.0, -.28), (-.74, -.80), (-.30, -.76)]
+#: How each jewel lies on her chest.
+THROAT = dict(front=Seat(MIDDLE, 44, edge=(0, 2)), quarter=Seat(3, 41, across=(.95, -.30), down=(.44, .90), edge=(-2, 1.6)), side=Seat(9, 39, across=(.55, -.62), down=(.72, .58)))
+CHEST = dict(front=Seat(MIDDLE, 72), quarter=Seat(14, 73, across=(.86, .07), down=(.26, .96), wrap=.20), side=Seat(33, 64, across=(.62, -.04), down=(.34, .94), wrap=.30))
 
 
 def draw_clasp(p, v, form):
-    at = dict(front=(MIDDLE, 44), quarter=(4 + SHIFT['quarter'], 42), side=(9 + SHIFT['side'], 42)).get(v.name)
-    if not at: return
-    if form == 'chaos': diamond(p, *at, 9 if v.name != 'side' else 7, 15); return
-    x, y, k = dict(front=(MIDDLE, 72, 1.0), quarter=(17 + SHIFT['quarter'], 70, .9), side=(47 + SHIFT['side'], 72, .42))[v.name]
-    p.shape(heart(x, y, 25, k), 'mf_gold', line=False); p.shape(heart(x, y, 19, k), 'mf_glow', line=False)
+    if form == 'chaos' and v.name in THROAT: diamond(p, THROAT[v.name], 9, 15)
+
+
+def heart(view):
+    """The heart of light, as shades of her top: it is in the cloth and ends where her chest turns away. Its light falls on the cloth round it."""
+    seat = CHEST[view]; at = lambda r: seat.put([(x * r, y * r, *k) for x, y, *k in HEART], r); return [(at(27), 'mf_warm'), (at(22.5), 'mf_gold'), (at(18), 'mf_glow')]
 
 # ---- arms and legs ----------------------------------------------------------------------------------------------------------------
 
@@ -179,7 +191,7 @@ def draw_sash(p, v):
     if right - m > 14: parts.append(fall(1, right))
     if m - left > 14: parts.append(fall(-1, left))
     for q in parts: p.shape(q, 'mf_black', *gold(q[2:] if len(q) == 4 else q[2:5], mid(q), 7, 'mf_gold'), *gold(q[1:3] + [q[3]] if len(q) == 4 else q[:2], mid(q), 7, 'mf_gold'))
-    diamond(p, m, 175, 11 if v.name != 'side' else 8, 18)
+    diamond(p, Seat(m, 175, across=dict(quarter=(.85, 0), side=(.6, 0)).get(v.name, (1, 0))), 11, 18)
 
 # ---- glasses ----------------------------------------------------------------------------------------------------------------------
 

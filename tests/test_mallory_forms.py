@@ -28,3 +28,14 @@ def test_she_is_whole_under_her_hair_and_clothes(form, view):
     names = {p.track for p in parts.figure(FORMS[form][0].actor().look("calm"), view)[0]}
     assert {"top", "hips", "head", "mane", "near_upper", "far_upper", "near_lower", "far_lower", "near_thigh", "far_thigh"} <= names and sum(n.startswith("lock_") for n in names) == len(forms.LOCKS[view])
     assert ("near_panel" in names) == (form == "gold") and not names & {"near_skirt", "coat_chest", "tail"}
+
+
+def test_a_worn_thing_turns_with_her_chest():
+    """In the 3/4 and side views a clasp or the heart is narrower than it is high, it leans, and its far side is the narrow one."""
+    from ambition_sprite2d_renderer.targets.characters._cast import marks
+    from ambition_sprite2d_renderer.targets.characters._mallory_v2 import drawing
+    seats = [drawing.VIEWS["quarter"]["medal"], *(s[v] for s in (forms.THROAT, forms.CHEST) for v in ("quarter", "side"))]
+    for s in seats:
+        assert s.across[0] < 1 and s.down[0] > 0; left, right = s.put([(-10, 0), (10, 0)], 10); assert abs(right[0] - s.x) <= abs(left[0] - s.x)
+    for s in (forms.THROAT["front"], forms.CHEST["front"]): assert (s.across, s.down) == ((1.0, 0.0), (0.0, 1.0))
+    assert marks.Seat(3, 4).put([(1, 2)]) == [(4, 6)]
