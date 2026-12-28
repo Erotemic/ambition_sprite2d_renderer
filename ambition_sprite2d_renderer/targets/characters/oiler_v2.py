@@ -13,7 +13,7 @@ from ._cast.target import Actor
 from ._oiler_v2 import change, drawing, parts
 from ._oiler_v2.moves import Key, Reworked
 
-THICK = {(0, 330): 55, (0, 80): 62, (0, -75): 88}   # how thick his hips, chest and head are, in his own units
+THICK = {(0, 330): 55, (0, 80): 62, (0, -75): 112}   # how thick his hips, chest and head are, in his own units
 TARGET_NAME = "oiler_v2"
 FACES = dict(knowing="calm", pleased="happy", delighted="happy", surprised="surprised", thinking="thinking", stern="determined", worried="worried", hurt="pained")
 PORTRAITS = {"default": ("idle", "front", "calm", None, 150), "portrait": ("idle", "quarter", "calm", 0.0, 0), "talking": ("talk", "front", None, None, 100), "inspecting": ("idle", "quarter", "thinking", 0.0, 0),
@@ -35,10 +35,26 @@ HANG_NEAR, HANG_FAR = (100, 84), (80, 84)
 # where his feet are: (near, far) from the middle of his hips
 STAND, STEP, LUNGE, SPLIT = (-51, 35), (-88, 74), (-140, 122), (-126, 112)
 REST = dict(near=HANG_NEAR, far=HANG_FAR, feet=STAND, lean=0)
+LEDGE = (-64, -66)                                                               # the far hand holds the edge over him. The near arm hangs, so his face is free
+HOLD = dict(near=(106, 84), far=LEDGE)
 GUARD = dict(near=GUARD_NEAR, far=GUARD_FAR, feet=STEP, lean=4, dip=34)
 OPEN = dict(near=UP_BACK, far=UP_FRONT)                                          # both arms make a V
+# his legs in the air: (near, far), each (thigh, shin)
+STAR, NEEDLE, STAMP = ((124, 138), (50, 44)), ((112, 122), (98, 110)), ((90, 90), (-4, 104))
+NEEDLE_ARMS = ((-106, -94), (-78, -90))
+LEDGES = {
+    "ledge_catch": (Key(0, BACK_LOW, LEDGE), Key(1, BACK_LOW, LEDGE), Key(3, **HOLD)), "ledge_grab": (Key(0, **HOLD), Key(2, (112, 92), LEDGE), Key(4, **HOLD)),
+    "ledge_climb": (Key(0, **HOLD), Key(1, (62, 20), (-30, -50)), Key(2)), "ledge_getup": (Key(0, **HOLD), Key(1, TO_FLOOR, OUT_LOW), Key(2)), "ledge_roll": (Key(0, **HOLD), Key(1)),
+    "ledge_jump": (Key(0, **HOLD), Key(1, BACK_LOW, OUT_LOW), Key(2, BACK_LOW, UP_FRONT), Key(3, BACK_LOW, OUT_HIGH), Key(4, BACK_LOW, OUT)),
+}
+#: What both forms do with their arms when they are hit, and when they throw over the back.
+SHARED = {
+    "hit_low": (Key(0, (98, 12), BACK), Key(3, (98, 12), BACK)), "meteor": (Key(0, BACK_HIGH, OUT_HIGH), Key(1, (-128, -118), (-84, -90)), Key(3, (-120, -108), (-78, -86))),
+    "throw_back": (Key(0, OUT_LOW, OUT), Key(1, TO_FLOOR, OUT_LOW), Key(2, OUT_LOW, OUT), Key(3, OUT, OUT_HIGH), Key(4, (-146, -134), (-88, -98)), Key(5, (-178, -168), (-132, -146)), Key(6, (146, 132), (170, 150)), Key(7, (146, 132), (170, 150)), Key(8, (150, 140), (178, 160)), Key(9, HANG_NEAR, HANG_FAR)),
+}
 #: The strike of a row is at the same frames as in the kept motion, and it goes to the same side: the hit areas of the game are there.
 MOVES = {
+    **LEDGES, **SHARED,
     "jab": (Key(0, COCKED, GUARD_FAR, STAND, -4), Key(1, OUT, TUCKED, STEP, 7), Key(3, OUT, TUCKED, STEP, 8), Key(5, OUT_LOW, TUCKED, STEP, 3), Key(7, **REST)),
     "attack_side": (Key(0, COCKED, OUT, STEP, -7), Key(1, OUT, BACK, LUNGE, 12), Key(3, OUT, BACK, LUNGE, 11), Key(5, OUT_LOW, BACK_LOW, STEP, 6), Key(7, **REST)),
     "attack_up": (Key(0, BACK_LOW, OUT_LOW, STEP, 8, 26), Key(1, BACK, OUT_HIGH, STEP, 0), Key(2, BACK_LOW, UP, STAND, -7), Key(3, BACK_LOW, UP, STAND, -8), Key(5, BACK_LOW, OUT_HIGH, STAND, -2), Key(7, **REST)),
@@ -52,13 +68,16 @@ MOVES = {
     "special_side": (Key(0, COCKED, OUT, STEP, -7), Key(2, COCKED, OUT_HIGH, STEP, -9), Key(3, OUT_LOW, OUT, LUNGE, 6), Key(4, OUT, OUT_HIGH, LUNGE, 10), Key(6, OUT, OUT_HIGH, LUNGE, 7), Key(8, OUT_LOW, OUT_LOW, STEP, 3), Key(9, **REST)),
     "special_up": (Key(0, BACK_LOW, OUT_LOW), Key(1, BACK_LOW, OUT_HIGH), Key(2, BACK_LOW, UP), Key(3, BACK_LOW, UP), Key(4, **OPEN), Key(7, **OPEN), Key(8, BACK, OUT_HIGH), Key(11, BACK_HIGH, OUT_HIGH)),
     "special_down": (Key(0, COCKED, TUCKED), Key(4, COCKED, TUCKED), Key(6, BACK, OUT, SPLIT, 0, 10), Key(8, FLEX_NEAR, FLEX_FAR, SPLIT, -5), Key(9, FLEX_NEAR, FLEX_FAR, SPLIT, -6)),
-    "air_neutral": (Key(0, HANG_NEAR, HANG_FAR), Key(1, BACK, OUT), Key(4, BACK_HIGH, OUT_HIGH), Key(5, BACK_LOW, OUT_LOW), Key(7, HANG_NEAR, HANG_FAR)),
+    # three shapes in the air: a star, a needle, and a stamp with one knee high
+    "air_neutral": (Key(0, HANG_NEAR, HANG_FAR), Key(1, BACK, OUT, legs=STAR), Key(4, BACK_HIGH, OUT_HIGH, legs=STAR), Key(5, BACK_LOW, OUT_LOW), Key(7, HANG_NEAR, HANG_FAR)),
     "air_forward": (Key(0, BACK_HIGH, OUT_HIGH), Key(1, UP_BACK, UP_FRONT), Key(2, OUT, OUT_HIGH), Key(3, OUT_LOW, OUT), Key(5, TO_FLOOR, OUT_LOW), Key(7, HANG_NEAR, HANG_FAR)),
     "air_back": (Key(0, HANG_NEAR, HANG_FAR), Key(1, OUT_LOW, OUT_LOW), Key(2, OUT, OUT_HIGH), Key(5, OUT_LOW, OUT), Key(7, HANG_NEAR, HANG_FAR)),
-    "air_up": (Key(0, BACK_LOW, OUT_LOW), Key(1, **OPEN), Key(4, UP_BACK, UP), Key(5, BACK_HIGH, OUT_HIGH), Key(7, HANG_NEAR, HANG_FAR)),
-    "air_down": (Key(0, HANG_NEAR, HANG_FAR), Key(1, BACK, OUT), Key(2, FLEX_NEAR, FLEX_FAR), Key(4, FLEX_NEAR, FLEX_FAR), Key(5, BACK, OUT), Key(7, HANG_NEAR, HANG_FAR)),
+    "air_up": (Key(0, BACK_LOW, OUT_LOW), Key(1, *NEEDLE_ARMS, lean=4, legs=NEEDLE), Key(4, *NEEDLE_ARMS, lean=2, legs=NEEDLE), Key(5, BACK_HIGH, OUT_HIGH), Key(7, HANG_NEAR, HANG_FAR)),
+    "air_down": (Key(0, HANG_NEAR, HANG_FAR), Key(1, BACK, OUT), Key(2, FLEX_NEAR, FLEX_FAR, legs=STAMP), Key(4, FLEX_NEAR, FLEX_FAR, legs=STAMP), Key(5, BACK, OUT), Key(7, HANG_NEAR, HANG_FAR)),
     "jump": (Key(0, BACK_LOW, OUT_LOW), Key(1, BACK_LOW, UP_FRONT), Key(3, BACK_LOW, OUT_HIGH), Key(5, BACK_LOW, OUT)),
     "double_jump": (Key(0, BACK_LOW, OUT_LOW), Key(1, BACK, UP_FRONT), Key(3, BACK, OUT_HIGH), Key(5, BACK_LOW, OUT)),
+    "spot_dodge": (Key(0, BACK_LOW, OUT_LOW), Key(1, BACK, OUT_HIGH), Key(2, BACK, OUT_HIGH), Key(4, (112, 62), (110, 64))),
+    "air_dodge": (Key(0), Key(1, (128, 40), (112, 30)), Key(3, (128, 40), (112, 30))),
     "throw_up": (Key(0, OUT, OUT_LOW), Key(1, OUT_LOW, OUT_LOW), Key(3, **OPEN), Key(4, **OPEN), Key(5, HANG_NEAR, HANG_FAR)),
     "shield_raise": (Key(0, **REST), Key(1, **GUARD), Key(2, **GUARD)), "block": (Key(0, **GUARD),), "shield_hit": (Key(0, **GUARD),), "shield_release": (Key(0, **GUARD), Key(2, **REST)),
 }
