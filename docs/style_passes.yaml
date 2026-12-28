@@ -177,3 +177,35 @@ batches:
       frontier_liveryman: {face: {mouth: smile, brow: soft}, game: {gear: [neckerchief, patches]}}
       capital_clothier: {face: {mouth: smirk, brow: arched}, game: {gear: [tape_measure]}}
       capital_bookseller: {face: {mouth: neutral, brow: arched}, game: {gear: [brooch]}}
+  - id: 6
+    title: Eureka, the institute town
+    status: proposed
+    proposed: 2026-12-27
+    # Not in it: Will Force, Nicholas Tezla and Coulomba Tezla. They are main
+    # characters, one at a time.
+    people:
+      eureka_avery_gadro: {face: {mouth: smile, brow: arched}, game: {gear: [headset, lanyard]}}
+      eureka_barry_metric: {face: {mouth: smile, brow: arched}, game: {gear: [necktie, lapel_mic]}}
+      eureka_dmitri: {face: {mouth: neutral, brow: heavy}, game: {gear: [goggles_up, bib_tools, patches]}}
+      eureka_halvorsen: {face: {mouth: frown, brow: angled}, game: {gear: [pen_pocket, chalk, necktie]}}
+      eureka_hum: {face: {mouth: smile, brow: soft}, hair: {volume: .45}, game: {gear: [brooch]}}
+      eureka_petra_dish: {face: {mouth: smile, brow: soft}, game: {gear: [lanyard, brooch]}}
+      eureka_priya: {face: {mouth: neutral, brow: soft}, game: {gear: [pencil, lanyard, satchel]}}
+      eureka_pryce: {face: {mouth: neutral, brow: heavy}, outfit: {hat: helmet}, game: {gear: [whistle, pouches]}}
+      eureka_quark: {face: {mouth: smirk, brow: arched}, game: {gear: [pen_pocket, dosimeter]}}
+      eureka_teodora: {face: {mouth: smile, brow: straight}, game: {gear: [brass_buttons, keys]}}
+      eureka_wilbur: {face: {mouth: smile, brow: soft}, outfit: {outer: jacket}, game: {gear: [pouches, neckerchief]}}
+  - id: 7
+    title: The orbital station
+    status: proposed
+    proposed: 2026-12-27
+    # The crew has the patch of the station on a sleeve.
+    people:
+      station_dobbs: {face: {mouth: smile, brow: arched}, game: {gear: [stickers, lanyard]}}
+      station_lindqvist: {face: {mouth: neutral, brow: heavy}, game: {gear: [mission_patch, rope, pouches]}}
+      station_okafor: {face: {mouth: neutral, brow: straight}, game: {gear: [badge, epaulettes]}}
+      station_pell: {face: {mouth: smile, brow: soft}, game: {gear: [towel, mission_patch]}}
+      station_pippin: {face: {mouth: smile, brow: soft}, game: {gear: [apple_pocket, neckerchief]}}
+      station_rahimi: {face: {mouth: neutral, brow: soft}, game: {gear: [mission_patch, goggles_up, bib_tools]}}
+      station_reyes: {face: {mouth: smirk, brow: arched}, game: {gear: [mission_patch, cuff_trim, keys]}}
+      station_wen: {face: {mouth: smile, brow: soft}, game: {gear: [brooch, mission_patch]}}
