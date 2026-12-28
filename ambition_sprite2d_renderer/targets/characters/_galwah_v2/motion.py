@@ -124,6 +124,8 @@ class Motion:
         own = {f.name: getattr(pose, f.name) for f in fields(pose)}; k = CALM.get(row)
         if k and pose.grounded:
             own["legs"] = tuple((90 + turned(a - 90) * k, 90 + turned(a - 90) * k + turned(b - a) * (.5 + k / 2), foot * k) for a, b, foot in pose.legs)
+        if row in OFF_FACE:                         # her near arm goes over the face in these rows: his is in front of his chest
+            near = pose.arms[0]; k = max(0.0, min(1.0, (abs(turned(near[0] - 90)) - 30) / 50)); own['arms'] = (tuple(a + turned(b + .2 * turned(a - b) - a) * k for a, b in zip(near, OFF_FACE[row])), pose.arms[1])
         lying = abs(pose.lean) > 45
         if lying and row in FLOORED: own['root'] = (pose.root[0], pose.root[1] + LOW * min(1.0, (abs(pose.lean) - 45) / 35))
         own['scarf'] = STREAM.get(row, 0) + (5 * math.sin(4 * math.pi * t) if row in STREAM else 0); out = Pose(**own, flare=FLARE.get(row, 0), sweep=OPENS.get(row, 0), lying=lying, ripple=t * WAVES[row] % 1 if row in WAVES else None)
@@ -162,6 +164,7 @@ FAT = ((-62, 60), (-66, 130), (-58, 215), (-40, 285))
 STREAM = dict(run=62, dash=84, walk=8, fall=34, dash_start=40, jump=10, double_jump=8, skid=-20, roll=20, crawl=8, wall_slide=-20, tumble=30, launch_horizontal=-30, hit_high=-16, hit_mid=-16, hit_air=-18, throw_forward=20)
 #: How many times a wave runs down the coat in one play of the row.
 WAVES = dict(run=1, dash=1, fall=1, wall_slide=1, launch_horizontal=1, launch_down=1, tumble=2, jump=1)
+OFF_FACE = dict(hit_high=(74, -40), hit_air=(40, -12), dizzy=(74, -40))
 FLARE = dict(climb=16, fall=44, jump=8, double_jump=16, launch_down=20, air_dodge=16, tech=12)
 
 #: How far the near side of the coat blows open.

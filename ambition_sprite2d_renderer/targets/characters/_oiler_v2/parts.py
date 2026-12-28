@@ -1,6 +1,8 @@
 """Oiler as named parts on the shared joints."""
 from __future__ import annotations
 
+import math
+
 from .._alice_v3 import hands
 from .._alice_v3.parts import _step
 from .._cast import cloth, rig
@@ -31,6 +33,20 @@ class Coat(cloth.Hanging):
     def _lies(self): return abs(self.lean) > self.ROLLS
 
 
+SEAT, WRAP = (34, 285), 122                         # the middle of the ball that he is in a roll, and how far round it the coat goes, in degrees
+
+
+def round_seat(k):
+    """A function that lays the coat round his seat and under his thighs. ``k``: how much of a ball he is, 0 to 1."""
+    x0, y0 = SEAT; drop, long = y0 - WAIST, 485 - WAIST
+    def go(q):
+        x, y = q[0], q[1]; d = y - WAIST
+        if d <= 0: return q
+        flare = min(1, d / drop); r = max(5, x0 - (x + 22 * flare * k * (x < -50))); on = max(0, d - drop) / (long - drop); g = math.radians(WRAP * k * on)
+        r = r + (max(r, 5) * .86 - r) * on * k; return (x0 - r * math.cos(g), WAIST + min(d, drop) + max(0, d - drop) * (1 - k) + r * math.sin(g)) + tuple(q[2:])
+    return go
+
+
 def figure(look, view, pose=None):
     """His parts, back to front, and where his joints are."""
     q = pose or rig.Pose(); v = Placed(look, view, q); v.stream = 5 * round(q.scarf / 5); f = Figure(look, v, NECK[view]); s = v.s
@@ -41,9 +57,9 @@ def figure(look, view, pose=None):
     all_round = ends([a for pts in v.coats for a in pts])
     lifted = max(-MOST_LIFTED, spread.front * spread.FRONT); apron = lambda x: lifted * (.4 + .6 * max(0, min(1, (x + 10) / 60)))       # from the side: the thigh in front pushes its front edge
     coat = Coat(v, (v.middle[0], WAIST), q.scarf * COAT_FLOW)
-    folds = [cloth.turn_of(way(J["hip"], J["knee"]) - q.lean, way(R["hip"], R["knee"])) for J, R in zip(v.legs, v.rest_legs)]; tucked = view == "side" and max(folds) < -TUCKED     # rolled up: the coat goes round his thighs
-    if tucked: spread = cloth.Spread(folds); apron = spread.whole(*all_round)
-    open_coat = lambda pts, edges: cloth.drape(WAIST, KNEE, spread.whole(*all_round)) if tucked else coat.bend(pts, edges)
+    folds = [cloth.turn_of(way(J["hip"], J["knee"]) - q.lean, way(R["hip"], R["knee"])) for J, R in zip(v.legs, v.rest_legs)]; tucked = view == "side" and max(folds) < -TUCKED     # rolled up: the coat goes round his seat
+    folded = min(1.0, (-max(folds) - TUCKED + 25) / 60); ball = round_seat(folded)
+    open_coat = lambda pts, edges: ball if tucked else coat.bend(pts, edges)
     if view == "quarter": pushed = cloth.STEP * round(min(coat.far[0], spread.half(1, 0, 1)(1) * cloth.FOLLOW) / cloth.STEP); coat.far = (pushed, pushed)       # the far half goes out with the far thigh, as the apron does
 
     def hanging(track, draw, bend_of, top=False):
@@ -79,7 +95,7 @@ def figure(look, view, pose=None):
     if view == "back":
         f.trunk("neck", lambda p: O.draw_neck(p, v)); arm(0); arm(1); hanging("coat", lambda p: O.draw_coat(p, v), open_coat(v.coats[0], coat.lining)); f.head("head", lambda p: O.draw_head(p, v)); return f.parts, v
     if view == "quarter": hanging("far_coat", lambda p: O.draw_coat(p, v, 1), open_coat(v.coats[1], coat.far), top=True)
-    hanging("front", lambda p: (O.draw_front(p, v), O.draw_neck(p, v), O.draw_collar(p, v)), cloth.drape(WAIST, KNEE, apron if view == "side" else spread.lining(*all_round)) if side else None)
+    hanging("front", lambda p: (O.draw_front(p, v), O.draw_neck(p, v), O.draw_collar(p, v)), ball if tucked and folded > .7 else cloth.drape(WAIST, KNEE, apron if view == "side" else spread.lining(*all_round)) if side else None)
     front = view == "front"; hangs = [abs(turned(f.arm(i)[2][1])) < 40 for i in (0, 1)]          # an arm that bends comes in front of the open coat
     for i in (1, 0):
         if front and hangs[i]: arm(i)

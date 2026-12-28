@@ -24,6 +24,7 @@ STAMP = Pose(lean=-6, arms=((150, 40), (40, 140)), hands=FISTS, legs=((62, 118, 
 WIND = Pose(lean=-12, arms=((165, -120), (60, -20)), hands=FISTS, stance=((-62, 0, 0), (52, 0, 0)))
 PUNCH = Pose(lean=16, root=(26, 0), arms=((4, 0), (130, 60)), hands=FISTS, stance=((-70, 14, 0), (66, 0, 0)))
 UP = Pose(lean=-4, arms=((-128, -74), (-52, -106)), hands=FISTS, head=-6)
+WIDE = Pose(arms=((168, 200), (12, -20)), hands=FISTS)                      # between hanging arms and raised ones: they go out round his body
 STAGGER = Pose(lean=-20, root=(-22, 0), arms=((150, 110), (30, -30)), hands=("point", "point"), head=-14, legs=((108, 96, 0), (62, 80, -14)))
 DROP = Pose(lean=-52, root=(-60, 0), grounded=False, arms=((200, 170), (-20, -50)), hands=("point", "point"), head=-8, legs=((60, 70, -20), (30, 50, -30)))
 FLAT = Pose(lean=-90, head=-50, root=(0, 66), grounded=False, arms=((172, 168), (-6, 8)), hands=("point", "point"), legs=((4, 6, -84), (-8, 2, -78)))
@@ -55,6 +56,18 @@ KEYS = {
     "fall": (4, 110, True, [(0, STAGGER, "quarter", "surprised", 30), (.5, UP, "quarter", "surprised", 40), (1, STAGGER, "quarter", "surprised", 30)]),
     "death": (12, 90, False, [(0, REST, "quarter", "surprised", 10), (.22, STAGGER, "quarter", "pained", 40), (.48, DROP, "side", "surprised", 70), (.66, FLAT, "side", "pained", 120), (1, FLAT, "side", "asleep", 128)]),
 }
+
+
+def _round_the_body(keys):
+    """Arms that go from hanging to raised, or back, go through ``WIDE``."""
+    out = [keys[0]]
+    for a, b in zip(keys, keys[1:]):
+        if {id(a[1]), id(b[1])} == {id(REST), id(UP)}: out.append(((a[0] + b[0]) / 2, WIDE, *b[2:4], (a[4] + b[4]) / 2))
+        out.append(b)
+    return out
+
+
+KEYS = {row: (n, ms, loop, _round_the_body(keys)) for row, (n, ms, loop, keys) in KEYS.items()}
 KEYS["attack_side"] = KEYS["slash"] = KEYS["attack"]
 CYCLES = {"idle": (12, 130, breathe, "quarter", "angry"), "walk": (8, 85, march, "quarter", "angry"), "run": (8, 62, run, "side", "furious")}
 
@@ -97,7 +110,7 @@ def actor() -> Actor:
     m = deepcopy(V1.ACTOR_METADATA); m["actor"]["display_name"] = "General Earl"; m["visual"] = {"default_pose": "idle", "canonical_source": "ambition_sprite2d_renderer/targets/characters/_earl_v2/drawing.py"}
     m["authoring_description"] = "General Earl: a short, furious officer under an enormous blue cap, with a bulb nose, clenched teeth, gold epaulettes and far too many medals."
     m["animation_bindings"].update({"locomotion.run": {"animation": "run", "events": []}, "action.attack.side": {"animation": "attack", "events": []}, "emote.taunt": {"animation": "taunt", "events": []}})
-    return Actor(name=TARGET_NAME, figure=parts.figure, look=look, motion=Motion(), rows=ROWS, metadata=m, faces=type("Same", (dict,), {"get": lambda self, k, d=None: k})(), body=(-135, 125, 640), face_box=(0, -70, 330, 360), scale=3.4, frame=(420, 280), ground=250.0,
+    return Actor(name=TARGET_NAME, figure=parts.figure, look=look, motion=Motion(), rows=ROWS, metadata=m, faces=type("Same", (dict,), {"get": lambda self, k, d=None: k})(), body=(-135, 125, 595), face_box=(0, -70, 330, 360), scale=3.4, frame=(420, 280), ground=250.0,
                  portraits=PORTRAITS, made_idle=False, collision_scale=1.15)
 
 
