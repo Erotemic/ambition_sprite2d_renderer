@@ -26,6 +26,8 @@ CREAM, PINK, MAW, TONGUE, TOOTH = (255, 247, 230), (236, 150, 150), (78, 18, 38)
 class Beast(Head):
     EYE_FORM = "round"
     IRIS_SIZE = 1.06
+    #: Whether it has eyes and a mouth. A lamp has none.
+    FACE = True
 
     def iris(self):
         """Where the white of the eye has a colour, that is the iris."""
@@ -1157,6 +1159,8 @@ class Finch(Bird):
     BEAK = ((.29, .585, .140), (.55, .680, .026))
     LOWER = ((.28, .675, .085), (.46, .705, .024))
     HORN = (232, 184, 116)
+    #: The lower edge of the cap: (degrees from the front, height).
+    CAP_EDGE = ((0, .335), (27, .255), (60, .33), (100, .46), (140, .60), (180, .64))
 
     def skull(self):
         return [[(0, -.05, .42, .42)], cone((0, -.05, .58, .365), (0, -.05, .90, .28), 5)]
@@ -1164,16 +1168,17 @@ class Finch(Bird):
     def marks(self, p):
         crown, k = mix(self.mark, INK, .08), self.hh
         # The cap comes down to the eye and goes round to the nape.
-        knots = ((0, .335), (27, .255), (60, .33), (100, .46), (140, .60), (180, .64))
+        knots = self.CAP_EDGE
 
         def low(a):
             a = abs((a + 180) % 360 - 180)
             for (a0, v0), (a1, v1) in zip(knots, knots[1:]):
                 if a <= a1:
                     return lerp(v0, v1, (a - a0) / (a1 - a0))
-        edge = sorted(self.on(a, low(a)) for a in range(-180, 180, 12) if self.seen(a) > .06)
+        # From one side of what shows to the other, in this order.
+        edge = [self.on(a, low(a)) for a in range(round(-self.yaw) - 84, round(-self.yaw) + 85, 7)]
         (x0, y0), (x1, y1) = edge[0], edge[-1]
-        far = k * .5
+        far = k * 1.2
         d = path(edge) + f" L {x1 + far},{y1} L {x1 + far},{y1 - k} L {x0 - far},{y0 - k} L {x0 - far},{y0} Z"
         p.fill(d, crown)
         p.line(path(edge), FINE, mix(crown, INK, .4))
@@ -1248,7 +1253,7 @@ def draw(st: Stage) -> None:
     h = (PORTRAITS.get(st.spec.head.portrait) or BEASTS.get(st.spec.head.species))(st)
     st.head = h
     h.paint()
-    if st.front:
+    if st.front and h.FACE:
         faces(st, h, h.fur, mix(h.fur, INK, .55))
 
 

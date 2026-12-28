@@ -25,6 +25,8 @@ SHORT = ((0, .165), (22, .195), (45, .265), (64, .30), (70, .50), (78, .52), (84
 AFRO = ((0, .150), (30, .175), (54, .27), (68, .44), (90, .52), (112, .60), (140, .68), (180, .70))
 #: Pulled back from the face.
 SWEPT = ((0, .125), (22, .13), (45, .20), (66, .28), (84, .40), (100, .41), (110, .53), (124, .65), (150, .72), (180, .76))
+#: A point of hair in the middle of the brow, and none at the temples.
+PEAK = ((0, .275), (16, .20), (34, .115), (54, .16), (68, .30), (76, .48), (84, .42), (100, .40), (109, .52), (120, .66), (150, .73), (180, .76))
 #: To the jaw, with a straight fringe. It hangs from the ear back, so the face
 #: shows from the side.
 BOB = ((0, .275), (25, .280), (48, .305), (74, .40), (87, .80), (93, .86), (104, .88), (130, .90), (180, .91))
@@ -41,6 +43,7 @@ for _name, _facts in {
     "bun": dict(cut=SWEPT, stand=.09, tail="bun"), "ponytail": dict(cut=SWEPT, stand=.09, tail="ponytail"), "bob": dict(cut=BOB, stand=.25, fringe=True, hangs=True),
     "braid": dict(cut=SWEPT, stand=.09, tail="braid"), "long": dict(cut=LONG, stand=.17, hangs=True),
     "balding": dict(cut=FRINGE, over=OVER, stand=.065),
+    "pompadour": dict(cut=SHORT, stand=.07, tail="pompadour"), "flame": dict(cut=PEAK, stand=.075, tail="flame"),
 }.items():
     add("hair", _name, **_facts)
 for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "goatee": dict(lip=True, chin=True), "full_beard": dict(lip=True, jaw=True), "boxed_beard": dict(lip=True, jaw=True), "fan_beard": dict(lip=True, jaw=True, fan=.34),
@@ -432,7 +435,45 @@ def _curl_mass(p, spots, tone, ink=None):
             p.line(f"M {x - s * w},{y + w * .35} C {x - s * w * 1.1},{y - w * .9} {x + s * w * .9},{y - w * 1.1} {x + s * w * .9},{y - w * .1} C {x + s * w * .9},{y + w * .6} {x + s * w * .05},{y + w * .6} {x + s * w * .05},{y}", FINE, dark)
 
 
-_TAILS = {"bun": _bun, "ponytail": _ponytail, "braid": _braid}
+def _pompadour(st, h, tone, hat):
+    """The front of the hair is combed up and back over itself, in a roll."""
+    if hat.draw:
+        return
+    hh, dark = h.hh, mix(tone, INK, .45)
+    rows = [((s * .20, .20, .115, .115), (s * .19, .24, -.02, .155), (s * .17, .08, -.10, .185), (s * .15, -.16, -.03, .20), (s * .12, -.34, .12, .15)) for s in (-1, 0, 1)]
+    discs = [(h.turned(l, z), v, r) for row in rows for a, b in zip(row, row[1:]) for l, z, v, r in cone(a, b, 6)]
+    d = path([h.at(*q) for q in thin(outline([discs], 0), .05)], True)
+
+    def roll(p):
+        def combed():
+            for l in (-.24, -.10, .06, .20):
+                line = [h.at(h.turned(l, z), v) for z, v in ((.30, .10), (.33, -.03), (.22, -.15), (.04, -.21), (-.18, -.17), (-.36, -.02))]
+                p.line(path(line[3:] if st.back else line if st.turn > .9 else line[:4]), FINE * 1.2, dark)
+        p.shape(d, tone, OUT, (-hh * .08, 0), LIT, combed)
+    st.part("quiff", "head", 56.0, roll)
+
+
+def _flame(st, h, tone, hat):
+    """Hair that stands up like a fire: tongues from the crown, the tallest in
+    the middle, that all bend back a little."""
+    if hat.draw:
+        return
+    hh, forms, ribs = h.hh, [], []
+    for l, z, top, fat in ((0, .12, .84, .17), (-.20, .06, .66, .15), (.20, .06, .66, .15), (0, -.16, .70, .19), (-.27, -.12, .44, .15), (.27, -.12, .44, .15), (0, -.34, .42, .16)):
+        run = []
+        for i in range(25):
+            u = i / 24
+            run.append((l * (1 + .30 * u), z - .20 * u * u - .06 * u, .02 - top * u, max(.008, fat * (1 - u ** 1.35))))
+        forms.append([(h.turned(a, b), v, r) for a, b, v, r in run])
+        ribs.append([h.at(h.turned(a, b), v) for a, b, v, _r in run[5:20:3]])
+    d = path([h.at(*q) for q in thin(outline(forms, 0), .02)], True)
+
+    def fire(p):
+        p.shape(d, tone, OUT, (-hh * .08, 0), LIT, lambda: [p.line(path(r), FINE * 1.2, mix(tone, (150, 156, 190), .45)) for r in ribs[:5]])
+    st.part("quiff", "head", 55.4 if st.front else 56.0, fire)
+
+
+_TAILS = {"bun": _bun, "ponytail": _ponytail, "braid": _braid, "pompadour": _pompadour, "flame": _flame}
 
 
 def _chops(p, st, h, tone, full):

@@ -49,7 +49,7 @@ JAWS = ("round", "square", "pointed", "long", "wide")
 #: thing, so it sits on any head, an animal's too. ``center_part`` is flat
 #: hair parted in the middle and combed back; generation does not pick it.
 # Explicit authored choices; keep the seeded random distributions unchanged.
-HAIR_STYLE_VARIANTS = ("pompadour", "undercut", "slicked_back", "bangs", "twin_braids", "swept_waves")
+HAIR_STYLE_VARIANTS = ("pompadour", "flame", "undercut", "slicked_back", "bangs", "twin_braids", "swept_waves")
 HAIR_STYLES = ("bald", "balding", "buzz", "short", "side_part", "curly", "afro", "bob", "pixie", "long", "ponytail", "bun", "braid",
                "nihongami", "center_part") + HAIR_STYLE_VARIANTS
 # Explicit authored choices; the seeded facial-hair distribution is unchanged.

@@ -178,3 +178,14 @@ def test_agatha_and_cubrick_have_heads_of_their_own():
         assert {"head", "hair"} <= set(drawn) and ("nose" in drawn) == (view.c > -.1), view.key
         rows, cols = np.nonzero(painted([drawn["head"]], build(specs.check(cubrick))))
         assert .75 < np.ptp(rows) / np.ptp(cols) < 1.25 or view.key.endswith("3q"), view.key
+
+
+def test_a_lamp_for_a_head_has_a_lens_and_no_face():
+    """John Beacon has a stage light where his head would be."""
+    from ambition_sprite2d_renderer.chargen.toon.portraits import PORTRAITS
+
+    assert not PORTRAITS["spotlight"].FACE
+    for view in VIEWS:
+        names = [p.name for p in parts(person(head={"portrait": "spotlight"}), view)]
+        assert "yoke" in names and "head" in names, view.key
+        assert not [n for n in names if n.startswith(("eyes", "mouth", "brows", "face_blink"))], view.key

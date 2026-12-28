@@ -1147,6 +1147,101 @@ def soot(st, w):
 
 
 @detail
+def constellation(st, w):
+    """Five stars on the left breast of a waistcoat, joined by a thread."""
+    if not st.front:
+        return
+    fig, k = st.fig, st.k
+    places = ((-40, -.05), (-24, .26), (-42, .50), (-26, .78), (-44, 1.0))
+
+    def draw(p):
+        spots = [st.at(a, lerp(fig.y_chest - 5 * k, fig.y_waist + 2 * k, t), 3.6 * k) for a, t in places if st.sees(a)]
+        p.line(path(spots), FINE * 1.3, (214, 206, 236))
+        for i, (x, y) in enumerate(spots):
+            p.shape(star(x, y, (2.6 if i % 2 else 3.3) * k), (255, 224, 130), FINE, 0, 0)
+    on(st, "torso", "constellation", draw, .24)
+
+
+@detail
+def factor_badges(st, w):
+    """Two round badges: one has two dots and the other has three."""
+    if not st.front:
+        return
+    fig, k = st.fig, st.k
+
+    def draw(p):
+        for a, y, n, tone in ((-46, fig.y_chest - 1 * k, 2, LINEN), (-52, fig.y_under + 1 * k, 3, (96, 196, 110))):
+            if not st.sees(a):
+                continue
+            x, r = st.at(a, y, 3.8 * k)[0], 4.6 * k
+            p.shape(oval(x, y, r * max(.75, st.view.facing(a)), r), tone, IN, 0, 0)
+            for i in range(n):
+                t = math.tau * i / n - math.pi / 2 * (n % 2)
+                p.fill(oval(x + math.cos(t) * r * .42, y + math.sin(t) * r * .42, 1.05 * k), INK)
+    on(st, "torso", "factor_badges", draw, .26)
+
+
+@detail
+def royal_armor(st, w):
+    """A prince's plate: a pale cuirass with gold bands on the belly, and gold
+    wings on the shoulders."""
+    fig, k = st.fig, st.k
+    pale, gold = vivid(w.outer), vivid(w.accent)
+    form = Cuirass(st, fig.y_belt + 3.0 * k)
+
+    def plate(p):
+        def marks():
+            for i in range(3):
+                y = fig.y_under + (5.0 + 4.4 * i) * k
+                up, down = form.level(y - 1.9 * k), form.level(y + 1.9 * k)
+                p.shape(path(up) + " L " + path(down[::-1])[2:] + " Z", gold, IN * .9, 0, 0)
+            if st.front:
+                # The two halves of the chest.
+                p.line(path([form.at(a, y) for a, y in ((-50, fig.y_chest + 6 * k), (-26, fig.y_under + 1 * k), (0, fig.y_chest + 6 * k), (26, fig.y_under + 1 * k), (50, fig.y_chest + 6 * k))]), IN, mix(pale, INK, .42))
+        p.shape(form.path(), pale, OUT, shade_of(28 * k), LIT, marks)
+    on(st, "torso", "breastplate", plate, .20)
+    rs = fig.arm_r[0]
+    for depth, side, _ in SIDES:
+        S, E = ends(st, side, "shoulder", "elbow")
+
+        def wing(p, S=S, E=E, side=side, tone=far(st, depth, gold)):
+            r = rs * 1.50 + 1.6 * k
+            cuff(p, st, S, E, r * 1.08, r * 1.16, .16, .42, far(st, depth, pale), OUT * .9)
+            p.shape(shoulder_pad(st, side, S, E, (r * .92, r * 1.16, r * 1.18), -.16, .20), tone, OUT * .9, shade_of(r * 2), LIT)
+        on(st, on_shoulder(st, depth), f"{depth}_shoulder_cap", wing, .10)
+
+
+@detail
+def skinny_tie(st, w):
+    """A thin straight tie with a square end."""
+    fig, k = st.fig, st.k
+    if not (st.front and st.sees(0)):
+        return
+
+    def draw(p):
+        (x0, y0), (x1, y1) = st.at(0, fig.y_nb + 4 * k, 3 * k), st.at(0, fig.y_waist + 3 * k, 3 * k)
+        c = max(.66, st.view.c)
+        p.shape(poly([(x0 - 1.5 * k * c, y0), (x0 + 1.5 * k * c, y0), (x1 + 2.2 * k * c, y1), (x1 - 2.2 * k * c, y1)]), w.accent, IN, 0, 0)
+        p.shape(poly([(x0 - 2.6 * k * c, y0 - 2.6 * k), (x0 + 2.6 * k * c, y0 - 2.6 * k), (x0 + 1.7 * k * c, y0 + 2.4 * k), (x0 - 1.7 * k * c, y0 + 2.4 * k)]), w.accent, IN, 0, 0)
+    on(st, "torso", "skinny_tie", draw, .16)
+
+
+@detail
+def waistcoat_pins(st, w):
+    """The pins of a tailor in a row on the breast, with coloured heads."""
+    if not (st.front and st.sees(-50)):
+        return
+    fig, k = st.fig, st.k
+
+    def draw(p):
+        for i, tone in enumerate(((224, 70, 78), LINEN, (92, 156, 232), (96, 196, 110))):
+            x, y = st.at(-54 + 3 * (i % 2), fig.y_chest + (1 + 4.6 * i) * k, 3.8 * k)
+            p.line(f"M {x},{y} l {6 * k},{-1.6 * k}", IN, STEEL)
+            p.shape(oval(x, y, 1.5 * k), tone, FINE, 0, 0)
+    on(st, "torso", "waistcoat_pins", draw, .26)
+
+
+@detail
 def necktie(st, w):
     """A tie with stripes, a square in the breast pocket and a watch chain."""
     fig, k = st.fig, st.k

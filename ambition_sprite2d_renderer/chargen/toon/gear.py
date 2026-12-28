@@ -23,7 +23,8 @@ from . import details, hair, held
 from .stage import IN, OUT, RIM, Stage, lerp
 
 #: The gear drawings that need only a grip or a strap.
-HELD = frozenset({"calculator", "workshop_wrench", "band_guitar", "band_bass", "sticks_parts", "triangle_parts"})
+HELD = frozenset({"calculator", "workshop_wrench", "band_guitar", "band_bass", "sticks_parts", "triangle_parts",
+                  "fireplace_guitar", "beacon_bass", "twin_guitar", "twin_bass"})
 #: How much bolder their lines are here than in the look they were drawn for.
 BOLDER = 1.4
 

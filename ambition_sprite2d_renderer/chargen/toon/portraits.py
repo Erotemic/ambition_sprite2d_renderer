@@ -10,9 +10,9 @@ import math
 from typing import Dict, Type
 
 from ...authoring.toon_pen import path, poly
-from .beast import CREAM, Bear, Beast, Pigeon
+from .beast import CREAM, Bear, Beast, Finch, Pigeon
 from .solid import both, cone, outline, thin
-from .stage import COOL, FINE, IN, INK, OUT, lerp, mix
+from .stage import COOL, FINE, IN, INK, LIT, OUT, lerp, mix
 
 
 class WillForce(Beast):
@@ -419,6 +419,138 @@ class StanleyCubrick(Beast):
         q = [self.put(-w, .44, up - lift), self.put(0, .44, up + lift * .4), self.put(w, .44, up - lift), self.put(w * .8, .44, up + gap), self.put(-w * .8, .44, up + gap)]
         p.shape(poly(q), (112, 34, 48) if e.open > .05 else mix(self.fur, (190, 70, 80), .45), IN * .8, 0, 0)
 
-PORTRAITS: Dict[str, Type[Beast]] = {"will_force": WillForce, "edgar_crow": Crow, "agatha_grizzly": AgathaGrizzly, "stanley_cubrick": StanleyCubrick}
 
-__all__ = ["PORTRAITS", "AgathaGrizzly", "Crow", "StanleyCubrick", "WillForce"]
+class SweptFinch(Finch):
+    """A finch whose cap is combed back: ribs along it, and the ends of the
+    feathers stand off the nape."""
+    #: The ends: (front, down, radius) from the root to the tip.
+    ENDS = (((-.26, .15, .19), (-.62, .17, .025)), ((-.30, .30, .18), (-.60, .40, .020)))
+    RIBS = (-.24, -.12, 0, .12, .24)
+
+    def skull(self):
+        # The throat goes into a collar, so it is short.
+        return [[(0, -.05, .42, .42)], cone((0, -.05, .56, .365), (0, -.04, .80, .265), 5), *(cone(*((0, *q) for q in end), 8) for end in self.ENDS)]
+
+    def marks(self, p):
+        super().marks(p)
+        tone = mix(mix(self.mark, INK, .08), INK, .36)
+        for l in self.RIBS:
+            line = []
+            for i in range(13):
+                a = math.radians(lerp(52, 158 if self.st.turn > .9 or self.st.back else 96, i / 12))
+                r = math.sqrt(.40 ** 2 - l * l)
+                line.append((l, -.05 + r * math.cos(a), .42 - r * math.sin(a)))
+            seen = [self.put(*q) for q in line if self.depth(q[0], q[1]) - .5 * (q[2] - .42) > -.12]
+            if len(seen) > 3:
+                p.line(path(seen), FINE, tone)
+
+
+class KenSparrow(SweptFinch):
+    """A sparrow of the seminar room. His brown crown goes back at the temples
+    as an old man's hair does, and he has broad brows."""
+    CAP_EDGE = ((0, .215), (13, .195), (30, .115), (48, .15), (66, .30), (100, .47), (140, .62), (180, .66))
+    HORN = (150, 146, 156)
+    EYE = (27.0, (.210, .245, .465), 1.02)
+
+    def marks(self, p):
+        super().marks(p)
+        if self.st.front:
+            for s in (-1, 1):
+                # The dark stroke behind the eye.
+                q = [(.36, .10, .50), (.42, -.04, .52), (.40, -.18, .60), (.41, -.06, .60)]
+                if self.depth(s * .41, -.04) > .02:
+                    p.fill(path([self.put(s * l, z, v) for l, z, v in q], True), mix(self.fur, self.mark, .62))
+
+
+class DennisFinch(SweptFinch):
+    """Scout's maker: a sturdy house finch with an auburn crown that no comb
+    can hold, and the red of it on his cheeks and throat."""
+    CAP_EDGE = ((0, .275), (24, .215), (52, .27), (80, .38), (110, .50), (140, .62), (180, .67))
+    HORN = (176, 170, 172)
+    BEAK = ((.29, .585, .155), (.56, .700, .030))
+    ENDS = (((-.20, .19, .19), (-.58, .06, .022)), ((-.27, .26, .19), (-.66, .24, .022)), ((-.30, .34, .17), (-.60, .44, .020)))
+
+    def marks(self, p):
+        red = mix(self.mark, (232, 96, 70), .42)
+        if self.st.front:
+            p.fill(self.round([cone((s * .10, .24, .72, .14), (s * .06, .16, .99, .17), 6) for s in (-1, 1)], .05), red)
+        super().marks(p)
+
+
+def _hull(points):
+    """The outline round points on the screen."""
+    pts = sorted(set((round(x, 3), round(y, 3)) for x, y in points))
+
+    def half(run):
+        out = []
+        for q in run:
+            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (q[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0]) <= 0:
+                out.pop()
+            out.append(q)
+        return out[:-1]
+    return half(pts) + half(pts[::-1])
+
+
+class Spotlight(Beast):
+    """A theatre lamp for a head: a can on a yoke, a lens where a face would
+    be, and four barn doors round the lens."""
+    FACE = False
+    CENTRE, WIDE, BEHIND_, AHEAD = .47, .40, -.50, .34
+    LAMP, GLASS, METAL = (62, 68, 84), (255, 214, 96), (136, 146, 164)
+
+    def skull(self):
+        return [cone((0, self.BEHIND_, self.CENTRE, .32), (0, self.AHEAD, self.CENTRE, self.WIDE), 8)]
+
+    def lens(self, z, r, n=32):
+        return [self.put(r * math.cos(t), z, self.CENTRE + r * math.sin(t)) for t in (i * math.tau / n for i in range(n))]
+
+    def doors(self, p):
+        for nx, ny in sorted(((0, -1), (1, 0), (-1, 0), (0, 1)), key=lambda q: self.depth(q[0], 0)):
+            tx, ty, quad = -ny, nx, []
+            for along, out in ((-.60, 0), (.60, 0), (.80, 1), (-.80, 1)):
+                r = self.WIDE * (.98 + .42 * out)
+                quad.append(self.put(nx * r + tx * along * self.WIDE, self.AHEAD + .30 * out, self.CENTRE + ny * r + ty * along * self.WIDE))
+            lit = .9 * self.c > nx * self.s and self.st.front
+            p.shape(poly(quad), mix(self.GLASS, (176, 120, 60), .45) if lit else mix(self.LAMP, INK, .3), IN, 0, 0)
+
+    def paint(self):
+        st, hh, mid = self.st, self.hh, self.CENTRE
+
+        def yoke(p):
+            for s in sorted((-1, 1), key=lambda s: self.depth(s, 0)):
+                arm = path([self.put(0, -.06, 1.16), self.put(s * .47, -.06, .98), self.put(s * .47, -.06, mid)])
+                p.line(arm, hh * .10 + OUT)
+                p.line(arm, hh * .10 - OUT * .2, self.METAL)
+        st.part("yoke", "head", 49.0, yoke)
+
+        def can(p):
+            if not st.front:
+                self.doors(p)
+
+            def fins():
+                for i in range(4):
+                    z = self.BEHIND_ + .16 + .12 * i
+                    ring = [q for q in ((self.WIDE * math.cos(t), self.WIDE * math.sin(t)) for t in (j * math.tau / 40 for j in range(41))) if self.depth(q[0], 0) > (.02 if st.turn > .1 else 9)]
+                    for side in (1, -1):
+                        run = [self.put(l, z, mid + v) for l, v in ring if v * side >= 0]
+                        if len(run) > 2:
+                            p.line(path(run), FINE * 1.8, mix(self.LAMP, INK, .55))
+            body = _hull([*self.lens(self.BEHIND_, .30), *self.lens(self.BEHIND_ + .14, self.WIDE), *self.lens(self.AHEAD, self.WIDE)])
+            p.shape(poly(body), self.LAMP, OUT, (-hh * .10, 0), LIT, fins)
+            x, y = self.put(0, -.10, mid - self.WIDE)
+            p.shape(path([(x - hh * .07, y + hh * .02), (x - hh * .06, y - hh * .07), (x + hh * .06, y - hh * .07), (x + hh * .07, y + hh * .02)], False) + " Z", self.METAL, IN, 0, 0)
+            if st.front:
+                self.doors(p)
+                if self.c > .1:
+                    for r, tone, ink in ((1.0, mix(self.LAMP, INK, .35), IN), (.85, self.GLASS, IN), (.60, (255, 238, 164), FINE), (.33, (255, 252, 232), FINE)):
+                        p.shape(poly(self.lens(self.AHEAD + .005, r * self.WIDE)), tone, ink, 0, 0)
+            else:
+                p.shape(poly(self.lens(self.BEHIND_, .30)), mix(self.LAMP, INK, .2), IN, 0, 0)
+                p.shape(poly(self.lens(self.BEHIND_, .085)), (206, 66, 58), FINE, 0, 0)
+        st.part("head", "head", 50.0, can)
+
+
+PORTRAITS: Dict[str, Type[Beast]] = {"will_force": WillForce, "edgar_crow": Crow, "agatha_grizzly": AgathaGrizzly, "stanley_cubrick": StanleyCubrick,
+                                     "ken_sparrow": KenSparrow, "dennis_finch": DennisFinch, "spotlight": Spotlight}
+
+__all__ = ["PORTRAITS", "AgathaGrizzly", "Crow", "DennisFinch", "KenSparrow", "Spotlight", "StanleyCubrick", "WillForce"]
