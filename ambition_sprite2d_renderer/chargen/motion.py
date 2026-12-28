@@ -1489,7 +1489,9 @@ def build_library(fig: Figure, grip: str = "blade", *,
     add(_seq("chair_stand_up", 6, 100, False, _even([chair, lower, stand]), view="front_3q", cat="social"))
     reach = k.sitting(root=(-0.12, -0.23, 0.0), rh=k.hand(R, .86, .43, .25, pole=(.7, .4, -.4)),
                       head=(5, 0), **chair_feet)
-    bite = k.sitting(root=(-0.12, -0.23, 0.0), rh=k.hand(R, .33, -.43, .10, pole=(.75, .38, -.5)),
+    # The mouth of a large cartoon head is lower, near the shoulder.
+    to_mouth = (.46, -.13, .02) if k.low_guard else (.33, -.43, .10)
+    bite = k.sitting(root=(-0.12, -0.23, 0.0), rh=k.hand(R, *to_mouth, pole=(.75, .38, -.5)),
                      head=(10, 0), vis="a", **chair_feet)
     chew = k.sitting(root=(-0.12, -0.23, 0.0), rh=k.hand(R, .55, .56, .17), head=(4, 0), **chair_feet)
     add(_seq("chair_bite", 18, 100, False, [
