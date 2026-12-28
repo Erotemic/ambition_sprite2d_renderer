@@ -24,6 +24,21 @@ CLOTH_BONES = (*PANEL_BONES, SKIRT_BONE)
 SKIRT_SHAPES = ((0, 0), (1, 0), (0, 1), (1, 1), (2, 0), (0, 2), (2, 1), (1, 2), (2, 2))
 SKIRT_VIS = tuple(f'bottom_drape_shape_{i}_vis' for i in range(len(SKIRT_SHAPES)))
 
+#: A skirt hangs, goes over raised knees while its wearer sits down, or lies in
+#: the lap. Each is an entire drawing; one shows at a time.
+SEATED_VIS = ('skirt_hangs_vis', 'skirt_half_sits_vis', 'skirt_sits_vis')
+SWAP_VIS = (*SKIRT_VIS, *SEATED_VIS)
+
+
+def seated_channels(world, rest):
+    """Which of the :data:`SEATED_VIS` drawings covers the posed legs: by how far
+    both thighs are raised, as a part of the thigh's own drop at rest."""
+    def drop(pose, side):
+        return pose[f'{side}_leg_l'].origin[1] - pose[f'{side}_leg_u'].origin[1]
+    raised = max(drop(world, side) / max(1e-6, drop(rest, side)) for side in ('near', 'far'))
+    shown = 0 if raised > .62 else 1 if raised > .3 else 2
+    return {name: float(i == shown) for i, name in enumerate(SEATED_VIS)}
+
 
 def hanging_enabled(outfit) -> bool:
     long = outfit.outer_length != "hip" and outfit.outer_vent == 0.
@@ -463,10 +478,14 @@ def hold_skirt_tracks(clips):
     Called after the standard motion compiler. Use its actual frame clock,
     including any resampling, rather than the rounded interpolation times.
     """
-    for clip in clips.values():
+    for title, clip in clips.items():
+        if not title.startswith('chair_'):
+            # The lap is drawn for a chair. Each other row keeps the skirt that hangs.
+            for name in SEATED_VIS:
+                clip['channels'].pop(name, None)
         n=clip['frames']
         denominator=n if clip['loop'] else max(1,n-1)
-        for name in SKIRT_VIS:
+        for name in SWAP_VIS:
             track=clip['channels'].get(name,{})
             if 'keys' in track:
                 keys=track['keys']

@@ -54,7 +54,7 @@ class Placed:
         dx, dy = q.root; legs = []
         for J, g in zip(self.rest_legs, q.legs):
             H, K, A = J['hip'], J['knee'], J['ankle']; g = g or (way(H, K), way(K, A), 0)
-            h = (H[0] + dx, H[1] + dy); k = far_along(h, g[0], math.dist(H, K)); legs.append(dict(J, hip=h, knee=k, ankle=far_along(k, g[1], math.dist(K, A)), pitch=g[2]))
+            P = turn(H, pivot, lean) if abs(q.lean) > 45 else H; h = (P[0] + dx, P[1] + dy); k = far_along(h, g[0], math.dist(H, K)); legs.append(dict(J, hip=h, knee=k, ankle=far_along(k, g[1], math.dist(K, A)), pitch=g[2]))
         rise = 0
         if q.stance:
             goal = [self._ankle(R, pivot[0] + x, g, up) for R, (x, g, up) in zip(self.rest_legs, q.stance)]

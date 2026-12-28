@@ -119,3 +119,14 @@ def test_the_holster_is_under_the_coat_as_he_stands():
         a, b = (A.draw([(x, v, 1.0, None)], supersample=1, scale=2) for x in (drawn, bare))
         changed = ImageChops.difference(a.convert("RGB"), b.convert("RGB")).convert("L").point(lambda k: 255 * (k > 40))
         assert sum(1 for k in changed.tobytes() if k) < 20, row
+
+
+@pytest.mark.parametrize("row", list(motion.ROLLS))
+def test_a_roll_stays_on_the_floor(row):
+    """The lowest pixel of him is at the floor in each frame after the kept start."""
+    kept = motion.ROLLS[row][0]
+    for i in range(COUNT[row]):
+        if kept and i / (COUNT[row] - 1) <= kept + motion.JOIN:
+            continue
+        low = A.frame_of(row, i, COUNT[row]).getchannel("A").getbbox()[3] / A.pixels
+        assert abs(low - A.ground) < 6, i

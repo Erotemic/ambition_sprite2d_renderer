@@ -53,6 +53,7 @@ game:
     science seriously and himself more seriously. His name puns on
     willpower and horsepower.
   rows: full
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up]
 face:
   eye_size: 1.18
   brow_weight: 1.6

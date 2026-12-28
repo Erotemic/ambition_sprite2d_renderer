@@ -83,3 +83,14 @@ def test_the_body_box_is_round_her_body():
     left, top, right, bottom = ACTOR.frame_of("idle", 0, FRAMES["idle"]).getchannel("A").getbbox()
     assert left <= box["x"] and box["x"] + box["w"] <= right
     assert abs(box["y"] - top) < 12 and abs(box["y"] + box["h"] - bottom) < 6
+
+
+@pytest.mark.parametrize("row", list(eve_v2.ROLLS))
+def test_a_roll_stays_on_the_floor(row):
+    """The lowest pixel of her is at the floor in each frame after the kept start."""
+    kept, start, _ = eve_v2.ROLLS[row]
+    for i in range(FRAMES[row]):
+        if kept and i / (FRAMES[row] - 1) <= kept + eve_v2.JOIN:
+            continue
+        low = ACTOR.frame_of(row, i, FRAMES[row]).getchannel("A").getbbox()[3] / ACTOR.pixels
+        assert abs(low - ACTOR.ground) < 6, i
