@@ -608,7 +608,7 @@ def _sheathed():
             K.line(d, [K.at(x, -6.0), K.at(x, 6.0)], LACE, 2.0)
         K.rrect(d, K.home[0] - BUTT, K.home[1] - 3.4, K.home[0] + g, K.home[1] + 3.4, 0.0, RED)
         for k in range(4):
-            x = -BUTT + 2.6 + k * 3.4
+            x = -BUTT + 2.4 + k * 3.0
             K.line(d, [K.at(x, -2.8), K.at(x + 2.0, 2.8)], OUTLINE, 1.2)
         K.rrect(d, K.home[0] - BUTT - 1.0, K.home[1] - 3.4, K.home[0] - BUTT + 1.8, K.home[1] + 3.4, 0.0, BRASS)
         K.rrect(d, K.home[0] + g - 1.4, K.home[1] - 5.8, K.home[0] + g + 1.4, K.home[1] + 5.8, 0.0, BRASS)
@@ -616,12 +616,18 @@ def _sheathed():
     return K.solid(("oni_leader_sheathed",), shape, RED_DARK, detail, outline=1.2)
 
 
+#: Where he wears it (Jon, 2026-12-27): through his sash at his left hip, the
+#: grip forward and the scabbard out behind him. That hip is his far one.
+SLUNG_AT = (24.0, -13.4)
+SLUNG_TURN = 157.0
+
+
 def _slung(ctx) -> List[Stamp]:
-    """The sword in its scabbard on his back, its grip up behind his near
-    shoulder (``slung``): where it goes when he needs his two hands."""
+    """The sword in its scabbard at his hip (``slung``): where it goes when he
+    needs his two hands."""
     if float(ctx.pose["slung"]) < 0.5:
         return []
-    return [(_sheathed(), ctx.trunk(-20.5, -46.0), "slung_sword", 101.0 + float(ctx.lean) + float(ctx.rot))]
+    return [(_sheathed(), ctx.trunk(*SLUNG_AT), "slung_sword", SLUNG_TURN + float(ctx.lean) + float(ctx.rot))]
 
 
 X.layers["back"].append(_slung)
@@ -1500,9 +1506,9 @@ X.front_poses["turnaround_front"] = _turn_front
 
 # ---- The ledge, the dodges, the guard, and in another's hands ---------------------
 
-#: He hangs by his two hands, the sword on his back.
+#: He hangs by his two hands, the sword at his hip.
 HANG = dict(X.full(R.HANG), slung=1.0, brows=-1.0, eyes="wide")
-#: Up on the deck on his two hands, low, the sword still on his back.
+#: Up on the deck on his two hands, low, the sword still at his hip.
 PERCH = dict(X.full(R.PERCH), slung=1.0, nh="flat", fh="flat")
 
 
@@ -1675,12 +1681,12 @@ def _lanyard(d, m: float) -> None:
         K.line(d, [K.at(m + 6.4 * sx, TOP - 1.0), K.at(m + 0.6 * sx, -15.0)], STRAP, 2.2)
     x, y = K.home
     K.rrect(d, x + m - 5.4, y - 15.4, x + m + 5.4, y + 0.6, 1.0, BONE, OUTLINE, 1.4)
-    K.rrect(d, x + m - 4.6, y - 14.6, x + m + 4.6, y - 10.8, 0.0, LACE)
+    K.rrect(d, x + m - 4.6, y - 14.6, x + m + 4.6, y - 3.9, 0.0, LACE)
     # His picture: two horns, a helmet and a mask. Then his name.
     for sx in (-1.0, 1.0):
         K.line(d, [K.at(m + 3.0 * sx, -10.0), K.at(m + 2.0 * sx, -7.4)], RED, 1.5)
-    K.oval(d, K.at(m, -6.6), 2.8, 2.6, HELM)
-    K.oval(d, K.at(m, -5.4), 1.7, 1.5, BONE)
+    K.oval(d, K.at(m, -7.0), 2.8, 2.4, HELM)
+    K.oval(d, K.at(m, -5.8), 1.7, 1.7, BONE)
     K.line(d, [K.at(m - 3.2, -2.0), K.at(m + 3.2, -2.0)], OUTLINE, 1.4)
 
 
@@ -1751,16 +1757,16 @@ def _front_dress_shoe():
 
 
 def _office_idle(i: int, n: int):
-    """At his post: the sword on his back, his hands at his sides, his tie straight."""
+    """At his post: a hand on the mouth of the scabbard at his hip, his tie straight."""
     _, s, c = loop(i, n)
-    return P(hip=(0.0, 0.5 + 0.5 * s), head=(0.0, 0.4 * s, 1.4 * c), shrug=(0.0, -0.5 * c), na=(-3.0, 25.0 + 0.4 * s), nh="fist", fa=(9.0, 24.0 + 0.4 * s), fh="fist",
+    return P(hip=(0.0, 0.5 + 0.5 * s), head=(0.0, 0.4 * s, 1.4 * c), shrug=(0.0, -0.5 * c), na=(-0.5, 25.0 + 0.4 * s), nh="fist", fa=(5.0, 21.0 + 0.4 * s), fh="fist",
              slung=1.0, eyes="closed" if i == n - 2 else "open")
 
 
 def _office_walk(i: int, n: int):
     """Brisk: he has a nine o'clock."""
     _, _s, c = loop(i, n)
-    return dict(walk(i, n), na=(-1.0 - 8.0 * c, 23.0), fa=(5.0 + 8.0 * c, 22.0), slung=1.0)
+    return dict(walk(i, n), na=(1.0 - 3.0 * c, 24.0), fa=(5.0, 21.0), slung=1.0)
 
 
 #: What of him the office changes.
