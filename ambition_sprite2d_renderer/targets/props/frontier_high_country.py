@@ -93,18 +93,39 @@ def chamber(c, kit):
         c.put(c.mask(lambda p: p.line([(x - half * .5, 0), (x - 1, long * .8)], 2.4), blur=.5), BEDS[3])
 
 
+#: The room at the end of the cave, and the place on its wall that the beds
+#: bend in to: the middle of the outcrop's seam.
+STILL = (592, 592)
+SEAM = (292, 519)
+#: What is gone from the wall: `(middle, half its size, turn)`. Each is cut
+#: square, as the quads of the void are.
+CUTS = ((86, 420, 27, .5), (150, 300, 17, .2), (66, 226, 12, .9), (196, 178, 24, .75), (120, 96, 15, .3), (404, 128, 20, .55),
+        (470, 236, 30, .15), (424, 350, 14, .8), (528, 372, 18, .45), (498, 98, 11, 1.1), (232, 398, 10, .6), (378, 446, 12, .25), (540, 486, 11, .95))
+
+
 def still(c, kit):
-    """The room at the end. Nothing is worn here, and the beds bend in to one
-    place on the wall."""
-    w, h = 592, 240
+    """The room at the end. Nothing is worn here. The beds bend in to one
+    place on the wall, and squares of the wall are not there."""
+    w, h = STILL
     wall, _ = _beds(c, w, h)
-    c.tone(wall, -.3)
-    cx, cy = 312, 150
-    rings = [28 + 17 * n for n in range(11)]
-    for n, r in enumerate(rings):
-        ring = [(cx + r * 1.5 * math.cos(a), cy + r * math.sin(a)) for a in np.linspace(0, math.tau, 60)]
-        c.put(wall * c.mask(lambda p: p.line(ring, 2.2), blur=.5), JOINT, .62 - .045 * n)
-        c.put(wall * c.mask(lambda p: p.line([(x, y + 3) for x, y in ring], 1.4), blur=.6), BEDS[3], .42 - .034 * n)
+    c.tone(wall, -.34)
+    cx, cy = SEAM
+    for n in range(19):
+        r = 28 + 19 * n
+        # Rings that lean up the tear: tall, and narrow at the foot.
+        ring = [(cx + r * 1.12 * math.cos(a), cy + r * (1.0 if math.sin(a) > 0 else 1.5) * math.sin(a)) for a in np.linspace(0, math.tau, 80)]
+        c.put(wall * c.mask(lambda p: p.line(ring, 2.2), blur=.5), JOINT, max(.62 - .03 * n, .1))
+        c.put(wall * c.mask(lambda p: p.line([(x, y + 3) for x, y in ring], 1.4), blur=.6), BEDS[3], max(.42 - .022 * n, .06))
+    c.tone(wall * np.clip(1 - np.minimum(c.y, np.minimum(c.x, w - c.x)) / 90, 0, 1), -.5)
+    for x, y, r, turn in CUTS:
+        square = [(x + r * math.cos(turn + a), y + r * math.sin(turn + a)) for a in (0, math.tau / 4, math.tau / 2, math.tau * 3 / 4)]
+        hole = c.mask(lambda p: p.poly(square))
+        # The cut goes in, and its near side has light on it.
+        c.put(hole, (18, 12, 16))
+        deep = [(px + r * .24, py + r * .2) for px, py in square]
+        c.put(hole * (1 - c.mask(lambda p: p.poly(deep))), BEDS[1])
+        c.put(hole * c.mask(lambda p: p.line([*deep, deep[0]], 1.6), blur=.4), JOINT, .8)
+        c.put(c.mask(lambda p: p.line([*square, square[0]], 1.4), blur=.5), JOINT, .55)
 
 
 def outcrop(c, _kit, empty=False):
@@ -123,7 +144,7 @@ def outcrop(c, _kit, empty=False):
     # A thin seam that goes across the beds, wide in the middle. The rock
     # stops at it with a clean cut, and nothing of it is worn.
     seam = [(24, 150), (44, 122), (62, 104), (84, 66), (112, 40), (104, 70), (118, 82), (96, 104), (84, 132), (58, 142)]
-    c.put(body * c.mask(lambda p: p.line([*seam, seam[0]], 5)), BEDS[3], .95)
+    c.put(body * c.mask(lambda p: p.line([*seam, seam[0]], 5)), BEDS[3] if empty else (246, 246, 250), .95)
     if empty:
         hollow = c.mask(lambda p: p.poly(seam))
         c.put(hollow, BEDS[1])
@@ -133,7 +154,9 @@ def outcrop(c, _kit, empty=False):
         return
     c.put(c.mask(lambda p: p.poly(seam)) > .5, (2, 2, 4))
     for x, y, r in ((132, 58, 5), (30, 100, 3.4), (140, 112, 4)):
-        c.put(c.mask(lambda p: p.poly([(x - r, y + r), (x + r * .4, y - r), (x + r, y + r * .3)])) > .5, (2, 2, 4))
+        shard = [(x - r, y + r), (x + r * .4, y - r), (x + r, y + r * .3)]
+        c.put(c.mask(lambda p: p.line([*shard, shard[0]], 2.4)), (246, 246, 250))
+        c.put(c.mask(lambda p: p.poly(shard)) > .5, (2, 2, 4))
 
 
 def empty_outcrop(c, kit):
@@ -348,7 +371,7 @@ PIECES = {
     **{f"frontier_high_frame_{h}": Piece((0, 0, 112, h), frame(112, h)) for h in (400, 528)},
     "frontier_high_chimney": Piece((0, 0, 128, 560), cave(128, 560, -.05)),
     "frontier_high_chamber": Piece((0, 0, 960, 416), chamber),
-    "frontier_high_still": Piece((0, 0, 592, 240), still),
+    "frontier_high_still": Piece((0, 0, *STILL), still),
     "frontier_high_outcrop": Piece((0, 0, 176, 168), outcrop, px=2.0),
     "frontier_high_outcrop_empty": Piece((0, 0, 176, 168), empty_outcrop, px=2.0),
     "frontier_high_stream": Piece((0, 0, 176, 128), stream, px=2.0, frames=8, frame_ms=60),

@@ -83,6 +83,9 @@ WESTERN_GRADE, WESTERN_INK = 0.7, 1.3
 WESTERN_TRAIN = ("coach", "belt_passenger", "belt_luggage", "belt_observation", "_car_", "tank_car", "caboose", "engine", "rustler", "line_box", "line_flat", "line_driver",
                  "line_truck", "line_side_rod", "line_main_rod", "hulk", "sled", "tipped_wagon")
 
+#: The black of the void. It has no light on it, so no look changes it.
+VOID = (2, 2, 4)
+
 #: The mark of a foreground prop. The cast has a contour of about one unit.
 INK = 0.9
 
@@ -140,7 +143,9 @@ def _drawn(name: str, piece: Piece, pal: dict, sun: float, frame: int) -> Image.
     image = c.image()
     if pal.get("look") == "western" and not any(part in name for part in WESTERN_TRAIN):
         data = np.asarray(image.convert("RGBA"), np.float32).copy()
+        void = (np.abs(data[..., :3] - VOID) <= 2).all(-1)
         data[..., :3] += (grade(data[..., :3]) - data[..., :3]) * WESTERN_GRADE
+        data[void, :3] = VOID
         image = Image.fromarray(np.rint(data).astype(np.uint8), "RGBA")
         return contour(image, max(piece.ink, WESTERN_INK) * piece.px)
     return contour(image, piece.ink * piece.px) if piece.ink else image
