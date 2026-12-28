@@ -39,7 +39,7 @@ def figure(look, view, pose=None):
         if q.hands[i] == "rest": f.add(f"{n}_hand", lambda p: F.draw_hand(p, v, i), J["wrist"], g * (.3 if abs(turned(g)) < 30 else 1), "hang")
         else:
             def fist(p):
-                hands.draw(p, (0, 0), 0, _step(q.rolls[i] if q.rolls[i] is not None else HAND[view][i][0], 15), HAND[view][i][1], q.hands[i], s.hand if hasattr(s, "hand") else 1.3, "f_arm" if look.form == "void" or look.form == "mid" and i == 0 else "f_glove")
+                hands.draw(p, (0, 0), 0, _step(q.rolls[i] if q.rolls[i] is not None else HAND[view][i][0], 15), HAND[view][i][1], q.hands[i], s.hand if hasattr(s, "hand") else 1.3, "f_arm" if look.form == "void" or F.FORMS[look.form].black_arm and i == 0 else "f_glove")
             f.add(f"{n}_hand", fist, J["wrist"], g + 90)
         f.add(f"{n}_sleeve", lambda p: F.draw_sleeve(p, v, i, l1), J["shoulder"], u, "hang"); f.add(f"{n}_cuff", lambda p: F.draw_cuff(p, v, i, l1), J["shoulder"], u, "hang")
         if i == 0: f.add("diamonds", lambda p: F.draw_diamonds(p, v), J["wrist"], 0, "hang")

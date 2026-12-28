@@ -24,8 +24,8 @@ FACES.update({f"face_mouth__neutral__{m}_vis": "calm" for m in ("a", "e", "m", "
 FRAME, PIXELS = (320, 270), 2
 #: The effects were drawn for a frame of 384 pixels round a smaller body.
 FX = FRAME[0] * PIXELS / 384
-#: look: (target of v3, form of the drawing, its motion)
-LOOKS = {"fia_v4": ("fia", "base", "fia"), "fia_v4_touched": ("fia_touched", "mid", "fia"), "fia_v4_partial_void": ("fia_partial_void", "mid", "fia"),
+#: look: (target of v3, form of the drawing, its motion). Her eyes go blank only when she draws on the void: touched Fia keeps her own.
+LOOKS = {"fia_v4": ("fia", "base", "fia"), "fia_v4_touched": ("fia_touched", "mid", "fia"), "fia_v4_partial_void": ("fia_partial_void", "powered", "fia"),
          "fia_v4_void": ("fia_void", "void", "fia_void"), "fia_v4_descent_void": ("fia_descent_void", "void", "fia_descent_void")}
 JOINTS = {"near_grip": 0, "near_arm_hand": 0, "far_grip": 1, "far_arm_hand": 1}
 AWAY = (("quarter", True), ("side", True), ("back", False), ("side", False), ("quarter", False))

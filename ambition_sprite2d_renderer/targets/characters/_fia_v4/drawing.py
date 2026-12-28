@@ -64,7 +64,7 @@ class Form:
 _VOID, _GLOW = '#08080b', '#ffffff'
 _PALE = ('f_hair', 'f_streak', 'f_streak_sh', 'f_white')
 _LINES = ('f_ink', 'f_seam', 'f_boot_line', 'f_shirt_line')
-FORMS = dict(base=Form(), mid=Form(pupils=False, streak=True, black_arm=True, palette=dict(f_white=_GLOW)),
+FORMS = dict(base=Form(), mid=Form(streak=True, black_arm=True), powered=Form(pupils=False, streak=True, black_arm=True, palette=dict(f_white=_GLOW)),
              void=Form(ink=False, pupils=False, broken=True, palette={**{k: _VOID for k in C if k.startswith('f_')}, **{k: _GLOW for k in _PALE + _LINES}, 'f_hair_sh': '#d9d9e2', 'f_glow': _GLOW}))
 
 
