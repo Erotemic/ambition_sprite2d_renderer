@@ -511,7 +511,7 @@ WEE_WILLIE_CLINKER = Livery(
                    ('CREAM','#fff1cc')) | {'#5b6270': '#9187d2', '#4a505d': '#7a70bd'},
     ramps={parts.JACKET: shades('#2f2a63','#4d4694','#837ace','#d9d3f7')},
 )
-#: The first three pull a passenger train east, and the three from Miss Muffler
-#: pull the same trains west. The freight is Anthony Thracite's going east, and
+#: Tomas pulls his passenger train both ways. The next two pull one east, and
+#: Georgie Porter and Humpty Dumper pull the same two west. Miss Muffler has none. The freight is Anthony Thracite's going east, and
 #: Wee Willie Clinker's going west.
 LOCOMOTIVES = (TOMAS, JACK_NIMBLE, CONTRARY_MARY, ANTHONY_THRACITE, MISS_MUFFLER, GEORGIE_PORTER, HUMPTY_DUMPER, WEE_WILLIE_CLINKER)

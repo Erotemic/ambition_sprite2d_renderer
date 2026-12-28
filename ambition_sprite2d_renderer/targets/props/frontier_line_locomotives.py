@@ -3,7 +3,8 @@
 Each is a person who pulls a train and stands up at a long stop. `idle` is the
 locomotive, one round of its wheels, which the game moves by the distance the
 train goes. `transform` stands it up, `robot_idle` is it on its feet, and
-`revert` folds it again. It has a low drawbar for the cars, which the outlaw in
+`revert` folds it again. `robot_walk` is one round of its walk to the other end
+of its train, which the game also moves by the distance. It has a low drawbar for the cars, which the outlaw in
 Sprocket Row does not. Its smoke is the game's.
 """
 from __future__ import annotations
@@ -15,6 +16,7 @@ from pathlib import Path
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rig import frame_phase
 from ...authoring.sheet_build import build_sheet
+from ...authoring.surface_gait import Gait
 from ...core.measure import body_metrics_for_box
 from ..characters import train_robber_robot as robot, train_robber_transform as transformation
 from ..characters._locomotive_liveries import LOCOMOTIVES
@@ -25,12 +27,27 @@ BODY_BOX = (124., 296., 536., transformation.GROUND + 1.)
 #: The distance, in frame pixels, that one round of `idle` rolls.
 ROLL = math.tau * transformation.DRIVER_RADIUS
 ROBOT_IDLE = next(row for row in robot.BASE_ROWS if row[0] == "idle")
+#: A long, low jog. The feet are on the ground for less than half of it, so it
+#: covers `WALK` frame pixels with legs of this length.
+WALK_GAIT = Gait(stride=112., stance=.42, lift=40.)
+WALK = WALK_GAIT.stride / WALK_GAIT.stance
 ROWS = [
     ("idle", 24, 40),
     ("transform", transformation.FRAME_COUNT, transformation.FRAME_MS),
     ("robot_idle", *ROBOT_IDLE[1:]),
     ("revert", transformation.FRAME_COUNT, transformation.FRAME_MS),
+    ("robot_walk", 16, 50),
 ]
+
+
+def walk_at(cycle):
+    """It leans in, and its arms go against its legs."""
+    (rear_x, rear_lift), (front_x, front_lift) = (WALK_GAIT.foot_offset(cycle, off) for off in (0., .5))
+    swing = math.sin(math.tau * (cycle + .04))
+    return transformation.TrainMotion(
+        lean=7. + 1.5 * math.cos(2 * math.tau * cycle), rear_foot=(rear_x - 6., -rear_lift), front_foot=(front_x - 22., -front_lift),
+        near_hand=(6. - 30. * swing, -14. - 10. * abs(swing)), far_hand=(-6. + 30. * swing, -14. - 10. * abs(swing)),
+        grip=.65, pressure=.6, squint=.3, gaze=.8)
 
 
 def target_name(livery):
@@ -54,6 +71,8 @@ def render_frame(livery, row, i, n):
     with wearing(livery):
         if row == "robot_idle":
             return robot.render_frame("idle", i, n)
+        if row == "robot_walk":
+            return transformation.frame_at(1., 1, motion=walk_at(i / n))
         if row == "idle":
             motion = transformation.TrainMotion(crank=360. * i / n, pressure=.6, couples=True)
             return transformation.frame_at(0., 1, motion=motion)

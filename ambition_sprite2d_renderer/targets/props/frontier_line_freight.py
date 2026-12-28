@@ -142,7 +142,7 @@ LIVERIES = {"TOMAS THOMAS": ((47, 90, 67), (184, 134, 47)), "JACK NIMBLE": ((44,
 BELT = ("ANTHONY THRACITE", 3)
 BOARDS = {
     "siding": (("TOMAS THOMAS", 0),),
-    "dry_dock": (("MISS MUFFLER", 2), ("JACK NIMBLE", 0), BELT),
+    "dry_dock": (("TOMAS THOMAS", 2), ("JACK NIMBLE", 0), BELT),
     "capital": (("GEORGIE PORTER", 2), ("CONTRARY MARY", 0), BELT),
     "copper": (("HUMPTY DUMPER", 2), ("CONTRARY MARY", 0)),
 }
