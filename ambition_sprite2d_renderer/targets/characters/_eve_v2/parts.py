@@ -132,7 +132,8 @@ def figure(look, view, pose=None):
             with cloth.bent(p, bend): draw(p)
         return go
 
-    def cloak(): f.add("cloak", bent(hanging(v, turns, q.scarf, getattr(q, "ripple", None), getattr(q, "wrapped", 0), getattr(q, "flare", 0)), lambda p: [E.cloth(p, *piece) for piece in E.CLOAK[view]]), v.move(v.middle), q.lean, CLOAK_REACH, v.middle)
+    def cloak():
+        if look.cloak: f.add("cloak", bent(hanging(v, turns, q.scarf, getattr(q, "ripple", None), getattr(q, "wrapped", 0), getattr(q, "flare", 0)), lambda p: [E.cloth(p, *piece) for piece in E.CLOAK[view]]), v.move(v.middle), q.lean, CLOAK_REACH, v.middle)
 
     def leg(i):
         J, (l1, l2), (g1, g2) = f.leg(i); n = NAMES[i]; thigh, shin = E.leg_shapes(s, (i == 0) != back, l1, l2); o = -1 if turned_view or (i == 0) == back else 1
@@ -157,10 +158,10 @@ def figure(look, view, pose=None):
     def wrap(i):
         """The cloth over an arm. It slides up as the arm moves, and it is out of the way before the arm reaches out."""
         k = max(part_way(moved[i], 14, 58), .5 * (low_down(v) and abs(turned(q.lean)) > 50))
-        if i < len(E.WRAP[view]) and k < 1: trunk(f"{NAMES[i]}_wrap", bent(slid(v, i, k), lambda p: E.cloth(p, *E.WRAP[view][i])))
+        if look.cloak and i < len(E.WRAP[view]) and k < 1: trunk(f"{NAMES[i]}_wrap", bent(slid(v, i, k), lambda p: E.cloth(p, *E.WRAP[view][i])))
 
     def capelet(i):
-        if i < len(E.CAPELET[view]): trunk(f"{NAMES[i]}_capelet", bent(lifted(v, i, part_way(up[i] if not back else max(up), 45, 140)), lambda p: E.cloth(p, *E.CAPELET[view][i])))
+        if look.cloak and i < len(E.CAPELET[view]): trunk(f"{NAMES[i]}_capelet", bent(lifted(v, i, part_way(up[i] if not back else max(up), 45, 140)), lambda p: E.cloth(p, *E.CAPELET[view][i])))
 
     def skirt(i):
         """A panel of the tunic: it moves a little with its own thigh. From the side one panel lies over both."""
@@ -168,11 +169,11 @@ def figure(look, view, pose=None):
         xs = [p[0] for p in E.SKIRT[view][i][0]]; spread = cloth.Spread(turns); own = (spread.whole if view == "side" else lambda a, b: spread.half(i, a, b))(min(xs), max(xs)) if turned_view else lambda x: 0
         trunk(f"{NAMES[i]}_skirt", bent(cloth.drape(BELT, SKIRT_KNEE, lambda x: .5 * own(x)), lambda p: E.draw_skirt(p, v, i)))
 
-    head = lambda: f.head("head", lambda p: E.draw_head(p, v)); collar_roll = lambda: look.hood or trunk("hood_down", lambda p: E.draw_hood_down(p, v))
+    head = lambda: f.head("head", lambda p: E.draw_head(p, v)); collar_roll = lambda: look.hood or not look.cloak or trunk("hood_down", lambda p: E.draw_hood_down(p, v))
     if back:
         out = [u > RAISED for u in up]
         for i in (1, 0): out[i] or (sleeve(i), forearm(i))
-        trunk("hips_ink", lambda p: E.draw_hips(p, v, ink=True)); leg(1); leg(0); trunk("hips", lambda p: E.draw_hips(p, v)); cloak()
+        trunk("hips_ink", lambda p: E.draw_hips(p, v, ink=True)); leg(1); leg(0); trunk("hips", lambda p: E.draw_hips(p, v)); skirt(0); trunk("tunic", lambda p: E.draw_bodice(p, v), lambda p: E.draw_belt(p, v)); cloak()
         for i in (1, 0): out[i] and (sleeve(i), forearm(i))
         capelet(0); collar_roll(); head(); return f.parts, v
     cloak()
@@ -180,7 +181,7 @@ def figure(look, view, pose=None):
     trunk("hips_ink", lambda p: E.draw_hips(p, v, ink=True)); leg(1); leg(0); trunk("hips", lambda p: E.draw_hips(p, v)); skirt(1); skirt(0)
     trunk("tunic", lambda p: E.draw_bodice(p, v), lambda p: E.draw_belt(p, v), lambda p: E.draw_pouch(p, v), lambda p: E.draw_collar(p, v))
     if view == "front": sleeve(1)
-    wrap(1); sleeve(0); wrap(0); collar_roll(); capelet(1); capelet(0); head(); trunk("star", lambda p: E.draw_star(p, v))
+    wrap(1); sleeve(0); wrap(0); collar_roll(); capelet(1); capelet(0); head(); look.cloak and trunk("star", lambda p: E.draw_star(p, v))
     if view == "front": forearm(1)
     forearm(0)
     return f.parts, v
