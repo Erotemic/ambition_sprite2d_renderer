@@ -116,10 +116,10 @@ class Actor:
             outputs = build_sheet(target=self.name, rows=[r for r in self.rows if r[0] == "idle"], render_fn=self.frame_of, out_dir=Path(out_dir), frame_size=(self.frame[0] * self.pixels, self.frame[1] * self.pixels), auto_crop=False)
         return Path(outputs["canonical_transparent"])
 
-    def render_portraits(self, out_dir, width=1.5):
+    def render_portraits(self, out_dir, width=1.35):
         def still(row, view, face, t):
             parts, v = self.posed(row, t, view, face); g = self.guide(view)
-            return render_framed_portrait(self.draw([(parts, v, 1.0, None)], supersample=2, scale=8), g, view_width=g.width * width)
+            return render_framed_portrait(self.draw([(parts, v, 1.0, None)], supersample=2, scale=8), g, view_width=g.width * width, center_y=g.center_y)
         clips = {}
         for name, (row, view, face, moment, ms) in self.portraits.items():
             clips[name] = PortraitClip.still(still(row, view, face, moment)) if moment is not None else PortraitClip.loop(tuple(still(row, view, face, k / 8) for k in range(8)), duration_ms=ms)

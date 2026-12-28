@@ -23,7 +23,7 @@ def metadata():
 @lru_cache(maxsize=1)
 def actor() -> Actor:
     return Actor(name=TARGET_NAME, figure=parts.figure, look=lambda f: drawing.OilerBuff(face=drawing.Face(**drawing.FACES[f])), motion=Kept(TARGET_NAME, parts.Placed.HIPS, 688, lie=45),
-                 rows=V1.BASE_ROWS, metadata=metadata(), faces=oiler_v2.FACES, special={"transform": change.to_buff(oiler_v2.actor, actor)}, body=(-150, 150, 850), face_box=(-10, -70, 200, 220), frame=(440, 280), ground=250.0)
+                 rows=V1.BASE_ROWS, metadata=metadata(), faces=oiler_v2.FACES, special={"transform": change.to_buff(oiler_v2.actor, actor)}, body=(-150, 150, 850), face_box=(-10, -70, 200, 220), frame=(440, 280), ground=250.0, portraits=oiler_v2.PORTRAITS)
 
 
 ROWS = V1.BASE_ROWS
@@ -32,6 +32,7 @@ ROWS = V1.BASE_ROWS
 def render_frame(row, index, count): return actor().frame_of(row, index, count)
 def render(out_dir, *, rows=None, **opts): return actor().render(out_dir, rows)
 def render_canonical(out_dir, **opts): return actor().render_canonical(out_dir)
+def render_portraits(out_dir, **opts): return actor().render_portraits(out_dir)
 
 
-__all__ = ["ROWS", "TARGET_NAME", "actor", "render", "render_canonical", "render_frame"]
+__all__ = ["ROWS", "TARGET_NAME", "actor", "render", "render_canonical", "render_frame", "render_portraits"]
