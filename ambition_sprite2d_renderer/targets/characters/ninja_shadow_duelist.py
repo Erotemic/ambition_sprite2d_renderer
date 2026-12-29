@@ -216,6 +216,8 @@ BUILD = Build(hip_up=48.6, thigh=23.7, shin=22.7, neck=(1.0, -36.4), near_should
 #: is ``GUARD_AT`` in front of his near hand, and the end of the grip is
 #: ``BUTT`` behind it (his far hand is there in a hold of two hands).
 BLADE = 47.0
+#: The part of the blade that is drawn when the sword is in the scabbard, which hides it.
+SHEATHED_BLADE = 30.0
 GUARD_AT = 3.4
 BUTT = 9.0
 
@@ -444,8 +446,15 @@ def _make(look: Look) -> SimpleNamespace:
 
     def _scabbard(ctx) -> List[Stamp]:
         """At his far hip, in his sash: its mouth is in front of him and its end is
-        behind him and lower. It turns with his trunk."""
-        return [(_scabbard_part(), ctx.trunk(8.6, -7.4), "scabbard", 161.0 + ctx.lean)]
+        behind him and lower. It turns with his trunk. When the sword is in it
+        (``sheathed``), the guard is at its mouth and the grip is out in front."""
+        mouth, turn = ctx.trunk(8.6, -7.4), 161.0 + ctx.lean
+        stamps: List[Stamp] = [(_scabbard_part(), mouth, "scabbard", turn)]
+        if float(ctx.pose["sheathed"]) >= 0.5:
+            way = math.radians(turn)
+            grip = (mouth[0] - GUARD_AT * math.cos(way), mouth[1] - GUARD_AT * math.sin(way))
+            stamps.insert(0, (_sword(SHEATHED_BLADE), grip, "sheathed_sword", turn))
+        return stamps
 
     X.layers["back"].append(_scabbard)
 
@@ -458,6 +467,8 @@ def _make(look: Look) -> SimpleNamespace:
         of it. but probably behind the hand"): the sword is painted over all of
         him, and then his near hand again, over the sword."""
         hand, elbow = ctx.hand, ctx.elbow
+        if float(ctx.pose["sheathed"]) >= 0.5:
+            return []
         if float(ctx.pose["held"]) < 0.5:
             # It goes out of his hand, it turns once in the air, and it lies in
             # front of where he stood.
@@ -487,7 +498,7 @@ def _make(look: Look) -> SimpleNamespace:
     HANDS = (12.0, 15.5)
     POINT = -31.0
     X.set_rest(lean=4.0, hip=(0.0, 2.0), na=HANDS, nh="fist", fa=two(HANDS, POINT), fh="fist", nf=(-9.0, 0.0, 0.0), ff=(9.0, 0.0, 0.0), brows=-1.0, blade=POINT,
-               held=1.0)
+               held=1.0, sheathed=0.0)
 
     def guard(na=HANDS, blade: float = POINT, **kw):
         """A pose with two hands on the sword."""
@@ -641,12 +652,14 @@ def _make(look: Look) -> SimpleNamespace:
               ("shuriken_throw", SHURIKEN_FRAMES, SHURIKEN_FRAME_MS)]
 
     if look.target == "ninja_shadow_duelist_blue_scarf":
-        seated = P(hip=(-7.0, 24.0), lean=3.0, na=(15.0, 24.0), fa=(14.0, 25.0),
-                   nf=(18.0, 0.0, 0.0), ff=(11.0, 0.0, 0.0), blade=-10.0)
+        seated = P(hip=(-7.0, 24.0), lean=3.0, na=(15.0, 16.5), fa=(14.0, 18.0),
+                   nf=(18.0, 0.0, 0.0), ff=(11.0, 0.0, 0.0), blade=-199.0, nh="soft", sheathed=1.0)
+        # He puts the sword away before he sits: no bare blade at a table.
+        away = P(na=(13.0, 6.0), blade=-199.0)
 
         @X.row
         def chair_sit_down(i: int, n: int):
-            return X.keys(shot(i, n), [(0.0, P()), (1.0, seated)])
+            return X.keys(shot(i, n), [(0.0, P()), (0.4, away), (0.41, dict(away, sheathed=1.0, nh="soft")), (1.0, seated)])
 
         @X.row
         def chair_sit_idle(i: int, n: int):
