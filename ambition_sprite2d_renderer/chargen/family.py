@@ -237,14 +237,16 @@ FAMILIES["crew_giant"] = replace(
                  hand=1.46, foot=(1.12, 1.55, 1.3)),
 )
 
-# The cartoon look, drawn by its own package (``toon``): adults of about five
-# heads, with builds that differ at a glance.
+# The cartoon look, drawn by its own package (``toon``), with builds that differ
+# at a glance. ``head`` gives an adult the ratio of Alice and of Bob, who stand
+# in the same rooms (Jon, 2026-12-28; it was 1.44). A record of a small person
+# (a child, a dwarf, a gnome) states a larger ``body.head``.
 FAMILIES["toon"] = Family(
     "toon",
     "A cartoon in the pen of the scenery: a bold contour, flat colour, a hard shade, and strong builds and faces.",
     drawing="toon",
-    body=Proportions(exaggerate=2.0, hip=.43, belt=.80, neck_base=.05, shoulder_drop=.19, head=1.44, neck_r=1.0, shoulders=1.16, torso=1.18, torso_depth=1.18,
-                     arm_r=(1.03, 1.18, 1.30), least_limbs=(.92, .80), arms=.98, arm_splay=12.0, leg_r=(1.06, 1.16, 1.14, 1.28), hand=1.42, foot=(1.12, 1.2, 1.2)),
+    body=Proportions(exaggerate=2.0, hip=.43, belt=.80, neck_base=.05, shoulder_drop=.19, head=1.16, neck_r=1.0, shoulders=1.16, torso=1.18, torso_depth=1.18,
+                     arm_r=(1.03, 1.18, 1.30), least_limbs=(.92, .80), arms=.98, arm_splay=12.0, leg_r=(1.06, 1.16, 1.14, 1.28), hand=1.28, foot=(1.12, 1.2, 1.2)),
     face=FaceStyle(cartoon=True),
     style=Style(key="toon", ink="#2a1428", outline=1.5),
     wrist=32.0,

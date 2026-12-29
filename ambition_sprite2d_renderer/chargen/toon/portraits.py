@@ -190,7 +190,7 @@ class WillForce(Beast):
                 p.line(path([(place(l, z) - r * .35, y) for l, z, y, r in one[4:-3]]), FINE * 1.3, dark)
                 p.line(path([(place(l, z) + r * .35, y) for l, z, y, r in one[3:17]]), FINE * 1.7, lit)
         coat = next((q for q in st.parts if q.name == "coat_lining"), None)
-        z = 24.5 if st.back else 3.5
+        z = (24.5 if coat else 23.0) if st.back else -2.0  # under a jacket, and behind both legs
         st.part("tail", coat.bone if coat else "pelvis", z, lambda p: p.shape(d, self.mark, OUT, (-2.4 * k, 0), 0, lambda: strands(p)), attachment=coat.attachment if coat else None)
 
     def neck(self) -> None:

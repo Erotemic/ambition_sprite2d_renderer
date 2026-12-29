@@ -19,7 +19,7 @@ from ...gate_administration_mark import PLAIN, Mark, mark_points
 from ..draw import SIDES
 from ..drape import PANEL_BONES
 from .figure import HANGS, SEATED, Clothes, _hem, _joint, lap_hem, limb, st_neck, tie_at, trunk_outline
-from .stage import COOL, FINE, IN, INK, LIT, OUT, RIM, Stage, lerp, mix, shade_of, vivid
+from .stage import COOL, FAR, FINE, IN, INK, LIT, OUT, RIM, Stage, lerp, mix, shade_of, vivid
 
 GOLD, STEEL, LEATHER, LINEN = (240, 190, 84), (176, 188, 204), (134, 84, 52), (248, 240, 222)
 COOL = (84, 40, 104)
@@ -69,7 +69,7 @@ def shoulder_pad(st: Stage, side: str, S, E, radii, start: float, end: float) ->
 
 
 def far(st: Stage, depth: str, tone):
-    return mix(tone, COOL, .22) if depth == "far" and st.turn > .5 else tone
+    return mix(tone, COOL, FAR) if depth == "far" and st.turn > .5 else tone
 
 
 def ends(st: Stage, side: str, *names):
@@ -1418,10 +1418,18 @@ def pen_pocket(st, w):
     _on_breast(st, w, "pen_pocket", -31, draw)
 
 
+def _on_lapel(st, name, draw):
+    """A pin on his right lapel, over the lapel."""
+    if st.front and st.sees(-30):
+        x, y = st.at(-30, st.fig.y_chest - 3.0 * st.k, 2.8 * st.k)
+        flaps = sorted((p for p in st.parts if p.name.endswith("_lapel")), key=lambda p: p.z)
+        on(st, flaps[-1].name if flaps else "torso", name, lambda p: draw(p, x, y, max(.7, st.view.facing(-30))), .27)
+
+
 @detail
 def atom_badge(st, w):
-    """The badge of a science programme: an atom on blue."""
-    k = st.k
+    """The badge of a science programme: an atom on blue. On a lapel it is a pin."""
+    k = st.k * (.56 if w.coat.lapels and w.coat.pocket else 1.0)
 
     def draw(p, x, y, c):
         p.shape(box(x - 5.2 * k * c, y - 3 * k, x + 5.2 * k * c, y + 7.4 * k, 1.2 * k), (44, 96, 156), IN, 0, 0)
@@ -1430,7 +1438,7 @@ def atom_badge(st, w):
             ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
             p.line(path([(x + (q * ca - r * sa) * c, y + 2.2 * k + q * sa + r * ca) for q, r in u], True), FINE * .9, LINEN)
         p.fill(oval(x, y + 2.2 * k, 1.1 * k * c, 1.1 * k), GOLD)
-    _on_breast(st, w, "atom_badge", -30, draw, 5)
+    _on_breast(st, w, "atom_badge", -30, draw, 5) if k == st.k else _on_lapel(st, "atom_badge", draw)
 
 
 @detail
@@ -1815,4 +1823,4 @@ def settle(parts: list, over: dict) -> list:
 __all__ = ["DETAILS", "settle"]
 
 # More details, by the place that they are for. They go in ``DETAILS`` when they load.
-from . import garrett, studio, uniform  # noqa: E402,F401
+from . import garrett, studio, tad, uniform  # noqa: E402,F401

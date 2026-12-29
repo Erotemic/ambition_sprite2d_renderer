@@ -2,18 +2,20 @@
 # He has a head of his own (chargen/toon/portraits.py) that no other horse has.
 schema: ambition-chargen-v1
 name: Will Force
-base: broad_male
+base: average_male
 family: toon
 seed: 3141
 body:
-  height_cm: 213
+  height_cm: 196
   age: 0.45
-  shoulders: 1.02
-  chest: 1.0
-  neck: 2.6
-  head: 0.12
-  legs: 1.22
-  waist: 0.95
+  shoulders: 0.94
+  chest: 0.90
+  neck: 1.9
+  head: 0.158
+  legs: 1.16
+  waist: 0.84
+  hips: 0.92
+  limbs: 0.86
 head:
   species: horse
   face_length: 1.05
@@ -32,18 +34,18 @@ outfit:
   sleeves: long
   neckline: collar
   top_color: '#f2eadc'
-  outer: coat
-  outer_length: knee
+  outer: jacket
+  outer_length: hip
   outer_color: '#7a1f2e'
   bottom: trousers
-  bottom_color: '#364152'
+  bottom_color: '#7a1f2e'
   shoes: hooves
   shoe_color: '#302824'
   hat: none
   accessories:
   - bow_tie
   accent_color: '#a83046'
-  outer_open: true
+  outer_open: false
   outer_cut: classic
   outer_flare: 0.0
   shoe_style: regular
@@ -54,7 +56,7 @@ game:
     Eureka, the institute town of the Science dimension. He combines the
     enthusiasm and bow tie of a children's science presenter with the
     swept mane, moustache and vanity of a comedy-film news anchor. He wears
-    a burgundy lab coat over a cream shirt and a burgundy bow tie. He takes the
+    a burgundy suit, a cream shirt and a burgundy bow tie. He takes the
     science seriously and himself more seriously. His name puns on
     willpower and horsepower.
   rows: full

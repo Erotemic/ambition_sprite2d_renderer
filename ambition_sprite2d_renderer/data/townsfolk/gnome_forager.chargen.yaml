@@ -4,7 +4,7 @@ base: average_female
 seed: 103
 family: toon
 body:
-  head: 0.212
+  head: 0.263
   legs: 0.82
   arms: 0.9
   neck: 0.8

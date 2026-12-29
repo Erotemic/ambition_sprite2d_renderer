@@ -89,7 +89,7 @@ READS = {
                # The cut and the fit of the cloth. This look has one of each, so
                # it takes these and draws its own.
                "tucked", "top_fit", "fit", "shoe_style", "outer_flare", "outer_finish",
-               # The one cut that this look has: the work coat of Garrett.
+               # The work coat of Garrett and the laboratory coat of Tad Small.
                "outer_cut"},
 }
 

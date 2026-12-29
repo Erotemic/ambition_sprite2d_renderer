@@ -4,6 +4,7 @@ base: broad_male
 seed: 3172
 family: toon
 body:
+  head: 0.201
   height_cm: 132
   age: 0.89
   shoulders: 1.17

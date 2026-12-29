@@ -44,6 +44,7 @@ for _name, _facts in {
     "braid": dict(cut=SWEPT, stand=.09, tail="braid"), "long": dict(cut=LONG, stand=.17, hangs=True),
     "balding": dict(cut=FRINGE, over=OVER, stand=.065),
     "pompadour": dict(cut=SHORT, stand=.07, tail="pompadour"), "flame": dict(cut=PEAK, stand=.075, tail="flame"),
+    "tufts": dict(cut=FRINGE, over=OVER, stand=.05, tail="tufts"),
 }.items():
     add("hair", _name, **_facts)
 for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "goatee": dict(lip=True, chin=True), "full_beard": dict(lip=True, jaw=True), "boxed_beard": dict(lip=True, jaw=True), "fan_beard": dict(lip=True, jaw=True, fan=.34),
@@ -473,7 +474,13 @@ def _flame(st, h, tone, hat):
     st.part("quiff", "head", 55.4 if st.front else 56.0, fire)
 
 
-_TAILS = {"bun": _bun, "ponytail": _ponytail, "braid": _braid, "pompadour": _pompadour, "flame": _flame}
+def _tufts(st, h, tone, hat):
+    from .tad import tufts
+
+    tufts(st, h, tone, hat)
+
+
+_TAILS = {"bun": _bun, "ponytail": _ponytail, "braid": _braid, "pompadour": _pompadour, "flame": _flame, "tufts": _tufts}
 
 
 def _chops(p, st, h, tone, full):

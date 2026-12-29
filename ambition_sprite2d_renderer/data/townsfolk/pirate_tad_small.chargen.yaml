@@ -1,0 +1,70 @@
+# Dr. Tad Small, who hates pirates and ninjas (`ambition_story`,
+# characters/tad-small.md). His coat, collar, gloves, soles and horns of hair
+# are his own parts (chargen/toon/tad.py). He is as tall as Scout, and the
+# soles make him taller.
+schema: ambition-chargen-v1
+name: Dr. Tad Small
+base: slim_male
+family: toon
+seed: 77
+motion_profile: inventor
+body:
+  height_cm: 99
+  head: 0.335
+  legs: 0.80
+  arms: 1.02
+  neck: 0.8
+  shoulders: 0.92
+  chest: 1.05
+  waist: 1.12
+  hips: 1.05
+  belly: 0.3
+  limbs: 1.06
+  age: 0.6
+face:
+  eye_shape: round
+  eye_size: 0.98
+  iris_scale: 0.8
+  brow: heavy
+  brow_weight: 1.5
+  nose: long
+  nose_size: 1.0
+  jaw: long
+  jaw_width: 0.86
+  chin: 1.1
+  ears: 1.15
+  mouth: frown
+hair:
+  style: tufts
+  facial: goatee
+  volume: 0.4
+palette:
+  skin: '#f0cdb0'
+  hair: '#2b2440'
+  eyes: '#5a8f2e'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#3d5a3a'
+  outer: coat
+  outer_cut: howie
+  outer_length: knee
+  outer_color: '#e6e2d2'
+  bottom: trousers
+  bottom_color: '#3a3550'
+  shoes: geta
+  shoe_style: chunky
+  geta_height: 13.0
+  shoe_color: '#8e2436'
+  gloves: full
+  glove_color: '#b22a3a'
+  hat: none
+  accessories: []
+  accent_color: '#e0b04a'
+game:
+  character_id: npc_pirate_tad_small
+  description: Dr. Tad Small, a tiny, cranky inventor who hates pirates and ninjas and builds giant robots to be rid of both.
+  rows: full
+  extra_rows: [sleep_start, sleep, wake, chair_sit_down, chair_sit_idle, chair_stand_up]
+  gear: [stand_collar, goggles_up, rubber_cuffs]

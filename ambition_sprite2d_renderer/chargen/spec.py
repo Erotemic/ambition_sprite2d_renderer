@@ -49,7 +49,7 @@ JAWS = ("round", "square", "pointed", "long", "wide")
 #: thing, so it sits on any head, an animal's too. ``center_part`` is flat
 #: hair parted in the middle and combed back; generation does not pick it.
 # Explicit authored choices; keep the seeded random distributions unchanged.
-HAIR_STYLE_VARIANTS = ("pompadour", "flame", "undercut", "slicked_back", "bangs", "twin_braids", "swept_waves")
+HAIR_STYLE_VARIANTS = ("pompadour", "flame", "tufts", "undercut", "slicked_back", "bangs", "twin_braids", "swept_waves")
 HAIR_STYLES = ("bald", "balding", "buzz", "short", "side_part", "curly", "afro", "bob", "pixie", "long", "ponytail", "bun", "braid",
                "nihongami", "center_part") + HAIR_STYLE_VARIANTS
 # Explicit authored choices; the seeded facial-hair distribution is unchanged.
@@ -924,7 +924,7 @@ def _section_from_dict(kind, value: Mapping[str, Any], where: str):
 BOUNDS: Dict[str, Tuple[float, float]] = {
     "outfit.hat_crown_scale": (0.6, 1.4),
     "body.height_cm": (80.0, 230.0),
-    "body.head": (0.115, 0.215),
+    "body.head": (0.115, 0.36),
     "body.shoulders": (0.8, 1.25),
     "body.chest": (0.8, 1.35),
     "body.waist": (0.8, 1.6),
@@ -1102,7 +1102,7 @@ CHOICES: Dict[str, Sequence[str]] = {
     "outfit.bottom_cut": ("classic", "soft_flared"),
     "outfit.sleeve_joint_ink": ("standard", "soft", "continuous"),
     "body.neck_profile": ("classic", "anatomical"),
-    "outfit.outer_cut": ("classic", "workwear"),
+    "outfit.outer_cut": ("classic", "workwear", "howie"),
     "outfit.outer_drape": ("legged", "hanging", "open_hanging"),
     "outfit.outer_finish": ("plain", "stitched", "embroidered", "utility", "ceremonial_arch", "ceremonial_delta", "tailored", "woven_delta", "mantled_delta", "piped", "formal_piped", "three_piece", "frock_coat", "lab_coat"),
     "outfit.top_finish": ("plain", "service_uniform"),

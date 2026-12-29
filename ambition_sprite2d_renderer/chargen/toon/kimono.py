@@ -14,7 +14,7 @@ from ..drape import PANEL_BONES
 from .figure import LENGTHS, _cloth, _hem, limb, trunk_outline
 from .library import add, part
 from .solid import both, outline, thin
-from .stage import FINE, IN, INK, LIT, OUT, RIM, lerp, mix, rgb, shade_of, vivid
+from .stage import FAR, FINE, IN, INK, LIT, OUT, RIM, lerp, mix, rgb, shade_of, vivid
 
 WHITE = (252, 248, 240)
 
@@ -123,7 +123,7 @@ def sleeves(st, w, z) -> None:
     from ..draw import SIDES
     for depth, side, _ in SIDES:
         E, W = (st.joint(f"{side}_{n}") for n in ("elbow", "wrist"))
-        cloth = tone if depth == "near" or st.turn < .5 else mix(tone, (84, 40, 104), .18)
+        cloth = tone if depth == "near" or st.turn < .5 else mix(tone, (84, 40, 104), FAR)
         dx, dy = W[0] - E[0], W[1] - E[1]
         n = max(1e-6, math.hypot(dx, dy))
         ux, uy = dx / n, dy / n
@@ -196,6 +196,10 @@ add("accessory", "obi", trunk=_obi, knot=True)
 
 def geta(st, w, depth: str, side: str, z: float) -> None:
     """A white sock with a split toe, a red thong, and a sole on two teeth."""
+    if st.spec.outfit.shoe_style == "chunky":
+        from .tad import platform_boot
+
+        return platform_boot(st, w, depth, side, z)
     k = st.k
     A = st.joint(f"{side}_ankle")
     toe = st.fig.joints[f"{side}_toe"]
@@ -204,8 +208,8 @@ def geta(st, w, depth: str, side: str, z: float) -> None:
     half, ground = st.fig.leg_r[3] + 2.6 * k, A[1] + drop
     x0, x1 = A[0] - half * 1.05, A[0] + half * lerp(1.05, .8, st.turn) + long * .62
     high = st.spec.outfit.geta_height * .86
-    wood = w.shoe if depth == "near" or st.turn < .5 else mix(w.shoe, (84, 40, 104), .25)
-    sock = WHITE if depth == "near" or st.turn < .5 else mix(WHITE, (84, 40, 104), .22)
+    wood = w.shoe if depth == "near" or st.turn < .5 else mix(w.shoe, (84, 40, 104), FAR)
+    sock = WHITE if depth == "near" or st.turn < .5 else mix(WHITE, (84, 40, 104), FAR)
     red = vivid(w.o.accent_color)
 
     def draw(p):

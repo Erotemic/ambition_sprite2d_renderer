@@ -12,6 +12,9 @@ from ..svgout import SvgFragment
 Point = Tuple[float, float]
 #: The contour, and what a shade and a light lean to: those of the people.
 INK, COOL, WARM = (42, 20, 40), (84, 40, 104), (255, 250, 234)
+#: How much darker a far arm or leg is: not at all. Jon, three times: "far limbs
+#: same colour as near ones". The ink keeps them apart.
+FAR = 0.0
 #: Widths of a line, in cm: a contour, a line inside it and a detail. The
 #: contour is that of the main cast (``_cast``, ``_alice_v3``): the ink on
 #: their drawings is 1.2 to 1.4 cm wide on a body of their height.
