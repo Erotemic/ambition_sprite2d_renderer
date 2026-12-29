@@ -48,7 +48,7 @@
        data-rig-bone="pelvis"
        data-rig-z="30">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#070707;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#070707;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 251.65791,181.10465 c -0.65284,0.40198 -0.72728,1.52001 -0.51913,2.98789 0.38198,1.5621 1.5559,1.97565 2.50797,2.71094 4.61819,0.62088 9.30038,1.35911 13.2133,0.68671 1.65255,-0.80577 3.42402,-0.61458 4.95765,-2.41731 0.81299,-1.09693 1.5702,-2.21907 0.94668,-3.96496 -1.2026,-0.84737 -2.84374,-1.17172 -4.68648,-1.25563 -5.02462,-0.1118 -8.53843,-0.58721 -15.07387,-0.33539 -0.44871,0.27881 -0.89741,0.76244 -1.34612,1.58775 z"
          id="path4613"
          inkscape:label="pelvis-back"
@@ -63,7 +63,7 @@
        data-rig-z="8"
        data-note="screen-right hand base + finger pads">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#101010;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#101010;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 274.23266,185.94516 -0.54687,0.93052 c 0.0522,0.69464 0.45566,1.34505 0.96023,1.98274 0.24374,0.15892 0.50361,0.11717 0.76954,0 0.15561,0.34585 0.29488,0.69473 0.7743,0.9806 0.64531,0.26636 1.2182,0.32168 1.79872,0.39922 1.06659,0.0754 1.85645,-0.11911 2.71698,-0.24469 0.64023,-0.37208 0.93933,-0.82363 1.06354,-1.31592 0.24488,0.0417 1.58702,-1.19842 1.82502,-1.41707 0.31001,-0.28481 -0.14517,-3.65631 -0.36293,-3.59625 -0.63305,-1.01463 -1.0364,-2.07894 -2.0611,-3.00885 -1.88846,-0.26701 -3.73713,-0.44399 -5.279,0.073 -1.27547,0.52686 -1.50749,1.49878 -1.69754,2.48859 z"
          id="path4719"
          inkscape:label="hand-left"
@@ -106,7 +106,7 @@
        data-rig-bone="far_arm_l"
        data-rig-z="9">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#ffffff;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#ffffff;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 276.64928,171.37033 c 3.42854,2.20094 6.38592,4.94087 6.0764,11.41801 -5.20107,-2.72951 -7.50581,-0.72203 -8.57059,1.98694 -2.48407,-2.56239 -3.86727,-5.5059 -5.46527,-8.51481 1.74298,-3.23568 3.83591,-5.2223 7.95946,-4.89014 z"
          id="path4625"
          inkscape:label="lower-arm-left"
@@ -120,7 +120,7 @@
        data-rig-bone="far_arm_u"
        data-rig-z="10">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#131313;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#131313;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 275.29263,172.23498 -2.02438,-3.18908 -4.97229,2.86189 2.68386,4.45841 4.80877,-3.09206 z"
          id="path4631"
          inkscape:label="upper-arm-left" />
@@ -134,7 +134,7 @@
        data-rig-z="20">
       <path
          id="path3280"
-         style="display:inline;fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+         style="display:inline;fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
          d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z"
          inkscape:label="torso-back"
          sodipodi:nodetypes="ccccccccccscccccccccc" />
@@ -152,7 +152,7 @@
        data-rig-bone="torso"
        data-rig-z="21">
       <path
-         style="display:inline;fill:#222222;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+         style="display:inline;fill:#222222;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
          d="m 254.95341,162.53505 -0.0656,7.66975 15.66391,0.49938 0.21448,-7.92672 z"
          id="path3288"
          inkscape:label="neck"
@@ -166,7 +166,7 @@
        data-rig-bone="far_leg_u"
        data-rig-z="14">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#131313;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#131313;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 267.8838,194.74081 -3.79034,-11.00232 5.23414,-1.30329 4.23593,11.65738 z"
          id="path4621"
          inkscape:label="upper-leg-left" />
@@ -179,7 +179,7 @@
        data-rig-bone="near_leg_u"
        data-rig-z="42">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#131313;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#131313;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 254.40159,183.90118 -3.44918,9.89229 5.70763,1.63925 3.51319,-11.60823 -5.22357,-1.39945 z"
          id="path4619"
          inkscape:label="upper-leg-right" />
@@ -193,7 +193,7 @@
        data-rig-z="35">
       <path
          id="path4701"
-         style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+         style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
          inkscape:label="pelvis-front"
          d="m 256.39159,179.44486 c -1.04282,0.003 -2.162,0.0246 -3.38739,0.0718 -0.44871,0.27881 -0.89747,0.76271 -1.34618,1.58802 -0.65284,0.40198 -0.72749,1.52005 -0.51934,2.98793 0.35508,1.4521 1.9444,2.41279 2.00446,2.33792 -1.10205,-3.54334 3.68985,-4.02262 6.55819,-1.35818 0.47272,0.73338 -0.47199,2.59397 -0.45806,2.65821 2.75839,0.29021 5.23959,0.1683 7.61693,-0.24023 1.65255,-0.80576 3.42369,-0.61469 4.95732,-2.41742 0.81299,-1.09693 1.57023,-2.21924 0.94671,-3.96513 -1.2026,-0.84737 -2.8438,-1.17183 -4.68654,-1.25574 -4.0825,-0.0908 -7.16725,-0.42139 -11.6861,-0.40721 z"
          sodipodi:nodetypes="sccccccccccss" />
@@ -211,12 +211,11 @@
        data-note="the drawn three-quarter chest; a strike swaps it for torso_open / torso_profile">
       <path
          id="path3280-3"
-         style="stroke:#000000;stroke-opacity:1;fill:#ffffff;fill-opacity:1;display:inline;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#ffffff;fill-opacity:1;display:inline;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          inkscape:label="torso-front"
          d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z " />
       <path
-     transform="translate(269 174.7) scale(1.22) translate(-269 -174.7)"
-         style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none"
+         style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none"
          d="m 266.64729,172.13182 c -0.23436,2.02495 -0.22405,3.55072 -0.0925,5.09425 1.59515,0.20499 3.19963,0.32597 4.84889,0.0442 0.34868,-0.14733 0.24298,-5.1891 -0.0499,-5.2484 -0.19126,-0.0556 -4.66349,-0.27104 -4.70648,0.10995 z"
          id="path4733"
          sodipodi:nodetypes="ccccc"
@@ -232,12 +231,12 @@
        data-rig-opacity="torso_open_vis"
        data-note="the chest turned TO the camera for a wind-up: the whole shell faces us, the light sits mid-chest">
       <path
-         style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
+         style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
          d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z"
          id="torso-open-shell"
          inkscape:label="torso-open-shell" />
       <path
-         style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
+         style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
          d="m 266.64729,172.13182 c -0.23436,2.02495 -0.22405,3.55072 -0.0925,5.09425 1.59515,0.20499 3.19963,0.32597 4.84889,0.0442 0.34868,-0.14733 0.24298,-5.1891 -0.0499,-5.2484 -0.19126,-0.0556 -4.66349,-0.27104 -4.70648,0.10995 z"
          transform="translate(-8.2,0.4)"
          id="torso-open-light"
@@ -251,17 +250,16 @@
        data-rig-bone="torso"
        data-rig-z="40"
        data-rig-opacity="torso_profile_vis"
-       data-note="the chest turned toward the TARGET as a strike lands: the front plate narrows onto its leading edge and the light turns with it">
+       data-note="the chest turned toward the TARGET as a strike lands: the shell keeps its width, so that it covers the back, and the light goes to the leading edge">
       <path
-         style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
+         style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
          d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z "
-         transform="matrix(0.74,0,0,1,71.76,0)"
          id="torso-profile-shell"
          inkscape:label="torso-profile-shell" />
       <path
-         style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
+         style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
          d="m 266.64729,172.13182 c -0.23436,2.02495 -0.22405,3.55072 -0.0925,5.09425 1.59515,0.20499 3.19963,0.32597 4.84889,0.0442 0.34868,-0.14733 0.24298,-5.1891 -0.0499,-5.2484 -0.19126,-0.0556 -4.66349,-0.27104 -4.70648,0.10995 z"
-         transform="matrix(0.55,0,0,1,125.2,0)"
+         transform="matrix(0.62,0,0,1,105,0)"
          id="torso-profile-light"
          inkscape:label="torso-profile-light" />
     </g>
@@ -276,7 +274,7 @@
        data-rig-opacity="blade_vis"
        data-note="hidden unless an attack keys blade_vis; the hilt sits under the fist (near_hand z48). Drawn pointing +x (0 deg) so it fits the canvas; strikes key the blade's world direction and the solver turns the wrist to match">
       <path
-         style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:1.84;stroke-linejoin:round;stroke-opacity:1"
+         style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:0.84;stroke-linejoin:round;stroke-opacity:1"
          d="M 246,184.2 C 256,182.6 268,183.2 276.4,185.4 C 279.8,186.4 282.6,187.6 284.4,188.6 C 278,191 262,192.4 246,191.2 Z"
          id="blade-edge"
          inkscape:label="blade-edge" />
@@ -306,7 +304,7 @@
        data-rig-opacity="blade_far_vis"
        data-note="the same blade in the FAR hand: the robot holds it in one hand, and from its other side (the left-facing rows) that hand is the far one. Drawn pointing -x (180 deg) so it fits the canvas; under the fist (far_hand z8) like the near blade under its fist">
       <path
-         style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:1.84;stroke-linejoin:round;stroke-opacity:1"
+         style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:0.84;stroke-linejoin:round;stroke-opacity:1"
          transform="matrix(-1,0,0,1,521.8,-0.5)"
          d="M 246,184.2 C 256,182.6 268,183.2 276.4,185.4 C 279.8,186.4 282.6,187.6 284.4,188.6 C 278,191 262,192.4 246,191.2 Z"
          id="blade-edge-far"
@@ -339,7 +337,7 @@
        data-rig-z="65"
        data-note="screen-left hand base + finger line details">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#101010;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#101010;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 239.21863,183.02904 c -0.71109,1.73676 -1.17827,3.45989 -1.04142,5.14925 0.0796,0.46876 0.23616,0.91098 0.79149,1.21553 l 0.74311,-0.30332 c 0.26733,0.67837 0.59072,0.878 0.91857,1.03948 0.51952,0.1559 1.06037,0.11586 1.61292,-0.0315 0.27889,0.46429 0.60003,0.90827 1.38505,1.12921 1.4189,-0.0122 1.82709,-0.60912 2.50307,-1.1671 0.25183,-0.43323 0.14834,-0.93153 0.0315,-1.43227 0.60807,0.1741 1.11099,0.10356 1.58191,-0.0414 0.21906,-0.0177 1.26405,-2.04151 1.21192,-2.40491 -0.078,-0.54407 -2.1582,-2.95232 -2.22318,-2.79889 l -3.29489,-1.90443 z"
          id="path4717"
          inkscape:label="hand-right"
@@ -369,7 +367,7 @@
        data-rig-z="61"
        data-rig-opacity="face_open_vis">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 266.92815,140.16245 c -1.72885,0.58768 -5.90634,13.63679 -1.99284,19.94878 2.02892,1.29292 10.20675,3.71987 21.11187,1.13487 2.52863,-2.01121 4.77298,-10.43771 3.04606,-18.27175 -0.92483,-2.20298 -14.0111,-6.17417 -22.16509,-2.8119 z"
          id="face-open-visor"
          sodipodi:nodetypes="ccccc"
@@ -397,19 +395,19 @@
        data-rig-opacity="blink_vis">
       <path
          id="face-blink-visor"
-         style="display:inline;fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
+         style="display:inline;fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
          d="m 267.1,143.1 c 4.6,-2.4 15.9,-1.9 20.7,1.1 1.9,3.5 1.1,10.0 -2.3,13.0 -7.0,2.5 -14.7,1.3 -18.9,-1.8 -1.8,-3.7 -1.6,-8.8 0.5,-12.3 z"
          sodipodi:nodetypes="ccccc"
          inkscape:label="visor-blink" />
       <path
          id="face-blink-eye-right"
-         style="fill:none;fill-opacity:1;stroke:#0defff;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
+         style="fill:none;fill-opacity:1;stroke:#0defff;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
          d="m 269.7,151.7 c 1.5,2.1 4.2,2.6 6.0,0.3"
          sodipodi:nodetypes="cc"
          inkscape:label="right-eye-blink" />
       <path
          id="face-blink-eye-left"
-         style="fill:none;fill-opacity:1;stroke:#0defff;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
+         style="fill:none;fill-opacity:1;stroke:#0defff;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
          d="m 280.3,152.4 c 1.5,2.0 4.2,2.3 5.8,0.1"
          sodipodi:nodetypes="cc"
          inkscape:label="left-eye-blink" />
@@ -422,7 +420,7 @@
        data-rig-bone="near_arm_u"
        data-rig-z="63">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#131313;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#131313;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 242.84731,171.4215 5.03988,-3.7659 c 2.24703,0.72395 3.14147,1.87632 3.31117,3.4646 l -4.2066,3.90065 z"
          id="path4623"
          inkscape:label="upper-arm-right"
@@ -436,7 +434,7 @@
        data-rig-bone="near_arm_l"
        data-rig-z="64">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#ffffff;fill-opacity:1;display:inline;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#ffffff;fill-opacity:1;display:inline;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 241.94147,170.67435 c -3.35803,2.99175 -5.34841,8.58721 -4.06258,13.61688 3.42953,-2.03481 8.18488,-0.80779 9.00749,0.10161 2.17498,-2.5545 2.94777,-10.04805 2.51618,-10.68025 -0.42902,-0.9046 -1.4017,-1.83812 -3.12829,-2.85069 -0.87412,-0.3783 -1.67361,-0.66176 -2.49894,-0.69381 -0.58144,-0.0226 -1.16893,0.0181 -1.83386,0.50626 z"
          id="path4109"
          sodipodi:nodetypes="cccccsc"
@@ -453,7 +451,7 @@
       <path
          id="path-far-shin-link"
          inkscape:label="lower-leg-link-left"
-         style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
+         style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
          d="m 268.042,192.898 3.316,1.404 -2.852,6.737 -3.316,-1.404 z"
          sodipodi:nodetypes="ccccc" />
     </g>
@@ -466,12 +464,12 @@
        data-rig-z="16"
        data-note="complete rigid boot, sole, and toe artwork">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#ffffff;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#ffffff;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 264.59844,192.66184 c -2.62537,2.62356 -1.37518,7.39606 -1.64184,11.01295 0,0 15.48082,-0.96104 15.95682,-1.1699 0.74322,-0.32612 -0.17445,-4.10553 -0.43413,-5.80007 -0.40575,-2.64779 -1.42231,-5.17949 -2.24428,-5.76959 -0.97565,-0.70043 -8.86282,-1.04523 -11.63657,1.72661 z"
          id="path4617"
          inkscape:label="boot-left" />
       <path
-         style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none"
+         style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none"
          d="m 262.95773,203.64179 19.17576,0.60687 c -0.32503,-4.04787 -2.00074,-4.8581 -3.03263,-5.56382 -1.77324,-0.68134 -4.45142,-2.14213 -10.41455,2.52659"
          id="path4629"
          inkscape:label="toes-left"
@@ -487,7 +485,7 @@
       <path
          id="path-near-shin-link"
          inkscape:label="lower-leg-link-right"
-         style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
+         style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
          d="m 254.194,192.064 2.412,2.672 -7.955,7.176 -2.412,-2.672 z"
          sodipodi:nodetypes="ccccc" />
     </g>
@@ -500,13 +498,13 @@
        data-rig-z="44"
        data-note="complete rigid boot, sole, and toe artwork">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#ffffff;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#ffffff;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 249.15274,190.97457 c 5.85103,-1.71206 8.98765,-0.43752 10.96046,1.05508 1.75078,4.32752 0.0411,7.59015 -1.16772,11.29097 -3.5253,0.0206 -1.46711,0.91836 -4.85277,1.17815 -1.71974,0.13197 -5.13082,0.21723 -10.88041,-0.67025 -0.1505,-4.40622 3.0895,-9.12546 5.94044,-12.85395 z"
          id="path4615"
          inkscape:label="boot-right"
          sodipodi:nodetypes="cccscc" />
       <path
-         style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none"
+         style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none"
          d="m 248.88473,200.84022 c 0.42842,-0.57619 8.06272,-4.03222 11.44473,-0.67413 0.82929,0.9809 1.94654,2.12789 1.12539,4.6032 -12.67052,0.76117 -17.43845,-0.55111 -18.22647,-0.98281"
          id="path4627"
          inkscape:label="toes-right"
@@ -520,7 +518,7 @@
        data-rig-bone="head"
        data-rig-z="60">
       <path
-         style="display:inline;fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+         style="display:inline;fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
          d="m 245.52764,132.16478 c -2.00717,1.67371 -3.11075,4.87951 -3.72793,7.94091 -0.88236,4.22606 -0.9658,16.69984 2.16651,19.53359 2.88943,2.31424 7.57088,3.67881 14.31939,4.65393 8.79948,1.16676 14.68605,3.13405 26.25898,0.92228 2.79743,-0.37273 4.36101,-2.35944 5.44664,-3.43193 0.8837,-1.0779 3.95743,-14.13498 2.29805,-21.27999 -0.4328,-1.86356 -1.74517,-4.0873 -3.88135,-5.63618 -6.20203,-4.00405 -7.07369,-4.26215 -20.12448,-6.11151 -3.48069,-0.52533 -13.65986,-0.58498 -17.37094,0.52458 -2.07872,0.55699 -3.89175,1.73091 -5.38487,2.88432 z"
          id="path3119"
          sodipodi:nodetypes="ccccccscccc"
@@ -537,7 +535,7 @@
        data-rig-opacity-default="1"
        data-note="the robot's ONE ear cup, on the camera-side ear when facing right. It and antenna_near are one assembly (near_ear_vis): from the robot's other side there is no ear piece at all">
       <path
-         style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+         style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
          d="m 235.6884,154.3238 c 0.70359,1.4383 2.0923,2.63163 3.59413,3.18684 1.90887,0.70568 4.23666,0.70306 6.1045,-0.10499 7.02936,-2.97083 5.29389,-16.56091 -0.17154,-17.17382 -1.71638,-0.0233 -4.12521,-0.32309 -5.78832,0.46381 -4.82756,2.89751 -5.6859,8.38521 -3.73877,13.62816 z"
          id="path4710"
          inkscape:label="antenna-base"
@@ -566,12 +564,12 @@
        data-rig-opacity-default="1"
        data-note="the antenna on the ear facing the camera; its root sits inside the ear cup (head_side, drawn over it)">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#cb1fff;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#cb1fff;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="M 239.2,141.6 L 237.4,127 L 242.6,126.4 L 244.4,141.2 Z"
          id="path4712"
          inkscape:label="antenna-tube" />
       <path
-         style="fill:#cb1fff;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;fill-opacity:1;stroke-dasharray:none"
+         style="fill:#cb1fff;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;fill-opacity:1;stroke-dasharray:none"
          d="m 236.06527,121.53122 c -0.63065,0.73169 -1.01118,1.71975 -1.09808,2.6818 -0.11344,1.2558 0.0235,2.69422 0.78286,3.70085 0.69611,0.9228 1.92569,1.42701 3.06504,1.62195 1.17428,0.20092 2.49666,0.0576 3.53508,-0.52632 0.97837,-0.55019 1.79989,-1.52323 2.15396,-2.58838 0.38316,-1.15267 0.29717,-2.50417 -0.19015,-3.63909 -0.57376,-0.82968 -1.20333,-1.67777 -2.08775,-2.13388 -1.10933,-0.5721 -2.47343,-0.81781 -3.69905,-0.58163 -0.93764,0.18068 -1.83849,0.7414 -2.46191,1.4647 z"
          id="path4714"
          inkscape:label="antenna-balltip"
@@ -587,13 +585,13 @@
        data-rig-opacity="far_ear_vis"
        data-note="the SAME antenna seen from the robot's other side: on the far ear, which in this three-quarter view projects toward the face, so it rises from BEHIND the shell there and only its top shows. Drawn when the camera sees the other side of the head: the left-facing view, or a head looking back">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#cb1fff;fill-opacity:1;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#cb1fff;fill-opacity:1;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          transform="matrix(-0.9,0,0,0.9,499.71,10.98)"
          d="m 239.84118,141.05594 -1.75305,-13.76783 3.75854,-0.3736 1.77176,15.71217 -3.47279,0.38463 z"
          id="path4712-far"
          inkscape:label="far-antenna-tube" />
       <path
-         style="fill:#cb1fff;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;fill-opacity:1;stroke-dasharray:none"
+         style="fill:#cb1fff;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;fill-opacity:1;stroke-dasharray:none"
          transform="matrix(-0.9,0,0,0.9,499.71,10.98)"
          d="m 236.06527,121.53122 c -0.63065,0.73169 -1.01118,1.71975 -1.09808,2.6818 -0.11344,1.2558 0.0235,2.69422 0.78286,3.70085 0.69611,0.9228 1.92569,1.42701 3.06504,1.62195 1.17428,0.20092 2.49666,0.0576 3.53508,-0.52632 0.97837,-0.55019 1.79989,-1.52323 2.15396,-2.58838 0.38316,-1.15267 0.29717,-2.50417 -0.19015,-3.63909 -0.57376,-0.82968 -1.20333,-1.67777 -2.08775,-2.13388 -1.10933,-0.5721 -2.47343,-0.81781 -3.69905,-0.58163 -0.93764,0.18068 -1.83849,0.7414 -2.46191,1.4647 z"
          id="path4714-far"
@@ -610,7 +608,7 @@
        data-rig-opacity="face_fierce_vis"
        data-note="determined eyes for a cut: the tops slant down toward each other">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 266.92815,140.16245 c -1.72885,0.58768 -5.90634,13.63679 -1.99284,19.94878 2.02892,1.29292 10.20675,3.71987 21.11187,1.13487 2.52863,-2.01121 4.77298,-10.43771 3.04606,-18.27175 -0.92483,-2.20298 -14.0111,-6.17417 -22.16509,-2.8119 z"
          id="face-fierce-visor"
          inkscape:label="visor-fierce" />
@@ -635,17 +633,17 @@
        data-rig-opacity="face_strain_vis"
        data-note="squeezed chevron eyes: a smash held, a heave">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 266.92815,140.16245 c -1.72885,0.58768 -5.90634,13.63679 -1.99284,19.94878 2.02892,1.29292 10.20675,3.71987 21.11187,1.13487 2.52863,-2.01121 4.77298,-10.43771 3.04606,-18.27175 -0.92483,-2.20298 -14.0111,-6.17417 -22.16509,-2.8119 z"
          id="face-strain-visor"
          inkscape:label="visor-strain" />
       <path
-         style="fill:none;stroke:#0defff;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1"
+         style="fill:none;stroke:#0defff;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1"
          d="M 271.2,147.8 L 275.9,151.5 L 271.2,155.2"
          id="face-strain-eye-right"
          inkscape:label="right-eye-strain" />
       <path
-         style="fill:none;stroke:#0defff;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1"
+         style="fill:none;stroke:#0defff;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1"
          d="M 285.9,148.1 L 281.4,151.8 L 285.9,155.5"
          id="face-strain-eye-left"
          inkscape:label="left-eye-strain" />
@@ -660,11 +658,11 @@
        data-rig-opacity="face_static_a_vis"
        data-note="Broken scan lines on the visor.">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 266.92815,140.16245 c -1.72885,0.58768 -5.90634,13.63679 -1.99284,19.94878 2.02892,1.29292 10.20675,3.71987 21.11187,1.13487 2.52863,-2.01121 4.77298,-10.43771 3.04606,-18.27175 -0.92483,-2.20298 -14.0111,-6.17417 -22.16509,-2.8119 z"
          id="face-static-a-visor"
          inkscape:label="visor-static-a" />
-      <path id="face-static-a-signal" style="fill:none;stroke:#44faff;stroke-width:2.4" d="M269 146h7m5 1h4m-16 4h4m2 0h12m-15 5h5m4 0h3" />
+      <path id="face-static-a-signal" style="fill:none;stroke:#44faff;stroke-width:1.1" d="M269 146h7m5 1h4m-16 4h4m2 0h12m-15 5h5m4 0h3" />
       <path id="face-static-a-noise" style="fill:none;stroke:#07889d;stroke-width:1.6" d="M267 149h5m7 0h8m-18 5h6m4 0h4m-15 4h4" />
     </g>
     <g
@@ -677,11 +675,11 @@
        data-rig-opacity="face_static_b_vis"
        data-note="Broken scan lines on the visor.">
       <path
-         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
+         style="stroke:#000000;stroke-opacity:1;fill:#000000;fill-opacity:1;display:inline;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none"
          d="m 266.92815,140.16245 c -1.72885,0.58768 -5.90634,13.63679 -1.99284,19.94878 2.02892,1.29292 10.20675,3.71987 21.11187,1.13487 2.52863,-2.01121 4.77298,-10.43771 3.04606,-18.27175 -0.92483,-2.20298 -14.0111,-6.17417 -22.16509,-2.8119 z"
          id="face-static-b-visor"
          inkscape:label="visor-static-b" />
-      <path id="face-static-b-signal" style="fill:none;stroke:#44faff;stroke-width:2.4" d="M272 148h4m3 0h9m-20 5h7m4 0h3m-1 4h5" />
+      <path id="face-static-b-signal" style="fill:none;stroke:#44faff;stroke-width:1.1" d="M272 148h4m3 0h9m-20 5h7m4 0h3m-1 4h5" />
       <path id="face-static-b-noise" style="fill:none;stroke:#07889d;stroke-width:1.6" d="M270 145h3m5 1h5m-16 5h14m2 0h2m-14 5h7" />
     </g>
     <g
@@ -1045,7 +1043,7 @@
          data-rig-z="35"
          data-note="the pelvis seen from the side (a wall climb): one rounded block of the hips about the hip centre. Shown with pelvis_back and pelvis_front hidden; the hips then sit one over the other">
         <path
-           style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1;vector-effect:non-scaling-stroke"
+           style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1;vector-effect:non-scaling-stroke"
            d="M 257.1,179.6 H 266.4 A 2.6,2.6 0 0 1 269.0,182.2 V 184.6 A 2.6,2.6 0 0 1 266.4,187.2 H 257.1 A 2.6,2.6 0 0 1 254.5,184.6 V 182.2 A 2.6,2.6 0 0 1 257.1,179.6 Z"
            id="pelvis-side"
            inkscape:label="pelvis-side" />
@@ -1059,13 +1057,13 @@
          data-rig-z="40"
          data-note="the torso seen from the side (a wall climb): the whole shell, narrowed about the neck, its light seen edge on at the front; it is 0.8 of the three-quarter width. Shown with torso_back and torso_front hidden; both shoulders then sit on one socket">
         <path
-           style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
+           style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
            d="m 251.93139,164.60442 c -2.10556,-0.009 -3.73798,0.0856 -4.47983,0.37414 -0.90057,0.38345 -1.32082,0.86976 -1.54926,1.52601 -0.33638,1.35142 -0.38402,2.38509 -0.25063,3.63026 0.78676,4.24641 2.37013,7.75505 5.16403,11.01122 1.14426,0.83104 21.86497,0.73374 22.6074,0 2.71035,-3.18143 2.64842,-11.23299 2.47944,-13.0483 -0.0888,-0.69091 -0.92312,-1.24741 -1.62678,-1.51929 -0.84657,-0.37463 -2.2346,-1.12491 -4.77283,-1.28829 l -1.25005,-0.0992 c -4.76693,-0.0486 -11.68926,-0.56732 -16.32149,-0.58653 z m 2.84582,0.55242 c 4.65829,0.15916 10.9627,0.42206 13.48266,0.67496 1.5354,0.15086 2.56312,0.31683 3.83896,1.16407 0.49821,0.55561 -0.4776,0.59783 -1.86535,0.838 -4.14199,0.009 -9.64487,0.32592 -12.52401,-0.15943 -1.82233,-0.36158 -6.02732,-1.32987 -6.05707,-1.83361 -0.0267,-0.40041 0.10891,-0.5827 0.43465,-0.64736 1.03012,-0.11961 1.35659,-0.0974 2.69016,-0.0366 z"
            transform="matrix(0.8,0,0,1,52.4,0)"
            id="torso-side-shell"
            inkscape:label="torso-side-shell" />
         <path
-           style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
+           style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
            d="m 266.64729,172.13182 c -0.23436,2.02495 -0.22405,3.55072 -0.0925,5.09425 1.59515,0.20499 3.19963,0.32597 4.84889,0.0442 0.34868,-0.14733 0.24298,-5.1891 -0.0499,-5.2484 -0.19126,-0.0556 -4.66349,-0.27104 -4.70648,0.10995 z"
            transform="matrix(0.3,0,0,1,188.0,0)"
            id="torso-side-light"
@@ -1234,7 +1232,7 @@
        data-rig-part="far_leg_u"
        data-rig-bone="far_leg_u"
        data-rig-z="14">
-      <path id="back-far-leg-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 254.381,183.345 L 252.381,191.345 L 257.619,192.655 L 259.619,184.655 Z" />
+      <path id="back-far-leg-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 254.381,183.345 L 252.381,191.345 L 257.619,192.655 L 259.619,184.655 Z" />
     </g>
     <g
        id="part-back-near-leg-u"
@@ -1243,7 +1241,7 @@
        data-rig-part="near_leg_u"
        data-rig-bone="near_leg_u"
        data-rig-z="14.1">
-      <path id="back-near-leg-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 264.381,184.655 L 266.381,192.655 L 271.619,191.345 L 269.619,183.345 Z" />
+      <path id="back-near-leg-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 264.381,184.655 L 266.381,192.655 L 271.619,191.345 L 269.619,183.345 Z" />
     </g>
     <g
        id="part-back-far-leg-l"
@@ -1252,7 +1250,7 @@
        data-rig-part="far_leg_l"
        data-rig-bone="far_leg_l"
        data-rig-z="15">
-      <path id="back-far-leg-l-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 253.1,192 L 253.1,201 L 256.9,201 L 256.9,192 Z" />
+      <path id="back-far-leg-l-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 253.1,192 L 253.1,201 L 256.9,201 L 256.9,192 Z" />
     </g>
     <g
        id="part-back-near-leg-l"
@@ -1261,7 +1259,7 @@
        data-rig-part="near_leg_l"
        data-rig-bone="near_leg_l"
        data-rig-z="15.1">
-      <path id="back-near-leg-l-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 267.1,192 L 267.1,201 L 270.9,201 L 270.9,192 Z" />
+      <path id="back-near-leg-l-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 267.1,192 L 267.1,201 L 270.9,201 L 270.9,192 Z" />
     </g>
     <g
        id="part-back-far-foot"
@@ -1270,8 +1268,8 @@
        data-rig-part="far_foot"
        data-rig-bone="far_leg_foot"
        data-rig-z="16">
-      <path id="back-far-foot-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
-      <path id="back-far-foot-1" style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 248.7,202.6 C 252,201.4 258,201.4 261.3,202.6" />
+      <path id="back-far-foot-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
+      <path id="back-far-foot-1" style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 248.7,202.6 C 252,201.4 258,201.4 261.3,202.6" />
     </g>
     <g
        id="part-back-near-foot"
@@ -1280,8 +1278,8 @@
        data-rig-part="near_foot"
        data-rig-bone="near_leg_foot"
        data-rig-z="16.1">
-      <path id="back-near-foot-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
-      <path id="back-near-foot-1" style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 262.7,202.6 C 266,201.4 272,201.4 275.3,202.6" />
+      <path id="back-near-foot-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
+      <path id="back-near-foot-1" style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 262.7,202.6 C 266,201.4 272,201.4 275.3,202.6" />
     </g>
     <g
        id="part-back-far-arm-u"
@@ -1290,7 +1288,7 @@
        data-rig-part="far_arm_u"
        data-rig-bone="far_arm_u"
        data-rig-z="26">
-      <path id="back-far-arm-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 247.087,167.469 L 243.087,172.469 L 246.913,175.531 L 250.913,170.531 Z" />
+      <path id="back-far-arm-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 247.087,167.469 L 243.087,172.469 L 246.913,175.531 L 250.913,170.531 Z" />
     </g>
     <g
        id="part-back-near-arm-u"
@@ -1299,7 +1297,7 @@
        data-rig-part="near_arm_u"
        data-rig-bone="near_arm_u"
        data-rig-z="26.1">
-      <path id="back-near-arm-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 273.087,170.531 L 277.087,175.531 L 280.913,172.469 L 276.913,167.469 Z" />
+      <path id="back-near-arm-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 273.087,170.531 L 277.087,175.531 L 280.913,172.469 L 276.913,167.469 Z" />
     </g>
     <g
        id="part-back-far-arm-l"
@@ -1308,7 +1306,7 @@
        data-rig-part="far_arm_l"
        data-rig-bone="far_arm_l"
        data-rig-z="27">
-      <path id="back-far-arm-l-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
+      <path id="back-far-arm-l-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
     </g>
     <g
        id="part-back-near-arm-l"
@@ -1317,7 +1315,7 @@
        data-rig-part="near_arm_l"
        data-rig-bone="near_arm_l"
        data-rig-z="27.1">
-      <path id="back-near-arm-l-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
+      <path id="back-near-arm-l-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
     </g>
     <g
        id="part-back-far-hand"
@@ -1326,7 +1324,7 @@
        data-rig-part="far_hand"
        data-rig-bone="far_arm_hand"
        data-rig-z="28">
-      <path id="back-far-hand-0" style="fill:#101010;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 239.6,182.2 C 238.6,185.2 238.9,188.6 240.5,190.3 C 242.5,191.4 245.5,191.4 247.5,190.3 C 249.1,188.6 249.4,185.2 248.4,182.2 C 246,181.3 242,181.3 239.6,182.2 Z" />
+      <path id="back-far-hand-0" style="fill:#101010;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 239.6,182.2 C 238.6,185.2 238.9,188.6 240.5,190.3 C 242.5,191.4 245.5,191.4 247.5,190.3 C 249.1,188.6 249.4,185.2 248.4,182.2 C 246,181.3 242,181.3 239.6,182.2 Z" />
       <path id="back-far-hand-1" style="fill:none;fill-opacity:1;stroke:#2b2b2b;stroke-width:0.75;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 242.5,187.6 L 242.5,190.4" />
       <path id="back-far-hand-2" style="fill:none;fill-opacity:1;stroke:#2b2b2b;stroke-width:0.75;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 245.5,187.6 L 245.5,190.4" />
     </g>
@@ -1337,7 +1335,7 @@
        data-rig-part="near_hand"
        data-rig-bone="near_arm_hand"
        data-rig-z="28.1">
-      <path id="back-near-hand-0" style="fill:#101010;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 275.6,182.2 C 274.6,185.2 274.9,188.6 276.5,190.3 C 278.5,191.4 281.5,191.4 283.5,190.3 C 285.1,188.6 285.4,185.2 284.4,182.2 C 282,181.3 278,181.3 275.6,182.2 Z" />
+      <path id="back-near-hand-0" style="fill:#101010;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 275.6,182.2 C 274.6,185.2 274.9,188.6 276.5,190.3 C 278.5,191.4 281.5,191.4 283.5,190.3 C 285.1,188.6 285.4,185.2 284.4,182.2 C 282,181.3 278,181.3 275.6,182.2 Z" />
       <path id="back-near-hand-1" style="fill:none;fill-opacity:1;stroke:#2b2b2b;stroke-width:0.75;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 278.5,187.6 L 278.5,190.4" />
       <path id="back-near-hand-2" style="fill:none;fill-opacity:1;stroke:#2b2b2b;stroke-width:0.75;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 281.5,187.6 L 281.5,190.4" />
     </g>
@@ -1348,7 +1346,7 @@
        data-rig-part="pelvis_back"
        data-rig-bone="pelvis"
        data-rig-z="30">
-      <path id="back-pelvis-back-0" style="fill:#070707;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 251.4,180.7 C 250.8,183.3 252.4,186.2 255,186.9 C 259,187.7 265,187.7 269,186.9 C 271.6,186.2 273.2,183.3 272.6,180.7 Z" />
+      <path id="back-pelvis-back-0" style="fill:#070707;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 251.4,180.7 C 250.8,183.3 252.4,186.2 255,186.9 C 259,187.7 265,187.7 269,186.9 C 271.6,186.2 273.2,183.3 272.6,180.7 Z" />
     </g>
     <g
        id="part-back-neck-ring"
@@ -1366,7 +1364,7 @@
        data-rig-part="torso_back"
        data-rig-bone="torso"
        data-rig-z="40">
-      <path id="back-torso-back-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
+      <path id="back-torso-back-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
     </g>
     <g
        id="part-back-antenna-near"
@@ -1375,8 +1373,8 @@
        data-rig-part="antenna_near"
        data-rig-bone="head"
        data-rig-z="59.1">
-      <path id="back-antenna-near-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 287.60,143.00 L 290.00,129.00 L 286.20,128.40 L 283.40,143.00 Z" />
-      <path id="back-antenna-near-1" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 288.60,119.90 C 285.80,119.90 283.60,122.10 283.60,124.80 C 283.60,127.60 285.80,129.80 288.60,129.80 C 291.40,129.80 293.60,127.60 293.60,124.80 C 293.60,122.10 291.40,119.90 288.60,119.90 Z" />
+      <path id="back-antenna-near-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 287.60,143.00 L 290.00,129.00 L 286.20,128.40 L 283.40,143.00 Z" />
+      <path id="back-antenna-near-1" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 288.60,119.90 C 285.80,119.90 283.60,122.10 283.60,124.80 C 283.60,127.60 285.80,129.80 288.60,129.80 C 291.40,129.80 293.60,127.60 293.60,124.80 C 293.60,122.10 291.40,119.90 288.60,119.90 Z" />
     </g>
     <g
        id="part-back-head-side"
@@ -1385,7 +1383,7 @@
        data-rig-part="head_side"
        data-rig-bone="head"
        data-rig-z="59.5">
-      <path id="back-head-side-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 280.00,140.10 C 288.00,139.60 293.60,144.00 293.60,149.10 C 293.60,154.20 288.00,158.60 280.00,158.10 Z" />
+      <path id="back-head-side-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 280.00,140.10 C 288.00,139.60 293.60,144.00 293.60,149.10 C 293.60,154.20 288.00,158.60 280.00,158.10 Z" />
       <path id="back-head-side-1" style="fill:none;stroke:#fefefe;stroke-width:0.565;stroke-linecap:round;stroke-opacity:0.457964" d="M 289.80,144.20 C 291.20,147.40 291.20,150.80 289.80,154.00" />
     </g>
     <g
@@ -1395,7 +1393,7 @@
        data-rig-part="head"
        data-rig-bone="head"
        data-rig-z="60">
-      <path id="back-head-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 262.00,128.30 C 253.00,128.30 247.50,128.80 244.00,131.00 C 238.60,134.60 237.40,141.00 237.50,148.00 C 237.60,157.60 239.40,163.00 245.40,164.60 C 254.00,166.60 270.00,166.60 278.60,164.60 C 284.60,163.00 286.40,157.60 286.50,148.00 C 286.60,141.00 285.40,134.60 280.00,131.00 C 276.50,128.80 271.00,128.30 262.00,128.30 Z" />
+      <path id="back-head-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 262.00,128.30 C 253.00,128.30 247.50,128.80 244.00,131.00 C 238.60,134.60 237.40,141.00 237.50,148.00 C 237.60,157.60 239.40,163.00 245.40,164.60 C 254.00,166.60 270.00,166.60 278.60,164.60 C 284.60,163.00 286.40,157.60 286.50,148.00 C 286.60,141.00 285.40,134.60 280.00,131.00 C 276.50,128.80 271.00,128.30 262.00,128.30 Z" />
     </g>
     <g
        id="back-joint-markers"
@@ -1559,7 +1557,7 @@
        data-rig-part="far_leg_u"
        data-rig-bone="far_leg_u"
        data-rig-z="14">
-      <path id="front-far-leg-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 264.381,184.655 L 266.381,192.655 L 271.619,191.345 L 269.619,183.345 Z" />
+      <path id="front-far-leg-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 264.381,184.655 L 266.381,192.655 L 271.619,191.345 L 269.619,183.345 Z" />
     </g>
     <g
        id="part-front-near-leg-u"
@@ -1568,7 +1566,7 @@
        data-rig-part="near_leg_u"
        data-rig-bone="near_leg_u"
        data-rig-z="14.1">
-      <path id="front-near-leg-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 254.381,183.345 L 252.381,191.345 L 257.619,192.655 L 259.619,184.655 Z" />
+      <path id="front-near-leg-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 254.381,183.345 L 252.381,191.345 L 257.619,192.655 L 259.619,184.655 Z" />
     </g>
     <g
        id="part-front-far-leg-l"
@@ -1577,7 +1575,7 @@
        data-rig-part="far_leg_l"
        data-rig-bone="far_leg_l"
        data-rig-z="15">
-      <path id="front-far-leg-l-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 267.1,192 L 267.1,201 L 270.9,201 L 270.9,192 Z" />
+      <path id="front-far-leg-l-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 267.1,192 L 267.1,201 L 270.9,201 L 270.9,192 Z" />
     </g>
     <g
        id="part-front-near-leg-l"
@@ -1586,7 +1584,7 @@
        data-rig-part="near_leg_l"
        data-rig-bone="near_leg_l"
        data-rig-z="15.1">
-      <path id="front-near-leg-l-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 253.1,192 L 253.1,201 L 256.9,201 L 256.9,192 Z" />
+      <path id="front-near-leg-l-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 253.1,192 L 253.1,201 L 256.9,201 L 256.9,192 Z" />
     </g>
     <g
        id="part-front-far-foot"
@@ -1595,8 +1593,8 @@
        data-rig-part="far_foot"
        data-rig-bone="far_leg_foot"
        data-rig-z="16">
-      <path id="front-far-foot-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
-      <path id="front-far-foot-1" style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 262.7,202.6 C 266,201.4 272,201.4 275.3,202.6" />
+      <path id="front-far-foot-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 264.8,192 C 267,191 271,191 273.2,192 C 274.7,196 275.5,200.6 275.4,205.2 L 262.6,205.2 C 262.5,200.6 263.3,196 264.8,192 Z" />
+      <path id="front-far-foot-1" style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 262.7,202.6 C 266,201.4 272,201.4 275.3,202.6" />
     </g>
     <g
        id="part-front-near-foot"
@@ -1605,8 +1603,8 @@
        data-rig-part="near_foot"
        data-rig-bone="near_leg_foot"
        data-rig-z="16.1">
-      <path id="front-near-foot-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
-      <path id="front-near-foot-1" style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 248.7,202.6 C 252,201.4 258,201.4 261.3,202.6" />
+      <path id="front-near-foot-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 250.8,192 C 253,191 257,191 259.2,192 C 260.7,196 261.5,200.6 261.4,205.2 L 248.6,205.2 C 248.5,200.6 249.3,196 250.8,192 Z" />
+      <path id="front-near-foot-1" style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 248.7,202.6 C 252,201.4 258,201.4 261.3,202.6" />
     </g>
     <g
        id="part-front-far-arm-u"
@@ -1615,7 +1613,7 @@
        data-rig-part="far_arm_u"
        data-rig-bone="far_arm_u"
        data-rig-z="26">
-      <path id="front-far-arm-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 273.087,170.531 L 277.087,175.531 L 280.913,172.469 L 276.913,167.469 Z" />
+      <path id="front-far-arm-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 273.087,170.531 L 277.087,175.531 L 280.913,172.469 L 276.913,167.469 Z" />
     </g>
     <g
        id="part-front-near-arm-u"
@@ -1624,7 +1622,7 @@
        data-rig-part="near_arm_u"
        data-rig-bone="near_arm_u"
        data-rig-z="26.1">
-      <path id="front-near-arm-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 247.087,167.469 L 243.087,172.469 L 246.913,175.531 L 250.913,170.531 Z" />
+      <path id="front-near-arm-u-0" style="fill:#131313;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 247.087,167.469 L 243.087,172.469 L 246.913,175.531 L 250.913,170.531 Z" />
     </g>
     <g
        id="part-front-pelvis-front"
@@ -1633,7 +1631,7 @@
        data-rig-part="pelvis_front"
        data-rig-bone="pelvis"
        data-rig-z="30">
-      <path id="front-pelvis-front-0" style="fill:#070707;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 251.4,180.7 C 250.8,183.3 252.4,186.2 255,186.9 C 259,187.7 265,187.7 269,186.9 C 271.6,186.2 273.2,183.3 272.6,180.7 Z" />
+      <path id="front-pelvis-front-0" style="fill:#070707;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 251.4,180.7 C 250.8,183.3 252.4,186.2 255,186.9 C 259,187.7 265,187.7 269,186.9 C 271.6,186.2 273.2,183.3 272.6,180.7 Z" />
     </g>
     <g
        id="part-front-neck-ring"
@@ -1651,8 +1649,8 @@
        data-rig-part="torso_front"
        data-rig-bone="torso"
        data-rig-z="40">
-      <path id="front-torso-front-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
-      <path id="front-torso-front-1" style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 259.4,171.80 L 264.6,171.80 L 264.8,176.80 L 259.2,176.80 Z" />
+      <path id="front-torso-front-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 252.5,164.6 L 271.5,164.6 C 274.5,164.7 276.3,165.3 276.8,167.6 C 277.2,172 276,177.5 273,181.3 C 269,181.9 255,181.9 251,181.3 C 248,177.5 246.8,172 247.2,167.6 C 247.7,165.3 249.5,164.7 252.5,164.6 Z" />
+      <path id="front-torso-front-1" style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 259.4,171.80 L 264.6,171.80 L 264.8,176.80 L 259.2,176.80 Z" />
     </g>
     <g
        id="part-front-far-arm-l"
@@ -1661,7 +1659,7 @@
        data-rig-part="far_arm_l"
        data-rig-bone="far_arm_l"
        data-rig-z="44">
-      <path id="front-far-arm-l-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
+      <path id="front-far-arm-l-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 276.173,173.006 C 273.589,176.01 273.202,180.681 274.638,184.546 C 277.498,183.122 282.468,182.569 285.571,183.331 C 286.123,179.245 284.72,174.773 281.54,172.41 C 279.762,171.802 277.774,172.023 276.173,173.006 Z" />
     </g>
     <g
        id="part-front-near-arm-l"
@@ -1670,7 +1668,7 @@
        data-rig-part="near_arm_l"
        data-rig-bone="near_arm_l"
        data-rig-z="44.1">
-      <path id="front-near-arm-l-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
+      <path id="front-near-arm-l-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 242.46,172.41 C 239.28,174.773 237.877,179.245 238.429,183.331 C 241.532,182.569 246.502,183.122 249.362,184.546 C 250.798,180.681 250.411,176.01 247.827,173.006 C 246.226,172.023 244.238,171.802 242.46,172.41 Z" />
     </g>
     <g
        id="part-front-far-hand"
@@ -1679,7 +1677,7 @@
        data-rig-part="far_hand"
        data-rig-bone="far_arm_hand"
        data-rig-z="45">
-      <path id="front-far-hand-0" style="fill:#101010;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 275.6,182.2 C 274.6,185.2 274.9,188.6 276.5,190.3 C 278.5,191.4 281.5,191.4 283.5,190.3 C 285.1,188.6 285.4,185.2 284.4,182.2 C 282,181.3 278,181.3 275.6,182.2 Z" />
+      <path id="front-far-hand-0" style="fill:#101010;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 275.6,182.2 C 274.6,185.2 274.9,188.6 276.5,190.3 C 278.5,191.4 281.5,191.4 283.5,190.3 C 285.1,188.6 285.4,185.2 284.4,182.2 C 282,181.3 278,181.3 275.6,182.2 Z" />
       <path id="front-far-hand-1" style="fill:none;fill-opacity:1;stroke:#2b2b2b;stroke-width:0.75;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 278.5,187.6 L 278.5,190.4" />
       <path id="front-far-hand-2" style="fill:none;fill-opacity:1;stroke:#2b2b2b;stroke-width:0.75;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 281.5,187.6 L 281.5,190.4" />
     </g>
@@ -1690,7 +1688,7 @@
        data-rig-part="near_hand"
        data-rig-bone="near_arm_hand"
        data-rig-z="45.1">
-      <path id="front-near-hand-0" style="fill:#101010;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 239.6,182.2 C 238.6,185.2 238.9,188.6 240.5,190.3 C 242.5,191.4 245.5,191.4 247.5,190.3 C 249.1,188.6 249.4,185.2 248.4,182.2 C 246,181.3 242,181.3 239.6,182.2 Z" />
+      <path id="front-near-hand-0" style="fill:#101010;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 239.6,182.2 C 238.6,185.2 238.9,188.6 240.5,190.3 C 242.5,191.4 245.5,191.4 247.5,190.3 C 249.1,188.6 249.4,185.2 248.4,182.2 C 246,181.3 242,181.3 239.6,182.2 Z" />
       <path id="front-near-hand-1" style="fill:none;fill-opacity:1;stroke:#2b2b2b;stroke-width:0.75;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 242.5,187.6 L 242.5,190.4" />
       <path id="front-near-hand-2" style="fill:none;fill-opacity:1;stroke:#2b2b2b;stroke-width:0.75;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 245.5,187.6 L 245.5,190.4" />
     </g>
@@ -1701,8 +1699,8 @@
        data-rig-part="antenna_near"
        data-rig-bone="head"
        data-rig-z="59.1">
-      <path id="front-antenna-near-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 236.40,143.00 L 234.00,129.00 L 237.80,128.40 L 240.60,143.00 Z" />
-      <path id="front-antenna-near-1" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 235.40,119.90 C 238.20,119.90 240.40,122.10 240.40,124.80 C 240.40,127.60 238.20,129.80 235.40,129.80 C 232.60,129.80 230.40,127.60 230.40,124.80 C 230.40,122.10 232.60,119.90 235.40,119.90 Z" />
+      <path id="front-antenna-near-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 236.40,143.00 L 234.00,129.00 L 237.80,128.40 L 240.60,143.00 Z" />
+      <path id="front-antenna-near-1" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 235.40,119.90 C 238.20,119.90 240.40,122.10 240.40,124.80 C 240.40,127.60 238.20,129.80 235.40,129.80 C 232.60,129.80 230.40,127.60 230.40,124.80 C 230.40,122.10 232.60,119.90 235.40,119.90 Z" />
     </g>
     <g
        id="part-front-head-side"
@@ -1711,7 +1709,7 @@
        data-rig-part="head_side"
        data-rig-bone="head"
        data-rig-z="59.5">
-      <path id="front-head-side-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 244.00,140.10 C 236.00,139.60 230.40,144.00 230.40,149.10 C 230.40,154.20 236.00,158.60 244.00,158.10 Z" />
+      <path id="front-head-side-0" style="fill:#cb1fff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 244.00,140.10 C 236.00,139.60 230.40,144.00 230.40,149.10 C 230.40,154.20 236.00,158.60 244.00,158.10 Z" />
       <path id="front-head-side-1" style="fill:none;stroke:#fefefe;stroke-width:0.565;stroke-linecap:round;stroke-opacity:0.457964" d="M 234.20,144.20 C 232.80,147.40 232.80,150.80 234.20,154.00" />
     </g>
     <g
@@ -1721,7 +1719,7 @@
        data-rig-part="head"
        data-rig-bone="head"
        data-rig-z="60">
-      <path id="front-head-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 262.00,128.30 C 271.00,128.30 276.50,128.80 280.00,131.00 C 285.40,134.60 286.60,141.00 286.50,148.00 C 286.40,157.60 284.60,163.00 278.60,164.60 C 270.00,166.60 254.00,166.60 245.40,164.60 C 239.40,163.00 237.60,157.60 237.50,148.00 C 237.40,141.00 238.60,134.60 244.00,131.00 C 247.50,128.80 253.00,128.30 262.00,128.30 Z" />
+      <path id="front-head-0" style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 262.00,128.30 C 271.00,128.30 276.50,128.80 280.00,131.00 C 285.40,134.60 286.60,141.00 286.50,148.00 C 286.40,157.60 284.60,163.00 278.60,164.60 C 270.00,166.60 254.00,166.60 245.40,164.60 C 239.40,163.00 237.60,157.60 237.50,148.00 C 237.40,141.00 238.60,134.60 244.00,131.00 C 247.50,128.80 253.00,128.30 262.00,128.30 Z" />
     </g>
     <g
        id="part-front-face-open"
@@ -1730,7 +1728,7 @@
        data-rig-part="face_open"
        data-rig-bone="head"
        data-rig-z="61">
-      <path id="front-face-open-0" style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 249.5,140.2 C 257,138.6 267,138.6 274.5,140.2 C 278.4,141.4 279.4,145.6 279.2,151.4 C 279,158 278,161 273.8,161.9 C 266,163.1 258,163.1 250.2,161.9 C 246,161 245,158 244.8,151.4 C 244.6,145.6 245.6,141.4 249.5,140.2 Z" />
+      <path id="front-face-open-0" style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="M 249.5,140.2 C 257,138.6 267,138.6 274.5,140.2 C 278.4,141.4 279.4,145.6 279.2,151.4 C 279,158 278,161 273.8,161.9 C 266,163.1 258,163.1 250.2,161.9 C 246,161 245,158 244.8,151.4 C 244.6,145.6 245.6,141.4 249.5,140.2 Z" />
       <path id="front-face-open-1" style="fill:#0defff;fill-opacity:1;stroke:none" d="M 259.18,150.98 C 259.18,154.74 257.84,157.30 255.61,157.30 C 253.38,157.30 253.01,155.38 253.01,151.62 C 253.01,147.86 254.37,145.34 256.60,145.34 C 258.83,145.34 259.18,147.22 259.18,150.98 Z" />
       <path id="front-face-open-2" style="fill:#0defff;fill-opacity:1;stroke:none" d="M 264.82,150.98 C 264.82,154.74 266.16,157.30 268.39,157.30 C 270.62,157.30 270.99,155.38 270.99,151.62 C 270.99,147.86 269.63,145.34 267.40,145.34 C 265.17,145.34 264.82,147.22 264.82,150.98 Z" />
     </g>
