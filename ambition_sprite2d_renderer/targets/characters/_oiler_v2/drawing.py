@@ -63,7 +63,9 @@ VIEWS = dict(
         arms=(dict(shoulder=(-76, 62), elbow=(-91, 184), wrist=(-107, 272)), dict(shoulder=(63, 62), elbow=(79, 184), wrist=(95, 272))), thumbs=(1, -1), rolls=(150, 210), sides=('left', 'right'),
         legs=(dict(hip=(-43, 330), knee=(-51, 500), ankle=(-56, 632), toe=(-108, -26)), dict(hip=(26, 330), knee=(33, 500), ankle=(38, 632), toe=(8, 92))),
         coats=(_coat, flip(_coat, -7)), edges=(_edge, flip(_edge, -7)), hems=([(-120, 465), (-82, 474), (-40, 477)], [(26, 477), (70, 474), (108, 465)]), diamonds=((-73, 438, 9), (59, 438, 8)), behind=[(-28, 18), (14, 18), (53, 48), (39, 180), c(84, 466), (-7, 472), c(-98, 466), (-53, 180), (-67, 48)],
-        apron=[c(-29, 92), c(29, 92), (30, 200), c(38, 458), (0, 461), c(-39, 458), (-31, 200)], seams=([(-29, 142), (29, 142)], [(-30, 226), (0, 246), (30, 226)], [(-33, 322), (0, 334), (33, 322)]), belt=(-52, 40, 173, 203), buckle=(2, 188, 17, 17),
+        apron=[c(-58, 92), c(46, 92), (40, 198), (57, 284), c(69, 458), (-6, 463), c(-81, 458), (-69, 284), (-52, 198)],
+        seams=([(-60, 142), (48, 142)], [(-58, 226), (-6, 246), (46, 226)], [(-70, 322), (-6, 334), (58, 322)]),
+        belt=(-52, 40, 173, 203), buckle=(2, 188, 17, 17),
         neck=(-24, 12), cravat=(-1, 41, 0), shoes=(-65, 48)),
     quarter=dict(
         arms=(dict(shoulder=(-66, 66), elbow=(-82, 184), wrist=(-83, 272)), dict(shoulder=(54, 66), elbow=(74, 180), wrist=(80, 268))), thumbs=(1, -1), rolls=(165, 235), sides=('left', 'right'),
@@ -171,7 +173,10 @@ def draw_front(p, v):
     """The apron extends under the belt."""
     if not v.apron: return
     a = v.apron
-    p.shape(a, 'o_apron', ([c(a[1][0] - 7, 80), (a[2][0] - 8, 200), c(a[3][0] - 9, 470), c(a[3][0] + 20, 470), c(a[1][0] + 20, 80)], 'o_apron_sh'))
+    if v.name == "front":
+        p.shape(S((-39, 24), (-26, 18), (-35, 96), (-49, 96)), "o_belt")
+        p.shape(S((14, 18), (27, 24), (37, 96), (23, 96)), "o_belt")
+    p.shape(a, "o_apron")
     Pen.count += 1; j = f'k{Pen.count}'; p.out.append(f'<clipPath id="{j}"><path d="{smooth(p.through(a))}"/></clipPath><g clip-path="url(#{j})">')
     for q in v.seams: p.mark(q, width=FINE)
     p.out.append('</g>')
