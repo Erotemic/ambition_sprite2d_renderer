@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 
 from ...authoring import rigdoc
-from ...authoring.part_scene import PartScene
+from ...authoring.part_scene import CARTOON, PartScene
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_points
@@ -354,6 +354,7 @@ def draw_dust(c,p,P):
 
 def view_frame(p,yaw):
     c=PartScene(sys.modules[__name__],subpixel=True)
+    c.contour=CARTOON
     P=project_body(p,yaw)
     far=-1 if math.cos(math.radians(yaw))>=0 else 1
     near=-far

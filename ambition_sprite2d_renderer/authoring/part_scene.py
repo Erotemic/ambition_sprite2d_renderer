@@ -6,7 +6,7 @@ from collections import OrderedDict
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 
-from PIL import Image
+from PIL import Image, ImageColor
 
 from ..core.curves import catmull_rom_path
 from ..core.measure import transformed_visible_y_bounds, visible_bbox
@@ -81,6 +81,10 @@ class RasterCache:
             self.bytes -= self._size(self._items.popitem(last=False)[1])
 
 
+#: The contour of the cartoon people, for art that has a thin brown one.
+CARTOON = (None, '#2a1428', 1.4)
+
+
 class PartScene:
     """Record reusable local rasters, in the same order as the preview paint.
 
@@ -103,6 +107,10 @@ class PartScene:
         self.local = None
         self.anchor = None
         self.cached = False
+        # A module can state its contour: (the colour that its art says, or
+        # None for each dark one; the colour to draw; how much wider). One
+        # line makes a character bolder.
+        self.contour = getattr(module, 'CONTOUR', None)
 
     def bind(self, name, at, *, degrees=0., parent=None) -> PartPlacement:
         """Set and return a track's frame in scene coordinates."""
@@ -211,17 +219,25 @@ class PartScene:
         floor_parts = tuple(replace(draw, at=sub(draw.at, merged.at)) for draw in runs)
         self.ops[-1] = replace(merged, floor_parts=floor_parts, resample_local=True)
 
+    def _stroke(self, edge, w):
+        if self.contour is None or edge is None:
+            return edge, w
+        of, ink, wider = self.contour
+        if edge != of and not (of is None and sum((ImageColor.getrgb(edge) if isinstance(edge, str) else edge)[:3]) < 240):
+            return edge, w
+        return ink, w * wider
+
     def _pt(self, p):
         return (p[0]-self.anchor[0]+self.center[0],
                 p[1]-self.anchor[1]+self.center[1])
 
     def poly(self, pts, color, edge="#292327", w=1.8):
         if not self.cached:
-            self.local.poly([self._pt(v) for v in pts], color, edge, w)
+            self.local.poly([self._pt(v) for v in pts], color, *self._stroke(edge, w))
 
     def line(self, pts, color, w=1.5):
         if not self.cached:
-            self.local.line([self._pt(v) for v in pts], color, w)
+            self.local.line([self._pt(v) for v in pts], *self._stroke(color, w))
 
     def spline_polygon(self, points, fill, outline, width, *, steps):
         if not self.cached:
@@ -233,7 +249,7 @@ class PartScene:
 
     def oval(self, p, rx, ry, fill, edge="#292327", w=1.5, angle=0):
         if not self.cached:
-            self.local.oval(self._pt(p),rx,ry,fill,edge,w,angle)
+            self.local.oval(self._pt(p),rx,ry,fill,*self._stroke(edge,w),angle)
 
     def disk(self, p, r, fill, edge="#292327", w=1.5):
         self.oval(p,r,r,fill,edge,w)

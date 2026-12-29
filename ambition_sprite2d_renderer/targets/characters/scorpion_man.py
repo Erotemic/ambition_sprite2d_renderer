@@ -40,7 +40,9 @@ MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS}
 ROWS = BASE_ROWS + [(r+'~mirrored',n,ms) for r,n,ms in BASE_ROWS]
 LOOPS = {'idle','walk','death_idle'}
 
-INK = '#35231f'; DARK = '#633b28'; SHELL = '#a76738'; MID = '#ce9050'; RIDGE = '#efbc77'; FAR = '#805033'
+INK = '#35231f'; DARK = '#633b28'; SHELL = '#a76738'; MID = '#ce9050'; RIDGE = '#efbc77'; FAR = SHELL
+#: The ink of the cartoon people.
+CONTOUR = (INK, '#2a1428', 1.5)
 ARMOR = ArmorPalette(INK, DARK, SHELL, MID, RIDGE, FAR)
 SKIN = '#c98c61'; SKIN_LIGHT = '#e8b687'; SKIN_DARK = '#a66949'; SKIN_FAR = '#ad704d'
 BEARD = '#302c40'; BEARD_LIGHT = '#5c526a'; BEARD_DARK = '#211f2d'
@@ -327,7 +329,7 @@ def arm_goal(side,p,T,yaw):
 def draw_arm(c,p,yaw,side,far,T):
     name=f'arm_{side:+d}'; a=T(0.,side*15.,-39.); goal=arm_goal(side,p,T,yaw)
     co=math.cos(math.radians(yaw)); bend=(-1. if side>0 else 1.) if abs(co)<.6 else (-1. if co>0 else 1.)
-    color=SKIN_FAR if far else SKIN; light=SKIN if far else SKIN_LIGHT
+    color=SKIN; light=SKIN_LIGHT
     b,d=limb(c,name,a,goal,(22.,22.),(6.6,4.6,3.6),color,light,bend)
     v=sub(d,b); angle=math.degrees(math.atan2(v[1],v[0]))
     # Separate bracer and hand tracks stay attached to the actual solved wrist.
@@ -335,7 +337,7 @@ def draw_arm(c,p,yaw,side,far,T):
     with c.part(name+'_bracer',at=cuff,degrees=angle+90,key=('bracer',far)):
         if not c.cached:
             c.poly([(-4.4,-4.6),(4.4,-4.6),(4.1,4.6),(-4.1,4.6)],GOLD_D,INK,1.)
-            c.poly([(-3.7,-3.4),(3.7,-3.4),(3.4,2.8),(-3.4,2.8)],GOLD if not far else MID,None)
+            c.poly([(-3.7,-3.4),(3.7,-3.4),(3.4,2.8),(-3.4,2.8)],GOLD,None)
             c.line([(-3.7,-3.5),(3.7,-3.5)],GOLD_L,1.)
             c.line([(-3.5,1.4),(3.5,1.4)],LAPIS,1.2)
     halt=side>0 and max(p.stride,p.notice,p.load,p.strike,p.hurt,p.dead)<.25

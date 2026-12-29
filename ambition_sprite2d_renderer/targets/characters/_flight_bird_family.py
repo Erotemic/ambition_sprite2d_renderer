@@ -12,7 +12,7 @@ from PIL import Image
 
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.part_scene import PartScene
+from ...authoring.part_scene import CARTOON, PartScene
 from ...authoring.rig import add, frame_phase, lerp, rotate_point as rot, smoothstep, sub
 from ...authoring.sheet_build import build_sheet
 from ...core.measure import body_metrics_for_box
@@ -522,6 +522,7 @@ class FlightBird:
         s=self.s;p=self.pose(row,i,n)
         if view!='side':p=Pose((self.turn_center,s.root[1]),pouch=.65 if s.kind=='frigate' else .0)
         c=PartScene(self.module,subpixel=True)
+        c.contour=CARTOON
         self.wing(c,p,False,view);self.tail(c,p,view);self.feet(c,p,False,view)
         self.torso(c,p,view)
         feet_above=self.near_feet_above_wing(p,view)

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.part_scene import PartScene
+from ...authoring.part_scene import CARTOON, PartScene
 from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, smooth_track
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.sheet_build import build_sheet
@@ -303,7 +303,8 @@ class AnuranArt:
         self.foot(c,name,ankle,angle,fore,near,view)
 
     def scene(self, anim, i, n, view='side'):
-        c = PartScene(self, subpixel=True)
+        c=PartScene(self, subpixel=True)
+        c.contour=CARTOON
         p=self.p
         t=frame_phase(i,n,anim in LOOPS)
         tr=lambda keys:smooth_track(t,keys)

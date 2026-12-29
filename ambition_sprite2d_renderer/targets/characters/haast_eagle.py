@@ -15,7 +15,7 @@ from PIL import Image
 
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.part_scene import PartScene
+from ...authoring.part_scene import CARTOON, PartScene
 from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, lerp, lerp_tuple, smoothstep
 from ...authoring.sheet_build import build_sheet
 from ...core.curves import catmull_rom_path
@@ -467,6 +467,7 @@ def draw_scene(anim,i,n,view='side'):
     if view!='side':
         p=Pose(root=(turn_center(),ROOT[1]),pitch=0,grip=.26,head=0)
     c=PartScene(sys.modules[__name__],subpixel=True)
+    c.contour=CARTOON
     wing(c,p,False,view)
     tail(c,p,view)
     leg(c,p,False,view)

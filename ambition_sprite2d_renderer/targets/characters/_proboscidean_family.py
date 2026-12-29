@@ -12,7 +12,7 @@ import math
 from pathlib import Path
 
 from ...authoring import rigdoc
-from ...authoring.part_scene import PartScene
+from ...authoring.part_scene import CARTOON, PartScene
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, lerp_point
 from ...authoring.skeleton import two_bone_ik_points
@@ -572,6 +572,7 @@ class ProboscideanArt:
         if view!='side':p=Pose(root=(self.turn_center,ROOT_Y))
         p=self.supported_pose(p,view)
         c=PartScene(self,subpixel=True)
+        c.contour=CARTOON
         specs=self.leg_specs(view)
         self.tail(c,p.root,p.pitch,p.swing,view)
         for spec in specs[:2]:self.draw_leg(c,p,spec,view)

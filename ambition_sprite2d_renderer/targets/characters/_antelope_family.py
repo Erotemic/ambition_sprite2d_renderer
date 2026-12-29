@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
-from ...authoring.part_scene import PartScene, reflect
+from ...authoring.part_scene import CARTOON, PartScene, reflect
 from ...authoring.rig import add, sub, mul, unit, perp, rotate_point as rot, frame_phase, smooth_track as track
 from ...authoring.surface_gait import sample_step
 from ...authoring.sheet_build import build_sheet
@@ -569,6 +569,7 @@ class AntelopeArt:
     def draw_scene(self,anim,i,n):
         yaw=(90 if i==2 else 45 if i in (1,3) else 0) if anim=='turnaround' else 0
         p=self.pose(anim,i,n);c=PartScene(self,subpixel=True)
+        c.contour=CARTOON
         self.tail(c,p,yaw)
         rear=('far_hind','near_hind') if yaw==90 else ('far_hind','far_fore')
         front=('far_fore','near_fore') if yaw==90 else ('near_hind','near_fore')

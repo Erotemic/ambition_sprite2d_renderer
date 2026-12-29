@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.part_scene import PartScene, reflect
+from ...authoring.part_scene import CARTOON, PartScene, reflect
 from ...authoring.rig import add, rotate_point, lerp_point
 from ...authoring.sheet_build import build_sheet
 from ...authoring.surface_gait import Gait
@@ -279,6 +279,7 @@ class HeavyArt:
 
     def scene(self,p,yaw):
         c=PartScene(self,subpixel=True)
+        c.contour=CARTOON
         a=math.radians(yaw)
         legs=sorted(self.legs(),key=lambda l:l.x*math.sin(a)+l.z*math.cos(a))
         self.draw_tail(c,p,yaw)

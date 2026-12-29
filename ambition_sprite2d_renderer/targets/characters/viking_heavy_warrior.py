@@ -140,7 +140,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("death", 8, 112),
 ]
 
-OUTLINE = (26, 20, 18, 255)
+OUTLINE = V.INK
 SKIN = (222, 176, 136, 255)
 SKIN_SHADE = (184, 136, 100, 255)
 HAIR = (184, 104, 52, 255)
@@ -507,15 +507,15 @@ def _bracer(x0: float, x1: float, color: RGBA, r: float):
 
 
 def _limb_parts(front: bool) -> dict:
-    pants = PANTS if front else PANTS_SHADE
-    skin = SKIN if front else SKIN_SHADE
+    pants = PANTS
+    skin = SKIN
     side = "near" if front else "far"
     L1, L2 = _viking_heavy_warrior_rig.UPPER_ARM, _viking_heavy_warrior_rig.FOREARM
     return {
         "thigh": V.tube_piece(_k("thigh", side), THIGH, 11.0, 9.6, pants, OUTLINE, 1.8, k=S),
-        "shin": V.tube_piece(_k("shin", side), SHIN, 9.6, 7.2, pants, OUTLINE, 1.8, start_cap=False, detail=_wraps(WRAP if front else WRAP_SHADE), k=S),
+        "shin": V.tube_piece(_k("shin", side), SHIN, 9.6, 7.2, pants, OUTLINE, 1.8, start_cap=False, detail=_wraps(WRAP), k=S),
         "upper": V.tube_piece(_k("upper", side), L1, 12.4, 10.6, skin, OUTLINE, 1.8, detail=_muscle(11.0, GOLD, 18.0), k=S),
-        "fore": V.tube_piece(_k("fore", side), L2, 10.6, 8.0, skin, OUTLINE, 1.8, start_cap=False, detail=_bracer(24, 44, LEATHER if front else LEATHER_DARK, 8.6), k=S),
+        "fore": V.tube_piece(_k("fore", side), L2, 10.6, 8.0, skin, OUTLINE, 1.8, start_cap=False, detail=_bracer(24, 44, LEATHER, 8.6), k=S),
         "fist": V.fist_piece(_k("fist", side), skin, OUTLINE, 9.0, k=S),
     }
 

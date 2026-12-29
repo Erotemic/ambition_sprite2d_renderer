@@ -13,7 +13,7 @@ from PIL import ImageColor
 
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.part_scene import PartScene, reflect
+from ...authoring.part_scene import CARTOON, PartScene, reflect
 from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, smooth_track
 from ...authoring.skeleton import two_bone_ik_points
 from ...authoring.sheet_build import build_sheet
@@ -602,6 +602,7 @@ class PrimateArt:
     def draw_scene(self,row,i,n,view='side'):
         pose=self.pose(row,i,n)
         c=PartScene(self.module,subpixel=True)
+        c.contour=CARTOON
         self.draw_tail(c,pose,view)
         if view!='front':
             self.draw_limb(c,pose,False,False,view)

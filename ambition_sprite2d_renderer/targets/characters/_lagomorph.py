@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ...authoring import rigdoc
 from ...authoring.part_flipbook import publish_rig_flipbook
-from ...authoring.part_scene import PartScene
+from ...authoring.part_scene import CARTOON, PartScene
 from ...authoring.rig import (add, sub, mul, unit, perp, rotate_point as rot,
                             frame_phase as phase, smooth_track as track)
 from ...authoring.skeleton import two_bone_ik_points
@@ -358,6 +358,7 @@ class LagomorphArt:
         """Build a named part scene in the selected pose."""
         t=phase(i,n,anim in LOOPS)
         c=PartScene(self,subpixel=True)
+        c.contour=CARTOON
         bob=pitch=nod=fold=lift=0.
         ear_swing=3*math.sin(math.tau*t)
         blink = anim=='idle' and .49<t<.59

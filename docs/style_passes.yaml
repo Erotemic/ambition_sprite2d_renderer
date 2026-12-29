@@ -48,13 +48,16 @@ ranking:
     placed: 42
     fault: Thin lines, small heads and thin limbs, beside the goblins and the heavies.
     fix: Bolder contour and larger head and hands, on their own rigs.
-    done: 2026-12-28. The six warriors of History, and the critic, the mime and the stagehand that share their body.
+    done: 2026-12-28. The six warriors of History, and the critic, the mime and the stagehand that share their body. Also the Vikings, the mummy, the scorpion man and the
+      faeries. The immortal, the grenadier and the arquebusier are not done. Jon chose the look of the Viper, so it stays.
     members: [desert_bandit, hoplite, sea_raider, viking_raider, terracotta_warrior, mummy, vandal, immortal, napoleonic_grenadier, portuguese_arquebusier,
       scorpion_man, npc_pirate_cutlass_viper, npc_viking_warrior, npc_viking_shieldmaiden, npc_viking_heavy_warrior, npc_viking_heavy_shieldmaiden, faerie, faerie_trail, faerie_neutral]
   - group: Animals drawn from nature
     severity: 2
     placed: 83
     fault: Thin brown lines and soft fur shading, where the dogs, the owl and the vulture have bold ink and flat tones.
+    done: 2026-12-28. The line, with one setting (`PartScene.contour`). The shading of the fur is as it was. Aurochs, tanuki, bellback, goat, swallow and
+      the Japanese macaque have another pen and are not done.
     fix: One pen and one shading for the family, animal by animal.
     members: [rhesus_macaque, japanese_macaque, howler_monkey, camel, hippo, giant_sable, diprotodon, rabbit, aurochs, woolly_mammoth, npc_math_goat, fantasy_bellback,
       moa, golden_eagle, haast_eagle, african_swallow, crow, tanuki, wild_toad, river_otter, badger, silk_moth]
@@ -653,4 +656,17 @@ batches:
     # They are not generated people, so there is no record to change: `cartoon`
     # in `_history_warrior_designs.py` is the build for all nine.
     targets: [hoplite, vandal, viking_raider, desert_bandit, sea_raider, terracotta_warrior, critic, mime, stagehand]
+    people: {}
+  - id: 25
+    title: The Vikings, the mummy, the scorpion man, the faeries and the animals
+    # As batch 24. The ink of the cartoon people in the place of a thin brown
+    # line. The Vikings have thicker arms and legs also.
+    status: published
+    proposed: 2026-12-28
+    targets: [african_grey_parrot, andean_condor, badger, beaver, black_wallaroo, camel, chupacabra, crow, diprotodon, dire_wolf, domestic_cat,
+      elephant, elk, faerie, faerie_neutral, faerie_trail, frigatebird, giant_sable, golden_eagle, greater_kudu, haast_eagle, hippo, hobford_burdock,
+      hobford_widdershins, howler_monkey, impala, jackalope, kangaroo, masai_giraffe, megatherium, moa, moose, mummy, okapi, oryx, platypus,
+      quetzalcoatlus, rabbit, raccoon, red_fox, reindeer, rhesus_macaque, river_otter, scorpion_man, silk_moth, skunk, spinosaurus, squirrel,
+      stegosaurus, viking_heavy_shieldmaiden, viking_heavy_warrior, viking_shieldmaiden, viking_warrior, white_tailed_deer, wild_frog, wild_toad,
+      woolly_mammoth]
     people: {}

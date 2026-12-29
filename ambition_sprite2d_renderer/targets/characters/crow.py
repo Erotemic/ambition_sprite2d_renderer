@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 from ...authoring import rigdoc
-from ...authoring.part_scene import PartScene, reflect
+from ...authoring.part_scene import CARTOON, PartScene, reflect
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...authoring.rig import add, sub, rotate_point as rot, frame_phase, smooth_track, smoothstep, lerp
@@ -277,6 +277,7 @@ class CrowArt(PlanformBird):
         else:
             view='side';flip=left;p=self.pose(row,i,n)
         c=PartScene(self.module,subpixel=True)
+        c.contour=CARTOON
         self.wing(c,p,False,view);self.tail(c,p,view);self.feet(c,p,False,view)
         self.torso(c,p,view);self.feet(c,p,True,view);self.wing(c,p,True,view);self.head(c,p,view)
         im=c.finish()

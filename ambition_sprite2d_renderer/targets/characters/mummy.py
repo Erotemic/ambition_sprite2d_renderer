@@ -44,6 +44,8 @@ DRAG = Gait(31.,.70,2.,'smoothstep_sine')
 HEAD_RIBBON = (12.,12.,11.,10.)
 WRIST_RIBBON = (9.,8.,7.)
 INK = LINEN.ink
+#: The ink of the cartoon people.
+CONTOUR = (INK, '#2a1428', 1.5)
 SLIT = '#312c29'
 EYE = '#a3f5bd'
 EYE_CORE = '#e2ffe8'
@@ -216,7 +218,7 @@ def head_art(c,yaw,expression):
 
 
 def foot(c,name,ankle,yaw,far,lift,dead):
-    palette=FAR_LINEN if far else LINEN
+    palette=LINEN
     a=math.radians(yaw);co,si=math.cos(a),math.sin(a);sign=1 if co>=0 else -1
     rear=math.hypot(6*co,6.4*si);toe=math.hypot(12*co,8*si);advance=5.5*abs(co)
     def Q(pts):return [(sign*x,y) for x,y in pts]
@@ -235,7 +237,7 @@ def foot(c,name,ankle,yaw,far,lift,dead):
 
 def hand(c,name,wrist,angle,side,yaw,far,curl):
     """Wrapped fingers, with a distinct thumb on the anatomical hand."""
-    palette=FAR_LINEN if far else LINEN
+    palette=LINEN
     # Shape points along local +x, following the solved forearm. This is the
     # gloved/linen surface, not an exposed skeleton hand painted on the wrist.
     thumb=side*(1 if math.cos(math.radians(yaw))>=0 else -1)
@@ -276,7 +278,7 @@ def attached_ribbon(root,p,yaw,lengths,seed,depth=-.22):
 
 def draw_leg(c,side,p,yaw,far):
     P=view_projection(yaw);(a,b,d),lift=leg_geometry(side,p)
-    a,b,d=map(lambda q:P(*q),(a,b,d));palette=FAR_LINEN if far else LINEN
+    a,b,d=map(lambda q:P(*q),(a,b,d));palette=LINEN
     name=f'leg_{side:+d}'
     wrapped_segment(c,name+'_lower',b,d,5.8,4.5,palette,length=39,bands=5,variant=side+1)
     foot(c,name+'_foot',d,yaw,far,lift,p.collapse)
@@ -285,7 +287,7 @@ def draw_leg(c,side,p,yaw,far):
 
 def draw_arm(c,side,p,yaw,far):
     P=view_projection(yaw);a,b,d=map(lambda q:P(*q),arm_geometry(side,p))
-    palette=FAR_LINEN if far else LINEN;name=f'arm_{side:+d}'
+    palette=LINEN;name=f'arm_{side:+d}'
     if side==-1:
         points=attached_ribbon(d,p,yaw,WRIST_RIBBON,2.2)
         ribbon(c,'wrist_ribbon',points,4.7,palette)

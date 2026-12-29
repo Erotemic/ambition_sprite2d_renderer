@@ -320,7 +320,7 @@ def _head(c, view, q):
               'front':[(-7,-40,4.7),(7,-40,4.7)]}[view]
         for x,y,rx in eyes:
             rx *= style.eye_width
-            ry=style.eye_height+.8*a
+            ry=(style.eye_height+.8*a)*1.55
             if h>.25:
                 c.line(_path((x-rx,y-1),((x-1,y+2),(x+1,y+2),(x+rx,y-1))),INK,1.25)
             else:
@@ -328,8 +328,8 @@ def _head(c, view, q):
                 _shape(c,(x-rx,y),((x-rx*.45,y-ry*1.55),(x+rx*.48,y-ry*1.2),(x+rx,y-.2)),
                        ((x+rx*.38,y+ry),(x-rx*.4,y+ry),(x-rx,y)),fill='#f5e7d0',edge=INK,width=.85)
                 ix=x+(.9 if view!='front' else 0.)
-                c.oval((ix,y-.15),min(1.85,rx*.5),ry*.85,style.iris,None,.7)
-                c.oval((ix+.1,y-.15),.8,ry*.70,INK,None,.6)
+                c.oval((ix,y-.15),min(2.5,rx*.56),ry*.80,style.iris,None,.7)
+                c.oval((ix+.1,y-.15),1.3,ry*.55,INK,None,.6)
                 c.oval((ix+.5,y-.85),.52,.52,'#fff8e9',None,.5)
                 c.line(_path((x-rx,y),((x-rx*.4,y-ry*1.5),(x+rx*.45,y-ry*1.15),(x+rx,y-.2))),INK,style.lid_width)
             slant=1.5*max(s,charge)*(1 if x<6 or view=='side' else -1)
@@ -496,6 +496,7 @@ def _joint_targets(view,q,style):
 def _paint(view,q,style=DEFAULT_STYLE):
     prefix='' if view=='side' else view+'_'
     c=ImpScene(style,FRAME_SIZE,(ORIGIN[0],ORIGIN[1]+q.bob),q.pitch)
+    c.contour=(INK,'#2a1428',1.45)  # the ink of the cartoon people
     c.style=style
     _wings(c,view,q)
     _braids(c,view,q)

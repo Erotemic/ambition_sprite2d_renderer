@@ -104,6 +104,14 @@ def horn_outline(a: Point, c: Point, b: Point, half: float, steps: int = 16) -> 
 # the pen: design units on a piece canvas
 
 
+#: The ink of the cartoon people, and how much stronger a contour is than the
+#: width that a piece states. A line inside a form keeps its width.
+INK: RGBA = (42, 20, 40, 255)
+CONTOUR = 1.5
+#: How much thicker a limb is, and how much larger a fist, than the piece states.
+LIMB, FIST = 1.24, 1.25
+
+
 class Pen:
     """Paints in design units about ``origin`` (canvas pixels) of a piece
     canvas, ``k`` design units a unit (a scaled head)."""
@@ -112,9 +120,12 @@ class Pen:
         self.d = draw
         self.o = origin
         self.k = k * SUPER
+        #: How much wider than it is long a thing along +x is drawn: a limb
+        #: with its cuffs and wraps.
+        self.wide = 1.0
 
     def p(self, x: float, y: float) -> Point:
-        return (self.o[0] + x * self.k, self.o[1] + y * self.k)
+        return (self.o[0] + x * self.k, self.o[1] + y * self.k * self.wide)
 
     def w(self, width: float) -> int:
         return max(1, int(round(width * self.k)))
@@ -126,7 +137,7 @@ class Pen:
         if fill is not None:
             self.d.polygon(q, fill=fill)
         if line is not None and width > 0:
-            self.d.line(q + [q[0]], fill=line, width=self.w(width), joint="curve")
+            self.d.line(q + [q[0]], fill=line, width=self.w(width * CONTOUR), joint="curve")
 
     def line(self, pts, fill, width: float = 1.0, smooth: bool = False) -> None:
         if smooth:
@@ -135,7 +146,7 @@ class Pen:
 
     def ellipse(self, cx, cy, rx, ry, fill, line: Optional[RGBA] = None, width: float = 1.0) -> None:
         a, b = self.p(cx - rx, cy - ry), self.p(cx + rx, cy + ry)
-        self.d.ellipse((a[0], a[1], b[0], b[1]), fill=fill, outline=line, width=self.w(width) if line is not None else 0)
+        self.d.ellipse((a[0], a[1], b[0], b[1]), fill=fill, outline=line, width=self.w(width * CONTOUR) if line is not None else 0)
 
     def circle(self, c: Point, r: float, fill, line: Optional[RGBA] = None, width: float = 1.0) -> None:
         self.ellipse(c[0], c[1], r, r, fill, line, width)
@@ -224,6 +235,7 @@ def paint_tube(pen: Pen, length: float, r0: float, r1: float, fill: RGBA, line: 
         pen.ellipse(0, 0, max(0.5, r0 - width), max(0.5, r0 - width), fill)
     pen.ellipse(length, 0, r1, r1, fill, line, width)
     pen.poly([(0, -r0), (length, -r1), (length, r1), (0, r0)], fill)
+    width *= CONTOUR
     h = width / 2.0
     pen.line([(0, -r0 + h), (length, -r1 + h)], line, width)
     pen.line([(0, r0 - h), (length, r1 - h)], line, width)
@@ -232,9 +244,10 @@ def paint_tube(pen: Pen, length: float, r0: float, r1: float, fill: RGBA, line: 
 def tube_piece(key: Hashable, length: float, r0: float, r1: float, fill: RGBA, line: RGBA, width: float, start_cap: bool = True, detail: Optional[Callable[[Pen], None]] = None, k: float = 1.0):
     """A limb bone as a piece: ``paint_tube`` and an optional ``detail(pen)``
     painted on it in the bone's own frame (a cuff, a wrap, a band)."""
-    r = max(r0, r1) + width + 1.0
+    r = (max(r0, r1) + width) * LIMB + 1.0
 
     def paint(pen: Pen) -> None:
+        pen.wide = LIMB
         paint_tube(pen, length, r0, r1, fill, line, width, start_cap)
         if detail is not None:
             detail(pen)
@@ -309,6 +322,7 @@ def boot_piece(key: Hashable, pal: dict, *, toe: float = 15.0, height: float = 8
 def fist_piece(key: Hashable, skin: RGBA, line: RGBA, r: float = 6.0, band: Optional[RGBA] = None, k: float = 1.0):
     """A fist at the end of a forearm, the forearm along +x: knuckles ahead,
     a thumb over the top."""
+    r *= FIST
 
     def paint(pen: Pen) -> None:
         pen.ellipse(1.0, 0, r, r * 0.92, skin, line, 1.4)

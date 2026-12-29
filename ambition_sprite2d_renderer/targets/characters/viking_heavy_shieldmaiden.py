@@ -146,7 +146,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("death", 8, 112),
 ]
 
-OUTLINE = (26, 20, 18, 255)
+OUTLINE = V.INK
 SKIN = (232, 194, 164, 255)
 SKIN_SHADE = (194, 156, 126, 255)
 BLONDE = (247, 194, 56, 255)
@@ -501,14 +501,14 @@ def _bracer(x0: float, x1: float, color: RGBA, r: float):
 
 
 def _limb_parts(front: bool) -> dict:
-    skin = SKIN if front else SKIN_SHADE
+    skin = SKIN
     side = "near" if front else "far"
     L1, L2 = _viking_heavy_shieldmaiden_rig.UPPER_ARM, _viking_heavy_shieldmaiden_rig.FOREARM
     return {
         "thigh": V.tube_piece(_k("thigh", side), THIGH, 9.0, 8.0, skin, OUTLINE, 1.8, k=S),
         "shin": V.tube_piece(_k("shin", side), SHIN, 8.0, 6.2, skin, OUTLINE, 1.8, start_cap=False, k=S),
         "upper": V.tube_piece(_k("upper", side), L1, 12.6, 10.8, skin, OUTLINE, 1.8, detail=_muscle(11.2, GOLD, 18.0, SKIN_SHADE), k=S),
-        "fore": V.tube_piece(_k("fore", side), L2, 10.8, 8.2, skin, OUTLINE, 1.8, start_cap=False, detail=_bracer(26, 46, BROWN if front else BROWN_DARK, 8.8), k=S),
+        "fore": V.tube_piece(_k("fore", side), L2, 10.8, 8.2, skin, OUTLINE, 1.8, start_cap=False, detail=_bracer(26, 46, BROWN, 8.8), k=S),
         "fist": V.fist_piece(_k("fist", side), skin, OUTLINE, 9.2, k=S),
     }
 

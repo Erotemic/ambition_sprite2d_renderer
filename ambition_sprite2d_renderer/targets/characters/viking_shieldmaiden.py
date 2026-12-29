@@ -151,7 +151,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("death", 8, 112),
 ]
 
-OUTLINE = (28, 22, 20, 255)
+OUTLINE = V.INK
 SKIN = (220, 178, 146, 255)
 SKIN_SHADE = (182, 140, 114, 255)
 HAIR = (194, 154, 78, 255)
@@ -496,16 +496,16 @@ def _band(x0: float, x1: float, color: RGBA, r: float, ring: RGBA = None):
 
 
 def _limb_parts(front: bool) -> dict:
-    leg = LEATHER if front else LEATHER_DARK
-    sleeve = SKIRT if front else SKIRT_SHADE
-    skin = SKIN if front else SKIN_SHADE
+    leg = LEATHER
+    sleeve = SKIRT
+    skin = SKIN
     side = "near" if front else "far"
     L1, L2 = _viking_shieldmaiden_rig.UPPER_ARM, _viking_shieldmaiden_rig.FOREARM
     return {
         "thigh": V.tube_piece(_k("thigh", side), THIGH, 7.6, 6.4, leg, OUTLINE, 1.6),
         "shin": V.tube_piece(_k("shin", side), SHIN, 6.4, 5.0, leg, OUTLINE, 1.6, start_cap=False),
         "upper": V.tube_piece(_k("upper", side), L1, 6.6, 5.6, sleeve, OUTLINE, 1.6, detail=_band(30, 34, TRIM, 5.8)),
-        "fore": V.tube_piece(_k("fore", side), L2, 5.4, 4.4, skin, OUTLINE, 1.6, start_cap=False, detail=_band(20, 34, LEATHER if front else LEATHER_DARK, 4.9, GOLD)),
+        "fore": V.tube_piece(_k("fore", side), L2, 5.4, 4.4, skin, OUTLINE, 1.6, start_cap=False, detail=_band(20, 34, LEATHER, 4.9, GOLD)),
         "fist": V.fist_piece(_k("fist", side), skin, OUTLINE, 5.8),
     }
 

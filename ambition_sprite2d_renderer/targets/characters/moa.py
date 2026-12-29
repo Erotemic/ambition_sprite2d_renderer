@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 
 from ...authoring import rigdoc
-from ...authoring.part_scene import PartScene
+from ...authoring.part_scene import CARTOON, PartScene
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rig import add, sub, rotate_point, frame_phase, smooth_track
 from ...authoring.sheet_build import build_sheet
@@ -424,6 +424,7 @@ def draw_scene(anim,i,n,view='side'):
         p.root=(turn_center(),195.)
         p.pitch=0;p.head_pitch=0
     c=PartScene(sys.modules[__name__],subpixel=True)
+    c.contour=CARTOON
     draw_leg(c,p,False,view)
     draw_leg(c,p,True,view)
     points,lengths=neck_geometry(p,view)
