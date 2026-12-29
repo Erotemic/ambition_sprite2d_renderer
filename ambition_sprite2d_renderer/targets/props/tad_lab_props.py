@@ -197,7 +197,7 @@ def lab_wall(b, windows=False):
         b.rect(118, 142, 138, 158, INKY); b.rect(118, 145, 138, 155, IRON_DK)
 
 
-HANGAR_BAY = (352, 496)
+HANGAR_BAY = (256, 496)
 
 
 def hangar_wall(b, low=True):
@@ -205,13 +205,13 @@ def hangar_wall(b, low=True):
     w, h = HANGAR_BAY
     base, lit, dark = (126, 134, 142), (146, 154, 160), (98, 106, 116)
     b.rect(0, 0, w, h, base)
-    b.rects([(x, 0, x + 44, h) for x in _steps(0, w, 88)], mix(base, lit, .55)); b.rects([(x + 44, 0, x + 47, h) for x in _steps(0, w, 88)], dark)
+    b.rects([(x, 0, x + 32, h) for x in _steps(0, w, 64)], mix(base, lit, .55)); b.rects([(x + 32, 0, x + 35, h) for x in _steps(0, w, 64)], dark)
     # A frame of girders.
     for x in (0, w - 12):
         b.rect(x, 0, x + 12, h, dark)
-    b.rect(0, 0, w, 16, dark); b.rect(0, 13, w, 16, mix(dark, INKY, .4)); b.ovals([(x, 7, 2.2, 2.2) for x in range(20, w, 26)], mix(dark, INKY, .4))
+    b.rect(0, 0, w, 16, dark); b.rect(0, 13, w, 16, mix(dark, INKY, .4)); b.ovals([(x, 7, 2.2, 2.2) for x in range(16, w, 32)], mix(dark, INKY, .4))
     if low:
-        b.rect(0, h - 58, w, h - 40, dark); hazard(b, 0, h - 55, w, h - 43, 22)
+        b.rect(0, h - 58, w, h - 40, dark); hazard(b, 0, h - 55, w, h - 43, 32)
         b.rect(0, h - 14, w, h, mix(dark, INKY, .3))
 
 
