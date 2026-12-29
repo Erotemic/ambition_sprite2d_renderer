@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 import sys
 
+from ...authoring.common_draw import cartoon
 from ...authoring.common_draw import draw_curve as curve, stroke_curve
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene
@@ -407,6 +408,7 @@ def upper_fangs(c,f):
 
 def view_frame(q,yaw):
     c=PartScene(sys.modules[__name__],subpixel=True)
+    c.contour = cartoon('#302435')
     sign=1 if yaw>=0 else -1; f=abs(math.sin(math.radians(yaw)))
     hip=(CX+sign*f*19*q.thrust,211+q.bob)
     tilt=q.lean*f

@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 import sys
 
+from ...authoring.common_draw import cartoon
 from ...authoring import rigdoc
 from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -479,6 +480,7 @@ def draw_sash(c,p,yaw,P):
 def view_frame(p,yaw,ambassador=False):
     P,depth=camera(yaw)
     c=PartScene(sys.modules[__name__],subpixel=True)
+    c.contour = cartoon('#40342d')
     hip,sh,_=anchors(p)
     sides=sorted((-1,1),key=lambda side:depth((side*18,sh[1],sh[2])))
     far,near=sides

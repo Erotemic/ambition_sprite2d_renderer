@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 import sys
 
+from ...authoring.common_draw import cartoon
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet
 from ...authoring.skeleton import two_bone_ik_spatial
@@ -443,6 +444,7 @@ def _arm(c,p,side,yaw,joints,proj,far):
 
 def view_frame(p,yaw):
     c=PartScene(sys.modules[__name__]); proj,depth=yaw_camera(yaw,CX)
+    c.contour = cartoon('#302722')
     tilt=math.sin(math.radians(yaw))*p.lean
     # Shell stays behind the chest. The torso grows out of the aperture.
     shell_root=proj(body_point(p,5,-19,-36))

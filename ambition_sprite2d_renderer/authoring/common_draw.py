@@ -4,7 +4,7 @@ from functools import partial
 import math
 from typing import Callable, Iterable, Literal, Sequence, Tuple
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 
 from ..core.curves import bezier_path, catmull_rom_path
 from ..core.draw import Box, blending_draw, blur_transparent_sprite, downsample, overlay_draw, poly_scaled, rgba
@@ -15,6 +15,34 @@ Point = Tuple[float, float]
 Color = Tuple[int, int, int, int]
 
 DEFAULT_VECTOR_INK = "#29303a"
+
+#: The contour of the cartoon people, for art that has a thin brown one: the
+#: colours that the art says (None is each dark one), the colour to draw, and
+#: how much wider.
+CARTOON = (None, "#2a1428", 1.4)
+
+
+def cartoon(*inks):
+    """The contour of the cartoon people in place of strokes of ``inks`` only.
+
+    Name them when the art also has dark cloth, leaves or far limbs that are
+    strokes: those are not a contour."""
+    return (frozenset(inks), *CARTOON[1:])
+
+
+def contour_stroke(contour, color, width):
+    """The colour and the width of a stroke that can be the contour."""
+    if contour is None or color is None:
+        return color, width
+    of, ink, wider = contour
+    if of is None:
+        value = ImageColor.getrgb(color) if isinstance(color, str) else color
+        if sum(value[:3]) >= 240:
+            return color, width
+    elif color != of and not (isinstance(of, frozenset) and color in of):
+        return color, width
+    # A wide stroke has its colour over it: the line shows only at the sides.
+    return ink, min(width * wider, width + 1.)
 
 
 class Canvas:
@@ -29,6 +57,8 @@ class Canvas:
         self.s = max(super_scale, canvas_detail.get())
         self.oval_samples = oval_samples
         self.transform = transform
+        #: None, or a contour to draw in place of that of the art.
+        self.contour = None
         self.image = Image.new("RGBA", tuple(v * self.s for v in size))
         self.d = ImageDraw.Draw(self.image)  # raw-draw-ok: paint the local source raster.
 
@@ -40,6 +70,7 @@ class Canvas:
     def line(self, p, c=DEFAULT_VECTOR_INK, w=1.5, closed=False):
         if len(p) < 2:
             return
+        c, w = contour_stroke(self.contour, c, w)
         points = self._pixels(p)
         if closed:
             points.append(points[0])

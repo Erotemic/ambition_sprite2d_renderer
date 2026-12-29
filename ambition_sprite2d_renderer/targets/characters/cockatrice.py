@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death
+from ...authoring.common_draw import cartoon, Canvas, align_opaque_bottom as anchored_death
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, unit, perp, frame_phase as phase, smooth_track as track,
 )
@@ -116,6 +116,7 @@ def _render_frame(anim, i, n):
         spread=.1+.60*math.sin(math.pi*collapse); blink=1-collapse
         tilt=76*collapse; tailwave=0.; bob=0.
     c=Canvas(FRAME_SIZE)
+    c.contour = cartoon('#252c2c')
     cx=140-9*recoil; cy=145+bob+34*collapse
     def B(p): return add((cx,cy),rot(p,tilt))
     def poly(pts,col,edge=INK,w=1.65): c.poly([B(p) for p in pts],col,edge,w)

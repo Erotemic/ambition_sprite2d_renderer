@@ -13,7 +13,7 @@ from PIL import Image
 
 from . import barrow_skeleton as skeleton
 from . import _humanoid_bone_art as bones
-from ...authoring.common_draw import Canvas
+from ...authoring.common_draw import cartoon, Canvas
 from ...authoring.rig import (
     add, lerp_tuple as mix, mul, frame_phase as phase, rotate_point as rot, sub, smooth_track as track, unit,
 )
@@ -218,6 +218,7 @@ def render_pose(p, *, bones_only=False, palette=bones.IVORY, death=None):
         grip=mix(_bow_point(j['near_arm'][-1],angle,4.,0.),(CX+49,GROUND-7.),release)
         nock=_nock(grip,angle,0.)
     c=Canvas(FRAME_SIZE)
+    c.contour = cartoon(INK)
     if not bones_only: _quiver(c,j['pelvis'],j['neck'])
     bones.leg(c,j['far_leg'],palette,True,foot_angle=body.far_toe)
     # The far hand is painted last while drawing, so it remains visible at the string.

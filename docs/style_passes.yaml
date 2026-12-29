@@ -52,6 +52,16 @@ ranking:
       faeries. The immortal, the grenadier and the arquebusier are not done. Jon chose the look of the Viper, so it stays.
     members: [desert_bandit, hoplite, sea_raider, viking_raider, terracotta_warrior, mummy, vandal, immortal, napoleonic_grenadier, portuguese_arquebusier,
       scorpion_man, npc_pirate_cutlass_viper, npc_viking_warrior, npc_viking_shieldmaiden, npc_viking_heavy_warrior, npc_viking_heavy_shieldmaiden, faerie, faerie_trail, faerie_neutral]
+  - group: Monsters with a thin line
+    severity: 2
+    fault: A thin brown or green line, beside the goblins and the cartoon people.
+    fix: The contour of the cartoon people, in place of the ink that each one names (`cartoon` in `authoring/common_draw.py`).
+    done: 2026-12-28. The line only. The void wyvern has a white line on purpose and stays.
+    members: [barrow_skeleton, barrow_skeleton_archer, barrow_shambler, barrow_crawler, barrow_wight, cockatrice, treant, siren, nettle_cap,
+      belle_bloom, fan_belly, snoot, squelch, squelch_ambassador, squelch_stage2, squelch_stage3, centaur, centaur_ranger, minotaur, minotaur_ash,
+      manticore, greater_imp, gargoyle, drake, dragon, hydra, wyvern, kobold, kobold_inventor, kobold_merchant, kobold_miner, kobold_shaman,
+      kobold_spearman, kobold_winged, naga, hermit_crab, helmfoot, little_green_man, green_alien_mechanic, green_alien_raygunner, grey_alien,
+      grey_alien_researcher, grey_alien_psychic, brain_alien, brain_alien_psychic]
   - group: Animals drawn from nature
     severity: 2
     placed: 83

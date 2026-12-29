@@ -15,6 +15,7 @@ import sys
 import numpy as np
 from PIL import Image
 
+from ...authoring.common_draw import cartoon
 from ...authoring import rigdoc
 from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
@@ -456,6 +457,7 @@ def draw_hood_core(c,p,yaw,Q):
 
 def _draw_pose(p,yaw,*,composite=False):
     Q,depth=camera(yaw,p);c=PartScene(sys.modules[__name__],subpixel=True)
+    c.contour = cartoon(INK)
     far,near=sorted((-1,1),key=lambda s:depth((s*24,0,0)))
     order=sorted(range(7),key=lambda j:depth(leaf_point(j,0,.70,p)))
     rear=[j for j in order if depth(leaf_point(j,0,.70,p))<0];front=[j for j in order if j not in rear]

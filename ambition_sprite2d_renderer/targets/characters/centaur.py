@@ -5,6 +5,7 @@ import math
 from ._woodland_parts import (ImpScene, INK, GOLD, GOLD_L, LEATHER, LEATHER_L, LEATHER_D,
     add, sub, rot, mix, track, phase, local, limb, hoof, hand, turn_frame, metadata, publish, finish)
 from ...core.curves import bezier
+from ...authoring.common_draw import cartoon
 from ...authoring.surface_gait import Gait
 
 FRAME_SIZE=(400,320)
@@ -232,6 +233,7 @@ def _render(s,anim,i,n,view='side'):
     if anim=='hit':hurt=math.sin(math.pi*t)
     if anim in ('death','death_idle'):dead=track(t,[(0,0),(.32,.3),(.8,1),(1,1)]) if anim=='death' else 1.
     c=ImpScene((s.target,s),FRAME_SIZE,ORIGIN)
+    c.contour = cartoon('#35292a')
     if view=='side':
         barrel=(0,-94+bob+47*dead); upper=(48,-123+bob+55*dead);tailp=(-76,-111+bob+46*dead)
         specs=[('far_hind',(-55,-93),(-68,-23),(-64,-7),False,False,.52),('far_fore',(51,-96),(62,-24),(62,-7),False,True,.12),('near_hind',(-59,-90),(-49,-14),(-56,0),True,False,.77),('near_fore',(44,-90),(37,-15),(43,0),True,True,.34)]

@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 import sys
 
+from ...authoring.common_draw import cartoon
 from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene
@@ -400,6 +401,7 @@ def draw_leg(c,p,yaw,Q,side,far):
 def view_frame(p,yaw):
     Q,depth=local_camera(yaw,p)
     c=PartScene(sys.modules[__name__],subpixel=True)
+    c.contour = cartoon(INK)
     far,near=sorted((-1,1),key=lambda s:depth((s*20,0,0)))
     draw_leg(c,p,yaw,Q,far,abs(yaw)>12.)
     draw_leg(c,p,yaw,Q,near,False)

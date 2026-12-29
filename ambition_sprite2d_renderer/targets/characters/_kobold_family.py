@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 
+from ...authoring.common_draw import cartoon
 from ...authoring.part_scene import PartScene, reflect
 from ...authoring.rig import add, direction_degrees, frame_phase, rotate_point as rot, smooth_track
 from ...authoring.skeleton import two_bone_ik_points
@@ -511,6 +512,7 @@ class KoboldArt:
     def scene(self,row,i,n,view='side',*,opposite=False):
         t=frame_phase(i,n,row in LOOPS);w=math.tau*t
         c=PartScene(self,subpixel=True)
+        c.contour = cartoon('#33292b')
         talon_pose = self.p.winged and row in ('brain_windup', 'windup', 'talon_rake')
         talon_extension = 0.
         brake = 0.

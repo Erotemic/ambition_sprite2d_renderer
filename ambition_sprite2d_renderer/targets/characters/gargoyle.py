@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 
-from ...authoring.part_scene import PartScene
+from ...authoring.part_scene import CARTOON, PartScene
 from ...authoring.rig import (
     add, ellipse_points, frame_phase as phase, lerp_tuple as mix, mul, perp,
     rotate_point as rot, smooth_track as track, sub, unit,
@@ -75,6 +75,10 @@ EYE = '#ddd9c2'
 
 def path(start, *segs):
     return bezier_segments(start, segs)
+
+
+#: The scene reads the contour here.
+CONTOUR = CARTOON
 
 
 class GargoyleScene(PartScene):

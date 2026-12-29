@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 
-from ...authoring.common_draw import Canvas
+from ...authoring.common_draw import cartoon, DEFAULT_VECTOR_INK, Canvas
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, frame_phase as phase, rotate_point as rot, smooth_track as track,
 )
@@ -150,6 +150,7 @@ def _elbow(shoulder, hand):
 
 def _render_frame(anim, i, n):
     q=pose(anim,i,n); d=Canvas(FRAME_SIZE)
+    d.contour = cartoon(INK, DEFAULT_VECTOR_INK)
     hip=(CX-43+q.shift,GROUND-17)
     def B(x,y): return add(hip,rot((x,y),q.pitch))
     def poly(pts,c,edge=INK,w=1.5): d.poly([B(*p) for p in pts],c,edge,w)

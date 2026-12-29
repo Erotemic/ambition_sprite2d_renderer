@@ -6,12 +6,12 @@ from collections import OrderedDict
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 
-from PIL import Image, ImageColor
+from PIL import Image
 
 from ..core.curves import catmull_rom_path
 from ..core.measure import transformed_visible_y_bounds, visible_bbox
 from . import rigdoc
-from .common_draw import Canvas
+from .common_draw import CARTOON, Canvas, contour_stroke  # noqa: F401 (CARTOON is for the callers)
 from .part_hierarchy import PartPlacement
 from .rig import rotate_point, sub
 
@@ -79,10 +79,6 @@ class RasterCache:
         self.bytes += self._size(item)
         while self.bytes > self.max_bytes and len(self._items) > 1:
             self.bytes -= self._size(self._items.popitem(last=False)[1])
-
-
-#: The contour of the cartoon people, for art that has a thin brown one.
-CARTOON = (None, '#2a1428', 1.4)
 
 
 class PartScene:
@@ -220,12 +216,7 @@ class PartScene:
         self.ops[-1] = replace(merged, floor_parts=floor_parts, resample_local=True)
 
     def _stroke(self, edge, w):
-        if self.contour is None or edge is None:
-            return edge, w
-        of, ink, wider = self.contour
-        if edge != of and not (of is None and sum((ImageColor.getrgb(edge) if isinstance(edge, str) else edge)[:3]) < 240):
-            return edge, w
-        return ink, w * wider
+        return contour_stroke(self.contour, edge, w)
 
     def _pt(self, p):
         return (p[0]-self.anchor[0]+self.center[0],

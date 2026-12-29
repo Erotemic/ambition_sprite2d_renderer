@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
-from ...authoring.common_draw import Canvas, align_opaque_bottom as anchored_death
+from ...authoring.common_draw import cartoon, DEFAULT_VECTOR_INK, Canvas, align_opaque_bottom as anchored_death
 from ...authoring.rig import (
     add, lerp_tuple as mix, frame_phase as phase, rotate_point as rot, smooth_track as track,
 )
@@ -133,6 +133,7 @@ def pose(anim, i, n):
 def _render_frame(anim, i, n):
     q=pose(anim,i,n)
     d=Canvas(FRAME_SIZE)
+    d.contour = cartoon('#292329', DEFAULT_VECTOR_INK)
     def P(x,y): return add((CX-8*q.recoil+89*q.fall,GROUND-2-25*q.fall), rot((x,y), -83*q.fall))
     def B(x,y): return P(*add((0,-72+q.bob),rot((x,y+72),q.lean)))
     def poly(pts,c,edge=INK,w=1.6): d.poly([B(*p) for p in pts],c,edge,w)

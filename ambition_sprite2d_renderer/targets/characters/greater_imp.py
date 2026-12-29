@@ -10,6 +10,7 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
+from ...authoring.common_draw import cartoon
 from ...authoring.rig import add, frame_phase as phase, rotate_point as rot, smooth_track as track
 from ...core.curves import bezier, bezier_segments
 from ._imp_front import paint_front
@@ -128,6 +129,7 @@ def _render_frame(anim: str, i: int, n: int):
     recoil = max(q.hurt, death)
 
     c = ImpScene(TARGET_NAME, FRAME_SIZE, origin, q.pitch)
+    c.contour = cartoon('#1e1924')
 
     def P(x, y):
         return (x, y)

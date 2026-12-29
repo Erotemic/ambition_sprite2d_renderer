@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from PIL import Image
 
-from ...authoring.common_draw import Canvas
+from ...authoring.common_draw import cartoon, Canvas
 from ...authoring.rig import (
     add, lerp_tuple as mix, mul, frame_phase as phase, rotate_point as rot, sub, smooth_track as track, unit, perp,
 )
@@ -222,6 +222,7 @@ def render_pose(p, *, bones_only=False, palette=bones.IVORY, death=None):
     j=_solve(p)
     if death is not None: p,j=_death(p,j,death)
     c=Canvas(FRAME_SIZE)
+    c.contour = cartoon(INK)
     bones.leg(c,j['far_leg'],palette,True,foot_angle=p.far_toe)
     bones.arm(c,j['far_arm'],palette,True,hand_angle=85)
     bones.trunk(c,j['pelvis'],j['neck'],palette)

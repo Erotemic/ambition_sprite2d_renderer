@@ -6,6 +6,7 @@ import math
 import sys
 from pathlib import Path
 
+from ...authoring.common_draw import cartoon
 from ...authoring.rig import add, rotate_point as rot, frame_phase as phase, smooth_track as track
 from ...authoring.common_draw import draw_curve
 from ...core.curves import bezier
@@ -331,6 +332,7 @@ def pose(anim,i,n,view,*,tail_phase=None):
     """Draw one pose. Set tail_phase in cycles to sample the tail separately."""
     t=phase(i,n,anim in LOOPS); w=math.tau*t
     c=PartScene(sys.modules[__name__])
+    c.contour = cartoon(INK)
     gait=WALK if anim=='walk' else RUN if anim=='run' else None
     swim=anim in ('swim','swim_idle'); moving_swim=anim=='swim'
     attack=track(t,[(0,0),(.30,-1),(.46,.1),(.54,.95),(.62,1),(.74,.58),(1,0)]) if anim=='attack_side' else 0.

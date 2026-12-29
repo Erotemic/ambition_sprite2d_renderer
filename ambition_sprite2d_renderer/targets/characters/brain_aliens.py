@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 
-from ...authoring.part_scene import PartScene, reflect
+from ...authoring.part_scene import CARTOON, PartScene, reflect
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.rig import add, frame_phase, rotate_point, smooth_track, two_bone_ik_spatial, yaw_camera
 from ...authoring.surface_gait import sample_step
@@ -368,6 +368,7 @@ class BrainArt:
             lat,y,fw=p
             return lat,yroot+y*co+fw*si,fw*co-y*si
         c=PartScene(self,subpixel=True)
+        c.contour = CARTOON
         limbs=[]
         for side in (-1,1):
             # Physical limb identities do not change when the view mirrors.

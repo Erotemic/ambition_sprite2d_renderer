@@ -5,6 +5,7 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
+from ...authoring.common_draw import cartoon
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
@@ -549,6 +550,7 @@ def side_landmarks(q, *, opposite=False):
 def _render_side(anim,i,n,*,opposite=False):
     q=_pose(anim,i,n)
     c=ImpScene(TARGET_NAME,FRAME_SIZE,ORIGIN)
+    c.contour = cartoon('#382728')
     legs=side_landmarks(q, opposite=opposite)
     # Collapse the tail beside the torso at death. The folded projection
     # is drawn from the same plates rather than a full-body death texture.
@@ -587,6 +589,7 @@ def _render_side(anim,i,n,*,opposite=False):
 
 def _view_frame(view, *, opposite=False):
     c=ImpScene(TARGET_NAME,FRAME_SIZE,ORIGIN)
+    c.contour = cartoon('#382728')
     if view=='quarter':
         # Receding rump at left, shoulders and head toward the camera.
         # Tail arcs from the rump behind the head, not out of its neck.

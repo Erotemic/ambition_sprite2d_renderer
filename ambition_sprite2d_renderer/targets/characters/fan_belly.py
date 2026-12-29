@@ -17,6 +17,7 @@ import sys
 import numpy as np
 from PIL import Image
 
+from ...authoring.common_draw import cartoon
 from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import PartScene
@@ -525,6 +526,7 @@ def draw_head(c,p,yaw,Q,back):
 def view_frame(p,yaw):
     Q,depth=camera(yaw,p);back=math.cos(math.radians(yaw))<-.8
     c=PartScene(sys.modules[__name__],subpixel=True)
+    c.contour = cartoon(INK)
     far,near=sorted((-1,1),key=lambda s:depth((s*24,0,0)))
     draw_leg(c,p,yaw,Q,far,abs(yaw)>14)
     draw_leg(c,p,yaw,Q,near,False)

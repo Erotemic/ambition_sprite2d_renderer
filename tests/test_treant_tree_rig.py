@@ -42,7 +42,7 @@ def test_turnaround_and_variant_bounds():
         assert len({f.tobytes() for f in frames})==5
         assert frames[0].tobytes()==reflect(frames[4],t.BODY_BOX).tobytes()
         assert frames[1].tobytes()==reflect(frames[3],t.BODY_BOX).tobytes()
-        for f in frames+[t._render_frame('windup',13,14,s),t._render_frame('attack_side',24,50,s),t._render_frame('death',19,20,s)]:
+        for f in frames+[t._render_frame('uproot',30,t.UPROOT_COUNT,s),t._render_frame('attack_side',24,50,s),t._render_frame('death',19,20,s)]:
             x,y,r,b=f.getchannel('A').getbbox()
             assert min(x,y,f.width-r,f.height-b)>2,(s,(x,y,r,b))
 

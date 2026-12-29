@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 import math
 from ._woodland_parts import (ImpScene, INK, GOLD, GOLD_L, LEATHER, LEATHER_L, LEATHER_D,
     add, sub, mix, rot, track, phase, local, limb, hoof, hand, turn_frame, metadata, publish, finish, bone)
+from ...authoring.common_draw import cartoon
 from ...authoring.surface_gait import Gait
 
 FRAME_SIZE=(360,342)
@@ -205,6 +206,7 @@ def _render(s,anim,i,n,view='side'):
     hip=(0,-88+bob+15*load+32*rush+54*dead)
     pitch=(7+23*load+42*rush+8*(anim=='run')-14*notice-15*hurt+72*dead) if view=='side' else 0.
     c=ImpScene((s.target,s),FRAME_SIZE,ORIGIN)
+    c.contour = cartoon('#35292a')
     def T(x,y):return add(hip,rot((x,y),pitch))
     tail(c,s,T(-23,4),view,-18*load+15*rush+11*math.sin(cy)+38*dead)
     def leg(near):

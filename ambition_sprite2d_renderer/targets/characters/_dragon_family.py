@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
+from ...authoring.common_draw import cartoon
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.part_scene import reflect
 from ...authoring.rig import add, direction_degrees, lerp, rotate_point, smooth_track
@@ -100,6 +101,7 @@ class DragonArt:
 
     def __init__(self, palette, *, flight=False, ground_rows=GROUND_ROWS):
         self.p = palette
+        self.CONTOUR = cartoon(palette.ink)
         self.base_rows = ground_rows + FLIGHT_ROWS if flight else ground_rows
         self.mirror_of = {name + '~mirrored': name for name, _, _ in self.base_rows if name != 'turnaround'}
         self.ROWS = self.base_rows + tuple(

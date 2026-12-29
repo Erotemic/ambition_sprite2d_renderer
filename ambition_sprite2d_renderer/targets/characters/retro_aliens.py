@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 
+from ...authoring.common_draw import cartoon
 from ...authoring.part_scene import PartScene, reflect
 from ...authoring.rig import add, direction_degrees, frame_phase, rotate_point, smooth_track, two_bone_ik_spatial, yaw_camera
 from ...authoring.surface_gait import sample_step
@@ -539,6 +540,7 @@ class AlienArt:
             lat,y,fw=p
             return lat,yroot+y*co+fw*si,fw*co-y*si
         c=PartScene(self,subpixel=True)
+        c.contour = cartoon(INK)
         limbs=[]
         for side in (1,-1):
             # Object right is negative lateral when looking at the actor

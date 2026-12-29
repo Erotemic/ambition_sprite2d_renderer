@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+from ...authoring.common_draw import cartoon
 from ...authoring.rig import (
     add, sub, mul, lerp_tuple as mix, rotate_point as rot, frame_phase as phase, smooth_track as track,
 )
@@ -604,6 +605,7 @@ def _scene(view,s,q):
     base=(-4*q.load+6*q.swing-4*q.hurt-52*q.dead,82+bob-8*q.dead-55*abs(math.sin(math.radians(pitch)))*(1-q.dead))
     def T(v):return add(base,rot(sub(v,(0,82)),pitch))
     c=ImpScene(TARGET_NAME,FRAME_SIZE,ORIGIN)
+    c.contour = cartoon('#36291e', '#4e3626')
     roots=root_points(view,s,q,T); arms=branch_targets(view,s,q,T)
     for name in ('far_back','far_front'):draw_root(c,name,roots[name],s)
     draw_attack_branch(c,'far_bough',arms['far_bough'],s)
