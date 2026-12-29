@@ -12,7 +12,8 @@ from PIL import Image
 
 from ...authoring.common_draw import Canvas
 from ._incidental_prop_art import PropArt, targets
-from ._scenery_surface_art import clipped, curve, surface
+from ._food_pen import inked, surface
+from ._scenery_surface_art import clipped, curve
 
 INK = '#52382c'
 GREEN_INK = '#30472c'
@@ -547,14 +548,17 @@ def salt(c):
 def source(size, draw):
     c=Canvas(WORK)
     draw(c)
-    im=c.finish()
+    im=inked(c)
     box=im.getbbox()
-    if box is None or box[0]==0 or box[1]==0 or box[2]==WORK[0] or box[3]==WORK[1]:
-        raise ValueError('Empty or clipped ingredient work canvas')
     im=im.crop(box)
     w,h=size
-    if im.width>w-6 or im.height>h-7:
+    # The contour adds a little: a food that filled its frame gets smaller.
+    factor=min((w-6)/im.width,(h-7)/im.height,1.)
+    if factor<.85:
         raise ValueError(f'Ingredient {im.size} does not fit source frame {size}')
+    if factor<1:
+        im=im.resize((round(im.width*factor),round(im.height*factor)),Image.Resampling.LANCZOS)
+        im=im.crop(im.getbbox())
     result=Image.new('RGBA',size)
     result.alpha_composite(im,((w-im.width)//2,h-4-im.height))
     return (result,)

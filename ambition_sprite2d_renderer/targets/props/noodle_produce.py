@@ -12,7 +12,8 @@ from PIL import Image
 
 from ...authoring.common_draw import Canvas
 from ._incidental_prop_art import PropArt, targets
-from ._scenery_surface_art import surface, curve, cubic, clipped
+from ._food_pen import inked, surface
+from ._scenery_surface_art import curve, cubic, clipped
 
 INK = '#3c3530'
 LEAF = ('#2c563e','#507f43','#91b85d','#cee68c')
@@ -598,9 +599,7 @@ def make_prop(size,draw):
     def layers():
         c=Canvas((152,152),super_scale=3)
         draw(c)
-        im=c.finish(); bounds=im.getbbox()
-        if bounds is None or bounds[0]<=0 or bounds[1]<=0 or bounds[2]>=152 or bounds[3]>=152:
-            raise ValueError(f'Empty or clipped produce source: {draw}: {bounds}')
+        im=inked(c); bounds=im.getbbox()
         im=im.crop(bounds); w,h=size
         factor=min((w-8)/im.width,(h-9)/im.height,1.)
         if factor<1:
