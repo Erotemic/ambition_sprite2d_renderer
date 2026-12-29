@@ -16,6 +16,7 @@ from ._incidental_prop_art import PropArt, targets
 from .noodle_restaurant import (p, solid, leg, arc, paint, oval, rounded,
                                 stroke, STEEL, IRON, TEAL, CREAM, RED, WOOD,
                                 MAPLE, INK, GOLD)
+from ._food_pen import inked
 from ._scenery_surface_art import curve, clipped
 
 RUBBER = ('#252c31', '#404950', '#68747a', '#a5aeab')
@@ -543,10 +544,7 @@ SOURCE_SIZE=(224,184)
 def raw_frame(draw):
     c=Canvas(SOURCE_SIZE,super_scale=3)
     draw(c)
-    im=c.finish(); bounds=im.getbbox()
-    if bounds is None or bounds[0]<=0 or bounds[1]<=0 or bounds[2]>=im.width or bounds[3]>=im.height:
-        raise ValueError(f'Empty or clipped commercial kitchen art: {draw}: {bounds}')
-    return im
+    return inked(c)
 
 
 def group_prop(size,draw,peers,material):

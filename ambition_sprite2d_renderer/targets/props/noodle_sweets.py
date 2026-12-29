@@ -14,7 +14,8 @@ from PIL import Image, ImageChops
 from ...authoring.common_draw import Canvas
 from ...core.draw import rgba
 from ._incidental_prop_art import PropArt, targets
-from ._scenery_surface_art import surface, curve, cubic, clipped, tint
+from ._food_pen import fit_frame, inked, surface
+from ._scenery_surface_art import curve, cubic, clipped, tint
 
 INK = '#54382e'
 CREAM = ('#b4936e','#dac2a1','#f2e3c8','#fff9e9')
@@ -697,20 +698,7 @@ def make_prop(size,draw,material='food'):
     def layers():
         c=Canvas((136,136),super_scale=4)
         draw(c)
-        im=c.finish()
-        # Detect clipping before fitting. Normalize the foot anchor used by
-        # the existing static-prop sheet builder without adding shadows.
-        bounds=im.getbbox()
-        if bounds is None or bounds[0]<=0 or bounds[1]<=0 or bounds[2]>=136 or bounds[3]>=136:
-            raise ValueError(f'Empty or clipped sweet source: {draw}')
-        im=im.crop(bounds); w,h=size
-        factor=min((w-8)/im.width,(h-9)/im.height,1.0)
-        if factor<1:
-            im=im.resize((max(1,round(im.width*factor)),max(1,round(im.height*factor))),Image.Resampling.LANCZOS)
-            im=im.crop(im.getbbox())
-        result=Image.new('RGBA',size)
-        result.alpha_composite(im,((w-im.width)//2,h-4-im.height))
-        return (result,)
+        return (fit_frame(inked(c),size),)
     return PropArt(size,layers,material)
 
 

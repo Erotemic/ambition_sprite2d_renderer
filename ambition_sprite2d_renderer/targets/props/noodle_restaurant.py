@@ -12,7 +12,8 @@ from PIL import Image
 
 from ...authoring.common_draw import Canvas
 from ._incidental_prop_art import PropArt, targets
-from ._scenery_surface_art import surface, curve, clipped
+from ._food_pen import fit_frame, inked, surface
+from ._scenery_surface_art import curve, clipped
 
 INK = '#443630'
 WOOD = ('#65412e', '#96613d', '#c28a52', '#efc48a')
@@ -519,17 +520,9 @@ def dish_rack(c):
 
 def make_prop(size,draw,material,mirror=False):
     def layers():
-        c=Canvas((220,180),super_scale=3); draw(c); im=c.finish(); bbox=im.getbbox()
-        if bbox is None or bbox[0]<=0 or bbox[1]<=0 or bbox[2]>=220 or bbox[3]>=180:
-            raise ValueError(f'Empty or clipped restaurant art: {draw}: {bbox}')
-        im=im.crop(bbox)
+        c=Canvas((220,180),super_scale=3); draw(c); im=inked(c)
         if mirror: im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        w,h=size; factor=min((w-8)/im.width,(h-8)/im.height,1.)
-        if factor<1:
-            im=im.resize((max(1,round(im.width*factor)),max(1,round(im.height*factor))),Image.Resampling.LANCZOS)
-            im=im.crop(im.getbbox())
-        result=Image.new('RGBA',size); result.alpha_composite(im,((w-im.width)//2,h-4-im.height))
-        return (result,)
+        return (fit_frame(im,size),)
     return PropArt(size,layers,material)
 
 

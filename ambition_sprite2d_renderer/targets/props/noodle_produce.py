@@ -12,7 +12,7 @@ from PIL import Image
 
 from ...authoring.common_draw import Canvas
 from ._incidental_prop_art import PropArt, targets
-from ._food_pen import inked, surface
+from ._food_pen import fit_frame, inked, surface
 from ._scenery_surface_art import curve, cubic, clipped
 
 INK = '#3c3530'
@@ -599,15 +599,7 @@ def make_prop(size,draw):
     def layers():
         c=Canvas((152,152),super_scale=3)
         draw(c)
-        im=inked(c); bounds=im.getbbox()
-        im=im.crop(bounds); w,h=size
-        factor=min((w-8)/im.width,(h-9)/im.height,1.)
-        if factor<1:
-            im=im.resize((max(1,round(im.width*factor)),max(1,round(im.height*factor))),Image.Resampling.LANCZOS)
-            im=im.crop(im.getbbox())
-        result=Image.new('RGBA',size)
-        result.alpha_composite(im,((w-im.width)//2,h-4-im.height))
-        return (result,)
+        return (fit_frame(inked(c),size),)
     return PropArt(size,layers,'food')
 
 

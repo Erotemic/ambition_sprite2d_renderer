@@ -66,7 +66,8 @@ ranking:
     severity: 3
     fault: Airbrushed colour and almost no line, for the food in the kitchens and for the food that fights.
     fix: Flat tones with one hard shade, and the contour of the cast round the whole thing (`targets/props/_food_pen.py`).
-    done: 2026-12-28. Each ingredient and dish, and the ingredients of the arena. The furniture and the tools of the kitchens still have the graded paint.
+    done: 2026-12-28. Each ingredient and dish, the ingredients of the arena, the sweets, the pantry, the tools and the furniture. The buildings, the machines
+      and the plants behind them have the flat paint and keep their brown line, so that the people stand out.
   - group: Animals drawn from nature
     severity: 2
     placed: 83

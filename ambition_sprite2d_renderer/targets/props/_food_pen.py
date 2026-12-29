@@ -1,8 +1,8 @@
-"""The pen of the food: flat tones, and one bold line round the whole thing.
+"""The pen of the kitchens: flat tones, and one bold line round each thing.
 
-The people and the monsters have a dark contour and flat colour. The food
-keeps its shapes and its coloured lines inside; this pen lays its colour flat
-and gives it their contour.
+The people and the monsters have a dark contour and flat colour. The food,
+the pots, the jars and the furniture keep their shapes and its coloured lines inside; this pen lays the colour flat
+and gives them the same contour.
 """
 import numpy as np
 from PIL import Image, ImageChops, ImageFilter, ImageOps
@@ -18,6 +18,13 @@ MARGIN = 3
 SHADE = .15
 
 
+def _tone(colors, t):
+    """The colour at a fraction of a ramp that goes from shadow to light."""
+    at = t * (len(colors) - 1)
+    low = min(int(at), len(colors) - 2)
+    return tint(colors[low], colors[low + 1], at - low)
+
+
 def surface(c, points, colors, *, kind='shell', seed=0):
     """Paint a shape in a flat colour with a hard shade at the lower right.
 
@@ -28,8 +35,8 @@ def surface(c, points, colors, *, kind='shell', seed=0):
     reach = max(1, round(SHADE * c.s * min(max(xs) - min(xs), max(ys) - min(ys))))
     lit = np.zeros((c.image.height, c.image.width), dtype=np.uint8)
     lit[:-reach, :-reach] = np.asarray(mask)[reach:, reach:]
-    shaded = Image.new('RGBA', c.image.size, tint(colors[1], colors[0], .12))
-    shaded.paste(tint(colors[2], colors[1], .12), mask=Image.fromarray(lit))
+    shaded = Image.new('RGBA', c.image.size, _tone(colors, .29))
+    shaded.paste(_tone(colors, .63), mask=Image.fromarray(lit))
     shaded.putalpha(mask)
     c.image.alpha_composite(shaded)
     return mask
@@ -52,8 +59,22 @@ def inked(c):
         wide = wide.filter(ImageFilter.MaxFilter(3)) if step % 3 else ImageChops.lighter(
             wide, ImageChops.lighter(ImageChops.lighter(ImageChops.offset(wide, 1, 0), ImageChops.offset(wide, -1, 0)),
                                      ImageChops.lighter(ImageChops.offset(wide, 0, 1), ImageChops.offset(wide, 0, -1))))
+    # Only a ring: glass and steam let the room through, not the ink.
     under = Image.new('RGBA', c.image.size, CARTOON[1])
-    under.putalpha(wide)
+    under.putalpha(ImageChops.subtract(wide, solid.filter(ImageFilter.MinFilter(3))))
     under.alpha_composite(c.image)
     c.image = under
     return c.finish()
+
+
+def fit_frame(im, size):
+    """Put a drawing in its frame, its foot on the anchor of the static props."""
+    im = im.crop(im.getbbox())
+    w, h = size
+    factor = min((w - 8) / im.width, (h - 9) / im.height, 1.)
+    if factor < 1.:
+        im = im.resize((max(1, round(im.width * factor)), max(1, round(im.height * factor))), Image.Resampling.LANCZOS)
+        im = im.crop(im.getbbox())  # Resampling can remove a faint edge pixel.
+    out = Image.new('RGBA', size)
+    out.alpha_composite(im, ((w - im.width) // 2, h - 4 - im.height))
+    return out

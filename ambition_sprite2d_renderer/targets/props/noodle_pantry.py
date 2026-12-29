@@ -12,7 +12,8 @@ from PIL import Image, ImageChops
 
 from ...authoring.common_draw import Canvas
 from ._incidental_prop_art import PropArt, targets
-from ._scenery_surface_art import surface, curve, cubic, clipped, contour_mask
+from ._food_pen import fit_frame, inked, surface
+from ._scenery_surface_art import curve, cubic, clipped, contour_mask
 
 INK = '#38302e'
 GLASS = ('#4c7776', '#90bbb4', '#c8e4d8', '#f4f9e9')
@@ -495,15 +496,8 @@ def handled_earthenware(c):
 
 def make_prop(size,draw,material):
     def layers():
-        c=Canvas((152,152),super_scale=3); draw(c); im=c.finish(); bounds=im.getbbox()
-        if bounds is None or bounds[0]<=0 or bounds[1]<=0 or bounds[2]>=152 or bounds[3]>=152:
-            raise ValueError(f'Empty or clipped pantry art: {draw}: {bounds}')
-        im=im.crop(bounds); w,h=size
-        factor=min((w-8)/im.width,(h-9)/im.height,1.)
-        if factor<1:
-            im=im.resize((max(1,round(im.width*factor)),max(1,round(im.height*factor))),Image.Resampling.LANCZOS)
-            im=im.crop(im.getbbox())
-        result=Image.new('RGBA',size); result.alpha_composite(im,((w-im.width)//2,h-4-im.height)); return (result,)
+        c=Canvas((152,152),super_scale=3); draw(c)
+        return (fit_frame(inked(c),size),)
     return PropArt(size,layers,material)
 
 

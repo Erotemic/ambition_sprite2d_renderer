@@ -13,7 +13,8 @@ from PIL import Image, ImageChops
 
 from ...authoring.common_draw import Canvas
 from ._incidental_prop_art import PropArt, targets
-from ._scenery_surface_art import clipped, cubic, curve, surface
+from ._food_pen import fit_frame, inked, surface
+from ._scenery_surface_art import clipped, cubic, curve
 from .noodle_utensils import draw_colander as held_colander, draw_tongs as held_tongs, TONG_OPEN
 
 INK = '#29313a'
@@ -97,25 +98,11 @@ def erase(c,pts):
     c.image.putalpha(ImageChops.subtract(c.image.getchannel('A'),mask.image.getchannel('A')))
 
 
-def fit_frame(im,size):
-    """Preserve aspect ratio and the existing foot-anchor convention."""
-    if not im.getbbox():
-        raise ValueError('Empty kitchen sprite')
-    im=im.crop(im.getbbox())
-    w,h=size
-    factor=min((w-8)/im.width,(h-9)/im.height,1.0)
-    im=im.resize((max(1,round(im.width*factor)),max(1,round(im.height*factor))),Image.Resampling.LANCZOS)
-    im=im.crop(im.getbbox())  # Resampling can remove a faint edge pixel.
-    out=Image.new('RGBA',size)
-    out.alpha_composite(im,((w-im.width)//2,h-4-im.height))
-    return out
-
-
 def prop(size,material,draw_fn):
     def layers():
         c=Canvas((128,104),super_scale=4)
         draw_fn(c,128,104)
-        return (fit_frame(c.finish(),size),)
+        return (fit_frame(inked(c),size),)
     return PropArt(size,layers,material)
 
 
