@@ -420,61 +420,134 @@ class StanleyCubrick(Beast):
         p.shape(poly(q), (112, 34, 48) if e.open > .05 else mix(self.fur, (190, 70, 80), .45), IN * .8, 0, 0)
 
 
-class SweptFinch(Finch):
-    """A finch whose cap is combed back: ribs along it, and the ends of the
-    feathers stand off the nape."""
-    #: The ends: (front, down, radius) from the root to the tip.
-    ENDS = (((-.26, .15, .19), (-.62, .17, .025)), ((-.30, .30, .18), (-.60, .40, .020)))
-    RIBS = (-.24, -.12, 0, .12, .24)
+class Crested(Finch):
+    """A finch with its crown combed back: each feather of the crest is a leaf
+    that arches from its root to a sharp tip. The crown has a ragged edge."""
+    SIDE, SOFT, BEHIND = .06, .012, .012
+    #: From the feather that is behind: the root, the bend and the tip (left,
+    #: front, down), and how wide it is at its root.
+    CREST: tuple = ()
+    #: How red the throat is, or None.
+    BIB = None
+    #: The lower end of the throat: (down, radius).
+    THROAT = (1.04, .235)
+    #: Whether the crest comes over the face, or lies behind it.
+    WILD = True
+
+    def round(self, forms, soft=None, every=.026):
+        # The tip of a feather is sharp.
+        return super().round(forms, soft, every)
+
+    def feather(self, root, bend, tip, wide):
+        out = []
+        for i in range(44):
+            t = i / 43
+            q = [(1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c for a, b, c in zip(root, bend, tip)]
+            out.append((*q, max(.005, wide * (1 - t ** 1.9) ** .85)))
+        return out
+
+    def ruff(self):
+        """The ends of the feathers on each cheek, that stand off it."""
+        return [cone((s * .20, -.05, v, .13), (s * (.395 - .03 * i), -.14, v + .115, .006), 26) for s in (-1, 1) for i, v in enumerate((.68, .79))]
 
     def skull(self):
-        # The throat goes into a collar, so it is short.
-        return [[(0, -.05, .42, .42)], cone((0, -.05, .56, .365), (0, -.04, .80, .265), 5), *(cone(*((0, *q) for q in end), 8) for end in self.ENDS)]
+        # The throat goes into a scarf or a collar.
+        return self.bare() + [self.feather(*f) for f in self.crest_()]
+
+    def crest_(self):
+        # Half turned away, the top one points at the eye and is a knob.
+        return self.CREST[:-1] if self.st.back and .1 < self.st.turn < .9 else self.CREST
+
+    def bare(self):
+        """The head with no crest."""
+        return [[(0, -.05, .46, .395)], both((.09, .00, .66, .320)), cone((0, -.04, .76, .30), (0, -.05, *self.THROAT), 6), *self.ruff()]
+
+    def crown_edge(self, a):
+        """The edge of the crown at the angle ``a``."""
+        a = abs((a + 180) % 360 - 180)
+        for (a0, v0), (a1, v1) in zip(self.CAP_EDGE, self.CAP_EDGE[1:]):
+            if a <= a1:
+                return lerp(v0, v1, (a - a0) / (a1 - a0))
+        return self.CAP_EDGE[-1][1]
+
+    def on_beak(self, p):
+        # The line of the bill, that is a small smile at rest.
+        a, b, c = self.put(.10, .27, .690), self.put(0, .30 + .10 * self.reach, .700), self.put(-.10, .27, .690)
+        if self.st.turn > .9:
+            a = self.put(0, .28 + .24 * self.reach, .715)
+        p.line(f"M {a[0]},{a[1]} Q {b[0]},{b[1] + self.hh * .035} {c[0]},{c[1]}", IN * .9, mix(self.HORN, INK, .55))
 
     def marks(self, p):
-        super().marks(p)
-        tone = mix(mix(self.mark, INK, .08), INK, .36)
-        for l in self.RIBS:
-            line = []
-            for i in range(13):
-                a = math.radians(lerp(52, 158 if self.st.turn > .9 or self.st.back else 96, i / 12))
-                r = math.sqrt(.40 ** 2 - l * l)
-                line.append((l, -.05 + r * math.cos(a), .42 - r * math.sin(a)))
-            seen = [self.put(*q) for q in line if self.depth(q[0], q[1]) - .5 * (q[2] - .42) > -.12]
-            if len(seen) > 3:
-                p.line(path(seen), FINE, tone)
+        crown = mix(self.mark, INK, .04)
+        dark, cream = mix(crown, INK, .42), mix(self.fur, CREAM, .52)
+        behind = not self.WILD and self.st.front and self.st.turn < .9
+        if behind:
+            self.crest(p, crown, dark)
+            p.fill(self.round(self.bare(), .02), self.fur)
+        if self.st.front:
+            p.fill(self.round([both((.10, .10, .80, .235)), cone((0, .06, .90, .25), (0, .04, self.THROAT[0] + .06, self.THROAT[1] + .015), 4)], .04), cream)
+            if self.BIB:
+                half = [(.050, .31, .66), (.150, .25, .75), (.200, .10, .86), (.165, .12, .905), (.150, .10, .985), (.095, .20, .955), (.050, .23, 1.03), (0, .25, .985)]
+                bib = [(-l, z, v) for l, z, v in half] + ([(0, .34, 1.0), (0, .34, .70)] if self.st.turn > .9 else half[-2::-1])
+                p.fill(poly([self.put(*q) for q in bib]), mix(crown, self.BIB, .25))
+        edge = [self.on(a, self.crown_edge(a)) for a in range(round(-self.yaw) - 84, round(-self.yaw) + 85, 6)]
+        (x0, y0), (x1, y1), far = edge[0], edge[-1], self.hh * .5
+        p.fill(poly([*edge, (x1 + far, y1), (x1 + far, y1 - 2 * self.hh), (x0 - far, y0 - 2 * self.hh), (x0 - far, y0)]), crown)
+        p.line("M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in edge), FINE, dark)
+        if not behind:
+            self.crest(p, crown, dark)
+
+    def crest(self, p, crown, dark):
+        for f in self.crest_() if self.st.front else self.crest_()[::-1]:
+            form = self.feather(*f)
+            p.fill(self.round([form], 0, .03), crown)
+            # Its lower edge, and a light along its rib.
+            p.line(path([self.put(l, z, v + r * .96) for l, z, v, r in form[8::3]]), FINE * 1.25, dark)
+            p.line(path([self.put(l, z, v - r * .30) for l, z, v, r in form[10:32:3]]), FINE, mix(crown, (255, 190, 140), .30))
 
 
-class KenSparrow(SweptFinch):
+class KenSparrow(Crested):
     """A sparrow of the seminar room. His brown crown goes back at the temples
-    as an old man's hair does, and he has broad brows."""
-    CAP_EDGE = ((0, .215), (13, .195), (30, .115), (48, .15), (66, .30), (100, .47), (140, .62), (180, .66))
+    as an old man's hair does, its feathers lie close, and his brows are
+    broad."""
+    CAP_EDGE = ((0, .225), (13, .200), (28, .120), (46, .155), (60, .33), (68, .30), (80, .45), (88, .41), (102, .54), (112, .50), (128, .61), (140, .57), (156, .66), (168, .62), (180, .69))
     HORN = (150, 146, 156)
-    EYE = (27.0, (.210, .245, .465), 1.02)
+    EYE = (27.0, (.205, .245, .490), 1.00)
+    BEAK = ((.29, .610, .122), (.53, .705, .026))
+    LOWER = ((.28, .690, .075), (.45, .725, .022))
+    THROAT, WILD = (.90, .225), False
+    CREST = (((.17, -.16, .48), (.32, -.32, .50), (.33, -.44, .66), .115), ((.15, -.12, .33), (.32, -.36, .30), (.33, -.54, .46), .130),
+             ((-.17, -.16, .52), (-.32, -.34, .54), (-.35, -.47, .72), .115), ((-.16, -.12, .36), (-.34, -.38, .32), (-.36, -.60, .52), .135),
+             ((-.10, -.10, .28), (-.22, -.36, .20), (-.24, -.64, .36), .140), ((.02, -.10, .27), (.02, -.34, .15), (-.04, -.66, .22), .150))
 
     def marks(self, p):
         super().marks(p)
         if self.st.front:
             for s in (-1, 1):
                 # The dark stroke behind the eye.
-                q = [(.36, .10, .50), (.42, -.04, .52), (.40, -.18, .60), (.41, -.06, .60)]
-                if self.depth(s * .41, -.04) > .02:
-                    p.fill(path([self.put(s * l, z, v) for l, z, v in q], True), mix(self.fur, self.mark, .62))
+                q = [(.31, .17, .50), (.39, .02, .545), (.40, -.12, .64), (.385, .02, .60)]
+                if self.depth(s * .39, .02) > .10:
+                    p.fill(path([self.put(s * l, z, v) for l, z, v in q], True), mix(self.mark, INK, .22))
 
 
-class DennisFinch(SweptFinch):
-    """Scout's maker: a sturdy house finch with an auburn crown that no comb
-    can hold, and the red of it on his cheeks and throat."""
-    CAP_EDGE = ((0, .275), (24, .215), (52, .27), (80, .38), (110, .50), (140, .62), (180, .67))
-    HORN = (176, 170, 172)
-    BEAK = ((.29, .585, .155), (.56, .700, .030))
-    ENDS = (((-.20, .19, .19), (-.58, .06, .022)), ((-.27, .26, .19), (-.66, .24, .022)), ((-.30, .34, .17), (-.60, .44, .020)))
-
-    def marks(self, p):
-        red = mix(self.mark, (232, 96, 70), .42)
-        if self.st.front:
-            p.fill(self.round([cone((s * .10, .24, .72, .14), (s * .06, .16, .99, .17), 6) for s in (-1, 1)], .05), red)
-        super().marks(p)
+class Garrett(Crested):
+    """Scout's maker. His auburn crest is a heap of feathers that all sweep
+    back and to his right, and no comb can hold it. He has cream cheeks, a red
+    throat and large brown eyes."""
+    HORN = (164, 158, 162)
+    BIB = (236, 104, 72)
+    EYE = (26.0, (.200, .250, .500), 1.06)
+    BEAK = ((.29, .610, .118), (.56, .705, .026))
+    LOWER = ((.28, .690, .075), (.47, .725, .022))
+    CAP_EDGE = ((0, .43), (10, .39), (24, .29), (44, .32), (58, .46), (66, .42), (78, .53), (86, .48), (98, .59), (108, .54), (122, .64), (134, .59), (150, .68), (164, .63), (180, .70))
+    CREST = (((.18, -.10, .42), (.36, -.30, .36), (.47, -.50, .56), .125),
+             ((.16, -.06, .30), (.34, -.32, .20), (.47, -.58, .36), .135),
+             ((.10, .02, .25), (.26, -.24, .15), (.40, -.52, .22), .150),
+             ((-.17, -.16, .54), (-.38, -.32, .52), (-.54, -.56, .78), .125),
+             ((-.17, -.12, .42), (-.44, -.34, .34), (-.68, -.70, .58), .135),
+             ((-.14, -.06, .30), (-.42, -.34, .12), (-.74, -.80, .33), .145),
+             ((-.08, .02, .20), (-.32, -.28, -.08), (-.64, -.78, .06), .150),
+             ((.05, .08, .20), (-.10, -.20, -.04), (-.44, -.64, -.04), .165))
 
 
 def _hull(points):
@@ -551,6 +624,6 @@ class Spotlight(Beast):
 
 
 PORTRAITS: Dict[str, Type[Beast]] = {"will_force": WillForce, "edgar_crow": Crow, "agatha_grizzly": AgathaGrizzly, "stanley_cubrick": StanleyCubrick,
-                                     "ken_sparrow": KenSparrow, "dennis_finch": DennisFinch, "spotlight": Spotlight}
+                                     "ken_sparrow": KenSparrow, "garrett": Garrett, "spotlight": Spotlight}
 
-__all__ = ["PORTRAITS", "AgathaGrizzly", "Crow", "DennisFinch", "KenSparrow", "Spotlight", "StanleyCubrick", "WillForce"]
+__all__ = ["PORTRAITS", "AgathaGrizzly", "Crow", "Garrett", "KenSparrow", "Spotlight", "StanleyCubrick", "WillForce"]

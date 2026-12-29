@@ -26,6 +26,8 @@ CREAM, PINK, MAW, TONGUE, TOOTH = (255, 247, 230), (236, 150, 150), (78, 18, 38)
 class Beast(Head):
     EYE_FORM = "round"
     IRIS_SIZE = 1.06
+    #: How wide the shade on its side is.
+    SIDE = .11
     #: Whether it has eyes and a mouth. A lamp has none.
     FACE = True
 
@@ -142,7 +144,7 @@ class Beast(Head):
             for ear in self.horns_up():
                 for s in (1, -1):
                     st.part(f"ear_{'left' if s > 0 else 'right'}", "head", 58.0 - .1 * (self.depth(s, 0) < 0), lambda p, s=s, ear=ear: self.upright(p, s, ear))
-        st.part("head", "head", 50.0, lambda p: p.shape(self.whole, self.fur, OUT, (-hh * .11, 0), LIT, lambda: self.marks(p)))
+        st.part("head", "head", 50.0, lambda p: p.shape(self.whole, self.fur, OUT, (-hh * self.SIDE, 0), LIT, lambda: self.marks(p)))
         if st.front:
             self.front()
 

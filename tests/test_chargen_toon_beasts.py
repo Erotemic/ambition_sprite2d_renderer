@@ -189,3 +189,30 @@ def test_a_lamp_for_a_head_has_a_lens_and_no_face():
         names = [p.name for p in parts(person(head={"portrait": "spotlight"}), view)]
         assert "yoke" in names and "head" in names, view.key
         assert not [n for n in names if n.startswith(("eyes", "mouth", "brows", "face_blink"))], view.key
+
+
+def garrett(view):
+    outfit = {"outer": "coat", "outer_cut": "workwear", "outer_open": True, "outer_length": "knee", "accessories": ["scarf", "belt", "round_glasses"]}
+    return parts(beast("finch", "average_male", portrait="garrett", outfit=outfit), view)
+
+
+def test_the_coat_of_garrett_has_no_lapel_and_his_scarf_is_over_the_collar():
+    """Jon, 2026-12-28: the lapel stood up into his chin at three quarters."""
+    for view in VIEWS:
+        z = {p.name: p.z for p in garrett(view)}
+        assert not [n for n in z if n.endswith("_lapel")], view.key
+        assert z["torso"] < z["scarf_turns"] and z["head"] < z["scarf_turns"], view.key
+        assert ("scarf_ends" in z) == (view.c > -.1), view.key
+
+
+def test_the_near_lapel_rolls_round_the_neck_at_three_quarters():
+    """No part of it is over the collar, so it does not reach the chin."""
+    import re
+
+    view = VIEW_BY_KEY["front_3q"]
+    spec = person("average_male", outfit={"outer": "jacket", "outer_open": True, "outer_length": "hip"})
+    fig = build(spec)
+    drawn = next(p for p in parts(spec, view) if p.name == "near_lapel")
+    shape = re.search(r'<path d="(M [^"]+Z)" fill="[^"]+" fill-opacity="1.0"/>', "".join(el.xml for el in drawn.els)).group(1)
+    ys = [float(q.split(",")[1]) for q in re.findall(r"-?[\d.]+,-?[\d.]+", shape)]
+    assert min(ys) > fig.y_nb - 2.0 * fig.k

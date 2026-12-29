@@ -88,7 +88,9 @@ READS = {
                "hat", "hat_color", "accessories", "accent_color", "trim_color", "motif", "geta_height", "obi_color", "obi_knot", "gloves", "glove_color",
                # The cut and the fit of the cloth. This look has one of each, so
                # it takes these and draws its own.
-               "tucked", "top_fit", "fit", "shoe_style", "outer_flare", "outer_finish"},
+               "tucked", "top_fit", "fit", "shoe_style", "outer_flare", "outer_finish",
+               # The one cut that this look has: the work coat of Garrett.
+               "outer_cut"},
 }
 
 

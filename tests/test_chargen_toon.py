@@ -44,6 +44,9 @@ BASES = ("slim_female", "heavy_female", "average_male", "heavy_male")
 @pytest.mark.parametrize("section, field, value", CASES)
 def test_each_part_draws_on_each_build_in_each_view(section, field, value):
     extra = {"outer": "coat"} if field == "outer_length" else {}
+    if value == "inventor_coat":
+        # A record asks for the coat of Garrett with the cut of a coat.
+        value, extra = "coat", {"outer_cut": "workwear", "accessories": ["scarf", "belt"]}
     for base, view in ((b, v) for b in BASES for v in VIEWS):
         spec = person(base, **{section: {field: value, **extra}})
         drawn = parts(spec, view)

@@ -941,7 +941,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "body.trapezius": (0.0, 1.5),
     "body.limbs": (0.8, 1.4),
     "body.limb_definition": (0.0, 1.5),
-    "body.rest_arm_splay": (0.0, 12.0),
+    "body.rest_arm_splay": (-12.0, 12.0),
     "body.rest_head_pitch": (-12.0, 12.0),
     "body.age": (0.0, 1.0),
     "face.eye_size": (0.75, 1.2),

@@ -638,8 +638,8 @@ batches:
     status: proposed
     proposed: 2026-12-28
     people:
-      math_ken_sparrow: {head: {portrait: ken_sparrow, beak_depth: null, cap: null, face_patch: null, crown_sweep: null, crown_recession: null, cheek_taper: null, eye_aperture: null, feather_detail: null, crown_color: null}, body: {head: 0.196, neck: 1.3}, game: {gear: [necktie]}, outfit: {suit_style: null, wardrobe: null}}
-      dennis_finch: {head: {portrait: dennis_finch, beak_depth: null, cap: null, face_patch: null, crown_sweep: null, crown_color: null}, body: {head: 0.192, neck: 1.3}, outfit: {accessories: [scarf, round_glasses, belt], outer: coat, wardrobe: null, outer_cut: null, tunic_extension: null}, game: {gear: [pen_pocket, flap_pockets, workshop_wrench]}, face: {expression_profile: null, ear_angle: null, freckles: null, head_width: null, facial_length: null, forehead_slope: null, cheekbones: null, orbit_depth: null, chin_projection: null}}
+      math_ken_sparrow: {head: {portrait: ken_sparrow, beak_depth: null, cap: null, face_patch: null, crown_sweep: null, crown_recession: null, cheek_taper: null, eye_aperture: null, feather_detail: null, crown_color: null}, body: {head: 0.176, neck: 1.25, rest_arm_splay: -3.0}, outfit: {outer_color: '#40414a', suit_style: null, wardrobe: null}, game: {gear: [necktie]}}
+      dennis_finch: {head: {portrait: garrett, beak_depth: null, cap: null, face_patch: null, crown_sweep: null, crown_color: null}, body: {head: 0.17, neck: 1.05, rest_arm_splay: -4.5, shoulders: 0.9, chest: 0.93, waist: 0.93, hips: 0.94, belly: 0.1, limbs: 0.95, legs: 1.0}, palette: {skin: '#dcaa70', hair: '#b05a42'}, face: {brow: straight, brow_weight: 0.6, expression_profile: null, ear_angle: null, freckles: null, head_width: null, facial_length: null, forehead_slope: null, cheekbones: null, orbit_depth: null, chin_projection: null}, outfit: {accessories: [scarf, round_glasses, belt], outer: coat, outer_color: '#2c3560', top_color: '#231d33', bottom_color: '#262037', shoe_color: '#6a4330', accent_color: '#82498f', wardrobe: null, tunic_extension: null}, game: {gear: [turned_cuffs, elbow_patches, pencil_pocket, belt_pouch, workshop_wrench]}}
       quine_brian_maybe: {body: {head: 0.19, limb_definition: null, open_hand_roll: null}, hair: {style: afro, volume: 1.0}, face: {nose_size: 1.1, construction: null, surface_model: null, expression_profile: null, nose_ink_weight: null, mouth_ink_weight: null, contour_detail: null, grin_definition: null, brow_acting: null, mouth_acting: null, relief: null, head_width: null, facial_length: null, cheekbones: null}, game: {gear: [constellation, fireplace_guitar]}}
       quine_john_beacon: {body: {head: 0.196, limb_definition: null, open_hand_roll: null}, head: {portrait: spotlight}, outfit: {gloves: full, glove_color: '#4b5462'}, game: {gear: [beacon_bass], head: null}}
       quine_roger_tailor: {body: {head: 0.19, limb_definition: null, open_hand_roll: null}, face: {nose_size: 0.9, construction: null, surface_model: null, expression_profile: null, nose_ink_weight: null, mouth_ink_weight: null, mouth_acting: null, brow_acting: null, contour_detail: null, head_width: null, cheekbones: null, facial_length: null}, game: {gear: [tape_measure, waistcoat_pins, band_sticks]}}
@@ -647,26 +647,3 @@ batches:
       twin_terry_prime: {body: {head: 0.19, limb_definition: null, open_hand_roll: null}, hair: {style: pompadour}, outfit: {accent_color: '#24222c', accessories: []}, game: {gear: [skinny_tie, twin_bass]}, face: {construction: null, surface_model: null, expression_profile: null, nose_ink_weight: null, mouth_ink_weight: null, mouth_acting: null, brow_acting: null, contour_detail: null, head_width: null, cheekbones: null}}
       twin_connie_composite: {body: {head: 0.192, limb_definition: null, open_hand_roll: null}, game: {gear: [factor_badges, band_sticks]}, face: {construction: null, surface_model: null, expression_profile: null, nose_ink_weight: null, mouth_ink_weight: null, mouth_acting: null, brow_acting: null, contour_detail: null, head_width: null}}
       hotel_prince_fajita: {body: {head: 0.196, limb_definition: null}, hair: {style: flame}, game: {gear: [royal_armor]}, face: {construction: null, surface_model: null, expression_profile: null, nose_ink_weight: null, mouth_ink_weight: null, mouth_acting: null, brow_acting: null, cheekbones: null}}
-  - id: 24
-    title: The warriors of History and the actors of the amphitheatre
-    # Jon, 2026-12-28, of characters in the background: keep moving, and he
-    # looks at the sheets after. These went in under that.
-    status: published
-    proposed: 2026-12-28
-    # They are not generated people, so there is no record to change: `cartoon`
-    # in `_history_warrior_designs.py` is the build for all nine.
-    targets: [hoplite, vandal, viking_raider, desert_bandit, sea_raider, terracotta_warrior, critic, mime, stagehand]
-    people: {}
-  - id: 25
-    title: The Vikings, the mummy, the scorpion man, the faeries and the animals
-    # As batch 24. The ink of the cartoon people in the place of a thin brown
-    # line. The Vikings have thicker arms and legs also.
-    status: published
-    proposed: 2026-12-28
-    targets: [african_grey_parrot, andean_condor, badger, beaver, black_wallaroo, camel, chupacabra, crow, diprotodon, dire_wolf, domestic_cat,
-      elephant, elk, faerie, faerie_neutral, faerie_trail, frigatebird, giant_sable, golden_eagle, greater_kudu, haast_eagle, hippo, hobford_burdock,
-      hobford_widdershins, howler_monkey, impala, jackalope, kangaroo, masai_giraffe, megatherium, moa, moose, mummy, okapi, oryx, platypus,
-      quetzalcoatlus, rabbit, raccoon, red_fox, reindeer, rhesus_macaque, river_otter, scorpion_man, silk_moth, skunk, spinosaurus, squirrel,
-      stegosaurus, viking_heavy_shieldmaiden, viking_heavy_warrior, viking_shieldmaiden, viking_warrior, white_tailed_deer, wild_frog, wild_toad,
-      woolly_mammoth]
-    people: {}
