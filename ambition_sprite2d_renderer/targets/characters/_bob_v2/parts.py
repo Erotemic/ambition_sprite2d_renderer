@@ -100,6 +100,8 @@ def figure(a, view, pose=None):
     if back: hand(0); sleeve(0); forearm(0)
     trunk('pelvis_ink', lambda p: B.draw_pelvis(p, v, ink=True, standing=standing)); leg(1); leg(0); trunk('pelvis', lambda p: B.draw_pelvis(p, v, standing=standing))
     trunk('trunk', lambda p: B.draw_torso(p, v))
+    trunk('vest', lambda p: B.draw_vest(p, v))
+    trunk('neck', lambda p: B.draw_neck(p, v))
     trunk('belt', lambda p: B.draw_belt(p, v))
     trunk('strap', lambda p: B.draw_strap(p, v))
     trunk('satchel', lambda p: B.draw_bag(p, v))
@@ -107,7 +109,7 @@ def figure(a, view, pose=None):
     if back: tail()
     if side: head('hair', lambda p: B.draw_hair(p, v))
     if two: tool(); hand(1, 'far_grip')
-    trunk('scarf', lambda p: (B.draw_neck(p, v), B.draw_scarf(p, v))); head('head', lambda p: B.draw_head(p, v))
+    trunk('scarf', lambda p: B.draw_scarf(p, v)); head('head', lambda p: B.draw_head(p, v))
     if not two: tool()
     if not back:
         sleeve(0)

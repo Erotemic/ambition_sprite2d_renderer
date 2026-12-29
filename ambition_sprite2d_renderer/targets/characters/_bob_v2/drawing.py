@@ -101,7 +101,7 @@ VIEWS = dict(
         arms=(dict(shoulder=(-42, 70), elbow=(-44, 164), wrist=(-32, 254)), dict(shoulder=(-14, 72), elbow=(-14, 164), wrist=(-2, 252))),
         thumbs=(1, 1), rolls=(180, 330), sides=('left', 'right'),
         legs=(dict(hip=(-19, 238), knee=(-36, 392), ankle=(-58, 590), toe=(-100, 56)), dict(hip=(-18, 238), knee=(-32, 392), ankle=(-53, 590), toe=(-95, 61))),
-        body=((-88, 14), (-90, 80), (-88, 130), (-78, 206), (48, 206), (46, 130), (42, 76), (30, 14)), placket=None, buttons=(),
+        body=((-72, 24), (-90, 80), (-88, 130), (-78, 206), (48, 206), (46, 130), (42, 76), (24, 25)), placket=None, buttons=(),
         belt=(-78, 50, 206, 238), buckle=(44, 222, 4, 15), fly=None, hips=1.24, pelvis=((-74, 236), (36, 236)),
         strap=((31, 60), (2, 208)), bag=((-98, 204), (24, 203), (20, 298), (-95, 294)), bag_flap=(-2, 250)),
     back=dict(
@@ -211,13 +211,24 @@ def draw_pelvis(p, v, ink=False, standing=True):
 
 
 def draw_torso(p, v):
-    b = v.body; pts = [c(*b[0]), b[1], b[2], c(*b[3]), c(*b[4]), b[5], b[6], c(*b[7])]
-    p.shape(pts, 'b_vest', ([c(b[4][0] - 12, 210), (b[5][0] - 12, 120), (b[6][0] - 14, 60), c(b[7][0] - 10, 10), c(b[7][0] + 40, 10), c(b[4][0] + 40, 210)], 'b_vest_sh'))
+    """The shirt goes from the shoulder seams to the belt."""
+    b = v.body
+    p.shape([c(*b[0]), *b[1:3], c(*b[3]), c(*b[4]), *b[5:7], c(*b[7])], "b_shirt")
     if v.placket:
-        l, r = v.placket; p.shape([c(l + 2, 30), (l, 120), c(l + 7, 209), c(r - 1, 209), (r + 2, 120), c(r + 4, 30)], 'b_shirt', ([c(r - 9, 20), c(r - 9, 215), c(r + 20, 215), c(r + 20, 20)], 'b_shirt_sh'))
-        for x, y in v.buttons: p.disc(x, y, 6.5, 6.5, 'b_roll_sh', FINE)
-    elif v.name == 'back':
-        p.mark([(-6, 40), (-3, 120), (-6, 200)], 'b_vest_sh', FINE); p.mark([(-62, 60), (-58, 120)], 'b_vest_sh', FINE)
+        x = v.buttons[0][0]
+        p.mark([(x - 10, 42), (x - 10, 195)], width=FINE)
+        for x, y in ((x, 64), (x, 103), *v.buttons):
+            p.disc(x, y, 6.5, 6.5, "b_roll_sh", FINE)
+
+
+def draw_vest(p, v):
+    b = v.body
+    if v.placket:
+        l, r = v.placket
+        p.shape([c(*b[0]), b[1], b[2], c(*b[3]), c(l + 7, 206), (l, 120), c(l + 2, 26)], "b_vest")
+        p.shape([c(r + 4, 26), (r + 2, 120), c(r - 1, 206), c(*b[4]), b[5], b[6], c(*b[7])], "b_vest")
+    else:
+        p.shape([c(*b[0]), *b[1:3], c(*b[3]), c(*b[4]), *b[5:7], c(*b[7])], "b_vest")
 
 
 def draw_belt(p, v):
@@ -405,9 +416,12 @@ def draw_goggles(p, v):
 
 
 def draw_neck(p, v):
-    if v.name == 'back': return
-    x0, x1, y = dict(front=(-40, 40, 14), quarter=(-58, 30, 14), side=(-56, 14, 8))[v.name]; p.shape([c(x0, -46 if v.name != 'side' else -72), c(x0 - 6, y), c(x1 + 4, y + 4), c(x1, -40)], 'b_skin', ([c(x0 + 16, -50), (x0 + 24, -20), c(x1, 6), c(x1 + 30, 6), c(x1 + 30, -50)], 'b_skin_sh'))
-    if v.name != 'side': a = dict(front=((-46, -12), (40, -12)), quarter=((26, -8),))[v.name]; [p.shape([c(x, y), c(x + (20 if x < 0 else -14), y + 18), c(x - (0 if x < 0 else -4), y + 26)], 'b_shirt') for x, y in a]
+    """The scarf can move off the neck and shirt collar."""
+    left, right = dict(front=(-39, 39), quarter=(-55, 30), side=(-55, 13), back=(-43, 42))[v.name]
+    p.shape([c(left, -58), (left, 8), c(left - 3, 32), c(right + 4, 32),
+             (right, 6), c(right, -58)], "b_skin")
+    p.shape([c(left - 4, 8), ((left + right) / 2, 17), c(right + 3, 8),
+             c(right + 15, 34), ((left + right) / 2, 45), c(left - 15, 34)], "b_shirt")
 
 
 def draw_head(p, v):

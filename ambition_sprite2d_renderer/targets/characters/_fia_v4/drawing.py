@@ -76,6 +76,7 @@ class Fia:
     face: Face = field(default_factory=Face)
     shape: Shape = field(default_factory=Shape)
     form: str = 'base'
+    coat: bool = True
     line: float = LINE
     head_size: float = 1.13        # how much larger than on the sheet the head is, so that the cast agrees
     fine: float = FINE
@@ -172,6 +173,10 @@ def draw_sleeve(p, v, i, n):
     """The short puffed sleeve. Frame: (0, 0) is the shoulder and +y goes to the elbow, ``n`` away. The armhole is only a seam."""
     J, k = v.arms[i], v.s.sleeve; o = J['out']; a, b = J['cap']; X = lambda x, y, *e: (o * x * k, y) + e
     outer = [X(3, -23), X(13, -17), X(a, 2), X(a - 2, n * .42), c(*X(24, n * .58)), c(*X(16, n * .76))]; inner = [c(*X(-27, n * .78)), X(-28, n * .52), X(-b, n * .24)]; top = [X(-b * .9, -3), X(-b * .3, -19), X(16, -14)] if v.name == 'side' else [X(-b * .85, -2), X(-b * .4, -15), X(2, -21)] if b > 25 else [X(-b * .55, 3), X(2, -19)]; outer = outer[2 if v.name == 'side' else 0:]
+    if not v.a.coat:
+        p.shape([X(0, -25), X(19, -16), X(24, 5), X(24, n * .6), X(18, n * .8),
+                 X(-22, n * .8), X(-27, n * .45), X(-26, 0), X(-18, -18)], "f_shirt")
+        return
     p.shape(outer + inner + top, 'f_coat', ([c(*X(40, n * .6)), X(16, n * .66), X(-4, n * .61), X(-22, n * .7), c(*X(-28, n * .52)), c(*X(-40, n)), c(*X(40, n))], 'f_coat_sh'), line=False)
     p.spike([X(a - 1, n * .42), X(6, n * .33), X(-6, n * .22)], 'f_coat_sh', 9); p.spike([X(-25, n * .72), X(-20, n * .54), X(-12, n * .36)], 'f_coat_sh', 13)
     p.mark([inner[1], inner[2], *top, outer[0]], 'f_seam', FINE * 1.2); p.edge(outer, closed=False); p.edge(inner[:2], closed=False)
@@ -187,7 +192,9 @@ def draw_cuff(p, v, i, n):
 
 def upper_arm(s, n):
     """The bare arm under the sleeve, down to the round elbow. Frame: that of the sleeve, with the elbow ``n`` away."""
-    f = s.forearm - 3; return [c(-f, n * .4), (-f, n * .8), (-f + 1, n + 3), (-f * .6, n + f * .8), (0, n + f), (f * .6, n + f * .8), (f - 1, n + 3), (f, n * .8), c(f, n * .4)]
+    f = s.forearm - 3
+    r = f * .7
+    return [(-r, 0), (-f, n * .4), (-f, n * .8), (-f + 1, n + 3), (-f * .6, n + f * .8), (0, n + f), (f * .6, n + f * .8), (f - 1, n + 3), (f, n * .8), (f, n * .4), (r, 0), (0, -r)]
 
 
 def forearm(s, n):
@@ -296,13 +303,13 @@ def draw_hips(p, v, ink=False):
 
 
 SHIRT = dict(
-    front=[c(-24, 14), c(2, 56), c(26, 14), (65, 40), (55, 85), (38, 136),
-           c(39, 162), c(-35, 162), (-34, 136), (-52, 84), (-64, 40)],
-    quarter=[c(-24, 24), c(16, 53), c(4, 26), (24, 40), (42, 58), (50, 78),
-             (49, 100), (44, 130), c(50, 164), c(-31, 164), (-29, 134), (-51, 87), (-61, 42)],
+    front=[c(-24, 14), c(2, 56), c(26, 14), (65, 40), (55, 85), (42, 136),
+           c(39, 162), c(-35, 162), (-39, 136), (-54, 84), (-67, 40)],
+    quarter=[c(-39, 14), c(16, 53), c(4, 26), (24, 40), (42, 58), (50, 78),
+             (49, 100), (44, 130), c(50, 164), c(-31, 164), (-34, 134), (-56, 87), (-74, 43)],
     side=[c(10, 26), c(22, 36), c(35, 47), (50, 62), (57, 80), (53, 102), (48, 124),
           c(46, 137), (50, 148), c(45, 160), c(-32, 160), (-39, 115), (-45, 72), (-32, 35), (-18, 19)],
-    back=[(-21, 20), (-63, 43), (-50, 87), c(-30, 158), c(30, 158), (50, 87), (63, 43), (21, 20)])
+    back=[(-21, 20), (-63, 43), (-50, 87), c(-38, 158), c(38, 158), (50, 87), (63, 43), (21, 20)])
 PLACKET = dict(front=([(4, 58), (6, 80), (4, 118), (8, 138), (6, 152)], ((1, 65), (-1, 99), (-1, 129))), quarter=([(20, 57), (32, 78), (30, 120), (33, 142), (31, 156)], ((21, 63), (28, 82), (26, 102), (25, 132))))
 
 

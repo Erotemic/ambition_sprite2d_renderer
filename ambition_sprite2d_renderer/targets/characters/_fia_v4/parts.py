@@ -52,6 +52,8 @@ def figure(look, view, pose=None):
         f.on_head("ponytail", lambda p: F.draw_ponytail(p, v), tuple(v.ponytail[:2]), flow * .5); f.on_head("band_tails", lambda p: F.draw_tails(p, v), tuple(v.tails[:2]), flow)
     coat = cloth.Hanging(v, v.waist, flow * COAT_FLOW)
     def skirt(i, top=False):
+        if not look.coat:
+            return
         pts = F.SKIRT[view][i] or F.COAT_BACK[view]
         def draw(p):
             with cloth.bent(p, coat.bend(pts, coat.far if i else coat.near)): F.draw_coat_skirt(p, v, i)
@@ -63,7 +65,9 @@ def figure(look, view, pose=None):
     trunk = lambda name, *draw: f.trunk(name, lambda p: [d(p) for d in draw])
     if not back: hair(); f.head("nape", lambda p: F.draw_nape(p, v))
     if view in ("quarter", "side"): arm(1)
-    f.trunk("coat_back", lining, v.waist, coat.swing); trunk("hips_ink", lambda p: F.draw_hips(p, v, ink=True)); turned_view = view in ("quarter", "side")
+    if look.coat:
+        f.trunk("coat_back", lining, v.waist, coat.swing)
+    trunk("hips_ink", lambda p: F.draw_hips(p, v, ink=True)); turned_view = view in ("quarter", "side")
     if turned_view:                                             # a far leg that comes forward leaves the coat behind it
         ahead = coat.ahead > 24
         if ahead: skirt(1); legs((1, 0))
@@ -73,22 +77,31 @@ def figure(look, view, pose=None):
     if back:
         trunk("neck", lambda p: F.draw_neck(p, v))
         trunk("shirt", lambda p: F.draw_shirt(p, v))
-        trunk("chest", lambda p: F.draw_coat_chest(p, v, 1), lambda p: F.draw_coat_chest(p, v, 0)); skirt(1); skirt(0)
-        trunk("belt", lambda p: F.draw_belt(p, v), lambda p: F.draw_collar(p, v, 1), lambda p: F.draw_collar(p, v, 0)); arm(1); arm(0)
+        if look.coat:
+            trunk("chest", lambda p: F.draw_coat_chest(p, v, 1), lambda p: F.draw_coat_chest(p, v, 0))
+            skirt(1)
+            skirt(0)
+        trunk("belt", lambda p: F.draw_belt(p, v))
+        if look.coat:
+            trunk("collar", lambda p: F.draw_collar(p, v, 1), lambda p: F.draw_collar(p, v, 0))
+        arm(1)
+        arm(0)
         f.head("nape", lambda p: F.draw_nape(p, v)); f.head("head", lambda p: F.draw_head(p, v)); hair()
     else:
         trunk("belt", lambda p: F.draw_belt(p, v))
-        if view == "quarter": trunk("far_collar", lambda p: F.draw_collar(p, v, 1))
-        if view != "front": trunk("far_chest", lambda p: F.draw_coat_chest(p, v, 1))
+        if look.coat and view == "quarter": trunk("far_collar", lambda p: F.draw_collar(p, v, 1))
+        if look.coat and view != "front": trunk("far_chest", lambda p: F.draw_coat_chest(p, v, 1))
         trunk("neck", lambda p: F.draw_neck(p, v))
         trunk("shirt", lambda p: F.draw_shirt(p, v))
-        if view == "front":
+        if look.coat and view == "front":
             trunk("far_chest", lambda p: F.draw_coat_chest(p, v, 1), lambda p: F.draw_collar(p, v, 1))
         if not (turned_view and ahead): skirt(1, top=turned_view)
-        trunk("chest", lambda p: F.draw_coat_chest(p, v, 0))
+        if look.coat:
+            trunk("chest", lambda p: F.draw_coat_chest(p, v, 0))
         skirt(0)
         trunk("buckle", lambda p: F.draw_buckle(p, v))
-        trunk("collar", lambda p: F.draw_collar(p, v, 0))
+        if look.coat:
+            trunk("collar", lambda p: F.draw_collar(p, v, 0))
         if view == "front": arm(1)
         arm(0); f.head("head", lambda p: F.draw_head(p, v))
     trunk("bits", lambda p: F.draw_bits(p, v))

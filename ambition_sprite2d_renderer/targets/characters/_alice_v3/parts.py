@@ -52,7 +52,7 @@ def _step(x, size):
     return size * round(x / size)
 
 
-def figure(a, view, pose):
+def figure(a, view, pose, *, coat=True):
     """Her parts, back to front, and where her joints are."""
     v = B.Placed(a, view, pose)
     s, out = v.s, []
@@ -91,8 +91,14 @@ def figure(a, view, pose):
         hand(i)
         add(f"{n}_sleeve_ink", drawn(a, ink(upper)), S, g1)
         add(f"{n}_forearm_ink", drawn(a, ink(lower)), E, g2)
-        add(f"{n}_sleeve", drawn(a, fill(upper, "coat")), S, g1)
-        add(f"{n}_forearm", drawn(a, fill(lower, "coat", ([(1, -5), (4, 5)], "coat_sh", a.fine))), E, g2)
+        cloth = "coat" if coat else "knit"
+        add(f"{n}_sleeve", drawn(a, fill(upper, cloth)), S, g1)
+        add(f"{n}_forearm", drawn(a, fill(lower, cloth)), E, g2)
+        if not coat:
+            w = s.elbow + 1
+            cuff = [c(-s.cuff_length, -w), c(2, -w), c(2, w), c(-s.cuff_length, w)]
+            add(f"{n}_cuff", drawn(a, lambda p: p.shape(cuff, "knit")), W, g2)
+            return
         fake = SimpleNamespace(s=s, view=view, arms={i: dict(elbow=(-60, 0), wrist=(0, 0))})
         add(f"{n}_cuff", drawn(a, lambda p: B.cuff(p, fake, i)), W, g2)
 
@@ -127,12 +133,17 @@ def figure(a, view, pose):
         if back:
             B.draw_neck(p, v); B.draw_coat_back(p, v)
             for i in (0, 1): B.draw_shoulder_back(p, v, i)
-            B.draw_strap(p, v); B.draw_collar_back(p, v)
             return
         B.draw_coat(p, v); B.draw_bust(p, v); B.draw_neck(p, v); B.draw_shirt(p, v)
         if not side:
             B.draw_shoulder(p, v, 1); B.draw_shoulder(p, v, 0)
-        B.draw_strap(p, v)
+
+    def lapels(p):
+        for line in v.shoulder_lines:
+            p.mark(line, width=a.line)
+        if back:
+            B.draw_collar_back(p, v)
+            return
         if not side:
             B.draw_lapel(p, v, 1)
         B.draw_lapel(p, v, 0); B.draw_buttons(p, v)
@@ -169,11 +180,20 @@ def figure(a, view, pose):
         arm(1)
     if back:
         arm(0)
-    trunk("trunk_behind", lambda p: B.draw_coat_behind(p, v))
+    if coat:
+        trunk("trunk_behind", lambda p: B.draw_coat_behind(p, v))
+    trunk("pelvis_ink", lambda p: B.draw_pelvis(p, v, ink=True))
+    leg(1)
+    leg(0)
     trunk("pelvis", lambda p: B.draw_pelvis(p, v))
-    leg(1); leg(0)
-    trunk("trunk", clothes)
-    trunk("satchel", lambda p: B.draw_satchel(p, v))
+    if coat:
+        trunk("trunk", clothes)
+        trunk("strap", lambda p: B.draw_strap(p, v))
+        trunk("lapels", lapels)
+        trunk("satchel", lambda p: B.draw_satchel(p, v))
+    else:
+        trunk("neck", lambda p: B.draw_neck(p, v))
+        trunk("trunk", lambda p: B.draw_knit(p, v))
     if two:
         pole()
         if v.arms[1]:
@@ -186,7 +206,7 @@ def figure(a, view, pose):
             pole()
     if not back:
         arm(0)
-        if not side:
+        if coat and not side:
             seam()
     return out, v
 
