@@ -234,7 +234,8 @@ ACTOR_METADATA.setdefault("dialogue_hints", {}).setdefault(
     ],
 )
 
-OUTLINE = (58, 40, 30, 255)
+#: The contour of the cast (`authoring.common_draw.CARTOON`).
+OUTLINE = (42, 20, 40, 255)
 NOODLE = (240, 222, 172, 255)
 NOODLE_BACK = (206, 184, 134, 255)
 NOODLE_DEEP = (170, 146, 102, 255)
@@ -694,8 +695,11 @@ def _draw_noodle(
 ) -> None:
     """``turned``: the degrees the points were turned (a noodle painted along
     its chord, ``_noodle``), so the highlight's up-left offset turns too."""
-    _line(draw, pts, OUTLINE, width + 2.2)
+    _line(draw, pts, OUTLINE, width + 3.6)
     _line(draw, pts, fill, width)
+    # A hard shade along the lower side.
+    sx, sy = _rot(width * 0.24, width * 0.26, turned)
+    _line(draw, [(x + sx, y + sy) for x, y in pts], _mix(fill, NOODLE_DEEP, 0.55), width * 0.42)
     if highlight:
         ox, oy = _rot(-width * 0.14, -width * 0.16, turned)
         hi = [(x + ox, y + oy) for x, y in pts]
@@ -837,7 +841,7 @@ def _draw_meatball(
 ) -> None:
     cx, cy = center
     rx, ry = r * (1.0 + squash), r * (1.0 - squash)
-    _ellipse(draw, cx, cy, rx, ry, MEATBALL, OUTLINE, 1.6)
+    _ellipse(draw, cx, cy, rx, ry, MEATBALL, OUTLINE, 2.6)
     _ellipse(draw, cx + rx * 0.16, cy + ry * 0.2, rx * 0.8, ry * 0.74, MEATBALL_SHADE, None, 0)
     _ellipse(draw, cx - rx * 0.08, cy - ry * 0.06, rx * 0.8, ry * 0.76, MEATBALL, None, 0)
     _ellipse(draw, cx - rx * 0.3, cy - ry * 0.32, rx * 0.34, ry * 0.26, MEATBALL_HI, None, 0)
@@ -896,7 +900,7 @@ def _draw_eye(
     if style == "glow":
         _circle(draw, center, r * 1.6, (255, 236, 150, 70), None, 0)
         _circle(draw, center, r * 1.25, (255, 236, 150, 110), None, 0)
-    _circle(draw, center, r, EYE_GLOW if style == "glow" else EYE, OUTLINE, 1.5)
+    _circle(draw, center, r, EYE_GLOW if style == "glow" else EYE, OUTLINE, 2.3)
     if style == "dead":
         k = r * 0.5
         _line(draw, [(ex - k, ey - k), (ex + k, ey + k)], OUTLINE, 2.4)
