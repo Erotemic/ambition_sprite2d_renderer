@@ -9,10 +9,11 @@ far up the handle he holds it. ``HULL`` is the part of an item that hits.
 import math
 import re
 
+from .._cast.palette import register
 from .drawing import C, FINE, INK, SHADE, c, rounded
 
-C.update(b_steel='#c9d2de', b_steel_sh='#93a0b2', b_steel_lt='#eef3f8', b_grip='#c8452f', b_grip_sh='#97301f', b_iron='#59657a', b_iron_sh='#414b5e', b_screen='#5fe0c8',
-         b_screen_sh='#2fa893', b_paper='#f7ecd2', b_paper_sh='#dcc99e')
+register(b_steel='#c9d2de', b_steel_sh=None, b_steel_lt='#eef3f8', b_grip='#c8452f', b_grip_sh=None, b_iron='#59657a', b_iron_sh=None, b_screen='#5fe0c8',
+         b_screen_sh=None, b_paper='#f7ecd2', b_paper_sh=None)
 for k in ('b_steel_sh', 'b_steel_lt', 'b_grip_sh', 'b_iron_sh', 'b_screen_sh', 'b_paper_sh'): SHADE[k] = 1.0
 
 WRENCH = 372            # from the end of the handle to the tips of the jaws

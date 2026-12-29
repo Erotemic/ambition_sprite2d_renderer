@@ -8,14 +8,15 @@ views. Index 0 is his right side, which is near us; 1 is far.
 import math
 from dataclasses import dataclass, field
 
+from .._cast.palette import register
 from .._alice_v3.head import C, SHADE
 from .._cast.drawing import INK, Pen, band, c, lerp, rounded, segment, smooth, way
 from . import hair
 
 # His colours are in the palette that the pen reads, with ``g_`` before the name.
-C.update(g_skin='#fdbb87', g_skin_sh='#cb8459', g_hair='#3b2721', g_hair_lt='#54382d', g_hair_line='#1f1411', g_coat='#404936', g_coat_sh='#262c24', g_trim='#a0a583', g_lining='#1d211d',
-         g_shirt='#fce4be', g_shirt_sh='#d6bb96', g_cloth='#a68182', g_cloth_sh='#66504f', g_shoe='#503229', g_shoe_sh='#36211b', g_shoe_lt='#a47661', g_belt='#54342a', g_belt_sh='#3b231c',
-         g_gold='#fccf1f', g_gold_sh='#d5961c', g_buckle='#e6b12f', g_white='#fdf9f2', g_iris='#4a2d22', g_pupil='#170f0e', g_lip='#5d3021', g_mouth='#6d2620', g_teeth='#fdf6ea')
+register(g_skin='#fdbb87', g_skin_sh=None, g_hair='#3b2721', g_hair_lt='#54382d', g_hair_line='#1f1411', g_coat='#404936', g_coat_sh=None, g_trim='#a0a583', g_lining='#1d211d',
+         g_shirt='#fce4be', g_shirt_sh=None, g_cloth='#a68182', g_cloth_sh=None, g_shoe='#503229', g_shoe_sh=None, g_shoe_lt=None, g_belt='#54342a', g_belt_sh=None,
+         g_gold='#fccf1f', g_gold_sh=None, g_buckle='#e6b12f', g_white='#fdf9f2', g_iris='#4a2d22', g_pupil='#170f0e', g_lip='#5d3021', g_mouth='#6d2620', g_teeth='#fdf6ea')
 SHADE.update({k: 1.0 for k in C if k.startswith('g_')})
 LINE, HEAD, SMALL, FINE = 6.2, 4.8, 4.0, 2.4        # his outline, the lines of his head, the lines of small things, the marks
 S = lambda *q: [c(*p) for p in q]                    # straight lines through points

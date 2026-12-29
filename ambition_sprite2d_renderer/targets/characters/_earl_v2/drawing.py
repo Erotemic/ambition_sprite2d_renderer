@@ -10,13 +10,14 @@ Local frames: an upper arm, a forearm and a hand hang along +y from their joint;
 import math
 from dataclasses import dataclass, field
 
+from .._cast.palette import register
 from .._alice_v3.head import C, SHADE, OnFace, mix
 from .._cast import marks
 from .._cast.drawing import INK, Pen, c, rounded, segment, smooth, way
 
-C.update(ge_ink=INK, ge_blue='#1f2d66', ge_blue_sh='#141d49', ge_blue_lt='#4a5fb4', ge_gold='#fdca2b', ge_gold_sh='#e3970f', ge_gold_lt='#fff3b8', ge_skin='#ffb988', ge_skin_sh='#e58f67', ge_nose='#ffa680', ge_nose_sh='#dc7a5d',
-         ge_nose_lt='#ffeadd', ge_hair='#b1a5a1', ge_hair_sh='#857b7c', ge_hair_lt='#d0c5c1', ge_cream='#fbe3b9', ge_cream_sh='#dcb882', ge_black='#2f2c30', ge_black_sh='#1c1b22', ge_shine='#ffffff', ge_grey='#8f9099', ge_teeth='#fffdf6',
-         ge_teeth_sh='#e2dccf', ge_mouth='#4a1218', ge_tongue='#d9574f', ge_red='#da2f33', ge_sky='#3f8fe0', ge_sky_lt='#a9d8ff', ge_silver='#dfe3ea', ge_silver_sh='#a7adba', ge_white='#ffffff')
+register(ge_ink=INK, ge_blue='#1f2d66', ge_blue_sh=None, ge_blue_lt=None, ge_gold='#fdca2b', ge_gold_sh=None, ge_gold_lt='#fff3b8', ge_skin='#ffb988', ge_skin_sh=None, ge_nose='#ffa680', ge_nose_sh=None,
+         ge_nose_lt='#ffeadd', ge_hair='#b1a5a1', ge_hair_sh=None, ge_hair_lt='#d0c5c1', ge_cream='#fbe3b9', ge_cream_sh=None, ge_black='#2f2c30', ge_black_sh=None, ge_shine='#ffffff', ge_grey='#8f9099', ge_teeth='#fffdf6',
+         ge_teeth_sh=None, ge_mouth='#4a1218', ge_tongue='#d9574f', ge_red='#da2f33', ge_sky='#3f8fe0', ge_sky_lt='#a9d8ff', ge_silver='#dfe3ea', ge_silver_sh=None, ge_white='#ffffff')
 for k in [k for k in C if k.startswith('ge_')]: SHADE[k] = 1.0
 LINE, FINE = 7.0, 3.0
 S = lambda *q: [c(*p) for p in q]

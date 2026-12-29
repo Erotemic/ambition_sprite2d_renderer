@@ -7,13 +7,14 @@ His shades are the ones of the old picture joke: they are made of square pixels,
 import math
 from dataclasses import dataclass, field
 
+from .._cast.palette import register
 from .._alice_v3.body import rounded
 from .._alice_v3.head import C, INK, SHADE, Pen, c, smooth
 from .._bob_v2.drawing import band, lerp, segment, way
 from .._cast.cloth import BendPen
 
-C.update(o_wrap='#fbe3c8', o_wrap_sh='#c9b19a', o_line='#4a3a34', o_hair='#a69c9f', o_hair_sh='#716a6e', o_skin='#fdac60', o_skin_sh='#c4743d', o_coat='#34497f', o_coat_sh='#24325e', o_gold='#fdb131', o_gold_sh='#d98f22',
-         o_trim='#83502f', o_trim_sh='#653b22', o_apron='#834a2b', o_apron_sh='#65371f', o_belt='#5b3625', o_shirt='#fde6cd', o_shirt_sh='#d3b8a0', o_cloth='#503529', o_cloth_sh='#33201c', o_shoe='#553a2e', o_shoe_sh='#442d25', o_sole='#4c3938', o_mouth='#3a1d18', o_shade='#0b0b10')
+register(o_wrap='#fbe3c8', o_wrap_sh=None, o_line='#4a3a34', o_hair='#a69c9f', o_hair_sh=None, o_skin='#fdac60', o_skin_sh=None, o_coat='#34497f', o_coat_sh=None, o_gold='#fdb131', o_gold_sh=None,
+         o_trim='#83502f', o_trim_sh=None, o_apron='#834a2b', o_apron_sh=None, o_belt='#5b3625', o_shirt='#fde6cd', o_shirt_sh=None, o_cloth='#503529', o_cloth_sh=None, o_shoe='#553a2e', o_shoe_sh=None, o_sole='#4c3938', o_mouth='#3a1d18', o_shade='#0b0b10')
 for k in [k for k in C if k.startswith('o_') and k.endswith('_sh')]: SHADE[k] = 1.0
 LINE, FINE = 6.2, 3.0
 THIN = 3.8                     # the line of what is small and inside his outline: the collar, the cravat, the edges of the coat

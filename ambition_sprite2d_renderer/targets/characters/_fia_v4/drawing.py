@@ -10,17 +10,18 @@ import functools
 import math
 from dataclasses import dataclass, field
 
+from .._cast.palette import register
 from .._alice_v3 import hands
 from .._alice_v3.body import rounded
 from .._alice_v3.head import C, INK, SHADE, Pen, c, smooth
 from .._bob_v2.drawing import band, fold, lerp, segment, way
 
 # Her colours are in the palette that the pen reads, with ``f_`` before the name.
-C.update(f_ink=INK, f_hair_ink=INK, f_seam='#5e351f', f_coat='#dc9959', f_coat_sh='#9a6238', f_lining='#76462d', f_shirt='#f6d3a9', f_shirt_sh='#dcb48b', f_shirt_line='#a57c5a',
-         f_skin='#f1a468', f_skin_sh='#c9784e', f_hair='#683d2a', f_hair_sh='#3f261e', f_band='#be4943', f_band_sh='#8c3134', f_cloth='#463f3f', f_cloth_sh='#2a2527',
-         f_boot='#754a37', f_boot_sh='#5a372a', f_boot_line='#3d241d', f_cuff='#82523c', f_cuff_sh='#6d4332', f_sole='#633f30', f_glove='#6c4430', f_glove_sh='#4b2f25',
-         f_belt='#653f2f', f_belt_sh='#4d2f25', f_gold='#e4a858', f_gold_sh='#b87a38', f_iris='#653a28', f_pupil='#241510', f_white='#fdf6ec', f_lash=INK, f_brow='#1f1316', f_lip='#9a5038', f_mouth='#74281f',
-         f_streak='#f3f3f5', f_streak_sh='#b9b9c2', f_arm='#0b0b10', f_glow='#ffffff')
+register(f_ink=INK, f_hair_ink=INK, f_seam='#5e351f', f_coat='#dc9959', f_coat_sh=None, f_lining='#76462d', f_shirt='#f6d3a9', f_shirt_sh=None, f_shirt_line='#a57c5a',
+         f_skin='#f1a468', f_skin_sh=None, f_hair='#683d2a', f_hair_sh=None, f_band='#be4943', f_band_sh=None, f_cloth='#463f3f', f_cloth_sh=None,
+         f_boot='#754a37', f_boot_sh=None, f_boot_line='#3d241d', f_cuff='#82523c', f_cuff_sh=None, f_sole='#633f30', f_glove='#6c4430', f_glove_sh=None,
+         f_belt='#653f2f', f_belt_sh=None, f_gold='#e4a858', f_gold_sh=None, f_iris='#653a28', f_pupil='#241510', f_white='#fdf6ec', f_lash=INK, f_brow='#1f1316', f_lip='#9a5038', f_mouth='#74281f',
+         f_streak='#f3f3f5', f_streak_sh=None, f_arm='#0b0b10', f_glow='#ffffff')
 for k in [k for k in C if k.startswith('f_') and k.endswith('_sh')]: SHADE[k] = 1.0
 LINE, HEAD, FINE, GLOW = 6.2, 4.6, 3.0, 3.4         # her outline, the lines of her head, the marks, the white line of the black forms
 S = lambda *q: [c(*p) for p in q]                    # straight lines through points

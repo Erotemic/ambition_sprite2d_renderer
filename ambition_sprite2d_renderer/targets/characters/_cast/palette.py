@@ -5,7 +5,14 @@ stays as much darker or lighter as it was. A palette may also name a shade itsel
 """
 from contextlib import contextmanager
 
-from .._alice_v3.head import C
+C: dict[str, str] = {}
+
+
+def register(**colours):
+    """Use None for a flat detail. It takes its base colour unless a swap specifies the detail."""
+    for name, colour in colours.items():
+        C[name] = colours[name.rsplit("_", 1)[0]] if colour is None else colour
+
 
 rgb = lambda h: tuple(int(h[k:k + 2], 16) for k in (1, 3, 5))
 

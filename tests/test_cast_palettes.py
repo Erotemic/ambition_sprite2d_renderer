@@ -15,11 +15,16 @@ def test_a_swap_names_real_colours_and_leaves_the_skin(who, swap):
     assert changed and all(k in C for k in changed) and not any(k.startswith(prefix + "skin") for k in changed)
 
 
-def test_a_shade_follows_its_colour_and_can_be_named():
-    changed = palette.colours("g_", dict(coat="#808080")); assert changed["g_coat_sh"] != C["g_coat_sh"]
-    assert palette.rgb(changed["g_coat_sh"])[0] < 128 and palette.colours("g_", dict(coat="#808080", coat_sh="#010203"))["g_coat_sh"] == "#010203"
-    assert palette.follow(C["g_coat"], C["g_coat_sh"], C["g_coat"]) == C["g_coat_sh"]
-    with pytest.raises(ValueError, match="no such colours"): palette.colours("g_", dict(cape="#808080"))
+def test_a_shade_follows_its_colour_and_can_be_named(monkeypatch):
+    monkeypatch.setattr(palette, "C", {})
+    palette.register(coat="#404060", coat_sh=None, hair="#703020", hair_sh="#402010")
+    changed = palette.colours("", dict(coat="#808080", hair="#808080"))
+    assert changed["coat_sh"] == changed["coat"]
+    assert palette.rgb(changed["hair_sh"])[0] < 128
+    assert palette.colours("", dict(coat="#808080", coat_sh="#010203"))["coat_sh"] == "#010203"
+    assert palette.follow("#703020", "#402010", "#703020") == "#402010"
+    with pytest.raises(ValueError, match="no such colours"):
+        palette.colours("", dict(cape="#808080"))
 
 
 def test_an_actor_in_a_swap_has_the_same_shapes_and_the_table_is_as_before():

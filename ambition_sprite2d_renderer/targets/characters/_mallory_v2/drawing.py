@@ -8,14 +8,15 @@ All of her is drawn, also what her clothes and hair cover: her head without hair
 import math
 from dataclasses import dataclass, field
 
+from .._cast.palette import register
 from .._alice_v3.body import rounded
 from .._alice_v3.head import C, INK, SHADE, c, smooth
 from .._bob_v2.drawing import lerp, segment, way
 from .._cast import marks
 from .._cast.cloth import BendPen
 
-C.update(ml_coat='#363560', ml_coat_sh='#28264a', ml_lining='#17152f', ml_gold='#fbc846', ml_gold_sh='#d08f2b', ml_vest='#762c3e', ml_vest_sh='#541e30', ml_shirt='#fde9cf', ml_shirt_sh='#dcbd9c',
-         ml_cloth='#573449', ml_cloth_sh='#3f2437', ml_boot='#5f3e59', ml_boot_sh='#472c44', ml_glove='#5f3d55', ml_skin='#fbcca4', ml_skin_sh='#e59a78', ml_nose='#b0604a', ml_hair='#c43347', ml_hair_lt='#dd4b5a',
+register(ml_coat='#363560', ml_coat_sh=None, ml_lining='#17152f', ml_gold='#fbc846', ml_gold_sh=None, ml_vest='#762c3e', ml_vest_sh=None, ml_shirt='#fde9cf', ml_shirt_sh=None,
+         ml_cloth='#573449', ml_cloth_sh=None, ml_boot='#5f3e59', ml_boot_sh=None, ml_glove='#5f3d55', ml_skin='#fbcca4', ml_skin_sh=None, ml_nose='#b0604a', ml_hair='#c43347', ml_hair_lt='#dd4b5a',
          ml_hair_sh='#82243a', ml_brow='#6b1c30', ml_lip='#8f2f3c', ml_lip_lt='#e98a80', ml_white='#fdf3e4', ml_iris='#2f8f6b', ml_pupil='#12382d', ml_glass=INK)
 for k in [k for k in C if k.startswith('ml_')]: SHADE[k] = 1.0
 LINE, HEAD, FINE = 6.4, 5.4, 2.8                     # her outline, the lines of her head, the marks

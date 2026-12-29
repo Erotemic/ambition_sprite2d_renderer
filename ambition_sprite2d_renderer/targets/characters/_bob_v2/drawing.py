@@ -7,15 +7,16 @@ three-quarter and side views. Index 0 is his right side (the satchel side), whic
 import math
 from dataclasses import dataclass, field
 
+from .._cast.palette import register
 from .._alice_v3 import hands
 from .._alice_v3.body import rounded
 from .._alice_v3.head import C, INK, SHADE, Pen, c, smooth
 
 # His colours are in the palette that the pen reads, with ``b_`` before the name.
-C.update(b_hair='#5c382b', b_hair_sh='#3f251f', b_beard='#3c2520', b_beard_sh='#291816', b_skin='#d98540', b_skin_sh='#b96a2e', b_lip='#e09a5c', b_mouth='#5b1d1c',
-         b_strap='#eb9d23', b_strap_sh='#c47a14', b_lens='#6fd3fb', b_lens_sh='#35b8f0', b_lens_lt='#d8f6ff', b_scarf='#fde3ba', b_scarf_sh='#f0c795', b_zig='#3f5bae',
-         b_shirt='#2f468f', b_shirt_sh='#25366f', b_roll='#949fe0', b_roll_sh='#7680c6', b_vest='#f0a02f', b_vest_sh='#d58620', b_belt='#5c3626', b_belt_sh='#45271b', b_gold='#f3a91e',
-         b_bag='#814a29', b_bag_sh='#66381f', b_glove='#7c4626', b_glove_sh='#61351c', b_cloth='#705566', b_cloth_sh='#4e3a4a', b_boot='#a2592a', b_boot_sh='#83441f', b_boot_lt='#bf6d35', b_sole='#4a3339')
+register(b_hair='#5c382b', b_hair_sh=None, b_beard='#3c2520', b_beard_sh=None, b_skin='#d98540', b_skin_sh=None, b_lip='#e09a5c', b_mouth='#5b1d1c',
+         b_strap='#eb9d23', b_strap_sh=None, b_lens='#6fd3fb', b_lens_sh=None, b_lens_lt='#d8f6ff', b_scarf='#fde3ba', b_scarf_sh=None, b_zig='#3f5bae',
+         b_shirt='#2f468f', b_shirt_sh=None, b_roll='#949fe0', b_roll_sh=None, b_vest='#f0a02f', b_vest_sh=None, b_belt='#5c3626', b_belt_sh=None, b_gold='#f3a91e',
+         b_bag='#814a29', b_bag_sh=None, b_glove='#7c4626', b_glove_sh=None, b_cloth='#705566', b_cloth_sh=None, b_boot='#a2592a', b_boot_sh=None, b_boot_lt=None, b_sole='#4a3339')
 for k in [k for k in C if k.startswith('b_') and k.endswith(('_sh', '_lt'))]: SHADE[k] = 1.0
 LINE, FINE = 6.4, 3.4
 

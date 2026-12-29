@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import math
 
+from .._cast.palette import register
 from .._alice_v3.head import C, SHADE
 from .._cast.drawing import INK, c, rounded, smooth
 from . import drawing as G
 
-C.update(g_wood='#6b3a24', g_wood_sh='#472416', g_brass='#e6b12f', g_brass_sh='#b17a1c', g_leather='#8a5430', g_leather_sh='#5f3519', g_steel='#b9c0cb', g_cream='#fff3d2', g_fire='#ffb02e', g_smoke='#efe8da', g_smoke_sh='#cfc4b2')
+register(g_wood='#6b3a24', g_wood_sh=None, g_brass='#e6b12f', g_brass_sh=None, g_leather='#8a5430', g_leather_sh=None, g_steel='#b9c0cb', g_cream='#fff3d2', g_fire='#ffb02e', g_smoke='#efe8da', g_smoke_sh=None)
 SHADE.update({k: 1.0 for k in C if k.startswith('g_')})
 
 BARREL = 142               # from the middle of his fist to the muzzle

@@ -16,6 +16,8 @@ import io, math
 from dataclasses import dataclass, field, replace
 from PIL import Image
 
+from .._cast.palette import C, register
+
 # ---- measures ---------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -77,10 +79,10 @@ class Alice:
     fine: float = .5       # marks inside a shape
 
 INK = '#14152b'
-C = dict(skin='#f4bf94', skin_sh='#dd9c78', hair='#242565', hair_sh='#191a48', hair_lt='#4150b8', gold='#f2b23a', gold_sh='#c98422',
-         gem='#92e6f2', knit='#99253c', knit_sh='#75182f', coat='#1f7a86', coat_sh='#125e6a', lining='#0e4650', lapel='#7acfc2', lapel_sh='#54aaa2',
-         cuff='#6d5590', cuff_sh='#523f70', trousers='#36334a', trousers_sh='#272539', trousers_far='#2f2c42', boot_far='#83243d', cuff_far='#645188', boot='#932b45', boot_sh='#701c34', sole='#2c2a3b',
-         leather='#a5582f', leather_sh='#7d3f20', iris='#60402a', iris_lt='#8a6040', white='#fdf8f2', lip='#c8706a', paper='#f7efd9', red='#c8343f')
+register(skin='#f4bf94', skin_sh=None, hair='#242565', hair_sh=None, hair_lt='#4150b8', gold='#f2b23a', gold_sh=None,
+         gem='#92e6f2', knit='#99253c', knit_sh=None, coat='#1f7a86', coat_sh=None, lining='#0e4650', lapel='#7acfc2', lapel_sh=None,
+         cuff='#6d5590', cuff_sh=None, trousers='#36334a', trousers_sh=None, trousers_far=None, boot_far=None, cuff_far=None, boot='#932b45', boot_sh=None, sole='#2c2a3b',
+         leather='#a5582f', leather_sh=None, iris='#60402a', iris_lt='#8a6040', white='#fdf8f2', lip='#c8706a', paper='#f7efd9', red='#c8343f')
 
 # ---- pen --------------------------------------------------------------------
 

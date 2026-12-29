@@ -8,15 +8,16 @@ The cloak has three layers, from the back: ``CLOAK`` (the long one, behind her),
 import math
 from dataclasses import dataclass, field
 
+from .._cast.palette import register
 from .._alice_v3.head import C, INK, SHADE, Pen, c, smooth
 from .._alice_v3.body import rounded
 from .._bob_v2.drawing import band, fold, lerp, segment, way
 from . import loose_hair
 
 # Her colours are in the palette that the pen reads, with ``e_`` before the name.
-C.update(e_cloak='#935fa5', e_cloak_lt='#ba8bd6', e_cloak_pk='#d39de6', e_cloak_cy='#9adbe9', e_cloak_sh='#4c2f69', e_gold='#fdcb62', e_star='#fbd23c', e_star_sh='#eeb02c',
-         e_tunic='#78406f', e_tunic_sh='#5b3157', e_tunic_hem='#a75f9c', e_cuff='#b488c6', e_cuff_sh='#9068a6', e_button='#b173b3', e_cloth='#63375d', e_cloth_sh='#361d3a',
-         e_hair='#84452f', e_hair_sh='#47221d', e_hair_md='#63322a', e_skin='#fdb984', e_skin_sh='#e08f66', e_nose='#a0502f', e_belt='#7a4731', e_belt_sh='#5c3324', e_boot='#93563a', e_boot_sh='#7a4530', e_sole='#4d2e37',
+register(e_cloak='#935fa5', e_cloak_lt='#ba8bd6', e_cloak_pk='#d39de6', e_cloak_cy='#9adbe9', e_cloak_sh=None, e_gold='#fdcb62', e_star='#fbd23c', e_star_sh=None,
+         e_tunic='#78406f', e_tunic_sh=None, e_tunic_hem='#a75f9c', e_cuff='#b488c6', e_cuff_sh=None, e_button='#b173b3', e_cloth='#63375d', e_cloth_sh=None,
+         e_hair='#84452f', e_hair_sh=None, e_hair_md=None, e_skin='#fdb984', e_skin_sh=None, e_nose='#a0502f', e_belt='#7a4731', e_belt_sh=None, e_boot='#93563a', e_boot_sh=None, e_sole='#4d2e37',
          e_iris='#1b78d0', e_iris_lt='#3db4ee', e_mouth='#7c2f2a')
 for k in [k for k in C if k.startswith('e_') and k.endswith(('_sh', '_md', '_lt', '_pk', '_cy', '_hem'))]: SHADE[k] = 1.0
 LINE, FINE, TRIM, CURL = 6.4, 3.4, 7.0, 4.4
@@ -87,21 +88,21 @@ VIEWS = dict(
         arms=(dict(shoulder=(-74, 100), elbow=(-92, 186), wrist=(-110, 274)), dict(shoulder=(66, 100), elbow=(84, 186), wrist=(102, 274))), thumbs=(1, -1), rolls=(150, 210), sides=('left', 'right'),
         legs=(dict(hip=(-44, 296), knee=(-52, 428), ankle=(-60, 612), toe=(-110, -23)), dict(hip=(36, 296), knee=(44, 428), ankle=(52, 612), toe=(14, 104))),
         bodice=((-80, 68), (-72, 126), (-62, 176), (60, 176), (66, 126), (72, 68)), placket=(-4, 21), buttons=((8, 112), (8, 146)), belt=(-65, 63, 173, 198), buckle=(4, 186, 19, 17),
-        pouch=((-63, 199), (-24, 202), (-38, 270), (-86, 267)), clasp=(-60, 233), star=(1, 56, 1.0), neck=(-15, 15), hips=(-86, 80)),
+        pouch=((-74, 201), (-22, 204), (-27, 268), (-80, 264)), star=(1, 56, 1.0), neck=(-15, 15), hips=(-86, 80)),
     quarter=dict(
         arms=(dict(shoulder=(-88, 100), elbow=(-91, 186), wrist=(-97, 274)), dict(shoulder=(40, 112), elbow=(57, 186), wrist=(76, 274))), thumbs=(1, -1), rolls=(165, 235), sides=('left', 'right'),
         legs=(dict(hip=(-54, 296), knee=(-74, 428), ankle=(-96, 612), toe=(-135, -24)), dict(hip=(18, 296), knee=(6, 428), ankle=(-8, 612), toe=(-40, 83))),
         bodice=((-92, 68), (-82, 126), (-69, 176), (38, 176), (38, 150), (47, 116), (44, 68)), placket=(8, 27), buttons=((18, 112), (15, 146)), belt=(-72, 40, 173, 198), buckle=(12, 186, 16, 17),
-        pouch=((-56, 199), (-15, 202), (-28, 270), (-79, 267)), clasp=(-50, 233), star=(7, 57, 1.0), neck=(-28, -2), hips=(-103, 62)),
+        pouch=((-66, 201), (-12, 204), (-17, 268), (-72, 264)), star=(7, 57, 1.0), neck=(-28, -2), hips=(-103, 62)),
     side=dict(
         arms=(dict(shoulder=(-47, 104), elbow=(-44, 188), wrist=(-36, 274)), dict(shoulder=(-14, 106), elbow=(-12, 188), wrist=(-2, 272))), thumbs=(1, 1), rolls=(180, 330), sides=('left', 'right'),
         legs=(dict(hip=(-22, 296), knee=(-34, 428), ankle=(-66, 612), toe=(-109, 38)), dict(hip=(-21, 296), knee=(-31, 428), ankle=(-62, 612), toe=(-105, 42))),
         bodice=((-74, 70), (-68, 126), (-58, 176), (24, 176), (23, 148), (32, 108), (22, 72)), placket=None, buttons=(), belt=(-58, 28, 173, 198), buckle=(23, 186, 8.5, 17),
-        pouch=((-20, 199), (15, 199), (17, 270), (-19, 270)), clasp=(-2, 233), star=(17, 58, .74), neck=(-24, 8), hips=(-66, 26)),
+        pouch=((-24, 202), (12, 202), (13, 267), (-25, 267)), star=(17, 58, .74), neck=(-24, 8), hips=(-66, 26)),
     back=dict(
         arms=(dict(shoulder=(72, 104), elbow=(92, 186), wrist=(106, 274)), dict(shoulder=(-66, 104), elbow=(-92, 186), wrist=(-108, 274))), thumbs=(-1, 1), rolls=(20, 340), sides=('left', 'right'),
         legs=(dict(hip=(38, 296), knee=(46, 428), ankle=(50, 612), toe=(21, 111)), dict(hip=(-42, 296), knee=(-50, 428), ankle=(-58, 612), toe=(-114, -23))),
-        bodice=((-74, 70), (-68, 126), (-60, 176), (60, 176), (68, 126), (76, 70)), placket=None, buttons=(), belt=(-55, 56, 173, 198), buckle=None, pouch=None, clasp=None, star=None, neck=(-15, 15), hips=(-84, 82)))
+        bodice=((-74, 70), (-68, 126), (-60, 176), (60, 176), (68, 126), (76, 70)), placket=None, buttons=(), belt=(-55, 56, 173, 198), buckle=None, pouch=None, star=None, neck=(-15, 15), hips=(-84, 82)))
 
 # ---- cloth ------------------------------------------------------------------------------------------------------------------------
 
@@ -231,7 +232,8 @@ def draw_sleeve(p, s, n, raised=0):
 
 def draw_cuff(p, s, n):
     """The wide turned-up end of the sleeve."""
-    band(p, (0, n + 9), 90, s.cuff, 36, 'e_cuff', 'e_cuff_sh', r=8)
+    # Cover the round end of the forearm at all elbow angles.
+    band(p, (0, n), 90, s.cuff, 2 * (s.forearm + LINE / 2), 'e_cuff', 'e_cuff_sh', r=8)
 
 
 # ---- body -------------------------------------------------------------------------------------------------------------------------
@@ -277,9 +279,18 @@ def draw_belt(p, v):
 
 
 def draw_pouch(p, v):
-    if not v.pouch: return
-    a, b, d, e = v.pouch; quad = lambda t0, t1, u0=0, u1=1: [lerp(lerp(a, b, u), lerp(e, d, u), t) for u, t in ((u0, t0), (u1, t0), (u1, t1), (u0, t1))]
-    p.shape(rounded(quad(0, 1), 9), 'e_boot', (S(*quad(-.1, 1.1, .82, 1.2)), 'e_boot_sh')); p.shape(rounded(quad(0, .5), 9), 'e_boot', (S(*quad(-.1, .7, .82, 1.2)), 'e_boot_sh')); x, y = v.clasp; p.shape(rounded([(x - 9, y - 9), (x + 9, y - 9), (x + 8, y + 9), (x - 10, y + 9)], 3), 'e_gold')
+    """The belt loop, flap and clasp follow the same four corners in each view."""
+    if not v.pouch:
+        return
+    a, b, d, e = v.pouch
+    x, y = lerp(a, b, .5)
+    top = v.belt[2]
+    p.shape(rounded([(x - 10, top), (x + 10, top), (x + 10, y + 6), (x - 10, y + 6)], 4), 'e_boot')
+    p.shape(rounded(v.pouch, 9), 'e_belt')
+    left, right = lerp(a, e, .48), lerp(b, d, .48)
+    x, y = lerp(left, right, .5)
+    p.shape(rounded([a, b, right, (x, y + 5), left], 6), 'e_boot')
+    p.shape(rounded([(x - 9, y - 6), (x + 9, y - 6), (x + 9, y + 12), (x - 9, y + 12)], 3), 'e_gold')
 
 
 def draw_star(p, v):
