@@ -2026,7 +2026,21 @@ class Person:
             tween_rows.update(dict.fromkeys(self.additional_tween_rows, TWEEN_LINEAR))
         return self.K.render(self.target, self.rows, self.render_frame, out_dir, actor_metadata,
                              self.standing_box(), tween_rows=tween_rows, attack_hitboxes=self.attack_hitboxes,
-                             pose_contacts=self.pose_contacts)
+                             pose_contacts=self.pose_contacts, gait_cycle_px=self.gait_cycles())
+
+    def gait_cycles(self) -> Dict[str, float]:
+        """The ground that one cycle of the walk and of the run covers, in frame
+        pixels: how fast a sole goes back while it is on the ground."""
+        travel = {}
+        for row, n, _ms in self.rows:
+            if row not in ("walk", "run") or row not in self.poses:
+                continue
+            soles = [self.full(self.poses[row](i, n)) for i in range(n)]
+            back = [a[foot][0] - b[foot][0] for foot in ("nf", "ff") for a, b in zip(soles, soles[1:] + soles[:1])
+                    if a[foot][1] > -0.5 and b[foot][1] > -0.5]
+            if back and sum(back) > 0:
+                travel[row] = sum(back) / len(back) * n
+        return travel
 
     def standing_box(self) -> Tuple[float, float, float, float]:
         """``body_box`` with its floor where the standing soles are drawn: the

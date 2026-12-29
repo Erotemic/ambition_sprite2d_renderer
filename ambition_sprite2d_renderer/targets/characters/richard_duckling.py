@@ -366,6 +366,26 @@ class Pose:
     effect_phase: float = 0.0
     alpha: float = 1.0
     seated: float = 0.0
+    #: Each foot from the middle of the body on the way, and its height: near, far.
+    steps: Tuple[Point, Point] | None = None
+
+
+#: The ground that a step cycle covers, the lift of a foot, and the part of the
+#: cycle that a foot is on the ground.
+GAITS = {"walk": (46.0, 5.0, .56), "run": (78.0, 9.0, .36)}
+
+
+def _steps(anim: str, t: float) -> Tuple[Point, Point]:
+    travel, lift, stance = GAITS[anim]
+    half = travel * stance / 2
+
+    def foot(p: float) -> Point:
+        p %= 1.0
+        if p < stance:
+            return half - travel * p, 0.0
+        u = (p - stance) / (1 - stance)
+        return -half + 2 * half * (3 * u * u - 2 * u ** 3), lift * math.sin(math.pi * u)
+    return foot(t), foot(t + .5)
 
 
 def _pose(anim: str, frame_idx: int, nframes: int) -> Pose:
@@ -375,9 +395,9 @@ def _pose(anim: str, frame_idx: int, nframes: int) -> Pose:
     pose = Pose(y=-0.7 * wave, head_tilt=1.5 * wave, glasses_tilt=0.5 * wave)
 
     if anim == "walk":
-        pose = replace(pose, x=0.7 * wave, y=-1.0 * abs(wave), stride=8.0 * wave, knee=3.0 * abs(wave), wing_l=118 - 18 * wave, wing_r=42 + 18 * wave)
+        pose = replace(pose, x=0.7 * wave, y=2.2 - 1.4 * abs(wave), lean=3.0 * wave, steps=_steps(anim, t), wing_l=118 - 18 * wave, wing_r=42 + 18 * wave)
     elif anim == "run":
-        pose = replace(pose, x=1.4 * wave, y=-2.2 * abs(wave), lean=13.0, stride=13.0 * wave, knee=5.0 * abs(wave), wing_l=150 - 34 * wave, wing_r=10 + 34 * wave, effect="speed_feathers", effect_phase=t)
+        pose = replace(pose, x=1.4 * wave, y=2.4 - 3.6 * abs(math.cos(t * math.tau)), lean=13.0, steps=_steps(anim, t), wing_l=150 - 34 * wave, wing_r=10 + 34 * wave, effect="speed_feathers", effect_phase=t)
     elif anim == "crouch":
         pose = replace(pose, y=10.0 + wave, squash=0.18, stride=3.0, knee=5.0, wing_l=140, wing_r=22, head_tilt=-4.0)
     elif anim == "jump":
@@ -874,6 +894,12 @@ def _draw_character(img: Image.Image, pose: Pose, costume: DuckCostume | None = 
 
     # Far leg and foot.
     def foot(local_x: float, reach: float) -> Point:
+        if pose.steps:
+            near = local_x > 0
+            ahead, up = pose.steps[0 if near else 1]
+            # The figure turns with its lean, and the ground does not.
+            at = (64.0 + (2.0 if near else -2.0) + ahead - LEAN_CENTER[0], 112.0 - up - LEAN_CENTER[1])
+            return add(LEAN_CENTER, rotate_point(at, -pose.lean))
         x, y = q((local_x, 42.0))
         return x + reach * pose.seated, y - 15.0 * pose.seated
 
@@ -899,7 +925,8 @@ def _draw_character(img: Image.Image, pose: Pose, costume: DuckCostume | None = 
     fig.put(near_wing, near_root, "near_wing", pose.wing_r)
 
     # Near leg and foot.
-    leg("near", q((6.0, 20.0)), foot(7.0 + pose.stride * 0.58, 13.0), -1.0, (2.2, 1.9), True)
+    # On the way the two legs bend the same way.
+    leg("near", q((6.0, 20.0)), foot(7.0 + pose.stride * 0.58, 13.0), 1.0 if pose.steps else -1.0, (2.2, 1.9), True)
 
     # Neck, head and crest.
     neck_color = FEATHER if costume is None else costume.neck_color
@@ -1082,7 +1109,8 @@ def render(out_dir: Path, **opts) -> List[Path]:
         },
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, frame_transform, Path(out_dir))
+    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, frame_transform, Path(out_dir),
+                                 gait_cycle_px={row: gait[0] for row, gait in GAITS.items()})
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
 

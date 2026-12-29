@@ -502,9 +502,9 @@ def _make(look: Look) -> SimpleNamespace:
 
     @X.row
     def walk(i: int, n: int):
-        # He goes forward in his guard: short steps, and the point does not move.
+        # He goes forward in his guard: long, low steps, and the point does not move.
         ph, s, c = loop(i, n)
-        nf, ff = R.stride(ph, 7.0, 3.0)
+        nf, ff = R.stride(ph, 12.5, 4.0)
         na = (HANDS[0] + 0.6 * c, HANDS[1] + 0.5 * abs(c))
         return guard(na, POINT + 1.5 * c, hip=(0.5, 2.6 + 0.7 * math.cos(2.0 * ph)), lean=6.0, head=(0.0, 0.0, 1.0 * s), nf=nf, ff=ff,
                      hem=(1.0 + 1.0 * abs(c), 0.5 + 1.0 * abs(c)))
@@ -515,7 +515,7 @@ def _make(look: Look) -> SimpleNamespace:
     @X.row
     def run(i: int, n: int):
         ph, s, c = loop(i, n)
-        nf, ff = R.stride(ph, 12.5, 9.0, 0.0)
+        nf, ff = R.stride(ph, 18.0, 10.0, 0.0)
         return P(hip=(2.0, 3.0 + 1.6 * math.cos(2.0 * ph)), lean=18.0, head=(0.6, 0.0, -10.0), na=(-13.0 - 1.5 * c, 12.0 + 1.0 * s), nab=1.0,
                  fa=(-9.0 + 3.0 * c, 13.0), nh="fist", fh="flat", nf=nf, ff=ff, blade=BEHIND + 3.0 * s, hem=(5.0, 1.0))
 

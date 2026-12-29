@@ -135,6 +135,7 @@ def render(out_dir, **opts):
         sheet_tuning={'collision_scale':1., 'frame_sample_inset':1})
     contact = (64.0 + SEATED.x, 70.0 + SEATED.y + 25.0)
     parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, out, transforms, out_dir, require_parts=True,
+                                 gait_cycle_px={row: gait[0] for row, gait in duck.GAITS.items()},
                                  landmarks=lambda flipbook: {
                                      name: frames
                                      for row in ('chair_sit_idle', 'chair_bite')

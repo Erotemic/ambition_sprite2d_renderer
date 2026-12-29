@@ -477,7 +477,8 @@ class Kit:
 
     def render(self, target: str, rows: List[Tuple[str, int, int]], frame_fn: Callable[[str, int, int], Image.Image], out_dir: Union[str, Path],
                actor_metadata: dict, body_box: Tuple[float, float, float, float], *, tween_rows: TweenRows | None = None,
-               attack_hitboxes: dict | None = None, pose_contacts: dict | None = None) -> List[Path]:
+               attack_hitboxes: dict | None = None, pose_contacts: dict | None = None,
+               gait_cycle_px: Dict[str, float] | None = None) -> List[Path]:
         """Publish the sheet and its part flipbook."""
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -506,7 +507,7 @@ class Kit:
             return result
 
         parts = publish_rig_flipbook(target, rows, frame_fn, outputs, frame_transform, out_dir, tween_rows=tween_rows,
-                                     landmarks=landmarks if pose_contacts else None)
+                                     landmarks=landmarks if pose_contacts else None, gait_cycle_px=gait_cycle_px)
         return [outputs[k] for k in ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")] + list(parts.values())
 
 
