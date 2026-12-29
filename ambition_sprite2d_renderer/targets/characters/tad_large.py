@@ -243,7 +243,7 @@ def render_portraits(out_dir: Path, **opts) -> List[Path]:
     boot = next(n for name, n, _ms in ROWS if name == "boot")
     clips = {
         "default": PortraitClip.still(portrait_frame("rest", 0, 10)),
-        "laugh": PortraitClip(tuple(portrait_frame("boot", f, boot) for f in range(boot - 9, boot - 3)), duration_ms=90, looping=True),
+        "laugh": PortraitClip(tuple(portrait_frame("boot", f, boot) for f in range(boot - 18, boot - 6, 2)), duration_ms=90, looping=True),
     }
     return write_portrait_sheet(TARGET_NAME, clips, Path(out_dir))
 
