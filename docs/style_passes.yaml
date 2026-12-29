@@ -20,6 +20,11 @@
 # `placed`    how many times the maps place the group's characters (galleries,
 #             test rooms, and what a fight or a script makes do not count).
 # `blocked`   what the work needs first.
+#
+# Jon, 2026-12-28: scenery does not have to have the cartoon look. More detail
+# and a quieter line there give contrast, and the player sees what moves and what
+# matters. The bold contour and the flat tones are for the cast, the items and
+# the things to use. Do not flatten scenery to make it match.
 ranking:
   - group: Smartphones, against the story
     severity: 3
@@ -66,8 +71,8 @@ ranking:
     severity: 3
     fault: Airbrushed colour and almost no line, for the food in the kitchens and for the food that fights.
     fix: Flat tones with one hard shade, and the contour of the cast round the whole thing (`targets/props/_food_pen.py`).
-    done: 2026-12-28. Each ingredient and dish, the ingredients of the arena, the sweets, the pantry, the tools and the furniture. The buildings, the machines
-      and the plants behind them have the flat paint and keep their brown line, so that the people stand out.
+    done: 2026-12-28. Each ingredient and dish, the ingredients of the arena, the sweets, the pantry and the tools. The furniture, the buildings, the machines
+      and the plants keep their graded paint and thin brown line on purpose (see the rule on scenery at the top).
   - group: Animals drawn from nature
     severity: 2
     placed: 83

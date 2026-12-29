@@ -1,8 +1,9 @@
-"""The pen of the kitchens: flat tones, and one bold line round each thing.
+"""The pen of the food and the tools: flat tones, and one bold line round each.
 
-The people and the monsters have a dark contour and flat colour. The food,
-the pots, the jars and the furniture keep their shapes and its coloured lines inside; this pen lays the colour flat
-and gives them the same contour.
+The people and the monsters have a dark contour and flat colour. What a person
+can take, eat or fight has the same. The food keeps its shapes and its coloured
+lines inside; this pen lays its colour flat and gives it the contour. Furniture
+and scenery do not use it: their graded paint and thin line keep them behind.
 """
 import numpy as np
 from PIL import Image, ImageChops, ImageFilter, ImageOps
