@@ -26,7 +26,7 @@ def test_all_face_and_viseme_swaps_keep_one_opaque_feature():
 
 
 def test_dennis_death_and_dialogue_keep_the_bill_opaque(tmp_path):
-    spec, game = load(SPECS/'dennis_finch.chargen.yaml')
+    spec, game = load(SPECS.parent/'lineage_variants'/'dennis_finch_first.chargen.yaml')
     assert spec.face.expression_profile == 'dennis'
     assert face.expression_palette('dennis')['happy'].smile > face.EMOTIONS['happy'].smile
     view=VIEW_BY_KEY['side']

@@ -2,28 +2,29 @@
 schema: ambition-chargen-v1
 name: Dennis
 base: average_male
+family: toon
 seed: 1
 body:
   height_cm: 180
-  head: 0.180
-  shoulders: 1.065
-  chest: 1.08
-  waist: 1.15
-  hips: 1.06
-  belly: 0.34
+  head: 0.172
+  shoulders: 0.9
+  chest: 0.93
+  waist: 0.93
+  hips: 0.94
+  belly: 0.1
   bust: 0.0
-  legs: 0.94
+  legs: 1.0
   arms: 1.0
-  neck: 0.8
-  limbs: 1.035
+  neck: 0.92
+  limbs: 0.95
   age: 0.68
+  rest_arm_splay: -4.5
 face:
-  expression_profile: dennis
   eye_shape: round
   eye_size: 1.16
   eye_spacing: 0.97
-  brow: soft
-  brow_weight: 0.86
+  brow: straight
+  brow_weight: 0.6
   nose: straight
   nose_size: 1.0
   mouth: neutral
@@ -33,14 +34,6 @@ face:
   jaw_width: 1.0
   chin: 1.0
   ears: 1.0
-  ear_angle: 0.3
-  freckles: 0.0
-  head_width: 1.0
-  facial_length: 1.0
-  forehead_slope: 0.0
-  cheekbones: 0.0
-  orbit_depth: 1.0
-  chin_projection: 0.0
 hair:
   style: bald
   facial: none
@@ -48,45 +41,36 @@ hair:
   length: 0.5
   beard_length: 0.0
 palette:
-  skin: '#b59472'
-  hair: '#a15d43'
+  skin: '#dcaa70'
+  hair: '#b05a42'
   eyes: '#62402c'
 outfit:
   top: shirt
   sleeves: long
   neckline: collar
-  top_color: '#25222e'
+  top_color: '#231d33'
   tucked: true
   outer: coat
   outer_length: knee
-  outer_color: '#30435f'
+  outer_color: '#2c3560'
   outer_open: true
   bottom: trousers
-  bottom_color: '#2a2c38'
+  bottom_color: '#262037'
   shoes: boots
   shoe_style: chunky
-  shoe_color: '#3a2a22'
+  shoe_color: '#6a4330'
   hat: none
   hat_color: '#5b6b3a'
-  accessories:
-  - scarf
-  - glasses
-  - belt
-  accent_color: '#794b87'
-  wardrobe: []
+  accessories: [scarf, round_glasses, belt]
+  accent_color: '#82498f'
   outer_flare: 0.24
   outer_cut: workwear
   outer_finish: utility
-  tunic_extension: 0.32
 head:
   species: finch
   muzzle: 1.06
   ears: default
-  beak_depth: 1.24
-  cap: 0.88
-  face_patch: 0.74
-  crown_sweep: 0.92
-  crown_color: '#9a513b'
+  portrait: garrett
 game:
   character_id: npc_creator
   description: 'Dennis, Scout''s creator: a sturdy, auburn-crowned finch engineer in a navy utility work
@@ -150,8 +134,7 @@ game:
   # Clearance for the long coat and tool in grounded recovery poses.
   frame_bottom_padding: 32
   grip: tool
-  gear:
-  - workshop_wrench
+  gear: [turned_cuffs, elbow_patches, pencil_pocket, belt_pouch, workshop_wrench]
   action_set: dennis_defender
   traits:
   - intro

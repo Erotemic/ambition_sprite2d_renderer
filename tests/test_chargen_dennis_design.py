@@ -44,7 +44,7 @@ def _head(ctx):
 
 
 def test_dennis_utility_details_follow_existing_parts_and_mirror():
-    spec, game = load(SPECS/"dennis_finch.chargen.yaml")
+    spec, game = load(SPECS.parent/"lineage_variants"/"dennis_finch_first.chargen.yaml")
     assert spec.head.crown_sweep > 0 and spec.head.crown_color
     assert spec.outfit.outer_finish == "utility" and "belt" in spec.outfit.accessories
     assert one_sided(spec)
@@ -69,7 +69,7 @@ def test_dennis_utility_details_follow_existing_parts_and_mirror():
 
 
 def test_swept_crown_changes_upper_head_not_face_or_skeleton():
-    spec, _ = load(SPECS/"dennis_finch.chargen.yaml")
+    spec, _ = load(SPECS.parent/"lineage_variants"/"dennis_finch_first.chargen.yaml")
     plain = deepcopy(spec)
     plain.head.crown_sweep = 0.
     a, b = build(plain), build(spec)
@@ -86,7 +86,7 @@ def test_utility_pockets_have_projected_face_and_overlap_shading():
     from ambition_sprite2d_renderer.chargen.garment import outer_shell
     from ambition_sprite2d_renderer.chargen.svgout import light, shade
     from ambition_sprite2d_renderer.chargen.wear import _utility_pocket
-    spec, _ = load(SPECS/"dennis_finch.chargen.yaml")
+    spec, _ = load(SPECS.parent/"lineage_variants"/"dennis_finch_first.chargen.yaml")
     fig = build(spec)
     color = spec.outfit.outer_color
     y0, y1 = fig.y_under, fig.y_under + .15*fig.T

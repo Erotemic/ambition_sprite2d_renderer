@@ -2,25 +2,15 @@ schema: ambition-chargen-v1
 name: Roger Tailor Series
 base: average_male
 seed: 1949
-family: crew_tailored
+family: toon
 body:
   height_cm: 177
   age: 0.4
-  head: 0.166
+  head: 0.19
   shoulders: 1.08
   arms: 1.02
-  limb_definition: 1.1
   rest_hand_style: graceful
-  open_hand_roll: natural
 face:
-  construction: smooth
-  surface_model: calibrated_v2
-  expression_profile: cartoon
-  nose_ink_weight: 1.4
-  mouth_ink_weight: 1.6
-  mouth_acting: 1.5
-  brow_acting: 1.3
-  contour_detail: 0.7
   eye_shape: round
   eye_size: 0.8
   brow: straight
@@ -30,10 +20,7 @@ face:
   mouth: smirk
   lips: 0.8
   jaw: square
-  head_width: 0.94
   chin: 1.1
-  cheekbones: 0.6
-  facial_length: 0.94
 hair:
   style: long
   facial: none

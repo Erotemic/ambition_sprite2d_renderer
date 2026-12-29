@@ -528,7 +528,7 @@ def test_no_prop_is_baked_into_the_hand_of_a_cartoon_person():
     from ambition_sprite2d_renderer.chargen.toon.gear import HELD
     from ambition_sprite2d_renderer.chargen.toon.held import THINGS
 
-    own_row = {"band_guitar", "band_bass", "workshop_wrench"}
+    own_row = {"band_guitar", "band_bass", "fireplace_guitar", "beacon_bass", "twin_guitar", "twin_bass", "workshop_wrench"}
     for path in sorted(RECORDS.glob("*.chargen.yaml")):
         record = yaml.safe_load(path.read_text(encoding="utf8"))
         if record.get("family") == "toon":

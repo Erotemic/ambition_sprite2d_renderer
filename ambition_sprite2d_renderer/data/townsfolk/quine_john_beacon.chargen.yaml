@@ -2,19 +2,20 @@ schema: ambition-chargen-v1
 name: John Beacon
 base: slim_male
 seed: 1951
-family: crew_tailored
+family: toon
 body:
   height_cm: 174
   age: 0.4
-  limb_definition: 1.1
   rest_hand_style: graceful
-  open_hand_roll: natural
+  head: 0.196
 hair:
   style: bald
   facial: none
 palette:
   skin: '#4b5462'
   hair: '#262c36'
+head:
+  portrait: spotlight
 outfit:
   top: 'shirt'
   sleeves: 'long'
@@ -27,9 +28,10 @@ outfit:
   hat: 'none'
   accessories: [suspenders]
   accent_color: '#e0b44a'
+  gloves: full
+  glove_color: '#4b5462'
 game:
   character_id: npc_quine_john_beacon
   description: The bassist of Quine. A stage spotlight for a head and very little to say.
   extra_rows: [band_bass]
   gear: [beacon_bass]
-  head: spotlight

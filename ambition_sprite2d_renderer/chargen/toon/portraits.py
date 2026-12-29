@@ -492,9 +492,13 @@ class Crested(Finch):
         if self.st.front:
             p.fill(self.round([both((.10, .10, .80, .235)), cone((0, .06, .90, .25), (0, .04, self.THROAT[0] + .06, self.THROAT[1] + .015), 4)], .04), cream)
             if self.BIB:
-                half = [(.050, .31, .66), (.150, .25, .75), (.200, .10, .86), (.165, .12, .905), (.150, .10, .985), (.095, .20, .955), (.050, .23, 1.03), (0, .25, .985)]
-                bib = [(-l, z, v) for l, z, v in half] + ([(0, .34, 1.0), (0, .34, .70)] if self.st.turn > .9 else half[-2::-1])
-                p.fill(poly([self.put(*q) for q in bib]), mix(crown, self.BIB, .25))
+                # Round at the bill, and the ends of feathers at its lower edge.
+                side = [(.050, .32, .64), (.125, .28, .70), (.178, .20, .77), (.203, .12, .85), (.196, .10, .90)]
+                ends = [(.196, .10, .90), (.158, .16, .905), (.146, .13, .975), (.104, .20, .950), (.072, .20, 1.03), (.036, .25, .975), (0, .25, 1.05)]
+                at = lambda s, row: [self.put(s * l, z, v) for l, z, v in row]
+                near = path(at(-1, side)) + " L " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in at(-1, ends))
+                far = [self.put(0, .36, 1.05), self.put(0, .36, .66)] if self.st.turn > .9 else [*at(1, ends)[-2::-1], *at(1, side)[-2::-1]]
+                p.fill(near + " L " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in far) + " Z", mix(crown, self.BIB, .25))
         edge = [self.on(a, self.crown_edge(a)) for a in range(round(-self.yaw) - 84, round(-self.yaw) + 85, 6)]
         (x0, y0), (x1, y1), far = edge[0], edge[-1], self.hh * .5
         p.fill(poly([*edge, (x1 + far, y1), (x1 + far, y1 - 2 * self.hh), (x0 - far, y0 - 2 * self.hh), (x0 - far, y0)]), crown)

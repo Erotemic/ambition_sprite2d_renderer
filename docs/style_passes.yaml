@@ -635,8 +635,9 @@ batches:
       history_zumbi: {}
   - id: 23
     title: Garrett, the band Quine, the Twin Primes and Prince Fajita
-    status: proposed
+    status: published
     proposed: 2026-12-28
+    approved: 2026-12-28
     people:
       dennis_finch: {head: {portrait: garrett, beak_depth: null, cap: null, face_patch: null, crown_sweep: null, crown_color: null}, body: {head: 0.172, neck: 0.92, rest_arm_splay: -4.5, shoulders: 0.9, chest: 0.93, waist: 0.93, hips: 0.94, belly: 0.1, limbs: 0.95, legs: 1.0}, palette: {skin: '#dcaa70', hair: '#b05a42'}, face: {brow: straight, brow_weight: 0.6, expression_profile: null, ear_angle: null, freckles: null, head_width: null, facial_length: null, forehead_slope: null, cheekbones: null, orbit_depth: null, chin_projection: null}, outfit: {accessories: [scarf, round_glasses, belt], outer: coat, outer_color: '#2c3560', top_color: '#231d33', bottom_color: '#262037', shoe_color: '#6a4330', accent_color: '#82498f', wardrobe: null, tunic_extension: null}, game: {gear: [turned_cuffs, elbow_patches, pencil_pocket, belt_pouch, workshop_wrench]}}
       quine_brian_maybe: {body: {head: 0.19, limb_definition: null, open_hand_roll: null}, hair: {style: afro, volume: 1.0}, face: {nose_size: 1.1, construction: null, surface_model: null, expression_profile: null, nose_ink_weight: null, mouth_ink_weight: null, contour_detail: null, grin_definition: null, brow_acting: null, mouth_acting: null, relief: null, head_width: null, facial_length: null, cheekbones: null}, game: {gear: [constellation, fireplace_guitar]}}

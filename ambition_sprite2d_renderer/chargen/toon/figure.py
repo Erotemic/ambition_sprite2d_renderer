@@ -255,9 +255,9 @@ def _shoulder(st: Stage, w: Clothes, depth: str, S, r: float, z: float) -> None:
     if st.front:
         st.part(f"{depth}_shoulder_slope", "torso", 30.01, outside(ground))
     if w.coat.scarf and st.turn > .1:
-        # A thick scarf lies on the shoulder.
-        bare = cover
-        cover = lambda p: p.within(box(S[0] - 60 * k, y0 + 9.5 * k, S[0] + 60 * k, y0 + 90 * k), lambda: bare(p))
+        # A thick scarf lies where the cloth of the shoulder would go to the
+        # neck. The arm has its whole contour.
+        return
     st.part(f"{depth}_shoulder", "torso", z, outside(cover))
     if out in st.lapels:
         st.part(f"{depth}_lapel", "torso", z + .05, lambda p: p.within(box(min(S[0], neck[0]) - 40 * k, y0 - 9 * k, max(S[0], neck[0]) + 40 * k, crease + r * .24), lambda: st.lapels[out](p)))
