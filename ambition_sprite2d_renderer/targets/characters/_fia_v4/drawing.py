@@ -138,15 +138,15 @@ VIEWS = dict(
     front=dict(
         arms=(dict(shoulder=(-68, 56), elbow=(-89, 148), wrist=(-115, 240), out=-1, cap=(18, 17)), dict(shoulder=(71, 56), elbow=(91, 148), wrist=(116, 240), out=1, cap=(18, 17))), thumbs=(1, -1),
         legs=(dict(hip=(-30, 200), knee=(-52, 420), ankle=(-81, 620), toe=(-125, -56), foot='front'), dict(hip=(27, 200), knee=(45, 420), ankle=(62, 620), toe=(35, 105), foot='front')),
-        waist=(2, 168), hips=(-42, 44), crotch=(0, 250), fly=((5, 190), (5, 226), (14, 220), (15, 190)), belt=(-26, 44, 160, 182), buckle=(14, 170, 18, 17), neck=(-18, 18), ponytail=(-30, -118, 1, 1), tails=(-42, -28)),
+        waist=(2, 168), hips=(-42, 44), crotch=(0, 250), fly=((5, 190), (5, 226), (14, 220), (15, 190)), belt=(-38, 44, 160, 182), buckle=(14, 170, 18, 17), neck=(-18, 18), ponytail=(-30, -118, 1, 1), tails=(-42, -28)),
     quarter=dict(
         arms=(dict(shoulder=(-80, 52), elbow=(-99, 144), wrist=(-122, 238), out=-1, cap=(20, 32)), dict(shoulder=(40, 58), elbow=(55, 150), wrist=(87, 240), out=1, cap=(15, 17))), thumbs=(1, -1),
         legs=(dict(hip=(-16, 200), knee=(-56, 420), ankle=(-94, 620), toe=(-135, -50), foot='front'), dict(hip=(32, 200), knee=(33, 420), ankle=(27, 620), toe=(0, 113), foot='side')),
-        waist=(8, 172), hips=(-34, 54), crotch=(20, 262), fly=((29, 196), (27, 232), (36, 228), (39, 196)), belt=(-4, 60, 164, 188), buckle=(39, 175, 17.5, 17.5), neck=(-39, -1), ponytail=(-70, -115, 1, 1.03), tails=(-62, -36)),
+        waist=(8, 172), hips=(-34, 54), crotch=(20, 262), fly=((29, 196), (27, 232), (36, 228), (39, 196)), belt=(-32, 60, 164, 188), buckle=(39, 175, 17.5, 17.5), neck=(-39, -1), ponytail=(-70, -115, 1, 1.03), tails=(-62, -36)),
     side=dict(
         arms=(dict(shoulder=(-24, 56), elbow=(-34, 148), wrist=(-32, 240), out=-1, cap=(28, 30)), dict(shoulder=(-6, 58), elbow=(-6, 148), wrist=(4, 240), out=-1, cap=(28, 30))), thumbs=(0, 0),
         legs=(dict(hip=(-2, 200), knee=(-34, 420), ankle=(-52, 620), toe=(-88, 45), foot='side'), dict(hip=(-2, 200), knee=(-34, 420), ankle=(-52, 620), toe=(-88, 45), foot='side')),
-        waist=(4, 168), hips=(-40, 47), crotch=None, fly=None, belt=(10, 46, 160, 181), buckle=(48, 172, 6, 16), neck=(-26, 11), ponytail=(-63, -115, 1.05, 1.13), tails=(-46, -33)),
+        waist=(4, 168), hips=(-40, 47), crotch=None, fly=None, belt=(-34, 46, 160, 181), buckle=(48, 172, 6, 16), neck=(-26, 11), ponytail=(-63, -115, 1.05, 1.13), tails=(-46, -33)),
     back=dict(
         arms=(dict(shoulder=(70, 56), elbow=(91, 150), wrist=(110, 246), out=1, cap=(18, 20)), dict(shoulder=(-69, 56), elbow=(-91, 148), wrist=(-114, 244), out=-1, cap=(18, 20))), thumbs=(-1, 1),
         legs=(dict(hip=(28, 200), knee=(46, 420), ankle=(57, 620), toe=(30, 97), foot='back'), dict(hip=(-30, 200), knee=(-52, 420), ankle=(-72, 620), toe=(-113, -47), foot='back')),
@@ -288,22 +288,26 @@ def draw_boot(p, v, i, pitch=0):
 # ---- body -------------------------------------------------------------------------------------------------------------------------
 
 
-def draw_hips(p, v, ink=False, standing=True):
+def draw_hips(p, v, ink=False):
     """The top of the trousers. ``ink``: with its outline, before the legs; then again without it, over them."""
-    x0, x1 = v.hips; p.shape([c(x0 + 6, 154), (x0, 200), (x0 + 6, 232), (v.crotch[0] if v.crotch else (x0 + x1) / 2, 252), (x1 - 6, 232), (x1, 200), c(x1 - 6, 154)], 'f_cloth', line=ink)
+    x0, x1 = v.hips; p.shape([c(x0 + 6, 154), (x0, 200), (x0 + 6, 232), v.crotch or ((x0 + x1) / 2, 252), (x1 - 6, 232), (x1, 200), c(x1 - 6, 154)], 'f_cloth', line=ink)
     if ink: return
     if v.fly: p.mark([c(*q) for q in v.fly], width=FINE * .8)
-    if standing and v.crotch: x, y = v.crotch; p.wedge([(x - 22, y - 5), (x + 2, y - 7), (x + 34, y - 24)], 'f_cloth_sh', 8); p.mark([(x + 12, y - 16), (x + 1, y - 10), (x - 9, y + 4)] if v.name == 'quarter' else [(x + 12, y - 9), (x + 2, y + 4), (x - 2, y + 24)], width=LINE * .8)
 
 
-SHIRT = dict(front=[c(-24, 14), c(2, 56), c(26, 14), (34, 80), c(34, 158), c(-24, 158), (-26, 80)], quarter=[c(-24, 24), c(16, 53), c(4, 26), (24, 40), (42, 58), (50, 78), (49, 100), (44, 130), c(50, 160), c(0, 160), (4, 90)],
-             side=[c(10, 26), c(22, 36), c(35, 47), (50, 62), (57, 80), (53, 102), (48, 124), c(46, 137), (50, 148), c(45, 157), c(20, 157)])
+SHIRT = dict(
+    front=[c(-24, 14), c(2, 56), c(26, 14), (65, 40), (55, 85), (38, 136),
+           c(39, 162), c(-35, 162), (-34, 136), (-52, 84), (-64, 40)],
+    quarter=[c(-24, 24), c(16, 53), c(4, 26), (24, 40), (42, 58), (50, 78),
+             (49, 100), (44, 130), c(50, 164), c(-31, 164), (-29, 134), (-51, 87), (-61, 42)],
+    side=[c(10, 26), c(22, 36), c(35, 47), (50, 62), (57, 80), (53, 102), (48, 124),
+          c(46, 137), (50, 148), c(45, 160), c(-32, 160), (-39, 115), (-45, 72), (-32, 35), (-18, 19)],
+    back=[(-21, 20), (-63, 43), (-50, 87), c(-30, 158), c(30, 158), (50, 87), (63, 43), (21, 20)])
 PLACKET = dict(front=([(4, 58), (6, 80), (4, 118), (8, 138), (6, 152)], ((1, 65), (-1, 99), (-1, 129))), quarter=([(20, 57), (32, 78), (30, 120), (33, 142), (31, 156)], ((21, 63), (28, 82), (26, 102), (25, 132))))
 
 
 @lines(HEAD)
 def draw_shirt(p, v):
-    if v.name == 'back': return
     p.shape(SHIRT[v.name], 'f_shirt', (S((-60, 83), (80, 83), (80, 96), (-60, 101)), 'f_shirt_sh'))
     if v.name in PLACKET:
         line, buttons = PLACKET[v.name]; p.mark(line, 'f_shirt_line', FINE * .8)

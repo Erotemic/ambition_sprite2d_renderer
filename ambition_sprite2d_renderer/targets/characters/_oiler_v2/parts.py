@@ -92,10 +92,12 @@ def figure(look, view, pose=None):
     if view == "quarter": legs((1,)); hanging("far_coat_low", lambda p: O.draw_coat(p, v, 1), open_coat(v.coats[1], coat.far)); legs((0,))
     else: legs()
     f.trunk("hips", lambda p: O.draw_hips(p, v))
+    f.trunk("shirt", lambda p: O.draw_shirt(p, v))
     if view == "back":
         f.trunk("neck", lambda p: O.draw_neck(p, v)); arm(0); arm(1); hanging("coat", lambda p: O.draw_coat(p, v), open_coat(v.coats[0], coat.lining)); f.head("head", lambda p: O.draw_head(p, v)); return f.parts, v
     if view == "quarter": hanging("far_coat", lambda p: O.draw_coat(p, v, 1), open_coat(v.coats[1], coat.far), top=True)
-    hanging("front", lambda p: (O.draw_front(p, v), O.draw_neck(p, v), O.draw_collar(p, v)), ball if tucked and folded > .7 else cloth.drape(WAIST, KNEE, apron if view == "side" else spread.lining(*all_round)) if side else None)
+    f.trunk("collar", lambda p: (O.draw_neck(p, v), O.draw_collar(p, v)))
+    hanging("front", lambda p: O.draw_front(p, v), ball if tucked and folded > .7 else cloth.drape(WAIST, KNEE, apron if view == "side" else spread.lining(*all_round)) if side else None)
     front = view == "front"; hangs = [abs(turned(f.arm(i)[2][1])) < 40 for i in (0, 1)]          # an arm that bends comes in front of the open coat
     for i in (1, 0):
         if front and hangs[i]: arm(i)

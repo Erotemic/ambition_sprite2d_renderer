@@ -71,16 +71,24 @@ def figure(look, view, pose=None):
     else: legs()
     trunk("hips", lambda p: F.draw_hips(p, v))
     if back:
-        trunk("chest", lambda p: F.draw_neck(p, v), lambda p: F.draw_coat_chest(p, v, 1), lambda p: F.draw_coat_chest(p, v, 0)); skirt(1); skirt(0)
+        trunk("neck", lambda p: F.draw_neck(p, v))
+        trunk("shirt", lambda p: F.draw_shirt(p, v))
+        trunk("chest", lambda p: F.draw_coat_chest(p, v, 1), lambda p: F.draw_coat_chest(p, v, 0)); skirt(1); skirt(0)
         trunk("belt", lambda p: F.draw_belt(p, v), lambda p: F.draw_collar(p, v, 1), lambda p: F.draw_collar(p, v, 0)); arm(1); arm(0)
         f.head("nape", lambda p: F.draw_nape(p, v)); f.head("head", lambda p: F.draw_head(p, v)); hair()
     else:
-        first = [lambda p: F.draw_belt(p, v)]
-        if view == "quarter": first.append(lambda p: F.draw_collar(p, v, 1))
-        if view != "front": first.append(lambda p: F.draw_coat_chest(p, v, 1))
-        first += [lambda p: F.draw_neck(p, v), lambda p: F.draw_shirt(p, v)]
-        if view == "front": first += [lambda p: F.draw_coat_chest(p, v, 1), lambda p: F.draw_collar(p, v, 1)]
-        trunk("far_chest", *first); (turned_view and ahead) or skirt(1, top=turned_view); trunk("chest", lambda p: F.draw_coat_chest(p, v, 0)); skirt(0); trunk("collar", lambda p: F.draw_buckle(p, v), lambda p: F.draw_collar(p, v, 0))
+        trunk("belt", lambda p: F.draw_belt(p, v))
+        if view == "quarter": trunk("far_collar", lambda p: F.draw_collar(p, v, 1))
+        if view != "front": trunk("far_chest", lambda p: F.draw_coat_chest(p, v, 1))
+        trunk("neck", lambda p: F.draw_neck(p, v))
+        trunk("shirt", lambda p: F.draw_shirt(p, v))
+        if view == "front":
+            trunk("far_chest", lambda p: F.draw_coat_chest(p, v, 1), lambda p: F.draw_collar(p, v, 1))
+        if not (turned_view and ahead): skirt(1, top=turned_view)
+        trunk("chest", lambda p: F.draw_coat_chest(p, v, 0))
+        skirt(0)
+        trunk("buckle", lambda p: F.draw_buckle(p, v))
+        trunk("collar", lambda p: F.draw_collar(p, v, 0))
         if view == "front": arm(1)
         arm(0); f.head("head", lambda p: F.draw_head(p, v))
     trunk("bits", lambda p: F.draw_bits(p, v))

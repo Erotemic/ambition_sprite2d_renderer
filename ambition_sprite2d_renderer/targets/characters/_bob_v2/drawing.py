@@ -202,10 +202,11 @@ def draw_pelvis(p, v, ink=False, standing=True):
     p.shape([c(x0 + 3, y - 14), (x0 + 1, y + 22), c(x0 + 2, y + 50), (m, y + 58), c(x1 - 2, y + 50), (x1 - 1, y + 22), c(x1 - 3, y - 14)], 'b_cloth', line=ink)
     if ink or not standing: return
     if v.name == 'quarter':
-        fx, fy = v.fly; p.shape([c(fx + 30, fy - 22), (fx + 10, fy - 6), (fx - 12, fy + 2), c(fx - 21, fy + 26), (fx - 9, fy + 10), (fx + 14, fy - 1)], INK, line=False)
+        fx, fy = v.fly; p.shape([c(fx + 30, fy - 22), (fx + 10, fy - 6), (fx - 12, fy + 2), c(fx - 16, fy + 6), (fx - 7, fy + 4), (fx + 14, fy - 1)], INK, line=False)
         p.mark([(fx + 22, y), (fx + 21, fy - 20)], 'b_cloth_sh', FINE)
     elif v.fly:
-        fx, fy = v.fly; p.shape([c(fx - 24, fy - 12), (fx, fy - 4), c(fx + 34, fy - 15), (fx + 12, fy + 3), c(fx + 1, fy + 22), (fx - 8, fy + 3)], INK, line=False)
+        fx, fy = v.fly
+        p.mark([(fx - 17, fy - 15), (fx, y + 50), (fx + 20, fy - 16)], width=FINE)
         if v.name != 'back': p.mark([(fx + 3, y), (fx + 2, fy - 6)], 'b_cloth_sh', FINE); p.mark([(fx + 16, y), (fx + 16, fy - 26), (fx + 6, fy - 12)], 'b_cloth_sh', FINE)
 
 

@@ -123,15 +123,11 @@ def figure(a, view, pose):
         pivot, point = v.trunk_point
         add(track, drawn(a, draw, pivot), point, v.pose.lean, REACH["trunk"])
 
-    def behind(p):
-        B.draw_coat_behind(p, v)
-        B.draw_pelvis(p, v)
-
     def clothes(p):
         if back:
             B.draw_neck(p, v); B.draw_coat_back(p, v)
             for i in (0, 1): B.draw_shoulder_back(p, v, i)
-            B.draw_strap(p, v); B.draw_collar_back(p, v); B.draw_satchel(p, v)
+            B.draw_strap(p, v); B.draw_collar_back(p, v)
             return
         B.draw_coat(p, v); B.draw_bust(p, v); B.draw_neck(p, v); B.draw_shirt(p, v)
         if not side:
@@ -139,7 +135,7 @@ def figure(a, view, pose):
         B.draw_strap(p, v)
         if not side:
             B.draw_lapel(p, v, 1)
-        B.draw_lapel(p, v, 0); B.draw_buttons(p, v); B.draw_satchel(p, v)
+        B.draw_lapel(p, v, 0); B.draw_buttons(p, v)
 
     def head():
         pivot, point = v.head_point
@@ -173,9 +169,11 @@ def figure(a, view, pose):
         arm(1)
     if back:
         arm(0)
-    trunk("trunk_behind", behind)
+    trunk("trunk_behind", lambda p: B.draw_coat_behind(p, v))
+    trunk("pelvis", lambda p: B.draw_pelvis(p, v))
     leg(1); leg(0)
     trunk("trunk", clothes)
+    trunk("satchel", lambda p: B.draw_satchel(p, v))
     if two:
         pole()
         if v.arms[1]:

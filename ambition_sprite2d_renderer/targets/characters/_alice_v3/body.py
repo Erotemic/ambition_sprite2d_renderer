@@ -266,8 +266,6 @@ def draw_shoulder_back(p, v, i):
 
 def draw_pelvis(p, v):
     """Hips and crotch: one mass that both legs come out of. It shows in the opening of the coat."""
-    if v.trunk:                                          # in a pose only the top of the hips is behind the thighs
-        (a, _), (d, _) = v.edges[0]['waist'], v.edges[1]['waist']; p.shape([c(a + 5, 130), c(d - 5, 130), c(d - 8, 172), c(a + 8, 172)], 'trousers_sh', line=False); return
     L, R = v.edges; x, y = v.crotch; hl, hr = L['hip'][0] + 4, R['hip'][0] - 4; f = (x + v.split[0]) / 2
     p.shape([c(L['waist'][0] + 4, 130), (hl, 160), (hl + 1, 185), (x - 14, y + 3), (x, y - 3), (x + 14, y + 3), (hr - 1, 185), (hr, 160), c(R['waist'][0] - 4, 130)], 'trousers', ([c(f + 6, 120), (f + 9, 170), c(x + 6, y + 6), c(200, y), c(200, 120)], 'trousers_sh'), line=False)
     p.mark([(v.split[0], 140), (f + 2, 180), (x, y - 3)], width=v.a.fine)

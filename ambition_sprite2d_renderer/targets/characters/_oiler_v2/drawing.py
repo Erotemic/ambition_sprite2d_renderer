@@ -125,7 +125,7 @@ def draw_hand(p, thumb_side, size):
 def draw_forearm(p, s, n):
     """The bare forearm, with the white shirt cuff at the elbow."""
     f, w = s.forearm, s.wrist; p.shape([c(-w, n + 2), (-f, n * .4), (-f, 0), (-f * .7, -12), (0, -f), (f * .7, -12), (f, 0), (f, n * .4), c(w, n + 2)], 'o_skin', (S((-40, -40), (40, -40), (40, 27), (-40, 23)), 'o_skin_sh'))
-    p.shape(S((-w + 3, n - 8), (w - 3, n - 8), (w - 3, n + 10), (-w + 3, n + 10)), 'o_skin', line=False); band(p, (0, 6), 90, 22, 26, 'o_shirt', 'o_shirt_sh', r=5)
+    p.shape(S((-w + 3, n - 8), (w - 3, n - 8), (w - 3, n + 10), (-w + 3, n + 10)), 'o_skin', line=False); band(p, (0, 0), 90, 22, 2 * (f + LINE / 2), 'o_shirt', 'o_shirt_sh', r=5)
 
 
 def draw_sleeve(p, s, n):
@@ -151,10 +151,26 @@ def draw_coat_behind(p, v):
     if v.behind: p.shape(v.behind, 'o_coat_sh')
 
 
+SHIRT = dict(
+    front=[(-24, 18), (-69, 48), (-58, 112), (-51, 183), c(-57, 264), c(42, 264),
+           (39, 183), (48, 112), (56, 48), (12, 18)],
+    quarter=[(-26, 18), (-69, 48), (-60, 106), (-46, 183), c(-54, 264), c(46, 264),
+             (49, 183), (46, 100), (40, 52), (14, 18)],
+    side=[(-28, 18), (-55, 65), (-56, 112), (-45, 183), c(-49, 264), c(39, 264),
+          (43, 183), (38, 97), (28, 55), (12, 18)],
+    back=[(-18, 12), (-67, 48), (-52, 120), (-45, 183), c(-52, 264), c(46, 264),
+          (43, 183), (48, 120), (64, 48), (15, 12)])
+
+
+def draw_shirt(p, v):
+    """The shirt extends under the coat and apron to the top of the trousers."""
+    p.shape(SHIRT[v.name], 'o_apron')
+
+
 def draw_front(p, v):
-    """His shirt, the cravat and the apron, in the opening of the coat."""
+    """The apron and its belt."""
     if not v.apron: return
-    a = v.apron; x0, x1 = v.neck; p.shape(S((x0, 20), (x1 + 2, 20), (v.cravat[0] + (12 if v.name == 'side' else 24), 60), (a[1][0] + 1, 96), (a[0][0], 96)), 'o_apron_sh', line=False)
+    a = v.apron
     p.shape(a, 'o_apron', ([c(a[1][0] - 7, 80), (a[2][0] - 8, 200), c(a[3][0] - 9, 470), c(a[3][0] + 20, 470), c(a[1][0] + 20, 80)], 'o_apron_sh'))
     Pen.count += 1; j = f'k{Pen.count}'; p.out.append(f'<clipPath id="{j}"><path d="{smooth(p.through(a))}"/></clipPath><g clip-path="url(#{j})">')
     for q in v.seams: p.mark(q, width=FINE)

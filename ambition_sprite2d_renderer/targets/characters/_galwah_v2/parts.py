@@ -140,10 +140,14 @@ def figure(look, view, pose=None):
     else: legs()
     trunk("hips", G.draw_hips)
     if back:
-        trunk("neck", G.draw_neck); holster(); trunk("chest", *both(G.draw_coat_chest)); skirt(1); skirt(0); trunk("half_belt", G.draw_half_belt, *both(G.draw_collar, 0)); arm(1); arm(0); hair(); f.head("head", lambda p: G.draw_head(p, v))
+        trunk("neck", G.draw_neck); trunk("shirt", G.draw_shirt); holster(); trunk("chest", *both(G.draw_coat_chest)); skirt(1); skirt(0); trunk("half_belt", G.draw_half_belt, *both(G.draw_collar, 0)); arm(1); arm(0); hair(); f.head("head", lambda p: G.draw_head(p, v))
         return f.parts, v
-    trunk("shirt", G.draw_collar_inside, G.draw_neck, *([] if view == "side" else both(G.draw_collar, 1)), G.draw_shirt, G.draw_belt); trunk("far_chest", *both(G.draw_coat_chest, 1), *both(G.draw_lapel, 1), *both(G.draw_buttons, 1)); skirt(1, top=coat.turned)
-    holster(); trunk("chest", *both(G.draw_coat_chest, 0), *both(G.draw_lapel, 0), *both(G.draw_buttons, 0), G.draw_buckle); skirt(0); trunk("collar", *both(G.draw_collar, 0))
+    trunk("neck", G.draw_collar_inside, G.draw_neck)
+    if view != "side": trunk("far_collar", *both(G.draw_collar, 1))
+    trunk("shirt", G.draw_shirt)
+    trunk("belt", G.draw_belt)
+    trunk("far_chest", *both(G.draw_coat_chest, 1), *both(G.draw_lapel, 1), *both(G.draw_buttons, 1)); skirt(1, top=coat.turned)
+    holster(); trunk("chest", *both(G.draw_coat_chest, 0), *both(G.draw_lapel, 0), *both(G.draw_buttons, 0)); trunk("buckle", G.draw_buckle); skirt(0); trunk("collar", *both(G.draw_collar, 0))
     f.head("head", lambda p: G.draw_head(p, v))
     if view == "front": arm(1)
     arm(0)
