@@ -6,6 +6,7 @@
 * This module: the frame, the effects and hit shapes (shared with ``alice_v2``), the portraits and the publication.
 """
 from __future__ import annotations
+from functools import partial
 
 import math
 from collections import OrderedDict
@@ -57,7 +58,8 @@ def on_frame(v, p):
 class AliceDocument:
     """Her motion with the interface that the effects, the hit shapes and the frame composer read from a rig document."""
 
-    def __init__(self, rows: Sequence[str] = ROWS, view: str | None = None):
+    def __init__(self, rows: Sequence[str] = ROWS, view: str | None = None, *, coat=True):
+        self.coat = coat
         self.view = view
         self.frame = dict(width=FRAME_W, height=FRAME_H, center_x=FRAME_CX, ground_y=FRAME_GROUND, render_scale=RENDER_SCALE)
         self.clips = {}
@@ -80,10 +82,14 @@ class AliceDocument:
         if key not in self._solved:
             pose, view = motion.pose_at(clip, t)
             if self.view:
-                pose, view = motion.MADE["idle_front"][0](t) if self.view in ("front", "back") else pose, self.view
+                view = self.view
+                if view == "front":
+                    pose = motion.MADE["idle_front"][0](t)
+                elif view == "back":
+                    pose = body.Pose()
             if view == "back" and clip != "climb":
                 pose = replace(pose, pole=None)
-            self._solved[key] = parts.figure(motion.look_at(clip, t), view, pose)
+            self._solved[key] = parts.figure(motion.look_at(clip, t), view, pose, coat=self.coat)
             if len(self._solved) > 400:
                 self._solved.popitem(last=False)
         return self._solved[key]
@@ -158,10 +164,10 @@ def effects(doc, animation, frame_count):
 class AliceSheet:
     """Her rows as frames, with her effects."""
 
-    def __init__(self, rows: Sequence[str] = ROWS) -> None:
+    def __init__(self, rows: Sequence[str] = ROWS, *, coat=True) -> None:
         self.names = list(rows)
-        self.doc = AliceDocument(dict.fromkeys([*rows, "idle"]))
-        self.turned = {k: AliceDocument(("idle",), v) for k, v in TURN_VIEW.items()}
+        self.doc = AliceDocument(dict.fromkeys([*rows, "idle"]), coat=coat)
+        self.turned = {k: AliceDocument(("idle",), v, coat=coat) for k, v in TURN_VIEW.items()}
         self.track_parents = dict(V2.TRACK_PARENTS)
 
     def body_tracks(self) -> List[str]:
@@ -222,10 +228,10 @@ PORTRAITS = {
 }
 
 
-def render_portraits(out_dir: Path, **opts) -> List[Path]:
+def render_portraits(out_dir: Path, *, target=TARGET_NAME, **opts) -> List[Path]:
     """Her portraits, drawn large from the same parts, never from the sheet. The staff and the letter are not in them."""
     del opts
-    doc = AliceDocument(ROWS)
+    doc = AliceDocument(ROWS, coat=target == TARGET_NAME)
 
     def frame(row, index, count, face):
         t = doc.frame_time(row, index, count)
@@ -235,7 +241,7 @@ def render_portraits(out_dir: Path, **opts) -> List[Path]:
             look = replace(look, face=replace(face_module.Face(), **face_module.EXPRESSIONS[face]))
         if row != "fight_idle":
             pose = replace(pose, letter=False)
-        doc._solved[row, round(t, 5)] = made = parts.figure(look, view, replace(pose, pole=None, far_grip=None, hands=("loose", "loose")))
+        doc._solved[row, round(t, 5)] = made = parts.figure(look, view, replace(pose, pole=None, far_grip=None, hands=("loose", "loose")), coat=doc.coat)
         v = made[1]
         x, y = on_frame(v, (v.head_point[1][0] + 4, v.head_point[1][1] - 54))
         size = 100 / SCALE
@@ -250,31 +256,38 @@ def render_portraits(out_dir: Path, **opts) -> List[Path]:
             clips[name] = PortraitClip.loop(tuple(frame(row, i, count, face) for i in range(count)), duration_ms=ms)
         else:
             clips[name] = PortraitClip.still(frame(row, index, count, face))
-    return write_portrait_sheet(TARGET_NAME, clips, Path(out_dir), still_clip="portrait")
+    return write_portrait_sheet(target, clips, Path(out_dir), still_clip="portrait")
 
 
-def render(out_dir: str | Path, *, rows: Sequence[str] = ROWS, **opts) -> List[Path]:
+def render(out_dir: str | Path, *, rows: Sequence[str] = ROWS, target=TARGET_NAME, **opts) -> List[Path]:
     del opts
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    sheet = AliceSheet(rows)
+    sheet = AliceSheet(rows, coat=target == TARGET_NAME)
     hits = V2.attack_hitboxes(sheet)
     frame_transform: dict = {}
     outputs = build_sheet(
-        parts=True, frame_transform_out=frame_transform, target=TARGET_NAME, rows=sheet.rows(), render_fn=sheet.render_frame, out_dir=out_dir,
+        parts=True, frame_transform_out=frame_transform, target=target, rows=sheet.rows(), render_fn=sheet.render_frame, out_dir=out_dir,
         frame_size=sheet.frame_size(), auto_crop=False, actor_metadata=dict(ACTOR_METADATA, animation_bindings=V2._bindings(hits)),
         sheet_tuning={"collision_scale": 1.7}, animation_key_map={n: n for n in sheet.names}, attack_hitboxes=hits, track_parents=sheet.track_parents, pose_tracks=sheet.body_tracks())
-    made = publish_rig_flipbook(TARGET_NAME, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir, gait_cycle_px=travel(sheet.names))
+    made = publish_rig_flipbook(target, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir, gait_cycle_px=travel(sheet.names))
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(made.values())
 
 
-def render_canonical(out_dir: str | Path, **opts) -> Path:
+def render_canonical(out_dir: str | Path, *, target=TARGET_NAME, **opts) -> Path:
     del opts
-    sheet = AliceSheet(("idle",))
+    sheet = AliceSheet(("idle",), coat=target == TARGET_NAME)
     with canonical_render_only():
-        outputs = build_sheet(target=TARGET_NAME, rows=sheet.rows(), render_fn=sheet.render_frame, out_dir=Path(out_dir), frame_size=sheet.frame_size(), auto_crop=False)
+        outputs = build_sheet(target=target, rows=sheet.rows(), render_fn=sheet.render_frame, out_dir=Path(out_dir), frame_size=sheet.frame_size(), auto_crop=False)
     return Path(outputs["canonical_transparent"])
 
 
-__all__ = ["ACTOR_METADATA", "ROWS", "TARGET_NAME", "AliceDocument", "AliceSheet", "render", "render_canonical", "render_portraits"]
+TARGETS = {
+    name: dict(render=partial(render, target=name),
+               render_canonical=partial(render_canonical, target=name),
+               render_portraits=partial(render_portraits, target=name))
+    for name in (TARGET_NAME, "alice_v3_knit")
+}
+
+__all__ = ["TARGETS", "ACTOR_METADATA", "ROWS", "TARGET_NAME", "AliceDocument", "AliceSheet", "render", "render_canonical", "render_portraits"]

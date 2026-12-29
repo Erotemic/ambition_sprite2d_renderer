@@ -350,7 +350,7 @@ def console(b, t):
 
 def drums(b):
     """Fuel. The label is honest."""
-    for x, y in ((0, 96), (74, 96), (37, 0)):
+    for x, y in ((0, 96), (74, 96), (37, 6)):
         b.block(x, y + 4, x + 68, y + 92, HEART if y else BLACK, 5); b.rects([(x, y + 28, x + 68, y + 32), (x, y + 62, x + 68, y + 66)], HEART_LO if y else BLACK_LO)
         hazard(b, x + 6, y + 38, x + 60, y + 56, 16)
 

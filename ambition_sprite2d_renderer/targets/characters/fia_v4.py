@@ -29,7 +29,8 @@ FRAME, PIXELS = (320, 270), 2
 #: The effects were drawn for a frame of 384 pixels round a smaller body.
 FX = FRAME[0] * PIXELS / 384
 #: look: (target of v3, form of the drawing, its motion). Her eyes go blank only when she draws on the void: touched Fia keeps her own.
-LOOKS = {"fia_v4": ("fia", "base", "fia"), "fia_v4_touched": ("fia_touched", "mid", "fia"), "fia_v4_partial_void": ("fia_partial_void", "powered", "fia"),
+SHIRT = "fia_v4_shirt"
+LOOKS = {SHIRT: ("fia", "base", "fia"), "fia_v4": ("fia", "base", "fia"), "fia_v4_touched": ("fia_touched", "mid", "fia"), "fia_v4_partial_void": ("fia_partial_void", "powered", "fia"),
          "fia_v4_void": ("fia_void", "void", "fia_void"), "fia_v4_descent_void": ("fia_descent_void", "void", "fia_descent_void")}
 #: How far the air takes her hair and coat back in each move, in degrees, and how much they wave.
 STREAMS = {"walk": (7, 3), "fight_walk": (6, 3), "run": (34, 7), "dash": (42, 5), "dash_attack": (38, 4), "skid": (-16, 6), "land": (0, 5), "jump": (6, 4), "double_jump": (14, 8), "fall": (16, 6), "air_dodge": (-14, 5),
@@ -133,7 +134,7 @@ class Fia(Actor):
 
     def change(self, index, count):
         """Into this look from the look before it."""
-        before = actor(BEFORE[self.name]); t = index / max(1, count - 1); leaving = self.name == "fia_v4"; u = 1 - t if leaving else t; new = t >= .5; who = self if new else before
+        before = actor(BEFORE[self.name]); t = index / max(1, count - 1); leaving = self.target == "fia"; u = 1 - t if leaving else t; new = t >= .5; who = self if new else before
         pose = who.posed("idle", 0.0); body = who.draw([(*pose, 1.0, None)]); mask = who.draw([(*pose, 1.0, None)], to_read=True); sil = V3.Silhouette(mask)
         back, front = V3.swirl_layers(sil, body.size, u, V3.SWIRL_STRENGTH.get(self.target, 1.0)); canvas = Image.new("RGBA", body.size)
         rigdoc.composite_layer(canvas, back, (0, 0), name="swirl_back"); rigdoc.composite_canvas(canvas, body, (0, 0)); filled, amount = V3.shroud_reach(u)
@@ -143,7 +144,7 @@ class Fia(Actor):
         out = Image.new("RGBA", canvas.size); field(out, lambda under: rigdoc.composite_canvas(under, canvas), who.extent(pose[1]), t, level, ease); return out
 
 
-BEFORE = {"fia_v4": "fia_v4_void", "fia_v4_touched": "fia_v4", "fia_v4_void": "fia_v4_touched", "fia_v4_descent_void": "fia_v4_void"}
+BEFORE = {SHIRT: "fia_v4_void", "fia_v4": "fia_v4_void", "fia_v4_touched": "fia_v4", "fia_v4_void": "fia_v4_touched", "fia_v4_descent_void": "fia_v4_void"}
 PORTRAITS = {"default": ("idle", "front", None, None, 150), "portrait": ("idle", "quarter", "calm", 0.0, 0), "talking": ("talk", "front", None, None, 100),
              **{f: ("idle", "quarter", f, 0.0, 0) for f in ("happy", "determined", "angry", "surprised", "worried", "pained", "smug")}}
 
@@ -154,7 +155,7 @@ def actor(name) -> Fia:
     rows = [(r, c["frames"], c["duration_ms"]) for r, c in clips.items()] + [("turnaround", len(TURN), 44), ("turn_away", len(AWAY), 44)]
     if name in BEFORE: rows.append(("transform", V3.TRANSFORM_FRAMES, V3.TRANSFORM_FRAME_MS))
     m = V3._metadata(target); m = {k: v for k, v in m.items() if k != "sockets"}; m["visual"] = dict(m["visual"], canonical_source="ambition_sprite2d_renderer/targets/characters/_fia_v4/drawing.py")
-    return Fia(name=name, target=target, figure=parts.figure, look=lambda f: drawing.Fia(face=drawing.Face(**drawing.FACES[f]), form=form), motion=motion, rows=rows, metadata=m, faces=FACES,
+    return Fia(name=name, target=target, figure=parts.figure, look=lambda f: drawing.Fia(face=drawing.Face(**drawing.FACES[f]), form=form, coat=name != SHIRT), motion=motion, rows=rows, metadata=m, faces=FACES,
                body=(-80, 80, 818), face_box=(-10, -70, 200, 220), frame=FRAME, ground=245.0, portraits=PORTRAITS, made_idle=False, collision_scale=1.7)
 
 

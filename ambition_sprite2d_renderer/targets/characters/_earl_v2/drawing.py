@@ -265,6 +265,15 @@ def draw_boot(p, v, i, pitch=0):
 # ---- tunic ------------------------------------------------------------------------------------------------------------------------
 
 
+def draw_hips(p, v, ink=False):
+    """The waistband stays on the hips when the tunic lifts."""
+    left, right = v.belt
+    middle = sum(leg["hip"][0] for leg in v.rest_legs) / 2
+    p.shape([c(left + 9, 163), (left + 7, 199), (left + 21, 222),
+             (middle, 233), (right - 21, 222), (right - 7, 199),
+             c(right - 9, 163)], "ge_black", line=ink)
+
+
 def draw_torso(p, v):
     """The blue tunic from the shoulders to the belt."""
     x = [q[0] for q in v.torso]; p.shape(v.torso, 'ge_blue')

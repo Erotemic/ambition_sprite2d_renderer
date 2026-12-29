@@ -69,3 +69,4 @@ game:
   extra_rows: [sleep_start, sleep, wake, chair_sit_down, chair_sit_idle, chair_stand_up]
   gear: [stand_collar, goggles_up, rubber_cuffs]
   holds: robot_remote
+  grip: carried

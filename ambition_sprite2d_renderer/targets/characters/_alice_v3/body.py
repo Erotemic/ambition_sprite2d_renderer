@@ -264,10 +264,12 @@ def draw_shoulder_back(p, v, i):
 
 # ---- trunk ------------------------------------------------------------------
 
-def draw_pelvis(p, v):
+def draw_pelvis(p, v, ink=False):
     """Hips and crotch: one mass that both legs come out of. It shows in the opening of the coat."""
     L, R = v.edges; x, y = v.crotch; hl, hr = L['hip'][0] + 4, R['hip'][0] - 4; f = (x + v.split[0]) / 2
-    p.shape([c(L['waist'][0] + 4, 130), (hl, 160), (hl + 1, 185), (x - 14, y + 3), (x, y - 3), (x + 14, y + 3), (hr - 1, 185), (hr, 160), c(R['waist'][0] - 4, 130)], 'trousers', ([c(f + 6, 120), (f + 9, 170), c(x + 6, y + 6), c(200, y), c(200, 120)], 'trousers_sh'), line=False)
+    p.shape([c(L['waist'][0] + 4, 130), (hl, 160), (hl + 1, 185), (x - 14, y + 3), (x, y - 3), (x + 14, y + 3), (hr - 1, 185), (hr, 160), c(R['waist'][0] - 4, 130)], 'trousers', ([c(f + 6, 120), (f + 9, 170), c(x + 6, y + 6), c(200, y), c(200, 120)], 'trousers_sh'), line=ink)
+    if ink or v.view == "side":
+        return
     p.mark([(v.split[0], 140), (f + 2, 180), (x, y - 3)], width=v.a.fine)
     for o in (-1, 1): p.mark([(x, y - 3), (x + o * 8, y - 9), (x + o * 15, y - 19)], width=v.a.fine)
 
@@ -307,10 +309,26 @@ NECK = 14               # half width of her neck. The shirt collar goes round it
 def draw_neck(p, v):
     m = v.neck; w = NECK; p.shape([c(m - w, -14), c(m - w, 10), (m, 15), c(m + w, 10), c(m + w, -14)], 'skin', ([c(m - w - 3, -8), (m, 6), c(m + w + 3, 3), c(m + w + 3, -20), c(m - w - 3, -20)], 'skin_sh'))
 
+def draw_knit(p, v):
+    """The hem overlaps the top of the trousers."""
+    def edge(e):
+        return [e["shoulder"], e["armpit"], e["bust"], e["under"], e["waist"], c(e["hip"][0], 148)]
+    left, right = v.edges
+    m = v.neck
+    p.shape([c(m - NECK, 14), *edge(left), (m, 151), *reversed(edge(right)), c(m + NECK, 14)], "knit")
+    draw_roll_neck(p, v)
+
+
 def draw_shirt(p, v):
     """The shirt in the V of the coat, and its collar: a band that goes round the neck and sits inside the lapels."""
     near = v.lapels[0]; far = v.lapels[1] or dict(point=near['point'], inner_low=v.edges[1]['armpit'], inner_top=(24, 24), top=(22, 12)); m, w = v.neck, NECK + .6; tilt = 3 if v.view == 'side' else 0
     p.shape([c(m - w, 14), c(m + w, 14 + tilt), far['inner_top'], far['inner_low'], c(*near['point']), near['inner_low'], near['inner_top']], 'knit', ([c(m + 7, 10), (m + 9, 40), c(near['point'][0] + 1, 78), c(120, 78), c(120, 0)], 'knit_sh'))
+    draw_roll_neck(p, v)
+
+
+def draw_roll_neck(p, v):
+    m, w = v.neck, NECK + .6
+    tilt = 3 if v.view == "side" else 0
     p.shape([c(m - w, 7 - tilt), (m - w * .55, 10.6 - tilt * .5), (m, 12), (m + w * .55, 10.8 + tilt * .6), c(m + w, 7.4 + tilt), c(m + w, 20 + tilt), (m + w * .55, 23.6 + tilt * .6), (m, 25), (m - w * .55, 23.4 - tilt * .5), c(m - w, 19.6 - tilt)], 'knit', ([c(m + 6, 5), c(m + 7, 32), c(m + 40, 32), c(m + 40, 5)], 'knit_sh'))
 
 def draw_lapel(p, v, i):
@@ -327,7 +345,7 @@ def draw_strap(p, v):
     q = Pen(p.line, p.fine); a, b, bend = v.strap; band(q, a, b, 5, bend)
     if v.view == 'front': band(q, (-47, 116), (-35, 143), 4.5, 0)         # the other end, from behind her hip
     Pen.count += 1; k = f'k{Pen.count}'; p.out.append(f'<clipPath id="{k}">' + ''.join(f'<path d="{d}"/>' for d in v.body_paths) + f'</clipPath><g clip-path="url(#{k})">{"".join(q.out)}</g>')
-    for line in v.shoulder_lines: p.mark(line, width=v.a.line)
+
 
 def band(p, a, b, w, bend):
     """A flat strap of half width w. ``bend`` moves its middle to the right of the line from a to b."""

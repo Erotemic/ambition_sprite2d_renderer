@@ -58,7 +58,11 @@ def figure(look, view, pose=None):
         add("skirt", lambda p: E.draw_skirt(p, v, up)); add("gold_star", lambda p: E.draw_order(p, v, 0, up)); add("silver_star", lambda p: E.draw_order(p, v, 1, up))
 
     if turned_view: arm(1)
-    legs(); skirt(); trunk("torso", E.draw_torso); trunk("belt", E.draw_belt); trunk("belt_keeper", E.draw_belt_keeper)
+    trunk("hips_ink", lambda p, v: E.draw_hips(p, v, ink=True))
+    legs()
+    trunk("hips", E.draw_hips)
+    skirt()
+    trunk("torso", E.draw_torso); trunk("belt", E.draw_belt); trunk("belt_keeper", E.draw_belt_keeper)
     trunk("ribbons", E.draw_ribbons); trunk("medals", E.draw_medals); trunk("star_medals", E.draw_star_medals); trunk("sash", E.draw_sash); trunk("buckle", E.draw_buckle)
     if not turned_view: arm(1); arm(0)
     trunk("collar_back", E.draw_collar_back); f.head("head", lambda p: E.draw_head(p, v)); f.on_head("cap", lambda p: E.draw_cap(p, v), (H["neck"][0], -150)); trunk("collar", E.draw_collar); epaulette(1)
