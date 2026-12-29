@@ -102,6 +102,8 @@ FACES = {
 # Airborne rows lift the body this far and tuck the boots under it: the jump and
 # fall rows ride above the feet anchor by about as much.
 AIR_RISE = -5.0
+# How much of a shoulder's way forward the body goes.
+SHOULDER_LUNGE = 0.5
 TUCK: Dict[str, Foot] = {"near": (-4.0, 11.0, 25.0), "far": (3.0, 13.0, 20.0)}
 
 def rest(body: RigBody, at: float, *, air: bool = False) -> Key:
@@ -220,26 +222,26 @@ def _pose(body: RigBody, key: Key, other_side: bool = False, item: bool = False)
     near one is, not by the direction its own blade is drawn."""
     blade_arm, off_arm = ("far", "near") if other_side else ("near", "far")
     turn = OTHER_SIDE_TURN.get(key.turn, key.turn) if other_side else key.turn
+    # The chassis is a rigid box and each arm stays in its socket, so a shoulder
+    # that goes forward takes the body with it.
+    lunge = key.lunge + SHOULDER_LUNGE * key.shoulder
     ankles = {}
     for side in SIDES:
         dx, lift, pitch = key.feet.get(side, (0.0, 0.0, 0.0))
         x, y = body.ankle_rest[side]
         if key.air:
             # The boots ride with the body.
-            x += key.lunge
+            x += lunge
             y += key.drop
         ankles[side] = ((x + dx, y - lift), body.foot_rest[side] + pitch)
     pose = WorldPose(
-        root_x=key.lunge,
+        root_x=lunge,
         root_y=key.drop,
         pelvis=0.35 * key.torso,
         torso=key.torso,
         head=key.head,
         squash=key.squash,
         head_dy=key.head_sink,
-        # The torso TURNS by sliding its shoulders: the near one comes forward
-        # as the chest swings toward the target, the far one goes back.
-        shoulder_dx={blade_arm: key.shoulder, off_arm: -0.6 * key.shoulder},
         arms={
             blade_arm: Arm(
                 key.near[0],
