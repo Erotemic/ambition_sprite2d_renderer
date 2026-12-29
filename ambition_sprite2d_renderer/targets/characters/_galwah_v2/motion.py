@@ -140,7 +140,7 @@ class Motion:
 
 def on_floor(pose, points):
     """The pose, moved up or down until the lowest of ``points`` of his body, his knees and his soles is on the floor."""
-    v = Placed(LOOK, "side", pose); g = math.radians(pose.lean * .35 + pose.head); head = v.move((2, -4))[1] - 80 * math.cos(g) - 12 * math.sin(g) + HEAD; low = max([v.move(q)[1] for q in points] + [head] + [v._sole(J, R) for J, R in zip(v.legs, v.rest_legs)] + [J["knee"][1] + KNEE for J in v.legs]); return replace(pose, root=(pose.root[0], pose.root[1] + v.s.floor - low))
+    v = Placed(LOOK, "side", pose); g = math.radians(pose.lean * .35 + pose.head); head = v.move((2, -4))[1] + 1.08 * (HEAD - 80 * math.cos(g) - 12 * math.sin(g)); low = max([v.move(q)[1] for q in points] + [head] + [v._sole(J, R) for J, R in zip(v.legs, v.rest_legs)] + [J["knee"][1] + KNEE for J in v.legs]); return replace(pose, root=(pose.root[0], pose.root[1] + v.s.floor - low))
 
 
 def _free(pose):

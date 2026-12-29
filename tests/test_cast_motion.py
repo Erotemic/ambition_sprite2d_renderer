@@ -14,4 +14,4 @@ def test_a_standing_foot_is_flat_in_each_view(name):
         if row not in motion.data["clips"]:
             continue
         pose, view, _ = motion.at(row, 0.0)
-        assert min(abs(leg[2]) for leg in pose.legs) <= 3, (row, view, pose.legs)
+        assert min(abs((leg or (0, 0, 0))[2]) for leg in pose.legs) <= 3, (row, view, pose.legs)

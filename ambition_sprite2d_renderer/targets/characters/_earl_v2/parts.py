@@ -37,7 +37,7 @@ def figure(look, view, pose=None):
         for i in (1, 0):
             J, (l1, l2), (g1, g2) = f.leg(i); n = NAMES[i]; thigh, shin = E.thigh_outline(s, l1, k), E.shin_outline(s, l2, k)
             f.ink(f"{n}_thigh_ink", thigh, J["hip"], g1); f.ink(f"{n}_shin_ink", shin, J["knee"], g2)
-            f.add(f"{n}_thigh", lambda p: p.shape(thigh, "e_black", line=False), J["hip"], g1); f.add(f"{n}_shin", lambda p: p.shape(shin, "e_black", line=False), J["knee"], g2)
+            f.add(f"{n}_thigh", lambda p: p.shape(thigh, "ge_black", line=False), J["hip"], g1); f.add(f"{n}_shin", lambda p: p.shape(shin, "ge_black", line=False), J["knee"], g2)
             f.shoe(i, E.draw_boot)
 
     def epaulette(i):
