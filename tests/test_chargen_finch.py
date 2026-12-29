@@ -221,7 +221,7 @@ def test_finch_feather_detail_changes_small_marks_not_head_geometry():
 def test_ken_sparrow_recipe_and_expression_parts():
     from ambition_sprite2d_renderer.targets.characters.townsfolk import SPECS, load, publication_rows
     from ambition_sprite2d_renderer.chargen.rig import draw_views
-    spec, game = load(SPECS / 'math_ken_sparrow.chargen.yaml')
+    spec, game = load(SPECS.parent / 'lineage_variants' / 'math_ken_sparrow_first.chargen.yaml')
     assert game['character_id'] == 'npc_math_ken_sparrow'
     assert spec.head.species == 'finch' and spec.head.eye_aperture < 1.
     assert {'idle', 'talk', 'walk', 'think', 'wave'} <= set(publication_rows(game))

@@ -82,3 +82,21 @@ def test_a_person_over_the_draw_budget_of_one_body_still_shares(tmp_path):
         files = wardrobes._products(store, "wardrobe_x", {"target:a": "a", "target:b": "b"}, work)
     assert {f"{TIERS['full']}/{name}_parts.ron" for name in ("a", "b", "wardrobe_x")} <= files.keys()
     assert not any("baked" in path.read_text() for path, *_ in files.values() if path.suffix == ".ron")
+
+
+def test_a_wardrobe_that_no_character_uses_is_taken_away(monkeypatch):
+    """The people of History left the shared bodies. Each has a part table of
+    its own, so the wardrobe that held those tables must go in the same step."""
+    from ambition_sprite2d_renderer import wardrobes
+
+    member, own = {"a_parts.ron": {"role": wardrobes.MEMBER_ROLE}}, {"a_parts.ron": {"role": "runtime"}}
+    bundles = {"old": {"parents": {"target:a": "was_a", "target:b": "was_b"}, "files": {}}, "kept": {"parents": {"target:c": "was_c"}, "files": {}},
+               "was_a": {"files": member}, "was_b": {"files": member}, "new_a": {"files": own}, "new_b": {"files": own}, "was_c": {"files": member}}
+
+    class Shelf:
+        bundle = staticmethod(bundles.__getitem__)
+    monkeypatch.setattr(wardrobes, "members", lambda: {"kept": ["c"]})
+    selected = {"wardrobe:old": "old", "wardrobe:kept": "kept", "target:a": "was_a", "target:b": "was_b", "target:c": "was_c"}
+    assert wardrobes.without_members(Shelf, selected) == set()
+    assert wardrobes.without_members(Shelf, selected | {"target:a": "new_a"}) == set()
+    assert wardrobes.without_members(Shelf, selected | {"target:a": "new_a", "target:b": "new_b"}) == {"wardrobe:old"}

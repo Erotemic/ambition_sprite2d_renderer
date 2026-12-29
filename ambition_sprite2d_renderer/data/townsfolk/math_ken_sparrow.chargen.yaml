@@ -3,10 +3,11 @@
 schema: ambition-chargen-v1
 name: Ken Sparrow
 base: slim_male
+family: toon
 seed: 1921
 body:
   height_cm: 168
-  head: 0.185
+  head: 0.176
   shoulders: 0.96
   chest: 0.98
   waist: 1.02
@@ -14,21 +15,14 @@ body:
   belly: 0.12
   legs: 0.98
   arms: 1.0
-  neck: 0.85
+  neck: 1.25
   limbs: 0.94
   age: 0.67
+  rest_arm_splay: -3.0
 head:
   species: finch
   muzzle: 1.10
-  beak_depth: 0.94
-  cap: 1.0
-  face_patch: 0.0
-  crown_sweep: 0.38
-  crown_recession: 0.82
-  cheek_taper: 0.68
-  eye_aperture: 0.68
-  feather_detail: 0.55
-  crown_color: '#40362f'
+  portrait: ken_sparrow
 face:
   eye_shape: round
   eye_size: 1.10
@@ -54,7 +48,6 @@ outfit:
   outer_color: '#40414a'
   outer_open: true
   outer_finish: three_piece
-  suit_style: lounge
   trim_color: '#4b4d57'
   bottom: trousers
   bottom_color: '#40414a'
@@ -64,7 +57,6 @@ outfit:
   hat: none
   accessories: []
   accent_color: '#44363b'
-  wardrobe: []
 game:
   character_id: npc_math_ken_sparrow
   description: >-
@@ -76,3 +68,4 @@ game:
   rows: townsfolk
   extra_rows: [think, wave]
   action_set: bare_hands
+  gear: [necktie]

@@ -100,6 +100,22 @@ def build(store, bundles: dict, sources: dict, chain: dict, *, mode, state_of, h
     return result, failed
 
 
+def without_members(store, bundles: dict) -> set[str]:
+    """The wardrobes in ``bundles`` that no character uses now. Each character
+    that such a wardrobe was made of has a part table of its own, or is not
+    published. While the wardrobe is selected, that table has two owners."""
+    used = members()
+    result = set()
+    for unit, key in bundles.items():
+        if not unit.startswith("wardrobe:") or unit.removeprefix("wardrobe:") in used:
+            continue
+        waits = [parent for parent in store.bundle(key)["parents"] if parent in bundles
+                 and any(row["role"] == MEMBER_ROLE for row in store.bundle(bundles[parent])["files"].values())]
+        if not waits:
+            result.add(unit)
+    return result
+
+
 def _products(store, name: str, parents: dict, work: Path) -> dict:
     from .authoring.part_flipbook import REALIZE_PARTS, PartFlipbook
     from .authoring.part_wardrobe import share

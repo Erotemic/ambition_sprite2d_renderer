@@ -837,6 +837,7 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                 "files": sorted({logical for key in replacements.values() for logical in store.bundle(key)["files"]})}
     started = time.monotonic()
     retired = {f"target:{alias}" for alias, owner in owners.items() if f"target:{owner}" in replacements}
+    retired |= wardrobes.without_members(store, selected["bundles"] | replacements)
     if maintain_atlases:
         keep = failed_names | {alias for alias, owner in owners.items() if owner in failed_names}
         for name in keep:
