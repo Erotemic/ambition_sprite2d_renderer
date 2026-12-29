@@ -115,12 +115,15 @@ def figure(look, view, pose=None):
     elif ahead: skirt(1); legs()
     else: legs((1,)); skirt(1); legs((0,))
     trunk("hips", lambda p: M.draw_hips(p, v))
+    trunk("neck", lambda p: M.draw_neck(p, v))
+    trunk("chest", lambda p: M.draw_vest(p, v))
+    trunk("shirt_collar", lambda p: M.draw_shirt_collar(p, v))
     if back:
-        trunk("chest", lambda p: M.draw_vest(p, v), lambda p: M.draw_neck(p, v)); skirt(1); skirt(0)
+        skirt(1)
+        skirt(0)
         if on: trunk("coat_chest", lambda p: M.draw_chest(p, v, 0), lambda p: M.draw_tab(p, v))
         arm(1); arm(0); epaulette(1); epaulette(0)
         collar(0); head(); tail(); return f.parts, v
-    trunk("chest", lambda p: M.draw_vest(p, v), lambda p: M.draw_neck(p, v))
     if turned_view and not ahead: skirt(1, top=True)
     if view == "front": skirt(1)
     if on: trunk("far_chest", lambda p: M.draw_chest(p, v, 1), lambda p: M.draw_collar(p, v, 1), lambda p: M.draw_lapel(p, v, 1))
