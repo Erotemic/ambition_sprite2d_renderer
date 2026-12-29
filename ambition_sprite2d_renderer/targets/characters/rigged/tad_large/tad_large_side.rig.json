@@ -41,21 +41,21 @@
    "name": "head",
    "parent": "chest",
    "offset": [
-    8.0,
-    -111.0
+    12.0,
+    -115.0
    ],
-   "length": 65.2763,
-   "rest_angle": -84.7261
+   "length": 68.0294,
+   "rest_angle": -88.3153
   },
   {
    "name": "jaw",
    "parent": "head",
    "offset": [
-    18.7664,
-    18.3527
+    20.4617,
+    15.4051
    ],
    "length": 36.6879,
-   "rest_angle": 157.2789
+   "rest_angle": 160.8681
   },
   {
    "name": "far_arm",
@@ -531,6 +531,20 @@
    "rest_angle": 0.0
   },
   {
+   "name": "neck_ink",
+   "bone": "chest",
+   "z": 22.0,
+   "kind": "sprite",
+   "include": [
+    "neck-ink"
+   ],
+   "pivot": [
+    548.0,
+    496.0
+   ],
+   "rest_angle": 0.0
+  },
+  {
    "name": "collar_near_ink",
    "bone": "chest",
    "z": 22.0,
@@ -567,10 +581,10 @@
     "far-horn-ink"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261
+   "rest_angle": -88.3153
   },
   {
    "name": "near_horn_ink",
@@ -581,10 +595,10 @@
     "near-horn-ink"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261
+   "rest_angle": -88.3153
   },
   {
    "name": "collar_back",
@@ -609,10 +623,10 @@
     "skull-ink"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261
+   "rest_angle": -88.3153
   },
   {
    "name": "goatee_ink",
@@ -624,7 +638,7 @@
    ],
    "pivot": [
     604.0,
-    240.0
+    226.0
    ],
    "rest_angle": 72.5528
   },
@@ -840,6 +854,48 @@
    "rest_angle": 0.0
   },
   {
+   "name": "neck",
+   "bone": "chest",
+   "z": 39.0,
+   "kind": "sprite",
+   "include": [
+    "neck"
+   ],
+   "pivot": [
+    548.0,
+    496.0
+   ],
+   "rest_angle": 0.0
+  },
+  {
+   "name": "collar_near",
+   "bone": "chest",
+   "z": 40.0,
+   "kind": "sprite",
+   "include": [
+    "collar-near"
+   ],
+   "pivot": [
+    548.0,
+    496.0
+   ],
+   "rest_angle": 0.0
+  },
+  {
+   "name": "collar_front",
+   "bone": "chest",
+   "z": 40.0,
+   "kind": "sprite",
+   "include": [
+    "collar-front"
+   ],
+   "pivot": [
+    548.0,
+    496.0
+   ],
+   "rest_angle": 0.0
+  },
+  {
    "name": "far_horn",
    "bone": "head",
    "z": 41.0,
@@ -848,10 +904,10 @@
     "far-horn"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261
+   "rest_angle": -88.3153
   },
   {
    "name": "skull",
@@ -862,10 +918,10 @@
     "skull"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261
+   "rest_angle": -88.3153
   },
   {
    "name": "mouth",
@@ -876,10 +932,10 @@
     "mouth"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261
+   "rest_angle": -88.3153
   },
   {
    "name": "near_horn",
@@ -890,10 +946,10 @@
     "near-horn"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261
+   "rest_angle": -88.3153
   },
   {
    "name": "goatee",
@@ -905,7 +961,7 @@
    ],
    "pivot": [
     604.0,
-    240.0
+    226.0
    ],
    "rest_angle": 72.5528
   },
@@ -918,10 +974,10 @@
     "eye-open"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261,
+   "rest_angle": -88.3153,
    "opacity_channel": "eye.open",
    "opacity_default": 1.0
   },
@@ -934,10 +990,10 @@
     "eye-angry"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261,
+   "rest_angle": -88.3153,
    "opacity_channel": "eye.angry"
   },
   {
@@ -949,10 +1005,10 @@
     "eye-shut"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261,
+   "rest_angle": -88.3153,
    "opacity_channel": "eye.shut"
   },
   {
@@ -964,10 +1020,10 @@
     "eye-dead"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261,
+   "rest_angle": -88.3153,
    "opacity_channel": "eye.dead"
   },
   {
@@ -979,10 +1035,10 @@
     "face"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261
+   "rest_angle": -88.3153
   },
   {
    "name": "goggles",
@@ -993,38 +1049,10 @@
     "goggles"
    ],
    "pivot": [
-    564.0,
-    274.0
+    572.0,
+    266.0
    ],
-   "rest_angle": -84.7261
-  },
-  {
-   "name": "collar_front",
-   "bone": "chest",
-   "z": 57.0,
-   "kind": "sprite",
-   "include": [
-    "collar-front"
-   ],
-   "pivot": [
-    548.0,
-    496.0
-   ],
-   "rest_angle": 0.0
-  },
-  {
-   "name": "collar_near",
-   "bone": "chest",
-   "z": 58.0,
-   "kind": "sprite",
-   "include": [
-    "collar-near"
-   ],
-   "pivot": [
-    548.0,
-    496.0
-   ],
-   "rest_angle": 0.0
+   "rest_angle": -88.3153
   },
   {
    "name": "near_fist_ink",

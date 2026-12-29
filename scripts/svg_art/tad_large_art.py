@@ -48,10 +48,10 @@ GROUND = 800.0
 J = dict(
     body=(368.0, 482.0),
     chest=(368.0, 436.0),
-    neck=(384.0, 214.0),
-    head_top=(396.0, 84.0),
-    jaw=(424.0, 180.0),
-    jaw_tip=(446.0, 250.0),
+    neck=(392.0, 206.0),
+    head_top=(396.0, 70.0),
+    jaw=(424.0, 166.0),
+    jaw_tip=(446.0, 236.0),
     near_shoulder=(284.0, 270.0),
     near_elbow=(238.0, 396.0),
     near_wrist=(282.0, 502.0),
@@ -74,7 +74,7 @@ J = dict(
 
 #: Half the width of a leg at the hip, the ankle, the mouth of the bell.
 LEG = dict(thigh=29.0, ankle=43.0, bell=70.0)
-HEAD = dict(x=396.0, y=132.0, half_width=68.0, top=64.0, chin=198.0)
+HEAD = dict(x=396.0, y=118.0, half_width=68.0, top=50.0, chin=184.0)
 
 
 def tint(a: str, b: str, t: float) -> str:
@@ -197,16 +197,25 @@ def trunk() -> None:
 
 
 def collar() -> None:
-    """The stand collar of his coat, open at the front."""
+    """The stand collar of his coat, and the neck in it.
+
+    All of the collar is BEHIND the head: its two wings open to the sides, and no
+    turn of the head puts a wing on the face. It is steel, as Tad's own collar is
+    pale: the black goatee shows on it. The neck is what joins the two."""
     c = C
-    rear = smooth([(318, 206, True), (300, 128, True), (346, 156), (420, 158), (476, 122, True), (470, 206, True)])
+    rear = smooth([(312, 214, True), (300, 150, True), (346, 172), (440, 172), (488, 148, True), (478, 214, True)])
     ink("collar_back", "chest", 14, rear)
-    part("collar-back", "Collar - Behind", "collar_back", "chest", 24, [path(rear, c["armor_lo"], INK, LW), line([(304, 134), (346, 161), (420, 163), (472, 128)], c["steel"], 4.0)])
-    near = smooth([(322, 218, True), (296, 128, True), (338, 170), (378, 226, True)])
-    front = smooth([(478, 214, True), (490, 128, True), (462, 168), (440, 222, True)])
-    for name, sil, edge in (("near", near, [(299, 134), (339, 175), (374, 221)]), ("front", front, [(488, 134), (465, 172), (445, 217)])):
+    part("collar-back", "Collar - Behind", "collar_back", "chest", 24, [path(rear, c["steel_dk"], INK, LW)])
+    # The neck: a dark post with three steel rings.
+    neck = smooth([(362, 150, True), (430, 150, True), (434, 190), (440, 232, True), (420, 252), (386, 244), (360, 226, True), (360, 190)])
+    ink("neck", "chest", 22, neck)
+    rings = [q for y in (182, 200, 218) for q in (line([(352, y - 3), (398, y + 6), (444, y - 3)], INK, 13), line([(352, y - 3), (398, y + 6), (444, y - 3)], c["steel_dk"], 8), line([(392, y + 4), (428, y - 1)], c["steel"], 3.0))]
+    part("neck", "Neck", "neck", "chest", 39, clipped("clip-neck", neck, [path(neck, c["armor_lo"])] + rings) + [path(neck, "none", INK, LW)])
+    near = smooth([(304, 226, True), (268, 118, True), (324, 158), (366, 200), (392, 262, True), (344, 250)])
+    front = smooth([(486, 224, True), (520, 118, True), (472, 158), (440, 200), (424, 262, True), (460, 250)])
+    for name, sil, edge in (("near", near, [(272, 124), (322, 164), (360, 205), (386, 254)]), ("front", front, [(516, 124), (474, 164), (445, 205), (428, 254)])):
         ink(f"collar_{name}", "chest", 22, sil)
-        part(f"collar-{name}", f"Collar - {name}", f"collar_{name}", "chest", 58 if name == "near" else 57, [path(sil, c["armor"], INK, LW), line(edge, c["steel"], 4.4)])
+        part(f"collar-{name}", f"Collar - {name}", f"collar_{name}", "chest", 40, [path(sil, c["steel_lo"], INK, LW), line(edge, c["steel_hi"], 4.0)])
 
 
 # ---- the head: Tad ----------------------------------------------------------------------
@@ -220,8 +229,8 @@ def horn(base, tip, bend, width):
 def head() -> None:
     c, h = C, HEAD
     x, y, w = h["x"], h["y"], h["half_width"]
-    for name, sil, lit in (("far_horn", horn((446, 98), (494, 0), (12, 4), 46), [(452, 78), (474, 38), (489, 12)]),
-                           ("near_horn", horn((342, 104), (300, -4), (-16, 4), 58), [(330, 80), (310, 42), (301, 12)])):
+    for name, sil, lit in (("far_horn", horn((446, y - 34), (494, y - 132), (12, 4), 46), [(452, y - 54), (474, y - 94), (489, y - 120)]),
+                           ("near_horn", horn((342, y - 28), (300, y - 136), (-16, 4), 58), [(330, y - 52), (310, y - 90), (301, y - 120)])):
         ink(name, "head", 23, sil)
         part(name.replace("_", "-"), name.replace("_", " ").title(), name, "head", 41 if name[0] == "f" else 49, [path(sil, c["armor"], INK, LW), line(lit, c["sheen"], 3.4)])
     skull = smooth([(x - w, y - 4), (x - w * .82, y - 50), (x - 8, h["top"]), (x + w * .74, y - 48), (x + w, y - 2), (x + w * .94, y + 34), (x + w * .60, h["chin"] - 6), (x + 6, h["chin"]), (x - w * .62, h["chin"] - 14), (x - w * .96, y + 30)])

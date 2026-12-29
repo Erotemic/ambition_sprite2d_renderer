@@ -73,7 +73,7 @@ ACTOR_METADATA = {
     },
     # Points on the drawn frame, at rest.
     "sockets": {
-        "head": {"source": "tad_large.geometry", "point": _px(396.0, 120.0)},
+        "head": {"source": "tad_large.geometry", "point": _px(396.0, 106.0)},
         "heart": {"source": "tad_large.geometry", "point": _px(396.0, 336.0)},
         "near_fist": {"source": "tad_large.geometry", "point": _px(290.0, 552.0)},
         "far_claw": {"source": "tad_large.geometry", "point": _px(590.0, 536.0)},
@@ -133,15 +133,15 @@ def _anchor(bone: str, x: float, y: float) -> Tuple[str, Point]:
 A = {
     "heart": _anchor("chest", 396.0, 336.0),
     "blast": _anchor("chest", 470.0, 336.0),
-    "eyes": _anchor("head", 422.0, 138.0),
+    "eyes": _anchor("head", 422.0, 124.0),
     "fist": _anchor("near_hand", 296.0, 604.0),
     "near_boot": _anchor("near_foot", 316.0, 800.0),
     "far_boot": _anchor("far_foot", 440.0, 800.0),
     "spark1": _anchor("chest", 480.0, 250.0),
-    "spark2": _anchor("head", 350.0, 130.0),
+    "spark2": _anchor("head", 350.0, 116.0),
     "spark3": _anchor("body", 330.0, 500.0),
     "smoke1": _anchor("chest", 330.0, 220.0),
-    "smoke2": _anchor("head", 390.0, 70.0),
+    "smoke2": _anchor("head", 390.0, 56.0),
     "smoke3": _anchor("chest", 470.0, 220.0),
 }
 
@@ -226,7 +226,7 @@ def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Imag
 
 
 FACE = FaceGuide(
-    center_x=S(396.0, 0)[0] * ART_SCALE, center_y=S(0, 120.0)[1] * ART_SCALE, width=240.0 * ART_SCALE, height=250.0 * ART_SCALE,
+    center_x=S(396.0, 0)[0] * ART_SCALE, center_y=S(0, 106.0)[1] * ART_SCALE, width=240.0 * ART_SCALE, height=250.0 * ART_SCALE,
     source_width=FRAME_SIZE[0], source_height=FRAME_SIZE[1],
 )
 
