@@ -1161,6 +1161,15 @@ TWEENED_ROWS = tuple(
 )
 
 
+def pose_tracks() -> Tuple[str, ...]:
+    """The parts that glide from pose to pose also when their picture changes.
+
+    From behind, an upright pose of a part is stored as another picture than a
+    leaned one. Such a part held still until the next pose while the rest of
+    the body moved, so a bow or a hat slid off the head as Scout climbed."""
+    return tuple(part["name"] for part in load_back_doc().data["parts"])
+
+
 def render(out_dir: str | Path, **opts):
     return _render_with_products(out_dir, **opts)[0]
 
@@ -1264,6 +1273,7 @@ def _render_with_products(out_dir: str | Path, **opts):
         hurtbox_parts=hurtbox_parts_for_rows(ROBOT_ROWS),
         pose_bodies="authored",
         tween_rows=TWEENED_ROWS,
+        pose_tracks=pose_tracks(),
     )
     keys = (
         "spritesheet", "yaml", "ron", "actor", "canonical",

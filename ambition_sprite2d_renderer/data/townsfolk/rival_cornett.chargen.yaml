@@ -32,5 +32,5 @@ game:
   rows: full
   extra_rows: [sleep_start, sleep, wake]
   gear: [brass_buttons, epaulettes, sash_ends]
-  holds: cornet
+  holds: sabre
   grip: blade

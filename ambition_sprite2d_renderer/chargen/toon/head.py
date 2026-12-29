@@ -221,6 +221,18 @@ class Head:
               if (a[1] - y) * (b[1] - y) <= 0 and a[1] != b[1]]
         return min(xs), max(xs)
 
+    # What a hat goes over.
+
+    #: How far over a person's the band of a hat is on this head.
+    HAT_UP = 0.0
+
+    def skull_edge(self, y: float):
+        """The two sides of the skull at the height ``y``, or None over it."""
+        return self.edge(y) if self.skull_top() < y < self.low else None
+
+    def skull_top(self) -> float:
+        return min(y for _x, y in self.points)
+
     def seen(self, alpha: float) -> float:
         """How much of a feature at ``alpha`` faces the eye, 0 to 1."""
         return max(0.0, math.cos(math.radians(alpha + self.yaw)))

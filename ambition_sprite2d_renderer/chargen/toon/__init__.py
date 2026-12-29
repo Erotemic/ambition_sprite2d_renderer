@@ -10,7 +10,8 @@ only the drawing: a list of ``Part`` for each view.
     head       the head, the face and its expressions
     beast      the heads of the animals
     solid      one outline round balls and cones, for them
-    hair       haircuts, beards, glasses and hats
+    hair       haircuts, beards and glasses
+    hats       hats: solids that go round any head
     kimono     a kimono, its obi and geta, a wig and the paint of a face
     details    armour, bags, badges and trim, on the clothes
     gear       what a target adds: things in the hands, and ``details``

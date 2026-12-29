@@ -33,5 +33,5 @@ game:
   rows: full
   extra_rows: [sleep_start, sleep, wake]
   gear: [turned_cuffs, soot, docking_fines, cravat]
-  holds: long_match
-  grip: staff
+  holds: rapier
+  grip: blade

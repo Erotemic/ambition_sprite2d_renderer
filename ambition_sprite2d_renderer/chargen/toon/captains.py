@@ -1,8 +1,8 @@
 """Rival captains of Roo Badely: their hats and their marks.
 
 Each of them comes one time, with a grudge that nobody explains
-(`ambition_story`, arcs/voyage-of-the-beagle.md). A hat has the seat that all
-hats have (``hair.seat``), so a captain can be a person or an animal.
+(`ambition_story`, arcs/voyage-of-the-beagle.md). Their hats are
+solids as all hats are (``hats``), so a captain can be a person or an animal.
 """
 
 from __future__ import annotations
@@ -13,101 +13,46 @@ from ...authoring.toon_pen import box, oval, path, poly
 from ..draw import SIDES
 from .details import GOLD, across, at_waist, cuff, detail, ends, on, round_, under_belt
 from .hair import hat_of, on_band, seat
-from .library import part
+from .hats import Brim, corner, hat
 from .stage import FINE, IN, INK, LIT, OUT, RIM, lerp, mix, shade_of
 
 HEMP, WEED, SHELL, PALM = (222, 184, 120), (74, 122, 74), (232, 222, 198), (196, 172, 92)
 
 
-def _cocked(p, st, h, tone, trim, weave=None, burnt=None):
-    """A hat with its brim turned up on three sides. From the front it has two
-    high wings and a dip; from the side it is a boat, high at the stern, with
-    its bow over the brow. The crown shows only in the dip."""
-    hh, q = h.hh, on_band(h, seat(st, h, hat_of(st)))
-    if st.turn < .1:
-        edge = [(-1.62, -.40), (-1.12, -.43), (-.56, -.335), (0, -.270), (.56, -.335), (1.12, -.43), (1.62, -.40)]
-        low = [(1.20, -.10), (.86, .055), (0, .100), (-.86, .055), (-1.20, -.10)]
-        crown = [(-.72, -.20), (-.62, -.42), (0, -.49), (.62, -.42), (.72, -.20)]
-    else:
-        t = h.t
-        back, bow = lerp(-1.42, -1.58, t), lerp(1.62, 1.86, t)
-        edge = [(back, -.44), (-.92, -.455), (-.20, -.41), (.62, -.300), (1.18, -.205), (bow, -.125)]
-        low = [(lerp(1.26, 1.36, t), .015), (.72, .080), (-.20, .092), (-.94, .040), (lerp(-1.16, -1.24, t), -.16)]
-        crown = [(-.52, -.30), (-.40, -.49), (.14, -.50), (.60, -.40), (.76, -.20)]
-    char = []
-    if burnt:
-        # The corner on the left of the picture is gone.
-        char = burnt[0 if st.turn < .1 else 1]
-        edge, low = [*char, *edge[2:]], low[:-1]
-    if st.spec.head.species != "cephalopod":
-        # A head that goes up through the hat is its crown.
-        p.shape(path([q(*c) for c in crown]) + " Z", mix(tone, INK, .20), OUT, 0, 0)
-    top = poly([q(*c) for c in char]).removesuffix("Z").rstrip() + " L " + path([q(*c) for c in edge[len(char):]])[2:] if char else path([q(*c) for c in edge])
-    p.shape(top + " L " + path([q(*c) for c in low])[2:] + " Z", tone, OUT, (-hh * .10, 0), LIT, (lambda: weave(p, q)) if weave else None)
-    if trim:
-        line = path([q(u * .955, v + .030) for u, v in edge[max(0, len(char) - 1):]])
-        p.line(line, hh * .038 + RIM * .8)
-        p.line(line, hh * .038, trim)
-    return q
+def _flaps(a):
+    """How high the brim stands at an angle: up between three corners, that
+    are over the brow and behind each ear."""
+    return .41 - .33 * corner(a, 3) ** 1.5
 
 
-@part("hat", "tricorne", band=(.250, .205))
-def _tricorne(p, st, h, tone, accent):
-    """A captain's hat of three corners, with an edge of braid."""
-    _cocked(p, st, h, tone, accent)
+TRICORNE = ((0, .98), (.18, .96), (.32, .82), (.41, .56), (.44, .28))
+hat("tricorne", TRICORNE, Brim(lambda a: .09 + .34 * corner(a, 3) ** 2.2, _flaps, braid=.036))
 
 
-#: What the fire left of one corner, from the front and from the side.
-CHAR = (((-1.10, -.02), (-1.16, -.20), (-1.00, -.14), (-.90, -.31), (-.76, -.22), (-.62, -.36)),
-        ((-1.08, -.02), (-1.16, -.22), (-1.00, -.15), (-.84, -.36), (-.68, -.26), (-.50, -.43)))
+def _burnt(a):
+    """The fire had the corner behind his right ear."""
+    d = abs((a + 120 + 180) % 360 - 180)
+    return max(0.0, 1 - d / 46)
 
 
-@part("hat", "burnt_tricorne", band=(.250, .205))
-def _burnt(p, st, h, tone, accent):
-    """The same hat, and a fire had one of its corners. It is almost out."""
-    q, hh = _cocked(p, st, h, tone, accent, burnt=CHAR), h.hh
-    edge = CHAR[0 if st.turn < .1 else 1]
-    p.shape(poly([*[q(*c) for c in edge], *[q(u + .20, v + .10) for u, v in reversed(edge)]]), (40, 30, 38), IN * .8, 0, 0)
-    for u, v in edge[1::2]:
-        x, y = q(u + .06, v + .045)
-        p.fill(oval(x, y, hh * .022), (255, 132, 44))
+def _ragged(a):
+    return .05 * math.sin(math.radians(a * 17))
 
 
-@part("hat", "palm_tricorne", band=(.250, .205))
-def _palm(p, st, h, tone, accent):
-    """A captain's hat that a man wove from palm leaves, on an island."""
-    dark = mix(tone, INK, .34)
-
-    def weave(p, q):
-        for i in range(-8, 9):
-            a, b = q(i * .22 - .14, -.46), q(i * .22 + .14, .11)
-            p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", FINE * 1.1, dark)
-            a, b = q(i * .22 + .16, -.46), q(i * .22 - .12, .11)
-            p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", FINE * .8, dark, .7)
-    q = _cocked(p, st, h, tone, None, weave=weave)
-    # The ends of the leaves stand off the corners.
-    for u, v, du, dv in ((-1.54, -.39, -.30, -.10), (-1.48, -.31, -.38, .00), (1.54, -.38, .30, -.09), (1.46, -.30, .38, .01)) if st.turn < .1 else ((-1.36, -.42, -.28, -.12), (-1.34, -.33, -.38, -.02)):
-        a, b, c = q(u, v), q(u + du, v + dv), q(u, v + .05)
-        p.shape(poly([a, b, c]), tone, IN, 0, 0)
+hat("burnt_tricorne", TRICORNE, Brim(lambda a: (.09 + .34 * corner(a, 3) ** 2.2) * (1 - .8 * _burnt(a)), lambda a: _flaps(a) * (1 - .3 * _burnt(a)) + (_ragged(a) if _burnt(a) > .1 else 0), braid=.036))
 
 
-@part("hat", "bicorne", band=(.235, .195))
-def _bicorne(p, st, h, tone, accent):
-    """An admiral's hat, far too tall, across the head, with a cockade."""
-    hh, q = h.hh, on_band(h, seat(st, h, hat_of(st)))
-    if st.turn < .1:
-        d = [(-1.72, .02), (-1.42, -.17), (-.86, -.43), (0, -.56), (.86, -.43), (1.42, -.17), (1.72, .02), (.86, .062), (0, .085), (-.86, .062)]
-    else:
-        w = lerp(1.26, 1.04, h.t)
-        d = [(-w, .02), (-w * .92, -.30), (-w * .42, -.53), (.12, -.56), (w * .66, -.42), (w * 1.02, -.16), (w * 1.05, .02), (.40, .075), (-.40, .075)]
-    p.shape(path([q(*c) for c in d], True), tone, OUT, (-hh * .12, 0), LIT)
-    ridge = path([q(u * .93, v + .040) for u, v in (d[1:6] if st.turn < .1 else d[1:6])])
-    p.line(ridge, hh * .036 + RIM * .8)
-    p.line(ridge, hh * .036, accent)
-    if st.front:
-        x, y = q(.0 if st.turn < .1 else .34, -.25)
-        for r, c in ((.105, (244, 236, 214)), (.070, (196, 44, 52)), (.034, accent)):
-            p.shape(oval(x, y, hh * r * (1 if st.turn < .1 else .86), hh * r), c, IN * .8, 0, 0)
+def _palm(p, f, tone, accent):
+    for i in range(-150, 181, 24):
+        if f.sees(i) > .1:
+            p.line(path([f.on(i, up, f.width(up)) for up in (0, .2, .34)]), FINE * 1.1, mix(tone, INK, .34))
+
+
+hat("palm_tricorne", TRICORNE, Brim(lambda a: .09 + .34 * corner(a, 3) ** 2.2 + .035 * math.sin(math.radians(a * 11)), lambda a: _flaps(a) + .03 * math.sin(math.radians(a * 15))), marks=_palm)
+
+
+#: Fore and aft, as an admiral has it.
+hat("bicorne", ((0, .98), (.22, .93), (.42, .66), (.55, .34), (.60, .12)), Brim(lambda a: -.24 + .28 * corner(a, 2) ** .5 + .38 * corner(a, 2) ** 2.5, lambda a: .60 - .52 * corner(a, 2) ** .9, braid=.036))
 
 
 @detail

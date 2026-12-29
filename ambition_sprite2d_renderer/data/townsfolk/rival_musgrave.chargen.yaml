@@ -33,5 +33,5 @@ game:
   rows: full
   extra_rows: [sleep_start, sleep, wake]
   gear: [torn_cuffs, patches]
-  holds: castaway_spoon
+  holds: cutlass
   grip: blade

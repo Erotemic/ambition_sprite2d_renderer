@@ -34,5 +34,5 @@ game:
   rows: full
   extra_rows: [sleep_start, sleep, wake]
   gear: [rope_harness, rope, turned_cuffs]
-  holds: monkey_fist
+  holds: cutlass
   grip: blade

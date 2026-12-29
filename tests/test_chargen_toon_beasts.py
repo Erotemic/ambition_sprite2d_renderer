@@ -216,3 +216,23 @@ def test_the_near_lapel_rolls_round_the_neck_at_three_quarters():
     shape = re.search(r'<path d="(M [^"]+Z)" fill="[^"]+" fill-opacity="1.0"/>', "".join(el.xml for el in drawn.els)).group(1)
     ys = [float(q.split(",")[1]) for q in re.findall(r"-?[\d.]+,-?[\d.]+", shape)]
     assert min(ys) > fig.y_nb - 2.0 * fig.k
+
+
+@pytest.mark.parametrize("species", BEASTS)
+@pytest.mark.parametrize("hat", ["tricorne", "bowler", "top_hat", "beanie", "peaked_cap", "campaign"])
+def test_the_skull_of_an_animal_is_in_its_hat(species, hat):
+    """Over the band there is hat, and the ears that come through it. The head
+    never goes up behind the hat or out at its side."""
+    from ambition_sprite2d_renderer.chargen.svgout import Canvas
+    from ambition_sprite2d_renderer.chargen.toon import hats
+    from ambition_sprite2d_renderer.chargen.toon.library import get
+    from ambition_sprite2d_renderer.chargen.toon.stage import Stage
+    fig = build(specs.check(beast(species, outfit={"hat": hat})))
+    for view in VIEWS:
+        head = BEASTS[species](Stage(fig, view, Canvas(1.0, (0.0, 0.0))))
+        fit = hats.Fit(head.st, head, get("hat", hat).solid, hats.ends_of(head.st, head, 0.0))
+        (x0, y0), (x1, y1) = fit.ends
+        assert min(y0, y1) - fit.tall * max(up for up, _k in fit.solid.crown) < head.skull_top() + .02, f"{view.key}: the crown is not as tall as the skull"
+        for s, x, y in ((-1, x0, y0), (1, x1, y1)):
+            edge = head.skull_edge(y)
+            assert edge is None or s * (x - edge[(s + 1) // 2]) > -.02 or head.hat_seat(), f"{view.key}: the band is narrower than the skull"

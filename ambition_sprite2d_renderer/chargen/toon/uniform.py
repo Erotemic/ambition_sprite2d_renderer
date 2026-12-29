@@ -15,7 +15,8 @@ from ...authoring.toon_pen import box, oval, path, poly
 from ..draw import SIDES
 from .details import GOLD, Cuirass, across, cuff, detail, ends, far, ga_mark, on, on_shoulder, ring_line, shoulder_pad, under_belt
 from .figure import limb
-from .hair import _closed, _peaked_cap, bow, hat_of, on_band, seat
+from . import hats
+from .hair import _closed, bow, hat_of, on_band, seat
 from .library import part
 from .stage import FINE, IN, INK, LIT, OUT, RIM, lerp, mix, shade_of, vivid
 
@@ -97,16 +98,19 @@ def _suppression_helmet(p, st, h, tone, accent):
     _dome(p, st, h, mix(tone, INK, .18), accent)
 
 
-@part("hat", "authority_command_cap", band=(.235, .205))
-def _command_cap(p, st, h, tone, accent):
-    _peaked_cap(p, st, h, tone, tone)
-    q, hh = on_band(h, seat(st, h, hat_of(st))), h.hh
-    a, b = q(-1, -.028), q(1, -.028)
-    p.line(bow((a[0] + 1, a[1]), (b[0] - 1, b[1]), hh * (.05 if st.front else .02)), IN * 1.4, accent)
-    if st.front and st.turn < .9:
-        x, y = lerp(q(0, 0)[0], q(1, 0)[0], h.t * 1.28), q(0, -.215)[1]
-        p.shape(oval(x, y, hh * .092 * max(.6, st.view.c), hh * .098), mix(tone, INK, .45), IN * .9, 0, 0)
-        ga_mark(p, x, y, hh * .078, max(.6, st.view.c), accent)
+def _command_mark(p, f, tone, accent):
+    """The band and the cord of an officer's cap, with the mark of the office."""
+    hh = f.h.hh
+    f.strap(p, 0, .115, mix(tone, INK, .50))
+    p.line(path(f.belt(.022)), IN * 1.4, accent)
+    see = f.sees(0)
+    if see > .3:
+        x, y = f.on(0, .205, 1.16)
+        p.shape(oval(x, y, hh * .092 * max(.6, see), hh * .098), mix(tone, INK, .45), IN * .9, 0, 0)
+        ga_mark(p, x, y, hh * .078, max(.6, see), accent)
+
+
+hats.hat("authority_command_cap", hats.OFFICER, hats.OFFICERS_PEAK, rise=.16, over=_command_mark)
 
 
 def _visor(st, w) -> None:

@@ -118,6 +118,16 @@ class Beast(Head):
         mid = -.04 * self.s
         return mid + (a - mid) * self.HAT, mid + (b - mid) * self.HAT
 
+    def discs(self):
+        return [(self.turned(l, z), v, r) for form in self.skull() for l, z, v, r in form]
+
+    def skull_edge(self, y: float):
+        cut = [(x, math.sqrt(r * r - (y - v) ** 2)) for x, v, r in self.discs() if abs(y - v) < r]
+        return (min(x - w for x, w in cut), max(x + w for x, w in cut)) if cut else None
+
+    def skull_top(self) -> float:
+        return min(v - r for _x, v, r in self.discs())
+
     def brow(self, alpha: float, v: float):
         if self.EYE[1] is None:
             return self.on(alpha, v, .012)
@@ -158,7 +168,18 @@ class Beast(Head):
         p.shape(path(pts, True), self.ear_tone(), OUT * .9, (-1.6, 0), LIT)
 
     def upright(self, p, s, ear) -> None:
-        p.shape(self.round([self.stalk(ear, s)], 0, .04), self.ear_tone(), OUT * .9, (-1.6, 0), LIT, lambda: self.hollow(p, s, ear))
+        draw = lambda: p.shape(self.round([self.stalk(ear, s)], 0, .04), self.ear_tone(), OUT * .9, (-1.6, 0), LIT, lambda: self.hollow(p, s, ear))
+        if not self.hatted:
+            return draw()
+        # It comes up out of a slot in the hat: the near lip is over its base.
+        l, z, v, r = ear[0]
+        x, y = self.put(s * l, z, v)
+        w, t = r * self.hh * lerp(1.0, .80, self.st.turn) + 1.6, r * self.hh * .30
+        p.fill(oval(x, y, w, t), INK)
+        lip = f"L {x - w},{y} A {w} {t} 0 0 0 {x + w},{y}"
+        far = 3 * self.hh
+        p.within(f"M {x - far},{y - far} L {x - far},{y} {lip} L {x + far},{y} L {x + far},{y - far} Z", draw)
+        p.line(f"M {x - w},{y} A {w} {t} 0 0 0 {x + w},{y}", OUT * .8)
 
     def hollow(self, p, s, ear) -> None:
         """The inside of an ear, that is open to the front."""
@@ -661,7 +682,7 @@ class Alligator(Beast):
     HAT = .80
     HAT_TALL = .72
     #: How far the brim of a hat goes down under its band.
-    BRIMS = {"brimmed": .10, "helmet": .06}
+    BRIMS = {"brimmed": .10, "helmet": .08, "hard_hat": .08}
     #: Where the wig sits: back, down, and its size.
     WIG = (-.13, .20, .80)
     IRIS = (238, 190, 62)
@@ -1001,6 +1022,8 @@ class Cephalopod(Beast):
     TICKS = ()
     PHILTRUM = False
     PALE = .2
+    #: A hat sits on the mantle, which is over a person's crown.
+    HAT_UP = .30
 
     def skull(self):
         return [cone((0, -.02, .44, .42), (0, -.16, .14, .50), 7), cone((0, -.16, .14, .50), (0, -.30, -.04, .42), 6), cone((0, .02, .56, .36), (0, .06, .78, .28), 4)]
