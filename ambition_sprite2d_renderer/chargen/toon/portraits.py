@@ -431,6 +431,9 @@ class Crested(Finch):
     BIB = None
     #: The lower end of the throat: (down, radius).
     THROAT = (1.04, .235)
+    #: How long a feather is half turned. There its way to the back and its way
+    #: to the side add up, so it is the longest of all the views.
+    HALF_TURNED = 1.0
     #: Whether the crest comes over the face, or lies behind it.
     WILD = True
 
@@ -439,6 +442,8 @@ class Crested(Finch):
         return super().round(forms, soft, every)
 
     def feather(self, root, bend, tip, wide):
+        if .1 < self.st.turn < .9:
+            bend, tip = (tuple(lerp(a, b, self.HALF_TURNED) for a, b in zip(root, q)) for q in (bend, tip))
         out = []
         for i in range(44):
             t = i / 43
@@ -536,6 +541,7 @@ class Garrett(Crested):
     throat and large brown eyes."""
     HORN = (164, 158, 162)
     BIB = (236, 104, 72)
+    HALF_TURNED = .56
     EYE = (26.0, (.200, .250, .465), 1.06)
     BEAK = ((.29, .585, .120), (.54, .680, .026))
     LOWER = ((.28, .665, .078), (.45, .700, .022))
