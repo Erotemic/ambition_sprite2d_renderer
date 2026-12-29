@@ -180,7 +180,10 @@ def publication_rows(game: dict) -> list[str]:
     base = {"townsfolk": TOWNSFOLK_ROWS, "full": PUBLISH_ROWS}[rows] if isinstance(rows, str) else rows
     weapon = ["fight_draw", "fight_stow"] if "workshop_wrench" in game.get("gear", []) else []
     held = HOLDING_ROWS if game.get("holds") else ()
-    return list(dict.fromkeys([*base, *held, *game.get("extra_rows", []), *weapon]))
+    rows = [*base, *held, *game.get("extra_rows", []), *weapon]
+    if "chair_sit_idle" in rows:
+        rows.extend(("chair_talk", "chair_look_back", "lie_awake", "lie_talk"))
+    return list(dict.fromkeys(rows))
 
 
 def inspection(path: Path) -> dict:

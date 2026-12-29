@@ -1488,6 +1488,21 @@ def build_library(fig: Figure, grip: str = "blade", *,
     listen = k.sitting(root=(-0.12, -0.23, 0.0), lean=8, head=(3, 0), **chair_feet)
     add(_seq("chair_sit_down", 6, 100, False, _even([stand, lower, chair]), view="front_3q", cat="social"))
     add(_seq("chair_sit_idle", 12, 150, True, _cycle([chair, listen, chair]), view="front_3q", cat="social"))
+    speech = talk_keys("neutral")
+    add(_seq("chair_talk", 6, 100, True, [
+        (t, replace(chair, hands={**chair.hands, R: key.hands[R]}, face=key.face,
+                    head=key.head, extra=key.extra)) for t, key in speech
+    ], view="front_3q", cat="social"))
+    # The front view lets the eyes look back over the shoulder.
+    glance = k.sitting(root=(-0.12, -0.23, 0.0), side=-8, head=(-4, -12),
+                       face="look_right", **chair_feet)
+    add(_seq("chair_look_back", 6, 150, True,
+             _cycle([glance, replace(glance, head=(-2, -10))]), view="front", cat="social"))
+    awake = k.lying(face_up=True, blink=0.0, head=(12, -8))
+    add(_seq("lie_awake", 6, 150, True, _cycle([awake, replace(awake, head=(10, -8))]), cat="social"))
+    add(_seq("lie_talk", 6, 100, True, [
+        (t, replace(awake, face=key.face, head=(12 + key.head[0], -8))) for t, key in speech
+    ], cat="social"))
     add(_seq("chair_stand_up", 6, 100, False, _even([chair, lower, stand]), view="front_3q", cat="social"))
     reach = k.sitting(root=(-0.12, -0.23, 0.0), rh=k.hand(R, .86, .43, .25, pole=(.7, .4, -.4)),
                       head=(5, 0), **chair_feet)
