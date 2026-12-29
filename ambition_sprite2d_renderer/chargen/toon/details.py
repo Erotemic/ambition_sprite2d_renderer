@@ -18,7 +18,7 @@ from ...authoring.toon_pen import box, oval, path, poly
 from ...gate_administration_mark import PLAIN, Mark, mark_points
 from ..draw import SIDES
 from ..drape import PANEL_BONES
-from .figure import HANGS, SEATED, Clothes, _hem, _joint, lap_hem, limb, st_neck, tie_at, trunk_outline
+from .figure import HANGS, SEATED, Clothes, _hem, _joint, _lap, lap_hem, limb, st_neck, tie_at, trunk_outline
 from .stage import COOL, FAR, FINE, IN, INK, LIT, OUT, RIM, Stage, lerp, mix, shade_of, vivid
 
 GOLD, STEEL, LEATHER, LINEN = (240, 190, 84), (176, 188, 204), (134, 84, 52), (248, 240, 222)
@@ -147,7 +147,22 @@ def chain_mail(st, w):
         # The nearest place of the edge is the lowest.
         d = path(left) + f" Q {(xa + xb) / 2},{ya + 4.4 * k} {xb},{yb} L " + path(right[::-1])[2:] + " Z"
         p.shape(d, MAIL, OUT, shade_of(28 * k), LIT, lambda: (body_rings(p, y0 + 5 * k, end + 1 * k, 2.4 * k, 5.0 * k), p.line(f"M {xa},{ya - 1.2 * k} Q {(xa + xb) / 2},{ya + 3.2 * k} {xb},{yb - 1.2 * k}", 1.9 * k, GOLD)))
-    st.part("mail_skirt", "pelvis", 22.5, skirt)
+    st.part("mail_skirt", "pelvis", 22.5, skirt, **HANGS)
+
+    def lap(p, pose):
+        # It is short: it goes over the lap, to the knees.
+        (x0, y0), (x1, y1) = lap_hem(st, .47, *pose)
+        top, low = fig.y_belt - 2 * k, max(y0, y1) + 14 * k
+        a, b = min(st.span(fig.y_belt, 12 * k)[0], x0, x1), max(st.span(fig.y_belt, 12 * k)[1], x0, x1)
+
+        def marks():
+            for i in range(-1, round((low - top) / (size * 2.0))):
+                for j in range(round((b - a) / (size * 2.2)) + 2):
+                    _ring(p, a + (j + .5 * (i % 2)) * size * 2.2, top + (i + .5) * size * 2.0, size, dark)
+            p.line(path([(x0, y0 - 1.2 * k), (x1, y1 - 1.2 * k)]), OUT, GOLD)
+        _lap(st, p, MAIL, .47, *pose, marks=marks)
+    for name, channel, *pose in SEATED:
+        st.part(f"mail_skirt_{name}", "pelvis", 22.5, lambda p, pose=pose: lap(p, pose), channel=channel, shown=0)
 
     for depth, side, _ in SIDES:
         S, E, W = ends(st, side, "shoulder", "elbow", "wrist")
@@ -284,6 +299,26 @@ def breastplate(st, w):
             cuff(p, st, S, E, r * .96, r * .96, .20, .40, tone, OUT * .9)
             p.shape(shoulder_pad(st, side, S, E, (r * .86, r * 1.03, r), -.12, .24), tone, OUT * .9, shade_of(r * 2), LIT)
         on(st, on_shoulder(st, depth), f"{depth}_shoulder_cap", cap, .10)
+
+
+@detail
+def dividers(st, w):
+    """A pair of brass compasses that hangs from the belt, over the hip."""
+    k, y, a = st.k, st.fig.y_belt + 3.0 * st.k, 27
+    if not st.sees(a):
+        return
+    x, near = st.at(a, y, 5.0 * k)[0], max(.6, st.view.facing(a))
+
+    def draw(p):
+        top, foot = (x, y + 2.0 * k), y + 20.0 * k
+        for way in (-1, 1):
+            leg = (x + way * 5.2 * k * near, foot)
+            p.line(path([top, leg]), 2.6 * k, INK)
+            p.line(path([top, leg]), 1.4 * k, GOLD)
+        p.line(path([(x - 3.0 * k * near, y + 12.6 * k), (x, y + 13.8 * k), (x + 3.0 * k * near, y + 12.6 * k)]), 1.0 * k, INK)
+        p.shape(oval(top[0], top[1], 2.5 * k), GOLD, IN, 0, 0)
+    # On a chair they are under the table.
+    st.part("dividers", "pelvis", 25.2, draw, **HANGS)
 
 
 @detail

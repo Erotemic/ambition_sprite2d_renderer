@@ -559,7 +559,7 @@ def resident(target: str, temper: Dict[str, dict]):
 def knight():
     """Sir Cumference: he sits as straight as his armour lets him, and wins
     with a fist in the air."""
-    return resident("valley_knight", {"lose": dict(lean=8.0), "lean_in": dict(lean=8.0)})
+    return resident("hobford_cumference", {"lose": dict(lean=8.0), "lean_in": dict(lean=8.0)})
 
 
 def cricket():

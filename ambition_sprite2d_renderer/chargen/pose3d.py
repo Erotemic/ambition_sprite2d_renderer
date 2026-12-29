@@ -701,23 +701,25 @@ class ViewSolver:
     def finish_cloth(self, channels: Dict[str, float]) -> None:
         """Resolve cloth after final limb IK, without altering any limb."""
         from .drape import (PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
-                            skirt_shape_channels, seated_channels, sewn_open_coat)
+                            skirt_shape_channels, seated_channels, sewn_open_coat, SEATED_VIS)
         from .mantle import FLAP_BONES, mantle_channels
 
         coat = all(b in self.bone_len for b in PANEL_BONES)
         skirt = SKIRT_BONE in self.bone_len
         mantle = any(b in self.bone_len for b in FLAP_BONES)
-        if not (coat or skirt or mantle):
+        # The skirt of a shirt of mail does not swing, but it goes over the lap.
+        laps = self.fig.spec.family == 'toon' and SEATED_VIS[0] in self.opacity_channels
+        if not (coat or skirt or mantle or laps):
             return
         world, _ = self._probe.solve("rest", 0., sampled_channels=channels)
         if coat:
             channels.update(cloth_channels(world, self.rest_world, self.view,
                                            px_per_cm=self.px,
                                            joined_waist=sewn_open_coat(self.fig.spec.outfit)))
+        if laps:
+            channels.update(seated_channels(world, self.rest_world))
         if skirt:
             channels.update(skirt_channels(world, self.rest_world, px_per_cm=self.px, soft=self.fig.spec.outfit.bottom_cut == "soft_flared"))
-            if self.fig.spec.family == 'toon':
-                channels.update(seated_channels(world, self.rest_world))
             if self.skirt_profiles:
                 channels.update(skirt_shape_channels(world,self.rest_world,self.fig,
                     self.skirt_profiles,channels,px_per_cm=self.px))

@@ -1,0 +1,43 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: Sir Cumference
+base: heavy_male
+family: toon
+seed: 314
+body:
+  height_cm: 178
+  age: 0.55
+  belly: 0.8
+  rest_arm_splay: 5
+hair:
+  style: short
+  facial: circles
+palette:
+  skin: '#e2b391'
+  hair: '#8a4b2a'
+face:
+  mouth: smile
+  brow: arched
+outfit:
+  top: sweater
+  sleeves: long
+  neckline: crew
+  top_color: '#858d96'
+  outer: vest
+  outer_length: hip
+  outer_color: '#bcc6d2'
+  bottom: trousers
+  bottom_color: '#2f4770'
+  shoes: boots
+  shoe_color: '#43342a'
+  hat: kettle_helm
+  hat_color: '#aeb9c6'
+  accessories:
+  - belt
+  accent_color: '#2f5fa8'
+game:
+  character_id: npc_fantasy_knight
+  extra_rows: [chair_sit_down, chair_sit_idle, chair_stand_up, item_swing]
+  description: Sir Cumference, a knight who walked out of Math Town and joined the adventurers of Hobford. A round man in round armour, with a moustache waxed into two circles, a helmet with a wide round brim and a pair of brass compasses on his belt.
+  gear: [chain_mail, breastplate, dividers]
+  holds: laser_sword

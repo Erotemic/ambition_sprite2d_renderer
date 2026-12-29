@@ -20,7 +20,7 @@ from .depth import BodyDepthFrame, DepthSorter
 from .ground_contact import fit_contact_ray
 from .pose3d import ViewSolver, Foot, SIDES, _rot2, _angle, _wrap, solve_reachable3 as solve3
 from .drape import (sewn_open_coat, PANEL_BONES, SKIRT_BONE, cloth_channels, skirt_channels,
-                    skirt_shape_channels, seated_channels)
+                    skirt_shape_channels, seated_channels, SEATED_VIS)
 from .mantle import mantle_channels
 from ..authoring.rigdoc import RigDocument, sample_channel_spec
 
@@ -310,10 +310,10 @@ class ProjectedSolver(ViewSolver):
             channels.update(cloth_channels(world,self.fk_rest,self.view,px_per_cm=self.px,
                                            open_front=self.fig.spec.outfit.outer_drape == "open_hanging",
                                            joined_waist=sewn_open_coat(self.fig.spec.outfit)))
+        if self.fig.spec.family == 'toon' and SEATED_VIS[0] in self.opacity_channels:
+            channels.update(seated_channels(world, self.fk_rest))
         if SKIRT_BONE in world:
             channels.update(skirt_channels(world,self.fk_rest,px_per_cm=self.px, soft=self.fig.spec.outfit.bottom_cut == "soft_flared"))
-            if self.fig.spec.family == 'toon':
-                channels.update(seated_channels(world, self.fk_rest))
             if self.skirt_profiles:
                 channels.update(skirt_shape_channels(world,self.fk_rest,self.fig,self.skirt_profiles,channels,px_per_cm=self.px))
         channels.update(mantle_channels(world,self.fk_rest))

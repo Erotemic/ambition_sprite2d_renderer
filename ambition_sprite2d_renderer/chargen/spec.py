@@ -54,7 +54,8 @@ HAIR_STYLES = ("bald", "balding", "buzz", "short", "side_part", "curly", "afro",
                "nihongami", "center_part") + HAIR_STYLE_VARIANTS
 # Explicit authored choices; the seeded facial-hair distribution is unchanged.
 FACIAL_HAIR_VARIANTS = ("chevron", "pencil", "handlebar", "horseshoe", "boxed_beard", "van_dyke", "braided_beard", "fan_beard")
-FACIAL_HAIR = ("none", "stubble", "mustache", "goatee", "full_beard", "chops") + FACIAL_HAIR_VARIANTS
+#: ``circles`` is the moustache of Sir Cumference, in the toon family only.
+FACIAL_HAIR = ("none", "stubble", "mustache", "goatee", "full_beard", "chops") + FACIAL_HAIR_VARIANTS + ("circles",)
 
 TOPS = ("tshirt", "shirt", "tunic", "blouse", "sweater")
 SLEEVES = ("short", "long", "rolled")

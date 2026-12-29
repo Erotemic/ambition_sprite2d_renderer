@@ -48,7 +48,7 @@ for _name, _facts in {
     "tufts": dict(cut=FRINGE, over=OVER, stand=.05, tail="tufts"),
 }.items():
     add("hair", _name, **_facts)
-for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "goatee": dict(lip=True, chin=True), "full_beard": dict(lip=True, jaw=True), "boxed_beard": dict(lip=True, jaw=True), "fan_beard": dict(lip=True, jaw=True, fan=.34),
+for _name, _facts in {"none": {}, "stubble": {}, "mustache": dict(lip=True), "handlebar": dict(lip=True, waxed=True), "circles": dict(lip=True, waxed=True, circles=True), "goatee": dict(lip=True, chin=True), "full_beard": dict(lip=True, jaw=True), "boxed_beard": dict(lip=True, jaw=True), "fan_beard": dict(lip=True, jaw=True, fan=.34),
                       "braided_beard": dict(lip=True, jaw=True, braids=True), "chops": dict(lip=True, cheeks=True)}.items():
     add("beard", _name, **_facts)
 add("hat", "none")
@@ -555,6 +555,38 @@ def _beard_braids(p, st, h, tone, long):
         p.shape(oval(x, y + n * hh * .11 - hh * .02, fat * .62, fat * .42), vivid(st.spec.outfit.accent_color), IN, 0, 0)
 
 
+def _waxed(p, h, tone, side, circles=False):
+    """A waxed moustache: each half goes out along the lip, and its end turns up.
+    With ``circles`` the end goes round until it meets itself. That one is Sir
+    Cumference's."""
+    hh = h.hh
+    m = h.at(.385 * h.wide, .700) if side else h.on(0, .700, .03)
+    out = 37 if circles else 44
+    for s in (-1, 1):
+        if side and s > 0:
+            continue
+        end = h.at((.13 if circles else .14) * h.wide, .755) if side else h.on(s * out, .755, .03)
+        run = end[0] - m[0]
+        if abs(run) < hh * .07:
+            continue
+        way = 1 if run > 0 else -1
+        at = lambda t, dy: (m[0] + run * t, lerp(m[1], end[1], min(t, 1)) + dy * hh)
+        if not circles:
+            curl = lambda dx, dy: (end[0] + way * dx * hh, end[1] + dy * hh)
+            p.shape(path([at(0, -.018), at(.45, -.052), at(.86, -.030), curl(.050, -.045), curl(.058, -.115), curl(.012, -.128),
+                          curl(.100, -.140), curl(.118, -.040), curl(.050, .034), at(.62, .052), at(0, .034)], True), tone, IN, 0, LIT)
+            continue
+        # A wheel of wax, as thick as the end of the lip, with the cheek in it.
+        wax, r = hh * .030, hh * .098
+        x, y = end[0] + way * r * .62, end[1] - r * .78
+        wheel = oval(x, y, r, r)
+        lip = path([at(0, -.018), at(.45, -.050), at(.92, -.012), (x, y + r - wax * .4), (x, y + r + wax * .5), at(.62, .056), at(0, .034)], True)
+        p.line(wheel, wax + 2 * IN)
+        p.shape(lip, tone, IN, 0, LIT)
+        p.line(wheel, wax, tone)
+        p.fill(lip, tone)
+
+
 def _beard(st, h, kind, tone):
     hh, hair = h.hh, st.spec.hair
     full, side = hair.beard_width, st.turn > .9
@@ -586,6 +618,9 @@ def _beard(st, h, kind, tone):
             x, half = h.turned(0, .335), lerp(.10, .075, h.t)
             p.shape(path([h.at(x + dx * half, y) for dx, y in ((-1, .885), (0, .868), (1, .885), (.62, 1.0), (.1, 1.085), (-.62, 1.0))], True), tone, IN, (-1.6, 0), LIT)
         if not kind.lip:
+            return
+        if kind.waxed:
+            _waxed(p, h, tone, side, kind.circles)
             return
         if side:
             # One half, from under the nose to the corner of the mouth.

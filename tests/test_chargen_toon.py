@@ -653,3 +653,19 @@ def test_red_cheeks_are_only_on_a_person_whose_record_asks_for_them():
     assert 0 < len(maras) < len(list(RECORDS.glob("mara_*.chargen.yaml"))) - 1
     assert len(asks) < 40
     assert specs.Face().cheek_color == 0.0
+
+
+def test_mail_lies_in_the_lap_of_a_person_on_a_chair(tmp_path, monkeypatch):
+    """The skirt of a shirt of mail does not hang through the knees of one who sits."""
+    from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
+    from ambition_sprite2d_renderer.chargen.drape import SEATED_VIS
+    from ambition_sprite2d_renderer.targets.characters import townsfolk
+
+    record, game = townsfolk.load(townsfolk.SPECS / "hobford_cumference.chargen.yaml")
+    monkeypatch.setattr(townsfolk, "publication_rows", lambda _game: ["idle", "chair_sit_idle"])
+    doc = RigDocument.load(townsfolk.write_resident(record, game, tmp_path).rigs["front_3q"])
+    drawn = {part["name"]: part.get("opacity_channel") for part in doc.parts}
+    assert [drawn[name] for name in ("mail_skirt", "mail_skirt_half_sits", "mail_skirt_sits")] == list(SEATED_VIS)
+    seen = [doc.sample("chair_sit_idle", .3)[name] for name in SEATED_VIS]
+    assert seen == [0.0, 0.0, 1.0]
+    assert not set(SEATED_VIS) & set(doc.clips["idle"]["channels"]), "a standing person keeps the skirt that hangs"

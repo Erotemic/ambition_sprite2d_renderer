@@ -849,9 +849,10 @@ def lap_hem(st: Stage, hang: float, near, far, near_foot, far_foot, up: float = 
     return [(hip[0] + s * (lerp(a[0], b[0], down) * leg + dx * k), hip[1] + lerp(a[1], b[1], down) * leg) for a, b, dx in ((near, near_foot, -7.5), (far, far_foot, 8.5))]
 
 
-def _lap(st: Stage, p, tone, hang: float, near, far, near_foot, far_foot, *, front: bool = False) -> None:
+def _lap(st: Stage, p, tone, hang: float, near, far, near_foot, far_foot, *, front: bool = False, marks=None) -> None:
     """The cloth of a skirt over bent legs: over the lap, over the knees and down
-    the shins to its hem. ``front``: an apron, which does not go under the legs."""
+    the shins to its hem. ``front``: an apron, which does not go under the legs.
+    ``marks``: what is drawn on the cloth, for its folds."""
     fig, k, s = st.fig, st.k, 1.0 if st.view.s >= 0 else -1.0
     hip, leg = st.p((0.0, fig.y_hip, 0.0)), fig.sole_y - fig.y_hip
     # A joint of the pose, on the screen.
@@ -879,7 +880,7 @@ def _lap(st: Stage, p, tone, hang: float, near, far, near_foot, far_foot, *, fro
             a, b = at(near, calf * .6, 1.0), at(far, calf * .2, 2.0)
             c, d = hem_back, hem_front
             p.line(path([(lerp(a[0], b[0], t), lerp(a[1], b[1], t) + 2 * k), (lerp(c[0], d[0], t), lerp(c[1], d[1], t) - 1)]), FINE, dark)
-    p.shape(path(edge) + " L " + path(lap[::-1])[2:] + " Z", tone, OUT, shade_of(20 * k), LIT, folds)
+    p.shape(path(edge) + " L " + path(lap[::-1])[2:] + " Z", tone, OUT, shade_of(20 * k), LIT, marks or folds)
 
 
 def _to_the_waist(st: Stage, p, bottom: float, ease: float, flare: float, tone, shade, marks) -> None:
