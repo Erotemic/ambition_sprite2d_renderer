@@ -268,7 +268,7 @@ SPEC = CreatureSpec(
     svg_ground_y=860.0,
     frame_size=(560, 600),
     rows=[
-        ("dormant", 8, 180, True), ("boot", 24, 85, False), ("rest", 10, 120, True), ("walk", 12, 90, True), ("punch", 18, 60, False), ("stomp", 18, 60, False), ("grab", 16, 65, False), ("heart", 20, 65, False),
+        ("dormant", 8, 180, True), ("boot", 48, 42, False), ("rest", 10, 120, True), ("walk", 12, 90, True), ("punch", 18, 60, False), ("stomp", 18, 60, False), ("grab", 16, 65, False), ("heart", 40, 32, False),
         ("takeoff", 14, 70, False), ("fly", 8, 80, True), ("dash", 6, 65, True), ("hit", 5, 80, False), ("stunned", 8, 120, True), ("death", 22, 95, False),
     ],
     clips=CLIPS,
