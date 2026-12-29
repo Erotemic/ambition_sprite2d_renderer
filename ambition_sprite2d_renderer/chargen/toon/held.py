@@ -12,7 +12,7 @@ import math
 
 from ...authoring.toon_pen import oval, path, poly
 from .heirlooms import THINGS as _heirlooms
-from .stage import FINE, IN, LIT, OUT, mix, shade_of
+from .stage import FINE, IN, INK, LIT, OUT, mix, shade_of
 
 BRASS, LEATHER = (240, 190, 84), (134, 84, 52)
 
@@ -85,6 +85,26 @@ def magnifying_glass(p, at, k: float) -> None:
     a, b, q = at(16, -3.5), at(20, -6.2), at(17.2, -5.6)
     p.line(f"M {a[0]},{a[1]} Q {q[0]},{q[1]} {b[0]},{b[1]}", 1.9 * k, (255, 255, 255))
     p.shape(poly([at(7.6, 2.4), at(10.6, 2.4), at(10.6, -2.4), at(7.6, -2.4)]), BRASS, IN * .8, 0, 0)
+
+
+def robot_remote(p, at, k: float) -> None:
+    """Dr. Tad Small's remote control for his giant robot: one box, one long
+    antenna and ONE button, which is as large as the box permits.
+    His fist is under the button."""
+    steel, dark, yellow = (142, 148, 158), (38, 41, 49), (226, 182, 48)
+    p.line("M {},{} L {},{}".format(*at(23, 4.6), *at(54, 7.6)), 2.6 * k, INK)
+    p.line("M {},{} L {},{}".format(*at(23, 4.6), *at(54, 7.6)), 1.2 * k, (207, 212, 218))
+    p.shape(oval(*at(55, 7.7), 2.5 * k), (255, 90, 20), IN * .9, 0, 0)
+    p.shape(oval(*at(24.6, 4.7), 2.1 * k), steel, IN * .8, 0, 0)
+
+    def hazard():
+        p.fill(poly([at(-9, 7.6), at(-5.4, 7.6), at(-5.4, -7.6), at(-9, -7.6)]), yellow)
+        for w in (-6.0, -1.0, 4.0):
+            _stroke(p, at(-9.4, w), at(-5.0, w + 3.4), IN * 1.3)
+    p.shape(path([at(-9, 6.4), at(-7.8, 7.4), at(22.4, 8.4), at(24, 7.0), at(24, -7.0), at(22.4, -8.4), at(-7.8, -7.4), at(-9, -6.4)], True), dark, OUT * .85, shade_of(14 * k), LIT, hazard)
+    p.shape(oval(*at(14.6, 0), 6.6 * k), steel, IN * .9, 0, 0)
+    p.shape(oval(*at(14.6, 0), 5.0 * k), (216, 48, 36), IN * .9, 0, 0)
+    p.shape(oval(*at(15.8, -1.4), 1.4 * k), (255, 150, 120), 0, 0, 0)
 
 
 def ear_trumpet(p, at, k: float) -> None:
@@ -267,7 +287,7 @@ def manifest_folio(p, at, k: float) -> None:
 
 
 THINGS = {fn.__name__: fn for fn in (gate_analyzer, manifest_folio, toy_satellite, shepherds_crook, typed_page, film_camera, clapperboard,
-                                     laser_sword, flashlight, top_hat, magnifying_glass, ear_trumpet, punched_roll, notebook, cathedral_model)}
+                                     laser_sword, flashlight, top_hat, magnifying_glass, robot_remote, ear_trumpet, punched_roll, notebook, cathedral_model)}
 THINGS.update(_heirlooms)
 
 __all__ = ["THINGS"]
