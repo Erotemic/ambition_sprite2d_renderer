@@ -457,7 +457,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("idle", 8, 120), ("idle_back", 8, 120), ("walk", 8, 100), ("walk_away", 8, 100), ("walk_toward", 8, 100), ("run", 8, 75),
     ("skid", 4, 60), ("jump", 6, 95), ("fall", 6, 95), ("land", 6, 72), ("ladder_climb", 8, 100), ("aim", 6, 100),
     ("shoot", 6, 58), ("attack_side", 8, 60), ("fight_idle", 8, 110), ("fight_walk", 8, 95), ("hurt", 5, 90), ("death", 8, 110),
-    ("death_idle", 4, 200), ("talk", 6, 100), ("interact", 6, 90), ("turnaround", 5, 90), ("turn_away", 5, 90),
+    ("death_idle", 1, 200), ("talk", 6, 100), ("interact", 6, 90), ("turnaround", 5, 90), ("turn_away", 5, 90),
     ("hit_high", 5, 70), ("hit_mid", 5, 70), ("hit_low", 5, 70), ("hit_air", 7, 50), ("launch_up", 6, 70),
     ("launch_horizontal", 6, 70), ("launch_down", 13, 33), ("tumble", 8, 70), ("prone_face_up", 6, 120),
     ("prone_face_down", 6, 120), ("getup", 8, 70), ("grabbed", 6, 90),
