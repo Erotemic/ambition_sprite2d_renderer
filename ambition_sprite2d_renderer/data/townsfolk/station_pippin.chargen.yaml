@@ -9,6 +9,7 @@ body:
   height_cm: 168
   age: 0.65
 face:
+  cheek_color: 0.34
   brow: soft
   mouth: smile
 hair:

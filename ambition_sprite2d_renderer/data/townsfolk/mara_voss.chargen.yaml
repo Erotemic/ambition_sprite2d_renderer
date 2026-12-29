@@ -16,6 +16,7 @@ palette:
   skin: '#c99a78'
   hair: '#4a3a34'
 face:
+  cheek_color: 0.34
   nose: button
   mouth: smirk
   brow: straight

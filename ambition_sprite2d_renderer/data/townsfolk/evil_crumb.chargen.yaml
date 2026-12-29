@@ -9,6 +9,7 @@ body:
   height_cm: 163
   age: 0.45
 face:
+  cheek_color: 0.34
   brow: soft
   mouth: smile
   nose: button

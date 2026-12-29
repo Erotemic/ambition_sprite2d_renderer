@@ -19,6 +19,7 @@ body:
   age: 0.65
   bust: 0
 face:
+  cheek_color: 0.34
   eye_shape: round
   eye_size: 1.18
   brow: heavy

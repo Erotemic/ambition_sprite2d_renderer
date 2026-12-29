@@ -9,6 +9,7 @@ body:
   height_cm: 176
   age: 0.85
 face:
+  cheek_color: 0.34
   brow: soft
   mouth: smile
   nose: broad

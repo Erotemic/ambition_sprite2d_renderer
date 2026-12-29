@@ -9,6 +9,7 @@ body:
   height_cm: 164
   age: 0.75
 face:
+  cheek_color: 0.34
   brow: heavy
   mouth: frown
   nose: broad

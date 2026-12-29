@@ -13,6 +13,7 @@ palette:
   skin: '#efc6a8'
   hair: '#6b3a22'
 face:
+  cheek_color: 0.34
   mouth: smile
   brow: arched
 outfit:

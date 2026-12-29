@@ -24,6 +24,10 @@ from .stage import FINE, IN, INK, LIT, OUT, RIM, Stage, lerp, mix, shade_of
 
 #: Where the coat closes, in degrees round him: on his left breast.
 CLOSE = 30.0
+#: Levels of the jaw, in parts of the height to the chin.
+JAW = (.68, .76, .84, .895, .935, .96)
+#: The yellow of his collar and his buttons.
+YELLOW = (242, 196, 44)
 
 
 def _coat(st: Stage, p, w, bottom: float) -> None:
@@ -47,19 +51,25 @@ def _coat(st: Stage, p, w, bottom: float) -> None:
         edge = [st.at(a, y, ease) for a, y in ((CLOSE - 14, fig.y_nb), (CLOSE, fig.y_sh + 5 * k), (CLOSE, fig.y_waist), (CLOSE, bottom + 3))]
         p.line(path(edge), IN, seam)
         for i in range(3):
-            y = lerp(fig.y_sh + 9 * k, bottom - 3 * k, i / 2)
+            y = lerp(fig.y_sh + 9 * k, fig.y_belt - 4.4 * k, i / 2)
             x = st.at(CLOSE - 9, y, ease)[0]
             p.shape(oval(x, y, 1.8 * k * max(.6, st.view.facing(CLOSE - 9)), 1.8 * k), GOLD, FINE * 1.1, 0, 0)
     p.shape(trunk_outline(st, bottom, ease, 1.6 * k), tone, OUT, shade_of(26 * k), LIT, marks)
 
 
-add("outer", "howie_coat", _coat, sleeves=True, tail=True, full=True, closed=True, own_cuffs=True)
+add("outer", "howie_coat", _coat, sleeves=True, tail=True, full=True, closed=True, closes_at=CLOSE, own_cuffs=True)
+
+
+def _over_the_sleeve(st: Stage, name: str, over: float) -> None:
+    """Over the cloth of the shoulders, which would cut it from the side."""
+    if st.turn > .1 and any(p.name == "near_shoulder" for p in st.parts):
+        st.over[name] = ("near_shoulder", over)
 
 
 @detail
-def stand_collar(st, w):
+def stand_collar(st, w, tone=None):
     """A stiff collar that goes up to his ears, wider at its top."""
-    fig, k, tone = st.fig, st.k, mix(w.outer, (255, 252, 240), .35)
+    fig, k, tone = st.fig, st.k, tone or mix(w.outer, (255, 252, 240), .35)
     n0, n1 = st_neck(st, fig.y_nb)
     wide, high = (n1 - n0), 11.5 * k
     m = (n0 + n1) / 2 + (.8 * k if st.turn > .1 else 0)
@@ -86,21 +96,59 @@ def stand_collar(st, w):
     if not st.back:
         st.part("stand_collar_back", "torso", 3.0 if st.turn > .9 else 20.0, back)
     st.part("stand_collar", "torso", 35.6, front)
+    if st.front and st.turn > .1:
+        # The cloth of the shoulder is over the head, and the collar is under
+        # it. The part behind the jaw is drawn one more time over that cloth.
+        h, x = st.head, -400
+        chin = max(q[1] for q in h.points)
+        jaw = [(h.at(h.edge(v)[0], v)[0] - OUT * .5, h.at(0, v)[1]) for v in (chin * t for t in JAW)]
+        free = [(x, jaw[0][1]), *jaw, (jaw[-1][0], y0 + 6 * k), (x, y0 + 6 * k)]
+        st.part("stand_collar_near", "torso", 35.6, lambda p: p.within(poly(free), lambda: front(p)))
+        _over_the_sleeve(st, "stand_collar_near", .30)
 
 
 @detail
-def rubber_cuffs(st, w):
-    """The wide rolled ends of rubber gloves, over the sleeves."""
+def gold_collar(st, w):
+    """The stiff collar, in yellow."""
+    stand_collar(st, w, YELLOW)
+
+
+@detail
+def open_breast(st, w):
+    """The top of the coat is open on his shirt, and its flap is turned down."""
+    if not st.front:
+        return
+    fig, k = st.fig, st.k
+    low = lerp(fig.y_sh, fig.y_waist, .66)
+
+    def draw(p):
+        e = 2.6 * k
+        # Under the chin, which is lower than the neck from the side.
+        top = fig.y_nb + (3.4 if st.turn > .1 else 1.0) * k
+        a, b, c = st.at(-40, top, e), st.at(CLOSE, top, e), st.at(CLOSE - 12, low, e)
+        p.shape(poly([a, b, c]), w.top, IN, 0, 0)
+        # The flap, turned down on his breast: its lining is yellow.
+        f = st.at(-60, lerp(fig.y_sh, low, .50), e + 1)
+        p.shape(poly([a, f, c]), YELLOW, IN, 0, 0)
+    st.part("open_breast", "torso", 35.2, draw)
+    _over_the_sleeve(st, "open_breast", .28)
+
+
+@detail
+def power_bands(st, w):
+    """The wide rolled ends of his gloves, each with three yellow buttons."""
     k, (_, _re, rw) = st.k, st.fig.arm_r
     for depth, side, _ in SIDES:
         E, W = ends(st, side, "elbow", "wrist")
 
         def draw(p, E=E, W=W):
-            r = rw + 3.6 * k
-            cuff(p, st, E, W, r * 1.12, r * .86, .40, 1.04, w.hand, OUT * .9)
-            a, b = across(E, W, .42, -r * 1.16), across(E, W, .42, r * 1.16)
+            r = rw + 3.4 * k
+            cuff(p, st, E, W, r * 1.12, r * .90, .22, 1.04, w.hand, OUT * .9)
+            a, b = across(E, W, .25, -r * 1.16), across(E, W, .25, r * 1.16)
             p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 2.6 * k + RIM)
             p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 2.6 * k, mix(w.hand, (255, 236, 226), .28))
+            for t in (.44, .64, .84):
+                p.shape(oval(*across(E, W, t, 0), 1.9 * k), YELLOW, IN * .7, 0, 0)
         st.part(f"{depth}_rubber_cuff", f"{depth}_arm_l", .6, draw, layer="joint_end")
 
 

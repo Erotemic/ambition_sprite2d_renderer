@@ -257,7 +257,8 @@ def draw(st: Stage) -> None:
             for s in (-1, 1):
                 if h.seen(s * 42) > .25:
                     x, y = h.on(s * 40, .66, -.07)
-                    p.fill(oval(x, y, hh * .085 * h.seen(s * 42), hh * .055), mix(skin, (226, 70, 80), .34))
+                    if f.cheek_color:
+                        p.fill(oval(x, y, hh * .085 * h.seen(s * 42), hh * .055), mix(skin, (226, 70, 80), f.cheek_color))
                     if age > .55:
                         a = h.on(s * 33, .535)
                         p.line(f"M {a[0] - hh * .05 * h.seen(s * 33)},{a[1]} q {hh * .05 * h.seen(s * 33)},{hh * .035} {hh * .10 * h.seen(s * 33)},0", FINE, line, .7)

@@ -644,3 +644,12 @@ def test_long_hair_is_behind_the_neck():
         if view.c > .1:
             z = {p.name: p.z for p in parts(person(hair={"style": "long"}), view)}
             assert z["hair_back"] < z["neck"] < z["torso"], view.key
+
+
+def test_red_cheeks_are_only_on_a_person_whose_record_asks_for_them():
+    """A red round on every face is a doll's. Some have it, and it is their own."""
+    asks = [r for r in RECORDS.glob("*.chargen.yaml") if (yaml.safe_load(r.read_text()).get("face") or {}).get("cheek_color")]
+    maras = [r for r in asks if r.name.startswith("mara_")]
+    assert 0 < len(maras) < len(list(RECORDS.glob("mara_*.chargen.yaml"))) - 1
+    assert len(asks) < 40
+    assert specs.Face().cheek_color == 0.0

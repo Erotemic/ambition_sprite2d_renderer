@@ -279,6 +279,9 @@ class Face:
     surface_model: str = "loft"
     #: Warm pigmentation of the nose tip and cheeks.
     nose_blush: float = 0.0
+    #: Cartoon family: how red the round of each cheek is. Few people have it: a
+    #: record asks for it (0.34 is a clear round).
+    cheek_color: float = 0.0
     mouth: str = "neutral"
     mouth_width: float = 1.0
     lips: float = 1.0
@@ -842,6 +845,7 @@ OPTIONAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("face", "cheek_plane"): 0.0,
     ("face", "surface_model"): "loft",
     ("face", "nose_blush"): 0.0,
+    ("face", "cheek_color"): 0.0,
     ("hair", "beard_width"): 1.0,
     ("face", "makeup"): "none",
     ("face", "expression_profile"): "",
@@ -985,6 +989,7 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
     "face.mouth_ink_weight": (0.5, 2.5),
     "face.cranium_back": (0.8, 1.2),
     "face.nose_blush": (0.0, 1.0),
+    "face.cheek_color": (0.0, 1.0),
     "face.relief": (0.0, 1.0),
     "face.jaw_roundness": (0.0, 1.0),
     "face.mouth_width": (0.8, 1.2),

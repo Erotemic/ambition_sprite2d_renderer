@@ -977,8 +977,10 @@ def hanging(st: Stage, w: Clothes, z) -> None:
 
             def wrap():
                 creases(p, l, r, tone, 3)
-                if st.sees(-20):
-                    p.line(path([st.at(-20 - 10 * t, min(lerp(start, end, t), fig.y_hipw), flare * t)[:1] + (lerp(start, end, t),) for t in (0, .35, .7, 1.02)]), IN)
+                # A coat with buttons goes on straight down from them.
+                a, turn = (w.coat.closes_at, 0) if w.coat.closes_at else (-20, -10)
+                if st.sees(a):
+                    p.line(path([st.at(a + turn * t, min(lerp(start, end, t), fig.y_hipw), flare * t)[:1] + (lerp(start, end, t),) for t in (0, .35, .7, 1.02)]), IN)
             _from_the_waist(p, _cloth(l, r, 2.6 * k, 4), tone, shade_of(34 * k), LIT, wrap)
             return
         gap = w.coat.gap or (16.0 if is_open else 5.0)

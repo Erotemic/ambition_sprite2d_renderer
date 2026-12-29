@@ -14,6 +14,7 @@ palette:
   skin: '#d9a17b'
   hair: '#8a7a6a'
 face:
+  cheek_color: 0.34
   mouth: smile
   brow: soft
 outfit:

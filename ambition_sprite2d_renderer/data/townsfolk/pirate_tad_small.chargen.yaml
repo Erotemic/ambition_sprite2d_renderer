@@ -46,7 +46,7 @@ outfit:
   top: shirt
   sleeves: long
   neckline: collar
-  top_color: '#3d5a3a'
+  top_color: '#b22a3a'
   outer: coat
   outer_cut: howie
   outer_length: knee
@@ -67,6 +67,6 @@ game:
   description: Dr. Tad Small, a tiny, cranky inventor who hates pirates and ninjas and builds giant robots to be rid of both.
   rows: full
   extra_rows: [sleep_start, sleep, wake, chair_sit_down, chair_sit_idle, chair_stand_up]
-  gear: [stand_collar, goggles_up, rubber_cuffs]
+  gear: [gold_collar, open_breast, goggles_up, power_bands]
   holds: robot_remote
   grip: carried

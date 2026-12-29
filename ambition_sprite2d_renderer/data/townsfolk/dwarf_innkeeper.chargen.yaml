@@ -19,6 +19,7 @@ body:
   bust: 0.48
   bust_profile: natural
 face:
+  cheek_color: 0.34
   jaw: round
   jaw_width: 1.08
   nose: button
