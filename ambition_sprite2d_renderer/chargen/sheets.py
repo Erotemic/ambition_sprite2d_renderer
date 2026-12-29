@@ -398,10 +398,10 @@ class RiggedCharacter:
         from ..authoring.part_flipbook import fixed_pose_landmark
 
         out = {}
-        for row in ("chair_sit_idle", "chair_bite", "band_drums", "band_piano"):
+        for row in ("chair_sit_idle", "chair_bite", "chair_talk", "chair_look_back", "band_drums", "band_piano"):
             if row not in flipbook.clips:
                 continue
-            rest = "chair_sit_idle" if row == "chair_bite" and "chair_sit_idle" in self.views else row
+            rest = "chair_sit_idle" if row in ("chair_bite", "chair_talk") and "chair_sit_idle" in self.views else row
             doc = self.docs[self.views[rest]]
             world, _ = doc.solve(rest, 0.0)
             pelvis = world["pelvis"]
