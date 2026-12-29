@@ -250,17 +250,16 @@
        data-rig-bone="torso"
        data-rig-z="40"
        data-rig-opacity="torso_profile_vis"
-       data-note="the chest turned toward the TARGET as a strike lands: the front plate narrows onto its leading edge and the light turns with it">
+       data-note="the chest turned toward the TARGET as a strike lands: the shell keeps its width, so that it covers the back, and the light goes to the leading edge">
       <path
          style="fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
          d="M 251.69885 164.60391 C 249.59329 164.59491 247.96087 164.6895 247.21902 164.97804 C 246.31845 165.36149 246.20102 165.93359 245.97258 166.58983 C 245.89265 166.91096 245.82912 167.21371 245.78035 167.50605 C 246.3669 166.95894 247.20506 166.53691 248.56106 166.37176 C 252.37643 167.76164 251.8816 171.08197 251.9071 174.43018 C 251.91202 175.07068 249.54887 176.09203 247.88203 176.77681 C 248.67521 178.33691 249.66488 179.80818 250.88598 181.23132 C 252.03024 182.06235 272.75095 181.96505 273.49338 181.23132 C 276.20373 178.04989 276.1418 169.99832 275.97282 168.18302 C 275.88402 167.49211 275.0497 166.93561 274.34604 166.66373 C 273.5894 166.32889 272.39752 165.69553 270.34112 165.44778 L 270.2202 166.20588 C 270.87566 166.37119 271.48709 166.62849 272.16892 167.08127 C 272.66713 167.63688 271.69166 167.6793 270.30391 167.91947 C 266.16194 167.92847 260.65875 168.24514 257.77961 167.75979 C 255.9573 167.39821 251.75237 166.43005 251.72262 165.92631 C 251.69592 165.5259 252.19136 165.1578 252.33137 165.16615 L 252.33705 164.60391 L 251.69885 164.60391 z "
-         transform="matrix(0.74,0,0,1,71.76,0)"
          id="torso-profile-shell"
          inkscape:label="torso-profile-shell" />
       <path
          style="fill:#00f5fc;fill-opacity:1;stroke:#000000;stroke-width:1.05;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;vector-effect:non-scaling-stroke"
          d="m 266.64729,172.13182 c -0.23436,2.02495 -0.22405,3.55072 -0.0925,5.09425 1.59515,0.20499 3.19963,0.32597 4.84889,0.0442 0.34868,-0.14733 0.24298,-5.1891 -0.0499,-5.2484 -0.19126,-0.0556 -4.66349,-0.27104 -4.70648,0.10995 z"
-         transform="matrix(0.55,0,0,1,125.2,0)"
+         transform="matrix(0.62,0,0,1,105,0)"
          id="torso-profile-light"
          inkscape:label="torso-profile-light" />
     </g>
