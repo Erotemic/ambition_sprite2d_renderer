@@ -62,29 +62,29 @@ VIEWS = dict(
     front=dict(
         arms=(dict(shoulder=(-76, 62), elbow=(-91, 184), wrist=(-107, 272)), dict(shoulder=(63, 62), elbow=(79, 184), wrist=(95, 272))), thumbs=(1, -1), rolls=(150, 210), sides=('left', 'right'),
         legs=(dict(hip=(-43, 330), knee=(-51, 500), ankle=(-56, 632), toe=(-108, -26)), dict(hip=(26, 330), knee=(33, 500), ankle=(38, 632), toe=(8, 92))),
-        coats=(_coat, flip(_coat, -7)), edges=(_edge, flip(_edge, -7)), hems=([(-120, 465), (-82, 474), (-40, 477)], [(26, 477), (70, 474), (108, 465)]), diamonds=((-73, 438, 9), (59, 438, 8)), behind=S((-60, 100), (46, 100), (90, 470), (-104, 470)),
-        apron=[c(-29, 92), c(29, 92), (30, 200), c(38, 458), (0, 461), c(-39, 458), (-31, 200)], seams=([(-29, 142), (29, 142)], [(-30, 226), (0, 246), (30, 226)], [(-33, 322), (0, 334), (33, 322)]), belt=(-31, 30, 173, 203), buckle=(2, 188, 17, 17),
+        coats=(_coat, flip(_coat, -7)), edges=(_edge, flip(_edge, -7)), hems=([(-120, 465), (-82, 474), (-40, 477)], [(26, 477), (70, 474), (108, 465)]), diamonds=((-73, 438, 9), (59, 438, 8)), behind=[(-28, 18), (14, 18), (53, 48), (39, 180), c(84, 466), (-7, 472), c(-98, 466), (-53, 180), (-67, 48)],
+        apron=[c(-29, 92), c(29, 92), (30, 200), c(38, 458), (0, 461), c(-39, 458), (-31, 200)], seams=([(-29, 142), (29, 142)], [(-30, 226), (0, 246), (30, 226)], [(-33, 322), (0, 334), (33, 322)]), belt=(-52, 40, 173, 203), buckle=(2, 188, 17, 17),
         neck=(-24, 12), cravat=(-1, 41, 0), shoes=(-65, 48)),
     quarter=dict(
         arms=(dict(shoulder=(-66, 66), elbow=(-82, 184), wrist=(-83, 272)), dict(shoulder=(54, 66), elbow=(74, 180), wrist=(80, 268))), thumbs=(1, -1), rolls=(165, 235), sides=('left', 'right'),
         legs=(dict(hip=(-50, 330), knee=(-56, 500), ankle=(-66, 632), toe=(-104, -4)), dict(hip=(20, 330), knee=(21, 500), ankle=(20, 632), toe=(-11, 112))),
         coats=([(-34, 4), (-48, 22), (-84, 40), (-78, 100), (-54, 160), (-54, 200), (-66, 262), (-92, 360), c(-115, 468), (-66, 481), c(-3, 486), (3, 330), (8, 200), (5, 90), c(-10, 44), c(-20, 20)],
                [(29, 22), (50, 34), (62, 56), (70, 150), (80, 300), c(96, 474), c(72, 481), (62, 330), (55, 180), (50, 80), c(40, 44)]),
-        edges=([c(-30, 2), (-46, 20), (-30, 38), c(-14, 48), (-18, 56), (-10, 110), (-10, 250), c(-14, 482), c(-3, 486), (3, 330), (8, 200), (5, 90), c(-8, 44), c(-22, 18)], [(27, 20), (42, 32), c(46, 44), (54, 90), (60, 200), (66, 330), c(80, 480), c(72, 481), (62, 330), (55, 180), (50, 80), c(38, 44)]),
-        hems=([(-124, 460), (-66, 472), (2, 477)], [(68, 472), (100, 465)]), diamonds=((-31, 437, 11), (83, 432, 4)), behind=S((-20, 100), (60, 100), (90, 470), (-10, 470)),
-        apron=[c(5, 90), c(50, 90), (56, 200), c(65, 456), (34, 459), c(1, 458), (8, 200)], seams=([(6, 138), (53, 138)], [(9, 226), (34, 242), (56, 226)], [(6, 318), (36, 330), (62, 318)]), belt=(8, 56, 173, 203), buckle=(42, 187, 13, 17),
+        edges=([c(-30, 2), (-46, 20), (-30, 38), c(-14, 48), (-18, 56), (-10, 110), (-10, 250), c(-14, 482), c(-3, 486), (3, 330), (8, 200), (5, 90), c(-8, 44), c(-22, 18)], [(19, 17), (39, 26), c(48, 41), (54, 90), (60, 200), (66, 330), c(80, 480), c(72, 481), (62, 330), (55, 180), (48, 82), c(29, 49), (32, 39)]),
+        hems=([(-124, 460), (-66, 472), (2, 477)], [(68, 472), (100, 465)]), diamonds=((-31, 437, 11), (83, 432, 4)), behind=[(-31, 18), (22, 18), (54, 44), (60, 180), c(87, 465), (-8, 472), c(-98, 458), (-44, 180), (-65, 50)],
+        apron=[c(5, 90), c(50, 90), (56, 200), c(65, 456), (34, 459), c(1, 458), (8, 200)], seams=([(6, 138), (53, 138)], [(9, 226), (34, 242), (56, 226)], [(6, 318), (36, 330), (62, 318)]), belt=(-47, 56, 173, 203), buckle=(42, 187, 13, 17),
         neck=(-26, 14), cravat=(17, 40, 8), shoes=(-50, 52)),
     side=dict(
         arms=(dict(shoulder=(-36, 78), elbow=(-37, 186), wrist=(-32, 270)), dict(shoulder=(-14, 78), elbow=(-12, 186), wrist=(-4, 268))), thumbs=(1, 1), rolls=(180, 330), sides=('left', 'right'),
         legs=(dict(hip=(-26, 330), knee=(-30, 500), ankle=(-37, 632), toe=(-78, 67)), dict(hip=(-24, 330), knee=(-27, 500), ankle=(-33, 632), toe=(-74, 71))),
         coats=([(-38, 8), (-52, 32), (-66, 70), (-68, 110), (-58, 160), (-56, 206), (-68, 270), (-84, 370), c(-97, 474), (-30, 485), c(37, 483), (36, 300), (31, 130), (14, 60), c(0, 40), c(-20, 14)],),
         edges=([c(-38, 8), c(-46, 24), (-18, 40), c(6, 50), (18, 110), (21, 220), c(20, 484), c(37, 483), (36, 300), (31, 130), c(14, 56), c(-2, 34)],), hems=([(-104, 464), (-30, 476), (42, 474)],), diamonds=((2, 437, 11),), behind=None,
-        apron=[c(4, 90), c(41, 90), (47, 160), (51, 230), (56, 300), (59, 370), c(63, 448), c(-14, 455), (-11, 370), (-10, 300), (-8, 220)], seams=([(-8, 312), (24, 322), (55, 316)],), belt=None, buckle=(47, 186, 6, 17), neck=(-28, 12), cravat=(20, 40, 14), shoes=(0,)),
+        apron=[c(4, 90), c(41, 90), (47, 160), (51, 230), (56, 300), (59, 370), c(63, 448), c(-14, 455), (-11, 370), (-10, 300), (-8, 220)], seams=([(-8, 312), (24, 322), (55, 316)],), belt=(-46, 49, 173, 203), buckle=(47, 186, 6, 17), neck=(-28, 12), cravat=(20, 40, 14), shoes=(0,)),
     back=dict(
         arms=(dict(shoulder=(70, 62), elbow=(93, 184), wrist=(106, 272)), dict(shoulder=(-74, 62), elbow=(-94, 184), wrist=(-108, 272))), thumbs=(-1, 1), rolls=(20, 340), sides=('left', 'right'),
         legs=(dict(hip=(36, 330), knee=(40, 500), ankle=(43, 632), toe=(12, 94)), dict(hip=(-42, 330), knee=(-48, 500), ankle=(-54, 632), toe=(-104, -25))),
         coats=([c(-34, 18), (-78, 40), (-68, 100), (-56, 160), (-56, 204), (-78, 300), (-94, 390), c(-109, 476), (0, 489), c(104, 476), (90, 390), (73, 300), (51, 204), (51, 160), (64, 100), (77, 40), c(35, 18)],), edges=(), hems=([(-115, 466), (0, 479), (110, 466)],),
-        diamonds=((-67, 437, 10), (64, 437, 10)), behind=None, apron=None, seams=(), belt=None, buckle=None, neck=(-18, 15), cravat=None, shoes=()))
+        diamonds=((-67, 437, 10), (64, 437, 10)), behind=None, apron=None, seams=(), belt=(-46, 44, 173, 203), buckle=None, neck=(-18, 15), cravat=None, shoes=()))
 
 # ---- limbs ------------------------------------------------------------------------------------------------------------------------
 
@@ -123,9 +123,9 @@ def draw_hand(p, thumb_side, size):
 
 
 def draw_forearm(p, s, n):
-    """The bare forearm, with the white shirt cuff at the elbow."""
+    """The elbow fits inside the shirt cuff."""
     f, w = s.forearm, s.wrist; p.shape([c(-w, n + 2), (-f, n * .4), (-f, 0), (-f * .7, -12), (0, -f), (f * .7, -12), (f, 0), (f, n * .4), c(w, n + 2)], 'o_skin', (S((-40, -40), (40, -40), (40, 27), (-40, 23)), 'o_skin_sh'))
-    p.shape(S((-w + 3, n - 8), (w - 3, n - 8), (w - 3, n + 10), (-w + 3, n + 10)), 'o_skin', line=False); band(p, (0, 0), 90, 22, 2 * (f + LINE / 2), 'o_shirt', 'o_shirt_sh', r=5)
+    p.shape(S((-w + 3, n - 8), (w - 3, n - 8), (w - 3, n + 10), (-w + 3, n + 10)), 'o_skin', line=False)
 
 
 def draw_sleeve(p, s, n):
@@ -135,6 +135,7 @@ def draw_sleeve(p, s, n):
 
 def draw_roll(p, s, n):
     """The turned-up sleeve: a gold band and the roll of the coat under it."""
+    band(p, (0, n), 90, 22, 2 * s.forearm + LINE, "o_shirt", "o_shirt_sh", r=5)
     band(p, (0, n * .92), 90, s.roll, 25, 'o_coat', 'o_coat_sh', r=10); band(p, (0, n * .755), 90, s.roll - 2, 25, 'o_gold', 'o_gold_sh', r=6)
 
 
@@ -142,12 +143,11 @@ def draw_roll(p, s, n):
 
 
 def draw_hips(p, v, ink=False):
-    a, b = v.rest_legs[0]['hip'][0], v.rest_legs[1]['hip'][0]; w = v.s.hip - (15 if v.name in ('quarter', 'side') else 0); l, r = min(a, b) - w, max(a, b) + w
+    a, b = v.rest_legs[0]['hip'][0], v.rest_legs[1]['hip'][0]; w = v.s.hip - (15 if v.name == 'quarter' else 0); l, r = min(a, b) - w, max(a, b) + w
     p.shape([c(l + 12, 250), (l, 310), (l + 6, 352), ((l + r) / 2, 372), (r - 6, 352), (r, 300), c(r - 12, 250)], 'o_cloth', line=ink)
 
 
 def draw_coat_behind(p, v):
-    if v.name == 'quarter': p.shape(S((14, 34), (32, 28), (50, 38), (52, 90), (8, 90)), 'o_trim_sh', line=False)
     if v.behind: p.shape(v.behind, 'o_coat_sh')
 
 
@@ -168,14 +168,21 @@ def draw_shirt(p, v):
 
 
 def draw_front(p, v):
-    """The apron and its belt."""
+    """The apron extends under the belt."""
     if not v.apron: return
     a = v.apron
     p.shape(a, 'o_apron', ([c(a[1][0] - 7, 80), (a[2][0] - 8, 200), c(a[3][0] - 9, 470), c(a[3][0] + 20, 470), c(a[1][0] + 20, 80)], 'o_apron_sh'))
     Pen.count += 1; j = f'k{Pen.count}'; p.out.append(f'<clipPath id="{j}"><path d="{smooth(p.through(a))}"/></clipPath><g clip-path="url(#{j})">')
     for q in v.seams: p.mark(q, width=FINE)
     p.out.append('</g>')
-    if v.belt: X0, X1, y0, y1 = v.belt; p.shape(S((X0, y0), (X1, y0), (X1 + 1, y1), (X0 - 1, y1)), 'o_belt')
+
+
+def draw_belt(p, v):
+    """The belt goes around the shirt. The coat covers its ends."""
+    left, right, top, bottom = v.belt
+    p.shape(rounded([(left, top), (right, top), (right + 1, bottom), (left - 1, bottom)], 5), 'o_belt')
+    if not v.buckle:
+        return
     x, y, w, h = v.buckle; p.shape(rounded([(x - w, y - h), (x + w, y - h), (x + w, y + h), (x - w, y + h)], 4), 'o_gold')
     if w > 8: p.shape(S((x - w + 8, y - h + 8), (x + w - 8, y - h + 8), (x + w - 8, y + h - 8), (x - w + 8, y + h - 8)), 'o_belt'); p.mark([(x - w + 5, y), (x + 1, y)], 'o_gold', FINE * 1.5)
 

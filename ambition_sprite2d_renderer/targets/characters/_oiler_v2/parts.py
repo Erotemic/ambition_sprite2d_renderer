@@ -82,10 +82,12 @@ def figure(look, view, pose=None):
 
     def arm(i):
         J, (l1, l2), (u, g) = f.arm(i); n = NAMES[i]; held = q.hands[i]
+        # The fist can cross the sleeve when the elbow bends.
+        f.add(f"{n}_sleeve", lambda p: O.draw_sleeve(p, s, l1), J["shoulder"], u, "hang")
         if held == "rest": f.add(f"{n}_hand", lambda p: O.draw_hand(p, v.thumbs[i], s.hand), J["wrist"], g * (.4 if abs(turned(g)) < 30 else 1), "hang")
         else: f.add(f"{n}_hand", lambda p: hands.draw(p, (0, 0), 0, _step(q.rolls[i] if q.rolls[i] is not None else v.rolls[i], 15), v.sides[i], held, s.hand * .8, "o_skin"), J["wrist"], g + 90)
         f.add(f"{n}_forearm", lambda p: O.draw_forearm(p, s, l2), J["elbow"], g, "hang")
-        f.add(f"{n}_sleeve", lambda p: (O.draw_sleeve(p, s, l1), O.draw_roll(p, s, l1)), J["shoulder"], u, "hang")
+        f.add(f"{n}_roll", lambda p: O.draw_roll(p, s, l1), J["shoulder"], u, "hang")
 
     if view in ("quarter", "side"): arm(1)
     hanging("coat_behind", lambda p: O.draw_coat_behind(p, v), open_coat(v.behind or v.coats[0], coat.lining)); f.trunk("hips_ink", lambda p: O.draw_hips(p, v, True))
@@ -93,11 +95,14 @@ def figure(look, view, pose=None):
     else: legs()
     f.trunk("hips", lambda p: O.draw_hips(p, v))
     f.trunk("shirt", lambda p: O.draw_shirt(p, v))
+    f.trunk("neck", lambda p: O.draw_neck(p, v))
     if view == "back":
-        f.trunk("neck", lambda p: O.draw_neck(p, v)); arm(0); arm(1); hanging("coat", lambda p: O.draw_coat(p, v), open_coat(v.coats[0], coat.lining)); f.head("head", lambda p: O.draw_head(p, v)); return f.parts, v
+        f.trunk("belt", lambda p: O.draw_belt(p, v))
+        arm(0); arm(1); hanging("coat", lambda p: O.draw_coat(p, v), open_coat(v.coats[0], coat.lining)); f.head("head", lambda p: O.draw_head(p, v)); return f.parts, v
     if view == "quarter": hanging("far_coat", lambda p: O.draw_coat(p, v, 1), open_coat(v.coats[1], coat.far), top=True)
-    f.trunk("collar", lambda p: (O.draw_neck(p, v), O.draw_collar(p, v)))
+    f.trunk("collar", lambda p: O.draw_collar(p, v))
     hanging("front", lambda p: O.draw_front(p, v), ball if tucked and folded > .7 else cloth.drape(WAIST, KNEE, apron if view == "side" else spread.lining(*all_round)) if side else None)
+    f.trunk("belt", lambda p: O.draw_belt(p, v))
     front = view == "front"; hangs = [abs(turned(f.arm(i)[2][1])) < 40 for i in (0, 1)]          # an arm that bends comes in front of the open coat
     for i in (1, 0):
         if front and hangs[i]: arm(i)
