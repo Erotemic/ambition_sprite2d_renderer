@@ -31,12 +31,10 @@ def laser_sword(p, at, k: float) -> None:
 
 
 def flashlight(p, at, k: float) -> None:
-    """A yellow flashlight, lit, with a flat beam. It came through the gate; no
-    one in this world has a smartphone (``tech.no_smartphones`` in the story
-    repository), and a light on a tube is not read as one."""
-    glow = (255, 238, 150)
-    p.fill(poly([at(24, 6.0), at(60, 17), at(63, 9), at(64, 0), at(63, -9), at(60, -17), at(24, -6.0)]), glow, .30)
-    p.fill(poly([at(24, 3.6), at(50, 9), at(52, 0), at(50, -9), at(24, -3.6)]), (255, 250, 214), .42)
+    """A yellow flashlight, lit. The game draws its beam (``LightBeam``): a beam
+    in the picture has hard ends. It came through the gate; no one in this world
+    has a smartphone (``tech.no_smartphones`` in the story repository), and a
+    light on a tube is not read as one."""
     yellow, dark = (250, 196, 52), (62, 64, 80)
 
     def ribs():
