@@ -367,15 +367,41 @@ def _cycle_estimates(frames: list[MotionFrame], loop: bool) -> dict[str, list[fl
     }
 
 
+def _planted_travel(points: Sequence[Point]) -> float | None:
+    """Return the travel per cycle that one foot shows while it is planted.
+
+    The limit is a part of the lift of this foot. A fixed distance is more than
+    the full lift of a person with short legs, and then the swing of the foot
+    counts as contact and makes the step too short.
+    """
+    low = max(y for _x, y in points)
+    lift = low - min(y for _x, y in points)
+    if lift <= 1e-6:
+        return None
+    planted = [y >= low - 0.25 * lift for _x, y in points]
+    count = len(points)
+    back = [
+        points[i][0] - points[(i + 1) % count][0]
+        for i in range(count)
+        if planted[i] and planted[(i + 1) % count]
+    ]
+    return fmean(back) * count if back and fmean(back) > 0.0 else None
+
+
 def gait_cycle_travel(doc: RigDocument, clip_name: str) -> float | None:
     """Return the travel per cycle in full-resolution sheet pixels."""
     if not doc.clips[clip_name].get("loop", True):
         return None
-    estimates = _cycle_estimates(_frame_samples(doc, clip_name), True)
-    distances = [value for foot in estimates.values() for value in foot]
-    if distances and fmean(distances) > 0.0:
-        return fmean(distances) * float(doc.frame.get("render_scale", 1))
-    return None
+    frames = _frame_samples(doc, clip_name)
+    distances = [
+        travel
+        for foot in ("near_foot", "far_foot")
+        if all(foot in frame.endpoints for frame in frames)
+        if (travel := _planted_travel([frame.endpoints[foot] for frame in frames])) is not None
+    ]
+    if not distances:
+        return None
+    return fmean(distances) * float(doc.frame.get("render_scale", 1))
 
 
 def review_document(

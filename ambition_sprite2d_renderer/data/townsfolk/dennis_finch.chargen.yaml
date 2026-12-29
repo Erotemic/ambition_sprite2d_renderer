@@ -87,6 +87,7 @@ game:
   - item_swing
   - item_hold
   - run
+  - sprint
   - jump
   - fall
   - land

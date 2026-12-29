@@ -50,6 +50,7 @@ game:
   rows: townsfolk
   extra_rows:
   - run
+  - sprint
   - skid
   - jump
   - fall

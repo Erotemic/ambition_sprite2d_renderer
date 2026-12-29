@@ -73,6 +73,7 @@ game:
   - walk_away
   - walk_toward
   - run
+  - sprint
   - jump
   - fall
   - land

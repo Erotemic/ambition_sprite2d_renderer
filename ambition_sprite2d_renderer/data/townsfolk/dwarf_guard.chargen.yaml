@@ -74,6 +74,7 @@ game:
   - item_swing
   - shield_hold
   - run
+  - sprint
   - jump
   - fall
   - land
