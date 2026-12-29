@@ -39,7 +39,7 @@ class Clothes:
         who = st.spec.name
         self.o = o
         #: The parts that this character is assembled from.
-        self.shirt, self.coat = get("top", o.top, who), get("outer", o.outer, who)
+        self.shirt, self.coat = get("top", o.top, who), get("outer", "inventor_coat" if o.outer == "coat" and o.outer_cut == "workwear" else o.outer, who)
         self.legs, self.feet = get("bottom", o.bottom, who), get("shoes", o.shoes, who)
         self.worn = [get("accessory", a, who) for a in o.accessories]
         self.skin = vivid(st.spec.palette.skin, 1.12)
@@ -158,6 +158,8 @@ def arms(st: Stage, w: Clothes, z) -> None:
         st.part(f"{depth}_arm_l", f"{depth}_arm_l", z[f"{depth}_arm_l"], lower)
         if w.lower > .5:
             def cuff(p, E=E, W=W, tone=tone):
+                if w.coat.own_cuffs:
+                    return
                 wide = rw + ease * (2.4 if full else 1.5)
                 p.shape(limb(st, E, W, (wide * 1.02, wide * 1.04), start=w.lower - .08, end=w.lower + .055, round_end=False, round_start=False),
                         w.top if w.over else mix(tone, (255, 250, 234), .3), IN * 1.1, (-1.4, 0), 0)
@@ -212,7 +214,7 @@ def _shoulder(st: Stage, w: Clothes, depth: str, S, r: float, z: float) -> None:
     neck = (max(st.span(y0, .6 * k)[1], b + .3 * k) if out > 0 else min(st.span(y0, .6 * k)[0], a - .3 * k), y0)
     if w.muffled and st.turn > .1:
         # Here the near arm is over the scarf, so its cloth starts below it.
-        neck = (neck[0] + out * 2.6 * k, neck[1] + 4.6 * k)
+        neck = (neck[0] + out * 2.6 * k, neck[1] + 4.6 * k) if not w.coat.scarf else (neck[0] + out * 5.5 * k, neck[1] + 8.5 * k)
     top = (S[0] + out * r * .12, S[1] - r * .90)
     bend = (lerp(neck[0], top[0], .5), lerp(neck[1], top[1], .72))
     slope = [tuple((1 - t) ** 2 * p + 2 * t * (1 - t) * q + t * t * s for p, q, s in zip(neck, bend, top)) for t in (i / 12 for i in range(13))]
@@ -252,6 +254,10 @@ def _shoulder(st: Stage, w: Clothes, depth: str, S, r: float, z: float) -> None:
         return cut
     if st.front:
         st.part(f"{depth}_shoulder_slope", "torso", 30.01, outside(ground))
+    if w.coat.scarf and st.turn > .1:
+        # A thick scarf lies on the shoulder.
+        bare = cover
+        cover = lambda p: p.within(box(S[0] - 60 * k, y0 + 9.5 * k, S[0] + 60 * k, y0 + 90 * k), lambda: bare(p))
     st.part(f"{depth}_shoulder", "torso", z, outside(cover))
     if out in st.lapels:
         st.part(f"{depth}_lapel", "torso", z + .05, lambda p: p.within(box(min(S[0], neck[0]) - 40 * k, y0 - 9 * k, max(S[0], neck[0]) + 40 * k, crease + r * .24), lambda: st.lapels[out](p)))
@@ -644,13 +650,16 @@ def _belt(st, p, w):
         return
     y, h = st.fig.y_belt + 1.5 * st.k, (2.6 if w.over else 1.6) * st.k
     a, b = st.span(y, 2.2 * st.k)
-    tone = mix(w.accent, (74, 40, 34), .72)
+    tone = w.coat.belt or mix(w.accent, (74, 40, 34), .72)
     m = lerp(a, b, .5)
     p.shape(f"M {a},{y - h} Q {m},{y - h + 2.4} {b},{y - h} L {b},{y + h} Q {m},{y + h + 2.4} {a},{y + h} Z", tone, IN, (-2, 0), 0)
     if st.sees(0):
         x = st.at(0, y, 2.2 * st.k)[0]
         wide = 3.0 * st.k * max(.5, st.view.c)
         p.shape(box(x - wide, y - h - .8, x + wide, y + h + 1.2, 1), (240, 190, 84), IN * .9, 0, 0)
+        if w.coat.belt:
+            # A frame, with the belt in it.
+            p.shape(box(x - wide * .48, y - h * .42, x + wide * .48, y + h * .60, .6), tone, FINE, 0, 0)
 
 
 def _front_edges(st, y, half, ease):
@@ -676,7 +685,14 @@ def _coat(st: Stage, p, w: Clothes, bottom: float) -> None:
         flap = mix(tone, (255, 250, 234), .20)
         a = [st.at(s * h, y, ease + .3) for h, y in zip(half[:4], ys[:4])]
         notch, tip = st.at(s * 60, fig.y_sh + 5.5 * k, ease + .4), st.at(s * 47, fig.y_chest + 1.5 * k, ease + .4)
-        p.shape(f"M {a[0][0]},{a[0][1]} L {st.at(s * 62, fig.y_nb + 1 * k, ease)[0]},{fig.y_nb + 1 * k} L {notch[0]},{notch[1]} L {st.at(s * 45, fig.y_sh + 6.4 * k, ease)[0]},{fig.y_sh + 6.4 * k} "
+        top = [a[0], (st.at(s * 62, fig.y_nb + 1 * k, ease)[0], fig.y_nb + 1 * k)]
+        if .1 < st.turn < .9 and s < 0:
+            # Half turned, the near lapel rolls round the neck. As a flat piece
+            # its top is a point that stands up into the chin.
+            n0, n1 = st_neck(st, fig.y_nb)
+            top = [(lerp(n0, n1, .52), fig.y_nb + 2.6 * k), (lerp(n0, n1, .16), fig.y_nb + .8 * k), (n0 - .6 * k, fig.y_nb - 1.6 * k), (n0 - 2.6 * k, fig.y_nb + .6 * k)]
+            a = [top[0], *a[1:]]
+        p.shape(f"M {' L '.join(f'{x},{y}' for x, y in top)} L {notch[0]},{notch[1]} L {st.at(s * 45, fig.y_sh + 6.4 * k, ease)[0]},{fig.y_sh + 6.4 * k} "
                 f"L {tip[0]},{tip[1]} L {a[3][0]},{a[3][1]} L {a[2][0]},{a[2][1]} L {a[1][0]},{a[1][1]} Z", flap, IN, 0, 0)
 
     def opening():
@@ -910,8 +926,8 @@ def hanging(st: Stage, w: Clothes, z) -> None:
     left, right = _hem(st, start, end, *wide, flare, 2.4 * k)
     lining = mix(tone, (42, 20, 40), .45)
     st.part("coat_lining", PANEL_BONES[1], 4.0 if st.front else 21.0, lambda p: p.shape(
-        _cloth(left, right, 2.6 * k, 4), lining if st.front else tone, OUT, 0 if st.front else shade_of(34 * k), 0 if st.front else LIT,
-        None if st.front else (lambda: creases(p, left, right, tone, 3))), attachment=pivot())
+        _cloth(left, right, 2.6 * k * (w.coat.hem or 1), 4), lining if st.front else tone, OUT, 0 if st.front else shade_of(34 * k), 0 if st.front else LIT,
+        None if st.front else (lambda: w.coat.back(st, p, w, left, right, start, end)) if w.coat.back else (lambda: creases(p, left, right, tone, 3))), attachment=pivot())
     if st.back:
         return
 
@@ -926,7 +942,8 @@ def hanging(st: Stage, w: Clothes, z) -> None:
                     p.line(path([st.at(-20 - 10 * t, min(lerp(start, end, t), fig.y_hipw), flare * t)[:1] + (lerp(start, end, t),) for t in (0, .35, .7, 1.02)]), IN)
             p.shape(_cloth(l, r, 2.6 * k, 4), tone, OUT, shade_of(34 * k), LIT, wrap)
             return
-        gap = 16.0 if is_open else 5.0
+        gap = w.coat.gap or (16.0 if is_open else 5.0)
+        spread = w.coat.spread or (22 if is_open else 12)
         for s in (1, -1):
             if s > 0 and st.turn > .9:
                 continue
@@ -934,11 +951,12 @@ def hanging(st: Stage, w: Clothes, z) -> None:
             l, r = _hem(st, start, end, a0, a1, flare, 2.4 * k)
             # The opening widens to the hem.
             edge = l if s > 0 else r
-            far = _hem(st, start, end, s * (gap + (22 if is_open else 12)), s * (gap + (22 if is_open else 12)), flare, 2.4 * k)[0]
+            far = _hem(st, start, end, s * (gap + spread), s * (gap + spread), flare, 2.4 * k)[0]
             edge[:] = [(lerp(e[0], f[0], (i / 4) ** 1.3), e[1]) for i, (e, f) in enumerate(zip(edge, far))]
             if r[-1][0] - l[-1][0] < 2.0:
                 continue
-            p.shape(_cloth(l, r, 2.4 * k, 2), tone, OUT, shade_of(30 * k) if s < 0 or st.turn < .5 else (-2, 0), LIT, lambda l=l, r=r: creases(p, l, r, tone, 2 if s < 0 else 1))
+            p.shape(_cloth(l, r, 2.4 * k * (w.coat.hem or 1), 2), tone, OUT, shade_of(30 * k) if s < 0 or st.turn < .5 else (-2, 0), LIT,
+                    (lambda l=l, r=r, edge=edge: w.coat.panel(st, p, w, l, r, edge)) if w.coat.panel else (lambda l=l, r=r: creases(p, l, r, tone, 2 if s < 0 else 1)))
     st.part("coat_front", PANEL_BONES[0], 24.0, fronts, attachment=pivot())
 
 
@@ -999,9 +1017,11 @@ def neckwear(st: Stage, w: Clothes) -> None:
                 a, b = st.span(fig.y_nb, .8 * k)
                 p.shape(box(a, fig.y_nb - 3.4 * k, b, fig.y_nb + 2.4 * k, 2.4), tone, IN, (-2, 0), 0)
         for a in w.worn:
-            if a.neck:
+            if a.neck and not (a.name == "scarf" and w.coat.scarf):
                 a.neck(st, p, w)
     st.part("neckwear", "torso", 35.0, draw)
+    if w.muffled and w.coat.scarf:
+        w.coat.scarf(st, w)
 
 
 def draw(st: Stage) -> None:
