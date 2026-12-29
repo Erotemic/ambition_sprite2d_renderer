@@ -167,23 +167,29 @@ def figure(look, view, pose=None):
     def capelet(i):
         if look.cloak and i < len(E.CAPELET[view]): trunk(f"{NAMES[i]}_capelet", bent(lifted(v, i, part_way(up[i] if not back else max(up), 45, 140)), lambda p: E.cloth(p, *E.CAPELET[view][i])))
 
-    def skirt(i):
-        """A panel of the tunic: it moves a little with its own thigh. From the side one panel lies over both."""
-        if i >= len(E.SKIRT[view]): return
-        xs = [p[0] for p in E.SKIRT[view][i][0]]; spread = cloth.Spread(turns); own = (spread.whole if view == "side" else lambda a, b: spread.half(i, a, b))(min(xs), max(xs)) if turned_view else lambda x: 0
-        trunk(f"{NAMES[i]}_skirt", bent(cloth.drape(BELT, SKIRT_KNEE, lambda x: .5 * own(x)), lambda p: E.draw_skirt(p, v, i)))
+    def tunic():
+        """Both panels follow the same bend where they overlap."""
+        panels = E.SKIRT[view]
+        xs = [q[0] for outline, _ in panels for q in outline]
+        spread = cloth.Spread(turns).whole(min(xs), max(xs))
+        bend = cloth.drape(BELT, SKIRT_KNEE, lambda x: .5 * spread(x) if turned_view else 0)
+        for i in reversed(range(len(panels))):
+            trunk(f"{NAMES[i]}_skirt", bent(bend, lambda p: E.draw_skirt(p, v, i)))
+        trunk("tunic", lambda p: E.draw_bodice(p, v), lambda p: E.draw_collar(p, v))
+        trunk("belt", lambda p: E.draw_belt(p, v))
+        if v.pouch:
+            trunk("pouch", lambda p: E.draw_pouch(p, v))
 
     head = lambda: f.head("head", lambda p: E.draw_head(p, v), "head" if look.hood else LOOSE); collar_roll = lambda: look.hood or not look.cloak or trunk("hood_down", lambda p: E.draw_hood_down(p, v))
     if back:
         out = [u > RAISED for u in up]
         for i in (1, 0): out[i] or (sleeve(i), forearm(i))
-        trunk("hips_ink", lambda p: E.draw_hips(p, v, ink=True)); leg(1); leg(0); trunk("hips", lambda p: E.draw_hips(p, v)); skirt(0); trunk("tunic", lambda p: E.draw_bodice(p, v), lambda p: E.draw_belt(p, v)); cloak()
+        trunk("hips_ink", lambda p: E.draw_hips(p, v, ink=True)); leg(1); leg(0); trunk("hips", lambda p: E.draw_hips(p, v)); tunic(); cloak()
         for i in (1, 0): out[i] and (sleeve(i), forearm(i))
         capelet(0); collar_roll(); head(); return f.parts, v
     cloak()
     if turned_view: sleeve(1); forearm(1)
-    trunk("hips_ink", lambda p: E.draw_hips(p, v, ink=True)); leg(1); leg(0); trunk("hips", lambda p: E.draw_hips(p, v)); skirt(1); skirt(0)
-    trunk("tunic", lambda p: E.draw_bodice(p, v), lambda p: E.draw_belt(p, v), lambda p: E.draw_pouch(p, v), lambda p: E.draw_collar(p, v))
+    trunk("hips_ink", lambda p: E.draw_hips(p, v, ink=True)); leg(1); leg(0); trunk("hips", lambda p: E.draw_hips(p, v)); tunic()
     if view == "front": sleeve(1)
     wrap(1); sleeve(0); wrap(0); collar_roll(); capelet(1); capelet(0); head(); look.cloak and trunk("star", lambda p: E.draw_star(p, v))
     if view == "front": forearm(1)
