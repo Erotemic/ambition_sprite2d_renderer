@@ -20,7 +20,7 @@ from ...authoring.sheet_build import build_sheet
 from ...authoring.rig import (add, sub, rotate_point, frame_phase, smoothstep,
                               two_bone_ik_spatial, yaw_camera)
 from ...authoring.surface_gait import sample_step
-from ...authoring.common_draw import lerp_color
+from ...authoring.common_draw import cartoon, lerp_color
 from ...core.measure import body_metrics_for_box
 from ._art_cast_kit import enemy_metadata
 
@@ -126,24 +126,17 @@ def shell_outline(egg):
 def shell_art(c,egg):
     outline=shell_outline(egg)
     c.poly(outline,egg.shadow,INK,1.65)
-    # Nested contours give a matte curved eggshell: broad light from the upper
-    # left, a shaded underside and a thin reflected edge, not a plastic gloss.
-    for i in range(1,29):
-        u=i/29
-        s=.974-.76*u
-        dx=-8.3*u;dy=-10.7*u
-        color=(_mix(egg.shadow,egg.shell,smoothstep(u/.35)) if u<.35 else
-               _mix(egg.shell,egg.light,smoothstep((u-.35)/.65)))
-        c.poly([(x*s+dx,y*s+dy) for x,y in outline],color,None)
-    c.spline_line([(-20.,18.),(-13.,25.),(-2.,30.),(12.,27.)],
-                  _mix(egg.shadow,egg.shell,.44),1.1,steps=6)
+    # Flat tones: a hard shade at the lower right, and a small lit patch.
+    for scale,(dx,dy),color in ((.90,(-2.6,-3.4),egg.shell),(.80,(-4.6,-6.2),_mix(egg.shell,egg.light,.55))):
+        c.poly([(x*scale+dx,y*scale+dy) for x,y in outline],color,None)
+    c.oval((-10.5,-19.),4.6,7.6,egg.light,None,angle=24)
     rng=Random(47 if egg.speckles<50 else 73)
     for _ in range(egg.speckles):
         x=rng.uniform(-egg.rx,egg.rx); y=rng.uniform(-egg.ry,egg.ry)
         width=egg.rx*math.sqrt(max(0.,1-(y/egg.ry)**2))*(1+.22*y/egg.ry)
         if abs(x)>width-3 or abs(y)>egg.ry-3:
             continue
-        r=rng.uniform(.26,.95 if egg.speckles>50 else .55)
+        r=rng.uniform(.5,1.25 if egg.speckles>50 else .8)
         color=_mix(egg.shell,egg.speck,rng.uniform(.35,.74))
         c.oval((x,y),r,r*rng.uniform(.55,1.12),color,None)
 
@@ -241,6 +234,7 @@ def foot_art(c,egg,yaw,far):
 
 def render_pose(egg,p,yaw):
     c=PartScene(sys.modules[__name__],subpixel=True)
+    c.contour=cartoon(INK)
     P,depth=yaw_camera(yaw,0.,depth_to_y=.10)
     facing=math.sin(math.radians(yaw))
     center=(CX+p.recoil*facing, GROUND-60.+p.bob)
