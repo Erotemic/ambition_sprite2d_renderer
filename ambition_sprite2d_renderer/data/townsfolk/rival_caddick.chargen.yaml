@@ -1,0 +1,37 @@
+# Captain Caddick, a rival of Roo Badely (`ambition_story`,
+# arcs/voyage-of-the-beagle.md). A rival comes one time, and nobody explains
+# the grudge.
+schema: ambition-chargen-v1
+name: Captain Caddick
+family: toon
+base: average_female
+seed: 302
+head: {species: cat, ear_size: 1.1, cheek_fluff: 0.7, stripes: 0.8}
+body: {height_cm: 168, age: 0.45}
+face: {eye_shape: almond, brow: arched, mouth: frown}
+palette: {skin: '#e08a3c', hair: '#a8501e', eyes: '#8fd05a'}
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f0e8d6'
+  outer: coat
+  outer_open: true
+  outer_length: knee
+  outer_color: '#5a3a6e'
+  bottom: trousers
+  bottom_color: '#2f2a36'
+  shoes: boots
+  shoe_color: '#3a2a2c'
+  hat: burnt_tricorne
+  hat_color: '#3a3044'
+  accessories: [belt]
+  accent_color: '#e0b04a'
+game:
+  character_id: npc_rival_caddick
+  description: "Captain Caddick, a rival of Roo Badely. She went to prison for a docking fine, or for each building that faced the harbor."
+  rows: full
+  extra_rows: [sleep_start, sleep, wake]
+  gear: [turned_cuffs, soot, docking_fines, cravat]
+  holds: long_match
+  grip: staff

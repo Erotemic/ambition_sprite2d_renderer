@@ -1,0 +1,37 @@
+# Captain Holdfast, a rival of Roo Badely (`ambition_story`,
+# arcs/voyage-of-the-beagle.md). A rival comes one time, and nobody explains
+# the grudge.
+schema: ambition-chargen-v1
+name: Captain Holdfast
+family: toon
+base: heavy_male
+seed: 306
+body: {height_cm: 188, age: 0.5, belly: 0.2, shoulders: 1.08}
+face: {eye_shape: narrow, brow: heavy, brow_weight: 1.4, nose: broad, nose_size: 0.95, jaw: square, mouth: frown}
+hair: {style: bald, facial: chops}
+palette: {skin: '#6e4630', hair: '#1e1a20', eyes: '#3a2a20'}
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: v
+  top_color: '#efe2c4'
+  outer: coat
+  outer_open: true
+  outer_length: knee
+  outer_color: '#c07a2a'
+  bottom: trousers
+  bottom_color: '#2e4a44'
+  shoes: boots
+  shoe_color: '#33262a'
+  hat: tricorne
+  hat_color: '#4a2430'
+  accessories: [belt]
+  accent_color: '#f0be54'
+game:
+  character_id: npc_rival_holdfast
+  description: "Captain Holdfast, a rival of Roo Badely. He cannot let go of the cutlass that Roo sold to him."
+  rows: full
+  extra_rows: [sleep_start, sleep, wake]
+  gear: [eye_patch, earring, turned_cuffs, sash_ends]
+  holds: cursed_cutlass
+  grip: blade

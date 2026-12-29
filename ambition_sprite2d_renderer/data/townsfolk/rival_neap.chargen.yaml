@@ -1,0 +1,36 @@
+# Captain Neap, a rival of Roo Badely (`ambition_story`,
+# arcs/voyage-of-the-beagle.md). A rival comes one time, and nobody explains
+# the grudge.
+schema: ambition-chargen-v1
+name: Captain Neap
+family: toon
+base: heavy_male
+seed: 305
+head: {species: walrus}
+body: {height_cm: 196, age: 0.65, belly: 0.5}
+palette: {skin: '#8d776c', hair: '#d8c4a4'}
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#e6dcc6'
+  outer: coat
+  outer_open: false
+  outer_length: knee
+  outer_color: '#2f5f8a'
+  bottom: trousers
+  bottom_color: '#5a5248'
+  shoes: boots
+  shoe_color: '#33302e'
+  hat: tricorne
+  hat_color: '#24405e'
+  accessories: []
+  accent_color: '#e0b04a'
+game:
+  character_id: npc_rival_neap
+  description: "Captain Neap, a rival of Roo Badely. He was tied up on dry land, at low tide."
+  rows: full
+  extra_rows: [sleep_start, sleep, wake]
+  gear: [tide_line, turned_cuffs, brass_buttons]
+  holds: mooring_post
+  grip: two_handed

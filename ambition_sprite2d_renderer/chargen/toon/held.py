@@ -107,6 +107,83 @@ def robot_remote(p, at, k: float) -> None:
     p.shape(oval(*at(15.8, -1.4), 1.4 * k), (255, 150, 120), 0, 0, 0)
 
 
+# The weapons of the rival captains of Roo Badely (``captains``).
+
+
+def castaway_spoon(p, at, k: float) -> None:
+    """All that Captain Musgrave had on the island. He says that it is a spoon,
+    and Roo says that it is a spatula. The picture is on both sides."""
+    wood = (186, 126, 74)
+    p.shape(path([at(-12, 1.9), at(30, 1.5), at(38, 3.0), at(38, -3.0), at(30, -1.5), at(-12, -1.9)], True), wood, IN, 0, LIT)
+    p.shape(path([at(34, 2.2), at(39, 7.6), at(50, 9.0), at(60, 8.2, ), at(62, 0), at(60, -8.2), at(50, -9.0), at(39, -7.6), at(34, -2.2)], True), wood, OUT * .9, shade_of(15 * k), LIT)
+    for w in (-4.2, 0, 4.2):
+        _stroke(p, at(43, w * .9), at(56, w), 2.0 * k, mix(wood, INK, .62))
+
+
+def cornet(p, at, k: float) -> None:
+    """A brass horn for a fanfare. No one is there to play it for him."""
+    a, b = at(-14, 0), at(30, 0)
+    p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 3.0 * k + IN * 1.6)
+    p.line(f"M {a[0]},{a[1]} L {b[0]},{b[1]}", 3.0 * k, BRASS)
+    loop = path([at(16, 0), at(20, 7.5), at(10, 9.6), at(-2, 9.6), at(-9, 6.0), at(-4, 1.0)])
+    p.line(loop, 2.8 * k + IN * 1.6)
+    p.line(loop, 2.8 * k, mix(BRASS, INK, .16))
+    p.shape(path([at(26, 1.6), at(37, 3.4), at(44, 9.8), at(46.5, 10.6), at(46.5, -10.6), at(44, -9.8), at(37, -3.4), at(26, -1.6)], True), BRASS, OUT * .9, shade_of(18 * k), LIT)
+    for s in (1.0, 5.4, 9.8):
+        _stroke(p, at(s, 0), at(s, -5.0), 2.6 * k + IN)
+        _stroke(p, at(s, 0), at(s, -5.0), 2.6 * k, (250, 243, 222))
+    p.shape(path([at(-18, 2.6), at(-13, 1.2), at(-13, -1.2), at(-18, -2.6)], True), BRASS, IN, 0, 0)
+
+
+def long_match(p, at, k: float) -> None:
+    """A match as long as an oar. It is not lit. It was for a docking fine."""
+    p.shape(poly([at(-24, 1.8), at(62, 1.8), at(62, -1.8), at(-24, -1.8)]), (232, 200, 140), IN, 0, LIT)
+    p.shape(path([at(58, 2.6), at(66, 4.6), at(74, 3.4), at(77, 0), at(74, -3.4), at(66, -4.6), at(58, -2.6)], True), (204, 48, 44), IN * 1.1, shade_of(7 * k), LIT)
+    p.fill(path([at(-24, 1.8), at(-15, 1.8), at(-18, .6), at(-13, -.4), at(-17, -1.8), at(-24, -1.8)], True), (54, 42, 46))
+
+
+def monkey_fist(p, at, k: float) -> None:
+    """A length of rope with a weight in a ball of knots at its end."""
+    hemp = (222, 184, 120)
+    line = path([at(-10, 0), at(6, 0), at(16, 2.6), at(27, 1.0), at(34, 0)])
+    p.line(line, 3.4 * k + IN * 1.7)
+    p.line(line, 3.4 * k, hemp)
+    c, r = at(42, 0), 9.4 * k
+    p.shape(oval(*c, r), hemp, OUT * .9, shade_of(r * 2), LIT)
+    dark = mix(hemp, INK, .5)
+    for d in (-4.2, 0, 4.2):
+        p.line(path([at(42 + d, 7.6), at(42 + d + 1.6, 0), at(42 + d, -7.6)]), FINE * 1.3, dark)
+    p.line(path([at(35, 3.4), at(42, 5.0), at(49, 3.4)]), FINE * 1.3, dark)
+    p.line(path([at(35, -3.4), at(42, -5.0), at(49, -3.4)]), FINE * 1.3, dark)
+
+
+def mooring_post(p, at, k: float) -> None:
+    """The post that Captain Neap was tied to at low tide, and he kept it."""
+    wood, wet = (150, 108, 74), (92, 88, 70)
+    p.shape(path([at(-14, 4.2), at(56, 6.2), at(58, 0), at(56, -6.2), at(-14, -4.2), at(-17, -1.0), at(-13, .4), at(-18, 2.0)], True), wood, OUT * .9, shade_of(11 * k), LIT,
+            lambda: p.fill(poly([at(-20, 9), at(18, 9), at(14, 3), at(19, -3), at(15, -9), at(-20, -9)]), wet))
+    p.shape(path([at(54, 7.4), at(61, 7.0), at(62.5, 0), at(61, -7.0), at(54, -7.4)], True), (98, 100, 112), IN, 0, LIT)
+    for s in (30, 34.5, 39):
+        _stroke(p, at(s, 7.0), at(s + 2.0, -7.0), 3.0 * k + IN * 1.5)
+        _stroke(p, at(s, 7.0), at(s + 2.0, -7.0), 3.0 * k, (222, 184, 120))
+
+
+def cursed_cutlass(p, at, k: float) -> None:
+    """A really good cutlass. The cord on its guard is from the last person who
+    pulled at it, and it broke."""
+    steel = (206, 214, 226)
+    p.shape(path([at(7, 3.0), at(26, 4.2), at(46, 8.6), at(62, 17.0), at(56, 5.6), at(44, -1.6), at(26, -4.6), at(7, -3.6)], True), steel, OUT * .85, shade_of(9 * k), LIT,
+            lambda: p.line(path([at(10, 1.2), at(28, 1.8), at(46, 5.6), at(56, 11.0)]), FINE * 1.2, (120, 132, 156)))
+    p.shape(poly([at(-9, 2.0), at(7, 2.2), at(7, -2.2), at(-9, -2.0)]), LEATHER, IN, 0, 0)
+    guard = path([at(7, 6.0), at(9.4, -1), at(6, -7.4), at(-4, -8.6), at(-10.5, -3.0)])
+    p.line(guard, 2.8 * k + IN * 1.6)
+    p.line(guard, 2.8 * k, BRASS)
+    p.shape(oval(*at(-10.8, 0), 2.8 * k), (88, 206, 150), IN, 0, 0)
+    cord = path([at(3, -8.6), at(1, -14), at(5, -19), at(2, -24)])
+    p.line(cord, 1.8 * k + IN)
+    p.line(cord, 1.8 * k, (222, 184, 120))
+
+
 def ear_trumpet(p, at, k: float) -> None:
     """A horn of brass: its thin end is for the ear, and its bell is as wide
     as a face."""
@@ -287,7 +364,8 @@ def manifest_folio(p, at, k: float) -> None:
 
 
 THINGS = {fn.__name__: fn for fn in (gate_analyzer, manifest_folio, toy_satellite, shepherds_crook, typed_page, film_camera, clapperboard,
-                                     laser_sword, flashlight, top_hat, magnifying_glass, robot_remote, ear_trumpet, punched_roll, notebook, cathedral_model)}
+                                     laser_sword, flashlight, top_hat, magnifying_glass, robot_remote, ear_trumpet, punched_roll, notebook, cathedral_model,
+                                     castaway_spoon, cornet, long_match, monkey_fist, mooring_post, cursed_cutlass)}
 THINGS.update(_heirlooms)
 
 __all__ = ["THINGS"]

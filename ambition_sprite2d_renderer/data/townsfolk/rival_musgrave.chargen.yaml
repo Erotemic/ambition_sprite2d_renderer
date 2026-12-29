@@ -1,0 +1,37 @@
+# Captain Musgrave, a rival of Roo Badely (`ambition_story`,
+# arcs/voyage-of-the-beagle.md). A rival comes one time, and nobody explains
+# the grudge.
+schema: ambition-chargen-v1
+name: Captain Musgrave
+family: toon
+base: average_male
+seed: 301
+body: {height_cm: 182, age: 0.7, limbs: 0.92, belly: 0.0}
+face: {eye_shape: round, eye_size: 1.12, brow: heavy, nose: hooked, nose_size: 0.9, mouth: frown, cheek_color: 0.34}
+hair: {style: long, facial: fan_beard, beard_length: 0.75, beard_width: 1.2}
+palette: {skin: '#c98a5c', hair: '#e6dcc0', eyes: '#4a7a9a'}
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: v
+  top_color: '#d9cba4'
+  outer: coat
+  outer_open: true
+  outer_length: knee
+  outer_color: '#3f7f86'
+  bottom: shorts
+  bottom_color: '#8a6a44'
+  shoes: shoes
+  shoe_color: '#c98a5c'
+  hat: palm_tricorne
+  hat_color: '#c4ac5c'
+  accessories: [belt]
+  accent_color: '#e0b04a'
+game:
+  character_id: npc_rival_musgrave
+  description: "Captain Musgrave, a rival of Roo Badely. He was on an island for ten years with nothing but a spoon, or a spatula."
+  rows: full
+  extra_rows: [sleep_start, sleep, wake]
+  gear: [torn_cuffs, patches]
+  holds: castaway_spoon
+  grip: blade

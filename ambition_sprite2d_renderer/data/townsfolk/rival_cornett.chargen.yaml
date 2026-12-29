@@ -1,0 +1,36 @@
+# Captain Cornett, a rival of Roo Badely (`ambition_story`,
+# arcs/voyage-of-the-beagle.md). A rival comes one time, and nobody explains
+# the grudge.
+schema: ambition-chargen-v1
+name: Captain Cornett
+family: toon
+base: heavy_male
+seed: 303
+head: {species: ram, horn_style: curl, horns: 1.25, beard: 0.0}
+body: {height_cm: 190, age: 0.6}
+face: {brow: angled, mouth: frown}
+palette: {skin: '#d8c6a6', hair: '#f4ecd8', eyes: '#7a4a2a'}
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f4ecd8'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#c4323a'
+  bottom: trousers
+  bottom_color: '#f0e6cc'
+  shoes: boots
+  shoe_color: '#2c2830'
+  hat: bicorne
+  hat_color: '#28365e'
+  accessories: [belt]
+  accent_color: '#f0be54'
+game:
+  character_id: npc_rival_cornett
+  description: "Captain Cornett, a rival of Roo Badely. All sixty of his crew left him, and he had to sail here by himself."
+  rows: full
+  extra_rows: [sleep_start, sleep, wake]
+  gear: [brass_buttons, epaulettes, sash_ends]
+  holds: cornet
+  grip: blade

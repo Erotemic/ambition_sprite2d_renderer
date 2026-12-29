@@ -1823,4 +1823,4 @@ def settle(parts: list, over: dict) -> list:
 __all__ = ["DETAILS", "settle"]
 
 # More details, by the place that they are for. They go in ``DETAILS`` when they load.
-from . import garrett, studio, tad, uniform  # noqa: E402,F401
+from . import captains, garrett, studio, tad, uniform  # noqa: E402,F401

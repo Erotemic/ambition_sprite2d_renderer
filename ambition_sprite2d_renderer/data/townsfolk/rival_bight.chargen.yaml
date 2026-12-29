@@ -1,0 +1,38 @@
+# Captain Bight, a rival of Roo Badely (`ambition_story`,
+# arcs/voyage-of-the-beagle.md). A rival comes one time, and nobody explains
+# the grudge.
+schema: ambition-chargen-v1
+name: Captain Bight
+family: toon
+base: average_male
+seed: 304
+head: {species: cephalopod, muzzle: 1.0}
+body: {height_cm: 186, age: 0.5, shoulders: 1.1}
+face: {brow: angled, eye_size: 1.1}
+hair: {style: bald, facial: none}
+palette: {skin: '#4f9a94', hair: '#2f6a70', eyes: '#f0c050'}
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: crew
+  top_color: '#e8dfc8'
+  outer: coat
+  outer_open: false
+  outer_length: knee
+  outer_color: '#7c3346'
+  bottom: trousers
+  bottom_color: '#39404e'
+  shoes: boots
+  shoe_color: '#4a3428'
+  hat: tricorne
+  hat_color: '#2f2c3a'
+  accessories: []
+  accent_color: '#e0b04a'
+game:
+  character_id: npc_rival_bight
+  description: "Captain Bight, a rival of Roo Badely. The shark was his, and it was a Magnus hitch."
+  rows: full
+  extra_rows: [sleep_start, sleep, wake]
+  gear: [rope_harness, rope, turned_cuffs]
+  holds: monkey_fist
+  grip: blade

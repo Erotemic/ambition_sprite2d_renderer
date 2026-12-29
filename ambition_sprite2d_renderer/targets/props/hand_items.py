@@ -24,6 +24,13 @@ ITEMS = {
     "mayor_top_hat_in_hand": ("top_hat", "The Mayor's Hat", "Pickup", -8.0, 36.0, 27.0),
     "magnifying_glass": ("magnifying_glass", "Magnifying Glass", "Pickup", -13.0, 33.0, 12.0),
     "robot_remote": ("robot_remote", "Robot Remote", "Pickup", -11.0, 59.0, 11.0),
+    # The weapons of Roo's rivals.
+    "castaway_spoon": ("castaway_spoon", "Spoon, or Spatula", "Weapon", -14.0, 64.0, 11.0),
+    "cornet": ("cornet", "Cornet", "Weapon", -20.0, 49.0, 13.0),
+    "long_match": ("long_match", "Very Long Match", "Weapon", -26.0, 79.0, 7.0),
+    "monkey_fist": ("monkey_fist", "Monkey's Fist", "Weapon", -12.0, 54.0, 12.0),
+    "mooring_post": ("mooring_post", "Mooring Post", "Weapon", -20.0, 65.0, 10.0),
+    "cursed_cutlass": ("cursed_cutlass", "Cursed Cutlass", "Weapon", -16.0, 65.0, 26.0),
     "ear_trumpet": ("ear_trumpet", "Ear Trumpet", "Pickup", -18.0, 38.0, 17.0),
     "punched_roll": ("punched_roll", "Roll of Punched Paper", "Pickup", -12.0, 25.0, 41.0),
     "mirror_notebook": ("notebook", "Mirror Notebook", "Pickup", -5.0, 32.0, 23.0),
