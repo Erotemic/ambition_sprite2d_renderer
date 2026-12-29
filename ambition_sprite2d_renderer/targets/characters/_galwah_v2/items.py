@@ -40,12 +40,19 @@ def stowed(p):
     p.out.append('<g transform="scale(.64)">'); pistol(p, True); p.out.append('</g>')
 
 
+def hanger(p):
+    """The leather loop goes over the belt and behind the pistol."""
+    p.shape(G.S((-9, -30), (9, -30), (15, 23), (-12, 23)), "g_leather")
+    p.disc(0, -21, 3, 3, "g_brass", G.FINE)
+
+
 def holster(p):
     """Brown leather round the barrel, with a stitched edge and a strap up to the belt. Frame: the pistol points along +x."""
     y = BORE + 2
     p.shape([c(-6, y - 11), c(24, y - 12), (SHEATH * .7, y - 11), (SHEATH, y - 12), (SHEATH + 8, y), (SHEATH, y + 14), (SHEATH * .6, y + 24), (30, y + 38), c(22, y + 34)], 'g_leather', ([c(20, y + 12), c(SHEATH + 20, y + 2), c(SHEATH + 20, y + 60), c(20, y + 60)], 'g_leather_sh'))
     p.mark([(34, y + 25), (SHEATH * .6, y + 13), (SHEATH - 8, y + 5)], 'g_brass_sh', G.FINE)
-    p.shape([c(24, y - 14), c(38, y - 14), c(42, y + 38), c(28, y + 40)], 'g_leather_sh', line=False)
+    p.mark([(27, y - 10), (30, y + 33)], width=G.FINE)
+    p.disc(20, y + 3, 3, 3, "g_brass", G.FINE)
 
 
 def watch(p):

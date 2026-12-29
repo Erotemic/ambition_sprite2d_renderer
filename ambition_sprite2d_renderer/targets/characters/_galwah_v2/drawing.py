@@ -65,6 +65,7 @@ class Galwah:
     shape: Shape = field(default_factory=Shape)
     line: float = LINE
     fine: float = FINE
+    duster: bool = True
     def pen(self): return ClothPen(self.line, self.fine)
 
 
@@ -149,16 +150,24 @@ def forearm(v, n):
 
 def draw_sleeve(p, v, i, n, raised=False):
     J = v.rest_arms[i]; o, w = J['out'], v.s.elbow; X = lambda x, y, *e: (o * x, y) + e; outer, inner, hole = sleeve(v, i, n, raised); a = J['cap'][0]
+    if not v.a.duster:
+        p.shape(outer + inner + hole[1:-1], "g_shirt", line=False)
+        return
     p.shape(outer + inner + hole[1:-1], 'g_coat', ([c(*X(a + 9, 14)), c(*X(-a * .4, 40)), c(*X(a + 9, 37))], 'g_coat_sh'), ([c(*X(-60, 56)), c(*X(-J['cap'][1], 54)), X(-w * (1.1 if v.name == 'side' else .62), n * .72), c(*X(w * .15, n * .97)), X(-w * .4, n * .93), c(*X(-60, n + 20))], 'g_coat_sh'), line=False)
     if not raised and v.name != 'side': p.mark(hole, width=FINE * 1.3)      # only a seam: his shoulder goes on into the coat
 
 
-def draw_forearm(p, v, i, n): p.shape(forearm(v, n), 'g_coat', line=False)
+def draw_forearm(p, v, i, n): p.shape(forearm(v, n), "g_coat" if v.a.duster else "g_shirt", line=False)
 
 
 def draw_cuff(p, v, i, n):
     """The big turned-back cuff, with two gold buttons on its outer side."""
-    s, o = v.s, v.rest_arms[i]['out']; h = s.cuff_height; band(p, (0, n - h / 2 + 3), 90, s.cuff, h, 'g_coat', 'g_coat_sh', r=5)
+    s, o = v.s, v.rest_arms[i]['out']
+    if not v.a.duster:
+        band(p, (0, n - 14), 90, s.forearm + 2, 32, "g_shirt", "g_shirt_sh", r=5)
+        draw_button(p, o * 9, n - 14, 4)
+        return
+    h = s.cuff_height; band(p, (0, n - h / 2 + 3), 90, s.cuff, h, 'g_coat', 'g_coat_sh', r=5)
     p.mark([(-s.cuff + 5, n - h + 9), (0, n - h + 6), (s.cuff - 5, n - h + 9)], 'g_trim', FINE)
     for y in (.3, .68): draw_button(p, o * s.cuff * .56, n + 3 - h * (1 - y), s.button * .86, .86)
 
@@ -230,12 +239,12 @@ def draw_hips(p, v, ink=False):
 NECK = dict(front=S((-20, -24), (-20, 18), (1, 78), (21, 18), (21, -24)), quarter=S((-34, -34), (-40, 6), (-14, 32), (19, 78), (12, 32), (9, 18), (12, -14)), side=S((-8, -34), (-26, 4), (-22, 22), (24, 24), (20, 9), (25, -8), (22, -20)), back=S((-22, -34), (-24, 18), (22, 18), (22, -34)))
 NECK_SHADE = dict(front=[c(-30, -20), c(-22, 0), (2, 14), c(24, 0), c(30, -20)], quarter=[c(-26, -26), (-8, 2), c(9, 18), c(30, 0), c(10, -30)], side=[c(4, -30), (10, -8), c(20, 12), c(40, 0), c(30, -30)], back=S((-40, -40), (40, -40), (40, 30), (-40, 30)))
 SHIRT = dict(
-    front=[c(-34, 34), c(-12, 40), c(1, 78), c(14, 40), c(36, 34), (78, 58), (62, 123),
-           c(48, 205), c(-47, 205), (-63, 124), (-77, 58)],
-    quarter=[c(-22, 34), c(-5, 38), c(19, 78), c(20, 44), c(30, 40), (51, 73), (48, 133),
-             c(48, 205), c(-43, 205), (-47, 154), (-80, 60)],
+    front=[c(-26, 18), c(-12, 40), c(1, 78), c(14, 40), c(28, 18), (84, 58), (62, 123),
+           c(48, 205), c(-47, 205), (-63, 124), (-82, 58)],
+    quarter=[c(-28, 16), c(-5, 38), c(19, 78), c(20, 44), c(30, 40), (51, 73), (48, 133),
+             c(48, 205), c(-43, 205), (-47, 154), (-90, 60)],
     side=[c(16, 20), c(34, 50), (46, 90), c(41, 205), c(-40, 205), (-51, 89), (-34, 40), (-17, 20)],
-    back=[(-24, 16), (-73, 58), (-56, 122), c(-44, 205), c(45, 205), (56, 122), (72, 58), (23, 16)])
+    back=[c(-23, 14), c(-32, 34), (-82, 58), (-56, 122), c(-44, 205), c(45, 205), (56, 122), (78, 58), c(31, 34), c(22, 14)])
 #: The two points of the open collar, near and far.
 SHIRT_COLLAR = dict(front=(S((-27, 11), (-13, 18), (-12, 41), (1, 79), (-15, 64), (-27, 42)), S((29, 11), (15, 18), (14, 41), (1, 79), (17, 64), (29, 42))),
                     quarter=(S((-20, 10), (-6, 14), (-5, 38), (20, 80), (2, 66), (-17, 42)), S((10, 11), (33, 20), (22, 43), (20, 80), (17, 54), (9, 33))), side=(S((20, 10), (40, 19), (33, 53), (14, 36)),))
@@ -251,7 +260,9 @@ def draw_neck(p, v): outlined(p, NECK[v.name], 'g_skin', (NECK_SHADE[v.name], 'g
 
 def draw_shirt(p, v):
     if v.name not in SHIRT: return
-    p.shape(SHIRT[v.name], 'g_shirt', (S((-60, 188), (60, 186), (60, 210), (-60, 210)), 'g_shirt_sh'), line=False)
+    p.shape(SHIRT[v.name], 'g_shirt', (S((-60, 188), (60, 186), (60, 210), (-60, 210)), 'g_shirt_sh'), line=not v.a.duster)
+    if v.name == "back":
+        p.mark([(-32, 34), (0, 30), (31, 34)], width=SMALL)
     if v.name in PLACKET:
         line, buttons = PLACKET[v.name]; p.mark(line, width=FINE)
         for x, y in buttons: p.disc(x, y, 2.8, 4.4, 'g_gold_sh'); p.disc(x - .4, y - .8, 1.9, 3, 'g_gold')
@@ -367,7 +378,7 @@ EAR = dict(front=([(-41, -50), (-50, -53), (-56, -44), (-52, -33), c(-40, -27)],
 EAR_FOLD = dict(front=([(-53, -46), (-48, -43), (-44, -34)], [(51, -46), (47, -43), (43, -34)],), quarter=([(-50, -47), (-43, -51), (-38, -45), (-40, -39), (-35, -35)],), side=([(-18, -46), (-13, -50), (-7, -45), (-10, -39), (-5, -35)],))
 #: Eyes: (centre, half width, half height, side of the outer corner, where the iris is, half width of the iris). Brows: (outer end, peak, inner end, thickness). Mouth: its two ends, and which end smirks. Nose: its line and its shade.
 FEATURES = dict(
-    front=dict(eyes=((-22, -54.5, 12.6, 8.6, -1, 3, 6.2), (23, -54.5, 12.6, 8.6, 1, -3, 6.2)), brows=(((-42, -69), (-32, -78), (-7, -64), 9), ((42, -69), (31, -78.5), (9, -65.5), 9)), nose=(None, [c(-5, -37), (-4, -32.5), (1, -30.5), (5, -32), c(7, -37), (3, -34.5), (-1, -34)]), mouth=((-17, -25), (18, -25), 1), lip=((-5, -15), (6, -15))),
+    front=dict(eyes=((-22, -54.5, 12.6, 8.6, -1, 3, 6.2), (23, -54.5, 12.6, 8.6, 1, -3, 6.2)), brows=(((-42, -69), (-32, -78), (-7, -64), 9), ((42, -69), (31, -78.5), (9, -65.5), 9)), nose=([c(-5, -38), (-2, -35), (3, -34), (7, -37), c(4, -43)], [c(-5, -37), (-4, -32.5), (1, -30.5), (5, -32), c(7, -37), (3, -34.5), (-1, -34)]), mouth=((-17, -25), (18, -25), 1), lip=((-5, -15), (6, -15))),
     quarter=dict(eyes=((0, -56, 13, 8.8, -1, 3.4, 6.4), (40, -57.5, 7.6, 9, 1, -2.2, 4.7)), brows=(((-27, -69), (-15, -80.5), (17, -67), 9.5), ((52, -77), (45, -84.5), (31.5, -72), 8.5)), nose=([c(30, -53), (31, -47), (36.5, -41.5), (35, -35), c(29, -32.5)], [c(23, -34), (28, -36.5), c(35, -37), (32, -32), c(27, -31.5)]), mouth=((4, -27), (35, -25), 0), lip=((20, -16.5), (27, -16.5))),
     side=dict(eyes=((39, -56.5, 9.6, 8.8, -1, 4.8, 4.3),), brows=(((21, -73), (33, -83.5), (53.5, -72), 9.5),), nose=(None, [c(57, -35), (61, -37), c(69, -36.5), c(64, -30.5), c(60, -32)]), mouth=((38, -27), (60, -21.5), 0), lip=None))
 
@@ -405,7 +416,7 @@ def draw_face(p, v):
     if v.name == 'back': return
     contour, hair = FACE[v.name]; pts, g, f = contour + hair, FEATURES[v.name], v.a.face; p.shape(pts, 'g_skin', line=False); Pen.count += 1; k = f'gf{Pen.count}'; p.out.append(f'<clipPath id="{k}"><path d="{smooth(pts)}"/></clipPath><g clip-path="url(#{k})">')
     line, shade = g['nose']; p.shape(shade, 'g_skin_sh', line=False)
-    if line: p.mark(line, 'g_lip', FINE * .8)
+    if line: p.mark(line, 'g_lip', FINE if v.name == 'front' else FINE * .8)
     if g['lip'] and f.mouth < 5: p.mark(g['lip'], 'g_skin_sh', FINE * .8)
     for e in g['eyes']: draw_eye(p, e, f)
     for b in g['brows']: draw_brow(p, b, f)

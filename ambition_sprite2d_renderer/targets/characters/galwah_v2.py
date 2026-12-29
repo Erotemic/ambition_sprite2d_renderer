@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -23,6 +23,7 @@ from ._cast.target import KEYS, TURN, Actor
 from ._galwah_v2 import drawing, items, motion, moves, parts
 
 TARGET_NAME = "galwah_v2"
+LOOKS = {TARGET_NAME: True, "galwah_v2_shirt": False}
 #: The names of the faces in the kept clips -> his faces.
 FACES = {**{f: f for f in drawing.FACES}, "face_blink_vis": "asleep", **{f"face_brows__{old}_vis": new for old, new in dict(afraid="worried", angry="angry", determined="determined", happy="happy", neutral="calm", pained="pained", sad="worried", smug="smug", surprised="surprised").items()}}
 #: How far his mouth is open for each sound of the talk row.
@@ -64,7 +65,7 @@ class Galwah(Actor):
 
     def solved(self, row, t):
         """His joints at ``t``, without a drawing, and if he is mirrored there."""
-        pose, seen, _ = self.motion.at(row, t); return parts.Placed(look("calm"), seen.removesuffix("~"), pose), seen.endswith("~")
+        pose, seen, _ = self.motion.at(row, t); return parts.Placed(self.look("calm"), seen.removesuffix("~"), pose), seen.endswith("~")
 
     def posed(self, row, t, view=None, face=None):
         made, v = super().posed(row, t, view, face)
@@ -176,10 +177,11 @@ def metadata():
     return dict(m, visual={"default_pose": "idle", "canonical_source": "ambition_sprite2d_renderer/targets/characters/_galwah_v2/drawing.py"})
 
 
-@lru_cache(maxsize=1)
-def actor() -> Galwah:
+@lru_cache(maxsize=None)
+def actor(name=TARGET_NAME) -> Galwah:
+    duster = LOOKS[name]
     moving = motion.Motion(); rows = [(r, c["frames"], c["duration_ms"]) for r, c in moving.data["clips"].items()] + [("turnaround", len(TURN), 44)]
-    return Galwah(name=TARGET_NAME, figure=parts.figure, look=look, motion=moving, rows=rows, metadata=metadata(), faces={**FACES, **SOUNDS, **{k: k for k in OPEN}}, body=(-80, 80, 861), frame=FRAME, ground=GROUND,
+    return Galwah(name=name, figure=parts.figure, look=lambda face: replace(look(face), duster=duster), motion=moving, rows=rows, metadata=metadata(), faces={**FACES, **SOUNDS, **{k: k for k in OPEN}}, body=(-80, 80, 861), frame=FRAME, ground=GROUND,
                   face_box=(-14, -60, 222, 214), portraits=PORTRAITS, made_idle=False, collision_scale=1.7)
 
 
@@ -188,9 +190,14 @@ ROWS = tuple(actor().rows)
 
 def attack_hitboxes(): return actor().attack_hitboxes()
 def render_frame(row, index, count): return actor().frame_of(row, index, count)
-def render(out_dir, *, rows=None, **opts): return actor().render(out_dir, rows)
-def render_canonical(out_dir, **opts): return actor().render_canonical(out_dir)
-def render_portraits(out_dir, **opts): return actor().render_portraits(out_dir)
+
+def _target(name):
+    a = actor(name)
+    return dict(render=lambda out_dir, rows=None, **opts: a.render(out_dir, rows),
+                render_canonical=lambda out_dir, **opts: a.render_canonical(out_dir),
+                render_portraits=lambda out_dir, **opts: a.render_portraits(out_dir),
+                actor_metadata=a.actor)
 
 
-__all__ = ["ROWS", "TARGET_NAME", "actor", "attack_hitboxes", "render", "render_canonical", "render_frame", "render_portraits"]
+TARGETS = {name: _target(name) for name in LOOKS}
+__all__ = ["ROWS", "TARGET_NAME", "TARGETS", "actor", "attack_hitboxes", "render_frame"]

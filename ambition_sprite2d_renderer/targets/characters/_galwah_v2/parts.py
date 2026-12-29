@@ -93,7 +93,7 @@ def figure(look, view, pose=None):
             f.add(f"{n}_thigh", lambda p: G.draw_thigh(p, v, i, l1), J["hip"], g1); f.add(f"{n}_shin", lambda p: G.draw_shin(p, v, i, l2, bend), J["knee"], g2)
 
     def arm(i):
-        J, (l1, l2), (u, g) = f.arm(i); n = NAMES[i]; held = q.hands[i]; R = v.rest_arms[i]; raised = view != "side" and abs(turned(u + 90 - rig.way(R["shoulder"], R["elbow"]))) > 50
+        J, (l1, l2), (u, g) = f.arm(i); n = NAMES[i]; held = q.hands[i]; R = v.rest_arms[i]; raised = not look.duster or (view != "side" and abs(turned(u + 90 - rig.way(R["shoulder"], R["elbow"]))) > 50)
         if i == 0 and q.tool == "pistol": v.leaving() or f.add("pistol", items.pistol, *v.held)
         if i == 0 and q.watch: f.add("watch", items.watch, rig.far_along(J["wrist"], g + 90, 62), 0)
         if held == "rest": f.add(f"{n}_hand", lambda p: G.draw_hand(p, v, i), J["wrist"], g * (.4 if abs(turned(g)) < 30 else 1), "hang")
@@ -127,6 +127,8 @@ def figure(look, view, pose=None):
     def holster():
         """On his right hip, under the coat, with the pistol in it if that is not in his hand."""
         at, g = v.stowed()
+        if not look.duster:
+            f.add("hanger", items.hanger, at, q.lean)
         if q.tool != "pistol": f.add("pistol", items.stowed, at, g)
         elif v.leaving(): f.add("pistol", items.pistol, *v.held)
         f.add("holster", items.holster, at, g)
@@ -135,20 +137,48 @@ def figure(look, view, pose=None):
     both = lambda draw, *sides: [lambda p, v, i=i: draw(p, v, i) for i in sides or (1, 0)]
     if coat.turned: arm(1)
     if not back: hair()
-    f.trunk("coat_back", lining, v.waist); trunk("hips_ink", lambda p, v: G.draw_hips(p, v, True))
-    if coat.turned: legs((1,)); skirt(1); legs((0,))
-    else: legs()
+    if look.duster:
+        f.trunk("coat_back", lining, v.waist)
+    trunk("hips_ink", lambda p, v: G.draw_hips(p, v, True))
+    if coat.turned:
+        legs((1,))
+        if look.duster:
+            skirt(1)
+        legs((0,))
+    else:
+        legs()
     trunk("hips", G.draw_hips)
-    if back:
-        trunk("neck", G.draw_neck); trunk("shirt", G.draw_shirt); holster(); trunk("chest", *both(G.draw_coat_chest)); skirt(1); skirt(0); trunk("half_belt", G.draw_half_belt, *both(G.draw_collar, 0)); arm(1); arm(0); hair(); f.head("head", lambda p: G.draw_head(p, v))
-        return f.parts, v
-    trunk("neck", G.draw_collar_inside, G.draw_neck)
-    if view != "side": trunk("far_collar", *both(G.draw_collar, 1))
+    if look.duster and not back:
+        trunk("collar_inside", G.draw_collar_inside)
+    trunk("neck", G.draw_neck)
+    if look.duster and view not in ("side", "back"):
+        trunk("far_collar", *both(G.draw_collar, 1))
     trunk("shirt", G.draw_shirt)
     trunk("belt", G.draw_belt)
-    trunk("far_chest", *both(G.draw_coat_chest, 1), *both(G.draw_lapel, 1), *both(G.draw_buttons, 1)); skirt(1, top=coat.turned)
-    holster(); trunk("chest", *both(G.draw_coat_chest, 0), *both(G.draw_lapel, 0), *both(G.draw_buttons, 0)); trunk("buckle", G.draw_buckle); skirt(0); trunk("collar", *both(G.draw_collar, 0))
+    if look.duster and not back:
+        trunk("far_chest", *both(G.draw_coat_chest, 1), *both(G.draw_lapel, 1), *both(G.draw_buttons, 1))
+        skirt(1, top=coat.turned)
+    holster()
+    if look.duster:
+        if back:
+            trunk("chest", *both(G.draw_coat_chest))
+            skirt(1)
+        else:
+            trunk("chest", *both(G.draw_coat_chest, 0), *both(G.draw_lapel, 0), *both(G.draw_buttons, 0))
+    if not back:
+        trunk("buckle", G.draw_buckle)
+    if look.duster:
+        skirt(0)
+        if back:
+            trunk("half_belt", G.draw_half_belt)
+        trunk("collar", *both(G.draw_collar, 0))
+    if back:
+        arm(1)
+        arm(0)
+        hair()
     f.head("head", lambda p: G.draw_head(p, v))
-    if view == "front": arm(1)
-    arm(0)
+    if view == "front":
+        arm(1)
+    if not back:
+        arm(0)
     return f.parts, v
