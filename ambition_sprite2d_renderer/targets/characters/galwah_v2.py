@@ -180,8 +180,9 @@ def metadata():
 @lru_cache(maxsize=None)
 def actor(name=TARGET_NAME) -> Galwah:
     duster = LOOKS[name]
+    shape = drawing.Shape() if duster else drawing.Shape(elbow=22, forearm=20)
     moving = motion.Motion(); rows = [(r, c["frames"], c["duration_ms"]) for r, c in moving.data["clips"].items()] + [("turnaround", len(TURN), 44)]
-    return Galwah(name=name, figure=parts.figure, look=lambda face: replace(look(face), duster=duster), motion=moving, rows=rows, metadata=metadata(), faces={**FACES, **SOUNDS, **{k: k for k in OPEN}}, body=(-80, 80, 861), frame=FRAME, ground=GROUND,
+    return Galwah(name=name, figure=parts.figure, look=lambda face: replace(look(face), duster=duster, shape=shape), motion=moving, rows=rows, metadata=metadata(), faces={**FACES, **SOUNDS, **{k: k for k in OPEN}}, body=(-80, 80, 861), frame=FRAME, ground=GROUND,
                   face_box=(-14, -60, 222, 214), portraits=PORTRAITS, made_idle=False, collision_scale=1.7)
 
 

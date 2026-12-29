@@ -27,7 +27,7 @@ class Shape:
     shoulders: float = 0;  coat_length: float = 0;  coat_flare: float = 0  # added to the sheet, in pixels
     elbow: float = 19;     forearm: float = 18.5                          # half widths of the sleeve
     cuff: float = 25;      cuff_height: float = 50;  hand: float = 1.0
-    thigh: float = 23.5;   knee: float = 22.5; calf: float = 19          # half widths of the trousers
+    thigh: float = 26;     knee: float = 23.5; calf: float = 20.5          # half widths of the trousers
     flare: float = 25.5;   hem: float = 24.5                                # where the trousers break over the shoe, and their end
     trim: float = 4.2;     button: float = 6.6
     floor: float = 702;    sole: float = 16
@@ -79,19 +79,19 @@ VIEWS = dict(
     front=dict(
         arms=(dict(shoulder=(-80, 74), elbow=(-102, 187), wrist=(-109, 298), out=-1, cap=(19, 26), top=23), dict(shoulder=(82, 74), elbow=(98, 187), wrist=(107, 298), out=1, cap=(19, 26), top=23)), thumbs=(1, -1),
         legs=(dict(hip=(-26, 255), knee=(-56, 460), ankle=(-69, 640), toe=(-120, -44), foot='front'), dict(hip=(26, 255), knee=(41, 460), ankle=(50, 640), toe=(25, 106), foot='front')),
-        waist=(2, 205), hips=(-50, 52), crotch=(2, 284), belt=(-49, 49), buckle=(6, 210.5, 14.5, 14), skull=(0, -62), rolls=(150, 210), sides=('left', 'right')),
+        waist=(2, 205), hips=(-55, 56), crotch=(2, 284), belt=(-55, 55), buckle=(6, 210.5, 14.5, 14), skull=(0, -62), rolls=(150, 210), sides=('left', 'right')),
     quarter=dict(
         arms=(dict(shoulder=(-88, 74), elbow=(-110, 188), wrist=(-99, 298), out=-1, cap=(23, 30), top=28), dict(shoulder=(41, 76), elbow=(52, 188), wrist=(80, 298), out=1, cap=(17, 26), top=20)), thumbs=(1, -1),
         legs=(dict(hip=(0, 255), knee=(-54, 460), ankle=(-77, 640), toe=(-107, -28), foot='front', heel_in=False), dict(hip=(31, 255), knee=(19, 460), ankle=(18, 640), toe=(-12, 106), foot='side')),
-        waist=(4, 205), hips=(-40, 56), crotch=(24, 284), belt=(-44, 50), buckle=(28, 210.5, 14, 14), skull=(-24, -62), rolls=(165, 235), sides=('left', 'right')),
+        waist=(4, 205), hips=(-50, 57), crotch=(24, 284), belt=(-51, 53), buckle=(28, 210.5, 14, 14), skull=(-24, -62), rolls=(165, 235), sides=('left', 'right')),
     side=dict(
         arms=(dict(shoulder=(-14, 76), elbow=(-21, 188), wrist=(3, 298), out=-1, cap=(34, 33), top=29), dict(shoulder=(-6, 76), elbow=(-13, 188), wrist=(9, 298), out=-1, cap=(32, 30), top=25)), thumbs=(0, 0),
         legs=(dict(hip=(-6, 255), knee=(-22, 460), ankle=(-28, 640), toe=(-65, 82), foot='side'), dict(hip=(-6, 255), knee=(-22, 460), ankle=(-28, 640), toe=(-65, 82), foot='side')),
-        waist=(0, 205), hips=(-42, 38), crotch=None, belt=(-41, 45), buckle=None, skull=(-10, -62), rolls=(180, 330), sides=('left', 'right')),
+        waist=(0, 205), hips=(-48, 46), crotch=None, belt=(-47, 48), buckle=None, skull=(-10, -62), rolls=(180, 330), sides=('left', 'right')),
     back=dict(
         arms=(dict(shoulder=(75, 74), elbow=(97, 188), wrist=(102, 300), out=1, cap=(19, 26), top=23), dict(shoulder=(-80, 74), elbow=(-104, 188), wrist=(-106, 300), out=-1, cap=(19, 26), top=23)), thumbs=(-1, 1),
         legs=(dict(hip=(26, 255), knee=(50, 460), ankle=(58, 640), toe=(33, 107), foot='back'), dict(hip=(-24, 255), knee=(-47, 460), ankle=(-52, 640), toe=(-102, -27), foot='back')),
-        waist=(-1, 205), hips=(-50, 50), crotch=None, belt=(-50, 50), buckle=None, skull=(0, -62), rolls=(20, 340), sides=('left', 'right')))
+        waist=(-1, 205), hips=(-55, 55), crotch=None, belt=(-55, 55), buckle=None, skull=(0, -62), rolls=(20, 340), sides=('left', 'right')))
 
 
 def views(s):
@@ -138,6 +138,8 @@ def sleeve(v, i, n, raised=False):
     """The upper arm of the coat: (its outer edge, its inner edge, the armhole), each from its first to its last point.
     ``raised``: the shoulder is round, for an arm that is far from his side."""
     J = v.rest_arms[i]; o = J['out']; (a, b), t, w = J['cap'], J['top'], v.s.elbow; X = lambda x, y, *e: (o * x, y) + e; side = raised or v.name == 'side'
+    if not v.a.duster:
+        a, b = a + 4, b + 3
     outer = [X(a * .5, -t * .86), X(a * .86, -t * .62), X(a, 10), X(a * .86, 40), X(a * .8, 60), X(a * .45 + w * .45, n * .8)] if side else [X(a * .3, -t * 1.05), c(*X(a * .95, -t * .86)), X(a, 6), X(a * .82, 30), X(a * .94, 42), X(a * .72, 54), X(a * .4 + w * .5, n * .8)]
     outer += [X(w, n), X(w * .6, n + 14)]
     inner = [X(-w * .6, n + 14), X(-w, n), X(-w * .5 - b * .36, n * .74), X(-b, 48)]; hole = [X(-b, 48), X(-b * .92, 16), X(-b * .55, -t * .6), X(0, -t), X(a * .5, -t * .86)] if side else [X(-b, 48), X(-b * .84, 14), X(-b * .32, -t * .55), X(a * .3, -t * 1.05)]
@@ -236,19 +238,25 @@ def draw_hips(p, v, ink=False):
 
 # ---- shirt and belt ---------------------------------------------------------------------------------------------------------------
 
-NECK = dict(front=S((-20, -24), (-20, 18), (1, 78), (21, 18), (21, -24)), quarter=S((-34, -34), (-40, 6), (-14, 32), (19, 78), (12, 32), (9, 18), (12, -14)), side=S((-8, -34), (-26, 4), (-22, 22), (24, 24), (20, 9), (25, -8), (22, -20)), back=S((-22, -34), (-24, 18), (22, 18), (22, -34)))
+NECK = dict(front=S((-20, -24), (-22, 18), (1, 68), (23, 18), (21, -24)), quarter=S((-34, -34), (-39, 10), (-10, 32), (17, 68), (15, 30), (12, 12), (16, -14)), side=S((-8, -34), (-26, 4), (-22, 22), (24, 24), (20, 9), (25, -8), (22, -20)), back=S((-22, -34), (-24, 18), (22, 18), (22, -34)))
 NECK_SHADE = dict(front=[c(-30, -20), c(-22, 0), (2, 14), c(24, 0), c(30, -20)], quarter=[c(-26, -26), (-8, 2), c(9, 18), c(30, 0), c(10, -30)], side=[c(4, -30), (10, -8), c(20, 12), c(40, 0), c(30, -30)], back=S((-40, -40), (40, -40), (40, 30), (-40, 30)))
+# The top edge follows the neck. The two collar points cover its ends.
 SHIRT = dict(
-    front=[c(-26, 18), c(-12, 40), c(1, 78), c(14, 40), c(28, 18), (84, 58), (62, 123),
-           c(48, 205), c(-47, 205), (-63, 124), (-82, 58)],
-    quarter=[c(-28, 16), c(-5, 38), c(19, 78), c(20, 44), c(30, 40), (51, 73), (48, 133),
-             c(48, 205), c(-43, 205), (-47, 154), (-90, 60)],
-    side=[c(16, 20), c(34, 50), (46, 90), c(41, 205), c(-40, 205), (-51, 89), (-34, 40), (-17, 20)],
-    back=[c(-23, 14), c(-32, 34), (-82, 58), (-56, 122), c(-44, 205), c(45, 205), (56, 122), (78, 58), c(31, 34), c(22, 14)])
-#: The two points of the open collar, near and far.
-SHIRT_COLLAR = dict(front=(S((-27, 11), (-13, 18), (-12, 41), (1, 79), (-15, 64), (-27, 42)), S((29, 11), (15, 18), (14, 41), (1, 79), (17, 64), (29, 42))),
-                    quarter=(S((-20, 10), (-6, 14), (-5, 38), (20, 80), (2, 66), (-17, 42)), S((10, 11), (33, 20), (22, 43), (20, 80), (17, 54), (9, 33))), side=(S((20, 10), (40, 19), (33, 53), (14, 36)),))
-PLACKET = dict(front=([(1, 78), (-1, 120), (0, 172), (5, 184), (1, 200)], ((7, 90), (7, 130), (8, 172))), quarter=([(20, 79), (22, 120), (25, 170), (31, 184), (27, 200)], ((26, 90), (29, 130), (32, 170))))
+    front=[c(-26, 12), c(-10, 34), c(1, 68), c(12, 34), c(28, 12),
+           (87, 51), (76, 112), (59, 170), c(54, 207), c(-54, 207), (-59, 170), (-76, 112), (-86, 51)],
+    quarter=[c(-41, 7), c(-6, 32), c(17, 68), c(19, 37), c(23, 21), (57, 67), (58, 119),
+             c(52, 207), c(-50, 207), (-59, 150), (-93, 56)],
+    side=[c(15, 15), c(38, 37), (55, 95), c(47, 207), c(-46, 207), (-57, 91), (-47, 38), c(-27, 7)],
+    back=[c(-25, 9), c(-35, 29), (-84, 54), (-72, 122), c(-54, 207), c(54, 207),
+          (72, 122), (82, 54), c(34, 29), c(24, 9)])
+
+SHIRT_COLLAR = dict(
+    front=(S((-25, 5), (-14, 19), (1, 68), (-17, 45), (-31, 57), (-38, 23)),
+           S((27, 5), (16, 19), (1, 68), (19, 45), (33, 57), (40, 23))),
+    quarter=(S((-40, 0), (-13, 15), (17, 68), (-6, 46), (-21, 56), (-45, 22)),
+             S((11, 9), (27, 14), (37, 45), (24, 37), (17, 68), (12, 33))),
+    side=(S((-27, 1), (19, 9), (41, 35), (35, 50), (16, 33), (-34, 24)),))
+PLACKET = dict(front=([(1, 68), (-1, 120), (0, 172), (5, 184), (1, 200)], ((7, 90), (7, 130), (8, 172))), quarter=([(17, 68), (22, 120), (25, 170), (31, 184), (27, 200)], ((26, 90), (29, 130), (32, 170))))
 
 
 def outlined(p, pts, fill, *shades, width=SMALL):
@@ -259,14 +267,19 @@ def draw_neck(p, v): outlined(p, NECK[v.name], 'g_skin', (NECK_SHADE[v.name], 'g
 
 
 def draw_shirt(p, v):
-    if v.name not in SHIRT: return
-    p.shape(SHIRT[v.name], 'g_shirt', (S((-60, 188), (60, 186), (60, 210), (-60, 210)), 'g_shirt_sh'), line=not v.a.duster)
+    outline = SHIRT[v.name]
+    if v.a.duster:
+        # The coat holds the loose shirt against the body.
+        outline = [(x * .84, max(y, 34) if abs(x) > 24 else y, *edge)
+                   for x, y, *edge in outline]
+    p.shape(outline, 'g_shirt', (S((-60, 188), (60, 186), (60, 210), (-60, 210)), 'g_shirt_sh'), line=not v.a.duster)
     if v.name == "back":
-        p.mark([(-32, 34), (0, 30), (31, 34)], width=SMALL)
+        p.mark([(-35, 29), (0, 26), (34, 29)], width=SMALL)
     if v.name in PLACKET:
         line, buttons = PLACKET[v.name]; p.mark(line, width=FINE)
         for x, y in buttons: p.disc(x, y, 2.8, 4.4, 'g_gold_sh'); p.disc(x - .4, y - .8, 1.9, 3, 'g_gold')
-    for q in reversed(SHIRT_COLLAR.get(v.name, ())): outlined(p, q, 'g_shirt', (S(*[(x + 7 * (1 if x < 2 else -1), y + 14) for x, y, *_ in q[2:5]], (q[3][0], 90)), 'g_shirt_sh') if v.name == 'front' else (S(*[(q[0][0] + x, y) for x, y in ((0, 0), (10, 22), (-2, 44), (-9, 40))]), 'g_shirt_sh'))
+    for q in reversed(SHIRT_COLLAR.get(v.name, ())):
+        outlined(p, q, "g_shirt")
 
 
 def draw_belt(p, v):
