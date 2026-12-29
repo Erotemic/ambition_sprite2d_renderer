@@ -1,5 +1,6 @@
 """Mallory as named parts on the shared joints."""
 from __future__ import annotations
+from dataclasses import replace
 
 from .._alice_v3 import hands
 from .._alice_v3.parts import _step
@@ -19,9 +20,13 @@ class Placed(rig.Placed):
     HIPS = 236
 
 
+#: The sheet draws her as if she leans back in these views. This many degrees put her head over her feet.
+UPRIGHT = dict(quarter=6)
+
+
 def figure(look, view, pose=None):
     """Her parts, back to front, and where her joints are."""
-    q = pose or rig.Pose(); v = Placed(look, view, q); f = Figure(look, v, (sum(v.neck) / 2, -6)); s = v.s; back, turned_view = view == "back", view in ("quarter", "side")
+    q = pose or rig.Pose(); q = replace(q, lean=q.lean + UPRIGHT.get(view, 0)) if abs(q.lean) < 45 else q; v = Placed(look, view, q); f = Figure(look, v, (sum(v.neck) / 2, -6)); s = v.s; back, turned_view = view == "back", view in ("quarter", "side")
     trunk = lambda name, *draw: f.trunk(name, lambda p: [d(p) for d in draw]); coat = cloth.Hanging(v, v.waist, q.scarf * COAT_FLOW); form = look.form; powered = form != "base"; on = look.coat and not powered; dark = "mf_black" if powered else "ml_cloth"
 
     def ink(track, outline, point, angle):
@@ -75,12 +80,12 @@ def figure(look, view, pose=None):
         if not pts: return
         def draw(p):
             with cloth.bent(p, coat.bend(X.moved(pts, X.SHIFT[view] * .8), panel_turn(i))): X.draw_panel(p, v, i)
-        f.trunk(f"{NAMES[i]}_panel", draw, v.waist, coat.swing)
+        f.trunk(f"{NAMES[i]}_panel", draw, v.waist, coat.swing, "wide")
 
     def gold_cloth(name, pts, draw_it):
         def draw(p):
             with cloth.bent(p, coat.bend(pts, (panel_turn(0)[0], panel_turn(1)[1]) if turned_view else coat.lining)): draw_it(p, v)
-        f.trunk(name, draw, v.waist, coat.swing)
+        f.trunk(name, draw, v.waist, coat.swing, "wide")
 
     if powered:                                                 # the outfits of ``forms``
         skirted = form == "gold"; ahead = turned_view and coat.ahead > AHEAD; hips = lambda p, ink=False: M.draw_hips(p, v, ink=ink)

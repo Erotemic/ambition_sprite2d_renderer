@@ -12,6 +12,7 @@ from typing import Callable
 
 from PIL import Image
 
+from .framing import Framing
 from ....authoring import rigdoc
 from ....authoring.canvas_detail import canvas_detail
 from ....authoring.part_flipbook import publish_rig_flipbook
@@ -20,6 +21,7 @@ from ....authoring.rigdoc import normalize_render_padding
 from ....authoring.sheet_build import build_sheet, canonical_render_only
 from .._alice_v3.parts import picture
 from .motion import Kept
+from .palette import worn
 from .rig import Pose
 
 #: A turn, frame by frame: (view, mirrored). It ends in the facing that it is drawn for.
@@ -46,11 +48,20 @@ class Actor:
     scale: float = 4.57                    # its units in one base pixel
     frame: tuple = (320, 260)
     ground: float = 240.0
+    chin: float = 0.0                      # how high the chin is, in its own units
     face_box: tuple = (0, -80, 200, 220)   # where the face is in the quarter view, in its own units: middle x, middle y, width, height
     portraits: dict = field(default_factory=dict)   # name -> (row, view, face, moment or None for a loop, ms)
     collision_scale: float = 1.72
     made_idle: bool = True                 # it breathes in the pose of the sheet. False: the idle of the old rig
     pixels: int = 2                        # published pixels in one base pixel
+    palette: dict = field(default_factory=dict)     # colours that this look changes (``palette.colours``)
+
+    def __post_init__(self):
+        if self.palette:
+            drawn = self.figure
+            def painted(*a, **k):
+                with worn(self.palette): return drawn(*a, **k)
+            self.figure = painted
 
     # ---- drawing
 
@@ -115,10 +126,15 @@ class Actor:
         points = dict(head=head, chest=v.move((v.middle[0], 110)), hand_l=v.fist(0), hand_r=v.fist(1), speech_bubble=(head[0], head[1] - 190), tool_grip=v.fist(1))
         return dict(self.metadata, sockets={k: {"source": "explicit.profile.humanoid", "point": at(p)} for k, p in points.items()})
 
+    def body_tracks(self, rows=None):
+        """The name of each part of the body. All of them move between two frames of a loop, also when one gets a new picture:
+        else the coat stays behind while the head goes on."""
+        return sorted({p.track for row, count, _ in self.rows if (rows is None or row in rows) and row in self.motion.data["clips"] for i in range(count) for p in self.posed(row, self.time(row, i, count))[0]})
+
     def render(self, out_dir, rows=None):
         out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True); rows = [r for r in self.rows if rows is None or r[0] in rows]; transform = {}
         outputs = build_sheet(parts=True, frame_transform_out=transform, target=self.name, rows=rows, render_fn=self.frame_of, out_dir=out_dir, frame_size=(self.frame[0] * self.pixels, self.frame[1] * self.pixels),
-                              auto_crop=False, actor_metadata=self.actor(), body_metrics_fn=self.body_metrics, sheet_tuning={"collision_scale": self.collision_scale})
+                              auto_crop=False, actor_metadata=self.actor(), body_metrics_fn=self.body_metrics, sheet_tuning={"collision_scale": self.collision_scale}, pose_tracks=self.body_tracks([r[0] for r in rows]))
         book = publish_rig_flipbook(self.name, rows, self.frame_of, outputs, transform, out_dir)
         return [Path(outputs[k]) for k in KEYS if outputs.get(k)] + list(book.values())
 
@@ -127,11 +143,18 @@ class Actor:
             outputs = build_sheet(target=self.name, rows=[r for r in self.rows if r[0] == "idle"], render_fn=self.frame_of, out_dir=Path(out_dir), frame_size=(self.frame[0] * self.pixels, self.frame[1] * self.pixels), auto_crop=False)
         return Path(outputs["canonical_transparent"])
 
+    def framing(self, view, face="calm"):
+        """How the portrait sees the head in ``view``. It is one for all the frames of a clip, so that the head moves in it and the picture does not."""
+        parts, v = self.posed("idle", 0.0, view, face); x, y, w, h = self.face_box; k = 1 / self.scale; on = getattr(v, 'on_head', v.move); X, _ = self.on_frame(v, on((x, y))); _, chin = self.on_frame(v, on((x, self.chin)))
+        return Framing.of(self.draw([(parts, v, 1.0, None)], supersample=2, scale=4), self.frame, X, chin, w * k * .22)
+
     def render_portraits(self, out_dir, width=1.35):
-        def still(row, view, face, t):
-            parts, v = self.posed(row, t, view, face); g = self.guide(view)
-            return render_framed_portrait(self.draw([(parts, v, 1.0, None)], supersample=2, scale=8), g, view_width=g.width * width, center_y=g.center_y)
+        views = {view: self.framing(view) for _, view, *_ in self.portraits.values()}; wide = self.face_box[2] / self.scale * width
+
+        def drawn(row, view, face, t, scale=8): return self.draw([(*self.posed(row, t, view, face), 1.0, None)], supersample=2, scale=scale)
+        def still(row, view, face, t): return views[view].portrait(drawn(row, view, face, t), wide)
         clips = {}
         for name, (row, view, face, moment, ms) in self.portraits.items():
             clips[name] = PortraitClip.still(still(row, view, face, moment)) if moment is not None else PortraitClip.loop(tuple(still(row, view, face, k / 8) for k in range(8)), duration_ms=ms)
-        return write_portrait_sheet(self.name, clips, Path(out_dir), still_clip="portrait")
+        row, view, face, moment, _ = self.portraits["portrait"]
+        return write_portrait_sheet(self.name, clips, Path(out_dir), still_clip="portrait", face=views[view].face(drawn(row, view, face, moment or 0.0, 12)))

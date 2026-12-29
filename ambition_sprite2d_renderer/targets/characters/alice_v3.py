@@ -164,6 +164,12 @@ class AliceSheet:
         self.turned = {k: AliceDocument(("idle",), v) for k, v in TURN_VIEW.items()}
         self.track_parents = dict(V2.TRACK_PARENTS)
 
+    def body_tracks(self) -> List[str]:
+        """The name of each part of her body. All of them move between two frames, also when one gets a new picture:
+        else her coat stays behind while her head goes on."""
+        return sorted({p.track for row, count, _ in self.rows() if row in self.doc.clips
+                       for i in range(count) for p in self.doc.figure(row, self.doc.frame_time(row, i, count))[0]})
+
     def doc_of(self, row, view=None):
         return self.doc, ""
 
@@ -257,7 +263,7 @@ def render(out_dir: str | Path, *, rows: Sequence[str] = ROWS, **opts) -> List[P
     outputs = build_sheet(
         parts=True, frame_transform_out=frame_transform, target=TARGET_NAME, rows=sheet.rows(), render_fn=sheet.render_frame, out_dir=out_dir,
         frame_size=sheet.frame_size(), auto_crop=False, actor_metadata=dict(ACTOR_METADATA, animation_bindings=V2._bindings(hits)),
-        sheet_tuning={"collision_scale": 1.7}, animation_key_map={n: n for n in sheet.names}, attack_hitboxes=hits, track_parents=sheet.track_parents)
+        sheet_tuning={"collision_scale": 1.7}, animation_key_map={n: n for n in sheet.names}, attack_hitboxes=hits, track_parents=sheet.track_parents, pose_tracks=sheet.body_tracks())
     made = publish_rig_flipbook(TARGET_NAME, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir, gait_cycle_px=travel(sheet.names))
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(made.values())

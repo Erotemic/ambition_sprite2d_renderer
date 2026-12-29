@@ -102,7 +102,7 @@ def test_speed_strokes_are_only_there_while_it_hits():
 @pytest.mark.parametrize("view", list(drawing.VIEWS))
 def test_each_face_draws_in_each_view(view):
     for name in drawing.FACES:
-        assert any(p.track == "head" for p in parts.figure(galwah_v2.look(name), view)[0])
+        assert any(p.track == ("back_hair" if view == "back" else "head") for p in parts.figure(galwah_v2.look(name), view)[0])
 
 
 def test_the_turnaround_and_the_portraits_draw(tmp_path):

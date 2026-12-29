@@ -22,7 +22,7 @@ STREAMS = {"walk": (6, 3), "fight_walk": (6, 3), "run": (30, 7), "dash_attack": 
            "air_neutral": (12, 10), "air_up": (12, 6), "air_down": (18, 5), "smash_forward": (16, 8), "smash_up": (10, 8), "smash_down": (10, 8), "jab": (6, 4), "attack_side": (8, 5), "special_side": (24, 6), "special_up": (18, 8), "launch_horizontal": (-22, 6),
            "launch_up": (-8, 5), "hurt": (-9, 4), "hit_mid": (-9, 4), "hit_high": (-9, 4), "tumble": (10, 6)}
 #: How thick she is round these points of her body, in her own units.
-THICK = {(-15, 236): 46, (-20, 70): 46, (-36, -80): 82}
+THICK = {(-15, 236): 46, (-20, 70): 46, (-40, -92): 94}
 CLEAR = {"side": (-48, -76), "quarter": (-24, -62)}                                 # a near arm that goes up is in front of her face: it goes up here, past her face
 CHEER = (204, 252)                                  # the raised arm of a victory: beside her head
 OPEN = {"open": "open", "rest": "relaxed", "fist": "fist"}
@@ -56,7 +56,7 @@ def _joined(path, own):
     base, form = _load(path), _load(own); assert base["joints"] == form["joints"]; return {**base, "clips": {**base["clips"], **form["clips"]}}
 
 
-def make(name, form="base", old=V1, body=(-78, 72, 856), face_box=(-20, -70, 200, 230), frame=(320, 270), portraits=PORTRAITS, streams=None) -> Actor:
+def make(name, form="base", old=V1, body=(-78, 72, 879), face_box=(-20, -70, 200, 230), frame=(320, 270), portraits=PORTRAITS, streams=None) -> Actor:
     """Her actor in one of the looks of ``drawing.Mallory.form``. ``old`` is the module of her earlier art: it holds what she is."""
     look = lambda face: drawing.Mallory(face=drawing.Face(**drawing.FACES[face]), form=form)
     motion = (Moves if form == "base" else FormMoves)(name, parts.Placed.HIPS, drawing.Shape().floor, streams=STREAMS | (streams or {}), thick=THICK, placed=lambda view, pose: parts.Placed(drawing.Mallory(form=form), view, pose)); clips = motion.data["clips"]

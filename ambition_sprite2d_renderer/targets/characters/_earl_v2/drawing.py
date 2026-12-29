@@ -11,12 +11,13 @@ import math
 from dataclasses import dataclass, field
 
 from .._alice_v3.head import C, SHADE, OnFace, mix
+from .._cast import marks
 from .._cast.drawing import INK, Pen, c, rounded, segment, smooth, way
 
-C.update(e_ink=INK, e_blue='#1f2d66', e_blue_sh='#141d49', e_blue_lt='#4a5fb4', e_gold='#fdca2b', e_gold_sh='#e3970f', e_gold_lt='#fff3b8', e_skin='#ffb988', e_skin_sh='#e58f67', e_nose='#ffa680', e_nose_sh='#dc7a5d',
-         e_nose_lt='#ffeadd', e_hair='#b1a5a1', e_hair_sh='#857b7c', e_hair_lt='#d0c5c1', e_cream='#fbe3b9', e_cream_sh='#dcb882', e_black='#2f2c30', e_black_sh='#1c1b22', e_shine='#ffffff', e_grey='#8f9099', e_teeth='#fffdf6',
-         e_teeth_sh='#e2dccf', e_mouth='#4a1218', e_tongue='#d9574f', e_red='#da2f33', e_sky='#3f8fe0', e_sky_lt='#a9d8ff', e_silver='#dfe3ea', e_silver_sh='#a7adba', e_white='#ffffff')
-for k in [k for k in C if k.startswith('e_')]: SHADE[k] = 1.0
+C.update(ge_ink=INK, ge_blue='#1f2d66', ge_blue_sh='#141d49', ge_blue_lt='#4a5fb4', ge_gold='#fdca2b', ge_gold_sh='#e3970f', ge_gold_lt='#fff3b8', ge_skin='#ffb988', ge_skin_sh='#e58f67', ge_nose='#ffa680', ge_nose_sh='#dc7a5d',
+         ge_nose_lt='#ffeadd', ge_hair='#b1a5a1', ge_hair_sh='#857b7c', ge_hair_lt='#d0c5c1', ge_cream='#fbe3b9', ge_cream_sh='#dcb882', ge_black='#2f2c30', ge_black_sh='#1c1b22', ge_shine='#ffffff', ge_grey='#8f9099', ge_teeth='#fffdf6',
+         ge_teeth_sh='#e2dccf', ge_mouth='#4a1218', ge_tongue='#d9574f', ge_red='#da2f33', ge_sky='#3f8fe0', ge_sky_lt='#a9d8ff', ge_silver='#dfe3ea', ge_silver_sh='#a7adba', ge_white='#ffffff')
+for k in [k for k in C if k.startswith('ge_')]: SHADE[k] = 1.0
 LINE, FINE = 7.0, 3.0
 S = lambda *q: [c(*p) for p in q]
 #: What the sheet's faces of the ribbons and medals become at a small size: (ground, stripe) in rows, and the four medal ribbons.
@@ -173,8 +174,8 @@ def ribbon(arc, w0, w1=None, n=5):
 
 def bead(p, x, y, rx, ry=None, line=4.0, g=0):
     """A round gold button, with one hard shade and one light."""
-    ry = ry or rx; p.shape(ell(x, y, rx, ry, g), 'e_gold_sh', (ell(x, y - ry * .3, rx * 1.02, ry * .98, g), 'e_gold'), line=False); p.out.append(f'<path d="{smooth(ell(x, y, rx, ry, g))}" fill="none" stroke="{INK}" stroke-width="{line}"/>')
-    p.disc(round(x - rx * .1, 2), round(y - ry * .4, 2), round(rx * .36, 2), round(ry * .24, 2), 'e_gold_lt')
+    ry = ry or rx; p.shape(ell(x, y, rx, ry, g), 'ge_gold_sh', (ell(x, y - ry * .3, rx * 1.02, ry * .98, g), 'ge_gold'), line=False); p.out.append(f'<path d="{smooth(ell(x, y, rx, ry, g))}" fill="none" stroke="{INK}" stroke-width="{line}"/>')
+    p.disc(round(x - rx * .1, 2), round(y - ry * .4, 2), round(rx * .36, 2), round(ry * .24, 2), 'ge_gold_lt')
 
 
 def leaves(p, arc, n, size, line=1.8):
@@ -183,7 +184,7 @@ def leaves(p, arc, n, size, line=1.8):
         (x, y), g = on_arc(arc, (i + .35) / n)
         for o in (-1, 1):
             t = math.radians(g + o * 32); P = lambda a, b: (x + size * (a * math.cos(t) - b * math.sin(t)), y + size * (a * math.sin(t) + b * math.cos(t)))
-            pts = [c(*P(-.25, 0)), P(.42, -.37), c(*P(1.15, 0)), P(.42, .37)]; p.shape(pts, 'e_gold', line=False); p.mark(pts + pts[:1], width=line)
+            pts = [c(*P(-.25, 0)), P(.42, -.37), c(*P(1.15, 0)), P(.42, .37)]; p.shape(pts, 'ge_gold', line=False); p.mark(pts + pts[:1], width=line)
 
 
 def star(x, y, r, points, squeeze=1.0, inner=.52, turn=-90):
@@ -201,7 +202,7 @@ def forearm_outline(s, n, girth): e, w = s.elbow * girth, s.cuff * girth; q = se
 
 def draw_upper_arm(p, s, n, o, girth):
     """The blue sleeve, from the shoulder at (0, 0) to the elbow at (0, n), with a light along the outside."""
-    w = s.upper_arm * girth; p.shape(upper_arm_outline(s, n, girth), 'e_blue', ([c(o * w * .9, 0), (o * w * .78, n * .4), c(o * w * .82, n * .95), c(o * w * 1.3, n * .95), c(o * w * 1.3, 0)], 'e_blue_lt'), line=False)
+    w = s.upper_arm * girth; p.shape(upper_arm_outline(s, n, girth), 'ge_blue', ([c(o * w * .9, 0), (o * w * .78, n * .4), c(o * w * .82, n * .95), c(o * w * 1.3, n * .95), c(o * w * 1.3, 0)], 'ge_blue_lt'), line=False)
 
 
 def draw_crease(p, s, n, o, girth):
@@ -211,22 +212,22 @@ def draw_crease(p, s, n, o, girth):
 def draw_forearm(p, s, n, o, girth):
     """The lower sleeve, with ``Shape.stripes`` gold stripes round the cuff. Its end is open: the hand goes under it."""
     e = s.elbow * girth; pitch, h = 15.5, 9.5; q = forearm_outline(s, n, girth)
-    band = lambda y: ([c(-e * 1.3, y), (0, y + 5), c(e * 1.3, y), c(e * 1.3, y + h), (0, y + h + 5), c(-e * 1.3, y + h)], 'e_gold')
-    p.shape(q, 'e_blue', *[band(n - 8 - h - pitch * i) for i in range(s.stripes)], line=False)
+    band = lambda y: ([c(-e * 1.3, y), (0, y + 5), c(e * 1.3, y), c(e * 1.3, y + h), (0, y + h + 5), c(-e * 1.3, y + h)], 'ge_gold')
+    p.shape(q, 'ge_blue', *[band(n - 8 - h - pitch * i) for i in range(s.stripes)], line=False)
 
 
 def draw_hand(p, s, o, look, hold='rest'):
     """A fat bare hand, hanging from the wrist at (0, 0). ``hold`` 'point' is the open hand. ``look``: 'front' shows the thumb, 'side' the back of the hand, 'back' the curled fingers."""
-    P = lambda x, y: (-o * x * s.hand, y * s.hand); Q = lambda *q: [P(*k) if len(k) == 2 else c(*P(*k[:2])) for k in q]; shade = lambda y: (Q((-60, y, 1), (-20, y + 9), (12, y + 9), (60, y - 12, 1), (60, 130, 1), (-60, 130, 1)), 'e_skin_sh')
+    P = lambda x, y: (-o * x * s.hand, y * s.hand); Q = lambda *q: [P(*k) if len(k) == 2 else c(*P(*k[:2])) for k in q]; shade = lambda y: (Q((-60, y, 1), (-20, y + 9), (12, y + 9), (60, y - 12, 1), (60, 130, 1), (-60, 130, 1)), 'ge_skin_sh')
     if hold == 'point':
-        p.shape(Q((-24, -8, 1), (-27, 18), (-24, 44), (-20, 62), (-11, 66), (-6, 72), (3, 75), (9, 80), (17, 81), (21, 74), (20, 46), (22, 38, 1), (33, 46), (42, 43), (42, 33), (32, 18), (24, -8, 1)), 'e_skin', (Q((-60, 10, 1), (-19, 16), (-16, 60), (-14, 90, 1), (-60, 90, 1)), 'e_skin_sh'))
+        p.shape(Q((-24, -8, 1), (-27, 18), (-24, 44), (-20, 62), (-11, 66), (-6, 72), (3, 75), (9, 80), (17, 81), (21, 74), (20, 46), (22, 38, 1), (33, 46), (42, 43), (42, 33), (32, 18), (24, -8, 1)), 'ge_skin', (Q((-60, 10, 1), (-19, 16), (-16, 60), (-14, 90, 1), (-60, 90, 1)), 'ge_skin_sh'))
         for x, y in ((-10, 63), (4, 72)): p.mark(Q((x, y), (x - 1, y - 14), (x + 1, y - 28)))
         return
     if look == 'back':
-        p.shape(Q((-26, -8, 1), (-31, 16), (-26, 40), (-10, 51), (4, 47, 1), (18, 46), (27, 37, 1), (35, 24), (34, 4), (24, -10, 1)), 'e_skin', shade(36))
+        p.shape(Q((-26, -8, 1), (-31, 16), (-26, 40), (-10, 51), (4, 47, 1), (18, 46), (27, 37, 1), (35, 24), (34, 4), (24, -10, 1)), 'ge_skin', shade(36))
         p.mark(Q((-12, 30), (0, 20), (3, 4)), width=FINE * 1.2); p.mark(Q((4, 48), (6, 34), (-2, 25)), width=FINE * 1.2); p.mark(Q((1, 19), (14, 20), (27, 10)), width=FINE * 1.2); p.mark(Q((27, 37), (24, 28), (16, 21)), width=FINE * 1.2); return
     low = ((-14, 52), (-6, 49, 1), (4, 52), (12, 46, 1)) if look == 'front' else ((-20, 50), (-11, 48, 1), (-2, 54), (7, 48, 1), (16, 49), (22, 40, 1))
-    p.shape(Q((-26, -8, 1), (-33, 12), (-31, 36), *low, (26, 38), (29, 28), (26, 22, 1), (37, 22), (41, 8), (35, -8), (24, -14, 1)), 'e_skin', shade(37))
+    p.shape(Q((-26, -8, 1), (-33, 12), (-31, 36), *low, (26, 38), (29, 28), (26, 22, 1), (37, 22), (41, 8), (35, -8), (24, -14, 1)), 'ge_skin', shade(37))
     p.mark(Q((26, 23), (19, 17), (17, 8)), width=FINE * 1.3)
     for x, y in [k[:2] for k in low if len(k) == 3][:2]: p.mark(Q((x, y), (x - 5, y - 11)), width=FINE)       # two fingers are enough: he is small on the screen
 
@@ -236,9 +237,9 @@ def draw_epaulette(p, v, i):
     x, y, w, left, right = v.epaulettes[i]; s = v.s; w *= s.epaulette; top, low = y + 8, y + 12 + s.fringe; n = max(4, round(w / 8.4)); X = lambda k, a: x - w * .92 - left * a + (w * 1.84 + (left + right) * a) * k
     skirt = [c(X(0, 0), top), c(X(0, 1), low - 5)]
     for j in range(n): skirt += [(X((j + .2) / n, 1), low + 1), (X((j + .8) / n, 1), low + 1), c(X((j + 1) / n, 1), low - 5)]
-    skirt[-1] = c(X(1, 1), low - 5); p.shape(skirt + [c(X(1, 0), top)], 'e_gold', (S((X(0, 0) - 9, top), (X(1, 0) + 9, top), (X(1, 0) + 9, y + 19), (X(0, 0) - 9, y + 19)), 'e_gold_sh'))
+    skirt[-1] = c(X(1, 1), low - 5); p.shape(skirt + [c(X(1, 0), top)], 'ge_gold', (S((X(0, 0) - 9, top), (X(1, 0) + 9, top), (X(1, 0) + 9, y + 19), (X(0, 0) - 9, y + 19)), 'ge_gold_sh'))
     for j in range(1, n): p.mark([(X(j / n, .1), top + 6), (X(j / n, 1), low - 4)], width=FINE * 1.35)
-    p.shape(ell(x, y, w, 14.5), 'e_gold', (ell(x, y - 26, w * 1.25, 30), 'e_gold'), ([c(x - w - 5, y + 3), (x, y + 13), c(x + w + 5, y + 3), c(x + w, y + 30), c(x - w, y + 30)], 'e_gold_sh')); p.disc(x, y - 6, round(w * .66, 2), 9.5, INK); p.disc(x, y - 8, round(w * .5, 2), 5, 'e_gold')
+    p.shape(ell(x, y, w, 14.5), 'ge_gold', (ell(x, y - 26, w * 1.25, 30), 'ge_gold'), ([c(x - w - 5, y + 3), (x, y + 13), c(x + w + 5, y + 3), c(x + w, y + 30), c(x - w, y + 30)], 'ge_gold_sh')); p.disc(x, y - 6, round(w * .66, 2), 9.5, INK); p.disc(x, y - 8, round(w * .5, 2), 5, 'ge_gold')
 
 
 # ---- legs -------------------------------------------------------------------------------------------------------------------------
@@ -254,9 +255,9 @@ def draw_boot(p, v, i, pitch=0):
     """The round shiny boot of leg ``i``, where he stands."""
     s, (x0, x1), A, o = v.s, v.rest_legs[i]['toe'], v.rest_legs[i]['ankle'], v.boot_out[i]; f, top = s.floor, s.floor - s.sole; w = s.leg * v.leg_girth; toe, heel = (x1, x0) if o > 0 else (x0, x1); L = abs(toe - heel); H = 27 * s.boot; T = lambda k: toe - o * L * k
     upper = [c(heel, top), (heel + o * 1, top - H * .55), c(A[0] - o * w * .92, top - H), c(A[0] - o * w * .5, top - H - 2), (T(.40), top - H - 2), (T(.13), top - H * .74), (T(.015), top - H * .3), c(toe, top)]
-    p.shape(rounded([(x0, top - 3), (x1, top - 3), (x1, f - LINE / 2), (x0, f - LINE / 2)], 5), 'e_black'); a = heel + o * L * .27; p.shape([c(a - o * 4, f + 1), c(a - o * 4, f - 7), (a + o * 4, f - 6), c(a + o * 10, f + 1)], INK, line=False)
-    p.shape(upper, 'e_black', ([c(heel - o * 9, top - 7), c(toe + o * 9, top - 7), c(toe + o * 9, top + 9), c(heel - o * 9, top + 9)], 'e_black_sh'))
-    if v.name == 'back': p.disc(round(T(.27), 2), top - 17, 9.5, 3.6, 'e_shine'); return
+    p.shape(rounded([(x0, top - 3), (x1, top - 3), (x1, f - LINE / 2), (x0, f - LINE / 2)], 5), 'ge_black'); a = heel + o * L * .27; p.shape([c(a - o * 4, f + 1), c(a - o * 4, f - 7), (a + o * 4, f - 6), c(a + o * 10, f + 1)], INK, line=False)
+    p.shape(upper, 'ge_black', ([c(heel - o * 9, top - 7), c(toe + o * 9, top - 7), c(toe + o * 9, top + 9), c(heel - o * 9, top + 9)], 'ge_black_sh'))
+    if v.name == 'back': p.disc(round(T(.27), 2), top - 17, 9.5, 3.6, 'ge_shine'); return
     p.out.append(f'<path d="{smooth(ell(T(.36), top - 15.5, 12.5, 4.6, 5 * o))}" fill="#ffffff"/><path d="{smooth(ell(T(.60), top - 21, 4.6, 2.2, -8 * o))}" fill="#ffffff"/>')
 
 
@@ -265,7 +266,7 @@ def draw_boot(p, v, i, pitch=0):
 
 def draw_torso(p, v):
     """The blue tunic from the shoulders to the belt."""
-    x = [q[0] for q in v.torso]; p.shape(v.torso, 'e_blue')
+    x = [q[0] for q in v.torso]; p.shape(v.torso, 'ge_blue')
     if v.placket: p.mark(v.placket, width=FINE)
     for x, y in v.buttons: bead(p, x, y, v.s.button * v.squeeze, v.s.button, g=-20 if v.name == 'side' and y < 90 else 0)
 
@@ -282,32 +283,32 @@ def draw_skirt(p, v, up=(0, 0)):
         if len(q) < 3 or q[1] < 200: soft.append(q); continue
         a, b = [(q[0] + (r[0] - q[0]) * 8 / math.dist(q[:2], r[:2]), q[1] + (r[1] - q[1]) * 8 / math.dist(q[:2], r[:2])) for r in (pts[i - 1], pts[i + 1])]; soft += [c(*a), ((a[0] + b[0]) / 4 + q[0] / 2, (a[1] + b[1]) / 4 + q[1] / 2), c(*b)]
     pts = [hem(v, *q[:2], up) + tuple(q[2:]) for q in soft]
-    p.shape(pts, 'e_blue', (S((-300, 186), (300, 186), (300, 200), (-300, 200)), 'e_blue_sh'))
+    p.shape(pts, 'ge_blue', (S((-300, 186), (300, 186), (300, 200), (-300, 200)), 'ge_blue_sh'))
     if v.low_buttons and v.placket: x = v.placket[-1][0]; p.mark([(x, 190), hem(v, x, 268, up)], width=FINE)
     for x, y in v.low_buttons: x, y = hem(v, x, y, up); bead(p, x, y, v.s.button * v.squeeze, v.s.button)
 
 
 def draw_belt(p, v):
-    (x0, x1), h, y = v.belt, v.s.belt, 176; p.shape(rounded([(x0, y - h), (x1, y - h), (x1, y + h), (x0, y + h)], 3), 'e_black')
+    (x0, x1), h, y = v.belt, v.s.belt, 176; p.shape(rounded([(x0, y - h), (x1, y - h), (x1, y + h), (x0, y + h)], 3), 'ge_black')
 
 
 def draw_belt_keeper(p, v):
     if not v.keeper: return
     (x, w), y = v.keeper, 176
-    for o in (-1, 1): p.shape(S((x + o * w, y - 10), (x + o * (w - 4), y - 10), (x + o * (w - 4), y + 11), (x + o * w, y + 11)), 'e_gold', line=False)
-    p.shape(S((x, y - 10), (x + 3, y - 2), (x + 4, y + 11), (x - 4, y + 11), (x - 3, y - 2)), 'e_gold', line=False)
+    for o in (-1, 1): p.shape(S((x + o * w, y - 10), (x + o * (w - 4), y - 10), (x + o * (w - 4), y + 11), (x + o * w, y + 11)), 'ge_gold', line=False)
+    p.shape(S((x, y - 10), (x + 3, y - 2), (x + 4, y + 11), (x - 4, y + 11), (x - 3, y - 2)), 'ge_gold', line=False)
 
 
 def draw_buckle(p, v):
     if not v.buckle: return
     (x, w), y, h = v.buckle, 174, 21; box = lambda a, b: rounded([(x - a, y - b), (x + a, y - b), (x + a, y + b), (x - a, y + b)], 4)
-    p.shape(box(w, h), 'e_gold', (S((x - w - 5, y + h - 7), (x + w + 5, y + h - 7), (x + w + 5, y + h + 9), (x - w - 5, y + h + 9)), 'e_gold_sh')); q = w - 11 if w > 15 else w - 8; p.shape(box(q, h - 10), 'e_black', line=False); p.mark(box(q, h - 10) + box(q, h - 10)[:1], width=FINE * 1.3)
+    p.shape(box(w, h), 'ge_gold', (S((x - w - 5, y + h - 7), (x + w + 5, y + h - 7), (x + w + 5, y + h + 9), (x - w - 5, y + h + 9)), 'ge_gold_sh')); q = w - 11 if w > 15 else w - 8; p.shape(box(q, h - 10), 'ge_black', line=False); p.mark(box(q, h - 10) + box(q, h - 10)[:1], width=FINE * 1.3)
 
 
 def draw_sash(p, v):
     """The cream sash from his right shoulder to his left hip, with gold studs."""
     w = v.s.sash; thin = .5 if v.name == 'side' else 1; q = ribbon(v.sash, w, w * thin); o = 1 if v.name == 'back' else -1; half = [(x + o * w * 1.0, y + w * 1.42) + tuple(r) for x, y, *r in q]
-    with OnFace(p, [(x, y + 14 if y == 176 else y) + tuple(r) for x, y, *r in v.torso]): p.shape(q, 'e_cream', (half, 'e_cream_sh'))
+    with OnFace(p, [(x, y + 14 if y == 176 else y) + tuple(r) for x, y, *r in v.torso]): p.shape(q, 'ge_cream', (half, 'ge_cream_sh'))
     for i, t in enumerate(v.studs): (x, y), g = on_arc(v.sash, t); k = 1 - (1 - thin) * t; bead(p, x, y, v.s.stud * (1 if thin == 1 else .55 + .45 * k), v.s.stud, g=0 if thin == 1 else -20)
 
 
@@ -336,13 +337,13 @@ def draw_star_medals(p, v):
     if not v.stars: return
     (x0, x1), stars = v.stars; y = 42; w = (x1 - x0) / 5; p.out.append(f'<rect x="{x0 - 3:g}" y="{y - 3}" width="{x1 - x0 + 6:g}" height="25" fill="{INK}"/>')
     for k, colour in enumerate(('#3868c8', '#d8343a', '#3868c8', '#f4f1ea', '#d8343a')): p.out.append(f'<rect x="{x0 + k * w:.2f}" y="{y}" width="{w - (1.6 if k == 2 else 0):.2f}" height="19" fill="{colour}"/>')
-    for x, y, r in stars: q = star(x, y + 1, 19, 5, r / 19); p.shape(q, 'e_gold', line=False); p.mark(q + q[:1], width=FINE * 1.35); p.disc(x, y + 1, round(r * .24, 2), 4.8, 'e_red')
+    for x, y, r in stars: q = star(x, y + 1, 19, 5, r / 19); p.shape(q, 'ge_gold', line=False); p.mark(q + q[:1], width=FINE * 1.35); p.disc(x, y + 1, round(r * .24, 2), 4.8, 'ge_red')
 
 
 def draw_order(p, v, i, up=(0, 0)):
     """The big star on the skirt of the tunic: 0 is gold with a red stone, 1 is silver with a blue stone."""
     if i >= len(v.orders): return
-    x, r = v.orders[i]; R = (28, 26)[i]; k = r / R; x, y = (round(q, 2) for q in hem(v, x, 224, up)); fill, low, gem, light = (('e_gold', 'e_gold_sh', 'e_red', None), ('e_silver', 'e_silver_sh', 'e_sky', 'e_sky_lt'))[i]
+    x, r = v.orders[i]; R = (28, 26)[i]; k = r / R; x, y = (round(q, 2) for q in hem(v, x, 224, up)); fill, low, gem, light = (('ge_gold', 'ge_gold_sh', 'ge_red', None), ('ge_silver', 'ge_silver_sh', 'ge_sky', 'ge_sky_lt'))[i]
     q = star(x, y, R, 8, k, .60); p.shape(q, fill, line=False); 
     for j in range(8): a = [math.radians(45 * j - 90 + d) for d in (0, 22.5)]; p.shape(S((x, y), (x + k * R * math.cos(a[0]), y + R * math.sin(a[0])), (x + k * R * .6 * math.cos(a[1]), y + R * .6 * math.sin(a[1]))), low, line=False) if j % 8 in (2, 3, 4, 5) else None
     p.out.append(f'<path d="{smooth(q + q[:1], False)}" fill="none" stroke="{INK}" stroke-width="4.2"/>'); p.disc(x, y, round(10 * k, 2), 10, fill, FINE); p.disc(x, y, round(6.6 * k, 2), 6.6, gem)
@@ -352,8 +353,8 @@ def draw_order(p, v, i, up=(0, 0)):
 def draw_collar_back(p, v):
     """What shows behind his jaw, inside the collar, when his head turns."""
     H = HEADS[v.name]; pts = [q for top, _, low in H['collar'] for q in top + low]; x0, x1 = min(q[0] for q in pts) + 3, max(q[0] for q in pts) - 3
-    p.shape([c(x0, -22), ((x0 + x1) / 2, -30), c(x1, -22 if v.name != 'quarter' else -4), c(x1, 14 if v.name != 'back' else 0), ((x0 + x1) / 2, 28 if v.name != 'back' else 10), c(x0, 6 if v.name != 'back' else 0)], 'e_blue_sh')
-    if v.name != 'back': a, b = {'front': (-40, 38), 'quarter': (-70, 26), 'side': (-60, 10)}[v.name]; p.shape(S((a, -30), (b, -30), (b, 10), (a, 12)), 'e_skin_sh', line=False)
+    p.shape([c(x0, -22), ((x0 + x1) / 2, -30), c(x1, -22 if v.name != 'quarter' else -4), c(x1, 14 if v.name != 'back' else 0), ((x0 + x1) / 2, 28 if v.name != 'back' else 10), c(x0, 6 if v.name != 'back' else 0)], 'ge_blue_sh')
+    if v.name != 'back': a, b = {'front': (-40, 38), 'quarter': (-70, 26), 'side': (-60, 10)}[v.name]; p.shape(S((a, -30), (b, -30), (b, 10), (a, 12)), 'ge_skin_sh', line=False)
 
 
 def draw_collar(p, v):
@@ -361,7 +362,7 @@ def draw_collar(p, v):
     H = HEADS[v.name]
     for (top, front, low), sprig in zip(H['collar'], list(H['sprigs']) + [None]):
         q = top + ([front] if front else []) + low; edge = top + ([front] if front else []); d = FINE * 5.4
-        Pen.count += 1; k = Pen.count; p.shape(q, 'e_blue', line=False); p.out.append(f'<clipPath id="k{k}"><path d="{smooth(q)}"/></clipPath><g clip-path="url(#k{k})"><path d="{smooth(edge, False)}" fill="none" stroke="{INK}" stroke-width="{d + 4:g}"/><path d="{smooth(edge, False)}" fill="none" stroke="{C["e_gold"]}" stroke-width="{d:g}"/></g><path d="{smooth(q)}" fill="none" stroke="{INK}" stroke-width="{p.line}"/>')
+        Pen.count += 1; k = Pen.count; p.shape(q, 'ge_blue', line=False); p.out.append(f'<clipPath id="k{k}"><path d="{smooth(q)}"/></clipPath><g clip-path="url(#k{k})"><path d="{smooth(edge, False)}" fill="none" stroke="{INK}" stroke-width="{d + 4:g}"/><path d="{smooth(edge, False)}" fill="none" stroke="{C["ge_gold"]}" stroke-width="{d:g}"/></g><path d="{smooth(q)}" fill="none" stroke="{INK}" stroke-width="{p.line}"/>')
         if sprig: leaves(p, sprig, 3 if abs(sprig[0][0] - sprig[2][0]) < 25 else 4, 11.5, 1.2)
 
 
@@ -369,7 +370,7 @@ def draw_collar(p, v):
 
 
 def skin(face):
-    k = mix('e_skin', 'e_red', face.red); SHADE[k] = 1.0; return k
+    k = mix('ge_skin', 'ge_red', face.red); SHADE[k] = 1.0; return k
 
 
 def draw_ear(p, H, s, face):
@@ -386,7 +387,7 @@ def draw_hair(p, H):
     """Grey hair under the cap, with a row of round locks at its end."""
     for q in H['hair']:
         low = H['hair_low']; x = [k[0] for k in q]
-        p.shape(q, 'e_hair', *([(low, 'e_hair_sh')] if low else [(S((min(x) - 9, -98), (max(x) + 9, -98), (max(x) + 9, -70), (min(x) - 9, -70)), 'e_hair_sh')]))
+        p.shape(q, 'ge_hair', *([(low, 'ge_hair_sh')] if low else [(S((min(x) - 9, -98), (max(x) + 9, -98), (max(x) + 9, -70), (min(x) - 9, -70)), 'ge_hair_sh')]))
 
 
 def draw_eyes(p, H, s, face):
@@ -394,7 +395,7 @@ def draw_eyes(p, H, s, face):
         k = face.eyes or 1; rx, ry = rx * s.eye * k, ry * s.eye * k; q = ell(x, y, rx, ry)
         if not face.eyes: p.shape(q, skin(face), line=False); p.mark([(x + rx * .95 * math.cos(t), y - 1 + ry * .5 * math.sin(t)) for t in (.1, .7, 1.2, 1.94, 2.44, 3.04)], width=LINE); continue
         r = s.pupil * face.pupil; px, py = x + o * rx * .34 + face.look[0], y + 1 + face.look[1]; low = y - ry + 2 * ry * face.lid
-        p.shape(q, 'e_white', (ell(px, py, r * min(1, rx / 17), r), 'e_ink'), *([(S((x - 40, y - 40), (x + 40, y - 40), (x + 40, low), (x - 40, low)), 'e_ink'), (S((x - 40, y - 40), (x + 40, y - 40), (x + 40, low - 5), (x - 40, low - 5)), skin(face))] if face.lid else []))
+        p.shape(q, 'ge_white', (ell(px, py, r * min(1, rx / 17), r), 'ge_ink'), *([(S((x - 40, y - 40), (x + 40, y - 40), (x + 40, low), (x - 40, low)), 'ge_ink'), (S((x - 40, y - 40), (x + 40, y - 40), (x + 40, low - 5), (x - 40, low - 5)), skin(face))] if face.lid else []))
 
 
 def draw_brows(p, H, s, face):
@@ -406,7 +407,7 @@ def draw_brows(p, H, s, face):
 
 
 def draw_nose(p, H, s):
-    x, y, rx, ry = H['nose']; k = s.nose; rx, ry = rx * k, ry * k; p.shape(ell(x, y, rx, ry), 'e_nose_sh', (ell(x, y - 8 * k, rx * 1.03, ry), 'e_nose')); p.out.append(f'<path d="{smooth(ell(x, y - ry * .55, 11 * k, 4.8 * k, 4))}" fill="{C["e_nose_lt"]}"/>')
+    x, y, rx, ry = H['nose']; k = s.nose; rx, ry = rx * k, ry * k; p.shape(ell(x, y, rx, ry), 'ge_nose_sh', (ell(x, y - 8 * k, rx * 1.03, ry), 'ge_nose')); p.out.append(f'<path d="{smooth(ell(x, y - ry * .55, 11 * k, 4.8 * k, 4))}" fill="{C["ge_nose_lt"]}"/>')
 
 
 def mouth_outline(H, face):
@@ -418,18 +419,18 @@ def mouth_outline(H, face):
 
 def draw_mouth(p, H, s, face):
     x, y, w = H['mouth']; w *= face.wide; y += face.drop; q, bend = mouth_outline(H, face); at = lambda u, k: (x + u * w, y + k - bend(u)); us = (-1, -.5, 0, .5, 1)
-    if not face.mouth: p.mark([at(u, 0) for u in us], width=LINE * .95); p.mark([(x - w * .3, y + 11), (x, y + 12.5), (x + w * .3, y + 11)], 'e_skin_sh', FINE * 1.4); return
-    p.shape(q, 'e_teeth' if face.bite else 'e_mouth', line=False)
+    if not face.mouth: p.mark([at(u, 0) for u in us], width=LINE * .95); p.mark([(x - w * .3, y + 11), (x, y + 12.5), (x + w * .3, y + 11)], 'ge_skin_sh', FINE * 1.4); return
+    p.shape(q, 'ge_teeth' if face.bite else 'ge_mouth', line=False)
     with OnFace(p, q):
         n = max(2, round(s.teeth * H['columns'] * (min(1, face.wide) if face.bite else 1))); h = face.mouth
         if face.bite:
-            p.shape([c(*at(-1.1, h * .72)), at(0, h * .78), c(*at(1.1, h * .72)), c(*at(1.1, h * 1.6)), c(*at(-1.1, h * 1.6))], 'e_teeth_sh', line=False); p.mark([at(u * 1.05, 0) for u in us], width=4)
+            p.shape([c(*at(-1.1, h * .72)), at(0, h * .78), c(*at(1.1, h * .72)), c(*at(1.1, h * 1.6)), c(*at(-1.1, h * 1.6))], 'ge_teeth_sh', line=False); p.mark([at(u * 1.05, 0) for u in us], width=4)
             for i in range(1, n): u = -1 + 2 * i / n; p.mark([at(u, -h * 1.3), at(u, h * 1.3)], width=4)
         elif h > 12:
-            p.shape(ell(x + 2, y + h * .95, w * .6, h * .55), 'e_tongue', line=False)
+            p.shape(ell(x + 2, y + h * .95, w * .6, h * .55), 'ge_tongue', line=False)
             if face.wide > .5:
-                t = h * .42; p.shape([c(*at(-1.1, -h * 1.4)), c(*at(1.1, -h * 1.4)), c(*at(1.1, -h + t * 1.2)), at(0, -h + t * 1.35), c(*at(-1.1, -h + t * 1.2))], 'e_teeth', line=False); p.mark([at(-1.1, -h + t * 1.2), at(0, -h + t * 1.35), at(1.1, -h + t * 1.2)], width=4)
-                p.shape([c(*at(-1.1, h - t * .5)), at(0, h - t * .35), c(*at(1.1, h - t * .5)), c(*at(1.1, h * 1.5)), c(*at(-1.1, h * 1.5))], 'e_teeth', line=False); p.mark([at(-1.1, h - t * .5), at(0, h - t * .35), at(1.1, h - t * .5)], width=4)
+                t = h * .42; p.shape([c(*at(-1.1, -h * 1.4)), c(*at(1.1, -h * 1.4)), c(*at(1.1, -h + t * 1.2)), at(0, -h + t * 1.35), c(*at(-1.1, -h + t * 1.2))], 'ge_teeth', line=False); p.mark([at(-1.1, -h + t * 1.2), at(0, -h + t * 1.35), at(1.1, -h + t * 1.2)], width=4)
+                p.shape([c(*at(-1.1, h - t * .5)), at(0, h - t * .35), c(*at(1.1, h - t * .5)), c(*at(1.1, h * 1.5)), c(*at(-1.1, h * 1.5))], 'ge_teeth', line=False); p.mark([at(-1.1, h - t * .5), at(0, h - t * .35), at(1.1, h - t * .5)], width=4)
                 for i in range(1, n): u = -1 + 2 * i / n; p.mark([at(u, -h * 1.3), at(u, -h + t * 1.3)], width=4); p.mark([at(u, h - t * .4), at(u, h * 1.3)], width=4)
 
 
@@ -447,7 +448,7 @@ def draw_brows_over(p, H, s, face):
 def draw_dome(p, v):
     (x0, y0), (m, top), (x1, y1) = DOME[v.name]; h = lambda y: top + (y0 - top) * y; k = skin(v.a.face)
     p.shape([c(x0, y0 + 30), (x0, y0), (x0 + (m - x0) * .16, h(.45)), (x0 + (m - x0) * .52, h(.1)), (m, top), (m + (x1 - m) * .48, h(.1)), (m + (x1 - m) * .84, h(.45)), (x1, y1), c(x1, y1 + 30)], k)
-    p.shape([(m + 14, h(.2)), (m + 34, h(.17)), (m + 44, h(.32)), (m + 28, h(.34))], 'e_white', line=False)
+    p.shape([(m + 14, h(.2)), (m + 34, h(.17)), (m + 44, h(.32)), (m + 28, h(.34))], 'ge_white', line=False)
     for at, dx, dy in LAST_HAIRS:
         x = m + at * (x1 - x0) / 2; y = h(at * at * .55); p.mark([(x, y + 3), (x + dx * .35, y + dy * .75), (x + dx, y + dy)], width=LINE * .8)
 
@@ -456,8 +457,8 @@ def draw_head(p, v):
     """His head without the cap."""
     H, s, face = HEADS[v.name], v.s, v.a.face; k = skin(face); draw_dome(p, v)
     if not H['ear_line']: draw_ear(p, H, s, face)
-    if v.name == 'back': p.shape(H['face'], k, (S((-120, -22), (120, -22), (120, 0), (-120, 0)), 'e_skin_sh')); draw_hair(p, H); return
-    p.shape(H['face'], k, *([([(x, y + 9 - face.cap) + tuple(r) for x, y, *r in H['peak']], 'e_skin_sh')] if face.cap < 30 else []), line=False)   # the shadow of the peak
+    if v.name == 'back': p.shape(H['face'], k, (S((-120, -22), (120, -22), (120, 0), (-120, 0)), 'ge_skin_sh')); draw_hair(p, H); return
+    p.shape(H['face'], k, *([([(x, y + 9 - face.cap) + tuple(r) for x, y, *r in H['peak']], 'ge_skin_sh')] if face.cap < 30 else []), line=False)   # the shadow of the peak
     with OnFace(p, H['face']): draw_eyes(p, H, s, face); draw_brows(p, H, s, face); draw_mouth(p, H, s, face)
     lo, hi = DOME[v.name][0][0], DOME[v.name][2][0]; lo = max(lo, H['face'][0][0]); p.shape(S((lo + LINE * .8, -166), (hi - LINE * .8, -166), (hi - LINE * .55, -147), (lo + LINE * .55, -147)), k, line=False); draw_brows_over(p, H, s, face)   # no line where the dome meets his forehead
     draw_hair(p, H)
@@ -472,30 +473,30 @@ def draw_crown(p, H, s):
     """The big blue top, wider than his head: a light along its upper edge and a dark underside."""
     q = H['crown']; x = [k[0] for k in q]; y = [k[1] for k in q]; mx, my, base = (min(x) + max(x)) / 2, (min(y) + max(y)) / 2, max(y); size = lambda k: (mx + (k[0] - mx) * s.cap, base + (k[1] - base) * s.cap_height) + tuple(k[2:]); q = [size(k) for k in q]; mx, my = size((mx, my))
     core = [(mx + (k[0] - mx) * .965, my + (k[1] - my) * .81) + tuple(k[2:]) for k in q]; g = math.radians(H['tilt']); T = lambda a, b: c(mx + a * math.cos(g) - b * math.sin(g), my + 6 + a * math.sin(g) + b * math.cos(g))
-    p.shape(q, 'e_blue_lt', ([T(-300, 0), T(300, 0), T(300, 300), T(-300, 300)], 'e_blue_sh'), (core, 'e_blue'))
+    p.shape(q, 'ge_blue_lt', ([T(-300, 0), T(300, 0), T(300, 300), T(-300, 300)], 'ge_blue_sh'), (core, 'ge_blue'))
 
 
 def draw_band(p, H, s):
     """The band of the cap, with the gold laurel and the gold cord."""
-    p.shape(H['band'], 'e_blue_sh'); w = 11
+    p.shape(H['band'], 'ge_blue_sh'); w = 11
     p.shape(ribbon(H['laurel'], w), INK, line=False); a, m, b = H['laurel']
     if H['tilt']: leaves(p, H['laurel'], 7 if H['tilt'] > -20 else 5, 18)
     else: end = on_arc(H['laurel'], .5)[0]; q = on_arc(H['laurel'], .25)[0]; r = on_arc(H['laurel'], .75)[0]; back = H['cord'] is None; leaves(p, (a, q, end), 5, 14 if back else 17); leaves(p, (b, r, end), 5, 14 if back else 17)
-    if H['cord']: q = ribbon(H['cord'], 4.4); p.shape(q, 'e_gold', line=False); p.mark(q + q[:1], width=FINE)
+    if H['cord']: q = ribbon(H['cord'], 4.4); p.shape(q, 'ge_gold', line=False); p.mark(q + q[:1], width=FINE)
 
 
 def draw_badge(p, H, s):
-    """A gold star in a gold ring."""
+    """The mark of the Gate Administration in a gold ring."""
     if not H['badge']: return
-    x, y, rx = H['badge']; k = rx / 30; y += (1 - s.cap_height) * 90; p.disc(x, y, round(33 * k, 2), 33, 'e_gold_sh', LINE); p.disc(x, y - 1.5, round(31 * k, 2), 31, 'e_gold'); p.disc(x, y, round(23.5 * k, 2), 23.5, 'e_blue', FINE * 1.6)
-    p.shape([(c(*q[:2])) for j in range(16) for q in (star(x, y, 21 if j % 4 == 0 else 17.5, 8, k, .36)[j],)], 'e_gold', line=False)
+    x, y, rx = H['badge']; k = rx / 30; y += (1 - s.cap_height) * 90; p.disc(x, y, round(33 * k, 2), 33, 'ge_gold_sh', LINE); p.disc(x, y - 1.5, round(31 * k, 2), 31, 'ge_gold'); p.disc(x, y, round(23.5 * k, 2), 23.5, 'ge_blue', FINE * 1.6)
+    marks.gate_administration(p, x, y + 2, 17.5, 'ge_gold', k)
 
 
 def draw_peak(p, H, s):
     """The shiny black peak over his brows."""
     if not H['peak']: return
-    q = H['peak']; top = -146; low = [(x, top + (y - top) * s.peak if y > top else y) + tuple(r) for x, y, *r in q]; p.shape(low, 'e_black', ([(x, y + 15) + tuple(r) for x, y, *r in low], 'e_black_sh'))
-    a, m, b = H['shine']; one = [on_arc((a, m, b), t)[0] for t in (.25, .5, .75)]; two = [on_arc(((a[0] + 12, a[1] - 2), (m[0], m[1] - 3.5), b), t)[0] for t in (.75, .5, .25)]; p.shape([c(*a), *map(tuple, one), c(*b), *map(tuple, two), c(a[0] + 12, a[1] - 2)], 'e_shine', line=False)
+    q = H['peak']; top = -146; low = [(x, top + (y - top) * s.peak if y > top else y) + tuple(r) for x, y, *r in q]; p.shape(low, 'ge_black', ([(x, y + 15) + tuple(r) for x, y, *r in low], 'ge_black_sh'))
+    a, m, b = H['shine']; one = [on_arc((a, m, b), t)[0] for t in (.25, .5, .75)]; two = [on_arc(((a[0] + 12, a[1] - 2), (m[0], m[1] - 3.5), b), t)[0] for t in (.75, .5, .25)]; p.shape([c(*a), *map(tuple, one), c(*b), *map(tuple, two), c(a[0] + 12, a[1] - 2)], 'ge_shine', line=False)
 
 
 def draw_cap(p, v):

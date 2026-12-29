@@ -1,18 +1,19 @@
-"""Galwah Twist in four views: wild swept hair in hooked locks, a long dark green coat with gold buttons, mauve trousers.
+"""Galwah Twist in four views: slick hair from a side parting, a long dark green coat with gold buttons, mauve trousers.
 
 Units: pixels of his turnaround. His chin is (0, 0), +y is down, the floor is 702, and he faces +x in the three-quarter and side
 views. Index 0 is his right side, which is near us; 1 is far.
-``Shape`` holds what you change to change him, ``Face`` is what his face says, ``VIEWS`` says where his landmarks are, ``LOCKS``
-has each lock of his hair by name, and each ``draw_*`` makes one thing.
+``Shape`` holds what you change to change him, ``Face`` is what his face says, ``VIEWS`` says where his landmarks are,
+``hair`` has his hair, and each ``draw_*`` makes one thing.
 """
 import math
 from dataclasses import dataclass, field
 
 from .._alice_v3.head import C, SHADE
 from .._cast.drawing import INK, Pen, band, c, lerp, rounded, segment, smooth, way
+from . import hair
 
 # His colours are in the palette that the pen reads, with ``g_`` before the name.
-C.update(g_skin='#fdbb87', g_skin_sh='#cb8459', g_hair='#2f1f1a', g_hair_lt='#855c49', g_hair_line='#1a100e', g_coat='#404936', g_coat_sh='#262c24', g_trim='#a0a583', g_lining='#1d211d',
+C.update(g_skin='#fdbb87', g_skin_sh='#cb8459', g_hair='#3b2721', g_hair_lt='#54382d', g_hair_line='#1f1411', g_coat='#404936', g_coat_sh='#262c24', g_trim='#a0a583', g_lining='#1d211d',
          g_shirt='#fce4be', g_shirt_sh='#d6bb96', g_cloth='#a68182', g_cloth_sh='#66504f', g_shoe='#503229', g_shoe_sh='#36211b', g_shoe_lt='#a47661', g_belt='#54342a', g_belt_sh='#3b231c',
          g_gold='#fccf1f', g_gold_sh='#d5961c', g_buckle='#e6b12f', g_white='#fdf9f2', g_iris='#4a2d22', g_pupil='#170f0e', g_lip='#5d3021', g_mouth='#6d2620', g_teeth='#fdf6ea')
 SHADE.update({k: 1.0 for k in C if k.startswith('g_')})
@@ -22,7 +23,6 @@ S = lambda *q: [c(*p) for p in q]                    # straight lines through po
 
 @dataclass(frozen=True)
 class Shape:
-    hair: float = 1.0;     hook: float = .13;  hair_light: float = 1.0    # how far the locks go out; how much their tips curl; how much of each lock is light
     shoulders: float = 0;  coat_length: float = 0;  coat_flare: float = 0  # added to the sheet, in pixels
     elbow: float = 19;     forearm: float = 18.5                          # half widths of the sleeve
     cuff: float = 25;      cuff_height: float = 50;  hand: float = 1.0
@@ -350,112 +350,19 @@ def draw_half_belt(p, v):
     box = rounded([(-42, 181), (40, 181), (45, 197), (40, 212), (-42, 212), (-47, 197)], 3); trimmed(p, v, box, [*box, box[0]])
     for x in (-29, 27): draw_button(p, x, 196, v.s.button)
 
-# ---- hair -------------------------------------------------------------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class Lock:
-    """One lock. ``top`` is its light edge and ``under`` its dark edge, each from the root to the hooked ``tip``, with the same number of points."""
-    top: tuple
-    tip: tuple
-    under: tuple
-    light: float = .52         # how much of its width is light
-    curl: float = 1            # how much of ``Shape.hook`` its tip has
-
-    def shaped(self, middle, k, hook):
-        """The lock with its tip ``k`` times as far from the middle of the skull and curled by ``hook``. The root stays."""
-        n = len(self.top); g = lambda q, j: tuple(m + (x - m) * (1 + (k - 1) * j / n) for x, m in zip(q, middle)); top, under, tip = [g(q, j) for j, q in enumerate(self.top)], [g(q, j) for j, q in enumerate(self.under)], g(self.tip, n)
-        a, b = top[-1], under[-1]; tip = lerp(tip, lerp(a, b, .5), .12); d = math.dist(a, b) or 1; side = (b[0] - a[0]) / d, (b[1] - a[1]) / d      # from the light edge to the dark one
-        curl = lambda q: (lambda m, l: (m[0] + side[0] * hook * self.curl * l, m[1] + side[1] * hook * self.curl * l))(lerp(q, tip, .55), math.dist(q, tip)); return Lock((*top, curl(a)), tip, (*under, curl(b)), self.light, self.curl)
-
-    def outline(self): return [c(*self.top[0]), *self.top[1:], c(*self.tip), *self.under[:0:-1], c(*self.under[0])]
-
-    def lit(self, k):
-        n = len(self.top); mid = [lerp(a, b, min(.85, self.light * k) * (.15 if j == 0 else 1 - .3 * j / n)) for j, (a, b) in enumerate(zip(self.top, self.under))]
-        return [c(*self.top[0]), *self.top[1:], c(*self.tip), *mid[:0:-1]]
-
-
-L = Lock
-#: His hair. ``back`` hangs from the back of his skull and lags when he moves; ``front`` stays with his head. Each list is from the back to the front.
-LOCKS = dict(
-    front=dict(
-        back=dict(
-            nape_near=L(((-32, -30), (-37, -19), (-41, -12)), (-47, -5), ((-20, -6), (-29, -2), (-39, -2)), 0), nape_far=L(((32, -30), (36, -19), (40, -12)), (45, -5), ((20, -6), (28, -2), (38, -2)), 0),
-            low_near=L(((-42, -42), (-51, -30), (-58, -25)), (-68, -21), ((-34, -16), (-47, -13), (-60, -16)), .3), low_far=L(((40, -40), (48, -30), (55, -25)), (65, -22), ((32, -15), (45, -13), (57, -16)), .3),
-            ear_near=L(((-46, -62), (-58, -51), (-71, -45)), (-82, -46), ((-44, -26), (-62, -29), (-76, -37)), .35), ear_far=L(((38, -68), (52, -58), (67, -54)), (77, -60), ((40, -30), (58, -30), (73, -43)), .35),
-            side_near=L(((-36, -88), (-56, -80), (-76, -78)), (-84, -87), ((-42, -48), (-65, -52), (-85, -66))), side_far=L(((30, -92), (45, -83), (60, -83)), (66, -95), ((36, -56), (56, -59), (69, -74))),
-            crown_near=L(((-12, -106), (-38, -108), (-57, -109)), (-62, -120), ((-34, -82), (-60, -83), (-70, -101)))),
-        front=dict(
-            knob=L(((22, -92), (34, -98), (46, -96)), (52, -84), ((26, -80), (36, -80), (45, -80)), .5, 0), crest=L(((40, -94), (46, -110), (34, -123)), (16, -130), ((18, -90), (25, -106), (23, -119)), .5, 0),
-            top=L(((26, -100), (8, -121), (-14, -128)), (-13, -143), ((-6, -98), (-33, -108), (-34, -128))),
-            sweep=L(((-12, -105), (-28, -103), (-42, -94)), (-49, -83), ((-16, -84), (-28, -83), (-40, -82)), .5, 0),
-            forelock=L(((23, -92), (13, -108), (-6, -109), (-19, -92), (-13, -72)), (9, -55), ((17, -86), (13, -98), (4, -103), (-4, -88), (-1, -70)), .5, 0))),
-    quarter=dict(
-        back=dict(
-            nape=L(((-38, -30), (-56, -19), (-65, -11)), (-72, -4), ((-38, -3), (-50, -1), (-62, -1)), 0), low=L(((-54, -42), (-76, -29), (-90, -22)), (-101, -20), ((-50, -8), (-76, -9), (-92, -14)), .25), tail=L(((-58, -66), (-82, -56), (-102, -50)), (-116, -56), ((-56, -24), (-90, -28), (-110, -41)), .35),
-            back=L(((-38, -94), (-68, -89), (-92, -88)), (-100, -101), ((-60, -52), (-94, -58), (-107, -78))), crown=L(((-14, -112), (-42, -118), (-64, -118)), (-68, -131), ((-46, -86), (-74, -93), (-80, -111)))),
-        front=dict(
-            crest=L(((32, -92), (40, -110), (28, -124)), (10, -130), ((20, -88), (25, -108), (21, -119)), .5, 0), top=L(((26, -96), (4, -121), (-16, -131)), (-17, -148), ((-4, -104), (-35, -118), (-38, -134))),
-            lower_sweep=L(((-26, -86), (-54, -80), (-70, -62)), (-78, -46), ((-14, -66), (-42, -62), (-62, -52)), .5, 0), sweep=L(((-8, -110), (-28, -106), (-44, -100)), (-52, -93), ((-10, -84), (-30, -86), (-42, -89)), .5, 0),
-            sideburn=L(((-37, -68), (-34, -53), (-27, -45), (-18, -45)), (-11, -54), ((-18, -80), (-21, -62), (-20, -55), (-16, -53)), .5, 0), forelock=L(((25, -90), (15, -111), (-1, -115), (-16, -102), (-16, -88)), (-7, -76), ((22, -86), (14, -100), (6, -106), (-2, -99), (-2, -86)), .5, 0),
-            fore_curl=L(((26, -88), (46, -98), (58, -84), (55, -66)), (41, -55), ((32, -74), (43, -81), (48, -75), (47, -62)), .5, 0))),
-    side=dict(
-        back=dict(
-            nape=L(((-22, -28), (-41, -16), (-50, -7)), (-58, 1), ((-22, -2), (-36, 1), (-48, 2)), 0), low=L(((-42, -42), (-63, -29), (-76, -22)), (-87, -19), ((-36, -8), (-62, -8), (-78, -13)), .25), tail=L(((-42, -66), (-67, -56), (-88, -51)), (-102, -56), ((-42, -24), (-74, -27), (-96, -41)), .35),
-            back=L(((-24, -95), (-53, -90), (-76, -89)), (-85, -104), ((-46, -54), (-78, -58), (-92, -80))), crown=L(((2, -113), (-24, -120), (-46, -120)), (-50, -133), ((-28, -88), (-56, -94), (-62, -112)))),
-        front=dict(
-            crest=L(((52, -92), (60, -108), (48, -122)), (32, -128), ((40, -86), (46, -107), (41, -118)), .5, 0), top=L(((46, -94), (26, -121), (9, -130)), (7, -147), ((18, -100), (-11, -120), (-13, -134))),
-            lower_sweep=L(((-4, -84), (-34, -78), (-46, -60)), (-60, -43), ((8, -62), (-24, -58), (-44, -48)), .5, 0), sideburn=L(((-6, -66), (-3, -52), (4, -44), (13, -45)), (19, -54), ((14, -80), (10, -62), (11, -55), (15, -53)), .5, 0),
-            wave=L(((48, -90), (40, -109), (22, -110), (10, -92), (-8, -87)), (-22, -92), ((44, -86), (38, -102), (28, -96), (18, -76), (-8, -76)), .5, 0),
-            fore_curl=L(((42, -86), (64, -97), (76, -84), (72, -64)), (57, -53), ((48, -72), (60, -80), (65, -74), (63, -60)), .5, 0))),
-    back=dict(
-        back=dict(
-            nape_near=L(((30, -30), (35, -19), (38, -12)), (43, -5), ((18, -6), (26, -2), (36, -2)), 0), nape_far=L(((-32, -30), (-38, -19), (-42, -12)), (-48, -5), ((-20, -6), (-30, -2), (-40, -2)), 0),
-            low_near=L(((40, -40), (47, -30), (53, -25)), (63, -22), ((32, -15), (44, -13), (55, -16)), .2), low_far=L(((-42, -42), (-52, -30), (-59, -25)), (-69, -22), ((-34, -16), (-48, -13), (-60, -16)), .3),
-            ear_near=L(((36, -58), (54, -51), (71, -46)), (81, -50), ((40, -28), (58, -28), (74, -36)), .3), ear_far=L(((-34, -72), (-56, -57), (-72, -54)), (-81, -59), ((-42, -30), (-64, -31), (-78, -43)), .4),
-            side_near=L(((28, -92), (50, -83), (69, -83)), (76, -95), ((38, -48), (64, -52), (80, -74))), side_far=L(((-28, -92), (-46, -82), (-66, -82)), (-71, -94), ((-36, -58), (-62, -59), (-75, -76))),
-            crown_near=L(((8, -102), (34, -106), (51, -108)), (56, -120), ((24, -80), (52, -85), (63, -101)))),
-        front=dict(
-            knob=L(((-24, -98), (-40, -96), (-52, -94)), (-58, -84), ((-28, -84), (-40, -82), (-50, -81)), .5, 0), top=L(((-28, -96), (-12, -117), (8, -125)), (5, -143), ((14, -92), (31, -108), (25, -132)), .5), crest=L(((-36, -90), (-54, -106), (-40, -120)), (-16, -127), ((-24, -92), (-31, -108), (-26, -119)), .6, 0),
-            wave=L(((14, -92), (31, -85), (39, -68)), (62, -60), ((12, -76), (27, -64), (42, -54)), .7, 0), swirl=L(((-34, -84), (-10, -101), (10, -93), (15, -78)), (3, -64), ((-24, -78), (-10, -88), (0, -82), (5, -75)), .8, 0))))
-#: The skull under the locks. It is dark.
-SKULL = dict(front=[(-32, -6), (-46, -26), (-51, -60), (-42, -92), (-18, -112), (14, -112), (38, -94), (49, -60), (44, -26), (32, -6), (0, -14)], quarter=[(-36, -4), (-54, -8), (-72, -28), (-80, -60), (-64, -96), (-32, -114), (4, -116), (30, -104), c(33, -86), c(0, -84), (-20, -50), c(-28, -20)],
-             side=[(-20, -4), (-38, -6), (-56, -28), (-66, -60), (-50, -96), (-18, -114), (20, -114), (46, -104), c(50, -84), c(26, -84), (6, -50), c(-6, -20)], back=[(-28, 2), c(-20, -1), (-10, 5), c(-3, 1), (6, 5), c(15, -1), (26, 2), (42, -26), (48, -60), (38, -94), (14, -108), (-18, -108), (-40, -92), (-50, -60), (-44, -26)])
-#: From behind: small light tufts under the swirl.
-TUFTS = dict(left=[c(-42, -31), (-33, -46), c(-27, -63), (-24, -47), (-29, -36)], middle=[c(-26, -63), (-18, -73), (-12, -64), c(-17, -50)], right=[c(11, -28), (1, -42), (11, -60), (25, -46), c(38, -35), (24, -38), c(14, -49)])
-
-
-def locks(v, group): return {k: q.shaped(v.skull, v.s.hair, v.s.hook) for k, q in LOCKS[v.name][group].items()}
-
-
-def draw_hair_ink(p, v, group):
-    """The line round his hair. All of it goes behind all the colour."""
-    for d in [smooth(q.outline()) for q in locks(v, group).values()] + ([smooth(SKULL[v.name])] if group == 'front' else []): p.out.append(f'<path d="{d}" fill="{INK}" stroke="{INK}" stroke-width="{HEAD * 1.5}" stroke-linejoin="miter" stroke-miterlimit="5"/>')
-
-
-def draw_skull(p, v): p.shape(SKULL[v.name], 'g_hair', line=False)
-
-
-def draw_locks(p, v, group):
-    for q in locks(v, group).values():
-        if q.light: p.mark(q.outline()[1:-1], 'g_hair_line', FINE * 1.6)
-        p.shape(q.outline(), 'g_hair', *([(q.lit(v.s.hair_light), 'g_hair_lt')] if q.light else ()), line=False)
-    if v.name == 'back' and group == 'front':
-        for q in TUFTS.values(): p.shape(q, 'g_hair_lt', line=False)
-
 # ---- face -------------------------------------------------------------------------------------------------------------------------
 
 #: His face: along its contour, which has a line, then back along the hair, which has none.
-FACE = dict(front=([c(35.5, -54), (34, -38), (30, -22), (18, -8), (7, -2), (-6, -2), (-17, -8), (-30, -22), (-33, -38), c(-34.5, -54)], [c(-35, -68), c(-28, -84), c(-14, -88), c(8, -85), (26, -88), c(31, -84), c(36, -68)]),
-            quarter=([c(30, -84), (35.5, -71), c(32, -60), (39, -51.5), (43, -46), (41, -41), c(35, -35.5), (36, -29.5), (33.5, -22), (34, -9), (30, -3), (21, -2.5), (-2, -10), (-17, -16), c(-25, -31)], [c(-34, -44), (-24, -62), c(-14, -84), c(-2, -93), (12, -90), c(24, -85)]),
-            side=([c(46, -82), (51, -70), c(48.5, -59), (56, -50.5), (61, -45), (59, -40), c(53, -34.5), (54, -29), (51.5, -22), (52, -8), (48, -2), (39, -1.5), (24, -7), (10, -14), c(3, -30)], [c(-6, -44), (4, -62), c(14, -80), c(26, -89), (36, -87)]))
-EAR = dict(front=([(-34, -46), (-42, -49), (-47, -42), (-43, -31), c(-32, -26)], [(35, -46), (42, -48), (46, -42), (42, -31), c(33, -26)]), quarter=([(-34, -54), (-42, -55), (-48, -46), (-44, -34), (-33, -27), c(-24, -31), c(-28, -46)],), side=([(-6, -54), (-14, -55), (-20, -46), (-16, -34), (-5, -27), c(4, -31), c(0, -46)],))
-EAR_FOLD = dict(front=([(-43, -44), (-38, -42), (-36, -34)], [(42, -44), (38, -42), (36, -34)]), quarter=([(-43, -45), (-38, -50), (-32, -45), (-33, -38), (-29, -35)],), side=([(-15, -45), (-10, -50), (-4, -45), (-5, -38), (-1, -35)],))
+FACE = dict(front=([c(41.5, -62), (40.5, -40), (35.2, -21), (24.5, -7), (12.5, 1.5), (1, 4), (-12.5, 1.5), (-24, -6.5), (-35.5, -20), (-41.5, -38), c(-43.5, -62)], [c(-41, -78), c(-36, -98), c(36, -98), c(41, -76)]),
+            quarter=([c(47, -100), (50.8, -85), (51.8, -70), (50, -57), (49.4, -44), (48.3, -33), (45.7, -24), (40.4, -12), c(35, 1.5), (25, 3), (15, 2), (-4.5, -5), (-17, -11.5), (-24, -17.5), (-28, -24), c(-32.5, -36)], [c(-34, -60), c(-30, -92), c(-16, -104), c(40, -104)]),
+            side=([c(41, -100), (53, -86), (58.5, -72), c(57, -60), (58.5, -52), (66, -44), (69.5, -39), (67.5, -35), c(62, -32), (62.5, -26), c(60, -21), (58.5, -9), (56.2, -1), c(52, 3.2), (42, 3), (30, 1), (17.5, -5), (5.2, -11.5), (0.5, -18), c(-2.5, -29)], [c(-5, -55), c(5, -74), c(24, -100)]))
+EAR = dict(front=([(-41, -50), (-50, -53), (-56, -44), (-52, -33), c(-40, -27)], [(42, -50), (50, -53), (54, -44), (50, -33), c(40, -27)],), quarter=([(-32, -50), (-41, -57), (-52, -54), (-56, -44), (-50, -33), (-40, -28), c(-29, -32), c(-32, -44)],), side=([(-7, -50), (-13, -56), (-21, -52), (-23, -42), (-17, -31), (-7, -27), c(-1, -30), c(-4, -44)],))
+EAR_FOLD = dict(front=([(-53, -46), (-48, -43), (-44, -34)], [(51, -46), (47, -43), (43, -34)],), quarter=([(-50, -47), (-43, -51), (-38, -45), (-40, -39), (-35, -35)],), side=([(-18, -46), (-13, -50), (-7, -45), (-10, -39), (-5, -35)],))
 #: Eyes: (centre, half width, half height, side of the outer corner, where the iris is, half width of the iris). Brows: (outer end, peak, inner end, thickness). Mouth: its two ends, and which end smirks. Nose: its line and its shade.
 FEATURES = dict(
-    front=dict(eyes=((-19, -54, 10.5, 6.2, -1, 2.5, 4.6), (20, -54, 10.5, 6.2, 1, -2, 4.6)), brows=(((-34, -65), (-24, -73), (-4, -61), 9), ((36, -65), (27, -74), (7, -62), 9)), nose=([(4, -53), (4, -45), (6, -40), (4, -35)], [(-4, -37), (0, -34), (4, -35), (5, -38), (0, -38)]), mouth=((-15, -27), (16, -28), 1), lip=((-4, -19.5), (5, -19.5))),
-    quarter=dict(eyes=((6, -58.5, 11, 7, -1, 4, 4.4), (30.5, -58.5, 4, 5.4, 1, 0, 1.8)), brows=(((-13, -69), (1, -79), (23, -66), 9), ((40, -72), (36, -73), (29, -65), 7)), nose=(None, [c(26, -40), (33, -42), c(40, -42), c(36, -36)]), mouth=((8, -32), (35, -29), 0), lip=((25, -21.5), (31, -21.5))),
-    side=dict(eyes=((35, -59.5, 9, 7, -1, 3.6, 3.2),), brows=(((20, -69), (30, -77), (47, -65), 9),), nose=(None, [c(48, -39), (53, -41), c(58, -41), c(54, -35)]), mouth=((33, -31), (53, -27), 0), lip=None))
+    front=dict(eyes=((-22, -54.5, 12.6, 8.6, -1, 3, 6.2), (23, -54.5, 12.6, 8.6, 1, -3, 6.2)), brows=(((-42, -69), (-32, -78), (-7, -64), 9), ((42, -69), (31, -78.5), (9, -65.5), 9)), nose=(None, [c(-5, -37), (-4, -32.5), (1, -30.5), (5, -32), c(7, -37), (3, -34.5), (-1, -34)]), mouth=((-17, -25), (18, -25), 1), lip=((-5, -15), (6, -15))),
+    quarter=dict(eyes=((0, -56, 13, 8.8, -1, 3.4, 6.4), (40, -57.5, 7.6, 9, 1, -2.2, 4.7)), brows=(((-27, -69), (-15, -80.5), (17, -67), 9.5), ((52, -77), (45, -84.5), (31.5, -72), 8.5)), nose=([c(30, -53), (31, -47), (36.5, -41.5), (35, -35), c(29, -32.5)], [c(23, -34), (28, -36.5), c(35, -37), (32, -32), c(27, -31.5)]), mouth=((4, -27), (35, -25), 0), lip=((20, -16.5), (27, -16.5))),
+    side=dict(eyes=((39, -56.5, 9.6, 8.8, -1, 4.8, 4.3),), brows=(((21, -73), (33, -83.5), (53.5, -72), 9.5),), nose=(None, [c(57, -35), (61, -37), c(69, -36.5), c(64, -30.5), c(60, -32)]), mouth=((38, -27), (60, -21.5), 0), lip=None))
 
 
 def draw_eye(p, eye, face):
@@ -464,8 +371,7 @@ def draw_eye(p, eye, face):
     if face.eyes < .15: p.mark([X(-.95, .35), X(0, .85), X(1.1, .1)], INK, FINE * 1.3); return
     T = lambda t: .9 + (t - .9) * face.eyes; upper = [X(-1, T(.35)), X(-.6, T(-.6)), X(.1, T(-.95)), X(.75, T(-.55)), X(1.05, T(.05))]; q = [c(*upper[0]), *upper[1:4], c(*upper[4]), X(.6, .75), X(0, .98), X(-.6, .85)]
     p.shape(q, 'g_white', line=False); Pen.count += 1; k = f'ge{Pen.count}'; p.out.append(f'<clipPath id="{k}"><path d="{smooth(q)}"/></clipPath><g clip-path="url(#{k})">')
-    p.disc(x + ix + face.look, y + .4, r, 6.2, 'g_iris'); p.disc(x + ix + face.look, y + .4, r * .52, 3.4, 'g_pupil'); p.disc(x + ix + face.look + r * .3, y - 2.4, r * .28, 1.4, 'g_white'); p.out.append('</g>')
-    p.mark([X(.7, .72), X(0, 1), X(-.6, .86)], 'g_lip', 1.2)
+    p.disc(x + ix + face.look, y + .4, r, h * .92, 'g_iris'); p.disc(x + ix + face.look, y + .4, r * .5, h * .46, 'g_pupil'); p.disc(x + ix + face.look + r * .32, y - h * .36, r * .26, h * .19, 'g_white'); p.out.append('</g>')
     a = [X(-1.1, T(.55)), X(-.72, T(-.8)), X(.05, T(-1.4)), X(.85, T(-1.05)), X(1.35, T(-.15))]; p.shape([c(*a[0]), *a[1:4], c(*a[4]), c(*X(1.02, T(.12))), X(.7, T(-.4)), X(.08, T(-.76)), X(-.55, T(-.42))], INK, line=False)
 
 
@@ -476,7 +382,7 @@ def draw_brow(p, brow, face):
 
 
 def draw_mouth(p, mouth, face):
-    a, b, up = mouth; s = face.smile; lift = [face.smirk if up == j else 0 for j in (0, 1)]; a, b = (a[0], a[1] - s * .6 - lift[0]), (b[0], b[1] - s * .6 - lift[1]); m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2.4 + s * .9 + sum(lift) * .15)
+    a, b, up = mouth; s = face.smile; lift = [face.smirk if up == j else 0 for j in (0, 1)]; a, b = (a[0], a[1] - s * .6 - lift[0]), (b[0], b[1] - s * .6 - lift[1]); m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 3.8 + s * .9 + sum(lift) * .15)
     if face.mouth > 1:
         k = .06; a, b = lerp(a, b, k), lerp(b, a, k); low = m[1] + face.mouth; q = [c(*a), m, c(*b), (b[0] * .75 + m[0] * .25, low - face.mouth * .25), (m[0], low), (a[0] * .75 + m[0] * .25, low - face.mouth * .25)]
         p.shape(q, 'g_mouth', *([([(a[0] - 3, a[1] - 6), (m[0], m[1] - 6), (b[0] + 3, b[1] - 6), (b[0] + 3, b[1] + 3), (m[0], m[1] + 3), (a[0] - 3, a[1] + 3)], 'g_teeth')] if face.teeth else ()), line=False); p.mark([*q, q[0]], 'g_lip', FINE * .8); return
@@ -504,4 +410,4 @@ def draw_head(p, v):
     if v.name == 'front': draw_ears(p, v); draw_face(p, v)
     else: draw_face(p, v)
     if v.name in ('quarter', 'side'): draw_ears(p, v)
-    draw_locks(p, v, 'front')
+    hair.draw_front(p, v, HEAD, FINE)

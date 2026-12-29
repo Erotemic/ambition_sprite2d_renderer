@@ -54,6 +54,7 @@ class Mallory:
     coat: bool = True          # False: she is in her waistcoat and shirt sleeves
     form: str = 'base'         # 'chaos' or 'gold': the outfits of ``forms``, and loose hair
     line: float = LINE
+    head_size: float = 1.15         # how much larger than on the sheet the head is, so that the cast agrees
     fine: float = FINE
 
     def pen(self): return BendPen(self.line, self.fine)

@@ -328,7 +328,7 @@ def render_portraits(out_dir: Path, **opts) -> List[Path]:
         guide = face_guide(doc, row, t)
         if view == "front":
             guide = replace(guide, center_x=guide.center_x - 14 / SCALE)
-        return render_framed_portrait(doc.render_at(row, t, supersample=2, scale=8), guide, view_width=86.0, center_y=guide.center_y + 9.0)
+        return render_framed_portrait(doc.render_at(row, t, supersample=2, scale=8), guide, view_width=86.0, center_y=guide.center_y + 19.0)
 
     clips = {}
     for name, (row, index, ms, face) in PORTRAITS.items():
@@ -348,6 +348,13 @@ def rows_of(names=None) -> List[Tuple[str, int, int]]:
     return out
 
 
+def body_tracks(rows) -> List[str]:
+    """The name of each part of his body. All of them move between two frames, also when one gets a new picture:
+    else his boots and his scarf stay behind while the rest goes on."""
+    doc = _doc()
+    return sorted({p.track for row, count, _ in rows if row in doc.clips for i in range(count) for p in doc.figure(row, doc.frame_time(row, i, count))[0]})
+
+
 def render(out_dir: str | Path, *, rows: Sequence[str] | None = None, **opts) -> List[Path]:
     del opts
     out_dir = Path(out_dir)
@@ -356,7 +363,7 @@ def render(out_dir: str | Path, *, rows: Sequence[str] | None = None, **opts) ->
     frame_transform: dict = {}
     outputs = build_sheet(parts=True, frame_transform_out=frame_transform, target=TARGET_NAME, rows=made, render_fn=render_frame, out_dir=out_dir, frame_size=size, auto_crop=False,
                           actor_metadata=actor_metadata(), body_metrics_fn=body_metrics, pose_bodies="authored", sheet_tuning={"collision_scale": 2.08},
-                          animation_key_map={n: n for n, _, _ in made}, attack_hitboxes=attack_hitboxes())
+                          animation_key_map={n: n for n, _, _ in made}, attack_hitboxes=attack_hitboxes(), pose_tracks=body_tracks(made))
     clips = motion.data()["clips"]
     travel = {r: clips[r]["travel"] for r in ("walk", "run") if clips[r].get("travel")}
     flipbook = publish_rig_flipbook(TARGET_NAME, made, render_frame, outputs, frame_transform, out_dir, gait_cycle_px=travel)
