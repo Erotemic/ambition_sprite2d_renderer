@@ -246,7 +246,9 @@ FAMILIES["toon"] = Family(
     "A cartoon in the pen of the scenery: a bold contour, flat colour, a hard shade, and strong builds and faces.",
     drawing="toon",
     body=Proportions(exaggerate=2.0, hip=.43, belt=.80, neck_base=.05, shoulder_drop=.19, head=1.16, neck_r=1.0, shoulders=1.16, torso=1.18, torso_depth=1.18,
-                     arm_r=(1.03, 1.18, 1.30), least_limbs=(.92, .80), arms=.98, arm_splay=12.0, leg_r=(1.06, 1.16, 1.14, 1.28), hand=1.28, foot=(1.12, 1.2, 1.2)),
+                     arm_r=(1.03, 1.18, 1.30), least_limbs=(.92, .80), arms=.98, arm_splay=12.0, leg_r=(1.06, 1.16, 1.14, 1.28), hand=1.28, foot=(1.12, 1.2, 1.2),
+                     # A natural step. With a short one the legs whirl at the pace of a street.
+                     walk_stride=1.10, walk_arm_swing=.42),
     face=FaceStyle(cartoon=True),
     style=Style(key="toon", ink="#2a1428", outline=1.5),
     wrist=32.0,

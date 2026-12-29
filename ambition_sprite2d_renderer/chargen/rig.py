@@ -211,7 +211,7 @@ def view_spec(spec: CharacterSpec, view: View, target_height: float) -> Humanoid
         # A run's feet ride the hips (`motion.run_pose`), so its lowest stride
         # is put on the ground the body stands on; a walk's feet are planted
         # by their own targets.
-        plant={"run": "row", "dash": "row"},
+        plant={name: "row" for name in ("run", "dash", "sprint", "item_run", "item_sprint")},
     )
 
 

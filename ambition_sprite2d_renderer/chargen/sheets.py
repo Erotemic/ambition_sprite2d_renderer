@@ -250,7 +250,8 @@ def wardrobe_sheet(spec: CharacterSpec, out: Path, *, px_per_cm: float = 1.4,
 #: The rows an ordinary townsperson publishes. A peaceful body can still
 #: take damage and die, so its sheet includes reactions and a corpse pose.
 TOWNSFOLK_ROWS: Tuple[str, ...] = (
-    "idle", "idle_back", "walk", "walk_away", "walk_toward", "hurt", "death", "death_idle",
+    # A walk, and the two gaits of one who has to keep up (``gait_cycles``).
+    "idle", "idle_back", "walk", "run", "sprint", "walk_away", "walk_toward", "hurt", "death", "death_idle",
     "talk", "interact", "turnaround", "turn_away",
     # Anyone provoked fights back with their fists: the guard they stand and
     # close in with (the game draws these while a foe is near) and a swing.
@@ -265,7 +266,7 @@ TOWNSFOLK_ROWS: Tuple[str, ...] = (
 #: asks a fighter-capable NPC for. Any library clip can be published by
 #: naming it (``publish_sheet(rows=...)``).
 PUBLISH_ROWS: Tuple[str, ...] = (
-    "idle", "idle_back", "walk", "walk_away", "walk_toward", "run", "skid", "jump", "fall", "land", "crouch", "crawl",
+    "idle", "idle_back", "walk", "walk_away", "walk_toward", "run", "sprint", "skid", "jump", "fall", "land", "crouch", "crawl",
     "climb", "ledge_hang", "wall_slide", "dash", "attack", "attack_side", "jab", "attack_up", "attack_down", "air_neutral", "special",
     "hurt", "tumble", "death", "death_idle", "talk", "interact", "wave", "happy", "sit_down", "sit_idle", "stand_up",
     "sleep", "shield_hold", "item_hold", "item_pickup", "item_throw", "item_swing", "item_swing_up", "item_swing_down",
@@ -275,7 +276,7 @@ PUBLISH_ROWS: Tuple[str, ...] = (
 #: The rows of a body that holds a thing (``game.holds``): at ease with it,
 #: ready with it, and a swing. The game asks for them while an item is in the
 #: hand, and for the ordinary row when the sheet has none.
-HOLDING_ROWS: Tuple[str, ...] = ("item_idle", "item_walk", "item_talk", "item_wave", "item_hold", "item_fight_walk", "item_swing")
+HOLDING_ROWS: Tuple[str, ...] = ("item_idle", "item_walk", "item_run", "item_sprint", "item_talk", "item_wave", "item_hold", "item_fight_walk", "item_swing")
 
 #: What happens to a fighter: struck, launched, floored, guarding, grabbed,
 #: dizzy, on a ledge. The game asks for each by name, and a sheet without one
@@ -338,13 +339,13 @@ def row_demand(rows: Sequence[str], library: Mapping[str, Clip], view_keys: Sequ
 
 
 def gait_cycles(rows, document):
-    """Get travel for the walk and run rows that the sheet publishes."""
+    """Get travel for the gait rows that the sheet publishes."""
     from ..authoring.motion_review import gait_cycle_travel
 
     return {
         row: travel
         for row in rows
-        if row in ("walk", "run")
+        if row in ("walk", "run", "sprint")
         if (travel := gait_cycle_travel(document(row), row)) is not None
     }
 

@@ -366,6 +366,9 @@ def _even(poses: Sequence[Pose]) -> List[Tuple[float, Pose]]:
     return [(i / max(1, n - 1), p) for i, p in enumerate(poses)]
 
 
+#: How much of the drop at the end of a step the bend of a resting knee takes (H).
+LEG_GIVE = 0.020
+
 # Each phase describes one leg's ankle from the hip, in leg lengths, and
 # the *opposite* arm's wrist from the shoulder, in arm lengths. No duplicated
 # IK or view-dependent silhouettes. Positive toe pitch points down.
@@ -747,7 +750,11 @@ def build_library(fig: Figure, grip: str = "blade", *,
     def walk_pose(ph: float, stride: float = 0.26, bob: float = 0.012, lean: float = 3.0, arm: float = 0.28, face: str = "neutral") -> Pose:
         c = math.cos(ph)
         phase = ph / math.tau
-        return k.pose(root=(0.0, -bob * abs(c) + bob * 0.5, 0.0), lean=lean, head=(-lean * 0.5, 0.0),
+        # A long step takes the hips down, or the legs do not reach. They are lowest
+        # when both feet are on the ground, and the knee gives a little between.
+        reach = (1.0 - math.sqrt(max(0.0, 1.0 - (stride * 0.5) ** 2))) * k.L / k.H
+        sink = max(0.0, reach - LEG_GIVE) * (0.45 + 0.55 * abs(c))
+        return k.pose(root=(0.0, -bob * abs(c) + bob * 0.5 - sink, 0.0), lean=lean, head=(-lean * 0.5, 0.0),
                       rf=k.step(R, phase, stride * 0.5, 0.12),
                       lf=k.step(Lf, phase + 0.5, stride * 0.5, 0.12),
                       rh=k.hand(R, 0.12 - arm * c, 0.88, 0.16, pole=(0.25, 0.2, -1.0)),
@@ -802,6 +809,9 @@ def build_library(fig: Figure, grip: str = "blade", *,
                          face="determined")
     add(_seq("dash_startup", 4, 50, False, _even([stand, dash_load, dash_drive, dash_poses[0]]), cat="locomotion"))
     add(_seq("dash", 6, 65, True, _cycle(dash_poses), cat="locomotion"))
+    # The gait after the run, for one who has to catch up: the strides of the dash,
+    # with a face for a road and not for a foe.
+    add(_seq("sprint", 8, 75, True, _cycle(running_poses(k, sprint=True, stride_scale=1.28)), cat="locomotion"))
     skid = k.pose(root=(-0.02, -0.06, 0), lean=-14.0, head=(8, 0), rf=k.foot(R, 0.3, 0.0, 0.0, toe=-25), lf=k.foot(Lf, -0.12, 0.0),
                   rh=k.hand(R, 0.4, 0.4, 0.4), lh=k.hand(Lf, 0.0, 0.5, 0.45), face="surprised")
     add(_seq("skid", 4, 60, False, _even([run_start, skid, skid]), cat="locomotion"))
@@ -1552,6 +1562,9 @@ def build_library(fig: Figure, grip: str = "blade", *,
     add(_seq("item_idle", 8, 120, True, [(t, eased(p)) for t, p in out["idle"].keys], view="front_3q", cat="item"))
     add(_seq("item_walk", 8, 100, True, [(t, eased(p, fwd=0.05 * math.sin(math.tau * t))) for t, p in out["walk"].keys],
              view=out["walk"].view, cat="item"))
+    for name in ("run", "sprint"):
+        add(replace(out[name], name=f"item_{name}", category="item",
+                    keys=[(t, eased(p, fwd=0.07 * math.sin(math.tau * t))) for t, p in out[name].keys]))
     # Near a foe: the ready stance (``item_hold``), carried forward in short steps.
     ready = item_ready.hands["right"]
     add(replace(out["fight_walk"], name="item_fight_walk", category="item",
@@ -1872,7 +1885,7 @@ def coat_motion(clips: Mapping[str, dict], view: View, doc: dict) -> None:
         return
     strength = .30 + .70 * abs(view.s)
     for name, clip in clips.items():
-        travel = 15.0 if name in {"run", "dash"} else 6.0 if name in {"walk", "item_walk", "fight_walk"} else 0.0
+        travel = 15.0 if name in {"run", "dash", "sprint", "item_run", "item_sprint"} else 6.0 if name in {"walk", "item_walk", "fight_walk"} else 0.0
         settle = name in {"land", "land_light", "land_hard", "land_recovery", "hurt", "walk_stop", "run_stop"}
         for side in panels:
             bone = f"{side}_coat"
