@@ -28,6 +28,8 @@ from typing import Callable, Dict, List
 from PIL import Image
 
 from ...authoring.rigdoc import RigDocument
+from contextlib import nullcontext
+from ...authoring.part_flipbook import parts_apart
 from ...authoring.svg_parts import INK_NS
 from . import player_robot_v3
 
@@ -117,7 +119,7 @@ def _painted(style: str, colour: str) -> str:
 
 
 @lru_cache(maxsize=None)
-def _dressed_svg(name: str, rig_svg: Path) -> Path:
+def _dressed_svg(name: str, rig_svg: Path, dyeable: bool) -> Path:
     """The rig's SVG with the costume's groups in its views and its paint on
     the shell."""
     root = ET.fromstring(rig_svg.read_bytes())
@@ -133,7 +135,14 @@ def _dressed_svg(name: str, rig_svg: Path) -> Path:
         # only the ids it includes.
         if label in views:
             views[label].extend(list(layer))
-    out = _workspace() / f"{name}.svg"
+    # Flat portraits keep the rose paint. A rig takes its colour at draw time.
+    if dyeable:
+        neutral = {"#ff3f74": "#f2f2f4", "#d6275a": "#c8c8d0", "#ff9dba": "#ffffff",
+                   "#a5123f": "#94949c", "#ff6b94": "#ffffff"}
+        for node in root.iter():
+            if node.get("id", "").startswith("bow-") and "style" in node.attrib:
+                node.set("style", re.sub("#[0-9a-f]{6}", lambda m: neutral.get(m[0], m[0]), node.get("style")))
+    out = _workspace() / (name + ("-neutral" if dyeable else "") + ".svg")
     out.write_bytes(ET.tostring(root))
     return out
 
@@ -144,11 +153,11 @@ def _costume_parts(name: str, view: str) -> List[ET.Element]:
     return [] if layer is None else [group for group in layer if group.get("data-costume") == name]
 
 
-def dress(name: str, doc: RigDocument) -> RigDocument:
+def dress(name: str, doc: RigDocument, dyeable: bool = False) -> RigDocument:
     """``doc`` (one view of the robot) wearing the costume ``name``."""
     data = copy.deepcopy(doc.data)
     source = data["svg_source"]
-    source["path"] = str(_dressed_svg(name, doc._svg_path()))
+    source["path"] = str(_dressed_svg(name, doc._svg_path(), dyeable))
     bones = {}
     for part in data["parts"]:
         bones.setdefault(part["bone"], part)
@@ -173,9 +182,9 @@ def dress(name: str, doc: RigDocument) -> RigDocument:
 
 
 @lru_cache(maxsize=None)
-def dresser(name: str) -> Callable[[RigDocument], RigDocument]:
+def dresser(name: str, dyeable: bool = False) -> Callable[[RigDocument], RigDocument]:
     """The one ``dress`` function of a costume (the rig cache is keyed by it)."""
-    return lambda doc: dress(name, doc)
+    return lambda doc: dress(name, doc, dyeable)
 
 
 def head_picture(name: str) -> Image.Image:
@@ -194,7 +203,8 @@ def _publish(name: str, render: Callable, out_dir, opts) -> List[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
     with tempfile.TemporaryDirectory(prefix=f"{look}-") as temp:
-        with player_robot_v3.wearing(dresser(name)):
+        dyeable = name in ("bow", "bow_tie") and render is player_robot_v3.render
+        with player_robot_v3.wearing(dresser(name, dyeable)), (parts_apart() if dyeable else nullcontext()):
             render(temp, **opts)
         for path in sorted(path for path in Path(temp).rglob("*") if path.is_file()):
             target = out_dir / renamed(path.name, base, look)
