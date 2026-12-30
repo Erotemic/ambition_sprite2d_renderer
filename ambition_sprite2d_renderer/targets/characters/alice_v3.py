@@ -232,7 +232,7 @@ PORTRAITS = {
 def render_portraits(out_dir: Path, *, target=TARGET_NAME, **opts) -> List[Path]:
     """Her portraits, drawn large from the same parts, never from the sheet. The staff and the letter are not in them."""
     del opts
-    doc = AliceDocument(ROWS, coat=target == TARGET_NAME)
+    doc = AliceDocument(ROWS, coat=target != "alice_v3_knit")
 
     def frame(row, index, count, face):
         t = doc.frame_time(row, index, count)
@@ -264,7 +264,7 @@ def render(out_dir: str | Path, *, rows: Sequence[str] = ROWS, target=TARGET_NAM
     del opts
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    sheet = AliceSheet(rows, coat=target == TARGET_NAME)
+    sheet = AliceSheet(rows, coat=target != "alice_v3_knit")
     hits = V2.attack_hitboxes(sheet)
     frame_transform: dict = {}
     outputs = build_sheet(
@@ -288,7 +288,7 @@ def render(out_dir: str | Path, *, rows: Sequence[str] = ROWS, target=TARGET_NAM
 
 def render_canonical(out_dir: str | Path, *, target=TARGET_NAME, **opts) -> Path:
     del opts
-    sheet = AliceSheet(("idle",), coat=target == TARGET_NAME)
+    sheet = AliceSheet(("idle",), coat=target != "alice_v3_knit")
     with canonical_render_only():
         outputs = build_sheet(target=target, rows=sheet.rows(), render_fn=sheet.render_frame, out_dir=Path(out_dir), frame_size=sheet.frame_size(), auto_crop=False)
     return Path(outputs["canonical_transparent"])

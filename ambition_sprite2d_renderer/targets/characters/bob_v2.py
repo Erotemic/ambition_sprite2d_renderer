@@ -313,7 +313,7 @@ PORTRAITS = {
 }
 
 
-def render_portraits(out_dir: Path, **opts) -> List[Path]:
+def render_portraits(out_dir: Path, *, target=TARGET_NAME, **opts) -> List[Path]:
     """His portraits, drawn large from the same parts, never from the sheet. No tool is in them."""
     del opts
     doc = BobDocument()
@@ -334,7 +334,7 @@ def render_portraits(out_dir: Path, **opts) -> List[Path]:
     for name, (row, index, ms, face) in PORTRAITS.items():
         count = doc.clips[row]["frames"]
         clips[name] = PortraitClip.loop(tuple(frame(row, i, count, face) for i in range(count)), duration_ms=ms) if index is None else PortraitClip.still(frame(row, index, count, face))
-    return write_portrait_sheet(TARGET_NAME, clips, Path(out_dir), still_clip="portrait")
+    return write_portrait_sheet(target, clips, Path(out_dir), still_clip="portrait")
 
 
 def rows_of(names=None) -> List[Tuple[str, int, int]]:
@@ -355,26 +355,26 @@ def body_tracks(rows) -> List[str]:
     return sorted({p.track for row, count, _ in rows if row in doc.clips for i in range(count) for p in doc.figure(row, doc.frame_time(row, i, count))[0]})
 
 
-def render(out_dir: str | Path, *, rows: Sequence[str] | None = None, **opts) -> List[Path]:
+def render(out_dir: str | Path, *, rows: Sequence[str] | None = None, target=TARGET_NAME, **opts) -> List[Path]:
     del opts
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     made, size = rows_of(rows), (FRAME_W * RENDER_SCALE, FRAME_H * RENDER_SCALE)
     frame_transform: dict = {}
-    outputs = build_sheet(parts=True, frame_transform_out=frame_transform, target=TARGET_NAME, rows=made, render_fn=render_frame, out_dir=out_dir, frame_size=size, auto_crop=False,
+    outputs = build_sheet(parts=True, frame_transform_out=frame_transform, target=target, rows=made, render_fn=render_frame, out_dir=out_dir, frame_size=size, auto_crop=False,
                           actor_metadata=actor_metadata(), body_metrics_fn=body_metrics, pose_bodies="authored", sheet_tuning={"collision_scale": 2.08},
                           animation_key_map={n: n for n, _, _ in made}, attack_hitboxes=attack_hitboxes(), pose_tracks=body_tracks(made))
     clips = motion.data()["clips"]
     travel = {r: clips[r]["travel"] for r in ("walk", "run") if clips[r].get("travel")}
-    flipbook = publish_rig_flipbook(TARGET_NAME, made, render_frame, outputs, frame_transform, out_dir, gait_cycle_px=travel)
+    flipbook = publish_rig_flipbook(target, made, render_frame, outputs, frame_transform, out_dir, gait_cycle_px=travel)
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(flipbook.values())
 
 
-def render_canonical(out_dir: str | Path, **opts) -> Path:
+def render_canonical(out_dir: str | Path, *, target=TARGET_NAME, **opts) -> Path:
     del opts
     with canonical_render_only():
-        outputs = build_sheet(target=TARGET_NAME, rows=rows_of(("idle",)), render_fn=render_frame, out_dir=Path(out_dir), frame_size=(FRAME_W * RENDER_SCALE, FRAME_H * RENDER_SCALE), auto_crop=False)
+        outputs = build_sheet(target=target, rows=rows_of(("idle",)), render_fn=render_frame, out_dir=Path(out_dir), frame_size=(FRAME_W * RENDER_SCALE, FRAME_H * RENDER_SCALE), auto_crop=False)
     return Path(outputs["canonical_transparent"])
 
 
