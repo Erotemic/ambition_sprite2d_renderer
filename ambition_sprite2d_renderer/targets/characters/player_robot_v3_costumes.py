@@ -1,4 +1,4 @@
-"""Scout's costumes: a bow, a pirate costume and a ninja costume.
+"""Scout's costumes: a bow, a bow tie, a pirate costume and a ninja costume.
 
 A costume is a look of Scout, published as art of its own. It is drawn on his
 own rig: the parts of the costume are pinned to his bones
@@ -75,6 +75,7 @@ class Costume:
 
 
 COSTUMES: Dict[str, Costume] = {
+    "bow_tie": Costume("player_robot_v3_bow_tie", "Scout (Bow Tie)"),
     "bow": Costume("player_robot_v3_bow", "Scout (Bow)"),
     "pirate": Costume(
         "player_robot_v3_pirate",
@@ -182,7 +183,7 @@ def head_picture(name: str) -> Image.Image:
     with player_robot_v3.wearing(dresser(name)):
         doc = player_robot_v3.load_doc()
     data = copy.deepcopy(doc.data)
-    data["parts"] = [part for part in data["parts"] if part["bone"] == "head"]
+    data["parts"] = [part for part in data["parts"] if part["bone"] == "head" or part["name"] == "costume_bow_tie"]
     return RigDocument(data, doc.source_path).render_at("idle", 0.0, scale=4)
 
 

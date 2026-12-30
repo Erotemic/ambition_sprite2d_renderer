@@ -773,6 +773,7 @@ def _costume_picture(name: str) -> Image.Image:
 PICTURES: Dict[str, Callable[[], Image.Image]] = {
     "puppy_slug_gun": _puppy_slug_gun_picture,
     "grapple": _grapple_picture,
+    "costume_bow_tie": lambda: _costume_picture("bow_tie"),
     "costume_bow": lambda: _costume_picture("bow"),
     "costume_pirate": lambda: _costume_picture("pirate"),
     "costume_ninja": lambda: _costume_picture("ninja"),
@@ -845,6 +846,7 @@ INVENTORY_ICON_SPECS = [
     IconSpec("grab", "inventory_grab.png", "ability", "hold and throw", "#ffb15e", "grab"),
     IconSpec("costumes", "inventory_costume.png", "costume", "the box of costumes", "#b3293d", "hanger"),
     IconSpec("scoutbow", "inventory_costume_bow.png", "costume", "Scout in a bow", "#ff3f74", "costume_bow"),
+    IconSpec("scoutbowtie", "inventory_costume_bow_tie.png", "costume", "Scout in a bow tie", "#ff3f74", "costume_bow_tie"),
     IconSpec("piratecostume", "inventory_costume_pirate.png", "costume", "Scout as a pirate", "#ffc933", "costume_pirate"),
     IconSpec("ninjacostume", "inventory_costume_ninja.png", "costume", "Scout as a ninja", "#e3263f", "costume_ninja"),
 ]
