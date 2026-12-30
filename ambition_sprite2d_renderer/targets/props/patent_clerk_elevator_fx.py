@@ -60,12 +60,12 @@ def render_frame(row: str, index: int, count: int):
         for side in (-1, 1):
             edge = left if side < 0 else right
             reach = 44 * shut
-            for k in range(3):
-                x0, x1 = edge - side * reach * k / 3, edge - side * reach * (k + 1) / 3
-                for n in range(5):
-                    y0, y1 = floor - (floor - roof) * n / 5, floor - (floor - roof) * (n + 1) / 5
+            for k in range(2):
+                x0, x1 = edge - side * reach * k / 2, edge - side * reach * (k + 1) / 2
+                for n in range(4):
+                    y0, y1 = floor - (floor - roof) * n / 4, floor - (floor - roof) * (n + 1) / 4
                     for points in ([(x0, y0), (x1, y1)], [(x0, y1), (x1, y0)]):
-                        c.ribbon(points, [1.7, 1.7], BRASS_LIGHT, 0.85 * a)
+                        c.ribbon(points, [1.2, 1.2], BRASS_LIGHT, 0.8 * a)
     if up > 0.0:
         _shape(c, [(left - 9, floor), (right + 9, floor), (right + 9, floor + 10), (left - 9, floor + 10)], WOOD)
         _shape(c, [(left - 9, roof), (100, roof - 13), (right + 9, roof), (right + 9, roof + 6), (left - 9, roof + 6)], BRASS)
