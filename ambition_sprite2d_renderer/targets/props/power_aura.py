@@ -1,13 +1,14 @@
 """The power auras the game draws round a body: anime energy, not fire.
 
-Seven styles, one loose texture each (``aura_<style>.png``), every one eight
+Eight styles, one loose texture each (``aura_<style>.png``), every one eight
 looping frames, four across and two down, drawn to be held about ten a second:
 
 - ``burst``: broad serrated spikes on a bowl round the body, clear inside it,
   with upright dashes and arcs of lightning before the body;
 - ``corona``: the same ring at rest: plain even spikes in one flat colour, and
   light inside that is white at the rim and clears toward the body;
-- ``surge``: one teardrop of large curved spikes, clear in its middle;
+- ``surge``: one teardrop of large curved spikes, clear in its middle and flat on the ground;
+- ``soar``: the same teardrop in the air, closed under the feet;
 - ``shroud``: a dark painted mass with a ragged edge, a bright inner cloud,
   and motes;
 - ``instinct``: a tall column close to the body, white at the skin, with wisps
@@ -196,21 +197,22 @@ def instinct(i,H):
     return np.clip(np.dstack([r,g,c,0*x]),0,1)*k[...,None]
 
 
-def env(h):
-    """Half width of the teardrop at height h."""
-    h=np.asarray(h,float); u=np.clip((h+.30)/1.88,0,1)
+def env(h, foot=-.30):
+    """Half width of the teardrop at height h. It closes at `foot`."""
+    h=np.asarray(h,float); u=np.clip((h-foot)/(1.58-foot),0,1)
     return .43*np.power(np.sin(np.pi*np.power(u,.74)),.85)
 def bez(p0,p1,p2,n=18):
     t=np.linspace(0,1,n)[:,None]; return (1-t)**2*p0+2*t*(1-t)*p1+t*t*p2
-def spike(side,h,size,lean):
+def spike(side,h,size,lean,foot=-.30):
     """One spike: a wide root on the envelope, a long outer curve and a hollow inner one, to a point that bends up."""
-    e=float(env(h)); root_lo=np.array([e*.80,h-.20*size]); root_hi=np.array([float(env(h+.24*size))*.70,h+.24*size])
+    e=float(env(h,foot)); root_lo=np.array([e*.80,h-.20*size]); root_hi=np.array([float(env(h+.24*size,foot))*.70,h+.24*size])
     tip=np.array([e+lean*size,h+.62*size])
     outer=bez(root_lo,np.array([e+.20*size+lean*.3,h+.10*size]),tip); inner=bez(tip,np.array([e+.02*size,h+.30*size]),root_hi)
     pts=np.vstack([outer,inner,[[0,h+.2*size],[0,h-.2*size]]]); pts[:,0]*=side; return pts
-def shapes(phase,k,scale,seed):
+def shapes(phase,k,scale,seed,foot=None):
     """Every polygon of one layer at `phase` (0..1, a loop)."""
-    out=[]; hs=np.linspace(-.06,1.50,70); w=env(hs)*.93
+    # On the ground the teardrop is cut flat. In the air it closes at `foot`.
+    low=-.30 if foot is None else foot; out=[]; hs=np.linspace(-.06 if foot is None else foot,1.50,70); w=env(hs,low)*.93
     out.append(np.vstack([np.c_[-w,hs],np.c_[w,hs][::-1]]))
     for side in (-1,1):
         for i in range(k):
@@ -219,7 +221,7 @@ def shapes(phase,k,scale,seed):
             # Small at the feet, largest at the shoulders, thin again at the top.
             size=(.42+.80*math.sin(math.pi*min(q*1.05,1))**.8)*(.90+.16*math.sin(seed+i*2.4+side))
             lean=.17*(1-q)**.7+.01
-            out.append(spike(side,h,size*.72,lean))
+            out.append(spike(side,h,size*.72,lean,low))
     # The crown: a tall middle point with one to each side, which leap in turn.
     for j,(x,top,wide) in enumerate(((0,1.86,.23),(-.15,1.58,.17),(.16,1.64,.17))):
         leap=.07*math.sin(2*math.pi*(phase+j*.37)); sway=.035*math.sin(2*math.pi*(phase+j*.21))
@@ -227,18 +229,18 @@ def shapes(phase,k,scale,seed):
         l=bez(np.array([x-wide,.95]),np.array([x-wide*.55,1.35]),tip); r=bez(tip,np.array([x+wide*.45,1.35]),np.array([x+wide,.95]))
         out.append(np.vstack([l,r]))
     return [np.c_[p[:,0]*scale[0],p[:,1]*scale[1]+scale[2]] for p in out]
-def mask(polys,H,ss=3):
+def mask(polys,H,ss=3,flat=True):
     s=H*ss/(Y1-Y0); W=round((X1-X0)*s); im=Image.new('L',(W,H*ss)); d=ImageDraw.Draw(im)
     for p in polys: d.polygon([((x-X0)*s,(Y1-y)*s) for x,y in p],fill=255)
     # It stands on the ground, a little under the feet, and is flat there.
-    d.rectangle([0,(Y1+.035)*s,W,H*ss],fill=0)
+    if flat: d.rectangle([0,(Y1+.035)*s,W,H*ss],fill=0)
     return im.resize((round(W/ss),H),Image.LANCZOS)
 def blur(m,r): return m.filter(ImageFilter.GaussianBlur(r))
 A=lambda m:np.asarray(m,float)/255
-def surge(i, H):
+def surge(i, H, foot=None):
     """One teardrop of large curved spikes that stream from the feet to a point over the head."""
     p=i/FRAMES; u=H/(Y1-Y0)
-    m=mask(shapes(p,5,(1,1,0),0),H); inner=mask(shapes((p+.45)%1,5,(.80,.86,.0),2),H)
+    m=mask(shapes(p,5,(1,1,0),0,foot),H,flat=foot is None); inner=mask(shapes((p+.45)%1,5,(.80,.86,.0),2,None if foot is None else foot+.08),H,flat=foot is None)
     f,g=A(m),A(inner)
     depth=np.clip((A(blur(m,u*.045))-.5)*2,0,1)*f       # 0 at the edge, 1 well inside
     deep=np.clip((A(blur(m,u*.13))-.45)/.5,0,1)*f
@@ -258,6 +260,15 @@ def surge(i, H):
     # The halo is gone at the cell's sides, so no cell shows its edge.
     near=np.minimum(np.minimum(x-X0,X1-x),np.minimum(y-Y0,Y1-y))
     return np.dstack([edge,mid,core,0*x])*np.clip(near/.10,0,1)[...,None]
+
+
+#: How far under the feet the fire of a body in the air closes.
+UNDER = -.14
+
+
+def soar(i, H):
+    """``surge`` for a body in the air: it closes under the feet."""
+    return surge(i, H, UNDER)
 
 
 #: The nose of the flight shell, ahead of the fist, and where its tail closes.
@@ -444,12 +455,13 @@ def null_flight(i, H):
     return _inks(x, y, edge * (1 - solid), np.maximum(mid, solid), core, .9 * rings)
 
 
-STYLES = {"burst": burst, "corona": corona, "surge": surge, "shroud": shroud, "instinct": instinct, "drill": drill_flight, "null": null_flight}
+STYLES = {"burst": burst, "corona": corona, "surge": surge, "soar": soar, "shroud": shroud, "instinct": instinct, "drill": drill_flight, "null": null_flight}
 #: The preview's colours: edge, middle, core and spark, as light.
 PREVIEW = {
     "burst": [(.88, .50, .0), (1, .86, .04), (1, .98, .55), (.45, .95, 1.)],
     "corona": [(1, .70, .0), (1, .82, .02), (1, .99, .80), (.45, .95, 1.)],
     "surge": [(1, .46, .02), (1, .76, .07), (1, .98, .74), (.45, .95, 1.)],
+    "soar": [(.05, .0, .005), (.95, .035, .012), (1, .66, .14), (1, .45, .08)],
     "shroud": [(.20, .0, .045), (.27, .03, .62), (.95, .50, 1.), (1, 1, 1)],
     "instinct": [(.01, .04, .40), (.10, .52, 1.), (.88, .97, 1.), (1, 1, 1)],
     "drill": [(.42, .0, .02), (1, .08, .06), (1, .80, .62), (1, .93, .85)],
