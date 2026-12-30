@@ -63,6 +63,8 @@ class Piece:
     part_of: "Tuple[str, Piece] | None" = None
     #: A picture that another pen draws, at `px`, in place of `draw`.
     picture: Callable[[], Image.Image] | None = None
+    #: An extra row for a machine. It can run once and return to idle.
+    action: tuple[str, int, int, Callable] | None = None
 
     @classmethod
     def foreground(cls, frame, draw, *, enlarged=1.0, **kwargs):
@@ -233,12 +235,18 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
 
             opened = door_opening(idle, piece.leaves, piece.px, (x0, y0)) if piece.leaves else []
 
+            if piece.action:
+                row, count, duration, paint = piece.action
+                action = replace(piece, frames=count, draw=paint, action=None)
+
             def render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
                 del nframes
                 if anim == DOOR_ROW:
                     return opened[frame_idx]
                 if anim == "idle":
                     return idle if not frame_idx else draw(name, piece, pal, sun, frame_idx)
+                if piece.action and anim == row:
+                    return draw(name, action, pal, sun, frame_idx)
                 return parts[frame_idx]
 
             def frame_meta(anim: str, frame_idx: int, nframes: int) -> dict:
@@ -252,7 +260,7 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
                 if anim == "idle":
                     points.update({f"contact:{name}": {"x": (x - x0) / (x1 - x0), "y": (y - y0) / (y1 - y0)}
                                    for name, (x, y) in piece.contacts})
-                if anchors and anim != DOOR_ROW:
+                if anchors and anim in ("idle", "sever_parts"):
                     if anim == "idle":
                         for index, layer in enumerate(anchors):
                             if "root" in layer:
@@ -264,6 +272,7 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
             outputs = build_sheet(
                 target=name,
                 rows=[("idle", piece.frames, piece.frame_ms)] + ([("sever_parts", piece.sever_parts, 100)] if piece.sever_parts else [])
+                     + ([(row, count, duration)] if piece.action else [])
                      + ([(DOOR_ROW, OPENING_FRAMES, 50)] if piece.leaves else []),
                 render_fn=render_frame,
                 out_dir=out_dir,

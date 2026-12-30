@@ -247,7 +247,66 @@ def barn(c, _k):
     c.tone(np.clip((82-c.y)/42, 0, 1), -.36)
 
 
+def press(c, _k, t=None):
+    """The clamp holds the ribbon above the tub while the crank turns."""
+    p = Paint(c)
+    phase = 0 if t is None else t * math.tau
+    dx = 1.6 * math.sin(phase * 3)
+    p.rect(8, 60, 64, 67, INK)
+    for x in (9, 56):
+        p.rect(x, 65, x + 6, 72, IRON)
+        p.rect(x, 67, x + 5, 69, EDGE)
+    p.rect(5, 54, 67, 63, INK)
+    p.rect(6, 55, 66, 60, WOOD)
+    p.rect(6, 55, 66, 57, EDGE)
+    p.rect(12, 18, 18, 55, IRON)
+    p.rect(13, 19, 15, 55, BRASS)
+    p.rect(10, 17, 40, 22, IRON)
+    p.rect(11, 18, 39, 19, LIGHT)
+    p.rect(33, 20, 38, 29, INK)
+    p.stud(15, 20)
+    for i, colour in enumerate(((236, 84, 106), (249, 186, 63), GLOW, (90, 159, 242), (182, 107, 215))):
+        x = 10 + i * 7
+        p.rect(x, 10, x + 6, 17, INK)
+        p.rect(x+1, 12, x + 5, 16, colour)
+        p.rect(x+1, 8, x + 5, 11, WOOD)
+        p.rect(x+1, 8, x + 5, 9, LIGHT)
+        p.rect(x+1, 12, x + 2, 14, PAPER)
+    x = 35 + dx
+    p.rect(x-17, 39, x+17, 55, INK)
+    p.rect(x-15, 42, x+15, 53, WOOD)
+    p.rect(x-11, 42, x+6, 53, (189, 91, 52))
+    p.rect(x-9, 42, x-6, 52, EDGE)
+    p.rect(x-18, 48, x+18, 51, IRON)
+    p.rect(x-17, 48, x+17, 49, BRASS)
+    for u in (-12, 0, 12):
+        p.stud(x+u, 50)
+    for rx, ry, colour in ((20, 6, INK), (18.6, 5, EDGE), (16, 4, WOOD), (15, 3, (125, 78, 154))):
+        p.oval(x, 39, rx, ry, colour)
+    p.oval(55, 42, 6, 6, IRON)
+    p.oval(55, 42, 4, 4, BRASS)
+    end = (55 + 10 * math.cos(phase-.9), 42 + 10 * math.sin(phase-.9))
+    p.line([(55, 42), end], 4, INK)
+    p.line([(55, 42), end], 2, EDGE)
+    p.oval(*end, 4, 3, INK)
+    p.oval(*end, 3, 2, WOOD)
+    p.stud(55, 42)
+    for side in (-1, 1):
+        for w, h, col in ((10, 6, INK), (8.5, 4, (226, 69, 98))):
+            p.shape([(35, 28), (35+w*side, 28-h), (35+w*side, 28+h)], col)
+    p.oval(35, 28, 3, 3, INK)
+    p.oval(35, 28, 2, 2, LIGHT)
+    if t is not None:
+        for i, col in enumerate(((165, 103, 217), (232, 146, 187), (253, 212, 197))):
+            r = (1-t) * 6 + .4
+            u = 48 + 6*t + i*3 + math.sin(phase + i)*3
+            v = 35 - t*27 + i*2
+            p.oval(u, v, r, r, col)
+            p.oval(u-1, v-r*.55, r*.5, r*.25, PAPER)
+
+
 PIECES = {
+    "workshop_dye_press": Piece((0, 0, 72, 72), press, px=4, action=("work", 8, 80, press)),
     "workshop_rear_wall": Piece((0, 0, 1344, 356), barn),
     "workshop_charge_station": Piece((0, 0, 180, 96), station),
     "workshop_manuscript_desk": Piece((0, 0, 68, 74), desk),
