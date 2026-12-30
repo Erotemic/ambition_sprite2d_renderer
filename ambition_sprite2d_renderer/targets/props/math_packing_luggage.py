@@ -217,11 +217,13 @@ def draw_case(opened: bool, packing: SquarePacking, style: CaseStyle):
     def tray(p):
         x0, y0, x1, y1 = TRAY
         p.shape(panel(x0 - .5, y0 - .5, x1 + .5, y1 + .5, .8), LINING, 1.8, 0, 0)
+
+    def tile(p, i):
         place = tray_place(packing)
-        for i, square in enumerate(packing.squares):
-            colour = style.squares[(i * 3 + i // 5) % len(style.squares)]
-            points = [at(*place(*q)) for q in square.corners(.035)]
-            p.shape(poly(points), colour, 1.3, 1.5, 1)
+        square = packing.squares[i]
+        colour = style.squares[(i * 3 + i // 5) % len(style.squares)]
+        points = [at(*place(*q)) for q in square.corners(.035)]
+        p.shape(poly(points), colour, 1.3, 1.5, 1)
 
     def open_lid(p):
         x0, y0, x1, y1 = LID
@@ -244,12 +246,21 @@ def draw_case(opened: bool, packing: SquarePacking, style: CaseStyle):
             catch(p, x1 - 9, y)
         p.shape(panel(75.5, 55.5, 89.5, 63.5, 1.6), BRASS, 1.3, 1, .7)
 
-    def draw(p):
+    def draw(p, t=None):
+        # The first piece is the shell. Each other piece keeps its place in the tray.
+        if t is not None:
+            index = round(t * (1 + len(packing.squares)))
+            if index:
+                tile(p, index - 1)
+                return
         if opened:
             open_lid(p)
         shell(p)
         if opened:
             tray(p)
+            if t is None:
+                for i in range(len(packing.squares)):
+                    tile(p, i)
             for y in (FRONT[1] + 14, FRONT[3] - 14):
                 p.shape(panel(HINGE - 3, y - 4, HINGE + 2.2, y + 4, 1), BRASS, 1.2, 1, .7)
         else:
@@ -268,7 +279,8 @@ CASES = {
 PIECES = {
     f'math_luggage_{name}_{state}': Piece(
         FRAME, draw_case(state == 'open', packing, style),
-        traits=('cargo', 'luggage', 'math'))
+        traits=('cargo', 'luggage', 'math'),
+        actions=(('fracture', 1 + len(packing.squares), 100, draw_case(state == 'open', packing, style)),))
     for name, (packing, style) in CASES.items()
     for state in ('closed', 'open')
 }

@@ -278,7 +278,7 @@ def targets(pieces: Dict[str, Piece], pal: dict, sun: float = -1.0) -> Dict[str,
                 frame_size=size,
                 frame_meta_fn=frame_meta,
                 auto_crop=False,
-                trim=True if piece.sever_parts else None,
+                trim=True if piece.sever_parts or "fracture" in actions else None,
                 actor_metadata=_actor(name, piece),
                 body_metrics_fn=(lambda fw, fh: body_metrics(piece)) if piece.body else None,
             )
