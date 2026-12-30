@@ -64,7 +64,7 @@ def render(out_dir, **_opts):
     pad_x, pad_y, _, _ = robot.PUBLISH_PADDING
     return _publish(
         out_dir, "director_closeup", director._doc().rows(), director.closeup_frame,
-        {"idle", "talk", "receive_low", "present_gift"}, (director_feet["x"], director_feet["y"]),
+        {"casual_idle", "talk", "receive_low", "present_gift"}, (director_feet["x"], director_feet["y"]),
         texel_scale=16, track_parents=rig_track_parents([director._doc().data]),
     ) + _publish(
         out_dir, "player_robot_v3_closeup", robot.ROWS, robot.render_frame,
