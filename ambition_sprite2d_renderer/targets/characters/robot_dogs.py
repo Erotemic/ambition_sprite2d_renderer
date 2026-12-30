@@ -67,15 +67,26 @@ LEGS = (('right_hind', -1, -1, 0.), ('right_front', -1, 1, .25),
 # Where the far pair stands, so that a dog at rest shows four legs.
 FAR = (7., -2.5)
 STANCE = .75
+TROT_STANCE = .35
 
 
-def leg_pose(r, index, t, walking, bob=0., collapse=0., *, paw_strike=0., paw_windup=0.):
+def trot_distance(r):
+    return 2.2 * r.height
+
+
+def leg_pose(r, index, t, walking, bob=0., collapse=0., *, trot=False, paw_strike=0., paw_windup=0.):
     name, side, front, offset = LEGS[index]
     w, l = r.half_width, r.half_length
     dog = r.style == 'pet'
     root = (side * w * .5, r.half_height * .25, front * l * .70)
-    stride, lift, _ = sample_step(t + offset, 0., r.stride, r.stride * .68,
-                                  stance=STANCE) if walking else (0., 0., 0.)
+    if trot:
+        # Diagonal pairs share a contact. Both pairs lift before the next step.
+        offset = 0. if side == front else .5
+        reach = trot_distance(r) * TROT_STANCE * .5
+        stride, lift, _ = sample_step(t + offset, 0., reach, r.height * .29, stance=TROT_STANCE)
+    else:
+        stride, lift, _ = sample_step(t + offset, 0., r.stride, r.stride * .68,
+                                      stance=STANCE) if walking else (0., 0., 0.)
     goal = (side * w * .5,
             r.height - bob - collapse * r.height * .48 - lift,
             front * (l * (.74 if dog else .70) + 3 * collapse) + stride - (0 if dog else 1.5))
@@ -302,10 +313,13 @@ def view_frame(r, row='idle', i=0, n=12, yaw=45.):
     t = phase(row, i, n); a = math.tau*t
     strike = strike_pose(row, t)
     pet = math.sin(math.pi*t)**2 if row == 'petted' else 0.
+    trot = row == 'run'
     walk = row == 'walk'; work = math.sin(math.pi*t)**2 if row == 'interact' else 0.
     hurt = math.sin(math.pi*t) if row == 'hit' else 0.
     dead = t*t*(3-2*t) if row == 'death' else 0.
     bob = -1.1*math.cos(4*a) if walk else .6*math.sin(a) if row == 'idle' else 0.
+    if trot:
+        bob = r.height * (.035 + .055 * math.cos(2*a - math.tau*TROT_STANCE))
     turn = yaw / YAW
     facing, width = math.copysign(1., turn), abs(turn)
     onward = width <= .17
@@ -332,7 +346,7 @@ def view_frame(r, row='idle', i=0, n=12, yaw=45.):
         near = front > 0 if onward else side == near_side
         # Only the near paw strikes.
         name, root, knee, tip, lengths = leg_pose(
-            r, index, t, walk, bob, dead,
+            r, index, t, walk, bob, dead, trot=trot,
             paw_strike=strike.extension if paw_out and near else 0.,
             paw_windup=strike.windup if paw_out and near else 0.)
         look = r if near else far_side(r)
@@ -447,6 +461,7 @@ DOG_PARENTS = {**PARENTS, 'tail': 'body', 'near_ear': 'head', 'far_ear': 'head'}
 TARGETS = {r.target: target(r, view_frame, DOG_PARENTS if r.style == 'pet' else PARENTS, family='robot_dog',
                             body={'body_plan': 'Quadruped', 'body_kind': 'Standard',
                                   'mass_class': r.mass, 'locomotion_hint': 'Walk'},
-                            gait_cycle_px={row: 2*r.stride/STANCE for row in ('walk', 'walk~mirrored')},
-                            extra_rows=(('petted', 20, 100),)) for base in ROBOTS
+                            gait_cycle_px={row+suffix: distance for suffix in ('', '~mirrored')
+                                           for row, distance in [('walk', 2*r.stride/STANCE), ('run', trot_distance(r))]},
+                            extra_rows=(('petted', 20, 100), ('run', 20, 30))) for base in ROBOTS
            for r in (base, replace(base, target=base.target+"_booties", booties=True))}
