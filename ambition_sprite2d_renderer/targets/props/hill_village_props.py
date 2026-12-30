@@ -3254,7 +3254,7 @@ ENLARGED = {"hill_oil_crate": 1.5, "hill_battery_crate": 1.5, "hill_mill_flour_s
 
 def _published(name, p):
     drawn = _ground_at_the_floor(p.draw, UPPER if p.frame[3] == UPPER else G)
-    if p.sever_parts or p.frames > 1 or p.action:
+    if p.sever_parts or p.frames > 1 or p.actions:
         return replace(p, draw=drawn)
     return Piece.foreground(p.frame, drawn, enlarged=ENLARGED.get(name, 1), ink=0.0 if name in BACKDROPS else INK,
                             traits=p.traits, contacts=p.contacts)
