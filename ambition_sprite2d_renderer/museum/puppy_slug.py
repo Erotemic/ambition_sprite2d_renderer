@@ -42,10 +42,6 @@ def _box(x1: float, y1: float, x2: float, y2: float) -> Tuple[int, int, int, int
     return (_s(x1), _s(y1), _s(x2), _s(y2))
 
 
-def _downsample(img: Image.Image) -> Image.Image:
-    return img.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
-
-
 def _body_centerline(
     cx: float,
     cy: float,
@@ -412,7 +408,7 @@ def _render_internal(p: dict) -> Image.Image:
             pitch=p["pitch"],
             melt=p["death_progress"],
         )
-    return _downsample(img)
+    return img
 
 
 def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:

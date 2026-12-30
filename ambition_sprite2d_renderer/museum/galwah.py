@@ -290,7 +290,7 @@ class GalwahRenderer:
             self._draw_item(draw, left_hand, pose.left_item, facing, pose)
         if pose.right_item:
             self._draw_item(draw, right_hand, pose.right_item, facing, pose)
-        return img.resize((self.frame_w, self.frame_h), Image.Resampling.LANCZOS)
+        return img
 
     def _draw_leg(self, draw: ImageDraw.ImageDraw, hip, knee, foot, far: bool) -> None:
         trouser = COAT_DARK if far else TROUSER

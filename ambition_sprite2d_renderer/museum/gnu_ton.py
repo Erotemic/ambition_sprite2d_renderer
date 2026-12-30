@@ -125,12 +125,6 @@ class Canvas:
             pts.append((cx + math.cos(a) * rx, cy + math.sin(a) * ry))
         return pts
 
-    def finish(self) -> Image.Image:
-        if self.scale > 1:
-            return self.img.resize(
-                (self.sw // self.scale, self.sh // self.scale), Image.LANCZOS
-            )
-        return self.img
 
 
 def draw_gnu_body(
@@ -482,7 +476,7 @@ def draw_frame(anim: str, frame_idx: int, frame_count: int) -> Image.Image:
     phase = frame_idx / max(1, frame_count)
     c = Canvas(FRAME_W, FRAME_H, C_BG, scale=SUPERSAMPLE)
     _draw_rest(c, phase, frame_idx)
-    return c.finish()
+    return c.img
 
 
 REST_HEAD_Y = -70.0

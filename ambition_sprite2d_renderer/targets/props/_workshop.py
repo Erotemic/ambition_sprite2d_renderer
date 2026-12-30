@@ -87,6 +87,31 @@ def station(c, _k):
     p.line([(25, 12), (25, 5), (78, 5), (78, 17)], 3, IRON)
 
 
+def dock(c, kit, mode, t=0):
+    station(c, kit)
+    p = Paint(c)
+    p.rect(115, 29, 161, 75, IRON)
+    p.oval(138, 52, 20, 20, INK)
+    p.oval(138, 52, 18, 18, BRASS)
+    p.oval(138, 52, 16, 16, (26, 40, 53))
+    if mode == "night":
+        p.oval(137, 52, 12, 12, LIGHT)
+        p.oval(142, 48, 10, 10, (26, 40, 53))
+        p.oval(145, 52, 1.7, 1.7, PAPER)
+        p.oval(140, 47, 1, 1, PAPER)
+        return
+    level = (1 - t) ** 2 if mode == "charge" else float(mode == "ready")
+    def lamp(lit):
+        return tuple(round(a + level * (b - a)) for a, b in zip(ENAMEL, lit))
+    p.oval(138, 52, 13, 13, lamp((47, 204, 126)))
+    p.shape([(141, 41), (130, 54), (137, 54), (135, 63), (146, 50), (139, 50)], lamp(PAPER))
+    if mode == "charge":
+        for x in (6, 43):
+            for i in range(5):
+                y = 36 + 10 * ((i - t*10) % 5)
+                p.rect(x-2, y, x+3, y+2.5, lamp(GLOW))
+
+
 def desk(c, _k):
     """A kneehole desk with turned legs, manuscript and green reading lamp."""
     p = Paint(c)
@@ -306,9 +331,13 @@ def press(c, _k, t=None):
 
 
 PIECES = {
-    "workshop_dye_press": Piece((0, 0, 72, 72), press, px=4, action=("work", 8, 80, press)),
+    "workshop_dye_press": Piece((0, 0, 72, 72), press, px=4, actions=(("work", 8, 80, press),)),
     "workshop_rear_wall": Piece((0, 0, 1344, 356), barn),
-    "workshop_charge_station": Piece((0, 0, 180, 96), station),
+    "workshop_charge_station": Piece((0, 0, 180, 96), lambda c, k: dock(c, k, "dim"), px=3, actions=(
+        ("night", 1, 400, lambda c, k: dock(c, k, "night")),
+        ("ready", 1, 400, lambda c, k: dock(c, k, "ready")),
+        ("charge", 12, 90, lambda c, k, t: dock(c, k, "charge", t)),
+    )),
     "workshop_manuscript_desk": Piece((0, 0, 68, 74), desk),
     "workshop_assembly_plan": Piece((0, 0, 140, 88), plan),
 }

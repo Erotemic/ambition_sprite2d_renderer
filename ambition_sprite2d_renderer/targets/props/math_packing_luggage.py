@@ -180,6 +180,10 @@ def tray_place(packing: SquarePacking):
     return lambda x, y: (x0 + unit * x, y0 + unit * y)
 
 
+def tile_colour(style, i):
+    return style.squares[(i * 3 + i // 5) % len(style.squares)]
+
+
 def draw_case(opened: bool, packing: SquarePacking, style: CaseStyle):
     k = style.size
 
@@ -217,11 +221,13 @@ def draw_case(opened: bool, packing: SquarePacking, style: CaseStyle):
     def tray(p):
         x0, y0, x1, y1 = TRAY
         p.shape(panel(x0 - .5, y0 - .5, x1 + .5, y1 + .5, .8), LINING, 1.8, 0, 0)
+
+    def tile(p, i):
         place = tray_place(packing)
-        for i, square in enumerate(packing.squares):
-            colour = style.squares[(i * 3 + i // 5) % len(style.squares)]
-            points = [at(*place(*q)) for q in square.corners(.035)]
-            p.shape(poly(points), colour, 1.3, 1.5, 1)
+        square = packing.squares[i]
+        colour = tile_colour(style, i)
+        points = [at(*place(*q)) for q in square.corners(.035)]
+        p.shape(poly(points), colour, 1.3, 1.5, 1)
 
     def open_lid(p):
         x0, y0, x1, y1 = LID
@@ -250,6 +256,8 @@ def draw_case(opened: bool, packing: SquarePacking, style: CaseStyle):
         shell(p)
         if opened:
             tray(p)
+            for i in range(len(packing.squares)):
+                tile(p, i)
             for y in (FRONT[1] + 14, FRONT[3] - 14):
                 p.shape(panel(HINGE - 3, y - 4, HINGE + 2.2, y + 4, 1), BRASS, 1.2, 1, .7)
         else:
@@ -268,8 +276,58 @@ CASES = {
 PIECES = {
     f'math_luggage_{name}_{state}': Piece(
         FRAME, draw_case(state == 'open', packing, style),
-        traits=('cargo', 'luggage', 'math'))
+        traits=('cargo', 'luggage', 'math'),
+        actions=(('fracture', 1, 100, draw_case(state == 'open', SquarePacking(packing.side, ()), style)),))
     for name, (packing, style) in CASES.items()
     for state in ('closed', 'open')
 }
-TARGETS = targets(PIECES, {})
+COLOURS = dict(cream=CREAM, brass=BRASS, teal=TEAL, sky=SKY, sand=SAND, rose=ROSE)
+
+
+def cube(colour):
+    def draw(p):
+        top = tuple(round(c * .86) for c in colour)
+        side = tuple(round(c * .65) for c in colour)
+        p.shape(poly([(1, 3), (3, 1), (23, 1), (21, 3)]), top, 1.6, 0, 0)
+        p.shape(poly([(21, 3), (23, 1), (23, 21), (21, 23)]), side, 1.6, 0, 0)
+        p.shape(box(1, 3, 21, 23, .6), colour, 1.6, 1.5, 1)
+    return toon(draw, INK, COOL, WARM)
+
+
+CUBES = {
+    f'math_packed_cube_{name}': Piece((0, 0, 24, 24), cube(colour), traits=('cargo', 'math'))
+    for name, colour in COLOURS.items()
+}
+TARGETS = targets({**PIECES, **CUBES}, {})
+
+
+def print_remains():
+    names = {colour: name for name, colour in COLOURS.items()}
+    print('// Run math_packing_luggage with --remains to update these rows.')
+    print('(remains: {')
+    for look in PIECES:
+        packing, style = CASES[look.split('_')[2]]
+        place = tray_place(packing)
+        size = (TRAY[2] - TRAY[0]) * style.size / packing.side
+        print(f'    "{look}": (')
+        print(f'        frame: ({FRAME[2]:.1f}, {FRAME[3]:.1f}),')
+        print('        throw: (out: 150.0, up: 190.0, blow: 0.35),')
+        print('        pieces: [')
+        for i, square in enumerate(packing.squares):
+            name = names[tile_colour(style, i)]
+            x, y = place(*square.point(.5, .5))
+            x = HINGE + (x - HINGE) * style.size
+            y = FOOT + (y - FOOT) * style.size
+            print(f'            (look: "math_packed_cube_{name}", at: ({x:.5f}, {y:.5f}), '
+                  f'size: {size:.5f}, turn: {square.angle:.5f}),')
+        print('        ],')
+        print('    ),')
+    print('})')
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--remains', action='store_true', required=True)
+    parser.parse_args()
+    print_remains()

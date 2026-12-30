@@ -28,10 +28,6 @@ def _box(x1: float, y1: float, x2: float, y2: float) -> Tuple[int, int, int, int
     return (_s(x1), _s(y1), _s(x2), _s(y2))
 
 
-def _downsample(img: Image.Image) -> Image.Image:
-    return img.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
-
-
 def _draw_glow(base: Image.Image, bbox, fill: RGBA, blur: float = 3.0) -> None:
     layer = Image.new("RGBA", base.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer, "RGBA")
@@ -275,7 +271,7 @@ def _draw_cart(anim: str, frame_idx: int, nframes: int) -> Image.Image:
     )
     cart = cart.filter(ImageFilter.GaussianBlur(radius=0.15))
     img.alpha_composite(cart)
-    return _downsample(img)
+    return img
 
 
 def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
