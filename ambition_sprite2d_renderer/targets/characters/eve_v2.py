@@ -147,6 +147,8 @@ class Moves(Kept):
         """A row off the floor with its own body shapes. Her hands and her face are those of the kept clip."""
         old, _, face = self.kept(row, t); q = airborne.at(row, t); up = max(abs(turned(u - 90)) for u, _ in q.arms)
         pose = parts.Pose(lean=q.lean, head=q.head, root=q.root, grounded=False, legs=q.legs, arms=q.arms, hands=old.hands, shrug=26 * max(0.0, min(1.0, (up - 70) / 80)), scarf=q.stream, flare=q.flare, ripple=t * WAVES.get(row, 2) % 1)
+        if q.feet: pose = replace(pose, grounded=True, legs=(None, None), stance=tuple((x, 0, 0) for x in q.feet), root=(0, q.dip))
+        if q.wrap: pose = replace(pose, wrapped=round(4 * q.wrap) / 4)
         return pose, q.view, face
 
     def at(self, row, t):
