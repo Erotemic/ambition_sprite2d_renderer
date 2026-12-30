@@ -125,6 +125,7 @@ class Robot:
     metadata: dict
     #: Each portrait: the row, and its frames.
     portraits: dict
+    run: Gait
     stroll: Gait
     #: What a portrait shows: x, y, width, height.
     window: tuple[float, float, float, float]
@@ -144,7 +145,8 @@ class Robot:
     def render(self, out_dir, **opts):
         figure = SimpleNamespace(target=self.target, parents=self.parents, box=self.box)
         gait = Gait(stride=self.stroll.stride*K, stance=self.stroll.stance, lift=self.stroll.lift*K)
-        return publish(figure, self.rows, self.frame, out_dir, self.metadata, frame_size=self.frame_size, gaits={'walk': gait})
+        return publish(figure, self.rows, self.frame, out_dir, self.metadata, frame_size=self.frame_size, gaits={'walk': gait, 'run': Gait(
+            stride=self.run.stride*K, stance=self.run.stance, lift=self.run.lift*K)})
 
     def portrait(self, row, i):
         """The head and the shoulders, drawn at the size of a portrait."""
@@ -158,3 +160,107 @@ class Robot:
 
     def targets(self):
         return {self.target: {'render': self.render, 'render_portraits': self.render_portraits, 'actor_metadata': self.metadata}}
+
+
+# Use Scout's row durations. Each robot uses the same attack windows.
+PLAY_ROWS = [
+    ('run', 16, 32), ('run_stop', 6, 40), ('dash_startup', 4, 50), ('dash', 6, 65),
+    ('jump_squat', 5, 55), ('jump', 6, 95), ('double_jump', 7, 74), ('fall', 6, 95),
+    ('land', 6, 72), ('land_hard', 8, 95), ('crouch_start', 5, 68), ('crouch', 6, 95), ('crouch_end', 5, 68),
+    ('slash', 8, 75), ('jab', 6, 42), ('dash_attack', 7, 57),
+    ('attack_side', 7, 44), ('attack_up', 7, 47), ('attack_down', 7, 40),
+    ('air_neutral', 13, 28), ('air_forward', 14, 28), ('air_back', 14, 29), ('air_down', 7, 69), ('air_up', 8, 45),
+    ('shield_raise', 5, 60), ('block', 6, 85), ('shield_release', 5, 60),
+    ('spot_dodge', 7, 54), ('air_dodge', 7, 58), ('roll', 8, 58), ('roll_back', 8, 58), ('death', 8, 110),
+    ('ledge_catch', 5, 62), ('ledge_grab', 6, 100), ('ledge_climb', 6, 92), ('ledge_getup', 6, 92),
+    ('wall_grab', 6, 140), ('wall_climb', 8, 70), ('climb', 8, 100), ('swim', 8, 105), ('float_glide', 8, 82),
+    ('chair_sit_down', 6, 100), ('chair_sit_idle', 12, 150), ('chair_stand_up', 6, 100),
+    ('interact', 6, 90), ('pet', 16, 125), ('ride', 10, 80),
+]
+PLAY = {name for name, _, _ in PLAY_ROWS}
+
+
+@dataclass(frozen=True)
+class PlayerMotion:
+    tool: str
+    grip: float
+    tip: float
+    shoulder: float
+    reach: float
+    ankle: float
+    gait: Gait
+    hips: tuple[float, float]
+
+    def pose(self, base, row, i, n):
+        from dataclasses import replace
+        s = i / (n - 1)
+        t = i / n
+        w = math.tau * t
+        pulse = math.sin(math.pi*s)
+        wave = math.sin(w)
+        step = s*s*(3-2*s)
+        a, h, r = self.ankle, self.shoulder, self.reach
+        near, far = base.near_foot, base.far_foot
+        eyes = replace(base.face, look=(.95, 0.))
+        p = replace(base, face=eyes, aerial=-5+6*wave, sway=-5*wave)
+        if row in ('run', 'dash'):
+            feet = []
+            for phase, x in zip((0., .5), self.hips):
+                dx, lift = self.gait.foot_offset(t, phase)
+                feet.append((x+dx, -a-lift, 2*lift))
+            swing = r*.75*math.sin(w - math.pi*self.gait.stance)
+            # Compress the legs at contact. Rise between the two steps.
+            rise = -2.0 - 3.5*math.cos(2*w - math.tau*self.gait.stance)
+            return replace(p, lean=12 if row == "run" else 19, up=rise,
+                           near_foot=feet[0], far_foot=feet[1], near_hand=(-8+swing, -h+r*.57),
+                           far_hand=(16-swing, -h+r*.48), aerial=-14+6*math.sin(2*w))
+        if row == 'run_stop':
+            return replace(p, lean=-13*(1-step), up=-4*pulse, far_foot=(12., -a, -15*pulse), near_hand=(-23., -h))
+        if row in ('crouch', 'crouch_start', 'crouch_end', 'land', 'land_hard', 'jump_squat', 'dash_startup'):
+            bend = {'crouch': .95+.05*wave, 'crouch_start': step, 'crouch_end': 1-step,
+                    'dash_startup': step, 'jump_squat': step, 'land': pulse*.72}.get(row, pulse)
+            return replace(p, up=-9*bend, lean=19*bend, nod=7*bend, near_hand=(-16., -26+9*bend), far_hand=(26., -22+5*bend))
+        if row in ('jump', 'double_jump', 'fall', 'float_glide', 'swim'):
+            lift = {'jump': 1-step, 'double_jump': pulse, 'fall': -.6, 'swim': wave}.get(row, 0.)
+            return replace(p, lean=32 if row == 'swim' else 5+6*lift, nod=-12*lift,
+                           near_foot=(-15., -a-6-4*wave, 32.), far_foot=(13., -a-6+4*wave, -14.),
+                           near_hand=(-r, -h+lift*r*.8+wave*3), far_hand=(r+11, -h-lift*r*.7-wave*3))
+        if (row.startswith(('attack_', 'air_')) and row != 'air_dodge') or row in ('jab', 'slash', 'dash_attack'):
+            # Pull back, pass the target, then bring the tool to rest.
+            angle = {'up': 14., 'down': 132., 'back': -90.}.get(row.split('_')[-1], 85.)
+            swing = min(1., max(0., (s-.15)/.52))
+            angle += 135*swing - 75 - 40*max(0., (s-.67)/.33)
+            out = math.sin(math.radians(angle))
+            rise = math.cos(math.radians(angle))
+            air = row.startswith('air_')
+            return replace(p, lean=9*pulse*out, nod=-13*rise, up=-3*pulse,
+                           holds=self.tool, angle=angle+self.grip,
+                           far_hand=(12+r*out*pulse, min(-h-r*rise*pulse+8*(1-pulse), self.tip*rise-6)),
+                           near_hand=(-12-r*.6*out, -h+9),
+                           near_foot=(-14., -a-8., 30.) if air else near,
+                           far_foot=(12., -a-6., -15.) if air else far)
+        if row in ('block', 'shield_raise', 'shield_release'):
+            guard = {'shield_raise': step, 'shield_release': 1-step}.get(row, .94+.06*wave)
+            return replace(p, lean=-7*guard, up=-5*guard, near_hand=(-14+18*guard, -27-(h-15)*guard),
+                           far_hand=(20., -28-(h-20)*guard))
+        if row in ('roll', 'roll_back', 'spot_dodge', 'air_dodge'):
+            return replace(p, lean=(-24 if row in ('roll_back', 'spot_dodge') else 24)*pulse,
+                           up=-10*pulse, nod=25*pulse, near_hand=(-10., -h), far_hand=(18., -h-5))
+        if row == 'death':
+            return replace(p, lean=33*step, nod=21*step, up=-11*step, aerial=24*step,
+                           face=replace(eyes, lid=step), far_hand=(29., -11.), near_hand=(0., -13.))
+        if row.startswith(('ledge_', 'wall_')) or row == 'climb':
+            pull = {'ledge_grab': .08*wave, 'wall_grab': .08*wave, 'ledge_catch': 1-step,
+                    'ledge_getup': step, 'ledge_climb': step}.get(row, wave)
+            return replace(p, nod=-13, lean=6, up=2*pull, near_hand=(3., -h-r*.48+pull*12),
+                           far_hand=(22., -h-r*.57-pull*12), near_foot=(3., -a-6+pull*6, 25.),
+                           far_foot=(16., -a-6-pull*6, -10.))
+        if row.startswith('chair_') or row == 'ride':
+            sit = {'chair_sit_down': step, 'chair_stand_up': 1-step}.get(row, 1.)
+            return replace(p, lean=8 if row == 'ride' else -4*sit, up=-7*sit+wave,
+                           near_foot=(-6+14*sit, -a, -12*sit), far_foot=(8+8*sit, -a, -15*sit),
+                           near_hand=(-12+14*sit, -24.), far_hand=(25., -30.))
+        if row in ('pet', 'interact'):
+            bend = (.82+.12*wave) if row == 'pet' else pulse*.5
+            return replace(p, lean=26*bend, nod=16*bend, up=-9*bend, far_hand=(22+12*bend+4*wave, -h+9+24*bend))
+        raise ValueError(row)

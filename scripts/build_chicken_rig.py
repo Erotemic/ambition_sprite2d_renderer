@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ambition_sprite2d_renderer.authoring.surface_gait import sample_step  # noqa: E402
+from ambition_sprite2d_renderer.targets.characters._chicken_steps import step  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild import bird as B  # noqa: E402
 from ambition_sprite2d_renderer.rigbuild.bird import Pose, eyes, flap, track, wings  # noqa: E402
 
@@ -56,8 +56,8 @@ CARRY_NEAR, CARRY_FAR = (12.0, 86.0), (2.0, 85.0)
 #: (row, frames, ms, loops).
 ROWS = [
     ("idle", 8, 120, True),
-    ("walk", 8, 90, True),
-    ("run", 8, 66, True),
+    ("walk", 20, 36, True),
+    ("run", 20, 26, True),
     ("jump", 4, 70, True),
     ("fall", 4, 70, True),
     ("fly", 6, 55, True),
@@ -112,12 +112,12 @@ def walk(i: int, n: int, t: float) -> Pose:
     """A strut: at each step the head is thrust forward, then held while the
     body walks up to it."""
     p = B.perched(NEAR_X, FAR_X)
-    nx, nl, npitch = sample_step(t, NEAR_X + 2.0, 16.0, 18.0)
-    fx, fl, fpitch = sample_step(t + 0.5, FAR_X + 2.0, 16.0, 18.0)
+    nx, nl, npitch = step("walk", t, NEAR_X)
+    fx, fl, fpitch = step("walk", t + 0.5, FAR_X)
     p.update(near_foot_x=nx, near_foot_lift=nl, near_foot_pitch=npitch,
              far_foot_x=fx, far_foot_lift=fl, far_foot_pitch=fpitch)
     w = math.tau * t
-    p["root_y"] = -5.0 * abs(math.sin(w))
+    p["root_y"] = 11.0 - 7.0 * abs(math.sin(w))
     p["body"] = 3.0 + 3.0 * math.sin(2.0 * w)
     p["head"] = K([14, -8, -8, 6, 14, -8, -8, 6, 14], t)
     p["tail1"] = -5.0 * math.sin(2.0 * w + 0.4)
@@ -130,12 +130,13 @@ def run(i: int, n: int, t: float) -> Pose:
     """A panic run: the body thrown forward, the neck out, the wings held
     out and beating, long strides."""
     p = B.perched(NEAR_X, FAR_X)
-    nx, nl, npitch = sample_step(t, NEAR_X + 8.0, 26.0, 26.0)
-    fx, fl, fpitch = sample_step(t + 0.5, FAR_X + 8.0, 26.0, 26.0)
+    nx, nl, npitch = step("run", t, NEAR_X - 8.0)
+    fx, fl, fpitch = step("run", t + 0.5, FAR_X - 8.0)
     p.update(near_foot_x=nx, near_foot_lift=nl, near_foot_pitch=npitch,
              far_foot_x=fx, far_foot_lift=fl, far_foot_pitch=fpitch)
     w = math.tau * t
-    p["root_y"] = -4.0 - 8.0 * abs(math.sin(w))
+    # Bend the legs at contact. Both feet lift between steps.
+    p["root_y"] = 5.0 + 11.0 * math.cos(2.0 * w - .4 * math.pi)
     p["body"] = 20.0 + 4.0 * math.sin(2.0 * w)
     p["head"] = 4.0 - 6.0 * math.sin(2.0 * w + 0.8)
     p["jaw"] = K([4, 14, 4, 14, 4, 14, 4, 14, 4], t)

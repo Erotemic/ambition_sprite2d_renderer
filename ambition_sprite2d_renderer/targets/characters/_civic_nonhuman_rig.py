@@ -23,10 +23,9 @@ TURN_YAWS = tuple(-YAW + 2*YAW*i/12 for i in range(13))
 BASE_ROWS = [('idle', 12, 110), ('walk', 18, 75), ('talk', 12, 95),
              ('interact', 12, 85), ATTACK_ROW, ('hit', 6, 85), ('death', 9, 110),
              ('turnaround', len(TURN_YAWS), 50)]
-LOOPS = {'idle', 'walk', 'talk'}
+LOOPS = {'idle', 'walk', 'run', 'talk'}
 MIRROR_OF = {r+'~mirrored':r for r,_,_ in BASE_ROWS if r != 'turnaround'}
 ROWS = BASE_ROWS + [(r+'~mirrored', n, ms) for r,n,ms in BASE_ROWS if r != 'turnaround']
-TWEENS = [r for r,_,_ in ROWS if MIRROR_OF.get(r,r) in LOOPS]
 
 
 def context(spec):
@@ -102,6 +101,9 @@ def target(spec, view_frame, parents, *, floating=False, family=None, body=None,
     base_rows = BASE_ROWS + list(extra_rows)
     mirror_of = {**MIRROR_OF, **{r+'~mirrored':r for r,_,_ in extra_rows}}
     rows = ROWS + list(extra_rows) + [(r+'~mirrored',n,ms) for r,n,ms in extra_rows]
+    tweens = [r for r,_,_ in rows if mirror_of.get(r,r) in LOOPS]
+    if any(row == 'run' for row, _, _ in extra_rows):
+        data['animation_bindings']['locomotion.run'] = {'animation': 'run', 'events': []}
     def frame(row,i,n):
         source = mirror_of.get(row,row)
         yaw = TURN_YAWS[i] if source == 'turnaround' else (-YAW if row in mirror_of else YAW)
@@ -114,9 +116,9 @@ def target(spec, view_frame, parents, *, floating=False, family=None, body=None,
             frame_size=SIZE,auto_crop=False,actor_metadata=data,
             body_metrics_fn=lambda w,h:body_metrics_for_box(bbox,w,h),
             animation_key_map={r:r for r,_,_ in base_rows},mirror_of=mirror_of,
-            parts=True,frame_transform_out=transforms,track_parents=parents,tween_rows=TWEENS,
+            parts=True,frame_transform_out=transforms,track_parents=parents,tween_rows=tweens,
             row_looping={r:r in LOOPS for r,_,_ in base_rows})
         parts=publish_rig_flipbook(spec.target,rows,frame,outputs,transforms,out_dir,
-                                   track_parents=parents,tween_rows=TWEENS,require_parts=True,gait_cycle_px=gait_cycle_px)
+                                   track_parents=parents,tween_rows=tweens,require_parts=True,gait_cycle_px=gait_cycle_px)
         return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
     return {'render':render,'actor_metadata':data}

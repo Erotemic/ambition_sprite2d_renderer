@@ -26,6 +26,7 @@ from typing import Dict, List, Tuple
 from PIL import Image
 
 from ._bird_fx import BirdFx
+from ._chicken_steps import travel
 
 TARGET_NAME = "chicken"
 USES_DROP_SHADOW = False
@@ -165,7 +166,7 @@ def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Imag
 
 def render(out_dir: Path, **opts) -> List[Path]:
     del opts
-    return BIRD.render(Path(out_dir), ACTOR_METADATA, attack_hitboxes={"slash": peck_hitbox(BIRD)})
+    return BIRD.render(Path(out_dir), ACTOR_METADATA, gait_cycle_px=travel(ART_SCALE), attack_hitboxes={"slash": peck_hitbox(BIRD)})
 
 
 def render_canonical(out_dir: Path, **opts) -> Path:

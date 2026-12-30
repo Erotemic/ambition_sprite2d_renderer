@@ -40,6 +40,9 @@ ROWS = [
     ("revert", transformation.FRAME_COUNT, transformation.FRAME_MS),
     ("robot_walk", 16, 50),
     ("robot_fly", 8, 60),
+    ("jet_up", 10, 60),
+    ("jet_fly", 12, 50),
+    ("jet_land", 10, 60),
 ]
 #: How far the soles are over the rail in `robot_fly`, in frame pixels
 #: (`flies: (hover_px: ..)` in the game's `platform_looks.ron`).
@@ -66,6 +69,25 @@ def fly_at(cycle):
         hover=HOVER, jets=1., jet_phase=cycle)
 
 
+def jet_pose(row, i, n):
+    """Bend the knees against the rail. Reach ahead in flight."""
+    cycle = i / n
+    t = frame_phase(i, n, loop=False)
+    lift = {"jet_up": t, "jet_fly": 1., "jet_land": 1. - t}[row]
+    u = max(0., (lift - .25) / .75)
+    reach = u * u * (3. - 2. * u)
+    bend = math.sin(math.pi * min(1., lift / .65)) ** 2
+    rock = math.sin(math.tau * cycle) if row == "jet_fly" else 0.
+    return transformation.TrainMotion(
+        lean=reach * (25. + 1.6 * rock) + 7. * bend,
+        rear_foot=(-48. * reach, -30. * bend - reach * (31. - 3. * rock)),
+        front_foot=(-14. * reach, -30. * bend - reach * (56. + 3. * rock)),
+        near_hand=(-65. * reach, -(40. + 4. * rock) * reach),
+        far_hand=(116. * reach, -(130. - 5. * rock) * reach),
+        grip=.7 * reach, pressure=.3 + .6 * lift, squint=.26 + .3 * bend,
+        gaze=.35 + .55 * lift, hover=22., vents=min(1., lift * 3.))
+
+
 def target_name(livery):
     return f"frontier_loco_{livery.name}"
 
@@ -89,6 +111,8 @@ def render_frame(livery, row, i, n):
             return robot.render_frame("idle", i, n)
         if row == "robot_walk":
             return transformation.frame_at(1., 1, motion=walk_at(i / n))
+        if row in {"jet_up", "jet_fly", "jet_land"}:
+            return transformation.frame_at(1., 1, motion=jet_pose(row, i, n))
         if row == "robot_fly":
             return transformation.frame_at(1., 1, motion=fly_at(i / n))
         if row == "idle":

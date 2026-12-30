@@ -391,6 +391,7 @@ class TrainMotion:
     #: It flies: how far (frame pixels) its lowest sole is over the ground, how hard
     #: the jets in its shoes burn (0 is out), and where their flicker is (0 to 1).
     hover: float = 0.
+    vents: float = 0.
     jets: float = 0.
     jet_phase: float = 0.
 
@@ -860,6 +861,17 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
         mounted(name+'_upper_shell',root,lambda d:arm_shell(d,'upper',far),a,far,parent=name+'_upper')
         mounted(name+'_fore_shell',elbow,lambda d:arm_shell(d,'fore',far),e,far,parent=name+'_fore')
         mounted(name+'_door',wrist,lambda d:arm_shell(d,'door',far),door_angle(t,side,e),far,parent=name+'_palm')
+    if motion.vents > 0.:
+        def plate(d):
+            d.poly([(-10., -4.), (10., -4.), (9., 4.), (-9., 4.)], '#c68a48', INK, 2.)
+        for side in (1, -1):
+            foot = legs[side]
+            hinge = shoe_hinge(foot)
+            name = 'front' if side > 0 else 'rear'
+            for edge, sign in (('left', -1), ('right', 1)):
+                x = 33. + sign * (10. + 12. * motion.vents)
+                pivot = add(hinge, rot((x, 24.), foot.foot_angle))
+                mounted(f'{name}_vent_{edge}', pivot, plate, foot.foot_angle + sign * motion.vents * 35.)
     if motion.jets > 0.:
         for side in (1,-1):
             l=legs[side]

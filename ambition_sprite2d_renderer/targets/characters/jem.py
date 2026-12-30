@@ -16,7 +16,7 @@ import math
 
 from ...authoring.surface_gait import Gait
 from ...authoring.toon_pen import box, oval, path, poly
-from ._garrett_robots import GLASS, GLINT, INK, K, LIGHT, LIMB, RUST, W, Piece, Robot, capsule, heading, module, turn, turned, two_bones
+from ._garrett_robots import PLAY, PLAY_ROWS, PlayerMotion, GLASS, GLINT, INK, K, LIGHT, LIMB, RUST, W, Piece, Robot, capsule, heading, module, turn, turned, two_bones
 from ._precious_metals import clock, track
 
 TARGET_NAME = 'jem'
@@ -26,6 +26,8 @@ BODY_BOX = (round(CX-17*K), round(FLOOR-94*K), round(CX+17*K), round(FLOOR))
 ROWS = [('idle', 32, 90), ('walk', 24, 45), ('turnaround', 7, 70), ('talk', 20, 80), ('talk_happy', 20, 80), ('notice', 12, 60),
         ('inspect', 40, 90), ('hammer', 24, 60), ('celebrate', 24, 60), ('concerned', 24, 90), ('forlorn', 32, 100), ('hit', 8, 60),
         ('front', 32, 90), ('idle_back', 32, 90)]
+ROWS.extend(PLAY_ROWS)
+MOTION = PlayerMotion('hammer', 0., 20., 44., 19., 8., Gait(22., .15625, 11.), (-5., 5.))
 STROLL = Gait(stride=17., stance=.60, lift=4.6, swing='smoothstep_sine')
 
 METAL, METAL_D = (176, 204, 220), (112, 144, 172)
@@ -261,6 +263,8 @@ def turning(i):
 # The acting.
 
 def pose(row, i, n) -> Pose:
+    if row in PLAY:
+        return MOTION.pose(Pose(), row, i, n)
     t = clock(row, i, n)
     w = math.tau*t
     calm = Pose(up=.5*math.sin(w), nod=.8*math.sin(w-.8), aerial=3*math.sin(w-1.4), sway=1.4*math.sin(w-1.), near_hand=(-13., -26-.4*math.sin(w-.5)), far_hand=(17., -27-.4*math.sin(w-.5)))
@@ -336,6 +340,6 @@ PORTRAITS = {'default': ('idle', (0, 7, 19, 27)), 'speaking': ('talk', range(0, 
              'studying': ('inspect', (14, 18, 22)), 'worried': ('concerned', (3, 15)), 'sad': ('forlorn', (2, 10, 20, 28))}
 
 
-ROBOT = Robot(TARGET_NAME, ROWS, FRAME_SIZE, (CX, FLOOR), BODY_BOX, PARENTS, parts_of, ACTOR_METADATA, PORTRAITS, STROLL, window=(-40, -124, 86, 92))
+ROBOT = Robot(TARGET_NAME, ROWS, FRAME_SIZE, (CX, FLOOR), BODY_BOX, PARENTS, parts_of, ACTOR_METADATA, PORTRAITS, MOTION.gait, STROLL, window=(-40, -124, 86, 92))
 render, render_portraits, render_frame, portrait = ROBOT.render, ROBOT.render_portraits, ROBOT.frame, ROBOT.portrait
 TARGETS = ROBOT.targets()

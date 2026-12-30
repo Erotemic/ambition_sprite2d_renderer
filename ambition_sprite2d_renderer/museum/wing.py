@@ -311,21 +311,19 @@ def vestibule():
         for y in (204, 218):
             d.line((x-252, y, x+252, y), GOLD, 6)
         star(d, x, 608, 34, LIGHT)
-    # A sunburst surrounds the featured picture. Leave a recess for the door.
-    x, y = im.width // 2, 404
-    for r, color in [(364, INK), (357, GOLD), (353, "#18283f"), (335, "#33576a"), (330, "#1a384b")]:
+    # Keep the sunburst above the studio label. The door has its own frame.
+    x, y = im.width // 2, 368
+    for r, color in [(320, INK), (313, GOLD), (309, "#18283f"), (291, "#33576a"), (286, "#1a384b")]:
         disc(d, x, y, r, color)
     for k in range(64):
         t = tau*k/64
         def point(r, angle=t):
             return (x+r*cos(angle), y+r*sin(angle))
-        d.polygon([point(168), point(329, t-.026), point(329, t+.026)], "#295265")
-        disc(d, *point(344), 4, GOLD)
+        d.polygon([point(168), point(285, t-.026), point(285, t+.026)], "#295265")
+        disc(d, *point(300), 4, GOLD)
     for side in (-1, 1):
-        star(d, x+side*277, y, 32, GOLD)
-        star(d, x+side*277, y, 16, LIGHT)
-    for r, ink in [(106, INK), (100, BRASS), (94, GOLD), (90, "#211930"), (76, "#593048")]:
-        d.rounded_rectangle((x-r, 801-r, x+r, 1080), r, ink)
+        star(d, x+side*251, y, 32, GOLD)
+        star(d, x+side*251, y, 16, LIGHT)
     return im
 
 
