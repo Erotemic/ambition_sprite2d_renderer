@@ -24,6 +24,7 @@ def _frame(size,draw):
 
 @dataclass(frozen=True)
 class FlatPropArt(PropArt):
+    prop_role = "scenery"
     painter: Callable | None = None
 
     def preview_frame(self, density):
@@ -99,6 +100,7 @@ def ground_art(size, draw, material='stone'):
 
 @dataclass(frozen=True)
 class SoftPropArt(PropArt):
+    prop_role = "scenery"
     render_at_density: Callable | None = None
 
     def preview_frame(self, density):

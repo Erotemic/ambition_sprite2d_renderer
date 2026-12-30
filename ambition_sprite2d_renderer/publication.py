@@ -898,6 +898,8 @@ def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
         unit["source"] = None
         try:
             unit["metadata"] = dict(target._actor_metadata)
+            if target.prop_role:
+                unit["metadata"]["prop_role"] = target.prop_role
             source = target._inspection
             unit["source"] = source() if callable(source) else source
         except Exception as error:

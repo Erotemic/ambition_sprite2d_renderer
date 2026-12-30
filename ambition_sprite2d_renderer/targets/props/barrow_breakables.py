@@ -230,6 +230,7 @@ AUTOMATIC.update({
     'barrow_bronze_censer': PropArt((59,64),censer,'metal'),
     'barrow_votive_candles': PropArt((69,59),votive_candles,'ceramic'),
 })
+PROP_ROLE = "interactable"
 TARGETS = {name:vessel(name,art.size,art.paint) for name,art in AUTOMATIC.items()}
 TARGETS.update({name:presentation_recipe(name,size,pieces) for name,(size,pieces) in PILES.items()})
 

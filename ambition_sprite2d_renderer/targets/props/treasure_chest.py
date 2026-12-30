@@ -53,6 +53,7 @@ from ..characters._svg_fighter_effects import FxCanvas, compose_rig_frame
 
 Point = Tuple[float, float]
 
+PROP_ROLE = "interactable"
 TARGET_NAME = "treasure_chest"
 SHEET_FILES = (
     f"{TARGET_NAME}_spritesheet.png",

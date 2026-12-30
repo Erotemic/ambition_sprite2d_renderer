@@ -63,6 +63,7 @@ def vessel(target, frame_size, idle):
     return {"render": render}
 
 
+PROP_ROLE = "interactable"
 TARGETS = {
     "fracture_olive_jar": vessel("fracture_olive_jar", (72, 80), clay_jar),
     "fracture_glass_flask": vessel("fracture_glass_flask", (54, 96), glass_flask),

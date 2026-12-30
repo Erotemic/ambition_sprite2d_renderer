@@ -229,6 +229,7 @@ class Target:
         self.portrait_install_subdir = portrait_install_subdir
         self.kind = kind
         # Module-authored fields.
+        self.prop_role: str | None = None
         self.texels_per_unit: float | None = None
         self.module_path: Optional[str] = None
         self.data_sources: Tuple[Path, ...] = ()
@@ -629,6 +630,16 @@ def default_sheet_files(stem: str) -> List[str]:
     ]
 
 
+def _prop_role(module, spec=None):
+    """The artist states the role of the picture. A room can use it in either role."""
+    role = getattr(module, "PROP_ROLE", None)
+    if spec is not None:
+        role = spec.get("prop_role", role)
+    if role not in (None, "interactable", "scenery"):
+        raise ValueError(f"{module.__name__}: unknown prop role {role!r}")
+    return role
+
+
 def _build_module_target(
     mod,
     stem: str,
@@ -676,6 +687,7 @@ def _build_module_target(
     target.publication_dependencies = list(getattr(mod, "PUBLICATION_DEPENDENCIES", ()))
     target.gameplay_targets = list(getattr(mod, "GAMEPLAY_TARGETS", ()))
     fx = getattr(mod, "FX", None)
+    target.prop_role = _prop_role(mod)
     target.semantic_effects = [row[0] for row in getattr(mod, "ROWS", ())] if isinstance(fx, dict) and "cue_family" in fx else []
     return target
 
@@ -749,6 +761,7 @@ def _build_module_targets(
         built.data_sources = tuple(Path(path) for path in spec.get("data", ()))
         if callable(spec.get("actor_metadata")):
             built._actor_metadata = spec["actor_metadata"]
+        built.prop_role = _prop_role(mod, spec)
         built.texels_per_unit = spec.get("texels_per_unit")
         built._inspection = spec.get("inspection")
         built.pose_preview = spec.get("pose_preview")

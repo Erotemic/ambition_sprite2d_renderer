@@ -10,6 +10,7 @@ from typing import List
 
 from . import _temple_kit as kit
 
+PROP_ROLE = "interactable"
 TARGET_NAME = "temple_gate_bell"
 SHEET_FILES = tuple(f"{TARGET_NAME}{suffix}" for suffix in kit.SHEET_FILES_SUFFIXES)
 ROWS = kit.DOOR_ROWS

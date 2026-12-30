@@ -30,6 +30,7 @@ from ambition_sprite2d_renderer.core.draw import blending_draw, rgba
 
 RGBA = Tuple[int, int, int, int]
 
+PROP_ROLE = "interactable"
 TARGET_NAME = "news_board"
 SHEET_FILES = [f"{TARGET_NAME}_spritesheet.png", f"{TARGET_NAME}_spritesheet.yaml"]
 

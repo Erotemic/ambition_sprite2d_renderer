@@ -41,6 +41,7 @@ from ..characters import _creature_fx as FX
 from ..characters._svg_fighter_effects import FxCanvas, compose_rig_frame
 from . import _chest_fx as CHEST_FX
 
+PROP_ROLE = "interactable"
 TARGET_NAME = "boss_chest"
 SHEET_FILES = (
     f"{TARGET_NAME}_spritesheet.png",

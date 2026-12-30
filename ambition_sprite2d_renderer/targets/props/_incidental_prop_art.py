@@ -15,6 +15,7 @@ from ...authoring.texel_density import foreground_density
 
 @dataclass(frozen=True)
 class PropArt:
+    prop_role = None
     size: tuple[int, int]
     layers: Callable[[], tuple[Image.Image, ...]]
     material: str
@@ -78,7 +79,7 @@ def targets(art, *, foreground=None, near=()):
                               out_dir=out_dir, auto_crop=False, trim=True)
             return [out[k] for k in ('canonical', 'canonical_transparent',
                     'spritesheet', 'yaml', 'ron', 'actor', 'preview')]
-        result = {'render': render}
+        result = {'render': render, 'prop_role': spec.prop_role}
         if paint:
             result['texels_per_unit'] = density
         return result
