@@ -189,7 +189,7 @@ class BirdFx:
             frames[index]["poly"] = convex_hull(outline(world))
         return {"frames": frames, "poly": convex_hull(point for frame in frames for point in frame["poly"])}
 
-    def render(self, out_dir: Path, actor_metadata: dict, *, attack_hitboxes=None) -> List[Path]:
+    def render(self, out_dir: Path, actor_metadata: dict, *, attack_hitboxes=None, gait_cycle_px=None) -> List[Path]:
         rows = self.rows()
         frame_transform: dict = {}
         outputs = build_sheet(parts=True, 
@@ -203,7 +203,8 @@ class BirdFx:
             attack_hitboxes=attack_hitboxes,
         )
         keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-        parts = publish_rig_flipbook(self.target, rows, self.render_frame, outputs, frame_transform, Path(out_dir))
+        parts = publish_rig_flipbook(self.target, rows, self.render_frame, outputs, frame_transform, Path(out_dir),
+                                     gait_cycle_px=gait_cycle_px)
         return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
     def render_canonical(self, out_dir: Path) -> Path:
