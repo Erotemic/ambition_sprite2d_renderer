@@ -82,6 +82,8 @@ BOSS_ROWS = (
     ("jump", "stage_leap"),
     ("fall", "stage_leap_fall"),
     ("land_hard", "stage_leap_land"),
+    # A standing speaker can rest his arms. The fight uses the rest row.
+    ("idle", "casual_idle"),
 )
 _CLIP_OF = dict(BOSS_ROWS)
 
@@ -101,12 +103,12 @@ ACTOR_METADATA = {
     "brain": {"default_preset": "stand_still"},
     "actions": {"default_preset": "peaceful"},
     "visual": {
-        "default_pose": "rest",
+        "default_pose": "idle",
         "canonical_source": "data/characters/director_boss/director_boss.svg",
     },
     "tags": ["story", "humanoid", "boss", "final_boss"],
     "animation_bindings": {
-        "default": {"animation": "rest", "events": []},
+        "default": {"animation": "idle", "events": []},
         "interaction.talk": {"animation": "talk", "events": []},
     },
     "missing_information": [

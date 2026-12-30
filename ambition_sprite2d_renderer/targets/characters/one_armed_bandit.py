@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 
 from ...authoring.surface_gait import sample_step
 from ...authoring.sheet_build import build_sheet
+from ...authoring.facing_rows import FacingRows
 from ...authoring.scalar_tracks import Channel
 from ...authoring.skeleton import (
     BoneWorld, PartCtx, draw_polygon, rotate_point, two_bone_ik_points,
@@ -26,14 +27,19 @@ from ...core.measure import body_metrics_for_box
 TARGET_NAME = 'one_armed_bandit'
 FRAME_SIZE = (410, 350)
 SUPER = 3
-ORIGIN = (155.0, 254.0)
+ORIGIN = (205.0, 254.0)
 GROUND = 319.0
-BODY_BOX = (80, 101, 230, 320)
-ROWS = [
+BODY_BOX = (130, 101, 280, 320)
+BASE_ROWS = [
     ('idle', 10, 110), ('walk', 16, 75), ('dash', 10, 65),
     ('notice', 8, 75), ('windup', 12, 70), ('attack_side', 20, 65),
     ('hit', 7, 70), ('death', 16, 85),
 ]
+FACING = FacingRows.from_animations(
+    {name: {"frames": count, "duration_ms": ms} for name, count, ms in BASE_ROWS},
+    None, alternate=True,
+)
+ROWS = FACING.rows()
 LOOPS = {'idle', 'walk', 'dash'}
 BANDIT_STANCE = 0.58
 ACTOR_METADATA = {
@@ -65,13 +71,24 @@ LEATHER='#91603d'; LEATHER_D='#50362d'; TAN='#c8995e'; TAN_L='#e2bf81'
 RED='#a54436'; RED_D='#692d2b'; RED_L='#e78c6d'; CREAM='#f3e2b6'
 
 
-def part(img, origin, angle=0):
+class LimbContext(PartCtx):
+    """Turn a limb around the feet after its joints have been solved."""
+
+    def cw(self, world_pt):
+        x, y = world_pt
+        if self.params:
+            x = 2 * self.params["axis"] - x
+        return super().cw((x, y))
+
+
+def part(img, origin, angle=0, axis=None):
     """Shared bone-local drawing context for a rigid painted part."""
-    return PartCtx(img, blending_draw(img), BoneWorld(origin,angle,0), {}, SUPER, {})
+    return LimbContext(img, blending_draw(img), BoneWorld(origin,angle,0), {}, SUPER,
+                       {} if axis is None else {"axis": axis})
 
 
 def child(ctx, p, angle=0):
-    return part(ctx.img, ctx.bw.to_world(p), ctx.bw.angle+angle)
+    return part(ctx.img, ctx.bw.to_world(p), ctx.bw.angle+angle, ctx.params.get("axis"))
 
 
 def poly(ctx, pts, fill, outline=INK, w=1.4):
@@ -398,15 +415,16 @@ def coin(q,xy,angle,spin):
     if rx>4: line(c,[(0,-4),(0,4)],BRASS,1.1)
 
 
-def effects(world,anim,p,n):
+def effects(world,anim,p,n,side):
     t = p.phase
     if anim=='attack_side':
         for j,start in enumerate((.37,.42,.47,.52,.57)):
             age=t-start
             if age<0 or age>.43:continue
             u=age/.43
-            launch=cabinet_context(world.img,pose_for(anim,round(start*(n-1)),n)).bw.to_world((40,-10))
-            coin(world,add(launch,(10+u*(63+j*9),-math.sin(math.pi*u)*(28+j*6)-8*u)),u*180+j*18,u*math.tau*2+j)
+            start_pose = facing_pose(pose_for(anim,round(start*(n-1)),n), side)
+            launch=cabinet_context(world.img,start_pose).bw.to_world((40 if side > 0 else -5,-10))
+            coin(world,add(launch,(side*(10+u*(63+j*9)),-math.sin(math.pi*u)*(28+j*6)-8*u)),u*180+j*18,u*math.tau*2+j)
         if .34<t<.56:
             k=math.sin(math.pi*(t-.34)/.22)
             q=cabinet_context(world.img,p); c=q.bw.to_world((5,-120))
@@ -417,20 +435,39 @@ def effects(world,anim,p,n):
         if t>.36:
             for j in range(5):
                 u=clamp((t-.36)/.64,0,1)
-                launch=cabinet_context(world.img,pose_for(anim,round(.36*(n-1)),n)).bw.to_world((36,-11))
-                cx=lerp(launch[0],ORIGIN[0]+50+j*15,u)
+                start_pose = facing_pose(pose_for(anim,round(.36*(n-1)),n), side)
+                launch=cabinet_context(world.img,start_pose).bw.to_world((36 if side > 0 else -5,-11))
+                cx=lerp(launch[0],ORIGIN[0]+side*(50+j*15),u)
                 cy=lerp(launch[1],GROUND-10,u)-math.sin(math.pi*u)*(10+j*5)
                 coin(world,(cx,cy),u*110+j*11,u*9+j)
 
 
-def render_frame(anim,i,n):
-    p = pose_for(anim, i, n)
-    img=Image.new('RGBA',tuple(v*SUPER for v in FRAME_SIZE)); world=part(img,(0,0)); q=cabinet_context(img,p)
-    draw_leg(world,q,p,False)
-    draw_leg(world,q,p,True)
-    draw_cabinet(q,p);draw_hat(q,p)
-    draw_arm(world,q,p)
-    effects(world,anim,p,n)
+def facing_pose(p, side):
+    return replace(p, x=p.x*side, tilt=p.tilt*side, hat=p.hat*side)
+
+
+def render_frame(anim,i,n,side=1):
+    if anim in FACING.mirror_of:
+        anim, side = FACING.mirror_of[anim], -1
+    gait = pose_for(anim, i, n)
+    p = facing_pose(gait, side)
+    img=Image.new('RGBA',tuple(v*SUPER for v in FRAME_SIZE))
+    world=part(img,(0,0))
+    legs=part(img,(0,0),axis=ORIGIN[0] if side < 0 else None)
+    hips=cabinet_context(img,gait)
+    draw_leg(legs,hips,gait,False)
+    draw_leg(legs,hips,gait,True)
+    q=cabinet_context(img,p)
+    if side < 0:
+        # The lever stays outside the right panel through the pull.
+        if anim in ("windup", "attack_side"):
+            p = replace(p, arm_x=108 + (p.arm_x-108)*0.55)
+        draw_arm(world,q,p)
+    draw_cabinet(q,p)
+    draw_hat(q,p)
+    if side > 0:
+        draw_arm(world,q,p)
+    effects(world,anim,p,n,side)
     return resize_transparent_sprite(img,FRAME_SIZE)
 
 
@@ -441,9 +478,9 @@ def _body_metrics(fw,fh):
 def render(out_dir: str | Path, **opts):
     del opts
     outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=Path(out_dir),
-                        frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
+                        frame_size=FRAME_SIZE,auto_crop=False,mirror_of=FACING.mirror_of,actor_metadata=ACTOR_METADATA,
                         body_metrics_fn=_body_metrics,pose_bodies='authored',
-                        animation_key_map={name:name for name,_,_ in ROWS})
+                        animation_key_map={name:name for name,_,_ in BASE_ROWS})
     return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]
 
 

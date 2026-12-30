@@ -74,6 +74,9 @@ ROWS: List[Tuple[str, int, int]] = [
     ("dazed", 8, 110),
     ("hurt", 4, 70),
     ("death", 12, 95),
+    ("lie_down", 8, 90),
+    ("rest", 8, 145),
+    ("petted", 6, 333),
 ]
 
 MOUTH: RGBA = (92, 30, 48, 255)
@@ -498,6 +501,29 @@ def _dazed(i: int, n: int) -> Pose:
     return P(phase=ph, tall=0.9 + 0.03 * s, head=(4.0 + 0.8 * c, 7.0 + 5.0 * s), ear=6.0 * s, stalk=34.0 * s, tongue=1.0, eyes="wide" if i % 4 < 2 else "wince", flank="closed", bud="wide")
 
 
+def _rest(i: int, n: int) -> Pose:
+    ph, s, c = _loop(i, n)
+    return P(phase=ph, amp=0.02, tall=0.68 + 0.025 * s, tail=2.4 * s, reach=4.0,
+             head=(4.0, 3.0 + c), ear=10.0 + 2.0 * c, stalk=22.0 + 5.0 * s,
+             eyes="open" if i in (5, 6) else "closed", flank="closed", tongue=0.25)
+
+
+def _lie_down(i: int, n: int) -> Pose:
+    tuck = P(tall=0.83, tail=5.0, reach=-2.0, head=(0.0, -4.0), ear=-6.0,
+             stalk=-20.0, eyes="closed", flank="closed")
+    settle = P(tall=0.62, tail=-1.0, reach=5.0, head=(5.0, 7.0), ear=20.0,
+               stalk=36.0, eyes="closed", flank="closed", tongue=0.4)
+    return keys(i / max(1, n - 1), [(0.0, _dazed(7, 8)), (0.28, tuck), (0.76, settle), (1.0, _rest(0, 8))])
+
+
+def _petted(i: int, n: int) -> Pose:
+    ph, s, c = _loop(i, n)
+    # The forehead stays under the hand as the tail and ears move.
+    return P(phase=ph, amp=0.045, tall=0.74, tail=4.5 * s, reach=4.0,
+             head=(0.0, -4.0), ear=9.0 * c, stalk=-10.0 + 8.0 * s,
+             eyes="closed", flank="closed", tongue=0.65 + 0.25 * c)
+
+
 def _hurt(i: int, n: int) -> Pose:
     struck = P(amp=0.0, tall=1.22, tail=10.0, reach=-4.0, head=(-2.0, -14.0), ear=30.0, stalk=30.0, eyes="wince", flank="wide", bud="wide")
     back = P(amp=0.0, tall=1.08, tail=3.0, reach=-1.0, head=(-0.6, -5.0), ear=8.0, stalk=10.0, eyes="wince", flank="open", bud="open")
@@ -511,7 +537,7 @@ def _death(i: int, n: int) -> Pose:
     return keys(i / max(1, n - 1), [(0.0, hit), (0.3, hit), (0.6, sag), (0.9, flat), (1.0, flat)])
 
 
-POSES = {"idle": _idle, "sleep": _sleep, "walk": _walk, "cry": _cry, "slam_tell": _slam_tell, "slam": _slam, "rush_tell": _rush_tell, "rush": _rush,
+POSES = {"rest": _rest, "lie_down": _lie_down, "petted": _petted, "idle": _idle, "sleep": _sleep, "walk": _walk, "cry": _cry, "slam_tell": _slam_tell, "slam": _slam, "rush_tell": _rush_tell, "rush": _rush,
          "spit_tell": _spit_tell, "spit": _spit, "dazed": _dazed, "hurt": _hurt, "death": _death}
 
 
@@ -568,7 +594,9 @@ def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
     del opts
-    return K.render(TARGET_NAME, ROWS, _render_frame, out_dir, ACTOR_METADATA, BODY_BOX)
+    contacts = {row: ("head", (115.0 * K.out[0] / FRAME_SIZE[0], y * K.out[1] / FRAME_SIZE[1]))
+                for row, y in (("rest", 60.0), ("petted", 56.0))}
+    return K.render(TARGET_NAME, ROWS, _render_frame, out_dir, ACTOR_METADATA, BODY_BOX, pose_contacts=contacts)
 
 
 def main(argv: list[str] | None = None) -> int:
