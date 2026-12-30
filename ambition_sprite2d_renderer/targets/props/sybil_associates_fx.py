@@ -33,17 +33,17 @@ PUFF = (150, 206, 104)
 #: For each attack, its figures: look, clip, place from Sybil's middle, facing, and turn in degrees.
 #: Some also move through the clip, by the last pair.
 JOBS = {
-    "jab": [("sybil_reception", "attack_side", (18, 2), 1, 0, (6, 0))],
-    "tilt_forward": [("sybil_client", "attack_side", (24, 2), 1, 0, (8, 0))],
+    "jab": [("sybil_reception", "attack_side", (8, 2), 1, 0, (6, 0))],
+    "tilt_forward": [("sybil_client", "attack_side", (12, 2), 1, 0, (8, 0))],
     "tilt_up": [("sybil_green", "attack_side", (10, -8), 1, -26, (0, -4))],
     "tilt_down": [("sybil_rose", "attack_side", (20, 24), 1, -78, (12, 0))],
     "dash": [("sybil_green", "walk", (-8, 2), 1, 0, (44, 0)), ("sybil_red", "walk", (14, 2), 1, 0, (44, 0)), ("sybil_blue", "attack_side", (36, 2), 1, 8, (44, 0))],
-    "smash_forward": [("sybil_guard", "attack_side", (28, 2), 1, 0, (16, 0))],
+    "smash_forward": [("sybil_guard", "attack_side", (14, 2), 1, 0, (10, 0))],
     "smash_up": [("sybil_rose", "attack_side", (-18, -22), 1, -30, (2, -10)), ("sybil_blue", "attack_side", (30, -22), -1, 30, (-2, -10))],
     "smash_down": [("sybil_red", "attack_side", (-26, 4), -1, 0, (-12, 0)), ("sybil_blue", "attack_side", (26, 4), 1, 0, (12, 0))],
     "air_neutral": [(look, "attack_side", (0, 0), 1, 90 * k, (0, 0)) for k, look in enumerate(("sybil_blue", "sybil_red", "sybil_green", "sybil_rose"))],
-    "air_forward": [("sybil_director", "attack_side", (24, 0), 1, 10, (10, 4))],
-    "air_back": [("sybil_brother", "attack_side", (-24, 0), -1, 0, (-10, 0))],
+    "air_forward": [("sybil_director", "attack_side", (15, 0), 1, 10, (10, 4))],
+    "air_back": [("sybil_brother", "attack_side", (-15, 0), -1, 0, (-10, 0))],
     "air_up": [("sybil_red", "attack_side", (6, -20), 1, -44, (0, -12))],
     "air_down": [("sybil_tank", "walk", (10, 14), 1, -8, (2, 22))],
 }
