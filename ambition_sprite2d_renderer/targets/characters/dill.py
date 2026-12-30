@@ -16,7 +16,7 @@ import math
 
 from ...authoring.surface_gait import Gait
 from ...authoring.toon_pen import box, oval, path, poly
-from ._garrett_robots import GLASS, GLINT, INK, K, LIGHT, LIMB, RUST, W, Piece, Robot, capsule, heading, module, turn, turned, two_bones
+from ._garrett_robots import PLAY, PLAY_ROWS, PlayerMotion, GLASS, GLINT, INK, K, LIGHT, LIMB, RUST, W, Piece, Robot, capsule, heading, module, turn, turned, two_bones
 from ._precious_metals import clock, track
 
 TARGET_NAME = 'dill'
@@ -26,6 +26,8 @@ BODY_BOX = (round(CX-20*K), round(FLOOR-116*K), round(CX+20*K), round(FLOOR))
 ROWS = [('idle', 32, 90), ('walk', 28, 50), ('turnaround', 7, 70), ('talk', 20, 80), ('talk_happy', 20, 80), ('notice', 12, 60),
         ('inspect', 40, 90), ('stir', 32, 80), ('celebrate', 24, 60), ('concerned', 24, 90), ('forlorn', 32, 100), ('hit', 8, 60),
         ('front', 32, 90), ('idle_back', 32, 90)]
+ROWS.extend(PLAY_ROWS)
+MOTION = PlayerMotion('paddle', -180., 36., 59., 31., 9., Gait(19., .43, 7.))
 STROLL = Gait(stride=20., stance=.62, lift=4.4, swing='smoothstep_sine')
 
 GREEN, GREEN_D, BOOT, BOOT_D = (156, 188, 112), (100, 138, 84), (84, 104, 88), (58, 74, 68)
@@ -285,6 +287,8 @@ def turning(i):
 # The acting. Dill is large, slow and pleased to see you.
 
 def pose(row, i, n) -> Pose:
+    if row in PLAY:
+        return MOTION.pose(Pose(), row, i, n)
     t = clock(row, i, n)
     w = math.tau*t
     calm = Pose(up=.6*math.sin(w), nod=1.2*math.sin(w-.8), aerial=4*math.sin(w-1.4), sway=1.2*math.sin(w-1.), near_hand=(-20., -28-.6*math.sin(w-.5)), far_hand=(25., -29-.6*math.sin(w-.5)))
@@ -354,6 +358,6 @@ ACTOR_METADATA = {
 PORTRAITS = {'default': ('idle', (0, 6, 10, 24)), 'speaking': ('talk', range(0, 20, 2)), 'glad': ('talk_happy', range(8, 20, 2)), 'pleased': ('inspect', (28,)),
              'studying': ('inspect', (12, 17, 22)), 'worried': ('concerned', (3, 15)), 'sad': ('forlorn', (2, 10, 20, 28))}
 
-ROBOT = Robot(TARGET_NAME, ROWS, FRAME_SIZE, (CX, FLOOR), BODY_BOX, PARENTS, parts_of, ACTOR_METADATA, PORTRAITS, STROLL, window=(-42, -132, 88, 92))
+ROBOT = Robot(TARGET_NAME, ROWS, FRAME_SIZE, (CX, FLOOR), BODY_BOX, PARENTS, parts_of, ACTOR_METADATA, PORTRAITS, MOTION.gait, STROLL, window=(-42, -132, 88, 92))
 render, render_portraits, render_frame, portrait = ROBOT.render, ROBOT.render_portraits, ROBOT.frame, ROBOT.portrait
 TARGETS = ROBOT.targets()
