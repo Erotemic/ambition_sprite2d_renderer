@@ -67,6 +67,8 @@ ROWS: List[Tuple[str, int, int]] = [
     ("cry", 16, 80),
     ("slam_tell", 8, 100),
     ("slam", 7, 50),
+    ("shake_tell", 10, 80),
+    ("shake", 12, 50),
     ("rush_tell", 8, 100),
     ("rush", 6, 70),
     ("spit_tell", 6, 110),
@@ -484,6 +486,26 @@ def _slam(i: int, n: int) -> Pose:
     return keys(i / (n - 1), [(0.0, fall), (0.17, flat), (0.5, flat), (1.0, back)])
 
 
+def _shake_tell(i: int, n: int) -> Pose:
+    # The foot stays flat as a wave goes from the tail to the head.
+    u = i / (n - 1)
+    brace = u * u * (3.0 - 2.0 * u)
+    return P(phase=u, amp=0.04 + 0.11 * brace, tall=1.0 - 0.15 * brace,
+             head=(-3.0 * brace, 9.0 * brace), puff=brace, eyes="wince",
+             ear=32.0 * brace, stalk=-28.0 * brace, flank="wide")
+
+
+def _shake(i: int, n: int) -> Pose:
+    # The ears and stalks follow the head a quarter cycle later.
+    phase = 2.0 * i / n
+    swing = math.sin(math.tau * phase)
+    trail = -math.cos(math.tau * phase)
+    return P(phase=phase, amp=0.14, tall=0.92 + 0.09 * trail,
+             head=(9.0 * swing, 3.0 + 5.0 * trail), reach=4.0 * swing,
+             ear=22.0 + 42.0 * trail, stalk=44.0 * trail, tail=-6.0 * swing,
+             tongue=0.45, jaw=0.5, eyes="closed", flank="closed")
+
+
 def _rush_tell(i: int, n: int) -> Pose:
     # Its chin goes down, its back goes up, and its tail end wags.
     wag = 2.4 if i % 2 else -2.4
@@ -550,7 +572,7 @@ def _death(i: int, n: int) -> Pose:
     return keys(i / max(1, n - 1), [(0.0, hit), (0.3, hit), (0.6, sag), (0.9, flat), (1.0, flat)])
 
 
-POSES = {"rest": _rest, "lie_down": _lie_down, "petted": _petted, "idle": _idle, "sleep": _sleep, "walk": _walk, "cry": _cry, "slam_tell": _slam_tell, "slam": _slam, "rush_tell": _rush_tell, "rush": _rush,
+POSES = {"rest": _rest, "lie_down": _lie_down, "petted": _petted, "idle": _idle, "sleep": _sleep, "walk": _walk, "cry": _cry, "slam_tell": _slam_tell, "slam": _slam, "shake_tell": _shake_tell, "shake": _shake, "rush_tell": _rush_tell, "rush": _rush,
          "spit_tell": _spit_tell, "spit": _spit, "dazed": _dazed, "hurt": _hurt, "death": _death}
 
 
