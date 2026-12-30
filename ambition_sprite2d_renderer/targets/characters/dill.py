@@ -27,7 +27,7 @@ ROWS = [('idle', 32, 90), ('walk', 28, 50), ('turnaround', 7, 70), ('talk', 20, 
         ('inspect', 40, 90), ('stir', 32, 80), ('celebrate', 24, 60), ('concerned', 24, 90), ('forlorn', 32, 100), ('hit', 8, 60),
         ('front', 32, 90), ('idle_back', 32, 90)]
 ROWS.extend(PLAY_ROWS)
-MOTION = PlayerMotion('paddle', -180., 36., 59., 31., 9., Gait(19., .43, 7.))
+MOTION = PlayerMotion('paddle', -180., 36., 59., 31., 9., Gait(21., .125, 11.), (-8., 7.))
 STROLL = Gait(stride=20., stance=.62, lift=4.4, swing='smoothstep_sine')
 
 GREEN, GREEN_D, BOOT, BOOT_D = (156, 188, 112), (100, 138, 84), (84, 104, 88), (58, 74, 68)

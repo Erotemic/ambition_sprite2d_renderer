@@ -189,6 +189,7 @@ class PlayerMotion:
     reach: float
     ankle: float
     gait: Gait
+    hips: tuple[float, float]
 
     def pose(self, base, row, i, n):
         from dataclasses import replace
@@ -204,11 +205,13 @@ class PlayerMotion:
         p = replace(base, face=eyes, aerial=-5+6*wave, sway=-5*wave)
         if row in ('run', 'dash'):
             feet = []
-            for phase, x in ((0., -3.), (.5, 3.)):
+            for phase, x in zip((0., .5), self.hips):
                 dx, lift = self.gait.foot_offset(t, phase)
-                feet.append((x+dx, -a-lift, 3*lift))
+                feet.append((x+dx, -a-lift, 2*lift))
             swing = r*.75*math.sin(w - math.pi*self.gait.stance)
-            return replace(p, lean=12 if row == 'run' else 19, up=-2-1.6*math.sin(2*w),
+            # Compress the legs at contact. Rise between the two steps.
+            rise = -2.0 - 3.5*math.cos(2*w - math.tau*self.gait.stance)
+            return replace(p, lean=12 if row == "run" else 19, up=rise,
                            near_foot=feet[0], far_foot=feet[1], near_hand=(-8+swing, -h+r*.57),
                            far_hand=(16-swing, -h+r*.48), aerial=-14+6*math.sin(2*w))
         if row == 'run_stop':

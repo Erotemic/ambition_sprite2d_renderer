@@ -27,7 +27,7 @@ ROWS = [('idle', 32, 90), ('walk', 24, 45), ('turnaround', 7, 70), ('talk', 20, 
         ('inspect', 40, 90), ('hammer', 24, 60), ('celebrate', 24, 60), ('concerned', 24, 90), ('forlorn', 32, 100), ('hit', 8, 60),
         ('front', 32, 90), ('idle_back', 32, 90)]
 ROWS.extend(PLAY_ROWS)
-MOTION = PlayerMotion('hammer', 0., 20., 44., 19., 8., Gait(21., .42, 8.))
+MOTION = PlayerMotion('hammer', 0., 20., 44., 19., 8., Gait(22., .15625, 11.), (-5., 5.))
 STROLL = Gait(stride=17., stance=.60, lift=4.6, swing='smoothstep_sine')
 
 METAL, METAL_D = (176, 204, 220), (112, 144, 172)
