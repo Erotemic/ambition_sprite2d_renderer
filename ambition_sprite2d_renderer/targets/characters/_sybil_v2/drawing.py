@@ -25,8 +25,8 @@ both = lambda left: left + mirror(left)[::-1]        # a closed shape from its l
 @dataclass(frozen=True)
 class Shape:
     sleeve: float = 16.5;  cuff: float = 19.5;  hand: float = 1.1
-    thigh: float = 34;     knee: float = 23.5;  calf: float = 27.5;  hem: float = 26.5
-    floor: float = 616;    sole: float = 14
+    thigh: float = 33;     knee: float = 18.5;  calf: float = 23.5;  ankle: float = 19.5;  hem: float = 22
+    floor: float = 616;    sole: float = 11
 
 
 @dataclass(frozen=True)
@@ -62,24 +62,24 @@ class Sybil:
 
 VIEWS = dict(
     front=dict(
-        arms=(dict(shoulder=(-61, 64), elbow=(-71, 148), wrist=(-97, 251), out=-1), dict(shoulder=(61, 64), elbow=(71, 148), wrist=(97, 251), out=1)),
+        arms=(dict(shoulder=(-59, 62), elbow=(-68, 148), wrist=(-97, 251), out=-1), dict(shoulder=(59, 62), elbow=(68, 148), wrist=(97, 251), out=1)),
         legs=(dict(hip=(-34, 236), knee=(-39, 385), ankle=(-43, 565), toe=(-78, -17), foot='front'), dict(hip=(34, 236), knee=(39, 385), ankle=(43, 565), toe=(17, 78), foot='front')),
         waist=(0, 155), hips=(-67, 67), neck=(-18, 18), wide=(.92, 1)),
     quarter=dict(
-        arms=(dict(shoulder=(-74, 62), elbow=(-84, 150), wrist=(-99, 252), out=-1), dict(shoulder=(40, 66), elbow=(50, 150), wrist=(73, 249), out=1)),
-        legs=(dict(hip=(-36, 236), knee=(-50, 385), ankle=(-73, 565), toe=(-100, -20), foot='side'), dict(hip=(24, 236), knee=(8, 385), ankle=(4, 565), toe=(-20, 75), foot='side')),
+        arms=(dict(shoulder=(-74, 62), elbow=(-84, 150), wrist=(-99, 252), out=-1), dict(shoulder=(31, 66), elbow=(39, 150), wrist=(67, 249), out=1)),
+        legs=(dict(hip=(-36, 236), knee=(-57, 385), ankle=(-73, 565), toe=(-100, -20), foot='side'), dict(hip=(24, 236), knee=(4, 385), ankle=(4, 565), toe=(-20, 69), foot='side')),
         waist=(0, 155), hips=(-72, 53), neck=(-37, 0), wide=(1.14, 1.03)),
     side=dict(
         arms=(dict(shoulder=(-40, 60), elbow=(-39, 150), wrist=(-37, 250), out=-1), dict(shoulder=(-30, 60), elbow=(-29, 150), wrist=(-27, 250), out=-1)),
-        legs=(dict(hip=(-29, 236), knee=(-34, 385), ankle=(-50, 565), toe=(-83, 32), foot='side'), dict(hip=(-29, 236), knee=(-34, 385), ankle=(-50, 565), toe=(-83, 32), foot='side')),
+        legs=(dict(hip=(-29, 236), knee=(-41, 385), ankle=(-50, 565), toe=(-81, 25), foot='side'), dict(hip=(-29, 236), knee=(-41, 385), ankle=(-50, 565), toe=(-81, 25), foot='side')),
         waist=(-22, 158), hips=(-72, 17), neck=(-50, -13), wide=(1.26, 1.2)),
     back=dict(
-        arms=(dict(shoulder=(62, 64), elbow=(73, 148), wrist=(97, 253), out=1), dict(shoulder=(-62, 64), elbow=(-73, 148), wrist=(-97, 253), out=-1)),
+        arms=(dict(shoulder=(59, 62), elbow=(69, 148), wrist=(97, 253), out=1), dict(shoulder=(-59, 62), elbow=(-69, 148), wrist=(-97, 253), out=-1)),
         legs=(dict(hip=(34, 236), knee=(38, 385), ankle=(43, 565), toe=(16, 78), foot='back'), dict(hip=(-34, 236), knee=(-38, 385), ankle=(-43, 565), toe=(-78, -16), foot='back')),
         waist=(0, 157), hips=(-67, 67), neck=(-19, 19), wide=(.92, 1)),
     rear=dict(
-        arms=(dict(shoulder=(41, 63), elbow=(42, 152), wrist=(61, 252), out=1), dict(shoulder=(-45, 64), elbow=(-43, 150), wrist=(-62, 250), out=-1)),
-        legs=(dict(hip=(17, 236), knee=(19, 385), ankle=(12, 565), toe=(-14, 80), foot='side'), dict(hip=(-31, 236), knee=(-29, 385), ankle=(-38, 565), toe=(-64, -10), foot='back')),
+        arms=(dict(shoulder=(41, 63), elbow=(42, 152), wrist=(61, 252), out=1), dict(shoulder=(-42, 64), elbow=(-38, 150), wrist=(-55, 250), out=-1)),
+        legs=(dict(hip=(17, 236), knee=(13, 385), ankle=(12, 565), toe=(-14, 74), foot='side'), dict(hip=(-31, 236), knee=(-36, 385), ankle=(-38, 565), toe=(-64, -10), foot='back')),
         waist=(-3, 157), hips=(-62, 48), neck=(-19, 16), wide=(1.14, 1.04)))
 
 # ---- arms -------------------------------------------------------------------------------------------------------------------------
@@ -113,8 +113,8 @@ def draw_cuff(p, v, n):
 # ---- legs -------------------------------------------------------------------------------------------------------------------------
 
 
-def thigh(v, n): s, k = v.s, v.wide[1]; return limb(n, ((0, s.thigh * k), (.3, s.thigh * .93 * k), (.62, s.thigh * .82 * k), (1, s.knee * k)), 16, 16)
-def shin(v, n): s, k = v.s, v.wide[1]; return limb(n, ((0, s.knee * k), (.32, s.calf * k), (.75, s.calf * .95 * k), (1.03, s.hem * k)), 16)
+def thigh(v, n): s, k = v.s, v.wide[1]; return limb(n, ((0, s.thigh * k), (.3, s.thigh * .87 * k), (.65, s.thigh * .74 * k), (1, s.knee * k)), 16, 16)
+def shin(v, n): s, k = v.s, v.wide[1]; return limb(n, ((0, s.knee * k), (.28, s.calf * k), (.75, s.ankle * k), (1.03, s.hem * k)), 16)
 
 
 def draw_shin(p, v, n, o):
