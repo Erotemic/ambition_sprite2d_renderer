@@ -30,10 +30,6 @@ def _box(x1: float, y1: float, x2: float, y2: float) -> Tuple[int, int, int, int
     return (_s(x1), _s(y1), _s(x2), _s(y2))
 
 
-def _downsample(img: Image.Image) -> Image.Image:
-    return img.resize(FRAME_SIZE, Image.Resampling.LANCZOS)
-
-
 def _draw_glow(base: Image.Image, points: list[Point], color: RGBA, blur: float = 4.0) -> None:
     layer = Image.new("RGBA", base.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer, "RGBA")
@@ -206,4 +202,4 @@ def fly(frame_idx: int, nframes: int) -> Image.Image:
         ed.ellipse(_box(ex - r, ey - r, ex + r, ey + r), fill=_rgba("#ffb451", 160))
     ember = ember.filter(ImageFilter.GaussianBlur(radius=1.0))
     img.alpha_composite(ember)
-    return _downsample(img)
+    return img

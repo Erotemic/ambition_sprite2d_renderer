@@ -507,4 +507,4 @@ def draw_character(kind: str, frame_idx: int, nframes: int, frame_size=BASE_FRAM
             width=3,
         )
         line(draw, [(chest_c[0], chest_c[1] + 1), (chest_c[0], chest_c[1] + 9)], pal.outline, width=2)
-    return downsample(img, frame_size)
+    return downsample(img, (w, h))

@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 from ...authoring.draw_recorder import rasterize_svg
 
-SIZE = (320, 496)
+SIZE = (640, 992)
 STUDIES = (
     ("puppets", "Jointed puppets", "alice_puppet", "bob_puppet"),
     ("tailors", "Coat and tool belt", "alice_tailored", "bob_tailored"),
@@ -57,20 +57,20 @@ def panel(index, key, alice, bob):
         w, h = SIZE
         image = Image.new("RGBA", SIZE, "#f1dfbd")
         pen = ImageDraw.Draw(image)
-        height = 126 + 18 * index
-        for y in (0, h - 10):
+        height = 252 + 36 * index
+        for y in (0, h - 20):
             for offset, color in enumerate(("#301831", "#8a4d34", "#ffd68b", "#c78440", "#75402f")):
-                pen.rectangle((0, y + 2 * offset, w, y + 2 * offset + 1), color)
+                pen.rectangle((0, y + 4 * offset, w, y + 4 * offset + 3), color)
         drawings = profiles(key, "alice_teal" if key == "ivory" and frame else alice, bob)
-        for baseline, ink, original in zip((232, 472), ("#28716e", "#a36422"), drawings):
-            pen.line((0, baseline, w, baseline), ink, 4)
+        for baseline, ink, original in zip((464, 944), ("#28716e", "#a36422"), drawings):
+            pen.line((0, baseline, w, baseline), ink, 8)
             figure = original.crop(original.getbbox())
             width = round(figure.width * height / figure.height)
             still = figure.resize((width, height), Image.Resampling.LANCZOS)
             image.alpha_composite(still, ((w - width) // 2, baseline - height + 1))
         if index in (0, len(STUDIES) - 1):
-            x = 0 if index == 0 else w - 7
-            pen.rectangle((x, 0, x + 6, h), "#cc8741")
+            x = 0 if index == 0 else w - 14
+            pen.rectangle((x, 0, x + 13, h), "#cc8741")
         return image
 
     return draw
