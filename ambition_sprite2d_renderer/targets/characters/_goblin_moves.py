@@ -236,7 +236,7 @@ def stride_foot(t, centre, stride, lift, duty, heel_max, toe_up=0.):
 #: Half stride and support fraction give the ground travel of one cycle.
 GAITS = {
     (False, 'walk'): (.56, 14., 8.5, 30.),
-    (False, 'run'): (.44, 15., 10., 24.),
+    (False, 'run'): (.36, 18., 10., 24.),
     (False, 'dash'): (.41, 16., 9.5, 26.),
     (True, 'walk'): (.60, 12.5, 7., 26.),
     (True, 'run'): (.52, 12., 7., 26.),
@@ -279,7 +279,9 @@ def gait(t, kind, *, heavy=False, spear=False):
     else:
         lean=12. if not running else 34. if dashing else 24.
         # The simulation moves the root; the rig only changes body posture.
-        p=S(by=(4.6 if not running else 7.4 if dashing else 6.2)+2.4*sink,
+        # Keep both heels within reach at the ends of the longer run step.
+        rise = 7.45 + 1.15*sink if kind == "run" else (7.4 if dashing else 4.6) + 2.4*sink
+        p=S(by=rise,
             bx=(1.5 if running else 0.)-.8*math.cos(2*(w-W*.03)),tilt=lean+2.*sink,
             spine=(2. if not running else 14. if dashing else 8.)-3.*lag,
             twist=-(.46 if not running else .56 if dashing else .50)*lag,hips=.45*reach,
