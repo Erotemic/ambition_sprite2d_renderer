@@ -397,6 +397,31 @@ _RUN = (
     StridePhase(.43, .78, -15, .43, .40, .075, 15),
 )
 
+# A travelling run covers ground at a steady rate under the hip.
+# Both feet leave the ground on samples 3 and 7. Keep the bend at
+# touchdown so the shin can extend without a jump at the reach limit.
+_ROAD_RUN = (
+    StridePhase(.45, .84, -13, .53, .36, 0., 13),
+    StridePhase(-.09, .82, 0, .28, .50, 0., 15),
+    StridePhase(-.63, .71, 32, .02, .65, 0., 17),
+    StridePhase(-.57, .48, 46, -.24, .64, .075, 15),
+    StridePhase(-.28, .40, 29, -.29, .61, 0., 13),
+    StridePhase(.08, .46, 12, -.15, .64, 0., 15),
+    StridePhase(.50, .56, -3, .13, .56, 0., 17),
+    StridePhase(.58, .71, -15, .43, .40, .075, 15),
+)
+
+_SPRINT = (
+    StridePhase(.53, .82, -13, .59, .36, 0., 21),
+    StridePhase(-.068, .80, 0, .30, .48, 0., 23),
+    StridePhase(-.64, .68, 32, .02, .62, 0., 25),
+    StridePhase(-.54, .45, 46, -.28, .64, .09, 23),
+    StridePhase(-.265, .33, 29, -.32, .61, 0., 21),
+    StridePhase(.075, .41, 12, -.19, .60, 0., 23),
+    StridePhase(.53, .55, -3, .14, .53, 0., 25),
+    StridePhase(.635, .695, -15, .51, .36, .09, 23),
+)
+
 # The dash is an accelerating sprint, not a faster playback of the jog.
 # Longer stride, lower trunk, stronger arm pump and pronounced flight.
 _DASH = (
@@ -721,7 +746,7 @@ def _grip_poses(k: "Kit", grip: str) -> Dict[str, object]:
 
 
 def build_library(fig: Figure, grip: str = "blade", *,
-                  walk_stride: float | None = None, run_stride_scale: float = 1.0) -> Dict[str, Clip]:
+                  walk_stride: float | None = None, run_stride_scale: float | None = None) -> Dict[str, Clip]:
     """The clip union for ``fig``; the item clips (``item_*``) are posed for
     the grip class ``grip`` (one of :data:`GRIPS`)."""
     if grip not in GRIPS:
@@ -793,7 +818,8 @@ def build_library(fig: Figure, grip: str = "blade", *,
     add(_seq("fight_idle", 8, 110, True, _cycle([fight_pose(2 * math.pi * i / 4) for i in range(4)]), cat="idle"))
     add(_seq("fight_walk", 8, 95, True, _cycle([fight_step(2 * math.pi * i / 8) for i in range(8)]), cat="locomotion"))
 
-    run_poses = running_poses(k, stride_scale=run_stride_scale)
+    run_poses = (stride_poses(k, _ROAD_RUN) if run_stride_scale is None else
+                 running_poses(k, stride_scale=run_stride_scale))
     dash_poses = running_poses(k, sprint=True)
     run_start = run_poses[0]
     add(_seq("run", 8, 75, True, _cycle(run_poses), cat="locomotion"))
@@ -809,9 +835,7 @@ def build_library(fig: Figure, grip: str = "blade", *,
                          face="determined")
     add(_seq("dash_startup", 4, 50, False, _even([stand, dash_load, dash_drive, dash_poses[0]]), cat="locomotion"))
     add(_seq("dash", 6, 65, True, _cycle(dash_poses), cat="locomotion"))
-    # The gait after the run, for one who has to catch up: the strides of the dash,
-    # with a face for a road and not for a foe.
-    add(_seq("sprint", 8, 75, True, _cycle(running_poses(k, sprint=True, stride_scale=1.28)), cat="locomotion"))
+    add(_seq("sprint", 8, 75, True, _cycle(stride_poses(k, _SPRINT)), cat="locomotion"))
     skid = k.pose(root=(-0.02, -0.06, 0), lean=-14.0, head=(8, 0), rf=k.foot(R, 0.3, 0.0, 0.0, toe=-25), lf=k.foot(Lf, -0.12, 0.0),
                   rh=k.hand(R, 0.4, 0.4, 0.4), lh=k.hand(Lf, 0.0, 0.5, 0.45), face="surprised")
     add(_seq("skid", 4, 60, False, _even([run_start, skid, skid]), cat="locomotion"))
