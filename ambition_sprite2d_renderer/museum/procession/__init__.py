@@ -2,6 +2,7 @@
 
 The first three pairs are editable SVG drawings from the original painters.
 The fourth pair uses the white coat and the first fighter's wrench.
+The fifth pair uses the idle and walk frames of the courier and the mechanic.
 The last pair is the present one, and it only walks.
 """
 
@@ -19,6 +20,7 @@ STUDIES = (
     ("tailors", "Coat and tool belt", "alice_tailored", "bob_tailored"),
     ("satchels", "Satchels", "alice_satchel", "bob_satchel"),
     ("ivory", "White coat and wrench", "alice_white", "bob_wrench"),
+    ("courier", "Long coat and long scarf", None, None),
     ("stride", "In step", None, None),
 )
 
@@ -28,6 +30,10 @@ def study(name, height):
     svg = Path(__file__).with_name(name + ".svg").read_text()
     size = (720, 640) if name == "bob_wrench" else (512, 512)
     sheet = rasterize_svg(svg, size)
+    return fit_study(sheet, height)
+
+
+def fit_study(sheet, height):
     figure = sheet.crop(sheet.getbbox())
     return figure.resize(
         (round(figure.width * height / figure.height), height), Image.Resampling.LANCZOS
@@ -85,7 +91,25 @@ def medallion(image, pen, x, baseline, ink, ground, portrait):
     image.alpha_composite(portrait, (x - portrait.width // 2, baseline - portrait.height))
 
 
-def panel(index, alice, bob):
+@lru_cache(maxsize=1)
+def courier_studies():
+    from ...targets.characters import alice_v2, bob
+
+    with TemporaryDirectory() as tmp:
+        rigs = alice_v2.build(Path(tmp) / "base", preview_rows=["idle"])
+        alice = alice_v2.AliceSheet(rigs, rows=["idle"])
+        return (fit_study(alice.render_frame("idle", 0, 8), 190),
+                fit_study(bob.render_frame("idle", 0, 8), 190))
+
+
+def panel(index, key, alice, bob):
+    @lru_cache(maxsize=1)
+    def subjects():
+        if key == "stride":
+            return (None, None), present_pair()
+        stills = courier_studies() if key == "courier" else (study(alice, 190), study(bob, 190))
+        return stills, walking_pair(alice, bob)
+
     def draw(_row, i, _n):
         w, h = SIZE
         image = Image.new("RGBA", SIZE, "#201830")
@@ -95,14 +119,14 @@ def panel(index, alice, bob):
                 ("#301831", "#8a4d34", "#ffd68b", "#c78440", "#75402f")
             ):
                 pen.rectangle((0, y + 2 * offset, w, y + 2 * offset + 1), color)
-        pair = walking_pair(alice, bob)[i] if alice else present_pair()[i]
-        for baseline, ink, ground, name, walker in zip(
-            (230, 476), ("#5bccca", "#ecad54"), ("#648397", "#936659"), (alice, bob), pair
+        stills, walks = subjects()
+        for baseline, ink, ground, still, walker in zip(
+            (230, 476), ("#5bccca", "#ecad54"), ("#648397", "#936659"), stills, walks[i]
         ):
             pen.line((0, baseline, w, baseline), ink, 3)
-            if name:
-                medallion(image, pen, w // 4, baseline, ink, ground, study(name, 190))
-            x = 3 * w // 4 if name else w // 2
+            if still:
+                medallion(image, pen, w // 4, baseline, ink, ground, still)
+            x = 3 * w // 4 if still else w // 2
             medallion(image, pen, x, baseline, ink, ground, walker)
         if index in (0, len(STUDIES) - 1):
             x = 0 if index == 0 else w - 7
@@ -118,7 +142,7 @@ EXHIBITS = {
         8,
         100,
         SIZE,
-        panel(i, alice, bob),
+        panel(i, key, alice, bob),
     )
     for i, (key, title, alice, bob) in enumerate(STUDIES)
 }
