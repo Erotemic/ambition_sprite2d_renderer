@@ -25,3 +25,28 @@ def test_quadruped_contacts(spec):
     assert meta['body']['body_plan']=='Quadruped'
     assert meta['body']['locomotion_hint']=='Walk'
     assert spec.objective in meta['authoring_description']
+
+
+@pytest.mark.parametrize('spec', dogs.ROBOTS, ids=lambda r:r.target)
+def test_leg_joints_follow_the_turn(spec):
+    from ambition_sprite2d_renderer.targets.characters._civic_nonhuman_rig import TURN_YAWS
+
+    for index, (_, _, front, _) in enumerate(dogs.LEGS):
+        _, *joints, _ = dogs.leg_pose(spec, index, 0, False)
+        for joint in joints:
+            track = [dogs.project_joint(joint, yaw / dogs.YAW, front > 0) for yaw in TURN_YAWS]
+            assert max(math.dist(a, b) for a, b in zip(track, track[1:])) < 12
+
+
+@pytest.mark.parametrize('spec', dogs.ROBOTS, ids=lambda r:r.target)
+def test_published_walk_follows_the_support_foot(spec, tmp_path):
+    from ambition_sprite2d_renderer.core.equivalence import parse_ron
+
+    dogs.TARGETS[spec.target]['render'](tmp_path)
+    book = parse_ron((tmp_path / f'{spec.target}_parts.ron').read_text())
+    # The right hind foot is on the floor through the first half step.
+    def foot(t):
+        return dogs.leg_pose(spec, 0, t, True)[3][2]
+    travel = (foot(.1) - foot(.6)) / .5
+    for row in ('walk', 'walk~mirrored'):
+        assert book['gait_cycle_px'][row] == pytest.approx(travel)

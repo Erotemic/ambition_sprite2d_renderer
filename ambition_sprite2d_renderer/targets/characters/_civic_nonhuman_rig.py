@@ -97,7 +97,7 @@ def metadata(spec, *, floating, family=None, body=None):
                 ('combat.hurt','hit'),('combat.death','death'))}}}
 
 
-def target(spec, view_frame, parents, *, floating=False, family=None, body=None, extra_rows=()):
+def target(spec, view_frame, parents, *, floating=False, family=None, body=None, extra_rows=(), gait_cycle_px=None):
     data = metadata(spec, floating=floating, family=family, body=body)
     base_rows = BASE_ROWS + list(extra_rows)
     mirror_of = {**MIRROR_OF, **{r+'~mirrored':r for r,_,_ in extra_rows}}
@@ -117,6 +117,6 @@ def target(spec, view_frame, parents, *, floating=False, family=None, body=None,
             parts=True,frame_transform_out=transforms,track_parents=parents,tween_rows=TWEENS,
             row_looping={r:r in LOOPS for r,_,_ in base_rows})
         parts=publish_rig_flipbook(spec.target,rows,frame,outputs,transforms,out_dir,
-                                   track_parents=parents,tween_rows=TWEENS,require_parts=True)
+                                   track_parents=parents,tween_rows=TWEENS,require_parts=True,gait_cycle_px=gait_cycle_px)
         return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]+list(parts.values())
     return {'render':render,'actor_metadata':data}
