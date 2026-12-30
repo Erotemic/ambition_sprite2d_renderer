@@ -165,10 +165,14 @@ GAITS: Dict[str, Gait] = {"walk": WALK, "run": RUN}
 
 
 def cycle_travel() -> Dict[str, float]:
-    """The ground that goes by in one cycle of each gait, in frame pixels: what the
+    """The ground that goes by in one cycle of the run, in frame pixels: what the
     planted near boot sweeps, over the part of the cycle that it is down. The game
-    sets how fast the legs go from it, up to the most that legs can do."""
-    return {row: (gait.reach_front - gait.reach_back) / gait.duty for row, gait in GAITS.items()}
+    sets how fast the legs go from it, up to the most that legs can do.
+
+    ⛔ The walk is not stated. The game makes a run of a walk whose short legs cannot
+    keep up, so with a stated walk he ran at each speed, with the walk button too. Its
+    row goes at its own clock."""
+    return {"run": (RUN.reach_front - RUN.reach_back) / RUN.duty}
 
 
 def _smoother(x: float) -> float:

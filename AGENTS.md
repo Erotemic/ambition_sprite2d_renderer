@@ -40,6 +40,10 @@ those two concerns separate when adding tests.
 
 ## Authoring architecture
 
+To examine the clothing layers, covered shapes and joints of a published character,
+use the exploded view in the Ambition repository: `scripts/dev/cast_parts.py`
+(guide: `docs/tools/generated-visual-tools.md`).
+
 Start with the [shared authoring primitives](docs/authoring/primitives.md)
 for geometry, scalar keys, direct paint, and procedural part scenes.
 Use [remaining sprite work](docs/planning/authoring-architecture-speed-and-lineage.md#remaining-work)
