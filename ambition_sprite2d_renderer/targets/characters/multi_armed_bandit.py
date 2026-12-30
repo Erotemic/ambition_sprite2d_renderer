@@ -17,6 +17,7 @@ from PIL import Image
 
 from ...authoring.surface_gait import sample_step
 from ...authoring.sheet_build import build_sheet
+from ...authoring.facing_rows import FacingRows
 from ...authoring.scalar_tracks import Channel
 from ...authoring.skeleton import rotate_point, two_bone_ik_points
 from ...authoring.rig import direction_degrees, add, clamp, frame_phase, lerp, smoothstep, vec
@@ -26,21 +27,26 @@ from .one_armed_bandit import (
     SUPER, INK, BLACK, DARK, BRASS, GOLD, LIT, SHADE, WOOD, WOOD_D, WOOD_L,
     IRON, STEEL, STEEL_L, LEATHER, LEATHER_D, TAN, TAN_L, RED, RED_D, RED_L,
     CREAM, part, child, poly, line, box, oval, arc, screw, star, text,
-    BANDIT_STANCE, reel_symbol, coin, mechanical_link, boot_linkage,
+    BANDIT_STANCE, facing_pose, reel_symbol, coin, mechanical_link, boot_linkage,
 )
 
 TARGET_NAME = 'multi_armed_bandit'
 FRAME_SIZE = (620, 440)
-ORIGIN = (293., 340.)
+ORIGIN = (310., 340.)
 GROUND = 414.
 # Deliberately excludes the hat brim, fists, payout, and loose cloth. This is
 # an authored footprint, not an attempt to measure every moving extremity.
-BODY_BOX = (183, 135, 403, 415)
-ROWS = [
+BODY_BOX = (200, 135, 420, 415)
+BASE_ROWS = [
     ('idle', 12, 100), ('walk', 16, 85), ('dash', 12, 70),
     ('notice', 8, 80), ('windup', 14, 70), ('attack_side', 24, 65),
     ('hit', 8, 70), ('death', 18, 85),
 ]
+FACING = FacingRows.from_animations(
+    {name: {"frames": count, "duration_ms": ms} for name, count, ms in BASE_ROWS},
+    None, alternate=True,
+)
+ROWS = FACING.rows()
 LOOPS = {'idle', 'walk', 'dash'}
 ACTOR_METADATA = {
     'actor': {'character_id': TARGET_NAME, 'display_name': 'Multi-Armed Bandit'},
@@ -411,13 +417,13 @@ def draw_arm(world,q,p,side,upper):
     oval(world,root,18*scale,18*scale,GUNMETAL,INK,1.5)
     for k in range(4):
         screw(world,add(root,vec(20*scale,45+k*90)),2.3*scale)
-    u=part(world.img,root,direction_degrees(root,elbow))
+    u=child(world,root,direction_degrees(root,elbow))
     oval(u,(12,0),21*scale,23*scale,SKIN if near else FAR_SKIN,INK,2)
     oval(u,(10,-7*scale),13*scale,10*scale,SKIN_LIGHT if near else FAR_LIGHT,None)
     painted_muscle(u,a,True,near,scale)
-    lower=part(world.img,elbow,direction_degrees(elbow,wrist))
+    lower=child(world,elbow,direction_degrees(elbow,wrist))
     painted_muscle(lower,b,False,near,scale)
-    fist=part(world.img,wrist,direction_degrees(elbow,wrist))
+    fist=child(world,wrist,direction_degrees(elbow,wrist))
     draw_fist(fist,near,scale*1.2)
     return root,elbow,wrist
 
@@ -430,7 +436,7 @@ def effects(world,q,p,anim,arms,n):
             if lo<t<hi:
                 k=math.sin(math.pi*(t-lo)/(hi-lo))
                 _,e,w=arms[tag]; a=direction_degrees(e,w)
-                r=part(world.img,w,a)
+                r=child(world,w,a)
                 for y in (-21,-13,14,23):
                     line(r,[(-18-22*k,y),(6+13*k,y*.78)],LIT,1.8)
         for j,start in enumerate((.28,.32,.72,.76)):
@@ -447,17 +453,24 @@ def effects(world,q,p,anim,arms,n):
             coin(world,(lerp(src[0],dest[0],u),lerp(src[1],dest[1],u)-math.sin(math.pi*u)*(9+j*3)),u*100+j*11,u*8+j)
 
 
-def render_frame(anim,i,n):
-    p = pose_for(anim, i, n)
+def render_frame(anim,i,n,side=1):
+    if anim in FACING.mirror_of:
+        anim, side = FACING.mirror_of[anim], -1
+    gait = pose_for(anim, i, n)
     img=Image.new('RGBA',tuple(v*SUPER for v in FRAME_SIZE))
-    world=part(img,(0,0)); q=body_context(img,p)
-    draw_leg(world,q,p,False); draw_leg(world,q,p,True)
-    # Left arms are behind the cabinet. The upper pair is drawn after the
-    # lower pair so its biceps and fist remain legible at overlaps.
-    draw_arm(world,q,p,-1,False); draw_arm(world,q,p,-1,True)
-    draw_cabinet(q,p); draw_hat(q,p)
-    lr=draw_arm(world,q,p,1,False); ur=draw_arm(world,q,p,1,True)
-    effects(world,q,p,anim,{'lr':lr,'ur':ur},n)
+    limbs=part(img,(0,0),axis=ORIGIN[0] if side < 0 else None)
+    joints=body_context(img,gait)
+    draw_leg(limbs,joints,gait,False)
+    draw_leg(limbs,joints,gait,True)
+    draw_arm(limbs,joints,gait,-1,False)
+    draw_arm(limbs,joints,gait,-1,True)
+    p = facing_pose(gait, side)
+    q = body_context(img,p)
+    draw_cabinet(q,p)
+    draw_hat(q,p)
+    lr=draw_arm(limbs,joints,gait,1,False)
+    ur=draw_arm(limbs,joints,gait,1,True)
+    effects(limbs,joints,gait,anim,{'lr':lr,'ur':ur},n)
     return resize_transparent_sprite(img,FRAME_SIZE)
 
 
@@ -470,9 +483,9 @@ def render(out_dir: str | Path, **opts):
     out_dir=Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     outputs=build_sheet(target=TARGET_NAME,rows=ROWS,render_fn=render_frame,out_dir=Path(out_dir),
-                        frame_size=FRAME_SIZE,auto_crop=False,actor_metadata=ACTOR_METADATA,
+                        frame_size=FRAME_SIZE,auto_crop=False,mirror_of=FACING.mirror_of,actor_metadata=ACTOR_METADATA,
                         body_metrics_fn=_body_metrics,pose_bodies='authored',
-                        animation_key_map={name:name for name,_,_ in ROWS})
+                        animation_key_map={name:name for name,_,_ in BASE_ROWS})
     return [Path(outputs[k]) for k in ('spritesheet','yaml','ron','actor','preview','canonical','canonical_transparent') if outputs.get(k)]
 
 
