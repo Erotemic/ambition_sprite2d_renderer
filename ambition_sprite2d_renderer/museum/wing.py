@@ -232,65 +232,83 @@ def observatory():
     return im
 
 
-def vestibule():
-    """Make the centre of each rose window coincide with a chandelier."""
-    im, d = sky(1728, 576, (19, 14, 43), (42, 99, 108))
-    for x in (70, 1658, 450, 1278, 864):
-        r = 248 if x == 864 else 155
-        y = r + 53
-        d.rectangle((x - r, y, x + r, 576), INK)
-        disc(d, x, y, r, INK)
-        for k in range(32):
-            d.pieslice(
-                (x - r + 12, y - r + 12, x + r - 12, y + r - 12),
-                k * 11.25,
-                (k + 1) * 11.25,
-                ("#195164", "#31818a", "#338f93", "#145068")[k % 4],
-                INK,
-                3,
-            )
-        for radius in (r - 6, r - 17, r * 0.76, r * 0.64, r * 0.32):
-            disc(d, x, y, radius, None, GOLD, 2)
-        for k in range(16):
-            t = tau * k / 16
-            px, py = x + r * 0.7 * cos(t), y + r * 0.7 * sin(t)
-            disc(d, px, py, 8, "#a44050", INK, 2)
-            star(d, px, py, 7, LIGHT)
-        disc(d, x, y, r * 0.26, "#7c314a", GOLD, 4)
-        star(d, x, y, r * 0.24, LIGHT)
-        for side in (-1, 1):
-            for j in (6, 17):
-                u = x + side * (r - j)
-                d.line((u, y, u, 576), GOLD, 2)
-    for x in (450, 1278):
-        d.polygon(
-            [(x - 121, 268), (x + 121, 268), (x + 121, 419), (x, 470), (x - 121, 419)],
-            "#461c3b",
-            GOLD,
-            4,
-        )
-        rail(d, x - 134, 260, 268)
-        star(d, x, 431, 23, LIGHT)
-    d.rectangle((0, 506, 1728, 576), "#24192d")
-    for x in range(0, 1728, 72):
-        d.rounded_rectangle((x + 2, 515, x + 70, 566), 6, "#39243b", BRASS, 3)
-        star(d, x + 36, 541, 13, GOLD)
-    for y in (33, 502, 568):
-        rail(d, 0, y, 1728)
+def glass_bay(w, h, radius, center, count):
+    """Draw the glass at twice the map scale. Keep the middle clear for the exhibits."""
+    im, d = sky(w, h, (15, 23, 43), (59, 34, 58))
+    x, y = w // 2, center
+    r = radius
+    for inset, color, stroke in [(0, INK, 35), (5, BRASS, 18), (9, LIGHT, 4), (18, GOLD, 4)]:
+        a = r - inset
+        d.arc((x-a, y-a, x+a, y+a), 180, 360, color, stroke)
+        for u in (x-a, x+a):
+            d.line((u, y, u, h), color, stroke)
+    a = r - 26
+    d.rectangle((x-a, y, x+a, h), "#10263c")
+    for k in range(count):
+        angle = 360 / count
+        d.pieslice((x-a, y-a, x+a, y+a), k*angle, (k+1)*angle,
+                   ("#175569", "#236c79", "#184961", "#266575")[k % 4], INK, 4)
+    for size in (.19, .48, .76, .95):
+        disc(d, x, y, size*a, None, "#cf9058", 3)
+    for k in range(count):
+        t = tau * (k + .5) / count
+        def at(f, offset=0):
+            return (x + a*f*cos(t + offset), y + a*f*sin(t + offset))
+        d.polygon([at(.51), at(.77, -2.45/count), at(.94), at(.77, 2.45/count)],
+                  "#519996" if k % 2 else "#74b4a6", INK, 4)
+        disc(d, *at(.76), 8, LIGHT, BRASS, 2)
+        d.line([at(.22), at(.43)], "#72aba4", 4)
+    disc(d, x, y, a*.19, "#562442", GOLD, 5)
+    star(d, x, y, a*.16, LIGHT)
     for side in (-1, 1):
-        for x in (660, 1068):
-            for i in range(9):
-                y = 176 + i * 26
-                u = x + side * 8
-                d.polygon(
-                    (
-                        (x, y),
-                        (u + side * 9, y - 13),
-                        (u + side * 13, y - 28),
-                        (u, y - 20),
-                    ),
-                    GOLD,
-                )
+        u = x + side * (r+32)
+        for dx, ink, width in [(0, INK, 24), (0, BRASS, 14), (-4, GOLD, 3)]:
+            d.line((u+dx, 0, u+dx, h), ink, width)
+        for v in range(38, h, 96):
+            d.polygon([(u, v-22), (u+12, v), (u, v+22), (u-12, v)], GOLD, INK, 3)
+    d.rectangle((0, h-114, w, h), "#24192d")
+    for u in range(0, w, 96):
+        d.rounded_rectangle((u+4, h-100, u+92, h-14), 12, "#402435", BRASS, 4)
+        star(d, u+48, h-57, 18, GOLD)
+    for v in (h-114, h-106, h-8):
+        d.line((0, v, w, v), GOLD, 4)
+    return im
+
+
+def vestibule():
+    im = Image.new("RGBA", (3456, 896))
+    for x, w in [(0, 504), (504, 792), (1296, 864), (2160, 792), (2952, 504)]:
+        im.paste(glass_bay(w, 896, w//2-54, 410, 24), (x, 0))
+    d = ImageDraw.Draw(im)
+    for x in (900, 2556):
+        d.polygon([(x-236, 182), (x+236, 182), (x+236, 540), (x, 632), (x-236, 540)],
+                  "#401c36", GOLD, 7)
+        star(d, x, 560, 36, LIGHT)
+        for y in (180, 194):
+            d.line((x-258, y, x+258, y), GOLD, 7)
+    return im
+
+
+def balcony():
+    im = glass_bay(640, 640, 258, 334, 20)
+    d = ImageDraw.Draw(im)
+    for x in range(0, 640, 64):
+        d.line((x, 488, x, 636), INK, 12)
+        d.line((x, 488, x, 636), GOLD, 3)
+        disc(d, x+32, 531, 29, None, BRASS, 6)
+        disc(d, x+32, 531, 22, None, GOLD, 3)
+    for y, c, n in [(487, INK, 18), (483, GOLD, 6), (490, BRASS, 5)]:
+        d.line((0, y, 640, y), c, n)
+    return im
+
+
+def shelf():
+    im, d = sky(256, 40, (107, 50, 46), (34, 19, 40))
+    d.rectangle((0, 0, 255, 39), outline=INK, width=4)
+    for y, width, ink in [(3, 6, LIGHT), (9, 5, GOLD), (31, 3, BRASS)]:
+        d.line((0, y, 256, y), ink, width)
+    for x in (14, 128, 242):
+        disc(d, x, 22, 6, GOLD, INK, 2)
     return im
 
 
@@ -376,7 +394,9 @@ def still(title, size, paint):
 
 
 EXHIBITS = {
-    "museum_vestibule": still("Rose windows", (1728, 576), vestibule),
+    "museum_vestibule": still("Rose windows", (3456, 896), vestibule),
+    "museum_balcony": still("Gallery rail", (640, 640), balcony),
+    "museum_shelf": still("Brass tread", (256, 40), shelf),
     "museum_inlay": still("Marquetry", (192, 64), inlay),
     "museum_light_table": still("Eight Steps", (1536, 576), light_table),
     "museum_proscenium": still("The Matinee", (1280, 576), theatre),
