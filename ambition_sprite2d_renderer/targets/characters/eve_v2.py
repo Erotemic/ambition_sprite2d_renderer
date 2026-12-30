@@ -205,6 +205,8 @@ def _tables():
 
 
 TABLES = _tables()
+#: Slip Past strikes later than the old clip did: its accents go with the palm.
+TABLES["special_side"] = {name: [(min(1.0, key[0] * 1.6), *key[1:]) for key in keys] for name, keys in TABLES["special_side"].items()}
 
 
 def level(keys, t):

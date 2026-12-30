@@ -59,11 +59,11 @@ KEYS["fall"] = ((0, FALL), (.5, SWAY), (1, FALL))
 
 
 #: Slip Past, on the floor and in the air: she sweeps the cloak shut in front of her face and is gone, and comes out of it behind
-#: one long straight palm. The strike frames are the same as those of the old clip.
+#: one long straight palm. She is out of sight from the start to 0.32 s of the move's 0.8 s, and the palm lands at 0.36 s.
 READY = Shape(HANG.legs, ((104, 14), (58, -34)), "quarter", lean=4, feet=(-46, 40), dip=8)
 VEIL = replace(READY, arms=((52, -58), (30, -112)), lean=15, head=10, feet=(-60, 34), dip=46, wrap=1, flare=-4)
 PALM = Shape(HANG.legs, ((2, -3), (158, 186)), "side", lean=17, head=-10, feet=(-132, 112), dip=44, stream=52)
-KEYS["special_side"] = ((0, READY), (.09, VEIL), (.20, replace(VEIL, dip=54, lean=19)), (.27, PALM), (.45, replace(PALM, lean=14, stream=34, dip=40)), (.68, replace(READY, arms=((70, 0), (90, 10)), feet=(-70, 60), dip=20, stream=12)), (1, READY))
+KEYS["special_side"] = ((0, READY), (.09, VEIL), (.38, replace(VEIL, dip=54, lean=19)), (.445, PALM), (.58, replace(PALM, lean=14, stream=34, dip=40)), (.78, replace(READY, arms=((70, 0), (90, 10)), feet=(-70, 60), dip=20, stream=12)), (1, READY))
 
 
 def _mix(a, b, k, angle=False):
