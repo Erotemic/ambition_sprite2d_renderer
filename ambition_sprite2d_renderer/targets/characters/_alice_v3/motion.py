@@ -16,6 +16,7 @@ from pathlib import Path
 from . import face as F
 from .body import Alice, Pose
 from .moves import MOVES
+from .._alice_v2_motion import POLE_AWAY
 
 #: Her units in one base pixel of the frame. Both Alices have the same hip height.
 SCALE = 230 / 46.9
@@ -179,7 +180,52 @@ def clip_of(row):
     return c["frames"], c["duration_ms"], c["loop"]
 
 
+def _sit(t):
+    # The feet stay under the knees as the hips move back.
+    if t <= 0:
+        return _breathe(0)
+    i = min(7, round(t * 7))
+    down = (0, 0, 0, .18, .46, .75, .96, 1)[i]
+    lean = (0, 2, 5, 11, 16, 14, 8, 4)[i]
+    near = [(108, 122), (114, 129), (114, 116), (112, 101),
+            (106, 84), (96, 64), (86, 49), (80, 40)][i]
+    return Pose(root=(-68 * down, 69 * down), lean=lean, head=lean * .4,
+                feet=((-6 + 77 * down, 0), (6 + 62 * down, 0)),
+                arms=(near, (74 + 23 * down, 84 - 34 * down)),
+                hands=("grasp" if i < 2 else "relaxed", "loose"),
+                rolls=(150 - 55 * down, 300 - 35 * down),
+                pole=(-86 + 4 * i, 236) if i < 2 else None, stowed=i >= 2, seated=True)
+
+
+def _chair(t, talk=False, look=False):
+    breath = math.sin(math.tau * t)
+    glance = max(0, math.cos(math.tau * (t - .54)) * 1.8 - .8) if not talk and not look else 0
+    open_hand = 25 * math.sin(math.tau * t) ** 2 if talk else 0
+    return replace(_sit(1), look_back=look, head=(-12 if look else 1.6) + breath + 10 * glance,
+                   lean=(0 if look else 4) + .6 * breath, shrug=1.5 * breath,
+                   arms=((80, 40 + breath), (97, 50 - open_hand)),
+                   hands=("loose" if glance > .6 else "relaxed", "relaxed" if open_hand else "loose"),
+                   rolls=(95 + 15 * glance, 265 - open_hand))
+
+
+CHAIRS = {
+    "chair_sit_down": (_sit, "quarter", "amused", 8, 75, False),
+    "chair_sit_idle": (_chair, "quarter", "amused", 12, 150, True),
+    "chair_talk": (lambda t: _chair(t, talk=True), "quarter", "amused", 8, 110, True),
+    "chair_look_back": (lambda t: _chair(t, look=True), "quarter", "calm", 6, 150, True),
+    "chair_stand_up": (lambda t: _sit(1 - t), "quarter", "amused", 8, 75, False),
+}
+MADE.update(CHAIRS)
+
+
 def pose_at(row, t):
+    pose, view = _pose(row, t)
+    if row in POLE_AWAY:
+        pose = replace(pose, pole=None, far_grip=None, stowed=row != "sleep", sleeping=row == "sleep")
+    return pose, view
+
+
+def _pose(row, t):
     """The pose and the view of ``row`` at ``t``."""
     if row in MADE:
         return MADE[row][0](t), MADE[row][1]
@@ -190,6 +236,8 @@ def pose_at(row, t):
 
 def look_at(row, t) -> Alice:
     """Alice with the face of ``row`` at ``t``."""
+    if row == "chair_talk":
+        row = "talk"
     mouth = "rest"
     if row in MADE:
         name = MADE[row][2]
@@ -202,4 +250,8 @@ def look_at(row, t) -> Alice:
     face = replace(F.Face(), **F.EXPRESSIONS[name])
     if mouth in ("a", "o", "e"):
         face = replace(face, mouth_open=max(face.mouth_open, {"a": 5.0, "o": 4.0, "e": 2.5}[mouth]))
+    if row == "chair_look_back":
+        face = replace(face, look=-1)
+    elif row == "chair_sit_idle":
+        face = replace(face, look_y=max(0, math.cos(math.tau * (t - .54)) * 1.8 - .8))
     return replace(Alice(), face=face)

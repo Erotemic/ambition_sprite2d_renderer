@@ -151,7 +151,7 @@ def figure(a, view, pose, *, coat=True):
     def head():
         pivot, point = v.head_point
         def draw(p):
-            still = SimpleNamespace(a=a, view=view, head=v.head)
+            still = SimpleNamespace(a=a, view="front" if pose.look_back else view, head=v.head)
             B.draw_head(p, still)
         add("head", drawn(a, draw, pivot), point, v.pose.head, REACH["head"])
 
@@ -173,6 +173,9 @@ def figure(a, view, pose, *, coat=True):
             add("near_shoulder", drawn(a, lambda p: B.draw_shoulder_seam(p, still)), v.arms[0]["shoulder"], v.pose.lean)
 
     has_pole = v.pole_at is not None
+    if has_pole and (pose.stowed or pose.sleeping):
+        pole()
+        has_pole = False
     two = has_pole and v.pose.far_grip is not None
     if v.arms[1]:
         if v.pose.letter:

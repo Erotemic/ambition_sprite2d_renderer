@@ -18,17 +18,18 @@ from PIL import Image
 
 from ...authoring import rigdoc
 from ...authoring.canvas_detail import canvas_detail
-from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_flipbook import fixed_pose_landmark, publish_rig_flipbook
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
 from ...authoring.rigdoc import normalize_render_padding
 from ...authoring.sheet_build import build_sheet, canonical_render_only
 from ...chargen.sheets import COMPOSED
 from . import alice_v2 as V2
 from ._alice_v2_contacts import CONTACT_CUES
-from ._alice_v2_motion import ROWS
+from ._alice_v2_motion import ROWS as BASE_ROWS
 from ._alice_v3 import body, face as face_module, motion, parts
 from ._svg_fighter_effects import compose_rig_frame
 
+ROWS = (*BASE_ROWS, *motion.CHAIRS)
 TARGET_NAME = "alice_v3"
 SCALE = motion.SCALE
 FRAME_W, FRAME_H, FRAME_CX, FRAME_GROUND = 400, 380, 176.0, 322.0
@@ -270,7 +271,17 @@ def render(out_dir: str | Path, *, rows: Sequence[str] = ROWS, target=TARGET_NAM
         parts=True, frame_transform_out=frame_transform, target=target, rows=sheet.rows(), render_fn=sheet.render_frame, out_dir=out_dir,
         frame_size=sheet.frame_size(), auto_crop=False, actor_metadata=dict(ACTOR_METADATA, animation_bindings=V2._bindings(hits)),
         sheet_tuning={"collision_scale": 1.7}, animation_key_map={n: n for n in sheet.names}, attack_hitboxes=hits, track_parents=sheet.track_parents, pose_tracks=sheet.body_tracks())
-    made = publish_rig_flipbook(target, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir, gait_cycle_px=travel(sheet.names))
+    def contacts(book):
+        _, seated = sheet.doc.figure("chair_sit_idle", 0)
+        x, y = seated.trunk_point[1]
+        seat = on_frame(seated, (x, y + 36))
+        marks = {}
+        for row in motion.CHAIRS:
+            marks.update(fixed_pose_landmark(book, row, "seat", seat, frame_transform))
+        return marks
+
+    made = publish_rig_flipbook(target, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir,
+                                landmarks=contacts, gait_cycle_px=travel(sheet.names))
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(made.values())
 

@@ -87,6 +87,10 @@ class Pose:
     rear_hand: tuple = None  # where the near hand holds the pole, from her hips. The near hand drives the pole, the far hand guides it
     hands: tuple = ('relaxed', 'relaxed');  rolls: tuple = (None, None);  hand_angles: tuple = (None, None)
     pole: tuple = None       # (angle, how much is behind the near fist)
+    stowed: bool = False
+    seated: bool = False
+    sleeping: bool = False
+    look_back: bool = False
     far_grip: float = None   # the far hand holds the pole this far in front of the near fist
     letter: bool = False
     tails: float = 0         # the coat streams back
@@ -142,7 +146,19 @@ class Placed:
         if q.rear_hand:
             J = self.rest_arms[0]; l1, l2 = math.dist(J['shoulder'], J['elbow']), math.dist(J['elbow'], J['wrist']); S = arms[0]['shoulder']; E, W = reach(S, (pivot[0] + dx + q.rear_hand[0], pivot[1] + dy + q.rear_hand[1]), l1, l2 + 17, q.elbow); arms[0] = dict(shoulder=S, elbow=E, wrist=far_along(E, way(E, W), l2))
         grip = lambda J, l=17: far_along(J['wrist'], way(J['elbow'], J['wrist']), l)
-        if q.pole:
+        if q.sleeping:
+            self.pole_at = ((dx, s.floor - 6), 0, POLE / 2)
+        elif q.stowed:
+            angle = -78 if q.seated else -62 + q.lean
+            rear = -abs(self.strap[0][0]) + 16
+            if q.seated:
+                rear -= 36 * (1 - q.root[1] / 69)
+            at = move((rear, self.strap[0][1]))
+            tail = POLE * 2 / 3
+            if q.seated:
+                tail = min(370, (s.floor - 20 - at[1]) / -math.sin(math.radians(angle)))
+            self.pole_at = (at, angle, tail)
+        elif q.pole:
             self.pole_at = (grip(arms[0]), q.pole[0], q.pole[1])
             if q.far_grip is not None and arms[1]:
                 grip_at = q.far_grip

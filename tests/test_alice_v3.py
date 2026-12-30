@@ -17,7 +17,7 @@ def placed(row, t):
 
 def test_she_publishes_every_row_of_v2():
     sheet = alice_v3.AliceSheet()
-    assert [r[0] for r in sheet.rows()] == list(alice_v2.ROWS)
+    assert [r[0] for r in sheet.rows()] == [*alice_v2.ROWS, *motion.CHAIRS]
     assert all(motion.pose_at(row, 0.5) for row in sheet.doc.clips)
 
 
@@ -77,3 +77,23 @@ def test_equal_drawings_are_one_picture():
         pose, view = motion.pose_at("walk", i / 48)
         svgs |= {p.svg for p in parts.figure(motion.look_at("walk", 0), view, pose)[0] if p.track == "trunk"}
     assert len(svgs) < 24
+
+
+def test_she_sets_the_pole_behind_her_without_a_jump():
+    import math
+    doc = alice_v3.AliceDocument()
+    for row in motion.CHAIRS:
+        last = {}
+        for i in range(doc.clips[row]["frames"]):
+            t = doc.frame_time(row, i)
+            _, v = doc.figure(row, t)
+            joints = {(k, name): point for k, limb in enumerate((*v.arms, *v.legs))
+                      for name, point in limb.items()
+                      if name in {"hip", "knee", "ankle", "shoulder", "elbow", "wrist", "finger"}}
+            at, angle, tail = v.pole_at
+            joints["tip"] = body.far_along(at, angle, body.POLE - tail)
+            joints["butt"] = body.far_along(at, angle, -tail)
+            if v.pose.stowed:
+                assert joints["butt"][1] <= v.s.floor - 20 + 1e-6
+            assert all(math.dist(point, last.get(key, point)) <= 40 for key, point in joints.items()), (row, i)
+            last = joints
