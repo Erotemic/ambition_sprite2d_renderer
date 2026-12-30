@@ -44,8 +44,8 @@ def _write(c: Effect, figure: int, at, size: float, drawn: float, alpha: float) 
     for line in FIGURES[figure]:
         smooth = [line[0], *line, line[-1]]
         for a, b, d, e in zip(smooth, smooth[1:], smooth[2:], smooth[3:]):
-            for i in range(9):
-                f = i / 9
+            for i in range(24):
+                f = i / 24
                 brush.append(tuple(
                     0.5 * (2 * b[n] + (d[n] - a[n]) * f + (2 * a[n] - 5 * b[n] + 4 * d[n] - e[n]) * f * f + (3 * b[n] - a[n] - 3 * d[n] + e[n]) * f**3)
                     for n in (0, 1)
