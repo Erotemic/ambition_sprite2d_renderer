@@ -86,3 +86,18 @@ def test_motion_review_resolves_published_carl_rig_without_rebuilding(tmp_path):
     assert review.rig_path.resolve() == resolved
     assert (tmp_path / "motion_review.json").is_file()
     assert (tmp_path / "motion_review.png").is_file()
+
+
+def test_a_part_walk_gives_the_sheet_its_stride():
+    from ambition_sprite2d_renderer.authoring.part_flipbook import PartDraw, PartFlipbook, _measure_gaits
+
+    # The boot moves back six sheet pixels each frame of support.
+    def step(track):
+        return (0.1, [[PartDraw(0, (x * 2, y * 2), track=track)]
+                      for x, y in [(9, 0), (3, 0), (-3, 0), (-9, 0), (-6, -5), (6, -5)]])
+
+    book = PartFlipbook("stride", (200, 200), (100, 180), [], {
+        "walk": step("near_boot"), "run": step("wheel"), "sprint": step("shoe"),
+    }, texel_scale=2, gait_cycle_px={"sprint": 83.0})
+    _measure_gaits(book, {"body_metrics": {"body_pixel_bbox": {"h": 80}}})
+    assert book.gait_cycle_px == {"walk": 36.0, "sprint": 83.0}
