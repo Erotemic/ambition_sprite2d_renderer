@@ -163,6 +163,14 @@ RUN = Gait(
 
 GAITS: Dict[str, Gait] = {"walk": WALK, "run": RUN}
 
+
+def cycle_travel() -> Dict[str, float]:
+    """The ground that goes by in one cycle of each gait, in frame pixels: what the
+    planted near boot sweeps, over the part of the cycle that it is down. The game
+    sets how fast the legs go from it, up to the most that legs can do."""
+    return {row: (gait.reach_front - gait.reach_back) / gait.duty for row, gait in GAITS.items()}
+
+
 def _smoother(x: float) -> float:
     x = max(0.0, min(1.0, x))
     return x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
@@ -275,4 +283,4 @@ def author_gaits(doc: RigDocument) -> Dict[str, dict]:
     return reports
 
 
-__all__ = ["GAITS", "Gait", "RUN", "WALK", "author_gaits", "solve_gait"]
+__all__ = ["GAITS", "Gait", "RUN", "WALK", "author_gaits", "cycle_travel", "solve_gait"]

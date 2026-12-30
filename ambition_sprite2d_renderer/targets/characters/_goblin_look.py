@@ -228,7 +228,7 @@ CLASSIC = dict(
     wood_sh=H("#5E3B20"), wood_lt=H("#A87445"), bone=H("#EDE3C6"), bone_sh=H("#C9BD9C"), gold=H("#E3B23C"),
     gold_sh=H("#A87A1E"), iron=H("#6F747C"), iron_sh=H("#4A4E55"), iron_lt=H("#9BA1AA"), rust=H("#8A5A33"),
     shirt=H("#EADDBE"), shirt_sh=H("#C9B994"), apron=H("#F0E6CF"), apron_sh=H("#CDBF9E"), wrap=H("#E4D9BE"),
-    wrap_sh=H("#B5A989"), rope=H("#B59A63"), stone=H("#9B9384"), stone_sh=H("#6F685C"), stone_lt=H("#BDB6A6"),
+    wrap_sh=H("#B5A989"), rope=H("#B59A63"), ribbon=H("#D8506B"), ribbon_sh=H("#A5354E"), stone=H("#9B9384"), stone_sh=H("#6F685C"), stone_lt=H("#BDB6A6"),
 )
 
 
@@ -298,7 +298,7 @@ LOOKS: Dict[str, dict] = {}
 def look(name: str, **kw) -> None:
     kw.update(name=name)
     for key, value in (("k", 1.0), ("limb", 1.0), ("head_scale", 1.0), ("hats", ()), ("gear", ()),
-                       ("canvas", 1.0), ("sleeve", None), ("layout", {}), ("hammer", "maul"), ("eye", "beady"),
+                       ("canvas", 1.0), ("sleeve", None), ("layout", {}), ("lashes", False), ("hammer", "maul"), ("eye", "beady"),
                        ("eye_inset", .25), ("eye_socket_darkness", 0. if kw["head"] == "host" else .5)):
         kw.setdefault(key, value)
     LOOKS[name] = kw
@@ -350,14 +350,14 @@ look("bard", head="host", torso="pot", outfit="bard", hammer="gavel", k=1.08, li
 look("forest", head="round", torso="round", outfit="loincloth", hats=("hood",), pal=palette(
     **_skin(H("#5C9248"), H("#8CC66B"), H("#345B2A"), H("#447536"), H("#2E5025"), H("#74AA58"), H("#172312")),
     cloth="#6B4F2E", cloth_sh="#4A361E", cloth_lt="#87683F", eye="#EF52FF", eye_glow="#F6BCFF"))
-look("cave", head="bulb", torso="round", outfit="loincloth", hats=("bandana",), sword="jagged", pal=palette(
+look("cave", head="bulb", torso="round", outfit="loincloth", hats=("bandana",), lashes=True, sword="jagged", pal=palette(
     **_skin(H("#5F6F68"), H("#8EA29A"), H("#35423E"), H("#4A5A53"), H("#36433E"), H("#778A82"), H("#15191A")),
     ear_in="#9B7A86", cloth="#394BA0", cloth_sh="#242C69", cloth_lt="#5266BE", eye="#6BE9FF", eye_glow="#D9FFFF"))
 look("desert", head="hook", torso="lean", outfit="loincloth", hats=("headwrap",), pal=palette(
     **_skin(H("#A7A34B"), H("#D4C76B"), H("#67632B"), H("#87843B"), H("#5E5A27"), H("#BDB65D"), H("#221F10")),
     ear_in="#C98B6B", cloth="#B06B2A", cloth_sh="#72451D", cloth_lt="#CC8540", eye="#FF7059", eye_glow="#FFD0C7",
     sclera="#FF7059"))
-look("frost", head="round", torso="round", outfit="loincloth", hats=("scarf",), pal=palette(
+look("frost", head="round", torso="round", outfit="loincloth", hats=("scarf", "bow"), lashes=True, pal=palette(
     **_skin(H("#6EA0A3"), H("#A8DDE0"), H("#3B686B"), H("#558487"), H("#3B5F61"), H("#85BFC0"), H("#14201F")),
     ear_in="#B98AA4", cloth="#5063B8", cloth_sh="#2B3677", cloth_lt="#6A7ED0", eye="#FFFFFF", eye_glow="#B6FFF5",
     metal="#E2F6FA"))
@@ -365,10 +365,21 @@ look("shaman", head="hook", torso="round", outfit="loincloth", hats=("feathers",
     **_skin(H("#4C8A5B"), H("#78C987"), H("#2E5D37"), H("#3C6F48"), H("#2A5032"), H("#6BAB73"), H("#142116")),
     cloth="#7E4FCC", cloth_sh="#4C2C87", cloth_lt="#9A6EE0", eye="#FFE36E", eye_glow="#FFF6B0", sclera="#FFE36E"))
 
+
+
+def she(name: str, of: str, *hats: str) -> None:
+    """The look ``of`` for a woman: the same goblin with eyelashes, and with a bow
+    when ``hats`` has one (Jon, 2026-12-29)."""
+    LOOKS[name] = dict(LOOKS[of], name=name, lashes=True, hats=(*LOOKS[of]["hats"], *hats))
+
+
+# Caper, the healer of the adventurers' party, is the shaman in all but her lashes.
+she("healer", "shaman")
+
 #: Archetype tokens to looks, first match wins (``build_spec``).
 ARCHETYPE_LOOKS = [
     ("chieftain", "fretjaw"), ("chief", "fretjaw"), ("brute", "brute"), ("bruiser", "bruiser"), ("raider", "raider"),
-    ("gherkin", "gherkin"), ("squat", "squat"), ("shaman", "shaman"), ("bard", "bard"), ("drummer", "bard"), ("cave", "cave"), ("desert", "desert"),
+    ("gherkin", "gherkin"), ("squat", "squat"), ("healer", "healer"), ("shaman", "shaman"), ("bard", "bard"), ("drummer", "bard"), ("cave", "cave"), ("desert", "desert"),
     ("frost", "frost"), ("scout", "forest"), ("forest", "forest"),
 ]
 
@@ -591,6 +602,21 @@ class Painter:
                      (ex-(2.9+.9*recess)*hs, ey+(2.7+.5*recess)*hs)],
                     lower, clip=g["cran"])
 
+    def _paint_lashes(self, p, ex, ey, eye_w, eye_h, blink, squint) -> None:
+        """The upper lid as one dark line, and two lashes that sweep back from its
+        outer corner. They go down with the lid when she blinks."""
+        ink, w, top = self.pal["ink"], 3.1 * eye_w, 2.3 * eye_h * (1.0 - 0.55 * squint)
+        corner = (ex - w, ey + 0.3 if blink else ey - 0.4)
+        if not blink:
+            p.line([corner, (ex - 0.62 * w, ey - 0.78 * top), (ex - 0.1 * w, ey - top), (ex + 0.85 * w, ey - 0.5 * top)], ink, 0.85)
+        fall = -1.0 if blink else 1.0
+        inner = (ex - 0.5 * w, ey + 0.3 if blink else ey - 0.86 * top)
+        for root, out, up in ((corner, 4.0, 1.5 * fall), (inner, 3.6, 2.9 * fall)):
+            tip, mid = (root[0] - out, root[1] - up), (root[0] - 0.55 * out, root[1] - 0.2 * up)
+            nx, ny = 0.3 * up * fall, 0.8
+            p.inner([(root[0], root[1] - ny), (mid[0] - nx, mid[1] - 0.8 * ny), (tip[0], tip[1], True),
+                     (mid[0] + nx, mid[1] + 0.8 * ny), (root[0], root[1] + ny)], ink, n=4)
+
     def far_ear(self, S, *, opposite=False):
         ring = opposite and "earring" in self.L["hats"]
 
@@ -658,7 +684,8 @@ class Painter:
         bx, by = ex, ey - 3.6*eye_h + (0.8 if squint > 0.3 else 0.0)
         heavy = 1.38 if kind == "brute" else 1.0
         brow_lift = (1.0-squint)*.25 if kind != 'host' else 0.
-        by -= brow_lift
+        # A brow over lashes is higher, so that each has its own place.
+        by -= brow_lift + (0.9 if L["lashes"] else 0.)
         p.inner([(bx - 4.2, by + .15), (bx - 1.5, by - .95*heavy),
                  (bx + 1.1, by - .7*heavy), (bx + 4.4, by + .8+.55*squint, True),
                  (bx + 3.7, by + 1.5+.55*squint), (bx - 3.8, by + .85)],
@@ -668,6 +695,8 @@ class Painter:
         else:
             p.line([(bx - 3.9, by + .1), (bx - .8, by - .5), (bx + 4.1, by + 1.05+.55*squint)],
                    ink, .78 * heavy)
+        if L["lashes"] and not dead:
+            self._paint_lashes(p, ex, ey, eye_w, eye_h, blink, squint)
         self._paint_mouth(p, g, hs, kind, mouth)
         if "mustache" in L["hats"]:
             nx, ny = 13.0, 6.8
@@ -761,6 +790,13 @@ class Painter:
             p.line([(-10, -6), (0, -11), (10, -8)], pal["cloth_sh"], 0.6)
             p.line([(-11, -9), (-1, -13), (8, -12)], pal["cloth_sh"], 0.6)
             p.shape([(-11, -4), (-17, 3), (-15, 8, True), (-12.5, 2), (-9, -2)], pal["cloth"], ink, OW * 0.8, shade=pal["cloth_sh"], d=(0.6, 0.8))
+        elif hat == "bow":
+            # Behind the crown, where the ear does not cover it.
+            x, y = -3.0, -12.5
+            for side in (-1, 1):
+                p.shape([(x, y), (x + side * 4.0, y - 4.2), (x + side * 7.6, y - 4.0), (x + side * 7.2, y + 2.6), (x + side * 3.8, y + 2.4)],
+                        pal["ribbon"], ink, OW * 0.8, shade=pal["ribbon_sh"], d=(0.8, 1.0))
+            p.ellipse((x, y - 0.4), (1.9, 2.1), pal["ribbon"], ink, OW * 0.8)
         elif hat == "scarf":
             p.shape([(-7, 7), (3, 9.5), (12, 8), (11, 12.5), (2, 14), (-7, 11.5)], pal["cloth"], ink, OW, shade=pal["cloth_sh"], light=pal["cloth_lt"], d=(0.8, 1.0))
             p.shape([(-6, 10), (-11, 17), (-8.5, 19, True), (-3.5, 12)], pal["cloth"], ink, OW * 0.8, shade=pal["cloth_sh"], d=(0.6, 0.8))

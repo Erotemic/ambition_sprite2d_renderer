@@ -47,6 +47,7 @@ from .player_robot_v3_gameplay import hurtbox_parts_for_rows
 from .player_robot_v3_double_jump import JETS as DOUBLE_JUMP_JETS
 from .player_robot_v3_actions import ACTIONS
 from .player_robot_v3_motion import EFFECT_ALIASES, MIRRORED, ROBOT_ROWS
+from .player_robot_v3_gait import cycle_travel
 from .player_robot_v3_strikes import STRIKE_SMEAR, STRIKES
 
 TARGET_NAME = "player_robot_v3"
@@ -1182,6 +1183,7 @@ def build_part_flipbook():
     feet = body_metrics(*size)["feet_pixel"]
     flipbook = build_rig_flipbook(TARGET_NAME, ROWS, published_frame, None, (feet["x"], feet["y"]), size, TWEENED_ROWS)
     flipbook.landmarks.update(pose_landmarks(flipbook))
+    flipbook.gait_cycle_px.update(cycle_travel())
     return flipbook
 
 
@@ -1285,6 +1287,8 @@ def _render_with_products(out_dir: str | Path, **opts):
         return paths, {"outputs": outputs}
     from ...authoring.part_flipbook import write_part_first
 
+    if outputs.get("flipbook") is not None:
+        outputs["flipbook"].gait_cycle_px.update(cycle_travel())
     parts = write_part_first(outputs, out_dir, lambda flipbook: pose_landmarks(flipbook, meta))
     flipbook = outputs.get("flipbook")
     if parts is None:
