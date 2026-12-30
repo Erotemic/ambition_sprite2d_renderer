@@ -47,6 +47,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("walk", 8, 95),
     ("ponder", 6, 108),
     ("lecture", 6, 94),
+    ("talk", 8, 92),
     ("idea", 6, 102),
     ("ram", 7, 80),
     ("hurt", 4, 90),
@@ -253,16 +254,16 @@ class Pose:
             self.smoke = 0.35 + max(0.0, s) * 0.3
             self.blink = frame_idx == nframes - 2
         elif anim == "walk":
-            self.root_x = s * 2.0
-            self.bob = abs(s) * 2.8 - 0.5
-            self.tilt = s * 2.0
-            self.roof_tilt = -s * 2.6
-            self.left_leg = -20.0 * s
-            self.right_leg = 20.0 * s
-            self.left_lift = max(0.0, -s) * 7.0
-            self.right_lift = max(0.0, s) * 7.0
-            self.left_arm = 14.0 * s
-            self.right_arm = -12.0 * s
+            # The near foot travels back during the first half of the step.
+            self.bob = 2.75 * c * c - 0.5
+            self.tilt = c * 1.8
+            self.roof_tilt = -c * 2.4
+            self.left_leg = -20.0 * c
+            self.right_leg = 20.0 * c
+            self.left_lift = max(0.0, -s) * 11.0
+            self.right_lift = max(0.0, s) * 11.0
+            self.left_arm = 14.0 * c
+            self.right_arm = -12.0 * c
             self.smoke = 0.25 + abs(s) * 0.25
         elif anim == "ponder":
             self.bob = s * 1.1
@@ -273,7 +274,7 @@ class Pose:
             self.book = math.sin(t * math.pi)
             self.mouth_open = 0.04
             self.smoke = 0.25
-        elif anim == "lecture":
+        elif anim in {"lecture", "talk"}:
             self.bob = s * 1.2
             self.tilt = s * 1.5
             self.roof_tilt = s * 1.2
@@ -282,6 +283,8 @@ class Pose:
             self.paper = 0.6 + max(0.0, s) * 0.35
             self.brow = -2.0
             self.mouth_open = 0.12 + max(0.0, s) * 0.06
+            if anim == "talk":
+                self.mouth_open = (0.0, 0.38, 0.16, 0.04, 0.0, 0.24, 0.42, 0.08)[frame_idx]
             self.smoke = 0.22
         elif anim == "idea":
             tt = _ease(t)
@@ -573,7 +576,7 @@ def _render_frame(anim: str, frame_idx: int, nframes: int) -> Image.Image:
             _line(d, [(bx - 7, by - 4), (bx + 0, by + 8)], BOOK_PAPER, 0.6)
 
         _put(img, ("book",), book, (near_hand[0] - 10, near_hand[1] - 2), "book")
-    if anim == "lecture" and pose.paper > 0.05:
+    if anim in {"lecture", "talk"} and pose.paper > 0.05:
         def paper(d) -> None:
             px, py = hx, hy
             _poly(d, [(px - 9, py - 12), (px + 7, py - 10), (px + 10, py + 10), (px - 8, py + 12)], PAPER, OUTLINE, 0.45)
