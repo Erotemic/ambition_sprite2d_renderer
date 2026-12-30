@@ -142,6 +142,21 @@ def steps(body, name):
     write(body, "dash", [replace(k, at=i/4) for i, k in enumerate(launch)], 38)
 
 
+def at_ease(body):
+    """The Director stands and talks: his weight on the rear leg, his arms down."""
+    stand = Key(0, near=(101, 87, 78), far=(84, 70, 62), torso=-2, head=3, lunge=-3, drop=2,
+                feet={"near": (-4, 0, 0), "far": (7, 0, 0)})
+    poses = []
+    for i in range(16):
+        breath = sin(tau * i / 16)
+        # The shoulders lift the arms a little, and the head follows late.
+        poses.append(replace(stand, at=i/16, torso=stand.torso + .9*breath,
+                             head=stand.head - 1.1*sin(tau * i/16 - .6), drop=stand.drop - .8*breath,
+                             near=(101 + 1.2*breath, 87 + 1.8*breath, 78 + 2*breath),
+                             far=(84 - 1*breath, 70 - 1.5*breath, 62 - 1.5*breath)))
+    write(body, "casual_idle", poses, 150, True, "idle")
+
+
 def fighter(body, name):
     stance = guard(name)
     prefix = "power_" if name == "power" else ""
@@ -430,6 +445,8 @@ def main():
         if name in ("officer", "power"):
             officer_moves(body, name)
         signatures(body, name)
+        if name == "director":
+            at_ease(body)
         if name == "power":
             power_moves(body)
 
