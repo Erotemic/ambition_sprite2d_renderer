@@ -76,7 +76,32 @@ def root(c, height, tip):
         board(c, 5, 0, 20, 3, SUN)
 
 
+def chalk_lunch(c, kit):
+    """A chalk mark on the gallery wall shows where to put the root."""
+    import math
+
+    def stroke(ink, *points):
+        for (x, y), (u, v) in zip(points, points[1:]):
+            scale = 1.45 / math.hypot(u-x, v-y)
+            a, b = (y-v)*scale, (u-x)*scale
+            polygon(c, ink, (x+a, y+b), (u+a, v+b), (u-a, v-b), (x-a, y-b))
+
+    orange = (255, 165, 72)
+    stroke(orange, (6, 32), (23, 9), (32, 16), (6, 32))
+    stroke(orange, (23, 19), (19, 15))
+    stroke(SALT, (26, 11), (28, 3))
+    stroke(SALT, (28, 14), (36, 5))
+    stroke(SALT, (30, 14), (39, 13))
+    stroke(SALT, (41, 22), (63, 21), (55, 14))
+    stroke(SALT, (64, 21), (55, 28))
+    stroke(SALT, (72, 31), (72, 21), (78, 16), (86, 18), (90, 24),
+           (103, 23), (115, 31), (71, 32))
+    stroke(SALT, (75, 19), (70, 7), (67, 5))
+    stroke(SALT, (84, 18), (86, 7), (90, 4))
+
+
 PIECES = {
+    "salt_chalk_lunch": Piece((0, 0, 118, 36), chalk_lunch, px=2),
     "boss_door_frame": Piece((0, 0, 80, 140), boss_door_frame, px=2),
     "salt_carrot_root": Piece((0, 0, 30, 262), lambda c, k: root(c, 262, False), px=2),
     "salt_carrot_tip": Piece((0, 0, 30, 90), lambda c, k: root(c, 90, True), px=2),

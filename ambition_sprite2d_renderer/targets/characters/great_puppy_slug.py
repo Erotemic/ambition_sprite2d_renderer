@@ -67,6 +67,8 @@ ROWS: List[Tuple[str, int, int]] = [
     ("cry", 16, 80),
     ("slam_tell", 8, 100),
     ("slam", 7, 50),
+    ("shake_tell", 10, 80),
+    ("shake", 12, 50),
     ("rush_tell", 8, 100),
     ("rush", 6, 70),
     ("spit_tell", 6, 110),
@@ -406,6 +408,19 @@ def _stalk_eye(mode: str):
     return K.solid(("stalk_eye", mode), shape, SKIN, detail, outline=LINE * 0.85, rim=0.0, shade=0.0)
 
 
+def _carrot_dream():
+    def paint(d) -> None:
+        for x, y, r in ((9, 17, 1.9), (6, 13, 2.8), (0, 0, 13)):
+            K.oval(d, K.at(x, y), r + 0.85, r + 0.85, INK)
+            K.oval(d, K.at(x, y), r, r, (247, 248, 230, 255))
+        K.poly(d, home([(2, -3), (0, -10), (4, -7), (7, -10), (6, -6), (10, -5), (4, -2)]), (49, 129, 76, 255))
+        K.poly(d, home([(-8, 9), (-2, -5), (1, -6), (6, -3), (6, 0)]), INK)
+        K.poly(d, home([(-6, 7), (-1, -4), (1, -5), (5, -2), (5, -0.5)]), (232, 98, 28, 255))
+        K.poly(d, home([(-3, 1), (0, -4), (2, -3)]), (255, 181, 67, 255))
+
+    return K.piece(("carrot_dream",), paint)
+
+
 def _star():
     def paint(d) -> None:
         for size, colour in ((4.4, INK), (3.0, STAR)):
@@ -469,6 +484,26 @@ def _slam(i: int, n: int) -> Pose:
     flat = P(tall=0.62, reach=10.0, head=(4.0, 12.0), ear=34.0, stalk=-60.0, eyes="wince", flank="wide", bud="wide")
     back = P(tall=0.92, reach=4.0, head=(1.0, 6.0), ear=8.0, stalk=-14.0, eyes="cross")
     return keys(i / (n - 1), [(0.0, fall), (0.17, flat), (0.5, flat), (1.0, back)])
+
+
+def _shake_tell(i: int, n: int) -> Pose:
+    # The foot stays flat as a wave goes from the tail to the head.
+    u = i / (n - 1)
+    brace = u * u * (3.0 - 2.0 * u)
+    return P(phase=u, amp=0.04 + 0.11 * brace, tall=1.0 - 0.15 * brace,
+             head=(-3.0 * brace, 9.0 * brace), puff=brace, eyes="wince",
+             ear=32.0 * brace, stalk=-28.0 * brace, flank="wide")
+
+
+def _shake(i: int, n: int) -> Pose:
+    # The ears and stalks follow the head a quarter cycle later.
+    phase = 2.0 * i / n
+    swing = math.sin(math.tau * phase)
+    trail = -math.cos(math.tau * phase)
+    return P(phase=phase, amp=0.14, tall=0.92 + 0.09 * trail,
+             head=(9.0 * swing, 3.0 + 5.0 * trail), reach=4.0 * swing,
+             ear=22.0 + 42.0 * trail, stalk=44.0 * trail, tail=-6.0 * swing,
+             tongue=0.45, jaw=0.5, eyes="closed", flank="closed")
 
 
 def _rush_tell(i: int, n: int) -> Pose:
@@ -537,7 +572,7 @@ def _death(i: int, n: int) -> Pose:
     return keys(i / max(1, n - 1), [(0.0, hit), (0.3, hit), (0.6, sag), (0.9, flat), (1.0, flat)])
 
 
-POSES = {"rest": _rest, "lie_down": _lie_down, "petted": _petted, "idle": _idle, "sleep": _sleep, "walk": _walk, "cry": _cry, "slam_tell": _slam_tell, "slam": _slam, "rush_tell": _rush_tell, "rush": _rush,
+POSES = {"rest": _rest, "lie_down": _lie_down, "petted": _petted, "idle": _idle, "sleep": _sleep, "walk": _walk, "cry": _cry, "slam_tell": _slam_tell, "slam": _slam, "shake_tell": _shake_tell, "shake": _shake, "rush_tell": _rush_tell, "rush": _rush,
          "spit_tell": _spit_tell, "spit": _spit, "dazed": _dazed, "hurt": _hurt, "death": _death}
 
 
@@ -581,6 +616,8 @@ def _render_frame(anim: str, i: int, n: int) -> Image.Image:
     for k, end in enumerate(stalks):
         K.place(img, _stalk_eye(eyes), end, f"stalk_eye_{k}", 0.0)
     K.place(img, _ear(True), on_head(-5.8, -6.8), "near_ear", turn * 0.8 + ear)
+    if anim == "sleep":
+        K.place(img, _carrot_dream(), (83.0, 24.0 + 1.6 * math.sin(math.tau * i / n)), "carrot_dream", 0.0)
     if anim == "dazed" or (anim == "hurt" and 0 < i < n - 1):
         for k in range(3):
             a = math.tau * (k / 3.0 + i / n)

@@ -1944,6 +1944,42 @@ def parts_apart():
         _PARTS_APART.reset(token)
 
 
+def _measure_gaits(book: PartFlipbook, sheet: Mapping[str, Any] | Path) -> None:
+    """Use the planted part of a step when the author gives no distance."""
+    import re
+    import sys
+    from statistics import fmean
+    from .motion_review import _planted_travel
+    from .texel_density import body_height
+
+    for row in ("walk", "run", "sprint", "item_walk", "item_run", "item_sprint"):
+        if row in book.gait_cycle_px or row not in book.clips or not book.row_looping.get(row, True):
+            continue
+        _, frames = book.clips[row]
+        if not frames:
+            continue
+        feet = {draw.track for draw in frames[0] if draw.track and
+                re.search(r"(?<![a-z])(foot|feet|boot|shoe|paw|hoof|toe)(?![a-z])", draw.track.lower())}
+        if not feet:
+            continue
+        # The pivots include the render scale. Remove only the extra texels
+        # of a high density part to get the distance in sheet pixels.
+        tracks = [{draw.track: draw.at for draw in frame if draw.track in feet} for frame in frames]
+        travel = [distance / book.texel_scale for foot in sorted(feet)
+                  if all(foot in track for track in tracks)
+                  if (distance := _planted_travel([track[foot] for track in tracks])) is not None]
+        if not travel:
+            continue
+        if isinstance(sheet, Path):
+            import yaml
+            sheet = yaml.safe_load(sheet.read_text())
+        height = body_height(sheet.get("body_metrics", {}))
+        if min(travel) < 0.15 * height or max(travel) > 1.25 * min(travel):
+            print(f"{book.target}.{row}: check foot travel {travel} for body height {height}", file=sys.stderr)
+            continue
+        book.gait_cycle_px[row] = fmean(travel)
+
+
 def publish_rig_flipbook(
     target: str,
     rows: Sequence[Tuple[str, int, int]],
@@ -1992,6 +2028,7 @@ def publish_rig_flipbook(
     flipbook = outputs.get("flipbook")
     if flipbook is not None:
         flipbook.gait_cycle_px.update(distances)
+        _measure_gaits(flipbook, Path(outputs["yaml"]))
     if flipbook is not None and outputs.get("spritesheet") is None:
         if part_rows is not None and selected != flipbook.clips.keys():
             raise ValueError(f"{target}: published rows differ from the recorded part rows")
@@ -2028,6 +2065,7 @@ def publish_rig_flipbook(
     flipbook.gait_cycle_px.update(distances)
     flipbook.row_looping = {row["animation"]: row["looping"] for row in sheet["rows"]
                             if "looping" in row and row["animation"] in flipbook.clips}
+    _measure_gaits(flipbook, sheet)
     if landmarks is not None:
         flipbook.landmarks.update(landmarks(flipbook))
     if require_parts:

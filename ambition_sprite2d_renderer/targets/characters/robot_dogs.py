@@ -2,8 +2,7 @@
 
 Each dog is a drawn profile: a silhouette of its own for the body, the head and
 the ears, over a shared four-contact gait. The far pair of legs is darker and a
-little behind. A dog that turns is drawn narrower and then faces the other way,
-as a cut-out does; it has no front view.
+little behind. Each joint follows its own side through the front view.
 
 Bolt and Trek are walking machines: a flat slab of a body, hip motors, four
 knees that all bend back, thin shins and ball feet, and a camera for a head.
@@ -20,7 +19,7 @@ from ._robot_defense import strike_pose
 from ...authoring.rig import two_bone_ik_spatial
 from ...authoring.surface_gait import sample_step
 from ._civic_nonhuman_rig import INK, DARK, SIZE, GROUND, YAW, context, paint, phase, target
-from ._side_view import SideScene, fill, ink, lens, limb, paper_turn, stroke
+from ._side_view import SideScene, fill, ink, lens, limb, stroke
 
 
 @dataclass(frozen=True)
@@ -50,15 +49,15 @@ ROBOTS = (
     RobotDog('robot_bolt', 'Bolt', 'Inspection quadruped',
              'Inspect assigned equipment and report detected faults.', 'inspection',
              '#f0c341', '#c08a2b', '#fff0a0', '#ef8a2c', '#9ff3f0',
-             38, 14, 10, 46, 10, 15, 6.0, 'Medium'),
+             38, 14, 10, 46, 18, 15, 6.0, 'Medium'),
     RobotDog('robot_fetch', 'Fetch', 'Companion dog',
              'Accompany the assigned companion and respond to approved requests.', 'pet',
              '#f1eee0', '#b3bfba', '#ffffff', '#3fa79f', '#a4ffe0',
-             23, 12, 12, 29, 6.5, 14.5, 9.0, 'Light'),
+             23, 12, 12, 29, 12, 14.5, 9.0, 'Light'),
     RobotDog('robot_trek', 'Trek', 'Search and rescue walker',
              'Locate people needing assistance and relay their positions to responders.', 'rescue',
              '#e08a52', '#a65a3f', '#ffd7a0', '#f2e6c4', '#c5f4fd',
-             38, 15, 11, 58, 12, 16, 6.6, 'Heavy'),
+             38, 15, 11, 58, 20, 16, 6.6, 'Heavy'),
 )
 
 # Lateral, down, forward. A lateral-sequence walk with 75% stance gives three
@@ -67,6 +66,7 @@ LEGS = (('right_hind', -1, -1, 0.), ('right_front', -1, 1, .25),
         ('left_hind', 1, -1, .5), ('left_front', 1, 1, .75))
 # Where the far pair stands, so that a dog at rest shows four legs.
 FAR = (7., -2.5)
+STANCE = .75
 
 
 def leg_pose(r, index, t, walking, bob=0., collapse=0., *, paw_strike=0., paw_windup=0.):
@@ -75,7 +75,7 @@ def leg_pose(r, index, t, walking, bob=0., collapse=0., *, paw_strike=0., paw_wi
     dog = r.style == 'pet'
     root = (side * w * .5, r.half_height * .25, front * l * .70)
     stride, lift, _ = sample_step(t + offset, 0., r.stride, r.stride * .68,
-                                  stance=.75) if walking else (0., 0., 0.)
+                                  stance=STANCE) if walking else (0., 0., 0.)
     goal = (side * w * .5,
             r.height - bob - collapse * r.height * .48 - lift,
             front * (l * (.74 if dog else .70) + 3 * collapse) + stride - (0 if dog else 1.5))
@@ -83,7 +83,7 @@ def leg_pose(r, index, t, walking, bob=0., collapse=0., *, paw_strike=0., paw_wi
         goal = (goal[0], goal[1] - 17*paw_strike - 12*paw_windup, goal[2] + 24*paw_strike - 5*paw_windup)
     # A dog's hind knee bends forward and its elbow bends back. On a walking
     # machine every knee bends back.
-    length = (r.height * .515,) * 2 if dog else (r.height * .55,) * 2
+    length = (r.height * .53,) * 2 if dog else (r.height * .55,) * 2
     knee, tip = two_bone_ik_spatial(root, goal, *length, (side * .02, 0., -front if dog else -1.),
                                     extension_margin=.4)
     return name, root, knee, tip, length
@@ -251,6 +251,53 @@ def lower_art(c, r, length, width):
     c.disk((0, 0), w*.36, r.accent, None)
 
 
+def project_joint(point, turn, front):
+    """The lateral axis comes into view as the long axis turns away."""
+    lateral, y, z = point
+    far = (1 + math.copysign(1., lateral)*turn) * .5
+    depth = 1 - turn*turn
+    x = turn * (z + far*FAR[0]) + lateral * depth * (2 if front else 1.4)
+    return x, y + far*FAR[1]*turn*turn - (0 if front else 4*depth)
+
+
+def rescue_pack(c, r):
+    ink(c, [(-15, -10), (-15, -25), (-11, -29), (11, -29), (15, -25), (15, -10)], '#7f9a78', (
+        fill([(-16,-17), (16,-17), (16,-9), (-16,-9)], '#5d775d'),
+    ), INK, 1.8)
+    ink(c, [(-18,-31), (-14,-37), (14,-37), (18,-31), (14,-26), (-14,-26)], r.accent, (
+        fill([(-18,-31), (18,-31), (15,-26), (-15,-26)], '#c9b88e'),
+    ), INK, 1.5)
+    for x in (-10,10):
+        c.line([(x,-37), (x,-26)], '#8c4a36', 2.4)
+
+
+def chest(c, r):
+    w, h = r.half_width + 3, r.half_height
+    ink(c, [(-w,-h*.6), (-w*.6,-h), (w*.6,-h), (w,-h*.6), (w,h*.5),
+            (w*.65,h), (-w*.65,h), (-w,h*.5)], r.shell, (
+        fill([(-w,0), (w,0), (w*.65,h), (-w*.65,h)], r.shadow),
+        stroke([(-w*.7,-h*.5), (w*.7,-h*.5)], r.light, 2),
+    ), INK, 2)
+    for x in (-6, 0, 6):
+        c.line([(x-1, 3), (x+1, 6)], DARK, 2)
+
+
+def face(c, r):
+    if r.style == 'pet':
+        c.oval((0, 0), 16, 14, r.shell, INK, 2)
+        c.oval((0, 1), 13.5, 9, DARK, INK, 1)
+        for x in (-7, 7):
+            c.oval((x, -1), 2, 3.6, r.lamp, None)
+        c.oval((0, 8), 8, 5, r.light, INK, 1.5)
+        c.oval((0, 6), 4, 2.5, DARK, None)
+    else:
+        ink(c, [(-16,-6),(-11,-11),(11,-11),(16,-6),(16,7),(10,10),(-10,10),(-16,7)],
+            r.shell, (fill([(-16,-4),(16,-4),(16,6),(-16,6)], DARK),), INK, 2)
+        lens(c, (0,0), 7.5, r, blink=False)
+        for x in (-11,11):
+            c.disk((x,0), 1.6, r.lamp, None)
+
+
 def view_frame(r, row='idle', i=0, n=12, yaw=45.):
     t = phase(row, i, n); a = math.tau*t
     strike = strike_pose(row, t)
@@ -259,9 +306,11 @@ def view_frame(r, row='idle', i=0, n=12, yaw=45.):
     hurt = math.sin(math.pi*t) if row == 'hit' else 0.
     dead = t*t*(3-2*t) if row == 'death' else 0.
     bob = -1.1*math.cos(4*a) if walk else .6*math.sin(a) if row == 'idle' else 0.
-    # The cut-out turn: narrow at the middle, with the head a little wider.
-    facing, width = paper_turn(yaw, YAW)
-    turn = facing*max(.24, width); head_turn = facing*max(.55, width)
+    turn = yaw / YAW
+    facing, width = math.copysign(1., turn), abs(turn)
+    onward = width <= .17
+    head_turn = facing * max(.65, width)
+    thickness = facing * (.72 + .28*width)
     c = SideScene(context(r), subpixel=True)
     cy = GROUND-r.height-5+bob+dead*r.height*.48
     l, h = r.half_length, r.half_height
@@ -271,7 +320,7 @@ def view_frame(r, row='idle', i=0, n=12, yaw=45.):
         return (middle+turn*x, cy+y)
 
     def part(name, at, key, art, *, angle=0., wide=None):
-        c.turn = turn if wide is None else wide
+        c.turn = thickness if wide is None else wide
         paint(c, name, at, (key, round(c.turn, 3)), art, angle=angle*facing)
 
     paw_out = r.style == 'rescue'
@@ -280,17 +329,19 @@ def view_frame(r, row='idle', i=0, n=12, yaw=45.):
 
     def draw_leg(index):
         name, side, front, _ = LEGS[index]
-        near = side == near_side
+        near = front > 0 if onward else side == near_side
         # Only the near paw strikes.
         name, root, knee, tip, lengths = leg_pose(
             r, index, t, walk, bob, dead,
             paw_strike=strike.extension if paw_out and near else 0.,
             paw_windup=strike.windup if paw_out and near else 0.)
         look = r if near else far_side(r)
-        ox, oy = (0., 0.) if near else FAR
-        p, q, s = (P(z+ox, y+oy) for _, y, z in (root, knee, tip))
-        c.turn = facing
-        side_key = (near, facing)
+        def project(point):
+            dx, dy = project_joint(point, turn, front > 0)
+            return middle + dx, cy + dy
+        p, q, s = map(project, (root, knee, tip))
+        c.turn = thickness
+        side_key = (near, round(thickness, 3))
         limb(c, name+'_lower', q, s, lengths[1], ('lower', side_key),
              lambda c: (lower_art if dog else shin_art)(c, look, lengths[1], r.lower_width))
         limb(c, name+'_upper', p, q, lengths[0], ('upper', front, side_key),
@@ -298,8 +349,8 @@ def view_frame(r, row='idle', i=0, n=12, yaw=45.):
              else motor_leg_art(c, look, lengths[0], r.upper_width))
         part(name+'_paw', s, ('paw', near), lambda c: paw_art(c, look))
 
-    far = [j for j, leg in enumerate(LEGS) if leg[1] != near_side]
-    near = [j for j, leg in enumerate(LEGS) if leg[1] == near_side]
+    far = [j for j, leg in enumerate(LEGS) if (leg[2] < 0 if onward else leg[1] != near_side)]
+    near = [j for j, leg in enumerate(LEGS) if j not in far]
     for j in far:
         draw_leg(j)
 
@@ -311,7 +362,7 @@ def view_frame(r, row='idle', i=0, n=12, yaw=45.):
             ink(c, [(-3.5, 1), (-6, -9), (-2, -20), (5, -25), (4, -16), (5, -7), (3.5, 1)], r.shell, (
                 fill([(-8, 2), (-2, -8), (-1, -20), (-8, -20)], r.shadow),
             ), INK, 1.6)
-        part('tail', P(-l*1.02, -h*.45), 'tail', tail_art, angle=lean)
+        part('tail', P(-l*1.02, -h*.45), 'tail', tail_art, angle=lean*width)
     # Inspection: a guarded nose shove. Companion: a muzzle thrust. Rescue: a
     # planted three-foot brace while the near front paw pushes a threat away.
     forward, up = {'inspection': (l+13, -6), 'pet': (l+3, -h-16), 'rescue': (l+7, -h-25)}[r.style]
@@ -346,10 +397,15 @@ def view_frame(r, row='idle', i=0, n=12, yaw=45.):
         ), INK, 1.7)
         # The collar.
         ink(c, [(-w*1.05, span*.64), (w*1.05, span*.64), (w*.98, span*.84), (-w*.98, span*.84)], '#d6455a', w=1.2)
-    c.turn = facing
-    limb(c, 'neck', root, s, span, ('neck', facing), neck_art)
+    if onward and r.style == 'rescue':
+        part('pack', P(-18, 0), 'pack', lambda c: rescue_pack(c, r), wide=1.)
+    c.turn = thickness
+    limb(c, 'neck', root, s, span, ('neck', round(thickness, 3)), neck_art)
 
-    part('body', P(0, 0), 'body', lambda c: body_art(c, r))
+    if onward:
+        part('body', P(0, 0), 'chest', lambda c: chest(c, r), wide=1.)
+    else:
+        part('body', P(0, 0), 'body', lambda c: body_art(c, r), wide=facing*max(.5, width))
     for j in near:
         draw_leg(j)
 
@@ -363,6 +419,12 @@ def view_frame(r, row='idle', i=0, n=12, yaw=45.):
         at = (P(head[0], head[1])[0]+head_turn*x, cy+head[1]+y)
         part(name, at, name, lambda c: ear_art(c, look),
              angle=nod+flick-26*pet-22*strike.extension-30*dead-18*hurt+12*strike.windup, wide=head_turn)
+    if onward:
+        if dog:
+            for side, name in ((-1, 'far_ear'), (1, 'near_ear')):
+                part(name, (P(*head)[0]+side*12, cy+head[1]-10), name, lambda c: ear_art(c, r), wide=-side)
+        part('head', P(*head), 'face', lambda c: face(c, r), wide=1.)
+        return c.finish(ground_lock=True)
     if dog:
         ear('far_ear', 7, far_side(r))
     blink = row == 'idle' and i in (5, 6) or hurt > .65 or pet > .28
@@ -385,5 +447,6 @@ DOG_PARENTS = {**PARENTS, 'tail': 'body', 'near_ear': 'head', 'far_ear': 'head'}
 TARGETS = {r.target: target(r, view_frame, DOG_PARENTS if r.style == 'pet' else PARENTS, family='robot_dog',
                             body={'body_plan': 'Quadruped', 'body_kind': 'Standard',
                                   'mass_class': r.mass, 'locomotion_hint': 'Walk'},
+                            gait_cycle_px={row: 2*r.stride/STANCE for row in ('walk', 'walk~mirrored')},
                             extra_rows=(('petted', 20, 100),)) for base in ROBOTS
            for r in (base, replace(base, target=base.target+"_booties", booties=True))}
