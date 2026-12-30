@@ -46,6 +46,8 @@ JOBS = {
     "air_back": [("sybil_brother", "attack_side", (-15, 0), -1, 0, (-10, 0))],
     "air_up": [("sybil_red", "attack_side", (6, -20), 1, -44, (0, -12))],
     "air_down": [("sybil_tank", "walk", (10, 14), 1, -8, (2, 22))],
+    # She throws Sybil up from under her feet, and falls (`smash.flight`, one for each throw).
+    "thrower": [("sybil_blue", "attack_side", (-3, 44), 1, -30, (0, 0))],
 }
 ROWS = [(f"sybil_{job}", COUNT, FRAME_MS) for job in JOBS]
 FX = {"cue_family": "generic_action", "residency": "OwnedByCharacter", "owners": ["npc_sybil"], "fade": "InItsFrames"}
@@ -110,6 +112,10 @@ def render_frame(row: str, index: int, count: int):
             angle = math.radians(turn + 300 * part)
             x, y = MIDDLE + PX * 27 * math.cos(angle), MIDDLE + PX * 27 * math.sin(angle)
             turn = math.degrees(angle) + 90
+        if job == "thrower" and index > 3:
+            fallen = (index - 3) / (count - 5)
+            y += PX * 15 * fallen**2
+            turn += 34 * fallen
         if index <= last:
             pose = _poses(look, clip)[min(index, 9)]
             if facing < 0:
