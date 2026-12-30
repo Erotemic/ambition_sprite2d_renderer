@@ -1347,7 +1347,7 @@ def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant, *, sheet
         worn.fields = [(k, v) for k, v in worn.fields if k in ("base", "shift")]
     root.fields = [
         (k, Map_([]) if k == "clips" else v) for k, v in root.fields
-        if k not in ("tracks", "track_parents", "pose_tracks", "baked_clips", "landmarks", "track_geometry", "paints")
+        if k not in ("tracks", "head_tracks", "track_parents", "pose_tracks", "baked_clips", "landmarks", "track_geometry", "paints")
     ]
     ron_dst.parent.mkdir(parents=True, exist_ok=True)
     for image, name in zip(packed.pages, names):
