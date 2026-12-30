@@ -34,14 +34,16 @@ BRASS = (226, 172, 84)
 SHINE = (255, 232, 170)
 #: The ground is this far down the picture, and a pixel of the world is a pixel of the picture.
 FLOOR = 288.0
+CROWN = 22.0
 RISE, RISES_S, FALLS_AT_S, GONE_S = 250.0, 0.55, 0.9, 1.15
 
 
 def height(seconds: float) -> float:
     if seconds < FALLS_AT_S:
-        return RISE * min(1.0, seconds / RISES_S)
+        # The dome of the crown is under his feet.
+        return max(0.0, (RISE - CROWN) * min(1.0, seconds / RISES_S))
     left = 1.0 - (seconds - FALLS_AT_S) / (GONE_S - FALLS_AT_S)
-    return RISE * max(0.0, left) ** 1.5
+    return (RISE - CROWN) * max(0.0, left) ** 1.5
 
 
 def _edge(up: float, tall: float, seconds: float, side: int) -> float:
