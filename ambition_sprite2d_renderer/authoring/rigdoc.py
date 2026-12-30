@@ -1279,6 +1279,13 @@ class RigDocument:
                 )
             )
 
+        # Record the bone group before the painter combines the parts.
+        head_bones = {"head"}
+        while True:
+            children = {bone["name"] for bone in self.bones if bone.get("parent") in head_bones}
+            if children <= head_bones:
+                break
+            head_bones.update(children)
         for slot, (part, sprite) in enumerate(paint_items):
             paint_part(
                 img,
@@ -1291,6 +1298,7 @@ class RigDocument:
                 sprite=sprite,
                 transform_cache=self._sprite_transform_cache,
                 rotated_sprite=prepared_rotations.get(slot),
+                on_head=part.get("bone") in head_bones,
             )
         if ss == 1:
             return img
@@ -1722,6 +1730,7 @@ def blit_rotated(
     transform_cache: Optional[SpriteTransformCache] = None,
     rotated_sprite: Optional[Image.Image] = None,
     part_name: Optional[str] = None,
+    on_head: bool = False,
     resample=None,
     scale_x: float = 1.0,
     scale_y: float = 1.0,
@@ -1842,6 +1851,7 @@ def paint_part(
     sprite: Optional[Union[SpriteRaster, Tuple[Image.Image, Point]]] = None,
     transform_cache: Optional[SpriteTransformCache] = None,
     rotated_sprite: Optional[Image.Image] = None,
+    on_head: bool = False,
 ) -> None:
     bone_name = part.get("bone")
     if bone_name not in world:
@@ -1902,6 +1912,7 @@ def paint_part(
             transform_cache=transform_cache,
             rotated_sprite=rotated_sprite,
             part_name=str(part.get("name") or bone_name),
+            on_head=on_head,
             scale_y=sy,
         )
         return

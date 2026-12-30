@@ -116,6 +116,7 @@ def add(book, style: Silhouette, texels_per_unit: float) -> None:
     for track in tracks - {None}:
         if track in book.track_parents:
             book.track_parents[track + "_edge"] = book.track_parents[track]
+    book.head_tracks |= frozenset(t + "_edge" for t in tracks if t in book.head_tracks)
     book.pose_tracks = frozenset(book.pose_tracks | {t + "_edge" for t in tracks if t in book.pose_tracks})
 
 

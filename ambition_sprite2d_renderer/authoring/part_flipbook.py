@@ -50,7 +50,7 @@ from .rig import smoothstep
 #: Version of the published ``<target>_parts.ron`` schema. 2 added the track
 #: table (each draw's identity across frames) and the per-clip tween policy. 3
 #: added the placement rule, a draw's opacity and a frame's opacity.
-PART_FLIPBOOK_SCHEMA_VERSION = 11
+PART_FLIPBOOK_SCHEMA_VERSION = 12
 
 #: The tracks whose recorded geometry the game reads: `LANDMARK_TRACKS` and
 #: `BOX_TRACKS` of `ambition_sprite_sheet::character::landmarks_published`.
@@ -167,6 +167,7 @@ class PartFlipbook:
     gait_cycle_px: Dict[str, float] = field(default_factory=dict)
     #: Tracks whose pose can tween across a raster change.
     pose_tracks: frozenset[str] = frozenset()
+    head_tracks: frozenset[str] = frozenset()
     #: The sheet-clock rule of each clip that declares one.
     row_looping: Dict[str, bool] = field(default_factory=dict)
     #: Set for a look: how its few parts change the base table (`part_look`).
@@ -300,6 +301,9 @@ class PartFlipbook:
             track_index = {name: index for index, name in enumerate(tracks)}
         if self.paints or self.mask_rects:
             schema = 11
+        head_tracks = [t for t in tracks if t.removesuffix("~mirror") in self.head_tracks or t in self.head_tracks]
+        if head_tracks:
+            schema = 12
         lines = [
             "(",
             f"    schema_version: {schema},",
@@ -323,6 +327,8 @@ class PartFlipbook:
         lines.append("    ],")
         if tracks:
             lines.append("    tracks: [" + ", ".join(f'"{name}"' for name in tracks) + "],")
+        if head_tracks:
+            lines.append("    head_tracks: [" + ", ".join(f'"{name}"' for name in head_tracks) + "],")
         if self.paints:
             colour = lambda slot: "(" + ", ".join(num(value) for value in slot) + ")"
             entries = ", ".join(f"({track_index[track]}, ({', '.join(map(colour, paint))}))" for track, paint in self.paints.items())
@@ -562,6 +568,7 @@ class PartFlipbook:
             track_parents=track_parents,
             gait_cycle_px=table.get("gait_cycle_px", {}),
             pose_tracks=frozenset(names),
+            head_tracks=frozenset(table.get("head_tracks", [])),
             track_geometry={
                 row: {track: [None if g is None else (in_texels(g[0]), in_texels(g[1])) for g in frames]
                       for track, frames in row_tracks.items()}
@@ -902,6 +909,7 @@ class PaintedPart:
     grid: bool = False
     bound: bool = False
     parent: Optional[str] = None
+    on_head: bool = False
     joined: bool = False
     resample_local: bool = False
 
@@ -989,7 +997,7 @@ def _rigid_runs(ops: list, record: "PaintRecord", pose_tracks: frozenset[str]) -
         if (not isinstance(op, PaintedPart) or op.name in bound or op.grid
                 or not op.exact or op.scale_x != 1.0 or op.opacity != 1.0):
             return None
-        return (round(op.world[0]), round(op.world[1]), op.degrees, op.scale_y, op.group, op.bilinear, op.resample_local)
+        return (round(op.world[0]), round(op.world[1]), op.degrees, op.scale_y, op.group, op.bilinear, op.resample_local, op.on_head)
 
     out: list = []
     last_key = None
@@ -1404,6 +1412,7 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
                 # reads back as recorded.
                 scale_x=round(float(kwargs.get("scale_x", 1.0)), 4),
                 scale_y=round(float(kwargs.get("scale_y", 1.0)), 4),
+                on_head=kwargs.get("on_head", False),
                 bound="part_parent" in kwargs,
                 parent=kwargs.get("part_parent"),
                 resample_local=kwargs.get("resample_local", False),
@@ -2208,6 +2217,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     frame_opacity: Dict[str, List[float]] = {}
     observed_parents: Dict[str, set[Optional[str]]] = {}
     unbound = set()
+    head_tracks = set()
     joined_geometry = {}
     supplied_parents = track_parents or {}
     placements = set()
@@ -2296,6 +2306,8 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
             supersampled = set()
             for op in ops:
                 if isinstance(op, PaintedPart):
+                    if op.on_head:
+                        head_tracks.add(op.name)
                     observed_parents.setdefault(op.name, set()).add(op.parent)
                     if not op.bound:
                         unbound.add(op.name)
@@ -2427,6 +2439,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
             for draw in frame:
                 if draw.track not in varying:
                     draw.parent = None
+    flipbook.head_tracks = frozenset(head_tracks & present)
     flipbook.pose_tracks = (pose_tracks | varying) & present
     flipbook.track_parents = parents
     from .part_hierarchy import validate_hierarchy
@@ -3036,12 +3049,15 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
     from .part_hierarchy import mounted_tracks
 
     pose_bindings = mounted_tracks(flipbook.clips)
+    head_tracks = set(flipbook.head_tracks)
     parents = dict(flipbook.track_parents)
 
     def candidates(clips) -> Dict[str, Tuple[str, tuple]]:
         protected = set(parents) | set(parents.values()) | flipbook.pose_tracks | pose_bindings
 
         def can_merge(a, b):
+            if (a in head_tracks) != (b in head_tracks):
+                return False
             if b in flipbook.pose_tracks or a in pose_bindings or b in pose_bindings:
                 return False
             if parents.get(b) != a:
@@ -3125,6 +3141,8 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
             trial = merged_pair(clips, a, b, rel, retain_parent)
             if trial is not None and texels(trial) <= texels(clips):
                 clips, progress, changed = trial, True, True
+                if a in head_tracks and not retain_parent:
+                    head_tracks.add(f"{a}+{b}")
                 if retain_parent:
                     del parents[b]
                     parents = {child: a if parent == b else parent for child, parent in parents.items()}
@@ -3138,7 +3156,8 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
         row: (duration, [[_replace(d, part=remap[d.part]) for d in draws] for draws in frames])
         for row, (duration, frames) in clips.items()
     }
-    return _replace(flipbook, parts=[parts[i] for i in used], clips=clips, track_parents=parents, rects=[], pages=[])
+    return _replace(flipbook, parts=[parts[i] for i in used], clips=clips, track_parents=parents,
+                    head_tracks=frozenset(head_tracks), rects=[], pages=[])
 
 
 #: The lossless transforms of a raster (PIL transpose ops): the linear part

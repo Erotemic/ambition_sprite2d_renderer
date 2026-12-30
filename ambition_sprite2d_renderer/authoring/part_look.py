@@ -122,7 +122,8 @@ def joined(look: PartFlipbook, base: PartFlipbook) -> PartFlipbook:
                 raise ValueError(f"{row}: the base does not draw {sorted(following)}")
             merged.append(out)
         clips[row] = (duration, merged)
-    return replace(base, target=look.target, parts=base.parts + look.parts, clips=clips, rects=[], pages=[], over=None)
+    return replace(base, target=look.target, parts=base.parts + look.parts, clips=clips,
+                   head_tracks=(base.head_tracks - without) | look.head_tracks, rects=[], pages=[], over=None)
 
 
 def build_look(target: str, base: PublishedSheet, look_rigs: Dict[str, Path],
