@@ -8,7 +8,7 @@ looping frames, four across and two down, drawn to be held about ten a second:
 - ``corona``: the same ring at rest: plain even spikes in one flat colour, and
   light inside that is white at the rim and clears toward the body;
 - ``surge``: one teardrop of large curved spikes, clear in its middle and flat on the ground;
-- ``soar``: the same teardrop in the air, closed under the feet;
+- ``soar``: a body on fire that flies: four flat layers of flame from before the body to a ragged tail;
 - ``shroud``: a dark painted mass with a ragged edge, a bright inner cloud,
   and motes;
 - ``instinct``: a tall column close to the body, white at the skin, with wisps
@@ -262,13 +262,50 @@ def surge(i, H, foot=None):
     return np.dstack([edge,mid,core,0*x])*np.clip(near/.10,0,1)[...,None]
 
 
-#: How far under the feet the fire of a body in the air closes.
-UNDER = -.14
+#: How far before the body its fire closes when it flies.
+UNDER = -.17
+#: The flames of ``soar``, from the back: how many tongues on a side, how wide and how long, where in the loop, and its ink.
+FLAMES = ((7, 1.18, 1.03, .0, "edge"), (7, 1.06, .97, .0, "mid"), (6, .86, .84, .37, "spark"), (5, .64, .66, .71, "core"))
+
+
+def _lick(x, y, size, lean):
+    """A piece of flame that has come loose: round below, and a hooked point above."""
+    low = bez(np.array([-.5, 0]), np.array([0, -.75]), np.array([.5, 0])); right = bez(np.array([.5, 0]), np.array([.42, .6]), np.array([lean, 1.5])); left = bez(np.array([lean, 1.5]), np.array([-.2, .7]), np.array([-.5, 0]))
+    return np.vstack([low, right, left]) * size + np.array([x, y])
+
+
+def _tongue(x, low, high, wide, bend):
+    """A lick inside the fire, from its foot to a bent point."""
+    mid = (low + high) / 2; tip = np.array([x + bend, high])
+    return np.vstack([bez(np.array([x - wide, low]), np.array([x - wide * 1.5, mid]), tip), bez(tip, np.array([x + wide * .7, mid]), np.array([x + wide, low])), bez(np.array([x + wide, low]), np.array([x, low - wide]), np.array([x - wide, low]))])
 
 
 def soar(i, H):
-    """``surge`` for a body in the air: it closes under the feet."""
-    return surge(i, H, UNDER)
+    """Real fire round a body that flies: four flat layers of flame, black at the edge and yellow in the heart, that stream from
+    ahead of it to a ragged tail, with licks inside and pieces that tear loose. A slow body stands in the same fire, and it rises."""
+    p = i / FRAMES; ink = {}
+    for k, wide, tall, phase, name in FLAMES:
+        polys = shapes((p + phase) % 1, k, (wide, tall, UNDER * (1 - tall)), 3 * k, UNDER)
+        if name in ("edge", "mid"):                     # the pieces that tear loose, each with its black edge
+            grow = .032 if name == "edge" else 0
+            for n in range(9):
+                r = np.random.RandomState(40 + n); a = (r.uniform() + p) % 1; side = 1 if n % 2 else -1
+                size = (.15 + .07 * r.uniform()) * (1 - a) ** .7 * min(1, a * 6)
+                if size > .03: polys.append(_lick(side * (.30 + .30 * r.uniform()) * (1 - .55 * a), .55 + 1.25 * a, size + grow, .35 * side * math.sin(6 * a + n)))
+        ink[name] = A(mask(polys, H, flat=False))
+    # Licks inside: dark ones that show how fast it streams, and bright ones over them.
+    dark, bright = [], []
+    for n in range(12):
+        r = np.random.RandomState(n + 7); a = (r.uniform() + p * (1 + n % 2)) % 1; x = r.uniform(-.40, .40) * (1 - .45 * a); low = -.05 + 1.35 * a; long = .30 + .28 * r.uniform()
+        (dark if n % 3 == 0 else bright).append(_tongue(x, low, low + long, .020 + .022 * r.uniform(), .07 * math.sin(9 * a + n)))
+    dark, bright = A(mask(dark, H, flat=False)), A(mask(bright, H, flat=False))
+    over = lambda below, above: below * (1 - above)
+    bright = bright * ink["spark"]; core = np.clip(over(ink["core"], dark) + bright, 0, 1); spark = over(over(ink["spark"], ink["core"]), np.clip(dark + bright, 0, 1))
+    mid = np.clip(over(ink["mid"], ink["spark"]) * (1 - bright) + dark * ink["spark"], 0, 1); edge = over(ink["edge"], ink["mid"])
+    u = H / (Y1 - Y0); whole = Image.fromarray((np.clip(ink["edge"], 0, 1) * 255).astype("uint8")); glow = np.clip(A(blur(whole, u * .06)), 0, 1) * (1 - ink["edge"])
+    mid = mid + .35 * glow
+    yy, xx = np.mgrid[:H, :mid.shape[1]]; x, y = X0 + xx / u, Y1 - yy / u; near = np.minimum(np.minimum(x - X0, X1 - x), np.minimum(y - Y0, Y1 - y))
+    return np.dstack([edge, mid, core, spark]) * np.clip(near / .05, 0, 1)[..., None]
 
 
 #: The nose of the flight shell, ahead of the fist, and where its tail closes.

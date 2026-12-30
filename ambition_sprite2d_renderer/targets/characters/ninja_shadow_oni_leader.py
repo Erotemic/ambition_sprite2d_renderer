@@ -984,6 +984,8 @@ WINDMILL_FRAMES, WINDMILL_FRAME_MS = 40, 60
 WINDMILL_RELEASE, WINDMILL_CATCH = 11, 34
 #: The star's radius in his hand, in the units of this figure.
 WINDMILL_RADIUS = 32.0
+#: The quick throw of a match, and the frame the star leaves his hand on.
+QUICK_FRAMES, QUICK_FRAME_MS, QUICK_RELEASE = 18, 36, 7
 
 
 @X.row
@@ -1000,13 +1002,26 @@ def windmill_throw(i: int, n: int):
     settle = dict(wait, hip=(7.4, 13.8), lean=16.0)
     taken = P(hip=(-5.0, 9.0), lean=-9.0, head=(0.0, 0.0, 4.0), fa=(15.0, 7.0), fh="fist", nf=(-17.0, 0.0, 0.0), ff=(15.0, 2.0, 0.0), eyes="wide",
               hem=(1.0, 4.0), **away)
+    if n == QUICK_FRAMES:
+        a = QUICK_RELEASE
+        return X.keys(i, [(0, ready), (1, behind), (3, over), (a - 1, coil), (a, loose), (a + 4, loose), (a + 7, wait), (n - 1, ready)])
     a, b = WINDMILL_RELEASE, WINDMILL_CATCH
     return X.keys(i, [(0, ready), (2, behind), (3, behind), (5, over), (8, over), (a - 1, coil), (a, loose), (a + 3, loose), (a + 7, wait), (a + 13, settle),
                       (b - 3, wait), (b, wait), (b + 1, taken), (b + 2, taken), (b + 4, behind), (n - 1, ready)])
 
 
+@X.row
+def windmill_quick(i: int, n: int):
+    """The same throw in one motion, for a match: he does not stand and wait for the star."""
+    return windmill_throw(i, n)
+
+
 def _windmill_in_hand(ctx) -> List[Stamp]:
     """The star behind him, and his hand closed on its ring."""
+    if ctx.anim == "windmill_quick" and 1 <= ctx.i < QUICK_RELEASE:
+        turn, wide = round((0.35 + 0.9 * ctx.i) % (math.tau / 4), 2), 0.5 if ctx.i == 1 else 1.0
+        return [(K.piece(("oni_leader_windmill", turn, wide, ctx.i > 2), lambda d: windmill_shuriken.paint(
+            d, (K.home[0] * K.scale, K.home[1] * K.scale), turn, WINDMILL_RADIUS / windmill_shuriken.TIP * K.scale, streak=ctx.i > 2, wide=wide)), ctx.far_hand, "windmill", 0.0)]
     if ctx.anim != "windmill_throw":
         return []
     out_at, home_at = 3, WINDMILL_CATCH + 4
@@ -1027,6 +1042,7 @@ def _windmill_in_hand(ctx) -> List[Stamp]:
 
 X.layers["back"].append(_windmill_in_hand)
 X.rows.append(("windmill_throw", WINDMILL_FRAMES, WINDMILL_FRAME_MS))
+X.rows.append(("windmill_quick", QUICK_FRAMES, QUICK_FRAME_MS))
 
 
 def _blade_hitbox(row, count, active):
