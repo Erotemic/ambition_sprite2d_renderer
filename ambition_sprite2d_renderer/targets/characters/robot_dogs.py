@@ -67,11 +67,11 @@ LEGS = (('right_hind', -1, -1, 0.), ('right_front', -1, 1, .25),
 # Where the far pair stands, so that a dog at rest shows four legs.
 FAR = (7., -2.5)
 STANCE = .75
-TROT_STANCE = .35
+TROT_STANCE = .25
 
 
 def trot_distance(r):
-    return 2.2 * r.height
+    return 3.2 * r.height
 
 
 def leg_pose(r, index, t, walking, bob=0., collapse=0., *, trot=False, paw_strike=0., paw_windup=0.):
@@ -83,7 +83,8 @@ def leg_pose(r, index, t, walking, bob=0., collapse=0., *, trot=False, paw_strik
         # Diagonal pairs share a contact. Both pairs lift before the next step.
         offset = 0. if side == front else .5
         reach = trot_distance(r) * TROT_STANCE * .5
-        stride, lift, _ = sample_step(t + offset, 0., reach, r.height * .29, stance=TROT_STANCE)
+        stride, lift, _ = sample_step(t + offset, 0., reach, 1., stance=TROT_STANCE)
+        lift = r.height * .36 * math.sqrt(max(0., lift))
     else:
         stride, lift, _ = sample_step(t + offset, 0., r.stride, r.stride * .68,
                                       stance=STANCE) if walking else (0., 0., 0.)
@@ -447,7 +448,8 @@ def view_frame(r, row='idle', i=0, n=12, yaw=45.):
          lambda c: head_art(c, r, blink, 1-dead, talking), angle=nod, wide=head_turn)
     if dog:
         ear('near_ear', 0, r)
-    return c.finish(ground_lock=True)
+    # Both pairs of paws leave the ground during the trot.
+    return c.finish(ground_lock=not trot)
 
 
 PARENTS = {'neck': 'body', 'head': 'neck'}
