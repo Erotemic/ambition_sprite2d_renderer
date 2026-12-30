@@ -4,7 +4,7 @@ from dataclasses import replace
 import pytest
 
 from ambition_sprite2d_renderer.targets.characters import galwah_v2, mallory_malice_v2  # noqa: F401  (they fill the table of colours)
-from ambition_sprite2d_renderer.targets.characters import alice_v3, bob_v2, earl_v2, eve_v2, fia_v4, mallory_v2, oiler_v2  # noqa: F401
+from ambition_sprite2d_renderer.targets.characters import alice_v3, bob_v2, earl_v2, eve_v2, fia_v4, mallory_v2, oiler_v2, sybil_v2  # noqa: F401
 from ambition_sprite2d_renderer.targets.characters._alice_v3.head import C
 from ambition_sprite2d_renderer.targets.characters._cast import palette, swaps as table
 

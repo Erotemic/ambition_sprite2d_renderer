@@ -12,3 +12,6 @@ Bob v2 (`targets/characters/_bob_v2/`) was measured from `turnaround.webp` with 
 `bob_quarter.edits` is an example. Keep the edits, not only the result: they say what was decided, and they run again on a new trace.
 
 `ask_sheet.py` asks the sheet about one part (its outline, or its width along a limb). Use the numbers in the drawing code, which stays the source.
+
+After you publish a character, use the exploded view to examine its layers, covered shapes and joints:
+`scripts/dev/cast_parts.py` in the Ambition repository (guide: `docs/tools/generated-visual-tools.md`).
