@@ -17,6 +17,7 @@ from typing import Dict, List, Sequence, Tuple
 from PIL import Image
 
 from ...authoring import rigdoc
+from ._cast import stride
 from ...authoring.canvas_detail import canvas_detail
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
@@ -104,6 +105,7 @@ class BobDocument:
         key = clip, round(t, 5)
         if key not in self._solved:
             pose, view = motion.pose_at(clip, t)
+            pose = stride.on_path(pose, clip, t)
             self._solved[key] = parts.figure(motion.look_at(clip, t), self.view or view, pose)
             if len(self._solved) > 400:
                 self._solved.popitem(last=False)
@@ -364,8 +366,7 @@ def render(out_dir: str | Path, *, rows: Sequence[str] | None = None, **opts) ->
     outputs = build_sheet(parts=True, frame_transform_out=frame_transform, target=TARGET_NAME, rows=made, render_fn=render_frame, out_dir=out_dir, frame_size=size, auto_crop=False,
                           actor_metadata=actor_metadata(), body_metrics_fn=body_metrics, pose_bodies="authored", sheet_tuning={"collision_scale": 2.08},
                           animation_key_map={n: n for n, _, _ in made}, attack_hitboxes=attack_hitboxes(), pose_tracks=body_tracks(made))
-    clips = motion.data()["clips"]
-    travel = {r: clips[r]["travel"] for r in ("walk", "run") if clips[r].get("travel")}
+    travel = stride.travel(RENDER_SCALE / SCALE)
     flipbook = publish_rig_flipbook(TARGET_NAME, made, render_frame, outputs, frame_transform, out_dir, gait_cycle_px=travel)
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(flipbook.values())
