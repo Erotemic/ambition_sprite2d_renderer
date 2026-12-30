@@ -132,9 +132,15 @@ class Fia(Actor):
             field(canvas, lambda under: rigdoc.composite_canvas(under, body), self.extent(self.posed(row, self.time(row, index, count))[1]), index / max(1, count), level, amount + .12 * surge, surge); body = canvas
         return strike_fx.compose(body, self, row, index, count)
 
+    def earlier(self):
+        """The form that she changes from, in the same palette (``cast_swaps``)."""
+        name = self.name if self.name in BEFORE else self.name.rsplit("_", 1)[0]
+        before = actor(BEFORE[name])
+        return replace(before, palette=self.palette) if self.palette else before
+
     def change(self, index, count):
         """Into this look from the look before it."""
-        before = actor(BEFORE[self.name]); t = index / max(1, count - 1); leaving = self.target == "fia"; u = 1 - t if leaving else t; new = t >= .5; who = self if new else before
+        before = self.earlier(); t = index / max(1, count - 1); leaving = self.target == "fia"; u = 1 - t if leaving else t; new = t >= .5; who = self if new else before
         pose = who.posed("idle", 0.0); body = who.draw([(*pose, 1.0, None)]); mask = who.draw([(*pose, 1.0, None)], to_read=True); sil = V3.Silhouette(mask)
         back, front = V3.swirl_layers(sil, body.size, u, V3.SWIRL_STRENGTH.get(self.target, 1.0)); canvas = Image.new("RGBA", body.size)
         rigdoc.composite_layer(canvas, back, (0, 0), name="swirl_back"); rigdoc.composite_canvas(canvas, body, (0, 0)); filled, amount = V3.shroud_reach(u)
