@@ -388,6 +388,11 @@ class TrainMotion:
     sparks: float = 0.
     #: It pulls cars: a low drawbar is out behind it on the rails.
     couples: bool = False
+    #: It flies: how far (frame pixels) its lowest sole is over the ground, how hard
+    #: the jets in its shoes burn (0 is out), and where their flicker is (0 to 1).
+    hover: float = 0.
+    jets: float = 0.
+    jet_phase: float = 0.
 
 
 # Separate mechanical phases. Explicit holds and follow-through poses, not
@@ -529,7 +534,7 @@ def geometry(t, motion=TrainMotion()):
     # in the biped pose. Use the actual painted shoe hull during the fold.
     support=max(max(l.driver[1]+DRIVER_RADIUS,l.ankle[1]+BOOT_SUPPORT,
                     shoe_bottom(l)) for l in legs.values())
-    origin=(CX,GROUND-support)
+    origin=(CX,GROUND-support-motion.hover)
     return origin,body_a,arms,rise,legs
 
 
@@ -756,6 +761,20 @@ def exhaust_cloud(c, phase, power, upright):
                (179, 173, 166, alpha), None)
 
 
+def jet_flame(c, power, phase):
+    """A drawn flame under a sole: three flat tones in ink, its tip down."""
+    wag = math.sin(math.tau*phase)
+    long = 84.*power*(1.+.16*math.sin(math.tau*(2.*phase+.2)))
+    def tongue(width, length, fill, ink=None, thick=0.):
+        tip = (wag*7.*length/84., length)
+        side = [(-width,0.),(-width*1.12,length*.22),(-width*.62,length*.56)]
+        lick = [(width*.60,length*.50),(width*1.12,length*.20),(width,0.)]
+        c.poly(side+[tip]+lick, fill, ink, thick)
+    tongue(21., long, '#e2582a', INK, 2.6)
+    tongue(14., long*.70, '#f7a52e')
+    tongue(7.5, long*.40, '#fff0b8')
+
+
 def coupling_link(c):
     beam(c,COUPLING_LINK,4.5,STEEL_L)
     c.disk((0,0),4.8,BRASS,INK,1.2)
@@ -841,6 +860,14 @@ def _scene_at(t, hat_t, face, motion=TrainMotion()):
         mounted(name+'_upper_shell',root,lambda d:arm_shell(d,'upper',far),a,far,parent=name+'_upper')
         mounted(name+'_fore_shell',elbow,lambda d:arm_shell(d,'fore',far),e,far,parent=name+'_fore')
         mounted(name+'_door',wrist,lambda d:arm_shell(d,'door',far),door_angle(t,side,e),far,parent=name+'_palm')
+    if motion.jets > 0.:
+        for side in (1,-1):
+            l=legs[side]
+            # The mouth of the jet is in the middle of the sole.
+            mouth=add(shoe_hinge(l),rot((33.,24.),l.foot_angle))
+            phase=(motion.jet_phase+(.4 if side>0 else 0.))%1.
+            mounted(('front' if side>0 else 'rear')+'_jet',mouth,lambda d:jet_flame(d,motion.jets,phase),
+                    l.foot_angle,key=(motion.jets,round(phase,4)))
     leg(1); leg(-1)
     # Rigid crossmember ties the two chassis halves together in both modes.
     # It is also the robot's actual pelvic bearing, not a new costume piece.

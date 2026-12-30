@@ -4,7 +4,9 @@ Each is a person who pulls a train and stands up at a long stop. `idle` is the
 locomotive, one round of its wheels, which the game moves by the distance the
 train goes. `transform` stands it up, `robot_idle` is it on its feet, and
 `revert` folds it again. `robot_walk` is one round of its walk to the other end
-of its train, which the game also moves by the distance. It has a low drawbar for the cars, which the outlaw in
+of its train, which the game also moves by the distance. `robot_fly` is one that
+goes over its train on the jets in its shoes: its soles are `HOVER` over the rail in
+the frame, so there is room for the flames. It has a low drawbar for the cars, which the outlaw in
 Sprocket Row does not. Its smoke is the game's.
 """
 from __future__ import annotations
@@ -37,7 +39,11 @@ ROWS = [
     ("robot_idle", *ROBOT_IDLE[1:]),
     ("revert", transformation.FRAME_COUNT, transformation.FRAME_MS),
     ("robot_walk", 16, 50),
+    ("robot_fly", 8, 60),
 ]
+#: How far the soles are over the rail in `robot_fly`, in frame pixels
+#: (`flies: (hover_px: ..)` in the game's `platform_looks.ron`).
+HOVER = 64.
 
 
 def walk_at(cycle):
@@ -48,6 +54,16 @@ def walk_at(cycle):
         lean=7. + 1.5 * math.cos(2 * math.tau * cycle), rear_foot=(rear_x - 6., -rear_lift), front_foot=(front_x - 22., -front_lift),
         near_hand=(6. - 30. * swing, -14. - 10. * abs(swing)), far_hand=(-6. + 30. * swing, -14. - 10. * abs(swing)),
         grip=.65, pressure=.6, squint=.3, gaze=.8)
+
+
+def fly_at(cycle):
+    """It leans into the way it goes. Its knees are bent, its arms are out behind it to
+    steer, and it rocks a little on its jets."""
+    rock = math.sin(math.tau * cycle)
+    return transformation.TrainMotion(
+        lean=13. + 1.5 * rock, rear_foot=(-34., -34. + 3. * rock), front_foot=(-52., -58. - 3. * rock),
+        near_hand=(-34., -8. + 4. * rock), far_hand=(-40., -20. - 4. * rock), grip=.8, pressure=.8, squint=.4, gaze=.9,
+        hover=HOVER, jets=1., jet_phase=cycle)
 
 
 def target_name(livery):
@@ -73,6 +89,8 @@ def render_frame(livery, row, i, n):
             return robot.render_frame("idle", i, n)
         if row == "robot_walk":
             return transformation.frame_at(1., 1, motion=walk_at(i / n))
+        if row == "robot_fly":
+            return transformation.frame_at(1., 1, motion=fly_at(i / n))
         if row == "idle":
             motion = transformation.TrainMotion(crank=360. * i / n, pressure=.6, couples=True)
             return transformation.frame_at(0., 1, motion=motion)
