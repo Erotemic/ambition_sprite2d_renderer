@@ -406,6 +406,19 @@ def _stalk_eye(mode: str):
     return K.solid(("stalk_eye", mode), shape, SKIN, detail, outline=LINE * 0.85, rim=0.0, shade=0.0)
 
 
+def _carrot_dream():
+    def paint(d) -> None:
+        for x, y, r in ((9, 17, 1.9), (6, 13, 2.8), (0, 0, 13)):
+            K.oval(d, K.at(x, y), r + 0.85, r + 0.85, INK)
+            K.oval(d, K.at(x, y), r, r, (247, 248, 230, 255))
+        K.poly(d, home([(2, -3), (0, -10), (4, -7), (7, -10), (6, -6), (10, -5), (4, -2)]), (49, 129, 76, 255))
+        K.poly(d, home([(-8, 9), (-2, -5), (1, -6), (6, -3), (6, 0)]), INK)
+        K.poly(d, home([(-6, 7), (-1, -4), (1, -5), (5, -2), (5, -0.5)]), (232, 98, 28, 255))
+        K.poly(d, home([(-3, 1), (0, -4), (2, -3)]), (255, 181, 67, 255))
+
+    return K.piece(("carrot_dream",), paint)
+
+
 def _star():
     def paint(d) -> None:
         for size, colour in ((4.4, INK), (3.0, STAR)):
@@ -581,6 +594,8 @@ def _render_frame(anim: str, i: int, n: int) -> Image.Image:
     for k, end in enumerate(stalks):
         K.place(img, _stalk_eye(eyes), end, f"stalk_eye_{k}", 0.0)
     K.place(img, _ear(True), on_head(-5.8, -6.8), "near_ear", turn * 0.8 + ear)
+    if anim == "sleep":
+        K.place(img, _carrot_dream(), (83.0, 24.0 + 1.6 * math.sin(math.tau * i / n)), "carrot_dream", 0.0)
     if anim == "dazed" or (anim == "hurt" and 0 < i < n - 1):
         for k in range(3):
             a = math.tau * (k / 3.0 + i / n)
