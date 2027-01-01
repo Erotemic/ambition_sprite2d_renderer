@@ -4,6 +4,8 @@ name: Cricket
 base: slim_female
 family: toon
 seed: 731
+walk_view: front_3q
+run_view: front_3q
 body:
   height_cm: 158
   age: 0.25

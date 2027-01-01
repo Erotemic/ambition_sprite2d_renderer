@@ -662,6 +662,8 @@ class CharacterSpec:
     motion_profile: str = "standard"
     #: View used for horizontal walking, independent of travel direction.
     walk_view: str = "side"
+    #: The run and its stop use one view. A sprint stays in profile.
+    run_view: str = "side"
 
     @property
     def sex(self) -> str:
@@ -676,8 +678,9 @@ class CharacterSpec:
             del d["overlay"]
         if d["motion_profile"] == "standard":
             del d["motion_profile"]
-        if d["walk_view"] == "side":
-            del d["walk_view"]
+        for view in ("walk_view", "run_view"):
+            if d[view] == "side":
+                del d[view]
         for (section, name), default in OPTIONAL_DEFAULTS.items():
             if d[section][name] == default:
                 del d[section][name]
@@ -1171,8 +1174,10 @@ def validate(spec: CharacterSpec) -> List[str]:
         errors.append(f"family {spec.family!r} is not one of {sorted(FAMILIES)}")
     if spec.motion_profile not in ("standard", "inventor"):
         errors.append(f"unknown motion_profile {spec.motion_profile!r}")
-    if spec.walk_view not in ("side", "front_3q"):
-        errors.append(f"unknown walk_view {spec.walk_view!r}")
+    for field in ("walk_view", "run_view"):
+        view = getattr(spec, field)
+        if view not in ("side", "front_3q"):
+            errors.append(f"unknown {field} {view!r}")
     if spec.overlay:
         from .overlay import available, path_of as overlay_path
 

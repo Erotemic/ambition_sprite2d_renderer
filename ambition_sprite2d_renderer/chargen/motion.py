@@ -822,7 +822,7 @@ def build_library(fig: Figure, grip: str = "blade", *,
                  running_poses(k, stride_scale=run_stride_scale))
     dash_poses = running_poses(k, sprint=True)
     run_start = run_poses[0]
-    add(_seq("run", 8, 75, True, _cycle(run_poses), cat="locomotion"))
+    add(_seq("run", 8, 75, True, _cycle(run_poses), view=fig.spec.run_view, cat="locomotion"))
     # A planted rear foot takes the load; the front knee drives as the
     # torso tips forward. End on exactly the first dash pose.
     dash_load = k.braced(front=.10, rear=-.17, weight=.38, drop=.085,
@@ -843,7 +843,7 @@ def build_library(fig: Figure, grip: str = "blade", *,
     # back, and the chest carries on over the front knee; arms thrown forward.
     brake = k.pose(root=(-0.03, -0.1, 0), lean=18.0, head=(-6, 0), rf=k.foot(R, 0.42, 0.0, 0.02, toe=-30), lf=k.foot(Lf, -0.22, 0.0, 0.02, toe=10),
                    rh=k.hand(R, 0.7, 0.3, 0.3, pole=(0.4, 0.5, -0.5)), lh=k.hand(Lf, 0.55, 0.15, 0.4, pole=(0.4, 0.5, -0.5)), face="determined")
-    add(_seq("run_stop", 5, 60, False, _even([run_start, brake, replace(brake, lean=8.0, root=(0., .045*k.H, -.015*k.H)), stand]), cat="locomotion"))
+    add(_seq("run_stop", 5, 60, False, _even([run_start, brake, replace(brake, lean=8.0, root=(0., .045*k.H, -.015*k.H)), stand]), view=fig.spec.run_view, cat="locomotion"))
     add(_seq("turnaround", 5, 60, False, _even([stand, stand]), cat="locomotion"))
     add(_seq("turn_away", 3, 80, False, _even([stand, stand]), view="back_3q", cat="locomotion"))
     add(_seq("stumble", 6, 70, False, _even([walk_pose(0.4), k.pose(root=(0.03, -0.05, 0), lean=28, head=(-20, 0), rf=k.foot(R, 0.25),
