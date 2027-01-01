@@ -121,6 +121,7 @@ game:
   - special_up
   - special_down
   - grab
+  - grab_dash
   - grab_hold
   - pummel
   - throw_forward

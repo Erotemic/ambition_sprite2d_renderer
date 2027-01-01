@@ -105,7 +105,7 @@ SIGNATURES: Dict[str, Callable[[Kit], Dict[str, Clip]]] = {"clause": clause_clip
 #: The signature rows of each agent, in sheet order.
 SIGNATURE_ROWS: Dict[str, Tuple[str, ...]] = {
     "clause": ("clause_palm", "clause_refusal", "clause_disable", "clause_one_finger", "clause_step_behind", "clause_chop", "clause_exit", "clause_report"),
-    "geppetto": ("geppetto_downbeat", "geppetto_tokens", "geppetto_strings", "geppetto_strung_up", "geppetto_cue_mark", "geppetto_bow", "geppetto_reply", "geppetto_pendulum"),
+    "geppetto": ("grab_dash", "geppetto_downbeat", "geppetto_tokens", "geppetto_strings", "geppetto_strung_up", "geppetto_cue_mark", "geppetto_bow", "geppetto_reply", "geppetto_pendulum"),
     "wren": ("wren_overtighten", "wren_torque", "wren_quick_fix", "wren_percussive", "wren_updraft", "wren_toss"),
 }
 
