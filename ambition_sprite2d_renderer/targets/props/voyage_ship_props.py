@@ -427,9 +427,28 @@ def _rope(p, a, b, drop=0.0):
     p.line(d, 2.6, ROPE)
 
 
+STAYS = (((528, 544), (1040, 640), (RED, GOLD, SAIL, NAVY)), ((1328, 464), (1672, 448), (GOLD, NAVY, RED, SAIL)))
+
+
+def frost(p):
+    """A thin cap of snow and clear ice between the flags."""
+    for a, b, _ in STAYS:
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        n = int(dx // 40)
+        for i in range(n):
+            x, y = a[0] + dx * (i + .5) / n, a[1] + dy * (i + .5) / n
+            length = (16, 10, 21, 12, 14)[i % 5]
+            p.shape(poly([(x - 6, y + 3), (x + 5, y + 3), (x + 1, y + length)]), (145, 201, 233), 1.6, 1, .4)
+            p.line(f"M {x - 3},{y + 4} l 3,{length - 7}", 1.8, (234, 252, 255))
+            if i % 3 != 1:
+                p.line(f"M {x + 8},{y + 3} l -1,7", 3, (183, 223, 246))
+        p.line(f"M {a[0]},{a[1] + 2} l {dx},{dy}", 6.2, (153, 212, 241))
+        p.line(f"M {a[0]},{a[1]} l {dx},{dy}", 4, (242, 254, 255))
+
+
 def stays(p):
     """The two ropes that are walked on, with pennants."""
-    for a, b, tones in (((528, 544), (1040, 640), (RED, GOLD, SAIL, NAVY)), ((1328, 464), (1672, 448), (GOLD, NAVY, RED, SAIL))):
+    for a, b, tones in STAYS:
         n = int((b[0] - a[0]) // 40)
         for i in range(1, n):
             x = a[0] + (b[0] - a[0]) * i / n
@@ -651,6 +670,7 @@ PIECES: Dict[str, Piece] = {
     "voyage_ship_rig_mizzen": Piece((50, 230, 540, 688), art(rig_mizzen)),
     "voyage_ship_rig_main": Piece((1020, 150, 1404, 832), art(rig_main)),
     "voyage_ship_rig_fore": Piece((1616, 310, 1960, 832), art(rig_fore)),
+    "voyage_ship_frost": Piece((520, 430, 1680, 690), art(frost)),
     "voyage_ship_stays": Piece((520, 430, 1680, 690), art(stays)),
     "voyage_ship_cabin": Piece((0, 684, 712, 832), art(cabin)),
     "voyage_ship_quarterdeck": Piece((14, 552, 704, 690), art(quarterdeck_dressing)),
