@@ -150,3 +150,38 @@ def voyage_lagoon(art):
         w = rng.uniform(12, 34)
         p.line(f"M {x - w},{y} q {w * .5},{-w * .2} {w},0 q {w * .5},{w * .14} {w},0", 2, (206, 244, 236), .7)
     return _layer(art, p)
+
+
+def voyage_upper_air(art):
+    """First stars above the curve of the sea. The two edges meet in the loop."""
+    p = _pen((23, 37, 89), "upper")
+    rng = random.Random(1404)
+    p.fill(poly([(0, 0), (N, 0), (N, N), (0, N)]),
+           p.fall((4, 7, 23), (8, 14, 48), (19, 30, 86), (28, 71, 147), (66, 172, 229)))
+    for _ in range(330):
+        x, y = rng.uniform(6, 994), rng.uniform(5, 608)
+        r = .6 + 1.9 * rng.random() ** 5
+        colour = rng.choice([(255, 236, 199), (203, 241, 255), (244, 246, 255)])
+        p.fill(oval(x, y, r), colour, .95 - .62 * (y / 610) ** 3)
+        if r > 2:
+            p.fill(oval(x, y, 5 * r), colour, .08)
+            p.fill(poly([(x, y - 5 * r), (x + r, y), (x, y + 5 * r), (x - r, y)]), colour, .76)
+            p.fill(poly([(x - 3 * r, y), (x, y - r), (x + 3 * r, y), (x, y + r)]), colour, .76)
+
+    def horizon(x):
+        return 591 + 98 * math.cos(math.pi * x / N) ** 2
+
+    edge = [(x, horizon(x)) for x in range(0, 1001, 5)]
+    for height, colour, opacity in ((64, (77, 170, 249), .13), (31, (86, 198, 253), .31),
+                                    (14, (130, 241, 255), .78), (6, (255, 252, 224), 1.0)):
+        band = [(x, y - height) for x, y in edge]
+        p.fill(poly(band + edge[::-1]), colour, opacity)
+    p.fill(poly(edge + [(N, N), (0, N)]),
+           p.fall((117, 206, 240), (44, 120, 192), (25, 57, 129), (15, 33, 80)))
+    for y, tone in [(57, (174, 218, 243)), (134, (103, 164, 220)), (218, (62, 115, 185))]:
+        for x in range(0, 1000, 50):
+            width = rng.uniform(45, 167)
+            offset = horizon(x) + y + rng.uniform(-14, 25)
+            for xx in _wrapped(x, width):
+                _heap(p, xx, offset, width, x + y, 1.2, tone, .48)
+    return _layer(art, p, opaque=True)

@@ -493,6 +493,7 @@ LAYER_SOURCES = {
     "forest_bamboo_culms": ("near_background", forest_grove.bamboo_near),
     "forest_broadleaf_trees": ("near_background", forest_grove.broadleaf_near),
     "voyage_high_sky": ("sky", voyage_cards.voyage_high_sky),
+    "voyage_upper_air": ("sky", voyage_cards.voyage_upper_air),
     "voyage_cloud_floor": ("far_backplate", voyage_cards.voyage_cloud_floor),
     "voyage_cloud_race": ("near_background", voyage_cards.voyage_cloud_race),
     "voyage_far_isles": ("far_backplate", voyage_cards.voyage_far_isles),
